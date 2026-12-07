@@ -1,0 +1,4 @@
+if ARCH_I486
+comment "i486 配置选项"
+
+endif

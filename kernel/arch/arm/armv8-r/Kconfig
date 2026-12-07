@@ -1,0 +1,197 @@
+comment "ARMv8-R 配置选项"
+
+config ARMV8R_HAVE_GICv3
+	bool "ARMV8R_GICv3 支持"
+	select ARCH_HAVE_IRQTRIGGER
+	default y
+	---help---
+		如果架构支持通用中断控制器（GIC），则由配置工具选择。
+
+if ARMV8R_HAVE_GICv3
+
+config ARMV8R_GIC_EOIMODE
+	bool
+	default n
+	---help---
+		启用 GICC_CTLR.EOImode，这将分离优先级下降和中断停用操作。
+
+config ARMV8R_GIC_SPI_EDGE
+	bool "将所有 SPI（共享外设中断）默认配置为边沿触发"
+	default n
+	---help---
+		将所有 SPI（共享外设中断）默认配置为边沿触发。
+
+endif # ARMV8R_HAVE_GICv3
+
+config ARMV8R_MEMINIT
+	bool
+	default BOOT_SDRAM_DATA
+	---help---
+		如果未选择此配置，则假定所有内存资源通过 `arm_data_initialize()` 初始化，
+		并在上电复位时可用。其他内存（如 SDRAM 或某些 ECC SRAM 内存）需要一些平台特定的初始化。
+		在这种情况下，应选择此选项，并且平台特定的 `arm_boot()` 实现必须首先执行内存初始化，
+		然后显式调用 `arm_data_initialize()`。
+
+config ARMV8R_ALIGNMENT_TRAP
+	bool "在 __start 启用对齐检查"
+	default n
+
+config ARMV8R_CACHE_ROUND_ROBIN
+	bool "在 __start 启用缓存循环替换策略"
+	default n
+
+config ARMV8R_DCACHE_DISABLE
+	bool "在 __start 禁用 DCACHE"
+	default n
+
+config ARMV8R_ICACHE_DISABLE
+	bool "在 __start 禁用 ICACHE"
+	default n
+
+config ARMV8R_SCTLR_CCP15BEN
+	bool "在 __start 启用 CP15 屏障"
+	default y
+
+config ARMV8R_BACKGROUND_REGION
+	bool "在 __start 启用 MPU 背景区域"
+	default y
+
+config ARMV8R_DIV0_FAULT
+	bool "在 __start 启用 DIV0 错误"
+	default n
+
+config ARMV8R_FAST_INTERRUPT
+	bool "在 __start 启用快速中断"
+	default n
+
+config ARMV8R_NONMASKABLE_FIQ
+	bool "在 __start 启用不可屏蔽的 FIQ 支持"
+	default n
+
+config ARMV8R_HAVE_L2CC
+	bool
+	default n
+	---help---
+		如果架构支持任何类型的 L2 缓存，则由配置工具选择。
+
+config ARMV8R_HAVE_L2CC_PL310
+	bool
+	default n
+	select ARMV8R_HAVE_L2CC
+	---help---
+		如果硬件支持 PL310 r3p2 L2 缓存（仅支持 r3p2 版本），
+		则由架构特定代码设置。
+
+if ARMV8R_HAVE_L2CC
+
+menu "L2 缓存配置"
+
+config ARMV8R_L2CC_PL310
+	bool "ARMv8-R L2CC P310 支持"
+	default n
+	depends on ARMV8R_HAVE_L2CC_PL310
+	select ARCH_L2CACHE
+	---help---
+		启用基于 L2CC-PL310 ARM 多路缓存宏单元（版本 r3p2）的二级缓存控制器（L2CC）。
+		添加片上二级缓存（也称为 L2 缓存）是一种在处理器生成大量内存流量时提高系统性能的方法。
+
+if ARCH_L2CACHE
+if ARMV8R_L2CC_PL310
+
+config PL310_LOCKDOWN_BY_MASTER
+	bool "PL310 按主设备锁定"
+	default n
+
+config PL310_LOCKDOWN_BY_LINE
+	bool "PL310 按行锁定"
+	default n
+
+config PL310_ADDRESS_FILTERING
+	bool "PL310 按行地址过滤"
+	default n
+
+config PL310_TRCR
+	bool "用户设置 PL310 TRCR"
+	default n
+
+if PL310_TRCR
+config PL310_TRCR_TSETLAT
+	int "PL310 TRCR 设置延迟"
+	default 1
+
+config PL310_TRCR_TRDLAT
+	int "PL310 TRCR 读取访问延迟"
+	default 1
+
+config PL310_TRCR_TWRLAT
+	int "PL310 TRCR 写入访问延迟"
+	default 1
+
+endif # PL310_TRCR
+
+config PL310_DRCR
+	bool "用户设置 PL310 DRCR"
+	default n
+
+if PL310_DRCR
+config PL310_DRCR_DSETLAT
+	int "PL310 DRCR 设置延迟"
+	default 1
+
+config PL310_DRCR_DRDLAT
+	int "PL310 DRCR 读取访问延迟"
+	default 1
+
+config PL310_DRCR_DWRLAT
+	int "PL310 DRCR 写入访问延迟"
+	default 1
+
+endif # PL310_DRCR
+endif # ARMV8R_L2CC_PL310
+
+choice
+	prompt "L2 缓存关联性"
+	default ARMV8R_ASSOCIATIVITY_8WAY
+	depends on ARCH_L2CACHE
+	---help---
+		此选项指定 L2 缓存的关联性（以路数表示）。
+		此值可以通过查询缓存配置寄存器获得。然而，通过定义配置设置，我们可以避免使用 RAM 存储有关内存属性的信息。
+
+config ARMV8R_ASSOCIATIVITY_8WAY
+	bool "8 路关联性"
+
+config ARMV8R_ASSOCIATIVITY_16WAY
+	bool "16 路关联性"
+
+endchoice # L2 缓存关联性
+
+choice
+	prompt "L2 缓存路大小"
+	default ARMV8R_WAYSIZE_16KB
+	depends on ARCH_L2CACHE
+	---help---
+		此选项指定每路的大小。此值可以通过查询缓存配置寄存器获得。
+		然而，通过定义配置设置，我们可以避免使用 RAM 存储有关内存属性的信息。
+
+config ARMV8R_WAYSIZE_16KB
+	bool "16 KiB"
+
+config ARMV8R_WAYSIZE_32KB
+	bool "32 KiB"
+
+config ARMV8R_WAYSIZE_64KB
+	bool "64 KiB"
+
+config ARMV8R_WAYSIZE_128KB
+	bool "128 KiB"
+
+config ARMV8R_WAYSIZE_256KB
+	bool "256 KiB"
+
+config ARMV8R_WAYSIZE_512KB
+	bool "512 KiB"
+
+endchoice # L2 缓存路大小
+endif # ARCH_L2CACHE
+endmenu # L2 缓存配置
+endif # ARMV8R_HAVE_L2CC

@@ -1,0 +1,899 @@
+comment "Microchip SAMD5x/E5x 配置选项"
+
+choice
+	prompt "Microchip SAMD5x/E5x 芯片选择"
+	default ARCH_CHIP_SAMD51P19 if ARCH_CHIP_SAMD5X
+	default ARCH_CHIP_SAME54P20 if ARCH_CHIP_SAME5X
+	depends on ARCH_CHIP_SAMD5X || ARCH_CHIP_SAME5X
+
+config ARCH_CHIP_SAMD51P20
+	bool "SAMD51P20"
+	depends on ARCH_CHIP_SAMD5X
+	select ARCH_FAMILY_SAMD51
+	select SAMD5E5_HAVE_SDHC2
+	select SAMD5E5_HAVE_SERCOM6
+	select SAMD5E5_HAVE_SERCOM7
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	select SAMD5E5_HAVE_TC6
+	select SAMD5E5_HAVE_TC7
+	---help---
+		闪存 1024KB SRAM 256KB
+
+config ARCH_CHIP_SAMD51P19
+	bool "SAMD51P19"
+	depends on ARCH_CHIP_SAMD5X
+	select ARCH_FAMILY_SAMD51
+	select SAMD5E5_HAVE_SDHC2
+	select SAMD5E5_HAVE_SERCOM6
+	select SAMD5E5_HAVE_SERCOM7
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	select SAMD5E5_HAVE_TC6
+	select SAMD5E5_HAVE_TC7
+	---help---
+		闪存 512KB SRAM 192KB
+
+config ARCH_CHIP_SAMD51N20
+	bool "SAMD51N20"
+	depends on ARCH_CHIP_SAMD5X
+	select ARCH_FAMILY_SAMD51
+	select SAMD5E5_HAVE_SDHC2
+	select SAMD5E5_HAVE_SERCOM6
+	select SAMD5E5_HAVE_SERCOM7
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	select SAMD5E5_HAVE_TC6
+	select SAMD5E5_HAVE_TC7
+	---help---
+		闪存 1024KB SRAM 256KB
+
+config ARCH_CHIP_SAMD51N19
+	bool "SAMD51N19"
+	depends on ARCH_CHIP_SAMD5X
+	select ARCH_FAMILY_SAMD51
+	select SAMD5E5_HAVE_SDHC2
+	select SAMD5E5_HAVE_SERCOM6
+	select SAMD5E5_HAVE_SERCOM7
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	select SAMD5E5_HAVE_TC6
+	select SAMD5E5_HAVE_TC7
+	---help---
+		闪存 512KB SRAM 192KB
+
+config ARCH_CHIP_SAMD51J20
+	bool "SAMD51J20"
+	depends on ARCH_CHIP_SAMD5X
+	select ARCH_FAMILY_SAMD51
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	---help---
+		闪存 1024KB SRAM 256KB
+
+config ARCH_CHIP_SAMD51J19
+	bool "SAMD51J19"
+	depends on ARCH_CHIP_SAMD5X
+	select ARCH_FAMILY_SAMD51
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	---help---
+		闪存 512KB SRAM 192KB
+
+config ARCH_CHIP_SAMD51J18
+	bool "SAMD51J18"
+	depends on ARCH_CHIP_SAMD5X
+	select ARCH_FAMILY_SAMD51
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	---help---
+		闪存 256KB SRAM 128KB
+
+config ARCH_CHIP_SAMD51G19
+	bool "SAMD51G19"
+	depends on ARCH_CHIP_SAMD5X
+	select ARCH_FAMILY_SAMD51
+	---help---
+		闪存 512KB SRAM 192KB
+
+config ARCH_CHIP_SAMD51G18
+	bool "SAMD51G18"
+	depends on ARCH_CHIP_SAMD5X
+	select ARCH_FAMILY_SAMD51
+	---help---
+		闪存 256KB SRAM 128KB
+
+config ARCH_CHIP_SAME51N20
+	bool "SAME51N20"
+	depends on ARCH_CHIP_SAME5X
+	select ARCH_FAMILY_SAME51
+	select SAMD5E5_HAVE_CANFD
+	select SAMD5E5_HAVE_SERCOM6
+	select SAMD5E5_HAVE_SERCOM7
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	select SAMD5E5_HAVE_TC6
+	select SAMD5E5_HAVE_TC7
+	---help---
+		闪存 1024KB SRAM 256KB
+
+config ARCH_CHIP_SAME51N19
+	bool "SAME51N19"
+	depends on ARCH_CHIP_SAME5X
+	select ARCH_FAMILY_SAME51
+	select SAMD5E5_HAVE_CANFD
+	select SAMD5E5_HAVE_SERCOM6
+	select SAMD5E5_HAVE_SERCOM7
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	select SAMD5E5_HAVE_TC6
+	select SAMD5E5_HAVE_TC7
+	---help---
+		闪存 512KB SRAM 192KB
+
+config ARCH_CHIP_SAME51J20
+	bool "SAME51J20"
+	depends on ARCH_CHIP_SAME5X
+	select ARCH_FAMILY_SAME51
+	select SAMD5E5_HAVE_CANFD
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	---help---
+		闪存 1024KB SRAM 256KB
+
+config ARCH_CHIP_SAME51J19
+	bool "SAME51J19"
+	depends on ARCH_CHIP_SAME5X
+	select ARCH_FAMILY_SAME51
+	---help---
+		闪存 512KB SRAM 192KB
+
+config ARCH_CHIP_SAME51J18
+	bool "SAME51J18"
+	depends on ARCH_CHIP_SAME5X
+	select ARCH_FAMILY_SAME51
+	---help---
+		闪存 256KB SRAM 128KB
+
+config ARCH_CHIP_SAME53N20
+	bool "SAME53N20"
+	depends on ARCH_CHIP_SAME5X
+	select ARCH_FAMILY_SAME53
+	select SAMD5E5_HAVE_ETHERNET
+	select SAMD5E5_HAVE_SDHC2
+	select SAMD5E5_HAVE_SERCOM6
+	select SAMD5E5_HAVE_SERCOM7
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	select SAMD5E5_HAVE_TC6
+	select SAMD5E5_HAVE_TC7
+	---help---
+		闪存 1024KB SRAM 256KB
+
+config ARCH_CHIP_SAME53N19
+	bool "SAME53N19"
+	depends on ARCH_CHIP_SAME5X
+	select ARCH_FAMILY_SAME53
+	select SAMD5E5_HAVE_ETHERNET
+	select SAMD5E5_HAVE_SDHC2
+	select SAMD5E5_HAVE_SERCOM6
+	select SAMD5E5_HAVE_SERCOM7
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	select SAMD5E5_HAVE_TC6
+	select SAMD5E5_HAVE_TC7
+	---help---
+		闪存 512KB SRAM 192KB
+
+config ARCH_CHIP_SAME53J20
+	bool "SAME53J20"
+	depends on ARCH_CHIP_SAME5X
+	select ARCH_FAMILY_SAME53
+	select SAMD5E5_HAVE_ETHERNET
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	---help---
+		闪存 1024KB SRAM 256KB
+
+config ARCH_CHIP_SAME53J19
+	bool "SAME53J19"
+	depends on ARCH_CHIP_SAME5X
+	select ARCH_FAMILY_SAME53
+	select SAMD5E5_HAVE_ETHERNET
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	---help---
+		闪存 512KB SRAM 192KB
+
+config ARCH_CHIP_SAME53J18
+	bool "SAME53J18"
+	depends on ARCH_CHIP_SAME5X
+	select ARCH_FAMILY_SAME53
+	select SAMD5E5_HAVE_ETHERNET
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	---help---
+		闪存 256KB SRAM 128KB
+
+config ARCH_CHIP_SAME54P20
+	bool "SAME54P20"
+	depends on ARCH_CHIP_SAME5X
+	select ARCH_FAMILY_SAME54
+	select SAMD5E5_HAVE_ETHERNET
+	select SAMD5E5_HAVE_CANFD
+	select SAMD5E5_HAVE_SDHC2
+	select SAMD5E5_HAVE_SERCOM6
+	select SAMD5E5_HAVE_SERCOM7
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	select SAMD5E5_HAVE_TC6
+	select SAMD5E5_HAVE_TC7
+	---help---
+		闪存 1024KB SRAM 256KB
+
+config ARCH_CHIP_SAME54P19
+	bool "SAME54P19"
+	select ARCH_FAMILY_SAME54
+	select SAMD5E5_HAVE_ETHERNET
+	select SAMD5E5_HAVE_CANFD
+	select SAMD5E5_HAVE_SDHC2
+	select SAMD5E5_HAVE_SERCOM6
+	select SAMD5E5_HAVE_SERCOM7
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	select SAMD5E5_HAVE_TC6
+	select SAMD5E5_HAVE_TC7
+	---help---
+		闪存 512KB SRAM 192KB
+
+config ARCH_CHIP_SAME54N20
+	bool "SAME54N20"
+	select ARCH_FAMILY_SAME54
+	select SAMD5E5_HAVE_ETHERNET
+	select SAMD5E5_HAVE_CANFD
+	select SAMD5E5_HAVE_SDHC2
+	select SAMD5E5_HAVE_SERCOM6
+	select SAMD5E5_HAVE_SERCOM7
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	select SAMD5E5_HAVE_TC6
+	select SAMD5E5_HAVE_TC7
+	---help---
+		闪存 1024KB SRAM 256KB
+
+config ARCH_CHIP_SAME54N19
+	bool "SAME54N19"
+	select ARCH_FAMILY_SAME54
+	select SAMD5E5_HAVE_ETHERNET
+	select SAMD5E5_HAVE_CANFD
+	select SAMD5E5_HAVE_SDHC2
+	select SAMD5E5_HAVE_SERCOM6
+	select SAMD5E5_HAVE_SERCOM7
+	select SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC5
+	select SAMD5E5_HAVE_TC6
+	select SAMD5E5_HAVE_TC7
+	---help---
+		闪存 512KB SRAM 192KB
+
+endchoice # Microchip SAMD5x/E5x 芯片选择
+
+config ARCH_FAMILY_SAMD5X
+	bool
+	default n
+
+config ARCH_FAMILY_SAMD51
+	bool
+	default n
+
+config ARCH_FAMILY_SAME5X
+	bool
+	default n
+
+config ARCH_FAMILY_SAME51
+	bool
+	default n
+
+menu "SAMD5x/E5x 外设支持"
+
+config SAMD5E5_HAVE_CANFD
+	bool
+	default n
+
+config SAMD5E5_HAVE_ETHERNET
+	bool
+	default n
+
+config SAMD5E5_HAVE_SDHC2
+	bool
+	default n
+
+config SAMD5E5_HAVE_SERCOM6
+	bool
+	default n
+
+config SAMD5E5_HAVE_SERCOM7
+	bool
+	default n
+
+config SAMD5E5_HAVE_TC
+	bool
+	default n
+
+config SAMD5E5_HAVE_TC4
+	bool
+	default n
+
+config SAMD5E5_HAVE_TC5
+	bool
+	default n
+
+config SAMD5E5_HAVE_TC6
+	bool
+	default n
+
+config SAMD5E5_HAVE_TC7
+	bool
+	default n
+
+config SAMD5E5_SERCOM
+	bool
+	default n
+
+config SAMD5E5_TC
+	bool
+	default y
+
+config SAMD5E5_HAVE_TC4
+	bool
+	default n
+
+config SAMD5E5_HAVE_TC5
+	bool
+	default n
+
+config SAMD5E5_HAVE_TC6
+	bool
+	default n
+
+config SAMD5E5_AC
+	bool "模拟比较器"
+	default n
+
+config SAMD5E5_ADC
+	bool "模数转换器"
+	default n
+
+config SAMD5E5_CMCC
+	bool "Cortex M 缓存控制器 (CMCC)"
+	default n
+
+config SAMD5E5_DAC
+	bool "数模转换器"
+	default n
+
+config SAMD5E5_DMAC
+	bool "DMA 控制器"
+	default n
+	select ARCH_DMA
+
+config SAMD5E5_GMAC
+	bool "以太网"
+	default n
+	depends on SAMD5E5_HAVE_ETHERNET
+	select NETDEVICES
+	select ARCH_HAVE_PHY
+
+config SAMD5E5_EVSYS
+	bool "事件系统"
+	default n
+
+config SAMD5E5_NVMCTRL
+	bool "非易失性存储控制器"
+	default n
+
+config SAMD5E5_PTC
+	bool "外设触控控制器"
+	default n
+
+config SAMD5E5_RTC
+	bool "实时时钟"
+	default n
+
+config SAMD5E5_SERCOM0
+	bool "串行通信接口 0"
+	default n
+	select SAMD5E5_SERCOM
+
+config SAMD5E5_SERCOM1
+	bool "串行通信接口 1"
+	default n
+	select SAMD5E5_SERCOM
+
+config SAMD5E5_SERCOM2
+	bool "串行通信接口 2"
+	default n
+	select SAMD5E5_SERCOM
+
+config SAMD5E5_SERCOM3
+	bool "串行通信接口 3"
+	default n
+	select SAMD5E5_SERCOM
+
+config SAMD5E5_SERCOM4
+	bool "串行通信接口 4"
+	default n
+	select SAMD5E5_SERCOM
+
+config SAMD5E5_SERCOM5
+	bool "串行通信接口 5"
+	default n
+	select SAMD5E5_SERCOM
+
+config SAMD5E5_SERCOM6
+	bool "串行通信接口 6"
+	default n
+	select SAMD5E5_SERCOM
+	depends on SAMD5E5_HAVE_SERCOM6
+
+config SAMD5E5_SERCOM7
+	bool "串行通信接口 7"
+	default n
+	select SAMD5E5_SERCOM
+	depends on SAMD5E5_HAVE_SERCOM7
+
+config SAMD5E5_TC0
+	bool "定时器/计数器 0"
+	default n
+	depends on SAMD5E5_TC
+	select SAMD5E5_HAVE_TC
+
+config SAMD5E5_TC1
+	bool "定时器/计数器 1"
+	default n
+	depends on SAMD5E5_TC
+	select SAMD5E5_HAVE_TC
+
+config SAMD5E5_TC2
+	bool "定时器/计数器 2"
+	default n
+	depends on SAMD5E5_TC
+	select SAMD5E5_HAVE_TC
+
+config SAMD5E5_TC3
+	bool "定时器/计数器 3"
+	default n
+	depends on SAMD5E5_TC
+	select SAMD5E5_HAVE_TC
+
+config SAMD5E5_TC4
+	bool "定时器/计数器 4"
+	default n
+	depends on SAMD5E5_HAVE_TC4
+	select SAMD5E5_HAVE_TC
+
+config SAMD5E5_TC5
+	bool "定时器/计数器 5"
+	default n
+	depends on SAMD5E5_HAVE_TC5
+	select SAMD5E5_HAVE_TC
+
+config SAMD5E5_TC6
+	bool "定时器/计数器 6"
+	default n
+	depends on SAMD5E5_HAVE_TC6
+	select SAMD5E5_HAVE_TC
+
+config SAMD5E5_TC7
+	bool "定时器/计数器 7"
+	default n
+	depends on SAMD5E5_HAVE_TC7
+	select SAMD5E5_HAVE_TC
+
+config SAMD5E5_ONESHOT
+	bool "TC 单次包装器"
+	default SCHED_TICKLESS
+	---help---
+		启用一个包装器，围绕低级定时器/计数器功能，
+		以支持单次定时器。
+
+config SAMD5E5_FREERUN
+	bool "TC 自由运行包装器"
+	default SCHED_TICKLESS
+	---help---
+		启用一个包装器，围绕低级定时器/计数器功能，
+		以支持自由运行定时器。
+
+if SCHED_TICKLESS
+
+config SAMD5E5_TICKLESS_ONESHOT
+	int "无滴答单次定时器通道"
+	default 2
+	range 0 7
+	---help---
+		如果启用了无滴答操作系统功能，则必须分配一个时钟
+		以提供操作系统所需的单次定时器。
+		注意：使用偶数定时器（0、2 或 4），因为定时器以 32 位模式编程
+		（1、3 和 5 是从属定时器）。
+
+config SAMD5E5_TICKLESS_FREERUN
+	int "无滴答自由运行定时器通道"
+	default 4
+	range 0 7
+	---help---
+		如果启用了无滴答操作系统功能，则必须分配一个时钟
+		以提供操作系统所需的自由运行定时器。
+		注意：使用偶数定时器（0、2 或 4），因为定时器以 32 位模式编程
+		（1、3 和 5 是从属定时器）。
+
+endif
+
+config SAMD5E5_USB
+	bool "USB"
+	default n
+	select USBHOST_HAVE_ASYNCH
+	---help---
+		构建对 SAMD51 USB 全速 USB 主机的支持。
+
+config SAMD5E5_EIC
+	bool "外部中断控制器"
+	default n
+
+config SAMD5E5_WDT
+	bool "看门狗定时器"
+	default n
+
+menuconfig SAMD5E5_PROGMEM
+	bool "FLASH 程序存储器"
+	default n
+	select ARCH_HAVE_PROGMEM
+	---help---
+		启用 FLASH 接口支持，如 include/ltdos/progmem.h 中定义。
+
+if SAMD5E5_PROGMEM
+
+config SAMD5E5_PROGMEM_NSECTORS
+	int "32KB 扇区数量"
+	default 2
+	range 1 32
+	---help---
+		这是程序闪存末尾保留用于接口的 32KB FLASH 扇区数量，
+		接口原型定义在 include/ltdos/progmem.h 中。
+
+endif # SAMD5E5_PROGMEM
+
+endmenu # SAMD5x/E5x 外设支持
+
+config SAMD5E5_DMAC_NDESC
+	int "额外 DMA 描述符数量"
+	default 0
+	depends on SAMD5E5_DMAC
+	---help---
+		这提供了用于支持多链接 DMA 传输的额外 DMA 描述符数量。
+		始终会分配至少 16 个描述符（16 个用于基本描述符，重叠写回描述符）。
+		如果此值设置为零，则只能支持单块 DMA 传输。
+
+		每个额外的 DMA 描述符将需要 16 字节的 LPRAM 内存。
+
+menu "SERCOM 配置"
+	depends on SAMD5E5_SERCOM
+
+choice
+	prompt "SERCOM0 模式"
+	default SAMD5E5_SERCOM0_ISUSART
+	depends on SAMD5E5_SERCOM0
+
+config SAMD5E5_SERCOM0_ISI2C
+	bool "I2C 主机"
+	select I2C
+	select SAMD5E5_HAVE_I2C_MASTER
+
+config SAMD5E5_SERCOM0_ISSPI
+	bool "SPI"
+	select SAMD5E5_HAVE_SPI
+
+config SAMD5E5_SERCOM0_ISUSART
+	bool "USART"
+	select USART0_SERIALDRIVER
+
+endchoice
+
+choice
+	prompt "SERCOM1 模式"
+	default SAMD5E5_SERCOM1_ISUSART
+	depends on SAMD5E5_SERCOM1
+
+config SAMD5E5_SERCOM1_ISI2C
+	bool "I2C 主机"
+	select I2C
+	select SAMD5E5_HAVE_I2C_MASTER
+
+config SAMD5E5_SERCOM1_ISSPI
+	bool "SPI"
+	select SAMD5E5_HAVE_SPI
+
+config SAMD5E5_SERCOM1_ISUSART
+	bool "USART"
+	select USART1_SERIALDRIVER
+
+endchoice
+
+choice
+	prompt "SERCOM2 模式"
+	default SAMD5E5_SERCOM2_ISUSART
+	depends on SAMD5E5_SERCOM2
+
+config SAMD5E5_SERCOM2_ISI2C
+	bool "I2C 主机"
+	select I2C
+	select SAMD5E5_HAVE_I2C_MASTER
+
+config SAMD5E5_SERCOM2_ISSPI
+	bool "SPI"
+	select SAMD5E5_HAVE_SPI
+
+config SAMD5E5_SERCOM2_ISUSART
+	bool "USART"
+	select USART2_SERIALDRIVER
+
+endchoice
+
+choice
+	prompt "SERCOM3 模式"
+	default SAMD5E5_SERCOM3_ISUSART
+	depends on SAMD5E5_SERCOM3
+
+config SAMD5E5_SERCOM3_ISI2C
+	bool "I2C 主机"
+	select I2C
+	select SAMD5E5_HAVE_I2C_MASTER
+
+config SAMD5E5_SERCOM3_ISSPI
+	bool "SPI"
+	select SAMD5E5_HAVE_SPI
+
+config SAMD5E5_SERCOM3_ISUSART
+	bool "USART"
+	select USART3_SERIALDRIVER
+
+endchoice
+
+choice
+	prompt "SERCOM4 模式"
+	default SAMD5E5_SERCOM4_ISUSART
+	depends on SAMD5E5_SERCOM4
+
+config SAMD5E5_SERCOM4_ISI2C
+	bool "I2C 主机"
+	select I2C
+	select SAMD5E5_HAVE_I2C_MASTER
+
+config SAMD5E5_SERCOM4_ISSPI
+	bool "SPI"
+	select SAMD5E5_HAVE_SPI
+
+config SAMD5E5_SERCOM4_ISUSART
+	bool "USART"
+	select USART4_SERIALDRIVER
+
+endchoice
+
+choice
+	prompt "SERCOM5 模式"
+	default SAMD5E5_SERCOM5_ISUSART
+	depends on SAMD5E5_SERCOM5
+
+config SAMD5E5_SERCOM5_ISI2C
+	bool "I2C 主机"
+	select I2C
+	select SAMD5E5_HAVE_I2C_MASTER
+
+config SAMD5E5_SERCOM5_ISSPI
+	bool "SPI"
+	select SAMD5E5_HAVE_SPI
+
+config SAMD5E5_SERCOM5_ISUSART
+	bool "USART"
+	select USART5_SERIALDRIVER
+
+endchoice
+
+choice
+	prompt "SERCOM6 模式"
+	default SAMD5E5_SERCOM6_ISUSART
+	depends on SAMD5E5_SERCOM6
+
+config SAMD5E5_SERCOM6_ISI2C
+	bool "I2C 主机"
+	select I2C
+	select SAMD5E5_HAVE_I2C_MASTER
+
+config SAMD5E5_SERCOM6_ISSPI
+	bool "SPI"
+	select SAMD5E5_HAVE_SPI
+
+config SAMD5E5_SERCOM6_ISUSART
+	bool "USART"
+	select USART6_SERIALDRIVER
+
+endchoice
+
+choice
+	prompt "SERCOM7 模式"
+	default SAMD5E5_SERCOM7_ISUSART
+	depends on SAMD5E5_SERCOM7
+
+config SAMD5E5_SERCOM7_ISI2C
+	bool "I2C 主机"
+	select I2C
+	select SAMD5E5_HAVE_I2C_MASTER
+
+config SAMD5E5_SERCOM7_ISSPI
+	bool "SPI"
+	select SAMD5E5_HAVE_SPI
+
+config SAMD5E5_SERCOM7_ISUSART
+	bool "USART"
+	select USART7_SERIALDRIVER
+
+endchoice
+endmenu # SERCOM 配置
+
+config SAMD5E5_HAVE_SPI
+	bool
+	default n
+	select SPI
+
+menu "SPI 选项"
+	depends on SAMD5E5_HAVE_I2C_MASTER
+
+config SAMD5E5_SPI_DMA
+	bool "SPI DMA"
+	default n
+	depends on SAMD5E5_DMAC && EXPERIMENTAL
+	---help---
+		对 SPI SERCOM 外设使用 DMA。
+
+config SAMD5E5_SPI_REGDEBUG
+	bool "SPI 寄存器级调试"
+	default n
+	depends on DEBUG_SPI_INFO
+	---help---
+		启用非常低级的寄存器访问调试。取决于 DEBUG_SPI。
+
+endmenu # SPI 选项
+
+config SAMD5E5_HAVE_I2C_MASTER
+	bool
+	default n
+	select I2C
+
+menu "I2C 主机选项"
+	depends on SAMD5E5_HAVE_I2C_MASTER
+
+config SAMD5E5_I2C_REGDEBUG
+	bool "I2C 寄存器级调试"
+	default n
+	depends on DEBUG_I2C_INFO
+	---help---
+		启用非常低级的寄存器访问调试。取决于 DEBUG_I2C。
+
+endmenu # I2C 选项
+
+menu "USB 选项"
+	depends on SAMD5E5_USB
+
+config SAMD5E5_USB_ENABLE_PPEP
+	bool "启用 Ping-Pong 端点"
+	default n
+	---help---
+		为了最大化吞吐量，可以将端点配置为 ping-pong 操作。
+		当这样做时，具有相同地址的输入和输出端点在同一方向上使用。
+		然后，CPU 或 DMA 控制器可以读取/写入一个数据缓冲区，而 USB 模块从另一个缓冲区写入/读取。
+		这提供了双缓冲通信。
+
+config SAMD5E5_USB_REGDEBUG
+	bool "USB 寄存器级调试"
+	default n
+	depends on DEBUG_USB_INFO
+	---help---
+		启用非常低级的寄存器访问调试。取决于 CONFIG_DEBUG_USB_INFO。
+
+endmenu # USB 选项
+
+if SAMD5E5_GMAC
+
+menu "GMAC 设备驱动程序选项"
+
+config SAMD5E5_GMAC_NRXBUFFERS
+	int "RX 缓冲区数量"
+	default 16
+	---help---
+		GMAC 缓冲区内存分段为 128 字节单元（不可配置）。
+		此设置提供用于接收的 128 字节单元数量。
+		这也等于将分配的 RX 描述符数量。所选值必须是 2 的偶数次幂。
+
+config SAMD5E5_GMAC_NTXBUFFERS
+	int "TX 缓冲区数量"
+	default 8
+	---help---
+		GMAC 缓冲区内存分段为完整的以太网数据包（大小 NET_BUFSIZE 字节）。
+		此设置提供可以在飞行中的此类数据包数量。
+		这也等于将分配的 TX 描述符数量。
+
+config SAMD5E5_GMAC_PREALLOCATE
+	bool "预分配缓冲区"
+	default n
+	---help---
+		缓冲区和描述符可以从内存池中分配，也可以预分配以位于 .bss 中。
+		此选项选择预分配的缓冲区内存。
+
+config SAMD5E5_GMAC_NBC
+	bool "禁用广播"
+	default n
+	---help---
+		选择禁用接收广播数据包。
+
+config SAMD5E5_GMAC_PHYADDR
+	int "PHY 地址"
+	default 1
+	---help---
+		板上 PHY 的 5 位地址。默认值：1
+
+config SAMD5E5_GMAC_PHYINIT
+	bool "板特定的 PHY 初始化"
+	default n
+	---help---
+		某些板在使用 PHY 之前需要专门的初始化。
+		这可能包括配置 GPIO、重置 PHY 等。
+		如果在配置中定义了 SAMD5E5_GMAC_PHYINIT，则板特定逻辑必须提供 sam_phyinitialize();
+		SAMD5E5 GMAC 驱动程序将在首次使用 PHY 之前调用此函数一次。
+
+config SAMD5E5_GMAC_AUTONEG
+	bool "使用自动协商"
+	default y
+	---help---
+		使用 PHY 自动协商确定速度和模式
+
+if !SAMD5E5_GMAC_AUTONEG
+
+config SAMD5E5_GMAC_ETHFD
+	bool "全双工"
+	default n
+	---help---
+		如果未定义 SAMD5E5_GMAC_AUTONEG，则可以定义此选项以选择全双工模式。默认值：半双工
+
+choice
+	prompt "GMAC 速度"
+	default SAMD5E5_GMAC_ETH100MBPS
+	---help---
+		如果不使用自动协商，则必须选择 PHY 的固定速度
+
+config SAMD5E5_GMAC_ETH10MBPS
+	bool "10 Mbps"
+	---help---
+		如果未定义 SAMD5E5_GMAC_AUTONEG，则可以定义此选项以选择 10 MBps 速度。默认值：100 Mbps
+
+config SAMD5E5_GMAC_ETH100MBPS
+	bool "100 Mbps"
+	---help---
+		如果未定义 SAMD5E5_GMAC_AUTONEG，则可以定义此选项以选择 100 MBps 速度。默认值：100 Mbps
+
+endchoice # GMAC 速度
+endif # !SAMD5E5_GMAC_AUTONEG
+
+config SAMD5E5_GMAC_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_NET_INFO
+	---help---
+		启用非常低级的寄存器访问调试。取决于 CONFIG_DEBUG_NET_INFO。
+
+config SAMD5E5_GMAC_USE_MII
+	bool "使用 MII 接口进行以太网连接"
+	default n
+	---help---
+		如果选择，则使用 MII 接口连接以太网 PHY。否则，将使用 RMII。
+
+endmenu # GMAC 设备驱动程序选项
+endif # SAMD5E5_GMAC

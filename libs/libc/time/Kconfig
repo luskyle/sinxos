@@ -1,0 +1,88 @@
+menu "time"
+
+	config LIBC_LOCALTIME
+		bool "启用本地时间 API 调用"
+		default "n"
+		depends on !DISABLE_ENVIRON
+		---help---
+			支持 本地时间 API 调用
+			当前逻辑依赖于文件系统支持，至少需要在 zoneinfo 目录中有以下文件：GMT 和 posixrules。对于任何额外的本地时区，需要一个额外的时区文件，并且在调用 tzset() 时，环境变量 TZ 必须设置为该时区文件的名称。
+			请参阅 Time Zone Database。另请参阅 libs/libc/zoneinfo，它提供了一个框架，用于将时区数据库纳入 ltdos 构建中。
+
+	if LIBC_LOCALTIME
+
+		config LIBC_TZ_MAX_TIMES
+			int "时区文件中时间点的最大数量"
+			default 370
+			---help---
+				**具有超过此数量的时间点的时区文件将不会被使用（timecnt）。**
+
+				警告：IANA 时区数据库中的一些文件包含许多时间点。例如，当前的 `posixrules` 文件，其 `timecnt` 值为 236。在 Linux 系统中，`tzfile.h` 头文件中的 `TX_MAX_TIMES` 值为 370，这里也使用了这个默认值。
+				如果你希望减小占用空间，可能需要减小这个值。
+
+		config LIBC_TZ_MAX_TYPES
+			int "最大本地时间类型数量"
+			default 20
+			---help---
+				最大时区类型数量。
+				你可以减小这个值以获得更小的占用空间。
+
+		config LIBC_TZDIR
+			string "时区数据库存储路径"
+			default "/etc/zoneinfo"
+			---help---
+				时区数据库存储路径
+
+		config LIBC_ZONEINFO
+			bool "时区数据"
+			default n
+			---help---
+				下载并编译时区数据库
+
+				TZ/Olson 数据库，也称为 时区数据库（Time Zone Database），是一个广泛使用的数据库，用于存储全球各地的时区和夏令时（Daylight Saving Time, DST）规则的历史记录。该数据库最初由 David Olson 创建，因此也被称为 Olson 数据库。
+
+				主要特点
+					历史记录：记录了自 1970 年以来全球各地的时区和夏令时规则的变化。
+					更新机制：定期更新，以反映各国政府对时区边界和夏令时规则的变更。
+					广泛使用：被多种操作系统和编程语言支持，如 GNU/Linux、Android、FreeBSD、macOS、Microsoft Windows 等。
+					区域/位置命名规则：每个时区按照“区域/位置”格式命名，例如“America/New_York”
+
+				文件格式
+					ZONEINFO 格式：文件通常具有 .tz、.tzdb 或 .zoneinfo 扩展名，包含时区和夏令时规则的详细信息。
+
+				使用方法
+					环境变量：在 POSIX 系统中，可以通过设置 TZ 环境变量来指定时区，例如 TZ="America/New_York"。
+				
+				获取和更新
+					最新版本：可以通过 IANA 官方网站下载最新版本的数据库。
+					更新频率：数据部分的更新频率大约为每年 7-20 次。
+
+				维护和贡献
+					维护者：由 Paul Eggert 编辑和维护，许多志愿者通过 tz 邮件列表参与讨论和贡献。
+					邮件列表：有两个邮件列表用于讨论和提交更新提案。
+
+				重要性和应用
+					准确性：对于需要处理历史时间数据的应用程序，Olson 数据库提供了必要的准确性。
+					国际标准：作为 IANA（Internet Assigned Numbers Authority）维护的数据库，它已成为国际上处理时区和夏令时规则的标准。
+
+			if LIBC_ZONEINFO
+
+				config LIBC_ZONEINFO_ROMFS
+					bool "Build ROMFS filesystem"
+					default n
+					depends on FS_ROMFS
+					---help---
+						构建一个包含时区数据库（TZ/Olson 数据库）的可挂载 ROMFS 文件系统。
+
+						ROMFS（Read-Only Memory File System）是一种简单、紧凑的只读文件系统，广泛应用于嵌入式设备和初始 RAM 磁盘。它具有体积小、可靠性高、读取速度快等优点。
+						
+						特点
+							只读特性：ROMFS 是一种只读文件系统，不允许对文件进行写入、删除或修改。它主要用于存储静态数据。
+							紧凑设计：ROMFS 的设计非常紧凑，文件系统镜像在编译时就已经固化在可执行二进制文件中，运行时无法修改。
+							顺序存储：所有数据，包括目录、链接等，都按目录树的顺序存放。这种顺序存储方式使得文件数据能够连续存放，读取效率高。
+							支持多种文件类型：支持普通文件、目录、符号链接、硬链接、设备文件等。
+							空间效率：由于其紧凑的设计，ROMFS 非常节省空间，适合嵌入式设备
+
+			endif # LIBC_ZONEINFO
+	endif # LIBC_LOCALTIME
+endmenu # Time/Time Zone Support

@@ -1,0 +1,13 @@
+comment "MoxART 配置选项"
+
+config UART_MOXA_MODE_REG
+	hex "16550 UART 模式寄存器地址"
+	default 0x982000E0
+
+config UART_MOXA_IRQ_STATUS_REG
+	hex "16550 UART 共享 IRQ 状态寄存器地址"
+	default 0x982000C0
+
+config UART_MOXA_SHARED_IRQ
+	int "16550 UART 共享 IRQ 编号"
+	default 31

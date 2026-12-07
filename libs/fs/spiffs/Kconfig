@@ -1,0 +1,147 @@
+config FS_SPIFFS
+	bool "SPIFFS 文件系统"
+	default n
+	depends on !DISABLE_MOUNTPOINT && ALLOW_BSD_COMPONENTS
+	select FS_LARGEFILE
+	---help---
+		构建 SPIFFS 文件系统。 这是由 Peter Andersson 开发的 SPIFFS 文件系统版本 0.3.7 的移植版本。 它最初是在 MIT 许可证下发布的。
+ 
+if FS_SPIFFS
+
+comment "内存缓存选项"
+
+config SPIFFS_CACHE_SIZE
+	int "缓存的大小"
+	default 8192
+
+config SPIFFS_CACHE_HITSCORE
+	int "缓存命中分数"
+	default 4
+	range 1 255
+	---help---
+		临时文件缓存命中分数。 每次打开文件时，所有缓存文件都会减少一点分数。 如果打开的文件在缓存中找到，则该条目的分数增加 CONFIG_SPIFFS_CACHE_HITSCORE 点。 可根据应用程序的特定访问模式调整此值，但必须介于 1（频繁命中无加分）与 255 之间。
+
+config SPIFFS_CACHEDBG
+	bool "启用缓存调试输出"
+	default n
+	depends on DEBUG_FS_INFO
+	---help---
+		转储缓存调试输出。 依赖于 CONFIG_DEBUG_FS_INFO
+
+comment "垃圾回收 (GC) 选项"
+
+config SPIFFS_GC_MAXRUNS
+	int "垃圾回收最大运行次数"
+	default 5
+	---help---
+		定义为达到所需空闲页而执行的最大垃圾回收运行次数。
+
+config SPIFFS_GC_DELWGT
+	int "删除页面权重"
+	default 5
+	---help---
+		垃圾回收会检查一个块中的所有页面，并累加生成块分数。删除的页面通常给予正分，使用的页面通常给予负分（因为这些页面必须被移动）。 为了实现公平的磨损均衡，擦除时长也会被包含在分数中，其系数通常为正数。 分数越大，该块被选中进行垃圾回收的可能性越高。
+		此选项提供用于删除页面的权重。
+
+config SPIFFS_GC_USEDWGT
+	int "使用页面权重"
+	default -1
+	---help---
+		垃圾回收会检查一个块中的所有页面，并累加生成块分数。删除的页面通常给予正分，使用的页面通常给予负分（因为这些页面必须被移动）。 为了实现公平的磨损均衡，擦除时长也会被包含在分数中，其系数通常为正数。 分数越大，该块被选中进行垃圾回收的可能性越高。
+		此选项提供用于使用页面的权重。
+
+config SPIFFS_GC_ERASEAGEWGT
+	int "擦除时长权重"
+	default 50
+	---help---
+		垃圾回收检查一个块中的所有页面，并累加生成块分数。删除的页面通常给予正分，而使用的页面通常给予负分（因为这些页面必须被移动）。 为了实现公平的磨损均衡，擦除时长也被包含在分数中，其权重通常是最高的。 分数越高，该块被选中进行垃圾回收的可能性越大。
+		此选项提供用于本块上次擦除与当前擦除间时间的权重。
+
+config SPIFFS_GCDBG
+	bool "启用垃圾回收调试输出"
+	default n
+	depends on DEBUG_FS_INFO
+	---help---
+		转储垃圾回收调试输出。 依赖于 CONFIG_DEBUG_FS_INFO
+
+comment "一致性检查选项"
+
+config SPIFFS_CHECK_ONMOUNT
+	bool "挂载时一致性检查"
+	default n
+	select SPIFFS_CHECK_OUTPUT
+	---help---
+		或许在挂载时执行一次完整、扩展的一致性检查。 默认情况下，仅对文件系统执行简单扫描。
+
+config SPIFFS_CHECK_OUTPUT
+	bool "启用一致性检查 SYSLOG 输出"
+	default n
+
+config SPIFFS_DUMP
+	bool "转储逻辑 FLASH 内容"
+	default n
+	depends on SPIFFS_CHECK_OUTPUT
+	---help---
+		启用对 FIOC_DUMP IOCTL 命令的支持，该命令将转储每个 FLASH 页状态的简明摘要。
+
+comment "MTD 接口选项"
+
+config SPIFFS_MTDDBG
+	bool "启用 MTD 接口调试"
+	default n
+	depends on DEBUG_FS_INFO
+	---help---
+		转储 MTD 调试输出。 依赖于 CONFIG_DEBUG_FS_INFO
+
+config SPIFFS_MTDDUMP
+	bool "启用 MTD 数据转储"
+	default n
+	depends on SPIFFS_MTDDBG
+	---help---
+		转储所有往返于 FLASH 的字节数据。 除非在调试特定的 MTD 接口问题，否则通常不启用此选项。
+
+comment "SPIFFS 核心选项"
+
+config SPIFFS_NO_BLIND_WRITES
+	bool "禁止盲写入"
+	default n
+	---help---
+		默认情况下，SPIFFS 在某些情况下依赖于 NOR 闪存的特性，即写入时无法将位从 0 转为 1，且控制器会忽略此类位更改。 这使得 SPIFFS 能够在某些情况下执行盲写操作——将所有位预设为 1，仅将需要重置为 0 的位写入，从而减少读取次数。 大多数芯片和控制器允许这种行为，因此默认采用该技术。 如果您的控制器属于少数不支持此特性的，请启用此选项，SPIFFS 将改为执行读-修改-写操作。
+
+config SPIFFS_PAGE_CHECK
+	bool "检查页面头"
+	default y
+	---help---
+		始终检查每个访问页面的头部以确保状态一致。 如果启用，将增加读取次数并加快闪存磨损。
+
+config SPIFFS_NAME_MAX
+	int "最大名称长度"
+	default 32
+	---help---
+		对象名称的最大长度。 注意，此长度包含空字符终止符，即最大字符数。
+		注意：此配置影响闪存上的结构。
+
+config SPIFFS_COPYBUF_STACK
+	int "最大栈分配"
+	default 64
+	---help---
+		复制数据时在栈上分配的缓冲区大小。 较低的值将导致更多读写操作。 超过逻辑页面大小则无实际意义。
+
+config SPIFFS_COMPAT_OLD_LTDOS
+	bool "与旧版 ltdos SPIFFS 的兼容性"
+	default n
+	---help---
+		启用与旧版 ltdos 的兼容性。（早于 ltdos 11.0.0，即引入此选项之前的版本。）
+		注意：为了更好的兼容性，您可能需要禁用 CONFIG_SPIFFS_LEADING_SLASH，因为那些版本的 ltdos 没有此选项。
+		注意：此配置影响闪存上的结构。
+
+config SPIFFS_LEADING_SLASH
+	bool "在每个文件名前添加斜杠"
+	default y
+	---help---
+		假定并确保闪存上的文件名始终以斜杠开头。 此举使得与以下工具生成的镜像兼容：
+			* mkspiffs
+			* ESP-IDF spiffsgen.py
+		注意：SPIFFS_NAME_MAX 不包括由此选项附加的前导斜杠。
+
+endif # FS_SPIFFS

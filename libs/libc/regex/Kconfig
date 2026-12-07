@@ -1,0 +1,9 @@
+menu "regex"
+
+config LIBC_REGEX
+	bool "启用正则表达式"
+	default y
+	---help---
+		启用正则表达式相关方法, 包括 regcomp, regexec.
+
+endmenu

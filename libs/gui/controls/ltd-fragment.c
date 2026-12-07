@@ -1,0 +1,161 @@
+/******************************************************************************
+* MIT licence
+*
+* Copyright (c) 2021 LVGL Kft
+* 
+* Permission is hereby granted, free of charge, to any person obtaining a copy 
+* of this software and associated documentation files (the “Software”), to deal 
+* in the Software without restriction, including without limitation the rights 
+* to use, copy, modify, merge, publish, distribute, sublicense, and/or sell 
+* copies of the Software, and to permit persons to whom the Software is furnished
+* to do so, subject to the following conditions:
+* 
+* The above copyright notice and this permission notice shall be included in all 
+* copies or substantial portions of the Software.
+* 
+* THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, 
+* INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR 
+* PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE 
+* FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR 
+* OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER 
+* DEALINGS IN THE SOFTWARE.
+*
+********************************************************************************/
+
+#include "ltdos/gui/controls/ltd-fragment.h"
+#include "ltdos/string.h"
+
+#ifdef CONFIG_USE_FRAGMENT
+
+static void cb_delete_assertion(ltd_event_t * event);
+
+
+ltd_fragment_t * ltd_fragment_create(const ltd_fragment_class_t * cls, void * args)
+{
+    assert(cls);
+    assert(cls->create_obj_cb);
+    assert(cls->instance_size >= sizeof(ltd_fragment_t));
+    ltd_fragment_t * instance = calloc(1, cls->instance_size);
+    instance->cls = cls;
+    instance->child_manager = ltd_fragment_manager_create(instance);
+    if(cls->constructor_cb) {
+        cls->constructor_cb(instance, args);
+    }
+    return instance;
+}
+
+void ltd_fragment_delete(ltd_fragment_t * fragment)
+{
+    assert(fragment);
+    if(fragment->managed) {
+        ltd_fragment_manager_remove(fragment->managed->manager, fragment);
+        return;
+    }
+    if(fragment->obj) {
+        ltd_fragment_delete_obj(fragment);
+    }
+    /* Objects will leak if this function called before objects deleted */
+    const ltd_fragment_class_t * cls = fragment->cls;
+    if(cls->destructor_cb) {
+        cls->destructor_cb(fragment);
+    }
+    ltd_fragment_manager_delete(fragment->child_manager);
+    free(fragment);
+}
+
+ltd_fragment_manager_t * ltd_fragment_get_manager(ltd_fragment_t * fragment)
+{
+    assert(fragment);
+    assert(fragment->managed);
+    return fragment->managed->manager;
+}
+
+ltd_obj_t * const * ltd_fragment_get_container(ltd_fragment_t * fragment)
+{
+    assert(fragment);
+    assert(fragment->managed);
+    return fragment->managed->container;
+}
+
+ltd_fragment_t * ltd_fragment_get_parent(ltd_fragment_t * fragment)
+{
+    assert(fragment);
+    assert(fragment->managed);
+    return ltd_fragment_manager_get_parent_fragment(fragment->managed->manager);
+}
+
+ltd_obj_t * ltd_fragment_create_obj(ltd_fragment_t * fragment, ltd_obj_t * container)
+{
+    ltd_fragment_managed_states_t * states = fragment->managed;
+    if(states) {
+        states->destroying_obj = false;
+    }
+    const ltd_fragment_class_t * cls = fragment->cls;
+    ltd_obj_t * obj = cls->create_obj_cb(fragment, container);
+    assert(obj);
+    fragment->obj = obj;
+    ltd_fragment_manager_create_obj(fragment->child_manager);
+    if(states) {
+        states->obj_created = true;
+        ltd_obj_add_event_cb(obj, cb_delete_assertion, GUI_EVENT_DELETE, NULL);
+    }
+    if(cls->obj_created_cb) {
+        cls->obj_created_cb(fragment, obj);
+    }
+    return obj;
+}
+
+void ltd_fragment_delete_obj(ltd_fragment_t * fragment)
+{
+    assert(fragment);
+    ltd_fragment_manager_delete_obj(fragment->child_manager);
+    ltd_fragment_managed_states_t * states = fragment->managed;
+    if(states) {
+        if(!states->obj_created) return;
+        states->destroying_obj = true;
+
+        uint32_t i;
+        uint32_t event_cnt = ltd_obj_get_event_count(fragment->obj);
+        bool cb_removed = false;
+        for(i = 0; i < event_cnt; i++) {
+            ltd_event_t * event_dsc = ltd_obj_get_event_dsc(fragment->obj, i);
+            if(ltd_event_dsc_get_cb(event_dsc) == cb_delete_assertion) {
+                cb_removed = ltd_obj_remove_event(fragment->obj, i);
+                break;
+            }
+        }
+
+        assert(cb_removed);
+    }
+    assert(fragment->obj);
+    const ltd_fragment_class_t * cls = fragment->cls;
+    if(cls->obj_will_delete_cb) {
+        cls->obj_will_delete_cb(fragment, fragment->obj);
+    }
+    ltd_obj_delete(fragment->obj);
+    if(cls->obj_deleted_cb) {
+        cls->obj_deleted_cb(fragment, fragment->obj);
+    }
+    if(states) {
+        states->obj_created = false;
+    }
+    fragment->obj = NULL;
+}
+
+void ltd_fragment_recreate_obj(ltd_fragment_t * fragment)
+{
+    assert(fragment);
+    assert(fragment->managed);
+    ltd_fragment_delete_obj(fragment);
+    ltd_fragment_create_obj(fragment, *fragment->managed->container);
+}
+
+/**********************
+ *   STATIC FUNCTIONS
+ **********************/
+
+static void cb_delete_assertion(ltd_event_t * event)
+{
+}
+
+#endif /*CONFIG_USE_FRAGMENT*/

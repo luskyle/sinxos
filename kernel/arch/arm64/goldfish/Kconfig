@@ -1,0 +1,13 @@
+if ARCH_CHIP_GOLDFISH
+
+config GOLDFISH_RTC_PL031_BASE
+	hex "金鱼 RTC PL031 基地址"
+	default 0x09010000
+	depends on RTC_PL031
+
+config GOLDFISH_RTC_PL031_IRQ
+	hex "金鱼 RTC PL031 中断请求"
+	default 0x22
+	depends on RTC_PL031
+
+endif # ARCH_CHIP_GOLDFISH

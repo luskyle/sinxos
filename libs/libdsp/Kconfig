@@ -1,0 +1,22 @@
+menuconfig LIBDSP
+	bool "数字信号处理库"
+	default n
+	---help---
+		启用构建各种 DSP 功能
+if LIBDSP
+config LIBDSP_DEBUG
+	bool "Libdsp 调试"
+	default n
+	---help---
+		启用 libdsp 调试。此选项启用额外的参数检查。它可能会大幅降低性能，并且可能对硬件造成危险，因此应谨慎使用（可能只在应用程序开发的早期阶段）。
+config LIBDSP_PRECISION
+	int "Libdsp 精度 [0/1/2]"
+	default 0
+	---help---
+		通过此选项，我们可以选择 libdsp 的精度以适用于部分计算。有三种可用的选项：
+		0 - 计算最快但精度最低，
+		1 - 相比选项0提高了精度，但以牺牲更长的执行时间为代价，
+		2 - 最精确但最慢，使用标准数学函数。
+config LIBDSP_FOC_VABC
+	bool "Libdsp FOC 包含电压 abc 帧"
+endif # LIBDSP

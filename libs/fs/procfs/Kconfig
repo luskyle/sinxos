@@ -1,0 +1,140 @@
+config FS_PROCFS
+	bool "PROCFS 文件系统"
+	default n
+	---help---
+		PROCFS 文件系统允许通过 ltdos 文件系统访问任务状态和其他驱动器状态。
+		例如，PROCFS 可以挂载在 /proc 上。 那么，所有当前活动任务和线程的信息将能够在 /proc 中获取。
+
+if FS_PROCFS
+
+config FS_PROCFS_REGISTER
+	bool "运行时注册"
+	default n
+	---help---
+		支持在 procfs 文件系统中运行时注册新条目。
+
+menu "排除单个 procfs 条目"
+
+config FS_PROCFS_EXCLUDE_BLOCKS
+	bool "排除 fs/blocks 信息"
+	depends on !DISABLE_MOUNTPOINT
+	default DEFAULT_SMALL
+	---help---
+		使得 fs 块使用信息从 procfs 系统中排除。
+		该 procfs 文件为 NSH 'df' 命令提供文本输出。
+
+config FS_PROCFS_EXCLUDE_CPUINFO
+	bool "排除 cpuinfo procfs"
+	depends on ARCH_HAVE_CPUINFO
+	default DEFAULT_SMALL
+
+config FS_PROCFS_EXCLUDE_CPULOAD
+	bool "排除 CPU 负载"
+	depends on !SCHED_CPULOAD_NONE
+	default DEFAULT_SMALL
+
+config FS_PROCFS_EXCLUDE_ENVIRON
+	bool "排除环境信息"
+	depends on !FS_PROCFS_EXCLUDE_PROCESS
+	default DEFAULT_SMALL
+	---help---
+		使得环境变量信息从 procfs 系统中排除。 这将略微减少代码空间。
+
+config FS_PROCFS_EXCLUDE_FDT
+	bool "排除扁平设备树 blob"
+	depends on DEVICE_TREE
+	default DEFAULT_SMALL
+	---help---
+		使得扁平设备树信息从 procfs 系统中排除。 这将略微减少代码空间。
+
+config FS_PROCFS_EXCLUDE_IOBINFO
+	bool "排除 iobinfo"
+	depends on MM_IOB
+	default DEFAULT_SMALL
+
+config FS_PROCFS_EXCLUDE_PROCESS
+	bool "排除进程信息"
+	default DEFAULT_SMALL
+	---help---
+		使得进程信息从 procfs 系统中排除。 这将减少代码空间，但提供进程信息访问恰恰是 procfs 的主要目的，随便啦。
+
+config FS_PROCFS_INCLUDE_PROGMEM
+	bool "包含程序内存"
+	depends on ARCH_HAVE_PROGMEM && !FS_PROCFS_EXCLUDE_MEMINFO
+	default DEFAULT_SMALL
+
+config FS_PROCFS_EXCLUDE_MEMDUMP
+	bool "排除内存转储"
+	depends on !FS_PROCFS_EXCLUDE_MEMINFO
+	default DEFAULT_SMALL
+
+config FS_PROCFS_EXCLUDE_MEMINFO
+	bool "排除内存信息"
+	default DEFAULT_SMALL
+
+config FS_PROCFS_EXCLUDE_MODULE
+	bool "排除模块信息"
+	depends on MODULE
+	default DEFAULT_SMALL
+	---help---
+		使得模块信息从 procfs 系统中排除。
+
+config FS_PROCFS_EXCLUDE_MOUNT
+	bool "排除 fs/mount 信息"
+	depends on !DISABLE_MOUNTPOINT
+	default DEFAULT_SMALL
+	---help---
+		使得挂载点信息从 procfs 系统中排除。 该 procfs 文件为 NSH 'mount' 命令提供文本输出。
+
+config FS_PROCFS_EXCLUDE_MOUNTS
+	bool "排除挂载点"
+	depends on !DISABLE_MOUNTPOINT
+	default DEFAULT_SMALL
+
+config FS_PROCFS_EXCLUDE_NET
+	bool "排除网络"
+	depends on NET
+	default DEFAULT_SMALL
+
+config FS_PROCFS_EXCLUDE_PARTITIONS
+	bool "排除分区"
+	depends on MTD_PARTITION
+	default DEFAULT_SMALL
+
+config FS_PROCFS_EXCLUDE_ROUTE
+	bool "排除路由表"
+	depends on !FS_PROCFS_EXCLUDE_NET && NET_ROUTE
+	default DEFAULT_SMALL
+
+config FS_PROCFS_EXCLUDE_SMARTFS
+	bool "排除 fs/smartfs"
+	depends on FS_SMARTFS
+	default DEFAULT_SMALL
+
+config FS_PROCFS_EXCLUDE_TCBINFO
+	bool "排除 tcbinfo procfs"
+	depends on ARCH_HAVE_TCBINFO
+	default DEFAULT_SMALL
+
+config FS_PROCFS_EXCLUDE_UPTIME
+	bool "排除正常运行时间"
+	default DEFAULT_SMALL
+
+config FS_PROCFS_EXCLUDE_USAGE
+	bool "排除 fs/usage 信息"
+	depends on !DISABLE_MOUNTPOINT
+	default DEFAULT_SMALL
+	---help---
+		使得 fs 使用信息从 procfs 系统中排除。
+		该 procfs 文件为 NSH 'df -h' 命令提供文本输出。
+
+config FS_PROCFS_EXCLUDE_VERSION
+	bool "排除版本"
+	default DEFAULT_SMALL
+
+config FS_PROCFS_INCLUDE_PRESSURE
+	bool "包含内存压力通知"
+	default n
+
+endmenu # 排除单个 procfs 条目
+endif # FS_PROCFS

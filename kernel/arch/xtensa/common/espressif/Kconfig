@@ -1,0 +1,446 @@
+config ESP_RMT
+	bool "远程控制模块 (RMT)"
+	default n
+	depends on RMT
+	---help---
+		RMT（远程控制收发器）外设设计用于作为红外收发器。然而，由于其数据格式的灵活性，RMT可以扩展为通用的多功能收发器，用于发送或接收许多其他类型的信号。
+
+config ESP_MCPWM
+	bool "电机控制 PWM (MCPWM)"
+	default n
+	depends on ARCH_CHIP_ESP32 || ARCH_CHIP_ESP32S3
+	---help---
+		启用使用电机控制 PWM 外设的定时器捕获和电机控制支持。
+
+config ESPRESSIF_TEMP
+	bool "内部温度传感器"
+	default n
+	depends on ARCH_CHIP_ESP32S2 || ARCH_CHIP_ESP32S3
+	---help---
+		一个内置的传感器，用于测量芯片的内部温度。
+
+config ESPRESSIF_I2C_PERIPH
+       bool
+       depends on (ESP32S3_I2C0 || ESP32S3_I2C1) || (ESP32_I2C0 || ESP32_I2C1) || (ESP32S2_I2C0 || ESP32S2_I2C1)
+       default n
+
+config ESPRESSIF_I2C_BITBANG
+       bool "I2C 位操作"
+       default n
+       select I2C_BITBANG
+       select ESP32S3_I2C if ARCH_CHIP_ESP32S3
+	   select ESP32S2_I2C if ARCH_CHIP_ESP32S2
+	   select ESP32_I2C if ARCH_CHIP_ESP32
+       select I2C
+       select I2C_BITBANG
+	---help---
+		使用 GPIO 软件实现的 I2C 外设。如果 I2C 外设已被使用，建议使用此选项。
+
+config ESPRESSIF_SPI_PERIPH
+	bool
+    depends on (ESP32S3_SPI2 || ESP32S3_SPI3) || (ESP32_SPI2 || ESP32_SPI3) || (ESP32S2_SPI2 || ESP32S2_SPI3)
+	default n
+
+config ESPRESSIF_SPI_BITBANG
+	bool "SPI 位操作"
+	default n
+	select ESP32_SPI if ARCH_CHIP_ESP32
+	select ESP32S2_SPI if ARCH_CHIP_ESP32S2
+	select ESP32S3_SPI if ARCH_CHIP_ESP32S3
+	select SPI
+	select SPI_BITBANG
+	---help---
+		使用 GPIO 软件实现的 SPI 外设。如果 SPI 外设已被使用，建议使用此选项。
+
+config ESPRESSIF_SPIFLASH
+	bool "SPI 闪存"
+	depends on ARCH_CHIP_ESP32S2
+	default n
+
+menu "内部温度传感器配置"
+	depends on ESPRESSIF_TEMP
+
+config ESPRESSIF_TEMP_UORB
+	bool "内部温度传感器 UORB 接口"
+	default n
+	---help---
+		启用与 UORB 或字符设备接口的工作。
+		如果未设置，默认使用字符设备。
+
+config ESPRESSIF_TEMP_PATH
+	string "内部温度传感器路径"
+	depends on !ESPRESSIF_TEMP_UORB
+	default "dev/temp"
+
+config ESPRESSIF_TEMP_PATH_DEVNO
+	int "内部温度传感器路径设备编号"
+	depends on ESPRESSIF_TEMP_UORB
+	default 0
+
+config ESPRESSIF_TEMP_UORB_POLL
+	bool "启用传感器数据轮询"
+	depends on ESPRESSIF_TEMP_UORB
+	default n
+	---help---
+		启用传感器轮询。
+
+config ESPRESSIF_TEMP_UORB_POLL_INTERVAL
+	int "轮询间隔（微秒），默认 1 秒"
+	depends on ESPRESSIF_TEMP_UORB_POLL
+	default 1000000
+	range 0 4294967295
+	---help---
+		触发新传感器测量的间隔。
+
+config ESPRESSIF_TEMP_THREAD_STACKSIZE
+	int "工作线程堆栈大小"
+	depends on ESPRESSIF_TEMP_UORB_POLL
+	default 1024
+	---help---
+		工作线程的堆栈大小。
+
+endmenu # ESPRESSIF_TEMP
+
+menu "I2C 位操作配置"
+	depends on ESPRESSIF_I2C_BITBANG
+
+config ESPRESSIF_I2C_BITBANG_SCLPIN
+       int "I2C 位操作 SCL 引脚"
+       default 0
+       range 0 21
+
+config ESPRESSIF_I2C_BITBANG_SDAPIN
+       int "I2C 位操作 SDA 引脚"
+       default 1
+       range 0 21
+
+endmenu # I2C 位操作配置
+
+menu "SPI 位操作配置"
+	depends on ESPRESSIF_SPI_BITBANG
+
+config ESPRESSIF_SPI_BITBANG_CSPIN
+	int "SPI 位操作 CS 引脚"
+	default 0
+	range 0 21
+
+config ESPRESSIF_SPI_BITBANG_CLKPIN
+	int "SPI 位操作 CLK 引脚"
+	default 1
+	range 0 21
+
+config ESPRESSIF_SPI_BITBANG_MOSIPIN
+	int "SPI 位操作 MOSI 引脚"
+	default 2
+	range 0 21
+
+config ESPRESSIF_SPI_BITBANG_MISOPIN
+	int "SPI 位操作 MISO 引脚"
+	default 3
+	range 0 21
+
+choice ESPRESSIF_SPI_BITBANG_MODE
+	prompt "SPI 位操作模式"
+	default ESPRESSIF_SPI_BITBANG_MODE0
+
+config ESPRESSIF_SPI_BITBANG_MODE0
+	bool "SPI 模式0"
+
+config ESPRESSIF_SPI_BITBANG_MODE1
+	bool "SPI 模式1"
+
+config ESPRESSIF_SPI_BITBANG_MODE2
+	bool "SPI 模式2"
+
+config ESPRESSIF_SPI_BITBANG_MODE3
+	bool "SPI 模式3"
+
+endchoice # ESPRESSIF_SPI_BITBANG_MODE
+
+endmenu # SPI 位操作配置
+
+config ESPRESSIF_HAVE_OTA_PARTITION
+	bool
+	default n
+
+menu "SPI 闪存配置"
+
+choice ESPRESSIF_FLASH_MODE
+	prompt "SPI 闪存模式"
+	default ESPRESSIF_FLASH_MODE_DIO
+	---help---
+		这些选项控制用于与附加 SPI 闪存芯片通信的 I/O 引脚数量。
+		此处选择的选项将在闪存时由 esptool 使用。
+
+config ESPRESSIF_FLASH_MODE_DIO
+	bool "双 I/O (DIO)"
+
+config ESPRESSIF_FLASH_MODE_DOUT
+	bool "双输出 (DOUT)"
+
+config ESPRESSIF_FLASH_MODE_QIO
+	bool "四 I/O (QIO)"
+
+config ESPRESSIF_FLASH_MODE_QOUT
+	bool "四输出 (QOUT)"
+
+endchoice # ESPRESSIF_FLASH_MODE
+
+choice ESPRESSIF_FLASH_FREQ
+	prompt "SPI 闪存频率"
+	default ESPRESSIF_FLASH_FREQ_40M
+	---help---
+		SPI 闪存频率。
+
+config ESPRESSIF_FLASH_FREQ_80M
+	bool "80 MHz"
+
+config ESPRESSIF_FLASH_FREQ_40M
+	bool "40 MHz"
+
+config ESPRESSIF_FLASH_FREQ_26M
+	bool "26 MHz"
+
+config ESPRESSIF_FLASH_FREQ_20M
+	bool "20 MHz"
+
+endchoice # ESPRESSIF_FLASH_FREQ
+
+if ESPRESSIF_HAVE_OTA_PARTITION
+
+comment "应用程序镜像 OTA 更新支持"
+
+config ESPRESSIF_OTA_PRIMARY_SLOT_OFFSET
+	hex "应用程序镜像主槽偏移"
+	default 0x10000
+
+config ESPRESSIF_OTA_PRIMARY_SLOT_DEVPATH
+	string "应用程序镜像主槽设备路径"
+	default "/dev/ota0"
+
+config ESPRESSIF_OTA_SECONDARY_SLOT_OFFSET
+	hex "应用程序镜像次槽偏移"
+	default 0x110000
+
+config ESPRESSIF_OTA_SECONDARY_SLOT_DEVPATH
+	string "应用程序镜像次槽设备路径"
+	default "/dev/ota1"
+
+config ESPRESSIF_OTA_SLOT_SIZE
+	hex "应用程序镜像槽大小（字节）"
+	default 0x100000
+
+config ESPRESSIF_OTA_SCRATCH_OFFSET
+	hex "擦除分区偏移"
+	default 0x210000
+
+config ESPRESSIF_OTA_SCRATCH_SIZE
+	hex "擦除分区大小"
+	default 0x40000
+
+config ESPRESSIF_OTA_SCRATCH_DEVPATH
+	string "擦除分区设备路径"
+	default "/dev/otascratch"
+
+endif
+
+if ESPRESSIF_SPIFLASH
+
+comment "通用存储 MTD 配置"
+
+config ESPRESSIF_MTD
+	bool "MTD 驱动"
+	default y
+	select MTD
+	select MTD_BYTE_WRITE
+	select MTD_PARTITION
+	---help---
+		为 ESP32-S2 SPI 闪存初始化 MTD 驱动程序，这将在 /dev 中添加一个条目，以便应用程序从用户空间访问。
+
+config ESPRESSIF_SPIFLASH_MTD_BLKSIZE
+	int "存储 MTD 块大小"
+	default 64
+	depends on ESPRESSIF_MTD
+
+config ESPRESSIF_STORAGE_MTD_DEBUG
+	bool "存储 MTD 调试"
+	default n
+	depends on ESPRESSIF_MTD && DEBUG_FS_INFO
+	---help---
+		如果启用此选项，存储 MTD 驱动程序的读写功能将输出输入参数和返回值（如果适用）。
+
+endif # ESPRESSIF_SPIFLASH
+
+endmenu # SPI 闪存配置
+
+config ESPRESSIF_WIRELESS
+	bool
+	default n
+	select NET
+	select ARCH_PHY_INTERRUPT
+	select ESP32S2_RNG if ARCH_CHIP_ESP32S2
+	select ESP32S2_RT_TIMER if ARCH_CHIP_ESP32S2
+	select ESP32S2_TIMER0 if ARCH_CHIP_ESP32S2
+	depends on ARCH_CHIP_ESP32S2
+	---help---
+		启用无线支持
+
+config ESPRESSIF_WIFI
+	bool "Wi-Fi"
+	default n
+	select ESPRESSIF_WIRELESS
+	---help---
+		启用 Wi-Fi 支持
+
+menu "Wi-Fi 配置"
+	depends on ESPRESSIF_WIFI
+
+menu "ESP WPA-Supplicant"
+
+config WPA_WAPI_PSK
+	bool "启用 WAPI PSK 支持"
+	default n
+	---help---
+		选择此选项以启用 WAPI-PSK，这是中国国家标准的无线局域网加密（GB 15629.11-2003）。
+
+config WPA_SUITE_B_192
+	bool "启用 NSA 套件 B 支持，使用 192 位密钥"
+	default n
+	select ESP_WIFI_GCMP_SUPPORT
+	select ESP_WIFI_GMAC_SUPPORT
+	---help---
+		选择此选项以启用 192 位 NSA 套件 B。这对于支持 WPA3 192 位安全性是必要的。
+
+config ESP_WPA_DEBUG_PRINT
+	bool "打印来自 Espressif 的 WPA Supplicant 的调试消息"
+	default n
+	---help---
+		选择此选项以打印来自 WPA supplicant 的日志信息，包括握手信息和密钥十六进制转储，具体取决于项目日志级别。
+
+		启用此选项可能会增加构建大小约 60kb，具体取决于项目日志级别。
+
+endmenu # ESP WPA-Supplicant
+
+choice ESPRESSIF_WIFI_MODE
+	prompt "ESP Wi-Fi 模式"
+	default ESPRESSIF_WIFI_STATION
+
+config ESPRESSIF_WIFI_STATION
+	bool "站点模式"
+
+config ESPRESSIF_WIFI_SOFTAP
+	bool "SoftAP 模式"
+
+config ESPRESSIF_WIFI_STATION_SOFTAP
+	bool "站点 + SoftAP"
+
+endchoice # ESP Wi-Fi 模式
+
+config ESP_WIFI_ENABLE_SAE_PK
+	bool "启用 SAE-PK"
+	default y
+	---help---
+		选择此选项以启用 SAE-PK
+
+config ESP_WIFI_ENABLE_WPA3_OWE_STA
+	bool "启用 OWE STA"
+	default y
+	---help---
+		选择此选项以允许设备与合格的 AP 建立 OWE 连接。
+		PMF（受保护管理帧）是 WPA3 连接的先决条件，需要在尝试连接之前显式配置。请参阅 Wi-Fi 驱动程序 API 指南了解详细信息。
+
+config ESPRESSIF_WIFI_STATIC_RXBUF_NUM
+	int "Wi-Fi 静态 RX 缓冲区数量"
+	default 10
+
+config ESPRESSIF_WIFI_DYNAMIC_RXBUF_NUM
+	int "Wi-Fi 动态 RX 缓冲区数量"
+	default 32
+
+config ESPRESSIF_WIFI_DYNAMIC_TXBUF_NUM
+	int "Wi-Fi 动态 TX 缓冲区数量"
+	default 32
+
+config ESPRESSIF_WIFI_TX_AMPDU
+	bool "Wi-Fi TX AMPDU"
+	default y
+
+config ESPRESSIF_WIFI_RX_AMPDU
+	bool "Wi-Fi RX AMPDU"
+	default y
+
+config ESPRESSIF_WIFI_RXBA_AMPDU_WZ
+	int "Wi-Fi RX BA AMPDU 窗口大小"
+	default 6
+
+config ESPRESSIF_WLAN_PKTBUF_NUM
+	int "每个网卡的 WLAN 网卡数据包缓冲区数量"
+	default 16
+
+config ESP_WIFI_GCMP_SUPPORT
+	bool "WiFi GCMP 支持（GCMP128 和 GCMP256）"
+	default n
+	---help---
+		选择此选项以启用 GCMP 支持。GCMP 支持是 WiFi 套件 B 支持的必要条件。
+
+config ESP_WIFI_GMAC_SUPPORT
+	bool "WiFi GMAC 支持（GMAC128 和 GMAC256）"
+	default n
+	---help---
+		选择此选项以启用 GMAC 支持。GMAC 支持是 WiFi 192 位认证的必要条件。
+
+config ESPRESSIF_WIFI_CONNECT_TIMEOUT
+	int "连接超时时间（秒）"
+	default 10
+	---help---
+		连接到 AP 的最大等待时间。
+
+config ESPRESSIF_WIFI_SCAN_RESULT_SIZE
+	int "扫描结果缓冲区"
+	default 4096
+	---help---
+		最大扫描结果缓冲区大小。
+
+config ESPRESSIF_WIFI_STA_DISCONNECT_PM
+	bool "断开连接时的站点电源管理"
+	default y
+	---help---
+		选择此选项以启用断开连接时的站点电源管理。
+		当 RF 模块不再使用时，芯片将进入调制解调器睡眠模式。
+
+choice ESPRESSIF_POWER_SAVE_MODE
+	prompt "Wi-Fi 电源节能模式"
+	default ESPRESSIF_POWER_SAVE_NONE
+	---help---
+		Wi-Fi 支持调制解调器睡眠模式，这是 IEEE 802.11 协议中的传统节能模式。
+		调制解调器睡眠模式仅在站点模式下工作，站点必须首先连接到 AP。如果启用调制解调器睡眠模式，站点将周期性地在活动和睡眠状态之间切换。在睡眠状态下，RF、PHY 和 BB 将关闭以减少功耗。站点可以在调制解调器睡眠模式下保持与 AP 的连接。
+
+		调制解调器睡眠模式包括最小和最大节能模式。
+
+		在最小节能模式下，站点每个 DTIM 醒来接收信标。广播数据不会丢失，因为它在 DTIM 后传输。
+		然而，如果 DTIM 很短，则无法节省更多的电量，因为 DTIM 由 AP 确定。
+
+		在最大节能模式下，站点每个监听间隔醒来接收信标。此监听间隔可以设置为比 AP DTIM 周期更长。广播数据可能会丢失，因为站点可能在 DTIM 时间处于睡眠状态。如果监听间隔更长，则可以节省更多的电量，但广播数据更容易丢失。监听间隔可以通过设置 ESPRESSIF_WIFI_LISTEN_INTERVAL 来配置。
+
+		ESPRESSIF_POWER_SAVE_NONE 完全禁用调制解调器睡眠模式。禁用它会增加功耗，但可以最大限度地减少实时接收 Wi-Fi 数据的延迟。当启用调制解调器睡眠模式时，接收 Wi-Fi 数据的延迟可能与 DTIM 周期（最小节能模式）或监听间隔（最大节能模式）相同。设置 ESPRESSIF_POWER_SAVE_NONE 适用于需要高吞吐量的情况。
+
+config ESPRESSIF_POWER_SAVE_NONE
+	bool "无电源节能"
+
+config ESPRESSIF_POWER_SAVE_MIN_MODEM
+	bool "最小调制解调器节能。"
+
+config ESPRESSIF_POWER_SAVE_MAX_MODEM
+	bool "最大调制解调器节能"
+
+endchoice # ESPRESSIF_POWER_SAVE_MODE
+
+config ESPRESSIF_WIFI_LISTEN_INTERVAL
+	int "Wi-Fi 监听间隔"
+	depends on ESPRESSIF_POWER_SAVE_MAX_MODEM
+	default 3
+	---help---
+		站点监听 AP 信标的间隔。监听间隔的单位是一个信标间隔。
+		例如，如果信标间隔为 100 毫秒，监听间隔为 3，则站点监听信标的间隔为 300 毫秒。
+
+endmenu # ESPRESSIF_WIFI

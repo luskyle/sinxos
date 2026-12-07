@@ -1,0 +1,12 @@
+*.log
+*.status
+libtool
+Makefile
+Makefile.*
+sdl2-*
+!sdl2-config*
+sdl2.pc
+SDL2.spec
+gen
+
+!release/lib/x64

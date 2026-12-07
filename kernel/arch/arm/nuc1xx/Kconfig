@@ -1,0 +1,398 @@
+comment "NUC100/120 配置选项"
+
+choice
+	prompt "选择 Nuvoton NUC1xx 芯片"
+	default ARCH_CHIP_NUC120LE3AN
+	depends on ARCH_CHIP_NUC1XX
+
+config ARCH_CHIP_NUC100LC1BN
+	bool "NUC100LC1BN"
+	select ARCH_FAMILY_NUC100
+	select ARCH_NUC_LOWDENSITY
+	---help---
+		Nuvoton NUC100 低密度芯片：32K 闪存，4K SRAM，LQFP48 封装
+
+config ARCH_CHIP_NUC100LD1BN
+	bool "NUC100LD1BN"
+	select ARCH_FAMILY_NUC100
+	select ARCH_NUC_LOWDENSITY
+	---help---
+		Nuvoton NUC100 低密度芯片：64K 闪存，4K SRAM，LQFP48 封装
+
+config ARCH_CHIP_NUC100LD2BN
+	bool "NUC100LD2BN"
+	select ARCH_FAMILY_NUC100
+	select ARCH_NUC_LOWDENSITY
+	---help---
+		Nuvoton NUC100 低密度芯片：64K 闪存，8K SRAM，LQFP48 封装
+
+config ARCH_CHIP_NUC100RC1BN
+	bool "NUC100RC1BN"
+	select ARCH_FAMILY_NUC100
+	select ARCH_NUC_LOWDENSITY
+	---help---
+		Nuvoton NUC100 低密度芯片：32K 闪存，4K SRAM，LQFP64 封装
+
+config ARCH_CHIP_NUC100RD1BN
+	bool "NUC100RD1BN"
+	select ARCH_FAMILY_NUC100
+	select ARCH_NUC_LOWDENSITY
+	---help---
+		Nuvoton NUC100 低密度芯片：64K 闪存，4K SRAM，LQFP64 封装
+
+config ARCH_CHIP_NUC100RD2BN
+	bool "NUC100RD2BN"
+	select ARCH_FAMILY_NUC100
+	select ARCH_NUC_LOWDENSITY
+	---help---
+		Nuvoton NUC100 低密度芯片：64K 闪存，8K SRAM，LQFP64 封装
+
+config ARCH_CHIP_NUC100LD3AN
+	bool "NUC100LD3AN"
+	select ARCH_FAMILY_NUC100
+	select ARCH_NUC_MEDIUMDENSITY
+	---help---
+		Nuvoton NUC100 中密度芯片：64K 闪存，16K SRAM，LQFP48 封装
+
+config ARCH_CHIP_NUC100LE3AN
+	bool "NUC100LE3AN"
+	select ARCH_FAMILY_NUC100
+	select ARCH_NUC_MEDIUMDENSITY
+	---help---
+		Nuvoton NUC100 中密度芯片：128K 闪存，16K SRAM，LQFP48 封装
+
+config ARCH_CHIP_NUC100RD3AN
+	bool "NUC100RD3AN"
+	select ARCH_FAMILY_NUC100
+	select ARCH_NUC_MEDIUMDENSITY
+	select NUC_HAVE_UART2
+	---help---
+		Nuvoton NUC100 中密度芯片：64K 闪存，16K SRAM，LQFP64 封装
+
+config ARCH_CHIP_NUC100RE3AN
+	bool "NUC100RE3AN"
+	select ARCH_FAMILY_NUC100
+	select ARCH_NUC_MEDIUMDENSITY
+	select NUC_HAVE_UART2
+	---help---
+		Nuvoton NUC100 中密度芯片：128K 闪存，16K SRAM，LQFP64 封装
+
+config ARCH_CHIP_NUC100VD2AN
+	bool "NUC100VD2AN"
+	select ARCH_FAMILY_NUC100
+	select ARCH_NUC_MEDIUMDENSITY
+	select NUC_HAVE_UART2
+	---help---
+		Nuvoton NUC100 中密度芯片：64K 闪存，8K SRAM，LQFP100 封装
+
+config ARCH_CHIP_NUC100VD3AN
+	bool "NUC100VD3AN"
+	select ARCH_FAMILY_NUC100
+	select ARCH_NUC_MEDIUMDENSITY
+	select NUC_HAVE_UART2
+	---help---
+		Nuvoton NUC100 中密度芯片：64K 闪存，16K SRAM，LQFP100 封装
+
+config ARCH_CHIP_NUC100VE3AN
+	bool "NUC100VE3AN"
+	select ARCH_FAMILY_NUC100
+	select ARCH_NUC_MEDIUMDENSITY
+	select NUC_HAVE_UART2
+	---help---
+		Nuvoton NUC100 中密度芯片：128K 闪存，8K SRAM，LQFP100 封装
+
+config ARCH_CHIP_NUC120LC1BN
+	bool "NUC120LC1BN"
+	select ARCH_FAMILY_NUC120
+	select ARCH_NUC_LOWDENSITY
+	---help---
+		Nuvoton NUC120 低密度芯片：32K 闪存，4K SRAM，LQFP48 封装
+
+config ARCH_CHIP_NUC120LD1BN
+	bool "NUC120LD1BN"
+	select ARCH_FAMILY_NUC120
+	select ARCH_NUC_LOWDENSITY
+	---help---
+		Nuvoton NUC120 低密度芯片：64K 闪存，4K SRAM，LQFP48 封装
+
+config ARCH_CHIP_NUC120LD2BN
+	bool "NUC120LD2BN"
+	select ARCH_FAMILY_NUC120
+	select ARCH_NUC_LOWDENSITY
+	---help---
+		Nuvoton NUC120 低密度芯片：64K 闪存，8K SRAM，LQFP48 封装
+
+config ARCH_CHIP_NUC120RC1BN
+	bool "NUC120RC1BN"
+	select ARCH_FAMILY_NUC120
+	select ARCH_NUC_LOWDENSITY
+	---help---
+		Nuvoton NUC120 低密度芯片：32K 闪存，4K SRAM，LQFP64 封装
+
+config ARCH_CHIP_NUC120RD1BN
+	bool "NUC120RD1BN"
+	select ARCH_FAMILY_NUC120
+	select ARCH_NUC_LOWDENSITY
+	---help---
+		Nuvoton NUC120 低密度芯片：64K 闪存，4K SRAM，LQFP64 封装
+
+config ARCH_CHIP_NUC120RD2BN
+	bool "NUC120RD2BN"
+	select ARCH_FAMILY_NUC120
+	select ARCH_NUC_LOWDENSITY
+	---help---
+		Nuvoton NUC120 低密度芯片：64K 闪存，8K SRAM，LQFP64 封装
+
+config ARCH_CHIP_NUC120LD3AN
+	bool "NUC120LD3AN"
+	select ARCH_FAMILY_NUC120
+	select ARCH_NUC_MEDIUMDENSITY
+	---help---
+		Nuvoton NUC120 中密度芯片：64K 闪存，16K SRAM，LQFP48 封装
+
+config ARCH_CHIP_NUC120LE3AN
+	bool "NUC120LE3AN"
+	select ARCH_FAMILY_NUC120
+	select ARCH_NUC_MEDIUMDENSITY
+	---help---
+		Nuvoton NUC120 中密度芯片：128K 闪存，16K SRAM，LQFP48 封装
+
+config ARCH_CHIP_NUC120RD3AN
+	bool "NUC120RD3AN"
+	select ARCH_FAMILY_NUC120
+	select ARCH_NUC_MEDIUMDENSITY
+	---help---
+		Nuvoton NUC120 中密度芯片：64K 闪存，16K SRAM，LQFP64 封装
+
+config ARCH_CHIP_NUC120RE3AN
+	bool "NUC120RE3AN"
+	select ARCH_FAMILY_NUC120
+	select ARCH_NUC_MEDIUMDENSITY
+	---help---
+		Nuvoton NUC120 中密度芯片：128K 闪存，16K SRAM，LQFP64 封装
+
+config ARCH_CHIP_NUC120VD2AN
+	bool "NUC120VD2AN"
+	select ARCH_FAMILY_NUC120
+	select ARCH_NUC_MEDIUMDENSITY
+	select NUC_HAVE_UART2
+	---help---
+		Nuvoton NUC120 中密度芯片：64K 闪存，8K SRAM，LQFP100 封装
+
+config ARCH_CHIP_NUC120VD3AN
+	bool "NUC120VD3AN"
+	select ARCH_FAMILY_NUC120
+	select ARCH_NUC_MEDIUMDENSITY
+	select NUC_HAVE_UART2
+	---help---
+		Nuvoton NUC120 中密度芯片：64K 闪存，16K SRAM，LQFP100 封装
+
+config ARCH_CHIP_NUC120VE3AN
+	bool "NUC120VE3AN"
+	select ARCH_FAMILY_NUC120
+	select ARCH_NUC_MEDIUMDENSITY
+	select NUC_HAVE_UART2
+	---help---
+		Nuvoton NUC120 中密度芯片：128K 闪存，16K SRAM，LQFP100 封装
+
+endchoice
+
+config ARCH_FAMILY_NUC100
+	bool
+
+config ARCH_FAMILY_NUC120
+	bool
+
+config ARCH_NUC_LOWDENSITY
+	bool
+
+config ARCH_NUC_MEDIUMDENSITY
+	bool
+
+config NUC_HAVE_UART2
+	bool
+
+menu "NUC1XX 外设支持"
+
+config NUC_PDMA
+	bool "外设 DMA"
+	default n
+
+config NUC_FMC
+	bool "闪存控制器"
+	default n
+
+config NUC_EBI
+	bool "外部总线接口"
+	default n
+
+config NUC_WDT
+	bool "看门狗定时器"
+	default n
+
+config NUC_RTC
+	bool "实时时钟 (RTC)"
+	default n
+
+config NUC_TMR0
+	bool "定时器0"
+	default n
+
+config NUC_TMR1
+	bool "定时器1"
+	default n
+
+config NUC_TIMR2
+	bool "定时器2"
+	default n
+
+config NUC_TIMR3
+	bool "定时器3"
+	default n
+
+config NUC_I2C0
+	bool "I2C0 接口"
+	default n
+
+config NUC_I2C1
+	bool "I2C1 接口"
+	default n
+
+config NUC_SPI0
+	bool "SPI0 主/从模式"
+	default n
+
+config NUC_SPI1
+	bool "SPI1 主/从模式"
+	default n
+
+config NUC_SPI2
+	bool "SPI2 主/从模式"
+	default n
+
+config NUC_SPI3
+	bool "SPI3 主/从模式"
+	default n
+
+config NUC_PWM0
+	bool "PWM0"
+	default n
+
+config NUC_PWM1
+	bool "PWM1"
+	default n
+
+config NUC_PWM2
+	bool "PWM2"
+	default n
+
+config NUC_PWM3
+	bool "PWM3"
+	default n
+
+config NUC_PWM4
+	bool "PWM4"
+	default n
+
+config NUC_PWM5
+	bool "PWM5"
+	default n
+
+config NUC_PWM6
+	bool "PWM6"
+	default n
+
+config NUC_PWM7
+	bool "PWM7"
+	default n
+
+config NUC_UART0
+	bool "UART0"
+	default y
+	select UART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config NUC_UART1
+	bool "UART1"
+	default n
+	select UART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config NUC_UART2
+	bool "UART2"
+	default n
+	depends on NUC_HAVE_UART2
+	select UART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config NUC_USBD
+	bool "USB 2.0 FS 设备控制器"
+	default n
+	depends on ARCH_FAMILY_NUC120
+
+config NUC_ACMP
+	bool "模拟比较器"
+	default n
+
+config NUC_ADC
+	bool "模数转换器 (ADC)"
+	default n
+
+config NUC_PS2
+	bool "PS/2 接口"
+	default n
+
+config NUC_I2S
+	bool "I2S 接口"
+	default n
+
+endmenu
+
+config NUC_XTALLO
+	bool
+
+config NUC_INTHI
+	bool
+
+choice
+	prompt "SysTick 时钟源"
+	default NUC_SYSTICK_CORECLK
+
+config NUC_SYSTICK_CORECLK
+	bool "Cortex-M0 核心时钟"
+
+config NUC_SYSTICK_XTALHI
+	bool "高速 XTAL 时钟"
+
+config NUC_SYSTICK_XTALLO
+	bool "低速 XTAL 时钟"
+	select NUC_XTALLO
+
+config NUC_SYSTICK_XTALHId2
+	bool "高速 XTAL 时钟/2"
+
+config NUC_SYSTICK_HCLKd2
+	bool "HCLK/2"
+
+config NUC_SYSTICK_INTHId2
+	bool "内部高速时钟/2"
+	select NUC_INTHI
+
+endchoice
+
+choice
+	prompt "NUC UART 时钟源"
+	default NUC_UARTCLK_INTHI
+	depends on NUC_UART0 || NUC_UART1 || NUC_UART2
+
+config NUC_UARTCLK_XTALHI
+	bool "外部 4-24MHz 高速晶体"
+
+config NUC_UARTCLK_PLL
+	bool "PLL 输出"
+
+config NUC_UARTCLK_INTHI
+	bool "内部 22.1184 高速时钟"
+	select NUC_INTHI
+
+endchoice

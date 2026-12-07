@@ -1,0 +1,11 @@
+<app target="watch" />
+
+<window name="window" width="800" height="600" title="LEETIDE UI">
+    <image x="100" y="0" src="images/chicken.jpg" />
+    <image x="100" y="0" src="images/logo.gif" />
+    <image width="100" height="100" x="50" y="50" src="images/lighting.json" />
+    <image width="100" height="100" x="200" y="50" src="images/boe.png" />
+    <image x="320" y="50" src="images/boe.png" />
+    <image scale="0.5" x="50" y="250" src="images/boe.png" />
+    <image x="50" y="250" src="images/cat.gif" />
+</window>

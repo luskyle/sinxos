@@ -1,0 +1,21 @@
+
+config FS_RAMMAP
+	bool "文件映射模拟"
+	default n
+	depends on FS_REFCOUNT
+	---help---
+		ltdos 运行在扁平开放的地址空间，并专注于支持内存管理单元 (MMUs) 的微控制器 (MCUs)。因此，ltdos 通常不需要 mmap() 功能，而这些 MCU 通常也无法支持真正的内存映射文件.
+
+		然而，文件的内存映射是 NXFLAT（ltdos 微型二进制格式）用来将文件载入内存以便执行的机制.
+		因此，为支持 NXFLAT，必须启用 mmap() 支持.
+
+		如果在配置中定义了 FS_RAMMAP，那么 mmap() 将通过将整个文件复制到 RAM 来模拟内存映射文件.
+		这些复制的文件具备标准内存映射文件的一些属性.
+
+		有关更多信息，请参阅 ltdos/fs/mmap/README.txt.
+
+config FS_ANONMAP
+	bool "匿名映射模拟"
+	default !DEFAULT_SMALL
+	---help---
+		通过简单的 malloc 模拟私有匿名映射

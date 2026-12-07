@@ -1,0 +1,386 @@
+if ARCH_CHIP_CUSTOM
+
+comment "AMEBA 配置选项"
+
+choice
+	prompt "AMEBA 芯片选择"
+	default ARCH_CHIP_AMEBAZ
+
+config ARCH_CHIP_AMEBAZ
+	bool "AmebaZ"
+	select ARCH_CORTEXM33
+
+endchoice
+
+choice
+	prompt "AMEBAZ 芯片类型选择"
+	default ARCH_CHIP_AMEBAZ_C_CUT
+	depends on ARCH_CHIP_AMEBAZ
+
+config ARCH_CHIP_AMEBAZ_C_CUT
+	bool "AmebaZ_C_CUT"
+
+config ARCH_CHIP_AMEBAZ_D_CUT
+	bool "AmebaZ_D_CUT"
+
+endchoice
+
+config AMEBA_NR_IRQS
+	int "中断数量"
+
+menuconfig AMEBA_UART
+	bool "AMEBA UART 芯片支持"
+	select ARCH_HAVE_SERIAL_TERMIOS
+	default n
+
+if AMEBA_UART
+
+config AMEBA_UART0
+	bool "AMEBA UART0"
+	default n
+
+if AMEBA_UART0
+
+config AMEBA_UART0_TX_PIN
+	int "AMEBA UART0 发送引脚"
+
+config AMEBA_UART0_RX_PIN
+	int "AMEBA UART0 接收引脚"
+
+config AMEBA_UART0_BAUD
+	int "AMEBA UART0 波特率"
+	default 115200
+
+config AMEBA_UART0_PARITY
+	int "AMEBA UART0 校验位"
+	default 0
+	range 0 2
+	---help---
+		AMEBA UART0 校验位。0=无，1=奇校验，2=偶校验。默认：无
+
+config AMEBA_UART0_BITS
+	int "AMEBA UART0 数据位数"
+	default 8
+	---help---
+		AMEBA UART0 数据位数。默认：8
+
+config AMEBA_UART0_2STOP
+	int "AMEBA UART0 两个停止位"
+	default 0
+	---help---
+		0=1 个停止位，1=2 个停止位。默认：1 个停止位
+
+config AMEBA_UART0_RXBUFSIZE
+	int "AMEBA UART0 接收缓冲区大小"
+	default 256
+	---help---
+		AMEBA UART0 接收缓冲区大小。默认：256
+
+config AMEBA_UART0_TXBUFSIZE
+	int "AMEBA UART0 发送缓冲区大小"
+	default 256
+	---help---
+		AMEBA UART0 发送缓冲区大小。默认：256
+
+config AMEBA_UART0_IFLOWCONTROL
+	bool "AMEBA UART0 RTS 流控"
+	default n
+	select SERIAL_IFLOWCONTROL
+	---help---
+		启用 AMEBA UART0 RTS 流控
+
+config AMEBA_UART0_OFLOWCONTROL
+	bool "AMEBA UART0 CTS 流控"
+	default n
+	select SERIAL_OFLOWCONTROL
+	---help---
+		启用 AMEBA UART0 CTS 流控
+
+endif # AMEBA_UART0
+
+config AMEBA_UART1
+	bool "AMEBA UART1"
+	default n
+
+if AMEBA_UART1
+
+config AMEBA_UART1_TX_PIN
+	int "AMEBA UART1 发送引脚"
+
+config AMEBA_UART1_RX_PIN
+	int "AMEBA UART1 接收引脚"
+
+config AMEBA_UART1_BAUD
+	int "AMEBA UART1 波特率"
+	default 115200
+
+config AMEBA_UART1_PARITY
+	int "AMEBA UART1 校验位"
+	default 0
+	range 0 2
+	---help---
+		AMEBA UART1 校验位。0=无，1=奇校验，2=偶校验。默认：无
+
+config AMEBA_UART1_BITS
+	int "AMEBA UART1 数据位数"
+	default 8
+	---help---
+		AMEBA UART1 数据位数。默认：8
+
+config AMEBA_UART1_2STOP
+	int "AMEBA UART1 两个停止位"
+	default 0
+	---help---
+		0=1 个停止位，1=2 个停止位。默认：1 个停止位
+
+config AMEBA_UART1_RXBUFSIZE
+	int "AMEBA UART1 接收缓冲区大小"
+	default 256
+	---help---
+		AMEBA UART1 接收缓冲区大小。默认：256
+
+config AMEBA_UART1_TXBUFSIZE
+	int "AMEBA UART1 发送缓冲区大小"
+	default 256
+	---help---
+		AMEBA UART1 发送缓冲区大小。默认：256
+
+config AMEBA_UART1_IFLOWCONTROL
+	bool "AMEBA UART1 RTS 流控"
+	default n
+	select SERIAL_IFLOWCONTROL
+	---help---
+		启用 AMEBA UART1 RTS 流控
+
+config AMEBA_UART1_OFLOWCONTROL
+	bool "AMEBA UART1 CTS 流控"
+	default n
+	select SERIAL_OFLOWCONTROL
+	---help---
+		启用 AMEBA UART1 CTS 流控
+
+endif # AMEBA_UART1
+
+config AMEBA_UART2
+	bool "AMEBA UART2"
+	default n
+
+if AMEBA_UART2
+
+config AMEBA_UART2_TX_PIN
+	int "AMEBA UART2 发送引脚"
+
+config AMEBA_UART2_RX_PIN
+	int "AMEBA UART2 接收引脚"
+
+config AMEBA_UART2_BAUD
+	int "AMEBA UART2 波特率"
+	default 115200
+
+config AMEBA_UART2_PARITY
+	int "AMEBA UART2 校验位"
+	default 0
+	range 0 2
+	---help---
+		AMEBA UART2 校验位。0=无，1=奇校验，2=偶校验。默认：无
+
+config AMEBA_UART2_BITS
+	int "AMEBA UART2 数据位数"
+	default 8
+	---help---
+		AMEBA UART2 数据位数。默认：8
+
+config AMEBA_UART2_2STOP
+	int "AMEBA UART2 两个停止位"
+	default 0
+	---help---
+		0=1 个停止位，1=2 个停止位。默认：1 个停止位
+
+config AMEBA_UART2_RXBUFSIZE
+	int "AMEBA UART2 接收缓冲区大小"
+	default 256
+	---help---
+		AMEBA UART2 接收缓冲区大小。默认：256
+
+config AMEBA_UART2_TXBUFSIZE
+	int "AMEBA UART2 发送缓冲区大小"
+	default 256
+	---help---
+		AMEBA UART2 发送缓冲区大小。默认：256
+
+config AMEBA_UART2_IFLOWCONTROL
+	bool "AMEBA UART2 RTS 流控"
+	default n
+	select SERIAL_IFLOWCONTROL
+	---help---
+		启用 AMEBA UART2 RTS 流控
+
+config AMEBA_UART2_OFLOWCONTROL
+	bool "AMEBA UART2 CTS 流控"
+	default n
+	select SERIAL_OFLOWCONTROL
+	---help---
+		启用 AMEBA UART2 CTS 流控
+
+endif # AMEBA_UART2
+
+config AMEBA_UART3
+	bool "AMEBA UART3"
+	default n
+
+if AMEBA_UART3
+
+config AMEBA_UART3_TX_PIN
+	int "AMEBA UART3 发送引脚"
+
+config AMEBA_UART3_RX_PIN
+	int "AMEBA UART3 接收引脚"
+
+config AMEBA_UART3_BAUD
+	int "AMEBA UART3 波特率"
+	default 115200
+
+config AMEBA_UART3_PARITY
+	int "AMEBA UART3 校验位"
+	default 0
+	range 0 2
+	---help---
+		AMEBA UART3 校验位。0=无，1=奇校验，2=偶校验。默认：无
+
+config AMEBA_UART3_BITS
+	int "AMEBA UART3 数据位数"
+	default 8
+	---help---
+		AMEBA UART3 数据位数。默认：8
+
+config AMEBA_UART3_2STOP
+	int "AMEBA UART3 两个停止位"
+	default 0
+	---help---
+		0=1 个停止位，1=2 个停止位。默认：1 个停止位
+
+config AMEBA_UART3_RXBUFSIZE
+	int "AMEBA UART3 接收缓冲区大小"
+	default 256
+	---help---
+		AMEBA UART3 接收缓冲区大小。默认：256
+
+config AMEBA_UART3_TXBUFSIZE
+	int "AMEBA UART3 发送缓冲区大小"
+	default 256
+	---help---
+		AMEBA UART3 发送缓冲区大小。默认：256
+
+config AMEBA_UART3_IFLOWCONTROL
+	bool "AMEBA UART3 RTS 流控"
+	default n
+	select SERIAL_IFLOWCONTROL
+	---help---
+		启用 AMEBA UART3 RTS 流控
+
+config AMEBA_UART3_OFLOWCONTROL
+	bool "AMEBA UART3 CTS 流控"
+	default n
+	select SERIAL_OFLOWCONTROL
+	---help---
+		启用 AMEBA UART3 CTS 流控
+
+endif # AMEBA_UART3
+
+choice
+	prompt "AMEBA 串行控制台"
+	default AMEBA_NO_SERIAL_CONSOLE
+	depends on DEV_CONSOLE
+
+config AMEBA_UART0_SERIAL_CONSOLE
+	bool "AMEBA UART0 串行控制台"
+	depends on AMEBA_UART0
+	select SERIAL_CONSOLE
+
+config AMEBA_UART1_SERIAL_CONSOLE
+	bool "AMEBA UART1 串行控制台"
+	depends on AMEBA_UART1
+	select SERIAL_CONSOLE
+
+config AMEBA_UART2_SERIAL_CONSOLE
+	bool "AMEBA UART2 串行控制台"
+	depends on AMEBA_UART2
+	select SERIAL_CONSOLE
+
+config AMEBA_UART3_SERIAL_CONSOLE
+	bool "AMEBA UART3 串行控制台"
+	depends on AMEBA_UART3
+	select SERIAL_CONSOLE
+
+config AMEBA_NO_SERIAL_CONSOLE
+	bool "无 AMEBA 串行控制台"
+
+endchoice # AMEBA 串行控制台
+
+config AMEBA_SUPRESS_CONFIG
+	bool "抑制 AMEBA 配置"
+	default n
+
+config AMEBA_SUPRESS_INITIAL_CONFIG
+	bool "抑制初始 AMEBA 配置"
+	depends on !AMEBA_SUPRESS_CONFIG
+	default n
+	---help---
+		此选项很有用，例如，如果您使用的是配置 AMEBA_UART 的引导加载程序。
+		在这种情况下，您可能希望保留现有的控制台配置。默认：n
+
+config SERIAL_UART_ARCH_MMIO
+	bool "平台通过内存映射访问寄存器"
+	default n
+
+config SERIAL_UART_ARCH_IOCTL
+	bool "平台有自己的自定义 IOCTL"
+	default n
+
+config AMEBA_REGINCR
+	int "AMEBA 寄存器之间的地址增量"
+	default 1
+	---help---
+		AMEBA 寄存器之间的地址增量。选项为 1、2 或 4。默认：1
+
+config AMEBA_REGWIDTH
+	int "AMEBA 寄存器的位宽"
+	default 8
+	---help---
+		寄存器的位宽。选项为 8、16 或 32。默认：8
+
+config AMEBA_ADDRWIDTH
+	int "AMEBA 寄存器的地址宽度"
+	default 8
+	---help---
+		寄存器的地址宽度。选项为 8、16 或 32。默认：8
+
+config AMEBA_HCI_DEV_NAME
+	string "用于蓝牙的 UART 设备名称"
+	default "/dev/ttyS2"
+	---help---
+		此选项指定用于蓝牙的 UART 设备名称。
+
+config AMEBA_HCI_PROXY_DEV_NAME
+	string "用于蓝牙的 UART 代理设备名称"
+	default "/dev/ttyBT"
+	---help---
+		此选项指定用于蓝牙的 UART 代理设备名称。
+
+endif # AMEBA_UART
+
+config IEEE80211_REALTEK_AMEBAZ
+	bool "Realtek amebaZ 芯片支持"
+	default n
+
+if IEEE80211_REALTEK_AMEBAZ
+
+config IEEE80211_REALTEK_AMEBAZ_RECV_STACKSIZE
+	int "Realtek amebaZ 接收栈大小"
+	default 4096
+	---help---
+		默认接收栈大小
+
+endif
+
+endif # ARCH_CHIP_CUSTOM

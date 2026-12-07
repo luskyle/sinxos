@@ -1,0 +1,17 @@
+if ARCH_CHIP_FVP_ARMV8R_AARCH32
+
+menu "FVP ARMv8-R 虚拟芯片选择"
+
+choice
+	prompt "FVP 核心配置"
+	default ARCH_CHIP_FVP_R52
+
+config ARCH_CHIP_FVP_R52
+	bool "FVP 虚拟处理器 (Cortex-r52)"
+	select ARMV8R_HAVE_GICv3
+
+endchoice # FVP 芯片选择
+
+endmenu # "FVP 芯片选择"
+
+endif # ARCH_CHIP_FVP_ARMV8R_AARCH32

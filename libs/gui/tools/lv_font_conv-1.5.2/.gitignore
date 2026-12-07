@@ -1,0 +1,12 @@
+node_modules
+coverage
+.nyc_output
+dist
+.cache
+*.log
+*.swp
+.vscode
+!test/*
+
+lv_font_conv
+yarn.lock

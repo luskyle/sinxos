@@ -1,0 +1,185 @@
+comment "LPC2378 配置选项"
+
+choice
+	prompt "内存执行模式"
+	default LPC2378_DEFAULT_MODE
+
+config LPC2378_EXTMEM_MODE
+	bool "外部内存模式"
+	depends on EXPERIMENTAL # 未使用
+	---help---
+		代码从外部内存开始执行，地址为 0x8000:0000。
+
+config LPC2378_RAM_MODE
+	bool "RAM 内存模式"
+	depends on EXPERIMENTAL # 未使用
+	---help---
+		代码从片上 RAM 开始执行，地址为 0x4000:0000。
+
+config LPC2378_DEFAULT_MODE
+	bool "默认内存模式"
+	---help---
+		代码从地址 0x0000:0000 开始执行。在非默认模式下，
+		MEMAP 寄存器会覆盖 CPU 配置引脚的设置。
+
+endchoice
+
+config LPC2378_CODE_BASE
+	hex "执行基地址"
+	default 0x00000000
+	---help---
+		此地址必须与所选“内存执行地址”匹配：
+
+		LPC2378_EXTMEM_MODE:  0x8000:0000
+		LPC2378_RAM_MODE:     0x4000:0000
+		LPC2378_DEFAULT_MODE: 0x0000:0000
+
+config LPC2378_PLL_SETUP
+	bool "配置 PLL"
+	default y
+
+config LPC2378_PLL_CLKSRC
+	int "PLL 时钟源"
+	default 1
+	range 0 2
+	depends on LPC2378_PLL_SETUP
+	---help---
+		PLL 时钟源
+
+config LPC2378_MAM_SETUP
+	bool "配置内存加速模块 (MAM)"
+	default y
+
+config LPC2378_MAMCR_VALUE
+	int "内存加速模式"
+	default 1
+	range 0 2
+	---help---
+		内存加速模式：
+
+		关闭		0
+		部分		1
+		完全		2
+
+config LPC2378_MAMTIM_VALUE
+	int "内存加速定时值"
+	default 3
+	---help---
+		内存加速定时值
+
+config LPC2378_APBDIV_SETUP
+	bool "配置 APB 分频器"
+	default y
+	depends on EXPERIMENTAL # 未使用
+
+config LPC2378_APBDIV_VALUE
+	int "APB 分频值"
+	default 1
+	depends on EXPERIMENTAL # 未使用
+
+config LPC2378_EMC_SETUP
+	bool "配置 EMC"
+	default n
+	depends on EXPERIMENTAL # 未使用
+
+config LPC2378_BCFG0_SETUP
+	bool "配置 BCFG0"
+	default n
+	depends on EXPERIMENTAL # 未使用
+
+config LPC2378_BCFG1_SETUP
+	bool "配置 BCFG1"
+	default n
+	depends on EXPERIMENTAL # 未使用
+
+config LPC2378_BCFG2_SETUP
+	bool "配置 BCFG2"
+	default n
+	depends on EXPERIMENTAL # 未使用
+
+config BCFG3_SETUP
+	bool "配置 BCFG3"
+	default n
+	depends on EXPERIMENTAL # 未使用
+
+config LPC2378_ADC_SETUP
+	bool "配置 ADC"
+	default y
+	depends on EXPERIMENTAL # 未使用
+
+menu "LPC2378 外设支持"
+
+config LPC2378_UART0
+	bool "UART0"
+	default n
+	select UART0_SERIALDRIVER
+
+config LPC2378_UART1
+	bool "UART1"
+	default n
+	select UART1_SERIALDRIVER
+
+config LPC2378_UART2
+	bool "UART2"
+	default n
+	select UART2_SERIALDRIVER
+
+config LPC2378_UART3
+	bool "UART3"
+	default n
+	select UART3_SERIALDRIVER
+
+config LPC2378_USBDEV
+	bool "USB 设备"
+	default n
+	depends on USBDEV
+
+config LPC2378_I2C0
+	bool "I2C0"
+	default n
+	select I2C
+
+config LPC2378_I2C1
+	bool "I2C1"
+	default n
+	select I2C
+
+config LPC2378_I2C2
+	bool "I2C2"
+	default n
+	select I2C
+
+config LPC2378_SPI
+	bool "SPI"
+	default n
+	select SPI
+
+endmenu
+
+if LPC2378_USBDEV
+menu "LPC2378 USB 设备配置"
+
+config LPC2378_USBDEV_DMA
+	bool "USB 设备 DMA 支持"
+	default n
+
+config LPC2378_USBDEV_NDMADESCRIPTORS
+	int "USB DMA 描述符数量"
+	default 8
+	depends on LPC2378_USBDEV_DMA
+
+config LPC2378_USBDEV_EPFAST_INTERRUPT
+	bool "USB 设备快速端点中断"
+	default n
+
+config LPC2378_USBDEV_FRAME_INTERRUPT
+	bool "USB 设备帧中断"
+	default n
+
+config LPC2378_USBDEV_REGDEBUG
+	bool "USB 设备寄存器级调试输出"
+	default n
+	depends on DEBUG_FEATURES
+
+endmenu
+endif

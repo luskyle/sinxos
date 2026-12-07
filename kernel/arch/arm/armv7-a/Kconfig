@@ -1,0 +1,203 @@
+comment "ARMv7-A 配置选项"
+
+config ARMV7A_HAVE_GICv2
+	bool
+	select ARCH_HAVE_IRQTRIGGER
+	select ARCH_HAVE_IRQPRIO
+	select ARCH_HAVE_HIPRI_INTERRUPT
+	default n
+	---help---
+		如果架构支持通用中断控制器（GIC），则由配置工具选择。
+
+if ARMV7A_HAVE_GICv2
+
+config ARMV7A_GICv2_DUMP
+	bool "转储 GIC 寄存器"
+	default DEBUG_IRQ_INFO
+
+config ARMV7A_GIC_EOIMODE
+	bool "启用 GIC EOImode"
+	default n
+	---help---
+		启用 GICC_CTLR.EOImode，这将分离优先级下降和中断停用操作。
+
+config ARMV7A_GICV2_LEGACY_IRQ0
+	int "PCI 传统 IRQ0 默认值"
+	default 35
+	---help---
+		QEMU PCI 传统 IRQ0 的默认值是 35。-1 表示禁用。
+
+config ARMV7A_GICv2M
+	bool "GIC 支持 MSI 中断"
+	depends on PCI_MSIX
+	default n
+
+endif # ARMV7A_HAVE_GICv2
+
+config ARMV7A_HAVE_GTM
+	bool
+	default n
+	---help---
+		如果架构支持全局定时器（GTM），则由配置工具选择。
+
+config ARMV7A_HAVE_PTM
+	bool
+	default n
+	---help---
+		如果架构支持每处理器私有定时器（PTM），则由配置工具选择。
+
+config ARMV7A_HAVE_L2CC
+	bool
+	default n
+	---help---
+		如果架构支持任何类型的 L2 缓存，则由配置工具选择。
+
+config ARMV7A_SMP_BUSY_WAIT
+	bool "SMP 启动时忙等待"
+	default n
+	depends on SMP
+	---help---
+		启用 SMP 启动时的忙等待。
+
+config ARMV7A_SMP_BUSY_WAIT_FLAG_ADDR
+	hex "忙等待标志地址"
+	depends on ARMV7A_SMP_BUSY_WAIT
+
+config ARMV7A_HAVE_L2CC_PL310
+	bool
+	default n
+	select ARMV7A_HAVE_L2CC
+	---help---
+		如果硬件支持 PL310 r3p2 L2 缓存（仅支持 r3p2 版本），则由架构特定代码设置。
+
+if ARMV7A_HAVE_L2CC
+
+menu "L2 缓存配置"
+
+config ARMV7A_L2CC_PL310
+	bool "ARMv7-A L2CC P310 支持"
+	default n
+	depends on ARMV7A_HAVE_L2CC_PL310
+	select ARCH_L2CACHE
+	---help---
+		启用基于 L2CC-PL310 ARM 多路缓存宏单元（版本 r3p2）的二级缓存控制器（L2CC）。
+		添加片上二级缓存（也称为 L2 缓存）是一种在处理器生成大量内存流量时提高系统性能的方法。
+
+if ARCH_L2CACHE
+if ARMV7A_L2CC_PL310
+
+config PL310_LOCKDOWN_BY_MASTER
+	bool "PL310 Lockdown by Master"
+	default n
+
+config PL310_LOCKDOWN_BY_LINE
+	bool "PL310 Lockdown by Line"
+	default n
+
+config PL310_ADDRESS_FILTERING
+	bool "PL310 Address Filtering by Line"
+	default n
+
+config PL310_TRCR
+	bool "PL310 TRCR set by usr"
+	default n
+
+if PL310_TRCR
+config PL310_TRCR_TSETLAT
+	int "PL310 TRCR setup latency"
+	default 1
+
+config PL310_TRCR_TRDLAT
+	int "PL310 TRCR read access latency"
+	default 1
+
+config PL310_TRCR_TWRLAT
+	int "PL310 TRCR write access latency"
+	default 1
+endif # PL310_TRCR
+
+config PL310_DRCR
+	bool "PL310 DRCR set by usr"
+	default n
+
+if PL310_DRCR
+config PL310_DRCR_DSETLAT
+	int "PL310 DRCR setup latency"
+	default 1
+
+config PL310_DRCR_DRDLAT
+	int "PL310 DRCR read access latency"
+	default 1
+
+config PL310_DRCR_DWRLAT
+	int "PL310 DRCR write access latency"
+	default 1
+endif # PL310_DRCR
+endif # ARMV7A_L2CC_PL310
+
+choice
+	prompt "L2 缓存关联性"
+	default ARMV7A_ASSOCIATIVITY_8WAY
+	depends on ARCH_L2CACHE
+	---help---
+		此选项指定 L2 缓存的关联性（以路数表示）。
+		此值可以通过查询缓存配置寄存器获得。然而，通过定义配置设置，我们可以避免使用 RAM 存储有关内存属性的信息。
+
+config ARMV7A_ASSOCIATIVITY_8WAY
+	bool "8 路关联性"
+
+config ARMV7A_ASSOCIATIVITY_16WAY
+	bool "16 路关联性"
+
+endchoice # L2 缓存关联性
+
+choice
+	prompt "L2 缓存路大小"
+	default ARMV7A_WAYSIZE_16KB
+	depends on ARCH_L2CACHE
+	---help---
+		此选项指定每路的大小。此值可以通过查询缓存配置寄存器获得。
+		然而，通过定义配置设置，我们可以避免使用 RAM 存储有关内存属性的信息。
+
+config ARMV7A_WAYSIZE_16KB
+	bool "16 KiB"
+
+config ARMV7A_WAYSIZE_32KB
+	bool "32 KiB"
+
+config ARMV7A_WAYSIZE_64KB
+	bool "64 KiB"
+
+config ARMV7A_WAYSIZE_128KB
+	bool "128 KiB"
+
+config ARMV7A_WAYSIZE_256KB
+	bool "256 KiB"
+
+config ARMV7A_WAYSIZE_512KB
+	bool "512 KiB"
+
+endchoice # L2 缓存路大小
+endif # ARCH_L2CACHE
+endmenu # L2 缓存配置
+endif # ARMV7A_HAVE_L2CC
+
+config ARMV7A_ALIGNMENT_TRAP
+	bool "启用对齐检查（Alignment Check）在 __start"
+	default n
+
+config ARMV7A_CACHE_ROUND_ROBIN
+	bool "启用缓存循环替换策略（Round Robin Replacement Policy）在 __start"
+	default n
+
+config ARMV7A_DCACHE_DISABLE
+	bool "禁用 DCACHE 在 __start"
+	default n
+
+config ARMV7A_ICACHE_DISABLE
+	bool "禁用 ICACHE 在 __start"
+	default n
+
+config ARMV7A_AFE_ENABLE
+	bool "启用访问标志（Access Flag）在 __start"
+	default n

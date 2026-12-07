@@ -1,0 +1,1873 @@
+comment "Tiva/Stellaris 配置选项"
+
+choice
+	prompt "Tiva/Stellaris 芯片选择"
+	default ARCH_CHIP_LM3S6965
+	depends on ARCH_CHIP_LM || ARCH_CHIP_TIVA || ARCH_CHIP_SIMPLELINK
+
+config ARCH_CHIP_LM3S6918
+	bool "LM3S6918"
+	depends on ARCH_CHIP_LM
+	select ARCH_CORTEXM3
+	select ARCH_CHIP_LM3S
+	select TIVA_HAVE_I2C1
+	select TIVA_HAVE_SSI1
+	select TIVA_HAVE_TIMER3
+	select TIVA_HAVE_ETHERNET
+
+config ARCH_CHIP_LM3S9B92
+	bool "LM3S9B92"
+	depends on ARCH_CHIP_LM
+	select ARCH_CORTEXM3
+	select ARCH_CHIP_LM3S
+	select TIVA_HAVE_UART3
+	select TIVA_HAVE_I2C1
+	select TIVA_HAVE_SSI1
+	select TIVA_HAVE_TIMER3
+	select TIVA_HAVE_ETHERNET
+	select TIVA_HAVE_GPIOH_IRQS
+
+config ARCH_CHIP_LM3S9B96
+	bool "LM3S9B96"
+	depends on ARCH_CHIP_LM
+	select ARCH_CORTEXM3
+	select ARCH_CHIP_LM3S
+	select TIVA_HAVE_UART3
+	select TIVA_HAVE_I2C1
+	select TIVA_HAVE_SSI1
+	select TIVA_HAVE_TIMER3
+	select TIVA_HAVE_ETHERNET
+	select TIVA_HAVE_GPIOH_IRQS
+
+config ARCH_CHIP_LM3S6432
+	bool "LM3S6432"
+	depends on ARCH_CHIP_LM
+	select ARCH_CORTEXM3
+	select ARCH_CHIP_LM3S
+	select TIVA_HAVE_ETHERNET
+
+config ARCH_CHIP_LM3S6965
+	bool "LM3S6965"
+	depends on ARCH_CHIP_LM
+	select ARCH_CORTEXM3
+	select ARCH_CHIP_LM3S
+	select TIVA_HAVE_UART3
+	select TIVA_HAVE_I2C1
+	select TIVA_HAVE_TIMER3
+	select TIVA_HAVE_ETHERNET
+	select TIVA_HAVE_GPIOH_IRQS
+
+config ARCH_CHIP_LM3S8962
+	bool "LM3S8962"
+	depends on ARCH_CHIP_LM
+	select ARCH_CORTEXM3
+	select ARCH_CHIP_LM3S
+	select TIVA_HAVE_UART3
+	select TIVA_HAVE_I2C1
+	select TIVA_HAVE_TIMER3
+	select TIVA_HAVE_TIMER4
+	select TIVA_HAVE_TIMER5
+	select TIVA_HAVE_ETHERNET
+	select TIVA_HAVE_GPIOH_IRQS
+
+config ARCH_CHIP_LM4F120
+	bool "LM4F120"
+	depends on ARCH_CHIP_LM
+	select ARCH_CORTEXM4
+	select ARCH_CHIP_LM4F
+	select ARCH_HAVE_FPU
+
+config ARCH_CHIP_TM4C123AH6PM
+	bool "TM4C123AH6PM"
+	depends on ARCH_CHIP_TIVA
+	select ARCH_CHIP_TM4C
+	select ARCH_CHIP_TM4C123
+	select TIVA_HAVE_GPIOA_IRQS
+	select TIVA_HAVE_GPIOB_IRQS
+	select TIVA_HAVE_GPIOC_IRQS
+	select TIVA_HAVE_GPIOD_IRQS
+	select TIVA_HAVE_GPIOE_IRQS
+	select TIVA_HAVE_GPIOF_IRQS
+	select TIVA_HAVE_GPIOG_IRQS
+	select TIVA_HAVE_EEPROM
+	select TIVA_HAVE_I2C4
+	select TIVA_HAVE_I2C5
+	select TIVA_HAVE_CAN1
+	select TIVA_HAVE_QEI0
+	select TIVA_HAVE_QEI1
+
+config ARCH_CHIP_TM4C123GH6ZRB
+	bool "TM4C123GH6ZRB"
+	depends on ARCH_CHIP_TIVA
+	select ARCH_CHIP_TM4C
+	select ARCH_CHIP_TM4C123
+	select TIVA_HAVE_GPIOP_IRQS
+	select TIVA_HAVE_GPIOQ_IRQS
+	select TIVA_HAVE_I2C4
+	select TIVA_HAVE_I2C5
+	select TIVA_HAVE_CAN1
+	select TIVA_HAVE_QEI0
+	select TIVA_HAVE_QEI1
+
+config ARCH_CHIP_TM4C123GH6PM
+	bool "TM4C123GH6PM"
+	depends on ARCH_CHIP_TIVA
+	select ARCH_CHIP_TM4C
+	select ARCH_CHIP_TM4C123
+	select TIVA_HAVE_GPIOA_IRQS
+	select TIVA_HAVE_GPIOB_IRQS
+	select TIVA_HAVE_GPIOC_IRQS
+	select TIVA_HAVE_GPIOD_IRQS
+	select TIVA_HAVE_GPIOE_IRQS
+	select TIVA_HAVE_GPIOF_IRQS
+	select TIVA_HAVE_ADC0
+	select TIVA_HAVE_ADC1
+	select TIVA_HAVE_CAN1
+	select TIVA_HAVE_QEI0
+	select TIVA_HAVE_QEI1
+
+config ARCH_CHIP_TM4C123GH6PZ
+	bool "TM4C123GH6PZ"
+	depends on ARCH_CHIP_TIVA
+	select ARCH_CHIP_TM4C
+	select ARCH_CHIP_TM4C123
+	select TIVA_HAVE_GPIOA_IRQS
+	select TIVA_HAVE_GPIOB_IRQS
+	select TIVA_HAVE_GPIOC_IRQS
+	select TIVA_HAVE_GPIOD_IRQS
+	select TIVA_HAVE_GPIOE_IRQS
+	select TIVA_HAVE_GPIOF_IRQS
+	select TIVA_HAVE_GPIOG_IRQS
+	select TIVA_HAVE_GPIOH_IRQS
+	select TIVA_HAVE_GPIOJ_IRQS
+	select TIVA_HAVE_GPIOK_IRQS
+	select TIVA_HAVE_ADC0
+	select TIVA_HAVE_ADC1
+	select TIVA_HAVE_CAN1
+	select TIVA_HAVE_QEI0
+	select TIVA_HAVE_QEI1
+
+config ARCH_CHIP_TM4C123GH6PGE
+	bool "TM4C123GH6PGE"
+	depends on ARCH_CHIP_TIVA
+	select ARCH_CHIP_TM4C
+	select ARCH_CHIP_TM4C123
+	select TIVA_HAVE_GPIOA_IRQS
+	select TIVA_HAVE_GPIOB_IRQS
+	select TIVA_HAVE_GPIOC_IRQS
+	select TIVA_HAVE_GPIOD_IRQS
+	select TIVA_HAVE_GPIOE_IRQS
+	select TIVA_HAVE_GPIOF_IRQS
+	select TIVA_HAVE_GPIOG_IRQS
+	select TIVA_HAVE_GPIOH_IRQS
+	select TIVA_HAVE_GPIOJ_IRQS
+	select TIVA_HAVE_GPIOK_IRQS
+	select TIVA_HAVE_GPIOL_IRQS
+	select TIVA_HAVE_GPIOM_IRQS
+	select TIVA_HAVE_GPION_IRQS
+	select TIVA_HAVE_GPIOP_IRQS
+	select TIVA_HAVE_ADC0
+	select TIVA_HAVE_ADC1
+	select TIVA_HAVE_CAN1
+	select TIVA_HAVE_QEI0
+	select TIVA_HAVE_QEI1
+
+config ARCH_CHIP_TM4C1294NCPDT
+	bool "TM4C1294NCPDT"
+	depends on ARCH_CHIP_TIVA
+	select ARCH_CHIP_TM4C
+	select ARCH_CHIP_TM4C129
+	select TIVA_HAVE_ETHERNET
+	select TIVA_HAVE_EEPROM
+	select TIVA_HAVE_GPIOG_IRQS
+	select TIVA_HAVE_GPIOH_IRQS
+	select TIVA_HAVE_GPIOJ_IRQS
+	select TIVA_HAVE_GPIOK_IRQS
+	select TIVA_HAVE_GPIOL_IRQS
+	select TIVA_HAVE_GPIOM_IRQS
+	select TIVA_HAVE_GPION_IRQS
+	select TIVA_HAVE_GPIOP_IRQS
+	select TIVA_HAVE_GPIOQ_IRQS
+	select TIVA_HAVE_CAN1
+	select TIVA_HAVE_QEI0
+
+config ARCH_CHIP_TM4C129ENCPDT
+	bool "TM4C129ENCPDT"
+	depends on ARCH_CHIP_TIVA
+	select ARCH_CHIP_TM4C
+	select ARCH_CHIP_TM4C129
+	select TIVA_HAVE_ETHERNET
+	select TIVA_HAVE_EEPROM
+	select TIVA_HAVE_GPIOG_IRQS
+	select TIVA_HAVE_GPIOH_IRQS
+	select TIVA_HAVE_GPIOJ_IRQS
+	select TIVA_HAVE_GPIOK_IRQS
+	select TIVA_HAVE_GPIOL_IRQS
+	select TIVA_HAVE_GPIOM_IRQS
+	select TIVA_HAVE_GPION_IRQS
+	select TIVA_HAVE_GPIOP_IRQS
+	select TIVA_HAVE_GPIOQ_IRQS
+	select TIVA_HAVE_CAN1
+	select TIVA_HAVE_QEI0
+
+config ARCH_CHIP_TM4C129ENCZAD
+	bool "TM4C129ENCZAD"
+	depends on ARCH_CHIP_TIVA
+	select ARCH_CHIP_TM4C
+	select ARCH_CHIP_TM4C129
+	select TIVA_HAVE_ETHERNET
+	select TIVA_HAVE_EEPROM
+	select TIVA_HAVE_GPIOG_IRQS
+	select TIVA_HAVE_GPIOH_IRQS
+	select TIVA_HAVE_GPIOJ_IRQS
+	select TIVA_HAVE_GPIOK_IRQS
+	select TIVA_HAVE_GPIOL_IRQS
+	select TIVA_HAVE_GPIOM_IRQS
+	select TIVA_HAVE_GPION_IRQS
+	select TIVA_HAVE_GPIOP_IRQS
+	select TIVA_HAVE_GPIOQ_IRQS
+	select TIVA_HAVE_GPIOR_IRQS
+	select TIVA_HAVE_GPIOS_IRQS
+	select TIVA_HAVE_GPIOT_IRQS
+	select TIVA_HAVE_CAN1
+	select TIVA_HAVE_QEI0
+
+config ARCH_CHIP_TM4C129XNCZAD
+	bool "TM4C129XNCZAD"
+	depends on ARCH_CHIP_TIVA
+	select ARCH_CHIP_TM4C
+	select ARCH_CHIP_TM4C129
+	select TIVA_HAVE_ETHERNET
+	select TIVA_HAVE_GPIOG_IRQS
+	select TIVA_HAVE_GPIOH_IRQS
+	select TIVA_HAVE_GPIOJ_IRQS
+	select TIVA_HAVE_GPIOK_IRQS
+	select TIVA_HAVE_GPIOL_IRQS
+	select TIVA_HAVE_GPIOM_IRQS
+	select TIVA_HAVE_GPION_IRQS
+	select TIVA_HAVE_GPIOP_IRQS
+	select TIVA_HAVE_GPIOQ_IRQS
+	select TIVA_HAVE_GPIOR_IRQS
+	select TIVA_HAVE_GPIOS_IRQS
+	select TIVA_HAVE_GPIOT_IRQS
+	select TIVA_HAVE_CAN1
+	select TIVA_HAVE_QEI0
+
+config ARCH_CHIP_CC1310
+	bool "CC1310 SimpleLink"
+	depends on ARCH_CHIP_SIMPLELINK || EXPERIMENTAL
+	select ARCH_CHIP_CC13X0
+
+config ARCH_CHIP_CC1312R1
+	bool "CC1312R1 SimpleLink"
+	depends on ARCH_CHIP_SIMPLELINK || EXPERIMENTAL
+	select ARCH_CHIP_CC13X2
+
+config ARCH_CHIP_CC1352R1
+	bool "CC1352R1 SimpleLink"
+	depends on ARCH_CHIP_SIMPLELINK || EXPERIMENTAL
+	select ARCH_CHIP_CC13X2
+
+endchoice
+
+# 芯片版本
+
+choice
+	prompt "CC13xx 芯片版本"
+	default ARCH_CHIP_CC13XX_V1
+	depends on ARCH_CHIP_CC13X0 || ARCH_CHIP_CC13X2
+
+config ARCH_CHIP_CC13XX_V1
+	bool "版本 1"
+	depends on ARCH_CHIP_CC13X2
+
+config ARCH_CHIP_CC13XX_V2
+	bool "版本 2"
+
+endchoice # CC13x2 芯片版本
+
+# 芯片系列
+
+config ARCH_CHIP_LM3S
+	bool
+	select TIVA_HAVE_GPIOA_IRQS
+	select TIVA_HAVE_GPIOB_IRQS
+	select TIVA_HAVE_GPIOC_IRQS
+	select TIVA_HAVE_GPIOD_IRQS
+	select TIVA_HAVE_GPIOE_IRQS
+	select TIVA_HAVE_GPIOF_IRQS
+	select TIVA_HAVE_GPIOG_IRQS
+	select TIVA_HAVE_SSI0
+	select TIVA_HAVE_UART1
+	select TIVA_HAVE_UART2
+	select TIVA_HAVE_UART3
+
+config ARCH_CHIP_LM4F
+	bool
+	select TIVA_HAVE_GPIOA_IRQS
+	select TIVA_HAVE_GPIOB_IRQS
+	select TIVA_HAVE_GPIOC_IRQS
+	select TIVA_HAVE_GPIOD_IRQS
+	select TIVA_HAVE_GPIOE_IRQS
+	select TIVA_HAVE_GPIOF_IRQS
+	select TIVA_HAVE_GPIOG_IRQS
+	select TIVA_HAVE_GPIOH_IRQS
+	select TIVA_HAVE_I2C1
+	select TIVA_HAVE_I2C2
+	select TIVA_HAVE_I2C3
+	select TIVA_HAVE_UART1
+	select TIVA_HAVE_UART2
+	select TIVA_HAVE_UART3
+	select TIVA_HAVE_UART4
+	select TIVA_HAVE_UART5
+	select TIVA_HAVE_UART6
+	select TIVA_HAVE_UART7
+	select TIVA_HAVE_SSI0
+	select TIVA_HAVE_SSI1
+	select TIVA_HAVE_SSI2
+	select TIVA_HAVE_SSI3
+	select TIVA_HAVE_TIMER3
+	select TIVA_HAVE_TIMER4
+	select TIVA_HAVE_TIMER5
+
+config ARCH_CHIP_TM4C123
+	bool
+
+config ARCH_CHIP_TM4C129
+	bool
+	select TIVA_HAVE_I2C4
+	select TIVA_HAVE_I2C5
+	select TIVA_HAVE_I2C6
+	select TIVA_HAVE_I2C7
+	select TIVA_HAVE_I2C8
+	select TIVA_HAVE_I2C9
+	select TIVA_HAVE_TIMER6
+	select TIVA_HAVE_TIMER7
+	select TIVA_HAVE_UART1
+	select TIVA_HAVE_UART2
+	select TIVA_HAVE_UART3
+
+config ARCH_CHIP_TM4C
+	bool
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_FPU
+	select TIVA_HAVE_ADC0
+	select TIVA_HAVE_ADC1
+	select TIVA_HAVE_CAN0
+	select TIVA_HAVE_I2C1
+	select TIVA_HAVE_I2C2
+	select TIVA_HAVE_I2C3
+	select TIVA_HAVE_SSI0
+	select TIVA_HAVE_SSI1
+	select TIVA_HAVE_SSI2
+	select TIVA_HAVE_SSI3
+	select TIVA_HAVE_TIMER0
+	select TIVA_HAVE_TIMER1
+	select TIVA_HAVE_TIMER2
+	select TIVA_HAVE_TIMER3
+	select TIVA_HAVE_TIMER4
+	select TIVA_HAVE_TIMER5
+	select TIVA_HAVE_UART1
+	select TIVA_HAVE_UART2
+	select TIVA_HAVE_UART3
+	select TIVA_HAVE_UART4
+	select TIVA_HAVE_UART5
+	select TIVA_HAVE_UART6
+	select TIVA_HAVE_UART7
+
+config ARCH_CHIP_CC13X0
+	bool
+	select ARCH_CORTEXM3
+	select TIVA_HAVE_ADC0
+	select TIVA_HAVE_SSI0
+	select TIVA_HAVE_SSI1
+	select TIVA_HAVE_TIMER0
+	select TIVA_HAVE_TIMER1
+	select TIVA_HAVE_TIMER2
+	select TIVA_HAVE_TIMER3
+
+config ARCH_CHIP_CC13X2
+	bool
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_FPU
+	select TIVA_HAVE_ADC0
+	select TIVA_HAVE_I2C1
+	select TIVA_HAVE_SSI0
+	select TIVA_HAVE_SSI1
+	select TIVA_HAVE_TIMER0
+	select TIVA_HAVE_TIMER1
+	select TIVA_HAVE_TIMER2
+	select TIVA_HAVE_TIMER3
+	select TIVA_HAVE_UART1
+
+config ARCH_CHIP_CC26X2
+	bool
+
+config LM_REVA2
+	bool "版本 A2"
+	default n
+	depends on ARCH_CHIP_LM
+	---help---
+		某些早期硅片为了规避 PLL 错误，将 LDO 电压提高至 2.75V
+
+menu "Tiva/Stellaris 外设支持"
+
+# MCU 功能
+
+config TIVA_ADC
+	bool
+	default n
+
+config TIVA_HAVE_ADC0
+	bool
+	default n
+
+config TIVA_HAVE_ADC1
+	bool
+	default n
+
+config TIVA_CAN
+	bool
+	default n
+	select CAN
+	select CAN_TXREADY
+	select CAN_USE_RTR
+
+config TIVA_HAVE_CAN0
+	bool
+	default n
+
+config TIVA_HAVE_CAN1
+	bool
+	default n
+
+config TIVA_QEI
+	bool
+	default n
+
+config TIVA_HAVE_QEI0
+	bool
+	default n
+
+config TIVA_HAVE_QEI1
+	bool
+	default n
+
+config TIVA_I2C
+	bool
+	default n
+
+config TIVA_HAVE_I2C1
+	bool
+	default n
+
+config TIVA_HAVE_I2C2
+	bool
+	default n
+
+config TIVA_HAVE_I2C3
+	bool
+	default n
+
+config TIVA_HAVE_I2C4
+	bool
+	default n
+
+config TIVA_HAVE_I2C5
+	bool
+	default n
+
+config TIVA_HAVE_I2C6
+	bool
+	default n
+
+config TIVA_HAVE_I2C7
+	bool
+	default n
+
+config TIVA_HAVE_I2C8
+	bool
+	default n
+
+config TIVA_HAVE_I2C9
+	bool
+	default n
+
+config TIVA_HAVE_UART1
+	bool
+	default n
+
+config TIVA_HAVE_UART2
+	bool
+	default n
+
+config TIVA_HAVE_UART3
+	bool
+	default n
+
+config TIVA_HAVE_UART4
+	bool
+	default n
+
+config TIVA_HAVE_UART5
+	bool
+	default n
+
+config TIVA_HAVE_UART6
+	bool
+	default n
+
+config TIVA_HAVE_UART7
+	bool
+	default n
+
+config TIVA_HAVE_SSI0
+	bool
+	default n
+
+config TIVA_HAVE_SSI1
+	bool
+	default n
+
+config TIVA_HAVE_SSI2
+	bool
+	default n
+
+config TIVA_HAVE_SSI3
+	bool
+	default n
+
+config TIVA_HAVE_EEPROM
+	bool
+	default n
+
+config TIVA_HAVE_ETHERNET
+	bool
+	default n
+
+config TIVA_HAVE_TIMER0
+	bool
+	default n
+
+config TIVA_HAVE_TIMER1
+	bool
+	default n
+
+config TIVA_HAVE_TIMER2
+	bool
+	default n
+
+config TIVA_HAVE_TIMER3
+	bool
+	default n
+
+config TIVA_HAVE_TIMER4
+	bool
+	default n
+
+config TIVA_HAVE_TIMER5
+	bool
+	default n
+
+config TIVA_HAVE_TIMER6
+	bool
+	default n
+
+config TIVA_HAVE_TIMER7
+	bool
+	default n
+
+# 驱动选择
+
+config TIVA_SSI
+	bool
+	default n
+
+config TIVA_TIMER
+	bool
+	default n
+
+# 外设选择
+
+config TIVA_ADC0
+	bool "ADC0"
+	default n
+	select TIVA_ADC
+
+config TIVA_ADC1
+	bool "ADC1"
+	default n
+	depends on TIVA_HAVE_ADC0
+	select TIVA_ADC
+
+config TIVA_CAN0
+	bool "CAN0"
+	default n
+	depends on TIVA_HAVE_CAN0
+	select TIVA_CAN
+config TIVA_CAN1
+	bool "CAN1"
+	default n
+	depends on TIVA_HAVE_CAN1
+	select TIVA_CAN
+
+config TIVA_QEI0
+	bool "QEI0"
+	default n
+	depends on TIVA_HAVE_QEI0
+	select TIVA_QEI
+
+config TIVA_QEI1
+	bool "QEI1"
+	default n
+	depends on TIVA_HAVE_QEI1
+	select TIVA_QEI
+
+config TIVA_I2C0
+	bool "I2C0"
+	default n
+	select TIVA_I2C
+
+config TIVA_I2C1
+	bool "I2C1"
+	default n
+	select TIVA_I2C
+
+config TIVA_I2C2
+	bool "I2C2"
+	default n
+	depends on TIVA_HAVE_I2C2
+	select TIVA_I2C
+
+config TIVA_I2C3
+	bool "I2C3"
+	default n
+	depends on TIVA_HAVE_I2C3
+	select TIVA_I2C
+
+config TIVA_I2C4
+	bool "I2C4"
+	default n
+	depends on TIVA_HAVE_I2C4
+	select TIVA_I2C
+
+config TIVA_I2C5
+	bool "I2C5"
+	default n
+	depends on TIVA_HAVE_I2C5
+	select TIVA_I2C
+
+config TIVA_I2C6
+	bool "I2C6"
+	default n
+	depends on TIVA_HAVE_I2C6
+	select TIVA_I2C
+
+config TIVA_I2C7
+	bool "I2C7"
+	default n
+	depends on TIVA_HAVE_I2C7
+	select TIVA_I2C
+
+config TIVA_I2C8
+	bool "I2C8"
+	default n
+	depends on TIVA_HAVE_I2C8
+	select TIVA_I2C
+
+config TIVA_I2C9
+	bool "I2C9"
+	default n
+	depends on TIVA_HAVE_I2C9
+	select TIVA_I2C
+
+config TIVA_HCIUART
+	bool
+	default n
+
+choice
+	prompt "UART0 驱动配置"
+	default TIVA_UART0_NONE
+
+config TIVA_UART0_NONE
+	bool "未选择"
+
+config TIVA_UART0
+	bool "标准串口驱动"
+	select UART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config TIVA_UART0_HCIUART
+	bool "蓝牙 HCI-UART"
+	select TIVA_HCIUART
+	depends on WIRELESS_BLUETOOTH
+
+endchoice # UART0 驱动配置
+
+config TIVA_CC26X2_POWERLIB
+	bool "CC26x2 电源库"
+	default n
+	depends on ARCH_CHIP_CC26X2
+
+if TIVA_UART0_HCIUART
+config TIVA_HCIUART0_RXBUFSIZE
+	int "HCI UART0 接收缓冲区大小"
+	default 80
+	---help---
+		字符在接收时被缓冲。此选项指定接收缓冲区的大小。理想情况下，
+		此大小应至少与可以接收的最大帧大小相同。
+
+config TIVA_HCIUART0_TXBUFSIZE
+	int "HCI UART0 发送缓冲区大小"
+	default 80
+	---help---
+		字符在发送前被缓冲。此选项指定发送缓冲区的大小。理想情况下，
+		此大小应至少与可以发送的最大帧大小相同。
+
+config TIVA_HCIUART0_BAUD
+	int "HCI UART0 初始波特率"
+	default 115200
+	---help---
+		配置的 HCI UART 初始波特率，用于启动时。在大多数情况下，
+		上层 HCI UART 驱动可以使用供应商特定的 HCI UART 命令增加此初始速率。
+
+endif # TIVA_UART0_HCIUART
+
+choice
+	prompt "UART1 驱动配置"
+	default TIVA_UART1_NONE
+
+config TIVA_UART1_NONE
+	bool "未选择"
+
+config TIVA_UART1
+	bool "标准串口驱动"
+	select UART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config TIVA_UART1_HCIUART
+	bool "蓝牙 HCI-UART"
+	select TIVA_HCIUART
+	depends on WIRELESS_BLUETOOTH
+
+endchoice # UART1 驱动配置
+
+if TIVA_UART1_HCIUART
+config TIVA_HCIUART1_RXBUFSIZE
+	int "HCI UART1 接收缓冲区大小"
+	default 80
+	---help---
+		字符在接收时被缓冲。此选项指定接收缓冲区的大小。理想情况下，
+		此大小应至少与可以接收的最大帧大小相同。
+
+config TIVA_HCIUART1_TXBUFSIZE
+	int "HCI UART1 发送缓冲区大小"
+	default 80
+	---help---
+		字符在发送前被缓冲。此选项指定发送缓冲区的大小。理想情况下，
+		此大小应至少与可以发送的最大帧大小相同。
+
+config TIVA_HCIUART1_BAUD
+	int "HCI UART1 初始波特率"
+	default 115200
+	---help---
+		配置的 HCI UART 初始波特率，用于启动时。在大多数情况下，
+		上层 HCI UART 驱动可以使用供应商特定的 HCI UART 命令增加此初始速率。
+
+endif # TIVA_UART1_HCIUART
+
+choice
+	prompt "UART2 驱动配置"
+	default TIVA_UART2_NONE
+
+config TIVA_UART2_NONE
+	bool "未选择"
+
+config TIVA_UART2
+	bool "标准串口驱动"
+	select UART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config TIVA_UART2_HCIUART
+	bool "蓝牙 HCI-UART"
+	select TIVA_HCIUART
+	depends on WIRELESS_BLUETOOTH
+
+endchoice # UART2 驱动配置
+
+if TIVA_UART2_HCIUART
+config TIVA_HCIUART2_RXBUFSIZE
+	int "HCI UART2 接收缓冲区大小"
+	default 80
+	---help---
+		字符在接收时被缓冲。此选项指定接收缓冲区的大小。理想情况下，
+		此大小应至少与可以接收的最大帧大小相同。
+
+config TIVA_HCIUART2_TXBUFSIZE
+	int "HCI UART2 发送缓冲区大小"
+	default 80
+	---help---
+		字符在发送前被缓冲。此选项指定发送缓冲区的大小。理想情况下，
+		此大小应至少与可以发送的最大帧大小相同。
+
+config TIVA_HCIUART2_BAUD
+	int "HCI UART2 初始波特率"
+	default 115200
+	---help---
+		配置的 HCI UART 初始波特率，用于启动时。在大多数情况下，
+		上层 HCI UART 驱动可以使用供应商特定的 HCI UART 命令增加此初始速率。
+
+endif # TIVA_UART2_HCIUART
+
+choice
+	prompt "UART3 驱动配置"
+	default TIVA_UART3_NONE
+
+config TIVA_UART3_NONE
+	bool "未选择"
+
+config TIVA_UART3
+	bool "标准串口驱动"
+	select UART3_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config TIVA_UART3_HCIUART
+	bool "蓝牙 HCI-UART"
+	select TIVA_HCIUART
+	depends on WIRELESS_BLUETOOTH
+
+endchoice # UART3 驱动配置
+
+if TIVA_UART3_HCIUART
+config TIVA_HCIUART3_RXBUFSIZE
+	int "HCI UART3 接收缓冲区大小"
+	default 80
+	---help---
+		字符在接收时被缓冲。此选项指定接收缓冲区的大小。理想情况下，
+		此大小应至少与可以接收的最大帧大小相同。
+
+config TIVA_HCIUART3_TXBUFSIZE
+	int "HCI UART3 发送缓冲区大小"
+	default 80
+	---help---
+		字符在发送前被缓冲。此选项指定发送缓冲区的大小。理想情况下，
+		此大小应至少与可以发送的最大帧大小相同。
+
+config TIVA_HCIUART3_BAUD
+	int "HCI UART3 初始波特率"
+	default 115200
+	---help---
+		配置的 HCI UART 初始波特率，用于启动时。在大多数情况下，
+		上层 HCI UART 驱动可以使用供应商特定的 HCI UART 命令增加此初始速率。
+
+endif # TIVA_UART3_HCIUART
+
+choice
+	prompt "UART4 驱动配置"
+	default TIVA_UART4_NONE
+
+config TIVA_UART4_NONE
+	bool "未选择"
+
+config TIVA_UART4
+	bool "标准串口驱动"
+	select UART4_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config TIVA_UART4_HCIUART
+	bool "蓝牙 HCI-UART"
+	select TIVA_HCIUART
+	depends on WIRELESS_BLUETOOTH
+
+endchoice # UART4 驱动配置
+
+if TIVA_UART4_HCIUART
+config TIVA_HCIUART4_RXBUFSIZE
+	int "HCI UART4 接收缓冲区大小"
+	default 80
+	---help---
+		字符在接收时被缓冲。此选项指定接收缓冲区的大小。理想情况下，
+		此大小应至少与可以接收的最大帧大小相同。
+
+config TIVA_HCIUART4_TXBUFSIZE
+	int "HCI UART4 发送缓冲区大小"
+	default 80
+	---help---
+		字符在发送前被缓冲。此选项指定发送缓冲区的大小。理想情况下，
+		此大小应至少与可以发送的最大帧大小相同。
+
+config TIVA_HCIUART4_BAUD
+	int "HCI UART4 初始波特率"
+	default 115200
+	---help---
+		配置的 HCI UART 初始波特率，用于启动时。在大多数情况下，
+		上层 HCI UART 驱动可以使用供应商特定的 HCI UART 命令增加此初始速率。
+
+endif # TIVA_UART4_HCIUART
+
+choice
+	prompt "UART5 驱动配置"
+	default TIVA_UART5_NONE
+
+config TIVA_UART5_NONE
+	bool "未选择"
+
+config TIVA_UART5
+	bool "标准串口驱动"
+	select UART5_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config TIVA_UART5_HCIUART
+	bool "蓝牙 HCI-UART"
+	select TIVA_HCIUART
+	depends on WIRELESS_BLUETOOTH
+
+endchoice # UART5 驱动配置
+
+if TIVA_UART5_HCIUART
+config TIVA_HCIUART5_RXBUFSIZE
+	int "HCI UART5 接收缓冲区大小"
+	default 80
+	---help---
+		字符在接收时被缓冲。此选项指定接收缓冲区的大小。理想情况下，
+		此大小应至少与可以接收的最大帧大小相同。
+
+config TIVA_HCIUART5_TXBUFSIZE
+	int "HCI UART5 发送缓冲区大小"
+	default 80
+	---help---
+		字符在发送前被缓冲。此选项指定发送缓冲区的大小。理想情况下，
+		此大小应至少与可以发送的最大帧大小相同。
+
+config TIVA_HCIUART5_BAUD
+	int "HCI UART5 初始波特率"
+	default 115200
+	---help---
+		配置的 HCI UART 初始波特率，用于启动时。在大多数情况下，
+		上层 HCI UART 驱动可以使用供应商特定的 HCI UART 命令增加此初始速率。
+
+endif # TIVA_UART5_HCIUART
+
+choice
+	prompt "UART6 驱动配置"
+	default TIVA_UART6_NONE
+
+config TIVA_UART6_NONE
+	bool "未选择"
+
+config TIVA_UART6
+	bool "标准串口驱动"
+	select UART6_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config TIVA_UART6_HCIUART
+	bool "蓝牙 HCI-UART"
+	select TIVA_HCIUART
+	depends on WIRELESS_BLUETOOTH
+
+endchoice # UART6 驱动配置
+
+if TIVA_UART6_HCIUART
+config TIVA_HCIUART6_RXBUFSIZE
+	int "HCI UART6 接收缓冲区大小"
+	default 80
+	---help---
+		字符在接收时被缓冲。此选项指定接收缓冲区的大小。理想情况下，
+		此大小应至少与可以接收的最大帧大小相同。
+
+config TIVA_HCIUART6_TXBUFSIZE
+	int "HCI UART6 发送缓冲区大小"
+	default 80
+	---help---
+		字符在发送前被缓冲。此选项指定发送缓冲区的大小。理想情况下，
+		此大小应至少与可以发送的最大帧大小相同。
+
+config TIVA_HCIUART6_BAUD
+	int "HCI UART6 初始波特率"
+	default 115200
+	---help---
+		配置的 HCI UART 初始波特率，用于启动时。在大多数情况下，
+		上层 HCI UART 驱动可以使用供应商特定的 HCI UART 命令增加此初始速率。
+
+endif # TIVA_UART6_HCIUART
+
+choice
+	prompt "UART7 驱动配置"
+	default TIVA_UART7_NONE
+
+config TIVA_UART7_NONE
+	bool "未选择"
+
+config TIVA_UART7
+	bool "标准串口驱动"
+	select UART7_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config TIVA_UART7_HCIUART
+	bool "蓝牙 HCI-UART"
+	select TIVA_HCIUART
+	depends on WIRELESS_BLUETOOTH
+
+endchoice # UART7 驱动配置
+
+if TIVA_UART7_HCIUART
+config TIVA_HCIUART7_RXBUFSIZE
+	int "HCI UART7 接收缓冲区大小"
+	default 80
+	---help---
+		字符在接收时被缓冲。此选项指定接收缓冲区的大小。理想情况下，
+		此大小应至少与可以接收的最大帧大小相同。
+
+config TIVA_HCIUART7_TXBUFSIZE
+	int "HCI UART7 发送缓冲区大小"
+	default 80
+	---help---
+		字符在发送前被缓冲。此选项指定发送缓冲区的大小。理想情况下，
+		此大小应至少与可以发送的最大帧大小相同。
+
+config TIVA_HCIUART7_BAUD
+	int "HCI UART7 初始波特率"
+	default 115200
+	---help---
+		配置的 HCI UART 初始波特率，用于启动时。在大多数情况下，
+		上层 HCI UART 驱动可以使用供应商特定的 HCI UART 命令增加此初始速率。
+
+endif # TIVA_UART7_HCIUART
+
+menu "HCI UART 驱动配置"
+	depends on TIVA_HCIUART
+
+config TIVA_HCIUART_SW_RXFLOW
+	bool "使用软件 UART RTS 流控"
+	default n
+	---help---
+		启用基于软件的 UART RTS 流量控制。
+
+config TIVA_HCIUART_SW_TXFLOW
+	bool "使用软件 UART CTS 流控"
+	default n
+	---help---
+		启用基于软件的 UART CTS 流量控制。
+
+endmenu # HCI UART 驱动配置
+
+config TIVA_UART_BREAKS
+	bool "添加 TIOxSBRK 以支持发送中断"
+	depends on TIVA_UART0 || TIVA_UART1 || TIVA_UART2 || TIVA_UART3 || TIVA_UART4 || TIVA_UART5 || TIVA_UART6 || TIVA_UART7
+	default n
+	---help---
+		添加 TIOCxBRK 例程以发送 BSD 兼容的线路中断。
+		TIOCSBRK 将启动中断，TIOCCBRK 将结束中断。
+		此实现使用 UART 线路控制寄存器 (UARTLCRH) 的 BRK 位 (位 0) 发送中断。
+		中断在 UART 完成发送当前字符（包括其停止位）后开始，并无限期继续，直到软件停止。
+
+config TIVA_SSI0
+	bool "SSI0"
+	default n
+	depends on TIVA_HAVE_SSI0
+	select TIVA_SSI
+
+config TIVA_SSI1
+	bool "SSI1"
+	default n
+	depends on TIVA_HAVE_SSI1
+	select TIVA_SSI
+
+config TIVA_SSI2
+	bool "SSI2"
+	default n
+	depends on TIVA_HAVE_SSI2
+	select TIVA_SSI
+
+config TIVA_SSI3
+	bool "SSI3"
+	default n
+	depends on TIVA_HAVE_SSI3
+	select TIVA_SSI
+
+config TIVA_TIMER0
+	bool "16-/32-bit 定时器 0"
+	default n
+	depends on TIVA_HAVE_TIMER0
+	select TIVA_TIMER
+
+config TIVA_TIMER1
+	bool "16-/32-bit 定时器 1"
+	default n
+	depends on TIVA_HAVE_TIMER1
+	select TIVA_TIMER
+
+config TIVA_TIMER2
+	bool "16-/32-bit 定时器 2"
+	default n
+	depends on TIVA_HAVE_TIMER2
+	select TIVA_TIMER
+
+config TIVA_TIMER3
+	bool "16-/32-bit 定时器 3"
+	default n
+	depends on TIVA_HAVE_TIMER3
+	select TIVA_TIMER
+
+config TIVA_TIMER4
+	bool "16-/32-bit 定时器 4"
+	default n
+	depends on TIVA_HAVE_TIMER4
+	select TIVA_TIMER
+
+config TIVA_TIMER5
+	bool "16-/32-bit 定时器 5"
+	default n
+	depends on TIVA_HAVE_TIMER5
+	select TIVA_TIMER
+
+config TIVA_TIMER6
+	bool "16-/32-bit 定时器 6"
+	default n
+	depends on TIVA_HAVE_TIMER6
+	select TIVA_TIMER
+
+config TIVA_TIMER7
+	bool "16-/32-bit 定时器 7"
+	default n
+	depends on TIVA_HAVE_TIMER7
+	select TIVA_TIMER
+
+config TIVA_ETHERNET
+	bool "以太网"
+	default n
+	depends on TIVA_HAVE_ETHERNET
+	select NETDEVICES
+	select ARCH_HAVE_PHY
+	select ARCH_HAVE_NETDEV_STATISTICS if ARCH_CHIP_LM3S || ARCH_CHIP_LM4F
+	---help---
+		必须同时启用此选项和 NET 才能构建 Stellaris 以太网驱动。
+
+config TIVA_FLASH
+	bool "内部 FLASH 驱动"
+	default n
+	---help---
+		启用内部 FLASH 的 MTD 驱动支持。
+
+config TIVA_EEPROM
+	bool "内部 EEPROM 驱动"
+	default n
+	depends on TIVA_HAVE_EEPROM && EXPERIMENTAL
+	---help---
+		启用内部 EEPROM 的 MTD 驱动支持。
+
+endmenu
+
+config TIVA_RAMVBAR
+	bool "设置 VBAR"
+	default n
+	---help---
+		将 ARM VBAR 寄存器设置为将中断向量定位在 RAM 的开头（而不是 FLASH 的开头）。
+		RAM 的开头是由 CONFIG_RAM_START 定义的地址。
+
+menu "启用 GPIO 中断"
+
+config TIVA_GPIO_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOA_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOB_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOC_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOD_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOE_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOF_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOG_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOH_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOJ_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOK_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOL_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOM_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPION_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOP_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOQ_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOR_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOS_IRQS
+	bool
+	default n
+
+config TIVA_HAVE_GPIOT_IRQS
+	bool
+	default n
+
+config TIVA_GPIOA_IRQS
+	bool "启用 GPIOA 中断"
+	default n
+	depends on TIVA_HAVE_GPIOA_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPIOB_IRQS
+	bool "启用 GPIOB 中断"
+	default n
+	depends on TIVA_HAVE_GPIOB_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPIOC_IRQS
+	bool "启用 GPIOC 中断"
+	default n
+	depends on TIVA_HAVE_GPIOC_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPIOD_IRQS
+	bool "启用 GPIOD 中断"
+	default n
+	depends on TIVA_HAVE_GPIOD_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPIOE_IRQS
+	bool "启用 GPIOE 中断"
+	default n
+	depends on TIVA_HAVE_GPIOE_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPIOF_IRQS
+	bool "启用 GPIOF 中断"
+	default n
+	depends on TIVA_HAVE_GPIOF_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPIOG_IRQS
+	bool "启用 GPIOG 中断"
+	default n
+	depends on TIVA_HAVE_GPIOG_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPIOH_IRQS
+	bool "启用 GPIOH 中断"
+	default n
+	depends on TIVA_HAVE_GPIOH_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPIOJ_IRQS
+	bool "启用 GPIOJ 中断"
+	default n
+	depends on TIVA_HAVE_GPIOJ_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPIOK_IRQS
+	bool "启用 GPIOK 中断"
+	default n
+	depends on TIVA_HAVE_GPIOK_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPIOL_IRQS
+	bool "启用 GPIOL 中断"
+	default n
+	depends on TIVA_HAVE_GPIOL_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPIOM_IRQS
+	bool "启用 GPIOM 中断"
+	default n
+	depends on TIVA_HAVE_GPIOM_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPION_IRQS
+	bool "启用 GPION 中断"
+	default n
+	depends on TIVA_HAVE_GPION_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPIOP_IRQS
+	bool "启用 GPIOP 中断"
+	default n
+	depends on TIVA_HAVE_GPIOP_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPIOQ_IRQS
+	bool "启用 GPIOQ 中断"
+	default n
+	depends on TIVA_HAVE_GPIOQ_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPIOR_IRQS
+	bool "启用 GPIOR 中断"
+	default n
+	depends on TIVA_HAVE_GPIOR_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPIOS_IRQS
+	bool "启用 GPIOS 中断"
+	default n
+	depends on TIVA_HAVE_GPIOS_IRQS
+	select TIVA_GPIO_IRQS
+
+config TIVA_GPIOT_IRQS
+	bool "启用 GPIOT 中断"
+	default n
+	depends on TIVA_HAVE_GPIOT_IRQS
+	select TIVA_GPIO_IRQS
+
+endmenu
+
+if TIVA_I2C
+
+menu "I2C 配置"
+
+config TIVA_I2C_DYNTIMEO
+	bool "使用动态超时"
+	default n
+
+if TIVA_I2C_DYNTIMEO
+
+config TIVA_I2C_DYNTIMEO_USECPERBYTE
+	int "每字节超时微秒数"
+	default 500
+
+config TIVA_I2C_DYNTIMEO_STARTSTOP
+	int "启动/停止超时（毫秒）"
+	default 1000
+
+endif # TIVA_I2C_DYNTIMEO
+
+config TIVA_I2C_TIMEOSEC
+	int "超时秒数"
+	default 0
+
+if !TIVA_I2C_DYNTIMEO
+
+config TIVA_I2C_TIMEOMS
+	int "超时毫秒数"
+	default 500
+	depends on !TIVA_I2C_DYNTIMEO
+
+config TIVA_I2C_TIMEOTICKS
+	int "完成和停止超时（滴答数）"
+	default 500
+	depends on !TIVA_I2C_DYNTIMEO
+
+endif # !TIVA_I2C_DYNTIMEO
+
+config TIVA_I2C_HIGHSPEED
+	bool "高速支持"
+	default n
+	depends on ARCH_CHIP_TM4C && EXPERIMENTAL
+	---help---
+		启用高速 I2C 传输支持。
+		仅部分实现且完全未经测试。
+
+config TIVA_I2C_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_I2C_INFO
+	---help---
+		启用极其详细的寄存器访问调试输出。
+
+endmenu # I2C 配置
+endif # TIVA_I2C
+
+if TIVA_TIMER
+
+menu "定时器配置"
+
+config TIVA_TIMER_32BIT
+	bool "32-bit 定时器支持"
+	default n
+
+if TIVA_TIMER_32BIT
+
+config TIVA_TIMER32_PERIODIC
+	bool "32-bit 单次/周期定时器支持"
+	default n
+
+config TIVA_TIMER32_RTC
+	bool "32-bit RTC（需要 32.768-KHz 输入）"
+	default n
+
+endif # TIVA_TIMER_32BIT
+
+config TIVA_TIMER_16BIT
+	bool "16-bit 定时器支持"
+	default n
+
+if TIVA_TIMER_16BIT
+
+config TIVA_TIMER16_PERIODIC
+	bool "16-bit 单次/周期定时器支持"
+	default n
+
+config TIVA_TIMER16_EDGECOUNT
+	bool "16-bit 输入边缘计数捕获支持"
+	default n
+	depends on EXPERIMENTAL
+
+config TIVA_TIMER16_TIMECAP
+	bool "16-bit 输入时间捕获支持"
+	default n
+	depends on EXPERIMENTAL
+
+config TIVA_TIMER16_PWM
+	bool "16-bit PWM 输出支持"
+	default n
+	---help---
+		启用使用 Tiva 16/32-bit 通用定时器模块 (GPTM) 块的 16-bit 半定时器的 24-bit PWM 模式。
+		通过使用预分频器作为高 8 位实现 24-bit 分辨率。
+
+endif # TIVA_TIMER_16BIT
+
+config TIVA_TIMER_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_TIMER_INFO
+	---help---
+		启用极其详细的寄存器访问调试输出。
+
+endmenu # Tiva 定时器配置
+endif # TIVA_TIMER
+
+if TIVA_ADC
+menu "ADC 配置"
+
+config TIVA_ADC_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_ANALOG_INFO
+	---help---
+		启用极其详细的寄存器访问调试输出。
+
+endmenu # Tiva ADC 配置
+endif # TIVA_ADC
+
+menu "CAN 驱动配置"
+	depends on TIVA_CAN
+choice
+	prompt "CAN 总线驱动选择"
+	default TIVA_SOCKET_CAN
+
+config TIVA_SOCKET_CAN
+	bool "使用 SocketCAN 驱动"
+	depends on (TIVA_CAN0 || TIVA_CAN1) && NET_CAN
+	select NET_CAN_HAVE_ERRORS
+
+config TIVA_CHAR_DEV_CAN
+	bool "字符设备驱动"
+	depends on (TIVA_CAN0 || TIVA_CAN1) && !NET_CAN
+	select ARCH_HAVE_CAN_ERRORS
+
+endchoice # CAN 驱动选择
+
+config TIVA_CAN0_PRIO
+	int "CAN0 kthread 优先级"
+	default 300
+	depends on TIVA_CAN0 && TIVA_CHAR_DEV_CAN
+	---help---
+		Tiva CAN 驱动使用 kthread 而不是 ISR 或工作队列来检索消息。
+		ISR 向 kthread 发送信号，但 kthread 可以在需要时被抢占。
+		此选项设置 CAN 模块 0 的线程优先级。
+
+config TIVA_CAN0_BAUD
+	int "CAN0 波特率 kb/s"
+	default 125
+	depends on TIVA_CAN0 && TIVA_SOCKET_CAN
+
+config TIVA_CAN1_BAUD
+	int "CAN1 波特率 kb/s"
+	default 125
+	depends on TIVA_CAN1 && TIVA_SOCKET_CAN
+
+config TIVA_CAN1_PRIO
+	int "CAN1 kthread 优先级"
+	default 300
+	depends on TIVA_CAN1 && TIVA_CHAR_DEV_CAN
+	---help---
+		Tiva CAN 驱动使用 kthread 而不是 ISR 或工作队列来检索消息。
+		ISR 向 kthread 发送信号，但 kthread 可以在需要时被抢占。
+		此选项设置 CAN 模块 1 的线程优先级。
+
+config TIVA_CAN_REGDEBUG
+	bool "CAN 寄存器级调试"
+	depends on DEBUG_CAN_INFO && TIVA_CHAR_DEV_CAN
+	default n
+	---help---
+		输出详细的寄存器级 CAN 设备调试信息。
+		还需要 CONFIG_DEBUG_CAN_INFO。
+
+config TIVA_CAN_TX_FIFO_DEPTH
+	int "硬件 TX FIFO 深度"
+	range 1 31
+	default 8
+	---help---
+		此数字确定硬件发送 FIFO 的深度，无法调整大小。
+		使用发送 FIFO 允许应用程序以最大速度发送消息，并减少由于过多中断引起的抖动。
+		但是，它占用了可能用于更细粒度过滤的额外邮箱；因此存在权衡。
+
+		由于 Tiva 芯片上的邮箱不能用作出站消息的环形缓冲区，
+		较大的 TX FIFO 直接增加了可以以最大速度发送的“突发”消息的最大数量。
+
+		然而，TX FIFO 使“预仲裁”的实现更加困难。
+		尽管经典的字符设备 CAN 模型不支持此功能，但发送高优先级消息需要取消并重新排队
+		已经在硬件中的低优先级消息。
+
+config TIVA_CAN_DEFAULT_FIFO_DEPTH
+	int "默认 CAN 消息 RX FIFO 深度"
+	range 1 31
+	default 6
+	---help---
+		此数字确定 CAN 模块所有 RX 硬件 FIFO 的默认深度。
+		可以随时通过各种 CANIOC_TIVA ioctl 调整 FIFO 的大小（并根据需要加深）。
+		但是，此选项限制为 31，因为驱动程序必须为出站 (TX) 消息分配至少一个邮箱。
+		默认 RX 过滤器 FIFO 设置为允许任何消息，但在应用程序使用 CANIOC_ADD_STDFILTER 或 CANIOC_ADD_EXTFILTER 时重新配置。
+
+config TIVA_CAN_FILTERS_MAX
+	int "最大 CAN RX 过滤器数量"
+	range 1 31
+	default 4
+	---help---
+		此数字适用于 CAN0 和 CAN1（如果芯片具有两者）。
+		（这是每个模块的过滤器数量，而不是两个 CAN 模块的总数。）
+		Tiva CAN 模块有 32 个消息对象。仅使用一个用于 TX，因此最多可以有 31 个唯一的 RX 过滤器。
+		但是，增加过滤器的 FIFO 深度会使用消息对象并减少此数量。
+		此外，由于驱动程序必须跟踪分配给每个过滤器的消息对象，
+		增加可用过滤器的数量会增加内存占用，即使过滤器未使用（内部是静态分配的数组）。
+
+config TIVA_CAN_ERR_HANDLER_PER
+	int "速率限制错误处理周期（毫秒）"
+	range 10 1000
+	default 100
+	depends on CAN_ERRORS || NET_CAN_ERRORS
+	---help---
+		当启用错误消息 (CAN_ERRORS) 时，如果应用程序未能足够快地调用 read() 以跟上，
+		Tiva CAN 驱动程序将禁用单个错误的中断。这在测试期间很容易发生，
+		如果没有连接收发器并且应用程序试图将错误消息打印到串行控制台。
+
+		当这种情况发生时，驱动程序将错误报告推迟到高优先级工作队列中的周期性任务。
+		任务检查错误并在指定间隔报告它们。总线被严重干扰到导致中断过载的可能性很小，
+		并且仍然可以用于实时通信，因此成功发送或接收消息将使驱动程序返回正常中断处理模式。
+
+endmenu
+
+config TIVA_WITH_QEMU
+	bool "与 qemu 一起运行"
+	default n
+
+if TIVA_ETHERNET
+
+menu "Stellaris 以太网配置"
+	depends on ARCH_CHIP_LM3S
+
+config TIVA_ETHLEDS
+	bool "以太网 LED"
+	default n
+	---help---
+	启用以使用板上的以太网 LED。
+
+config TIVA_ETHHDUPLEX
+	bool "强制半双工"
+	default n
+	---help---
+		设置以强制半双工操作
+
+config TIVA_ETHNOAUTOCRC
+	bool "禁用自动 CRC"
+	default n
+	---help---
+		设置以抑制自动 CRC 生成
+
+config TIVA_ETHNOPAD
+	bool "禁用 Tx 填充"
+	default n
+	---help---
+		设置以抑制 Tx 填充
+
+config TIVA_MULTICAST
+	bool "启用多播"
+	default n
+	---help---
+		设置以启用多播帧
+
+config TIVA_PROMISCUOUS
+	bool "启用混杂模式"
+	default n
+	---help---
+		设置以启用混杂模式
+
+config TIVA_TIMESTAMP
+	bool "启用时间戳"
+	default n
+
+config TIVA_BADCRC
+	bool "启用错误 CRC 拒绝"
+	default n
+	---help---
+		设置以启用错误 CRC 拒绝。
+
+config TIVA_DUMPPACKET
+	bool "转储数据包"
+	default n
+	---help---
+		将接收/发送的每个数据包转储到控制台。
+
+endmenu # Stellaris 以太网配置
+
+menu "以太网配置"
+	depends on ARCH_CHIP_TM4C
+
+choice
+	prompt "PHY 选择"
+	default TIVA_PHY_INTERNAL
+
+config TIVA_PHY_INTERNAL
+	bool "内部 PHY"
+	---help---
+		使用内置的 Tiva 内部 PHY
+
+config TIVA_PHY_MII
+	bool "外部 MII 接口"
+	depends on EXPERIMENTAL
+	---help---
+		支持外部 PHY MII 接口。
+
+config TIVA_PHY_RMII
+	bool "外部 RMII 接口"
+	depends on EXPERIMENTAL
+	---help---
+		支持外部 PHY RMII 接口。
+
+endchoice # PHY 选择
+
+config TIVA_AUTONEG
+	bool "使用自动协商"
+	default y
+	---help---
+		使用 PHY 自动协商确定速度和模式
+
+if !TIVA_PHY_INTERNAL
+
+config TIVA_PHYADDR
+	int "PHY 地址"
+	default 1
+	---help---
+		板上 PHY 的 5 位地址。默认：1
+
+if !TIVA_AUTONEG
+config TIVA_ETHFD
+	bool "全双工"
+	default n
+	---help---
+		如果未定义 TIVA_AUTONEG，则可以定义此选项以选择全双工模式。默认：半双工
+
+config TIVA_ETH100MBPS
+	bool "100 Mbps"
+	default n
+	---help---
+		如果未定义 TIVA_AUTONEG，则可以定义此选项以选择 100 MBps 速度。默认：10 Mbps
+
+endif # !TIVA_AUTONEG
+if TIVA_AUTONEG
+
+config TIVA_PHYSR
+	int "PHY 状态寄存器地址（十进制）"
+	---help---
+		如果定义了 TIVA_AUTONEG，则必须提供此选项。PHY 状态寄存器地址可能因 PHY 而异。
+		此配置设置 PHY 状态寄存器的地址。
+
+config TIVA_PHYSR_ALTCONFIG
+	bool "PHY 状态备用位布局"
+	default n
+	---help---
+		不同的 PHY 以不同的方式呈现速度和模式信息。
+		一些 PHY 将分别提供速度和模式信息（这是默认设置）。
+		例如，这些 PHY 可能提供 10/100 Mbps 指示和单独的全/半双工指示。
+		此选项选择一种替代表示，其中速度和模式信息组合在一起。
+		这可能意味着，例如，10HD、100HD、10FD 和 100FD 的单独位。
+
+if !TIVA_PHYSR_ALTCONFIG
+
+config TIVA_PHYSR_SPEED
+	hex "PHY 速度掩码"
+	---help---
+		如果定义了 TIVA_AUTONEG，则必须提供此选项。
+		此选项提供用于隔离 10 或 100MBps 速度指示的位掩码。
+
+config TIVA_PHYSR_100MBPS
+	hex "PHY 100Mbps 速度值"
+	---help---
+		如果定义了 TIVA_AUTONEG，则必须提供此选项。
+		此选项提供指示 100MBps 速度的速度位值。
+
+config TIVA_PHYSR_MODE
+	hex "PHY 模式掩码"
+	---help---
+		如果定义了 TIVA_AUTONEG，则必须提供此选项。
+		此选项提供用于隔离全双工或半双工模式位的位掩码。
+
+config TIVA_PHYSR_FULLDUPLEX
+	hex "PHY 全双工模式值"
+	---help---
+		如果定义了 TIVA_AUTONEG，则必须提供此选项。
+		此选项提供指示全双工模式的模式位值。
+
+endif # !TIVA_PHYSR_ALTCONFIG
+if TIVA_PHYSR_ALTCONFIG
+
+config TIVA_PHYSR_ALTMODE
+	hex "PHY 模式掩码"
+	---help---
+		如果定义了 TIVA_AUTONEG，则必须提供此选项。
+		此选项提供用于隔离速度和全/半双工模式位的位掩码。
+
+config TIVA_PHYSR_10HD
+	hex "10MBase-T 半双工值"
+	---help---
+		如果定义了 TIVA_AUTONEG，则必须提供此选项。
+		此选项是在位掩码下表示 10Mbps 半双工设置的值。
+
+config TIVA_PHYSR_100HD
+	hex "100Base-T 半双工值"
+	---help---
+		如果定义了 TIVA_AUTONEG，则必须提供此选项。
+		此选项是在位掩码下表示 100Mbps 半双工设置的值。
+
+config TIVA_PHYSR_10FD
+	hex "10Base-T 全双工值"
+	---help---
+		如果定义了 TIVA_AUTONEG，则必须提供此选项。
+		此选项是在位掩码下表示 10Mbps 全双工设置的值。
+
+config TIVA_PHYSR_100FD
+	hex "100Base-T 全双工值"
+	---help---
+		如果定义了 TIVA_AUTONEG，则必须提供此选项。
+		此选项是在位掩码下表示 100Mbps 全双工设置的值。
+
+endif # TIVA_PHYSR_ALTCONFIG
+endif # TIVA_AUTONEG
+endif # !TIVA_PHY_INTERNAL
+
+config TIVA_PHY_INTERRUPTS
+	bool "PHY 中断支持"
+	select ARCH_PHY_INTERRUPT
+	select NETDEV_PHY_IOCTL
+	default n
+	---help---
+		启用逻辑以在发生 PHY 中断时向用户任务发送信号。
+		PHY 中断可能指示链路状态的变化，例如插入或拔出电缆。
+
+config TIVA_EMAC_NRXDESC
+	int "RX 描述符数量"
+	default 8
+	---help---
+		使用的 RX DMA 描述符数量。
+
+config TIVA_EMAC_NTXDESC
+	int "TX 描述符数量"
+	default 4
+	---help---
+		使用的 TX DMA 描述符数量。
+
+config TIVA_EMAC_ENHANCEDDESC
+	bool
+	default n
+
+config TIVA_EMAC_PTP
+	bool "精确时间协议 (PTP)"
+	default n
+	depends on EXPERIMENTAL
+	select TIVA_EMAC_ENHANCEDDESC
+	---help---
+		精确时间协议 (PTP)。不支持，但在此条件下指示一些钩子。
+
+config TIVA_EMAC_HWCHECKSUM
+	bool "使用硬件校验和"
+	default n
+	depends on EXPERIMENTAL
+	---help---
+		使用 Tiva 芯片的硬件校验和功能
+
+config TIVA_ETHERNET_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_NET_INFO
+	---help---
+		启用非常低级别的寄存器访问调试。依赖于 CONFIG_DEBUG_FEATURES。
+
+endmenu # Tiva 以太网配置
+
+config TIVA_BOARDMAC
+	bool "板载 MAC"
+	default n
+	---help---
+		如果板载特定逻辑可以提供 MAC 地址（通过 tiva_ethernetmac()），则应选择此选项。
+
+endif # TIVA_ETHERNET
+
+if TIVA_SSI
+menu "Tiva/Stellaris SSI 配置"
+
+config SSI_POLLWAIT
+	bool "轮询等待（无中断）模式"
+	default y
+
+config SSI_TXLIMIT
+	int "Tx 限制"
+	default 4
+	---help---
+		默认值 4 假设 8 项 FIFO 的一半
+
+endmenu
+endif
+
+if TIVA_FLASH
+menu "Tiva/Stellaris 内部 Flash 驱动配置"
+
+config TIVA_FLASH_STARTPAGE
+	int "MTD 驱动可访问的第一页"
+	default 250
+	---help---
+		防止访问存储代码的 FLASH 部分。
+
+endmenu
+endif

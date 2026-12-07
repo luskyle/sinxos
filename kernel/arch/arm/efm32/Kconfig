@@ -1,0 +1,578 @@
+#
+# arch/arm/src/efm32/Kconfig
+#
+
+if ARCH_CHIP_EFM32
+
+comment "EFM32 配置选项"
+
+choice
+	prompt "EFM32 芯片选择"
+	default ARCH_CHIP_EFM32TG840F32
+
+config ARCH_CHIP_EFM32TG840F32
+	bool "EFM32TG840F32"
+	select EFM32_EFM32TG
+	select ARCH_CORTEXM3
+	---help---
+		此芯片是一个 Tiny Gecko，具有 32 KB 闪存和 4 KB RAM，封装为 QFN64
+
+config ARCH_CHIP_EFM32G880F128
+	bool "EFM32G880F128"
+	select EFM32_EFM32G
+	select ARCH_CORTEXM3
+	---help---
+		此芯片是一个 Gecko，具有 128KiB 闪存和 16KiB RAM，封装为 LQFP100
+
+config ARCH_CHIP_EFM32G890F128
+	bool "EFM32G890F128"
+	select EFM32_EFM32G
+	select ARCH_CORTEXM3
+	---help---
+		此芯片是一个 Gecko，具有 128KiB 闪存和 16KiB RAM，封装为 BGA112
+
+config ARCH_CHIP_EFM32GG332F1024
+	bool "EFM32GG332F1024"
+	select EFM32_EFM32GG
+	select ARCH_CORTEXM3
+	---help---
+		此芯片是一个 Giant Gecko，具有 1024KiB 闪存和 128KiB RAM，封装为 QFP64
+		封装。
+
+config ARCH_CHIP_EFM32GG990F1024
+	bool "EFM32GG990F1024"
+	select EFM32_EFM32GG
+	select ARCH_CORTEXM3
+	---help---
+		此芯片是一个 Giant Gecko，具有 1024KiB 闪存和 128KiB RAM，封装为 BGA112
+		封装。
+
+endchoice # EFM32 芯片选择
+
+# 这些隐藏的选择表示自动选择的 MCU 系列，并依次选择 MCU 系列的一般功能
+
+config EFM32_EFM32TG
+	bool
+	default n
+
+config EFM32_EFM32G
+	bool
+	default n
+	select EFM32_HAVE_USART2
+	select EFM32_HAVE_UART0
+	select EFM32_HAVE_LEUART1
+
+config EFM32_EFM32GG
+	bool
+	default n
+	select EFM32_HAVE_USART2
+	select EFM32_HAVE_UART0
+	select EFM32_HAVE_UART1
+	select EFM32_HAVE_LEUART1
+	select EFM32_HAVE_OTGFS
+
+menu "EFM32 外设支持"
+
+# 这些“隐藏”设置决定了所选 MCU 是否支持某个外设选项
+
+config EFM32_HAVE_USART2
+	bool
+	default n
+
+config EFM32_HAVE_UART0
+	bool
+	default n
+
+config EFM32_HAVE_UART1
+	bool
+	default n
+
+config EFM32_HAVE_LEUART1
+	bool
+	default n
+
+config EFM32_HAVE_OTGFS
+	bool
+	default n
+
+# 当设备有多个实例时，这些“隐藏”设置将自动被选择，并表示所选实例的“或”关系。
+
+config EFM32_USART_ISUART
+	bool
+	default n
+
+config EFM32_USART_ISSPI
+	bool
+	default n
+
+config EFM32_UART
+	bool
+	default n
+
+config EFM32_LEUART
+	bool
+	default n
+	select MCU_SERIAL
+
+# 然后，这些是实际可选择的外设选项
+
+config EFM32_DMA
+	bool "DMA"
+	default n
+	select ARCH_DMA
+
+config EFM32_RMU
+	bool "复位管理单元 (RMU)"
+	default n
+
+config EFM32_FLASHPROG
+	bool "启用擦除/写入闪存功能 (MSC)"
+	default n
+	select ARCH_HAVE_PROGMEM
+	select ARCH_HAVE_RAMFUNCS
+
+config EFM32_RMU_DEBUG
+	bool "复位管理单元 (RMU) 调试"
+	default n
+	depends on EFM32_RMU && DEBUG_FEATURES
+
+config EFM32_I2C0
+	bool "I2C0"
+	default n
+
+config EFM32_I2C1
+	bool "I2C1"
+	default n
+
+config EFM32_BITBAND
+	bool "BITBAND"
+	default n
+
+config EFM32_USART0
+	bool "USART0"
+	default n
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config EFM32_USART1
+	bool "USART1"
+	default n
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config EFM32_USART2
+	bool "USART2"
+	default n
+	depends on EFM32_HAVE_USART2
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config EFM32_UART0
+	bool "UART0"
+	default n
+	select UART0_SERIALDRIVER
+	select EFM32_UART
+
+config EFM32_UART1
+	bool "UART1"
+	default n
+	select UART1_SERIALDRIVER
+	select EFM32_UART
+
+config EFM32_LEUART0
+	bool "低能耗 UART0"
+	default n
+	select OTHER_UART_SERIALDRIVER
+	select EFM32_LEUART
+
+config EFM32_LEUART1
+	bool "低能耗 UART1"
+	default n
+	depends on EFM32_HAVE_LEUART1
+	select OTHER_UART_SERIALDRIVER
+	select EFM32_LEUART
+
+config EFM32_OTGFS
+	bool "USB 全速 OTG"
+	default n
+	depends on EFM32_HAVE_OTGFS && EXPERIMENTAL
+	select USBHOST_HAVE_ASYNCH if USBHOST
+
+config EFM32_TIMER0
+	bool "TIMER0"
+	default n
+	select ARCH_HAVE_TIMER0
+	select EFM32_TIMER
+
+config EFM32_TIMER1
+	bool "TIMER1"
+	default n
+	select ARCH_HAVE_TIMER1
+	select EFM32_TIMER
+
+config EFM32_TIMER2
+	bool "TIMER2"
+	default n
+	select ARCH_HAVE_TIMER2
+	select EFM32_TIMER
+
+config EFM32_TIMER3
+	bool "TIMER3"
+	default n
+	select ARCH_HAVE_TIMER3
+	select EFM32_TIMER
+
+endmenu # EFM32 外设支持
+
+config EFM32_GPIO_IRQ
+	bool "GPIO 引脚中断"
+	---help---
+		启用对中断 GPIO 引脚的支持
+
+config EFM32_LECLOCK
+	bool "启用 LE 时钟（无条件）"
+	default n
+	---help---
+		即使您不使用核心时钟 LE 作为 LFA 或 LFB 的源，要读取或写入任何未由 HFPERCLK 或 HFCORECLK 时钟的寄存器，
+		也应启用 HFCORECLKLE。
+
+if EFM32_DMA
+
+config EFM32_DMA_ALTDSEC
+	int "启用备用描述符"
+	default 8
+	depends on EXPERIMENTAL
+	---help---
+		启用备用描述符支持。尚未完全实现。
+
+endif # EFM32_DMA
+
+choice
+	prompt "USART0 模式"
+	default EFM32_USART0_ISUART
+	depends on EFM32_USART0
+
+config EFM32_USART0_ISUART
+	bool "USART0 是 UART"
+	select USART0_SERIALDRIVER
+	select EFM32_USART_ISUART
+
+config EFM32_USART0_ISSPI
+	bool "USART0 是 SPI"
+	select EFM32_USART_ISSPI
+
+endchoice # USART0 模式
+
+choice
+	prompt "USART1 模式"
+	default EFM32_USART1_ISUART
+	depends on EFM32_USART1
+
+config EFM32_USART1_ISUART
+	bool "USART1 是 UART"
+	select USART1_SERIALDRIVER
+	select EFM32_USART_ISUART
+
+config EFM32_USART1_ISSPI
+	bool "USART1 是 SPI"
+	select EFM32_USART_ISSPI
+
+endchoice # USART1 模式
+
+choice
+	prompt "USART2 模式"
+	default EFM32_USART2_ISUART
+	depends on EFM32_USART2
+
+config EFM32_USART2_ISUART
+	bool "USART2 是 UART"
+	select USART2_SERIALDRIVER
+	select EFM32_USART_ISUART
+
+config EFM32_USART2_ISSPI
+	bool "USART2 是 SPI"
+	select EFM32_USART_ISSPI
+
+endchoice # USART2 模式
+
+choice
+	prompt "LEUART 串行控制台"
+	default NO_LEUART_SERIAL_CONSOLE
+	depends on DEV_CONSOLE && EFM32_LEUART
+
+config LEUART0_SERIAL_CONSOLE
+	bool "使用 LEUART0 作为串行控制台"
+	depends on EFM32_LEUART0
+	depends on OTHER_SERIAL_CONSOLE
+	---help---
+		使用 LEUART0 设备作为串行控制台
+
+config LEUART1_SERIAL_CONSOLE
+	bool "使用 LEUART1 作为串行控制台"
+	depends on EFM32_LEUART1
+	depends on OTHER_SERIAL_CONSOLE
+	---help---
+		使用 LEUART0 设备作为串行控制台
+
+config NO_LEUART_SERIAL_CONSOLE
+	bool "无 LEUART 串行控制台"
+	---help---
+		无串行控制台或其他串行设备提供串行控制台
+
+endchoice # LEUART 串行控制台
+
+menu "LEUART0 配置"
+	depends on EFM32_LEUART0
+
+config LEUART0_RXBUFSIZE
+	int "接收缓冲区大小"
+	default 64
+	---help---
+		字符在接收时被缓冲。此选项指定接收缓冲区的大小。
+
+config LEUART0_TXBUFSIZE
+	int "传输缓冲区大小"
+	default 64
+	---help---
+		字符在发送前被缓冲。此选项指定传输缓冲区的大小。
+
+config LEUART0_BAUD
+	int "波特率"
+	default 2400
+	---help---
+		配置的 UART 波特率。
+
+config LEUART0_BITS
+	int "字符大小"
+	default 8
+	range 8 9
+	---help---
+		位数。必须是 8 或 9。
+
+config LEUART0_PARITY
+	int "奇偶校验设置"
+	range 0 2
+	default 0
+	---help---
+		0=无奇偶校验，1=奇校验，2=偶校验
+
+config LEUART0_2STOP
+	int "使用 2 个停止位"
+	default 0
+	range 0 1
+	---help---
+		1=两个停止位
+
+endmenu # LEUART0 配置
+
+menu "LEUART1 配置"
+	depends on EFM32_LEUART1
+
+config LEUART1_RXBUFSIZE
+	int "接收缓冲区大小"
+	default 64
+	---help---
+		字符在接收时被缓冲。此选项指定接收缓冲区的大小。
+
+config LEUART1_TXBUFSIZE
+	int "传输缓冲区大小"
+	default 64
+	---help---
+		字符在发送前被缓冲。此选项指定传输缓冲区的大小。
+
+config LEUART1_BAUD
+	int "波特率"
+	default 2400
+	---help---
+		配置的 UART 波特率。
+
+config LEUART1_BITS
+	int "字符大小"
+	default 8
+	range 8 9
+	---help---
+		位数。必须是 8 或 9。
+
+config LEUART1_PARITY
+	int "奇偶校验设置"
+	range 0 2
+	default 0
+	---help---
+		0=无奇偶校验，1=奇校验，2=偶校验
+
+config LEUART1_2STOP
+	int "使用 2 个停止位"
+	default 0
+	range 0 1
+	---help---
+		1=两个停止位
+
+endmenu # LEUART1 配置
+
+if EFM32_USART_ISSPI
+
+menu "SPI 配置"
+
+config EFM32_SPI_DMA
+	bool "SPI DMA 支持"
+	default n
+	depends on EFM32_DMA
+	---help---
+		选择启用 DMA SPI 传输
+
+if EFM32_SPI_DMA
+
+config EFM32_SPI_DMA_TIMEO_NSEC
+	int "每字超时（纳秒）"
+	default 500
+	---help---
+		将使用超时来检测挂起的 DMA 传输。超时将随传输字数的变化而变化。此值提供每字超时值（纳秒）。
+
+config EFM32_SPI_DMA_MINSIZE
+	int "最小 DMA 大小"
+	default 16
+	---help---
+		DMA 对于大规模 SPI 传输特别有用。较小的 SPI 传输可能更有效地在没有 DMA 的情况下执行。此选项确定阈值：
+		对于此大小及以下的传输，将不使用 DMA。值为零将强制所有基于 DMA 的传输。
+
+endif # EFM32_SPI_DMA
+
+endmenu # SPI 配置
+
+endif # EFM32_USART_ISSPI
+
+menu "USB FS 主机配置"
+	depends on USBHOST && EFM32_OTGFS
+
+config EFM32_OTGFS_RXFIFO_SIZE
+	int "接收包大小"
+	default 128
+	---help---
+		RX FIFO 的大小，以 32 位字为单位。默认 128（512 字节）
+
+config EFM32_OTGFS_NPTXFIFO_SIZE
+	int "非周期性 Tx FIFO 大小"
+	default 96
+	---help---
+		非周期性 Tx FIFO 的大小，以 32 位字为单位。默认 96（384 字节）
+
+config EFM32_OTGFS_PTXFIFO_SIZE
+	int "周期性 Tx FIFO 大小"
+	default 128
+	---help---
+		周期性 Tx FIFO 的大小，以 32 位字为单位。默认 96（384 字节）
+
+config EFM32_OTGFS_DESCSIZE
+	int "描述符大小"
+	default 128
+	---help---
+		分配给描述符内存描述符的最大大小。默认：128
+
+config EFM32_OTGFS_SOFINTR
+	bool "启用 SOF 中断"
+	default n
+	---help---
+		启用 SOF 中断。为什么你会想要这样做？
+
+endmenu # USB FS 主机配置
+
+config EFM32_TIMER0
+	bool "TIMER0"
+	default n
+	depends on EFM32_HAVE_TIMER0
+
+config EFM32_TIMER0_PWM
+	bool "TIMER0 PWM"
+	default n
+	depends on EFM32_TIMER0
+	select ARCH_HAVE_PWM_PULSECOUNT
+	---help---
+		保留定时器 0 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是生成调制输出，例如电机控制。
+		如果定义了 EFM32_TIMER0，则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+config EFM32_TIMER0_CHANNEL
+	int "TIMER0 PWM 输出通道"
+	default 0
+	range 0 2
+	depends on EFM32_TIMER0_PWM
+	---help---
+		如果启用了 TIMER0 以用于 PWM，则还需要指定定时器输出通道 {0,1,2}
+
+config EFM32_TIMER1
+	bool "TIMER1"
+	default n
+	depends on EFM32_HAVE_TIMER1
+
+config EFM32_TIMER1_PWM
+	bool "TIMER1 PWM"
+	default n
+	depends on EFM32_TIMER1
+	select ARCH_HAVE_PWM_PULSECOUNT
+	---help---
+		保留定时器 0 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是生成调制输出，例如电机控制。
+		如果定义了 EFM32_TIMER1，则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+config EFM32_TIMER1_CHANNEL
+	int "TIMER1 PWM 输出通道"
+	default 0
+	range 0 2
+	depends on EFM32_TIMER1_PWM
+	---help---
+		如果启用了 TIMER1 以用于 PWM，则还需要指定定时器输出通道 {0,1,2}
+
+config EFM32_TIMER2
+	bool "TIMER2"
+	default n
+	depends on EFM32_HAVE_TIMER2
+
+config EFM32_TIMER2_PWM
+	bool "TIMER2 PWM"
+	default n
+	depends on EFM32_TIMER2
+	select ARCH_HAVE_PWM_PULSECOUNT
+	---help---
+		保留定时器 0 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是生成调制输出，例如电机控制。
+		如果定义了 EFM32_TIMER2，则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+config EFM32_TIMER2_CHANNEL
+	int "TIMER2 PWM 输出通道"
+	default 0
+	range 0 2
+	depends on EFM32_TIMER2_PWM
+	---help---
+		如果启用了 TIMER2 以用于 PWM，则还需要指定定时器输出通道 {0,1,2}
+
+config EFM32_TIMER3
+	bool "TIMER3"
+	default n
+	depends on EFM32_HAVE_TIMER3
+
+config EFM32_TIMER3_PWM
+	bool "TIMER3 PWM"
+	default n
+	depends on EFM32_TIMER3
+	select ARCH_HAVE_PWM_PULSECOUNT
+	---help---
+		保留定时器 0 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是生成调制输出，例如电机控制。
+		如果定义了 EFM32_TIMER3，则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+config EFM32_TIMER3_CHANNEL
+	int "TIMER3 PWM 输出通道"
+	default 0
+	range 0 2
+	depends on EFM32_TIMER3_PWM
+	---help---
+		如果启用了 TIMER3 以用于 PWM，则还需要指定定时器输出通道 {0,1,2}
+
+config EFM32_RTC_BURTC
+	bool "使用 BURTC 作为 RTC"
+	default n
+	---help---
+		启用 EFM32 BURTC 的 RTC
+
+endif # ARCH_CHIP_EFM32

@@ -1,0 +1,49 @@
+<window name="page" width="800" height="600">
+    <list name="applist" width="200" height="200" />
+    
+    <list width="400" height="600">
+        <button 
+            width="200" 
+            height="200" 
+            x="50" 
+            y="300" 
+            src="images/chicken.jpg" 
+            image-width="100" 
+            image-height="100" 
+            image-mode="fill" 
+            style="success" 
+            level="3" />
+
+        <list.button 
+            text="xxxx" 
+            icon-src="images/lighting.json" 
+            icon-width="50" 
+            icon-height="50" 
+            icon-mode="fill" />
+        
+        <list.button text="xxxx" />
+        <list.button text="xxxx" />
+        <list.button text="xxxx" />
+        <list.button text="xxxx" />
+
+        <textarea width="200" height="200" x="100" y="300" indent="40">
+            <textarea.text text="hello world!" color="254,125,120" fontsize="42" deleteline="true" />
+            <textarea.text text="hello world!" underline="true" />
+            <textarea.text text="hello world!" deleteline="true" />
+            <textarea.text text="hello world!" />
+        </textarea>
+
+        <list.button text="xxxx" />
+
+        <list width="400" height="200" direction="v" scrollable="false">
+            <textrow title="关于本机" />
+            <textrow title="关于本机" />
+            <textrow title="关于本机" />
+            <textrow title="关于本机" />
+            <textrow title="关于本机" />
+        </list>
+
+        <textrow title="关于本机" y="400" text="yytt" />
+
+    </list>
+</window>

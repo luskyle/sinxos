@@ -1,0 +1,52 @@
+if ARCH_X86
+comment "x86 配置选项"
+
+choice
+	prompt "x86 芯片选择"
+	default ARCH_CHIP_QEMU_I486
+
+config ARCH_CHIP_QEMU_I486
+	bool "Qemu x86 模拟"
+	select ARCH_I486
+	---help---
+		Intel i486 架构
+
+config ARCH_CHIP_X86_CUSTOM
+	bool "自定义 x86 芯片"
+	select ARCH_CHIP_CUSTOM
+	---help---
+		如果 arch/x86/src/ 下没有芯片目录，请选择此选项。
+
+endchoice
+
+config ARCH_I486
+	bool
+	select ARCH_X86_HAVE_32BIT
+	---help---
+		Intel i486 架构
+
+config ARCH_CHIP
+	string
+	default "qemu" if ARCH_CHIP_QEMU_I486
+
+config ARCH_X86_HAVE_32BIT
+	bool
+	default n
+
+config ARCH_X86_M32
+	bool "使用 64 位机器构建 32 位系统"
+	default n
+	depends on ARCH_X86_HAVE_32BIT
+	---help---
+		如果您使用本地 64 位工具链为 32 位目标构建，
+		则需要添加编译选项以选择 32 位目标。
+		选择此选项将向编译器命令行添加 -m32 选项。
+
+source "kernel/arch/x86/common/Kconfig"
+if ARCH_I486
+source "kernel/arch/x86/i486/Kconfig"
+endif # ARCH_I486
+if ARCH_CHIP_QEMU_I486
+source "kernel/arch/x86/qemu/Kconfig"
+endif # ARCH_CHIP_QEMU_I486
+endif # ARCH_X86

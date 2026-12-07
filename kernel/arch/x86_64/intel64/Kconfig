@@ -1,0 +1,199 @@
+if ARCH_INTEL64
+# comment "intel64 配置选项"
+
+choice
+	prompt "Intel64 芯片选择"
+	default ARCH_CHIP_INTEL64_QEMU
+
+config ARCH_CHIP_INTEL64_QEMU
+	bool "Intel64 QEMU"
+
+config ARCH_CHIP_INTEL64_CUSTOM
+	bool "自定义 Intel64 芯片"
+
+endchoice # "Intel64 芯片选择"
+
+config ARCH_INTEL64_HAVE_TSC
+	bool
+
+config ARCH_INTEL64_CACHE_LINESIZE
+	int "缓存行大小（硬编码）"
+	depends on ARCH_DCACHE || ARCH_ICACHE
+	default 64
+	---help---
+		缓存行大小。如果设置为 0，我们从 CPUID 读取值，
+		（可能）所有新的 Intel CPU 的此值都等于 64。
+
+config ARCH_INTEL64_DCACHE_SIZE
+	int "数据缓存行大小（L1d）"
+	depends on ARCH_DCACHE
+	default 0
+	---help---
+		数据缓存行大小（L1d）。如果设置为 0，我们从 CPUID 读取值。
+
+config ARCH_INTEL64_ICACHE_SIZE
+	int "指令缓存行大小（L1i）"
+	depends on ARCH_ICACHE
+	default 0
+	---help---
+		指令缓存行大小（L1i）。如果设置为 0，我们从 CPUID 读取值。
+
+config ARCH_INTEL64_HAVE_CLWB
+	bool "CLWB 支持"
+	default n
+	---help---
+		选择启用 CLWB 用于写回缓存行
+
+choice
+	prompt "系统定时器来源"
+	default ARCH_INTEL64_TSC_DEADLINE
+	---help---
+		选择哪个硬件资源将驱动 ltdos
+		系统时间
+
+config ARCH_INTEL64_TSC_DEADLINE
+	bool "TSC DEADLINE 定时器支持"
+	select ARCH_INTEL64_HAVE_TSC
+	---help---
+		选择启用 x86_64 的 TSC DEADLINE 定时器
+
+config ARCH_INTEL64_TSC
+	bool "TSC APIC 定时器支持"
+	select ARCH_INTEL64_HAVE_TSC
+	---help---
+		选择启用 x86_64 的 TSC APIC 定时器
+
+config ARCH_INTEL64_HPET_ALARM
+	bool "HPET 定时器报警支持"
+	depends on ALARM_ARCH
+	---help---
+		通过此选项可以启用基于 HPET 定时器实例的 ALARM_ARCH 功能。
+		这是提供系统时钟的 TSC 定时器的替代方法。
+
+endchoice # 系统定时器来源
+
+if ARCH_INTEL64_TSC_DEADLINE
+
+config ARCH_INTEL64_CORE_FREQ_KHZ
+	int "CPU 核心频率（单位：kHz）"
+	default 2000000
+	---help---
+		CPU 核心频率（无 Turbo boost）。用于设置 TSC DEADLINE 定时器频率。
+		如果设置为 0，我们尝试从 CPUID 获取频率。
+
+endif
+
+if ARCH_INTEL64_TSC
+
+config ARCH_INTEL64_APIC_FREQ_KHZ
+	int "APIC 定时器频率（单位：kHz）"
+	default 2000000
+	---help---
+		APIC 定时器频率。用于在没有 TSC DEADLINE 定时器的情况下设置 APIC 定时器频率。
+
+endif
+
+config INTEL64_HPET
+	bool "HPET 定时器支持"
+	default n
+	---help---
+		选择启用 HPET 定时器支持
+
+if INTEL64_HPET
+
+config INTEL64_HPET_BASE
+	hex "HPET 定时器基地址"
+	default 0xfed00000
+	---help---
+		配置 HPET 的基地址。未来，如果启用了 ACPI 支持，我们可以从 ACPI 表中获取此地址。
+
+config INTEL64_HPET_32BIT
+	bool "HPET 是 32 位"
+	default n
+	---help---
+		将 HPET 配置为 32 位模式。
+
+config INTEL64_HPET_FSB
+	bool "HPET 使用 FSB 进行中断"
+	default n
+	---help---
+		使用 FSB 进行中断（类似于 MSI 中断）。
+
+config ARCH_INTEL64_HPET_ALARM_CHAN
+	int "HPET 定时器报警通道"
+	depends on ARCH_INTEL64_HPET_ALARM
+	default 0
+
+config INTEL64_HPET_CHANNELS
+	int "HPET 定时器支持的通道数"
+	default 2
+	range 1 3
+	---help---
+		配置支持的 HPET 通道数（在 HPET 规范中称为 HPET 定时器）。
+		我们使用 HPET 传统替代中断，这意味着定时器 0 和定时器 1 的中断是硬编码的，
+		但定时器 2 需要额外配置中断路由。
+		定时器 2 在 QEMU 中可能无法正常工作。
+
+config INTEL64_HPET_MIN_DELAY
+	int "HPET 最小支持延迟（单位：微秒）"
+	default 1000
+	---help---
+		HPET 使用自由运行的计数器和比较器，仅在事件相等时生成事件。
+		这可能导致事件丢失，如果我们设置的延迟太小。在这种情况下，
+		我们必须设置一个始终有效的最小延迟值。
+		对于 QEMU 目标，此值应高达 1000，但对于真实硬件可能会低得多
+		（对于 i7-1255U CPU，它可以在值 <10 时正常工作）。
+
+endif # INTEL64_HPET
+
+config INTEL64_ONESHOT
+	bool "单次定时器支持"
+	select INTEL64_HPET
+	default n
+	---help---
+		选择启用单次定时器支持
+
+if INTEL64_ONESHOT
+
+config INTEL64_ONESHOT_MAXTIMERS
+	int "单次定时器的最大数量"
+	default 1
+	range 1 3
+	---help---
+		确定可以支持的单次定时器的最大数量。
+
+endif
+
+config ARCH_INTEL64_HAVE_PCID
+	bool "PCID 支持"
+	default y
+	---help---
+		选择启用 PCID 以减少 TLB 刷新
+
+config ARCH_INTEL64_HAVE_RDRAND
+	bool "RDRAND 支持"
+	default y
+	---help---
+		选择启用 RDRAND 用于 /dev/random
+
+config ARCH_INTEL64_DISABLE_INT_INIT
+	bool "禁用 8259/APIC/IO-APIC 的初始化"
+	default n
+	---help---
+		选择禁用与中断控制器相关的所有初始化。
+		如果这些已经初始化，例如 Jailhouse 系统，则这是必要的。
+
+config ARCH_INTEL64_DISABLE_CET
+	bool "完全禁用 CET"
+	---help---
+		Intel CET（控制流增强技术）是一种硬件增强，
+		旨在缓解 Retpoline 漏洞。
+		它在函数的开头插入 endbr64 指令，
+		这可能会影响 CPU 分支预测性能。
+
+config ARCH_INTEL64_DISABLE_VECTORIZE
+	bool "完全禁用向量化"
+	---help---
+		在编译期间禁用编译器的代码向量化优化
+
+endif

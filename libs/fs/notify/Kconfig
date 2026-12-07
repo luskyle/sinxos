@@ -1,0 +1,20 @@
+config FS_NOTIFY
+	bool "文件系统通知系统"
+	default n
+	---help---
+		文件系统通知系统
+
+if FS_NOTIFY
+config FS_NOTIFY_BUCKET_SIZE
+	int "目录哈希桶大小"
+	default 64
+
+config FS_NOTIFY_MAX_EVENTS
+	int "单个通知设备中的最大事件数"
+	default 1024
+
+config FS_NOTIFY_FD_POLLWAITERS
+	int "单个通知设备中的最大轮询等待者"
+	default 2
+
+endif # FS_NOTIFY

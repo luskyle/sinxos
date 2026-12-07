@@ -1,0 +1,391 @@
+/******************************************************************************
+* MIT licence
+*
+* Copyright (c) 2021 LVGL Kft
+* 
+* Permission is hereby granted, free of charge, to any person obtaining a copy 
+* of this software and associated documentation files (the “Software”), to deal 
+* in the Software without restriction, including without limitation the rights 
+* to use, copy, modify, merge, publish, distribute, sublicense, and/or sell 
+* copies of the Software, and to permit persons to whom the Software is furnished
+* to do so, subject to the following conditions:
+* 
+* The above copyright notice and this permission notice shall be included in all 
+* copies or substantial portions of the Software.
+* 
+* THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, 
+* INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR 
+* PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE 
+* FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR 
+* OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER 
+* DEALINGS IN THE SOFTWARE.
+*
+********************************************************************************/
+
+#pragma once
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#include "ltdos/gui/ltd-gui.h"
+#include "ltdos/gui/core/ltd-obj.h"
+
+
+/**Default value of points. Can be used to not draw a point*/
+#define LTD_CHART_POINT_NONE     (INT32_MAX)
+LTD_EXPORT_CONST_INT(LTD_CHART_POINT_NONE);
+
+
+/**
+ * Chart types
+ */
+enum _ltd_chart_type_t {
+    LTD_CHART_TYPE_NONE,     /**< Don't draw the series*/
+    LTD_CHART_TYPE_LINE,     /**< Connect the points with lines*/
+    LTD_CHART_TYPE_BAR,      /**< Draw columns*/
+    LTD_CHART_TYPE_SCATTER,  /**< Draw points and lines in 2D (x,y coordinates)*/
+};
+
+typedef uint8_t ltd_chart_type_t;
+
+/**
+ * Chart update mode for `lv_chart_set_next`
+ */
+enum _ltd_chart_update_mode_t {
+    LTD_CHART_UPDATE_MODE_SHIFT,     /**< Shift old data to the left and add the new one the right*/
+    LTD_CHART_UPDATE_MODE_CIRCULAR,  /**< Add the new data in a circular way*/
+};
+
+typedef uint8_t ltd_chart_update_mode_t;
+
+/**
+ * Enumeration of the axis'
+ */
+enum _ltd_chart_axis_t {
+    LTD_CHART_AXIS_PRIMARY_Y     = 0x00,
+    LTD_CHART_AXIS_SECONDARY_Y   = 0x01,
+    LTD_CHART_AXIS_PRIMARY_X     = 0x02,
+    LTD_CHART_AXIS_SECONDARY_X   = 0x04,
+    _LTD_CHART_AXIS_LAST
+};
+
+typedef uint8_t ltd_chart_axis_t;
+
+/**
+ * Descriptor a chart series
+ */
+typedef struct {
+    int32_t * x_points;
+    int32_t * y_points;
+    ltd_color_t color;
+    uint32_t start_point;
+    uint32_t hidden : 1;
+    uint32_t x_ext_buf_assigned : 1;
+    uint32_t y_ext_buf_assigned : 1;
+    uint32_t x_axis_sec : 1;
+    uint32_t y_axis_sec : 1;
+} ltd_chart_series_t;
+
+typedef struct {
+    ltd_point_t pos;
+    int32_t point_id;
+    ltd_color_t color;
+    ltd_chart_series_t * ser;
+    ltd_dir_t dir;
+    uint32_t pos_set: 1; /*1: pos is set; 0: point_id is set*/
+} ltd_chart_cursor_t;
+
+typedef struct {
+    ltd_obj_t obj;
+    ltd_ll_t series_ll;     /**< Linked list for the series (stores ltd_chart_series_t)*/
+    ltd_ll_t cursor_ll;     /**< Linked list for the cursors (stores ltd_chart_cursor_t)*/
+    int32_t ymin[2];
+    int32_t ymax[2];
+    int32_t xmin[2];
+    int32_t xmax[2];
+    int32_t pressed_point_id;
+    uint32_t hdiv_cnt;      /**< Number of horizontal division lines*/
+    uint32_t vdiv_cnt;      /**< Number of vertical division lines*/
+    uint32_t point_cnt;    /**< Point number in a data line*/
+    ltd_chart_type_t type  : 3; /**< Line or column chart*/
+    ltd_chart_update_mode_t update_mode : 1;
+} ltd_chart_t;
+
+ extern const ltd_obj_class_t ltd_chart_class;
+
+/**********************
+ * GLOBAL PROTOTYPES
+ **********************/
+
+/**
+ * Create a chart object
+ * @param parent    pointer to an object, it will be the parent of the new chart
+ * @return          pointer to the created chart
+ */
+ltd_obj_t * ltd_chart_create(ltd_obj_t * parent);
+
+/**
+ * Set a new type for a chart
+ * @param obj       pointer to a chart object
+ * @param type      new type of the chart (from 'ltd_chart_type_t' enum)
+ */
+void ltd_chart_set_type(ltd_obj_t * obj, ltd_chart_type_t type);
+/**
+ * Set the number of points on a data line on a chart
+ * @param obj       pointer to a chart object
+ * @param cnt       new number of points on the data lines
+ */
+void ltd_chart_set_point_count(ltd_obj_t * obj, uint32_t cnt);
+
+/**
+ * Set the minimal and maximal y values on an axis
+ * @param obj       pointer to a chart object
+ * @param axis      `LTD_CHART_AXIS_PRIMARY_Y` or `LTD_CHART_AXIS_SECONDARY_Y`
+ * @param min       minimum value of the y axis
+ * @param max       maximum value of the y axis
+ */
+void ltd_chart_set_range(ltd_obj_t * obj, ltd_chart_axis_t axis, int32_t min, int32_t max);
+
+/**
+ * Set update mode of the chart object. Affects
+ * @param obj              pointer to a chart object
+ * @param update_mode      the update mode
+ */
+void ltd_chart_set_update_mode(ltd_obj_t * obj, ltd_chart_update_mode_t update_mode);
+
+/**
+ * Set the number of horizontal and vertical division lines
+ * @param obj       pointer to a chart object
+ * @param hdiv      number of horizontal division lines
+ * @param vdiv      number of vertical division lines
+ */
+void ltd_chart_set_div_line_count(ltd_obj_t * obj, uint8_t hdiv, uint8_t vdiv);
+
+/**
+ * Get the type of a chart
+ * @param obj       pointer to chart object
+ * @return          type of the chart (from 'ltd_chart_t' enum)
+ */
+ltd_chart_type_t ltd_chart_get_type(const ltd_obj_t * obj);
+
+/**
+ * Get the data point number per data line on chart
+ * @param obj       pointer to chart object
+ * @return          point number on each data line
+ */
+uint32_t ltd_chart_get_point_count(const ltd_obj_t * obj);
+
+/**
+ * Get the current index of the x-axis start point in the data array
+ * @param obj       pointer to a chart object
+ * @param ser       pointer to a data series on 'chart'
+ * @return          the index of the current x start point in the data array
+ */
+uint32_t ltd_chart_get_x_start_point(const ltd_obj_t * obj, ltd_chart_series_t * ser);
+
+/**
+ * Get the position of a point to the chart.
+ * @param obj       pointer to a chart object
+ * @param ser       pointer to series
+ * @param id        the index.
+ * @param p_out     store the result position here
+ */
+void ltd_chart_get_point_pos_by_id(ltd_obj_t * obj, ltd_chart_series_t * ser, uint32_t id, ltd_point_t * p_out);
+
+/**
+ * Refresh a chart if its data line has changed
+ * @param   obj   pointer to chart object
+ */
+void ltd_chart_refresh(ltd_obj_t * obj);
+
+
+/**
+ * Allocate and add a data series to the chart
+ * @param obj       pointer to a chart object
+ * @param color     color of the data series
+ * @param axis      the y axis to which the series should be attached (::LTD_CHART_AXIS_PRIMARY_Y or ::LTD_CHART_AXIS_SECONDARY_Y)
+ * @return          pointer to the allocated data series or NULL on failure
+ */
+ltd_chart_series_t * ltd_chart_add_series(ltd_obj_t * obj, ltd_color_t color, ltd_chart_axis_t axis);
+
+/**
+ * Deallocate and remove a data series from a chart
+ * @param obj       pointer to a chart object
+ * @param series    pointer to a data series on 'chart'
+ */
+void ltd_chart_remove_series(ltd_obj_t * obj, ltd_chart_series_t * series);
+
+/**
+ * Hide/Unhide a single series of a chart.
+ * @param chart     pointer to a chart object.
+ * @param series    pointer to a series object
+ * @param hide      true: hide the series
+ */
+void ltd_chart_hide_series(ltd_obj_t * chart, ltd_chart_series_t * series, bool hide);
+
+/**
+ * Change the color of a series
+ * @param chart     pointer to a chart object.
+ * @param series    pointer to a series object
+ * @param color     the new color of the series
+ */
+void ltd_chart_set_series_color(ltd_obj_t * chart, ltd_chart_series_t * series, ltd_color_t color);
+
+/**
+ * Set the index of the x-axis start point in the data array.
+ * This point will be considers the first (left) point and the other points will be drawn after it.
+ * @param obj       pointer to a chart object
+ * @param ser       pointer to a data series on 'chart'
+ * @param id        the index of the x point in the data array
+ */
+void ltd_chart_set_x_start_point(ltd_obj_t * obj, ltd_chart_series_t * ser, uint32_t id);
+
+/**
+ * Get the next series.
+ * @param chart     pointer to a chart
+ * @param ser      the previous series or NULL to get the first
+ * @return          the next series or NULL if there is no more.
+ */
+ltd_chart_series_t * ltd_chart_get_series_next(const ltd_obj_t * chart, const ltd_chart_series_t * ser);
+
+/*=====================
+ * Cursor
+ *====================*/
+
+/**
+ * Add a cursor with a given color
+ * @param obj       pointer to chart object
+ * @param color     color of the cursor
+ * @param dir       direction of the cursor. `LTD_DIR_RIGHT/LEFT/TOP/DOWN/HOR/VER/ALL`. OR-ed values are possible
+ * @return          pointer to the created cursor
+ */
+ltd_chart_cursor_t  * ltd_chart_add_cursor(ltd_obj_t * obj, ltd_color_t color, ltd_dir_t dir);
+
+/**
+ * Set the coordinate of the cursor with respect to the paddings
+ * @param chart     pointer to a chart object
+ * @param cursor    pointer to the cursor
+ * @param pos       the new coordinate of cursor relative to the chart
+ */
+void ltd_chart_set_cursor_pos(ltd_obj_t * chart, ltd_chart_cursor_t * cursor, ltd_point_t * pos);
+
+/**
+ * Stick the cursor to a point
+ * @param chart     pointer to a chart object
+ * @param cursor    pointer to the cursor
+ * @param ser       pointer to a series
+ * @param point_id  the point's index or `LTD_CHART_POINT_NONE` to not assign to any points.
+ */
+void ltd_chart_set_cursor_point(ltd_obj_t * chart, ltd_chart_cursor_t * cursor, ltd_chart_series_t * ser, uint32_t point_id);
+
+/**
+ * Get the coordinate of the cursor with respect to the paddings
+ * @param chart     pointer to a chart object
+ * @param cursor    pointer to cursor
+ * @return          coordinate of the cursor as ltd_point_t
+ */
+ltd_point_t ltd_chart_get_cursor_point(ltd_obj_t * chart, ltd_chart_cursor_t * cursor);
+
+/*=====================
+ * Set/Get value(s)
+ *====================*/
+
+/**
+ * Initialize all data points of a series with a value
+ * @param obj       pointer to chart object
+ * @param ser       pointer to a data series on 'chart'
+ * @param value     the new value for all points. `LTD_CHART_POINT_NONE` can be used to hide the points.
+ */
+void ltd_chart_set_all_value(ltd_obj_t * obj, ltd_chart_series_t * ser, int32_t value);
+
+/**
+ * Set the next point's Y value according to the update mode policy.
+ * @param obj       pointer to chart object
+ * @param ser       pointer to a data series on 'chart'
+ * @param value     the new value of the next data
+ */
+void ltd_chart_set_next_value(ltd_obj_t * obj, ltd_chart_series_t * ser, int32_t value);
+
+/**
+ * Set the next point's X and Y value according to the update mode policy.
+ * @param obj       pointer to chart object
+ * @param ser       pointer to a data series on 'chart'
+ * @param x_value   the new X value of the next data
+ * @param y_value   the new Y value of the next data
+ */
+void ltd_chart_set_next_value2(ltd_obj_t * obj, ltd_chart_series_t * ser, int32_t x_value, int32_t y_value);
+
+/**
+ * Set an individual point's y value of a chart's series directly based on its index
+ * @param obj     pointer to a chart object
+ * @param ser     pointer to a data series on 'chart'
+ * @param id      the index of the x point in the array
+ * @param value   value to assign to array point
+ */
+void ltd_chart_set_value_by_id(ltd_obj_t * obj, ltd_chart_series_t * ser, uint32_t id, int32_t value);
+
+/**
+ * Set an individual point's x and y value of a chart's series directly based on its index
+ * Can be used only with `LTD_CHART_TYPE_SCATTER`.
+ * @param obj       pointer to chart object
+ * @param ser       pointer to a data series on 'chart'
+ * @param id        the index of the x point in the array
+ * @param x_value   the new X value of the next data
+ * @param y_value   the new Y value of the next data
+ */
+void ltd_chart_set_value_by_id2(ltd_obj_t * obj, ltd_chart_series_t * ser, uint32_t id, int32_t x_value, int32_t y_value);
+
+/**
+ * Set an external array for the y data points to use for the chart
+ * NOTE: It is the users responsibility to make sure the `point_cnt` matches the external array size.
+ * @param obj       pointer to a chart object
+ * @param ser       pointer to a data series on 'chart'
+ * @param array     external array of points for chart
+ */
+void ltd_chart_set_ext_y_array(ltd_obj_t * obj, ltd_chart_series_t * ser, int32_t array[]);
+
+/**
+ * Set an external array for the x data points to use for the chart
+ * NOTE: It is the users responsibility to make sure the `point_cnt` matches the external array size.
+ * @param obj       pointer to a chart object
+ * @param ser       pointer to a data series on 'chart'
+ * @param array     external array of points for chart
+ */
+void ltd_chart_set_ext_x_array(ltd_obj_t * obj, ltd_chart_series_t * ser, int32_t array[]);
+
+/**
+ * Get the array of y values of a series
+ * @param obj   pointer to a chart object
+ * @param ser   pointer to a data series on 'chart'
+ * @return      the array of values with 'point_count' elements
+ */
+int32_t * ltd_chart_get_y_array(const ltd_obj_t * obj, ltd_chart_series_t * ser);
+
+/**
+ * Get the array of x values of a series
+ * @param obj   pointer to a chart object
+ * @param ser   pointer to a data series on 'chart'
+ * @return      the array of values with 'point_count' elements
+ */
+int32_t * ltd_chart_get_x_array(const ltd_obj_t * obj, ltd_chart_series_t * ser);
+
+/**
+ * Get the index of the currently pressed point. It's the same for every series.
+ * @param obj       pointer to a chart object
+ * @return          the index of the point [0 .. point count] or LV_CHART_POINT_ID_NONE if no point is being pressed
+ */
+uint32_t ltd_chart_get_pressed_point(const ltd_obj_t * obj);
+
+/**
+ * Get the overall offset from the chart's side to the center of the first point.
+ * In case of a bar chart it will be the center of the first column group
+ * @param obj       pointer to a chart object
+ * @return          the offset of the center
+ */
+int32_t ltd_chart_get_first_point_center_offset(ltd_obj_t * obj);
+
+
+#ifdef __cplusplus
+} /*extern "C"*/
+#endif

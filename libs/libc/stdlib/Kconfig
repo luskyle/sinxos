@@ -1,0 +1,40 @@
+menu "stdlib"
+
+config LIBC_RAND_ORDER
+	int "设置随机数生成器的顺序"
+	default 1
+	range 0 3
+	---help---
+		随机数生成器的顺序。
+		0 表示快速但生成的随机数质量很差;
+		3 表示速度较慢但生成的随机数质量很高。
+		
+		注意:
+			0 只使用整数生成，而 1-3 使用浮点数生成。
+
+config LIBC_HOMEDIR
+	string "Home 目录"
+	default "~"
+	---help---
+		用于类似 cd ~ 这类操作的主目录
+
+config LIBC_TMPDIR
+	string "临时文件目录"
+	default "/tmp"
+	---help---
+		如果选择了可写文件系统，此字符串将用于指定可以创建临时文件的目录的完整路径。这可以很好地应用于 RAM 磁盘：为应用程序数据提供临时存储。
+
+config LIBC_MAX_TMPFILE
+	int "临时文件路径的最大长度"
+	default 32
+	---help---
+		如果选择了可写文件系统，那么可以通过 LIBC_TMPDIR 指定临时文件的路径。tmpnam() 接口会保留一个静态副本，用于存储最近生成的文件名；
+		这个值是该文件名的最大长度。这里的长度指的是完整文件路径的长度
+
+config LIBC_MAX_EXITFUNS
+	int "设置退出函数数量"
+	default 0
+	---help---
+		配置 `atexit` 和 `on_exit` 的退出函数数量。ANSI 标准的默认值是 32，但我们可能不需要这么多。
+
+endmenu # stdlib Options

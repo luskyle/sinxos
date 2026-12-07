@@ -1,0 +1,13 @@
+config FS_ZIPFS
+	bool "ZIPFS 文件系统"
+	default n
+
+if FS_ZIPFS
+
+config ZIPFS_SEEK_BUFSIZE
+	int "zipfs 查找缓存区大小"
+	default 256
+	---help---
+		此选项会影响查找速度
+
+endif # FS_ZIPFS

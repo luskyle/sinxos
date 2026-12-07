@@ -1,0 +1,1077 @@
+comment "LPC54xx 配置选项"
+
+choice
+	prompt "LPC54XX 芯片选择"
+	default ARCH_CHIP_LPC54628
+	depends on ARCH_CHIP_LPC54XX
+
+config ARCH_CHIP_LPC54628
+	bool "LPC54628"
+	select ARCH_FAMILY_LPC546XX
+	select ARCH_LPC54_HAVE_FSUSB
+	select ARCH_LPC54_HAVE_HSUSB
+	select ARCH_LPC54_HAVE_ETHERNET
+	select ARCH_LPC54_HAVE_CAN20
+	select ARCH_LPC54_HAVE_CANFD
+	select ARCH_LPC54_HAVE_LCD
+	select ARCH_LPC54_HAVE_SHA
+
+config ARCH_CHIP_LPC54618
+	bool "LPC54618"
+	select ARCH_FAMILY_LPC546XX
+	select ARCH_LPC54_HAVE_FSUSB
+	select ARCH_LPC54_HAVE_HSUSB
+	select ARCH_LPC54_HAVE_ETHERNET
+	select ARCH_LPC54_HAVE_CAN20
+	select ARCH_LPC54_HAVE_CANFD
+	select ARCH_LPC54_HAVE_LCD
+
+config ARCH_CHIP_LPC54616
+	bool "LPC54616"
+	select ARCH_FAMILY_LPC546XX
+	select ARCH_LPC54_HAVE_FSUSB
+	select ARCH_LPC54_HAVE_HSUSB
+	select ARCH_LPC54_HAVE_ETHERNET
+	select ARCH_LPC54_HAVE_CAN20
+	select ARCH_LPC54_HAVE_CANFD
+
+config ARCH_CHIP_LPC54608
+	bool "LPC54608"
+	select ARCH_FAMILY_LPC546XX
+	select ARCH_LPC54_HAVE_FSUSB
+	select ARCH_LPC54_HAVE_ETHERNET
+	select ARCH_LPC54_HAVE_CAN20
+	select ARCH_LPC54_HAVE_LCD
+
+config ARCH_CHIP_LPC54607
+	bool "LPC54607"
+	select ARCH_FAMILY_LPC546XX
+	select ARCH_LPC54_HAVE_FSUSB
+	select ARCH_LPC54_HAVE_HSUSB
+	select ARCH_LPC54_HAVE_ETHERNET
+
+config ARCH_CHIP_LPC54606
+	bool "LPC54606"
+	select ARCH_FAMILY_LPC546XX
+	select ARCH_LPC54_HAVE_FSUSB
+	select ARCH_LPC54_HAVE_HSUSB
+	select ARCH_LPC54_HAVE_ETHERNET
+	select ARCH_LPC54_HAVE_CAN20
+
+config ARCH_CHIP_LPC54605
+	bool "LPC54605"
+	select ARCH_FAMILY_LPC546XX
+	select ARCH_LPC54_HAVE_FSUSB
+	select ARCH_LPC54_HAVE_HSUSB
+
+endchoice # LPC54XX 芯片选择
+
+# LPC54xx 家族
+
+config ARCH_FAMILY_LPC546XX
+	bool
+	default n
+
+# 外设支持
+
+config ARCH_LPC54_HAVE_FSUSB
+	bool
+	default n
+
+config ARCH_LPC54_HAVE_HSUSB
+	bool
+	default n
+
+config ARCH_LPC54_HAVE_ETHERNET
+	bool
+	default n
+
+config ARCH_LPC54_HAVE_CAN20
+	bool
+	default n
+
+config ARCH_LPC54_HAVE_CANFD
+	bool
+	default n
+
+config ARCH_LPC54_HAVE_LCD
+	bool
+	default n
+
+config ARCH_LPC54_HAVE_SHA
+	bool
+	default n
+
+# 外设选择
+
+config LPC54_HAVE_I2C_MASTER
+	bool
+	default n
+
+config LPC54_HAVE_FLEXCOMM
+	bool
+	default n
+
+config LPC54_FLEXCOMM0
+	bool
+	default n
+	select LPC54_HAVE_FLEXCOMM
+
+config LPC54_FLEXCOMM1
+	bool
+	default n
+	select LPC54_HAVE_FLEXCOMM
+
+config LPC54_FLEXCOMM2
+	bool
+	default n
+	select LPC54_HAVE_FLEXCOMM
+
+config LPC54_FLEXCOMM3
+	bool
+	default n
+	select LPC54_HAVE_FLEXCOMM
+
+config LPC54_FLEXCOMM4
+	bool
+	default n
+	select LPC54_HAVE_FLEXCOMM
+
+config LPC54_FLEXCOMM5
+	bool
+	default n
+	select LPC54_HAVE_FLEXCOMM
+
+config LPC54_FLEXCOMM6
+	bool
+	default n
+	select LPC54_HAVE_FLEXCOMM
+
+config LPC54_FLEXCOMM7
+	bool
+	default n
+	select LPC54_HAVE_FLEXCOMM
+
+config LPC54_FLEXCOMM8
+	bool
+	default n
+	select LPC54_HAVE_FLEXCOMM
+
+config LPC54_FLEXCOMM9
+	bool
+	default n
+	select LPC54_HAVE_FLEXCOMM
+
+config LPC54_HAVE_SPI_MASTER
+	bool
+	default n
+
+config LPC54_HAVE_USART
+	bool
+	default n
+
+menu "LPC54xx 外设选择"
+
+config LPC54_DMA
+	bool "DMA"
+	default n
+	select ARCH_DMA
+	depends on EXPERIMENTAL
+
+menu "Flexcomm 外设"
+
+config LPC54_I2C0_MASTER
+	bool "I2C0 主机"
+	default n
+	select LPC54_FLEXCOMM0
+	select LPC54_HAVE_I2C_MASTER
+
+config LPC54_I2C1_MASTER
+	bool "I2C1 主机"
+	default n
+	select LPC54_FLEXCOMM1
+	select LPC54_HAVE_I2C_MASTER
+
+config LPC54_I2C2_MASTER
+	bool "I2C2 主机"
+	default n
+	select LPC54_FLEXCOMM2
+	select LPC54_HAVE_I2C_MASTER
+
+config LPC54_I2C3_MASTER
+	bool "I2C3 主机"
+	default n
+	select LPC54_FLEXCOMM3
+	select LPC54_HAVE_I2C_MASTER
+
+config LPC54_I2C4_MASTER
+	bool "I2C4 主机"
+	default n
+	select LPC54_FLEXCOMM4
+	select LPC54_HAVE_I2C_MASTER
+
+config LPC54_I2C5_MASTER
+	bool "I2C5 主机"
+	default n
+	select LPC54_FLEXCOMM5
+	select LPC54_HAVE_I2C_MASTER
+
+config LPC54_I2C6_MASTER
+	bool "I2C6 主机"
+	default n
+	select LPC54_FLEXCOMM6
+	select LPC54_HAVE_I2C_MASTER
+
+config LPC54_I2C7_MASTER
+	bool "I2C7 主机"
+	default n
+	select LPC54_FLEXCOMM7
+	select LPC54_HAVE_I2C_MASTER
+
+config LPC54_I2C8_MASTER
+	bool "I2C8 主机"
+	default n
+	select LPC54_FLEXCOMM8
+	select LPC54_HAVE_I2C_MASTER
+
+config LPC54_I2C9_MASTER
+	bool "I2C9 主机"
+	default n
+	select LPC54_FLEXCOMM9
+	select LPC54_HAVE_I2C_MASTER
+
+config LPC54_SPI0_MASTER
+	bool "SPI0 主机"
+	default n
+	depends on !LPC54_I2C0_MASTER && EXPERIMENTAL
+	select LPC54_FLEXCOMM0
+	select LPC54_HAVE_SPI_MASTER
+
+config LPC54_SPI1_MASTER
+	bool "SPI1 主机"
+	default n
+	depends on !LPC54_I2C1_MASTER && EXPERIMENTAL
+	select LPC54_FLEXCOMM1
+	select LPC54_HAVE_SPI_MASTER
+
+config LPC54_SPI2_MASTER
+	bool "SPI2 主机"
+	default n
+	depends on !LPC54_I2C2_MASTER && EXPERIMENTAL
+	select LPC54_FLEXCOMM2
+	select LPC54_HAVE_SPI_MASTER
+
+config LPC54_SPI3_MASTER
+	bool "SPI3 主机"
+	default n
+	depends on !LPC54_I2C3_MASTER && EXPERIMENTAL
+	select LPC54_FLEXCOMM3
+	select LPC54_HAVE_SPI_MASTER
+
+config LPC54_SPI4_MASTER
+	bool "SPI4 主机"
+	default n
+	depends on !LPC54_I2C4_MASTER && EXPERIMENTAL
+	select LPC54_FLEXCOMM4
+	select LPC54_HAVE_SPI_MASTER
+
+config LPC54_SPI5_MASTER
+	bool "SPI5 主机"
+	default n
+	depends on !LPC54_I2C5_MASTER && EXPERIMENTAL
+	select LPC54_FLEXCOMM5
+	select LPC54_HAVE_SPI_MASTER
+
+config LPC54_SPI6_MASTER
+	bool "SPI6 主机"
+	default n
+	depends on !LPC54_I2C6_MASTER && EXPERIMENTAL
+	select LPC54_FLEXCOMM6
+	select LPC54_HAVE_SPI_MASTER
+
+config LPC54_SPI7_MASTER
+	bool "SPI7 主机"
+	default n
+	depends on !LPC54_I2C7_MASTER && EXPERIMENTAL
+	select LPC54_FLEXCOMM7
+	select LPC54_HAVE_SPI_MASTER
+
+config LPC54_SPI8_MASTER
+	bool "SPI8 主机"
+	default n
+	depends on !LPC54_I2C8_MASTER && EXPERIMENTAL
+	select LPC54_FLEXCOMM8
+	select LPC54_HAVE_SPI_MASTER
+
+config LPC54_SPI9_MASTER
+	bool "SPI9 主机"
+	default n
+	depends on !LPC54_I2C9_MASTER && EXPERIMENTAL
+	select LPC54_FLEXCOMM9
+	select LPC54_HAVE_SPI_MASTER
+
+config LPC54_USART0
+	bool "USART0"
+	default n
+	depends on !LPC54_I2C0_MASTER && !LPC54_SPI0_MASTER
+	select LPC54_FLEXCOMM0
+	select USART0_SERIALDRIVER
+	select LPC54_HAVE_USART
+
+config LPC54_USART1
+	bool "USART1"
+	default n
+	depends on !LPC54_I2C1_MASTER && !LPC54_SPI1_MASTER
+	select LPC54_FLEXCOMM1
+	select USART1_SERIALDRIVER
+	select LPC54_HAVE_USART
+
+config LPC54_USART2
+	bool "USART2"
+	default n
+	depends on !LPC54_I2C2_MASTER && !LPC54_SPI2_MASTER
+	select LPC54_FLEXCOMM2
+	select USART2_SERIALDRIVER
+	select LPC54_HAVE_USART
+
+config LPC54_USART3
+	bool "USART3"
+	default n
+	depends on !LPC54_I2C3_MASTER && !LPC54_SPI3_MASTER
+	select LPC54_FLEXCOMM3
+	select USART3_SERIALDRIVER
+	select LPC54_HAVE_USART
+
+config LPC54_USART4
+	bool "USART4"
+	default n
+	depends on !LPC54_I2C4_MASTER && !LPC54_SPI4_MASTER
+	select LPC54_FLEXCOMM4
+	select USART4_SERIALDRIVER
+	select LPC54_HAVE_USART
+
+config LPC54_USART5
+	bool "USART5"
+	default n
+	depends on !LPC54_I2C5_MASTER && !LPC54_SPI5_MASTER
+	select LPC54_FLEXCOMM5
+	select USART5_SERIALDRIVER
+	select LPC54_HAVE_USART
+
+config LPC54_USART6
+	bool "USART6"
+	default n
+	depends on !LPC54_I2C6_MASTER && !LPC54_SPI6_MASTER
+	select LPC54_FLEXCOMM6
+	select USART6_SERIALDRIVER
+	select LPC54_HAVE_USART
+
+config LPC54_USART7
+	bool "USART7"
+	default n
+	depends on !LPC54_I2C7_MASTER && !LPC54_SPI7_MASTER
+	select LPC54_FLEXCOMM7
+	select USART7_SERIALDRIVER
+	select LPC54_HAVE_USART
+
+config LPC54_USART8
+	bool "USART8"
+	default n
+	depends on !LPC54_I2C8_MASTER && !LPC54_SPI8_MASTER
+	select LPC54_FLEXCOMM8
+	select USART8_SERIALDRIVER
+	select LPC54_HAVE_USART
+
+config LPC54_USART9
+	bool "USART9"
+	default n
+	depends on !LPC54_I2C9_MASTER && !LPC54_SPI9_MASTER
+	select LPC54_FLEXCOMM9
+	select USART9_SERIALDRIVER
+	select LPC54_HAVE_USART
+
+endmenu # Flexcomm 外设
+
+config LPC54_EMC
+	bool "外部内存控制器 (EMC)"
+	default n
+
+config LPC54_OHCI
+	bool "USB0 OHCI"
+	select USBHOST
+	select USBHOST_HAVE_ASYNCH
+	default n
+
+config LPC54_ETHERNET
+	bool "以太网"
+	default n
+	select NETDEVICES
+	select ARCH_HAVE_PHY
+
+config LPC54_LCD
+	bool "LCD 控制器"
+	default n
+	depends on ARCH_LPC54_HAVE_LCD
+
+config LPC54_RNG
+	bool "随机数生成器 (RNG)"
+	default n
+	select ARCH_HAVE_RNG
+
+config LPC54_RTC
+	bool "实时时钟 (RTC)"
+	default n
+	select RTC
+
+config LPC54_SDMMC
+	bool "SD/MMC"
+	default n
+	select ARCH_HAVE_SDIO
+	select SDIO_BLOCKSETUP
+	depends on EXPERIMENTAL
+
+config LPC54_WWDT
+	bool "窗口看门狗定时器 (WWDT)"
+	default n
+	depends on EXPERIMENTAL
+
+endmenu # LPC54xx 外设选择
+
+menu "GPIO 中断配置"
+
+config LPC54_GPIOIRQ
+	bool "支持 GPIO 中断"
+	default n
+
+config LPC54_GPIOIRQ_GROUPS
+	bool "支持 GPIO 中断组"
+	default n
+	depends on LPC54_GPIOIRQ && EXPERIMENTAL
+
+endmenu # GPIO 中断配置
+
+menu "EMC 配置"
+depends on LPC54_EMC
+
+config LPC54_EMC_STATIC
+	bool "EMC 静态内存支持"
+	default n
+
+if LPC54_EMC_STATIC
+
+config LPC54_EMC_STATIC_CS0
+	bool "CS0 上的 SRAM"
+	default n
+
+if LPC54_EMC_STATIC_CS0
+
+config LPC54_EMC_STATIC_CS0_OFFSET
+	hex "堆偏移量"
+	default 0x0
+	---help---
+		可用于在 SRAM 开头保留内存以供其他用途。
+
+config LPC54_EMC_STATIC_CS0_SIZE
+	hex "SRAM 大小"
+	default 0x0
+	---help---
+		将添加到堆中的 RAM 总量（在堆偏移量之后）。可以为零，
+		在这种情况下，SRAM 不会添加到堆中；如果在 SRAM 的开头或
+		结尾为其他用途保留了内存，则可能小于堆的大小；或者可以是
+		完整的 SRAM 大小以将整个 SRAM 添加到堆中。
+
+endif # LPC54_EMC_STATIC_CS0
+
+config LPC54_EMC_STATIC_CS1
+	bool "CS1 上的 SRAM"
+	default n
+
+if LPC54_EMC_STATIC_CS1
+
+config LPC54_EMC_STATIC_CS1_OFFSET
+	hex "堆偏移量"
+	default 0x0
+	---help---
+		可用于在 SRAM 开头保留内存以供其他用途。
+
+config LPC54_EMC_STATIC_CS1_SIZE
+	hex "堆大小"
+	default 0x0
+	---help---
+		将添加到堆中的 RAM 总量（在堆偏移量之后）。可以为零，
+		在这种情况下，SRAM 不会添加到堆中；如果在 SRAM 的开头或
+		结尾为其他用途保留了内存，则可能小于堆的大小；或者可以是
+		完整的 SRAM 大小以将整个 SRAM 添加到堆中。
+
+endif # LPC54_EMC_STATIC_CS1
+
+config LPC54_EMC_STATIC_CS2
+	bool "CS2 上的 SRAM"
+	default n
+
+if LPC54_EMC_STATIC_CS2
+
+config LPC54_EMC_STATIC_CS2_OFFSET
+	hex "堆偏移量"
+	default 0x0
+	---help---
+		可用于在 SRAM 开头保留内存以供其他用途。
+
+config LPC54_EMC_STATIC_CS2_SIZE
+	hex "堆大小"
+	default 0x0
+	---help---
+		将添加到堆中的 RAM 总量（在堆偏移量之后）。可以为零，
+		在这种情况下，SRAM 不会添加到堆中；如果在 SRAM 的开头或
+		结尾为其他用途保留了内存，则可能小于堆的大小；或者可以是
+		完整的 SRAM 大小以将整个 SRAM 添加到堆中。
+
+endif # LPC54_EMC_STATIC_CS2
+
+config LPC54_EMC_STATIC_CS3
+	bool "CS3 上的 SRAM"
+	default n
+
+if LPC54_EMC_STATIC_CS3
+
+config LPC54_EMC_STATIC_CS3_OFFSET
+	hex "堆偏移量"
+	default 0x0
+	---help---
+		可用于在 SRAM 开头保留内存以供其他用途。
+
+config LPC54_EMC_STATIC_CS3_SIZE
+	hex "堆大小"
+	default 0x0
+	---help---
+		将添加到堆中的 RAM 总量（在堆偏移量之后）。可以为零，
+		在这种情况下，SRAM 不会添加到堆中；如果在 SRAM 的开头或
+		结尾为其他用途保留了内存，则可能小于堆的大小；或者可以是
+		完整的 SRAM 大小以将整个 SRAM 添加到堆中。
+
+endif # LPC54_EMC_STATIC_CS3
+endif # LPC54_EMC_STATIC
+
+config LPC54_EMC_DYNAMIC
+	bool "EMC 动态内存支持"
+	default y
+
+if LPC54_EMC_DYNAMIC
+
+config LPC54_EMC_DYNAMIC_CS0
+	bool "CS0 上的 SDRAM"
+	default n
+
+if LPC54_EMC_DYNAMIC_CS0
+
+config LPC54_EMC_DYNAMIC_CS0_OFFSET
+	hex "堆偏移量"
+	default 0x0
+	---help---
+		可用于在 SDRAM 开头保留内存以供其他用途。
+
+config LPC54_EMC_DYNAMIC_CS0_SIZE
+	hex "堆大小"
+	default 0x0
+	---help---
+		将添加到堆中的 RAM 总量（在堆偏移量之后）。可以为零，
+		在这种情况下，SDRAM 不会添加到堆中；如果在 SDRAM 的开头或
+		结尾为其他用途保留了内存，则可能小于堆的大小；或者可以是
+		完整的 SDRAM 大小以将整个 SDRAM 添加到堆中。
+
+endif # LPC54_EMC_DYNAMIC_CS0
+
+config LPC54_EMC_DYNAMIC_CS1
+	bool "CS1 上的 SDRAM"
+	default n
+
+if LPC54_EMC_DYNAMIC_CS1
+
+config LPC54_EMC_DYNAMIC_CS1_OFFSET
+	hex "堆偏移量"
+	default 0x0
+	---help---
+		可用于在 SDRAM 开头保留内存以供其他用途。
+
+config LPC54_EMC_DYNAMIC_CS1_SIZE
+	hex "堆大小"
+	default 0x0
+	---help---
+		将添加到堆中的 RAM 总量（在堆偏移量之后）。可以为零，
+		在这种情况下，SDRAM 不会添加到堆中；如果在 SDRAM 的开头或
+		结尾为其他用途保留了内存，则可能小于堆的大小；或者可以是
+		完整的 SDRAM 大小以将整个 SDRAM 添加到堆中。
+
+endif # LPC54_EMC_DYNAMIC_CS1
+
+config LPC54_EMC_DYNAMIC_CS2
+	bool "CS2 上的 SDRAM"
+	default n
+
+if LPC54_EMC_DYNAMIC_CS2
+
+config LPC54_EMC_DYNAMIC_CS2_OFFSET
+	hex "堆偏移量"
+	default 0x0
+	---help---
+		可用于在 SDRAM 开头保留内存以供其他用途。
+
+config LPC54_EMC_DYNAMIC_CS2_SIZE
+	hex "堆大小"
+	default 0x0
+	---help---
+		将添加到堆中的 RAM 总量（在堆偏移量之后）。可以为零，
+		在这种情况下，SDRAM 不会添加到堆中；如果在 SDRAM 的开头或
+		结尾为其他用途保留了内存，则可能小于堆的大小；或者可以是
+		完整的 SDRAM 大小以将整个 SDRAM 添加到堆中。
+
+endif # LPC54_EMC_DYNAMIC_CS2
+
+config LPC54_EMC_DYNAMIC_CS3
+	bool "CS3 上的 SDRAM"
+	default n
+
+if LPC54_EMC_DYNAMIC_CS3
+
+config LPC54_EMC_DYNAMIC_CS3_OFFSET
+	hex "堆偏移量"
+	default 0x0
+	---help---
+		可用于在 SDRAM 开头保留内存以供其他用途。
+
+config LPC54_EMC_DYNAMIC_CS3_SIZE
+	hex "堆大小"
+	default 0x0
+	---help---
+		将添加到堆中的 RAM 总量（在堆偏移量之后）。可以为零，
+		在这种情况下，SDRAM 不会添加到堆中；如果在 SDRAM 的开头或
+		结尾为其他用途保留了内存，则可能小于堆的大小；或者可以是
+		完整的 SDRAM 大小以将整个 SDRAM 添加到堆中。
+
+endif # LPC54_EMC_DYNAMIC_CS3
+endif # LPC54_EMC_DYNAMIC
+
+endmenu # EMC 配置
+
+menu "SPI 主机配置"
+	depends on LPC54_HAVE_SPI_MASTER
+
+config LPC54_SPI_WIDEDATA
+	bool "启用宽数据"
+	default n
+	---help---
+		LPC54xxx SPI 支持 4 到 16 位的数据宽度。对于 4 到 8 位的数据，
+		接收和发送数据以 uint8_t 类型表示。对于更宽的数据，数据以
+		uint16_t 表示。不同宽度的数据逻辑有重复。默认情况下，SPI 宽
+		数据被禁用，因为这是不常用的数据类型，禁用宽数据可以减少
+		一些大小。如果需要宽 SPI 数据，请选择此选项。
+
+endmenu # SPI 主机配置
+
+menu "USB0 OHCI 选项"
+	depends on LPC54_OHCI
+
+config LPC54_OHCI_NEDS
+	int "端点描述符数量"
+	default 2
+	---help---
+		端点描述符的数量。默认值：2
+
+config LPC54_OHCI_NTDS
+	int "传输描述符数量"
+	default 3
+	---help---
+		传输描述符的数量。默认值：3
+
+config LPC54_OHCI_TDBUFFERS
+	int "描述符缓冲区数量"
+	default 2
+	---help---
+		传输描述符缓冲区的数量。默认值：2
+
+config LPC54_OHCI_TDBUFSIZE
+	int "描述符缓冲区大小"
+	default 128
+	---help---
+		一个传输描述符缓冲区的大小。默认值：128
+
+config LPC54_OHCI_IOBUFSIZE
+	int "I/O 缓冲区大小"
+	default 512
+	---help---
+		一个终端用户 I/O 缓冲区的大小。
+
+config LPC54_OHCI_NIOBUFFERS
+	int "I/O 缓冲区数量"
+	default 8 if USBHOST_HUB
+	default 4 if !USBHOST_HUB
+	---help---
+		一个终端用户 I/O 缓冲区的大小。
+
+config LPC54_OHCI_NPREALLOC
+	int "最大并发传输数"
+	default 8 if USBHOST_HUB
+	default 4 if !USBHOST_HUB
+	---help---
+		此数字表示预分配的结构数量，以支持并发数据传输。此数字
+		限制了可以支持的并发异步 IN 端点传输的数量。
+
+config LPC54_OHCI_REGDEBUG
+	bool "寄存器级调试"
+	depends on DEBUG_USB_INFO
+	default n
+	---help---
+		输出详细的寄存器级 USB 主机调试信息。还需要
+		CONFIG_DEBUG_USB_INFO。
+
+endmenu
+
+menu "以太网配置"
+	depends on LPC54_ETHERNET
+
+config LPC54_ETH_PHYADDR
+	int "PHY 地址"
+	default 1
+	---help---
+		板上 PHY 的 5 位地址。默认值：1
+
+config LPC54_ETH_MII
+	bool "使用 MII 接口"
+	default n
+	---help---
+		支持以太网 MII 接口。默认值：使用 RMII 接口。
+
+config LPC54_ETH_MULTIQUEUE
+	bool "IEEE 802.1q VLAN AVBTP 支持"
+	default n
+	depends on EXPERIMENTAL
+	---help---
+		启用 IEEE 802.1q VLAN 音视频桥接类型 (AVBTP) 的特殊硬件支持
+		的软件驱动程序。在此配置中，有两个队列：一个用于正常流量，
+		一个专用于 AVBTP 流量。
+
+if LPC54_ETH_MULTIQUEUE
+
+config LPC54_ETH_BURSTLEN
+	int "DMA Tx 突发长度"
+	default 1
+	range 1 256
+	---help---
+		传输可编程突发长度。这些位表示在一次 DMA 数据传输中要传输
+		的最大节拍数。这是单个块读或写中使用的最大值。DMA 每次启动
+		应用程序总线上的突发传输时，始终尝试按 PBL 指定的方式突发。
+		您可以将 PBL 编程为以下任意值：1、2、4、8、16、32、64、128
+		或 256。任何其他值都会导致未定义的行为。
+
+config LPC54_ETH_TXRR
+	bool "Tx 轮询"
+	default y
+	---help---
+		选择轮询 Tx 调度。替代方案是严格优先级调度。
+
+config LPC54_ETH_RXRR
+	bool "Rx 轮询"
+	default y
+	---help---
+		选择轮询 Rx 调度。替代方案是严格优先级调度。
+
+config LPC54_ETH_DYNAMICMAP
+	bool "动态 Rx 队列映射"
+	default n
+	---help---
+		如果选择，Rx Qn 中接收到的帧，n=0..1，映射到与相同 MAC 相关
+		的 DMA 通道 m，m=0..1。否则，使用静态映射：Rx Qn 中接收到的
+		帧，n=0..1，直接映射到 DMA 通道 n。
+
+config LPC54_ETH_RXQ0WEIGHT
+	int "Rx 队列 0 权重"
+	default 0
+	range 0 7
+
+config LPC54_ETH_RXQ1WEIGHT
+	int "Rx 队列 1 权重"
+	default 0
+	range 0 7
+
+config LPC54_ETH_TXQ0WEIGHT
+	int "Tx 队列 0 权重"
+	default 0
+	range 0 2097151
+
+config LPC54_ETH_TXQ1WEIGHT
+	int "Tx 队列 1 权重"
+	default 0
+	range 0 2097151
+
+endif # LPC54_ETH_MULTIQUEUE
+
+config LPC54_ETH_TX_STRFWD
+	bool "Tx 存储和转发"
+	default n
+	---help---
+		当完整的数据包驻留在 MTL Tx 队列中时开始传输。这会禁用默认
+		的 Tx 阈值控制。
+
+config LPC54_ETH_RX_STRFWD
+	bool "Rx 存储和转发"
+	default n
+	---help---
+		仅在完整的数据包写入 Rx 队列后才从中读取数据包。默认情况下，
+		Rx 队列在阈值（直通）模式下运行。
+
+config LPC54_ETH_RX_PROMISCUOUS
+	bool "启用 Rx 混杂模式"
+	default n
+	---help---
+		如果选择，地址过滤模块将接受所有传入的帧，无论其目标地址或
+		源地址如何。
+
+config LPC54_ETH_RX_BROADCAST
+	bool "启用 Rx 广播"
+	default y
+	---help---
+		如果选择，所有接收的具有广播目标地址的帧都将被接受。
+
+config LPC54_ETH_RX_ALLMULTICAST
+	bool "接受所有多播数据包"
+	default NET_BROADCAST
+	---help---
+		如果选择，所有接收的具有多播目标地址（目标地址字段中的第一
+		位为 '1'）的帧都将被接受。
+
+		如果启用了 ICMPv6 或 IGMP，此功能将自动选择。与其他以太网硬件
+		不同，LPC54xx 似乎不支持 ICMPv6 和 IGMP 所需的显式多播地址过滤。
+		在这些情况下，我只是接受所有多播数据包。
+
+config LPC54_ETH_FLOWCONTROL
+	bool "启用流量控制"
+	default n
+	---help---
+		启用 TX 和 RX 流量控制。
+
+config LPC54_ETH_TX_PAUSETIME
+	int "Tx 暂停时间"
+	default 0
+	range 0 65535
+	depends on LPC54_ETH_FLOWCONTROL
+	---help---
+		要在传输控制帧的暂停时间字段中使用的值。
+
+config LPC54_ETH_8023AS2K
+	bool "启用 8023as 支持 2K 数据包"
+	default n
+
+config LPC54_ETH_NRXDESC0
+	int "Rx DMA 描述符数量 (ch0)"
+	default 8
+	range 4 1024
+	---help---
+		要为 Rx 通道 0 配置的 Rx DMA 描述符数量。最小值为 4；上限为 1024。
+
+		注意：每个 Rx 描述符将需要一个接收缓冲区，其大小为配置的 MTU。
+
+config LPC54_ETH_NRXDESC1
+	int "Rx DMA 描述符数量 (ch1)"
+	default 8
+	range 4 1024
+	depends on LPC54_ETH_MULTIQUEUE
+	---help---
+		要为 Rx 通道 1 配置的 Rx DMA 描述符数量。最小值为 4；上限为 1024。
+
+		注意：每个 Rx 描述符将需要一个接收缓冲区，其大小为配置的 MTU。
+
+config LPC54_ETH_NTXDESC0
+	int "Tx DMA 描述符数量 (ch0)"
+	default 8
+	range 4 1024
+	---help---
+		要为 Rx 通道 0 配置的 Tx DMA 描述符数量。最小值为 4；上限为 1024。
+
+		注意：每个 Rx 描述符将需要一个传输缓冲区，其大小为配置的 MTU。
+
+config LPC54_ETH_NTXDESC1
+	int "Tx DMA 描述符数量 (ch1)"
+	default 8
+	range 4 1024
+	depends on LPC54_ETH_MULTIQUEUE
+	---help---
+		要为 Rx 通道 1 配置的 Tx DMA 描述符数量。最小值为 4；上限为 1024。
+
+		注意：每个 Rx 描述符将需要一个传输缓冲区，其大小为配置的 MTU。
+
+config LPC54_ETH_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_NET_INFO
+	---help---
+		输出详细的寄存器级以太网调试信息。
+
+endmenu # 以太网配置
+
+menu "SD/MMC 配置"
+	depends on LPC54_SDMMC
+
+config LPC54_SDMMC_PWRCTRL
+	bool "电源使能引脚"
+	default n
+	---help---
+		如果板子支持电源使能引脚，则选择此选项，该引脚必须选择
+		以向 SD 卡提供电源。
+
+config LPC54_SDMMC_DMA
+	bool "支持 DMA 数据传输"
+	default y
+	select SDIO_DMA
+	---help---
+		支持 DMA 数据传输。
+
+config LPC54_SDMMC_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_MEMCARD_INFO
+	---help---
+		输出详细的寄存器级 SD/MMC 调试信息。
+
+endmenu # SD/MMC 配置
+
+menu "LCD 配置"
+	depends on LPC54_LCD
+
+config LPC54_LCD_VRAMBASE
+	hex "视频 RAM 基地址"
+	default 0xa0010000
+	---help---
+		视频 RAM 帧缓冲区的基地址。默认值为
+		(LPC54_EXTDRAM_CS0 + 0x00010000)
+
+config LPC54_LCD_USE_CLKIN
+	bool "使用可选输入时钟"
+	default n
+
+config LPC54_LCD_CLKIN_FREQUENCY
+	int "输入时钟频率"
+	default 0
+	depends on LPC54_LCD_USE_CLKIN
+
+config LPC54_LCD_REFRESH_FREQ
+	int "LCD 刷新率 (Hz)"
+	default 50
+	---help---
+		LCD 刷新率 (Hz)
+
+config LPC54_LCD_BACKLIGHT
+	bool "启用背光"
+	default y
+	---help---
+		启用背光支持。如果选择 LPC54_LCD_BACKLIGHT，则板级特定逻辑
+		必须提供此 lpc54_backlight() 接口，以便 LCD 驱动程序可以根据
+		需要打开和关闭背光。如果您的板子提供对背光的 GPIO 控制，
+		则应选择此选项并实现 lpc54_backlight()。此接口仅提供背光的
+		开/关控制。如果您需要更精细的背光级别控制（例如，使用 PWM），
+		则需要扩展此接口。
+
+config LPC54_LCD_TFTPANEL
+	bool "TFT 面板"
+	default y
+	---help---
+		TFT 面板与 STN 显示屏。STN 显示屏需要算法像素模式生成，以在
+		单色显示屏上提供伪灰度，或在彩色显示屏上创建颜色。TFT 显示
+		屏需要将每个像素的数字颜色值应用于显示数据输入。
+
+config LPC54_LCD_MONOCHROME
+	bool "单色 LCD"
+	default n
+	depends on !LPC54_LCD_TFTPANEL
+	---help---
+		STN LCD 单色/彩色选择。选择单色 LCD。对于 TFT 面板，此选择
+		没有意义。
+
+choice
+	prompt "每像素位数"
+	default LPC54_LCD_BPP24 if LPC54_LCD_TFTPANEL
+	default LPC54_LCD_BPP16_565 if !LPC54_LCD_TFTPANEL
+
+config LPC54_LCD_BPP1
+	bool "1 BPP"
+	depends on LPC54_LCD_MONOCHROME
+
+config LPC54_LCD_BPP2
+	bool "2 BPP"
+	depends on LPC54_LCD_MONOCHROME
+
+config LPC54_LCD_BPP4
+	bool "4 BPP"
+	depends on LPC54_LCD_MONOCHROME
+
+config LPC54_LCD_BPP8
+	bool "8 BPP"
+	depends on LPC54_LCD_MONOCHROME
+
+config LPC54_LCD_BPP12_444
+	bool "12 bpp, 4:4:4 模式"
+	depends on !LPC54_LCD_MONOCHROME
+
+config LPC54_LCD_BPP16
+	bool "16 BPP"
+	depends on LPC54_LCD_MONOCHROME
+
+config LPC54_LCD_BPP16_565
+	bool "16 BPP, 5:6:5 模式"
+	depends on !LPC54_LCD_MONOCHROME
+
+config LPC54_LCD_BPP24
+	bool "24 BPP, 8:8:8 模式"
+	depends on LPC54_LCD_TFTPANEL
+
+endchoice
+
+config LPC54_LCD_BGR
+	bool "蓝-绿-红颜色顺序"
+	default n
+	depends on !LPC54_LCD_MONOCHROME
+	---help---
+		此选项选择 BGR 颜色顺序与默认的 RGB
+
+config LPC54_LCD_BACKCOLOR
+	hex "初始背景颜色"
+	default 0x0
+	---help---
+		初始背景颜色
+
+config LPC54_LCD_HWIDTH
+	int "显示宽度（像素）"
+	default 480
+	---help---
+		显示的水平宽度（像素）
+
+config LPC54_LCD_HPULSE
+	int "水平脉冲"
+	default 2
+
+config LPC54_LCD_HFRONTPORCH
+	int "水平前沿"
+	default 5
+
+config LPC54_LCD_HBACKPORCH
+	int "水平后沿"
+	default 40
+
+config LPC54_LCD_VHEIGHT
+	int "显示高度（行）"
+	default 272
+	---help---
+		显示的垂直高度（行）
+
+config LPC54_LCD_VPULSE
+	int "垂直脉冲"
+	default 2
+
+config LPC54_LCD_VFRONTPORCH
+	int "垂直前沿"
+	default 8
+
+config LPC54_LCD_VBACKPORCH
+	int "垂直后沿"
+	default 8
+
+endmenu # LCD 配置

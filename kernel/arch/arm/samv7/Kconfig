@@ -1,0 +1,3690 @@
+if ARCH_CHIP_SAMV7
+
+comment "SAMV7 配置选项"
+
+# 芯片选择
+
+choice
+	prompt "Atmel SAMV7 芯片选择"
+	default ARCH_CHIP_SAMV71Q21
+
+config ARCH_CHIP_SAME70Q19
+	bool "SAME70Q19"
+	select ARCH_CHIP_SAME70Q
+	select SAMV7_MEM_FLASH_512
+	select SAMV7_MEM_RAM_256
+
+config ARCH_CHIP_SAME70Q20
+	bool "SAME70Q20"
+	select ARCH_CHIP_SAME70Q
+	select SAMV7_MEM_FLASH_1024
+	select SAMV7_MEM_RAM_384
+
+config ARCH_CHIP_SAME70Q21
+	bool "SAME70Q21"
+	select ARCH_CHIP_SAME70Q
+	select SAMV7_MEM_FLASH_2048
+	select SAMV7_MEM_RAM_384
+
+config ARCH_CHIP_SAME70N19
+	bool "SAME70N19"
+	select ARCH_CHIP_SAME70N
+	select SAMV7_MEM_FLASH_512
+	select SAMV7_MEM_RAM_256
+
+config ARCH_CHIP_SAME70N20
+	bool "SAME70N20"
+	select ARCH_CHIP_SAME70N
+	select SAMV7_MEM_FLASH_1024
+	select SAMV7_MEM_RAM_384
+
+config ARCH_CHIP_SAME70N21
+	bool "SAME70N21"
+	select ARCH_CHIP_SAME70N
+	select SAMV7_MEM_FLASH_2048
+	select SAMV7_MEM_RAM_384
+
+config ARCH_CHIP_SAME70J19
+	bool "SAME70J10"
+	select ARCH_CHIP_SAME70J
+	select SAMV7_MEM_FLASH_512
+	select SAMV7_MEM_RAM_256
+
+config ARCH_CHIP_SAME70J20
+	bool "SAME70J20"
+	select ARCH_CHIP_SAME70J
+	select SAMV7_MEM_FLASH_1024
+	select SAMV7_MEM_RAM_384
+
+config ARCH_CHIP_SAME70J21
+	bool "SAME70J21"
+	select ARCH_CHIP_SAME70J
+	select SAMV7_MEM_FLASH_2048
+	select SAMV7_MEM_RAM_384
+
+config ARCH_CHIP_SAMV71Q19
+	bool "SAMV71Q19"
+	select ARCH_CHIP_SAMV71Q
+	select SAMV7_MEM_FLASH_512
+	select SAMV7_MEM_RAM_256
+
+config ARCH_CHIP_SAMV71Q20
+	bool "SAMV71Q20"
+	select ARCH_CHIP_SAMV71Q
+	select SAMV7_MEM_FLASH_1024
+	select SAMV7_MEM_RAM_384
+
+config ARCH_CHIP_SAMV71Q21
+	bool "SAMV71Q21"
+	select ARCH_CHIP_SAMV71Q
+	select SAMV7_MEM_FLASH_2048
+	select SAMV7_MEM_RAM_384
+
+config ARCH_CHIP_SAMV71N19
+	bool "SAMV71N19"
+	select ARCH_CHIP_SAMV71N
+	select SAMV7_MEM_FLASH_512
+	select SAMV7_MEM_RAM_256
+
+config ARCH_CHIP_SAMV71N20
+	bool "SAMV71N20"
+	select ARCH_CHIP_SAMV71N
+	select SAMV7_MEM_FLASH_1024
+	select SAMV7_MEM_RAM_384
+
+config ARCH_CHIP_SAMV71N21
+	bool "SAMV71N21"
+	select ARCH_CHIP_SAMV71N
+	select SAMV7_MEM_FLASH_2048
+	select SAMV7_MEM_RAM_384
+
+config ARCH_CHIP_SAMV71J19
+	bool "SAMV71J19"
+	select ARCH_CHIP_SAMV71J
+	select SAMV7_MEM_FLASH_512
+	select SAMV7_MEM_RAM_256
+
+config ARCH_CHIP_SAMV71J20
+	bool "SAMV71J20"
+	select ARCH_CHIP_SAMV71J
+	select SAMV7_MEM_FLASH_1024
+	select SAMV7_MEM_RAM_384
+
+config ARCH_CHIP_SAMV71J21
+	bool "SAMV71J21"
+	select ARCH_CHIP_SAMV71J
+	select SAMV7_MEM_FLASH_2048
+	select SAMV7_MEM_RAM_384
+
+endchoice # Atmel SAMV7 芯片选择
+
+config ARCH_CHIP_SAME70
+	bool
+	default n
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU # 重新访问
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+
+config ARCH_CHIP_SAME70Q
+	bool
+	default n
+	select ARCH_CHIP_SAME70
+	select SAMV7_QSPI_IS_SPI
+	select SAMV7_HAVE_MCAN1
+	select SAMV7_HAVE_DAC1 if !SAMV7_EMAC0
+	select SAMV7_HAVE_EBI
+	select SAMV7_HAVE_HSMCI0
+	select SAMV7_HAVE_SDRAMC
+	select SAMV7_HAVE_SPI0
+	select SAMV7_HAVE_SPI1
+	select SAMV7_HAVE_TWIHS2
+	select SAMV7_HAVE_USBHS
+	select SAMV7_HAVE_USART0
+	select SAMV7_HAVE_USART1
+	select SAMV7_HAVE_USART2
+
+config ARCH_CHIP_SAME70N
+	bool
+	default n
+	select ARCH_CHIP_SAME70
+	select SAMV7_QSPI_IS_SPI
+	select SAMV7_HAVE_MCAN1
+	select SAMV7_HAVE_DAC1 if !SAMV7_EMAC0
+	select SAMV7_HAVE_HSMCI0
+	select SAMV7_HAVE_SPI0
+	select SAMV7_HAVE_TWIHS2
+	select SAMV7_HAVE_USBHS
+	select SAMV7_HAVE_USART0
+	select SAMV7_HAVE_USART1
+	select SAMV7_HAVE_USART2
+
+config ARCH_CHIP_SAME70J
+	bool
+	default n
+	select ARCH_CHIP_SAME70
+	select SAMV7_QSPI_IS_SPI
+	select SAMV7_HAVE_USBFS
+	select SAMV7_HAVE_ISI8
+
+config ARCH_CHIP_SAMV71
+	bool
+	default n
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU # 重新访问
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select SAMV7_HAVE_MEDIALB
+
+config ARCH_CHIP_SAMV71Q
+	bool
+	default n
+	select ARCH_CHIP_SAMV71
+	select SAMV7_QSPI_IS_SPI
+	select SAMV7_HAVE_MCAN1
+	select SAMV7_HAVE_DAC1 if !SAMV7_EMAC0
+	select SAMV7_HAVE_EBI
+	select SAMV7_HAVE_HSMCI0
+	select SAMV7_HAVE_SDRAMC
+	select SAMV7_HAVE_SPI0
+	select SAMV7_HAVE_SPI1
+	select SAMV7_HAVE_TWIHS2
+	select SAMV7_HAVE_USBHS
+	select SAMV7_HAVE_USART0
+	select SAMV7_HAVE_USART1
+	select SAMV7_HAVE_USART2
+
+config ARCH_CHIP_SAMV71N
+	bool
+	default n
+	select ARCH_CHIP_SAMV71
+	select SAMV7_QSPI_IS_SPI
+	select SAMV7_HAVE_MCAN1
+	select SAMV7_HAVE_DAC1 if !SAMV7_EMAC0
+	select SAMV7_HAVE_HSMCI0
+	select SAMV7_HAVE_SPI0
+	select SAMV7_HAVE_TWIHS2
+	select SAMV7_HAVE_USBHS
+	select SAMV7_HAVE_USART0
+	select SAMV7_HAVE_USART1
+	select SAMV7_HAVE_USART2
+
+config ARCH_CHIP_SAMV71J
+	bool
+	default n
+	select ARCH_CHIP_SAMV71
+	select SAMV7_QSPI_IS_SPI
+	select SAMV7_HAVE_USBFS
+	select SAMV7_HAVE_ISI8
+
+# 芯片功能
+
+config SAMV7_MEM_FLASH_512
+	bool
+	default n
+
+config SAMV7_MEM_FLASH_1024
+	bool
+	default n
+
+config SAMV7_MEM_FLASH_2048
+	bool
+	default n
+
+config ARCH_CHIP_SAMV7_MEM_FLASH
+	hex
+	default 0x80000  if SAMV7_MEM_FLASH_512
+	default 0x100000 if SAMV7_MEM_FLASH_1024
+	default 0x200000 if SAMV7_MEM_FLASH_2048
+
+config SAMV7_MEM_RAM_256
+	bool
+	default n
+
+config SAMV7_MEM_RAM_384
+	bool
+	default n
+
+config ARCH_CHIP_SAMV7_MEM_RAM
+	hex
+	default 0x40000 if SAMV7_MEM_RAM_256
+	default 0x60000 if SAMV7_MEM_RAM_384
+
+config SAMV7_MCAN
+	bool
+	default n
+
+config SAMV7_HAVE_MCAN1
+	bool
+	default n
+
+config SAMV7_AFEC
+	bool
+	default n
+
+config SAMV7_DAC
+	bool
+	default n
+
+config SAMV7_QENCODER
+	bool
+	default n
+
+config SAMV7_HAVE_DAC1
+	bool
+	default n
+
+config SAMV7_HAVE_EBI
+	bool
+	default n
+
+config SAMV7_EEFC
+	bool
+	default n
+
+config SAMV7_EMAC
+	bool
+	default n
+	select ARMV7M_DCACHE_WRITETHROUGH if ARMV7M_DCACHE
+	select ARCH_HAVE_NETDEV_STATISTICS
+	---help---
+		注意，写直通缓存会自动选择。这是为了处理 RX 和 TX 描述符的问题，这些描述符的大小为 8 字节。但 D-Cache 缓存行大小为 32 字节。这意味着您无法重新加载、清理或使描述符无效，而不会影响三个相邻的描述符。设置写直通模式消除了清理的需要。如果只进行重新加载和无效操作，则没有问题。
+
+config SAMV7_HSMCI
+	bool
+	default n
+
+config SAMV7_HAVE_HSMCI0
+	bool
+	default n
+
+config SAMV7_HAVE_ISI8
+	bool
+	default n
+
+config SAMV7_HAVE_MEDIALB
+	bool
+	default n
+
+config SAMV7_PWM
+	bool
+	default n
+	select ARCH_HAVE_PWM_MULTICHAN
+	select ARCH_HAVE_PWM_OVERWRITE
+	select ARCH_HAVE_PWM_DEADTIME
+
+config SAMV7_HAVE_SDRAMC
+	bool
+	default n
+
+config SAMV7_HAVE_SPI0
+	bool
+	default n
+
+config SAMV7_HAVE_SPI1
+	bool
+	default n
+
+config SAMV7_QSPI_IS_SPI
+	bool
+	default n
+
+config SAMV7_SSC
+	bool
+	default n
+
+config SAMV7_HAVE_TC
+	bool
+	default n
+
+config SAMV7_HAVE_TWIHS2
+	bool
+	default n
+
+config SAMV7_HAVE_USBFS
+	bool
+	default n
+
+config SAMV7_HAVE_USBHS
+	bool
+	default n
+
+config SAMV7_1WIREDRIVER
+	bool
+	default n
+
+config SAMV7_LIN_SOCKET
+	bool
+	default n
+
+config SAMV7_USART_IS_SPI_MASTER
+	bool
+	default n
+
+config SAMV7_HAVE_USART0
+	bool
+	default n
+
+config SAMV7_HAVE_USART1
+	bool
+	default n
+
+config SAMV7_HAVE_USART2
+	bool
+	default n
+
+config SAMV7_SPI
+	bool
+	default n
+
+config SAMV7_SPI_MASTER
+	bool
+	default n
+
+config SAMV7_SPI_SLAVE
+	bool
+	default n
+
+# 外设选择
+
+menu "SAMV7 外设选择"
+
+config SAMV7_ACC
+	bool "模拟比较器 (ACC)"
+	default n
+
+config SAMV7_ADC
+	bool "12 位 ADC 控制器 (ADC)"
+	default n
+
+config SAMV7_AFEC_SWTRIG
+	bool
+	default n
+
+config SAMV7_AFEC_TIOATRIG
+	bool
+	default n
+
+config SAMV7_AFEC_PWMTRIG
+	bool
+	default n
+
+menuconfig SAMV7_AFEC0
+	bool "模拟前端 0 (AFEC0)"
+	default n
+	select SAMV7_AFEC
+	---help---
+		支持 AFEC0 (ADC) 驱动程序。
+
+if SAMV7_AFEC0
+
+config SAMV7_AFEC0_RES
+	int "AFEC0 分辨率"
+	default 0
+	range 0 5
+	---help---
+		0		无平均值
+		1		低分辨率
+		2		OSR4
+		3		OSR16
+		4		OSR64
+		5		OSR256
+
+config SAMV7_AFEC_DMA
+	bool "DMA 支持"
+	default n
+	depends on SAMV7_XDMAC
+	---help---
+		启用通过 DMA 传输转换数据。
+
+config SAMV7_AFEC_DMASAMPLES
+	int "DMA 样本数"
+	default 2
+	depends on SAMV7_AFEC_DMA
+	---help---
+		要传输的 DMA 样本数。样本数少于 2 可能效率低下。
+
+choice
+	prompt "AFEC 触发模式"
+	default SAMV7_AFEC0_TIOATRIG
+
+config SAMV7_AFEC0_TIOATRIG
+	bool "定时器/计数器触发"
+	select SAMV7_AFEC_TIOATRIG
+	---help---
+		使用定时器/计数器的输出作为触发器。
+
+config SAMV7_AFEC0_PWMTRIG
+	bool "PWM 触发"
+	select SAMV7_AFEC_PWMTRIG
+	---help---
+		使用 PWM 的输出作为触发器。
+
+config SAMV7_AFEC0_SWTRIG
+	bool "软件触发"
+	select SAMV7_AFEC_SWTRIG
+	---help---
+		使用软件触发。
+
+endchoice
+
+if SAMV7_AFEC0_TIOATRIG
+
+config SAMV7_AFEC0_TIOAFREQ
+	int "AFEC 采样频率"
+	default 1000
+	---help---
+		此设置提供定时器驱动 AFEC 采样的速率。
+
+config SAMV7_AFEC0_TIOACHAN
+	int "定时器/计数器通道号"
+	default 0
+	range 0 2
+	---help---
+		触发 AFEC 转换的 TC 通道号。
+
+endif #SAMV7_AFEC0_TIOATRIG
+
+if SAMV7_AFEC0_PWMTRIG
+
+config SAMV7_AFEC0_PWMEVENT
+	int "PWM 事件线"
+	default 0
+	range 0 1
+	---help---
+		用于 AFEC 触发的 PWM 事件线。可以是 0 或 1。
+
+endif # SAMV7_AFEC0_PWM_TRIG
+
+endif # SAMV7_AFEC0
+
+menuconfig SAMV7_AFEC1
+	bool "模拟前端 1 (AFEC1)"
+	default n
+	select SAMV7_AFEC
+	---help---
+		支持 AFEC1 (ADC) 驱动程序。
+
+if SAMV7_AFEC1
+
+config SAMV7_AFEC1_RES
+	int "AFEC1 分辨率"
+	default 0
+	range 0 5
+	---help---
+		0		无平均值
+		1		低分辨率
+		2		OSR4
+		3		OSR16
+		4		OSR64
+		5		OSR256
+
+config SAMV7_AFEC_DMA
+	bool "DMA 支持"
+	default n
+	depends on SAMV7_XDMAC
+	---help---
+		启用通过 DMA 传输转换数据。
+
+config SAMV7_AFEC_DMASAMPLES
+	int "DMA 样本数"
+	default 2
+	depends on SAMV7_AFEC_DMA
+	---help---
+		要传输的 DMA 样本数。样本数少于 2 可能效率低下。
+
+choice
+	prompt "AFEC 触发模式"
+	default SAMV7_AFEC1_TIOATRIG
+
+config SAMV7_AFEC1_TIOATRIG
+	bool "定时器/计数器触发"
+	select SAMV7_AFEC_TIOATRIG
+	---help---
+		使用定时器/计数器的输出作为触发器。
+
+config SAMV7_AFEC1_PWMTRIG
+	bool "PWM 触发"
+	select SAMV7_AFEC_PWMTRIG
+	---help---
+		使用 PWM 的输出作为触发器。
+
+config SAMV7_AFEC1_SWTRIG
+	bool "软件触发"
+	select SAMV7_AFEC_SWTRIG
+	---help---
+		使用软件触发。
+
+endchoice
+
+if SAMV7_AFEC1_TIOATRIG
+
+config SAMV7_AFEC1_TIOAFREQ
+	int "AFEC 采样频率"
+	default 1000
+	---help---
+		此设置提供定时器驱动 ADC 采样的速率。
+
+config SAMV7_AFEC1_TIOACHAN
+	int "定时器/计数器通道号"
+	default 3
+	range 3 5
+	---help---
+		触发 AFEC 转换的 TC 通道号。
+
+endif #SAMV7_AFEC1_TIOATRIG
+
+if SAMV7_AFEC1_PWMTRIG
+
+config SAMV7_AFEC1_PWMEVENT
+	int "PWM 事件线"
+	default 0
+	range 0 1
+	---help---
+		用于 AFEC 触发的 PWM 事件线。可以是 0 或 1。
+
+endif # SAMV7_AFEC1_PWM_TRIG
+
+endif # SAMV7_AFEC1
+
+config SAMV7_MCAN0
+	bool "CAN 控制器 0 (MCAN0)"
+	default n
+	select CAN
+	select ARCH_HAVE_CAN_ERRORS
+	select CAN_TXREADY
+	select SAMV7_MCAN
+
+config SAMV7_MCAN1
+	bool "CAN 控制器 1 (MCAN1)"
+	default n
+	depends on SAMV7_HAVE_MCAN1
+	select CAN
+	select ARCH_HAVE_CAN_ERRORS
+	select CAN_TXREADY
+	select SAMV7_MCAN
+
+config SAMV7_DAC0
+	bool "数模转换器 0 (DAC0)"
+	default n
+	select SAMV7_DAC
+
+config SAMV7_DAC1
+	bool "数模转换器 1 (DAC1)"
+	default n
+	select SAMV7_DAC
+	depends on SAMV7_HAVE_DAC1
+
+config SAMV7_EBI
+	bool "外部总线接口 (EBI)"
+	default n
+	depends on SAMV7_HAVE_EBI
+
+config SAMV7_EMAC0
+	bool "以太网 MAC (GMAC)"
+	default n
+	select SAMV7_EMAC
+	select NETDEVICES
+	select ARCH_HAVE_PHY
+
+config SAMV7_XDMAC
+	bool "中央 DMA (XDMA)"
+	default n
+	select ARCH_DMA
+
+config SAMV7_HSMCI0
+	bool "高速多媒体卡接口 (HSMCI)"
+	default n
+	depends on SAMV7_HAVE_HSMCI0
+	select SAMV7_HSMCI
+	select ARCH_HAVE_SDIO
+	select MMCSD
+
+config SAMV7_ISI
+	bool "图像传感器接口 (ISI)"
+	default n
+
+config SAMV7_MLB
+	bool "媒体 LB 接口"
+	default n
+	depends on SAMV7_HAVE_MEDIALB
+
+menuconfig SAMV7_PWM0
+	bool "脉宽调制控制器 0 (PWM0)"
+	default n
+	select SAMV7_PWM
+	---help---
+		支持 PWM0 控制器
+
+if SAMV7_PWM0
+
+config SAMV7_PWM0_SYNC
+	bool "PWM0 同步通道"
+	depends on PWM_MULTICHAN
+	default n
+	---help---
+		此选项使通道之间的同步成为可能。这意味着每个同步通道具有相同的时钟、相同的周期和相同的对齐方式。如果任何通道被定义为同步，则通道 0 也被定义为同步，因为通道 0 的计数器被其他同步通道使用。此选项会自动将通道 0 定义为同步。
+
+config SAMV7_PWM0_CH0
+	bool "PWM0 通道 0"
+	default n
+
+if SAMV7_PWM0_CH0
+
+config SAMV7_PWM0_CH0_LONLY
+	bool "仅使用 L 输出"
+	default n
+
+config SAMV7_PWM0_CH0_COMP
+	bool "使用互补输出"
+	depends on !SAMV7_PWM0_CH0_LONLY
+	default n
+
+endif
+
+config SAMV7_PWM0_CH1
+	bool "PWM0 通道 1"
+	default n
+
+if SAMV7_PWM0_CH1
+
+config SAMV7_PWM0_CH1_LONLY
+	bool "仅使用 L 输出"
+	default n
+
+config SAMV7_PWM0_CH1_COMP
+	bool "使用互补输出"
+	depends on !SAMV7_PWM0_CH1_LONLY
+	default n
+
+config SAMV7_PWM0_CH1_SYNC
+	bool "同步通道"
+	depends on SAMV7_PWM0_SYNC
+	default n
+
+endif
+
+config SAMV7_PWM0_CH2
+	bool "PWM0 通道 2"
+	default n
+
+if SAMV7_PWM0_CH2
+
+config SAMV7_PWM0_CH2_LONLY
+	bool "仅使用 L 输出"
+	default n
+
+config SAMV7_PWM0_CH2_COMP
+	bool "使用互补输出"
+	depends on !SAMV7_PWM0_CH2_LONLY
+	default n
+
+config SAMV7_PWM0_CH2_SYNC
+	bool "同步通道"
+	depends on SAMV7_PWM0_SYNC
+	default n
+
+endif
+
+config SAMV7_PWM0_CH3
+	bool "PWM0 通道 3"
+	default n
+
+if SAMV7_PWM0_CH3
+
+config SAMV7_PWM0_CH3_LONLY
+	bool "仅使用 L 输出"
+	default n
+
+config SAMV7_PWM0_CH3_COMP
+	bool "使用互补输出"
+	depends on !SAMV7_PWM0_CH3_LONLY
+	default n
+
+config SAMV7_PWM0_CH3_SYNC
+	bool "同步通道"
+	depends on SAMV7_PWM0_SYNC
+	default n
+
+endif
+
+menu "PWM 比较单元"
+
+config SAMV7_PWM0_TRIG0
+	int "PWM0 比较单元 0 值"
+	range 0 100
+	default 0
+	---help---
+		计时器值，在该值上比较单元生成事件。值以百分比表示。
+
+config SAMV7_PWM0_TRIG1
+	int "PWM0 比较单元 1 值"
+	range 0 100
+	default 0
+	---help---
+		计时器值，在该值上比较单元生成事件。值以百分比表示。
+
+config SAMV7_PWM0_TRIG2
+	int "PWM0 比较单元 2 值"
+	range 0 100
+	default 0
+	---help---
+		计时器值，在该值上比较单元生成事件。值以百分比表示。
+
+config SAMV7_PWM0_TRIG3
+	int "PWM0 比较单元 3 值"
+	range 0 100
+	default 0
+	---help---
+		计时器值，在该值上比较单元生成事件。值以百分比表示。
+
+config SAMV7_PWM0_TRIG4
+	int "PWM0 比较单元 4 值"
+	range 0 100
+	default 0
+	---help---
+		计时器值，在该值上比较单元生成事件。值以百分比表示。
+
+config SAMV7_PWM0_TRIG5
+	int "PWM0 比较单元 5 值"
+	range 0 100
+	default 0
+	---help---
+		计时器值，在该值上比较单元生成事件。值以百分比表示。
+
+config SAMV7_PWM0_TRIG6
+	int "PWM0 比较单元 6 值"
+	range 0 100
+	default 0
+	---help---
+		计时器值，在该值上比较单元生成事件。值以百分比表示。
+
+config SAMV7_PWM0_TRIG7
+	int "PWM0 比较单元 7 值"
+	range 0 100
+	default 0
+	---help---
+		计时器值，在该值上比较单元生成事件。值以百分比表示。
+
+config SAMV7_PWM
+
+endmenu
+
+menu "PWM 故障输入"
+
+config SAMV7_PWM0_PA9
+	bool "来自 PA9 的外部故障输入"
+	default n
+
+if SAMV7_PWM0_PA9
+
+config SAMV7_PWM0_PA9_POL
+	bool "反向极性"
+	default n
+	---help---
+		故障输入默认在高电平时有效。此配置反转逻辑，使故障在低电平时有效。
+
+endif
+
+config SAMV7_PWM0_PD8
+	bool "来自 PD8 的外部故障输入"
+	default n
+
+if SAMV7_PWM0_PD8
+
+config SAMV7_PWM0_PD8_POL
+	bool "反向极性"
+	default n
+	---help---
+		故障输入默认在高电平时有效。此配置反转逻辑，使故障在低电平时有效。
+
+endif
+
+config SAMV7_PWM0_PD9
+	bool "来自 PD9 的外部故障输入"
+	default n
+
+if SAMV7_PWM0_PD9
+
+config SAMV7_PWM0_PD9_POL
+	bool "反向极性"
+	default n
+	---help---
+		故障输入默认在高电平时有效。此配置反转逻辑，使故障在低电平时有效。
+
+endif
+
+config SAMV7_PWM0_PMC
+	bool "来自 PMC 的外部故障输入"
+	default n
+
+config SAMV7_PWM0_AFEC0
+	bool "来自 AFEC0 的外部故障输入"
+	default n
+
+config SAMV7_PWM0_AFEC1
+	bool "来自 AFEC1 的外部故障输入"
+	default n
+
+config SAMV7_PWM0_ACC
+	bool "来自 ACC 的外部故障输入"
+	default n
+
+config SAMV7_PWM0_TIM0
+	bool "来自定时器 0 的外部故障输入"
+	default n
+
+endmenu
+
+config SAMV7_PWM0_EVENT0
+	bool "在事件线 0 上生成触发器"
+	default n
+	---help---
+		PWM 允许在事件线上生成触发器。这可以用于 ADC 转换触发。例如，必须设置比较单元以生成事件。
+
+config SAMV7_PWM0_EVENT1
+	bool "在事件线 1 上生成触发器"
+	default n
+	---help---
+		PWM 允许在事件线上生成触发器。这可以用于 ADC 转换触发。例如，必须设置比较单元以生成事件。
+
+endif
+
+menuconfig SAMV7_PWM1
+	bool "脉宽调制控制器 1 (PWM1)"
+	default n
+	select SAMV7_PWM
+	---help---
+		支持 PWM1 控制器
+
+if SAMV7_PWM1
+
+config SAMV7_PWM1_SYNC
+	bool "PWM1 同步通道"
+	depends on PWM_MULTICHAN
+	default n
+	---help---
+		此选项使通道之间的同步成为可能。这意味着每个同步通道具有相同的时钟、相同的周期和相同的对齐方式。如果任何通道被定义为同步，则通道 0 也被定义为同步，因为通道 0 的计数器被其他同步通道使用。此选项会自动将通道 0 定义为同步。
+
+config SAMV7_PWM1_CH0
+	bool "PWM1 通道 0"
+	default n
+
+if SAMV7_PWM1_CH0
+
+config SAMV7_PWM1_CH0_LONLY
+	bool "仅使用 L 输出"
+	default n
+
+config SAMV7_PWM1_CH0_COMP
+	bool "使用互补输出"
+	depends on !SAMV7_PWM1_CH0_LONLY
+	default n
+
+endif
+
+config SAMV7_PWM1_CH1
+	bool "PWM1 通道 1"
+	default n
+
+if SAMV7_PWM1_CH1
+
+config SAMV7_PWM1_CH1_LONLY
+	bool "仅使用 L 输出"
+	default n
+
+config SAMV7_PWM1_CH1_COMP
+	bool "使用互补输出"
+	depends on !SAMV7_PWM1_CH1_LONLY
+	default n
+
+config SAMV7_PWM1_CH1_SYNC
+	bool "同步通道"
+	depends on SAMV7_PWM1_SYNC
+	default n
+
+endif
+
+config SAMV7_PWM1_CH2
+	bool "PWM1 通道 2"
+	default n
+
+if SAMV7_PWM1_CH2
+
+config SAMV7_PWM1_CH2_LONLY
+	bool "仅使用 L 输出"
+	default n
+
+config SAMV7_PWM1_CH2_COMP
+	bool "使用互补输出"
+	depends on !SAMV7_PWM1_CH2_LONLY
+	default n
+
+config SAMV7_PWM1_CH2_SYNC
+	bool "同步通道"
+	depends on SAMV7_PWM1_SYNC
+	default n
+
+endif
+
+config SAMV7_PWM1_CH3
+	bool "PWM1 通道 3"
+	default n
+
+if SAMV7_PWM1_CH3
+
+config SAMV7_PWM1_CH3_LONLY
+	bool "仅使用 L 输出"
+	default n
+
+config SAMV7_PWM1_CH3_COMP
+	bool "使用互补输出"
+	depends on !SAMV7_PWM1_CH3_LONLY
+	default n
+
+config SAMV7_PWM1_CH3_SYNC
+	bool "同步通道"
+	depends on SAMV7_PWM1_SYNC
+	default n
+
+endif
+
+menu "PWM 比较单元"
+
+config SAMV7_PWM1_TRIG0
+	int "PWM1 比较单元 0 值"
+	range 0 100
+	default 0
+	---help---
+		计时器值，在该值上比较单元生成事件。值以百分比表示。
+
+config SAMV7_PWM1_TRIG1
+	int "PWM1 比较单元 1 值"
+	range 0 100
+	default 0
+	---help---
+		计时器值，在该值上比较单元生成事件。值以百分比表示。
+
+config SAMV7_PWM1_TRIG2
+	int "PWM1 比较单元 2 值"
+	range 0 100
+	default 0
+	---help---
+		计时器值，在该值上比较单元生成事件。值以百分比表示。
+
+config SAMV7_PWM1_TRIG3
+	int "PWM1 比较单元 3 值"
+	range 0 100
+	default 0
+	---help---
+		计时器值，在该值上比较单元生成事件。值以百分比表示。
+
+config SAMV7_PWM1_TRIG4
+	int "PWM1 比较单元 4 值"
+	range 0 100
+	default 0
+	---help---
+		计时器值，在该值上比较单元生成事件。值以百分比表示。
+
+config SAMV7_PWM1_TRIG5
+	int "PWM1 比较单元 5 值"
+	range 0 100
+	default 0
+	---help---
+		计时器值，在该值上比较单元生成事件。值以百分比表示。
+
+config SAMV7_PWM1_TRIG6
+	int "PWM1 比较单元 6 值"
+	range 0 100
+	default 0
+	---help---
+		计时器值，在该值上比较单元生成事件。值以百分比表示。
+
+config SAMV7_PWM1_TRIG7
+	int "PWM1 比较单元 7 值"
+	range 0 100
+	default 0
+	---help---
+		计时器值，在该值上比较单元生成事件。值以百分比表示。
+
+endmenu
+
+menu "PWM 故障输入"
+
+config SAMV7_PWM1_PA21
+	bool "来自 PA21 的外部故障输入"
+	default n
+
+if SAMV7_PWM1_PA21
+
+config SAMV7_PWM1_PA21_POL
+	bool "反向极性"
+	default n
+	---help---
+		故障输入默认在高电平时有效。此配置反转逻辑，使故障在低电平时有效。
+
+endif
+
+config SAMV7_PWM1_PA26
+	bool "来自 PA26 的外部故障输入"
+	default n
+
+if SAMV7_PWM1_PA26
+
+config SAMV7_PWM1_PA26_POL
+	bool "反向极性"
+	default n
+	---help---
+		故障输入默认在高电平时有效。此配置反转逻辑，使故障在低电平时有效。
+
+endif
+
+config SAMV7_PWM1_PA28
+	bool "来自 PA28 的外部故障输入"
+	default n
+
+if SAMV7_PWM1_PA28
+
+config SAMV7_PWM1_PA28_POL
+	bool "反向极性"
+	default n
+	---help---
+		故障输入默认在高电平时有效。此配置反转逻辑，使故障在低电平时有效。
+
+endif
+
+config SAMV7_PWM1_PMC
+	bool "来自 PMC 的外部故障输入"
+	default n
+
+config SAMV7_PWM1_AFEC0
+	bool "来自 AFEC0 的外部故障输入"
+	default n
+
+config SAMV7_PWM1_AFEC1
+	bool "来自 AFEC1 的外部故障输入"
+	default n
+
+config SAMV7_PWM1_ACC
+	bool "来自 ACC 的外部故障输入"
+	default n
+
+config SAMV7_PWM1_TIM0
+	bool "来自定时器 0 的外部故障输入"
+	default n
+
+endmenu
+
+
+config SAMV7_PWM1_EVENT0
+	bool "在事件线 0 上生成触发器"
+	default n
+	---help---
+		PWM 允许在事件线上生成触发器。这可以用于 ADC 转换触发。例如，必须设置比较单元以生成事件。
+
+config SAMV7_PWM1_EVENT1
+	bool "在事件线 1 上生成触发器"
+	default n
+	---help---
+		PWM 允许在事件线上生成触发器。这可以用于 ADC 转换触发。例如，必须设置比较单元以生成事件。
+
+endif
+
+config SAMV7_QSPI
+	bool "四路 SPI (QSPI)"
+	default n
+	select ARCH_USE_MPU
+	select ARM_MPU
+
+if SAMV7_QSPI
+
+config SAMV7_QSPI_SPI_MODE
+	bool "SPI 模式"
+	default n
+	depends on SAMV7_QSPI_IS_SPI
+	---help---
+		在 SPI 模式下使用四路 SPI
+
+endif
+
+config SAMV7_RTC
+	bool "实时时钟 (RTC)"
+	default n
+
+config SAMV7_RTT
+	bool "实时时间计时器 (RTT)"
+	default n
+
+config SAMV7_SDRAMC
+	bool "SDRAM 控制器 (SDRAMC)"
+	default n
+	depends on SAMV7_HAVE_SDRAMC
+
+config SAMV7_SMC
+	bool "静态存储器控制器 (SMC)"
+	default n
+
+config SAMV7_SPI0
+	bool "串行外设接口 0 (SPI0)"
+	default n
+	depends on SAMV7_HAVE_SPI0
+	select SAMV7_SPI
+	select SPI
+
+config SAMV7_SPI1
+	bool "串行外设接口 1 (SPI1)"
+	default n
+	depends on SAMV7_HAVE_SPI1
+	select SAMV7_SPI
+	select SPI
+
+config SAMV7_SSC0
+	bool "同步串行控制器 (SSC)"
+	default n
+	select SAMV7_SSC
+
+config SAMV7_TC0
+	bool "定时器计数器 0 (ch. 0, 1, 2) (TC0)"
+	default n
+	select SAMV7_HAVE_TC
+
+config SAMV7_TC1
+	bool "定时器计数器 1 (ch. 3, 4, 5) (TC1)"
+	default n
+	select SAMV7_HAVE_TC
+
+config SAMV7_TC2
+	bool "定时器计数器 2 (ch. 6, 7, 8) (TC2)"
+	default n
+	select SAMV7_HAVE_TC
+
+config SAMV7_TC3
+	bool "定时器计数器 3 (ch. 9, 10, 11) (TC3)"
+	default n
+	select SAMV7_HAVE_TC
+
+config SAMV7_TRNG
+	bool "真随机数生成器 (TRNG)"
+	default n
+	select ARCH_HAVE_RNG
+
+config SAMV7_TWIHS0
+	bool "双线接口 0 (TWIHS0)"
+	default n
+
+config SAMV7_TWIHS1
+	bool "双线接口 1 (TWIHS1)"
+	default n
+
+config SAMV7_TWIHS2
+	bool "双线接口 2 (TWIHS2)"
+	default n
+	depends on SAMV7_HAVE_TWIHS2
+
+menuconfig SAMV7_UART0
+	bool "UART 0"
+	default y
+
+if SAMV7_UART0
+
+choice
+	prompt "UART0 驱动程序配置"
+	default SAMV7_UART0_SERIALDRIVER
+	depends on SAMV7_UART0
+
+config SAMV7_UART0_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMV7_UART0_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select SAMV7_1WIREDRIVER
+
+endchoice # "UART0 驱动程序配置"
+
+endif # SAMV7_UART0
+
+menuconfig SAMV7_UART1
+	bool "UART 1"
+	default n
+
+if SAMV7_UART1
+
+choice
+	prompt "UART1 驱动程序配置"
+	default SAMV7_UART1_SERIALDRIVER
+	depends on SAMV7_UART1
+
+config SAMV7_UART1_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMV7_UART1_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select SAMV7_1WIREDRIVER
+
+endchoice # "UART1 驱动程序配置"
+
+endif # SAMV7_UART1
+
+menuconfig SAMV7_UART2
+	bool "UART 2"
+	default y
+
+if SAMV7_UART2
+
+choice
+	prompt "UART2 驱动程序配置"
+	default SAMV7_UART2_SERIALDRIVER
+	depends on SAMV7_UART2
+
+config SAMV7_UART2_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMV7_UART2_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select SAMV7_1WIREDRIVER
+
+endchoice # "UART2 驱动程序配置"
+
+endif # SAMV7_UART2
+
+menuconfig SAMV7_UART3
+	bool "UART 3"
+	default n
+
+if SAMV7_UART3
+
+choice
+	prompt "UART3 驱动程序配置"
+	default SAMV7_UART3_SERIALDRIVER
+	depends on SAMV7_UART3
+
+config SAMV7_UART3_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART3_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMV7_UART3_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select SAMV7_1WIREDRIVER
+
+endchoice # "UART3 驱动程序配置"
+
+endif # SAMV7_UART3
+
+menuconfig SAMV7_UART4
+	bool "UART 4"
+	default y
+
+if SAMV7_UART4
+
+choice
+	prompt "UART4 驱动程序配置"
+	default SAMV7_UART4_SERIALDRIVER
+	depends on SAMV7_UART4
+
+config SAMV7_UART4_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART4_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMV7_UART4_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select SAMV7_1WIREDRIVER
+
+endchoice # "UART4 驱动程序配置"
+
+endif # SAMV7_UART4
+
+config SAMV7_USBDEVFS
+	bool "USB 设备全速 (USBFS)"
+	default n
+	depends on SAMV7_HAVE_USBFS
+	select USBDEV
+
+config SAMV7_USBDEVHS
+	bool "USB 设备高速 (USBHS)"
+	default n
+	depends on SAMV7_HAVE_USBHS
+	select USBDEV
+
+config SAMV7_USBHOSTFS
+	bool "USB 主机全速 (USBFS)"
+	default n
+	depends on SAMV7_HAVE_USBFS
+	select USBHOST
+
+config SAMV7_USBHOSTHS
+	bool "USB 主机高速 (USBHS)"
+	default n
+	depends on SAMV7_HAVE_USBHS
+	select USBHOST
+
+menuconfig SAMV7_USART0
+	bool "USART 0"
+	default n
+	depends on SAMV7_HAVE_USART0
+
+if SAMV7_USART0
+
+choice
+	prompt "USART0 驱动程序配置"
+	default SAMV7_USART0_SERIALDRIVER
+	depends on SAMV7_USART0
+
+config SAMV7_USART0_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMV7_USART0_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select SAMV7_1WIREDRIVER
+
+config SAMV7_USART0_LIN_SOCKET
+	bool "LIN 驱动程序通过 SocketCAN"
+	select SAMV7_LIN_SOCKET
+	depends on NET_CAN
+
+config SAMV7_USART0_SPI_MASTER
+	bool "USART0 作为 SPI 主驱动程序"
+	select SAMV7_USART_IS_SPI_MASTER
+	---help---
+		将 USART0 切换到 SPI 主机模式。在此模式下，USART 用于模拟 SPI 外设。引脚配置如下：
+
+			TXD - MOSI
+			RXD - MISO
+			SCK - SCK
+			RTS - NSS (芯片选择)
+
+		只有一个芯片选择，因此 SPI 主机只能用于与一个从设备通信。
+
+endchoice # "USART0 驱动程序配置"
+
+if SAMV7_USART0_SERIALDRIVER
+
+config SAMV7_USART0_RS485MODE
+	bool "USART0 上的 RS-485"
+	default n
+	---help---
+		在 USART0 上启用 RS-485 接口。请注意，在串行驱动程序打开之前，引脚设置为逻辑 1。需要特定于板的逻辑在驱动程序首次打开之前将引脚设置为逻辑 0。
+
+endif # SAMV7_USART0_SERIALDRIVER
+
+if SAMV7_USART0_LIN_SOCKET
+
+config SAMV7_USART0_LIN_BAUD
+	int "波特率"
+	default 19200
+	---help---
+		LIN 总线的配置波特率。
+
+endif # SAMV7_USART0_LIN_SOCKET
+
+endif # SAMV7_USART0
+
+menuconfig SAMV7_USART1
+	bool "USART 1"
+	default n
+	depends on SAMV7_HAVE_USART1
+
+if SAMV7_USART1
+
+choice
+	prompt "USART1 驱动程序配置"
+	default SAMV7_USART1_SERIALDRIVER
+	depends on SAMV7_USART1
+
+config SAMV7_USART1_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMV7_USART1_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select SAMV7_1WIREDRIVER
+
+config SAMV7_USART1_LIN_SOCKET
+	bool "LIN 驱动程序通过 SocketCAN"
+	select SAMV7_LIN_SOCKET
+	depends on NET_CAN
+
+config SAMV7_USART1_SPI_MASTER
+	bool "USART1 作为 SPI 主驱动程序"
+	select SAMV7_USART_IS_SPI_MASTER
+	---help---
+		将 USART1 切换到 SPI 主机模式。在此模式下，USART 用于模拟 SPI 外设。引脚配置如下：
+
+			TXD - MOSI
+			RXD - MISO
+			SCK - SCK
+			RTS - NSS (芯片选择)
+
+		只有一个芯片选择，因此 SPI 主机只能用于与一个从设备通信。
+
+endchoice # "USART1 驱动程序配置"
+
+if SAMV7_USART1_SERIALDRIVER
+
+config SAMV7_USART1_RS485MODE
+	bool "USART1 上的 RS-485"
+	default n
+	---help---
+		在 USART1 上启用 RS-485 接口。请注意，在串行驱动程序打开之前，引脚设置为逻辑 1。需要特定于板的逻辑在驱动程序首次打开之前将引脚设置为逻辑 0。
+
+endif # SAMV7_USART1_SERIALDRIVER
+
+if SAMV7_USART1_LIN_SOCKET
+
+config SAMV7_USART1_LIN_BAUD
+	int "波特率"
+	default 19200
+	---help---
+		LIN 总线的配置波特率。
+
+endif # SAMV7_USART1_LIN_SOCKET
+
+endif # SAMV7_USART1
+
+menuconfig SAMV7_USART2
+	bool "USART 2"
+	default n
+	depends on SAMV7_HAVE_USART2
+
+if SAMV7_USART2
+
+choice
+	prompt "USART2 驱动程序配置"
+	default SAMV7_USART2_SERIALDRIVER
+	depends on SAMV7_USART2
+
+config SAMV7_USART2_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMV7_USART2_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select SAMV7_1WIREDRIVER
+
+config SAMV7_USART2_LIN_SOCKET
+	bool "LIN 驱动程序通过 SocketCAN"
+	select SAMV7_LIN_SOCKET
+	depends on NET_CAN
+
+config SAMV7_USART2_SPI_MASTER
+	bool "USART2 作为 SPI 主驱动程序"
+	select SAMV7_USART_IS_SPI_MASTER
+	---help---
+		将 USART2 切换到 SPI 主机模式。在此模式下，USART 用于模拟 SPI 外设。引脚配置如下：
+
+			TXD - MOSI
+			RXD - MISO
+			SCK - SCK
+			RTS - NSS (芯片选择)
+
+		只有一个芯片选择，因此 SPI 主机只能用于与一个从设备通信。
+
+endchoice # "USART2 驱动程序配置"
+
+if SAMV7_USART2_SERIALDRIVER
+
+config SAMV7_USART2_RS485MODE
+	bool "USART2 上的 RS-485"
+	default n
+	---help---
+		在 USART2 上启用 RS-485 接口。请注意，在串行驱动程序打开之前，引脚设置为逻辑 1。需要特定于板的逻辑在驱动程序首次打开之前将引脚设置为逻辑 0。
+
+endif # SAMV7_USART2_SERIALDRIVER
+
+if SAMV7_USART2_LIN_SOCKET
+
+config SAMV7_USART2_LIN_BAUD
+	int "波特率"
+	default 19200
+	---help---
+		LIN 总线的配置波特率。
+
+endif # SAMV7_USART2_LIN_SOCKET
+
+endif # SAMV7_USART2
+
+if SAMV7_LIN_SOCKET
+config SAMV7_LIN_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_NET_INFO
+	---help---
+		输出详细的寄存器级 LIN 设备调试信息。还需要 CONFIG_DEBUG_NET_INFO。
+endif # SAMV7_LIN_SOCKET
+
+config SAMV7_WDT
+	bool "看门狗定时器 (WDT)"
+	default n
+	select WATCHDOG
+
+config SAMV7_RSWDT
+	bool "增强安全看门狗定时器 (RSWDT)"
+	default n
+	select WATCHDOG
+
+endmenu # SAMV7 外设选择
+
+choice
+	prompt "JTAG IO 配置"
+	default SAMV7_JTAG_FULL_ENABLE
+	---help---
+		JTAG 启用设置（默认情况下启用 JTAG-DP 和 SW-DP 的 IO）
+
+config SAMV7_JTAG_DISABLE
+	bool "禁用所有 JTAG IO"
+	---help---
+		JTAG 启用设置（默认情况下启用 JTAG-DP 和 SW-DP 的 IO）
+
+		禁用 JTAG 时，PB4-BP7 被分配为 GPIO，可以配置为 GPIO 或外设
+
+config SAMV7_JTAG_FULL_ENABLE
+	bool "启用完整的 JTAG IO 以使用 JTAG-DP + SW-DP"
+	---help---
+		JTAG IO 配置为 JTAG-DP + SW-DP"
+
+		PB4 是 TDI
+		PB5 是 TDO/TRACESWO
+		PB6 是 TMS/SWDIO
+		PB7 是 TCK/SWCLK
+
+config SAMV7_JTAG_FULL_SW_ENABLE
+	bool "设置 JTAG-DP IO 禁用和完整 SW-DP IO 启用"
+	---help---
+		JTAG IO 配置为 SW-DP 和 Trace"
+
+		PB5 是 TDO/TRACESWO
+		PB6 是 TMS/SWDIO
+		PB7 是 TCK/SWCLK
+
+config SAMV7_JTAG_SW_ENABLE
+	bool "设置 JTAG-DP IO 禁用和 SW-DP IO 启用"
+	---help---
+		JTAG IO 配置为 SW-DP 无 Trace"
+
+		PB6 是 TMS/SWDIO
+		PB7 是 TCK/SWCLK
+
+endchoice # JTAG IO 配置
+
+choice
+	prompt "ERASE 引脚配置"
+	default SAMV7_ERASE_ENABLE
+	---help---
+		ERASE 引脚启用设置（默认情况下启用 ERASE 引脚）
+
+config SAMV7_ERASE_DISABLE
+	bool "禁用 ERASE 引脚"
+	---help---
+		ERASE 引脚启用设置（默认情况下启用 ERASE 引脚）
+
+		禁用 ERASE 引脚时，PB12 被分配为 GPIO，可以配置为 GPIO 或外设。
+
+		注意：在启动时必须确保低电平，以防止在用户应用程序将 PB12 设置为 PIO 模式之前擦除 Flash。
+
+config SAMV7_ERASE_ENABLE
+	bool "启用 ERASE 引脚"
+	---help---
+		ERASE 引脚配置为重新初始化 Flash 内容。
+
+endchoice
+
+menuconfig SAMV7_SYSTEMRESET
+	bool "启用系统重置"
+	select ARCH_HAVE_RESET
+	---help---
+		启用 up_systemreset
+
+if SAMV7_SYSTEMRESET
+
+config SAMV7_EXTRESET_ERST
+	int "驱动外部 nRST 持续时间"
+	default 0
+	range 0 16
+	---help---
+		定义在 up_systemreset 中是否会生成外部重置 (nRST) 以及持续时间：
+
+		- 值为 0 将不会驱动外部重置
+		- 值为 1-6 将驱动外部重置 2^SAMV7_EXTRESET_ERST 慢时钟周期。
+
+endif # SAMV7_SYSTEMRESET
+
+menuconfig SAMV7_GPIO_IRQ
+	bool "GPIO 引脚中断"
+	---help---
+		启用对中断 GPIO 引脚的支持
+
+if SAMV7_GPIO_IRQ
+
+config SAMV7_GPIOA_IRQ
+	bool "GPIOA 中断"
+	default n
+
+config SAMV7_GPIOB_IRQ
+	bool "GPIOB 中断"
+	default n
+
+config SAMV7_GPIOC_IRQ
+	bool "GPIOC 中断"
+	default n
+
+config SAMV7_GPIOD_IRQ
+	bool "GPIOD 中断"
+	default n
+
+config SAMV7_GPIOE_IRQ
+	bool "GPIOE 中断"
+	default n
+
+endif # SAMV7_GPIO_IRQ
+
+if SAMV7_WDT || SAMV7_RSWDT
+
+menu "看门狗配置"
+
+if SAMV7_WDT
+
+comment "看门狗配置"
+
+config SAMV7_WDT_INTERRUPT
+	bool "超时中断"
+	default n
+	---help---
+		正常行为是在看门狗超时时重置所有内容。另一种行为是超时时仅中断。此设置启用该替代行为。
+
+config SAMV7_WDT_DEBUGHALT
+	bool "在 DEBUG 时暂停"
+	default DEBUG_FEATURES
+	---help---
+		在调试状态下暂停看门狗定时器
+
+config SAMV7_WDT_IDLEHALT
+	bool "在 IDLE 时暂停"
+	default y
+	---help---
+		在空闲状态下暂停看门狗定时器
+
+config SAMV7_WDT_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_WATCHDOG_INFO
+	---help---
+		启用低级寄存器调试输出
+
+endif # SAMV7_WDT
+
+if SAMV7_RSWDT
+
+comment "增强安全看门狗配置"
+
+config SAMV7_RSWDT_INTERRUPT
+	bool "超时中断"
+	default n
+	---help---
+		正常行为是在看门狗超时时重置所有内容。另一种行为是超时时仅中断。此设置启用该替代行为。
+
+config SAMV7_RSWDT_DEBUGHALT
+	bool "在 DEBUG 时暂停"
+	default DEBUG_FEATURES
+	---help---
+		在调试状态下暂停看门狗定时器
+
+config SAMV7_RSWDT_IDLEHALT
+	bool "在 IDLE 时暂停"
+	default y
+	---help---
+		在空闲状态下暂停看门狗定时器
+
+config SAMV7_RSWDT_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_WATCHDOG_INFO
+	---help---
+		启用低级寄存器调试输出
+
+endif # SAMV7_RSWDT
+
+endmenu # 看门狗配置
+
+endif # SAMV7_WDT || SAMV7_RSWDT
+
+menuconfig SAMV7_PROGMEM
+	bool "FLASH 程序存储器"
+	default n
+	select ARCH_HAVE_PROGMEM
+	select SAMV7_EEFC
+	---help---
+		启用对 include/ltdos/progmem.h 中定义的 FLASH 接口的支持
+
+if SAMV7_PROGMEM
+
+config SAMV7_PROGMEM_NSECTORS
+	int "128KB 扇区数"
+	default 4  if SAMV7_MEM_FLASH_512
+	default 8  if SAMV7_MEM_FLASH_1024
+	default 16 if SAMV7_MEM_FLASH_2048
+	range 1 16
+	---help---
+		这是程序闪存末尾保留用于 include/ltdos/progmem.h 中接口的 128KB 闪存扇区的数量
+
+endif # SAMV7_PROGMEM
+
+config SAMV7_USER_SIGNATURE
+	bool "FLASH 用户签名"
+	default n
+	select SAMV7_EEFC
+	---help---
+		每个 SAMv7 产品包含一个 512 字节的嵌入式闪存用户签名区域。可以读取、写入和擦除此区域。存储在此区域的数据不会被 ERASE 引脚或软件 ERASE 命令擦除。
+
+menu "SDRAM 配置"
+	depends on SAMV7_SDRAMC
+
+config SAMV7_SDRAMSIZE
+	int "SDRAM 大小（字节）"
+	default 0
+	---help---
+		这是 SDRAM 的可用大小。如果出于某种原因希望保留 SDRAM 内存的末尾以供其他用途使用，则此值可能小于 SDRAM 的实际大小。
+
+config SAMV7_SDRAMHEAP
+	bool "SDRAM 堆"
+	default y
+	---help---
+		将第一个 SAMV7_SDRAMSIZE 字节的 SDRAM 添加到堆中。注意，这还需要增加 MM_REGIONS 以支持另一个内存区域。
+
+endmenu # SDRAM 配置
+
+menu "串行驱动程序配置"
+	depends on SAMV7_HAVE_USART0 || SAMV7_HAVE_USART1 || SAMV7_HAVE_USART2
+
+config SAMV7_SERIAL_RXDMA_BUFFER
+	int "Rx DMA 缓冲区大小"
+	default 128
+	range 32 4096
+	depends on SAMV7_HAVE_USART0 || SAMV7_HAVE_USART1 || SAMV7_HAVE_USART2
+	---help---
+		使用 RX DMA 模拟 FIFO 时的 DMA 缓冲区大小。
+
+config SAMV7_SERIAL_DMA_TIMEOUT
+	int "Rx DMA 超时"
+	default 30
+	range 0 131071
+	depends on SAMV7_HAVE_USART0 || SAMV7_HAVE_USART1 || SAMV7_HAVE_USART2
+	---help---
+		USART 支持空闲总线的超时中断。这确保了未填满整个 RX 缓冲区的字节的接收。可以通过将超时设置为零来关闭此选项，但需要其他轮询。这不支持 UART，仅支持 USART 驱动程序。SAMV7_SERIAL_DMA_TIMEOUT 以位时间为单位，延迟以秒为单位。
+
+		延迟计算公式为：Delay = SAMV7_SERIAL_DMA_TIMEOUT * bit_period
+
+endmenu
+
+menu "SPI 设备驱动程序配置"
+	depends on SAMV7_SPI
+
+choice
+	prompt "SPI0 配置"
+	default SAMV7_SPI0_MASTER
+	depends on SAMV7_SPI0
+
+config SAMV7_SPI0_MASTER
+	bool "主机"
+	select SAMV7_SPI_MASTER
+	---help---
+		将 SPI0 配置为 SPI 主驱动程序。默认：主机
+
+config SAMV7_SPI0_SLAVE
+	bool "从机"
+	depends on EXPERIMENTAL
+	select SAMV7_SPI_SLAVE
+	---help---
+		将 SPI0 配置为 SPI 从驱动程序。默认：主机
+
+endchoice # SPI0 配置
+
+choice
+	prompt "SPI1 配置"
+	default SAMV7_SPI1_MASTER
+	depends on SAMV7_SPI1
+
+config SAMV7_SPI1_MASTER
+	bool "主机"
+	select SAMV7_SPI_MASTER
+	---help---
+		将 SPI1 配置为 SPI 主驱动程序。默认：主机
+
+config SAMV7_SPI1_SLAVE
+	bool "从机"
+	depends on EXPERIMENTAL
+	select SAMV7_SPI_SLAVE
+	---help---
+		将 SPI1 配置为 SPI 从驱动程序。默认：主机
+
+endchoice # SPI1 配置
+
+if SAMV7_SPI_MASTER
+comment "SPI 主配置"
+
+config SAMV7_SPI_CS_DECODING
+	bool "SPI 外设芯片选择解码"
+	default n
+	---help---
+		在 SPI 主机上使用外设芯片选择解码
+
+config SAMV7_SPI_VARSELECT
+	bool "SPI 可变外设选择模式"
+	default n
+	---help---
+		启用时，SPI 设备在“可变外设选择模式”（VARMODE）下工作，而不是“固定外设选择模式”（FIXEDMODE）。
+
+		在 FIXEDMODE 中，ChipSelect 使用 spi_select 调用设置（一次），并且始终保持相同的值。此外，可能发出的 LASTXFER 必须写入全局控制寄存器 (SPI_CR)。在 VARMODE 中，ChipSelect 可以通过 spi_exchange 传输的每个数据块进行更改，因为它由驱动程序在数据中编码。
+
+		同样的行为适用于 LASTXFER 位。
+
+config SAMV7_SPI_DMA
+	bool "SPI DMA"
+	default n
+	depends on SAMV7_XDMAC
+	---help---
+		使用 DMA 提高 SPI 传输性能。
+
+config SAMV7_SPI_DMATHRESHOLD
+	int "SPI DMA 阈值"
+	default 4
+	depends on SAMV7_SPI_DMA
+	---help---
+		启用 SPI DMA 时，小型 DMA 传输仍将通过轮询逻辑执行。但我们需要一个阈值来确定什么是小型传输。该值由 SAMV7_SPI_DMATHRESHOLD 提供。
+
+config SAMV7_SPI_DMADEBUG
+	bool "SPI DMA 传输调试"
+	depends on SAMV7_SPI_DMA && DEBUG_FEATURES && DEBUG_DMA
+	default n
+	---help---
+		启用特殊调试工具分析 SPI DMA 数据传输。此逻辑尽可能非侵入性：在数据传输的关键点采样 DMA 寄存器，然后在传输结束时转储所有寄存器。
+
+endif # SAMV7_SPI_MASTER
+
+if SAMV7_SPI_SLAVE
+comment "SPI 从配置"
+
+config SAMV7_SPI_SLAVE_QSIZE
+	int "输出队列大小"
+	default 8
+	---help---
+		控制器驱动程序的输出队列中可以保留的字数。
+
+endif # SAMV7_SPI_SLAVE
+
+config SAMV7_SPI_REGDEBUG
+	bool "SPI 寄存器级调试"
+	depends on DEBUG_SPI_INFO
+	default n
+	---help---
+		输出详细的寄存器级 SPI 设备调试信息。还需要 CONFIG_DEBUG_SPI_INFO。
+
+endmenu # SPI 设备驱动程序选项
+
+menu "QSPI 设备驱动程序配置"
+	depends on SAMV7_QSPI && !SAMV7_QSPI_SPI_MODE
+
+config SAMV7_QSPI_DLYBS
+	int "QSCK 之前的延迟 (nsec)"
+	default 0
+
+config SAMV7_QSPI_DLYBCT
+	int "连续传输之间的延迟 (nsec)"
+	default 0
+
+config SAMV7_QSPI_DMA
+	bool "QSPI DMA"
+	default n
+	depends on SAMV7_XDMAC
+	---help---
+		使用 DMA 提高 SPI 传输性能。
+
+config SAMV7_QSPI_DMATHRESHOLD
+	int "QSPI DMA 阈值"
+	default 4
+	depends on SAMV7_QSPI_DMA
+	---help---
+		启用 QSPI DMA 时，小型 DMA 传输仍将通过轮询逻辑执行。但我们需要一个阈值来确定什么是小型传输。该值由 SAMV7_QSPI_DMATHRESHOLD 提供。
+
+config SAMV7_QSPI_DMADEBUG
+	bool "QSPI DMA 传输调试"
+	depends on SAMV7_QSPI_DMA && DEBUG_FEATURES && DEBUG_DMA
+	default n
+	---help---
+		启用特殊调试工具分析 QSPI DMA 数据传输。此逻辑尽可能非侵入性：在数据传输的关键点采样 DMA 寄存器，然后在传输结束时转储所有寄存器。
+
+config SAMV7_QSPI_REGDEBUG
+	bool "QSPI 寄存器级调试"
+	depends on DEBUG_SPI_INFO
+	default n
+	---help---
+		输出详细的寄存器级 QSPI 设备调试信息。还需要 CONFIG_DEBUG_SPI_INFO。
+
+endmenu # QSPI 设备驱动程序选项
+
+menu "TWIHS 设备驱动程序选项"
+	depends on SAMV7_TWIHS0 || SAMV7_TWIHS1 || SAMV7_TWIHS2
+
+config SAMV7_TWIHS0_FREQUENCY
+	int "TWIHS0 频率"
+	default 100000
+	depends on SAMV7_TWIHS0
+
+config SAMV7_TWIHS0_GLITCH_FILTER
+	int "TWIHS0 毛刺滤波时间"
+	default 1
+	range 0 7
+	depends on SAMV7_TWIHS0
+	---help---
+		对 TWIHS 输入应用滤波。给定的数字是要由输入滤波器抑制的毛刺的最大脉冲宽度（以外设时钟为单位）。将此值设置为零将禁用毛刺滤波。
+
+config SAMV7_TWIHS0_SINGLE_MASTER
+	bool "TWIHS0 单主模式"
+	default y
+	depends on SAMV7_TWIHS0
+	depends on I2C_RESET
+	---help---
+		启用一种模式，在该模式下，I2C 总线上的错误（例如，由于 EMC 或卡住的从设备）由驱动程序自动处理。在错误情况下，I2C 总线将被重置，以便可以继续在总线上进行通信。此选项默认启用，因为 TWI 驱动程序无法处理多主 I2C。
+
+config SAMV7_TWIHS1_FREQUENCY
+	int "TWIHS1 频率"
+	default 100000
+	depends on SAMV7_TWIHS1
+
+config SAMV7_TWIHS1_GLITCH_FILTER
+	int "TWIHS1 毛刺滤波时间"
+	default 1
+	range 0 7
+	depends on SAMV7_TWIHS1
+	---help---
+		对 TWIHS 输入应用滤波。给定的数字是要由输入滤波器抑制的毛刺的最大脉冲宽度（以外设时钟为单位）。将此值设置为零将禁用毛刺滤波。
+
+config SAMV7_TWIHS1_SINGLE_MASTER
+	bool "TWIHS1 单主模式"
+	default y
+	depends on SAMV7_TWIHS1
+	depends on I2C_RESET
+	---help---
+		启用一种模式，在该模式下，I2C 总线上的错误（例如，由于 EMC 或卡住的从设备）由驱动程序自动处理。在错误情况下，I2C 总线将被重置，以便可以继续在总线上进行通信。此选项默认启用，因为 TWI 驱动程序无法处理多主 I2C。
+
+config SAMV7_TWIHS2_FREQUENCY
+	int "TWIHS2 频率"
+	default 100000
+	depends on SAMV7_TWIHS2
+
+config SAMV7_TWIHS2_GLITCH_FILTER
+	int "TWIHS2 毛刺滤波时间"
+	default 1
+	range 0 7
+	depends on SAMV7_TWIHS2
+	---help---
+		对 TWIHS 输入应用滤波。给定的数字是要由输入滤波器抑制的毛刺的最大脉冲宽度（以外设时钟为单位）。将此值设置为零将禁用毛刺滤波。
+
+config SAMV7_TWIHS2_SINGLE_MASTER
+	bool "TWIHS2 单主模式"
+	default y
+	depends on SAMV7_TWIHS2
+	depends on I2C_RESET
+	---help---
+		启用一种模式，在该模式下，I2C 总线上的错误（例如，由于 EMC 或卡住的从设备）由驱动程序自动处理。在错误情况下，I2C 总线将被重置，以便可以继续在总线上进行通信。此选项默认启用，因为 TWI 驱动程序无法处理多主 I2C。
+
+config SAMV7_TWIHS_REGDEBUG
+	bool "TWIHS 寄存器级调试"
+	depends on DEBUG_I2C_INFO
+	default n
+	---help---
+		输出详细的寄存器级 TWIHS 设备调试信息。非常侵入性！还需要 CONFIG_DEBUG_I2C_INFO。
+
+endmenu # TWIHS 设备驱动程序选项
+
+menu "SSC 配置"
+	depends on SAMV7_SSC
+
+config SAMV7_SSC_MAXINFLIGHT
+	int "SSC 队列大小"
+	default 16
+	---help---
+		这是可以排队的总传输数，包括 RX 和 TX，超过此数量后调用者需要等待。此设置确定将预分配的某些队列数据结构的数量。
+
+if SAMV7_SSC0
+comment "SSC0 配置"
+
+config SAMV7_SSC0_DATALEN
+	int "数据宽度（位）"
+	default 16
+	---help---
+		数据宽度（位）。这是默认值，可以通过 I2S 接口更改
+
+config SAMV7_SSC0_RX
+	bool "启用 I2C 接收器"
+	default n
+	---help---
+		启用 I2S 接收逻辑
+
+if SAMV7_SSC0_RX
+
+choice
+	prompt "接收器时钟源"
+	default SAMV7_SSC0_RX_MCKDIV
+
+config SAMV7_SSC0_RX_RKINPUT
+	bool "RK 输入"
+	---help---
+		SSC 接收器时钟是 RK 输入引脚提供的外部时钟。采样率由外部时钟频率确定。
+
+config SAMV7_SSC0_RX_TXCLK
+	bool "发射器时钟"
+	---help---
+		SSC 接收器时钟是发射器时钟。RX 采样率与 TX 采样率相同。
+
+config SAMV7_SSC0_RX_MCKDIV
+	bool "MCK/2"
+	---help---
+		SSC 接收器时钟是 MCK/2，最多可分频 4095。必须提供所需的采样率。
+
+endchoice # 接收器时钟源
+
+if !SAMV7_SSC0_RX_RKINPUT
+choice
+	prompt "接收器输出时钟"
+	default SAMV7_SSC0_RX_RKOUTPUT_NONE
+
+config SAMV7_SSC0_RX_RKOUTPUT_NONE
+	bool "无"
+
+config SAMV7_SSC0_RX_RKOUTPUT_CONT
+	bool "连续"
+
+config SAMV7_SSC0_RX_RKOUTPUT_XFR
+	bool "仅在传输期间"
+
+endchoice # 接收器输出时钟
+endif # !SAMV7_SSC0_RX_RKINPUT
+
+config SAMV7_SSC0_RX_FSLEN
+	int "接收帧同步长度"
+	default 1
+	range 1 255
+	---help---
+		此设置确定接收帧同步信号的脉冲长度，以接收时钟周期为单位。
+
+config SAMV7_SSC0_RX_STTDLY
+	int "接收启动延迟长度"
+	default 0
+	range 0 255
+	---help---
+		此设置确定接收时钟周期内数据开始的脉冲长度。必须大于或等于 RX 帧同步长度。零表示无启动延迟。
+
+endif # SAMV7_SSC0_RX
+
+config SAMV7_SSC0_TX
+	bool "启用 I2S 发射器"
+	default n
+	---help---
+		启用 I2S 传输逻辑
+
+if SAMV7_SSC0_TX
+
+choice
+	prompt "发射器时钟源"
+	default SAMV7_SSC0_TX_MCKDIV
+
+config SAMV7_SSC0_TX_TKINPUT
+	bool "TK 输入"
+	---help---
+		SSC 发射器时钟是 TK 输入引脚提供的外部时钟。采样率由外部时钟频率确定。
+
+config SAMV7_SSC0_TX_RXCLK
+	bool "接收器时钟"
+	---help---
+		SSC 发射器时钟是接收器时钟。TX 采样率与 RX 采样率相同。
+
+config SAMV7_SSC0_TX_MCKDIV
+	bool "MCK/2"
+	---help---
+		SSC 发射器时钟是 MCK/2，最多可分频 4095。必须提供所需的采样率。
+
+endchoice # 发射器时钟源
+
+if !SAMV7_SSC0_TX_TKINPUT
+choice
+	prompt "发射器输出时钟"
+	default SAMV7_SSC0_TX_TKOUTPUT_NONE
+
+config SAMV7_SSC0_TX_TKOUTPUT_NONE
+	bool "无"
+
+config SAMV7_SSC0_TX_TKOUTPUT_CONT
+	bool "连续"
+
+config SAMV7_SSC0_TX_TKOUTPUT_XFR
+	bool "仅在传输期间"
+
+endchoice # 接收器输出时钟
+endif # !SAMV7_SSC0_TX_TKINPUT
+
+config SAMV7_SSC0_TX_FSLEN
+	int "发射帧同步长度"
+	default 1
+	range 0 255
+	---help---
+		此设置定义发射帧同步信号的长度，以发射时钟周期为单位。值为零禁用此功能。在这种情况下，TD 线在发射帧同步信号期间由默认值驱动。
+
+config SAMV7_SSC0_TX_STTDLY
+	int "发射启动延迟长度"
+	default 0
+	range 0 255
+	---help---
+		此设置确定发射时钟周期内数据开始的脉冲长度。必须大于或等于 RX 帧同步长度。零表示无启动延迟。
+
+endif # SAMV7_SSC0_TX
+
+config SAMV7_SSC0_MCKDIV_SAMPLERATE
+	int "采样率"
+	default 48000
+	depends on SAMV7_SSC0_RX_MCKDIV || SAMV7_SSC0_TX_MCKDIV
+	---help---
+		如果接收器或发射器时钟由 MCK/2 分频提供，则必须提供采样率。比特率将是采样率和数据宽度的乘积。SSC 驱动程序将确定最佳分频器以获得该比特率（最多 4095）。如果可以通过分频 MCK/2 实现比特率，则会发生编译时错误。
+
+config SAMV7_SSC0_LOOPBACK
+	bool "环回模式"
+	default n
+	depends on SAMV7_SSC0_TX && SAMV7_SSC0_RX
+	---help---
+		如果同时启用接收器和发射器，则 SSC 可以配置为环回模式。此设置选择 SSC 环回，并将导致在 SSC_RFMR 寄存器中设置 LOOP 位。在这种情况下，RD 连接到 TD，RF 连接到 TF，RK 连接到 TK。
+
+endif # SAMV7_SSC0
+
+if SAMV7_SSC1
+comment "SSC1 配置"
+
+config SAMV7_SSC1_DATALEN
+	int "数据宽度（位）"
+	default 16
+	---help---
+		数据宽度（位）。这是默认值，可以通过 I2S 接口更改
+
+config SAMV7_SSC1_RX
+	bool "启用 I2C 接收器"
+	default n
+	---help---
+		启用 I2S 接收逻辑
+
+if SAMV7_SSC1_RX
+
+choice
+	prompt "接收器时钟源"
+	default SAMV7_SSC1_RX_MCKDIV
+
+config SAMV7_SSC1_RX_RKINPUT
+	bool "RK 输入"
+	---help---
+		SSC 接收器时钟是 RK 输入引脚提供的外部时钟。采样率由外部时钟频率确定。
+
+config SAMV7_SSC1_RX_TXCLK
+	bool "发射器时钟"
+	---help---
+		SSC 接收器时钟是发射器时钟。RX 采样率与 TX 采样率相同。
+
+config SAMV7_SSC1_RX_MCKDIV
+	bool "MCK/2"
+	---help---
+		SSC 接收器时钟是 MCK/2，最多可分频 4095。必须提供所需的采样率。
+
+endchoice # 接收器时钟源
+
+if !SAMV7_SSC1_RX_RKINPUT
+choice
+	prompt "接收器输出时钟"
+	default SAMV7_SSC1_RX_RKOUTPUT_NONE
+
+config SAMV7_SSC1_RX_RKOUTPUT_NONE
+	bool "无"
+
+config SAMV7_SSC1_RX_RKOUTPUT_CONT
+	bool "连续"
+
+config SAMV7_SSC1_RX_RKOUTPUT_XFR
+	bool "仅在传输期间"
+
+endchoice # 接收器输出时钟
+endif # !SAMV7_SSC1_RX_RKINPUT
+
+config SAMV7_SSC1_RX_FSLEN
+	int "接收帧同步长度"
+	default 1
+	range 1 255
+	---help---
+		此设置确定接收帧同步信号的脉冲长度，以接收时钟周期为单位。
+
+config SAMV7_SSC1_RX_STTDLY
+	int "接收启动延迟长度"
+	default 0
+	range 0 255
+	---help---
+		此设置确定接收时钟周期内数据开始的脉冲长度。必须大于或等于 RX 帧同步长度。零表示无启动延迟。
+
+endif # SAMV7_SSC1_RX
+
+config SAMV7_SSC1_TX
+	bool "启用 I2S 发射器"
+	default n
+	---help---
+		启用 I2S 传输逻辑
+
+if SAMV7_SSC1_TX
+
+choice
+	prompt "发射器时钟源"
+	default SAMV7_SSC1_TX_MCKDIV
+
+config SAMV7_SSC1_TX_TKINPUT
+	bool "TK 输入"
+	---help---
+		SSC 发射器时钟是 TK 输入引脚提供的外部时钟。采样率由外部时钟频率确定。
+
+config SAMV7_SSC1_TX_RXCLK
+	bool "接收器时钟"
+	---help---
+		SSC 发射器时钟是接收器时钟。TX 采样率与 RX 采样率相同。
+
+config SAMV7_SSC1_TX_MCKDIV
+	bool "MCK/2"
+	---help---
+		SSC 发射器时钟是 MCK/2，最多可分频 4095。必须提供所需的采样率。
+
+endchoice # 发射器时钟源
+
+if !SAMV7_SSC1_TX_TKINPUT
+choice
+	prompt "发射器输出时钟"
+	default SAMV7_SSC1_TX_TKOUTPUT_NONE
+
+config SAMV7_SSC1_TX_TKOUTPUT_NONE
+	bool "无"
+
+config SAMV7_SSC1_TX_TKOUTPUT_CONT
+	bool "连续"
+
+config SAMV7_SSC1_TX_TKOUTPUT_XFR
+	bool "仅在传输期间"
+
+endchoice # 接收器输出时钟
+endif # !SAMV7_SSC1_TX_TKINPUT
+
+config SAMV7_SSC1_TX_FSLEN
+	int "发射帧同步长度"
+	default 1
+	range 0 255
+	---help---
+		此设置定义发射帧同步信号的长度，以发射时钟周期为单位。值为零禁用此功能。在这种情况下，TD 线在发射帧同步信号期间由默认值驱动。
+
+config SAMV7_SSC1_TX_STTDLY
+	int "发射启动延迟长度"
+	default 0
+	range 0 255
+	---help---
+		此设置确定发射时钟周期内数据开始的脉冲长度。必须大于或等于 RX 帧同步长度。零表示无启动延迟。
+
+endif # SAMV7_SSC1_TX
+
+config SAMV7_SSC1_MCKDIV_SAMPLERATE
+	int "采样率"
+	default 48000
+	depends on SAMV7_SSC1_RX_MCKDIV || SAMV7_SSC1_TX_MCKDIV
+	---help---
+		如果接收器或发射器时钟由 MCK/2 分频提供，则必须提供采样率。比特率将是采样率和数据宽度的乘积。SSC 驱动程序将确定最佳分频器以获得该比特率（最多 4095）。如果可以通过分频 MCK/2 实现比特率，则会发生编译时错误。
+
+config SAMV7_SSC1_LOOPBACK
+	bool "环回模式"
+	default n
+	depends on SAMV7_SSC1_TX && SAMV7_SSC1_RX
+	---help---
+		如果同时启用接收器和发射器，则 SSC 可以配置为环回模式。此设置选择 SSC 环回，并将导致在 SSC_RFMR 寄存器中设置 LOOP 位。在这种情况下，RD 连接到 TD，RF 连接到 TF，RK 连接到 TK。
+
+endif # SAMV7_SSC1
+
+config SAMV7_SSC_DMADEBUG
+	bool "SSC DMA 传输调试"
+	depends on DEBUG_FEATURES && DEBUG_DMA
+	default n
+	---help---
+		启用特殊调试工具分析 SSC DMA 数据传输。此逻辑尽可能非侵入性：在数据传输的关键点采样 DMA 寄存器，然后在传输结束时转储所有寄存器。
+
+config SAMV7_SSC_REGDEBUG
+	bool "SSC 寄存器级调试"
+	depends on DEBUG_I2S_INFO
+	default n
+	---help---
+		输出详细的寄存器级 SSC 设备调试信息。非常侵入性！还需要 CONFIG_DEBUG_I2S_INFO。
+
+config SAMV7_SSC_QDEBUG
+	bool "SSC 队列调试"
+	depends on DEBUG_I2S
+	default n
+	---help---
+		启用工具调试音频缓冲区队列逻辑。
+
+config SAMV7_SSC_DUMPBUFFERS
+	bool "转储缓冲区"
+	depends on DEBUG_I2S
+	default n
+	---help---
+		启用工具转储 TX 和 RX 缓冲区。
+
+endmenu # SSC 配置
+
+if SAMV7_HAVE_TC
+menu "定时器/计数器配置"
+
+if SAMV7_TC0
+
+config SAMV7_TC0_CLK0
+	bool "启用 TC0 通道 0 时钟输入引脚"
+	default n
+
+config SAMV7_TC0_TIOA0
+	bool "启用 TC0 通道 0 输出 A"
+	default n
+
+config SAMV7_TC0_TIOB0
+	bool "启用 TC0 通道 0 输出 B"
+	default n
+
+config SAMV7_TC0_CLK1
+	bool "启用 TC0 通道 1 时钟输入引脚"
+	default n
+
+config SAMV7_TC0_TIOA1
+	bool "启用 TC0 通道 1 输出 A"
+	default n
+
+config SAMV7_TC0_TIOB1
+	bool "启用 TC0 通道 1 输出 B"
+	default n
+
+config SAMV7_TC0_CLK2
+	bool "启用 TC0 通道 2 时钟输入引脚"
+	default n
+
+config SAMV7_TC0_TIOA2
+	bool "启用 TC0 通道 2 输出 A"
+	default n
+
+config SAMV7_TC0_TIOB2
+	bool "启用 TC0 通道 2 输出 B"
+	default n
+
+endif # SAMV7_TC0
+
+if SAMV7_TC1
+
+config SAMV7_TC1_CLK3
+	bool "启用 TC1 通道 3 时钟输入引脚"
+	default n
+
+config SAMV7_TC1_TIOA3
+	bool "启用 TC1 通道 3 输出 A"
+	default n
+
+config SAMV7_TC1_TIOB3
+	bool "启用 TC1 通道 3 输出 B"
+	default n
+
+config SAMV7_TC1_CLK4
+	bool "启用 TC1 通道 4 时钟输入引脚"
+	default n
+
+config SAMV7_TC1_TIOA4
+	bool "启用 TC1 通道 4 输出 A"
+	default n
+
+config SAMV7_TC1_TIOB4
+	bool "启用 TC1 通道 4 输出 B"
+	default n
+
+config SAMV7_TC1_CLK5
+	bool "启用 TC1 通道 5 时钟输入引脚"
+	default n
+
+config SAMV7_TC1_TIOA5
+	bool "启用 TC1 通道 5 输出 A"
+	default n
+
+config SAMV7_TC1_TIOB5
+	bool "启用 TC1 通道 5 输出 B"
+	default n
+
+endif # SAMV7_TC1
+
+if SAMV7_TC2
+
+config SAMV7_TC2_CLK6
+	bool "启用 TC2 通道 6 时钟输入引脚"
+	default n
+
+config SAMV7_TC2_TIOA6
+	bool "启用 TC2 通道 6 输出 A"
+	default n
+
+config SAMV7_TC2_TIOB6
+	bool "启用 TC2 通道 6 输出 B"
+	default n
+
+config SAMV7_TC2_CLK7
+	bool "启用 TC2 通道 7 时钟输入引脚"
+	default n
+
+config SAMV7_TC2_TIOA7
+	bool "启用 TC2 通道 7 输出 A"
+	default n
+
+config SAMV7_TC2_TIOB7
+	bool "启用 TC2 通道 7 输出 B"
+	default n
+
+config SAMV7_TC2_CLK8
+	bool "启用 TC2 通道 8 时钟输入引脚"
+	default n
+
+config SAMV7_TC2_TIOA8
+	bool "启用 TC2 通道 8 输出 A"
+	default n
+
+config SAMV7_TC2_TIOB8
+	bool "启用 TC2 通道 8 输出 B"
+	default n
+
+endif # SAMV7_TC2
+
+if SAMV7_TC3
+config SAMV7_TC3_CLK9
+	bool "启用 TC3 通道 9 时钟输入引脚"
+	default n
+
+config SAMV7_TC3_TIOA9
+	bool "启用 TC3 通道 9 输出 A"
+	default n
+
+config SAMV7_TC3_TIOB9
+	bool "启用 TC3 通道 9 输出 B"
+	default n
+
+config SAMV7_TC3_CLK10
+	bool "启用 TC3 通道 10 时钟输入引脚"
+	default n
+
+config SAMV7_TC3_TIOA10
+	bool "启用 TC3 通道 10 输出 A"
+	default n
+
+config SAMV7_TC3_TIOB10
+	bool "启用 TC3 通道 10 输出 B"
+	default n
+
+config SAMV7_TC3_CLK11
+	bool "启用 TC3 通道 11 时钟输入引脚"
+	default n
+
+config SAMV7_TC3_TIOA11
+	bool "启用 TC3 通道 11 输出 A"
+	default n
+
+config SAMV7_TC3_TIOB11
+	bool "启用 TC3 通道 11 输出 B"
+	default n
+
+endif # SAMV7_TC3
+
+config SAMV7_ONESHOT
+	bool "TC 单次包装器"
+	default SCHED_TICKLESS
+	---help---
+		启用一个包装器，围绕低级定时器/计数器功能，以支持单次定时器。
+
+config SAMV7_FREERUN
+	bool "TC 自由运行包装器"
+	default SCHED_TICKLESS
+	---help---
+		启用一个包装器，围绕低级定时器/计数器功能，以支持自由运行定时器。
+
+if SCHED_TICKLESS
+
+config SAMV7_TICKLESS_ONESHOT
+	int "无滴答单次定时器通道"
+	default 0
+	range 0 11
+	---help---
+		如果启用了无滴答 OS 功能，则必须分配一个时钟以提供 OS 所需的单次定时器。
+
+config SAMV7_TICKLESS_FREERUN
+	int "无滴答自由运行定时器通道"
+	default 1
+	range 0 11
+	---help---
+		如果启用了无滴答 OS 功能，则必须分配一个时钟以提供 OS 所需的自由运行定时器。
+
+endif
+
+config SAMV7_TC_DEBUG
+	bool "TC 调试"
+	depends on DEBUG_FEATURES
+	default n
+	---help---
+		输出高级定时器/计数器设备调试信息。还需要 CONFIG_DEBUG_FEATURES。如果此选项和 CONFIG_DEBUG_INFO 启用，则系统将被定时器调试输出淹没。如果禁用 CONFIG_DEBUG_INFO，则调试输出仅指示定时器相关错误何时发生。这种后者模式完全可用。
+
+config SAMV7_TC_REGDEBUG
+	bool "TC 寄存器级调试"
+	depends on DEBUG_TIMER_INFO
+	default n
+	---help---
+		输出详细的寄存器级定时器/计数器设备调试信息。非常侵入性！还需要 CONFIG_DEBUG_TIMER_INFO。
+
+endmenu # 定时器/计数器配置
+endif # SAMV7_HAVE_TC
+
+menu "DAC 设备驱动程序配置"
+	depends on SAMV7_DAC
+
+config SAMV7_DAC_PRESCAL
+	int "DAC MCK 预分频器"
+	default 7
+	range 0 15
+	---help---
+		定义预分频器（外设时钟到 DAC 时钟的比率）
+
+		 0 -> 2 个 DAC 时钟周期
+		 1 -> 3 个 DAC 时钟周期
+		 2 -> 4 个 DAC 时钟周期
+		 3 -> 5 个 DAC 时钟周期
+		 4 -> 6 个 DAC 时钟周期
+		 5 -> 7 个 DAC 时钟周期
+		 6 -> 8 个 DAC 时钟周期
+		 7 -> 9 个 DAC 时钟周期
+		 8 -> 10 个 DAC 时钟周期
+		 9 -> 11 个 DAC 时钟周期
+		10 -> 12 个 DAC 时钟周期
+		11 -> 13 个 DAC 时钟周期
+		12 -> 14 个 DAC 时钟周期
+		13 -> 15 个 DAC 时钟周期
+		14 -> 16 个 DAC 时钟周期
+		15 -> 17 个 DAC 时钟周期
+
+config SAMV7_DAC_TRIGGER
+	bool "DAC 触发模式"
+	default n
+	---help---
+		启用 DAC 触发模式
+
+if SAMV7_DAC_TRIGGER
+
+config SAMV7_DAC_TRIGGER_FREQUENCY
+	int "DAC 触发频率"
+	default 1000
+	---help---
+		定义 DAC 触发频率
+
+config SAMV7_DAC_TRIGGER_SELECT
+	int "DAC 触发源"
+	default 3
+	range 1 3
+	---help---
+		定义 DAC 触发源。目前仅支持 TC0、TC1、TC2 输出：
+
+		1 -> TC0
+		2 -> TC1
+		3 -> TC2
+
+endif # SAMV7_DAC_TRIGGER
+endmenu # DAC 设备驱动程序配置
+
+menu "HSMCI 设备驱动程序选项"
+	depends on SAMV7_HSMCI
+
+config SAMV7_HSMCI_SW_CARDDETECT
+	bool "MMC/SD 卡检测在 CD/DAT3 上为 SW"
+	depends on MMCSD_HAVE_CARDDETECT
+	default n
+	---help---
+		某些 SD 卡连接器没有单独的卡检测引脚。在这种情况下，卡检测必须在 CD/DAT3 数据线上进行。这意味着软件（即架构级驱动程序）必须负责引脚配置切换（在传输时将引脚设置为数据引脚，在数据线上没有操作时将其设置为中断卡检测引脚）。SAMv7 HSMCI 驱动程序提供这种 SD 卡检测方法。以下宏必须在 include/board.h 中定义：
+
+			GPIO_HSMCI0_CD - 检测引脚（与 CD/DAT3 相同，但带有 IRQ）
+			IRQ_HSMCI0_CD  - 引脚的 IRQ 号
+
+config SAMV7_HSMCI_DMA
+	bool "支持 DMA 数据传输"
+	default y
+	select SDIO_DMA
+	---help---
+		支持 DMA 数据传输。
+		启用 SD 卡 DMA 数据传输。这在大多数情况下是可选的。对于大多数用法，如果不使用 DMA，SD 访问将导致数据溢出。
+
+config SAMV7_HSMCI_RDPROOF
+	bool "启用读保护"
+	default n
+	---help---
+		启用读保护允许在读取访问期间停止 HSMCI 时钟，如果内部 FIFO 已满。这将保证数据完整性，而不是带宽。
+
+config SAMV7_HSMCI_WRPROOF
+	bool "启用写保护"
+	default n
+	---help---
+		启用写保护允许在写入访问期间停止 HSMCI 时钟，如果内部 FIFO 已满。这将保证数据完整性，而不是带宽。
+
+config SAMV7_HSMCI_UNALIGNED
+	bool "未对齐的 I/O 缓冲区"
+	default n
+	---help---
+		此选项启用额外的逻辑来处理读取和写入 SDIO 操作的未对齐缓冲区。通常不需要此支持，因为 HSCMI 驱动程序的功能类似于块驱动程序，例如，当与 FAT 文件系统一起使用时，仅传输对齐的数据块。
+
+		但在某些情况下，FAT 文件系统将直接读取到用户缓冲区中，然后需要严格的 32 位对齐。该条件是：当用户从扇区的开头读取并且至少读取一个完整的扇区时。
+
+		不推荐此选项。有更好的方法来处理未对齐的情况：
+
+			# CONFIG_SAMV7_HSMCI_UNALIGNED 未设置
+				如果未对齐，则返回 -EFAULT
+			CONFIG_FAT_DIRECT_RETRY=y
+				如果返回 -EFAULT，则使用对齐的扇区缓冲区重试。
+
+config SAMV7_HSMCI_XFRDEBUG
+	bool "HSMCI 传输调试"
+	depends on DEBUG_FS_INFO
+	default n
+	---help---
+		启用特殊调试工具分析 HSMCI 数据传输。此逻辑尽可能非侵入性：在数据传输的关键点采样 HSMCI 寄存器，然后在传输结束时转储所有寄存器。如果还启用了 DEBUG_DMA，则还将收集 DMA 寄存器。还需要 DEBUG_FS 和 CONFIG_DEBUG_INFO。
+
+config SAMV7_HSMCI_CMDDEBUG
+	bool "HSMCI 命令调试"
+	depends on DEBUG_FS_INFO
+	default n
+	---help---
+		启用特殊调试工具分析 HSMCI 命令。此逻辑尽可能非侵入性：在数据传输的关键点采样 HSMCI 寄存器，然后在传输结束时转储所有寄存器。如果还启用了 DEBUG_DMA，则还将收集 DMA 寄存器。还需要 DEBUG_FS 和 CONFIG_DEBUG_INFO。
+
+config SAMV7_HSMCI_REGDEBUG
+	bool "HSMCI 寄存器级调试"
+	depends on DEBUG_MEMCARD_INFO
+	default n
+	---help---
+		输出详细的寄存器级 HSCMI 设备调试信息。非常侵入性！还需要 DEBUG_MEMCARD_INFO。
+
+endmenu # HSMCI 设备驱动程序选项
+
+menu "EMAC 设备驱动程序选项"
+	depends on SAMV7_EMAC0
+
+config SAMV7_EMAC0_NRXBUFFERS
+	int "RX 缓冲区数量"
+	default 16
+	---help---
+		EMAC 缓冲区内存分段为 128 字节单位（不可配置）。此设置提供用于接收的 128 字节单位的数量。这也等于将分配的 RX 描述符的数量。选择的值必须是 2 的幂。
+
+		注意，默认值 16 对应的 RX 缓冲区总大小仅为 2KB。在繁忙的网络或具有大数据包 MTU 的情况下，这很容易超出。如果发生这种情况，您将看到“缓冲区不可用 (BNA)”接收错误。
+
+config SAMV7_EMAC0_NTXBUFFERS
+	int "TX 缓冲区数量"
+	default 8
+	---help---
+		EMAC 缓冲区内存分段为完整的以太网数据包（大小为 CONFIG_NET_BUFSIZE 字节）。此设置提供可以在传输中的此类数据包的数量。这也等于将分配的 TX 描述符的数量。
+
+config SAMV7_EMAC0_PHYADDR
+	int "PHY 地址"
+	default 1
+	---help---
+		板上 PHY 的 5 位地址。默认值：1
+
+config SAMV7_EMAC0_PHYINIT
+	bool "特定于板的 PHY 初始化"
+	default n
+	---help---
+		某些板需要在使用 PHY 之前对其进行专门初始化。这可能包括配置 GPIO、重置 PHY 等。如果在配置中定义了 SAMV7_EMAC0_PHYINIT，则板特定逻辑必须提供 sam_phyinitialize(); SAMV7 EMAC 驱动程序将在首次使用 PHY 之前调用此函数一次。
+
+choice
+	prompt "PHY 接口"
+	default SAMV7_EMAC0_MII
+
+config SAMV7_EMAC0_MII
+	bool "MII"
+	---help---
+		支持以太网 MII 接口（与 RMII 相比）。
+
+config SAMV7_EMAC0_RMII
+	bool "RMII"
+	depends on !ARCH_CHIP_SAM4E
+	---help---
+		支持以太网 RMII 接口（与 MII 相比）。
+
+endchoice # PHY 接口
+
+config SAMV7_EMAC0_CLAUSE45
+	bool "第 45 条 MII"
+	depends on SAMV7_EMAC0_MII
+	---help---
+		MDIO 最初在 IEEE RFC802.3 的第 22 条中定义。在原始规范中，单个 MDIO 接口能够访问 32 个不同 PHY 设备中的 32 个寄存器。为了满足 10 千兆以太网设备的扩展需求，第 45 条 802.3ae 规范提供了以下 MDIO 的补充：
+
+		- 能够访问 32 个端口上的 32 个设备中的 65,536 个寄存器
+		- 10 千兆以太网的间接地址寄存器访问的附加操作码和 ST 码
+		- 端到端故障信号
+		- 多个环回点
+		- 低电压电气规范
+
+		默认情况下，将支持第 22 条 PHY，除非选择此选项。
+
+config SAMV7_EMAC0_AUTONEG
+	bool "使用自动协商"
+	default y
+	---help---
+		使用 PHY 自动协商确定速度和模式
+
+config SAMV7_EMAC0_ETHFD
+	bool "全双工"
+	default n
+	depends on !SAMV7_EMAC0_AUTONEG
+	---help---
+		如果未定义 SAMV7_EMAC0_AUTONEG，则可以定义此选项以选择全双工模式。默认值：半双工
+
+config SAMV7_EMAC0_ETH100MBPS
+	bool "100 Mbps"
+	default n
+	depends on !SAMV7_EMAC0_AUTONEG
+	---help---
+		如果未定义 SAMV7_EMAC0_AUTONEG，则可以定义此选项以选择 100 MBps 速度。默认值：10 Mbps
+
+config SAMV7_EMAC0_PHYSR
+	int "PHY 状态寄存器地址（十进制）"
+	depends on SAMV7_EMAC0_AUTONEG
+	---help---
+		如果定义了 SAMV7_EMAC0_AUTONEG，则必须提供此选项。PHY 状态寄存器地址可能因 PHY 而异。此配置设置 PHY 状态寄存器的地址。
+
+config SAMV7_EMAC0_PHYSR_ALTCONFIG
+	bool "PHY 状态备用位布局"
+	default n
+	depends on SAMV7_EMAC0_AUTONEG
+	---help---
+		不同的 PHY 以不同的方式呈现速度和模式信息。有些将提供单独的速度和模式信息（这是默认设置）。这些 PHY 可能提供 10/100 Mbps 指示和单独的全/半双工指示。此选项选择替代表示，其中速度和模式信息组合在一起。这可能意味着，例如，10HD、100HD、10FD 和 100FD 的单独位。
+
+if SAMV7_EMAC0_AUTONEG
+if SAMV7_EMAC0_PHYSR_ALTCONFIG
+
+config SAMV7_EMAC0_PHYSR_ALTMODE
+	hex "PHY 模式掩码"
+	---help---
+		如果定义了 SAMV7_EMAC0_AUTONEG，则必须提供此选项。此选项提供用于隔离速度和全/半双工模式位的位掩码。
+
+config SAMV7_EMAC0_PHYSR_10HD
+	hex "10MBase-T 半双工值"
+	---help---
+		如果定义了 SAMV7_EMAC0_AUTONEG，则必须提供此选项。此选项提供表示 10Mbps 半双工设置的位掩码下的值。
+
+config SAMV7_EMAC0_PHYSR_100HD
+	hex "100Base-T 半双工值"
+	---help---
+		如果定义了 SAMV7_EMAC0_AUTONEG，则必须提供此选项。此选项提供表示 100Mbps 半双工设置的位掩码下的值。
+
+config SAMV7_EMAC0_PHYSR_10FD
+	hex "10Base-T 全双工值"
+	---help---
+		如果定义了 SAMV7_EMAC0_AUTONEG，则必须提供此选项。此选项提供表示 10Mbps 全双工设置的位掩码下的值。
+
+config SAMV7_EMAC0_PHYSR_100FD
+	hex "100Base-T 全双工值"
+	---help---
+		如果定义了 SAMV7_EMAC0_AUTONEG，则必须提供此选项。此选项提供表示 100Mbps 全双工设置的位掩码下的值。
+
+endif # SAMV7_EMAC0_PHYSR_ALTCONFIG
+if !SAMV7_EMAC0_PHYSR_ALTCONFIG
+
+config SAMV7_EMAC0_PHYSR_SPEED
+	hex "PHY 速度掩码"
+	---help---
+		如果定义了 SAMV7_EMAC0_AUTONEG，则必须提供此选项。此选项提供用于隔离 10 或 100MBps 速度指示的位掩码。
+
+config SAMV7_EMAC0_PHYSR_100MBPS
+	hex "PHY 100Mbps 速度值"
+	---help---
+		如果定义了 SAMV7_EMAC0_AUTONEG，则必须提供此选项。此选项提供表示 100MBps 速度的速度位的值。
+
+config SAMV7_EMAC0_PHYSR_MODE
+	hex "PHY 模式掩码"
+	---help---
+		如果定义了 SAMV7_EMAC0_AUTONEG，则必须提供此选项。此选项提供用于隔离全双工或半双工模式位的位掩码。
+
+config SAMV7_EMAC0_PHYSR_FULLDUPLEX
+	hex "PHY 全双工模式值"
+	---help---
+		如果定义了 SAMV7_EMAC0_AUTONEG，则必须提供此选项。此选项提供表示全双工模式的模式位的值。
+
+endif # !SAMV7_EMAC0_PHYSR_ALTCONFIG
+endif # SAMV7_EMAC0_AUTONEG
+
+# 这些适用于 EMAC0 和 EMAC1（但目前在 EMAC0 菜单中，因为目前还没有支持两个以太网 MAC 的 SAMV7 芯片
+
+config SAMV7_EMAC0_ISETH0
+	bool
+	default y
+
+config SAMV7_EMAC_PREALLOCATE
+	bool "预分配缓冲区"
+	default n
+	---help---
+		缓冲区和描述符可以从内存池中分配，也可以预分配到 .bss 中。此选项选择预分配的缓冲区内存。
+
+config SAMV7_EMAC_NBC
+	bool "禁用广播"
+	default n
+	---help---
+		选择禁用接收广播数据包。
+
+config SAMV7_EMAC_DEBUG
+	bool "强制 EMAC0/1 调试"
+	default n
+	depends on DEBUG_FEATURES && !DEBUG_NET
+	---help---
+		此选项将强制 EMAC 驱动程序的调试输出，即使未启用网络调试输出。这通常不是您想要做的事情，但如果您正在调试驱动程序并且不希望被其他网络相关的调试输出淹没，这很方便。
+
+config SAMV7_EMAC_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_NET_INFO
+	---help---
+		启用非常低级的寄存器访问调试。还需要 CONFIG_DEBUG_NET_INFO。
+
+endmenu # EMAC0 设备驱动程序选项
+
+menu "USB 高速设备控制器驱动程序 (DCD) 选项"
+	depends on SAMV7_USBDEVHS
+
+config SAMV7_USBDEVHS_LOWPOWER
+	bool "低功耗模式"
+	default n
+	---help---
+		USBHS 可以在两种模式下工作：
+
+		- 正常模式，其中可用高速、全速和低速。
+		- 低功耗模式，其中仅可用全速和低速。
+
+		此选项选择低功耗模式。要使用高速模式，必须禁用此选项并启用 USBDEV_DUALSPEED。
+
+config SAMV7_USBHS_SCATTERGATHER
+	bool
+	default n
+	depends on EXPERIMENTAL
+	---help---
+		尚不支持分散聚集 DMA
+
+config SAMV7_USBHS_NDTDS
+	int "USBHS DMA 传输描述符数量"
+	default 8
+	---help---
+		DMA 传输描述符在启动时分配在池中。此设置提供要分配的 DMA 传输描述符的数量。
+
+config SAMV7_USBHS_PREALLOCATE
+	bool "预分配 DMA 传输描述符"
+	default y
+	---help---
+		如果选择此选项，则 DMA 传输描述符将在 .bss 中预分配。否则，描述符将在启动时使用 kmm_malloc() 分配。如果在启动后有更大的内存池可用，这可能很重要。
+
+config SAMV7_USBHS_EP7DMA_WAR
+	bool "EP7 DMA 勘误表解决方法"
+	default n
+	---help---
+		通常 EP1..7 应该支持，但根据“Atmel-11296D-ATARM-SAM E70-Datasheet_19-Jan-16”中的勘误表，仅支持 EP1..6 的 DMA 传输。此选项禁止 EP7 上的 DMA。
+
+config SAMV7_USBHS_REGDEBUG
+	bool "启用低级 USBHS 寄存器调试"
+	default n
+	depends on DEBUG_USB_INFO
+
+endmenu # USB 高速设备控制器驱动程序 (DCD) 选项
+
+if SAMV7_MCAN
+
+config SAMV7_MCAN_QUEUE_MODE
+	bool "MCAN 队列模式（与 FIFO 模式相比）"
+	default n
+
+menu "MCAN 设备驱动程序选项"
+
+choice
+	prompt "MCAN 时钟源 (PCK5)"
+	default SAMV7_MCAN_CLKSRC_MCK
+
+config SAMV7_MCAN_CLKSRC_SLOW
+	bool "慢时钟"
+
+config SAMV7_MCAN_CLKSRC_MAIN
+	bool "主时钟"
+
+config SAMV7_MCAN_CLKSRC_PLLA
+	bool "PLLA 时钟"
+
+config SAMV7_MCAN_CLKSRC_UPLL
+	bool "UPLL 时钟"
+
+config SAMV7_MCAN_CLKSRC_MCK
+	bool "主时钟"
+
+endchoice # MCAN 时钟源
+
+config SAMV7_MCAN_CLKSRC_PRESCALER
+	int "MCAN 时钟预分频器"
+	default 1
+	range 1 1024
+	---help---
+		时间量子的频率通过分频输入频率来获得。此设置提供的预分频器/分频器范围为 1 到 1024。
+
+menu "MCAN0 设备驱动程序选项"
+	depends on SAMV7_MCAN0
+
+choice
+	prompt "MCAN0 模式"
+	default SAMV7_MCAN0_ISO11899_1
+
+config SAMV7_MCAN0_ISO11899_1
+	bool "ISO11898-1"
+	---help---
+		启用 ISO11898-1 模式
+
+config SAMV7_MCAN0_FD
+	bool "FD"
+	depends on CAN_FD
+	---help---
+		启用 FD 模式
+
+config SAMV7_MCAN0_FD_BSW
+	bool "FD 带快速位速率切换"
+	depends on CAN_FD
+	---help---
+		启用 FD 模式带快速位速率切换模式。
+
+endchoice # MCAN0 模式
+
+config SAMV7_MCAN0_LOOPBACK
+	bool "启用 MCAN0 环回模式"
+	default n
+	---help---
+		启用 MCAN0 本地环回模式以进行测试。
+
+config SAMV7_MCAN0_BITRATE
+	int "MCAN0 比特率"
+	default 500000
+	---help---
+		MCAN0 比特率，以位每秒为单位。如果定义了 SAMV7_MCAN0，则需要此选项。
+
+config SAMV7_MCAN0_PROPSEG
+	int "MCAN0 PropSeg"
+	default 2
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMV7_MCAN0_PHASESEG1
+	int "MCAN0 PhaseSeg1"
+	default 9
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMV7_MCAN0_PHASESEG2
+	int "MCAN0 PhaseSeg2"
+	default 1
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMV7_MCAN0_FSJW
+	int "MCAN0 同步跳宽"
+	default 2
+	range 1 5
+	---help---
+		同步跳的持续时间为 Tcan_clk x FSJW。
+
+config SAMV7_MCAN0_FBITRATE
+	int "MCAN0 快速比特率"
+	default 2000000
+	---help---
+		MCAN0 比特率，以位每秒为单位。如果定义了 SAMV7_MCAN0，则需要此选项。
+
+config SAMV7_MCAN0_FPROPSEG
+	int "MCAN0 快速 PropSeg"
+	default 2
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMV7_MCAN0_FPHASESEG1
+	int "MCAN0 快速 PhaseSeg1"
+	default 9
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMV7_MCAN0_FPHASESEG2
+	int "MCAN0 快速 PhaseSeg2"
+	default 1
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMV7_MCAN0_FFSJW
+	int "MCAN0 快速同步跳宽"
+	default 2
+	range 1 5
+	---help---
+		同步跳的持续时间为 Tcan_clk x FSJW。
+
+config SAMV7_MCAN0_NSTDFILTERS
+	int "MCAN0 标准滤波器数量"
+	default 8
+	range 0 128
+	---help---
+		标准消息 ID 滤波器的数量。
+
+config SAMV7_MCAN0_NEXTFILTERS
+	int "MCAN0 扩展滤波器数量"
+	default 8
+	range 0 64
+	depends on CAN_EXTID
+	---help---
+		扩展消息 ID 滤波器的数量。
+
+choice
+	prompt "MCAN0 RX FIFO0 元素大小"
+	default SAMV7_MCAN0_RXFIFO0_8BYTES
+
+config SAMV7_MCAN0_RXFIFO0_8BYTES
+	bool "8 字节"
+
+config SAMV7_MCAN0_RXFIFO0_12BYTES
+	bool "12 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXFIFO0_16BYTES
+	bool "16 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXFIFO0_20BYTES
+	bool "20 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXFIFO0_24BYTES
+	bool "24 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXFIFO0_32BYTES
+	bool "32 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXFIFO0_48BYTES
+	bool "48 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXFIFO0_64BYTES
+	bool "64 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+endchoice # MCAN0 RX 缓冲区元素大小
+
+config SAMV7_MCAN0_RXFIFO0_SIZE
+	int "MCAN0 RX FIFO0 大小"
+	default 8
+	range 1 64
+	---help---
+		接收 FIFO 0 元素的数量。零禁用 FIFO 0。
+
+choice
+	prompt "MCAN0 RX FIFO1 元素大小"
+	default SAMV7_MCAN0_RXFIFO1_8BYTES
+
+config SAMV7_MCAN0_RXFIFO1_8BYTES
+	bool "8 字节"
+
+config SAMV7_MCAN0_RXFIFO1_12BYTES
+	bool "12 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXFIFO1_16BYTES
+	bool "16 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXFIFO1_20BYTES
+	bool "20 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXFIFO1_24BYTES
+	bool "24 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXFIFO1_32BYTES
+	bool "32 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXFIFO1_48BYTES
+	bool "48 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXFIFO1_64BYTES
+	bool "64 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+endchoice # MCAN0 RX 缓冲区元素大小
+
+config SAMV7_MCAN0_RXFIFO1_SIZE
+	int "MCAN0 RX FIFO1 大小"
+	default 4
+	range 1 64
+	---help---
+		MCAN0 的接收 FIFO 1 元素数量。零禁用 FIFO 1。
+
+choice
+	prompt "MCAN0 RX 缓冲区元素大小"
+	default SAMV7_MCAN0_RXBUFFER_8BYTES
+
+config SAMV7_MCAN0_RXBUFFER_8BYTES
+	bool "8 字节"
+
+config SAMV7_MCAN0_RXBUFFER_12BYTES
+	bool "12 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXBUFFER_16BYTES
+	bool "16 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXBUFFER_20BYTES
+	bool "20 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXBUFFER_24BYTES
+	bool "24 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXBUFFER_32BYTES
+	bool "32 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXBUFFER_48BYTES
+	bool "48 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_RXBUFFER_64BYTES
+	bool "64 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+endchoice # MCAN0 RX 缓冲区元素大小
+
+config SAMV7_MCAN0_DEDICATED_RXBUFFER_SIZE
+	int "MCAN0 专用 RX 缓冲区大小"
+	default 0
+	range 0 64
+	depends on EXPERIMENTAL
+	---help---
+		MCAN0 的专用 RX 缓冲区元素数量。
+
+		注意：当前 MCAN 设计中不使用专用 RX 缓冲区。
+
+choice
+	prompt "MCAN0 TX 缓冲区元素大小"
+	default SAMV7_MCAN0_TXBUFFER_8BYTES
+
+config SAMV7_MCAN0_TXBUFFER_8BYTES
+	bool "8 字节"
+
+config SAMV7_MCAN0_TXBUFFER_12BYTES
+	bool "12 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_TXBUFFER_16BYTES
+	bool "16 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_TXBUFFER_20BYTES
+	bool "20 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_TXBUFFER_24BYTES
+	bool "24 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_TXBUFFER_32BYTES
+	bool "32 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_TXBUFFER_48BYTES
+	bool "48 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+config SAMV7_MCAN0_TXBUFFER_64BYTES
+	bool "64 字节"
+	depends on SAMV7_MCAN0_FD || SAMV7_MCAN0_FD_BSW
+
+endchoice # MCAN0 TX 缓冲区元素大小
+
+config SAMV7_MCAN0_DEDICATED_TXBUFFER_SIZE
+	int "MCAN0 专用 TX 缓冲区大小"
+	default 0
+	range 0 32
+	depends on EXPERIMENTAL
+	---help---
+		MCAN0 的专用 TX 缓冲区元素数量。
+
+		注意：当前 MCAN 设计中不使用专用 TX 缓冲区。
+
+config SAMV7_MCAN0_TXFIFOQ_SIZE
+	int "MCAN0 TX FIFO 队列大小"
+	default 4
+	range 1 32
+	---help---
+		MCAN0 的专用 TX 缓冲区元素数量。
+
+config SAMV7_MCAN0_TXEVENTFIFO_SIZE
+	int "MCAN0 TX 事件 FIFO 大小"
+	default 0
+	range 0 32
+	depends on EXPERIMENTAL
+	---help---
+		MCAN0 的 TX 事件 FIFO 元素数量。零禁用 TX 事件 FIFO。
+
+endmenu # MCAN0 设备驱动程序选项
+
+menu "MCAN1 设备驱动程序选项"
+	depends on SAMV7_MCAN1
+
+choice
+	prompt "MCAN1 模式"
+	default SAMV7_MCAN1_ISO11899_1
+
+config SAMV7_MCAN1_ISO11899_1
+	bool "ISO11898-1"
+	---help---
+		启用 ISO11898-1 模式
+
+config SAMV7_MCAN1_FD
+	bool "FD"
+	depends on CAN_FD
+	---help---
+		启用 FD 模式
+
+config SAMV7_MCAN1_FD_BSW
+	bool "FD 带快速位速率切换"
+	depends on CAN_FD
+	---help---
+		启用 FD 模式带快速位速率切换模式。
+
+endchoice # MCAN0 模式
+
+config SAMV7_MCAN1_LOOPBACK
+	bool "启用 MCAN1 环回模式"
+	default n
+	---help---
+		启用 MCAN1 本地环回模式以进行测试。
+
+config SAMV7_MCAN1_BITRATE
+	int "MCAN1 比特率"
+	default 500000
+	---help---
+		MCAN1 比特率，以位每秒为单位。如果定义了 SAMV7_MCAN1，则需要此选项。
+
+config SAMV7_MCAN1_PROPSEG
+	int "MCAN1 PropSeg"
+	default 2
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMV7_MCAN1_PHASESEG1
+	int "MCAN1 PhaseSeg1"
+	default 9
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMV7_MCAN1_PHASESEG2
+	int "MCAN1 PhaseSeg2"
+	default 1
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMV7_MCAN1_FSJW
+	int "MCAN1 同步跳宽"
+	default 2
+	range 1 5
+	---help---
+		同步跳的持续时间为 Tcan_clk x FSJW。
+
+config SAMV7_MCAN1_FBITRATE
+	int "MCAN1 快速比特率"
+	default 2000000
+	---help---
+		MCAN1 比特率，以位每秒为单位。如果定义了 SAMV7_MCAN1，则需要此选项。
+
+config SAMV7_MCAN1_FPROPSEG
+	int "MCAN1 快速 PropSeg"
+	default 2
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMV7_MCAN1_FPHASESEG1
+	int "MCAN1 快速 PhaseSeg1"
+	default 9
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMV7_MCAN1_FPHASESEG2
+	int "MCAN1 快速 PhaseSeg2"
+	default 1
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMV7_MCAN1_FFSJW
+	int "MCAN1 快速同步跳宽"
+	default 2
+	range 1 5
+	---help---
+		同步跳的持续时间为 Tcan_clk x FSJW。
+
+config SAMV7_MCAN1_NSTDFILTERS
+	int "MCAN1 标准滤波器数量"
+	default 8
+	range 0 128
+	---help---
+		标准消息 ID 滤波器的数量。
+
+config SAMV7_MCAN1_NEXTFILTERS
+	int "MCAN1 扩展滤波器数量"
+	default 8
+	range 0 64
+	depends on CAN_EXTID
+	---help---
+		扩展消息 ID 滤波器的数量。
+
+choice
+	prompt "MCAN1 RX FIFO0 元素大小"
+	default SAMV7_MCAN1_RXFIFO0_8BYTES
+
+config SAMV7_MCAN1_RXFIFO0_8BYTES
+	bool "8 字节"
+
+config SAMV7_MCAN1_RXFIFO0_12BYTES
+	bool "12 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXFIFO0_16BYTES
+	bool "16 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXFIFO0_20BYTES
+	bool "20 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXFIFO0_24BYTES
+	bool "24 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXFIFO0_32BYTES
+	bool "32 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXFIFO0_48BYTES
+	bool "48 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXFIFO0_64BYTES
+	bool "64 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+endchoice # MCAN1 RX 缓冲区元素大小
+
+config SAMV7_MCAN1_RXFIFO0_SIZE
+	int "MCAN1 RX FIFO0 大小"
+	default 8
+	range 1 64
+	---help---
+		接收 FIFO 0 元素的数量。零禁用 FIFO 0。
+
+choice
+	prompt "MCAN1 RX FIFO1 元素大小"
+	default SAMV7_MCAN1_RXFIFO1_8BYTES
+
+config SAMV7_MCAN1_RXFIFO1_8BYTES
+	bool "8 字节"
+
+config SAMV7_MCAN1_RXFIFO1_12BYTES
+	bool "12 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXFIFO1_16BYTES
+	bool "16 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXFIFO1_20BYTES
+	bool "20 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXFIFO1_24BYTES
+	bool "24 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXFIFO1_32BYTES
+	bool "32 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXFIFO1_48BYTES
+	bool "48 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXFIFO1_64BYTES
+	bool "64 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+endchoice # MCAN1 RX 缓冲区元素大小
+
+config SAMV7_MCAN1_RXFIFO1_SIZE
+	int "MCAN1 RX FIFO1 大小"
+	default 4
+	range 1 64
+	---help---
+		MCAN1 的接收 FIFO 1 元素数量。零禁用 FIFO 1。
+
+choice
+	prompt "MCAN1 RX 缓冲区元素大小"
+	default SAMV7_MCAN1_RXBUFFER_8BYTES
+
+config SAMV7_MCAN1_RXBUFFER_8BYTES
+	bool "8 字节"
+
+config SAMV7_MCAN1_RXBUFFER_12BYTES
+	bool "12 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXBUFFER_16BYTES
+	bool "16 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXBUFFER_20BYTES
+	bool "20 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXBUFFER_24BYTES
+	bool "24 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXBUFFER_32BYTES
+	bool "32 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXBUFFER_48BYTES
+	bool "48 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_RXBUFFER_64BYTES
+	bool "64 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+endchoice # MCAN1 RX 缓冲区元素大小
+
+config SAMV7_MCAN1_DEDICATED_RXBUFFER_SIZE
+	int "MCAN1 专用 RX 缓冲区大小"
+	default 0
+	range 0 64
+	depends on EXPERIMENTAL
+	---help---
+		MCAN1 的专用 RX 缓冲区元素数量。
+
+		注意：当前 MCAN 设计中不使用专用 RX 缓冲区。
+
+choice
+	prompt "MCAN1 TX 缓冲区元素大小"
+	default SAMV7_MCAN1_TXBUFFER_8BYTES
+
+config SAMV7_MCAN1_TXBUFFER_8BYTES
+	bool "8 字节"
+
+config SAMV7_MCAN1_TXBUFFER_12BYTES
+	bool "12 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_TXBUFFER_16BYTES
+	bool "16 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_TXBUFFER_20BYTES
+	bool "20 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_TXBUFFER_24BYTES
+	bool "24 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_TXBUFFER_32BYTES
+	bool "32 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_TXBUFFER_48BYTES
+	bool "48 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+config SAMV7_MCAN1_TXBUFFER_64BYTES
+	bool "64 字节"
+	depends on SAMV7_MCAN1_FD || SAMV7_MCAN1_FD_BSW
+
+endchoice # MCAN1 TX 缓冲区元素大小
+
+config SAMV7_MCAN1_TXEVENTFIFO_SIZE
+	int "MCAN1 TX 事件 FIFO 大小"
+	default 0
+	range 0 32
+	depends on EXPERIMENTAL
+	---help---
+		MCAN1 的 TX 事件 FIFO 元素数量。零禁用 TX 事件 FIFO。
+
+config SAMV7_MCAN1_DEDICATED_TXBUFFER_SIZE
+	int "MCAN1 专用 TX 缓冲区大小"
+	default 0
+	range 0 32
+	depends on EXPERIMENTAL
+	---help---
+		MCAN1 的专用 TX 缓冲区元素数量。
+
+		注意：当前 MCAN 设计中不使用专用 TX 缓冲区。
+
+config SAMV7_MCAN1_TXFIFOQ_SIZE
+	int "MCAN1 TX FIFO 队列"
+	default 4
+	range 1 32
+	---help---
+		MCAN1 的专用 TX 缓冲区元素数量。
+
+endmenu # MCAN1 设备驱动程序选项
+
+config SAMV7_MCAN_REGDEBUG
+	bool "CAN 寄存器级调试"
+	depends on DEBUG_CAN_INFO
+	default n
+	---help---
+		输出详细的寄存器级 CAN 设备调试信息。还需要 CONFIG_DEBUG_CAN_INFO。
+
+endmenu # CAN 设备驱动程序选项
+endif # SAMV7_MCAN
+
+menu "QEncoder 驱动程序"
+	depends on SENSORS_QENCODER
+	depends on SAMV7_HAVE_TC
+
+config SAMV7_TC0_QE
+	bool "TC0"
+	default n
+	depends on SAMV7_TC0
+	select SAMV7_QENCODER
+	select SAMV7_TC0_TIOA0
+	select SAMV7_TC0_TIOB0
+	---help---
+		保留 TC0 供 QEncoder 使用。
+
+config SAMV7_TC1_QE
+	bool "TC1"
+	default n
+	depends on SAMV7_TC1
+	select SAMV7_QENCODER
+	select SAMV7_TC1_TIOA3
+	select SAMV7_TC1_TIOB3
+	---help---
+		保留 TC1 供 QEncoder 使用。
+
+config SAMV7_TC2_QE
+	bool "TC2"
+	default n
+	depends on SAMV7_TC2
+	select SAMV7_QENCODER
+	select SAMV7_TC2_TIOA6
+	select SAMV7_TC2_TIOB6
+	---help---
+		保留 TC2 供 QEncoder 使用。
+
+config SAMV7_TC3_QE
+	bool "TC3"
+	default n
+	depends on SAMV7_TC3
+	select SAMV7_QENCODER
+	select SAMV7_TC3_TIOA9
+	select SAMV7_TC3_TIOB9
+	---help---
+		保留 TC3 供 QEncoder 使用。
+
+config SAMV7_QENCODER_ENABLE_GETINDEX
+	bool "支持 ioctl GETINDEX 调用"
+	default n
+	---help---
+		索引信号不会重置内部计数器。
+		但是，每次命中索引时，捕获 A 和 B 寄存器
+		用于保存计数器的值，而不是
+		重置它。
+
+		这为 GETINDEX ioctl 调用提供支持
+		使用 qe_index_s 结构。驱动程序计数器的 16 到 32 位扩展
+		也完成了。
+
+config SAMV7_QENCODER_FILTER
+	bool "在 SAMV7 QEncoder 输入上启用滤波"
+	default y
+
+endmenu
+
+endif # ARCH_CHIP_SAMV7

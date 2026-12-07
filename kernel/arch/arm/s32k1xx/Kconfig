@@ -1,0 +1,944 @@
+if ARCH_CHIP_S32K1XX
+
+# 芯片选择
+
+choice
+	prompt "S32K1XX 芯片选择"
+	default ARCH_CHIP_S32K146
+
+config ARCH_CHIP_S32K116
+	bool "S32K116"
+	select ARCH_CHIP_S32K11X
+	---help---
+		Cortex-M0+，128Kb FLASH，17Kb RAM 包括 2Kb FlexRAM
+
+config ARCH_CHIP_S32K118
+	bool "S32K118"
+	select ARCH_CHIP_S32K11X
+	select S32K1XX_HAVE_LPSPI1
+	---help---
+		Cortex-M0+，256Kb FLASH，25Kb RAM 包括 2Kb FlexRAM
+
+config ARCH_CHIP_S32K142
+	bool "S32K142"
+	select ARCH_CHIP_S32K14X
+	select S32K1XX_HAVE_FLEXCAN1
+	---help---
+		Cortex-M4F，256Kb FLASH，32Kb RAM 包括 4Kb FlexRAM
+
+config ARCH_CHIP_S32K144
+	bool "S32K144"
+	select ARCH_CHIP_S32K14X
+	select S32K1XX_HAVE_LPSPI2
+	select S32K1XX_HAVE_FLEXCAN1
+	select S32K1XX_HAVE_FLEXCAN2
+	---help---
+		Cortex-M4F，512Kb FLASH，64Kb RAM 包括 4Kb FlexRAM
+
+config ARCH_CHIP_S32K146
+	bool "S32K146"
+	select ARCH_CHIP_S32K14X
+	select S32K1XX_HAVE_FTM4
+	select S32K1XX_HAVE_FTM5
+	select S32K1XX_HAVE_LPSPI2
+	select S32K1XX_HAVE_FLEXCAN1
+	select S32K1XX_HAVE_FLEXCAN2
+	---help---
+		Cortex-M4F，1Mb FLASH，128Kb RAM 包括 4Kb FlexRAM
+
+config ARCH_CHIP_S32K148
+	bool "S32K148"
+	select ARCH_CHIP_S32K14X
+	select S32K1XX_HAVE_ENET
+	select S32K1XX_HAVE_FTM4
+	select S32K1XX_HAVE_FTM5
+	select S32K1XX_HAVE_FTM6
+	select S32K1XX_HAVE_FTM7
+	select S32K1XX_HAVE_LPI2C1
+	select S32K1XX_HAVE_LPSPI2
+	select S32K1XX_HAVE_SAI
+	select S32K1XX_HAVE_FLEXCAN1
+	select S32K1XX_HAVE_FLEXCAN2
+	---help---
+		Cortex-M4F，2Mb FLASH，256Kb RAM 包括 4Kb FlexRAM
+
+endchoice # S32K1XX 芯片选择
+
+# 芯片系列
+
+config ARCH_CHIP_S32K11X
+	bool
+	select ARCH_CORTEXM0
+	select S32K1XX_HAVE_FIRC_CMU
+
+config ARCH_CHIP_S32K14X
+	bool
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_FETCHADD
+	select S32K1XX_HAVE_EWM
+	select S32K1XX_HAVE_FTM2
+	select S32K1XX_HAVE_FTM3
+	select S32K1XX_HAVE_SPLL
+	select S32K1XX_HAVE_HSRUN
+	select S32K1XX_HAVE_LMEM
+	select S32K1XX_HAVE_LPSPI1
+
+# 芯片功能
+
+config S32K1XX_HAVE_ENET
+	bool
+	default n
+	select ARCH_HAVE_PHY
+	select ARCH_PHY_INTERRUPT
+	select ARCH_HAVE_NETDEV_STATISTICS
+
+config S32K1XX_HAVE_EWM
+	bool
+	default n
+
+config S32K1XX_HAVE_FIRC_CMU
+	bool
+	default n
+
+config S32K1XX_HAVE_FTM2
+	bool
+	default n
+
+config S32K1XX_HAVE_FTM3
+	bool
+	default n
+
+config S32K1XX_HAVE_FTM4
+	bool
+	default n
+
+config S32K1XX_HAVE_FTM5
+	bool
+	default n
+
+config S32K1XX_HAVE_FTM6
+	bool
+	default n
+
+config S32K1XX_HAVE_FTM7
+	bool
+	default n
+
+config S32K1XX_HAVE_HSRUN
+	bool
+	default n
+
+config S32K1XX_HAVE_LMEM
+	bool
+	default n
+
+config S32K1XX_HAVE_LPI2C1
+	bool
+	default n
+
+config S32K1XX_HAVE_LPSPI1
+	bool
+	default n
+
+config S32K1XX_HAVE_LPSPI2
+	bool
+	default n
+
+config S32K1XX_HAVE_FLEXCAN1
+	bool
+	default n
+
+config S32K1XX_HAVE_FLEXCAN2
+	bool
+	default n
+
+config S32K1XX_HAVE_QSPI
+	bool
+	default n
+
+config S32K1XX_HAVE_SAI
+	bool
+	default n
+
+config S32K1XX_HAVE_SPLL
+	bool
+	default n
+
+# 外设组选择
+
+config S32K1XX_FTM
+	bool
+	default n
+
+config S32K1XX_LPUART
+	bool
+	default n
+
+config S32K1XX_LPI2C
+	bool
+	default n
+
+config S32K1XX_LPSPI
+	bool
+	default n
+
+config S32K1XX_FLEXCAN
+	bool
+	select NET_CAN_HAVE_CANFD
+	default n
+
+# 外设选择
+
+menu "S32K1XX 外设选择"
+
+config S32K1XX_EDMA
+	bool "eDMA"
+	default n
+	select ARCH_DMA
+
+config S32K1XX_ENET
+	bool "以太网"
+	default n
+	depends on S32K1XX_HAVE_ENET
+
+config S32K1XX_FLEXCAN0
+	bool "FLEXCAN0"
+	select S32K1XX_FLEXCAN
+	select NET_CAN_HAVE_TX_DEADLINE
+	default n
+
+config S32K1XX_FLEXCAN1
+	bool "FLEXCAN1"
+	select S32K1XX_FLEXCAN
+	select NET_CAN_HAVE_TX_DEADLINE
+	default n
+	depends on S32K1XX_HAVE_FLEXCAN1
+
+config S32K1XX_FLEXCAN2
+	bool "FLEXCAN2"
+	select S32K1XX_FLEXCAN
+	select NET_CAN_HAVE_TX_DEADLINE
+	default n
+	depends on S32K1XX_HAVE_FLEXCAN2
+
+config S32K1XX_FLEXIO_I2C
+	bool "FlexIO I2C (仿真 I2C)"
+	default n
+
+config S32K1XX_FTM0
+	bool "FTM0"
+	default n
+	select S32K1XX_FTM
+
+config S32K1XX_FTM1
+	bool "FTM1"
+	default n
+	select S32K1XX_FTM
+
+config S32K1XX_FTM2
+	bool "FTM2"
+	default n
+	select S32K1XX_FTM
+	depends on S32K1XX_HAVE_FTM2
+
+config S32K1XX_FTM3
+	bool "FTM3"
+	default n
+	select S32K1XX_FTM
+	depends on S32K1XX_HAVE_FTM3
+
+config S32K1XX_FTM4
+	bool "FTM4"
+	default n
+	select S32K1XX_FTM
+	depends on S32K1XX_HAVE_FTM4
+
+config S32K1XX_FTM5
+	bool "FTM5"
+	default n
+	select S32K1XX_FTM
+	depends on S32K1XX_HAVE_FTM5
+
+config S32K1XX_FTM6
+	bool "FTM6"
+	default n
+	select S32K1XX_FTM
+	depends on S32K1XX_HAVE_FTM6
+
+config S32K1XX_FTM7
+	bool "FTM7"
+	default n
+	select S32K1XX_FTM
+	depends on S32K1XX_HAVE_FTM7
+
+config S32K1XX_LPI2C0
+	bool "LPI2C0"
+	default n
+	select S32K1XX_LPI2C
+
+config S32K1XX_LPI2C1
+	bool "LPI2C1"
+	default n
+	select S32K1XX_LPI2C
+	depends on S32K1XX_HAVE_LPI2C1
+
+config S32K1XX_LPSPI0
+	bool "LPSPI0"
+	default n
+	select S32K1XX_LPSPI
+	select SPI
+
+config S32K1XX_LPSPI1
+	bool "LPSPI1"
+	default n
+	select S32K1XX_LPSPI
+	select SPI
+	depends on S32K1XX_HAVE_LPSPI1
+
+config S32K1XX_LPSPI2
+	bool "LPSPI2"
+	default n
+	select S32K1XX_LPSPI
+	select SPI
+	depends on S32K1XX_HAVE_LPSPI2
+
+config S32K1XX_LPUART0
+	bool "LPUART0"
+	default n
+	select S32K1XX_LPUART
+	select LPUART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config S32K1XX_LPUART1
+	bool "LPUART1"
+	default n
+	select S32K1XX_LPUART
+	select LPUART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config S32K1XX_LPUART2
+	bool "LPUART2"
+	default n
+	select S32K1XX_LPUART
+	select LPUART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config S32K1XX_RTC
+	bool "RTC"
+	default n
+
+config S32K1XX_PROGMEM
+	bool "PROGMEM"
+	default n
+	select ARCH_HAVE_PROGMEM
+	depends on (ARCH_CHIP_S32K11X || (ARCH_CHIP_S32K14X && !ARCH_CHIP_S32K148) )
+	---help---
+		使用 FlexNVM 32/64 KB 的 d-flash 内存作为
+		内存技术设备 (MTD)。
+
+config S32K1XX_EEEPROM
+	bool "仿真 EEPROM"
+	default n
+	---help---
+		启用仿真 EEPROM 功能，该功能使用 FlexRAM 和 FlexNVM
+		内存来仿真非易失性内存。EEEPROM 将注册为 ramdisk 块设备
+
+endmenu # S32K1XX 外设选择
+
+menu "S32K1xx 复位控制模块 (RCM)"
+
+config S32K1XX_RESETCAUSE_PROCFS
+	bool "S32K1XX MCU 复位原因 PROCFS 条目"
+	default n
+	depends on !DISABLE_MOUNTPOINT && FS_PROCFS && FS_PROCFS_REGISTER
+
+endmenu # S32K1XX 复位控制模块 (RCM)
+
+menu "S32K1XX FTM PWM 配置"
+	depends on S32K1XX_FTM
+
+config S32K1XX_FTM0_PWM
+	bool "FTM0 PWM"
+	default n
+	depends on S32K1XX_FTM0
+
+config S32K1XX_FTM0_CHANNEL
+	int "FTM0 PWM 输出通道"
+	default 0
+	range 0 7
+	depends on S32K1XX_FTM0_PWM
+
+config S32K1XX_FTM1_PWM
+	bool "FTM1 PWM"
+	default n
+	depends on S32K1XX_FTM1
+
+config S32K1XX_FTM1_CHANNEL
+	int "FTM1 PWM 输出通道"
+	default 0
+	range 0 7
+	depends on S32K1XX_FTM1_PWM
+
+config S32K1XX_FTM2_PWM
+	bool "FTM2 PWM"
+	default n
+	depends on S32K1XX_FTM2
+
+config S32K1XX_FTM2_CHANNEL
+	int "FTM2 PWM 输出通道"
+	default 0
+	range 0 7
+	depends on S32K1XX_FTM2_PWM
+
+config S32K1XX_FTM3_PWM
+	bool "FTM3 PWM"
+	default n
+	depends on S32K1XX_FTM3
+
+config S32K1XX_FTM3_CHANNEL
+	int "FTM3 PWM 输出通道"
+	default 0
+	range 0 7
+	depends on S32K1XX_FTM3_PWM
+
+config S32K1XX_FTM4_PWM
+	bool "FTM4 PWM"
+	default n
+	depends on S32K1XX_FTM4
+
+config S32K1XX_FTM4_CHANNEL
+	int "FTM4 PWM 输出通道"
+	default 0
+	range 0 7
+	depends on S32K1XX_FTM4_PWM
+
+config S32K1XX_FTM5_PWM
+	bool "FTM5 PWM"
+	default n
+	depends on S32K1XX_FTM5
+
+config S32K1XX_FTM5_CHANNEL
+	int "FTM5 PWM 输出通道"
+	default 0
+	range 0 7
+	depends on S32K1XX_FTM5_PWM
+
+config S32K1XX_FTM6_PWM
+	bool "FTM6 PWM"
+	default n
+	depends on S32K1XX_FTM6
+
+config S32K1XX_FTM6_CHANNEL
+	int "FTM6 PWM 输出通道"
+	default 0
+	range 0 7
+	depends on S32K1XX_FTM6_PWM
+
+config S32K1XX_FTM7_PWM
+	bool "FTM7 PWM"
+	default n
+	depends on S32K1XX_FTM7
+
+config S32K1XX_FTM7_CHANNEL
+	int "FTM7 PWM 输出通道"
+	default 0
+	range 0 7
+	depends on S32K1XX_FTM7_PWM
+
+endmenu # S32K1XX FTM PWM 配置
+
+config S32K1XX_WDT_DISABLE
+	bool "复位时禁用看门狗"
+	default y
+
+menu "S32K1xx GPIO 中断配置"
+
+config S32K1XX_GPIOIRQ
+	bool "GPIO 引脚中断"
+	---help---
+		启用对中断 GPIO 引脚的支持
+
+if S32K1XX_GPIOIRQ
+
+config S32K1XX_PORTAINTS
+	bool "GPIOA 中断"
+	---help---
+		启用对来自 GPIO 端口 A 引脚的 32 个中断的支持
+
+config S32K1XX_PORTBINTS
+	bool "GPIOB 中断"
+	---help---
+		启用对来自 GPIO 端口 B 引脚的 32 个中断的支持
+
+config S32K1XX_PORTCINTS
+	bool "GPIOC 中断"
+	---help---
+		启用对来自 GPIO 端口 C 引脚的 32 个中断的支持
+
+config S32K1XX_PORTDINTS
+	bool "GPIOD 中断"
+	---help---
+		启用对来自 GPIO 端口 D 引脚的 32 个中断的支持
+
+config S32K1XX_PORTEINTS
+	bool "GPIOE 中断"
+	---help---
+		启用对来自 GPIO 端口 E 引脚的 32 个中断的支持
+
+endif
+endmenu # S32K1xx GPIO 中断配置
+
+menu "S32K1xx FLASH 配置"
+comment "小心：错误的选择可能会锁定您的板子"
+
+config S32K1XX_FLASHCFG_BACKDOOR1
+	hex "后门比较密钥 1"
+	default 0xffffffff
+	---help---
+		有关后门密钥的描述，请参阅 S32K1xx 参考手册。
+		此选项选择内存中的第一个 32 位字。
+
+config S32K1XX_FLASHCFG_BACKDOOR2
+	hex "后门比较密钥 2"
+	default 0xffffffff
+	---help---
+		有关后门密钥的描述，请参阅 S32K1xx 参考手册。
+		此选项选择内存中的第二个 32 位字
+
+config S32K1XX_FLASHCFG_FPROT
+	hex "程序闪存保护字节"
+	default 0xffffffff
+	---help---
+		有关 FPROT 位字段的描述，请参阅 S32K1xx 参考手册或 hardware/s32k1xx_flashcfg.h。
+
+config S32K1XX_FLASHCFG_FSEC
+	hex "闪存安全字节"
+	default 0xfe
+	---help---
+		有关 FSEC 位字段的描述，请参阅 S32K1xx 参考手册或 hardware/s32k1xx_flashcfg.h。
+
+config S32K1XX_FLASHCFG_FOPT
+	hex "闪存非易失性选项字节"
+	default 0x7f
+	---help---
+		有关 FOPT 位字段的描述，请参阅 S32K1xx 参考手册或 hardware/s32k1xx_flashcfg.h。
+
+config S32K1XX_FLASHCFG_FEPROT
+	hex "EEPROM 保护字节"
+	default 0xff
+	---help---
+		有关 FEPROT 位字段的描述，请参阅 S32K1xx 参考手册或 hardware/s32k1xx_flashcfg.h。
+
+config S32K1XX_FLASHCFG_FDPROT
+	hex "数据闪存保护字节"
+	default 0xff
+	---help---
+		有关 FDPROT 位字段的描述，请参阅 S32K1xx 参考手册或 hardware/s32k1xx_flashcfg.h。
+
+endmenu # S32K1xx FLASH 配置
+
+menu "eDMA 配置"
+	depends on S32K1XX_EDMA
+
+config S32K1XX_EDMA_NTCD
+	int "传输描述符数量"
+	default 0
+	---help---
+		预分配的传输描述符数量。用于支持分散-聚集 DMA。
+		设置为零以禁用内存中的 TCD，此时仅使用 TCD 通道寄存器，
+		并且不支持分散-聚集。
+
+config S32K1XX_EDMA_ELINK
+	bool "通道链接"
+	default n
+	---help---
+		此选项启用可选的次循环或主循环通道链接：
+
+		次循环通道链接：当通道完成次循环时，此标志启用链接到另一个通道。
+		链接目标通道通过设置指定通道的 TCDn_CSR[START] 位的内部机制启动通道服务请求。
+
+		如果禁用次循环通道链接，则此链接机制将被抑制，以支持主循环通道链接。
+
+		主循环通道链接：当通道完成次循环时，此选项启用链接到另一个通道。
+		链接目标通道通过设置链接通道的 TCDn_CSR[START] 位的内部机制启动通道服务请求。
+
+config S32K1XX_EDMA_ERCA
+	bool "循环通道仲裁"
+	default n
+	---help---
+		通常，通道选择使用固定优先级仲裁。如果选择此选项，则通道选择使用循环仲裁。
+
+config S32K1XX_EDMA_HOE
+	bool "错误时停止"
+	default y
+	---help---
+		任何错误都会导致 HALT 位设置。随后，所有服务请求都将被忽略，直到清除 HALT 位。
+
+config S32K1XX_EDMA_CLM
+	bool "连续链接模式"
+	default n
+	---help---
+		默认情况下，次循环通道链接到自身会在再次激活之前通过通道仲裁。
+		如果选择此选项，次循环通道链接到自身不会在再次激活之前通过通道仲裁。
+		次循环完成后，如果该通道启用了次循环通道链接并且链接通道是自身，则该通道会再次激活。
+		这实际上应用了次循环偏移并重新启动下一个次循环。
+
+config S32K1XX_EDMA_EMLIM
+	bool "次循环映射"
+	default n
+	---help---
+		通常，TCD 字 2 是 32 位 NBYTES 字段。启用此选项时，TCD 字 2 重新定义为包括单独的启用字段、偏移字段和 NBYTES 字段。
+		单独的启用字段允许将次循环偏移应用于源地址、目标地址或两者。启用任一偏移时，NBYTES 字段会减少。
+
+config S32K1XX_EDMA_EDBG
+	bool "启用调试"
+	default n
+	---help---
+		在调试模式下，DMA 会暂停新通道的启动。正在执行的通道允许完成。
+		当系统退出调试模式或清除 EDBG 位时，通道执行恢复
+
+endmenu # eDMA 配置
+
+menu "LPSPI 配置"
+	depends on S32K1XX_LPSPI
+
+config S32K1XX_LPSPI_DWORD
+	bool "支持高达 64 位的 DWORD 传输"
+	default n
+
+config S32K1XX_LPSPI_DMA
+	bool "SPI DMA"
+	depends on S32K1XX_EDMA
+	default n
+	---help---
+		使用 DMA 提高 SPI 传输性能。
+
+config S32K1XX_LPSPI0_DMA
+	bool "LPSPI0 DMA"
+	default n
+	depends on S32K1XX_LPSPI0 && S32K1XX_LPSPI_DMA
+	---help---
+		使用 DMA 提高 LPSPI0 传输性能。
+
+config S32K1XX_LPSPI1_DMA
+	bool "LPSPI1 DMA"
+	default n
+	depends on S32K1XX_LPSPI1 && S32K1XX_LPSPI_DMA
+	---help---
+		使用 DMA 提高 LPSPI1 传输性能。
+
+config S32K1XX_LPSPI2_DMA
+	bool "LPSPI2 DMA"
+	default n
+	depends on S32K1XX_LPSPI2 && S32K1XX_LPSPI_DMA
+	---help---
+		使用 DMA 提高 LPSPI2 传输性能。
+
+config S32K1XX_LPSPI_DMATHRESHOLD
+	int "SPI DMA 阈值"
+	default 4
+	depends on S32K1XX_LPSPI_DMA
+	---help---
+		启用 SPI DMA 时，小型 DMA 传输仍将由轮询逻辑执行。
+		但我们需要一个阈值来确定什么是小型传输。
+
+config S32K1XX_LPSPI_HWPCS
+	bool "使用原生硬件外设芯片选择而不是 GPIO 引脚"
+	default n
+
+endmenu # LPSPI 配置
+
+menu "LPI2C 配置"
+	depends on S32K1XX_LPI2C
+
+config S32K1XX_LPI2C_DMA
+	bool "I2C DMA 支持"
+	default n
+	depends on S32K1XX_LPI2C && S32K1XX_EDMA && !I2C_POLLED
+	---help---
+		此选项启用 I2C 传输的 DMA。
+		注意：用户可以定义 CONFIG_I2C_DMAPRIO：I2C DMA 流的自定义优先级值，否则默认优先级级别设置为中等。
+
+config S32K1XX_LPI2C_DMA_MAXMSG
+	int "将进行 DMA 的最大消息数"
+	default 8
+	depends on S32K1XX_LPI2C_DMA
+	---help---
+		此选项设置传输中可以包含的消息数量。
+		它用于为将通过 DMA 传输到 LPI2C 设备的 16 位 LPI2C 命令分配空间。
+
+config S32K1XX_LPI2C_DYNTIMEO
+	bool "使用动态超时"
+	default n
+	depends on S32K1XX_LPI2C
+
+config S32K1XX_LPI2C_DYNTIMEO_USECPERBYTE
+	int "每字节超时微秒数"
+	default 500
+	depends on S32K1XX_LPI2C_DYNTIMEO
+
+config S32K1XX_LPI2C_DYNTIMEO_STARTSTOP
+	int "启动/停止超时（毫秒）"
+	default 1000
+	depends on S32K1XX_LPI2C_DYNTIMEO
+
+config S32K1XX_LPI2C_TIMEOSEC
+	int "超时秒数"
+	default 0
+	depends on S32K1XX_LPI2C
+
+config S32K1XX_LPI2C_TIMEOMS
+	int "超时毫秒数"
+	default 500
+	depends on S32K1XX_LPI2C && !S32K1XX_LPI2C_DYNTIMEO
+
+config S32K1XX_LPI2C_TIMEOTICKS
+	int "完成和停止的超时（滴答数）"
+	default 500
+	depends on S32K1XX_LPI2C && !S32K1XX_LPI2C_DYNTIMEO
+
+menu "LPI2C0 主配置"
+	depends on S32K1XX_LPI2C0
+
+config LPI2C0_BUSYIDLE
+	int "总线空闲超时时间（时钟周期）"
+	default 0
+
+config LPI2C0_DMA
+	bool "启用 I2C0 的 DMA"
+	default n
+	depends on S32K1XX_LPI2C_DMA
+
+config LPI2C0_FILTSCL
+	int "I2C 主设备 SCL 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+config LPI2C0_FILTSDA
+	int "I2C 主设备 SDA 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+endmenu # LPI2C0 主配置
+
+menu "LPI2C0 从配置"
+	depends on S32K1XX_LPI2C0
+
+config LPI2C0_SLAVE_ADDRESS
+	int "7 位 I2C 地址（十进制）"
+	default 8
+	range 8 119
+
+config LPI2C0_SLAVE_BUS
+	bool "单独的 I2C 从总线"
+	default n
+	---help---
+		选择此选项时，LPI2C 从设备将使用与 LPI2C 主设备不同的 SDA/SCL 引脚。
+		这些引脚需要在 board.h 中定义。
+
+endmenu # LPI2C0 从配置
+
+menu "LPI2C1 主配置"
+	depends on S32K1XX_LPI2C1
+
+config LPI2C1_DMA
+	bool "启用 I2C1 的 DMA"
+	default n
+	depends on S32K1XX_LPI2C_DMA
+
+config LPI2C1_BUSYIDLE
+	int "总线空闲超时时间（时钟周期）"
+	default 0
+
+config LPI2C1_FILTSCL
+	int "I2C 主设备 SCL 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+config LPI2C1_FILTSDA
+	int "I2C 主设备 SDA 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+endmenu # LPI2C1 主配置
+
+menu "LPI2C1 从配置"
+	depends on S32K1XX_LPI2C1
+
+config LPI2C1_SLAVE_ADDRESS
+	int "7 位 I2C 地址（十进制）"
+	default 9
+	range 8 119
+
+config LPI2C1_SLAVE_BUS
+	bool "单独的 I2C 从总线"
+	default n
+	---help---
+		选择此选项时，LPI2C 从设备将使用与 LPI2C 主设备不同的 SDA/SCL 引脚。
+		这些引脚需要在 board.h 中定义。
+
+endmenu # LPI2C1 从配置
+endmenu # LPI2C 配置
+
+menu "LPUART 配置"
+comment "LP Uart 驱动配置"
+
+config S32K1XX_LPUART_INVERT
+	depends on S32K1XX_LPUART
+	bool "信号反转支持"
+	default n
+
+config S32K1XX_LPUART_RXDMA_BUFFER_SIZE
+	int "Rx DMA 缓冲区大小"
+	default 64
+	depends on LPUART0_RXDMA || LPUART1_RXDMA || LPUART2_RXDMA
+	---help---
+		使用 RX DMA 仿真 FIFO 时的 DMA 缓冲区大小。
+
+		流式传输数据时，每次 FIFO 接收此数量的一半字节时，通用串行层将被调用。
+
+endmenu # LPUART 配置
+
+menu "以太网配置"
+	depends on S32K1XX_ENET
+
+config MXRT_ENET_NRXBUFFERS
+	int "Rx 缓冲区数量"
+	default 6
+
+config S32K1XX_ENET_NTXBUFFERS
+	int "Tx 缓冲区数量"
+	default 2
+
+config S32K1XX_ENET_ENHANCEDBD
+	bool # 不可选
+	default n
+
+config S32K1XX_ENET_NETHIFS
+	int # 不可选
+	default 1
+
+config S32K1XX_ENET_PHYINIT
+	bool "板载特定 PHY 初始化"
+	default n
+	---help---
+		某些板载设备在使用 PHY 之前需要专门的初始化。
+		这可能包括配置 GPIO、重置 PHY 等。
+		如果在配置中定义了 CONFIG_S32K1XX_ENET_PHYINIT，则板载特定逻辑必须提供 imxrt_phy_boardinitialize();
+		i.MXRT ENET 驱动程序将在首次使用 PHY 之前调用此函数一次。
+
+endmenu # S32K1XX_ENET
+
+menu "FLEXCAN0 配置"
+	depends on S32K1XX_FLEXCAN0
+
+config FLEXCAN0_BITRATE
+	int "CAN 比特率"
+	depends on !NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN0_SAMPLEP
+	int "CAN 采样点"
+	depends on !NET_CAN_CANFD
+	default 80
+
+config FLEXCAN0_ARBI_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN0_ARBI_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 80
+
+config FLEXCAN0_DATA_BITRATE
+	int "CAN FD 数据阶段比特率"
+	depends on NET_CAN_CANFD
+	default 4000000
+
+config FLEXCAN0_DATA_SAMPLEP
+	int "CAN FD 数据阶段采样点"
+	depends on NET_CAN_CANFD
+	default 90
+
+endmenu # S32K1XX_FLEXCAN0
+
+menu "FLEXCAN1 配置"
+	depends on S32K1XX_FLEXCAN1
+
+config FLEXCAN1_BITRATE
+	int "CAN 比特率"
+	depends on !NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN1_SAMPLEP
+	int "CAN 采样点"
+	depends on !NET_CAN_CANFD
+	default 80
+
+config FLEXCAN1_ARBI_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN1_ARBI_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 80
+
+config FLEXCAN1_DATA_BITRATE
+	int "CAN FD 数据阶段比特率"
+	depends on NET_CAN_CANFD
+	default 4000000
+
+config FLEXCAN1_DATA_SAMPLEP
+	int "CAN FD 数据阶段采样点"
+	depends on NET_CAN_CANFD
+	default 90
+
+endmenu # S32K1XX_FLEXCAN1
+
+menu "FLEXCAN2 配置"
+	depends on S32K1XX_FLEXCAN2
+
+config FLEXCAN2_BITRATE
+	int "CAN 比特率"
+	depends on !NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN2_SAMPLEP
+	int "CAN 采样点"
+	depends on !NET_CAN_CANFD
+	default 80
+
+config FLEXCAN2_ARBI_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN2_ARBI_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 80
+
+config FLEXCAN2_DATA_BITRATE
+	int "CAN FD 数据阶段比特率"
+	depends on NET_CAN_CANFD
+	default 4000000
+
+config FLEXCAN2_DATA_SAMPLEP
+	int "CAN FD 数据阶段采样点"
+	depends on NET_CAN_CANFD
+	default 90
+
+endmenu # S32K1XX_FLEXCAN2
+
+menu "PROGMEM 配置"
+	depends on S32K1XX_PROGMEM
+
+config PROGMEM_SIZE
+	int "Progmem 大小（KB）"
+	default 64 if ARCH_CHIP_S32K14X
+	default 32 if ARCH_CHIP_S32K11X
+
+endmenu
+
+endif # ARCH_CHIP_S32K1XX

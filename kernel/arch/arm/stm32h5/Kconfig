@@ -1,0 +1,1319 @@
+if ARCH_CHIP_STM32H5
+
+comment "STM32H5 配置选项"
+
+choice
+	prompt "STM32 H5 芯片选择"
+	default ARCH_CHIP_STM32H563ZI
+	depends on ARCH_CHIP_STM32H5
+
+config ARCH_CHIP_STM32H563ZI
+	bool "STM32H563ZI"
+	select STM32H5_STM32H5XXXX
+	select STM32H5_STM32H56XXX
+	select STM32H5_STM32H563XX
+	select STM32H5_STM32H5X3XX
+	select STM32H5_FLASH_CONFIG_I
+	select STM32H5_IO_CONFIG_Z
+	---help---
+		STM32 H5 Cortex M33，512 KB Flash，256 KB SRAM
+
+endchoice # STM32 H5 芯片选择
+
+# 芯片系列:
+
+config STM32H5_STM32H5XXXX
+	bool
+	default n
+		select ARCH_HAVE_FPU
+
+config STM32H5_STM32H56XXX
+	bool
+	default n
+	select STM32H5_HAVE_LPUART1
+	select STM32H5_HAVE_USART1
+	select STM32H5_HAVE_USART2
+	select STM32H5_HAVE_USART3
+	select STM32H5_HAVE_UART4
+	select STM32H5_HAVE_UART5
+	select STM32H5_HAVE_USART6
+	select STM32H5_HAVE_UART7
+	select STM32H5_HAVE_UART8
+	select STM32H5_HAVE_UART9
+	select STM32H5_HAVE_USART10
+	select STM32H5_HAVE_USART11
+	select STM32H5_HAVE_UART12
+
+config STM32H5_STM32H563XX
+	# STM32H552 和 STM32H562 设备在 RM0439 中有文档说明
+	bool
+	default n
+	select STM32H5_HAVE_ETHERNET
+
+choice
+	prompt "覆盖 Flash 大小标识符"
+	depends on ARCH_CHIP_STM32H5
+	default STM32H5_FLASH_OVERRIDE_DEFAULT
+	---help---
+		STM32H5 系列零件编号(不含封装类型)以一个字母结尾,
+		该字母表示 Flash 大小。
+
+			标识符      大小(KB)
+			  8          64
+			  B         128
+			  C         256
+			  E         512
+			  G        1024
+			  I        2048
+
+		此配置选项默认使用基于该标识符的配置,
+		如果不存在最后的字符标识符,则使用较小的默认大小。
+
+		示例:
+		   如果选择了 STM32H576VE,Flash 配置将是'E',如果将来发布了
+		   具有 1024KB Flash 的变体,只需在此处选择'G'标识符即可。
+
+		   如果选择了 STM32H5xxx 系列零件,将在此处设置默认的 Flash 配置,
+		   并且可以更改。
+
+config STM32H5_FLASH_OVERRIDE_DEFAULT
+	bool "默认"
+
+config STM32H5_FLASH_OVERRIDE_8
+	bool "8 64 KB"
+
+config STM32H5_FLASH_OVERRIDE_B
+	bool "B 128 KB"
+
+config STM32H5_FLASH_OVERRIDE_C
+	bool "C 256 KB"
+
+config STM32H5_FLASH_OVERRIDE_E
+	bool "E 512 KB"
+
+config STM32H5_FLASH_OVERRIDE_G
+	bool "G 1024 KB"
+
+config STM32H5_FLASH_OVERRIDE_I
+	bool "I 2048 KB"
+
+endchoice # "覆盖 Flash 大小标识符"
+
+# Flash 配置
+
+config STM32H5_FLASH_CONFIG_B
+	bool
+	default n
+	depends on STM32H5_STM32H50XXX
+
+config STM32H5_FLASH_CONFIG_C
+	bool
+	default n
+	depends on STM32H5_STM32H52XXX
+
+config STM32H5_FLASH_CONFIG_E
+	bool
+	default n
+	depends on STM32H5_STM32H52XXX || STM32H5_STM32H53XXX
+
+config STM32H5_FLASH_CONFIG_G
+	bool
+	default n
+	depends on STM32H5_STM32H6XXX
+
+config STM32H5_FLASH_CONFIG_I
+	bool
+	default n
+	depends on STM32H5_STM32H56XXX || STM32H5_STM32H57XXX
+
+# 引脚/封装配置
+
+config STM32H5_IO_CONFIG_K
+	bool
+	default n
+
+config STM32H5_IO_CONFIG_T
+	bool
+	default n
+
+config STM32H5_IO_CONFIG_C
+	bool
+	default n
+
+config STM32H5_IO_CONFIG_R
+	bool
+	default n
+
+config STM32H5_IO_CONFIG_J
+	bool
+	default n
+
+config STM32H5_IO_CONFIG_M
+	bool
+	default n
+
+config STM32H5_IO_CONFIG_V
+	bool
+	default n
+
+config STM32H5_IO_CONFIG_Q
+	bool
+	default n
+
+config STM32H5_IO_CONFIG_Z
+	bool
+	default n
+
+config STM32H5_IO_CONFIG_A
+	bool
+	default n
+
+comment "STM32H5 SRAM2 选项"
+
+config STM32H5_SRAM2_HEAP
+	bool "SRAM2 用于堆"
+	default n
+	select STM32H5_SRAM2_INIT
+
+config STM32H5_SRAM2_INIT
+	bool "SRAM2 初始化为零"
+	default n
+	---help---
+		如果 SRAM2 用于其电池备份功能，
+		这可能是不希望的(因为它会破坏内容)。在这种情况下，
+		板子应在适当的时间自行处理初始化。
+
+comment "STM32H5 外设"
+
+menu "STM32H5 外设选择"
+
+# 这些“隐藏”设置确定所选 MCU 是否可用外设选项
+
+config STM32H5_HAVE_ETHERNET
+	bool
+	default n
+
+config STM32H5_HAVE_PHY_POLLED
+	bool
+	default n
+
+config STM32H5_HAVE_LPUART1
+	bool
+	default n
+
+config STM32H5_HAVE_USART1
+	bool
+	default n
+
+config STM32H5_HAVE_USART2
+	bool
+	default n
+
+config STM32H5_HAVE_USART3
+	bool
+	default n
+
+config STM32H5_HAVE_UART4
+	bool
+	default n
+
+config STM32H5_HAVE_UART5
+	bool
+	default n
+
+config STM32H5_HAVE_USART6
+	bool
+	default n
+
+config STM32H5_HAVE_UART7
+	bool
+	default n
+
+config STM32H5_HAVE_UART8
+	bool
+	default n
+
+config STM32H5_HAVE_UART9
+	bool
+	default n
+
+config STM32H5_HAVE_USART10
+	bool
+	default n
+
+config STM32H5_HAVE_USART11
+	bool
+	default n
+
+config STM32H5_HAVE_UART12
+	bool
+	default n
+
+# 这些“隐藏”设置是单个外设选择的 OR，表示需要一般功能。
+
+config STM32H5_USART
+	bool
+	default n
+
+config STM32H5_ADC
+  bool
+  default n
+
+# 这些是外设选择
+
+config STM32H5_ADC1
+  bool "ADC1"
+  default n
+  select STM32H5_ADC
+
+config STM32H5_ADC2
+  bool "ADC2"
+  default n
+  select STM32H5_ADC
+
+config STM32H5_ETHMAC
+	bool "以太网 MAC"
+	default n
+	depends on STM32H5_HAVE_ETHERNET
+	select NETDEVICES
+	select ARCH_HAVE_PHY
+	select STM32H5_HAVE_PHY_POLLED
+
+config STM32H5_USART2
+	bool "USART2"
+	default n
+	depends on STM32H5_HAVE_USART2
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32H5_USART
+
+config STM32H5_USART3
+	bool "USART3"
+	default n
+	depends on STM32H5_HAVE_USART3
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32H5_USART
+
+config STM32H5_UART4
+	bool "UART4"
+	default n
+	depends on STM32H5_HAVE_UART4
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32H5_USART
+
+config STM32H5_UART5
+	bool "UART5"
+	default n
+	depends on STM32H5_HAVE_UART5
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32H5_USART
+
+config STM32H5_USART6
+	bool "USART6"
+	default n
+	depends on STM32H5_HAVE_USART6
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32H5_USART
+
+config STM32H5_UART7
+	bool "UART7"
+	default n
+	depends on STM32H5_HAVE_UART7
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32H5_USART
+
+config STM32H5_UART8
+	bool "UART8"
+	default n
+	depends on STM32H5_HAVE_UART8
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32H5_USART
+
+config STM32H5_USART10
+	bool "USART10"
+	default n
+	depends on STM32H5_HAVE_USART10
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32H5_USART
+
+config STM32H5_USART11
+	bool "USART11"
+	default n
+	depends on STM32H5_HAVE_USART11
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32H5_USART
+
+config STM32H5_UART9
+	bool "UART9"
+	default n
+	depends on STM32H5_HAVE_UART9
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32H5_USART
+
+config STM32H5_UART12
+	bool "UART12"
+	default n
+	depends on STM32H5_HAVE_UART12
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32H5_USART
+
+config STM32H5_USART1
+	bool "USART1"
+	default n
+	depends on STM32H5_HAVE_USART1
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32H5_USART
+
+config STM32H5_LPUART1
+	bool "LPUART1"
+	default n
+	depends on STM32H5_HAVE_LPUART1
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32H5_USART
+
+config STM32H5_I2C
+		bool
+		default n
+
+config STM32H5_I2C1
+	bool "I2C1"
+	default n
+	select STM32H5_I2C
+
+config STM32H5_I2C2
+	bool "I2C2"
+	default n
+	select STM32H5_I2C
+
+config STM32H5_I2C3
+	bool "I2C3"
+	default n
+	select STM32H5_I2C
+
+config STM32H5_I2C4
+	bool "I2C4"
+	default n
+	select STM32H5_I2C
+
+endmenu
+
+
+config STM32H5_FLASH_PREFETCH
+	bool "启用 FLASH 预取"
+	default y
+	---help---
+	启用 FLASH 预取
+
+config STM32H5_DISABLE_IDLE_SLEEP_DURING_DEBUG
+	bool "在调试模式下禁用 IDLE 睡眠 (WFI)"
+	default n
+	---help---
+		在调试配置中，禁用 IDLE 循环中的 WFI 指令，
+		以防止 JTAG 断开连接。对于某些 JTAG 调试器，例如
+		使用 OpenOCD 的 ST-LINK2，如果通过 WFI 指令将 ARM 置于睡眠状态，
+		调试器将断开连接，终止调试会话。
+
+config ARCH_BOARD_STM32H5_CUSTOM_CLOCKCONFIG
+	bool "自定义时钟配置"
+	default n
+	---help---
+		启用特殊的、板级的 STM32 时钟配置。
+
+config STM32H5_SERIALDRIVER
+	bool
+
+menu "[LP]U[S]ART 配置"
+	depends on STM32H5_USART
+
+choice
+	prompt "LPUART1 驱动程序配置"
+	default STM32H5_LPUART1_SERIALDRIVER
+	depends on STM32H5_LPUART1
+
+config STM32H5_LPUART1_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select LPUART1_SERIALDRIVER
+	select STM32H5_SERIALDRIVER
+
+endchoice # LPUART1 驱动程序配置
+
+if LPUART1_SERIALDRIVER
+
+config LPUART1_RS485
+	bool "LPUART1 上的 RS-485"
+	default n
+	depends on STM32H5_LPUART1
+	---help---
+		在 LPUART1 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_LPUART1_RS485_DIR 引脚定义。目前不能与 LPUART1_RXDMA 一起使用。
+
+config LPUART1_RS485_DIR_POLARITY
+	int "LPUART1 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on LPUART1_RS485
+	---help---
+		LPUART1 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态
+		(0 - 低 / nTXEN, 1 - 高 / TXEN)。
+
+endif # LPUART1_SERIALDRIVER
+
+choice
+	prompt "USART1 驱动程序配置"
+	default STM32H5_USART1_SERIALDRIVER
+	depends on STM32H5_USART1
+
+config STM32H5_USART1_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART1_SERIALDRIVER
+	select STM32H5_SERIALDRIVER
+
+endchoice # USART1 驱动程序配置
+
+if USART1_SERIALDRIVER
+
+config USART1_RS485
+	bool "USART1 上的 RS-485"
+	default n
+	depends on STM32H5_USART1
+	---help---
+		在 USART1 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART1_RS485_DIR 引脚定义。目前不能与 USART1_RXDMA 一起使用。
+
+config USART1_RS485_DIR_POLARITY
+	int "USART1 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART1_RS485
+	---help---
+		USART1 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态
+		(0 - 低 / nTXEN, 1 - 高 / TXEN)。
+
+endif # USART1_SERIALDRIVER
+
+choice
+	prompt "USART2 驱动程序配置"
+	default STM32H5_USART2_SERIALDRIVER
+	depends on STM32H5_USART2
+
+config STM32H5_USART2_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART2_SERIALDRIVER
+	select STM32H5_SERIALDRIVER
+
+endchoice # USART2 驱动程序配置
+
+if USART2_SERIALDRIVER
+
+config USART2_RS485
+	bool "USART2 上的 RS-485"
+	default n
+	depends on STM32H5_USART2
+	---help---
+		在 USART2 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART2_RS485_DIR 引脚定义。目前不能与 USART2_RXDMA 一起使用。
+
+config USART2_RS485_DIR_POLARITY
+	int "USART2 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART2_RS485
+	---help---
+		USART2 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态
+		(0 - 低 / nTXEN, 1 - 高 / TXEN)。
+
+endif # USART2_SERIALDRIVER
+
+choice
+	prompt "USART3 驱动程序配置"
+	default STM32H5_USART3_SERIALDRIVER
+	depends on STM32H5_USART3
+
+config STM32H5_USART3_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART3_SERIALDRIVER
+	select STM32H5_SERIALDRIVER
+
+endchoice # USART3 驱动程序配置
+
+if USART3_SERIALDRIVER
+
+config USART3_RS485
+	bool "USART3 上的 RS-485"
+	default n
+	depends on STM32H5_USART3
+	---help---
+		在 USART3 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART3_RS485_DIR 引脚定义。目前不能与 USART3_RXDMA 一起使用。
+
+config USART3_RS485_DIR_POLARITY
+	int "USART3 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART3_RS485
+	---help---
+		USART3 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态
+		(0 - 低 / nTXEN, 1 - 高 / TXEN)。
+
+endif # USART3_SERIALDRIVER
+
+choice
+	prompt "UART4 驱动程序配置"
+	default STM32H5_UART4_SERIALDRIVER
+	depends on STM32H5_UART4
+
+config STM32H5_UART4_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART4_SERIALDRIVER
+	select STM32H5_SERIALDRIVER
+
+endchoice # UART4 驱动程序配置
+
+if UART4_SERIALDRIVER
+
+config UART4_RS485
+	bool "UART4 上的 RS-485"
+	default n
+	depends on STM32H5_UART4
+	---help---
+		在 UART4 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_UART4_RS485_DIR 引脚定义。目前不能与 UART4_RXDMA 一起使用。
+
+config UART4_RS485_DIR_POLARITY
+	int "UART4 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART4_RS485
+	---help---
+		UART4 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态
+		(0 - 低 / nTXEN, 1 - 高 / TXEN)。
+
+endif # UART4_SERIALDRIVER
+
+choice
+	prompt "UART5 驱动程序配置"
+	default STM32H5_UART5_SERIALDRIVER
+	depends on STM32H5_UART5
+
+config STM32H5_UART5_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART5_SERIALDRIVER
+	select STM32H5_SERIALDRIVER
+
+endchoice # UART5 驱动程序配置
+
+if UART5_SERIALDRIVER
+
+config UART5_RS485
+	bool "UART5 上的 RS-485"
+	default n
+	depends on STM32H5_UART5
+	---help---
+		在 UART5 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_UART5_RS485_DIR 引脚定义。目前不能与 UART5_RXDMA 一起使用。
+
+config UART5_RS485_DIR_POLARITY
+	int "UART5 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART5_RS485
+	---help---
+		UART5 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态
+		(0 - 低 / nTXEN, 1 - 高 / TXEN)。
+
+endif # UART5_SERIALDRIVER
+
+if USART6_SERIALDRIVER
+
+config USART6_RS485
+	bool "USART6 上的 RS-485"
+	default n
+	depends on STM32H5_USART6
+	---help---
+		在 USART6 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART6_RS485_DIR 引脚定义。目前不能与 USART6_RXDMA 一起使用。
+
+config USART6_RS485_DIR_POLARITY
+	int "USART6 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART6_RS485
+	---help---
+		USART6 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态
+		(0 - 低 / nTXEN, 1 - 高 / TXEN)。
+
+endif # USART6_SERIALDRIVER
+
+if UART7_SERIALDRIVER
+
+config UART7_RS485
+	bool "UART7 上的 RS-485"
+	default n
+	depends on STM32H5_UART7
+	---help---
+		在 UART7 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_UART7_RS485_DIR 引脚定义。目前不能与 UART7_RXDMA 一起使用。
+
+config UART7_RS485_DIR_POLARITY
+	int "UART7 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART7_RS485
+	---help---
+		UART7 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态
+		(0 - 低 / nTXEN, 1 - 高 / TXEN)。
+
+endif # UART7_SERIALDRIVER
+
+if UART8_SERIALDRIVER
+
+config UART8_RS485
+	bool "UART8 上的 RS-485"
+	default n
+	depends on STM32H5_UART8
+	---help---
+		在 UART8 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_UART8_RS485_DIR 引脚定义。目前不能与 UART8_RXDMA 一起使用。
+
+config UART8_RS485_DIR_POLARITY
+	int "UART8 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART8_RS485
+	---help---
+		UART8 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态
+		(0 - 低 / nTXEN, 1 - 高 / TXEN)。
+
+endif # UART8_SERIALDRIVER
+
+if UART9_SERIALDRIVER
+
+config UART9_RS485
+	bool "UART9 上的 RS-485"
+	default n
+	depends on STM32H5_UART9
+	---help---
+		在 UART9 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_UART9_RS485_DIR 引脚定义。目前不能与 UART9_RXDMA 一起使用。
+
+config UART9_RS485_DIR_POLARITY
+	int "UART9 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART9_RS485
+	---help---
+		UART9 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态
+		(0 - 低 / nTXEN, 1 - 高 / TXEN)。
+
+endif # UART9_SERIALDRIVER
+
+if USART10_SERIALDRIVER
+
+config USART10_RS485
+	bool "USART10 上的 RS-485"
+	default n
+	depends on STM32H5_USART10
+	---help---
+		在 USART10 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART10_RS485_DIR 引脚定义。目前不能与 USART10_RXDMA 一起使用。
+
+config USART10_RS485_DIR_POLARITY
+	int "USART10 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART10_RS485
+	---help---
+		USART10 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态
+		(0 - 低 / nTXEN, 1 - 高 / TXEN)。
+
+endif # USART10_SERIALDRIVER
+
+if USART11_SERIALDRIVER
+
+config USART11_RS485
+	bool "USART11 上的 RS-485"
+	default n
+	depends on STM32H5_USART11
+	---help---
+		在 USART11 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART11_RS485_DIR 引脚定义。目前不能与 USART11_RXDMA 一起使用。
+
+config USART11_RS485_DIR_POLARITY
+	int "USART11 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART11_RS485
+	---help---
+		USART11 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态
+		(0 - 低 / nTXEN, 1 - 高 / TXEN)。
+
+endif # USART11_SERIALDRIVER
+
+if UART12_SERIALDRIVER
+
+config UART12_RS485
+	bool "UART12 上的 RS-485"
+	default n
+	depends on STM32H5_UART12
+	---help---
+		在 UART12 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_UART12_RS485_DIR 引脚定义。目前不能与 UART12_RXDMA 一起使用。
+
+config UART12_RS485_DIR_POLARITY
+	int "UART12 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART12_RS485
+	---help---
+		UART12 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态
+		(0 - 低 / nTXEN, 1 - 高 / TXEN)。
+
+endif # UART12_SERIALDRIVER
+
+if STM32H5_SERIALDRIVER
+
+comment "串行驱动程序配置"
+
+config STM32H5_SERIAL_DISABLE_REORDERING
+	bool "禁用 ttySx 设备的重新排序。"
+	depends on STM32H5_USART1 || STM32H5_USART2 || STM32H5_USART3 || STM32H5_UART4 || STM32H5_UART5
+	default n
+	---help---
+		ltdos 默认重新排序串行端口(/dev/ttySx)，以便控制台始终位于 /dev/ttyS0。
+		但是，如果使用多个 UART，则当控制台移动到另一个 UART 时，
+		所有端口映射(硬件 USART1 -> /dev/ttyS0)可能会更改。
+		这在项目使用 USB 控制台的某些板子和使用串行控制台的其他板子时尤其相关，
+		但不希望在控制台从串行移动到 USB 时所有串行端口名称都更改的副作用。
+
+config STM32H5_FLOWCONTROL_BROKEN
+	bool "使用软件 UART RTS 流控制"
+	depends on STM32H5_USART
+	default n
+	---help---
+		启用使用软件的 UART RTS 流控制。因为 STM
+		当前 STM32 具有损坏的基于硬件的 RTS 行为(它们在每个字节接收后断言
+		nRTS) 启用此设置通过使用软件管理 RTS 来解决此问题
+
+config STM32H5_USART_BREAKS
+	bool "添加 TIOxSBRK 以支持发送中断"
+	depends on STM32H5_USART
+	default n
+	---help---
+		添加 TIOCxBRK 例程以根据 STM32 手册发送线路中断，
+		中断将基于值 M 的脉冲。这不是 BSD 兼容的中断。
+
+config STM32H5_SERIALBRK_BSDCOMPAT
+	bool "使用 GPIO 发送中断"
+	depends on STM32H5_USART && STM32H5_USART_BREAKS
+	default n
+	---help---
+		启用在 TX 引脚上使用 GPIO 发送 BSD 兼容中断:
+		TIOCSBRK 将启动中断，TIOCCBRK 将结束中断。
+		当前 STM32H5 U[S]ARTS 无法保持中断开启
+		(TX=低)，因为软件启动中断，然后硬件
+		自动清除中断。这使得发送长中断变得困难。
+
+config STM32H5_USART_SINGLEWIRE
+	bool "单线支持"
+	default n
+	depends on STM32H5_USART
+	---help---
+		启用单线 UART 支持。该选项启用 STM32H5 串行驱动程序中的
+		TIOCSSINGLEWIRE ioctl 支持。
+
+config STM32H5_USART_INVERT
+	bool "信号反转支持"
+	default n
+	depends on STM32H5_USART
+	---help---
+		启用信号反转 UART 支持。该选项启用 STM32H5 串行驱动程序中的
+		TIOCSINVERT ioctl 支持。
+
+config STM32H5_USART_SWAP
+	bool "交换 RX/TX 引脚支持"
+	default n
+	depends on STM32H5_USART
+	---help---
+		启用 RX/TX 引脚交换支持。该选项启用 STM32H5 串行驱动程序中的
+		TIOCSSWAP ioctl 支持。
+
+if PM
+
+config STM32H5_PM_SERIAL_ACTIVITY
+	int "PM 串行活动"
+	default 10
+	---help---
+		每次串行中断时报告给电源管理逻辑的 PM 活动。
+
+endif
+endif # STM32H5_SERIALDRIVER
+
+endmenu # U[S]ART 配置
+
+menu "以太网 MAC 配置"
+	depends on STM32H5_ETHMAC
+
+config STM32H5_PHYADDR
+	int "PHY 地址"
+	default 0
+	---help---
+		板上 PHY 的 5 位地址。默认: 0
+
+config STM32H5_PHYINIT
+	bool "板级 PHY 初始化"
+	default n
+	---help---
+		某些板子在使用 PHY 之前需要对其进行专门初始化。
+		这可能包括配置 GPIO、重置 PHY 等。
+		如果在配置中定义了 STM32H5_PHYINIT，则板级逻辑必须提供 stm32_phyinitialize();
+		STM32 以太网驱动程序将在首次使用 PHY 之前调用此函数一次。
+
+config STM32H5_PHY_POLLING
+	bool "通过轮询 PHY 支持网络监控"
+	default n
+	depends on STM32H5_HAVE_PHY_POLLED
+	select ARCH_PHY_POLLED
+	---help---
+		某些板子可能没有连接到 PHY 的中断。
+		此选项允许通过轮询 PHY 状态来使用网络监视器。
+
+config STM32H5_MII
+	bool "使用 MII 接口"
+	default n
+	---help---
+		支持以太网 MII 接口。
+
+choice
+	prompt "MII 时钟配置"
+	default STM32H5_MII_EXTCLK
+	depends on STM32H5_MII
+
+config STM32H5_MII_MCO1
+	bool "使用 MC01 作为 MII 时钟"
+	---help---
+		使用 MC01 为 MII 接口提供时钟。
+
+config STM32H5_MII_MCO2
+	bool "使用 MC02 作为 MII 时钟"
+	---help---
+		使用 MC02 为 MII 接口提供时钟。
+
+config STM32H5_MII_EXTCLK
+	bool "外部 MII 时钟"
+	---help---
+		时钟由外部逻辑提供。
+
+endchoice
+
+config STM32H5_AUTONEG
+	bool "使用自动协商"
+	default y
+	---help---
+		使用 PHY 自动协商来确定速度和模式
+
+config STM32H5_ETH_NRXDESC
+	int "RX 描述符数量"
+	default 8
+	---help---
+		使用的 RX DMA 描述符数量。
+
+config STM32H5_ETH_NTXDESC
+	int "TX 描述符数量"
+	default 4
+	---help---
+		使用的 TX DMA 描述符数量。
+
+config STM32H5_ETHFD
+	bool "全双工"
+	default n
+	depends on !STM32H5_AUTONEG
+	---help---
+		如果未定义 STM32H5_AUTONEG，则可以定义此选项以选择全双工模式。默认: 半双工
+
+config STM32H5_ETH100MBPS
+	bool "100 Mbps"
+	default n
+	depends on !STM32H5_AUTONEG
+	---help---
+		如果未定义 STM32H5_AUTONEG，则可以定义此选项以选择 100 MBps 速度。默认: 10 Mbps
+
+config STM32H5_PHYSR
+	int "PHY 状态寄存器地址(十进制)"
+	depends on STM32H5_AUTONEG
+	---help---
+		如果定义了 STM32H5_AUTONEG，则必须提供此选项。PHY 状态寄存器地址可能因 PHY 而异。
+		此配置设置 PHY 状态寄存器的地址。
+
+config STM32H5_PHYSR_ALTCONFIG
+	bool "PHY 状态备用位布局"
+	default n
+	depends on STM32H5_AUTONEG
+	---help---
+		不同的 PHY 以不同的方式呈现速度和模式信息。一些
+		将提供单独的速度和模式信息(这是默认设置)。
+		这些 PHY，例如，可能提供 10/100 Mbps 指示和单独的
+		全/半双工指示。此选项选择替代表示
+		其中速度和模式信息组合在一起。这可能意味着，例如，
+		10HD、100HD、10FD 和 100FD 的单独位。
+
+config STM32H5_PHYSR_SPEED
+	hex "PHY 速度掩码"
+	depends on STM32H5_AUTONEG && !STM32H5_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32H5_AUTONEG，则必须提供此选项。这提供了
+		用于隔离 10 或 100MBps 速度指示的位掩码。
+
+config STM32H5_PHYSR_100MBPS
+	hex "PHY 100Mbps 速度值"
+	depends on STM32H5_AUTONEG && !STM32H5_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32H5_AUTONEG，则必须提供此选项。这提供了
+		指示 100MBps 速度的速度位的值。
+
+config STM32H5_PHYSR_MODE
+	hex "PHY 模式掩码"
+	depends on STM32H5_AUTONEG && !STM32H5_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32H5_AUTONEG，则必须提供此选项。这提供了
+		用于隔离全双工或半双工模式位的位掩码。
+
+config STM32H5_PHYSR_FULLDUPLEX
+	hex "PHY 全双工模式值"
+	depends on STM32H5_AUTONEG && !STM32H5_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32H5_AUTONEG，则必须提供此选项。这提供了
+		指示全双工模式的模式位的值。
+
+config STM32H5_PHYSR_ALTMODE
+	hex "PHY 模式掩码"
+	depends on STM32H5_AUTONEG && STM32H5_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32H5_AUTONEG，则必须提供此选项。这提供了
+		用于隔离速度和全/半双工模式位的位掩码。
+
+config STM32H5_PHYSR_10HD
+	hex "10MBase-T 半双工值"
+	depends on STM32H5_AUTONEG && STM32H5_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32H5_AUTONEG，则必须提供此选项。这是
+		表示 10Mbps、半双工设置的位掩码下的值。
+
+config STM32H5_PHYSR_100HD
+	hex "100Base-T 半双工值"
+	depends on STM32H5_AUTONEG && STM32H5_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32H5_AUTONEG，则必须提供此选项。这是
+		表示 100Mbps、半双工设置的位掩码下的值。
+
+config STM32H5_PHYSR_10FD
+	hex "10Base-T 全双工值"
+	depends on STM32H5_AUTONEG && STM32H5_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32H5_AUTONEG，则必须提供此选项。这是
+		表示 10Mbps、全双工设置的位掩码下的值。
+
+config STM32H5_PHYSR_100FD
+	hex "100Base-T 全双工值"
+	depends on STM32H5_AUTONEG && STM32H5_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32H5_AUTONEG，则必须提供此选项。这是
+		表示 100Mbps、全双工设置的位掩码下的值。
+
+config STM32H5_ETH_PTP
+	bool "精确时间协议(PTP)"
+	default n
+	---help---
+		精确时间协议(PTP)。不支持，但某些钩子在此条件下指示。
+
+config STM32H5_RMII
+	bool
+	default !STM32H5_MII
+
+choice
+	prompt "RMII 时钟配置"
+	default STM32H5_RMII_EXTCLK
+	depends on STM32H5_RMII
+
+config STM32H5_RMII_MCO1
+	bool "使用 MC01 作为 RMII 时钟"
+	---help---
+		使用 MCO1 为 RMII 接口提供时钟。
+
+config STM32H5_RMII_MCO2
+	bool "使用 MC02 作为 RMII 时钟"
+	---help---
+		使用 MCO2 为 RMII 接口提供时钟。
+
+config STM32H5_RMII_EXTCLK
+	bool "外部 RMII 时钟"
+	---help---
+		时钟由外部逻辑提供。
+
+endchoice # RMII 时钟配置
+
+config STM32H5_ETHMAC_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_NET_INFO
+	---help---
+		启用非常低级别的寄存器访问调试。取决于
+		CONFIG_DEBUG_FEATURES。
+
+config STM32H5_NO_PHY
+	bool "MAC 没有 PHY"
+	default n
+
+endmenu # 以太网 MAC 配置
+
+
+menu "I2C 配置"
+	depends on STM32H5_I2C
+
+menu "时钟选择"
+
+choice
+	depends on STM32H5_I2C1
+	prompt "I2C1 输入时钟选择"
+	default STM32H5_I2C1_CLK_PCLK1
+
+config STM32H5_I2C1_CLK_CSI
+	bool "CSI"
+
+config STM32H5_I2C1_CLK_HSI
+	bool "HSI"
+
+config STM32H5_I2C1_CLK_PCLK1
+	bool "PCLK1"
+
+config STM32H5_I2C1_CLK_PLL3R
+	bool "PLL3R"
+
+endchoice # I2C1 输入时钟选择
+
+choice
+	depends on STM32H5_I2C2
+	prompt "I2C2 输入时钟选择"
+	default STM32H5_I2C2_CLK_PCLK1
+
+config STM32H5_I2C2_CLK_CSI
+	bool "CSI"
+
+config STM32H5_I2C2_CLK_HSI
+	bool "HSI"
+
+config STM32H5_I2C2_CLK_PCLK1
+	bool "PCLK1"
+
+config STM32H5_I2C2_CLK_PLL3R
+	bool "PLL3R"
+
+endchoice # I2C2 输入时钟选择
+
+choice
+	depends on STM32H5_I2C3
+	prompt "I2C3 输入时钟选择"
+	default STM32H5_I2C3_CLK_PCLK3
+
+config STM32H5_I2C3_CLK_CSI
+	bool "CSI"
+
+config STM32H5_I2C3_CLK_HSI
+	bool "HSI"
+
+config STM32H5_I2C3_CLK_PCLK3
+	bool "PCLK3"
+
+config STM32H5_I2C3_CLK_PLL3R
+	bool "PLL3R"
+
+endchoice # I2C3 输入时钟选择
+
+choice
+	depends on STM32H5_I2C4
+	prompt "I2C4 输入时钟选择"
+	default STM32H5_I2C4_CLK_PCLK3
+
+config STM32H5_I2C4_CLK_CSI
+	bool "CSI"
+
+config STM32H5_I2C4_CLK_HSI
+	bool "HSI"
+
+config STM32H5_I2C4_CLK_PCLK3
+	bool "PCLK3"
+
+config STM32H5_I2C4_CLK_PLL3R
+	bool "PLL3R"
+
+endchoice # I2C4 输入时钟选择
+
+endmenu # 时钟选择
+
+menu "上升/下降覆盖"
+
+config STM32H5_I2C1_RF_OVERRIDE
+	bool "I2C1"
+	default n
+	depends on STM32H5_I2C1
+
+config STM32H5_I2C2_RF_OVERRIDE
+	bool "I2C2"
+	default n
+	depends on STM32H5_I2C2
+
+config STM32H5_I2C3_RF_OVERRIDE
+	bool "I2C3"
+	default n
+	depends on STM32H5_I2C3
+
+config STM32H5_I2C4_RF_OVERRIDE
+	bool "I2C4"
+	default n
+	depends on STM32H5_I2C4
+
+menu "上升/下降值"
+
+config STM32H5_I2C1_RISE
+	int "I2C1 上升时间(ns)"
+	range 0 1000
+	default 20
+	depends on STM32H5_I2C1_RF_OVERRIDE
+
+config STM32H5_I2C1_FALL
+	int "I2C1 下降时间(ns)"
+	range 0 300
+	default 20
+	depends on STM32H5_I2C1_RF_OVERRIDE
+
+config STM32H5_I2C2_RISE
+	int "I2C2 上升时间(ns)"
+	range 0 1000
+	default 20
+	depends on STM32H5_I2C2_RF_OVERRIDE
+
+config STM32H5_I2C2_FALL
+	int "I2C2 下降时间(ns)"
+	range 0 300
+	default 20
+	depends on STM32H5_I2C2_RF_OVERRIDE
+
+config STM32H5_I2C3_RISE
+	int "I2C3 上升时间(ns)"
+	range 0 1000
+	default 20
+	depends on STM32H5_I2C3_RF_OVERRIDE
+
+config STM32H5_I2C3_FALL
+	int "I2C3 下降时间(ns)"
+	range 0 300
+	default 20
+	depends on STM32H5_I2C3_RF_OVERRIDE
+
+config STM32H5_I2C4_RISE
+	int "I2C4 上升时间(ns)"
+	range 0 1000
+	default 20
+	depends on STM32H5_I2C4_RF_OVERRIDE
+
+config STM32H5_I2C4_FALL
+	int "I2C4 下降时间(ns)"
+	range 0 300
+	default 20
+	depends on STM32H5_I2C4_RF_OVERRIDE
+
+endmenu # 上升/下降值
+
+endmenu # 上升/下降覆盖
+
+menu "过滤"
+
+menu "数字过滤器"
+
+config STM32H5_I2C1_DNF
+	int "I2C1 数字噪声过滤器"
+	range 0 15
+	default 0
+	depends on STM32H5_I2C1
+
+config STM32H5_I2C2_DNF
+	int "I2C2 数字噪声过滤器"
+	range 0 15
+	default 0
+	depends on STM32H5_I2C2
+
+config STM32H5_I2C3_DNF
+	int "I2C3 数字噪声过滤器"
+	range 0 15
+	default 0
+	depends on STM32H5_I2C3
+
+config STM32H5_I2C4_DNF
+	int "I2C4 数字噪声过滤器"
+	range 0 15
+	default 0
+	depends on STM32H5_I2C4
+
+endmenu # 数字过滤器
+
+menu "模拟过滤器"
+
+config STM32H5_I2C1_ANFOFF
+	int "关闭 I2C1 模拟过滤器(0=开, 1=关)"
+	default 1
+	range 0 1
+	depends on STM32H5_I2C1
+
+config STM32H5_I2C2_ANFOFF
+	int "关闭 I2C2 模拟过滤器(0=开, 1=关)"
+	default 1
+	range 0 1
+	depends on STM32H5_I2C2
+
+config STM32H5_I2C3_ANFOFF
+	int "关闭 I2C3 模拟过滤器(0=开, 1=关)"
+	default 1
+	range 0 1
+	depends on STM32H5_I2C3
+
+config STM32H5_I2C4_ANFOFF
+	int "关闭 I2C4 模拟过滤器(0=开, 1=关)"
+	default 1
+	range 0 1
+	depends on STM32H5_I2C4
+
+endmenu # 模拟过滤器
+
+endmenu # 过滤
+
+config STM32H5_I2C_DYNTIMEO
+	bool "使用动态超时"
+	default n
+	depends on STM32H5_I2C
+
+config STM32H5_I2C_DYNTIMEO_USECPERBYTE
+	int "每字节超时微秒"
+	default 500
+	depends on STM32H5_I2C_DYNTIMEO
+
+config STM32H5_I2C_DYNTIMEO_STARTSTOP
+	int "启动/停止超时(毫秒)"
+	default 1000
+	depends on STM32H5_I2C_DYNTIMEO
+
+config STM32H5_I2CTIMEOSEC
+	int "超时秒"
+	default 0
+	depends on STM32H5_I2C
+
+config STM32H5_I2CTIMEOMS
+	int "超时毫秒"
+	default 500
+	depends on STM32H5_I2C && !STM32H5_I2C_DYNTIMEO
+
+config STM32H5_I2CTIMEOTICKS
+	int "完成和停止超时(滴答)"
+	default 500
+	depends on STM32H5_I2C && !STM32H5_I2C_DYNTIMEO
+
+endmenu # "I2C 配置"
+
+endif # ARCH_CHIP_STM32H5

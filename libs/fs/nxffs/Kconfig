@@ -1,0 +1,76 @@
+config FS_NXFFS
+	bool "NXFFS 文件系统"
+	default n
+	depends on !DISABLE_MOUNTPOINT
+	---help---
+		启用 ltdos FLASH 文件系统 (NXFF) 支持。
+
+if FS_NXFFS
+
+config NXFFS_SCAN_VOLUME
+	bool "扫描卷"
+	default n
+	---help---
+		在启动时扫描介质中的坏块。如果发现过多的坏块或未格式化块，则重新格式化卷。否则，只有在未发现 NXFFS 文件系统时才重新格式化卷。
+
+		为何要这么做？如果随着时间积累了过多的坏块，尝试重新格式化可能是唯一的恢复方法。如果在格式化 FLASH 时断电导致设备仅部分格式化，该怎么办？扫描卷可以帮助解决这些问题。
+
+		缺点是扫描卷可能会对启动时间产生不利影响。在这种情况下，可以选择直接擦除 FLASH 并重新启动，该操作可通过 MDIOC_BULKERASE IOCTL 命令完成。
+
+config NXFFS_NAND
+	bool "启用 NAND 支持"
+	default n
+	depends on EXPERIMENTAL
+	---help---
+		NAND 与其他 FLASH 类型存在几点不同。首先，NAND 需要设置错误校正 (ECC) 字节，以应对位错误。这对 NXFFS 产生两方面的影响：
+
+		首先，写入失败并非致命，而是应依靠坏块重试并简单地忽略。这是因为来自 NAND 的不可恢复的位错误会在读取时导致失败。启用此选项将激活这种行为。
+
+		其次，NXFFS 会多次写入一个块。它尝试将位保持在擦除状态，并假设可以通过覆盖这些位将其从擦除状态更改为非擦除状态。这在类似 NOR 的 FLASH 上效果很好。NAND 也有这种行为。但问题在于 ECC 位不能以这种方式重写。因此，一旦写入块，就不能修改它。目前，NXFFS 会尝试重写 ECC 位，导致 ECC 被破坏，因为 ECC 位不能在不擦除整个块的情况下被覆盖。
+
+		这可能会禁止 NXFFS 在 NAND 上使用。
+
+config NXFFS_REFORMAT_THRESH
+	int "重新格式化百分比"
+	default 20
+	range 0 100
+	depends on NXFFS_SCAN_VOLUME
+	---help---
+		该选项定义了重新格式化的阈值。如果检测到的好块比例低于此百分比，则卷将被重新格式化。
+
+config NXFFS_PREALLOCATED
+	bool "单一预分配卷"
+	default y
+	---help---
+		如果定义了 CONFIG_NXFSS_PREALLOCATED，则该选项表示唯一的预分配 NXFFS 卷实例。目前需要此选项，因为尚不支持 NXFFS 卷的完全动态分配。
+
+config NXFFS_ERASEDSTATE
+	hex "FLASH 擦除状态"
+	default 0xff
+	---help---
+		FLASH 的擦除状态。
+		必须为 0xff 或 0x00 之一。
+		默认: 0xff。
+
+config NXFFS_PACKTHRESHOLD
+	int "重新打包阈值"
+	default 32
+	---help---
+		在打包 FLASH 文件数据时，不处理小于此字节数的数据块。
+		默认: 32。
+
+config NXFFS_MAXNAMLEN
+	int "最大文件名长度"
+	default 255
+	---help---
+		NXFFS 文件名的最大长度。
+		默认: 255。
+
+config NXFFS_TAILTHRESHOLD
+	int "尾部阈值"
+	default 8192
+	---help---
+		清理操作可以指将文件在文件尾部打包在一起，或者在文件尾部删除文件后，仅擦除 FLASH 内存的末端以便重新使用。然而，这可能会缩短 FLASH 的使用寿命，因为可能导致其尾部过度使用。该阈值用于确定是否以及何时值得擦除 FLASH 的尾部以供重复使用（以及规避可能的过度磨损）。
+		默认: 8192.
+
+endif

@@ -1,0 +1,105 @@
+comment "工具链库支持"
+
+config LIB_BUILTIN
+	bool "内置库支持"
+	default y
+	---help---
+		内置库是指在编译时将库编译进操作系统中，而不是在运行时动态链接到操作系统中。内置库的优点是可以减少运行时的依赖性，提高性能和安全性。
+		内置库的缺点是会增加操作系统的体积，并且在编译时需要更多的时间和资源。
+
+config LIB_COMPILER_RT
+	bool "编译运行时"
+	default y
+
+choice
+	prompt "内置工具链支持"
+	default BUILTIN_TOOLCHAIN
+	---help---
+		选择内置库
+
+config BUILTIN_COMPILER_RT
+	bool "内置 LLVM libclang_rt.builtins"
+	depends on ARCH_TOOLCHAIN_GNU
+	select LIB_BUILTIN
+	select LIB_COMPILER_RT
+	---help---
+		将 LLVM Compiler-rt 库编译进操作系统。
+
+config BUILTIN_TOOLCHAIN
+	bool "将工具链内置库链接到操作系统"
+
+endchoice
+
+choice
+	prompt "代码覆盖分析支持"
+	default COVERAGE_NONE
+	---help---
+		选择代码覆盖分析库
+
+config COVERAGE_COMPILER_RT
+	bool "内置 libclang_rt.profile"
+	depends on ARCH_TOOLCHAIN_CLANG
+	select LIB_BUILTIN
+	select LIB_COMPILER_RT
+	---help---
+		将 LLVM Compiler-rt 库编译进操作系统。
+		支持添加本地丰富的编译选项 "-fprofile-xxx"
+
+config COVERAGE_MINI
+	bool "内置代码覆盖分析迷你库"
+	select LIB_BUILTIN
+	---help---
+		这是该库的迷你版本，用于代码覆盖分析。如果工具链是 clang，则仅支持编译选项 "-fprofile-instr-generate -fcoverage-mapping"
+
+config COVERAGE_TOOLCHAIN
+	bool "将工具链 gcov 库链接到操作系统"
+	depends on ARCH_TOOLCHAIN_GCC
+	depends on HAVE_CXXINITIALIZE
+	---help---
+		将工具链覆盖库链接到操作系统。
+
+config COVERAGE_NONE
+	bool "禁用覆盖功能"
+
+endchoice
+
+choice
+	prompt "内置性能分析支持"
+	default PROFILE_NONE
+	---help---
+		选择性能分析库
+
+config PROFILE_MINI
+	bool "启用迷你 gprof 性能分析"
+	select LIB_BUILTIN
+	---help---
+		启用 gprof 性能分析支持。这将使编译器生成额外代码以支持性能分析，也会使链接器在最终可执行文件中包含 gmon.out 文件。编译时在 Makefile 中添加“-pg”参数以获取指定模块的函数调用图。如果这样做，请启用 "CONFIG_FRAME_POINTER"
+
+config PROFILE_NONE
+	bool "无性能分析支持"
+
+endchoice
+
+config COVERAGE_ALL
+	bool "启用所有模块的代码覆盖"
+	depends on !COVERAGE_NONE
+	default n
+	---help---
+		为所有代码启用代码覆盖，将会在所有代码中插桩，这将对性能造成较大影响。如果使用 GCC，会为所有模块添加 '-fprofile-generate -ftest-coverage' 参数。如果使用 Clang，会为所有模块添加 '-fprofile-instr-generate -fcoverage-mapping' 参数。然后可以通过运行 "gcov dump -d /xxx/xxx" 来打印数据。
+
+config PROFILE_ALL
+	bool "启用所有模块的 gprof 调用图"
+	depends on FRAME_POINTER && !PROFILE_NONE
+	default n
+	---help---
+		为所有代码启用 gprof 性能分析，将会在所有代码中插桩，这将对性能造成较大影响。你可以在 makefile 中为指定模块添加 '-pg' 参数以仅分析该模块内容。
+
+config LIB_COMPILER_RT_VERSION
+	string "选择 LLVM Compiler-rt 版本"
+	depends on LIB_COMPILER_RT
+	default "17.0.1"
+
+config LIB_COMPILER_RT_HAS_BFLOAT16
+	bool "在 Compiler-rt 中启用 bfloat16 支持"
+	depends on LIB_COMPILER_RT
+	default n

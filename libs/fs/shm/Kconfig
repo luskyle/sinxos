@@ -1,0 +1,17 @@
+config FS_SHMFS
+	bool "共享内存支持"
+	default n
+	select ARCH_VMA_MAPPING if BUILD_KERNEL
+	---help---
+		包含对 shm_open() 和 shm_close 的支持.
+
+if FS_SHMFS
+
+config FS_SHMFS_VFS_PATH
+	string "共享内存对象存储路径"
+	default "/var/shm"
+	---help---
+		共享内存对象在 VFS 中存在的路径
+		命名空间.
+
+endif # FS_SHMFS

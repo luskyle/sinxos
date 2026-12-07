@@ -1,0 +1,44 @@
+config FS_SMARTFS
+	bool "SMART 文件系统"
+	default n
+	depends on !DISABLE_MOUNTPOINT
+	---help---
+		启用 ltdos SMART 闪存文件系统（SMARTFS）支持.
+
+if FS_SMARTFS
+config SMARTFS_ERASEDSTATE
+	hex "FLASH 擦除状态"
+	default 0xff
+	range 0x00 0xff
+	---help---
+		FLASH 的擦除状态.
+		必须为 0xff 或 0x00 中的一个值.
+		默认值: 0xff.
+
+config SMARTFS_MAXNAMLEN
+	int "最大文件名长度"
+	default 16
+	---help---
+		在给定目录层级下 SMARTFS 文件名的最大大小。
+		整体路径名不受此值限制，仅路径中的各个部分，例如（假设 /usr 是挂载点）:
+			/usr/games/chess/player_stats/game1.xml
+		默认值: 16.
+
+config SMARTFS_MULTI_ROOT_DIRS
+	bool "支持多个根目录 / 挂载点"
+	default n
+	---help---
+		启用在 SMART FLASH 上支持多个根目录项。
+		多个根目录意味着该设备在 VFS 中可以拥有多个挂载点，每个挂载点下具有独特的目录结构。
+		当启用此选项时，不再将 SMART 块设备报告为 "/dev/mtdsmart0"，而是报告为 "/dev/mtdsmart0d1", "/dev/mtdsmart0d2" 等.
+		实际创建的根目录条目数量在设备初始化时通过 "mksmartfs" 命令设置.
+
+config SMARTFS_ALIGNED_ACCESS
+	bool "确保 16 位和 32 位访问对齐"
+	default n
+	---help---
+		在目录列表内对 16 位和 32 位值执行小端字节访问，
+		以确保无法处理非对齐访问的处理器不崩溃。
+		默认值可能应为 'Y'，但在存在已以大端模式存储数据的 SmartFS 目录的现有大端实例时设置为 'N'.
+
+endif

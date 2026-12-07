@@ -1,0 +1,170 @@
+cmake_minimum_required(VERSION 3.22.1)
+
+
+# fixed the problem 'the target platform does not support dynamic linking'
+# https://stackoverflow.com/questions/12264299/cmake-on-linux-target-platform-does-not-support-dynamic-linking
+set(LTDOS_NAME ltdos)
+
+
+if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.13.0")
+    cmake_policy(SET CMP0076 NEW)
+endif()
+
+if(POLICY CMP0115)
+    # do not auto-guess extension in target_sources()
+    cmake_policy(SET CMP0115 NEW)
+endif()
+
+if(POLICY CMP0169)
+    # allow to call FetchContent_Populate directly
+    cmake_policy(SET CMP0169 OLD)
+endif()
+
+
+# 将 FETCHCONTENT_QUIET 设置为 OFF 可以使 FetchContent 输出更多详细信息，便于调试和跟踪。
+set(FETCHCONTENT_QUIET OFF)
+include(FetchContent)
+
+option(LTD_DEBUG_LIBS "Enable debug compile flags (-O0 -g3) for ltd libraries" ON)
+option(LTD_DEBUG_KERNEL "Keep kernel symbols and enter via main for gdb kernel stepping" ON)
+option(LTD_TRUE_KERNEL_DEBUG "Use real kernel entry (__pmode_entry) with strict symbol resolution" OFF)
+
+add_compile_options(-fno-builtin)
+add_compile_options(-Wno-unused-variable)
+add_compile_options(-Wno-unused-label)
+
+
+# set(CMAKE_C_COMPILER "/usr/bin/gcc")
+# message(${YELLOW} CMAKE_C_COMPILER=${CMAKE_C_COMPILER} ${RESET})
+
+include(${CMAKE_SOURCE_DIR}/cmake-env/include/ltd_set_console_color.cmake)
+
+# 先 read config
+include(${CMAKE_SOURCE_DIR}/cmake-env/include/ltd_read_config.cmake)
+ltd_read_config()
+
+
+# 添加指定 toolchain 的配置
+set(ARCH_CMAKE_DIR "${CMAKE_SOURCE_DIR}/kernel/arch/${CONFIG_ARCH}/cmake")
+set(ARCH_SRC_CMAKE_DIR "${CMAKE_SOURCE_DIR}/kernel/arch/${CONFIG_ARCH}/src/cmake")
+
+if(EXISTS "${ARCH_CMAKE_DIR}/Toolchain.cmake")
+    list(APPEND CMAKE_MODULE_PATH ${ARCH_CMAKE_DIR})
+    set(CMAKE_TOOLCHAIN_FILE "${ARCH_CMAKE_DIR}/Toolchain.cmake")
+elseif(EXISTS "${ARCH_SRC_CMAKE_DIR}/Toolchain.cmake")
+    list(APPEND CMAKE_MODULE_PATH ${ARCH_SRC_CMAKE_DIR})
+    set(CMAKE_TOOLCHAIN_FILE "${ARCH_SRC_CMAKE_DIR}/Toolchain.cmake")
+else()
+    message(FATAL_ERROR "Toolchain.cmake not found for CONFIG_ARCH=${CONFIG_ARCH}")
+endif()
+
+message(${GREEN} CMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE} ${RESET})
+include(${CMAKE_TOOLCHAIN_FILE})
+
+
+project(${LTDOS_NAME} LANGUAGES C CXX ASM)
+
+
+
+file(GLOB_RECURSE CMAKE_FILES ${CMAKE_SOURCE_DIR}/cmake-env/include/*.cmake)
+
+file(GLOB_RECURSE GLOBAL_CMAKE_FILES
+    ${CMAKE_SOURCE_DIR}/cmake-env/include/ltd_read_config.cmake
+    ${CMAKE_SOURCE_DIR}/cmake-env/include/ltd_set_console_color.cmake
+)
+
+# 再加载其他 cmake，以使 config 生效
+list(REMOVE_ITEM CMAKE_FILES ${GLOBAL_CMAKE_FILES})
+# message(CMAKE_FILES=${CMAKE_FILES})
+
+if(CMAKE_FILES)
+    foreach(CMAKE_FILE ${CMAKE_FILES})
+        include(${CMAKE_FILE})
+    endforeach()
+endif()
+# message(${CMAKE_FILES})
+# message(${YELLOW} ${CMAKE_FILES} ${RESET})
+
+
+find_program(KCONFIGLIB menuconfig)
+message(KCONFIGLIB=${KCONFIGLIB})
+if(NOT KCONFIGLIB)
+    message(FATAL_ERROR "menuconfig 依赖于 python kconfiglib 库，请使用如下命令安装: apt install python3-kconfiglib")
+endif()
+
+# set(LIB_VERSION 1.0.0)
+# set(LIB_SOVERSION 1)
+
+
+add_custom_target(${LTDOS_NAME} ALL
+    COMMENT ${YELLOW}"Build ${LTDOS_NAME}..."${RESET}
+    # COMMAND cp -r ${CMAKE_SOURCE_DIR}/ltdos ${CMAKE_BINARY_DIR}
+    COMMAND ${CMAKE_COMMAND} -E echo "Build ${LTDOS_NAME} done!"
+    # WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+)
+
+
+################################################################
+#   编译 libs
+################################################################
+
+add_subdirectory(${CMAKE_SOURCE_DIR}/kernel)
+add_subdirectory(${CMAKE_SOURCE_DIR}/libs)
+
+################################################################
+#   生成可调试初始化可执行程序
+################################################################
+
+set(LTDOS_INIT_EXECUTABLE ${LTDOS_NAME}-init)
+
+add_executable(${LTDOS_INIT_EXECUTABLE}
+    ${CMAKE_SOURCE_DIR}/ltdos-init.c
+)
+
+target_include_directories(${LTDOS_INIT_EXECUTABLE}
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}
+        ${CMAKE_BINARY_DIR}
+        $<GENEX_EVAL:$<TARGET_PROPERTY:${LTDOS_NAME},LTD_INCLUDE_DIRECTORIES>>
+)
+
+target_compile_options(${LTDOS_INIT_EXECUTABLE}
+    PRIVATE
+        $<GENEX_EVAL:$<TARGET_PROPERTY:${LTDOS_NAME},LTD_COMPILE_OPTIONS>>
+        -O0
+        -g3
+)
+
+target_compile_definitions(${LTDOS_INIT_EXECUTABLE}
+    PRIVATE
+        $<GENEX_EVAL:$<TARGET_PROPERTY:${LTDOS_NAME},LTD_DEFINITIONS>>
+)
+
+target_link_libraries(${LTDOS_INIT_EXECUTABLE}
+    PRIVATE
+        -Wl,--start-group
+        kernel
+        fs
+        mm
+        c
+    $<$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>:arch>
+        -Wl,--end-group
+)
+
+target_link_options(${LTDOS_INIT_EXECUTABLE}
+    PRIVATE
+    $<$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>:-Wl,--entry=nx_start>
+    $<$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>:-Wl,--undefined=nx_start>
+    $<$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>:-Wl,--no-gc-sections>
+    $<$<NOT:$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>>:-Wl,-e,main>
+    $<$<NOT:$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>>:-Wl,--undefined=nx_start>
+    $<$<NOT:$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>>:-Wl,--no-gc-sections>
+    $<$<NOT:$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>>:-Wl,--unresolved-symbols=ignore-all>
+)
+
+add_custom_command(TARGET ${LTDOS_INIT_EXECUTABLE} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${LTDOS_INIT_EXECUTABLE}> ${CMAKE_BINARY_DIR}/ltdos-init
+    COMMENT "Create compatibility binary ltdos-init"
+)
+
+add_dependencies(${LTDOS_NAME} ${LTDOS_INIT_EXECUTABLE})

@@ -1,0 +1,90 @@
+if ARCH_TOOLCHAIN_GNU && ALLOW_BSD_COMPONENTS
+
+config X86_64_MEMCMP
+	bool "启用针对 X86_64 优化的特定 memcmp() 库函数"
+	select LIBC_ARCH_MEMCMP
+	depends on ARCH_HAVE_SSE41
+	---help---
+		启用针对 X86_64 优化的特定 memcmp() 库函数。
+
+config X86_64_MEMMOVE
+	bool "启用针对 X86_64 优化的特定 memmove()/memcpy() 库函数"
+	default n
+	select LIBC_ARCH_MEMMOVE
+	select LIBC_ARCH_MEMCPY
+	---help---
+		启用针对 X86_64 优化的特定 memmove()/memcpy() 库函数。
+
+config X86_64_MEMSET
+	bool "启用针对 X86_64 优化的特定 memset() 库函数"
+	default n
+	select LIBC_ARCH_MEMSET
+	---help---
+		启用针对 X86_64 优化的特定 memset() 库函数
+
+config X86_64_STPCPY
+	bool "启用针对 X86_64 优化的特定 stpcpy() 库函数"
+	default n
+	select LIBC_ARCH_STPCPY
+	---help---
+		启用针对 X86_64 优化的特定 stpcpy() 库函数
+
+config X86_64_STPNCPY
+	bool "启用针对 X86_64 优化的特定 stpncpy() 库函数"
+	default n
+	select LIBC_ARCH_STPNCPY
+	---help---
+		启用针对 X86_64 优化的特定 stpncpy() 库函数
+
+config X86_64_STRCAT
+	bool "启用针对 X86_64 优化的特定 strcat() 库函数"
+	default n
+	select LIBC_ARCH_STRCAT
+	---help---
+		启用针对 X86_64 优化的特定 strcat() 库函数
+
+config X86_64_STRCMP
+	bool "启用针对 X86_64 优化的特定 strcmp() 库函数"
+	default n
+	select LIBC_ARCH_STRCMP
+	depends on ARCH_HAVE_SSSE3
+	---help---
+		启用针对 X86_64 优化的特定 strcmp() 库函数
+
+config X86_64_STRNCMP
+	bool "启用针对 X86_64 优化的特定 strncmp() 库函数"
+	default n
+	select LIBC_ARCH_STRNCMP
+	depends on ARCH_HAVE_SSSE3
+	---help---
+		启用针对 X86_64 优化的特定 strncmp() 库函数
+
+config X86_64_STRCPY
+	bool "启用针对 X86_64 优化的特定 strcpy() 库函数"
+	default n
+	select LIBC_ARCH_STRCPY
+	---help---
+		启用针对 X86_64 优化的特定 strcpy() 库函数
+
+config X86_64_STRLEN
+	bool "启用针对 X86_64 优化的特定 strlen() 库函数"
+	default n
+	select LIBC_ARCH_STRLEN
+	---help---
+		启用针对 X86_64 优化的特定 strlen() 库函数
+
+config X86_64_STRNCPY
+	bool "启用针对 X86_64 优化的特定 strncpy() 库函数"
+	default n
+	select LIBC_ARCH_STRNCPY
+	---help---
+		启用针对 X86_64 优化的特定 strncpy() 库函数
+
+config X86_64_STRNCMP
+	bool "启用针对 X86_64 优化的特定 strncmp() 库函数"
+	default n
+	select LIBC_ARCH_STRNCMP
+	---help---
+		启用针对 X86_64 优化的特定 strncmp() 库函数
+
+endif # ARCH_TOOLCHAIN_GNU && ALLOW_BSD_COMPONENTS

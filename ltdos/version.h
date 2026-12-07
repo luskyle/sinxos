@@ -1,0 +1,30 @@
+#pragma once
+
+#define LTDOS_VERSION_MAJOR 0
+#define LTDOS_VERSION_MINOR 1
+#define LTDOS_VERSION_PATCH 0
+#define LTDOS_VERSION_STRING "0.1.0"
+#define LTDOS_VERSION_BUILD "0.1.0"
+#define LTDOS_VERSION_FULL "LTDOS " LTDOS_VERSION_STRING " (" LTDOS_VERSION_BUILD ")"
+#define LTDOS_VERSION_DATE "2023-10-01"
+#define LTDOS_VERSION_TIME "12:00:00"
+#define LTDOS_VERSION_AUTHOR "LTDOS Team"
+#define LTDOS_VERSION_EMAIL ""
+#define LTDOS_VERSION_URL ""
+#define LTDOS_VERSION_COPYRIGHT "Copyright (C) 2023 LTDOS Team"
+#define LTDOS_VERSION_LICENSE "MIT License"
+#define LTDOS_VERSION_DESCRIPTION "LTDOS is a lightweight, modular, and extensible operating system designed for embedded systems and IoT devices."
+#define LTDOS_VERSION_WEBSITE ""
+#define LTDOS_VERSION_SUPPORT ""
+#define LTDOS_VERSION_DOCUMENTATION ""
+#define LTDOS_VERSION_SOURCE ""
+#define LTDOS_VERSION_ISSUES ""
+#define LTDOS_VERSION_RELEASE_DATE "2023-10-01"
+#define LTDOS_VERSION_RELEASE_TIME "12:00:00"
+#define LTDOS_VERSION_RELEASE_AUTHOR "LTDOS Team"
+#define LTDOS_VERSION_RELEASE_EMAIL ""
+#define LTDOS_VERSION_RELEASE_URL ""
+#define LTDOS_VERSION_RELEASE_COPYRIGHT "Copyright (C) 2023 LTDOS Team"
+#define LTDOS_VERSION_RELEASE_LICENSE "MIT License"
+#define LTDOS_VERSION_RELEASE_DESCRIPTION "LTDOS is a lightweight, modular, and extensible operating system designed for embedded systems and IoT devices."
+#define LTDOS_VERSION_RELEASE_WEBSITE ""

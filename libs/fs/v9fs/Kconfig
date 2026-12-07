@@ -1,0 +1,19 @@
+config FS_V9FS
+	bool "V9FS 文件系统"
+	default n
+	depends on !DISABLE_MOUNTPOINT
+	---help---
+		启用 V9FS 文件系统支持
+
+if FS_V9FS
+
+config V9FS_DEFAULT_MSIZE
+	int "V9FS 默认消息最大大小"
+	default 65536
+
+config V9FS_VIRTIO_9P
+	bool "Virtio 9P 支持"
+	depends on DRIVERS_VIRTIO
+	default n
+
+endif

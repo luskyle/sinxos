@@ -1,0 +1,3132 @@
+if ARCH_CHIP_STM32L5
+
+comment "STM32L5 配置选项"
+
+choice
+	prompt "STM32 L5 芯片选择"
+	default ARCH_CHIP_STM32L552ZE
+	depends on ARCH_CHIP_STM32L5
+
+config ARCH_CHIP_STM32L552ZE
+	bool "STM32L552ZE"
+	select STM32L5_STM32L562XX
+	select STM32L5_FLASH_CONFIG_E
+	select STM32L5_IO_CONFIG_Z
+	---help---
+		STM32 L5 Cortex M33，512 Kb 闪存，256 Kb SRAM
+
+config ARCH_CHIP_STM32L562QE
+	bool "STM32L562QE"
+	select STM32L5_STM32L562XX
+	select STM32L5_FLASH_CONFIG_E
+	select STM32L5_IO_CONFIG_Q
+	---help---
+		STM32 L5 Cortex M33，512 Kb 闪存，256 Kb SRAM
+
+endchoice # STM32 L5 芯片选择
+
+# 芯片系列：
+
+config STM32L5_STM32L562XX
+	# STM32L552 和 STM32L562 设备记录在 RM0439 中
+	bool
+	default n
+	select ARCH_HAVE_FPU
+	select STM32L5_HAVE_LPUART1
+	select STM32L5_HAVE_USART1
+	select STM32L5_HAVE_USART2
+	select STM32L5_HAVE_USART3
+	select STM32L5_HAVE_UART4
+	select STM32L5_HAVE_UART5
+
+choice
+	prompt "覆盖闪存大小标识符"
+	depends on ARCH_CHIP_STM32L5
+	default STM32L5_FLASH_OVERRIDE_DEFAULT
+	---help---
+		STM32L5 系列部件编号（不包括封装类型）以一个字母结尾，
+		该字母表示闪存大小。
+
+			标识符  大小（KiB）
+			     8          64
+			     B         128
+			     C         256
+			     E         512
+			     G        1024
+			     I        2048
+
+		此配置选项默认为使用基于该标识符的配置，
+		如果 STM32 芯片选择中没有最后一个字符标识符，则默认为较小的大小。
+
+		示例：
+		   如果选择 STM32L576VE，闪存配置将为 'E'，如果将来发布了 1024 KiB 闪存的变体，
+		   可以在此处选择 'G' 标识符。
+
+		   如果选择 STM32L5xxx 系列部件，默认闪存配置将在此处设置，并且可以更改。
+
+config STM32L5_FLASH_OVERRIDE_DEFAULT
+	bool "默认"
+
+config STM32L5_FLASH_OVERRIDE_8
+	bool "8 64 KB"
+
+config STM32L5_FLASH_OVERRIDE_B
+	bool "B 128 KB"
+
+config STM32L5_FLASH_OVERRIDE_C
+	bool "C 256 KB"
+
+config STM32L5_FLASH_OVERRIDE_E
+	bool "E 512 KB"
+
+config STM32L5_FLASH_OVERRIDE_G
+	bool "G 1024 KB"
+
+config STM32L5_FLASH_OVERRIDE_I
+	bool "I 2048 KB"
+
+endchoice # "覆盖闪存大小标识符"
+
+# 闪存配置
+
+config STM32L5_FLASH_CONFIG_8
+	bool
+	default n
+	depends on STM32L5_STM32L512XX
+
+config STM32L5_FLASH_CONFIG_B
+	bool
+	default n
+	depends on STM32L5_STM32L5X1 || STM32L5_STM32L5X3
+
+config STM32L5_FLASH_CONFIG_C
+	bool
+	default n
+	depends on !STM32L5_STM32L596XX
+
+config STM32L5_FLASH_CONFIG_E
+	bool
+	default n
+
+config STM32L5_FLASH_CONFIG_G
+	bool
+	default n
+	depends on STM32L5_STM32L5X5 || STM32L5_STM32L5X6
+
+config STM32L5_FLASH_CONFIG_I
+	bool
+	default n
+	depends on STM32L5_STM32L5XR
+
+# 引脚/封装配置
+
+config STM32L5_IO_CONFIG_K
+	bool
+	default n
+
+config STM32L5_IO_CONFIG_T
+	bool
+	default n
+
+config STM32L5_IO_CONFIG_C
+	bool
+	default n
+
+config STM32L5_IO_CONFIG_R
+	bool
+	default n
+
+config STM32L5_IO_CONFIG_J
+	bool
+	default n
+
+config STM32L5_IO_CONFIG_M
+	bool
+	default n
+
+config STM32L5_IO_CONFIG_V
+	bool
+	default n
+
+config STM32L5_IO_CONFIG_Q
+	bool
+	default n
+
+config STM32L5_IO_CONFIG_Z
+	bool
+	default n
+
+config STM32L5_IO_CONFIG_A
+	bool
+	default n
+
+comment "STM32L5 SRAM2 选项"
+
+config STM32L5_SRAM2_HEAP
+	bool "SRAM2 用于堆"
+	default n
+	select STM32L5_SRAM2_INIT
+	---help---
+		STM32L5 SRAM2 区域具有特殊属性（电源、保护、奇偶校验），
+		应用程序可以将其用于特殊目的。但如果不需要这些特殊属性，
+		可以将其添加到堆中供 malloc() 使用。
+		注意：您还必须在“内存管理”部分选择适当数量的内存区域。
+
+config STM32L5_SRAM2_INIT
+	bool "SRAM2 初始化为零"
+	default n
+	---help---
+		STM32L5 SRAM2 区域具有奇偶校验。然而，当系统上电时，
+		内存处于未知状态，从未初始化的内存读取可能会触发奇偶校验错误。
+		这可以通过首先写入所有位置以强制奇偶校验为有效状态来避免。
+		但是，如果 SRAM2 用于其电池备份功能，这可能是不希望的（因为它会破坏内容）。
+		在这种情况下，板应在适当的时间自行处理初始化。
+
+config STM32L5_USE_LEGACY_PINMAP
+	bool "使用包含 GPIO_SPEED_xxx 的旧版引脚映射。"
+	default y
+	---help---
+		过去，引脚映射文件包含 GPIO_SPEED_xxxMhz。这些速度设置应来自 board.h，
+		因为它描述了 SoC 到板的布线。速度实际上是转换速率控制，因此与布局相关，
+		只能在 board.h 中正确设置。
+
+		提供 CONFIG_STM32L5_USE_LEGACY_PINMAP，以允许懒惰地迁移到不带速度的引脚映射。
+		可以通过运行 tools/stm32_pinmap_tool.py 来帮助完成这项工作。
+		该工具将获取 board.h 文件和旧版引脚映射，并输出需要对 board.h 文件进行的更改。
+
+		最终，CONFIG_STM32L5_USE_LEGACY_PINMAP 将被弃用，旧版引脚映射将从 ltdos 中删除。
+		添加的任何新板应设置 CONFIG_STM32L5_USE_LEGACY_PINMAP=n 并在 board.h 中完全定义引脚。
+
+comment "STM32L5 外设"
+
+menu "STM32L5 外设支持"
+
+# 这些“隐藏”设置确定是否为所选 MCU 提供外设选项
+
+config STM32L5_HAVE_LPUART1
+	bool
+	default n
+
+config STM32L5_HAVE_USART1
+	bool
+	default n
+
+config STM32L5_HAVE_USART2
+	bool
+	default n
+
+config STM32L5_HAVE_USART3
+	bool
+	default n
+
+config STM32L5_HAVE_UART4
+	bool
+	default n
+
+config STM32L5_HAVE_UART5
+	bool
+	default n
+
+# 这些“隐藏”设置是单个外设选择的 OR，表示需要一般功能。
+
+config STM32L5_SPI
+	bool
+	default n
+
+config STM32L5_USART
+	bool
+	default n
+
+# 这些是外设选择
+
+comment "AHB1 外设"
+
+comment "AHB2 外设"
+
+comment "AHB3 外设"
+
+comment "APB1 外设"
+
+config STM32L5_PWR
+	bool "PWR"
+	default n
+
+config STM32L5_RTC
+	bool "RTC"
+	default n
+
+config STM32L5_SPI2
+	bool "SPI2"
+	default n
+	select SPI
+	select STM32L5_SPI
+
+config STM32L5_SPI3
+	bool "SPI3"
+	default n
+	select SPI
+	select STM32L5_SPI
+
+config STM32L5_LPUART1
+	bool "LPUART1"
+	default n
+	depends on STM32L5_HAVE_LPUART1
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32L5_USART
+
+config STM32L5_USART2
+	bool "USART2"
+	default n
+	depends on STM32L5_HAVE_USART2
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32L5_USART
+
+config STM32L5_USART3
+	bool "USART3"
+	default n
+	depends on STM32L5_HAVE_USART3
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32L5_USART
+
+config STM32L5_UART4
+	bool "UART4"
+	default n
+	depends on STM32L5_HAVE_UART4
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32L5_USART
+
+config STM32L5_UART5
+	bool "UART5"
+	default n
+	depends on STM32L5_HAVE_UART5
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32L5_USART
+
+comment "APB2 外设"
+
+config STM32L5_SYSCFG
+	bool "SYSCFG"
+	default y
+
+config STM32L5_SPI1
+	bool "SPI1"
+	default n
+	select SPI
+	select STM32L5_SPI
+
+config STM32L5_USART1
+	bool "USART1"
+	default n
+	depends on STM32L5_HAVE_USART1
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32L5_USART
+
+endmenu
+
+config STM32L5_SAI1PLL
+	bool "SAI1PLL"
+	default n
+	---help---
+		STM32L5 具有用于 SAI1 模块的单独 PLL。
+		设置为 true 并在 board.h 中提供配置参数以使用此 PLL。
+
+config STM32L5_SAI2PLL
+	bool "SAI2PLL"
+	default n
+	depends on STM32L5_HAVE_SAI2
+	---help---
+		STM32L5 具有用于 SAI2 模块的单独 PLL。
+		设置为 true 并在 board.h 中提供配置参数以使用此 PLL。
+
+config STM32L5_FLASH_PREFETCH
+	bool "启用闪存预取"
+	default y
+	---help---
+	启用闪存预取
+
+config STM32L5_DISABLE_IDLE_SLEEP_DURING_DEBUG
+	bool "在调试模式下禁用空闲睡眠（WFI）"
+	default n
+	---help---
+		在调试配置中，禁用空闲循环中的 WFI 指令，以防止 JTAG 断开连接。
+		对于某些 JTAG 调试器，例如使用 OpenOCD 的 ST-LINK2，如果通过 WFI 指令将 ARM 置于睡眠状态，
+		调试器将断开连接，终止调试会话。
+
+config ARCH_BOARD_STM32L5_CUSTOM_CLOCKCONFIG
+	bool "自定义时钟配置"
+	default n
+	---help---
+		启用特殊的、特定于板的 STM32 时钟配置。
+
+config STM32L5_HAVE_RTC_SUBSECONDS
+	bool
+	select ARCH_HAVE_RTC_SUBSECONDS
+	default y
+
+menu "RTC 配置"
+	depends on STM32L5_RTC
+
+config STM32L5_RTC_MAGIC_REG
+	int "BKP 寄存器"
+	default 0
+	range 0 31
+	---help---
+		用于存储/检查魔术值的 BKP 寄存器，以确定 RTC 是否已设置
+
+config STM32L5_RTC_MAGIC
+	hex "RTC 魔术 1"
+	default 0xfacefeed
+	---help---
+		用于确定 RTC 是否已设置的魔术值
+
+config STM32L5_RTC_MAGIC_TIME_SET
+	hex "RTC 魔术 2"
+	default 0xf00dface
+	---help---
+		用于确定 RTC 是否已设置并设置时间的魔术值
+
+choice
+	prompt "RTC 时钟源"
+	default STM32L5_RTC_LSECLOCK
+	depends on STM32L5_RTC
+
+config STM32L5_RTC_LSECLOCK
+	bool "LSE 时钟"
+	---help---
+		使用 LSE 时钟驱动 RTC
+
+config STM32L5_RTC_LSICLOCK
+	bool "LSI 时钟"
+	---help---
+		使用 LSI 时钟驱动 RTC
+
+config STM32L5_RTC_HSECLOCK
+	bool "HSE 时钟"
+	---help---
+		使用 HSE 时钟驱动 RTC，分频至 1MHz。
+
+endchoice
+
+if STM32L5_RTC_LSECLOCK
+
+config STM32L5_RTC_AUTO_LSECLOCK_START_DRV_CAPABILITY
+	bool "自动提升 LSE 振荡器驱动能力级别，直到启动"
+	default n
+	---help---
+		这将循环从低到高的值。为了避免损坏晶体。我们希望使用最低的设置来启动 OSC。
+		请参阅应用说明 AN2867
+
+			0 = 低驱动能力（默认）
+			1 = 中低驱动能力
+			2 = 中高驱动能力
+			3 = 高驱动能力
+
+config STM32L5_RTC_LSECLOCK_START_DRV_CAPABILITY
+	int "LSE 振荡器启动时的驱动能力级别"
+	default 0
+	range 0 3
+	depends on !STM32L5_RTC_AUTO_LSECLOCK_START_DRV_CAPABILITY
+	---help---
+		0 = 低驱动能力（默认）
+		1 = 中低驱动能力
+		2 = 中高驱动能力
+		3 = 高驱动能力
+
+config STM32L5_RTC_LSECLOCK_LOWER_RUN_DRV_CAPABILITY
+	bool "在 LSE 启动后降低 LSE 振荡器驱动能力"
+	default n
+	depends on !STM32L5_RTC_AUTO_LSECLOCK_START_DRV_CAPABILITY
+	---help---
+		LSE 振荡器驱动能力可以在运行时保持在启动时使用的级别，
+		也可以在 LSE 成功启动后降低到“低驱动能力”。
+
+endif # STM32L5_RTC_LSECLOCK
+
+endmenu # RTC 配置
+
+menu "定时器配置"
+
+if SCHED_TICKLESS
+
+config STM32L5_ONESHOT
+	bool
+	default y
+
+config STM32L5_FREERUN
+	bool
+	default y
+
+config STM32L5_TICKLESS_ONESHOT
+	int "无滴答单次定时器通道"
+	default 2
+	range 1 8
+	depends on STM32L5_ONESHOT
+	---help---
+		如果启用了无滴答操作系统功能，则必须分配一个时钟来提供操作系统所需的单次定时器。
+
+config STM32L5_TICKLESS_FREERUN
+	int "无滴答自由运行定时器通道"
+	default 5
+	range 1 8
+	depends on STM32L5_FREERUN
+	---help---
+		如果启用了无滴答操作系统功能，则必须分配一个时钟来提供操作系统所需的自由运行定时器。
+
+endif # SCHED_TICKLESS
+
+if !SCHED_TICKLESS
+
+config STM32L5_ONESHOT
+	bool "TIM 单次包装器"
+	default n
+	---help---
+		启用围绕低级定时器/计数器功能的包装器，以支持单次定时器。
+
+config STM32L5_FREERUN
+	bool "TIM 自由运行包装器"
+	default n
+	---help---
+		启用围绕低级定时器/计数器功能的包装器，以支持自由运行定时器。
+
+endif # !SCHED_TICKLESS
+
+config STM32L5_ONESHOT_MAXTIMERS
+	int "最大单次定时器数量"
+	default 1
+	range 1 8
+	depends on STM32L5_ONESHOT
+	---help---
+		确定可以支持的最大单次定时器数量。此设置为每个定时器预分配一些最小支持，并限制可以使用的单次定时器数量。
+
+config STM32L5_LPTIM1_PWM
+	bool "LPTIM1 PWM"
+	default n
+	depends on STM32L5_LPTIM1
+	select PWM
+	---help---
+		保留低功耗定时器 1 供 PWM 使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是生成调制输出，例如电机控制。
+		如果定义了 STM32L5_LPTIM1，则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if STM32L5_LPTIM1_PWM
+
+choice
+	prompt "LPTIM1 时钟源"
+	default STM32L5_LPTIM1_CLK_APB1
+
+config STM32L5_LPTIM1_CLK_APB1
+	bool "从 APB1 时钟 LPTIM1"
+
+config STM32L5_LPTIM1_CLK_LSE
+	bool "从 LSE 时钟 LPTIM1"
+
+config STM32L5_LPTIM1_CLK_LSI
+	bool "从 LSI 时钟 LPTIM1"
+
+config STM32L5_LPTIM1_CLK_HSI
+	bool "从 HSI 时钟 LPTIM1"
+endchoice
+
+endif # STM32L5_LPTIM1_PWM
+
+config STM32L5_LPTIM2_PWM
+	bool "LPTIM2 PWM"
+	default n
+	depends on STM32L5_LPTIM2
+	select PWM
+	---help---
+		保留低功耗定时器 2 供 PWM 使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是生成调制输出，例如电机控制。
+		如果定义了 STM32L5_LPTIM2，则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if STM32L5_LPTIM2_PWM
+
+choice
+	prompt "LPTIM2 时钟源"
+	default STM32L5_LPTIM2_CLK_APB1
+
+config STM32L5_LPTIM2_CLK_APB1
+	bool "从 APB1 时钟 LPTIM2"
+
+config STM32L5_LPTIM2_CLK_LSE
+	bool "从 LSE 时钟 LPTIM2"
+
+config STM32L5_LPTIM2_CLK_LSI
+	bool "从 LSI 时钟 LPTIM2"
+
+config STM32L5_LPTIM2_CLK_HSI
+	bool "从 HSI 时钟 LPTIM2"
+endchoice
+
+endif # STM32L5_LPTIM2_PWM
+
+config STM32L5_TIM1_PWM
+	bool "TIM1 PWM"
+	default n
+	depends on STM32L5_TIM1
+	select PWM
+	select ARCH_HAVE_PWM_PULSECOUNT
+	---help---
+		保留定时器 1 供 PWM 使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是生成调制输出，例如电机控制。
+		如果定义了 STM32L5_TIM1，则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if STM32L5_TIM1_PWM
+
+config STM32L5_TIM1_MODE
+	int "TIM1 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+if STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM1_CHANNEL1
+	bool "TIM1 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32L5_TIM1_CHANNEL1
+
+config STM32L5_TIM1_CH1MODE
+	int "TIM1 通道 1 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM1_CH1OUT
+	bool "TIM1 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config STM32L5_TIM1_CH1NOUT
+	bool "TIM1 通道 1 互补输出"
+	default n
+	depends on STM32L5_TIM1_CH1OUT
+	---help---
+		启用通道 1 互补输出。
+
+endif # STM32L5_TIM1_CHANNEL1
+
+config STM32L5_TIM1_CHANNEL2
+	bool "TIM1 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32L5_TIM1_CHANNEL2
+
+config STM32L5_TIM1_CH2MODE
+	int "TIM1 通道 2 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM1_CH2OUT
+	bool "TIM1 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config STM32L5_TIM1_CH2NOUT
+	bool "TIM1 通道 2 互补输出"
+	default n
+	depends on STM32L5_TIM1_CH2OUT
+	---help---
+		启用通道 2 互补输出。
+
+endif # STM32L5_TIM1_CHANNEL2
+
+config STM32L5_TIM1_CHANNEL3
+	bool "TIM1 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if STM32L5_TIM1_CHANNEL3
+
+config STM32L5_TIM1_CH3MODE
+	int "TIM1 通道 3 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM1_CH3OUT
+	bool "TIM1 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+config STM32L5_TIM1_CH3NOUT
+	bool "TIM1 通道 3 互补输出"
+	default n
+	depends on STM32L5_TIM1_CH3OUT
+	---help---
+		启用通道 3 互补输出。
+
+endif # STM32L5_TIM1_CHANNEL3
+
+config STM32L5_TIM1_CHANNEL5
+	bool "TIM1 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if STM32L5_TIM1_CHANNEL5
+
+config STM32L5_TIM1_CH4MODE
+	int "TIM1 通道 4 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM1_CH4OUT
+	bool "TIM1 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32L5_TIM1_CHANNEL5
+
+endif # STM32L5_PWM_MULTICHAN
+
+if !STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM1_CHANNEL
+	int "TIM1 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM1 以供 PWM 使用，还需要指定定时器输出通道 {1,..,4}
+
+config STM32L5_TIM1_CHMODE
+	int "TIM1 通道模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+endif # !STM32L5_PWM_MULTICHAN
+
+endif # STM32L5_TIM1_PWM
+
+config STM32L5_TIM2_PWM
+	bool "TIM2 PWM"
+	default n
+	depends on STM32L5_TIM2
+	select PWM
+	select ARCH_HAVE_PWM_PULSECOUNT
+	---help---
+		保留定时器 2 供 PWM 使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是生成调制输出，例如电机控制。
+		如果定义了 STM32L5_TIM2，则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if STM32L5_TIM2_PWM
+
+config STM32L5_TIM2_MODE
+	int "TIM2 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+if STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM2_CHANNEL1
+	bool "TIM2 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32L5_TIM2_CHANNEL1
+
+config STM32L5_TIM2_CH1MODE
+	int "TIM2 通道 1 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM2_CH1OUT
+	bool "TIM2 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32L5_TIM2_CHANNEL1
+
+config STM32L5_TIM2_CHANNEL2
+	bool "TIM2 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32L5_TIM2_CHANNEL2
+
+config STM32L5_TIM2_CH2MODE
+	int "TIM2 通道 2 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM2_CH2OUT
+	bool "TIM2 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32L5_TIM2_CHANNEL2
+
+config STM32L5_TIM2_CHANNEL3
+	bool "TIM2 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if STM32L5_TIM2_CHANNEL3
+
+config STM32L5_TIM2_CH3MODE
+	int "TIM2 通道 3 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM2_CH3OUT
+	bool "TIM2 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # STM32L5_TIM2_CHANNEL3
+
+config STM32L5_TIM2_CHANNEL5
+	bool "TIM2 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if STM32L5_TIM2_CHANNEL5
+
+config STM32L5_TIM2_CH4MODE
+	int "TIM2 通道 4 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM2_CH4OUT
+	bool "TIM2 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32L5_TIM2_CHANNEL5
+
+endif # STM32L5_PWM_MULTICHAN
+
+if !STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM2_CHANNEL
+	int "TIM2 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM2 以供 PWM 使用，还需要指定定时器输出通道 {1,..,4}
+
+config STM32L5_TIM2_CHMODE
+	int "TIM2 通道模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+endif # !STM32L5_PWM_MULTICHAN
+
+endif # STM32L5_TIM2_PWM
+
+config STM32L5_TIM3_PWM
+	bool "TIM3 PWM"
+	default n
+	depends on STM32L5_TIM3
+	select PWM
+	select ARCH_HAVE_PWM_PULSECOUNT
+	---help---
+		保留定时器 3 供 PWM 使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是生成调制输出，例如电机控制。
+		如果定义了 STM32L5_TIM3，则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if STM32L5_TIM3_PWM
+
+config STM32L5_TIM3_MODE
+	int "TIM3 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+if STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM3_CHANNEL1
+	bool "TIM3 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32L5_TIM3_CHANNEL1
+
+config STM32L5_TIM3_CH1MODE
+	int "TIM3 通道 1 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM3_CH1OUT
+	bool "TIM3 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32L5_TIM3_CHANNEL1
+
+config STM32L5_TIM3_CHANNEL2
+	bool "TIM3 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32L5_TIM3_CHANNEL2
+
+config STM32L5_TIM3_CH2MODE
+	int "TIM3 通道 2 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM3_CH2OUT
+	bool "TIM3 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32L5_TIM3_CHANNEL2
+
+config STM32L5_TIM3_CHANNEL3
+	bool "TIM3 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if STM32L5_TIM3_CHANNEL3
+
+config STM32L5_TIM3_CH3MODE
+	int "TIM3 通道 3 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM3_CH3OUT
+	bool "TIM3 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # STM32L5_TIM3_CHANNEL3
+
+config STM32L5_TIM3_CHANNEL5
+	bool "TIM3 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if STM32L5_TIM3_CHANNEL5
+
+config STM32L5_TIM3_CH4MODE
+	int "TIM3 通道 4 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM3_CH4OUT
+	bool "TIM3 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32L5_TIM3_CHANNEL5
+
+endif # STM32L5_PWM_MULTICHAN
+
+if !STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM3_CHANNEL
+	int "TIM3 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM3 以供 PWM 使用，还需要指定定时器输出通道 {1,..,4}
+
+config STM32L5_TIM3_CHMODE
+	int "TIM3 通道模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+endif # !STM32L5_PWM_MULTICHAN
+
+endif # STM32L5_TIM3_PWM
+
+config STM32L5_TIM4_PWM
+	bool "TIM4 PWM"
+	default n
+	depends on STM32L5_TIM4
+	select PWM
+	select ARCH_HAVE_PWM_PULSECOUNT
+	---help---
+		保留定时器 4 供 PWM 使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是生成调制输出，例如电机控制。
+		如果定义了 STM32L5_TIM4，则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if STM32L5_TIM4_PWM
+
+config STM32L5_TIM4_MODE
+	int "TIM4 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+if STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM4_CHANNEL1
+	bool "TIM4 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32L5_TIM4_CHANNEL1
+
+config STM32L5_TIM4_CH1MODE
+	int "TIM4 通道 1 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM4_CH1OUT
+	bool "TIM4 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32L5_TIM4_CHANNEL1
+
+config STM32L5_TIM4_CHANNEL2
+	bool "TIM4 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32L5_TIM4_CHANNEL2
+
+config STM32L5_TIM4_CH2MODE
+	int "TIM4 通道 2 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM4_CH2OUT
+	bool "TIM4 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32L5_TIM4_CHANNEL2
+
+config STM32L5_TIM4_CHANNEL3
+	bool "TIM4 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if STM32L5_TIM4_CHANNEL3
+
+config STM32L5_TIM4_CH3MODE
+	int "TIM4 通道 3 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM4_CH3OUT
+	bool "TIM4 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # STM32L5_TIM4_CHANNEL3
+
+config STM32L5_TIM4_CHANNEL5
+	bool "TIM4 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if STM32L5_TIM4_CHANNEL5
+
+config STM32L5_TIM4_CH4MODE
+	int "TIM4 通道 4 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM4_CH4OUT
+	bool "TIM4 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32L5_TIM4_CHANNEL5
+
+endif # STM32L5_PWM_MULTICHAN
+
+if !STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM4_CHANNEL
+	int "TIM4 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM4 以供 PWM 使用，还需要指定定时器输出通道 {1,..,4}
+
+config STM32L5_TIM4_CHMODE
+	int "TIM4 通道模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+endif # !STM32L5_PWM_MULTICHAN
+
+endif # STM32L5_TIM4_PWM
+
+config STM32L5_TIM5_PWM
+	bool "TIM5 PWM"
+	default n
+	depends on STM32L5_TIM5
+	select PWM
+	select ARCH_HAVE_PWM_PULSECOUNT
+	---help---
+		保留定时器 5 供 PWM 使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是生成调制输出，例如电机控制。
+		如果定义了 STM32L5_TIM5，则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if STM32L5_TIM5_PWM
+
+config STM32L5_TIM5_MODE
+	int "TIM5 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+if STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM5_CHANNEL1
+	bool "TIM5 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32L5_TIM5_CHANNEL1
+
+config STM32L5_TIM5_CH1MODE
+	int "TIM5 通道 1 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM5_CH1OUT
+	bool "TIM5 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32L5_TIM5_CHANNEL1
+
+config STM32L5_TIM5_CHANNEL2
+	bool "TIM5 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32L5_TIM5_CHANNEL2
+
+config STM32L5_TIM5_CH2MODE
+	int "TIM5 通道 2 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM5_CH2OUT
+	bool "TIM5 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32L5_TIM5_CHANNEL2
+
+config STM32L5_TIM5_CHANNEL3
+	bool "TIM5 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if STM32L5_TIM5_CHANNEL3
+
+config STM32L5_TIM5_CH3MODE
+	int "TIM5 通道 3 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM5_CH3OUT
+	bool "TIM5 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # STM32L5_TIM5_CHANNEL3
+
+config STM32L5_TIM5_CHANNEL5
+	bool "TIM5 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if STM32L5_TIM5_CHANNEL5
+
+config STM32L5_TIM5_CH4MODE
+	int "TIM5 通道 4 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM5_CH4OUT
+	bool "TIM5 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32L5_TIM5_CHANNEL5
+
+endif # STM32L5_PWM_MULTICHAN
+
+if !STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM5_CHANNEL
+	int "TIM5 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM5 以供 PWM 使用，还需要指定定时器输出通道 {1,..,4}
+
+config STM32L5_TIM5_CHMODE
+	int "TIM5 通道模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+endif # !STM32L5_PWM_MULTICHAN
+
+endif # STM32L5_TIM5_PWM
+
+config STM32L5_TIM8_PWM
+	bool "TIM8 PWM"
+	default n
+	depends on STM32L5_TIM8
+	select PWM
+	select ARCH_HAVE_PWM_PULSECOUNT
+	---help---
+		保留定时器 8 供 PWM 使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是生成调制输出，例如电机控制。
+		如果定义了 STM32L5_TIM8，则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if STM32L5_TIM8_PWM
+
+config STM32L5_TIM8_MODE
+	int "TIM8 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+if STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM8_CHANNEL1
+	bool "TIM8 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32L5_TIM8_CHANNEL1
+
+config STM32L5_TIM8_CH1MODE
+	int "TIM8 通道 1 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM8_CH1OUT
+	bool "TIM8 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config STM32L5_TIM8_CH1NOUT
+	bool "TIM8 通道 1 互补输出"
+	default n
+	depends on STM32L5_TIM8_CH1OUT
+	---help---
+		启用通道 1 互补输出。
+
+endif # STM32L5_TIM8_CHANNEL1
+
+config STM32L5_TIM8_CHANNEL2
+	bool "TIM8 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32L5_TIM8_CHANNEL2
+
+config STM32L5_TIM8_CH2MODE
+	int "TIM8 通道 2 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM8_CH2OUT
+	bool "TIM8 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config STM32L5_TIM8_CH2NOUT
+	bool "TIM8 通道 2 互补输出"
+	default n
+	depends on STM32L5_TIM8_CH2OUT
+	---help---
+		启用通道 2 互补输出。
+
+endif # STM32L5_TIM8_CHANNEL2
+
+config STM32L5_TIM8_CHANNEL3
+	bool "TIM8 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if STM32L5_TIM8_CHANNEL3
+
+config STM32L5_TIM8_CH3MODE
+	int "TIM8 通道 3 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM8_CH3OUT
+	bool "TIM8 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+config STM32L5_TIM8_CH3NOUT
+	bool "TIM8 通道 3 互补输出"
+	default n
+	depends on STM32L5_TIM8_CH3OUT
+	---help---
+		启用通道 3 互补输出。
+
+endif # STM32L5_TIM8_CHANNEL3
+
+config STM32L5_TIM8_CHANNEL5
+	bool "TIM8 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if STM32L5_TIM8_CHANNEL5
+
+config STM32L5_TIM8_CH4MODE
+	int "TIM8 通道 4 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM8_CH4OUT
+	bool "TIM8 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32L5_TIM8_CHANNEL5
+
+endif # STM32L5_PWM_MULTICHAN
+
+if !STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM8_CHANNEL
+	int "TIM8 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM8 以供 PWM 使用，还需要指定定时器输出通道 {1,..,4}
+
+config STM32L5_TIM8_CHMODE
+	int "TIM8 通道模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。
+
+endif # !STM32L5_PWM_MULTICHAN
+
+endif # STM32L5_TIM8_PWM
+
+config STM32L5_TIM15_PWM
+	bool "TIM15 PWM"
+	default n
+	depends on STM32L5_TIM15
+	select PWM
+	---help---
+		保留定时器 15 供 PWM 使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是生成调制输出，例如电机控制。
+		如果定义了 STM32L5_TIM15，则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if STM32L5_TIM15_PWM
+
+if STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM15_CHANNEL1
+	bool "TIM15 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32L5_TIM15_CHANNEL1
+
+config STM32L5_TIM15_CH1MODE
+	int "TIM15 通道 1 模式"
+	default 0
+	range 0 3
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM15_CH1OUT
+	bool "TIM15 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config STM32L5_TIM15_CH1NOUT
+	bool "TIM15 通道 1 互补输出"
+	default n
+	depends on STM32L5_TIM15_CH1OUT
+	---help---
+		启用通道 1 互补输出。
+
+endif # STM32L5_TIM15_CHANNEL1
+
+config STM32L5_TIM15_CHANNEL2
+	bool "TIM15 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32L5_TIM15_CHANNEL2
+
+config STM32L5_TIM15_CH2MODE
+	int "TIM15 通道 2 模式"
+	default 0
+	range 0 3
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM15_CH2OUT
+	bool "TIM15 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32L5_TIM15_CHANNEL2
+
+endif # STM32L5_PWM_MULTICHAN
+
+if !STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM15_CHANNEL
+	int "TIM15 PWM 输出通道"
+	default 1
+	range 1 2
+	---help---
+		如果启用了 TIM15 以供 PWM 使用，还需要指定定时器输出通道 {1,2}
+
+config STM32L5_TIM15_CHMODE
+	int "TIM15 通道模式"
+	default 0
+	range 0 3
+	---help---
+		指定通道模式。
+
+endif # !STM32L5_PWM_MULTICHAN
+
+endif # STM32L5_TIM15_PWM
+
+config STM32L5_TIM16_PWM
+	bool "TIM16 PWM"
+	default n
+	depends on STM32L5_TIM16
+	select PWM
+	---help---
+		保留定时器 16 供 PWM 使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是生成调制输出，例如电机控制。
+		如果定义了 STM32L5_TIM16，则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if STM32L5_TIM16_PWM
+
+if STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM16_CHANNEL1
+	bool "TIM16 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32L5_TIM16_CHANNEL1
+
+config STM32L5_TIM16_CH1MODE
+	int "TIM16 通道 1 模式"
+	default 0
+	range 0 1
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM16_CH1OUT
+	bool "TIM16 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config STM32L5_TIM16_CH1NOUT
+	bool "TIM16 通道 1 互补输出"
+	default n
+	depends on STM32L5_TIM16_CH1OUT
+	---help---
+		启用通道 1 互补输出。
+
+endif # STM32L5_TIM16_CHANNEL1
+
+endif # STM32L5_PWM_MULTICHAN
+
+if !STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM16_CHANNEL
+	int "TIM16 PWM 输出通道"
+	default 1
+	range 1 1
+	---help---
+		如果启用了 TIM16 以供 PWM 使用，还需要指定定时器输出通道 {1}
+
+config STM32L5_TIM16_CHMODE
+	int "TIM16 通道模式"
+	default 0
+	range 0 1
+	---help---
+		指定通道模式。
+
+endif # !STM32L5_PWM_MULTICHAN
+
+endif # STM32L5_TIM16_PWM
+
+config STM32L5_TIM17_PWM
+	bool "TIM17 PWM"
+	default n
+	depends on STM32L5_TIM17
+	select PWM
+	---help---
+		保留定时器 17 供 PWM 使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是生成调制输出，例如电机控制。
+		如果定义了 STM32L5_TIM17，则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if STM32L5_TIM17_PWM
+
+if STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM17_CHANNEL1
+	bool "TIM17 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32L5_TIM17_CHANNEL1
+
+config STM32L5_TIM17_CH1MODE
+	int "TIM17 通道 1 模式"
+	default 0
+	range 0 1
+	---help---
+		指定通道模式。
+
+config STM32L5_TIM17_CH1OUT
+	bool "TIM17 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config STM32L5_TIM17_CH1NOUT
+	bool "TIM17 通道 1 互补输出"
+	default n
+	depends on STM32L5_TIM17_CH1OUT
+	---help---
+		启用通道 1 互补输出。
+
+endif # STM32L5_TIM17_CHANNEL1
+
+endif # STM32L5_PWM_MULTICHAN
+
+if !STM32L5_PWM_MULTICHAN
+
+config STM32L5_TIM17_CHANNEL
+	int "TIM17 PWM 输出通道"
+	default 1
+	range 1 1
+	---help---
+		如果启用了 TIM17 以供 PWM 使用，还需要指定定时器输出通道 {1}
+
+config STM32L5_TIM17_CHMODE
+	int "TIM17 通道模式"
+	default 0
+	range 0 1
+	---help---
+		指定通道模式。
+
+endif # !STM32L5_PWM_MULTICHAN
+
+endif # STM32L5_TIM17_PWM
+
+config STM32L5_PWM_MULTICHAN
+	bool "PWM 多输出通道"
+	default n
+	depends on STM32L5_TIM1_PWM || STM32L5_TIM2_PWM || STM32L5_TIM3_PWM || STM32L5_TIM4_PWM || STM32L5_TIM5_PWM || STM32L5_TIM8_PWM || STM32L5_TIM15_PWM || STM32L5_TIM16_PWM || STM32L5_TIM17_PWM
+	select ARCH_HAVE_PWM_MULTICHAN
+	---help---
+		指定 PWM 驱动程序支持每个定时器的多个输出通道。
+
+config STM32L5_TIM1_ADC
+	bool "TIM1 ADC"
+	default n
+	depends on STM32L5_TIM1 && STM32L5_ADC
+	---help---
+		保留定时器 1 供 ADC 使用
+
+		定时器设备可以用于不同的目的。如果定义了 STM32L5_TIM1，则还可以定义以下内容以指示定时器用于 ADC 转换。
+		请注意，ADC 使用需要两个定义：不仅需要分配定时器供 ADC 使用，还需要配置其分配的 ADC 通道。
+
+choice
+	prompt "选择 TIM1 ADC 通道"
+	default STM32L5_TIM1_ADC1
+	depends on STM32L5_TIM1_ADC
+
+config STM32L5_TIM1_ADC1
+	bool "TIM1 ADC 通道 1"
+	depends on STM32L5_ADC1
+	select STM32L5_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM1 以触发 ADC1
+
+config STM32L5_TIM1_ADC2
+	bool "TIM1 ADC 通道 2"
+	depends on STM32L5_ADC2
+	select STM32L5_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM1 以触发 ADC2
+
+config STM32L5_TIM1_ADC3
+	bool "TIM1 ADC 通道 3"
+	depends on STM32L5_ADC3
+	select STM32L5_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM1 以触发 ADC3
+
+endchoice
+
+config STM32L5_TIM2_ADC
+	bool "TIM2 ADC"
+	default n
+	depends on STM32L5_TIM2 && STM32L5_ADC
+	---help---
+		保留定时器 2 供 ADC 使用
+
+		定时器设备可以用于不同的目的。如果定义了 STM32L5_TIM2，则还可以定义以下内容以指示定时器用于 ADC 转换。
+		请注意，ADC 使用需要两个定义：不仅需要分配定时器供 ADC 使用，还需要配置其分配的 ADC 通道。
+
+choice
+	prompt "选择 TIM2 ADC 通道"
+	default STM32L5_TIM2_ADC1
+	depends on STM32L5_TIM2_ADC
+
+config STM32L5_TIM2_ADC1
+	bool "TIM2 ADC 通道 1"
+	depends on STM32L5_ADC1
+	select STM32L5_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM2 以触发 ADC1
+
+config STM32L5_TIM2_ADC2
+	bool "TIM2 ADC 通道 2"
+	depends on STM32L5_ADC2
+	select STM32L5_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM2 以触发 ADC2
+
+config STM32L5_TIM2_ADC3
+	bool "TIM2 ADC 通道 3"
+	depends on STM32L5_ADC3
+	select STM32L5_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM2 以触发 ADC3
+
+endchoice
+
+config STM32L5_TIM3_ADC
+	bool "TIM3 ADC"
+	default n
+	depends on STM32L5_TIM3 && STM32L5_ADC
+	---help---
+		保留定时器 3 供 ADC 使用
+
+		定时器设备可以用于不同的目的。如果定义了 STM32L5_TIM3，则还可以定义以下内容以指示定时器用于 ADC 转换。
+		请注意，ADC 使用需要两个定义：不仅需要分配定时器供 ADC 使用，还需要配置其分配的 ADC 通道。
+
+choice
+	prompt "选择 TIM3 ADC 通道"
+	default STM32L5_TIM3_ADC1
+	depends on STM32L5_TIM3_ADC
+
+config STM32L5_TIM3_ADC1
+	bool "TIM3 ADC 通道 1"
+	depends on STM32L5_ADC1
+	select STM32L5_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM3 以触发 ADC1
+
+config STM32L5_TIM3_ADC2
+	bool "TIM3 ADC 通道 2"
+	depends on STM32L5_ADC2
+	select STM32L5_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM3 以触发 ADC2
+
+config STM32L5_TIM3_ADC3
+	bool "TIM3 ADC 通道 3"
+	depends on STM32L5_ADC3
+	select STM32L5_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM3 以触发 ADC3
+
+endchoice
+
+config STM32L5_TIM4_ADC
+	bool "TIM4 ADC"
+	default n
+	depends on STM32L5_TIM4 && STM32L5_ADC
+	---help---
+		保留定时器 4 供 ADC 使用
+
+		定时器设备可以用于不同的目的。如果定义了 STM32L5_TIM4，则还可以定义以下内容以指示定时器用于 ADC 转换。
+		请注意，ADC 使用需要两个定义：不仅需要分配定时器供 ADC 使用，还需要配置其分配的 ADC 通道。
+
+choice
+	prompt "选择 TIM4 ADC 通道"
+	default STM32L5_TIM4_ADC1
+	depends on STM32L5_TIM4_ADC
+
+config STM32L5_TIM4_ADC1
+	bool "TIM4 ADC 通道 1"
+	depends on STM32L5_ADC1
+	select STM32L5_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM4 以触发 ADC1
+
+config STM32L5_TIM4_ADC2
+	bool "TIM4 ADC 通道 2"
+	depends on STM32L5_ADC2
+	select STM32L5_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM4 以触发 ADC2
+
+config STM32L5_TIM4_ADC3
+	bool "TIM4 ADC 通道 3"
+	depends on STM32L5_ADC3
+	select STM32L5_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM4 以触发 ADC3
+
+endchoice
+
+config STM32L5_TIM6_ADC
+	bool "TIM6 ADC"
+	default n
+	depends on STM32L5_TIM6 && STM32L5_ADC
+	---help---
+		保留定时器 6 供 ADC 使用
+
+		定时器设备可以用于不同的目的。如果定义了 STM32L5_TIM6，则还可以定义以下内容以指示定时器用于 ADC 转换。
+		请注意，ADC 使用需要两个定义：不仅需要分配定时器供 ADC 使用，还需要配置其分配的 ADC 通道。
+
+choice
+	prompt "选择 TIM6 ADC 通道"
+	default STM32L5_TIM6_ADC1
+	depends on STM32L5_TIM6_ADC
+
+config STM32L5_TIM6_ADC1
+	bool "TIM6 ADC 通道 1"
+	depends on STM32L5_ADC1
+	select STM32L5_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM6 以触发 ADC1
+
+config STM32L5_TIM6_ADC2
+	bool "TIM6 ADC 通道 2"
+	depends on STM32L5_ADC2
+	select STM32L5_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM6 以触发 ADC2
+
+config STM32L5_TIM6_ADC3
+	bool "TIM6 ADC 通道 3"
+	depends on STM32L5_ADC3
+	select STM32L5_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM6 以触发 ADC3
+
+endchoice
+
+config STM32L5_TIM8_ADC
+	bool "TIM8 ADC"
+	default n
+	depends on STM32L5_TIM8 && STM32L5_ADC
+	---help---
+		保留定时器 8 供 ADC 使用
+
+		定时器设备可以用于不同的目的。如果定义了 STM32L5_TIM8，则还可以定义以下内容以指示定时器用于 ADC 转换。
+		请注意，ADC 使用需要两个定义：不仅需要分配定时器供 ADC 使用，还需要配置其分配的 ADC 通道。
+
+choice
+	prompt "选择 TIM8 ADC 通道"
+	default STM32L5_TIM8_ADC1
+	depends on STM32L5_TIM8_ADC
+
+config STM32L5_TIM8_ADC1
+	bool "TIM8 ADC 通道 1"
+	depends on STM32L5_ADC1
+	select STM32L5_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM8 以触发 ADC1
+
+config STM32L5_TIM8_ADC2
+	bool "TIM8 ADC 通道 2"
+	depends on STM32L5_ADC2
+	select STM32L5_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM8 以触发 ADC2
+
+config STM32L5_TIM8_ADC3
+	bool "TIM8 ADC 通道 3"
+	depends on STM32L5_ADC3
+	select STM32L5_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM8 以触发 ADC3
+
+endchoice
+
+config STM32L5_TIM15_ADC
+	bool "TIM15 ADC"
+	default n
+	depends on STM32L5_TIM15 && STM32L5_ADC
+	---help---
+		保留定时器 15 供 ADC 使用
+
+		定时器设备可以用于不同的目的。如果定义了 STM32L5_TIM15，则还可以定义以下内容以指示定时器用于 ADC 转换。
+		请注意，ADC 使用需要两个定义：不仅需要分配定时器供 ADC 使用，还需要配置其分配的 ADC 通道。
+
+choice
+	prompt "选择 TIM15 ADC 通道"
+	default STM32L5_TIM15_ADC1
+	depends on STM32L5_TIM15_ADC
+
+config STM32L5_TIM15_ADC1
+	bool "TIM15 ADC 通道 1"
+	depends on STM32L5_ADC1
+	select STM32L5_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM15 以触发 ADC1
+
+config STM32L5_TIM15_ADC2
+	bool "TIM15 ADC 通道 2"
+	depends on STM32L5_ADC2
+	select STM32L5_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM15 以触发 ADC2
+
+config STM32L5_TIM15_ADC3
+	bool "TIM15 ADC 通道 3"
+	depends on STM32L5_ADC3
+	select STM32L5_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM15 以触发 ADC3
+
+endchoice
+
+config STM32L5_HAVE_ADC1_TIMER
+	bool
+
+config STM32L5_HAVE_ADC2_TIMER
+	bool
+
+config STM32L5_HAVE_ADC3_TIMER
+	bool
+
+config STM32L5_ADC1_SAMPLE_FREQUENCY
+	int "ADC1 采样频率"
+	default 100
+	depends on STM32L5_HAVE_ADC1_TIMER
+	---help---
+		ADC1 采样频率。默认：100Hz
+
+config STM32L5_ADC1_TIMTRIG
+	int "ADC1 定时器触发"
+	default 0
+	range 0 4
+	depends on STM32L5_HAVE_ADC1_TIMER
+	---help---
+		值 0:CC1 1:CC2 2:CC3 3:CC4 4:TRGO
+
+config STM32L5_ADC2_SAMPLE_FREQUENCY
+	int "ADC2 采样频率"
+	default 100
+	depends on STM32L5_HAVE_ADC2_TIMER
+	---help---
+		ADC2 采样频率。默认：100Hz
+
+config STM32L5_ADC2_TIMTRIG
+	int "ADC2 定时器触发"
+	default 0
+	range 0 4
+	depends on STM32L5_HAVE_ADC2_TIMER
+	---help---
+		值 0:CC1 1:CC2 2:CC3 3:CC4 4:TRGO
+
+config STM32L5_ADC3_SAMPLE_FREQUENCY
+	int "ADC3 采样频率"
+	default 100
+	depends on STM32L5_HAVE_ADC3_TIMER
+	---help---
+		ADC3 采样频率。默认：100Hz
+
+config STM32L5_ADC3_TIMTRIG
+	int "ADC3 定时器触发"
+	default 0
+	range 0 4
+	depends on STM32L5_HAVE_ADC3_TIMER
+	---help---
+		值 0:CC1 1:CC2 2:CC3 3:CC4 4:TRGO
+
+config STM32L5_TIM1_DAC
+	bool "TIM1 DAC"
+	default n
+	depends on STM32L5_TIM1 && STM32L5_DAC
+	---help---
+		保留定时器 1 供 DAC 使用
+
+		定时器设备可以用于不同的目的。如果定义了 STM32L5_TIM1，则还可以定义以下内容以指示定时器用于 DAC 转换。
+		请注意，DAC 使用需要两个定义：不仅需要分配定时器供 DAC 使用，还需要配置其分配的 DAC 通道。
+
+choice
+	prompt "选择 TIM1 DAC 通道"
+	default STM32L5_TIM1_DAC1
+	depends on STM32L5_TIM1_DAC
+
+config STM32L5_TIM1_DAC1
+	bool "TIM1 DAC 通道 1"
+	---help---
+		保留 TIM1 以触发 DAC1
+
+config STM32L5_TIM1_DAC2
+	bool "TIM1 DAC 通道 2"
+	---help---
+		保留 TIM1 以触发 DAC2
+
+endchoice
+
+config STM32L5_TIM2_DAC
+	bool "TIM2 DAC"
+	default n
+	depends on STM32L5_TIM2 && STM32L5_DAC
+	---help---
+		保留定时器 2 供 DAC 使用
+
+		定时器设备可以用于不同的目的。如果定义了 STM32L5_TIM2，则还可以定义以下内容以指示定时器用于 DAC 转换。
+		请注意，DAC 使用需要两个定义：不仅需要分配定时器供 DAC 使用，还需要配置其分配的 DAC 通道。
+
+choice
+	prompt "选择 TIM2 DAC 通道"
+	default STM32L5_TIM2_DAC1
+	depends on STM32L5_TIM2_DAC
+
+config STM32L5_TIM2_DAC1
+	bool "TIM2 DAC 通道 1"
+	---help---
+		保留 TIM2 以触发 DAC1
+
+config STM32L5_TIM2_DAC2
+	bool "TIM2 DAC 通道 2"
+	---help---
+		保留 TIM2 以触发 DAC2
+
+endchoice
+
+config STM32L5_TIM3_DAC
+	bool "TIM3 DAC"
+	default n
+	depends on STM32L5_TIM3 && STM32L5_DAC
+	---help---
+		保留定时器 3 供 DAC 使用
+
+		定时器设备可以用于不同的目的。如果定义了 STM32L5_TIM3，则还可以定义以下内容以指示定时器用于 DAC 转换。
+		请注意，DAC 使用需要两个定义：不仅需要分配定时器供 DAC 使用，还需要配置其分配的 DAC 通道。
+
+choice
+	prompt "选择 TIM3 DAC 通道"
+	default STM32L5_TIM3_DAC1
+	depends on STM32L5_TIM3_DAC
+
+config STM32L5_TIM3_DAC1
+	bool "TIM3 DAC 通道 1"
+	---help---
+		保留 TIM3 以触发 DAC1
+
+config STM32L5_TIM3_DAC2
+	bool "TIM3 DAC 通道 2"
+	---help---
+		保留 TIM3 以触发 DAC2
+
+endchoice
+
+config STM32L5_TIM4_DAC
+	bool "TIM4 DAC"
+	default n
+	depends on STM32L5_TIM4 && STM32L5_DAC
+	---help---
+		保留定时器 4 供 DAC 使用
+
+		定时器设备可以用于不同的目的。如果定义了 STM32L5_TIM4，则还可以定义以下内容以指示定时器用于 DAC 转换。
+		请注意，DAC 使用需要两个定义：不仅需要分配定时器供 DAC 使用，还需要配置其分配的 DAC 通道。
+
+choice
+	prompt "选择 TIM4 DAC 通道"
+	default STM32L5_TIM4_DAC1
+	depends on STM32L5_TIM4_DAC
+
+config STM32L5_TIM4_DAC1
+	bool "TIM4 DAC 通道 1"
+	---help---
+		保留 TIM4 以触发 DAC1
+
+config STM32L5_TIM4_DAC2
+	bool "TIM4 DAC 通道 2"
+	---help---
+		保留 TIM4 以触发 DAC2
+
+endchoice
+
+config STM32L5_TIM5_DAC
+	bool "TIM5 DAC"
+	default n
+	depends on STM32L5_TIM5 && STM32L5_DAC
+	---help---
+		保留定时器 5 供 DAC 使用
+
+		定时器设备可以用于不同的目的。如果定义了 STM32L5_TIM5，则还可以定义以下内容以指示定时器用于 DAC 转换。
+		请注意，DAC 使用需要两个定义：不仅需要分配定时器供 DAC 使用，还需要配置其分配的 DAC 通道。
+
+choice
+	prompt "选择 TIM5 DAC 通道"
+	default STM32L5_TIM5_DAC1
+	depends on STM32L5_TIM5_DAC
+
+config STM32L5_TIM5_DAC1
+	bool "TIM5 DAC 通道 1"
+	---help---
+		保留 TIM5 以触发 DAC1
+
+config STM32L5_TIM5_DAC2
+	bool "TIM5 DAC 通道 2"
+	---help---
+		保留 TIM5 以触发 DAC2
+
+endchoice
+
+config STM32L5_TIM6_DAC
+	bool "TIM6 DAC"
+	default n
+	depends on STM32L5_TIM6 && STM32L5_DAC
+	---help---
+		保留定时器 6 供 DAC 使用
+
+		定时器设备可以用于不同的目的。如果定义了 STM32L5_TIM6，则还可以定义以下内容以指示定时器用于 DAC 转换。
+		请注意，DAC 使用需要两个定义：不仅需要分配定时器供 DAC 使用，还需要配置其分配的 DAC 通道。
+
+choice
+	prompt "选择 TIM6 DAC 通道"
+	default STM32L5_TIM6_DAC1
+	depends on STM32L5_TIM6_DAC
+
+config STM32L5_TIM6_DAC1
+	bool "TIM6 DAC 通道 1"
+	---help---
+		保留 TIM6 以触发 DAC1
+
+config STM32L5_TIM6_DAC2
+	bool "TIM6 DAC 通道 2"
+	---help---
+		保留 TIM6 以触发 DAC2
+
+endchoice
+
+config STM32L5_TIM7_DAC
+	bool "TIM7 DAC"
+	default n
+	depends on STM32L5_TIM7 && STM32L5_DAC
+	---help---
+		保留定时器 7 供 DAC 使用
+
+		定时器设备可以用于不同的目的。如果定义了 STM32L5_TIM7，则还可以定义以下内容以指示定时器用于 DAC 转换。
+		请注意，DAC 使用需要两个定义：不仅需要分配定时器供 DAC 使用，还需要配置其分配的 DAC 通道。
+
+choice
+	prompt "选择 TIM7 DAC 通道"
+	default STM32L5_TIM7_DAC1
+	depends on STM32L5_TIM7_DAC
+
+config STM32L5_TIM7_DAC1
+	bool "TIM7 DAC 通道 1"
+	---help---
+		保留 TIM7 以触发 DAC1
+
+config STM32L5_TIM7_DAC2
+	bool "TIM7 DAC 通道 2"
+	---help---
+		保留 TIM7 以触发 DAC2
+
+endchoice
+
+config STM32L5_TIM8_DAC
+	bool "TIM8 DAC"
+	default n
+	depends on STM32L5_TIM8 && STM32L5_DAC
+	---help---
+		保留定时器 8 供 DAC 使用
+
+		定时器设备可以用于不同的目的。如果定义了 STM32L5_TIM8，则还可以定义以下内容以指示定时器用于 DAC 转换。
+		请注意，DAC 使用需要两个定义：不仅需要分配定时器供 DAC 使用，还需要配置其分配的 DAC 通道。
+
+choice
+	prompt "选择 TIM8 DAC 通道"
+	default STM32L5_TIM8_DAC1
+	depends on STM32L5_TIM8_DAC
+
+config STM32L5_TIM8_DAC1
+	bool "TIM8 DAC 通道 1"
+	---help---
+		保留 TIM8 以触发 DAC1
+
+config STM32L5_TIM8_DAC2
+	bool "TIM8 DAC 通道 2"
+	---help---
+		保留 TIM8 以触发 DAC2
+
+endchoice
+
+config STM32L5_TIM1_CAP
+	bool "TIM1 捕获"
+	default n
+	depends on STM32L5_HAVE_TIM1
+	---help---
+		保留定时器 1 供捕获使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是捕获输入。
+
+config STM32L5_TIM2_CAP
+	bool "TIM2 捕获"
+	default n
+	depends on STM32L5_HAVE_TIM2
+	---help---
+		保留定时器 2 供捕获使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是捕获输入。
+
+config STM32L5_TIM3_CAP
+	bool "TIM3 捕获"
+	default n
+	depends on STM32L5_HAVE_TIM3
+	---help---
+		保留定时器 3 供捕获使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是捕获输入。
+
+config STM32L5_TIM4_CAP
+	bool "TIM4 捕获"
+	default n
+	depends on STM32L5_HAVE_TIM4
+	---help---
+		保留定时器 4 供捕获使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是捕获输入。
+
+config STM32L5_TIM5_CAP
+	bool "TIM5 捕获"
+	default n
+	depends on STM32L5_HAVE_TIM5
+	---help---
+		保留定时器 5 供捕获使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是捕获输入。
+
+config STM32L5_TIM8_CAP
+	bool "TIM8 捕获"
+	default n
+	depends on STM32L5_HAVE_TIM8
+	---help---
+		保留定时器 8 供捕获使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是捕获输入。
+
+endmenu # 定时器配置
+
+menu "ADC 配置"
+	depends on STM32L5_ADC
+
+config STM32L5_ADC1_DMA
+	bool "ADC1 DMA"
+	depends on STM32L5_ADC1
+	default n
+	---help---
+		如果选择了 DMA，则可以配置 ADC 以支持 DMA 传输，
+		这在读取多个通道或使用非常高的触发频率时是必要的。
+
+config STM32L5_ADC2_DMA
+	bool "ADC2 DMA"
+	depends on STM32L5_ADC2
+	default n
+	---help---
+		如果选择了 DMA，则可以配置 ADC 以支持 DMA 传输，
+		这在读取多个通道或使用非常高的触发频率时是必要的。
+
+config STM32L5_ADC3_DMA
+	bool "ADC3 DMA"
+	depends on STM32L5_ADC3
+	default n
+	---help---
+		如果选择了 DMA，则可以配置 ADC 以支持 DMA 传输，
+		这在读取多个通道或使用非常高的触发频率时是必要的。
+
+config STM32L5_ADC1_OUTPUT_DFSDM
+	bool "ADC1 输出到 DFSDM"
+	depends on STM32L5_ADC1 && STM32L5_DFSDM1 && (STM32L5_STM32L596XX || STM32L5_STM32L5XR)
+	default n
+	---help---
+		将 ADC1 输出直接路由到 DFSDM 并行输入。
+
+config STM32L5_ADC2_OUTPUT_DFSDM
+	bool "ADC2 输出到 DFSDM"
+	depends on STM32L5_ADC2 && STM32L5_DFSDM1 && STM32L5_STM32L596XX
+	default n
+	---help---
+		将 ADC2 输出直接路由到 DFSDM 并行输入。
+
+config STM32L5_ADC3_OUTPUT_DFSDM
+	bool "ADC3 输出到 DFSDM"
+	depends on STM32L5_ADC3 && STM32L5_DFSDM1 && STM32L5_STM32L596XX
+	default n
+	---help---
+		将 ADC3 输出直接路由到 DFSDM 并行输入。
+
+endmenu
+
+menu "DAC 配置"
+	depends on STM32L5_DAC
+
+config STM32L5_DAC1_DMA
+	bool "DAC1 DMA"
+	depends on STM32L5_DAC1
+	default n
+	---help---
+		如果选择了 DMA，则还必须提供定时器和输出频率以支持 DMA 传输。
+		DMA 传输可以由 EXTI 触发支持，但当前驱动程序不支持此功能。
+
+if STM32L5_DAC1_DMA
+
+config STM32L5_DAC1_TIMER
+	int "DAC1 定时器"
+	range 2 8
+
+config STM32L5_DAC1_TIMER_FREQUENCY
+	int "DAC1 定时器频率"
+	default 100
+	---help---
+		DAC1 输出频率。默认：100Hz
+
+config STM32L5_DAC1_DMA_BUFFER_SIZE
+	int "DAC1 DMA 缓冲区大小"
+	default 1
+
+endif
+
+config STM32L5_DAC1_OUTPUT_ADC
+	bool "DAC1 输出到 ADC"
+	depends on STM32L5_DAC1
+	default n
+	---help---
+		将 DAC1 输出路由到 ADC 输入而不是外部引脚。
+
+config STM32L5_DAC2_DMA
+	bool "DAC2 DMA"
+	depends on STM32L5_DAC2
+	default n
+	---help---
+		如果选择了 DMA，则还必须提供定时器和输出频率以支持 DMA 传输。
+		DMA 传输可以由 EXTI 触发支持，但当前驱动程序不支持此功能。
+
+if STM32L5_DAC2_DMA
+
+config STM32L5_DAC2_TIMER
+	int "DAC2 定时器"
+	default 0
+	range 2 8
+
+config STM32L5_DAC2_TIMER_FREQUENCY
+	int "DAC2 定时器频率"
+	default 100
+	---help---
+		DAC2 输出频率。默认：100Hz
+
+config STM32L5_DAC2_DMA_BUFFER_SIZE
+	int "DAC2 DMA 缓冲区大小"
+	default 1
+
+endif
+
+config STM32L5_DAC2_OUTPUT_ADC
+	bool "DAC2 输出到 ADC"
+	depends on STM32L5_DAC2
+	default n
+	---help---
+		将 DAC2 输出路由到 ADC 输入而不是外部引脚。
+
+endmenu
+
+menu "DFSDM 配置"
+	depends on STM32L5_DFSDM1
+
+config STM32L5_DFSDM1_FLT0
+	bool "DFSDM1 滤波器 0"
+	default n
+	select STM32L5_DFSDM
+
+config STM32L5_DFSDM1_FLT1
+	bool "DFSDM1 滤波器 1"
+	default n
+	select STM32L5_DFSDM
+
+config STM32L5_DFSDM1_FLT2
+	bool "DFSDM1 滤波器 2"
+	default n
+	depends on !STM32L5_STM32L5X3
+	select STM32L5_DFSDM
+
+config STM32L5_DFSDM1_FLT3
+	bool "DFSDM1 滤波器 3"
+	default n
+	depends on !STM32L5_STM32L5X3
+	select STM32L5_DFSDM
+
+config STM32L5_DFSDM1_DMA
+	bool "DFSDM1 DMA"
+	depends on STM32L5_DFSDM
+	default n
+	---help---
+		如果选择了 DMA，则可以配置 DFSDM 以支持 DMA 传输，
+		这在读取多个通道或使用非常高的触发频率时是必要的。
+
+endmenu
+
+config STM32L5_SERIALDRIVER
+	bool
+
+config STM32L5_1WIREDRIVER
+	bool
+
+menu "[LP]U[S]ART 配置"
+	depends on STM32L5_USART
+
+choice
+	prompt "LPUART1 驱动程序配置"
+	default STM32L5_LPUART1_SERIALDRIVER
+	depends on STM32L5_LPUART1
+
+config STM32L5_LPUART1_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select LPUART1_SERIALDRIVER
+	select STM32L5_SERIALDRIVER
+
+config STM32L5_LPUART1_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select STM32L5_1WIREDRIVER
+
+endchoice # LPUART1 驱动程序配置
+
+if LPUART1_SERIALDRIVER
+
+config LPUART1_RS485
+	bool "LPUART1 上的 RS-485"
+	default n
+	depends on STM32L5_LPUART1
+	---help---
+		在 LPUART1 上启用 RS-485 接口。您的板配置必须提供 GPIO_LPUART1_RS485_DIR 引脚定义。
+		目前不能与 LPUART1_RXDMA 一起使用。
+
+config LPUART1_RS485_DIR_POLARITY
+	int "LPUART1 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on LPUART1_RS485
+	---help---
+		LPUART1 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config LPUART1_RXDMA
+	bool "LPUART1 Rx DMA"
+	default n
+	depends on STM32L5_LPUART1 && (STM32L5_DMA1 || STM32L5_DMA2 || STM32L5_DMAMUX)
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+endif # LPUART1_SERIALDRIVER
+
+choice
+	prompt "USART1 驱动程序配置"
+	default STM32L5_USART1_SERIALDRIVER
+	depends on STM32L5_USART1
+
+config STM32L5_USART1_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART1_SERIALDRIVER
+	select STM32L5_SERIALDRIVER
+
+config STM32L5_USART1_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select STM32L5_1WIREDRIVER
+
+endchoice # USART1 驱动程序配置
+
+if USART1_SERIALDRIVER
+
+config USART1_RS485
+	bool "USART1 上的 RS-485"
+	default n
+	depends on STM32L5_USART1
+	---help---
+		在 USART1 上启用 RS-485 接口。您的板配置必须提供 GPIO_USART1_RS485_DIR 引脚定义。
+		目前不能与 USART1_RXDMA 一起使用。
+
+config USART1_RS485_DIR_POLARITY
+	int "USART1 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART1_RS485
+	---help---
+		USART1 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config USART1_RXDMA
+	bool "USART1 Rx DMA"
+	default n
+	depends on STM32L5_USART1 && (STM32L5_DMA1 || STM32L5_DMA2 || STM32L5_DMAMUX)
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+endif # USART1_SERIALDRIVER
+
+choice
+	prompt "USART2 驱动程序配置"
+	default STM32L5_USART2_SERIALDRIVER
+	depends on STM32L5_USART2
+
+config STM32L5_USART2_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART2_SERIALDRIVER
+	select STM32L5_SERIALDRIVER
+
+config STM32L5_USART2_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select STM32L5_1WIREDRIVER
+
+endchoice # USART2 驱动程序配置
+
+if USART2_SERIALDRIVER
+
+config USART2_RS485
+	bool "USART2 上的 RS-485"
+	default n
+	depends on STM32L5_USART2
+	---help---
+		在 USART2 上启用 RS-485 接口。您的板配置必须提供 GPIO_USART2_RS485_DIR 引脚定义。
+		目前不能与 USART2_RXDMA 一起使用。
+
+config USART2_RS485_DIR_POLARITY
+	int "USART2 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART2_RS485
+	---help---
+		USART2 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config USART2_RXDMA
+	bool "USART2 Rx DMA"
+	default n
+	depends on STM32L5_USART2 && (STM32L5_DMA1 || STM32L5_DMAMUX)
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+endif # USART2_SERIALDRIVER
+
+choice
+	prompt "USART3 驱动程序配置"
+	default STM32L5_USART3_SERIALDRIVER
+	depends on STM32L5_USART3
+
+config STM32L5_USART3_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART3_SERIALDRIVER
+	select STM32L5_SERIALDRIVER
+
+config STM32L5_USART3_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select STM32L5_1WIREDRIVER
+
+endchoice # USART3 驱动程序配置
+
+if USART3_SERIALDRIVER
+
+config USART3_RS485
+	bool "USART3 上的 RS-485"
+	default n
+	depends on STM32L5_USART3
+	---help---
+		在 USART3 上启用 RS-485 接口。您的板配置必须提供 GPIO_USART3_RS485_DIR 引脚定义。
+		目前不能与 USART3_RXDMA 一起使用。
+
+config USART3_RS485_DIR_POLARITY
+	int "USART3 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART3_RS485
+	---help---
+		USART3 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config USART3_RXDMA
+	bool "USART3 Rx DMA"
+	default n
+	depends on STM32L5_USART3 && (STM32L5_DMA1 || STM32L5_DMAMUX)
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+endif # USART3_SERIALDRIVER
+
+choice
+	prompt "UART4 驱动程序配置"
+	default STM32L5_UART4_SERIALDRIVER
+	depends on STM32L5_UART4
+
+config STM32L5_UART4_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART4_SERIALDRIVER
+	select STM32L5_SERIALDRIVER
+
+config STM32L5_UART4_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select STM32L5_1WIREDRIVER
+
+endchoice # UART4 驱动程序配置
+
+if UART4_SERIALDRIVER
+
+config UART4_RS485
+	bool "UART4 上的 RS-485"
+	default n
+	depends on STM32L5_UART4
+	---help---
+		在 UART4 上启用 RS-485 接口。您的板配置必须提供 GPIO_UART4_RS485_DIR 引脚定义。
+		目前不能与 UART4_RXDMA 一起使用。
+
+config UART4_RS485_DIR_POLARITY
+	int "UART4 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART4_RS485
+	---help---
+		UART4 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config UART4_RXDMA
+	bool "UART4 Rx DMA"
+	default n
+	depends on STM32L5_UART4 && (STM32L5_DMA2 || STM32L5_DMAMUX)
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+endif # UART4_SERIALDRIVER
+
+choice
+	prompt "UART5 驱动程序配置"
+	default STM32L5_UART5_SERIALDRIVER
+	depends on STM32L5_UART5
+
+config STM32L5_UART5_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART5_SERIALDRIVER
+	select STM32L5_SERIALDRIVER
+
+config STM32L5_UART5_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select STM32L5_1WIREDRIVER
+
+endchoice # UART5 驱动程序配置
+
+if UART5_SERIALDRIVER
+
+config UART5_RS485
+	bool "UART5 上的 RS-485"
+	default n
+	depends on STM32L5_UART5
+	---help---
+		在 UART5 上启用 RS-485 接口。您的板配置必须提供 GPIO_UART5_RS485_DIR 引脚定义。
+		目前不能与 UART5_RXDMA 一起使用。
+
+config UART5_RS485_DIR_POLARITY
+	int "UART5 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART5_RS485
+	---help---
+		UART5 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config UART5_RXDMA
+	bool "UART5 Rx DMA"
+	default n
+	depends on STM32L5_UART5 && (STM32L5_DMA2 || STM32L5_DMAMUX)
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+endif # UART5_SERIALDRIVER
+
+if STM32L5_SERIALDRIVER
+
+comment "串行驱动程序配置"
+
+config STM32L5_SERIAL_RXDMA_BUFFER_SIZE
+	int "Rx DMA 缓冲区大小"
+	default 32
+	depends on USART1_RXDMA || USART2_RXDMA || USART3_RXDMA || UART4_RXDMA || UART5_RXDMA
+	---help---
+		使用 RX DMA 模拟 FIFO 时的 DMA 缓冲区大小。
+
+		在流数据时，每次 FIFO 接收此数量的一半字节时，通用串行层将被调用。
+
+		此处给出的值将四舍五入到下一个 32 字节的倍数。
+
+config STM32L5_SERIAL_DISABLE_REORDERING
+	bool "禁用 ttySx 设备的重新排序。"
+	depends on STM32L5_USART1 || STM32L5_USART2 || STM32L5_USART3 || STM32L5_UART4 || STM32L5_UART5
+	default n
+	---help---
+		ltdos 默认重新排序串行端口（/dev/ttySx），以便控制台始终位于 /dev/ttyS0 上。
+		但是，如果使用多个 UART，则当控制台移动到另一个 UART 时，所有端口映射（硬件 USART1 -> /dev/ttyS0）可能会更改。
+		这在项目在某些板上使用 USB 控制台而在其他板上使用串行控制台时尤其相关，但不希望在仅将控制台从串行移动到 USB 时所有串行端口名称都更改的副作用。
+
+config STM32L5_FLOWCONTROL_BROKEN
+	bool "使用软件 UART RTS 流量控制"
+	depends on STM32L5_USART
+	default n
+	---help---
+		启用使用软件的 UART RTS 流量控制。因为 STM 当前的 STM32 具有损坏的硬件 RTS 行为（它们在每次接收字节后断言 nRTS）
+		启用此设置可通过使用软件管理 RTS 来解决此问题
+
+config STM32L5_USART_BREAKS
+	bool "添加 TIOxSBRK 以支持发送中断"
+	depends on STM32L5_USART
+	default n
+	---help---
+		添加 TIOCxBRK 例程以根据 STM32 手册发送线路中断，中断将基于值 M 发送。
+		这不是 BSD 兼容的中断。
+
+config STM32L5_SERIALBRK_BSDCOMPAT
+	bool "使用 GPIO 发送中断"
+	depends on STM32L5_USART && STM32L5_USART_BREAKS
+	default n
+	---help---
+		启用在 TX 引脚上使用 GPIO 发送 BSD 兼容中断：
+		TIOCSBRK 将启动中断，TIOCCBRK 将结束中断。
+		当前的 STM32L5 U[S]ARTS 无法保持中断（TX=LOW），因为软件启动中断，然后硬件自动清除中断。
+		这使得发送长中断变得困难。
+
+config STM32L5_USART_SINGLEWIRE
+	bool "单线支持"
+	default n
+	depends on STM32L5_USART
+	---help---
+		启用单线 UART 支持。该选项启用 STM32L5 串行驱动程序中的 TIOCSSINGLEWIRE ioctl 支持。
+
+config STM32L5_USART_INVERT
+	bool "信号反转支持"
+	default n
+	depends on STM32L5_USART
+	---help---
+		启用信号反转 UART 支持。该选项启用 STM32L5 串行驱动程序中的 TIOCSINVERT ioctl 支持。
+
+config STM32L5_USART_SWAP
+	bool "交换 RX/TX 引脚支持"
+	default n
+	depends on STM32L5_USART
+	---help---
+		启用 RX/TX 引脚交换支持。该选项启用 STM32L5 串行驱动程序中的 TIOCSSWAP ioctl 支持。
+
+if PM
+
+config STM32L5_PM_SERIAL_ACTIVITY
+	int "PM 串行活动"
+	default 10
+	---help---
+		每次串行中断时报告给电源管理逻辑的 PM 活动。
+
+endif
+endif # STM32L5_SERIALDRIVER
+
+endmenu # U[S]ART 配置
+
+menu "SPI 配置"
+	depends on STM32L5_SPI
+
+config STM32L5_SPI_INTERRUPTS
+	bool "中断驱动 SPI"
+	default n
+	---help---
+		选择启用中断驱动的 SPI 支持。如果中断率太高，建议使用非中断驱动的轮询等待。
+
+config STM32L5_SPI_DMA
+	bool "SPI DMA"
+	default n
+	---help---
+		使用 DMA 提高 SPI 传输性能。不能与 STM32L5_SPI_INTERRUPT 一起使用。
+
+endmenu
+
+menu "I2C 配置"
+	depends on STM32L5_I2C
+
+config STM32L5_I2C_DYNTIMEO
+	bool "使用动态超时"
+	default n
+	depends on STM32L5_I2C
+
+config STM32L5_I2C_DYNTIMEO_USECPERBYTE
+	int "每字节超时微秒"
+	default 500
+	depends on STM32L5_I2C_DYNTIMEO
+
+config STM32L5_I2C_DYNTIMEO_STARTSTOP
+	int "启动/停止超时（毫秒）"
+	default 1000
+	depends on STM32L5_I2C_DYNTIMEO
+
+config STM32L5_I2CTIMEOSEC
+	int "超时秒"
+	default 0
+	depends on STM32L5_I2C
+
+config STM32L5_I2CTIMEOMS
+	int "超时毫秒"
+	default 500
+	depends on STM32L5_I2C && !STM32L5_I2C_DYNTIMEO
+
+config STM32L5_I2CTIMEOTICKS
+	int "完成和停止超时（滴答）"
+	default 500
+	depends on STM32L5_I2C && !STM32L5_I2C_DYNTIMEO
+
+endmenu
+
+menu "SD/MMC 配置"
+	depends on STM32L5_SDMMC
+
+config STM32L5_SDMMC_XFRDEBUG
+	bool "SDMMC 传输调试"
+	depends on DEBUG_FS_INFO
+	default n
+	---help---
+		启用特殊调试工具以分析 SDMMC 数据传输。
+		此逻辑尽可能非侵入性：在数据传输的关键点采样 SDMMC 寄存器，然后在传输结束时转储所有寄存器。
+		如果还启用了 DEBUG_DMA，则还将收集 DMA 寄存器。还需要 DEBUG_FS 和 CONFIG_DEBUG_INFO。
+
+config STM32L5_SDMMC_DMA
+	bool "支持 DMA 数据传输"
+	default n
+	select SDIO_DMA
+	depends on STM32L5_DMA
+	---help---
+		支持 DMA 数据传输。
+
+menu "SDMMC1 配置"
+	depends on STM32L5_SDMMC1
+
+config STM32L5_SDMMC1_DMAPRIO
+	hex "SDMMC1 DMA 优先级"
+	default 0x00001000
+	---help---
+		选择 SDMMC1 DMA 优先级。
+
+		选项为：0x00000000 低，0x00001000 中，0x00002000 高，0x00003000 非常高。默认：中。
+
+config SDMMC1_WIDTH_D1_ONLY
+	bool "仅使用 D1 在 SDMMC1 上"
+	default n
+	---help---
+		选择 1 位传输模式。默认：4 位传输模式。
+
+endmenu # SDMMC1 配置
+endmenu # SD/MMC 配置
+
+menu "CAN 驱动程序配置"
+	depends on STM32L5_CAN1 || STM32L5_CAN2
+
+config STM32L5_CAN1_BAUD
+	int "CAN1 波特率"
+	default 250000
+	depends on STM32L5_CAN1
+	---help---
+		CAN1 波特率。如果定义了 CONFIG_STM32L5_CAN1，则需要。
+
+config STM32L5_CAN2_BAUD
+	int "CAN2 波特率"
+	default 250000
+	depends on STM32L5_CAN2
+	---help---
+		CAN2 波特率。如果定义了 CONFIG_STM32L5_CAN2，则需要。
+
+config STM32L5_CAN_TSEG1
+	int "TSEG1 量子"
+	default 6
+	---help---
+		CAN 时间量子段 1 的数量。默认：6
+
+config STM32L5_CAN_TSEG2
+	int "TSEG2 量子"
+	default 7
+	---help---
+		CAN 时间量子段 2 的数量。默认：7
+
+config STM32L5_CAN_REGDEBUG
+	bool "CAN 寄存器级调试"
+	depends on DEBUG_CAN_INFO
+	default n
+	---help---
+		输出详细的寄存器级 CAN 设备调试信息。还需要 CONFIG_DEBUG_CAN_INFO。
+
+endmenu
+
+menu "QEncoder 驱动程序"
+	depends on SENSORS_QENCODER
+	depends on STM32L5_TIM1 || STM32L5_TIM2 || STM32L5_TIM3 || STM32L5_TIM4 || STM32L5_TIM5 || STM32L5_TIM8
+
+config STM32L5_TIM1_QE
+	bool "TIM1"
+	default n
+	depends on STM32L5_TIM1
+	---help---
+		保留 TIM1 供 QEncoder 使用。
+
+if STM32L5_TIM1_QE
+
+config STM32L5_TIM1_QEPSC
+	int "TIM1 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器将记录的编码器脉冲数量除以，限制计数率以牺牲分辨率为代价。
+		替换了模糊的“TIM1 的输出时钟”。（CONFIG_TIM1_QECLKOUT）。
+
+endif
+
+config STM32L5_TIM2_QE
+	bool "TIM2"
+	default n
+	depends on STM32L5_TIM2
+	---help---
+		保留 TIM2 供 QEncoder 使用。
+
+if STM32L5_TIM2_QE
+
+config STM32L5_TIM2_QEPSC
+	int "TIM2 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器将记录的编码器脉冲数量除以，限制计数率以牺牲分辨率为代价。
+		替换了模糊的“TIM2 的输出时钟”。（CONFIG_TIM2_QECLKOUT）。
+
+endif
+
+config STM32L5_TIM3_QE
+	bool "TIM3"
+	default n
+	depends on STM32L5_TIM3
+	---help---
+		保留 TIM3 供 QEncoder 使用。
+
+if STM32L5_TIM3_QE
+
+config STM32L5_TIM3_QEPSC
+	int "TIM3 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器将记录的编码器脉冲数量除以，限制计数率以牺牲分辨率为代价。
+		替换了模糊的“TIM3 的输出时钟”。（CONFIG_TIM3_QECLKOUT）。
+
+endif
+
+config STM32L5_TIM4_QE
+	bool "TIM4"
+	default n
+	depends on STM32L5_TIM4
+	---help---
+		保留 TIM4 供 QEncoder 使用。
+
+if STM32L5_TIM4_QE
+
+config STM32L5_TIM4_QEPSC
+	int "TIM4 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器将记录的编码器脉冲数量除以，限制计数率以牺牲分辨率为代价。
+		替换了模糊的“TIM4 的输出时钟”。（CONFIG_TIM4_QECLKOUT）。
+
+endif
+
+config STM32L5_TIM5_QE
+	bool "TIM5"
+	default n
+	depends on STM32L5_TIM5
+	---help---
+		保留 TIM5 供 QEncoder 使用。
+
+if STM32L5_TIM5_QE
+
+config STM32L5_TIM5_QEPSC
+	int "TIM5 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器将记录的编码器脉冲数量除以，限制计数率以牺牲分辨率为代价。
+		替换了模糊的“TIM5 的输出时钟”。（CONFIG_TIM5_QECLKOUT）。
+
+endif
+
+config STM32L5_TIM8_QE
+	bool "TIM8"
+	default n
+	depends on STM32L5_TIM8
+	---help---
+		保留 TIM8 供 QEncoder 使用。
+
+if STM32L5_TIM8_QE
+
+config STM32L5_TIM8_QEPSC
+	int "TIM8 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器将记录的编码器脉冲数量除以，限制计数率以牺牲分辨率为代价。
+		替换了模糊的“TIM8 的输出时钟”。（CONFIG_TIM8_QECLKOUT）。
+
+endif
+
+config STM32L5_QENCODER_FILTER
+	bool "启用 STM32 QEncoder 输入过滤"
+	default y
+
+choice
+	depends on STM32L5_QENCODER_FILTER
+	prompt "输入通道采样频率"
+	default STM32L5_QENCODER_SAMPLE_FDTS_4
+
+config STM32L5_QENCODER_SAMPLE_FDTS
+	bool "fDTS"
+
+config STM32L5_QENCODER_SAMPLE_CKINT
+	bool "fCK_INT"
+
+config STM32L5_QENCODER_SAMPLE_FDTS_2
+	bool "fDTS/2"
+
+config STM32L5_QENCODER_SAMPLE_FDTS_4
+	bool "fDTS/4"
+
+config STM32L5_QENCODER_SAMPLE_FDTS_8
+	bool "fDTS/8"
+
+config STM32L5_QENCODER_SAMPLE_FDTS_16
+	bool "fDTS/16"
+
+config STM32L5_QENCODER_SAMPLE_FDTS_32
+	bool "fDTS/32"
+
+endchoice
+
+choice
+	depends on STM32L5_QENCODER_FILTER
+	prompt "输入通道事件计数"
+	default STM32L5_QENCODER_SAMPLE_EVENT_6
+
+config STM32L5_QENCODER_SAMPLE_EVENT_1
+	depends on STM32L5_QENCODER_SAMPLE_FDTS
+	bool "1"
+
+config STM32L5_QENCODER_SAMPLE_EVENT_2
+	depends on STM32L5_QENCODER_SAMPLE_CKINT
+	bool "2"
+
+config STM32L5_QENCODER_SAMPLE_EVENT_4
+	depends on STM32L5_QENCODER_SAMPLE_CKINT
+	bool "4"
+
+config STM32L5_QENCODER_SAMPLE_EVENT_5
+	depends on STM32L5_QENCODER_SAMPLE_FDTS_16 || STM32L5_QENCODER_SAMPLE_FDTS_32
+	bool "5"
+
+config STM32L5_QENCODER_SAMPLE_EVENT_6
+	depends on !STM32L5_QENCODER_SAMPLE_FDTS && !STM32L5_QENCODER_SAMPLE_CKINT
+	bool "6"
+
+config STM32L5_QENCODER_SAMPLE_EVENT_8
+	depends on !STM32L5_QENCODER_SAMPLE_FDTS
+	bool "8"
+
+endchoice
+
+endmenu
+
+menu "SAI 配置"
+	depends on STM32L5_SAI
+
+choice
+	prompt "操作模式"
+	default STM32L5_SAI_DMA
+	---help---
+		选择 SAI 驱动程序应使用的操作模式。
+
+config STM32L5_SAI_POLLING
+	bool "轮询"
+	---help---
+		轮询 SAI 寄存器以获取事件。
+
+config STM32L5_SAI_INTERRUPTS
+	bool "中断"
+	---help---
+		选择启用中断驱动的 SAI 支持。
+
+config STM32L5_SAI_DMA
+	bool "DMA"
+	---help---
+		使用 DMA 提高 SAI 传输性能。
+
+endchoice # 操作模式
+
+choice
+	prompt "SAI1 同步启用"
+	default STM32L5_SAI1_BOTH_ASYNC
+	depends on STM32L5_SAI1_A && STM32L5_SAI1_B
+	---help---
+		选择 SAI 子模块的同步模式
+
+config STM32L5_SAI1_BOTH_ASYNC
+	bool "两者异步"
+
+config STM32L5_SAI1_A_SYNC_WITH_B
+	bool "模块 A 与模块 B 同步"
+
+config STM32L5_SAI1_B_SYNC_WITH_A
+	bool "模块 B 与模块 A 同步"
+
+endchoice # SAI1 同步启用
+
+choice
+	prompt "SAI2 同步启用"
+	default STM32L5_SAI2_BOTH_ASYNC
+	depends on STM32L5_SAI2_A && STM32L5_SAI2_B
+	---help---
+		选择 SAI 子模块的同步模式
+
+config STM32L5_SAI2_BOTH_ASYNC
+	bool "两者异步"
+
+config STM32L5_SAI2_A_SYNC_WITH_B
+	bool "模块 A 与模块 B 同步"
+
+config STM32L5_SAI2_B_SYNC_WITH_A
+	bool "模块 B 与模块 A 同步"
+
+endchoice # SAI2 同步启用
+
+endmenu
+
+endif # ARCH_CHIP_STM32L5

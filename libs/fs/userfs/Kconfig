@@ -1,0 +1,9 @@
+config FS_USERFS
+	bool "用户文件系统"
+	default n
+	depends on NET_IPv4 && NET_UDP && NET_LOOPBACK
+	---help---
+		启用对用户文件系统的支持. 参见 include/ltdos/fs/userfs.h
+
+if FS_USERFS
+endif

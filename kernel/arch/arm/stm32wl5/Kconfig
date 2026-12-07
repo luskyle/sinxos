@@ -1,0 +1,383 @@
+if ARCH_CHIP_STM32WL5
+
+comment "STM32WL5 配置选项"
+
+choice
+	prompt "STM32 WL5 芯片选择"
+	default ARCH_CHIP_STM32WL55JC_CPU1
+	depends on ARCH_CHIP_STM32WL5
+
+config ARCH_CHIP_STM32WL55JC_CPU1
+	bool "STM32WL55JC（cpu1）"
+	select STM32WL5_STM32WL5XXX_CPU1
+	select STM32WL5_STM32WL5XXX
+	select STM32WL5_FLASH_CONFIG_C
+	---help---
+		STM32 WL5 Cortex M4（cpu1），256kiB 闪存，64kiB SRAM
+
+config ARCH_CHIP_STM32WL55JC_CPU2
+	bool "STM32WL55JC（cpu2）"
+	select STM32WL5_STM32WL5XXX_CPU2
+	select STM32WL5_STM32WL5XXX
+	select STM32WL5_FLASH_CONFIG_C
+	---help---
+		STM32 WL5 Cortex M0（cpu2），256kiB 闪存，64kiB SRAM
+
+endchoice # STM32 WL5 芯片选择
+
+# 芯片产品线
+
+config STM32WL5_STM32WL5XXX
+	bool
+
+config STM32WL5_STM32WL5XXX_CPU1
+	bool
+	default y
+	select STM32WL5_HAVE_USART1
+	select STM32WL5_HAVE_USART2
+	select STM32WL5_HAVE_LPUART1
+	select STM32WL5_HAVE_SPI1
+	select STM32WL5_HAVE_SPI2S2
+
+
+comment "STM32WL5 外设支持"
+
+menu "STM32WL5 外设支持"
+
+choice
+	prompt "覆盖闪存尺寸标识符"
+	depends on ARCH_CHIP_STM32WL5
+	default STM32WL5_FLASH_OVERRIDE_DEFAULT
+	---help---
+		STM32WL5 系列零件编号（不含封装类型）以一个字母结尾，该字母表示闪存大小。
+
+		    标识符   大小(kiB)
+		         8          64
+		         B         128
+		         C         256
+		         E         512
+		         G        1024
+		         I        2048
+
+		如果选择 STM32WL55JC，则闪存配置将为 'C'；若将来发布具有 1024 KiB 闪存的变种，可在此处选择 'G'。
+		如果选择 STM32WL5xxx 系列零件，默认闪存配置将在此处设置，并可更改。
+
+config STM32WL5_FLASH_OVERRIDE_DEFAULT
+	bool "默认"
+
+config STM32WL5_FLASH_OVERRIDE_8
+	bool "8 64 KB"
+
+config STM32WL5_FLASH_OVERRIDE_B
+	bool "B 128 KB"
+
+config STM32WL5_FLASH_OVERRIDE_C
+	bool "C 256 KB"
+
+config STM32WL5_FLASH_OVERRIDE_E
+	bool "E 512 KB"
+
+config STM32WL5_FLASH_OVERRIDE_G
+	bool "G 1024 KB"
+
+endchoice # "覆盖闪存尺寸标识符"
+
+# 闪存配置
+
+config STM32WL5_FLASH_CONFIG_8
+	bool
+	default n
+
+config STM32WL5_FLASH_CONFIG_B
+	bool
+	default n
+
+config STM32WL5_FLASH_CONFIG_C
+	bool
+	default n
+
+config STM32WL5_FLASH_CONFIG_E
+	bool
+	default n
+
+config STM32WL5_FLASH_CONFIG_G
+	bool
+	default n
+
+# 以下“隐藏”设置决定所选 MCU 是否支持特定外设选项
+
+config STM32WL5_HAVE_USART1
+	bool
+	default n
+
+config STM32WL5_HAVE_USART2
+	bool
+	default n
+
+config STM32WL5_HAVE_LPUART1
+	bool
+	default n
+
+config STM32WL5_HAVE_SPI1
+	bool
+	default n
+
+config STM32WL5_HAVE_SPI2S2
+	bool
+	default n
+
+# 以下“隐藏”设置为各个外设选择的或运算，表示需要通用功能
+
+config STM32WL5_USART
+	bool
+	default n
+
+config STM32WL5_SPI
+	bool
+	default n
+
+config STM32WL5_SPI_DMA
+	bool
+	default n
+
+# 以下为实际外设选择
+
+comment "APB1 外设"
+
+config STM32WL5_USART2
+	bool "USART2"
+	default n
+	depends on STM32WL5_HAVE_USART2
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32WL5_USART
+
+config STM32WL5_LPUART1
+	bool "LPUART1"
+	default n
+	depends on STM32WL5_HAVE_LPUART1
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32WL5_USART
+
+config STM32WL5_SPI2S2
+	bool "SPI2S2"
+	default n
+	depends on STM32WL5_HAVE_SPI2S2
+	select STM32WL5_SPI
+
+comment "APB2 外设"
+
+config STM32WL5_SYSCFG
+	bool "SYSCFG"
+	default y
+
+config STM32WL5_USART1
+	bool "USART1"
+	default n
+	depends on STM32WL5_HAVE_USART1
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32WL5_USART
+
+config STM32WL5_SPI1
+	bool "SPI1"
+	default n
+	depends on STM32WL5_HAVE_SPI1
+	select STM32WL5_SPI
+
+comment "AHB3 外设"
+
+config STM32WL5_IPCC
+	bool "IPCC"
+	select IPCC
+	default n
+	---help---
+		IPCC - 处理器间通信控制器. 一个非常简单的字符设备流驱动程序，用于在 CM0 和 CM4 之间交换数据.
+
+endmenu # STM32WL5 外设支持
+
+
+config STM32WL5_SERIALDRIVER
+	bool
+
+menu "[LP]U[S]ART 配置"
+	depends on STM32WL5_USART
+
+choice
+	prompt "USART1 驱动配置"
+	default STM32WL5_USART1_SERIALDRIVER
+	depends on STM32WL5_USART1
+
+config STM32WL5_USART1_SERIALDRIVER
+	bool "标准串行驱动"
+	select USART1_SERIALDRIVER
+	select STM32WL5_SERIALDRIVER
+
+endchoice # USART1 驱动配置
+
+choice
+	prompt "USART2 驱动配置"
+	default STM32WL5_USART2_SERIALDRIVER
+	depends on STM32WL5_USART2
+
+config STM32WL5_USART2_SERIALDRIVER
+	bool "标准串行驱动"
+	select USART2_SERIALDRIVER
+	select STM32WL5_SERIALDRIVER
+
+endchoice # USART2 驱动配置
+
+choice
+	prompt "LPUART1 驱动配置"
+	default STM32WL5_LPUART1_SERIALDRIVER
+	depends on STM32WL5_LPUART1
+
+config STM32WL5_LPUART1_SERIALDRIVER
+	bool "标准串行驱动"
+	select LPUART1_SERIALDRIVER
+	select STM32WL5_SERIALDRIVER
+
+endchoice # LPUART1 驱动配置
+
+endmenu # [LP]U[S]ART 配置
+
+menu "SPI 配置"
+	depends on STM32WL5_SPI
+
+config STM32WL5_SPI_INTERRUPTS
+	bool "中断驱动 SPI"
+	default n
+	---help---
+		选择启用中断驱动 SPI 支持。若中断率过高，建议使用非中断（轮询）方式。
+
+config STM32WL5_SPI1_DMA
+	bool "SPI1 DMA"
+	default n
+	depends on STM32WL5_SPI1 && !STM32WL5_SPI_INTERRUPT
+	select STM32WL5_SPI_DMA
+	---help---
+		使用 DMA 提升 SPI1 传输性能。不能与 STM32WL5_SPI_INTERRUPT 共同使用。
+
+config STM32WL5_SPI1_DMA_BUFFER
+	int "SPI1 DMA 缓冲区大小"
+	default 0
+	depends on STM32WL5_SPI1_DMA
+	---help---
+		为 SPI1 的 RX 和 TX DMA 添加一个对齐正确的 DMA 缓冲区。
+
+config STM32WL5_SPI_DMATHRESHOLD
+	int "SPI DMA 阈值"
+	default 4
+	depends on STM32WL5_SPI_DMA
+	---help---
+		启用 SPI DMA 时，小 DMA 传输仍用轮询方式执行，但需要设置阈值以界定“小传输”。
+
+config STM32WL5_SPI2S2_DMA
+	bool "SPI2S2 DMA"
+	default n
+	depends on STM32WL5_SPI2 && !STM32WL5_SPI_INTERRUPT
+	select STM32WL5_SPI_DMA
+	---help---
+		使用 DMA 提升 SPI2S2 传输性能。不能与 STM32WL5_SPI_INTERRUPT 共同使用。
+
+config STM32WL5_SPI2S2_DMA_BUFFER
+	int "SPI2S2 DMA 缓冲区大小"
+	default 0
+	depends on STM32WL5_SPI2S2_DMA
+	---help---
+		为 SPI2S2 的 RX 和 TX DMA 添加一个对齐正确的 DMA 缓冲区。
+
+endmenu # SPI 配置
+
+menu "IPCC 配置"
+	depends on STM32WL5_IPCC
+
+config STM32WL5_IPCC_CHAN1_RX_SIZE
+	int "通道 1 RX 大小"
+	default 256
+	---help---
+		接收缓冲区大小。另一处理器将写入此缓冲区，而当前处理器将读取。
+
+config STM32WL5_IPCC_CHAN1_TX_SIZE
+	int "通道 1 TX 大小"
+	default 256
+	---help---
+		发送缓冲区大小。另一处理器将读取此缓冲区，而当前处理器将写入。
+
+config STM32WL5_IPCC_CHAN2
+	bool "启用通道 2"
+	default n
+
+if STM32WL5_IPCC_CHAN2
+
+config STM32WL5_IPCC_CHAN2_RX_SIZE
+	int "通道 2 RX 大小"
+	default 256
+
+config STM32WL5_IPCC_CHAN2_TX_SIZE
+	int "通道 2 TX 大小"
+	default 256
+
+config STM32WL5_IPCC_CHAN3
+	bool "启用通道 3"
+	default n
+
+if STM32WL5_IPCC_CHAN3
+
+config STM32WL5_IPCC_CHAN3_RX_SIZE
+	int "通道 3 RX 大小"
+	default 256
+
+config STM32WL5_IPCC_CHAN3_TX_SIZE
+	int "通道 3 TX 大小"
+	default 256
+
+config STM32WL5_IPCC_CHAN4
+	bool "启用通道 4"
+	default n
+
+if STM32WL5_IPCC_CHAN4
+
+config STM32WL5_IPCC_CHAN4_RX_SIZE
+	int "通道 4 RX 大小"
+	default 256
+
+config STM32WL5_IPCC_CHAN4_TX_SIZE
+	int "通道 4 TX 大小"
+	default 256
+
+config STM32WL5_IPCC_CHAN5
+	bool "启用通道 5"
+	default n
+
+if STM32WL5_IPCC_CHAN5
+
+config STM32WL5_IPCC_CHAN5_RX_SIZE
+	int "通道 5 RX 大小"
+	default 256
+
+config STM32WL5_IPCC_CHAN5_TX_SIZE
+	int "通道 5 TX 大小"
+	default 256
+
+config STM32WL5_IPCC_CHAN6
+	bool "启用通道 6"
+	default n
+
+if STM32WL5_IPCC_CHAN6
+
+config STM32WL5_IPCC_CHAN6_RX_SIZE
+	int "通道 6 RX 大小"
+	default 256
+
+config STM32WL5_IPCC_CHAN6_TX_SIZE
+	int "通道 6 TX 大小"
+	default 256
+
+endif # STM32WL5_IPCC_CHAN2
+endif # STM32WL5_IPCC_CHAN3
+endif # STM32WL5_IPCC_CHAN4
+endif # STM32WL5_IPCC_CHAN5
+endif # STM32WL5_IPCC_CHAN6
+
+endmenu # IPCC 配置
+
+endif # ARCH_CHIP_STM32WL5

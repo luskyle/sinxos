@@ -1,0 +1,432 @@
+if ARCH_CHIP_TLSR82
+
+comment "TLSR82XX 配置选项"
+
+choice
+	prompt "TLSR82XX 芯片选择"
+	default ARCH_CHIP_TLSR8278
+	depends on ARCH_CHIP_TLSR82
+
+config ARCH_CHIP_TLSR8278
+	bool "TELINK_TLSR8278"
+	select TLSR82_FLASH_512K
+	select TLSR82_SRAM_64K
+	---help---
+		多模式, 蓝牙 LE5.1, AoA/AoD, QFN 7x7, 48 引脚,
+		512KB 闪存, 64KB SRAM
+
+endchoice # TLSR82XX 芯片选择
+
+config TLSR82_FLASH_1M
+	bool
+	default n
+
+config TLSR82_FLASH_512K
+	bool
+	default n
+
+config TLSR82_SRAM_64K
+	bool
+	default n
+
+config TLSR82_SRAM_32K
+	bool
+	default n
+
+config TLSR82_FLASH_SIZE_KB
+	int
+	default 1024 if TLSR82_FLASH_1M
+	default 512 if TLSR82_FLASH_512K
+
+config TLSR82_SRAM_SIZE_KB
+	int
+	default 64 if TLSR82_SRAM_64K
+	default 32 if TLSR82_SRAM_32K
+
+config TLSR82_CPU_CLK_MHZ
+	int "TLSR82 CPU时钟 (MHz)"
+	default 48
+
+config TLSR82_BOOTLOADER
+	bool "TLSR82 引导加载器"
+	default n
+	---help---
+		为 telink 引导加载器配置和定位代码。
+		如果使用 JTAG/SWM 加载代码，请不要选择此选项。
+
+config TLSR82_SOFT_FPU
+	bool "TLSR82 软件 FPU 启用"
+	default n
+	---help---
+		为 TLSR82 启用软件 FPU 支持。
+
+config TLSR82_SOFT_FPU_LIB_NAME
+	string "TLSR82 软件 FPU 库名称"
+	default "soft-fp"
+	depends on TLSR82_SOFT_FPU
+	---help---
+		这是软件 FPU 库的名称。
+
+config TLSR82_SOFT_FPU_LIB_PATH
+	string "TLSR82 软件 FPU 库路径"
+	default "arch/arm/src/tlsr82/common"
+	depends on TLSR82_SOFT_FPU
+	---help---
+		这是软件 FPU 库的路径。
+
+config TLSR8278_BLE_SDK
+	bool "TLSR8278 蓝牙 SDK 启用"
+	default n
+	depends on ARCH_CHIP_TLSR8278
+	---help---
+		启用 TLSR8278 的蓝牙 SDK 代码。
+
+config TLSR8278_BLE_SDK_LIB_NAME
+	string "TLSR8278 蓝牙 SDK 库名称"
+	default "lt_8278"
+	depends on TLSR8278_BLE_SDK
+	---help---
+		这是蓝牙 SDK 所需的库名称。
+
+config TLSR8278_BLE_SDK_LIB_PATH
+	string "TLSR8278 蓝牙 SDK 库路径"
+	default "../apps/vendor/telink/proj_lib"
+	depends on TLSR8278_BLE_SDK
+	---help---
+		这是蓝牙 SDK 所需的库路径。
+
+menu "TLSR82 外设支持"
+
+# 以下是真正的外设选择
+
+# "定时器配置"
+menuconfig TLSR82_TIMER
+	bool "定时器配置"
+	default n
+
+if TLSR82_TIMER
+
+config TLSR82_TIMER1
+	bool "Tlsr82 定时器1"
+	default n
+
+config TLSR82_TIMER2
+	bool "Tlsr82 定时器2"
+	default n
+	depends on !TLSR82_WATCHDOG
+
+config TLSR82_WATCHDOG
+	bool "Tlsr82 看门狗"
+	default n
+
+config TLSR82_WDOG_DEFTIMOUT
+	int "Tlsr82 看门狗默认超时时间 (毫秒)"
+	default 5000
+	depends on TLSR82_WATCHDOG
+	---help---
+		该值为看门狗默认超时时间。
+
+endif
+
+# "串口配置"
+menuconfig TLSR82_UART
+	bool "串口配置"
+	default n
+
+if TLSR82_UART
+
+config TLSR82_UART0
+	bool "Tlsr82 串口0"
+	default n
+
+config TLSR82_UART0_TX_BUF_SIZE
+	int "Tlsr82 串口0 发送缓冲区大小"
+	default 240
+	depends on TLSR82_UART0
+	---help---
+		串口0 发送缓冲区的大小。
+
+config TLSR82_UART0_RX_BUF_SIZE
+	int "Tlsr82 串口0 接收缓冲区大小"
+	default 240
+	depends on TLSR82_UART0
+	---help---
+		串口0 接收缓冲区的大小。
+
+config TLSR82_UART0_RXDMA
+	bool "Tlsr82 串口0 接收 DMA 启用"
+	default n
+	depends on TLSR82_UART0
+	select SERIAL_RXDMA
+
+config TLSR82_UART0_RXDMA_BUF_SIZE
+	int "Tlsr82 串口0 接收 DMA 缓冲区大小"
+	default 240
+	range 16 240
+	depends on TLSR82_UART0_RXDMA
+	---help---
+		此值为串口0 接收 DMA 缓冲区大小，必须小于240并且是16的倍数。
+
+config TLSR82_UART0_TXDMA
+	bool "Tlsr82 串口0 发送 DMA 启用"
+	default n
+	depends on TLSR82_UART0
+	select SERIAL_TXDMA
+
+config TLSR82_UART0_TXDMA_BUF_SIZE
+	int "Tlsr82 串口0 发送 DMA 缓冲区大小"
+	default 240
+	range 16 240
+	depends on TLSR82_UART0_TXDMA
+	---help---
+		此值为串口0 发送 DMA 缓冲区大小，必须小于240并且是16的倍数。
+
+endif
+
+menuconfig TLSR82_GPIO
+	bool "GPIO 配置"
+	default n
+
+if TLSR82_GPIO
+
+config TLSR82_GPIO_IRQ
+	bool "Tlsr82 GPIO 中断启用"
+	default n
+
+config TLSR82_GPIO_VALIDATION
+	bool "Tlsr82 GPIO 校验启用"
+	default n
+	---help---
+		如果启用此配置，当将 GPIO 配置为复用功能时，可以使用函数 tlsr82_gpio_cfg_check() 检查该 GPIO 是否能被配置为该复用功能。但此函数需要更多的闪存空间。
+
+config TLSR82_GPIO_DUMPREGS
+	bool "Tlsr82 GPIO 寄存器转储启用"
+	default n
+	depends on DEBUG_GPIO_INFO
+	---help---
+		如果启用此配置，开发者可以调用 tlsr82_gpio_dumpregs() 转储所有 GPIO 寄存器。
+
+endif
+
+menuconfig TLSR82_I2C
+	bool "I2C 配置"
+	default n
+
+# "SPI 配置"
+menuconfig TLSR82_SPI
+	bool "SPI 配置"
+	default n
+
+if TLSR82_SPI
+
+config TLSR82_SPI_CONSOLE
+	bool "TLSR82 SPI 作为控制台输出"
+	default n
+	---help---
+		此配置将启用 SPI 作为控制台输出（printf），当前代码未实现输入功能。这是一个有用的调试选项，因为某些 tc32 架构芯片只有一个串口，当唯一的串口用于其他用途时，需要另一个调试日志输出通道。
+
+config TLSR82_SPI_SYSLOG
+	bool "TLSR82 SPI 作为系统日志输出"
+	default n
+	---help---
+		此配置将启用 SPI 作为系统日志输出通道（syslog）。这也是一个有用的调试选项，因为某些 tc32 架构芯片只有一个串口，当唯一的串口用于其他用途时，需要另一个调试日志输出通道。
+
+endif
+
+menuconfig TLSR82_USB
+	bool "USB 配置"
+	default n
+
+menuconfig TLSR82_PWM
+	bool "PWM 配置"
+	default n
+	select PWM
+
+if TLSR82_PWM
+
+# PWM0 配置
+
+config TLSR82_PWM0
+	bool "TLSR82 PWM0 启用"
+	default n
+
+config TLSR82_PWM0_PULSECOUNT
+	bool "TLSR82 PWM0 脉冲计数启用"
+	default n
+	depends on TLSR82_PWM0
+	select PWM_PULSECOUNT
+
+# PWM1 配置
+
+config TLSR82_PWM1
+	bool "TLSR82 PWM1 启用"
+	default n
+
+# PWM2 配置
+
+config TLSR82_PWM2
+	bool "TLSR82 PWM2 启用"
+	default n
+
+# PWM3 配置
+
+config TLSR82_PWM3
+	bool "TLSR82 PWM3 启用"
+	default n
+
+# PWM4 配置
+
+config TLSR82_PWM4
+	bool "TLSR82 PWM4 启用"
+	default n
+
+# PWM5 配置
+
+config TLSR82_PWM5
+	bool "TLSR82 PWM5 启用"
+	default n
+
+endif
+
+menuconfig TLSR82_AUDIO
+	bool "音频配置"
+	default n
+
+menuconfig TLSR82_QEDC
+	bool "QEDE 配置"
+	default n
+
+menuconfig TLSR82_MEDC
+	bool "MEDC 配置"
+	default n
+
+menuconfig TLSR82_ADC
+	bool "ADC 配置"
+	default n
+
+if TLSR82_ADC
+
+config TLSR82_ADC_CALI
+	bool "TLSR82 ADC 校准启用"
+	default n
+	---help---
+		当启用 ADC 校准时，ADC 驱动将在初始化期间读取存储在闪存中的校准参数，并使用这些参数校准采样值。
+
+config TLSR82_ADC_CALI_PARA_ADDR
+	hex
+	default 0x3fff8 if TLSR82_ADC_CALI
+	---help---
+		这是 ADC 校准参数地址，必须等于生产工具中定义的地址。
+
+config TLSR82_ADC_CHAN0
+	bool "TLSR82 ADC 通道 0 启用"
+	default n
+
+config TLSR82_ADC_CHAN1
+	bool "TLSR82 ADC 通道 1 启用"
+	default n
+
+config TLSR82_ADC_CHAN2
+	bool "TLSR82 ADC 通道 2 启用"
+	default n
+
+config TLSR82_ADC_VBAT
+	bool "TLSR82 ADC 电池电压通道启用"
+	default n
+
+config TLSR82_ADC_FILT_NUM
+	int "TLSR82 ADC 滤波平均数"
+	default 4
+	---help---
+		该数字决定了采样期间的平均次数，驱动程序会去掉最大值和最小值，并计算剩余数值的平均值作为最终采样值。
+		注意：该数值必须是4的倍数。
+
+endif
+
+menuconfig TLSR82_LPCOMP
+	bool "低压比较配置"
+	default n
+
+menuconfig TLSR82_PKE
+	bool "PKE 配置"
+	default n
+
+menuconfig TLSR82_AES
+	bool "AES 配置"
+	default n
+	select CRYPTO
+	select CRYPTO_AES
+
+menuconfig TLSR82_RNG
+	bool "RNG 配置"
+	default n
+
+menuconfig TLSR82_PTA
+	bool "PTA 配置"
+	default n
+
+menuconfig TLSR82_FLASH
+	bool "闪存配置"
+	default n
+	depends on MTD
+	select MTD_BYTE_WRITE
+
+if TLSR82_FLASH
+
+config TLSR82_FLASH_FS_OFFSET
+	hex "文件系统使用的闪存起始地址"
+	default 0x00060000
+	---help---
+		该值为文件系统使用的闪存起始地址，因此必须大于代码结束地址。
+
+config TLSR82_FLASH_FS_SIZE
+	hex "文件系统使用的闪存大小"
+	default 0x20000
+	---help---
+		该值为文件系统使用的闪存大小，因此 TLSR82_FLASH_FS_SIZE + TLSR82_FLASH_FS_OFFSET 必须小于闪存边界地址。
+
+config TLSR82_FLASH_WRITE_BUFFER
+	bool "启用闪存字节写缓冲区"
+	default n
+	depends on MTD_BYTE_WRITE
+	---help---
+		启用此配置后，闪存字节写操作会先将数据写入中间缓冲区，然后使用该缓冲区写入闪存，以避免应用传递的数据缓冲区位于闪存中。闪存在写入期间不支持读取。
+
+config TLSR82_FLASH_WRITE_BUFFER_SIZE
+	int "闪存字节写缓冲区大小"
+	default 40
+	range 16 256
+	depends on TLSR82_FLASH_WRITE_BUFFER
+	---help---
+		闪存字节写缓冲区大小，该值越大，字节写效率越高。
+
+config TLSR82_FLASH_PROTECT
+	bool "闪存擦除/写保护启用"
+	default n
+	---help---
+		启用此配置后，应用程序可以使用 ioctl(fd, MTDIOC_PROTECT/MTDIOC_UNPROTECT, arg) 来保护或取消保护闪存。保护和取消保护操作需要几毫秒，请在应用有性能需求时慎用。
+
+config TLSR82_FLASH_CALI
+	bool "闪存电压校准启用"
+	default n
+	---help---
+		启用闪存校准后，闪存驱动将在初始化期间读取存储在闪存中的校准参数，并使用这些参数校准闪存电压。
+
+config TLSR82_FLASH_CALI_PARA_ADDR
+	hex "闪存电压校准地址"
+	default 0x3ffd0
+	depends on TLSR82_FLASH_CALI
+	---help---
+		这是闪存校准参数地址，必须等于生产工具中定义的地址。
+
+config TLSR82_FLASH_TEST
+	bool "初始化时启用闪存测试"
+	default n
+	---help---
+		启用此配置后，闪存初始化时将执行闪存测试功能。此配置对于调试闪存问题非常有用。
+
+endif
+
+endmenu # "TLSR82 外设支持"
+
+endif # ARCH_CHIP_TLSR82

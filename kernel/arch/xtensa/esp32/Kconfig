@@ -1,0 +1,2678 @@
+if ARCH_CHIP_ESP32
+
+comment "ESP32 配置选项"
+
+choice
+	prompt "ESP32 芯片选择"
+	default ARCH_CHIP_ESP32WROVER
+
+config ARCH_CHIP_ESP32S0WD
+	bool "ESP32-S0WD"
+	select ESP32_ESP32SXWDXX
+	---help---
+		具有单个 Xtensa LX6 核心、无嵌入式闪存的 ESP32 芯片
+
+config ARCH_CHIP_ESP32D0WD
+	bool "ESP32-D0WD"
+	select ESP32_ESP32DXWDXX
+	---help---
+		具有双 Xtensa LX6 核心、无嵌入式闪存的 ESP32 芯片
+
+config ARCH_CHIP_ESP32D2WD
+	bool "ESP32-D2WD"
+	select ESP32_ESP32DXWDXX
+	select ESP32_FLASH_2M
+	---help---
+		具有双 Xtensa LX6 核心、2 MB 封装闪存的 ESP32 芯片
+
+config ARCH_CHIP_ESP32U4WD
+	bool "ESP32-U4WD"
+	select ESP32_ESP32UXWDXX
+	select ESP32_FLASH_4M
+	---help---
+		具有单个 Xtensa LX6 核心、4 MB 封装闪存的 ESP32 芯片
+
+config ARCH_CHIP_ESP32WROOM32
+	bool "ESP32-WROOM-32"
+	select ESP32_ESP32DXWDXX
+	select ESP32_FLASH_4M
+	---help---
+		带有嵌入式 ESP32-D0WD 芯片和 4 MB 闪存的通用模块
+
+config ARCH_CHIP_ESP32WROOM32_8MB
+	bool "ESP32-WROOM-32 (8MB)"
+	select ESP32_ESP32DXWDXX
+	select ESP32_FLASH_8M
+	---help---
+		带有嵌入式 ESP32-D0WD 芯片和 8 MB 闪存的通用模块
+
+config ARCH_CHIP_ESP32WROOM32_16MB
+	bool "ESP32-WROOM-32 (16MB)"
+	select ESP32_ESP32DXWDXX
+	select ESP32_FLASH_16M
+	---help---
+		带有嵌入式 ESP32-D0WD 芯片和 16 MB 闪存的通用模块
+
+config ARCH_CHIP_ESP32WROVER
+	bool "ESP32-WROVER"
+	select ESP32_ESP32DXWDXX
+	select ESP32_FLASH_4M
+	select ESP32_PSRAM_8M
+	---help---
+		带有嵌入式 ESP32-D0WD 芯片、4 MB 闪存和 8 MB PSRAM 的通用模块
+
+config ARCH_CHIP_ESP32MINI1
+	bool "ESP32-MINI-1"
+	select ESP32_ESP32UXWDXX
+	select ESP32_FLASH_4M
+	---help---
+		带有嵌入式 ESP32-U4WD 芯片的通用模块
+
+config ARCH_CHIP_ESP32SOLO1
+	bool "ESP32-SOLO-1"
+	select ESP32_ESP32SXWDXX
+	select ESP32_FLASH_4M
+	---help---
+		带有嵌入式 ESP32-S0WD 芯片和 4 MB 闪存的通用模块
+
+config ARCH_CHIP_ESP32_A1S
+	bool "Ai-Thinker ESP32-A1S"
+	select ESP32_ESP32DXWDXX
+	select ESP32_FLASH_16M
+	select ESP32_PSRAM_8M
+	---help---
+		带有嵌入式 ESP32-D0WD 芯片、16 MB 闪存和 8 MB PSRAM 的 Ai-Thinker ESP32-A1S 模块
+
+config ARCH_CHIP_ESP32PICOD4
+	bool "ESP32-PICO-D4"
+	select ESP32_ESP32DXWDXX
+	select ESP32_FLASH_4M
+	---help---
+		具有双 Xtensa LX6 核心、4 MB 封装闪存的 ESP32 芯片
+
+endchoice # ESP32 芯片选择
+
+config ESPRESSIF_CHIP_SERIES
+	string
+	default "esp32"
+
+config ESPRESSIF_NUM_CPUS
+	int
+	default 1 if ESP32_SINGLE_CPU
+	default 2 if ESP32_DUAL_CPU
+
+config ESP32_SINGLE_CPU
+	bool
+	default n
+
+config ESP32_DUAL_CPU
+	bool
+	default n
+
+config ESP32_FLASH_2M
+	bool
+	default n
+
+config ESP32_FLASH_4M
+	bool
+	default n
+
+config ESP32_FLASH_8M
+	bool
+	default n
+
+config ESP32_FLASH_16M
+	bool
+	default n
+
+config ESP32_FLASH_DETECT
+	bool "自动检测 FLASH 大小"
+	default y
+	---help---
+		闪存时自动检测闪存大小。
+
+config ESP32_PSRAM_8M
+	bool
+	default n
+
+config ESP32_ESP32SXWDXX
+	bool
+	default n
+	select ESP32_SINGLE_CPU
+	select ARCH_HAVE_I2CRESET
+
+config ESP32_ESP32UXWDXX
+	bool
+	default n
+	select ESP32_SINGLE_CPU
+	select ARCH_HAVE_I2CRESET
+
+config ESP32_ESP32DXWDXX
+	bool
+	default n
+	select ESP32_DUAL_CPU
+	select ARCH_HAVE_I2CRESET
+
+choice ESP32_DEFAULT_CPU_FREQ
+	prompt "CPU 频率"
+	default ESP32_DEFAULT_CPU_FREQ_240
+	---help---
+		应用程序启动时设置的 CPU 频率。
+
+config ESP32_DEFAULT_CPU_FREQ_80
+	bool "80 MHz"
+
+config ESP32_DEFAULT_CPU_FREQ_160
+	bool "160 MHz"
+
+config ESP32_DEFAULT_CPU_FREQ_240
+	bool "240 MHz"
+
+endchoice # ESP32_DEFAULT_CPU_FREQ
+
+config ESP32_DEFAULT_CPU_FREQ_MHZ
+	int
+	default 80 if ESP32_DEFAULT_CPU_FREQ_80
+	default 160 if ESP32_DEFAULT_CPU_FREQ_160
+	default 240 if ESP32_DEFAULT_CPU_FREQ_240
+
+choice
+	prompt "板载晶体频率"
+	default ESP32_XTAL_40MZ
+
+config ESP32_XTAL_40MZ
+	bool "40MHz"
+
+config ESP32_XTAL_26MHz
+	bool "26MHz"
+
+endchoice # 板载晶体频率
+
+config ESP32_RT_TIMER
+	bool "实时定时器"
+	default n
+	select ESP32_TIMER0
+
+config ESP32_RUN_IRAM
+	bool "从 IRAM 运行"
+	default n
+	---help---
+		这会将 ltdos 全部加载到 IRAM 中。用于测试可以完全放入 IRAM 的较小图像。
+
+config ESP32_EXCEPTION_ENABLE_CACHE
+	bool
+	default y
+	depends on ESP32_SPIFLASH
+	---help---
+		当触发异常时，panic 函数会重新启用 SPI Flash 缓存，以允许位于 SPI Flash 中的函数运行。
+		禁用此选项以节省 IRAM 空间。
+
+menu "ESP32 外设选择"
+
+source "kernel/arch/xtensa/common/espressif/Kconfig"
+
+config ESP32_UART
+	bool
+	default n
+
+config ESP32_TIMER
+	bool
+	default n
+
+config ESP32_WDT
+	bool
+	default n
+
+config ESP32_BT
+	bool "蓝牙"
+	default n
+	depends on EXPERIMENTAL
+	---help---
+		尚未实现
+
+config ESP32_EFUSE
+	bool "EFUSE 支持"
+	default n
+	---help---
+		启用 ESP32 efuse 支持。
+
+config ESP32_EMAC
+	bool "以太网 MAC"
+	default n
+	select NET
+	---help---
+		启用 ESP32 以太网支持。
+
+config ESP32_OPENETH
+	bool "Opencores 以太网 MAC"
+	default n
+	depends on !ESP32_EMAC
+	select NET
+	select SCHED_WORKQUEUE
+	---help---
+		启用 ESP32 以太网 opencores 支持，用于 QEMU。
+		如果您使用的是实际设备，请禁用此选项。
+
+if ESP32_OPENETH
+config ESP32_OPENETH_DMA_RX_BUFFER_NUM
+	int "以太网 DMA Rx 缓冲区数量"
+	range 1 64
+	default 4
+	---help---
+		DMA 接收缓冲区的数量，每个缓冲区为 1600 字节。
+
+endif # ESP32_OPENETH
+
+config ESP32_I2C
+	bool
+	default n
+
+config ESP32_TWAI
+	bool
+	default n
+	select CAN
+
+config ESP32_LEDC
+	bool "LEDC (PWM)"
+	default n
+	select PWM
+	select ARCH_HAVE_PWM_MULTICHAN
+	---help---
+		启用使用 LEDC 外设的 ESP32 上的 PWM 支持。
+
+config ESP32_PCNT
+	bool "脉冲计数器 (PCNT / QE) 模块"
+	default n
+	---help---
+		脉冲计数器目前用于实现正交编码器。
+
+config ESP32_RNG
+	bool "随机数生成器 (RNG)"
+	default n
+	select ARCH_HAVE_RNG
+	---help---
+		ESP32 支持通过 Dieharder 测试套件的 RNG。
+
+config ESP32_SDIO_SAVE
+	bool "SDIO 从设备"
+	default n
+	depends on EXPERIMENTAL
+	---help---
+		尚未实现
+
+config ESP32_SDMMC
+	bool "SD/MMC 卡支持"
+	default n
+	depends on EXPERIMENTAL
+	---help---
+		尚未实现
+
+config ESP32_I2S
+	bool "I2S"
+	select I2S
+	---help---
+		请参阅板选择菜单以配置 I2S 使用的引脚。
+
+if ESP32_I2S
+
+config ESP32_I2S0
+	bool "I2S 0"
+	default n
+	select ARCH_DMA
+	select ESP32_GPIO_IRQ
+
+if ESP32_I2S0
+
+config ESP32_I2S0_RX
+	bool "启用 I2S 接收器"
+	default y
+	---help---
+		启用 I2S 接收逻辑
+
+config ESP32_I2S0_TX
+	bool "启用 I2S 发送器"
+	default y
+	---help---
+		启用 I2S 发送逻辑
+
+choice
+	prompt "I2S0 角色"
+	default ESP32_I2S0_ROLE_MASTER
+	---help---
+		选择 I2S0 的操作角色。
+
+config ESP32_I2S0_ROLE_MASTER
+	bool "主设备"
+
+config ESP32_I2S0_ROLE_SLAVE
+	bool "从设备"
+
+endchoice
+
+choice
+	prompt "位宽"
+	---help---
+		选择每个样本的有效数据位。
+		请注意，此选项可能会被音频文件的位宽覆盖
+
+config ESP32_I2S0_DATA_BIT_WIDTH_8BIT
+	bool "8 位"
+
+config ESP32_I2S0_DATA_BIT_WIDTH_16BIT
+	bool "16 位"
+
+config ESP32_I2S0_DATA_BIT_WIDTH_24BIT
+	bool "24 位"
+
+config ESP32_I2S0_DATA_BIT_WIDTH_32BIT
+	bool "32 位"
+
+endchoice
+
+config ESP32_I2S0_DATA_BIT_WIDTH
+	int
+	default 8 if ESP32_I2S0_DATA_BIT_WIDTH_8BIT
+	default 16 if ESP32_I2S0_DATA_BIT_WIDTH_16BIT
+	default 24 if ESP32_I2S0_DATA_BIT_WIDTH_24BIT
+	default 32 if ESP32_I2S0_DATA_BIT_WIDTH_32BIT
+
+config ESP32_I2S0_SAMPLE_RATE
+	int "I2S0 采样率"
+	default 44100
+	range 8000 48000
+	---help---
+		选择采样率。
+		请注意，此选项可能会被音频文件的位宽覆盖
+
+config ESP32_I2S0_BCLKPIN
+	int "I2S0 BCLK 引脚"
+	default 4
+	range 0 33 if ESP32_I2S0_ROLE_MASTER
+	range 0 39 if ESP32_I2S0_ROLE_SLAVE
+
+config ESP32_I2S0_WSPIN
+	int "I2S0 WS 引脚"
+	default 5
+	range 0 33 if ESP32_I2S0_ROLE_MASTER
+	range 0 39 if ESP32_I2S0_ROLE_SLAVE
+
+config ESP32_I2S0_DINPIN
+	int "I2S0 DIN 引脚"
+	depends on ESP32_I2S0_RX
+	default 19
+	range 0 39
+
+config ESP32_I2S0_DOUTPIN
+	int "I2S0 DOUT 引脚"
+	depends on ESP32_I2S0_TX
+	default 18
+	range 0 33
+
+config ESP32_I2S0_MCLK
+	bool "启用 I2S 主时钟"
+	depends on ESP32_I2S0_ROLE_MASTER
+	default n
+	---help---
+		启用 I2S 主时钟
+
+choice
+	prompt "I2S0 MCLK 引脚"
+	depends on ESP32_I2S0_MCLK
+	default ESP32_I2S0_MCLKPIN_GPIO0
+	---help---
+		选择输出主时钟的引脚。
+
+config ESP32_I2S0_MCLKPIN_GPIO0
+	bool "GPIO0"
+
+config ESP32_I2S0_MCLKPIN_GPIO1
+	bool "GPIO1 (U0TXD)"
+
+config ESP32_I2S0_MCLKPIN_GPIO3
+	bool "GPIO3 [U0RXD]"
+
+endchoice
+
+config ESP32_I2S0_MCLKPIN
+	int
+	default 0
+	default 0 if ESP32_I2S0_MCLKPIN_GPIO0
+	default 1 if ESP32_I2S0_MCLKPIN_GPIO1
+	default 3 if ESP32_I2S0_MCLKPIN_GPIO3
+
+endif #ESP32_I2S0
+
+config ESP32_I2S1
+	bool "I2S 1"
+	default n
+	select ARCH_DMA
+	select ESP32_GPIO_IRQ
+
+if ESP32_I2S1
+
+config ESP32_I2S1_RX
+	bool "启用 I2S 接收器"
+	default y
+	---help---
+		启用 I2S 接收逻辑
+
+config ESP32_I2S1_TX
+	bool "启用 I2S 发送器"
+	default y
+	---help---
+		启用 I2S 发送逻辑
+
+choice
+	prompt "I2S1 角色"
+	default ESP32_I2S1_ROLE_MASTER
+	---help---
+		选择 I2S1 的操作角色。
+
+config ESP32_I2S1_ROLE_MASTER
+	bool "主设备"
+
+config ESP32_I2S1_ROLE_SLAVE
+	bool "从设备"
+
+endchoice
+
+choice
+	prompt "位宽"
+	---help---
+		选择每个样本的有效数据位。
+		请注意，此选项可能会被音频文件的位宽覆盖
+
+config ESP32_I2S1_DATA_BIT_WIDTH_8BIT
+	bool "8 位"
+
+config ESP32_I2S1_DATA_BIT_WIDTH_16BIT
+	bool "16 位"
+
+config ESP32_I2S1_DATA_BIT_WIDTH_24BIT
+	bool "24 位"
+
+config ESP32_I2S1_DATA_BIT_WIDTH_32BIT
+	bool "32 位"
+
+endchoice
+
+config ESP32_I2S1_DATA_BIT_WIDTH
+	int
+	default 8 if ESP32_I2S1_DATA_BIT_WIDTH_8BIT
+	default 16 if ESP32_I2S1_DATA_BIT_WIDTH_16BIT
+	default 24 if ESP32_I2S1_DATA_BIT_WIDTH_24BIT
+	default 32 if ESP32_I2S1_DATA_BIT_WIDTH_32BIT
+
+config ESP32_I2S1_SAMPLE_RATE
+	int "I2S1 采样率"
+	default 44100
+	range 8000 48000
+	---help---
+		选择采样率。
+		请注意，此选项可能会被音频文件的位宽覆盖
+
+config ESP32_I2S1_BCLKPIN
+	int "I2S1 BCLK 引脚"
+	default 22
+	range 0 33 if ESP32_I2S1_ROLE_MASTER
+	range 0 39 if ESP32_I2S1_ROLE_SLAVE
+
+config ESP32_I2S1_WSPIN
+	int "I2S1 WS 引脚"
+	default 23
+	range 0 33 if ESP32_I2S1_ROLE_MASTER
+	range 0 39 if ESP32_I2S1_ROLE_SLAVE
+
+config ESP32_I2S1_DINPIN
+	int "I2S1 DIN 引脚"
+	depends on ESP32_I2S1_RX
+	default 26
+	range 0 39
+
+config ESP32_I2S1_DOUTPIN
+	int "I2S1 DOUT 引脚"
+	depends on ESP32_I2S1_TX
+	default 25
+	range 0 33
+
+config ESP32_I2S1_MCLK
+	bool "启用 I2S 主时钟"
+	depends on ESP32_I2S1_ROLE_MASTER
+	default n
+	---help---
+		启用 I2S 主时钟
+
+choice
+	prompt "I2S1 MCLK 引脚"
+	depends on ESP32_I2S1_MCLK
+	default ESP32_I2S1_MCLKPIN_GPIO0
+	---help---
+		选择输出主时钟的引脚。
+
+config ESP32_I2S1_MCLKPIN_GPIO0
+	bool "GPIO0"
+
+config ESP32_I2S1_MCLKPIN_GPIO1
+	bool "GPIO1 (U0TXD)"
+
+config ESP32_I2S1_MCLKPIN_GPIO3
+	bool "GPIO3 [U0RXD]"
+
+endchoice
+
+config ESP32_I2S1_MCLKPIN
+	int
+	default 0
+	default 0 if ESP32_I2S1_MCLKPIN_GPIO0
+	default 1 if ESP32_I2S1_MCLKPIN_GPIO1
+	default 3 if ESP32_I2S1_MCLKPIN_GPIO3
+
+endif #ESP32_I2S1
+
+config I2S_DMADESC_NUM
+	int "I2S DMA 最大描述符数量"
+	default 2
+	---help---
+		配置 I2S DMA 传输的最大出链/入链描述符数量。
+
+endif #ESP32_I2S
+
+
+config ESP32_SPI
+	bool
+	default n
+
+config ESP32_SPIFLASH
+	bool "SPI 闪存"
+	default n
+	select MTD
+	select MTD_BYTE_WRITE
+	select MTD_PARTITION
+
+config ESP32_SPI2
+	bool "SPI 2"
+	default n
+	select ESP32_SPI
+	select ESP32_GPIO_IRQ
+	select SPI
+	select ESPRESSIF_SPI_PERIPH
+
+config ESP32_SPI3
+	bool "SPI 3"
+	default n
+	select ESP32_SPI
+	select ESP32_GPIO_IRQ
+	select SPI
+	select ESPRESSIF_SPI_PERIPH
+
+config ESP32_SPIRAM
+	bool "SPI RAM"
+	default n
+	select ARCH_HAVE_HEAP2
+
+if ESP32_SPIRAM && SMP
+
+choice
+	prompt "SPIRAM 如何共享缓存？"
+	default ESP32_MEMMAP_SPIRAM_CACHE_EVENODD
+	---help---
+		选择 CPU 访问外部内存的缓存模式。
+
+config ESP32_MEMMAP_SPIRAM_CACHE_EVENODD
+	bool "Pro CPU 使用偶数 32 字节范围，App 使用奇数范围"
+
+config ESP32_MEMMAP_SPIRAM_CACHE_LOWHIGH
+	bool "Pro CPU 使用低 2MB 范围，App 使用高范围"
+
+endchoice # SPIRAM 如何共享缓存？
+
+endif
+
+config XTENSA_TIMER1
+	bool "Xtensa 定时器 1"
+	default n
+
+config XTENSA_TIMER2
+	bool "Xtensa 定时器 2"
+	default n
+
+config ESP32_TIMER0
+	bool "64 位定时器 0 (组 0 定时器 0)"
+	default n
+	select ESP32_TIMER
+	---help---
+		启用定时器
+
+config ESP32_TIMER1
+	bool "64 位定时器 1 (组 0 定时器 1)"
+	default n
+	select ESP32_TIMER
+	---help---
+		启用定时器
+
+config ESP32_TIMER2
+	bool "64 位定时器 2 (组 1 定时器 0)"
+	default n
+	select ESP32_TIMER
+	---help---
+		启用定时器
+
+config ESP32_TIMER3
+	bool "64 位定时器 3 (组 1 定时器 1)"
+	default n
+	select ESP32_TIMER
+	---help---
+		启用定时器
+
+config ESP32_MWDT0
+	bool "主系统看门狗定时器 (组 0)"
+	default n
+	select ESP32_WDT
+	---help---
+		包括 MWDT0。此看门狗定时器是组 0 定时器子模块的一部分。
+
+config ESP32_MWDT1
+	bool "主系统看门狗定时器 (组 1)"
+	default n
+	select ESP32_WDT
+	---help---
+		包括 MWDT1。此看门狗定时器是组 0 定时器子模块的一部分。
+
+config ESP32_RWDT
+	bool "RTC 看门狗定时器"
+	default n
+	select ESP32_WDT
+	select ESP32_RTCIO_IRQ
+	---help---
+		包括 RWDT。此看门狗定时器来自 RTC 模块。
+		选择它时，如果开发人员将其设置为在到期时重置，它将重置主系统和 RTC 模块。
+		如果您不希望 RTC 模块重置，请使用定时器模块的 WDT。它们只会重置主系统。
+
+config ESP32_RTC
+	bool "实时时钟 (RTC)"
+	default y
+
+config ESP32_UART0
+	bool "UART 0"
+	default n
+	select ESP32_UART
+	select UART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config ESP32_UART1
+	bool "UART 1"
+	default n
+	select ESP32_UART
+	select UART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config ESP32_UART2
+	bool "UART 2"
+	default n
+	select ESP32_UART
+	select UART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config ESP32_WIRELESS
+	bool
+	default n
+	select NET
+	select ARCH_PHY_INTERRUPT
+	select ESP32_RNG
+	select ESP32_RT_TIMER
+	select ESP32_TIMER0
+	---help---
+		启用无线支持
+
+config ESP32_WIFI
+	bool "Wi-Fi"
+	default n
+	select ESP32_WIRELESS
+	---help---
+		启用 Wi-Fi 支持
+
+config ESP32_BLE
+	bool "BLE"
+	default n
+	select ESP32_WIRELESS
+	select BLUETOOTH_TXCMD_PINNED_TO_CORE if SMP
+	select BLUETOOTH_CNTRL_HOST_FLOW_DISABLE
+	---help---
+		启用 BLE 支持
+
+config ESP32_I2C0
+	bool "I2C 0"
+	default n
+	select ESP32_I2C
+	select ESPRESSIF_I2C_PERIPH
+
+config ESP32_I2C1
+	bool "I2C 1"
+	default n
+	select ESP32_I2C
+	select ESPRESSIF_I2C_PERIPH
+
+config ESP32_TWAI0
+	bool "TWAI (CAN) 0"
+	default n
+	select ESP32_TWAI
+
+config ESP32_AES_ACCELERATOR
+	bool "AES 加速器"
+	default n
+
+config ESP32_PID
+	bool "PID 控制器"
+	default n
+	select ARCH_USE_MPU
+	select XTENSA_HAVE_GENERAL_EXCEPTION_HOOKS if BUILD_PROTECTED
+	select XTENSA_HAVE_WINDOW_EXCEPTION_HOOKS if BUILD_PROTECTED
+	depends on EXPERIMENTAL
+
+endmenu # ESP32 外设选择
+
+config ESP32_WIFI_BT_COEXIST
+	bool "Wi-Fi 和 BT 共存"
+	default y if ESP32_WIFI && ESP32_BLE
+	default n
+	depends on ESP32_WIFI && ESP32_BLE
+	select ESP32_WIFI_STA_DISCONNECT_PM
+
+menu "中断配置"
+
+config ESP32_IRAM_ISR_DEBUG
+	bool "启用 IRAM 中断的调试"
+	default n
+	---help---
+		此选项通过在禁用非 IRAM 中断时注册其执行来启用 IRAM 中断的跟踪。
+		它跟踪执行的 IRQ 并记录自启动以来的执行次数。
+
+endmenu # 中断配置
+
+menu "内存配置"
+
+config ESP32_BT_RESERVE_DRAM
+	int "保留的 BT DRAM"
+	default 0 if !ESP32_BLE
+	default 65536 if ESP32_BLE
+
+config ESP32_TRACEMEM_RESERVE_DRAM
+	int "保留的跟踪内存 DRAM"
+	default 0
+
+config ESP32_ULP_COPROC_RESERVE_MEM
+	int "保留的 ULP 协处理器 DRAM"
+	default 0
+
+comment "附加堆"
+
+choice ESP32_SPIRAM_HEAP
+	prompt "SPI RAM 堆功能"
+	default ESP32_SPIRAM_COMMON_HEAP if BUILD_FLAT
+	default ESP32_SPIRAM_USER_HEAP if BUILD_PROTECTED
+	depends on ESP32_SPIRAM
+	---help---
+		选择 SPI RAM 作为堆的使用方式。
+
+config ESP32_SPIRAM_COMMON_HEAP
+	bool "内核堆的附加区域"
+
+config ESP32_SPIRAM_USER_HEAP
+	bool "独立的用户空间堆"
+	select MM_KERNEL_HEAP
+	select ESP32_USER_DATA_EXTMEM if BUILD_PROTECTED
+
+endchoice # ESP32_SPIRAM_HEAP
+
+config ESP32_IMM_HEAP
+	bool "将部分 DRAM 保留为单独的堆"
+	select XTENSA_IMEM_USE_SEPARATE_HEAP
+	default n
+	depends on ESP32_SPIRAM_COMMON_HEAP
+
+config ESP32_RTC_HEAP
+	bool "将 RTC 内存用作单独的堆"
+	select ARCH_HAVE_EXTRA_HEAPS
+	default n
+
+config ESP32_IRAM_HEAP
+	bool "将剩余的 IRAM 用作单独的堆"
+	select ARCH_HAVE_EXTRA_HEAPS
+	select LIBC_ARCH_ATOMIC
+	default n
+
+endmenu # 内存配置
+
+config ESP32_GPIO_IRQ
+	bool "GPIO 引脚中断"
+	default n
+	---help---
+		启用对中断 GPIO 引脚的支持
+
+config ESP32_RTCIO_IRQ
+	bool "RTC IO 中断"
+	default n
+	---help---
+		启用对中断 RTC 外设的支持
+
+menu "UART 配置"
+	depends on ESP32_UART
+
+if ESP32_UART0
+
+config ESP32_UART0_RS485
+	bool "UART0 上的 RS-485"
+	default n
+	---help---
+		启用 UART0 上的 RS-485 接口。您的板配置将需要提供 GPIO_UART0_RS485_DIR 引脚定义。
+		目前不能与 UART0_RXDMA 一起使用。
+
+config ESP32_UART0_RS485_DIR_PIN
+	int "UART0 RS-485 DIR 引脚"
+	default 4
+	range 1 39
+	depends on ESP32_UART0_RS485
+	---help---
+		UART0 上 RS-485 的 DIR 引脚。此引脚将控制 RS485 使能 RS485 收发器的 TX。
+
+config ESP32_UART0_RS485_DIR_POLARITY
+	int "UART0 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on ESP32_UART0_RS485
+	---help---
+		UART0 上 RS-485 的 DIR 引脚的极性。设置 DIR 引脚的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config ESP32_UART0_TXPIN
+	int "UART0 Tx 引脚"
+	default 1
+	range 0 39
+
+config ESP32_UART0_RXPIN
+	int "UART0 Rx 引脚"
+	default 3
+	range 0 39
+
+config ESP32_UART0_RTSPIN
+	int "UART0 RTS 引脚"
+	depends on SERIAL_IFLOWCONTROL
+	default 22
+	range 0 39
+
+config ESP32_UART0_CTSPIN
+	int "UART0 CTS 引脚"
+	depends on SERIAL_OFLOWCONTROL
+	default 23
+	range 0 39
+
+config ESP32_UART0_TXDMA
+	bool "启用 UART0 TX DMA"
+	select ARCH_DMA
+	select UART0_TXDMA
+	select ESP32_IMM_HEAP if ESP32_SPIRAM_COMMON_HEAP
+	depends on EXPERIMENTAL
+	---help---
+		由于 UART 使用的 DMA 存在硬件错误，只能使用 TX DMA。RX DMA 不可用。
+		当 TX DMA 工作时，RX 无法正常工作，即使不使用 DMA。
+		因此，当启用 TX DMA 时，无法实现全双工，并且为了不丢失 RX 数据，建议在进行 TX DMA 传输时实现流量控制。
+
+endif # ESP32_UART0
+
+if ESP32_UART1
+
+config ESP32_UART1_RS485
+	bool "UART1 上的 RS-485"
+	default n
+	---help---
+		启用 UART1 上的 RS-485 接口。您的板配置将需要提供 GPIO_UART1_RS485_DIR 引脚定义。
+		目前不能与 UART1_RXDMA 一起使用。
+
+config ESP32_UART1_RS485_DIR_PIN
+	int "UART1 RS-485 DIR 引脚"
+	default 14
+	range 1 39
+	depends on ESP32_UART1_RS485
+	---help---
+		UART1 上 RS-485 的 DIR 引脚。此引脚将控制 RS485 使能 RS485 收发器的 TX。
+
+config ESP32_UART1_RS485_DIR_POLARITY
+	int "UART1 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on ESP32_UART1_RS485
+	---help---
+		UART1 上 RS-485 的 DIR 引脚的极性。设置 DIR 引脚的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config ESP32_UART1_TXPIN
+	int "UART1 Tx 引脚"
+	default 10
+	range 0 39
+
+config ESP32_UART1_RXPIN
+	int "UART1 Rx 引脚"
+	default 9
+	range 0 39
+
+config ESP32_UART1_RTSPIN
+	int "UART1 RTS 引脚"
+	depends on SERIAL_IFLOWCONTROL
+	default 11
+	range 0 39
+
+config ESP32_UART1_CTSPIN
+	int "UART1 CTS 引脚"
+	depends on SERIAL_OFLOWCONTROL
+	default 6
+	range 0 39
+
+config ESP32_UART1_TXDMA
+	bool "启用 UART1 TX DMA"
+	select ARCH_DMA
+	select UART1_TXDMA
+	select ESP32_IMM_HEAP if ESP32_SPIRAM_COMMON_HEAP
+	depends on EXPERIMENTAL
+	---help---
+		由于 UART 使用的 DMA 存在硬件错误，只能使用 TX DMA。RX DMA 不可用。
+		当 TX DMA 工作时，RX 无法正常工作，即使不使用 DMA。
+		因此，当启用 TX DMA 时，无法实现全双工，并且为了不丢失 RX 数据，建议在进行 TX DMA 传输时实现流量控制。
+
+endif # ESP32_UART1
+
+if ESP32_UART2
+
+config ESP32_UART2_RS485
+	bool "UART2 上的 RS-485"
+	default n
+	---help---
+		启用 UART2 上的 RS-485 接口。您的板配置将需要提供 GPIO_UART2_RS485_DIR 引脚定义。
+		目前不能与 UART2_RXDMA 一起使用。
+
+config ESP32_UART2_RS485_DIR_PIN
+	int "UART2 RS-485 DIR 引脚"
+	default 18
+	range 1 39
+	depends on ESP32_UART2_RS485
+	---help---
+		UART2 上 RS-485 的 DIR 引脚。此引脚将控制 RS485 使能 RS485 收发器的 TX。
+
+config ESP32_UART2_RS485_DIR_POLARITY
+	int "UART2 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on ESP32_UART2_RS485
+	---help---
+		UART2 上 RS-485 的 DIR 引脚的极性。设置 DIR 引脚的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config ESP32_UART2_TXPIN
+	int "UART2 Tx 引脚"
+	default 19
+	range 0 39
+
+config ESP32_UART2_RXPIN
+	int "UART2 Rx 引脚"
+	default 18
+	range 0 39
+
+config ESP32_UART2_RTSPIN
+	int "UART2 RTS 引脚"
+	depends on SERIAL_IFLOWCONTROL
+	default 7
+	range 0 39
+
+config ESP32_UART2_CTSPIN
+	int "UART2 CTS 引脚"
+	depends on SERIAL_OFLOWCONTROL
+	default 8
+	range 0 39
+
+config ESP32_UART2_TXDMA
+	bool "启用 UART2 TX DMA"
+	select ARCH_DMA
+	select UART2_TXDMA
+	select ESP32_IMM_HEAP if ESP32_SPIRAM_COMMON_HEAP
+	depends on EXPERIMENTAL
+	---help---
+		由于 UART 使用的 DMA 存在硬件错误，只能使用 TX DMA。RX DMA 不可用。
+		当 TX DMA 工作时，RX 无法正常工作，即使不使用 DMA。
+		因此，当启用 TX DMA 时，无法实现全双工，并且为了不丢失 RX 数据，建议在进行 TX DMA 传输时实现流量控制。
+
+endif # ESP32_UART2
+
+choice
+	prompt "具有独占 DMA 的 UART"
+	default ESP32_UART0_EXC
+	depends on ESP32_UART0_TXDMA && ESP32_UART1_TXDMA && ESP32_UART2_TXDMA
+	---help---
+		ESP32 的三个 UART 共享 2 个 DMA 通道。
+		选择哪个 UART 应独占访问 DMA 通道。
+
+config ESP32_UART0_EXC
+	bool "UART 0"
+
+config ESP32_UART1_EXC
+	bool "UART 1"
+
+config ESP32_UART2_EXC
+	bool "UART 2"
+
+endchoice
+
+config UART_DMADESC_NUM
+	int "UART DMA 描述符列表大小"
+	depends on SERIAL_TXDMA
+	default 2
+
+endmenu # UART 配置
+
+menu "I2C 配置"
+	depends on ESP32_I2C
+
+if ESP32_I2C0
+
+config ESP32_I2C0_SCLPIN
+	int "I2C0 SCL 引脚"
+	default 22
+	range 0 39
+
+config ESP32_I2C0_SDAPIN
+	int "I2C0 SDA 引脚"
+	default 23
+	range 0 39
+
+endif # ESP32_I2C0
+
+if ESP32_I2C1
+
+config ESP32_I2C1_SCLPIN
+	int "I2C1 SCL 引脚"
+	default 26
+	range 0 39
+
+config ESP32_I2C1_SDAPIN
+	int "I2C1 SDA 引脚"
+	default 25
+	range 0 39
+
+endif # ESP32_I2C1
+
+config ESP32_I2CTIMEOSEC
+	int "超时秒数"
+	default 0
+	depends on ESPRESSIF_I2C_PERIPH
+
+config ESP32_I2CTIMEOMS
+	int "超时毫秒数"
+	default 500
+	depends on ESPRESSIF_I2C_PERIPH
+
+endmenu # I2C 配置
+
+menu "TWAI 驱动选项"
+	depends on ESP32_TWAI
+
+if ESP32_TWAI0
+
+config ESP32_TWAI0_TXPIN
+	int "TWAI0 TX 引脚"
+	default 21
+
+config ESP32_TWAI0_RXPIN
+	int "TWAI0 RX 引脚"
+	default 22
+
+config ESP32_TWAI0_BITRATE
+	int "TWAI0 比特率"
+	default 1000000
+	---help---
+		TWAI0 比特率。如果定义了 ESP32_TWAI0，则需要。
+
+config ESP32_TWAI0_SAMPLEP
+	int "TWAI0 采样点"
+	default 80
+	---help---
+		TWAI0 采样点位置，百分比值。如果定义了 ESP32_TWAI0，则需要。
+
+config ESP32_TWAI0_SJW
+	int "TWAI0 同步跳宽"
+	default 3
+	---help---
+		SJW 限制位重新同步期间的时间量子校正次数。默认值：3
+
+config ESP32_TWAI0_SAM
+	bool "TWAI0 采样"
+	default n
+	---help---
+		总线采样 3 次（建议用于低速到中速总线，以消除总线线上的尖峰）。
+
+endif # ESP32_TWAI0
+
+config ESP32_TWAI_REGDEBUG
+	bool "TWAI 寄存器级调试"
+	depends on DEBUG_CAN_INFO
+	default n
+	---help---
+		输出详细的寄存器级 TWAI 调试信息。还需要 CONFIG_DEBUG_CAN_INFO。
+
+endmenu #ESP32_TWAI
+
+menu "SPI 配置"
+	depends on ESP32_SPI
+
+config ESP32_SPI_SWCS
+	bool "SPI 软件 CS"
+	default y
+	---help---
+		使用 SPI 软件 CS。
+
+config ESP32_SPI_UDCS
+	bool "用户定义的 CS"
+	default n
+	depends on ESP32_SPI_SWCS
+	---help---
+		使用用户定义的 CS。
+
+config ESP32_SPI2_DMA
+	bool "SPI2 使用 DMA"
+	default y
+	select ARCH_DMA
+	select ESP32_IMM_HEAP if ESP32_SPIRAM_COMMON_HEAP
+	depends on ESP32_SPI2
+
+config ESP32_SPI3_DMA
+	bool "SPI3 使用 DMA"
+	default y
+	select ARCH_DMA
+	select ESP32_IMM_HEAP if ESP32_SPIRAM_COMMON_HEAP
+	depends on ESP32_SPI3
+
+config SPI_DMADESC_NUM
+	int "SPI 主 DMA 描述符数量"
+	default 2
+
+config SPI_SLAVE_BUFSIZE
+	int "SPI 从设备缓冲区大小"
+	default 2048
+	depends on SPI_SLAVE
+
+config ESP32_SPI_DMATHRESHOLD
+	int "SPI DMA 阈值"
+	default 64
+	depends on ESP32_SPI2_DMA || ESP32_SPI3_DMA
+	---help---
+		启用 SPI DMA 时，大小低于定义阈值的 DMA 传输将由轮询逻辑执行。
+
+if ESP32_SPI2
+
+config ESP32_SPI2_CSPIN
+	int "SPI2 CS 引脚"
+	default 15
+	range 0 39
+
+config ESP32_SPI2_CLKPIN
+	int "SPI2 CLK 引脚"
+	default 14
+	range 0 39
+
+config ESP32_SPI2_MOSIPIN
+	int "SPI2 MOSI 引脚"
+	default 13
+	range 0 39
+
+config ESP32_SPI2_MISOPIN
+	int "SPI2 MISO 引脚"
+	default 12
+	range 0 39
+
+choice ESP32_SPI2_MASTER_IO
+	prompt "SPI2 主 I/O 模式"
+	default ESP32_SPI2_MASTER_IO_RW
+
+config ESP32_SPI2_MASTER_IO_RW
+	bool "读写"
+
+config ESP32_SPI2_MASTER_IO_RO
+	bool "只读"
+
+config ESP32_SPI2_MASTER_IO_WO
+	bool "只写"
+
+endchoice # ESP32_SPI2_MASTER_IO
+
+choice ESP32_SPI2_SLAVE_IO
+	prompt "SPI2 从 I/O 模式"
+	default ESP32_SPI2_SLAVE_IO_RW
+	depends on SPI_SLAVE
+
+config ESP32_SPI2_SLAVE_IO_RW
+	bool "读写"
+
+config ESP32_SPI2_SLAVE_IO_RO
+	bool "只读"
+
+config ESP32_SPI2_SLAVE_IO_WO
+	bool "只写"
+
+endchoice # ESP32_SPI2_SLAVE_IO
+
+endif # ESP32_SPI2
+
+if ESP32_SPI3
+
+config ESP32_SPI3_CSPIN
+	int "SPI3 CS 引脚"
+	default 5
+	range 0 39
+
+config ESP32_SPI3_CLKPIN
+	int "SPI3 CLK 引脚"
+	default 18
+	range 0 39
+
+config ESP32_SPI3_MOSIPIN
+	int "SPI3 MOSI 引脚"
+	default 23
+	range 0 39
+
+config ESP32_SPI3_MISOPIN
+	int "SPI3 MISO 引脚"
+	default 19
+	range 0 39
+
+choice ESP32_SPI3_MASTER_IO
+	prompt "SPI3 主 I/O 模式"
+	default ESP32_SPI3_MASTER_IO_RW
+
+config ESP32_SPI3_MASTER_IO_RW
+	bool "读写"
+
+config ESP32_SPI3_MASTER_IO_RO
+	bool "只读"
+
+config ESP32_SPI3_MASTER_IO_WO
+	bool "只写"
+
+endchoice # ESP32_SPI3_MASTER_IO
+
+choice ESP32_SPI3_SLAVE_IO
+	prompt "SPI3 从 I/O 模式"
+	default ESP32_SPI3_SLAVE_IO_RW
+	depends on SPI_SLAVE
+
+config ESP32_SPI3_SLAVE_IO_RW
+	bool "读写"
+
+config ESP32_SPI3_SLAVE_IO_RO
+	bool "只读"
+
+config ESP32_SPI3_SLAVE_IO_WO
+	bool "只写"
+
+endchoice # ESP32_SPI3_SLAVE_IO
+
+endif # ESP32_SPI3
+
+endmenu # ESP32_SPI
+
+menu "脉冲计数器 (PCNT) 配置"
+	depends on ESP32_PCNT
+
+config ESP32_PCNT_AS_QE
+	bool
+	default n
+
+config ESP32_PCNT_U0
+	bool "启用 PCNT 单元 0"
+	default n
+
+if ESP32_PCNT_U0
+
+config ESP32_PCNT_U0_QE
+	bool "将此 PCNT 单元用作正交编码器"
+	default y
+	select ESP32_PCNT_AS_QE
+
+config ESP32_PCNT_U0_CH0_EDGE_PIN
+	int "PCNT_U0 CH0 边缘/脉冲引脚编号"
+	default 0
+	range -1 39
+
+config ESP32_PCNT_U0_CH0_LEVEL_PIN
+	int "PCNT_U0 CH0 电平/控制引脚编号"
+	default 4
+	range -1 39
+	depends on !ESP32_PCNT_U0_QE
+
+config ESP32_PCNT_U0_CH1_EDGE_PIN
+	int "PCNT_U0 CH1 边缘/脉冲引脚编号"
+	default 0
+	range -1 39
+	depends on !ESP32_PCNT_U0_QE
+
+config ESP32_PCNT_U0_CH1_LEVEL_PIN
+	int "PCNT_U0 CH1 电平/控制引脚编号"
+	default 4
+	range -1 39
+
+config ESP32_PCNT_U0_FILTER_EN
+	bool "启用此 PCNT 单元的毛刺滤波器"
+	default n
+
+if ESP32_PCNT_U0_FILTER_EN
+
+config ESP32_PCNT_U0_FILTER_THRES
+	int "PCNT_U0 滤波器阈值"
+	default 5
+	---help---
+		如果脉冲短于此 APB_CLK 时钟周期数，则不会被视为有效脉冲。
+
+endif # ESP32_PCNT_U0_FILTER_EN
+
+endif # ESP32_PCNT_U0
+
+config ESP32_PCNT_U1
+	bool "启用 PCNT 单元 1"
+	default n
+
+if ESP32_PCNT_U1
+
+config ESP32_PCNT_U1_QE
+	bool "将此 PCNT 单元用作正交编码器"
+	default y
+	select ESP32_PCNT_AS_QE
+
+config ESP32_PCNT_U1_CH0_EDGE_PIN
+	int "PCNT_U1 CH0 边缘/脉冲引脚编号"
+	default 0
+	range -1 39
+
+config ESP32_PCNT_U1_CH0_LEVEL_PIN
+	int "PCNT_U1 CH0 电平/控制引脚编号"
+	default 4
+	range -1 39
+	depends on !ESP32_PCNT_U1_QE
+
+config ESP32_PCNT_U1_CH1_EDGE_PIN
+	int "PCNT_U1 CH1 边缘/脉冲引脚编号"
+	default 0
+	range -1 39
+	depends on !ESP32_PCNT_U1_QE
+
+config ESP32_PCNT_U1_CH1_LEVEL_PIN
+	int "PCNT_U1 CH1 电平/控制引脚编号"
+	default 4
+	range -1 39
+
+config ESP32_PCNT_U1_FILTER_EN
+	bool "启用此 PCNT 单元的毛刺滤波器"
+	default n
+
+if ESP32_PCNT_U1_FILTER_EN
+
+config ESP32_PCNT_U1_FILTER_THRES
+	int "PCNT_U1 滤波器阈值"
+	default 5
+	---help---
+		如果脉冲短于此 APB_CLK 时钟周期数，则不会被视为有效脉冲。
+
+endif # ESP32_PCNT_U1_FILTER_EN
+
+endif # ESP32_PCNT_U1
+
+config ESP32_PCNT_U2
+	bool "启用 PCNT 单元 2"
+	default n
+
+if ESP32_PCNT_U2
+
+config ESP32_PCNT_U2_QE
+	bool "将此 PCNT 单元用作正交编码器"
+	default y
+	select ESP32_PCNT_AS_QE
+
+config ESP32_PCNT_U2_CH0_EDGE_PIN
+	int "PCNT_U2 CH0 边缘/脉冲引脚编号"
+	default 0
+	range -1 39
+
+config ESP32_PCNT_U2_CH0_LEVEL_PIN
+	int "PCNT_U2 CH0 电平/控制引脚编号"
+	default 4
+	range -1 39
+	depends on !ESP32_PCNT_U2_QE
+
+config ESP32_PCNT_U2_CH1_EDGE_PIN
+	int "PCNT_U2 CH1 边缘/脉冲引脚编号"
+	default 0
+	range -1 39
+	depends on !ESP32_PCNT_U2_QE
+
+config ESP32_PCNT_U2_CH1_LEVEL_PIN
+	int "PCNT_U2 CH1 电平/控制引脚编号"
+	default 4
+	range -1 39
+
+config ESP32_PCNT_U2_FILTER_EN
+	bool "启用此 PCNT 单元的毛刺滤波器"
+	default n
+
+if ESP32_PCNT_U2_FILTER_EN
+
+config ESP32_PCNT_U2_FILTER_THRES
+	int "PCNT_U2 滤波器阈值"
+	default 5
+	---help---
+		如果脉冲短于此 APB_CLK 时钟周期数，则不会被视为有效脉冲。
+
+endif # ESP32_PCNT_U2_FILTER_EN
+
+endif # ESP32_PCNT_U2
+
+config ESP32_PCNT_U3
+	bool "启用 PCNT 单元 3"
+	default n
+
+if ESP32_PCNT_U3
+
+config ESP32_PCNT_U3_QE
+	bool "将此 PCNT 单元用作正交编码器"
+	default y
+	select ESP32_PCNT_AS_QE
+
+config ESP32_PCNT_U3_CH0_EDGE_PIN
+	int "PCNT_U3 CH0 边缘/脉冲引脚编号"
+	default 0
+	range -1 39
+
+config ESP32_PCNT_U3_CH0_LEVEL_PIN
+	int "PCNT_U3 CH0 电平/控制引脚编号"
+	default 4
+	range -1 39
+	depends on !ESP32_PCNT_U3_QE
+
+config ESP32_PCNT_U3_CH1_EDGE_PIN
+	int "PCNT_U3 CH1 边缘/脉冲引脚编号"
+	default 0
+	range -1 39
+	depends on !ESP32_PCNT_U3_QE
+
+config ESP32_PCNT_U3_CH1_LEVEL_PIN
+	int "PCNT_U3 CH1 电平/控制引脚编号"
+	default 4
+	range -1 39
+
+config ESP32_PCNT_U3_FILTER_EN
+	bool "启用此 PCNT 单元的毛刺滤波器"
+	default n
+
+if ESP32_PCNT_U3_FILTER_EN
+
+config ESP32_PCNT_U3_FILTER_THRES
+	int "PCNT_U3 滤波器阈值"
+	default 5
+	---help---
+		如果脉冲短于此 APB_CLK 时钟周期数，则不会被视为有效脉冲。
+
+endif # ESP32_PCNT_U3_FILTER_EN
+
+endif # ESP32_PCNT_U3
+
+config ESP32_PCNT_U4
+	bool "启用 PCNT 单元 4"
+	default n
+
+if ESP32_PCNT_U4
+
+config ESP32_PCNT_U4_QE
+	bool "将此 PCNT 单元用作正交编码器"
+	default y
+	select ESP32_PCNT_AS_QE
+
+config ESP32_PCNT_U4_CH0_EDGE_PIN
+	int "PCNT_U4 CH0 边缘/脉冲引脚编号"
+	default 0
+	range -1 39
+
+config ESP32_PCNT_U4_CH0_LEVEL_PIN
+	int "PCNT_U4 CH0 电平/控制引脚编号"
+	default 4
+	range -1 39
+	depends on !ESP32_PCNT_U4_QE
+
+config ESP32_PCNT_U4_CH1_EDGE_PIN
+	int "PCNT_U4 CH1 边缘/脉冲引脚编号"
+	default 0
+	range -1 39
+	depends on !ESP32_PCNT_U4_QE
+
+config ESP32_PCNT_U4_CH1_LEVEL_PIN
+	int "PCNT_U4 CH1 电平/控制引脚编号"
+	default 4
+	range -1 39
+
+config ESP32_PCNT_U4_FILTER_EN
+	bool "启用此 PCNT 单元的毛刺滤波器"
+	default n
+
+if ESP32_PCNT_U4_FILTER_EN
+
+config ESP32_PCNT_U4_FILTER_THRES
+	int "PCNT_U4 滤波器阈值"
+	default 5
+	---help---
+		如果脉冲短于此 APB_CLK 时钟周期数，则不会被视为有效脉冲。
+
+endif # ESP32_PCNT_U4_FILTER_EN
+
+endif # ESP32_PCNT_U4
+
+config ESP32_PCNT_U5
+	bool "启用 PCNT 单元 5"
+	default n
+	select ESP32_PCNT_AS_QE
+
+if ESP32_PCNT_U5
+
+config ESP32_PCNT_U5_QE
+	bool "将此 PCNT 单元用作正交编码器"
+	default y
+
+config ESP32_PCNT_U5_CH0_EDGE_PIN
+	int "PCNT_U5 CH0 边缘/脉冲引脚编号"
+	default 0
+	range -1 39
+
+config ESP32_PCNT_U5_CH0_LEVEL_PIN
+	int "PCNT_U5 CH0 电平/控制引脚编号"
+	default 4
+	range -1 39
+	depends on !ESP32_PCNT_U5_QE
+
+config ESP32_PCNT_U5_CH1_EDGE_PIN
+	int "PCNT_U5 CH1 边缘/脉冲引脚编号"
+	default 0
+	range -1 39
+	depends on !ESP32_PCNT_U5_QE
+
+config ESP32_PCNT_U5_CH1_LEVEL_PIN
+	int "PCNT_U5 CH1 电平/控制引脚编号"
+	default 4
+	range -1 39
+
+config ESP32_PCNT_U5_FILTER_EN
+	bool "启用此 PCNT 单元的毛刺滤波器"
+	default n
+
+if ESP32_PCNT_U5_FILTER_EN
+
+config ESP32_PCNT_U5_FILTER_THRES
+	int "PCNT_U5 滤波器阈值"
+	default 5
+	---help---
+		如果脉冲短于此 APB_CLK 时钟周期数，则不会被视为有效脉冲。
+
+endif # ESP32_PCNT_U5_FILTER_EN
+
+endif # ESP32_PCNT_U5
+
+config ESP32_PCNT_U6
+	bool "启用 PCNT 单元 6"
+	default n
+
+if ESP32_PCNT_U6
+
+config ESP32_PCNT_U6_QE
+	bool "将此 PCNT 单元用作正交编码器"
+	default y
+	select ESP32_PCNT_AS_QE
+
+config ESP32_PCNT_U6_CH0_EDGE_PIN
+	int "PCNT_U6 CH0 边缘/脉冲引脚编号"
+	default 0
+	range -1 39
+
+config ESP32_PCNT_U6_CH0_LEVEL_PIN
+	int "PCNT_U6 CH0 电平/控制引脚编号"
+	default 4
+	range -1 39
+	depends on !ESP32_PCNT_U6_QE
+
+config ESP32_PCNT_U6_CH1_EDGE_PIN
+	int "PCNT_U6 CH1 边缘/脉冲引脚编号"
+	default 0
+	range -1 39
+	depends on !ESP32_PCNT_U6_QE
+
+config ESP32_PCNT_U6_CH1_LEVEL_PIN
+	int "PCNT_U6 CH1 电平/控制引脚编号"
+	default 4
+	range -1 39
+
+config ESP32_PCNT_U6_FILTER_EN
+	bool "启用此 PCNT 单元的毛刺滤波器"
+	default n
+
+if ESP32_PCNT_U6_FILTER_EN
+
+config ESP32_PCNT_U6_FILTER_THRES
+	int "PCNT_U6 滤波器阈值"
+	default 5
+	---help---
+		如果脉冲短于此 APB_CLK 时钟周期数，则不会被视为有效脉冲。
+
+endif # ESP32_PCNT_U6_FILTER_EN
+
+endif # ESP32_PCNT_U6
+
+config ESP32_PCNT_U7
+	bool "启用 PCNT 单元 7"
+	default n
+
+if ESP32_PCNT_U7
+
+config ESP32_PCNT_U7_QE
+	bool "将此 PCNT 单元用作正交编码器"
+	default y
+	select ESP32_PCNT_AS_QE
+
+config ESP32_PCNT_U7_CH0_EDGE_PIN
+	int "PCNT_U7 CH0 边缘/脉冲引脚编号"
+	default 0
+	range -1 39
+
+config ESP32_PCNT_U7_CH0_LEVEL_PIN
+	int "PCNT_U7 CH0 电平/控制引脚编号"
+	default 4
+	range -1 39
+	depends on !ESP32_PCNT_U7_QE
+
+config ESP32_PCNT_U7_CH1_EDGE_PIN
+	int "PCNT_U7 CH1 边缘/脉冲引脚编号"
+	default 0
+	range -1 39
+	depends on !ESP32_PCNT_U7_QE
+
+config ESP32_PCNT_U7_CH1_LEVEL_PIN
+	int "PCNT_U7 CH1 电平/控制引脚编号"
+	default 4
+	range -1 39
+
+config ESP32_PCNT_U7_FILTER_EN
+	bool "启用此 PCNT 单元的毛刺滤波器"
+	default n
+
+if ESP32_PCNT_U7_FILTER_EN
+
+config ESP32_PCNT_U7_FILTER_THRES
+	int "PCNT_U7 滤波器阈值"
+	default 5
+	---help---
+		如果脉冲短于此 APB_CLK 时钟周期数，则不会被视为有效脉冲。
+
+endif # ESP32_PCNT_U7_FILTER_EN
+
+endif # ESP32_PCNT_U7
+
+endmenu # ESP32_PCNT
+
+menu "SPI 闪存配置"
+
+choice ESP32_FLASH_MODE
+	prompt "SPI 闪存模式"
+	default ESP32_FLASH_MODE_DIO
+	---help---
+		这些选项控制与附加 SPI 闪存芯片通信时使用的 I/O 引脚数量。
+		此处选择的选项然后由 esptool 在闪存时使用。
+
+config ESP32_FLASH_MODE_DIO
+	bool "双 I/O (DIO)"
+
+config ESP32_FLASH_MODE_DOUT
+	bool "双输出 (DOUT)"
+
+config ESP32_FLASH_MODE_QIO
+	bool "四 I/O (QIO)"
+
+config ESP32_FLASH_MODE_QOUT
+	bool "四输出 (QOUT)"
+
+endchoice # ESP32_FLASH_MODE
+
+choice ESP32_FLASH_FREQ
+	prompt "SPI 闪存频率"
+	default ESP32_FLASH_FREQ_40M
+	---help---
+		SPI 闪存频率。
+
+config ESP32_FLASH_FREQ_80M
+	bool "80 MHz"
+
+config ESP32_FLASH_FREQ_40M
+	bool "40 MHz"
+
+config ESP32_FLASH_FREQ_26M
+	bool "26 MHz"
+
+config ESP32_FLASH_FREQ_20M
+	bool "20 MHz"
+
+endchoice # ESP32_FLASH_FREQ
+
+if ESP32_HAVE_OTA_PARTITION
+
+comment "应用程序镜像 OTA 更新支持"
+
+config ESP32_OTA_PARTITION_ENCRYPT
+	bool "加密 OTA 分区"
+	default y
+	depends on ESP32_SECURE_FLASH_ENC_ENABLED
+
+config ESP32_OTA_PRIMARY_SLOT_OFFSET
+	hex "应用程序镜像主槽偏移"
+	default 0x10000
+
+config ESP32_OTA_PRIMARY_SLOT_DEVPATH
+	string "应用程序镜像主槽设备路径"
+	default "/dev/ota0"
+
+config ESP32_OTA_SECONDARY_SLOT_OFFSET
+	hex "应用程序镜像次槽偏移"
+	default 0x110000
+
+config ESP32_OTA_SECONDARY_SLOT_DEVPATH
+	string "应用程序镜像次槽设备路径"
+	default "/dev/ota1"
+
+config ESP32_OTA_SLOT_SIZE
+	hex "应用程序镜像槽大小（以字节为单位）"
+	default 0x100000
+
+config ESP32_OTA_SCRATCH_OFFSET
+	hex "擦除分区偏移"
+	default 0x210000
+
+config ESP32_OTA_SCRATCH_SIZE
+	hex "擦除分区大小"
+	default 0x40000
+
+config ESP32_OTA_SCRATCH_DEVPATH
+	string "擦除分区设备路径"
+	default "/dev/otascratch"
+
+endif
+
+if ESP32_SPIFLASH
+
+comment "通用存储 MTD 配置"
+
+config ESP32_STORAGE_MTD_ENCRYPT
+	bool "加密存储 MTD 分区"
+	default y
+	depends on ESP32_SECURE_FLASH_ENC_ENABLED
+
+config ESP32_STORAGE_MTD_OFFSET
+	hex "存储 MTD 在 SPI 闪存中的基地址"
+	default 0x180000 if !ESP32_HAVE_OTA_PARTITION
+	default 0x250000 if ESP32_HAVE_OTA_PARTITION
+	---help---
+		MTD 在 SPI 闪存中的基地址。
+
+config ESP32_STORAGE_MTD_SIZE
+	hex "存储 MTD 在 SPI 闪存中的大小"
+	default 0x100000
+	---help---
+		MTD 在 SPI 闪存中的大小。
+
+config ESP32_SPIFLASH_DEBUG
+	bool "调试 SPI 闪存"
+	default n
+	depends on DEBUG_FS_INFO
+	---help---
+		启用此选项，读取和写入 SPI 闪存时将显示输入参数和结果。
+
+config ESP32_SPI_FLASH_SUPPORT_PSRAM_STACK
+	bool "支持 PSRAM 作为任务堆栈"
+	default n
+	depends on ESP32_SPIRAM
+	select SCHED_LPWORK
+	---help---
+		启用此选项，使用 PSRAM 作为堆栈的任务可以执行 SPI 闪存读取/写入/擦除/映射/取消映射。
+		否则，可能会导致异常。
+
+if ESP32_APP_FORMAT_LEGACY
+
+comment "分区表配置"
+
+config ESP32_PARTITION_TABLE
+	bool "从分区表创建 MTD 分区"
+	default n
+	---help---
+		解码分区表并初始化分区为 MTD。
+
+config ESP32_PARTITION_MOUNTPT
+	string "分区挂载点"
+	default "/dev/esp/partition/"
+	depends on ESP32_PARTITION_TABLE
+
+endif # ESP32_PARTITION_TABLE
+
+config ESP32_SPIFLASH_OP_TASK_STACKSIZE
+	int "SPI 闪存操作任务堆栈大小"
+	default 768
+	depends on SMP
+	---help---
+		启用 SMP 时，需要创建两个任务（每个核心一个）以能够运行 IRAM 中断。
+		这些任务确保未执行 SPI 闪存操作的核心能够禁用非 IRAM 中断并等待 SPI 闪存操作完成。
+
+endif # ESP32_SPIFLASH
+
+endmenu # SPI 闪存配置
+
+menu "SPI RAM 配置"
+	depends on ESP32_SPIRAM
+
+choice ESP32_SPIRAM_TYPE
+	prompt "使用的 SPI RAM 芯片类型"
+	default ESP32_SPIRAM_TYPE_AUTO
+
+config ESP32_SPIRAM_TYPE_AUTO
+	bool "自动检测"
+
+config ESP32_SPIRAM_TYPE_ESPPSRAM32
+	bool "ESP-PSRAM32 或 IS25WP032"
+
+config ESP32_SPIRAM_TYPE_ESPPSRAM64
+	bool "ESP-PSRAM64 或 LY68L6400"
+
+endchoice # ESP32_SPIRAM_TYPE
+
+config ESP32_SPIRAM_SIZE
+	int
+	default -1 if ESP32_SPIRAM_TYPE_AUTO
+	default 4194304 if ESP32_SPIRAM_TYPE_ESPPSRAM32
+	default 8388608 if ESP32_SPIRAM_TYPE_ESPPSRAM64
+	default 0
+
+choice ESP32_SPIRAM_SPEED
+	prompt "设置 RAM 时钟速度"
+	default ESP32_SPIRAM_SPEED_40M
+	---help---
+		选择 SPI RAM 芯片的速度。
+
+config ESP32_SPIRAM_SPEED_40M
+	bool "40MHz 时钟速度"
+
+config ESP32_SPIRAM_SPEED_80M
+	bool "80MHz 时钟速度"
+
+endchoice # ESP32_SPIRAM_SPEED
+
+config ESP32_SPIRAM_BOOT_INIT
+	bool "启动时初始化 SPI RAM"
+	depends on ESP32_SPIRAM && !ESP32_USER_DATA_EXTMEM
+	default y
+	---help---
+		如果启用此选项，SPI RAM 将在初始启动时启用。除非有特定要求，否则建议启用此选项，以便在启动期间分配的内存也可以放置在 SPI RAM 中。
+
+config ESP32_SPIRAM_IGNORE_NOTFOUND
+	bool "未找到时忽略 PSRAM"
+	default n
+	depends on ESP32_SPIRAM_BOOT_INIT && !BOOT_SDRAM_DATA
+	---help---
+		通常，如果在编译时启用了 psram 初始化但在运行时未找到，则会被视为错误，使 CPU 恐慌。
+		如果启用此选项，启动将完成，但不会有 PSRAM 可用。
+
+config ESP32_SPIRAM_2T_MODE
+	bool "启用 SPI PSRAM 2T 模式"
+	depends on ESP32_SPIRAM
+	default n
+	---help---
+		启用此选项以修复 64Mbit PSRAM 内的单个位错误。
+		某些 64Mbit PSRAM 芯片在 RAM 中存在硬件问题，导致多个固定位位置出现位错误。
+		注意：如果启用此选项，64Mbit PSRAM 芯片将显示为 32Mbit 大小。
+		除非使用 esp_himem API，否则应用程序不会受到影响，而这些 API 在 2T 模式下不受支持。
+
+config ESP32_SPIRAM_BANKSWITCH_ENABLE
+	bool "启用 >4MiB 外部 RAM 的银行切换"
+	default n
+	---help---
+		ESP32 仅支持其地址空间中的 4MiB 外部 RAM。硬件确实支持更大的内存，但这些内存必须在此地址空间内进行银行切换。
+		启用此选项允许您为此保留一些 MMU 页面，从而允许使用 esp_himem API 来管理这些银行。
+		注意：这仅限于 62 个银行，因为 esp_spiram_writeback_cache 需要某种类型的映射才能使某些银行低于该标记工作。
+		如果 spiram 2T 模式启用，64Mbit psram 的大小将更改为 32Mbit，因此 himem 将不可用。
+
+config SPIRAM_BANKSWITCH_RESERVE
+	int "为银行切换保留的 32K 页面数量"
+	depends on ESP32_SPIRAM_BANKSWITCH_ENABLE
+	default 8
+	range 1 62
+	---help---
+		选择为银行切换保留的银行数量。请注意，每保留 32K 页面，使用 malloc 分配的 RAM 数量将减少 32K。
+		请注意，只有在程序实际使用 himem API 时才会进行此保留。没有任何 himem 调用，保留不会进行，原始内存量将可用。
+
+endmenu #SPI RAM 配置
+
+menu "以太网配置"
+	depends on ESP32_EMAC
+
+config ESP32_ETH_NRXDESC
+	int "RX 描述符数量"
+	default 9
+	---help---
+		RX 的描述符应多于 TX 的描述符。
+
+config ESP32_ETH_NTXDESC
+	int "TX 描述符数量"
+	default 8
+
+config ESP32_ETH_MDCPIN
+	int "MDC 引脚"
+	default 23
+	range 0 39
+
+config ESP32_ETH_MDIOPIN
+	int "MDIO 引脚"
+	default 18
+	range 0 39
+
+config ESP32_ETH_ENABLE_PHY_RSTPIN
+	bool "启用复位 PHY 引脚"
+	default y
+
+config ESP32_ETH_PHY_RSTPIN
+	int "复位 PHY 引脚"
+	default 5
+	range 0 39
+	depends on ESP32_ETH_ENABLE_PHY_RSTPIN
+
+config ESP32_ETH_PHY_ADDR
+	int "PHY 地址"
+	default 1
+
+endmenu # ESP32_EMAC
+
+menu "Wi-Fi 配置"
+	depends on ESP32_WIFI
+
+choice
+	prompt "ESP32 Wi-Fi 模式"
+	default ESP32_WIFI_STATION
+
+config ESP32_WIFI_STATION
+	bool "站模式"
+
+config ESP32_WIFI_SOFTAP
+	bool "SoftAP 模式"
+
+config ESP32_WIFI_STATION_SOFTAP
+	bool "站 + SoftAP"
+
+endchoice # ESP32 Wi-Fi 模式
+
+config ESP32_WIFI_STATIC_RXBUF_NUM
+	int "Wi-Fi 静态 RX 缓冲区数量"
+	default 10
+
+config ESP32_WIFI_DYNAMIC_RXBUF_NUM
+	int "Wi-Fi 动态 RX 缓冲区数量"
+	default 32
+
+config ESP32_WIFI_DYNAMIC_TXBUF_NUM
+	int "Wi-Fi 动态 TX 缓冲区数量"
+	default 32
+
+config ESP32_WIFI_TX_AMPDU
+	bool "Wi-Fi TX AMPDU"
+	default y
+
+config ESP32_WIFI_RX_AMPDU
+	bool "Wi-Fi RX AMPDU"
+	default y
+
+config ESP32_WIFI_RXBA_AMPDU_WZ
+	int "Wi-Fi RX BA AMPDU 窗口大小"
+	default 6
+
+config ESP32_WLAN_PKTBUF_NUM
+	int "每个网卡的 WLAN 网卡数据包缓冲区数量"
+	default 16
+
+config ESP32_WIFI_CONNECT_TIMEOUT
+	int "连接超时（秒）"
+	default 10
+	---help---
+		连接到 AP 的最大等待时间。
+
+config ESP32_WIFI_SCAN_RESULT_SIZE
+	int "扫描结果缓冲区"
+	default 4096
+	---help---
+		最大扫描结果缓冲区大小。
+
+config ESP32_WIFI_STA_DISCONNECT_PM
+	bool "断开连接时的站点电源管理"
+	default n
+	---help---
+		选择此选项以启用断开连接时的站点电源管理。
+		芯片将在不再使用 RF 模块时进行调制解调器休眠。
+
+config EXAMPLE_WIFI_LISTEN_INTERVAL
+	int "Wi-Fi 监听间隔"
+	default 3
+	---help---
+		站点监听 AP 信标的间隔。监听间隔的单位是一个信标间隔。
+		例如，如果信标间隔为 100 毫秒，监听间隔为 3，则站点监听信标的间隔为 300 毫秒。
+
+choice EXAMPLE_POWER_SAVE_MODE
+	prompt "省电模式"
+	default EXAMPLE_POWER_SAVE_NONE
+	---help---
+		ESP32 使用的省电模式。调制解调器休眠模式包括最小和最大省电模式。
+		在最小省电模式下，站点每个 DTIM 唤醒一次以接收信标。广播数据不会丢失，因为它在 DTIM 之后传输。
+		但是，如果 DTIM 较短，则无法节省更多电量，因为 DTIM 由 AP 确定。
+		在最大省电模式下，站点每个监听间隔唤醒一次以接收信标。广播数据可能会丢失，因为站点在 DTIM 时间可能处于休眠状态。
+		如果监听间隔较长，则节省更多电量，但广播数据更容易丢失。
+
+config EXAMPLE_POWER_SAVE_NONE
+	bool "无"
+
+config EXAMPLE_POWER_SAVE_MIN_MODEM
+	bool "最小调制解调器"
+
+config EXAMPLE_POWER_SAVE_MAX_MODEM
+	bool "最大调制解调器"
+
+endchoice # EXAMPLE_POWER_SAVE_MODE
+
+config ESP32_WIFI_WLAN_BUFFER_OPTIMIZATION
+	bool "启用 WLAN 驱动程序缓冲区优化"
+	default n
+	---help---
+		启用 WLAN 内存优化
+
+endmenu # ESP32_WIFI
+
+menu "BLE 配置"
+	depends on ESP32_BLE
+
+config ESP32_BLE_PKTBUF_NUM
+	int "每个网卡的 BLE 网卡数据包缓冲区数量"
+	default 16
+
+config ESP32_BLE_TASK_STACK_SIZE
+	int "控制器任务堆栈大小"
+	default 4096
+
+config ESP32_BLE_TASK_PRIORITY
+	int "控制器任务优先级"
+	default 110
+
+config ESP32_BLE_INTERRUPT_SAVE_STATUS
+	int "中断保存状态的数量"
+	default 3
+	---help---
+		跟踪的中断保存状态变量的数量。如果发现任何相关错误，请增加它。
+
+config ESP32_BLE_MAX_CONN
+	int "最大 BLE 同时连接数"
+	range 1 3
+	default 1
+
+endmenu # BLE 配置
+
+choice ESP32_UNIVERSAL_MAC_ADDRESSES
+	bool "通用（由 IEEE 管理）MAC 地址的数量"
+	default ESP32_UNIVERSAL_MAC_ADDRESSES_FOUR
+	depends on ESP32_WIFI || ESP32_BLE
+	---help---
+		配置通用（由 IEEE 管理）MAC 地址的数量。
+		初始化期间，为每个网络接口生成或派生 MAC 地址。
+		如果通用 MAC 地址的数量为四个，则所有四个接口（WiFi 站点、WiFi softap、蓝牙和以太网）接收通用 MAC 地址。
+		这些通过将 0、1、2 和 3（分别）添加到基 MAC 地址的最后一个八位字节来生成。
+		如果通用 MAC 地址的数量为两个，则只有两个接口（WiFi 站点和蓝牙）接收通用 MAC 地址。
+		这些通过将 0 和 1（分别）添加到基 MAC 地址来生成。其余两个接口（WiFi softap 和以太网）接收本地 MAC 地址。
+		这些从通用 WiFi 站点和蓝牙 MAC 地址派生。
+		使用默认（Espressif 分配的）基 MAC 地址时，可以使用任一设置。使用自定义通用 MAC 地址范围时，正确的设置取决于此范围内的 MAC 地址分配（每个设备 2 或 4 个）。
+
+config ESP32_UNIVERSAL_MAC_ADDRESSES_TWO
+	bool "两个"
+	select ESP_MAC_ADDR_UNIVERSE_WIFI_STA
+	select ESP_MAC_ADDR_UNIVERSE_BT
+
+config ESP32_UNIVERSAL_MAC_ADDRESSES_FOUR
+	bool "四个"
+	select ESP_MAC_ADDR_UNIVERSE_WIFI_STA
+	select ESP_MAC_ADDR_UNIVERSE_WIFI_AP
+	select ESP_MAC_ADDR_UNIVERSE_BT
+	select ESP_MAC_ADDR_UNIVERSE_ETH
+
+endchoice
+
+config ESP32_UNIVERSAL_MAC_ADDRESSES
+	int
+	default 2 if ESP32_UNIVERSAL_MAC_ADDRESSES_TWO
+	default 4 if ESP32_UNIVERSAL_MAC_ADDRESSES_FOUR
+
+menu "PHY"
+	depends on ESP32_PARTITION_TABLE
+
+menuconfig ESP32_PHY_INIT_DATA_IN_PARTITION
+	bool "使用分区存储 PHY 初始化数据"
+	default n
+	---help---
+		如果启用，PHY 初始化数据将从分区加载。
+		使用自定义分区表时，请确保包含 PHY 数据分区（类型：“data”，子类型：“phy”）。
+		使用默认分区表时，会自动完成此操作。
+		如果 PHY 初始化数据存储在分区中，则必须将其闪存到那里，否则会发生运行时错误。
+
+		如果未启用此选项，PHY 初始化数据将嵌入到应用程序二进制文件中。
+
+		如果不确定，请选择“n”。
+
+config ESP32_PHY_DEFAULT_INIT_IF_INVALID
+	bool "PHY 初始化数据无效时重置为默认值"
+	default n
+	depends on ESP32_PHY_INIT_DATA_IN_PARTITION
+	---help---
+		如果启用，PHY 初始化数据无法成功验证时将恢复为默认值，以避免无限循环。
+
+		如果不确定，请选择“n”。
+
+if ESP32_PHY_INIT_DATA_IN_PARTITION
+config ESP32_SUPPORT_MULTIPLE_PHY_INIT_DATA
+	bool "支持多个 PHY 初始化数据 bin"
+	depends on ESP32_PHY_INIT_DATA_IN_PARTITION
+	default n
+	---help---
+		如果启用，可以根据国家代码自动切换相应的 PHY 初始化数据类型。默认使用中国的 PHY 初始化数据 bin。
+		可以通过 API esp_wifi_set_country() 中的国家信息进行修改。
+		切换 PHY 初始化数据类型的优先级为：
+		1. 由 API esp_wifi_set_country() 配置的国家和参数策略为 WIFI_COUNTRY_POLICY_MANUAL。
+		2. 由连接的 AP 通知的国家。
+		3. 由 API esp_wifi_set_country() 配置的国家和参数策略为 WIFI_COUNTRY_POLICY_AUTO。
+
+config ESP32_PHY_INIT_DATA_ERROR
+	bool "PHY 初始化数据错误时终止操作"
+	depends on ESP32_SUPPORT_MULTIPLE_PHY_INIT_DATA
+	default n
+	---help---
+		如果启用，当更新 PHY 初始化数据时发生错误时，程序将终止并重新启动。
+		如果未启用，当发生错误时，PHY 初始化数据将不会更新。
+
+endif
+
+endmenu # PHY
+
+menu "实时定时器"
+	depends on ESP32_RT_TIMER
+
+config ESP32_RT_TIMER_TASK_NAME
+	string "定时器任务名称"
+	default "rt_timer"
+
+config ESP32_RT_TIMER_TASK_PRIORITY
+	int "定时器任务优先级"
+	default 223
+	---help---
+		RT 定时器任务的优先级。
+		必须低于 SCHED_HPWORKPRIORITY。
+
+config ESP32_RT_TIMER_TASK_STACK_SIZE
+	int "定时器任务堆栈大小"
+	default 2048
+
+endmenu # 实时定时器
+
+if ESP32_TIMER
+menu "定时器/计数器配置"
+
+config ESP32_ONESHOT
+	bool "单次包装器"
+	default n
+	---help---
+		启用低级定时器/计数器功能的包装器以支持单次定时器。
+
+config ESP32_FREERUN
+	bool "TIM 自由运行包装器"
+	default n
+	---help---
+		启用低级定时器/计数器功能的包装器以支持自由运行定时器。
+
+endmenu # 定时器/计数器配置
+endif # ESP32_TIMER
+
+menu "RTC 配置"
+	depends on ESP32_RTC
+
+choice ESP32_RTC_CLK_SRC
+	prompt "RTC 时钟源"
+	default ESP32_RTC_CLK_SRC_INT_RC
+	---help---
+		选择用作 RTC 时钟源的时钟。
+
+		- “内部 150kHz 振荡器”选项提供最低的深度睡眠电流消耗，并且不需要额外的外部组件。
+			但是，频率稳定性随温度变化较差，因此在深度/轻度睡眠模式下时间可能会漂移。
+		- “外部 32kHz 晶体”提供更好的频率稳定性，但深度睡眠电流消耗略高（1uA）。
+		- “外部 32kHz 振荡器”允许使用外部电路生成的 32kHz 时钟。在这种情况下，外部时钟信号必须连接到 32K_XN 引脚。
+			如果是正弦波信号，幅度应小于 1.2V；如果是方波信号，幅度应小于 1V。共模电压应为 0.1 < Vcm < 0.5Vamp，其中 Vamp 是信号幅度。
+			此外，必须在 32K_XP 引脚和地之间连接 1nF 电容。在这种情况下，32K_XP 引脚不能用作 GPIO。
+		- “内部 8.5MHz 振荡器除以 256”选项导致更高的深度睡眠电流（增加 5uA），但频率稳定性比内部 150kHz 振荡器更好。
+			它不需要外部组件。
+
+config ESP32_RTC_CLK_SRC_INT_RC
+	bool "内部 150kHz RC 振荡器"
+
+config ESP32_RTC_CLK_SRC_EXT_XTAL
+	bool "外部 32kHz 晶体"
+	select ESP_SYSTEM_RTC_EXT_XTAL
+
+config ESP32_RTC_CLK_SRC_EXT_OSC
+	bool "外部 32kHz 振荡器在 32K_XN 引脚"
+
+config ESP32_RTC_CLK_SRC_INT_8MD256
+	bool "内部 8.5MHz 振荡器，除以 256 (~33kHz)"
+
+endchoice
+endmenu # "RTC 配置"
+
+menu "DAC 配置"
+	depends on ANALOG && DAC
+
+config ESP32_DAC_DEVPATH
+	string "DAC 设备路径"
+	default "/dev/dac0"
+
+choice ESP32_DAC_MODE
+	prompt "DAC 操作模式"
+	default ESP32_DAC_MODE_ONE_SHOT
+	---help---
+		单次模式需要通过写调用写入每个单独的值，同时保持输出的最后一个值。
+
+		以下模式尚未实现。
+		定时器模式利用定时器 IRQ 调用处理程序，该处理程序可以管理写入。
+		DMA 使用驱动程序直接访问的环形缓冲区。
+		余弦波发生器可以输出预设波形，而无需生成数据并写入内存。
+
+config ESP32_DAC_MODE_ONE_SHOT
+	bool "单次模式"
+	---help---
+		单次模式需要通过写调用写入每个单独的值，同时保持输出的最后一个值。
+
+endchoice # "DAC 操作模式"
+endmenu # "DAC 配置"
+
+menu "LEDC 配置"
+	depends on ESP32_LEDC
+
+menuconfig ESP32_LEDC_TIM0
+	bool "定时器 0"
+	default n
+
+if ESP32_LEDC_TIM0
+
+config ESP32_LEDC_TIM0_CHANNELS
+	int "定时器 0 通道数量"
+	default 2
+
+endif # ESP32_LEDC_TIM0
+
+menuconfig ESP32_LEDC_TIM1
+	bool "定时器 1"
+	default n
+
+if ESP32_LEDC_TIM1
+
+config ESP32_LEDC_TIM1_CHANNELS
+	int "定时器 1 通道数量"
+	default 2
+
+endif # ESP32_LEDC_TIM1
+
+menuconfig ESP32_LEDC_TIM2
+	bool "定时器 2"
+	default n
+
+if ESP32_LEDC_TIM2
+
+config ESP32_LEDC_TIM2_CHANNELS
+	int "定时器 2 通道数量"
+	default 2
+
+endif # ESP32_LEDC_TIM2
+
+menuconfig ESP32_LEDC_TIM3
+	bool "定时器 3"
+	default n
+
+if ESP32_LEDC_TIM3
+
+config ESP32_LEDC_TIM3_CHANNELS
+	int "定时器 3 通道数量"
+	default 2
+
+endif # ESP32_LEDC_TIM2
+
+config ESP32_LEDC_CHANNEL0_PIN
+	int "通道 0 引脚"
+	default 2
+
+config ESP32_LEDC_CHANNEL1_PIN
+	int "通道 1 引脚"
+	default 3
+
+config ESP32_LEDC_CHANNEL2_PIN
+	int "通道 2 引脚"
+	default 4
+
+config ESP32_LEDC_CHANNEL3_PIN
+	int "通道 3 引脚"
+	default 5
+
+config ESP32_LEDC_CHANNEL4_PIN
+	int "通道 4 引脚"
+	default 6
+
+config ESP32_LEDC_CHANNEL5_PIN
+	int "通道 5 引脚"
+	default 7
+
+config ESP32_LEDC_CHANNEL6_PIN
+	int "通道 6 引脚"
+	default 8
+
+config ESP32_LEDC_CHANNEL7_PIN
+	int "通道 7 引脚"
+	default 9
+
+endmenu # LEDC 配置
+
+menu "MCPWM 配置"
+	depends on ESP_MCPWM
+
+config ESP_MCPWM_MOTOR
+	bool "MCPWM 电机支持"
+	default n
+
+menu "MCPWM 电机配置"
+	depends on ESP_MCPWM_MOTOR
+
+config ESP_MCPWM_MOTOR_BDC
+	bool "有刷直流电机控制"
+	depends on ESP_MCPWM
+	depends on ESP_MCPWM_MOTOR
+	select MOTOR
+	select MOTOR_UPPER
+	select MOTOR_UPPER_HAVE_SPEED
+	default n
+	---help---
+		启用使用 MCPWM 子模块控制有刷直流电机。
+
+if ESP_MCPWM_MOTOR_BDC
+
+config ESP_MCPWM_MOTOR_CH0
+	bool "电机控制通道 0"
+	default n
+	---help---
+		启用通道 0 上的电机控制。
+
+if ESP_MCPWM_MOTOR_CH0
+
+config ESP_MCPWM_MOTOR_CH0_PWMA_GPIO
+	int "输出引脚 PWM_A"
+	default 15
+	---help---
+		分配给通道 0 PWM 输出 PWM_A 的输出引脚。
+
+config ESP_MCPWM_MOTOR_CH0_PWMB_GPIO
+	int "输出引脚 PWM_B"
+	default 16
+	---help---
+		分配给通道 0 PWM 输出 PWM_B 的输出引脚。
+
+config ESP_MCPWM_MOTOR_CH0_PWM_FREQ
+	int "通道 0 的 PWM 输出频率 [Hz]"
+	default 1000
+	---help---
+		选择通道 0 的 PWM 频率。
+		最小值为 25 Hz，最大值为 3000 Hz。
+
+config ESP_MCPMW_MOTOR_CH0_FAULT
+	bool "启用通道 0 的故障"
+	default n
+	---help---
+		启用使用故障引脚，当 GPIO 引脚拉高时快速停止电机。
+
+if ESP_MCPMW_MOTOR_CH0_FAULT
+
+config ESP_MCPMW_MOTOR_CH0_FAULT_GPIO
+	int "故障检测的 GPIO 引脚"
+	default 10
+	---help---
+		分配给通道 0 故障指示器的输入引脚。
+
+endif # ESP_MCPMW_MOTOR_CH0_FAULT
+
+endif # ESP_MCPWM_MOTOR_CH0
+
+config ESP_MCPWM_MOTOR_CH1
+	bool "电机控制通道 1"
+	default n
+	---help---
+		启用通道 1 上的电机控制。
+
+if ESP_MCPWM_MOTOR_CH1
+
+config ESP_MCPWM_MOTOR_CH1_PWMA_GPIO
+	int "输出引脚 CH1 PWM_A"
+	default 15
+	---help---
+		分配给通道 1 PWM 输出 PWM_A 的输出引脚。
+
+config ESP_MCPWM_MOTOR_CH1_PWMB_GPIO
+	int "输出引脚 CH1 PWM_B"
+	default 16
+	---help---
+		分配给通道 1 PWM 输出 PWM_B 的输出引脚。
+
+endif # ESP_MCPWM_MOTOR_CH1
+
+endif # ESP_MCPWM_MOTOR_BDC
+
+endmenu # MCPWM 电机设置
+
+config ESP_MCPWM_CAPTURE
+	bool "MCPWM 捕获子模块"
+	depends on ESP_MCPWM
+	select CAPTURE
+	default n
+	---help---
+		启用使用 MCPWM 捕获子模块。
+
+if ESP_MCPWM_CAPTURE
+
+config ESP_MCPWM_CAPTURE_CH0
+	bool "捕获通道 0"
+	default n
+	---help---
+		启用通道 0 上的捕获。
+
+if ESP_MCPWM_CAPTURE_CH0
+
+config ESP_MCPWM_CAPTURE_CH0_GPIO
+	int "GPIO 引脚"
+	default 12
+	---help---
+		分配给捕获通道 0 的 GPIO 引脚。
+
+endif # ESP_MCPWM_CAPTURE_CH0
+
+config ESP_MCPWM_CAPTURE_CH1
+	bool "捕获通道 1"
+	default n
+	---help---
+		启用通道 1 上的捕获。
+
+if ESP_MCPWM_CAPTURE_CH1
+
+config ESP_MCPWM_CAPTURE_CH1_GPIO
+	int "GPIO 引脚"
+	default 15
+	---help---
+		分配给捕获通道 1 的 GPIO 引脚。
+
+endif # ESP_MCPWM_CAPTURE_CH1
+
+config ESP_MCPWM_CAPTURE_CH2
+	bool "捕获通道 2"
+	default n
+	---help---
+		启用通道 2 上的捕获。
+
+if ESP_MCPWM_CAPTURE_CH2
+
+config ESP_MCPWM_CAPTURE_CH2_GPIO
+	int "GPIO 引脚"
+	default 16
+	---help---
+		分配给捕获通道 2 的 GPIO 引脚。
+
+endif # ESP_MCPWM_CAPTURE_CH2
+
+endif # ESP_MCPWM_CAPTURE
+
+config ESP_MCPWM_TEST_LOOPBACK
+	bool "MCPWM 回环测试模式"
+	depends on EXPERIMENTAL
+	default n
+	---help---
+		启用一个下半驱动程序特定的回环测试模式，将捕获设备连接到电机测试上的 PWM 输出。
+
+endmenu # MCPWM 配置
+
+config ESP32_HAVE_OTA_PARTITION
+	bool
+	default n
+
+menu "引导加载程序和镜像配置"
+
+config ESPRESSIF_SIMPLE_BOOT
+	bool
+	depends on !ESP32_APP_FORMAT_MCUBOOT && !ESP32_APP_FORMAT_LEGACY
+	default y
+
+config ESP32_APP_FORMAT_LEGACY
+	bool "启用传统 IDF 引导加载程序格式"
+	default y if BUILD_PROTECTED
+	---help---
+		这是传统的应用程序镜像格式，由 ESP-IDF 第二阶段引导加载程序支持。
+
+config ESP32_APP_FORMAT_MCUBOOT
+	bool "启用 MCUboot 可引导格式"
+	depends on !MCUBOOT_BOOTLOADER
+	default n
+	select ESP32_HAVE_OTA_PARTITION
+	---help---
+		启用 Espressif 端口的 MCUboot 作为第二阶段引导加载程序。
+
+choice
+	prompt "镜像闪存的目标槽"
+	default ESP32_ESPTOOL_TARGET_PRIMARY
+	depends on ESP32_HAVE_OTA_PARTITION
+	---help---
+		ESPTOOL 将闪存生成的二进制镜像的槽。
+
+config ESP32_ESPTOOL_TARGET_PRIMARY
+	bool "应用程序镜像主槽"
+	---help---
+		假设生成的镜像已预先验证。
+		这是应用程序固件镜像开发初期的推荐选项。
+
+config ESP32_ESPTOOL_TARGET_SECONDARY
+	bool "应用程序镜像次槽"
+	---help---
+		应用程序需要确认生成的镜像为有效，否则引导加载程序可能会将其视为无效，并在重置后执行更新回滚。
+		这是最适合开发和验证安全固件更新工作流程的选择。
+
+endchoice
+
+config ESP32_MCUBOOT_VERSION
+	string "MCUboot 版本"
+	depends on ESP32_APP_FORMAT_MCUBOOT
+	default "b206b99b1555ca15f790a3287e57dc98ef3df2ac"
+
+config ESP32_APP_MCUBOOT_HEADER_SIZE
+	int "应用程序镜像头大小（以字节为单位）"
+	default 32
+	depends on ESP32_APP_FORMAT_MCUBOOT
+
+config ESP32_PARTITION_TABLE_OFFSET_DEFAULT
+	hex
+	default 0x8000
+	depends on ESP32_APP_FORMAT_LEGACY
+
+config ESP32_CUSTOM_PARTITION_TABLE_OFFSET
+	bool "自定义分区表偏移"
+	default n
+	depends on ESP32_APP_FORMAT_LEGACY
+	---help---
+		启用以选择闪存中分区表的偏移。
+
+if ESP32_CUSTOM_PARTITION_TABLE_OFFSET
+
+config ESP32_PARTITION_TABLE_OFFSET
+	hex "分区表偏移"
+	default ESP32_PARTITION_TABLE_OFFSET_DEFAULT
+	depends on ESP32_APP_FORMAT_LEGACY
+
+endif # ESP32_CUSTOM_PARTITION_TABLE_OFFSET
+
+if !ESP32_CUSTOM_PARTITION_TABLE_OFFSET
+
+config ESP32_PARTITION_TABLE_OFFSET
+	hex
+	default ESP32_PARTITION_TABLE_OFFSET_DEFAULT
+	depends on ESP32_APP_FORMAT_LEGACY
+
+endif # !ESP32_CUSTOM_PARTITION_TABLE_OFFSET
+
+if BUILD_PROTECTED
+
+config ESP32_USER_IMAGE_OFFSET
+	hex "用户镜像偏移"
+	default 0x90000
+	---help---
+		用于闪存用户应用程序固件镜像的 SPI 闪存偏移。
+
+config ESP32_USER_DATA_EXTMEM
+	bool "在 SPI RAM 中分配用户数据（请先阅读帮助）"
+	default n
+	depends on ESP32_SPIRAM && EXPERIMENTAL
+	---help---
+		将用户应用程序固件镜像中的所有数据分配到外部 SPI RAM 中。
+
+		启用此配置会带来在高特权（与内核空间相同）下运行用户空间的限制，这反过来使得在受保护模式下的执行实际上没有受到保护。
+
+		此功能旨在允许在 ESP32 上进行受保护模式的实验，不应在生产中使用。ESP32 上的受保护模式仅在禁用 PSRAM 时受支持。
+
+endif
+
+source "kernel/arch/xtensa/esp32/Kconfig.security"
+
+endmenu # 应用程序镜像配置
+
+config ESP32_AUTO_SLEEP
+	bool "自动睡眠"
+	default n
+	select PM
+	select ESP32_RT_TIMER
+	select ESP32_TIMER0
+	select ESP32_TICKLESS
+	---help---
+		启用 ESP32 自动睡眠
+
+config ESP32_TICKLESS
+	bool "启用 ESP32 无滴答操作系统"
+	default n
+	select ARCH_HAVE_TICKLESS
+	select SCHED_TICKLESS
+
+endif # ARCH_CHIP_ESP32

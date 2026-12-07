@@ -1,0 +1,15 @@
+config FS_NAMED_SEMAPHORES
+	bool "命名信号量支持"
+	default n
+	---help---
+		包含对命名信号量的支持。
+
+if FS_NAMED_SEMAPHORES
+
+config FS_NAMED_SEMAPHORES_VFS_PATH
+	string "信号量存储路径"
+	default "/var/sem"
+	---help---
+		信号量在 VFS 命名空间中存在的路径。
+
+endif # FS_NAMED_SEMAPHORES

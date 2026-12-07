@@ -1,0 +1,7477 @@
+comment "AT32 配置选项"
+
+choice
+	prompt "AT32 芯片选择"
+	default ARCH_CHIP_AT32F437VM
+	depends on ARCH_CHIP_AT32
+
+config ARCH_CHIP_AT32F437VM
+	bool "AT32F437VM"
+	select AT32_AT32F43XX
+	select AT32_AT32F437
+	---help---
+		AT32F43X 100 引脚，4032KB FLASH，384KB SRAM
+
+config ARCH_CHIP_AT32F437RM
+	bool "AT32F437RM"
+	select AT32_AT32F43XX
+	select AT32_AT32F437
+	---help---
+		AT32F43X 64 引脚，4032KB FLASH，384KB SRAM
+
+config ARCH_CHIP_AT32F437VG
+	bool "AT32F437VG"
+	select AT32_AT32F43XX
+	select AT32_AT32F437
+	---help---
+		AT32F43X 100 引脚，1024KB FLASH，384KB SRAM
+
+config ARCH_CHIP_AT32F437RG
+	bool "AT32F437RG"
+	select AT32_AT32F43XX
+	select AT32_AT32F437
+	---help---
+		AT32F43X 64 引脚，1024KB FLASH，384KB SRAM
+
+config ARCH_CHIP_AT32F435VM
+	bool "AT32F435VM"
+	select AT32_AT32F43XX
+	select AT32_AT32F435
+	---help---
+		AT32F43X 100 引脚，4032KB FLASH，384KB SRAM
+
+config ARCH_CHIP_AT32F435RM
+	bool "AT32F435RM"
+	select AT32_AT32F43XX
+	select AT32_AT32F435
+	---help---
+		AT32F43X 64 引脚，4032KB FLASH，384KB SRAM
+
+config ARCH_CHIP_AT32F435VG
+	bool "AT32F435VG"
+	select AT32_AT32F43XX
+	select AT32_AT32F435
+	---help---
+		AT32F43X 100 引脚，1024KB FLASH，384KB SRAM
+
+config ARCH_CHIP_AT32F435RG
+	bool "AT32F435RG"
+	select AT32_AT32F43XX
+	select AT32_AT32F435
+	---help---
+		AT32F43X 64 引脚，1024KB FLASH，384KB SRAM
+
+endchoice # AT32 芯片选择
+
+choice
+	prompt "覆盖 Flash 大小设计符"
+	default AT32_FLASH_CONFIG_DEFAULT
+	depends on ARCH_CHIP_AT32
+	---help---
+		AT32F 系列部件编号（不包括封装类型）
+		以一个数字或字母结尾，表示 FLASH 大小。
+
+				设计符  大小（KiB）
+				   8    64
+				   B    128
+				   C    256
+				   E    512
+				   G    1024
+				   I    2048
+				   M    4032
+
+		此配置选项默认为使用基于该设计符的配置
+		如果在 AT32 芯片选择中没有最后一个字符设计符，则默认为较小的大小。
+
+		示例：
+		   如果选择 AT32F437VM，则 Flash 配置将为
+		   'M'，如果将来发布了具有 4032 KiB Flash 的部件变体，
+		   可以在此处简单地选择 'M' 设计符。
+
+config AT32_FLASH_CONFIG_DEFAULT
+	bool "默认"
+
+config AT32_FLASH_CONFIG_8
+	bool "8 64KiB"
+
+config AT32_FLASH_CONFIG_B
+	bool "B 128KiB"
+
+config AT32_FLASH_CONFIG_C
+	bool "C 256KiB"
+
+config AT32_FLASH_CONFIG_E
+	bool "E 512KiB"
+
+config AT32_FLASH_CONFIG_G
+	bool "G 1024KiB"
+
+config AT32_FLASH_CONFIG_I
+	bool "I 2048KiB"
+
+config AT32_FLASH_CONFIG_M
+	bool "M 4032KiB"
+
+endchoice # 覆盖 Flash 大小设计符
+
+config AT32_AT32F43XX
+	bool
+	default n
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_FPU
+	select AT32_HAVE_FLASH_ICACHE
+	select AT32_HAVE_FLASH_DCACHE
+	select AT32_HAVE_SPI2
+	select AT32_HAVE_I2C2
+	select AT32_HAVE_IOCOMPENSATION
+	select AT32_HAVE_IP_DBGMCU_V2
+	select AT32_HAVE_IP_TIMERS_V1
+	select AT32_HAVE_IP_ADC_V1
+	select AT32_HAVE_IP_DAC_V1
+	select AT32_HAVE_IP_DMA_V1
+	select AT32_HAVE_DMAMUX
+
+config AT32_AT32F435
+	bool
+	default n
+	select AT32_HAVE_FSMC
+	select AT32_HAVE_USART3
+	select AT32_HAVE_UART4
+	select AT32_HAVE_UART5
+	select AT32_HAVE_UART7
+	select AT32_HAVE_UART8
+	select AT32_HAVE_USART6
+	select AT32_HAVE_TIM1
+	select AT32_HAVE_TIM3
+	select AT32_HAVE_TIM4
+	select AT32_HAVE_TIM5
+	select AT32_HAVE_TIM6
+	select AT32_HAVE_TIM7
+	select AT32_HAVE_TIM8
+	select AT32_HAVE_TIM9
+	select AT32_HAVE_TIM10
+	select AT32_HAVE_TIM11
+	select AT32_HAVE_TIM12
+	select AT32_HAVE_TIM13
+	select AT32_HAVE_TIM14
+	select AT32_HAVE_TIM20
+	select AT32_HAVE_ADC2
+	select AT32_HAVE_ADC3
+	select AT32_HAVE_CAN1
+	select AT32_HAVE_CAN2
+	select AT32_HAVE_DAC1
+	select AT32_HAVE_DAC2
+	select AT32_HAVE_SPI3
+	select AT32_HAVE_I2S3
+	select AT32_HAVE_I2C3
+	select AT32_HAVE_OTGFS
+	select AT32_HAVE_OTGFS2
+
+config AT32_AT32F437
+	bool
+	default n
+	select AT32_HAVE_FSMC
+	select AT32_HAVE_USART3
+	select AT32_HAVE_UART4
+	select AT32_HAVE_UART5
+	select AT32_HAVE_USART6
+	select AT32_HAVE_UART7
+	select AT32_HAVE_UART8
+	select AT32_HAVE_TIM1
+	select AT32_HAVE_TIM2
+	select AT32_HAVE_TIM3
+	select AT32_HAVE_TIM4
+	select AT32_HAVE_TIM5
+	select AT32_HAVE_TIM6
+	select AT32_HAVE_TIM7
+	select AT32_HAVE_TIM8
+	select AT32_HAVE_TIM9
+	select AT32_HAVE_TIM10
+	select AT32_HAVE_TIM11
+	select AT32_HAVE_TIM12
+	select AT32_HAVE_TIM13
+	select AT32_HAVE_TIM14
+	select AT32_HAVE_TIM20
+	select AT32_HAVE_ADC2
+	select AT32_HAVE_ADC3
+	select AT32_HAVE_CAN1
+	select AT32_HAVE_CAN2
+	select AT32_HAVE_DAC1
+	select AT32_HAVE_SPI3
+	select AT32_HAVE_I2S3
+	select AT32_HAVE_I2C3
+	select AT32_HAVE_ETHMAC
+	select AT32_HAVE_OTGFS
+	select AT32_HAVE_OTGFS2
+	select AT32_HAVE_SDIO
+	select AT32_HAVE_SDIO2
+
+menu "AT32 外设支持"
+
+# 这些“隐藏”设置确定是否为所选 MCU 提供外设选项
+
+config AT32_HAVE_OVERDRIVE
+	bool
+	default n
+
+config AT32_HAVE_AES
+	bool
+	default n
+
+config AT32_HAVE_DMA1_CHAN8
+	bool
+	default n
+
+config AT32_HAVE_DMA2_CHAN678
+	bool
+	default n
+
+config AT32_HAVE_DMAMUX
+	bool
+	default n
+
+config AT32_HAVE_USBDEV
+	bool
+	default n
+
+config AT32_HAVE_USBFS
+	bool
+	default n
+
+config AT32_HAVE_OTGFS
+	bool
+	default n
+
+config AT32_HAVE_OTGFS2
+	bool
+	default n	
+
+config AT32_HAVE_FMC
+	bool
+	default n
+
+config AT32_HAVE_FMAC
+	bool
+	default n
+
+config AT32_HAVE_FSMC
+	bool
+	default n
+
+config AT32_HAVE_USART3
+	bool
+	default n
+
+config AT32_HAVE_UART4
+	bool
+	default n
+
+config AT32_HAVE_UART5
+	bool
+	default n
+
+config AT32_HAVE_USART6
+	bool
+	default n
+
+config AT32_HAVE_UART7
+	bool
+	default n
+
+config AT32_HAVE_UART8
+	bool
+	default n
+
+config AT32_HAVE_TIM1
+	bool
+	default n
+
+config AT32_HAVE_TIM2
+	bool
+	default n
+
+config AT32_HAVE_TIM3
+	bool
+	default n
+
+config AT32_HAVE_TIM4
+	bool
+	default n
+
+config AT32_HAVE_TIM5
+	bool
+	default n
+
+config AT32_HAVE_TIM6
+	bool
+	default n
+
+config AT32_HAVE_TIM7
+	bool
+	default n
+
+config AT32_HAVE_TIM8
+	bool
+	default n
+
+config AT32_HAVE_TIM9
+	bool
+	default n
+
+config AT32_HAVE_TIM10
+	bool
+	default n
+
+config AT32_HAVE_TIM11
+	bool
+	default n
+
+config AT32_HAVE_TIM12
+	bool
+	default n
+
+config AT32_HAVE_TIM13
+	bool
+	default n
+
+config AT32_HAVE_TIM14
+	bool
+	default n
+
+config AT32_HAVE_TIM15
+	bool
+	default n
+
+config AT32_HAVE_TIM16
+	bool
+	default n
+
+config AT32_HAVE_TIM17
+	bool
+	default n
+
+config AT32_HAVE_TIM18
+	bool
+	default n
+
+config AT32_HAVE_TIM19
+	bool
+	default n
+
+config AT32_HAVE_TIM20
+	bool
+	default n
+
+config AT32_HAVE_ADC1
+	bool
+	default y
+
+config AT32_HAVE_ADC2
+	bool
+	default n
+
+config AT32_HAVE_ADC3
+	bool
+	default n
+
+config AT32_HAVE_ADC4
+	bool
+	default n
+
+config AT32_HAVE_ADC5
+	bool
+	default n
+
+config AT32_HAVE_ADC1_DMA
+	bool
+	default n
+
+config AT32_HAVE_ADC2_DMA
+	bool
+	default n
+
+config AT32_HAVE_ADC3_DMA
+	bool
+	default n
+
+config AT32_HAVE_ADC4_DMA
+	bool
+	default n
+
+config AT32_HAVE_ADC5_DMA
+	bool
+	default n
+
+config AT32_HAVE_CAN1
+	bool
+	default n
+
+config AT32_HAVE_CAN2
+	bool
+	default n
+
+config AT32_HAVE_DAC1
+	bool
+	default n
+
+config AT32_HAVE_DAC2
+	bool
+	default n
+
+config AT32_HAVE_DAC3
+	bool
+	default n
+
+config AT32_HAVE_DAC4
+	bool
+	default n
+
+config AT32_HAVE_QSPI
+	bool
+	default n
+
+config AT32_HAVE_ETHMAC
+	bool
+	default n
+
+config AT32_HAVE_I2C2
+	bool
+	default n
+
+config AT32_HAVE_I2C3
+	bool
+	default n
+
+config AT32_HAVE_SPI2
+	bool
+	default n
+
+config AT32_HAVE_SPI3
+	bool
+	default n
+
+config AT32_HAVE_I2S3
+	bool
+	default n
+
+config AT32_HAVE_SPI4
+	bool
+	default n
+
+config AT32_HAVE_I2SPLL
+	bool
+	default n
+
+# 这些是 AT32 外设 IP 模块
+
+config AT32_HAVE_IP_DBGMCU_V1
+	bool
+	default n
+
+config AT32_HAVE_IP_DBGMCU_V2
+	bool
+	default n
+
+config AT32_HAVE_IP_DBGMCU_V3
+	bool
+	default n
+
+config AT32_HAVE_IP_DMA_V1
+	bool
+	default n
+
+config AT32_HAVE_IP_DMA_V2
+	bool
+	default n
+
+config AT32_HAVE_IP_TIMERS_V1
+	bool
+	default n
+
+config AT32_HAVE_IP_TIMERS_V2
+	bool
+	default n
+
+config AT32_HAVE_IP_TIMERS_V3
+	bool
+	default n
+
+config AT32_HAVE_IP_ADC_V1
+	bool
+	default n
+
+config AT32_HAVE_IP_ADC_V1_BASIC
+	bool
+	default n
+	select AT32_HAVE_IP_ADC_V1
+
+config AT32_HAVE_IP_ADC_V2
+	bool
+	default n
+
+config AT32_HAVE_IP_ADC_V2_BASIC
+	bool
+	default n
+	select AT32_HAVE_IP_ADC_V2
+
+config AT32_HAVE_IP_DAC_V1
+	bool
+	default n
+
+config AT32_HAVE_IP_DAC_V2
+	bool
+	default n
+
+# 这些是外设选择
+
+config AT32_ADC1
+	bool "ADC1"
+	default n
+	select AT32_ADC
+	select AT32_HAVE_ADC1_DMA if AT32_DMAMUX && (AT32_DMA1 || AT32_DMA2)
+
+config AT32_ADC2
+	bool "ADC2"
+	default n
+	select AT32_ADC
+	depends on AT32_HAVE_ADC2
+	select AT32_HAVE_ADC2_DMA if AT32_DMA2
+	select AT32_HAVE_ADC2_DMA if AT32_DMAMUX
+
+config AT32_ADC3
+	bool "ADC3"
+	default n
+	select AT32_ADC
+	depends on AT32_HAVE_ADC3
+	select AT32_HAVE_ADC3_DMA if AT32_DMA2
+	select AT32_HAVE_ADC3_DMA if AT32_DMAMUX
+
+config AT32_ADC4
+	bool "ADC4"
+	default n
+	select AT32_ADC
+	depends on AT32_HAVE_ADC4
+	select AT32_HAVE_ADC4_DMA if AT32_DMA2
+	select AT32_HAVE_ADC4_DMA if AT32_DMAMUX
+
+config AT32_ADC5
+	bool "ADC5"
+	default n
+	select AT32_ADC
+	depends on AT32_HAVE_ADC5
+	select AT32_HAVE_ADC5_DMA if AT32_DMA2
+	select AT32_HAVE_ADC5_DMA if AT32_DMAMUX
+
+config AT32_CAN1
+	bool "CAN1"
+	default n
+	select AT32_CAN
+	depends on AT32_HAVE_CAN1
+
+config AT32_CAN2
+	bool "CAN2"
+	default n
+	select AT32_CAN
+	depends on AT32_HAVE_CAN2
+
+config AT32_CCMDATARAM
+	bool "CMD/DATA RAM"
+	default n
+	depends on AT32_AT32F43XX
+
+config AT32_AES
+	bool "128-bit AES"
+	default n
+	depends on AT32_HAVE_AES
+	select CRYPTO_AES192_DISABLE if CRYPTO_ALGTEST
+	select CRYPTO_AES256_DISABLE if CRYPTO_ALGTEST
+
+config AT32_CEC
+	bool "CEC"
+	default n
+	depends on AT32_VALUELINE
+
+config AT32_CRC
+	bool "CRC"
+	default n
+
+config AT32_CRS
+	bool "CRS (Clock Recovery System)"
+	default n
+	depends on AT32_HAVE_CRS
+
+config AT32_DMA1
+	bool "DMA1"
+	default n
+	select AT32_DMA
+	select ARCH_DMA
+
+config AT32_DMA2
+	bool "DMA2"
+	default n
+	select AT32_DMA
+	select ARCH_DMA
+	depends on !AT32_VALUELINE || (AT32_VALUELINE && AT32_HIGHDENSITY)
+
+config AT32_DMAMUX1
+	bool "DMAMUX1"
+	default n
+	depends on AT32_HAVE_DMAMUX
+	select AT32_DMAMUX
+
+config AT32_DMAMUX2
+	bool "DMAMUX2"
+	default n
+	depends on AT32_HAVE_DMAMUX
+	select AT32_DMAMUX
+
+config AT32_DAC1
+	bool "DAC1"
+	default n
+	depends on AT32_HAVE_DAC1
+	select AT32_DAC
+
+if AT32_DAC1
+
+config AT32_DAC1CH1
+	bool "DAC1CH1"
+	default n
+
+config AT32_DAC1CH2
+	bool "DAC1CH2"
+	default n
+
+endif # AT32_DAC1
+
+config AT32_DAC2
+	bool "DAC2"
+	default n
+	depends on AT32_HAVE_DAC2
+	select AT32_DAC
+
+if AT32_DAC2
+
+config AT32_DAC2CH1
+	bool "DAC2CH1"
+	default n
+
+endif # AT32_DAC2
+
+config AT32_DAC3
+	bool "DAC3"
+	default n
+	depends on AT32_HAVE_DAC3
+	select AT32_DAC
+
+if AT32_DAC3
+
+config AT32_DAC3CH1
+	bool "DAC3CH1 Internal"
+	default n
+
+config AT32_DAC3CH2
+	bool "DAC3CH2 Internal"
+	default n
+
+endif # AT32_DAC3
+
+config AT32_DAC4
+	bool "DAC4"
+	default n
+	depends on AT32_HAVE_DAC4
+	select AT32_DAC
+
+if AT32_DAC4
+
+config AT32_DAC4CH1
+	bool "DAC4CH1 Internal"
+	default n
+
+config AT32_DAC4CH2
+	bool "DAC4CH2 Internal"
+	default n
+
+endif # AT32_DAC4
+
+config AT32_DCMI
+	bool "DCMI"
+	default n
+	depends on AT32_AT32F43XX
+
+config AT32_ETHMAC
+	bool "以太网 MAC"
+	default n
+	depends on AT32_HAVE_ETHMAC
+	select NETDEVICES
+	select ARCH_HAVE_PHY
+
+config AT32_FSMC
+	bool "FSMC"
+	default n
+	depends on AT32_HAVE_FSMC
+
+config AT32_FMC
+	bool "FMC"
+	default n
+	depends on AT32_HAVE_FMC
+
+config AT32_FMAC
+	bool "FMAC (Filter Math Accelerator)"
+	default n
+	depends on AT32_HAVE_FMAC
+
+config AT32_I2C1
+	bool "I2C1"
+	default n
+	select AT32_I2C
+
+config AT32_I2C2
+	bool "I2C2"
+	default n
+	depends on AT32_HAVE_I2C2
+	select AT32_I2C
+
+config AT32_I2C3
+	bool "I2C3"
+	default n
+	depends on AT32_HAVE_I2C3
+	select AT32_I2C
+
+config AT32_RTC
+	bool "RTC"
+	default n
+	select RTC
+
+config AT32_OTGFS
+	bool "OTG FS"
+	default n
+	depends on AT32_HAVE_OTGFS
+	select USBHOST_HAVE_ASYNCH if AT32_USBHOST
+
+config AT32_OTGFS2
+	bool "OTG FS2"
+	default n
+	depends on AT32_AT32F43XX
+	select USBHOST_HAVE_ASYNCH if AT32_USBHOST
+
+config AT32_PWR
+	bool "PWR"
+	default n
+
+config AT32_QSPI
+	bool "QSPI (QUADSPI)"
+	depends on AT32_HAVE_QSPI
+	default n
+
+config AT32_SDIO
+	bool "SDIO"
+	default n
+	depends on !AT32_CONNECTIVITYLINE && !AT32_VALUELINE
+	select ARCH_HAVE_SDIO
+	select ARCH_HAVE_SDIOWAIT_WRCOMPLETE
+	select ARCH_HAVE_SDIO_PREFLIGHT
+
+config AT32_SDIO2
+	bool "SDIO2"
+	default n
+	depends on !AT32_CONNECTIVITYLINE && !AT32_VALUELINE
+	select ARCH_HAVE_SDIO
+	select ARCH_HAVE_SDIOWAIT_WRCOMPLETE
+	select ARCH_HAVE_SDIO_PREFLIGHT	
+
+config AT32_SPI1
+	bool "SPI1"
+	default n
+	select SPI
+	select AT32_SPI
+
+config AT32_SPI2
+	bool "SPI2"
+	default n
+	depends on AT32_HAVE_SPI2
+	select SPI
+	select AT32_SPI
+
+config AT32_SPI3
+	bool "SPI3"
+	default n
+	depends on AT32_HAVE_SPI3
+	select SPI
+	select AT32_SPI
+
+config AT32_I2S3
+	bool "I2S3"
+	default n
+	depends on AT32_HAVE_I2S3
+	select I2S
+	select AT32_I2S
+
+config AT32_SPI4
+	bool "SPI4"
+	default n
+	depends on AT32_HAVE_SPI4
+	select SPI
+	select AT32_SPI
+
+config AT32_SYSCFG
+	bool "SYSCFG"
+	default y
+	depends on AT32_AT32F43XX || AT32_CONNECTIVITYLINE
+
+config AT32_TIM1
+	bool "TIM1"
+	default n
+	depends on AT32_HAVE_TIM1
+	select AT32_TIM
+
+config AT32_TIM2
+	bool "TIM2"
+	default n
+	select AT32_TIM
+
+config AT32_TIM3
+	bool "TIM3"
+	default n
+	depends on AT32_HAVE_TIM3
+	select AT32_TIM
+
+config AT32_TIM4
+	bool "TIM4"
+	default n
+	depends on AT32_HAVE_TIM4
+	select AT32_TIM
+
+config AT32_TIM5
+	bool "TIM5"
+	default n
+	depends on AT32_HAVE_TIM5
+	select AT32_TIM
+
+config AT32_TIM6
+	bool "TIM6"
+	default n
+	depends on AT32_HAVE_TIM6
+	select AT32_TIM
+
+config AT32_TIM7
+	bool "TIM7"
+	default n
+	depends on AT32_HAVE_TIM7
+	select AT32_TIM
+
+config AT32_TIM8
+	bool "TIM8"
+	default n
+	depends on AT32_HAVE_TIM8
+	select AT32_TIM
+
+config AT32_TIM9
+	bool "TIM9"
+	default n
+	depends on AT32_HAVE_TIM9
+	select AT32_TIM
+
+config AT32_TIM10
+	bool "TIM10"
+	default n
+	depends on AT32_HAVE_TIM10
+	select AT32_TIM
+
+config AT32_TIM11
+	bool "TIM11"
+	default n
+	depends on AT32_HAVE_TIM11
+	select AT32_TIM
+
+config AT32_TIM12
+	bool "TIM12"
+	default n
+	depends on AT32_HAVE_TIM12
+	select AT32_TIM
+
+config AT32_TIM13
+	bool "TIM13"
+	default n
+	depends on AT32_HAVE_TIM13
+	select AT32_TIM
+
+config AT32_TIM14
+	bool "TIM14"
+	default n
+	depends on AT32_HAVE_TIM14
+	select AT32_TIM
+
+config AT32_TIM15
+	bool "TIM15"
+	default n
+	depends on AT32_HAVE_TIM15
+	select AT32_TIM
+
+config AT32_TIM16
+	bool "TIM16"
+	default n
+	depends on AT32_HAVE_TIM16
+	select AT32_TIM
+
+config AT32_TIM17
+	bool "TIM17"
+	default n
+	depends on AT32_HAVE_TIM17
+	select AT32_TIM
+
+config AT32_TIM20
+	bool "TIM20"
+	default n
+	depends on AT32_HAVE_TIM20
+	select AT32_TIM	
+
+config AT32_USART1
+	bool "USART1"
+	default n
+	select AT32_USART
+
+config AT32_USART2
+	bool "USART2"
+	default n
+	select AT32_USART
+
+config AT32_USART3
+	bool "USART3"
+	default n
+	depends on AT32_HAVE_USART3
+	select AT32_USART
+
+config AT32_UART4
+	bool "UART4"
+	default n
+	depends on AT32_HAVE_UART4
+	select AT32_USART
+
+config AT32_UART5
+	bool "UART5"
+	default n
+	depends on AT32_HAVE_UART5
+	select AT32_USART
+
+config AT32_USART6
+	bool "USART6"
+	default n
+	depends on AT32_HAVE_USART6
+	select AT32_USART
+
+config AT32_UART7
+	bool "UART7"
+	default n
+	depends on AT32_HAVE_UART7
+	select AT32_USART
+
+config AT32_UART8
+	bool "UART8"
+	default n
+	depends on AT32_HAVE_UART8
+	select AT32_USART
+
+config AT32_USB
+	bool "USB 设备"
+	default n
+	depends on AT32_HAVE_USBDEV
+	select USBDEV
+
+config AT32_USBFS
+	bool "USB 全速设备"
+	default n
+	depends on AT32_HAVE_USBFS
+	select USBDEV
+
+config AT32_UCPD
+	bool "UCPD (USB Type C Power Delivery)"
+	default n
+	depends on AT32_HAVE_UCPD
+	select USBDEV
+
+config AT32_IWDG
+	bool "IWDG"
+	default n
+	select WATCHDOG
+
+config AT32_WWDG
+	bool "WWDG"
+	default n
+	select WATCHDOG
+
+endmenu
+
+config AT32_ADC
+	bool
+	default n
+
+config AT32_DAC
+	bool
+	default n
+
+config AT32_DMA
+	bool
+	default n
+
+config AT32_DMAMUX
+	bool
+	default n
+
+config AT32_SPI
+	bool
+	default n
+
+config AT32_SPI_DMA
+	bool
+	default n
+
+config AT32_I2S
+	bool
+	default n
+	select AT32_SPI_DMA
+
+config AT32_I2C
+	bool
+	default n
+
+config AT32_CAN
+	bool
+	default n
+
+config AT32_TIM
+	bool
+	default n
+
+config AT32_PWM
+	bool
+	default n
+	select ARCH_HAVE_PWM_PULSECOUNT
+
+config AT32_CAP
+	bool
+	default n
+
+config AT32_NOEXT_VECTORS
+	bool "禁用 ARMv7-M EXT 向量"
+	default n
+	---help---
+		有时您可能不需要 SysTick 之外的任何向量
+		并希望节省内存。这仅适用于 ARMv7-M 架构。
+
+choice
+	prompt "JTAG 配置"
+	default AT32_JTAG_DISABLE
+	---help---
+		JTAG 启用设置（默认情况下禁用 JTAG-DP 和 SW-DP）
+
+config AT32_JTAG_DISABLE
+	bool "禁用所有 JTAG 时钟"
+
+config AT32_JTAG_FULL_ENABLE
+	bool "启用完整的 SWJ（JTAG-DP + SW-DP）"
+
+config AT32_JTAG_NOJNTRST_ENABLE
+	bool "启用完整的 SWJ（JTAG-DP + SW-DP），但不包括 JNTRST"
+
+config AT32_JTAG_SW_ENABLE
+	bool "设置 JTAG-DP 禁用和 SW-DP 启用"
+
+endchoice # JTAG 配置
+
+config AT32_DISABLE_IDLE_SLEEP_DURING_DEBUG
+	bool "在调试模式下禁用 IDLE 睡眠（WFI）"
+	default n
+	---help---
+		在调试配置中，禁用 IDLE 循环中的 WFI 指令
+		以防止 JTAG 断开连接。使用某些 JTAG 调试器时，例如
+		使用 OpenOCD 的 ST-LINK2，如果 ARM 通过 WFI 进入睡眠
+		指令，调试器将断开连接，终止调试会话。
+
+config AT32_FORCEPOWER
+	bool "强制供电"
+	default n
+	---help---
+		定时器和 I2C 设备可能需要以下内容以强制在上电时无条件供电
+		（否则，设备在初始化时通电）。
+
+config ARCH_BOARD_AT32_CUSTOM_CLOCKCONFIG
+	bool "自定义时钟配置"
+	default n
+	---help---
+		启用特殊的、特定于板的 AT32 时钟配置。
+
+config AT32_DMACAPABLE
+	bool "解决非 DMA 兼容内存问题"
+	depends on ARCH_DMA
+	default y if AT32_AT32F43XX && !AT32_CCMEXCLUDE
+	---help---
+		此选项启用 DMA 接口 at32_dmacapable，可用于
+		检查是否可以从选定地址进行 DMA。
+		然后驱动程序可以使用此信息来确定它们是否应该
+		尝试 DMA 或回退到其他传输方法。
+
+config AT32_EXTERNAL_RAM
+	bool "FSMC/FMC 上的外部 RAM"
+	default n
+	depends on AT32_FSMC || AT32_FMC
+	select ARCH_HAVE_HEAP2
+	---help---
+		除了内部 SRAM，外部 RAM 还可以通过 FSMC/FMC 获得。
+
+config AT32_TICKLESS_SYSTICK
+	bool "通过 SysTick 无滴答"
+	default n
+	depends on SCHED_TICKLESS
+	---help---
+		使用 SysTick 作为无滴答时钟。
+
+menu "定时器配置"
+	depends on AT32_TIM
+
+if SCHED_TICKLESS
+
+config AT32_TICKLESS_TIMER
+	int "无滴答硬件定时器"
+	default 2
+	range 1 14
+	depends on !AT32_TICKLESS_SYSTICK
+	---help---
+		如果启用了无滴答 OS 功能，则必须分配一个时钟
+		提供操作系统所需的定时器。
+
+config AT32_TICKLESS_CHANNEL
+	int "无滴答定时器通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了无滴答 OS 功能，则必须分配一个时钟
+		提供操作系统所需的自由运行定时器
+		并且需要该时钟上的一个通道来处理间隔。
+
+endif # SCHED_TICKLESS
+
+config AT32_ONESHOT
+	bool "TIM 单次包装器"
+	default n
+	---help---
+		启用围绕低级定时器/计数器功能的包装器以支持单次定时器。
+
+config AT32_FREERUN
+	bool "TIM 自由运行包装器"
+	default n
+	---help---
+		启用围绕低级定时器/计数器功能的包装器以支持自由运行定时器。
+
+config AT32_ONESHOT_MAXTIMERS
+	int "单次定时器的最大数量"
+	default 1
+	range 1 8
+	depends on AT32_ONESHOT
+	---help---
+		确定可以支持的单次定时器的最大数量。此设置为每个
+		定时器预分配一些最小支持，并对单次定时器的数量设置上限
+		你可以使用。
+
+config AT32_PWM_LL_OPS
+	bool "PWM 低级操作"
+	default n
+	---help---
+		启用低级 PWM 操作。
+
+config AT32_TIM1_PWM
+	bool "TIM1 PWM"
+	default n
+	depends on AT32_TIM1
+	select AT32_PWM
+	---help---
+		保留定时器 1 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 AT32_TIM1
+		则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if AT32_TIM1_PWM
+
+config AT32_TIM1_MODE
+	int "TIM1 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+config AT32_TIM1_LOCK
+	int "TIM1 锁定级别配置"
+	default 0
+	range 0 3
+	---help---
+		定时器 1 锁定级别配置
+
+config AT32_TIM1_TDTS
+	int "TIM1 t_DTS 分频"
+	default 0
+	range 0 2
+	---help---
+		定时器 1 死区时间和采样时钟 (t_DTS) 分频
+
+config AT32_TIM1_DEADTIME
+	int "TIM1 初始死区时间"
+	default 0
+	range 0 255
+	---help---
+		定时器 1 初始死区时间
+
+if AT32_PWM_MULTICHAN
+
+config AT32_TIM1_CHANNEL1
+	bool "TIM1 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if AT32_TIM1_CHANNEL1
+
+config AT32_TIM1_CH1MODE
+	int "TIM1 通道 1 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM1_CH1OUT
+	bool "TIM1 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config AT32_TIM1_CH1NOUT
+	bool "TIM1 通道 1 互补输出"
+	default n
+	---help---
+		启用通道 1 互补输出。
+
+endif # AT32_TIM1_CHANNEL1
+
+config AT32_TIM1_CHANNEL2
+	bool "TIM1 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if AT32_TIM1_CHANNEL2
+
+config AT32_TIM1_CH2MODE
+	int "TIM1 通道 2 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM1_CH2OUT
+	bool "TIM1 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config AT32_TIM1_CH2NOUT
+	bool "TIM1 通道 2 互补输出"
+	default n
+	---help---
+		启用通道 2 互补输出。
+
+endif # AT32_TIM1_CHANNEL2
+
+config AT32_TIM1_CHANNEL3
+	bool "TIM1 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if AT32_TIM1_CHANNEL3
+
+config AT32_TIM1_CH3MODE
+	int "TIM1 通道 3 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM1_CH3OUT
+	bool "TIM1 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+config AT32_TIM1_CH3NOUT
+	bool "TIM1 通道 3 互补输出"
+	default n
+	---help---
+		启用通道 3 互补输出。
+
+endif # AT32_TIM1_CHANNEL3
+
+config AT32_TIM1_CHANNEL4
+	bool "TIM1 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if AT32_TIM1_CHANNEL4
+
+config AT32_TIM1_CH4MODE
+	int "TIM1 通道 4 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM1_CH4OUT
+	bool "TIM1 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # AT32_TIM1_CHANNEL4
+
+config AT32_TIM1_CHANNEL5
+	bool "TIM1 通道 5（内部）"
+	default n
+	depends on AT32_HAVE_IP_TIMERS_V2
+	---help---
+		启用通道 5（外部不可用）
+
+if AT32_TIM1_CHANNEL5
+
+config AT32_TIM1_CH5MODE
+	int "TIM1 通道 5 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM1_CH5OUT
+	bool "TIM1 通道 5 输出"
+	default n
+	---help---
+		启用通道 5 输出。
+
+endif # AT32_TIM1_CHANNEL5
+
+config AT32_TIM1_CHANNEL6
+	bool "TIM1 通道 6（内部）"
+	default n
+	depends on AT32_HAVE_IP_TIMERS_V2
+	---help---
+		启用通道 6（外部不可用）
+
+if AT32_TIM1_CHANNEL6
+
+config AT32_TIM1_CH6MODE
+	int "TIM1 通道 6 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM1_CH6OUT
+	bool "TIM1 通道 6 输出"
+	default n
+	---help---
+		启用通道 6 输出。
+
+endif # AT32_TIM1_CHANNEL6
+
+endif # AT32_PWM_MULTICHAN
+
+if !AT32_PWM_MULTICHAN
+
+config AT32_TIM1_CHANNEL
+	int "TIM1 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM1 以供 PWM 使用，则还需要指定定时器输出通道 {1,..,4}
+
+if AT32_TIM1_CHANNEL = 1
+
+config AT32_TIM1_CH1OUT
+	bool "TIM1 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config AT32_TIM1_CH1NOUT
+	bool "TIM1 通道 1 互补输出"
+	default n
+	---help---
+		启用通道 1 互补输出。
+
+endif # AT32_TIM1_CHANNEL = 1
+
+if AT32_TIM1_CHANNEL = 2
+
+config AT32_TIM1_CH2OUT
+	bool "TIM1 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config AT32_TIM1_CH2NOUT
+	bool "TIM1 通道 2 互补输出"
+	default n
+	---help---
+		启用通道 2 互补输出。
+
+endif # AT32_TIM1_CHANNEL = 2
+
+if AT32_TIM1_CHANNEL = 3
+
+config AT32_TIM1_CH3OUT
+	bool "TIM1 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+config AT32_TIM1_CH3NOUT
+	bool "TIM1 通道 3 互补输出"
+	default n
+	---help---
+		启用通道 3 互补输出。
+
+endif # AT32_TIM1_CHANNEL = 3
+
+if AT32_TIM1_CHANNEL = 4
+
+config AT32_TIM1_CH4OUT
+	bool "TIM1 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # AT32_TIM1_CHANNEL = 4
+
+config AT32_TIM1_CHMODE
+	int "TIM1 通道模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+endif # !AT32_PWM_MULTICHAN
+
+endif # AT32_TIM1_PWM
+
+config AT32_TIM2_PWM
+	bool "TIM2 PWM"
+	default n
+	depends on AT32_TIM2
+	select AT32_PWM
+	---help---
+		保留定时器 2 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 AT32_TIM2
+		则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if AT32_TIM2_PWM
+
+config AT32_TIM2_MODE
+	int "TIM2 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+if AT32_PWM_MULTICHAN
+
+config AT32_TIM2_CHANNEL1
+	bool "TIM2 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if AT32_TIM2_CHANNEL1
+
+config AT32_TIM2_CH1MODE
+	int "TIM2 通道 1 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM2_CH1OUT
+	bool "TIM2 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM2_CHANNEL1
+
+config AT32_TIM2_CHANNEL2
+	bool "TIM2 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if AT32_TIM2_CHANNEL2
+
+config AT32_TIM2_CH2MODE
+	int "TIM2 通道 2 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM2_CH2OUT
+	bool "TIM2 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # AT32_TIM2_CHANNEL2
+
+config AT32_TIM2_CHANNEL3
+	bool "TIM2 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if AT32_TIM2_CHANNEL3
+
+config AT32_TIM2_CH3MODE
+	int "TIM2 通道 3 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM2_CH3OUT
+	bool "TIM2 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # AT32_TIM2_CHANNEL3
+
+config AT32_TIM2_CHANNEL4
+	bool "TIM2 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if AT32_TIM2_CHANNEL4
+
+config AT32_TIM2_CH4MODE
+	int "TIM2 通道 4 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM2_CH4OUT
+	bool "TIM2 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # AT32_TIM2_CHANNEL4
+
+endif # AT32_PWM_MULTICHAN
+
+if !AT32_PWM_MULTICHAN
+
+config AT32_TIM2_CHANNEL
+	int "TIM2 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM2 以供 PWM 使用，则还需要指定定时器输出通道 {1,..,4}
+
+if AT32_TIM2_CHANNEL = 1
+
+config AT32_TIM2_CH1OUT
+	bool "TIM2 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM2_CHANNEL = 1
+
+if AT32_TIM2_CHANNEL = 2
+
+config AT32_TIM2_CH2OUT
+	bool "TIM2 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # AT32_TIM2_CHANNEL = 2
+
+if AT32_TIM2_CHANNEL = 3
+
+config AT32_TIM2_CH3OUT
+	bool "TIM2 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # AT32_TIM2_CHANNEL = 3
+
+if AT32_TIM2_CHANNEL = 4
+
+config AT32_TIM2_CH4OUT
+	bool "TIM2 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # AT32_TIM2_CHANNEL = 4
+
+config AT32_TIM2_CHMODE
+	int "TIM2 通道模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+endif # !AT32_PWM_MULTICHAN
+
+endif # AT32_TIM2_PWM
+
+config AT32_TIM3_PWM
+	bool "TIM3 PWM"
+	default n
+	depends on AT32_TIM3
+	select AT32_PWM
+	---help---
+		保留定时器 3 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 AT32_TIM3
+		则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if AT32_TIM3_PWM
+
+config AT32_TIM3_MODE
+	int "TIM3 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+if AT32_PWM_MULTICHAN
+
+config AT32_TIM3_CHANNEL1
+	bool "TIM3 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if AT32_TIM3_CHANNEL1
+
+config AT32_TIM3_CH1MODE
+	int "TIM3 通道 1 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM3_CH1OUT
+	bool "TIM3 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM3_CHANNEL1
+
+config AT32_TIM3_CHANNEL2
+	bool "TIM3 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if AT32_TIM3_CHANNEL2
+
+config AT32_TIM3_CH2MODE
+	int "TIM3 通道 2 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM3_CH2OUT
+	bool "TIM3 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # AT32_TIM3_CHANNEL2
+
+config AT32_TIM3_CHANNEL3
+	bool "TIM3 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if AT32_TIM3_CHANNEL3
+
+config AT32_TIM3_CH3MODE
+	int "TIM3 通道 3 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM3_CH3OUT
+	bool "TIM3 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # AT32_TIM3_CHANNEL3
+
+config AT32_TIM3_CHANNEL4
+	bool "TIM3 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if AT32_TIM3_CHANNEL4
+
+config AT32_TIM3_CH4MODE
+	int "TIM3 通道 4 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM3_CH4OUT
+	bool "TIM3 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # AT32_TIM3_CHANNEL4
+
+endif # AT32_PWM_MULTICHAN
+
+if !AT32_PWM_MULTICHAN
+
+config AT32_TIM3_CHANNEL
+	int "TIM3 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM3 以供 PWM 使用，则还需要指定定时器输出通道 {1,..,4}
+
+if AT32_TIM3_CHANNEL = 1
+
+config AT32_TIM3_CH1OUT
+	bool "TIM3 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM3_CHANNEL = 1
+
+if AT32_TIM3_CHANNEL = 2
+
+config AT32_TIM3_CH2OUT
+	bool "TIM3 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # AT32_TIM3_CHANNEL = 2
+
+if AT32_TIM3_CHANNEL = 3
+
+config AT32_TIM3_CH3OUT
+	bool "TIM3 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # AT32_TIM3_CHANNEL = 3
+
+if AT32_TIM3_CHANNEL = 4
+
+config AT32_TIM3_CH4OUT
+	bool "TIM3 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # AT32_TIM3_CHANNEL = 4
+
+config AT32_TIM3_CHMODE
+	int "TIM3 通道模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+endif # !AT32_PWM_MULTICHAN
+
+endif # AT32_TIM3_PWM
+
+config AT32_TIM4_PWM
+	bool "TIM4 PWM"
+	default n
+	depends on AT32_TIM4
+	select AT32_PWM
+	---help---
+		保留定时器 4 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 AT32_TIM4
+		则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if AT32_TIM4_PWM
+
+config AT32_TIM4_MODE
+	int "TIM4 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+if AT32_PWM_MULTICHAN
+
+config AT32_TIM4_CHANNEL1
+	bool "TIM4 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if AT32_TIM4_CHANNEL1
+
+config AT32_TIM4_CH1MODE
+	int "TIM4 通道 1 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM4_CH1OUT
+	bool "TIM4 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM4_CHANNEL1
+
+config AT32_TIM4_CHANNEL2
+	bool "TIM4 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if AT32_TIM4_CHANNEL2
+
+config AT32_TIM4_CH2MODE
+	int "TIM4 通道 2 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM4_CH2OUT
+	bool "TIM4 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # AT32_TIM4_CHANNEL2
+
+config AT32_TIM4_CHANNEL3
+	bool "TIM4 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if AT32_TIM4_CHANNEL3
+
+config AT32_TIM4_CH3MODE
+	int "TIM4 通道 3 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM4_CH3OUT
+	bool "TIM4 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # AT32_TIM4_CHANNEL3
+
+config AT32_TIM4_CHANNEL4
+	bool "TIM4 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if AT32_TIM4_CHANNEL4
+
+config AT32_TIM4_CH4MODE
+	int "TIM4 通道 4 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM4_CH4OUT
+	bool "TIM4 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # AT32_TIM4_CHANNEL4
+
+endif # AT32_PWM_MULTICHAN
+
+if !AT32_PWM_MULTICHAN
+
+config AT32_TIM4_CHANNEL
+	int "TIM4 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM4 以供 PWM 使用，则还需要指定定时器输出通道 {1,..,4}
+
+if AT32_TIM4_CHANNEL = 1
+
+config AT32_TIM4_CH1OUT
+	bool "TIM4 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM4_CHANNEL = 1
+
+if AT32_TIM4_CHANNEL = 2
+
+config AT32_TIM4_CH2OUT
+	bool "TIM4 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # AT32_TIM4_CHANNEL = 2
+
+if AT32_TIM4_CHANNEL = 3
+
+config AT32_TIM4_CH3OUT
+	bool "TIM4 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # AT32_TIM4_CHANNEL = 3
+
+if AT32_TIM4_CHANNEL = 4
+
+config AT32_TIM4_CH4OUT
+	bool "TIM4 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # AT32_TIM4_CHANNEL = 4
+
+config AT32_TIM4_CHMODE
+	int "TIM4 通道模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+endif # !AT32_PWM_MULTICHAN
+
+endif # AT32_TIM4_PWM
+
+config AT32_TIM5_PWM
+	bool "TIM5 PWM"
+	default n
+	depends on AT32_TIM5
+	select AT32_PWM
+	---help---
+		保留定时器 5 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 AT32_TIM5
+		则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if AT32_TIM5_PWM
+
+config AT32_TIM5_MODE
+	int "TIM5 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+if AT32_PWM_MULTICHAN
+
+config AT32_TIM5_CHANNEL1
+	bool "TIM5 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if AT32_TIM5_CHANNEL1
+
+config AT32_TIM5_CH1MODE
+	int "TIM5 通道 1 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM5_CH1OUT
+	bool "TIM5 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM5_CHANNEL1
+
+config AT32_TIM5_CHANNEL2
+	bool "TIM5 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if AT32_TIM5_CHANNEL2
+
+config AT32_TIM5_CH2MODE
+	int "TIM5 通道 2 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM5_CH2OUT
+	bool "TIM5 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # AT32_TIM5_CHANNEL2
+
+config AT32_TIM5_CHANNEL3
+	bool "TIM5 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if AT32_TIM5_CHANNEL3
+
+config AT32_TIM5_CH3MODE
+	int "TIM5 通道 3 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM5_CH3OUT
+	bool "TIM5 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # AT32_TIM5_CHANNEL3
+
+config AT32_TIM5_CHANNEL4
+	bool "TIM5 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if AT32_TIM5_CHANNEL4
+
+config AT32_TIM5_CH4MODE
+	int "TIM5 通道 4 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM5_CH4OUT
+	bool "TIM5 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # AT32_TIM5_CHANNEL4
+
+endif # AT32_PWM_MULTICHAN
+
+if !AT32_PWM_MULTICHAN
+
+config AT32_TIM5_CHANNEL
+	int "TIM5 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM5 以供 PWM 使用，则还需要指定定时器输出通道 {1,..,4}
+
+if AT32_TIM5_CHANNEL = 1
+
+config AT32_TIM5_CH1OUT
+	bool "TIM5 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM5_CHANNEL = 1
+
+if AT32_TIM5_CHANNEL = 2
+
+config AT32_TIM5_CH2OUT
+	bool "TIM5 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # AT32_TIM5_CHANNEL = 2
+
+if AT32_TIM5_CHANNEL = 3
+
+config AT32_TIM5_CH3OUT
+	bool "TIM5 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # AT32_TIM5_CHANNEL = 3
+
+if AT32_TIM5_CHANNEL = 4
+
+config AT32_TIM5_CH4OUT
+	bool "TIM5 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # AT32_TIM5_CHANNEL = 4
+
+config AT32_TIM5_CHMODE
+	int "TIM5 通道模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+endif # !AT32_PWM_MULTICHAN
+
+endif # AT32_TIM5_PWM
+
+config AT32_TIM8_PWM
+	bool "TIM8 PWM"
+	default n
+	depends on AT32_TIM8
+	select AT32_PWM
+	---help---
+		保留定时器 8 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 AT32_TIM8
+		则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if AT32_TIM8_PWM
+
+config AT32_TIM8_MODE
+	int "TIM8 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+config AT32_TIM8_LOCK
+	int "TIM8 锁定级别配置"
+	default 0
+	range 0 3
+	---help---
+		定时器 8 锁定级别配置
+
+config AT32_TIM8_DEADTIME
+	int "TIM8 初始死区时间"
+	default 0
+	range 0 255
+	---help---
+		定时器 8 初始死区时间
+
+config AT32_TIM8_TDTS
+	int "TIM8 t_DTS 分频"
+	default 0
+	range 0 2
+	---help---
+		定时器 8 死区时间和采样时钟 (t_DTS) 分频
+
+if AT32_PWM_MULTICHAN
+
+config AT32_TIM8_CHANNEL1
+	bool "TIM8 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if AT32_TIM8_CHANNEL1
+
+config AT32_TIM8_CH1MODE
+	int "TIM8 通道 1 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM8_CH1OUT
+	bool "TIM8 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config AT32_TIM8_CH1NOUT
+	bool "TIM8 通道 1 互补输出"
+	default n
+	---help---
+		启用通道 1 互补输出。
+
+endif # AT32_TIM8_CHANNEL1
+
+config AT32_TIM8_CHANNEL2
+	bool "TIM8 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if AT32_TIM8_CHANNEL2
+
+config AT32_TIM8_CH2MODE
+	int "TIM8 通道 2 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM8_CH2OUT
+	bool "TIM8 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config AT32_TIM8_CH2NOUT
+	bool "TIM8 通道 2 互补输出"
+	default n
+	---help---
+		启用通道 2 互补输出。
+
+endif # AT32_TIM8_CHANNEL2
+
+config AT32_TIM8_CHANNEL3
+	bool "TIM8 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if AT32_TIM8_CHANNEL3
+
+config AT32_TIM8_CH3MODE
+	int "TIM8 通道 3 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM8_CH3OUT
+	bool "TIM8 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+config AT32_TIM8_CH3NOUT
+	bool "TIM8 通道 3 互补输出"
+	default n
+	---help---
+		启用通道 3 互补输出。
+
+endif # AT32_TIM8_CHANNEL3
+
+config AT32_TIM8_CHANNEL4
+	bool "TIM8 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if AT32_TIM8_CHANNEL4
+
+config AT32_TIM8_CH4MODE
+	int "TIM8 通道 4 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM8_CH4OUT
+	bool "TIM8 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # AT32_TIM8_CHANNEL4
+
+config AT32_TIM8_CHANNEL5
+	bool "TIM8 通道 5（内部）"
+	default n
+	depends on AT32_HAVE_IP_TIMERS_V2
+	---help---
+		启用通道 5（外部不可用）
+
+if AT32_TIM8_CHANNEL5
+
+config AT32_TIM8_CH5MODE
+	int "TIM8 通道 5 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM8_CH5OUT
+	bool "TIM8 通道 5 输出"
+	default n
+	---help---
+		启用通道 5 输出。
+
+endif # AT32_TIM8_CHANNEL5
+
+config AT32_TIM8_CHANNEL6
+	bool "TIM8 通道 6（内部）"
+	default n
+	depends on AT32_HAVE_IP_TIMERS_V2
+	---help---
+		启用通道 6（外部不可用）
+
+if AT32_TIM8_CHANNEL6
+
+config AT32_TIM8_CH6MODE
+	int "TIM8 通道 6 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM8_CH6OUT
+	bool "TIM8 通道 6 输出"
+	default n
+	---help---
+		启用通道 6 输出。
+
+endif # AT32_TIM8_CHANNEL6
+
+endif # AT32_PWM_MULTICHAN
+
+if !AT32_PWM_MULTICHAN
+
+config AT32_TIM8_CHANNEL
+	int "TIM8 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM8 以供 PWM 使用，则还需要指定定时器输出通道 {1,..,4}
+
+if AT32_TIM8_CHANNEL = 1
+
+config AT32_TIM8_CH1OUT
+	bool "TIM8 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config AT32_TIM8_CH1NOUT
+	bool "TIM8 通道 1 互补输出"
+	default n
+	---help---
+		启用通道 1 互补输出。
+
+endif # AT32_TIM8_CHANNEL = 1
+
+if AT32_TIM8_CHANNEL = 2
+
+config AT32_TIM8_CH2OUT
+	bool "TIM8 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config AT32_TIM8_CH2NOUT
+	bool "TIM8 通道 2 互补输出"
+	default n
+	---help---
+		启用通道 2 互补输出。
+
+endif # AT32_TIM8_CHANNEL = 2
+
+if AT32_TIM8_CHANNEL = 3
+
+config AT32_TIM8_CH3OUT
+	bool "TIM8 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+config AT32_TIM8_CH3NOUT
+	bool "TIM8 通道 3 互补输出"
+	default n
+	---help---
+		启用通道 3 互补输出。
+
+endif # AT32_TIM8_CHANNEL = 3
+
+if AT32_TIM8_CHANNEL = 4
+
+config AT32_TIM8_CH4OUT
+	bool "TIM8 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # AT32_TIM8_CHANNEL = 4
+
+config AT32_TIM8_CHMODE
+	int "TIM8 通道模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+endif # !AT32_PWM_MULTICHAN
+
+endif # AT32_TIM8_PWM
+
+config AT32_TIM9_PWM
+	bool "TIM9 PWM"
+	default n
+	depends on AT32_TIM9
+	select AT32_PWM
+	---help---
+		保留定时器 9 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 AT32_TIM9
+		则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if AT32_TIM9_PWM
+
+if AT32_PWM_MULTICHAN
+
+config AT32_TIM9_CHANNEL1
+	bool "TIM9 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if AT32_TIM9_CHANNEL1
+
+config AT32_TIM9_CH1MODE
+	int "TIM9 通道 1 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM9_CH1OUT
+	bool "TIM9 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM9_CHANNEL1
+
+config AT32_TIM9_CHANNEL2
+	bool "TIM9 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if AT32_TIM9_CHANNEL2
+
+config AT32_TIM9_CH2MODE
+	int "TIM9 通道 2 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM9_CH2OUT
+	bool "TIM9 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # AT32_TIM9_CHANNEL2
+
+endif # AT32_PWM_MULTICHAN
+
+if !AT32_PWM_MULTICHAN
+
+config AT32_TIM9_CHANNEL
+	int "TIM9 PWM 输出通道"
+	default 1
+	range 1 2
+	---help---
+		如果启用了 TIM9 以供 PWM 使用，则还需要指定定时器输出通道 {1,2}
+
+if AT32_TIM9_CHANNEL = 1
+
+config AT32_TIM9_CH1OUT
+	bool "TIM9 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM9_CHANNEL = 1
+
+if AT32_TIM9_CHANNEL = 2
+
+config AT32_TIM9_CH2OUT
+	bool "TIM9 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # AT32_TIM9_CHANNEL = 2
+
+config AT32_TIM9_CHMODE
+	int "TIM9 通道模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+endif # !AT32_PWM_MULTICHAN
+
+endif # AT32_TIM9_PWM
+
+config AT32_TIM10_PWM
+	bool "TIM10 PWM"
+	default n
+	depends on AT32_TIM10
+	select AT32_PWM
+	---help---
+		保留定时器 10 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 AT32_TIM10
+		则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if AT32_TIM10_PWM
+
+if AT32_PWM_MULTICHAN
+
+config AT32_TIM10_CHANNEL1
+	bool "TIM10 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if AT32_TIM10_CHANNEL1
+
+config AT32_TIM10_CH1MODE
+	int "TIM10 通道 1 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM10_CH1OUT
+	bool "TIM10 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM10_CHANNEL1
+
+endif # AT32_PWM_MULTICHAN
+
+if !AT32_PWM_MULTICHAN
+
+config AT32_TIM10_CHANNEL
+	int "TIM10 PWM 输出通道"
+	default 1
+	range 1 1
+	---help---
+		如果启用了 TIM10 以供 PWM 使用，则还需要指定定时器输出通道 {1}
+
+if AT32_TIM10_CHANNEL = 1
+
+config AT32_TIM10_CH1OUT
+	bool "TIM10 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM10_CHANNEL = 1
+
+config AT32_TIM10_CHMODE
+	int "TIM10 通道模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+endif # !AT32_PWM_MULTICHAN
+
+endif # AT32_TIM10_PWM
+
+config AT32_TIM11_PWM
+	bool "TIM11 PWM"
+	default n
+	depends on AT32_TIM11
+	select AT32_PWM
+	---help---
+		保留定时器 11 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 AT32_TIM11
+		则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if AT32_TIM11_PWM
+
+if AT32_PWM_MULTICHAN
+
+config AT32_TIM11_CHANNEL1
+	bool "TIM11 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if AT32_TIM11_CHANNEL1
+
+config AT32_TIM11_CH1MODE
+	int "TIM11 通道 1 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM11_CH1OUT
+	bool "TIM11 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM11_CHANNEL1
+
+endif # AT32_PWM_MULTICHAN
+
+if !AT32_PWM_MULTICHAN
+
+config AT32_TIM11_CHANNEL
+	int "TIM11 PWM 输出通道"
+	default 1
+	range 1 1
+	---help---
+		如果启用了 TIM11 以供 PWM 使用，则还需要指定定时器输出通道 {1}
+
+if AT32_TIM11_CHANNEL = 1
+
+config AT32_TIM11_CH1OUT
+	bool "TIM11 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM11_CHANNEL = 1
+
+config AT32_TIM11_CHMODE
+	int "TIM11 通道模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+endif # !AT32_PWM_MULTICHAN
+
+endif # AT32_TIM11_PWM
+
+config AT32_TIM12_PWM
+	bool "TIM12 PWM"
+	default n
+	depends on AT32_TIM12
+	select AT32_PWM
+	---help---
+		保留定时器 12 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 AT32_TIM12
+		则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if AT32_TIM12_PWM
+
+if AT32_PWM_MULTICHAN
+
+config AT32_TIM12_CHANNEL1
+	bool "TIM12 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if AT32_TIM12_CHANNEL1
+
+config AT32_TIM12_CH1MODE
+	int "TIM12 通道 1 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM12_CH1OUT
+	bool "TIM12 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM12_CHANNEL1
+
+config AT32_TIM12_CHANNEL2
+	bool "TIM12 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if AT32_TIM12_CHANNEL2
+
+config AT32_TIM12_CH2MODE
+	int "TIM12 通道 2 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM12_CH2OUT
+	bool "TIM12 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # AT32_TIM12_CHANNEL2
+
+endif # AT32_PWM_MULTICHAN
+
+if !AT32_PWM_MULTICHAN
+
+config AT32_TIM12_CHANNEL
+	int "TIM12 PWM 输出通道"
+	default 1
+	range 1 2
+	---help---
+		如果启用了 TIM12 以供 PWM 使用，则还需要指定定时器输出通道 {1,2}
+
+if AT32_TIM12_CHANNEL = 1
+
+config AT32_TIM12_CH1OUT
+	bool "TIM12 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM12_CHANNEL = 1
+
+if AT32_TIM12_CHANNEL = 2
+
+config AT32_TIM12_CH2OUT
+	bool "TIM12 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # AT32_TIM12_CHANNEL = 2
+
+config AT32_TIM12_CHMODE
+	int "TIM12 通道模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+endif # !AT32_PWM_MULTICHAN
+
+endif # AT32_TIM12_PWM
+
+config AT32_TIM13_PWM
+	bool "TIM13 PWM"
+	default n
+	depends on AT32_TIM13
+	select AT32_PWM
+	---help---
+		保留定时器 13 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 AT32_TIM13
+		则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if AT32_TIM13_PWM
+
+if AT32_PWM_MULTICHAN
+
+config AT32_TIM13_CHANNEL1
+	bool "TIM13 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if AT32_TIM13_CHANNEL1
+
+config AT32_TIM13_CH1MODE
+	int "TIM13 通道 1 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM13_CH1OUT
+	bool "TIM13 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM13_CHANNEL1
+
+endif # AT32_PWM_MULTICHAN
+
+if !AT32_PWM_MULTICHAN
+
+config AT32_TIM13_CHANNEL
+	int "TIM13 PWM 输出通道"
+	default 1
+	range 1 1
+	---help---
+		如果启用了 TIM13 以供 PWM 使用，则还需要指定定时器输出通道 {1}
+
+if AT32_TIM13_CHANNEL = 1
+
+config AT32_TIM13_CH1OUT
+	bool "TIM13 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM13_CHANNEL = 1
+
+config AT32_TIM13_CHMODE
+	int "TIM13 通道模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+endif # !AT32_PWM_MULTICHAN
+
+endif # AT32_TIM13_PWM
+
+config AT32_TIM14_PWM
+	bool "TIM14 PWM"
+	default n
+	depends on AT32_TIM14
+	select AT32_PWM
+	---help---
+		保留定时器 14 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 AT32_TIM14
+		则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if AT32_TIM14_PWM
+
+if AT32_PWM_MULTICHAN
+
+config AT32_TIM14_CHANNEL1
+	bool "TIM14 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if AT32_TIM14_CHANNEL1
+
+config AT32_TIM14_CH1MODE
+	int "TIM14 通道 1 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM14_CH1OUT
+	bool "TIM14 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM14_CHANNEL1
+
+endif # AT32_PWM_MULTICHAN
+
+if !AT32_PWM_MULTICHAN
+
+config AT32_TIM14_CHANNEL
+	int "TIM14 PWM 输出通道"
+	default 1
+	range 1 1
+	---help---
+		如果启用了 TIM14 以供 PWM 使用，则还需要指定定时器输出通道 {1}
+
+if AT32_TIM14_CHANNEL = 1
+
+config AT32_TIM14_CH1OUT
+	bool "TIM14 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM14_CHANNEL = 1
+
+config AT32_TIM14_CHMODE
+	int "TIM14 通道模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+endif # !AT32_PWM_MULTICHAN
+
+endif # AT32_TIM14_PWM
+
+config AT32_TIM15_PWM
+	bool "TIM15 PWM"
+	default n
+	depends on AT32_TIM15
+	select AT32_PWM
+	---help---
+		保留定时器 15 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 AT32_TIM15
+		则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if AT32_TIM15_PWM
+
+config AT32_TIM15_LOCK
+	int "TIM15 锁定级别配置"
+	default 0
+	range 0 3
+	---help---
+		定时器 15 锁定级别配置
+
+config AT32_TIM15_TDTS
+	int "TIM15 t_DTS 分频"
+	default 0
+	range 0 2
+	---help---
+		定时器 15 死区时间和采样时钟 (t_DTS) 分频
+
+config AT32_TIM15_DEADTIME
+	int "TIM15 初始死区时间"
+	default 0
+	range 0 255
+	---help---
+		定时器 15 初始死区时间
+
+if AT32_PWM_MULTICHAN
+
+config AT32_TIM15_CHANNEL1
+	bool "TIM15 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if AT32_TIM15_CHANNEL1
+
+config AT32_TIM15_CH1MODE
+	int "TIM15 通道 1 模式"
+	default 6
+	range 0 9 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM15_CH1OUT
+	bool "TIM15 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config AT32_TIM15_CH1NOUT
+	bool "TIM15 通道 1 互补输出"
+	default n
+	---help---
+		启用通道 1 互补输出。
+
+endif # AT32_TIM15_CHANNEL1
+
+config AT32_TIM15_CHANNEL2
+	bool "TIM15 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if AT32_TIM15_CHANNEL2
+
+config AT32_TIM15_CH2MODE
+	int "TIM15 通道 2 模式"
+	default 6
+	range 0 9 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM15_CH2OUT
+	bool "TIM15 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # AT32_TIM15_CHANNEL2
+
+endif # AT32_PWM_MULTICHAN
+
+if !AT32_PWM_MULTICHAN
+
+config AT32_TIM15_CHANNEL
+	int "TIM15 PWM 输出通道"
+	default 1
+	range 1 2
+	---help---
+		如果启用了 TIM15 以供 PWM 使用，则还需要指定定时器输出通道 {1,2}
+
+if AT32_TIM15_CHANNEL = 1
+
+config AT32_TIM15_CH1OUT
+	bool "TIM15 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config AT32_TIM15_CH1NOUT
+	bool "TIM15 通道 1 互补输出"
+	default n
+	---help---
+		启用通道 1 互补输出。
+
+endif # AT32_TIM15_CHANNEL = 1
+
+if AT32_TIM15_CHANNEL = 2
+
+config AT32_TIM15_CH2OUT
+	bool "TIM15 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config AT32_TIM15_CH2NOUT
+	bool "TIM15 通道 2 互补输出"
+	default n
+	---help---
+		启用通道 2 互补输出。
+
+endif # AT32_TIM15_CHANNEL = 2
+
+config AT32_TIM15_CHMODE
+	int "TIM15 通道模式"
+	default 6
+	range 0 9 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+endif # !AT32_PWM_MULTICHAN
+
+endif # AT32_TIM15_PWM
+
+config AT32_TIM16_PWM
+	bool "TIM16 PWM"
+	default n
+	depends on AT32_TIM16
+	select AT32_PWM
+	---help---
+		保留定时器 16 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 AT32_TIM16
+		则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if AT32_TIM16_PWM
+
+config AT32_TIM16_LOCK
+	int "TIM16 锁定级别配置"
+	default 0
+	range 0 3
+	---help---
+		定时器 16 锁定级别配置
+
+config AT32_TIM16_TDTS
+	int "TIM16 t_DTS 分频"
+	default 0
+	range 0 2
+	---help---
+		定时器 16 死区时间和采样时钟 (t_DTS) 分频
+
+config AT32_TIM16_DEADTIME
+	int "TIM16 初始死区时间"
+	default 0
+	range 0 255
+	---help---
+		定时器 16 初始死区时间
+
+if AT32_PWM_MULTICHAN
+
+config AT32_TIM16_CHANNEL1
+	bool "TIM16 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if AT32_TIM16_CHANNEL1
+
+config AT32_TIM16_CH1MODE
+	int "TIM16 通道 1 模式"
+	default 6
+	range 0 7
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM16_CH1OUT
+	bool "TIM16 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM16_CHANNEL1
+
+endif # AT32_PWM_MULTICHAN
+
+if !AT32_PWM_MULTICHAN
+
+config AT32_TIM16_CHANNEL
+	int "TIM16 PWM 输出通道"
+	default 1
+	range 1 1
+	---help---
+		如果启用了 TIM16 以供 PWM 使用，则还需要指定定时器输出通道 {1}
+
+if AT32_TIM16_CHANNEL = 1
+
+config AT32_TIM16_CH1OUT
+	bool "TIM16 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM16_CHANNEL = 1
+
+config AT32_TIM16_CHMODE
+	int "TIM16 通道模式"
+	default 6
+	range 0 7
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+endif # !AT32_PWM_MULTICHAN
+
+endif # AT32_TIM16_PWM
+
+config AT32_TIM17_PWM
+	bool "TIM17 PWM"
+	default n
+	depends on AT32_TIM17
+	select AT32_PWM
+	---help---
+		保留定时器 17 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 AT32_TIM17
+		则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if AT32_TIM17_PWM
+
+config AT32_TIM17_LOCK
+	int "TIM17 锁定级别配置"
+	default 0
+	range 0 3
+	---help---
+		定时器 17 锁定级别配置
+
+config AT32_TIM17_TDTS
+	int "TIM17 t_DTS 分频"
+	default 0
+	range 0 2
+	---help---
+		定时器 17 死区时间和采样时钟 (t_DTS) 分频
+
+config AT32_TIM17_DEADTIME
+	int "TIM17 初始死区时间"
+	default 0
+	range 0 255
+	---help---
+		定时器 17 初始死区时间
+
+if AT32_PWM_MULTICHAN
+
+config AT32_TIM17_CHANNEL1
+	bool "TIM17 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if AT32_TIM17_CHANNEL1
+
+config AT32_TIM17_CH1MODE
+	int "TIM17 通道 1 模式"
+	default 6
+	range 0 7
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM17_CH1OUT
+	bool "TIM17 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM17_CHANNEL1
+
+endif # AT32_PWM_MULTICHAN
+
+if !AT32_PWM_MULTICHAN
+
+config AT32_TIM17_CHANNEL
+	int "TIM17 PWM 输出通道"
+	default 1
+	range 1 1
+	---help---
+		如果启用了 TIM17 以供 PWM 使用，则还需要指定定时器输出通道 {1}
+
+if AT32_TIM17_CHANNEL = 1
+
+config AT32_TIM17_CH1OUT
+	bool "TIM17 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # AT32_TIM17_CHANNEL = 1
+
+config AT32_TIM17_CHMODE
+	int "TIM17 通道模式"
+	default 6
+	range 0 7
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+endif # !AT32_PWM_MULTICHAN
+
+endif # AT32_TIM17_PWM
+
+config AT32_TIM20_PWM
+	bool "TIM20 PWM"
+	default n
+	depends on AT32_TIM20
+	select AT32_PWM
+	---help---
+		保留定时器 20 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 AT32_TIM20
+		则还可以定义以下内容以指示定时器用于脉冲输出调制。
+
+if AT32_TIM20_PWM
+
+config AT32_TIM20_MODE
+	int "TIM20 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+config AT32_TIM20_LOCK
+	int "TIM20 锁定级别配置"
+	default 0
+	range 0 3
+	---help---
+		定时器 1 锁定级别配置
+
+config AT32_TIM20_TDTS
+	int "TIM20 t_DTS 分频"
+	default 0
+	range 0 2
+	---help---
+		定时器 1 死区时间和采样时钟 (t_DTS) 分频
+
+config AT32_TIM20_DEADTIME
+	int "TIM20 初始死区时间"
+	default 0
+	range 0 255
+	---help---
+		定时器 1 初始死区时间
+
+if AT32_PWM_MULTICHAN
+
+config AT32_TIM20_CHANNEL1
+	bool "TIM20 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if AT32_TIM20_CHANNEL1
+
+config AT32_TIM20_CH1MODE
+	int "TIM20 通道 1 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM20_CH1OUT
+	bool "TIM20 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config AT32_TIM20_CH1NOUT
+	bool "TIM20 通道 1 互补输出"
+	default n
+	---help---
+		启用通道 1 互补输出。
+
+endif # AT32_TIM20_CHANNEL1
+
+config AT32_TIM20_CHANNEL2
+	bool "TIM20 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if AT32_TIM20_CHANNEL2
+
+config AT32_TIM20_CH2MODE
+	int "TIM20 通道 2 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM20_CH2OUT
+	bool "TIM20 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config AT32_TIM20_CH2NOUT
+	bool "TIM20 通道 2 互补输出"
+	default n
+	---help---
+		启用通道 2 互补输出。
+
+endif # AT32_TIM20_CHANNEL2
+
+config AT32_TIM20_CHANNEL3
+	bool "TIM20 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if AT32_TIM20_CHANNEL3
+
+config AT32_TIM20_CH3MODE
+	int "TIM20 通道 3 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM20_CH3OUT
+	bool "TIM20 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+config AT32_TIM20_CH3NOUT
+	bool "TIM20 通道 3 互补输出"
+	default n
+	---help---
+		启用通道 3 互补输出。
+
+endif # AT32_TIM20_CHANNEL3
+
+config AT32_TIM20_CHANNEL4
+	bool "TIM20 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if AT32_TIM20_CHANNEL4
+
+config AT32_TIM20_CH4MODE
+	int "TIM20 通道 4 模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM20_CH4OUT
+	bool "TIM20 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # AT32_TIM20_CHANNEL4
+
+config AT32_TIM20_CHANNEL5
+	bool "TIM20 通道 5（内部）"
+	default n
+	depends on AT32_HAVE_IP_TIMERS_V2
+	---help---
+		启用通道 5（外部不可用）
+
+if AT32_TIM20_CHANNEL5
+
+config AT32_TIM20_CH5MODE
+	int "TIM20 通道 5 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM20_CH5OUT
+	bool "TIM20 通道 5 输出"
+	default n
+	---help---
+		启用通道 5 输出。
+
+endif # AT32_TIM20_CHANNEL5
+
+config AT32_TIM20_CHANNEL6
+	bool "TIM20 通道 6（内部）"
+	default n
+	depends on AT32_HAVE_IP_TIMERS_V2
+	---help---
+		启用通道 6（外部不可用）
+
+if AT32_TIM20_CHANNEL6
+
+config AT32_TIM20_CH6MODE
+	int "TIM20 通道 6 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+config AT32_TIM20_CH6OUT
+	bool "TIM20 通道 6 输出"
+	default n
+	---help---
+		启用通道 6 输出。
+
+endif # AT32_TIM20_CHANNEL6
+
+endif # AT32_PWM_MULTICHAN
+
+if !AT32_PWM_MULTICHAN
+
+config AT32_TIM20_CHANNEL
+	int "TIM20 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM20 以供 PWM 使用，则还需要指定定时器输出通道 {1,..,4}
+
+if AT32_TIM20_CHANNEL = 1
+
+config AT32_TIM20_CH1OUT
+	bool "TIM20 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config AT32_TIM20_CH1NOUT
+	bool "TIM20 通道 1 互补输出"
+	default n
+	---help---
+		启用通道 1 互补输出。
+
+endif # AT32_TIM20_CHANNEL = 1
+
+if AT32_TIM20_CHANNEL = 2
+
+config AT32_TIM20_CH2OUT
+	bool "TIM20 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config AT32_TIM20_CH2NOUT
+	bool "TIM20 通道 2 互补输出"
+	default n
+	---help---
+		启用通道 2 互补输出。
+
+endif # AT32_TIM20_CHANNEL = 2
+
+if AT32_TIM20_CHANNEL = 3
+
+config AT32_TIM20_CH3OUT
+	bool "TIM20 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+config AT32_TIM20_CH3NOUT
+	bool "TIM20 通道 3 互补输出"
+	default n
+	---help---
+		启用通道 3 互补输出。
+
+endif # AT32_TIM20_CHANNEL = 3
+
+if AT32_TIM20_CHANNEL = 4
+
+config AT32_TIM20_CH4OUT
+	bool "TIM20 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # AT32_TIM20_CHANNEL = 4
+
+config AT32_TIM20_CHMODE
+	int "TIM20 通道模式"
+	default 6
+	range 0 11 if AT32_HAVE_IP_TIMERS_V2
+	range 0 7 if !AT32_HAVE_IP_TIMERS_V2
+	---help---
+		指定通道模式。请参阅 at32_pwm.h 中的 enum at32_pwm_chanmode_e。
+
+endif # !AT32_PWM_MULTICHAN
+
+endif # AT32_TIM20_PWM
+
+config AT32_PWM_MULTICHAN
+	bool "PWM 多输出通道"
+	default n
+	depends on AT32_PWM
+	select ARCH_HAVE_PWM_MULTICHAN
+	---help---
+		指定 PWM 驱动程序支持每个定时器的多个输出通道。
+
+config AT32_PWM_TRGO
+	bool "TIM PWM TRGO 支持"
+	default n
+	depends on AT32_PWM
+	---help---
+		启用 PWM 驱动程序的 TRGO 支持
+
+config AT32_TIM1_ADC
+	bool "TIM1 ADC"
+	default n
+	depends on AT32_TIM1 && AT32_ADC
+	---help---
+		保留定时器 1 供 ADC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM1
+		则还可以定义以下内容以指示定时器用于 ADC 转换。请注意，ADC 使用
+		需要两个定义：不仅需要分配定时器
+		供 ADC 使用，但还需要配置分配给哪个 ADC 通道。
+
+choice
+	prompt "选择 TIM1 ADC 通道"
+	default AT32_TIM1_ADC1
+	depends on AT32_TIM1_ADC
+
+config AT32_TIM1_ADC1
+	bool "TIM1 ADC 通道 1"
+	depends on AT32_ADC1
+	select AT32_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM1 以触发 ADC1
+
+config AT32_TIM1_ADC2
+	bool "TIM1 ADC 通道 2"
+	depends on AT32_ADC2
+	select AT32_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM1 以触发 ADC2
+
+config AT32_TIM1_ADC3
+	bool "TIM1 ADC 通道 3"
+	depends on AT32_ADC3
+	select AT32_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM1 以触发 ADC3
+
+endchoice
+
+config AT32_TIM2_ADC
+	bool "TIM2 ADC"
+	default n
+	depends on AT32_TIM2 && AT32_ADC
+	---help---
+		保留定时器 1 供 ADC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM2
+		则还可以定义以下内容以指示定时器用于 ADC 转换。请注意，ADC 使用
+		需要两个定义：不仅需要分配定时器
+		供 ADC 使用，但还需要配置分配给哪个 ADC 通道。
+
+choice
+	prompt "选择 TIM2 ADC 通道"
+	default AT32_TIM2_ADC1
+	depends on AT32_TIM2_ADC
+
+config AT32_TIM2_ADC1
+	bool "TIM2 ADC 通道 1"
+	depends on AT32_ADC1
+	select AT32_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM2 以触发 ADC1
+
+config AT32_TIM2_ADC2
+	bool "TIM2 ADC 通道 2"
+	depends on AT32_ADC2
+	select AT32_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM2 以触发 ADC2
+
+config AT32_TIM2_ADC3
+	bool "TIM2 ADC 通道 3"
+	depends on AT32_ADC3
+	select AT32_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM2 以触发 ADC3
+
+endchoice
+
+config AT32_TIM3_ADC
+	bool "TIM3 ADC"
+	default n
+	depends on AT32_TIM3 && AT32_ADC
+	---help---
+		保留定时器 1 供 ADC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM3
+		则还可以定义以下内容以指示定时器用于 ADC 转换。请注意，ADC 使用
+		需要两个定义：不仅需要分配定时器
+		供 ADC 使用，但还需要配置分配给哪个 ADC 通道。
+
+choice
+	prompt "选择 TIM3 ADC 通道"
+	default AT32_TIM3_ADC1
+	depends on AT32_TIM3_ADC
+
+config AT32_TIM3_ADC1
+	bool "TIM3 ADC 通道 1"
+	depends on AT32_ADC1
+	select AT32_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM3 以触发 ADC1
+
+config AT32_TIM3_ADC2
+	bool "TIM3 ADC 通道 2"
+	depends on AT32_ADC2
+	select AT32_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM3 以触发 ADC2
+
+config AT32_TIM3_ADC3
+	bool "TIM3 ADC 通道 3"
+	depends on AT32_ADC3
+	select AT32_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM3 以触发 ADC3
+
+endchoice
+
+config AT32_TIM4_ADC
+	bool "TIM4 ADC"
+	default n
+	depends on AT32_TIM4 && AT32_ADC
+	---help---
+		保留定时器 1 供 ADC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM4
+		则还可以定义以下内容以指示定时器用于 ADC 转换。请注意，ADC 使用
+		需要两个定义：不仅需要分配定时器
+		供 ADC 使用，但还需要配置分配给哪个 ADC 通道。
+
+choice
+	prompt "选择 TIM4 ADC 通道"
+	default AT32_TIM4_ADC1
+	depends on AT32_TIM4_ADC
+
+config AT32_TIM4_ADC1
+	bool "TIM4 ADC 通道 1"
+	depends on AT32_ADC1
+	select AT32_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM4 以触发 ADC1
+
+config AT32_TIM4_ADC2
+	bool "TIM4 ADC 通道 2"
+	depends on AT32_ADC2
+	select AT32_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM4 以触发 ADC2
+
+config AT32_TIM4_ADC3
+	bool "TIM4 ADC 通道 3"
+	depends on AT32_ADC3
+	select AT32_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM4 以触发 ADC3
+
+endchoice
+
+config AT32_TIM5_ADC
+	bool "TIM5 ADC"
+	default n
+	depends on AT32_TIM5 && AT32_ADC
+	---help---
+		保留定时器 1 供 ADC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM5
+		则还可以定义以下内容以指示定时器用于 ADC 转换。请注意，ADC 使用
+		需要两个定义：不仅需要分配定时器
+		供 ADC 使用，但还需要配置分配给哪个 ADC 通道。
+
+choice
+	prompt "选择 TIM5 ADC 通道"
+	default AT32_TIM5_ADC1
+	depends on AT32_TIM5_ADC
+
+config AT32_TIM5_ADC1
+	bool "TIM5 ADC 通道 1"
+	depends on AT32_ADC1
+	select AT32_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM5 以触发 ADC1
+
+config AT32_TIM5_ADC2
+	bool "TIM5 ADC 通道 2"
+	depends on AT32_ADC2
+	select AT32_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM5 以触发 ADC2
+
+config AT32_TIM5_ADC3
+	bool "TIM5 ADC 通道 3"
+	depends on AT32_ADC3
+	select AT32_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM5 以触发 ADC3
+
+endchoice
+
+config AT32_TIM8_ADC
+	bool "TIM8 ADC"
+	default n
+	depends on AT32_TIM8 && AT32_ADC
+	---help---
+		保留定时器 1 供 ADC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM8
+		则还可以定义以下内容以指示定时器用于 ADC 转换。请注意，ADC 使用
+		需要两个定义：不仅需要分配定时器
+		供 ADC 使用，但还需要配置分配给哪个 ADC 通道。
+
+choice
+	prompt "选择 TIM8 ADC 通道"
+	default AT32_TIM8_ADC1
+	depends on AT32_TIM8_ADC
+
+config AT32_TIM8_ADC1
+	bool "TIM8 ADC 通道 1"
+	depends on AT32_ADC1
+	select AT32_HAVE_ADC1_TIMER
+	---help---
+		 保留 TIM8 以触发 ADC1
+
+config AT32_TIM8_ADC2
+	bool "TIM8 ADC 通道 2"
+	depends on AT32_ADC2
+	select AT32_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM8 以触发 ADC2
+
+config AT32_TIM8_ADC3
+	bool "TIM8 ADC 通道 3"
+	depends on AT32_ADC3
+	select AT32_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM8 以触发 ADC3
+
+endchoice
+
+config AT32_HAVE_ADC1_TIMER
+	bool
+
+config AT32_HAVE_ADC2_TIMER
+	bool
+
+config AT32_HAVE_ADC3_TIMER
+	bool
+
+config AT32_HAVE_ADC4_TIMER
+	bool
+
+config AT32_HAVE_ADC5_TIMER
+	bool
+
+config AT32_ADC1_SAMPLE_FREQUENCY
+	int "ADC1 采样频率"
+	default 100
+	depends on AT32_HAVE_ADC1_TIMER
+	---help---
+		ADC1 采样频率。默认值：100Hz
+
+config AT32_ADC1_TIMTRIG
+	int "ADC1 定时器触发"
+	default 0
+	range 0 4
+	depends on AT32_HAVE_ADC1_TIMER
+	---help---
+		值 0:CC1 1:CC2 2:CC3 3:CC4 4:TRGO
+
+config AT32_ADC2_SAMPLE_FREQUENCY
+	int "ADC2 采样频率"
+	default 100
+	depends on AT32_HAVE_ADC2_TIMER
+	---help---
+		ADC2 采样频率。默认值：100Hz
+
+config AT32_ADC2_TIMTRIG
+	int "ADC2 定时器触发"
+	default 0
+	range 0 4
+	depends on AT32_HAVE_ADC2_TIMER
+	---help---
+		值 0:CC1 1:CC2 2:CC3 3:CC4 4:TRGO
+
+config AT32_ADC3_SAMPLE_FREQUENCY
+	int "ADC3 采样频率"
+	default 100
+	depends on AT32_HAVE_ADC3_TIMER
+	---help---
+		ADC3 采样频率。默认值：100Hz
+
+config AT32_ADC3_TIMTRIG
+	int "ADC3 定时器触发"
+	default 0
+	range 0 4
+	depends on AT32_HAVE_ADC3_TIMER
+	---help---
+		值 0:CC1 1:CC2 2:CC3 3:CC4 4:TRGO
+
+config AT32_TIM1_DAC
+	bool "TIM1 DAC"
+	default n
+	depends on AT32_TIM1 && AT32_DAC
+	---help---
+		保留定时器 1 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM1
+		则还可以定义以下内容以指示定时器用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置分配给哪个 DAC 通道。
+
+choice
+	prompt "选择 TIM1 DAC 通道"
+	default AT32_TIM1_DAC1
+	depends on AT32_TIM1_DAC
+
+config AT32_TIM1_DAC1
+	bool "TIM1 DAC 通道 1"
+	---help---
+		保留 TIM1 以触发 DAC1
+
+config AT32_TIM1_DAC2
+	bool "TIM1 DAC 通道 2"
+	---help---
+		保留 TIM1 以触发 DAC2
+
+endchoice
+
+config AT32_TIM2_DAC
+	bool "TIM2 DAC"
+	default n
+	depends on AT32_TIM2 && AT32_DAC
+	---help---
+		保留定时器 2 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM2
+		则还可以定义以下内容以指示定时器用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置分配给哪个 DAC 通道。
+
+choice
+	prompt "选择 TIM2 DAC 通道"
+	default AT32_TIM2_DAC1
+	depends on AT32_TIM2_DAC
+
+config AT32_TIM2_DAC1
+	bool "TIM2 DAC 通道 1"
+	---help---
+		保留 TIM2 以触发 DAC1
+
+config AT32_TIM2_DAC2
+	bool "TIM2 DAC 通道 2"
+	---help---
+		保留 TIM2 以触发 DAC2
+
+endchoice
+
+config AT32_TIM3_DAC
+	bool "TIM3 DAC"
+	default n
+	depends on AT32_TIM3 && AT32_DAC
+	---help---
+		保留定时器 3 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM3
+		则还可以定义以下内容以指示定时器用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置分配给哪个 DAC 通道。
+
+choice
+	prompt "选择 TIM3 DAC 通道"
+	default AT32_TIM3_DAC1
+	depends on AT32_TIM3_DAC
+
+config AT32_TIM3_DAC1
+	bool "TIM3 DAC 通道 1"
+	---help---
+		保留 TIM3 以触发 DAC1
+
+config AT32_TIM3_DAC2
+	bool "TIM3 DAC 通道 2"
+	---help---
+		保留 TIM3 以触发 DAC2
+
+endchoice
+
+config AT32_TIM4_DAC
+	bool "TIM4 DAC"
+	default n
+	depends on AT32_TIM4 && AT32_DAC
+	---help---
+		保留定时器 4 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM4
+		则还可以定义以下内容以指示定时器用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置分配给哪个 DAC 通道。
+
+choice
+	prompt "选择 TIM4 DAC 通道"
+	default AT32_TIM4_DAC1
+	depends on AT32_TIM4_DAC
+
+config AT32_TIM4_DAC1
+	bool "TIM4 DAC 通道 1"
+	---help---
+		保留 TIM4 以触发 DAC1
+
+config AT32_TIM4_DAC2
+	bool "TIM4 DAC 通道 2"
+	---help---
+		保留 TIM4 以触发 DAC2
+
+endchoice
+
+config AT32_TIM5_DAC
+	bool "TIM5 DAC"
+	default n
+	depends on AT32_TIM5 && AT32_DAC
+	---help---
+		保留定时器 5 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM5
+		则还可以定义以下内容以指示定时器用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置分配给哪个 DAC 通道。
+
+choice
+	prompt "选择 TIM5 DAC 通道"
+	default AT32_TIM5_DAC1
+	depends on AT32_TIM5_DAC
+
+config AT32_TIM5_DAC1
+	bool "TIM5 DAC 通道 1"
+	---help---
+		保留 TIM5 以触发 DAC1
+
+config AT32_TIM5_DAC2
+	bool "TIM5 DAC 通道 2"
+	---help---
+		保留 TIM5 以触发 DAC2
+
+endchoice
+
+config AT32_TIM6_DAC
+	bool "TIM6 DAC"
+	default n
+	depends on AT32_TIM6 && AT32_DAC
+	---help---
+		保留定时器 6 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM6
+		则还可以定义以下内容以指示定时器用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置分配给哪个 DAC 通道。
+
+choice
+	prompt "选择 TIM6 DAC 通道"
+	default AT32_TIM6_DAC1
+	depends on AT32_TIM6_DAC
+
+config AT32_TIM6_DAC1
+	bool "TIM6 DAC 通道 1"
+	---help---
+		保留 TIM6 以触发 DAC1
+
+config AT32_TIM6_DAC2
+	bool "TIM6 DAC 通道 2"
+	---help---
+		保留 TIM6 以触发 DAC2
+
+endchoice
+
+config AT32_TIM7_DAC
+	bool "TIM7 DAC"
+	default n
+	depends on AT32_TIM7 && AT32_DAC
+	---help---
+		保留定时器 7 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM7
+		则还可以定义以下内容以指示定时器用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置分配给哪个 DAC 通道。
+
+choice
+	prompt "选择 TIM7 DAC 通道"
+	default AT32_TIM7_DAC1
+	depends on AT32_TIM7_DAC
+
+config AT32_TIM7_DAC1
+	bool "TIM7 DAC 通道 1"
+	---help---
+		保留 TIM7 以触发 DAC1
+
+config AT32_TIM7_DAC2
+	bool "TIM7 DAC 通道 2"
+	---help---
+		保留 TIM7 以触发 DAC2
+
+endchoice
+
+config AT32_TIM8_DAC
+	bool "TIM8 DAC"
+	default n
+	depends on AT32_TIM8 && AT32_DAC
+	---help---
+		保留定时器 8 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM8
+		则还可以定义以下内容以指示定时器用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置分配给哪个 DAC 通道。
+
+choice
+	prompt "选择 TIM8 DAC 通道"
+	default AT32_TIM8_DAC1
+	depends on AT32_TIM8_DAC
+
+config AT32_TIM8_DAC1
+	bool "TIM8 DAC 通道 1"
+	---help---
+		保留 TIM8 以触发 DAC1
+
+config AT32_TIM8_DAC2
+	bool "TIM8 DAC 通道 2"
+	---help---
+		保留 TIM8 以触发 DAC2
+
+endchoice
+
+config AT32_TIM9_DAC
+	bool "TIM9 DAC"
+	default n
+	depends on AT32_TIM9 && AT32_DAC
+	---help---
+		保留定时器 9 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM9
+		则还可以定义以下内容以指示定时器用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置分配给哪个 DAC 通道。
+
+choice
+	prompt "选择 TIM9 DAC 通道"
+	default AT32_TIM9_DAC1
+	depends on AT32_TIM9_DAC
+
+config AT32_TIM9_DAC1
+	bool "TIM9 DAC 通道 1"
+	---help---
+		保留 TIM9 以触发 DAC1
+
+config AT32_TIM9_DAC2
+	bool "TIM9 DAC 通道 2"
+	---help---
+		保留 TIM9 以触发 DAC2
+
+endchoice
+
+config AT32_TIM10_DAC
+	bool "TIM10 DAC"
+	default n
+	depends on AT32_TIM10 && AT32_DAC
+	---help---
+		保留定时器 10 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM10
+		则还可以定义以下内容以指示定时器用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置分配给哪个 DAC 通道。
+
+choice
+	prompt "选择 TIM10 DAC 通道"
+	default AT32_TIM10_DAC1
+	depends on AT32_TIM10_DAC
+
+config AT32_TIM10_DAC1
+	bool "TIM10 DAC 通道 1"
+	---help---
+		保留 TIM10 以触发 DAC1
+
+config AT32_TIM10_DAC2
+	bool "TIM10 DAC 通道 2"
+	---help---
+		保留 TIM10 以触发 DAC2
+
+endchoice
+
+config AT32_TIM11_DAC
+	bool "TIM11 DAC"
+	default n
+	depends on AT32_TIM11 && AT32_DAC
+	---help---
+		保留定时器 11 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM11
+		则还可以定义以下内容以指示定时器用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置分配给哪个 DAC 通道。
+
+choice
+	prompt "选择 TIM11 DAC 通道"
+	default AT32_TIM11_DAC1
+	depends on AT32_TIM11_DAC
+
+config AT32_TIM11_DAC1
+	bool "TIM11 DAC 通道 1"
+	---help---
+		保留 TIM11 以触发 DAC1
+
+config AT32_TIM11_DAC2
+	bool "TIM11 DAC 通道 2"
+	---help---
+		保留 TIM11 以触发 DAC2
+
+endchoice
+
+config AT32_TIM12_DAC
+	bool "TIM12 DAC"
+	default n
+	depends on AT32_TIM12 && AT32_DAC
+	---help---
+		保留定时器 12 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM12
+		则还可以定义以下内容以指示定时器用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置分配给哪个 DAC 通道。
+
+choice
+	prompt "选择 TIM12 DAC 通道"
+	default AT32_TIM12_DAC1
+	depends on AT32_TIM12_DAC
+
+config AT32_TIM12_DAC1
+	bool "TIM12 DAC 通道 1"
+	---help---
+		保留 TIM12 以触发 DAC1
+
+config AT32_TIM12_DAC2
+	bool "TIM12 DAC 通道 2"
+	---help---
+		保留 TIM12 以触发 DAC2
+
+endchoice
+
+config AT32_TIM13_DAC
+	bool "TIM13 DAC"
+	default n
+	depends on AT32_TIM13 && AT32_DAC
+	---help---
+		保留定时器 13 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM13
+		则还可以定义以下内容以指示定时器用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置分配给哪个 DAC 通道。
+
+choice
+	prompt "选择 TIM13 DAC 通道"
+	default AT32_TIM13_DAC1
+	depends on AT32_TIM13_DAC
+
+config AT32_TIM13_DAC1
+	bool "TIM13 DAC 通道 1"
+	---help---
+		保留 TIM13 以触发 DAC1
+
+config AT32_TIM13_DAC2
+	bool "TIM13 DAC 通道 2"
+	---help---
+		保留 TIM13 以触发 DAC2
+
+endchoice
+
+config AT32_TIM14_DAC
+	bool "TIM14 DAC"
+	default n
+	depends on AT32_TIM14 && AT32_DAC
+	---help---
+		保留定时器 14 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 AT32_TIM14
+		则还可以定义以下内容以指示定时器用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置分配给哪个 DAC 通道。
+
+choice
+	prompt "选择 TIM14 DAC 通道"
+	default AT32_TIM14_DAC1
+	depends on AT32_TIM14_DAC
+
+config AT32_TIM14_DAC1
+	bool "TIM14 DAC 通道 1"
+	---help---
+		保留 TIM14 以触发 DAC1
+
+config AT32_TIM14_DAC2
+	bool "TIM14 DAC 通道 2"
+	---help---
+		保留 TIM14 以触发 DAC2
+
+endchoice
+
+config AT32_TIM1_CAP
+	bool "TIM1 捕获"
+	default n
+	depends on AT32_TIM1
+	select AT32_CAP
+	---help---
+		保留定时器 1 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+if AT32_TIM1_CAP
+
+config AT32_TIM1_CHANNEL
+	int "TIM1 捕获输入通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM1 以供捕获使用，则还需要指定定时器输入通道 {1,..,4}
+
+config AT32_TIM1_CLOCK
+	int "TIM1 捕获工作频率"
+	default 1000000
+	---help---
+		此时钟频率限制了计数速率，但以分辨率为代价。
+
+endif # AT32_TIM1_CAP
+
+config AT32_TIM2_CAP
+	bool "TIM2 捕获"
+	default n
+	depends on AT32_TIM2
+	select AT32_CAP
+	---help---
+		保留定时器 2 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+if AT32_TIM2_CAP
+
+config AT32_TIM2_CHANNEL
+	int "TIM2 捕获输入通道"
+	default 1
+	range 1 4
+	---help---
+		 如果启用了 TIM2 以供捕获使用，则还需要指定定时器输入通道 {1,..,4}
+
+config AT32_TIM2_CLOCK
+	int "TIM2 捕获工作频率"
+	default 1000000
+	---help---
+		此时钟频率限制了计数速率，但以分辨率为代价。
+
+endif # AT32_TIM2_CAP
+
+config AT32_TIM3_CAP
+	bool "TIM3 捕获"
+	default n
+	depends on AT32_TIM3
+	select AT32_CAP
+	---help---
+		保留定时器 3 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+if AT32_TIM3_CAP
+
+config AT32_TIM3_CHANNEL
+	int "TIM3 捕获输入通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM3 以供捕获使用，则还需要指定定时器输入通道 {1,..,4}
+
+config AT32_TIM3_CLOCK
+	int "TIM3 捕获工作频率"
+	default 1000000
+	---help---
+		此时钟频率限制了计数速率，但以分辨率为代价。
+
+endif # AT32_TIM3_CAP
+
+config AT32_TIM4_CAP
+	bool "TIM4 捕获"
+	default n
+	depends on AT32_TIM4
+	select AT32_CAP
+	---help---
+		保留定时器 4 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+if AT32_TIM4_CAP
+
+config AT32_TIM4_CHANNEL
+	int "TIM4 捕获输入通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM4 以供捕获使用，则还需要指定定时器输入通道 {1,..,4}
+
+config AT32_TIM4_CLOCK
+	int "TIM4 捕获工作频率"
+	default 1000000
+	---help---
+		此时钟频率限制了计数速率，但以分辨率为代价。
+
+endif # AT32_TIM4_CAP
+
+config AT32_TIM5_CAP
+	bool "TIM5 捕获"
+	default n
+	depends on AT32_TIM5
+	select AT32_CAP
+	---help---
+		保留定时器 5 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+if AT32_TIM5_CAP
+
+config AT32_TIM5_CHANNEL
+	int "TIM5 捕获输入通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM5 以供捕获使用，则还需要指定定时器输入通道 {1,..,4}
+
+config AT32_TIM5_CLOCK
+	int "TIM5 捕获工作频率"
+	default 1000000
+	---help---
+		此时钟频率限制了计数速率，但以分辨率为代价。
+
+endif # AT32_TIM5_CAP
+
+config AT32_TIM8_CAP
+	bool "TIM8 捕获"
+	default n
+	depends on AT32_TIM8
+	select AT32_CAP
+	---help---
+		保留定时器 8 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+if AT32_TIM8_CAP
+
+config AT32_TIM8_CHANNEL
+	int "TIM8 捕获输入通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM8 以供捕获使用，则还需要指定定时器输入通道 {1,..,4}
+
+config AT32_TIM8_CLOCK
+	int "TIM8 捕获工作频率"
+	default 1000000
+	---help---
+		此时钟频率限制了计数速率，但以分辨率为代价。
+
+endif # AT32_TIM8_CAP
+
+config AT32_TIM9_CAP
+	bool "TIM9 捕获"
+	default n
+	depends on AT32_TIM9
+	select AT32_CAP
+	---help---
+		保留定时器 9 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+if AT32_TIM9_CAP
+
+config AT32_TIM9_CHANNEL
+	int "TIM9 捕获输入通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM9 以供捕获使用，则还需要指定定时器输入通道 {1,..,4}
+
+config AT32_TIM9_CLOCK
+	int "TIM9 捕获工作频率"
+	default 1000000
+	---help---
+		此时钟频率限制了计数速率，但以分辨率为代价。
+
+endif # AT32_TIM9_CAP
+
+config AT32_TIM10_CAP
+	bool "TIM10 捕获"
+	default n
+	depends on AT32_TIM10
+	select AT32_CAP
+	---help---
+		保留定时器 10 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+if AT32_TIM10_CAP
+
+config AT32_TIM10_CHANNEL
+	int "TIM10 捕获输入通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM10 以供捕获使用，则还需要指定定时器输入通道 {1,..,4}
+
+config AT32_TIM10_CLOCK
+	int "TIM10 捕获工作频率"
+	default 1000000
+	---help---
+		此时钟频率限制了计数速率，但以分辨率为代价。
+
+endif # AT32_TIM10_CAP
+
+config AT32_TIM11_CAP
+	bool "TIM11 捕获"
+	default n
+	depends on AT32_TIM11
+	select AT32_CAP
+	---help---
+		保留定时器 11 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+if AT32_TIM11_CAP
+
+config AT32_TIM11_CHANNEL
+	int "TIM11 捕获输入通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM11 以供捕获使用，则还需要指定定时器输入通道 {1,..,4}
+
+config AT32_TIM11_CLOCK
+	int "TIM11 捕获工作频率"
+	default 1000000
+	---help---
+		此时钟频率限制了计数速率，但以分辨率为代价。
+
+endif # AT32_TIM11_CAP
+
+config AT32_TIM12_CAP
+	bool "TIM12 捕获"
+	default n
+	depends on AT32_TIM12
+	select AT32_CAP
+	---help---
+		保留定时器 12 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+if AT32_TIM12_CAP
+
+config AT32_TIM12_CHANNEL
+	int "TIM12 捕获输入通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM12 以供捕获使用，则还需要指定定时器输入通道 {1,..,4}
+
+config AT32_TIM12_CLOCK
+	int "TIM12 捕获工作频率"
+	default 1000000
+	---help---
+		此时钟频率限制了计数速率，但以分辨率为代价。
+
+endif # AT32_TIM12_CAP
+
+config AT32_TIM13_CAP
+	bool "TIM13 捕获"
+	default n
+	depends on AT32_TIM13
+	select AT32_CAP
+	---help---
+		保留定时器 13 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+if AT32_TIM13_CAP
+
+config AT32_TIM13_CHANNEL
+	int "TIM13 捕获输入通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM13 以供捕获使用，则还需要指定定时器输入通道 {1,..,4}
+
+config AT32_TIM13_CLOCK
+	int "TIM13 捕获工作频率"
+	default 1000000
+	---help---
+		此时钟频率限制了计数速率，但以分辨率为代价。
+
+endif # AT32_TIM13_CAP
+
+config AT32_TIM14_CAP
+	bool "TIM14 捕获"
+	default n
+	depends on AT32_TIM14
+	select AT32_CAP
+	---help---
+		保留定时器 14 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+if AT32_TIM14_CAP
+
+config AT32_TIM14_CHANNEL
+	int "TIM14 捕获输入通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM14 以供捕获使用，则还需要指定定时器输入通道 {1,..,4}
+
+config AT32_TIM14_CLOCK
+	int "TIM14 捕获工作频率"
+	default 1000000
+	---help---
+		此时钟频率限制了计数速率，但以分辨率为代价。
+
+endif # AT32_TIM14_CAP
+
+menu "AT32 TIMx 输出配置"
+
+config AT32_TIM1_CH1POL
+	int "TIM1 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH1OUT
+	---help---
+		TIM1 通道 1 输出极性
+
+config AT32_TIM1_CH1IDLE
+	int "TIM1 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH1OUT
+	---help---
+		TIM1 通道 1 输出空闲
+
+config AT32_TIM1_CH1NPOL
+	int "TIM1 通道 1 互补输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH1NOUT
+	---help---
+		TIM1 通道 1 互补输出极性
+
+config AT32_TIM1_CH1NIDLE
+	int "TIM1 通道 1 互补输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH1NOUT
+	---help---
+		TIM1 通道 1 互补输出空闲
+
+config AT32_TIM1_CH2POL
+	int "TIM1 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH2OUT
+	---help---
+		TIM1 通道 2 输出极性
+
+config AT32_TIM1_CH2IDLE
+	int "TIM1 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH2OUT
+	---help---
+		TIM1 通道 2 输出空闲
+
+config AT32_TIM1_CH2NPOL
+	int "TIM1 通道 2 互补输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH2NOUT
+	---help---
+		TIM1 通道 2 互补输出极性
+
+config AT32_TIM1_CH2NIDLE
+	int "TIM1 通道 2 互补输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH2NOUT
+	---help---
+		TIM1 通道 2 互补输出空闲
+
+config AT32_TIM1_CH3POL
+	int "TIM1 通道 3 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH3OUT
+	---help---
+		TIM1 通道 3 输出极性
+
+config AT32_TIM1_CH3IDLE
+	int "TIM1 通道 3 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH3OUT
+	---help---
+		TIM1 通道 3 输出空闲
+
+config AT32_TIM1_CH3NPOL
+	int "TIM1 通道 3 互补输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH3NOUT
+	---help---
+		TIM1 通道 3 互补输出极性
+
+config AT32_TIM1_CH3NIDLE
+	int "TIM1 通道 3 互补输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH3NOUT
+	---help---
+		TIM1 通道 3 互补输出空闲
+
+config AT32_TIM1_CH4POL
+	int "TIM1 通道 4 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH4OUT
+	---help---
+		TIM1 通道 4 输出极性
+
+config AT32_TIM1_CH4IDLE
+	int "TIM1 通道 4 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH4OUT
+	---help---
+		TIM1 通道 4 输出空闲
+
+config AT32_TIM1_CH5POL
+	int "TIM1 通道 5 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH5OUT
+	---help---
+		TIM1 通道 5 输出极性
+
+config AT32_TIM1_CH5IDLE
+	int "TIM1 通道 5 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH5OUT
+	---help---
+		TIM1 通道 5 输出空闲
+
+config AT32_TIM1_CH6POL
+	int "TIM1 通道 6 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH6OUT
+	---help---
+		TIM1 通道 6 输出极性
+
+config AT32_TIM1_CH6IDLE
+	int "TIM1 通道 6 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM1_CH6OUT
+	---help---
+		TIM1 通道 6 输出空闲
+
+config AT32_TIM2_CH1POL
+	int "TIM2 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM2_CH1OUT
+	---help---
+		TIM2 通道 1 输出极性
+
+config AT32_TIM2_CH1IDLE
+	int "TIM2 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM2_CH1OUT
+	---help---
+		TIM2 通道 1 输出空闲
+
+config AT32_TIM2_CH2POL
+	int "TIM2 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM2_CH2OUT
+	---help---
+		TIM2 通道 2 输出极性
+
+config AT32_TIM2_CH2IDLE
+	int "TIM2 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM2_CH2OUT
+	---help---
+		TIM2 通道 2 输出空闲
+
+config AT32_TIM2_CH3POL
+	int "TIM2 通道 3 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM2_CH3OUT
+	---help---
+		TIM2 通道 3 输出极性
+
+config AT32_TIM2_CH3IDLE
+	int "TIM2 通道 3 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM2_CH3OUT
+	---help---
+		TIM2 通道 3 输出空闲
+
+config AT32_TIM2_CH4POL
+	int "TIM2 通道 4 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM2_CH4OUT
+	---help---
+		TIM2 通道 4 输出极性
+
+config AT32_TIM2_CH4IDLE
+	int "TIM2 通道 4 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM2_CH4OUT
+	---help---
+		TIM2 通道 4 输出空闲
+
+config AT32_TIM3_CH1POL
+	int "TIM3 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM3_CH1OUT
+	---help---
+		TIM3 通道 1 输出极性
+
+config AT32_TIM3_CH1IDLE
+	int "TIM3 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM3_CH1OUT
+	---help---
+		TIM3 通道 1 输出空闲
+
+config AT32_TIM3_CH2POL
+	int "TIM3 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM3_CH2OUT
+	---help---
+		TIM3 通道 2 输出极性
+
+config AT32_TIM3_CH2IDLE
+	int "TIM3 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM3_CH2OUT
+	---help---
+		TIM3 通道 2 输出空闲
+
+config AT32_TIM3_CH3POL
+	int "TIM3 通道 3 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM3_CH3OUT
+	---help---
+		TIM3 通道 3 输出极性
+
+config AT32_TIM3_CH3IDLE
+	int "TIM3 通道 3 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM3_CH3OUT
+	---help---
+		TIM3 通道 3 输出空闲
+
+config AT32_TIM3_CH4POL
+	int "TIM3 通道 4 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM3_CH4OUT
+	---help---
+		TIM3 通道 4 输出极性
+
+config AT32_TIM3_CH4IDLE
+	int "TIM3 通道 4 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM3_CH4OUT
+	---help---
+		TIM3 通道 4 输出空闲
+
+config AT32_TIM4_CH1POL
+	int "TIM4 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM4_CH1OUT
+	---help---
+		TIM4 通道 1 输出极性
+
+config AT32_TIM4_CH1IDLE
+	int "TIM4 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM4_CH1OUT
+	---help---
+		TIM4 通道 1 输出空闲
+
+config AT32_TIM4_CH2POL
+	int "TIM4 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM4_CH2OUT
+	---help---
+		TIM4 通道 2 输出极性
+
+config AT32_TIM4_CH2IDLE
+	int "TIM4 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM4_CH2OUT
+	---help---
+		TIM4 通道 2 输出空闲
+
+config AT32_TIM4_CH3POL
+	int "TIM4 通道 3 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM4_CH3OUT
+	---help---
+		TIM4 通道 3 输出极性
+
+config AT32_TIM4_CH3IDLE
+	int "TIM4 通道 3 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM4_CH3OUT
+	---help---
+		TIM4 通道 3 输出空闲
+
+config AT32_TIM4_CH4POL
+	int "TIM4 通道 4 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM4_CH4OUT
+	---help---
+		TIM4 通道 4 输出极性
+
+config AT32_TIM4_CH4IDLE
+	int "TIM4 通道 4 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM4_CH4OUT
+	---help---
+		TIM4 通道 4 输出空闲
+
+config AT32_TIM5_CH1POL
+	int "TIM5 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM5_CH1OUT
+	---help---
+		TIM5 通道 1 输出极性
+
+config AT32_TIM5_CH1IDLE
+	int "TIM5 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM5_CH1OUT
+	---help---
+		TIM5 通道 1 输出空闲
+
+config AT32_TIM5_CH2POL
+	int "TIM5 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM5_CH2OUT
+	---help---
+		TIM5 通道 2 输出极性
+
+config AT32_TIM5_CH2IDLE
+	int "TIM5 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM5_CH2OUT
+	---help---
+		TIM5 通道 2 输出空闲
+
+config AT32_TIM5_CH3POL
+	int "TIM5 通道 3 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM5_CH3OUT
+	---help---
+		TIM5 通道 3 输出极性
+
+config AT32_TIM5_CH3IDLE
+	int "TIM5 通道 3 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM5_CH3OUT
+	---help---
+		TIM5 通道 3 输出空闲
+
+config AT32_TIM5_CH4POL
+	int "TIM5 通道 4 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM5_CH4OUT
+	---help---
+		TIM5 通道 4 输出极性
+
+config AT32_TIM5_CH4IDLE
+	int "TIM5 通道 4 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM5_CH4OUT
+	---help---
+		TIM5 通道 4 输出空闲
+
+config AT32_TIM8_CH1POL
+	int "TIM8 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH1OUT
+	---help---
+		TIM8 通道 1 输出极性
+
+config AT32_TIM8_CH1IDLE
+	int "TIM8 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH1OUT
+	---help---
+		TIM8 通道 1 输出空闲
+
+config AT32_TIM8_CH1NPOL
+	int "TIM8 通道 1 互补输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH1NOUT
+	---help---
+		TIM8 通道 1 互补输出极性
+
+config AT32_TIM8_CH1NIDLE
+	int "TIM8 通道 1 互补输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH1NOUT
+	---help---
+		TIM8 通道 1 互补输出空闲
+
+config AT32_TIM8_CH2POL
+	int "TIM8 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH2OUT
+	---help---
+		TIM8 通道 2 输出极性
+
+config AT32_TIM8_CH2IDLE
+	int "TIM8 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH2OUT
+	---help---
+		TIM8 通道 2 输出空闲
+
+config AT32_TIM8_CH2NPOL
+	int "TIM8 通道 2 互补输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH2NOUT
+	---help---
+		TIM8 通道 2 互补输出极性
+
+config AT32_TIM8_CH2NIDLE
+	int "TIM8 通道 2 互补输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH2NOUT
+	---help---
+		TIM8 通道 2 互补输出空闲
+
+config AT32_TIM8_CH3POL
+	int "TIM8 通道 3 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH3OUT
+	---help---
+		TIM8 通道 3 输出极性
+
+config AT32_TIM8_CH3IDLE
+	int "TIM8 通道 3 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH3OUT
+	---help---
+		TIM8 通道 3 输出空闲
+
+config AT32_TIM8_CH3NPOL
+	int "TIM8 通道 3 互补输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH3NOUT
+	---help---
+		TIM8 通道 3 互补输出极性
+
+config AT32_TIM8_CH3NIDLE
+	int "TIM8 通道 3 互补输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH3NOUT
+	---help---
+		TIM8 通道 3 互补输出空闲
+
+config AT32_TIM8_CH4POL
+	int "TIM8 通道 4 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH4OUT
+	---help---
+		TIM8 通道 4 输出极性
+
+config AT32_TIM8_CH4IDLE
+	int "TIM8 通道 4 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH4OUT
+	---help---
+		TIM8 通道 4 输出空闲
+
+config AT32_TIM8_CH5POL
+	int "TIM8 通道 5 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH5OUT
+	---help---
+		TIM8 通道 5 输出极性
+
+config AT32_TIM8_CH5IDLE
+	int "TIM8 通道 5 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH5OUT
+	---help---
+		TIM8 通道 5 输出空闲
+
+config AT32_TIM8_CH6POL
+	int "TIM8 通道 6 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH6OUT
+	---help---
+		TIM8 通道 6 输出极性
+
+config AT32_TIM8_CH6IDLE
+	int "TIM8 通道 6 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM8_CH6OUT
+	---help---
+		TIM8 通道 6 输出空闲
+
+config AT32_TIM9_CH1POL
+	int "TIM9 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM9_CH1OUT
+	---help---
+		TIM9 通道 1 输出极性
+
+config AT32_TIM9_CH1IDLE
+	int "TIM9 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM9_CH1OUT
+	---help---
+		TIM9 通道 1 输出空闲
+
+config AT32_TIM9_CH2POL
+	int "TIM9 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM9_CH2OUT
+	---help---
+		TIM9 通道 2 输出极性
+
+config AT32_TIM9_CH2IDLE
+	int "TIM9 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM9_CH2OUT
+	---help---
+		TIM9 通道 2 输出空闲
+
+config AT32_TIM10_CH1POL
+	int "TIM10 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM10_CH1OUT
+	---help---
+		TIM10 通道 1 输出极性
+
+config AT32_TIM10_CH1IDLE
+	int "TIM10 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM10_CH1OUT
+	---help---
+		TIM10 通道 1 输出空闲
+
+config AT32_TIM11_CH1POL
+	int "TIM11 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM11_CH1OUT
+	---help---
+		TIM11 通道 1 输出极性
+
+config AT32_TIM11_CH1IDLE
+	int "TIM11 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM11_CH1OUT
+	---help---
+		TIM11 通道 1 输出空闲
+
+config AT32_TIM12_CH1POL
+	int "TIM12 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM12_CH1OUT
+	---help---
+		TIM12 通道 1 输出极性
+
+config AT32_TIM12_CH1IDLE
+	int "TIM12 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM12_CH1OUT
+	---help---
+		TIM12 通道 1 输出空闲
+
+config AT32_TIM12_CH2POL
+	int "TIM12 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM12_CH2OUT
+	---help---
+		TIM12 通道 2 输出极性
+
+config AT32_TIM12_CH2IDLE
+	int "TIM12 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM12_CH2OUT
+	---help---
+		TIM12 通道 2 输出空闲
+
+config AT32_TIM13_CH1POL
+	int "TIM13 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM13_CH1OUT
+	---help---
+		TIM13 通道 1 输出极性
+
+config AT32_TIM13_CH1IDLE
+	int "TIM13 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM13_CH1OUT
+	---help---
+		TIM13 通道 1 输出空闲
+
+config AT32_TIM14_CH1POL
+	int "TIM14 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM14_CH1OUT
+	---help---
+		TIM14 通道 1 输出极性
+
+config AT32_TIM14_CH1IDLE
+	int "TIM14 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM14_CH1OUT
+	---help---
+		TIM14 通道 1 输出空闲
+
+config AT32_TIM15_CH1POL
+	int "TIM15 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM15_CH1OUT
+	---help---
+		TIM15 通道 1 输出极性
+
+config AT32_TIM15_CH1IDLE
+	int "TIM15 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM15_CH1OUT
+	---help---
+		TIM15 通道 1 输出空闲
+
+config AT32_TIM15_CH1NPOL
+	int "TIM15 通道 1 互补输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM15_CH1NOUT
+	---help---
+		TIM15 通道 1 互补输出极性
+
+config AT32_TIM15_CH1NIDLE
+	int "TIM15 通道 1 互补输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM15_CH1NOUT
+	---help---
+		TIM15 通道 1 互补输出空闲
+
+config AT32_TIM15_CH2POL
+	int "TIM15 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM15_CH2OUT
+	---help---
+		TIM15 通道 2 输出极性
+
+config AT32_TIM15_CH2IDLE
+	int "TIM15 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM15_CH2OUT
+	---help---
+		TIM15 通道 2 输出空闲
+
+config AT32_TIM15_CH2NPOL
+	int "TIM15 通道 2 互补输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM15_CH2NOUT
+	---help---
+		TIM15 通道 2 互补输出极性
+
+config AT32_TIM15_CH2NIDLE
+	int "TIM15 通道 2 互补输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM15_CH2NOUT
+	---help---
+		TIM15 通道 2 互补输出空闲
+
+config AT32_TIM16_CH1POL
+	int "TIM16 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM16_CH1OUT
+	---help---
+		TIM16 通道 1 输出极性
+
+config AT32_TIM16_CH1IDLE
+	int "TIM16 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM16_CH1OUT
+	---help---
+		TIM16 通道 1 输出空闲
+
+config AT32_TIM17_CH1POL
+	int "TIM17 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM17_CH1OUT
+	---help---
+		TIM17 通道 1 输出极性
+
+config AT32_TIM17_CH1IDLE
+	int "TIM17 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM17_CH1OUT
+	---help---
+		TIM17 通道 1 输出空闲
+
+config AT32_TIM20_CH1POL
+	int "TIM20 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH1OUT
+	---help---
+		TIM20 通道 1 输出极性
+
+config AT32_TIM20_CH1IDLE
+	int "TIM20 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH1OUT
+	---help---
+		TIM20 通道 1 输出空闲
+
+config AT32_TIM20_CH1NPOL
+	int "TIM20 通道 1 互补输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH1NOUT
+	---help---
+		TIM20 通道 1 互补输出极性
+
+config AT32_TIM20_CH1NIDLE
+	int "TIM20 通道 1 互补输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH1NOUT
+	---help---
+		TIM20 通道 1 互补输出空闲
+
+config AT32_TIM20_CH2POL
+	int "TIM20 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH2OUT
+	---help---
+		TIM20 通道 2 输出极性
+
+config AT32_TIM20_CH2IDLE
+	int "TIM20 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH2OUT
+	---help---
+		TIM20 通道 2 输出空闲
+
+config AT32_TIM20_CH2NPOL
+	int "TIM20 通道 2 互补输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH2NOUT
+	---help---
+		TIM20 通道 2 互补输出极性
+
+config AT32_TIM20_CH2NIDLE
+	int "TIM20 通道 2 互补输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH2NOUT
+	---help---
+		TIM20 通道 2 互补输出空闲
+
+config AT32_TIM20_CH3POL
+	int "TIM20 通道 3 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH3OUT
+	---help---
+		TIM20 通道 3 输出极性
+
+config AT32_TIM20_CH3IDLE
+	int "TIM20 通道 3 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH3OUT
+	---help---
+		TIM20 通道 3 输出空闲
+
+config AT32_TIM20_CH3NPOL
+	int "TIM20 通道 3 互补输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH3NOUT
+	---help---
+		TIM20 通道 3 互补输出极性
+
+config AT32_TIM20_CH3NIDLE
+	int "TIM20 通道 3 互补输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH3NOUT
+	---help---
+		TIM20 通道 3 互补输出空闲
+
+config AT32_TIM20_CH4POL
+	int "TIM20 通道 4 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH4OUT
+	---help---
+		TIM20 通道 4 输出极性
+
+config AT32_TIM20_CH4IDLE
+	int "TIM20 通道 4 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH4OUT
+	---help---
+		TIM20 通道 4 输出空闲
+
+config AT32_TIM20_CH5POL
+	int "TIM20 通道 5 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH5OUT
+	---help---
+		TIM20 通道 5 输出极性
+
+config AT32_TIM20_CH5IDLE
+	int "TIM20 通道 5 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH5OUT
+	---help---
+		TIM20 通道 5 输出空闲
+
+config AT32_TIM20_CH6POL
+	int "TIM20 通道 6 输出极性"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH6OUT
+	---help---
+		TIM20 通道 6 输出极性
+
+config AT32_TIM20_CH6IDLE
+	int "TIM20 通道 6 输出空闲"
+	default 0
+	range 0 1
+	depends on AT32_TIM20_CH6OUT
+	---help---
+		TIM20 通道 6 输出空闲
+
+endmenu #AT32 TIMx 输出配置
+
+endmenu # 定时器配置
+
+menu "ADC 配置"
+	depends on AT32_ADC
+
+config AT32_ADC1_RESOLUTION
+	int "ADC1 分辨率"
+	depends on AT32_ADC1 && !AT32_HAVE_IP_ADC_V1_BASIC
+	default 0
+	range 0 3
+	---help---
+		ADC1 分辨率。0 - 12 位，1 - 10 位，2 - 8 位，3 - 6 位
+
+config AT32_ADC2_RESOLUTION
+	int "ADC2 分辨率"
+	depends on AT32_ADC2 && !AT32_HAVE_IP_ADC_V1_BASIC
+	default 0
+	range 0 3
+	---help---
+		ADC2 分辨率。0 - 12 位，1 - 10 位，2 - 8 位，3 - 6 位
+
+config AT32_ADC3_RESOLUTION
+	int "ADC3 分辨率"
+	depends on AT32_ADC3 && !AT32_HAVE_IP_ADC_V1_BASIC
+	default 0
+	range 0 3
+	---help---
+		ADC3 分辨率。0 - 12 位，1 - 10 位，2 - 8 位，3 - 6 位
+
+config AT32_ADC4_RESOLUTION
+	int "ADC4 分辨率"
+	depends on AT32_ADC4 && !AT32_HAVE_IP_ADC_V1_BASIC
+	default 0
+	range 0 3
+	---help---
+		ADC4 分辨率。0 - 12 位，1 - 10 位，2 - 8 位，3 - 6 位
+
+config AT32_ADC5_RESOLUTION
+	int "ADC5 分辨率"
+	depends on AT32_ADC5 && !AT32_HAVE_IP_ADC_V1_BASIC
+	default 0
+	range 0 3
+	---help---
+		ADC5 分辨率。0 - 12 位，1 - 10 位，2 - 8 位，3 - 6 位
+
+config AT32_ADC_MAX_SAMPLES
+	int "可以采样的最大通道数"
+	default 16
+	---help---
+		可以处理而不会溢出的最大样本数取决于各种因素。用户有责任正确选择此值。
+		由于更新采样时间的接口适用于所有支持的设备，用户可以更改
+		板初始化逻辑中的默认值并避免 ADC 溢出。
+
+config AT32_ADC_NO_STARTUP_CONV
+	bool "打开 ADC 设备时不启动转换"
+	default n
+	---help---
+		打开 ADC 设备时不启动转换。
+
+config AT32_ADC_NOIRQ
+	bool "不使用默认 ADC 中断"
+	default n
+	---help---
+		不使用默认 ADC 中断处理程序。
+
+config AT32_ADC_LL_OPS
+	bool "ADC 低级操作"
+	default n
+	---help---
+		启用低级 ADC 操作。
+
+config AT32_ADC_CHANGE_SAMPLETIME
+	bool "ADC 采样时间配置"
+	default n
+	depends on AT32_ADC_LL_OPS
+	---help---
+		启用 ADC 采样时间配置 (SMPRx 寄存器)。
+
+config AT32_ADC1_DMA
+	bool "ADC1 DMA"
+	depends on AT32_ADC1 && AT32_HAVE_ADC1_DMA
+	default n
+	---help---
+		如果选择了 DMA，则可以将 ADC 配置为支持 DMA 传输，这在读取多个通道或使用非常高的触发频率时是必要的。
+
+config AT32_ADC1_SCAN
+	bool "ADC1 扫描模式"
+	depends on AT32_ADC1 && AT32_HAVE_IP_ADC_V1
+	default y if AT32_ADC1_DMA
+	default n
+
+config AT32_ADC1_DMA_CFG
+	int "ADC1 DMA 配置"
+	depends on AT32_ADC1_DMA && !AT32_HAVE_IP_ADC_V1_BASIC
+	range 0 1
+	default 0
+	---help---
+		0 - ADC1 DMA 单次模式，1 - ADC1 DMA 循环模式
+
+config AT32_ADC1_ANIOC_TRIGGER
+	int "ADC1 软件触发 (ANIOC_TRIGGER) 配置"
+	depends on AT32_ADC1
+	range 1 3
+	default 3
+	---help---
+		1 - ANIOC_TRIGGER 仅启动常规转换
+		2 - ANIOC_TRIGGER 仅启动注入转换
+		3 - ANIOC_TRIGGER 启动常规和注入转换
+
+config AT32_ADC2_DMA
+	bool "ADC2 DMA"
+	depends on AT32_ADC2 && AT32_HAVE_ADC2_DMA
+	default n
+	---help---
+		如果选择了 DMA，则可以将 ADC 配置为支持 DMA 传输，这在读取多个通道或使用非常高的触发频率时是必要的。
+
+config AT32_ADC2_SCAN
+	bool "ADC2 扫描模式"
+	depends on AT32_ADC2 && AT32_HAVE_IP_ADC_V1
+	default y if AT32_ADC2_DMA
+	default n
+
+config AT32_ADC2_DMA_CFG
+	int "ADC2 DMA 配置"
+	depends on AT32_ADC2_DMA && !AT32_HAVE_IP_ADC_V1_BASIC
+	range 0 1
+	default 0
+	---help---
+		0 - ADC2 DMA 单次模式，1 - ADC2 DMA 循环模式
+
+config AT32_ADC2_ANIOC_TRIGGER
+	int "ADC2 软件触发 (ANIOC_TRIGGER) 配置"
+	depends on AT32_ADC2
+	range 1 3
+	default 3
+	---help---
+		1 - ANIOC_TRIGGER 仅启动常规转换
+		2 - ANIOC_TRIGGER 仅启动注入转换
+		3 - ANIOC_TRIGGER 启动常规和注入转换
+
+config AT32_ADC3_DMA
+	bool "ADC3 DMA"
+	depends on AT32_ADC3 && AT32_HAVE_ADC3_DMA
+	default n
+	---help---
+		如果选择了 DMA，则可以将 ADC 配置为支持 DMA 传输，这在读取多个通道或使用非常高的触发频率时是必要的。
+
+config AT32_ADC3_SCAN
+	bool "ADC3 扫描模式"
+	depends on AT32_ADC3 && AT32_HAVE_IP_ADC_V1
+	default y if AT32_ADC3_DMA
+	default n
+
+config AT32_ADC3_DMA_CFG
+	int "ADC3 DMA 配置"
+	depends on AT32_ADC3_DMA && !AT32_HAVE_IP_ADC_V1_BASIC
+	range 0 1
+	default 0
+	---help---
+		0 - ADC3 DMA 单次模式，1 - ADC3 DMA 循环模式
+
+config AT32_ADC3_ANIOC_TRIGGER
+	int "ADC3 软件触发 (ANIOC_TRIGGER) 配置"
+	depends on AT32_ADC3
+	range 1 3
+	default 3
+	---help---
+		1 - ANIOC_TRIGGER 仅启动常规转换
+		2 - ANIOC_TRIGGER 仅启动注入转换
+		3 - ANIOC_TRIGGER 启动常规和注入转换
+
+config AT32_ADC4_DMA
+	bool "ADC4 DMA"
+	depends on AT32_ADC4 && AT32_HAVE_ADC4_DMA
+	default n
+	---help---
+		如果选择了 DMA，则可以将 ADC 配置为支持 DMA 传输，这在读取多个通道或使用非常高的触发频率时是必要的。
+
+config AT32_ADC4_DMA_CFG
+	int "ADC4 DMA 配置"
+	depends on AT32_ADC4_DMA && !AT32_HAVE_IP_ADC_V1_BASIC
+	range 0 1
+	default 0
+	---help---
+		0 - ADC4 DMA 单次模式，1 - ADC4 DMA 循环模式
+
+config AT32_ADC4_ANIOC_TRIGGER
+	int "ADC4 软件触发 (ANIOC_TRIGGER) 配置"
+	depends on AT32_ADC4
+	range 1 3
+	default 3
+	---help---
+		1 - ANIOC_TRIGGER 仅启动常规转换
+		2 - ANIOC_TRIGGER 仅启动注入转换
+		3 - ANIOC_TRIGGER 启动常规和注入转换
+
+config AT32_ADC5_DMA
+	bool "ADC5 DMA"
+	depends on AT32_ADC5 && AT32_HAVE_ADC5_DMA
+	default n
+	---help---
+		如果选择了 DMA，则可以将 ADC 配置为支持 DMA 传输，这在读取多个通道或使用非常高的触发频率时是必要的。
+
+config AT32_ADC5_DMA_CFG
+	int "ADC5 DMA 配置"
+	depends on AT32_ADC5_DMA && !AT32_HAVE_IP_ADC_V1_BASIC
+	range 0 1
+	default 0
+	---help---
+		0 - ADC5 DMA 单次模式，1 - ADC5 DMA 循环模式
+
+config AT32_ADC1_INJECTED_CHAN
+	int "ADC1 注入通道"
+	depends on AT32_ADC1
+	range 0 4
+	default 0
+	---help---
+		支持 ADC1 注入通道。
+
+config AT32_ADC2_INJECTED_CHAN
+	int "ADC2 注入通道"
+	depends on AT32_ADC2
+	range 0 4
+	default 0
+	---help---
+		支持 ADC2 注入通道。
+
+config AT32_ADC3_INJECTED_CHAN
+	int "ADC3 注入通道"
+	depends on AT32_ADC3
+	range 0 4
+	default 0
+	---help---
+		支持 ADC3 注入通道。
+
+config AT32_ADC4_INJECTED_CHAN
+	int "ADC4 注入通道"
+	depends on AT32_ADC4
+	range 0 4
+	default 0
+	---help---
+		支持 ADC4 注入通道。
+
+config AT32_ADC5_INJECTED_CHAN
+	int "ADC5 注入通道"
+	depends on AT32_ADC5
+	range 0 4
+	default 0
+	---help---
+		支持 ADC5 注入通道。
+
+config AT32_ADC1_EXTSEL
+	bool "ADC1 常规组的外部触发"
+	depends on AT32_ADC1 && !AT32_HAVE_ADC1_TIMER
+	default n
+	---help---
+		启用 ADC1 的 EXTSEL。
+
+config AT32_ADC2_EXTSEL
+	bool "ADC2 常规组的外部触发"
+	depends on AT32_ADC2 && !AT32_HAVE_ADC2_TIMER
+	default n
+	---help---
+		启用 ADC2 的 EXTSEL。
+
+config AT32_ADC3_EXTSEL
+	bool "ADC3 常规组的外部触发"
+	depends on AT32_ADC3 && !AT32_HAVE_ADC3_TIMER
+	default n
+	---help---
+		启用 ADC3 的 EXTSEL。
+
+config AT32_ADC4_EXTSEL
+	bool "ADC4 常规组的外部触发"
+	depends on AT32_ADC4 && !AT32_HAVE_ADC4_TIMER
+	default n
+	---help---
+		启用 ADC4 的 EXTSEL。
+
+config AT32_ADC5_EXTSEL
+	bool "ADC5 常规组的外部触发"
+	depends on AT32_ADC5 && !AT32_HAVE_ADC5_TIMER
+	default n
+	---help---
+		启用 ADC5 的 EXTSEL。
+
+config AT32_ADC1_JEXTSEL
+	bool "ADC1 注入组的外部触发"
+	depends on AT32_ADC1
+	default n
+	---help---
+		启用 ADC1 的 JEXTSEL。
+
+config AT32_ADC2_JEXTSEL
+	bool "ADC2 注入组的外部触发"
+	depends on AT32_ADC2
+	default n
+	---help---
+		启用 ADC2 的 JEXTSEL。
+
+config AT32_ADC3_JEXTSEL
+	bool "ADC3 注入组的外部触发"
+	depends on AT32_ADC3
+	default n
+	---help---
+		启用 ADC3 的 JEXTSEL。
+
+config AT32_ADC4_JEXTSEL
+	bool "ADC4 注入组的外部触发"
+	depends on AT32_ADC4
+	default n
+	---help---
+		启用 ADC4 的 JEXTSEL。
+
+config AT32_ADC5_JEXTSEL
+	bool "ADC5 注入组的外部触发"
+	depends on AT32_ADC5
+	default n
+	---help---
+		启用 ADC5 的 JEXTSEL。
+
+endmenu
+
+
+config AT32_USART
+	bool
+	default n
+
+config AT32_USART_RXDMA
+	bool
+	default n
+
+config AT32_SERIALDRIVER
+	bool
+	default n
+
+config AT32_1WIREDRIVER
+	bool
+	default n
+
+config AT32_HCIUART
+	bool
+	default n
+
+config AT32_HCIUART_RXDMA
+	bool
+	default n
+
+menu "U[S]ART 配置"
+	depends on AT32_USART
+
+comment "U[S]ART 设备配置"
+
+choice
+	prompt "USART1 驱动程序配置"
+	default AT32_USART1_SERIALDRIVER
+	depends on AT32_USART1
+
+config AT32_USART1_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select AT32_SERIALDRIVER
+
+config AT32_USART1_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select AT32_1WIREDRIVER
+
+config AT32_USART1_HCIUART
+	bool "蓝牙 HCI-UART"
+	select AT32_HCIUART
+	depends on WIRELESS_BLUETOOTH
+
+endchoice # USART1 驱动程序配置
+
+if AT32_USART1_SERIALDRIVER
+
+config USART1_RS485
+	bool "USART1 上的 RS-485"
+	default n
+	---help---
+		在 USART1 上启用 RS-485 接口。您的板配置将必须提供 GPIO_USART1_RS485_DIR 引脚定义。目前不能与 USART1_RXDMA 一起使用。
+
+config USART1_RS485_DIR_POLARITY
+	int "USART1 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART1_RS485
+	---help---
+		USART1 上 DIR 引脚的极性。设置 DIR 引脚上的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config USART1_RXDMA
+	bool "USART1 Rx DMA"
+	default n
+	depends on AT32_DMA1 || AT32_DMA2
+	select AT32_USART_RXDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+config USART1_TXDMA
+	bool "USART1 Tx DMA"
+	default n
+	depends on AT32_DMA1 || AT32_DMA2
+	select AT32_USART_TXDMA
+	---help---
+		在高数据速率使用中，Tx DMA 可以减少 CPU 负载
+
+endif # AT32_USART1_SERIALDRIVER
+
+if AT32_USART1_HCIUART
+
+config AT32_HCIUART1_RXBUFSIZE
+	int "HCI UART1 Rx 缓冲区大小"
+	default 80
+	---help---
+		字符在接收时缓冲。这指定了接收缓冲区的大小。理想情况下，这应该至少是可以接收的最大帧的大小
+
+config AT32_HCIUART1_TXBUFSIZE
+	int "HCI UART1 传输缓冲区大小"
+	default 80
+	---help---
+		字符在发送前缓冲。这指定了传输缓冲区的大小。理想情况下，这应该至少是可以发送的最大帧的大小
+
+config AT32_HCIUART1_BAUD
+	int "HCI UART1 初始波特率"
+	default 115200
+	---help---
+		在引导期间使用的 HCIR USART 的配置初始波特率。在大多数情况下，此初始速率可以通过使用特定于供应商的 HCI UART 命令的上半部分 HCI UART 驱动程序增加。
+
+config AT32_HCIUART1_RXDMA
+	bool "HCI UART1 Rx DMA"
+	default n
+	depends on AT32_DMA1 || AT32_DMA2
+	select AT32_HCIUART_RXDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+endif # AT32_USART1_HCIUART
+
+choice
+	prompt "USART2 驱动程序配置"
+	default AT32_USART2_SERIALDRIVER
+	depends on AT32_USART2
+
+config AT32_USART2_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select AT32_SERIALDRIVER
+
+config AT32_USART2_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select AT32_1WIREDRIVER
+
+config AT32_USART2_HCIUART
+	bool "蓝牙 HCI-UART"
+	select AT32_HCIUART
+	depends on WIRELESS_BLUETOOTH
+
+endchoice # USART2 驱动程序配置
+
+if AT32_USART2_SERIALDRIVER
+
+config USART2_RS485
+	bool "USART2 上的 RS-485"
+	default n
+	---help---
+		在 USART2 上启用 RS-485 接口。您的板配置将必须提供 GPIO_USART2_RS485_DIR 引脚定义。目前不能与 USART2_RXDMA 一起使用。
+
+config USART2_RS485_DIR_POLARITY
+	int "USART2 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART2_RS485
+	---help---
+		USART2 上 DIR 引脚的极性。设置 DIR 引脚上的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config USART2_RXDMA
+	bool "USART2 Rx DMA"
+	default n
+	depends on AT32_DMA1
+	select AT32_USART_RXDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+config USART2_TXDMA
+	bool "USART2 Tx DMA"
+	default n
+	depends on AT32_DMA1
+	select AT32_USART_TXDMA
+	---help---
+		在高数据速率使用中，Tx DMA 可以减少 CPU 负载
+
+endif # AT32_USART2_SERIALDRIVER
+
+if AT32_USART2_HCIUART
+
+config AT32_HCIUART2_RXBUFSIZE
+	int "HCI UART2 Rx 缓冲区大小"
+	default 80
+	---help---
+		字符在接收时缓冲。这指定了接收缓冲区的大小。理想情况下，这应该至少是可以接收的最大帧的大小
+
+config AT32_HCIUART2_TXBUFSIZE
+	int "HCI UART2 传输缓冲区大小"
+	default 80
+	---help---
+		字符在发送前缓冲。这指定了传输缓冲区的大小。理想情况下，这应该至少是可以发送的最大帧的大小
+
+config AT32_HCIUART2_BAUD
+	int "HCI UART2 初始波特率"
+	default 115200
+	---help---
+		在引导期间使用的 HCIR USART 的配置初始波特率。在大多数情况下，此初始速率可以通过使用特定于供应商的 HCI UART 命令的上半部分 HCI UART 驱动程序增加。
+
+config AT32_HCIUART2_RXDMA
+	bool "HCI UART2 Rx DMA"
+	default n
+	depends on AT32_DMA1
+	select AT32_HCIUART_RXDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+endif # AT32_USART2_HCIUART
+
+choice
+	prompt "USART3 驱动程序配置"
+	default AT32_USART3_SERIALDRIVER
+	depends on AT32_USART3
+
+config AT32_USART3_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART3_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select AT32_SERIALDRIVER
+
+config AT32_USART3_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select AT32_1WIREDRIVER
+
+config AT32_USART3_HCIUART
+	bool "蓝牙 HCI-UART"
+	select AT32_HCIUART
+	depends on WIRELESS_BLUETOOTH
+
+endchoice # USART3 驱动程序配置
+
+if AT32_USART3_SERIALDRIVER
+
+config USART3_RS485
+	bool "USART3 上的 RS-485"
+	default n
+	---help---
+		在 USART3 上启用 RS-485 接口。您的板配置将必须提供 GPIO_USART3_RS485_DIR 引脚定义。目前不能与 USART3_RXDMA 一起使用。
+
+config USART3_RS485_DIR_POLARITY
+	int "USART3 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART3_RS485
+	---help---
+		USART3 上 DIR 引脚的极性。设置 DIR 引脚上的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config USART3_RXDMA
+	bool "USART3 Rx DMA"
+	default n
+	depends on AT32_DMA1
+	select AT32_USART_RXDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+config USART3_TXDMA
+	bool "USART3 Tx DMA"
+	default n
+	depends on AT32_DMA1
+	select AT32_USART_TXDMA
+	---help---
+		在高数据速率使用中，Tx DMA 可以减少 CPU 负载
+
+endif # AT32_USART3_SERIALDRIVER
+
+if AT32_USART3_HCIUART
+
+config AT32_HCIUART3_RXBUFSIZE
+	int "HCI UART3 Rx 缓冲区大小"
+	default 80
+	---help---
+		字符在接收时缓冲。这指定了接收缓冲区的大小。理想情况下，这应该至少是可以接收的最大帧的大小
+
+config AT32_HCIUART3_TXBUFSIZE
+	int "HCI UART3 传输缓冲区大小"
+	default 80
+	---help---
+		字符在发送前缓冲。这指定了传输缓冲区的大小。理想情况下，这应该至少是可以发送的最大帧的大小
+
+config AT32_HCIUART3_BAUD
+	int "HCI UART3 初始波特率"
+	default 115200
+	---help---
+		在引导期间使用的 HCIR USART 的配置初始波特率。在大多数情况下，此初始速率可以通过使用特定于供应商的 HCI UART 命令的上半部分 HCI UART 驱动程序增加。
+
+config AT32_HCIUART3_RXDMA
+	bool "HCI UART3 Rx DMA"
+	default n
+	depends on AT32_DMA1
+	select AT32_HCIUART_RXDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+endif # AT32_USART3_HCIUART
+
+choice
+	prompt "UART4 驱动程序配置"
+	default AT32_UART4_SERIALDRIVER
+	depends on AT32_UART4
+
+config AT32_UART4_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART4_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select AT32_SERIALDRIVER
+
+config AT32_UART4_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select AT32_1WIREDRIVER
+
+endchoice # UART1 驱动程序配置
+
+if AT32_UART4_SERIALDRIVER
+
+config UART4_RS485
+	bool "UART4 上的 RS-485"
+	default n
+	---help---
+		在 UART4 上启用 RS-485 接口。您的板配置将必须提供 GPIO_UART4_RS485_DIR 引脚定义。目前不能与 UART4_RXDMA 一起使用。
+
+config UART4_RS485_DIR_POLARITY
+	int "UART4 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART4_RS485
+	---help---
+		UART4 上 DIR 引脚的极性。设置 DIR 引脚上的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config UART4_RXDMA
+	bool "UART4 Rx DMA"
+	default n
+	depends on AT32_DMA1
+	select AT32_USART_RXDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+config UART4_TXDMA
+	bool "UART4 Tx DMA"
+	default n
+	depends on AT32_DMA1
+	select AT32_USART_TXDMA
+	---help---
+		在高数据速率使用中，Tx DMA 可以减少 CPU 负载
+
+endif # AT32_UART4_SERIALDRIVER
+
+choice
+	prompt "UART5 驱动程序配置"
+	default AT32_UART5_SERIALDRIVER
+	depends on AT32_UART5
+
+config AT32_UART5_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART5_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select AT32_SERIALDRIVER
+
+config AT32_UART5_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select AT32_1WIREDRIVER
+
+endchoice # UART5 驱动程序配置
+
+if AT32_UART5_SERIALDRIVER
+
+config UART5_RS485
+	bool "UART5 上的 RS-485"
+	default n
+	---help---
+		在 UART5 上启用 RS-485 接口。您的板配置将必须提供 GPIO_UART5_RS485_DIR 引脚定义。目前不能与 UART5_RXDMA 一起使用。
+
+config UART5_RS485_DIR_POLARITY
+	int "UART5 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART5_RS485
+	---help---
+		UART5 上 DIR 引脚的极性。设置 DIR 引脚上的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config UART5_RXDMA
+	bool "UART5 Rx DMA"
+	default n
+	depends on AT32_DMA1
+	select AT32_USART_RXDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+config UART5_TXDMA
+	bool "UART5 Tx DMA"
+	default n
+	depends on AT32_DMA1
+	select AT32_USART_TXDMA
+	---help---
+		在高数据速率使用中，Tx DMA 可以减少 CPU 负载
+
+endif # AT32_UART5_SERIALDRIVER
+
+choice
+	prompt "USART6 驱动程序配置"
+	default AT32_USART6_SERIALDRIVER
+	depends on AT32_USART6
+
+config AT32_USART6_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART6_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select AT32_SERIALDRIVER
+
+config AT32_USART6_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select AT32_1WIREDRIVER
+
+config AT32_USART6_HCIUART
+	bool "蓝牙 HCI-UART"
+	select AT32_HCIUART
+	depends on WIRELESS_BLUETOOTH
+
+endchoice # USART6 驱动程序配置
+
+if AT32_USART6_SERIALDRIVER
+
+config USART6_RS485
+	bool "USART6 上的 RS-485"
+	default n
+	---help---
+		在 USART6 上启用 RS-485 接口。您的板配置将必须提供 GPIO_USART6_RS485_DIR 引脚定义。目前不能与 USART6_RXDMA 一起使用。
+
+config USART6_RS485_DIR_POLARITY
+	int "USART6 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART6_RS485
+	---help---
+		USART6 上 DIR 引脚的极性。设置 DIR 引脚上的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config USART6_RXDMA
+	bool "USART6 Rx DMA"
+	default n
+	depends on AT32_DMA2
+	select AT32_USART_RXDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+config USART6_TXDMA
+	bool "USART6 Tx DMA"
+	default n
+	depends on AT32_DMA2
+	select AT32_USART_TXDMA
+	---help---
+		在高数据速率使用中，Tx DMA 可以减少 CPU 负载
+
+endif # AT32_USART6_SERIALDRIVER
+
+if AT32_USART6_HCIUART
+
+config AT32_HCIUART6_RXBUFSIZE
+	int "HCI UART6 Rx 缓冲区大小"
+	default 80
+	---help---
+		字符在接收时缓冲。这指定了接收缓冲区的大小。理想情况下，这应该至少是可以接收的最大帧的大小
+
+config AT32_HCIUART6_TXBUFSIZE
+	int "HCI UART6 传输缓冲区大小"
+	default 80
+	---help---
+		字符在发送前缓冲。这指定了传输缓冲区的大小。理想情况下，这应该至少是可以发送的最大帧的大小
+
+config AT32_HCIUART6_BAUD
+	int "HCI UART6 初始波特率"
+	default 115200
+	---help---
+		在引导期间使用的 HCIR USART 的配置初始波特率。在大多数情况下，此初始速率可以通过使用特定于供应商的 HCI UART 命令的上半部分 HCI UART 驱动程序增加。
+
+config AT32_HCIUART6_RXDMA
+	bool "HCI UART6 Rx DMA"
+	default n
+	depends on AT32_DMA1
+	select AT32_HCIUART_RXDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+endif # AT32_USART6_HCIUART
+
+choice
+	prompt "UART7 驱动程序配置"
+	default AT32_UART7_SERIALDRIVER
+	depends on AT32_UART7
+
+config AT32_UART7_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART7_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select AT32_SERIALDRIVER
+
+config AT32_UART7_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select AT32_1WIREDRIVER
+
+config AT32_UART7_HCIUART
+	bool "蓝牙 HCI-UART"
+	select AT32_HCIUART
+	depends on WIRELESS_BLUETOOTH
+
+endchoice # UART7 驱动程序配置
+
+if AT32_UART7_SERIALDRIVER
+
+config UART7_RS485
+	bool "UART7 上的 RS-485"
+	default n
+	---help---
+		在 UART7 上启用 RS-485 接口。您的板配置将必须提供 GPIO_UART7_RS485_DIR 引脚定义。目前不能与 UART7_RXDMA 一起使用。
+
+config UART7_RS485_DIR_POLARITY
+	int "UART7 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART7_RS485
+	---help---
+		UART7 上 DIR 引脚的极性。设置 DIR 引脚上的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config UART7_RXDMA
+	bool "UART7 Rx DMA"
+	default n
+	depends on AT32_DMA1
+	select AT32_USART_RXDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+config UART7_TXDMA
+	bool "UART7 Tx DMA"
+	default n
+	depends on AT32_DMA1
+	select AT32_USART_TXDMA
+	---help---
+		在高数据速率使用中，Tx DMA 可以减少 CPU 负载
+
+endif # AT32_UART7_SERIALDRIVER
+
+if AT32_UART7_HCIUART
+
+config AT32_HCIUART7_RXBUFSIZE
+	int "HCI UART7 Rx 缓冲区大小"
+	default 80
+	---help---
+		字符在接收时缓冲。这指定了接收缓冲区的大小。理想情况下，这应该至少是可以接收的最大帧的大小
+
+config AT32_HCIUART7_TXBUFSIZE
+	int "HCI UART7 传输缓冲区大小"
+	default 80
+	---help---
+		字符在发送前缓冲。这指定了传输缓冲区的大小。理想情况下，这应该至少是可以发送的最大帧的大小
+
+config AT32_HCIUART7_BAUD
+	int "HCI UART7 初始波特率"
+	default 115200
+	---help---
+		在引导期间使用的 HCIR USART 的配置初始波特率。在大多数情况下，此初始速率可以通过使用特定于供应商的 HCI UART 命令的上半部分 HCI UART 驱动程序增加。
+
+config AT32_HCIUART7_RXDMA
+	bool "HCI UART7 Rx DMA"
+	default n
+	depends on AT32_DMA2
+	select AT32_HCIUART_RXDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+endif # AT32_UART7_HCIUART
+
+choice
+	prompt "UART8 驱动程序配置"
+	default AT32_UART8_SERIALDRIVER
+	depends on AT32_UART8
+
+config AT32_UART8_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART8_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select AT32_SERIALDRIVER
+
+config AT32_UART8_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select AT32_1WIREDRIVER
+
+config AT32_UART8_HCIUART
+	bool "蓝牙 HCI-UART"
+	select AT32_HCIUART
+	depends on WIRELESS_BLUETOOTH
+
+endchoice # UART8 驱动程序配置
+
+if AT32_UART8_SERIALDRIVER
+
+config UART8_RS485
+	bool "UART8 上的 RS-485"
+	default n
+	---help---
+		在 UART8 上启用 RS-485 接口。您的板配置将必须提供 GPIO_UART8_RS485_DIR 引脚定义。目前不能与 UART8_RXDMA 一起使用。
+
+config UART8_RS485_DIR_POLARITY
+	int "UART8 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART8_RS485
+	---help---
+		UART8 上 DIR 引脚的极性。设置 DIR 引脚上的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config UART8_RXDMA
+	bool "UART8 Rx DMA"
+	default n
+	depends on AT32_DMA1
+	select AT32_USART_RXDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+config UART8_TXDMA
+	bool "UART8 Tx DMA"
+	default n
+	depends on AT32_DMA1
+	select AT32_USART_TXDMA
+	---help---
+		在高数据速率使用中，Tx DMA 可以减少 CPU 负载
+
+endif # AT32_UART8_SERIALDRIVER
+
+if AT32_UART8_HCIUART
+
+config AT32_HCIUART8_RXBUFSIZE
+	int "HCI UART8 Rx 缓冲区大小"
+	default 80
+	---help---
+		字符在接收时缓冲。这指定了接收缓冲区的大小。理想情况下，这应该至少是可以接收的最大帧的大小
+
+config AT32_HCIUART8_TXBUFSIZE
+	int "HCI UART8 传输缓冲区大小"
+	default 80
+	---help---
+		字符在发送前缓冲。这指定了传输缓冲区的大小。理想情况下，这应该至少是可以发送的最大帧的大小
+
+config AT32_HCIUART8_BAUD
+	int "HCI UART8 初始波特率"
+	default 115200
+	---help---
+		在引导期间使用的 HCIR USART 的配置初始波特率。在大多数情况下，此初始速率可以通过使用特定于供应商的 HCI UART 命令的上半部分 HCI UART 驱动程序增加。
+
+config AT32_HCIUART8_RXDMA
+	bool "HCI UART8 Rx DMA"
+	default n
+	depends on AT32_DMA2
+	select AT32_HCIUART_RXDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+endif # AT32_UART8_HCIUART
+
+menu "串行驱动程序配置"
+	depends on AT32_SERIALDRIVER
+
+config AT32_SERIAL_RXDMA_BUFFER_SIZE
+	int "Rx DMA 缓冲区大小"
+	default 32
+	range 32 4096
+	depends on AT32_USART_RXDMA
+	---help---
+		使用 RX DMA 模拟 FIFO 时的 DMA 缓冲区大小。
+
+		流式传输数据时，每次 FIFO 接收一半或此数量的字节时，通用串行层将被调用。
+
+		此处给出的值将四舍五入到下一个 4 字节的倍数。
+
+config AT32_SERIAL_DISABLE_REORDERING
+	bool "禁用 ttySx 设备的重新排序。"
+	default n
+	---help---
+		默认情况下，ltdos 会重新排序串行端口 (/dev/ttySx)，以便控制台始终位于 /dev/ttyS0 上。如果使用多个 UART，这
+		可能会导致所有端口映射（硬件 USART1 -> /dev/ttyS0）在控制台移动到另一个 UART 时更改。这在项目使用 USB 控制台
+		在某些板中使用串行控制台而在其他板中使用串行控制台时尤其相关，但不希望在控制台从串行移动到 USB 时所有串行端口名称都更改的副作用。
+
+config AT32_FLOWCONTROL_BROKEN
+	bool "使用软件 UART RTS 流控制"
+	default n
+	---help---
+		启用使用软件的 UART RTS 流控制。因为 Artery
+		当前 AT32 具有损坏的基于硬件的 RTS 行为（它们在每次接收字节后断言 nRTS）启用此设置解决
+		此问题通过使用基于软件的 RTS 管理
+
+config AT32_USART_BREAKS
+	bool "添加 TIOxSBRK 以支持发送中断"
+	default n
+	---help---
+		添加 TIOCxBRK 例程以根据 AT32 手册发送线路中断，
+		中断将是基于值 M 的脉冲。这不是 BSD 兼容的中断。
+
+config AT32_SERIALBRK_BSDCOMPAT
+	bool "使用 GPIO 发送中断"
+	depends on AT32_USART_BREAKS
+	default n
+	---help---
+		启用使用 TX 引脚上的 GPIO 发送 BSD 兼容中断：
+		TIOCSBRK 将启动中断，TIOCCBRK 将结束中断。
+		当前的 AT32 U[S]ARTS 无法保持中断开启
+		（TX=LOW），因为软件启动中断，然后硬件
+		自动清除中断。这使得发送长中断变得困难。
+
+config AT32_USART_SINGLEWIRE
+	bool "单线支持"
+	default n
+	depends on AT32_USART
+	---help---
+		启用单线 UART 支持。该选项启用对 AT32 串行驱动程序中 TIOCSSINGLEWIRE ioctl 的支持。
+
+endmenu # 串行驱动程序配置
+
+menu "HCI UART 驱动程序配置"
+	depends on AT32_SERIALDRIVER
+
+config AT32_HCIUART_RXDMA_BUFSIZE
+	int "Rx DMA 缓冲区大小"
+	default 32
+	range 32 4096
+	depends on AT32_HCIUART_RXDMA
+	---help---
+		使用 RX DMA 模拟 FIFO 时的 DMA 缓冲区大小。
+
+		流式传输数据时，每次 FIFO 接收一半或此数量的字节时，通用串行层将被调用。
+
+		此处给出的值将四舍五入到下一个 4 字节的倍数。
+
+config AT32_HCIUART_RXDMAPRIO
+	hex "HCI UART DMA 优先级"
+	default 0x00001000
+	depends on AT32_HCIUART_RXDMA
+	---help---
+		选择 HCI UART DMA 优先级。
+
+config AT32_HCIUART_SW_RXFLOW
+	bool "使用软件 UART RTS 流控制"
+	default n
+	---help---
+		启用使用软件的 UART RTS 流控制。当前 AT32 具有
+		损坏的基于硬件的 RTS 行为（它们在每次接收字节后断言 nRTS）启用此设置解决
+		此问题通过使用基于软件的 RTS 管理
+
+		如果启用了 HCI UART DMA，这可能也是更好的选择。在这种情况下，Rx DMA 缓冲区将避免由于短时间突发活动而导致的 Rx 溢出。软件 RTS 管理可能会导致
+		整体吞吐量更好，应该仍然避免 Rx 数据
+		溢出条件。
+
+config AT32_HCIUART_UPPER_WATERMARK
+	int "RTS 流控制上限水位 (%)"
+	default 75
+	range 2 100
+	depends on AT32_HCIUART_SW_RXFLOW
+	---help---
+		如果启用了软件 RTS 流控制，则当缓冲的 Rx 数据量达到此值时将断言 RTS。该数量
+		表示为 Rx 缓冲区大小的百分比。
+
+config AT32_HCIUART_LOWER_WATERMARK
+	int "RTS 流控制下限水位 (%)"
+	default 25
+	range 1 99
+	depends on AT32_HCIUART_SW_RXFLOW
+	---help---
+		如果启用了软件 RTS 流控制，则当 Rx 缓冲区中的数据量少于此值时将取消断言 RTS。该
+		数量表示为 Rx 缓冲区大小的百分比。
+
+endmenu # HCI UART 驱动程序配置
+
+if PM
+
+config AT32_PM_SERIAL_ACTIVITY
+	int "PM 串行活动"
+	default 10
+	---help---
+		每次串行中断时报告给电源管理逻辑的 PM 活动。
+
+endif # PM
+
+endmenu # U[S]ART 配置
+
+menu "SPI 配置"
+	depends on AT32_SPI
+
+config AT32_SPI_INTERRUPTS
+	bool "中断驱动 SPI"
+	default n
+	---help---
+		选择启用中断驱动的 SPI 支持。如果中断率过高，建议使用非中断驱动的轮询等待。
+
+config AT32_SPI1_DMA
+	bool "SPI1 DMA"
+	default n
+	depends on AT32_SPI1 && !AT32_SPI_INTERRUPT
+	select AT32_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI1 传输性能。不能与 AT32_SPI_INTERRUPT 一起使用。
+
+config AT32_SPI1_DMA_BUFFER
+	int "SPI1 DMA 缓冲区大小"
+	default 0
+	depends on AT32_SPI1_DMA
+	---help---
+		为 SPI1 的 RX 和 TX DMA 添加适当对齐的 DMA 缓冲区。
+
+config AT32_SPI_DMATHRESHOLD
+	int "SPI DMA 阈值"
+	default 4
+	depends on AT32_SPI_DMA
+	---help---
+		启用 SPI DMA 时，小的 DMA 传输仍将由轮询逻辑执行。但我们需要一个阈值来确定什么是小的。
+
+config AT32_SPI2_DMA
+	bool "SPI2 DMA"
+	default n
+	depends on AT32_SPI2 && !AT32_SPI_INTERRUPT
+	select AT32_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI2 传输性能。不能与 AT32_SPI_INTERRUPT 一起使用。
+
+config AT32_SPI2_DMA_BUFFER
+	int "SPI2 DMA 缓冲区大小"
+	default 0
+	depends on AT32_SPI2_DMA
+	---help---
+		为 SPI2 的 RX 和 TX DMA 添加适当对齐的 DMA 缓冲区。
+
+config AT32_SPI3_DMA
+	bool "SPI3 DMA"
+	default n
+	depends on AT32_SPI3 && !AT32_SPI_INTERRUPT
+	select AT32_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI3 传输性能。不能与 AT32_SPI_INTERRUPT 一起使用。
+
+config AT32_SPI3_DMA_BUFFER
+	int "SPI3 DMA 缓冲区大小"
+	default 0
+	depends on AT32_SPI3_DMA
+	---help---
+		为 SPI3 的 RX 和 TX DMA 添加适当对齐的 DMA 缓冲区。
+
+config AT32_SPI4_DMA
+	bool "SPI4 DMA"
+	default n
+	depends on AT32_SPI4 && !AT32_SPI_INTERRUPT
+	select AT32_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI4 传输性能。不能与 AT32_SPI_INTERRUPT 一起使用。
+
+config AT32_SPI4_DMA_BUFFER
+	int "SPI4 DMA 缓冲区大小"
+	default 0
+	depends on AT32_SPI4_DMA
+	---help---
+		为 SPI4 的 RX 和 TX DMA 添加适当对齐的 DMA 缓冲区。
+
+endmenu # SPI 配置
+
+
+menu "I2C 配置"
+	depends on AT32_I2C
+
+config AT32_I2C_DYNTIMEO
+	bool "使用动态超时"
+	default n
+	depends on AT32_I2C
+
+config AT32_I2C_DYNTIMEO_USECPERBYTE
+	int "每字节超时微秒"
+	default 500
+	depends on AT32_I2C_DYNTIMEO
+
+config AT32_I2C_DYNTIMEO_STARTSTOP
+	int "启动/停止超时（毫秒）"
+	default 1000
+	depends on AT32_I2C_DYNTIMEO
+
+config AT32_I2CTIMEOSEC
+	int "超时秒"
+	default 0
+	depends on AT32_I2C
+
+config AT32_I2CTIMEOMS
+	int "超时毫秒"
+	default 500
+	depends on AT32_I2C && !AT32_I2C_DYNTIMEO
+
+config AT32_I2CTIMEOTICKS
+	int "完成和停止的超时（滴答）"
+	default 500
+	depends on AT32_I2C && !AT32_I2C_DYNTIMEO
+
+config AT32_I2C_DUTY16_9
+	bool "Tlow/Thigh = 16/9 的频率"
+	default n
+	depends on AT32_I2C
+
+config AT32_I2C_DMA
+	bool "I2C DMA 支持"
+	default n
+	depends on AT32_I2C && AT32_AT32F43XX && (AT32_DMA1 || AT32_DMA2) && !I2C_POLLED
+	---help---
+		此选项启用 I2C 传输的 DMA。
+		注意：用户可以定义 CONFIG_I2C_DMAPRIO：I2C dma 流的自定义优先级值，否则默认优先级级别设置为中等。
+
+endmenu
+
+menu "SDIO 配置"
+	depends on (AT32_SDIO || AT32_SDIO2)
+
+config AT32_SDIO_CARD
+	bool "SDIO 卡支持"
+	default n
+	---help---
+		构建 SDIO 卡（与 SD
+		存储卡）
+
+config AT32_SDIO_PULLUP
+	bool "启用内部上拉"
+	default n
+	---help---
+		如果您使用的外部 SDCard 模块没有
+		SDIO 接口的上拉电阻（如 Gadgeteer SD 卡
+		模块），然后启用此选项以激活内部上拉
+		电阻。
+
+config AT32_SDIO_DMA
+	bool "支持 DMA 数据传输"
+	default y if AT32_DMA2
+	default n if !AT32_DMA2
+	select SDIO_DMA
+	depends on AT32_DMA2
+	---help---
+		支持 DMA 数据传输。需要 AT32_SDIO 和配置 AT32_DMA2。
+
+config AT32_SDIO_DMAPRIO
+	hex "SDIO DMA 优先级"
+	---help---
+		选择 SDIO DMA 优先级。
+
+		对于 AT32，选项是：0x00000000 低，0x00001000 中，
+		0x00002000 高，0x00003000 非常高。默认：中。
+
+config AT32_SDIO_WIDTH_D1_ONLY
+	bool "仅使用 D1"
+	default n
+	---help---
+		选择 1 位传输模式。默认值：4 位传输模式。
+
+endmenu
+
+
+config AT32_HAVE_RTC_COUNTER
+	bool
+	default n
+
+config AT32_HAVE_RTC_SUBSECONDS
+	bool
+	select ARCH_HAVE_RTC_SUBSECONDS
+	default n
+
+menu "RTC 配置"
+	depends on AT32_RTC
+
+config AT32_RTC_MAGIC_REG
+	int "BKP 寄存器"
+	default 0
+	range 0 19
+	depends on !AT32_HAVE_RTC_COUNTER
+	---help---
+		用于存储/检查魔术值以确定是否
+		RTC 已经设置
+
+config AT32_RTC_MAGIC
+	hex "RTC 魔术 1"
+	default 0xfacefeed
+	depends on !AT32_HAVE_RTC_COUNTER
+	---help---
+		用于确定 RTC 是否已设置的魔术值
+
+config AT32_RTC_MAGIC_TIME_SET
+	hex "RTC 魔术 2"
+	default 0xf00dface
+	depends on !AT32_HAVE_RTC_COUNTER
+	---help---
+		用于确定 RTC 是否已设置并且已设置时间的魔术值
+
+choice
+	prompt "RTC 时钟源"
+	default AT32_RTC_LSECLOCK
+
+config AT32_RTC_LSECLOCK
+	bool "LSE 时钟"
+	---help---
+		使用 LSE 时钟驱动 RTC
+
+config AT32_RTC_LSICLOCK
+	bool "LSI 时钟"
+	---help---
+		使用 LSI 时钟驱动 RTC
+
+config AT32_RTC_HSECLOCK
+	bool "HSE 时钟"
+	---help---
+		使用 HSE 时钟驱动 RTC，分频至 1MHz。
+
+endchoice # RTC 时钟源
+endmenu # RTC 配置
+
+menu "以太网 MAC 配置"
+	depends on AT32_ETHMAC
+
+config AT32_PHYADDR
+	int "PHY 地址"
+	default 1
+	---help---
+		板上 PHY 的 5 位地址。默认值：1
+
+config AT32_PHYINIT
+	bool "特定于板的 PHY 初始化"
+	default n
+	---help---
+		某些板在使用 PHY 之前需要对其进行专门初始化。
+		这可能包括配置 GPIO、重置 PHY 等。如果
+		在配置中定义了 AT32_PHYINIT，则板特定逻辑必须
+		提供 at32_phyinitialize(); AT32 以太网驱动程序将在第一次使用 PHY 之前调用此函数。
+
+config AT32_MII
+	bool "使用 MII 接口"
+	default n
+	---help---
+		支持以太网 MII 接口。
+
+choice
+	prompt "MII 时钟配置"
+	default AT32_MII_MCO1 if AT32_AT32F43XX
+	depends on AT32_MII
+
+config AT32_MII_MCO1
+	bool "使用 MC01 作为 MII 时钟"
+	depends on AT32_AT32F43XX
+	---help---
+		使用 MCO1 为 MII 接口时钟。默认值：使用 MC01
+
+config AT32_MII_MCO2
+	bool "使用 MC02 作为 MII 时钟"
+	depends on AT32_AT32F43XX
+	---help---
+		使用 MCO2 为 MII 接口时钟。默认值：使用 MC01
+
+config AT32_MII_EXTCLK
+	bool "外部 MII 时钟"
+	---help---
+		时钟由外部逻辑提供。不要使用 MCO 作为 MII
+		时钟。默认值：使用 MC0[1]
+
+endchoice
+
+config AT32_AUTONEG
+	bool "使用自动协商"
+	default y
+	---help---
+		使用 PHY 自动协商来确定速度和模式
+
+config AT32_ETHFD
+	bool "全双工"
+	default n
+	depends on !AT32_AUTONEG
+	---help---
+		如果未定义 AT32_AUTONEG，则可以定义此选项以选择全双工
+		模式。默认值：半双工
+
+config AT32_ETH100MBPS
+	bool "100 Mbps"
+	default n
+	depends on !AT32_AUTONEG
+	---help---
+		如果未定义 AT32_AUTONEG，则可以定义此选项以选择 100 MBps
+		速度。默认值：10 Mbps
+
+config AT32_PHYSR
+	int "PHY 状态寄存器地址（十进制）"
+	depends on AT32_AUTONEG
+	---help---
+		如果定义了 AT32_AUTONEG，则必须提供此选项。PHY 状态寄存器
+		地址可能因 PHY 而异。此配置设置
+		PHY 状态寄存器的地址。
+
+config AT32_PHYSR_ALTCONFIG
+	bool "PHY 状态备用位布局"
+	default n
+	depends on AT32_AUTONEG
+	---help---
+		不同的 PHY 以不同的方式呈现速度和模式信息。一些
+		将提供单独的速度和模式信息（这是默认设置）。
+		这些 PHY，例如，可能提供 10/100 Mbps 指示和单独的
+		全/半双工指示。此选项选择替代表示
+		其中速度和模式信息组合在一起。这可能意味着，例如，
+		10HD、100HD、10FD 和 100FD 的单独位。
+
+config AT32_PHYSR_SPEED
+	hex "PHY 速度掩码"
+	depends on AT32_AUTONEG && !AT32_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 AT32_AUTONEG，则必须提供此选项。这提供了位掩码
+		用于隔离 10 或 100MBps 速度指示。
+
+config AT32_PHYSR_100MBPS
+	hex "PHY 100Mbps 速度值"
+	depends on AT32_AUTONEG && !AT32_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 AT32_AUTONEG，则必须提供此选项。这提供了速度位的值
+		表示 100MBps 速度。
+
+config AT32_PHYSR_MODE
+	hex "PHY 模式掩码"
+	depends on AT32_AUTONEG && !AT32_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 AT32_AUTONEG，则必须提供此选项。这提供了位掩码
+		用于隔离全双工或半双工模式位。
+
+config AT32_PHYSR_FULLDUPLEX
+	hex "PHY 全双工模式值"
+	depends on AT32_AUTONEG && !AT32_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 AT32_AUTONEG，则必须提供此选项。这提供了
+		表示全双工模式的模式位的值。
+
+config AT32_PHYSR_ALTMODE
+	hex "PHY 模式掩码"
+	depends on AT32_AUTONEG && AT32_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 AT32_AUTONEG，则必须提供此选项。这提供了位掩码
+		用于隔离速度和全双工/半双工模式位。
+
+config AT32_PHYSR_10HD
+	hex "10MBase-T 半双工值"
+	depends on AT32_AUTONEG && AT32_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 AT32_AUTONEG，则必须提供此选项。这是值
+		在表示 10Mbps、半双工设置的位掩码下。
+
+config AT32_PHYSR_100HD
+	hex "100Base-T 半双工值"
+	depends on AT32_AUTONEG && AT32_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 AT32_AUTONEG，则必须提供此选项。这是值
+		在表示 100Mbps、半双工设置的位掩码下。
+
+config AT32_PHYSR_10FD
+	hex "10Base-T 全双工值"
+	depends on AT32_AUTONEG && AT32_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 AT32_AUTONEG，则必须提供此选项。这是值
+		在表示 10Mbps、全双工设置的位掩码下。
+
+config AT32_PHYSR_100FD
+	hex "100Base-T 全双工值"
+	depends on AT32_AUTONEG && AT32_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 AT32_AUTONEG，则必须提供此选项。这是值
+		在表示 100Mbps、全双工设置的位掩码下。
+
+config AT32_ETH_PTP
+	bool "精确时间协议 (PTP)"
+	default n
+	---help---
+		精确时间协议 (PTP)。不支持，但在这种情况下会显示一些挂钩。
+
+config AT32_RMII
+	bool
+	default y if !AT32_MII
+
+choice
+	prompt "RMII 时钟配置"
+	default AT32_RMII_MCO1 if AT32_AT32F43XX
+	depends on AT32_RMII
+
+config AT32_RMII_MCO1
+	bool "使用 MC01 作为 RMII 时钟"
+	depends on AT32_AT32F43XX
+	---help---
+		使用 MCO1 为 RMII 接口时钟。默认值：使用 MC01
+
+config AT32_RMII_MCO2
+	bool "使用 MC02 作为 RMII 时钟"
+	depends on AT32_AT32F43XX
+	---help---
+		使用 MCO2 为 RMII 接口时钟。默认值：使用 MC01
+
+config AT32_RMII_EXTCLK
+	bool "外部 RMII 时钟"
+	---help---
+		时钟由外部逻辑提供。不要使用 MCO 作为 RMII
+		时钟。默认值：使用 MC0[1]
+
+endchoice
+
+config AT32_ETHMAC_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_NET_INFO
+	---help---
+		启用非常低级别的寄存器访问调试。取决于 CONFIG_DEBUG_FEATURES。
+
+endmenu # 以太网 MAC 配置
+
+config AT32_USBHOST
+	bool "启用 USB 主机支持"
+	depends on AT32_OTGFS || AT32_OTGFS2
+	default n
+	select USBHOST
+
+menu "USB FS 主机配置"
+	depends on AT32_OTGFS && AT32_USBHOST
+
+config AT32_OTGFS_RXFIFO_SIZE
+	int "Rx 数据包大小"
+	default 128
+	---help---
+		RX FIFO 的大小（以 32 位字为单位）。默认 128（512 字节）
+
+config AT32_OTGFS_NPTXFIFO_SIZE
+	int "非周期性 Tx FIFO 大小"
+	default 96
+	---help---
+		非周期性 Tx FIFO 的大小（以 32 位字为单位）。默认 96（384 字节）
+
+config AT32_OTGFS_PTXFIFO_SIZE
+	int "周期性 Tx FIFO 大小"
+	default 128
+	---help---
+		周期性 Tx FIFO 的大小（以 32 位字为单位）。默认 96（384 字节）
+
+config AT32_OTGFS_DESCSIZE
+	int "描述符大小"
+	default 128
+	---help---
+		分配给描述符内存描述符的最大大小。默认值：128
+
+config AT32_OTGFS_SOFINTR
+	bool "启用 SOF 中断"
+	default n
+	---help---
+		启用 SOF 中断。你为什么要那样做？
+
+config AT32_OTGFS_VBUS_CONTROL
+	bool "启用 VBus 控制"
+	default y
+	---help---
+		启用 VBus 控制。当板具有 VBus 传感器和
+		OTG FS USB 端口的电源开关。如果板缺少此 USB VBus 控制电路，请禁用此配置。
+
+endmenu
+
+menu "USB FS2 主机配置"
+	depends on AT32_OTGFS2 && AT32_USBHOST
+
+config AT32_OTGFS2_RXFIFO_SIZE
+	int "Rx 数据包大小"
+	default 128
+	---help---
+		RX FIFO 的大小（以 32 位字为单位）。默认 128（512 字节）
+
+config AT32_OTGFS2_NPTXFIFO_SIZE
+	int "非周期性 Tx FIFO 大小"
+	default 96
+	---help---
+		非周期性 Tx FIFO 的大小（以 32 位字为单位）。默认 96（384 字节）
+
+config AT32_OTGFS2_PTXFIFO_SIZE
+	int "周期性 Tx FIFO 大小"
+	default 128
+	---help---
+		周期性 Tx FIFO 的大小（以 32 位字为单位）。默认 96（384 字节）
+
+config AT32_OTGFS2_DESCSIZE
+	int "描述符大小"
+	default 128
+	---help---
+		分配给描述符内存描述符的最大大小。默认值：128
+
+config AT32_OTGFS2_SOFINTR
+	bool "启用 SOF 中断"
+	default n
+	---help---
+		启用 SOF 中断。你为什么要那样做？
+
+config AT32_OTGFS2_VBUS_CONTROL
+	bool "启用 VBus 控制"
+	default y
+	---help---
+		启用 VBus 控制。当板具有 VBus 传感器和
+		OTG FS2 USB 端口的电源开关。如果板缺少此 USB VBus 控制电路，请禁用此配置。
+
+endmenu
+
+menu "USB 主机调试配置"
+	depends on AT32_USBHOST
+
+config AT32_USBHOST_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on AT32_USBHOST && DEBUG_USB_INFO
+	---help---
+		启用非常低级别的寄存器访问调试。
+
+config AT32_USBHOST_PKTDUMP
+	bool "数据包转储调试"
+	default n
+	depends on AT32_USBHOST && DEBUG_USB_INFO
+	---help---
+		转储所有传入和传出的 USB 数据包。
+
+endmenu
+
+comment "USB 设备配置"
+
+menu "USB 全速调试配置"
+	depends on AT32_USBFS
+
+config AT32_USBFS_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on AT32_USBFS && DEBUG_USB_INFO
+	---help---
+		启用非常低级别的寄存器访问调试。
+
+endmenu
+
+menu "OTG 配置"
+	depends on (AT32_OTGFS || AT32_OTGFS2)
+
+config OTG_ID_GPIO_DISABLE
+	bool "禁用 GPIO_OTG_ID 引脚的使用。"
+	default n
+	---help---
+		禁用/启用 GPIO_OTG_ID 引脚的使用。这允许非 OTG 使用
+		用例重用此 GPIO 引脚并确保其未正确设置
+		在操作系统启动期间。
+
+endmenu
+
+
+menu "CAN 驱动程序配置"
+	depends on AT32_CAN
+
+choice
+	prompt "CAN 字符驱动程序或 SocketCAN 支持"
+	default AT32_CAN_CHARDRIVER
+
+config AT32_CAN_CHARDRIVER
+	bool "AT32 CAN 字符驱动程序支持"
+	select ARCH_HAVE_CAN_ERRORS
+	select CAN
+
+config AT32_CAN_SOCKET
+	bool "AT32 CAN SocketCAN 支持"
+	select NET_CAN_HAVE_ERRORS
+
+endchoice # CAN 字符驱动程序或 SocketCAN 支持
+
+config AT32_CAN1_BAUD
+	int "CAN1 波特率"
+	default 250000
+	depends on AT32_CAN1
+	---help---
+		CAN1 波特率。如果定义了 CONFIG_AT32_CAN1，则为必需。
+
+config AT32_CAN2_BAUD
+	int "CAN2 波特率"
+	default 250000
+	depends on AT32_CAN2
+	---help---
+		CAN2 波特率。如果定义了 CONFIG_AT32_CAN2，则为必需。
+
+config AT32_CAN_TSEG1
+	int "TSEG1 量子"
+	default 13
+	---help---
+		段 1 中的 CAN 时间量子数。默认值：13
+
+config AT32_CAN_TSEG2
+	int "TSEG2 量子"
+	default 2
+	---help---
+		段 2 中的 CAN 时间量子数。默认值：2
+
+config AT32_CAN_REGDEBUG
+	bool "CAN 寄存器级调试"
+	depends on DEBUG_CAN_INFO
+	default n
+	---help---
+		输出详细的寄存器级 CAN 设备调试信息。
+		还需要 CONFIG_DEBUG_CAN_INFO。
+
+endmenu # "CAN 驱动程序配置"
+
+
+menu "AT32 QEncoder 驱动程序"
+	depends on SENSORS_QENCODER
+	depends on AT32_TIM1 || AT32_TIM2 || AT32_TIM3 || AT32_TIM4 || AT32_TIM5 || AT32_TIM8
+
+config AT32_QENCODER_DISABLE_EXTEND16BTIMERS
+	bool "禁用 QEncoder 定时器从 16 位扩展到 32 位"
+	default n
+
+config AT32_QENCODER_INDEX_PIN
+	bool "启用 QEncoder 定时器对索引引脚的支持"
+	default n
+
+config AT32_TIM1_QE
+	bool "TIM1 QE"
+	default n
+	depends on AT32_TIM1
+	---help---
+		保留 TIM1 供 QEncoder 使用。
+
+if AT32_TIM1_QE
+
+config AT32_TIM1_QEPSC
+	int "TIM1 QE 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器将记录的编码器脉冲数除以
+		限制计数速率，但以分辨率为代价。
+
+endif # AT32_TIM1_QE
+
+config AT32_TIM2_QE
+	bool "TIM2 QE"
+	default n
+	depends on AT32_TIM2
+	---help---
+		保留 TIM2 供 QEncoder 使用。
+
+if AT32_TIM2_QE
+
+config AT32_TIM2_QEPSC
+	int "TIM2 QE 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器将记录的编码器脉冲数除以
+		限制计数速率，但以分辨率为代价。
+
+endif # AT32_TIM2_QE
+
+config AT32_TIM3_QE
+	bool "TIM3 QE"
+	default n
+	depends on AT32_TIM3
+	---help---
+		保留 TIM3 供 QEncoder 使用。
+
+if AT32_TIM3_QE
+
+config AT32_TIM3_QEPSC
+	int "TIM3 QE 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器将记录的编码器脉冲数除以
+		限制计数速率，但以分辨率为代价。
+
+endif # AT32_TIM3_QE
+
+config AT32_TIM4_QE
+	bool "TIM4 QE"
+	default n
+	depends on AT32_TIM4
+	---help---
+		保留 TIM4 供 QEncoder 使用。
+
+if AT32_TIM4_QE
+
+config AT32_TIM4_QEPSC
+	int "TIM4 QE 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器将记录的编码器脉冲数除以
+		限制计数速率，但以分辨率为代价。
+
+endif # AT32_TIM4_QE
+
+config AT32_TIM5_QE
+	bool "TIM5 QE"
+	default n
+	depends on AT32_TIM5
+	---help---
+		保留 TIM5 供 QEncoder 使用。
+
+if AT32_TIM5_QE
+
+config AT32_TIM5_QEPSC
+	int "TIM5 QE 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器将记录的编码器脉冲数除以
+		限制计数速率，但以分辨率为代价。
+
+endif # AT32_TIM5_QE
+
+config AT32_TIM8_QE
+	bool "TIM8 QE"
+	default n
+	depends on AT32_TIM8
+	---help---
+		保留 TIM8 供 QEncoder 使用。
+
+if AT32_TIM8_QE
+
+config AT32_TIM8_QEPSC
+	int "TIM8 QE 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器将记录的编码器脉冲数除以
+		限制计数速率，但以分辨率为代价。
+
+endif # AT32_TIM8_QE
+
+config AT32_QENCODER_FILTER
+	bool "启用 AT32 QEncoder 输入过滤"
+	default y
+
+choice
+	depends on AT32_QENCODER_FILTER
+	prompt "输入通道采样频率"
+	default AT32_QENCODER_SAMPLE_FDTS_4
+
+config AT32_QENCODER_SAMPLE_FDTS
+	bool "fDTS"
+
+config AT32_QENCODER_SAMPLE_CKINT
+	bool "fCK_INT"
+
+config AT32_QENCODER_SAMPLE_FDTS_2
+	bool "fDTS/2"
+
+config AT32_QENCODER_SAMPLE_FDTS_4
+	bool "fDTS/4"
+
+config AT32_QENCODER_SAMPLE_FDTS_8
+	bool "fDTS/8"
+
+config AT32_QENCODER_SAMPLE_FDTS_16
+	bool "fDTS/16"
+
+config AT32_QENCODER_SAMPLE_FDTS_32
+	bool "fDTS/32"
+
+endchoice # 输入通道采样频率
+
+choice
+	depends on AT32_QENCODER_FILTER
+	prompt "输入通道事件计数"
+	default AT32_QENCODER_SAMPLE_EVENT_6
+
+config AT32_QENCODER_SAMPLE_EVENT_1
+	depends on AT32_QENCODER_SAMPLE_FDTS
+	bool "1"
+
+config AT32_QENCODER_SAMPLE_EVENT_2
+	depends on AT32_QENCODER_SAMPLE_CKINT
+	bool "2"
+
+config AT32_QENCODER_SAMPLE_EVENT_4
+	depends on AT32_QENCODER_SAMPLE_CKINT
+	bool "4"
+
+config AT32_QENCODER_SAMPLE_EVENT_5
+	depends on AT32_QENCODER_SAMPLE_FDTS_16 || AT32_QENCODER_SAMPLE_FDTS_32
+	bool "5"
+
+config AT32_QENCODER_SAMPLE_EVENT_6
+	depends on !AT32_QENCODER_SAMPLE_FDTS && !AT32_QENCODER_SAMPLE_CKINT
+	bool "6"
+
+config AT32_QENCODER_SAMPLE_EVENT_8
+	depends on !AT32_QENCODER_SAMPLE_FDTS
+	bool "8"
+
+endchoice # 输入通道事件计数
+
+endmenu
+

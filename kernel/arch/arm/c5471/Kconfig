@@ -1,0 +1,107 @@
+comment "C5471 配置选项"
+
+menu "IrDA UART 配置"
+
+config UART_IRDA_BAUD
+	int "IrDA UART 波特率"
+	default 115200
+
+config UART_IRDA_PARITY
+	int "IrDA UART 校验位"
+	default 0
+	---help---
+		IrDA UART 校验位。0=无，1=奇校验，2=偶校验。默认值：无
+
+config UART_IRDA_BITS
+	int "IrDA UART 数据位数"
+	default 8
+	---help---
+		IrDA UART 数据位数。默认值：8
+
+config UART_IRDA_2STOP
+	int "IrDA UART 两个停止位"
+	default 0
+	---help---
+		0=1个停止位，1=2个停止位。默认值：1个停止位
+
+config UART_IRDA_RXBUFSIZE
+	int "IrDA UART 接收缓冲区大小"
+	default 256
+	---help---
+		IrDA UART 接收缓冲区大小。默认值：256
+
+config UART_IRDA_TXBUFSIZE
+	int "IrDA UART 发送缓冲区大小"
+	default 256
+	---help---
+		IrDA UART 发送缓冲区大小。默认值：256
+
+endmenu # IrDA UART 配置
+
+menu "Modem UART Configuration"
+
+config UART_MODEM_BAUD
+	int "IrDA UART BAUD"
+	default 115200
+
+config UART_MODEM_PARITY
+	int "IrDA UART parity"
+	default 0
+	---help---
+		IrDA UART parity.  0=None, 1=Odd, 2=Even.  Default: None
+
+config UART_MODEM_BITS
+	int "IrDA UART number of bits"
+	default 8
+	---help---
+		IrDA UART number of bits.  Default: 8
+
+config UART_MODEM_2STOP
+	int "IrDA UART two stop bits"
+	default 0
+	---help---
+		0=1 stop bit, 1=Two stop bits.  Default: 1 stop bit
+
+config UART_MODEM_RXBUFSIZE
+	int "IrDA UART Rx buffer size"
+	default 256
+	---help---
+		IrDA UART Rx buffer size.  Default: 256
+
+config UART_MODEM_TXBUFSIZE
+	int "IrDA UART Tx buffer size"
+	default 256
+	---help---
+		IrDA UART Tx buffer size.  Default: 256
+
+endmenu # Modem UART Configuration
+
+choice
+	prompt "Ethernet PHY"
+	default C5471_PHY_LU3X31T_T64
+
+config C5471_PHY_NONE
+	bool "None"
+
+config C5471_PHY_AC101L
+	bool "AC101L"
+
+config C5471_PHY_LU3X31T_T64
+	bool "LU3X31T T64"
+
+endchoice
+
+choice
+	prompt "PHY mode"
+	default C5471_AUTONEGOTIATION
+
+config C5471_AUTONEGOTIATION
+	bool "Autonegotiation"
+
+config C5471_BASET100
+	bool "100BaseT FullDuplex"
+
+config C5471_BASET10
+	bool "10BaseT FullDuplex"
+
+endchoice

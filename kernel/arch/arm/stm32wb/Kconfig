@@ -1,0 +1,1144 @@
+if ARCH_CHIP_STM32WB
+
+comment "STM32WB 配置选项"
+
+choice
+	prompt "STM32 WB 芯片选择"
+	default ARCH_CHIP_STM32WB55RG
+	depends on ARCH_CHIP_STM32WB
+
+config ARCH_CHIP_STM32WB10CC
+	bool "STM32WB10CC"
+	select STM32WB_STM32WB10
+	select STM32WB_IO_CONFIG_C
+	select STM32WB_FLASH_CONFIG_C_320
+	---help---
+		STM32 WB Cortex M4，320 Kb 闪存，12+32+4 Kb SRAM
+
+config ARCH_CHIP_STM32WB15CC
+	bool "STM32WB15CC"
+	select STM32WB_STM32WB15
+	select STM32WB_IO_CONFIG_C
+	select STM32WB_FLASH_CONFIG_C_320
+	---help---
+		STM32 WB Cortex M4，320 Kb 闪存，12+32+4 Kb SRAM
+
+config ARCH_CHIP_STM32WB30CE
+	bool "STM32WB30CE"
+	select STM32WB_STM32WB30
+	select STM32WB_IO_CONFIG_C
+	select STM32WB_FLASH_CONFIG_E_512
+	---help---
+		STM32 WB Cortex M4，512 Kb 闪存，32+32+32 Kb SRAM
+
+config ARCH_CHIP_STM32WB50CG
+	bool "STM32WB50CG"
+	select STM32WB_STM32WB50
+	select STM32WB_IO_CONFIG_C
+	select STM32WB_FLASH_CONFIG_G_1024
+	---help---
+		STM32 WB Cortex M4，1024 Kb 闪存，64+32+32 Kb SRAM
+
+config ARCH_CHIP_STM32WB35CC
+	bool "STM32WB35CC"
+	select STM32WB_STM32WB35
+	select STM32WB_IO_CONFIG_C
+	select STM32WB_FLASH_CONFIG_C_256
+	---help---
+		STM32 WB Cortex M4，256 Kb 闪存，32+32+32 Kb SRAM
+
+config ARCH_CHIP_STM32WB35CE
+	bool "STM32WB35CE"
+	select STM32WB_STM32WB35
+	select STM32WB_IO_CONFIG_C
+	select STM32WB_FLASH_CONFIG_E_512
+	---help---
+		STM32 WB Cortex M4，512 Kb 闪存，32+32+32 Kb SRAM
+
+config ARCH_CHIP_STM32WB55CC
+	bool "STM32WB55CC"
+	select STM32WB_STM32WB55
+	select STM32WB_IO_CONFIG_C
+	select STM32WB_FLASH_CONFIG_C_256
+	---help---
+		STM32 WB Cortex M4，256 Kb 闪存，64+32+32 Kb SRAM
+
+config ARCH_CHIP_STM32WB55RC
+	bool "STM32WB55RC"
+	select STM32WB_STM32WB55
+	select STM32WB_IO_CONFIG_R
+	select STM32WB_FLASH_CONFIG_C_256
+	---help---
+		STM32 WB Cortex M4，256 Kb 闪存，64+32+32 Kb SRAM
+
+config ARCH_CHIP_STM32WB55VC
+	bool "STM32WB55VC"
+	select STM32WB_STM32WB55
+	select STM32WB_IO_CONFIG_V
+	select STM32WB_FLASH_CONFIG_C_256
+	---help---
+		STM32 WB Cortex M4，256 Kb 闪存，64+32+32 Kb SRAM
+
+config ARCH_CHIP_STM32WB55CE
+	bool "STM32WB55CE"
+	select STM32WB_STM32WB55
+	select STM32WB_IO_CONFIG_C
+	select STM32WB_FLASH_CONFIG_E_512
+	---help---
+		STM32 WB Cortex M4，512 Kb 闪存，192+32+32 Kb SRAM
+
+config ARCH_CHIP_STM32WB55RE
+	bool "STM32WB55RE"
+	select STM32WB_STM32WB55
+	select STM32WB_IO_CONFIG_R
+	select STM32WB_FLASH_CONFIG_E_512
+	---help---
+		STM32 WB Cortex M4，512 Kb 闪存，192+32+32 Kb SRAM
+
+config ARCH_CHIP_STM32WB55VE
+	bool "STM32WB55VE"
+	select STM32WB_STM32WB55
+	select STM32WB_IO_CONFIG_V
+	select STM32WB_FLASH_CONFIG_E_512
+	---help---
+		STM32 WB Cortex M4，512 Kb 闪存，192+32+32 Kb SRAM
+
+config ARCH_CHIP_STM32WB55VY
+	bool "STM32WB55VY"
+	select STM32WB_STM32WB55
+	select STM32WB_IO_CONFIG_V
+	select STM32WB_FLASH_CONFIG_Y_640
+	---help---
+		STM32 WB Cortex M4，640 Kb 闪存，192+32+32 Kb SRAM
+
+config ARCH_CHIP_STM32WB55CG
+	bool "STM32WB55CG"
+	select STM32WB_STM32WB55
+	select STM32WB_IO_CONFIG_C
+	select STM32WB_FLASH_CONFIG_G_1024
+	---help---
+		STM32 WB Cortex M4，1024 Kb 闪存，192+32+32 Kb SRAM
+
+config ARCH_CHIP_STM32WB55RG
+	bool "STM32WB55RG"
+	select STM32WB_STM32WB55
+	select STM32WB_IO_CONFIG_R
+	select STM32WB_FLASH_CONFIG_G_1024
+	---help---
+		STM32 WB Cortex M4，1024 Kb 闪存，192+32+32 Kb SRAM
+
+config ARCH_CHIP_STM32WB55VG
+	bool "STM32WB55VG"
+	select STM32WB_STM32WB55
+	select STM32WB_IO_CONFIG_V
+	select STM32WB_FLASH_CONFIG_G_1024
+	---help---
+		STM32 WB Cortex M4，1024 Kb 闪存，192+32+32 Kb SRAM
+
+endchoice # STM32 WB 芯片选择
+
+# 芯片产品系列
+
+config STM32WB_STM32WB10
+	# STM32WB10 Value Line
+	bool
+	default n
+	select STM32WB_HAVE_TSC
+
+config STM32WB_STM32WB15
+	# STM32WB15 Standard Line
+	bool
+	default n
+	select STM32WB_HAVE_TSC
+	select STM32WB_HAVE_LPUART
+	select STM32WB_HAVE_SMPS if !ARCH_CHIP_STM32WB15CCUXE
+
+config STM32WB_STM32WB30
+	# STM32WB30 Value Line
+	bool
+	default n
+	select STM32WB_HAVE_HSI48
+	select STM32WB_HAVE_TIM16
+	select STM32WB_HAVE_TIM17
+
+config STM32WB_STM32WB50
+	# STM32WB50 Value Line
+	bool
+	default n
+	select STM32WB_HAVE_HSI48
+	select STM32WB_HAVE_TIM16
+	select STM32WB_HAVE_TIM17
+
+config STM32WB_STM32WB35
+	# STM32WB35 Standard Line
+	bool
+	default n
+	select STM32WB_HAVE_HSI48
+	select STM32WB_HAVE_DMA2
+	select STM32WB_HAVE_TIM16
+	select STM32WB_HAVE_TIM17
+	select STM32WB_HAVE_I2C3
+	select STM32WB_HAVE_QSPI
+	select STM32WB_HAVE_USB
+	select STM32WB_HAVE_SAI
+	select STM32WB_HAVE_COMP
+	select STM32WB_HAVE_SMPS
+
+config STM32WB_STM32WB55
+	# STM32WB55 Standard Line
+	bool
+	default n
+	select STM32WB_HAVE_HSI48
+	select STM32WB_HAVE_DMA2
+	select STM32WB_HAVE_TIM16
+	select STM32WB_HAVE_TIM17
+	select STM32WB_HAVE_I2C3
+	select STM32WB_HAVE_SPI2 if STM32WB_IO_CONFIG_R || STM32WB_IO_CONFIG_V
+	select STM32WB_HAVE_QSPI
+	select STM32WB_HAVE_USB
+	select STM32WB_HAVE_SAI
+	select STM32WB_HAVE_COMP
+	select STM32WB_HAVE_LPUART
+	select STM32WB_HAVE_TSC if STM32WB_IO_CONFIG_R || STM32WB_IO_CONFIG_V
+	select STM32WB_HAVE_LCD
+	select STM32WB_HAVE_SMPS
+
+choice
+	prompt "重写 Flash 大小标识"
+	depends on ARCH_CHIP_STM32WB
+	default STM32WB_FLASH_OVERRIDE_DEFAULT
+	---help---
+		STM32WB 系列芯片（去除封装标识）最后一个字母表示 FLASH 大小。
+
+			标识符	大小（KiB）
+			C			256 或 320
+			E			512
+			Y			640
+			G			1024
+
+		此配置选项默认使用基于该标识符的配置，
+		如果 STM32WB 芯片选择中没有最后一个字符标识符，则使用默认的较小尺寸。
+
+		例如：
+			若选择 STM32WB55RG，则 Flash 配置为 'G'；若未来发布 2048 KiB Flash 的变体，
+			只需在此选择 'I' 标识。
+
+			如果选择 STM32WB 系列芯片，则默认的 Flash 配置将在此处设置，并且可以更改。
+
+config STM32WB_FLASH_OVERRIDE_DEFAULT
+	bool "默认"
+
+config STM32WB_FLASH_OVERRIDE_C_256
+	bool "C 256 KB"
+
+config STM32WB_FLASH_OVERRIDE_C_320
+	bool "C 320 KB"
+
+config STM32WB_FLASH_OVERRIDE_E_512
+	bool "E 512 KB"
+
+config STM32WB_FLASH_OVERRIDE_Y_640
+	bool "Y 640 KB"
+
+config STM32WB_FLASH_OVERRIDE_G_1024
+	bool "G 1024 KB"
+
+endchoice # "重写 Flash 大小标识"
+
+# Flash 配置
+
+config STM32WB_FLASH_CONFIG_C_256
+	bool
+	default n
+
+config STM32WB_FLASH_CONFIG_C_320
+	bool
+	default n
+
+config STM32WB_FLASH_CONFIG_E_512
+	bool
+	default n
+
+config STM32WB_FLASH_CONFIG_Y_640
+	bool
+	default n
+
+config STM32WB_FLASH_CONFIG_G_1024
+	bool
+	default n
+
+# 引脚/封装配置
+
+config STM32WB_IO_CONFIG_C
+	# UFQFPN48 封装
+	bool
+	default n
+	select STM32WB_GPIO_HAVE_PORTE
+
+config STM32WB_IO_CONFIG_C_48E
+	# UFQFPN48E 封装
+	bool
+	default n
+	select STM32WB_GPIO_HAVE_PORTE
+
+config STM32WB_IO_CONFIG_C_49
+	# WLCSP49 封装
+	bool
+	default n
+
+config STM32WB_IO_CONFIG_R
+	# VFQFPN68 封装
+	bool
+	default n
+	select STM32WB_GPIO_HAVE_PORTD
+	select STM32WB_GPIO_HAVE_PORTE
+
+config STM32WB_IO_CONFIG_V
+	# WLCSP100 和 UFBGA129 封装
+	bool
+	default n
+	select STM32WB_GPIO_HAVE_PORTD
+	select STM32WB_GPIO_HAVE_PORTE
+
+comment "STM32WB SRAM2a 和 SRAM2b 选项"
+
+config STM32WB_SRAM2A_HEAP
+	bool "SRAM2a 用于堆"
+	default n
+
+config STM32WB_SRAM2A_USER_BASE_OFFSET
+	int "SRAM2a 用户应用程序基地址偏移量"
+	default 2048
+	range 0 32768
+	depends on STM32WB_SRAM2A_HEAP
+	---help---
+		SRAM2a 内存的起始部分可由 RF 堆栈使用。
+		用户应用程序的可用空间可以从 STM32WB 协处理器无线二进制文件的发行说明中获得。
+
+config STM32WB_SRAM2A_USER_SIZE
+	int "SRAM2a 用户应用程序大小"
+	default 8192
+	range 0 32768
+	depends on STM32WB_SRAM2A_HEAP
+	---help---
+		SRAM2a 内存的结束部分包含一个安全部分，CPU1 无法读取或写入。
+		可以从 SBRSA 选项字节读取 SRAM2a 内存的安全起始地址。
+		当需要 CPU2 更新支持时，必须在安全内存下方留出一些空闲扇区，以支持需要更多扇区的 CPU2 固件更新。
+
+config STM32WB_SRAM2A_INIT
+	bool "SRAM2a 初始化为零"
+	default y
+	depends on STM32WB_SRAM2A_HEAP
+	---help---
+		STM32WB SRAM2a 区域具有奇偶校验检查。
+		然而，当系统上电时，内存处于未知状态，从未初始化的内存读取可能会触发奇偶校验错误。
+		这可以通过首先写入所有位置以强制奇偶校验为有效状态来避免。
+		但是，如果 SRAM2a 在待机模式下被保留，这可能是不希望的（因为它会破坏内容）。
+		在这种情况下，板子应在适当的时候自行处理初始化。
+
+config STM32WB_SRAM2B_HEAP
+	bool "SRAM2b 用于堆"
+	default n
+
+config STM32WB_SRAM2B_USER_SIZE
+	int "SRAM2b 用户应用程序大小"
+	default 32768
+	range 0 32768
+	depends on STM32WB_SRAM2B_HEAP
+	---help---
+		对于支持 BLE 协议的任何 CPU2 固件，SRAM2b 内存的结束部分包含一个安全部分，CPU1 无法读取或写入。
+		可以从 SNBRSA 选项字节读取 SRAM2b 内存的安全起始地址。
+		当需要 CPU2 更新支持时，必须在安全内存下方留出一些空闲扇区，以支持需要更多扇区的 CPU2 固件更新。
+		对于支持 Thread 协议的任何 CPU2 固件，SRAM2b 内存全部为安全内存。
+
+config STM32WB_SRAM2B_INIT
+	bool "SRAM2b 初始化为零"
+	default y
+	depends on STM32WB_SRAM2B_HEAP
+	---help---
+		STM32WB SRAM2b 区域具有奇偶校验检查。
+		然而，当系统上电时，内存处于未知状态，从未初始化的内存读取可能会触发奇偶校验错误。
+		这可以通过首先写入所有位置以强制奇偶校验为有效状态来避免。
+
+config STM32WB_USE_LEGACY_PINMAP
+	bool "使用包含 GPIO_SPEED_xxx 的旧版引脚映射。"
+	default y
+	---help---
+		过去，引脚映射文件包含 GPIO_SPEED_xxxMhz。
+		这些速度设置应来自 board.h，因为它描述了 SoC 到板子的布线。
+		速度实际上是与布局相关的转换速率控制，只能在 board.h 中正确设置。
+
+		提供 CONFIG_STM32WB_USE_LEGACY_PINMAP，以允许懒惰地迁移到不使用速度的引脚映射。
+		可以通过运行 tools/stm32_pinmap_tool.py 来帮助完成这项工作。
+		该工具将获取 board.h 文件和旧版引脚映射，并输出需要对 board.h 文件进行的更改。
+
+		最终，CONFIG_STM32WB_USE_LEGACY_PINMAP 将被弃用，旧版引脚映射将从 ltdos 中删除。
+		添加的任何新板子应设置 CONFIG_STM32WB_USE_LEGACY_PINMAP=n 并在 board.h 中完全定义引脚。
+
+comment "STM32WB 外设"
+
+menu "STM32WB 外设支持"
+
+# 这些“隐藏”设置确定所选 MCU 是否可用外设选项
+
+config STM32WB_GPIO_HAVE_PORTD
+	bool
+	default n
+
+config STM32WB_GPIO_HAVE_PORTE
+	bool
+	default n
+
+config STM32WB_HAVE_COMP
+	bool
+	default n
+
+config STM32WB_HAVE_LPUART
+	bool
+	default n
+
+config STM32WB_HAVE_DMA2
+	bool
+	default n
+
+config STM32WB_HAVE_TIM16
+	bool
+	default n
+
+config STM32WB_HAVE_TIM17
+	bool
+	default n
+
+config STM32WB_HAVE_SPI2
+	bool
+	default n
+
+config STM32WB_HAVE_I2C3
+	bool
+	default n
+
+config STM32WB_HAVE_SAI
+	bool
+	default n
+
+config STM32WB_HAVE_LCD
+	bool
+	default n
+
+config STM32WB_HAVE_TSC
+	bool
+	default n
+
+config STM32WB_HAVE_USB
+	bool
+	default n
+
+config STM32WB_HAVE_QSPI
+	bool
+	default n
+
+config STM32WB_HAVE_SMPS
+	bool
+	default n
+
+# 这些是外设选择
+
+config STM32WB_RTC
+	bool "RTC"
+	default n
+	select RTC
+
+# 这些“隐藏”设置是单个外设选择的 OR，表示需要一般功能。
+
+config STM32WB_ADC
+	bool
+	default n
+
+config STM32WB_DMAMUX
+	bool
+	default n
+
+config STM32WB_DMA
+	bool
+	default n
+	select STM32WB_DMAMUX
+
+config STM32WB_IPCC
+	bool
+	default n
+
+config STM32WB_I2C
+	bool
+	default n
+
+config STM32WB_SAI
+	bool
+	default n
+
+config STM32WB_SPI
+	bool
+	default n
+
+config STM32WB_USART
+	bool
+	default n
+
+config STM32WB_LPTIM
+	bool
+	default n
+
+# 这些是外设选择
+
+comment "AHB1 外设"
+
+config STM32WB_DMA1
+	bool "DMA1"
+	default n
+	select ARCH_DMA
+	select STM32WB_DMA
+
+config STM32WB_DMA2
+	bool "DMA2"
+	default n
+	depends on STM32WB_HAVE_DMA2
+	select ARCH_DMA
+	select STM32WB_DMA
+
+config STM32WB_CRC
+	bool "CRC"
+	default n
+
+comment "APB1 外设"
+
+config STM32WB_PWR
+	bool "PWR"
+	default n
+
+config STM32WB_TIM2
+	bool "TIM2"
+	default n
+
+config STM32WB_SPI2
+	bool "SPI2"
+	default n
+	depends on STM32WB_HAVE_SPI2
+	select SPI
+	select STM32WB_SPI
+
+config STM32WB_LPTIM1
+	bool "LPTIM1"
+	default n
+	select STM32WB_LPTIM
+
+config STM32WB_LPTIM2
+	bool "LPTIM2"
+	default n
+	select STM32WB_LPTIM
+
+config STM32WB_LPUART1
+	bool "LPUART1"
+	default n
+	depends on STM32WB_HAVE_LPUART
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select ARCH_HAVE_LPUART1
+	select STM32WB_USART
+
+config STM32WB_I2C1
+	bool "I2C1"
+	default n
+	select I2C
+	select STM32WB_I2C
+
+config STM32WB_I2C3
+	bool "I2C3"
+	default n
+	depends on STM32WB_HAVE_I2C3
+	select I2C
+	select STM32WB_I2C
+
+comment "APB2 外设"
+
+config STM32WB_SYSCFG
+	bool "SYSCFG"
+	default y
+
+config STM32WB_TIM1
+	bool "TIM1"
+	default n
+
+config STM32WB_SPI1
+	bool "SPI1"
+	default n
+	select SPI
+	select STM32WB_SPI
+
+config STM32WB_USART1
+	bool "USART1"
+	default n
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32WB_USART
+
+config STM32WB_TIM16
+	bool "TIM16"
+	default n
+	depends on STM32WB_HAVE_TIM16
+
+config STM32WB_TIM17
+	bool "TIM17"
+	default n
+	depends on STM32WB_HAVE_TIM17
+
+endmenu
+
+config STM32WB_FLASH_PREFETCH
+	bool "启用 FLASH 预取"
+	default y
+	---help---
+		启用 FLASH 预取
+
+config STM32WB_DISABLE_IDLE_SLEEP_DURING_DEBUG
+	bool "在调试模式下禁用 IDLE 睡眠（WFI）"
+	default n
+	---help---
+		在调试配置中，禁用 IDLE 循环中的 WFI 指令，以防止 JTAG 断开连接。
+		对于某些 JTAG 调试器，例如使用 OpenOCD 的 ST-LINK2，如果通过 WFI 指令将 ARM 置于睡眠状态，调试器将断开连接，终止调试会话。
+
+config ARCH_BOARD_STM32WB_CUSTOM_CLOCKCONFIG
+	bool "自定义时钟配置"
+	default n
+	---help---
+		启用特殊的、板级的 STM32WB 时钟配置。
+
+config STM32WB_HAVE_RTC_SUBSECONDS
+	bool
+	select ARCH_HAVE_RTC_SUBSECONDS
+	default y
+
+menu "RTC 配置"
+	depends on STM32WB_RTC
+
+config STM32WB_RTC_MAGIC_REG
+	int "BKP 寄存器"
+	default 0
+	range 0 31
+	---help---
+		用于存储/检查魔数值的 BKP 寄存器，以确定 RTC 是否已配置
+
+config STM32WB_RTC_MAGIC
+	hex "RTC 魔数 1"
+	default 0xfacefeed
+	---help---
+		用于判断 RTC 是否已配置的魔数值
+
+config STM32WB_RTC_MAGIC_TIME_SET
+	hex "RTC 魔数 2"
+	default 0xf00dface
+	---help---
+		用于判断 RTC 是否已配置并设置时间的魔数值
+
+choice
+	prompt "RTC 时钟源"
+	default STM32WB_RTC_LSECLOCK
+	depends on STM32WB_RTC
+
+config STM32WB_RTC_LSECLOCK
+	bool "LSE 时钟"
+	---help---
+		使用 LSE 时钟驱动 RTC
+
+config STM32WB_RTC_LSICLOCK
+	bool "LSI 时钟"
+	---help---
+		使用 LSI 时钟驱动 RTC
+
+config STM32WB_RTC_HSECLOCK
+	bool "HSE 时钟"
+	---help---
+		使用 HSE 时钟驱动 RTC，分频至 1MHz。
+
+endchoice
+
+if STM32WB_RTC_LSECLOCK
+
+config STM32WB_RTC_LSECLOCK_START_DRV_CAPABILITY
+	int "LSE 启动时的振荡器驱动能力级别"
+	default 0
+	range 0 3
+	---help---
+		0 = 低驱动能力（默认）
+		1 = 中低驱动能力
+		2 = 中高驱动能力
+		3 = 高驱动能力
+
+config STM32WB_RTC_LSECLOCK_RUN_DRV_CAPABILITY
+	int "LSE 启动后的振荡器驱动能力级别"
+	default 0
+	range 0 3
+	---help---
+		0 = 低驱动能力（默认）
+		1 = 中低驱动能力
+		2 = 中高驱动能力
+		3 = 高驱动能力
+
+endif # STM32WB_RTC_LSECLOCK
+
+endmenu # RTC 配置
+
+menu "定时器配置"
+
+if SCHED_TICKLESS
+
+config STM32WB_TICKLESS_TIMER
+	int "无滴答硬件定时器"
+	default 2
+	range 1 17
+	---help---
+		如果启用了无滴答 OS 功能，则必须分配一个时钟来提供 OS 所需的定时器。
+
+config STM32WB_TICKLESS_CHANNEL
+	int "无滴答定时器通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了无滴答 OS 功能，则必须分配一个时钟来提供 OS 所需的自由运行定时器，并且需要一个通道来处理间隔。
+
+endif # SCHED_TICKLESS
+
+config STM32WB_ONESHOT
+	bool "TIM 单次触发封装"
+	default n
+	---help---
+		启用对低层定时器/计数器函数的封装以支持单次触发定时器。
+
+config STM32WB_FREERUN
+	bool "TIM 自由运行封装"
+	default n
+	---help---
+		启用对低层定时器/计数器函数的封装以支持自由运行定时器。
+
+config STM32WB_ONESHOT_MAXTIMERS
+	int "最大单次触发定时器数量"
+	default 1
+	range 1 8
+	depends on STM32WB_ONESHOT
+	---help---
+		确定可以支持的最大单次触发定时器数量。
+		此设置为每个定时器预分配一些最小支持，并限制可以使用的单次触发定时器数量。
+
+endmenu # 定时器配置
+
+config STM32WB_SERIALDRIVER
+	bool
+
+menu "[LP]U[S]ART 配置"
+	depends on STM32WB_LPUART1 || STM32WB_USART1
+
+choice
+	prompt "LPUART1 驱动配置"
+	default STM32WB_LPUART1_SERIALDRIVER
+	depends on STM32WB_LPUART1
+
+config STM32WB_LPUART1_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select LPUART1_SERIALDRIVER
+	select STM32WB_SERIALDRIVER
+
+endchoice # LPUART1 驱动配置
+
+if LPUART1_SERIALDRIVER
+
+config LPUART1_RS485
+	bool "LPUART1 的 RS-485"
+	default n
+	depends on STM32WB_LPUART1
+	---help---
+		启用 LPUART1 的 RS-485 接口。需要在板级配置中提供 GPIO_LPUART1_RS485_DIR 定义，目前不支持 LPUART1_RXDMA。
+
+config LPUART1_RS485_DIR_POLARITY
+	int "LPUART1 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on LPUART1_RS485
+	---help---
+		RS-485 上 DIR 引脚的极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config LPUART1_RXDMA
+	bool "LPUART1 Rx DMA"
+	default n
+	depends on STM32WB_LPUART1 && STM32WB_DMA
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+endif # LPUART1_SERIALDRIVER
+
+choice
+	prompt "USART1 驱动配置"
+	default STM32WB_USART1_SERIALDRIVER
+	depends on STM32WB_USART1
+
+config STM32WB_USART1_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART1_SERIALDRIVER
+	select STM32WB_SERIALDRIVER
+
+endchoice # USART1 驱动配置
+
+if USART1_SERIALDRIVER
+
+config USART1_RS485
+	bool "USART1 的 RS-485"
+	default n
+	depends on STM32WB_USART1
+	---help---
+		启用 USART1 的 RS-485 接口。需要在板级配置中提供 GPIO_USART1_RS485_DIR 定义，目前不支持 USART1_RXDMA。
+
+config USART1_RS485_DIR_POLARITY
+	int "USART1 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART1_RS485
+	---help---
+		RS-485 上 DIR 引脚的极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config USART1_RXDMA
+	bool "USART1 Rx DMA"
+	default n
+	depends on STM32WB_USART1 && STM32WB_DMA
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+endif # USART1_SERIALDRIVER
+
+if STM32WB_SERIALDRIVER
+
+comment "串口驱动配置"
+
+config STM32WB_SERIAL_RXDMA_BUFFER_SIZE
+	int "Rx DMA 缓冲区大小"
+	default 32
+	depends on USART1_RXDMA
+	---help---
+		使用 RX DMA 模拟 FIFO 的缓冲区大小。
+
+		在流数据时，每当 FIFO 接收到此数量的一半字节时，通用串行层将被调用。
+
+		此处给出的值将四舍五入到下一个 32 字节的倍数。
+
+config STM32WB_SERIAL_DISABLE_REORDERING
+	bool "禁用 ttySx 设备的重新排序。"
+	depends on STM32WB_USART1
+	default n
+	---help---
+		ltdos 默认重新排序串行端口（/dev/ttySx），以便控制台始终位于 /dev/ttyS0。
+		但是，如果使用多个 UART，则当控制台移动到另一个 UART 时，所有端口映射（硬件 USART1 -> /dev/ttyS0）可能会更改。
+		这在项目使用 USB 控制台和串行控制台的板子中尤其相关，但不希望在控制台从串行移动到 USB 时所有串行端口名称都更改。
+
+config STM32WB_FLOWCONTROL_BROKEN
+	bool "使用软件 UART RTS 流控制"
+	depends on STM32WB_USART1
+	default n
+	---help---
+		启用使用软件的 UART RTS 流控制。
+		因为 STM 当前 STM32WB 具有损坏的硬件 RTS 行为（它们在每个字节接收后断言 nRTS），启用此设置通过使用软件管理 RTS 来解决此问题
+
+config STM32WB_USART_BREAKS
+	bool "添加 TIOxSBRK 以支持发送中断"
+	depends on STM32WB_USART1
+	default n
+	---help---
+		添加 TIOCxBRK 例程以根据 STM32WB 手册发送线路中断，中断将基于值 M 的脉冲。
+		这不是 BSD 兼容的中断。
+
+config STM32WB_SERIALBRK_BSDCOMPAT
+	bool "使用 GPIO 发送中断"
+	depends on STM32WB_USART1 && STM32WB_USART_BREAKS
+	default n
+	---help---
+		启用在 TX 引脚上使用 GPIO 发送 BSD 兼容的中断：
+		TIOCSBRK 将启动中断，TIOCCBRK 将结束中断。
+		当前的 STM32WB U[S]ARTS 无法保持中断（TX=低），因为软件启动中断，然后硬件自动清除中断。
+		这使得发送长中断变得困难。
+
+config STM32WB_USART_SINGLEWIRE
+	bool "单线支持"
+	default n
+	depends on STM32WB_USART1
+	---help---
+		启用单线 UART 支持。此选项启用 STM32WB 串行驱动程序中的 TIOCSSINGLEWIRE ioctl 支持。
+
+config STM32WB_USART_INVERT
+	bool "信号反转支持"
+	default n
+	depends on STM32WB_USART1
+	---help---
+		启用信号反转 UART 支持。此选项启用 STM32WB 串行驱动程序中的 TIOCSINVERT ioctl 支持。
+
+config STM32WB_USART_SWAP
+	bool "交换 RX/TX 引脚支持"
+	default n
+	depends on STM32WB_USART1
+	---help---
+		启用 RX/TX 引脚交换支持。此选项启用 STM32WB 串行驱动程序中的 TIOCSSWAP ioctl 支持。
+
+if PM
+
+config STM32WB_PM_SERIAL_ACTIVITY
+	int "PM 串行活动"
+	default 10
+	---help---
+		每次串行中断时报告给电源管理逻辑的 PM 活动。
+
+endif
+
+endif # STM32WB_SERIALDRIVER
+
+endmenu # [LP]U[S]ART 配置
+
+menu "SPI 配置"
+	depends on STM32WB_SPI1 || STM32WB_SPI2
+
+config STM32WB_SPI_INTERRUPTS
+	bool "中断驱动 SPI"
+	default n
+	---help---
+		选择启用中断驱动的 SPI 支持。如果中断率在中断驱动情况下过高，建议使用非中断驱动的轮询等待。
+
+config STM32WB_SPI_DMA
+	bool "SPI DMA"
+	depends on STM32WB_DMA
+	default n
+	---help---
+		使用 DMA 以提高 SPI 传输性能。不能与 STM32WB_SPI_INTERRUPT 同时使用。
+
+endmenu
+
+config STM32WB_MBOX
+	bool
+	default n
+	select STM32WB_IPCC
+
+menuconfig STM32WB_BLE
+	bool "BLE"
+	default n
+	select STM32WB_MBOX
+	---help---
+		启用 BLE 支持。
+
+if STM32WB_BLE
+
+config STM32WB_BLE_C2HOST
+	bool "启用 CPU2 HOST 堆栈"
+	default n
+	---help---
+		CPU2 固件的完整堆栈版本允许启用 CPU2 HOST 堆栈并使用供应商 ACL 协议进行控制。
+		但是，在当前实现中不期望启用此选项。
+
+config STM32WB_BLE_MAX_CONN
+	int "最大同时 BLE 连接数"
+	range 1 8
+	default 2
+
+config STM32WB_BLE_GATT_MAX_ATTR_NUM
+	int "GATT 属性最大数量"
+	range 9 255
+	default 64
+
+config STM32WB_BLE_GATT_MAX_SVC_NUM
+	int "GATT 服务最大数量"
+	range 2 64
+	default 8
+
+config STM32WB_BLE_GATT_ATTR_BUF_SIZE
+	int "GATT 属性存储缓冲区大小"
+	default 1344
+	---help---
+		属性值的存储区大小。在 CPU2 固件中硬编码。
+
+config STM32WB_BLE_DLE
+	bool "支持数据长度扩展（DLE）"
+	default y
+
+config STM32WB_BLE_MAX_ATT_MTU
+	int "最大支持的属性 MTU"
+	range 23 512
+	default 156
+
+config STM32WB_BLE_SLAVE_SCA
+	int "从模式下的睡眠时钟精度 [PPM]"
+	default 500
+	---help---
+		从模式下的睡眠时钟精度（ppm 值）。
+
+choice
+	prompt "主模式下的睡眠时钟精度"
+	default STM32WB_BLE_MASTER_SCA_0
+	---help---
+		主模式下的睡眠时钟精度。
+
+config STM32WB_BLE_MASTER_SCA_0
+	bool "251-500 ppm"
+
+config STM32WB_BLE_MASTER_SCA_1
+	bool "151-250 ppm"
+
+config STM32WB_BLE_MASTER_SCA_2
+	bool "101-150 ppm"
+
+config STM32WB_BLE_MASTER_SCA_3
+	bool "76-100 ppm"
+
+config STM32WB_BLE_MASTER_SCA_4
+	bool "51-75 ppm"
+
+config STM32WB_BLE_MASTER_SCA_5
+	bool "31-50 ppm"
+
+config STM32WB_BLE_MASTER_SCA_6
+	bool "21-30 ppm"
+
+config STM32WB_BLE_MASTER_SCA_7
+	bool "0-20 ppm"
+
+endchoice # 主模式下的睡眠时钟精度
+
+config STM32WB_BLE_MASTER_SCA
+	int
+	default 7 if STM32WB_BLE_MASTER_SCA_7
+	default 6 if STM32WB_BLE_MASTER_SCA_6
+	default 5 if STM32WB_BLE_MASTER_SCA_5
+	default 4 if STM32WB_BLE_MASTER_SCA_4
+	default 3 if STM32WB_BLE_MASTER_SCA_3
+	default 2 if STM32WB_BLE_MASTER_SCA_2
+	default 1 if STM32WB_BLE_MASTER_SCA_1
+	default 0
+
+choice
+	prompt "低速时钟源"
+	default STM32WB_BLE_LS_CLK_SRC_LSE
+	---help---
+		低速 32 kHz 时钟源。
+
+config STM32WB_BLE_LS_CLK_SRC_LSE
+	bool "LSE"
+
+config STM32WB_BLE_LS_CLK_SRC_HSE
+	bool "HSE"
+
+endchoice # 低速时钟源
+
+config STM32WB_BLE_LS_CLK_SRC
+	int
+	default 1 if STM32WB_BLE_LS_CLKSRC_HSE
+	default 0
+
+config STM32WB_BLE_MAX_CONN_EVT_LENGTH
+	hex "最大连接事件长度"
+	default 0xffffffff
+	---help---
+		从模式下连接事件的最大持续时间，单位为 625/256us（约 2.44us）。
+
+config STM32WB_BLE_HSE_STARTUP
+	hex "HSE 启动时间"
+	default 0x148
+	---help---
+		HSE 启动时间，单位为 625/256us（约 2.44us）。
+
+config STM32WB_BLE_VITERBI
+	bool "启用维特比算法"
+	default y
+	---help---
+		启用维特比算法实现
+
+config STM32WB_BLE_MAX_INITOR_COC_NUM
+	int "最大连接导向通道数"
+	range 0 64
+	default 32
+	---help---
+		启动模式下的最大连接导向通道数。
+
+config STM32WB_BLE_SVC_CHANGED_CHAR
+	bool "启用服务更改特性"
+	default n
+
+config STM32WB_BLE_WRITABLE_DEVICE_NAME
+	bool "可写设备名称"
+	default y
+
+config STM32WB_BLE_CHAN_SEL_ALG2
+	bool "启用信道选择算法 2"
+	default n
+
+choice
+	prompt "功率等级"
+	default STM32WB_BLE_POWER_CLASS_2_3
+
+config STM32WB_BLE_POWER_CLASS_2_3
+	bool "功率等级 2-3"
+
+config STM32WB_BLE_POWER_CLASS_1
+	bool "功率等级 1"
+
+endchoice # 功率等级
+
+config STM32WB_BLE_MIN_TX_POWER
+	int "最小发射功率 [dBm]"
+	range -127 20
+	default 0
+
+config STM32WB_BLE_MAX_TX_POWER
+	int "最大发射功率 [dBm]"
+	range -127 20
+	default 0
+
+choice
+	prompt "AGC RSSI 模型"
+	default STM32WB_BLE_AGC_RSSI_LEGACY
+
+config STM32WB_BLE_AGC_RSSI_LEGACY
+	bool "AGC RSSI 传统"
+
+config STM32WB_BLE_AGC_RSSI_IMPROVED
+	bool "AGC RSSI 改进"
+
+endchoice # AGC RSSI 模型
+
+config STM32WB_BLE_ADVERTISING
+	bool "支持广告"
+	default y
+
+config STM32WB_BLE_SCANNING
+	bool "支持扫描"
+	default y
+
+config STM32WB_BLE_LE_2M_PHY
+	bool "支持 LE 2M PHY"
+	default y
+
+config STM32WB_BLE_LE_CODED_PHY
+	bool "支持 LE 编码 PHY"
+	default STM32WB_STM32WB15 || STM32WB_STM32WB35 || STM32WB_STM32WB55
+	depends on STM32WB_STM32WB15 || STM32WB_STM32WB35 || STM32WB_STM32WB55
+
+config STM32WB_BLE_FICR_STATIC_ADDR
+	bool "配置工厂生成的静态随机地址"
+	default n
+
+config STM32WB_BLE_PUB_ADDR
+	hex "配置 BT 公共地址"
+	default 0x0000000000
+
+endif # STM32WB_BLE
+
+if STM32WB_MBOX
+
+config STM32WB_MBOX_TX_CMD_QUEUE_LEN
+	int "邮箱 TX 命令队列长度"
+	default 2
+
+config STM32WB_MBOX_RX_EVT_QUEUE_LEN
+	int "邮箱 RX 事件队列长度"
+	default 5
+
+endif # STM32WB_MBOX
+
+endif # ARCH_CHIP_STM32WB

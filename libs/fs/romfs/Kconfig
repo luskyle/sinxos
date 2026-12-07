@@ -1,0 +1,30 @@
+config FS_ROMFS
+	bool "ROMFS 文件系统"
+	default n
+	depends on !DISABLE_MOUNTPOINT
+	---help---
+		启用 ROMFS 文件系统支持
+
+if FS_ROMFS
+
+config FS_ROMFS_CACHE_NODE
+	bool "启用 ROMFS 文件系统的缓存节点"
+	default !DEFAULT_SMALL
+	---help---
+		文件系统挂载时，所有节点会缓存到 RAM 中，以便我们在 emmc/sdcard 上快速访问 ROMFS 文件系统的条目。
+
+config FS_ROMFS_CACHE_FILE_NSECTORS
+	int "文件缓存扇区数量"
+	range 1 256
+	default 1
+	---help---
+		文件缓存扇区数量
+
+config FS_ROMFS_WRITEABLE
+	bool "启用 ROMFS 的写扩展功能"
+	default n
+	depends on FS_ROMFS_CACHE_NODE
+	---help---
+		启用 ROMFS 的写扩展功能
+
+endif

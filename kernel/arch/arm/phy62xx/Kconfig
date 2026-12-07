@@ -1,0 +1,23 @@
+
+comment "PHY62xx 配置选项"
+
+choice
+	prompt "仅选择 PHY 6222 芯片"
+	default ARCH_CHIP_PHY6222
+	depends on ARCH_CHIP_PHY62XX
+
+config ARCH_CHIP_PHY6222
+	bool "PHY6222"
+endchoice
+
+config PHY6222_BLE
+	bool "启用 BLE"
+	default n
+
+config PHYPLUS_STUB
+	bool "启用 phyplus stub"
+	default y
+
+#config PHYPLUS_DOWNLOAD
+#	bool "启用从服务器下载 phyplus BLE 库文件"
+#	default n

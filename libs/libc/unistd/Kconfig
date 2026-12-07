@@ -1,0 +1,85 @@
+
+menu "unistd"
+	
+	menu "程序执行配置"
+
+		config LIBC_EXECFUNCS
+			bool "启用 exec[l|v] / posix_spawn() 支持"
+			default n
+			depends on !BINFMT_DISABLE
+			---help---
+				启用 `exec[l|v]` 函数系列和 `posix_spawn()` 函数系列的支持。`exec[l|v]` 函数系列可用于启动其他程序，同时终止当前程序；而 `posix_spawn()` 函数系列可用于启动其他程序，而不会终止当前程序。`exec[l|v]` 函数的典型用法是：（1）首先调用 `vfork()` 创建一个新线程，然后（2）调用 `exec[l|v]` 将新线程替换为文件系统中的程序。
+		
+				**注意 1**：在 ltdos 中，这种两步启动过程是完全不必要的，仅为了与 Unix 系统保持兼容而提供。这些函数本质上只是包装函数，它们（1）调用非标准的 `binfmt` 函数 `exec`，然后（2）调用 `exit(0)`。由于新线程将被 `exec[l|v]` 调用终止，因此它实际上除了支持 Unix 兼容性外，没有其他用途。
+				
+				`posix_spawn()` 函数没有这种低效性。
+				
+				**注意 2**：对 `exec[l|v]` 和 `posix_spawn()` 的支持是有条件的，因为它们需要额外的符号表支持，而这在典型系统中是不可用的。
+		
+		if LIBC_EXECFUNCS
+		
+		config EXECFUNCS_HAVE_SYMTAB
+			bool "有系统符号表"
+			default n
+			depends on !BUILD_KERNEL
+			---help---
+				如果你有一个系统符号表，那么你可以选择此选项来使用它。在大多数情况下，为了将可执行程序链接到底层代码，需要符号表。
+		
+				注意：此选项仅根据 CONFIG_EXECFUNCS_SYMTAB_ARRAY 和 CONFIG_EXECFUNCS_NSYMBOLS_VAR 定义预初始化系统符号表。这仅仅是系统符号表的可选自动初始化。例如，在内核构建中，如果第一个任务必须从文件系统中的程序运行，那么你需要执行此操作。此选项没有其他影响。
+				可选地，你也可以从你的板级特定逻辑中调用 binfmt_setsymtab()，或者等效地，从你的应用程序初始化逻辑中调用 boardctl(BOARDIOC_APP_SYMTAB)。
+		
+		if EXECFUNCS_HAVE_SYMTAB
+		
+		config EXECFUNCS_SYMTAB_ARRAY
+			string "exec[l|v] 使用的符号表名称"
+			default "g_symtab"
+			---help---
+				`exec[l|v]` 和 `posix_spawn()` 函数是调用非标准 `binfmt` 函数 `exec` 的包装函数。`binfmt` 函数 `exec` 需要以下内容：
+					1. **符号表**：提供底层代码导出的符号列表。
+					2. **符号数量**：该表中的符号数量。
+				
+				此选项提供该符号表的名称。
+		
+		config EXECFUNCS_NSYMBOLS_VAR
+			string "存储符号数量的变量名称"
+			default "g_nsymbols"
+			---help---
+				`exec[l|v]` 和 `posix_spawn()` 函数是调用非标准 `binfmt` 函数 `exec` 的包装函数。`binfmt` 函数 `exec` 需要以下内容：
+					1. **符号表**：提供底层代码导出的符号列表。
+					2. **符号数量**：该表中的符号数量。
+				
+				此选项提供一个 `int` 类型变量的名称，该变量包含符号表中的符号数量。
+		
+		config EXECFUNCS_SYSTEM_SYMTAB
+			bool "生成并包含系统符号表"
+			default n
+			---help---
+				生成包含所有可用系统调用、标准库（libc）和数学库（libm）函数符号的符号表。这会使系统显著变大，但实际应用程序可以从系统镜像中重用最大量的功能。
+		
+				符号表数组命名为 `g_symtab`，存储导出符号数量的变量名为 `g_nsymbols`。这些名称与上述条目中的预期默认值相匹配。但是，它们可以更改，且生成的符号表可以作为应用程序的模板使用。
+		
+		endif # EXECFUNCS_HAVE_SYMTAB
+		endif # LIBC_EXECFUNCS
+		
+		config POSIX_SPAWN_DEFAULT_STACKSIZE
+			int "默认 task_spawn 栈大小"
+			default DEFAULT_TASK_STACKSIZE
+			---help---
+				可以通过 `posix_spawnattr_setstacksize()` 函数设置子任务栈的实际大小。如果未使用 `posix_spawnattr_setstacksize()`，则此值指定要使用的默认栈大小。默认值为 2048。
+		
+		endmenu # Program Execution Options
+		
+		config LIBC_HOSTNAME
+			string "Host name for this device"
+			default ""
+			---help---
+				A unique name to identify device on the network
+		
+		config LIBC_OPEN_MAX
+			int "OPEN_MAX 值"
+			default 256
+			---help---
+				一个进程在任何时间可以打开的最大文件数。该值不得小于 `_POSIX_OPEN_MAX`。		
+
+endmenu
+

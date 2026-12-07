@@ -1,0 +1,105 @@
+
+menu "string"
+
+	menu "errno 解码支持"
+
+		config LIBC_STRERROR
+			bool "启用 strerror"
+			default n
+			---help---
+				`strerror()` 函数很有用，因为它可以将 `errno` 值解码为人类可读的字符串。然而，它也可能需要大量内存。如果未选择此选项，`strerror()` 仍然会存在于构建中，但它不会解码错误值。此选项应由其他逻辑决定是否使用 `strerror()`。例如，如果未选择此选项，NSH 应用程序将不会使用 `strerror()`；如果未选择此选项，`perror()` 也不会使用 `strerror()`（另请参见 `NSH_STRERROR`）。
+		
+		config LIBC_STRERROR_SHORT
+			bool "在 strerror() 中使用简短的错误描述"
+			default n
+			depends on LIBC_STRERROR
+			---help---
+				如果选择了此选项，那么 `strerror()` 在解码错误时将使用简短的字符串。具体来说，`strerror()` 只会使用错误的通用名称作为字符串。例如，如果未定义 `LIBC_STRERROR_SHORT`，`errno` 值为 2 时，`strerror()` 将生成字符串 "No such file or directory"；但如果定义了 `LIBC_STRERROR_SHORT`，则将生成字符串 "ENOENT"。
+		
+		config LIBC_STRERROR_ERRNUM
+			bool "在 strerror() 中输出未知错误代码"
+			default !LIBC_STRERROR && !DEFAULT_SMALL
+			---help---
+				如果选择了此选项，那么 `strerror()` 在遇到未知错误时将打印错误代码，例如 "Unknown error 101"。当未选择 `LIBC_STRERROR` 时，默认启用此功能。
+		
+		
+		config LIBC_STRING_OPTIMIZE
+			bool "优化 string"
+			depends on ALLOW_BSD_COMPONENTS
+			default y
+			---help---
+				使用基于 newlib 优化的字符串函数实现。
+		
+		config LIBC_PERROR_STDOUT
+			bool "perror() 输出至 stdout"
+			default n
+			---help---
+				POSIX 要求 `perror()` 将其输出发送到 `stderr`。然而，此选项可以被定义，从而将 `perror()` 的输出与其他 `stdout` 消息一起序列化。
+		
+		endmenu # errno Decode Support
+		
+		menu "memcpy/memset 选项"
+		
+		config MEMCPY_VIK
+			bool "Daniel Vik memcpy()"
+			default n
+			depends on !LIBC_ARCH_MEMCPY
+			---help---
+				选择此选项以使用 Daniel Vik 提供的优化过的 `memcpy()` 函数。选择此选项可以在牺牲代码大小的情况下获得更好的性能。有关许可信息，请参阅顶层的 `LICENSE` 文件。
+		
+		if MEMCPY_VIK
+		
+		config MEMCPY_PRE_INC_PTRS
+			bool "使用前置递增指针"
+			default n
+			---help---
+				使用指针的前置递增。默认情况下使用指针的后置递增。
+		
+		config MEMCPY_INDEXED_COPY
+			bool "使用数组索引"
+			default y
+			---help---
+				使用数组索引复制数据。使用此选项将禁用 `MEMCPY_PRE_INC_PTRS` 选项。
+		
+		config MEMCPY_64BIT
+			bool "编译 memcpy() 函数以提升 64 位架构效率"
+			default n
+			---help---
+				编译 `memcpy()` 函数以提升 64 位架构效率
+		
+		endif # MEMCPY_VIK
+		
+		config MEMSET_OPTSPEED
+			bool "优化 memset() 以加速"
+			default n
+			depends on !LIBC_ARCH_MEMSET
+			---help---
+				选择此选项以使用针对速度优化的 `memcpy()` 版本。默认情况下，`memcpy()` 是针对大小优化的。
+		
+		config MEMSET_64BIT
+			bool "编译 memset() 函数以提升 64 位架构效率"
+			default n
+			depends on MEMSET_OPTSPEED
+			---help---
+				编译 memset() 函数以提升 64 位架构效率
+		
+		endmenu # memcpy/memset Options
+		
+		menu "信号量解码"
+		
+		config LIBC_STRSIGNAL
+			bool "启用字符信号量"
+			default y
+			---help---
+				`strsignal()` 函数很有用，因为它可以将信号编号值解码为人类可读的字符串。然而，它也可能需要额外的内存。如果未选择此选项，`strsignal()` 仍然会存在于构建中，但它不会将信号编号值解码为具体的字符串等价物，而是会为有效的信号编号值返回一个通用字符串“Signal X”，对于有效的实时信号编号值则返回“Real-time Signal X”。
+		
+		config LIBC_STRSIGNAL_SHORT
+			bool "在 strsignal() 中使用短消息字符"
+			default DEFAULT_SMALL
+			depends on LIBC_STRSIGNAL
+			---help---
+				如果选择了此选项，那么 `strsignal()` 在解码信号值时将使用与信号编号相对应的符号值字符串。例如，如果未定义 `LIBC_STRSIGNAL_SHORT`，`SIGTRAP` 的信号值将生成字符串 "Trace/breakpoint trap"；但如果定义了 `LIBC_STRSIGNAL_SHORT`，则将生成字符串 "SIGTRAP"。
+		
+		endmenu # signal Decode Support
+endmenu
+

@@ -1,0 +1,241 @@
+comment "安全启动"
+
+config ESP32_SECURE_BOOT
+	bool "在引导加载程序中启用硬件安全启动（请先阅读帮助）"
+	default n
+	depends on ESP32_APP_FORMAT_MCUBOOT
+	---help---
+		构建一个在首次启动时启用安全启动的引导加载程序。
+
+		启用后，安全启动将无法启动已修改的引导加载程序。引导加载程序仅在应用固件映像具有经过验证的数字签名时启动。
+		启用安全启动后，重新刷新更新的映像会有一定的影响。
+
+		启用安全启动时，默认情况下 JTAG 和 ROM BASIC 解释器将被永久禁用。
+
+if ESP32_SECURE_BOOT
+
+config ESP32_SECURE_BOOT_BUILD_SIGNED_BINARIES
+	bool "在构建过程中签署二进制文件"
+	default y
+	---help---
+		启用安全启动后，引导加载程序和应用程序映像需要签名。
+
+		如果启用（默认），这些二进制文件将在构建过程中签名。
+		“引导加载程序私有签名密钥”和“应用程序私有签名密钥”中指定的文件将分别用于签署引导加载程序和应用程序映像。
+
+		如果禁用，将构建未签名的固件映像。
+		这些映像必须使用 imgtool 手动签名（例如，在远程签名服务器上）。
+
+config ESP32_SECURE_BOOT_BOOTLOADER_SIGNING_KEY
+	string "引导加载程序私有签名密钥"
+	default "bootloader_signing_key.pem"
+	---help---
+		用于签署引导加载程序映像的密钥文件路径。
+
+		密钥文件是 PEM 格式的 RSA 私钥。
+
+		路径相对于 ESPSEC_KEYDIR 环境变量指示的目录进行评估。
+
+		您可以通过运行以下命令生成新的签名密钥：
+		$ espsecure.py generate_signing_key --version 2 bootloader_signing_key.pem
+
+		有关详细信息，请参阅此版本的 ESP-IDF 程序员指南中的安全启动部分。
+
+choice ESP32_SECURE_SIGNED_APPS_SCHEME
+	prompt "应用程序映像签名方案"
+	default ESP32_SECURE_SIGNED_APPS_SCHEME_RSA_3072
+	---help---
+		选择安全应用程序签名方案。
+
+	config ESP32_SECURE_SIGNED_APPS_SCHEME_RSA_2048
+		bool "RSA-2048"
+
+	config ESP32_SECURE_SIGNED_APPS_SCHEME_RSA_3072
+		bool "RSA-3072"
+
+	config ESP32_SECURE_SIGNED_APPS_SCHEME_ECDSA_P256
+		bool "ECDSA-P256"
+
+	config ESP32_SECURE_SIGNED_APPS_SCHEME_ED25519
+		bool "ED25519"
+
+endchoice
+
+config ESP32_SECURE_BOOT_APP_SIGNING_KEY
+	string "应用程序私有签名密钥"
+	default "app_signing_key.pem"
+	---help---
+		用于签署 ltdos 应用程序映像的密钥文件路径。
+
+		密钥文件为 PEM 格式，其类型应由“应用程序映像签名方案”中定义的配置指定。
+
+		路径相对于 ESPSEC_KEYDIR 环境变量指示的目录进行评估。
+
+		您可以通过运行以下命令生成新的签名密钥：
+		$ imgtool keygen --key app_signing_key.pem --type <ESP32_SECURE_SIGNED_APPS_SCHEME>
+
+config ESP32_SECURE_BOOT_INSECURE
+	bool "允许潜在的不安全选项"
+	default n
+	---help---
+		您可以禁用安全启动提供的一些默认保护，以启用测试或自定义的安全功能组合。
+
+		仅在非常确定的情况下启用这些选项。
+
+		在启用之前，请参阅此版本的 ESP-IDF 程序员指南中的安全启动部分。
+
+endif # ESP32_SECURE_BOOT
+
+comment "闪存加密"
+
+config ESP32_SECURE_FLASH_ENC_ENABLED
+	bool "在启动时启用闪存加密（请先阅读帮助）"
+	default n
+	depends on ESP32_APP_FORMAT_MCUBOOT
+	---help---
+		如果设置此选项，引导加载程序将在首次启动时加密闪存内容。
+
+		注意：首次启动后，系统将被永久加密。重新刷新加密系统非常复杂且并非总是可能的。
+
+		在启用之前，请阅读 https://docs.espressif.com/projects/esp-idf/en/latest/security/flash-encryption.html。
+
+if ESP32_SECURE_FLASH_ENC_ENABLED
+
+choice ESP32_SECURE_FLASH_ENCRYPTION_MODE
+	bool "启用使用模式"
+	default ESP32_SECURE_FLASH_ENCRYPTION_MODE_DEVELOPMENT
+	---help---
+		默认情况下，启用开发模式，允许 ROM 下载模式执行闪存加密操作（明文被发送到设备，设备内部加密并将密文写入闪存）。
+		此模式不安全，攻击者可能将其选择的明文写入闪存。
+
+		生产或制造时应始终选择发布模式。一旦启用，ROM 下载模式下的设备将无法再使用闪存加密硬件。
+
+		有关详细信息，请参阅 ESP-IDF 程序员指南中的闪存加密部分：
+		https://docs.espressif.com/projects/esp-idf/en/latest/esp32/security/flash-encryption.html#flash-encryption-configuration
+
+	config ESP32_SECURE_FLASH_ENCRYPTION_MODE_DEVELOPMENT
+		bool "开发模式（不安全）"
+		select ESP32_SECURE_FLASH_UART_BOOTLOADER_ALLOW_ENC
+
+	config ESP32_SECURE_FLASH_ENCRYPTION_MODE_RELEASE
+		bool "发布模式"
+
+endchoice
+
+endif # ESP32_SECURE_FLASH_ENC_ENABLED
+
+menu "潜在的不安全选项"
+	visible if ESP32_SECURE_BOOT_INSECURE || ESP32_SECURE_FLASH_ENCRYPTION_MODE_DEVELOPMENT
+
+	# 注意：此菜单中的选项需要具有 ESP32_SECURE_BOOT_INSECURE
+	# 和/或 ESP32_SECURE_FLASH_ENCRYPTION_MODE_DEVELOPMENT 作为“depends on”，因为菜单本身不会启用/禁用其子选项
+	# （如果未设置，可能会导致不安全菜单被禁用但不安全选项仍然启用，这是非常糟糕的。）
+
+config ESP32_SECURE_BOOT_ALLOW_ROM_BASIC
+	bool "在复位时保留 ROM BASIC 解释器可用"
+	default n
+	depends on ESP32_SECURE_BOOT_INSECURE || ESP32_SECURE_FLASH_ENCRYPTION_MODE_DEVELOPMENT
+	---help---
+		默认情况下，如果从闪存读取不到有效的引导加载程序，BASIC ROM 控制台将在复位时启动。
+
+		当启用闪存加密或安全启动时，默认情况下将永久禁用此 BASIC 回退模式（通过 eFuse）。
+
+		如果设置此选项，则不会烧录此 eFuse，BASIC ROM 控制台可能仍然可用。仅在测试环境中设置此选项。
+
+config ESP32_SECURE_BOOT_ALLOW_JTAG
+	bool "允许 JTAG 调试"
+	default n
+	depends on ESP32_SECURE_BOOT_INSECURE || ESP32_SECURE_FLASH_ENCRYPTION_MODE_DEVELOPMENT
+	---help---
+		如果未设置（默认），当启用安全启动或闪存加密时，引导加载程序将在首次启动时永久禁用 JTAG（整个芯片）。
+
+		设置此选项将保留 JTAG 用于调试，这会使闪存加密的所有保护和安全启动的一些保护失效。
+
+		仅在测试环境中设置此选项。
+
+config ESP32_SECURE_BOOT_ALLOW_EFUSE_RD_DIS
+	bool "允许额外的 eFuse 读取保护"
+	default n
+	depends on ESP32_SECURE_BOOT_INSECURE
+	---help---
+		如果未设置（默认，推荐），当启用安全启动时，引导加载程序将在首次启动时烧录 WR_DIS_RD_DIS eFuse。
+		这将防止任何更多的 eFuse 被读取保护。
+
+		如果设置此选项，则在启用安全启动后仍然可以写入 EFUSE_RD_DIS eFuse 字段。
+		这可能允许攻击者读取保护 BLK2 eFuse（对于 ESP32）和 BLOCK4-BLOCK10（即 BLOCK_KEY0-BLOCK_KEY5）（对于其他芯片），
+		导致立即拒绝服务，并可能允许额外的故障注入攻击绕过签名保护。
+
+		注意：一旦 BLOCK 被读取保护，应用程序将从该 BLOCK 读取全零。
+
+		注意：如果 UART ROM 下载模式设置为“永久禁用（推荐）”，
+		则 __无法__ 使用 espefuse.py 工具读取/写入 eFuse。
+		然而，可以从应用程序中读取/写入 eFuse。
+
+config ESP32_SECURE_FLASH_UART_BOOTLOADER_ALLOW_ENC
+	bool "保留 UART 引导加载程序加密启用"
+	default n
+	depends on ESP32_SECURE_FLASH_ENCRYPTION_MODE_DEVELOPMENT
+	---help---
+		如果未设置（默认），引导加载程序将在首次启动时永久禁用 UART 引导加载程序加密访问。
+		如果设置，UART 引导加载程序仍然可以访问硬件加密。
+
+		建议仅在测试环境中设置此选项。
+
+config ESP32_SECURE_FLASH_UART_BOOTLOADER_ALLOW_DEC
+	bool "保留 UART 引导加载程序解密启用"
+	default n
+	depends on ESP32_SECURE_FLASH_ENCRYPTION_MODE_DEVELOPMENT
+	---help---
+		如果未设置（默认），引导加载程序将在首次启动时永久禁用 UART 引导加载程序解密访问。
+		如果设置，UART 引导加载程序仍然可以访问硬件解密。
+
+		仅在测试环境中设置此选项。设置此选项允许完全绕过闪存加密。
+
+config ESP32_SECURE_FLASH_UART_BOOTLOADER_ALLOW_CACHE
+	bool "保留 UART 引导加载程序闪存缓存启用"
+	default n
+	depends on ESP32_SECURE_FLASH_ENCRYPTION_MODE_DEVELOPMENT
+	---help---
+		如果未设置（默认），引导加载程序将在首次启动时永久禁用 UART 引导加载程序闪存缓存访问。
+		如果设置，UART 引导加载程序仍然可以访问闪存缓存。
+
+		仅在测试环境中设置此选项。
+
+config ESP32_SECURE_FLASH_REQUIRE_ALREADY_ENABLED
+	bool "要求闪存加密已启用"
+	default n
+	depends on ESP32_SECURE_FLASH_ENCRYPTION_MODE_DEVELOPMENT
+	---help---
+		如果未设置（默认），并且 eFuse 中尚未启用闪存加密，则第二阶段引导加载程序将启用闪存加密：生成闪存加密密钥并编程 eFuse。
+		如果设置此选项，并且尚未启用闪存加密，则引导加载程序将出错并重新启动。
+		如果 eFuse 中已启用闪存加密，此选项不会更改引导加载程序行为。
+
+		仅在测试环境中使用此选项，以避免在错误的设备上意外启用闪存加密。设备需要使用 espefuse.py 预先启用闪存加密。
+
+endmenu # 潜在的不安全选项
+
+choice ESP32_SECURE_UART_ROM_DL_MODE
+	bool "UART ROM 下载模式"
+	default ESP32_SECURE_INSECURE_ALLOW_DL_MODE
+	depends on ESP32_SECURE_BOOT || ESP32_SECURE_FLASH_ENC_ENABLED
+
+	config ESP32_SECURE_DISABLE_ROM_DL_MODE
+		bool "永久禁用（推荐）"
+		---help---
+			如果设置，在启动期间应用程序将烧录 eFuse 位以永久禁用 UART ROM 下载模式。
+			这将防止将来使用 esptool.py、espefuse.py 和类似工具。
+
+			禁用后，如果 SoC 使用引脚设置为 ROM 下载模式启动，则会打印错误信息。
+
+			建议在任何启用闪存加密和/或安全启动且不需要访问下载模式的生产应用程序中启用此选项。
+
+			也可以通过在运行时调用 esp_efuse_disable_rom_download_mode() 来永久禁用下载模式。
+
+	config ESP32_SECURE_INSECURE_ALLOW_DL_MODE
+		bool "启用（不推荐）"
+		---help---
+			这是一个潜在的不安全选项。
+			启用此选项将允许完整的 UART 下载模式保持启用。
+			此选项不应在生产用例中启用。
+
+endchoice

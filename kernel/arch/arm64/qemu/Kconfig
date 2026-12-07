@@ -1,0 +1,46 @@
+
+if ARCH_CHIP_QEMU
+
+menu "Qemu Virt 芯片选择"
+
+choice
+	prompt "Qemu 核心配置"
+	default ARCH_CHIP_QEMU_A53
+
+config ARCH_CHIP_QEMU_A53
+	bool "Qemu 虚拟处理器 (cortex-a53)"
+	select ARCH_HAVE_MULTICPU
+	select ARMV8A_HAVE_GICv3
+	select ARM64_HAVE_PSCI
+	select ARCH_CORTEX_A53
+
+config ARCH_CHIP_QEMU_A57
+	bool "Qemu 虚拟处理器 (cortex-a57)"
+	select ARCH_HAVE_MULTICPU
+	select ARMV8A_HAVE_GICv3
+	select ARM64_HAVE_PSCI
+	select ARCH_CORTEX_A57
+
+config ARCH_CHIP_QEMU_A72
+	bool "Qemu 虚拟处理器 (cortex-a72)"
+	select ARCH_HAVE_MULTICPU
+	select ARMV8A_HAVE_GICv3
+	select ARM64_HAVE_PSCI
+	select ARCH_CORTEX_A72
+
+config ARCH_CHIP_QEMU_UNKNOWN
+	bool "Qemu 虚拟处理器 (未知 CPU)"
+	select ARCH_HAVE_MULTICPU
+	select ARMV8A_HAVE_GICv3
+	select ARM64_HAVE_PSCI
+	select ARCH_CPU_UNKNOWN
+
+endchoice # Qemu 芯片选择
+
+config ARCH_CHIP_QEMU_WITH_HV
+	bool "Qemu 带有虚拟机管理程序 (例如 kvm, hvf)"
+	default n
+
+endmenu # "Qemu 芯片选择"
+
+endif # ARCH_CHIP_QEMU

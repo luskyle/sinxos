@@ -1,0 +1,303 @@
+comment "LPC31xx 配置选项"
+
+choice
+	prompt "LPC31 芯片选择"
+	default ARCH_CHIP_LPC3131
+	depends on ARCH_CHIP_LPC31XX
+
+config ARCH_CHIP_LPC3130
+	bool "LPC3130"
+	select LPC31_HAVE_EXTNAND
+	select LPC31_HAVE_EXTSRAM0
+	select LPC31_HAVE_EXTSRAM1
+	select LPC31_HAVE_EXTDRAM
+
+config ARCH_CHIP_LPC3131
+	bool "LPC3131"
+	select LPC31_HAVE_EXTNAND
+	select LPC31_HAVE_EXTSRAM0
+	select LPC31_HAVE_EXTSRAM1
+	select LPC31_HAVE_EXTDRAM
+
+config ARCH_CHIP_LPC3152
+	bool "LPC3152"
+	select LPC31_HAVE_EXTNAND
+	select LPC31_HAVE_EXTSRAM0
+	select LPC31_HAVE_EXTSRAM1
+	select LPC31_HAVE_EXTDRAM
+
+config ARCH_CHIP_LPC3154
+	bool "LPC3154"
+	select LPC31_HAVE_EXTNAND
+	select LPC31_HAVE_EXTSRAM0
+	select LPC31_HAVE_EXTSRAM1
+	select LPC31_HAVE_EXTDRAM
+
+endchoice # LPC31xx 配置选项
+
+config LPC31_SDRAMHCLK
+	int "外部 SDRAM HCLK"
+	depends on LPC31_EXTSDRAM
+	---help---
+		可以在此处指定 SDRAM HCLK（如果未指定，将自动计算）。
+
+menu "LPC31xx 外设支持"
+
+config LPC31_UART
+	bool "UART"
+	default n
+	select UART_SERIALDRIVER
+
+config LPC31_SPI
+	bool "SPI"
+	default n
+
+config LPC31_USBOTG
+	bool "USB OTG"
+	default n
+	select USBHOST_HAVE_ASYNCH if USBHOST
+
+config LPC31_MCI
+	bool "MCI"
+	default n
+	select ARCH_HAVE_SDIO
+
+endmenu # LPC31xx 外设支持
+
+menu "外部内存配置"
+
+config LPC31_HAVE_EXTNAND
+	bool
+
+config LPC31_HAVE_EXTDRAM
+	bool
+
+config LPC31_HAVE_EXTSRAM0
+	bool
+
+config LPC31_HAVE_EXTSRAM1
+	bool
+
+config LPC31_EXTNAND
+	bool "配置外部 NAND"
+	default n
+	depends on LPC31_HAVE_EXTNAND
+	---help---
+		配置外部 NAND 内存，并在适用时将其映射到内存映射中。
+
+if LPC31_EXTNAND
+
+config LPC31_EXTNANDSIZE
+	int "外部 NAND 大小"
+	default 0
+	---help---
+		外部 NAND 的大小（以字节为单位）。
+
+endif # LPC31_EXTNAND
+
+config LPC31_EXTDRAM
+	bool "配置外部 DRAM"
+	default n
+	depends on LPC31_HAVE_EXTDRAM
+	select ARCH_HAVE_SDRAM
+	---help---
+		配置外部 DRAM 内存，并在适用时将其映射到内存映射中。
+
+if LPC31_EXTDRAM
+
+config LPC31_EXTDRAMSIZE
+	int "外部 SDRAM 大小"
+	default 0
+	---help---
+		外部 SDRAM 的大小（以字节为单位）。
+
+choice
+	prompt "SDRAM 宽度选择"
+	default LPC31_SDRAM_16BIT
+
+config LPC31_SDRAM_8BIT
+	bool "8 位"
+
+config LPC31_SDRAM_16BIT
+	bool "16 位"
+
+config LPC31_SDRAM_32BIT
+	bool "32 位"
+
+endchoice # SDRAM 宽度选择
+
+config LPC31_EXTDRAMHEAP
+	bool "将外部 SDRAM 添加到堆中"
+	default y
+	---help---
+		将外部 SDRAM 添加到堆中。
+
+endif # LPC31_EXTDRAM
+
+config LPC31_EXTSRAM0
+	bool "配置外部 SRAM（Bank 0）"
+	default n
+	depends on LPC31_HAVE_EXTSRAM0
+	---help---
+		配置外部 SRAM Bank 0 内存，并在适用时将其映射到内存映射中。
+
+if LPC31_EXTSRAM0
+
+config LPC31_EXTSRAM0SIZE
+	int "外部 SRAM 大小"
+	default 0
+	---help---
+		外部 SRAM Bank 0 的大小（以字节为单位）。
+
+config LPC31_EXTSRAM0HEAP
+	bool "将外部 SRAM（Bank 0）添加到堆中"
+	default y
+	---help---
+		将外部 SRAM Bank 0 添加到堆中。
+
+endif # LPC31_EXTSRAM0
+
+config LPC31_EXTSRAM1
+	bool "配置外部 SRAM（Bank 1）"
+	default n
+	depends on LPC31_HAVE_EXTSRAM1
+	---help---
+		配置外部 SRAM Bank 1 内存，并在适用时将其映射到内存映射中。
+
+if LPC31_EXTSRAM1
+
+config LPC31_EXTSRAM1SIZE
+	int "外部 SRAM1 大小"
+	default 0
+	---help---
+		外部 SRAM Bank 1 的大小（以字节为单位）。
+
+config LPC31_EXTSRAM1HEAP
+	bool "将外部 SRAM（Bank 1）添加到堆中"
+	default y
+	---help---
+		将外部 SRAM Bank 1 添加到堆中。
+
+endif # LPC31_EXTSRAM1
+endmenu # 外部内存配置
+
+menu "LPC31xx UART 配置"
+	depends on LPC31_UART
+
+config LPC31_UART_PRECALCULATED
+	bool "使用预计算的 BAD 配置"
+	default n
+
+if LPC31_UART_PRECALCULATED
+
+config LPC31_UART_DIVADDVAL
+	int "BAUD 预分频器除数"
+	---help---
+		BAUD 预分频器除数
+
+config LPC31_UART_DIVISOR
+	int "BAUD 除数"
+	---help---
+		BAUD 除数
+
+config LPC31_UART_MULVAL
+	int "BAUD 乘数"
+	---help---
+		BAUD 乘数
+
+endif # LPC31_UART_PRECALCULATED
+endmenu # LPC31xx UART 配置
+
+if LPC31_USBOTG && USBDEV
+
+menu "USB 设备控制器驱动 (DCD) 选项"
+
+config LPC31_USBDEV_EP0_MAXSIZE
+	int "EP0 最大数据包大小"
+	default 64
+	---help---
+		端点 0 的最大数据包大小。默认值：64
+
+config LPC31_USBDEV_FRAME_INTERRUPT
+	bool "USB 帧中断"
+	default n
+	---help---
+		处理 USB 帧开始事件。启用后从中断处理程序读取 SOF，而不是按需读取。
+		可能不是一个好主意，除非硬件异步采样 SOF 存在问题。
+
+config LPC31_USBDEV_DMA
+	bool "启用 USB 设备 DMA"
+	default n
+	---help---
+		启用 lpc31xx 特定的 DMA 支持。
+
+config LPC31_USBDEV_REGDEBUG
+	bool "寄存器级调试"
+	depends on DEBUG_USB_INFO
+	default n
+	---help---
+		输出详细的寄存器级 USB 设备调试信息。需要同时启用 CONFIG_DEBUG_USB_INFO。
+
+endmenu # USB 设备控制器驱动 (DCD) 选项
+endif # LPC31_USBOTG && USBDEV
+
+if LPC31_USBOTG && USBHOST
+
+menu "USB 主机控制器驱动 (HCD) 选项"
+
+config LPC31_EHCI_SDIS
+	bool "流禁用"
+	default n
+	---help---
+		选择此选项可确保在低带宽系统中消除延迟 FIFO 的溢出/欠载，
+		其中 RX 和 TX 缓冲区足以容纳整个数据包。启用流禁用还会确保
+		在将数据包发送到 USB 之前填充 TX 延迟到容量。
+
+		注意：启用流禁用时，预填充 FIFO 的时间变得显著。
+
+config LPC31_EHCI_NQHS
+	int "队列头 (QH) 结构的数量"
+	default 4
+	---help---
+		可配置的队列头 (QH) 结构数量。默认值为每个根集线器端口一个，
+		加上一个用于 EP0（共 4 个）。
+
+config LPC31_EHCI_NQTDS
+	int "队列元素传输描述符 (qTDs) 的数量"
+	default 6
+	---help---
+		可配置的队列元素传输描述符 (qTDs) 数量。
+		默认值为每个根集线器一个，加上 EP0 的三个（共 6 个）。
+
+config LPC31_EHCI_BUFSIZE
+	int "单个请求/描述符缓冲区的大小"
+	default 128
+	---help---
+		单个请求/描述符缓冲区的大小（以字节为单位）。
+		TD 缓冲区大小必须是 32 位字的偶数，并且必须足够大以处理通过 SETUP 请求的最大传输。
+
+config LPC31_EHCI_PREALLOCATE
+	bool "预分配描述符池"
+	default y
+	---help---
+		选择此选项以在 .bss 中预分配 EHCI 队列和描述符结构池。
+		否则，这些池将使用 kmm_memalign() 动态分配。
+
+config LPC31_EHCI_REGDEBUG
+	bool "启用低级 EHCI 寄存器调试"
+	default n
+	depends on DEBUG_USB_INFO
+
+endmenu # USB 主机控制器驱动 (HCD) 选项
+endif # LPC31_USBOTG && USBHOST
+
+menu "SPI 设备驱动选项"
+
+config LPC31_SPI_REGDEBUG
+	bool "SPI 寄存器级调试"
+	depends on LPC31_SPI && DEBUG_SPI_INFO
+	default n
+	---help---
+		输出详细的寄存器级 SPI 设备调试信息。需要同时启用 CONFIG_DEBUG_SPI_INFO。
+
+endmenu # SPI 设备驱动选项

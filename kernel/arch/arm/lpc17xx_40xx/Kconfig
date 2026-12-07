@@ -1,0 +1,1073 @@
+comment "LPC17xx/40xx 配置选项"
+
+choice
+	prompt "NXP LPC17XX/LPC40XX 芯片选择"
+	default ARCH_CHIP_LPC1768
+	depends on ARCH_CHIP_LPC17XX_40XX
+
+config ARCH_CHIP_LPC1751
+	bool "LPC1751"
+	select ARCH_FAMILY_LPC175X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1752
+	bool "LPC1752"
+	select ARCH_FAMILY_LPC175X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1754
+	bool "LPC1754"
+	select ARCH_FAMILY_LPC175X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1756
+	bool "LPC1756"
+	select ARCH_FAMILY_LPC175X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1758
+	bool "LPC1758"
+	select ARCH_FAMILY_LPC175X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1759
+	bool "LPC1759"
+	select ARCH_FAMILY_LPC175X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1764
+	bool "LPC1764"
+	select ARCH_FAMILY_LPC176X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1765
+	bool "LPC1765"
+	select ARCH_FAMILY_LPC176X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1766
+	bool "LPC1766"
+	select ARCH_FAMILY_LPC176X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1767
+	bool "LPC1767"
+	select ARCH_FAMILY_LPC176X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1768
+	bool "LPC1768"
+	select ARCH_FAMILY_LPC176X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1769
+	bool "LPC1769"
+	select ARCH_FAMILY_LPC176X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1773
+	bool "LPC1773"
+	select ARCH_FAMILY_LPC177X
+	select LPC17_40_HAVE_SPIFI
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1774
+	bool "LPC1774"
+	select ARCH_FAMILY_LPC177X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1776
+	bool "LPC1776"
+	select ARCH_FAMILY_LPC177X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1777
+	bool "LPC1777"
+	select ARCH_FAMILY_LPC177X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1778
+	bool "LPC1778"
+	select ARCH_FAMILY_LPC177X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1785
+	bool "LPC1785"
+	select ARCH_FAMILY_LPC178X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1786
+	bool "LPC1786"
+	select ARCH_FAMILY_LPC178X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1787
+	bool "LPC1787"
+	select ARCH_FAMILY_LPC178X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC1788
+	bool "LPC1788"
+	select ARCH_FAMILY_LPC178X
+	select ARCH_CORTEXM3
+
+config ARCH_CHIP_LPC4072
+	bool "LPC4072"
+	select ARCH_FAMILY_LPC407X
+	select LPC17_40_HAVE_SPIFI
+	select ARCH_CORTEXM4
+
+config ARCH_CHIP_LPC4074
+	bool "LPC4074"
+	select ARCH_FAMILY_LPC407X
+	select LPC17_40_HAVE_SPIFI
+	select ARCH_CORTEXM4
+
+config ARCH_CHIP_LPC4076
+	bool "LPC4076"
+	select ARCH_FAMILY_LPC407X
+	select LPC17_40_HAVE_SPIFI
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_FPU
+
+config ARCH_CHIP_LPC4078
+	bool "LPC4078"
+	select ARCH_FAMILY_LPC407X
+	select LPC17_40_HAVE_SPIFI
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_FPU
+
+config ARCH_CHIP_LPC4088
+	bool "LPC4088"
+	select ARCH_FAMILY_LPC408X
+	select LPC17_40_HAVE_SPIFI
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_FPU
+
+endchoice
+
+config ARCH_FAMILY_LPC175X
+	bool
+
+config ARCH_FAMILY_LPC176X
+	bool
+
+config ARCH_FAMILY_LPC177X
+	bool
+
+config ARCH_FAMILY_LPC178X
+	bool
+
+config ARCH_FAMILY_LPC407X
+	bool
+
+config ARCH_FAMILY_LPC408X
+	bool
+
+config LPC17_40_HAVE_SPIFI
+	bool
+
+config LPC17_40_CAN
+	bool
+
+menu "LPC17xx/LPC40xx 外设支持"
+
+config LPC17_40_MAINOSC
+	bool "主振荡器"
+	default y
+
+config LPC17_40_PLL0
+	bool "PLL0"
+	default y
+
+config LPC17_40_PLL1
+	bool "PLL1"
+	default y
+
+config LPC17_40_EMC
+	bool "EMC"
+	default y
+	depends on ARCH_FAMILY_LPC177X || ARCH_FAMILY_LPC178X || ARCH_FAMILY_LPC407X || ARCH_FAMILY_LPC408X
+	select LPC17_40_HAVE_EXTNAND
+	select LPC17_40_HAVE_EXTSRAM0
+	select LPC17_40_HAVE_EXTDRAM
+	select LPC17_40_HAVE_EXTNOR
+
+config LPC17_40_ETHERNET
+	bool "以太网"
+	select NETDEVICES
+	select ARCH_HAVE_PHY
+	select ARCH_HAVE_NETDEV_STATISTICS
+	default n
+
+config LPC17_40_LCD
+	bool "LCD 控制器"
+	default n
+	depends on ARCH_FAMILY_LPC178X || ARCH_FAMILY_LPC408X
+
+config LPC17_40_USBHOST
+	bool "USB 主机"
+	select USBHOST
+	select USBHOST_HAVE_ASYNCH
+	default n
+
+config LPC17_40_USBDEV
+	bool "USB 设备"
+	select USBDEV
+	default n
+
+config LPC17_40_USBOTG
+	bool "USB OTG"
+	default n
+	depends on LPC17_40_USBHOST && LPC17_40_USBDEV
+
+config LPC17_40_SDCARD
+	bool "SD 卡接口"
+	depends on ARCH_FAMILY_LPC177X || ARCH_FAMILY_LPC178X || ARCH_FAMILY_LPC407X || ARCH_FAMILY_LPC408X
+	select ARCH_HAVE_SDIO
+	default n
+
+config LPC17_40_UART0
+	bool "UART0"
+	default n
+	select UART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config LPC17_40_UART1
+	bool "UART1"
+	default n
+	select UART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config LPC17_40_UART2
+	bool "UART2"
+	default n
+	select UART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config LPC17_40_UART3
+	bool "UART3"
+	default n
+	select UART3_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config LPC17_40_UART4
+	bool "UART4"
+	depends on ARCH_FAMILY_LPC177X || ARCH_FAMILY_LPC178X || ARCH_FAMILY_LPC407X || ARCH_FAMILY_LPC408X
+	default n
+	select UART4_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config LPC17_40_CAN1
+	bool "CAN1"
+	select LPC17_40_CAN
+	default n
+
+config LPC17_40_CAN2
+	bool "CAN2"
+	select LPC17_40_CAN
+	default n
+
+config LPC17_40_SPI
+	bool "SPI"
+	default n
+	depends on ARCH_FAMILY_LPC175X || ARCH_FAMILY_LPC176X
+
+config LPC17_40_SSP0
+	bool "SSP0"
+	default n
+
+config LPC17_40_SSP1
+	bool "SSP1"
+	default n
+
+config LPC17_40_SSP2
+	bool "SSP2"
+	default n
+	depends on ARCH_FAMILY_LPC177X || ARCH_FAMILY_LPC178X || ARCH_FAMILY_LPC407X || ARCH_FAMILY_LPC408X
+
+config LPC17_40_SPIFI
+	bool "SPIFI 接口"
+	depends on LPC17_40_HAVE_SPIFI
+	default n
+
+config LPC17_40_I2C0
+	bool "I2C0"
+	default n
+
+config LPC17_40_I2C1
+	bool "I2C1"
+	default n
+
+config LPC17_40_I2C2
+	bool "I2C2"
+	default n
+
+config LPC17_40_I2S
+	bool "I2S"
+	default n
+
+config LPC17_40_TMR0
+	bool "定时器 0"
+	default n
+
+config LPC17_40_MAT0_PIN
+	int "TIM1 MAT0 输出引脚"
+	default 1
+	range 1 4
+	depends on LPC17_40_TMR0
+	---help---
+		如果 TIM1 启用了 PWM 用法，您还需要指定定时器输出通道 {1,..,4}
+
+config LPC17_40_TMR1
+	bool "定时器 1"
+	default n
+
+config LPC17_40_TMR2
+	bool "定时器 2"
+	default n
+
+config LPC17_40_TMR3
+	bool "定时器 3"
+	default n
+
+config LPC17_40_RIT
+	bool "RIT"
+	default n
+
+config LPC17_40_PWM0
+	bool "PWM0"
+	depends on ARCH_FAMILY_LPC177X || ARCH_FAMILY_LPC178X || ARCH_FAMILY_LPC407X || ARCH_FAMILY_LPC408X
+	default n
+
+config LPC17_40_PWM1
+	bool "PWM1"
+	select ARCH_HAVE_PWM_MULTICHAN
+	default n
+
+config LPC17_40_PWM1_PIN
+	int "TIM1 PWM 输出引脚"
+	default 1
+	range 1 4
+	depends on LPC17_40_PWM1
+	---help---
+		如果 TIM1 启用了 PWM 用法，您还需要指定定时器输出通道 {1,..,4}
+
+config LPC17_40_PWM1_CHANNEL1
+	bool "PWM1 通道 1"
+	default y
+	depends on LPC17_40_PWM1
+	---help---
+		启用 PWM1 通道 1，板必须定义引脚 GPIO_PWM1p1
+
+config LPC17_40_PWM1_CHANNEL2
+	bool "PWM1 通道 2"
+	default n
+	depends on LPC17_40_PWM1
+	---help---
+		启用 PWM1 通道 2，板必须定义引脚 GPIO_PWM1p2
+
+config LPC17_40_PWM1_CHANNEL3
+	bool "PWM1 通道 3"
+	default n
+	depends on LPC17_40_PWM1
+	---help---
+		启用 PWM1 通道 3，板必须定义引脚 GPIO_PWM1p3
+
+config LPC17_40_PWM1_CHANNEL4
+	bool "PWM1 通道 4"
+	default n
+	depends on LPC17_40_PWM1
+	---help---
+		启用 PWM1 通道 4，板必须定义引脚 GPIO_PWM1p4
+
+config LPC17_40_PWM1_CHANNEL5
+	bool "PWM1 通道 5"
+	default n
+	depends on LPC17_40_PWM1
+	---help---
+		启用 PWM1 通道 5，板必须定义引脚 GPIO_PWM1p5
+
+config LPC17_40_PWM1_CHANNEL6
+	bool "PWM1 通道 6"
+	default n
+	depends on LPC17_40_PWM1
+	---help---
+		启用 PWM1 通道 6，板必须定义引脚 GPIO_PWM1p6
+
+config LPC17_40_MCPWM
+	bool "MCPWM"
+	default n
+	depends on ARCH_FAMILY_LPC175X || ARCH_FAMILY_LPC176X
+
+config LPC17_40_MCPWM1_PIN
+	int "TIM1 MCPWM 输出引脚"
+	default 1
+	range 1 4
+	depends on LPC17_40_MCPWM
+	---help---
+		如果 TIM1 启用了 PWM 用法，您还需要指定定时器输出通道 {1,..,4}
+
+config LPC17_40_QEI
+	bool "QEI"
+	default n
+
+config LPC17_40_RTC
+	bool "RTC"
+	default n
+
+config LPC17_40_RTCEV
+	bool "RTC 事件监视器"
+	default n
+	depends on LPC17_40_RTC
+
+config LPC17_40_WDT
+	bool "WDT"
+	default n
+	select WATCHDOG
+
+config LPC17_40_ADC
+	bool "ADC"
+	default n
+
+config LPC17_40_DAC
+	bool "DAC"
+	default n
+
+config LPC17_40_GPDMA
+	bool "GPDMA"
+	default n
+	select ARCH_DMA
+
+config LPC17_40_CRC
+	bool "CRC 引擎"
+	default n
+	depends on ARCH_FAMILY_LPC177X || ARCH_FAMILY_LPC178X || ARCH_FAMILY_LPC407X || ARCH_FAMILY_LPC408X
+
+config LPC17_40_FLASH
+	bool "FLASH"
+	default n
+
+config LPC17_40_EEPROM
+	bool "EEPROM"
+	default n
+	depends on ARCH_FAMILY_LPC177X || ARCH_FAMILY_LPC178X || ARCH_FAMILY_LPC407X || ARCH_FAMILY_LPC408X
+
+config LPC17_40_PROGMEM
+	bool "PROGMEM"
+	default n
+	select ARCH_HAVE_PROGMEM
+	---help---
+		使用 LPC17xx/LPC40xx 的一部分内部闪存作为内存技术设备 (MTD)。
+
+endmenu
+
+menu "外部内存配置"
+
+config LPC17_40_HAVE_EXTNAND
+	bool
+
+config LPC17_40_HAVE_EXTNOR
+	bool
+
+config LPC17_40_HAVE_EXTDRAM
+	bool
+
+config LPC17_40_HAVE_EXTSRAM0
+	bool
+
+config LPC17_40_EXTNAND
+	bool "配置外部 NAND"
+	default n
+	depends on LPC17_40_HAVE_EXTNAND
+	---help---
+		配置外部 NAND 内存，并在适用时将外部 NAND 映射到内存映射中。
+
+if LPC17_40_EXTNAND
+
+config LPC17_40_EXTNANDSIZE
+	int "外部 NAND 大小"
+	default 0
+	---help---
+		外部 NAND 的大小（以字节为单位）。
+
+endif
+
+config LPC17_40_EXTNOR
+	bool "配置外部 NOR 内存"
+	default n
+	depends on LPC17_40_HAVE_EXTNOR
+	---help---
+		配置外部 NOR 内存，并在适用时将外部 NOR 映射到内存映射中。
+
+if LPC17_40_EXTNOR
+
+config LPC17_40_EXTNORSIZE
+	int "外部 NOR 大小"
+	default 0
+	---help---
+		外部 NOR 的大小（以字节为单位）。
+
+endif
+
+config LPC17_40_EXTDRAM
+	bool "配置外部 DRAM"
+	default n
+	depends on LPC17_40_HAVE_EXTDRAM
+	select ARCH_HAVE_SDRAM
+	---help---
+		配置外部 DRAM 内存，并在适用时将外部 DRAM 映射到内存映射中。
+
+if LPC17_40_EXTDRAM
+
+config LPC17_40_EXTDRAMSIZE
+	int "外部 SDRAM 大小"
+	default 0
+	---help---
+		外部 SDRAM 的大小（以字节为单位）。
+
+choice
+	prompt "SDRAM 宽度选择"
+	default LPC17_40_SDRAM_16BIT
+
+config LPC17_40_SDRAM_8BIT
+	bool "8 位"
+
+config LPC17_40_SDRAM_16BIT
+	bool "16 位"
+
+config LPC17_40_SDRAM_32BIT
+	bool "32 位"
+
+endchoice
+
+config LPC17_40_EXTDRAMHEAP
+	bool "将外部 SDRAM 添加到堆中"
+	default y
+	---help---
+		将外部 SDRAM 添加到堆中。
+
+config LPC17_40_EXTDRAMHEAP_OFFSET
+	int "DRAM 堆偏移量"
+	default 0
+	depends on LPC17_40_EXTDRAMHEAP
+	---help---
+		可以在 DRAM 的开头保留内存用于其他用途（例如用于视频帧缓冲区）。
+		可以使用 LPC17_40_EXTDRAMSIZE 在 DRAM 的末尾保留内存。要添加到堆中的
+		内存将是从 DRAM_BASE + LPC17_40_EXTDRAMHEAP_OFFSET 到 DRAM_BASE + LPC17_40_EXTDRAMSIZE
+		（其中 DRAM_BASE 是 CS0 的基地址）。
+
+endif
+
+config LPC17_40_EXTSRAM0
+	bool "配置外部 SRAM（Bank 0）"
+	default n
+	depends on LPC17_40_HAVE_EXTSRAM0
+	---help---
+		配置外部 SRAM Bank 0 内存，并在适用时将外部 SRAM Bank 0 映射到内存映射中。
+
+if LPC17_40_EXTSRAM0
+
+config LPC17_40_EXTSRAM0SIZE
+	int "外部 SRAM 大小"
+	default 0
+	---help---
+		外部 SRAM Bank 0 的大小（以字节为单位）。
+
+config LPC17_40_EXTSRAM0HEAP
+	bool "将外部 SRAM（Bank 0）添加到堆中"
+	default y
+	---help---
+		将外部 SRAM Bank 0 添加到堆中。
+
+endif
+endmenu
+
+menu "串口驱动选项"
+	depends on LPC17_40_UART0 || LPC17_40_UART1 || LPC17_40_UART2 || LPC17_40_UART3 || LPC17_40_UART4
+
+config LPC17_40_UART1_RINGINDICATOR
+	bool "UART1 环指示器"
+	depends on LPC17_40_UART1
+	default n
+	---help---
+		启用 UART1 环指示器
+
+config LPC17_40_UART1_RS485
+	bool "UART1 上的 RS-485"
+	default n
+	depends on LPC17_40_UART1
+	---help---
+		启用 UART1 上的 RS-485 接口。您的板配置将需要提供 GPIO_UART1_RS485_DIR 引脚定义。
+
+config LPC17_40_RS485_DIR_POLARITY
+	int "UART1 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on LPC17_40_UART1_RS485
+	---help---
+		UART1 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config LPC17_40_UART1_RS485_DIR_DTR
+	bool "UART1 RS-485 DIR 引脚使用 DTR"
+	default n
+	depends on LPC17_40_UART1_RS485
+	---help---
+		选择 RS485 DIR 的 RTS 和 DTR 引脚。必须与板配置中指定的 GPIO_USART1_RS485_DIR 引脚对应。
+		如果选择，将使用 DTR 引脚，否则将使用 RTS 引脚。
+
+config LPC17_40_UART_USE_FRACTIONAL_DIVIDER
+	bool "使用分数分频器设置 UART 波特率"
+	default n
+
+endmenu
+
+menu "ADC 驱动选项"
+	depends on LPC17_40_ADC
+
+config LPC17_40_ADC0_AVERAGE
+	int "ADC0 平均值"
+	default 200
+
+config LPC17_40_ADC0_MASK
+	hex "ADC0 掩码"
+	default 0x01
+
+config LPC17_40_ADC0_SPS
+	int "ADC0 SPS"
+	default 1000
+
+config LPC17_40_ADC_CHANLIST
+	bool "使用 ADC 通道列表"
+	default n
+	---help---
+		勘误表指出：“A/D 全局数据寄存器不应与突发模式或硬件触发一起使用”。
+		如果选择此选项，则 ADC 驱动程序将从各个通道寄存器中抓取数据，而不是从全局数据寄存器中抓取数据，
+		因为这是勘误表中指出的解决方法。
+
+		ADC 中断将在数组 g_adc_chanlist[] 中列出的最后一个通道转换完成时触发（与从全局 DONE 标志触发中断相反）。
+
+		如果启用此选项，则平台特定代码必须执行两件事：（1）在配置文件中定义 LPC17_40_ADC_NCHANNELS，
+		（2）在板特定库中提供一个数组 g_adc_chanlist[]，其中包含与 LPC17_40_ADC0_MASK 匹配的通道号。
+
+config LPC17_40_ADC_BURSTMODE
+	bool "所有 ADC 转换结束时的一个中断"
+	default n
+	---help---
+		如果您希望在所有选定通道转换完成后仅生成一个中断，请选择此选项
+
+config LPC17_40_ADC_NCHANNELS
+	int "ADC0 通道数"
+	depends on LPC17_40_ADC_CHANLIST
+	default 0
+	---help---
+		如果启用 LPC17_40_ADC_CHANLIST，则平台特定代码必须执行两件事：
+		（1）在配置文件中定义 LPC17_40_ADC_NCHANNELS，
+		（2）在板特定库中提供一个数组 g_adc_chanlist[]，其中包含与 LPC17_40_ADC0_MASK 匹配的通道号。
+
+endmenu
+
+menu "CAN 驱动选项"
+	depends on LPC17_40_CAN
+
+config LPC17_40_CAN1_BAUD
+	int "CAN1 波特率"
+	depends on LPC17_40_CAN1
+	---help---
+		CAN1 波特率。如果定义了 LPC17_40_CAN1，则必需。
+
+config LPC17_40_CAN2_BAUD
+	int "CAN2 波特率"
+	depends on LPC17_40_CAN2
+	---help---
+		CAN2 波特率。如果定义了 LPC17_40_CAN2，则必需。
+
+config LPC17_40_CAN1_DIVISOR
+	int "CAN1 CCLK 分频器"
+	depends on LPC17_40_CAN1
+	default 4
+	---help---
+		CAN1 以 CCLK 除以此数字的频率时钟。（CCLK 频率除以此数字以获得 CAN 时钟）。选项 = {1,2,4,6}。默认值：4。
+
+config LPC17_40_CAN2_DIVISOR
+	int "CAN2 CCLK 分频器"
+	depends on LPC17_40_CAN2
+	default 4
+	---help---
+		CAN2 以 CCLK 除以此数字的频率时钟。（CCLK 频率除以此数字以获得 CAN 时钟）。选项 = {1,2,4,6}。默认值：4。
+
+config LPC17_40_CAN_TSEG1
+	int "TSEG1 量子"
+	default 6
+	---help---
+		段 1 中的 CAN 时间量子数。默认值：6
+
+config LPC17_40_CAN_TSEG2
+	int "TSEG2 量子"
+	default 4
+	---help---
+		段 2 中的 CAN 时间量子数。默认值：7
+
+config LPC17_40_CAN_SAM
+	bool "CAN 采样"
+	default n
+	---help---
+		总线采样 3 次（建议用于低速到中速总线，以消除总线线路上的尖峰）。
+
+config LPC17_40_CAN_REGDEBUG
+	bool "寄存器级调试"
+	depends on DEBUG_CAN_INFO
+	default n
+	---help---
+		输出详细的寄存器级 CAN 调试信息。还需要 CONFIG_DEBUG_CAN_INFO。
+
+endmenu
+
+config LPC17_40_GPIOIRQ
+	bool "GPIO 中断支持"
+	default n
+	---help---
+		启用 GPIO 中断支持
+
+menu "I2C 驱动选项"
+	depends on LPC17_40_I2C0 || LPC17_40_I2C1 || LPC17_40_I2C2
+
+config LPC17_40_I2C0_FREQUENCY
+	int "I2C0 频率"
+	depends on LPC17_40_I2C0
+	default 100000
+
+config LPC17_40_I2C1_FREQUENCY
+	int "I2C1 频率"
+	depends on LPC17_40_I2C1
+	default 100000
+
+config LPC17_40_I2C2_FREQUENCY
+	int "I2C2 频率"
+	depends on LPC17_40_I2C2
+	default 100000
+
+endmenu
+
+menu "SD 卡配置"
+	depends on LPC17_40_SDCARD
+
+config LPC17_40_SDCARD_DMA
+	bool "支持 DMA 数据传输"
+	default LPC17_40_GPDMA
+	select SDIO_DMA
+	depends on LPC17_40_GPDMA
+	---help---
+		支持 DMA 数据传输。
+		启用 SD 卡 DMA 数据传输。这是边缘可选的。
+		对于大多数用例，如果不使用 DMA，SD 访问将导致数据溢出。
+
+config LPC17_40_SDCARD_WIDTH_D1_ONLY
+	bool "仅使用 D1"
+	default n
+	---help---
+		选择 1 位传输模式。可以选择此选项以强制驱动程序仅使用一条数据线（默认是使用所有 4 条 SD 数据线）。默认值：4 位传输模式。
+
+endmenu
+
+menu "以太网驱动选项"
+	depends on LPC17_40_ETHERNET
+
+config LPC17_40_PHY_AUTONEG
+	bool "自动协商"
+	---help---
+		启用自动协商
+
+config LPC17_40_PHY_CEMENT_DISABLE
+	bool "不重写 PHY 模式"
+	---help---
+		重写 PHY 模式可能会导致某些 PHY 出现问题。
+
+config LPC17_40_PHY_SPEED100
+	bool "100Mbit/秒"
+	depends on !LPC17_40_PHY_AUTONEG
+	---help---
+		选择 100Mbit 与 10Mbit 速度。
+
+config LPC17_40_PHY_FDUPLEX
+	bool "全双工"
+	depends on !LPC17_40_PHY_AUTONEG
+	---help---
+		选择全双工（与半双工相对）
+
+config LPC17_40_EMACRAM_SIZE
+	int "EMAC RAM 大小"
+	default 16384
+	---help---
+		EMAC RAM 的大小。默认值：16384 字节
+
+config LPC17_40_ETH_NTXDESC
+	int "Tx 描述符数量"
+	default 13
+	---help---
+		 配置的 Tx 描述符数量。默认值：13
+
+config LPC17_40_ETH_NRXDESC
+	int "Rx 描述符数量"
+	default 13
+	---help---
+		配置的 Rx 描述符数量。默认值：13
+
+config LPC17_40_NET_WOL
+	bool "局域网唤醒"
+	default n
+	---help---
+		启用局域网唤醒（未完全实现）。
+
+config LPC17_40_NET_REGDEBUG
+	bool "以太网寄存器级调试"
+	depends on DEBUG_NET_INFO
+	default n
+	---help---
+		启用低级寄存器调试。还需要 CONFIG_DEBUG_NET_INFO。
+
+config LPC17_40_ETH_HASH
+	bool "哈希"
+	default n
+	---help---
+		启用接收近乎完美匹配的帧。
+
+config LPC17_40_MULTICAST
+	bool "多播"
+	default NET_MCASTGROUP
+	---help---
+		启用接收多播（和单播）帧。如果选择 NET_MCASTGROUP，则自动设置。
+
+endmenu
+
+menu "LCD 设备驱动选项"
+	depends on LPC17_40_LCD
+
+config LPC17_40_LCD_VRAMBASE
+	hex "视频 RAM 基地址"
+	default 0xa0010000
+	---help---
+		视频 RAM 帧缓冲区的基地址。默认值为
+		(LPC17_40_EXTDRAM_CS0 + 0x00010000)
+
+config LPC17_40_LCD_REFRESH_FREQ
+	int "LCD 刷新率（Hz）"
+	default 50
+	---help---
+		LCD 刷新率（Hz）
+
+config LPC17_40_LCD_BACKLIGHT
+	bool "启用背光"
+	default y
+	---help---
+		启用背光支持。如果选择 LPC17_40_LCD_BACKLIGHT，则板特定逻辑必须提供此 lpc17_40_backlight() 接口，
+		以便 LCD 驱动程序可以根据需要打开和关闭背光。如果您的板提供对背光的 GPIO 控制，则应选择此选项并实现 lpc17_40_backlight()。
+		此接口仅提供背光的开/关控制。如果您希望更精细地控制背光级别（例如，使用 PWM），则需要扩展此接口。
+
+config LPC17_40_LCD_TFTPANEL
+	bool "TFT 面板"
+	default y
+	---help---
+		TFT 面板与 STN 显示屏。STN 显示屏需要算法像素模式生成，以在单色显示屏上提供伪灰度，
+		或在彩色显示屏上创建颜色。TFT 显示屏需要将每个像素的数字颜色值应用于显示数据输入。
+
+config LPC17_40_LCD_MONOCHROME
+	bool "单色 LCD"
+	default n
+	depends on !LPC17_40_LCD_TFTPANEL
+	---help---
+		STN LCD 单色/彩色选择。选择单色 LCD。对于 TFT 面板，此选择没有意义。
+
+choice
+	prompt "每像素位数"
+	default LPC17_40_LCD_BPP24 if LPC17_40_LCD_TFTPANEL
+	default LPC17_40_LCD_BPP16_565 if !LPC17_40_LCD_TFTPANEL
+
+config LPC17_40_LCD_BPP1
+	bool "每像素 1 位"
+
+config LPC17_40_LCD_BPP2
+	bool "每像素 2 位"
+
+config LPC17_40_LCD_BPP4
+	bool "每像素 4 位"
+
+config LPC17_40_LCD_BPP8
+	bool "每像素 8 位"
+
+config LPC17_40_LCD_BPP16
+	bool "每像素 16 位"
+	depends on !LPC17_40_LCD_MONOCHROME
+
+config LPC17_40_LCD_BPP24
+	bool "每像素 24 位"
+	depends on LPC17_40_LCD_TFTPANEL
+
+config LPC17_40_LCD_BPP16_565
+	bool "16 bpp，5:6:5 模式"
+	depends on !LPC17_40_LCD_MONOCHROME
+
+config LPC17_40_LCD_BPP12_444
+	bool "12 bpp，4:4:4 模式"
+	depends on !LPC17_40_LCD_MONOCHROME
+
+endchoice
+
+config LPC17_40_LCD_BACKCOLOR
+	hex "初始背景颜色"
+	default 0x0
+	---help---
+		初始背景颜色
+
+config LPC17_40_LCD_HWIDTH
+	int "显示宽度（像素）"
+	default 480
+	---help---
+		显示的水平宽度（以像素为单位）
+
+config LPC17_40_LCD_HPULSE
+	int "水平脉冲"
+	default 2
+
+config LPC17_40_LCD_HFRONTPORCH
+	int "水平前沿"
+	default 5
+
+config LPC17_40_LCD_HBACKPORCH
+	int "水平后沿"
+	default 40
+
+config LPC17_40_LCD_VHEIGHT
+	int "显示高度（行）"
+	default 272
+	---help---
+		显示的垂直高度（以行为单位）
+
+config LPC17_40_LCD_VPULSE
+	int "垂直脉冲"
+	default 2
+
+config LPC17_40_LCD_VFRONTPORCH
+	int "垂直前沿"
+	default 8
+
+config LPC17_40_LCD_VBACKPORCH
+	int "垂直后沿"
+	default 8
+
+endmenu
+
+menu "USB 设备驱动选项"
+	depends on LPC17_40_USBDEV
+
+config LPC17_40_USBDEV_EP0_MAXSIZE
+	int "EP0 最大数据包大小"
+	default 64
+	---help---
+		端点 0 的最大数据包大小。默认值：64
+
+config LPC17_40_USBDEV_FRAME_INTERRUPT
+	bool "USB 帧中断"
+	default n
+	---help---
+		处理 USB 帧开始事件。启用从中断处理程序读取 SOF，而不是简单地按需读取。可能是个坏主意...除非有一些问题需要异步从硬件采样 SOF。
+
+config LPC17_40_USBDEV_EPFAST_INTERRUPT
+	bool "EP 快速中断处理"
+	default n
+	---help---
+		启用高优先级中断。我不知道为什么你可能想这样做
+
+config LPC17_40_USBDEV_NDMADESCRIPTORS
+	int "DMA 描述符数量"
+	default 8
+	---help---
+		要在 SRAM 中分配的 DMA 描述符数量。默认值：8
+
+config LPC17_40_USBDEV_DMA
+	bool "启用 USB 设备 DMA"
+	default n
+	---help---
+		启用 lpc17xx/lpc40xx 特定的 DMA 支持
+
+config LPC17_40_USBDEV_NOVBUS
+	bool "禁用 VBUS 支持"
+	default n
+	---help---
+		如果硬件实现不支持 VBUS 信号，请定义
+
+config LPC17_40_USBDEV_NOSOFTCONNECT
+	bool "禁用软连接支持"
+	default n
+	---help---
+		如果硬件实现不支持软连接信号，请定义
+
+config LPC17_40_USBDEV_NOLED
+	bool "禁用 USB 设备 LED 支持"
+	default n
+	---help---
+		如果硬件实现不支持 LED 输出，请定义
+
+config LPC17_40_USBDEV_REGDEBUG
+	bool "寄存器级调试"
+	depends on DEBUG_USB_INFO
+	default n
+	---help---
+		输出详细的寄存器级 USB 设备调试信息。还需要 CONFIG_DEBUG_USB_INFO。
+
+endmenu
+
+menu "USB 主机驱动选项"
+	depends on LPC17_40_USBHOST
+
+config LPC17_40_OHCIRAM_SIZE
+	int "OHCI RAM 大小"
+	default 16384
+	---help---
+		OHCI RAM 的总大小（单位：AHB SRAM Bank 1）。默认值：16384
+
+config LPC17_40_USBHOST_NEDS
+	int "端点描述符数量"
+	default 2
+	---help---
+		端点描述符数量。默认值：2
+
+config LPC17_40_USBHOST_NTDS
+	int "传输描述符数量"
+	default 3
+	---help---
+		传输描述符数量。默认值：3
+
+config LPC17_40_USBHOST_TDBUFFERS
+	int "描述符缓冲区数量"
+	default 2
+	---help---
+		传输描述符缓冲区数量。默认值：2
+
+config LPC17_40_USBHOST_TDBUFSIZE
+	int "描述符缓冲区大小"
+	default 128
+	---help---
+		一个传输描述符缓冲区的大小。默认值 128
+
+config LPC17_40_USBHOST_IOBUFSIZE
+	int "I/O 缓冲区大小"
+	default 512
+	---help---
+		一个最终用户 I/O 缓冲区的大小。如果应用程序可以保证所有最终用户 I/O 缓冲区位于 AHB SRAM 中，则此值可以为零。
+
+config LPC17_40_USBHOST_NPREALLOC
+	int "最大并发传输数"
+	default 8 if USBHOST_HUB
+	default 4 if !USBHOST_HUB
+	---help---
+		此数字表示预分配的结构数量，以支持并发数据传输。此数字限制了可以支持的并发异步 IN 端点传输的数量。
+
+config LPC17_40_USBHOST_REGDEBUG
+	bool "寄存器级调试"
+	depends on DEBUG_USB_INFO
+	default n
+	---help---
+		输出详细的寄存器级 USB 主机调试信息。还需要 CONFIG_DEBUG_USB_INFO。
+
+endmenu

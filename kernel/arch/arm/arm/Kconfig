@@ -1,0 +1,21 @@
+comment "ARM 配置选项"
+
+config ARM_ALIGNMENT_TRAP
+	bool "启用对齐检查（Alignment Check）在 __start"
+	default n
+
+config ARM_DCACHE_WRITETHROUGH
+	bool "启用 DCACHE 写通（Write-Through）在 __start"
+	default n
+
+config ARM_CACHE_ROUND_ROBIN
+	bool "启用缓存循环替换策略（Round Robin Replacement Policy）在 __start"
+	default n
+
+config ARM_DCACHE_DISABLE
+	bool "禁用 DCACHE 在 __start"
+	default n
+
+config ARM_ICACHE_DISABLE
+	bool "禁用 ICACHE 在 __start"
+	default n

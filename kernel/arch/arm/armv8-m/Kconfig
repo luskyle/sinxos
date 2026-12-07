@@ -1,0 +1,140 @@
+comment "ARMv8-M 配置选项"
+
+config ARMV8M_HAVE_ICACHE
+	bool
+	default n
+
+config ARMV8M_HAVE_DCACHE
+	bool
+	default n
+
+config ARMV8M_ICACHE
+	bool "使用 I-Cache"
+	default n
+	depends on ARMV8M_HAVE_ICACHE
+	select ARCH_ICACHE
+
+config ARMV8M_DCACHE
+	bool "使用 D-Cache"
+	default n
+	depends on ARMV8M_HAVE_DCACHE
+	select ARCH_DCACHE
+
+config ARMV8M_DCACHE_WRITETHROUGH
+	bool "D-Cache 写直通模式"
+	default n
+	depends on ARMV8M_DCACHE
+
+config ARMV8M_HAVE_ITCM
+	bool
+	default n
+
+config ARMV8M_HAVE_DTCM
+	bool
+	default n
+
+config ARMV8M_ITCM
+	bool "使用 ITCM"
+	default n
+	depends on ARMV8M_HAVE_ITCM
+
+config ARMV8M_DTCM
+	bool "使用 DTCM"
+	default n
+	depends on ARMV8M_HAVE_DTCM
+
+config ARMV8M_TARGET2_PREL
+	bool "R_ARM_TARGET2 是 PC 相对的"
+	default CXX_EXCEPTION
+	depends on LIBC_ARCH_ELF
+	---help---
+		对重定位类型 R_ARM_TARGET2 执行 PC 相对重定位。
+
+choice
+	prompt "选择堆栈保护方案"
+	default ARMV8M_STACKCHECK_NONE
+
+config ARMV8M_STACKCHECK_NONE
+	bool "不检查堆栈溢出"
+
+config ARMV8M_STACKCHECK
+	bool "在每次函数调用时检查堆栈溢出"
+	---help---
+		此检查使用 R10 检查每次函数调用中的堆栈溢出。
+		这会影响性能和代码大小，但能够捕获难以发现的堆栈溢出。
+
+		目前仅适用于 STM32、SAM3/4 和 SAMA5D 架构。
+		更改并不复杂，其他架构的补丁将被接受。
+
+		此选项要求您使用 GCC 工具链，并在编译时在 CFLAGS 中包含 `-finstrument-functions`。
+		这些 CFLAGS 的添加应在板级 Make.defs 文件的 CFFLAGS 定义中完成。
+
+config ARMV8M_STACKCHECK_HARDWARE
+	bool "通过堆栈指针限制寄存器检查堆栈溢出"
+	---help---
+		此选项表示 CPU 具有 MSPLIM 和 PSPLIM 寄存器。
+
+		堆栈指针限制寄存器 MSPLIM 和 PSPLIM 分别限制主堆栈指针和进程堆栈指针的下降范围。
+		实现 ARMv8-M 主扩展（Mainline）的 ARMv8-M MCU 始终具有 MSPLIM 和 PSPLIM。
+
+		在具有安全扩展的 ARMv8-M 主线实现中，MSPLIM 和 PSPLIM 寄存器具有额外的安全实例。
+		在具有安全扩展的 ARMv8-M 基线实现中，MSPLIM 和 PSPLIM 寄存器仅具有安全实例。
+
+endchoice
+
+config ARMV8M_STACKCHECK_BREAKPOINT
+	bool "堆栈溢出时触发断点"
+	default n
+	depends on ARMV8M_STACKCHECK
+	---help---
+		如果启用，将在堆栈溢出陷阱中插入硬编码断点。
+		这对于在调用硬故障处理程序之前停止程序执行并诊断问题非常有用（避免上下文信息丢失）。
+
+config ARMV8M_ITMSYSLOG
+	bool "ITM SYSLOG 支持"
+	default n
+	select SYSLOG_REGISTER
+	---help---
+		启用支持 ITM SYSLOG 输出的钩子。
+		这需要额外的 MCU 支持才能使用。
+		有关更多初始化信息，请参阅 `arch/arm/src/armv8-m/itm_syslog.h`。
+
+if ARMV8M_ITMSYSLOG
+
+config ARMV8M_ITMSYSLOG_PORT
+	int "ITM SYSLOG 端口"
+	default 0
+	range 0 31
+
+config ARMV8M_ITMSYSLOG_SWODIV
+	int "ITM SYSLOG SWO 分频器"
+	default 15
+	range 1 8192
+
+endif # ARMV8M_ITMSYSLOG
+
+config ARMV8M_SYSTICK
+	bool "SysTick 定时器驱动程序"
+	depends on TIMER
+	---help---
+		启用 SysTick 定时器驱动程序。
+
+config ARMV8M_TRUSTZONE_HYBRID
+	bool "混合安全和非安全模式"
+	default n
+	depends on SMP
+	---help---
+		启用安全和非安全域的混合模式。
+		在 SMP 模式下，当一个核心支持安全模式而另一个核心不支持时，可以启用此配置。
+
+config ARMV8M_TRUSTZONE_CPU_BITMASK
+	hex "多核的安全支持位图"
+	depends on ARMV8M_TRUSTZONE_HYBRID
+	default 0
+	---help---
+		为多核设置安全位图，位 0 表示核心 0。
+
+config ARMV8M_CMSE
+	bool "ARMv8-M 安全扩展"
+	---help---
+		启用 ARMv8-M 安全扩展。

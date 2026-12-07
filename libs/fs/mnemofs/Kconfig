@@ -1,0 +1,39 @@
+config FS_MNEMOFS
+	bool "MNEMOFS NAND 闪存文件系统"
+	default n
+	depends on !DISABLE_MOUNTPOINT && MTD_NAND
+	---help---
+		构建 mnemofs NAND 闪存文件系统.
+
+if FS_MNEMOFS
+config MNEMOFS_EXTRA_DEBUG
+	bool "MNEMOFS 额外调试日志"
+	default n
+	depends on FS_MNEMOFS
+	---help---
+		输出与 mnemofs 相关的额外日志信息.
+
+config MNEMOFS_JOURNAL_NBLKS
+	int "MNEMOFS 日志块数量"
+	default 20
+	range 4 65536
+	depends on FS_MNEMOFS
+	---help---
+		mnemofs 用于日志的块数量。指定此选项仅适用于使用 mnemofs 格式化 NAND 闪存。如果设备已格式化，则将考虑闪存上的日志块数量。将为主块额外分配两个块.
+
+config MNEMOFS_NLRU
+	int "MNEMOFS LRU 节点数量"
+	default 20
+	range 1 255
+	depends on FS_MNEMOFS
+	---help---
+		用于 LRU 的 mnemofs 节点数量。该值越高，设备磨损越小，但会消耗更多内存.
+
+config MNEMOFS_NLRUDELTA
+	int "MNEMOFS LRU 差异数量"
+	default 20
+	range 1 255
+	depends on FS_MNEMOFS
+	---help---
+		每个节点 mnemofs 用于 LRU 的差异数量。此值越高，设备磨损越小，但会消耗更多内存.
+endif # FS_MNEMOFS

@@ -1,0 +1,883 @@
+comment "nRF52 配置选项"
+
+choice
+	prompt "nRF52 芯片选择"
+	default ARCH_CHIP_NRF52832
+	depends on ARCH_CHIP_NRF52
+
+config ARCH_CHIP_NRF52832
+	bool "nRF52832"
+	select ARCH_FAMILY_NRF52
+	select NRF52_MEM_FLASH_512
+	select NRF52_MEM_RAM_64
+	select NRF52_HAVE_BPROT
+
+config ARCH_CHIP_NRF52833
+	bool "nRF52832"
+	select ARCH_FAMILY_NRF52
+	select NRF52_MEM_FLASH_512
+	select NRF52_MEM_RAM_128
+	select NRF52_HAVE_ACL
+	select NRF52_HAVE_UART1
+	select NRF52_HAVE_PORT1
+	select NRF52_HAVE_SPI3_MASTER
+	select NRF52_HAVE_USBDEV
+	select NRF52_HAVE_PWM3
+
+config ARCH_CHIP_NRF52840
+	bool "nRF52840"
+	select ARCH_FAMILY_NRF52
+	select NRF52_MEM_FLASH_1024
+	select NRF52_MEM_RAM_256
+	select NRF52_HAVE_ACL
+	select NRF52_HAVE_UART1
+	select NRF52_HAVE_PORT1
+	select NRF52_HAVE_SPI3_MASTER
+	select NRF52_HAVE_QSPI
+	select NRF52_HAVE_USBDEV
+	select NRF52_HAVE_PWM3
+	select NRF52_HAVE_CRYPTOCELL
+	select NRF52_HAVE_IEEE802154
+	select NRF52_HAVE_BLELR
+
+endchoice # nRF52 芯片选择
+
+# NRF52 家族
+
+config ARCH_FAMILY_NRF52
+	bool
+	default n
+
+# RAM 大小
+
+config NRF52_MEM_RAM_32
+	bool
+	default n
+
+config NRF52_MEM_RAM_64
+	bool
+	default n
+
+config NRF52_MEM_RAM_128
+	bool
+	default n
+
+config NRF52_MEM_RAM_256
+	bool
+	default n
+
+config NRF52_MEM_RAM_SIZE
+	hex
+	default 0x008000 if NRF52_MEM_RAM_32
+	default 0x010000 if NRF52_MEM_RAM_64
+	default 0x020000 if NRF52_MEM_RAM_128
+	default 0x040000 if NRF52_MEM_RAM_256
+
+# FLASH 大小
+
+config NRF52_MEM_FLASH_256
+	bool
+	default n
+
+config NRF52_MEM_FLASH_512
+	bool
+	default n
+
+config NRF52_MEM_FLASH_1024
+	bool
+	default n
+
+config NRF52_MEM_FLASH_SIZE
+	hex
+	default 0x040000 if NRF52_MEM_FLASH_256
+	default 0x080000 if NRF52_MEM_FLASH_512
+	default 0x100000 if NRF52_MEM_FLASH_1024
+
+# 外设支持
+
+config NRF52_HAVE_BPROT
+	bool
+	default n
+
+config NRF52_HAVE_ACL
+	bool
+	default n
+
+config NRF52_HAVE_UART1
+	bool
+	default n
+
+config NRF52_HAVE_PORT1
+	bool
+	default n
+
+config NRF52_HAVE_SPI3_MASTER
+	bool
+	default n
+
+config NRF52_HAVE_QSPI
+	bool
+	default n
+
+config NRF52_HAVE_USBDEV
+	bool
+	default n
+
+config NRF52_HAVE_PWM3
+	bool
+	default n
+
+config NRF52_HAVE_CRYPTOCELL
+	bool
+	default n
+
+config NRF52_HAVE_BLELE
+	bool
+	default n
+
+config NRF52_HAVE_IEEE802154
+	bool
+	default n
+
+# 外设选择
+
+config NRF52_I2C_MASTER
+	bool
+	default n
+
+config NRF52_SPI_MASTER
+	bool
+	default n
+
+config NRF52_UART
+	bool
+	default n
+
+config NRF52_TIMER
+	bool
+	default n
+
+config NRF52_PWM
+	bool
+	default n
+
+config NRF52_RTC
+	bool
+	default n
+
+menu "nRF52 外设选择"
+
+config NRF52_I2C0_MASTER
+	bool "I2C0 主机"
+	default n
+	select NRF52_I2C_MASTER
+
+config NRF52_I2C1_MASTER
+	bool "I2C1 主机"
+	default n
+	select NRF52_I2C_MASTER
+
+config NRF52_SPI0_MASTER
+	bool "SPI0 主机"
+	default n
+	select NRF52_SPI_MASTER
+
+config NRF52_SPI1_MASTER
+	bool "SPI1 主机"
+	default n
+	select NRF52_SPI_MASTER
+
+config NRF52_SPI2_MASTER
+	bool "SPI2 主机"
+	default n
+	select NRF52_SPI_MASTER
+
+config NRF52_SPI3_MASTER
+	bool "SPI3 主机"
+	default n
+	select NRF52_SPI_MASTER
+	depends on NRF52_HAVE_SPI3_MASTER
+
+config NRF52_GPIOTE
+	bool "GPIOTE (GPIO 中断)"
+	default n
+
+config NRF52_UART0
+	bool "UART0"
+	default n
+	select UART0_SERIALDRIVER
+	select NRF52_UART
+
+config NRF52_UART1
+	bool "UART1"
+	default n
+	depends on NRF52_HAVE_UART1
+	select UART1_SERIALDRIVER
+	select NRF52_UART
+
+config NRF52_RNG
+	bool "随机生成器"
+	default n
+	select ARCH_HAVE_RNG
+
+config NRF52_QSPI
+	bool "QSPI"
+	default n
+	depends on NRF52_HAVE_QSPI
+
+config NRF52_WDT
+	bool "看门狗 (WDT)"
+	default n
+	select WATCHDOG
+
+config NRF52_RADIO
+	bool "RADIO"
+	depends on EXPERIMENTAL
+	depends on !NRF52_SOFTDEVICE_CONTROLLER
+	default n
+
+config NRF52_NFCT
+	bool "NFCT"
+	default n
+
+config NRF52_SAADC
+	bool "SAADC"
+	default n
+
+config NRF52_TIMER0
+	bool "TIMER0"
+	select NRF52_TIMER
+	depends on !NRF52_SOFTDEVICE_CONTROLLER
+	default n
+
+config NRF52_TIMER1
+	bool "TIMER1"
+	select NRF52_TIMER
+	default n
+
+config NRF52_TIMER2
+	bool "TIMER2"
+	select NRF52_TIMER
+	default n
+
+config NRF52_TIMER3
+	bool "TIMER3"
+	select NRF52_TIMER
+	default n
+
+config NRF52_TIMER4
+	bool "TIMER4"
+	select NRF52_TIMER
+	default n
+
+config NRF52_PWM0
+	bool "PWM0"
+	select NRF52_PWM
+	default n
+
+config NRF52_PWM1
+	bool "PWM1"
+	select NRF52_PWM
+	default n
+
+config NRF52_PWM2
+	bool "PWM2"
+	select NRF52_PWM
+	default n
+
+config NRF52_PWM3
+	bool "PWM3"
+	depends on NRF52_HAVE_PWM3
+	select NRF52_PWM
+	default n
+
+config NRF52_PPI
+	bool "PPI"
+	default n
+
+config NRF52_RTC0
+	bool "RTC0"
+	select NRF52_RTC
+	depends on !NRF52_SOFTDEVICE_CONTROLLER
+	default n
+
+config NRF52_RTC1
+	bool "RTC1"
+	select NRF52_RTC
+	default n
+
+config NRF52_RTC2
+	bool "RTC2"
+	select NRF52_RTC
+	default n
+
+config NRF52_I2S
+	bool "I2S"
+	default n
+
+config NRF52_USBDEV
+	bool "USB 设备"
+	default n
+	depends on NRF52_HAVE_USBDEV
+	depends on NRF52_HFCLK_XTAL
+	select USBDEV
+
+config NRF52_COMP
+	bool "COMP"
+	default n
+
+endmenu # nRF52 外设选择
+
+menu "时钟配置"
+
+config NRF52_HFCLK_XTAL
+	bool "启用外部晶体的 HFCLK"
+	default n
+	---help---
+		如果板子包含外部高频晶体，请启用此选项以提供 HFCLK。
+		如果禁用此选项，将使用内部振荡器。
+		请注意，RADIO 外设需要使用 HFCLK。
+
+config NRF52_USE_LFCLK
+	bool "启用 LFCLK"
+	default n
+	---help---
+		启用低频时钟。
+
+if NRF52_USE_LFCLK
+
+choice
+	prompt "LFCLK 源"
+	default NRF52_LFCLK_XTAL
+
+config NRF52_LFCLK_XTAL
+	bool "外部 32.768Khz 晶体"
+
+config NRF52_LFCLK_RC
+	bool "内部 RC 振荡器"
+
+config NRF52_LFCLK_SYNTH
+	bool "从 HFCLK 合成"
+
+endchoice # LFCLK 源
+
+endif # NRF52_USE_LFCLK
+
+endmenu # 时钟配置
+
+menu "系统定时器"
+
+config NRF52_SYSTIMER
+	bool
+	default y
+
+choice
+	prompt "系统定时器源"
+	default NRF52_SYSTIMER_SYSTICK
+	---help---
+		选择哪个硬件资源将驱动 ltdos 系统时间
+
+config NRF52_SYSTIMER_SYSTICK
+	bool "SysTick"
+	select TIMER_ARCH
+	select TIMER
+	select ARMV7M_SYSTICK
+	---help---
+		使用 ARM SysTick。它可以用于无滴答和有滴答模式。
+
+		注意：nRF52 实现的 WFE/WFI 与 SysTick 不兼容。
+		这意味着如果选择此选项，WFE/WFI 将不会在空闲循环中使用。
+
+config NRF52_SYSTIMER_RTC
+	bool "RTC"
+	select NRF52_RTC
+	select SCHED_TICKLESS
+	select SCHED_TICKLESS_ALARM
+	select NRF52_USE_LFCLK
+	---help---
+		使用 RTC 定时器在无滴答模式下。
+
+endchoice # 系统定时器源
+
+if NRF52_SYSTIMER_RTC
+
+config NRF52_SYSTIMER_RTC_INSTANCE
+	int "RTC 定时器实例"
+	default 0 if !NRF52_SOFTDEVICE_CONTROLLER
+	default 1 if NRF52_SOFTDEVICE_CONTROLLER
+	range 0 2
+	---help---
+		使用哪个 RTC 实例来驱动系统定时器
+
+endif # NRF52_SYSTIMER_RTC
+
+endmenu # 系统定时器
+
+config NRF52_DCDC
+	bool "启用 DC/DC 稳压器"
+	default n
+	---help---
+		此选项启用 DC/DC 稳压器，可减少电流消耗。
+		这需要额外的电路（电感器）。
+
+config NRF52_FLASH_PREFETCH
+	bool "启用 FLASH 预取"
+	default y
+	---help---
+		启用 FLASH 预取
+
+config NRF52_PROGMEM
+	bool "FLASH 程序存储器"
+	depends on ALLOW_BSD_COMPONENTS
+	default n
+	select ARCH_HAVE_PROGMEM
+	---help---
+		启用支持 FLASH 接口，如 include/ltdos/progmem.h 中定义
+
+menu "GPIO 中断配置"
+
+config NRF52_PER_PIN_INTERRUPTS
+	bool "每个引脚中断回调"
+	default !DEFAULT_SMALL
+	depends on NRF52_GPIOTE
+	---help---
+		GPIOTE 外设支持有限数量的通道，这些通道可以设置为事件模式，从而在引脚状态变化时生成中断。
+		GPIO/GPIOTE 外设提供的另一种机制是 PORT 事件。此事件由 GPIO 端口中所有引脚共享的信号生成。
+
+		此选项启用设置每个引脚回调的功能，当生成 PORT 事件时，将从主 GPIOTE ISR 调用这些回调。
+		由于这涉及存储每个回调的额外存储空间，可以禁用此选项以节省空间。在这种情况下，可以直接为整个 PORT 事件设置回调。
+
+endmenu # GPIO 中断配置
+
+menu "PWM 配置"
+
+if NRF52_PWM
+
+config NRF52_PWM_MULTICHAN
+	bool "PWM 多输出通道"
+	default n
+
+if NRF52_PWM_MULTICHAN
+
+if NRF52_PWM0
+
+config NRF52_PWM0_CH0
+	bool "PWM0 通道 0 输出"
+	default n
+	---help---
+		启用通道 0 输出。
+
+config NRF52_PWM0_CH1
+	bool "PWM0 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config NRF52_PWM0_CH2
+	bool "PWM0 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config NRF52_PWM0_CH3
+	bool "PWM0 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # NRF52_PWM0
+
+if NRF52_PWM1
+
+config NRF52_PWM1_CH0
+	bool "PWM1 通道 0 输出"
+	default n
+	---help---
+		启用通道 0 输出。
+
+config NRF52_PWM1_CH1
+	bool "PWM1 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config NRF52_PWM1_CH2
+	bool "PWM1 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config NRF52_PWM1_CH3
+	bool "PWM1 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # NRF52_PWM1
+
+if NRF52_PWM2
+
+config NRF52_PWM2_CH0
+	bool "PWM2 通道 0 输出"
+	default n
+	---help---
+		启用通道 0 输出。
+
+config NRF52_PWM2_CH1
+	bool "PWM2 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config NRF52_PWM2_CH2
+	bool "PWM2 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config NRF52_PWM2_CH3
+	bool "PWM2 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # NRF52_PWM2
+
+if NRF52_PWM3
+
+config NRF52_PWM3_CH0
+	bool "PWM3 通道 0 输出"
+	default n
+	---help---
+		启用通道 0 输出。
+
+config NRF52_PWM3_CH1
+	bool "PWM3 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config NRF52_PWM3_CH2
+	bool "PWM3 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config NRF52_PWM3_CH3
+	bool "PWM3 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # NRF52_PWM3
+
+endif # !NRF52_PWM_MULTICHAN
+
+if !NRF52_PWM_MULTICHAN
+
+config NRF52_PWM0_CHANNEL
+	int "PWM0 输出通道"
+	depends on NRF52_PWM0
+	default 0
+	range 0 3
+
+config NRF52_PWM1_CHANNEL
+	int "PWM1 输出通道"
+	depends on NRF52_PWM1
+	default 0
+	range 0 3
+
+config NRF52_PWM2_CHANNEL
+	int "PWM2 输出通道"
+	depends on NRF52_PWM2
+	default 0
+	range 0 3
+
+config NRF52_PWM3_CHANNEL
+	int "PWM3 输出通道"
+	depends on NRF52_PWM3
+	default 0
+	range 0 3
+
+endif # !NRF52_PWM_MULTICHAN
+
+endif # NRF52_PWM
+
+endmenu # PWM 配置
+
+menu "RADIO 配置"
+
+if NRF52_RADIO
+
+config NRF52_RADIO_CUSTOM
+	bool "RADIO 使用自定义 IRQ 处理程序"
+	default n
+
+config NRF52_RADIO_IEEE802154
+	bool "RADIO IEEE802.15.4 协议"
+	default n
+	depends on NRF52_HAVE_IEEE802154
+	select ARCH_RAMVECTORS
+	select ARCH_IRQPRIO
+	select NRF52_RADIO_CUSTOM
+	select NRF52_TIMER0
+
+if NRF52_RADIO_IEEE802154
+
+config NRF52_RADIO_IEEE802154_SUPERFRAME
+	bool "RADIO IEEE802.15.4 超帧支持"
+	default n
+	select NRF52_RTC0
+	select NRF52_USE_LFCLK
+
+config NRF52_RADIO_IEEE802154_GTS_SLOTS
+	int "RADIO IEEE802.15.4 GTS 插槽"
+	default 2
+	depends on NRF52_RADIO_IEEE802154_SUPERFRAME
+
+config NRF52_RADIO_IEEE802154_TRACE
+	bool "RADIO IEEE802.15.4 跟踪支持"
+	default n
+
+config NRF52_RADIO_IEEE802154_TRACE_BUFSIZE
+	int "RADIO IEEE802.15.4 跟踪缓冲区大小"
+	depends on NRF52_RADIO_IEEE802154_TRACE
+	default 1024
+
+endif
+
+endif #NRF52_RADIO
+
+endmenu # "RADIO 配置"
+
+menu "SAADC 配置"
+
+if NRF52_SAADC
+
+choice
+	prompt "SAADC 触发选择"
+	default NRF52_SAADC_TASK
+	---help---
+		选择采样率控制模式
+
+config NRF52_SAADC_TASK
+	bool "SAADC 任务触发"
+
+config NRF52_SAADC_TIMER
+	bool "SAADC 定时器触发"
+
+endchoice # SAADC 触发选择
+
+if NRF52_SAADC_TIMER
+
+config NRF52_SAADC_TIMER_CC
+	int "SAADC 定时器 CC"
+	default 0
+	range 80 2047
+
+endif # NRF52_SAADC_TIMER
+
+config NRF52_SAADC_OVERSAMPLE
+	int "SAADC 过采样"
+	default 0
+	range 0 8
+	---help---
+		SAADC 过采样控制
+
+config NRF52_SAADC_RESOLUTION
+	int "SAADC 分辨率"
+	default 0
+	range 0 3
+	---help---
+		SAADC 分辨率 0 - 8 位，1 - 10 位，2 - 12 位，3 - 14 位
+
+config NRF52_SAADC_CHANNELS
+	int "SAADC 通道"
+	default 8
+	range 0 8
+	---help---
+		SAADC 通道
+
+config NRF52_SAADC_LIMITS
+	bool "SAADC 限制启用"
+	default n
+	---help---
+		SAADC 限制启用
+
+endif # NRF52_SAADC
+
+endmenu # SAADC 配置
+
+menu "SPI 配置"
+
+if NRF52_SPI_MASTER
+
+config NRF52_SPI_MASTER_INTERRUPTS
+	bool "SPI 主机中断支持"
+	default n
+
+config NRF52_SPI_MASTER_WORKAROUND_1BYTE_TRANSFER
+	bool "主机 1 字节传输异常解决方法"
+	depends on ARCH_CHIP_NRF52832
+	select NRF52_PPI
+	default y
+	---help---
+		启用解决方法以修复 SPI 主机 1 字节传输错误，
+		该错误发生在 NRF52832 修订版 1 和修订版 2 中。
+
+endif # NRF52_SPI_MASTER
+
+endmenu
+
+menu "I2C 主机配置"
+
+if NRF52_I2C_MASTER
+
+config NRF52_I2C_MASTER_DISABLE_NOSTART
+	bool "禁用 I2C 主机 NOSTART 标志支持"
+	default n
+	---help---
+		要将两个 i2c 消息组合成单个事务的一部分（NO_STOP-NO_START），
+		nrf52 硬件要求将它们合并为单个传输。这可能很昂贵，
+		有些设备可以通过多部分传输作为单独的传输来完成。
+		请自行承担风险启用此选项！
+
+config NRF52_I2C_MASTER_COPY_BUF_SIZE
+	int "用于 NOSTART 标志支持的静态缓冲区大小"
+	depends on !NRF52_I2C_MASTER_DISABLE_NOSTART
+	default 4
+	---help---
+		要将两个 i2c 消息组合成单个事务的一部分（NO_STOP-NO_START），
+		nrf52 硬件要求将它们合并为单个传输。如果事务适合，
+		将使用此静态缓冲区，否则将回退到 malloc。
+
+config NRF52_I2C_MASTER_WORKAROUND_400KBPS_TIMING
+	bool "主机 400Kbps 定时异常解决方法"
+	depends on ARCH_CHIP_NRF52840
+	default y
+	---help---
+		启用解决方法以修复 I2C 主机 400Kbps 定时错误，
+		该错误发生在所有 NRF52840 修订版中。
+
+endif # NRF52_I2C_MASTER
+
+endmenu
+
+menu "QSPI 配置"
+
+if NRF52_QSPI
+
+config NRF52_QSPI_RXDELAY
+	int "QSPI RX 延迟"
+	default 2
+	range 0 7
+	---help---
+		输入串行数据采样延迟。
+
+endif # NRF52_QSPI
+
+endmenu # QSPI 配置
+
+menu "USBDEV 配置"
+
+endmenu # USBDEV 配置
+
+menuconfig NRF52_SOFTDEVICE_CONTROLLER
+	bool "SoftDevice 控制器"
+	depends on ALLOW_BSDNORDIC_COMPONENTS
+	select ARCH_RAMVECTORS
+	select ARCH_IRQPRIO
+	select CRYPTO
+	select CRYPTO_RANDOM_POOL
+	select NRF52_USE_LFCLK
+	---help---
+		这启用了 Nordic SoftDevice 控制器 (SDC) 的使用。
+		它是完整 SoftDevice 的子集的库版本，仅包括 BLE 控制器实现。
+
+		它使用 RTC0、TIMER0 和 RADIO，因此这些将无法供用户直接使用。
+		它还使用 PPI 通道范围 17-31。
+
+if NRF52_SOFTDEVICE_CONTROLLER
+
+choice
+	prompt "BLE 控制器角色"
+	default NRF52_SDC_PERIPHERAL
+
+config NRF52_SDC_PERIPHERAL
+	bool "BLE 外围角色"
+
+config NRF52_SDC_MULTIROLE
+	bool "BLE 多角色"
+
+config NRF52_SDC_CENTRAL
+	bool "BLE 中央角色"
+
+endchoice
+
+config NRF52_SDC_CLOCK_ACCURACY
+	int "时钟精度 [PPM]"
+	default 250
+	---help---
+		根据选择的低频时钟源选择时钟精度
+
+config NRF52_SDC_PERIPHERAL_COUNT
+	int "支持的外围角色数量（也包括中央）"
+	default 1 if !NRF52_SDC_CENTRAL
+	default 0 if NRF52_SDC_CENTRAL
+	---help---
+		这控制将支持多少个外围连接。它还通过以下方式确定中央角色的数量：
+
+		CENTRAL_ROLES = CONFIG_BLUETOOTH_MAX_CONN - NRF52_SDC_PERIPHERAL_COUNT
+		或
+		CENTRAL_ROLES = NRF52_SDC_MAX_COUNT - NRF52_SDC_PERIPHERAL_COUNT
+
+		因此，通过选择这两个变量，您可以控制两种功能。
+
+config NRF52_SDC_MAX_COUNT
+	int "支持的最大角色数量"
+	default 1
+	depends on !NET_BLUETOOTH
+
+config NRF52_SDC_ADVERTISING
+	bool "支持广告"
+	default y
+	depends on !NRF52_SDC_CENTRAL
+
+config NRF52_SDC_SCANNING
+	bool "支持扫描"
+	default y
+	depends on !NRF52_SDC_PERIPHERAL
+
+if NRF52_SDC_SCANNING
+
+config NRF52_SDC_SCAN_BUFFER_COUNT
+	int "扫描缓冲区计数"
+	default 3
+	---help---
+		允许的最小缓冲区数量为 2。
+
+endif
+
+config NRF52_SDC_LE_2M_PHY
+	bool "支持 LE 2M PHY"
+	default y
+
+config NRF52_SDC_LE_CODED_PHY
+	bool "支持 LE 编码 PHY"
+	default ARCH_CHIP_NRF52840
+	depends on NRF52_SDC_MULTIROLE
+
+config NRF52_SDC_DLE
+	bool "支持数据长度扩展 (DLE)"
+	default y
+
+config NRF52_SDC_FICR_STATIC_ADDR
+	bool "配置工厂生成的静态随机地址"
+	default n
+
+config NRF52_SDC_PUB_ADDR
+	hex "配置 BT 公共地址"
+	default 0x0000000000
+
+endif
+

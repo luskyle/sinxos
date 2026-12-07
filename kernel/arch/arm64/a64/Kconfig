@@ -1,0 +1,97 @@
+if ARCH_CHIP_A64
+
+menu "全志 A64 外设选择"
+
+config A64_DE
+	bool "显示引擎"
+	default n
+	select A64_TCON0
+	---help---
+		选择启用对显示引擎 2.0 的支持.
+
+config A64_MIPI_DSI
+	bool "MIPI DSI"
+	default n
+	---help---
+		选择启用对 MIPI 显示串行接口 (DSI) 和 MIPI 显示物理层 (D-PHY) 的支持.
+
+config A64_RSB
+	bool "RSB"
+	default n
+	---help---
+		选择启用对精简串行总线的支持.
+
+config A64_TCON0
+	bool "TCON0"
+	default n
+	select A64_MIPI_DSI
+	---help---
+		选择启用对 TCON0 定时控制器的支持.
+
+config A64_RTWI
+	bool "双线主控制器 R"
+	default n
+	---help---
+		选择启用对 R_TWI 的支持.
+
+config A64_TWI0
+	bool "双线主控制器 0"
+	default n
+	---help---
+		选择启用对 TWI0 的支持.
+
+config A64_TWI1
+	bool "双线主控制器 1"
+	default n
+	---help---
+		选择启用对 TWI1 的支持.
+
+config A64_TWI2
+	bool "双线主控制器 2"
+	default n
+	---help---
+		选择启用对 TWI2 的支持.
+
+config A64_UART
+	bool "串口 0"
+	default n
+	select UART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		选择启用对 UART0 的支持.
+
+config A64_UART1
+	bool "串口 1"
+	default n
+	select UART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		选择启用对 UART1 的支持.
+
+config A64_UART2
+	bool "串口 2"
+	default n
+	select UART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		选择启用对 UART2 的支持.
+
+config A64_UART3
+	bool "串口 3"
+	default n
+	select UART3_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		选择启用对 UART3 的支持.
+
+config A64_UART4
+	bool "串口 4"
+	default n
+	select UART4_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		选择启用对 UART4 的支持.
+
+endmenu # 全志 A64 外设选择
+
+endif # ARCH_CHIP_A64

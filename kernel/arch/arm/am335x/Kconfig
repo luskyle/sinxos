@@ -1,0 +1,347 @@
+if ARCH_CHIP_AM335X
+
+comment "AM335x 配置选项"
+
+choice
+	prompt "TI AM335X 芯片选择"
+	default ARCH_CHIP_AM3358
+
+config ARCH_CHIP_AM3358
+	bool "AM3358"
+
+endchoice
+
+menu "TI AM335X 外设支持"
+
+config AM335X_UART0
+	bool "UART 0"
+	default n
+	select UART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config AM335X_UART1
+	bool "UART 1"
+	default n
+	select UART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config AM335X_UART2
+	bool "UART 2"
+	default n
+	select UART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config AM335X_UART3
+	bool "UART 3"
+	default n
+	select UART3_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config AM335X_UART4
+	bool "UART 4"
+	default n
+	select UART4_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config AM335X_UART5
+	bool "UART 5"
+	default n
+	select UART5_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config AM335X_TIMER0
+	bool "Timer 0"
+	default n
+
+config AM335X_TIMER2
+	bool "Timer 2"
+	default n
+
+config AM335X_TIMER3
+	bool "Timer 3"
+	default n
+
+config AM335X_TIMER4
+	bool "Timer 4"
+	default n
+
+config AM335X_TIMER5
+	bool "Timer 5"
+	default n
+
+config AM335X_TIMER6
+	bool "Timer 6"
+	default n
+
+config AM335X_TIMER7
+	bool "Timer 7"
+	default n
+
+config AM335X_IRQ_WD
+	bool "Watchdog"
+	default n
+
+config AM335X_DMA
+	bool "Enhanced Direct Memory Access"
+	default n
+
+config AM335X_GPIO
+	bool "GPIO"
+	default n
+
+config AM335X_LCDC
+	bool "LCD controller"
+	default n
+	depends on VIDEO && EXPERIMENTAL
+	select LCD
+	select VIDEO_EDID
+
+config AM335X_TSC
+	bool "Touchscreen Controller"
+	default n
+
+config AM335X_CPSW
+	bool "Ethernet subsystem"
+	default n
+
+config AM335X_PWMSS
+	bool "Pulse-Width Modulation Subsystem"
+	default n
+
+config AM335X_USB0
+	bool "USB 0"
+	default n
+
+config AM335X_USB1
+	bool "USB 1"
+	default n
+
+config AM335X_MMC0
+	bool "MMC/SD/SDIO0 High Speed Host Controller 0"
+	default n
+
+config AM335X_MMC1
+	bool "MMC/SD/SDIO0 High Speed Host Controller 1"
+	default n
+
+config AM335X_MMC2
+	bool "MMC/SD/SDIO0 High Speed Host Controller 2"
+	default n
+
+config AM335X_I2C0
+	bool "Multi-master I2C Controller 0"
+	default n
+
+config AM335X_I2C1
+	bool "Multi-master I2C Controller 1"
+	default n
+
+config AM335X_I2C2
+	bool "Multi-master I2C Controller 2"
+	default n
+
+config AM335X_MCASP0
+	bool "Multichannel Audio Serial Port 0"
+	default n
+
+config AM335X_MCASP1
+	bool "Multichannel Audio Serial Port 1"
+	default n
+
+config AM335X_CAN0
+	bool "DCAN Bus 0 Controller"
+	default n
+
+config AM335X_CAN1
+	bool "DCAN Bus 1 Controller"
+	default n
+
+config AM335X_SPI0
+	bool "Multichannel Serial Port Interface 0"
+	default n
+
+config AM335X_SPI1
+	bool "Multichannel Serial Port Interface 1"
+	default n
+
+config AM335X_IRQ_PERFMU
+	bool "Performance monitor"
+	default n
+
+config AM335X_SGX
+	bool "Graphics Accelerator"
+	default n
+
+endmenu
+
+config AM335X_GPIO_IRQ
+	bool "GPIO 中断"
+	default n
+	---help---
+		选择启用对 GPIO 中断的支持。这些中断将通过第二级中断解码处理，
+		并且在其他方面将表现为普通中断。
+
+choice
+	prompt "启动设备"
+	default AM335X_BOOT_SDCARD
+
+config AM335X_BOOT_NAND
+	bool "NAND 闪存"
+
+config AM335X_BOOT_SPINOR
+	bool "SPI NOR 闪存"
+
+config AM335X_BOOT_SDCARD
+	bool "SD 卡"
+
+config AM335X_BOOT_USB
+	bool "USB"
+
+endchoice # 启动设备
+
+config AM335X_DDR_MAPOFFSET
+	int "已安装的 SDRAM 偏移量"
+	default 0
+	---help---
+		需要已安装的 SRAM 内存大小以正确配置内存映射。
+		映射将从 SDRAM 的起始地址加上 AM335X_DDR_MAPOFFSET 开始，
+		并扩展到 DDR_MAPSIZE 字节。
+		注意：通常 AM335X_MAP_OFFSET 为零，AM335X_DDR_MAPSIZE 是 DRAM 的完整安装大小。
+		但这些值可以被修改，以在 SRAM 的开始或结束处保留未映射（或以不同方式映射）的内存。
+		注意：此值与其他设置密切相关：
+
+			RAM_START 和 RAM_VSTART 分别给出了可用内存的物理和虚拟地址（从 .text 开始）。
+			注意：这可能不一定是映射 SDRAM 区域的实际起始地址。
+			如果 ltdos 从映射 SDRAM 的起始偏移量开始（这是正常情况），它将更大。
+
+			RAM_SIZE 给出了 .text、.data 和 .bss 部分的大小加上可用堆的大小。
+			注意：RAM_SIZE 可能不包括 SDRAM 的所有部分，直到映射区域的末尾。
+
+config AM335X_DDR_MAPSIZE
+	int "已安装的 SDRAM 大小"
+	default 536870912
+	---help---
+		需要已安装的 SRAM 内存大小以正确配置内存映射。
+		映射将从 SDRAM 的起始地址加上 AM335X_DDR_MAPOFFSET 开始，
+		并扩展到 DDR_MAPSIZE 字节。
+		注意：通常 AM335X_MAP_OFFSET 为零，AM335X_DDR_MAPSIZE 是 DRAM 的完整安装大小。
+		但这些值可以被修改，以在 SRAM 的开始或结束处保留未映射（或以不同方式映射）的内存。
+		注意：此值与其他设置密切相关：
+
+			RAM_START 和 RAM_VSTART 分别给出了可用内存的物理和虚拟地址（从 .text 开始）。
+			注意：这可能不一定是映射 SDRAM 区域的实际起始地址。
+			如果 ltdos 从映射 SDRAM 的起始偏移量开始（这是正常情况），它将更大。
+
+			RAM_SIZE 给出了 .text、.data 和 .bss 部分的大小加上可用堆的大小。
+			注意：RAM_SIZE 可能不包括 SDRAM 的所有部分，直到映射区域的末尾。
+
+menu "LCD 配置"
+	depends on AM335X_LCDC
+
+config AM335X_LCDC_FB_VBASE
+	hex "视频 RAM 基地址（虚拟）"
+	default 0x80000000
+	---help---
+		视频 RAM 帧缓冲区的基地址。
+		默认值 0x80000000 假定帧缓冲区位于 DRAM 的开头，并且使用 1 对 1 的虚拟到物理地址映射。
+
+config AM335X_LCDC_FB_PBASE
+	hex "视频 RAM 基地址（物理）"
+	default 0x80000000
+	---help---
+		视频 RAM 帧缓冲区的基地址。
+		默认值 0x80000000 假定帧缓冲区位于 DRAM 的开头。
+
+config AM335X_LCDC_FB_SIZE
+	hex "视频 RAM 大小"
+	default 0x00100000
+	---help---
+		视频 RAM 帧缓冲区的大小。默认值：1Mb。
+
+choice
+	prompt "每像素位数"
+	default AM335X_LCDC_BPP16_565
+
+config AM335X_LCDC_BPP1
+	bool "1 BPP"
+
+config AM335X_LCDC_BPP2
+	bool "2 BPP"
+
+config AM335X_LCDC_BPP4
+	bool "4 BPP"
+
+config AM335X_LCDC_BPP8
+	bool "8 BPP"
+
+config AM335X_LCDC_BPP12_444
+	bool "12 bpp, 4:4:4 模式"
+
+config AM335X_LCDC_BPP16_565
+	bool "16 BPP, 5:6:5 模式"
+
+config AM335X_LCDC_BPP24
+	bool "24 BPP, 8:8:8 模式(打包)"
+
+config AM335X_LCDC_BPP32
+	bool "32 BPP, 8:8:8 模式(未打包)"
+
+endchoice
+
+config AM335X_LCDC_BACKCOLOR
+	hex "初始背景颜色"
+	default 0x0
+	---help---
+		初始背景颜色
+
+config AM335X_LCDC_ACBIAS
+	int "AC 偏置引脚频率"
+	default 255
+	range 0 255
+
+config AM335X_LCDC_ACBIAS_PINT
+	int "每次中断的 AC 偏置引脚转换次数"
+	default 0
+	range 0 15
+
+choice
+	prompt "DMA 突发大小"
+	default AM335X_LCDC_DMA_BURST16
+
+config AM335X_LCDC_DMA_BURST1
+	bool "1"
+
+config AM335X_LCDC_DMA_BURST2
+	bool "2"
+
+config AM335X_LCDC_DMA_BURST4
+	bool "4"
+
+config AM335X_LCDC_DMA_BURST8
+	bool "8"
+
+config AM335X_LCDC_DMA_BURST16
+	bool "16"
+
+endchoice
+
+config AM335X_LCDC_FDD
+	int "调色板加载延迟"
+	default 128
+	range 0 255
+
+config AM335X_LCDC_SYNC_EDGE
+	bool "HSYNC/VSYNC 上升或下降"
+	default n
+
+config AM335X_LCDC_SYNC_CTRL
+	bool "Hsync/Vsync 像素时钟控制开/关"
+	default y
+
+config AM335X_LCDC_PIXCLK_INVERT
+	bool "反转像素时钟"
+	default y
+
+endmenu # LCD 配置
+
+endif # ARCH_CHIP_AM335X

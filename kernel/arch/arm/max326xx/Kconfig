@@ -1,0 +1,442 @@
+
+comment "Maxim Integrate MAX326xx 配置选项"
+
+# 芯片选择
+
+choice
+	prompt "MAX326xx 芯片选择"
+	default ARCH_CHIP_MAX32630
+	depends on ARCH_CHIP_MAX326XX
+
+config ARCH_CHIP_MAX32620
+	bool "MAX32620"
+	select ARCH_FAMILY_MAX32620
+	depends on EXPERIMENTAL # 尚未完全实现
+
+config ARCH_CHIP_MAX32621
+	bool "MAX32621"
+	select ARCH_FAMILY_MAX32620
+	depends on EXPERIMENTAL # 尚未完全实现
+
+config ARCH_CHIP_MAX32630
+	bool "MAX32630"
+	select ARCH_FAMILY_MAX32630
+	depends on EXPERIMENTAL # 尚未完全实现
+
+config ARCH_CHIP_MAX32632
+	bool "MAX32632"
+	select ARCH_FAMILY_MAX32630
+	depends on EXPERIMENTAL # 尚未完全实现
+
+config ARCH_CHIP_MAX32660
+	bool "MAX32660"
+	select ARCH_FAMILY_MAX32660
+
+endchoice # MAX326xx 芯片选择
+
+# 芯片系列
+#
+# 芯片系列通过共享芯片规范的用户指南来确定：
+#
+# CONFIG_ARCH_FAMILY_MAX32620:  MAX32620 Rev C, 用户指南, AN6242,
+#                               Rev 2, 2/17
+# CONFIG_ARCH_FAMILY_MAX32630:  MAX32630 Rev B, 用户指南, AN6349,
+#                               Rev 0, 10/16
+# CONFIG_ARCH_FAMILY_MAX32660:  MAX32660 用户指南, AN6659, Rev0, 7/18
+
+config ARCH_FAMILY_MAX32620
+	bool
+	default n
+	select ARCH_CORTEXM4
+	select MAX326XX_HAVE_WWDOG
+	select MAX326XX_HAVE_LLWDOG
+	select MAX326XX_HAVE_WAKEUP
+	select MAX326XX_HAVE_CRC
+	select MAX326XX_HAVE_AES
+	select MAX326XX_HAVE_USB20
+	select MAX326XX_HAVE_TMR32_2
+	select MAX326XX_HAVE_TMR32_3
+	select MAX326XX_HAVE_TMR32_4
+	select MAX326XX_HAVE_TMR32_5
+	select MAX326XX_HAVE_PTENGINE
+	select MAX326XX_HAVE_SPIM2
+	select MAX326XX_HAVE_SPIS1
+	select MAX326XX_HAVE_SPIXIP
+	select MAX326XX_HAVE_I2SS
+	select MAX326XX_HAVE_I2CM2
+	select MAX326XX_HAVE_I2CS1
+	select MAX326XX_HAVE_UART2
+	select MAX326XX_HAVE_UART3
+	select MAX326XX_HAVE_1WIREM
+	select MAX326XX_HAVE_ADC10
+
+config ARCH_FAMILY_MAX32630
+	bool
+	default n
+	select ARCH_CORTEXM4
+	select MAX326XX_HAVE_WWDOG
+	select MAX326XX_HAVE_LLWDOG
+	select MAX326XX_HAVE_WAKEUP
+	select MAX326XX_HAVE_CRC
+	select MAX326XX_HAVE_AES
+	select MAX326XX_HAVE_USB20
+	select MAX326XX_HAVE_TMR32_2
+	select MAX326XX_HAVE_TMR32_3
+	select MAX326XX_HAVE_TMR32_4
+	select MAX326XX_HAVE_TMR32_5
+	select MAX326XX_HAVE_PTENGINE
+	select MAX326XX_HAVE_SPIM2
+	select MAX326XX_HAVE_SPIXIP
+	select MAX326XX_HAVE_I2CM2
+	select MAX326XX_HAVE_UART2
+	select MAX326XX_HAVE_UART3
+	select MAX326XX_HAVE_1WIREM
+	select MAX326XX_HAVE_ADC10
+
+config ARCH_FAMILY_MAX32660
+	bool
+	default n
+	select ARCH_CORTEXM4
+	select MAX326XX_HAVE_DMA
+	select MAX326XX_HAVE_I2CS1
+	select MAX326XX_HAVE_SPIS1
+	select MAX326XX_HAVE_WDOG
+	select MAX326XX_HAVE_TMR8
+
+# 芯片特定的外设支持
+
+config MAX326XX_HAVE_AES
+	bool
+	default n
+
+config MAX326XX_HAVE_WDOG
+	bool
+	default n
+
+config MAX326XX_HAVE_WWDOG
+	bool
+	default n
+
+config MAX326XX_HAVE_LLWDOG
+	bool
+	default n
+
+config MAX326XX_HAVE_WAKEUP
+	bool
+	default n
+
+config MAX326XX_HAVE_CRC
+	bool
+	default n
+
+config MAX326XX_HAVE_DMA
+	bool
+	default n
+
+config MAX326XX_HAVE_USB20
+	bool
+	default n
+
+config MAX326XX_HAVE_TMR32_2
+	bool
+	default n
+
+config MAX326XX_HAVE_TMR32_3
+	bool
+	default n
+
+config MAX326XX_HAVE_TMR32_4
+	bool
+	default n
+
+config MAX326XX_HAVE_TMR32_5
+	bool
+	default n
+
+config MAX326XX_HAVE_TMR8
+	bool
+	default n
+
+config MAX326XX_HAVE_SPIM2
+	bool
+	default n
+
+config MAX326XX_HAVE_SPIS1
+	bool
+	default n
+
+config MAX326XX_HAVE_SPIXIP
+	bool
+	default n
+
+config MAX326XX_HAVE_I2SS
+	bool
+	default n
+
+config MAX326XX_HAVE_I2CM2
+	bool
+	default n
+
+config MAX326XX_HAVE_I2CS1
+	bool
+	default n
+
+config MAX326XX_HAVE_UART2
+	bool
+	default n
+
+config MAX326XX_HAVE_UART3
+	bool
+	default n
+
+config MAX326XX_HAVE_1WIREM
+	bool
+	default n
+
+config MAX326XX_HAVE_ADC10
+	bool
+	default n
+
+# 驱动支持
+
+config MAX326XX_HAVE_I2CM
+	bool
+	default n
+
+config MAX326XX_HAVE_SPIM
+	bool
+	default n
+
+config MAX326XX_HAVE_UART
+	bool
+	default n
+
+# 外设驱动选择
+
+menu "MAX32xx 外设选择"
+
+config MAX326XX_WDOG
+	bool "看门狗定时器"
+	default n
+	depends on MAX326XX_HAVE_WDOG
+
+config MAX326XX_WWDOG0
+	bool "窗口看门狗定时器 (WDT0)"
+	default n
+	depends on MAX326XX_HAVE_WWDOG
+
+config MAX326XX_WWDOG1
+	bool "低级看门狗定时器 (WDT1)"
+	default n
+	depends on MAX326XX_HAVE_WWDOG
+
+config MAX326XX_RWDOG
+	bool "恢复看门狗"
+	default n
+	depends on MAX326XX_HAVE_LLWDOG
+
+config MAX326XX_WAKEUP
+	bool "唤醒定时器"
+	default n
+	depends on MAX326XX_HAVE_WAKEUP
+
+config MAX326XX_RTC
+	bool "RTC"
+	default n
+
+config MAX326XX_CRC
+	bool "CRC 16/32"
+	default n
+	depends on MAX326XX_HAVE_CRC
+
+config MAX326XX_AES
+	bool "AES 128, 192, 256"
+	default n
+	depends on MAX326XX_HAVE_AES
+
+config MAX326XX_USB20
+	bool "USB 2.0 设备"
+	default n
+	depends on MAX326XX_HAVE_USB20
+
+config MAX326XX_TMR32_0
+	bool "32 位定时器 0"
+	default n
+
+config MAX326XX_TMR32_1
+	bool "32 位定时器 1"
+	default n
+
+config MAX326XX_TMR32_2
+	bool "32 位定时器 2"
+	default n
+	depends on MAX326XX_HAVE_TMR32_2
+
+config MAX326XX_TMR32_3
+	bool "32 位定时器 3"
+	default n
+	depends on MAX326XX_HAVE_TMR32_3
+
+config MAX326XX_TMR32_4
+	bool "32 位定时器 4"
+	default n
+	depends on MAX326XX_HAVE_TMR32_4
+
+config MAX326XX_TMR32_5
+	bool "32 位定时器 5"
+	default n
+	depends on MAX326XX_HAVE_TMR32_5
+
+config MAX326XX_TMR8
+	bool "8 位定时器"
+	default n
+	depends on MAX326XX_HAVE_TMR8
+
+config MAX326XX_PTENGINE
+	bool "脉冲列车引擎"
+	default n
+	depends on MAX326XX_HAVE_PTENGINE
+
+config MAX326XX_SPIM0
+	bool "SPI 主机 0"
+	default n
+	select MAX326XX_HAVE_SPIM
+
+config MAX326XX_SPIM1
+	bool "SPI 主机 1"
+	default n
+	select MAX326XX_HAVE_SPIM
+
+config MAX326XX_SPIM2
+	bool "SPI 主机 2"
+	default n
+	depends on MAX326XX_HAVE_SPIM2
+	select MAX326XX_HAVE_SPIM
+
+config MAX326XX_SPIS0
+	bool "SPI 从机 0"
+	default n
+	depends on !MAX326XX_SPIM0 || !ARCH_FAMILY_MAX32660
+
+config MAX326XX_SPIS1
+	bool "SPI 从机 1"
+	default n
+	depends on MAX326XX_HAVE_SPIS1
+	depends on !MAX326XX_SPIM1 || !ARCH_FAMILY_MAX32660
+
+config MAX326XX_SPIXIP
+	bool "SPI XIP"
+	default n
+	depends on MAX326XX_HAVE_SPIXIP
+
+config MAX326XX_I2SS
+	bool "I2S 从机"
+	default n
+	depends on MAX326XX_HAVE_I2SS
+
+config MAX326XX_I2CM0
+	bool "I2C 主机 0"
+	default n
+	select MAX326XX_HAVE_I2CM
+
+config MAX326XX_I2CM1
+	bool "I2C 主机 1"
+	default n
+	select MAX326XX_HAVE_I2CM
+
+config MAX326XX_I2CM2
+	bool "I2C 主机 2"
+	default n
+	select MAX326XX_HAVE_I2CM
+	depends on MAX326XX_HAVE_I2CM2
+
+config MAX326XX_I2CS0
+	bool "I2C 从机 0"
+	default n
+	depends on !MAX326XX_I2CM0 || !ARCH_FAMILY_MAX32660
+
+config MAX326XX_I2CS1
+	bool "I2C 从机 1"
+	default n
+	depends on MAX326XX_HAVE_I2CS1
+	depends on !MAX326XX_I2CM1 || !ARCH_FAMILY_MAX32660
+
+config MAX326XX_UART0
+	bool "UART 0"
+	default n
+	select MAX326XX_HAVE_UART
+	select UART0_SERIALDRIVER
+
+config MAX326XX_UART1
+	bool "UART 1"
+	default n
+	select MAX326XX_HAVE_UART
+	select UART1_SERIALDRIVER
+
+config MAX326XX_UART2
+	bool "UART 2"
+	default n
+	select MAX326XX_HAVE_UART
+	select UART2_SERIALDRIVER
+	depends on MAX326XX_HAVE_UART2
+
+config MAX326XX_UART3
+	bool "UART 3"
+	default n
+	select UART3_SERIALDRIVER
+	depends on MAX326XX_HAVE_UART3
+
+config MAX326XX_1WIREM
+	bool "1-Wire 主机"
+	default n
+	depends on MAX326XX_HAVE_1WIREM
+
+config MAX326XX_ADC10
+	bool "10 位 ADC"
+	default n
+	depends on MAX326XX_HAVE_ADC10
+
+endmenu # MAX32xx 外设选择
+
+config MAX326XX_ICC
+	bool "指令缓存控制器 (ICC)"
+	default y
+	select ARMV7M_HAVE_ICACHE
+
+config MAX326XX_DMA
+	bool "标准 DMA"
+	default n
+	depends on MAX326XX_HAVE_DMA
+
+config MAX326XX_GPIOIRQ
+	bool "GPIO 中断支持"
+	default n
+
+menu "SPI 主机配置"
+	depends on MAX326XX_HAVE_SPIM
+
+if MAX326XX_SPIM0
+
+config MAX326XX_3WIRE
+	bool "SP0 3 针模式"
+	default n
+	---help---
+		默认情况下，支持 4 针模式（MISO、MOSI、SCK、SS）。选择
+		此选项可启用 3 针模式（SOSI、SCK、SS）。SISO 引脚是双向的，
+		在 3 针模式下是半双工的。
+
+		重新访问：也许这应该是一个动态配置作为
+		SPI “硬件功能”，以便我们可以在同一 SPI 总线上支持 3 线和 4 线
+		设备？
+
+endif # MAX326XX_SPIM0
+
+config MAX326_SPI_REGDEBUG
+	bool "SPI 寄存器级调试"
+	depends on DEBUG_MEMCARD_INFO
+	default n
+	---help---
+		输出详细的寄存器级 SPI 设备调试信息。
+		非常具有侵入性！还需要 DEBUG_MEMCARD_INFO。
+
+endmenu # SPI 主机配置

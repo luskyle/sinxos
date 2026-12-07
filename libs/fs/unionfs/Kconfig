@@ -1,0 +1,17 @@
+config FS_UNIONFS
+	bool "联合文件系统"
+	default n
+	---help---
+		联合文件系统提供了一种机制，可以将两个不同的已挂载文件系统叠加显示为一个。
+		一般情况下，工作方式如下：
+
+			1) 将文件系统1挂载到某个位置，例如 /mnt/file1
+			2) 将文件系统2挂载到某个位置，例如 /mnt/file2
+			3) 调用 mount() 函数，将 /mnt/file1 和 /mnt/file2 合并叠加为新的挂载点，例如 /mnt/unionfs.
+
+		/mnt/file1 和 /mnt/file2 将消失，并被替换为单个挂载点 /mnut/unionfs.
+		位于 /mnt/file1 和 /mnt/file2 之下的原有内容将会合并显示在 /mnt/unionfs 下.
+		文件系统1中位于相同相对路径的文件将优先显示.
+		如果在文件系统2中存在另一个具有相同名称和相同相对位置的文件，则该文件将不会显示，因为它会被文件系统1中的文件遮挡.
+
+		有关更多信息，请参阅 include/nutts/unionfs.h

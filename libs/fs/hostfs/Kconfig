@@ -1,0 +1,25 @@
+config FS_HOSTFS
+	bool "主机文件系统"
+	default n
+	depends on !DISABLE_MOUNTPOINT
+	---help---
+		主机文件系统提供了一种在仿真模式下装载宿主操作系统目录的机制。
+		要“装载”的宿主目录在 mount 命令中通过 -o 命令行选项指定，例如：
+
+			mount -t hostfs -o fs=/home/user/ltdos_root /host
+
+		对于非 NSH 操作，选项 "fs=/home/user/ltdos_root" 将作为可选参数 'void *data'
+		传递给 'mount()' 例程。
+
+		后端实现依赖于架构。
+		截至目前，已经为 sim、arm 和 xtensa 实现。
+
+		注意：根据后端实现，hostfs 可能只提供文件系统操作的非常有限的子集。
+
+		Sim：它通过直接调用宿主操作系统 API 实现。
+		相比普通 ltdos 代码，它可能消耗更多栈空间。
+		你可能需要为任务设置更大的堆栈（例如 64KB），以避免栈溢出。
+
+		Arm，xtensa：它使用特殊的 CPU 指令触发超监视器陷阱实现。
+		如果你使用 qemu，则需要使用 `-semihosting` 命令行选项来启用对该陷阱的处理。
+		理论上，它也可以用于其它环境，例如真实硬件 + JTAG + OpenOCD.

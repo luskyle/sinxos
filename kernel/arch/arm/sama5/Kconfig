@@ -1,0 +1,6254 @@
+if ARCH_CHIP_SAMA5
+
+comment "SAMA5 配置选项"
+
+# 芯片功能
+
+config SAMA5_HAVE_AESB
+	bool
+	default n
+	# 是否支持高级加密桥 (AESB)
+
+config SAMA5_HAVE_CLASSD
+	bool
+	default n
+	# 是否支持 D 类音频 (CLASSD)
+
+config SAMA5_HAVE_ICM
+	bool
+	default n
+	# 是否支持完整性检查监控器 (ICM)
+
+config SAMA5_HAVE_RXLP
+	bool
+	default n
+	# 是否支持低功耗异步接收器 (RXLP)
+
+config SAMA5_HAVE_UART0
+	bool
+	default n
+	# 是否支持 UART 0
+
+config SAMA5_HAVE_UART1
+	bool
+	default n
+	# 是否支持 UART 1
+
+config SAMA5_HAVE_UART2
+	bool
+	default n
+	# 是否支持 UART 2
+
+config SAMA5_HAVE_UART3
+	bool
+	default n
+	# 是否支持 UART 3
+
+config SAMA5_HAVE_UART4
+	bool
+	default n
+	# 是否支持 UART 4
+
+config SAMA5_HAVE_USART0
+	bool
+	default n
+	# 是否支持 USART 0
+
+config SAMA5_HAVE_USART1
+	bool
+	default n
+	# 是否支持 USART 1
+
+config SAMA5_HAVE_USART2
+	bool
+	default n
+	# 是否支持 USART 2
+
+config SAMA5_HAVE_USART3
+	bool
+	default n
+	# 是否支持 USART 3
+
+config SAMA5_HAVE_USART4
+	bool
+	default n
+	# 是否支持 USART 4
+
+config SAMA5_HAVE_FLEXCOM0
+	bool
+	default n
+	# 是否支持 FLEXCOM 0
+
+config SAMA5_HAVE_FLEXCOM1
+	bool
+	default n
+	# 是否支持 FLEXCOM 1
+
+config SAMA5_HAVE_FLEXCOM2
+	bool
+	default n
+	# 是否支持 FLEXCOM 2
+
+config SAMA5_HAVE_FLEXCOM3
+	bool
+	default n
+	# 是否支持 FLEXCOM 3
+
+config SAMA5_HAVE_FLEXCOM4
+	bool
+	default n
+	# 是否支持 FLEXCOM 4
+
+config SAMA5_HAVE_CAN0
+	bool
+	default n
+	# 是否支持 CAN 0
+
+config SAMA5_HAVE_CAN1
+	bool
+	default n
+	# 是否支持 CAN 1
+
+config SAMA5_MCAN
+	bool
+	default n
+	# 是否支持 MCAN
+
+config SAMA5_HAVE_MCAN0
+	bool
+	default n
+	# 是否支持 MCAN 0
+
+config SAMA5_HAVE_MCAN1
+	bool
+	default n
+	# 是否支持 MCAN 1
+
+config SAMA5_HAVE_DMA
+	bool
+	default n
+	# 是否支持 DMA
+
+config SAMA5_HAVE_DDR32
+	bool
+	default n
+	# 是否支持 DDR32
+
+config SAMA5_HAVE_XDMA
+	bool
+	default n
+	# 是否支持 XDMA
+
+config SAMA5_HAVE_LCDC
+	bool
+	default n
+	# 是否支持 LCD 控制器 (LCDC)
+
+config SAMA5_HAVE_GMAC
+	bool
+	default n
+	# 是否支持千兆以太网 MAC (GMAC)
+
+config SAMA5_HAVE_EMACA
+	bool
+	default n
+	# 是否支持 10/100MBps 以太网 MAC (EMAC)
+
+config SAMA5_HAVE_EMACB
+	bool
+	default n
+	# 是否支持 10/100MBps 以太网 MAC (EMAC)
+
+config SAMA5_HAVE_EMAC1
+	bool
+	default n
+	# 是否支持 10/100MBps 以太网 MAC (EMAC1)
+
+config SAMA5_HAVE_SDMMC
+	bool
+	default n
+	# 是否支持安全数字多媒体卡接口 (SDMMC)
+
+config SAMA5_HAVE_HSMCI2
+	bool
+	default n
+	# 是否支持高速多媒体卡接口 2 (HSMCI2)
+
+config SAMA5_HAVE_PIOE
+	bool
+	default n
+	# 是否支持 PIOE
+
+config SAMA5_HAVE_QSPI0
+	bool
+	default n
+	# 是否支持四 SPI 接口 0 (QSPI0)
+
+config SAMA5_HAVE_QSPI1
+	bool
+	default n
+	# 是否支持四 SPI 接口 1 (QSPI1)
+
+config SAMA5_HAVE_SAIC
+	bool
+	default n
+	# 是否支持安全高级中断控制器 (SAIC)
+
+config SAMA5_HAVE_SBM
+	bool
+	default n
+	# 是否支持安全盒模块 (SBM)
+
+config SAMA5_HAVE_SFC
+	bool
+	default n
+	# 是否支持安全熔丝控制器 (SFC)
+
+config SAMA5_HAVE_SPI2
+	bool
+	default n
+	# 是否支持 SPI 2
+
+config SAMA5_HAVE_TC
+	bool
+	default n
+	# 是否支持定时器计数器 (TC)
+
+config SAMA5_HAVE_TC1
+	bool
+	default n
+	# 是否支持定时器计数器 1 (TC1)
+
+config SAMA5_HAVE_TC2
+	bool
+	default n
+	# 是否支持定时器计数器 2 (TC2)
+
+config SAMA5_HAVE_TWI3
+	bool
+	default n
+	# 是否支持双线接口 3 (TWI3)
+
+config SAMA5_HAVE_VDEC
+	bool
+	default n
+	# 是否支持视频解码器 (VDEC)
+
+config SAMA5_HAVE_RSTC_EXTRST
+	bool
+	default n
+	# 是否支持外部复位 (RSTC_EXTRST)
+
+# 概要配置
+
+config SAMA5_FLEXCOM
+	bool
+	default n
+	# 是否支持 FLEXCOM
+
+config SAMA5_FLEXCOM_USART
+	bool
+	default n
+	# 是否支持 FLEXCOM USART
+
+config SAMA5_FLEXCOM_SPI
+	bool
+	default n
+	# 是否支持 FLEXCOM SPI
+
+config SAMA5_FLEXCOM_TWI
+	bool
+	default n
+	# 是否支持 FLEXCOM TWI
+
+config SAMA5_FLEXCOM_TWI0
+	bool
+	default n
+	# 是否支持 FLEXCOM TWI0
+
+config SAMA5_FLEXCOM_TWI1
+	bool
+	default n
+	# 是否支持 FLEXCOM TWI1
+
+config SAMA5_FLEXCOM_TWI2
+	bool
+	default n
+	# 是否支持 FLEXCOM TWI2
+
+config SAMA5_FLEXCOM_TWI3
+	bool
+	default n
+	# 是否支持 FLEXCOM TWI3
+
+config SAMA5_FLEXCOM_TWI4
+	bool
+	default n
+	# 是否支持 FLEXCOM TWI4
+
+# 芯片选择
+
+config ARCH_CHIP_SAMA5D2
+	bool
+	default n
+	select ARMV7A_HAVE_L2CC_PL310
+	select ARM_HAVE_NEON
+	select SAMA5_HAVE_AESB
+	select ARCH_NAND_HWECC
+	select SAMA5_HAVE_EMACB
+	select SAMA5_HAVE_ICM
+	select SAMA5_HAVE_LCDC
+	select SAMA5_HAVE_RXLP
+	select SAMA5_HAVE_UART0
+	select SAMA5_HAVE_UART1
+	select SAMA5_HAVE_UART2
+	select SAMA5_HAVE_UART3
+	select SAMA5_HAVE_UART4
+	select SAMA5_HAVE_FLEXCOM0
+	select SAMA5_HAVE_FLEXCOM1
+	select SAMA5_HAVE_FLEXCOM2
+	select SAMA5_HAVE_FLEXCOM3
+	select SAMA5_HAVE_FLEXCOM4
+	select SAMA5_HAVE_QSPI0
+	select SAMA5_HAVE_QSPI1
+	select SAMA5_HAVE_XDMA
+	select SAMA5_HAVE_SAIC
+	select SAMA5_HAVE_SFC
+	select SAMA5_HAVE_SPI2
+	select SAMA5_HAVE_TC1
+	select ARCH_HAVE_TRUSTZONE
+
+config ARCH_CHIP_SAMA5D3
+	bool
+	default n
+	select ARM_HAVE_DPFPU
+	select SAMA5_HAVE_DMA
+	select SAMA5_HAVE_PIOE
+	select SAMA5_HAVE_USART0
+	select SAMA5_HAVE_USART1
+	select SAMA5_HAVE_USART2
+	select SAMA5_HAVE_USART3
+	select SAMA5_HAVE_RSTC_EXTRST
+
+config ARCH_CHIP_SAMA5D4
+	bool
+	default n
+	select ARMV7A_HAVE_L2CC_PL310
+	select ARM_HAVE_NEON
+	select ARCH_NAND_HWECC
+	select SAMA5_HAVE_AESB
+	select SAMA5_HAVE_EMACB
+	select SAMA5_HAVE_EMAC1
+	select SAMA5_HAVE_ICM
+	select SAMA5_HAVE_LCDC
+	select SAMA5_HAVE_UART0
+	select SAMA5_HAVE_UART1
+	select SAMA5_HAVE_USART0
+	select SAMA5_HAVE_USART1
+	select SAMA5_HAVE_USART2
+	select SAMA5_HAVE_USART3
+	select SAMA5_HAVE_USART4
+	select SAMA5_HAVE_XDMA
+	select SAMA5_HAVE_PIOE
+	select SAMA5_HAVE_SAIC
+	select SAMA5_HAVE_SBM
+	select SAMA5_HAVE_SFC
+	select SAMA5_HAVE_SPI2
+	select SAMA5_HAVE_TC1
+	select SAMA5_HAVE_TC2
+	select ARCH_HAVE_TRUSTZONE
+	select SAMA5_HAVE_TWI3
+
+choice
+	prompt "Atmel AT91SAMA5 芯片选择"
+	default ARCH_CHIP_ATSAMA5D33
+
+config ARCH_CHIP_ATSAMA5D21
+	bool "Atmel ATSAMA5D21"
+	select ARCH_CHIP_SAMA5D2
+	select SAMA5_HAVE_CLASSD
+
+config ARCH_CHIP_ATSAMA5D22
+	bool "Atmel ATSAMA5D22"
+	select ARCH_CHIP_SAMA5D2
+	select SAMA5_HAVE_MCAN0
+
+config ARCH_CHIP_ATSAMA5D23
+	bool "Atmel ATSAMA5D23"
+	select ARCH_CHIP_SAMA5D2
+	select SAMA5_HAVE_MCAN0
+	select SAMA5_HAVE_CLASSD
+
+config ARCH_CHIP_ATSAMA5D24
+	bool "Atmel ATSAMA5D24"
+	select ARCH_CHIP_SAMA5D2
+	select SAMA5_HAVE_DDR32
+	select SAMA5_HAVE_CLASSD
+
+config ARCH_CHIP_ATSAMA5D26
+	bool "Atmel ATSAMA5D26"
+	select ARCH_CHIP_SAMA5D2
+	select SAMA5_HAVE_DDR32
+	select SAMA5_HAVE_CLASSD
+
+config ARCH_CHIP_ATSAMA5D27
+	bool "Atmel ATSAMA5D27"
+	select ARCH_CHIP_SAMA5D2
+	select SAMA5_HAVE_MCAN0
+	select SAMA5_HAVE_MCAN1
+	select SAMA5_HAVE_DDR32
+	select SAMA5_HAVE_SDMMC
+	select SAMA5_HAVE_GMAC
+	select SAMA5_HAVE_CLASSD
+
+config ARCH_CHIP_ATSAMA5D28
+	bool "Atmel ATSAMA5D28"
+	select ARCH_CHIP_SAMA5D2
+	select SAMA5_HAVE_MCAN0
+	select SAMA5_HAVE_MCAN1
+	select SAMA5_HAVE_DDR32
+	select SAMA5_HAVE_CLASSD
+
+config ARCH_CHIP_ATSAMA5D31
+	bool "Atmel ATSAMA5D31"
+	select ARCH_CHIP_SAMA5D3
+	select SAMA5_HAVE_EMACA
+	select SAMA5_HAVE_HSMCI2
+	select SAMA5_HAVE_LCDC
+	select SAMA5_HAVE_UART0
+	select SAMA5_HAVE_UART1
+	select ARCH_NAND_HWECC
+
+config ARCH_CHIP_ATSAMA5D33
+	bool "Atmel ATSAMA5D33"
+	select ARCH_CHIP_SAMA5D3
+	select SAMA5_HAVE_GMAC
+	select SAMA5_HAVE_LCDC
+	select ARCH_NAND_HWECC
+
+config ARCH_CHIP_ATSAMA5D34
+	bool "Atmel ATSAMA5D34"
+	select ARCH_CHIP_SAMA5D3
+	select SAMA5_HAVE_GMAC
+	select SAMA5_HAVE_HSMCI2
+	select SAMA5_HAVE_LCDC
+	select SAMA5_HAVE_CAN0
+	select SAMA5_HAVE_CAN1
+	select ARCH_NAND_HWECC
+
+config ARCH_CHIP_ATSAMA5D35
+	bool "Atmel ATSAMA5D35"
+	select ARCH_CHIP_SAMA5D3
+	select SAMA5_HAVE_EMACA
+	select SAMA5_HAVE_GMAC
+	select SAMA5_HAVE_HSMCI2
+	select SAMA5_HAVE_UART0
+	select SAMA5_HAVE_UART1
+	select SAMA5_HAVE_CAN0
+	select SAMA5_HAVE_CAN1
+	select SAMA5_HAVE_TC1
+	select ARCH_NAND_HWECC
+
+config ARCH_CHIP_ATSAMA5D36
+	bool "Atmel ATSAMA5D356"
+	select ARCH_CHIP_SAMA5D3
+	select SAMA5_HAVE_EMACA
+	select SAMA5_HAVE_GMAC
+	select SAMA5_HAVE_HSMCI2
+	select SAMA5_HAVE_LCDC
+	select SAMA5_HAVE_UART0
+	select SAMA5_HAVE_UART1
+	select SAMA5_HAVE_CAN0
+	select SAMA5_HAVE_CAN1
+	select SAMA5_HAVE_TC1
+	select ARCH_NAND_HWECC
+
+config ARCH_CHIP_ATSAMA5D41
+	bool "Atmel ATSAMA5D41"
+	select ARCH_CHIP_SAMA5D4
+
+config ARCH_CHIP_ATSAMA5D42
+	bool "Atmel ATSAMA5D42"
+	select ARCH_CHIP_SAMA5D4
+	select SAMA5_HAVE_DDR32
+
+config ARCH_CHIP_ATSAMA5D43
+	bool "Atmel ATSAMA5D43"
+	select ARCH_CHIP_SAMA5D4
+	select SAMA5_HAVE_VDEC
+
+config ARCH_CHIP_ATSAMA5D44
+	bool "Atmel ATSAMA5D44"
+	select ARCH_CHIP_SAMA5D4
+	select SAMA5_HAVE_DDR32
+	select SAMA5_HAVE_VDEC
+
+endchoice # Atmel AT91SAMA5 芯片选择
+
+menu "SAMA5 外围设备支持"
+
+config SAMA5_AES
+	bool "高级加密标准 (AES)"
+	default n
+
+config SAMA5D2_CLASSD
+	bool "D 类音频 (CLASSD)"
+	default n
+	depends on SAMA5_HAVE_CLASSD
+
+config SAMA5_TDES
+	bool "三重数据加密标准 (TDES)"
+	default n
+
+config SAMA5_AESB
+	bool "高级加密桥 (AESB)"
+	default n
+	depends on SAMA5_HAVE_AESB
+
+config SAMA5_DBGU
+	bool "调试单元 (DBGU)"
+	default n
+	select OTHER_UART_SERIALDRIVER
+
+config SAMA5_PIT
+	bool "周期间隔定时器 (PIT)"
+	default n
+
+config SAMA5_WDT
+	bool "看门狗定时器 (WDT)"
+	default n
+	select WATCHDOG
+
+config SAMA5_RTC
+	bool "实时时钟日历 (RTC)"
+	default n
+	select RTC
+	select RTC_DATETIME
+
+config SAMA5_ICM
+	bool "完整性检查监控器 (ICM)"
+	default n
+	depends on SAMA5_HAVE_ICM
+
+config SAMA5_HSMC
+	bool "静态存储器控制器 (HSMC)"
+	default n
+
+config SAMA5_SMD
+	bool "SMD 软调制解调器 (SMD)"
+	default n
+
+config SAMA5_SAIC
+	bool "安全高级中断控制器 (SAIC)"
+	default n
+	depends on SAMA5_HAVE_SAIC
+
+config SAMA5_RXLP
+	bool "低功耗异步接收器"
+	default y
+	depends on SAMA5_HAVE_RXLP
+
+config SAMA5_UART0
+	bool "UART 0"
+	default y
+	depends on SAMA5_HAVE_UART0
+	select UART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMA5_UART1
+	bool "UART 1"
+	default n
+	depends on SAMA5_HAVE_UART1
+	select UART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMA5_UART2
+	bool "UART 2"
+	default n
+	depends on SAMA5_HAVE_UART2
+	select UART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMA5_UART3
+	bool "UART 3"
+	default n
+	depends on SAMA5_HAVE_UART3
+	select UART3_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMA5_UART4
+	bool "UART 4"
+	default n
+	depends on SAMA5_HAVE_UART4
+	select UART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMA5_USART0
+	bool "USART 0"
+	default n
+	depends on SAMA5_HAVE_USART0
+	select USART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMA5_USART1
+	bool "USART 1"
+	default n
+	depends on SAMA5_HAVE_USART1
+	select USART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMA5_USART2
+	bool "USART 2"
+	default n
+	depends on SAMA5_HAVE_USART2
+	select USART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMA5_USART3
+	bool "USART 3"
+	default n
+	depends on SAMA5_HAVE_USART3
+	select USART3_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMA5_USART4
+	bool "USART 4"
+	default n
+	depends on SAMA5_HAVE_USART4
+	select USART4_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMA5_FLEXCOM0
+	bool "FLEXCOM 0"
+	default n
+	depends on SAMA5_HAVE_FLEXCOM0
+	select SAMA5_FLEXCOM
+
+config SAMA5_FLEXCOM1
+	bool "FLEXCOM 1"
+	default n
+	depends on SAMA5_HAVE_FLEXCOM1
+	select SAMA5_FLEXCOM
+
+config SAMA5_FLEXCOM2
+	bool "FLEXCOM 2"
+	default n
+	depends on SAMA5_HAVE_FLEXCOM2
+	select SAMA5_FLEXCOM
+
+config SAMA5_FLEXCOM3
+	bool "FLEXCOM 3"
+	default n
+	depends on SAMA5_HAVE_FLEXCOM3
+	select SAMA5_FLEXCOM
+
+config SAMA5_FLEXCOM4
+	bool "FLEXCOM 4"
+	default n
+	depends on SAMA5_HAVE_FLEXCOM4
+	select SAMA5_FLEXCOM
+
+config SAMA5_TWI0
+	bool "双线接口 0 (TWI0)"
+	default n
+
+config SAMA5_TWI1
+	bool "双线接口 1 (TWI1)"
+	default n
+
+config SAMA5_TWI2
+	bool "双线接口 2 (TWI2)"
+	default n
+
+config SAMA5_TWI3
+	bool "双线接口 3 (TWI3)"
+	default n
+	depends on SAMA5_HAVE_TWI3
+
+config SAMA5_SDMMC
+	bool "安全数字多媒体卡接口 (SDMMC)"
+	default n
+	depends on SAMA5_HAVE_SDMMC
+	select ARCH_HAVE_SDIO
+
+config SAMA5_HSMCI0
+	bool "高速多媒体卡接口 0 (HSMCI0)"
+	default n
+	select ARCH_HAVE_SDIO
+
+config SAMA5_HSMCI1
+	bool "高速多媒体卡接口 1 (HSMCI1)"
+	default n
+	select ARCH_HAVE_SDIO
+
+config SAMA5_HSMCI2
+	bool "高速多媒体卡接口 2 (HSMCI2)"
+	default n
+	depends on SAMA5_HAVE_HSMCI2
+	select ARCH_HAVE_SDIO
+
+config SAMA5_SBM
+	bool "安全盒模块 (SBM)"
+	default n
+	depends on SAMA5_HAVE_SBM
+
+config SAMA5_SFC
+	bool "安全熔丝控制器 (SFC)"
+	default n
+	depends on SAMA5_HAVE_SFC
+
+config SAMA5_SPI0
+	bool "串行外设接口 0 (SPI0)"
+	default n
+
+config SAMA5_SPI1
+	bool "串行外设接口 1 (SPI1)"
+	default n
+
+config SAMA5_SPI2
+	bool "串行外设接口 2 (SPI2)"
+	default n
+	depends on SAMA5_HAVE_SPI2
+
+config SAMA5_QSPI0
+	bool "四 SPI 接口 0 (QSPI0)"
+	default n
+	depends on SAMA5_HAVE_QSPI0
+
+config SAMA5_QSPI1
+	bool "四 SPI 接口 1 (QSPI1)"
+	default n
+	depends on SAMA5_HAVE_QSPI1
+
+config SAMA5_TC0
+	bool "定时器计数器 0 (ch. 0, 1, 2) (TC0)"
+	default n
+	select SAMA5_HAVE_TC
+
+config SAMA5_TC1
+	bool "定时器计数器 1 (ch. 3, 4, 5) (TC1)"
+	default n
+	depends on SAMA5_HAVE_TC1
+	select SAMA5_HAVE_TC
+
+config SAMA5_TC2
+	bool "定时器计数器 2 (ch. 6, 7, 8) (TC2)"
+	default n
+	depends on SAMA5_HAVE_TC2
+	select SAMA5_HAVE_TC
+
+config SAMA5_PWM
+	bool "脉宽调制控制器 (PWM)"
+	default n
+	select PWM
+
+config SAMA5_ADC
+	bool "触摸屏 / ADC 控制器 (ADC)"
+	default n
+	select ANALOG
+	select ADC
+
+config SAMA5_DMAC0
+	bool "DMA 控制器 0 (DMAC0)"
+	default n
+	select ARCH_DMA
+	depends on SAMA5_HAVE_DMA
+
+config SAMA5_DMAC1
+	bool "DMA 控制器 1 (DMAC1)"
+	default n
+	select ARCH_DMA
+	depends on SAMA5_HAVE_DMA
+
+config SAMA5_XDMAC0
+	bool "XDMA 控制器 (XDMAC0, 始终安全)"
+	default n
+	select ARCH_DMA
+	depends on SAMA5_HAVE_XDMA
+
+config SAMA5_XDMAC1
+	bool "XDMA 控制器 (XDMAC1, 从不安全)"
+	default n
+	select ARCH_DMA
+	depends on SAMA5_HAVE_XDMA
+
+config SAMA5_UHPHS
+	bool "USB 主机高速 (UHPHS)"
+	default n
+
+config SAMA5_UDPHS
+	bool "USB 设备高速 (UDPHS)"
+	default n
+
+config SAMA5_GMAC
+	bool "千兆以太网 MAC (GMAC)"
+	default n
+	depends on SAMA5_HAVE_GMAC
+	select NETDEVICES
+	select ARCH_HAVE_PHY
+
+config SAMA5_EMACA
+	bool "10/100MBps 以太网 MAC (EMAC)"
+	default n
+	depends on SAMA5_HAVE_EMACA
+	select NETDEVICES
+	select ARCH_HAVE_PHY
+
+config SAMA5_EMACB
+	bool
+	default n
+
+config SAMA5_EMAC0
+	bool "10/100MBps 以太网 MAC (EMAC0)"
+	default n
+	depends on SAMA5_HAVE_EMACB
+	select SAMA5_EMACB
+	select NETDEVICES
+	select ARCH_HAVE_PHY
+
+config SAMA5_EMAC1
+	bool "10/100MBps 以太网 MAC (EMAC1)"
+	default n
+	depends on SAMA5_HAVE_EMACB && SAMA5_HAVE_EMAC1
+	select SAMA5_EMACB
+	select NETDEVICES
+	select ARCH_HAVE_PHY
+
+config SAMA5_LCDC
+	bool "LCD 控制器 (LCDC)"
+	default n
+	depends on SAMA5_HAVE_LCDC
+
+config SAMA5_ISI
+	bool "图像传感器接口 (ISI)"
+	default n
+
+config SAMA5_SSC0
+	bool "同步串行控制器 0 (SSC0)"
+	default n
+	select I2S
+	depends on SAMA5_DMAC0 || SAMA5_XDMAC0 || SAMA5_XDMAC1
+	select AUDIO
+
+config SAMA5_SSC1
+	bool "同步串行控制器 1 (SSC1)"
+	default n
+	select I2S
+	depends on SAMA5_DMAC1 || SAMA5_XDMAC0 || SAMA5_XDMAC1
+	select AUDIO
+
+config SAMA5_CAN0
+	bool "CAN 控制器 0 (CAN0)"
+	default n
+	select CAN
+	depends on SAMA5_HAVE_CAN0
+
+config SAMA5_CAN1
+	bool "CAN 控制器 1 (CAN1)"
+	default n
+	select CAN
+	depends on SAMA5_HAVE_CAN1
+
+config SAMA5_MCAN0
+	bool "MCAN 控制器 0 (MCAN0)"
+	default n
+	depends on SAMA5_HAVE_MCAN0
+	select CAN
+	select ARCH_HAVE_CAN_ERRORS
+	select CAN_TXREADY
+	select SAMA5_MCAN
+
+config SAMA5_MCAN1
+	bool "MCAN 控制器 1 (MCAN1)"
+	default n
+	depends on SAMA5_HAVE_MCAN1
+	select CAN
+	select ARCH_HAVE_CAN_ERRORS
+	select CAN_TXREADY
+	select SAMA5_MCAN
+
+config SAMA5_SHA
+	bool "安全哈希算法 (SHA)"
+	default n
+
+config SAMA5_TRNG
+	bool "真随机数生成器 (TRNG)"
+	default n
+	select ARCH_HAVE_RNG
+
+config SAMA5_ARM
+	bool "性能监视单元 (ARM)"
+	default n
+
+config SAMA5_FUSE
+	bool "熔丝控制器 (FUSE)"
+	default n
+	depends on SAMA5_HAVE_FUSE
+
+config SAMA5_MPDDRC
+	bool "MPDDR 控制器 (MPDDRC)"
+	default n
+
+config SAMA5_VDEC
+	bool "视频解码器 (VDEC)"
+	default n
+	depends on SAMA5_HAVE_VDEC
+
+endmenu # SAMA5 外围设备支持
+
+config SAMA5_SYSTEMRESET
+	bool "启用系统重置"
+	select ARCH_HAVE_RESET
+	---help---
+		启用 up_systemreset
+
+if SAMA5_SYSTEMRESET && SAMA5_HAVE_RSTC_EXTRST
+
+config SAMA5_EXTRESET_ERST
+	int "驱动外部 nRST 持续时间"
+	default 0
+	range 0 16
+	---help---
+		定义是否在 up_systemreset 中生成外部复位 (nRST) 以及持续时间：
+
+		- 值为 0 将不会驱动外部复位
+		- 值为 1-16 将驱动外部复位 2^SAMA5_EXTRESET_ERST 慢时钟周期。
+
+endif # SAMA5_SYSTEMRESET
+
+config SAMA5_PIO_IRQ
+	bool "PIO 引脚中断"
+	---help---
+		启用对中断 PIO 引脚的支持
+
+if SAMA5_PIO_IRQ
+
+config SAMA5_PIOA_IRQ
+	bool "PIOA 中断"
+	default n
+
+config SAMA5_PIOB_IRQ
+	bool "PIOB 中断"
+	default n
+
+config SAMA5_PIOC_IRQ
+	bool "PIOC 中断"
+	default n
+
+config SAMA5_PIOD_IRQ
+	bool "PIOD 中断"
+	default n
+
+config SAMA5_PIOE_IRQ
+	bool "PIOE 中断"
+	default n
+	depends on SAMA5_HAVE_PIOE
+
+endif # PIO_IRQ
+
+menu "Flexcom 配置"
+	depends on SAMA5_FLEXCOM
+
+choice
+	prompt "FLEXCOM0 配置"
+	default SAMA5_FLEXCOM0_USART
+	depends on SAMA5_FLEXCOM0
+
+config SAMA5_FLEXCOM0_USART
+	bool "USART"
+	select SAMA5_FLEXCOM_USART
+	select USART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMA5_FLEXCOM0_SPI
+	bool "SPI"
+	select SAMA5_FLEXCOM_SPI
+
+config SAMA5_FLEXCOM0_TWI
+	bool "TWI"
+	select SAMA5_FLEXCOM_TWI
+	select SAMA5_FLEXCOM_TWI0
+
+endchoice # FLEXCOM0 配置
+
+choice
+	prompt "FLEXCOM1 配置"
+	default SAMA5_FLEXCOM1_USART
+	depends on SAMA5_FLEXCOM1
+
+config SAMA5_FLEXCOM1_USART
+	bool "USART"
+	select SAMA5_FLEXCOM_USART
+	select USART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMA5_FLEXCOM1_SPI
+	bool "SPI"
+	select SAMA5_FLEXCOM_SPI
+
+config SAMA5_FLEXCOM1_TWI
+	bool "TWI"
+	select SAMA5_FLEXCOM_TWI
+	select SAMA5_FLEXCOM_TWI1
+
+endchoice # FLEXCOM1 配置
+
+choice
+	prompt "FLEXCOM2 配置"
+	default SAMA5_FLEXCOM2_USART
+	depends on SAMA5_FLEXCOM2
+
+config SAMA5_FLEXCOM2_USART
+	bool "USART"
+	select SAMA5_FLEXCOM_USART
+	select USART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMA5_FLEXCOM2_SPI
+	bool "SPI"
+	select SAMA5_FLEXCOM_SPI
+
+config SAMA5_FLEXCOM2_TWI
+	bool "TWI"
+	select SAMA5_FLEXCOM_TWI
+	select SAMA5_FLEXCOM_TWI2
+
+endchoice # FLEXCOM2 配置
+
+choice
+	prompt "FLEXCOM3 配置"
+	default SAMA5_FLEXCOM3_USART
+	depends on SAMA5_FLEXCOM3
+
+config SAMA5_FLEXCOM3_USART
+	bool "USART"
+	select SAMA5_FLEXCOM_USART
+	select USART3_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMA5_FLEXCOM3_SPI
+	bool "SPI"
+	select SAMA5_FLEXCOM_SPI
+
+config SAMA5_FLEXCOM3_TWI
+	bool "TWI"
+	select SAMA5_FLEXCOM_TWI
+	select SAMA5_FLEXCOM_TWI3
+
+endchoice # FLEXCOM3 配置
+
+choice
+	prompt "FLEXCOM4 配置"
+	default SAMA5_FLEXCOM4_USART
+	depends on SAMA5_FLEXCOM4
+
+config SAMA5_FLEXCOM4_USART
+	bool "USART"
+	select SAMA5_FLEXCOM_USART
+	select USART4_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config SAMA5_FLEXCOM4_SPI
+	bool "SPI"
+	select SAMA5_FLEXCOM_SPI
+
+config SAMA5_FLEXCOM4_TWI
+	bool "TWI"
+	select SAMA5_FLEXCOM_TWI
+	select SAMA5_FLEXCOM_TWI4
+
+endchoice # FLEXCOM4 配置
+endmenu # Flexcom 配置
+
+menu "DBGU 配置"
+	depends on SAMA5_DBGU
+
+config SAMA5_DBGU_CONSOLE
+	bool "DBGU 串行控制台"
+	---help---
+		选择使用 DBGU 作为串行控制台。
+
+config SAMA5_DBGU_RXBUFSIZE
+	int "接收缓冲区大小"
+	default 256
+	---help---
+		字符在接收时被缓冲。 这指定了接收缓冲区的大小。
+
+config SAMA5_DBGU_TXBUFSIZE
+	int "传输缓冲区大小"
+	default 256
+	---help---
+		字符在发送前被缓冲。 这指定了传输缓冲区的大小。
+
+config SAMA5_DBGU_NOCONFIG
+	bool "抑制 DBGU 配置"
+	default n
+	depends on SAMA5_BOOT_SDRAM && SAMA5_DBGU_CONSOLE
+	---help---
+		引导加载程序通常使用 DBGU 提供引导加载程序接口。 如果 DBGU 也用作 ltdos 控制台，
+		那么最好避免重新配置 DBGU，以便用户体验从引导加载程序到 ltdos 控制台的无缝过渡。
+
+if !SAMA5_DBGU_NOCONFIG
+
+config SAMA5_DBGU_BAUD
+	int "波特率"
+	default 115200
+	---help---
+		配置的 UART 波特率。
+
+config SAMA5_DBGU_PARITY
+	int "奇偶校验设置"
+	default 0
+	range 0 2
+	---help---
+		0=无奇偶校验，1=奇校验，2=偶校验
+
+endif # !SAMA5_DBGU_NOCONFIG
+endmenu #DBGU 配置
+
+if SAMA5D2_CLASSD
+
+menu "D 类外设配置"
+
+menu "D 类 DMA 选项"
+
+config SAMA5D2_CLASSD_DMA_DMAC_NUMBER
+	int "D 类 DMA 控制器编号"
+	default 0
+	range 0 1
+	---help---
+		选择用于 D 类 DMA 的 xdma 控制器。
+
+config SAMA5D2_CLASSD_DMADEBUG
+	bool "D 类 DMA 传输调试"
+	depends on DEBUG_FEATURES && DEBUG_DMA && DEBUG_DMA_INFO
+	default n
+	---help---
+		启用特殊调试工具分析 D 类 DMA 数据传输。
+		此逻辑尽可能非侵入性： 它在数据传输的关键点采样 DMA
+		寄存器，然后在传输结束时转储所有寄存器。
+
+endmenu # "D 类 DMA 选项"
+
+config SAMA5D2_CLASSD_INFLIGHT
+	int "SAMA5 D 类最大飞行音频缓冲区"
+	default 2
+
+config SAMA5D2_CLASSD_PAD_CLK
+	bool "启用音频时钟输出引脚"
+	default n
+
+config SAMA5D2_CLASSD_LEN
+	bool "左声道启用 (LEN)"
+	default y
+
+config SAMA5D2_CLASSD_REN
+	bool "右声道启用 (REN)"
+	default y
+
+choice
+	prompt "D 类 PWM 调制类型"
+	default SAMA5D2_CLASSD_PWM_TRAILING
+	---help---
+		TRAILING EDGE: 信号是单端的。
+			如果清除位 NON_OVERLAP，则信号发送到
+			CLASSD_L0 和 CLASSD_R0。
+
+			如果设置位 NON_OVERLAP，则信号发送到
+			CLASSD_L0/L1 和 CLASSD_R0/R1。
+		UNIFORM: 信号是差分的。
+			如果清除位 NON_OVERLAP，则信号发送到
+			CLASSD_L0/L2 和 CLASSD_R0/R2。
+
+			如果设置位 NON_OVERLAP，则信号发送到
+			CLASSD_L0/L1/L2/L3 和 CLASSD_R0/R1/R2/R3。
+
+config SAMA5D2_CLASSD_PWM_TRAILING
+bool "Trailing"
+
+config SAMA5D2_CLASSD_PWM_UNIFORM
+bool "Uniform"
+
+endchoice # D 类 PWM 调制类型
+
+config SAMA5D2_CLASSD_NON_OVERLAP_MODE
+	bool "非重叠电路启用 (NON_OVERLAP)"
+	default n
+
+choice
+	depends on SAMA5D2_CLASSD_NON_OVERLAP_MODE
+	prompt "非重叠值 (NOVRVAL)"
+	default SAMA5D2_CLASSD_NON_OVERLAP_5NS
+	---help---
+		非重叠时间
+
+config SAMA5D2_CLASSD_NON_OVERLAP_5NS
+	bool "5ns"
+
+config SAMA5D2_CLASSD_NON_OVERLAP_10NS
+	bool "10ns"
+
+config SAMA5D2_CLASSD_NON_OVERLAP_15NS
+	bool "15ns"
+
+config SAMA5D2_CLASSD_NON_OVERLAP_20NS
+	bool "20ns"
+
+endchoice # 非重叠值 (NOVRVAL)
+
+config SAMA5D2_CLASSD_DEEMP
+	bool "启用去加重滤波器 (DEEMP)"
+	default n
+
+config SAMA5D2_CLASSD_SWAP
+	bool "交换左右声道 (SWAP)"
+	default n
+
+choice
+	prompt "默认数据采样频率 (FRAME)"
+	default SAMA5D2_CLASSD_FRAME_8K
+	---help---
+		输入数据采样频率默认值
+
+config SAMA5D2_CLASSD_FRAME_8K
+	bool "8kHz"
+
+config SAMA5D2_CLASSD_FRAME_16K
+	bool "16kHz"
+
+config SAMA5D2_CLASSD_FRAME_32K
+	bool "32kHz"
+
+config SAMA5D2_CLASSD_FRAME_48K
+	bool "48kHz"
+
+config SAMA5D2_CLASSD_FRAME_96K
+	bool "96kHz"
+
+config SAMA5D2_CLASSD_FRAME_22K05
+	bool "22.05kHz"
+
+config SAMA5D2_CLASSD_FRAME_44K1
+	bool "44.1kHz"
+
+config SAMA5D2_CLASSD_FRAME_88K2
+	bool "88.2kHz"
+
+endchoice # 输入数据采样频率 (FRAME)
+
+choice
+	prompt "均衡选择 (EQCFG)"
+	default SAMA5D2_CLASSD_EQ_FLAT
+	---help---
+		均衡选择
+
+config SAMA5D2_CLASSD_EQ_FLAT
+	bool "平坦响应"
+
+config SAMA5D2_CLASSD_EQ_BB12
+	bool "低音增强 +12dB"
+
+config SAMA5D2_CLASSD_EQ_BB6
+	bool "低音增强 +6dB"
+
+config SAMA5D2_CLASSD_EQ_BC12
+	bool "低音削减 -12dB"
+
+config SAMA5D2_CLASSD_EQ_BC6
+	bool "低音削减 -6dB"
+
+config SAMA5D2_CLASSD_EQ_MB3
+	bool "中音增强 +3dB"
+
+config SAMA5D2_CLASSD_EQ_MB8
+	bool "中音增强 +8dB"
+
+config SAMA5D2_CLASSD_EQ_MC3
+	bool "中音削减 -3dB"
+
+config SAMA5D2_CLASSD_EQ_MC8
+	bool "中音削减 -8dB"
+
+config SAMA5D2_CLASSD_EQ_TB12
+	bool "高音增强 +12dB"
+
+config SAMA5D2_CLASSD_EQ_TB6
+	bool "高音增强 +6dB"
+
+config SAMA5D2_CLASSD_EQ_TC12
+	bool "高音削减 -12dB"
+
+config SAMA5D2_CLASSD_EQ_TC6
+	bool "高音削减 -6dB"
+
+endchoice # 均衡选择 (EQCFG)
+
+config SAMA5D2_CLASSD_MONO
+	bool "启用单声道模式 (MONO)"
+	default 0
+	---help---
+		禁用。 信号以立体声发送到左右声道。
+		启用。 相同的信号发送到左右声道。
+				  发送的信号由 MONOMODE 字段值定义。
+
+choice
+	prompt "单声道模式选择 (MONOMODE)"
+	default SAMA5D2_CLASSD_MONOMODE_MIX
+	depends on SAMA5D2_CLASSD_MONO
+	---help---
+		选择在单声道模式下使用的信号
+
+config SAMA5D2_CLASSD_MONOMODE_MIX
+	bool "(L+R)/2 -> 声道"
+
+config SAMA5D2_CLASSD_MONOMODE_SAT
+	bool "(L+R)   -> 两个声道，超范围时饱和"
+
+config SAMA5D2_CLASSD_MONOMODE_LEFT
+	bool "L       -> 两个声道"
+
+config SAMA5D2_CLASSD_MONOMODE_RIGHT
+	bool "R       -> 两个声道"
+
+endchoice # 单声道模式选择 (MONOMODE)
+
+config SAMA5D2_CLASSD_REGDEBUG
+	bool "启用寄存器调试"
+	default 0
+	
+endmenu # D 类默认配置
+endif # SAMA5D2_CLASSD
+
+if SAMA5_LCDC
+menu "LCDC 配置"
+
+config SAMA5_LCDC_BACKLIGHT
+	bool "背光支持"
+	default y
+
+config SAMA5_LCDC_DEFBACKLIGHT
+	hex "默认背光级别"
+	default 0xf0
+
+config SAMA5_LCDC_BACKCOLOR
+	hex "背景颜色"
+	default 0x0
+
+config SAMA5_LCDC_CMAP
+	bool "颜色映射支持"
+	default n
+	select FB_CMAP
+	---help---
+		启用颜色映射支持
+
+config SAMA5_LCDC_TRANSPARENCY
+	bool "透明颜色映射支持"
+	default n
+	depends on SAMA5_LCDC_CMAP
+	select FB_TRANSPARENCY
+	---help---
+		启用透明颜色映射支持
+
+config SAMA5_LCDC_FB_VBASE
+	hex "帧缓冲区内存起始地址 (虚拟)"
+	---help---
+		如果您使用 LCDC，则必须提供帧缓冲区起始地址的虚拟地址。 该地址必须对齐到 1MB 边界（即，十六进制地址的最后五位数字必须为零）。
+
+config SAMA5_LCDC_FB_PBASE
+	hex "帧缓冲区内存起始地址 (虚拟)"
+	---help---
+		如果您使用 LCDC，则必须提供帧缓冲区起始地址的物理地址。 该地址必须对齐到 1MB 边界（即，十六进制地址的最后五位数字必须为零）。
+
+config SAMA5_LCDC_FB_SIZE
+	int "帧缓冲区内存大小 (字节)"
+	default 0
+
+comment "基础层配置"
+
+choice
+	prompt "基础层旋转"
+	default SAMA5_LCDC_BASE_ROT0
+
+config SAMA5_LCDC_BASE_ROT0
+	bool "无旋转"
+
+config SAMA5_LCDC_BASE_ROT90
+	bool "90 度"
+
+config SAMA5_LCDC_BASE_ROT180
+	bool "180 度"
+
+config SAMA5_LCDC_BASE_ROT270
+	bool "270 度"
+
+endchoice # 基础层旋转
+
+choice
+	prompt "基础层颜色格式"
+	default SAMA5_LCDC_BASE_RGB565
+
+config SAMA5_LCDC_BASE_RGB444
+	bool "12 bpp RGB 444"
+
+config SAMA5_LCDC_BASE_ARGB4444
+	bool "16 bpp ARGB 4444"
+
+config SAMA5_LCDC_BASE_RGBA4444
+	bool "16 bpp RGBA 4444"
+
+config SAMA5_LCDC_BASE_RGB565
+	bool "16 bpp RGB 565"
+
+config SAMA5_LCDC_BASE_TRGB1555
+	bool "16 bpp TRGB 1555"
+
+config SAMA5_LCDC_BASE_RGB666
+	bool "18 bpp RGB 666"
+
+config SAMA5_LCDC_BASE_RGB666P
+	bool "18 bpp RGB 666 打包"
+
+config SAMA5_LCDC_BASE_TRGB1666
+	bool "19 bpp TRGB 1666"
+
+config SAMA5_LCDC_BASE_TRGBP
+	bool "19 bpp TRGB 1666 打包"
+
+config SAMA5_LCDC_BASE_RGB888
+	bool "24 bpp RGB 888"
+
+config SAMA5_LCDC_BASE_RGB888P
+	bool "24 bpp RGB 888 打包"
+
+config SAMA5_LCDC_BASE_TRGB1888
+	bool "25 bpp TRGB 1888"
+
+config SAMA5_LCDC_BASE_ARGB8888
+	bool "32 bpp ARGB 8888"
+
+config SAMA5_LCDC_BASE_RGBA8888
+	bool "32 bpp RGBA 8888"
+
+endchoice # 基础层颜色格式
+
+menuconfig SAMA5_LCDC_OVR1
+	bool "启用覆盖 1 窗口"
+	default n
+	depends on EXPERIMENTAL
+
+if SAMA5_LCDC_OVR1
+
+config SAMA5_LCDC_OVR1_MAXHEIGHT
+	int "覆盖 1 高度 (行)"
+	default 480
+
+config SAMA5_LCDC_OVR1_MAXWIDTH
+	int "覆盖 1 宽度 (像素)"
+	default 800
+
+config SAMA5_LCDC_OVR1_BOTTOMUP
+	bool "光栅自下而上"
+	default n
+
+config SAMA5_LCDC_OVR1_RIGHTLEFT
+	bool "光栅从右到左"
+	default n
+
+choice
+	prompt "覆盖 1 旋转"
+	default SAMA5_LCDC_OVR1_ROT0
+
+config SAMA5_LCDC_OVR1_ROT0
+	bool "无旋转"
+
+config SAMA5_LCDC_OVR1_ROT90
+	bool "90 度"
+
+config SAMA5_LCDC_OVR1_ROT180
+	bool "180 度"
+
+config SAMA5_LCDC_OVR1_ROT270
+	bool "270 度"
+
+endchoice # 覆盖 1 旋转
+
+choice
+	prompt "覆盖 1 颜色格式"
+	default SAMA5_LCDC_OVR1_RGB565
+
+config SAMA5_LCDC_OVR1_RGB444
+	bool "12 bpp RGB 444"
+
+config SAMA5_LCDC_OVR1_ARGB4444
+	bool "16 bpp ARGB 4444"
+
+config SAMA5_LCDC_OVR1_RGBA4444
+	bool "16 bpp RGBA 4444"
+
+config SAMA5_LCDC_OVR1_RGB565
+	bool "16 bpp RGB 565"
+
+config SAMA5_LCDC_OVR1_TRGB1555
+	bool "16 bpp TRGB 1555"
+
+config SAMA5_LCDC_OVR1_RGB666
+	bool "18 bpp RGB 666"
+
+config SAMA5_LCDC_OVR1_RGB666P
+	bool "18 bpp RGB 666 打包"
+
+config SAMA5_LCDC_OVR1_TRGB1666
+	bool "19 bpp TRGB 1666"
+
+config SAMA5_LCDC_OVR1_TRGBP
+	bool "19 bpp TRGB 1666 打包"
+
+config SAMA5_LCDC_OVR1_RGB888
+	bool "24 bpp RGB 888"
+
+config SAMA5_LCDC_OVR1_RGB888P
+	bool "24 bpp RGB 888 打包"
+
+config SAMA5_LCDC_OVR1_TRGB1888
+	bool "25 bpp TRGB 1888"
+
+config SAMA5_LCDC_OVR1_ARGB8888
+	bool "32 bpp ARGB 8888"
+
+config SAMA5_LCDC_OVR1_RGBA8888
+	bool "32 bpp RGBA 8888"
+
+endchoice # 基础层颜色格式
+endif # SAMA5_LCDC_OVR1
+
+menuconfig SAMA5_LCDC_OVR2
+	bool "启用覆盖 2 窗口"
+	default n
+	depends on EXPERIMENTAL
+
+if SAMA5_LCDC_OVR2
+
+config SAMA5_LCDC_OVR2_MAXHEIGHT
+	int "覆盖 2 高度 (行)"
+	default 480
+
+config SAMA5_LCDC_OVR2_MAXWIDTH
+	int "覆盖 2 宽度 (像素)"
+	default 800
+
+config SAMA5_LCDC_OVR2_BOTTOMUP
+	bool "光栅自下而上"
+	default n
+
+config SAMA5_LCDC_OVR2_RIGHTLEFT
+	bool "光栅从右到左"
+	default n
+
+choice
+	prompt "覆盖 2 旋转"
+	default SAMA5_LCDC_OVR2_ROT0
+
+config SAMA5_LCDC_OVR2_ROT0
+	bool "无旋转"
+
+config SAMA5_LCDC_OVR2_ROT90
+	bool "90 度"
+
+config SAMA5_LCDC_OVR2_ROT180
+	bool "180 度"
+
+config SAMA5_LCDC_OVR2_ROT270
+	bool "270 度"
+
+endchoice # 覆盖 2 旋转
+
+choice
+	prompt "覆盖 2 层颜色格式"
+	default SAMA5_LCDC_OVR2_RGB565
+
+config SAMA5_LCDC_OVR2_RGB444
+	bool "12 bpp RGB 444"
+
+config SAMA5_LCDC_OVR2_ARGB4444
+	bool "16 bpp ARGB 4444"
+
+config SAMA5_LCDC_OVR2_RGBA4444
+	bool "16 bpp RGBA 4444"
+
+config SAMA5_LCDC_OVR2_RGB565
+	bool "16 bpp RGB 565"
+
+config SAMA5_LCDC_OVR2_TRGB1555
+	bool "16 bpp TRGB 1555"
+
+config SAMA5_LCDC_OVR2_RGB666
+	bool "18 bpp RGB 666"
+
+config SAMA5_LCDC_OVR2_RGB666P
+	bool "18 bpp RGB 666 打包"
+
+config SAMA5_LCDC_OVR2_TRGB1666
+	bool "19 bpp TRGB 1666"
+
+config SAMA5_LCDC_OVR2_TRGBP
+	bool "19 bpp TRGB 1666 打包"
+
+config SAMA5_LCDC_OVR2_RGB888
+	bool "24 bpp RGB 888"
+
+config SAMA5_LCDC_OVR2_RGB888P
+	bool "24 bpp RGB 888 打包"
+
+config SAMA5_LCDC_OVR2_TRGB1888
+	bool "25 bpp TRGB 1888"
+
+config SAMA5_LCDC_OVR2_ARGB8888
+	bool "32 bpp ARGB 8888"
+
+config SAMA5_LCDC_OVR2_RGBA8888
+	bool "32 bpp RGBA 8888"
+
+endchoice # 基础层颜色格式
+endif # SAMA5 LCDC_OVR2
+
+config SAMA5_LCDC_HEO
+	bool "高端覆盖 (HEO) 窗口"
+	default n
+	depends on EXPERIMENTAL
+
+if SAMA5_LCDC_HEO
+
+config SAMA5_LCDC_HEO_MAXHEIGHT
+	int "HEO 层高度 (行)"
+	default 480
+
+config SAMA5_LCDC_HEO_MAXWIDTH
+	int "HEO 层宽度 (像素)"
+	default 800
+
+config SAMA5_LCDC_HEO_BOTTOMUP
+	bool "光栅自下而上"
+	default n
+
+config SAMA5_LCDC_HEO_RIGHTLEFT
+	bool "光栅从右到左"
+	default n
+
+choice
+	prompt "HEO 层旋转"
+	default SAMA5_LCDC_HEO_ROT0
+
+config SAMA5_LCDC_HEO_ROT0
+	bool "无旋转"
+
+config SAMA5_LCDC_HEO_ROT90
+	bool "90 度"
+
+config SAMA5_LCDC_HEO_ROT180
+	bool "180 度"
+
+config SAMA5_LCDC_HEO_ROT270
+	bool "270 度"
+
+endchoice # HEO 层旋转
+
+choice
+	prompt "HEO 层颜色格式"
+	default SAMA5_LCDC_HEO_RGB565
+
+config SAMA5_LCDC_HEO_RGB444
+	bool "12 bpp RGB 444"
+
+config SAMA5_LCDC_HEO_ARGB4444
+	bool "16 bpp ARGB 4444"
+
+config SAMA5_LCDC_HEO_RGBA4444
+	bool "16 bpp RGBA 4444"
+
+config SAMA5_LCDC_HEO_RGB565
+	bool "16 bpp RGB 565"
+
+config SAMA5_LCDC_HEO_TRGB1555
+	bool "16 bpp TRGB 1555"
+
+config SAMA5_LCDC_HEO_RGB666
+	bool "18 bpp RGB 666"
+
+config SAMA5_LCDC_HEO_RGB666P
+	bool "18 bpp RGB 666 打包"
+
+config SAMA5_LCDC_HEO_TRGB1666
+	bool "19 bpp TRGB 1666"
+
+config SAMA5_LCDC_HEO_TRGBP
+	bool "19 bpp TRGB 1666 打包"
+
+config SAMA5_LCDC_HEO_RGB888
+	bool "24 bpp RGB 888"
+
+config SAMA5_LCDC_HEO_RGB888P
+	bool "24 bpp RGB 888 打包"
+
+config SAMA5_LCDC_HEO_TRGB1888
+	bool "25 bpp TRGB 1888"
+
+config SAMA5_LCDC_HEO_ARGB8888
+	bool "32 bpp ARGB 8888"
+
+config SAMA5_LCDC_HEO_RGBA8888
+	bool "32 bpp RGBA 8888"
+
+endchoice # 基础层颜色格式
+endif # SAMA5_LCDC_HEO
+
+config SAMA5_LCDC_HCR
+	bool "启用硬件光标 (HCR)"
+	default n
+	depends on EXPERIMENTAL && FB_HWCURSOR
+
+if SAMA5_LCDC_HCR
+
+config SAMA5_LCDC_HCR_MAXHEIGHT
+	int "硬件光标高度 (行)"
+	default 32
+
+config SAMA5_LCDC_HCR_MAXWIDTH
+	int "硬件光标宽度 (像素)"
+	default 32
+
+choice
+	prompt "硬件光标旋转"
+	default SAMA5_LCDC_HCR_ROT0
+
+config SAMA5_LCDC_HCR_ROT0
+	bool "无旋转"
+
+config SAMA5_LCDC_HCR_ROT90
+	bool "90 度"
+
+config SAMA5_LCDC_HCR_ROT180
+	bool "180 度"
+
+config SAMA5_LCDC_HCR_ROT270
+	bool "270 度"
+
+endchoice # 硬件光标旋转
+
+choice
+	prompt "硬件光标层颜色格式"
+	default SAMA5_LCDC_HCR_RGB565
+
+config SAMA5_LCDC_HCR_RGB444
+	bool "12 bpp RGB 444"
+
+config SAMA5_LCDC_HCR_ARGB4444
+	bool "16 bpp ARGB 4444"
+
+config SAMA5_LCDC_HCR_RGBA4444
+	bool "16 bpp RGBA 4444"
+
+config SAMA5_LCDC_HCR_RGB565
+	bool "16 bpp RGB 565"
+
+config SAMA5_LCDC_HCR_TRGB1555
+	bool "16 bpp TRGB 1555"
+
+config SAMA5_LCDC_HCR_RGB666
+	bool "18 bpp RGB 666"
+
+config SAMA5_LCDC_HCR_RGB666P
+	bool "18 bpp RGB 666 打包"
+
+config SAMA5_LCDC_HCR_TRGB1666
+	bool "19 bpp TRGB 1666"
+
+config SAMA5_LCDC_HCR_TRGBP
+	bool "19 bpp TRGB 1666 打包"
+
+config SAMA5_LCDC_HCR_RGB888
+	bool "24 bpp RGB 888"
+
+config SAMA5_LCDC_HCR_RGB888P
+	bool "24 bpp RGB 888 打包"
+
+config SAMA5_LCDC_HCR_TRGB1888
+	bool "25 bpp TRGB 1888"
+
+config SAMA5_LCDC_HCR_ARGB8888
+	bool "32 bpp ARGB 8888"
+
+config SAMA5_LCDC_HCR_RGBA8888
+	bool "32 bpp RGBA 8888"
+
+endchoice # 基础层颜色格式
+endif # SAMA5_LCDC_HCR
+
+config SAMA5_LCDC_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_LCD_INFO
+	---help---
+		启用非常低级别的寄存器访问调试。 取决于 CONFIG_DEBUG_LCD_INFO。
+
+endmenu # LCDC 配置
+endif # SAMA5_LCDC
+
+if SAMA5_MCAN
+
+config SAMA5_MCAN_QUEUE_MODE
+	bool "MCAN 队列模式 (与 FIFO 模式相对)"
+	default n
+
+menu "MCAN 设备驱动程序选项"
+
+choice
+	prompt "MCAN 时钟源"
+	default SAMA5_MCAN_CLKSRC_UPLL
+
+config SAMA5_MCAN_CLKSRC_SLOW
+	bool "慢时钟"
+
+config SAMA5_MCAN_CLKSRC_MAIN
+	bool "主时钟"
+
+config SAMA5_MCAN_CLKSRC_PLLA
+	bool "PLLA 时钟"
+
+config SAMA5_MCAN_CLKSRC_UPLL
+	bool "UPLL 时钟"
+
+config SAMA5_MCAN_CLKSRC_MCK
+	bool "主时钟"
+
+endchoice # MCAN 时钟源
+
+config SAMA5_MCAN_CLKSRC_PRESCALER
+	int "MCAN 时钟预分频器"
+	default 6
+	range 1 1024
+	---help---
+		时间量子相关的频率通过将输入频率分频得到。 此设置提供的预分频器/分频器
+		必须在 1 到 1024 之间。
+
+menu "MCAN0 设备驱动程序选项"
+	depends on SAMA5_MCAN0
+
+choice
+	prompt "MCAN0 模式"
+	default SAMA5_MCAN0_ISO11898_1
+
+config SAMA5_MCAN0_ISO11898_1
+	bool "ISO11898-1"
+	---help---
+		启用 ISO11898-1 模式
+
+config SAMA5_MCAN0_FD
+	bool "FD"
+	depends on CAN_FD
+	---help---
+		启用 FD 模式
+
+config SAMA5_MCAN0_FD_BSW
+	bool "FD 带快速比特率切换"
+	depends on CAN_FD
+	---help---
+		启用带快速比特率切换模式的 FD 模式。
+
+endchoice # MCAN0 模式
+
+config SAMA5_MCAN0_LOOPBACK
+	bool "启用 MCAN0 回环模式"
+	default n
+	---help---
+		启用 MCAN0 本地回环模式以进行测试。
+
+config SAMA5_MCAN0_BITRATE
+	int "MCAN0 标称比特率"
+	default 500000
+	---help---
+		MCAN0 比特率，以比特每秒为单位。 如果定义了 SAMA5_MCAN0，则需要。
+
+config SAMA5_MCAN0_PROPSEG
+	int "MCAN0 标称 PropSeg"
+	default 3
+	range 1 256
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMA5_MCAN0_PHASESEG1
+	int "MCAN0 标称 PhaseSeg1"
+	default 8
+	range 1 256
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+		PhaseSeg1+PropSeg 必须在 2 到 256 之间
+
+config SAMA5_MCAN0_PHASESEG2
+	int "MCAN0 标称 PhaseSeg2"
+	default 4
+	range 1 128
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMA5_MCAN0_SJW
+	int "MCAN0 标称同步跳宽"
+	default 7
+	range 1 128
+	---help---
+		同步跳转的持续时间为 Tcan_clk x SJW。
+
+config SAMA5_MCAN0_FBITRATE
+	int "MCAN0 数据比特率"
+	default SAMA5_MCAN0_BITRATE
+	---help---
+		MCAN0 数据比特率，以比特每秒为单位。 如果定义了 SAMA5_MCAN0，则需要。
+
+config SAMA5_MCAN0_FPROPSEG
+	int "MCAN0 数据 PropSeg"
+	default SAMA5_MCAN0_PROPSEG
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMA5_MCAN0_FPHASESEG1
+	int "MCAN0 数据 PhaseSeg1"
+	default SAMA5_MCAN0_PHASESEG1
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMA5_MCAN0_FPHASESEG2
+	int "MCAN0 数据 PhaseSeg2"
+	default SAMA5_MCAN0_PHASESEG2
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMA5_MCAN0_FSJW
+	int "MCAN0 数据同步跳宽"
+	default SAMA5_MCAN0_SJW
+	range 1 8
+	---help---
+		同步跳转的持续时间为 Tcan_clk x FSJW。
+
+config SAMA5_MCAN0_NSTDFILTERS
+	int "MCAN0 标准滤波器数量"
+	default 0
+	range 0 128
+	---help---
+		标准消息 ID 过滤器的数量。
+
+config SAMA5_MCAN0_NEXTFILTERS
+	int "MCAN0 扩展滤波器数量"
+	default 0
+	range 0 64
+	depends on CAN_EXTID
+	---help---
+		扩展消息 ID 过滤器的数量。
+
+choice
+	prompt "MCAN0 RX FIFO0 元素大小"
+	default SAMA5_MCAN0_RXFIFO0_8BYTES
+
+config SAMA5_MCAN0_RXFIFO0_8BYTES
+	bool "8 字节"
+
+config SAMA5_MCAN0_RXFIFO0_12BYTES
+	bool "12 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXFIFO0_16BYTES
+	bool "16 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXFIFO0_20BYTES
+	bool "20 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXFIFO0_24BYTES
+	bool "24 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXFIFO0_32BYTES
+	bool "32 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXFIFO0_48BYTES
+	bool "48 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXFIFO0_64BYTES
+	bool "64 字节"
+	depends on SAMA5_MCAN0_FD
+
+endchoice # MCAN0 RX 缓冲区元素大小
+
+config SAMA5_MCAN0_RXFIFO0_SIZE
+	int "MCAN0 RX FIFO0 大小"
+	default 8
+	range 1 64
+	---help---
+		接收 FIFO 0 元素的数量。 零禁用 FIFO 0。
+
+choice
+	prompt "MCAN0 RX FIFO1 元素大小"
+	default SAMA5_MCAN0_RXFIFO1_8BYTES
+
+config SAMA5_MCAN0_RXFIFO1_8BYTES
+	bool "8 字节"
+
+config SAMA5_MCAN0_RXFIFO1_12BYTES
+	bool "12 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXFIFO1_16BYTES
+	bool "16 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXFIFO1_20BYTES
+	bool "20 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXFIFO1_24BYTES
+	bool "24 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXFIFO1_32BYTES
+	bool "32 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXFIFO1_48BYTES
+	bool "48 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXFIFO1_64BYTES
+	bool "64 字节"
+	depends on SAMA5_MCAN0_FD
+
+endchoice # MCAN0 RX 缓冲区元素大小
+
+config SAMA5_MCAN0_RXFIFO1_SIZE
+	int "MCAN0 RX FIFO1 大小"
+	default 4
+	range 1 64
+	---help---
+		MCAN0 的接收 FIFO 1 元素数量。 零禁用 FIFO 1。
+
+choice
+	prompt "MCAN0 RX 缓冲区元素大小"
+	default SAMA5_MCAN0_RXBUFFER_8BYTES
+
+config SAMA5_MCAN0_RXBUFFER_8BYTES
+	bool "8 字节"
+
+config SAMA5_MCAN0_RXBUFFER_12BYTES
+	bool "12 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXBUFFER_16BYTES
+	bool "16 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXBUFFER_20BYTES
+	bool "20 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXBUFFER_24BYTES
+	bool "24 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXBUFFER_32BYTES
+	bool "32 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXBUFFER_48BYTES
+	bool "48 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_RXBUFFER_64BYTES
+	bool "64 字节"
+	depends on SAMA5_MCAN0_FD
+
+endchoice # MCAN0 RX 缓冲区元素大小
+
+config SAMA5_MCAN0_DEDICATED_RXBUFFER_SIZE
+	int "MCAN0 专用 RX 缓冲区大小"
+	default 0
+	range 0 64
+	depends on EXPERIMENTAL
+	---help---
+		MCAN0 的专用 RX 缓冲区元素数量。
+
+		注意： 当前的 MCAN 设计中不使用专用 RX 缓冲区。
+
+choice
+	prompt "MCAN0 TX 缓冲区元素大小"
+	default SAMA5_MCAN0_TXBUFFER_8BYTES
+
+config SAMA5_MCAN0_TXBUFFER_8BYTES
+	bool "8 字节"
+
+config SAMA5_MCAN0_TXBUFFER_12BYTES
+	bool "12 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_TXBUFFER_16BYTES
+	bool "16 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_TXBUFFER_20BYTES
+	bool "20 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_TXBUFFER_24BYTES
+	bool "24 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_TXBUFFER_32BYTES
+	bool "32 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_TXBUFFER_48BYTES
+	bool "48 字节"
+	depends on SAMA5_MCAN0_FD
+
+config SAMA5_MCAN0_TXBUFFER_64BYTES
+	bool "64 字节"
+	depends on SAMA5_MCAN0_FD
+
+endchoice # MCAN0 TX 缓冲区元素大小
+
+config SAMA5_MCAN0_DEDICATED_TXBUFFER_SIZE
+	int "MCAN0 专用 TX 缓冲区大小"
+	default 0
+	range 0 32
+	depends on EXPERIMENTAL
+	---help---
+		MCAN0 的专用 TX 缓冲区元素数量。
+
+		注意： 当前的 MCAN 设计中不使用专用 TX 缓冲区。
+
+config SAMA5_MCAN0_TXFIFOQ_SIZE
+	int "MCAN0 TX FIFO 队列大小"
+	default 4
+	range 1 32
+	---help---
+		MCAN0 的专用 TX 缓冲区元素数量。
+
+config SAMA5_MCAN0_TXEVENTFIFO_SIZE
+	int "MCAN0 TX 事件 FIFO 大小"
+	default 0
+	range 0 32
+	depends on EXPERIMENTAL
+	---help---
+		MCAN0 的 TX 事件 FIFO 元素数量。 零禁用 TX 事件 FIFO。
+
+endmenu # MCAN0 设备驱动程序选项
+
+menu "MCAN1 设备驱动程序选项"
+	depends on SAMA5_MCAN1
+
+choice
+	prompt "MCAN1 模式"
+	default SAMA5_MCAN1_ISO11898_1
+
+config SAMA5_MCAN1_ISO11898_1
+	bool "ISO11898-1"
+	---help---
+		启用 ISO11898-1 模式
+
+config SAMA5_MCAN1_FD
+	bool "FD"
+	depends on CAN_FD
+	---help---
+		启用 FD 模式
+
+config SAMA5_MCAN1_FD_BSW
+	bool "FD 带快速比特率切换"
+	depends on CAN_FD
+	---help---
+		启用带快速比特率切换模式的 FD 模式。
+
+endchoice # MCAN0 模式
+
+config SAMA5_MCAN1_LOOPBACK
+	bool "启用 MCAN1 回环模式"
+	default n
+	---help---
+		启用 MCAN1 本地回环模式以进行测试。
+
+config SAMA5_MCAN1_BITRATE
+	int "MCAN1 标称比特率"
+	default 500000
+	---help---
+		MCAN1 比特率，以比特每秒为单位。 如果定义了 SAMA5_MCAN1，则需要。
+
+config SAMA5_MCAN1_PROPSEG
+	int "MCAN1 标称 PropSeg"
+	default 3
+	range 1 256
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMA5_MCAN1_PHASESEG1
+	int "MCAN1 标称 PhaseSeg1"
+	default 8
+	range 1 256
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMA5_MCAN1_PHASESEG2
+	int "MCAN1 标称 PhaseSeg2"
+	default 4
+	range 1 128
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMA5_MCAN1_SJW
+	int "MCAN1 标称同步跳宽"
+	default 7
+	range 1 128
+	---help---
+		同步跳转的持续时间为 Tcan_clk x SJW。
+
+config SAMA5_MCAN1_FBITRATE
+	int "MCAN1 数据比特率"
+	default SAMA5_MCAN1_BITRATE
+	---help---
+		MCAN1 比特率，以比特每秒为单位。 如果定义了 SAMA5_MCAN1，则需要。
+
+config SAMA5_MCAN1_FPROPSEG
+	int "MCAN1 数据 PropSeg"
+	default SAMA5_MCAN1_PROPSEG
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMA5_MCAN1_FPHASESEG1
+	int "MCAN1 数据 PhaseSeg1"
+	default SAMA5_MCAN1_PHASESEG1
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMA5_MCAN1_FPHASESEG2
+	int "MCAN1 数据 PhaseSeg2"
+	default SAMA5_MCAN1_PHASESEG2
+	range 1 63
+	---help---
+		位时间的长度为 Tquanta * (SyncSeg + PropSeg + PhaseSeg1 + PhaseSeg2)。
+
+config SAMA5_MCAN1_FSJW
+	int "MCAN1 数据同步跳宽"
+	default SAMA5_MCAN1_SJW
+	range 1 8
+	---help---
+		同步跳转的持续时间为 Tcan_clk x FSJW。
+
+config SAMA5_MCAN1_NSTDFILTERS
+	int "MCAN1 标准滤波器数量"
+	default 8
+	range 0 128
+	---help---
+		标准消息 ID 过滤器的数量。
+
+config SAMA5_MCAN1_NEXTFILTERS
+	int "MCAN1 扩展滤波器数量"
+	default 8
+	range 0 64
+	depends on CAN_EXTID
+	---help---
+		扩展消息 ID 过滤器的数量。
+
+choice
+	prompt "MCAN1 RX FIFO0 元素大小"
+	default SAMA5_MCAN1_RXFIFO0_8BYTES
+
+config SAMA5_MCAN1_RXFIFO0_8BYTES
+	bool "8 字节"
+
+config SAMA5_MCAN1_RXFIFO0_12BYTES
+	bool "12 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXFIFO0_16BYTES
+	bool "16 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXFIFO0_20BYTES
+	bool "20 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXFIFO0_24BYTES
+	bool "24 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXFIFO0_32BYTES
+	bool "32 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXFIFO0_48BYTES
+	bool "48 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXFIFO0_64BYTES
+	bool "64 字节"
+	depends on SAMA5_MCAN1_FD
+
+endchoice # MCAN1 RX 缓冲区元素大小
+
+config SAMA5_MCAN1_RXFIFO0_SIZE
+	int "MCAN1 RX FIFO0 大小"
+	default 8
+	range 1 64
+	---help---
+		接收 FIFO 0 元素的数量。 零禁用 FIFO 0。
+
+choice
+	prompt "MCAN1 RX FIFO1 元素大小"
+	default SAMA5_MCAN1_RXFIFO1_8BYTES
+
+config SAMA5_MCAN1_RXFIFO1_8BYTES
+	bool "8 字节"
+
+config SAMA5_MCAN1_RXFIFO1_12BYTES
+	bool "12 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXFIFO1_16BYTES
+	bool "16 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXFIFO1_20BYTES
+	bool "20 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXFIFO1_24BYTES
+	bool "24 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXFIFO1_32BYTES
+	bool "32 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXFIFO1_48BYTES
+	bool "48 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXFIFO1_64BYTES
+	bool "64 字节"
+	depends on SAMA5_MCAN1_FD
+
+endchoice # MCAN1 RX 缓冲区元素大小
+
+config SAMA5_MCAN1_RXFIFO1_SIZE
+	int "MCAN1 RX FIFO1 大小"
+	default 4
+	range 1 64
+	---help---
+		MCAN1 的接收 FIFO 1 元素数量。 零禁用 FIFO 1。
+
+choice
+	prompt "MCAN1 RX 缓冲区元素大小"
+	default SAMA5_MCAN1_RXBUFFER_8BYTES
+
+config SAMA5_MCAN1_RXBUFFER_8BYTES
+	bool "8 字节"
+
+config SAMA5_MCAN1_RXBUFFER_12BYTES
+	bool "12 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXBUFFER_16BYTES
+	bool "16 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXBUFFER_20BYTES
+	bool "20 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXBUFFER_24BYTES
+	bool "24 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXBUFFER_32BYTES
+	bool "32 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXBUFFER_48BYTES
+	bool "48 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_RXBUFFER_64BYTES
+	bool "64 字节"
+	depends on SAMA5_MCAN1_FD
+
+endchoice # MCAN1 RX 缓冲区元素大小
+
+config SAMA5_MCAN1_DEDICATED_RXBUFFER_SIZE
+	int "MCAN1 专用 RX 缓冲区大小"
+	default 0
+	range 0 64
+	depends on EXPERIMENTAL
+	---help---
+		MCAN1 的专用 RX 缓冲区元素数量。
+
+		注意： 当前的 MCAN 设计中不使用专用 RX 缓冲区。
+
+choice
+	prompt "MCAN1 TX 缓冲区元素大小"
+	default SAMA5_MCAN1_TXBUFFER_8BYTES
+
+config SAMA5_MCAN1_TXBUFFER_8BYTES
+	bool "8 字节"
+
+config SAMA5_MCAN1_TXBUFFER_12BYTES
+	bool "12 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_TXBUFFER_16BYTES
+	bool "16 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_TXBUFFER_20BYTES
+	bool "20 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_TXBUFFER_24BYTES
+	bool "24 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_TXBUFFER_32BYTES
+	bool "32 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_TXBUFFER_48BYTES
+	bool "48 字节"
+	depends on SAMA5_MCAN1_FD
+
+config SAMA5_MCAN1_TXBUFFER_64BYTES
+	bool "64 字节"
+	depends on SAMA5_MCAN1_FD
+
+endchoice # MCAN1 TX 缓冲区元素大小
+
+config SAMA5_MCAN1_TXEVENTFIFO_SIZE
+	int "MCAN1 TX 事件 FIFO 大小"
+	default 0
+	range 0 32
+	depends on EXPERIMENTAL
+	---help---
+		MCAN1 的 TX 事件 FIFO 元素数量。 零禁用 TX 事件 FIFO。
+
+config SAMA5_MCAN1_DEDICATED_TXBUFFER_SIZE
+	int "MCAN1 专用 TX 缓冲区大小"
+	default 0
+	range 0 32
+	depends on EXPERIMENTAL
+	---help---
+		MCAN1 的专用 TX 缓冲区元素数量。
+
+		注意： 当前的 MCAN 设计中不使用专用 TX 缓冲区。
+
+config SAMA5_MCAN1_TXFIFOQ_SIZE
+	int "MCAN1 TX FIFO 队列"
+	default 4
+	range 1 32
+	---help---
+		MCAN1 的专用 TX 缓冲区元素数量。
+
+endmenu # MCAN1 设备驱动程序选项
+
+config SAMA5_MCAN_REGDEBUG
+	bool "CAN 寄存器级调试"
+	depends on DEBUG_CAN_INFO
+	default n
+	---help---
+		输出详细的寄存器级 CAN 设备调试信息。
+		还需要 CONFIG_DEBUG_CAN_INFO。
+
+endmenu # CAN 设备驱动程序选项
+endif # SAMA5_MCAN
+
+if SAMA5_GMAC
+
+menu "GMAC 设备驱动程序选项"
+
+config SAMA5_GMAC_NRXBUFFERS
+	int "RX 缓冲区数量"
+	default 16
+	---help---
+		GMAC 缓冲区内存分段为 128 字节单元（不可配置）。 此设置提供用于接收的此类 128 字节单元的数量。 这也等于将分配的 RX
+		描述符的数量 选择的值必须是 2 的幂。
+
+config SAMA5_GMAC_NTXBUFFERS
+	int "TX 缓冲区数量"
+	default 8
+	---help---
+		GMAC 缓冲区内存分段为完整的以太网数据包（大小
+		NET_BUFSIZE 字节）。 此设置提供可以传输的此类数据包的数量。 这也等于将分配的 TX
+		描述符的数量。
+
+config SAMA5_GMAC_PREALLOCATE
+	bool "预分配缓冲区"
+	default n
+	---help---
+		缓冲区和描述符可以从内存池中分配，也可以预先分配到 .bss 中。 此选项选择预分配的缓冲区内存。
+
+config SAMA5_GMAC_NBC
+	bool "禁用广播"
+	default n
+	---help---
+		选择禁用接收广播数据包。
+
+config SAMA5_GMAC_PHYADDR
+	int "PHY 地址"
+	default 1
+	---help---
+		板上 PHY 的 5 位地址。 默认值：1
+
+config SAMA5_GMAC_PHYINIT
+	bool "板载特定 PHY 初始化"
+	default n
+	---help---
+		某些板载设备在使用 PHY 之前需要对其进行专门初始化。
+		这可能包括配置 GPIO、重置 PHY 等等。 如果
+		SAMA5_GMAC_PHYINIT 在配置中定义，则板载特定逻辑必须
+		提供 sam_phyinitialize(); SAMA5 GMAC 驱动程序将在首次使用 PHY 之前调用此函数
+		一次。
+
+config SAMA5_GMAC_AUTONEG
+	bool "使用自协商"
+	default y
+	---help---
+		使用 PHY 自协商确定速度和模式
+
+if !SAMA5_GMAC_AUTONEG
+
+config SAMA5_GMAC_ETHFD
+	bool "全双工"
+	default n
+	---help---
+		如果未定义 SAMA5_GMAC_AUTONEG，则可以定义此选项以选择全双工模式。 默认值：半双工
+
+choice
+	prompt "GMAC 速度"
+	default SAMA5_GMAC_ETH100MBPS
+	---help---
+		如果不使用自协商，则必须选择 PHY 的固定速度
+
+config SAMA5_GMAC_ETH10MBPS
+	bool "10 Mbps"
+	---help---
+		如果未定义 SAMA5_GMAC_AUTONEG，则可以定义此选项以选择 10 MBps
+		速度。 默认值：100 Mbps
+
+config SAMA5_GMAC_ETH100MBPS
+	bool "100 Mbps"
+	---help---
+		如果未定义 SAMA5_GMAC_AUTONEG，则可以定义此选项以选择 100 MBps
+		速度。 默认值：100 Mbps
+
+config SAMA5_GMAC_ETH1000MBPS
+	bool "1000 Mbps"
+	---help---
+		如果未定义 SAMA5_GMAC_AUTONEG，则可以定义此选项以选择 1000 MBps
+		速度。 默认值：100 Mbps
+
+endchoice # GMAC 速度
+endif # !SAMA5_GMAC_AUTONEG
+
+config SAMA5_GMAC_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_NET_INFO
+	---help---
+		启用非常低级别的寄存器访问调试。 取决于 CONFIG_DEBUG_NET_INFO。
+
+endmenu # GMAC 设备驱动程序选项
+endif # SAMA5_GMAC
+
+if SAMA5_EMACA
+
+menu "EMAC 设备驱动程序选项"
+
+config SAMA5_EMAC_NRXBUFFERS
+	int "RX 缓冲区数量"
+	default 16
+	---help---
+		EMAC 缓冲区内存分段为 128 字节单元（不可配置）。 此设置提供用于接收的此类 128 字节单元的数量。 这也等于将分配的 RX
+		描述符的数量 选择的值必须是 2 的幂。
+
+config SAMA5_EMAC_NTXBUFFERS
+	int "TX 缓冲区数量"
+	default 8
+	---help---
+		EMAC 缓冲区内存分段为完整的以太网数据包（大小
+		NET_BUFSIZE 字节）。 此设置提供可以传输的此类数据包的数量。 这也等于将分配的 TX
+		描述符的数量。
+
+config SAMA5_EMAC_PHYADDR
+	int "PHY 地址"
+	default 1
+	---help---
+		板上 PHY 的 5 位地址。 默认值：1
+
+config SAMA5_EMAC_PHYINIT
+	bool "板载特定 PHY 初始化"
+	default n
+	---help---
+		某些板载设备在使用 PHY 之前需要对其进行专门初始化。
+		这可能包括配置 GPIO、重置 PHY 等等。 如果
+		SAMA5_EMAC_PHYINIT 在配置中定义，则板载特定逻辑必须
+		提供 sam_phyinitialize(); SAMA5 EMAC 驱动程序将在首次使用 PHY 之前调用此函数
+		一次。
+
+config SAMA5_EMAC_MII
+	bool "使用 MII 接口"
+	default n
+	---help---
+		支持以太网 MII 接口（与 RMII 相对）。
+
+config SAMA5_EMAC_RMII
+	bool
+	default !SAMA5_EMAC_MII
+
+config SAMA5_EMAC_AUTONEG
+	bool "使用自协商"
+	default y
+	---help---
+		使用 PHY 自协商确定速度和模式
+
+config SAMA5_EMAC_ETHFD
+	bool "全双工"
+	default n
+	depends on !SAMA5_EMAC_AUTONEG
+	---help---
+		如果未定义 SAMA5_EMAC_AUTONEG，则可以定义此选项以选择全双工
+		模式。 默认值：半双工
+
+config SAMA5_EMAC_ETH100MBPS
+	bool "100 Mbps"
+	default n
+	depends on !SAMA5_EMAC_AUTONEG
+	---help---
+		如果未定义 SAMA5_EMAC_AUTONEG，则可以定义此选项以选择 100 MBps
+		速度。 默认值：10 Mbps
+
+config SAMA5_EMAC_PHYSR
+	int "PHY 状态寄存器地址（十进制）"
+	depends on SAMA5_EMAC_AUTONEG
+	---help---
+		如果定义了 SAMA5_EMAC_AUTONEG，则必须提供此选项。 PHY 状态寄存器
+		地址可能因 PHY 而异。 此配置设置
+		PHY 状态寄存器的地址。
+
+config SAMA5_EMAC_PHYSR_ALTCONFIG
+	bool "PHY 状态备用位布局"
+	default n
+	depends on SAMA5_EMAC_AUTONEG
+	---help---
+		不同的 PHY 以不同的方式呈现速度和模式信息。 一些
+		将分别提供速度和模式信息（这是默认设置）。
+		这些 PHY，例如，可能提供 10/100 Mbps 指示和一个单独的
+		全/半双工指示。 此选项选择一种替代表示
+		其中速度和模式信息组合在一起。 这可能意味着，例如，
+		10HD、100HD、10FD 和 100FD 的单独位。
+
+if SAMA5_EMAC_AUTONEG
+if SAMA5_EMAC_PHYSR_ALTCONFIG
+
+config SAMA5_EMAC_PHYSR_ALTMODE
+	hex "PHY 模式掩码"
+	---help---
+		如果定义了 SAMA5_EMAC_AUTONEG，则必须提供此选项。 这提供了位掩码
+		用于隔离速度和全/半双工模式位。
+
+config SAMA5_EMAC_PHYSR_10HD
+	hex "10MBase-T 半双工值"
+	---help---
+		如果定义了 SAMA5_EMAC_AUTONEG，则必须提供此选项。 这是值
+		在表示 10Mbps 半双工设置的位掩码下。
+
+config SAMA5_EMAC_PHYSR_100HD
+	hex "100Base-T 半双工值"
+	---help---
+		如果定义了 SAMA5_EMAC_AUTONEG，则必须提供此选项。 这是值
+		在表示 100Mbps 半双工设置的位掩码下。
+
+config SAMA5_EMAC_PHYSR_10FD
+	hex "10Base-T 全双工值"
+	---help---
+		如果定义了 SAMA5_EMAC_AUTONEG，则必须提供此选项。 这是值
+		在表示 10Mbps 全双工设置的位掩码下。
+
+config SAMA5_EMAC_PHYSR_100FD
+	hex "100Base-T 全双工值"
+	---help---
+		如果定义了 SAMA5_EMAC_AUTONEG，则必须提供此选项。 这是值
+		在表示 100Mbps 全双工设置的位掩码下。
+
+endif # SAMA5_EMAC_PHYSR_ALTCONFIG
+if !SAMA5_EMAC_PHYSR_ALTCONFIG
+
+config SAMA5_EMAC_PHYSR_SPEED
+	hex "PHY 速度掩码"
+	---help---
+		如果定义了 SAMA5_EMAC_AUTONEG，则必须提供此选项。 这提供了位掩码
+		用于隔离 10 或 100MBps 速度指示。
+
+config SAMA5_EMAC_PHYSR_100MBPS
+	hex "PHY 100Mbps 速度值"
+	---help---
+		如果定义了 SAMA5_EMAC_AUTONEG，则必须提供此选项。 这提供了
+		表示 100MBps 速度的速度位的值。
+
+config SAMA5_EMAC_PHYSR_MODE
+	hex "PHY 模式掩码"
+	---help---
+		如果定义了 SAMA5_EMAC_AUTONEG，则必须提供此选项。 这提供了位掩码
+		用于隔离全双工或半双工模式位。
+
+config SAMA5_EMAC_PHYSR_FULLDUPLEX
+	hex "PHY 全双工模式值"
+	---help---
+		如果定义了 SAMA5_EMAC_AUTONEG，则必须提供此选项。 这提供了
+		表示全双工模式的模式位的值。
+
+endif # !SAMA5_EMAC_PHYSR_ALTCONFIG
+endif # SAMA5_EMAC_AUTONEG
+
+config SAMA5_EMACA_PREALLOCATE
+	bool "预分配缓冲区"
+	default n
+	---help---
+		缓冲区和描述符可以从内存池中分配，也可以预先分配到 .bss 中。 此选项选择预分配的缓冲区内存。
+
+config SAMA5_EMACA_NBC
+	bool "禁用广播"
+	default n
+	---help---
+		选择禁用接收广播数据包。
+
+config SAMA5_EMACA_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_NET_FEATURES
+	---help---
+		启用非常低级别的寄存器访问调试。 取决于 CONFIG_DEBUG_NET_FEATURES。
+
+endmenu # EMAC 设备驱动程序选项
+endif # SAMA5_EMACA
+
+menu "EMAC 设备驱动程序选项"
+	depends on SAMA5_EMACB
+
+menu "EMAC0 设备驱动程序选项"
+	depends on SAMA5_EMAC0
+
+config SAMA5_EMAC0_NRXBUFFERS
+	int "RX 缓冲区数量"
+	default 16
+	---help---
+		EMAC 缓冲区内存分段为 128 字节单元（不可配置）。 此设置提供用于接收的此类 128 字节单元的数量。 这也等于将分配的 RX
+		描述符的数量 选择的值必须是 2 的幂。
+
+config SAMA5_EMAC0_NTXBUFFERS
+	int "TX 缓冲区数量"
+	default 8
+	---help---
+		EMAC 缓冲区内存分段为完整的以太网数据包（大小
+		NET_BUFSIZE 字节）。 此设置提供可以传输的此类数据包的数量。 这也等于将分配的 TX
+		描述符的数量。
+
+config SAMA5_EMAC0_PHYADDR
+	int "PHY 地址"
+	default 1
+	---help---
+		板上 PHY 的 5 位地址。 默认值：1
+
+config SAMA5_EMAC0_PHYINIT
+	bool "板载特定 PHY 初始化"
+	default n
+	---help---
+		某些板载设备在使用 PHY 之前需要对其进行专门初始化。
+		这可能包括配置 GPIO、重置 PHY 等等。 如果
+		SAMA5_EMAC0_PHYINIT 在配置中定义，则板载特定逻辑必须
+		提供 sam_phyinitialize(); SAMA5 EMAC 驱动程序将在首次使用 PHY 之前调用此函数
+		一次。
+
+choice
+	prompt "PHY 接口"
+	default SAMA5_EMAC0_MII
+
+config SAMA5_EMAC0_MII
+	bool "MII"
+	---help---
+		支持以太网 MII 接口（与 RMII 相对）。
+
+config SAMA5_EMAC0_RMII
+	bool "RMII"
+	depends on !ARCH_CHIP_SAM4E
+	---help---
+		支持以太网 RMII 接口（与 MII 相对）。
+
+endchoice # PHY 接口
+
+config SAMA5_EMAC0_CLAUSE45
+	bool "第 45 条 MII"
+	depends on SAMA5_EMAC0_MII
+	---help---
+		MDIO 最初在 IEEE RFC802.3 的第 22 条中定义。 在
+		原始规范中，单个 MDIO 接口能够访问
+		32 个不同 PHY 设备中的 32 个寄存器。 为了满足 10 千兆以太网设备的扩展需求，第 45 条
+		802.3ae 规范提供了以下对 MDIO 的补充：
+
+		- 能够访问 32 个不同设备上的 32 个端口中的 65,536 个寄存器
+		- 用于 10 千兆以太网的间接地址寄存器访问的附加操作码和 ST 码
+		- 端到端故障信号
+		- 多个环回点
+		- 低电压电气规范
+
+		默认情况下，将支持第 22 条 PHY，除非选择此选项。
+
+config SAMA5_EMAC0_AUTONEG
+	bool "使用自协商"
+	default y
+	---help---
+		使用 PHY 自协商确定速度和模式
+
+config SAMA5_EMAC0_ETHFD
+	bool "全双工"
+	default n
+	depends on !SAMA5_EMAC0_AUTONEG
+	---help---
+		如果未定义 SAMA5_EMAC0_AUTONEG，则可以定义此选项以选择全双工
+		模式。 默认值：半双工
+
+config SAMA5_EMAC0_ETH100MBPS
+	bool "100 Mbps"
+	default n
+	depends on !SAMA5_EMAC0_AUTONEG
+	---help---
+		如果未定义 SAMA5_EMAC0_AUTONEG，则可以定义此选项以选择 100 MBps
+		速度。 默认值：10 Mbps
+
+config SAMA5_EMAC0_PHYSR
+	int "PHY 状态寄存器地址（十进制）"
+	depends on SAMA5_EMAC0_AUTONEG
+	---help---
+		如果定义了 SAMA5_EMAC0_AUTONEG，则必须提供此选项。 PHY 状态寄存器
+		地址可能因 PHY 而异。 此配置设置
+		PHY 状态寄存器的地址。
+
+config SAMA5_EMAC0_PHYSR_ALTCONFIG
+	bool "PHY 状态备用位布局"
+	default n
+	depends on SAMA5_EMAC0_AUTONEG
+	---help---
+		不同的 PHY 以不同的方式呈现速度和模式信息。 一些
+		将分别提供速度和模式信息（这是默认设置）。
+		这些 PHY，例如，可能提供 10/100 Mbps 指示和一个单独的
+		全/半双工指示。 此选项选择一种替代表示
+		其中速度和模式信息组合在一起。 这可能意味着，例如，
+		10HD、100HD、10FD 和 100FD 的单独位。
+
+if SAMA5_EMAC0_AUTONEG
+if SAMA5_EMAC0_PHYSR_ALTCONFIG
+
+config SAMA5_EMAC0_PHYSR_ALTMODE
+	hex "PHY 模式掩码"
+	---help---
+		如果定义了 SAMA5_EMAC0_AUTONEG，则必须提供此选项。 这提供了位掩码
+		用于隔离速度和全/半双工模式位。
+
+config SAMA5_EMAC0_PHYSR_10HD
+	hex "10MBase-T 半双工值"
+	---help---
+		如果定义了 SAMA5_EMAC0_AUTONEG，则必须提供此选项。 这是值
+		在表示 10Mbps 半双工设置的位掩码下。
+
+config SAMA5_EMAC0_PHYSR_100HD
+	hex "100Base-T 半双工值"
+	---help---
+		如果定义了 SAMA5_EMAC0_AUTONEG，则必须提供此选项。 这是值
+		在表示 100Mbps 半双工设置的位掩码下。
+
+config SAMA5_EMAC0_PHYSR_10FD
+	hex "10Base-T 全双工值"
+	---help---
+		如果定义了 SAMA5_EMAC0_AUTONEG，则必须提供此选项。 这是值
+		在表示 10Mbps 全双工设置的位掩码下。
+
+config SAMA5_EMAC0_PHYSR_100FD
+	hex "100Base-T 全双工值"
+	---help---
+		如果定义了 SAMA5_EMAC0_AUTONEG，则必须提供此选项。 这是值
+		在表示 100Mbps 全双工设置的位掩码下。
+
+endif # SAMA5_EMAC0_PHYSR_ALTCONFIG
+if !SAMA5_EMAC0_PHYSR_ALTCONFIG
+
+config SAMA5_EMAC0_PHYSR_SPEED
+	hex "PHY 速度掩码"
+	---help---
+		如果定义了 SAMA5_EMAC0_AUTONEG，则必须提供此选项。 这提供了位掩码
+		用于隔离 10 或 100MBps 速度指示。
+
+config SAMA5_EMAC0_PHYSR_100MBPS
+	hex "PHY 100Mbps 速度值"
+	---help---
+		如果定义了 SAMA5_EMAC0_AUTONEG，则必须提供此选项。 这提供了
+		表示 100MBps 速度的速度位的值。
+
+config SAMA5_EMAC0_PHYSR_MODE
+	hex "PHY 模式掩码"
+	---help---
+		如果定义了 SAMA5_EMAC0_AUTONEG，则必须提供此选项。 这提供了
+		隔离全双工或半双工模式位的位掩码。
+
+config SAMA5_EMAC0_PHYSR_FULLDUPLEX
+	hex "PHY 全双工模式值"
+	---help---
+		如果定义了 SAMA5_EMAC0_AUTONEG，则必须提供此选项。 这提供了
+		表示全双工模式的模式位的值。
+
+endif # !SAMA5_EMAC0_PHYSR_ALTCONFIG
+endif # SAMA5_EMAC0_AUTONEG
+endmenu # EMAC0 设备驱动程序选项
+
+menu "EMAC1 设备驱动程序选项"
+	depends on SAMA5_EMAC1
+
+config SAMA5_EMAC1_NRXBUFFERS
+	int "RX 缓冲区数量"
+	default 16
+	---help---
+		EMAC 缓冲区内存分段为 128 字节单元（不可配置）。 此设置提供用于接收的此类 128 字节单元的数量。 这也等于将分配的 RX
+		描述符的数量 选择的值必须是 2 的幂。
+
+config SAMA5_EMAC1_NTXBUFFERS
+	int "TX 缓冲区数量"
+	default 8
+	---help---
+		EMAC 缓冲区内存分段为完整的以太网数据包（大小
+		NET_BUFSIZE 字节）。 此设置提供可以传输的此类数据包的数量。 这也等于将分配的 TX
+		描述符的数量。
+
+config SAMA5_EMAC1_PHYADDR
+	int "PHY 地址"
+	default 1
+	---help---
+		板上 PHY 的 5 位地址。 默认值：1
+
+config SAMA5_EMAC1_PHYINIT
+	bool "板载特定 PHY 初始化"
+	default n
+	---help---
+		某些板载设备在使用 PHY 之前需要对其进行专门初始化。
+		这可能包括配置 GPIO、重置 PHY 等等。 如果
+		SAMA5_EMAC1_PHYINIT 在配置中定义，则板载特定逻辑必须
+		提供 sam_phyinitialize(); SAMA5 EMAC 驱动程序将在首次使用 PHY 之前调用此函数
+		一次。
+
+choice
+	prompt "PHY 接口"
+	default SAMA5_EMAC1_MII
+
+config SAMA5_EMAC1_MII
+	bool "MII"
+	---help---
+		支持以太网 MII 接口（与 RMII 相对）。
+
+config SAMA5_EMAC1_RMII
+	bool "RMII"
+	depends on !ARCH_CHIP_SAM4E
+	---help---
+		支持以太网 RMII 接口（与 MII 相对）。
+
+endchoice # PHY 接口
+
+config SAMA5_EMAC1_CLAUSE45
+	bool "第 45 条 MII"
+	depends on SAMA5_EMAC1_MII
+	---help---
+		MDIO 最初在 IEEE RFC802.3 的第 22 条中定义。 在
+		原始规范中，单个 MDIO 接口能够访问
+		32 个不同 PHY 设备中的 32 个寄存器。 为了满足 10 千兆以太网设备的扩展需求，第 45 条
+		802.3ae 规范提供了以下对 MDIO 的补充：
+
+		- 能够访问 32 个不同设备上的 32 个端口中的 65,536 个寄存器
+		- 用于 10 千兆以太网的间接地址寄存器访问的附加操作码和 ST 码
+		- 端到端故障信号
+		- 多个环回点
+		- 低电压电气规范
+
+		默认情况下，将支持第 22 条 PHY，除非选择此选项。
+
+config SAMA5_EMAC1_AUTONEG
+	bool "使用自协商"
+	default y
+	---help---
+		使用 PHY 自协商确定速度和模式
+
+config SAMA5_EMAC1_ETHFD
+	bool "全双工"
+	default n
+	depends on !SAMA5_EMAC1_AUTONEG
+	---help---
+		如果未定义 SAMA5_EMAC1_AUTONEG，则可以定义此选项以选择全双工
+		模式。 默认值：半双工
+
+config SAMA5_EMAC1_ETH100MBPS
+	bool "100 Mbps"
+	default n
+	depends on !SAMA5_EMAC1_AUTONEG
+	---help---
+		如果未定义 SAMA5_EMAC1_AUTONEG，则可以定义此选项以选择 100 MBps
+		速度。 默认值：10 Mbps
+
+config SAMA5_EMAC1_PHYSR
+	int "PHY 状态寄存器地址（十进制）"
+	depends on SAMA5_EMAC1_AUTONEG
+	---help---
+		如果定义了 SAMA5_EMAC1_AUTONEG，则必须提供此选项。 PHY 状态寄存器
+		地址可能因 PHY 而异。 此配置设置
+		PHY 状态寄存器的地址。
+
+config SAMA5_EMAC1_PHYSR_ALTCONFIG
+	bool "PHY 状态备用位布局"
+	default n
+	depends on SAMA5_EMAC1_AUTONEG
+	---help---
+		不同的 PHY 以不同的方式呈现速度和模式信息。 一些
+		将分别提供速度和模式信息（这是默认设置）。
+		这些 PHY，例如，可能提供 10/100 Mbps 指示和一个单独的
+		全/半双工指示。 此选项选择一种替代表示
+		其中速度和模式信息组合在一起。 这可能意味着，例如，
+		10HD、100HD、10FD 和 100FD 的单独位。
+
+if SAMA5_EMAC1_AUTONEG
+if SAMA5_EMAC1_PHYSR_ALTCONFIG
+
+config SAMA5_EMAC1_PHYSR_ALTMODE
+	hex "PHY 模式掩码"
+	---help---
+		如果定义了 SAMA5_EMAC1_AUTONEG，则必须提供此选项。 这提供了位掩码
+		用于隔离速度和全/半双工模式位。
+
+config SAMA5_EMAC1_PHYSR_10HD
+	hex "10MBase-T 半双工值"
+	---help---
+		如果定义了 SAMA5_EMAC1_AUTONEG，则必须提供此选项。 这是值
+		在表示 10Mbps 半双工设置的位掩码下。
+
+config SAMA5_EMAC1_PHYSR_100HD
+	hex "100Base-T 半双工值"
+	---help---
+		如果定义了 SAMA5_EMAC1_AUTONEG，则必须提供此选项。 这是值
+		在表示 100Mbps 半双工设置的位掩码下。
+
+config SAMA5_EMAC1_PHYSR_10FD
+	hex "10Base-T 全双工值"
+	---help---
+		如果定义了 SAMA5_EMAC1_AUTONEG，则必须提供此选项。 这是值
+		在表示 10Mbps 全双工设置的位掩码下。
+
+config SAMA5_EMAC1_PHYSR_100FD
+	hex "100Base-T 全双工值"
+	---help---
+		如果定义了 SAMA5_EMAC1_AUTONEG，则必须提供此选项。 这是值
+		在表示 100Mbps 全双工设置的位掩码下。
+
+endif # SAMA5_EMAC1_PHYSR_ALTCONFIG
+if !SAMA5_EMAC1_PHYSR_ALTCONFIG
+
+config SAMA5_EMAC1_PHYSR_SPEED
+	hex "PHY 速度掩码"
+	---help---
+		如果定义了 SAMA5_EMAC1_AUTONEG，则必须提供此选项。 这提供了位掩码
+		用于隔离 10 或 100MBps 速度指示。
+
+config SAMA5_EMAC1_PHYSR_100MBPS
+	hex "PHY 100Mbps 速度值"
+	---help---
+		如果定义了 SAMA5_EMAC1_AUTONEG，则必须提供此选项。 这提供了
+		表示 100MBps 速度的速度位的值。
+
+config SAMA5_EMAC1_PHYSR_MODE
+	hex "PHY 模式掩码"
+	---help---
+		如果定义了 SAMA5_EMAC1_AUTONEG，则必须提供此选项。 这提供了位掩码
+		用于隔离全双工或半双工模式位。
+
+config SAMA5_EMAC1_PHYSR_FULLDUPLEX
+	hex "PHY 全双工模式值"
+	---help---
+		如果定义了 SAMA5_EMAC1_AUTONEG，则必须提供此选项。 这提供了
+		表示全双工模式的模式位的值。
+
+endif # !SAMA5_EMAC1_PHYSR_ALTCONFIG
+endif # SAMA5_EMAC1_AUTONEG
+endmenu # EMAC1 设备驱动程序选项
+
+# 这些适用于 EMAC0 和 EMAC1
+
+config SAMA5_EMACB_PREALLOCATE
+	bool "预分配缓冲区"
+	default n
+	---help---
+		缓冲区和描述符可以从内存池中分配，也可以预先分配到 .bss 中。 此选项选择预分配的缓冲区内存。
+
+config SAMA5_EMACB_NBC
+	bool "禁用广播"
+	default n
+	---help---
+		选择禁用接收广播数据包。
+
+config SAMA5_EMACB_DEBUG
+	bool "强制 EMAC0/1 调试"
+	default n
+	depends on DEBUG_FEATURES && !DEBUG_NET
+	---help---
+		此选项将强制 EMAC 驱动程序输出调试信息，即使没有启用
+		网络调试输出。 这通常不是
+		您想要做的事情，但如果您正在调试
+		驱动程序并且不想被其他
+		网络相关的调试输出淹没。
+
+config SAMA5_EMACB_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_NET_INFO
+	---help---
+		启用非常低级别的寄存器访问调试。 取决于 CONFIG_DEBUG_NET_INFO。
+
+endmenu # EMAC 设备驱动程序选项
+
+if SAMA5_EMACA || SAMA5_EMAC0 || SAMA5_EMAC1 || SAMA5_GMAC
+choice
+	prompt "哪个设备是 eth0"
+	default SAMA5_GMAC_ISETH0 if SAMA5_GMAC
+	default SAMA5_EMAC_ISETH0 if SAMA5_EMACA && !SAMA5_GMAC
+	default SAMA5_EMAC0_ISETH0 if SAMA5_EMAC0 && !SAM_EMAC && !SAMA5_GMAC
+	default SAMA5_EMAC1_ISETH0 if SAMA5_EMAC1 && !SAM_EMAC && !SAMA5_EMAC0 && !SAMA5_GMAC
+
+config SAMA5_EMAC_ISETH0
+	bool "EMAC 是 eth0"
+	depends on SAMA5_EMACA
+
+config SAMA5_EMAC0_ISETH0
+	bool "EMAC0 是 eth0"
+	depends on SAMA5_EMAC0
+
+config SAMA5_EMAC1_ISETH0
+	bool "EMAC1 是 eth0"
+	depends on SAMA5_EMAC1
+
+config SAMA5_GMAC_ISETH0
+	bool "GMAC 是 ETH0"
+	depends on SAMA5_GMAC
+
+endchoice # 哪个设备是 eth0
+endif # SAMA4_EMAC || SAMA5_EMAC0 || SAMA5_EMAC1 || SAMA5_GMAC
+
+if SAMA5_CAN0 || SAMA5_CAN1
+
+menu "CAN 设备驱动程序选项"
+
+if SAMA5_CAN0
+
+config SAMA5_CAN0_BAUD
+	int "CAN0 波特率"
+	default 250000
+	depends on SAMA5_CAN0
+	---help---
+		CAN0 波特率。 如果定义了 SAMA5_CAN0，则需要。
+
+config SAMA5_CAN0_NRECVMB
+	int "接收邮箱数量"
+	default 1
+	range 1 3
+	---help---
+		SAMA5 CAN0 外设支持 8 个邮箱，可用于
+		发送和接收消息。 最多可以静态设置三个邮箱用于消息接收。 其余的可以
+		动态配置以发送 CAN 消息。 可能需要多个接收邮箱来 (1) 接收突发消息，或
+		(2) 支持基于消息 ID 过滤的多个消息组。
+
+		注意： 3 的最大值是一个完全任意的设计决策
+		如果您需要更多，可以更改。
+
+config SAMA5_CAN0_ADDR0
+	hex "邮箱 0 地址"
+	---help---
+		此设置定义接收邮箱 0 的地址。 如果定义了 CAN_EXTID
+		这是一个 29 位扩展 CAN 地址； 否则
+		它应该是一个 11 位标准 CAN 地址。
+
+config SAMA5_CAN0_MASK0
+	hex "邮箱 0 地址掩码"
+	default 0x7fff if !CAN_EXTID
+	default 0x1fffffff if CAN_EXTID
+	---help---
+		此设置定义接收邮箱 0 的地址掩码。 和
+		在此掩码下与 SAMA5_CAN0_ADDR0 匹配的地址将被接受。 默认值，全 1，强制精确匹配。 值为零将接受
+		任何地址。
+
+		如果定义了 CAN_EXTID，则这是一个 29 位扩展 CAN 地址
+		掩码； 否则它应该是一个 11 位标准 CAN 地址。
+
+config SAMA5_CAN0_ADDR1
+	hex "邮箱 1 地址"
+	---help---
+		此设置定义接收邮箱 1 的地址。 如果定义了 CAN_EXTID
+		这是一个 29 位扩展 CAN 地址； 否则
+		它应该是一个 11 位标准 CAN 地址。
+
+		如果 SAMA5_CAN0_NRECVMB 小于 2，则忽略此设置。
+
+config SAMA5_CAN0_MASK1
+	hex "邮箱 1 地址掩码"
+	default 0x7fff if !CAN_EXTID
+	default 0x1fffffff if CAN_EXTID
+	---help---
+		此设置定义接收邮箱 1 的地址掩码。 和
+		在此掩码下与 SAMA5_CAN0_ADDR1 匹配的地址将被接受。 默认值，全 1，强制精确匹配。 值为零将接受
+		任何地址。
+
+		如果定义了 CAN_EXTID，则这是一个 29 位扩展 CAN 地址
+		掩码； 否则它应该是一个 11 位标准 CAN 地址。
+
+		如果 SAMA5_CAN0_NRECVMB 小于 2，则忽略此设置。
+
+config SAMA5_CAN0_ADDR2
+	hex "邮箱 2 地址"
+	---help---
+		此设置定义接收邮箱 2 的地址。 如果定义了 CAN_EXTID
+		这是一个 29 位扩展 CAN 地址； 否则
+		它应该是一个 11 位标准 CAN 地址。
+
+		如果 SAMA5_CAN0_NRECVMB 小于 3，则忽略此设置。
+
+config SAMA5_CAN0_MASK2
+	hex "邮箱 1 地址掩码"
+	default 0x7fff if !CAN_EXTID
+	default 0x1fffffff if CAN_EXTID
+	---help---
+		此设置定义接收邮箱 2 的地址掩码。 和
+		在此掩码下与 SAMA5_CAN0_ADDR2 匹配的地址将被接受。 默认值，全 1，强制精确匹配。 值为零将接受
+		任何地址。
+
+		如果定义了 CAN_EXTID，则这是一个 29 位扩展 CAN 地址
+		掩码； 否则它应该是一个 11 位标准 CAN 地址。
+
+		如果 SAMA5_CAN0_NRECVMB 小于 2，则忽略此设置。
+
+endif # SAMA5_CAN0
+
+if SAMA5_CAN1
+
+config SAMA5_CAN1_BAUD
+	int "CAN1 波特率"
+	default 250000
+	depends on SAMA5_CAN1
+	---help---
+		CAN1 波特率。 如果定义了 SAMA5_CAN1，则需要。
+
+config SAMA5_CAN1_NRECVMB
+	int "接收邮箱数量"
+	default 1
+	range 1 3
+	---help---
+		SAMA5 CAN1 外设支持 8 个邮箱，可用于
+		发送和接收消息。 最多可以静态设置三个邮箱用于消息接收。 其余的可以
+		动态配置以发送 CAN 消息。 可能需要多个接收邮箱来 (1) 接收突发消息，或
+		(2) 支持基于消息 ID 过滤的多个消息组。
+
+		注意： 3 的最大值是一个完全任意的设计决策
+		如果您需要更多，可以更改。
+
+config SAMA5_CAN1_ADDR0
+	hex "邮箱 0 地址"
+	---help---
+		此设置定义接收邮箱 0 的地址。 如果定义了 CAN_EXTID
+		这是一个 29 位扩展 CAN 地址； 否则
+		它应该是一个 11 位标准 CAN 地址。
+
+config SAMA5_CAN1_MASK0
+	hex "邮箱 0 地址掩码"
+	default 0x7fff if !CAN_EXTID
+	default 0x1fffffff if CAN_EXTID
+	---help---
+		此设置定义接收邮箱 0 的地址掩码。 和
+		在此掩码下与 SAMA5_CAN1_ADDR0 匹配的地址将被接受。 默认值，全 1，强制精确匹配。 值为零将接受
+		任何地址。
+
+		如果定义了 CAN_EXTID，则这是一个 29 位扩展 CAN 地址
+		掩码； 否则它应该是一个 11 位标准 CAN 地址。
+
+config SAMA5_CAN1_ADDR1
+	hex "邮箱 1 地址"
+	---help---
+		此设置定义接收邮箱 1 的地址。 如果定义了 CAN_EXTID
+		这是一个 29 位扩展 CAN 地址； 否则
+		它应该是一个 11 位标准 CAN 地址。
+
+		如果 SAMA5_CAN0_NRECVMB 小于 2，则忽略此设置。
+
+config SAMA5_CAN1_MASK1
+	hex "邮箱 1 地址掩码"
+	default 0x7fff if !CAN_EXTID
+	default 0x1fffffff if CAN_EXTID
+	---help---
+		此设置定义接收邮箱 1 的地址掩码。 和
+		在此掩码下与 SAMA5_CAN1_ADDR1 匹配的地址将被接受。 默认值，全 1，强制精确匹配。 值为零将接受
+		任何地址。
+
+		如果定义了 CAN_EXTID，则这是一个 29 位扩展 CAN 地址
+		掩码； 否则它应该是一个 11 位标准 CAN 地址。
+
+		如果 SAMA5_CAN1_NRECVMB 小于 2，则忽略此设置。
+
+config SAMA5_CAN1_ADDR2
+	hex "邮箱 2 地址"
+	---help---
+		此设置定义接收邮箱 2 的地址。 如果定义了 CAN_EXTID
+		这是一个 29 位扩展 CAN 地址； 否则
+		它应该是一个 11 位标准 CAN 地址。
+
+		如果 SAMA5_CAN1_NRECVMB 小于 3，则忽略此设置。
+
+config SAMA5_CAN1_MASK2
+	hex "邮箱 2 地址掩码"
+	default 0x7fff if !CAN_EXTID
+	default 0x1fffffff if CAN_EXTID
+	---help---
+		此设置定义接收邮箱 2 的地址掩码。 和
+		在此掩码下与 SAMA5_CAN1_ADDR2 匹配的地址将被接受。 默认值，全 1，强制精确匹配。 值为零将接受
+		任何地址。
+
+		如果定义了 CAN_EXTID，则这是一个 29 位扩展 CAN 地址
+		掩码； 否则它应该是一个 11 位标准 CAN 地址。
+
+		如果 SAMA5_CAN1_NRECVMB 小于 3，则忽略此设置。
+
+endif # SAMA5_CAN1
+
+config SAMA5_CAN_AUTOBAUD
+	bool "启用自动波特率"
+	default n
+	depends on EXPERIMENTAL
+	---help---
+		启用 SAMA5 自动波特率功能。 注意： 此功能尚未
+		完全实现。
+
+config SAMA5_CAN_REGDEBUG
+	bool "CAN 寄存器级调试"
+	depends on DEBUG_CAN_INFO
+	default n
+	---help---
+		输出详细的寄存器级 CAN 设备调试信息。
+		还需要 CONFIG_DEBUG_CAN_INFO。
+
+endmenu # CAN 设备驱动程序选项
+endif # SAMA5_CAN0 || SAMA5_CAN1
+
+if SAMA5_SPI0 || SAMA5_SPI1
+
+menu "SPI 设备驱动程序选项"
+
+config SAMA5_SPI_DMA
+	bool "SPI DMA"
+	default n
+	depends on (SAMA5_DMAC0 && SAMA5_SPI0) || (SAMA5_DMAC1 && SAMA5_SPI1)
+	---help---
+		使用 DMA 提高 SPI 传输性能。
+
+config SAMA5_SPI_XDMA
+	bool "SPI XDMA"
+	default n
+	depends on SAMA5_XDMAC0 || SAMA5_XDMAC1
+	---help---
+		使用 XDMA 提高 SPI 传输性能。
+
+choice
+	prompt "SPI0 XDMAC 通道选择"
+	default SAMA5_SPI0_XDMAC0
+	depends on SAMA5_SPI_XDMA && SAMA5_SPI0
+
+config SAMA5_SPI0_XDMAC0
+	bool "XDMAC0"
+
+config SAMA5_SPI0_XDMAC1
+	bool "XDMAC1"
+
+endchoice
+
+choice
+	prompt "SPI1 XDMAC 通道选择"
+	default SAMA5_SPI1_XDMAC0
+	depends on SAMA5_SPI_XDMA && SAMA5_SPI1
+
+config SAMA5_SPI1_XDMAC0
+	bool "XDMAC0"
+
+config SAMA5_SPI1_XDMAC1
+	bool "XDMAC1"
+
+endchoice
+
+config SAMA5_SPI_DMATHRESHOLD
+	int "SPI DMA 阈值"
+	default 4
+	depends on SAMA5_SPI_DMA || SAMA5_SPI_XDMA
+	---help---
+		启用 SPI DMA 时，小型 DMA 传输仍将由轮询逻辑执行。 但我们需要一个阈值来确定什么是小型传输。 该值由 SAMA5_SPI_DMATHRESHOLD 提供。
+
+config SAMA5_SPI_DMADEBUG
+	bool "SPI DMA 传输调试"
+	depends on (SAMA5_SPI_DMA || SAMA5_SPI_XDMA) && DEBUG_FEATURES && DEBUG_DMA
+	default n
+	---help---
+		启用特殊调试工具分析 SPI DMA 数据传输。
+		此逻辑尽可能非侵入性： 它在数据传输的关键点采样 DMA
+		寄存器，然后在传输结束时转储所有寄存器。
+
+config SAMA5_SPI_REGDEBUG
+	bool "SPI 寄存器级调试"
+	depends on DEBUG_SPI_INFO
+	default n
+	---help---
+		输出详细的寄存器级 SPI 设备调试信息。
+		还需要 CONFIG_DEBUG_SPI_INFO。
+
+endmenu # SPI 设备驱动程序选项
+endif # SAMA5_SPI0 || SAMA5_SPI1
+
+if SAMA5_FLEXCOM0_SPI || SAMA5_FLEXCOM1_SPI || SAMA5_FLEXCOM2_SPI || SAMA5_FLEXCOM3_SPI || SAMA5_FLEXCOM4_SPI
+
+menu "Flexcom SPI 设备驱动程序选项"
+
+config SAMA5_FLEXCOM_SPI_DMA
+	bool "Flexcom SPI DMA"
+	default n
+	depends on (SAMA5_XDMAC0 && SAMA5_FLEXCOM_SPI) || (SAMA5_XDMAC1 && SAMA5_FLEXCOM_SPI)
+	---help---
+		使用 DMA 提高 SPI 传输性能。
+
+config SAMA5_FLEXCOM_SPI_DMAC_NUMBER
+	int "Flexcom SPI DMA 控制器编号"
+	default 0
+	range 0 1
+	depends on SAMA5_FLEXCOM_SPI_DMA
+	---help---
+		选择用于 Flexcom SPI DMA 的 xdma 控制器。
+
+config SAMA5_FLEXCOM_SPI_DMATHRESHOLD
+	int "FLEXCOM SPI DMA 阈值"
+	default 4
+	depends on SAMA5_FLEXCOM_SPI_DMA
+	---help---
+		启用 SPI DMA 时，小型 DMA 传输仍将由轮询逻辑执行。 但我们需要一个阈值来确定什么是小型传输。 该值由 SAMA5_SPI_DMATHRESHOLD 提供。
+
+config SAMA5_FLEXCOM_SPI_DMADEBUG
+	bool "FLEXCOM SPI DMA 传输调试"
+	depends on SAMA5_SPI_DMA && DEBUG_FEATURES && DEBUG_DMA
+	default n
+	---help---
+		启用特殊调试工具分析 SPI DMA 数据传输。
+		此逻辑尽可能非侵入性： 它在数据传输的关键点采样 DMA
+		寄存器，然后在传输结束时转储所有寄存器。
+
+endmenu # Flexcom SPI 设备驱动程序选项
+endif # SAMA5_FLEXCOM0_SPI || SAMA5_FLEXCOM1_SPI || SAMA5_FLEXCOM2_SPI || SAMA5_FLEXCOM3_SPI || SAMA5_FLEXCOM4_SPI
+
+menu "QSPI 设备驱动程序配置"
+	depends on SAMA5_QSPI0 || SAMA5_QSPI1
+
+config SAMA5_QSPI_DLYBS
+	int "QSCK 之前的延迟 (纳秒)"
+	default 0
+
+config SAMA5_QSPI_DLYBCT
+	int "连续传输之间的延迟 (纳秒)"
+	default 0
+
+config SAMA5_QSPI_DMA
+	bool "QSPI DMA"
+	default n
+	depends on SAMA5_XDMAC0 || SAMA5_XDMAC1
+	---help---
+		使用 XDMA 提高 SPI 传输性能。
+
+config SAMA5_QSPI_DMATHRESHOLD
+	int "QSPI DMA 阈值"
+	default 4
+	depends on SAMA5_QSPI_DMA
+	---help---
+		启用 QSPI (X)DMA 时，小型 DMA 传输仍将由轮询逻辑执行。 但我们需要一个阈值来确定什么是小型传输。 该值由 SAMA5_QSPI_DMATHRESHOLD 提供。
+
+config SAMA5_QSPI_DMADEBUG
+	bool "QSPI DMA 传输调试"
+	depends on SAMA5_QSPI_DMA && DEBUG_FEATURES && DEBUG_DMA
+	default n
+	---help---
+		启用特殊调试工具分析 QSPI DMA 数据传输。
+		此逻辑尽可能非侵入性： 它在数据传输的关键点采样 DMA
+		寄存器，然后在传输结束时转储所有寄存器。
+
+config SAMA5_QSPI_REGDEBUG
+	bool "QSPI 寄存器级调试"
+	depends on DEBUG_SPI_INFO
+	default n
+	---help---
+		输出详细的寄存器级 QSPI 设备调试信息。
+		还需要 CONFIG_DEBUG_SPI_INFO。
+
+endmenu # QSPI 设备驱动程序配置
+
+if SAMA5_TWI0 || SAMA5_TWI1 || SAMA5_TWI2 || SAMA5_TWI3 || SAMA5_FLEXCOM_TWI
+
+menu "TWI 设备驱动程序选项"
+
+config SAMA5_TWI0_FREQUENCY
+	int "TWI0 频率"
+	default 100000
+	depends on SAMA5_TWI0
+
+config SAMA5_TWI1_FREQUENCY
+	int "TWI1 频率"
+	default 100000
+	depends on SAMA5_TWI1
+
+config SAMA5_TWI2_FREQUENCY
+	int "TWI2 频率"
+	default 100000
+	depends on SAMA5_TWI2
+
+config SAMA5_TWI3_FREQUENCY
+	int "TWI3 频率"
+	default 100000
+	depends on SAMA5_TWI3
+
+config SAMA5_TWI_FC0_FREQUENCY
+	int "TWI4 (flexcom-0) 频率"
+	default 100000
+	depends on SAMA5_FLEXCOM_TWI0
+
+config SAMA5_TWI_FC1_FREQUENCY
+	int "TWI5 (flexcom-1) 频率"
+	default 100000
+	depends on SAMA5_FLEXCOM_TWI1
+
+config SAMA5_TWI_FC2_FREQUENCY
+	int "TWI6 (flexcom-2) 频率"
+	default 100000
+	depends on SAMA5_FLEXCOM_TWI2
+
+config SAMA5_TWI_FC3_FREQUENCY
+	int "TWI7 (flexcom-3) 频率"
+	default 100000
+	depends on SAMA5_FLEXCOM_TWI3
+
+config SAMA5_TWI_FC4_FREQUENCY
+	int "TWI8 (flexcom-4) 频率"
+	default 100000
+	depends on SAMA5_FLEXCOM_TWI4
+
+
+config SAMA5_TWI_REGDEBUG
+	bool "TWI 寄存器级调试"
+	depends on DEBUG_I2C_INFO
+	default n
+	---help---
+		输出详细的寄存器级 TWI 设备调试信息。
+		非常侵入性！ 还需要 CONFIG_DEBUG_I2C_INFO。
+
+endmenu # TWI 设备驱动程序选项
+endif # SAMA5_TWI0 || SAMA5_TWI1 || SAMA5_TWI2 || SAMA5_TWI3 | SAMA5_FLEXCOM_TWI
+
+if SAMA5_SSC0 || SAMA5_SSC1
+menu "SSC 配置"
+
+config SAMA5_SSC_MAXINFLIGHT
+	int "SSC 队列大小"
+	default 16
+	---help---
+		这是可以排队的传输总数，包括 RX 和 TX，
+		在调用者需要等待之前。 此设置
+		确定将预分配的某些队列数据结构的数量。
+
+if SAMA5_SSC0
+comment "SSC0 配置"
+
+config SAMA5_SSC0_DATALEN
+	int "数据宽度 (位)"
+	default 16
+	---help---
+		数据宽度（位）。 这是一个默认值，可以通过 I2S 接口更改
+
+config SAMA5_SSC0_RX
+	bool "启用 I2C 接收器"
+	default n
+	---help---
+		启用 I2S 接收逻辑
+
+if SAMA5_SSC0_RX
+
+choice
+	prompt "接收器时钟源"
+	default SAMA5_SSC0_RX_MCKDIV
+
+config SAMA5_SSC0_RX_RKINPUT
+	bool "RK 输入"
+	---help---
+		SSC 接收器时钟是 RK 输入引脚提供的外部时钟。 采样率由外部时钟频率确定。
+
+config SAMA5_SSC0_RX_TXCLK
+	bool "发射时钟"
+	---help---
+		SSC 接收器时钟是发射时钟。 RX 采样率与 TX 采样率相同。
+
+config SAMA5_SSC0_RX_MCKDIV
+	bool "MCK/2"
+	---help---
+		SSC 接收器时钟是 MCK/2，最多可分频 4095。 需要提供所需的采样率。
+
+endchoice # 接收器时钟源
+
+if !SAMA5_SSC0_RX_RKINPUT
+choice
+	prompt "接收器输出时钟"
+	default SAMA5_SSC0_RX_RKOUTPUT_NONE
+
+config SAMA5_SSC0_RX_RKOUTPUT_NONE
+	bool "无"
+
+config SAMA5_SSC0_RX_RKOUTPUT_CONT
+	bool "连续"
+
+config SAMA5_SSC0_RX_RKOUTPUT_XFR
+	bool "仅在传输期间"
+
+endchoice # 接收器输出时钟
+endif # !SAMA5_SSC0_RX_RKINPUT
+
+config SAMA5_SSC0_RX_FSLEN
+	int "接收帧同步长度"
+	default 1
+	range 1 255
+	---help---
+		此设置确定接收帧同步信号的脉冲长度
+		以接收时钟周期为单位。
+
+config SAMA5_SSC0_RX_STTDLY
+	int "接收启动延迟长度"
+	default 0
+	range 0 255
+	---help---
+		此设置确定数据开始的脉冲长度
+		接收时钟周期。 它必须大于或等于 RX
+		帧同步长度。 零表示没有启动延迟。
+
+endif # SAMA5_SSC0_RX
+
+config SAMA5_SSC0_TX
+	bool "启用 I2S 发射器"
+	default n
+	---help---
+		启用 I2S 传输逻辑
+
+if SAMA5_SSC0_TX
+
+choice
+	prompt "发射时钟源"
+	default SAMA5_SSC0_TX_MCKDIV
+
+config SAMA5_SSC0_TX_TKINPUT
+	bool "TK 输入"
+	---help---
+		SSC 发射时钟是 TK 输入引脚提供的外部时钟。 采样率由外部时钟频率确定。
+
+config SAMA5_SSC0_TX_RXCLK
+	bool "接收时钟"
+	---help---
+		SSC 发射时钟是接收时钟。 TX 采样率与 RX 采样率相同。
+
+config SAMA5_SSC0_TX_MCKDIV
+	bool "MCK/2"
+	---help---
+		SSC 发射时钟是 MCK/2，最多可分频 4095。 需要提供所需的采样率。
+
+endchoice # 发射时钟源
+
+if !SAMA5_SSC0_TX_TKINPUT
+choice
+	prompt "发射输出时钟"
+	default SAMA5_SSC0_TX_TKOUTPUT_NONE
+
+config SAMA5_SSC0_TX_TKOUTPUT_NONE
+	bool "无"
+
+config SAMA5_SSC0_TX_TKOUTPUT_CONT
+	bool "连续"
+
+config SAMA5_SSC0_TX_TKOUTPUT_XFR
+	bool "仅在传输期间"
+
+endchoice # 接收器输出时钟
+endif # !SAMA5_SSC0_TX_TKINPUT
+
+config SAMA5_SSC0_TX_FSLEN
+	int "发射帧同步长度"
+	default 1
+	range 0 255
+	---help---
+		此设置定义发射帧同步信号的长度
+		以发射时钟周期为单位。 值为零禁用此
+		特征。 在这种情况下，TD 线由默认值驱动
+		在发射帧同步信号期间。
+
+config SAMA5_SSC0_TX_STTDLY
+	int "发射启动延迟长度"
+	default 0
+	range 0 255
+	---help---
+		此设置确定数据开始的脉冲长度
+		发射时钟周期。 它必须大于或等于 RX
+		帧同步长度。 零表示没有启动延迟。
+
+endif # SAMA5_SSC0_TX
+
+config SAMA5_SSC0_MCKDIV_SAMPLERATE
+	int "采样率"
+	default 48000
+	depends on SAMA5_SSC0_RX_MCKDIV || SAMA5_SSC0_TX_MCKDIV
+	---help---
+		如果接收器或发射器时钟由 MCK/2 分频提供
+		下，则必须提供采样率。 比特率将是
+		采样率和数据宽度的乘积。 SSC 驱动程序将确定最佳
+		分频器以获得该比特率（最多 4095）。 如果比特率可以实现
+		通过分频 MCK/2，将发生编译时错误。
+
+config SAMA5_SSC0_LOOPBACK
+	bool "环回模式"
+	default n
+	depends on SAMA5_SSC0_TX && SAMA5_SSC0_RX
+	---help---
+		如果同时启用接收器和发射器，则 SSC 可以
+		配置为环回模式。 此设置选择 SSC 环回
+		并将导致在 SSC_RFMR 寄存器中设置 LOOP 位。 在
+		这种情况下，RD 连接到 TD，RF 连接到 TF 和 RK
+		连接到 TK。
+
+endif # SAMA5_SSC0
+
+if SAMA5_SSC1
+comment "SSC1 配置"
+
+config SAMA5_SSC1_DATALEN
+	int "数据宽度 (位)"
+	default 16
+	---help---
+		数据宽度（位）。 这是一个默认值，可以通过 I2S 接口更改
+
+config SAMA5_SSC1_RX
+	bool "启用 I2S 接收器"
+	default n
+	---help---
+		启用 I2S 接收逻辑
+
+if SAMA5_SSC1_RX
+
+choice
+	prompt "接收器时钟源"
+	default SAMA5_SSC1_RX_MCKDIV
+
+config SAMA5_SSC1_RX_RKINPUT
+	bool "RK 输入"
+	---help---
+		SSC 接收器时钟是 RK 输入引脚提供的外部时钟。 采样率由外部时钟频率确定。
+
+config SAMA5_SSC1_RX_TXCLK
+	bool "发射时钟"
+	---help---
+		SSC 接收器时钟是发射时钟。 RX 采样率与 TX 采样率相同。
+
+config SAMA5_SSC1_RX_MCKDIV
+	bool "MCK/2"
+	---help---
+		SSC 接收器时钟是 MCK/2，最多可分频 4095。 需要提供所需的采样率。
+
+endchoice # 接收器时钟源
+
+if !SAMA5_SSC1_RX_RKINPUT
+choice
+	prompt "接收器输出时钟"
+	default SAMA5_SSC1_RX_RKOUTPUT_NONE
+
+config SAMA5_SSC1_RX_RKOUTPUT_NONE
+	bool "无"
+
+config SAMA5_SSC1_RX_RKOUTPUT_CONT
+	bool "连续"
+
+config SAMA5_SSC1_RX_RKOUTPUT_XFR
+	bool "仅在传输期间"
+
+endchoice # 接收器输出时钟
+endif # !SAMA5_SSC1_RX_RKINPUT
+
+config SAMA5_SSC1_RX_FSLEN
+	int "接收帧同步长度"
+	default 1
+	range 1 255
+	---help---
+		此设置确定接收帧同步信号的脉冲长度
+		以接收时钟周期为单位。
+
+config SAMA5_SSC1_RX_STTDLY
+	int "接收启动延迟长度"
+	default 0
+	range 0 255
+	---help---
+		此设置确定数据开始的脉冲长度
+		接收时钟周期。 它必须大于或等于 RX
+		帧同步长度。 零表示没有启动延迟。
+
+endif # SAMA5_SSC1_RX
+
+config SAMA5_SSC1_TX
+	bool "启用 I2S 发射器"
+	default n
+	---help---
+		启用 I2S 传输逻辑
+
+if SAMA5_SSC1_TX
+
+choice
+	prompt "发射时钟源"
+	default SAMA5_SSC1_TX_MCKDIV
+
+config SAMA5_SSC1_TX_TKINPUT
+	bool "TK 输入"
+	---help---
+		SSC 发射时钟是 TK 输入引脚提供的外部时钟。 采样率由外部时钟频率确定。
+
+config SAMA5_SSC1_TX_RXCLK
+	bool "接收时钟"
+	---help---
+		SSC 发射时钟是接收时钟。 TX 采样率与 RX 采样率相同。
+
+config SAMA5_SSC1_TX_MCKDIV
+	bool "MCK/2"
+	---help---
+		SSC 发射时钟是 MCK/2，最多可分频 4095。 需要提供所需的采样率。
+
+endchoice # 发射时钟源
+
+if !SAMA5_SSC1_TX_TKINPUT
+choice
+	prompt "发射输出时钟"
+	default SAMA5_SSC1_TX_TKOUTPUT_NONE
+
+config SAMA5_SSC1_TX_TKOUTPUT_NONE
+	bool "无"
+
+config SAMA5_SSC1_TX_TKOUTPUT_CONT
+	bool "连续"
+
+config SAMA5_SSC1_TX_TKOUTPUT_XFR
+	bool "仅在传输期间"
+
+endchoice # 接收器输出时钟
+endif # !SAMA5_SSC1_TX_TKINPUT
+
+config SAMA5_SSC1_TX_FSLEN
+	int "接收帧同步长度"
+	default 1
+	range 0 255
+	---help---
+		此设置定义发射帧同步信号的长度
+		以发射时钟周期为单位。 值为零禁用此
+		特征。 在这种情况下，TD 线由默认值驱动
+		在发射帧同步信号期间。
+
+config SAMA5_SSC1_TX_STTDLY
+	int "发射启动延迟长度"
+	default 0
+	range 0 255
+	---help---
+		此设置确定数据开始的脉冲长度
+		发射时钟周期。 它必须大于或等于 RX
+		帧同步长度。 零表示没有启动延迟。
+
+endif # SAMA5_SSC1_TX
+
+config SAMA5_SSC1_MCKDIV_SAMPLERATE
+	int "采样率"
+	default 48000
+	depends on SAMA5_SSC1_RX_MCKDIV || SAMA5_SSC1_TX_MCKDIV
+	---help---
+		如果接收器或发射器时钟由 MCK/2 分频提供
+		下，则必须提供采样率。 比特率将是
+		采样率和数据宽度的乘积。 SSC 驱动程序将确定最佳
+		分频器以获得该比特率（最多 4095）。 如果比特率可以实现
+		通过分频 MCK/2，将发生编译时错误。
+
+config SAMA5_SSC1_LOOPBACK
+	bool "环回模式"
+	default n
+	depends on SAMA5_SSC1_TX && SAMA5_SSC1_RX
+	---help---
+		如果同时启用接收器和发射器，则 SSC 可以
+		配置为环回模式。 此设置选择 SSC 环回
+		并将导致在 SSC_RFMR 寄存器中设置 LOOP 位。 在
+		这种情况下，RD 连接到 TD，RF 连接到 TF 和 RK
+		连接到 TK。
+
+endif # SAMA5_SSC1
+
+config SAMA5_SSC_DMADEBUG
+	bool "SSC DMA 传输调试"
+	depends on DEBUG_FEATURES && DEBUG_DMA
+	default n
+	---help---
+		启用特殊调试工具分析 SSC DMA 数据传输。
+		此逻辑尽可能非侵入性： 它在数据传输的关键点采样 DMA
+		寄存器，然后在传输结束时转储所有寄存器。
+
+config SAMA5_SSC_REGDEBUG
+	bool "SSC 寄存器级调试"
+	depends on DEBUG_I2S_INFO
+	default n
+	---help---
+		输出详细的寄存器级 SSC 设备调试信息。
+		非常侵入性！ 还需要 CONFIG_DEBUG_I2S_INFO。
+
+config SAMA5_SSC_QDEBUG
+	bool "SSC 队列调试"
+	depends on DEBUG_I2S
+	default n
+	---help---
+		启用工具以调试音频缓冲区队列逻辑。
+
+config SAMA5_SSC_DUMPBUFFERS
+	bool "转储缓冲区"
+	depends on DEBUG_I2S
+	default n
+	---help---
+		启用工具以转储 TX 和 RX 缓冲区。
+
+endmenu # SSC 配置
+endif # SAMA5_SSC0 || SAMA5_SSC1
+
+if SAMA5_HSMCI0 || SAMA5_HSMCI1 || SAMA5_HSMCI2
+menu "HSMCI 设备驱动程序选项"
+
+if SAMA5_XDMAC0 || SAMA5_XDMAC1
+
+choice
+	prompt "HSMCI0 XDMAC 选择"
+	default SAMA5_HSMCI0_XDMAC0 if SAMA5_XDMAC0
+	default SAMA5_HSMCI0_XDMAC1 if !SAMA5_XDMAC0 && SAMA5_XDMAC1
+	depends on SAMA5_HSMCI0
+
+config SAMA5_HSMCI0_XDMAC0
+	bool "XDMAC0 (始终安全)"
+	depends on SAMA5_XDMAC0
+
+config SAMA5_HSMCI0_XDMAC1
+	bool "XDMAC1 (从不安全)"
+	depends on SAMA5_XDMAC1
+
+endchoice # HSMCI0 XDMAC 选择
+
+choice
+	prompt "HSMCI1 XDMAC 选择"
+	default SAMA5_HSMCI1_XDMAC0 if SAMA5_XDMAC0
+	default SAMA5_HSMCI1_XDMAC1 if !SAMA5_XDMAC0 && SAMA5_XDMAC1
+	depends on SAMA5_HSMCI1
+
+config SAMA5_HSMCI1_XDMAC0
+	bool "XDMAC0 (始终安全)"
+	depends on SAMA5_XDMAC0
+
+config SAMA5_HSMCI1_XDMAC1
+	bool "XDMAC1 (从不安全)"
+	depends on SAMA5_XDMAC1
+
+endchoice # HSMCI1 XDMAC 选择
+
+# 支持 XDMAC 的平台上没有 HSMCI2
+endif # SAMA5_XDMAC0 || SAMA5_XDMAC1
+
+config SAMA5_HSMCI_DMA
+	bool "支持 DMA 数据传输"
+	default y
+	select SDIO_DMA
+	---help---
+		支持 DMA 数据传输。
+		启用 SD 卡 DMA 数据传输。 这是边际可选的。
+		对于大多数用法，如果不使用 DMA，SD 访问将导致数据溢出。
+
+config SAMA5_HSMCI_RDPROOF
+	bool "读取保护启用"
+	default n
+	---help---
+		启用读取保护允许在读取时停止 HSMCI 时钟
+		如果内部 FIFO 已满。 这将保证数据
+		完整性，而不是带宽。
+
+config SAMA5_HSMCI_WRPROOF
+	bool "写保护启用"
+	default n
+	---help---
+		启用写保护允许在写入时停止 HSMCI 时钟
+		如果内部 FIFO 已满。 这将保证数据
+		完整性，而不是带宽。
+
+config SAMA5_HSMCI_XFRDEBUG
+	bool "HSMCI 传输调试"
+	depends on DEBUG_FS_INFO
+	default n
+	---help---
+		启用特殊调试工具分析 HSMCI 数据传输。
+		此逻辑尽可能非侵入性： 它在数据传输的关键点采样 HSMCI
+		寄存器，然后在传输结束时转储所有寄存器。
+		如果启用了 DEBUG_DMA，则还将收集 DMA 寄存器。 还需要 DEBUG_FS 和
+		CONFIG_DEBUG_INFO。
+
+config SAMA5_HSMCI_CMDDEBUG
+	bool "HSMCI 命令调试"
+	depends on DEBUG_FS_INFO
+	default n
+	---help---
+		启用特殊调试工具分析 HSMCI 命令。 这
+		逻辑尽可能非侵入性： 它在关键点采样 HSMCI 寄存器
+		数据传输，然后在传输结束时转储所有寄存器
+		在传输结束时。 如果启用了 DEBUG_DMA，则 DMA
+		寄存器也将被收集。 还需要 DEBUG_FS 和
+		CONFIG_DEBUG_INFO。
+
+config SAMA5_HSMCI_REGDEBUG
+	bool "HSMCI 寄存器级调试"
+	depends on DEBUG_MEMCARD_INFO
+	default n
+	---help---
+		输出详细的寄存器级 HSCMI 设备调试信息。
+		非常侵入性！ 还需要 CONFIG_DEBUG_MEMCARD_INFO。
+
+endmenu # HSMCI 设备驱动程序选项
+endif # SAMA5_HSMCI0 || SAMA5_HSMCI1 || SAMA5_HSMCI2
+
+if SAMA5_UDPHS
+menu "USB 高速设备控制器驱动程序 (DCD) 选项"
+
+config SAMA5_UDPHS_SCATTERGATHER
+	bool
+	default n
+	depends on EXPERIMENTAL
+	---help---
+		尚不支持分散聚集 DMA
+
+config SAMA5_UDPHS_NDTDS
+	int "UDPHS DMA 传输描述符数量"
+	default 8
+	---help---
+		DMA 传输描述符在启动时分配在池中。 这个
+		设置提供要分配的 DMA 传输描述符的数量。
+
+config SAMA5_UDPHS_PREALLOCATE
+	bool "预分配 DMA 传输描述符"
+	default y
+	---help---
+		如果选择此选项，则 DMA 传输描述符将
+		预先分配在 .bss 中。 否则，描述符将在
+		启动时使用 kmm_malloc() 分配。 如果较大的
+		内存池在启动后可用，这可能很重要。
+
+config SAMA5_UDPHS_REGDEBUG
+	bool "启用低级 UDPHS 寄存器调试"
+	default n
+	depends on DEBUG_USB_INFO
+
+endmenu # USB 高速设备控制器驱动程序 (DCD) 选项
+endif # SAMA5_UDPHS
+
+if SAMA5_UHPHS
+menu "USB 高速主控制器驱动程序 (HCD) 选项"
+
+config SAMA5_OHCI
+	bool "全速/低速 OHCI 支持"
+	default n
+	select USBHOST
+	select USBHOST_HAVE_ASYNCH
+	---help---
+		构建对 SAMA5 USB 全速开放主控制器
+		接口 (OHCI) 的支持。
+
+if SAMA5_OHCI
+config SAMA5_OHCI_NEDS
+	int "端点描述符数量"
+	default 6
+
+config SAMA5_OHCI_NTDS
+	int "传输描述符数量"
+	default 9
+
+config SAMA5_OHCI_TDBUFFERS
+	int "传输描述符缓冲区数量"
+	default 6
+
+config SAMA5_OHCI_TDBUFSIZE
+	int "一个传输描述符缓冲区的大小"
+	default 128
+	---help---
+		一个传输描述符 (TD) 缓冲区的大小（字节）。 TD
+		缓冲区大小必须是 32 位字的偶数
+
+config SAMA5_OHCI_REGDEBUG
+	bool "启用低级 OHCI 寄存器调试"
+	default n
+	depends on DEBUG_USB_INFO
+
+endif # SAMA5_OHCI
+
+config SAMA5_EHCI
+	bool "高速 EHCI 支持"
+	default n
+	select USBHOST
+	select USBHOST_HAVE_ASYNCH
+	---help---
+		构建对 SAMA5 USB 高速增强主控制器
+		接口 (EHCI) 的支持。 如果还需要低速/全速，则必须
+		还启用 OHCI 控制器。
+
+if SAMA5_EHCI
+
+config SAMA5_EHCI_NQHS
+	int "队列头 (QH) 结构数量"
+	default 4
+	---help---
+		可配置的队列头 (QH) 结构数量。 默认值是
+		每个根集线器端口一个加上一个用于 EP0 (4)。
+
+config SAMA5_EHCI_NQTDS
+	int "队列元素传输描述符 (qTDs) 数量"
+	default 6
+	---help---
+		可配置的队列元素传输描述符 (qTDs) 数量。
+		默认值是每个根集线器一个加上 EP0 的三个 (6)。
+
+config SAMA5_EHCI_BUFSIZE
+	int "一个请求/描述符缓冲区的大小"
+	default 128
+	---help---
+		一个请求/描述符缓冲区的大小（字节）。 TD 缓冲
+		大小必须是 32 位字的偶数，并且必须足够大以处理
+		通过 SETUP 请求进行的最大传输。
+
+config SAMA5_EHCI_PREALLOCATE
+	bool "预分配描述符池"
+	default y
+	---help---
+		选择此选项以在 .bss 中预分配 EHCI 队列和描述符
+		结构池。 否则，这些池将使用 kmm_memalign() 动态分配。
+
+config SAMA5_EHCI_REGDEBUG
+	bool "启用低级 EHCI 寄存器调试"
+	default n
+	depends on DEBUG_USB_INFO
+
+endif # SAMA5_EHCI
+
+if SAMA5_OHCI || SAMA5_EHCI
+
+config SAMA5_UHPHS_RHPORT1
+	bool "使用端口 A"
+	default y
+	depends on !SAMA5_UDPHS || SAMA5_USB_DRP
+
+config SAMA5_UHPHS_RHPORT2
+	bool "使用端口 B"
+	default y
+
+config SAMA5_UHPHS_RHPORT3
+	bool "使用端口 C"
+	default y
+
+endif # SAMA5_OHCI || SAMA5_EHCI
+
+endmenu # USB 高速主控制器驱动程序 (HCD) 选项
+endif # SAMA5_UHPHS
+
+if SAMA5_ADC
+menu "ADC 配置"
+
+config SAMA5_ADC_HAVE_CHAN
+	bool
+	default n
+
+menu "ADC 通道选择"
+
+config SAMA5_ADC_CHAN0
+	bool "通道 0"
+	default n
+	depends on !SAMA5_TSD
+	select SAMA5_ADC_HAVE_CHAN
+	---help---
+		启用 ADC 通道 0 上的 ADC 采样
+
+config SAMA5_ADC_CHAN1
+	bool "通道 1"
+	default n
+	depends on !SAMA5_TSD
+	select SAMA5_ADC_HAVE_CHAN
+	---help---
+		启用 ADC 通道 1 上的 ADC 采样
+
+config SAMA5_ADC_CHAN2
+	bool "通道 2"
+	default n
+	depends on !SAMA5_TSD
+	select SAMA5_ADC_HAVE_CHAN
+	---help---
+		启用 ADC 通道 2 上的 ADC 采样
+
+config SAMA5_ADC_CHAN3
+	bool "通道 3"
+	default n
+	depends on !SAMA5_TSD
+	select SAMA5_ADC_HAVE_CHAN
+	---help---
+		启用 ADC 通道 3 上的 ADC 采样
+
+config SAMA5_ADC_CHAN4
+	bool "通道 4"
+	default n
+	depends on !SAMA5_TSD || !SAMA5_TSD_5WIRE
+	select SAMA5_ADC_HAVE_CHAN
+	---help---
+		启用 ADC 通道 4 上的 ADC 采样
+
+config SAMA5_ADC_CHAN5
+	bool "通道 5"
+	default n
+	select SAMA5_ADC_HAVE_CHAN
+	---help---
+		启用 ADC 通道 5 上的 ADC 采样
+
+config SAMA5_ADC_CHAN6
+	bool "通道 6"
+	default n
+	select SAMA5_ADC_HAVE_CHAN
+	---help---
+		启用 ADC 通道 6 上的 ADC 采样
+
+config SAMA5_ADC_CHAN7
+	bool "通道 7"
+	default n
+	select SAMA5_ADC_HAVE_CHAN
+	---help---
+		启用 ADC 通道 7 上的 ADC 采样
+
+config SAMA5_ADC_CHAN8
+	bool "通道 8"
+	default n
+	select SAMA5_ADC_HAVE_CHAN
+	---help---
+		启用 ADC 通道 8 上的 ADC 采样
+
+config SAMA5_ADC_CHAN9
+	bool "通道 9"
+	default n
+	select SAMA5_ADC_HAVE_CHAN
+	---help---
+		启用 ADC 通道 9 上的 ADC 采样
+
+config SAMA5_ADC_CHAN10
+	bool "通道 10"
+	default n
+	select SAMA5_ADC_HAVE_CHAN
+	---help---
+		启用 ADC 通道 10 上的 ADC 采样
+
+config SAMA5_ADC_CHAN11
+	bool "通道 11"
+	default n
+	select SAMA5_ADC_HAVE_CHAN
+	---help---
+		启用 ADC 通道 11 上的 ADC 采样
+
+endmenu # ADC 通道选择
+
+if SAMA5_ADC_HAVE_CHAN
+
+config SAMA5_ADC_DMA
+	bool "DMA 支持"
+	default n
+	depends on SAMA5_DMAC1 || SAMA5_XDMAC0 || SAMA5_XDMAC1
+	---help---
+		启用转换数据的 DMA 传输。 此选项仅在启用多个 DMA 通道时有用。 最终结果是每个转换序列将有一个 DMA 中断，而不是每个转换一个中断。
+
+config SAMA5_ADC_DMASAMPLES
+	int "DMA 样本数量"
+	default 2
+	depends on SAMA5_ADC_DMA
+	---help---
+		如果启用了 DMA，则此选项将指定在 DMA 完成之前要收集的样本数量。 这实际上是触发次数； 收集的样本数量将是此值乘以启用的通道数量。 您还应该启用
+		如果要 DMA 多个通道，请使用排序器。
+
+		值为“1”将 DMA 一组样本。 那是不建议的。
+		在这种情况下，处理和数据传输开销将大于禁用 DMA 时的开销。 应选择 2 或更多的值。
+
+		DMA 逻辑使用乒乓缓冲区，因此总缓冲需求将是
+
+			2 缓冲区 * ADC 通道数 * SAMA5_ADC_DMASAMPLES * sizeof(uint16_t)
+
+		例如，如果您有 8 个 ADC 通道和 8 个触发器
+		传输，则总 DMA 缓冲需求将是：
+
+			2 * 8 * 8 * 2 = 256 字节。
+
+config SAMA5_ADC_AUTOCALIB
+	bool "ADC 自动校准"
+	depends on ARCH_CHIP_SAMA5D3
+	default n
+	---help---
+		在 ADC 初始化序列期间执行 ADC 自动校准
+
+config SAMA5_ADC_SEQUENCER
+	bool "ADC 排序器"
+	default n
+	---help---
+		启用排序器执行 ADC 转换。 如果你
+		启用多个 ADC 通道。
+
+config SAMA5_ADC_ANARCH
+	bool "模拟变化"
+	default n
+	---help---
+		此选项允许您为每个通道选择不同的增益、偏移和单端
+		与差分模式，具体取决于 ARCH。
+
+if SAMA5_ADC_ANARCH
+
+menu "通道增益"
+	depends on ARCH_CHIP_SAMA5D
+
+config SAMA5_ADC_GAIN0
+	int "通道 0 增益"
+	default 1
+	depends on SAMA5_ADC_CHAN0
+	range 0 3
+	---help---
+		有效增益设置为 {0, 1, 2, 3}，可以解释为
+		如果通道配置为单端模式，则为 {1, 1, 2, 4} 或
+		如果通道配置为差分模式，则为 {0.5, 1, 2, 2}。
+
+config SAMA5_ADC_GAIN1
+	int "通道 1 增益"
+	default 1
+	depends on SAMA5_ADC_CHAN1
+	range 0 3
+	---help---
+		有效增益设置为 {0, 1, 2, 3}，可以解释为
+		如果通道配置为单端模式，则为 {1, 1, 2, 4} 或
+		如果通道配置为差分模式，则为 {0.5, 1, 2, 2}。
+
+config SAMA5_ADC_GAIN2
+	int "通道 2 增益"
+	default 1
+	depends on SAMA5_ADC_CHAN2
+	range 0 3
+	---help---
+		有效增益设置为 {0, 1, 2, 3}，可以解释为
+		如果通道配置为单端模式，则为 {1, 1, 2, 4} 或
+		如果通道配置为差分模式，则为 {0.5, 1, 2, 2}。
+
+config SAMA5_ADC_GAIN3
+	int "通道 3 增益"
+	default 1
+	depends on SAMA5_ADC_CHAN3
+	range 0 3
+	---help---
+		有效增益设置为 {0, 1, 2, 3}，可以解释为
+		如果通道配置为单端模式，则为 {1, 1, 2, 4} 或
+		如果通道配置为差分模式，则为 {0.5, 1, 2, 2}。
+
+config SAMA5_ADC_GAIN4
+	int "通道 4 增益"
+	default 1
+	depends on SAMA5_ADC_CHAN4
+	range 0 3
+	---help---
+		有效增益设置为 {0, 1, 2, 3}，可以解释为
+		如果通道配置为单端模式，则为 {1, 1, 2, 4} 或
+		如果通道配置为差分模式，则为 {0.5, 1, 2, 2}。
+
+config SAMA5_ADC_GAIN5
+	int "通道 5 增益"
+	default 1
+	depends on SAMA5_ADC_CHAN5
+	range 0 3
+	---help---
+		有效增益设置为 {0, 1, 2, 3}，可以解释为
+		如果通道配置为单端模式，则为 {1, 1, 2, 4} 或
+		如果通道配置为差分模式，则为 {0.5, 1, 2, 2}。
+
+config SAMA5_ADC_GAIN6
+	int "通道 6 增益"
+	default 1
+	depends on SAMA5_ADC_CHAN6
+	range 0 3
+	---help---
+		有效增益设置为 {0, 1, 2, 3}，可以解释为
+		如果通道配置为单端模式，则为 {1, 1, 2, 4} 或
+		如果通道配置为差分模式，则为 {0.5, 1, 2, 2}。
+
+config SAMA5_ADC_GAIN7
+	int "通道 7 增益"
+	default 1
+	depends on SAMA5_ADC_CHAN7
+	range 0 3
+	---help---
+		有效增益设置为 {0, 1, 2, 3}，可以解释为
+		如果通道配置为单端模式，则为 {1, 1, 2, 4} 或
+		如果通道配置为差分模式，则为 {0.5, 1, 2, 2}。
+
+config SAMA5_ADC_GAIN8
+	int "通道 8 增益"
+	default 1
+	depends on SAMA5_ADC_CHAN8
+	range 0 3
+	---help---
+		有效增益设置为 {0, 1, 2, 3}，可以解释为
+		如果通道配置为单端模式，则为 {1, 1, 2, 4} 或
+		如果通道配置为差分模式，则为 {0.5, 1, 2, 2}。
+
+config SAMA5_ADC_GAIN9
+	int "通道 9 增益"
+	default 1
+	depends on SAMA5_ADC_CHAN9
+	range 0 3
+	---help---
+		有效增益设置为 {0, 1, 2, 3}，可以解释为
+		如果通道配置为单端模式，则为 {1, 1, 2, 4} 或
+		如果通道配置为差分模式，则为 {0.5, 1, 2, 2}。
+
+config SAMA5_ADC_GAIN10
+	int "通道 10 增益"
+	default 1
+	depends on SAMA5_ADC_CHAN10
+	range 0 3
+	---help---
+		有效增益设置为 {0, 1, 2, 3}，可以解释为
+		如果通道配置为单端模式，则为 {1, 1, 2, 4} 或
+		如果通道配置为差分模式，则为 {0.5, 1, 2, 2}。
+
+config SAMA5_ADC_GAIN11
+	int "通道 11 增益"
+	default 1
+	depends on SAMA5_ADC_CHAN11
+	range 0 3
+	---help---
+		有效增益设置为 {0, 1, 2, 3}，可以解释为
+		如果通道配置为单端模式，则为 {1, 1, 2, 4} 或
+		如果通道配置为差分模式，则为 {0.5, 1, 2, 2}。
+
+endmenu # 通道增益
+
+menu "通道偏移"
+	depends on ARCH_CHIP_SAMA5D3
+
+config SAMA5_ADC_OFFSET0
+	bool "通道 0 偏移"
+	default n
+	depends on SAMA5_ADC_CHAN0
+	---help---
+		在增益
+		缩放之前，将通道 0 模拟信号居中在 Vrefin/2 上。
+
+config SAMA5_ADC_OFFSET1
+	bool "通道 1 偏移"
+	default n
+	depends on SAMA5_ADC_CHAN1
+	---help---
+		在增益
+		缩放之前，将通道 1 模拟信号居中在 Vrefin/2 上。
+
+config SAMA5_ADC_OFFSET2
+	bool "通道 2 偏移"
+	default n
+	depends on SAMA5_ADC_CHAN2
+	---help---
+		在增益
+		缩放之前，将通道 2 模拟信号居中在 Vrefin/2 上。
+
+config SAMA5_ADC_OFFSET3
+	bool "通道 3 偏移"
+	default n
+	depends on SAMA5_ADC_CHAN3
+	---help---
+		在增益
+		缩放之前，将通道 3 模拟信号居中在 Vrefin/2 上。
+
+config SAMA5_ADC_OFFSET4
+	bool "通道 4 偏移"
+	default n
+	depends on SAMA5_ADC_CHAN4
+	---help---
+		在增益
+		缩放之前，将通道 4 模拟信号居中在 Vrefin/2 上。
+
+config SAMA5_ADC_OFFSET5
+	bool "通道 5 偏移"
+	default n
+	depends on SAMA5_ADC_CHAN5
+	---help---
+		在增益
+		缩放之前，将通道 5 模拟信号居中在 Vrefin/2 上。
+
+config SAMA5_ADC_OFFSET6
+	bool "通道 6 偏移"
+	default n
+	depends on SAMA5_ADC_CHAN6
+	---help---
+		在增益
+		缩放之前，将通道 6 模拟信号居中在 Vrefin/2 上。
+
+config SAMA5_ADC_OFFSET7
+	bool "通道 7 偏移"
+	default n
+	depends on SAMA5_ADC_CHAN7
+	---help---
+		在增益
+		缩放之前，将通道 7 模拟信号居中在 Vrefin/2 上。
+
+config SAMA5_ADC_OFFSET8
+	bool "通道 8 偏移"
+	default n
+	depends on SAMA5_ADC_CHAN8
+	---help---
+		在增益
+		缩放之前，将通道 8 模拟信号居中在 Vrefin/2 上。
+
+config SAMA5_ADC_OFFSET9
+	bool "通道 9 偏移"
+	default n
+	depends on SAMA5_ADC_CHAN9
+	---help---
+		在增益
+		缩放之前，将通道 9 模拟信号居中在 Vrefin/2 上。
+
+config SAMA5_ADC_OFFSET10
+	bool "通道 10 偏移"
+	default n
+	depends on SAMA5_ADC_CHAN10
+	---help---
+		在增益
+		缩放之前，将通道 10 模拟信号居中在 Vrefin/2 上。
+
+config SAMA5_ADC_OFFSET11
+	bool "通道 11 偏移"
+	default n
+	depends on SAMA5_ADC_CHAN11
+	---help---
+		在增益
+		缩放之前，将通道 11 模拟信号居中在 Vrefin/2 上。
+
+endmenu # 通道偏移
+
+menu "通道差分模式"
+	depends on ARCH_CHIP_SAMA5D2 || ARCH_CHIP_SAMA5D3
+
+config SAMA5_ADC_DIFFMODE0
+	bool "通道 0 差分模式"
+	default n
+	depends on SAMA5_ADC_CHAN0
+	---help---
+		选择 ADC 通道 0 的差分（与单端模式相对）
+
+config SAMA5_ADC_DIFFMODE1
+	bool "通道 1 差分模式"
+	default n
+	depends on SAMA5_ADC_CHAN1
+	---help---
+		选择 ADC 通道 1 的差分（与单端模式相对）
+
+config SAMA5_ADC_DIFFMODE2
+	bool "通道 2 差分模式"
+	default n
+	depends on SAMA5_ADC_CHAN2
+	---help---
+		选择 ADC 通道 2 的差分（与单端模式相对）
+
+config SAMA5_ADC_DIFFMODE3
+	bool "通道 3 差分模式"
+	default n
+	depends on SAMA5_ADC_CHAN3
+	---help---
+		选择 ADC 通道 3 的差分（与单端模式相对）
+
+config SAMA5_ADC_DIFFMODE4
+	bool "通道 4 差分模式"
+	default n
+	depends on SAMA5_ADC_CHAN4
+	---help---
+		选择 ADC 通道 4 的差分（与单端模式相对）
+
+config SAMA5_ADC_DIFFMODE5
+	bool "通道 5 差分模式"
+	default n
+	depends on SAMA5_ADC_CHAN5
+	---help---
+		选择 ADC 通道 5 的差分（与单端模式相对）
+
+config SAMA5_ADC_DIFFMODE6
+	bool "通道 6 差分模式"
+	default n
+	depends on SAMA5_ADC_CHAN6
+	---help---
+		选择 ADC 通道 6 的差分（与单端模式相对）
+
+config SAMA5_ADC_DIFFMODE7
+	bool "通道 7 差分模式"
+	default n
+	depends on SAMA5_ADC_CHAN7
+	---help---
+		选择 ADC 通道 7 的差分（与单端模式相对）
+
+config SAMA5_ADC_DIFFMODE8
+	bool "通道 8 差分模式"
+	default n
+	depends on SAMA5_ADC_CHAN8
+	---help---
+		选择 ADC 通道 8 的差分（与单端模式相对）
+
+config SAMA5_ADC_DIFFMODE9
+	bool "通道 9 差分模式"
+	default n
+	depends on SAMA5_ADC_CHAN9
+	---help---
+		选择 ADC 通道 9 的差分（与单端模式相对）
+
+config SAMA5_ADC_DIFFMODE10
+	bool "通道 10 差分模式"
+	default n
+	depends on SAMA5_ADC_CHAN10
+	---help---
+		选择 ADC 通道 10 的差分（与单端模式相对）
+
+config SAMA5_ADC_DIFFMODE11
+	bool "通道 11 差分模式"
+	default n
+	depends on SAMA5_ADC_CHAN11
+	---help---
+		选择 ADC 通道 11 的差分（与单端模式相对）
+
+endmenu # 差分模式
+endif # SAMA5_ADC_ANARCH
+
+if !SAMA5_ADC_ANARCH
+
+config SAMA5_ADC_GAIN
+	int "模拟增益"
+	default 1
+	depends on ARCH_CHIP_SAMA5D3
+	range 0 3
+	---help---
+		有效增益设置为 {0, 1, 2, 3}，可以解释为
+		如果通道配置为单端模式，则为 {1, 1, 2, 4} 或
+		如果通道配置为差分模式，则为 {0.5, 1, 2, 2}。 适用于所有通道。
+
+config SAMA5_ADC_OFFSET
+	bool "偏移"
+	default n
+	depends on ARCH_CHIP_SAMA5D3
+	---help---
+		在增益
+		缩放之前，将模拟信号居中在 Vrefin/2 上。
+
+config SAMA5_ADC_DIFFMODE
+	bool "差分模式"
+	default n
+	---help---
+		选择所有通道的差分（与单端模式相对）。
+
+endif # !SAMA5_ADC_ANARCH
+
+menu "ADC 触发选择"
+
+choice
+	prompt "ADC 触发模式"
+	default SAMA5_ADC_SWTRIG
+	---help---
+		选择将触发 A-to-D 转换序列的事件。
+
+config SAMA5_ADC_SWTRIG
+	bool "软件触发"
+	---help---
+		A-to-D 转换仅由软件通过 ioctl() 启动
+
+config SAMA5_ADC_PERIODIC_TRIG
+	bool "周期性触发"
+	---help---
+		A-to-D 转换周期性触发
+
+config SAMA5_ADC_CONTINUOUS_TRIG
+	bool "连续触发"
+	---help---
+		A-to-D 转换是连续的
+
+config SAMA5_ADC_ADTRG
+	bool "通过 ADTRG 引脚的外部触发"
+	---help---
+		A-to-D 转换由 ADTRG 引脚上的事件启动。
+
+config SAMA5_ADC_TIOATRIG
+	bool "TC0 输出 A 触发"
+	depends on SAMA5_TC0
+	---help---
+		A-to-D 转换由一个
+		定时器/计数器 0 通道的 A 输出。
+
+config SAMA5_ADC_PWMTRIG
+	bool "PWM 事件触发"
+	depends on SAMA5_PWM
+	---help---
+		A-to-D 转换由 PWM 事件线触发
+
+config SAMA5_ADC_RTCOUT
+	bool "RTC 输出触发"
+	depends on SAMA5_RTC
+	depends on ARCH_CHIP_SAMA5D2
+	---help---
+		A-to-D 转换由 RTC 输出触发
+
+endchoice # 触发模式
+
+if SAMA5_ADC_PWMTRIG
+
+choice
+	prompt "PWM 事件线选择"
+	default SAMA5_ADC_PWM_TRIG_LINE0
+
+config SAMA5_ADC_PWM_TRIG_LINE0
+	bool "PWM 事件线 0"
+	---help---
+		触发 A-to-D 转换的 PWM 事件线 0
+
+config SAMA5_ADC_PWM_TRIG_LINE1
+	bool "PWM 事件线 1"
+	---help---
+		触发 A-to-D 转换的 PWM 事件线 1
+
+endchoice # PWM 事件线选择
+endif # SAMA5_ADC_PWMTRIG
+
+if SAMA5_ADC_ADTRG || SAMA5_ADC_TIOATRIG || SAMA5_ADC_PWMTRIG || SAMA5_ADC_RTCOUT
+
+choice
+	prompt "ADTRG 边缘"
+	default SAMA5_ADC_ADTRG_BOTH
+
+config SAMA5_ADC_ADTRG_RISING
+	bool "上升沿"
+	---help---
+		在 ADTRG 信号的上升沿触发 A-to-D 转换。
+
+config SAMA5_ADC_ADTRG_FALLING
+	bool "下降沿"
+	---help---
+		在 ADTRG 信号的下降沿触发 A-to-D 转换。
+
+config SAMA5_ADC_ADTRG_BOTH
+	bool "两个边缘"
+	---help---
+		在 ADTRG 信号的两个边缘触发 A-to-D 转换
+
+endchoice # ADTRG 边缘
+endif # SAMA5_ADC_ADTRG
+
+if SAMA5_ADC_TIOATRIG
+
+config SAMA5_ADC_TIOAFREQ
+	int "ADC 采样频率"
+	default 1
+	---help---
+		此设置提供定时器驱动 ADC 的速率
+		采样。
+
+choice
+	prompt "TC0 通道"
+	default SAMA5_ADC_TIOA0TRIG
+
+config SAMA5_ADC_TIOA0TRIG
+	bool "TC0 通道 0 输出 A"
+	select SAMA5_TC0_TIOA0
+	---help---
+		A-to-D 转换由 TC0 通道 0 输出 A 信号触发。
+		必须独立启用此输出
+		定时器/计数器驱动程序配置才能工作。
+
+config SAMA5_ADC_TIOA1TRIG
+	bool "TC0 通道 1 输出 A"
+	select SAMA5_TC0_TIOA1
+	---help---
+		A-to-D 转换由 TC0 通道 1 输出 A 信号触发。
+		必须独立启用此输出
+		定时器/计数器驱动程序配置才能工作。
+
+config SAMA5_ADC_TIOA2TRIG
+	bool "TC0 通道 2 输出 A"
+	select SAMA5_TC0_TIOA2
+	---help---
+		A-to-D 转换由 TC0 通道 2 输出 A 信号触发。
+		必须独立启用此输出
+		定时器/计数器驱动程序配置才能工作。
+
+endchoice # TC0 通道
+
+choice
+	prompt "TIOAx 边缘"
+	default SAMA5_ADC_TIOA_BOTH
+	depends on SAMA5_ADC_TIOATRIG
+
+config SAMA5_ADC_TIOA_RISING
+	bool "上升沿"
+	---help---
+		在 TIOAx 信号的上升沿触发 A-to-D 转换。
+
+config SAMA5_ADC_TIOA_FALLING
+	bool "下降沿"
+	---help---
+		在 TIOAx 信号的下降沿触发 A-to-D 转换。
+
+config SAMA5_ADC_TIOA_BOTH
+	bool "两个边缘"
+	---help---
+		在 TIOAx 信号的两个边缘触发 A-to-D 转换
+
+endchoice # ADTRG 边缘
+endif # SAMA5_ADC_TIOATRIG
+
+if SAMA5_ADC_PERIODIC_TRIG
+
+config SAMA5_ADC_TRIGGER_PERIOD
+	int "ADC 周期性触发率，微秒"
+	default 50000
+	---help---
+		此设置确定周期性采样触发率（微秒）。
+
+endif # SAMA5_ADC_TRIGGER_PERIOD
+
+endmenu # ADC 触发选择
+endif # SAMA5_ADC_HAVE_CHAN
+
+config SAMA5_ADC_REGDEBUG
+	bool "启用寄存器级 ADC/触摸屏调试"
+	default n
+	depends on DEBUG_ANALOG_INFO
+	---help---
+		启用非常低级别的寄存器调试输出。
+
+endmenu # ADC 配置
+
+menu "触摸屏配置"
+
+config SAMA5_TSD
+	bool "触摸屏支持"
+	default n
+#	depends on !SAMA5_ADC_HAVE_CHAN || EXPERIMENTAL
+	select INPUT
+	---help---
+		将 ADC 配置为支持触摸屏
+
+if SAMA5_TSD
+
+choice
+	prompt "触摸屏接口"
+	default SAMA5_TSD_4WIRE
+	---help---
+		选择与触摸屏的物理接口类型
+
+config SAMA5_TSD_4WIRE
+	bool "4 线接口（带压力）"
+
+config SAMA5_TSD_4WIRENPM
+	bool "4 线接口（无压力）"
+
+config SAMA5_TSD_5WIRE
+	bool "5 线接口"
+
+endchoice # 触摸屏接口
+
+config SAMA5_TSD_SWAPXY
+	bool "交换 X/Y"
+	default n
+	---help---
+		反转 X 和 Y 的含义以处理不同的 LCD 方向。
+
+config SAMA5_TSD_THRESHX
+	int "X 阈值"
+	default 12
+	---help---
+		仅当 X 或 Y 数据
+		超过这些阈值时才会报告新触摸位置。 这减少了数据速率，但会损失一些
+		拖动精度。 对于 12 位值，原始范围为
+		0-4095。 因此，例如，如果您的显示器是 320x240，则 THRESHX=13
+		和 THRESHY=17 将对应于一个像素。 默认值：12
+
+config SAMA5_TSD_THRESHY
+	int "Y 阈值"
+	default 12
+	---help---
+		仅当 X 或 Y 数据
+		超过这些阈值时才会报告新触摸位置。 这减少了数据速率，但会损失一些
+		拖动精度。 对于 12 位值，原始范围为
+		0-4095。 因此，例如，如果您的显示器是 320x240，则 THRESHX=13
+		和 THRESHY=17 将对应于一个像素。 默认值：12
+
+config SAMA_TSD_RXP
+	int "X 面板电阻"
+	default 6
+	depends on SAMA5_TSD_4WIRE
+	---help---
+		测量施加到触摸屏的压力 (Rp) 的方法是
+		基于已知的 X 面板电阻 (Rxp)。
+
+config SAMA5_TSD_NPOLLWAITERS
+	int "轮询等待者数量"
+	default 4
+	---help---
+		可以等待 poll() 的最大线程数
+
+config SAMA5_TSD_AUTOCALIB
+	bool "TSD 自动校准"
+	default y
+	---help---
+		在 TSD 初始化序列期间执行 TSD 自动校准
+
+endif # SAMA5_TSD
+endmenu # 触摸屏配置
+endif # SAMA5_ADC
+
+if SAMA5_HAVE_TC
+menu "定时器/计数器配置"
+
+if SAMA5_TC0
+
+config SAMA5_TC0_CLK0
+	bool "启用 TC0 通道 0 时钟输入引脚"
+	default n
+
+config SAMA5_TC0_TIOA0
+	bool "启用 TC0 通道 0 输出 A"
+	default n
+
+config SAMA5_TC0_TIOB0
+	bool "启用 TC0 通道 0 输出 B"
+	default n
+
+config SAMA5_TC0_CLK1
+	bool "启用 TC0 通道 1 时钟输入引脚"
+	default n
+
+config SAMA5_TC0_TIOA1
+	bool "启用 TC0 通道 1 输出 A"
+	default n
+
+config SAMA5_TC0_TIOB1
+	bool "启用 TC0 通道 1 输出 B"
+	default n
+
+config SAMA5_TC0_CLK2
+	bool "启用 TC0 通道 2 时钟输入引脚"
+	default n
+
+config SAMA5_TC0_TIOA2
+	bool "启用 TC0 通道 2 输出 A"
+	default n
+
+config SAMA5_TC0_TIOB2
+	bool "启用 TC0 通道 2 输出 B"
+	default n
+
+endif # SAMA5_TC0
+
+if SAMA5_TC1
+
+config SAMA5_TC1_CLK3
+	bool "启用 TC1 通道 3 时钟输入引脚"
+	default n
+
+config SAMA5_TC1_TIOA3
+	bool "启用 TC1 通道 3 输出 A"
+	default n
+
+config SAMA5_TC1_TIOB3
+	bool "启用 TC1 通道 3 输出 B"
+	default n
+
+config SAMA5_TC1_CLK4
+	bool "启用 TC1 通道 4 时钟输入引脚"
+	default n
+
+config SAMA5_TC1_TIOA4
+	bool "启用 TC1 通道 4 输出 A"
+	default n
+
+config SAMA5_TC1_TIOB4
+	bool "启用 TC1 通道 4 输出 B"
+	default n
+
+config SAMA5_TC1_CLK5
+	bool "启用 TC1 通道 5 时钟输入引脚"
+	default n
+
+config SAMA5_TC1_TIOA5
+	bool "启用 TC1 通道 5 输出 A"
+	default n
+
+config SAMA5_TC1_TIOB5
+	bool "启用 TC1 通道 5 输出 B"
+	default n
+
+endif # SAMA5_TC1
+
+if SAMA5_TC2
+
+config SAMA5_TC2_CLK6
+	bool "启用 TC2 通道 6 时钟输入引脚"
+	default n
+
+config SAMA5_TC2_TIOA6
+	bool "启用 TC2 通道 6 输出 A"
+	default n
+
+config SAMA5_TC2_TIOB6
+	bool "启用 TC2 通道 6 输出 B"
+	default n
+
+config SAMA5_TC2_CLK7
+	bool "启用 TC2 通道 7 时钟输入引脚"
+	default n
+
+config SAMA5_TC2_TIOA7
+	bool "启用 TC2 通道 7 输出 A"
+	default n
+
+config SAMA5_TC2_TIOB7
+	bool "启用 TC2 通道 7 输出 B"
+	default n
+
+config SAMA5_TC2_CLK8
+	bool "启用 TC2 通道 8 时钟输入引脚"
+	default n
+
+config SAMA5_TC2_TIOA8
+	bool "启用 TC2 通道 8 输出 A"
+	default n
+
+config SAMA5_TC2_TIOB8
+	bool "启用 TC2 通道 8 输出 B"
+	default n
+
+endif # SAMA5_TC2
+
+config SAMA5_ONESHOT
+	bool "TC 单次包装器"
+	default SCHED_TICKLESS
+	---help---
+		启用围绕低级定时器/计数器功能的包装器以
+		支持单次计时器。
+
+config SAMA5_FREERUN
+	bool "TC 自由运行包装器"
+	default SCHED_TICKLESS
+	---help---
+		启用围绕低级定时器/计数器功能的包装器以
+		支持自由运行计时器。
+
+if SCHED_TICKLESS
+
+config SAMA5_TICKLESS_ONESHOT
+	int "无滴答单次计时器通道"
+	default 0
+	range 0 8
+	---help---
+		如果启用了无滴答操作系统功能，则必须分配一个时钟
+		提供操作系统所需的单次计时器。
+
+config SAMA5_TICKLESS_FREERUN
+	int "无滴答自由运行计时器通道"
+	default 1
+	range 0 8
+	---help---
+		如果启用了无滴答操作系统功能，则必须分配一个时钟
+		提供操作系统所需的自由运行计时器。
+
+endif
+
+config SAMA5_TC_DEBUG
+	bool "TC 调试"
+	depends on DEBUG_FEATURES
+	default n
+	---help---
+		输出高级定时器/计数器设备调试信息。
+		还需要 CONFIG_DEBUG_FEATURES。 如果此选项和 CONFIG_DEBUG_INFO
+		启用，则系统将被定时器调试信息淹没
+		输出。 如果禁用 CONFIG_DEBUG_INFO，则调试输出将
+		仅指示定时器相关错误何时发生。 这个
+		后一种模式是完全可用的。
+
+config SAMA5_TC_REGDEBUG
+	bool "TC 寄存器级调试"
+	depends on DEBUG_TIMER_INFO
+	default n
+	---help---
+		输出详细的寄存器级定时器/计数器设备调试
+		信息。 非常侵入性！ 还需要 CONFIG_DEBUG_TIMER_INFO。
+
+endmenu # 定时器/计数器配置
+endif # SAMA5_HAVE_TC
+
+if SAMA5_PWM
+menu "PWM 配置"
+
+config SAMA5_PWM_CLKA
+	bool "启用 PWM CLKA"
+	default n
+	---help---
+		启用 PWM CLKA 源。
+
+config SAMA5_PWM_CLKA_FREQUENCY
+	int "CLKA 频率"
+	default 1000
+	depends on SAMA5_PWM_CLKA
+	---help---
+		如果启用了 CLKA 源，则还必须提供
+		CLKA 的频率。 该频率将由 MCK
+		使用预分频器和分频器。 因此，可以使用广泛的
+		频率。
+
+config SAMA5_PWM_CLKB
+	bool "启用 PWM CLKB"
+	default n
+	---help---
+		启用 PWM CLKB 源。
+
+config SAMA5_PWM_CLKB_FREQUENCY
+	int "CLKB 频率"
+	default 1000
+	depends on SAMA5_PWM_CLKB
+	---help---
+		如果启用了 CLKB 源，则还必须提供
+		CLKB 的频率。 该频率将由 MCK
+		使用预分频器和分频器。 因此，可以使用广泛的
+		频率。
+
+config SAMA5_PWM_CHAN0
+	bool "启用 PWM 通道 0"
+	default n
+
+if SAMA5_PWM_CHAN0
+
+choice
+	prompt "PWM 通道 0 时钟源"
+	default SAMA5_PWM_CHAN0_MCK
+
+config SAMA5_PWM_CHAN0_MCK
+	bool "MCK (分频)"
+
+config SAMA5_PWM_CHAN0_CLKA
+	bool "CLKA"
+	depends on SAMA5_PWM_CLKA
+
+config SAMA5_PWM_CHAN0_CLKB
+	bool "CLKB"
+	depends on SAMA5_PWM_CLKB
+
+endchoice # PWM 通道 0 时钟源
+
+config SAMA5_PWM_CHAN0_MCKDIV
+	int "MCK 分频器"
+	default 1
+	depends on SAMA5_PWM_CHAN0_MCK
+	---help---
+		如果 PWM 通道的源时钟是 MCK，则还必须
+		指定用于 MCK 的 MCK 分频器。 唯一有效的选项
+		是 1、2、4、8、16、32、64、128、256、512 和 1024。 其他
+		选择将导致编译时错误。
+
+config SAMA5_PWM_CHAN0_OUTPUTH
+	bool "配置 OUTPUT H 引脚"
+	default y
+
+config SAMA5_PWM_CHAN0_OUTPUTL
+	bool "配置 OUTPUT L 引脚"
+	default n
+
+config SAMA5_PWM_CHAN0_FAULTINPUT
+	bool "配置故障输入引脚"
+	default n
+
+endif # SAMA5_PWM_CHAN0
+
+config SAMA5_PWM_CHAN1
+	bool "启用 PWM 通道 1"
+	default n
+
+if SAMA5_PWM_CHAN1
+
+choice
+	prompt "PWM 通道 1 时钟源"
+	default SAMA5_PWM_CHAN1_MCK
+
+config SAMA5_PWM_CHAN1_MCK
+	bool "MCK (分频)"
+
+config SAMA5_PWM_CHAN1_CLKA
+	bool "CLKA"
+	depends on SAMA5_PWM_CLKA
+
+config SAMA5_PWM_CHAN1_CLKB
+	bool "CLKB"
+	depends on SAMA5_PWM_CLKB
+
+endchoice # PWM 通道 1 时钟源
+
+config SAMA5_PWM_CHAN1_MCKDIV
+	int "MCK 分频器"
+	default 1
+	depends on SAMA5_PWM_CHAN1_MCK
+	---help---
+		如果 PWM 通道的源时钟是 MCK，则还必须
+		指定用于 MCK 的 MCK 分频器。 唯一有效的选项
+		是 1、2、4、8、16、32、64、128、256、512 和 1024。 其他
+		选择将导致编译时错误。
+
+config SAMA5_PWM_CHAN1_OUTPUTH
+	bool "配置 OUTPUT H 引脚"
+	default y
+
+config SAMA5_PWM_CHAN1_OUTPUTL
+	bool "配置 OUTPUT L 引脚"
+	default n
+
+config SAMA5_PWM_CHAN1_FAULTINPUT
+	bool "配置故障输入引脚"
+	default n
+
+endif # SAMA5_PWM_CHAN1
+
+config SAMA5_PWM_CHAN2
+	bool "启用 PWM 通道 2"
+	default n
+
+if SAMA5_PWM_CHAN2
+
+choice
+	prompt "PWM 通道 2 时钟源"
+	default SAMA5_PWM_CHAN2_MCK
+
+config SAMA5_PWM_CHAN2_MCK
+	bool "MCK (分频)"
+
+config SAMA5_PWM_CHAN2_CLKA
+	bool "CLKA"
+	depends on SAMA5_PWM_CLKA
+
+config SAMA5_PWM_CHAN2_CLKB
+	bool "CLKB"
+	depends on SAMA5_PWM_CLKB
+
+endchoice # PWM 通道 2 时钟源
+
+config SAMA5_PWM_CHAN2_MCKDIV
+	int "MCK 分频器"
+	default 1
+	depends on SAMA5_PWM_CHAN2_MCK
+	---help---
+		如果 PWM 通道的源时钟是 MCK，则还必须
+		指定用于 MCK 的 MCK 分频器。 唯一有效的选项
+		是 1、2、4、8、16、32、64、128、256、512 和 1024。 其他
+		选择将导致编译时错误。
+
+config SAMA5_PWM_CHAN2_OUTPUTH
+	bool "配置 OUTPUT H 引脚"
+	default y
+
+config SAMA5_PWM_CHAN2_OUTPUTL
+	bool "配置 OUTPUT L 引脚"
+	default n
+
+config SAMA5_PWM_CHAN2_FAULTINPUT
+	bool "配置故障输入引脚"
+	default n
+
+endif # SAMA5_PWM_CHAN2
+
+config SAMA5_PWM_CHAN3
+	bool "启用 PWM 通道 3"
+	default n
+
+if SAMA5_PWM_CHAN3
+
+choice
+	prompt "PWM 通道 3 时钟源"
+	default SAMA5_PWM_CHAN3_MCK
+
+config SAMA5_PWM_CHAN3_MCK
+	bool "MCK (分频)"
+
+config SAMA5_PWM_CHAN3_CLKA
+	bool "CLKA"
+	depends on SAMA5_PWM_CLKA
+
+config SAMA5_PWM_CHAN3_CLKB
+	bool "CLKB"
+	depends on SAMA5_PWM_CLKB
+
+endchoice # PWM 通道 3 时钟源
+
+config SAMA5_PWM_CHAN3_MCKDIV
+	int "MCK 分频器"
+	default 1
+	depends on SAMA5_PWM_CHAN3_MCK
+	---help---
+		如果 PWM 通道的源时钟是 MCK，则还必须
+		指定用于 MCK 的 MCK 分频器。 唯一有效的选项
+		是 1、2、4、8、16、32、64、128、256、512 和 1024。 其他
+		选择将导致编译时错误。
+
+config SAMA5_PWM_CHAN3_OUTPUTH
+	bool "配置 OUTPUT H 引脚"
+	default y
+
+config SAMA5_PWM_CHAN3_OUTPUTL
+	bool "配置 OUTPUT L 引脚"
+	default n
+
+config SAMA5_PWM_CHAN3_FAULTINPUT
+	bool "配置故障输入引脚"
+	default n
+
+endif # SAMA5_PWM_CHAN3
+
+config SAMA5_PWM_REGDEBUG
+	bool "启用寄存器级 PWM 调试"
+	default n
+	depends on DEBUG_PWM_INFO
+	---help---
+		启用非常低级别的寄存器调试输出。
+
+endmenu # PWM 配置
+endif # SAMA5_PWM
+
+if SAMA5_WDT
+
+menu "看门狗配置"
+
+config SAMA5_WDT_INTERRUPT
+	bool "超时时中断"
+	default n
+	---help---
+		正常行为是在发生看门狗超时时重置所有内容。 另一种行为是仅在超时时中断。 此设置启用替代行为。
+
+config SAMA5_WDT_DEBUGHALT
+	bool "调试时停止"
+	default DEBUG_FEATURES
+	---help---
+		在调试状态下停止看门狗定时器
+
+config SAMA5_WDT_IDLEHALT
+	bool "空闲时停止"
+	default y
+	---help---
+		在空闲状态下停止看门狗定时器
+
+config SAMA5_WDT_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_WATCHDOG_INFO
+	---help---
+		启用低级寄存器调试输出
+
+endmenu # 看门狗配置
+endif # SAMA5_WDT
+
+menu "外部内存配置"
+
+config SAMA5_DDRCS
+	bool "外部 DDR-SDRAM 内存"
+	default n
+	depends on SAMA5_MPDDRC
+	select ARCH_HAVE_SDRAM
+	---help---
+		构建对 DDR-SDRAM 内存资源的支持。
+
+if SAMA5_DDRCS
+
+config SAMA5_DDRCS_SIZE
+	int "DDR-SDRAM 内存大小"
+	default 0
+	---help---
+		DDR-SDRAM 内存区域的映射大小。
+
+choice
+	prompt "DDR-SDRAM 内存类型"
+	default SAMA5_DDRCS_LPDDR1
+	---help---
+		选择存在的 DDR-SDRAM 内存类型
+
+config SAMA5_DDRCS_LPDDR1
+	bool "低功耗 DDR1-SDRAM (LPDDR1)"
+
+config SAMA5_DDRCS_LPDDR2
+	bool "低功耗 DDR2-SDRAM-S4 (LPDDR2)"
+
+endchoice # DDR-SDRAM 内存类型
+endif # SAMA5_DDRCS
+
+config SAMA5_EBICS0
+	bool "外部 CS0 内存"
+	default n
+	depends on SAMA5_HSMC
+	---help---
+		构建对芯片选择 0 (CS0)
+		内存区域中的内存资源的支持。
+
+if SAMA5_EBICS0
+
+config SAMA5_EBICS0_SIZE
+	int "CS0 内存大小"
+	default 0
+	---help---
+		CS0 处内存区域的映射大小。
+
+choice
+	prompt "CS0 内存类型"
+	default SAMA5_EBICS0_NOR
+	---help---
+		选择 CS0 上存在的内存类型
+
+config SAMA5_EBICS0_SRAM
+	bool "SRAM"
+
+config SAMA5_EBICS0_PSRAM
+	bool "PSRAM"
+
+config SAMA5_EBICS0_PROM
+	bool "PROM"
+
+config SAMA5_EBICS0_EEPROM
+	bool "EEPROM"
+
+config SAMA5_EBICS0_EPROM
+	bool "EPROM"
+
+config SAMA5_EBICS0_LCD
+	bool "LCD"
+
+config SAMA5_EBICS0_NOR
+	bool "NOR 闪存"
+
+# CS0 不能支持 NAND
+# config SAMA5_EBICS0_NAND
+#	bool "NAND 闪存"
+#	select MTD
+#	select MTD_NAND
+#	select SAMA5_HAVE_NAND
+
+endchoice # CS0 内存类型
+
+# CS0 不能支持 NAND
+# choice
+#	prompt "NAND ECC 类型"
+#	default SAMA5_EBICS0_ECCNONE
+#	depends on SAMA5_EBICS0_NAND
+#
+# config SAMA5_EBICS0_ECCNONE
+#	bool "无 ECC"
+#	---help---
+#		仅支持与 NAND 的原始传输
+#
+# config SAMA5_EBICS0_SWECC
+#	bool "软件 ECC"
+#	depends on MTD_NAND_SWECC
+#	---help---
+#		ECC 由更高级别的软件逻辑执行
+#
+# config SAMA5_EBICS0_PMECC
+#	bool "NAND 硬件 PMECC 支持"
+#	depends on MTD_NAND_HWECC
+#	select SAMA5_HAVE_PMECC
+#	---help---
+#		启用硬件辅助支持 ECC 计算
+#
+# config SAMA5_EBICS0_CHIPECC
+#	bool "嵌入式芯片 ECC"
+#	depends on MTD_NAND_EMBEDDEDECC
+#	---help---
+#		某些 NAND 设备具有内部嵌入的 ECC 功能。
+#
+# endchoice # NAND ECC 类型
+endif # SAMA5_EBICS0
+
+config SAMA5_EBICS1
+	bool "外部 CS1 内存"
+	default n
+	depends on SAMA5_HSMC
+	---help---
+		构建对芯片选择 1 (CS1)
+		内存区域中的内存资源的支持。
+
+if SAMA5_EBICS1
+
+config SAMA5_EBICS1_SIZE
+	int "CS1 内存大小"
+	default 0
+	---help---
+		CS1 处内存区域的映射大小。
+
+choice
+	prompt "CS1 内存类型"
+	default SAMA5_EBICS1_NOR
+	---help---
+		选择 CS1 上存在的内存类型
+
+config SAMA5_EBICS1_SRAM
+	bool "SRAM"
+
+config SAMA5_EBICS1_PSRAM
+	bool "PSRAM"
+
+config SAMA5_EBICS1_PROM
+	bool "PROM"
+
+config SAMA5_EBICS1_EEPROM
+	bool "EEPROM"
+
+config SAMA5_EBICS1_EPROM
+	bool "EPROM"
+
+config SAMA5_EBICS1_LCD
+	bool "LCD"
+
+config SAMA5_EBICS1_NOR
+	bool "NOR 闪存"
+
+# CS1 不能支持 NAND
+# config SAMA5_EBICS1_NAND
+#	bool "NAND 闪存"
+#	select MTD
+#	select MTD_NAND
+#	select SAMA5_HAVE_NAND
+
+endchoice # CS1 内存类型
+
+# CS1 不能支持 NAND
+# choice
+#	prompt "NAND ECC 类型"
+#	default SAMA5_EBICS1_ECCNONE
+#	depends on SAMA5_EBICS1_NAND
+#
+# config SAMA5_EBICS1_ECCNONE
+#	bool "无 ECC"
+#	---help---
+#		仅支持与 NAND 的原始传输
+#
+# config SAMA5_EBICS1_SWECC
+#	bool "软件 ECC"
+#	depends on MTD_NAND_SWECC
+#	---help---
+#		ECC 由更高级别的软件逻辑执行
+#
+# config SAMA5_EBICS1_PMECC
+#	bool "NAND 硬件 PMECC 支持"
+#	depends on MTD_NAND_HWECC
+#	select SAMA5_HAVE_PMECC
+#	---help---
+#		启用硬件辅助支持 ECC 计算
+#
+# config SAMA5_EBICS1_CHIPECC
+#	bool "嵌入式芯片 ECC"
+#	depends on MTD_NAND_EMBEDDEDECC
+#	---help---
+#		某些 NAND 设备具有内部嵌入的 ECC 功能。
+#
+# endchoice # NAND ECC 类型
+endif # SAMA5_EBICS1
+
+config SAMA5_EBICS2
+	bool "外部 CS2 内存"
+	depends on SAMA5_HSMC
+	default n
+	---help---
+		构建对芯片选择 2 (CS2)
+		内存区域中的内存资源的支持。
+
+if SAMA5_EBICS2
+
+config SAMA5_EBICS2_SIZE
+	int "CS2 内存大小"
+	default 0
+	---help---
+		CS2 处内存区域的映射大小。
+
+choice
+	prompt "CS2 内存类型"
+	default SAMA5_EBICS2_NOR
+	---help---
+		选择 CS2 上存在的内存类型
+
+config SAMA5_EBICS2_SRAM
+	bool "SRAM"
+
+config SAMA5_EBICS2_PSRAM
+	bool "PSRAM"
+
+config SAMA5_EBICS2_PROM
+	bool "PROM"
+
+config SAMA5_EBICS2_EEPROM
+	bool "EEPROM"
+
+config SAMA5_EBICS2_EPROM
+	bool "EPROM"
+
+config SAMA5_EBICS2_LCD
+	bool "LCD"
+
+config SAMA5_EBICS2_NOR
+	bool "NOR 闪存"
+
+# CS2 不能支持 NAND
+# config SAMA5_EBICS2_NAND
+#	bool "NAND 闪存"
+#	select MTD
+#	select MTD_NAND
+#	select SAMA5_HAVE_NAND
+
+endchoice # CS2 内存类型
+
+# CS2 不能支持 NAND
+# choice
+#	prompt "NAND ECC 类型"
+#	default SAMA5_EBICS2_ECCNONE
+#	depends on SAMA5_EBICS2_NAND
+#
+# config SAMA5_EBICS2_ECCNONE
+#	bool "无 ECC"
+#	---help---
+#		仅支持与 NAND 的原始传输
+#
+# config SAMA5_EBICS2_SWECC
+#	bool "软件 ECC"
+#	depends on MTD_NAND_SWECC
+#	---help---
+#		ECC 由更高级别的软件逻辑执行
+#
+# config SAMA5_EBICS2_PMECC
+#	bool "NAND 硬件 PMECC 支持"
+#	depends on MTD_NAND_HWECC
+#	select SAMA5_HAVE_PMECC
+#	---help---
+#		启用硬件辅助支持 ECC 计算
+#
+# config SAMA5_EBICS2_CHIPECC
+#	bool "嵌入式芯片 ECC"
+#	depends on MTD_NAND_EMBEDDEDECC
+#	---help---
+#		某些 NAND 设备具有内部嵌入的 ECC 功能。
+#
+# endchoice # NAND ECC 类型
+endif # SAMA5_EBICS2
+
+config SAMA5_EBICS3
+	bool "外部 CS3 内存"
+	default n
+	depends on SAMA5_HSMC
+	---help---
+		构建对芯片选择 3 (CS3)
+		内存区域中的内存资源的支持。
+
+if SAMA5_EBICS3
+
+config SAMA5_EBICS3_SIZE
+	int "CS3 内存大小"
+	default 0
+	---help---
+		CS3 处内存区域的映射大小。
+
+choice
+	prompt "CS3 内存类型"
+	default SAMA5_EBICS3_NOR
+	---help---
+		选择 CS3 上存在的内存类型
+
+config SAMA5_EBICS3_SRAM
+	bool "SRAM"
+
+config SAMA5_EBICS3_PSRAM
+	bool "PSRAM"
+
+config SAMA5_EBICS3_PROM
+	bool "PROM"
+
+config SAMA5_EBICS3_EEPROM
+	bool "EEPROM"
+
+config SAMA5_EBICS3_EPROM
+	bool "EPROM"
+
+config SAMA5_EBICS3_LCD
+	bool "LCD"
+
+config SAMA5_EBICS3_NOR
+	bool "NOR 闪存"
+
+config SAMA5_EBICS3_NAND
+	bool "NAND 闪存"
+	select MTD
+	select MTD_NAND
+	select SAMA5_HAVE_NAND
+
+endchoice # CS3 内存类型
+
+choice
+	prompt "NAND ECC 类型"
+	default SAMA5_EBICS3_ECCNONE
+	depends on SAMA5_EBICS3_NAND
+
+config SAMA5_EBICS3_ECCNONE
+	bool "无 ECC"
+	---help---
+		仅支持与 NAND 的原始传输
+
+config SAMA5_EBICS3_SWECC
+	bool "软件 ECC"
+	depends on MTD_NAND_SWECC
+	---help---
+		ECC 由更高级别的软件逻辑执行
+
+config SAMA5_EBICS3_PMECC
+	bool "NAND 硬件 PMECC 支持"
+	depends on MTD_NAND_HWECC
+	select SAMA5_HAVE_PMECC
+	---help---
+		启用硬件辅助支持 ECC 计算
+
+config SAMA5_EBICS3_CHIPECC
+	bool "嵌入式芯片 ECC"
+	depends on MTD_NAND_EMBEDDEDECC
+	---help---
+		某些 NAND 设备具有内部嵌入的 ECC 功能。
+
+endchoice # NAND ECC 类型
+endif # SAMA5_EBICS3
+
+config SAMA5_HAVE_NAND
+bool
+default n
+
+config SAMA5_HAVE_PMECC
+bool
+default n
+
+if SAMA5_HAVE_NAND
+
+config SAMA5_NAND_DMA
+	bool "NAND DMA 传输"
+	default y
+	depends on SAMA5_DMAC0
+	---help---
+		使用内存到内存 DMA 执行 NAND 数据传输。 注意
+		必须选择 DMAC0（DMAC1 无法访问 NFC SRAM）。
+
+config SAMA5_NAND_DMA_THRESHOLD
+	int "DMA 阈值"
+	default 784
+	depends on SAMA5_NAND_DMA
+	---help---
+		定义执行内存到内存 DMA 的阈值。
+
+		如果使用内存到内存 DMA，则会发生两次上下文切换： (1) 当 NAND 逻辑等待 DMA 完成时，以及
+		(2) 当 DMA 完成并且 NAND 逻辑重新唤醒时。
+		每次上下文切换都需要保存和恢复一组
+		定义任务状态的寄存器。 这些寄存器包括 PSR、
+		16 个通用寄存器和 32 个浮点寄存器或
+		每个任务状态大约 196 字节。 那么就是 392*2 字节每个
+		上下文和 784 字节用于两者。 另外还有处理开销。
+		因此，当然，没有理由使用内存到内存 DMA
+		传输更小的数据块。
+
+config SAMA5_NAND_READYBUSY
+	bool "NAND 就绪/忙"
+	default n
+	---help---
+		板载逻辑支持接口以检测 NAND 忙/就绪信号。
+		如果定义，则板载必须提供：
+
+			bool board_nand_busy(int cs);
+
+config SAMA5_NAND_CE
+	bool "NAND 芯片使能"
+	default n
+	---help---
+		板载逻辑支持接口以控制 NAND 芯片使能信号。
+		如果定义，则板载必须提供：
+
+			void board_nand_ce(int cs, bool enable);
+
+if SAMA5_HAVE_PMECC
+
+config MTD_NAND_MAX_PMECCSIZE
+	int "最大硬件 ECC 大小"
+	default 200
+	---help---
+		最大硬件 ECC 大小
+
+config SAMA5_PMECC_TRIMPAGE
+	bool "修剪页面支持"
+	default n
+	---help---
+		支持页面修剪。 发现此行为可以修复 UBI 和
+		写入干净擦除的 NAND 分区的 JFFS2 映像。 注意：
+		当前代码库中没有使用这些修剪页面。 提供选项支持以防将来需要。
+
+config SAMA5_PMECC_EMBEDDEDALGO
+	bool "ROM ECC 检测/校正"
+	default y
+	---help---
+		SAMA5D3 ROM 代码嵌入了用于 ECC
+		检测/校正过程的软件：函数 pmecc_correctionalgo()。 如果
+		选择此选项，将使用 ROM 代码。 如果没有，那么一个
+		实现 pmecc_correctionalgo() 将内置到 ltdos
+		图像中。
+
+config SAMA5_PMECC_EMBEDDEDALGO_ADDR
+	hex "ROM ECC 检测/校正地址"
+	default 0x00104510
+	depends on SAMA5_PMECC_EMBEDDEDALGO
+	---help---
+		ROM 代码嵌入了用于 ECC
+		检测/校正过程的软件。 不要更改此地址
+		除非你知道你在做什么。
+
+config SAMA5_PMECC_GALOIS_ROMTABLES
+	bool "ROM 伽罗瓦表"
+	default y
+	---help---
+		支持使用 ROM 中的伽罗瓦表的 PMECC 算法。
+
+if SAMA5_PMECC_GALOIS_ROMTABLES
+
+config SAMA5_PMECC_GALOIS_TABLE512_ROMADDR
+	hex "伽罗瓦表 512 的地址"
+	default 0x00110000
+	---help---
+		ROM 中伽罗瓦场表 512 映射的地址。 不要更改此
+		地址，除非你知道你在做什么。
+
+config SAMA5_PMECC_GALOIS_TABLE1024_ROMADDR
+	hex "伽罗瓦表 1024 的地址"
+	default 0x00118000
+	---help---
+		ROM 中伽罗瓦场表 1024 映射的地址。 不要更改此
+		地址，除非你知道你在做什么。
+
+endif # SAMA5_PMECC_GALOIS_ROMTABLES
+
+config SAMA5_PMECC_GALOIS_CUSTOM
+	bool "自定义伽罗瓦表"
+	default n
+	---help---
+		内置支持以动态构建伽罗瓦表。 没有当前使用
+		任何 ltdos 逻辑。
+
+endif # SAMA5_HAVE_PMECC
+
+config SAMA5_NAND_DMADEBUG
+	bool "NAND DMA 传输调试"
+	depends on SAMA5_NAND_DMA && DEBUG_FEATURES && DEBUG_DMA
+	default n
+	---help---
+		启用特殊调试工具分析 NAND DMA 数据传输。
+		此逻辑尽可能非侵入性： 它在数据传输的关键点采样 DMA
+		寄存器，然后在传输结束时转储所有寄存器。
+
+config SAMA5_NAND_REGDEBUG
+	bool "寄存器级 NAND 调试"
+	default n
+	depends on DEBUG_FS_INFO
+	---help---
+		启用非常低级别的寄存器访问调试。 取决于 CONFIG_DEBUG_FS_INFO。
+
+config SAMA5_NAND_DUMP
+	bool "NAND 数据转储"
+	default n
+	depends on DEBUG_FEATURES && DEBUG_FS
+	---help---
+		转储所有读写到 FLAH 的数据内容。 取决于
+		CONFIG_DEBUG_FEATURES 和 DEBUG_FS。
+
+endif # SAMA5_HAVE_NAND
+endmenu # 外部内存配置
+
+choice
+	prompt "SAMA5 启动配置"
+	default SAMA5_BOOT_ISRAM
+	---help---
+		启动代码需要知道代码是从内部 SRAM 运行，
+		外部 SRAM，还是 CS0-3 以便正确初始化。 注意
+		在将代码复制到
+		内部 SRAM 的情况下； 这些情况都包含在 SAMA5_BOOT_ISRAM 中。
+
+config SAMA5_BOOT_ISRAM
+	bool "从内部 SRAM 运行"
+
+config SAMA5_BOOT_SDRAM
+	bool "从外部 SDRAM 运行"
+
+config SAMA5_BOOT_CS0FLASH
+	bool "从外部 FLASH CS0 运行"
+	depends on SAMA5_EBICS0_NOR
+	select ARCH_HAVE_RAMFUNCS
+
+config SAMA5_BOOT_CS0SRAM
+	bool "从外部 FLASH CS0 运行"
+	depends on SAMA5_EBICS0_SRAM || SAMA5_EBICS0_PSRAM
+
+config SAMA5_BOOT_CS1FLASH
+	bool "从外部 FLASH CS1 运行"
+	depends on SAMA5_EBICS1_NOR
+
+config SAMA5_BOOT_CS1SRAM
+	bool "从外部 FLASH CS1 运行"
+	depends on SAMA5_EBICS1_SRAM || SAMA5_EBICS1_PSRAM
+
+config SAMA5_BOOT_CS2FLASH
+	bool "从外部 FLASH CS2 运行"
+	depends on SAMA5_EBICS2_NOR
+
+config SAMA5_BOOT_CS2SRAM
+	bool "从外部 FLASH CS2 运行"
+	depends on SAMA5_EBICS2_SRAM || SAMA5_EBICS2_PSRAM
+
+config SAMA5_BOOT_CS2FLASH
+	bool "从外部 FLASH CS3 运行"
+	depends on SAMA5_EBICS3_NOR
+
+config SAMA5_BOOT_CS3SRAM
+	bool "从外部 FLASH CS3 运行"
+	depends on SAMA5_EBICS3_SRAM || SAMA5_EBICS3_PSRAM
+
+endchoice # SAMA5 启动配置
+
+menu "堆配置"
+
+config SAMA5_ISRAM_HEAP
+	bool "将 ISRAM 包含在堆中"
+	default y
+	depends on !SAMA5_BOOT_ISRAM
+	---help---
+		将内部 SRAM 内存包含在堆中。
+
+		注意： MM_REGIONS 还必须设置为指示
+		要添加到堆中的内存区域的总数。
+
+		*** 如果您从内部 SRAM 执行，请不要选择此选项！**
+		在这种情况下，剩余的 ISRAM 将自动添加到
+		堆中（使用 RAM_END）。
+
+		*** RAMFUNCS 警告 **
+		如果您从 NOR FLASH 执行，将启用 RAM 函数。 的
+		RAM 函数将位于与 ISRAM 堆相同的位置
+		ISRAM 中，因此在初始化堆后这些 RAM 函数将被破坏。 这不是问题，因为
+		这些 RAM 函数仅在早期启动阶段使用。 如果，
+		但是，您希望保留 RAM 函数，则还应禁用 SAMA5_ISRAM_HEAP，以便
+		在启动阶段之后保留 RAM 函数。
+
+config SAMA5_DDRCS_HEAP
+	bool "将 DDR-SDRAM 包含在堆中"
+	default y
+	depends on SAMA5_DDRCS && !SAMA5_BOOT_SDRAM
+	---help---
+		将部分 DDR-SDRAM 内存包含在堆中。
+
+		注意： MM_REGIONS 还必须设置为指示
+		要添加到堆中的内存区域的总数。
+
+		*** 如果您从 SDRAM 执行，请不要选择此选项！**
+		在这种情况下，剩余的 SDRAM 将自动添加到
+		堆中。
+
+if SAMA5_DDRCS_HEAP
+
+config SAMA5_DDRCS_HEAP_OFFSET
+	int "DDR-SDRAM 堆偏移"
+	default 0
+	---help---
+		保留 SDRAM 开头的此字节数。 的
+		从 DDRCS 基址开始的此偏移量开始的 DRAM 部分将
+		添加到堆中。
+
+		注意： 如果您在 DRAM 中使用页面缓存（通过 SAMA5_DDRCS_PGHEAP），
+		则由 SAMA5_DDRCS_HEAP_OFFSET 和
+		SAMA5_DDRCS_HEAP_SIZE 定义的内存区域不得与
+		由 SAMA5_DDRCS_PGHEAP_OFFSET 和 SAMA5_DDRCS_PGHEAP_SIZE 定义的内存区域重叠。
+
+config SAMA5_DDRCS_HEAP_SIZE
+	int "DDR-SDRAM 堆大小"
+	default 0
+	---help---
+		添加从 SAMA5_DDRCS_HEAP_OFFSET 开始的 DDR-SDRAM 区域
+		和大小为 SAMA5_DDRCS_HEAP_SIZE 的区域到堆中。
+
+		注意： 如果您在 DRAM 中使用页面缓存（通过 SAMA5_DDRCS_PGHEAP），
+		则由 SAMA5_DDRCS_HEAP_OFFSET 和
+		SAMA5_DDRCS_HEAP_SIZE 定义的内存区域不得与
+		由 SAMA5_DDRCS_PGHEAP_OFFSET 和 SAMA5_DDRCS_PGHEAP_SIZE 定义的内存区域重叠。
+
+endif # SAMA5_DDRCS_HEAP
+
+config SAMA5_DDRCS_RESERVE
+	bool "保留 DDR-SDRAM"
+	default n
+	depends on SAMA5_BOOT_SDRAM
+	---help---
+		此选项仅在我们从 SDRAM 执行时可用。 在
+		在这种情况下，默认情况下，从程序结束到 DRAM 结束的所有 DRAM（RAM_START + RAM_END）将
+		自动添加到堆中。 但是，在某些情况下
+		您可能希望保留一个 DRAM 块用于其他用途
+		例如大型 DMA 缓冲区或 LCD 帧缓冲区或页面缓存。 在
+		这些情况下，您可以选择此选项以指定
+		添加到堆中的 DRAM 内存的末尾； 之后的 DRAM
+		此地址将不属于堆，因此将可用于其他用途。
+
+		注意： 没有办法保留内存
+		使用此机制在程序开始之前在 DRAM 中。 该配置是
+		可能，但不使用此配置设置。
+
+if SAMA5_DDRCS_RESERVE
+
+config SAMA5_DDRCS_HEAP_END
+	hex "DDR-SDRAM 堆结束"
+	default 0x30000000
+	---help---
+		添加从程序使用的内存之后的第一个可用字节开始的 DDR-SDRAM 区域
+		大概到这个虚拟
+		地址（减一）。 这将保留内存开始于
+		此地址通过 RAM_SIZE + RAM_END 用于其他用途。
+
+		注意： 如果您在 DRAM 中使用页面缓存（通过 SAMA5_DDRCS_PGHEAP），
+		则以下由 SAMA5_DDRCS_HEAP_END 定义的内存区域不得
+		与由 SAMA5_DDRCS_PGHEAP_OFFSET 和
+		SAMA5_DDRCS_PGHEAP_SIZE 定义的内存区域重叠。
+
+endif # SAMA5_DDRCS_RESERVE
+
+config SAMA5_DDRCS_PGHEAP
+	bool "将 DDR-SDRAM 包含在页面缓存中"
+	default y
+	depends on (SAMA5_DDRCS || SAMA5_BOOT_SDRAM) && ARCH_ADDRENV
+	---help---
+		将部分 DDR-SDRAM 内存包含在页面缓存中。
+
+if SAMA5_DDRCS_PGHEAP
+
+config SAMA5_DDRCS_PGHEAP_OFFSET
+	hex "DDR-SDRAM 堆偏移"
+	default 0x0
+	---help---
+		保留 SDRAM 开头的此字节数。 的
+		从 DDRCS 基址开始的此偏移量开始的 DRAM 部分将
+		添加到堆中。
+
+		如果您从 DRAM 执行，则必须已经保留
+		此区域与 SAMA5_DDRCS_RESERVE，设置 SAMA5_DDRCS_HEAP_END
+		以便由 SAMA5_DDRCS_PGHEAP_OFFSET 定义的页面缓存区域
+		和 SAMA5_DDRCS_PGHEAP_SIZE 不与 DRAM 区域重叠
+		添加到堆中。 如果您不是从 DRAM 执行，则
+		您必须从堆中排除此页面缓存区域
+		通过 (1) 不选择 SAMA5_DDRCS_HEAP，或 (2) 选择
+		SAMA5_DDRCS_HEAP_OFFSET 和 SAMA5_DDRCS_HEAP_SIZE 以便页面
+		缓存区域不与 DRAM 区域重叠
+		添加到堆中。
+
+config SAMA5_DDRCS_PGHEAP_SIZE
+	int "DDR-SDRAM 堆大小"
+	default 0
+	---help---
+		添加从 SAMA5_DDRCS_PGHEAP_OFFSET 开始的 DDR-SDRAM 区域
+		和大小为 SAMA5_DDRCS_PGHEAP_SIZE 的区域到堆中。
+
+		如果您从 DRAM 执行，则必须已经保留
+		此区域与 SAMA5_DDRCS_RESERVE，设置 SAMA5_DDRCS_HEAP_END
+		以便由 SAMA5_DDRCS_PGHEAP_OFFSET 定义的页面缓存区域
+		和 SAMA5_DDRCS_PGHEAP_SIZE 不与 DRAM 区域重叠
+		添加到堆中。 如果您不是从 DRAM 执行，则
+		您必须从堆中排除此页面缓存区域
+		通过 (1) 不选择 SAMA5_DDRCS_HEAP，或 (2) 选择
+		SAMA5_DDRCS_HEAP_OFFSET 和 SAMA5_DDRCS_HEAP_SIZE 以便页面
+		缓存区域不与 DRAM 区域重叠
+		添加到堆中。
+
+endif # SAMA5_DDRCS_PGHEAP
+
+config SAMA5_EBICS0_HEAP
+	bool "将 EBICS0 SRAM/PSRAM 包含在堆中"
+	default y
+	depends on (SAMA5_EBICS0_SRAM || SAMA5_EBICS0_PSRAM) && !SAMA5_BOOT_CS0SRAM
+	---help---
+		将 CS0 SRAM/PSREAM 内存包含在堆中。
+
+		注意： MM_REGIONS 还必须设置为指示
+		要添加到堆中的内存区域的总数。
+
+		*** 如果您从 CS0 SRAM 执行，请不要选择此选项！**
+		在这种情况下，剩余的 SRAM 将自动添加到
+		堆中（使用 RAM_END）。
+
+if SAMA5_EBICS0_HEAP
+config SAMA5_EBICS0_HEAP_OFFSET
+	int "EBICS0 RAM 偏移"
+	default 0
+	---help---
+		保留 RAM 开头的此字节数。 的
+		从 EBICS0 基址开始的此偏移量开始的 DRAM 部分将
+		添加到堆中。
+
+config SAMA5_EBICS0_HEAP_SIZE
+	int "EBICS0 RAM 大小"
+	default 0
+	---help---
+		添加从 SAMA5_EBICS0_HEAP_OFFSET 开始的 RAM 区域
+		和大小为 SAMA5_EBICS0_HEAP_SIZE 的区域到堆中。
+
+endif #SAMA5_EBICS0_HEAP
+
+config SAMA5_EBICS1_HEAP
+	bool "将 EBICS1 SRAM/PSRAM 包含在堆中"
+	default y
+	depends on (SAMA5_EBICS1_SRAM || SAMA5_EBICS1_PSRAM) && !SAMA5_BOOT_CS1SRAM
+	---help---
+		将 CS1 SRAM/PSREAM 内存包含在堆中。
+
+		注意： MM_REGIONS 还必须设置为指示
+		要添加到堆中的内存区域的总数。
+
+		*** 如果您从 CS1 SRAM 执行，请不要选择此选项！**
+		在这种情况下，剩余的 SRAM 将自动添加到
+		堆中（使用 RAM_END）。
+
+if SAMA5_EBICS1_HEAP
+config SAMA5_EBICS1_HEAP_OFFSET
+	int "EBICS1 RAM 偏移"
+	default 0
+	---help---
+		保留 RAM 开头的此字节数。 的
+		从 EBICS1 基址开始的此偏移量开始的 DRAM 部分将
+		添加到堆中。
+
+config SAMA5_EBICS1_HEAP_SIZE
+	int "EBICS1 RAM 大小"
+	default 0
+	---help---
+		添加从 SAMA5_EBICS1_HEAP_OFFSET 开始的 RAM 区域
+		和大小为 SAMA5_EBICS1_HEAP_SIZE 的区域到堆中。
+
+endif #SAMA5_EBICS1_HEAP
+
+config SAMA5_EBICS2_HEAP
+	bool "将 EBICS2 SRAM/PSRAM 包含在堆中"
+	default y
+	depends on (SAMA5_EBICS2_SRAM || SAMA5_EBICS2_PSRAM) && !SAMA5_BOOT_CS2SRAM
+	---help---
+		将 CS2 SRAM/PSREAM 内存包含在堆中。
+
+		注意： MM_REGIONS 还必须设置为指示
+		要添加到堆中的内存区域的总数。
+
+		*** 如果您从 CS2 SRAM 执行，请不要选择此选项！**
+		在这种情况下，剩余的 SRAM 将自动添加到
+		堆中（使用 RAM_END）。
+
+if SAMA5_EBICS2_HEAP
+config SAMA5_EBICS2_HEAP_OFFSET
+	int "EBICS2 RAM 偏移"
+	default 0
+	---help---
+		保留 RAM 开头的此字节数。 的
+		从 EBICS2 基址开始的此偏移量开始的 DRAM 部分将
+		添加到堆中。
+
+config SAMA5_EBICS2_HEAP_SIZE
+	int "EBICS2 RAM 大小"
+	default 0
+	---help---
+		添加从 SAMA5_EBICS2_HEAP_OFFSET 开始的 RAM 区域
+		和大小为 SAMA5_EBICS2_HEAP_SIZE 的区域到堆中。
+
+endif #SAMA5_EBICS2_HEAP
+
+config SAMA5_EBICS3_HEAP
+	bool "将 EBICS3 SRAM/PSRAM 包含在堆中"
+	default y
+	depends on (SAMA5_EBICS3_SRAM || SAMA5_EBICS3_PSRAM) && !SAMA5_BOOT_CS3SRAM
+	---help---
+		将 CS3 SRAM/PSREAM 内存包含在堆中。
+
+		*** 如果您从 CS3 SRAM 执行，请不要选择此选项！**
+		在这种情况下，剩余的 SRAM 将自动添加到
+		堆中（使用 RAM_END）。
+
+if SAMA5_EBICS3_HEAP
+config SAMA5_EBICS3_HEAP_OFFSET
+	int "EBICS3 RAM 偏移"
+	default 0
+	---help---
+		保留 RAM 开头的此字节数。 的
+		从 EBICS3 基址开始的此偏移量开始的 DRAM 部分将
+		添加到堆中。
+
+config SAMA5_EBICS3_HEAP_SIZE
+	int "EBICS3 RAM 大小"
+	default 0
+	---help---
+		添加从 SAMA5_EBICS3_HEAP_OFFSET 开始的 RAM 区域
+		和大小为 SAMA5_EBICS3_HEAP_SIZE 的区域到堆中。
+
+endif #SAMA5_EBICS3_HEAP
+endmenu # 堆配置
+
+config SAMA5_SDMMC
+	bool "启用 SDMMC 控制器"
+	default SAMA5_HAVE_SDMMC
+	select SDIO_DMA
+	select SCHED_HPWORK
+	select MMCSD
+	select MMCSD_SDIO
+	select SDIO_BLOCKSETUP
+	select ARCH_HAVE_SDIO
+	select SAMA5_SDMMC_DMA
+	---help---
+		启用 SD 卡接口 SDMMC。 选择 SAMA5_SDMMC SAMA5_SDMMC_DMA SDIO_DMA SCHED_HPWORK SDIO_BLOCKSETUP
+
+choice
+	prompt "SDMMC 最大总线速度"
+	default SAMA5_SDMMC_50MHZ
+	depends on SAMA5_SDMMC
+
+config SAMA5_SDMMC_25MHZ
+	bool "SDMMC 25Mhz"
+
+config SAMA5_SDMMC_50MHZ
+	bool "SDMMC 50Mhz"
+
+endchoice # SDMMC 总线速度
+
+endif # ARCH_CHIP_SAMA5

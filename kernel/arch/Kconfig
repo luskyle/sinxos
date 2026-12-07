@@ -1,0 +1,113 @@
+choice
+	prompt "CPU 架构"
+	default ARCH_X86_64
+
+config ARCH_ARM
+	bool "ARM"
+	select ARCH_HAVE_BACKTRACE
+	select ARCH_HAVE_INTERRUPTSTACK
+	select ARCH_HAVE_FORK
+	select ARCH_HAVE_STACKCHECK
+	select ARCH_HAVE_CUSTOMOPT
+	select ARCH_HAVE_STDARG_H
+	select ARCH_HAVE_SETJMP if !ARCH_TOOLCHAIN_IAR
+	select ARCH_HAVE_SYSCALL_HOOKS
+	select ARCH_HAVE_RDWR_MEM_CPU_RUN
+	select ARCH_HAVE_TCBINFO
+	select ARCH_HAVE_THREAD_LOCAL
+	---help---
+		ARM 架构
+
+config ARCH_ARM64
+	bool "ARM64"
+	select ALARM_ARCH
+	select ARCH_HAVE_BACKTRACE
+	select ARCH_HAVE_INTERRUPTSTACK
+	select ARCH_HAVE_FORK if !BUILD_KERNEL
+	select ARCH_HAVE_STACKCHECK
+	select ARCH_HAVE_CUSTOMOPT
+	select ARCH_HAVE_STDARG_H
+	select ARCH_HAVE_SETJMP
+	select ARCH_HAVE_SYSCALL_HOOKS
+	select ARCH_HAVE_RDWR_MEM_CPU_RUN
+	select ARCH_HAVE_TCBINFO
+	select ARCH_HAVE_THREAD_LOCAL
+	select ARCH_HAVE_PERF_EVENTS
+	select ONESHOT
+	select LIBC_ARCH_ELF_64BIT if LIBC_ARCH_ELF
+	---help---
+		ARM64 架构
+
+config ARCH_X86
+	bool "x86"
+	select ARCH_HAVE_TCBINFO
+	---help---
+		Intel x86 架构.
+
+config ARCH_X86_64
+	bool "x86_64"
+	select ARCH_HAVE_TCBINFO
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU
+	select ARCH_HAVE_MULTICPU
+	select ARCH_HAVE_TESTSET
+	select ARCH_HAVE_INTERRUPTSTACK
+	select ARCH_HAVE_CUSTOMOPT
+	select ARCH_HAVE_THREAD_LOCAL
+	select PCI_LATE_DRIVERS_REGISTER if PCI
+	select LIBC_ARCH_ELF_64BIT if LIBC_ARCH_ELF
+	select ARCH_TOOLCHAIN_GNU
+	select ARCH_HAVE_BACKTRACE
+	select ARCH_HAVE_FORK if !BUILD_KERNEL
+	select ARCH_HAVE_SETJMP
+	select ARCH_HAVE_PERF_EVENTS
+	---help---
+		x86-64 架构.
+
+config ARCH_XTENSA
+	bool "Xtensa"
+	select ARCH_HAVE_BACKTRACE
+	select ARCH_HAVE_CPUINFO
+	select ARCH_HAVE_INTERRUPTSTACK
+	select ARCH_HAVE_STACKCHECK
+	select ARCH_HAVE_CUSTOMOPT
+	select ARCH_HAVE_TCBINFO
+	select ARCH_HAVE_STDARG_H
+	select ARCH_HAVE_SETJMP if ARCH_TOOLCHAIN_GNU
+	select ARCH_HAVE_SYSCALL_HOOKS
+	select ARCH_HAVE_PERF_EVENTS
+	---help---
+		Cadence® Tensilica® Xtensa® 架构.
+
+endchoice
+
+config ARCH
+	string
+	default "arm"     if ARCH_ARM
+	default "arm64"   if ARCH_ARM64
+	default "x86"     if ARCH_X86
+	default "x86_64"  if ARCH_X86_64
+	default "xtensa"  if ARCH_XTENSA
+
+source "kernel/arch/arm/Kconfig"
+source "kernel/arch/arm64/Kconfig"
+source "kernel/arch/x86/Kconfig"
+source "kernel/arch/x86_64/Kconfig"
+source "kernel/arch/xtensa/Kconfig"
+
+
+config ARCH_TOOLCHAIN_GNU
+	bool
+	default n
+
+config ARCH_TOOLCHAIN_CLANG
+	bool
+	select ARCH_TOOLCHAIN_GNU
+	default n
+
+config ARCH_TOOLCHAIN_GCC
+	bool
+	select ARCH_TOOLCHAIN_GNU
+	default n
+
+

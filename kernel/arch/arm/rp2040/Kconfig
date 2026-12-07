@@ -1,0 +1,876 @@
+comment "RP2040 配置选项"
+
+config RP2040_DMAC
+	bool "DMAC 支持"
+	default y
+	select ARCH_DMA
+
+#####################################################################
+#  UART 配置
+#####################################################################
+
+config RP2040_UART0
+	bool "UART0"
+	default y
+	select UART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		大多数 UART 参数在此配置。另请参阅
+		“板选择”菜单以配置 UART0 使用的引脚。
+
+if RP2040_UART0
+
+config RP2040_UART0_BAUD
+	int "RP2040 UART0 波特率"
+	default 115200
+	---help---
+		RP2040 UART0 通信比特率。可用波特率范围取决于
+		提供给 UART 的时钟。在通常配置的 125 MHz 时钟下，
+		可用波特率范围为 120 到 7,812,500 波特。
+
+config RP2040_UART0_PARITY
+	int "RP2040 UART0 校验"
+	default 0
+	range 0 2
+	---help---
+		RP2040 UART0 校验。0=无，1=奇校验，2=偶校验。默认：无。
+
+config RP2040_UART0_BITS
+	int "RP2040 UART0 数据位数"
+	default 8
+	range 5 8
+	---help---
+		RP2040 UART0 数据位数。默认：8。
+
+config RP2040_UART0_2STOP
+	int "RP2040 UART0 两个停止位"
+	default 0
+	---help---
+		0=1 个停止位，1=2 个停止位。默认：1 个停止位。
+
+endif # RP2040_UART0
+
+config RP2040_UART1
+	bool "UART1"
+	default n
+	select UART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		大多数 UART 参数在此配置。另请参阅
+		“板选择”菜单以配置 UART1 使用的引脚。
+
+if RP2040_UART1
+
+config RP2040_UART1_BAUD
+	int "RP2040 UART1 波特率"
+	default 115200
+	---help---
+		RP2040 UART1 通信比特率。可用波特率范围取决于
+		提供给 UART 的时钟。在通常配置的 125 MHz 时钟下，
+		可用波特率范围为 120 到 7,812,500 波特。
+
+config RP2040_UART1_PARITY
+	int "RP2040 UART1 校验"
+	default 0
+	range 0 2
+	---help---
+		RP2040 UART1 校验。0=无，1=奇校验，2=偶校验。默认：无。
+
+config RP2040_UART1_BITS
+	int "RP2040 UART1 数据位数"
+	default 8
+	range 5 8
+	---help---
+		RP2040 UART1 数据位数。默认：8。
+
+config RP2040_UART1_2STOP
+	int "RP2040 UART1 两个停止位"
+	default 0
+	---help---
+		0=1 个停止位，1=2 个停止位。默认：1 个停止位。
+
+endif # RP2040_UART1
+
+#####################################################################
+#  SPI 配置
+#####################################################################
+
+config RP2040_SPI
+	bool "SPI 主模式支持"
+	select SPI
+
+if RP2040_SPI
+
+config RP2040_SPI0
+	bool "SPI0"
+	default n
+	---help---
+		大多数 SPI 参数在此配置。另请参阅
+		“板选择”菜单以配置 SPI0 使用的引脚。
+
+config RP2040_SPI1
+	bool "SPI1"
+	default n
+	---help---
+		大多数 SPI 参数在此配置。另请参阅
+		“板选择”菜单以配置 SPI1 使用的引脚。
+
+config RP2040_SPI_DMA
+	bool "SPI DMA"
+	default y
+	depends on RP2040_DMAC
+	---help---
+		使用 DMA 提高 SPI 传输性能。
+
+config RP2040_SPI_DMATHRESHOLD
+	int "SPI DMA 阈值"
+	default 4
+	depends on RP2040_SPI_DMA
+	---help---
+		当启用 SPI DMA 时，小型 DMA 传输仍将由轮询逻辑执行。
+		但我们需要一个阈值来确定什么是小型传输。
+		该值由 RP2040_SPI_DMATHRESHOLD 提供。
+
+config RP2040_SPI_DRIVER
+	bool "SPI 字符驱动程序"
+	default y
+	select SPI_DRIVER
+	---help---
+		内置支持 /dev/spi[N] 的字符驱动程序，可用于从应用程序执行 SPI 总线传输。
+		此驱动程序的目的是支持 SPI 测试。
+
+endif # RP2040_SPI
+
+#####################################################################
+#  I2C 配置（主模式）
+#####################################################################
+
+config RP2040_I2C
+	bool "I2C 主模式"
+	select I2C
+	---help---
+		内置支持 I2C 主模式。
+		注意：不要将同一端口配置为主模式和从模式。
+
+if RP2040_I2C
+
+config RP2040_I2C0
+	bool "I2C0"
+	default n
+	---help---
+		请参阅“板选择”菜单以配置 I2C0 使用的引脚。
+
+config RP2040_I2C1
+	bool "I2C1"
+	default n
+	---help---
+		请参阅“板选择”菜单以配置 I2C1 使用的引脚。
+
+config RP2040_I2C_DRIVER
+	bool "I2C 字符驱动程序"
+	default n
+	select I2C_DRIVER
+	---help---
+		内置支持 /dev/i2c[N] 的字符驱动程序，可用于从应用程序执行 I2C 总线传输。
+		此驱动程序的目的是支持 I2C 测试。它不适用于任何实际的驱动程序应用。
+
+endif # RP2040_I2C
+
+#####################################################################
+#  I2C 配置（从模式）
+#####################################################################
+
+config RP2040_I2C_SLAVE
+	bool "I2C 从模式"
+	select I2C_SLAVE
+	---help---
+		内置支持 I2C 从模式。
+		注意：不要将同一端口配置为主模式和从模式。
+
+if RP2040_I2C_SLAVE
+
+config RP2040_I2C0_SLAVE
+	bool "I2C0"
+	default n
+	---help---
+		请参阅“板选择”菜单以配置 I2C0 使用的引脚。
+
+if RP2040_I2C0_SLAVE
+
+config RP2040_I2C0_SLAVE_ADDRESS
+	int "从地址（十进制）"
+	default 42
+	---help---
+		这是 I2C 总线上此设备的默认地址。
+		它应为规范地址（而非移位地址），
+		7 位模式下范围为 8-119，10 位模式下范围为 0-1023。
+
+config RP2040_I2C0_SLAVE_10BIT
+	bool "启用 10 位从地址"
+	default n
+	---help---
+		设置以启用 10 位模式寻址。
+
+endif # RP2040_I2C0_SLAVE
+
+config RP2040_I2C1_SLAVE
+	bool "I2C1"
+	default n
+	---help---
+		请参阅“板选择”菜单以配置 I2C1 使用的引脚。
+
+if RP2040_I2C1_SLAVE
+
+config RP2040_I2C1_SLAVE_ADDRESS
+	int "从地址（十进制）"
+	default 42
+	---help---
+		这是 I2C 总线上此设备的默认地址。
+		它应为规范地址（而非移位地址），
+		7 位模式下范围为 8-119，10 位模式下范围为 0-1023。
+
+config RP2040_I2C1_SLAVE_10BIT
+	bool "启用 10 位从地址"
+	default n
+	---help---
+		设置以启用 10 位模式寻址。
+
+endif # RP2040_I2C1_SLAVE
+
+endif # RP2040_I2C_SLAVE
+
+#####################################################################
+#  PWM 配置
+#####################################################################
+
+config RP2040_PWM
+	bool "PWM"
+	select PWM
+	---help---
+		启用 PWM 支持后，请在“板选择”菜单中配置要使用的 GPIO 引脚。
+
+if RP2040_PWM
+
+config RP2040_PWM_MULTICHAN
+	bool "支持 RP2040 多通道 PWM"
+	default y
+	---help---
+		如果禁用多通道 PWM 支持，生成的代码将仅支持 PWM 切片的 A 通道。
+
+if RP2040_PWM_MULTICHAN
+
+config RP2040_PWM_NCHANNELS
+	int "通道数"
+	default 2
+	range 1 2
+	---help---
+		如果通道数设置为 1，生成的代码将仅支持 PWM 切片的 A 通道。
+		这在功能上与禁用多通道 PWM 支持相同。
+
+endif # RP2040_PWM_MULTICHAN
+
+config RP2040_PWM0
+	bool "PWM0"
+	---help---
+		请参阅“板选择”菜单以配置 I2C0 使用的引脚。
+
+if RP2040_PWM0
+
+config RP2040_PWM0A_INVERT
+	bool "PWM0 通道 1 反转"
+	default n
+	---help---
+		如果启用反转，A 引脚上的 PWM 将空闲高，脉冲将变低。
+
+if RP2040_PWM_MULTICHAN && RP2040_PWM_NCHANNELS > 1
+
+config RP2040_PWM0B_INVERT
+	bool "PWM0 通道 2 反转"
+	default n
+	---help---
+		如果启用反转，B 引脚上的 PWM 将空闲高，脉冲将变低。
+
+endif # RP2040_PWM_MULTICHAN && RP2040_PWM_NCHANNELS > 1
+
+config RP2040_PWM0_PHASE_CORRECT
+	bool "PWM0 相位校正"
+	default n
+
+endif # RP2040_PWM0
+
+config RP2040_PWM1
+	bool "PWM1"
+	---help---
+		请参阅“板选择”菜单以配置 I2C0 使用的引脚。
+
+if RP2040_PWM1
+
+config RP2040_PWM1A_INVERT
+	bool "PWM1 通道 1 反转"
+	default n
+	---help---
+		如果启用反转，A 引脚上的 PWM 将空闲高，脉冲将变低。
+
+if RP2040_PWM_MULTICHAN && RP2040_PWM_NCHANNELS > 1
+
+config RP2040_PWM1B_INVERT
+	bool "PWM1 通道 2 反转"
+	default n
+	---help---
+		如果启用反转，B 引脚上的 PWM 将空闲高，脉冲将变低。
+
+endif # RP2040_PWM_MULTICHAN && RP2040_PWM_NCHANNELS > 1
+
+config RP2040_PWM1_PHASE_CORRECT
+	bool "PWM1 相位校正"
+	default n
+
+endif # RP2040_PWM1
+
+config RP2040_PWM2
+	bool "PWM2"
+	---help---
+		请参阅“板选择”菜单以配置 I2C0 使用的引脚。
+
+if RP2040_PWM2
+
+config RP2040_PWM2A_INVERT
+	bool "PWM2 通道 1 反转"
+	default n
+	---help---
+		如果启用反转，A 引脚上的 PWM 将空闲高，脉冲将变低。
+
+if RP2040_PWM_MULTICHAN && RP2040_PWM_NCHANNELS > 1
+
+config RP2040_PWM2B_INVERT
+	bool "PWM2 通道 2 反转"
+	default n
+	---help---
+		如果启用反转，B 引脚上的 PWM 将空闲高，脉冲将变低。
+
+endif # RP2040_PWM_MULTICHAN && RP2040_PWM_NCHANNELS > 1
+
+config RP2040_PWM2_PHASE_CORRECT
+	bool "PWM2 相位校正"
+	default n
+
+endif # RP2040_PWM2
+
+config RP2040_PWM3
+	bool "PWM3"
+	---help---
+		请参阅“板选择”菜单以配置 I2C0 使用的引脚。
+
+if RP2040_PWM3
+
+config RP2040_PWM3A_GPIO
+
+config RP2040_PWM3A_INVERT
+	bool "PWM3 通道 1 反转"
+	default n
+	---help---
+		如果启用反转，A 引脚上的 PWM 将空闲高，脉冲将变低。
+
+if RP2040_PWM_MULTICHAN && RP2040_PWM_NCHANNELS > 1
+
+config RP2040_PWM3B_INVERT
+	bool "PWM3 通道 2 反转"
+	default n
+	---help---
+		如果启用反转，B 引脚上的 PWM 将空闲高，脉冲将变低。
+
+endif # RP2040_PWM_MULTICHAN && RP2040_PWM_NCHANNELS > 1
+
+config RP2040_PWM3_PHASE_CORRECT
+	bool "PWM3 相位校正"
+	default n
+
+endif # RP2040_PWM3
+
+config RP2040_PWM4
+	bool "PWM4"
+	---help---
+		请参阅“板选择”菜单以配置 I2C0 使用的引脚。
+
+if RP2040_PWM4
+
+config RP2040_PWM4A_INVERT
+	bool "PWM4 通道 1 反转"
+	default n
+	---help---
+		如果启用反转，A 引脚上的 PWM 将空闲高，脉冲将变低。
+
+if RP2040_PWM_MULTICHAN && RP2040_PWM_NCHANNELS > 1
+
+config RP2040_PWM4B_INVERT
+	bool "PWM4 通道 2 反转"
+	default n
+	---help---
+		如果启用反转，B 引脚上的 PWM 将空闲高，脉冲将变低。
+
+endif # RP2040_PWM_MULTICHAN && RP2040_PWM_NCHANNELS > 1
+
+config RP2040_PWM4_PHASE_CORRECT
+	bool "PWM4 相位校正"
+	default n
+
+endif # RP2040_PWM4
+
+config RP2040_PWM5
+	bool "PWM5"
+	---help---
+		请参阅“板选择”菜单以配置 I2C0 使用的引脚。
+
+if RP2040_PWM5
+
+config RP2040_PWM5A_INVERT
+	bool "PWM5 通道 1 反转"
+	default n
+	---help---
+		如果启用反转，A 引脚上的 PWM 将空闲高，脉冲将变低。
+
+if RP2040_PWM_MULTICHAN && RP2040_PWM_NCHANNELS > 1
+
+config RP2040_PWM5B_INVERT
+	bool "PWM5 通道 2 反转"
+	default n
+	---help---
+		如果启用反转，B 引脚上的 PWM 将空闲高，脉冲将变低。
+
+endif # RP2040_PWM_MULTICHAN && RP2040_PWM_NCHANNELS > 1
+
+config RP2040_PWM5_PHASE_CORRECT
+	bool "PWM5 相位校正"
+	default n
+
+endif # RP2040_PWM5
+
+config RP2040_PWM6
+	bool "PWM6"
+	---help---
+		请参阅“板选择”菜单以配置 I2C0 使用的引脚。
+
+if RP2040_PWM6
+
+config RP2040_PWM6A_INVERT
+	bool "PWM6 通道 1 反转"
+	default n
+	---help---
+		如果启用反转，A 引脚上的 PWM 将空闲高，脉冲将变低。
+
+if RP2040_PWM_MULTICHAN && RP2040_PWM_NCHANNELS > 1
+
+config RP2040_PWM6B_INVERT
+	bool "PWM6 通道 2 反转"
+	default n
+	---help---
+		如果启用反转，B 引脚上的 PWM 将空闲高，脉冲将变低。
+
+endif # RP2040_PWM_MULTICHAN && RP2040_PWM_NCHANNELS > 1
+
+config RP2040_PWM6_PHASE_CORRECT
+	bool "PWM6 相位校正"
+	default n
+
+endif # RP2040_PWM6
+
+config RP2040_PWM7
+	bool "PWM7"
+	---help---
+		请参阅“板选择”菜单以配置 I2C0 使用的引脚。
+
+if RP2040_PWM7
+
+config RP2040_PWM7A_INVERT
+	bool "PWM7 通道 1 反转"
+	default n
+	---help---
+		如果启用反转，A 引脚上的 PWM 将空闲高，脉冲将变低。
+
+if RP2040_PWM_MULTICHAN && RP2040_PWM_NCHANNELS > 1
+
+config RP2040_PWM7B_GPIO
+
+config RP2040_PWM7B_INVERT
+	bool "PWM7 通道 2 反转"
+	default n
+	---help---
+		如果启用反转，B 引脚上的 PWM 将空闲高，脉冲将变低。
+
+endif # RP2040_PWM_MULTICHAN && RP2040_PWM_NCHANNELS > 1
+
+config RP2040_PWM7_PHASE_CORRECT
+	bool "PWM7 相位校正"
+	default n
+
+endif # RP2040_PWM7
+
+endif # RP2040_PWM
+
+#####################################################################
+#  I2S 配置
+#####################################################################
+
+config RP2040_I2S
+	bool "I2S"
+	select I2S
+	---help---
+		请参阅“板选择”菜单以配置 I2S 使用的引脚。
+
+if RP2040_I2S
+
+config RP2040_I2S_MAXINFLIGHT
+	int "I2S 队列大小"
+	default 16
+	---help---
+		这是在调用者需要等待之前可以排队的传输总数。
+		此设置确定将预分配的某些队列数据结构的数量。
+
+config RP2040_I2S_DATALEN
+	int "数据宽度（位）"
+	default 16
+	---help---
+		数据宽度（位）。这是默认值，可以通过 I2S 接口更改。
+
+config RP2040_I2S_PIO
+	int "用于 I2S 的 RP2040 PIO 编号（0-1）"
+	default 0
+	range 0 1
+
+config RP2040_I2S_PIO_SM
+	int "用于 I2S 的 RP2040 PIO 状态机编号（0-3）"
+	default 0
+	range 0 3
+
+endif # RP2040_I2S
+
+#####################################################################
+#  SPISD 配置
+#####################################################################
+
+config RP2040_SPISD
+	bool "SPI SD 卡"
+	default n
+	select MMCSD_SPI
+
+if RP2040_SPISD
+
+config RP2040_SPISD_SLOT_NO
+	int "SPI SD 卡槽编号"
+	default 0
+	---help---
+		选择 SPI SD 卡槽编号。
+
+config RP2040_SPISD_SPI_CH
+	int "SPI 通道编号"
+	default 0
+	range 0 1
+	---help---
+		选择用于 SPI SD 卡的 SPI 通道编号。
+
+endif # SPISD 配置
+
+#####################################################################
+#  ADC 配置
+#####################################################################
+
+config RP2040_ADC
+	bool "启用 ADC 支持"
+	default n
+	---help---
+		如果选择 y，将构建 RP2040 ADC 代码。
+		如果未构建 ADC 设备驱动程序，将添加基本功能
+		以编程方式访问 ADC 端口。
+
+if RP2040_ADC
+
+config ADC
+	bool "包括 ADC 设备驱动程序"
+	default n
+	---help---
+		可以在“设备驱动程序/模拟设备支持”菜单中的
+		“模数转换”项下设置其他 ADC 设备驱动程序。
+
+if ADC
+
+config RPC2040_ADC_CHANNEL0
+	bool "读取 ADC 通道 0"
+	default n
+	---help---
+		如果选择 y，则将读取 ADC0。
+
+config RPC2040_ADC_CHANNEL1
+	bool "读取 ADC 通道 1"
+	default n
+	---help---
+		如果选择 y，则将读取 ADC1。
+
+config RPC2040_ADC_CHANNEL2
+	bool "读取 ADC 通道 2"
+	default n
+	---help---
+		如果选择 y，则将读取 ADC2。
+
+config RPC2040_ADC_CHANNEL3
+	bool "读取 ADC 通道 3"
+	default n
+	---help---
+		如果选择 y，则将读取 ADC3。
+
+config RPC2040_ADC_TEMPERATURE
+	bool "读取 ADC 芯片温度通道"
+	default n
+	---help---
+		如果选择 y，则将读取 ADC 芯片温度。
+
+endif # ADC
+
+endif # RP2040_ADC
+
+#####################################################################
+#  CLK_GPOUT 配置
+#####################################################################
+
+menuconfig RP2040_CLK_GPOUT_ENABLE
+	bool "启用时钟输出"
+	default n
+
+if RP2040_CLK_GPOUT_ENABLE
+
+config RP2040_CLK_GPOUT0
+	bool "CLK_GPOUT0 时钟输出（引脚 21）"
+	default n
+	---help---
+		启用 CLK_GPOUT0
+
+if RP2040_CLK_GPOUT0
+
+choice
+	prompt "源时钟"
+
+config RP2040_CLK_GPOUT0_SRC_REF
+	bool "REF（6 - 12 MHz）"
+	---help---
+		参考时钟，除非处于休眠模式，否则始终运行。
+		在上电时从环形振荡器（ROSC）运行，但可以切换到晶体振荡器（XOSC）以提高准确性。
+
+config RP2040_CLK_GPOUT0_SRC_SYS
+	bool "SYS（125 MHz）"
+	---help---
+		系统时钟，除非处于休眠模式，否则始终运行。
+		在上电时从 clk_ref 运行，但通常会切换到 PLL。
+
+config RP2040_CLK_GPOUT0_SRC_USB
+	bool "USB（48 MHz）"
+	---help---
+		USB 参考时钟。必须为 48MHz。
+
+config RP2040_CLK_GPOUT0_SRC_ADC
+	bool "ADC（48 MHz）"
+	---help---
+		ADC 参考时钟。必须为 48MHz。
+
+config RP2040_CLK_GPOUT0_SRC_RTC
+	bool "RTC（46875 Hz）"
+	---help---
+		RTC 参考时钟。RTC 将此时钟分频以生成 1 秒参考。
+
+endchoice # 源时钟
+
+config RP2040_CLK_GPOUT0_DIVINT
+	int "除数（整数）"
+	default 1
+
+config RP2040_CLK_GPOUT0_DIVFRAC
+	int "除数（小数）"
+	default 0
+
+endif # RP2040_CLK_GPOUT0
+
+config RP2040_CLK_GPOUT1
+	bool "CLK_GPOUT1 时钟输出（引脚 23）"
+	default n
+	---help---
+		启用 CLK_GPOUT1
+
+if RP2040_CLK_GPOUT1
+
+choice
+	prompt "源时钟"
+
+config RP2040_CLK_GPOUT1_SRC_REF
+	bool "REF（6 - 12 MHz）"
+	---help---
+		参考时钟，除非处于休眠模式，否则始终运行。
+		在上电时从环形振荡器（ROSC）运行，但可以切换到晶体振荡器（XOSC）以提高准确性。
+
+config RP2040_CLK_GPOUT1_SRC_SYS
+	bool "SYS（125 MHz）"
+	---help---
+		系统时钟，除非处于休眠模式，否则始终运行。
+		在上电时从 clk_ref 运行，但通常会切换到 PLL。
+
+config RP2040_CLK_GPOUT1_SRC_USB
+	bool "USB（48 MHz）"
+	---help---
+		USB 参考时钟。必须为 48MHz。
+
+config RP2040_CLK_GPOUT1_SRC_ADC
+	bool "ADC（48 MHz）"
+	---help---
+		ADC 参考时钟。必须为 48MHz。
+
+config RP2040_CLK_GPOUT1_SRC_RTC
+	bool "RTC（46875 Hz）"
+	---help---
+		RTC 参考时钟。RTC 将此时钟分频以生成 1 秒参考。
+
+endchoice # 源时钟
+
+config RP2040_CLK_GPOUT1_DIVINT
+	int "除数（整数）"
+	default 1
+
+config RP2040_CLK_GPOUT1_DIVFRAC
+	int "除数（小数）"
+	default 0
+
+endif # RP2040_CLK_GPOUT1
+
+config RP2040_CLK_GPOUT2
+	bool "CLK_GPOUT2 时钟输出（引脚 24）"
+	default n
+	---help---
+		启用 CLK_GPOUT2
+
+if RP2040_CLK_GPOUT2
+
+choice
+	prompt "源时钟"
+
+config RP2040_CLK_GPOUT2_SRC_REF
+	bool "REF（6 - 12 MHz）"
+	---help---
+		参考时钟，除非处于休眠模式，否则始终运行。
+		在上电时从环形振荡器（ROSC）运行，但可以切换到晶体振荡器（XOSC）以提高准确性。
+
+config RP2040_CLK_GPOUT2_SRC_SYS
+	bool "SYS（125 MHz）"
+	---help---
+		系统时钟，除非处于休眠模式，否则始终运行。
+		在上电时从 clk_ref 运行，但通常会切换到 PLL。
+
+config RP2040_CLK_GPOUT2_SRC_USB
+	bool "USB（48 MHz）"
+	---help---
+		USB 参考时钟。必须为 48MHz。
+
+config RP2040_CLK_GPOUT2_SRC_ADC
+	bool "ADC（48 MHz）"
+	---help---
+		ADC 参考时钟。必须为 48MHz。
+
+config RP2040_CLK_GPOUT2_SRC_RTC
+	bool "RTC（46875 Hz）"
+	---help---
+		RTC 参考时钟。RTC 将此时钟分频以生成 1 秒参考。
+
+endchoice # 源时钟
+
+config RP2040_CLK_GPOUT2_DIVINT
+	int "除数（整数）"
+	default 1
+
+config RP2040_CLK_GPOUT2_DIVFRAC
+	int "除数（小数）"
+	default 0
+
+endif # RP2040_CLK_GPOUT2
+
+config RP2040_CLK_GPOUT3
+	bool "CLK_GPOUT3 时钟输出（引脚 25）"
+	default n
+	---help---
+		启用 CLK_GPOUT3
+
+if RP2040_CLK_GPOUT3
+
+choice
+	prompt "源时钟"
+
+config RP2040_CLK_GPOUT3_SRC_REF
+	bool "REF（6 - 12 MHz）"
+	---help---
+		参考时钟，除非处于休眠模式，否则始终运行。
+		在上电时从环形振荡器（ROSC）运行，但可以切换到晶体振荡器（XOSC）以提高准确性。
+
+config RP2040_CLK_GPOUT3_SRC_SYS
+	bool "SYS（125 MHz）"
+	---help---
+		系统时钟，除非处于休眠模式，否则始终运行。
+		在上电时从 clk_ref 运行，但通常会切换到 PLL。
+
+config RP2040_CLK_GPOUT3_SRC_USB
+	bool "USB（48 MHz）"
+	---help---
+		USB 参考时钟。必须为 48MHz。
+
+config RP2040_CLK_GPOUT3_SRC_ADC
+	bool "ADC（48 MHz）"
+	---help---
+		ADC 参考时钟。必须为 48MHz。
+
+config RP2040_CLK_GPOUT3_SRC_RTC
+	bool "RTC（46875 Hz）"
+	---help---
+		RTC 参考时钟。RTC 将此时钟分频以生成 1 秒参考。
+
+endchoice # 源时钟
+
+config RP2040_CLK_GPOUT3_DIVINT
+	int "除数（整数）"
+	default 1
+
+config RP2040_CLK_GPOUT3_DIVFRAC
+	int "除数（小数）"
+	default 0
+
+endif # RP2040_CLK_GPOUT3
+
+endif # RP2040_CLK_GPOUT_ENABLE
+
+#####################################################################
+#  WS2812 配置
+#####################################################################
+
+config RP2040_BOARD_HAS_WS2812
+	bool "有 ws2812 像素"
+	default n
+	depends on WS2812
+	select WS2812_NON_SPI_DRIVER
+	---help---
+		请参阅“板选择”菜单以配置 ws2812 使用的引脚。
+
+#####################################################################
+#  闪存文件系统配置
+#####################################################################
+
+config RP2040_FLASH_FILE_SYSTEM
+	bool "在未使用的闪存上配置读/写文件系统"
+	default n
+	select MTD
+	select MTD_SMART
+	select FS_SMARTFS
+	---help---
+		请参阅“板选择”菜单以配置特定板的闪存芯片大小。
+
+if RP2040_FLASH_FILE_SYSTEM
+
+config RP2040_FLASH_MOUNT_POINT
+	string "闪存文件系统的挂载点"
+	default "/flash"
+	---help---
+		这是将挂载闪存文件系统的挂载点。
+		将此字符串留空以防止自动挂载文件系统。
+
+endif # RP2040_FLASH_FILE_SYSTEM

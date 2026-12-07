@@ -1,0 +1,2582 @@
+menu "内核"
+    menu "架构"
+        source "kernel/arch/Kconfig"
+    endmenu
+
+    source "kernel/Kconfig"
+endmenu
+
+menu "库"
+	choice
+		prompt "libc"
+		default LIBC
+
+		config LIBC
+			bool "基本 C 支持"
+			---help---
+				一个零碎的 C 库，只允许构建最简单的 C 应用程序. 仅包含基本 C 运行时支持功能.
+
+		config MUSL
+			bool "musl libc"
+			---help---
+				musl C 标准库
+				https://musl.libc.org/
+	endchoice
+
+	if LIBC
+		menu "libc"
+			source  "libs/libc/Kconfig"
+		endmenu
+	endif
+
+	if MUSL
+		source  "libs/musl-libc/Kconfig"
+	endif
+
+	menu "libm"
+		source  "libs/libm/Kconfig"
+	endmenu
+
+	menu "libbuiltin"
+		source  "libs/libbuiltin/Kconfig"
+	endmenu
+
+	menu "libdsp"
+		source  "libs/libdsp/Kconfig"
+	endmenu
+
+	menu "libxx"
+		source  "libs/libxx/Kconfig"
+	endmenu
+
+endmenu
+
+menu "内存"
+	source "libs/mm/Kconfig"
+endmenu
+
+menu "文件系统"
+    source  "libs/fs/Kconfig"
+endmenu
+
+menu "GUI"
+	source "libs/gui/Kconfig"
+endmenu
+
+
+
+menu "调试"
+
+config USE_LOG
+	bool "将日志写入标准输出流"
+	default y
+
+config USE_ASSERT
+	bool "使用断言"
+	default n
+
+config USE_SYSMON
+	bool "使用系统监视器"
+	default n
+
+config USE_PROFILER
+	bool "使用运行时性能分析器"
+	default n
+
+config USE_MONKEY
+	bool "使用猴子测试"
+	default n
+
+
+config FORTIFY_SOURCE
+	int "加固源"
+	default 3
+	range 0 3
+	---help---
+		检测常见字符串和内存函数中缓冲区的溢出，
+		其中编译器能够确定并验证缓冲区大小。
+		0 表示不进行任何检查。
+		1 将仅在编译时检查越界。
+		2 将只对栈变量进行越界检查。
+		3 在2的基础上，为动态分配的变量添加越界检查。
+
+config NDEBUG
+	bool "全局定义 NDEBUG"
+	default !DEBUG_ASSERTIONS
+
+config ASSERTIONS_FILENAME
+	bool "启用库调用 assert(3) 显示文件名"
+	default DEBUG_ASSERTIONS_FILENAME || !DEFAULT_SMALL
+	depends on !NDEBUG
+	---help---
+		此选项启用时可显示库调用 assert(3) 的文件信息。
+		该选项可能会占用大量应用程序空间。
+
+config DEBUG_ALERT
+	bool
+	default n
+
+config DEBUG_FEATURES
+	bool "启用调试功能"
+	default n
+	select DEBUG_ALERT
+	---help---
+		启用内置调试功能。选择此选项将：(1) 启用代码中的调试断言，
+		(2) 启用许多函数中的扩展参数测试，
+		(3) 启用对 SYSLOG 的调试输出支持。
+		请注意，仅启用此选项不会产生调试输出，还需要各子系统单独选择。
+
+if DEBUG_FEATURES
+
+comment "调试系统日志输出控制"
+
+config DEBUG_ERROR
+	bool "启用错误输出"
+	default y
+	---help---
+		启用来自 [a-z]err() 语句的输出。
+		错误输出代表需要立即关注的重要系统异常。
+
+config DEBUG_WARN
+	bool "启用警告输出"
+	default y
+	depends on DEBUG_ERROR
+	---help---
+		启用来自 [a-z]warn() 语句的输出。
+		警告用于表示各种意外情况、潜在错误或不会造成严重后果的错误。
+
+config DEBUG_INFO
+	bool "启用详细调试输出"
+	default y
+	depends on DEBUG_WARN
+	---help---
+		启用“提示性”详细调试输出。
+		若启用 CONFIG_DEBUG_INFO，则会生成非常详细（有时令人烦躁）的输出。
+
+config DEBUG_ASSERTIONS
+	bool "启用调试断言"
+	default n
+	---help---
+		启用 DEBUGASSERT() 宏。
+		如果定义了 CONFIG_DEBUG_ASSERTIONS，则当断言失败时 DEBUGASSERT() 会使系统停机，
+		否则 DEBUGASSERT() 将被编译掉。
+		一般在调试时将 CONFIG_DEBUG_ASSERTIONS 设置为 y，而在最终发布时禁用该断言。
+
+config DEBUG_ASSERTIONS_EXPRESSION
+	bool "启用调试断言显示表达式"
+	default n
+	depends on DEBUG_ASSERTIONS
+	---help---
+		此选项在触发断言时会显示 ASSERT() 的表达式内容，
+		该信息可能会占用较多空间。
+
+config DEBUG_ASSERTIONS_FILENAME
+	bool "启用调试断言显示文件名"
+	default !DEFAULT_SMALL
+	depends on DEBUG_ASSERTIONS
+	---help---
+		此选项启用时将显示触发断言时的文件信息，
+		该信息可能会占用较多空间。
+
+config DEBUG_AUDIO
+	bool "音频设备调试功能"
+	default n
+	depends on AUDIO
+	---help---
+		启用音频设备调试功能。
+		启用音频子系统和音频设备驱动程序的低级调试功能（默认禁用）。
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_AUDIO
+
+config DEBUG_AUDIO_ERROR
+	bool "音频设备错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用音频设备错误输出到 SYSLOG。
+
+config DEBUG_AUDIO_WARN
+	bool "音频设备警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用音频设备警告输出到 SYSLOG。
+
+config DEBUG_AUDIO_INFO
+	bool "音频设备信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用音频设备信息输出到 SYSLOG。
+
+endif # DEBUG_AUDIO
+
+config DEBUG_BINFMT
+	bool "二进制加载器调试功能"
+	default n
+	depends on !BINFMT_DISABLE || LIBC_MODLIB
+	---help---
+		启用二进制加载器调试功能。
+
+if DEBUG_BINFMT
+
+config DEBUG_BINFMT_ERROR
+	bool "二进制加载器错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用二进制加载器错误输出到 SYSLOG。
+
+config DEBUG_BINFMT_WARN
+	bool "二进制加载器警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用二进制加载器警告输出到 SYSLOG。
+
+config DEBUG_BINFMT_INFO
+	bool "二进制加载器信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用二进制加载器信息输出到 SYSLOG。
+
+endif # DEBUG_BINFMT
+
+config DEBUG_CONTACTLESS
+	bool "非接触式调试功能"
+	default n
+	depends on DRIVERS_CONTACTLESS
+	---help---
+		启用非接触式（即 RFID）子系统的调试功能。
+
+if DEBUG_CONTACTLESS
+
+config DEBUG_CONTACTLESS_ERROR
+	bool "非接触式错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用非接触式（即 RFID）子系统错误输出到 SYSLOG。
+
+config DEBUG_CONTACTLESS_WARN
+	bool "非接触式警告输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用非接触式（即 RFID）子系统警告输出到 SYSLOG。
+
+config DEBUG_CONTACTLESS_INFO
+	bool "非接触式信息输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用非接触式（即 RFID）子系统信息输出到 SYSLOG。
+
+endif # DEBUG_CONTACTLESS
+
+config DEBUG_CRYPTO
+	bool "加密调试功能"
+	default n
+	depends on CRYPTO
+	---help---
+		启用加密调试功能。
+
+if DEBUG_CRYPTO
+
+config DEBUG_CRYPTO_ERROR
+	bool "加密错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用加密错误输出到 SYSLOG。
+
+config DEBUG_CRYPTO_WARN
+	bool "加密警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用加密警告输出到 SYSLOG。
+
+config DEBUG_CRYPTO_INFO
+	bool "加密信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用加密信息输出到 SYSLOG。
+
+endif # DEBUG_CRYPTO
+
+config DEBUG_FS
+	bool "文件系统调试功能"
+	default n
+	---help---
+		启用文件系统调试功能。
+
+if DEBUG_FS
+
+config DEBUG_FS_ERROR
+	bool "文件系统错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用文件系统错误输出到 SYSLOG。
+
+config DEBUG_FS_WARN
+	bool "文件系统警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用文件系统警告输出到 SYSLOG。
+
+config DEBUG_FS_INFO
+	bool "文件系统信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用文件系统信息输出到 SYSLOG。
+
+endif # DEBUG_FS
+
+config DEBUG_GRAPHICS
+	bool "图形调试功能"
+	default n
+	---help---
+		启用 NX 图形子系统调试功能。
+
+if DEBUG_GRAPHICS
+
+config DEBUG_GRAPHICS_ERROR
+	bool "图形错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 NX 图形子系统错误输出到 SYSLOG。
+
+config DEBUG_GRAPHICS_WARN
+	bool "图形警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 NX 图形子系统警告输出到 SYSLOG。
+
+config DEBUG_GRAPHICS_INFO
+	bool "图形信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 NX 图形子系统信息输出到 SYSLOG。
+
+endif # DEBUG_GRAPHICS
+
+config DEBUG_LIB
+	bool "C 库调试功能"
+	default n
+	---help---
+		启用 C 库调试功能。
+
+if DEBUG_LIB
+
+config DEBUG_LIB_ERROR
+	bool "C 库错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 C 库错误输出到 SYSLOG。
+
+config DEBUG_LIB_WARN
+	bool "C 库警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 C 库警告输出到 SYSLOG。
+
+config DEBUG_LIB_INFO
+	bool "C 库信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 C 库信息输出到 SYSLOG。
+
+config DEBUG_SYS_QUEUE
+	bool "队列调试选项"
+	default n
+	---help---
+		启用系统队列调试。
+
+endif # DEBUG_LIB
+
+config DEBUG_MM
+	bool "内存管理调试功能"
+	default n
+	---help---
+		启用内存管理调试功能。
+
+if DEBUG_MM
+
+config DEBUG_MM_ERROR
+	bool "内存管理错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用内存管理错误输出到 SYSLOG。
+
+config DEBUG_MM_WARN
+	bool "内存管理警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用内存管理警告输出到 SYSLOG。
+
+config DEBUG_MM_INFO
+	bool "内存管理信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用内存管理信息输出到 SYSLOG。
+
+endif # DEBUG_MM
+
+config DEBUG_SHM
+	bool "共享内存调试输出"
+	default n
+	depends on MM_SHM
+	---help---
+		启用共享内存管理调试 SYSLOG 输出（默认禁用）
+
+config DEBUG_NET
+	bool "网络调试功能"
+	default n
+	depends on ARCH_HAVE_NET
+	---help---
+		启用网络调试功能。
+
+if DEBUG_NET
+
+config DEBUG_NET_ERROR
+	bool "网络错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用网络错误输出到 SYSLOG。
+
+config DEBUG_NET_WARN
+	bool "网络警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用网络警告输出到 SYSLOG。
+
+config DEBUG_NET_INFO
+	bool "网络信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用网络信息输出到 SYSLOG。
+
+endif # DEBUG_NET
+
+config DEBUG_POWER
+	bool "电源相关调试功能"
+	default n
+	---help---
+		启用电源相关调试功能。
+
+if DEBUG_POWER
+
+config DEBUG_POWER_ERROR
+	bool "电源相关错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用电源相关错误输出到 SYSLOG。
+
+config DEBUG_POWER_WARN
+	bool "电源相关警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用电源相关警告输出到 SYSLOG。
+
+config DEBUG_POWER_INFO
+	bool "电源相关信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用电源相关信息输出到 SYSLOG。
+
+endif # DEBUG_POWER
+
+config DEBUG_BATTERY
+	bool "电池相关调试功能"
+	default n
+	---help---
+		启用电池相关调试功能。
+
+if DEBUG_BATTERY
+
+config DEBUG_BATTERY_ERROR
+	bool "电池相关错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用电池相关错误输出到 SYSLOG。
+
+config DEBUG_BATTERY_WARN
+	bool "电池相关警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用电池相关警告输出到 SYSLOG。
+
+config DEBUG_BATTERY_INFO
+	bool "电池相关信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用电池相关信息输出到 SYSLOG。
+
+endif # DEBUG_BATTERY
+
+config DEBUG_WIRELESS
+	bool "无线调试功能"
+	default n
+	depends on WIRELESS || DRIVERS_WIRELESS
+	---help---
+		启用无线调试功能。
+
+if DEBUG_WIRELESS
+
+config DEBUG_WIRELESS_ERROR
+	bool "无线错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用无线错误输出到 SYSLOG。
+
+config DEBUG_WIRELESS_WARN
+	bool "无线警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用无线警告输出到 SYSLOG。
+
+config DEBUG_WIRELESS_INFO
+	bool "无线信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用无线信息输出到 SYSLOG。
+
+endif # DEBUG_WIRELESS
+
+config DEBUG_SCHED
+	bool "调度器调试功能"
+	default n
+	depends on !SYSLOG_TIMESTAMP
+	---help---
+		启用操作系统调度器调试功能。
+
+if DEBUG_SCHED
+
+config DEBUG_SCHED_ERROR
+	bool "调度器错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用操作系统调度器错误输出到 SYSLOG。
+
+config DEBUG_SCHED_WARN
+	bool "调度器警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用操作系统调度器警告输出到 SYSLOG。
+
+config DEBUG_SCHED_INFO
+	bool "调度器信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用操作系统调度器信息输出到 SYSLOG。
+
+endif # DEBUG_SCHED
+
+config DEBUG_SYSCALL
+	bool "系统调用调试功能"
+	default n
+	depends on LIB_SYSCALL
+	---help---
+		启用与系统调用相关的非常低级的功能。
+		如果启用系统调用输出，这基本上相当于一个简陋版的 strace。
+
+if DEBUG_SYSCALL
+
+config DEBUG_SYSCALL_ERROR
+	bool "系统调用错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用操作系统系统调用错误输出到 SYSLOG。
+
+config DEBUG_SYSCALL_WARN
+	bool "系统调用警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用操作系统系统调用警告输出到 SYSLOG。
+
+config DEBUG_SYSCALL_INFO
+	bool "系统调用信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用操作系统系统调用信息输出到 SYSLOG。
+
+endif # DEBUG_SYSCALL
+
+comment "操作系统功能调试选项"
+
+config DEBUG_DMA
+	bool "DMA 调试功能"
+	default n
+	depends on ARCH_DMA
+	---help---
+		启用 DMA 调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_DMA
+
+config DEBUG_DMA_ERROR
+	bool "DMA 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 DMA 错误输出到 SYSLOG。
+
+config DEBUG_DMA_WARN
+	bool "DMA 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 DMA 警告输出到 SYSLOG。
+
+config DEBUG_DMA_INFO
+	bool "DMA 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 DMA 信息输出到 SYSLOG。
+
+endif # DEBUG_DMA
+
+config DEBUG_IRQ
+	bool "中断控制器调试功能"
+	default n
+	---help---
+		启用中断控制器调试功能。
+
+		某些（但不是所有）架构支持调试输出以验证中断控制器逻辑。
+		如果支持，则此选项将启用该输出。这可能会干扰正常操作！
+		除非怀疑中断控制器逻辑有问题，否则不应启用中断控制器调试。
+		在某些平台上，此选项甚至可能导致崩溃！请谨慎使用！
+
+if DEBUG_IRQ
+
+config DEBUG_IRQ_ERROR
+	bool "中断控制器错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用中断控制器错误输出到 SYSLOG。
+
+config DEBUG_IRQ_WARN
+	bool "中断控制器警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用中断控制器警告输出到 SYSLOG。
+
+config DEBUG_IRQ_INFO
+	bool "中断控制器信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用中断控制器信息输出到 SYSLOG。
+
+endif # DEBUG_IRQ
+
+config DEBUG_PAGING
+	bool "分页调试功能"
+	default n
+	depends on PAGING
+	---help---
+		启用操作系统需求分页调试功能。
+
+if DEBUG_PAGING
+
+config DEBUG_PAGING_ERROR
+	bool "分页错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用操作系统需求分页错误输出到 SYSLOG。
+
+config DEBUG_PAGING_WARN
+	bool "分页警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用操作系统需求分页警告输出到 SYSLOG。
+
+config DEBUG_PAGING_INFO
+	bool "分页信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用操作系统需求分页信息输出到 SYSLOG。
+
+endif # DEBUG_PAGING
+
+comment "驱动程序调试选项"
+
+config DEBUG_LCD
+	bool "低级 LCD 调试功能"
+	default n
+	depends on LCD || SLCD
+	---help---
+		启用 LCD 驱动程序调试功能。
+
+		此调试选项的支持是特定于板子的，某些板子可能不支持。
+
+if DEBUG_LCD
+
+config DEBUG_LCD_ERROR
+	bool "LCD 驱动程序错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 LCD 驱动程序错误输出到 SYSLOG。
+
+config DEBUG_LCD_WARN
+	bool "LCD 驱动程序警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 LCD 驱动程序警告输出到 SYSLOG。
+
+config DEBUG_LCD_INFO
+	bool "LCD 驱动程序信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 LCD 驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_LCD
+
+config DEBUG_LEDS
+	bool "低级 LED 调试功能"
+	default n
+	depends on ARCH_HAVE_LEDS || WS2812
+	---help---
+		启用 LED 驱动程序调试功能。
+
+		此调试选项的支持是特定于板子的，某些板子可能不支持。
+
+if DEBUG_LEDS
+
+config DEBUG_LEDS_ERROR
+	bool "LED 驱动程序错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 LED 驱动程序错误输出到 SYSLOG。
+
+config DEBUG_LEDS_WARN
+	bool "LED 驱动程序警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 LED 驱动程序警告输出到 SYSLOG。
+
+config DEBUG_LEDS_INFO
+	bool "LED 驱动程序信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 LED 驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_LEDS
+
+config DEBUG_INPUT
+	bool "输入设备调试功能"
+	default n
+	depends on INPUT
+	---help---
+		启用输入设备调试功能。
+		启用输入设备驱动程序（如鼠标和触摸屏）的低级调试功能（默认禁用）。
+		此调试选项的支持是特定于板子的，某些板子可能不支持。
+
+if DEBUG_INPUT
+
+config DEBUG_INPUT_ERROR
+	bool "输入设备错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用输入设备错误输出到 SYSLOG。
+
+config DEBUG_INPUT_WARN
+	bool "输入设备警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用输入设备警告输出到 SYSLOG。
+
+config DEBUG_INPUT_INFO
+	bool "输入设备信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用输入设备信息输出到 SYSLOG。
+
+endif # DEBUG_INPUT
+
+config DEBUG_ANALOG
+	bool "模拟设备调试功能"
+	default n
+	depends on ANALOG
+	---help---
+		启用模拟设备调试功能。
+		启用模拟设备驱动程序（如 A/D 和 D/A 转换器）的低级调试功能（默认禁用）。
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_ANALOG
+
+config DEBUG_ANALOG_ERROR
+	bool "模拟设备错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用模拟设备错误输出到 SYSLOG。
+
+config DEBUG_ANALOG_WARN
+	bool "模拟设备警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用模拟设备警告输出到 SYSLOG。
+
+config DEBUG_ANALOG_INFO
+	bool "模拟设备信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 CAN 驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_ANALOG
+
+config DEBUG_CAN
+	bool "CAN 调试功能"
+	default n
+	depends on CAN
+	---help---
+		启用 CAN 驱动程序调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_CAN
+
+config DEBUG_CAN_ERROR
+	bool "CAN 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 CAN 驱动程序错误输出到 SYSLOG。
+
+config DEBUG_CAN_WARN
+	bool "CAN 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 CAN 驱动程序警告输出到 SYSLOG。
+
+config DEBUG_CAN_INFO
+	bool "CAN 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 CAN 驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_CAN
+
+config DEBUG_GPIO
+	bool "GPIO 调试功能"
+	default n
+	---help---
+		启用 GPIO 调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_GPIO
+
+config DEBUG_GPIO_ERROR
+	bool "GPIO 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 GPIO 错误输出到 SYSLOG。
+
+config DEBUG_GPIO_WARN
+	bool "GPIO 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 GPIO 警告输出到 SYSLOG。
+
+config DEBUG_GPIO_INFO
+	bool "GPIO 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 GPIO 信息输出到 SYSLOG。
+
+endif # DEBUG_GPIO
+
+config DEBUG_I2C
+	bool "I2C 调试功能"
+	default n
+	depends on I2C
+	---help---
+		启用 I2C 调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_I2C
+
+config DEBUG_I2C_ERROR
+	bool "I2C 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 I2C 驱动程序错误输出到 SYSLOG。
+
+config DEBUG_I2C_WARN
+	bool "I2C 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 I2C 驱动程序警告输出到 SYSLOG。
+
+config DEBUG_I2C_INFO
+	bool "I2C 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 I2C 驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_I2C
+
+config DEBUG_I2S
+	bool "I2S 调试功能"
+	default n
+	depends on I2S
+	---help---
+		启用 I2S 调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_I2S
+
+config DEBUG_I2S_ERROR
+	bool "I2S 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 I2S 驱动程序错误输出到 SYSLOG。
+
+config DEBUG_I2S_WARN
+	bool "I2S 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 I2S 驱动程序警告输出到 SYSLOG。
+
+config DEBUG_I2S_INFO
+	bool "I2S 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 I2S 驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_I2S
+
+config DEBUG_I3C
+	bool "I3C 调试功能"
+	default n
+	depends on I3C
+	---help---
+		启用 I3C 调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_I3C
+
+config DEBUG_I3C_ERROR
+	bool "I3C 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 I3C 驱动程序错误输出到 SYSLOG。
+
+config DEBUG_I3C_INFO
+	bool "I3C 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 I3C 驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_I3C
+
+config DEBUG_PWM
+	bool "PWM 调试功能"
+	default n
+	depends on PWM
+	---help---
+		启用 PWM 调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_PWM
+
+config DEBUG_PWM_ERROR
+	bool "PWM 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 PWM 驱动程序错误输出到 SYSLOG。
+
+config DEBUG_PWM_WARN
+	bool "PWM 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 PWM 驱动程序警告输出到 SYSLOG。
+
+config DEBUG_PWM_INFO
+	bool "PWM 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 PWM 驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_PWM
+
+config DEBUG_CAPTURE
+	bool "捕获调试功能"
+	default n
+	depends on CAPTURE
+	---help---
+		启用捕获调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_CAPTURE
+
+config DEBUG_CAPTURE_ERROR
+	bool "捕获错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用捕获驱动程序错误输出到 SYSLOG。
+
+config DEBUG_CAPTURE_WARN
+	bool "捕获警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用捕获驱动程序警告输出到 SYSLOG。
+
+config DEBUG_CAPTURE_INFO
+	bool "捕获信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用捕获驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_CAPTURE
+
+config DEBUG_RC
+	bool "RC 调试功能"
+	default n
+	depends on DRIVERS_RC
+	---help---
+		启用 RC 调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_RC
+
+config DEBUG_RC_ERROR
+	bool "RC 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 RC 驱动程序错误输出到 SYSLOG。
+
+config DEBUG_RC_WARN
+	bool "RC 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 RC 驱动程序警告输出到 SYSLOG。
+
+config DEBUG_RC_INFO
+	bool "RC 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 RC 驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_RC
+
+config DEBUG_REGMAP
+	bool "寄存器映射调试功能"
+	default n
+	depends on REGMAP
+	---help---
+		启用寄存器映射调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_REGMAP
+
+config DEBUG_REGMAP_ERROR
+	bool "寄存器映射错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用寄存器映射子系统错误输出到 SYSLOG。
+
+config DEBUG_REGMAP_WARN
+	bool "寄存器映射警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用寄存器映射子系统警告输出到 SYSLOG。
+
+config DEBUG_REGMAP_INFO
+	bool "寄存器映射信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用寄存器映射子系统信息输出到 SYSLOG。
+
+endif # DEBUG_REGMAP
+
+config DEBUG_RMT
+	bool "RMT 调试功能"
+	default n
+	depends on RMT
+	---help---
+		启用 RMT 调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_RMT
+
+config DEBUG_RMT_ERROR
+	bool "RMT 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 RMT 驱动程序错误输出到 SYSLOG。
+
+config DEBUG_RMT_WARN
+	bool "RMT 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 RMT 驱动程序警告输出到 SYSLOG。
+
+config DEBUG_RMT_INFO
+	bool "RMT 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 RMT 驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_RMT
+
+config DEBUG_RTC
+	bool "RTC 调试功能"
+	default n
+	depends on RTC
+	---help---
+		启用 RTC 调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_RTC
+
+config DEBUG_RTC_ERROR
+	bool "RTC 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 RTC 驱动程序错误输出到 SYSLOG。
+
+config DEBUG_RTC_WARN
+	bool "RTC 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 RTC 驱动程序警告输出到 SYSLOG。
+
+config DEBUG_RTC_INFO
+	bool "RTC 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 RTC 驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_RTC
+
+config DEBUG_MEMCARD
+	bool "内存卡驱动程序调试功能"
+	default n
+	depends on MMCSD
+	---help---
+		启用 MMC/SD 内存卡驱动程序调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_MEMCARD
+
+config DEBUG_MEMCARD_ERROR
+	bool "内存卡驱动程序错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 MMC/SD 内存卡驱动程序错误输出到 SYSLOG。
+
+config DEBUG_MEMCARD_WARN
+	bool "内存卡驱动程序警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 MMC/SD 内存卡驱动程序警告输出到 SYSLOG。
+
+config DEBUG_MEMCARD_INFO
+	bool "内存卡驱动程序信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 MMC/SD 内存卡驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_MEMCARD
+
+config DEBUG_SENSORS
+	bool "传感器调试功能"
+	default n
+	depends on SENSORS
+	---help---
+		启用传感器驱动程序调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_SENSORS
+
+config DEBUG_SENSORS_ERROR
+	bool "传感器错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用传感器驱动程序错误输出到 SYSLOG。
+
+config DEBUG_SENSORS_WARN
+	bool "传感器警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用传感器驱动程序警告输出到 SYSLOG。
+
+config DEBUG_SENSORS_INFO
+	bool "传感器信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用传感器驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_SENSORS
+
+config DEBUG_SPI
+	bool "SPI 调试功能"
+	default n
+	depends on SPI
+	---help---
+		启用 SPI 调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_SPI
+
+config DEBUG_SPI_ERROR
+	bool "SPI 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 SPI 错误输出到 SYSLOG。
+
+config DEBUG_SPI_WARN
+	bool "SPI 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 SPI 警告输出到 SYSLOG。
+
+config DEBUG_SPI_INFO
+	bool "SPI 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 SPI 信息输出到 SYSLOG。
+
+endif # DEBUG_SPI
+
+config DEBUG_THERMAL
+	bool "热调试功能"
+	default n
+	---help---
+		启用热调试功能。
+
+if DEBUG_THERMAL
+
+config DEBUG_THERMAL_ERROR
+	bool "热错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用热错误输出到 SYSLOG。
+
+config DEBUG_THERMAL_WARN
+	bool "热警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用热警告输出到 SYSLOG。
+
+config DEBUG_THERMAL_INFO
+	bool "热信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用热信息输出到 SYSLOG。
+
+endif # DEBUG_THERMAL
+
+config DEBUG_TIMER
+	bool "定时器调试功能"
+	default n
+	---help---
+		启用定时器调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_TIMER
+
+config DEBUG_TIMER_ERROR
+	bool "定时器错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用定时器错误输出到 SYSLOG。
+
+config DEBUG_TIMER_WARN
+	bool "定时器警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用定时器警告输出到 SYSLOG。
+
+config DEBUG_TIMER_INFO
+	bool "定时器信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用定时器信息输出到 SYSLOG。
+
+endif # DEBUG_TIMER
+
+config DEBUG_USB
+	bool "USB 调试功能"
+	default n
+	depends on USBDEV || USBHOST
+	---help---
+		启用 USB 调试功能。
+
+if DEBUG_USB
+
+config DEBUG_USB_ERROR
+	bool "USB 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 USB 错误输出到 SYSLOG。
+
+config DEBUG_USB_WARN
+	bool "USB 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 USB 警告输出到 SYSLOG。
+
+config DEBUG_USB_INFO
+	bool "USB 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 USB 信息输出到 SYSLOG。
+
+endif # DEBUG_USB
+
+config DEBUG_WATCHDOG
+	bool "看门狗定时器调试功能"
+	default n
+	depends on WATCHDOG
+	---help---
+		启用看门狗定时器调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_WATCHDOG
+
+config DEBUG_WATCHDOG_ERROR
+	bool "看门狗定时器错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用看门狗定时器错误输出到 SYSLOG。
+
+config DEBUG_WATCHDOG_WARN
+	bool "看门狗定时器警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用看门狗定时器警告输出到 SYSLOG。
+
+config DEBUG_WATCHDOG_INFO
+	bool "看门狗定时器信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用看门狗定时器信息输出到 SYSLOG。
+
+endif # DEBUG_WATCHDOG
+
+config DEBUG_MOTOR
+	bool "电机调试功能"
+	default n
+	depends on MOTOR
+	---help---
+		启用电机调试功能。
+
+if DEBUG_MOTOR
+
+config DEBUG_MOTOR_ERROR
+	bool "电机错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用电机错误输出到 SYSLOG。
+
+config DEBUG_MOTOR_WARN
+	bool "电机警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用电机警告输出到 SYSLOG。
+
+config DEBUG_MOTOR_INFO
+	bool "电机信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用电机信息输出到 SYSLOG。
+
+endif # DEBUG_MOTOR
+
+config DEBUG_STEPPER
+	bool "步进电机调试功能"
+	default n
+	depends on STEPPER
+	---help---
+		启用步进电机调试功能。
+
+if DEBUG_STEPPER
+
+config DEBUG_STEPPER_ERROR
+	bool "步进电机错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用步进电机错误输出到 SYSLOG。
+
+config DEBUG_STEPPER_WARN
+	bool "步进电机警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用步进电机警告输出到 SYSLOG。
+
+config DEBUG_STEPPER_INFO
+	bool "步进电机信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用步进电机信息输出到 SYSLOG。
+
+endif # DEBUG_STEPPER
+
+config DEBUG_VIDEO
+	bool "视频调试功能"
+	default n
+	depends on DRIVERS_VIDEO
+	---help---
+		启用视频调试功能。
+
+if DEBUG_VIDEO
+
+config DEBUG_VIDEO_ERROR
+	bool "视频错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用视频错误输出到 SYSLOG。
+
+config DEBUG_VIDEO_WARN
+	bool "视频警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用视频警告输出到 SYSLOG。
+
+config DEBUG_VIDEO_INFO
+	bool "视频信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用视频信息输出到 SYSLOG。
+
+endif # DEBUG_VIDEO
+
+config DEBUG_VIRTIO
+	bool "Virtio 调试功能"
+	default n
+	depends on DRIVERS_VIRTIO
+	---help---
+		启用 Virtio 调试功能。
+
+if DEBUG_VIRTIO
+
+config DEBUG_VIRTIO_ERROR
+	bool "Virtio 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 Virtio 错误输出到 SYSLOG。
+
+config DEBUG_VIRTIO_WARN
+	bool "Virtio 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 Virtio 警告输出到 SYSLOG。
+
+config DEBUG_VIRTIO_INFO
+	bool "Virtio 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 Virtio 信息输出到 SYSLOG。
+
+endif # DEBUG_VIDEO
+
+config DEBUG_VHOST
+	bool "Vhost 调试功能"
+	default n
+	depends on DRIVERS_VHOST
+	---help---
+		启用 Vhost 调试功能。
+
+if DEBUG_VHOST
+
+config DEBUG_VHOST_ERROR
+	bool "Vhost 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 Vhost 错误输出到 SYSLOG。
+
+config DEBUG_VHOST_WARN
+	bool "Vhost 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 Vhost 警告输出到 SYSLOG。
+
+config DEBUG_VHOST_INFO
+	bool "Vhost 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 Vhost 信息输出到 SYSLOG。
+
+endif # DEBUG_VHOST
+
+config DEBUG_RESET
+	bool "复位调试功能"
+	default n
+	depends on RESET
+	---help---
+		启用复位调试功能。
+
+if DEBUG_RESET
+
+config DEBUG_RESET_ERROR
+	bool "复位错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用复位驱动程序错误输出到 SYSLOG。
+
+config DEBUG_RESET_INFO
+	bool "复位信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用复位驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_RESET
+
+config DEBUG_IPC
+	bool "IPC（进程间通信）调试功能"
+	default n
+	---help---
+		启用 IPC 调试功能。
+
+if DEBUG_IPC
+
+config DEBUG_IPC_ERROR
+	bool "IPC 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 IPC 错误输出到 SYSLOG。
+
+config DEBUG_IPC_WARN
+	bool "IPC 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 IPC 警告输出到 SYSLOG。
+
+config DEBUG_IPC_INFO
+	bool "IPC 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 IPC 信息输出到 SYSLOG。
+
+endif # DEBUG_IPC
+
+config DEBUG_PCI
+	bool "PCI 调试功能"
+	default n
+	depends on PCI
+	---help---
+		启用 PCI 驱动程序调试功能。
+
+		此调试选项的支持是特定于架构的，某些 MCU 可能不支持。
+
+if DEBUG_PCI
+
+config DEBUG_PCI_ERROR
+	bool "PCI 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 PCI 驱动程序错误输出到 SYSLOG。
+
+config DEBUG_PCI_WARN
+	bool "PCI 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 PCI 驱动程序警告输出到 SYSLOG。
+
+config DEBUG_PCI_INFO
+	bool "PCI 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 PCI 驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_PCI
+
+config DEBUG_RPMSG
+	bool "RPMSG 调试功能"
+	default n
+	depends on RPMSG
+	---help---
+		启用 RPMSG 驱动程序调试功能。
+
+if DEBUG_RPMSG
+
+config DEBUG_RPMSG_ERROR
+	bool "RPMSG 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 RPMSG 驱动程序错误输出到 SYSLOG。
+
+config DEBUG_RPMSG_WARN
+	bool "RPMSG 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 RPMSG 驱动程序警告输出到 SYSLOG。
+
+config DEBUG_RPMSG_INFO
+	bool "RPMSG 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 RPMSG 驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_RPMSG
+
+config DEBUG_CORESIGHT
+	bool "Coresight 调试功能"
+	default n
+	depends on CORESIGHT
+	---help---
+		启用 Coresight 调试功能。
+
+if DEBUG_CORESIGHT
+
+config DEBUG_CORESIGHT_ERROR
+	bool "Coresight 错误输出"
+	default n
+	depends on DEBUG_ERROR
+	---help---
+		启用 Coresight 驱动程序错误输出到 SYSLOG。
+
+config DEBUG_CORESIGHT_WARN
+	bool "Coresight 警告输出"
+	default n
+	depends on DEBUG_WARN
+	---help---
+		启用 Coresight 警告输出到 SYSLOG。
+
+config DEBUG_CORESIGHT_INFO
+	bool "Coresight 信息输出"
+	default n
+	depends on DEBUG_INFO
+	---help---
+		启用 Coresight 驱动程序信息输出到 SYSLOG。
+
+endif # DEBUG_CORESIGHT
+
+endif # DEBUG_FEATURES
+
+config ARCH_HAVE_STACKCHECK
+	bool
+	default n
+
+config STACK_COLORATION
+	bool "栈着色"
+	default n
+	depends on ARCH_HAVE_STACKCHECK
+	---help---
+		启用栈着色，用于将栈内存初始化为 STACK_COLOR 指定的值，
+		并启用可用于监测栈用量的 API（仅部分架构支持）。
+
+config STACK_CANARIES
+	bool "编译器栈金丝雀"
+	depends on ARCH_HAVE_STACKCHECK
+	default n
+	---help---
+		启用此选项后，若编译器支持栈金丝雀，会在函数入口插入金丝雀值，
+		并在函数退出时验证该值。缓冲区溢出导致栈破坏时会触发致命错误，
+		但此选项可能会显著增大代码体积并降低运行性能。
+
+config STACK_USAGE
+	bool "生成栈使用信息"
+	---help---
+		生成一个额外文件，按函数列出最大栈使用量。
+		请使用 https://github.com/HBehrens/puncover 或 tools/showstack.sh 生成更有用的报告。
+
+config STACK_USAGE_WARNING
+	int "检测大栈变量使用"
+	default 0
+	---help---
+		设置栈警告阈值，当栈使用量超过此阈值时将发出警告。
+
+config ARCH_HAVE_HEAPCHECK
+	bool
+	default n
+
+config HEAP_COLORATION
+	bool "堆着色"
+	default n
+	depends on ARCH_HAVE_HEAPCHECK
+	---help---
+		启用堆着色以检查堆使用情况。仅部分架构支持。
+
+config DEBUG_SYMBOLS
+	bool "生成调试符号"
+	default n
+	---help---
+		生成带有调试符号的构建（需要与调试器一起使用）。
+
+config DEBUG_SYMBOLS_LEVEL
+	string "自定义符号级别"
+	depends on DEBUG_SYMBOLS
+	default "-g"
+	---help---
+		此字符串表示在启用 DEBUG_SYMBOLS 时使用的自定义符号级别。
+
+config FRAME_POINTER
+	bool "使用帧指针编译 ltdos"
+	default n
+	---help---
+		如果选择 Y，生成的 ltdos 镜像将稍大且稍慢，但在出现错误时会提供非常有用的调试信息。
+
+endmenu # Debug Options
+
+
+
+
+
+
+
+menu "构建设置"
+
+config EXPERIMENTAL
+	bool "显示实验性选项"
+	---help---
+		某些功能和驱动程序被认为是“实验性”或处于开发/进展状态。默认情况下，这些选项在 Kconfig 菜单中隐藏。
+		启用“显示实验性选项”后，将使这些选项可见并允许启用它们。
+
+config DEFAULT_SMALL
+	bool "默认采用最小尺寸"
+	default n
+	---help---
+		当存在多个选项时，某些选项的默认值将选择生成最小体积（但功能相对较少）的方案。
+		默认情况下，功能更全但体积较大的配置为默认配置。
+		注意：此选项不会阻止您覆盖默认值以选择其他方案，也不会影响配置文件中已选定的设置。仅适用于需要默认值的新设置。
+
+choice
+	prompt "构建主机平台"
+	default HOST_LINUX
+
+config HOST_LINUX
+	bool "Linux"
+
+config HOST_MACOS
+	bool "macOS"
+
+config HOST_WINDOWS
+	bool "Windows"
+
+config HOST_OTHER
+	bool "Other"
+
+endchoice # Build Host Platform
+
+config TOOLCHAIN_WINDOWS
+	bool
+	default n
+	depends on HOST_WINDOWS
+	---help---
+		如果所选的 Windows 环境与使用 Windows 本机工具链兼容，则在内部选择。
+
+config CYGWIN_WINTOOL
+	bool
+	default n
+	depends on WINDOWS_CYGWIN
+	---help---
+		如果 Cygwin 环境与使用 Windows 本机工具链兼容，则在内部选择。
+
+choice
+	prompt "Windows 构建环境"
+	default WINDOWS_CYGWIN
+	depends on HOST_WINDOWS
+
+config WINDOWS_NATIVE
+	bool "Windows Native"
+	select TOOLCHAIN_WINDOWS
+	depends on EXPERIMENTAL
+	---help---
+		在 CMD.exe 环境中使用 Windows 样式路径（如 C:\cygwin\home）进行本地构建。
+
+		Windows 本地构建已完成并可用，但不经常使用或验证。因此，不能保证在任何给定时间完全正常工作。
+		因此，在此将其标记为 EXPERIMENTAL，以便最终用户了解这种状态。
+
+config WINDOWS_CYGWIN
+	bool "Cygwin"
+	select TOOLCHAIN_WINDOWS
+	---help---
+		在 Cygwin 环境中使用 POSIX 样式路径（如 /cygdrive/c/Program Files）进行本地构建。
+
+config WINDOWS_MSYS
+	bool "MSYS 或 MSYS2"
+	select TOOLCHAIN_WINDOWS
+	---help---
+		在 Cygwin 环境中使用 POSIX 样式路径（如 /cygdrive/c/cygwin/home）进行本地构建。
+
+config WINDOWS_OTHER
+	bool "Windows 类 POSIX 环境"
+	select TOOLCHAIN_WINDOWS
+	---help---
+		在其他类 POSIX 环境中进行本地构建。可能需要额外的支持。
+
+endchoice # Windows Build Environment
+
+config WINDOWS_MKLINK
+	bool "使用 mklink"
+	default n
+	depends on WINDOWS_NATIVE
+	---help---
+		使用 mklink 命令在配置 ltdos 时设置符号链接。否则，将复制配置目录以建立配置。
+
+		如果目录被复制，则可能会导致混淆（“我修改了哪个版本的文件？”）。在这种情况下，建议使用 'make clean_context all' 重新构建。
+		这将导致在每次构建时重新复制配置目录。
+
+		注意：此选项还要求您具有管理员权限，使用 Windows 2000 或更高版本，并使用 NTFS 文件系统。如果不是这种情况，请选择 'n'。
+
+menu "构建配置"
+
+config APPS_DIR
+	string "应用程序目录"
+	default "../apps" if !WINDOWS_NATIVE
+	default "..\apps" if WINDOWS_NATIVE
+	---help---
+		标识与 ltdos 链接的应用程序的构建目录。默认值：../apps
+		此符号必须分配给相对于 ltdos 顶级构建目录的应用程序构建目录的路径。
+		如果您有一个应用程序目录和一个 ltdos 目录分别位于不同的目录树中，如下所示：
+
+			build
+			|-ltdos
+			|  |
+			|  `- Makefile
+			`-application
+			|
+			`- Makefile
+
+		那么您将设置 APPS_DIR=../application。
+
+		应用程序目录必须包含 Makefile，并且此 makefile 必须支持以下目标：
+
+		1)libapps$(LIBEXT)（通常为 libapps.a）。libapps.a 是一个包含所有应用程序对象文件的静态库（归档文件）。
+
+		2)clean。执行适当的操作以清理应用程序目录以进行全新构建。
+
+		3)distclean。清理所有内容——自动生成的文件、符号链接等——使目录内容与配置管理系统中的内容相同。
+		仅在更改 ltdos 配置时执行此操作。
+
+		4)depend。生成或更新应用程序构建依赖项。
+
+		当调用此应用程序时，它将接收设置 TOPDIR，如下所示：
+
+		$(MAKE) -C $(CONFIG_APPS_DIR) TOPDIR="$(TOPDIR)" <target>
+
+		TOPDIR 是 ltdos 目录的完整路径。例如，可以使用它来包含 makefile 片段（例如 .config 或 Make.defs）或设置包含文件路径。
+
+config BASE_DEFCONFIG
+	string "基本配置"
+	default ""
+	---help---
+		此配置将由配置脚本自动更新。这是用于创建当前配置的基本配置文件。
+		它对于在运行时获取当前配置非常有用。
+
+config MODULES
+	bool
+	option modules
+	---help---
+		如果选择了 KERNEL 构建，则会自动选择。
+		此选择标记 Kconfig 的实现以启用模块构建功能，并用于启用三态中的 'm'。
+		其语义与内核一致。此选择还会影响 'make export' 目标的行为，当前仅在您希望在 FLAT 构建中构建可加载应用程序时有效。
+
+choice
+	prompt "内存组织"
+	default BUILD_FLAT
+
+config BUILD_FLAT
+	bool "平面地址空间"
+	---help---
+		将 ltdos 构建为一个大的可执行“blob”。blob 中的所有代码都可以与 blob 中的其他代码交互。
+		没有特殊的权限、保护或限制。
+
+config BUILD_PROTECTED
+	bool "ltdos 受保护构建"
+	depends on ARCH_USE_MPU
+	select LIB_SYSCALL
+	select BUILD_2PASS
+	---help---
+		将 ltdos 和选定的应用程序构建为两个“blob”：一个受保护的特权内核 blob 和一个单独的非特权用户 blob。
+		这需要使用两次构建，每次构建一个 blob。
+
+		注意：此构建配置要求平台支持内存保护单元 (MPU)。然而，并非所有平台都实现了支持。
+
+config BUILD_KERNEL
+	bool "ltdos 内核构建"
+	depends on ARCH_USE_MMU && ARCH_ADDRENV
+	select LIB_SYSCALL
+	select MODULES
+	---help---
+		将 ltdos 构建为单独编译的内核。不构建任何应用程序。所有用户应用程序必须驻留在文件系统中，以便可以将它们加载到内存中执行。
+
+		注意：此构建配置要求平台支持内存管理单元 (MMU) 和地址环境。然而，并非所有平台都实现了支持。
+
+endchoice # Build configuration
+
+config BUILD_PIC
+	bool "ltdos PIC 构建"
+	default n
+	---help---
+		将 ltdos 构建为位置无关代码 (PIC)。这将允许将 ltdos 加载到内存中的任何地址并运行。
+
+config BUILD_2PASS
+	bool "两次构建"
+	default n
+	---help---
+		启用两次构建选项。
+
+		两次构建选项。如果选择了两次构建选项，则这些选项会配置 make 系统以构建额外的链接对象。
+		此链接对象假定为增量（相对）链接对象，但也可以是静态库（归档文件）（如果 PASS1_TARGET 生成归档文件，则需要对该 Makefile 进行一些修改）。
+		第一次增量（相对）链接对象应放入处理器特定的源目录（其他链接对象将创建的地方）。如果 pass1 对象是归档文件，则可以放置在任何位置。
+
+if BUILD_2PASS
+
+config PASS1_TARGET
+	string "第一次构建目标"
+	default "all"
+	---help---
+		第一次构建目标的名称。这可以是特定的构建目标、特殊的构建目标（all、default 等）或可以留空。
+
+config PASS1_BUILDIR
+	string "第一次构建目录"
+	default "build"
+	---help---
+		相对于 ltdos 顶级构建目录的路径，包含构建第一次对象的 Makefile 的目录。
+		Makefile 必须支持以下目标：特殊目标 PASS1_TARGET（如果已定义）以及通常的 depend、clean 和 distclean 目标。
+
+config PASS1_OBJECT
+	string "第一次对象"
+	default ""
+	---help---
+		可以用于将额外的 pass1 对象包含到最终链接中。这可能是从 PASS1_TARGET 生成的对象。
+		它可能在链接时位于 arch/<architecture>/src 目录中。
+
+config ltdos_USERSPACE
+	hex "用户空间 blob 的起始地址"
+	default 0x0
+	depends on BUILD_PROTECTED
+	---help---
+		在内核构建中，ltdos 内核和用户空间 blob 是分别构建的链接对象。
+		ltdos_USERSPACE 提供了将用户空间 blob 加载到内存中的地址。ltdos 将期望在此位置找到 struct userspace_s 的实例。
+
+endif # Build 2-pass
+endmenu # Build Setup
+
+menu "二进制输出格式"
+
+config INTELHEX_BINARY
+	bool "Intel HEX 二进制格式"
+	default n
+	---help---
+		创建 Intel HEX 二进制格式的 ltdos.hex，该格式用于许多不同的加载程序。
+		此选项将使用 GNU objcopy 程序，如果您不使用 GNU 工具链，则不应选择此选项。
+
+config MOTOROLA_SREC
+	bool "Motorola S-Record 二进制格式"
+	default n
+	---help---
+		创建 Motorola S-Record 二进制格式的 ltdos.srec，该格式用于许多不同的加载程序。
+		此选项将使用 GNU objcopy 程序，如果您不使用 GNU 工具链，则不应选择此选项。
+
+config RAW_BINARY
+	bool "原始二进制格式"
+	default n
+	---help---
+		使用 GNU objcopy 程序创建原始二进制格式的 ltdos.bin，该格式用于许多不同的加载程序。
+		如果您不使用 GNU 工具链，则不应选择此选项。
+
+config RAW_DISASSEMBLY
+	bool "创建反汇编文件"
+	default n
+	---help---
+		使用 objdump 程序创建反汇编格式的 ltdos.asm。
+
+menuconfig UBOOT_UIMAGE
+	bool "U-Boot uImage"
+	select RAW_BINARY
+	depends on !WINDOWS_NATIVE
+	---help---
+		创建用于 U-Boot 的 uImage 二进制文件。
+
+if UBOOT_UIMAGE
+
+config UIMAGE_LOAD_ADDRESS
+	hex "uImage 加载地址"
+	default 0x0
+
+config UIMAGE_ENTRY_POINT
+	hex "uImage 入口点"
+	default 0x0
+
+endif # UBOOT_UIMAGE
+
+menuconfig DFU_BINARY
+	bool "DFU 二进制格式"
+	select RAW_BINARY
+	---help---
+		创建用于 dfu-utils 的 dfu 二进制文件。
+
+if DFU_BINARY
+
+config DFU_BASE
+	hex "DFU 映像加载地址"
+
+config DFU_VID
+	hex "DFU 映像的 VID"
+
+config DFU_PID
+	hex "DFU 映像的 PID"
+
+endif # DFU_BINARY
+
+config OUTPUT_STRIP_PATHS
+	bool "从二进制文件中剥离绝对路径"
+	default y
+	depends on ARCH_TOOLCHAIN_GNU
+	---help---
+		Cmake 构建提供了编译文件的绝对路径。如果源代码中使用了 __FILE__ 宏（ASSERT），二进制文件将包含许多无效路径。
+		这可以节省一些内存，防止在二进制文件中暴露构建系统的位置，使故障日志更加确定性，最重要的是使构建更加确定性。
+		调试器通常具有路径映射功能，以确保仍能找到文件。
+
+endmenu # Binary Output Formats
+
+menu "自定义头文件"
+
+config ARCH_HAVE_STDINT_H
+	bool
+	default n
+	---help---
+		如果架构提供 stdint.h 头文件，则由架构特定逻辑选择。
+
+config ARCH_STDINT_H
+	bool "stdint.h"
+	default n
+	depends on ARCH_HAVE_STDINT_H
+	---help---
+		stdint.h 头文件可以在 ltdos/include/stdint.h 中找到。
+		但是，该头文件包含重定向包含架构特定头文件的逻辑，如下所示：
+
+			#ifdef CONFIG_ARCH_STDINT_H
+			#  include <arch/stdint.h>
+			#else
+			...
+			#endif
+
+		请记住，包含路径 include/arch 是一个符号链接，将引用 ltdos/arch/<architecture>/include/stdint.h 中的 stdint.h 版本。
+
+config ARCH_HAVE_STDBOOL_H
+	bool
+	default n
+	---help---
+		如果架构提供 stdbool.h 头文件，则由架构特定逻辑选择。
+
+config ARCH_STDBOOL_H
+	bool "stdbool.h"
+	default n
+	depends on ARCH_HAVE_STDBOOL_H
+	---help---
+		stdbool.h 头文件可以在 ltdos/include/stdbool.h 中找到。
+		但是，该头文件包含重定向包含架构特定头文件的逻辑，如下所示：
+
+			#ifdef CONFIG_ARCH_STDBOOL_H
+			#  include <arch/stdbool.h>
+			#else
+			...
+			#endif
+
+		请记住，包含路径 include/arch 是一个符号链接，将引用 ltdos/arch/<architecture>/include/stdbool.h 中的 stdbool.h 版本。
+
+config ARCH_HAVE_MATH_H
+	bool
+	default n
+	---help---
+		如果架构提供 math.h 头文件，则由架构特定逻辑选择。
+
+config ARCH_MATH_H
+	bool "math.h"
+	depends on ARCH_HAVE_MATH_H
+	default n
+	---help---
+		源代码树中还有一个重定向版本的 math.h。然而，它位于 include/ltdos/lib/math.h 中，因为它与系统 math.h 冲突太频繁。
+		如果定义了 ARCH_MATH_H=y，则顶级 makefile 将从 include/ltdos/lib/math.h 复制重定向 math.h 头文件到 include/math.h。
+		math.h 然后将包含您必须在 ltdos/arch/<architecture>/include/math.h 中提供的架构特定版本的 math.h。
+
+			#ifdef CONFIG_ARCH_MATH_H
+			#  include <arch/math.h>
+			#endif
+
+		因此，对于定义了 ARCH_MATH_H=y 的架构，include/math.h 将是重定向 math.h 头文件；
+		对于未选择 ARCH_MATH_H 的架构，重定向 math.h 头文件将保留在 include/ltdos/ 中。
+
+config ARCH_FLOAT_H
+	bool "float.h"
+	default n
+	---help---
+		float.h 头文件定义了浮点实现的属性。最好使用工具链的 float.h 头文件，但如果没有可用的头文件，
+		则可以选择此选项提供默认的 float.h 头文件。然而，不能保证此 float.h 中的设置实际上适用于您的平台！
+
+config DISABLE_FLOAT
+	bool "禁用浮点"
+	default n
+	---help---
+		在编译器中禁用浮点支持。这将减少代码大小并提高性能。此选项仅在某些架构上可用。
+
+config ARCH_HAVE_STDARG_H
+	bool
+	default n
+	---help---
+		如果架构提供 stdarg.h 头文件，则由架构特定逻辑选择。
+
+config ARCH_STDARG_H
+	bool "stdarg.h"
+	depends on ARCH_HAVE_STDARG_H
+	default n
+	---help---
+		源代码树中有一个重定向版本的 stdarg.h。它位于 include/ltdos/lib/stdarg.h 中。
+		这是因为您通常应该使用工具链的 stdarg.h 文件。但有时，工具链的 stdarg.h 文件可能具有其他头文件依赖项，
+		因此在 ltdos 构建环境中可能无法使用。在这些情况下，您可能需要在 ltdos/arch/<architecture>/include/stdarg.h 中创建架构特定的 stdarg.h 头文件。
+
+		如果定义了 ARCH_STDARG_H=y，则顶级 makefile 将从 include/ltdos/lib/stdarg.h 复制重定向 stdarg.h 头文件到 include/stdarg.h。
+		因此，对于无法使用工具链的 stdarg.h 文件的架构，可以通过定义 ARCH_STDARG_H=y 并提供来使用此替代方案。
+		如果未定义 ARCH_STDARG_H，则 stdarg.h 头文件将保留在 include/ltdos/ 中。
+
+config ARCH_HAVE_SETJMP
+	bool
+	default n
+
+config ARCH_SETJMP_H
+	bool "setjmp.h"
+	default n
+	depends on ARCH_HAVE_SETJMP
+	---help---
+		源代码树中有一个重定向版本的 setjmp.h。它位于 ltdos/arch/setjmp.h 中。
+		这是因为您通常应该使用工具链的 setjmp.h 文件。但有时，工具链的 setjmp.h 文件可能具有其他头文件依赖项，
+		因此在 ltdos 构建环境中可能无法使用。在这些情况下，您可能需要在 ltdos/arch/<architecture>/include/setjmp.h 中创建架构特定的 setjmp.h 头文件。
+
+		对于无法使用工具链的 setjmp.h 文件的架构，可以通过定义 ARCH_SETJMP_H=y 并提供来使用此替代方案。
+		如果未定义 ARCH_SETJMP_H，则 setjmp.h 头文件将保留在 include/ltdos/ 中。
+
+choice
+	prompt "debug.h 选择"
+	default ARCH_NONE_DEBUG_H
+
+config ARCH_NONE_DEBUG_H
+	bool "无"
+	---help---
+		在 include/arch/ 和 include/arch/chip 下没有 debug.h。
+
+config ARCH_DEBUG_H
+	bool "debug.h"
+	---help---
+		include/arch 下的 debug.h 包含架构相关的调试原语。
+
+config ARCH_CHIP_DEBUG_H
+	bool "芯片 debug.h"
+	---help---
+		include/arch/chip 下的 debug.h 包含架构相关的调试原语。
+
+config ARCH_BOARD_DEBUG_H
+	bool "板子 debug.h"
+	---help---
+		include/arch/board 下的 debug.h 包含板子相关的调试原语。
+
+endchoice # debug.h selection
+
+endmenu # Customize Header Files
+
+menuconfig TRACE
+	bool "启用跟踪点"
+	default n
+	depends on SCHED_INSTRUMENTATION_DUMP
+	---help---
+		如果启用此选项，将在内核中的关键代码处启用跟踪点。
+
+if TRACE
+config TRACE_APP
+	bool "启用应用程序中的跟踪点"
+	default n
+
+config TRACE_ARCH
+	bool "启用架构中的跟踪点"
+	default n
+
+config TRACE_AUDIO
+	bool "启用音频中的跟踪点"
+	default n
+
+config TRACE_BOARDS
+	bool "启用板子中的跟踪点"
+	default n
+
+config TRACE_CRYPTO
+	bool "启用加密中的跟踪点"
+	default n
+
+config TRACE_DRIVERS
+	bool "启用驱动程序中的跟踪点"
+	default n
+
+config TRACE_FS
+	bool "启用文件系统中的跟踪点"
+	default n
+
+if TRACE_FS
+menu "跟踪文件系统支持"
+
+config TRACE_LITTLEFS_FS
+	bool "启用 littlefs 中的跟踪点"
+	default n
+
+config TRACE_ROMFS_FS
+	bool "启用 romfs 中的跟踪点"
+	default n
+
+config TRACE_RPMSGFS_FS
+	bool "启用 rpmsgfs 中的跟踪点"
+	default n
+
+endmenu # Trace Fs Support
+endif
+
+config TRACE_GRAPHICS
+	bool "启用图形中的跟踪点"
+	default n
+
+config TRACE_INPUT
+	bool "启用输入中的跟踪点"
+	default n
+
+config TRACE_LIBS
+	bool "启用库中的跟踪点"
+	default n
+
+config TRACE_MM
+	bool "启用内存管理中的跟踪点"
+	default n
+
+config TRACE_NET
+	bool "启用网络中的跟踪点"
+	default n
+
+config TRACE_SCHED
+	bool "启用调度中的跟踪点"
+	default n
+
+config TRACE_VIDEO
+	bool "启用视频中的跟踪点"
+	default n
+
+config TRACE_WIRELESS
+	bool "启用无线中的跟踪点"
+	default n
+
+endif #TRACE
+
+config ARCH_HAVE_CUSTOMOPT
+	bool
+	default n
+
+choice
+	prompt "优化级别"
+	default DEBUG_NOOPT if DEBUG_SYMBOLS
+	default DEBUG_FULLOPT if !DEBUG_SYMBOLS
+
+config DEBUG_NOOPT
+	bool "抑制优化"
+	---help---
+		不进行优化构建。这在调试代码时通常很有帮助。
+
+config DEBUG_CUSTOMOPT
+	bool "自定义优化"
+	depends on ARCH_HAVE_CUSTOMOPT
+	---help---
+		选择自定义调试级别。如果怀疑优化级别错误并希望降低优化级别，这通常很有帮助。
+
+config DEBUG_FULLOPT
+	bool "正常，完全优化"
+	---help---
+		进行完全优化构建。这是生产固件的正常情况。
+
+endchoice # Optimization Level
+
+config DEBUG_OPTLEVEL
+	string "自定义优化级别"
+	default "/O2" if HOST_WINDOWS
+	default "-O2"
+	depends on DEBUG_CUSTOMOPT
+	---help---
+		此字符串表示在 DEBUG_CUSTOMOPT 时将使用的自定义优化级别。
+
+choice
+	prompt "链接时间优化 (LTO)"
+	default LTO_NONE
+	---help---
+		此选项启用链接时间优化 (LTO)，允许编译器全局优化二进制文件。
+
+		如果不确定，请选择 LTO_NONE。请注意，LTO 非常消耗资源，因此默认情况下禁用。
+
+config LTO_NONE
+	bool "无"
+	---help---
+		正常构建内核，不进行链接时间优化 (LTO)。
+
+config LTO_FULL
+	bool "GNU 完全 LTO（实验性）"
+	depends on ARCH_TOOLCHAIN_GNU
+	---help---
+		链接时间优化作为 GCC 前端实现，用于 GIMPLE 的字节码表示形式，该字节码表示形式在 .o 文件的特殊部分中发出。
+		目前，LTO 支持在大多数基于 ELF 的系统以及 darwin、cygwin 和 mingw 系统中启用。
+
+config LTO_THIN
+	bool "Clang ThinLTO（实验性）"
+	depends on ARCH_TOOLCHAIN_CLANG
+	---help---
+		此选项启用 Clang 的 ThinLTO，与 CONFIG_LTO_FULL 选项相比，允许并行优化和更快的增量编译。
+		更多信息可以在 Clang 的文档中找到：
+
+		https://clang.llvm.org/docs/ThinLTO.html
+
+		如果不确定，请选择 Y。
+endchoice
+
+config DEBUG_OPT_UNUSED_SECTIONS
+	bool "优化以消除未使用的输入部分"
+	default y
+	depends on ARCH_TOOLCHAIN_GNU
+	---help---
+		在链接器可以执行优化以改进指令空间中的引用局部性的系统上使用这些选项。
+		大多数使用 ELF 对象格式的系统具有具有此类优化的链接器。
+
+		启用此选项以使用链接器优化未使用的输入部分，方法是使用 " -ffunction-sections -fdata-sections " 进行编译，并使用 " --gc-sections " 进行链接。
+
+config DEBUG_LINK_WHOLE_ARCHIVE
+	bool "强制将每个对象包含在生成的共享库中。"
+	default n
+	depends on DEBUG_OPT_UNUSED_SECTIONS
+	---help---
+		选择此选项将在链接 ltdos ELF 时传递 "--whole-archive" 给 ld。
+
+config DEBUG_LINK_MAP
+	bool "生成链接映射文件"
+	default y
+	---help---
+		选择此选项将在链接 ltdos ELF 时传递 "-Map=$(TOPDIR)$(DELIM)ltdos.map" 给 ld。
+		该文件对于验证和调试魔术部分游戏以及查看哪些代码片段被 DEBUG_OPT_UNUSED_SECTIONS 消除非常有用。
+
+config CCACHE
+	bool "使用 ccache"
+	default n
+	---help---
+		如果启用，将在构建过程中使用 ccache。
+		构建工件将被缓存到本地存储中，大大减少构建时间。
+
+endmenu # Build Setup
+
+# menu "系统类型"
+# source "arch/Kconfig"
+# endmenu
+
+# menu "板子选择"
+# source "boards/Kconfig"
+# endmenu
+
+# menu "RTOS 功能"
+# source "sched/Kconfig"
+# source "syscall/Kconfig"
+# endmenu
+
+# menu "设备驱动程序"
+# source "drivers/Kconfig"
+# endmenu
+
+# menu "网络支持"
+# source "net/Kconfig"
+# endmenu
+
+# menu "加密 API"
+# source "crypto/Kconfig"
+# endmenu
+
+# menu "文件系统"
+# source "fs/Kconfig"
+# endmenu
+
+# menu "图形支持"
+# source "graphics/Kconfig"
+# source "libs/libnx/Kconfig"
+# endmenu
+
+# menu "内存管理"
+# source "mm/Kconfig"
+# endmenu
+
+# menu "音频支持"
+# source "audio/Kconfig"
+# endmenu
+
+# menu "视频支持"
+# source "video/Kconfig"
+# endmenu
+
+# menu "无线支持"
+# source "wireless/Kconfig"
+# endmenu
+
+# menu "二进制加载器"
+# source "binfmt/Kconfig"
+# endmenu
+
+# menu "库例程"
+# source "libs/libc/Kconfig"
+# source "libs/libm/Kconfig"
+# source "libs/libxx/Kconfig"
+# source "libs/libdsp/Kconfig"
+# source "libs/libbuiltin/Kconfig"
+# endmenu
+
+# menu "开放非对称多处理"
+# source "openamp/Kconfig"
+# endmenu
+
+# menu "应用程序配置"
+# source "$APPSBINDIR/Kconfig"
+# endmenu
+
+# # 支持将外部代码可选地包含到操作系统构建中。EXTERNALDIR 将用于指向 'ltdos/external' 或 'ltdos/dummy'，如果 'ltdos/external' 不包含 Kconfig 文件
+
+# config EXTERNALDIR
+# 	string
+# 	option env="EXTERNALDIR"
+
+# source "$EXTERNALDIR/Kconfig"

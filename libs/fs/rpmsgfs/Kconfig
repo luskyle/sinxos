@@ -1,0 +1,14 @@
+config FS_RPMSGFS
+	bool "RPMSG 文件系统"
+	default n
+	depends on RPMSG
+	---help---
+		使用 RPMSG 文件系统将远程目录挂载到本地。
+		这是用户像使用本地文件一样使用远程文件的方法。
+
+config FS_RPMSGFS_SERVER
+	bool "RPMSG 文件服务器"
+	default n
+	depends on RPMSG
+	---help---
+		自动初始化 RPMSG 文件系统服务器。

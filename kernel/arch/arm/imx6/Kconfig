@@ -1,0 +1,217 @@
+if ARCH_CHIP_IMX6
+
+menu "iMX.6 芯片选择"
+
+choice
+	prompt "iMX.6 核心配置"
+	default ARCH_CHIP_IMX6_6QUAD
+
+config ARCH_CHIP_IMX6_6SOLOLITE
+	bool "i.MX 6SoloLite"
+	select ARMV7A_HAVE_GICv2
+	select ARMV7A_HAVE_GTM
+	select ARMV7A_HAVE_PTM
+
+config ARCH_CHIP_IMX6_6SOLO
+	bool "i.MX 6Solo"
+	select ARMV7A_HAVE_GICv2
+	select ARMV7A_HAVE_GTM
+	select ARMV7A_HAVE_PTM
+
+config ARCH_CHIP_IMX6_6DUALLITE
+	bool "i.MX 6DualLite"
+	select ARCH_HAVE_MULTICPU
+	select ARMV7A_HAVE_GICv2
+	select ARMV7A_HAVE_GTM
+	select ARMV7A_HAVE_PTM
+
+config ARCH_CHIP_IMX6_6DUAL
+	bool "i.MX 6Dual"
+	select ARCH_HAVE_MULTICPU
+	select ARMV7A_HAVE_GICv2
+	select ARMV7A_HAVE_GTM
+	select ARMV7A_HAVE_PTM
+
+config ARCH_CHIP_IMX6_6QUAD
+	bool "i.MX 6Quad"
+	select ARCH_HAVE_MULTICPU
+	select ARMV7A_HAVE_GICv2
+	select ARMV7A_HAVE_GTM
+	select ARMV7A_HAVE_PTM
+
+endchoice # iMX.6 核心配置
+
+config IMX6_HAVE_HDCP
+	bool "启用 HDCP"
+	default n
+	---help---
+		HDCP - 高带宽数字内容保护
+
+endmenu # "iMX.6 芯片选择"
+
+config IMX6_ECSPI
+	bool
+	default n
+
+menu "iMX.6 外设选择"
+
+config IMX6_ECSPI1
+	bool "ECSPI1"
+	default n
+	select IMX6_ECSPI
+
+config IMX6_ECSPI2
+	bool "ECSPI2"
+	default n
+	select IMX6_ECSPI
+
+config IMX6_ECSPI3
+	bool "ECSPI3"
+	default n
+	select IMX6_ECSPI
+
+config IMX6_ECSPI4
+	bool "ECSPI4"
+	default n
+	select IMX6_ECSPI
+
+config IMX6_ECSPI5
+	bool "ECSPI5"
+	default n
+	select IMX6_ECSPI
+
+config IMX6_UART1
+	bool "UART1"
+	default n
+	select UART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config IMX6_UART2
+	bool "UART2"
+	default n
+	select UART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config IMX6_UART3
+	bool "UART3"
+	default n
+	select UART3_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config IMX6_UART4
+	bool "UART4"
+	default n
+	select UART4_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config IMX6_UART5
+	bool "UART5"
+	default n
+	select UART5_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config IMX6_SPI1
+	bool "SPI1"
+	default n
+	select SPI
+
+config IMX6_SPI2
+	bool "SPI2"
+	default n
+	select SPI
+
+config IMX6_ENET
+	bool "以太网"
+	default n
+	select ARCH_HAVE_PHY
+	select ARCH_PHY_INTERRUPT
+	select ARCH_HAVE_NETDEV_STATISTICS
+
+endmenu # iMX 外设选择
+
+menu "以太网配置"
+	depends on IMX6_ENET
+
+config IMX_ENET_NRXBUFFERS
+	int "接收缓冲区数量"
+	default 6
+
+config IMX_ENET_NTXBUFFERS
+	int "发送缓冲区数量"
+	default 2
+
+config IMX_ENET_ENHANCEDBD
+	bool # 非可选项
+	default !ARMV7A_DCACHE_DISABLE
+
+config IMX_ENET_NETHIFS
+	int # 非可选项
+	default 1
+
+config IMX_ENET_PHYINIT
+	bool "板级 PHY 初始化"
+	default n
+	---help---
+		某些板卡在使用 PHY 之前需要专门的初始化。这可能包括配置 GPIO、重置 PHY 等。
+		如果在配置中定义了 CONFIG_IMX_ENET_PHYINIT，则板级逻辑必须提供
+		imx_phy_boardinitialize(); i.MX6 ENET 驱动程序将在首次使用 PHY 之前调用此函数。
+
+config IMX_ENET_WITH_QEMU
+	bool "支持 QEMU"
+	default y
+
+endmenu # IMX_ENET
+
+config IMX_DDR_SIZE
+	int "已安装的 DRAM 大小（字节）"
+	default 268435456
+
+choice
+	prompt "i.MX6 启动配置"
+	default IMX6_BOOT_SDRAM
+	---help---
+		启动代码需要知道代码是运行在内部 SRAM、外部 SRAM 还是 CS0-3 上，以便正确初始化。
+		注意，对于复制到 RAM 的代码，不需要指定启动设备。
+
+config IMX6_BOOT_OCRAM
+	bool "运行于内部 OCRAM"
+	depends on BOOT_RUNFROMISRAM
+
+config IMX6_BOOT_SDRAM
+	bool "运行于外部 SDRAM"
+	depends on BOOT_RUNFROMSDRAM
+
+config IMX6_BOOT_NOR
+	bool "运行于外部 NOR FLASH"
+	depends on BOOT_RUNFROMFLASH
+
+config IMX6_BOOT_SRAM
+	bool "运行于外部 SRAM"
+	depends on BOOT_RUNFROMEXTSRAM
+
+endchoice # i.MX6 启动配置
+
+config IMX6_DDRCS_PGHEAP
+	bool "将 DDR-SDRAM 包含在页面缓存中"
+	default y
+	depends on IMX6_BOOT_SDRAM && ARCH_ADDRENV
+	---help---
+		将部分 DDR-SDRAM 内存包含在页面缓存中。
+
+if IMX6_DDRCS_PGHEAP
+
+config IMX6_DDRCS_PGHEAP_OFFSET
+	hex "DDR-SDRAM 堆偏移量"
+	default 0x0
+	---help---
+		保留 SDRAM 开头的这部分字节数。从 DDRCS 基址开始的这部分内存将被添加到堆中。
+
+config IMX6_DDRCS_PGHEAP_SIZE
+	int "DDR-SDRAM 堆大小"
+	default 0
+	---help---
+		将从 IMX6_DDRCS_PGHEAP_OFFSET 开始的 DDR-SDRAM 区域（大小为 IMX6_DDRCS_PGHEAP_SIZE）添加到堆中。
+
+endif # IMX6_DDRCS_PGHEAP
+
+endif # ARCH_CHIP_IMX6

@@ -1,0 +1,2513 @@
+# if ARCH_CHIP_GD32F4
+
+comment "GD32F4 配置选项"
+
+choice
+	prompt "GD32F4 芯片选择"
+	default ARCH_CHIP_GD32F450ZK
+	depends on ARCH_CHIP_GD32F4
+
+config ARCH_CHIP_GD32F405VG
+	bool "GD32F405VG"
+	select GD32F4_GD32F4XX
+	select GD32F4_GD32F405
+	---help---
+		GD32 F4 Cortex M4，1024 Kb 闪存，192 Kb SRAM
+
+config ARCH_CHIP_GD32F407VG
+	bool "GD32F407VG"
+	select GD32F4_GD32F4XX
+	select GD32F4_GD32F407
+	---help---
+		GD32 F4 Cortex M4，1024 Kb 闪存，192 Kb SRAM
+
+config ARCH_CHIP_GD32F407ZK
+	bool "GD32F450ZK"
+	select GD32F4_GD32F4XX
+	select GD32F4_GD32F407
+	---help---
+		GD32 F4 Cortex M4，3072 Kb 闪存，256 Kb SRAM
+
+config ARCH_CHIP_GD32F450VK
+	bool "GD32F450VK"
+	select GD32F4_GD32F4XX
+	select GD32F4_GD32F450V
+	---help---
+		GD32 F4 Cortex M4，3072 Kb 闪存，192 Kb SRAM
+
+config ARCH_CHIP_GD32F450ZK
+	bool "GD32F450ZK"
+	select GD32F4_GD32F4XX
+	select GD32F4_GD32F450Z_I
+	---help---
+		GD32 F4 Cortex M4，3072 Kb 闪存，256 Kb SRAM
+
+config ARCH_CHIP_GD32F450ZI
+	bool "GD32F450ZI"
+	select GD32F4_GD32F4XX
+	select GD32F4_GD32F450Z_I
+	select GD32F4_GD32F450XI
+
+config ARCH_CHIP_GD32F450IK
+	bool "GD32F450IK"
+	select GD32F4_GD32F4XX
+	select GD32F4_GD32F450Z_I
+	---help---
+		GD32 F4 Cortex M4，3072 Kb 闪存，256 Kb SRAM
+
+config ARCH_CHIP_GD32F470ZK
+	bool "GD32F470ZK"
+	select GD32F4_GD32F4XX
+	select GD32F4_GD32F470Z_I
+	---help---
+		GD32 F4 Cortex M4，3072 Kb 闪存，256 Kb SRAM
+
+config ARCH_CHIP_GD32F470IK
+	bool "GD32F470IK"
+	select GD32F4_GD32F4XX
+	select GD32F4_GD32F470Z_I
+	---help---
+		GD32 F4 Cortex M4，3072 Kb 闪存，256 Kb SRAM
+
+endchoice # GD32F4 芯片选择
+
+choice
+	prompt "覆盖 Flash 大小标识符"
+	default GD32F4_FLASH_CONFIG_DEFAULT
+	depends on ARCH_CHIP_GD32F4
+	---help---
+		GD32F4 系列部件编号（不包括封装类型）
+		以一个数字或字母结尾，表示 FLASH 大小。
+
+				标识符  大小（KiB）
+				   E    512
+				   G    1024
+				   I    2048
+				   K    3072
+
+		此配置选项默认为使用基于该标识符的配置，
+		如果 GD32F4 芯片选择中没有最后一个字符标识符，则默认为较小的大小。
+
+		示例：
+		   如果选择了 GD32F407VE，Flash 配置将为
+		   'E'，如果将来发布了具有 2048 KiB Flash 的部件变体，
+		   可以在此处选择 'I' 标识符。
+
+		   如果选择了 GD32F450xx 或系列部件，默认 Flash
+		   配置将为 'E'，可以在此处设置为 'K' 以选择
+		   较大的 FLASH 部件。
+
+config GD32F4_FLASH_CONFIG_DEFAULT
+	bool "默认"
+
+config GD32F4_FLASH_CONFIG_E
+	bool "E 512KiB"
+
+config GD32F4_FLASH_CONFIG_G
+	bool "G 1024KiB"
+
+config GD32F4_FLASH_CONFIG_I
+	bool "I 2048KiB"
+
+config GD32F4_FLASH_CONFIG_K
+	bool "K 3072KiB"
+
+endchoice
+
+
+config GD32F4_GD32F4XX
+	bool
+	default n
+	select ARCH_HAVE_FPU
+	select GD32F4_HAVE_TCM
+	select GD32F4_HAVE_OVERDRIVE
+	select GD32F4_HAVE_EXMC
+
+config GD32F4_GD32F405
+	bool
+	default n
+
+config GD32F4_GD32F407
+	bool
+	default n
+	select GD32F4_HAVE_ENETMAC
+
+config GD32F4_GD32F450Z_I
+	# bool "GD32F450Z or GD32F450I"
+	bool
+	default n
+	select GD32F4_GD32F450
+	select GD32F4_HAVE_SPI5
+config GD32F4_GD32F470Z_I
+	# bool "GD32F470Z or GD32F470I"
+	bool
+	default n
+	select GD32F4_GD32F470
+	select GD32F4_HAVE_SPI5
+	select GD32F4_HAVE_SDIO
+
+config GD32F4_GD32F450XI
+	# bool "GD32F450xI, 512K SRAM"
+	bool
+	default n
+
+config GD32F4_GD32F450V
+	bool
+	default n
+	select GD32F4_GD32F450
+
+config GD32F4_GD32F450
+	bool
+	default n
+	select GD32F4_HAVE_ENETMAC
+	select GD32F4_HAVE_IPA
+	select GD32F4_HAVE_SPI3
+	select GD32F4_HAVE_SPI4
+	select GD32F4_HAVE_TLI
+	select GD32F4_HAVE_UART6
+	select GD32F4_HAVE_UART7
+	
+config GD32F4_GD32F470
+	bool
+	default n
+	select GD32F4_HAVE_ENETMAC
+	select GD32F4_HAVE_IPA
+	select GD32F4_HAVE_SPI3
+	select GD32F4_HAVE_SPI4
+	select GD32F4_HAVE_TLI
+	select GD32F4_HAVE_UART6
+	select GD32F4_HAVE_UART7
+
+config GD32F4_DFU
+	bool "DFU 引导加载程序"
+	default n
+	depends on !GD32F4_VALUELINE
+	---help---
+		配置和定位代码以用于 GD MCU 的 DFU 引导加载程序。
+		如果您将使用 JTAG/SWM 加载代码，请不要选择此选项。
+
+menu "GD32 外设支持"
+
+# 这些“隐藏”设置决定了所选 MCU 是否支持某个外设选项
+
+config GD32F4_HAVE_OVERDRIVE
+	bool
+	default n
+
+config GD32F4_HAVE_ENETMAC
+	bool
+	default n
+
+config GD32F4_HAVE_EXMC
+	bool
+	default n
+
+config GD32F4_HAVE_IPA
+	bool
+	default n
+
+config GD32F4_HAVE_SPI3
+	bool
+	default n
+
+config GD32F4_HAVE_SPI4
+	bool
+	default n
+
+config GD32F4_HAVE_SPI5
+	bool
+	default n
+
+config GD32F4_HAVE_UART6
+	bool
+	default n
+
+config GD32F4_HAVE_UART7
+	bool
+	default n
+
+config GD32F4_HAVE_TCM
+	bool
+	default n
+
+config GD32F4_HAVE_TLI
+	bool
+	default n
+
+
+# 这些是外设选择
+
+config GD32F4_ADC0
+	bool "ADC0"
+	default n
+	select GD32F4_ADC
+	select GD32F4_HAVE_ADC0_DMA if GD32F4_DMA1
+
+config GD32F4_ADC1
+	bool "ADC1"
+	default n
+	select GD32F4_ADC
+	select GD32F4_HAVE_ADC1_DMA if GD32F4_DMA1
+
+config GD32F4_ADC2
+	bool "ADC2"
+	default n
+	select GD32F4_ADC
+	select GD32F4_HAVE_ADC2_DMA if GD32F4_DMA1
+
+config GD32F4_BKPSRAM
+	bool "启用 BKP SRAM 域"
+	default n
+
+config GD32F4_CAN0
+	bool "CAN0"
+	select CAN
+	select GD32F4_CAN
+	default n
+
+config GD32F4_CAN1
+	bool "CAN1"
+	select CAN
+	select GD32F4_CAN
+	default n
+
+config GD32F4_CRC
+	bool "CRC"
+	default n
+
+config GD32F4_CTC
+	bool "CTC"
+	default n
+
+config GD32F4_DAC0
+	bool "DAC0"
+	default n
+	select GD32F4_DAC
+
+config GD32F4_DAC1
+	bool "DAC1"
+	default n
+	select GD32F4_DAC
+
+config GD32F4_DBG
+	bool "DBG"
+	default n
+
+config GD32F4_DCI
+	bool "DCI"
+	default n
+
+config GD32F4_DMA0
+	bool "DMA0"
+	default n
+	select GD32F4_DMA
+	select ARCH_DMA
+
+config GD32F4_DMA1
+	bool "DMA1"
+	default n
+	select GD32F4_DMA
+	select ARCH_DMA
+
+config GD32F4_ENETMAC
+	bool "以太网 MAC"
+	default n
+	depends on GD32F4_HAVE_ENETMAC
+	select NETDEVICES
+	select ARCH_HAVE_PHY
+
+config GD32F4_EXMC
+	bool "EXMC"
+	default n
+	depends on GD32F4_HAVE_EXMC
+
+config GD32F4_FMC
+	bool "FMC"
+	default n
+
+config GD32F4_PROGMEM
+	bool "PROGMEM"
+	default n
+	depends on GD32F4_FMC
+	select ARCH_HAVE_PROGMEM
+	select MTD_PROGMEM
+	# select MTD_PROGMEM_ERASESTATE
+	---help---
+		使用 GD32F4xx 的一部分内部闪存作为
+		存储技术设备 (MTD)。
+
+config GD32F4_MTD
+	bool "MTD 驱动程序"
+	default n
+	depends on GD32F4_FMC
+	select MTD
+	select MTD_BYTE_WRITE
+	---help---
+		为 GD32F4xx 片上 Flash 初始化 MTD 驱动程序，
+		这将在 /dev 中添加一个条目，以便从用户空间进行应用程序访问。
+
+config GD32F4_FWDGT
+	bool "FWDGT"
+	default n
+	select GD32F4_WDGT
+	select WATCHDOG
+
+config GD32F4_IPA
+	bool "IPA"
+	default n
+	depends on GD32F4_HAVE_IPA
+
+config GD32F4_IREF
+	bool "IREF"
+	default n
+
+config GD32F4_I2C0
+	bool "I2C0"
+	default n
+	select GD32F4_I2C
+
+config GD32F4_I2C1
+	bool "I2C1"
+	default n
+	select GD32F4_I2C
+
+config GD32F4_I2C2
+	bool "I2C2"
+	default n
+	select GD32F4_I2C
+
+config GD32F4_I2S1
+	bool "I2S1"
+	default n
+	select SPI
+	select GD32F4_I2S
+
+config GD32F4_I2S2
+	bool "I2S2"
+	default n
+	select SPI
+	select GD32F4_I2S
+
+config GD32F4_RTC
+	bool "RTC"
+	default n
+
+config GD32F4_PMU
+	bool "PMU"
+	default n
+
+config GD32F4_SDIO
+	bool "SDIO"
+	default n
+	select ARCH_HAVE_SDIO
+	select ARCH_HAVE_SDIOWAIT_WRCOMPLETE
+	select ARCH_HAVE_SDIO_PREFLIGHT
+
+config GD32F4_SPI0
+	bool "SPI0"
+	default n
+	select SPI
+	select GD32F4_SPI
+
+config GD32F4_SPI1
+	bool "SPI1"
+	default n
+	select SPI
+	select GD32F4_SPI
+
+config GD32F4_SPI2
+	bool "SPI2"
+	default n
+	select SPI
+	select GD32F4_SPI
+
+config GD32F4_SPI3
+	bool "SPI3"
+	default n
+	select SPI
+	select GD32F4_SPI
+	depends on GD32F4_HAVE_SPI3
+
+config GD32F4_SPI4
+	bool "SPI4"
+	default n
+	select SPI
+	select GD32F4_SPI
+	depends on GD32F4_HAVE_SPI4
+
+config GD32F4_SPI5
+	bool "SPI5"
+	default n
+	select SPI
+	select GD32F4_SPI
+	depends on GD32F4_HAVE_SPI5
+
+config GD32F4_SYSCFG
+	bool "SYSCFG"
+	default y
+
+config GD32F4_TCMSRAM
+	bool "CMD/DATA TCMSRAM"
+	default n
+
+config GD32F4_TIMER0
+	bool "TIMER0"
+	default n
+	select GD32F4_TIMER
+
+config GD32F4_TIMER1
+	bool "TIMER1"
+	default n
+	select GD32F4_TIMER
+
+config GD32F4_TIMER2
+	bool "TIMER2"
+	default n
+	select GD32F4_TIMER
+
+config GD32F4_TIMER3
+	bool "TIMER3"
+	default n
+	select GD32F4_TIMER
+
+config GD32F4_TIMER4
+	bool "TIMER4"
+	default n
+	select GD32F4_TIMER
+
+config GD32F4_TIMER5
+	bool "TIMER5"
+	default n
+	select GD32F4_TIMER
+
+config GD32F4_TIMER6
+	bool "TIMER6"
+	default n
+	select GD32F4_TIMER
+
+config GD32F4_TIMER7
+	bool "TIMER7"
+	default n
+	select GD32F4_TIMER
+
+config GD32F4_TIMER8
+	bool "TIMER8"
+	default n
+	select GD32F4_TIMER
+
+config GD32F4_TIMER9
+	bool "TIMER9"
+	default n
+	select GD32F4_TIMER
+
+config GD32F4_TIMER10
+	bool "TIMER10"
+	default n
+	select GD32F4_TIMER
+
+config GD32F4_TIMER11
+	bool "TIMER11"
+	default n
+	select GD32F4_TIMER
+
+config GD32F4_TIMER12
+	bool "TIMER12"
+	default n
+	select GD32F4_TIMER
+
+config GD32F4_TIMER13
+	bool "TIMER13"
+	default n
+	select GD32F4_TIMER
+
+config GD32F4_TLI
+	bool "TLI"
+	default n
+
+config GD32F4_TRNG
+	bool "TRNG"
+	default n
+
+config GD32F4_USART0
+	bool "USART0"
+	default y
+	select GD32F4_USART
+
+config GD32F4_USART1
+	bool "USART1"
+	default n
+	select GD32F4_USART
+
+config GD32F4_USART2
+	bool "USART2"
+	default n
+	select GD32F4_USART
+
+config GD32F4_UART3
+	bool "UART3"
+	default n
+	select GD32F4_USART
+
+config GD32F4_UART4
+	bool "UART4"
+	default n
+	select GD32F4_USART
+
+config GD32F4_USART5
+	bool "USART5"
+	default n
+	select GD32F4_USART
+
+config GD32F4_UART6
+	bool "UART6"
+	default n
+	depends on GD32F4_HAVE_UART6
+	select GD32F4_USART
+
+config GD32F4_UART7
+	bool "UART7"
+	default n
+	depends on GD32F4_HAVE_UART7
+	select GD32F4_USART
+
+config GD32F4_USBFS
+	bool "USBFS"
+	default n
+
+config GD32F4_USBHS
+	bool "USBHS"
+	default n
+
+config GD32F4_WWDGT
+	bool "WWDGT"
+	default n
+	select GD32F4_WDGT
+	select WATCHDOG
+
+endmenu # "GD32 外设支持"
+
+
+config GD32F4_ADC
+	bool
+	default n
+
+config GD32F4_CAN
+	bool
+	default n
+
+config GD32F4_DAC
+	bool
+	default n
+
+config GD32F4_DMA
+	bool
+	default n
+
+config GD32F4_EXMC
+	bool
+	default n
+
+config GD32F4_IPA
+	bool
+	default n
+
+config GD32F4_I2C
+	bool
+	default n
+
+config GD32F4_I2S
+	bool
+	default n
+
+config GD32F4_SPI
+	bool
+	default n
+
+config GD32F4_TIMER
+	bool
+	default n
+
+config GD32F4_USART
+	bool
+	default n
+
+config GD32F4_WDGT
+	bool
+	default n
+
+
+config GD32F4_NOEXT_VECTORS
+	bool "禁用 ARMv7-M EXT 向量"
+	default n
+	---help---
+		有时您可能不需要任何超出 SysTick 的向量支持
+		并希望节省内存。这仅适用于 ARMv7-M 架构。
+
+
+choice
+	prompt "JTAG 配置"
+	default GD32F4_JTAG_DISABLE
+	---help---
+		JTAG 启用设置（默认情况下禁用 JTAG-DP 和 SW-DP）
+
+config GD32F4_JTAG_DISABLE
+	bool "禁用所有 JTAG 时钟"
+
+config GD32F4_JTAG_FULL_ENABLE
+	bool "启用完整 SWJ（JTAG-DP + SW-DP）"
+
+config GD32F4_JTAG_NOJNTRST_ENABLE
+	bool "启用完整 SWJ（JTAG-DP + SW-DP），但不包括 JNTRST"
+
+config GD32F4_JTAG_SW_ENABLE
+	bool "设置 JTAG-DP 禁用和 SW-DP 启用"
+
+endchoice
+
+
+config GD32F4_DISABLE_IDLE_SLEEP_DURING_DEBUG
+	bool "在调试模式下禁用 IDLE 睡眠（WFI）"
+	default n
+	---help---
+		在调试配置中，禁用 IDLE 循环中的 WFI 指令
+		以防止 JTAG 断开连接。
+
+config GD32F4_FORCEPOWER
+	bool "强制供电"
+	default n
+	---help---
+		定时器和 I2C 设备可能需要以下内容以在上电时无条件地强制供电。
+		（否则，设备在初始化时通电）。
+
+config ARCH_BOARD_GD32F4_CUSTOM_CLOCKCONFIG
+	bool "自定义时钟配置"
+	default n
+	---help---
+		启用特殊的板级特定 GD32F4 时钟配置。
+
+config GD32F4_TCMEXCLUDE
+	bool "从堆中排除 TCM SRAM"
+	default ARCH_DMA || LIBC_ARCH_ELF
+	depends on GD32F4_HAVE_TCM
+	---help---
+		从堆中排除 TCM SRAM，因为它不能用于 DMA
+		并且似乎不可能从 TCM RAM 执行 ELF 模块。
+
+config GD32F4_TCM_PROCFS
+	bool "TCM PROCFS 支持"
+	default n
+	depends on !DISABLE_MOUNTPOINT && FS_PROCFS && FS_PROCFS_REGISTER
+	---help---
+		选择构建对 /proc/tcm 的支持。从 /proc/tcm 读取
+		将提供有关 TCM 内存使用情况的统计信息，类似于
+		您从 mallinfo() 获取用户堆的信息。
+
+config GD32F4_EXTERNAL_RAM
+	bool "EXMC 上的外部 RAM"
+	default n
+	depends on GD32F4_EXMC
+	select ARCH_HAVE_HEAP2
+	---help---
+		除了内部 SRAM，外部 RAM 还可以通过 EXMC 获得。
+
+menu "定时器配置"
+	depends on GD32F4_TIMER
+
+if SCHED_TICKLESS
+
+config GD32F4_TICKLESS_TIMER
+	int "硬件定时器实现无滴答"
+	default 1
+	range 0 13
+	---help---
+		如果启用了无滴答 OS 功能，则必须分配一个时钟
+		为 OS 提供所需的定时器。
+
+config GD32F4_TICKLESS_CHANNEL
+	int "无滴答定时器通道"
+	default 0
+	range 0 3
+	---help---
+		如果启用了无滴答 OS 功能，则必须分配一个时钟
+		为 OS 提供所需的自由运行定时器，并且该时钟上的一个通道
+		需要处理间隔。
+
+endif # SCHED_TICKLESS
+
+config GD32F4_FREERUN
+	bool "定时器自由运行包装器"
+	default n
+	---help---
+		启用围绕低级定时器/计数器功能的包装器以
+		支持自由运行定时器。
+
+config GD32F4_ONESHOT
+	bool "定时器单次包装器"
+	default n
+	---help---
+		启用围绕低级定时器/计数器功能的包装器以
+		支持单次定时器。
+
+config GD32F4_ONESHOT_MAXTIMERS
+	int "最大单次定时器数量"
+	default 1
+	range 1 8
+	depends on GD32F4_ONESHOT
+	---help---
+		确定可以支持的最大单次定时器数量。
+		此设置为每个定时器预分配一些最小支持，并对
+		您可以使用的单次定时器数量设置上限。
+
+config GD32F4_TIMER0_PWM
+	bool "TIMER0 PWM"
+	default n
+	depends on GD32F4_TIMER0
+	select ARCH_HAVE_PWM_PULSECOUNT
+	---help---
+		保留定时器 0 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。
+		如果定义了 GD32F4_TIMER0，则可以定义以下内容
+		表示定时器用于脉冲输出调制。
+
+config GD32F4_TIMER0_MODE
+	int "TIMER0 模式"
+	default 0
+	range 0 4
+	depends on GD32F4_TIMER0_PWM
+	---help---
+		指定定时器模式。
+
+config GD32F4_TIMER0_FDTS
+	int "TIMER0 CKDIV 用于 f_DTS"
+	default 0
+	range 0 2
+	depends on GD32F4_TIMER0_PWM
+	---help---
+		CKDIV 位可以通过软件配置以指定定时器时钟 (TIMER_CK) 和死区时间和采样时钟 (DTS) 之间的分频比，
+		死区时间生成器和数字滤波器使用 DTS。
+
+config GD32F4_TIMER0_DEADTIME
+	int "TIMER0 死区时间配置"
+	default 0
+	range 0 255
+	depends on GD32F4_TIMER0_PWM
+	---help---
+		这控制死区时间的值，该时间在输出转换之前插入。
+
+config GD32F4_TIMER0_CHANNEL0
+	bool "TIMER0 PWM 通道 0"
+	default n
+	depends on GD32F4_TIMER0_PWM
+	---help---
+		启用通道 0。
+
+config GD32F4_TIMER0_CH1MODE
+	int "TIMER0 通道 0 比较输出模式控制"
+	default 6
+	range 0 7
+	depends on GD32F4_TIMER0_CHANNEL0
+	---help---
+		这控制输出参考信号 O0CPRE 的行为
+		驱动 CH0_O 和 CH0_ON。
+
+config GD32F4_TIMER0_CH0O
+	bool "TIMER0 通道 0 输出"
+	default n
+	depends on GD32F4_TIMER0_CHANNEL0
+	---help---
+		启用通道 0 输出。
+
+config GD32F4_TIMER0_CH0ON
+	bool "TIMER0 通道 0 互补输出"
+	default n
+	depends on GD32F4_TIMER0_CHANNEL0
+	---help---
+		启用通道 0 互补输出。
+
+config GD32F4_TIMER0_CHANNEL1
+	bool "TIMER0 PWM 通道 1"
+	default n
+	depends on GD32F4_TIMER0_PWM
+	---help---
+		启用通道 1。
+
+config GD32F4_TIMER0_CH1MODE
+	int "TIMER0 通道 1 比较输出模式控制"
+	default 6
+	range 0 7
+	depends on GD32F4_TIMER0_CHANNEL1
+	---help---
+		这控制输出参考信号 O1CPRE 的行为
+		驱动 CH1_O 和 CH1_ON。
+
+config GD32F4_TIMER0_CH1O
+	bool "TIMER0 通道 1 输出"
+	default n
+	depends on GD32F4_TIMER0_CHANNEL1
+	---help---
+		启用通道 1 输出。
+
+config GD32F4_TIMER0_CH1ON
+	bool "TIMER0 通道 1 互补输出"
+	default n
+	depends on GD32F4_TIMER0_CHANNEL1
+	---help---
+		启用通道 1 互补输出。
+
+config GD32F4_TIMER0_CHANNEL2
+	bool "TIMER0 PWM 通道 2"
+	default n
+	depends on GD32F4_TIMER0_PWM
+	---help---
+		启用通道 2。
+
+config GD32F4_TIMER0_CH2MODE
+	int "TIMER0 通道 2 比较输出模式控制"
+	default 6
+	range 0 7
+	depends on GD32F4_TIMER0_CHANNEL2
+	---help---
+		这控制输出参考信号 O2CPRE 的行为
+		驱动 CH2_O 和 CH2_ON。
+
+config GD32F4_TIMER0_CH2O
+	bool "TIMER0 通道 2 输出"
+	default n
+	depends on GD32F4_TIMER0_CHANNEL2
+	---help---
+		启用通道 2 输出。
+
+config GD32F4_TIMER0_CH2ON
+	bool "TIMER0 通道 2 互补输出"
+	default n
+	depends on GD32F4_TIMER0_CHANNEL2
+	---help---
+		启用通道 2 互补输出。
+
+config GD32F4_TIMER0_CHANNEL3
+	bool "TIMER0 PWM 通道 3"
+	default n
+	depends on GD32F4_TIMER0_PWM
+	---help---
+		启用通道 3。
+
+config GD32F4_TIMER0_CH3MODE
+	int "TIMER0 通道 3 比较输出模式控制"
+	default 6
+	range 0 7
+	depends on GD32F4_TIMER0_CHANNEL3
+	---help---
+		这控制输出参考信号 O3CPRE 的行为
+		驱动 CH3_O 和 CH3_ON。
+
+config GD32F4_TIMER0_CH3O
+	bool "TIMER0 通道 3 输出"
+	default n
+	depends on GD32F4_TIMER0_CHANNEL3
+	---help---
+		启用通道 3 输出。
+
+config GD32F4_TIMER0_CH3ON
+	bool "TIMER0 通道 3 互补输出"
+	default n
+	depends on GD32F4_TIMER0_CHANNEL3
+	---help---
+		启用通道 3 互补输出。
+
+config GD32F4_TIMER0_ADC
+	bool "TIMER0 ADC"
+	default n
+	depends on GD32F4_TIMER0 && GD32F4_ADC
+	---help---
+		保留定时器 0 供 ADC 使用
+
+		定时器可用于不同的目的。当定时器 0
+		用于 ADC 转换时，应先定义 GD32F4_TIMER0
+		和 GD32F4_ADC。ADC 使用需要两个定义：
+		首先，分配哪个定时器用于触发 ADC。其次，配置哪个 ADC 进行采样。
+
+choice
+	prompt "选择 TIMER0 ADC 通道"
+	default GD32F4_TIMER0_ADC0
+	depends on GD32F4_TIMER0_ADC
+
+config GD32F4_TIMER0_ADC0
+	bool "TIMER0 ADC 通道 0"
+	depends on GD32F4_ADC0
+	select GD32F4_HAVE_ADC0_TIMER
+	---help---
+		保留 TIMER0 以触发 ADC0
+
+config GD32F4_TIMER0_ADC1
+	bool "TIMER0 ADC 通道 1"
+	depends on GD32F4_ADC1
+	select GD32F4_HAVE_ADC1_TIMER
+	---help---
+		保留 TIMER0 以触发 ADC1
+
+config GD32F4_TIMER0_ADC2
+	bool "TIMER0 ADC 通道 2"
+	depends on GD32F4_ADC2
+	select GD32F4_HAVE_ADC2_TIMER
+	---help---
+		保留 TIMER0 以触发 ADC2
+
+endchoice
+
+config GD32F4_HAVE_ADC0_TIMER
+	bool
+	default n
+
+config GD32F4_HAVE_ADC1_TIMER
+	bool
+	default n
+
+config GD32F4_HAVE_ADC2_TIMER
+	bool
+	default n
+
+config GD32F4_ADC0_SAMPLE_FREQUENCY
+	int "ADC0 采样频率"
+	default 500
+	depends on GD32F4_HAVE_ADC0_TIMER
+	---help---
+		ADC0 采样频率。默认值：500Hz
+
+config GD32F4_ADC0_TIMERTRIG
+	int "ADC0 定时器触发选择"
+	default 0
+	range 0 4
+	depends on GD32F4_HAVE_ADC0_TIMER
+	---help---
+		值 0:CH0 1:CH1 2:CH2 3:CH3 4:TRGO
+
+config GD32F4_ADC1_SAMPLE_FREQUENCY
+	int "ADC0 采样频率"
+	default 500
+	depends on GD32F4_HAVE_ADC1_TIMER
+	---help---
+		ADC0 采样频率。默认值：500Hz
+
+config GD32F4_ADC1_TIMERTRIG
+	int "ADC0 定时器触发选择"
+	default 0
+	range 0 4
+	depends on GD32F4_HAVE_ADC1_TIMER
+	---help---
+		值 0:CH0 1:CH1 2:CH2 3:CH3 4:TRGO
+
+config GD32F4_ADC2_SAMPLE_FREQUENCY
+	int "ADC0 采样频率"
+	default 500
+	depends on GD32F4_HAVE_ADC2_TIMER
+	---help---
+		ADC0 采样频率。默认值：500Hz
+
+config GD32F4_ADC2_TIMERTRIG
+	int "ADC0 定时器触发选择"
+	default 0
+	range 0 4
+	depends on GD32F4_HAVE_ADC2_TIMER
+	---help---
+		值 0:CH0 1:CH1 2:CH2 3:CH3 4:TRGO
+
+config GD32F4_TIMER0_DAC
+	bool "TIMER0 DAC"
+	default n
+	depends on GD32F4_TIMER0 && GD32F4_DAC
+	---help---
+		保留定时器 0 供 DAC 使用
+
+		定时器可用于不同的目的。当定时器 0
+		用于 DAC 转换时，应先定义 GD32F4_TIMER0
+		和 GD32F4_DAC。DAC 使用需要两个定义：
+		首先，分配哪个定时器用于触发 DAC。其次，配置哪个 DAC 通道工作。
+
+choice
+	prompt "选择 TIMER DAC 通道"
+	default GD32F4_TIMER0_DAC0
+	depends on GD32F4_TIMER0_DAC
+
+config GD32F4_TIMER0_DAC0
+	bool "TIMER0 DAC 通道 0"
+	---help---
+		保留 TIMER0 以触发 DAC0
+
+config GD32F4_TIMER0_DAC1
+	bool "TIMER0 DAC 通道 1"
+	---help---
+		保留 TIMER0 以触发 DAC1
+
+endchoice
+
+config GD32F4_TIMER0_CAP
+	bool "TIMER0 捕获"
+	default n
+	depends on GD32F4_TIMER0
+	---help---
+		保留定时器 0 供捕获使用
+
+		定时器可用于不同的目的。捕获输入是
+		常见用途之一。
+
+menu "GD32F4 定时器输出配置"
+
+config GD32F4_TIMER0_CH0P
+	int "TIMER0 通道 0 输出极性"
+	default 0
+	range 0 1
+	depends on GD32F4_TIMER0_CH0O
+	---help---
+		TIMER0 通道 0 输出极性
+
+config GD32F4_TIMER0_CH0IDLE
+	int "TIMER0 通道 0 输出空闲状态"
+	default 0
+	range 0 1
+	depends on GD32F4_TIMER0_CH0O
+	---help---
+		TIMER0 通道 0 输出空闲状态
+
+config GD32F4_TIMER0_CH0NP
+	int "TIMER0 通道 0 互补输出极性"
+	default 0
+	range 0 1
+	depends on GD32F4_TIMER0_CH0ON
+	---help---
+		TIMER0 通道 0 互补输出极性
+
+config GD32F4_TIMER0_CH0NIDLE
+	int "TIMER0 通道 0 互补输出空闲状态"
+	default 0
+	range 0 1
+	depends on GD32F4_TIMER0_CH0ON
+	---help---
+		TIMER0 通道 0 互补输出空闲状态
+
+endmenu # GD32F4 定时器输出配置
+
+endmenu # 定时器配置
+
+menu "ADC 配置"
+	depends on GD32F4_ADC
+
+config GD32F4_ADC0_RESOLUTION
+	int "ADC0 分辨率"
+	depends on GD32F4_ADC0
+	default 0
+	range 0 3
+	---help---
+		ADC0 数据分辨率。0：12 位，1：10 位，
+		2：8 位，3：6 位
+
+config GD32F4_ADC1_RESOLUTION
+	int "ADC1 分辨率"
+	depends on GD32F4_ADC1
+	default 0
+	range 0 3
+	---help---
+		ADC1 数据分辨率。0：12 位，1：10 位，
+		2：8 位，3：6 位
+
+config GD32F4_ADC2_RESOLUTION
+	int "ADC2 分辨率"
+	depends on GD32F4_ADC2
+	default 0
+	range 0 3
+	---help---
+		ADC2 数据分辨率。0：12 位，1：10 位，
+		2：8 位，3：6 位
+
+config GD32F4_ADC_MAX_SAMPLES
+	int "最大采样通道数"
+	default 16
+	---help---
+		ADC 支持 19 个多路复用通道和两个组：常规和插入通道组。
+		常规组的最大采样数可以是 16，插入通道组的最大采样数
+		可以是 4。
+		用户可以根据板初始化更改默认值。用户应
+		正确配置此值。
+
+config GD32F4_ADC_NOINT
+	bool "不使用 ADC 中断"
+	default n
+	---help---
+		不使用 ADC 中断处理程序。
+
+config GD32F4_ADC_LL_OPS
+	bool "ADC 低级操作"
+	default n
+	---help---
+		启用低级 ADC 操作。
+
+config GD32F4_ADC_CHANGE_SAMPLETIME
+	bool "ADC 采样时间配置"
+	default n
+	depends on GD32F4_ADC_LL_OPS
+	---help---
+		启用 ADC 采样时间配置 (SMPTx 寄存器)。
+
+config GD32F4_ADC0_DMA
+	bool "ADC0 DMA"
+	depends on GD32F4_ADC0 && GD32F4_HAVE_ADC0_DMA
+	default n
+	---help---
+		当 ADC 配置为支持 DMA 传输时，
+		应选择 DMA。当读取多个通道时
+		或如果使用非常高的触发频率，则需要 ADC DMA 传输。
+
+config GD32F4_ADC0_SCAN
+	bool "ADC0 扫描模式"
+	depends on GD32F4_ADC0
+	default GD32F4_ADC0_DMA
+
+config GD32F4_ADC0_DMA_CFG
+	int "ADC0 DMA 配置"
+	depends on GD32F4_ADC0_DMA
+	range 0 1
+	default 0
+	---help---
+		0 - ADC0 DMA 在循环模式下禁用，1 - ADC0 DMA 在循环模式下启用
+
+config GD32F4_ADC0_ANIOC_SWTRIG
+	int "ADC0 软件触发 (ANIOC_TRIGGER) 配置"
+	depends on GD32F4_ADC0
+	range 1 3
+	default 3
+	---help---
+		1 - ANIOC_TRIGGER 仅触发常规转换
+		2 - ANIOC_TRIGGER 仅触发插入转换
+		3 - ANIOC_TRIGGER 触发常规和插入转换
+
+config GD32F4_ADC1_DMA
+	bool "ADC1 DMA"
+	depends on GD32F4_ADC1 && GD32F4_HAVE_ADC1_DMA
+	default n
+	---help---
+		当 ADC 配置为支持 DMA 传输时，
+		应选择 DMA。当读取多个通道时
+		或如果使用非常高的触发频率，则需要 ADC DMA 传输。
+
+config GD32F4_ADC1_SCAN
+	bool "ADC1 扫描模式"
+	depends on GD32F4_ADC1
+	default GD32F4_ADC1_DMA
+
+config GD32F4_ADC1_DMA_CFG
+	int "ADC1 DMA 配置"
+	depends on GD32F4_ADC1_DMA
+	range 0 1
+	default 0
+	---help---
+		0 - ADC0 DMA 在循环模式下禁用，1 - ADC0 DMA 在循环模式下启用
+
+config GD32F4_ADC1_ANIOC_SWTRIG
+	int "ADC1 软件触发 (ANIOC_TRIGGER) 配置"
+	depends on GD32F4_ADC1
+	range 1 3
+	default 3
+	---help---
+		1 - ANIOC_TRIGGER 仅触发常规转换
+		2 - ANIOC_TRIGGER 仅触发插入转换
+		3 - ANIOC_TRIGGER 触发常规和插入转换
+
+config GD32F4_ADC2_DMA
+	bool "ADC2 DMA"
+	depends on GD32F4_ADC2 && GD32F4_HAVE_ADC2_DMA
+	default n
+	---help---
+		当 ADC 配置为支持 DMA 传输时，
+		应选择 DMA。当读取多个通道时
+		或如果使用非常高的触发频率，则需要 ADC DMA 传输。
+
+config GD32F4_ADC2_SCAN
+	bool "ADC2 扫描模式"
+	depends on GD32F4_ADC2
+	default GD32F4_ADC2_DMA
+
+config GD32F4_ADC2_DMA_CFG
+	int "ADC2 DMA 配置"
+	depends on GD32F4_ADC2_DMA
+	range 0 1
+	default 0
+	---help---
+		0 - ADC0 DMA 在循环模式下禁用，1 - ADC0 DMA 在循环模式下启用
+
+config GD32F4_ADC2_ANIOC_SWTRIG
+	int "ADC2 软件触发 (ANIOC_TRIGGER) 配置"
+	depends on GD32F4_ADC2
+	range 1 3
+	default 3
+	---help---
+		1 - ANIOC_TRIGGER 仅触发常规转换
+		2 - ANIOC_TRIGGER 仅触发插入转换
+		3 - ANIOC_TRIGGER 触发常规和插入转换
+
+config GD32F4_ADC0_INJECTED_CHANNEL
+	int "ADC0 插入通道"
+	depends on GD32F4_ADC0
+	range 0 4
+	default 0
+	---help---
+		支持 ADC0 插入通道。
+
+config GD32F4_ADC1_INJECTED_CHANNEL
+	int "ADC2 插入通道"
+	depends on GD32F4_ADC1
+	range 0 4
+	default 0
+	---help---
+		支持 ADC1 插入通道。
+
+config GD32F4_ADC2_INJECTED_CHANNEL
+	int "ADC2 插入通道"
+	depends on GD32F4_ADC2
+	range 0 4
+	default 0
+	---help---
+		支持 ADC2 插入通道。
+
+config GD32F4_ADC0_EXTTRIG_REGULAR
+	bool "ADC0 常规组外部触发"
+	depends on GD32F4_ADC0 && !GD32F4_HAVE_ADC0_TIMER
+	default n
+	---help---
+		启用 ADC0 的 EXTTRIG_REGULAR。
+
+config GD32F4_ADC1_EXTTRIG_REGULAR
+	bool "ADC1 常规组外部触发"
+	depends on GD32F4_ADC1 && !GD32F4_HAVE_ADC1_TIMER
+	default n
+	---help---
+		启用 ADC1 的 EXTTRIG_REGULAR。
+
+config GD32F4_ADC2_EXTTRIG_REGULAR
+	bool "ADC2 常规组外部触发"
+	depends on GD32F4_ADC2 && !GD32F4_HAVE_ADC2_TIMER
+	default n
+	---help---
+		启用 ADC2 的 EXTTRIG_REGULAR。
+
+config GD32F4_ADC0_EXTTRIG_INSERTED
+	bool "ADC0 插入组外部触发"
+	depends on GD32F4_ADC0
+	default n
+	---help---
+		启用 ADC0 的 EXTTRIG_INSERTED。
+
+config GD32F4_ADC1_EXTTRIG_INSERTED
+	bool "ADC1 插入组外部触发"
+	depends on GD32F4_ADC1
+	default n
+	---help---
+		启用 ADC1 的 EXTTRIG_INSERTED。
+
+config GD32F4_ADC2_EXTTRIG_INSERTED
+	bool "ADC2 插入组外部触发"
+	depends on GD32F4_ADC2
+	default n
+	---help---
+		启用 ADC2 的 EXTTRIG_INSERTED。
+
+endmenu # ADC 配置
+
+menu "DAC 配置"
+	depends on GD32F4_DAC
+
+config GD32F4_DAC0_OUTPUT_BUFFER
+	bool "DAC0 输出缓冲区启用"
+	depends on GD32F4_DAC0
+	default y
+	---help---
+		DAC0 输出缓冲区配置
+
+config GD32F4_DAC0_DATA
+	int "DAC0 数据配置"
+	depends on GD32F4_DAC0
+	range 0 2
+	default 0
+	---help---
+		0 - 数据右对齐 12 位，
+		1 - 数据左对齐 12 位，
+		2 - 数据右对齐 8 位
+
+config GD32F4_DAC0_TRIG
+	bool "DAC0 触发启用"
+	depends on GD32F4_DAC0
+	default y
+	---help---
+		DAC0 触发配置
+
+config GD32F4_DAC0_TRIG_MODE
+	int "DAC0 触发源选择"
+	depends on GD32F4_DAC0 && GD32F4_DAC0_TRIG
+	default 0
+	range 0 7
+	---help---
+		0 - TIMER5 TRGO，1 - TIMER7 TRGO，2 - TIMER6 TRGO，3 - TIMER4 TRGO，
+		4 - TIMER1 TRGO，5 - TIMER2 TRGO，6 - EXTI 中断线 9 事件，7 - 软件触发
+
+config GD32F4_DAC0_TIMER_FREQUENCY
+	int "DAC0 定时器频率"
+	depends on GD32F4_DAC0 && GD32F4_DAC0_TRIG
+	default 1000
+	---help---
+		DAC0 输出频率，仅在定时器触发模式下有效。
+		默认值：1000Hz
+
+config GD32F4_DAC0_DMA
+	bool "DAC0 DMA"
+	depends on GD32F4_DAC0 && GD32F4_DAC0_TRIG
+	default n
+	---help---
+		当启用外部触发时，可以通过设置 DAC_CTL 寄存器的 DDMAENx 位来启用 DMA 请求。
+		当发生外部硬件触发（而不是软件触发）时，DAC 将生成 DMA 请求。
+		用户应注意使用 DMA 时。
+		当选择定时器触发 DAC DMA 时，还必须提供定时器和输出频率以支持 DMA 传输。
+
+config GD32F4_DAC0_DMA_BUFFER_SIZE
+	int "DAC0 DMA 缓冲区大小"
+	depends on GD32F4_DAC0_DMA
+	default 64
+
+config GD32F4_DAC1_OUTPUT_BUFFER
+	bool "DAC1 输出缓冲区启用"
+	depends on GD32F4_DAC1
+	default y
+	---help---
+		DAC0 输出缓冲区配置
+
+config GD32F4_DAC1_DATA
+	int "DAC1 数据配置"
+	depends on GD32F4_DAC1
+	range 0 2
+	default 0
+	---help---
+		0 - 数据右对齐 12 位，
+		1 - 数据左对齐 12 位，
+		2 - 数据右对齐 8 位
+
+config GD32F4_DAC1_TRIG
+	bool "DAC1 触发启用"
+	depends on GD32F4_DAC1
+	default y
+	---help---
+		DAC1 触发配置
+
+config GD32F4_DAC1_TRIG_MODE
+	int "DAC1 触发源选择"
+	depends on GD32F4_DAC1 && GD32F4_DAC1_TRIG
+	default 0
+	range 0 7
+	---help---
+		0 - TIMER5 TRGO，1 - TIMER7 TRGO，2 - TIMER6 TRGO，3 - TIMER4 TRGO，
+		4 - TIMER1 TRGO，5 - TIMER2 TRGO，6 - EXTI 中断线 9 事件，7 - 软件触发
+
+config GD32F4_DAC1_TIMER_FREQUENCY
+	int "DAC1 定时器频率"
+	depends on GD32F4_DAC1 && GD32F4_DAC1_TRIG
+	default 1000
+	---help---
+		DAC1 输出频率，仅在定时器触发模式下有效。
+		默认值：1000Hz
+
+config GD32F4_DAC1_DMA
+	bool "DAC1 DMA"
+	depends on GD32F4_DAC1 && GD32F4_DAC1_TRIG
+	default n
+	---help---
+		当启用外部触发时，可以通过设置 DAC_CTL 寄存器的 DDMAENx 位来启用 DMA 请求。
+		当发生外部硬件触发（而不是软件触发）时，DAC 将生成 DMA 请求。
+		用户应注意使用 DMA 时。
+		当选择定时器触发 DAC DMA 时，还必须提供定时器和输出频率以支持 DMA 传输。
+
+config GD32F4_DAC1_DMA_BUFFER_SIZE
+	int "DAC1 DMA 缓冲区大小"
+	depends on GD32F4_DAC1_DMA
+	default 64
+
+endmenu # DAC 配置
+
+config GD32F4_USART_RXDMA
+	bool
+	default n
+
+config GD32F4_SERIALDRIVER
+	bool
+	default n
+
+config GD32F4_1WIREDRIVER
+	bool
+	default n
+
+menu "USART 配置"
+	depends on GD32F4_USART
+
+comment "USART 设备配置"
+
+choice
+	prompt "USART0 驱动程序配置"
+	default GD32F4_USART0_SERIALDRIVER
+	depends on GD32F4_USART0
+
+config GD32F4_USART0_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select GD32F4_SERIALDRIVER
+
+config GD32F4_USART0_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select GD32F4_1WIREDRIVER
+
+endchoice # USART0 驱动程序配置
+
+if GD32F4_USART0_SERIALDRIVER
+
+config USART0_RS485
+	bool "在 USART0 上启用 RS-485"
+	default n
+	---help---
+		USART0 RS-485 功能配置。如果用户在
+		USART 上配置 RS-485，用户应在板初始化中提供 GPIO_USART0_RS485_DIR 引脚定义。
+		目前不能与 GD32F4_USART0_RXDMA 一起使用。
+
+config USART0_RS485_DIR_POLARITY
+	int "配置 USART0 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART0_RS485
+	---help---
+		USART0 上 RS-485 的 GPIO_USART0_RS485_DIR 引脚的极性。
+		DIR 引脚上的状态：0 - 接收，1 - 发送。
+
+config GD32F4_USART0_RXDMA
+	bool "USART0 Rx DMA"
+	default n
+	depends on GD32F4_DMA1
+	select GD32F4_USART_RXDMA
+	select USART0_RXDMA
+	---help---
+		为了减少处理器在快速数据传输中的负担，可以使用 DMA
+		访问接收数据缓冲区。
+
+config GD32F4_USART0_TXDMA
+	bool "USART0 Tx DMA"
+	default n
+	depends on GD32F4_DMA1
+	select GD32F4_USART_TXDMA
+	select USART0_TXDMA
+	---help---
+		为了减少处理器在快速数据传输中的负担，可以使用 DMA
+		访问发送数据缓冲区。
+
+endif # GD32F4_USART0_SERIALDRIVER
+
+choice
+	prompt "USART1 驱动程序配置"
+	default GD32F4_USART1_SERIALDRIVER
+	depends on GD32F4_USART1
+
+config GD32F4_USART1_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select GD32F4_SERIALDRIVER
+
+config GD32F4_USART1_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select GD32F4_1WIREDRIVER
+
+endchoice # USART1 驱动程序配置
+
+if GD32F4_USART1_SERIALDRIVER
+
+config USART1_RS485
+	bool "在 USART1 上启用 RS-485"
+	default n
+	---help---
+		USART1 RS-485 功能配置。如果用户在
+		USART 上配置 RS-485，用户应在板初始化中提供 GPIO_USART0_RS485_DIR 引脚定义。
+		目前不能与 GD32F4_USART1_RXDMA 一起使用。
+
+config USART1_RS485_DIR_POLARITY
+	int "配置 USART1 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART1_RS485
+	---help---
+		USART1 上 RS-485 的 GPIO_USART1_RS485_DIR 引脚的极性。
+		DIR 引脚上的状态：0 - 接收，1 - 发送。
+
+config GD32F4_USART1_RXDMA
+	bool "USART1 Rx DMA"
+	default n
+	depends on GD32F4_DMA0
+	select GD32F4_USART_RXDMA
+	select USART1_RXDMA
+	---help---
+		为了减少处理器在快速数据传输中的负担，可以使用 DMA
+		访问接收数据缓冲区。
+
+config GD32F4_USART1_TXDMA
+	bool "USART1 Tx DMA"
+	default n
+	depends on GD32F4_DMA0
+	select GD32F4_USART_TXDMA
+	select USART1_TXDMA
+	---help---
+		为了减少处理器在快速数据传输中的负担，可以使用 DMA
+		访问发送数据缓冲区。
+
+endif # GD32F4_USART1_SERIALDRIVER
+
+choice
+	prompt "USART2 驱动程序配置"
+	default GD32F4_USART2_SERIALDRIVER
+	depends on GD32F4_USART2
+
+config GD32F4_USART2_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select GD32F4_SERIALDRIVER
+
+config GD32F4_USART2_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select GD32F4_1WIREDRIVER
+
+endchoice # USART2 驱动程序配置
+
+if GD32F4_USART2_SERIALDRIVER
+
+config USART2_RS485
+	bool "在 USART2 上启用 RS-485"
+	default n
+	---help---
+		USART2 RS-485 功能配置。如果用户在
+		USART 上配置 RS-485，用户应在板初始化中提供 GPIO_USART2_RS485_DIR 引脚定义。
+		目前不能与 GD32F4_USART2_RXDMA 一起使用。
+
+config USART2_RS485_DIR_POLARITY
+	int "配置 USART2 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART1_RS485
+	---help---
+		USART2 上 RS-485 的 GPIO_USART2_RS485_DIR 引脚的极性。
+		DIR 引脚上的状态：0 - 接收，1 - 发送。
+
+config GD32F4_USART2_RXDMA
+	bool "USART2 Rx DMA"
+	default n
+	depends on GD32F4_DMA0
+	select GD32F4_USART_RXDMA
+	select USART2_RXDMA
+	---help---
+		为了减少处理器在快速数据传输中的负担，可以使用 DMA
+		访问接收数据缓冲区。
+
+config GD32F4_USART2_TXDMA
+	bool "USART2 Tx DMA"
+	default n
+	depends on GD32F4_DMA0
+	select GD32F4_USART_TXDMA
+	select USART2_TXDMA
+	---help---
+		为了减少处理器在快速数据传输中的负担，可以使用 DMA
+		访问发送数据缓冲区。
+
+endif # GD32F4_USART2_SERIALDRIVER
+
+choice
+	prompt "UART3 驱动程序配置"
+	default GD32F4_UART3_SERIALDRIVER
+	depends on GD32F4_UART3
+
+config GD32F4_UART3_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART3_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select GD32F4_SERIALDRIVER
+
+config GD32F4_UART3_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select GD32F4_1WIREDRIVER
+
+endchoice # UART3 驱动程序配置
+
+if GD32F4_UART3_SERIALDRIVER
+
+config UART3_RS485
+	bool "在 UART3 上启用 RS-485"
+	default n
+	---help---
+		UART3 RS-485 功能配置。如果用户在
+		UART 上配置 RS-485，用户应在板初始化中提供 UART3_RS485_DIR_POLARITY 引脚定义。
+		目前不能与 GD32F4_UART3_RXDMA 一起使用。
+
+config UART3_RS485_DIR_POLARITY
+	int "配置 UART3 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART3_RS485
+	---help---
+		UART3 上 RS-485 的 GPIO_UART3_RS485_DIR 引脚的极性。
+		DIR 引脚上的状态：0 - 接收，1 - 发送。
+
+config GD32F4_UART3_RXDMA
+	bool "UART3 Rx DMA"
+	default n
+	depends on GD32F4_DMA0
+	select GD32F4_USART_RXDMA
+	select UART3_RXDMA
+	---help---
+		为了减少处理器在快速数据传输中的负担，可以使用 DMA
+		访问接收数据缓冲区。
+
+config GD32F4_UART3_TXDMA
+	bool "UART3 Tx DMA"
+	default n
+	depends on GD32F4_DMA0
+	select GD32F4_USART_TXDMA
+	select UART3_TXDMA
+	---help---
+		为了减少处理器在快速数据传输中的负担，可以使用 DMA
+		访问发送数据缓冲区。
+
+endif # GD32F4_UART3_SERIALDRIVER
+
+choice
+	prompt "UART4 驱动程序配置"
+	default GD32F4_UART4_SERIALDRIVER
+	depends on GD32F4_UART4
+
+config GD32F4_UART4_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART4_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select GD32F4_SERIALDRIVER
+
+config GD32F4_UART4_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select GD32F4_1WIREDRIVER
+
+endchoice # UART4 驱动程序配置
+
+if GD32F4_UART4_SERIALDRIVER
+
+config UART4_RS485
+	bool "在 UART4 上启用 RS-485"
+	default n
+	---help---
+		UART4 RS-485 功能配置。如果用户在
+		UART 上配置 RS-485，用户应在板初始化中提供 UART4_RS485_DIR_POLARITY 引脚定义。
+		目前不能与 GD32F4_UART4_RXDMA 一起使用。
+
+config UART4_RS485_DIR_POLARITY
+	int "配置 UART4 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART4_RS485
+	---help---
+		UART4 上 RS-485 的 GPIO_UART4_RS485_DIR 引脚的极性。
+		DIR 引脚上的状态：0 - 接收，1 - 发送。
+
+config GD32F4_UART4_RXDMA
+	bool "UART4 Rx DMA"
+	default n
+	depends on GD32F4_DMA0
+	select GD32F4_USART_RXDMA
+	select UART4_RXDMA
+	---help---
+		为了减少处理器在快速数据传输中的负担，可以使用 DMA
+		访问接收数据缓冲区。
+
+config GD32F4_UART4_TXDMA
+	bool "UART4 Tx DMA"
+	default n
+	depends on GD32F4_DMA0
+	select GD32F4_USART_TXDMA
+	select UART4_TXDMA
+	---help---
+		为了减少处理器在快速数据传输中的负担，可以使用 DMA
+		访问发送数据缓冲区。
+
+endif # GD32F4_UART4_SERIALDRIVER
+
+choice
+	prompt "USART5 驱动程序配置"
+	default GD32F4_USART5_SERIALDRIVER
+	depends on GD32F4_USART5
+
+config GD32F4_USART5_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART5_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select GD32F4_SERIALDRIVER
+
+config GD32F4_USART5_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select GD32F4_1WIREDRIVER
+
+endchoice # USART5 驱动程序配置
+
+if GD32F4_USART5_SERIALDRIVER
+
+config USART5_RS485
+	bool "在 USART5 上启用 RS-485"
+	default n
+	---help---
+		USART5 RS-485 功能配置。如果用户在
+		USART 上配置 RS-485，用户应在板初始化中提供 GPIO_USART5_RS485_DIR 引脚定义。
+		目前不能与 GD32F4_USART5_RXDMA 一起使用。
+
+config USART5_RS485_DIR_POLARITY
+	int "配置 USART5 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART1_RS485
+	---help---
+		USART5 上 RS-485 的 GPIO_USART5_RS485_DIR 引脚的极性。
+		DIR 引脚上的状态：0 - 接收，1 - 发送。
+
+config GD32F4_USART5_RXDMA
+	bool "USART5 Rx DMA"
+	default n
+	depends on GD32F4_DMA1
+	select GD32F4_USART_RXDMA
+	select USART5_RXDMA
+	---help---
+		为了减少处理器在快速数据传输中的负担，可以使用 DMA
+		访问接收数据缓冲区。
+
+config GD32F4_USART5_TXDMA
+	bool "USART5 Tx DMA"
+	default n
+	depends on GD32F4_DMA1
+	select GD32F4_USART_TXDMA
+	select USART5_TXDMA
+	---help---
+		为了减少处理器在快速数据传输中的负担，可以使用 DMA
+		访问发送数据缓冲区。
+
+endif # GD32F4_USART5_SERIALDRIVER
+
+choice
+	prompt "UART6 驱动程序配置"
+	default GD32F4_UART6_SERIALDRIVER
+	depends on GD32F4_UART6
+
+config GD32F4_UART6_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART6_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select GD32F4_SERIALDRIVER
+
+config GD32F4_UART6_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select GD32F4_1WIREDRIVER
+
+endchoice # UART6 驱动程序配置
+
+if GD32F4_UART6_SERIALDRIVER
+
+config UART6_RS485
+	bool "在 UART6 上启用 RS-485"
+	default n
+	---help---
+		UART6 RS-485 功能配置。如果用户在
+		UART 上配置 RS-485，用户应在板初始化中提供 UART6_RS485_DIR_POLARITY 引脚定义。
+		目前不能与 GD32F4_UART6_RXDMA 一起使用。
+
+config UART6_RS485_DIR_POLARITY
+	int "配置 UART6 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART6_RS485
+	---help---
+		UART6 上 RS-485 的 GPIO_UART6_RS485_DIR 引脚的极性。
+		DIR 引脚上的状态：0 - 接收，1 - 发送。
+
+config GD32F4_UART6_RXDMA
+	bool "UART6 Rx DMA"
+	default n
+	depends on GD32F4_DMA0
+	select GD32F4_USART_RXDMA
+	select UART6_RXDMA
+	---help---
+		为了减少处理器在快速数据传输中的负担，可以使用 DMA
+		访问接收数据缓冲区。
+
+config GD32F4_UART6_TXDMA
+	bool "UART6 Tx DMA"
+	default n
+	depends on GD32F4_DMA0
+	select GD32F4_USART_TXDMA
+	select UART6_TXDMA
+	---help---
+		为了减少处理器在快速数据传输中的负担，可以使用 DMA
+		访问发送数据缓冲区。
+
+endif # GD32F4_UART6_SERIALDRIVER
+
+choice
+	prompt "UART7 驱动程序配置"
+	default GD32F4_UART7_SERIALDRIVER
+	depends on GD32F4_UART7
+
+config GD32F4_UART7_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select UART7_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select GD32F4_SERIALDRIVER
+
+config GD32F4_UART7_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select GD32F4_1WIREDRIVER
+
+endchoice # UART7 驱动程序配置
+
+if GD32F4_UART7_SERIALDRIVER
+
+config UART7_RS485
+	bool "在 UART7 上启用 RS-485"
+	default n
+	---help---
+		UART7 RS-485 功能配置。如果用户在
+		UART 上配置 RS-485，用户应在板初始化中提供 UART7_RS485_DIR_POLARITY 引脚定义。
+		目前不能与 GD32F4_UART7_RXDMA 一起使用。
+
+config UART7_RS485_DIR_POLARITY
+	int "配置 UART7 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART7_RS485
+	---help---
+		UART7 上 RS-485 的 GPIO_UART7_RS485_DIR 引脚的极性。
+		DIR 引脚上的状态：0 - 接收，1 - 发送。
+
+config GD32F4_UART7_RXDMA
+	bool "UART7 Rx DMA"
+	default n
+	depends on GD32F4_DMA0
+	select GD32F4_USART_RXDMA
+	select UART7_RXDMA
+	---help---
+		为了减少处理器在快速数据传输中的负担，可以使用 DMA
+		访问接收数据缓冲区。
+
+config GD32F4_UART7_TXDMA
+	bool "UART7 Tx DMA"
+	default n
+	depends on GD32F4_DMA0
+	select GD32F4_USART_TXDMA
+	select UART7_TXDMA
+	---help---
+		为了减少处理器在快速数据传输中的负担，可以使用 DMA
+		访问发送数据缓冲区。
+
+endif # GD32F4_UART7_SERIALDRIVER
+
+menu "串行驱动程序配置"
+	depends on GD32F4_SERIALDRIVER
+
+config GD32F4_SERIAL_RXDMA_BUFFER_SIZE
+	int "Rx DMA 缓冲区大小"
+	default 32
+	range 32 4096
+	depends on GD32F4_USART_RXDMA
+	---help---
+		使用 RX DMA 接收数据时的 RX DMA 缓冲区大小。
+		推荐的大小值是 4 字节的倍数。
+
+config GD32F4_SERIAL_DISABLE_REORDERING
+	bool "禁用 ttySx 设备的重新排序。"
+	default n
+	---help---
+		ltdos 默认重新排序串行端口 (/dev/ttySx)，以便控制台始终位于 /dev/ttyS0。
+		如果使用多个 UART，这可能会产生副作用，即当控制台移动到另一个
+		USART 时，所有端口映射（硬件 USART0 -> /dev/ttyS0）都会更改。
+		这对于在某些板子上使用 USB 控制台而在其他板子上使用串行控制台的项目特别相关，
+		但不希望在将控制台从串行移动到 USB 时所有串行端口名称都更改的副作用。
+
+config GD32F4_FLOWCONTROL_BROKEN
+	bool "使用软件 UART RTS 流控制"
+	default n
+	---help---
+		启用使用软件的 USART RTS 流控制。实现 USART RTS 时应配置 nRTS 引脚。
+
+config GD32F4_USART_BREAKS
+	bool "添加 TIOxSBRK 以支持发送中断"
+	default n
+	---help---
+		根据 GD32F4 手册，添加 TIOCxBRK 例程以发送线路中断，
+		中断将基于值 M 的脉冲。这不是 BSD 兼容的中断。
+
+config GD32F4_SERIALBRK_BSDCOMPAT
+	bool "使用 GPIO 发送中断"
+	depends on GD32F4_USART_BREAKS
+	default n
+	---help---
+		启用使用 TX 引脚上的 GPIO 发送 BSD 兼容中断：
+		TIOCSBRK 将启动中断，TIOCCBRK 将结束中断。
+		当前的 GD32F4 USART 无法保持中断开启（TX=LOW），因为软件启动中断，
+		然后硬件自动清除中断。这使得发送长时间中断变得困难。
+
+config GD32F4_USART_SINGLEWIRE
+	bool "单线支持"
+	default n
+	depends on GD32F4_USART
+	---help---
+		启用 USART 半双工模式。该选项启用
+		GD32F4 串行驱动程序中的 TIOCSSINGLEWIRE ioctl 支持。
+
+config GD32F4_USART_INVERT
+	bool "RX/TX 引脚信号反转支持"
+	default n
+	depends on GD32F4_USART0 || GD32F4_USART1 || GD32F4_USART1 || GD32F4_USART5
+	---help---
+		启用 USART RX/TX 引脚的信号反转支持。该选项启用
+		gd32f4 串行驱动程序中的 TIOCSINVERT ioctl 支持。
+		RX/TX 反转仅支持 USART0、1、2、5
+
+endmenu # 串行驱动程序配置
+
+if PM
+
+config GD32F4_PM_SERIAL_ACTIVITY
+	int "PM 串行活动"
+	default 10
+	---help---
+		每次串行中断时报告给电源管理逻辑的 PM 活动。
+
+endif # PM
+
+endmenu # USART 配置
+
+menu "I2C 配置"
+	depends on GD32F4_I2C
+
+config GD32F4_I2C_DYNTIMEO
+	bool "使用动态超时"
+	default n
+	depends on GD32F4_I2C
+
+config GD32F4_I2C_DYNTIMEO_USECPERBYTE
+	int "每字节超时微秒"
+	default 500
+	depends on GD32F4_I2C_DYNTIMEO
+
+config GD32F4_I2C_DYNTIMEO_STARTSTOP
+	int "启动/停止超时（毫秒）"
+	default 1000
+	depends on GD32F4_I2C_DYNTIMEO
+
+config GD32F4_I2C_TIMEOSEC
+	int "超时秒"
+	default 0
+	depends on GD32F4_I2C
+
+config GD32F4_I2C_TIMEOMS
+	int "超时毫秒"
+	default 500
+	depends on GD32F4_I2C && !GD32F4_I2C_DYNTIMEO
+
+config GD32F4_I2C_TIMEOTICKS
+	int "完成和停止超时（滴答）"
+	default 500
+	depends on GD32F4_I2C && !GD32F4_I2C_DYNTIMEO
+
+config GD32F4_I2C_DUTY16_9
+	bool "Tlow/Thigh = 16/9 的频率"
+	default n
+	depends on GD32F4_I2C
+
+config GD32F4_I2C_DMA
+	bool "I2C DMA 支持"
+	default n
+	depends on GD32F4_I2C && GD32F4_DMA0 && !I2C_POLLED
+	---help---
+		此选项启用 I2C 传输的 DMA。
+		注意：用户可以定义 CONFIG_I2C_DMAPRIO：I2C DMA 通道的自定义优先级值，否则默认优先级级别设置为中等。
+
+endmenu # I2C 配置
+
+config GD32F4_HAVE_RTC_COUNTER
+	bool
+	default n
+
+config GD32F4_HAVE_RTC_SUBSECONDS
+	bool
+	select ARCH_HAVE_RTC_SUBSECONDS
+	default n
+
+menu "RTC 配置"
+	depends on GD32F4_RTC
+
+config GD32F4_RTC_MAGIC_REG
+	int "BKP 寄存器"
+	default 0
+	range 0 19
+	depends on !GD32F4_HAVE_RTC_COUNTER
+	---help---
+		用于存储/检查 Magic 值以确定是否
+		已设置 RTC 的 BKP 寄存器
+
+config GD32F4_RTC_MAGIC
+	hex "RTC Magic 1"
+	default 0xfacefeed
+	depends on !GD32F4_HAVE_RTC_COUNTER
+	---help---
+		用于确定是否已设置 RTC 的 Magic 值
+
+config GD32F4_RTC_MAGIC_TIME_SET
+	hex "RTC Magic 2"
+	default 0xf00dface
+	depends on !GD32F4_HAVE_RTC_COUNTER
+	---help---
+		用于确定是否已设置 RTC 并设置时间的 Magic 值
+
+choice
+	prompt "RTC 时钟源"
+	default GD32F4_RTC_LXTALCLOCK
+
+config GD32F4_RTC_LXTALCLOCK
+	bool "LXTAL 时钟"
+	---help---
+		RTC 时钟源为 LXTAL 时钟
+
+config GD32F4_RTC_IRC16MCLOCK
+	bool "IRC16M 时钟"
+	---help---
+		RTC 时钟源为 IRC16M 时钟
+
+config GD32F4_RTC_HXTALCLOCK
+	bool "HXTAL 时钟"
+	---help---
+		RTC 时钟源为 HXTAL 时钟，分频至 1MHz。
+
+endchoice # RTC 时钟源
+
+endmenu # RTC 配置
+
+menu "SDIO 配置"
+	depends on GD32F4_SDIO
+
+config GD32F4_SDIO_CARD
+	bool "SDIO 卡支持"
+	default n
+	---help---
+		构建 SDIO 卡（与 SD 存储卡相对）所需的附加支持
+
+config GD32F4_SDIO_PULLUP
+	bool "启用内部上拉"
+	default n
+	---help---
+		如果您使用的外部 SD 卡模块没有
+		SDIO 接口的上拉电阻（如 Gadgeteer SD 卡模块），请启用此选项以激活内部上拉电阻。
+
+config GD32F4_SDIO_DMA
+	bool "支持 DMA 数据传输"
+	select SDIO_DMA
+	depends on GD32F4_DMA1
+	---help---
+		支持 DMA 数据传输。需要 GD32_SDIO 和 config GD32_DMA1。
+
+config GD32F4_SDIO_WIDTH_D1_ONLY
+	bool "仅使用 D1"
+	default n
+	---help---
+		选择 1 位传输模式。默认：4 位传输模式。
+
+endmenu # SDIO 配置
+
+menu "SPI 配置"
+	depends on GD32F4_SPI
+
+config GD32F4_SPI_INTERRUPT
+	bool "支持 SPI 中断"
+	default n
+	---help---
+		选择支持 SPI 中断。如果中断率过高，建议使用非中断驱动的轮询等待。
+
+config GD32F4_SPI_DMA
+	bool "SPI DMA"
+	default n
+	depends on GD32F4_DMA && !GD32F4_SPI_INTERRUPT
+	---help---
+		使用 DMA 提高 SPI 传输性能。
+		不应与 GD32F4_SPI_INTERRUPT 同时使用。
+
+config GD32F4_SPI_DMATHRESHOLD
+	int "SPI DMA 阈值"
+	default 4
+	depends on GD32F4_SPI_DMA
+	---help---
+		启用 SPI DMA 时，如果传输大小小于 GD32F4_SPI_DMATHRESHOLD，
+		数据传输仍将由轮询逻辑执行。
+
+config GD32F4_SPI0_DMA
+	bool "SPI0 DMA"
+	default n
+	depends on GD32F4_SPI0 && GD32F4_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI0 传输性能。
+		应启用 GD32F4 DMA1。
+
+config GD32F4_SPI0_DMA_BUFFER
+	int "SPI0 DMA 缓冲区大小"
+	default 0
+	depends on GD32F4_SPI0_DMA
+	---help---
+		SPI0 RX 和 TX DMA 的 DMA 缓冲区，推荐的缓冲区大小是 4 的倍数。
+
+config GD32F4_SPI1_DMA
+	bool "SPI1 DMA"
+	default n
+	depends on GD32F4_SPI1 && GD32F4_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI1 传输性能。
+		应启用 GD32F4 DMA0。
+
+config GD32F4_SPI1_DMA_BUFFER
+	int "SPI1 DMA 缓冲区大小"
+	default 0
+	depends on GD32F4_SPI1_DMA
+	---help---
+		SPI1 RX 和 TX DMA 的 DMA 缓冲区，推荐的缓冲区大小是 4 的倍数。
+
+config GD32F4_SPI2_DMA
+	bool "SPI2 DMA"
+	default n
+	depends on GD32F4_SPI2 && GD32F4_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI2 传输性能。
+		应启用 GD32F4 DMA0。
+
+config GD32F4_SPI2_DMA_BUFFER
+	int "SPI2 DMA 缓冲区大小"
+	default 0
+	depends on GD32F4_SPI2_DMA
+	---help---
+		SPI2 RX 和 TX DMA 的 DMA 缓冲区，推荐的缓冲区大小是 4 的倍数。
+
+config GD32F3_SPI3_DMA
+	bool "SPI3 DMA"
+	default n
+	depends on GD32F4_SPI3 && GD32F4_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI3 传输性能。
+		应启用 GD32F4 DMA1。
+
+config GD32F4_SPI3_DMA_BUFFER
+	int "SPI3 DMA 缓冲区大小"
+	default 0
+	depends on GD32F4_SPI3_DMA
+	---help---
+		SPI3 RX 和 TX DMA 的 DMA 缓冲区，推荐的缓冲区大小是 4 的倍数。
+
+config GD32F4_SPI4_DMA
+	bool "SPI4 DMA"
+	default n
+	depends on GD32F4_SPI4 && GD32F4_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI4 传输性能。
+		应启用 GD32F4 DMA1。
+
+config GD32F4_SPI4_DMA_BUFFER
+	int "SPI4 DMA 缓冲区大小"
+	default 0
+	depends on GD32F4_SPI4_DMA
+	---help---
+		SPI4 RX 和 TX DMA 的 DMA 缓冲区，推荐的缓冲区大小是 4 的倍数。
+
+config GD32F4_SPI5_DMA
+	bool "SPI5 DMA"
+	default n
+	depends on GD32F4_SPI5 && GD32F4_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI5 传输性能。
+		应启用 GD32F4 DMA1。
+
+config GD32F4_SPI5_DMA_BUFFER
+	int "SPI5 DMA 缓冲区大小"
+	default 0
+	depends on GD32F4_SPI5_DMA
+	---help---
+		SPI5 RX 和 TX DMA 的 DMA 缓冲区，推荐的缓冲区大小是 4 的倍数。
+
+endmenu # SPI 配置
+
+menu "I2S 配置"
+	depends on GD32F4_I2S1 || GD32F4_I2S2
+
+endmenu # I2S 配置
+
+config GD32F4_BKPDSRAM
+	bool "备份域 SRAM 文件支持"
+	default n
+	depends on GD32F4_BKPSRAM
+
+config GD32F4_BKPDSRAM_FILES
+	int "备份域 SRAM 中支持的最大文件数"
+	default 4
+	depends on GD32F4_BKPSRAM
+
+config GD32F4_SAVE_CRASHDUMP
+	bool "启用将崩溃转储保存到备份域 SRAM"
+	default n
+	depends on GD32F4_BKPSRAM
+
+menu "以太网 MAC 配置"
+	depends on GD32F4_ENETMAC
+
+config GD32F4_PHY_ADDR
+	int "PHY 地址"
+	default 1
+	---help---
+		板上 PHY 的 5 位地址。默认值：1
+
+config GD32F4_PHY_INIT
+	bool "板级特定 PHY 初始化"
+	default n
+	---help---
+		某些板子在使用 PHY 之前需要对其进行专门初始化。
+		这可能包括配置 GPIO、时钟、重置 PHY 等。
+		如果在配置中定义了 GD32F4_PHY_INIT，则板级特定逻辑必须
+		提供 phyinitialize() 函数；GD32F4 以太网驱动程序将在首次使用 PHY 之前调用此函数一次。
+
+config GD32F4_MII
+	bool "使用媒体独立接口 (MII) 接口"
+	default n
+	---help---
+		选择以太网 MII 接口。应用程序只能选择 MII 或 RMII 模式之一。
+
+choice
+	prompt "MII 时钟配置"
+	default GD32F4_MII_CKOUT0
+	depends on GD32F4_MII
+
+config GD32F4_MII_CKOUT0
+	bool "使用 CKOUT0 作为 MII 时钟"
+	---help---
+		使用 CKOUT0 为 MII 接口提供时钟。
+
+config GD32F4_MII_CKOUT1
+	bool "使用 CKOUT1 作为 MII 时钟"
+	---help---
+		使用 CKOUT1 为 MII 接口提供时钟。
+
+config GD32F4_MII_EXTCLK
+	bool "外部 MII 时钟"
+	---help---
+		MII 时钟由外部时钟提供。不使用 CKOUT 作为
+		MII 时钟。
+
+endchoice # MII 时钟配置
+
+config GD32F4_AUTO_NEGOTIATION
+	bool "使用自动协商"
+	default y
+	---help---
+		使用 PHY 的自动协商模式，并根据协商结果
+		确定速度和模式。
+
+config GD32F4_ENET_MODE_FULLDUPLEX
+	bool "全双工模式"
+	default y
+	depends on !GD32F4_AUTO_NEGOTIATION
+	---help---
+		如果未定义 GD32F4_AUTO_NEGOTIATION，则应配置 ENET 全双工模式。
+
+config GD32F4_ENET_SPEEDMODE_100M
+	bool "100 Mbps"
+	default y
+	depends on !GD32F4_AUTO_NEGOTIATION
+	---help---
+		如果未定义 GD32F4_AUTO_NEGOTIATION，则应配置 ENET 100 Mbps 模式。
+
+config GD32F4_PHY_SR
+	int "PHY 状态寄存器地址（十进制）"
+	depends on GD32F4_AUTO_NEGOTIATION
+	---help---
+		如果定义了 GD32F4_AUTO_NEGOTIATION，则必须提供此地址。由于 PHY 状态寄存器地址可能因 PHY 而异，
+		用户应根据板上的 PHY 设置 PHY 状态寄存器的地址。
+
+config GD32F4_PHY_SR_ALTCONFIG
+	bool "PHY 状态备用位布局"
+	default n
+	depends on GD32F4_AUTO_NEGOTIATION
+	---help---
+		不同的 PHY 以不同的方式表示速度和模式信息。一些
+		将提供速度和模式的单独信息（这是默认设置）。
+		这些 PHY，例如，可能提供 10/100 Mbps 指示和单独的
+		全/半双工指示。此选项选择替代表示
+		其中速度和模式信息组合在一起。这可能意味着，例如，
+		10HD、100HD、10FD 和 100FD 的单独位。
+
+config GD32F4_PHY_SR_SPEED
+	hex "PHY 速度掩码"
+	depends on GD32F4_AUTO_NEGOTIATION && !GD32F4_PHY_SR_ALTCONFIG
+	---help---
+		如果定义了 GD32F4_AUTO_NEGOTIATION，则必须提供此掩码。这提供了
+		用于隔离 10 或 100MBps 速度指示的位掩码。
+
+config GD32F4_PHY_SR_100M
+	hex "PHY 100Mbps 速度值"
+	depends on GD32F4_AUTO_NEGOTIATION && !GD32F4_PHY_SR_ALTCONFIG
+	---help---
+		如果定义了 GD32F4_AUTO_NEGOTIATION，则必须提供此值。这提供了
+		表示 100MBps 速度的速度位的值。
+
+config GD32F4_PHY_SR_MODE
+	hex "PHY 模式掩码"
+	depends on GD32F4_AUTO_NEGOTIATION && !GD32F4_PHY_SR_ALTCONFIG
+	---help---
+		如果定义了 GD32F4_AUTO_NEGOTIATION，则必须提供此掩码。这提供了
+		用于隔离全双工或半双工模式位的位掩码。
+
+config GD32F4_PHY_SR_FULLDUPLEX
+	hex "PHY 全双工模式值"
+	depends on GD32F4_AUTO_NEGOTIATION && !GD32F4_PHY_SR_ALTCONFIG
+	---help---
+		如果定义了 GD32F4_AUTO_NEGOTIATION，则必须提供此值。这提供了
+		表示全双工模式的模式位的值。
+
+config GD32F4_PHY_SR_ALTMODE
+	hex "PHY 模式掩码"
+	depends on GD32F4_AUTO_NEGOTIATION && GD32F4_PHY_SR_ALTCONFIG
+	---help---
+		如果定义了 GD32F4_AUTO_NEGOTIATION，则必须提供此掩码。这提供了
+		用于隔离速度和全/半双工模式位的位掩码。
+
+config GD32F4_PHY_SR_10HD
+	hex "10MBase-T 半双工值"
+	depends on GD32F4_AUTO_NEGOTIATION && GD32F4_PHY_SR_ALTCONFIG
+	---help---
+		如果定义了 GD32F4_AUTO_NEGOTIATION，则必须提供此值。这是
+		表示 10Mbps 半双工设置的位掩码下的值。
+
+config GD32F4_PHY_SR_100HD
+	hex "100Base-T 半双工值"
+	depends on GD32F4_AUTO_NEGOTIATION && GD32F4_PHY_SR_ALTCONFIG
+	---help---
+		如果定义了 GD32F4_AUTO_NEGOTIATION，则必须提供此值。这是
+		表示 100Mbps 半双工设置的位掩码下的值。
+
+config GD32F4_PHY_SR_10FD
+	hex "10Base-T 全双工值"
+	depends on GD32F4_AUTO_NEGOTIATION && GD32F4_PHY_SR_ALTCONFIG
+	---help---
+		如果定义了 GD32F4_AUTO_NEGOTIATION，则必须提供此值。这是
+		表示 10Mbps 全双工设置的位掩码下的值。
+
+config GD32F4_PHY_SR_100FD
+	hex "100Base-T 全双工值"
+	depends on GD32F4_AUTO_NEGOTIATION && GD32F4_PHY_SR_ALTCONFIG
+	---help---
+		如果定义了 GD32F4_AUTO_NEGOTIATION，则必须提供此值。这是
+		表示 100Mbps 全双工设置的位掩码下的值。
+
+config GD32F4_ENET_PTP
+	bool "精确时间协议 (PTP)"
+	default n
+	---help---
+		精确时间协议 (PTP)。不支持，但某些钩子
+		在此条件下指示。
+
+config GD32F4_RMII
+	bool "使用简化媒体独立接口 (RMII) 接口"
+	default !GD32F4_MII
+	---help---
+		选择以太网 MII 接口。应用程序只能选择 MII 或 RMII 模式之一。
+
+choice
+	prompt "RMII 时钟配置"
+	default GD32F4_RMII_CKOUT0
+	depends on GD32F4_RMII
+
+config GD32F4_RMII_CKOUT0
+	bool "使用 CKOUT0 作为 RMII 时钟"
+	---help---
+		使用 CKOUT0 为 RMII 接口提供时钟。
+
+config GD32F4_RMII_CKOUT1
+	bool "使用 CKOUT1 作为 RMII 时钟"
+	---help---
+		使用 CKOUT1 为 RMII 接口提供时钟。
+
+config GD32F4_RMII_EXTCLK
+	bool "外部 RMII 时钟"
+	---help---
+		时钟由外部时钟提供。不使用 CKOUT 作为
+		RMII 时钟。
+
+endchoice # RMII 时钟配置
+
+config GD32F4_ENET_MAC_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_NET_INFO
+	---help---
+		启用非常低级别的寄存器访问调试。取决于 CONFIG_DEBUG_FEATURES。
+
+endmenu # 以太网 MAC 配置
+
+config GD32F4_USBHOST
+	bool "启用 USB 主机支持"
+	depends on GD32F4_OTGFS || GD32F4_OTGHS
+	default n
+	select USBHOST
+
+menu "USB FS 主机配置"
+	depends on GD32F4_OTGFS && GD32F4_USBHOST
+
+endmenu
+
+menu "USB HS 主机配置"
+	depends on GD32F4_OTGHS && GD32F4_USBHOST
+
+endmenu
+
+menu "USB 主机调试配置"
+	depends on GD32F4_USBHOST
+
+endmenu
+
+comment "USB 设备配置"
+
+config GD32F4_USB_ITRMP
+	bool "重新映射 USB 中断"
+	default GD32F4_CAN1
+	depends on GD32F4_USB && GD32F4_GD32F4XX
+	---help---
+		F1 系列中的传统 USB 共享中断线与 USB
+		设备和 CAN1。在 F3 系列中，添加了硬件选项以
+		保留传统的 F1 行为或将 USB 中断映射到
+		它们自己的专用向量。该选项仅适用于
+		F3 系列，并选择使用专用的 USB 中断。
+
+menu "CAN 驱动程序配置"
+	depends on GD32F4_CAN
+
+endmenu # "CAN 驱动程序配置"
+
+if GD32F4_TLI
+
+menu "TLI 配置"
+	depends on GD32F4_TLI
+
+endmenu # TLI 配置
+
+endif # GD32F4_TLI
+
+menu "GD32F4 QEncoder 驱动程序"
+	depends on SENSORS_QENCODER
+	depends on GD32F4_TIMER0 || GD32F4_TIMER1 || GD32F4_TIMER2 || GD32F4_TIMER3 || GD32F4_TIMER4 || GD32F4_TIMER7
+
+endmenu # GD32F4 QEncoder 驱动程序
+
+# endif # ARCH_CHIP_GD32F4

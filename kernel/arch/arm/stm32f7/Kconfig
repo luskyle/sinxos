@@ -1,0 +1,7351 @@
+if ARCH_CHIP_STM32F7
+
+comment "STM32 F7 配置选项"
+
+choice
+	prompt "STM32 F7 芯片选择"
+	default ARCH_CHIP_STM32F746NG
+	depends on ARCH_CHIP_STM32F7
+
+config ARCH_CHIP_STM32F722RC
+	bool "STM32F722RC"
+	select STM32F7_STM32F722XX
+	select STM32F7_FLASH_CONFIG_C
+	select STM32F7_IO_CONFIG_R
+	---help---
+		STM32 F7 Cortex M7，256KB 闪存，256KB (176+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F722RE
+	bool "STM32F722RE"
+	select STM32F7_STM32F722XX
+	select STM32F7_FLASH_CONFIG_E
+	select STM32F7_IO_CONFIG_R
+	---help---
+		STM32 F7 Cortex M7，512KB 闪存，256KB (176+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F722VC
+	bool "STM32F722VC"
+	select STM32F7_STM32F722XX
+	select STM32F7_FLASH_CONFIG_C
+	select STM32F7_IO_CONFIG_V
+	---help---
+		STM32 F7 Cortex M7，256KB 闪存，256KB (176+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F722VE
+	bool "STM32F722VE"
+	select STM32F7_STM32F722XX
+	select STM32F7_FLASH_CONFIG_E
+	select STM32F7_IO_CONFIG_V
+	---help---
+		STM32 F7 Cortex M7，512KB 闪存，256KB (176+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F722ZC
+	bool "STM32F722ZC"
+	select STM32F7_STM32F722XX
+	select STM32F7_FLASH_CONFIG_C
+	select STM32F7_IO_CONFIG_Z
+	---help---
+		STM32 F7 Cortex M7，256KB 闪存，256KB (176+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F722ZE
+	bool "STM32F722ZE"
+	select STM32F7_STM32F722XX
+	select STM32F7_FLASH_CONFIG_E
+	select STM32F7_IO_CONFIG_Z
+	---help---
+		STM32 F7 Cortex M7，512KB 闪存，256KB (176+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F722IC
+	bool "STM32F722IC"
+	select STM32F7_STM32F722XX
+	select STM32F7_FLASH_CONFIG_C
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，256KB 闪存，256KB (176+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F722IE
+	bool "STM32F722IE"
+	select STM32F7_STM32F722XX
+	select STM32F7_FLASH_CONFIG_E
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，512KB 闪存，256KB (176+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F723RC
+	bool "STM32F723RC"
+	select STM32F7_STM32F723XX
+	select STM32F7_FLASH_CONFIG_C
+	select STM32F7_IO_CONFIG_R
+	---help---
+		STM32 F7 Cortex M7，256KB 闪存，256KB (176+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F723RE
+	bool "STM32F723RE"
+	select STM32F7_STM32F723XX
+	select STM32F7_FLASH_CONFIG_E
+	select STM32F7_IO_CONFIG_R
+	---help---
+		STM32 F7 Cortex M7，512KB 闪存，256KB (176+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F723VC
+	bool "STM32F723VC"
+	select STM32F7_STM32F723XX
+	select STM32F7_HAVE_INTERNAL_ULPI
+	select STM32F7_FLASH_CONFIG_C
+	select STM32F7_IO_CONFIG_V
+	---help---
+		STM32 F7 Cortex M7，256KB 闪存，256KB (176+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F723VE
+	bool "STM32F723VE"
+	select STM32F7_STM32F723XX
+	select STM32F7_HAVE_INTERNAL_ULPI
+	select STM32F7_FLASH_CONFIG_E
+	select STM32F7_IO_CONFIG_V
+	---help---
+		STM32 F7 Cortex M7，512KB 闪存，256KB (176+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F723ZC
+	bool "STM32F723ZC"
+	select STM32F7_STM32F723XX
+	select STM32F7_HAVE_INTERNAL_ULPI
+	select STM32F7_FLASH_CONFIG_C
+	select STM32F7_IO_CONFIG_Z
+	---help---
+		STM32 F7 Cortex M7，256KB 闪存，256KB (176+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F723ZE
+	bool "STM32F723ZE"
+	select STM32F7_STM32F723XX
+	select STM32F7_HAVE_INTERNAL_ULPI
+	select STM32F7_FLASH_CONFIG_E
+	select STM32F7_IO_CONFIG_Z
+	---help---
+		STM32 F7 Cortex M7，512KB 闪存，256KB (176+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F723IC
+	bool "STM32F723IC"
+	select STM32F7_STM32F723XX
+	select STM32F7_HAVE_INTERNAL_ULPI
+	select STM32F7_FLASH_CONFIG_C
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，256KB 闪存，256KB (176+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F723IE
+	bool "STM32F723IE"
+	select STM32F7_STM32F723XX
+	select STM32F7_HAVE_INTERNAL_ULPI
+	select STM32F7_FLASH_CONFIG_E
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，512KB 闪存，256KB (176+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F745VG
+	bool "STM32F745VG"
+	select STM32F7_STM32F745XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_V
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F745VE
+	bool "STM32F745VE"
+	select STM32F7_STM32F745XX
+	select STM32F7_FLASH_CONFIG_E
+	select STM32F7_IO_CONFIG_V
+	---help---
+		STM32 F7 Cortex M7，512KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F745IG
+	bool "STM32F745IG"
+	select STM32F7_STM32F745XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F745IE
+	bool "STM32F745IE"
+	select STM32F7_STM32F745XX
+	select STM32F7_FLASH_CONFIG_E
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，512KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F745ZE
+	bool "STM32F745ZE"
+	select STM32F7_STM32F745XX
+	select STM32F7_FLASH_CONFIG_E
+	select STM32F7_IO_CONFIG_Z
+	---help---
+		STM32 F7 Cortex M7，512KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F745ZG
+	bool "STM32F745ZG"
+	select STM32F7_STM32F745XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_Z
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F746BG
+	bool "STM32F746BG"
+	select STM32F7_STM32F746XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_B
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F746VG
+	bool "STM32F746VG"
+	select STM32F7_STM32F746XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_V
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F746VE
+	bool "STM32F746VE"
+	select STM32F7_STM32F746XX
+	select STM32F7_FLASH_CONFIG_E
+	select STM32F7_IO_CONFIG_V
+	---help---
+		STM32 F7 Cortex M7，512KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F746BE
+	bool "STM32F746BE"
+	select STM32F7_STM32F746XX
+	select STM32F7_FLASH_CONFIG_E
+	select STM32F7_IO_CONFIG_B
+	---help---
+		STM32 F7 Cortex M7，512KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F746ZG
+	bool "STM32F746ZG"
+	select STM32F7_STM32F746XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_Z
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F746IE
+	bool "STM32F746IE"
+	select STM32F7_STM32F746XX
+	select STM32F7_FLASH_CONFIG_E
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，512KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F746NG
+	bool "STM32F746NG"
+	select STM32F7_STM32F746XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_N
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F746NE
+	bool "STM32F746NE"
+	select STM32F7_STM32F746XX
+	select STM32F7_FLASH_CONFIG_E
+	select STM32F7_IO_CONFIG_N
+	---help---
+		STM32 F7 Cortex M7，512KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F746ZE
+	bool "STM32F746ZE"
+	select STM32F7_STM32F746XX
+	select STM32F7_FLASH_CONFIG_E
+	select STM32F7_IO_CONFIG_Z
+	---help---
+		STM32 F7 Cortex M7，512KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F746IG
+	bool "STM32F746IG"
+	select STM32F7_STM32F746XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F756NG
+	bool "STM32F756NG"
+	select STM32F7_STM32F756XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_N
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F756BG
+	bool "STM32F756BG"
+	select STM32F7_STM32F756XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_B
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F756IG
+	bool "STM32F756IG"
+	select STM32F7_STM32F756XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F756VG
+	bool "STM32F756VG"
+	select STM32F7_STM32F756XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_V
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F756ZG
+	bool "STM32F756ZG"
+	select STM32F7_STM32F756XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_Z
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，320KB (240+16+64) KB SRAM
+
+config ARCH_CHIP_STM32F765NI
+	bool "STM32F765NI"
+	select STM32F7_STM32F765XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_N
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F765VI
+	bool "STM32F765VI"
+	select STM32F7_STM32F765XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_V
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F765VG
+	bool "STM32F765VG"
+	select STM32F7_STM32F765XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_V
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F765BI
+	bool "STM32F765BI"
+	select STM32F7_STM32F765XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_B
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F765NG
+	bool "STM32F765NG"
+	select STM32F7_STM32F765XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_N
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F765ZG
+	bool "STM32F765ZG"
+	select STM32F7_STM32F765XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_Z
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F765ZI
+	bool "STM32F765ZI"
+	select STM32F7_STM32F765XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_Z
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F765IG
+	bool "STM32F765IG"
+	select STM32F7_STM32F765XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F765BG
+	bool "STM32F765BG"
+	select STM32F7_STM32F765XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_B
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F765II
+	bool "STM32F765II"
+	select STM32F7_STM32F765XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F767NG
+	bool "STM32F767NG"
+	select STM32F7_STM32F767XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_N
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F767IG
+	bool "STM32F767IG"
+	select STM32F7_STM32F767XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F767VG
+	bool "STM32F767VG"
+	select STM32F7_STM32F767XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_V
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F767ZG
+	bool "STM32F767ZG"
+	select STM32F7_STM32F767XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_Z
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F767NI
+	bool "STM32F767NI"
+	select STM32F7_STM32F767XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_N
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F767VI
+	bool "STM32F767VI"
+	select STM32F7_STM32F767XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_V
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F767BG
+	bool "STM32F767BG"
+	select STM32F7_STM32F767XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_B
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F767ZI
+	bool "STM32F767ZI"
+	select STM32F7_STM32F767XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_Z
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F767II
+	bool "STM32F767II"
+	select STM32F7_STM32F767XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F769BI
+	bool "STM32F769BI"
+	select STM32F7_STM32F769XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_B
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F769II
+	bool "STM32F769II"
+	select STM32F7_STM32F769XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F769BG
+	bool "STM32F769BG"
+	select STM32F7_STM32F769XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_B
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F769NI
+	bool "STM32F769NI"
+	select STM32F7_STM32F769XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_N
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F769AI
+	bool "STM32F769AI"
+	select STM32F7_STM32F769AX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_A
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F769NG
+	bool "STM32F769NG"
+	select STM32F7_STM32F769XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_N
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F769IG
+	bool "STM32F769IG"
+	select STM32F7_STM32F769XX
+	select STM32F7_FLASH_CONFIG_G
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，1024KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F777ZI
+	bool "STM32F777ZI"
+	select STM32F7_STM32F777XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_Z
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F777VI
+	bool "STM32F777VI"
+	select STM32F7_STM32F777XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_V
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F777NI
+	bool "STM32F777NI"
+	select STM32F7_STM32F777XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_N
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F777BI
+	bool "STM32F777BI"
+	select STM32F7_STM32F777XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_B
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F777II
+	bool "STM32F777II"
+	select STM32F7_STM32F777XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F778AI
+	bool "STM32F778AI"
+	select STM32F7_STM32F778AX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_A
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F779II
+	bool "STM32F779II"
+	select STM32F7_STM32F779XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_I
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F779NI
+	bool "STM32F779NI"
+	select STM32F7_STM32F779XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_N
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F779BI
+	bool "STM32F779BI"
+	select STM32F7_STM32F779XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_B
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+config ARCH_CHIP_STM32F779AI
+	bool "STM32F779AI"
+	select STM32F7_STM32F779XX
+	select STM32F7_FLASH_CONFIG_I
+	select STM32F7_IO_CONFIG_A
+	---help---
+		STM32 F7 Cortex M7，2048KB 闪存，512KB (368+16+128) KB SRAM
+
+endchoice # STM32 F7 芯片选择
+
+config STM32F7_STM32F72XX
+	bool
+	default n
+
+config STM32F7_STM32F73XX
+	bool
+	default n
+
+config STM32F7_STM32F74XX
+	bool
+	default n
+
+config STM32F7_STM32F75XX
+	bool
+	default n
+
+config STM32F7_STM32F76XX
+	bool
+	default n
+
+config STM32F7_STM32F77XX
+	bool
+	default n
+
+config STM32F7_IO_CONFIG_R
+	bool
+	default n
+
+config STM32F7_IO_CONFIG_V
+	bool
+	default n
+
+config STM32F7_IO_CONFIG_I
+	bool
+	default n
+
+config STM32F7_IO_CONFIG_Z
+	bool
+	default n
+
+config STM32F7_IO_CONFIG_N
+	bool
+	default n
+
+config STM32F7_IO_CONFIG_B
+	bool
+	default n
+
+config STM32F7_IO_CONFIG_A
+	bool
+	default n
+
+config STM32F7_STM32F722XX
+	bool
+	default n
+	select STM32F7_STM32F72XX
+	select ARCH_HAVE_FPU
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select STM32F7_HAVE_FMC
+	select STM32F7_HAVE_RNG
+	select STM32F7_HAVE_SPI4 if !STM32F7_IO_CONFIG_R
+	select STM32F7_HAVE_SPI5 if !(STM32F7_IO_CONFIG_R || STM32F7_IO_CONFIG_V)
+	select STM32F7_HAVE_CRYP
+	select STM32F7_HAVE_SDMMC2 if !STM32F7_IO_CONFIG_R
+	select STM32F7_HAVE_EXTERNAL_ULPI
+
+config STM32F7_STM32F723XX
+	bool
+	default n
+	select STM32F7_STM32F72XX
+	select ARCH_HAVE_FPU
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select STM32F7_HAVE_FMC
+	select STM32F7_HAVE_RNG
+	select STM32F7_HAVE_SPI4 if !STM32F7_IO_CONFIG_R
+	select STM32F7_HAVE_SPI5 if !(STM32F7_IO_CONFIG_R || STM32F7_IO_CONFIG_V)
+	select STM32F7_HAVE_CRYP
+	select STM32F7_HAVE_SDMMC2 if !STM32F7_IO_CONFIG_R
+
+config STM32F7_STM32F745XX
+	bool
+	default n
+	select STM32F7_STM32F74XX
+	select ARCH_HAVE_FPU
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select STM32F7_HAVE_FMC
+	select STM32F7_HAVE_ETHRNET
+	select STM32F7_HAVE_RNG
+	select STM32F7_HAVE_SPI5 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SPI6 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_DCMI
+	select STM32F7_HAVE_DMA2D
+	select STM32F7_HAVE_CAN2
+	select STM32F7_HAVE_SPI4
+
+config STM32F7_STM32F746XX
+	bool
+	default n
+	select STM32F7_STM32F74XX
+	select ARCH_HAVE_FPU
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select STM32F7_HAVE_FMC
+	select STM32F7_HAVE_ETHRNET
+	select STM32F7_HAVE_RNG
+	select STM32F7_HAVE_SPI5 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SPI6 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_DCMI
+	select STM32F7_HAVE_LTDC
+	select STM32F7_HAVE_DMA2D
+	select STM32F7_HAVE_CAN2
+	select STM32F7_HAVE_SPI4
+	select STM32F7_HAVE_EXTERNAL_ULPI
+	select STM32F7_HAVE_SAI1
+	select STM32F7_HAVE_SAI2
+
+config STM32F7_STM32F756XX
+	bool
+	default n
+	select STM32F7_STM32F75XX
+	select ARCH_HAVE_FPU
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select STM32F7_HAVE_FMC
+	select STM32F7_HAVE_ETHRNET
+	select STM32F7_HAVE_RNG
+	select STM32F7_HAVE_SPI5 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SPI6 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_LTDC
+	select STM32F7_HAVE_DMA2D
+	select STM32F7_HAVE_CRYP
+	select STM32F7_HAVE_HASH
+	select STM32F7_HAVE_CAN2
+	select STM32F7_HAVE_SPI4
+
+config STM32F7_STM32F765XX
+	bool
+	default n
+	select STM32F7_STM32F76XX
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select STM32F7_HAVE_FMC
+	select STM32F7_HAVE_ETHRNET
+	select STM32F7_HAVE_RNG # 数据表显示是，产品矩阵显示否
+	select STM32F7_HAVE_SPI5 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SPI6 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SDMMC2 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_CAN3
+	select STM32F7_HAVE_DCMI
+	select STM32F7_HAVE_DMA2D
+	select STM32F7_HAVE_DFSDM1
+	select STM32F7_HAVE_CAN2
+	select STM32F7_HAVE_SPI4
+
+config STM32F7_STM32F767XX
+	bool
+	default n
+	select STM32F7_STM32F76XX
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select STM32F7_HAVE_FMC
+	select STM32F7_HAVE_ETHRNET
+	select STM32F7_HAVE_RNG
+	select STM32F7_HAVE_SPI5 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SPI6 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SDMMC2 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_CAN3
+	select STM32F7_HAVE_DCMI
+	select STM32F7_HAVE_DSIHOST if !(STM32F7_IO_CONFIG_V || STM32F7_IO_CONFIG_Z)
+	select STM32F7_HAVE_LTDC
+	select STM32F7_HAVE_DMA2D
+	select STM32F7_HAVE_JPEG
+	select STM32F7_HAVE_DFSDM1
+	select STM32F7_HAVE_CAN2
+	select STM32F7_HAVE_SPI4
+
+config STM32F7_STM32F768XX # 发布时重新审视
+	bool
+	default n
+	select STM32F7_STM32F76XX
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select STM32F7_HAVE_FMC
+	select STM32F7_HAVE_ETHRNET
+	select STM32F7_HAVE_RNG
+	select STM32F7_HAVE_SPI5 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SPI6 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SDMMC2 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_CAN3
+	select STM32F7_HAVE_DCMI
+	select STM32F7_HAVE_DSIHOST if !(STM32F7_IO_CONFIG_V || STM32F7_IO_CONFIG_Z)
+	select STM32F7_HAVE_LTDC
+	select STM32F7_HAVE_DMA2D
+	select STM32F7_HAVE_JPEG
+	select STM32F7_HAVE_DFSDM1
+	select STM32F7_HAVE_CAN2
+	select STM32F7_HAVE_SPI4
+
+config STM32F7_STM32F768AX # 发布时重新审视
+	bool
+	default n
+	select STM32F7_STM32F76XX
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select STM32F7_HAVE_FMC
+	select STM32F7_HAVE_RNG
+	select STM32F7_HAVE_SPI5
+	select STM32F7_HAVE_SPI6
+	select STM32F7_HAVE_SDMMC2
+	select STM32F7_HAVE_CAN3
+	select STM32F7_HAVE_DCMI
+	select STM32F7_HAVE_DSIHOST
+	select STM32F7_HAVE_LTDC
+	select STM32F7_HAVE_DMA2D
+	select STM32F7_HAVE_JPEG
+	select STM32F7_HAVE_DFSDM1
+	select STM32F7_HAVE_CAN2
+	select STM32F7_HAVE_SPI4
+
+config STM32F7_STM32F769XX
+	bool
+	default n
+	select STM32F7_STM32F76XX
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select STM32F7_HAVE_FMC
+	select STM32F7_HAVE_ETHRNET
+	select STM32F7_HAVE_RNG
+	select STM32F7_HAVE_SPI5 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SPI6 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SDMMC2 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_CAN3
+	select STM32F7_HAVE_DCMI
+	select STM32F7_HAVE_DSIHOST if !(STM32F7_IO_CONFIG_V || STM32F7_IO_CONFIG_Z)
+	select STM32F7_HAVE_LTDC
+	select STM32F7_HAVE_DMA2D
+	select STM32F7_HAVE_JPEG
+	select STM32F7_HAVE_DFSDM1
+	select STM32F7_HAVE_CAN2
+	select STM32F7_HAVE_SPI4
+
+config STM32F7_STM32F769AX # 发布时重新审视
+	bool
+	default n
+	select STM32F7_STM32F76XX
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select STM32F7_HAVE_FMC
+	select STM32F7_HAVE_RNG
+	select STM32F7_HAVE_SPI5
+	select STM32F7_HAVE_SPI6
+	select STM32F7_HAVE_SDMMC2
+	select STM32F7_HAVE_CAN3
+	select STM32F7_HAVE_DCMI
+	select STM32F7_HAVE_DSIHOST
+	select STM32F7_HAVE_LTDC
+	select STM32F7_HAVE_DMA2D
+	select STM32F7_HAVE_JPEG
+	select STM32F7_HAVE_DFSDM1
+	select STM32F7_HAVE_CAN2
+	select STM32F7_HAVE_SPI4
+
+config STM32F7_STM32F777XX
+	bool
+	default n
+	select STM32F7_STM32F77XX
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select STM32F7_HAVE_FMC
+	select STM32F7_HAVE_ETHRNET
+	select STM32F7_HAVE_RNG
+	select STM32F7_HAVE_SPI5 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SPI6 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SDMMC2 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_CAN3
+	select STM32F7_HAVE_DCMI
+	select STM32F7_HAVE_DSIHOST if !(STM32F7_IO_CONFIG_V || STM32F7_IO_CONFIG_Z)
+	select STM32F7_HAVE_LTDC
+	select STM32F7_HAVE_DMA2D
+	select STM32F7_HAVE_JPEG
+	select STM32F7_HAVE_CRYP
+	select STM32F7_HAVE_HASH
+	select STM32F7_HAVE_DFSDM1
+	select STM32F7_HAVE_CAN2
+	select STM32F7_HAVE_SPI4
+
+config STM32F7_STM32F778XX # 发布时重新审视
+	bool
+	default n
+	select STM32F7_STM32F77XX
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select STM32F7_HAVE_FMC
+	select STM32F7_HAVE_ETHRNET
+	select STM32F7_HAVE_RNG
+	select STM32F7_HAVE_SPI5 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SPI6 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SDMMC2 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_CAN3
+	select STM32F7_HAVE_DCMI
+	select STM32F7_HAVE_DSIHOST
+	select STM32F7_HAVE_LTDC
+	select STM32F7_HAVE_DMA2D
+	select STM32F7_HAVE_JPEG
+	select STM32F7_HAVE_CRYP
+	select STM32F7_HAVE_HASH
+	select STM32F7_HAVE_DFSDM1
+	select STM32F7_HAVE_CAN2
+	select STM32F7_HAVE_SPI4
+
+config STM32F7_STM32F778AX
+	bool
+	default n
+	select STM32F7_STM32F77XX
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select STM32F7_HAVE_FMC
+	select STM32F7_HAVE_RNG
+	select STM32F7_HAVE_SPI5
+	select STM32F7_HAVE_SPI6
+	select STM32F7_HAVE_SDMMC2
+	select STM32F7_HAVE_CAN3
+	select STM32F7_HAVE_DCMI
+	select STM32F7_HAVE_DSIHOST
+	select STM32F7_HAVE_LTDC
+	select STM32F7_HAVE_DMA2D
+	select STM32F7_HAVE_JPEG
+	select STM32F7_HAVE_CRYP
+	select STM32F7_HAVE_HASH
+	select STM32F7_HAVE_DFSDM1
+	select STM32F7_HAVE_CAN2
+	select STM32F7_HAVE_SPI4
+
+config STM32F7_STM32F779XX
+	bool
+	default n
+	select STM32F7_STM32F77XX
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select STM32F7_HAVE_FMC
+	select STM32F7_HAVE_ETHRNET
+	select STM32F7_HAVE_RNG
+	select STM32F7_HAVE_SPI5 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SPI6 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SDMMC2 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_CAN3
+	select STM32F7_HAVE_DCMI
+	select STM32F7_HAVE_DSIHOST if !(STM32F7_IO_CONFIG_V || STM32F7_IO_CONFIG_Z)
+	select STM32F7_HAVE_LTDC
+	select STM32F7_HAVE_DMA2D
+	select STM32F7_HAVE_JPEG
+	select STM32F7_HAVE_CRYP
+	select STM32F7_HAVE_HASH
+	select STM32F7_HAVE_DFSDM1
+	select STM32F7_HAVE_CAN2
+	select STM32F7_HAVE_SPI4
+
+config STM32F7_STM32F779AX
+	bool
+	default n
+	select STM32F7_STM32F77XX
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select STM32F7_HAVE_FMC
+	select STM32F7_HAVE_RNG
+	select STM32F7_HAVE_SPI5 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SPI6 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_SDMMC2 if !STM32F7_IO_CONFIG_V
+	select STM32F7_HAVE_CAN3
+	select STM32F7_HAVE_DCMI
+	select STM32F7_HAVE_DSIHOST if !(STM32F7_IO_CONFIG_V || STM32F7_IO_CONFIG_Z)
+	select STM32F7_HAVE_LTDC
+	select STM32F7_HAVE_DMA2D
+	select STM32F7_HAVE_JPEG
+	select STM32F7_HAVE_CRYP
+	select STM32F7_HAVE_HASH
+	select STM32F7_HAVE_DFSDM1
+	select STM32F7_HAVE_CAN2
+	select STM32F7_HAVE_SPI4
+
+config STM32F7_FLASH_CONFIG_E
+	bool
+	default n
+
+config STM32F7_FLASH_CONFIG_G
+	bool
+	default n
+
+config STM32F7_FLASH_CONFIG_I
+	bool
+	default n
+
+choice
+	prompt "覆盖闪存大小设计符"
+	depends on ARCH_CHIP_STM32F7
+	default STM32F7_FLASH_OVERRIDE_DEFAULT
+	---help---
+		STM32F7 系列部件编号（不包括封装类型）以字母结尾
+		表示闪存大小。
+
+				设计符  大小（KiB）
+				   C	256
+				   E	512
+				   G	1024
+				   I	2048
+
+		此配置选项默认为使用基于该设计符的配置
+		如果 STM32 芯片选择中没有最后一个字符设计符，则默认为较小的大小。
+
+		示例：
+		   如果选择 STM32F745VE，则闪存配置为 'E'，如果未来发布了
+		   具有 2048 KiB 闪存的部件变体，可以在此处简单地选择 'I' 设计符。
+
+		   如果选择 STM32F7xxx 系列部件，则默认闪存配置将设置
+		   在此处并可以更改。
+
+config STM32F7_FLASH_OVERRIDE_DEFAULT
+	bool "默认"
+
+config STM32F7_FLASH_OVERRIDE_C
+	bool "C 256KiB"
+
+config STM32F7_FLASH_OVERRIDE_E
+	bool "E 512KiB"
+
+config STM32F7_FLASH_OVERRIDE_G
+	bool "G 1024KiB"
+
+config STM32F7_FLASH_OVERRIDE_I
+	bool "I 2048KiB"
+
+endchoice # "覆盖闪存大小设计符"
+
+config STM32F7_FLASH_ART_ACCELERATOR
+	bool "闪存 ART 加速器"
+	default n
+	---help---
+		闪存存储器 ITCM 接口上的 ART 加速器通过指令预取和缓存行系统加速代码执行。
+
+		如果代码和/或只读数据通过 ITCM 总线而不是
+		AXIM 总线访问，请启用。
+
+config STM32F7_PROGMEM
+	bool "闪存 progmem 支持"
+	default n
+	---help---
+		添加 progmem 支持，提供起始块和结束块选项以
+		获得统一的闪存存储器映射。
+
+menu "STM32 外设支持"
+
+# 这些“隐藏”设置确定是否为所选 MCU 提供外设选项
+
+config STM32F7_HAVE_LTDC
+	bool
+	default n
+
+config STM32F7_HAVE_FMC
+	bool
+	default n
+
+config STM32F7_HAVE_ETHRNET
+	bool
+	default n
+
+config STM32F7_HAVE_PHY_POLLED
+	bool
+	default n
+
+config STM32F7_HAVE_RNG
+	bool
+	default n
+
+config STM32F7_HAVE_SPI4
+	bool
+	default n
+
+config STM32F7_HAVE_SPI5
+	bool
+	default n
+
+config STM32F7_HAVE_SPI6
+	bool
+	default n
+
+config STM32F7_HAVE_SDMMC2
+	bool
+	default n
+
+config STM32F7_HAVE_ADC1_DMA
+	bool
+	default n
+
+config STM32F7_HAVE_ADC2_DMA
+	bool
+	default n
+
+config STM32F7_HAVE_ADC3_DMA
+	bool
+	default n
+
+config STM32F7_HAVE_CAN2
+	bool
+	default n
+
+config STM32F7_HAVE_CAN3
+	bool
+	default n
+
+config STM32F7_HAVE_DCMI
+	bool
+	default n
+
+config STM32F7_HAVE_DSIHOST
+	bool
+	default n
+
+config STM32F7_HAVE_LTDC
+	bool
+	default n
+
+config STM32F7_HAVE_DMA2D
+	bool
+	default n
+
+config STM32F7_HAVE_JPEG
+	bool
+	default n
+
+config STM32F7_HAVE_CRYP
+	bool
+	default n
+
+config STM32F7_HAVE_HASH
+	bool
+	default n
+
+config STM32F7_HAVE_DFSDM1
+	bool
+	default n
+
+config STM32F7_HAVE_INTERNAL_ULPI
+	bool
+	default n
+
+config STM32F7_HAVE_EXTERNAL_ULPI
+	bool
+	default n
+
+config STM32F7_I2S
+	bool
+	default n
+	select STM32F7_SPI_DMA
+
+config STM32F7_HAVE_SAI1
+	bool
+	default n
+
+config STM32F7_HAVE_SAI2
+	bool
+	default n
+
+# 这些“隐藏”设置是单个外设选择的 OR
+# 表示需要一般功能。
+
+config STM32F7_ADC
+	bool
+	default n
+
+config STM32F7_CAN
+	bool
+	default n
+
+config STM32F7_DAC
+	bool
+	default n
+
+config STM32F7_DMA
+	bool
+	default n
+
+config STM32F7_I2C
+	bool
+	default n
+
+config STM32F7_SAI
+	bool
+	default n
+
+config STM32F7_SDMMC
+	bool
+	default n
+
+config STM32F7_SPI
+	bool
+	default n
+
+config STM32F7_SPI_DMA
+	bool
+	default n
+
+config STM32F7_TIM
+	bool
+	default n
+
+config STM32F7_PWM
+	bool
+	default n
+	select ARCH_HAVE_PWM_PULSECOUNT
+
+config STM32F7_USART
+	bool
+	default n
+
+# 这些是外设选择本身
+
+config STM32F7_ADC1
+	bool "ADC1"
+	default n
+	select STM32F7_ADC
+	select STM32F7_HAVE_ADC1_DMA if STM32F7_DMA2
+
+config STM32F7_ADC2
+	bool "ADC2"
+	default n
+	select STM32F7_ADC
+	select STM32F7_HAVE_ADC2_DMA if STM32F7_DMA2
+
+config STM32F7_ADC3
+	bool "ADC3"
+	default n
+	select STM32F7_ADC
+	select STM32F7_HAVE_ADC3_DMA if STM32F7_DMA2
+
+config STM32F7_BKPSRAM
+	bool "启用 BKP RAM 域"
+	default n
+
+config STM32F7_CAN1
+	bool "CAN1"
+	default n
+	select CAN
+	select STM32F7_CAN
+
+config STM32F7_CAN2
+	bool "CAN2"
+	default n
+	select CAN
+	select STM32F7_CAN
+
+config STM32F7_CAN3
+	bool "CAN3"
+	default n
+	select CAN
+	select STM32F7_CAN
+	depends on STM32F7_HAVE_CAN3
+
+config STM32F7_CEC
+	bool "CEC"
+	default n
+	depends on STM32F7_VALUELINE
+
+config STM32F7_CRC
+	bool "CRC"
+	default n
+
+config STM32F7_CRYP
+	bool "CRYP"
+	depends on STM32F7_HAVE_CRYP
+	default n
+
+config STM32F7_DFSDM1
+	bool "DFSDM1"
+	default n
+	depends on STM32F7_HAVE_DFSDM1
+	select ARCH_HAVE_DFSDM1
+
+config STM32F7_DMA1
+	bool "DMA1"
+	default n
+	select STM32F7_DMA
+	select ARCH_DMA
+
+config STM32F7_DMA2
+	bool "DMA2"
+	default n
+	select STM32F7_DMA
+	select ARCH_DMA
+
+config STM32F7_DAC1
+	bool "DAC1"
+	default n
+	select STM32F7_DAC
+
+config STM32F7_DAC2
+	bool "DAC2"
+	default n
+	select STM32F7_DAC
+
+config STM32F7_DCMI
+	bool "DCMI"
+	default n
+	depends on STM32F7_HAVE_DCMI
+	---help---
+		设备嵌入了一个摄像头接口，可以通过 8 位到 14 位并行接口连接摄像头模块和 CMOS 传感器，
+		以接收视频数据。
+
+config STM32F7_DSIHOST
+	bool "DSIHOST"
+	default n
+	depends on STM32F7_HAVE_DSIHOST
+	---help---
+		DSI 主机是一个专用外设，用于与 MIPI® DSI 兼容的显示器接口。
+
+config STM32F7_DMA2D
+	bool "DMA2D"
+	default n
+	select FB
+	select FB_OVERLAY
+	depends on STM32F7_HAVE_DMA2D
+	---help---
+		STM32 DMA2D 是 STM32 F7 设备上可用的 Chrom-Art 加速器，用于图像处理。
+
+config STM32F7_JPEG
+	bool "JPEG"
+	default n
+	depends on STM32F7_HAVE_JPEG
+	---help---
+		JPEG 编解码器提供了一个快速简单的硬件压缩和解压缩 JPEG 图像的工具，完全管理 JPEG 头。
+
+config STM32F7_ETHMAC
+	bool "以太网 MAC"
+	default n
+	depends on STM32F7_HAVE_ETHRNET
+	select NETDEVICES
+	select ARCH_HAVE_PHY
+	select STM32F7_HAVE_PHY_POLLED
+
+config STM32F7_FMC
+	bool "FMC"
+	depends on STM32F7_HAVE_FMC
+	default n
+
+config STM32F7_HASH
+	bool "HASH"
+	default n
+	depends on STM32F7_HAVE_HASH
+	select ARCH_HAVE_HASH
+
+config STM32F7_CEC
+	bool "HDMI-CEC"
+	default n
+
+config STM32F7_I2C1
+	bool "I2C1"
+	default n
+	select STM32F7_I2C
+
+config STM32F7_I2C2
+	bool "I2C2"
+	default n
+	select STM32F7_I2C
+
+config STM32F7_I2C3
+	bool "I2C3"
+	default n
+	select STM32F7_I2C
+
+config STM32F7_I2C4
+	bool "I2C4"
+	default n
+	select STM32F7_I2C
+
+config STM32F7_LPTIM1
+	bool "低功耗定时器 1"
+	default n
+
+config STM32F7_LTDC
+	bool "LTDC"
+	default n
+	select FB
+	depends on STM32F7_HAVE_LTDC
+	---help---
+		STM32 LTDC 是 STM32F7x6、STM32F7x7、STM32F7x8 和 STM32F7x9 设备上可用的 LCD-TFT 显示控制器。
+		它具有标准的 RGB888 并行视频接口（以及 HSYNC、VSYNC 等）用于控制 TFT LCD 显示器。
+		对于 STM32F7x8/9，图形信号可以选择通过 DSI 而不是并行接口输出：
+		请参阅配置选项 STM32F7_DSIHOST 和 STM32F7_LTDC_USE_DSI。
+
+config STM32F7_OTGFS
+	bool "OTG FS"
+	default n
+	select USBHOST_HAVE_ASYNCH if USBHOST
+
+config STM32F7_OTGFSHS
+	bool "OTG FS/HS"
+	default n
+	select USBHOST_HAVE_ASYNCH if USBHOST
+
+config STM32F7_QUADSPI
+	bool "QuadSPI"
+	default n
+
+config STM32F7_USBDEV_REGDEBUG
+	bool "OTG USBDEV REGDEBUG"
+	default n
+	depends on USBDEV
+
+config STM32F7_USBHOST_REGDEBUG
+	bool "OTG USBHOST REGDEBUG"
+	default n
+	depends on USBHOST
+
+config STM32F7_USBHOST_PKTDUMP
+	bool "OTG USBHOST PKTDUMP"
+	default n
+	depends on USBHOST
+
+config STM32F7_RTC
+	bool "RTC"
+	default n
+	select RTC
+
+config STM32F7_PWR
+	bool "PWR"
+	default n
+
+config STM32F7_RNG
+	bool "RNG"
+	default n
+	depends on STM32F7_HAVE_RNG
+	select ARCH_HAVE_RNG
+
+config STM32F7_I2S1
+	bool "I2S1"
+	default n
+	depends on !STM32F7_SPI1
+	select STM32F7_I2S
+
+config STM32F7_I2S2
+	bool "I2S2"
+	default n
+	depends on !STM32F7_SPI2
+	select STM32F7_I2S
+
+config STM32F7_I2S3
+	bool "I2S3"
+	default n
+	depends on !STM32F7_SPI3
+	select STM32F7_I2S
+
+config STM32F7_SAI1
+	bool "SAI1"
+	default n
+	depends on STM32F7_HAVE_SAI1
+
+config STM32F7_SAI1_A
+	bool "SAI1 块 A"
+	default n
+	select AUDIO
+	select I2S
+	select SCHED_HPWORK
+	select STM32F7_SAI
+	depends on STM32F7_SAI1
+
+config STM32F7_SAI1_B
+	bool "SAI1 块 B"
+	default n
+	select AUDIO
+	select I2S
+	select SCHED_HPWORK
+	select STM32F7_SAI
+	depends on STM32F7_SAI1
+
+config STM32F7_SAI2
+	bool "SAI2"
+	default n
+	select STM32F7_HAVE_SAI2
+
+config STM32F7_SAI2_A
+	bool "SAI2 块 A"
+	default n
+	select AUDIO
+	select I2S
+	select SCHED_HPWORK
+	select STM32F7_SAI
+	depends on STM32F7_SAI2
+
+config STM32F7_SAI2_B
+	bool "SAI2 块 B"
+	default n
+	select AUDIO
+	select I2S
+	select SCHED_HPWORK
+	select STM32F7_SAI
+	depends on STM32F7_SAI2
+
+config STM32F7_SDMMC1
+	bool "SDMMC1"
+	default n
+	select STM32F7_SDMMC
+	select ARCH_HAVE_SDIO
+	select ARCH_HAVE_SDIOWAIT_WRCOMPLETE
+	select ARCH_HAVE_SDIO_PREFLIGHT
+	select SDIO_BLOCKSETUP
+
+config STM32F7_SDMMC2
+	bool "SDMMC2"
+	default n
+	depends on STM32F7_HAVE_SDMMC2
+	select STM32F7_SDMMC
+	select ARCH_HAVE_SDIO
+	select ARCH_HAVE_SDIOWAIT_WRCOMPLETE
+	select ARCH_HAVE_SDIO_PREFLIGHT
+	select SDIO_BLOCKSETUP
+
+config STM32F7_SPDIFRX
+	bool "SPDIFRX"
+	default n
+
+config STM32F7_SPI1
+	bool "SPI1"
+	default n
+	select SPI
+	select STM32F7_SPI
+
+config STM32F7_SPI2
+	bool "SPI2"
+	default n
+	select SPI
+	select STM32F7_SPI
+
+config STM32F7_SPI3
+	bool "SPI3"
+	default n
+	select SPI
+	select STM32F7_SPI
+
+config STM32F7_SPI4
+	bool "SPI4"
+	default n
+	depends on STM32F7_HAVE_SPI4
+	select SPI
+	select STM32F7_SPI
+
+config STM32F7_SPI5
+	bool "SPI5"
+	default n
+	depends on STM32F7_HAVE_SPI5
+	select SPI
+	select STM32F7_SPI
+
+config STM32F7_SPI6
+	bool "SPI6"
+	default n
+	depends on STM32F7_HAVE_SPI6
+	select SPI
+	select STM32F7_SPI
+
+config STM32F7_SYSCFG
+	bool "SYSCFG"
+	default y
+
+config STM32F7_TIM1
+	bool "TIM1"
+	default n
+	select STM32F7_TIM
+
+config STM32F7_TIM2
+	bool "TIM2"
+	default n
+	select STM32F7_TIM
+
+config STM32F7_TIM3
+	bool "TIM3"
+	default n
+	select STM32F7_TIM
+
+config STM32F7_TIM4
+	bool "TIM4"
+	default n
+	select STM32F7_TIM
+
+config STM32F7_TIM5
+	bool "TIM5"
+	default n
+	select STM32F7_TIM
+
+config STM32F7_TIM6
+	bool "TIM6"
+	default n
+	select STM32F7_TIM
+
+config STM32F7_TIM7
+	bool "TIM7"
+	default n
+	select STM32F7_TIM
+
+config STM32F7_TIM8
+	bool "TIM8"
+	default n
+	select STM32F7_TIM
+
+config STM32F7_TIM9
+	bool "TIM9"
+	default n
+	select STM32F7_TIM
+
+config STM32F7_TIM10
+	bool "TIM10"
+	default n
+	select STM32F7_TIM
+
+config STM32F7_TIM11
+	bool "TIM11"
+	default n
+	select STM32F7_TIM
+
+config STM32F7_TIM12
+	bool "TIM12"
+	default n
+	select STM32F7_TIM
+
+config STM32F7_TIM13
+	bool "TIM13"
+	default n
+	select STM32F7_TIM
+
+config STM32F7_TIM14
+	bool "TIM14"
+	default n
+	select STM32F7_TIM
+
+config STM32F7_USART1
+	bool "USART1"
+	default n
+	select USART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32F7_USART
+
+config STM32F7_USART2
+	bool "USART2"
+	default n
+	select USART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32F7_USART
+
+config STM32F7_USART3
+	bool "USART3"
+	default n
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select USART3_SERIALDRIVER
+	select STM32F7_USART
+
+config STM32F7_UART4
+	bool "UART4"
+	default n
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select UART4_SERIALDRIVER
+	select STM32F7_USART
+
+config STM32F7_UART5
+	bool "UART5"
+	default n
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select UART5_SERIALDRIVER
+	select STM32F7_USART
+
+config STM32F7_USART6
+	bool "USART6"
+	default n
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select USART6_SERIALDRIVER
+	select STM32F7_USART
+
+config STM32F7_UART7
+	bool "UART7"
+	default n
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select UART7_SERIALDRIVER
+	select STM32F7_USART
+
+config STM32F7_UART8
+	bool "UART8"
+	default n
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select UART8_SERIALDRIVER
+	select STM32F7_USART
+
+config STM32F7_IWDG
+	bool "IWDG"
+	default n
+	select WATCHDOG
+
+config STM32F7_WWDG
+	bool "WWDG"
+	default n
+	select WATCHDOG
+
+endmenu
+
+config STM32F7_USE_LEGACY_PINMAP
+	bool "使用包含 GPIO_SPEED_xxx 的旧版 pinmap。"
+	default y
+	---help---
+		过去，pinmap 文件包含 GPIO_SPEED_xxxMhz。这些速度
+		设置应来自 board.h，因为它描述了 SoC 到板的布线。
+		速度实际上是转换速率控制，因此与布局相关，并且只能正确设置
+		在 board.h 中。
+
+		提供 STM32F7_USE_LEGACY_PINMAP，以允许懒惰迁移到
+		使用没有速度的 pinmap。完成此工作的工具可以通过运行 tools/stm32_pinmap_tool.py 来帮助
+		工具将获取 board.h 文件和旧版 pinmap 并输出所需的更改
+		对 board.h 文件进行。
+
+		最终，STM32F7_USE_LEGACY_PINMAP 将被弃用，并且旧版
+		pinmap 将从 ltdos 中删除。添加的任何新板应设置
+		STM32F7_USE_LEGACY_PINMAP=n 并在 board.h 中完全定义引脚
+
+config STM32F7_SYSCFG_IOCOMPENSATION
+	bool "SYSCFG I/O 补偿"
+	default n
+	---help---
+		默认情况下不使用 I/O 补偿单元。但是，当 I/O
+		输出缓冲区速度配置为 50 MHz 或 100 MHz 模式时，建议使用补偿单元进行 I/O
+		tf(IO)out)/tr(IO)out 转换的转换速率控制，以减少 I/O 对电源的噪声。
+
+		仅当电源电压范围为 2.4 至 3.6 V 时，才能使用 I/O 补偿单元。
+
+menu "OTG 配置"
+	depends on STM32F7_OTGFS
+
+config OTG_ID_GPIO_DISABLE
+	bool "禁用 GPIO_OTG_ID 引脚的使用。"
+	default n
+	---help---
+		禁用/启用 GPIO_OTG_ID 引脚的使用。这允许非 OTG 使用
+		情况重新使用此 GPIO 引脚并确保在 OS 启动期间不会错误设置。
+
+endmenu
+
+menu "U[S]ART 配置"
+	depends on STM32F7_USART
+
+config USART1_RS485
+	bool "USART1 上的 RS-485"
+	default n
+	depends on STM32F7_USART1
+	---help---
+		在 USART1 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART1_RS485_DIR 引脚定义。目前不能与 USART1_RXDMA 一起使用。
+
+config USART1_RS485_DIR_POLARITY
+	int "USART1 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART1_RS485
+	---help---
+		USART1 上 RS-485 的 DIR 引脚极性。设置 DIR 引脚上的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config USART1_RXDMA
+	bool "USART1 Rx DMA"
+	default n
+	depends on STM32F7_USART1 && STM32F7_DMA2
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+config USART1_TXDMA
+	bool "USART1 Tx DMA"
+	default n
+	depends on STM32F7_USART1 && STM32F7_DMA2
+	---help---
+		在高数据速率使用中，Rx DMA 可以减少 CPU 负载
+
+config USART2_RS485
+	bool "USART2 上的 RS-485"
+	default n
+	depends on STM32F7_USART2
+	---help---
+		在 USART2 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART2_RS485_DIR 引脚定义。目前不能与 USART2_RXDMA 一起使用。
+
+config USART2_RS485_DIR_POLARITY
+	int "USART2 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART2_RS485
+	---help---
+		USART2 上 RS-485 的 DIR 引脚极性。设置 DIR 引脚上的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config USART2_RXDMA
+	bool "USART2 Rx DMA"
+	default n
+	depends on STM32F7_USART2 && STM32F7_DMA1
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+config USART2_TXDMA
+	bool "USART2 Tx DMA"
+	default n
+	depends on STM32F7_USART2 && STM32F7_DMA1
+	---help---
+		在高数据速率使用中，Rx DMA 可以减少 CPU 负载
+
+config USART3_RS485
+	bool "USART3 上的 RS-485"
+	default n
+	depends on STM32F7_USART3
+	---help---
+		在 USART3 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART3_RS485_DIR 引脚定义。目前不能与 USART3_RXDMA 一起使用。
+
+config USART3_RS485_DIR_POLARITY
+	int "USART3 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART3_RS485
+	---help---
+		USART3 上 RS-485 的 DIR 引脚极性。设置 DIR 引脚上的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config USART3_RXDMA
+	bool "USART3 Rx DMA"
+	default n
+	depends on STM32F7_USART3 && STM32F7_DMA1
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+config USART3_TXDMA
+	bool "USART3 Tx DMA"
+	default n
+	depends on STM32F7_USART3 && STM32F7_DMA1
+	---help---
+		在高数据速率使用中，Rx DMA 可以减少 CPU 负载
+
+config UART4_RS485
+	bool "UART4 上的 RS-485"
+	default n
+	depends on STM32F7_UART4
+	---help---
+		在 UART4 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_UART4_RS485_DIR 引脚定义。目前不能与 UART4_RXDMA 一起使用。
+
+config UART4_RS485_DIR_POLARITY
+	int "UART4 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART4_RS485
+	---help---
+		UART4 上 RS-485 的 DIR 引脚极性。设置 DIR 引脚上的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config UART4_RXDMA
+	bool "UART4 Rx DMA"
+	default n
+	depends on STM32F7_UART4 && STM32F7_DMA1
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+config UART4_TXDMA
+	bool "UART4 Tx DMA"
+	default n
+	depends on STM32F7_UART4 && STM32F7_DMA1
+	---help---
+		在高数据速率使用中，Rx DMA 可以减少 CPU 负载
+
+config UART5_RS485
+	bool "UART5 上的 RS-485"
+	default n
+	depends on STM32F7_UART5
+	---help---
+		在 UART5 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_UART5_RS485_DIR 引脚定义。目前不能与 UART5_RXDMA 一起使用。
+
+config UART5_RS485_DIR_POLARITY
+	int "UART5 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART5_RS485
+	---help---
+		UART5 上 RS-485 的 DIR 引脚极性。设置 DIR 引脚上的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config UART5_RXDMA
+	bool "UART5 Rx DMA"
+	default n
+	depends on STM32F7_UART5 && STM32F7_DMA1
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+config UART5_TXDMA
+	bool "UART5 Tx DMA"
+	default n
+	depends on STM32F7_UART5 && STM32F7_DMA1
+	---help---
+		在高数据速率使用中，Rx DMA 可以减少 CPU 负载
+
+config USART6_RS485
+	bool "USART6 上的 RS-485"
+	default n
+	depends on STM32F7_USART6
+	---help---
+		在 USART6 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART6_RS485_DIR 引脚定义。目前不能与 USART6_RXDMA 一起使用。
+
+config USART6_RS485_DIR_POLARITY
+	int "USART6 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART6_RS485
+	---help---
+		USART6 上 RS-485 的 DIR 引脚极性。设置 DIR 引脚上的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config USART6_RXDMA
+	bool "USART6 Rx DMA"
+	default n
+	depends on STM32F7_USART6 && STM32F7_DMA2
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+config USART6_TXDMA
+	bool "USART6 Tx DMA"
+	default n
+	depends on STM32F7_USART6 && STM32F7_DMA2
+	---help---
+		在高数据速率使用中，Rx DMA 可以减少 CPU 负载
+
+config UART7_RS485
+	bool "UART7 上的 RS-485"
+	default n
+	depends on STM32F7_UART7
+	---help---
+		在 UART7 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_UART7_RS485_DIR 引脚定义。目前不能与 UART7_RXDMA 一起使用。
+
+config UART7_RS485_DIR_POLARITY
+	int "UART7 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART7_RS485
+	---help---
+		UART7 上 RS-485 的 DIR 引脚极性。设置 DIR 引脚上的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config UART7_RXDMA
+	bool "UART7 Rx DMA"
+	default n
+	depends on STM32F7_UART7 && STM32F7_DMA1
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+config UART7_TXDMA
+	bool "UART7 Tx DMA"
+	default n
+	depends on STM32F7_UART7 && STM32F7_DMA1
+	---help---
+		在高数据速率使用中，Rx DMA 可以减少 CPU 负载
+
+config UART8_RS485
+	bool "UART8 上的 RS-485"
+	default n
+	depends on STM32F7_UART8
+	---help---
+		在 UART8 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_UART8_RS485_DIR 引脚定义。目前不能与 UART8_RXDMA 一起使用。
+
+config UART8_RS485_DIR_POLARITY
+	int "UART8 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on UART8_RS485
+	---help---
+		UART8 上 RS-485 的 DIR 引脚极性。设置 DIR 引脚上的状态以启用 TX（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+config UART8_RXDMA
+	bool "UART8 Rx DMA"
+	default n
+	depends on STM32F7_UART8 && STM32F7_DMA1
+	---help---
+		在高数据速率使用中，Rx DMA 可以消除 Rx 溢出错误
+
+config UART8_TXDMA
+	bool "UART8 Tx DMA"
+	default n
+	depends on STM32F7_UART8 && STM32F7_DMA1
+	---help---
+		在高数据速率使用中，Rx DMA 可以减少 CPU 负载
+
+config STM32F7_SERIAL_RXDMA_BUFFER_SIZE
+	int "Rx DMA 缓冲区大小"
+	default 32
+	depends on USART1_RXDMA || USART2_RXDMA || USART3_RXDMA || UART4_RXDMA || UART5_RXDMA || USART6_RXDMA || UART7_RXDMA || UART8_RXDMA
+	---help---
+		使用 RX DMA 模拟 FIFO 时的 DMA 缓冲区大小。
+
+		流式传输数据时，每次 FIFO 接收此数量的一半字节时，通用串行层将被调用。
+
+		此处给出的值将四舍五入到下一个 32 字节的倍数。
+
+config STM32F7_SERIAL_DISABLE_REORDERING
+	bool "禁用 ttySx 设备的重新排序。"
+	depends on STM32F7_USART1 || STM32F7_USART2 || STM32F7_USART3 || STM32F7_UART4 || STM32F7_UART5 || STM32F7_USART6 || STM32F7_UART7 || STM32F7_UART8
+	default n
+	---help---
+		ltdos 默认重新排序串行端口 (/dev/ttySx)，以便控制台始终位于 /dev/ttyS0 上。如果使用多个 UART，这
+		可能会有副作用，即如果控制台移动到另一个 UART，则所有端口映射（硬件 USART1 -> /dev/ttyS0）都会更改。这在项目使用 USB 控制台的某些板中尤其相关
+		在其他板中使用串行控制台，但不希望在仅
+		将控制台从串行移动到 USB 时，所有串行端口名称都会更改。
+
+config STM32F7_FLOWCONTROL_BROKEN
+	bool "使用软件 UART RTS 流量控制"
+	depends on STM32F7_USART && SERIAL_IFLOWCONTROL_WATERMARKS
+	default n
+	---help---
+		启用使用软件的 UART RTS 流量控制。因为 STM
+		当前 STM32 具有损坏的基于硬件的 RTS 行为（它们在接收到每个字节后断言
+		nRTS）启用此设置通过使用基于软件的 RTS 管理解决此问题
+
+config STM32F7_USART_BREAKS
+	bool "添加 TIOxSBRK 以支持发送中断"
+	depends on STM32F7_USART
+	default n
+	---help---
+		添加 TIOCxBRK 例程以根据 STM32 手册发送线路中断，
+		中断将基于值 M 的脉冲。这不是 BSD 兼容中断。
+
+config STM32F7_SERIALBRK_BSDCOMPAT
+	bool "使用 GPIO 发送中断"
+	depends on STM32F7_USART && STM32F7_USART_BREAKS
+	default n
+	---help---
+		启用使用 GPIO 在 TX 引脚上发送 BSD 兼容中断：
+		TIOCSBRK 将启动中断，TIOCCBRK 将结束中断。
+		当前的 STM32F7 U[S]ARTS 无法保持中断开启
+		（TX=LOW），因为软件启动中断，然后硬件
+		自动清除中断。这使得发送长中断变得困难。
+
+config STM32F7_USART_SINGLEWIRE
+	bool "单线支持"
+	default n
+	depends on STM32F7_USART
+	---help---
+		启用单线 UART 支持。该选项启用 STM32F7 串行驱动程序中的 TIOCSSINGLEWIRE ioctl 支持。
+
+config STM32F7_USART_INVERT
+	bool "信号反转支持"
+	default n
+	depends on STM32F7_USART
+	---help---
+		启用信号反转 UART 支持。该选项启用 STM32F7 串行驱动程序中的 TIOCSINVERT ioctl 支持。
+
+config STM32F7_USART_SWAP
+	bool "交换 RX/TX 引脚支持"
+	default n
+	depends on STM32F7_USART
+	---help---
+		启用 RX/TX 引脚交换支持。该选项启用 STM32F7 串行驱动程序中的 TIOCSSWAP ioctl 支持。
+
+if PM
+
+config STM32F7_PM_SERIAL_ACTIVITY
+	int "PM 串行活动"
+	default 10
+	---help---
+		每次串行中断时报告给电源管理逻辑的 PM 活动。
+
+endif
+
+endmenu # U[S]ART 配置
+
+menu "STM32F7_OTG_HS 配置"
+	depends on STM32F7_OTGFSHS
+
+choice
+	prompt "ULPI 选择"
+	default STM32F7_NO_ULPI
+
+config STM32F7_NO_ULPI
+	bool "无外部 ULPI"
+	---help---
+	选择启用外部 ULPI PHY 的存在
+
+config STM32F7_EXTERNAL_ULPI
+	bool "外部 ULPI"
+	depends on STM32F7_HAVE_EXTERNAL_ULPI
+	---help---
+		选择启用外部 ULPI PHY 的存在
+
+config STM32F7_INTERNAL_ULPI
+	bool "内部 ULPI PHY"
+	depends on STM32F7_HAVE_INTERNAL_ULPI
+	---help---
+		选择启用内部 ULPI 用于 USB HS
+endchoice #"ULPI 选择"
+
+endmenu # OTG_HS 配置
+
+config STM32F7_EXTERNAL_RAM
+	bool "FMC 上的外部 RAM"
+	default n
+	depends on STM32F7_FMC
+	select ARCH_HAVE_HEAP2
+	---help---
+		除了内部 SDRAM，外部 RAM 还可以通过 FMC 获得。
+
+menu "QuadSPI 配置"
+	depends on STM32F7_QUADSPI
+
+config STM32F7_QSPI_FLASH_SIZE
+	int "连接的串行闪存大小，字节"
+	default 16777216
+	range 1 2147483648
+	---help---
+		STM32F7 QSPI 外设需要指定闪存的大小
+
+config STM32F7_QSPI_FIFO_THESHOLD
+	int "在断言 FIFO 阈值标志之前的字节数"
+	default 4
+	range 1 16
+	---help---
+		STM32F7 QSPI 外设需要指定 FIFO 阈值
+		除非您知道自己在做什么，否则我会将其保留为默认值 4。
+
+config STM32F7_QSPI_CSHT
+	int "事务之间芯片选择必须不活动的周期数"
+	default 1
+	range 1 8
+	---help---
+		STM32F7 QSPI 外设需要指定最小数量
+		AHB 周期芯片选择在事务之间保持不活动。
+
+choice
+	prompt "传输技术"
+	default STM32F7_QSPI_DMA
+	---help---
+		您可以选择使用轮询、中断或 DMA 通过 QSPI 接口传输数据。
+
+config STM32F7_QSPI_POLLING
+	bool "轮询"
+	---help---
+		使用常规寄存器 I/O 和状态轮询传输数据。
+
+config STM32F7_QSPI_INTERRUPTS
+	bool "中断"
+	---help---
+		用户中断驱动的 I/O 传输。
+
+config STM32F7_QSPI_DMA
+	bool "DMA"
+	depends on STM32F7_DMA
+	---help---
+		使用 DMA 提高 QSPI 传输性能。
+
+endchoice
+
+choice
+	prompt "银行选择"
+	default STM32F7_QSPI_MODE_BANK1
+	---help---
+		您可以选择使用轮询、中断或 DMA 通过 QSPI 接口传输数据。
+
+config STM32F7_QSPI_MODE_BANK1
+	bool "银行 1"
+
+config STM32F7_QSPI_MODE_BANK2
+	bool "银行 2"
+
+config STM32F7_QSPI_MODE_DUAL
+	bool "双银行"
+
+endchoice
+
+choice
+	prompt "DMA 优先级"
+	default STM32F7_QSPI_DMAPRIORITY_MEDIUM
+	depends on STM32F7_DMA
+	---help---
+		DMA 控制器支持优先级级别。您可能会遇到
+		默认的“中等”优先级，除非有特殊情况。在事件中
+		在相同优先级的通道之间争用时，较低的
+		编号通道在硬件优先级上优于较高编号的通道。
+
+config STM32F7_QSPI_DMAPRIORITY_VERYHIGH
+	bool "非常高优先级"
+	depends on STM32F7_DMA
+	---help---
+		'最高' 优先级。
+
+config STM32F7_QSPI_DMAPRIORITY_HIGH
+	bool "高优先级"
+	depends on STM32F7_DMA
+	---help---
+		'高' 优先级。
+
+config STM32F7_QSPI_DMAPRIORITY_MEDIUM
+	bool "中等优先级"
+	depends on STM32F7_DMA
+	---help---
+		'中等' 优先级。
+
+config STM32F7_QSPI_DMAPRIORITY_LOW
+	bool "低优先级"
+	depends on STM32F7_DMA
+	---help---
+		'低' 优先级。
+
+endchoice
+
+config STM32F7_QSPI_DMATHRESHOLD
+	int "QSPI DMA 阈值"
+	default 4
+	depends on STM32F7_QSPI_DMA
+	---help---
+		启用 QSPI DMA 时，小型 DMA 传输仍将由轮询逻辑执行。此值是确定传输仍将由常规寄存器状态轮询执行的阈值。
+
+config STM32F7_QSPI_DMADEBUG
+	bool "QSPI DMA 传输调试"
+	depends on STM32F7_QSPI_DMA && DEBUG_SPI && DEBUG_DMA
+	default n
+	---help---
+		启用特殊调试工具以分析 QSPI DMA 数据传输。
+		此逻辑尽可能非侵入性：它在数据传输的关键点采样 DMA
+		寄存器，然后在传输结束时转储所有寄存器。
+
+config STM32F7_QSPI_REGDEBUG
+	bool "QSPI 寄存器级调试"
+	depends on DEBUG_SPI_INFO
+	default n
+	---help---
+		输出详细的寄存器级 QSPI 设备调试信息。
+		还需要 CONFIG_DEBUG_SPI_INFO。
+
+endmenu
+
+menu "SPI 配置"
+	depends on STM32F7_SPI
+
+config STM32F7_SPI_INTERRUPTS
+	bool "中断驱动 SPI"
+	default n
+	---help---
+		选择启用中断驱动的 SPI 支持。如果中断率过高，建议使用非中断驱动的轮询等待。
+
+config STM32F7_SPI_DMATHRESHOLD
+	int "SPI DMA 阈值"
+	default 4
+	depends on STM32F7_SPI_DMA
+	---help---
+		启用 SPI DMA 时，小型 DMA 传输仍将由轮询逻辑执行。但我们需要一个阈值来确定什么是小型传输。
+
+config STM32F7_SPI1_DMA
+	bool "SPI1 DMA"
+	default n
+	depends on STM32F7_SPI1 && !STM32F7_SPI_INTERRUPT
+	select STM32F7_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI1 传输性能。不能与 STM32F7_SPI_INTERRUPT 一起使用。
+
+config STM32F7_SPI1_DMA_BUFFER
+	int "SPI1 DMA 缓冲区大小"
+	default 0
+	depends on STM32F7_SPI1_DMA
+	---help---
+		为 SPI1 的 RX 和 TX DMA 添加适当对齐的 DMA 缓冲区。
+
+config STM32F7_SPI2_DMA
+	bool "SPI2 DMA"
+	default n
+	depends on STM32F7_SPI2 && !STM32F7_SPI_INTERRUPT
+	select STM32F7_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI2 传输性能。不能与 STM32F7_SPI_INTERRUPT 一起使用。
+
+config STM32F7_SPI2_DMA_BUFFER
+	int "SPI2 DMA 缓冲区大小"
+	default 0
+	depends on STM32F7_SPI2_DMA
+	---help---
+		为 SPI2 的 RX 和 TX DMA 添加适当对齐的 DMA 缓冲区。
+
+config STM32F7_SPI3_DMA
+	bool "SPI3 DMA"
+	default n
+	depends on STM32F7_SPI3 && !STM32F7_SPI_INTERRUPT
+	select STM32F7_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI3 传输性能。不能与 STM32F7_SPI_INTERRUPT 一起使用。
+
+config STM32F7_SPI3_DMA_BUFFER
+	int "SPI3 DMA 缓冲区大小"
+	default 0
+	depends on STM32F7_SPI3_DMA
+	---help---
+		为 SPI3 的 RX 和 TX DMA 添加适当对齐的 DMA 缓冲区。
+
+config STM32F7_SPI4_DMA
+	bool "SPI4 DMA"
+	default n
+	depends on STM32F7_SPI4 && !STM32F7_SPI_INTERRUPT
+	select STM32F7_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI4 传输性能。不能与 STM32F7_SPI_INTERRUPT 一起使用。
+
+config STM32F7_SPI4_DMA_BUFFER
+	int "SPI4 DMA 缓冲区大小"
+	default 0
+	depends on STM32F7_SPI4_DMA
+	---help---
+		为 SPI4 的 RX 和 TX DMA 添加适当对齐的 DMA 缓冲区。
+
+config STM32F7_SPI5_DMA
+	bool "SPI5 DMA"
+	default n
+	depends on STM32F7_SPI5 && !STM32F7_SPI_INTERRUPT
+	select STM32F7_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI5 传输性能。不能与 STM32F7_SPI_INTERRUPT 一起使用。
+
+config STM32F7_SPI5_DMA_BUFFER
+	int "SPI5 DMA 缓冲区大小"
+	default 0
+	depends on STM32F7_SPI5_DMA
+	---help---
+		为 SPI5 的 RX 和 TX DMA 添加适当对齐的 DMA 缓冲区。
+
+config STM32F7_SPI6_DMA
+	bool "SPI6 DMA"
+	default n
+	depends on STM32F7_SPI6 && !STM32F7_SPI_INTERRUPT
+	select STM32F7_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI6 传输性能。不能与 STM32F7_SPI_INTERRUPT 一起使用。
+
+config STM32F7_SPI6_DMA_BUFFER
+	int "SPI6 DMA 缓冲区大小"
+	default 0
+	depends on STM32F7_SPI6_DMA
+	---help---
+		为 SPI6 的 RX 和 TX DMA 添加适当对齐的 DMA 缓冲区。
+
+endmenu # "SPI 配置"
+
+menu "I2S 配置"
+	depends on STM32F7_I2S
+
+config STM32F7_I2S_MAXINFLIGHT
+	int "I2S 队列大小"
+	default 16
+	---help---
+		这是可以排队的传输总数，包括 RX 和 TX，在调用者需要等待之前。此设置
+		确定将预分配的某些队列数据结构的数量。
+
+if STM32F7_I2S1
+
+comment "I2S1 配置"
+
+config STM32F7_I2S1_MCK
+	bool "I2S1_MCK"
+	default n
+	---help---
+		待定。
+
+config STM32F7_I2S1_RX
+	bool "启用 I2S1 接收器"
+	default n
+	---help---
+		启用 I2S 接收逻辑
+
+config STM32F7_I2S1_TX
+	bool "启用 I2S1 发送器"
+	default n
+	---help---
+		启用 I2S 发送逻辑
+
+config STM32F7_I2S1_DATALEN
+	int "I2S1 数据宽度（位）"
+	default 16
+	---help---
+		数据宽度（位）。这是默认值，可以通过 I2S 接口更改
+
+endif #STM32F7_I2S1
+
+if STM32F7_I2S2
+
+comment "I2S2 配置"
+
+config STM32F7_I2S2_MCK
+	bool "I2S2_MCK"
+	default n
+	---help---
+		待定。
+
+config STM32F7_I2S2_RX
+	bool "启用 I2S2 接收器"
+	default n
+	---help---
+		启用 I2S 接收逻辑
+
+config STM32F7_I2S2_TX
+	bool "启用 I2S2 发送器"
+	default n
+	---help---
+		启用 I2S 发送逻辑
+
+config STM32F7_I2S2_DATALEN
+	int "I2S2 数据宽度（位）"
+	default 16
+	---help---
+		数据宽度（位）。这是默认值，可以通过 I2S 接口更改
+
+endif #STM32F7_I2S2
+
+if STM32F7_I2S3
+
+comment "I2S3 配置"
+
+config STM32F7_I2S3_MCK
+	bool "I2S3_MCK"
+	default n
+	---help---
+		待定。
+
+config STM32F7_I2S3_RX
+	bool "启用 I2S3 接收器"
+	default n
+	---help---
+		启用 I2S 接收逻辑
+
+config STM32F7_I2S3_TX
+	bool "启用 I2S3 发送器"
+	default n
+	---help---
+		启用 I2S 发送逻辑
+
+config STM32_I2S3_DATALEN
+	int "I2S3 数据宽度（位）"
+	default 16
+	---help---
+		数据宽度（位）。这是默认值，可以通过 I2S 接口更改
+
+endif #STM32F7_I2S3
+
+config STM32F7_I2S_DMADEBUG
+	bool "I2S DMA 传输调试"
+	depends on DEBUG_DMA
+	default n
+	---help---
+		启用特殊调试工具分析 I2S DMA 数据传输。
+		此逻辑尽可能非侵入性：它在数据传输的关键点采样 DMA
+		寄存器，然后在传输结束时转储所有寄存器。
+
+config STM32_I2S_REGDEBUG
+	bool "SSC 寄存器级调试"
+	depends on DEBUG
+	default n
+	---help---
+		输出详细的寄存器级 SSC 设备调试信息。
+		非常侵入性！还需要 DEBUG。
+
+endmenu # I2S 配置
+
+menu "I2C 配置"
+	depends on STM32F7_I2C
+
+config STM32F7_I2C_DYNTIMEO
+	bool "使用动态超时"
+	default n
+	depends on STM32F7_I2C
+
+config STM32F7_I2C_DYNTIMEO_USECPERBYTE
+	int "每字节超时微秒"
+	default 500
+	depends on STM32F7_I2C_DYNTIMEO
+
+config STM32F7_I2C_DYNTIMEO_STARTSTOP
+	int "启动/停止超时（毫秒）"
+	default 1000
+	depends on STM32F7_I2C_DYNTIMEO
+
+config STM32F7_I2CTIMEOSEC
+	int "超时秒"
+	default 0
+	depends on STM32F7_I2C
+
+config STM32F7_I2CTIMEOMS
+	int "超时毫秒"
+	default 500
+	depends on STM32F7_I2C && !STM32F7_I2C_DYNTIMEO
+
+config STM32F7_I2CTIMEOTICKS
+	int "完成和停止超时（滴答）"
+	default 500
+	depends on STM32F7_I2C && !STM32F7_I2C_DYNTIMEO
+
+endmenu # "I2C 配置"
+
+menu "SD/MMC 配置"
+	depends on STM32F7_SDMMC
+
+config STM32F7_SDMMC_XFRDEBUG
+	bool "SDMMC 传输调试"
+	depends on DEBUG_FS_INFO
+	default n
+	---help---
+		启用特殊调试工具分析 SDMMC 数据传输。
+		此逻辑尽可能非侵入性：它在数据传输的关键点采样 SDMMC
+		寄存器，然后在传输结束时转储所有寄存器。如果还启用了 DEBUG_DMA，
+		则还将收集 DMA 寄存器。还需要 DEBUG_FS 和 CONFIG_DEBUG_INFO。
+
+config STM32F7_SDMMC_DMA
+	bool "支持 DMA 数据传输"
+	default n
+	select SDIO_DMA
+	depends on STM32F7_DMA
+	---help---
+		支持 DMA 数据传输。
+
+menu "SDMMC1 配置"
+	depends on STM32F7_SDMMC1
+
+config STM32F7_SDMMC1_DMAPRIO
+	hex "SDMMC1 DMA 优先级"
+	default 0x00010000
+	---help---
+		选择 SDMMC1 DMA 优先级。
+
+		选项为：0x00000000 低，0x00010000 中，
+		0x00020000 高，0x00030000 非常高。默认：中。
+
+config SDMMC1_WIDTH_D1_ONLY
+	bool "仅在 SDMMC1 上使用 D1"
+	default n
+	---help---
+		选择 1 位传输模式。默认：4 位传输模式。
+
+config SDMMC1_SDIO_MODE
+	bool "SDIO 卡支持"
+	default n
+	---help---
+		构建仅适用于 SDIO 卡（与 SD
+		存储卡）的附加支持
+
+config SDMMC1_SDIO_PULLUP
+	bool "启用内部上拉"
+	default n
+	---help---
+		如果您使用的外部 SD 卡模块没有
+		SDIO 接口的上拉电阻（如 Gadgeteer SD 卡
+		模块），则启用此选项以激活内部上拉
+		电阻。
+
+endmenu # "SDMMC1 配置"
+
+menu "SDMMC2 配置"
+	depends on STM32F7_SDMMC2
+
+config STM32F7_SDMMC2_DMAPRIO
+	hex "SDMMC2 DMA 优先级"
+	default 0x00010000
+	---help---
+		选择 SDMMC2 DMA 优先级。
+
+		选项为：0x00000000 低，0x00010000 中，
+		0x00020000 高，0x00030000 非常高。默认：中。
+
+config SDMMC2_WIDTH_D1_ONLY
+	bool "仅在 SDMMC2 上使用 D1"
+	default n
+	---help---
+		选择 1 位传输模式。默认：4 位传输模式。
+
+config SDMMC2_SDIO_MODE
+	bool "SDIO 卡支持"
+	default n
+	---help---
+		构建仅适用于 SDIO 卡（与 SD
+		存储卡）的附加支持
+
+config SDMMC2_SDIO_PULLUP
+	bool "启用内部上拉"
+	default n
+	---help---
+		如果您使用的外部 SD 卡模块没有
+		SDIO 接口的上拉电阻（如 Gadgeteer SD 卡
+		模块），则启用此选项以激活内部上拉
+		电阻。
+
+endmenu # "SDMMC2 配置"
+endmenu # "SD/MMC 配置"
+
+if STM32F7_BKPSRAM
+
+config STM32F7_BBSRAM
+	bool "BBSRAM 文件支持"
+	default n
+
+config STM32F7_BBSRAM_FILES
+	int "BBSRAM 中支持的最大文件数"
+	default 4
+	depends on STM32F7_BBSRAM
+
+config STM32F7_SAVE_CRASHDUMP
+	bool "启用将 Panic 保存到 BBSRAM"
+	default n
+	depends on STM32F7_BBSRAM
+
+endif # STM32F7_BKPSRAM
+
+config STM32F7_HAVE_RTC_SUBSECONDS
+	bool
+	select ARCH_HAVE_RTC_SUBSECONDS
+	default y
+
+menu "RTC 配置"
+	depends on STM32F7_RTC
+
+config STM32F7_RTC_MAGIC_REG
+	int "BKP 寄存器"
+	default 0
+	range 0 31
+	---help---
+		用于存储/检查魔术值以确定是否
+		RTC 已经设置
+
+config STM32F7_RTC_MAGIC
+	hex "RTC 魔术 1"
+	default 0xfacefeed
+	---help---
+		用于确定 RTC 是否已设置的魔术值
+
+config STM32F7_RTC_MAGIC_TIME_SET
+	hex "RTC 魔术 2"
+	default 0xf00dface
+	---help---
+		用于确定 RTC 是否已设置并已
+		设置时间的魔术值
+
+choice
+	prompt "RTC 时钟源"
+	default STM32F7_RTC_LSECLOCK
+
+config STM32F7_RTC_HSECLOCK
+	bool "HSE 时钟"
+	---help---
+		使用 HSE 时钟驱动 RTC，分频至 1MHz。
+
+config STM32F7_RTC_LSECLOCK
+	bool "LSE 时钟"
+	---help---
+		使用 LSE 时钟驱动 RTC
+
+config STM32F7_RTC_LSICLOCK
+	bool "LSI 时钟"
+	---help---
+		使用 LSI 时钟驱动 RTC
+
+endchoice #"RTC 时钟源"
+
+if STM32F7_RTC_LSECLOCK
+
+config STM32F7_RTC_AUTO_LSECLOCK_START_DRV_CAPABILITY
+	bool "自动提高 LSE 振荡器驱动能力级别，直到其启动"
+	default n
+	---help---
+		这将循环从低到高的值。为了避免
+		损坏晶体。我们希望使用最低的设置来启动
+		OSC。请参阅应用说明 AN2867
+
+			0 = 低驱动能力（默认）
+			1 = 中高驱动能力
+			2 = 中低驱动能力
+			3 = 高驱动能力
+
+config STM32F7_RTC_LSECLOCK_START_DRV_CAPABILITY
+	int "LSE 启动时的振荡器驱动能力级别"
+	default 0
+	range 0 3
+	depends on !STM32F7_RTC_AUTO_LSECLOCK_START_DRV_CAPABILITY
+	---help---
+		0 = 低驱动能力（默认）
+		1 = 中高驱动能力
+		2 = 中低驱动能力
+		3 = 高驱动能力
+
+config STM32F7_RTC_LSECLOCK_RUN_DRV_CAPABILITY
+	int "LSE 启动后的振荡器驱动能力级别"
+	default 0
+	range 0 3
+	depends on !STM32F7_RTC_AUTO_LSECLOCK_START_DRV_CAPABILITY
+	---help---
+		0 = 低驱动能力（默认）
+		1 = 中高驱动能力
+		2 = 中低驱动能力
+		3 = 高驱动能力
+
+endif # STM32F7_RTC_LSECLOCK
+
+endmenu # RTC 配置
+
+config STM32F7_CUSTOM_CLOCKCONFIG
+	bool "自定义时钟配置"
+	default n
+	---help---
+		启用特殊的、特定于板的 STM32 时钟配置。
+
+config STM32F7_DTCMEXCLUDE
+	bool "从堆中排除 DTCM SRAM"
+	default LIBC_ARCH_ELF
+	depends on ARMV7M_HAVE_DTCM
+	---help---
+		从堆中排除 DTCM SRAM，因为似乎不可能
+		从 DTCM RAM 执行 ELF 模块（重新审视！）。
+
+config STM32F7_DTCM_PROCFS
+	bool "DTCM SRAM PROCFS 支持"
+	default n
+	depends on ARMV7M_DTCM && FS_PROCFS
+	---help---
+		选择构建对 /proc/dtcm 的支持。读取 /proc/dtcm
+		将提供有关 DTCM 内存使用情况的统计信息，类似于您
+		从 mallinfo() 获取用户堆。
+
+config STM32F7_DMACAPABLE
+	bool "解决非 DMA 兼容内存问题"
+	depends on ARCH_DMA
+	default n
+	---help---
+		此选项启用 DMA 接口 stm32_dmacapable，可用于
+		检查是否可以从选定地址进行 DMA。
+		然后驱动程序可以使用此信息来确定它们是否应该
+		尝试 DMA 或回退到其他传输方法。
+
+config STM32F7_DMACAPABLE_ASSUME_CACHE_ALIGNED
+	bool "不要仅基于缓存对齐取消 DMA 功能"
+	depends on STM32F7_DMACAPABLE && ARMV7M_DCACHE && !ARMV7M_DCACHE_WRITETHROUGH
+	default n
+	---help---
+		此选项配置 stm32_dmacapable 以不取消
+		基于起始地址和字节数的缓存对齐内存的 DMA 功能。
+
+		当所有缓冲区范围已知对齐但
+		计数不使用完整缓冲区时使用此选项。
+
+menu "定时器配置"
+
+if SCHED_TICKLESS
+
+config STM32F7_TICKLESS_TIMER
+	int "无滴答硬件定时器"
+	default 2
+	range 1 14
+	---help---
+		如果启用了无滴答 OS 功能，则必须
+		分配一个时钟以提供 OS 所需的定时器。
+
+config STM32F7_TICKLESS_CHANNEL
+	int "无滴答定时器通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了无滴答 OS 功能，则必须
+		分配一个时钟以提供 OS 所需的自由运行定时器
+		并且该时钟上的一个通道用于处理间隔。
+
+endif # SCHED_TICKLESS
+
+config STM32F7_PWM_LL_OPS
+	bool "PWM 低级操作"
+	default n
+	---help---
+		启用低级 PWM 操作。
+
+config STM32F7_TIM1_PWM
+	bool "TIM1 PWM"
+	default n
+	depends on STM32F7_TIM1
+	select STM32F7_PWM
+	---help---
+		保留定时器 1 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制的调制输出。如果定义了 STM32F7_TIM1
+		则还可以定义以下内容以指示
+		定时器用于脉冲输出调制。
+
+if STM32F7_TIM1_PWM
+
+config STM32F7_TIM1_MODE
+	int "TIM1 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+config STM32F7_TIM1_LOCK
+	int "TIM1 锁定级别配置"
+	default 0
+	range 0 3
+	---help---
+		定时器 1 锁定级别配置
+
+config STM32F7_TIM1_TDTS
+	int "TIM1 t_DTS 分频"
+	default 0
+	range 0 2
+	---help---
+		定时器 1 死区时间和采样时钟 (t_DTS) 分频
+
+config STM32F7_TIM1_DEADTIME
+	int "TIM1 初始死区时间"
+	default 0
+	range 0 255
+	---help---
+		定时器 1 初始死区时间
+
+if STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM1_CHANNEL1
+	bool "TIM1 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F7_TIM1_CHANNEL1
+
+config STM32F7_TIM1_CH1MODE
+	int "TIM1 通道 1 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM1_CH1OUT
+	bool "TIM1 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config STM32F7_TIM1_CH1NOUT
+	bool "TIM1 通道 1 互补输出"
+	default n
+	---help---
+		启用通道 1 互补输出。
+
+endif # STM32F7_TIM1_CHANNEL1
+
+config STM32F7_TIM1_CHANNEL2
+	bool "TIM1 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32F7_TIM1_CHANNEL2
+
+config STM32F7_TIM1_CH2MODE
+	int "TIM1 通道 2 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM1_CH2OUT
+	bool "TIM1 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config STM32F7_TIM1_CH2NOUT
+	bool "TIM1 通道 2 互补输出"
+	default n
+	---help---
+		启用通道 2 互补输出。
+
+endif # STM32F7_TIM1_CHANNEL2
+
+config STM32F7_TIM1_CHANNEL3
+	bool "TIM1 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if STM32F7_TIM1_CHANNEL3
+
+config STM32F7_TIM1_CH3MODE
+	int "TIM1 通道 3 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM1_CH3OUT
+	bool "TIM1 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+config STM32F7_TIM1_CH3NOUT
+	bool "TIM1 通道 3 互补输出"
+	default n
+	---help---
+		启用通道 3 互补输出。
+
+endif # STM32F7_TIM1_CHANNEL3
+
+config STM32F7_TIM1_CHANNEL4
+	bool "TIM1 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if STM32F7_TIM1_CHANNEL4
+
+config STM32F7_TIM1_CH4MODE
+	int "TIM1 通道 4 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM1_CH4OUT
+	bool "TIM1 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32F7_TIM1_CHANNEL4
+
+config STM32F7_TIM1_CHANNEL5
+	bool "TIM1 通道 5（内部）"
+	default n
+	---help---
+		启用通道 5（外部不可用）
+
+if STM32F7_TIM1_CHANNEL5
+
+config STM32F7_TIM1_CH5MODE
+	int "TIM1 通道 5 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM1_CH5OUT
+	bool "TIM1 通道 5 输出"
+	default n
+	---help---
+		启用通道 5 输出。
+
+endif # STM32F7_TIM1_CHANNEL5
+
+config STM32F7_TIM1_CHANNEL6
+	bool "TIM1 通道 6（内部）"
+	default n
+	---help---
+		启用通道 6（外部不可用）
+
+if STM32F7_TIM1_CHANNEL6
+
+config STM32F7_TIM1_CH6MODE
+	int "TIM1 通道 6 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM1_CH6OUT
+	bool "TIM1 通道 6 输出"
+	default n
+	---help---
+		启用通道 6 输出。
+
+endif # STM32F7_TIM1_CHANNEL6
+
+endif # STM32F7_PWM_MULTICHAN
+
+if !STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM1_CHANNEL
+	int "TIM1 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM1 以供 PWM 使用，则还需要指定定时器输出
+		通道 {1,..,4}
+
+if STM32F7_TIM1_CHANNEL = 1
+
+config STM32F7_TIM1_CH1OUT
+	bool "TIM1 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config STM32F7_TIM1_CH1NOUT
+	bool "TIM1 通道 1 互补输出"
+	default n
+	---help---
+		启用通道 1 互补输出。
+
+endif # STM32F7_TIM1_CHANNEL = 1
+
+if STM32F7_TIM1_CHANNEL = 2
+
+config STM32F7_TIM1_CH2OUT
+	bool "TIM1 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config STM32F7_TIM1_CH2NOUT
+	bool "TIM1 通道 2 互补输出"
+	default n
+	---help---
+		启用通道 2 互补输出。
+
+endif # STM32F7_TIM1_CHANNEL = 2
+
+if STM32F7_TIM1_CHANNEL = 3
+
+config STM32F7_TIM1_CH3OUT
+	bool "TIM1 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+config STM32F7_TIM1_CH3NOUT
+	bool "TIM1 通道 3 互补输出"
+	default n
+	---help---
+		启用通道 3 互补输出。
+
+endif # STM32F7_TIM1_CHANNEL = 3
+
+if STM32F7_TIM1_CHANNEL = 4
+
+config STM32F7_TIM1_CH4OUT
+	bool "TIM1 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32F7_TIM1_CHANNEL = 4
+
+config STM32F7_TIM1_CHMODE
+	int "TIM1 通道模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+endif # !STM32F7_PWM_MULTICHAN
+
+endif # STM32F7_TIM1_PWM
+
+config STM32F7_TIM2_PWM
+	bool "TIM2 PWM"
+	default n
+	depends on STM32F7_TIM2
+	select STM32F7_PWM
+	---help---
+		保留定时器 2 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制的调制输出。如果定义了 STM32F7_TIM2
+		则还可以定义以下内容以指示
+		定时器用于脉冲输出调制。
+
+if STM32F7_TIM2_PWM
+
+config STM32F7_TIM2_MODE
+	int "TIM2 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+if STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM2_CHANNEL1
+	bool "TIM2 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F7_TIM2_CHANNEL1
+
+config STM32F7_TIM2_CH1MODE
+	int "TIM2 通道 1 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM2_CH1OUT
+	bool "TIM2 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM2_CHANNEL1
+
+config STM32F7_TIM2_CHANNEL2
+	bool "TIM2 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32F7_TIM2_CHANNEL2
+
+config STM32F7_TIM2_CH2MODE
+	int "TIM2 通道 2 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM2_CH2OUT
+	bool "TIM2 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32F7_TIM2_CHANNEL2
+
+config STM32F7_TIM2_CHANNEL3
+	bool "TIM2 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if STM32F7_TIM2_CHANNEL3
+
+config STM32F7_TIM2_CH3MODE
+	int "TIM2 通道 3 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM2_CH3OUT
+	bool "TIM2 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # STM32F7_TIM2_CHANNEL3
+
+config STM32F7_TIM2_CHANNEL4
+	bool "TIM2 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if STM32F7_TIM2_CHANNEL4
+
+config STM32F7_TIM2_CH4MODE
+	int "TIM2 通道 4 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM2_CH4OUT
+	bool "TIM2 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32F7_TIM2_CHANNEL4
+
+endif # STM32F7_PWM_MULTICHAN
+
+if !STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM2_CHANNEL
+	int "TIM2 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM2 以供 PWM 使用，则还需要指定定时器输出
+		通道 {1,..,4}
+
+if STM32F7_TIM2_CHANNEL = 1
+
+config STM32F7_TIM2_CH1OUT
+	bool "TIM2 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM2_CHANNEL = 1
+
+if STM32F7_TIM2_CHANNEL = 2
+
+config STM32F7_TIM2_CH2OUT
+	bool "TIM2 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32F7_TIM2_CHANNEL = 2
+
+if STM32F7_TIM2_CHANNEL = 3
+
+config STM32F7_TIM2_CH3OUT
+	bool "TIM2 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # STM32F7_TIM2_CHANNEL = 3
+
+if STM32F7_TIM2_CHANNEL = 4
+
+config STM32F7_TIM2_CH4OUT
+	bool "TIM2 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32F7_TIM2_CHANNEL = 4
+
+config STM32F7_TIM2_CHMODE
+	int "TIM2 通道模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+endif # !STM32F7_PWM_MULTICHAN
+
+endif # STM32F7_TIM2_PWM
+
+config STM32F7_TIM3_PWM
+	bool "TIM3 PWM"
+	default n
+	depends on STM32F7_TIM3
+	select STM32F7_PWM
+	---help---
+		保留定时器 3 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制的调制输出。如果定义了 STM32F7_TIM3
+		则还可以定义以下内容以指示
+		定时器用于脉冲输出调制。
+
+if STM32F7_TIM3_PWM
+
+config STM32F7_TIM3_MODE
+	int "TIM3 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+if STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM3_CHANNEL1
+	bool "TIM3 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F7_TIM3_CHANNEL1
+
+config STM32F7_TIM3_CH1MODE
+	int "TIM3 通道 1 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM3_CH1OUT
+	bool "TIM3 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM3_CHANNEL1
+
+config STM32F7_TIM3_CHANNEL2
+	bool "TIM3 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32F7_TIM3_CHANNEL2
+
+config STM32F7_TIM3_CH2MODE
+	int "TIM3 通道 2 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM3_CH2OUT
+	bool "TIM3 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32F7_TIM3_CHANNEL2
+
+config STM32F7_TIM3_CHANNEL3
+	bool "TIM3 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if STM32F7_TIM3_CHANNEL3
+
+config STM32F7_TIM3_CH3MODE
+	int "TIM3 通道 3 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM3_CH3OUT
+	bool "TIM3 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # STM32F7_TIM3_CHANNEL3
+
+config STM32F7_TIM3_CHANNEL4
+	bool "TIM3 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if STM32F7_TIM3_CHANNEL4
+
+config STM32F7_TIM3_CH4MODE
+	int "TIM3 通道 4 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM3_CH4OUT
+	bool "TIM3 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32F7_TIM3_CHANNEL4
+
+endif # STM32F7_PWM_MULTICHAN
+
+if !STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM3_CHANNEL
+	int "TIM3 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM3 以供 PWM 使用，则还需要指定定时器输出
+		通道 {1,..,4}
+
+if STM32F7_TIM3_CHANNEL = 1
+
+config STM32F7_TIM3_CH1OUT
+	bool "TIM3 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM3_CHANNEL = 1
+
+if STM32F7_TIM3_CHANNEL = 2
+
+config STM32F7_TIM3_CH2OUT
+	bool "TIM3 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32F7_TIM3_CHANNEL = 2
+
+if STM32F7_TIM3_CHANNEL = 3
+
+config STM32F7_TIM3_CH3OUT
+	bool "TIM3 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # STM32F7_TIM3_CHANNEL = 3
+
+if STM32F7_TIM3_CHANNEL = 4
+
+config STM32F7_TIM3_CH4OUT
+	bool "TIM3 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32F7_TIM3_CHANNEL = 4
+
+config STM32F7_TIM3_CHMODE
+	int "TIM3 通道模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+endif # !STM32F7_PWM_MULTICHAN
+
+endif # STM32F7_TIM3_PWM
+
+config STM32F7_TIM4_PWM
+	bool "TIM4 PWM"
+	default n
+	depends on STM32F7_TIM4
+	select STM32F7_PWM
+	---help---
+		保留定时器 4 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制的调制输出。如果定义了 STM32F7_TIM4
+		则还可以定义以下内容以指示
+		定时器用于脉冲输出调制。
+
+if STM32F7_TIM4_PWM
+
+config STM32F7_TIM4_MODE
+	int "TIM4 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+if STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM4_CHANNEL1
+	bool "TIM4 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F7_TIM4_CHANNEL1
+
+config STM32F7_TIM4_CH1MODE
+	int "TIM4 通道 1 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM4_CH1OUT
+	bool "TIM4 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM4_CHANNEL1
+
+config STM32F7_TIM4_CHANNEL2
+	bool "TIM4 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32F7_TIM4_CHANNEL2
+
+config STM32F7_TIM4_CH2MODE
+	int "TIM4 通道 2 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM4_CH2OUT
+	bool "TIM4 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32F7_TIM4_CHANNEL2
+
+config STM32F7_TIM4_CHANNEL3
+	bool "TIM4 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if STM32F7_TIM4_CHANNEL3
+
+config STM32F7_TIM4_CH3MODE
+	int "TIM4 通道 3 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM4_CH3OUT
+	bool "TIM4 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # STM32F7_TIM4_CHANNEL3
+
+config STM32F7_TIM4_CHANNEL4
+	bool "TIM4 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if STM32F7_TIM4_CHANNEL4
+
+config STM32F7_TIM4_CH4MODE
+	int "TIM4 通道 4 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM4_CH4OUT
+	bool "TIM4 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32F7_TIM4_CHANNEL4
+
+endif # STM32F7_PWM_MULTICHAN
+
+if !STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM4_CHANNEL
+	int "TIM4 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM4 以供 PWM 使用，则还需要指定定时器输出
+		通道 {1,..,4}
+
+if STM32F7_TIM4_CHANNEL = 1
+
+config STM32F7_TIM4_CH1OUT
+	bool "TIM4 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM4_CHANNEL = 1
+
+if STM32F7_TIM4_CHANNEL = 2
+
+config STM32F7_TIM4_CH2OUT
+	bool "TIM4 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32F7_TIM4_CHANNEL = 2
+
+if STM32F7_TIM4_CHANNEL = 3
+
+config STM32F7_TIM4_CH3OUT
+	bool "TIM4 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # STM32F7_TIM4_CHANNEL = 3
+
+if STM32F7_TIM4_CHANNEL = 4
+
+config STM32F7_TIM4_CH4OUT
+	bool "TIM4 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32F7_TIM4_CHANNEL = 4
+
+config STM32F7_TIM4_CHMODE
+	int "TIM4 通道模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+endif # !STM32F7_PWM_MULTICHAN
+
+endif # STM32F7_TIM4_PWM
+
+config STM32F7_TIM5_PWM
+	bool "TIM5 PWM"
+	default n
+	depends on STM32F7_TIM5
+	select STM32F7_PWM
+	---help---
+		保留定时器 5 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制的调制输出。如果定义了 STM32F7_TIM5
+		则还可以定义以下内容以指示
+		定时器用于脉冲输出调制。
+
+if STM32F7_TIM5_PWM
+
+config STM32F7_TIM5_MODE
+	int "TIM5 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+if STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM5_CHANNEL1
+	bool "TIM5 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F7_TIM5_CHANNEL1
+
+config STM32F7_TIM5_CH1MODE
+	int "TIM5 通道 1 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM5_CH1OUT
+	bool "TIM5 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM5_CHANNEL1
+
+config STM32F7_TIM5_CHANNEL2
+	bool "TIM5 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32F7_TIM5_CHANNEL2
+
+config STM32F7_TIM5_CH2MODE
+	int "TIM5 通道 2 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM5_CH2OUT
+	bool "TIM5 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32F7_TIM5_CHANNEL2
+
+config STM32F7_TIM5_CHANNEL3
+	bool "TIM5 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if STM32F7_TIM5_CHANNEL3
+
+config STM32F7_TIM5_CH3MODE
+	int "TIM5 通道 3 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM5_CH3OUT
+	bool "TIM5 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # STM32F7_TIM5_CHANNEL3
+
+config STM32F7_TIM5_CHANNEL4
+	bool "TIM5 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if STM32F7_TIM5_CHANNEL4
+
+config STM32F7_TIM5_CH4MODE
+	int "TIM5 通道 4 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM5_CH4OUT
+	bool "TIM5 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32F7_TIM5_CHANNEL4
+
+endif # STM32F7_PWM_MULTICHAN
+
+if !STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM5_CHANNEL
+	int "TIM5 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM5 以供 PWM 使用，则还需要指定定时器输出
+		通道 {1,..,4}
+
+if STM32F7_TIM5_CHANNEL = 1
+
+config STM32F7_TIM5_CH1OUT
+	bool "TIM5 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM5_CHANNEL = 1
+
+if STM32F7_TIM5_CHANNEL = 2
+
+config STM32F7_TIM5_CH2OUT
+	bool "TIM5 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32F7_TIM5_CHANNEL = 2
+
+if STM32F7_TIM5_CHANNEL = 3
+
+config STM32F7_TIM5_CH3OUT
+	bool "TIM5 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # STM32F7_TIM5_CHANNEL = 3
+
+if STM32F7_TIM5_CHANNEL = 4
+
+config STM32F7_TIM5_CH4OUT
+	bool "TIM5 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32F7_TIM5_CHANNEL = 4
+
+config STM32F7_TIM5_CHMODE
+	int "TIM5 通道模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+endif # !STM32F7_PWM_MULTICHAN
+
+endif # STM32F7_TIM5_PWM
+
+config STM32F7_TIM8_PWM
+	bool "TIM8 PWM"
+	default n
+	depends on STM32F7_TIM8
+	select STM32F7_PWM
+	---help---
+		保留定时器 8 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制的调制输出。如果定义了 STM32F7_TIM8
+		则还可以定义以下内容以指示
+		定时器用于脉冲输出调制。
+
+if STM32F7_TIM8_PWM
+
+config STM32F7_TIM8_MODE
+	int "TIM8 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式。
+
+config STM32F7_TIM8_LOCK
+	int "TIM8 锁定级别配置"
+	default 0
+	range 0 3
+	---help---
+		定时器 8 锁定级别配置
+
+config STM32F7_TIM8_DEADTIME
+	int "TIM8 初始死区时间"
+	default 0
+	range 0 255
+	---help---
+		定时器 8 初始死区时间
+
+config STM32F7_TIM8_TDTS
+	int "TIM8 t_DTS 分频"
+	default 0
+	range 0 2
+	---help---
+		定时器 8 死区时间和采样时钟 (t_DTS) 分频
+
+if STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM8_CHANNEL1
+	bool "TIM8 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F7_TIM8_CHANNEL1
+
+config STM32F7_TIM8_CH1MODE
+	int "TIM8 通道 1 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM8_CH1OUT
+	bool "TIM8 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config STM32F7_TIM8_CH1NOUT
+	bool "TIM8 通道 1 互补输出"
+	default n
+	---help---
+		启用通道 1 互补输出。
+
+endif # STM32F7_TIM8_CHANNEL1
+
+config STM32F7_TIM8_CHANNEL2
+	bool "TIM8 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32F7_TIM8_CHANNEL2
+
+config STM32F7_TIM8_CH2MODE
+	int "TIM8 通道 2 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM8_CH2OUT
+	bool "TIM8 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config STM32F7_TIM8_CH2NOUT
+	bool "TIM8 通道 2 互补输出"
+	default n
+	---help---
+		启用通道 2 互补输出。
+
+endif # STM32F7_TIM8_CHANNEL2
+
+config STM32F7_TIM8_CHANNEL3
+	bool "TIM8 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if STM32F7_TIM8_CHANNEL3
+
+config STM32F7_TIM8_CH3MODE
+	int "TIM8 通道 3 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM8_CH3OUT
+	bool "TIM8 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+config STM32F7_TIM8_CH3NOUT
+	bool "TIM8 通道 3 互补输出"
+	default n
+	---help---
+		启用通道 3 互补输出。
+
+endif # STM32F7_TIM8_CHANNEL3
+
+config STM32F7_TIM8_CHANNEL4
+	bool "TIM8 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if STM32F7_TIM8_CHANNEL4
+
+config STM32F7_TIM8_CH4MODE
+	int "TIM8 通道 4 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM8_CH4OUT
+	bool "TIM8 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32F7_TIM8_CHANNEL4
+
+config STM32F7_TIM8_CHANNEL5
+	bool "TIM8 通道 5（内部）"
+	default n
+	---help---
+		启用通道 5（外部不可用）
+
+if STM32F7_TIM8_CHANNEL5
+
+config STM32F7_TIM8_CH5MODE
+	int "TIM8 通道 5 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM8_CH5OUT
+	bool "TIM8 通道 5 输出"
+	default n
+	---help---
+		启用通道 5 输出。
+
+endif # STM32F7_TIM8_CHANNEL5
+
+config STM32F7_TIM8_CHANNEL6
+	bool "TIM8 通道 6（内部）"
+	default n
+	---help---
+		启用通道 6（外部不可用）
+
+if STM32F7_TIM8_CHANNEL6
+
+config STM32F7_TIM8_CH6MODE
+	int "TIM8 通道 6 模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM8_CH6OUT
+	bool "TIM8 通道 6 输出"
+	default n
+	---help---
+		启用通道 6 输出。
+
+endif # STM32F7_TIM8_CHANNEL6
+
+endif # STM32F7_PWM_MULTICHAN
+
+if !STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM8_CHANNEL
+	int "TIM8 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM8 以供 PWM 使用，则还需要指定定时器输出
+		通道 {1,..,4}
+
+if STM32F7_TIM8_CHANNEL = 1
+
+config STM32F7_TIM8_CH1OUT
+	bool "TIM8 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config STM32F7_TIM8_CH1NOUT
+	bool "TIM8 通道 1 互补输出"
+	default n
+	---help---
+		启用通道 1 互补输出。
+
+endif # STM32F7_TIM8_CHANNEL = 1
+
+if STM32F7_TIM8_CHANNEL = 2
+
+config STM32F7_TIM8_CH2OUT
+	bool "TIM8 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config STM32F7_TIM8_CH2NOUT
+	bool "TIM8 通道 2 互补输出"
+	default n
+	---help---
+		启用通道 2 互补输出。
+
+endif # STM32F7_TIM8_CHANNEL = 2
+
+if STM32F7_TIM8_CHANNEL = 3
+
+config STM32F7_TIM8_CH3OUT
+	bool "TIM8 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+config STM32F7_TIM8_CH3NOUT
+	bool "TIM8 通道 3 互补输出"
+	default n
+	---help---
+		启用通道 3 互补输出。
+
+endif # STM32F7_TIM8_CHANNEL = 3
+
+if STM32F7_TIM8_CHANNEL = 4
+
+config STM32F7_TIM8_CH4OUT
+	bool "TIM8 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32F7_TIM8_CHANNEL = 4
+
+config STM32F7_TIM8_CHMODE
+	int "TIM8 通道模式"
+	default 6
+	range 0 11
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+endif # !STM32F7_PWM_MULTICHAN
+
+endif # STM32F7_TIM8_PWM
+
+config STM32F7_TIM9_PWM
+	bool "TIM9 PWM"
+	default n
+	depends on STM32F7_TIM9
+	select STM32F7_PWM
+	---help---
+		保留定时器 9 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制的调制输出。如果定义了 STM32F7_TIM9
+		则还可以定义以下内容以指示
+		定时器用于脉冲输出调制。
+
+if STM32F7_TIM9_PWM
+
+if STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM9_CHANNEL1
+	bool "TIM9 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F7_TIM9_CHANNEL1
+
+config STM32F7_TIM9_CH1MODE
+	int "TIM9 通道 1 模式"
+	default 6
+	range 0 9
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM9_CH1OUT
+	bool "TIM9 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM9_CHANNEL1
+
+config STM32F7_TIM9_CHANNEL2
+	bool "TIM9 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32F7_TIM9_CHANNEL2
+
+config STM32F7_TIM9_CH2MODE
+	int "TIM9 通道 2 模式"
+	default 6
+	range 0 9
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM9_CH2OUT
+	bool "TIM9 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32F7_TIM9_CHANNEL2
+
+endif # STM32F7_PWM_MULTICHAN
+
+if !STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM9_CHANNEL
+	int "TIM9 PWM 输出通道"
+	default 1
+	range 1 2
+	---help---
+		如果启用了 TIM9 以供 PWM 使用，则还需要指定定时器输出
+		通道 {1,2}
+
+if STM32F7_TIM9_CHANNEL = 1
+
+config STM32F7_TIM9_CH1OUT
+	bool "TIM9 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM9_CHANNEL = 1
+
+if STM32F7_TIM9_CHANNEL = 2
+
+config STM32F7_TIM9_CH2OUT
+	bool "TIM9 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32F7_TIM9_CHANNEL = 2
+
+config STM32F7_TIM9_CHMODE
+	int "TIM9 通道模式"
+	default 6
+	range 0 9
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+endif # !STM32F7_PWM_MULTICHAN
+
+endif # STM32F7_TIM9_PWM
+
+config STM32F7_TIM10_PWM
+	bool "TIM10 PWM"
+	default n
+	depends on STM32F7_TIM10
+	select STM32F7_PWM
+	---help---
+		保留定时器 10 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制的调制输出。如果定义了 STM32F7_TIM10
+		则还可以定义以下内容以指示
+		定时器用于脉冲输出调制。
+
+if STM32F7_TIM10_PWM
+
+if STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM10_CHANNEL1
+	bool "TIM10 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F7_TIM10_CHANNEL1
+
+config STM32F7_TIM10_CH1MODE
+	int "TIM10 通道 1 模式"
+	default 6
+	range 0 7
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM10_CH1OUT
+	bool "TIM10 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM10_CHANNEL1
+
+endif # STM32F7_PWM_MULTICHAN
+
+if !STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM10_CHANNEL
+	int "TIM10 PWM 输出通道"
+	default 1
+	range 1 1
+	---help---
+		如果启用了 TIM10 以供 PWM 使用，则还需要指定定时器输出
+		通道 {1}
+
+if STM32F7_TIM10_CHANNEL = 1
+
+config STM32F7_TIM10_CH1OUT
+	bool "TIM10 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM10_CHANNEL = 1
+
+config STM32F7_TIM10_CHMODE
+	int "TIM10 通道模式"
+	default 6
+	range 0 7
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+endif # !STM32F7_PWM_MULTICHAN
+
+endif # STM32F7_TIM10_PWM
+
+config STM32F7_TIM11_PWM
+	bool "TIM11 PWM"
+	default n
+	depends on STM32F7_TIM11
+	select STM32F7_PWM
+	---help---
+		保留定时器 11 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制的调制输出。如果定义了 STM32F7_TIM11
+		则还可以定义以下内容以指示
+		定时器用于脉冲输出调制。
+
+if STM32F7_TIM11_PWM
+
+if STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM11_CHANNEL1
+	bool "TIM11 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F7_TIM11_CHANNEL1
+
+config STM32F7_TIM11_CH1MODE
+	int "TIM11 通道 1 模式"
+	default 6
+	range 0 7
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM11_CH1OUT
+	bool "TIM11 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM11_CHANNEL1
+
+endif # STM32F7_PWM_MULTICHAN
+
+if !STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM11_CHANNEL
+	int "TIM11 PWM 输出通道"
+	default 1
+	range 1 1
+	---help---
+		如果启用了 TIM11 以供 PWM 使用，则还需要指定定时器输出
+		通道 {1}
+
+if STM32F7_TIM11_CHANNEL = 1
+
+config STM32F7_TIM11_CH1OUT
+	bool "TIM11 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM11_CHANNEL = 1
+
+config STM32F7_TIM11_CHMODE
+	int "TIM11 通道模式"
+	default 6
+	range 0 7
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+endif # !STM32F7_PWM_MULTICHAN
+
+endif # STM32F7_TIM11_PWM
+
+config STM32F7_TIM12_PWM
+	bool "TIM12 PWM"
+	default n
+	depends on STM32F7_TIM12
+	select STM32F7_PWM
+	---help---
+		保留定时器 12 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制的调制输出。如果定义了 STM32F7_TIM12
+		则还可以定义以下内容以指示
+		定时器用于脉冲输出调制。
+
+if STM32F7_TIM12_PWM
+
+if STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM12_CHANNEL1
+	bool "TIM12 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F7_TIM12_CHANNEL1
+
+config STM32F7_TIM12_CH1MODE
+	int "TIM12 通道 1 模式"
+	default 6
+	range 0 9
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM12_CH1OUT
+	bool "TIM12 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM12_CHANNEL1
+
+config STM32F7_TIM12_CHANNEL2
+	bool "TIM12 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32F7_TIM12_CHANNEL2
+
+config STM32F7_TIM12_CH2MODE
+	int "TIM12 通道 2 模式"
+	default 6
+	range 0 9
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM12_CH2OUT
+	bool "TIM12 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32F7_TIM12_CHANNEL2
+
+endif # STM32F7_PWM_MULTICHAN
+
+if !STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM12_CHANNEL
+	int "TIM12 PWM 输出通道"
+	default 1
+	range 1 2
+	---help---
+		如果启用了 TIM12 以供 PWM 使用，则还需要指定定时器输出
+		通道 {1,2}
+
+if STM32F7_TIM12_CHANNEL = 1
+
+config STM32F7_TIM12_CH1OUT
+	bool "TIM12 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM12_CHANNEL = 1
+
+if STM32F7_TIM12_CHANNEL = 2
+
+config STM32F7_TIM12_CH2OUT
+	bool "TIM12 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32F7_TIM12_CHANNEL = 2
+
+config STM32F7_TIM12_CHMODE
+	int "TIM12 通道模式"
+	default 6
+	range 0 9
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+endif # !STM32F7_PWM_MULTICHAN
+
+endif # STM32F7_TIM12_PWM
+
+config STM32F7_TIM13_PWM
+	bool "TIM13 PWM"
+	default n
+	depends on STM32F7_TIM13
+	select STM32F7_PWM
+	---help---
+		保留定时器 13 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制的调制输出。如果定义了 STM32F7_TIM13
+		则还可以定义以下内容以指示
+		定时器用于脉冲输出调制。
+
+if STM32F7_TIM13_PWM
+
+if STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM13_CHANNEL1
+	bool "TIM13 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F7_TIM13_CHANNEL1
+
+config STM32F7_TIM13_CH1MODE
+	int "TIM13 通道 1 模式"
+	default 6
+	range 0 7
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM13_CH1OUT
+	bool "TIM13 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM13_CHANNEL1
+
+endif # STM32F7_PWM_MULTICHAN
+
+if !STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM13_CHANNEL
+	int "TIM13 PWM 输出通道"
+	default 1
+	range 1 1
+	---help---
+		如果启用了 TIM13 以供 PWM 使用，则还需要指定定时器输出
+		通道 {1}
+
+if STM32F7_TIM13_CHANNEL = 1
+
+config STM32F7_TIM13_CH1OUT
+	bool "TIM13 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM13_CHANNEL = 1
+
+config STM32F7_TIM13_CHMODE
+	int "TIM13 通道模式"
+	default 6
+	range 0 7
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+endif # !STM32F7_PWM_MULTICHAN
+
+endif # STM32F7_TIM13_PWM
+
+config STM32F7_TIM14_PWM
+	bool "TIM14 PWM"
+	default n
+	depends on STM32F7_TIM14
+	select STM32F7_PWM
+	---help---
+		保留定时器 14 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制的调制输出。如果定义了 STM32F7_TIM14
+		则还可以定义以下内容以指示
+		定时器用于脉冲输出调制。
+
+if STM32F7_TIM14_PWM
+
+if STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM14_CHANNEL1
+	bool "TIM14 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F7_TIM14_CHANNEL1
+
+config STM32F7_TIM14_CH1MODE
+	int "TIM14 通道 1 模式"
+	default 6
+	range 0 7
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+config STM32F7_TIM14_CH1OUT
+	bool "TIM14 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM14_CHANNEL1
+
+endif # STM32F7_PWM_MULTICHAN
+
+if !STM32F7_PWM_MULTICHAN
+
+config STM32F7_TIM14_CHANNEL
+	int "TIM14 PWM 输出通道"
+	default 1
+	range 1 1
+	---help---
+		如果启用了 TIM14 以供 PWM 使用，则还需要指定定时器输出
+		通道 {1}
+
+if STM32F7_TIM14_CHANNEL = 1
+
+config STM32F7_TIM14_CH1OUT
+	bool "TIM14 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F7_TIM14_CHANNEL = 1
+
+config STM32F7_TIM14_CHMODE
+	int "TIM14 通道模式"
+	default 6
+	range 0 7
+	---help---
+		指定通道模式。请参阅 stm32_pwm.h 中的 enum stm32_pwm_chanmode_e。
+
+endif # !STM32F7_PWM_MULTICHAN
+
+endif # STM32F7_TIM14_PWM
+
+config STM32F7_PWM_MULTICHAN
+	bool "PWM 多输出通道"
+	default n
+	depends on STM32F7_PWM
+	select ARCH_HAVE_PWM_MULTICHAN
+	---help---
+		指定 PWM 驱动程序支持每个定时器的多个输出
+		通道。
+
+config STM32F7_PWM_TRGO
+	bool "TIM PWM TRGO 支持"
+	default n
+	depends on STM32F7_PWM
+	---help---
+		启用 PWM 驱动程序的 TRGO 支持
+
+config STM32F7_TIM1_ADC
+	bool "TIM1 ADC"
+	default n
+	depends on STM32F7_TIM1 && STM32F7_ADC
+	---help---
+		保留定时器 1 供 ADC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM1
+		则还可以定义以下内容以指示定时器
+		用于 ADC 转换。请注意，ADC 使用
+		需要两个定义：不仅需要分配定时器
+		供 ADC 使用，但还需要配置哪个 ADC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM1 ADC 通道"
+	default STM32F7_TIM1_ADC1
+	depends on STM32F7_TIM1_ADC
+
+config STM32F7_TIM1_ADC1
+	bool "TIM1 ADC 通道 1"
+	depends on STM32F7_ADC1
+	select STM32F7_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM1 以触发 ADC1
+
+config STM32F7_TIM1_ADC2
+	bool "TIM1 ADC 通道 2"
+	depends on STM32F7_ADC2
+	select STM32F7_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM1 以触发 ADC2
+
+config STM32F7_TIM1_ADC3
+	bool "TIM1 ADC 通道 3"
+	depends on STM32F7_ADC3
+	select STM32F7_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM1 以触发 ADC3
+
+endchoice
+
+config STM32F7_TIM2_ADC
+	bool "TIM2 ADC"
+	default n
+	depends on STM32F7_TIM2 && STM32F7_ADC
+	---help---
+		保留定时器 1 供 ADC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM2
+		则还可以定义以下内容以指示定时器
+		用于 ADC 转换。请注意，ADC 使用
+		需要两个定义：不仅需要分配定时器
+		供 ADC 使用，但还需要配置哪个 ADC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM2 ADC 通道"
+	default STM32F7_TIM2_ADC1
+	depends on STM32F7_TIM2_ADC
+
+config STM32F7_TIM2_ADC1
+	bool "TIM2 ADC 通道 1"
+	depends on STM32F7_ADC1
+	select STM32F7_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM2 以触发 ADC1
+
+config STM32F7_TIM2_ADC2
+	bool "TIM2 ADC 通道 2"
+	depends on STM32F7_ADC2
+	select STM32F7_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM2 以触发 ADC2
+
+config STM32F7_TIM2_ADC3
+	bool "TIM2 ADC 通道 3"
+	depends on STM32F7_ADC3
+	select STM32F7_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM2 以触发 ADC3
+
+endchoice
+
+config STM32F7_TIM3_ADC
+	bool "TIM3 ADC"
+	default n
+	depends on STM32F7_TIM3 && STM32F7_ADC
+	---help---
+		保留定时器 1 供 ADC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM3
+		则还可以定义以下内容以指示定时器
+		用于 ADC 转换。请注意，ADC 使用
+		需要两个定义：不仅需要分配定时器
+		供 ADC 使用，但还需要配置哪个 ADC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM3 ADC 通道"
+	default STM32F7_TIM3_ADC1
+	depends on STM32F7_TIM3_ADC
+
+config STM32F7_TIM3_ADC1
+	bool "TIM3 ADC 通道 1"
+	depends on STM32F7_ADC1
+	select STM32F7_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM3 以触发 ADC1
+
+config STM32F7_TIM3_ADC2
+	bool "TIM3 ADC 通道 2"
+	depends on STM32F7_ADC2
+	select STM32F7_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM3 以触发 ADC2
+
+config STM32F7_TIM3_ADC3
+	bool "TIM3 ADC 通道 3"
+	depends on STM32F7_ADC3
+	select STM32F7_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM3 以触发 ADC3
+
+endchoice
+
+config STM32F7_TIM4_ADC
+	bool "TIM4 ADC"
+	default n
+	depends on STM32F7_TIM4 && STM32F7_ADC
+	---help---
+		保留定时器 1 供 ADC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM4
+		则还可以定义以下内容以指示定时器
+		用于 ADC 转换。请注意，ADC 使用
+		需要两个定义：不仅需要分配定时器
+		供 ADC 使用，但还需要配置哪个 ADC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM4 ADC 通道"
+	default STM32F7_TIM4_ADC1
+	depends on STM32F7_TIM4_ADC
+
+config STM32F7_TIM4_ADC1
+	bool "TIM4 ADC 通道 1"
+	depends on STM32F7_ADC1
+	select STM32F7_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM4 以触发 ADC1
+
+config STM32F7_TIM4_ADC2
+	bool "TIM4 ADC 通道 2"
+	depends on STM32F7_ADC2
+	select STM32F7_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM4 以触发 ADC2
+
+config STM32F7_TIM4_ADC3
+	bool "TIM4 ADC 通道 3"
+	depends on STM32F7_ADC3
+	select STM32F7_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM4 以触发 ADC3
+
+endchoice
+
+config STM32F7_TIM5_ADC
+	bool "TIM5 ADC"
+	default n
+	depends on STM32F7_TIM5 && STM32F7_ADC
+	---help---
+		保留定时器 1 供 ADC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM5
+		则还可以定义以下内容以指示定时器
+		用于 ADC 转换。请注意，ADC 使用
+		需要两个定义：不仅需要分配定时器
+		供 ADC 使用，但还需要配置哪个 ADC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM5 ADC 通道"
+	default STM32F7_TIM5_ADC1
+	depends on STM32F7_TIM5_ADC
+
+config STM32F7_TIM5_ADC1
+	bool "TIM5 ADC 通道 1"
+	depends on STM32F7_ADC1
+	select STM32F7_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM5 以触发 ADC1
+
+config STM32F7_TIM5_ADC2
+	bool "TIM5 ADC 通道 2"
+	depends on STM32F7_ADC2
+	select STM32F7_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM5 以触发 ADC2
+
+config STM32F7_TIM5_ADC3
+	bool "TIM5 ADC 通道 3"
+	depends on STM32F7_ADC3
+	select STM32F7_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM5 以触发 ADC3
+
+endchoice
+
+config STM32F7_TIM8_ADC
+	bool "TIM8 ADC"
+	default n
+	depends on STM32F7_TIM8 && STM32F7_ADC
+	---help---
+		保留定时器 1 供 ADC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM8
+		则还可以定义以下内容以指示定时器
+		用于 ADC 转换。请注意，ADC 使用
+		需要两个定义：不仅需要分配定时器
+		供 ADC 使用，但还需要配置哪个 ADC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM8 ADC 通道"
+	default STM32F7_TIM8_ADC1
+	depends on STM32F7_TIM8_ADC
+
+config STM32F7_TIM8_ADC1
+	bool "TIM8 ADC 通道 1"
+	depends on STM32F7_ADC1
+	select STM32F7_HAVE_ADC1_TIMER
+	---help---
+		保留 TIM8 以触发 ADC1
+
+config STM32F7_TIM8_ADC2
+	bool "TIM8 ADC 通道 2"
+	depends on STM32F7_ADC2
+	select STM32F7_HAVE_ADC2_TIMER
+	---help---
+		保留 TIM8 以触发 ADC2
+
+config STM32F7_TIM8_ADC3
+	bool "TIM8 ADC 通道 3"
+	depends on STM32F7_ADC3
+	select STM32F7_HAVE_ADC3_TIMER
+	---help---
+		保留 TIM8 以触发 ADC3
+
+endchoice
+
+config STM32F7_HAVE_ADC1_TIMER
+	bool
+
+config STM32F7_HAVE_ADC2_TIMER
+	bool
+
+config STM32F7_HAVE_ADC3_TIMER
+	bool
+
+config STM32F7_ADC1_SAMPLE_FREQUENCY
+	int "ADC1 采样频率"
+	default 100
+	depends on STM32F7_HAVE_ADC1_TIMER
+	---help---
+		ADC1 采样频率。默认：100Hz
+
+config STM32F7_ADC1_TIMTRIG
+	int "ADC1 定时器触发"
+	default 0
+	range 0 4
+	depends on STM32F7_HAVE_ADC1_TIMER
+	---help---
+		值 0:CC1 1:CC2 2:CC3 3:CC4 4:TRGO
+
+config STM32F7_ADC2_SAMPLE_FREQUENCY
+	int "ADC2 采样频率"
+	default 100
+	depends on STM32F7_HAVE_ADC2_TIMER
+	---help---
+		ADC2 采样频率。默认：100Hz
+
+config STM32F7_ADC2_TIMTRIG
+	int "ADC2 定时器触发"
+	default 0
+	range 0 4
+	depends on STM32F7_HAVE_ADC2_TIMER
+	---help---
+		值 0:CC1 1:CC2 2:CC3 3:CC4 4:TRGO
+
+config STM32F7_ADC3_SAMPLE_FREQUENCY
+	int "ADC3 采样频率"
+	default 100
+	depends on STM32F7_HAVE_ADC3_TIMER
+	---help---
+		ADC3 采样频率。默认：100Hz
+
+config STM32F7_ADC3_TIMTRIG
+	int "ADC3 定时器触发"
+	default 0
+	range 0 4
+	depends on STM32F7_HAVE_ADC3_TIMER
+	---help---
+		值 0:CC1 1:CC2 2:CC3 3:CC4 4:TRGO
+
+config STM32F7_TIM1_DAC
+	bool "TIM1 DAC"
+	default n
+	depends on STM32F7_TIM1 && STM32F7_DAC
+	---help---
+		保留定时器 1 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM1
+		则还可以定义以下内容以指示定时器
+		用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置哪个 DAC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM1 DAC 通道"
+	default STM32F7_TIM1_DAC1
+	depends on STM32F7_TIM1_DAC
+
+config STM32F7_TIM1_DAC1
+	bool "TIM1 DAC 通道 1"
+	---help---
+		保留 TIM1 以触发 DAC1
+
+config STM32F7_TIM1_DAC2
+	bool "TIM1 DAC 通道 2"
+	---help---
+		保留 TIM1 以触发 DAC2
+
+endchoice
+
+config STM32F7_TIM2_DAC
+	bool "TIM2 DAC"
+	default n
+	depends on STM32F7_TIM2 && STM32F7_DAC
+	---help---
+		保留定时器 2 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM2
+		则还可以定义以下内容以指示定时器
+		用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置哪个 DAC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM2 DAC 通道"
+	default STM32F7_TIM2_DAC1
+	depends on STM32F7_TIM2_DAC
+
+config STM32F7_TIM2_DAC1
+	bool "TIM2 DAC 通道 1"
+	---help---
+		保留 TIM2 以触发 DAC1
+
+config STM32F7_TIM2_DAC2
+	bool "TIM2 DAC 通道 2"
+	---help---
+		保留 TIM2 以触发 DAC2
+
+endchoice
+
+config STM32F7_TIM3_DAC
+	bool "TIM3 DAC"
+	default n
+	depends on STM32F7_TIM3 && STM32F7_DAC
+	---help---
+		保留定时器 3 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM3
+		则还可以定义以下内容以指示定时器
+		用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置哪个 DAC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM3 DAC 通道"
+	default STM32F7_TIM3_DAC1
+	depends on STM32F7_TIM3_DAC
+
+config STM32F7_TIM3_DAC1
+	bool "TIM3 DAC 通道 1"
+	---help---
+		保留 TIM3 以触发 DAC1
+
+config STM32F7_TIM3_DAC2
+	bool "TIM3 DAC 通道 2"
+	---help---
+		保留 TIM3 以触发 DAC2
+
+endchoice
+
+config STM32F7_TIM4_DAC
+	bool "TIM4 DAC"
+	default n
+	depends on STM32F7_TIM4 && STM32F7_DAC
+	---help---
+		保留定时器 4 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM4
+		则还可以定义以下内容以指示定时器
+		用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置哪个 DAC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM4 DAC 通道"
+	default STM32F7_TIM4_DAC1
+	depends on STM32F7_TIM4_DAC
+
+config STM32F7_TIM4_DAC1
+	bool "TIM4 DAC 通道 1"
+	---help---
+		保留 TIM4 以触发 DAC1
+
+config STM32F7_TIM4_DAC2
+	bool "TIM4 DAC 通道 2"
+	---help---
+		保留 TIM4 以触发 DAC2
+
+endchoice
+
+config STM32F7_TIM5_DAC
+	bool "TIM5 DAC"
+	default n
+	depends on STM32F7_TIM5 && STM32F7_DAC
+	---help---
+		保留定时器 5 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM5
+		则还可以定义以下内容以指示定时器
+		用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置哪个 DAC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM5 DAC 通道"
+	default STM32F7_TIM5_DAC1
+	depends on STM32F7_TIM5_DAC
+
+config STM32F7_TIM5_DAC1
+	bool "TIM5 DAC 通道 1"
+	---help---
+		保留 TIM5 以触发 DAC1
+
+config STM32F7_TIM5_DAC2
+	bool "TIM5 DAC 通道 2"
+	---help---
+		保留 TIM5 以触发 DAC2
+
+endchoice
+
+config STM32F7_TIM6_DAC
+	bool "TIM6 DAC"
+	default n
+	depends on STM32F7_TIM6 && STM32F7_DAC
+	---help---
+		保留定时器 6 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM6
+		则还可以定义以下内容以指示定时器
+		用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置哪个 DAC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM6 DAC 通道"
+	default STM32F7_TIM6_DAC1
+	depends on STM32F7_TIM6_DAC
+
+config STM32F7_TIM6_DAC1
+	bool "TIM6 DAC 通道 1"
+	---help---
+		保留 TIM6 以触发 DAC1
+
+config STM32F7_TIM6_DAC2
+	bool "TIM6 DAC 通道 2"
+	---help---
+		保留 TIM6 以触发 DAC2
+
+endchoice
+
+config STM32F7_TIM7_DAC
+	bool "TIM7 DAC"
+	default n
+	depends on STM32F7_TIM7 && STM32F7_DAC
+	---help---
+		保留定时器 7 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM7
+		则还可以定义以下内容以指示定时器
+		用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置哪个 DAC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM7 DAC 通道"
+	default STM32F7_TIM7_DAC1
+	depends on STM32F7_TIM7_DAC
+
+config STM32F7_TIM7_DAC1
+	bool "TIM7 DAC 通道 1"
+	---help---
+		保留 TIM7 以触发 DAC1
+
+config STM32F7_TIM7_DAC2
+	bool "TIM7 DAC 通道 2"
+	---help---
+		保留 TIM7 以触发 DAC2
+
+endchoice
+
+config STM32F7_TIM8_DAC
+	bool "TIM8 DAC"
+	default n
+	depends on STM32F7_TIM8 && STM32F7_DAC
+	---help---
+		保留定时器 8 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM8
+		则还可以定义以下内容以指示定时器
+		用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置哪个 DAC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM8 DAC 通道"
+	default STM32F7_TIM8_DAC1
+	depends on STM32F7_TIM8_DAC
+
+config STM32F7_TIM8_DAC1
+	bool "TIM8 DAC 通道 1"
+	---help---
+		保留 TIM8 以触发 DAC1
+
+config STM32F7_TIM8_DAC2
+	bool "TIM8 DAC 通道 2"
+	---help---
+		保留 TIM8 以触发 DAC2
+
+endchoice
+
+config STM32F7_TIM9_DAC
+	bool "TIM9 DAC"
+	default n
+	depends on STM32F7_TIM9 && STM32F7_DAC
+	---help---
+		保留定时器 9 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM9
+		则还可以定义以下内容以指示定时器
+		用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置哪个 DAC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM9 DAC 通道"
+	default STM32F7_TIM9_DAC1
+	depends on STM32F7_TIM9_DAC
+
+config STM32F7_TIM9_DAC1
+	bool "TIM9 DAC 通道 1"
+	---help---
+		保留 TIM9 以触发 DAC1
+
+config STM32F7_TIM9_DAC2
+	bool "TIM9 DAC 通道 2"
+	---help---
+		保留 TIM9 以触发 DAC2
+
+endchoice
+
+config STM32F7_TIM10_DAC
+	bool "TIM10 DAC"
+	default n
+	depends on STM32F7_TIM10 && STM32F7_DAC
+	---help---
+		保留定时器 10 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM10
+		则还可以定义以下内容以指示定时器
+		用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置哪个 DAC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM10 DAC 通道"
+	default STM32F7_TIM10_DAC1
+	depends on STM32F7_TIM10_DAC
+
+config STM32F7_TIM10_DAC1
+	bool "TIM10 DAC 通道 1"
+	---help---
+		保留 TIM10 以触发 DAC1
+
+config STM32F7_TIM10_DAC2
+	bool "TIM10 DAC 通道 2"
+	---help---
+		保留 TIM10 以触发 DAC2
+
+endchoice
+
+config STM32F7_TIM11_DAC
+	bool "TIM11 DAC"
+	default n
+	depends on STM32F7_TIM11 && STM32F7_DAC
+	---help---
+		保留定时器 11 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM11
+		则还可以定义以下内容以指示定时器
+		用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置哪个 DAC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM11 DAC 通道"
+	default STM32F7_TIM11_DAC1
+	depends on STM32F7_TIM11_DAC
+
+config STM32F7_TIM11_DAC1
+	bool "TIM11 DAC 通道 1"
+	---help---
+		保留 TIM11 以触发 DAC1
+
+config STM32F7_TIM11_DAC2
+	bool "TIM11 DAC 通道 2"
+	---help---
+		保留 TIM11 以触发 DAC2
+
+endchoice
+
+config STM32F7_TIM12_DAC
+	bool "TIM12 DAC"
+	default n
+	depends on STM32F7_TIM12 && STM32F7_DAC
+	---help---
+		保留定时器 12 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM12
+		则还可以定义以下内容以指示定时器
+		用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置哪个 DAC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM12 DAC 通道"
+	default STM32F7_TIM12_DAC1
+	depends on STM32F7_TIM12_DAC
+
+config STM32F7_TIM12_DAC1
+	bool "TIM12 DAC 通道 1"
+	---help---
+		保留 TIM12 以触发 DAC1
+
+config STM32F7_TIM12_DAC2
+	bool "TIM12 DAC 通道 2"
+	---help---
+		保留 TIM12 以触发 DAC2
+
+endchoice
+
+config STM32F7_TIM13_DAC
+	bool "TIM13 DAC"
+	default n
+	depends on STM32F7_TIM13 && STM32F7_DAC
+	---help---
+		保留定时器 13 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM13
+		则还可以定义以下内容以指示定时器
+		用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置哪个 DAC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM13 DAC 通道"
+	default STM32F7_TIM13_DAC1
+	depends on STM32F7_TIM13_DAC
+
+config STM32F7_TIM13_DAC1
+	bool "TIM13 DAC 通道 1"
+	---help---
+		保留 TIM13 以触发 DAC1
+
+config STM32F7_TIM13_DAC2
+	bool "TIM13 DAC 通道 2"
+	---help---
+		保留 TIM13 以触发 DAC2
+
+endchoice
+
+config STM32F7_TIM14_DAC
+	bool "TIM14 DAC"
+	default n
+	depends on STM32F7_TIM14 && STM32F7_DAC
+	---help---
+		保留定时器 14 供 DAC 使用
+
+		定时器设备可用于不同的目的。如果定义了 STM32F7_TIM14
+		则还可以定义以下内容以指示定时器
+		用于 DAC 转换。请注意，DAC 使用
+		需要两个定义：不仅需要分配定时器
+		供 DAC 使用，但还需要配置哪个 DAC
+		通道分配给它。
+
+choice
+	prompt "选择 TIM14 DAC 通道"
+	default STM32F7_TIM14_DAC1
+	depends on STM32F7_TIM14_DAC
+
+config STM32F7_TIM14_DAC1
+	bool "TIM14 DAC 通道 1"
+	---help---
+		保留 TIM14 以触发 DAC1
+
+config STM32F7_TIM14_DAC2
+	bool "TIM14 DAC 通道 2"
+	---help---
+		保留 TIM14 以触发 DAC2
+
+endchoice
+
+config STM32F7_TIM1_CAP
+	bool "TIM1 捕获"
+	default n
+	depends on STM32F7_TIM1
+	---help---
+		保留定时器 1 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+config STM32F7_TIM2_CAP
+	bool "TIM2 捕获"
+	default n
+	depends on STM32F7_TIM2
+	---help---
+		保留定时器 2 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+config STM32F7_TIM3_CAP
+	bool "TIM3 捕获"
+	default n
+	depends on STM32F7_TIM3
+	---help---
+		保留定时器 3 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+config STM32F7_TIM4_CAP
+	bool "TIM4 捕获"
+	default n
+	depends on STM32F7_TIM4
+	---help---
+		保留定时器 4 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+config STM32F7_TIM5_CAP
+	bool "TIM5 捕获"
+	default n
+	depends on STM32F7_TIM5
+	---help---
+		保留定时器 5 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+config STM32F7_TIM8_CAP
+	bool "TIM8 捕获"
+	default n
+	depends on STM32F7_TIM8
+	---help---
+		保留定时器 8 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+config STM32F7_TIM9_CAP
+	bool "TIM9 捕获"
+	default n
+	depends on STM32F7_TIM9
+	---help---
+		保留定时器 9 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+config STM32F7_TIM10_CAP
+	bool "TIM10 捕获"
+	default n
+	depends on STM32F7_TIM10
+	---help---
+		保留定时器 10 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+config STM32F7_TIM11_CAP
+	bool "TIM11 捕获"
+	default n
+	depends on STM32F7_TIM11
+	---help---
+		保留定时器 11 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+config STM32F7_TIM12_CAP
+	bool "TIM12 捕获"
+	default n
+	depends on STM32F7_TIM12
+	---help---
+		保留定时器 12 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+config STM32F7_TIM13_CAP
+	bool "TIM13 捕获"
+	default n
+	depends on STM32F7_TIM13
+	---help---
+		保留定时器 13 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+config STM32F7_TIM14_CAP
+	bool "TIM14 捕获"
+	default n
+	depends on STM32F7_TIM14
+	---help---
+		保留定时器 14 供捕获使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		捕获输入。
+
+menu "STM32 TIMx 输出配置"
+
+config STM32F7_TIM1_CH1POL
+	int "TIM1 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH1OUT
+	---help---
+		TIM1 通道 1 输出极性
+
+config STM32F7_TIM1_CH1IDLE
+	int "TIM1 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH1OUT
+	---help---
+		TIM1 通道 1 输出空闲
+
+config STM32F7_TIM1_CH1NPOL
+	int "TIM1 通道 1 互补输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH1NOUT
+	---help---
+		TIM1 通道 1 互补输出极性
+
+config STM32F7_TIM1_CH1NIDLE
+	int "TIM1 通道 1 互补输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH1NOUT
+	---help---
+		TIM1 通道 1 互补输出空闲
+
+config STM32F7_TIM1_CH2POL
+	int "TIM1 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH2OUT
+	---help---
+		TIM1 通道 2 输出极性
+
+config STM32F7_TIM1_CH2IDLE
+	int "TIM1 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH2OUT
+	---help---
+		TIM1 通道 2 输出空闲
+
+config STM32F7_TIM1_CH2NPOL
+	int "TIM1 通道 2 互补输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH2NOUT
+	---help---
+		TIM1 通道 2 互补输出极性
+
+config STM32F7_TIM1_CH2NIDLE
+	int "TIM1 通道 2 互补输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH2NOUT
+	---help---
+		TIM1 通道 2 互补输出空闲
+
+config STM32F7_TIM1_CH3POL
+	int "TIM1 通道 3 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH3OUT
+	---help---
+		TIM1 通道 3 输出极性
+
+config STM32F7_TIM1_CH3IDLE
+	int "TIM1 通道 3 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH3OUT
+	---help---
+		TIM1 通道 3 输出空闲
+
+config STM32F7_TIM1_CH3NPOL
+	int "TIM1 通道 3 互补输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH3NOUT
+	---help---
+		TIM1 通道 3 互补输出极性
+
+config STM32F7_TIM1_CH3NIDLE
+	int "TIM1 通道 3 互补输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH3NOUT
+	---help---
+		TIM1 通道 3 互补输出空闲
+
+config STM32F7_TIM1_CH4POL
+	int "TIM1 通道 4 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH4OUT
+	---help---
+		TIM1 通道 4 输出极性
+
+config STM32F7_TIM1_CH4IDLE
+	int "TIM1 通道 4 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH4OUT
+	---help---
+		TIM1 通道 4 输出空闲
+
+config STM32F7_TIM1_CH5POL
+	int "TIM1 通道 5 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH5OUT
+	---help---
+		TIM1 通道 5 输出极性
+
+config STM32F7_TIM1_CH5IDLE
+	int "TIM1 通道 5 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH5OUT
+	---help---
+		TIM1 通道 5 输出空闲
+
+config STM32F7_TIM1_CH6POL
+	int "TIM1 通道 6 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH6OUT
+	---help---
+		TIM1 通道 6 输出极性
+
+config STM32F7_TIM1_CH6IDLE
+	int "TIM1 通道 6 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM1_CH6OUT
+	---help---
+		TIM1 通道 6 输出空闲
+
+config STM32F7_TIM2_CH1POL
+	int "TIM2 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM2_CH1OUT
+	---help---
+		TIM2 通道 1 输出极性
+
+config STM32F7_TIM2_CH1IDLE
+	int "TIM2 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM2_CH1OUT
+	---help---
+		TIM2 通道 1 输出空闲
+
+config STM32F7_TIM2_CH2POL
+	int "TIM2 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM2_CH2OUT
+	---help---
+		TIM2 通道 2 输出极性
+
+config STM32F7_TIM2_CH2IDLE
+	int "TIM2 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM2_CH2OUT
+	---help---
+		TIM2 通道 2 输出空闲
+
+config STM32F7_TIM2_CH3POL
+	int "TIM2 通道 3 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM2_CH3OUT
+	---help---
+		TIM2 通道 3 输出极性
+
+config STM32F7_TIM2_CH3IDLE
+	int "TIM2 通道 3 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM2_CH3OUT
+	---help---
+		TIM2 通道 3 输出空闲
+
+config STM32F7_TIM2_CH4POL
+	int "TIM2 通道 4 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM2_CH4OUT
+	---help---
+		TIM2 通道 4 输出极性
+
+config STM32F7_TIM2_CH4IDLE
+	int "TIM2 通道 4 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM2_CH4OUT
+	---help---
+		TIM2 通道 4 输出空闲
+
+config STM32F7_TIM3_CH1POL
+	int "TIM3 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM3_CH1OUT
+	---help---
+		TIM3 通道 1 输出极性
+
+config STM32F7_TIM3_CH1IDLE
+	int "TIM3 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM3_CH1OUT
+	---help---
+		TIM3 通道 1 输出空闲
+
+config STM32F7_TIM3_CH2POL
+	int "TIM3 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM3_CH2OUT
+	---help---
+		TIM3 通道 2 输出极性
+
+config STM32F7_TIM3_CH2IDLE
+	int "TIM3 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM3_CH2OUT
+	---help---
+		TIM3 通道 2 输出空闲
+
+config STM32F7_TIM3_CH3POL
+	int "TIM3 通道 3 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM3_CH3OUT
+	---help---
+		TIM3 通道 3 输出极性
+
+config STM32F7_TIM3_CH3IDLE
+	int "TIM3 通道 3 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM3_CH3OUT
+	---help---
+		TIM3 通道 3 输出空闲
+
+config STM32F7_TIM3_CH4POL
+	int "TIM3 通道 4 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM3_CH4OUT
+	---help---
+		TIM3 通道 4 输出极性
+
+config STM32F7_TIM3_CH4IDLE
+	int "TIM3 通道 4 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM3_CH4OUT
+	---help---
+		TIM3 通道 4 输出空闲
+
+config STM32F7_TIM4_CH1POL
+	int "TIM4 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM4_CH1OUT
+	---help---
+		TIM4 通道 1 输出极性
+
+config STM32F7_TIM4_CH1IDLE
+	int "TIM4 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM4_CH1OUT
+	---help---
+		TIM4 通道 1 输出空闲
+
+config STM32F7_TIM4_CH2POL
+	int "TIM4 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM4_CH2OUT
+	---help---
+		TIM4 通道 2 输出极性
+
+config STM32F7_TIM4_CH2IDLE
+	int "TIM4 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM4_CH2OUT
+	---help---
+		TIM4 通道 2 输出空闲
+
+config STM32F7_TIM4_CH3POL
+	int "TIM4 通道 3 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM4_CH3OUT
+	---help---
+		TIM4 通道 3 输出极性
+
+config STM32F7_TIM4_CH3IDLE
+	int "TIM4 通道 3 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM4_CH3OUT
+	---help---
+		TIM4 通道 3 输出空闲
+
+config STM32F7_TIM4_CH4POL
+	int "TIM4 通道 4 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM4_CH4OUT
+	---help---
+		TIM4 通道 4 输出极性
+
+config STM32F7_TIM4_CH4IDLE
+	int "TIM4 通道 4 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM4_CH4OUT
+	---help---
+		TIM4 通道 4 输出空闲
+
+config STM32F7_TIM5_CH1POL
+	int "TIM5 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM5_CH1OUT
+	---help---
+		TIM5 通道 1 输出极性
+
+config STM32F7_TIM5_CH1IDLE
+	int "TIM5 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM5_CH1OUT
+	---help---
+		TIM5 通道 1 输出空闲
+
+config STM32F7_TIM5_CH2POL
+	int "TIM5 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM5_CH2OUT
+	---help---
+		TIM5 通道 2 输出极性
+
+config STM32F7_TIM5_CH2IDLE
+	int "TIM5 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM5_CH2OUT
+	---help---
+		TIM5 通道 2 输出空闲
+
+config STM32F7_TIM5_CH3POL
+	int "TIM5 通道 3 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM5_CH3OUT
+	---help---
+		TIM5 通道 3 输出极性
+
+config STM32F7_TIM5_CH3IDLE
+	int "TIM5 通道 3 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM5_CH3OUT
+	---help---
+		TIM5 通道 3 输出空闲
+
+config STM32F7_TIM5_CH4POL
+	int "TIM5 通道 4 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM5_CH4OUT
+	---help---
+		TIM5 通道 4 输出极性
+
+config STM32F7_TIM5_CH4IDLE
+	int "TIM5 通道 4 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM5_CH4OUT
+	---help---
+		TIM5 通道 4 输出空闲
+
+config STM32F7_TIM8_CH1POL
+	int "TIM8 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH1OUT
+	---help---
+		TIM8 通道 1 输出极性
+
+config STM32F7_TIM8_CH1IDLE
+	int "TIM8 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH1OUT
+	---help---
+		TIM8 通道 1 输出空闲
+
+config STM32F7_TIM8_CH1NPOL
+	int "TIM8 通道 1 互补输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH1NOUT
+	---help---
+		TIM8 通道 1 互补输出极性
+
+config STM32F7_TIM8_CH1NIDLE
+	int "TIM8 通道 1 互补输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH1NOUT
+	---help---
+		TIM8 通道 1 互补输出空闲
+
+config STM32F7_TIM8_CH2POL
+	int "TIM8 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH2OUT
+	---help---
+		TIM8 通道 2 输出极性
+
+config STM32F7_TIM8_CH2IDLE
+	int "TIM8 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH2OUT
+	---help---
+		TIM8 通道 2 输出空闲
+
+config STM32F7_TIM8_CH2NPOL
+	int "TIM8 通道 2 互补输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH2NOUT
+	---help---
+		TIM8 通道 2 互补输出极性
+
+config STM32F7_TIM8_CH2NIDLE
+	int "TIM8 通道 2 互补输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH2NOUT
+	---help---
+		TIM8 通道 2 互补输出空闲
+
+config STM32F7_TIM8_CH3POL
+	int "TIM8 通道 3 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH3OUT
+	---help---
+		TIM8 通道 3 输出极性
+
+config STM32F7_TIM8_CH3IDLE
+	int "TIM8 通道 3 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH3OUT
+	---help---
+		TIM8 通道 3 输出空闲
+
+config STM32F7_TIM8_CH3NPOL
+	int "TIM8 通道 3 互补输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH3NOUT
+	---help---
+		TIM8 通道 3 互补输出极性
+
+config STM32F7_TIM8_CH3NIDLE
+	int "TIM8 通道 3 互补输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH3NOUT
+	---help---
+		TIM8 通道 3 互补输出空闲
+
+config STM32F7_TIM8_CH4POL
+	int "TIM8 通道 4 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH4OUT
+	---help---
+		TIM8 通道 4 输出极性
+
+config STM32F7_TIM8_CH4IDLE
+	int "TIM8 通道 4 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH4OUT
+	---help---
+		TIM8 通道 4 输出空闲
+
+config STM32F7_TIM8_CH5POL
+	int "TIM8 通道 5 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH5OUT
+	---help---
+		TIM8 通道 5 输出极性
+
+config STM32F7_TIM8_CH5IDLE
+	int "TIM8 通道 5 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH5OUT
+	---help---
+		TIM8 通道 5 输出空闲
+
+config STM32F7_TIM8_CH6POL
+	int "TIM8 通道 6 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH6OUT
+	---help---
+		TIM8 通道 6 输出极性
+
+config STM32F7_TIM8_CH6IDLE
+	int "TIM8 通道 6 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM8_CH6OUT
+	---help---
+		TIM8 通道 6 输出空闲
+
+config STM32F7_TIM9_CH1POL
+	int "TIM9 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM9_CH1OUT
+	---help---
+		TIM9 通道 1 输出极性
+
+config STM32F7_TIM9_CH1IDLE
+	int "TIM9 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM9_CH1OUT
+	---help---
+		TIM9 通道 1 输出空闲
+
+config STM32F7_TIM9_CH2POL
+	int "TIM9 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM9_CH2OUT
+	---help---
+		TIM9 通道 2 输出极性
+
+config STM32F7_TIM9_CH2IDLE
+	int "TIM9 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM9_CH2OUT
+	---help---
+		TIM9 通道 2 输出空闲
+
+config STM32F7_TIM10_CH1POL
+	int "TIM10 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM10_CH1OUT
+	---help---
+		TIM10 通道 1 输出极性
+
+config STM32F7_TIM10_CH1IDLE
+	int "TIM10 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM10_CH1OUT
+	---help---
+		TIM10 通道 1 输出空闲
+
+config STM32F7_TIM11_CH1POL
+	int "TIM11 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM11_CH1OUT
+	---help---
+		TIM11 通道 1 输出极性
+
+config STM32F7_TIM11_CH1IDLE
+	int "TIM11 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM11_CH1OUT
+	---help---
+		TIM11 通道 1 输出空闲
+
+config STM32F7_TIM12_CH1POL
+	int "TIM12 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM12_CH1OUT
+	---help---
+		TIM12 通道 1 输出极性
+
+config STM32F7_TIM12_CH1IDLE
+	int "TIM12 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM12_CH1OUT
+	---help---
+		TIM12 通道 1 输出空闲
+
+config STM32F7_TIM12_CH2POL
+	int "TIM12 通道 2 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM12_CH2OUT
+	---help---
+		TIM12 通道 2 输出极性
+
+config STM32F7_TIM12_CH2IDLE
+	int "TIM12 通道 2 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM12_CH2OUT
+	---help---
+		TIM12 通道 2 输出空闲
+
+config STM32F7_TIM13_CH1POL
+	int "TIM13 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM13_CH1OUT
+	---help---
+		TIM13 通道 1 输出极性
+
+config STM32F7_TIM13_CH1IDLE
+	int "TIM13 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM13_CH1OUT
+	---help---
+		TIM13 通道 1 输出空闲
+
+config STM32F7_TIM14_CH1POL
+	int "TIM14 通道 1 输出极性"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM14_CH1OUT
+	---help---
+		TIM14 通道 1 输出极性
+
+config STM32F7_TIM14_CH1IDLE
+	int "TIM14 通道 1 输出空闲"
+	default 0
+	range 0 1
+	depends on STM32F7_TIM14_CH1OUT
+	---help---
+		TIM14 通道 1 输出空闲
+
+endmenu #STM32 TIMx 输出配置
+
+endmenu # 定时器配置
+
+menu "CAN 驱动程序配置"
+	depends on STM32F7_CAN
+
+choice
+	prompt "CAN 字符驱动程序或 SocketCAN 支持"
+	default STM32F7_CAN_CHARDRIVER
+
+config STM32F7_CAN_CHARDRIVER
+	bool "STM32F7 CAN 字符驱动程序支持"
+	select ARCH_HAVE_CAN_ERRORS
+	select CAN
+
+config STM32F7_CAN_SOCKET
+	bool "STM32F7 CAN SocketCAN 支持"
+	select NET_CAN_HAVE_ERRORS
+
+endchoice # CAN 字符驱动程序或 SocketCAN 支持
+
+config STM32F7_CAN1_BAUD
+	int "CAN1 波特率"
+	default 250000
+	depends on STM32F7_CAN1
+	---help---
+		CAN1 波特率。如果定义了 CONFIG_STM32F7_CAN1，则为必需。
+
+config STM32F7_CAN2_BAUD
+	int "CAN2 波特率"
+	default 250000
+	depends on STM32F7_CAN2
+	---help---
+		CAN2 波特率。如果定义了 CONFIG_STM32F7_CAN2，则为必需。
+
+config STM32F7_CAN3_BAUD
+	int "CAN3 波特率"
+	default 250000
+	depends on STM32F7_CAN3
+	---help---
+		CAN2 波特率。如果定义了 CONFIG_STM32F7_CAN2，则为必需。
+
+config STM32F7_CAN_TSEG1
+	int "TSEG1 量子"
+	default 6
+	---help---
+		段 1 中的 CAN 时间量子数。默认：6
+
+config STM32F7_CAN_TSEG2
+	int "TSEG2 量子"
+	default 7
+	---help---
+		段 2 中的 CAN 时间量子数。默认：7
+
+config STM32F7_CAN_REGDEBUG
+	bool "CAN 寄存器级调试"
+	depends on DEBUG_CAN_INFO
+	default n
+	---help---
+		输出详细的寄存器级 CAN 设备调试信息。
+		还需要 CONFIG_DEBUG_CAN_INFO。
+
+endmenu
+
+menu "ADC 配置"
+	depends on STM32F7_ADC
+
+config STM32F7_ADC1_RESOLUTION
+	int "ADC1 分辨率"
+	depends on STM32F7_ADC1
+	default 0
+	range 0 3
+	---help---
+		ADC1 分辨率。0 - 12 位，1 - 10 位，2 - 8 位，3 - 6 位
+
+config STM32F7_ADC2_RESOLUTION
+	int "ADC2 分辨率"
+	depends on STM32F7_ADC2
+	default 0
+	range 0 3
+	---help---
+		ADC2 分辨率。0 - 12 位，1 - 10 位，2 - 8 位，3 - 6 位
+
+config STM32F7_ADC3_RESOLUTION
+	int "ADC3 分辨率"
+	depends on STM32F7_ADC3
+	default 0
+	range 0 3
+	---help---
+		ADC3 分辨率。0 - 12 位，1 - 10 位，2 - 8 位，3 - 6 位
+
+config STM32F7_ADC_MAX_SAMPLES
+	int "可以采样的最大通道数"
+	default 16
+	---help---
+		可以处理而不会超限的最大样本数取决于各种因素。用户有责任正确选择此值。
+		由于接口可用于更新采样时间
+		对于所有支持的设备，用户可以更改默认值
+		在板初始化逻辑中并避免 ADC 超限。
+
+config STM32F7_ADC_NO_STARTUP_CONV
+	bool "打开 ADC 设备时不启动转换"
+	default n
+	---help---
+		打开 ADC 设备时不启动转换。
+
+config STM32F7_ADC_NOIRQ
+	bool "不使用默认 ADC 中断"
+	default n
+	---help---
+		不使用默认 ADC 中断处理程序。
+
+config STM32F7_ADC_LL_OPS
+	bool "ADC 低级操作"
+	default n
+	---help---
+		启用低级 ADC 操作。
+
+config STM32F7_ADC_CHANGE_SAMPLETIME
+	bool "ADC 采样时间配置"
+	default n
+	depends on STM32F7_ADC_LL_OPS
+	---help---
+		启用 ADC 采样时间配置 (SMPRx 寄存器)。
+
+config STM32F7_ADC1_DMA
+	bool "ADC1 DMA"
+	depends on STM32F7_ADC1 && STM32F7_HAVE_ADC1_DMA
+	default n
+	---help---
+		如果选择了 DMA，则可以配置 ADC 以支持
+		DMA 传输，这在读取多个通道时或使用非常高的触发频率时是必要的。
+
+config STM32F7_ADC1_SCAN
+	bool "ADC1 扫描模式"
+	depends on STM32F7_ADC1
+	default STM32F7_ADC1_DMA
+	default n
+
+config STM32F7_ADC1_DMA_CFG
+	int "ADC1 DMA 配置"
+	depends on STM32F7_ADC1_DMA
+	range 0 1
+	default 0
+	---help---
+		0 - ADC1 DMA 在单次模式下，1 - ADC1 DMA 在循环模式下
+
+config STM32F7_ADC1_ANIOC_TRIGGER
+	int "ADC1 软件触发 (ANIOC_TRIGGER) 配置"
+	depends on STM32F7_ADC1
+	range 1 3
+	default 3
+	---help---
+		1 - ANIOC_TRIGGER 仅启动常规转换
+		2 - ANIOC_TRIGGER 仅启动注入转换
+		3 - ANIOC_TRIGGER 启动常规和注入转换
+
+config STM32F7_ADC2_DMA
+	bool "ADC2 DMA"
+	depends on STM32F7_ADC2 && STM32F7_HAVE_ADC2_DMA
+	default n
+	---help---
+		如果选择了 DMA，则可以配置 ADC 以支持
+		DMA 传输，这在读取多个通道时或使用非常高的触发频率时是必要的。
+
+config STM32F7_ADC2_SCAN
+	bool "ADC2 扫描模式"
+	depends on STM32F7_ADC2
+	default STM32F7_ADC2_DMA
+
+config STM32F7_ADC2_DMA_CFG
+	int "ADC2 DMA 配置"
+	depends on STM32F7_ADC2_DMA
+	range 0 1
+	default 0
+	---help---
+		0 - ADC2 DMA 在单次模式下，1 - ADC2 DMA 在循环模式下
+
+config STM32F7_ADC2_ANIOC_TRIGGER
+	int "ADC2 软件触发 (ANIOC_TRIGGER) 配置"
+	depends on STM32F7_ADC2
+	range 1 3
+	default 3
+	---help---
+		1 - ANIOC_TRIGGER 仅启动常规转换
+		2 - ANIOC_TRIGGER 仅启动注入转换
+		3 - ANIOC_TRIGGER 启动常规和注入转换
+
+config STM32F7_ADC3_DMA
+	bool "ADC3 DMA"
+	depends on STM32F7_ADC3 && STM32F7_HAVE_ADC3_DMA
+	default n
+	---help---
+		如果选择了 DMA，则可以配置 ADC 以支持
+		DMA 传输，这在读取多个通道时或使用非常高的触发频率时是必要的。
+
+config STM32F7_ADC3_SCAN
+	bool "ADC3 扫描模式"
+	depends on STM32F7_ADC3
+	default STM32F7_ADC3_DMA
+
+config STM32F7_ADC3_DMA_CFG
+	int "ADC3 DMA 配置"
+	depends on STM32F7_ADC3_DMA
+	range 0 1
+	default 0
+	---help---
+		0 - ADC3 DMA 在单次模式下，1 - ADC3 DMA 在循环模式下
+
+config STM32F7_ADC3_ANIOC_TRIGGER
+	int "ADC3 软件触发 (ANIOC_TRIGGER) 配置"
+	depends on STM32F7_ADC3
+	range 1 3
+	default 3
+	---help---
+		1 - ANIOC_TRIGGER 仅启动常规转换
+		2 - ANIOC_TRIGGER 仅启动注入转换
+		3 - ANIOC_TRIGGER 启动常规和注入转换
+
+config STM32F7_ADC1_INJECTED_CHAN
+	int "ADC1 注入通道"
+	depends on STM32F7_ADC1
+	range 0 4
+	default 0
+	---help---
+		支持 ADC1 注入通道。
+
+config STM32F7_ADC2_INJECTED_CHAN
+	int "ADC2 注入通道"
+	depends on STM32F7_ADC2
+	range 0 4
+	default 0
+	---help---
+		支持 ADC2 注入通道。
+
+config STM32F7_ADC3_INJECTED_CHAN
+	int "ADC3 注入通道"
+	depends on STM32F7_ADC3
+	range 0 4
+	default 0
+	---help---
+		支持 ADC3 注入通道。
+
+config STM32F7_ADC1_EXTSEL
+	bool "ADC1 常规组的外部触发"
+	depends on STM32F7_ADC1 && !STM32F7_HAVE_ADC1_TIMER
+	default n
+	---help---
+		启用 ADC1 的 EXTSEL。
+
+config STM32F7_ADC2_EXTSEL
+	bool "ADC2 常规组的外部触发"
+	depends on STM32F7_ADC2 && !STM32F7_HAVE_ADC2_TIMER
+	default n
+	---help---
+		启用 ADC2 的 EXTSEL。
+
+config STM32F7_ADC3_EXTSEL
+	bool "ADC3 常规组的外部触发"
+	depends on STM32F7_ADC3 && !STM32F7_HAVE_ADC3_TIMER
+	default n
+	---help---
+		启用 ADC3 的 EXTSEL。
+
+config STM32F7_ADC1_JEXTSEL
+	bool "ADC1 注入组的外部触发"
+	depends on STM32F7_ADC1
+	default n
+	---help---
+		启用 ADC1 的 JEXTSEL。
+
+config STM32F7_ADC2_JEXTSEL
+	bool "ADC2 注入组的外部触发"
+	depends on STM32F7_ADC2
+	default n
+	---help---
+		启用 ADC2 的 JEXTSEL。
+
+config STM32F7_ADC3_JEXTSEL
+	bool "ADC3 注入组的外部触发"
+	depends on STM32F7_ADC3
+	default n
+	---help---
+		启用 ADC3 的 JEXTSEL。
+
+endmenu # "ADC 配置"
+
+menu "以太网 MAC 配置"
+	depends on STM32F7_ETHMAC
+
+config STM32F7_PHYADDR
+	int "PHY 地址"
+	default 1
+	---help---
+		板上 PHY 的 5 位地址。默认：1
+
+config STM32F7_PHYINIT
+	bool "特定于板的 PHY 初始化"
+	default n
+	---help---
+		某些板在使用 PHY 之前需要对其进行专门初始化。
+		这可能包括配置 GPIO、重置 PHY 等。如果
+		在配置中定义了 STM32F7_PHYINIT，则板特定逻辑必须
+		提供 stm32_phyinitialize(); STM32 以太网驱动程序将在第一次使用 PHY 之前调用此函数。
+
+config STM32F7_PHY_POLLING
+	bool "通过轮询 PHY 支持网络监控"
+	default n
+	depends on STM32F7_HAVE_PHY_POLLED
+	select ARCH_PHY_POLLED
+	---help---
+		某些板可能没有连接到 PHY 的中断。
+		此选项允许通过轮询
+		PHY 状态来使用网络监视器。
+
+config STM32F7_MII
+	bool "使用 MII 接口"
+	default n
+	---help---
+		支持以太网 MII 接口。
+
+choice
+	prompt "MII 时钟配置"
+	default STM32F7_MII_EXTCLK
+	depends on STM32F7_MII
+
+config STM32F7_MII_MCO1
+	bool "使用 MC01 作为 MII 时钟"
+	---help---
+		使用 MCO1 为 MII 接口提供时钟。
+
+config STM32F7_MII_MCO2
+	bool "使用 MC02 作为 MII 时钟"
+	---help---
+		使用 MCO2 为 MII 接口提供时钟。
+
+config STM32F7_MII_EXTCLK
+	bool "外部 MII 时钟"
+	---help---
+		时钟由外部逻辑提供。
+
+endchoice
+
+config STM32F7_AUTONEG
+	bool "使用自动协商"
+	default y
+	---help---
+		使用 PHY 自动协商确定速度和模式
+
+config STM32F7_ETHFD
+	bool "全双工"
+	default n
+	depends on !STM32F7_AUTONEG
+	---help---
+		如果未定义 STM32F7_AUTONEG，则可以定义此选项以选择全双工
+		模式。默认：半双工
+
+config STM32F7_ETH100MBPS
+	bool "100 Mbps"
+	default n
+	depends on !STM32F7_AUTONEG
+	---help---
+		如果未定义 STM32F7_AUTONEG，则可以定义此选项以选择 100 MBps
+		速度。默认：10 Mbps
+
+config STM32F7_PHYSR
+	int "PHY 状态寄存器地址（十进制）"
+	depends on STM32F7_AUTONEG
+	---help---
+		如果定义了 STM32F7_AUTONEG，则必须提供此选项。PHY 状态寄存器
+		地址可能因 PHY 而异。此配置设置
+		PHY 状态寄存器的地址。
+
+config STM32F7_PHYSR_ALTCONFIG
+	bool "PHY 状态备用位布局"
+	default n
+	depends on STM32F7_AUTONEG
+	---help---
+		不同的 PHY 以不同的方式呈现速度和模式信息。一些
+		将提供单独的速度和模式信息（这是默认设置）。
+		这些 PHY，例如，可能提供 10/100 Mbps 指示和单独的
+		全/半双工指示。此选项选择替代表示
+		其中速度和模式信息组合在一起。这可能意味着，例如，
+		10HD、100HD、10FD 和 100FD 的单独位。
+
+config STM32F7_PHYSR_SPEED
+	hex "PHY 速度掩码"
+	depends on STM32F7_AUTONEG && !STM32F7_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32F7_AUTONEG，则必须提供此选项。这提供了
+		用于隔离 10 或 100MBps 速度指示的位掩码。
+
+config STM32F7_PHYSR_100MBPS
+	hex "PHY 100Mbps 速度值"
+	depends on STM32F7_AUTONEG && !STM32F7_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32F7_AUTONEG，则必须提供此选项。这提供了
+		指示 100MBps 速度的速度位值。
+
+config STM32F7_PHYSR_MODE
+	hex "PHY 模式掩码"
+	depends on STM32F7_AUTONEG && !STM32F7_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32F7_AUTONEG，则必须提供此选项。这提供了
+		用于隔离全双工或半双工模式位的位掩码。
+
+config STM32F7_PHYSR_FULLDUPLEX
+	hex "PHY 全双工模式值"
+	depends on STM32F7_AUTONEG && !STM32F7_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32F7_AUTONEG，则必须提供此选项。这提供了
+		指示全双工模式的模式位值。
+
+config STM32F7_PHYSR_ALTMODE
+	hex "PHY 模式掩码"
+	depends on STM32F7_AUTONEG && STM32F7_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32F7_AUTONEG，则必须提供此选项。这提供了
+		用于隔离速度和全/半双工模式位的位掩码。
+
+config STM32F7_PHYSR_10HD
+	hex "10MBase-T 半双工值"
+	depends on STM32F7_AUTONEG && STM32F7_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32F7_AUTONEG，则必须提供此选项。这是
+		表示 10Mbps、半双工设置的位掩码下的值。
+
+config STM32F7_PHYSR_100HD
+	hex "100Base-T 半双工值"
+	depends on STM32F7_AUTONEG && STM32F7_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32F7_AUTONEG，则必须提供此选项。这是
+		表示 100Mbps、半双工设置的位掩码下的值。
+
+config STM32F7_PHYSR_10FD
+	hex "10Base-T 全双工值"
+	depends on STM32F7_AUTONEG && STM32F7_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32F7_AUTONEG，则必须提供此选项。这是
+		表示 10Mbps、全双工设置的位掩码下的值。
+
+config STM32F7_PHYSR_100FD
+	hex "100Base-T 全双工值"
+	depends on STM32F7_AUTONEG && STM32F7_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 STM32F7_AUTONEG，则必须提供此选项。这是
+		表示 100Mbps、全双工设置的位掩码下的值。
+
+config STM32F7_ETH_PTP
+	bool "精确时间协议 (PTP)"
+	default n
+	---help---
+		精确时间协议 (PTP)。不支持，但在此条件下指示了一些钩子。
+
+config STM32F7_RMII
+	bool
+	default !STM32F7_MII
+
+choice
+	prompt "RMII 时钟配置"
+	default STM32F7_RMII_EXTCLK
+	depends on STM32F7_RMII
+
+config STM32F7_RMII_MCO1
+	bool "使用 MC01 作为 RMII 时钟"
+	---help---
+		使用 MCO1 为 RMII 接口提供时钟。
+
+config STM32F7_RMII_MCO2
+	bool "使用 MC02 作为 RMII 时钟"
+	---help---
+		使用 MCO2 为 RMII 接口提供时钟。
+
+config STM32F7_RMII_EXTCLK
+	bool "外部 RMII 时钟"
+	---help---
+		时钟由外部逻辑提供。
+
+endchoice # RMII 时钟配置
+
+config STM32F7_ETHMAC_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_NET_INFO
+	---help---
+		启用非常低级别的寄存器访问调试。依赖于
+		CONFIG_DEBUG_FEATURES。
+
+endmenu # 以太网 MAC 配置
+
+if STM32F7_LTDC
+
+menu "LTDC 配置"
+
+config STM32F7_LTDC_USE_DSI
+	bool "使用 DSI 作为显示连接"
+	default n
+	depends on STM32F7_DSIHOST
+	---help---
+		如果您的显示器通过 DSI 连接，请选择此选项。
+		如果您的显示器通过数字连接，请取消选择该选项
+		RGB+HSYNC+VSYNC
+
+config STM32F7_LTDC_BACKLIGHT
+	bool "背光支持"
+	default y
+
+config STM32F7_LTDC_DEFBACKLIGHT
+	hex "默认背光级别"
+	default 0xf0
+
+config STM32F7_LTDC_BACKCOLOR
+	hex "背景颜色"
+	default 0x0
+	---help---
+		这是将用作 LTDC 的背景颜色
+		背景层颜色。它是 RGB888 格式值，
+		未修改地写入寄存器 LTDC_BCCR。
+
+config STM32F7_LTDC_DITHER
+	bool "抖动支持"
+	default n
+
+config STM32F7_LTDC_DITHER_RED
+	depends on STM32F7_LTDC_DITHER
+	int "抖动红色宽度"
+	range 0 7
+	default 2
+	---help---
+		这是抖动红色宽度。
+
+config STM32F7_LTDC_DITHER_GREEN
+	depends on STM32F7_LTDC_DITHER
+	int "抖动绿色宽度"
+	range 0 7
+	default 2
+	---help---
+		这是抖动绿色宽度。
+
+config STM32F7_LTDC_DITHER_BLUE
+	depends on STM32F7_LTDC_DITHER
+	int "抖动蓝色宽度"
+	range 0 7
+	default 2
+	---help---
+		这是抖动蓝色宽度。
+
+config STM32F7_LTDC_FB_BASE
+	hex "帧缓冲区内存起始地址"
+	default 0
+	---help---
+		如果您使用 LTDC，则必须提供
+		帧缓冲区的起始地址。此地址通常
+		位于 FMC 的 SRAM 或 SDRAM 内存区域中。
+
+config STM32F7_LTDC_FB_SIZE
+	int "帧缓冲区内存大小（字节）"
+	default 0
+	---help---
+		必须是活动 LTDC 层的整个大小。
+
+config STM32F7_LTDC_L1_CHROMAKEYEN
+	bool "启用图层 1 的色度键支持"
+	default y
+
+config STM32F7_LTDC_L1_CHROMAKEY
+	hex "图层 L1 初始色度键"
+	default 0x00000000
+
+config STM32F7_LTDC_L1_COLOR
+	hex "图层 L1 默认颜色"
+	default 0x00000000
+
+choice
+	prompt "图层 1 颜色格式"
+	default STM32F7_LTDC_L1_RGB565
+
+config STM32F7_LTDC_L1_L8
+	bool "8 bpp L8 (8 位 CLUT)"
+	depends on STM32F7_FB_CMAP
+
+config STM32F7_LTDC_L1_AL44
+	bool "8 bpp AL44 (4 位 alpha + 4 位 CLUT)"
+	depends on STM32F7_FB_CMAP
+
+config STM32F7_LTDC_L1_AL88
+	bool "16 bpp AL88 (8 位 alpha + 8 位 CLUT)"
+	depends on STM32F7_FB_CMAP
+
+config STM32F7_LTDC_L1_RGB565
+	bool "16 bpp RGB 565"
+	depends on !STM32F7_FB_CMAP
+
+config STM32F7_LTDC_L1_ARGB4444
+	bool "16 bpp ARGB 4444"
+	depends on !STM32F7_FB_CMAP
+
+config STM32F7_LTDC_L1_ARGB1555
+	bool "16 bpp ARGB 1555"
+	depends on !STM32F7_FB_CMAP
+
+config STM32F7_LTDC_L1_RGB888
+	bool "24 bpp RGB 888"
+	depends on !STM32F7_FB_CMAP
+
+config STM32F7_LTDC_L1_ARGB8888
+	bool "32 bpp ARGB 8888"
+	depends on !STM32F7_FB_CMAP
+
+endchoice # 图层 1 颜色格式
+
+config STM32F7_LTDC_L2
+	bool "启用图层 2 支持"
+	default y
+
+if STM32F7_LTDC_L2
+
+config STM32F7_LTDC_L2_COLOR
+	hex "图层 L2 默认颜色"
+	default 0x00000000
+
+config STM32F7_LTDC_L2_CHROMAKEYEN
+	bool "启用图层 2 的色度键支持"
+	default y
+
+config STM32F7_LTDC_L2_CHROMAKEY
+	hex "图层 L2 初始色度键"
+	default 0x00000000
+
+choice
+	prompt "图层 2（顶层）颜色格式"
+	default STM32F7_LTDC_L2_RGB565
+
+config STM32F7_LTDC_L2_L8
+	depends on STM32F7_LTDC_L1_L8
+	bool "8 bpp L8 (8 位 CLUT)"
+
+config STM32F7_LTDC_L2_AL44
+	depends on STM32F7_LTDC_L1_AL44
+	bool "8 bpp AL44 (4 位 alpha + 4 位 CLUT)"
+
+config STM32F7_LTDC_L2_AL88
+	depends on STM32F7_LTDC_L1_AL88
+	bool "16 bpp AL88 (8 位 alpha + 8 位 CLUT)"
+
+config STM32F7_LTDC_L2_RGB565
+	depends on STM32F7_LTDC_L1_RGB565
+	bool "16 bpp RGB 565"
+
+config STM32F7_LTDC_L2_ARGB4444
+	depends on STM32F7_LTDC_L1_ARGB4444
+	bool "16 bpp ARGB 4444"
+
+config STM32F7_LTDC_L2_ARGB1555
+	depends on STM32F7_LTDC_L1_ARGB1555
+	bool "16 bpp ARGB 1555"
+
+config STM32F7_LTDC_L2_RGB888
+	depends on STM32F7_LTDC_L1_RGB888
+	bool "24 bpp RGB 888"
+
+config STM32F7_LTDC_L2_ARGB8888
+	depends on STM32F7_LTDC_L1_ARGB8888
+	bool "32 bpp ARGB 8888"
+
+endchoice # 图层 2 颜色格式
+
+endif # STM32F7_LTDC_L2
+
+config STM32F7_FB_CMAP
+	bool "颜色映射支持"
+	default y
+	select FB_CMAP
+	---help---
+		启用颜色映射支持是 ltdc L8 格式所必需的。
+
+config STM32F7_FB_TRANSPARENCY
+	bool "透明颜色映射支持"
+	default y
+	depends on STM32F7_FB_CMAP
+	select FB_TRANSPARENCY
+	---help---
+		启用透明颜色映射支持是 ltdc L8 格式所必需的。
+
+config STM32F7_LTDC_REGDEBUG
+	bool "启用 LTDC 寄存器值调试消息"
+	default n
+	---help---
+		这为 LTDC 相关寄存器值提供了额外的消息。
+		此外，您还必须选择“低级 LCD 调试功能”
+		以启用调试消息。
+
+endmenu
+
+endif # STM32F7_LTDC
+
+if STM32F7_DMA2D
+
+menu "DMA2D 配置"
+
+config STM32F7_DMA2D_NLAYERS
+	int "DMA2D 覆盖层数"
+	default 1
+	range 1 256
+	---help---
+		支持的 DMA2D 层数。
+
+config STM32F7_DMA2D_LAYER_SHARED
+	bool "覆盖层共享内存区域"
+	default n
+	---help---
+		多个覆盖层可以共享同一内存区域。
+		设置整个内存区域（通常是可见屏幕大小的倍数）
+		允许在图像变得可见之前通过 blit 操作进行图像预处理。
+
+config STM32F7_DMA2D_LAYER_PPLINE
+	int "每行像素数"
+	default 1
+	range 1 65535
+	---help---
+		如果您使用 DMA2D，则必须提供每行像素数或
+		覆盖层的宽度。
+
+config STM32F7_DMA2D_FB_BASE
+	hex "帧缓冲区内存起始地址"
+	default 0
+	---help---
+		如果您使用 DMA2D，则必须提供 DMA2D 覆盖层帧缓冲区的起始地址。此地址通常
+		位于 FSMC 的 SRAM 或 SDRAM 内存区域中。
+
+config STM32F7_DMA2D_FB_SIZE
+	int "帧缓冲区内存大小（字节）"
+	default 0
+	---help---
+		必须是所有 DMA2D 覆盖层的整个大小。
+
+menu "支持的像素格式"
+
+config STM32F7_DMA2D_L8
+	depends on STM32F7_FB_CMAP && STM32F7_LTDC_L1_L8
+	bool "8 bpp L8 (8 位 CLUT)"
+	default y
+
+config STM32F7_DMA2D_AL44
+	depends on STM32F7_FB_CMAP && STM32F7_LTDC_L1_AL44
+	bool "8 bpp AL44 (4 位 alpha + 4 位 CLUT)"
+	default y
+
+config STM32F7_DMA2D_AL88
+	depends on STM32F7_FB_CMAP && STM32F7_LTDC_L1_AL88
+	bool "16 bpp AL88 (8 位 alpha + 8 位 CLUT)"
+	default y
+
+config STM32F7_DMA2D_RGB565
+	bool "16 bpp RGB 565"
+	depends on STM32F7_LTDC_L1_RGB565
+	default y
+
+config STM32F7_DMA2D_ARGB4444
+	bool "16 bpp ARGB 4444"
+	depends on STM32F7_LTDC_L1_ARGB4444
+	default y
+
+config STM32F7_DMA2D_ARGB1555
+	bool "16 bpp ARGB 1555"
+	depends on STM32F7_LTDC_L1_ARGB15555
+	default y
+
+config STM32F7_DMA2D_RGB888
+	bool "24 bpp RGB 888"
+	depends on STM32F7_LTDC_L1_RGB888
+	default y
+
+config STM32F7_DMA2D_ARGB8888
+	bool "32 bpp ARGB 8888"
+	depends on STM32F7_LTDC_L1_ARGB8888
+	default y
+
+endmenu
+
+config STM32F7_DMA2D_REGDEBUG
+	bool "DMA2D 寄存器级调试"
+	depends on DEBUG_INFO && DEBUG_LCD
+	default n
+	---help---
+		输出详细的寄存器级 DMA2D 设备调试信息。
+
+endmenu
+endif # STM32F7_DMA2D
+
+menu "QEncoder 驱动程序"
+	depends on SENSORS_QENCODER
+	depends on STM32F7_TIM1 || STM32F7_TIM2 || STM32F7_TIM3 || STM32F7_TIM4 || STM32F7_TIM5 || STM32F7_TIM8
+
+config STM32F7_TIM1_QE
+	bool "TIM1"
+	default n
+	depends on STM32F7_TIM1
+	---help---
+		保留 TIM1 供 QEncoder 使用。
+
+if STM32F7_TIM1_QE
+
+config STM32F7_TIM1_QEPSC
+	int "TIM1 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器会分割记录的编码器脉冲数，
+		以牺牲分辨率为代价限制计数率。
+
+endif
+
+config STM32F7_TIM2_QE
+	bool "TIM2"
+	default n
+	depends on STM32F7_TIM2
+	---help---
+		保留 TIM2 供 QEncoder 使用。
+
+if STM32F7_TIM2_QE
+
+config STM32F7_TIM2_QEPSC
+	int "TIM2 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器会分割记录的编码器脉冲数，
+		以牺牲分辨率为代价限制计数率。
+
+endif
+
+config STM32F7_TIM3_QE
+	bool "TIM3"
+	default n
+	depends on STM32F7_TIM3
+	---help---
+		保留 TIM3 供 QEncoder 使用。
+
+if STM32F7_TIM3_QE
+
+config STM32F7_TIM3_QEPSC
+	int "TIM3 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器会分割记录的编码器脉冲数，
+		以牺牲分辨率为代价限制计数率。
+
+endif
+
+config STM32F7_TIM4_QE
+	bool "TIM4"
+	default n
+	depends on STM32F7_TIM4
+	---help---
+		保留 TIM4 供 QEncoder 使用。
+
+if STM32F7_TIM4_QE
+
+config STM32F7_TIM4_QEPSC
+	int "TIM4 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器会分割记录的编码器脉冲数，
+		以牺牲分辨率为代价限制计数率。
+
+endif
+
+config STM32F7_TIM5_QE
+	bool "TIM5"
+	default n
+	depends on STM32F7_TIM5
+	---help---
+		保留 TIM5 供 QEncoder 使用。
+
+if STM32F7_TIM5_QE
+
+config STM32F7_TIM5_QEPSC
+	int "TIM5 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器会分割记录的编码器脉冲数，
+		以牺牲分辨率为代价限制计数率。
+
+endif
+
+config STM32F7_TIM8_QE
+	bool "TIM8"
+	default n
+	depends on STM32F7_TIM8
+	---help---
+		保留 TIM8 供 QEncoder 使用。
+
+if STM32F7_TIM8_QE
+
+config STM32F7_TIM8_QEPSC
+	int "TIM8 脉冲预分频器"
+	default 1
+	---help---
+		此预分频器会分割记录的编码器脉冲数，
+		以牺牲分辨率为代价限制计数率。
+
+endif
+
+config STM32F7_QENCODER_FILTER
+	bool "启用 STM32 QEncoder 输入过滤"
+	default y
+
+choice
+	depends on STM32F7_QENCODER_FILTER
+	prompt "输入通道采样频率"
+	default STM32F7_QENCODER_SAMPLE_FDTS_4
+
+config STM32F7_QENCODER_SAMPLE_FDTS
+	bool "fDTS"
+
+config STM32F7_QENCODER_SAMPLE_CKINT
+	bool "fCK_INT"
+
+config STM32F7_QENCODER_SAMPLE_FDTS_2
+	bool "fDTS/2"
+
+config STM32F7_QENCODER_SAMPLE_FDTS_4
+	bool "fDTS/4"
+
+config STM32F7_QENCODER_SAMPLE_FDTS_8
+	bool "fDTS/8"
+
+config STM32F7_QENCODER_SAMPLE_FDTS_16
+	bool "fDTS/16"
+
+config STM32F7_QENCODER_SAMPLE_FDTS_32
+	bool "fDTS/32"
+
+endchoice
+
+choice
+	depends on STM32F7_QENCODER_FILTER
+	prompt "输入通道事件计数"
+	default STM32F7_QENCODER_SAMPLE_EVENT_6
+
+config STM32F7_QENCODER_SAMPLE_EVENT_1
+	depends on STM32F7_QENCODER_SAMPLE_FDTS
+	bool "1"
+
+config STM32F7_QENCODER_SAMPLE_EVENT_2
+	depends on STM32F7_QENCODER_SAMPLE_CKINT
+	bool "2"
+
+config STM32F7_QENCODER_SAMPLE_EVENT_4
+	depends on STM32F7_QENCODER_SAMPLE_CKINT
+	bool "4"
+
+config STM32F7_QENCODER_SAMPLE_EVENT_5
+	depends on STM32F7_QENCODER_SAMPLE_FDTS_16 || STM32F7_QENCODER_SAMPLE_FDTS_32
+	bool "5"
+
+config STM32F7_QENCODER_SAMPLE_EVENT_6
+	depends on !STM32F7_QENCODER_SAMPLE_FDTS && !STM32F7_QENCODER_SAMPLE_CKINT
+	bool "6"
+
+config STM32F7_QENCODER_SAMPLE_EVENT_8
+	depends on !STM32F7_QENCODER_SAMPLE_FDTS
+	bool "8"
+
+endchoice
+
+endmenu
+
+menu "SAI 配置"
+	depends on STM32F7_SAI
+
+choice
+	prompt "操作模式"
+	default STM32F7_SAI_DMA
+	---help---
+		选择 SAI 驱动程序应使用的操作模式。
+
+config STM32F7_SAI_POLLING
+	bool "轮询"
+	---help---
+		轮询 SAI 寄存器以获取事件。
+
+config STM32F7_SAI_INTERRUPTS
+	bool "中断"
+	---help---
+		选择启用中断驱动的 SAI 支持。
+
+config STM32F7_SAI_DMA
+	bool "DMA"
+	---help---
+		使用 DMA 提高 SAI 传输性能。
+
+endchoice # 操作模式
+
+choice
+	prompt "启用 SAI1 同步"
+	default STM32F7_SAI1_BOTH_ASYNC
+	depends on STM32F7_SAI1_A && STM32F7_SAI1_B
+	---help---
+		选择 SAI 子块的同步模式
+
+config STM32F7_SAI1_BOTH_ASYNC
+	bool "两者异步"
+
+config STM32F7_SAI1_A_SYNC_WITH_B
+	bool "块 A 与块 B 同步"
+
+config STM32F7_SAI1_B_SYNC_WITH_A
+	bool "块 B 与块 A 同步"
+
+endchoice # SAI1 同步启用
+
+choice
+	prompt "启用 SAI2 同步"
+	default STM32F7_SAI2_BOTH_ASYNC
+	depends on STM32F7_SAI2_A && STM32F7_SAI2_B
+	---help---
+		选择 SAI 子块的同步模式
+
+config STM32F7_SAI2_BOTH_ASYNC
+	bool "两者异步"
+
+config STM32F7_SAI2_A_SYNC_WITH_B
+	bool "块 A 与块 B 同步"
+
+config STM32F7_SAI2_B_SYNC_WITH_A
+	bool "块 B 与块 A 同步"
+
+endchoice # SAI2 同步启用
+
+endmenu
+
+menuconfig STM32F7_FOC
+	bool "STM32 下半部分 FOC 支持"
+	default n
+	select ARCH_IRQPRIO
+	select STM32F7_PWM_MULTICHAN
+	select STM32F7_PWM_LL_OPS
+	select STM32F7_ADC_LL_OPS
+	select STM32F7_ADC_CHANGE_SAMPLETIME
+	select STM32F7_ADC_NO_STARTUP_CONV
+
+if STM32F7_FOC
+
+config STM32F7_FOC_FOC0
+	bool "FOC0 设备（TIM1 用于 PWM 调制）"
+	default n
+	select STM32F7_FOC_USE_TIM1
+	---help---
+		启用支持使用 TIM1 进行 PWM 调制的 FOC0 设备
+
+config STM32F7_FOC_FOC1
+	bool "FOC1 设备（TIM8 用于 PWM 调制）"
+	default n
+	select STM32F7_FOC_USE_TIM8
+	---help---
+		启用支持使用 TIM8 进行 PWM 调制的 FOC1 设备
+
+choice
+	prompt "FOC ADC 触发选择"
+	default STM32F7_FOC_ADC_TRGO
+
+config STM32F7_FOC_ADC_CCR4
+	bool "FOC 使用 CCR4 作为 ADC 触发器"
+	---help---
+		此选项使用软件频率预分频器，并且
+		不适用于 4 相输出。
+
+config STM32F7_FOC_ADC_TRGO
+	bool "FOC 使用 TRGO 作为 ADC 触发器"
+	depends on !STM32F7_FOC_FOC1
+	select STM32F7_PWM_TRGO
+	---help---
+		此选项允许您使用更高的 PWM 频率并适用于 4 相输出。
+		如果启用了 FOC1，则不适用于 ADC IPv1（JEXTSEL 中没有 T8TRGO）。
+
+endchoice # "FOC ADC 触发选择"
+
+if STM32F7_FOC_FOC0
+
+choice
+	prompt "FOC0 设备 ADC 选择"
+	default STM32F7_FOC_FOC0_ADC1
+
+config STM32F7_FOC_FOC0_ADC1
+	bool "FOC0 使用 ADC1"
+	select STM32F7_FOC_USE_ADC1
+
+config STM32F7_FOC_FOC0_ADC2
+	bool "FOC0 使用 ADC2"
+	select STM32F7_FOC_USE_ADC2
+
+config STM32F7_FOC_FOC0_ADC3
+	bool "FOC0 使用 ADC3"
+	select STM32F7_FOC_USE_ADC3
+
+endchoice # "FOC0 设备 ADC 选择"
+
+endif # STM32F7_FOC_FOC0
+
+if STM32F7_FOC_FOC1
+
+choice
+	prompt "FOC1 设备 ADC 选择"
+	default STM32F7_FOC_FOC1_ADC2
+
+config STM32F7_FOC_FOC1_ADC1
+	bool "FOC1 使用 ADC1"
+	select STM32F7_FOC_USE_ADC1
+
+config STM32F7_FOC_FOC1_ADC2
+	bool "FOC1 使用 ADC2"
+	select STM32F7_FOC_USE_ADC2
+
+config STM32F7_FOC_FOC1_ADC3
+	bool "FOC1 使用 ADC3"
+	select STM32F7_FOC_USE_ADC3
+
+endchoice # "FOC0 设备 ADC 选择"
+
+endif # STM32F7_FOC_FOC1
+
+config STM32F7_FOC_HAS_PWM_COMPLEMENTARY
+	bool "FOC PWM 具有互补输出"
+	default n
+	---help---
+		启用 FOC PWM 的互补输出（有时称为 6-PWM 模式）
+
+# 隐藏变量和自动配置
+
+config STM32F7_FOC_USE_TIM1
+	bool
+	default n
+	select STM32F7_TIM1
+	select STM32F7_TIM1_PWM
+	select STM32F7_TIM1_CHANNEL1
+	select STM32F7_TIM1_CHANNEL2
+	select STM32F7_TIM1_CHANNEL3
+	select STM32F7_TIM1_CHANNEL4 if STM32F7_FOC_ADC_CCR4
+	select STM32F7_TIM1_CH1OUT
+	select STM32F7_TIM1_CH2OUT
+	select STM32F7_TIM1_CH3OUT
+	select STM32F7_TIM1_CH4OUT if STM32F7_FOC_ADC_CCR4
+	select STM32F7_TIM1_CH1NOUT if STM32F7_FOC_HAS_PWM_COMPLEMENTARY
+	select STM32F7_TIM1_CH2NOUT if STM32F7_FOC_HAS_PWM_COMPLEMENTARY
+	select STM32F7_TIM1_CH3NOUT if STM32F7_FOC_HAS_PWM_COMPLEMENTARY
+	---help---
+		TIM1 为 FOC 生成 PWM
+
+config STM32F7_FOC_USE_TIM8
+	bool
+	default n
+	select STM32F7_TIM8
+	select STM32F7_TIM8_PWM
+	select STM32F7_TIM8_CHANNEL1
+	select STM32F7_TIM8_CHANNEL2
+	select STM32F7_TIM8_CHANNEL3
+	select STM32F7_TIM8_CHANNEL4 if STM32F7_FOC_ADC_CCR4
+	select STM32F7_TIM8_CH1OUT
+	select STM32F7_TIM8_CH2OUT
+	select STM32F7_TIM8_CH3OUT
+	select STM32F7_TIM8_CH4OUT if STM32F7_FOC_ADC_CCR4
+	select STM32F7_TIM8_CH1NOUT if STM32F7_FOC_HAS_PWM_COMPLEMENTARY
+	select STM32F7_TIM8_CH2NOUT if STM32F7_FOC_HAS_PWM_COMPLEMENTARY
+	select STM32F7_TIM8_CH3NOUT if STM32F7_FOC_HAS_PWM_COMPLEMENTARY
+	---help---
+		TIM8 为 FOC 生成 PWM
+
+config STM32F7_FOC_USE_ADC1
+	bool
+	default n
+	select STM32F7_ADC1
+	select STM32F7_ADC1_SCAN
+	select STM32F7_ADC1_JEXTSEL
+
+config STM32F7_FOC_USE_ADC2
+	bool
+	default n
+	select STM32F7_ADC2
+	select STM32F7_ADC2_SCAN
+	select STM32F7_ADC2_JEXTSEL
+
+config STM32F7_FOC_USE_ADC3
+	bool
+	default n
+	select STM32F7_ADC3
+	select STM32F7_ADC3_SCAN
+	select STM32F7_ADC3_JEXTSEL
+
+endif #STM32F7_FOC
+
+endif # ARCH_CHIP_STM32F7

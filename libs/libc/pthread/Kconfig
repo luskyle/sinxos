@@ -1,0 +1,22 @@
+menu "pthread"
+	depends on !DISABLE_PTHREAD
+
+config PTHREAD_SPINLOCKS
+	bool "启用 pthread 自旋锁"
+	default n
+	depends on SPINLOCK && (BUILD_FLAT || BOARDCTL)
+	select BOARDCTL_SPINLOCK
+	---help---
+		启用 pthread 自旋锁
+
+		自旋锁（Spinlock）是一种特殊的锁机制，当线程尝试获取锁而锁不可用时，线程会进入忙等待（即循环检查锁是否可用），而不是进入睡眠状态。这种机制适用于锁持有时间非常短的场景，因为它避免了线程上下文切换的开销。然而，如果锁持有时间较长，自旋锁可能会导致CPU资源的浪费
+
+config PTHREAD_ATFORK
+	bool "启用 pthread_atfork"
+	default n
+	---help---
+		启用 pthread_atfork.
+
+		pthread_atfork 是一个用于在多线程程序中处理 fork() 调用的函数。它允许注册三个不同阶段的回调函数，这些函数分别在 fork() 调用前后执行，以确保线程安全和资源管理的正确性.
+
+endmenu # pthread support

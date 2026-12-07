@@ -1,0 +1,28 @@
+config NFS
+	bool "NFS 客户端文件系统"
+	default n
+	depends on !DISABLE_MOUNTPOINT && ALLOW_BSD_COMPONENTS
+	select FS_LARGEFILE
+	---help---
+		启用网络文件系统 (NFS) 客户端文件系统
+
+if NFS
+
+config NFS_DONT_BIND_TCP_SOCKET
+	bool
+	default n
+	depends on NET_TCP
+	---help---
+		某些网络驱动程序（例如 GS2200M）不支持为 TCP 客户端套接字绑定本地端口。
+		在这种情况下，此配置禁用绑定该端口。
+
+config NFS_STATISTICS
+	bool "NFS 统计"
+	default n
+	depends on NFS
+	---help---
+		收集 NFS 统计信息的支持。
+		不过没有用户界面来获取这些统计信息，
+		因此只有在添加调试工具或使用调试器时才有意义。
+
+endif

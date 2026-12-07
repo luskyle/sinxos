@@ -1,0 +1,767 @@
+comment "nRF91 配置选项"
+
+# nRF91 系列
+
+choice
+	prompt "nRF91 芯片选择"
+	default ARCH_CHIP_NRF9160
+	depends on ARCH_CHIP_NRF91
+
+config ARCH_CHIP_NRF9160
+	bool "nRF9160"
+
+endchoice # nRF91 芯片选择
+
+# RAM 大小
+
+config NRF91_CPUAPP_MEM_RAM_256
+	bool
+	default y
+
+config NRF91_CPUAPP_MEM_RAM_SIZE
+	hex
+	default 0x040000 if NRF91_CPUAPP_MEM_RAM_256
+
+# FLASH 大小
+
+config NRF91_CPUAPP_MEM_FLASH_1024
+	bool
+	default y
+
+config NRF91_CPUAPP_MEM_FLASH_SIZE
+	hex
+	default 0x100000 if NRF91_CPUAPP_MEM_FLASH_1024
+
+if !ARCH_TRUSTZONE_NONSECURE
+
+config NRF91_ENABLE_APPROTECT
+	bool "启用 nRF91 APPROTECT"
+	default n
+
+config NRF91_UICR_HFXO_WORKAROUND
+	bool "nRF91 enable UICR HFXO workaround"
+	default y
+
+config NRF91_LFXO_ERRATA31_WORKAROUND
+	bool "nRF91 enable LFXO errata 31 workaround"
+	default y
+
+config NRF91_DCDC_ERRATA15_WORKAROUND
+	bool "nRF91 enable DCDC errata 15 workaround"
+	default y
+
+endif # !ARCH_TRUSTZONE_NONSECURE
+
+config NRF91_FICR_NS_WORKAROUND
+	bool "nRF91 access to FICR in non-secure environment"
+	default y
+
+# 外设选择
+
+config NRF91_I2C_MASTER
+	bool
+	default n
+
+config NRF91_SPI_MASTER
+	bool
+	default n
+
+config NRF91_IPC
+	bool
+
+config NRF91_UART
+	bool
+	default n
+
+config NRF91_TIMER
+	bool
+	default n
+
+config NRF91_PWM
+	bool
+	default n
+
+config NRF91_RTC
+	bool
+	default n
+
+config NRF91_SERIAL0
+	bool
+	default n
+
+config NRF91_SERIAL2
+	bool
+	default n
+
+config NRF91_SERIAL3
+	bool
+	default n
+
+config NRF91_SERIAL4
+	bool
+	default n
+
+menu "nRF91 外设选择"
+
+config NRF91_GPIOTE
+	bool "GPIOTE (GPIO 中断)"
+	default n
+
+config NRF91_I2C0_MASTER
+	bool "I2C0 主机"
+	default n
+	select NRF91_I2C_MASTER
+	select NRF91_SERIAL0
+
+config NRF91_I2C1_MASTER
+	bool "I2C1 主机"
+	default n
+	select NRF91_I2C_MASTER
+	select NRF91_SERIAL1
+
+config NRF91_I2C2_MASTER
+	bool "I2C2 主机"
+	default n
+	select NRF91_I2C_MASTER
+	select NRF91_SERIAL2
+
+config NRF91_I2C3_MASTER
+	bool "I2C3 主机"
+	default n
+	select NRF91_I2C_MASTER
+	select NRF91_SERIAL3
+
+config NRF91_SPI0_MASTER
+	bool "SPI0 主机"
+	default n
+	select NRF91_SPI_MASTER
+	select NRF91_SERIAL0
+
+config NRF91_SPI1_MASTER
+	bool "SPI1 主机"
+	default n
+	select NRF91_SPI_MASTER
+	select NRF91_SERIAL1
+
+config NRF91_SPI2_MASTER
+	bool "SPI2 主机"
+	default n
+	select NRF91_SPI_MASTER
+	select NRF91_SERIAL2
+
+config NRF91_SPI3_MASTER
+	bool "SPI3 主机"
+	default n
+	select NRF91_SPI_MASTER
+	select NRF91_SERIAL3
+
+config NRF91_UART0
+	bool "UART0"
+	default n
+	select UART0_SERIALDRIVER
+	select NRF91_UART
+	select NRF91_SERIAL0
+
+config NRF91_UART1
+	bool "UART1"
+	default n
+	select UART1_SERIALDRIVER
+	select NRF91_UART
+	select NRF91_SERIAL1
+
+config NRF91_TIMER0
+	bool "TIMER0"
+	select NRF91_TIMER
+	default n
+
+config NRF91_TIMER1
+	bool "TIMER1"
+	select NRF91_TIMER
+	default n
+
+config NRF91_TIMER2
+	bool "TIMER2"
+	select NRF91_TIMER
+
+config NRF91_PWM0
+	bool "PWM0"
+	select NRF91_PWM
+	default n
+
+config NRF91_PWM1
+	bool "PWM1"
+	select NRF91_PWM
+	default n
+
+config NRF91_PWM2
+	bool "PWM2"
+	select NRF91_PWM
+	default n
+
+config NRF91_SAADC
+	bool "SAADC"
+	default n
+
+config NRF91_RTC0
+	bool "RTC0"
+	select NRF91_RTC
+	default n
+
+config NRF91_RTC1
+	bool "RTC1"
+	select NRF91_RTC
+	default n
+
+endmenu # nRF91 外设选择
+
+menu "SPU 配置"
+
+choice
+	prompt "SPU 配置"
+	default NRF91_SPU_NONE
+	depends on ARCH_TRUSTZONE_SECURE
+
+config NRF91_SPU_CUSTOM
+	bool "自定义 SPU 配置"
+	---help---
+		启用板级特定的 NRF91 SPU 配置。
+
+config NRF91_SPU_NONSECURE
+	bool "非安全 SPU 配置"
+
+config NRF91_SPU_NONE
+	bool "无 SPU 配置"
+
+endchoice # SPU 配置
+
+if NRF91_SPU_NONSECURE
+
+config NRF91_REGULATORS_NS
+	bool "REGULATORS 非安全"
+	default n
+
+config NRF91_POWERCLOCK_NS
+	bool "POWER/CLOCK 非安全"
+	default n
+
+config NRF91_GPIO0_NS
+	bool "GPIO0 非安全"
+	default n
+
+config NRF91_NVMC_NS
+	bool "NVMC 非安全"
+	default n
+
+config NRF91_SERIAL0_NS
+	bool "SERIAL0 非安全"
+	default n
+
+config NRF91_SERIAL1_NS
+	bool "SERIAL1 非安全"
+	default n
+
+config NRF91_SERIAL2_NS
+	bool "SERIAL2 非安全"
+	default n
+
+config NRF91_SERIAL3_NS
+	bool "SERIAL3 非安全"
+	default n
+
+config NRF91_SERIAL4_NS
+	bool "SERIAL4 非安全"
+	default n
+
+config NRF91_TIMER0_NS
+	bool "TIMER0 非安全"
+	default n
+
+config NRF91_TIMER1_NS
+	bool "TIMER1 非安全"
+	default n
+
+config NRF91_TIMER2_NS
+	bool "TIMER2 非安全"
+	default n
+
+config NRF91_RTC0_NS
+	bool "RTC0 非安全"
+	default n
+
+config NRF91_WDT0_NS
+	bool "WDT0 非安全"
+	default n
+
+config NRF91_WDT1_NS
+	bool "WDT1 非安全"
+	default n
+
+config NRF91_RTC0_NS
+	bool "RTC0 非安全"
+	default n
+
+config NRF91_RTC1_NS
+	bool "RTC1 非安全"
+	default n
+
+config NRF91_PWM0_NS
+	bool "PWM0 非安全"
+	default n
+
+config NRF91_PWM1_NS
+	bool "PWM1 非安全"
+	default n
+
+config NRF91_PWM2_NS
+	bool "PWM2 非安全"
+	default n
+
+config NRF91_PWM3_NS
+	bool "PWM3 非安全"
+	default n
+
+config NRF91_IPC_NS
+	bool "IPC 非安全"
+	default n
+
+config NRF91_FLASH_NS_START
+	int "FLASH 非安全区域起始"
+	range 0 32
+	default 0
+
+config NRF91_RAM_NS_START
+	int "RAM 非安全区域起始"
+	range 0 32
+	default 0
+
+endif # NRF91_CONFIG_NONSECURE
+
+endmenu # "SPU 配置"
+
+config NRF91_NONSECURE_RAM_FICR_OFFSET
+	hex
+	default 0x1000
+
+config NRF91_NONSECURE_RAM_FICR
+	bool "支持非安全 FICR 在 RAM 中"
+	default n
+	---help---
+		支持非安全 FICR 在 RAM 中。
+		RAM 的最后一页 4KiB 被保留用于此。
+
+menu "时钟配置"
+
+config NRF91_HFCLK_XTAL
+	bool "启用外部晶体 HFCLK"
+	default n
+	---help---
+		如果板子包含一个外部高频晶体，启用此选项以提供 HFCLK。
+		如果禁用此选项，将使用内部振荡器。
+
+config NRF91_USE_LFCLK
+	bool "启用 LFCLK"
+	default n
+	---help---
+		启用低频时钟。
+
+if NRF91_USE_LFCLK
+
+choice
+	prompt "LFCLK 来源"
+	default NRF91_LFCLK_XTAL
+
+config NRF91_LFCLK_XTAL
+	bool "外部 32.768Khz 晶体"
+
+config NRF91_LFCLK_RC
+	bool "内部 RC 振荡器"
+
+endchoice # LFCLK 来源
+
+endif # NRF91_USE_LFCLK
+
+endmenu # 时钟配置
+
+menu "系统定时器"
+
+config NRF91_SYSTIMER
+	bool
+	default y
+
+choice
+	prompt "系统定时器来源"
+	default NRF91_SYSTIMER_SYSTICK
+	---help---
+		选择哪个硬件资源驱动 ltdos 系统时间
+
+config NRF91_SYSTIMER_SYSTICK
+	bool "SysTick"
+	select TIMER_ARCH
+	select TIMER
+	select ARMV8M_SYSTICK
+	---help---
+		使用 ARM SysTick。它可以用于无滴答和有滴答模式。
+
+		注意：nrf91 的 WFE/WFI 实现与 SysTick 不兼容。
+		这意味着如果选择此选项，WFE/WFI 将不会在空闲循环中使用。
+
+config NRF91_SYSTIMER_RTC
+	bool "RTC"
+	select NRF91_RTC
+	select SCHED_TICKLESS
+	select SCHED_TICKLESS_ALARM
+	select NRF91_USE_LFCLK
+	---help---
+		使用 RTC 定时器以无滴答模式运行。
+
+endchoice # 系统定时器来源
+
+if NRF91_SYSTIMER_RTC
+
+config NRF91_SYSTIMER_RTC_INSTANCE
+	int "RTC 定时器实例"
+	default 0
+	range 0 1
+	---help---
+		选择哪个 RTC 实例用于驱动系统定时器
+
+endif # NRF91_SYSTIMER_RTC
+
+endmenu # 系统定时器
+
+config NRF91_FLASH_PREFETCH
+	bool "启用 FLASH 预取"
+	default y
+	depends on !ARCH_TRUSTZONE_NONSECURE
+	---help---
+		启用 FLASH 预取
+
+config NRF91_PROGMEM
+	bool "FLASH 程序存储器"
+	default n
+	select ARCH_HAVE_PROGMEM
+	---help---
+		启用支持 FLASH 接口，如 include/ltdos/progmem.h 中定义
+
+menu "GPIO 中断配置"
+
+config NRF91_PER_PIN_INTERRUPTS
+	bool "每引脚中断回调"
+	default !DEFAULT_SMALL
+	depends on NRF91_GPIOTE
+	---help---
+		GPIOTE 外设支持有限数量的通道，这些通道可以设置为 EVENT 模式，
+		从而在引脚状态变化时生成中断。
+		GPIO/GPIOTE 外设提供的另一种机制是 PORT 事件。
+		此事件由 GPIO 端口中所有引脚共享的信号生成。
+
+		此选项启用设置每引脚回调的能力，当生成 PORT 事件时，
+		这些回调将从主 GPIOTE ISR 调用。
+		由于这涉及额外的存储以存储每个回调，因此可以禁用此选项以节省空间。
+		在这种情况下，可以直接为整个 PORT 事件设置回调。
+
+endmenu # GPIO 中断配置
+
+menu "PWM 配置"
+
+if NRF91_PWM
+
+config NRF91_PWM_MULTICHAN
+	bool "PWM 多输出通道"
+	default n
+
+if NRF91_PWM_MULTICHAN
+
+if NRF91_PWM0
+
+config NRF91_PWM0_CH0
+	bool "PWM0 通道 0 输出"
+	default n
+	---help---
+		启用通道 0 输出。
+
+config NRF91_PWM0_CH1
+	bool "PWM0 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config NRF91_PWM0_CH2
+	bool "PWM0 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config NRF91_PWM0_CH3
+	bool "PWM0 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # NRF91_PWM0
+
+if NRF91_PWM1
+
+config NRF91_PWM1_CH0
+	bool "PWM1 通道 0 输出"
+	default n
+	---help---
+		启用通道 0 输出。
+
+config NRF91_PWM1_CH1
+	bool "PWM1 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config NRF91_PWM1_CH2
+	bool "PWM1 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config NRF91_PWM1_CH3
+	bool "PWM1 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # NRF91_PWM1
+
+if NRF91_PWM2
+
+config NRF91_PWM2_CH0
+	bool "PWM2 通道 0 输出"
+	default n
+	---help---
+		启用通道 0 输出。
+
+config NRF91_PWM2_CH1
+	bool "PWM2 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config NRF91_PWM2_CH2
+	bool "PWM2 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config NRF91_PWM2_CH3
+	bool "PWM2 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # NRF91_PWM2
+
+endif # !NRF91_PWM_MULTICHAN
+
+if !NRF91_PWM_MULTICHAN
+
+config NRF91_PWM0_CHANNEL
+	int "PWM0 输出通道"
+	depends on NRF91_PWM0
+	default 0
+	range 0 3
+
+config NRF91_PWM1_CHANNEL
+	int "PWM1 输出通道"
+	depends on NRF91_PWM1
+	default 0
+	range 0 3
+
+config NRF91_PWM2_CHANNEL
+	int "PWM2 输出通道"
+	depends on NRF91_PWM2
+	default 0
+	range 0 3
+
+endif # !NRF91_PWM_MULTICHAN
+
+endif # NRF91_PWM
+
+endmenu # PWM 配置
+
+menu "SAADC 配置"
+
+if NRF91_SAADC
+
+choice
+	prompt "SAADC 触发选择"
+	default NRF91_SAADC_TASK
+	---help---
+		选择采样率控制模式
+
+config NRF91_SAADC_TASK
+	bool "SAADC 任务触发"
+
+config NRF91_SAADC_TIMER
+	bool "SAADC 定时器触发"
+
+endchoice # SAADC 触发选择
+
+if NRF91_SAADC_TIMER
+
+config NRF91_SAADC_TIMER_CC
+	int "SAADC 定时器 CC"
+	default 0
+	range 80 2047
+
+endif #NRF91_SAADC_TIMER
+
+config NRF91_SAADC_OVERSAMPLE
+	int "SAADC 过采样"
+	default 0
+	range 0 8
+	---help---
+		SAADC 过采样控制
+
+config NRF91_SAADC_RESOLUTION
+	int "SAADC 分辨率"
+	default 0
+	range 0 3
+	---help---
+		SAADC 分辨率 0 - 8 位，1 - 10 位，2 - 12 位，3 - 14 位
+
+config NRF91_SAADC_CHANNELS
+	int "SAADC 通道"
+	default 8
+	range 0 8
+	---help---
+		SAADC 通道
+
+config NRF91_SAADC_LIMITS
+	bool "启用 SAADC 限制"
+	default n
+	---help---
+		启用 SAADC 限制
+
+endif # NRF91_SAADC
+
+endmenu # SAADC 配置
+
+menu "SPI 配置"
+
+if NRF91_SPI_MASTER
+
+config NRF91_SPI_MASTER_INTERRUPTS
+	bool "SPI 主机中断支持"
+	default n
+
+endif # NRF91_SPI_MASTER
+
+endmenu
+
+menu "I2C 主机配置"
+
+if NRF91_I2C_MASTER
+
+config NRF91_I2C_MASTER_DISABLE_NOSTART
+	bool "禁用 I2C 主机 NOSTART 标志支持"
+	default n
+	---help---
+		为了将两个 i2c 消息组合成一个事务的一部分（NO_STOP-NO_START），
+		nrf91 硬件要求将它们合并为一个传输。
+		这可能会很昂贵，有些设备可以通过多部分传输作为单独的传输来解决。
+		启用此选项需自行承担风险！
+
+config NRF91_I2C_MASTER_COPY_BUF_SIZE
+	int "用于 NOSTART 标志支持的静态缓冲区大小"
+	depends on !NRF91_I2C_MASTER_DISABLE_NOSTART
+	default 4
+	---help---
+		为了将两个 i2c 消息组合成一个事务的一部分（NO_STOP-NO_START），
+		nrf91 硬件要求将它们合并为一个传输。
+		如果事务适合此静态缓冲区，则将使用此缓冲区，否则将回退到 malloc。
+
+endif # NRF91_I2C_MASTER
+
+endmenu
+
+config NRF91_MODEM
+	bool "nRF91 调制解调器"
+	depends on ALLOW_BSDNORDIC_COMPONENTS && ARCH_TRUSTZONE_NONSECURE
+	select ARCH_IRQPRIO
+	select NRF91_IPC
+	select NRF91_USE_LFCLK
+	select MODEM
+	select NETDEV_MODEM_LTE_IOCTL
+	default n
+
+if NRF91_MODEM
+
+config NRF91_MODEM_SHMEM_TX_SIZE
+	hex "调制解调器共享内存 RX 大小"
+	default 0x2000
+
+config NRF91_MODEM_SHMEM_RX_SIZE
+	hex "调制解调器共享内存 RX 大小"
+	default 0x2000
+
+config NRF91_MODEM_SHMEM_TRACE_SIZE
+	hex "调制解调器共享内存 TRACE 大小"
+	default 0
+
+config NRF91_MODEM_SHMEM_SIZE
+	hex "调制解调器共享内存大小"
+	default 0x44e8
+	---help---
+		调制解调器库的共享内存大小必须由用户计算：
+			CONFIG_NRF91_MODEM_SHMEM_SIZE = NRF_MODEM_SHMEM_CTRL_SIZE +
+			CONFIG_NRF91_MODEM_SHMEM_TX_SIZE + CONFIG_NRF91_MODEM_SHMEM_TX_SIZE +
+			CONFIG_NRF91_MODEM_SHMEM_TRACE_SIZE
+
+		其中：
+			NRF_MODEM_SHMEM_CTRL_SIZE 是给定库构建的常量，
+			可以在 nrf_modem/include/nrf_modem.h 文件中找到。
+
+config NRF91_MODEM_LOG
+	bool "带日志的调制解调器"
+	default n
+
+config NRF91_MODEM_AT
+	bool "调制解调器 AT 接口支持"
+	default y
+
+config NRF91_MODEM_LTEM
+	bool "调制解调器 LTE-M 模式支持"
+	default y
+
+config NRF91_MODEM_NBIOT
+	bool "调制解调器 NB-IoT 模式支持"
+	default n
+
+config NRF91_MODEM_GNSS
+	bool "调制解调器 GNSS 支持"
+	depends on SENSORS_GNSS
+	default y
+
+config NRF91_MODEM_PREFERENCE
+	int "调制解调器模式优先级"
+	default 0
+	range 0 4
+	---help---
+		0 - 无优先级。初始系统选择基于历史数据和 USIM
+		1 - LTE-M 优先
+		2 - NB-IoT 优先
+		3 - 网络选择优先级覆盖系统优先级，但 LTE-M 优先
+		4 - 网络选择优先级覆盖系统优先级，但 NB-IoT 优先
+
+		有关详细信息，请参阅 Nordic 的 "nRF9160 AT Commands Command Reference Guid"，
+		第 "5.27 系统模式" 部分
+
+if NRF91_MODEM_GNSS
+
+config NRF91_MODEM_GNSS_BOOST_PRIO
+	bool "调制解调器 GNSS 支持优先级提升"
+	default y
+	---help---
+		启用 GNSS 优先级提升超过 LTE 空闲模式。
+		有关详细信息，请参阅 sdk-nrfxlib/nrf_modem/include/nrf_modem_gnss.h 中
+		nrf_modem_gnss_prio_mode_enable() 文档
+
+endif # NRF91_MODEM_GNSS
+
+endif # NRF91_MODEM

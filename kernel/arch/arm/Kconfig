@@ -1,0 +1,1635 @@
+if ARCH_ARM
+comment "ARM 选项"
+
+choice
+	prompt "ARM 工具链选择"
+	default ARM_TOOLCHAIN_GNU_EABI
+
+config ARM_TOOLCHAIN_IAR
+	bool "IAR ANSI C/C++ 工具链"
+	select CYGWIN_WINTOOL if WINDOWS_CYGWIN
+
+config ARM_TOOLCHAIN_BUILDROOT
+	bool "Buildroot（Cygwin 或 Linux）"
+	depends on !WINDOWS_NATIVE
+	select ARCH_TOOLCHAIN_GCC
+
+config ARM_TOOLCHAIN_BUILDROOT_OABI
+	bool "OABI（对比 EABI）"
+	depends on !WINDOWS_NATIVE
+	select ARCH_TOOLCHAIN_GCC
+	---help---
+		大多数较旧的 Buildroot 工具链是 OABI。
+
+config ARM_TOOLCHAIN_GNU_EABI
+	bool "通用 GNU EABI 工具链"
+	select ARCH_TOOLCHAIN_GCC
+	---help---
+		此选项适用于任何现代 GNU 工具链（GCC 4.5 或更高版本）。
+
+config ARM_TOOLCHAIN_GNU_OABI
+	bool "通用 GNU OABI 工具链"
+	select ARCH_TOOLCHAIN_GCC
+	---help---
+		此选项适用于任何 GNU 工具链。
+
+config ARM_TOOLCHAIN_CLANG
+	bool "LLVM Clang 工具链"
+	depends on !LIBM_TOOLCHAIN
+	select ARCH_TOOLCHAIN_CLANG
+
+config ARM_TOOLCHAIN_ARMCLANG
+	bool "ARM 编译器 Clang 工具链"
+	select ARCH_TOOLCHAIN_CLANG
+
+config ARM_TOOLCHAIN_GHS
+	bool "ARM 编译器 Green Hills Software 工具链"
+	select ARCH_TOOLCHAIN_GHS
+
+endchoice # ARM 工具链选择
+
+choice
+	prompt "ARM MCU 选择"
+	default ARCH_CHIP_STM32
+
+config ARCH_CHIP_A1X
+	bool "全志 A1X"
+	select ARCH_CORTEXA8
+	select ARM_HAVE_NEON
+	select ARCH_HAVE_IRQPRIO
+	select ARCH_HAVE_LOWVECTORS
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_SDRAM
+	depends on BOOT_RUNFROMSDRAM
+	select ARCH_HAVE_ADDRENV
+	select ARCH_NEED_ADDRENV_MAPPING
+	---help---
+		全志 A1X 系列：A10、A10S（A12）、A13（ARM Cortex-A8）。
+
+config ARCH_CHIP_AM335X
+	bool "TI AM335X"
+	select ARCH_CORTEXA8
+	select ARM_HAVE_NEON
+	select ARCH_HAVE_IRQPRIO
+	select ARCH_HAVE_LOWVECTORS
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_SDRAM
+	depends on BOOT_RUNFROMSDRAM
+	select ARCH_HAVE_ADDRENV
+	select ARCH_NEED_ADDRENV_MAPPING
+	---help---
+		TI AM335X 系列：AM3356、AM3357、AM3358、AM3359（ARM Cortex-A8）。
+
+config ARCH_CHIP_FVP_ARMV8R_AARCH32
+	bool "ARM FVP 虚拟平台（ARMv8r AARCH32）"
+	select ARCH_CORTEXR52
+	select ARCH_HAVE_LOWVECTORS
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_IRQPRIO
+	select ARCH_HAVE_HIPRI_INTERRUPT
+	select ARCH_HAVE_FPU
+	---help---
+		ARM FVP 虚拟平台（ARMv8r）。
+
+config ARCH_CHIP_C5471
+	bool "TMS320 C5471"
+	select ARCH_ARM7TDMI
+	select ARCH_HAVE_LOWVECTORS
+	select OTHER_UART_SERIALDRIVER
+	---help---
+		TI TMS320 C5471、A180 或 DA180（ARM7TDMI）。
+
+config ARCH_CHIP_CSK6
+	bool "LISTEANAI CSK6 6001A/6011B/6012"
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_I2CRESET
+	select ARCH_HAVE_HEAPCHECK
+	select ARCH_HAVE_PROGMEM
+	select ARCH_HAVE_SPI_BITORDER
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_TIMEKEEPING
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV8M_HAVE_STACKCHECK
+	select ARCH_HAVE_ADJTIME
+	select ARCH_CORTEXM33
+	---help---
+		LISTEANAI CSK6 架构（ARM Cortex-M33）。
+
+config ARCH_CHIP_DM320
+	bool "TMS320 DM320"
+	select ARCH_ARM926EJS
+	select ARCH_HAVE_LOWVECTORS
+	---help---
+		TI DMS320 DM320（ARM926EJS）。
+
+config ARCH_CHIP_EFM32
+	bool "Energy Micro EFM32"
+	select ARCH_HAVE_SPI_BITORDER
+	select ARCH_HAVE_FETCHADD
+	---help---
+		Energy Micro EFM32 微控制器（ARM Cortex-M）。
+
+config ARCH_CHIP_EOSS3
+	bool "QuickLogic EOS S3"
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_MPU
+	select ARM_HAVE_MPU_UNIFIED
+	select ARCH_HAVE_FPU
+	---help---
+		QuickLogic EOS S3（ARM Cortex-M4）。
+
+config ARCH_CHIP_GD32F4
+	bool "GD32MCU GD32 F4"
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_I2CRESET
+	select ARCH_HAVE_HEAPCHECK
+	select ARCH_HAVE_PROGMEM
+	select ARCH_HAVE_SPI_BITORDER
+	select ARCH_HAVE_TICKLESS
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV7M_HAVE_STACKCHECK
+	---help---
+		GD32MCU GD32 架构（ARM Cortex-M4）。
+
+config ARCH_CHIP_IMX1
+	bool "NXP/Freescale iMX.1"
+	select ARCH_ARM920T
+	select ARCH_HAVE_HEAP2
+	select ARCH_HAVE_LOWVECTORS
+	---help---
+		Freescale iMX.1 架构（ARM920T）。
+
+config ARCH_CHIP_IMX6
+	bool "NXP/Freescale iMX.6"
+	select ARCH_CORTEXA9
+	select ARM_THUMB
+	select ARMV7A_HAVE_L2CC_PL310
+	select ARM_HAVE_NEON
+	select ARCH_HAVE_TRUSTZONE
+	select ARCH_HAVE_LOWVECTORS
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_SDRAM
+	depends on BOOT_RUNFROMSDRAM
+	select ARCH_HAVE_ADDRENV
+	select ARCH_NEED_ADDRENV_MAPPING
+	---help---
+		Freescale iMX.6 架构（Cortex-A9）。
+
+config ARCH_CHIP_IMX9_CORTEX_M
+	bool "NXP iMX.9 Cortex-M7"
+	select ARCH_CORTEXM7
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_RAMFUNCS
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_I2CRESET
+	select ARCH_HAVE_SPI_CS_CONTROL
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV7M_HAVE_STACKCHECK
+	---help---
+		iMX.9 架构（Cortex-M7）。
+
+config ARCH_CHIP_IMXRT
+	bool "NXP/Freescale iMX.RT"
+	select ARCH_CORTEXM7
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_RAMFUNCS
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_I2CRESET
+	select ARCH_HAVE_SPI_CS_CONTROL
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV7M_HAVE_STACKCHECK
+	---help---
+		NXP i.MX RT（ARM Cortex-M7）架构。
+
+config ARCH_CHIP_KINETIS
+	bool "NXP/Freescale Kinetis"
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_MPU
+	select ARM_HAVE_MPU_UNIFIED
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_RAMFUNCS
+	select ARCH_HAVE_I2CRESET
+	---help---
+		Freescale Kinetis 架构（ARM Cortex-M4）。
+
+config ARCH_CHIP_KL
+	bool "NXP/Freescale Kinetis L"
+	select ARCH_CORTEXM0
+	---help---
+		Freescale Kinetis L 架构（ARM Cortex-M0+）。
+
+config ARCH_CHIP_LC823450
+	bool "ON Semiconductor LC823450"
+	select ARCH_CORTEXM3
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_HEAPCHECK
+	select ARCH_HAVE_MULTICPU
+	select ARCH_HAVE_I2CRESET
+	select ARCH_HAVE_CUSTOM_TESTSET
+	---help---
+		ON Semiconductor LC823450 架构（ARM 双核 Cortex-M3）。
+
+config ARCH_CHIP_LM
+	bool "TI/Luminary Stellaris"
+	select ARCH_HAVE_MPU
+	select ARM_HAVE_MPU_UNIFIED
+	---help---
+		TI/Luminary Stellaris LMS3 和 LM4F 架构（ARM Cortex-M3/4）。
+
+config ARCH_CHIP_LPC17XX_40XX
+	bool "NXP LPC17xx/LPC40xx"
+	select ARCH_HAVE_MPU
+	select ARM_HAVE_MPU_UNIFIED
+	select ARCH_HAVE_FETCHADD
+	select ARMV7M_HAVE_STACKCHECK
+	---help---
+		NXP LPC17xx 和 LPC40xx 架构（ARM Cortex-M3/4）。
+
+config ARCH_CHIP_LPC214X
+	bool "NXP LPC214x"
+	select ARCH_ARM7TDMI
+	select ARCH_HAVE_LOWVECTORS
+	---help---
+		NXP LPC2145x 架构（ARM7TDMI）。
+
+config ARCH_CHIP_LPC2378
+	bool "NXP LPC2378"
+	select ARCH_ARM7TDMI
+	select ARCH_HAVE_LOWVECTORS
+	---help---
+		NXP LPC2145x 架构（ARM7TDMI）。
+
+config ARCH_CHIP_LPC31XX
+	bool "NXP LPC31XX"
+	select ARCH_ARM926EJS
+	select ARCH_HAVE_LOWVECTORS
+	---help---
+		NXP LPC31XX 架构（ARM926EJS）。
+
+config ARCH_CHIP_LPC43XX
+	bool "NXP LPC43XX"
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_MPU
+	select ARM_HAVE_MPU_UNIFIED
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_FETCHADD
+	---help---
+		NXP LPC43XX 架构（ARM Cortex-M4）。
+
+config ARCH_CHIP_LPC54XX
+	bool "NXP LPC54XX"
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_MPU
+	select ARM_HAVE_MPU_UNIFIED
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_FETCHADD
+	---help---
+		NXP LPC54XX 架构（ARM Cortex-M4）。
+
+config ARCH_CHIP_MAX326XX
+	bool "Maxim Integrated MAX326XX"
+	select ARCH_HAVE_FETCHADD
+	---help---
+		Maxim Integrated MAX326XX 微控制器（ARM Cortex-M4F）。
+
+config ARCH_CHIP_MOXART
+	bool "MoxART"
+	select ARCH_ARM7TDMI
+	select ARCH_HAVE_RESET
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		MoxART 系列。
+
+config ARCH_CHIP_NRF52
+	bool "Nordic nRF52"
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_TICKLESS
+	select ARMV7M_HAVE_STACKCHECK
+	#select ARCH_HAVE_MPU
+	#select ARM_HAVE_MPU_UNIFIED
+	select ARCH_HAVE_SPI_BITORDER
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_PWM_MULTICHAN
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select ARCH_DMA_NO_FLASH_TRANSFER
+	---help---
+		Nordic nRF52 架构（ARM Cortex-M4）。
+
+config ARCH_CHIP_NRF53
+	bool "Nordic nRF53"
+	select ARCH_CORTEXM33
+	select ARCH_HAVE_PWM_MULTICHAN
+	select ARCH_DMA_NO_FLASH_TRANSFER
+	depends on EXPERIMENTAL
+	---help---
+		Nordic nRF53 架构（ARM 双核 Cortex-M33）。
+
+config ARCH_CHIP_NRF91
+	bool "Nordic nRF91"
+	select ARCH_CORTEXM33
+	select ARCH_HAVE_PWM_MULTICHAN
+	select ARCH_HAVE_TRUSTZONE
+	select ARCH_HAVE_TICKLESS
+	select ARCH_DMA_NO_FLASH_TRANSFER
+	select ARCH_HAVE_FPU
+	depends on EXPERIMENTAL
+	---help---
+		Nordic nRF91 架构（ARM Cortex-M33，集成 LTE-M/NB-IoT 调制解调器和 GNSS）。
+
+config ARCH_CHIP_NUC1XX
+	bool "Nuvoton NUC100/120"
+	select ARCH_CORTEXM0
+	---help---
+		Nuvoton NUC100/120 架构（ARM Cortex-M0）。
+
+config ARCH_CHIP_RP2040
+	bool "Raspberry Pi RP2040"
+	select ARCH_CORTEXM0
+	select ARCH_HAVE_RAMVECTORS
+	select ARCH_HAVE_MULTICPU
+	select ARCH_HAVE_I2CRESET
+	select ARM_HAVE_WFE_SEV
+	select ARCH_HAVE_PWM_MULTICHAN
+	select ARCH_BOARD_COMMON
+	select ARCH_HAVE_CUSTOM_TESTSET
+	---help---
+		Raspberry Pi RP2040 架构（ARM 双核 Cortex-M0+）。
+
+config ARCH_CHIP_RP23XX
+	bool "Raspberry Pi RP23XX"
+	select ARCH_CORTEXM33
+	select ARCH_HAVE_RAMVECTORS
+	select ARCH_HAVE_MULTICPU
+	select ARCH_HAVE_I2CRESET
+	select ARM_HAVE_WFE_SEV
+	select ARCH_HAVE_CUSTOM_TESTSET
+	select ARCH_HAVE_PWM_MULTICHAN
+	select ARCH_BOARD_COMMON
+	---help---
+		Raspberry Pi RP23XX 架构（ARM 双核 Cortex-M33 或 RISC-V）。
+
+config ARCH_CHIP_S32K1XX
+	bool "NXP S32K1XX"
+	select ARCH_HAVE_MPU
+	select ARM_HAVE_MPU_UNIFIED
+	select ARCH_HAVE_RAMFUNCS
+	select ARCH_HAVE_I2CRESET
+	---help---
+		NXP S32K1XX 架构（ARM Cortex-M0+ 和 Cortex-M4F）。
+
+config ARCH_CHIP_S32K3XX
+	bool "NXP S32K3XX"
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_RAMFUNCS
+	select ARM_HAVE_MPU_UNIFIED
+	select ARCH_HAVE_I2CRESET
+	---help---
+		NXP S32K3XX 架构（ARM Cortex-M7）。
+
+config ARCH_CHIP_SAMA5
+	bool "Atmel SAMA5"
+	select ARCH_CORTEXA5
+	select ARCH_HAVE_IRQPRIO
+	select ARCH_HAVE_LOWVECTORS
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_I2CRESET
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_ADDRENV
+	select ARCH_NEED_ADDRENV_MAPPING
+	---help---
+		Atmel SAMA5（ARM Cortex-A5）。
+
+config ARCH_CHIP_SAMD2X
+	bool "Microchip/Atmel SAMD2x"
+	select ARCH_CORTEXM0
+	---help---
+		Microchip（原 Atmel）SAMD2X（ARM Cortex-M0+）。
+
+config ARCH_CHIP_SAML2X
+	bool "Microchip/Atmel SAML2x"
+	select ARCH_CORTEXM0
+	---help---
+		Microchip（原 Atmel）SAML2X（ARM Cortex-M0+）。
+
+config ARCH_CHIP_SAMD5X
+	bool "Microchip SAMD5x"
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_TICKLESS
+	---help---
+		Microchip SAMD5X（ARM Cortex-M4）。
+
+config ARCH_CHIP_SAME5X
+	bool "Microchip SAME5x"
+	select ARCH_CORTEXM4
+	---help---
+		Microchip SAME5x（ARM Cortex-M4）。
+
+config ARCH_CHIP_SAM34
+	bool "Atmel SAM3/SAM4"
+	select ARCH_HAVE_MPU
+	select ARM_HAVE_MPU_UNIFIED
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_RAMFUNCS
+	select ARMV7M_HAVE_STACKCHECK
+	---help---
+		Atmel SAM3（ARM Cortex-M3）和 SAM4（ARM Cortex-M4）架构。
+
+config ARCH_CHIP_SAMV7
+	bool "Atmel SAMV7"
+	select ARCH_CORTEXM7
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_PROGMEM
+	select ARCH_HAVE_RAMFUNCS
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_I2CRESET
+	select ARCH_HAVE_SPI_CS_CONTROL
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV7M_HAVE_STACKCHECK
+	select ARCH_HAVE_ADJTIME
+	---help---
+		Atmel SAMV7（ARM Cortex-M7）架构。
+
+config ARCH_CHIP_SIMPLELINK
+	bool "TI SimpleLink"
+	select ARCH_HAVE_MPU
+	select ARM_HAVE_MPU_UNIFIED
+	select ARCH_HAVE_FETCHADD
+	depends on EXPERIMENTAL
+	---help---
+		TI SimpleLink CCxxx 架构（ARM Cortex-M3 或 M4）。
+
+config ARCH_CHIP_STM32
+	bool "STMicro STM32 F1/F2/F3/F4/G4/L1"
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_I2CRESET
+	select ARCH_HAVE_HEAPCHECK
+	select ARCH_HAVE_PROGMEM
+	select ARCH_HAVE_SPI_BITORDER
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_TIMEKEEPING
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV7M_HAVE_STACKCHECK
+	select ARCH_HAVE_ADJTIME
+	---help---
+		STMicro STM32 架构（ARM Cortex-M3/4）。
+
+config ARCH_CHIP_STM32F0
+	bool "STMicro STM32 F0"
+	select ARCH_CORTEXM0
+	---help---
+		STMicro STM32F0 架构（ARM Cortex-M0）。
+
+config ARCH_CHIP_STM32L0
+	bool "STMicro STM32 L0"
+	select ARCH_CORTEXM0
+	---help---
+		STMicro STM32L0 架构（ARM Cortex-M0）。
+
+config ARCH_CHIP_STM32G0
+	bool "STMicro STM32 G0"
+	select ARCH_CORTEXM0
+	---help---
+		STMicro STM32G0 架构（ARM Cortex-M0）。
+
+config ARCH_CHIP_STM32F7
+	bool "STMicro STM32 F7"
+	select ARCH_CORTEXM7
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_I2CRESET
+	select ARCH_HAVE_HEAPCHECK
+	select ARCH_HAVE_PROGMEM
+	select ARCH_HAVE_SPI_BITORDER
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV7M_HAVE_STACKCHECK
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_TIMEKEEPING
+	---help---
+		STMicro STM32 架构（ARM Cortex-M7）。
+
+config ARCH_CHIP_STM32H7
+	bool "STMicro STM32 H7"
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_I2CRESET
+	select ARCH_HAVE_PROGMEM
+#	select ARCH_HAVE_HEAPCHECK
+	select ARCH_HAVE_SPI_BITORDER
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV7M_HAVE_STACKCHECK
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_TIMEKEEPING
+	---help---
+		STMicro STM32H7 架构（ARM Cortex-M7 或双核 ARM Cortex-M7 Cortex-M4）。
+
+config ARCH_CHIP_STM32L4
+	bool "STMicro STM32 L4"
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_I2CRESET
+	select ARCH_HAVE_HEAPCHECK
+	select ARCH_HAVE_PROGMEM
+	select ARCH_HAVE_SPI_BITORDER
+	select ARCH_HAVE_TICKLESS
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV7M_HAVE_STACKCHECK
+	---help---
+		STMicro STM32 架构（ARM Cortex-M4）。
+
+config ARCH_CHIP_STM32H5
+	bool "STMicro STM32 H5"
+	select ARCH_CORTEXM33
+	select ARCH_HAVE_MPU
+	select ARM_HAVE_DSP
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_HEAPCHECK
+	select ARCH_HAVE_PROGMEM
+	select ARCH_HAVE_SPI_BITORDER
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_TRUSTZONE
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV8M_HAVE_STACKCHECK
+	---help---
+		STMicro STM32 H5 架构（ARM Cortex-M33）。
+
+config ARCH_CHIP_STM32L5
+	bool "STMicro STM32 L5"
+	select ARCH_CORTEXM33
+	select ARCH_HAVE_MPU
+	select ARM_HAVE_DSP
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_HEAPCHECK
+	select ARCH_HAVE_PROGMEM
+	select ARCH_HAVE_SPI_BITORDER
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_TRUSTZONE
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV8M_HAVE_STACKCHECK
+	---help---
+		STMicro STM32 L5 架构（ARM Cortex-M33）。
+
+config ARCH_CHIP_STM32U5
+	bool "STMicro STM32 U5"
+	select ARCH_CORTEXM33
+	select ARCH_HAVE_MPU
+	select ARM_HAVE_DSP
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_HEAPCHECK
+	select ARCH_HAVE_HEAP2
+	select ARCH_HAVE_PROGMEM
+	select ARCH_HAVE_SPI_BITORDER
+	select ARCH_HAVE_TICKLESS
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV8M_HAVE_STACKCHECK
+	select ARCH_HAVE_TRUSTZONE
+	---help---
+		STMicro STM32 U5 架构（ARM Cortex-M33）。
+
+config ARCH_CHIP_STM32WB
+	bool "STMicro STM32 WB"
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_I2CRESET
+	select ARCH_HAVE_HEAPCHECK
+	select ARCH_HAVE_PROGMEM
+	select ARCH_HAVE_SPI_BITORDER
+	select ARCH_HAVE_TICKLESS
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV7M_HAVE_STACKCHECK
+	---help---
+		STMicro STM32WB 架构（ARM Cortex-M4）。
+
+config ARCH_CHIP_STM32WL5
+	bool "STMicro STM32 WL5"
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_I2CRESET
+	select ARCH_HAVE_HEAPCHECK
+	select ARCH_HAVE_PROGMEM
+	select ARCH_HAVE_SPI_BITORDER
+	select ARCH_HAVE_TICKLESS
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV7M_HAVE_STACKCHECK
+	---help---
+		STMicro STM32WL5 架构（双核 CPU ARM Cortex-M4 Cortex-M0）。
+
+config ARCH_CHIP_STR71X
+	bool "STMicro STR71x"
+	select ARCH_ARM7TDMI
+	select ARCH_HAVE_LOWVECTORS
+	---help---
+		STMicro STR71x 架构（ARM7TDMI）。
+
+config ARCH_CHIP_TMS570
+	bool "TI TMS570"
+	select ENDIAN_BIG
+	select ARCH_HAVE_LOWVECTORS
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_RAMFUNCS
+	select ARMV7R_MEMINIT
+	select ARMV7R_HAVE_DECODEFIQ
+	---help---
+		TI TMS570 系列。
+
+config ARCH_CHIP_TIVA
+	bool "TI Tiva"
+	select ARCH_HAVE_MPU
+	select ARM_HAVE_MPU_UNIFIED
+	select ARCH_HAVE_FETCHADD
+	---help---
+		TI Tiva TM4C 架构（ARM Cortex-M4）。
+
+config ARCH_CHIP_XMC4
+	bool "Infineon XMC4xxx"
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_RAMFUNCS
+	select ARCH_HAVE_I2CRESET
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV7M_HAVE_STACKCHECK
+	select ARCH_HAVE_TICKLESS
+	---help---
+		Infineon XMC4xxx（ARM Cortex-M4）架构。
+
+config ARCH_CHIP_MX8MP
+	bool "NXP i.MX8MP"
+	select ARCH_CORTEXM7
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_RAMFUNCS
+	select ARCH_HAVE_I2CRESET
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select ARMV7M_HAVE_STACKCHECK
+	---help---
+		NXP i.MX8MP（ARM Cortex-M7）架构。
+
+config ARCH_CHIP_CXD56XX
+	bool "Sony CXD56xx"
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_MPU
+	select ARM_HAVE_MPU_UNIFIED
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_HEAPCHECK
+	select ARCH_HAVE_MULTICPU
+	select ARCH_HAVE_TEXT_HEAP
+	select ARCH_HAVE_SDIO if MMCSD
+	select ARCH_HAVE_MATH_H
+	select ARCH_HAVE_I2CRESET
+	select ARCH_HAVE_CUSTOM_TESTSET
+	select LIBC_ARCH_ATOMIC if SMP
+	---help---
+		Sony CXD56XX（ARM Cortex-M4）架构。
+
+config ARCH_CHIP_PHY62XX
+	bool "Phyplus PHY62XX BLE"
+	select ARCH_CORTEXM0
+	---help---
+		Phyplus PHY62XX 架构（ARM Cortex-M0）。
+
+config ARCH_CHIP_TLSR82
+	bool "Telink TLSR82XX"
+	select ARCH_ARMV6M
+	select ARCH_HAVE_RESET
+	---help---
+		Telink TLSR82XX 架构（定制的 ARMv6-M）。
+
+config ARCH_CHIP_MPS
+	bool "MPS ARM 系列"
+	---help---
+		MPS 平台（MPS2 MPS3）。
+
+config ARCH_CHIP_QEMU_ARM
+	bool "QEMU 虚拟平台（ARMv7a）"
+	select ARCH_HAVE_POWEROFF
+	select ARCH_HAVE_RESET
+	select ARCH_IDLE_CUSTOM
+	select ARM_HAVE_PSCI
+	select ARM_HAVE_NEON
+	---help---
+		QEMU 虚拟平台（ARMv7a）。
+
+config ARCH_CHIP_GOLDFISH_ARM
+	bool "GOLDFISH 虚拟平台（ARMv7a）"
+	select ARCH_HAVE_POWEROFF
+	select ARCH_HAVE_RESET
+	select ARM_HAVE_PSCI
+	select ARM_HAVE_NEON
+	---help---
+		GOLDFISH 虚拟平台（ARMv7a）。
+
+config ARCH_CHIP_AT32
+	bool "Artery AT32 F4"
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_FETCHADD
+	select ARCH_HAVE_I2CRESET
+	select ARCH_HAVE_HEAPCHECK
+	select ARCH_HAVE_PROGMEM
+	select ARCH_HAVE_SPI_BITORDER
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_TIMEKEEPING
+	select ARM_HAVE_MPU_UNIFIED
+	select ARMV7M_HAVE_STACKCHECK
+	---help---
+		Artery AT32 架构（ARM Cortex-M4）。
+
+config ARCH_CHIP_CXD32XX
+	bool "Sony CXD32xx"
+	select ARCH_CORTEXM4
+	select ARCH_HAVE_FPU
+	select LIBC_ARCH_ATOMIC
+	---help---
+		Sony CXD32XX（ARM Cortex-M4）架构。
+
+config ARCH_CHIP_ARM_CUSTOM
+	bool "自定义 ARM 芯片"
+	select ARCH_CHIP_CUSTOM
+	---help---
+		如果 arch/arm/src/ 下没有芯片目录，请选择此选项。
+
+endchoice # ARM MCU 选择
+
+config ARCH_ARM7TDMI
+	bool
+	default n
+	select ARCH_DCACHE
+	select ARCH_ICACHE
+	---help---
+		Arm7TDMI-S 是一款出色的工作处理器，适用于广泛的应用。传统上用于移动手持设备，现在广泛用于许多非移动应用。
+
+config ARCH_ARM920T
+	bool
+	default n
+	select ARCH_DCACHE
+	select ARCH_ICACHE
+	select ARCH_HAVE_MMU
+	select ARCH_USE_MMU
+	---help---
+		ARM9 处理器系列围绕 ARM9TDMI 处理器构建，并结合了 16 位 Thumb 指令集。ARM9 Thumb 系列包括 ARM920T 和 ARM922T 缓存处理器宏单元：
+
+		- 双 16k 缓存，用于运行 Symbian OS、Palm OS、Linux 和 Windows CE 的应用程序，
+		- 双 8k 缓存，用于运行 Symbian OS、Palm OS、Linux 和 Windows CE 的应用程序。
+
+config ARCH_ARM926EJS
+	bool
+	default n
+	select ARCH_DCACHE
+	select ARCH_ICACHE
+	select ARCH_HAVE_MMU
+	select ARCH_USE_MMU
+	---help---
+		Arm926EJ-S 是支持包括 Linux、WindowsCE 和 Symbian 在内的完整操作系统的入门级处理器。
+
+		ARM9E 处理器系列为微控制器、DSP 和 Java 应用程序提供单处理器解决方案。ARM9E 产品系列是 DSP 增强型 32 位 RISC 处理器，适用于需要 DSP 和微控制器性能混合的应用。该系列包括 ARM926EJ-S、ARM946E-S、ARM966E-S 和 ARM968E-S 处理器宏单元。它们包括信号处理扩展，以使用单周期 32 x 16 乘法累加（MAC）单元增强 16 位定点性能，并实现 16 位 Thumb 指令集。ARM926EJ-S 处理器还包括 ARM Jazelle 技术，可在硬件中直接执行 Java 字节码。
+
+config ARCH_ARM1136J
+	bool
+	default n
+	select ARCH_DCACHE
+	select ARCH_ICACHE
+	select ARCH_HAVE_MMU
+	select ARCH_USE_MMU
+	---help---
+		Arm1136J(F)-S 与 Arm926EJ-S 非常相似，但包括扩展的流水线、基本的 SIMD（单指令多数据）指令，以及改进的频率和性能。
+
+config ARCH_ARM1156T2
+	bool
+	default n
+	select ARCH_DCACHE
+	select ARCH_ICACHE
+	select ARCH_HAVE_MMU
+	select ARCH_USE_MMU
+	---help---
+		Arm1156T2(F)-S 是实时 Classic Arm 系列中性能最高的处理器。
+
+config ARCH_ARM1176JZ
+	bool
+	default n
+	select ARCH_DCACHE
+	select ARCH_ICACHE
+	select ARCH_HAVE_MMU
+	select ARCH_USE_MMU
+	---help---
+		Arm1176JZ(F)-S 是 Classic Arm 系列中性能最高的单核处理器。它还引入了 TrustZone 技术，以实现安全执行，避免恶意代码的影响。
+
+config ARCH_ARMV6M
+	bool
+	default n
+	select ARCH_HAVE_CPUINFO
+
+config ARCH_CORTEXM0
+	bool
+	default n
+	select ARM_THUMB
+	select ARCH_ARMV6M
+	select ARCH_HAVE_IRQPRIO
+	select ARCH_HAVE_IRQTRIGGER
+	select ARCH_HAVE_RAMVECTORS
+	select ARCH_HAVE_RESET
+	select ARCH_HAVE_HARDFAULT_DEBUG
+
+config ARCH_ARMV7M
+	bool
+	default n
+	select ARCH_HAVE_CPUINFO
+	select ARCH_HAVE_DEBUG
+	select ARCH_HAVE_PERF_EVENTS
+
+config ARCH_CORTEXM3
+	bool
+	default n
+	select ARM_THUMB
+	select ARCH_ARMV7M
+	select ARCH_HAVE_IRQPRIO
+	select ARCH_HAVE_IRQTRIGGER
+	select ARCH_HAVE_RAMVECTORS
+	select ARCH_HAVE_HIPRI_INTERRUPT
+	select ARCH_HAVE_RESET
+	select ARCH_HAVE_TESTSET
+	select ARCH_HAVE_HARDFAULT_DEBUG
+	select ARCH_HAVE_MEMFAULT_DEBUG
+	select ARCH_HAVE_BUSFAULT_DEBUG
+	select ARCH_HAVE_USAGEFAULT_DEBUG
+
+config ARCH_CORTEXM4
+	bool
+	default n
+	select ARM_THUMB
+	select ARCH_ARMV7M
+	select ARCH_HAVE_IRQPRIO
+	select ARCH_HAVE_IRQTRIGGER
+	select ARCH_HAVE_RAMVECTORS
+	select ARCH_HAVE_HIPRI_INTERRUPT
+	select ARCH_HAVE_RESET
+	select ARCH_HAVE_TESTSET
+	select ARCH_HAVE_HARDFAULT_DEBUG
+	select ARCH_HAVE_MEMFAULT_DEBUG
+	select ARCH_HAVE_BUSFAULT_DEBUG
+	select ARCH_HAVE_USAGEFAULT_DEBUG
+
+config ARCH_CORTEXM7
+	bool
+	default n
+	select ARM_THUMB
+	select ARCH_ARMV7M
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_IRQPRIO
+	select ARCH_HAVE_IRQTRIGGER
+	select ARCH_HAVE_RAMVECTORS
+	select ARCH_HAVE_HIPRI_INTERRUPT
+	select ARCH_HAVE_RESET
+	select ARCH_HAVE_TESTSET
+	select ARCH_HAVE_HARDFAULT_DEBUG
+	select ARCH_HAVE_MEMFAULT_DEBUG
+	select ARCH_HAVE_BUSFAULT_DEBUG
+	select ARCH_HAVE_USAGEFAULT_DEBUG
+
+config ARCH_ARMV7A
+	bool
+	default n
+	select ARCH_HAVE_CPUINFO
+	select ARCH_HAVE_PERF_EVENTS
+	select ARM_HAVE_WFE_SEV
+
+config ARCH_CORTEXA5
+	bool
+	default n
+	select ARCH_ARMV7A
+	select ARCH_DCACHE
+	select ARCH_ICACHE
+	select ARCH_HAVE_MMU
+	select ARCH_USE_MMU
+	select ARCH_HAVE_TESTSET
+	select ARM_HAVE_MPCORE
+
+config ARCH_CORTEXA7
+	bool
+	default n
+	select ARCH_ARMV7A
+	select ARCH_DCACHE
+	select ARCH_ICACHE
+	select ARCH_HAVE_MMU
+	select ARCH_USE_MMU
+	select ARCH_HAVE_TESTSET
+	select ARCH_HAVE_FPU
+	select ARM_HAVE_MPCORE
+
+config ARCH_CORTEXA8
+	bool
+	default n
+	select ARCH_ARMV7A
+	select ARCH_DCACHE
+	select ARCH_ICACHE
+	select ARCH_HAVE_MMU
+	select ARCH_USE_MMU
+	select ARCH_HAVE_TESTSET
+
+config ARCH_CORTEXA9
+	bool
+	default n
+	select ARCH_ARMV7A
+	select ARCH_DCACHE
+	select ARCH_ICACHE
+	select ARCH_HAVE_MMU
+	select ARCH_USE_MMU
+	select ARCH_HAVE_TESTSET
+	select ARM_HAVE_MPCORE
+
+config ARCH_ARMV7R
+	bool
+	default n
+	select ARCH_HAVE_CPUINFO
+	select ARCH_HAVE_PERF_EVENTS
+
+config ARCH_CORTEXR4
+	bool
+	default n
+	select ARCH_ARMV7R
+	select ARCH_DCACHE
+	select ARCH_ICACHE
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_TESTSET
+
+config ARCH_CORTEXR5
+	bool
+	default n
+	select ARCH_ARMV7R
+	select ARCH_DCACHE
+	select ARCH_ICACHE
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_TESTSET
+
+config ARCH_CORTEXR7
+	bool
+	default n
+	select ARCH_ARMV7R
+	select ARCH_DCACHE
+	select ARCH_ICACHE
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_TESTSET
+
+config ARCH_CORTEXR52
+	bool
+	default n
+	select ARCH_ARMV8R
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_TESTSET
+
+config ARCH_ARMV8M
+	bool
+	default n
+	select ARCH_HAVE_CPUINFO
+	select ARCH_HAVE_DEBUG
+	select ARCH_HAVE_PERF_EVENTS
+
+config ARCH_CORTEXM23
+	bool
+	default n
+	select ARM_THUMB
+	select ARCH_ARMV8M
+	select ARCH_HAVE_IRQPRIO
+	select ARCH_HAVE_IRQTRIGGER
+	select ARCH_HAVE_RAMVECTORS
+	select ARCH_HAVE_HIPRI_INTERRUPT
+	select ARCH_HAVE_RESET
+	select ARCH_HAVE_TESTSET
+	select ARCH_HAVE_HARDFAULT_DEBUG
+
+config ARCH_CORTEXM33
+	bool
+	default n
+	select ARM_THUMB
+	select ARCH_ARMV8M
+	select ARCH_HAVE_IRQPRIO
+	select ARCH_HAVE_IRQTRIGGER
+	select ARCH_HAVE_RAMVECTORS
+	select ARCH_HAVE_HIPRI_INTERRUPT
+	select ARCH_HAVE_RESET
+	select ARCH_HAVE_TESTSET
+	select ARCH_HAVE_HARDFAULT_DEBUG
+	select ARCH_HAVE_MEMFAULT_DEBUG
+	select ARCH_HAVE_BUSFAULT_DEBUG
+	select ARCH_HAVE_USAGEFAULT_DEBUG
+	select ARCH_HAVE_SECUREFAULT_DEBUG if ARCH_TRUSTZONE_SECURE
+
+config ARCH_CORTEXM35P
+	bool
+	default n
+	select ARM_THUMB
+	select ARCH_ARMV8M
+	select ARCH_HAVE_IRQPRIO
+	select ARCH_HAVE_IRQTRIGGER
+	select ARCH_HAVE_RAMVECTORS
+	select ARCH_HAVE_HIPRI_INTERRUPT
+	select ARCH_HAVE_RESET
+	select ARCH_HAVE_TESTSET
+	select ARCH_HAVE_HARDFAULT_DEBUG
+	select ARCH_HAVE_MEMFAULT_DEBUG
+	select ARCH_HAVE_BUSFAULT_DEBUG
+	select ARCH_HAVE_USAGEFAULT_DEBUG
+	select ARCH_HAVE_SECUREFAULT_DEBUG if ARCH_TRUSTZONE_SECURE
+
+config ARCH_CORTEXM55
+	bool
+	default n
+	select ARM_THUMB
+	select ARCH_ARMV8M
+	select ARCH_HAVE_IRQPRIO
+	select ARCH_HAVE_IRQTRIGGER
+	select ARCH_HAVE_RAMVECTORS
+	select ARCH_HAVE_HIPRI_INTERRUPT
+	select ARCH_HAVE_RESET
+	select ARCH_HAVE_TESTSET
+	select ARCH_HAVE_HARDFAULT_DEBUG
+	select ARCH_HAVE_MEMFAULT_DEBUG
+	select ARCH_HAVE_BUSFAULT_DEBUG
+	select ARCH_HAVE_USAGEFAULT_DEBUG
+	select ARCH_HAVE_SECUREFAULT_DEBUG if ARCH_TRUSTZONE_SECURE
+
+config ARCH_CORTEXM85
+	bool
+	default n
+	select ARM_THUMB
+	select ARCH_ARMV8M
+	select ARCH_HAVE_IRQPRIO
+	select ARCH_HAVE_IRQTRIGGER
+	select ARCH_HAVE_RAMVECTORS
+	select ARCH_HAVE_HIPRI_INTERRUPT
+	select ARCH_HAVE_RESET
+	select ARCH_HAVE_TESTSET
+	select ARCH_HAVE_HARDFAULT_DEBUG
+	select ARCH_HAVE_MEMFAULT_DEBUG
+	select ARCH_HAVE_BUSFAULT_DEBUG
+	select ARCH_HAVE_USAGEFAULT_DEBUG
+	select ARCH_HAVE_SECUREFAULT_DEBUG if ARCH_TRUSTZONE_SECURE
+
+config ARCH_ARMV8R
+	bool
+	default n
+	select ARCH_HAVE_CPUINFO
+	select ARCH_HAVE_PERF_EVENTS
+	select ONESHOT
+	select ALARM_ARCH
+
+
+config ARCH_FAMILY
+	string
+	default "arm"		if ARCH_ARM7TDMI || ARCH_ARM920T || ARCH_ARM926EJS || ARCH_ARM1136J || ARCH_ARM1156T2 || ARCH_ARM1176JZ
+	default "armv6-m"	if ARCH_ARMV6M
+	default "armv7-a"	if ARCH_ARMV7A
+	default "armv7-m"	if ARCH_ARMV7M
+	default "armv7-r"	if ARCH_ARMV7R
+	default "armv8-m"	if ARCH_ARMV8M
+	default "armv8-r"	if ARCH_ARMV8R
+
+config ARCH_CHIP
+	string
+	default "a1x"		if ARCH_CHIP_A1X
+	default "am335x"	if ARCH_CHIP_AM335X
+	default "fvp-v8r-aarch32"	if ARCH_CHIP_FVP_ARMV8R_AARCH32
+	default "c5471"		if ARCH_CHIP_C5471
+	default "dm320"		if ARCH_CHIP_DM320
+	default "efm32"		if ARCH_CHIP_EFM32
+	default "eoss3"		if ARCH_CHIP_EOSS3
+	default "gd32f4"	if ARCH_CHIP_GD32F4
+	default "imx1"		if ARCH_CHIP_IMX1
+	default "imx6"		if ARCH_CHIP_IMX6
+	default "imx9"		if ARCH_CHIP_IMX9_CORTEX_M
+	default "imxrt"		if ARCH_CHIP_IMXRT
+	default "kinetis"	if ARCH_CHIP_KINETIS
+	default "kl"		if ARCH_CHIP_KL
+	default "lc823450"	if ARCH_CHIP_LC823450
+	default "tiva"		if ARCH_CHIP_LM || ARCH_CHIP_TIVA || ARCH_CHIP_SIMPLELINK
+	default "lpc17xx_40xx"	if ARCH_CHIP_LPC17XX_40XX
+	default "lpc214x"	if ARCH_CHIP_LPC214X
+	default "lpc2378"	if ARCH_CHIP_LPC2378
+	default "lpc31xx"	if ARCH_CHIP_LPC31XX
+	default "lpc43xx"	if ARCH_CHIP_LPC43XX
+	default "lpc54xx"	if ARCH_CHIP_LPC54XX
+	default "max326xx"	if ARCH_CHIP_MAX326XX
+	default "moxart"	if ARCH_CHIP_MOXART
+	default "nrf52"		if ARCH_CHIP_NRF52
+	default "nrf53"		if ARCH_CHIP_NRF53
+	default "nrf91"		if ARCH_CHIP_NRF91
+	default "nuc1xx"	if ARCH_CHIP_NUC1XX
+	default "rp2040"	if ARCH_CHIP_RP2040
+	default "rp23xx"	if ARCH_CHIP_RP23XX
+	default "s32k1xx"	if ARCH_CHIP_S32K1XX
+	default "s32k3xx"	if ARCH_CHIP_S32K3XX
+	default "sama5"		if ARCH_CHIP_SAMA5
+	default "samd2l2"	if ARCH_CHIP_SAMD2X || ARCH_CHIP_SAML2X
+	default "samd5e5"	if ARCH_CHIP_SAMD5X || ARCH_CHIP_SAME5X
+	default "sam34"		if ARCH_CHIP_SAM34
+	default "samv7"		if ARCH_CHIP_SAMV7
+	default "stm32"		if ARCH_CHIP_STM32
+	default "stm32f0l0g0"	if ARCH_CHIP_STM32F0 || ARCH_CHIP_STM32L0 || ARCH_CHIP_STM32G0
+	default "stm32f7"	if ARCH_CHIP_STM32F7
+	default "stm32h7"	if ARCH_CHIP_STM32H7
+	default "stm32l4"	if ARCH_CHIP_STM32L4
+	default "stm32h5"	if ARCH_CHIP_STM32H5
+	default "stm32l5"	if ARCH_CHIP_STM32L5
+	default "stm32u5"	if ARCH_CHIP_STM32U5
+	default "stm32wb"	if ARCH_CHIP_STM32WB
+	default "stm32wl5"	if ARCH_CHIP_STM32WL5
+	default "str71x"	if ARCH_CHIP_STR71X
+	default "tms570"	if ARCH_CHIP_TMS570
+	default "xmc4"		if ARCH_CHIP_XMC4
+	default "mx8mp"		if ARCH_CHIP_MX8MP
+	default "cxd56xx"	if ARCH_CHIP_CXD56XX
+	default "phy62xx"	if ARCH_CHIP_PHY62XX
+	default "tlsr82"	if ARCH_CHIP_TLSR82
+	default "qemu"		if ARCH_CHIP_QEMU_ARM
+	default "mps"		if ARCH_CHIP_MPS
+	default "goldfish"	if ARCH_CHIP_GOLDFISH_ARM
+	default "at32"		if ARCH_CHIP_AT32
+	default "cxd32xx"	if ARCH_CHIP_CXD32XX
+	default "csk6"		if ARCH_CHIP_CSK6
+
+config ARM_THUMB
+	bool "Thumb 模式"
+	default n
+
+config ARM_HAVE_PSCI
+	bool "ARM PSCI（电源状态协调接口）支持"
+	default n
+	---help---
+		此电源状态协调接口（PSCI）定义了电源管理的标准接口。PCSI 需要在 EL2 或 EL3 级别实现处理固件。该选项可能不适用于没有实现 PCSI 固件接口的 ARM 内核。
+
+config ARM_HAVE_WFE_SEV
+	bool
+	default n
+	---help---
+		使用 WFE 和 SEV 指令进行自旋锁，以减少功耗。
+
+config ARM_HAVE_DPFPU32
+	bool
+	select ARCH_HAVE_DPFPU
+	default n
+	---help---
+		在 VFPv[3|4]-D32 格式中实现的 FPU，支持 32 个双精度浮点寄存器。
+
+config ARM_HAVE_NEON
+	bool
+	default n
+	select ARM_HAVE_DPFPU32
+	---help---
+		决定是否支持 NEON 指令。
+
+config ARM_HAVE_DSP
+	bool
+	default n
+	---help---
+		决定是否支持 DSP 指令。
+
+config ARM_HAVE_MVE
+	bool
+	default n
+	---help---
+		决定是否支持 MVE 指令。
+
+config ARM_HAVE_PACBTI
+	bool
+	default n
+	---help---
+		决定是否支持 PACBTI（指针认证和分支目标识别）扩展。
+
+config ARM_PSCI
+	bool "启用 PSCI"
+	depends on ARM_HAVE_PSCI
+	default n
+	---help---
+		有关详细信息，请参见 ARM_HAVE_PSCI。
+
+config ARM_FPU_ABI_SOFT
+	bool "软浮点 ABI"
+	default n
+	depends on ARCH_HAVE_FPU
+	---help---
+		通过整数寄存器传递浮点值（-mfloat-abi=softfp）。
+
+config ARM_DPFPU32
+	bool "具有 32 个双精度寄存器的 FPU"
+	default y
+	depends on ARCH_DPFPU && ARM_HAVE_DPFPU32
+
+config ARM_NEON
+	bool "高级 SIMD（NEON）扩展"
+	default y
+	depends on ARM_HAVE_NEON && ARM_DPFPU32
+
+config ARM_DSP
+	bool "高级 DSP 扩展"
+	default y
+	depends on ARM_HAVE_DSP
+	---help---
+		启用 DSP 扩展。
+
+config ARM_PACBTI
+	bool "高级 PACBTI 扩展"
+	default y
+	depends on ARM_HAVE_PACBTI
+	---help---
+		启用 PACBTI（指针认证和分支目标识别）扩展。
+
+config ARM_HAVE_MPU_UNIFIED
+	bool
+	default n
+	---help---
+		自动选择以指示 CPU 支持统一的 MPU，用于指令和数据地址。
+
+config ARM_HAVE_MPCORE
+	bool
+	default n
+	---help---
+		决定是否支持 MPCore 扩展。
+
+config ARM_MPU
+	bool "MPU 支持"
+	default n
+	depends on ARCH_HAVE_MPU
+	select ARCH_USE_MPU
+	---help---
+		内置对 ARM Cortex-M3/4/7 内存保护单元（MPU）的支持。请先检查您的芯片规格；并非所有 Cortex-M3/4/7 芯片都支持 MPU。
+
+config ARM_MPU_NREGIONS
+	int "MPU 区域数量"
+	default 16 if ARCH_CORTEXM7
+	default 8 if !ARCH_CORTEXM7
+	depends on ARM_MPU
+	---help---
+		这是 MPU 支持的保护区域数量。
+
+config ARM_MPU_RESET
+	bool "MPU 初始化前复位 MPU"
+	default n
+	depends on ARM_MPU
+	---help---
+		配置 MPU 初始化序列，以在配置 MPU 之前禁用 MPU。
+
+		这可能在具有引导加载程序的系统中需要，该引导加载程序在运行 ltdos 之前已配置 MPU。如果之前的 MPU 配置允许系统执行 MPU 初始化代码，这可能是允许引导所需的全部内容。如果没有，请使用 ARM_MPU_EARLY_RESET。
+
+config ARM_MPU_EARLY_RESET
+	bool "MPU 早期复位"
+	default n
+	depends on ARCH_HAVE_MPU
+	---help---
+		配置早期系统初始化序列，以禁用 MPU。
+
+		这可能在具有引导加载程序的系统中需要，该引导加载程序在运行 ltdos 之前已配置 MPU。如果系统在 bbs 或数据初始化期间或在调用 stm32_mpuinitialize 之前发生故障，这将很有用。
+
+		注意：这可以在未启用 MPU 支持的情况下使用。
+
+config ARM_COREDUMP_REGION
+	bool "添加 coredump 区域"
+	depends on COREDUMP
+	default n
+	---help---
+		添加 coredump 区域，包括 nvic 和 mpu，用于 Cortex-M。
+
+config ARCH_HAVE_LOWVECTORS
+	bool
+
+config ARCH_LOWVECTORS
+	bool "低内存中的向量"
+	default n
+	depends on ARCH_HAVE_LOWVECTORS
+	---help---
+		支持 ARM 向量在低内存中。
+
+config ARCH_ROMPGTABLE
+	bool "ROM 页表"
+	default n
+	depends on ARCH_USE_MMU
+	---help---
+		支持使用（只读）ROM/FLASH 中的页表进行固定内存映射。
+
+config ARCH_HAVE_HARDFAULT_DEBUG
+	bool
+	default n
+
+config DEBUG_HARDFAULT_ALERT
+	bool "硬故障警报调试"
+	default n
+	depends on ARCH_HAVE_HARDFAULT_DEBUG && DEBUG_ALERT
+	---help---
+		在发生硬故障时启用调试警报输出到 SYSLOG。当调试困难的硬故障问题时，此输出有时很有帮助。
+
+config DEBUG_HARDFAULT_INFO
+	bool "硬故障信息输出"
+	default n
+	depends on ARCH_HAVE_HARDFAULT_DEBUG && DEBUG_INFO
+	---help---
+		在发生硬故障时启用信息性警报输出到 SYSLOG。当调试困难的硬故障问题时，此输出有时很有帮助，但在某些情况下可能会超出您的预期。
+
+config ARCH_HAVE_MEMFAULT_DEBUG
+	bool
+	default n
+
+config DEBUG_MEMFAULT
+	bool "详细的内存故障调试"
+	default n
+	depends on ARCH_HAVE_MEMFAULT_DEBUG && DEBUG_ALERT && ARCH_USE_MPU
+	---help---
+		在发生内存故障时启用详细的调试输出。当调试困难的内存故障问题时，此详细输出有时很有帮助，但通常可能超出您的预期。
+
+config ARCH_HAVE_BUSFAULT_DEBUG
+	bool
+	default n
+
+config DEBUG_BUSFAULT
+	bool "详细的总线故障调试"
+	default n
+	depends on ARCH_HAVE_BUSFAULT_DEBUG && DEBUG_ALERT
+	---help---
+		在发生总线故障时启用详细的调试输出。当调试困难的总线故障问题时，此详细输出有时很有帮助，但通常可能超出您的预期。
+
+config ARCH_HAVE_USAGEFAULT_DEBUG
+	bool
+	default n
+
+config DEBUG_USAGEFAULT
+	bool "详细的使用故障调试"
+	default n
+	depends on ARCH_HAVE_USAGEFAULT_DEBUG && DEBUG_ALERT
+	---help---
+		在发生使用故障时启用详细的调试输出。当调试困难的使用故障问题时，此详细输出有时很有帮助，但通常可能超出您的预期。
+
+config ARCH_HAVE_SECUREFAULT_DEBUG
+	bool
+	default n
+
+config DEBUG_SECUREFAULT
+	bool "详细的安全故障调试"
+	default n
+	depends on ARCH_HAVE_SECUREFAULT_DEBUG && DEBUG_ALERT
+	---help---
+		在发生使用故障时启用详细的调试输出。当调试困难的使用故障问题时，此详细输出有时很有帮助，但通常可能超出您的预期。
+
+config ARM_SEMIHOSTING_SYSLOG
+	bool "挂靠 SYSLOG 支持"
+	select SYSLOG_REGISTER
+	---help---
+		启用挂靠 syslog 输出的钩子。
+
+config ARM_SEMIHOSTING_HOSTFS
+	bool "挂靠 HostFS"
+	depends on FS_HOSTFS
+	---help---
+		通过挂靠挂载 HostFS。
+
+		由于挂靠机制的限制，这不支持某些目录操作，如 readdir。
+
+if ARM_SEMIHOSTING_HOSTFS
+
+config ARM_SEMIHOSTING_HOSTFS_CACHE_COHERENCE
+	bool "挂靠 hostfs 中的缓存一致性"
+	depends on ARCH_DCACHE
+	---help---
+		在 bkpt 指令之前和之后刷新和失效缓存。
+
+endif # ARM_SEMIHOSTING_HOSTFS
+
+if SCHED_BACKTRACE
+
+choice
+	prompt "选择 ARM 展开器"
+	default UNWINDER_ARM
+	---help---
+		这决定了将使用哪种方法来展开 ltdos 堆栈跟踪以进行调试。
+
+config UNWINDER_FRAME_POINTER
+	bool "帧指针展开器"
+	select FRAME_POINTER
+	---help---
+		此选项启用帧指针展开器以展开 ltdos 堆栈跟踪。
+
+config UNWINDER_STACK_POINTER
+	bool "堆栈指针展开器"
+	---help---
+		此选项启用堆栈指针展开器以展开 ltdos 堆栈跟踪。
+
+config UNWINDER_ARM
+	bool "ARM EHABI 堆栈展开器"
+	select FRAME_POINTER
+	---help---
+		此选项启用 ltdos 中的堆栈展开支持，使用编译器自动生成的信息。
+		生成的 ltdos 映像稍大，但性能不受影响。目前，此功能仅适用于 EABI 编译器。
+
+endchoice # 选择 ARM 堆栈展开器
+
+endif
+
+if ARCH_ARMV6M
+source "kernel/arch/arm/armv6-m/Kconfig"
+endif
+if ARCH_ARMV7A
+source "kernel/arch/arm/armv7-a/Kconfig"
+endif
+if ARCH_ARMV7M
+source "kernel/arch/arm/armv7-m/Kconfig"
+endif
+if ARCH_ARMV7R
+source "kernel/arch/arm/armv7-r/Kconfig"
+endif
+if ARCH_ARMV8M
+source "kernel/arch/arm/armv8-m/Kconfig"
+endif
+if ARCH_ARMV8R
+source "kernel/arch/arm/armv8-r/Kconfig"
+endif
+if ARCH_ARM7TDMI || ARCH_ARM920T || ARCH_ARM926EJS || ARCH_ARM1136J || ARCH_ARM1156T2 || ARCH_ARM1176JZ
+source "kernel/arch/arm/arm/Kconfig"
+endif
+if ARCH_CHIP_A1X
+source "kernel/arch/arm/a1x/Kconfig"
+endif
+if ARCH_CHIP_AM335X
+source "kernel/arch/arm/am335x/Kconfig"
+endif
+if ARCH_CHIP_FVP_ARMV8R_AARCH32
+source "kernel/arch/arm/fvp-v8r-aarch32/Kconfig"
+endif
+if ARCH_CHIP_C5471
+source "kernel/arch/arm/c5471/Kconfig"
+endif
+if ARCH_CHIP_DM320
+source "kernel/arch/arm/dm320/Kconfig"
+endif
+if ARCH_CHIP_EFM32
+source "kernel/arch/arm/efm32/Kconfig"
+endif
+if ARCH_CHIP_EOSS3
+source "kernel/arch/arm/eoss3/Kconfig"
+endif
+if ARCH_CHIP_GD32F4
+source "kernel/arch/arm/gd32f4/Kconfig"
+endif
+if ARCH_CHIP_IMX1
+source "kernel/arch/arm/imx1/Kconfig"
+endif
+if ARCH_CHIP_IMX6
+source "kernel/arch/arm/imx6/Kconfig"
+endif
+if ARCH_CHIP_IMX9_CORTEX_M
+source "kernel/arch/arm/imx9/Kconfig"
+endif
+if ARCH_CHIP_IMXRT
+source "kernel/arch/arm/imxrt/Kconfig"
+endif
+if ARCH_CHIP_KINETIS
+source "kernel/arch/arm/kinetis/Kconfig"
+endif
+if ARCH_CHIP_KL
+source "kernel/arch/arm/kl/Kconfig"
+endif
+if ARCH_CHIP_LC823450
+source "kernel/arch/arm/lc823450/Kconfig"
+endif
+if ARCH_CHIP_LM || ARCH_CHIP_TIVA || ARCH_CHIP_SIMPLELINK
+source "kernel/arch/arm/tiva/Kconfig"
+endif
+if ARCH_CHIP_LPC17XX_40XX
+source "kernel/arch/arm/lpc17xx_40xx/Kconfig"
+endif
+if ARCH_CHIP_LPC214X
+source "kernel/arch/arm/lpc214x/Kconfig"
+endif
+if ARCH_CHIP_LPC2378
+source "kernel/arch/arm/lpc2378/Kconfig"
+endif
+if ARCH_CHIP_LPC31XX
+source "kernel/arch/arm/lpc31xx/Kconfig"
+endif
+if ARCH_CHIP_LPC43XX
+source "kernel/arch/arm/lpc43xx/Kconfig"
+endif
+if ARCH_CHIP_LPC54XX
+source "kernel/arch/arm/lpc54xx/Kconfig"
+endif
+if ARCH_CHIP_S32K1XX
+source "kernel/arch/arm/s32k1xx/Kconfig"
+endif
+if ARCH_CHIP_S32K3XX
+source "kernel/arch/arm/s32k3xx/Kconfig"
+endif
+if ARCH_CHIP_MAX326XX
+source "kernel/arch/arm/max326xx/Kconfig"
+endif
+if ARCH_CHIP_MOXART
+source "kernel/arch/arm/moxart/Kconfig"
+endif
+if ARCH_CHIP_NRF52
+source "kernel/arch/arm/nrf52/Kconfig"
+endif
+if ARCH_CHIP_NRF53
+source "kernel/arch/arm/nrf53/Kconfig"
+endif
+if ARCH_CHIP_NRF91
+source "kernel/arch/arm/nrf91/Kconfig"
+endif
+if ARCH_CHIP_NUC1XX
+source "kernel/arch/arm/nuc1xx/Kconfig"
+endif
+if ARCH_CHIP_RP2040
+source "kernel/arch/arm/rp2040/Kconfig"
+endif
+if ARCH_CHIP_RP23XX
+source "kernel/arch/arm/rp23xx/Kconfig"
+endif
+if ARCH_CHIP_SAMA5
+source "kernel/arch/arm/sama5/Kconfig"
+endif
+if ARCH_CHIP_SAMD2X || ARCH_CHIP_SAML2X
+source "kernel/arch/arm/samd2l2/Kconfig"
+endif
+if ARCH_CHIP_SAMD5X || ARCH_CHIP_SAME5X
+source "kernel/arch/arm/samd5e5/Kconfig"
+endif
+if ARCH_CHIP_SAM34
+source "kernel/arch/arm/sam34/Kconfig"
+endif
+if ARCH_CHIP_SAMV7
+source "kernel/arch/arm/samv7/Kconfig"
+endif
+if ARCH_CHIP_STM32
+source "kernel/arch/arm/stm32/Kconfig"
+endif
+if ARCH_CHIP_STM32F0 || ARCH_CHIP_STM32L0 || ARCH_CHIP_STM32G0
+source "kernel/arch/arm/stm32f0l0g0/Kconfig"
+endif
+if ARCH_CHIP_STM32F7
+source "kernel/arch/arm/stm32f7/Kconfig"
+endif
+if ARCH_CHIP_STM32H7
+source "kernel/arch/arm/stm32h7/Kconfig"
+endif
+if ARCH_CHIP_STM32L4
+source "kernel/arch/arm/stm32l4/Kconfig"
+endif
+if ARCH_CHIP_STM32H5
+source "kernel/arch/arm/stm32h5/Kconfig"
+endif
+if ARCH_CHIP_STM32L5
+source "kernel/arch/arm/stm32l5/Kconfig"
+endif
+if ARCH_CHIP_STM32U5
+source "kernel/arch/arm/stm32u5/Kconfig"
+endif
+if ARCH_CHIP_STM32WB
+source "kernel/arch/arm/stm32wb/Kconfig"
+endif
+if ARCH_CHIP_STM32WL5
+source "kernel/arch/arm/stm32wl5/Kconfig"
+endif
+if ARCH_CHIP_STR71X
+source "kernel/arch/arm/str71x/Kconfig"
+endif
+if ARCH_CHIP_TMS570
+source "kernel/arch/arm/tms570/Kconfig"
+endif
+if ARCH_CHIP_XMC4
+source "kernel/arch/arm/xmc4/Kconfig"
+endif
+if ARCH_CHIP_MX8MP
+source "kernel/arch/arm/mx8mp/Kconfig"
+endif
+if ARCH_CHIP_PHY62XX
+source "kernel/arch/arm/phy62xx/Kconfig"
+endif
+if ARCH_CHIP_CXD56XX
+source "kernel/arch/arm/cxd56xx/Kconfig"
+endif
+if ARCH_CHIP_TLSR82
+source "kernel/arch/arm/tlsr82/Kconfig"
+endif
+if ARCH_CHIP_QEMU_ARM
+source "kernel/arch/arm/qemu/Kconfig"
+endif
+if ARCH_CHIP_MPS
+source "kernel/arch/arm/mps/Kconfig"
+endif
+if ARCH_CHIP_GOLDFISH_ARM
+source "kernel/arch/arm/goldfish/Kconfig"
+endif
+if ARCH_CHIP_AT32
+source "kernel/arch/arm/at32/Kconfig"
+endif
+if ARCH_CHIP_CXD32XX
+source "kernel/arch/arm/cxd32xx/Kconfig"
+endif
+endif # ARCH_ARM

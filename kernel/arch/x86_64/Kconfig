@@ -1,0 +1,177 @@
+if ARCH_X86_64
+
+config ARCH
+	string
+	default "x86_64"
+
+choice
+	prompt "x86_64 架构选择"
+	default ARCH_INTEL64
+
+config ARCH_INTEL64
+	bool "英特尔"
+	select ARCH_HAVE_MMU
+	select ARCH_USE_MMU
+	select ARCH_HAVE_ADDRENV
+	select ARCH_NEED_ADDRENV_MAPPING
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_STACKCHECK
+	select ARCH_HAVE_RNG
+	select ARCH_HAVE_RESET
+	select ARCH_HAVE_MMX
+	select ARCH_HAVE_SSE
+	select ARCH_HAVE_SSE2
+	select ARCH_HAVE_SSE3
+	select ARCH_HAVE_SSSE3
+	select ARCH_HAVE_SSE41
+	select ARCH_HAVE_SSE42
+	select ARCH_HAVE_SSE4A
+	select ARCH_HAVE_FMA if ARCH_X86_64_HAVE_XSAVE
+	select ARCH_HAVE_AVX if ARCH_X86_64_HAVE_XSAVE
+	select ARCH_HAVE_AVX512 if ARCH_X86_64_HAVE_XSAVE
+	select ARCH_ICACHE
+	select ARCH_DCACHE
+	select ARCH_HAVE_IRQTRIGGER
+	---help---
+		英特尔 x86_64 架构
+
+# config ARCH_CHIP_X86_64_CUSTOM
+# 	bool "自定义 x86_64 芯片"
+# 	select ARCH_CHIP_CUSTOM
+# 	default n
+# 	---help---
+# 		如果 arch/x86_64/ 下没有芯片目录，请选择此选项。
+
+endchoice
+
+if SCHED_BACKTRACE
+choice
+	prompt "选择 x86_64 栈回溯器"
+	default X86_64_UNWINDER_FRAME_POINTER
+	---help---
+		这决定了用于调试 ltdos 栈回溯的方式。
+
+config X86_64_UNWINDER_FRAME_POINTER
+	bool "帧指针栈回溯器"
+	select FRAME_POINTER
+	---help---
+		此选项启用帧指针栈回溯器，用于执行 ltdos 栈回溯。
+
+endchoice # 选择 x86_64 栈回溯器
+endif
+
+# CPU 特性
+
+config ARCH_HAVE_MMX
+	bool
+	default n
+
+config ARCH_HAVE_SSE
+	bool
+	default y
+
+config ARCH_HAVE_SSE2
+	bool
+	default y
+
+config ARCH_HAVE_SSE3
+	bool
+	default n
+
+config ARCH_HAVE_SSSE3
+	bool
+	default n
+
+config ARCH_HAVE_SSE41
+	bool
+	default n
+
+config ARCH_HAVE_SSE42
+	bool
+	default n
+
+config ARCH_HAVE_SSE4A
+	bool
+	default n
+
+config ARCH_HAVE_FMA
+	bool
+	default n
+
+config ARCH_HAVE_AVX
+	bool
+	default n
+
+config ARCH_HAVE_AVX512
+	bool
+	default n
+
+source "kernel/arch/x86_64/common/Kconfig"
+
+if ARCH_INTEL64
+source "kernel/arch/x86_64/intel64/Kconfig"
+
+config ARCH_CHIP
+	string
+	default "intel64"
+
+endif # ARCH_INTEL64
+
+config ARCH_MULTIBOOT1
+	bool "启用 ELF32/Multiboot1"
+	default n
+	---help---
+		启用生成 `ltdos32` 并允许在 multiboot1 协议下通过 x86 QEMU `-kernel` 启动。
+
+config ARCH_MULTIBOOT2
+	bool "附加 multiboot2 头"
+	default y
+	---help---
+		包含一个 multiboot2 头。这还为系统提供信息以启用某些功能，例如低级帧缓冲。
+
+if ARCH_MULTIBOOT2
+
+config MULTBOOT2_FB_TERM
+	bool "Multiboot2 帧缓冲终端"
+	default n
+	depends on NXFONTS
+	---help---
+		启用帧缓冲终端以进行早期调试打印
+
+config MULTBOOT2_FB
+	bool "Multiboot2 帧缓冲"
+	default n
+	---help---
+		启用帧缓冲支持
+
+if MULTBOOT2_FB
+
+config MULTBOOT2_FB_WIDTH
+	int "Multiboot2 帧缓冲宽度"
+	default 1024
+	---help---
+		请求的帧缓冲宽度
+
+config MULTBOOT2_FB_HEIGHT
+	int "Multiboot2 帧缓冲高度"
+	default 768
+	---help---
+		请求的帧缓冲高度
+
+config MULTBOOT2_FB_DEEPTH
+	int "Multiboot2 帧缓冲深度"
+	default 32
+	---help---
+		请求的帧缓冲深度
+
+endif # MULTBOOT2_FB
+
+endif # ARCH_MULTIBOOT2
+
+config ARCH_PVHBOOT
+	bool "附加 Xen PVH ELF 注释"
+	default y
+	---help---
+		这允许在 PVH 协议下通过 x86 QEMU `-kernel` 启动。
+
+endif # ARCH_X86_64

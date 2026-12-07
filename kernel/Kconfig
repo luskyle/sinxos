@@ -1,0 +1,1537 @@
+menuconfig DISABLE_OS_API
+	bool "Disable ltdos interfaces"
+	default y
+	---help---
+		以下内容可用于禁用操作系统支持的API类别。如果编译器支持弱函数，那么除非您想限制这些API的使用，否则通常没有必要禁用这些函数。
+
+if DISABLE_OS_API
+
+config DISABLE_POSIX_TIMERS
+	bool "禁用 POSIX 定时器"
+	default DEFAULT_SMALL
+	---help---
+		禁用整个POSIX定时器家族的支持，包括`timer_create()`、`timer_gettime()`、`timer_settime()`等。
+
+		**注意**：此选项还会禁用`getitimer()`和`setitimer()`，尽管严格来说它们并不是POSIX定时器。
+
+config DISABLE_PTHREAD
+	bool "禁用 pthread"
+	default DEFAULT_SMALL
+
+config DISABLE_MQUEUE
+	bool "禁用 POSIX 消息队列"
+	default DEFAULT_SMALL
+
+config DISABLE_MQUEUE_SYSV
+	bool "禁用 System V 消息队列"
+	default DISABLE_MQUEUE
+	---help---
+		禁用 System V 消息队列
+
+		System V（读作“System Five”）是一种早期的商业类Unix操作系统，由AT&T（美国电话电报公司）开发。它是Unix操作系统发展史上的一个重要分支，对后来的Unix系统和类Unix系统（如Linux）产生了深远的影响。
+		System V消息队列是一种进程间通信（IPC）机制，用于在不同进程之间传递消息。
+
+config DISABLE_ENVIRON
+	bool "禁用环境变量"
+	default DEFAULT_SMALL
+
+endif # DISABLE_OS_API
+
+config DISABLE_IDLE_LOOP
+	bool "禁用空闲循环"
+	default n
+	---help---
+		此选项允许 nx_start 返回而不是进入空闲循环
+
+menu "时钟与定时器"
+
+config ARCH_HAVE_TICKLESS
+	bool
+
+config SCHED_TICKLESS
+	bool "无滴答（tick-less）系统"
+	default n
+	depends on ARCH_HAVE_TICKLESS
+	---help---
+		默认情况下，系统时间是由周期性定时器中断驱动的。另一种配置是无滴答（tick-less）配置，在这种配置中不存在周期性定时器中断。
+		相反，使用一个间隔定时器来安排下一个操作系统时间事件。此选项选择无滴答操作系统选项。如果选择了无滴答操作系统，则必须提供一些额外的平台特定接口，这些接口已在`include/ltdos/arch.h`中定义。
+
+if SCHED_TICKLESS
+
+config SCHED_TICKLESS_TICK_ARGUMENT
+	bool "启用调度器中的滴答（tick）参数"
+	default n
+	---help---
+		启用调度器中的滴答（tick）参数。如果启用，则板级特定逻辑必须提供以下函数：
+
+			int up_timer_gettick(FAR clock_t *ticks);
+
+		如果启用了 SCHED_TICKLESS_ALARM ，则还需要提供以下额外的接口：
+
+			int up_alarm_tick_cancel(FAR clock_t *ticks);
+			int up_alarm_tick_start(clock_t ticks);
+
+		否则，需要提供以下额外的接口：
+
+			int up_timer_tick_cancel(FAR clock_t *ticks);
+			int up_timer_tick_start(FAR clock_t ticks);
+
+config SCHED_TICKLESS_ALARM
+	bool "无滴答闹钟"
+	default n
+	---help---
+		无滴答（tickless）选项可以通过简单的间隔定时器（加上经过的时间）或通过闹钟（alarm）来实现。
+		间隔定时器允许在经过一定时间间隔后安排事件发生。而使用闹钟时，你可以设置一个未来的时间点，并在闹钟触发时获得一个事件。此选项选择了使用闹钟的方式。
+		使用闹钟的优点是可以避免一些微小的定时误差；而使用间隔定时器的优点是硬件要求可能更低。
+
+config SCHED_TICKLESS_LIMIT_MAX_SLEEP
+	bool "最大休眠时间（微秒）"
+	default n
+	---help---
+		启用`g_oneshot_maxticks`变量的使用。该变量在运行时由平台特定的逻辑初始化为定时器能够等待的最大延迟（以配置的时钟滴答数表示）。随后，无滴答（tickless）逻辑的操作系统将把所有请求的延迟限制在这个值以内。
+
+endif
+
+config USEC_PER_TICK
+	int "系统定时器的滴答周期（微秒）"
+	default 10000 if !SCHED_TICKLESS
+	default 100 if SCHED_TICKLESS
+	---help---
+		在系统时间由周期性定时器中断提供的“正常”配置中，期望默认的系统定时器运行频率为100Hz，即`USEC_PER_TICK=10000`（每滴答10000微秒）。必须定义这个设置，以便告知`ltdos`处理器硬件向操作系统提供系统定时器中断的时间间隔。
+
+		如果选择了`SCHED_TICKLESS`（无滴答调度），则不存在系统定时器中断。在这种情况下，`USEC_PER_TICK`并不控制任何定时器的速率。相反，它仅决定了`clock_systime_ticks()`报告的时间的分辨率，以及可以设置的某些延迟（包括看门狗定时器和延迟工作）的时间分辨率。
+		在这种情况下存在一个权衡：为了获得更高的时间分辨率，最好将`USEC_PER_TICK`设置得尽可能低。然而，时间目前在某些系统上是以`unsigned int`类型存储的，这可能是16位，但在大多数现代系统上是32位。在这两种情况下，较小的`USEC_PER_TICK`值会减少可以表示的延迟范围。因此，这是一个范围与分辨率之间的权衡（如果你真的想要两者兼顾，也可以修改代码以使用64位值）。
+
+		默认值为100微秒，这可以提供长达120小时的延迟范围。
+
+		这个值不应低于底层定时器的实际分辨率，否则可能会导致错误。
+
+if !SCHED_TICKLESS
+
+config SYSTEMTICK_EXTCLK
+	bool "使用外部时钟"
+	default n
+	depends on ARCH_HAVE_EXTCLK
+	---help---
+		使用外部时钟作为系统滴答。当启用此功能时，平台特定的逻辑必须启动自己的定时器中断，以定期调用`nxsched_process_timer()`或在其中调用的函数。这样做的目的是将调度功能从处理器时钟移开，以便允许进入可能会禁用该时钟的低功耗状态。
+
+config SYSTEMTICK_HOOK
+	bool "系统定时器 hook"
+	default n
+	---help---
+		启用在每个定时器滴答时调用用户提供的板级函数。这允许在每个定时器滴答时执行自定义操作。用户提供的函数形式为：
+
+		void board_timerhook(void);
+
+		（其函数原型定义在`include/ltdos/board.h`中）。
+
+endif # !SCHED_TICKLESS
+
+config SYSTEM_TIME64
+	bool "64 位系统时钟"
+	default n
+	---help---
+		系统定时器以由`USEC_PER_TICK`决定的速率递增，通常为100Hz。在任何给定时间的计数值就是以系统定时器滴答为单位的“运行时间”（uptime）。默认情况下，系统时间是32位宽的。这些默认设置提供了一个大约497天的范围，这可能对于“运行时间”来说是一个足够长的范围。
+
+		然而，如果系统定时器的速率显著高于100Hz，或者需要一个非常长的“运行时间”，那么可以选择此选项来支持一个64位宽的定时器。
+
+config ARCH_HAVE_ADJTIME
+	bool
+	default n
+
+config CLOCK_ADJTIME
+	bool "启用 adjtime 方法"
+	default n
+	depends on ARCH_HAVE_ADJTIME || RTC_ADJTIME
+	---help---
+		启用`adjtime()`接口的使用，该接口用于校正系统时钟。这需要特定架构的支持。
+
+		调整可能会影响系统定时器周期和/或高分辨率实时时钟（RTC）。这些功能是通过`up_adjtime()`和`up_rtc_adjtime()`接口实现的。
+
+		这不是一个POSIX接口，但它源自4.3BSD和System V，并且为了与Linux兼容而被支持。
+
+if CLOCK_ADJTIME
+
+config CLOCK_ADJTIME_SLEWLIMIT_PPM
+	int "时间调整速率限制"
+	default 20000
+	range 1 1000000
+	---help---
+		将`adjtime()`时钟调整的限制设置为百万分率。
+
+		在实时系统中，我们不希望时间调整得过快。例如，`CLOCK_ADJTIME_SLEWLIMIT=1000`将使定时器滴答周期的调整最多偏离其标称值的0.1%。
+
+config CLOCK_ADJTIME_PERIOD_MS
+	int "时间调整频率"
+	default 970
+	range 1 3600000
+	---help---
+		定义系统时钟调整周期（以毫秒为单位）。通过`adjtime()`调用所指定的调整将在该时间周期内逐步应用。
+
+endif
+
+config ARCH_HAVE_TIMEKEEPING
+	bool
+	default n
+
+config CLOCK_TIMEKEEPING
+	bool "支持时间保持算法"
+	default n
+	depends on ARCH_HAVE_TIMEKEEPING
+	---help---
+		`CLOCK_TIMEKEEPING`启用了实验性的时间管理算法。
+
+config JULIAN_TIME
+	bool "启用朱利安时间（Julian Time）转换"
+	default n
+	---help---
+		启用朱利安时间（Julian Time）转换。
+		朱利安时间（Julian Time）是一种用于表示时间的系统，它以朱利安日（Julian Day）为基础。朱利安日是一种连续的计数系统，用于记录从一个固定起点开始的天数。
+
+config START_YEAR
+	int "开始年"
+	default 2018
+	range 1970 2106
+	---help---
+		ltdos 使用了一个 unsigned 32 位 integer 的 time_t 结构来表示 1970-2106 这个时间范围
+
+config START_MONTH
+	int "开始月"
+	default 1
+	range 1 12
+
+config START_DAY
+	int "开始日"
+	default 1
+	range 1 31
+
+config PREALLOC_TIMERS
+	int "预分配的 POSIX 计时器数量"
+	default 4 if DEFAULT_SMALL
+	default 8 if !DEFAULT_SMALL
+	depends on !DISABLE_POSIX_TIMERS
+	---help---
+		预分配的 POSIX 定时器结构的数量。系统管理一个预分配的定时器结构池，以尽量减少动态分配。将其设置为零则表示所有分配均为动态分配。
+
+config PERF_OVERFLOW_CORRECTION
+	bool "补偿性能计数"
+	depends on SYSTEM_TIME64 && (ALARM_ARCH || TIMER_ARCH || ARCH_PERF_EVENTS)
+	default n
+	---help---
+		如果启用了此选项，则性能事件（perf event）将默认启用。启用后，它将始终返回一个递增的计数值，以避免在32位平台上发生溢出。
+
+endmenu # Clocks and Timers
+
+menu "Tasks and Scheduling"
+
+config SPINLOCK
+	bool "支持自旋锁"
+	default n
+	---help---
+		启用对自旋锁的支持。自旋锁主要用于SMP配置中的同步，但也可用于CPU之间的一般同步。在单CPU配置中使用可能会导致致命错误。然而，这并不依赖于`CONFIG_ARCH_HAVE_MULTICPU`。这允许在其他新颖架构中使用自旋锁。
+
+if SPINLOCK
+
+config TICKET_SPINLOCK
+	bool "使用票据自旋锁"
+	default n
+	---help---
+		使用票据自旋锁算法。
+
+		Ticket 自旋锁是一种用于多核处理器环境下的同步机制，旨在解决传统自旋锁在高竞争场景下的性能问题和公平性问题。它通过引入“票号”机制来控制线程对临界区的访问，确保线程按照到达的顺序获得锁，从而实现公平性
+
+config RW_SPINLOCK
+	bool "支持读写自旋锁"
+	default n
+	---help---
+		自旋锁分为读锁和写锁。
+		读者可以同时获取读锁，而只有一个写者可以获取写锁。
+
+endif # SPINLOCK
+
+config IRQCHAIN
+	bool "启用多处理程序共享一个 IRQ"
+	default n
+	---help---
+		启用对 IRQCHAIN 的支持。
+
+if IRQCHAIN
+
+config PREALLOC_IRQCHAIN
+	int "预分配的 irq 链数量"
+	default 4 if DEFAULT_SMALL
+	default 8 if !DEFAULT_SMALL
+	---help---
+		预分配的 irq 链结构的数量。系统管理一个预分配的 irq 链结构池，以尽量减少动态分配。您将获得更好的性能和内存使用，如果这个值被调整到最小化这样的分配。
+
+endif # IRQCHAIN
+
+config IRQ_NWORKS
+	int "最大活动 irq 工作队列数"
+	default 8
+	---help---
+		最大活动 irq 工作队列数。
+
+config IRQ_WORK_SECTION
+	string "irq 堆栈所在的部分"
+	---help---
+		irq 堆栈所在的部分。
+
+config IRQ_WORK_STACKSIZE
+	int "isr 工作队列的默认堆栈大小"
+	default DEFAULT_TASK_STACKSIZE
+	---help---
+		isr 工作队列的默认堆栈大小。
+
+config IRQCOUNT
+	bool
+	default n
+
+config SMP
+	bool "对称多处理 (SMP)"
+	default n
+	depends on ARCH_HAVE_MULTICPU
+	depends on ARCH_HAVE_TESTSET
+	depends on ARCH_INTERRUPTSTACK != 0
+	select SPINLOCK
+	select IRQCOUNT
+	---help---
+		在多CPU平台上启用对称多处理 (SMP) 的支持。
+
+		注意：SMP 模式需要使用 ARCH_INTERRUPTSTACK：
+
+		CPU0 线程0  ->  IRQ 进入 -> 将线程0添加到 block_list -> IRQ 离开（崩溃）
+		                                                        ||
+		                                                        /\
+		                                                       /  \
+		CPU1 线程1  ->  block_task -> 从 block_list 中取出线程0 -> 运行线程0
+
+		CPU0 IRQ 处理程序使用线程0的堆栈，但线程0可能会切换到 CPU1，这将导致 IRQ 处理程序堆栈损坏。
+
+if SMP
+
+config SMP_NCPUS
+	int "CPU 数量"
+	default 4
+	range 1 32
+	---help---
+		此值标识处理器支持的 CPU 数量，将用于 SMP。
+
+		如果启用了 CONFIG_DEBUG_FEATURES，则允许将 CONFIG_SMP_NCPUS 设置为 1。对于 SMP 配置，这通常不是有效设置。然而，在单 CPU 配置中运行 SMP 逻辑在某些测试期间是有用的。
+
+config SMP_DEFAULT_CPUSET
+	hex "默认 CPU 位集"
+	default 0xffffffff
+	---help---
+		设置默认的 CPU 位。使用未设置的 CPU 的方法是调用 sched_setaffinity 函数将任务绑定到 CPU。bit0 表示 CPU0。
+
+endif # SMP
+
+choice
+	prompt "初始化任务"
+	default INIT_ENTRY if !BUILD_KERNEL
+	default INIT_FILE if !BINFMT_DISABLE
+	default INIT_NONE if BINFMT_DISABLE
+
+config INIT_NONE
+	bool "无"
+
+config INIT_ENTRY
+	bool "通过应用程序入口"
+	depends on !BUILD_KERNEL
+
+config INIT_FILE
+	bool "通过可执行文件"
+	depends on !BINFMT_DISABLE
+
+endchoice # 初始化任务
+
+config INIT_ARGS
+	string "应用程序参数列表"
+	depends on !INIT_NONE
+	---help---
+		用户应用程序的参数列表。例如：
+		  "\"arg1\",\"arg2\",\"arg3\""
+
+config INIT_STACKSIZE
+	int "主线程堆栈大小"
+	default DEFAULT_TASK_STACKSIZE
+	---help---
+		操作系统完成初始化后启动的用户初始化线程的堆栈大小。
+
+config INIT_PRIORITY
+	int "初始化线程优先级"
+	default 100
+	---help---
+		用户初始化线程的优先级。
+
+if INIT_ENTRY
+config INIT_ENTRYPOINT
+	string "应用程序入口点"
+	default "main"
+	---help---
+		用户应用程序的入口点名称。对于示例应用程序，这种形式为 'app_main'，其中 'app' 是应用程序名称。如果未定义，INIT_ENTRYPOINT 默认为 "main"。
+
+		注意，main 必须接受 "argc" 和 "argv" 参数：
+
+		int main(int argc, FAR char *argv[])
+
+		否则，如果使用 "int main(void)" 这样的签名，将导致编译错误：
+
+		> $ make
+		> CC:  CustomHello.c <command-line>: error: conflicting types for
+		> 'custom_hello_main'
+		> CustomHello.c:3:5: note: in expansion of macro 'main'
+		>     3 | int main(void)
+		>       |     ^~~~
+
+config INIT_ENTRYNAME
+	string "应用程序入口名称"
+	default INIT_ENTRYPOINT
+
+endif # INIT_ENTRY
+
+if INIT_FILE
+
+config INIT_FILEPATH
+	string "应用程序初始化路径"
+	default "/bin/init"
+	---help---
+		用户应用程序的入口点名称。对于示例应用程序，这种形式为 'app_main'，其中 'app' 是应用程序名称。如果未定义，INIT_ENTRYPOINT 默认为 "main"。
+
+config INIT_SYMTAB
+	string "符号表"
+	default "NULL" if !EXECFUNCS_HAVE_SYMTAB
+	default EXECFUNCS_SYMTAB_ARRAY if EXECFUNCS_HAVE_SYMTAB
+	depends on BUILD_FLAT
+	---help---
+		保存导出符号表的其他全局数组的名称。如果没有符号表，可以提供特殊字符串 "NULL"。生成 config.h 时将去除引号。
+
+		注意：此设置不能在受保护或内核构建中使用。任何内核模式符号表都不能用于解析用户模式可执行文件中的符号。
+
+config INIT_NEXPORTS
+	string "符号表大小"
+	default "0" if !EXECFUNCS_HAVE_SYMTAB
+	default EXECFUNCS_NSYMBOLS_VAR if EXECFUNCS_HAVE_SYMTAB
+	depends on BUILD_FLAT
+	---help---
+		符号表的大小。注意，这在逻辑上是一个数值，但表示为字符串。这允许您将 sizeof(something) 或宏或全局变量名称用于符号表大小。生成 config.h 时将去除引号。
+
+		注意：此设置不能在受保护或内核构建中使用。任何内核模式符号表都不能用于解析用户模式可执行文件中的符号。
+
+menuconfig INIT_MOUNT
+	bool "自动挂载初始化文件系统"
+	default n
+	depends on !DISABLE_MOUNTPOINT
+	---help---
+		为了使用提供的 CONFIG_INIT_FILEPATH 初始化启动程序，必须挂载提供 init 程序的初始文件系统。通常，此挂载在板级特定初始化逻辑中完成。然而，如果挂载非常简单，可以通过选择此选项由操作系统启动逻辑本身执行。
+
+if INIT_MOUNT
+
+config INIT_MOUNT_SOURCE
+	string "要挂载的块设备"
+	default "/dev/ram0"
+
+config INIT_MOUNT_TARGET
+	string "挂载文件系统的路径"
+	default "/bin"
+
+config INIT_MOUNT_FSTYPE
+	string "要挂载的文件系统类型"
+	default "romfs"
+
+config INIT_MOUNT_FLAGS
+	hex "传递给挂载的标志"
+	default 0
+
+config INIT_MOUNT_DATA
+	string "传递给挂载的附加数据"
+	default ""
+
+endif # INIT_MOUNT
+endif # INIT_FILE
+
+menuconfig ETC_ROMFS
+	bool "自动挂载 etc 内置 ROMFS 镜像"
+	default n
+	depends on !DISABLE_MOUNTPOINT && FS_ROMFS
+	---help---
+		在 /etc 挂载一个 ROMFS 文件系统，并在 /etc/init.d/rc.sysinit 提供一个系统初始化脚本，在 /etc/init.d/rcS 提供一个启动脚本。默认的系统初始化脚本将在 /tmp 挂载一个 FAT FS RAMDISK，但逻辑很容易扩展。
+
+if ETC_ROMFS
+
+config ETC_CROMFS
+	bool "支持 CROMFS（压缩）启动脚本"
+	default n
+	depends on FS_CROMFS
+	---help---
+		在 /etc 挂载一个 CROMFS 文件系统，并在 /etc/init.d/rc.sysinit 提供一个压缩的系统初始化脚本，在 /etc/init.d/rcS 提供一个启动脚本。
+
+config ETC_ROMFSMOUNTPT
+	string "etc romfs 镜像的挂载点"
+	default "/etc"
+
+config ETC_ROMFSDEVNO
+	int "ROMFS 块设备次要编号"
+	default 0
+	---help---
+		这是 ROMFS 块设备的次要编号。默认值为 '0'，对应于 /dev/ram0。
+
+config ETC_ROMFSSECTSIZE
+	int "ROMFS 扇区大小"
+	default 64
+	---help---
+		这是 ROMFS 卷使用的扇区大小。由于默认卷非常小，默认值为 64，但如果 ROMFS 卷变大，应增加此值。选择的任何值必须是 2 的幂。
+
+config ETC_FATDEVNO
+	int "FAT 块设备次要编号"
+	default 1
+	depends on FS_FAT
+	---help---
+		当选择 ETC_ROMFS 时使用的默认 rcS 文件将在 /tmp 挂载一个 FAT FS。这是 FAT FS 块设备的次要编号。默认值为 '1'，对应于 /dev/ram1。
+
+config ETC_FATSECTSIZE
+	int "FAT 扇区大小"
+	default 512
+	depends on FS_FAT
+	---help---
+		当选择 ETC_ROMFS 时使用的默认 rcS 文件将在 /tmp 挂载一个 FAT FS。这是 FAT FS 使用的扇区大小。默认值为 512。
+
+config ETC_FATNSECTORS
+	int "FAT 扇区数量"
+	default 1024
+	depends on FS_FAT
+	---help---
+		当选择 ETC_ROMFS 时使用的默认 rcS 文件将在 /tmp 挂载一个 FAT FS。这是 FAT FS 使用的扇区数量。默认值为 1024。FAT FS 使用的内存量将是 ETC_FATSECTSIZE * ETC_FATNSECTORS 字节。
+
+config ETC_FATMOUNTPT
+	string "FAT 挂载点"
+	default "/tmp"
+	depends on FS_FAT
+	---help---
+		当选择 ETC_ROMFS 时使用的默认 rcS 文件将在 /tmp 挂载一个 FAT FS。这是 FAT FS 将被挂载的位置。默认值为 "/tmp"。
+
+endif # ETC_ROMFS
+
+config RR_INTERVAL
+	int "轮转时间片（毫秒）"
+	default 0
+	---help---
+		轮转调度（SCHED_RR）通过将此间隔设置为正数来启用。
+
+config SCHED_SPORADIC
+	bool "支持间歇性调度"
+	default n
+	select SCHED_SUSPENDSCHEDULER
+	select SCHED_RESUMESCHEDULER
+	---help---
+		内置支持间歇性调度（SCHED_SPORADIC）的逻辑。
+
+if SCHED_SPORADIC
+
+config SCHED_SPORADIC_MAXREPL
+	int "最大补充次数"
+	default 3
+	range 1 255
+	---help---
+		控制分配的补充结构的大小，因此也限制了最大补充次数。
+
+config SPORADIC_INSTRUMENTATION
+	bool "间歇性调度器监控钩子"
+	default n
+	---help---
+		启用间歇性调度器中的监控钩子以监控调度器行为。如果启用，则板级特定逻辑必须提供以下函数：
+
+			void arch_sporadic_start(FAR struct tcb_s *tcb);
+			void arch_sporadic_lowpriority(FAR struct tcb_s *tcb);
+			void arch_sporadic_suspend(FAR struct tcb_s *tcb);
+			void arch_sporadic_resume(FAR struct tcb_s *tcb);
+
+endif # SCHED_SPORADIC
+
+config TASK_NAME_SIZE
+	int "最大任务名称大小"
+	default 31
+	---help---
+		指定要在 TCB 中保存的任务名称的最大大小。如果选择了调度器监控，则很有用。设置为零以禁用。不包括 NUL 终止符；实际分配的大小将是 TASK_NAME_SIZE + 1。默认值为 31，因此结果是一个可对齐的 32 字节分配。
+
+config SCHED_HAVE_PARENT
+	bool "支持父/子任务关系"
+	default n
+	---help---
+		在创建新子任务时记住父任务的 ID。此支持启用了一些附加功能（如 SIGCHLD），并修改了其他接口的行为。例如，它使 waitpid() 更符合标准，通过限制调用者的子任务来等待任务。默认：禁用。
+
+config SCHED_CHILD_STATUS
+	bool "保留子任务退出状态"
+	default n
+	depends on SCHED_HAVE_PARENT
+	---help---
+		如果选择此选项，则子任务退出后的退出状态将被保留。如果需要了解子进程的退出状态，应选择此选项。否则，wait()、waitpid() 或 waitid() 可能会失败。例如，如果您执行：
+
+		1) 启动子任务
+		2) 等待退出状态（使用 wait()、waitpid() 或 waitid()）。
+
+		这可能会失败，因为子任务可能在等待开始之前运行完成。在这种情况下，有一个非标准的解决方法：如果在启动子任务之前使用 sched_lock() 禁用抢占，然后在等待完成后使用 sched_unlock() 重新启用抢占，则上述序列将起作用。这是因为子任务在等待到位之前不允许运行。
+
+		标准解决方案是启用 SCHED_CHILD_STATUS。在这种情况下，子任务的退出状态在子任务退出后被保留，无论是在子任务退出之前还是之后，等待都能成功获取子任务的退出状态。
+
+		警告：如果启用此功能，则您的应用程序必须（1）负责通过 wait()、waitpid() 或 waitid() 获取子任务状态，或（2）抑制子任务状态的保留。如果不获取子任务状态，则会导致内存泄漏，系统最终会失败。
+
+		可以使用以下逻辑在父任务上抑制子任务状态的保留：
+
+			struct sigaction sa;
+
+			sa.sa_handler = SIG_IGN;
+			sa.sa_flags = SA_NOCLDWAIT;
+			int ret = sigaction(SIGCHLD, &sa, NULL);
+
+if SCHED_CHILD_STATUS
+
+config PREALLOC_CHILDSTATUS
+	int "预分配的子任务状态数量"
+	default 0
+	---help---
+		为了防止子任务状态分配失控并提高分配性能，子任务退出状态结构在系统启动时预分配。此设置确定将预分配的子任务状态结构的数量。
+
+		然而，子任务状态结构的数量可能需要显著增加，因为此数量包括正在运行的最大任务数加上未获取退出状态的已退出任务数（通过 wait()、waitid() 或 waitpid()）。
+
+		显然，如果任务无限期地生成子任务并且从未获取退出状态，则可能会导致内存泄漏！如果启用 SCHED_CHILD_STATUS 功能，则您的应用程序必须负责（1）通过 wait()、waitpid() 或 waitid() 获取子任务状态，或（2）抑制子任务状态的保留。否则，系统最终会失败。
+
+		可以使用以下逻辑在父任务上抑制子任务状态的保留：
+
+			struct sigaction sa;
+
+			sa.sa_handler = SIG_IGN;
+			sa.sa_flags = SA_NOCLDWAIT;
+			int ret = sigaction(SIGCHLD, &sa, NULL);
+
+config DEBUG_CHILDSTATUS
+	bool "启用子任务状态调试输出"
+	default n
+	depends on SCHED_CHILD_STATUS && DEBUG_FEATURES
+	---help---
+		非常详细... 我确定您不希望这样。
+
+endif # SCHED_CHILD_STATUS
+
+config SCHED_WAITPID
+	bool "启用 waitpid() API"
+	default n
+	depends on SCHED_HAVE_PARENT || !BUILD_KERNEL
+	---help---
+		在默认的非标准模式下启用 waitpid() 接口（非标准模式是指等待的 PID 不必是调用者的子任务）。如果还定义了 SCHED_HAVE_PARENT，则此设置将修改 waitpid() 的行为（使其更符合规范），并启用 waitid() 和 wait() 接口。注意，如果需要 SCHED_WAITPID，则必须在 BUILD_KERNEL 中定义 SCHED_HAVE_PARENT。
+
+config SCHED_DUMP_LEAK
+	bool "启用捕获任务内存泄漏"
+	default n
+	---help---
+		启用此选项时，任务的未释放内存分配将使用 syslog 打印。这有助于捕获任务退出时仍未释放的任何内存。
+
+config SCHED_DUMP_ON_EXIT
+	bool "在退出时转储所有任务状态"
+	default n
+	---help---
+		在 exit() 时转储所有任务状态
+
+config SCHED_USER_IDENTITY
+	bool "支持每个任务的用户身份"
+	default n
+	---help---
+		此选择启用 getuid()、setuid()、getgid()、setgid() 的功能。如果未选择此选项，则这些接口的存根、仅限 root 的版本可用。选择时，这些接口将为每个任务组关联一个 UID 和/或 GID。子任务将继承其父任务的 UID 和 GID。
+
+config SCHED_THREAD_LOCAL
+	bool "支持 __thread/thread_local 关键字"
+	default n
+	depends on ARCH_HAVE_THREAD_LOCAL
+	---help---
+		此选项启用架构特定的 TLS 支持（__thread/thread_local 关键字）
+		注意：工具链必须启用 '--enable-tls' 编译
+
+endmenu # Tasks and Scheduling
+
+menu "Pthread Options"
+	depends on !DISABLE_PTHREAD
+
+config PTHREAD_MUTEX_TYPES
+	bool "启用互斥类型"
+	default n
+	---help---
+		设置以启用对递归和错误检查互斥的支持。启用 pthread_mutexattr_settype()。
+
+choice
+	prompt "pthread 互斥鲁棒性"
+	default PTHREAD_MUTEX_ROBUST if !DEFAULT_SMALL
+	default PTHREAD_MUTEX_UNSAFE if DEFAULT_SMALL
+
+config PTHREAD_MUTEX_ROBUST
+	bool "鲁棒互斥"
+	---help---
+		仅支持鲁棒形式的 NORMAL 互斥。
+
+config PTHREAD_MUTEX_UNSAFE
+	bool "传统不安全互斥"
+	---help---
+		仅支持传统的非鲁棒形式的 NORMAL 互斥。您应仅为向后兼容可能移植的软件选择此选项，或者如果您试图最小化占用空间。
+
+config PTHREAD_MUTEX_BOTH
+	bool "同时支持鲁棒和不安全互斥"
+	---help---
+		同时支持两种形式的 NORMAL 互斥。
+
+endchoice # pthread 互斥鲁棒性
+
+choice
+	prompt "默认 NORMAL 互斥鲁棒性"
+	default PTHREAD_MUTEX_DEFAULT_ROBUST
+	depends on PTHREAD_MUTEX_BOTH
+
+config PTHREAD_MUTEX_DEFAULT_ROBUST
+	bool "鲁棒默认"
+	---help---
+		默认是鲁棒 NORMAL 互斥（非标准）
+
+config PTHREAD_MUTEX_DEFAULT_UNSAFE
+	bool "不安全默认"
+	---help---
+		默认是传统的不安全 NORMAL 互斥（标准）
+
+endchoice # 默认 NORMAL 互斥鲁棒性
+
+choice
+	prompt "默认 pthread 互斥协议"
+	default PTHREAD_MUTEX_DEFAULT_PRIO_NONE
+
+config PTHREAD_MUTEX_DEFAULT_PRIO_NONE
+	bool "PTHREAD_PRIO_NONE 默认"
+	---help---
+		默认情况下，pthread 互斥使用 PTHREAD_PRIO_NONE 协议（标准）。
+
+config PTHREAD_MUTEX_DEFAULT_PRIO_INHERIT
+	bool "PTHREAD_PRIO_INHERIT 默认"
+	depends on PRIORITY_INHERITANCE
+	---help---
+		默认情况下，pthread 互斥使用 PTHREAD_PRIO_INHERIT 协议（POSIX 非标准，但对于大多数实时系统是合理的选择）。
+
+endchoice # 默认 pthread 互斥协议
+
+config CANCELLATION_POINTS
+	bool "取消点"
+	default n
+	---help---
+		启用 pthread_cancel() 的 POSIX 取消点。如果选择，取消点也将用于 task_delete() API，即使未启用 pthreads。
+
+endmenu # Pthread Options
+
+menu "Performance Monitoring"
+
+config SCHED_SUSPENDSCHEDULER
+	bool
+	default n
+
+config SCHED_RESUMESCHEDULER
+	bool
+	default n
+
+config SCHED_IRQMONITOR
+	bool "启用 IRQ 监控"
+	default n
+	depends on FS_PROCFS
+	---help---
+		启用对所有中断源的中断计数。这些计数将在挂载的 procfs 文件系统的顶级文件 "irqs" 中可用。
+
+config SCHED_CRITMONITOR
+	bool "启用关键部分监控"
+	default n
+	depends on FS_PROCFS
+	select SCHED_SUSPENDSCHEDULER
+	select SCHED_RESUMESCHEDULER
+	select IRQCOUNT
+	---help---
+		启用监控线程在禁用中断或抢占时保持的时间的逻辑。这些全局锁定可能对实时性能产生负面影响：禁用中断会增加从中断请求断言到硬件响应中断的时间抖动。禁用抢占会增加从中断处理程序发布事件到响应事件的任务运行的时间抖动。
+
+if SCHED_CRITMONITOR
+
+config SCHED_CRITMONITOR_MAXTIME_THREAD
+	int "线程最大执行时间"
+	default 0
+	---help---
+		线程执行时间应小于 SCHED_CRITMONITOR_MAXTIME_THREAD，否则系统将发出警告。用于调试系统延迟，0 表示禁用。
+
+config SCHED_CRITMONITOR_MAXTIME_WQUEUE
+	int "工作队列最大执行时间"
+	default -1
+	---help---
+		工作队列执行时间应小于 SCHED_CRITMONITOR_MAXTIME_WQUEUE，否则系统将发出警告。用于调试系统延迟，0 表示禁用。
+
+config SCHED_CRITMONITOR_MAXTIME_PREEMPTION
+	int "抢占（sched_lock）最大保持时间"
+	default SCHED_CRITMONITOR_MAXTIME_WQUEUE
+	---help---
+		抢占保持时间应小于 SCHED_CRITMONITOR_MAXTIME_PREEMPTION，否则系统将发出警告。用于调试系统延迟，0 表示禁用。
+
+config SCHED_CRITMONITOR_MAXTIME_CSECTION
+	int "关键部分（enter_critical_section）最大保持时间"
+	default SCHED_CRITMONITOR_MAXTIME_PREEMPTION
+	---help---
+		关键部分保持时间应小于 SCHED_CRITMONITOR_MAXTIME_CSECTION，否则系统将发出警告。用于调试系统延迟，0 表示禁用。
+
+config SCHED_CRITMONITOR_MAXTIME_IRQ
+	int "IRQ 最大执行时间"
+	default SCHED_CRITMONITOR_MAXTIME_CSECTION
+	---help---
+		IRQ 处理程序执行时间应小于 SCHED_CRITMONITOR_MAXTIME_IRQ，否则系统将发出警告。用于调试系统延迟，0 表示禁用。
+
+config SCHED_CRITMONITOR_MAXTIME_WDOG
+	int "看门狗回调最大执行时间"
+	default SCHED_CRITMONITOR_MAXTIME_IRQ
+	---help---
+		看门狗回调执行时间应小于 SCHED_CRITMONITOR_MAXTIME_WDOG，否则系统将发出警告。用于调试系统延迟，0 表示禁用。
+
+endif # SCHED_CRITMONITOR
+
+config SCHED_CRITMONITOR_MAXTIME_PANIC
+	bool "监控超时恐慌"
+	depends on \
+		SCHED_CRITMONITOR_MAXTIME_THREAD > 0 || \
+		SCHED_CRITMONITOR_MAXTIME_WDOG > 0 || \
+		SCHED_CRITMONITOR_MAXTIME_WQUEUE > 0 || \
+		SCHED_CRITMONITOR_MAXTIME_PREEMPTION > 0 || \
+		SCHED_CRITMONITOR_MAXTIME_CSECTION > 0 || \
+		SCHED_CRITMONITOR_MAXTIME_IRQ > 0
+	default n
+	---help---
+		如果启用此选项，当 IRQ/WQUEUE/PREEMPTION 执行时间超过 SCHED_CRITMONITOR_MAXTIME_xxx 时，将触发恐慌。
+
+choice
+	prompt "选择 CPU 负载时钟源"
+	default SCHED_CPULOAD_NONE
+	---help---
+		如果选择此选项，定时器中断处理程序将监控系统在定时器中断发生时是否空闲或忙碌。这是一个非常粗略的测量，但在一段时间内，它可以非常准确地确定 CPU 空闲的百分比。
+
+		收集的统计数据可以用于，例如，在读取时在 PROCFS 文件系统中提供 CPU 负载测量。
+
+		请注意，在无滴答模式（SCHED_TICKLESS）下，没有系统定时器中断，除非提供替代时钟来驱动采样并选择 SCHED_CPULOAD_EXTCLK，否则无法进行 CPU 负载测量。
+
+config SCHED_CPULOAD_NONE
+	bool "无 CPU 负载时钟源"
+	---help---
+		如果启用此选项，系统将不支持 CPU 负载测量。
+
+config SCHED_CPULOAD_SYSCLK
+	bool "使用系统时钟"
+	---help---
+		如果启用此选项，系统时钟将默认用于 CPU 负载测量。
+
+		如果使用系统时钟进行测量，准确性存在严重问题。ltdos 线程通常在系统定时器到期时启动。如果启用了轮转时间片调度，其他线程可能会在系统定时器到期时停止。这种线程行为与系统定时器同步，因此不是随机采样的。因此，与系统定时器同步运行的这些线程的 CPU 负载可能会严重错误。
+		CPU 负载测量通过在定时器到期时定期采样活动任务来确定。如果启用了无滴答模式，不应使用 SYSCLK。其误差将非常大，使用它进行分析将导致错误的结论。
+
+config SCHED_CPULOAD_EXTCLK
+	bool "使用外部时钟"
+	---help---
+		如果使用系统时钟进行测量，准确性存在严重问题。ltdos 线程通常在系统定时器到期时启动。如果启用了轮转时间片调度，其他线程可能会在系统定时器到期时停止。这种线程行为与系统定时器同步，因此不是随机采样的。因此，与系统定时器同步运行的这些线程的 CPU 负载可能会严重错误。
+
+		解决方案是使用以不同速率运行且与系统定时器异步的其他时钟。这样可以实现真正准确的负载测量。此选项启用使用此类“外部”时钟。平台特定逻辑必须提供时钟的实现；该平台特定逻辑必须在每次定时器到期时调用系统函数 nxsched_process_cpuload_ticks()，并禁用中断。
+
+config SCHED_CPULOAD_CRITMONITOR
+	bool "使用关键监控"
+	depends on SCHED_CRITMONITOR_MAXTIME_THREAD >= 0
+	---help---
+		使用芯片核心中的性能计数器作为计数器，无需使用外部定时器。需要依赖 SCHED_CRITMONITOR。当任务挂起时，调用 nxsched_critmon_cpuload_ticks 以计算任务的最近运行时间。
+
+endchoice
+
+config SCHED_CPULOAD_TICKSPERSEC
+	int "CPU 负载采样时钟频率（HZ）"
+	default 100
+	---help---
+		CPU 负载采样时钟频率，以 HZ 为单位。使用 sysclk 时钟源，使用 wdt，EXTCLK 时钟源，使用外部定时器。
+		默认值 100 对应于 100Hz 时钟。注意：100Hz 是系统时间的默认频率，因此在大多数情况下是最差的选择。
+
+if SCHED_CPULOAD_EXTCLK
+
+choice
+	prompt "选择 CPU 负载定时器"
+	default CPULOAD_ONESHOT
+
+config CPULOAD_ONESHOT
+	bool "使用单次定时器"
+	---help---
+		使用 MCU 特定的单次定时器作为外部时钟。单次定时器必须由板级特定逻辑配置，然后必须调用：
+
+			void nxsched_oneshot_extclk(FAR struct oneshot_lowerhalf_s *lower);
+
+		以启动 CPU 负载测量。请参阅 include/ltdos/clock.h
+
+		注意，在此配置中，CONFIG_SCHED_CPULOAD_TICKSPERSEC 是通过重复编程单次定时器实现的采样率。如果还选择了 CPULOAD_ONESHOT_ENTROPY，则驱动单次定时器的底层频率必须显著快于 CONFIG_SCHED_CPULOAD_TICKSPERSE，以允许精确调制采样周期。
+
+config CPULOAD_PERIOD
+	bool "使用周期定时器"
+	---help---
+		使用 MCU 特定的周期定时器作为外部时钟。周期定时器必须由板级特定逻辑配置，然后必须调用：
+
+			void nxsched_period_extclk(FAR struct timer_lowerhalf_s *lower);
+
+		以启动 CPU 负载测量。请参阅 include/ltdos/clock.h
+
+		注意，在此配置中，CONFIG_SCHED_CPULOAD_TICKSPERSEC 是通过编程周期定时器实现的采样率。
+
+endchoice
+
+config CPULOAD_ENTROPY
+	int "熵位数"
+	default 6
+	range 0 30
+	---help---
+		这是将应用的熵位数。单次定时器将设置为以下间隔：
+
+			CPULOAD_ONESHOT_NOMINAL - (CPULOAD_ONESHOT_ENTROPY / 2) +
+			error + nrand(CPULOAD_ONESHOT_ENTROPY)
+
+		其中
+
+			CPULOAD_ONESHOT_NOMINAL 是由 CONFIG_SCHED_CPULOAD_TICKSPERSEC 隐含的标称采样间隔，以微秒为单位。
+			CPULOAD_ONESHOT_ENTROPY 是 (1 << CONFIG_CPULOAD_ENTROPY)，
+			'error' 是从一个间隔到下一个间隔保留的误差值，因此尽管单个间隔是随机的，但平均值仍将是 CONFIG_SCHED_CPULOAD_TICKSPERSEC。
+
+		此特殊值为零禁用熵。
+
+endif # SCHED_CPULOAD_EXTCLK
+
+config SCHED_CPULOAD_TIMECONSTANT
+	int "CPU 负载时间常数"
+	depends on !SCHED_CPULOAD_NONE
+	default 2
+	---help---
+		当累积的滴答计数超过此时间常数时，累积的 CPU 计数将除以二。此时间常数以秒为单位。
+
+config SCHED_PROFILE_TICKSPERSEC
+	int "配置文件采样率"
+	default 1000
+	---help---
+		这是 profil 函数将采样运行程序的频率。默认值为 1000Hz。
+
+menuconfig SCHED_INSTRUMENTATION
+	bool "系统性能监控钩子"
+	default n
+	select SCHED_SUSPENDSCHEDULER
+	select SCHED_RESUMESCHEDULER
+	---help---
+		启用调度器中的监控钩子以监控系统性能。如果启用，则板级特定逻辑必须提供以下函数（请参阅 include/sched.h）：
+
+			void sched_note_start(FAR struct tcb_s *tcb);
+			void sched_note_stop(FAR struct tcb_s *tcb);
+
+		如果启用了 CONFIG_SMP，则还需要提供以下接口：
+
+			void sched_note_cpu_start(FAR struct tcb_s *tcb, int cpu);
+			void sched_note_cpu_started(FAR struct tcb_s *tcb);
+
+if SCHED_INSTRUMENTATION
+
+config SCHED_INSTRUMENTATION_CPUSET
+	hex "CPU 位集"
+	default 0xffff
+	depends on SMP && SCHED_INSTRUMENTATION_FILTER
+	---help---
+		仅监控位集中包含的 CPU。位 0=CPU0，位 1=CPU1，依此类推。
+
+config SCHED_INSTRUMENTATION_FILTER
+	bool "监控过滤器"
+	default n
+	---help---
+		启用监控的过滤逻辑。如果启用，则传递给 sched_note_add() 的监控数据可以通过系统调用和 IRQ 编号进行过滤。
+		可以通过 include/ltdos/sched_note.h 中定义的 sched_note_filter API 配置过滤逻辑。
+
+config SCHED_INSTRUMENTATION_FILTER_DEFAULT_MODE
+	hex "默认监控过滤器模式"
+	depends on SCHED_INSTRUMENTATION_FILTER
+	default 0x3f
+	---help---
+		监控过滤逻辑的默认模式。
+			位 0 = 启用监控
+			位 1 = 启用切换监控
+			位 2 = 启用系统调用监控
+			位 3 = 启用 IRQ 监控
+			位 4 = 启用转储监控
+			位 5 = 启用收集系统调用参数
+
+config SCHED_INSTRUMENTATION_SWITCH
+	bool "使用切换监控"
+	default n
+	---help---
+		使用切换监控。
+
+			void sched_note_suspend(FAR struct tcb_s *tcb);
+			void sched_note_resume(FAR struct tcb_s *tcb);
+
+		如果启用了 CONFIG_SMP，则还需要提供以下接口：
+
+			void sched_note_cpu_pause(FAR struct tcb_s *tcb, int cpu);
+			void sched_note_cpu_paused(FAR struct tcb_s *tcb);
+			void sched_note_cpu_resume(FAR struct tcb_s *tcb, int cpu);
+			void sched_note_cpu_resumed(FAR struct tcb_s *tcb);
+
+		注意：这些是内部 OS 接口，在 OS 中的非常关键位置调用。在这些接口中可以做的事情非常有限。例如，不能使用正常设备；不能执行 syslog 输出。
+
+config SCHED_INSTRUMENTATION_PREEMPTION
+	bool "抢占监控钩子"
+	default n
+	---help---
+		启用对抢占状态变化的附加钩子。板级特定逻辑必须提供此附加逻辑。
+
+			void sched_note_preemption(FAR struct tcb_s *tcb, bool state);
+
+config SCHED_INSTRUMENTATION_CSECTION
+	bool "关键部分监控钩子"
+	default n
+	select IRQCOUNT
+	---help---
+		启用对进入和退出关键部分的附加钩子。在关键部分内禁用中断。板级特定逻辑必须提供此附加逻辑。
+
+			void sched_note_csection(FAR struct tcb_s *tcb, bool state);
+
+config SCHED_INSTRUMENTATION_SPINLOCKS
+	bool "自旋锁监控钩子"
+	default n
+	---help---
+		启用对自旋锁状态的附加钩子。板级特定逻辑必须提供此附加逻辑。
+
+		void sched_note_spinlock(FAR struct tcb_s *tcb, FAR volatile spinlock_t *spinlock, int type)
+
+config SCHED_INSTRUMENTATION_SYSCALL
+	bool "系统调用监控钩子"
+	default n
+	depends on ARCH_HAVE_SYSCALL_HOOKS
+	---help---
+		启用对系统调用进入和退出的附加钩子。板级特定逻辑必须提供此附加逻辑。
+
+			void sched_note_syscall_enter(int nr, int argc, ...);
+			void sched_note_syscall_leave(int nr, uintptr_t result);
+
+config SCHED_INSTRUMENTATION_IRQHANDLER
+	bool "中断处理程序监控钩子"
+	default n
+	---help---
+		启用对中断处理程序的附加钩子。板级特定逻辑必须提供此附加逻辑。
+
+			void sched_note_irqhandler(int irq, FAR void *handler, bool enter);
+
+config SCHED_INSTRUMENTATION_HEAP
+	bool "堆监控钩子"
+	default n
+	---help---
+		启用对堆分配的附加钩子。
+
+			void sched_note_heap(uint8_t event, FAR void* heap, FAR void *mem, size_t size, size_t curused);
+
+config SCHED_INSTRUMENTATION_WDOG
+	bool "看门狗定时器监控钩子"
+	default n
+	---help---
+		启用对看门狗定时器的附加钩子。
+
+			void sched_note_wdog(uint8_t event, FAR void *handler, FAR const void *arg);
+
+config SCHED_INSTRUMENTATION_DUMP
+	bool "使用转储监控"
+	default n
+	---help---
+		使用转储监控。
+
+			void sched_note_event_ip(uint32_t tag, uintptr_t ip, uint8_t event, FAR const void *buf, size_t len);
+			void sched_note_vprintf_ip(uint32_t tag, uintptr_t ip, FAR const char *fmt, uint32_t type, va_list va) printf_like(3, 0);
+			void sched_note_printf_ip(uint32_t tag, uintptr_t ip, FAR const char *fmt, uint32_t type, ...) printf_like(3, 5);
+
+config SCHED_INSTRUMENTATION_FUNCTION
+	bool "启用函数自动跟踪"
+	default n
+	---help---
+		启用此选项后，您可以在不手动添加跟踪点的情况下自动跟踪函数监控。这类似于 Linux 内核的函数跟踪效果。
+		将 CFLAGS += -finstrument-functions 添加到 makefile 以跟踪所需的模块。
+		以下编译选项可以排除不希望在此模块中跟踪的文件
+		CFLAGS += -finstrument-functions-exclude-file-list=xxx
+		以下编译选项可以排除不希望在此模块中跟踪的函数
+		CFLAGS += -finstrument-functions-exclude-function-list=xxx
+		有关编译选项的更详细说明，请参阅 gcc 文档中的“程序监控选项”章节。
+
+endif # SCHED_INSTRUMENTATION
+endmenu # Performance Monitoring
+
+menu "System Auto Instrumentation"
+
+config SCHED_STACK_RECORD
+	int "记录的最大堆栈回溯"
+	default 0
+	---help---
+		指定要在 TCB 中记录的最大堆栈回溯数量。如果选择了调度器监控，则很有用。设置为零以禁用。通过监控，在堆栈的最深点记录回溯。
+
+endmenu
+
+menu "Files and I/O"
+
+config DEV_CONSOLE
+	bool "启用 /dev/console"
+	default y
+	---help---
+		如果架构特定逻辑在启动时提供 /dev/console，请设置此选项。启用启动应用程序中的 stdout、stderr、stdin。
+
+		如果控制台设备在启动时已准备好，则需要此设置。例如，如果使用串行控制台，则 /dev/console（即 /dev/ttyS0）将在应用程序首次启动时可用。
+
+		如果控制台设备稍后才启动，并且在应用程序启动之前尚未准备好，则不得选择 DEV_CONSOLE。目前，唯一表现出这种行为的控制台设备是 USB 串行控制台。当应用程序首次启动时，USB 可能尚未连接，/dev/console 将在主机连接到 USB 控制台后创建。
+
+config FDCLONE_DISABLE
+	bool "禁用文件描述符的克隆"
+	default n
+	---help---
+		禁用 task_create() 启动新任务时所有文件描述符的克隆。如果设置，新任务中所有文件/驱动程序将显示为关闭。
+
+config FDCLONE_STDIO
+	bool "禁用克隆文件描述符而不包括 stdio"
+	default n
+	---help---
+		禁用 task_create() 启动新任务时除前三个文件描述符（stdin、stdout、stderr）之外的所有文件描述符的克隆。如果设置，新任务中所有文件/驱动程序将显示为关闭，除了 stdin、stdout 和 stderr。
+
+config NFILE_DESCRIPTORS_PER_BLOCK
+	int "每个块的文件描述符数量"
+	default 8
+	range 3 99999
+	---help---
+		每个块的文件描述符数量（每个打开的文件一个）
+
+config FILE_STREAM
+	bool "启用 FILE 流"
+	default !DEFAULT_SMALL
+	---help---
+		启用标准缓冲输入/输出支持
+
+config NAME_MAX
+	int "文件名的最大大小"
+	default 32
+	---help---
+		文件名的最大大小。
+
+config PATH_MAX
+	int "路径名的最大大小"
+	default 256
+	---help---
+		路径名的最大大小。
+
+endmenu # Files and I/O
+
+menuconfig PRIORITY_INHERITANCE
+	bool "启用优先级继承"
+	default n
+	---help---
+		设置以启用对互斥和信号量的优先级继承支持。启用此选项时，所有信号量和互斥的初始配置将启用优先级继承。此配置可能不适用于所有情况（例如，当信号量或互斥用于信号时）。在这种情况下，可以通过调用以下函数为单个信号量禁用优先级继承：
+
+			int ret = sem_setprotocol(&sem, SEM_PRIO_NONE);
+
+		从应用程序中，功能等效的 OS 内部接口 nxsem_set_protocol() 应在 OS 内部使用。
+
+		对于单个 pthread 互斥，可以在初始化互斥之前设置协议属性：
+
+			int ret = pthread_mutexattr_setprotocol(&attr, PTHREAD_PRIO_NONE);
+
+if PRIORITY_INHERITANCE
+
+config SEM_PREALLOCHOLDERS
+	int "预分配的持有者数量"
+	default 4 if DEFAULT_SMALL
+	default 8 if !DEFAULT_SMALL
+	---help---
+		此设置仅在启用优先级继承时使用。它定义了支持优先级继承的信号量上可以获取计数的不同线程的最大数量（减一）。如果禁用优先级继承，或者仅将信号量用作互斥（仅一个持有者），或者没有超过两个线程参与使用计数信号量，则可以将其设置为零。
+
+endif # PRIORITY_INHERITANCE
+
+config PRIORITY_PROTECT
+	bool "启用优先级保护"
+	default n
+	---help---
+		当线程锁定互斥时，它继承互斥的优先级上限，该上限由应用程序定义为互斥属性。
+
+menu "RTOS hooks"
+
+config BOARD_EARLY_INITIALIZE
+	bool "自定义板级早期初始化"
+	default n
+	---help---
+		有三个时间点可以插入自定义的板级特定初始化逻辑：
+
+		1) <arch>_board_initialize()：此函数仅用于初始化非常低级的内容，如配置 GPIO 引脚、电源设置。在此阶段，操作系统尚未初始化，因此无法分配内存或初始化设备驱动程序。
+
+		2) 下一级初始化通过调用 up_initialize()（在 arch/<arch>/src/common/up_initialize.c 中）执行。此时操作系统已初始化，可以在此阶段初始化驱动程序。
+
+		在同一时间点，如果选择了 CONFIG_BOARD_EARLY_INITIALIZE，操作系统还将调用名为 board_early_initialize() 的板级特定初始化函数。board_early_initialize() 执行的上下文适合于大多数简单设备驱动程序的早期初始化，是 up_initialize() 的逻辑板级扩展。
+
+		board_early_initialize() 在启动初始化线程上运行。某些初始化操作无法在启动初始化线程上执行。这是因为初始化线程无法等待事件。例如，挂载文件系统或初始化设备（如 SD 卡）可能需要等待。因此，此类驱动程序初始化必须推迟到 board_late_initialize()。
+
+		3) 最后，在用户应用程序代码启动之前。
+
+		如果选择了 CONFIG_BOARD_LATE_INITIALIZE，则在启动序列中将执行一个额外的初始化调用，调用名为 board_late_initialize() 的函数。board_late_initialize() 将在调用 up_initialize() 之后以及启动主应用程序之前调用。此额外的初始化阶段可用于初始化更复杂的板级特定设备驱动程序。
+
+		在 board_late_initialize() 的上下文中，等待事件、使用 I2C、SPI 等是允许的。这是因为 board_late_initialize() 将在一个临时的内部内核线程上运行。
+
+config BOARD_LATE_INITIALIZE
+	bool "自定义板级后期初始化"
+	default n
+	---help---
+		有三个时间点可以插入自定义的板级特定初始化逻辑：
+
+		1) <arch>_board_initialize()：此函数仅用于初始化非常低级的内容，如配置 GPIO 引脚、电源设置。在此阶段，操作系统尚未初始化，因此无法分配内存或初始化设备驱动程序。
+
+		2) 下一级初始化通过调用 up_initialize()（在 arch/<arch>/src/common/up_initialize.c 中）执行。此时操作系统已初始化，可以在此阶段初始化驱动程序。
+
+		在同一时间点，如果选择了 CONFIG_BOARD_EARLY_INITIALIZE，操作系统还将调用名为 board_early_initialize() 的板级特定初始化函数。board_early_initialize() 执行的上下文适合于大多数简单设备驱动程序的早期初始化，是 up_initialize() 的逻辑板级扩展。
+
+		board_early_initialize() 在启动初始化线程上运行。某些初始化操作无法在启动初始化线程上执行。这是因为初始化线程无法等待事件。例如，挂载文件系统或初始化设备（如 SD 卡）可能需要等待。因此，此类驱动程序初始化必须推迟到 board_late_initialize()。
+
+		3) 最后，在用户应用程序代码启动之前。
+
+		如果选择了 CONFIG_BOARD_LATE_INITIALIZE，则在启动序列中将执行一个额外的初始化调用，调用名为 board_late_initialize() 的函数。board_late_initialize() 将在调用 up_initialize() 之后以及启动主应用程序之前调用。此额外的初始化阶段可用于初始化更复杂的板级特定设备驱动程序。
+
+		在 board_late_initialize() 的上下文中，等待事件、使用 I2C、SPI 等是允许的。这是因为 board_late_initialize() 将在一个临时的内部内核线程上运行。
+
+if BOARD_LATE_INITIALIZE
+
+config BOARD_INITTHREAD_STACKSIZE
+	int "板级初始化线程堆栈大小"
+	default DEFAULT_TASK_STACKSIZE
+	---help---
+		启动板级初始化线程时分配的堆栈大小。
+
+config BOARD_INITTHREAD_PRIORITY
+	int "板级初始化线程优先级"
+	default 240
+	---help---
+		板级初始化线程的优先级。此优先级不是关键设置。在板级初始化完成之前，不会启动其他应用程序线程。因此，几乎没有 CPU 竞争。
+
+endif # BOARD_LATE_INITIALIZE
+
+config SCHED_STARTHOOK
+	bool "启用启动钩子"
+	default n
+	---help---
+		启用一个非标准的内部 OS API 调用 nxtask_starthook()。nxtask_starthook() 注册一个函数，该函数将在任务启动时调用实际任务入口点之前调用。启动钩子对于设置 C++ 构造函数的自动配置非常有用。
+
+endmenu # RTOS hooks
+
+menu "Signal Configuration"
+
+config SIG_PREALLOC_ACTIONS
+	int "预分配的 sigaction 数量"
+	default 4
+	---help---
+		预分配的 sigaction 结构的数量。
+
+config SIG_ALLOC_ACTIONS
+	int "每次分配的 sigaction 数量"
+	default 1
+	---help---
+		每次分配的 sigaction 数量。请注意，如果此数量大于 1，则分配不会返回到堆中，而是保留在空闲列表中以供重用。
+
+config SIG_PREALLOC_IRQ_ACTIONS
+	int "预分配的 irq 动作数量"
+	default 4 if DEFAULT_SMALL
+	default 8 if !DEFAULT_SMALL
+	---help---
+		预分配的 irq 动作结构的数量。
+
+config SIG_EVTHREAD
+	bool "支持 SIGEV_THREAD"
+	default n
+	depends on !BUILD_KERNEL && SCHED_WORKQUEUE
+	select LIBC_USRWORK if BUILD_PROTECTED
+	---help---
+		内置对 SIGEV_THREAD 信号传递方法的支持。
+
+		注意：当前实现使用工作队列通知客户端。然而，这仅适用于 FLAT 构建。需要开发不同的机制以支持 PROTECTED 或 KERNEL 构建中的此功能。
+
+config SIG_EVTHREAD_HPWORK
+	bool "SIGEV_EVTHREAD 使用 HPWORK"
+	default n
+	depends on SIG_EVTHREAD && SCHED_HPWORK
+	---help---
+		如果选择，SIGEV_THREAD 将使用高优先级工作队列。如果不选择，将使用低优先级工作队列（如果可用）。
+
+		重新审视：此解决方案不是最佳的。某些通知应为高优先级，其他通知应为低优先级。理想情况下，您应能够在逐个通知的基础上确定使用哪个工作队列。
+
+menuconfig SIG_DEFAULT
+	bool "默认信号动作"
+	default n
+	---help---
+		启用以支持默认信号动作。
+
+if SIG_DEFAULT
+
+comment "每个信号的默认动作"
+
+config SIG_SIGKILL_ACTION
+	bool "启用所有 SIGKILL 信号"
+	default y
+	---help---
+		启用 SIGHUP SIGILL SIGTRAP SIGABRT SIGBUS SIGFPE SIGINT SIGKILL SIGSEGV SIGQUIT SIGTERM SIGXCPU SIGXFSZ 和 SIGSYS 的默认动作（终止任务）。
+
+config SIG_SIGUSR1_ACTION
+	bool "SIGUSR1"
+	default n
+	---help---
+		启用 SIGUSR1 的默认动作（终止任务）。确保您的应用程序期望此 POSIX 行为。向后兼容行为要求应用程序使用 sigaction() 忽略 SIGUSR1。
+
+config SIG_SIGUSR2_ACTION
+	bool "SIGUSR2"
+	default n
+	---help---
+		启用 SIGUSR2 的默认动作（终止任务）。确保您的应用程序期望此 POSIX 行为。向后兼容行为要求应用程序使用 sigaction() 忽略 SIGUSR2。
+
+config SIG_SIGPIPE_ACTION
+	bool "SIGPIPE"
+	default n
+	---help---
+		启用 SIGPIPE 的默认动作（终止任务）。
+
+config SIG_SIGALRM_ACTION
+	bool "SIGALRM SIGVTALRM"
+	default n
+	---help---
+		启用 SIGALRM 和 SIGVTALRM 的默认动作（终止任务）。确保您的应用程序期望此 POSIX 行为。向后兼容行为要求应用程序使用 sigaction() 忽略 SIGALRM。
+
+config SIG_SIGSTOP_ACTION
+	bool "SIGSTOP SIGTSTP SIGCONT SIGTTIN SIGTTOU"
+	default y
+	---help---
+		启用 SIGSTOP SIGTSTP SIGCONT SIGTTIN SIGTTOU 的默认动作（挂起任务）和 SIGCONT（恢复任务）。
+
+config SIG_SIGPROF_ACTION
+	bool "SIGPROF"
+	default n
+	---help---
+		启用 SIGPROF 的默认动作（nxsig_abnormal_termination）。确保您的应用程序期望此 POSIX 行为。向后兼容行为要求应用程序使用 sigaction() 忽略 SIGPROF。
+
+config SIG_SIGPOLL_ACTION
+	bool "SIGPOLL"
+	default n
+	depends on FS_AIO
+	---help---
+		启用 SIGPOLL 的默认动作（终止任务）。确保您的应用程序期望此 POSIX 行为。向后兼容行为要求应用程序使用 sigaction() 忽略 SIGPOLL。
+
+endif # SIG_DEFAULT
+
+endmenu # Signal Configuration
+
+menu "Message Queue Options"
+	depends on !DISABLE_MQUEUE || !DISABLE_MQUEUE_SYSV
+
+config PREALLOC_MQ_MSGS
+	int "预分配的消息数量"
+	default 4 if DEFAULT_SMALL
+	default 8 if !DEFAULT_SMALL
+	---help---
+		预分配的消息结构的数量。系统管理一个预分配的消息结构池，以尽量减少动态分配。
+
+config PREALLOC_MQ_IRQ_MSGS
+	int "预分配的 irq 消息数量"
+	default 4 if DEFAULT_SMALL
+	default 8 if !DEFAULT_SMALL
+	---help---
+		预分配的 irq 消息结构的数量。
+
+config MQ_MAXMSGSIZE
+	int "最大消息大小"
+	default 32
+	---help---
+		消息结构以固定的有效负载大小分配，由此设置给出（不包括其他消息结构开销）。
+
+config DISABLE_MQUEUE_NOTIFICATION
+	bool "禁用 POSIX 消息队列通知"
+	default DEFAULT_SMALL
+	---help---
+		禁用 POSIX 消息队列通知
+
+endmenu # POSIX Message Queue Options
+
+config MODULE
+	bool "启用可加载的 OS 模块"
+	default n
+	select LIBC_MODLIB
+	---help---
+		启用对可加载 OS 模块的支持。默认：n
+
+menu "Work queue support"
+
+config SCHED_WORKQUEUE
+	bool "启用工作线程"
+	default n
+	---help---
+		创建专用的“工作”线程以处理延迟或异步处理。
+
+config WQUEUE_NOTIFIER
+	bool "通用工作通知器"
+	default n
+	depends on SCHED_WORKQUEUE
+	---help---
+		启用构建工作队列通知逻辑，当事件发生时将执行工作函数。这是一个通用通知器，但专门为支持 poll() 逻辑而开发，其中 poll 必须等待资源变得可用。
+
+config SCHED_HPWORK
+	bool "高优先级（内核）工作线程"
+	default n
+	select SCHED_WORKQUEUE
+	---help---
+		创建一个专用的高优先级“工作”线程，以处理来自中断处理程序的延迟处理。此功能是某些驱动程序所必需的，但如果没有投诉，可以安全地禁用。高优先级工作线程还执行垃圾收集——完成来自中断处理程序的任何延迟内存释放。如果禁用高优先级工作线程，则该清理将由（1）低优先级工作线程（如果启用），如果没有，则由（2）IDLE 线程执行（IDLE 线程以最低优先级运行，如果内存回收优先级较高，可能不合适）。
+
+		对于其他较不关键的异步或延迟处理，建议启用低优先级工作队列。低优先级工作队列以较低优先级运行，但具有优先级继承的优点（如果还选择了 PRIORITY_INHERITANCE）：低优先级工作线程的优先级可以调整为匹配最高优先级客户端。
+
+if SCHED_HPWORK
+
+config SCHED_HPNTHREADS
+	int "高优先级工作线程数量"
+	default 1
+	---help---
+		此选项选择多个高优先级线程。这本质上是一个“线程池”，提供高优先级工作队列的多线程服务。这打破了“队列”的串行化（因此，它根本不再是队列）。
+
+		注意：某些驱动程序可能使用工作队列来串行化操作。如果有多个高优先级工作线程，则可能会导致串行化丢失。可能会有并发的驱动程序操作在不同的 HP 线程上运行，这可能导致故障。如果选择 CONFIG_SCHED_HPNTHREADS > 1，可能需要检查配置中 HP 工作队列的使用。
+
+config SCHED_HPWORKPRIORITY
+	int "高优先级工作线程优先级"
+	default 224
+	---help---
+		高优先级工作线程的执行优先级。
+
+		高优先级工作线程旨在作为设备驱动程序的“底部”半部分。因此，它必须以非常高的固定优先级运行。通常，它应该是系统中优先级最高的线程。默认值：224
+
+		对于较低优先级的应用程序导向的工作线程支持，请考虑启用低优先级工作队列。低优先级工作队列以较低优先级运行，但具有优先级继承的优点（如果还选择了 PRIORITY_INHERITANCE）：低优先级工作线程的优先级可以调整为匹配最高优先级客户端。
+
+config SCHED_HPWORKSTACKSIZE
+	int "高优先级工作线程堆栈大小"
+	default DEFAULT_TASK_STACKSIZE
+	---help---
+		为工作线程分配的堆栈大小。默认值：2K。
+
+endif # SCHED_HPWORK
+
+config SCHED_LPWORK
+	bool "低优先级（内核）工作线程"
+	default n
+	select SCHED_WORKQUEUE
+	---help---
+		如果定义了 SCHED_LPWORK，则将创建一个低优先级工作队列。此低优先级工作队列更适合于更长时间的应用程序导向处理（如文件系统清理操作或异步 I/O）。
+
+if SCHED_LPWORK
+
+config SCHED_LPNTHREADS
+	int "低优先级工作线程数量"
+	default 1 if !FS_AIO
+	default 4 if FS_AIO
+	---help---
+		此选项选择多个低优先级线程。这本质上是一个“线程池”，提供低优先级工作队列的多线程服务。这打破了“队列”的串行化（因此，它根本不再是队列）。
+
+		此选项是支持等待输入的 I/O 操作所必需的。如果只有一个线程，则在这种情况下，整个低优先级队列处理将停止。此行为对于支持异步 I/O（AIO）是必要的。
+
+		注意：某些驱动程序可能使用工作队列来串行化操作。如果有多个低优先级工作线程，则可能会导致串行化丢失。可能会有并发的驱动程序操作在不同的 LP 线程上运行，这可能导致故障。如果选择 CONFIG_SCHED_LPNTHREADS > 1，可能需要检查配置中 LP 工作队列的使用。
+
+config SCHED_LPWORKPRIORITY
+	int "低优先级工作线程优先级"
+	default 100
+	---help---
+		低优先级工作线程的最低执行优先级。
+
+		低优先级工作线程旨在支持应用程序导向的功能。低优先级工作队列以较低优先级运行，但具有优先级继承的优点（如果还选择了 PRIORITY_INHERITANCE）：低优先级工作线程的优先级可以调整为匹配最高优先级客户端。默认值：100
+
+		注意：此优先级继承功能不是自动的。除非实现调用 lpwork_boostpriority() 的逻辑以提高低优先级工作线程的优先级（通常在调度工作之前调用），然后在工作完成时调用匹配的 lpwork_restorepriority()（通常在工作处理程序中调用），否则低优先级工作线程将始终具有固定优先级。目前，只有 ltdos 异步 I/O 逻辑使用此动态优先级调整功能。
+
+		高优先级工作线程旨在作为设备驱动程序的“底部”半部分。因此，它必须以非常高的固定优先级运行。通常，它应该是系统中优先级最高的线程。
+
+config SCHED_LPWORKPRIOMAX
+	int "低优先级工作线程最大优先级"
+	default 176
+	depends on PRIORITY_INHERITANCE
+	---help---
+		低优先级工作线程的最大执行优先级。
+
+		低优先级工作线程旨在支持应用程序导向的功能。低优先级工作队列以较低优先级运行，但具有优先级继承的优点（如果还选择了 PRIORITY_INHERITANCE）：低优先级工作线程的优先级可以调整为匹配最高优先级客户端。
+
+		高优先级工作线程旨在作为设备驱动程序的“底部”半部分。因此，它必须以非常高的固定优先级运行。通常，它应该是系统中优先级最高的线程。
+
+		此值为低优先级工作线程的优先级提供上限。这在某些情况下是必要的，例如，如果高优先级工作线程将工作推迟到低优先级线程。显然，在这种情况下，您希望限制低优先级工作线程的最大优先级。默认值：176
+
+config SCHED_LPWORKSTACKSIZE
+	int "低优先级工作线程堆栈大小"
+	default DEFAULT_TASK_STACKSIZE
+	---help---
+		为低优先级工作线程分配的堆栈大小。默认值：2K。
+
+endif # SCHED_LPWORK
+endmenu # Work Queue Support
+
+menu "Stack and heap information"
+
+config DEFAULT_TASK_STACKSIZE
+	int "任务的默认堆栈大小"
+	default 2048
+	---help---
+		任务的默认堆栈大小。
+
+config IDLETHREAD_STACKSIZE
+	int "空闲线程堆栈大小"
+	default 1024
+	---help---
+		初始堆栈大小用于空闲线程。空闲线程是（1）执行系统的初始启动，直到启动应用程序为止，以及（2）之后是空闲线程，仅在没有其他线程准备运行时执行。
+
+config PTHREAD_STACK_MIN
+	int "最小 pthread 堆栈大小"
+	default 256
+	---help---
+		最小 pthread 堆栈大小
+
+config PTHREAD_STACK_DEFAULT
+	int "默认 pthread 堆栈大小"
+	default DEFAULT_TASK_STACKSIZE
+	---help---
+		默认 pthread 堆栈大小
+
+endmenu # Stack and heap information
+
+config SCHED_BACKTRACE
+	bool "堆栈回溯"
+	default "n"
+	---help---
+		此选项启用 ltdos 中的堆栈回溯支持，使用编译器自动生成的信息或选择 ARCH_HAVE_BACKTRACE 时的架构特定方法。
+
+config GROUP_KILL_CHILDREN_TIMEOUT_MS
+	int "组杀死子任务超时"
+	default -1
+	depends on !DISABLE_PTHREAD && SIG_SIGKILL_ACTION
+	---help---
+		在取消子任务之前发送 SIGQUIT 信号，
+		< 0 表示等待所有子线程退出
+		> 0 表示等待超时
+		= 0 表示不发送杀死信号
+
+config PID_INITIAL_COUNT
+	int "pid 表的初始长度"
+	default 8 if DEFAULT_SMALL
+	default 16 if !DEFAULT_SMALL
+	---help---
+		这是 pid 表的初始长度，系统在需要时仍可以扩展。当前实现将其向上舍入为 2 的幂。如果系统中的线程数量在设计时已知，请将其设置为该值。
+
+config SCHED_EVENTS
+	bool "调度事件对象"
+	default n
+	---help---
+		此选项启用事件对象。线程可以等待事件对象的特定事件，但线程和 ISR 都可以向事件对象传递事件。
+
+config ASSERT_PAUSE_CPU_TIMEOUT
+	int "在断言时暂停另一个 CPU 的超时时间（毫秒）"
+	default 2000
+	depends on SMP
+	---help---
+		在断言时暂停另一个 CPU 的超时时间（毫秒）。仅在启用 SMP 时可用。
+		启用以支持性能事件。
+
+config COREDUMP
+	bool "核心转储支持"
+	depends on ARCH_HAVE_TCBINFO
+	default n
+	---help---
+		生成 ELF 核心转储，以提供有关 CPU 状态和程序内存状态的信息。
+		内存状态包含程序内存空间中所有段的快照。CPU 状态包含生成核心转储时的寄存器值。
+

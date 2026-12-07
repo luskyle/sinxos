@@ -1,0 +1,4 @@
+if ARCH_X86
+comment "通用配置选项"
+
+endif

@@ -1,0 +1,29 @@
+
+menu "audio"
+	config AUDIO_SRC
+		bool "音频采样率转换库"
+		default n
+		---help---
+			启用为各种 SRC（采样率转换）功能的构建。
+	
+	if AUDIO_SRC
+	
+	config SINC_FAST_CONVERTER
+		bool "高速转换 & 低质量模式"
+		---help---
+			最快的转换，但质量最低。由于资源限制，适用于大多数开发板。
+	
+	config SINC_MEDIUM_CONVERTER
+		bool "一般速度转换 & 中等质量模式"
+		---help---
+			转换速度中等，质量中等。由于资源限制，不适合大多数开发板。
+	
+	config SINC_BEST_CONVERTER
+		bool "低速转换 & 高质量模式"
+		---help---
+			转换速度最慢，但质量最佳。由于资源限制，不适合大多数开发板。
+	
+	endif # LIBSRC
+endmenu
+
+

@@ -1,0 +1,134 @@
+comment "i.MX8MP 配置选项"
+
+menu "i.MX8MP 外设选择"
+
+config MX8MP_UART1
+	bool "UART1"
+	default n
+	select UART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config MX8MP_UART2
+	bool "UART2"
+	default n
+	select UART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config MX8MP_UART3
+	bool "UART3"
+	default n
+	select UART3_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config MX8MP_UART4
+	bool "UART4"
+	default n
+	select UART4_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+#####################################################################
+#  I2C 配置（主模式）
+#####################################################################
+
+config MX8MP_I2C
+	bool "I2C 主模式"
+	select I2C
+	---help---
+		构建对 I2C 主模式的支持。
+
+if MX8MP_I2C
+
+config MX8MP_I2C1
+	bool "I2C1"
+	default n
+	select I2C
+
+config MX8MP_I2C2
+	bool "I2C2"
+	default n
+	select I2C
+
+config MX8MP_I2C3
+	bool "I2C3"
+	default n
+	select I2C
+
+config MX8MP_I2C4
+	bool "I2C4"
+	default n
+	select I2C
+
+config MX8MP_I2C5
+	bool "I2C5"
+	default n
+	select I2C
+
+config MX8MP_I2C6
+	bool "I2C6"
+	default n
+	select I2C
+
+config MX8MP_I2C_DRIVER
+	bool "I2C 字符设备驱动"
+	default n
+	select I2C_DRIVER
+	---help---
+		构建对 /dev/i2c[N] 字符设备驱动的支持，
+		可用于从应用程序执行 I2C 总线传输。
+		此驱动程序的目的是支持 I2C 测试。
+		它不适合用于任何实际的驱动程序应用。
+
+endif # MX8MP_I2C
+
+#####################################################################
+#  SPI 配置（主模式）
+#####################################################################
+
+config MX8MP_SPI
+	bool "SPI 主模式"
+	select SPI
+	---help---
+		构建对 SPI 主模式的支持。
+
+if MX8MP_SPI
+
+config MX8MP_SPI1
+	bool "SPI1"
+	default n
+	select SPI
+
+config MX8MP_SPI2
+	bool "SPI2"
+	default n
+	select SPI
+
+config MX8MP_SPI3
+	bool "SPI3"
+	default n
+	select SPI
+
+config MX8MP_SPI_DRIVER
+	bool "SPI 字符设备驱动"
+	default n
+	select SPI_DRIVER
+	---help---
+		构建对 /dev/spi[N] 字符设备驱动的支持，
+		可用于从应用程序执行 SPI 总线传输。
+		此驱动程序的目的是支持 SPI 测试。
+
+endif # MX8MP_SPI
+
+config MX8MP_RPMSG
+	bool "RPMSG 支持"
+	default y
+	depends on DEV_RPMSG
+	---help---
+		启用 RPMSG 共享内存，并作为客户端设备运行，
+		可由运行 Linux IMX 的 IMX8MP A53 核访问。
+
+endmenu # i.MX8MP 外设选择
+
+# 这些“隐藏”设置决定了所选 MCU 是否可用外设选项
+
+# 当设备有多个实例时，这些“隐藏”设置
+# 将自动被选择，并表示所选实例的“或”关系。

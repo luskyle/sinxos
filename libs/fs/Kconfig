@@ -1,0 +1,215 @@
+
+comment "文件系统配置"
+
+config DISABLE_MOUNTPOINT
+	bool "禁用挂载点支持"
+	default n
+
+config FS_LARGEFILE
+	bool "大文件支持"
+	default n
+	---help---
+		支持大于4GB的文件:
+		https://www.opengroup.org/platform/lfs.html
+
+		注意：在32位平台上，受保护和内核模式不能超过4GB限制，因为自动生成的代理和存根仍将64位值截断为32位。请检查 tools/mksyscall.c 了解更多信息.
+
+config FS_AUTOMOUNTER
+	bool "自动挂载器"
+	default n
+	depends on !DISABLE_MOUNTPOINT
+	select SCHED_LPWORK
+	---help---
+		自动挂载器提供了一个操作系统内部机制，用于在可移动媒体插入和移除时自动挂载和卸载。详见 include/ltdos/fs/automout.h 以获取接口详情.
+
+config FS_AUTOMOUNTER_DEBUG
+	bool "自动挂载器调试"
+	default n
+	depends on FS_AUTOMOUNTER && DEBUG_FEATURES
+	---help---
+		通常，当启用子系统级文件系统调试时，自动挂载器会生成调试输出。此选项将从与自动挂载功能相关的逻辑中选择调试输出，即使文件系统调试未启用。主要用于自动挂载功能的实时单元测试.
+
+config FS_AUTOMOUNTER_DRIVER
+	bool "自动挂载器驱动"
+	default n
+	depends on FS_AUTOMOUNTER
+	---help---
+		启用此选项将注册一个字符设备驱动程序，位于 FS_AUTOMOUNTER_VFS_PATH + 挂载点路径上，用于自动挂载器。示例: /var/mnt/sdcard0
+
+config FS_AUTOMOUNTER_VFS_PATH
+	string "自动挂载器驱动路径"
+	default "/var"
+	depends on FS_AUTOMOUNTER_DRIVER
+	---help---
+		自动挂载器驱动在 VFS 命名空间中存在的路径.
+
+config FS_NEPOLL_DESCRIPTORS
+	int "epoll_create1(2) 默认 epoll 描述符的最大数量"
+	default 8
+	---help---
+		epoll_create1(2) 默认描述符的最大数量
+
+config FS_LOCK_BUCKET_SIZE
+	int "使用文件锁的哈希桶最大数量"
+	default 0
+
+config DISABLE_PSEUDOFS_OPERATIONS
+	bool "禁用伪文件系统操作"
+	default DEFAULT_SMALL
+	---help---
+		在伪文件系统上禁用某些操作，包括 mkdir、rmdir、unlink 和 rename。这些操作对于伪文件系统创建的幻象的逻辑完整性是必要的。然而，在实际嵌入式系统中，它们很少需要，禁用该功能可以节省一些 FLASH 空间.
+
+config PSEUDOFS_ATTRIBUTES
+	bool "伪文件系统属性"
+	default n
+	depends on !DISABLE_PSEUDOFS_OPERATIONS
+	---help---
+		启用伪文件系统中的属性支持（例如模式、uid、gid 和时间）.
+
+config PSEUDOFS_SOFTLINKS
+	bool "伪文件系统软链接"
+	default n
+	depends on !DISABLE_PSEUDOFS_OPERATIONS
+	---help---
+		启用伪文件系统中的软链接支持。任何 ltdos 文件系统都不支持在挂载卷内使用软链接。但是，如果选择此选项，则可在伪文件系统中添加软链接。这可能对将伪文件系统中的某个目录（例如 /bin）链接到挂载卷中的目录（例如 /mnt/sdcard/bin）有用.
+
+config PSEUDOFS_FILE
+	bool "伪文件支持"
+	default n
+	depends on !DISABLE_PSEUDOFS_OPERATIONS
+	---help---
+		支持在伪文件系统上创建文件.
+
+config SENDFILE_BUFSIZE
+	int "sendfile() 缓冲区大小"
+	default 512
+	---help---
+		用于 sendfile() 分配 IO 缓冲区的大小。默认: 512b
+
+config FS_HEAPSIZE
+	int "独立堆内存字节数"
+	default 0
+	depends on FS_SHMFS || FS_TMPFS || PSEUDOFS_FILE
+	---help---
+		支持 shm/tmpfs/fs_pseudofile.c 基于 RAM 的文件系统内存。默认 0 表示直接使用 kmm。禁用独立堆.
+
+config FS_HEAPBUF_SECTION
+	string "FS堆使用用户堆区段"
+	depends on FS_HEAPSIZE > 0
+	default ""
+	---help---
+		从指定的区段中分配 FS 堆。如果未指定，则从内核堆分配.
+
+config FS_REFCOUNT
+	bool "文件引用计数"
+	default !DEFAULT_SMALL
+	---help---
+		启用将记录文件指针的引用数量。当计数达到 0 时，文件实际关闭.
+
+menu "aio"
+	source "libs/fs/aio/Kconfig"
+endmenu
+
+menu "vfs"
+	source "libs/fs/vfs/Kconfig"
+endmenu
+
+menu "semaphore"
+	source "libs/fs/semaphore/Kconfig"
+endmenu
+
+menu "event"
+	source "libs/fs/event/Kconfig"
+endmenu
+
+menu "mqueue"
+	source "libs/fs/mqueue/Kconfig"
+endmenu
+
+menu "shm"
+	source "libs/fs/shm/Kconfig"
+endmenu
+
+menu "mmap"
+	source "libs/fs/mmap/Kconfig"
+endmenu
+
+menu "partition"
+	source "libs/fs/partition/Kconfig"
+endmenu
+
+menu "notify"
+	source "libs/fs/notify/Kconfig"
+endmenu
+
+menu "fat"
+	source "libs/fs/fat/Kconfig"
+endmenu
+
+menu "nfs"
+	source "libs/fs/nfs/Kconfig"
+endmenu
+
+menu "nxffs"
+	source "libs/fs/nxffs/Kconfig"
+endmenu
+
+menu "romfs"
+	source "libs/fs/romfs/Kconfig"
+endmenu
+
+menu "cromfs"
+	source "libs/fs/cromfs/Kconfig"
+endmenu
+
+menu "tmpfs"
+	source "libs/fs/tmpfs/Kconfig"
+endmenu
+
+menu "smartfs"
+	source "libs/fs/smartfs/Kconfig"
+endmenu
+
+menu "binfs"
+	source "libs/fs/binfs/Kconfig"
+endmenu
+
+menu "procfs"
+	source "libs/fs/procfs/Kconfig"
+endmenu
+
+menu "spiffs"
+	source "libs/fs/spiffs/Kconfig"
+endmenu
+
+menu "littlefs"
+	source "libs/fs/littlefs/Kconfig"
+endmenu
+
+menu "unionfs"
+	source "libs/fs/unionfs/Kconfig"
+endmenu
+
+menu "userfs"
+	source "libs/fs/userfs/Kconfig"
+endmenu
+
+menu "hostfs"
+	source "libs/fs/hostfs/Kconfig"
+endmenu
+
+menu "rpmsgfs"
+	source "libs/fs/rpmsgfs/Kconfig"
+endmenu
+
+menu "zipfs"
+	source "libs/fs/zipfs/Kconfig"
+endmenu
+
+menu "mnemofs"
+	source "libs/fs/mnemofs/Kconfig"
+endmenu
+
+menu "v9fs"
+	source "libs/fs/v9fs/Kconfig"
+endmenu

@@ -1,0 +1,11 @@
+
+config NX
+    bool "启用 NX 库"
+    default n
+
+
+source "libs/libnx/nx/Kconfig"
+source "libs/libnx/nxfonts/Kconfig"
+source "libs/libnx/nxglib/Kconfig"
+source "libs/libnx/nxmu/Kconfig"
+source "libs/libnx/nxtk/Kconfig"

@@ -1,0 +1,16 @@
+config FS_NAMED_EVENTS
+	bool "命名事件组支持"
+	default n
+	depends on SCHED_EVENTS
+	---help---
+		包括命名事件组的支持。
+
+if FS_NAMED_EVENTS
+
+config FS_NAMED_EVENTS_VFS_PATH
+	string "事件组存储的路径"
+	default "/var/event"
+	---help---
+		命名事件组将在 VFS 命名空间中存在的路径。
+
+endif # FS_NAMED_EVENTS

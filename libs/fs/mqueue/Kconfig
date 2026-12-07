@@ -1,0 +1,15 @@
+if !DISABLE_MQUEUE
+
+config FS_MQUEUE_VFS_PATH
+	string "消息队列路径"
+	default "/var/mqueue"
+	---help---
+		POSIX 消息队列在 VFS 命名空间中存在的位置路径。
+
+config FS_MQUEUE_NPOLLWAITERS
+	int "轮询等待者的最大数量"
+	default 4
+	---help---
+		轮询操作的最大等待者数量。
+
+endif # !DISABLE_MQUEUE

@@ -1,0 +1,130 @@
+config FS_FAT
+	bool "FAT 文件系统"
+	default n
+	depends on !DISABLE_MOUNTPOINT
+	---help---
+		启用 FAT 文件系统支持
+
+if FS_FAT
+
+config FAT_COMPUTE_FSINFO
+	bool "FAT 在挂载时计算 FSINFO 中的剩余空间"
+	default n
+	---help---
+		启用在挂载时计算可用簇数的功能，按照 FAT 白皮书建议执行。默认行为是信任存储值，仅在需要时重新计算。如果文件系统从不挂载到其他操作系统，或者 SD 卡在 Windows 上修改内容后再次插入到 ltdos 时可能会显示错误空间，建议在系统间切换 SD 卡时激活此设置。
+
+config FAT_LCNAMES
+	bool "FAT 大小写混合名称"
+	default n
+	---help---
+		启用 NT 风格大小写分明的 8.3 文件名支持。
+
+config FAT_LFN
+	bool "FAT 长文件名"
+	default n
+	---help---
+		启用 FAT 长文件名。注意：微软宣称对 FAT 长文件名技术拥有专利。请阅读顶层 NOTICE 文件中的免责声明，并仅在理解这些问题的情况下启用此功能。
+
+config FAT_MAXFNAME
+	int "FAT 最大文件名长度"
+	depends on FAT_LFN
+	default NAME_MAX
+	range 12 255
+	---help---
+		如果定义了 FAT_LFN，则默认的最大长文件名长度为 255 字节。这可能会占用大量内存（尤其是栈空间）。如果您愿意接受一些非标准的、较短的长文件名，则可以将此值定义为更合理的数值。一个不错的选择是与 NAME_MAX 选定的值相同，这也会限制长文件名的可见性。
+
+		此设置不得超过 NAME_MAX。编译时将进行验证。由于内部逻辑的假设，最小值为 12。
+
+config FAT_LFN_ALIAS_HASH
+	bool "使用更快速的方式生成长文件名的 8.3 别名"
+	depends on FAT_LFN
+	default n
+	---help---
+		FAT 文件系统中的长文件名具有对应的 8.3 格式短文件名别名。传统格式为 FILENA~1.EXT，并使用递增计数。如果目录中存在大量相似命名的文件，生成这一唯一计数可能需要数秒。启用 FAT_LFN_ALIAS_HASH 将使用另一种格式 FI0123~1.TXT，其中四个数字为原始文件名的哈希值，这种方法类似于 Windows 2000 及以后版本采用的做法。
+
+config FAT_LFN_UTF8
+	bool "允许 UTF8 长文件名"
+	depends on FAT_LFN
+	default n
+	---help---
+		接受 UTF8 长文件名并转换为 UCS2。
+
+config FAT_LFN_ALIAS_TRAILCHARS
+	int "用于 8.3 别名的尾随字符数"
+	depends on FAT_LFN
+	default 0
+	---help---
+		传统的长文件名 8.3 别名格式取长文件名的前 6 个字符。如果此选项设置为 N > 0，则 ltdos 将采用前 6-N 个字符和后 N 个字符生成短文件名。这对于类似 "datafile12.txt" 的文件名非常有用，因为前面的字符总是保持不变。
+
+config FS_FATTIME
+	bool "FAT 时间戳"
+	default n
+	---help---
+		支持 FAT 日期和时间。注意：除非有硬件实时时钟或其他获取日期和时间的方法，否则支持 FAT 日期和时间意义不大。
+
+config FAT_FORCE_INDIRECT
+	bool "强制直接传输"
+	default n
+	---help---
+		通常，FAT 文件系统的默认行为是通过专门分配的扇区缓冲区进行间接数据传输，或在某些情况下，通过用户提供的缓冲区直接传输。传输条件包括：(1) 从扇区起始处开始传输；(2) 用户提供的缓冲区能够容纳完整的扇区数据。
+
+		但是，某些硬件可能需要特殊支持 DMA 的内存或特别对齐的内存来执行传输，此时可能无法使用用户缓冲区。选择此选项将禁用所有尝试使用用户缓冲区的操作：所有传输均将强制通过 FAT 文件系统的扇区缓冲区间接执行。
+
+		注意：这可能带来的负面影响包括：(1) 用户缓冲区与 FAT 文件系统内部扇区缓冲区之间需要额外的数据复制；(2) I/O 操作将受限于一次一个扇区，导致性能下降。
+
+		通常与 CONFIG_FAT_DMAMEMORY 搭配使用，以便使用特殊内存分配器，并且传输仅使用该专门分配的内存执行。而在用户内存缓冲区可能来自多个位置（部分支持 DMA，部分不支持）的情形下，常常在不启用 CONFIG_FAT_FORCE_INDIRECT 的情况下使用 CONFIG_FAT_DMAMEMORY。但如果仅存在内存对齐要求，也可以仅使用 CONFIG_FAT_FORCE_INDIRECT 而不使用 CONFIG_FAT_DMAMEMORY。
+
+			FORCE_   DMA    DIRECT 示例用法
+			INDIRECT MEMORY RETRY
+			  Y        Y      *    使用专门分配的内存；绝不使用调用者提供的缓冲区
+			  Y        N      *    不推荐
+			  N        Y     **    需要特殊内存；用户内存能力参差不齐；有时调用者的内存不可用
+			  N        N      Y    无特殊内存但有对齐要求；调用者缓冲区未正确对齐
+			  N        N      N    用户内存始终可以用于传输
+
+			*  CONFIG_DIRECT_RETRY 不能与 CONFIG_FORCE_INDIRECT 同时选择
+			** CONFIG_DIRECT_RETRY 将自动与 CONFIG_DMA_MEMORY 一起选择
+
+config FAT_DMAMEMORY
+	bool "DMA 内存分配器"
+	default n
+	select FAT_DIRECT_RETRY if !FAT_FORCE_INDIRECT
+	---help---
+		FAT 文件系统为数据传输分配了两个 I/O 缓冲区，每个缓冲区大小等同于一个设备扇区。其中一个在每个挂载的 FAT 卷上只分配一次，另一个在每次打开 FAT 文件时分配。
+
+		然而，某些硬件可能需要特殊的支持 DMA 的内存来执行传输。如果定义了 FAT_DMAMEMORY，特定架构的硬件必须提供 fat_dma_alloc() 和 fat_dma_free() 函数，其中 fat_dmalloc() 用于分配指定大小的支持 DMA 内存，而 fat_dmafree() 则用于释放该内存。
+
+			FORCE_   DMA    DIRECT 示例用法
+			INDIRECT MEMORY RETRY
+			  Y        Y      *    使用专门分配的内存；绝不使用调用者提供的缓冲区
+			  Y        N      *    不推荐
+			  N        Y     **    需要特殊内存；用户内存能力参差不齐；有时调用者的内存不可用
+			  N        N      Y    无特殊内存但有对齐要求；调用者缓冲区未正确对齐
+			  N        N      N    用户内存始终可以用于传输
+
+			*  CONFIG_DIRECT_RETRY 不能与 CONFIG_FORCE_INDIRECT 同时选择
+			** CONFIG_DIRECT_RETRY 将自动与 CONFIG_DMA_MEMORY 一起选择
+
+config FAT_DIRECT_RETRY
+	bool "直接传输重试"
+	default FAT_DMAMEMORY
+	depends on !FAT_FORCE_INDIRECT
+	---help---
+		FAT 文件系统内部包含对齐良好的扇区缓冲区，用于间接数据传输。传输时实际数据先进入或离开扇区缓冲区，之后还需在这些缓冲区与用户提供的 I/O 缓冲区之间进行额外复制。但在某些条件下，为提高效率，FAT 文件系统会直接使用调用者提供的 I/O 缓冲区，这些条件为：(1) 未定义 CONFIG_FAT_FORCE_INDIRECT；(2) 传输始于扇区起始处；(3) 用户缓冲区足够大以容纳整个扇区的数据。
+
+		底层 SDIO 驱动可能对内存缓冲区有特定要求，可能需要使用特殊的 DMA 内存（配合 CONFIG_FAT_DMAMEMORY）或特定内存对齐来与硬件配合。
+
+		若选择此选项，FAT 文件系统将首先尝试使用用户提供的 I/O 缓冲区；如果传输失败并返回 -EFAULT，则将再次尝试使用内部扇区缓冲区。
+
+			FORCE_   DMA    DIRECT 示例用法
+			INDIRECT MEMORY RETRY
+			  Y        Y      *    使用专门分配的内存；绝不使用调用者提供的缓冲区
+			  Y        N      *    不推荐
+			  N        Y     **    需要特殊内存；用户内存能力参差不齐；有时调用者的内存不可用
+			  N        N      Y    无特殊内存但有对齐要求；调用者缓冲区未正确对齐
+			  N        N      N    用户内存始终可以用于传输
+
+			*  CONFIG_DIRECT_RETRY 不能与 CONFIG_FORCE_INDIRECT 同时选择
+			** CONFIG_DIRECT_RETRY 将自动与 CONFIG_DMA_MEMORY 一起选择
+
+endif # FAT

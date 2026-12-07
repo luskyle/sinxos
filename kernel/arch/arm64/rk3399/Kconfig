@@ -1,0 +1,47 @@
+if ARCH_CHIP_RK3399
+
+menu "Rockchip RK3399 外设选择"
+
+config RK3399_UART
+	bool "UART 0"
+	default n
+	select UART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		选择以启用对 UART0 的支持。
+
+config RK3399_UART1
+	bool "UART 1"
+	default n
+	select UART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		选择以启用对 UART1 的支持。
+
+config RK3399_UART2
+	bool "UART 2"
+	default y
+	select UART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		选择以启用对 UART2 的支持。
+
+config RK3399_UART3
+	bool "UART 3"
+	default n
+	select UART3_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		选择以启用对 UART3 的支持。
+
+config RK3399_UART4
+	bool "UART 4"
+	default n
+	select UART4_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		选择以启用对 UART4 的支持。
+
+endmenu # Rockchip RK3399 外设选择
+
+endif # ARCH_CHIP_RK3399

@@ -1,0 +1,17 @@
+if ARCH_CHIP_DM320
+comment "DM320 配置选项"
+
+menu "DM320 外设选择"
+
+config DM320_UART0
+	bool
+	default y
+	select UART0_SERIALDRIVER
+
+config DM320_UART1
+	bool
+	default y
+	select UART1_SERIALDRIVER
+
+endmenu # DM320 外设选择
+endif # ARCH_CHIP_DM320

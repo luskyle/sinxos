@@ -1,0 +1,48 @@
+config FS_TMPFS
+	bool "TMPFS 文件系统"
+	default n
+	depends on !DISABLE_MOUNTPOINT
+	---help---
+		启用 TMPFS 文件系统支持
+
+if FS_TMPFS
+
+config FS_TMPFS_BLOCKSIZE
+	int "报告的块大小"
+	default 512
+	---help---
+		各种查询期望文件系统以块为单位报告资源。当然，TMPFS 并没有实际的块。
+		此选项用于控制如何报告大小。对于非常小的 TMPFS 系统，
+		你可能希望将其设置为小于通常 512 字节的值。
+
+config FS_TMPFS_DIRECTORY_ALLOCGUARD
+	int "目录对象过量分配"
+	default 64
+	---help---
+		为避免频繁重新分配，总是分配比所需略多的内存。
+		这允许目录在增长时减少重新分配次数。
+
+config FS_TMPFS_DIRECTORY_FREEGUARD
+	int "目录空闲不足"
+	default 128
+	---help---
+		为避免频繁重新分配，目录条目在缩小（通过重新分配）前必须保留足够的空闲内存，
+		总是分配比所需略多的内存。这允许目录在缩小时减少重新分配次数。
+
+config FS_TMPFS_FILE_ALLOCGUARD
+	int "目录对象过量分配"
+	default 512
+	---help---
+		为避免频繁重新分配，总是分配比所需略多的内存。
+		这允许文件在增长时减少重新分配次数。
+
+		在小型 TMFPS 系统上，你可能希望使用比默认值更小的值。
+
+config FS_TMPFS_FILE_FREEGUARD
+	int "目录空闲不足"
+	default 1024
+	---help---
+		为避免频繁重新分配，文件条目在缩小（通过重新分配）前必须保留足够的空闲内存，
+		总是分配比所需略多的内存。这允许文件在缩小时减少重新分配次数。
+
+endif

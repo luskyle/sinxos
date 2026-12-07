@@ -1,0 +1,749 @@
+comment "XMC4xxx 配置选项"
+
+choice
+	prompt "XMC4xxx 芯片选择"
+	default ARCH_CHIP_XMC4500
+	depends on ARCH_CHIP_XMC4
+
+config ARCH_CHIP_XMC4500
+	bool "XMC4500"
+	select ARCH_HAVE_FPU
+
+config ARCH_CHIP_XMC4700
+	bool "XMC4700"
+	select ARCH_HAVE_FPU
+
+config ARCH_CHIP_XMC4800
+	bool "XMC4800"
+	select ARCH_HAVE_FPU
+
+endchoice
+
+# 这些 "隐藏" 设置确定所选 MCU 是否可用的外设选项
+
+# 当某个设备存在多个实例时，这些 "隐藏" 设置将自动选中，并代表所选实例的“或”关系
+
+config XMC4_USIC
+	bool
+	default n
+
+config XMC4_USCI_UART
+	bool
+	default n
+	select MCU_SERIAL
+
+config XMC4_USCI_LIN
+	bool
+	default n
+
+config XMC4_LIN0
+	bool
+	default n
+
+config XMC4_LIN1
+	bool
+	default n
+
+config XMC4_LIN2
+	bool
+	default n
+
+config XMC4_LIN3
+	bool
+	default n
+
+config XMC4_LIN4
+	bool
+	default n
+
+config XMC4_LIN5
+	bool
+	default n
+
+config XMC4_USCI_SPI
+	bool
+	default n
+
+config XMC4_SPI0
+	bool
+	default n
+
+config XMC4_SPI1
+	bool
+	default n
+
+config XMC4_SPI2
+	bool
+	default n
+
+config XMC4_SPI3
+	bool
+	default n
+
+config XMC4_SPI4
+	bool
+	default n
+
+config XMC4_SPI5
+	bool
+	default n
+
+config XMC4_USCI_I2C
+	bool
+	default n
+
+config XMC4_I2C0
+	bool
+	default n
+
+config XMC4_I2C1
+	bool
+	default n
+
+config XMC4_I2C2
+	bool
+	default n
+
+config XMC4_I2C3
+	bool
+	default n
+
+config XMC4_I2C4
+	bool
+	default n
+
+config XMC4_I2C5
+	bool
+	default n
+
+config XMC4_USCI_I2S
+	bool
+	default n
+
+config XMC4_I2S0
+	bool
+	default n
+
+config XMC4_I2S1
+	bool
+	default n
+
+config XMC4_I2S2
+	bool
+	default n
+
+config XMC4_I2S3
+	bool
+	default n
+
+config XMC4_I2S4
+	bool
+	default n
+
+config XMC4_I2S5
+	bool
+	default n
+
+# Chip families
+
+menu "XMC4xxx 外设支持"
+
+config XMC4_USIC0
+	bool "USIC0"
+	default n
+	select XMC4_USIC
+	---help---
+		支持 USIC0
+
+config XMC4_USIC1
+	bool "USIC1"
+	default n
+	select XMC4_USIC
+	---help---
+		支持 USIC1
+
+config XMC4_USIC2
+	bool "USIC2"
+	default n
+	select XMC4_USIC
+	---help---
+		支持 USIC2
+
+config XMC4_ECAT
+	bool "启用 EtherCAT 接口"
+	default y
+	depends on ARCH_CHIP_XMC4800
+	---help---
+		启用 EtherCAT 接口并配置端口。
+
+config XMC4_ECAT_P0
+	bool "启用 EtherCAT 端口 0"
+	default y
+	depends on XMC4_ECAT
+
+config XMC4_ECAT_P1
+	bool "启用 EtherCAT 端口 1"
+	default n
+	depends on XMC4_ECAT
+
+config XMC4_PWM
+	bool "启用捕获比较单元 4 (CCU4x) 用于 PWM"
+	default n
+	---help---
+		支持 CCU4x
+
+endmenu
+
+menu "XMC4xxx USIC 配置"
+	depends on XMC4_USIC
+
+menu "USIC0 通道 0 配置"
+	depends on XMC4_USIC
+	depends on XMC4_USIC0
+
+choice
+	prompt "协议"
+	default XMC4_USIC0_CHAN0_ISUART
+
+config XMC4_USIC0_CHAN0_NONE
+	bool "未使用"
+	---help---
+		USIC0 通道 0 将不会启用
+
+config XMC4_USIC0_CHAN0_ISUART
+	bool "UART0"
+	select UART0_SERIALDRIVER
+	select XMC4_USCI_UART
+	---help---
+		将 USIC0 通道 0 配置为 UART
+
+config XMC4_USIC0_CHAN0_ISLIN
+	bool "LIN0"
+	select XMC4_LIN0
+	select XMC4_USCI_LIN
+	---help---
+		将 USIC0 通道 0 配置为 LIN UART
+
+config XMC4_USIC0_CHAN0_ISSPI
+	bool "SPI0"
+	select XMC4_SPI0
+	select XMC4_USCI_SPI
+	---help---
+		将 USIC0 通道 0 配置为 SPI 通信
+
+config XMC4_USIC0_CHAN0_ISI2C
+	bool "I2C0"
+	select XMC4_I2C0
+	select XMC4_USCI_I2C
+	---help---
+		将 USIC0 通道 0 配置为 I2C 通信
+
+config XMC4_USIC0_CHAN0_ISI2S
+	bool "I2S0"
+	select XMC4_I2S0
+	select XMC4_USCI_I2S
+	---help---
+		将 USIC0 通道 0 配置为 I2S 音频
+
+endchoice # USIC0 通道 0 协议
+
+config XMC4_USIC0_CHAN0_TX_BUFFER_SIZE
+	int "发送 Fifo 缓冲区大小"
+	depends on XMC4_USIC0_CHAN0_ISUART
+	default 16
+	---help---
+		应为 2 到 64 之间的 2 的幂
+		两个通道的接收和发送缓冲区大小之和应小于 64
+
+config XMC4_USIC0_CHAN0_RX_BUFFER_SIZE
+	int "接收 Fifo 缓冲区大小"
+	depends on XMC4_USIC0_CHAN0_ISUART
+	default 16
+	---help---
+		应为 2 到 64 之间的 2 的幂
+		两个通道的接收和发送缓冲区大小之和应小于 64
+
+endmenu # USIC0 通道 0 配置
+
+
+menu "USIC0 通道 1 配置"
+	depends on XMC4_USIC
+	depends on XMC4_USIC0
+
+choice
+	prompt "协议"
+	default XMC4_USIC0_CHAN1_ISUART
+
+config XMC4_USIC0_CHAN1_NONE
+	bool "未使用"
+	---help---
+		USIC0 通道 1 将不会启用
+
+config XMC4_USIC0_CHAN1_ISUART
+	bool "UART1"
+	select UART1_SERIALDRIVER
+	select XMC4_USCI_UART
+	---help---
+		将 USIC0 通道 1 配置为 UART
+
+config XMC4_USIC0_CHAN1_ISLIN
+	bool "LIN1"
+	select XMC4_LIN1
+	select XMC4_USCI_LIN
+	---help---
+		将 USIC0 通道 1 配置为 LIN UART
+
+config XMC4_USIC0_CHAN1_ISSPI
+	bool "SPI1"
+	select XMC4_SPI1
+	select XMC4_USCI_SPI
+	---help---
+		将 USIC0 通道 1 配置为 SPI 通信
+
+config XMC4_USIC0_CHAN1_ISI2C
+	bool "I2C1"
+	select XMC4_I2C1
+	select XMC4_USCI_I2C
+	---help---
+		将 USIC0 通道 1 配置为 I2C 通信
+
+config XMC4_USIC0_CHAN1_ISI2S
+	bool "I2S1"
+	select XMC4_I2S1
+	select XMC4_USCI_I2S
+	---help---
+		将 USIC0 通道 1 配置为 I2S 音频
+
+endchoice # USIC0 通道 1 协议
+
+config XMC4_USIC0_CHAN1_TX_BUFFER_SIZE
+	int "发送 Fifo 缓冲区大小"
+	depends on XMC4_USIC0_CHAN1_ISUART
+	default 16
+	---help---
+		应为 2 到 64 之间的 2 的幂
+		两个通道的接收和发送缓冲区大小之和应小于 64
+
+config XMC4_USIC0_CHAN1_RX_BUFFER_SIZE
+	int "接收 Fifo 缓冲区大小"
+	depends on XMC4_USIC0_CHAN1_ISUART
+	default 16
+	---help---
+		应为 2 到 64 之间的 2 的幂
+		两个通道的接收和发送缓冲区大小之和应小于 64
+
+endmenu # USIC0 通道 1 配置
+
+menu "USIC1 通道 0 配置"
+	depends on XMC4_USIC
+	depends on XMC4_USIC1
+
+choice
+	prompt "协议"
+	default XMC4_USIC1_CHAN0_ISUART
+
+config XMC4_USIC1_CHAN0_NONE
+	bool "未使用"
+	---help---
+		USIC1 通道 0 将不会启用
+
+config XMC4_USIC1_CHAN0_ISUART
+	bool "UART2"
+	select UART2_SERIALDRIVER
+	select XMC4_USCI_UART
+	---help---
+		将 USIC1 通道 0 配置为 UART
+
+config XMC4_USIC1_CHAN0_ISLIN
+	bool "LIN2"
+	select XMC4_LIN2
+	select XMC4_USCI_LIN
+	---help---
+		将 USIC1 通道 0 配置为 LIN UART
+
+config XMC4_USIC1_CHAN0_ISSPI
+	bool "SPI2"
+	select XMC4_SPI2
+	select XMC4_USCI_SPI
+	---help---
+		将 USIC1 通道 0 配置为 SPI 通信
+
+config XMC4_USIC1_CHAN0_ISI2C
+	bool "I2C2"
+	select XMC4_I2C2
+	select XMC4_USCI_I2C
+	---help---
+		将 USIC1 通道 0 配置为 I2C 通信
+
+config XMC4_USIC1_CHAN0_ISI2S
+	bool "I2S2"
+	select XMC4_I2S2
+	select XMC4_USCI_I2S
+	---help---
+		将 USIC1 通道 0 配置为 I2S 音频
+
+endchoice # USIC1 通道 0 协议
+
+config XMC4_USIC1_CHAN0_TX_BUFFER_SIZE
+	int "发送 Fifo 缓冲区大小"
+	depends on XMC4_USIC1_CHAN0_ISUART
+	default 16
+	---help---
+		应为 2 到 64 之间的 2 的幂
+		两个通道的接收和发送缓冲区大小之和应小于 64
+
+config XMC4_USIC1_CHAN0_RX_BUFFER_SIZE
+	int "接收 Fifo 缓冲区大小"
+	depends on XMC4_USIC1_CHAN0_ISUART
+	default 16
+	---help---
+		应为 2 到 64 之间的 2 的幂
+		两个通道的接收和发送缓冲区大小之和应小于 64
+
+endmenu # USIC1 通道 0 配置
+
+menu "USIC1 通道 1 配置"
+	depends on XMC4_USIC
+	depends on XMC4_USIC1
+
+choice
+	prompt "协议"
+	default XMC4_USIC1_CHAN1_ISUART
+
+config XMC4_USIC1_CHAN1_NONE
+	bool "未使用"
+	---help---
+		USIC1 通道 1 将不会启用
+
+config XMC4_USIC1_CHAN1_ISUART
+	bool "UART3"
+	select UART3_SERIALDRIVER
+	select XMC4_USCI_UART
+	---help---
+		将 USIC1 通道 1 配置为 UART
+
+config XMC4_USIC1_CHAN1_ISLIN
+	bool "LIN3"
+	select XMC4_LIN3
+	select XMC4_USCI_LIN
+	---help---
+		将 USIC1 通道 1 配置为 LIN UART
+
+config XMC4_USIC1_CHAN1_ISSPI
+	bool "SPI3"
+	select XMC4_SPI3
+	select XMC4_USCI_SPI
+	---help---
+		将 USIC1 通道 1 配置为 SPI 通信
+
+config XMC4_USIC1_CHAN1_ISI2C
+	bool "I2C3"
+	select XMC4_I2C3
+	select XMC4_USCI_I2C
+	---help---
+		将 USIC1 通道 1 配置为 I2C 通信
+
+config XMC4_USIC1_CHAN1_ISI2S
+	bool "I2S3"
+	select XMC4_I2S3
+	select XMC4_USCI_I2S
+	---help---
+		将 USIC1 通道 1 配置为 I2S 音频
+
+endchoice # USIC1 通道 1 协议
+
+config XMC4_USIC1_CHAN1_TX_BUFFER_SIZE
+	int "发送 Fifo 缓冲区大小"
+	depends on XMC4_USIC1_CHAN1_ISUART
+	default 16
+	---help---
+		应为 2 到 64 之间的 2 的幂
+		两个通道的接收和发送缓冲区大小之和应小于 64
+
+config XMC4_USIC1_CHAN1_RX_BUFFER_SIZE
+	int "接收 Fifo 缓冲区大小"
+	depends on XMC4_USIC1_CHAN1_ISUART
+	default 16
+	---help---
+		应为 2 到 64 之间的 2 的幂
+		两个通道的接收和发送缓冲区大小之和应小于 64
+
+endmenu # USIC1 通道 1 配置
+
+menu "USIC2 通道 0 配置"
+	depends on XMC4_USIC
+	depends on XMC4_USIC2
+
+choice
+	prompt "协议"
+	default XMC4_USIC2_CHAN0_ISUART
+
+config XMC4_USIC2_CHAN0_NONE
+	bool "未使用"
+	---help---
+		USIC2 通道 0 将不会启用
+
+config XMC4_USIC2_CHAN0_ISUART
+	bool "UART4"
+	select UART4_SERIALDRIVER
+	select XMC4_USCI_UART
+	---help---
+		将 USIC2 通道 0 配置为 UART
+
+config XMC4_USIC2_CHAN0_ISLIN
+	bool "LIN4"
+	select XMC4_LIN4
+	select XMC4_USCI_LIN
+	---help---
+		将 USIC2 通道 0 配置为 LIN UART
+
+config XMC4_USIC2_CHAN0_ISSPI
+	bool "SPI4"
+	select XMC4_SPI4
+	select XMC4_USCI_SPI
+	---help---
+		将 USIC2 通道 0 配置为 SPI 通信
+
+config XMC4_USIC2_CHAN0_ISI2C
+	bool "I2C4"
+	select XMC4_I2C4
+	select XMC4_USCI_I2C
+	---help---
+		将 USIC2 通道 0 配置为 I2C 通信
+
+config XMC4_USIC2_CHAN0_ISI2S
+	bool "I2S4"
+	select XMC4_I2S4
+	select XMC4_USCI_I2S
+	---help---
+		将 USIC2 通道 0 配置为 I2S 音频
+
+endchoice # USIC2 通道 0 协议
+
+config XMC4_USIC2_CHAN0_TX_BUFFER_SIZE
+	int "发送 Fifo 缓冲区大小"
+	depends on XMC4_USIC2_CHAN0_ISUART
+	default 16
+	---help---
+		应为 2 到 64 之间的 2 的幂
+		两个通道的接收和发送缓冲区大小之和应小于 64
+
+config XMC4_USIC2_CHAN0_RX_BUFFER_SIZE
+	int "接收 Fifo 缓冲区大小"
+	depends on XMC4_USIC2_CHAN0_ISUART
+	default 16
+	---help---
+		应为 2 到 64 之间的 2 的幂
+		两个通道的接收和发送缓冲区大小之和应小于 64
+
+endmenu # USIC2 通道 0 配置
+
+menu "USIC2 通道 1 配置"
+	depends on XMC4_USIC
+	depends on XMC4_USIC2
+
+choice
+	prompt "协议"
+	default XMC4_USIC2_CHAN1_ISUART
+
+config XMC4_USIC2_CHAN1_NONE
+	bool "未使用"
+	---help---
+		USIC2 通道 1 将不会启用
+
+config XMC4_USIC2_CHAN1_ISUART
+	bool "UART5"
+	select UART5_SERIALDRIVER
+	select XMC4_USCI_UART
+	---help---
+		将 USIC2 通道 1 配置为 UART
+
+config XMC4_USIC2_CHAN1_ISLIN
+	bool "LIN5"
+	select XMC4_LIN5
+	select XMC4_USCI_LIN
+	---help---
+		将 USIC2 通道 1 配置为 LIN UART
+
+config XMC4_USIC2_CHAN1_ISSPI
+	bool "SPI5"
+	select XMC4_SPI5
+	select XMC4_USCI_SPI
+	---help---
+		将 USIC2 通道 1 配置为 SPI 通信
+
+config XMC4_USIC2_CHAN1_ISI2C
+	bool "I2C5"
+	select XMC4_I2C5
+	select XMC4_USCI_I2C
+	---help---
+		将 USIC2 通道 1 配置为 I2C 通信
+
+config XMC4_USIC2_CHAN1_ISI2S
+	bool "I2S5"
+	select XMC4_I2S5
+	select XMC4_USCI_I2S
+	---help---
+		将 USIC2 通道 1 配置为 I2S 音频
+endchoice # USIC2 通道 1 协议
+
+config XMC4_USIC2_CHAN1_TX_BUFFER_SIZE
+	int "发送 Fifo 缓冲区大小"
+	depends on XMC4_USIC2_CHAN1_ISUART
+	default 16
+	---help---
+		应为 2 到 64 之间的 2 的幂
+		两个通道的接收和发送缓冲区大小之和应小于 64
+
+config XMC4_USIC2_CHAN1_RX_BUFFER_SIZE
+	int "接收 Fifo 缓冲区大小"
+	depends on XMC4_USIC2_CHAN1_ISUART
+	default 16
+	---help---
+		应为 2 到 64 之间的 2 的幂
+		两个通道的接收和发送缓冲区大小之和应小于 64
+
+endmenu # USIC2 通道 1 配置
+
+endmenu # XMC4xxx USIC 配置
+
+menu "XMC4xxx PWM 配置"
+depends on XMC4_PWM
+
+config XMC4_CCU40
+	bool "启用 CCU40"
+	default n
+	---help---
+		支持 CCU40
+
+config XMC4_CCU40_CC40
+	bool "启用 CCU40 Slice 0 (不兼容无滴答定时)"
+	default n
+	depends on XMC4_CCU40 && !CONFIG_SCHED_TICKLESS
+	---help---
+		支持 CCU40 CC40，启用无滴答定时 OS 时不可激活
+
+config XMC4_CCU40_CC41
+	bool "启用 CCU40 Slice 1"
+	default n
+	depends on XMC4_CCU40
+	---help---
+		支持 CCU40 CC41
+
+config XMC4_CCU40_CC42
+	bool "启用 CCU40 Slice 2"
+	default n
+	depends on XMC4_CCU40
+	---help---
+		支持 CCU40 CC42
+
+config XMC4_CCU40_CC43
+	bool "启用 CCU40 Slice 3"
+	default n
+	depends on XMC4_CCU40
+	---help---
+		支持 CCU40 CC43
+
+config XMC4_CCU41
+	bool "启用 CCU41"
+	default n
+	---help---
+		支持 CCU41
+
+config XMC4_CCU41_CC40
+	bool "启用 CCU41 Slice 0 (不兼容无滴答定时)"
+	default n
+	depends on XMC4_CCU41 && !CONFIG_SCHED_TICKLESS
+	---help---
+		支持 CCU41 CC40，启用无滴答定时 OS 时不可激活
+
+config XMC4_CCU41_CC41
+	bool "启用 CCU41 Slice 1"
+	default n
+	depends on XMC4_CCU41
+	---help---
+		支持 CCU41 CC41
+
+config XMC4_CCU41_CC42
+	bool "启用 CCU41 Slice 2"
+	default n
+	depends on XMC4_CCU41
+	---help---
+		支持 CCU41 CC42
+
+config XMC4_CCU41_CC43
+	bool "启用 CCU41 Slice 3"
+	default n
+	depends on XMC4_CCU41
+	---help---
+		支持 CCU41 CC43
+
+config XMC4_CCU42
+	bool "启用 CCU42"
+	default n
+	---help---
+		支持 CCU42
+
+config XMC4_CCU42_CC40
+	bool "启用 CCU42 Slice 0"
+	default n
+	depends on XMC4_CCU42
+	---help---
+		支持 CCU42 CC40
+
+config XMC4_CCU42_CC41
+	bool "启用 CCU42 Slice 1"
+	default n
+	depends on XMC4_CCU42
+	---help---
+		支持 CCU42 CC41
+
+config XMC4_CCU42_CC42
+	bool "启用 CCU42 Slice 2"
+	default n
+	depends on XMC4_CCU42
+	---help---
+		支持 CCU42 CC42
+
+config XMC4_CCU42_CC43
+	bool "启用 CCU42 Slice 3"
+	default n
+	depends on XMC4_CCU42
+	---help---
+		支持 CCU42 CC43
+
+config XMC4_CCU43
+	bool "启用 CCU43"
+	default n
+	---help---
+		支持 CCU43
+
+config XMC4_CCU43_CC40
+	bool "启用 CCU43 Slice 0"
+	default n
+	depends on XMC4_CCU43
+	---help---
+		支持 CCU43 CC40
+
+config XMC4_CCU43_CC41
+	bool "启用 CCU43 Slice 1"
+	default n
+	depends on XMC4_CCU43
+	---help---
+		支持 CCU43 CC41
+
+config XMC4_CCU43_CC42
+	bool "启用 CCU43 Slice 2"
+	default n
+	depends on XMC4_CCU43
+	---help---
+		支持 CCU43 CC42
+
+config XMC4_CCU43_CC43
+	bool "启用 CCU43 Slice 3"
+	default n
+	depends on XMC4_CCU43
+	---help---
+		支持 CCU43 CC43
+
+endmenu # XMC4xxx PWM 配置

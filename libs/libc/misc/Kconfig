@@ -1,0 +1,142 @@
+#
+# For a description of the syntax of this configuration file,
+# see the file kconfig-language.txt in the ltdos tools repository.
+#
+
+comment "非标准库支持"
+
+config LIBC_CRC64_FAST
+	bool "快速CRC64"
+	default n
+	---help---
+		启用CRC64查找表以更快地计算CRC64。
+
+config LIBC_CRC32_SLOW
+	bool "CRC32不使用查找表以减小只读数据大小"
+	default n
+	---help---
+		可选禁用CRC32查找表以减少只读数据使用量。
+
+config LIBC_KBDCODEC
+	bool "键盘编码器"
+	default n
+	---help---
+		在ltdos中，键盘/数字键盘驱动程序仅仅是一个字符驱动程序，
+		可能具有用于对驱动返回数据进行（可选）编码/解码处理的层。
+		键盘可能返回简单的文本数据（字母、数字及标点）或控制字符（回车、Ctrl-C等）。
+		但大多数键盘还支持无法以文本表示的操作，如光标控制（主页、上箭头、下页等）、编辑操作（插入、删除等）、音量控制（静音、增音等）及其他特殊功能。
+		可能需要采用特殊编码来复用这两类数据。
+		此选项启用实现键盘数据编码与解码功能的接口，其原型定义在 include/ltdos/input/kbd_codec.h 中。
+		虽然严格来说不属于C库，但在这里包含它是因为解码侧必须对终端用户程序开放。
+
+config LIBC_SLCDCODEC
+	bool "段式LCD编码器"
+	default n
+	---help---
+		在ltdos中，一个面向字符的段式LCD（SLCD）驱动程序仅仅是一个字符设备，
+		可能具有对提供给SLCD驱动程序的数据进行（可选）编码/解码处理的层。
+		应用程序可以提供简单文本（字母、数字、标点）或控制字符（回车、Ctrl-C等），
+		但大多数SLCD还支持无法以文本表现的操作，例如光标控制（主页、上箭头、下页等）以及其他特殊功能（如闪烁）。
+		可能需要采用特殊编码来复用这两类数据。
+		此选项启用实现SLCD数据编码与解码功能的接口，其原型定义在 include/ltdos/lcd/slcd_codec.h 中。
+		虽然严格来说不属于C库，但在这里包含它是因为编码侧必须对终端用户程序开放。
+
+config LIBC_ENVPATH
+	bool "支持PATH环境变量"
+	default n
+	depends on !DISABLE_ENVIRON
+	---help---
+		使用通用环境变量的内容来定位可执行文件或库文件。默认：n
+
+config FDSAN
+	bool "启用Fdsan支持"
+	default n
+	---help---
+		启用Fdsan支持
+
+config FDCHECK
+	bool "启用fdcheck"
+	default n
+	depends on SCHED_HAVE_PARENT
+	---help---
+		启用fdcheck支持
+
+config LIBC_FTOK_VFS_PATH
+	string "ftok存储的相对路径"
+	default "/var/ftok"
+	---help---
+		ftok在根命名空间中存放位置的相对路径。
+
+config LIBC_UNAME_DISABLE_TIMESTAMP
+	bool "禁用uname时间戳支持"
+	default n
+	---help---
+		当前uname命令会打印构建二进制时的时间戳，
+		这会导致两个相同构建的二进制拥有不同的哈希/CRC。
+
+choice
+	prompt "选择memfd实现方式"
+
+config LIBC_MEMFD_SHMFS
+	bool "基于shmfs的memfd"
+	depends on FS_SHMFS
+
+config LIBC_MEMFD_TMPFS
+	bool "基于tmpfs的memfd"
+	depends on FS_TMPFS
+
+config LIBC_MEMFD_ERROR
+	bool "memfd返回错误"
+
+endchoice
+
+config LIBC_MEM_FD_VFS_PATH
+	string "memfd存储的相对路径"
+	default "memfd"
+	depends on !LIBC_MEMFD_ERROR
+	---help---
+		memfd在tmpfs命名空间中存放位置的相对路径。
+
+config LIBC_PATHBUFFER
+	bool "启用全局路径缓冲区"
+	default !DEFAULT_SMALL
+	---help---
+		启用此选项将使用全局路径缓冲区，否则将通过alloca()使用栈变量。
+		如果当前平台不需要大PATH_MAX支持且工具链支持alloca()，可关闭此选项以提高性能。
+
+if LIBC_PATHBUFFER
+
+config LIBC_PATHBUFFER_MAX
+	int "临时文件路径缓冲数组的最大大小"
+	range 0 32
+	default 2
+	---help---
+		此值为保存完整文件路径的缓冲区最大大小。
+
+config LIBC_PATHBUFFER_MALLOC
+	bool "启用通过堆申请路径缓冲区"
+	default y
+	---help---
+		当路径缓冲区不足时，启用从堆分配路径缓冲区。
+
+endif # LIBC_PATHBUFFER
+
+config LIBC_BACKTRACE_BUFFSIZE
+	int "回溯记录缓冲区的大小"
+	depends on SCHED_BACKTRACE
+	default 0
+	---help---
+		回溯缓冲区的大小。
+
+config LIBC_BACKTRACE_DEPTH
+	int "回溯的深度"
+	depends on LIBC_BACKTRACE_BUFFSIZE > 0
+	default 8
+	---help---
+		回溯缓冲区的深度。
+
+config LIBC_MUTEX_BACKTRACE
+	int "互斥量回溯的深度"
+	default 0
+	---help---
+		配置回溯深度，输出最后获取互斥量的线程的回溯；设置为0则禁用互斥量回溯。

@@ -1,0 +1,1413 @@
+comment "Kinetis 配置选项"
+
+choice
+	prompt "Kinetis 芯片选择"
+	default ARCH_CHIP_MK60N512VMD100
+	depends on ARCH_CHIP_KINETIS
+
+config ARCH_CHIP_MK20DN32VLH5
+	bool "MK20DN32VLH5"
+	select ARCH_FAMILY_K20
+
+config ARCH_CHIP_MK20DX32VLH5
+	bool "MK20DX32VLH5"
+	select ARCH_FAMILY_K20
+
+config ARCH_CHIP_MK20DN64VLH5
+	bool "MK20DN64VLH5"
+	select ARCH_FAMILY_K20
+
+config ARCH_CHIP_MK20DX64VLH5
+	bool "MK20DX64VLH5"
+	select ARCH_FAMILY_K20
+
+config ARCH_CHIP_MK20DN128VLH5
+	bool "MK20DN128VLH5"
+	select ARCH_FAMILY_K20
+
+config ARCH_CHIP_MK20DX128VLH5
+	bool "MK20DX128VLH5"
+	select ARCH_FAMILY_K20
+
+config ARCH_CHIP_MK20DX64VLH7
+	bool "MK20DX64VLH7"
+	select ARCH_FAMILY_K20
+	select KINETIS_HAVE_I2C1
+
+config ARCH_CHIP_MK20DX128VLH7
+	bool "MK20DX128VLH7"
+	select ARCH_FAMILY_K20
+	select KINETIS_HAVE_I2C1
+
+config ARCH_CHIP_MK20DX256VLH7
+	bool "MK20DX256VLH7"
+	select ARCH_FAMILY_K20
+	select KINETIS_HAVE_I2C1
+
+config ARCH_CHIP_MK28FN2M0VMI15
+	bool "MK28FN2M0VMI15"
+	select ARCH_FAMILY_K28
+
+config ARCH_CHIP_MK28FN2M0CAU15R
+	bool "MK28FN2M0CAU15R"
+	select ARCH_FAMILY_K28
+
+config ARCH_CHIP_MK40N512VLQ100
+	bool "MK40N512VLQ100"
+	select ARCH_FAMILY_K40
+	select KINETIS_HAVE_I2C1
+
+config ARCH_CHIP_MK40N512VMD100
+	bool "MK40N512VMD100"
+	select ARCH_FAMILY_K40
+	select KINETIS_HAVE_I2C1
+
+config ARCH_CHIP_MK40X128VLQ100
+	bool "MK40X128VLQ100"
+	select ARCH_FAMILY_K40
+	select KINETIS_HAVE_I2C1
+
+config ARCH_CHIP_MK40X128VMD100
+	bool "MK40X128VMD100"
+	select ARCH_FAMILY_K40
+	select KINETIS_HAVE_I2C1
+
+config ARCH_CHIP_MK40X256VLQ100
+	bool "MK40X256VLQ100"
+	select ARCH_FAMILY_K40
+	select KINETIS_HAVE_I2C1
+
+config ARCH_CHIP_MK40X256VMD100
+	bool "MK40X256VMD100"
+	select ARCH_FAMILY_K40
+	select KINETIS_HAVE_I2C1
+
+config ARCH_CHIP_MK60N256VLQ100
+	bool "MK60N256VLQ100"
+	select ARCH_FAMILY_K60
+	select KINETIS_HAVE_I2C1
+
+config ARCH_CHIP_MK60N256VMD100
+	bool "MK60N256VMD100"
+	select ARCH_FAMILY_K60
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+
+config ARCH_CHIP_MK60N512VLL100
+	bool "MK60N512VLL100"
+	select ARCH_FAMILY_K60
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+
+config ARCH_CHIP_MK60N512VLQ100
+	bool "MK60N512VLQ100"
+	select ARCH_FAMILY_K60
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+
+config ARCH_CHIP_MK60N512VMD100
+	bool "MK60N512VMD100"
+	select ARCH_FAMILY_K60
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+
+config ARCH_CHIP_MK60X256VLQ100
+	bool "MK60X256VLQ100"
+	select ARCH_FAMILY_K60
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+
+config ARCH_CHIP_MK60X256VMD100
+	bool "MK60X256VMD100"
+	select ARCH_FAMILY_K60
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+
+config ARCH_CHIP_MK60FN1M0VLQ12
+	bool "MK60FN1M0VLQ12"
+	select ARCH_FAMILY_K60
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+
+config ARCH_CHIP_MK64FN1M0VLL12
+	bool "MK64FN1M0VLL12"
+	select ARCH_FAMILY_K64
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+	select KINETIS_HAVE_SPI1
+	select KINETIS_HAVE_SPI2
+
+config ARCH_CHIP_MK64FX512VLL12
+	bool "MK64FX512VLL12"
+	select ARCH_FAMILY_K64
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+	select KINETIS_HAVE_SPI1
+	select KINETIS_HAVE_SPI2
+
+config ARCH_CHIP_MK64FX512VDC12
+	bool "MK64FX512VDC12"
+	select ARCH_FAMILY_K64
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+	select KINETIS_HAVE_SPI1
+	select KINETIS_HAVE_SPI2
+
+config ARCH_CHIP_MK64FN1M0VDC12
+	bool "MK64FN1M0VDC12"
+	select ARCH_FAMILY_K64
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+	select KINETIS_HAVE_SPI1
+	select KINETIS_HAVE_SPI2
+
+config ARCH_CHIP_MK64FX512VLQ12
+	bool "MK64FX512VLQ12"
+	select ARCH_FAMILY_K64
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+	select KINETIS_HAVE_SPI1
+	select KINETIS_HAVE_SPI2
+
+config ARCH_CHIP_MK64FX512VMD12
+	bool "MK64FX512VMD12"
+	select ARCH_FAMILY_K64
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+	select KINETIS_HAVE_SPI1
+	select KINETIS_HAVE_SPI2
+
+config ARCH_CHIP_MK64FN1M0VMD12
+	bool "MK64FN1M0VMD12"
+	select ARCH_FAMILY_K64
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+	select KINETIS_HAVE_SPI1
+	select KINETIS_HAVE_SPI2
+
+config ARCH_CHIP_MK66FX1M0VMD18
+	bool "MK66FX1M0VMD18"
+	select ARCH_FAMILY_K66
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+	select KINETIS_HAVE_I2C3
+	select KINETIS_HAVE_SPI1
+	select KINETIS_HAVE_SPI2
+
+config ARCH_CHIP_MK66FN2M0VMD18
+	bool "MK66FN2M0VMD18"
+	select ARCH_FAMILY_K66
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+	select KINETIS_HAVE_I2C3
+	select KINETIS_HAVE_SPI1
+	select KINETIS_HAVE_SPI2
+
+config ARCH_CHIP_MK66FX1M0VLQ18
+	bool "MK66FX1M0VLQ18"
+	select ARCH_FAMILY_K66
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+	select KINETIS_HAVE_I2C3
+	select KINETIS_HAVE_SPI1
+	select KINETIS_HAVE_SPI2
+
+config ARCH_CHIP_MK66FN2M0VLQ18
+	bool "MK66FN2M0VLQ18"
+	select ARCH_FAMILY_K66
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_I2C2
+	select KINETIS_HAVE_I2C3
+	select KINETIS_HAVE_SPI1
+	select KINETIS_HAVE_SPI2
+
+endchoice
+
+# 这些“隐藏”设置决定了所选 MCU 是否支持某个外设选项
+
+config KINETIS_HAVE_UART5
+	bool
+	default n
+
+config KINETIS_HAVE_LPUART0
+	bool
+	default n
+
+config KINETIS_HAVE_LPUART1
+	bool
+	default n
+
+config KINETIS_HAVE_LPUART2
+	bool
+	default n
+
+config KINETIS_HAVE_LPUART3
+	bool
+	default n
+
+config KINETIS_HAVE_LPUART4
+	bool
+	default n
+
+# 当设备有多个实例时，这些“隐藏”设置将自动选择并表示所选实例的“或”。
+
+config KINETIS_SERIALDRIVER
+	bool
+	default n
+
+config KINETIS_LPUART
+	bool
+	default n
+	select MCU_SERIAL
+
+config KINETIS_UART
+	bool
+	default n
+	select MCU_SERIAL
+
+# 芯片系列
+
+config ARCH_FAMILY_K20
+	bool
+	default n
+	select KINETIS_HAVE_UART5
+
+config ARCH_FAMILY_K28
+	bool
+	default n
+	select KINETIS_HAVE_I2C1
+	select KINETIS_HAVE_FTM3
+	select KINETIS_HAVE_LPUART0
+	select KINETIS_HAVE_LPUART1
+	select KINETIS_HAVE_LPUART2
+	select KINETIS_HAVE_LPUART3
+	select KINETIS_HAVE_LPUART4
+	select KINETIS_HAVE_TPM1
+	select KINETIS_HAVE_TPM2
+
+config ARCH_FAMILY_K40
+	bool
+	default n
+	select KINETIS_HAVE_UART5
+
+config ARCH_FAMILY_K60
+	bool
+	default n
+	select KINETIS_HAVE_UART5
+
+config ARCH_FAMILY_K64
+	bool
+	default n
+	select KINETIS_HAVE_FTM3
+	select KINETIS_HAVE_UART5
+
+config ARCH_FAMILY_K66
+	bool
+	default n
+	select KINETIS_HAVE_FTM3
+	select KINETIS_HAVE_LPUART0
+	select KINETIS_HAVE_TPM1
+	select KINETIS_HAVE_TPM2
+	select KINETIS_HAVE_DMA
+	select KINETIS_HAVE_FLEXCAN0
+	select KINETIS_HAVE_FLEXCAN1
+
+menu "Kinetis 外设支持"
+
+config KINETIS_HAVE_FTM3
+	bool
+	default n
+
+config KINETIS_HAVE_DMA
+	bool
+	default n
+
+config KINETIS_SPI
+	bool
+	default n
+	select SPI
+
+config KINETIS_HAVE_I2C1
+	bool
+	default n
+
+config KINETIS_HAVE_I2C2
+	bool
+	default n
+
+config KINETIS_HAVE_I2C3
+	bool
+	default n
+
+config KINETIS_HAVE_SPI1
+	bool
+	default n
+
+config KINETIS_HAVE_SPI2
+	bool
+	default n
+
+config KINETIS_HAVE_TPM1
+	bool
+	default n
+
+config KINETIS_HAVE_TPM2
+	bool
+	default n
+
+config KINETIS_HAVE_FLEXCAN0
+	bool
+	default n
+
+config KINETIS_HAVE_FLEXCAN1
+	bool
+	default n
+
+config KINETIS_TRACE
+	bool "跟踪"
+	default n
+	---help---
+		上电时启用跟踪时钟。
+
+config KINETIS_FLEXBUS
+	bool "FlexBus"
+	default n
+	---help---
+		上电时启用 FlexBus 时钟。
+
+config KINETIS_UART0
+	bool "UART0"
+	default n
+	select UART0_SERIALDRIVER
+	select KINETIS_UART
+	select KINETIS_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		支持 UART0
+
+config KINETIS_UART1
+	bool "UART1"
+	default n
+	select UART1_SERIALDRIVER
+	select KINETIS_UART
+	select KINETIS_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		支持 UART1
+
+config KINETIS_UART2
+	bool "UART2"
+	default n
+	select UART2_SERIALDRIVER
+	select KINETIS_UART
+	select KINETIS_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		支持 UART2
+
+config KINETIS_UART3
+	bool "UART3"
+	default n
+	select UART3_SERIALDRIVER
+	select KINETIS_UART
+	select KINETIS_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		支持 UART3
+
+config KINETIS_UART4
+	bool "UART4"
+	default n
+	select UART4_SERIALDRIVER
+	select KINETIS_UART
+	select KINETIS_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		支持 UART4
+
+config KINETIS_UART5
+	bool "UART5"
+	default n
+	depends on KINETIS_HAVE_UART5
+	select UART5_SERIALDRIVER
+	select KINETIS_UART
+	select KINETIS_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		支持 UART5
+
+config KINETIS_LPUART0
+	bool "低功耗 LPUART0"
+	default n
+	depends on KINETIS_HAVE_LPUART0
+	select LPUART0_SERIALDRIVER
+	select KINETIS_LPUART
+	select KINETIS_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		支持低功耗 UART0
+
+config KINETIS_LPUART1
+	bool "低功耗 LPUART1"
+	default n
+	depends on KINETIS_HAVE_LPUART1
+	select LPUART1_SERIALDRIVER
+	select KINETIS_LPUART
+	select KINETIS_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		支持低功耗 UART1
+
+config KINETIS_LPUART2
+	bool "低功耗 LPUART2"
+	default n
+	depends on KINETIS_HAVE_LPUART2
+	select LPUART2_SERIALDRIVER
+	select KINETIS_LPUART
+	select KINETIS_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		支持低功耗 UART2
+
+config KINETIS_LPUART3
+	bool "低功耗 LPUART3"
+	default n
+	depends on KINETIS_HAVE_LPUART3
+	select LPUART3_SERIALDRIVER
+	select KINETIS_LPUART
+	select KINETIS_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		支持低功耗 UART3
+
+config KINETIS_LPUART4
+	bool "低功耗 LPUART4"
+	default n
+	depends on KINETIS_HAVE_LPUART4
+	select LPUART4_SERIALDRIVER
+	select KINETIS_LPUART
+	select KINETIS_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		支持低功耗 UART4
+
+config KINETIS_ENET
+	bool "以太网"
+	default n
+	depends on ARCH_FAMILY_K60 || ARCH_FAMILY_K64 || ARCH_FAMILY_K66
+	select ARCH_HAVE_PHY
+	select ARCH_HAVE_NETDEV_STATISTICS
+	select NET
+	select NETDEVICES
+	---help---
+		支持以太网（仅限 K6x）
+
+config KINETIS_RNGB
+	bool "随机数生成器"
+	default n
+	depends on ARCH_FAMILY_K60 || ARCH_FAMILY_K64 || ARCH_FAMILY_K66
+	select ARCH_HAVE_RNG
+	---help---
+		支持随机数生成器（仅限 K6x）
+
+config KINETIS_FLEXCAN
+	bool
+	default n
+
+config KINETIS_FLEXCAN0
+	bool "FLEXCAN0"
+	select KINETIS_FLEXCAN
+	select NET_CAN_HAVE_TX_DEADLINE
+	default n
+	---help---
+		支持 FlexCAN0
+
+config KINETIS_FLEXCAN1
+	bool "FLEXCAN1"
+	select KINETIS_FLEXCAN
+	select NET_CAN_HAVE_TX_DEADLINE
+	default n
+	---help---
+		支持 FlexCAN1
+
+config KINETIS_SPI0
+	bool "SPI0"
+	default n
+	select KINETIS_SPI
+	---help---
+		支持 SPI0
+
+config KINETIS_SPI1
+	bool "SPI1"
+	default n
+	select KINETIS_SPI
+	depends on KINETIS_HAVE_SPI1
+	---help---
+		支持 SPI1
+
+config KINETIS_SPI2
+	bool "SPI2"
+	default n
+	select KINETIS_SPI
+	depends on KINETIS_HAVE_SPI2
+	---help---
+		支持 SPI2
+
+config KINETIS_I2C0
+	bool "I2C0"
+	default n
+	select I2C
+	---help---
+		支持 I2C0
+
+config KINETIS_I2C1
+	bool "I2C1"
+	default n
+	select I2C
+	depends on KINETIS_HAVE_I2C1
+	---help---
+		支持 I2C1
+
+config KINETIS_I2C2
+	bool "I2C2"
+	default n
+	select I2C
+	depends on KINETIS_HAVE_I2C2
+	---help---
+		支持 I2C2
+
+config KINETIS_I2C3
+	bool "I2C3"
+	default n
+	select I2C
+	depends on KINETIS_HAVE_I2C3
+	---help---
+		支持 I2C3
+
+config KINETIS_I2S
+	bool "I2S"
+	default n
+	---help---
+		支持 I2S
+
+config KINETIS_DAC0
+	bool "DAC0"
+	default n
+	---help---
+		支持 DAC0
+
+config KINETIS_DAC1
+	bool "DAC1"
+	default n
+	---help---
+		支持 DAC1
+
+config KINETIS_ADC0
+	bool "ADC0"
+	default n
+	---help---
+		支持 ADC0
+
+config KINETIS_ADC1
+	bool "ADC1"
+	default n
+	---help---
+		支持 ADC1
+
+config KINETIS_CMP
+	bool "CMP"
+	default n
+	---help---
+		支持 CMP
+
+config KINETIS_VREF
+	bool "VREF"
+	default n
+	---help---
+		支持 VREF
+
+config KINETIS_SDHC
+	bool "SDHC"
+	default n
+	select ARCH_HAVE_SDIO
+	---help---
+		支持 SD 主机控制器
+
+config KINETIS_FTM0
+	bool "FTM0"
+	default n
+	---help---
+		支持 FlexTimer 0
+
+config KINETIS_FTM1
+	bool "FTM1"
+	default n
+	---help---
+		支持 FlexTimer 1
+
+config KINETIS_FTM2
+	bool "FTM2"
+	default n
+	---help---
+		支持 FlexTimer 2
+
+config KINETIS_FTM3
+	bool "FTM3"
+	default n
+	depends on KINETIS_HAVE_FTM3
+	---help---
+		支持 FlexTimer 3
+
+config KINETIS_TPM1
+	bool "TPM1"
+	default n
+	depends on KINETIS_HAVE_TPM1
+	---help---
+		支持 TPM 模块 1
+
+config KINETIS_TPM2
+	bool "TPM2"
+	default n
+	depends on KINETIS_HAVE_TPM2
+	---help---
+		支持 TPM 模块 2
+
+config KINETIS_LPTMR0
+	bool "低功耗定时器 0 (LPTMR0)"
+	default n
+	---help---
+		支持低功耗定时器 0
+
+config KINETIS_LPTMR1
+	bool "低功耗定时器 0 (LPTMR1)"
+	default n
+	depends on KINETIS_HAVE_LPTMR1
+	---help---
+		支持低功耗定时器 1
+
+config KINETIS_RTC
+	bool "RTC"
+	default n
+	---help---
+		支持 RTC
+
+config KINETIS_SLCD
+	bool "段式 LCD (SLCD)"
+	default n
+	depends on ARCH_FAMILY_K40
+	---help---
+		支持段式 LCD（仅限 K40）
+
+config KINETIS_EWM
+	bool "外部看门狗 (WVM)"
+	default n
+	---help---
+		支持外部看门狗
+
+config KINETIS_CMT
+	bool "载波调制发射器 (CMT)"
+	default n
+	---help---
+		支持载波调制发射器
+
+config KINETIS_USBHS
+	bool "USB HS"
+	default n
+	select USBHOST_HAVE_ASYNCH if USBHOST
+	select USBHOST_ASYNCH
+	---help---
+		支持 USB 高速（另见 USBHOST 和 USBDEV）
+
+config KINETIS_USBOTG
+	bool "USB OTG"
+	default n
+	---help---
+		支持 USB OTG（另见 USBHOST 和 USBDEV）
+
+config KINETIS_USBDCD
+	bool "USB 设备控制器"
+	default n
+	---help---
+		支持 USB 设备充电检测模块
+
+config KINETIS_LLWU
+	bool "低泄漏唤醒单元 (LLWU)"
+	default n
+	---help---
+		支持低泄漏唤醒单元
+
+config KINETIS_TSI
+	bool "触摸屏接口 (TSI)"
+	default n
+	---help---
+		支持触摸屏接口
+
+config KINETIS_FTFL
+	bool "闪存 (FTFL)"
+	default n
+	---help---
+		支持闪存
+
+config KINETIS_EDMA
+	bool "eDMA"
+	default n
+	depends on KINETIS_HAVE_DMA
+	select ARCH_DMA
+	---help---
+		支持 DMA
+
+config KINETIS_CRC
+	bool "CRC"
+	default n
+	---help---
+		支持 CRC
+
+config KINETIS_PDB
+	bool "可编程延迟块 (PDB)"
+	default n
+	---help---
+		支持可编程延迟块
+
+config KINETIS_PIT
+	bool "可编程间隔定时器 (PIT)"
+	default n
+	---help---
+		支持可编程间隔定时器
+
+endmenu
+
+menu "Kinetis FTM PWM 配置"
+	depends on KINETIS_FTM0 || KINETIS_FTM1 || KINETIS_FTM2 || KINETIS_FTM3
+
+config KINETIS_FTM0_PWM
+	bool "FTM0 PWM"
+	default n
+	depends on KINETIS_FTM0
+	---help---
+		保留定时器 0 供 PWM 使用
+
+		定时器设备可用于不同的用途。一个特殊用途是生成调制输出，
+		用于电机控制等。如果定义了 KINETIS_FTM0，则还可以定义以下内容，
+		以指示定时器用于脉冲输出调制。
+
+config KINETIS_FTM0_CHANNEL
+	int "FTM0 PWM 输出通道"
+	default 0
+	range 0 7
+	depends on KINETIS_FTM0_PWM
+	---help---
+		如果启用了 FTM0 以用于 PWM，则还需要指定定时器输出通道 {0,..,7}
+
+config KINETIS_FTM1_PWM
+	bool "FTM1 PWM"
+	default n
+	depends on KINETIS_FTM1
+	---help---
+		保留定时器 1 供 PWM 使用
+
+		定时器设备可用于不同的用途。一个特殊用途是生成调制输出，
+		用于电机控制等。如果定义了 KINETIS_FTM1，则还可以定义以下内容，
+		以指示定时器用于脉冲输出调制。
+
+config KINETIS_FTM1_CHANNEL
+	int "FTM1 PWM 输出通道"
+	default 0
+	range 0 1
+	depends on KINETIS_FTM1_PWM
+	---help---
+		如果启用了 FTM1 以用于 PWM，则还需要指定定时器输出通道 {0,..,1}
+
+config KINETIS_FTM2_PWM
+	bool "FTM2 PWM"
+	default n
+	depends on KINETIS_FTM2
+	---help---
+		保留定时器 2 供 PWM 使用
+
+		定时器设备可用于不同的用途。一个特殊用途是生成调制输出，
+		用于电机控制等。如果定义了 KINETIS_FTM2，则还可以定义以下内容，
+		以指示定时器用于脉冲输出调制。
+
+config KINETIS_FTM2_CHANNEL
+	int "FTM2 PWM 输出通道"
+	default 0
+	range 0 1
+	depends on KINETIS_FTM2_PWM
+	---help---
+		如果启用了 FTM2 以用于 PWM，则还需要指定定时器输出通道 {0,..,1}
+
+config KINETIS_FTM3_PWM
+	bool "FTM3 PWM"
+	default n
+	depends on KINETIS_FTM3
+	---help---
+		保留定时器 3 供 PWM 使用
+
+		定时器设备可用于不同的用途。一个特殊用途是生成调制输出，
+		用于电机控制等。如果定义了 KINETIS_FTM3，则还可以定义以下内容，
+		以指示定时器用于脉冲输出调制。
+
+config KINETIS_FTM3_CHANNEL
+	int "FTM3 PWM 输出通道"
+	default 0
+	range 0 7
+	depends on KINETIS_FTM3_PWM
+	---help---
+		如果启用了 FTM3 以用于 PWM，则还需要指定定时器输出通道 {0,..,7}
+
+endmenu # Kinetis FTM PWM 配置
+
+menu "Kinetis GPIO 中断配置"
+
+config KINETIS_GPIOIRQ
+	bool "GPIO 引脚中断"
+	---help---
+		启用对中断 GPIO 引脚的支持
+
+if KINETIS_GPIOIRQ
+
+config KINETIS_PORTAINTS
+	bool "GPIOA 中断"
+	---help---
+		启用对 GPIO 端口 A 引脚的 32 个中断的支持
+
+config KINETIS_PORTBINTS
+	bool "GPIOB 中断"
+	---help---
+		启用对 GPIO 端口 B 引脚的 32 个中断的支持
+
+config KINETIS_PORTCINTS
+	bool "GPIOC 中断"
+	---help---
+		启用对 GPIO 端口 C 引脚的 32 个中断的支持
+
+config KINETIS_PORTDINTS
+	bool "GPIOD 中断"
+	---help---
+		启用对 GPIO 端口 D 引脚的 32 个中断的支持
+
+config KINETIS_PORTEINTS
+	bool "GPIOE 中断"
+	---help---
+		启用对 GPIO 端口 E 引脚的 32 个中断的支持
+
+endif
+endmenu # Kinetis GPIO 中断配置
+
+menu "Kinetis 以太网配置"
+	depends on KINETIS_ENET
+
+config KINETIS_ENETENHANCEDBD
+	bool "使用增强型缓冲区描述符"
+	default n
+	---help---
+		使用增强型 32 字节缓冲区描述符
+
+config KINETIS_ENETNETHIFS
+	int "以太网接口数量"
+	default 1
+	---help---
+		硬件支持的以太网接口数量。目前必须为 1。
+
+config KINETIS_ENETNRXBUFFERS
+	int "以太网 Rx 缓冲区数量"
+	default 6
+	---help---
+		使用的以太网 Rx 缓冲区数量。一个缓冲区的大小由 NET_BUFSIZE 决定
+
+config KINETIS_ENETNTXBUFFERS
+	int "以太网 Tx 缓冲区数量"
+	default 2
+	---help---
+		使用的以太网 Tx 缓冲区数量。一个缓冲区的大小由 NET_BUFSIZE 决定
+
+config KINETIS_ENETUSEMII
+	bool "使用 MII 接口"
+	default n
+	---help---
+		使用 MII PHY 接口。默认：使用 RMII 接口
+
+config KINETIS_ENET_MDIOPULLUP
+	bool "MDIO 上拉"
+	default n
+	---help---
+		如果 MII/RMII MDIO 线上没有板载上拉电阻，则可以选择此选项以在 MDIO 上配置内部上拉。
+
+config KINETIS_ENET_NORXER
+	bool "抑制 RXER"
+	default n
+	---help---
+		如果选择此选项，则 MII/RMII RXER 输出将配置为 GPIO 并拉低。
+
+choice
+	prompt "RMII 时钟源"
+	default KINETIS_EMAC_RMIICLKEXTAL
+	depends on !KINETIS_ENETUSEMII && (ARCH_FAMILY_K64 || ARCH_FAMILY_K66)
+	---help---
+		RMII 时钟可以在 EXTAL 或 ENET_1588_CLKIN 之间选择
+
+config KINETIS_EMAC_RMIICLKEXTAL
+	bool "使用 EXTAL 作为 RMII 时钟"
+
+config KINETIS_EMAC_RMIICLK1588CLKIN
+	bool "使用 ENET_1588_CLKIN 作为 RMII 时钟"
+
+endchoice # RMII 时钟源
+endmenu # Kinetis 以太网配置
+
+menu "Kinetis FLEXCAN0 配置"
+	depends on KINETIS_FLEXCAN0
+
+config FLEXCAN0_BITRATE
+	int "CAN 比特率"
+	depends on !NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN0_SAMPLEP
+	int "CAN 采样点"
+	depends on !NET_CAN_CANFD
+	default 75
+
+config FLEXCAN0_ARBI_BITRATE
+	int "CAN FD 仲裁相位比特率"
+	depends on NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN0_ARBI_SAMPLEP
+	int "CAN FD 仲裁相位采样点"
+	depends on NET_CAN_CANFD
+	default 80
+
+config FLEXCAN0_DATA_BITRATE
+	int "CAN FD 数据相位比特率"
+	depends on NET_CAN_CANFD
+	default 4000000
+
+config FLEXCAN0_DATA_SAMPLEP
+	int "CAN FD 数据相位采样点"
+	depends on NET_CAN_CANFD
+	default 90
+
+endmenu # KINETIS_FLEXCAN0
+
+menu "Kinetis FLEXCAN1 配置"
+	depends on KINETIS_FLEXCAN1
+
+config FLEXCAN1_BITRATE
+	int "CAN 比特率"
+	depends on !NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN1_SAMPLEP
+	int "CAN 采样点"
+	depends on !NET_CAN_CANFD
+	default 75
+
+config FLEXCAN1_ARBI_BITRATE
+	int "CAN FD 仲裁相位比特率"
+	depends on NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN1_ARBI_SAMPLEP
+	int "CAN FD 仲裁相位采样点"
+	depends on NET_CAN_CANFD
+	default 80
+
+config FLEXCAN1_DATA_BITRATE
+	int "CAN FD 数据相位比特率"
+	depends on NET_CAN_CANFD
+	default 4000000
+
+config FLEXCAN1_DATA_SAMPLEP
+	int "CAN FD 数据相位采样点"
+	depends on NET_CAN_CANFD
+	default 90
+
+endmenu # KINETIS_FLEXCAN1
+
+menu "Kinetis SDHC 配置"
+	depends on KINETIS_SDHC
+
+config KINETIS_SDHC_DMA
+	bool "支持 DMA 数据传输"
+	default y
+	select SDIO_DMA
+	---help---
+		支持 DMA 数据传输。
+		启用 SD 卡 DMA 数据传输。这在某种程度上是可选的。
+		对于大多数用法，如果不使用 DMA，SD 访问将导致数据溢出。
+
+config KINETIS_SDHC_PULLUP
+	bool "启用内部上拉"
+	default n
+	---help---
+		如果您使用的外部 SD 卡模块没有 SDIO 接口的上拉电阻（如 Gadgeteer SD 卡模块），
+		则启用此选项以激活内部上拉电阻。
+
+config KINETIS_SDHC_WIDTH_D1_ONLY
+	bool "仅使用 D1"
+	default n
+	---help---
+		选择 1 位传输模式。默认：4 位传输模式。
+
+config KINETIS_SDHC_ABSFREQ
+	bool "自定义传输频率"
+	default n
+	---help---
+		选择对应于各种操作模式的 SDCLK 频率。
+		这些值可以在 ltdos 配置文件或 board.h 文件中提供
+
+		注意：这些设置当前未使用。由于只有四个频率，
+		因此更合理的方法是直接使用固定频率的预分频器和分频器值。
+
+if KINETIS_SDHC_ABSFREQ
+
+config KINETIS_IDMODE_FREQ
+	int "ID 模式频率"
+	default 400000
+	---help---
+		初始 ID 模式 SD 频率
+
+config KINETIS_MMCXFR_FREQ
+	int "MMC 传输频率"
+	default 20000000
+	---help---
+		用于传输数据到/从 MMC 卡的频率
+
+config KINETIS_SD1BIT_FREQ
+	int "SD 1 位传输频率"
+	default 20000000
+	depends on KINETIS_SDHC_WIDTH_D1_ONLY
+	---help---
+		用于传输数据到/从 SD 卡的频率，使用单个数据线。
+
+config KINETIS_SD4BIT_FREQ
+	int "SD 4 位传输频率"
+	default 20000000
+	depends on !KINETIS_SDHC_WIDTH_D1_ONLY
+	---help---
+		用于传输数据到/从 SD 卡的频率，使用所有四条数据线。
+
+endif
+endmenu # Kinetis SDHC 配置
+
+menu "eDMA 配置"
+	depends on KINETIS_EDMA
+
+config KINETIS_EDMA_NTCD
+	int "传输描述符数量"
+	default 0
+	---help---
+		预分配的传输描述符数量。需要用于散播-聚集 DMA。设置为零以禁用内存中的 TCD，
+		在这种情况下，只会使用 TCD 通道寄存器，不支持散播-聚集。
+
+config KINETIS_EDMA_ELINK
+	bool "通道链接"
+	default n
+	---help---
+		此选项启用可选的次循环或主循环通道链接：
+
+		次循环通道链接：当通道完成次循环时，此标志启用链接到另一个通道。
+		链接目标通道通过内部机制启动通道服务请求，设置指定通道的 TCDn_CSR[START] 位。
+
+		如果禁用次循环通道链接，则此链接机制将被抑制，优先于主循环通道链接。
+
+		主循环通道链接：当通道完成次循环时，此选项启用链接到另一个通道。
+		链接目标通道通过内部机制启动通道服务请求，设置链接通道的 TCDn_CSR[START] 位。
+
+config KINETIS_EDMA_ERCA
+	bool "循环通道仲裁"
+	default n
+	---help---
+		通常，通道选择使用固定优先级仲裁。如果选择此选项，则通道选择使用循环仲裁。
+
+config KINETIS_EDMA_ERGA
+	bool "循环组仲裁"
+	default n
+	---help---
+		通常，组之间的通道选择使用固定优先级仲裁。如果选择此选项，
+		组之间的选择使用循环仲裁。
+
+config KINETIS_EDMA_HOE
+	bool "错误时停止"
+	default y
+	---help---
+		任何错误都会导致 HALT 位设置。随后，所有服务请求将被忽略，直到清除 HALT 位。
+
+config KINETIS_EDMA_CLM
+	bool "连续链接模式"
+	default n
+	---help---
+		默认情况下，次循环通道链接到自身时会经过通道仲裁，然后再次激活。
+		如果选择此选项，次循环通道链接到自身时不会经过通道仲裁，然后再次激活。
+		次循环完成后，如果该通道启用了次循环通道链接并且链接通道是自身，则该通道会再次激活。
+		这实际上应用了次循环偏移并重新启动下一个次循环。
+
+config KINETIS_EDMA_EMLIM
+	bool "次循环映射"
+	default n
+	---help---
+		通常 TCD 字 2 是 32 位 NBYTES 字段。启用此选项时，TCD 字 2 重新定义为包括单独的启用字段、
+		偏移字段和 NBYTES 字段。单独的启用字段允许将次循环偏移应用于源地址、目标地址或两者。
+		启用任一偏移时，NBYTES 字段会减少。
+
+config KINETIS_EDMA_EDBG
+	bool "启用调试"
+	default n
+	---help---
+		在调试模式下，DMA 会暂停新通道的启动。正在执行的通道将被允许完成。
+		当系统退出调试模式或清除 EDBG 位时，通道执行将恢复。
+
+endmenu # eDMA 全局配置
+
+menu "Kinetis SPI 配置"
+	depends on KINETIS_SPI && KINETIS_EDMA
+
+config KINETIS_SPI_DMA
+	bool "SPI DMA"
+	depends on KINETIS_EDMA
+	default n
+	---help---
+		使用 DMA 提高 SPI 传输性能。
+
+config KINETIS_SPI_DMATHRESHOLD
+	int "SPI DMA 阈值"
+	default 4
+	depends on KINETIS_SPI_DMA
+	---help---
+		启用 SPI DMA 时，小的 DMA 传输仍将由轮询逻辑执行。但我们需要一个阈值来确定什么是小传输。
+
+config KINETIS_SPI0_DMA
+	bool "SPI0 DMA"
+	default n
+	depends on KINETIS_SPI0 && KINETIS_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI0 传输性能。
+
+config KINETIS_SPI1_DMA
+	bool "SPI1 DMA"
+	default n
+	depends on KINETIS_SPI1 && KINETIS_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI1 传输性能。
+
+config KINETIS_SPI2_DMA
+	bool "SPI2 DMA"
+	default n
+	depends on KINETIS_SPI2 && KINETIS_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI2 传输性能。
+
+endmenu # Kinetis SPI 配置
+
+if KINETIS_USBHS && USBHOST
+
+menu "USB 主控制器驱动 (HCD) 选项"
+
+config KINETIS_EHCI_NQHS
+	int "队列头 (QH) 结构数量"
+	default 4
+	---help---
+		可配置的队列头 (QH) 结构数量。
+
+config KINETIS_EHCI_NQTDS
+	int "队列元素传输描述符 (qTD) 数量"
+	default 6
+	---help---
+		可配置的队列元素传输描述符 (qTD) 数量。
+
+config KINETIS_EHCI_BUFSIZE
+	int "一个请求/描述符缓冲区的大小"
+	default 128
+	---help---
+		一个请求/描述符缓冲区的大小（以字节为单位）。TD 缓冲区大小必须是 32 位字的偶数，
+		并且必须足够大以处理通过 SETUP 请求的最大传输。
+
+config KINETIS_EHCI_PREALLOCATE
+	bool "预分配描述符池"
+	default y
+	---help---
+		选择此选项以在 .bss 中预分配 EHCI 队列和描述符结构池。否则，这些池将使用 kmm_memalign() 动态分配。
+
+endmenu # USB 主控制器驱动 (HCD) 选项
+endif # KINETIS_USBHS && USBHOST
+
+#
+# MCU 串行外设驱动？
+#
+
+menu "Kinetis UART 配置"
+if KINETIS_SERIALDRIVER || OTHER_SERIALDRIVER
+
+comment "串行驱动配置"
+
+config KINETIS_UART_BREAKS
+	bool "添加 TIOxSBRK 以支持发送中断信号"
+	depends on KINETIS_UART || KINETIS_LPUART
+	default n
+	---help---
+		添加 TIOCxBRK 例程以根据 Kinetis 手册发送线路中断信号，
+		中断信号将基于值 M 生成脉冲。这不是 BSD 兼容的中断信号。
+
+config KINETIS_UART_EXTEDED_BREAK
+	bool "选择更长的传输中断字符长度"
+	depends on KINETIS_UART_BREAKS
+	default n
+	---help---
+		设置 BRK13 以发送更长的传输中断字符。
+
+config KINETIS_SERIALBRK_BSDCOMPAT
+	bool "BSD 兼容中断信号，中断信号在释放前保持"
+	depends on (KINETIS_UART || KINETIS_LPUART) && KINETIS_UART_BREAKS
+	default n
+	---help---
+		启用使用 BSD 兼容中断信号：TIOCSBRK 将启动中断信号，TIOCCBRK 将结束中断信号。
+
+config KINETIS_UART_SINGLEWIRE
+	bool "单线支持"
+	default n
+	depends on KINETIS_UART || KINETIS_LPUART
+	---help---
+		启用单线 UART 和 LPUART 支持。此选项启用 Kinetis 串行驱动中的 TIOCSSINGLEWIRE ioctl 支持。
+
+config KINETIS_UART_INVERT
+	bool "信号反转支持"
+	default n
+	depends on KINETIS_UART || KINETIS_LPUART
+	---help---
+		启用信号反转 UART 支持。此选项启用 Kinetis 串行驱动中的 TIOCSINVERT ioctl 支持。
+
+endif # KINETIS_SERIALDRIVER || OTHER_SERIALDRIVER
+
+config KINETIS_UARTFIFOS
+	bool "启用 UART0 FIFO"
+	default n
+	depends on KINETIS_UART0
+
+config KINETIS_UART0_RXDMA
+	bool "UART0 Rx DMA"
+	default n
+	depends on KINETIS_UART0 && KINETIS_EDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可能会消除 Rx 溢出错误
+
+config KINETIS_UART1_RXDMA
+	bool "UART1 Rx DMA"
+	default n
+	depends on KINETIS_UART1 && KINETIS_EDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可能会消除 Rx 溢出错误
+
+config KINETIS_UART2_RXDMA
+	bool "UART2 Rx DMA"
+	default n
+	depends on KINETIS_UART2 && KINETIS_EDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可能会消除 Rx 溢出错误
+
+config KINETIS_UART3_RXDMA
+	bool "UART3 Rx DMA"
+	default n
+	depends on KINETIS_UART3 && KINETIS_EDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可能会消除 Rx 溢出错误
+
+config KINETIS_UART4_RXDMA
+	bool "UART4 Rx DMA"
+	default n
+	depends on KINETIS_UART4 && KINETIS_EDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可能会消除 Rx 溢出错误
+
+config KINETIS_UART5_RXDMA
+	bool "UART5 Rx DMA"
+	default n
+	depends on KINETIS_UART5 && KINETIS_EDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可能会消除 Rx 溢出错误
+
+config KINETIS_SERIAL_RXDMA_BUFFER_SIZE
+	int "Rx DMA 缓冲区大小"
+	default 32
+	depends on UART1_RXDMA || UART2_RXDMA || UART3_RXDMA || UART4_RXDMA || UART5_RXDMA
+	---help---
+		使用 RX DMA 模拟 FIFO 时的 DMA 缓冲区大小。
+
+		在流数据时，每当 FIFO 接收到此数量的一半字节时，通用串行层将被调用。
+
+		此处给出的值将四舍五入到下一个 32 字节的倍数。
+
+endmenu # Kinetis UART 配置
+
+menu "Kinetis LPUART 配置"
+if KINETIS_SERIALDRIVER || OTHER_SERIALDRIVER
+
+comment "LP Uart 驱动配置"
+
+config KINETIS_LPUART0_RXDMA
+	bool "LPUART0 Rx DMA"
+	default n
+	depends on KINETIS_LPUART0 && KINETIS_EDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可能会消除 Rx 溢出错误
+
+config KINETIS_LPUART1_RXDMA
+	bool "LPUART1 Rx DMA"
+	default n
+	depends on KINETIS_LPUART1 && KINETIS_EDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可能会消除 Rx 溢出错误
+
+config KINETIS_LPUART2_RXDMA
+	bool "LPUART2 Rx DMA"
+	default n
+	depends on KINETIS_LPUART2 && KINETIS_EDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可能会消除 Rx 溢出错误
+
+config KINETIS_LPUART3_RXDMA
+	bool "LPUART3 Rx DMA"
+	default n
+	depends on KINETIS_LPUART3 && KINETIS_EDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可能会消除 Rx 溢出错误
+
+config KINETIS_LPUART4_RXDMA
+	bool "LPUART4 Rx DMA"
+	default n
+	depends on KINETIS_LPUART4 && KINETIS_EDMA
+	---help---
+		在高数据速率使用中，Rx DMA 可能会消除 Rx 溢出错误
+
+config KINETIS_LPUART_RXDMA_BUFFER_SIZE
+	int "Rx DMA 缓冲区大小"
+	default 32
+	depends on KINETIS_LPUART0_RXDMA || KINETIS_LPUART1_RXDMA || KINETIS_LPUART2_RXDMA || KINETIS_LPUART3_RXDMA || KINETIS_LPUART4_RXDMA
+	---help---
+		使用 RX DMA 模拟 FIFO 时的 DMA 缓冲区大小。
+
+		在流数据时，每当 FIFO 接收到此数量的一半字节时，通用串行层将被调用。
+
+		此处给出的值将四舍五入到下一个 32 字节的倍数。
+
+endif # KINETIS_SERIALDRIVER || OTHER_SERIALDRIVER
+
+endmenu # Kinetis LPUART 配置
+
+config KINETIS_MERGE_TTY
+	bool "Kinetis 合并 LPUART 的 TTY 名称"
+	default n
+	depends on KINETIS_LPUART
+	---help---
+		启用合并 TTY 名称，当定义了 LPUART 和 UART 时。
+		启用时，所有 LPUART 和 UART 类型将列为 dev/ttySn。禁用时，LPUART 将列为
+		/dev/ttyLPn，UART 将列为 /dev/ttySn 另见 (KINETS_LPUART_LOWEST)
+
+config KINETS_LPUART_LOWEST
+	bool "Kinetis 将 LPUART 排在 UART 之前"
+	default n
+	depends on KINETIS_LPUART && KINETIS_UART
+	depends on KINETIS_MERGE_TTY
+	---help---
+		与 KINETIS_MERGE_TTY 一起使用，将设置 ttySn 分配的顺序
+		启用时，将 LPUART 排在 UART 之前。

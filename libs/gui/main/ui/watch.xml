@@ -1,0 +1,3 @@
+<app target="watch" />
+
+<window name="window" width="400" height="600" title="Watch UI" />

@@ -1,0 +1,863 @@
+comment "LPC43xx 配置选项"
+
+choice
+	prompt "LPC43XX 芯片选择"
+	default ARCH_CHIP_LPC4330FET100
+	depends on ARCH_CHIP_LPC43XX
+
+config ARCH_CHIP_LPC4310FBD144
+	bool "LPC4310FBD144"
+
+config ARCH_CHIP_LPC4310FET100
+	bool "LPC4310FET100"
+
+config ARCH_CHIP_LPC4320FBD144
+	bool "LPC4320FBD144"
+
+config ARCH_CHIP_LPC4320FET100
+	bool "LPC4320FET100"
+
+config ARCH_CHIP_LPC4330FBD144
+	bool "LPC4330FBD144"
+
+config ARCH_CHIP_LPC4330FET100
+	bool "LPC4330FET100"
+
+config ARCH_CHIP_LPC4330FET180
+	bool "LPC4330FET180"
+
+config ARCH_CHIP_LPC4330FET256
+	bool "LPC4330FET256"
+
+config ARCH_CHIP_LPC4337JBD144
+	bool "LPC4337JBD144"
+
+config ARCH_CHIP_LPC4337JET100
+	bool "LPC4337JET100"
+
+config ARCH_CHIP_LPC4337FET256
+	bool "LPC4337FET256"
+
+config ARCH_CHIP_LPC4350FBD208
+	bool "LPC4350FBD208"
+
+config ARCH_CHIP_LPC4350FET180
+	bool "LPC4350FET180"
+
+config ARCH_CHIP_LPC4350FET256
+	bool "LPC4350FET256"
+
+config ARCH_CHIP_LPC4353FBD208
+	bool "LPC4353FBD208"
+
+config ARCH_CHIP_LPC4353FET180
+	bool "LPC4353FET180"
+
+config ARCH_CHIP_LPC4353FET256
+	bool "LPC4353FET256"
+
+config ARCH_CHIP_LPC4357FET180
+	bool "LPC4357FET180"
+
+config ARCH_CHIP_LPC4357FBD208
+	bool "LPC4357FBD208"
+
+config ARCH_CHIP_LPC4357FET256
+	bool "LPC4357FET256"
+
+config ARCH_CHIP_LPC4370FET100
+	bool "LPC4370FET100"
+
+endchoice # LPC43XX 芯片选择
+
+config ARCH_FAMILY_LPC4310
+	bool
+	default ARCH_CHIP_LPC4310FBD144 || ARCH_CHIP_LPC4310FET100
+	select ARCH_HAVE_TICKLESS
+
+config ARCH_FAMILY_LPC4320
+	bool
+	default ARCH_CHIP_LPC4320FBD144 || ARCH_CHIP_LPC4320FET100
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_AHB_SRAM_BANK1
+
+config ARCH_FAMILY_LPC4330
+	bool
+	default ARCH_CHIP_LPC4330FBD144 || ARCH_CHIP_LPC4330FET100 || ARCH_CHIP_LPC4330FET180 || ARCH_CHIP_LPC4330FET256 || ARCH_CHIP_LPC4337JET100
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_AHB_SRAM_BANK1
+
+config ARCH_FAMILY_LPC4337
+	bool
+	default ARCH_CHIP_LPC4337JBD144 || ARCH_CHIP_LPC4337FET256
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_AHB_SRAM_BANK1
+
+config ARCH_FAMILY_LPC4350
+	bool
+	default ARCH_CHIP_LPC4350FBD208 || ARCH_CHIP_LPC4350FET180 || ARCH_CHIP_LPC4350FET256
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_AHB_SRAM_BANK1
+
+config ARCH_FAMILY_LPC4353
+	bool
+	default ARCH_CHIP_LPC4353FBD208 || ARCH_CHIP_LPC4353FET180 || ARCH_CHIP_LPC4353FET256
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_AHB_SRAM_BANK1
+
+config ARCH_FAMILY_LPC4357
+	bool
+	default ARCH_CHIP_LPC4357FET180 || ARCH_CHIP_LPC4357FBD208 || ARCH_CHIP_LPC4357FET256
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_AHB_SRAM_BANK1
+
+config ARCH_FAMILY_LPC4370
+	bool
+	default ARCH_CHIP_LPC4370FET100
+	select ARCH_HAVE_TICKLESS
+	select ARCH_HAVE_AHB_SRAM_BANK1
+
+choice
+	prompt "LPC43XX 启动配置"
+	default LPC43_BOOT_SRAM
+	depends on ARCH_CHIP_LPC43XX
+	---help---
+		启动代码需要知道代码是从内部 FLASH、外部 FLASH、SPIFI 还是 SRAM 运行，以便正确初始化。
+		请注意，对于将代码复制到 SRAM 的情况，不会指定启动设备；这些情况都由 LPC43_BOOT_SRAM 覆盖。
+
+config LPC43_BOOT_SRAM
+	bool "从 SRAM 运行"
+
+config LPC43_BOOT_SPIFI
+	bool "从 QuadFLASH 运行"
+
+config LPC43_BOOT_FLASHA
+	bool "在内部 FLASHA 中运行"
+
+config LPC43_BOOT_FLASHB
+	bool "在内部 FLASHB 中运行"
+
+config LPC43_BOOT_CS0FLASH
+	bool "在外部 FLASH CS0 中运行"
+
+config LPC43_BOOT_CS1FLASH
+	bool "在外部 FLASH CS1 中运行"
+
+config LPC43_BOOT_CS2FLASH
+	bool "在外部 FLASH CS2 中运行"
+
+config LPC43_BOOT_CS3FLASH
+	bool "在外部 FLASH CS3 中运行"
+
+endchoice # LPC43XX 启动配置
+
+menu "LPC43xx 外设支持"
+
+config LPC43_ADC0
+	bool "ADC0"
+	default n
+
+config LPC43_ADC1
+	bool "ADC1"
+	default n
+
+config LPC43_ATIMER
+	bool "报警定时器"
+	default n
+
+config LPC43_CAN0
+	bool "C_CAN0"
+	default n
+
+config LPC43_CAN1
+	bool "C_CAN1"
+	default n
+
+config LPC43_DAC
+	bool "DAC"
+	default n
+
+config LPC43_EMC
+	bool "外部内存控制器 (EMC)"
+	default n
+	select ARCH_HAVE_EXTSDRAM0
+	select ARCH_HAVE_EXTSDRAM1
+	select ARCH_HAVE_EXTSDRAM2
+	select ARCH_HAVE_EXTSDRAM3
+
+config LPC43_ETHERNET
+	bool "以太网"
+	select NETDEVICES
+	select ARCH_HAVE_PHY
+	default n
+
+config LPC43_EVNTMNTR
+	bool "事件监视器"
+	default n
+
+config LPC43_GPDMA
+	bool "GPDMA"
+	default n
+
+config LPC43_I2C0
+	bool "I2C0"
+	default n
+
+config LPC43_I2C1
+	bool "I2C1"
+	default n
+
+config LPC43_I2S0
+	bool "I2S0"
+	default n
+
+config LPC43_I2S1
+	bool "I2S1"
+	default n
+
+config LPC43_LCD
+	bool "LCD"
+	default n
+
+config LPC43_MCPWM
+	bool "电机控制 PWM (MCPWM)"
+	default n
+
+config LPC43_QEI
+	bool "正交编码器接口 (QEI)"
+	default n
+
+config LPC43_RIT
+	bool "重复中断定时器 (RIT)"
+	default n
+
+config LPC43_RIT_RES
+	int "中断调度分辨率 (nS)"
+	default 250
+	depends on LPC43_RIT
+
+config LPC43_RTC
+	bool "实时时钟 (RTC)"
+	default n
+
+config LPC43_SCT
+	bool "状态可配置定时器 (SCT)"
+	default n
+
+config LPC43_SDMMC
+	bool "SD/MMC"
+	default n
+	select ARCH_HAVE_SDIO
+	select SDIO_BLOCKSETUP
+
+config LPC43_SPI
+	bool "SPI"
+	default n
+
+config LPC43_SPIFI
+	bool "SPI 闪存接口 (SPIFI)"
+	default n
+
+config LPC43_SSP0
+	bool "SSP0"
+	default n
+
+config LPC43_SSP1
+	bool "SSP1"
+	default n
+
+config LPC43_TMR0
+	bool "定时器 0"
+	default n
+	select LPC43_TIMER
+
+config LPC43_TMR1
+	bool "定时器 1"
+	default n
+
+config LPC43_TMR2
+	bool "定时器 2"
+	default n
+	select LPC43_TIMER
+
+config LPC43_TMR3
+	bool "定时器 3"
+	default n
+	select LPC43_TIMER
+
+config LPC43_TIMER
+	bool
+	default n
+	select ARCH_HAVE_EXTCLK
+
+config LPC43_USART0
+	bool "USART0"
+	default n
+	select USART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config LPC43_UART1
+	bool "UART1"
+	default n
+	select UART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config LPC43_USART2
+	bool "USART2"
+	default n
+	select USART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config LPC43_USART3
+	bool "USART3"
+	default n
+	select USART3_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+config LPC43_USBOTG
+	bool "USB EHCI"
+	default n
+	select USBHOST_HAVE_ASYNCH if USBHOST
+
+config LPC43_USB0
+	bool "USB0"
+	default n
+
+config LPC43_USB1
+	bool "USB1"
+	default n
+
+config LPC43_WWDT
+	bool "窗口看门狗定时器 (WWDT)"
+	default n
+
+endmenu # LPC43xx 外设支持
+
+config LPC43_GPIO_IRQ
+	bool "GPIO 中断支持"
+	default n
+	---help---
+		启用 GPIO 中断支持
+
+menu "内部内存配置"
+
+config ARCH_HAVE_AHB_SRAM_BANK1
+	bool
+
+if !LPC43_BOOT_SRAM
+
+config LPC43_USE_LOCSRAM_BANK1
+	bool "使用本地 SRAM bank 1 内存区域"
+	default n
+	---help---
+		添加本地 SRAM bank 1 内存区域。
+
+endif # LPC43_BOOT_SRAM
+
+config LPC43_USE_AHBSRAM_BANK0
+	bool "使用 AHB SRAM bank 0 内存区域"
+	default n
+	---help---
+		添加本地 AHB SRAM bank 0 内存区域。
+
+config LPC43_USE_AHBSRAM_BANK1
+	bool "使用 AHB SRAM bank 1 内存区域"
+	default n
+	depends on ARCH_HAVE_AHB_SRAM_BANK1
+	---help---
+		添加本地 AHB SRAM bank 1 内存区域。
+
+config LPC43_HEAP_AHBSRAM_BANK2
+	bool "使用 AHB SRAM bank 2 (ETB SRAM) 内存区域"
+	default n
+	---help---
+		添加本地 AHB SRAM bank 2 (ETB SRAM) 内存区域。
+
+endmenu # 内部内存配置
+
+menu "外部内存配置"
+
+config ARCH_HAVE_EXTSDRAM0
+	bool
+
+config ARCH_HAVE_EXTSDRAM1
+	bool
+
+config ARCH_HAVE_EXTSDRAM2
+	bool
+
+config ARCH_HAVE_EXTSDRAM3
+	bool
+
+config LPC43_EXTSDRAM0
+	bool "配置外部 SDRAM0 (在 DYNCS0 上)"
+	default n
+	depends on ARCH_HAVE_EXTSDRAM0
+	select ARCH_HAVE_EXTSDRAM
+	---help---
+		配置外部 SDRAM 内存，并在适用时将外部 SDRAM 映射到内存映射中。
+
+if LPC43_EXTSDRAM0
+
+config LPC43_EXTSDRAM0_SIZE
+	int "外部 SDRAM0 大小"
+	default 0
+	---help---
+		DYNCS0 上外部 SDRAM 的大小（以字节为单位）。
+
+config LPC43_EXTSDRAM0_HEAP
+	bool "将 DYNCS0 上的外部 SDRAM 添加到堆中"
+	default y
+	---help---
+		将 DYNCS0 上的外部 SDRAM 添加到堆中。
+
+endif # LCP43_EXTSDRAM0
+
+config LPC43_EXTSDRAM1
+	bool "配置外部 SDRAM1 (在 DYNCS1 上)"
+	default n
+	depends on ARCH_HAVE_EXTSDRAM1
+	select ARCH_HAVE_EXTSDRAM
+	---help---
+		配置外部 SDRAM 内存，并在适用时将外部 SDRAM 映射到内存映射中。
+
+if LPC43_EXTSDRAM1
+
+config LPC43_EXTSDRAM1_SIZE
+	int "外部 SDRAM1 大小"
+	default 0
+	---help---
+		DYNCS1 上外部 SDRAM 的大小（以字节为单位）。
+
+config LPC43_EXTSDRAM1_HEAP
+	bool "将 DYNCS1 上的外部 SDRAM 添加到堆中"
+	default y
+	---help---
+		将 DYNCS1 上的外部 SDRAM 添加到堆中。
+
+endif # LCP43_EXTSDRAM1
+
+config LPC43_EXTSDRAM2
+	bool "配置外部 SDRAM2 (在 DYNCS2 上)"
+	default n
+	depends on ARCH_HAVE_EXTSDRAM2
+	select ARCH_HAVE_EXTSDRAM
+	---help---
+		配置外部 SDRAM 内存，并在适用时将外部 SDRAM 映射到内存映射中。
+
+if LPC43_EXTSDRAM2
+
+config LPC43_EXTSDRAM2_SIZE
+	int "外部 SDRAM2 大小"
+	default 0
+	---help---
+		DYNCS2 上外部 SDRAM 的大小（以字节为单位）。
+
+config LPC43_EXTSDRAM2_HEAP
+	bool "将 DYNCS2 上的外部 SDRAM 添加到堆中"
+	default y
+	---help---
+		将 DYNCS2 上的外部 SDRAM 添加到堆中。
+
+endif # LCP43_EXTSDRAM2
+
+config LPC43_EXTSDRAM3
+	bool "配置外部 SDRAM3 (在 DYNCS3 上)"
+	default n
+	depends on ARCH_HAVE_EXTSDRAM3
+	select ARCH_HAVE_EXTSDRAM
+	---help---
+		配置外部 SDRAM 内存，并在适用时将外部 SDRAM 映射到内存映射中。
+
+if LPC43_EXTSDRAM3
+
+config LPC43_EXTSDRAM3_SIZE
+	int "外部 SDRAM3 大小"
+	default 0
+	---help---
+		外部 SDRAM 的大小（以字节为单位）。
+
+config LPC43_EXTSDRAM3_HEAP
+	bool "将 DYNCS3 上的外部 SDRAM 添加到堆中"
+	default y
+	---help---
+		将 DYNCS3 上的外部 SDRAM 添加到堆中。
+
+endif # LCP43_EXTSDRAM3
+
+endmenu # 外部内存配置
+
+menu "SD/MMC 配置"
+	depends on LPC43_SDMMC
+
+config LPC43_SDMMC_PWRCTRL
+	bool "电源使能引脚"
+	default n
+	---help---
+		选择板子是否支持必须选择的电源使能引脚，以为 SD 卡提供电源。
+
+config LPC43_SDMMC_DMA
+	bool "支持 DMA 数据传输"
+	default y
+	select SDIO_DMA
+	---help---
+		支持 DMA 数据传输。
+
+config LPC43_SDMMC_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_MEMCARD_INFO
+	---help---
+		输出详细的寄存器级 SD/MMC 调试信息。
+
+endmenu # SD/MMC 配置
+
+menu "以太网 MAC 配置"
+	depends on LPC43_ETHERNET
+
+config LPC43_PHYADDR
+	int "PHY 地址"
+	default 1
+	---help---
+		板上 PHY 的 5 位地址。默认值：1
+
+config LPC43_PHYINIT
+	bool "板级 PHY 初始化"
+	default n
+	---help---
+		某些板子在使用 PHY 之前需要对其进行专门的初始化。这可能包括配置 GPIO、重置 PHY 等。
+		如果在配置中定义了 LPC43_PHYINIT，则板级逻辑必须提供 lpc43_phyinitialize()；
+		LPC43 以太网驱动程序将在首次使用 PHY 之前调用此函数一次。
+
+config LPC43_MII
+	bool "使用 MII 接口"
+	default n
+	---help---
+		支持以太网 MII 接口。
+
+config LPC43_AUTONEG
+	bool "使用自动协商"
+	default y
+	---help---
+		使用 PHY 自动协商来确定速度和模式
+
+config LPC43_ETHFD
+	bool "全双工"
+	default n
+	depends on !LPC43_AUTONEG
+	---help---
+		如果未定义 LPC43_AUTONEG，则可以定义此选项以选择全双工模式。默认值：半双工
+
+config LPC43_ETH100MBPS
+	bool "100 Mbps"
+	default n
+	depends on !LPC43_AUTONEG
+	---help---
+		如果未定义 LPC43_AUTONEG，则可以定义此选项以选择 100 MBps 速度。默认值：10 Mbps
+
+config LPC43_PHYSR
+	int "PHY 状态寄存器地址（十进制）"
+	depends on LPC43_AUTONEG
+	---help---
+		如果定义了 LPC43_AUTONEG，则必须提供此选项。PHY 状态寄存器地址可能因 PHY 而异。
+		此配置设置 PHY 状态寄存器的地址。
+
+config LPC43_PHYSR_ALTCONFIG
+	bool "PHY 状态备用位布局"
+	default n
+	depends on LPC43_AUTONEG
+	---help---
+		不同的 PHY 以不同的方式呈现速度和模式信息。有些会分别提供速度和模式信息（这是默认设置）。
+		例如，这些 PHY 可能提供 10/100 Mbps 指示和单独的全双工/半双工指示。
+		此选项选择一种替代表示方式，其中速度和模式信息是组合的。
+		这可能意味着，例如，分别表示 10HD、100HD、10FD 和 100FD 的位。
+
+config LPC43_PHYSR_SPEED
+	hex "PHY 速度掩码"
+	depends on LPC43_AUTONEG && !LPC43_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 LPC43_AUTONEG，则必须提供此选项。这提供了用于隔离 10 或 100MBps 速度指示的位掩码。
+
+config LPC43_PHYSR_100MBPS
+	hex "PHY 100Mbps 速度值"
+	depends on LPC43_AUTONEG && !LPC43_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 LPC43_AUTONEG，则必须提供此选项。这提供了指示 100MBps 速度的速度位的值。
+
+config LPC43_PHYSR_MODE
+	hex "PHY 模式掩码"
+	depends on LPC43_AUTONEG && !LPC43_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 LPC43_AUTONEG，则必须提供此选项。这提供了用于隔离全双工或半双工模式位的位掩码。
+
+config LPC43_PHYSR_FULLDUPLEX
+	hex "PHY 全双工模式值"
+	depends on LPC43_AUTONEG && !LPC43_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 LPC43_AUTONEG，则必须提供此选项。这提供了指示全双工模式的模式位的值。
+
+config LPC43_PHYSR_ALTMODE
+	hex "PHY 模式掩码"
+	depends on LPC43_AUTONEG && LPC43_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 LPC43_AUTONEG，则必须提供此选项。这提供了用于隔离速度和全双工/半双工模式位的位掩码。
+
+config LPC43_PHYSR_10HD
+	hex "10MBase-T 半双工值"
+	depends on LPC43_AUTONEG && LPC43_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 LPC43_AUTONEG，则必须提供此选项。这是在位掩码下表示 10Mbps 半双工设置的值。
+
+config LPC43_PHYSR_100HD
+	hex "100Base-T 半双工值"
+	depends on LPC43_AUTONEG && LPC43_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 LPC43_AUTONEG，则必须提供此选项。这是在位掩码下表示 100Mbps 半双工设置的值。
+
+config LPC43_PHYSR_10FD
+	hex "10Base-T 全双工值"
+	depends on LPC43_AUTONEG && LPC43_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 LPC43_AUTONEG，则必须提供此选项。这是在位掩码下表示 10Mbps 全双工设置的值。
+
+config LPC43_PHYSR_100FD
+	hex "100Base-T 全双工值"
+	depends on LPC43_AUTONEG && LPC43_PHYSR_ALTCONFIG
+	---help---
+		如果定义了 LPC43_AUTONEG，则必须提供此选项。这是在位掩码下表示 100Mbps 全双工设置的值。
+
+config LPC43_RMII
+	bool
+	default !LPC43_MII
+
+config LPC43_ETHERNET_REGDEBUG
+	bool "寄存器级调试"
+	default n
+	depends on DEBUG_NET_INFO
+	---help---
+		启用非常低级别的寄存器访问调试。取决于 CONFIG_DEBUG_NET_INFO。
+
+endmenu # 以太网 MAC 配置
+
+menu "ADC 驱动选项"
+	depends on LPC43_ADC0 || LPC43_ADC1
+
+config LPC43_ADC0_MASK
+	hex "ADC0 掩码"
+	default 0x01
+
+config LPC43_ADC0_FREQ
+	int "ADC0 频率"
+	default 4500000
+
+endmenu # ADC 驱动选项
+
+menu "RS-485 配置"
+if LPC43_USART0
+
+config USART0_RS485MODE
+	bool "USART0 上的 RS-485"
+	default n
+	---help---
+		在 USART0 上启用 RS-485 接口。
+
+if USART0_RS485_MODE
+config USART0_RS485DIROIN
+	bool "反转方向控制引脚极性"
+	default n
+	---help---
+		如果禁用，则当发射器有数据要发送时，控制引脚将被驱动到逻辑 0。
+		在最后一位数据传输后，它将被驱动到逻辑 1。
+
+endif # USART0_RS485_MODE
+
+endif # LPC43_USART0
+
+if LPC43_UART1
+
+config UART1_RS485MODE
+	bool "UART1 上的 RS-485"
+	default n
+	---help---
+		在 UART1 上启用 RS-485 接口。
+
+config UART1_RS485_DTRDIR
+	bool "UART1 DTR 用于 DIR"
+	default n
+	---help---
+		使用 UART DTR 引脚作为 DIR 引脚
+
+endif # LPC43_USART0
+
+if LPC43_USART2
+
+config USART2_RS485MODE
+	bool "USART2 上的 RS-485"
+	default n
+	---help---
+		在 USART2 上启用 RS-485 接口。
+
+if USART2_RS485MODE
+config USART0_RS485DIROIN
+	bool "反转方向控制引脚极性"
+	default n
+	---help---
+		如果禁用，则当发射器有数据要发送时，控制引脚将被驱动到逻辑 0。
+		在最后一位数据传输后，它将被驱动到逻辑 1。
+
+endif # USART2_RS485MODE
+
+endif # LPC43_USART2
+
+if LPC43_USART3
+
+config USART3_RS485MODE
+	bool "USART3 上的 RS-485"
+	default n
+	---help---
+		在 USART3 上启用 RS-485 接口。
+
+if USART3_RS485MODE
+config USART3_RS485DIROIN
+	bool "反转方向控制引脚极性"
+	default n
+	---help---
+		如果禁用，则当发射器有数据要发送时，控制引脚将被驱动到逻辑 0。
+		在最后一位数据传输后，它将被驱动到逻辑 1。
+
+endif # USART3_RS485MODE
+
+endif # LPC43_USART3
+endmenu # RS-485 配置
+
+if LPC43_I2C0
+menu "I2C 配置"
+
+config LPC43_I2C0_SUPERFAST
+	bool "I2C0 超快速模式"
+	default n
+	depends on LPC43_I2C0
+
+endmenu # I2C 配置
+endif # LPC43_I2C0
+
+menu "CAN 驱动选项"
+	depends on LPC43_CAN0 || LPC43_CAN1
+
+config LPC43_CAN0_BAUD
+	int "CAN0 波特率"
+	depends on LPC43_CAN0
+	default 1000000
+	---help---
+		CAN0 波特率。
+
+config LPC43_CAN1_BAUD
+	int "CAN1 波特率"
+	depends on LPC43_CAN1
+	default 1000000
+	---help---
+		CAN1 波特率。
+
+config LPC43_CAN_TSEG1
+	int "TSEG1 量子"
+	default 12
+	---help---
+		段 1 中的 CAN 时间量子数。默认值：6
+
+config LPC43_CAN_TSEG2
+	int "TSEG2 量子"
+	default 4
+	---help---
+		段 2 中的 CAN 时间量子数。默认值：7
+
+config LPC43_CAN_REGDEBUG
+	bool "寄存器级调试"
+	depends on DEBUG_CAN_INFO
+	default n
+	---help---
+		输出详细的寄存器级 CAN 调试信息。还需要 CONFIG_DEBUG_CAN_INFO。
+
+endmenu # CAN 驱动选项
+
+if LPC43_USBOTG && USBHOST
+menu "USB 主控制器驱动 (HCD) 选项"
+
+config LPC43_EHCI_NQHS
+	int "队列头 (QH) 结构的数量"
+	default 4
+	---help---
+		可配置的队列头 (QH) 结构数量。默认值是每个根集线器端口一个加上一个用于 EP0 (4)。
+
+config LPC43_EHCI_NQTDS
+	int "队列元素传输描述符 (qTD) 的数量"
+	default 6
+	---help---
+		可配置的队列元素传输描述符 (qTD) 数量。默认值是每个根集线器一个加上三个用于 EP0 (6)。
+
+config LPC43_EHCI_BUFSIZE
+	int "一个请求/描述符缓冲区的大小"
+	default 128
+	---help---
+		一个请求/描述符缓冲区的大小（以字节为单位）。TD 缓冲区大小必须是 32 位字的偶数，并且必须足够大以处理通过 SETUP 请求的最大传输。
+
+config LPC43_EHCI_PREALLOCATE
+	bool "预分配描述符池"
+	default y
+	---help---
+		选择此选项以在 .bss 中预分配 EHCI 队列和描述符结构池。否则，这些池将使用 kmm_memalign() 动态分配。
+
+endmenu # USB 主控制器驱动 (HCD) 选项
+endif # LPC43_USBOTG && USBHOST
+
+if LPC43_USBOTG && USBHOST
+
+menu "USB 主控制器驱动 (HCD) 选项"
+
+config LPC43_EHCI_NQHS
+	int "队列头 (QH) 结构的数量"
+	default 4
+	---help---
+		可配置的队列头 (QH) 结构数量。默认值是每个根集线器端口一个加上一个用于 EP0 (4)。
+
+config LPC43_EHCI_NQTDS
+	int "队列元素传输描述符 (qTD) 的数量"
+	default 6
+	---help---
+		可配置的队列元素传输描述符 (qTD) 数量。默认值是每个根集线器一个加上三个用于 EP0 (6)。
+
+config LPC43_EHCI_BUFSIZE
+	int "一个请求/描述符缓冲区的大小"
+	default 128
+	---help---
+		一个请求/描述符缓冲区的大小（以字节为单位）。TD 缓冲区大小必须是 32 位字的偶数，并且必须足够大以处理通过 SETUP 请求的最大传输。
+
+config LPC43_EHCI_PREALLOCATE
+	bool "预分配描述符池"
+	default y
+	---help---
+		选择此选项以在 .bss 中预分配 EHCI 队列和描述符结构池。否则，这些池将使用 kmm_memalign() 动态分配。
+
+endmenu # USB 主控制器驱动 (HCD) 选项
+endif # LPC43_USBOTG && USBHOST
+
+if LPC43_USB0 || LPC43_USB1
+
+menu "USB 设备控制器驱动 (DCD) 选项"
+
+config LPC43_USB0DEV_NOVBUS
+	bool "无 USB0 VBUS 感应"
+	default n
+	depends on LPC43_USB0 && USBDEV
+
+config LPC43_USB1_ULPI
+	bool "USB1 带 ULPI"
+	default n
+	depends on LPC43_USB1
+
+config LPC43_USB1DEV_NOVBUS
+	bool "无 USB1 VBUS 感应"
+	default n
+	depends on LPC43_USB1 && USBDEV
+
+endmenu # USB 设备控制器驱动 (DCD) 选项
+endif # LPC43_USB0 || LPC43_USB1

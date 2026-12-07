@@ -1,0 +1,41 @@
+if ARCH_CHIP_ZYNQ_MPSOC
+
+config XPAR_CPU_CORTEXA53_0_CPU_CLK_FREQ_HZ
+	int "Zynq Mpsoc CPU 时钟"
+	default 1199988037
+	---help---
+		PSU_CORTEXA53_0 的规范定义。
+		
+config XPAR_CPU_CORTEXA53_0_TIMESTAMP_CLK_FREQ
+	int "Zynq Mpsoc 外围时钟"
+	default 99999001
+	---help---
+		PSU_CORTEXA53_0 的外围规范定义。
+
+config XPAR_PSU_UART_0_UART_CLK_FREQ_HZ
+	int "Zynq Mpsoc UART0 时钟"
+	default 99999001
+	---help---
+		UART0 的时钟定义。
+			
+menu "XILINX ZYNQ_MPSOC 外围选择"
+
+config ZYNQ_MPSOC_UART0
+	bool "UART 0"
+	default y
+	select UART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		选择以启用对 UART0 的支持。
+
+config ZYNQ_MPSOC_UART1
+	bool "UART 1"
+	default n
+	select UART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		选择以启用对 UART1 的支持。
+
+endmenu # XILINX ZYNQ_MPSOC 外围选择
+
+endif # ARCH_CHIP_ZYNQ_MPSOC

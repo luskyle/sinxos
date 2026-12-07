@@ -1,0 +1,27 @@
+if ARCH_CHIP_QEMU_I486
+comment "QEMU 配置选项"
+
+config QEMU_KEYPAD
+	bool "QEMU 小键盘"
+	default n
+	---help---
+		启用对 QEMU 小键盘的支持。请参阅 qemu_keypad.h 获取接口。
+
+config QEMU_VGA
+	bool "QEMU VGA"
+	default n
+	---help---
+		启用对 QEMU VGA 的支持。请参阅 qemu_vga.h 获取接口。
+
+		注意：此 VGA 驱动程序导出一个字符驱动程序，可用于写入 VGA 帧缓冲区。
+		它*不*支持 ltdos 帧缓冲区接口，因此无法与 ltdos 图形子系统一起使用。
+		不过，将其转换为标准 ltdos 帧缓冲区接口并不是一项大工程。
+
+config QEMU_GPIOIRQ
+	bool "GPIO 中断支持"
+	default n
+	depends on EXPERIMENTAL
+	---help---
+		启用对 GPIO 中断的支持（未实现）
+
+endif

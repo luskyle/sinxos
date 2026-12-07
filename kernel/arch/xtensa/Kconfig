@@ -1,0 +1,310 @@
+if ARCH_XTENSA
+
+choice
+	prompt "XTENSA 架构选择"
+	default ARCH_CHIP_ESP32
+
+config ARCH_CHIP_ESP32
+	bool "Espressif ESP32"
+	select ARCH_FAMILY_LX6
+	select XTENSA_HAVE_INTERRUPTS
+	select ARCH_HAVE_BOOTLOADER
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_MULTICPU
+	select ARCH_HAVE_RESET
+	select ARCH_HAVE_TESTSET
+	select ARCH_HAVE_TEXT_HEAP
+	select ARCH_VECNOTIRQ
+	select LIBC_PREVENT_STRING_KERNEL
+	select LIBC_ARCH_MEMCPY if BUILD_FLAT
+	select LIBC_ARCH_MEMCHR if BUILD_FLAT
+	select LIBC_ARCH_MEMCMP if BUILD_FLAT
+	select LIBC_ARCH_MEMMOVE if BUILD_FLAT
+	select LIBC_ARCH_MEMSET if BUILD_FLAT
+	select LIBC_ARCH_STRCHR if BUILD_FLAT
+	select LIBC_ARCH_STRCMP if BUILD_FLAT
+	select LIBC_ARCH_STRCPY if BUILD_FLAT
+	select LIBC_ARCH_STRLCPY if BUILD_FLAT
+	select LIBC_ARCH_STRNCPY if BUILD_FLAT
+	select LIBC_ARCH_STRLEN if BUILD_FLAT
+	select LIBC_ARCH_STRNLEN if BUILD_FLAT
+	---help---
+		ESP32 是来自 Espressif 的双核系统，具有两个哈佛架构 Xtensa LX6 CPU。
+		所有嵌入式内存、外部内存和外设都位于这些 CPU 的数据总线和/或指令总线上。
+		除了少数例外，这两个 CPU 的地址映射是对称的，这意味着它们使用相同的地址访问相同的内存。
+
+		两个 CPU 分别被命名为 "PRO_CPU" 和 "APP_CPU"（分别代表 "协议" 和 "应用"），
+		但在大多数情况下，这两个 CPU 是可以互换的。
+
+config ARCH_CHIP_ESP32S2
+	bool "Espressif ESP32-S2"
+	select ARCH_FAMILY_LX7
+	select XTENSA_HAVE_INTERRUPTS
+	select ARCH_HAVE_BOOTLOADER
+	select ARCH_HAVE_RESET
+	select ARCH_HAVE_TEXT_HEAP
+	select ARCH_VECNOTIRQ
+	select LIBC_ARCH_MEMCPY
+	select LIBC_ARCH_MEMCHR
+	select LIBC_ARCH_MEMCMP
+	select LIBC_ARCH_MEMMOVE
+	select LIBC_ARCH_MEMSET
+	select LIBC_ARCH_STRCHR
+	select LIBC_ARCH_STRCMP
+	select LIBC_ARCH_STRCPY
+	select LIBC_ARCH_STRLCPY
+	select LIBC_ARCH_STRNCPY
+	select LIBC_ARCH_STRLEN
+	select LIBC_ARCH_STRNLEN
+	---help---
+		ESP32-S2 是一款真正安全、高度集成、低功耗的 2.4 GHz Wi-Fi 微控制器 SoC，
+		支持 Wi-Fi HT40 并具有 43 个 GPIO。
+		基于 Xtensa 单核 32 位 LX7 处理器，时钟频率可达 240 MHz。
+
+config ARCH_CHIP_ESP32S3
+	bool "Espressif ESP32-S3"
+	select ARCH_FAMILY_LX7
+	select XTENSA_HAVE_INTERRUPTS
+	select ARCH_HAVE_BOOTLOADER if !ESPRESSIF_SIMPLE_BOOT
+	select ARCH_HAVE_COPY_SECTION
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_MPU
+	select ARCH_HAVE_MULTICPU
+	select ARCH_HAVE_RESET
+	select ARCH_HAVE_TEXT_HEAP
+	select ARCH_HAVE_TEXT_HEAP_SEPARATE_DATA_ADDRESS
+	select ARCH_HAVE_TEXT_HEAP_WORD_ALIGNED_READ
+	select ARCH_HAVE_TESTSET
+	select ARCH_VECNOTIRQ
+	select LIBC_PREVENT_STRING_KERNEL
+	select LIBC_ARCH_MEMCPY if BUILD_FLAT
+	select LIBC_ARCH_MEMCHR if BUILD_FLAT
+	select LIBC_ARCH_MEMCMP if BUILD_FLAT
+	select LIBC_ARCH_MEMMOVE if BUILD_FLAT
+	select LIBC_ARCH_MEMSET if BUILD_FLAT
+	select LIBC_ARCH_STRCHR if BUILD_FLAT
+	select LIBC_ARCH_STRCMP if BUILD_FLAT
+	select LIBC_ARCH_STRCPY if BUILD_FLAT
+	select LIBC_ARCH_STRLCPY if BUILD_FLAT
+	select LIBC_ARCH_STRNCPY if BUILD_FLAT
+	select LIBC_ARCH_STRLEN if BUILD_FLAT
+	select LIBC_ARCH_STRNLEN if BUILD_FLAT
+	---help---
+		ESP32-S3 是一款双核 Xtensa LX7 MCU，时钟频率可达 240 MHz。
+		除了其 512 KB 的内部 SRAM 外，还集成了 2.4 GHz、802.11 b/g/n Wi-Fi 和蓝牙 5（LE）连接，
+		提供长距离支持。
+
+config ARCH_CHIP_XTENSA_CUSTOM
+	bool "自定义 XTENSA 芯片"
+	select ARCH_CHIP_CUSTOM
+	---help---
+		如果 arch/xtensa/src/ 下没有芯片目录，请选择此选项。
+
+endchoice # XTENSA 芯片选择
+
+config XTENSA_HAVE_ICACHE
+	bool
+	default n
+
+config XTENSA_HAVE_DCACHE
+	bool
+	default n
+
+config XTENSA_HAVE_ICACHE_LOCK
+	bool
+	default n
+
+config XTENSA_HAVE_DCACHE_LOCK
+	bool
+	default n
+
+config XTENSA_HAVE_GENERAL_EXCEPTION_HOOKS
+	bool
+	default n
+
+config XTENSA_HAVE_WINDOW_EXCEPTION_HOOKS
+	bool
+	default n
+
+config XTENSA_ICACHE
+	bool "使用 I-Cache"
+	default n
+	depends on XTENSA_HAVE_ICACHE
+	select ARCH_ICACHE
+	---help---
+		启用 Xtensa I-Cache
+
+config XTENSA_DCACHE
+	bool "使用 D-Cache"
+	default n
+	depends on XTENSA_HAVE_DCACHE
+	select ARCH_DCACHE
+	---help---
+		启用 Xtensa D-Cache
+
+config XTENSA_ICACHE_LOCK
+	bool "使用 I-Cache 锁定和解锁功能"
+	default n
+	depends on XTENSA_HAVE_ICACHE
+	depends on XTENSA_HAVE_ICACHE_LOCK
+	select ARCH_ICACHE_LOCK
+	---help---
+		启用 Xtensa I-Cache 锁定和解锁功能
+
+config XTENSA_DCACHE_LOCK
+	bool "使用 D-Cache 锁定和解锁功能"
+	default n
+	depends on XTENSA_HAVE_DCACHE
+	depends on XTENSA_HAVE_DCACHE_LOCK
+	select ARCH_DCACHE_LOCK
+	---help---
+		启用 Xtensa D-Cache 锁定和解锁功能
+
+config XTENSA_ONESHOT
+	bool "Xtensa oneshot 下半驱动程序"
+	default n
+	depends on ONESHOT
+	---help---
+		启用 Xtensa oneshot 驱动程序。
+
+config ARCH_FAMILY_LX6
+	bool
+	default n
+	---help---
+		Cadence® Tensilica® Xtensa® LX6 数据平面处理单元 (DPU)。
+		LX6 是一个可配置和可扩展的处理器核心。
+
+config ARCH_FAMILY_LX7
+	bool
+	default n
+	---help---
+		Cadence® Tensilica® Xtensa® LX7 数据平面处理单元 (DPU)。
+		LX7 是一个可配置和可扩展的处理器核心。
+
+config ARCH_CHIP
+	string
+	default "esp32" if ARCH_CHIP_ESP32
+	default "esp32s2" if ARCH_CHIP_ESP32S2
+	default "esp32s3" if ARCH_CHIP_ESP32S3
+
+config XTENSA_CP_LAZY
+	bool "惰性协处理器状态恢复"
+	default n
+	depends on EXPERIMENTAL
+	---help---
+		ltdos 逻辑在每次上下文切换时保存和恢复协处理器启用 (CPENABLE) 寄存器。
+		这有一些缺点：(1) 即使协处理器从未使用过，协处理器上下文也会被保存和恢复，
+		(2) 任务必须显式启用和禁用协处理器。
+
+		另一种 "惰性" 协处理器状态恢复通过此选项启用。该逻辑如下工作：
+
+		a. 在每次上下文切换时，CPENABLE 设置为零，禁用所有协处理器。
+		b. 如果/当任务尝试使用禁用的协处理器时，会发生异常
+		c. 协处理器异常处理程序重新启用协处理器。
+
+config XTENSA_USE_OVLY
+	bool
+	default n
+	---help---
+		启用代码覆盖支持。此选项当前不受支持。
+
+config XTENSA_CP_INITSET
+	hex "默认协处理器启用"
+	default 0x0001
+	range 0 0xffff
+	depends on !XTENSA_CP_LAZY
+	---help---
+		可以通过调用 xtensa_coproc_enable() 启用线程上的协处理器，
+		并通过调用 xtensa_coproc_disable() 禁用协处理器。
+		某些协处理器应默认在所有线程上启用。该协处理器集由 CONFIG_XTENSA_CP_INITSET 提供。
+		每个位对应一个协处理器，其位布局与 CPENABLE 寄存器相同。
+
+config XTENSA_INTBACKTRACE
+	bool
+	default y
+	depends on SCHED_BACKTRACE
+	---help---
+		如果启用了 SCHED_BACKTRACE，则默认选择此选项。
+		即使在正常任务执行期间发生异常，也需要此选项，因为异常行为类似于中断处理程序。
+
+config XTENSA_IMEM_USE_SEPARATE_HEAP
+	bool "为内部内存使用单独的堆"
+	select ARCH_HAVE_EXTRA_HEAPS
+	default n
+	---help---
+		这是一个单独的内部堆，驱动程序在某些操作无法使用提供的缓冲区时使用。
+		主要是当提供的缓冲区来自外部 RAM 并且将执行 DMA 或闪存操作时。
+		此单独的堆将成为内部 DRAM 的一部分。
+
+config XTENSA_IMEM_REGION_SIZE
+	hex "内部使用的 DRAM 区域大小"
+	depends on XTENSA_IMEM_USE_SEPARATE_HEAP
+	default 0x18000
+
+config XTENSA_EXTMEM_BSS
+	bool "允许 BSS 段在外部内存中"
+	default n
+	---help---
+		添加一个段和一个属性，允许将变量强制放入外部内存。
+
+config XTENSA_SEMIHOSTING_HOSTFS
+	bool "半主机 HostFS"
+	depends on FS_HOSTFS
+	---help---
+		通过半主机挂载 HostFS。
+
+		由于半主机机制的限制，这不支持某些目录操作，如 readdir。
+
+config XTENSA_TARGET_ISS
+	bool "目标机器是指令集模拟器"
+	default n
+	---help---
+		此设置确定目标是否为 Cadence 指令集模拟器，
+		该模拟器可能具有一些特殊特性，例如如何以非阻塞方式打开文件。
+
+if XTENSA_SEMIHOSTING_HOSTFS
+
+config XTENSA_SEMIHOSTING_HOSTFS_CACHE_COHERENCE
+	bool "半主机 hostfs 中的缓存一致性"
+	depends on ARCH_DCACHE
+	---help---
+		在模拟调用之前和之后刷新和失效缓存。
+
+endif
+
+choice
+	prompt "工具链选择"
+	default XTENSA_TOOLCHAIN_ESP
+
+config XTENSA_TOOLCHAIN_XCC
+	bool "Xtensa 工具链使用 GCC 作为前端"
+	select ARCH_TOOLCHAIN_GCC
+
+config XTENSA_TOOLCHAIN_XCLANG
+	bool "Xtensa 工具链使用 CLANG 作为前端"
+	select ARCH_TOOLCHAIN_CLANG
+
+config XTENSA_TOOLCHAIN_ESP
+	bool "ESP 工具链用于 xtensa"
+	select ARCH_TOOLCHAIN_GNU
+
+endchoice
+
+source "kernel/arch/xtensa/lx6/Kconfig"
+
+if ARCH_CHIP_ESP32
+source "kernel/arch/xtensa/esp32/Kconfig"
+endif
+
+source "kernel/arch/xtensa/lx7/Kconfig"
+
+if ARCH_CHIP_ESP32S2
+source "kernel/arch/xtensa/esp32s2/Kconfig"
+endif
+
+if ARCH_CHIP_ESP32S3
+source "kernel/arch/xtensa/esp32s3/Kconfig"
+endif
+
+endif # ARCH_XTENSA

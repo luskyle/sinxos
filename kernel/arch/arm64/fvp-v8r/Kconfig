@@ -1,0 +1,18 @@
+if ARCH_CHIP_FVP_ARMV8R
+
+menu "FVP ARMv8-R 虚拟芯片选择"
+
+choice
+	prompt "FVP 核心配置"
+	default ARCH_CHIP_FVP_R82
+
+config ARCH_CHIP_FVP_R82
+	bool "FVP 虚拟处理器 (Cortex-r82)"
+	select ARCH_HAVE_MULTICPU
+	select ARCH_SET_VMPIDR_EL2
+
+endchoice # FVP 芯片选择
+
+endmenu # FVP 芯片选择
+
+endif # ARCH_CHIP_FVP_ARMV8R

@@ -1,0 +1,13 @@
+menu "net"
+
+config LIBC_IPv4_ADDRCONV
+	bool "IPv4 地址转换"
+	default n
+	depends on !NET_IPv4
+
+config LIBC_IPv6_ADDRCONV
+	bool "IPv6 地址转换"
+	default n
+	depends on !NET_IPv6
+
+endmenu # Network-Related Options

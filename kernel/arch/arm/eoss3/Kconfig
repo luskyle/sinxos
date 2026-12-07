@@ -1,0 +1,12 @@
+
+comment "EOS S3 配置选项"
+
+menu "EOS S3 外设支持"
+
+config EOSS3_UART
+	bool "UART"
+	default n
+	select UART_SERIALDRIVER
+	select SCHED_HPWORK
+
+endmenu

@@ -1,0 +1,154 @@
+
+config HAVE_CXX
+	bool
+	default n
+	---help---
+		启用 C++ 支持. 这将启用 C++ 运行时支持和 C++ 标准库.
+		如果你不需要 C++ 支持，请选择 'n'.
+
+config HAVE_CXXINITIALIZE
+	bool
+	default n
+	---help---
+		特定平台的逻辑包括对该架构下静态 C++ 实例初始化和所选工具链的支持.
+
+
+choice
+	prompt "C++ 库"
+	default LIBCXXMINI
+
+	config LIBCXXMINI
+		bool "基本 C++ 支持"
+		select HAVE_CXX
+		select HAVE_CXXINITIALIZE
+		---help---
+			一个零碎的 C++ 库，只允许构建最简单的 C++ 应用程序. 仅包含基本 C++ 运行时支持功能.
+
+
+	config LLVM_CXX
+		bool "LLVM libc++"
+		select HAVE_CXX
+		select HAVE_CXXINITIALIZE
+		select PTHREAD_MUTEX_TYPES
+		# depends on TLS_NELEM > 0
+		---help---
+			LLVM "libc++" C++ 标准库
+			https://libcxx.llvm.org/
+
+
+	config UCLIBCXX
+		bool "uClibc++"
+		select HAVE_CXX
+		select HAVE_CXXINITIALIZE
+		# depends on ALLOW_GPL_COMPONENTS
+		---help---
+			uClibc++ C++ 库
+			https://cxx.uclibc.org/
+
+
+	# config LIBCXXTOOLCHAIN
+	# 	bool "工具链 C++ 支持"
+	# 	select HAVE_CXXINITIALIZE
+	# 	select LIBC_LOCALE
+	# 	---help---
+	# 		使用来自工具链的标准 C++ 库.
+endchoice
+
+
+if HAVE_CXX
+
+	if !LIBCXXMINI
+		choice
+			prompt "C++ 底层库选择"
+			default LIBCXXABI if ARCH_SIM && HOST_MACOS
+			default LIBSUPCXX_TOOLCHAIN
+
+			config LIBCXXABI
+				bool "LLVM 底层 C++ 库"
+				---help---
+					LLVM "libc++abi" C++ 标准库
+					https://libcxxabi.llvm.org/
+					选择如果你使用 libc++abi 作为底层 C++ 库
+
+			config LIBSUPCXX
+				bool "GNU 编译底层 libsupc++"
+				---help---
+					选择如果你编译 libsupc++ 并使用 libsupc++ 作为底层 C++ 库.
+
+			config LIBSUPCXX_TOOLCHAIN
+				bool "GNU 底层 libsupc++"
+				---help---
+					选择如果你的工具链提供 libsupc++ 并使用工具链 libsupc++ 作为底层 C++ 库.
+		endchoice
+	endif
+
+	config LIBCXXABI_VERSION
+		string "选择 libcxxabi 版本"
+		depends on LIBCXXABI
+		default LIBCXX_VERSION if LIBCXX
+		default "17.0.6" if !LIBCXX
+
+
+	choice CXX_STANDARD
+		prompt "C++ 语言标准"
+		default GNUXX17
+
+		config GNUXX98
+			bool "gnu++98/c++98"
+			---help---
+				使用 GNU C++98 标准
+
+		config GNUXX11
+			bool "gnu++11/c++11"
+			---help---
+				使用 GNU C++11 标准
+
+		config GNUXX14
+			bool "gnu++14/c++14"
+			---help---
+				使用 GNU C++14 标准
+
+		config GNUXX17
+			bool "gnu++17/c++17"
+			---help---
+				使用 GNU C++17 标准
+
+		config GNUXX20	
+			bool "gnu++20/c++20"
+			---help---
+				使用 GNU C++20 标准
+	endchoice
+
+
+	config ETL
+		bool "嵌入式模板库 (ETL)"
+		depends on LIBCXXMINI
+		---help---
+			ETL 是一个用于嵌入式应用的 C++ 模板库
+			实现了容器、字符串、单例数学等 C++ 模板，不使用 C++ STL 库
+
+
+	config CXX_EXCEPTION
+		bool "启用异常支持"
+
+	config CXX_RTTI
+		bool "启用 RTTI 支持"
+
+	config CXX_WCHAR
+		bool "启用宽字符支持"
+
+	config CXX_LOCALIZATION
+		bool "启用区域设置和流支持"
+		depends on LIBC_LOCALE
+
+	if UCLIBCXX
+		config UCLIBCXX_BUFSIZE
+			int "IO 流/容器缓冲区大小"
+			default 32
+	endif
+
+	config LIBCXX_VERSION
+		string "选择 libcxx 版本"
+		depends on LIBCXX
+		default "17.0.6"
+endif

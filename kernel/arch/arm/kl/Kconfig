@@ -1,0 +1,358 @@
+
+comment "Kinetis 配置选项"
+
+choice
+	prompt "Kinetis 芯片选择"
+	default ARCH_CHIP_MKL25Z128
+	depends on ARCH_CHIP_KL
+
+config ARCH_CHIP_MKL25Z64
+	bool "MKL25Z64"
+	select ARCH_FAMILY_KL2X
+
+config ARCH_CHIP_MKL25Z128
+	bool "MKL25Z128"
+	select ARCH_FAMILY_KL2X
+
+config ARCH_CHIP_MKL26Z128
+	bool "MKL26Z128"
+	select ARCH_FAMILY_KL2X
+
+endchoice
+
+# 芯片系列
+
+config ARCH_FAMILY_KL2X
+	bool
+	default n
+
+menu "Kinetis 外设支持"
+
+config KL_TRACE
+	bool "跟踪"
+	default n
+	---help---
+		启用上电时的跟踪时钟。
+
+config KL_FLEXBUS
+	bool "FlexBus"
+	default n
+	---help---
+		启用上电时的 FlexBus 时钟。
+
+config KL_UART0
+	bool "UART0"
+	default n
+	select UART0_SERIALDRIVER
+	---help---
+		支持 UART0
+
+config KL_UART1
+	bool "UART1"
+	default n
+	select UART1_SERIALDRIVER
+	---help---
+		支持 UART1
+
+config KL_UART2
+	bool "UART2"
+	default n
+	select UART2_SERIALDRIVER
+	---help---
+		支持 UART2
+
+config KL_RNGB
+	bool "随机数生成器"
+	default n
+	depends on ARCH_FAMILY_K60
+	select ARCH_HAVE_RNG
+	---help---
+		支持随机数生成器（仅限 K60）
+
+config KL_FLEXCAN0
+	bool "FlexCAN0"
+	default n
+	---help---
+		支持 FlexCAN0
+
+config KL_FLEXCAN1
+	bool "FlexCAN1"
+	default n
+	---help---
+		支持 FlexCAN1
+
+config KL_SPI0
+	bool "SPI0"
+	default n
+	select SPI
+	select SPI_EXCHANGE
+	---help---
+		支持 SPI0
+
+config KL_SPI1
+	bool "SPI1"
+	default n
+	select SPI
+	select SPI_EXCHANGE
+	---help---
+		支持 SPI1
+
+config KL_SPI2
+	bool "SPI2"
+	default n
+	---help---
+		支持 SPI2
+
+config KL_I2C0
+	bool "I2C0"
+	default n
+	---help---
+		支持 I2C0
+
+config KL_I2C1
+	bool "I2C1"
+	default n
+	---help---
+		支持 I2C1
+
+config KL_I2S
+	bool "I2S"
+	default n
+	---help---
+		支持 I2S
+
+config KL_DAC0
+	bool "DAC0"
+	default n
+	---help---
+		支持 DAC0
+
+config KL_DAC1
+	bool "DAC1"
+	default n
+	---help---
+		支持 DAC1
+
+config KL_ADC0
+	bool "ADC0"
+	default n
+	---help---
+		支持 ADC0
+
+config KL_ADC1
+	bool "ADC1"
+	default n
+	---help---
+		支持 ADC1
+
+config KL_CMP
+	bool "CMP"
+	default n
+	---help---
+		支持 CMP
+
+config KL_VREF
+	bool "VREF"
+	default n
+	---help---
+		支持 VREF
+
+config KL_TPM0
+	bool "定时器/PWM 模块 0"
+	default n
+	---help---
+		支持 FlexTimer 0
+
+config KL_TPM1
+	bool "定时器/PWM 模块 1"
+	default n
+	---help---
+		支持 FlexTimer 1
+
+config KL_TPM2
+	bool "定时器/PWM 模块 2"
+	default n
+	---help---
+		支持 FlexTimer 2
+
+config KL_LPTIMER
+	bool "低功耗定时器 (LPTIMER)"
+	default n
+	---help---
+		支持低功耗定时器
+
+config KL_RTC
+	bool "RTC"
+	default n
+	---help---
+		支持 RTC
+
+config KL_SLCD
+	bool "段式 LCD (SLCD)"
+	default n
+	depends on ARCH_FAMILY_K40
+	---help---
+		支持段式 LCD（仅限 K40）
+
+config KL_EWM
+	bool "外部看门狗 (WVM)"
+	default n
+	---help---
+		支持外部看门狗
+
+config KL_CMT
+	bool "载波调制发射器 (CMT)"
+	default n
+	---help---
+		支持载波调制发射器
+
+config KL_USBOTG
+	bool "USB OTG"
+	default n
+	---help---
+		支持 USB OTG（另见 USBHOST 和 USBDEV）
+
+config KL_USBDCD
+	bool "USB 设备控制器"
+	default n
+	---help---
+		支持 USB 设备充电检测模块
+
+config KL_LLWU
+	bool "低泄漏唤醒单元 (LLWU)"
+	default n
+	---help---
+		支持低泄漏唤醒单元
+
+config KL_TSI
+	bool "触摸屏接口 (TSI)"
+	default n
+	---help---
+		支持触摸屏接口
+
+config KL_FTFL
+	bool "闪存 (FTFL)"
+	default n
+	---help---
+		支持闪存
+
+config KL_DMA
+	bool "DMA"
+	default n
+	---help---
+		支持 DMA
+
+config KL_CRC
+	bool "CRC"
+	default n
+	---help---
+		支持 CRC
+
+config KL_PDB
+	bool "可编程延迟块 (PDB)"
+	default n
+	---help---
+		支持可编程延迟块
+
+config KL_PIT
+	bool "可编程间隔定时器 (PIT)"
+	default n
+	---help---
+		支持可编程间隔定时器
+
+endmenu
+
+choice
+	prompt "SysTick 时钟源"
+	default KL_SYSTICK_CORECLK
+
+config KL_SYSTICK_CORECLK
+	bool "Cortex-M0 核心时钟"
+
+config KL_SYSTICK_CORECLK_DIV16
+	bool "Cortex-M0 核心时钟除以 16"
+
+endchoice
+
+config KL_TPM0_PWM
+	bool "TPM0 PWM"
+	default n
+	depends on KL_TPM0
+	---help---
+		将定时器 0 保留用于 PWM 使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 KL_TPM0，
+		则以下内容也可以定义，以指示定时器用于脉冲输出调制。
+
+config KL_TPM0_CHANNEL
+	int "TPM0 PWM 输出通道"
+	default 0
+	range 0 5
+	depends on KL_TPM0_PWM
+	---help---
+		如果 TIM0 启用了 PWM 使用，还需要指定定时器输出
+		通道 {0,..,5}
+
+config KL_TPM1_PWM
+	bool "TPM1 PWM"
+	default n
+	depends on KL_TPM1
+	---help---
+		将定时器 1 保留用于 PWM 使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 KL_TPM1，
+		则以下内容也可以定义，以指示定时器用于脉冲输出调制。
+
+config KL_TPM1_CHANNEL
+	int "TPM1 PWM 输出通道"
+	default 0
+	range 0 1 if ARCH_CHIP_MKL25Z64 || ARCH_CHIP_MKL25Z128 || ARCH_CHIP_MKL26Z128
+	range 0 5 if !ARCH_CHIP_MKL25Z64 && !ARCH_CHIP_MKL25Z128 && !ARCH_CHIP_MKL26Z128
+	depends on KL_TPM1_PWM
+	---help---
+		如果 TIM1 启用了 PWM 使用，还需要指定定时器输出
+		通道 {0,..,5}
+
+config KL_TPM2_PWM
+	bool "TPM2 PWM"
+	default n
+	depends on KL_TPM2
+	---help---
+		将定时器 2 保留用于 PWM 使用
+
+		定时器设备可以用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 KL_TPM2，
+		则以下内容也可以定义，以指示定时器用于脉冲输出调制。
+
+config KL_TPM2_CHANNEL
+	int "TPM2 PWM 输出通道"
+	default 0
+	range 0 1 if ARCH_CHIP_MKL25Z64 || ARCH_CHIP_MKL25Z128 || ARCH_CHIP_MKL26Z128
+	range 0 5 if !ARCH_CHIP_MKL25Z64 && !ARCH_CHIP_MKL25Z128 && !ARCH_CHIP_MKL26Z128
+	depends on KL_TPM2_PWM
+	---help---
+		如果 TIM2 启用了 PWM 使用，还需要指定定时器输出
+		通道 {0,..,5}
+
+comment "Kinetis GPIO 中断配置"
+
+config KL_GPIOIRQ
+	bool "GPIO 引脚中断"
+	---help---
+		启用对中断 GPIO 引脚的支持
+
+if KL_GPIOIRQ
+
+config KL_PORTAINTS
+	bool "GPIOA 中断"
+	---help---
+		启用对 GPIO 端口 A 引脚的 32 个中断支持
+
+config KL_PORTDINTS
+	bool "GPIOD 中断"
+	---help---
+		启用对 GPIO 端口 D 引脚的 32 个中断支持
+
+endif

@@ -1,0 +1,61 @@
+menu "locale"
+
+	config LIBC_LOCALE
+		bool "启用 i18n"
+		default n
+		---help---
+			默认情况下，i18n 特性被禁用.
+
+	if LIBC_LOCALE
+
+		config LIBC_LOCALE_CATALOG
+			bool "启用 X/Open 消息目录"
+			depends on !DISABLE_ENVIRON
+			default n
+			---help---
+				启用 catopen，catgets，catclose 支持。
+
+				catopen、catgets 和 catclose 是 C 标准库中用于国际化（i18n）的函数，主要用于处理多语言支持。这些函数允许程序加载和使用消息目录（message catalogs），从而在不同语言环境中显示本地化的消息。
+
+		config LIBC_LOCALE_GETTEXT
+			bool "启用 GNU gettext(libintl)"
+			depends on !DISABLE_ENVIRON
+			default n
+			---help---
+				启用 gettext, textdomain， bindtextdomain 支持.
+
+		config LIBC_LOCALE_PATH
+			string "消息目录文件的默认搜索路径"
+			depends on LIBC_LOCALE_CATALOG || LIBC_LOCALE_GETTEXT
+			default "/etc/locale"
+			---help---
+				消息目录文件的默认搜索路径
+
+		config LIBC_LOCALE_CODEPAGES
+			bool "启用代码页编码"
+			default n
+			---help---
+				代码页，是一种用于字符编码的系统，用来定义字符集（charset）和其对应的字节表示。每个字符集可以包含不同的字符，如字母、数字、符号等，而每个字符在该字符集中都有一个唯一的编码。
+				
+				基础概念
+					字符集：字符集是字符的集合，例如 ASCII、EBCDIC 等。
+					编码：编码是将字符集中的字符映射到字节序列的过程。不同的编码方式可以将相同的字符集映射到不同的字节序列。
+					代码页：代码页是字符集的一种具体实现，它定义了字符集中的字符如何映射到字节序列。代码页通常用于支持特定语言或语言组
+
+		menu "语言"
+			config LIBC_LOCALE_CHINESE
+				bool "启用汉字编码"
+				default n			
+	
+			config LIBC_LOCALE_JAPANESE
+				bool "启用日语编码"
+				default n
+	
+			config LIBC_LOCALE_KOREAN
+				bool "启用韩语编码"
+				default n
+		endmenu
+
+	endif
+
+endmenu # Locale Support

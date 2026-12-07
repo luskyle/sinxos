@@ -1,0 +1,10 @@
+test.json
+__pycache__
+
+*.egg-info
+build
+dist
+
+xxx
+ttt
+test_*

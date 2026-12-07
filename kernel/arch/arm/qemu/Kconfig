@@ -1,0 +1,34 @@
+if ARCH_CHIP_QEMU_ARM
+
+menu "Qemu Virt 芯片选择"
+
+choice
+	prompt "Qemu 核心配置"
+	default ARCH_CHIP_QEMU_CORTEXA7
+
+config ARCH_CHIP_QEMU_CORTEXA7
+	bool "Qemu 虚拟处理器 (cortex-a7)"
+	select ARCH_CORTEXA7
+	select ARCH_HAVE_ADDRENV
+	select ARCH_HAVE_LOWVECTORS
+	select ARCH_HAVE_MULTICPU
+	select ARCH_NEED_ADDRENV_MAPPING
+	select ARMV7A_HAVE_GICv2
+	select ARMV7A_HAVE_GTM
+	select ARMV7A_HAVE_PTM
+
+endchoice # Qemu 芯片选择
+
+endmenu # "Qemu Virt 芯片选择"
+
+config ARCH_CHIP_QEMU_TRUSTZONE
+	bool "启用 Arm 安全扩展 (TrustZone)"
+	select ARCH_HAVE_TRUSTZONE
+	default n
+	---help---
+		文档：https://qemu-project.gitlab.io/qemu/system/arm/virt.html
+		显示设置 secure=on/off 可以模拟实现了 Arm 安全扩展 (TrustZone) 的
+		客户机 CPU。
+		默认值为关闭。此配置可以在 Qemu 芯片中启用/禁用 TrustZone。
+
+endif # ARCH_CHIP_QEMU_ARM

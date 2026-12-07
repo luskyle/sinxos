@@ -1,0 +1,26 @@
+if ARCH_CHIP_IMX8
+
+menu "i.MX8 芯片选择"
+
+choice
+	prompt "i.MX8 核心配置"
+	default ARCH_CHIP_IMX8_QUADMAX
+
+config ARCH_CHIP_IMX8_QUADMAX
+	bool "i.MX8 QuadMax 应用处理器"
+	select ARCH_HAVE_MULTICPU
+	select ARMV8A_HAVE_GICv3
+	select ARCH_CORTEX_A53
+
+endchoice # i.MX8 芯片选择
+
+endmenu # "i.MX8 芯片选择"
+
+menu "i.MX8 外设选择"
+config IMX8_UART1
+	bool "UART1"
+	default n
+	select UART1_SERIALDRIVER
+endmenu # iMX 外设选择
+
+endif # ARCH_CHIP_IMX8

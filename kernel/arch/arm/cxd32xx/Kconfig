@@ -1,0 +1,11 @@
+menu "外设支持"
+
+config CXD32_UART0
+	bool "UART0"
+	default y
+	select UART0_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	---help---
+		UART0 必须作为 CXD32xx 的控制台设备使用。
+
+endmenu # "外设支持"

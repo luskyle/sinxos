@@ -1,0 +1,74 @@
+config EVENT_FD
+	bool "事件文件描述符"
+	default n
+	---help---
+		创建用于事件通知的文件描述符
+
+if EVENT_FD
+
+config EVENT_FD_POLL
+	bool "事件文件描述符轮询支持"
+	default y
+	---help---
+		基于文件描述符事件的轮询支持
+
+config EVENT_FD_NPOLLWAITERS
+	int "事件文件描述符轮询等待者数量"
+	default 2
+	depends on EVENT_FD_POLL
+	---help---
+		能在 poll() 中等待的最大线程数
+
+endif # EVENT_FD
+
+config TIMER_FD
+	bool "定时器文件描述符"
+	default n
+	---help---
+		创建用于定时通知的文件描述符
+
+if TIMER_FD
+
+config TIMER_FD_POLL
+	bool "定时器文件描述符轮询支持"
+	default y
+	---help---
+		基于文件描述符定时器的轮询支持
+
+config TIMER_FD_NPOLLWAITERS
+	int "定时器文件描述符轮询等待者数量"
+	default 2
+	depends on TIMER_FD_POLL
+	---help---
+		能在 poll() 中等待的最大线程数
+
+endif # TIMER_FD
+
+config SIGNAL_FD
+	bool "信号文件描述符"
+	default n
+	---help---
+		创建用于接收信号的文件描述符
+
+if SIGNAL_FD
+
+config SIGNAL_FD_NPOLLWAITERS
+	int "信号文件描述符轮询等待者数量"
+	default 2
+	---help---
+		能在 poll() 中等待的最大线程数
+
+endif # SIGNAL_FD
+
+config FS_BACKTRACE
+	int "VFS 回溯"
+	default 0
+	---help---
+		在打开 VFS 文件时添加回溯。
+
+config FS_BACKTRACE_SKIP
+	int "跳过的回溯层数"
+	default 2
+	depends on FS_BACKTRACE > 0
+	---help---
+		回溯跳过的深度。

@@ -1,0 +1,2968 @@
+if ARCH_CHIP_IMXRT
+
+comment "i.MX RT 配置选项"
+
+choice
+	prompt "i.MX RT 芯片选择"
+	default ARCH_CHIP_MIMXRT1052DVL6A
+	depends on ARCH_CHIP_IMXRT
+
+config ARCH_CHIP_MIMXRT1021CAG4A
+	bool "MIMXRT1021CAG4A"
+	select ARCH_FAMILY_MIMXRT1021C
+
+config ARCH_CHIP_MIMXRT1021CAF4A
+	bool "MIMXRT1021CAF4A"
+	select ARCH_FAMILY_MIMXRT1021C
+
+config ARCH_CHIP_MIMXRT1021DAF5A
+	bool "MIMXRT1021DAF5A"
+	select ARCH_FAMILY_MIMXRT1021D
+
+config ARCH_CHIP_MIMXRT1021DAG5A
+	bool "MIMXRT1021DAG5A"
+	select ARCH_FAMILY_MIMXRT1021D
+
+config ARCH_CHIP_MIMXRT1051DVL6A
+	bool "MIMXRT1051DVL6A"
+	select ARCH_FAMILY_MIMXRT105xDVL6A
+
+config ARCH_CHIP_MIMXRT1051CVL5A
+	bool "MIMXRT1051CVL5A"
+	select ARCH_FAMILY_MIMXRT105xCVL5A
+
+config ARCH_CHIP_MIMXRT1052DVL6A
+	bool "MIMXRT1052DVL6A"
+	select ARCH_FAMILY_MIMXRT105xDVL6A
+	select IMXRT_HAVE_LCD
+
+config ARCH_CHIP_MIMXRT1052CVL5A
+	bool "MIMXRT1052CVL5A"
+	select ARCH_FAMILY_MIMXRT105xCVL5A
+	select IMXRT_HAVE_LCD
+
+config ARCH_CHIP_MIMXRT1061DVL6A
+	bool "MIMXRT1061DVL6A"
+	select ARCH_FAMILY_MXRT106xDVL6A
+
+config ARCH_CHIP_MIMXRT1061CVL5A
+	bool "MIMXRT1061CVL5A"
+	select ARCH_FAMILY_MIMXRT106xCVL5A
+
+config ARCH_CHIP_MIMXRT1062DVL6A
+	bool "MIMXRT1062DVL6A"
+	select ARCH_FAMILY_MXRT106xDVL6A
+	select IMXRT_HAVE_LCD
+
+config ARCH_CHIP_MIMXRT1062CVL5A
+	bool "MIMXRT1062DVL6A"
+	select ARCH_FAMILY_MIMXRT106xCVL5A
+	select IMXRT_HAVE_LCD
+
+config ARCH_CHIP_MIMXRT1064DVL6A
+	bool "MIMXRT1064DVL6A"
+	select ARCH_FAMILY_MXRT106xDVL6A
+	select IMXRT_HAVE_LCD
+
+config ARCH_CHIP_MIMXRT1064CVL5A
+	bool "MIMXRT1064DVL6A"
+	select ARCH_FAMILY_MIMXRT106xCVL5A
+	select IMXRT_HAVE_LCD
+
+config ARCH_CHIP_MIMXRT1176DVMAA
+	bool "MIMXRT1176DVMAA"
+	select ARCH_FAMILY_IMXRT117x
+	select IMXRT_HAVE_LCD
+
+endchoice # i.MX RT 芯片选择
+
+# i.MX RT 系列
+
+config ARCH_FAMILY_MIMXRT1021D
+	bool
+	default n
+	select ARCH_FAMILY_IMXRT102x
+	---help---
+		i.MX RT1020 消费级跨界处理器
+
+config ARCH_FAMILY_MIMXRT1021C
+	bool
+	default n
+	select ARCH_FAMILY_IMXRT102x
+	---help---
+		i.MX RT1020 工业级跨界处理器
+
+config ARCH_FAMILY_IMXRT102x
+	bool
+	default n
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU # 待确认
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+
+config ARCH_FAMILY_MIMXRT105xDVL6A
+	bool
+	default n
+	select ARCH_FAMILY_IMXRT105x
+	---help---
+		i.MX RT1050 消费级跨界处理器
+
+config ARCH_FAMILY_MIMXRT105xCVL5A
+	bool
+	default n
+	select ARCH_FAMILY_IMXRT105x
+	---help---
+		i.MX RT1050 工业级跨界处理器
+
+config ARCH_FAMILY_IMXRT105x
+	bool
+	default n
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU # 待确认
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+
+config ARCH_FAMILY_MXRT106xDVL6A
+	bool
+	default n
+	select ARCH_FAMILY_IMXRT106x
+	---help---
+		i.MX RT1060 消费级跨界处理器
+
+config ARCH_FAMILY_MIMXRT106xCVL5A
+	bool
+	default n
+	select ARCH_FAMILY_IMXRT106x
+	---help---
+		i.MX RT1060 工业级跨界处理器
+
+config ARCH_FAMILY_IMXRT117x
+	bool
+	default n
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU # 待确认
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select IMXRT_HIGHSPEED_GPIO
+	select IMXRT_HAVE_FLEXSPI2
+	select IMXRT_ADC_VER2
+	select IMXRT_CLOCKCONFIG_VER2
+	select IMXRT_IOMUX_VER2
+	select IMXRT_HAVE_LPUART9
+	select IMXRT_HAVE_LPUART10
+	select IMXRT_HAVE_LPUART11
+	select IMXRT_HAVE_LPUART12
+	select IMXRT_FLEXCAN_ECC
+	select IMXRT_FLEXCAN1_FD
+	select IMXRT_FLEXCAN2_FD
+
+config ARCH_FAMILY_IMXRT106x
+	bool
+	default n
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_DPFPU # 待确认
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+	select IMXRT_HIGHSPEED_GPIO
+	select IMXRT_HAVE_FLEXSPI2
+	select IMXRT_HAVE_FLEXIO3
+
+config IMXRT_HAVE_OTA_PARTITION
+	bool
+	default n
+
+config IMXRT_PROGMEM
+	bool "Flash progmem support"
+	default n
+	select ARCH_HAVE_PROGMEM
+	---help---
+		添加 progmem 支持，提供起始块和结束块选项以获得统一的闪存映射。
+
+menu "Application Image Configuration"
+choice
+	prompt "Application Image Format"
+	default IMXRT_APP_FORMAT_LEGACY
+	---help---
+		根据所选的第二阶段引导加载程序，应用程序可能需要执行特定的启动例程。此外，图像二进制文件必须根据第二阶段引导加载程序的定义进行格式化。
+
+config IMXRT_APP_FORMAT_LEGACY
+	bool "Legacy format"
+	---help---
+		这是传统的应用程序图像格式。
+
+config IMXRT_APP_FORMAT_MCUBOOT
+	bool "MCUboot-bootable format"
+	select IMXRT_HAVE_OTA_PARTITION
+	depends on EXPERIMENTAL
+	---help---
+		MCUboot 支持加载固件图像。
+
+comment "MCUboot support depends on CONFIG_EXPERIMENTAL"
+	depends on !EXPERIMENTAL
+
+endchoice # Application Image Format
+
+endmenu # Application Image Configuration
+
+# 外设支持
+
+config IMXRT_USDHC
+	bool
+	default n
+	select ARCH_HAVE_SDIO_PREFLIGHT
+
+config IMXRT_FLEXIO
+	bool
+	default n
+
+config IMXRT_HAVE_LPUART
+	bool
+	default n
+
+config IMXRT_HAVE_LPUART9
+	bool
+	default n
+
+config IMXRT_HAVE_LPUART10
+	bool
+	default n
+
+config IMXRT_HAVE_LPUART11
+	bool
+	default n
+
+config IMXRT_HAVE_LPUART12
+	bool
+	default n
+
+config IMXRT_FLEXCAN
+	bool
+	default n
+	select ARCH_HAVE_NETDEV_STATISTICS
+
+config IMXRT_FLEXCAN_ECC
+	bool
+	default n
+
+config IMXRT_FLEXCAN1_FD
+	bool
+	default n
+
+config IMXRT_FLEXCAN2_FD
+	bool
+	default n
+
+config IMXRT_FLEXPWM
+	bool
+	default n
+	select ARCH_HAVE_PWM_MULTICHAN
+
+config IMXRT_LPI2C
+	bool
+	default n
+
+config IMXRT_LPSPI
+	bool
+	default n
+
+config IMXRT_FLEXSPI
+	bool
+	default n
+
+config IMXRT_HAVE_FLEXIO3
+	bool
+	default n
+
+config IMXRT_HAVE_FLEXSPI2
+	bool
+	default n
+
+config IMXRT_ADC
+	bool
+	default n
+
+config IMXRT_ENC
+	bool
+	default n
+
+config IMXRT_HIGHSPEED_GPIO
+	bool
+	default n
+
+config IMXRT_HAVE_LCD
+	bool
+	default n
+
+config IMXRT_SEMC_INIT_DONE
+	bool
+	default n
+
+config IMXRT_ADC_VER2
+	bool
+	default n
+
+config IMXRT_CLOCKCONFIG_VER2
+	bool
+	default n
+
+config IMXRT_IOMUX_VER2
+	bool
+	default n
+
+menu "i.MX RT 外设选择"
+
+config IMXRT_EDMA
+	bool "eDMA"
+	default n
+	select ARCH_DMA
+
+config IMXRT_USBOTG
+	bool "USB EHCI"
+	default n
+	select USBHOST_HAVE_ASYNCH if USBHOST
+	select USBHOST_ASYNCH
+
+config IMXRT_USBDEV
+	bool "USB Device"
+	default n
+
+config IMXRT_ENET
+	bool "Ethernet"
+	default n
+	select ARCH_HAVE_PHY
+	select ARCH_HAVE_NETDEV_STATISTICS
+
+config IMXRT_LCD
+	bool "LCD controller"
+	default n
+	depends on IMXRT_HAVE_LCD
+
+config IMXRT_WDOG
+	bool "Watchdog 1"
+	default n
+	depends on WATCHDOG
+
+menu "FlexIO 外设"
+
+config IMXRT_FLEXIO1
+	bool "FLEXIO1"
+	default n
+	select IMXRT_FLEXIO
+
+if (IMXRT_FLEXIO1 && !IMXRT_CLOCKCONFIG_VER2)
+
+choice
+	prompt "FLEXIO1 时钟源"
+	default FLEXIO1_CLK_PLL3_SW
+	---help---
+		驱动 FLEXIO 的时钟源。用于设置 FLEXIO1_CLK_SEL。
+
+config FLEXIO1_CLK_PLL4
+	bool "PLL4"
+
+config FLEXIO1_CLK_PLL3_PFD2
+	bool "PLL3_PFD2"
+
+if ARCH_FAMILY_IMXRT105x || ARCH_FAMILY_IMXRT106x || ARCH_FAMILY_IMXRT117x
+
+config FLEXIO1_CLK_PLL5
+	bool "PLL5"
+
+endif # ARCH_FAMILY_IMXRT105x || ARCH_FAMILY_IMXRT106x
+
+config FLEXIO1_CLK_PLL3_SW
+	bool "PLL3_SW_CLK"
+
+endchoice # FLEXIO1 时钟源
+
+config FLEXIO1_CLK
+	int
+	default 0 if FLEXIO1_CLK_PLL4
+	default 1 if FLEXIO1_CLK_PLL3_PFD2
+	default 2 if FLEXIO1_CLK_PLL5
+	default 3 if FLEXIO1_CLK_PLL3_SW
+
+config FLEXIO1_PRED_DIVIDER
+	int "FLEXIO1 预分频器"
+	range 1 8
+	default 2
+	---help---
+		时钟源预分频器值 (FLEXIO1_PRED)。[1-8]
+
+config FLEXIO1_PODF_DIVIDER
+	int "FLEXIO1 分频器"
+	range 1 8
+	default 8
+	---help---
+		时钟源分频器值 (FLEXIO1_PODF)。[1-8]
+
+endif # IMXRT_FLEXIO1
+
+if ARCH_FAMILY_IMXRT105x || ARCH_FAMILY_IMXRT106x || ARCH_FAMILY_IMXRT117x
+
+config IMXRT_FLEXIO2
+	bool "FLEXIO2"
+	default n
+	select IMXRT_FLEXIO
+
+if (IMXRT_FLEXIO2 || IMXRT_FLEXIO3) && !IMXRT_CLOCKCONFIG_VER2
+
+choice
+	prompt "FLEXIO2 时钟源"
+	default FLEXIO2_CLK_PLL3_SW
+	---help---
+		驱动 FLEXIO 的时钟源。用于设置 FLEXIO2_CLK_SEL。
+
+config FLEXIO2_CLK_PLL4
+	bool "PLL4"
+
+config FLEXIO2_CLK_PLL3_PFD2
+	bool "PLL3_PFD2"
+
+config FLEXIO2_CLK_PLL5
+	bool "PLL5"
+
+config FLEXIO2_CLK_PLL3_SW
+	bool "PLL3_SW_CLK"
+
+endchoice # FLEXIO2 时钟源
+
+config FLEXIO2_CLK
+	int
+	default 0 if FLEXIO2_CLK_PLL4
+	default 1 if FLEXIO2_CLK_PLL3_PFD2
+	default 2 if FLEXIO2_CLK_PLL5
+	default 3 if FLEXIO2_CLK_PLL3_SW
+
+config FLEXIO2_PRED_DIVIDER
+	int
+	prompt "FLEXIO2 预分频器"
+	range 1 8
+	default 2
+	---help---
+		时钟源预分频器值 (FLEXIO2_PRED)。[1-8]
+
+config FLEXIO2_PODF_DIVIDER
+	int
+	prompt "FLEXIO2 分频器"
+	range 1 8
+	default 8
+	---help---
+		时钟源分频器值 (FLEXIO2_PODF)。[1-8]
+
+endif # IMXRT_FLEXIO2 || IMXRT_FLEXIO3
+
+if ARCH_FAMILY_IMXRT106x || ARCH_FAMILY_IMXRT117x
+
+config IMXRT_FLEXIO3
+	bool "FLEXIO3"
+	default n
+	select IMXRT_FLEXIO
+	depends on IMXRT_HAVE_FLEXIO3
+	---help---
+		FLEXIO3 使用 FLEXIO2 时钟设置。
+
+endif # ARCH_FAMILY_IMXRT106x
+endif # ARCH_FAMILY_IMXRT105x || ARCH_FAMILY_IMXRT106x
+
+endmenu # FlexIO 外设
+
+menu "LPUART 外设"
+
+config IMXRT_LPUART1
+	bool "LPUART1"
+	default n
+	select LPUART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select IMXRT_HAVE_LPUART
+
+config IMXRT_LPUART2
+	bool "LPUART2"
+	default n
+	select LPUART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select IMXRT_HAVE_LPUART
+
+config IMXRT_LPUART3
+	bool "LPUART3"
+	default n
+	select LPUART3_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select IMXRT_HAVE_LPUART
+
+config IMXRT_LPUART4
+	bool "LPUART4"
+	default n
+	select LPUART4_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select IMXRT_HAVE_LPUART
+
+config IMXRT_LPUART5
+	bool "LPUART5"
+	default n
+	select LPUART5_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select IMXRT_HAVE_LPUART
+
+config IMXRT_LPUART6
+	bool "LPUART6"
+	default n
+	select LPUART6_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select IMXRT_HAVE_LPUART
+
+config IMXRT_LPUART7
+	bool "LPUART7"
+	default n
+	select LPUART7_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select IMXRT_HAVE_LPUART
+
+config IMXRT_LPUART8
+	bool "LPUART8"
+	default n
+	select LPUART8_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select IMXRT_HAVE_LPUART
+
+config IMXRT_LPUART9
+	bool "LPUART9"
+	default n
+	select LPUART9_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select IMXRT_HAVE_LPUART
+	depends on IMXRT_HAVE_LPUART9
+
+config IMXRT_LPUART10
+	bool "LPUART10"
+	default n
+	select LPUART10_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select IMXRT_HAVE_LPUART
+	depends on IMXRT_HAVE_LPUART10
+
+config IMXRT_LPUART11
+	bool "LPUART11"
+	default n
+	select LPUART11_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select IMXRT_HAVE_LPUART
+	depends on IMXRT_HAVE_LPUART11
+
+config IMXRT_LPUART12
+	bool "LPUART12"
+	default n
+	select LPUART12_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select IMXRT_HAVE_LPUART
+	depends on IMXRT_HAVE_LPUART12
+
+endmenu # LPUART 外设
+
+menu "LPUART 配置"
+	depends on IMXRT_HAVE_LPUART
+
+config IMXRT_LPUART_INVERT
+	bool "信号反转支持"
+	default n
+	depends on IMXRT_HAVE_LPUART
+	---help---
+		启用信号反转 UART 支持。此选项启用 IMXRT 串行驱动程序中的 TIOCSINVERT ioctl 支持。
+
+config IMXRT_LPUART_SINGLEWIRE
+	bool "单线支持"
+	default n
+	depends on IMXRT_HAVE_LPUART
+	---help---
+		启用单线 UART 支持。此选项启用 IMXRT 串行驱动程序中的 TIOCSSINGLEWIRE ioctl 支持。
+
+endmenu # LPUART 配置
+
+menu "FLEXCAN 外设"
+
+config IMXRT_FLEXCAN1
+	bool "FLEXCAN1"
+	default n
+	select IMXRT_FLEXCAN
+	select NET_CAN_HAVE_TX_DEADLINE
+
+config IMXRT_FLEXCAN2
+	bool "FLEXCAN2"
+	default n
+	select IMXRT_FLEXCAN
+	select NET_CAN_HAVE_TX_DEADLINE
+
+config IMXRT_FLEXCAN3
+	bool "FLEXCAN3"
+	default n
+	select IMXRT_FLEXCAN
+	select NET_CAN_HAVE_TX_DEADLINE
+	select NET_CAN_HAVE_CANFD
+
+if IMXRT_FLEXCAN1 || IMXRT_FLEXCAN2 || IMXRT_FLEXCAN3
+
+config IMXRT_FLEXCAN_TXMB
+	int "TX 消息缓冲区数量"
+	default 3
+	---help---
+		定义 TX 消息缓冲区的数量。请注意，所有消息缓冲区的最大数量为 13（一个 MB 必须保留用于芯片错误 ERR005829）。
+
+config IMXRT_FLEXCAN_RXMB
+	int "RX 消息缓冲区数量"
+	default 10
+	---help---
+		定义 RX 消息缓冲区的数量。请注意，所有消息缓冲区的最大数量为 13（一个 MB 必须保留用于芯片错误 ERR005829）。
+
+endif
+
+endmenu # FLEXCAN 外设
+
+menu "FLEXCAN1 配置"
+	depends on IMXRT_FLEXCAN1
+
+config FLEXCAN1_BITRATE
+	int "CAN 比特率"
+	depends on !(NET_CAN_CANFD && IMXRT_FLEXCAN1_FD)
+	default 1000000
+
+config FLEXCAN1_SAMPLEP
+	int "CAN 采样点"
+	depends on !(NET_CAN_CANFD && IMXRT_FLEXCAN1_FD)
+	default 80
+
+config FLEXCAN1_ARBI_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD && IMXRT_FLEXCAN1_FD
+	default 1000000
+
+config FLEXCAN1_ARBI_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD && IMXRT_FLEXCAN1_FD
+	default 80
+
+config FLEXCAN1_DATA_BITRATE
+	int "CAN FD 数据阶段比特率"
+	depends on NET_CAN_CANFD && IMXRT_FLEXCAN1_FD
+	default 4000000
+
+config FLEXCAN1_DATA_SAMPLEP
+	int "CAN FD 数据阶段采样点"
+	depends on NET_CAN_CANFD && IMXRT_FLEXCAN1_FD
+	default 90
+
+endmenu # IMXRT_FLEXCAN1
+
+menu "FLEXCAN2 配置"
+	depends on IMXRT_FLEXCAN2
+
+config FLEXCAN2_BITRATE
+	int "CAN 比特率"
+	depends on !(NET_CAN_CANFD && IMXRT_FLEXCAN2_FD)
+	default 1000000
+
+config FLEXCAN2_SAMPLEP
+	int "CAN 采样点"
+	depends on !(NET_CAN_CANFD && IMXRT_FLEXCAN2_FD)
+	default 80
+
+config FLEXCAN2_ARBI_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD && IMXRT_FLEXCAN2_FD
+	default 1000000
+
+config FLEXCAN2_ARBI_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD && IMXRT_FLEXCAN2_FD
+	default 80
+
+config FLEXCAN2_DATA_BITRATE
+	int "CAN FD 数据阶段比特率"
+	depends on NET_CAN_CANFD && IMXRT_FLEXCAN2_FD
+	default 4000000
+
+config FLEXCAN2_DATA_SAMPLEP
+	int "CAN FD 数据阶段采样点"
+	depends on NET_CAN_CANFD && IMXRT_FLEXCAN2_FD
+	default 90
+
+endmenu # IMXRT_FLEXCAN2
+
+menu "FLEXCAN3 配置"
+	depends on IMXRT_FLEXCAN3
+
+config FLEXCAN3_BITRATE
+	int "CAN 比特率"
+	depends on !NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN3_SAMPLEP
+	int "CAN 采样点"
+	depends on !NET_CAN_CANFD
+	default 80
+
+config FLEXCAN3_ARBI_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN3_ARBI_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 80
+
+config FLEXCAN3_DATA_BITRATE
+	int "CAN FD 数据阶段比特率"
+	depends on NET_CAN_CANFD
+	default 4000000
+
+config FLEXCAN3_DATA_SAMPLEP
+	int "CAN FD 数据阶段采样点"
+	depends on NET_CAN_CANFD
+	default 90
+
+endmenu # IMXRT_FLEXCAN3
+
+menu "FLEXPWM 外设"
+
+config IMXRT_FLEXPWM1
+	bool "FLEXPWM1"
+	default n
+	select IMXRT_FLEXPWM
+
+config IMXRT_FLEXPWM2
+	bool "FLEXPWM2"
+	default n
+	select IMXRT_FLEXPWM
+
+if ARCH_FAMILY_IMXRT105x || ARCH_FAMILY_IMXRT106x || ARCH_FAMILY_IMXRT117x
+
+config IMXRT_FLEXPWM3
+	bool "FLEXPWM3"
+	default n
+	select IMXRT_FLEXPWM
+
+config IMXRT_FLEXPWM4
+	bool "FLEXPWM4"
+	default n
+	select IMXRT_FLEXPWM
+
+endif # ARCH_FAMILY_IMXRT105x || ARCH_FAMILY_IMXRT106x || ARCH_FAMILY_IMXRT117x
+
+endmenu # FLEXPWM 外设
+
+menu "FLEXPWM1 配置"
+	depends on IMXRT_FLEXPWM1
+
+config IMXRT_FLEXPWM1_MOD1
+	bool "FLEXPWM1 模块 1"
+	default n
+
+if IMXRT_FLEXPWM1_MOD1
+
+config IMXRT_FLEXPWM1_MOD1_USE_OUT_B
+	bool "使用输出 B"
+	default n
+
+config IMXRT_FLEXPWM1_MOD1_COMP
+	bool "使用互补输出"
+	default n
+	depends on IMXRT_FLEXPWM1_MOD1_USE_OUT_B
+
+config IMXRT_FLEXPWM1_MOD1_TRIG
+	bool "启用触发生成"
+	default n
+	---help---
+		使用 PWM 子模块从子模块 1 触发 FLEXPWM1_PWM1_OUT_TRIG01 输出。这可以用于生成中断以触发 ADC 转换或同步其他 PWM。
+
+choice
+	prompt "触发值源"
+	default IMXRT_FLEXPWM1_MOD1_TRIG_PER
+	depends on IMXRT_FLEXPWM1_MOD1_TRIG
+	---help---
+		PWM 可以使用占空比值或周期值寄存器生成触发。当计时器达到相应的值时生成触发。
+
+config IMXRT_FLEXPWM1_MOD1_TRIG_PER
+	bool "周期值"
+
+config IMXRT_FLEXPWM1_MOD1_TRIG_DUTY
+	bool "占空比值"
+
+endchoice
+
+config IMXRT_FLEXPWM1_MOD1_SYNC_SRC
+	int "同步源信号"
+	default -1
+	range -1 130
+	---help---
+		PWM 模块可以通过外部信号同步。此配置选项选择信号的源。IMXRT_FLEXPWM1_MOD1_SYNC_SRC 中的数字对应 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示模块不需要同步。
+
+endif
+
+config IMXRT_FLEXPWM1_MOD2
+	bool "FLEXPWM1 模块 2"
+	default n
+
+if IMXRT_FLEXPWM1_MOD2
+
+config IMXRT_FLEXPWM1_MOD2_USE_OUT_B
+	bool "使用输出 B"
+	default n
+
+config IMXRT_FLEXPWM1_MOD2_COMP
+	bool "使用互补输出"
+	default n
+	depends on IMXRT_FLEXPWM1_MOD2_USE_OUT_B
+
+config IMXRT_FLEXPWM1_MOD2_TRIG
+	bool "启用触发生成"
+	default n
+	---help---
+		使用 PWM 子模块从子模块 1 触发 FLEXPWM1_PWM2_OUT_TRIG01 输出。这可以用于生成中断以触发 ADC 转换或同步其他 PWM。
+
+choice
+	prompt "触发值源"
+	default IMXRT_FLEXPWM1_MOD2_TRIG_PER
+	depends on IMXRT_FLEXPWM1_MOD1_TRIG
+	---help---
+		PWM 可以使用占空比值或周期值寄存器生成触发。当计时器达到相应的值时生成触发。
+
+config IMXRT_FLEXPWM1_MOD2_TRIG_PER
+	bool "周期值"
+
+config IMXRT_FLEXPWM1_MOD2_TRIG_DUTY
+	bool "占空比值"
+
+endchoice
+
+config IMXRT_FLEXPWM1_MOD2_SYNC_SRC
+	int "同步源信号"
+	default -1
+	range -1 130
+	---help---
+		PWM 模块可以通过外部信号同步。此配置选项选择信号的源。IMXRT_FLEXPWM1_MOD2_SYNC_SRC 中的数字对应 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示模块不需要同步。
+
+endif
+
+config IMXRT_FLEXPWM1_MOD3
+	bool "FLEXPWM1 模块 3"
+	default n
+
+if IMXRT_FLEXPWM1_MOD3
+
+config IMXRT_FLEXPWM1_MOD3_USE_OUT_B
+	bool "使用输出 B"
+	default n
+
+config IMXRT_FLEXPWM1_MOD3_COMP
+	bool "使用互补输出"
+	default n
+	depends on IMXRT_FLEXPWM1_MOD3_USE_OUT_B
+
+config IMXRT_FLEXPWM1_MOD3_TRIG
+	bool "启用触发生成"
+	default n
+	---help---
+		使用 PWM 子模块从子模块 1 触发 FLEXPWM1_PWM3_OUT_TRIG01 输出。这可以用于生成中断以触发 ADC 转换或同步其他 PWM。
+
+choice
+	prompt "触发值源"
+	default IMXRT_FLEXPWM1_MOD3_TRIG_PER
+	depends on IMXRT_FLEXPWM1_MOD3_TRIG
+	---help---
+		PWM 可以使用占空比值或周期值寄存器生成触发。当计时器达到相应的值时生成触发。
+
+config IMXRT_FLEXPWM1_MOD3_TRIG_PER
+	bool "周期值"
+
+config IMXRT_FLEXPWM1_MOD3_TRIG_DUTY
+	bool "占空比值"
+
+endchoice
+
+config IMXRT_FLEXPWM1_MOD3_SYNC_SRC
+	int "同步源信号"
+	default -1
+	range -1 130
+	---help---
+		PWM 模块可以通过外部信号同步。此配置选项选择信号的源。IMXRT_FLEXPWM1_MOD3_SYNC_SRC 中的数字对应 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示模块不需要同步。
+
+endif
+
+config IMXRT_FLEXPWM1_MOD4
+	bool "FLEXPWM1 模块 4"
+	default n
+
+if IMXRT_FLEXPWM1_MOD4
+
+config IMXRT_FLEXPWM1_MOD4_USE_OUT_B
+	bool "使用输出 B"
+	default n
+
+config IMXRT_FLEXPWM1_MOD4_COMP
+	bool "使用互补输出"
+	default n
+	depends on IMXRT_FLEXPWM1_MOD4_USE_OUT_B
+
+config IMXRT_FLEXPWM1_MOD4_TRIG
+	bool "启用触发生成"
+	default n
+	---help---
+		使用 PWM 子模块从子模块 1 触发 FLEXPWM1_PWM4_OUT_TRIG01 输出。这可以用于生成中断以触发 ADC 转换或同步其他 PWM。
+
+choice
+	prompt "触发值源"
+	default IMXRT_FLEXPWM1_MOD4_TRIG_PER
+	depends on IMXRT_FLEXPWM1_MOD4_TRIG
+	---help---
+		PWM 可以使用占空比值或周期值寄存器生成触发。当计时器达到相应的值时生成触发。
+
+config IMXRT_FLEXPWM1_MOD4_TRIG_PER
+	bool "周期值"
+
+config IMXRT_FLEXPWM1_MOD4_TRIG_DUTY
+	bool "占空比值"
+
+endchoice
+
+config IMXRT_FLEXPWM1_MOD4_SYNC_SRC
+	int "同步源信号"
+	default -1
+	range -1 130
+	---help---
+		PWM 模块可以通过外部信号同步。此配置选项选择信号的源。IMXRT_FLEXPWM1_MOD4_SYNC_SRC 中的数字对应 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示模块不需要同步。
+
+endif
+
+endmenu # IMXRT_FLEXPWM1
+
+menu "FLEXPWM2 配置"
+	depends on IMXRT_FLEXPWM2
+
+config IMXRT_FLEXPWM2_MOD1
+	bool "FLEXPWM2 模块 1"
+	default n
+
+if IMXRT_FLEXPWM2_MOD1
+
+config IMXRT_FLEXPWM2_MOD1_USE_OUT_B
+	bool "使用输出 B"
+	default n
+
+config IMXRT_FLEXPWM2_MOD1_COMP
+	bool "使用互补输出"
+	default n
+	depends on IMXRT_FLEXPWM2_MOD1_USE_OUT_B
+
+config IMXRT_FLEXPWM2_MOD1_TRIG
+	bool "启用触发生成"
+	default n
+	---help---
+		使用 PWM 子模块从子模块 1 触发 FLEXPWM2_PWM1_OUT_TRIG01 输出。这可以用于生成中断以触发 ADC 转换或同步其他 PWM。
+
+choice
+	prompt "触发值源"
+	default IMXRT_FLEXPWM2_MOD1_TRIG_PER
+	depends on IMXRT_FLEXPWM2_MOD1_TRIG
+	---help---
+		PWM 可以使用占空比值或周期值寄存器生成触发。当计时器达到相应的值时生成触发。
+
+config IMXRT_FLEXPWM2_MOD1_TRIG_PER
+	bool "周期值"
+
+config IMXRT_FLEXPWM2_MOD1_TRIG_DUTY
+	bool "占空比值"
+
+endchoice
+
+config IMXRT_FLEXPWM2_MOD1_SYNC_SRC
+	int "同步源信号"
+	default -1
+	range -1 130
+	---help---
+		PWM 模块可以通过外部信号同步。此配置选项选择信号的源。IMXRT_FLEXPWM2_MOD1_SYNC_SRC 中的数字对应 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示模块不需要同步。
+
+endif
+
+config IMXRT_FLEXPWM2_MOD2
+	bool "FLEXPWM2 模块 2"
+	default n
+
+if IMXRT_FLEXPWM2_MOD2
+
+config IMXRT_FLEXPWM2_MOD2_USE_OUT_B
+	bool "使用输出 B"
+	default n
+
+config IMXRT_FLEXPWM2_MOD2_COMP
+	bool "使用互补输出"
+	default n
+	depends on IMXRT_FLEXPWM2_MOD2_USE_OUT_B
+
+config IMXRT_FLEXPWM2_MOD2_TRIG
+	bool "启用触发生成"
+	default n
+	---help---
+		使用 PWM 子模块从子模块 1 触发 FLEXPWM2_PWM2_OUT_TRIG01 输出。这可以用于生成中断以触发 ADC 转换或同步其他 PWM。
+
+choice
+	prompt "触发值源"
+	default IMXRT_FLEXPWM2_MOD2_TRIG_PER
+	depends on IMXRT_FLEXPWM2_MOD2_TRIG
+	---help---
+		PWM 可以使用占空比值或周期值寄存器生成触发。当计时器达到相应的值时生成触发。
+
+config IMXRT_FLEXPWM2_MOD2_TRIG_PER
+	bool "周期值"
+
+config IMXRT_FLEXPWM2_MOD2_TRIG_DUTY
+	bool "占空比值"
+
+endchoice
+
+config IMXRT_FLEXPWM2_MOD2_SYNC_SRC
+	int "同步源信号"
+	default -1
+	range -1 130
+	---help---
+		PWM 模块可以通过外部信号同步。此配置选项选择信号的源。IMXRT_FLEXPWM2_MOD2_SYNC_SRC 中的数字对应 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示模块不需要同步。
+
+endif
+
+config IMXRT_FLEXPWM2_MOD3
+	bool "FLEXPWM2 模块 3"
+	default n
+
+if IMXRT_FLEXPWM2_MOD3
+
+config IMXRT_FLEXPWM2_MOD3_USE_OUT_B
+	bool "使用输出 B"
+	default n
+
+config IMXRT_FLEXPWM2_MOD3_COMP
+	bool "使用互补输出"
+	default n
+	depends on IMXRT_FLEXPWM2_MOD3_USE_OUT_B
+
+config IMXRT_FLEXPWM2_MOD3_TRIG
+	bool "启用触发生成"
+	default n
+	---help---
+		使用 PWM 子模块从子模块 1 触发 FLEXPWM2_PWM3_OUT_TRIG01 输出。这可以用于生成中断以触发 ADC 转换或同步其他 PWM。
+
+choice
+	prompt "触发值源"
+	default IMXRT_FLEXPWM2_MOD3_TRIG_PER
+	depends on IMXRT_FLEXPWM2_MOD3_TRIG
+	---help---
+		PWM 可以使用占空比值或周期值寄存器生成触发。当计时器达到相应的值时生成触发。
+
+config IMXRT_FLEXPWM2_MOD3_TRIG_PER
+	bool "周期值"
+
+config IMXRT_FLEXPWM2_MOD3_TRIG_DUTY
+	bool "占空比值"
+
+endchoice
+
+config IMXRT_FLEXPWM2_MOD3_SYNC_SRC
+	int "同步源信号"
+	default -1
+	range -1 130
+	---help---
+		PWM 模块可以通过外部信号同步。此配置选项选择信号的源。IMXRT_FLEXPWM2_MOD3_SYNC_SRC 中的数字对应 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示模块不需要同步。
+
+endif
+
+config IMXRT_FLEXPWM2_MOD4
+	bool "FLEXPWM2 模块 4"
+	default n
+
+if IMXRT_FLEXPWM2_MOD4
+
+config IMXRT_FLEXPWM2_MOD4_USE_OUT_B
+	bool "使用输出 B"
+	default n
+
+config IMXRT_FLEXPWM2_MOD4_COMP
+	bool "使用互补输出"
+	default n
+	depends on IMXRT_FLEXPWM2_MOD4_USE_OUT_B
+
+config IMXRT_FLEXPWM2_MOD4_TRIG
+	bool "启用触发生成"
+	default n
+	---help---
+		使用 PWM 子模块从子模块 1 触发 FLEXPWM2_PWM4_OUT_TRIG01 输出。这可以用于生成中断以触发 ADC 转换或同步其他 PWM。
+
+choice
+	prompt "触发值源"
+	default IMXRT_FLEXPWM2_MOD4_TRIG_PER
+	depends on IMXRT_FLEXPWM2_MOD1_TRIG
+	---help---
+		PWM 可以使用占空比值或周期值寄存器生成触发。当计时器达到相应的值时生成触发。
+
+config IMXRT_FLEXPWM2_MOD4_TRIG_PER
+	bool "周期值"
+
+config IMXRT_FLEXPWM2_MOD4_TRIG_DUTY
+	bool "占空比值"
+
+endchoice
+
+config IMXRT_FLEXPWM2_MOD4_SYNC_SRC
+	int "同步源信号"
+	default -1
+	range -1 130
+	---help---
+		PWM 模块可以通过外部信号同步。此配置选项选择信号的源。IMXRT_FLEXPWM2_MOD4_SYNC_SRC 中的数字对应 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示模块不需要同步。
+
+endif
+
+endmenu # IMXRT_FLEXPWM2
+
+menu "FLEXPWM3 配置"
+	depends on IMXRT_FLEXPWM3
+
+config IMXRT_FLEXPWM3_MOD1
+	bool "FLEXPWM3 模块 1"
+	default n
+
+if IMXRT_FLEXPWM3_MOD1
+
+config IMXRT_FLEXPWM3_MOD1_USE_OUT_B
+	bool "使用输出 B"
+	default n
+
+config IMXRT_FLEXPWM3_MOD1_COMP
+	bool "使用互补输出"
+	default n
+	depends on IMXRT_FLEXPWM3_MOD1_USE_OUT_B
+
+config IMXRT_FLEXPWM3_MOD1_TRIG
+	bool "启用触发生成"
+	default n
+	---help---
+		使用 PWM 子模块从子模块 1 触发 FLEXPWM3_PWM1_OUT_TRIG01 输出。这可以用于生成中断以触发 ADC 转换或同步其他 PWM。
+
+choice
+	prompt "触发值源"
+	default IMXRT_FLEXPWM3_MOD1_TRIG_PER
+	depends on IMXRT_FLEXPWM3_MOD1_TRIG
+	---help---
+		PWM 可以使用占空比值或周期值寄存器生成触发。当计时器达到相应的值时生成触发。
+
+config IMXRT_FLEXPWM3_MOD1_TRIG_PER
+	bool "周期值"
+
+config IMXRT_FLEXPWM3_MOD1_TRIG_DUTY
+	bool "占空比值"
+
+endchoice
+
+config IMXRT_FLEXPWM3_MOD1_SYNC_SRC
+	int "同步源信号"
+	default -1
+	range -1 130
+	---help---
+		PWM 模块可以通过外部信号同步。此配置选项选择信号的源。IMXRT_FLEXPWM3_MOD1_SYNC_SRC 中的数字对应 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示模块不需要同步。
+
+endif
+
+config IMXRT_FLEXPWM3_MOD2
+	bool "FLEXPWM3 模块 2"
+	default n
+
+if IMXRT_FLEXPWM3_MOD2
+
+config IMXRT_FLEXPWM3_MOD2_USE_OUT_B
+	bool "使用输出 B"
+	default n
+
+config IMXRT_FLEXPWM3_MOD2_COMP
+	bool "使用互补输出"
+	default n
+	depends on IMXRT_FLEXPWM3_MOD2_USE_OUT_B
+
+config IMXRT_FLEXPWM3_MOD2_TRIG
+	bool "启用触发生成"
+	default n
+	---help---
+		使用 PWM 子模块从子模块 1 触发 FLEXPWM3_PWM2_OUT_TRIG01 输出。这可以用于生成中断以触发 ADC 转换或同步其他 PWM。
+
+choice
+	prompt "触发值源"
+	default IMXRT_FLEXPWM3_MOD2_TRIG_PER
+	depends on IMXRT_FLEXPWM3_MOD2_TRIG
+	---help---
+		PWM 可以使用占空比值或周期值寄存器生成触发。当计时器达到相应的值时生成触发。
+
+config IMXRT_FLEXPWM3_MOD2_TRIG_PER
+	bool "周期值"
+
+config IMXRT_FLEXPWM3_MOD2_TRIG_DUTY
+	bool "占空比值"
+
+endchoice
+
+config IMXRT_FLEXPWM3_MOD2_SYNC_SRC
+	int "同步源信号"
+	default -1
+	range -1 130
+	---help---
+		PWM 模块可以通过外部信号同步。此配置选项选择信号的源。IMXRT_FLEXPWM3_MOD2_SYNC_SRC 中的数字对应 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示模块不需要同步。
+
+endif
+
+config IMXRT_FLEXPWM3_MOD3
+	bool "FLEXPWM3 模块 3"
+	default n
+
+if IMXRT_FLEXPWM3_MOD3
+
+config IMXRT_FLEXPWM3_MOD3_USE_OUT_B
+	bool "使用输出 B"
+	default n
+
+config IMXRT_FLEXPWM3_MOD3_COMP
+	bool "使用互补输出"
+	default n
+	depends on IMXRT_FLEXPWM3_MOD3_USE_OUT_B
+
+config IMXRT_FLEXPWM3_MOD3_TRIG
+	bool "启用触发生成"
+	default n
+	---help---
+		使用 PWM 子模块从子模块 1 触发 FLEXPWM3_PWM3_OUT_TRIG01 输出。这可以用于生成中断以触发 ADC 转换或同步其他 PWM。
+
+choice
+	prompt "触发值源"
+	default IMXRT_FLEXPWM3_MOD3_TRIG_PER
+	depends on IMXRT_FLEXPWM3_MOD3_TRIG
+	---help---
+		PWM 可以使用占空比值或周期值寄存器生成触发。当计时器达到相应的值时生成触发。
+
+config IMXRT_FLEXPWM3_MOD3_TRIG_PER
+	bool "周期值"
+
+config IMXRT_FLEXPWM3_MOD3_TRIG_DUTY
+	bool "占空比值"
+
+endchoice
+
+config IMXRT_FLEXPWM3_MOD3_SYNC_SRC
+	int "同步源信号"
+	default -1
+	range -1 130
+	---help---
+		PWM 模块可以通过外部信号同步。此配置选项选择信号的源。IMXRT_FLEXPWM3_MOD3_SYNC_SRC 中的数字对应 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示模块不需要同步。
+
+endif
+
+config IMXRT_FLEXPWM3_MOD4
+	bool "FLEXPWM3 模块 4"
+	default n
+
+if IMXRT_FLEXPWM3_MOD4
+
+config IMXRT_FLEXPWM3_MOD4_USE_OUT_B
+	bool "使用输出 B"
+	default n
+
+config IMXRT_FLEXPWM3_MOD4_COMP
+	bool "使用互补输出"
+	default n
+	depends on IMXRT_FLEXPWM3_MOD4_USE_OUT_B
+
+config IMXRT_FLEXPWM3_MOD4_TRIG
+	bool "启用触发生成"
+	default n
+	---help---
+		使用 PWM 子模块从子模块 1 触发 FLEXPWM3_PWM4_OUT_TRIG01 输出。这可以用于生成中断以触发 ADC 转换或同步其他 PWM。
+
+choice
+	prompt "触发值源"
+	default IMXRT_FLEXPWM3_MOD4_TRIG_PER
+	depends on IMXRT_FLEXPWM3_MOD4_TRIG
+	---help---
+		PWM 可以使用占空比值或周期值寄存器生成触发。当计时器达到相应的值时生成触发。
+
+config IMXRT_FLEXPWM3_MOD4_TRIG_PER
+	bool "周期值"
+
+config IMXRT_FLEXPWM3_MOD4_TRIG_DUTY
+	bool "占空比值"
+
+endchoice
+
+config IMXRT_FLEXPWM3_MOD4_SYNC_SRC
+	int "同步源信号"
+	default -1
+	range -1 130
+	---help---
+		PWM 模块可以通过外部信号同步。此配置选项选择信号的源。IMXRT_FLEXPWM3_MOD4_SYNC_SRC 中的数字对应 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示模块不需要同步。
+
+endif
+
+endmenu # IMXRT_FLEXPWM3
+
+menu "FLEXPWM4 配置"
+	depends on IMXRT_FLEXPWM4
+
+config IMXRT_FLEXPWM4_MOD1
+	bool "FLEXPWM4 模块 1"
+	default n
+
+if IMXRT_FLEXPWM4_MOD1
+
+config IMXRT_FLEXPWM4_MOD1_USE_OUT_B
+	bool "使用输出 B"
+	default n
+
+config IMXRT_FLEXPWM4_MOD1_COMP
+	bool "使用互补输出"
+	default n
+	depends on IMXRT_FLEXPWM4_MOD1_USE_OUT_B
+
+config IMXRT_FLEXPWM4_MOD1_TRIG
+	bool "启用触发生成"
+	default n
+	---help---
+		使用 PWM 子模块从子模块 1 触发 FLEXPWM4_PWM1_OUT_TRIG01 输出。这可以用于生成中断以触发 ADC 转换或同步其他 PWM。
+
+choice
+	prompt "触发值源"
+	default IMXRT_FLEXPWM4_MOD1_TRIG_PER
+	depends on IMXRT_FLEXPWM4_MOD1_TRIG
+	---help---
+		PWM 可以使用占空比值或周期值寄存器生成触发。当计时器达到相应的值时生成触发。
+
+config IMXRT_FLEXPWM4_MOD1_TRIG_PER
+	bool "周期值"
+
+config IMXRT_FLEXPWM4_MOD1_TRIG_DUTY
+	bool "占空比值"
+
+endchoice
+
+config IMXRT_FLEXPWM4_MOD1_SYNC_SRC
+	int "同步源信号"
+	default -1
+	range -1 130
+	---help---
+		PWM 模块可以通过外部信号同步。此配置选项选择信号的源。IMXRT_FLEXPWM4_MOD1_SYNC_SRC 中的数字对应 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示模块不需要同步。
+
+endif
+
+config IMXRT_FLEXPWM4_MOD2
+	bool "FLEXPWM4 模块 2"
+	default n
+
+if IMXRT_FLEXPWM4_MOD2
+
+config IMXRT_FLEXPWM4_MOD2_USE_OUT_B
+	bool "使用输出 B"
+	default n
+
+config IMXRT_FLEXPWM4_MOD2_COMP
+	bool "使用互补输出"
+	default n
+	depends on IMXRT_FLEXPWM4_MOD2_USE_OUT_B
+
+config IMXRT_FLEXPWM4_MOD2_TRIG
+	bool "启用触发生成"
+	default n
+	---help---
+		使用 PWM 子模块从子模块 1 触发 FLEXPWM4_PWM2_OUT_TRIG01 输出。这可以用于生成中断以触发 ADC 转换或同步其他 PWM。
+
+choice
+	prompt "触发值源"
+	default IMXRT_FLEXPWM4_MOD2_TRIG_PER
+	depends on IMXRT_FLEXPWM4_MOD2_TRIG
+	---help---
+		PWM 可以使用占空比值或周期值寄存器生成触发。当计时器达到相应的值时生成触发。
+
+config IMXRT_FLEXPWM4_MOD2_TRIG_PER
+	bool "周期值"
+
+config IMXRT_FLEXPWM4_MOD2_TRIG_DUTY
+	bool "占空比值"
+
+endchoice
+
+config IMXRT_FLEXPWM4_MOD2_SYNC_SRC
+	int "同步源信号"
+	default -1
+	range -1 130
+	---help---
+		PWM 模块可以通过外部信号同步。此配置选项选择信号的源。IMXRT_FLEXPWM4_MOD2_SYNC_SRC 中的数字对应 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示模块不需要同步。
+
+endif
+
+config IMXRT_FLEXPWM4_MOD3
+	bool "FLEXPWM4 模块 3"
+	default n
+
+if IMXRT_FLEXPWM4_MOD3
+
+config IMXRT_FLEXPWM4_MOD3_USE_OUT_B
+	bool "使用输出 B"
+	default n
+
+config IMXRT_FLEXPWM4_MOD3_COMP
+	bool "使用互补输出"
+	default n
+	depends on IMXRT_FLEXPWM4_MOD3_USE_OUT_B
+
+config IMXRT_FLEXPWM4_MOD3_TRIG
+	bool "启用触发生成"
+	default n
+	---help---
+		使用 PWM 子模块从子模块 1 触发 FLEXPWM4_PWM3_OUT_TRIG01 输出。这可以用于生成中断以触发 ADC 转换或同步其他 PWM。
+
+choice
+	prompt "触发值源"
+	default IMXRT_FLEXPWM4_MOD3_TRIG_PER
+	depends on IMXRT_FLEXPWM4_MOD3_TRIG
+	---help---
+		PWM 可以使用占空比值或周期值寄存器生成触发。当计时器达到相应的值时生成触发。
+
+config IMXRT_FLEXPWM4_MOD3_TRIG_PER
+	bool "周期值"
+
+config IMXRT_FLEXPWM4_MOD3_TRIG_DUTY
+	bool "占空比值"
+
+endchoice
+
+config IMXRT_FLEXPWM4_MOD3_SYNC_SRC
+	int "同步源信号"
+	default -1
+	range -1 130
+	---help---
+		PWM 模块可以通过外部信号同步。此配置选项选择信号的源。IMXRT_FLEXPWM4_MOD3_SYNC_SRC 中的数字对应 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示模块不需要同步。
+
+endif
+
+config IMXRT_FLEXPWM4_MOD4
+	bool "FLEXPWM4 模块 4"
+	default n
+
+if IMXRT_FLEXPWM4_MOD4
+
+config IMXRT_FLEXPWM4_MOD4_USE_OUT_B
+	bool "使用输出 B"
+	default n
+
+config IMXRT_FLEXPWM4_MOD4_COMP
+	bool "使用互补输出"
+	default n
+	depends on IMXRT_FLEXPWM4_MOD4_USE_OUT_B
+
+config IMXRT_FLEXPWM4_MOD4_TRIG
+	bool "启用触发生成"
+	default n
+	---help---
+		使用 PWM 子模块从子模块 1 触发 FLEXPWM4_PWM4_OUT_TRIG01 输出。这可以用于生成中断以触发 ADC 转换或同步其他 PWM。
+
+choice
+	prompt "触发值源"
+	default IMXRT_FLEXPWM4_MOD4_TRIG_PER
+	depends on IMXRT_FLEXPWM4_MOD4_TRIG
+	---help---
+		PWM 可以使用占空比值或周期值寄存器生成触发。当计时器达到相应的值时生成触发。
+
+config IMXRT_FLEXPWM4_MOD4_TRIG_PER
+	bool "周期值"
+
+config IMXRT_FLEXPWM4_MOD4_TRIG_DUTY
+	bool "占空比值"
+
+endchoice
+
+config IMXRT_FLEXPWM4_MOD4_SYNC_SRC
+	int "同步源信号"
+	default -1
+	range -1 130
+	---help---
+		PWM 模块可以通过外部信号同步。此配置选项选择信号的源。IMXRT_FLEXPWM4_MOD4_SYNC_SRC 中的数字对应 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示模块不需要同步。
+
+endif
+
+endmenu # IMXRT_FLEXPWM4
+
+menu "LPI2C 外设"
+
+menuconfig IMXRT_LPI2C1
+	bool "LPI2C1"
+	default n
+	select IMXRT_LPI2C
+
+if IMXRT_LPI2C1
+
+config LPI2C1_BUSYIDLE
+	int "总线空闲超时时间（时钟周期）"
+	default 0
+
+config LPI2C1_DMA
+	bool "启用 I2C1 的 DMA"
+	default n
+	depends on IMXRT_LPI2C_DMA
+
+config LPI2C1_FILTSCL
+	int "I2C 主机 SCL 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+config LPI2C1_FILTSDA
+	int "I2C 主机 SDA 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+endif # IMXRT_LPI2C1
+
+menuconfig IMXRT_LPI2C2
+	bool "LPI2C2"
+	default n
+	select IMXRT_LPI2C
+
+if IMXRT_LPI2C2
+
+config LPI2C2_BUSYIDLE
+	int "总线空闲超时时间（时钟周期）"
+	default 0
+
+config LPI2C2_DMA
+	bool "启用 I2C2 的 DMA"
+	default n
+	depends on IMXRT_LPI2C_DMA
+
+config LPI2C2_FILTSCL
+	int "I2C 主机 SCL 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+config LPI2C2_FILTSDA
+	int "I2C 主机 SDA 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+endif # IMXRT_LPI2C2
+
+menuconfig IMXRT_LPI2C3
+	bool "LPI2C3"
+	default n
+	select IMXRT_LPI2C
+
+if IMXRT_LPI2C3
+
+config LPI2C3_BUSYIDLE
+	int "总线空闲超时时间（时钟周期）"
+	default 0
+
+config LPI2C3_DMA
+	bool "启用 I2C3 的 DMA"
+	default n
+	depends on IMXRT_LPI2C_DMA
+
+config LPI2C3_FILTSCL
+	int "I2C 主机 SCL 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+config LPI2C3_FILTSDA
+	int "I2C 主机 SDA 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+endif # IMXRT_LPI2C3
+
+menuconfig IMXRT_LPI2C4
+	bool "LPI2C4"
+	default n
+	select IMXRT_LPI2C
+
+if IMXRT_LPI2C4
+
+config LPI2C4_BUSYIDLE
+	int "总线空闲超时时间（时钟周期）"
+	default 0
+
+config LPI2C4_DMA
+	bool "启用 I2C4 的 DMA"
+	default n
+	depends on IMXRT_LPI2C_DMA
+
+config LPI2C4_FILTSCL
+	int "I2C 主机 SCL 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+config LPI2C4_FILTSDA
+	int "I2C 主机 SDA 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+endif # IMXRT_LPI2C4
+
+menuconfig IMXRT_LPI2C5
+	bool "LPI2C5"
+	default n
+	select IMXRT_LPI2C
+	depends on ARCH_FAMILY_IMXRT117x
+
+if IMXRT_LPI2C5
+
+config LPI2C5_BUSYIDLE
+	int "总线空闲超时时间（时钟周期）"
+	default 0
+
+config LPI2C5_FILTSCL
+	int "I2C 主机 SCL 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+config LPI2C5_FILTSDA
+	int "I2C 主机 SDA 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+endif # IMXRT_LPI2C5
+
+menuconfig IMXRT_LPI2C6
+	bool "LPI2C6"
+	default n
+	select IMXRT_LPI2C
+	depends on ARCH_FAMILY_IMXRT117x
+
+if IMXRT_LPI2C6
+
+config LPI2C6_BUSYIDLE
+	int "总线空闲超时时间（时钟周期）"
+	default 0
+
+config LPI2C6_FILTSCL
+	int "I2C 主机 SCL 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+config LPI2C6_FILTSDA
+	int "I2C 主机 SDA 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+endif # IMXRT_LPI2C6
+endmenu # LPI2C 外设
+
+menu "LPSPI 外设"
+
+menuconfig IMXRT_LPSPI1
+	bool "LPSPI1"
+	default n
+	select IMXRT_LPSPI
+
+menuconfig IMXRT_LPSPI2
+	bool "LPSPI2"
+	default n
+	select IMXRT_LPSPI
+
+menuconfig IMXRT_LPSPI3
+	bool "LPSPI3"
+	default n
+	select IMXRT_LPSPI
+
+menuconfig IMXRT_LPSPI4
+	bool "LPSPI4"
+	default n
+	select IMXRT_LPSPI
+
+if ARCH_FAMILY_IMXRT117x
+
+menuconfig IMXRT_LPSPI5
+	bool "LPSPI5"
+	default n
+	select IMXRT_LPSPI
+
+menuconfig IMXRT_LPSPI6
+	bool "LPSPI6"
+	default n
+	select IMXRT_LPSPI
+
+endif
+
+endmenu # LPSPI 外设
+
+menu "FLEXSPI 外设"
+
+menuconfig IMXRT_FLEXSPI1
+	bool "FLEXSPI1"
+	default n
+	select IMXRT_FLEXSPI
+
+menuconfig IMXRT_FLEXSPI2
+	bool "FLEXSPI2"
+	default n
+	select IMXRT_FLEXSPI
+	depends on IMXRT_HAVE_FLEXSPI2
+
+endmenu # FLEXSPI 外设
+
+menu "ADC 外设"
+
+menuconfig IMXRT_ADC1
+	bool "ADC1"
+	default n
+	select IMXRT_ADC
+
+if IMXRT_ADC1
+
+config IMXRT_ADC1_ETC
+	int "ADC1 外部触发"
+	range -1 130
+	default -1
+	---help---
+		ADC 模块可以由外部源（定时器、PWM 等）触发。此配置选项选择信号的源。IMXRT_ADC1_ETC 中的数字对应源的 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示转换不由外部源触发。
+
+endif
+
+menuconfig IMXRT_ADC2
+	bool "ADC2"
+	default n
+	select IMXRT_ADC
+
+if IMXRT_ADC2
+
+config IMXRT_ADC2_ETC
+	int "ADC2 外部触发"
+	range -1 130
+	default -1
+	---help---
+		ADC 模块可以由外部源（定时器、PWM 等）触发。此配置选项选择信号的源。IMXRT_ADC2_ETC 中的数字对应源的 XBAR 编号（请参阅 XBAR 编号的文档）。
+
+		-1（默认值）表示转换不由外部源触发。
+
+endif
+
+endmenu
+
+config IMXRT_SEMC
+	bool "智能外部存储控制器 (SEMC)"
+	default n
+
+config IMXRT_SNVS_LPSRTC
+	bool "LP SRTC"
+	default n
+	select IMXRT_SNVS_HPRTC
+
+config IMXRT_SNVS_HPRTC
+	bool "HP RTC"
+	default n
+
+config IMXRT_USDHC1
+	bool "USDHC1"
+	default n
+	select ARCH_HAVE_SDIO
+	select IMXRT_USDHC
+	---help---
+		支持 USDHC 主控制器 1
+
+config IMXRT_USDHC2
+	bool "USDHC2"
+	default n
+	select ARCH_HAVE_SDIO
+	select IMXRT_USDHC
+	---help---
+		支持 USDHC 主控制器 2
+
+menu "ENC 外设"
+
+menuconfig IMXRT_ENC1
+	bool "ENC1"
+	default n
+	select IMXRT_ENC
+
+if IMXRT_ENC1
+
+config ENC1_INITVAL
+	int "初始位置计数器值"
+	default 0
+
+config ENC1_DIR
+	bool "反转正向旋转方向"
+	default n
+	---help---
+		选择 PHASEB 引导 PHASEA 脉冲为正向旋转
+
+config ENC1_FILTPER
+	int "输入滤波器采样周期（时钟周期）"
+	default 0
+
+config ENC1_FILTCNT
+	int "滤波器将比较的输入样本数"
+	default 0
+
+config ENC1_MOD
+	bool "启用模数计数"
+	default n
+
+if ENC1_MOD
+
+config ENC1_MODULUS
+	hex "模数值"
+	default 0xffffffff
+
+endif # ENC1_MOD
+
+config ENC1_HIP
+	bool "HOME 信号初始化位置计数器"
+	default n
+
+if ENC1_HIP
+
+config ENC1_HNE
+	bool "在 HOME 的下降沿初始化"
+	default n
+
+endif # ENC1_HIP
+
+config ENC1_XIE
+	bool "INDEX 信号位置捕获"
+	default n
+
+config ENC1_XIP
+	bool "INDEX 信号初始化位置计数器"
+	default n
+
+if ENC1_XIP
+
+config ENC1_XNE
+	bool "在 INDEX 的下降沿初始化"
+	default n
+
+endif # ENC1_XIP
+
+if DEBUG_SENSORS
+
+config ENC1_TST_DIR
+	bool "生成负测试计数器进位"
+	default n
+
+config ENC1_TST_PER
+	int "测试脉冲周期（时钟周期）"
+	default 31
+
+endif # DEBUG_SENSORS
+
+endif # IMXRT_ENC1
+
+menuconfig IMXRT_ENC2
+	bool "ENC2"
+	default n
+	select IMXRT_ENC
+
+if IMXRT_ENC2
+
+config ENC2_INITVAL
+	int "初始位置计数器值"
+	default 0
+
+config ENC2_DIR
+	bool "反转正向旋转方向"
+	default n
+	---help---
+		选择 PHASEB 引导 PHASEA 脉冲为正向旋转
+
+config ENC2_FILTPER
+	int "输入滤波器采样周期（时钟周期）"
+	default 0
+
+config ENC2_FILTCNT
+	int "滤波器将比较的输入样本数"
+	default 0
+
+config ENC2_MOD
+	bool "启用模数计数"
+	default n
+
+if ENC2_MOD
+
+config ENC2_MODULUS
+	hex "模数值"
+	default 0xffffffff
+
+endif # ENC2_MOD
+
+config ENC2_HIP
+	bool "HOME 信号初始化位置计数器"
+	default n
+
+if ENC2_HIP
+
+config ENC2_HNE
+	bool "在 HOME 的下降沿初始化"
+	default n
+
+endif # ENC2_HIP
+
+config ENC2_XIE
+	bool "INDEX 信号位置捕获"
+	default n
+
+config ENC2_XIP
+	bool "INDEX 信号初始化位置计数器"
+	default n
+
+if ENC2_XIP
+
+config ENC2_XNE
+	bool "在 INDEX 的下降沿初始化"
+	default n
+
+endif # ENC2_XIP
+
+if DEBUG_SENSORS
+
+config ENC2_TST_DIR
+	bool "生成负测试计数器进位"
+	default n
+
+config ENC2_TST_PER
+	int "测试脉冲周期（时钟周期）"
+	default 31
+
+endif # DEBUG_SENSORS
+
+endif # IMXRT_ENC2
+
+if ARCH_FAMILY_IMXRT105x || ARCH_FAMILY_IMXRT106x || ARCH_FAMILY_IMXRT117x
+
+menuconfig IMXRT_ENC3
+	bool "ENC3"
+	default n
+	select IMXRT_ENC
+
+if IMXRT_ENC3
+
+config ENC3_INITVAL
+	int "初始位置计数器值"
+	default 0
+
+config ENC3_DIR
+	bool "反转正向旋转方向"
+	default n
+	---help---
+		选择 PHASEB 引导 PHASEA 脉冲为正向旋转
+
+config ENC3_FILTPER
+	int "输入滤波器采样周期（时钟周期）"
+	default 0
+
+config ENC3_FILTCNT
+	int "滤波器将比较的输入样本数"
+	default 0
+
+config ENC3_MOD
+	bool "启用模数计数"
+	default n
+
+if ENC3_MOD
+
+config ENC3_MODULUS
+	hex "模数值"
+	default 0xffffffff
+
+endif # ENC3_MOD
+
+config ENC3_HIP
+	bool "HOME 信号初始化位置计数器"
+	default n
+
+if ENC3_HIP
+
+config ENC3_HNE
+	bool "在 HOME 的下降沿初始化"
+	default n
+
+endif # ENC3_HIP
+
+config ENC3_XIE
+	bool "INDEX 信号位置捕获"
+	default n
+
+config ENC3_XIP
+	bool "INDEX 信号初始化位置计数器"
+	default n
+
+if ENC3_XIP
+
+config ENC3_XNE
+	bool "在 INDEX 的下降沿初始化"
+	default n
+
+endif # ENC3_XIP
+
+if DEBUG_SENSORS
+
+config ENC3_TST_DIR
+	bool "生成负测试计数器进位"
+	default n
+
+config ENC3_TST_PER
+	int "测试脉冲周期（时钟周期）"
+	default 31
+
+endif # DEBUG_SENSORS
+
+endif # IMXRT_ENC3
+
+menuconfig IMXRT_ENC4
+	bool "ENC4"
+	default n
+	select IMXRT_ENC
+
+if IMXRT_ENC4
+
+config ENC4_INITVAL
+	int "初始位置计数器值"
+	default 0
+
+config ENC4_DIR
+	bool "反转正向旋转方向"
+	default n
+	---help---
+		选择 PHASEB 引导 PHASEA 脉冲为正向旋转
+
+config ENC4_FILTPER
+	int "输入滤波器采样周期（时钟周期）"
+	default 0
+
+config ENC4_FILTCNT
+	int "滤波器将比较的输入样本数"
+	default 0
+
+config ENC4_MOD
+	bool "启用模数计数"
+	default n
+
+if ENC4_MOD
+
+config ENC4_MODULUS
+	hex "模数值"
+	default 0xffffffff
+
+endif # ENC4_MOD
+
+config ENC4_HIP
+	bool "HOME 信号初始化位置计数器"
+	default n
+
+if ENC4_HIP
+
+config ENC4_HNE
+	bool "在 HOME 的下降沿初始化"
+	default n
+
+endif # ENC4_HIP
+
+config ENC4_XIE
+	bool "INDEX 信号位置捕获"
+	default n
+
+config ENC4_XIP
+	bool "INDEX 信号初始化位置计数器"
+	default n
+
+if ENC4_XIP
+
+config ENC4_XNE
+	bool "在 INDEX 的下降沿初始化"
+	default n
+
+endif # ENC4_XIP
+
+if DEBUG_SENSORS
+
+config ENC4_TST_DIR
+	bool "生成负测试计数器进位"
+	default n
+
+config ENC4_TST_PER
+	int "测试脉冲周期（时钟周期）"
+	default 31
+
+endif # DEBUG_SENSORS
+
+endif # IMXRT_ENC4
+
+endif # ARCH_FAMILY_IMXRT105x || ARCH_FAMILY_IMXRT106x || ARCH_FAMILY_IMXRT117x
+
+endmenu # ENC 外设
+
+endmenu # i.MX RT 外设选择
+
+menuconfig IMXRT_GPIO_IRQ
+	bool "GPIO 中断支持"
+	default n
+
+if IMXRT_GPIO_IRQ
+
+config IMXRT_GPIO1_0_15_IRQ
+	bool "GPIO1 引脚 0-15 中断"
+	default n
+
+config IMXRT_GPIO1_16_31_IRQ
+	bool "GPIO1 引脚 16-31 中断"
+	default n
+
+config IMXRT_GPIO2_0_15_IRQ
+	bool "GPIO2 引脚 0-15 中断"
+	default n
+
+config IMXRT_GPIO2_16_31_IRQ
+	bool "GPIO2 引脚 16-31 中断"
+	default n
+
+config IMXRT_GPIO3_0_15_IRQ
+	bool "GPIO3 引脚 0-15 中断"
+	default n
+
+config IMXRT_GPIO3_16_31_IRQ
+	bool "GPIO3 引脚 16-31 中断"
+	default n
+
+config IMXRT_GPIO4_0_15_IRQ
+	bool "GPIO4 引脚 0-15 中断"
+	default n
+
+config IMXRT_GPIO4_16_31_IRQ
+	bool "GPIO4 引脚 16-31 中断"
+	default n
+
+config IMXRT_GPIO5_0_15_IRQ
+	bool "GPIO5 引脚 0-15 中断"
+	default n
+
+config IMXRT_GPIO5_16_31_IRQ
+	bool "GPIO5 引脚 16-31 中断"
+	default n
+
+config IMXRT_GPIO6_0_15_IRQ
+	bool "GPIO6 引脚 0-15 中断"
+	default n
+	depends on IMXRT_HIGHSPEED_GPIO
+
+config IMXRT_GPIO6_16_31_IRQ
+	bool "GPIO6 引脚 16-31 中断"
+	default n
+	depends on IMXRT_HIGHSPEED_GPIO
+
+config IMXRT_GPIO7_0_15_IRQ
+	bool "GPIO7 引脚 0-15 中断"
+	default n
+	depends on IMXRT_HIGHSPEED_GPIO
+
+config IMXRT_GPIO7_16_31_IRQ
+	bool "GPIO7 引脚 16-31 中断"
+	default n
+	depends on IMXRT_HIGHSPEED_GPIO
+
+config IMXRT_GPIO8_0_15_IRQ
+	bool "GPIO8 引脚 0-15 中断"
+	default n
+	depends on IMXRT_HIGHSPEED_GPIO
+
+config IMXRT_GPIO8_16_31_IRQ
+	bool "GPIO8 引脚 16-31 中断"
+	default n
+	depends on IMXRT_HIGHSPEED_GPIO
+
+config IMXRT_GPIO9_0_15_IRQ
+	bool "GPIO9 引脚 0-15 中断"
+	default n
+	depends on IMXRT_HIGHSPEED_GPIO
+
+config IMXRT_GPIO9_16_31_IRQ
+	bool "GPIO9 引脚 16-31 中断"
+	default n
+	depends on IMXRT_HIGHSPEED_GPIO
+
+config IMXRT_GPIO13_IRQ
+	bool "GPIO13 引脚 0-31 中断"
+	default n
+	depends on ARCH_FAMILY_IMXRT117x
+
+endif # IMXRT_GPIO_IRQ
+
+menu "以太网配置"
+	depends on IMXRT_ENET
+
+choice
+	prompt "i.MX RT 以太网接口"
+	default IMXRT_ENET1
+	depends on IMXRT_ENET
+
+config IMXRT_ENET1
+	bool "ENET 1"
+
+config IMXRT_ENET2
+	bool "ENET 2"
+
+endchoice # i.MX RT 以太网接口
+
+choice
+	prompt "i.MX RT 以太网 TX 时钟源"
+	default IMXRT_MAC_PROVIDES_TXC
+	depends on IMXRT_ENET
+
+config IMXRT_MAC_PROVIDES_TXC
+	bool "i.MX RT 以太网提供 TX 时钟"
+
+config IMXRT_PHY_PROVIDES_TXC
+	bool "外部 PHY 提供 TX 时钟"
+
+endchoice # i.MX RT 以太网 TX 时钟源
+
+
+config IMXRT_ENET_NRXBUFFERS
+	int "RX 缓冲区数量"
+	default 6
+
+config IMXRT_ENET_NTXBUFFERS
+	int "TX 缓冲区数量"
+	default 2
+
+config IMXRT_ENET_ENHANCEDBD
+	bool # 不可选
+	default !ARMV7M_DCACHE_WRITETHROUGH
+
+config IMXRT_ENET_NETHIFS
+	int # 不可选
+	default 1
+
+config IMXRT_ENET_PHYINIT
+	bool "板载特定 PHY 初始化"
+	default n
+	---help---
+		某些板载需要在使用 PHY 之前进行专门的初始化。这可能包括配置 GPIO、重置 PHY 等。如果在配置中定义了 CONFIG_IMXRT_ENET_PHYINIT，则板载特定逻辑必须提供 imxrt_phy_boardinitialize(); i.MXRT ENET 驱动程序将在首次使用 PHY 之前调用此函数一次。
+
+config IMXRT_PHY_POLLING
+	bool "支持通过轮询 PHY 进行网络监控"
+	default n
+	depends on IMXRT_ENET
+	select ARCH_PHY_POLLED
+	---help---
+		某些板载可能没有连接到 PHY 的中断。此选项允许通过轮询 PHY 状态来使用网络监控。
+
+endmenu # IMXRT_ENET
+
+menu "内存配置"
+
+config IMXRT_INIT_FLEXRAM
+	bool "调用板载代码设置 GPR16-18"
+	---help---
+		某些配置需要映射 flexRAM，这必须在数据/bss 等初始化之前完成。
+
+config IMXRT_DTCM
+	int "FLEXRAM DTCM 大小（K）"
+	default 128
+	depends on ARMV7M_HAVE_DTCM
+
+config IMXRT_ITCM
+	int "FLEXRAM ITCM 大小（K）"
+	default 128
+	depends on ARMV7M_HAVE_ITCM
+
+config IMXRT_SEMC_SDRAM
+	bool "安装外部 SDRAM"
+	default n
+	depends on IMXRT_SEMC
+
+if IMXRT_SEMC_SDRAM
+
+config IMXRT_SDRAM_START
+	hex "SDRAM 起始地址"
+	default 0x10000000
+
+config IMXRT_SDRAM_SIZE
+	int "SDRAM 大小（字节）"
+	default 268435456
+
+endif # IMXRT_SEMC_SDRAM
+
+config IMXRT_SEMC_SRAM
+	bool "安装外部 SRAM"
+	default n
+	depends on IMXRT_SEMC
+
+if IMXRT_SEMC_SRAM
+
+config IMXRT_SRAM_START
+	hex "SRAM 起始地址"
+	default 0x10000000
+
+config IMXRT_SRAM_SIZE
+	int "SRAM 大小（字节）"
+	default 268435456
+
+endif # IMXRT_SRAM_SIZE
+
+config IMXRT_SEMC_NOR
+	bool "安装外部 NOR 闪存"
+	default n
+	depends on IMXRT_SEMC
+
+choice
+	prompt "i.MX RT 启动配置"
+	default IMXRT_BOOT_NOR if IMXRT_SEMC_NOR
+	default IMXRT_BOOT_SDRAM if IMXRT_SEMC_SDRAM && !IMXRT_SEMC_NOR
+	default IMXRT_BOOT_SRAM if IMXRT_SEMC_SRAM && !IMXRT_SEMC_SDRAM && !IMXRT_SEMC_NOR
+	default IMXRT_BOOT_OCRAM if !IMXRT_SEMC_SRAM && !IMXRT_SEMC_SDRAM && !IMXRT_SEMC_NOR
+	---help---
+		启动代码需要知道代码是从内部 OCRAM、外部 SDRAM、外部 NOR 还是外部 SDRAM 运行，以便正确初始化。请注意，对于由引导加载程序复制到 RAM 的代码，启动设备是未知的。
+
+config IMXRT_BOOT_OCRAM
+	bool "从内部 OCRAM 运行"
+	depends on BOOT_RUNFROMISRAM
+
+config IMXRT_BOOT_SDRAM
+	bool "从外部 SDRAM 运行"
+	depends on BOOT_RUNFROMSDRAM
+	depends on IMXRT_SEMC_SDRAM
+
+config IMXRT_BOOT_NOR
+	bool "从外部 NOR 闪存运行"
+	depends on BOOT_RUNFROMFLASH
+	depends on IMXRT_SEMC_NOR
+
+config IMXRT_BOOT_SRAM
+	bool "从外部 SRAM 运行"
+	depends on BOOT_RUNFROMEXTSRAM
+	depends on IMXRT_SEMC_SRAM
+
+endchoice # i.MX RT 启动配置
+
+choice
+	prompt "i.MX RT 主 RAM"
+	default IMXRT_OCRAM_PRIMARY
+	---help---
+		主 RAM 是包含系统 BLOB 的 .data 和 .bss 的 RAM。主 RAM 的未使用部分将自动添加到系统堆中。
+
+config IMXRT_OCRAM_PRIMARY
+	bool "内部 OCRAM 主"
+
+config IMXRT_SDRAM_PRIMARY
+	bool "外部 SDRAM 主"
+	depends on IMXRT_SEMC_SDRAM
+
+config IMXRT_SRAM_PRIMARY
+	bool "外部 SRAM 主"
+	depends on IMXRT_SEMC_SRAM
+
+endchoice # i.MX RT 主 RAM
+
+menu "i.MX RT 堆配置"
+
+config IMXRT_OCRAM_HEAP
+	bool "将 OCRAM 添加到堆中"
+	depends on !IMXRT_OCRAM_PRIMARY
+	---help---
+		选择将整个 OCRAM 添加到堆中
+
+config IMXRT_DTCM_HEAP
+	bool "将 DTCM 添加到堆中"
+	depends on IMXRT_DTCM > 0
+	---help---
+		选择将整个 DTCM 添加到堆中
+
+config IMXRT_BOOTLOADER_HEAP
+	bool "将 ROM 引导加载程序 40Kib RAM 添加到堆中"
+	default false
+	depends on BOOT_RUNFROMISRAM
+	---help---
+		选择将 ROM 引导加载程序使用的内存添加到堆中
+
+config IMXRT_SDRAM_HEAP
+	bool "将 SDRAM 添加到堆中"
+	depends on IMXRT_SEMC_SDRAM && !IMXRT_SDRAM_PRIMARY
+	---help---
+		将 SDRAM 区域添加到堆中。将 SDRAM 的一个区域添加到堆中，该区域从 (CONFIG_IMXRT_SDRAM_START + CONFIG_IMXRT_SDRAM_HEAPOFFSET) 开始，并扩展到 (CONFIG_IMXRT_SDRAM_START + CONFIG_IMXRT_SDRAM_SIZE)。请注意，START 是 SDRAM 的实际起始位置，但 SIZE 不一定是实际大小。
+
+config IMXRT_SDRAM_HEAPOFFSET
+	hex "SDRAM 堆偏移量"
+	default 0x0
+	depends on IMXRT_SDRAM_HEAP
+	---help---
+		用于在 SDRAM 的开头保留内存，例如用于帧缓冲区。
+
+config IMXRT_SRAM_HEAP
+	bool "将 SRAM 添加到堆中"
+	depends on IMXRT_SEMC_SRAM && !IMXRT_SRAM_PRIMARY
+	---help---
+		将 SRAM 区域添加到堆中。将 SDRAM 的一个区域添加到堆中，该区域从 (CONFIG_IMXRT_SRAM_START + CONFIG_IMXRT_SRAM_HEAPOFFSET) 开始，并扩展到 (CONFIG_IMXRT_SRAM_START + CONFIG_IMXRT_SRAM_SIZE)。请注意，START 是 SRAM 的实际起始位置，但 SIZE 不一定是实际大小。
+
+config IMXRT_SRAM_HEAPOFFSET
+	hex "SRAM 堆偏移量"
+	default 0x0
+	depends on IMXRT_SRAM_HEAP
+	---help---
+		用于在 SRAM 的开头保留内存，例如用于帧缓冲区。
+
+endmenu # i.MX RT 堆配置
+
+config IMXRT_FLEXRAM_PARTITION
+	bool "设置 FlexRAM 分区"
+	depends on ARCH_FAMILY_IMXRT117x
+
+endmenu # 内存配置
+
+menu "LPI2C 配置"
+	depends on IMXRT_LPI2C
+
+config IMXRT_LPI2C_DMA
+	bool "I2C DMA 支持"
+	default n
+	depends on IMXRT_LPI2C && IMXRT_EDMA && !I2C_POLLED
+	---help---
+		此选项启用 I2C 传输的 DMA。注意：用户可以定义 CONFIG_I2C_DMAPRIO：I2C DMA 流的自定义优先级值，否则默认优先级级别设置为中等。
+
+config IMXRT_LPI2C_DMA_MAXMSG
+	int "将进行 DMA 的最大消息数"
+	default 8
+	depends on IMXRT_LPI2C_DMA
+	---help---
+		此选项设置传输中可以包含的消息数量。用于分配将通过 DMA 传输到 LPI2C 设备的 16 位 LPI2C 命令的空间。
+
+config IMXRT_LPI2C_DYNTIMEO
+	bool "使用动态超时"
+	default n
+	depends on IMXRT_LPI2C
+
+config IMXRT_LPI2C_DYNTIMEO_USECPERBYTE
+	int "每字节超时微秒数"
+	default 500
+	depends on IMXRT_LPI2C_DYNTIMEO
+
+config IMXRT_LPI2C_DYNTIMEO_STARTSTOP
+	int "启动/停止超时（毫秒）"
+	default 1000
+	depends on IMXRT_LPI2C_DYNTIMEO
+
+config IMXRT_LPI2C_TIMEOSEC
+	int "超时秒数"
+	default 0
+	depends on IMXRT_LPI2C
+
+config IMXRT_LPI2C_TIMEOMS
+	int "超时毫秒数"
+	default 500
+	depends on IMXRT_LPI2C && !IMXRT_LPI2C_DYNTIMEO
+
+config IMXRT_LPI2C_TIMEOTICKS
+	int "完成和停止的超时（时钟周期）"
+	default 500
+	depends on IMXRT_LPI2C && !IMXRT_LPI2C_DYNTIMEO
+
+endmenu # LPI2C 配置
+
+menu "USDHC 配置"
+	depends on IMXRT_USDHC
+
+config IMXRT_USDHC_DMA
+	bool "支持 DMA 数据传输"
+	default y
+	select SDIO_DMA
+	---help---
+		支持 DMA 数据传输。启用 SD 卡 DMA 数据传输。这是边缘可选的。对于大多数用法，如果不使用 DMA，SD 访问将导致数据溢出。
+
+choice
+	prompt "USDHC1 的总线宽度"
+	default IMXRT_USDHC1_WIDTH_D1_ONLY
+	depends on IMXRT_USDHC1
+
+config IMXRT_USDHC1_WIDTH_D1_ONLY
+	bool "一位"
+
+config IMXRT_USDHC1_WIDTH_D1_D4
+	bool "四位"
+endchoice
+
+config IMXRT_USDHC1_INVERT_CD
+	bool "反转 USDHC1 CD"
+	default n
+	depends on IMXRT_USDHC1
+	---help---
+		如果板载定义了 PIN_USDHC1_CD，则假定 CD_B 输入到 USDHC 为低电平有效。选择 IMXRT_USDHC1_INVERT_CD 将使其为高电平有效。
+
+		如果板载定义了 PIN_USDHC1_CD_GPIO，则假定为低电平有效。选择 IMXRT_USDHC1_INVERT_CD 将使其为高电平有效。
+
+choice
+	depends on IMXRT_USDHC2
+	prompt "USDHC2 的总线宽度"
+	default IMXRT_USDHC2_WIDTH_D1_D4
+
+config IMXRT_USDHC2_WIDTH_D1_ONLY
+	bool "一位"
+
+config IMXRT_USDHC2_WIDTH_D1_D4
+	bool "四位"
+
+config IMXRT_USDHC2_WIDTH_D1_D8
+	bool "八位"
+endchoice
+
+config IMXRT_USDHC2_INVERT_CD
+	bool "反转 USDHC2 CD"
+	default n
+	depends on IMXRT_USDHC2
+	---help---
+		如果板载定义了 PIN_USDHC2_CD，则假定 CD_B 输入到 USDHC 为低电平有效。选择 IMXRT_USDHC_INVERT_CD 将使其为高电平有效。
+
+		如果板载定义了 PIN_USDHC2_CD_GPIO，则假定为低电平有效。选择 IMXRT_USDHC2_INVERT_CD 将使其为高电平有效。
+
+endmenu # USDHC 配置
+
+menu "eDMA 配置"
+	depends on IMXRT_EDMA
+
+config IMXRT_EDMA_NTCD
+	int "传输描述符数量"
+	default 0
+	---help---
+		预分配的传输描述符数量。需要用于散播-聚集 DMA。设置为零以禁用内存中的 TCD，在这种情况下，只会使用 TCD 通道寄存器，并且不支持散播-聚集。
+
+config IMXRT_EDMA_ELINK
+	bool "通道链接"
+	default n
+	---help---
+		此选项启用可选的次要或主要循环通道链接：
+
+		次要循环通道链接：当通道完成次要循环时，此标志启用链接到另一个通道。链接目标通道通过内部机制启动通道服务请求，该机制设置指定通道的 TCDn_CSR[START] 位。
+
+		如果禁用次要循环通道链接，则此链接机制将被抑制，以支持主要循环通道链接。
+
+		主要循环通道链接：当通道完成次要循环时，此选项启用链接到另一个通道。链接目标通道通过内部机制启动通道服务请求，该机制设置链接通道的 TCDn_CSR[START] 位。
+
+config IMXRT_EDMA_ERCA
+	bool "循环通道仲裁"
+	default n
+	---help---
+		通常，通道选择使用固定优先级仲裁。如果选择此选项，则通道选择使用循环仲裁。
+
+config IMXRT_EDMA_HOE
+	bool "错误时停止"
+	default y
+	---help---
+		任何错误都会导致 HALT 位设置。随后，所有服务请求都会被忽略，直到清除 HALT 位。
+
+config IMXRT_EDMA_CLM
+	bool "连续链接模式"
+	default n
+	---help---
+		默认情况下，链接到自身的次要循环通道在再次激活之前会经过通道仲裁。如果选择此选项，链接到自身的次要循环通道在再次激活之前不会经过通道仲裁。次要循环完成后，如果该通道启用了次要循环通道链接并且链接通道是自身，则该通道会再次激活。这实际上应用了次要循环偏移并重新启动下一个次要循环。
+
+config IMXRT_EDMA_EMLIM
+	bool "次要循环映射"
+	default n
+	---help---
+		通常，TCD 字 2 是 32 位 NBYTES 字段。启用此选项时，TCD 字 2 重新定义为包括单独的启用字段、偏移字段和 NBYTES 字段。单独的启用字段允许将次要循环偏移应用于源地址、目标地址或两者。启用任一偏移时，NBYTES 字段会减少。
+
+config IMXRT_EDMA_EDBG
+	bool "启用调试"
+	default n
+	---help---
+		在调试模式下，DMA 会停止新通道的启动。允许执行的通道完成。通道执行在系统退出调试模式或清除 EDBG 位时恢复。
+
+endmenu # eDMA 全局配置
+
+menu "LPSPI 配置"
+	depends on IMXRT_LPSPI
+
+config IMXRT_LPSPI_DMA
+	bool "LPSPI DMA"
+	depends on IMXRT_EDMA
+	default n
+	---help---
+		使用 DMA 提高 LPSPI 传输性能。
+
+config IMXRT_LPSPI_DMATHRESHOLD
+	int "LPSPI DMA 阈值"
+	default 4
+	depends on IMXRT_LPSPI_DMA
+	---help---
+		启用 SPI DMA 时，小的 DMA 传输仍将由轮询逻辑执行。但我们需要一个阈值来确定什么是小的。
+
+config IMXRT_LPSPI1_DMA
+	bool "LPSPI1 DMA"
+	default n
+	depends on IMXRT_LPSPI1 && IMXRT_LPSPI_DMA
+	---help---
+		使用 DMA 提高 LPSPI1 传输性能。
+
+config IMXRT_LPSPI2_DMA
+	bool "LPSPI2 DMA"
+	default n
+	depends on IMXRT_LPSPI2 && IMXRT_LPSPI_DMA
+	---help---
+		使用 DMA 提高 LPSPI2 传输性能。
+
+config IMXRT_LPSPI3_DMA
+	bool "LPSPI3 DMA"
+	default n
+	depends on IMXRT_LPSPI3 && IMXRT_LPSPI_DMA
+	---help---
+		使用 DMA 提高 LPSPI3 传输性能。
+
+config IMXRT_LPSPI4_DMA
+	bool "LPSPI4 DMA"
+	default n
+	depends on IMXRT_LPSPI4 && IMXRT_LPSPI_DMA
+	---help---
+		使用 DMA 提高 SPI4 传输性能。
+
+endmenu # LPSPI 配置
+
+if PM
+
+config IMXRT_PM_SERIAL_ACTIVITY
+	int "PM 串行活动"
+	default 10
+	---help---
+		在每个串行中断上报告给电源管理逻辑的 PM 活动。
+
+endif
+
+menu "RTC 配置"
+	depends on IMXRT_SNVS_HPRTC
+
+config IMXRT_RTC_MAGIC_REG
+	int "RTC SNVS GPR"
+	default 0
+	range 0 3
+	---help---
+		用于存储/检查 Magic 值的 BKP 寄存器，以确定是否已设置 RTC
+
+config IMXRT_RTC_MAGIC
+	hex "RTC Magic 1"
+	default 0xfacefeed
+	---help---
+		用于确定是否已设置 RTC 的 Magic 值
+
+endmenu
+
+menu "LCD 配置"
+	depends on IMXRT_LCD
+
+config IMXRT_LCD_VIDEO_PLL_FREQ
+	int "视频 PLL 频率"
+	default 92000000
+	range 41500000 1300000000
+	---help---
+		视频 PLL 的频率。
+
+config IMXRT_LCD_VRAMBASE
+	hex "视频 RAM 基地址"
+	default 0x80000000
+	---help---
+		视频 RAM 帧缓冲区的基地址。默认：SDRAM
+
+config IMXRT_LCD_REFRESH_FREQ
+	int "LCD 刷新率（Hz）"
+	default 60
+	---help---
+		LCD 刷新率（Hz）
+
+config IMXRT_LCD_BACKLIGHT
+	bool "启用背光"
+	default y
+	---help---
+		启用背光支持。如果选择 IMXRT_LCD_BACKLIGHT，则板载特定逻辑必须提供此 IMXRT_backlight() 接口，以便 LCD 驱动程序可以根据需要打开和关闭背光。如果您的板载提供 GPIO 控制背光，您应该选择此选项并实现 IMXRT_backlight()。此接口仅提供背光的开/关控制。如果您希望更精细地控制背光级别（例如，使用 PWM），则需要扩展此接口。
+
+choice
+	prompt "输入位每像素"
+	default IMXRT_LCD_INPUT_BPP16
+
+config IMXRT_LCD_INPUT_BPP8_LUT
+	bool "8 BPP 颜色映射"
+	select FB_CMAP
+
+config IMXRT_LCD_INPUT_BPP8
+	bool "8 BPP RGB_332"
+
+config IMXRT_LCD_INPUT_BPP15
+	bool "16 BPP RGB_555"
+
+config IMXRT_LCD_INPUT_BPP16
+	bool "16 BPP RGB_565"
+
+config IMXRT_LCD_INPUT_BPP24
+	bool "24 BPP RGB_888"
+
+config IMXRT_LCD_INPUT_BPP32
+	bool "32 BPP RGB_0888"
+
+endchoice
+
+config IMXRT_LCD_BGR
+	bool "蓝-绿-红颜色顺序"
+	default n
+	---help---
+		此选项选择 BGR 颜色顺序与默认的 RGB
+
+choice
+	prompt "输出总线宽度"
+	default IMXRT_LCD_OUTPUT_16
+
+config IMXRT_LCD_OUTPUT_8
+	bool "8 位 LCD 总线"
+
+config IMXRT_LCD_OUTPUT_16
+	bool "16 位 LCD 总线"
+
+config IMXRT_LCD_OUTPUT_18
+	bool "18 位 LCD 总线"
+
+config IMXRT_LCD_OUTPUT_24
+	bool "24 位 LCD 总线"
+
+endchoice
+
+config IMXRT_LCD_BACKCOLOR
+	hex "初始背景颜色"
+	default 0x0
+	---help---
+		初始背景颜色
+
+config IMXRT_LCD_HWIDTH
+	int "显示宽度（像素）"
+	default 480
+	---help---
+		显示的水平宽度（像素）
+
+config IMXRT_LCD_HPULSE
+	int "水平脉冲"
+	default 41
+
+config IMXRT_LCD_HFRONTPORCH
+	int "水平前沿"
+	default 4
+
+config IMXRT_LCD_HBACKPORCH
+	int "水平后沿"
+	default 8
+
+config IMXRT_LCD_VHEIGHT
+	int "显示高度（行）"
+	default 272
+	---help---
+		显示的垂直高度（行）
+
+config IMXRT_LCD_VPULSE
+	int "垂直脉冲"
+	default 10
+
+config IMXRT_LCD_VFRONTPORCH
+	int "垂直前沿"
+	default 4
+
+config IMXRT_LCD_VBACKPORCH
+	int "垂直后沿"
+	default 2
+
+config IMXRT_VSYNC_ACTIVE_HIGH
+	bool "V-sync 高电平有效"
+	default n
+
+config IMXRT_HSYNC_ACTIVE_HIGH
+	bool "H-sync 高电平有效"
+	default n
+
+config IMXRT_DATAEN_ACTIVE_HIGH
+	bool "数据使能高电平有效"
+	default y
+
+config IMXRT_DATA_RISING_EDGE
+	bool "数据时钟上升沿"
+	default y
+
+endmenu # LCD 配置
+
+menu "定时器配置"
+
+if SCHED_TICKLESS
+
+config IMXRT_TICKLESS_TIMER
+	int "无滴答硬件定时器"
+	default 1
+	range 1 2
+	---help---
+		如果启用了无滴答 OS 功能，则必须分配一个时钟来提供 OS 所需的 GPT 定时器。
+
+config IMXRT_TICKLESS_CHANNEL
+	int "无滴答定时器通道"
+	default 1
+	range 1 3
+	---help---
+		如果启用了无滴答 OS 功能，则必须分配一个时钟来提供 OS 所需的自由运行定时器，并且需要一个通道来处理间隔。
+
+endif # SCHED_TICKLESS
+
+endmenu # 定时器配置
+
+if IMXRT_USBOTG && USBHOST
+
+menu "USB 主控制器驱动程序 (HCD) 选项"
+
+config IMXRT_EHCI_NQHS
+	int "队列头 (QH) 结构数量"
+	default 4
+	---help---
+		可配置的队列头 (QH) 结构数量。默认值为每个根集线器端口一个加上一个用于 EP0（4）。
+
+config IMXRT_EHCI_NQTDS
+	int "队列元素传输描述符 (qTD) 数量"
+	default 6
+	---help---
+		可配置的队列元素传输描述符 (qTD) 数量。默认值为每个根集线器端口一个加上三个用于 EP0（6）。
+
+config IMXRT_EHCI_BUFSIZE
+	int "一个请求/描述符缓冲区的大小"
+	default 128
+	---help---
+		一个请求/描述符缓冲区的大小（字节）。TD 缓冲区大小必须是 32 位字的偶数，并且必须足够大以处理通过 SETUP 请求的最大传输。
+
+config IMXRT_EHCI_PREALLOCATE
+	bool "预分配描述符池"
+	default y
+	---help---
+		选择此选项以在 .bss 中预分配 EHCI 队列和描述符结构池。否则，这些池将使用 kmm_memalign() 动态分配。
+
+endmenu # USB 主控制器驱动程序 (HCD) 选项
+endif # IMXRT_USBOTG && USBHOST
+
+if IMXRT_USBDEV
+
+menu "USB 设备控制器驱动程序 (DCD) 选项"
+
+config IMXRT_USBDEV_NOVBUS
+	bool "无 USB VBUS 感应"
+	default n
+
+config IMXRT_USBDEV_FRAME_INTERRUPT
+	bool "USB 帧中断"
+	default n
+	---help---
+		处理 USB 帧开始事件。启用从中断处理程序读取 SOF，而不是简单地按需读取。可能是个坏主意...除非异步从硬件采样 SOF 有问题。
+
+config IMXRT_USBDEV_REGDEBUG
+	bool "寄存器级调试"
+	depends on DEBUG_USB_INFO
+	default n
+	---help---
+		输出详细的寄存器级 USB 设备调试信息。还需要 CONFIG_DEBUG_USB_INFO。
+
+endmenu # USB 设备控制器驱动程序 (DCD) 选项
+endif # IMXRT_USBDEV
+
+menu "Progmem MTD 配置"
+
+if IMXRT_PROGMEM
+
+comment "Progmem 实例支持"
+
+config IMXRT_PROGMEM_FLEXSPI_INSTANCE
+	int "FlexSPI 实例号（0 或 1）"
+	default 1
+	---help---
+		FlexSPI 实例号。基地址 0x60000000 用于实例 0，0x70000000 用于实例 1。不支持其他值。
+
+endif # IMXRT_PROGMEM
+
+if IMXRT_HAVE_OTA_PARTITION
+
+comment "应用程序图像 OTA 更新支持"
+
+config IMXRT_PROGMEM_OTA_PARTITION
+	bool "MTD 驱动程序"
+	default n
+	select BCH
+	select MTD
+	select MTD_BYTE_WRITE
+	select MTD_PARTITION
+	select MTD_PROGMEM
+	select IMXRT_PROGMEM
+	---help---
+		为 Flash 初始化 MTD 驱动程序，这将在 /dev 中添加一个条目，以便应用程序从用户空间访问。
+
+if IMXRT_PROGMEM_OTA_PARTITION
+config IMXRT_MCUBOOT_HEADER_SIZE
+	hex
+	default 0x200
+	depends on IMXRT_APP_FORMAT_MCUBOOT
+
+config IMXRT_OTA_PRIMARY_SLOT_DEVPATH
+	string "应用程序图像主槽设备路径"
+	default "/dev/ota0"
+
+config IMXRT_OTA_SECONDARY_SLOT_DEVPATH
+	string "应用程序图像次槽设备路径"
+	default "/dev/ota1"
+
+config IMXRT_OTA_SCRATCH_DEVPATH
+	string "擦除分区设备路径"
+	default "/dev/otascratch"
+
+config IMXRT_OTA_PRIMARY_SLOT_OFFSET
+	hex "MCUboot 应用程序图像主槽偏移量"
+	default "0x40000"
+
+config IMXRT_OTA_SECONDARY_SLOT_OFFSET
+	hex "MCUboot 应用程序图像次槽偏移量"
+	default "0x200000"
+
+config IMXRT_OTA_SCRATCH_OFFSET
+	hex "MCUboot 擦除分区偏移量"
+	default "0x3c0000"
+
+config IMXRT_OTA_SLOT_SIZE
+	hex "MCUboot 应用程序图像槽大小（字节）"
+	default "0x1c0000"
+
+config IMXRT_OTA_SCRATCH_SIZE
+	hex "MCUboot 擦除分区大小（字节）"
+	default "0x40000"
+
+endif # IMXRT_PROGMEM_OTA_PARTITION
+endif # IMXRT_HAVE_OTA_PARTITION
+
+endmenu # Progmem 配置
+
+endif # ARCH_CHIP_IMXRT

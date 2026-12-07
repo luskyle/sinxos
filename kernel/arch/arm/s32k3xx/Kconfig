@@ -1,0 +1,1668 @@
+if ARCH_CHIP_S32K3XX
+
+# 芯片选择
+
+choice
+	prompt "S32K3XX 芯片选择"
+	default ARCH_CHIP_S32K344
+
+#config ARCH_CHIP_S32K311
+#	bool "S32K311"
+#	select ARCH_FAMILY_S32K3XX_BASE
+#	select S32K3XX_HAVE_I3C0
+#	---help---
+#		单核 Cortex-M7 @ 120 MHz，1 MB 闪存，128 KB SRAM
+
+#config ARCH_CHIP_S32K312
+#	bool "S32K312"
+#	select ARCH_FAMILY_S32K3X2
+#	select S32K3XX_HAVE_FLEXCAN4
+#	select S32K3XX_HAVE_FLEXCAN5
+#	select S32K3XX_HAVE_LPUART4
+#	select S32K3XX_HAVE_LPUART5
+#	select S32K3XX_HAVE_LPUART6
+#	select S32K3XX_HAVE_LPUART7
+#	---help---
+#		单核 Cortex-M7 @ 120 MHz，2 MB 闪存，192 KB SRAM
+
+config ARCH_CHIP_S32K314
+	bool "S32K314"
+	select ARCH_FAMILY_S32K3X4
+	---help---
+		单核 Cortex-M7 @ 160 MHz，4 MB 闪存，512 KB SRAM
+
+#config ARCH_CHIP_S32K322
+#	bool "S32K322"
+#	select ARCH_FAMILY_S32K3X2
+#	select S32K3XX_HAVE_ENET
+#	select S32K3XX_HAVE_QSPI
+#	select S32K3XX_HAVE_SAI0
+#	select S32K3XX_HAVE_SAI1
+#	---help---
+#		单核 Cortex-M7 @ 160 MHz，2 MB 闪存，256 KB SRAM
+
+config ARCH_CHIP_S32K324
+	bool "S32K324"
+	select ARCH_FAMILY_S32K3X4
+	---help---
+		双核 Cortex-M7 @ 160 MHz，4 MB 闪存，512 KB SRAM
+
+#config ARCH_CHIP_S32K341
+#	bool "S32K341"
+#	select ARCH_FAMILY_S32K3XX_BASE
+#	select S32K3XX_HAVE_ENET
+#	select S32K3XX_HAVE_FLEXCAN3
+#	select S32K3XX_HAVE_I3C0
+#	select S32K3XX_HAVE_QSPI
+#	select S32K3XX_HAVE_SAI0
+#	select S32K3XX_HAVE_SAI1
+#	---help---
+#		锁步 Cortex-M7 @ 160 MHz，1 MB 闪存，256 KB SRAM
+
+#config ARCH_CHIP_S32K342
+#	bool "S32K342"
+#	select ARCH_FAMILY_S32K3X2
+#	select S32K3XX_HAVE_ENET
+#	select S32k3XX_HAVE_QSPI
+#	select S32K3XX_HAVE_SAI0
+#	select S32K3XX_HAVE_SAI1
+#	---help---
+#		锁步 Cortex-M7 @ 160 MHz，2 MB 闪存，256 KB SRAM
+
+config ARCH_CHIP_S32K344
+	bool "S32K344"
+	select ARCH_FAMILY_S32K3X4
+	---help---
+		锁步 Cortex-M7 @ 160 MHz，4 MB 闪存，512 KB SRAM
+
+#config ARCH_CHIP_S32K328
+#	bool "S32K328"
+#	select ARCH_FAMILY_S32K3X8
+#	---help---
+#		双核 Cortex-M7 @ 160 MHz，8 MB 闪存，1152 KB SRAM
+
+#config ARCH_CHIP_S32K338
+#	bool "S32K338"
+#	select ARCH_FAMILY_S32K3X8
+#	---help---
+#		三核 Cortex-M7 @ 240 MHz，8 MB 闪存，1152 KB SRAM
+
+#config ARCH_CHIP_S32K348
+#	bool "S32K348"
+#	select ARCH_FAMILY_S32K3X8
+#	---help---
+#		锁步 Cortex-M7 @ 160 MHz，8 MB 闪存，1152 KB SRAM
+
+#config ARCH_CHIP_S32K358
+#	bool "S32K358"
+#	select ARCH_FAMILY_S32K3X8
+#	---help---
+#		锁步 Cortex-M7 + 单核 Cortex-M7 @ 240 MHz，8 MB 闪存，1152 KB SRAM
+
+endchoice # S32K3XX 芯片选择
+
+# 芯片系列
+
+config ARCH_FAMILY_S32K3X2
+	bool
+	select ARCH_FAMILY_S32K3XX_BASE
+	select S32K3XX_HAVE_FLEXCAN3
+	select S32K3XX_HAVE_I3C0
+
+config ARCH_FAMILY_S32K3X4
+	bool
+	select ARCH_FAMILY_S32K3XX_BASE
+	select S32K3XX_HAVE_EMIOS2
+	select S32K3XX_HAVE_ENET
+	select S32K3XX_HAVE_FLEXCAN3
+	select S32K3XX_HAVE_FLEXCAN4
+	select S32K3XX_HAVE_FLEXCAN5
+	select S32K3XX_HAVE_LPSPI4
+	select S32K3XX_HAVE_LPSPI5
+	select S32K3XX_HAVE_LPUART4
+	select S32K3XX_HAVE_LPUART5
+	select S32K3XX_HAVE_LPUART6
+	select S32K3XX_HAVE_LPUART7
+	select S32K3XX_HAVE_LPUART8
+	select S32K3XX_HAVE_LPUART9
+	select S32K3XX_HAVE_LPUART10
+	select S32K3XX_HAVE_LPUART11
+	select S32K3XX_HAVE_LPUART12
+	select S32K3XX_HAVE_LPUART13
+	select S32K3XX_HAVE_LPUART14
+	select S32K3XX_HAVE_LPUART15
+	select S32K3XX_HAVE_QSPI
+	select S32K3XX_HAVE_SAI0
+	select S32K3XX_HAVE_SAI1
+
+config ARCH_FAMILY_S32K3X8
+	bool
+	select ARCH_FAMILY_S32K3XX_BASE
+	select S32K3XX_HAVE_EMIOS2
+	select S32K3XX_HAVE_ENET
+	select S32K3XX_HAVE_FLEXCAN3
+	select S32K3XX_HAVE_FLEXCAN4
+	select S32K3XX_HAVE_FLEXCAN5
+	select S32K3XX_HAVE_FLEXCAN6
+	select S32K3XX_HAVE_FLEXCAN7
+	select S32K3XX_HAVE_I3C0
+	select S32K3XX_HAVE_LPSPI4
+	select S32K3XX_HAVE_LPSPI5
+	select S32K3XX_HAVE_LPUART4
+	select S32K3XX_HAVE_LPUART5
+	select S32K3XX_HAVE_LPUART6
+	select S32K3XX_HAVE_LPUART7
+	select S32K3XX_HAVE_LPUART8
+	select S32K3XX_HAVE_LPUART9
+	select S32K3XX_HAVE_LPUART10
+	select S32K3XX_HAVE_LPUART11
+	select S32K3XX_HAVE_LPUART12
+	select S32K3XX_HAVE_LPUART13
+	select S32K3XX_HAVE_LPUART14
+	select S32K3XX_HAVE_LPUART15
+	select S32K3XX_HAVE_QSPI
+	select S32K3XX_HAVE_SAI0
+	select S32K3XX_HAVE_SAI1
+	select S32k3XX_HAVE_SDHC
+
+config ARCH_FAMILY_S32K3XX_BASE
+	bool
+	select ARCH_CORTEXM7
+	select ARCH_HAVE_FPU
+	select ARCH_HAVE_FETCHADD
+	select ARMV7M_HAVE_ICACHE
+	select ARMV7M_HAVE_DCACHE
+	select ARMV7M_HAVE_ITCM
+	select ARMV7M_HAVE_DTCM
+
+# 芯片功能
+
+config S32K3XX_HAVE_EMIOS2
+	bool
+	default n
+
+config S32K3XX_HAVE_ENET
+	bool
+	default n
+	select ARCH_HAVE_PHY
+	select ARCH_PHY_POLLED
+	select ARCH_HAVE_NETDEV_STATISTICS
+
+# 当启用 D-cache 时，为 ARM 错误 1624041 选择 MPU
+
+config S32K3XX_NEEDS_MPU
+	bool
+	default y
+	depends on ARMV7M_DCACHE
+	select ARM_MPU
+
+config S32K3XX_HAVE_FLEXCAN3
+	bool
+	default n
+
+config S32K3XX_HAVE_FLEXCAN4
+	bool
+	default n
+
+config S32K3XX_HAVE_FLEXCAN5
+	bool
+	default n
+
+config S32K3XX_HAVE_FLEXCAN6
+	bool
+	default n
+
+config S32K3XX_HAVE_FLEXCAN7
+	bool
+	default n
+
+config S32K3XX_HAVE_I3C0
+	bool
+	default n
+
+config S32K3XX_HAVE_LPSPI4
+	bool
+	default n
+
+config S32K3XX_HAVE_LPSPI5
+	bool
+	default n
+
+config S32K3XX_HAVE_LPUART4
+	bool
+	default n
+
+config S32K3XX_HAVE_LPUART5
+	bool
+	default n
+
+config S32K3XX_HAVE_LPUART6
+	bool
+	default n
+
+config S32K3XX_HAVE_LPUART7
+	bool
+	default n
+
+config S32K3XX_HAVE_LPUART8
+	bool
+	default n
+
+config S32K3XX_HAVE_LPUART9
+	bool
+	default n
+
+config S32K3XX_HAVE_LPUART10
+	bool
+	default n
+
+config S32K3XX_HAVE_LPUART11
+	bool
+	default n
+
+config S32K3XX_HAVE_LPUART12
+	bool
+	default n
+
+config S32K3XX_HAVE_LPUART13
+	bool
+	default n
+
+config S32K3XX_HAVE_LPUART14
+	bool
+	default n
+
+config S32K3XX_HAVE_LPUART15
+	bool
+	default n
+
+config S32K3XX_HAVE_QSPI
+	bool
+	default n
+
+config S32K3XX_HAVE_SAI0
+	bool
+	default n
+
+config S32K3XX_HAVE_SAI1
+	bool
+	default n
+
+config S32K3XX_HAVE_SDHC
+	bool
+	default n
+	select ARCH_HAVE_SDIO
+
+
+menu "S32K3XX 堆配置"
+
+config S32K3XX_DTCM_HEAP
+	bool "将 DTCM 添加到堆"
+	---help---
+		选择将整个 DTCM 添加到堆中
+
+endmenu # S32K3XX 堆配置
+
+# 外设组选择
+
+config S32K3XX_EMIOS
+	bool
+	default n
+
+config S32K3XX_FLEXCAN
+	bool
+	default n
+	select NET_CAN_HAVE_CANFD
+	select NET_CAN_HAVE_TX_DEADLINE
+
+config S32K3XX_LPI2C
+	bool
+	default n
+
+config S32K3XX_LPSPI
+	bool
+	default n
+	select SPI
+
+config S32K3XX_LPUART
+	bool
+	default n
+	select ARCH_HAVE_SERIAL_TERMIOS
+
+# 外设选择
+
+menu "S32K3XX 外设选择"
+
+config S32K3XX_EDMA
+	bool "eDMA"
+	select ARCH_DMA
+	default n
+	---help---
+		支持 DMA
+
+menu "eMIOS"
+
+config S32K3XX_EMIOS0
+	bool "eMIOS0"
+	default n
+	select S32K3XX_EMIOS
+
+config S32K3XX_EMIOS1
+	bool "eMIOS1"
+	default n
+	select S32K3XX_EMIOS
+
+config S32K3XX_EMIOS2
+	bool "eMIOS2"
+	default n
+	select S32K3XX_EMIOS
+	depends on S32K3XX_HAVE_EMIOS2
+
+endmenu # eMIOS
+
+config S32K3XX_ENET
+	bool "以太网"
+	default n
+	depends on S32K3XX_HAVE_ENET
+
+
+config S32K3XX_QSPI
+	bool "QSPI 闪存"
+	default n
+	select ARCH_USE_MPU
+	depends on S32K3XX_HAVE_QSPI
+
+menu "FlexCAN"
+
+config S32K3XX_FLEXCAN0
+	bool "FlexCAN0"
+	default n
+	select S32K3XX_FLEXCAN
+
+config S32K3XX_FLEXCAN1
+	bool "FlexCAN1"
+	default n
+	select S32K3XX_FLEXCAN
+
+config S32K3XX_FLEXCAN2
+	bool "FlexCAN2"
+	default n
+	select S32K3XX_FLEXCAN
+
+config S32K3XX_FLEXCAN3
+	bool "FlexCAN3"
+	default n
+	select S32K3XX_FLEXCAN
+	depends on S32K3XX_HAVE_FLEXCAN3
+
+config S32K3XX_FLEXCAN4
+	bool "FlexCAN4"
+	default n
+	select S32K3XX_FLEXCAN
+	depends on S32K3XX_HAVE_FLEXCAN4
+
+config S32K3XX_FLEXCAN5
+	bool "FlexCAN5"
+	default n
+	select S32K3XX_FLEXCAN
+	depends on S32K3XX_HAVE_FLEXCAN5
+
+config S32K3XX_FLEXCAN6
+	bool "FlexCAN6"
+	default n
+	select S32K3XX_FLEXCAN
+	depends on S32K3XX_HAVE_FLEXCAN6
+
+config S32K3XX_FLEXCAN7
+	bool "FlexCAN7"
+	default n
+	select S32K3XX_FLEXCAN
+	depends on S32K3XX_HAVE_FLEXCAN7
+
+endmenu # FlexCAN
+
+menu "LPI2C"
+
+config S32K3XX_LPI2C0
+	bool "LPI2C0"
+	default n
+	select S32K3XX_LPI2C
+
+config S32K3XX_LPI2C1
+	bool "LPI2C1"
+	default n
+	select S32K3XX_LPI2C
+
+endmenu # LPI2C
+
+menu "LPSPI"
+
+config S32K3XX_LPSPI0
+	bool "LPSPI0"
+	default n
+	select S32K3XX_LPSPI
+
+config S32K3XX_LPSPI1
+	bool "LPSPI1"
+	default n
+	select S32K3XX_LPSPI
+
+config S32K3XX_LPSPI2
+	bool "LPSPI2"
+	default n
+	select S32K3XX_LPSPI
+
+config S32K3XX_LPSPI3
+	bool "LPSPI3"
+	default n
+	select S32K3XX_LPSPI
+
+config S32K3XX_LPSPI4
+	bool "LPSPI4"
+	default n
+	select S32K3XX_LPSPI
+	depends on S32K3XX_HAVE_LPSPI4
+
+config S32K3XX_LPSPI5
+	bool "LPSPI5"
+	default n
+	select S32K3XX_LPSPI
+	depends on S32K3XX_HAVE_LPSPI5
+
+endmenu # LPSPI
+
+menu "LPUART"
+
+config S32K3XX_LPUART0
+	bool "LPUART0"
+	default n
+	select S32K3XX_LPUART
+	select LPUART0_SERIALDRIVER
+
+config S32K3XX_LPUART1
+	bool "LPUART1"
+	default n
+	select S32K3XX_LPUART
+	select LPUART1_SERIALDRIVER
+
+config S32K3XX_LPUART2
+	bool "LPUART2"
+	default n
+	select S32K3XX_LPUART
+	select LPUART2_SERIALDRIVER
+
+config S32K3XX_LPUART3
+	bool "LPUART3"
+	default n
+	select S32K3XX_LPUART
+	select LPUART3_SERIALDRIVER
+
+config S32K3XX_LPUART4
+	bool "LPUART4"
+	default n
+	select S32K3XX_LPUART
+	select LPUART4_SERIALDRIVER
+	depends on S32K3XX_HAVE_LPUART4
+
+config S32K3XX_LPUART5
+	bool "LPUART5"
+	default n
+	select S32K3XX_LPUART
+	select LPUART5_SERIALDRIVER
+	depends on S32K3XX_HAVE_LPUART5
+
+config S32K3XX_LPUART6
+	bool "LPUART6"
+	default n
+	select S32K3XX_LPUART
+	select LPUART6_SERIALDRIVER
+	depends on S32K3XX_HAVE_LPUART6
+
+config S32K3XX_LPUART7
+	bool "LPUART7"
+	default n
+	select S32K3XX_LPUART
+	select LPUART7_SERIALDRIVER
+	depends on S32K3XX_HAVE_LPUART7
+
+config S32K3XX_LPUART8
+	bool "LPUART8"
+	default n
+	select S32K3XX_LPUART
+	select LPUART8_SERIALDRIVER
+	depends on S32K3XX_HAVE_LPUART8
+
+config S32K3XX_LPUART9
+	bool "LPUART9"
+	default n
+	select S32K3XX_LPUART
+	select LPUART9_SERIALDRIVER
+	depends on S32K3XX_HAVE_LPUART9
+
+config S32K3XX_LPUART10
+	bool "LPUART10"
+	default n
+	select S32K3XX_LPUART
+	select LPUART10_SERIALDRIVER
+	depends on S32K3XX_HAVE_LPUART10
+
+config S32K3XX_LPUART11
+	bool "LPUART11"
+	default n
+	select S32K3XX_LPUART
+	select LPUART11_SERIALDRIVER
+	depends on S32K3XX_HAVE_LPUART11
+
+config S32K3XX_LPUART12
+	bool "LPUART12"
+	default n
+	select S32K3XX_LPUART
+	select LPUART12_SERIALDRIVER
+	depends on S32K3XX_HAVE_LPUART12
+
+config S32K3XX_LPUART13
+	bool "LPUART13"
+	default n
+	select S32K3XX_LPUART
+	select LPUART13_SERIALDRIVER
+	depends on S32K3XX_HAVE_LPUART13
+
+config S32K3XX_LPUART14
+	bool "LPUART14"
+	default n
+	select S32K3XX_LPUART
+	select LPUART14_SERIALDRIVER
+	depends on S32K3XX_HAVE_LPUART14
+
+config S32K3XX_LPUART15
+	bool "LPUART15"
+	default n
+	select S32K3XX_LPUART
+	select LPUART15_SERIALDRIVER
+	depends on S32K3XX_HAVE_LPUART15
+
+endmenu # LPUART
+
+config S32K3XX_RTC
+	bool "RTC"
+	default n
+
+config S32K3XX_FS26
+	bool "FS26 SBC 禁用看门狗"
+	default n
+	---help---
+		禁用 FS26 看门狗，以防止 S32K3XX MCU 复位。
+		仅用于工程开发目的，不适用于生产。
+		请参阅 FS26 数据手册。
+
+config S32K3XX_PROGMEM
+	bool "PROGMEM"
+	default n
+	select ARCH_HAVE_PROGMEM
+	---help---
+		将数据闪存数据存储器用作
+		存储技术设备 (MTD)。
+
+endmenu # S32K3XX 外设选择
+
+menu "S32K3XX eMIOS PWM 配置"
+	depends on S32K3XX_FTM
+
+config S32K3XX_EMIOS0_CH0_PWM
+	bool "eMIOS0 通道 0 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH1_PWM
+	bool "eMIOS0 通道 1 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH2_PWM
+	bool "eMIOS0 通道 2 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH3_PWM
+	bool "eMIOS0 通道 3 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH4_PWM
+	bool "eMIOS0 通道 4 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH5_PWM
+	bool "eMIOS0 通道 5 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH6_PWM
+	bool "eMIOS0 通道 6 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH7_PWM
+	bool "eMIOS0 通道 7 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH8_PWM
+	bool "eMIOS0 通道 8 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH9_PWM
+	bool "eMIOS0 通道 9 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH10_PWM
+	bool "eMIOS0 通道 10 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH11_PWM
+	bool "eMIOS0 通道 11 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH12_PWM
+	bool "eMIOS0 通道 12 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH13_PWM
+	bool "eMIOS0 通道 13 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH14_PWM
+	bool "eMIOS0 通道 14 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH15_PWM
+	bool "eMIOS0 通道 15 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH16_PWM
+	bool "eMIOS0 通道 16 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH17_PWM
+	bool "eMIOS0 通道 17 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH18_PWM
+	bool "eMIOS0 通道 18 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH19_PWM
+	bool "eMIOS0 通道 19 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH20_PWM
+	bool "eMIOS0 通道 20 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH21_PWM
+	bool "eMIOS0 通道 21 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH22_PWM
+	bool "eMIOS0 通道 22 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS0_CH23_PWM
+	bool "eMIOS0 通道 23 PWM"
+	default n
+	depends on S32K3XX_EMIOS0
+
+config S32K3XX_EMIOS1_CH0_PWM
+	bool "eMIOS1 通道 0 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH1_PWM
+	bool "eMIOS1 通道 1 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH2_PWM
+	bool "eMIOS1 通道 2 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH3_PWM
+	bool "eMIOS1 通道 3 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH4_PWM
+	bool "eMIOS1 通道 4 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH5_PWM
+	bool "eMIOS1 通道 5 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH6_PWM
+	bool "eMIOS1 通道 6 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH7_PWM
+	bool "eMIOS1 通道 7 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH8_PWM
+	bool "eMIOS1 通道 8 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH9_PWM
+	bool "eMIOS1 通道 9 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH10_PWM
+	bool "eMIOS1 通道 10 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH11_PWM
+	bool "eMIOS1 通道 11 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH12_PWM
+	bool "eMIOS1 通道 12 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH13_PWM
+	bool "eMIOS1 通道 13 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH14_PWM
+	bool "eMIOS1 通道 14 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH15_PWM
+	bool "eMIOS1 通道 15 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH16_PWM
+	bool "eMIOS1 通道 16 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH17_PWM
+	bool "eMIOS1 通道 17 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH18_PWM
+	bool "eMIOS1 通道 18 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH19_PWM
+	bool "eMIOS1 通道 19 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH20_PWM
+	bool "eMIOS1 通道 20 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH21_PWM
+	bool "eMIOS1 通道 21 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH22_PWM
+	bool "eMIOS1 通道 22 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS1_CH23_PWM
+	bool "eMIOS1 通道 23 PWM"
+	default n
+	depends on S32K3XX_EMIOS1
+
+config S32K3XX_EMIOS2_CH0_PWM
+	bool "eMIOS2 通道 0 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH1_PWM
+	bool "eMIOS2 通道 1 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH2_PWM
+	bool "eMIOS2 通道 2 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH3_PWM
+	bool "eMIOS2 通道 3 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH4_PWM
+	bool "eMIOS2 通道 4 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH5_PWM
+	bool "eMIOS2 通道 5 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH6_PWM
+	bool "eMIOS2 通道 6 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH7_PWM
+	bool "eMIOS2 通道 7 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH8_PWM
+	bool "eMIOS2 通道 8 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH9_PWM
+	bool "eMIOS2 通道 9 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH10_PWM
+	bool "eMIOS2 通道 10 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH11_PWM
+	bool "eMIOS2 通道 11 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH12_PWM
+	bool "eMIOS2 通道 12 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH13_PWM
+	bool "eMIOS2 通道 13 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH14_PWM
+	bool "eMIOS2 通道 14 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH15_PWM
+	bool "eMIOS2 通道 15 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH16_PWM
+	bool "eMIOS2 通道 16 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH17_PWM
+	bool "eMIOS2 通道 17 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH18_PWM
+	bool "eMIOS2 通道 18 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH19_PWM
+	bool "eMIOS2 通道 19 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH20_PWM
+	bool "eMIOS2 通道 20 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH21_PWM
+	bool "eMIOS2 通道 21 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH22_PWM
+	bool "eMIOS2 通道 22 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+config S32K3XX_EMIOS2_CH23_PWM
+	bool "eMIOS2 通道 23 PWM"
+	default n
+	depends on S32K3XX_EMIOS2
+
+endmenu # S32K3XX eMIOS PWM 配置
+
+config S32K3XX_SWT_DISABLE
+	bool "在复位时禁用软件看门狗定时器"
+	default y
+
+menu "S32K3XX GPIO 中断配置"
+
+config S32K3XX_GPIOIRQ
+	bool "GPIO 引脚中断"
+	---help---
+		启用对中断 GPIO 引脚的支持
+
+if S32K3XX_GPIOIRQ
+
+config S32K3XX_EIRQINTS
+	bool "EIRQ 中断"
+	---help---
+		启用对 EIRQ 中断的支持
+
+config S32K3XX_WKPUINTS
+	bool "WKPU 中断"
+	---help---
+		启用对 WKPU 中断的支持
+
+endif # S32K3XX_GPIOIRQ
+
+endmenu # S32K3XX GPIO 中断配置
+
+menu "eDMA 配置"
+	depends on S32K3XX_EDMA
+
+config S32K3XX_EDMA_NTCD
+	int "传输描述符的数量"
+	default 32
+	---help---
+		预分配的传输描述符数量。 需要用于散播-
+		聚集 DMA。 设置为零以禁用内存中的 TCD
+		在这种情况下，只会使用 TCD 通道寄存器，并且散播-
+		将不受支持。
+
+config S32K3XX_EDMA_ELINK
+	bool "通道链接"
+	default y
+	---help---
+		此选项启用可选的次要或主要循环通道链接：
+
+		次要循环通道链接：当通道完成次要
+		循环时，此标志启用链接到另一个通道。 链接目标
+		通道通过内部机制启动通道服务请求，该机制设置指定通道的 TCDn_CSR[START] 位。
+
+		如果禁用次要循环通道链接，则此链接机制将
+		抑制主要循环通道链接。
+
+		主要循环通道链接：当通道完成次要
+		循环时，此选项启用链接到另一个通道。 链接目标通道通过内部机制启动通道服务请求，该机制设置链接通道的 TCDn_CSR[START] 位。
+
+config S32K3XX_EDMA_ERCA
+	bool "循环通道仲裁"
+	default y
+	---help---
+		通常，固定优先级仲裁用于通道
+		选择。 如果选择此选项，则循环仲裁用于通道选择。
+
+config S32K3XX_EDMA_HOE
+	bool "出错时停止"
+	default y
+	---help---
+		任何错误都会导致 HALT 位设置。 随后，所有服务
+		请求将被忽略，直到清除 HALT 位。
+
+config S32K3XX_EDMA_CLM
+	bool "连续链接模式"
+	default n
+	---help---
+		默认情况下，次要循环通道链接到自身会通过
+		通道仲裁，然后再次激活。 如果选择此选项，则次要循环通道链接到自身不会通过通道仲裁，然后再次激活。 次要循环完成后，如果该通道启用了次要循环通道链接并且链接通道是自身，则该通道会再次激活。 这有效地应用了次要循环偏移并重新启动下一个次要循环。
+
+config S32K3XX_EDMA_EMLIM
+	bool "次要循环映射"
+	default n
+	---help---
+		通常 TCD 字 2 是 32 位 NBYTES 字段。 启用此选项时，
+		TCD 字 2 重新定义为包括单独的启用字段、
+		偏移字段和 NBYTES 字段。 单独的启用字段
+		允许将次要循环偏移应用于源地址、目标地址或两者。 启用任一偏移时，NBYTES 字段会减少。
+
+config S32K3XX_EDMA_EDBG
+	bool "启用调试"
+	default n
+	---help---
+		在调试模式下，DMA 会停止新通道的启动。 执行
+		通道被允许完成。 当系统退出调试模式或清除 EDBG 位时，通道执行恢复
+
+endmenu # eDMA 全局配置
+
+menu "LPSPI 配置"
+	depends on S32K3XX_LPSPI
+
+config S32K3XX_LPSPI_DWORD
+	bool "支持高达 64 位的 DWORD 传输"
+	default n
+
+config S32K3XX_LPSPI_DMA
+	bool "SPI DMA"
+	depends on S32K3XX_EDMA
+	default n
+	---help---
+		使用 DMA 提高 SPI 传输性能。
+
+config S32K3XX_LPSPI0_DMA
+	bool "LPSPI0 DMA"
+	default n
+	depends on S32K3XX_LPSPI0 && S32K3XX_LPSPI_DMA
+	---help---
+		使用 DMA 提高 LPSPI0 传输性能。
+
+config S32K3XX_LPSPI1_DMA
+	bool "LPSPI1 DMA"
+	default n
+	depends on S32K3XX_LPSPI1 && S32K3XX_LPSPI_DMA
+	---help---
+		使用 DMA 提高 LPSPI1 传输性能。
+
+config S32K3XX_LPSPI2_DMA
+	bool "LPSPI2 DMA"
+	default n
+	depends on S32K3XX_LPSPI2 && S32K3XX_LPSPI_DMA
+	---help---
+		使用 DMA 提高 LPSPI2 传输性能。
+
+config S32K3XX_LPSPI3_DMA
+	bool "LPSPI3 DMA"
+	default n
+	depends on S32K3XX_LPSPI3 && S32K3XX_LPSPI_DMA
+	---help---
+		使用 DMA 提高 LPSPI3 传输性能。
+
+config S32K3XX_LPSPI4_DMA
+	bool "LPSPI4 DMA"
+	default n
+	depends on S32K3XX_LPSPI4 && S32K3XX_LPSPI_DMA
+	---help---
+		使用 DMA 提高 LPSPI4 传输性能。
+
+config S32K3XX_LPSPI5_DMA
+	bool "LPSPI5 DMA"
+	default n
+	depends on S32K3XX_LPSPI5 && S32K3XX_LPSPI_DMA
+	---help---
+		使用 DMA 提高 LPSPI5 传输性能。
+
+
+config S32K3XX_LPSPI_DMATHRESHOLD
+	int "SPI DMA 阈值"
+	default 4
+	depends on KINETIS_SPI_DMA
+	---help---
+		启用 SPI DMA 时，小型 DMA 传输仍将由
+		 轮询逻辑执行。 但我们需要一个阈值来确定什么
+		是小的。
+
+config S32K3XX_LPSPI0_PINCFG
+	int "LPSPI0 输入和数据引脚配置"
+	depends on S32K3XX_LPSPI0
+	default 0
+	---help---
+		配置在串行传输期间用于输入和输出数据的引脚。
+		0 - SIN 用于输入数据，SOUT 用于输出数据
+		1 - SIN 用于输入和输出数据，仅支持半双工串行传输
+		2 - SOUT 用于输入和输出数据，仅支持半双工串行传输
+		3 - SOUT 用于输入数据，SIN 用于输出数据
+
+config S32K3XX_LPSPI1_PINCFG
+	int "LPSPI1 输入和数据引脚配置"
+	depends on S32K3XX_LPSPI1
+	default 0
+	---help---
+		配置在串行传输期间用于输入和输出数据的引脚。
+		0 - SIN 用于输入数据，SOUT 用于输出数据
+		1 - SIN 用于输入和输出数据，仅支持半双工串行传输
+		2 - SOUT 用于输入和输出数据，仅支持半双工串行传输
+		3 - SOUT 用于输入数据，SIN 用于输出数据
+
+config S32K3XX_LPSPI2_PINCFG
+	int "LPSPI2 输入和数据引脚配置"
+	depends on S32K3XX_LPSPI2
+	default 0
+	---help---
+		配置在串行传输期间用于输入和输出数据的引脚。
+		0 - SIN 用于输入数据，SOUT 用于输出数据
+		1 - SIN 用于输入和输出数据，仅支持半双工串行传输
+		2 - SOUT 用于输入和输出数据，仅支持半双工串行传输
+		3 - SOUT 用于输入数据，SIN 用于输出数据
+
+config S32K3XX_LPSPI3_PINCFG
+	int "LPSPI3 输入和数据引脚配置"
+	depends on S32K3XX_LPSPI3
+	default 0
+	---help---
+		配置在串行传输期间用于输入和输出数据的引脚。
+		0 - SIN 用于输入数据，SOUT 用于输出数据
+		1 - SIN 用于输入和输出数据，仅支持半双工串行传输
+		2 - SOUT 用于输入和输出数据，仅支持半双工串行传输
+		3 - SOUT 用于输入数据，SIN 用于输出数据
+
+config S32K3XX_LPSPI4_PINCFG
+	int "LPSPI4 输入和数据引脚配置"
+	depends on S32K3XX_LPSPI4
+	default 0
+	---help---
+		配置在串行传输期间用于输入和输出数据的引脚。
+		0 - SIN 用于输入数据，SOUT 用于输出数据
+		1 - SIN 用于输入和输出数据，仅支持半双工串行传输
+		2 - SOUT 用于输入和输出数据，仅支持半双工串行传输
+		3 - SOUT 用于输入数据，SIN 用于输出数据
+
+config S32K3XX_LPSPI5_PINCFG
+	int "LPSPI5 输入和数据引脚配置"
+	depends on S32K3XX_LPSPI5
+	default 0
+	---help---
+		配置在串行传输期间用于输入和输出数据的引脚。
+		0 - SIN 用于输入数据，SOUT 用于输出数据
+		1 - SIN 用于输入和输出数据，仅支持半双工串行传输
+		2 - SOUT 用于输入和输出数据，仅支持半双工串行传输
+		3 - SOUT 用于输入数据，SIN 用于输出数据
+
+endmenu # LPSPI 配置
+
+menu "LPI2C 配置"
+	depends on S32K3XX_LPI2C
+
+config S32K3XX_LPI2C_DMA
+	bool "I2C DMA 支持"
+	default n
+	depends on S32K3XX_LPI2C && S32K3XX_EDMA && !I2C_POLLED
+	---help---
+		此选项启用 I2C 传输的 DMA。
+		注意：用户可以定义 CONFIG_I2C_DMAPRIO：自定义优先级值
+		对于 I2C dma 流，否则默认优先级级别设置为
+		中等。
+
+config S32K3XX_LPI2C_DMA_MAXMSG
+	int "将进行 DMA 处理的最大消息数"
+	default 8
+	depends on S32K3XX_LPI2C_DMA
+	---help---
+		此选项设置传输中可以包含的消息数量。
+		它用于为 16 位 LPI2C 命令分配空间
+		将通过 DMA 传输到 LPI2C 设备。
+
+config S32K3XX_LPI2C_DYNTIMEO
+	bool "使用动态超时"
+	default n
+	depends on S32K3XX_LPI2C
+
+config S32K3XX_LPI2C_DYNTIMEO_USECPERBYTE
+	int "每字节超时微秒"
+	default 500
+	depends on S32K3XX_LPI2C_DYNTIMEO
+
+config S32K3XX_LPI2C_DYNTIMEO_STARTSTOP
+	int "启动/停止超时（毫秒）"
+	default 1000
+	depends on S32K3XX_LPI2C_DYNTIMEO
+
+config S32K3XX_LPI2C_TIMEOSEC
+	int "超时秒数"
+	default 0
+	depends on S32K3XX_LPI2C
+
+config S32K3XX_LPI2C_TIMEOMS
+	int "超时毫秒数"
+	default 500
+	depends on S32K3XX_LPI2C && !S32K3XX_LPI2C_DYNTIMEO
+
+config S32K3XX_LPI2C_TIMEOTICKS
+	int "完成和停止的超时时间（滴答）"
+	default 500
+	depends on S32K3XX_LPI2C && !S32K3XX_LPI2C_DYNTIMEO
+
+menu "LPI2C0 配置"
+	depends on S32K3XX_LPI2C0
+
+config LPI2C0_BUSYIDLE
+	int "总线空闲超时时间（时钟周期）"
+	default 0
+
+config LPI2C0_DMA
+	bool "启用 I2C0 的 DMA"
+	default n
+	depends on S32K3XX_LPI2C_DMA
+
+config LPI2C0_FILTSCL
+	int "I2C 主机 SCL 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+config LPI2C0_FILTSDA
+	int "I2C 主机 SDA 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+endmenu # LPI2C0 配置
+
+menu "LPI2C1 配置"
+	depends on S32K3XX_LPI2C1
+
+config LPI2C1_BUSYIDLE
+	int "总线空闲超时时间（时钟周期）"
+	default 0
+
+config LPI2C1_DMA
+	bool "启用 I2C1 的 DMA"
+	default n
+	depends on S32K3XX_LPI2C_DMA
+
+config LPI2C1_FILTSCL
+	int "I2C 主机 SCL 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+config LPI2C1_FILTSDA
+	int "I2C 主机 SDA 输入的数字毛刺滤波器（时钟周期）"
+	default 0
+
+endmenu # LPI2C1 配置
+endmenu # LPI2C 配置
+
+menu "LPUART 配置"
+	depends on S32K3XX_LPUART
+
+config S32K3XX_LPUART_INVERT
+	bool "信号反转支持"
+	default n
+
+config S32K3XX_LPUART_SINGLEWIRE
+	bool "单线支持"
+	default n
+
+config S32K3XX_SERIAL_RXDMA_BUFFER_SIZE
+	int "RX DMA 缓冲区大小"
+	default 64
+	depends on LPUART0_RXDMA || LPUART1_RXDMA || LPUART2_RXDMA || LPUART3_RXDMA || \
+	           LPUART4_RXDMA || LPUART5_RXDMA || LPUART6_RXDMA || LPUART7_RXDMA || \
+	           LPUART8_RXDMA || LPUART9_RXDMA || LPUART10_RXDMA || LPUART11_RXDMA || \
+	           LPUART12_RXDMA || LPUART13_RXDMA ||LPUART14_RXDMA || LPUART15_RXDMA
+	---help---
+		使用 RX DMA 模拟 FIFO 时的 DMA 缓冲区大小。
+
+		流式传输数据时，每次 FIFO 接收一半此数量的字节时，
+		通用串行层将被调用。
+
+		此处给出的值将四舍五入为下一个 32 字节的倍数。
+
+endmenu
+
+menu "以太网配置"
+	depends on S32K3XX_ENET
+
+config S32K3XX_ENET_NRXBUFFERS
+	int "Rx 缓冲区数量"
+	default 6
+
+config S32K3XX_ENET_NTXBUFFERS
+	int "Tx 缓冲区数量"
+	default 2
+
+config S32K3XX_ENET_ENHANCEDBD
+	bool # 不可选
+	default n
+
+config S32K3XX_ENET_NETHIFS
+	int # 不可选
+	default 1
+
+config S32K3XX_ENET_PHYINIT
+	bool "板载特定 PHY 初始化"
+	default n
+	---help---
+		某些板载设备在使用 PHY 之前需要专门的初始化。 这可能包括配置 GPIO、重置 PHY 等。 如果在配置中定义了 CONFIG_S32K3XX_ENET_PHYINIT，则板载特定逻辑必须提供
+		imxrt_phy_boardinitialize(); i.MXRT ENET 驱动程序将在首次使用 PHY 之前调用此函数一次。
+
+endmenu # S32K3XX_ENET
+
+menu "FlexCAN0 配置"
+	depends on S32K3XX_FLEXCAN0
+
+config FLEXCAN0_BITRATE
+	int "CAN 比特率"
+	depends on !NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN0_SAMPLEP
+	int "CAN 采样点"
+	depends on !NET_CAN_CANFD
+	default 80
+
+config FLEXCAN0_ARBI_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN0_ARBI_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 80
+
+config FLEXCAN0_DATA_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 4000000
+
+config FLEXCAN0_DATA_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 90
+
+endmenu # FlexCAN0 配置
+
+menu "FlexCAN1 配置"
+	depends on S32K3XX_FLEXCAN1
+
+config FLEXCAN1_BITRATE
+	int "CAN 比特率"
+	depends on !NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN1_SAMPLEP
+	int "CAN 采样点"
+	depends on !NET_CAN_CANFD
+	default 80
+
+config FLEXCAN1_ARBI_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN1_ARBI_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 80
+
+config FLEXCAN1_DATA_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 4000000
+
+config FLEXCAN1_DATA_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 90
+
+endmenu # FlexCAN1 配置
+
+menu "FlexCAN2 配置"
+	depends on S32K3XX_FLEXCAN2
+
+config FLEXCAN2_BITRATE
+	int "CAN 比特率"
+	depends on !NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN2_SAMPLEP
+	int "CAN 采样点"
+	depends on !NET_CAN_CANFD
+	default 80
+
+config FLEXCAN2_ARBI_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN2_ARBI_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 80
+
+config FLEXCAN2_DATA_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 4000000
+
+config FLEXCAN2_DATA_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 90
+
+endmenu # FlexCAN2 配置
+
+menu "FlexCAN3 配置"
+	depends on S32K3XX_FLEXCAN3
+
+config FLEXCAN3_BITRATE
+	int "CAN 比特率"
+	depends on !NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN3_SAMPLEP
+	int "CAN 采样点"
+	depends on !NET_CAN_CANFD
+	default 80
+
+config FLEXCAN3_ARBI_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN3_ARBI_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 80
+
+config FLEXCAN3_DATA_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 4000000
+
+config FLEXCAN3_DATA_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 90
+
+endmenu # FlexCAN3 配置
+
+menu "FlexCAN4 配置"
+	depends on S32K3XX_FLEXCAN4
+
+config FLEXCAN4_BITRATE
+	int "CAN 比特率"
+	depends on !NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN4_SAMPLEP
+	int "CAN 采样点"
+	depends on !NET_CAN_CANFD
+	default 80
+
+config FLEXCAN4_ARBI_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN4_ARBI_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 80
+
+config FLEXCAN4_DATA_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 4000000
+
+config FLEXCAN4_DATA_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 90
+
+endmenu # FlexCAN4 配置
+
+menu "FlexCAN5 配置"
+	depends on S32K3XX_FLEXCAN5
+
+config FLEXCAN5_BITRATE
+	int "CAN 比特率"
+	depends on !NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN5_SAMPLEP
+	int "CAN 采样点"
+	depends on !NET_CAN_CANFD
+	default 80
+
+config FLEXCAN5_ARBI_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN5_ARBI_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 80
+
+config FLEXCAN5_DATA_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 4000000
+
+config FLEXCAN5_DATA_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 90
+
+endmenu # FlexCAN5 配置
+
+menu "FlexCAN6 配置"
+	depends on S32K3XX_FLEXCAN6
+
+config FLEXCAN6_BITRATE
+	int "CAN 比特率"
+	depends on !NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN6_SAMPLEP
+	int "CAN 采样点"
+	depends on !NET_CAN_CANFD
+	default 80
+
+config FLEXCAN6_ARBI_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN6_ARBI_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 80
+
+config FLEXCAN6_DATA_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 4000000
+
+config FLEXCAN6_DATA_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 90
+
+endmenu # FlexCAN6 配置
+
+menu "FlexCAN7 配置"
+	depends on S32K3XX_FLEXCAN7
+
+config FLEXCAN7_BITRATE
+	int "CAN 比特率"
+	depends on !NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN7_SAMPLEP
+	int "CAN 采样点"
+	depends on !NET_CAN_CANFD
+	default 80
+
+config FLEXCAN7_ARBI_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 1000000
+
+config FLEXCAN7_ARBI_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 80
+
+config FLEXCAN7_DATA_BITRATE
+	int "CAN FD 仲裁阶段比特率"
+	depends on NET_CAN_CANFD
+	default 4000000
+
+config FLEXCAN7_DATA_SAMPLEP
+	int "CAN FD 仲裁阶段采样点"
+	depends on NET_CAN_CANFD
+	default 90
+
+endmenu # FlexCAN7 配置
+
+menu "QSPI 配置"
+	depends on S32K3XX_QSPI
+
+config S32K3XX_QSPI_INTERRUPTS
+	bool "QSPI 中断"
+	default n
+
+config S32K3XX_QSPI_DMA
+	bool "QSPI DMA"
+	default n
+
+endmenu # FlexCAN0 配置
+
+menu "FS26 配置"
+	depends on S32K3XX_FS26
+
+config FS26_SPI_FREQUENCY
+	int "FS26 Spi 频率"
+	default 100000
+
+endmenu
+
+
+menu "Progmem（数据闪存）配置"
+	depends on S32K3XX_PROGMEM
+
+config S32K3XX_PROGMEM_SIZE
+	int "Progmem 大小"
+	default 128
+	---help---
+		用作存储技术设备 (MTD) 的数据闪存数据存储器的大小。
+
+endmenu
+
+endif # ARCH_CHIP_S32K3XX

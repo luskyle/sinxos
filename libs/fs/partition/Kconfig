@@ -1,0 +1,46 @@
+
+if !DISABLE_MOUNTPOINT
+
+menu "分区表"
+
+config PTABLE_PARTITION
+	bool "PTABLE 支持"
+	default n
+
+config MBR_PARTITION
+	bool "MBR 支持"
+	default n
+
+config GPT_PARTITION
+	bool "GPT 支持"
+	default n
+
+config TXTABLE_PARTITION
+	bool "TXTABLE 支持"
+	default n
+
+if TXTABLE_PARTITION
+
+config TXTABLE_PARTITION_MAX_NUM
+	int "TXTABLE 分区数量上限"
+	default 16
+	---help---
+		包含一个名为“txtable”的伪分区
+
+config TXTABLE_DEFAULT_PARTITION
+	int "启用默认 txtable"
+	default 0
+	---help---
+		0：禁用
+		1：启用
+
+config TXTABLE_DEFAULT_PARTITION_PATH
+	string "设备上默认 txtable 的路径"
+	default "/etc/txtable.txt"
+	depends on TXTABLE_DEFAULT_PARTITION != 0
+
+endif
+
+endmenu
+
+endif

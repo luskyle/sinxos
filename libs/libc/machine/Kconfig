@@ -1,0 +1,583 @@
+menu "machine"
+
+config LIBC_ARCH_ATOMIC
+	bool "arch_atomic"
+	default n
+	---help---
+		如果选择了此配置并且包含了 `<kernel/atomic.h>`，则会链接 `arch_atomic.c` 而不是使用内置的原子函数。
+
+config ARCH_LOWPUTC
+	bool "低级别控制台输出"
+	default y
+	---help---
+		架构支持低级别的、启动时的控制台输出。
+
+config ARCH_ROMGETC
+	bool "支持 ROM 字符串访问"
+	default n
+	---help---
+		在哈佛架构中，数据访问和指令访问发生在不同的总线上，可能是同时发生的。所有数据访问都在数据总线上进行，除非使用特殊的机器指令从指令地址空间读取数据。此外，在典型的微控制器（MCU）中，可用的 SRAM 数据存储器比非易失性的 FLASH 指令存储器小得多。因此，如果应用程序需要许多常量字符串，唯一实际的解决方案可能是将这些常量字符串存储在 FLASH 存储器中，而这些存储器只能使用特定于架构的机器指令访问。
+
+		如果定义了 `ARCH_ROMGETC`，那么架构逻辑必须导出 `up_romgetc()` 函数。`up_romgetc()` 将简单地从指令空间读取一个字节的数据。
+		
+		如果选择了 `ARCH_ROMGETC`，某些 C 标准 I/O 函数会受到影响：（1）`printf`、`fprintf`、`sprintf` 等中的所有格式字符串都被假定位于 FLASH 中（`%s` 的字符串参数仍然假定位于 SRAM 中）。以及（2）`puts` 和 `fputs` 的字符串参数被假定位于 FLASH 中。显然，这些假设可能需要根据您环境的特定需求进行修改。对于这个问题，没有一种“一刀切”的解决方案。
+
+# Default settings for C library functions that may be replaced with
+# architecture-specific versions.
+
+config LIBC_ARCH_MEMCHR
+	bool
+	default n
+
+config LIBC_ARCH_MEMCPY
+	bool
+	default n
+
+config LIBC_ARCH_MEMCMP
+	bool
+	default n
+
+config LIBC_ARCH_MEMMOVE
+	bool
+	default n
+
+config LIBC_ARCH_MEMSET
+	bool
+	default n
+
+config LIBC_ARCH_STRCHR
+	bool
+	default n
+
+config LIBC_ARCH_STRCHRNUL
+	bool
+	default n
+
+config LIBC_ARCH_STRCMP
+	bool
+	default n
+
+config LIBC_ARCH_STRNCMP
+	bool
+	default n
+
+config LIBC_ARCH_STRCPY
+	bool
+	default n
+
+config LIBC_ARCH_STRLCAT
+	bool
+	default n
+
+config LIBC_ARCH_STRLCPY
+	bool
+	default n
+
+config LIBC_ARCH_STRNCPY
+	bool
+	default n
+
+config LIBC_ARCH_STRLEN
+	bool
+	default n
+
+config LIBC_ARCH_STRNLEN
+	bool
+	default n
+
+config LIBC_ARCH_STRRCHR
+	bool
+	default n
+
+config LIBC_ARCH_STRCAT
+	bool
+	default n
+
+config LIBC_ARCH_STRNCAT
+	bool
+	default n
+
+config LIBC_ARCH_STRCASECMP
+	bool
+	default n
+
+config LIBC_ARCH_STRNCASECMP
+	bool
+	default n
+
+config LIBC_ARCH_STPCPY
+	bool
+	default n
+
+config LIBC_ARCH_STPNCPY
+	bool
+	default n
+
+config LIBC_ARCH_ELF
+	bool
+	default n
+
+config LIBC_ARCH_ELF_64BIT
+	bool
+	default n
+	depends on LIBC_ARCH_ELF
+
+config LIBC_PREVENT_STRING
+	bool
+	default n
+	select LIBC_PREVENT_STRING_KERNEL
+	select LIBC_PREVENT_STRING_USER
+
+config LIBC_PREVENT_STRING_KERNEL
+	bool
+	default n
+	select LIBC_PREVENT_MEMCHR_KERNEL
+	select LIBC_PREVENT_MEMCMP_KERNEL
+	select LIBC_PREVENT_MEMCPY_KERNEL
+	select LIBC_PREVENT_MEMMOVE_KERNEL
+	select LIBC_PREVENT_MEMSET_KERNEL
+	select LIBC_PREVENT_STRCAT_KERNEL
+	select LIBC_PREVENT_STRCASECMP_KERNEL
+	select LIBC_PREVENT_STRCHR_KERNEL
+	select LIBC_PREVENT_STRCHRNUL_KERNEL
+	select LIBC_PREVENT_STRCMP_KERNEL
+	select LIBC_PREVENT_STRCPY_KERNEL
+	select LIBC_PREVENT_STRLCAT_KERNEL
+	select LIBC_PREVENT_STRLEN_KERNEL
+	select LIBC_PREVENT_STRLCPY_KERNEL
+	select LIBC_PREVENT_STRNCASECMP_KERNEL
+	select LIBC_PREVENT_STRNCAT_KERNEL
+	select LIBC_PREVENT_STRNLEN_KERNEL
+	select LIBC_PREVENT_STRNCMP_KERNEL
+	select LIBC_PREVENT_STRNCPY_KERNEL
+	select LIBC_PREVENT_STRRCHR_KERNEL
+
+config LIBC_PREVENT_STRING_USER
+	bool
+	default n
+	select LIBC_PREVENT_MEMCHR_USER
+	select LIBC_PREVENT_MEMCMP_USER
+	select LIBC_PREVENT_MEMCPY_USER
+	select LIBC_PREVENT_MEMMOVE_USER
+	select LIBC_PREVENT_MEMSET_USER
+	select LIBC_PREVENT_STRCAT_USER
+	select LIBC_PREVENT_STRCASECMP_USER
+	select LIBC_PREVENT_STRCHR_USER
+	select LIBC_PREVENT_STRCHRNUL_USER
+	select LIBC_PREVENT_STRCMP_USER
+	select LIBC_PREVENT_STRCPY_USER
+	select LIBC_PREVENT_STRLCAT_USER
+	select LIBC_PREVENT_STRLEN_USER
+	select LIBC_PREVENT_STRLCPY_USER
+	select LIBC_PREVENT_STRNCASECMP_USER
+	select LIBC_PREVENT_STRNCAT_USER
+	select LIBC_PREVENT_STRNLEN_USER
+	select LIBC_PREVENT_STRNCMP_USER
+	select LIBC_PREVENT_STRNCPY_USER
+	select LIBC_PREVENT_STRRCHR_USER
+
+config LIBC_PREVENT_MEMCHR
+	bool
+	default n
+	select LIBC_PREVENT_MEMCHR_KERNEL
+	select LIBC_PREVENT_MEMCHR_USER
+
+config LIBC_PREVENT_MEMCHR_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 libc memchr 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。
+		应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc memchr（例如访问某些驱动资源）时，但用户空间
+		禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_MEMCHR_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 libc memchr 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。
+		链接器可能会将 ROM 定义的 libc memchr 版本链接到用户空间。
+
+config LIBC_PREVENT_MEMCMP
+	bool
+	default n
+	select LIBC_PREVENT_MEMCMP_KERNEL
+	select LIBC_PREVENT_MEMCMP_USER
+
+config LIBC_PREVENT_MEMCMP_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 libc memcmp 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。
+		当需要内核使用 ROM 定义的 libc memcmp（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
+		在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_MEMCMP_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 libc memcmp 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的
+		libc memcmp 版本链接到用户空间。
+
+config LIBC_PREVENT_MEMCPY
+	bool
+	default n
+	select LIBC_PREVENT_MEMCPY_KERNEL
+	select LIBC_PREVENT_MEMCPY_USER
+
+config LIBC_PREVENT_MEMCPY_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 libc memcpy 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用
+		ROM 定义的 libc memcpy（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_MEMCPY_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 libc memcpy 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc memcpy 版本链接到用户空间。
+
+config LIBC_PREVENT_MEMMOVE
+	bool
+	default n
+	select LIBC_PREVENT_MEMMOVE_KERNEL
+	select LIBC_PREVENT_MEMMOVE_USER
+
+config LIBC_PREVENT_MEMMOVE_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 libc memmove 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc memmove（例如访问某些驱动资源）时，
+		但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_MEMMOVE_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 libc memmove 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc memmove 版本链接到用户空间。
+
+config LIBC_PREVENT_MEMSET
+	bool
+	default n
+	select LIBC_PREVENT_MEMSET_KERNEL
+	select LIBC_PREVENT_MEMSET_USER
+
+config LIBC_PREVENT_MEMSET_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 libc memset 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc memset（例如访问某些驱动资源）时，但用户空间禁止使用相同的
+		ROM 定义版本，此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_MEMSET_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 libc memset 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc memset 版本链接到用户空间。
+
+config LIBC_PREVENT_STRCAT
+	bool
+	default n
+	select LIBC_PREVENT_STRCAT_KERNEL
+	select LIBC_PREVENT_STRCAT_USER
+
+config LIBC_PREVENT_STRCAT_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 libc strcat 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc strcat
+		（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_STRCAT_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 libc strcat 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strcat 版本链接到用户空间。
+
+config LIBC_PREVENT_STRCASECMP
+	bool
+	default n
+	select LIBC_PREVENT_STRCASECMP_KERNEL
+	select LIBC_PREVENT_STRCASECMP_USER
+
+config LIBC_PREVENT_STRCASECMP_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 libc strcasecmp 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的
+		libc strcasecmp（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_STRCASECMP_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 libc strcasecmp 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strcasecmp 版本链接到用户空间。
+
+config LIBC_PREVENT_STRCHR
+	bool
+	default n
+	select LIBC_PREVENT_STRCHR_KERNEL
+	select LIBC_PREVENT_STRCHR_USER
+
+config LIBC_PREVENT_STRCHR_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 libc strchr 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc strchr（例如访问某些驱动资源）时，
+		但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_STRCHR_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 libc strchr 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strchr 版本链接到用户空间。
+
+config LIBC_PREVENT_STRCHRNUL
+	bool
+	default n
+	select LIBC_PREVENT_STRCHRNUL_KERNEL
+	select LIBC_PREVENT_STRCHRNUL_USER
+
+config LIBC_PREVENT_STRCHRNUL_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 libc strchrnul 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc strchrnul（例如访问某些驱动资源）时，
+		但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_STRCHRNUL_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 libc strchrnul 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strchrnul 版本链接到用户空间。
+
+config LIBC_PREVENT_STRCMP
+	bool
+	default n
+	select LIBC_PREVENT_STRCMP_KERNEL
+	select LIBC_PREVENT_STRCMP_USER
+
+config LIBC_PREVENT_STRCMP_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 libc strcmp 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc strcmp（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
+		此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_STRCMP_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 libc strcmp 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strcmp 版本链接到用户空间。
+
+config LIBC_PREVENT_STRCPY
+	bool
+	default n
+	select LIBC_PREVENT_STRCPY_KERNEL
+	select LIBC_PREVENT_STRCPY_USER
+
+config LIBC_PREVENT_STRCPY_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 libc strcpy 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc strcpy（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
+		此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_STRCPY_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 libc strcpy 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strcpy 版本链接到用户空间。
+
+config LIBC_PREVENT_STRLCAT
+	bool
+	default n
+	select LIBC_PREVENT_STRLCAT_KERNEL
+	select LIBC_PREVENT_STRLCAT_USER
+
+config LIBC_PREVENT_STRLCAT_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 `libc strlcat` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strlcat`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
+		此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_STRLCAT_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 `libc strlcat` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strlcat` 版本链接到用户空间。
+
+config LIBC_PREVENT_STRLEN
+	bool
+	default n
+	select LIBC_PREVENT_STRLEN_KERNEL
+	select LIBC_PREVENT_STRLEN_USER
+
+config LIBC_PREVENT_STRLEN_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 `libc strlen` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strlen`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
+		此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_STRLEN_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 `libc strlen` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strlen` 版本链接到用户空间。
+
+config LIBC_PREVENT_STRLCPY
+	bool
+	default n
+	select LIBC_PREVENT_STRLCPY_KERNEL
+	select LIBC_PREVENT_STRLCPY_USER
+
+config LIBC_PREVENT_STRLCPY_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 `libc strlcpy` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strlcpy`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
+		此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_STRLCPY_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 `libc strlcpy` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strlcpy` 版本链接到用户空间。
+
+config LIBC_PREVENT_STRNCASECMP
+	bool
+	default n
+	select LIBC_PREVENT_STRNCASECMP_KERNEL
+	select LIBC_PREVENT_STRNCASECMP_USER
+
+config LIBC_PREVENT_STRNCASECMP_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 `libc strncasecmp` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strncasecmp`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
+		此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_STRNCASECMP_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 `libc strncasecmp` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strncasecmp` 版本链接到用户空间。
+
+config LIBC_PREVENT_STRNCAT
+	bool
+	default n
+	select LIBC_PREVENT_STRNCAT_KERNEL
+	select LIBC_PREVENT_STRNCAT_USER
+
+config LIBC_PREVENT_STRNCAT_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 `libc strncat` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strncat`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
+		在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_STRNCAT_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 `libc strncat` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strncat` 版本链接到用户空间。
+
+config LIBC_PREVENT_STRNLEN
+	bool
+	default n
+	select LIBC_PREVENT_STRNLEN_KERNEL
+	select LIBC_PREVENT_STRNLEN_USER
+
+config LIBC_PREVENT_STRNLEN_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 `libc strnlen` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strnlen`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
+		在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_STRNLEN_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 `libc strnlen` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strnlen` 版本链接到用户空间。
+
+
+config LIBC_PREVENT_STRNCMP
+	bool
+	default n
+	select LIBC_PREVENT_STRNCMP_KERNEL
+	select LIBC_PREVENT_STRNCMP_USER
+
+config LIBC_PREVENT_STRNCMP_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 `libc strncmp` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
+		在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+
+config LIBC_PREVENT_STRNCMP_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 `libc strncmp` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strncmp` 版本链接到用户空间。
+
+config LIBC_PREVENT_STRNCPY
+	bool
+	default n
+	select LIBC_PREVENT_STRNCPY_KERNEL
+	select LIBC_PREVENT_STRNCPY_USER
+
+config LIBC_PREVENT_STRNCPY_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 `libc strncpy` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strncpy`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
+		在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_STRNCPY_USER
+	bool
+	default n
+	---help---
+		阻止在用户空间中构建和链接任何 `libc strncpy` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strncpy` 版本链接到用户空间。
+
+config LIBC_PREVENT_STRRCHR
+	bool
+	default n
+	select LIBC_PREVENT_STRRCHR_KERNEL
+	select LIBC_PREVENT_STRRCHR_USER
+
+config LIBC_PREVENT_STRRCHR_KERNEL
+	bool
+	default n
+	---help---
+		阻止在内核中构建和链接任何 `libc strrchr` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strrchr`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
+		在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+
+config LIBC_PREVENT_STRRCHR_USER
+	bool
+	default n
+	---help---
+	阻止在用户空间中构建和链接任何 `libc strrchr` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strrchr` 版本链接到用户空间。
+
+# One or more the of above may be selected by architecture specific logic
+
+if ARCH_ARM
+source "libs/libc/machine/arm/Kconfig"
+endif
+if ARCH_ARM64
+source "libs/libc/machine/arm64/Kconfig"
+endif
+if ARCH_X86
+source "libs/libc/machine/x86/Kconfig"
+endif
+if ARCH_X86_64
+source "libs/libc/machine/x86_64/Kconfig"
+endif
+if ARCH_XTENSA
+source "libs/libc/machine/xtensa/Kconfig"
+endif
+
+endmenu # Architecture-Specific Support

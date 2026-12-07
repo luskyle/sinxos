@@ -1,0 +1,2781 @@
+comment "STM32F0/L0/G0 配置选项"
+
+choice
+	prompt "选择 ST STM32F0/L0/G0 芯片"
+	default ARCH_CHIP_STM32F051R8 if ARCH_CHIP_STM32F0
+	default ARCH_CHIP_STM32L073RZ if ARCH_CHIP_STM32L0
+	default ARCH_CHIP_STM32G071RB if ARCH_CHIP_STM32G0
+	depends on ARCH_CHIP_STM32F0 || ARCH_CHIP_STM32L0 || ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32F030C6
+	bool "STM32F030C6"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_VALUELINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F030C8
+	bool "STM32F030C8"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_VALUELINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F030CC
+	bool "STM32F030CC"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_VALUELINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F030F4
+	bool "STM32F030F4"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_VALUELINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F030K6
+	bool "STM32F030K6"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_VALUELINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F030R8
+	bool "STM32F030R8"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_VALUELINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F030RC
+	bool "STM32F030RC"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_VALUELINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F031C4
+	bool "STM32F031C4"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F031C6
+	bool "STM32F031C6"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F031E6
+	bool "STM32F031E6"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F031F4
+	bool "STM32F031F4"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F031F6
+	bool "STM32F031F6"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F031G4
+	bool "STM32F031G4"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F031G6
+	bool "STM32F031G6"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F031K4
+	bool "STM32F031K4"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F031K6
+	bool "STM32F031K6"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F038C6
+	bool "STM32F038C6"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F038E6
+	bool "STM32F038E6"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F038F6
+	bool "STM32F038F6"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F038G6
+	bool "STM32F038G6"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F038K6
+	bool "STM32F038K6"
+	select STM32F0L0G0_STM32F03X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F042C4
+	bool "STM32F042C4"
+	select STM32F0L0G0_STM32F04X
+	select STM32F0L0G0_USBLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F042C6
+	bool "STM32F042C6"
+	select STM32F0L0G0_STM32F04X
+	select STM32F0L0G0_USBLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F042F4
+	bool "STM32F042F4"
+	select STM32F0L0G0_STM32F04X
+	select STM32F0L0G0_USBLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F042F6
+	bool "STM32F042F6"
+	select STM32F0L0G0_STM32F04X
+	select STM32F0L0G0_USBLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F042G4
+	bool "STM32F042G4"
+	select STM32F0L0G0_STM32F04X
+	select STM32F0L0G0_USBLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F042G6
+	bool "STM32F042G6"
+	select STM32F0L0G0_STM32F04X
+	select STM32F0L0G0_USBLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F042K4
+	bool "STM32F042K4"
+	select STM32F0L0G0_STM32F04X
+	select STM32F0L0G0_USBLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F042K6
+	bool "STM32F042K6"
+	select STM32F0L0G0_STM32F04X
+	select STM32F0L0G0_USBLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F042T6
+	bool "STM32F042T6"
+	select STM32F0L0G0_STM32F04X
+	select STM32F0L0G0_USBLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F048C6
+	bool "STM32F048C6"
+	select STM32F0L0G0_STM32F04X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F048G6
+	bool "STM32F048G6"
+	select STM32F0L0G0_STM32F04X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F048T6
+	bool "STM32F048T6"
+	select STM32F0L0G0_STM32F04X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F051C4
+	bool "STM32F051C4"
+	select STM32F0L0G0_STM32F05X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F051C6
+	bool "STM32F051C6"
+	select STM32F0L0G0_STM32F05X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F051C8
+	bool "STM32F051C8"
+	select STM32F0L0G0_STM32F05X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F051K4
+	bool "STM32F051K4"
+	select STM32F0L0G0_STM32F05X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F051K6
+	bool "STM32F051K6"
+	select STM32F0L0G0_STM32F05X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F051K8
+	bool "STM32F051K8"
+	select STM32F0L0G0_STM32F05X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F051R4
+	bool "STM32F051R4"
+	select STM32F0L0G0_STM32F05X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F051R6
+	bool "STM32F051R6"
+	select STM32F0L0G0_STM32F05X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F051R8
+	bool "STM32F051R8"
+	select STM32F0L0G0_STM32F05X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F051T8
+	bool "STM32F051T8"
+	select STM32F0L0G0_STM32F05X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F058C8
+	bool "STM32F058C8"
+	select STM32F0L0G0_STM32F05X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F058R8
+	bool "STM32F058R8"
+	select STM32F0L0G0_STM32F05X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F058T8
+	bool "STM32F058T8"
+	select STM32F0L0G0_STM32F05X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F070C6
+	bool "STM32F070C6"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_VALUELINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F070CB
+	bool "STM32F070CB"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_VALUELINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F070F6
+	bool "STM32F070F6"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_VALUELINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F070RB
+	bool "STM32F070RB"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_VALUELINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F071C8
+	bool "STM32F071C8"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F071CB
+	bool "STM32F071CB"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F071RB
+	bool "STM32F071RB"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F071V8
+	bool "STM32F071V8"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F071VB
+	bool "STM32F071VB"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F072C8
+	bool "STM32F072C8"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_USBLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F072CB
+	bool "STM32F072CB"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_USBLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F072R8
+	bool "STM32F072R8"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_USBLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F072RB
+	bool "STM32F072RB"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_USBLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F072V8
+	bool "STM32F072V8"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_USBLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F072VB
+	bool "STM32F072VB"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_USBLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F078CB
+	bool "STM32F078CB"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F078RB
+	bool "STM32F078RB"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F078VB
+	bool "STM32F078VB"
+	select STM32F0L0G0_STM32F07X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F091CB
+	bool "STM32F091CB"
+	select STM32F0L0G0_STM32F09X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F091CC
+	bool "STM32F091CC"
+	select STM32F0L0G0_STM32F09X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F091RB
+	bool "STM32F091RB"
+	select STM32F0L0G0_STM32F09X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F091RC
+	bool "STM32F091RC"
+	select STM32F0L0G0_STM32F09X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F091VB
+	bool "STM32F091VB"
+	select STM32F0L0G0_STM32F09X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F091VC
+	bool "STM32F091VC"
+	select STM32F0L0G0_STM32F09X
+	select STM32F0L0G0_ACCESSLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F098CC
+	bool "STM32F098CC"
+	select STM32F0L0G0_STM32F09X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F098RC
+	bool "STM32F098RC"
+	select STM32F0L0G0_STM32F09X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32F098VC
+	bool "STM32F098VC"
+	select STM32F0L0G0_STM32F09X
+	select STM32F0L0G0_LOWVOLTLINE
+	depends on ARCH_CHIP_STM32F0
+
+config ARCH_CHIP_STM32G070CB
+	bool "STM32G070CB"
+	select STM32F0L0G0_STM32G0
+	depends on ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32G070KB
+	bool "STM32G070KB"
+	select STM32F0L0G0_STM32G0
+	depends on ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32G070RB
+	bool "STM32G070RB"
+	select STM32F0L0G0_STM32G0
+	depends on ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32G071EB
+	bool "STM32G071EB"
+	select STM32F0L0G0_STM32G0
+	depends on ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32G071G8
+	bool "STM32G071G8"
+	select STM32F0L0G0_STM32G0
+	depends on ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32G071GB
+	bool "STM32G071GB"
+	select STM32F0L0G0_STM32G0
+	depends on ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32G071G8XN
+	bool "STM32G071G8XN"
+	select STM32F0L0G0_STM32G0
+	depends on ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32G071GBXN
+	bool "STM32G071GBXN"
+	select STM32F0L0G0_STM32G0
+	depends on ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32G071K8
+	bool "STM32G071K8"
+	select STM32F0L0G0_STM32G0
+	depends on ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32G071KB
+	bool "STM32G071KB"
+	select STM32F0L0G0_STM32G0
+	depends on ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32G071K8XN
+	bool "STM32G071K8XN"
+	select STM32F0L0G0_STM32G0
+	depends on ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32G071KBXN
+	bool "STM32G071KBXN"
+	select STM32F0L0G0_STM32G0
+	depends on ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32G071C8
+	bool "STM32G071C8"
+	select STM32F0L0G0_STM32G0
+	depends on ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32G071CB
+	bool "STM32G071CB"
+	select STM32F0L0G0_STM32G0
+	depends on ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32G071R8
+	bool "STM32G071R8"
+	select STM32F0L0G0_STM32G0
+	depends on ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32G071RB
+	bool "STM32G071RB"
+	select STM32F0L0G0_STM32G0
+	depends on ARCH_CHIP_STM32G0
+
+config ARCH_CHIP_STM32L053C8
+	bool "STM32L053C8"
+	select ARCH_CHIP_STM32L053XX
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L053R8
+	bool "STM32L053R8"
+	select ARCH_CHIP_STM32L053XX
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L071K8
+	bool "STM32L071K8"
+	select ARCH_CHIP_STM32L071XX
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L071KB
+	bool "STM32L071KB"
+	select ARCH_CHIP_STM32L071XX
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L071KZ
+	bool "STM32L071KZ"
+	select ARCH_CHIP_STM32L071XX
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L071C8
+	bool "STM32L071C8"
+	select ARCH_CHIP_STM32L071XX
+	select STM32F0L0G0_HAVE_USART5
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_I2C3
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L071CB
+	bool "STM32L071CB"
+	select ARCH_CHIP_STM32L071XX
+	select STM32F0L0G0_HAVE_USART5
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_I2C3
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L071CZ
+	bool "STM32L071CZ"
+	select ARCH_CHIP_STM32L071XX
+	select STM32F0L0G0_HAVE_USART5
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_I2C3
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L071V8
+	bool "STM32L071V8"
+	select ARCH_CHIP_STM32L071XX
+	select STM32F0L0G0_HAVE_USART5
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_I2C3
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L071VB
+	bool "STM32L071VB"
+	select ARCH_CHIP_STM32L071XX
+	select STM32F0L0G0_HAVE_USART5
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_I2C3
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L071VZ
+	bool "STM32L071VZ"
+	select ARCH_CHIP_STM32L071XX
+	select STM32F0L0G0_HAVE_USART5
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_I2C3
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L071RB
+	bool "STM32L071RB"
+	select ARCH_CHIP_STM32L071XX
+	select STM32F0L0G0_HAVE_USART5
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_I2C3
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L071RZ
+	bool "STM32L071RZ"
+	select ARCH_CHIP_STM32L071XX
+	select STM32F0L0G0_HAVE_USART5
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_I2C3
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L072V8
+	bool "STM32L072V8"
+	select ARCH_CHIP_STM32L072XX
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_I2C3
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L072VB
+	bool "STM32L072VB"
+	select ARCH_CHIP_STM32L072XX
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_I2C3
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L072VZ
+	bool "STM32L072VZ"
+	select ARCH_CHIP_STM32L072XX
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_I2C3
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L072KB
+	bool "STM32L072KB"
+	select ARCH_CHIP_STM32L072XX
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L072KZ
+	bool "STM32L072KZ"
+	select ARCH_CHIP_STM32L072XX
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L072CB
+	bool "STM32L072CB"
+	select ARCH_CHIP_STM32L072XX
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_I2C3
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L072CZ
+	bool "STM32L072CZ"
+	select ARCH_CHIP_STM32L072XX
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_I2C3
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L072RB
+	bool "STM32L072RB"
+	select ARCH_CHIP_STM32L072XX
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_I2C3
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L072RZ
+	bool "STM32L072RZ"
+	select ARCH_CHIP_STM32L072XX
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_I2C3
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L073V8
+	bool "STM32L073V8"
+	select ARCH_CHIP_STM32L073XX
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L073VB
+	bool "STM32L073VB"
+	select ARCH_CHIP_STM32L073XX
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L073VZ
+	bool "STM32L073VZ"
+	select ARCH_CHIP_STM32L073XX
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L073CB
+	bool "STM32L073CB"
+	select ARCH_CHIP_STM32L073XX
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L073CZ
+	bool "STM32L073CZ"
+	select ARCH_CHIP_STM32L073XX
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L073RB
+	bool "STM32L073RB"
+	select ARCH_CHIP_STM32L073XX
+	depends on ARCH_CHIP_STM32L0
+
+config ARCH_CHIP_STM32L073RZ
+	bool "STM32L073RZ"
+	select ARCH_CHIP_STM32L073XX
+	depends on ARCH_CHIP_STM32L0
+
+endchoice # ST STM32F0/L0 芯片选择
+
+choice
+	prompt "覆盖 Flash 大小设计符"
+	default STM32F0L0G0_FLASH_CONFIG_DEFAULT
+	depends on ARCH_CHIP_STM32
+	---help---
+		STM32F 系列部件编号（不包括封装类型）以数字或字母结尾
+		表示 FLASH 大小。
+
+			设计符  大小（KiB）
+				4    16
+				6    32
+				8    64
+				B    128
+				C    256
+				D    384
+				E    512
+				F    768
+				G    1024
+				I    2048
+
+		此配置选项默认使用基于该设计符的配置
+		如果 STM32 芯片选择中没有最后一个字符设计符，则使用默认的较小尺寸。
+
+		示例：
+			如果选择 STM32F407VE，Flash 配置将为 'E'，如果将来发布了
+			具有 2048 KiB Flash 的部件变体，可以在此处选择 'I' 设计符。
+
+			如果选择 STM32F42xxx 或系列部件，默认 Flash 配置将为 'G'
+			并且可以在此处设置为 'I' 以选择更大的 FLASH 部件。
+
+config STM32F0L0G0_FLASH_CONFIG_DEFAULT
+	bool "默认"
+
+config STM32F0L0G0_FLASH_CONFIG_4
+	bool "4 16KiB"
+
+config STM32F0L0G0_FLASH_CONFIG_6
+	bool "6 32KiB"
+
+config STM32F0L0G0_FLASH_CONFIG_8
+	bool "8 64KiB"
+
+config STM32F0L0G0_FLASH_CONFIG_B
+	bool "B 128KiB"
+
+config STM32F0L0G0_FLASH_CONFIG_C
+	bool "C 256KiB"
+
+config STM32F0L0G0_FLASH_CONFIG_D
+	bool "D 384KiB"
+
+config STM32F0L0G0_FLASH_CONFIG_E
+	bool "E 512KiB"
+
+config STM32F0L0G0_FLASH_CONFIG_F
+	bool "F 768KiB"
+
+config STM32F0L0G0_FLASH_CONFIG_G
+	bool "G 1024KiB"
+
+config STM32F0L0G0_FLASH_CONFIG_I
+	bool "I 2048KiB"
+
+endchoice
+
+config STM32F0L0G0_STM32F0
+	bool
+	default n
+	select STM32F0L0G0_HAVE_USART3
+	select STM32F0L0G0_HAVE_USART4
+	select STM32F0L0G0_HAVE_TIM1
+	select STM32F0L0G0_HAVE_TIM2
+	select STM32F0L0G0_HAVE_TIM3
+	select STM32F0L0G0_HAVE_TIM6
+	select STM32F0L0G0_HAVE_TIM7
+	select STM32F0L0G0_HAVE_TIM14
+	select STM32F0L0G0_HAVE_TIM15
+	select STM32F0L0G0_HAVE_TIM16
+	select STM32F0L0G0_HAVE_TIM17
+	select STM32F0L0G0_HAVE_ADC1_DMA
+	select STM32F0L0G0_HAVE_IP_USART_V1
+	select STM32F0L0G0_HAVE_IP_EXTI_V1
+
+config STM32F0L0G0_STM32G0
+	bool
+	default n
+	select STM32F0L0G0_HAVE_USART3
+	select STM32F0L0G0_HAVE_USART4
+	select STM32F0L0G0_HAVE_DMAMUX
+	select STM32F0L0G0_HAVE_IP_USART_V2
+	select STM32F0L0G0_HAVE_IP_EXTI_V2
+	select STM32F0L0G0_HAVE_TIM1
+	select STM32F0L0G0_HAVE_TIM3
+	select STM32F0L0G0_HAVE_TIM6
+	select STM32F0L0G0_HAVE_TIM7
+	select STM32F0L0G0_HAVE_TIM14
+	select STM32F0L0G0_HAVE_TIM15
+	select STM32F0L0G0_HAVE_TIM16
+	select STM32F0L0G0_HAVE_TIM17
+	select STM32F0L0G0_HAVE_I2C2
+
+config STM32F0L0G0_STM32L0
+	bool
+	default n
+	select STM32F0L0G0_ENERGYLITE
+	select STM32F0L0G0_HAVE_VREFINT
+	select STM32F0L0G0_HAVE_ADC1_DMA
+	select STM32F0L0G0_HAVE_IP_USART_V1
+	select STM32F0L0G0_HAVE_IP_EXTI_V1
+
+config STM32F0L0G0_STM32F03X
+	bool
+	default n
+	select STM32F0L0G0_STM32F0
+
+config STM32F0L0G0_STM32F04X
+	bool
+	default n
+	select STM32F0L0G0_STM32F0
+
+config STM32F0L0G0_STM32F05X
+	bool
+	default n
+	select STM32F0L0G0_STM32F0
+
+config STM32F0L0G0_STM32F07X
+	bool
+	default n
+	select STM32F0L0G0_STM32F0
+
+config STM32F0L0G0_STM32F09X
+	bool
+	default n
+	select STM32F0L0G0_STM32F0
+	select STM32F0L0G0_HAVE_HSI48
+	select STM32F0L0G0_HAVE_DMA2
+
+config STM32F0L0G0_VALUELINE
+	bool
+	default n
+	select STM32F0L0G0_HAVE_USART5
+	select STM32F0L0G0_HAVE_SPI2
+
+config STM32F0L0G0_ACCESSLINE
+	bool
+	default n
+	select STM32F0L0G0_HAVE_USART5
+	select STM32F0L0G0_HAVE_CAN1
+	select STM32F0L0G0_HAVE_SPI2
+
+config STM32F0L0G0_LOWVOLTLINE
+	bool
+	default n
+	select STM32F0L0G0_HAVE_USART5
+	select STM32F0L0G0_HAVE_CAN1
+	select STM32F0L0G0_HAVE_SPI2
+
+config STM32F0L0G0_USBLINE
+	bool
+	default n
+	select STM32F0L0G0_HAVE_HSI48
+	select STM32F0L0G0_HAVE_CAN1
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_USBDEV
+
+config STM32F0L0G0_ENERGYLITE
+	bool
+	default n
+
+config ARCH_CHIP_STM32L053XX
+	bool
+	select STM32F0L0G0_STM32L0
+
+config ARCH_CHIP_STM32L071XX
+	bool
+	select STM32F0L0G0_STM32L0
+	select STM32F0L0G0_HAVE_RNG
+	select STM32F0L0G0_HAVE_HSI48
+	select STM32F0L0G0_HAVE_USART4
+
+config ARCH_CHIP_STM32L072XX
+	bool
+	select STM32F0L0G0_STM32L0
+	select STM32F0L0G0_HAVE_RNG
+	select STM32F0L0G0_HAVE_HSI48
+	select STM32F0L0G0_HAVE_USART4
+	select STM32F0L0G0_HAVE_USART5
+	select STM32F0L0G0_HAVE_I2C2
+	select STM32F0L0G0_HAVE_USBDEV
+
+config ARCH_CHIP_STM32L073XX
+	bool
+	select STM32F0L0G0_STM32L0
+	select STM32F0L0G0_HAVE_RNG
+	select STM32F0L0G0_HAVE_HSI48
+	select STM32F0L0G0_HAVE_USART4
+	select STM32F0L0G0_HAVE_USART5
+	select STM32F0L0G0_HAVE_SPI2
+	select STM32F0L0G0_HAVE_I2C2
+	select STM32F0L0G0_HAVE_I2C3
+	select STM32F0L0G0_HAVE_USBDEV
+
+config STM32F0L0G0_DFU
+	bool "DFU 引导加载程序"
+	default n
+	depends on !STM32F0L0G0_VALUELINE
+	---help---
+		配置和定位代码以用于 STMicro DFU 引导加载程序。不要
+		选择此选项，如果您将使用 JTAG/SWM 加载代码。
+
+choice
+	prompt "SysTick 时钟源"
+	default STM32F0L0G0_SYSTICK_CORECLK
+
+config STM32F0L0G0_SYSTICK_CORECLK
+	bool "Cortex-M0 核心时钟"
+
+config STM32F0L0G0_SYSTICK_CORECLK_DIV16
+	bool "Cortex-M0 核心时钟除以 16"
+
+endchoice
+
+config ARCH_BOARD_STM32F0G0L0_CUSTOM_CLOCKCONFIG
+	bool "自定义时钟配置"
+	default n
+	---help---
+		启用特殊的、特定于板的 STM32 时钟配置。
+
+config STM32F0G0L0_USE_LEGACY_PINMAP
+	bool "使用包含 GPIO_SPEED_xxx 的旧版引脚映射。"
+	default y
+	---help---
+		过去，引脚映射文件包含 GPIO_SPEED_xxxMhz。这些速度
+		设置应来自 board.h，因为它描述了 SoC 到板的布线。速度实际上是
+		速率控制，因此与布局相关，只能在 board.h 中正确设置。
+
+		提供 STM32F0G0L0_USE_LEGACY_PINMAP，以允许懒惰迁移到
+		使用没有速度的引脚映射。完成此工作的工具可以通过运行 tools/stm32_pinmap_tool.py 来帮助。该工具将获取 board.h
+		文件和旧版引脚映射，并输出需要对 board.h 文件进行的更改。
+
+		最终，STM32F0G0L0_USE_LEGACY_PINMAP 将被弃用，并且旧版引脚映射将从 ltdos 中删除。添加的任何新板都应设置
+		STM32F0G0L0_USE_LEGACY_PINMAP=n 并在 board.h 中完全定义引脚。
+
+menu "STM32 外设支持"
+
+# 这些“隐藏”设置确定所选 MCU 是否可用外设选项
+
+config STM32F0L0G0_HAVE_AES
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_VREFINT
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_CCM
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_HSI48
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_LCD
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_USBDEV
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_FSMC
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_USART3
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_USART4
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_USART5
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_USART6
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_USART7
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_USART8
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_TIM1
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_TIM2
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_TIM3
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_TIM6
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_TIM7
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_TIM14
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_TIM15
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_TIM16
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_TIM17
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_TSC
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_ADC1_DMA
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_CEC
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_CAN1
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_COMP1
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_COMP2
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_DAC1
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_DMAMUX
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_DMA2
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_RNG
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_I2C2
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_I2C3
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_SPI2
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_SPI3
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_SAIPLL
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_SDIO
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_I2SPLL
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_OPAMP1
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_OPAMP2
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_OPAMP3
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_OPAMP4
+	bool
+	default n
+
+# 这些是 STM32 外设 IP 模块
+
+config STM32F0L0G0_HAVE_IP_USART_V1
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_IP_USART_V2
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_IP_EXTI_V1
+	bool
+	default n
+
+config STM32F0L0G0_HAVE_IP_EXTI_V2
+	bool
+	default n
+
+# 这些是外设选择
+
+config STM32F0L0G0_ADC1
+	bool "ADC1"
+	default n
+	depends on EXPERIMENTAL
+	select STM32F0L0G0_ADC
+
+config STM32F0L0G0_COMP1
+	bool "COMP1"
+	default n
+	depends on STM32F0L0G0_HAVE_COMP1
+
+config STM32F0L0G0_COMP2
+	bool "COMP2"
+	default n
+	depends on STM32F0L0G0_HAVE_COMP2
+
+config STM32F0L0G0_BKP
+	bool "BKP"
+	default n
+
+config STM32F0L0G0_BKPSRAM
+	bool "启用 BKP RAM 域"
+	default n
+
+config STM32F0L0G0_CAN1
+	bool "CAN1"
+	default n
+	select CAN
+	select STM32F0L0G0_CAN
+	depends on STM32F0L0G0_HAVE_CAN1
+
+config STM32F0L0G0_AES
+	bool "128 位 AES"
+	default n
+	depends on STM32F0L0G0_HAVE_AES
+	select CRYPTO_AES192_DISABLE if CRYPTO_ALGTEST
+	select CRYPTO_AES256_DISABLE if CRYPTO_ALGTEST
+
+config STM32F0L0G0_VREFINT
+	bool "启用 VREFINT"
+	default n
+	depends on STM32F0L0G0_HAVE_VREFINT
+
+config STM32F0L0G0_CEC
+	bool "CEC"
+	default n
+	depends on STM32F0L0G0_HAVE_CEC
+
+config STM32F0L0G0_CRC
+	bool "CRC"
+	default n
+
+config STM32F0L0G0_CRYP
+	bool "CRYP"
+	default n
+	depends on STM32F0L0G0_HAVE_HASH
+
+config STM32F0L0G0_DMA1
+	bool "DMA1"
+	default n
+	select ARCH_DMA
+	select STM32F0L0G0_DMA
+
+config STM32F0L0G0_DMA2
+	bool "DMA2"
+	default n
+	depends on STM32F0L0G0_HAVE_DMA2
+	select ARCH_DMA
+	select STM32F0L0G0_DMA
+
+config STM32F0L0G0_DAC1
+	bool "DAC1"
+	default n
+	depends on STM32F0L0G0_HAVE_DAC1
+	select STM32F0L0G0_DAC
+
+config STM32F0L0G0_FSMC
+	bool "FSMC"
+	default n
+	depends on STM32F0L0G0_HAVE_FSMC
+
+config STM32F0L0G0_HASH
+	bool "HASH"
+	default n
+	depends on STM32F0L0G0_HAVE_HASH
+
+config STM32F0L0G0_I2C1
+	bool "I2C1"
+	default n
+	select STM32F0L0G0_I2C
+
+config STM32F0L0G0_I2C2
+	bool "I2C2"
+	default n
+	depends on STM32F0L0G0_HAVE_I2C2
+	select STM32F0L0G0_I2C
+
+config STM32F0L0G0_I2C3
+	bool "I2C3"
+	default n
+	depends on STM32F0L0G0_HAVE_I2C3
+	select STM32F0L0G0_I2C
+
+config STM32F0L0G0_PWR
+	bool "PWR"
+	default n
+
+config STM32F0L0G0_RNG
+	bool "RNG"
+	default n
+	depends on STM32F0L0G0_HAVE_RNG
+	select ARCH_HAVE_RNG
+
+config STM32F0L0G0_SDIO
+	bool "SDIO"
+	default n
+	depends on STM32F0L0G0_HAVE_SDIO
+	select ARCH_HAVE_SDIO
+	select ARCH_HAVE_SDIOWAIT_WRCOMPLETE
+	select ARCH_HAVE_SDIO_PREFLIGHT
+
+config STM32F0L0G0_SPI1
+	bool "SPI1"
+	default n
+	select SPI
+	select STM32F0L0G0_SPI
+
+config STM32F0L0G0_SPI2
+	bool "SPI2"
+	default n
+	depends on STM32F0L0G0_HAVE_SPI2
+	select SPI
+	select STM32F0L0G0_SPI
+
+config STM32F0L0G0_SPI3
+	bool "SPI3"
+	default n
+	depends on STM32F0L0G0_HAVE_SPI3
+	select SPI
+	select STM32F0L0G0_SPI
+
+config STM32F0L0G0_SYSCFG
+	bool "SYSCFG"
+	default y
+
+config STM32F0L0G0_TIM1
+	bool "TIM1"
+	default n
+	depends on STM32F0L0G0_HAVE_TIM1
+	select STM32F0L0G0_TIM
+
+config STM32F0L0G0_TIM2
+	bool "TIM2"
+	default n
+	depends on STM32F0L0G0_HAVE_TIM2
+	select STM32F0L0G0_TIM
+
+config STM32F0L0G0_TIM3
+	bool "TIM3"
+	default n
+	depends on STM32F0L0G0_HAVE_TIM3
+	select STM32F0L0G0_TIM
+
+config STM32F0L0G0_TIM6
+	bool "TIM6"
+	default n
+	depends on STM32F0L0G0_HAVE_TIM6
+	select STM32F0L0G0_TIM
+
+config STM32F0L0G0_TIM7
+	bool "TIM7"
+	default n
+	depends on STM32F0L0G0_HAVE_TIM7
+	select STM32F0L0G0_TIM
+
+config STM32F0L0G0_TIM14
+	bool "TIM14"
+	default n
+	depends on STM32F0L0G0_HAVE_TIM14
+	select STM32F0L0G0_TIM
+
+config STM32F0L0G0_TIM15
+	bool "TIM15"
+	default n
+	depends on STM32F0L0G0_HAVE_TIM15
+	select STM32F0L0G0_TIM
+
+config STM32F0L0G0_TIM16
+	bool "TIM16"
+	default n
+	depends on STM32F0L0G0_HAVE_TIM16
+	select STM32F0L0G0_TIM
+
+config STM32F0L0G0_TIM17
+	bool "TIM17"
+	default n
+	depends on STM32F0L0G0_HAVE_TIM17
+	select STM32F0L0G0_TIM
+
+config STM32F0L0G0_TSC
+	bool "TSC"
+	default n
+	depends on STM32F0L0G0_HAVE_TSC
+
+config STM32F0L0G0_USART1
+	bool "USART1"
+	default n
+	select STM32F0L0G0_USART
+
+config STM32F0L0G0_USART2
+	bool "USART2"
+	default n
+	select STM32F0L0G0_USART
+
+config STM32F0L0G0_USART3
+	bool "USART3"
+	default n
+	depends on STM32F0L0G0_HAVE_USART3
+	select STM32F0L0G0_USART
+
+config STM32F0L0G0_USART4
+	bool "USART4"
+	default n
+	depends on STM32F0L0G0_HAVE_USART4
+	select STM32F0L0G0_USART
+
+config STM32F0L0G0_USART5
+	bool "USART5"
+	default n
+	depends on STM32F0L0G0_HAVE_USART5
+	select STM32F0L0G0_USART
+
+config STM32F0L0G0_USART6
+	bool "USART6"
+	default n
+	depends on STM32F0L0G0_HAVE_USART6
+	select STM32F0L0G0_USART
+
+config STM32F0L0G0_USART7
+	bool "USART7"
+	default n
+	depends on STM32F0L0G0_HAVE_USART7
+	select STM32F0L0G0_USART
+
+config STM32F0L0G0_USART8
+	bool "USART8"
+	default n
+	depends on STM32F0L0G0_HAVE_USART8
+	select STM32F0L0G0_USART
+
+config STM32F0L0G0_USB
+	bool "USB 设备"
+	default n
+	depends on STM32F0L0G0_HAVE_USBDEV
+	select USBDEV
+
+config STM32F0L0G0_LCD
+	bool "段式 LCD"
+	default n
+	depends on STM32F0L0G0_HAVE_LCD
+	select USBDEV
+
+config STM32F0L0G0_IWDG
+	bool "IWDG"
+	default n
+	select WATCHDOG
+
+config STM32F0L0G0_WWDG
+	bool "WWDG"
+	default n
+	select WATCHDOG
+
+endmenu
+
+config STM32F0L0G0_COMP
+	bool
+	default n
+
+config STM32F0L0G0_ADC
+	bool
+	default n
+
+config STM32F0L0G0_DAC
+	bool
+	default n
+
+config STM32F0L0G0_DMA
+	bool
+	default n
+
+config STM32F0L0G0_SPI
+	bool
+
+config STM32F0L0G0_SPI_DMA
+	bool
+	default n
+
+config STM32F0L0G0_I2C
+	bool
+	default n
+
+config STM32F0L0G0_CAN
+	bool
+	default n
+
+config STM32F0L0G0_PWM
+	bool
+	default n
+	select ARCH_HAVE_PWM_PULSECOUNT
+
+config STM32F0L0G0_USART
+	bool
+	default n
+
+config STM32F0L0G0_TIM
+	bool
+	default n
+
+config STM32F0L0G0_SERIALDRIVER
+	bool
+	default n
+
+config STM32F0L0G0_1WIREDRIVER
+	bool
+	default n
+
+menu "定时器配置"
+
+config STM32F0L0G0_TIM1_PWM
+	bool "TIM1 PWM"
+	default n
+	depends on STM32F0L0G0_TIM1
+	select STM32F0L0G0_PWM
+	---help---
+		保留定时器 1 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果
+		定义了 STM32F0L0G0_TIM1，则还可以定义此选项以
+		指示定时器用于脉冲输出调制。
+
+		有效的通道模式：
+
+		  0 -> PWM 模式 1
+		  1 -> PWM 模式 2
+		  2 -> 组合 PWM 模式 1
+		  3 -> 组合 PWM 模式 2
+		  4 -> 非对称 PWM 模式 1
+		  5 -> 非对称 PWM 模式 2
+
+if STM32F0L0G0_TIM1_PWM
+
+config STM32F0L0G0_TIM1_MODE
+	int "TIM1 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式：
+
+		  0 -> 计数模式
+		  1 -> 计数模式
+		  2 -> 居中对齐模式 1
+		  3 -> 居中对齐模式 2
+		  4 -> 居中对齐模式 3
+
+if STM32F0L0G0_PWM_MULTICHAN
+
+config STM32F0L0G0_TIM1_CHANNEL1
+	bool "TIM1 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F0L0G0_TIM1_CHANNEL1
+
+config STM32F0L0G0_TIM1_CH1MODE
+	int "TIM1 通道 1 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。请参阅 STM32F0L0G0_TIM1_PWM 说明以了解可用模式。
+
+config STM32F0L0G0_TIM1_CH1OUT
+	bool "TIM1 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config STM32F0L0G0_TIM1_CH1NOUT
+	bool "TIM1 通道 1 互补输出"
+	default n
+	depends on STM32F0L0G0_TIM1_CH1OUT
+	---help---
+		启用通道 1 互补输出。
+
+endif # STM32F0L0G0_TIM1_CHANNEL1
+
+config STM32F0L0G0_TIM1_CHANNEL2
+	bool "TIM1 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32F0L0G0_TIM1_CHANNEL2
+
+config STM32F0L0G0_TIM1_CH2MODE
+	int "TIM1 通道 2 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。请参阅 STM32F0L0G0_TIM1_PWM 说明以了解可用模式。
+
+config STM32F0L0G0_TIM1_CH2OUT
+	bool "TIM1 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+config STM32F0L0G0_TIM1_CH2NOUT
+	bool "TIM1 通道 2 互补输出"
+	default n
+	depends on STM32F0L0G0_TIM1_CH2OUT
+	---help---
+		启用通道 2 互补输出。
+
+endif # STM32F0L0G0_TIM1_CHANNEL2
+
+config STM32F0L0G0_TIM1_CHANNEL3
+	bool "TIM1 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if STM32F0L0G0_TIM1_CHANNEL3
+
+config STM32F0L0G0_TIM1_CH3MODE
+	int "TIM1 通道 3 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。请参阅 STM32F0L0G0_TIM1_PWM 说明以了解可用模式。
+
+config STM32F0L0G0_TIM1_CH3OUT
+	bool "TIM1 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+config STM32F0L0G0_TIM1_CH3NOUT
+	bool "TIM1 通道 3 互补输出"
+	default n
+	depends on STM32F0L0G0_TIM1_CH3OUT
+	---help---
+		启用通道 3 互补输出。
+
+endif # STM32F0L0G0_TIM1_CHANNEL3
+
+config STM32F0L0G0_TIM1_CHANNEL4
+	bool "TIM1 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if STM32F0L0G0_TIM1_CHANNEL4
+
+config STM32F0L0G0_TIM1_CH4MODE
+	int "TIM1 通道 4 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。请参阅 STM32F0L0G0_TIM1_PWM 说明以了解可用模式。
+
+config STM32F0L0G0_TIM1_CH4OUT
+	bool "TIM1 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32F0L0G0_TIM1_CHANNEL4
+
+endif # STM32F0L0G0_PWM_MULTICHAN
+
+if !STM32F0L0G0_PWM_MULTICHAN
+
+config STM32F0L0G0_TIM1_CHANNEL
+	int "TIM1 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM1 以供 PWM 使用，您还需要指定定时器输出
+		通道 {1,..,4}
+
+config STM32F0L0G0_TIM1_CHMODE
+	int "TIM1 通道模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。请参阅 STM32F0L0G0_TIM1_PWM 说明以了解可用模式。
+
+endif # !STM32F0L0G0_PWM_MULTICHAN
+
+endif # STM32F0L0G0_TIM1_PWM
+
+config STM32F0L0G0_TIM2_PWM
+	bool "TIM2 PWM"
+	default n
+	depends on STM32F0L0G0_TIM2
+	select STM32F0L0G0_PWM
+	---help---
+		保留定时器 2 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果
+		定义了 STM32F0L0G0_TIM2，则还可以定义此选项以
+		指示定时器用于脉冲输出调制。
+
+		有效的通道模式：
+
+		  0 -> PWM 模式 1
+		  1 -> PWM 模式 2
+		  2 -> 组合 PWM 模式 1
+		  3 -> 组合 PWM 模式 2
+		  4 -> 非对称 PWM 模式 1
+		  5 -> 非对称 PWM 模式 2
+
+if STM32F0L0G0_TIM2_PWM
+
+config STM32F0L0G0_TIM2_MODE
+	int "TIM2 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式：
+
+		  0 -> 计数模式
+		  1 -> 计数模式
+		  2 -> 居中对齐模式 1
+		  3 -> 居中对齐模式 2
+		  4 -> 居中对齐模式 3
+
+if STM32F0L0G0_PWM_MULTICHAN
+
+config STM32F0L0G0_TIM2_CHANNEL1
+	bool "TIM2 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F0L0G0_TIM2_CHANNEL1
+
+config STM32F0L0G0_TIM2_CH1MODE
+	int "TIM2 通道 1 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。请参阅 STM32F0L0G0_TIM2_PWM 说明以了解可用模式。
+
+config STM32F0L0G0_TIM2_CH1OUT
+	bool "TIM2 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F0L0G0_TIM2_CHANNEL1
+
+config STM32F0L0G0_TIM2_CHANNEL2
+	bool "TIM2 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32F0L0G0_TIM2_CHANNEL2
+
+config STM32F0L0G0_TIM2_CH2MODE
+	int "TIM2 通道 2 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。请参阅 STM32F0L0G0_TIM2_PWM 说明以了解可用模式。
+
+config STM32F0L0G0_TIM2_CH2OUT
+	bool "TIM2 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32F0L0G0_TIM2_CHANNEL2
+
+config STM32F0L0G0_TIM2_CHANNEL3
+	bool "TIM2 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if STM32F0L0G0_TIM2_CHANNEL3
+
+config STM32F0L0G0_TIM2_CH3MODE
+	int "TIM2 通道 3 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。请参阅 STM32F0L0G0_TIM2_PWM 说明以了解可用模式。
+
+config STM32F0L0G0_TIM2_CH3OUT
+	bool "TIM2 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # STM32F0L0G0_TIM2_CHANNEL3
+
+config STM32F0L0G0_TIM2_CHANNEL4
+	bool "TIM2 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if STM32F0L0G0_TIM2_CHANNEL4
+
+config STM32F0L0G0_TIM2_CH4MODE
+	int "TIM2 通道 4 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。请参阅 STM32F0L0G0_TIM2_PWM 说明以了解可用模式。
+
+config STM32F0L0G0_TIM2_CH4OUT
+	bool "TIM2 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32F0L0G0_TIM2_CHANNEL4
+
+endif # STM32F0L0G0_PWM_MULTICHAN
+
+if !STM32F0L0G0_PWM_MULTICHAN
+
+config STM32F0L0G0_TIM2_CHANNEL
+	int "TIM2 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM2 以供 PWM 使用，您还需要指定定时器输出
+		通道 {1,..,4}
+
+config STM32F0L0G0_TIM2_CHMODE
+	int "TIM2 通道模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。请参阅 STM32F0L0G0_TIM2_PWM 说明以了解可用模式。
+
+endif # !STM32F0L0G0_PWM_MULTICHAN
+
+endif # STM32F0L0G0_TIM2_PWM
+
+config STM32F0L0G0_TIM3_PWM
+	bool "TIM3 PWM"
+	default n
+	depends on STM32F0L0G0_TIM3
+	select STM32F0L0G0_PWM
+	---help---
+		保留定时器 3 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果
+		定义了 STM32F0L0G0_TIM3，则还可以定义此选项以
+		指示定时器用于脉冲输出调制。
+
+		有效的通道模式：
+
+		  0 -> PWM 模式 1
+		  1 -> PWM 模式 2
+		  2 -> 组合 PWM 模式 1
+		  3 -> 组合 PWM 模式 2
+		  4 -> 非对称 PWM 模式 1
+		  5 -> 非对称 PWM 模式 2
+
+if STM32F0L0G0_TIM3_PWM
+
+config STM32F0L0G0_TIM3_MODE
+	int "TIM3 模式"
+	default 0
+	range 0 4
+	---help---
+		指定定时器模式：
+
+		  0 -> 计数模式
+		  1 -> 计数模式
+		  2 -> 居中对齐模式 1
+		  3 -> 居中对齐模式 2
+		  4 -> 居中对齐模式 3
+
+if STM32F0L0G0_PWM_MULTICHAN
+
+config STM32F0L0G0_TIM3_CHANNEL1
+	bool "TIM3 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F0L0G0_TIM3_CHANNEL1
+
+config STM32F0L0G0_TIM3_CH1MODE
+	int "TIM3 通道 1 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。请参阅 STM32F0L0G0_TIM3_PWM 说明以了解可用模式。
+
+config STM32F0L0G0_TIM3_CH1OUT
+	bool "TIM3 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F0L0G0_TIM3_CHANNEL1
+
+config STM32F0L0G0_TIM3_CHANNEL2
+	bool "TIM3 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32F0L0G0_TIM3_CHANNEL2
+
+config STM32F0L0G0_TIM3_CH2MODE
+	int "TIM3 通道 2 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。请参阅 STM32F0L0G0_TIM3_PWM 说明以了解可用模式。
+
+config STM32F0L0G0_TIM3_CH2OUT
+	bool "TIM3 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32F0L0G0_TIM3_CHANNEL2
+
+config STM32F0L0G0_TIM3_CHANNEL3
+	bool "TIM3 通道 3"
+	default n
+	---help---
+		启用通道 3。
+
+if STM32F0L0G0_TIM3_CHANNEL3
+
+config STM32F0L0G0_TIM3_CH3MODE
+	int "TIM3 通道 3 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。请参阅 STM32F0L0G0_TIM3_PWM 说明以了解可用模式。
+
+config STM32F0L0G0_TIM3_CH3OUT
+	bool "TIM3 通道 3 输出"
+	default n
+	---help---
+		启用通道 3 输出。
+
+endif # STM32F0L0G0_TIM3_CHANNEL3
+
+config STM32F0L0G0_TIM3_CHANNEL4
+	bool "TIM3 通道 4"
+	default n
+	---help---
+		启用通道 4。
+
+if STM32F0L0G0_TIM3_CHANNEL4
+
+config STM32F0L0G0_TIM3_CH4MODE
+	int "TIM3 通道 4 模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。请参阅 STM32F0L0G0_TIM3_PWM 说明以了解可用模式。
+
+config STM32F0L0G0_TIM3_CH4OUT
+	bool "TIM3 通道 4 输出"
+	default n
+	---help---
+		启用通道 4 输出。
+
+endif # STM32F0L0G0_TIM3_CHANNEL4
+
+endif # STM32F0L0G0_PWM_MULTICHAN
+
+if !STM32F0L0G0_PWM_MULTICHAN
+
+config STM32F0L0G0_TIM3_CHANNEL
+	int "TIM3 PWM 输出通道"
+	default 1
+	range 1 4
+	---help---
+		如果启用了 TIM3 以供 PWM 使用，您还需要指定定时器输出
+		通道 {1,..,4}
+
+config STM32F0L0G0_TIM3_CHMODE
+	int "TIM3 通道模式"
+	default 0
+	range 0 5
+	---help---
+		指定通道模式。请参阅 STM32F0L0G0_TIM3_PWM 说明以了解可用模式。
+
+endif # !STM32F0L0G0_PWM_MULTICHAN
+
+endif # STM32F0L0G0_TIM3_PWM
+
+config STM32F0L0G0_TIM14_PWM
+	bool "TIM14 PWM"
+	default n
+	depends on STM32F0L0G0_TIM14
+	select STM32F0L0G0_PWM
+	---help---
+		保留定时器 14 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 STM32F0L0G0_TIM14
+		，则还可以定义以下内容以指示
+		定时器用于脉冲输出调制。
+
+if STM32F0L0G0_TIM14_PWM
+
+if STM32F0L0G0_PWM_MULTICHAN
+
+config STM32F0L0G0_TIM14_CHANNEL1
+	bool "TIM14 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F0L0G0_TIM14_CHANNEL1
+
+config STM32F0L0G0_TIM14_CH1MODE
+	int "TIM14 通道 1 模式"
+	default 0
+	range 0 1
+	---help---
+		指定通道模式。
+
+config STM32F0L0G0_TIM14_CH1OUT
+	bool "TIM14 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+endif # STM32F0L0G0_TIM14_CHANNEL1
+
+endif # STM32F0L0G0_PWM_MULTICHAN
+
+if !STM32F0L0G0_PWM_MULTICHAN
+
+config STM32F0L0G0_TIM14_CHANNEL
+	int "TIM14 PWM 输出通道"
+	default 1
+	range 1 1
+	---help---
+		如果启用了 TIM14 以供 PWM 使用，您还需要指定定时器输出
+		通道 {1}
+
+config STM32F0L0G0_TIM14_CHMODE
+	int "TIM14 通道模式"
+	default 0
+	range 0 1
+	---help---
+		指定通道模式。
+
+endif # !STM32F0L0G0_PWM_MULTICHAN
+
+endif # STM32F0L0G0_TIM14_PWM
+
+config STM32F0L0G0_TIM15_PWM
+	bool "TIM15 PWM"
+	default n
+	depends on STM32F0L0G0_TIM15
+	select STM32F0L0G0_PWM
+	---help---
+		保留定时器 15 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 STM32F0L0G0_TIM15
+		，则还可以定义以下内容以指示
+		定时器用于脉冲输出调制。
+
+if STM32F0L0G0_TIM15_PWM
+
+if STM32F0L0G0_PWM_MULTICHAN
+
+config STM32F0L0G0_TIM15_CHANNEL1
+	bool "TIM15 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F0L0G0_TIM15_CHANNEL1
+
+config STM32F0L0G0_TIM15_CH1MODE
+	int "TIM15 通道 1 模式"
+	default 0
+	range 0 3
+	---help---
+		指定通道模式。
+
+config STM32F0L0G0_TIM15_CH1OUT
+	bool "TIM15 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config STM32F0L0G0_TIM15_CH1NOUT
+	bool "TIM15 通道 1 互补输出"
+	default n
+	depends on STM32F0L0G0_TIM15_CH1OUT
+	---help---
+		启用通道 1 互补输出。
+
+endif # STM32F0L0G0_TIM15_CHANNEL1
+
+config STM32F0L0G0_TIM15_CHANNEL2
+	bool "TIM15 通道 2"
+	default n
+	---help---
+		启用通道 2。
+
+if STM32F0L0G0_TIM15_CHANNEL2
+
+config STM32F0L0G0_TIM15_CH2MODE
+	int "TIM15 通道 2 模式"
+	default 0
+	range 0 3
+	---help---
+		指定通道模式。
+
+config STM32F0L0G0_TIM15_CH2OUT
+	bool "TIM15 通道 2 输出"
+	default n
+	---help---
+		启用通道 2 输出。
+
+endif # STM32F0L0G0_TIM15_CHANNEL2
+
+endif # STM32F0L0G0_PWM_MULTICHAN
+
+if !STM32F0L0G0_PWM_MULTICHAN
+
+config STM32F0L0G0_TIM15_CHANNEL
+	int "TIM15 PWM 输出通道"
+	default 1
+	range 1 2
+	---help---
+		如果启用了 TIM15 以供 PWM 使用，您还需要指定定时器输出
+		通道 {1,2}
+
+config STM32F0L0G0_TIM15_CHMODE
+	int "TIM15 通道模式"
+	default 0
+	range 0 3
+	---help---
+		指定通道模式。
+
+endif # !STM32F0L0G0_PWM_MULTICHAN
+
+endif # STM32F0L0G0_TIM15_PWM
+
+config STM32F0L0G0_TIM16_PWM
+	bool "TIM16 PWM"
+	default n
+	depends on STM32F0L0G0_TIM16
+	select STM32F0L0G0_PWM
+	---help---
+		保留定时器 16 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 STM32F0L0G0_TIM16
+		，则还可以定义以下内容以指示
+		定时器用于脉冲输出调制。
+
+if STM32F0L0G0_TIM16_PWM
+
+if STM32F0L0G0_PWM_MULTICHAN
+
+config STM32F0L0G0_TIM16_CHANNEL1
+	bool "TIM16 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F0L0G0_TIM16_CHANNEL1
+
+config STM32F0L0G0_TIM16_CH1MODE
+	int "TIM16 通道 1 模式"
+	default 0
+	range 0 1
+	---help---
+		指定通道模式。
+
+config STM32F0L0G0_TIM16_CH1OUT
+	bool "TIM16 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config STM32F0L0G0_TIM16_CH1NOUT
+	bool "TIM16 通道 1 互补输出"
+	default n
+	depends on STM32F0L0G0_TIM16_CH1OUT
+	---help---
+		启用通道 1 互补输出。
+
+endif # STM32F0L0G0_TIM16_CHANNEL1
+
+endif # STM32F0L0G0_PWM_MULTICHAN
+
+if !STM32F0L0G0_PWM_MULTICHAN
+
+config STM32F0L0G0_TIM16_CHANNEL
+	int "TIM16 PWM 输出通道"
+	default 1
+	range 1 1
+	---help---
+		如果启用了 TIM16 以供 PWM 使用，您还需要指定定时器输出
+		通道 {1}
+
+config STM32F0L0G0_TIM16_CHMODE
+	int "TIM16 通道模式"
+	default 0
+	range 0 1
+	---help---
+		指定通道模式。
+
+endif # !STM32F0L0G0_PWM_MULTICHAN
+
+endif # STM32F0L0G0_TIM16_PWM
+
+config STM32F0L0G0_TIM17_PWM
+	bool "TIM17 PWM"
+	default n
+	depends on STM32F0L0G0_TIM17
+	select STM32F0L0G0_PWM
+	---help---
+		保留定时器 17 供 PWM 使用
+
+		定时器设备可用于不同的目的。一个特殊用途是
+		生成用于电机控制等的调制输出。如果定义了 STM32F0L0G0_TIM17
+		，则还可以定义以下内容以指示
+		定时器用于脉冲输出调制。
+
+if STM32F0L0G0_TIM17_PWM
+
+if STM32F0L0G0_PWM_MULTICHAN
+
+config STM32F0L0G0_TIM17_CHANNEL1
+	bool "TIM17 通道 1"
+	default n
+	---help---
+		启用通道 1。
+
+if STM32F0L0G0_TIM17_CHANNEL1
+
+config STM32F0L0G0_TIM17_CH1MODE
+	int "TIM17 通道 1 模式"
+	default 0
+	range 0 1
+	---help---
+		指定通道模式。
+
+config STM32F0L0G0_TIM17_CH1OUT
+	bool "TIM17 通道 1 输出"
+	default n
+	---help---
+		启用通道 1 输出。
+
+config STM32F0L0G0_TIM17_CH1NOUT
+	bool "TIM17 通道 1 互补输出"
+	default n
+	depends on STM32F0L0G0_TIM17_CH1OUT
+	---help---
+		启用通道 1 互补输出。
+
+endif # STM32F0L0G0_TIM17_CHANNEL1
+
+endif # STM32F0L0G0_PWM_MULTICHAN
+
+if !STM32F0L0G0_PWM_MULTICHAN
+
+config STM32F0L0G0_TIM17_CHANNEL
+	int "TIM17 PWM 输出通道"
+	default 1
+	range 1 1
+	---help---
+		如果启用了 TIM17 以供 PWM 使用，您还需要指定定时器输出
+		通道 {1}
+
+config STM32F0L0G0_TIM17_CHMODE
+	int "TIM17 通道模式"
+	default 0
+	range 0 1
+	---help---
+		指定通道模式。
+
+endif # !STM32F0L0G0_PWM_MULTICHAN
+
+endif # STM32F0L0G0_TIM17_PWM
+
+config STM32F0L0G0_PWM_MULTICHAN
+	bool "PWM 多输出通道"
+	default n
+	depends on STM32F0L0G0_PWM
+	select ARCH_HAVE_PWM_MULTICHAN
+	---help---
+		指定 PWM 驱动程序支持每个定时器的多个输出通道。
+
+endmenu # 定时器配置
+
+menu "U[S]ART 配置"
+	depends on STM32F0L0G0_USART
+
+comment "U[S]ART 设备配置"
+
+choice
+	prompt "USART1 驱动程序配置"
+	default STM32F0L0G0_USART1_SERIALDRIVER
+	depends on STM32F0L0G0_USART1
+
+config STM32F0L0G0_USART1_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART1_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32F0L0G0_SERIALDRIVER
+
+config STM32F0L0G0_USART1_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select STM32F0L0G0_1WIREDRIVER
+
+endchoice # USART1 驱动程序配置
+
+if STM32F0L0G0_USART1_SERIALDRIVER
+
+config USART1_RXFIFO_THRES
+	int "USART1 Rx FIFO 阈值"
+	default 3
+	range 0 5
+	depends on STM32F0L0G0_HAVE_IP_USART_V2
+	---help---
+		选择 Rx FIFO 阈值：
+
+		  0 -> 1/8 满
+		  1 -> 1/4 满
+		  2 -> 1/2 满
+		  3 -> 3/4 满
+		  4 -> 7/8 满
+		  5 -> 满
+
+		较高的值意味着较低的中断率和更好的 CPU 性能。
+		在高波特率下可能需要较低的值以防止 Rx 数据
+		溢出错误。
+
+config USART1_RS485
+	bool "USART1 上的 RS-485"
+	default n
+	---help---
+		在 USART1 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART1_RS485_DIR 引脚定义。
+
+config USART1_RS485_DIR_POLARITY
+	int "USART1 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART1_RS485
+	---help---
+		USART1 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+endif # STM32F0L0G0_USART1_SERIALDRIVER
+
+choice
+	prompt "USART2 驱动程序配置"
+	default STM32F0L0G0_USART2_SERIALDRIVER
+	depends on STM32F0L0G0_USART2
+
+config STM32F0L0G0_USART2_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART2_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32F0L0G0_SERIALDRIVER
+
+config STM32F0L0G0_USART2_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select STM32F0L0G0_1WIREDRIVER
+
+endchoice # USART2 驱动程序配置
+
+if STM32F0L0G0_USART2_SERIALDRIVER
+
+config USART2_RXFIFO_THRES
+	int "USART2 Rx FIFO 阈值"
+	default 3
+	range 0 5
+	depends on STM32F0L0G0_HAVE_IP_USART_V2
+	---help---
+		选择 Rx FIFO 阈值：
+
+		  0 -> 1/8 满
+		  1 -> 1/4 满
+		  2 -> 1/2 满
+		  3 -> 3/4 满
+		  4 -> 7/8 满
+		  5 -> 满
+
+		较高的值意味着较低的中断率和更好的 CPU 性能。
+		在高波特率下可能需要较低的值以防止 Rx 数据
+		溢出错误。
+
+config USART2_RS485
+	bool "USART2 上的 RS-485"
+	default n
+	---help---
+		在 USART2 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART2_RS485_DIR 引脚定义。
+
+config USART2_RS485_DIR_POLARITY
+	int "USART2 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART2_RS485
+	---help---
+		USART2 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+endif # STM32F0L0G0_USART2_SERIALDRIVER
+
+choice
+	prompt "USART3 驱动程序配置"
+	default STM32F0L0G0_USART3_SERIALDRIVER
+	depends on STM32F0L0G0_USART3
+
+config STM32F0L0G0_USART3_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART3_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32F0L0G0_SERIALDRIVER
+
+config STM32F0L0G0_USART3_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select STM32F0L0G0_1WIREDRIVER
+
+endchoice # USART3 驱动程序配置
+
+if STM32F0L0G0_USART3_SERIALDRIVER
+
+config USART3_RS485
+	bool "USART3 上的 RS-485"
+	default n
+	---help---
+		在 USART3 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART3_RS485_DIR 引脚定义。
+
+config USART3_RS485_DIR_POLARITY
+	int "USART3 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART3_RS485
+	---help---
+		USART3 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+endif # STM32F0L0G0_USART3_SERIALDRIVER
+
+choice
+	prompt "USART4 驱动程序配置"
+	default STM32F0L0G0_USART4_SERIALDRIVER
+	depends on STM32F0L0G0_USART4
+
+config STM32F0L0G0_USART4_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART4_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32F0L0G0_SERIALDRIVER
+
+config STM32F0L0G0_USART4_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select STM32F0L0G0_1WIREDRIVER
+
+endchoice # USART4 驱动程序配置
+
+if STM32F0L0G0_USART4_SERIALDRIVER
+
+config USART4_RS485
+	bool "USART4 上的 RS-485"
+	default n
+	---help---
+		在 USART4 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART4_RS485_DIR 引脚定义。
+
+config USART4_RS485_DIR_POLARITY
+	int "USART4 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART4_RS485
+	---help---
+		USART4 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+endif # STM32F0L0G0_USART4_SERIALDRIVER
+
+choice
+	prompt "USART5 驱动程序配置"
+	default STM32F0L0G0_USART5_SERIALDRIVER
+	depends on STM32F0L0G0_USART5
+
+config STM32F0L0G0_USART5_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART5_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32F0L0G0_SERIALDRIVER
+
+config STM32F0L0G0_USART5_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select STM32F0L0G0_1WIREDRIVER
+
+endchoice # USART5 驱动程序配置
+
+if STM32F0L0G0_USART5_SERIALDRIVER
+
+config USART5_RS485
+	bool "USART5 上的 RS-485"
+	default n
+	---help---
+		在 USART5 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART5_RS485_DIR 引脚定义。
+
+config USART5_RS485_DIR_POLARITY
+	int "USART5 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART5_RS485
+	---help---
+		USART5 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+endif # STM32F0L0G0_USART5_SERIALDRIVER
+
+choice
+	prompt "USART6 驱动程序配置"
+	default STM32F0L0G0_USART6_SERIALDRIVER
+	depends on STM32F0L0G0_USART6
+
+config STM32F0L0G0_USART6_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART6_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32F0L0G0_SERIALDRIVER
+
+config STM32F0L0G0_USART6_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select STM32F0L0G0_1WIREDRIVER
+
+endchoice # USART6 驱动程序配置
+
+if STM32F0L0G0_USART6_SERIALDRIVER
+
+config USART6_RS485
+	bool "USART6 上的 RS-485"
+	default n
+	---help---
+		在 USART6 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART6_RS485_DIR 引脚定义。
+
+config USART6_RS485_DIR_POLARITY
+	int "USART6 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART6_RS485
+	---help---
+		USART6 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+endif # STM32F0L0G0_USART6_SERIALDRIVER
+
+choice
+	prompt "USART7 驱动程序配置"
+	default STM32F0L0G0_USART7_SERIALDRIVER
+	depends on STM32F0L0G0_USART7
+
+config STM32F0L0G0_USART7_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART7_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32F0L0G0_SERIALDRIVER
+
+config STM32F0L0G0_USART7_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select STM32F0L0G0_1WIREDRIVER
+
+endchoice # USART7 驱动程序配置
+
+if STM32F0L0G0_USART7_SERIALDRIVER
+
+config USART7_RS485
+	bool "USART7 上的 RS-485"
+	default n
+	---help---
+		在 USART7 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART7_RS485_DIR 引脚定义。
+
+config USART7_RS485_DIR_POLARITY
+	int "USART7 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART7_RS485
+	---help---
+		USART7 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+endif # STM32F0L0G0_USART7_SERIALDRIVER
+
+choice
+	prompt "USART8 驱动程序配置"
+	default STM32F0L0G0_USART8_SERIALDRIVER
+	depends on STM32F0L0G0_USART8
+
+config STM32F0L0G0_USART8_SERIALDRIVER
+	bool "标准串行驱动程序"
+	select USART8_SERIALDRIVER
+	select ARCH_HAVE_SERIAL_TERMIOS
+	select STM32F0L0G0_SERIALDRIVER
+
+config STM32F0L0G0_USART8_1WIREDRIVER
+	bool "1-Wire 驱动程序"
+	select STM32F0L0G0_1WIREDRIVER
+
+endchoice # USART8 驱动程序配置
+
+if STM32F0L0G0_USART8_SERIALDRIVER
+
+config USART8_RS485
+	bool "USART8 上的 RS-485"
+	default n
+	---help---
+		在 USART8 上启用 RS-485 接口。您的板配置将需要
+		提供 GPIO_USART8_RS485_DIR 引脚定义。
+
+config USART8_RS485_DIR_POLARITY
+	int "USART8 RS-485 DIR 引脚极性"
+	default 1
+	range 0 1
+	depends on USART8_RS485
+	---help---
+		USART8 上 RS-485 的 DIR 引脚极性。设置为启用 TX 的 DIR 引脚状态（0 - 低 / nTXEN，1 - 高 / TXEN）。
+
+endif # STM32F0L0G0_USART8_SERIALDRIVER
+
+menu "串行驱动程序配置"
+	depends on STM32F0L0G0_SERIALDRIVER
+
+config STM32F0L0G0_SERIAL_DISABLE_REORDERING
+	bool "禁用 ttySx 设备的重新排序。"
+	default n
+	---help---
+		ltdos 默认重新排序串行端口 (/dev/ttySx)，以便控制台始终位于 /dev/ttyS0 上。如果使用多个 UART，这
+		可能会产生副作用，即当控制台移动到另一个 UART 时，所有端口映射
+		（硬件 USART1 -> /dev/ttyS0）都会更改。这在项目使用 USB 控制台
+		在某些板中使用串行控制台而在其他板中使用串行控制台时尤其相关，但不希望在
+		将控制台从串行移动到 USB 时所有串行端口名称都发生变化的副作用。
+
+config STM32F0L0G0_USART_SINGLEWIRE
+	bool "单线支持"
+	default n
+	depends on STM32F0L0G0_USART
+	---help---
+		启用单线 UART 支持。该选项启用 STM32F0 串行驱动程序中的
+		TIOCSSINGLEWIRE ioctl 支持。
+
+endmenu # 串行驱动程序配置
+
+if PM
+
+config STM32F0L0G0_PM_SERIAL_ACTIVITY
+	int "PM 串行活动"
+	default 10
+	---help---
+		每次串行中断时报告给电源管理逻辑的 PM 活动。
+
+endif
+
+endmenu
+
+menu "ADC 配置"
+	depends on STM32F0L0G0_ADC
+
+config STM32F0L0G0_ADC1_RESOLUTION
+	int "ADC1 分辨率"
+	depends on STM32F0L0G0_ADC1
+	default 0
+	range 0 3
+	---help---
+		ADC1 分辨率。0 - 12 位，1 - 10 位，2 - 8 位，3 - 6 位
+
+config STM32F0L0G0_ADC_NO_STARTUP_CONV
+	bool "打开 ADC 设备时不启动转换"
+	default n
+	---help---
+		打开 ADC 设备时不启动转换。
+
+config STM32F0L0G0_ADC_NOIRQ
+	bool "不使用默认 ADC 中断"
+	default n
+	---help---
+		不使用默认 ADC 中断处理程序。
+
+config STM32F0L0G0_ADC_LL_OPS
+	bool "ADC 低级操作"
+	default n
+	---help---
+		启用低级 ADC 操作。
+
+config STM32F0L0G0_ADC_CHANGE_SAMPLETIME
+	bool "ADC 采样时间配置"
+	default n
+	depends on STM32F0L0G0_ADC_LL_OPS
+	---help---
+		启用 ADC 采样时间配置（SMPRx 寄存器）。
+
+config STM32F0L0G0_ADC1_DMA
+	bool "ADC1 DMA"
+	depends on STM32F0L0G0_ADC1 && STM32F0L0G0_HAVE_ADC1_DMA
+	default n
+	---help---
+		如果选择了 DMA，则可以将 ADC 配置为支持
+		DMA 传输，这在读取多个通道或使用非常高的触发频率时是必要的。
+
+config STM32F0L0G0_ADC1_DMA_CFG
+	int "ADC1 DMA 配置"
+	depends on STM32F0L0G0_ADC1_DMA && !STM32F0L0G0_HAVE_IP_ADC_V1_BASIC
+	range 0 1
+	default 0
+	---help---
+		0 - ADC1 DMA 单次模式，1 - ADC1 DMA 循环模式
+
+endmenu
+
+menu "SPI 配置"
+	depends on STM32F0L0G0_SPI
+
+config STM32F0L0G0_SPI_INTERRUPTS
+	bool "中断驱动 SPI"
+	default n
+	---help---
+		选择启用中断驱动的 SPI 支持。如果中断率过高，建议使用非中断驱动的轮询等待。
+
+config STM32F0L0G0_SPI1_DMA
+	bool "SPI1 DMA"
+	default n
+	depends on STM32F0L0G0_SPI1 && !STM32F0L0G0_SPI_INTERRUPTS
+	select STM32F0L0G0_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI1 传输性能。不能与 STM32F0L0G0_SPI_INTERRUPT 一起使用。
+
+config STM32F0L0G0_SPI2_DMA
+	bool "SPI2 DMA"
+	default n
+	depends on STM32F0L0G0_SPI2 && !STM32F0L0G0_SPI_INTERRUPTS
+	select STM32F0L0G0_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI2 传输性能。不能与 STM32F0L0G0_SPI_INTERRUPT 一起使用。
+
+config STM32F0L0G0_SPI3_DMA
+	bool "SPI3 DMA"
+	default n
+	depends on STM32F0L0G0_SPI3 && !STM32F0L0G0_SPI_INTERRUPTS
+	select STM32F0L0G0_SPI_DMA
+	---help---
+		使用 DMA 提高 SPI3 传输性能。不能与 STM32F0L0G0_SPI_INTERRUPT 一起使用。
+
+config STM32F0L0G0_SPI1_COMMTYPE
+	int "SPI1 操作模式"
+	default 0
+	range 0 3
+	depends on STM32F0L0G0_SPI1
+	---help---
+		选择全双工 (0)、单工 tx (1)、单工 rx (2) 或半双工 (3)
+
+config STM32F0L0G0_SPI2_COMMTYPE
+	int "SPI2 操作模式"
+	default 0
+	range 0 3
+	depends on STM32F0L0G0_SPI2
+	---help---
+		选择全双工 (0)、单工 tx (1)、单工 rx (2) 或半双工 (3)
+
+config STM32F0L0G0_SPI3_COMMTYPE
+	int "SPI3 操作模式"
+	default 0
+	range 0 3
+	depends on STM32F0L0G0_SPI3
+	---help---
+		选择全双工 (0)、单工 tx (1)、单工 rx (2) 或半双工 (3)
+
+endmenu # SPI 配置
+
+menu "I2C 配置"
+	depends on STM32F0L0G0_I2C
+
+config STM32F0L0G0_I2C_DYNTIMEO
+	bool "使用动态超时"
+	default n
+	depends on STM32F0L0G0_I2C
+
+config STM32F0L0G0_I2C_DYNTIMEO_USECPERBYTE
+	int "每字节超时微秒"
+	default 500
+	depends on STM32F0L0G0_I2C_DYNTIMEO
+
+config STM32F0L0G0_I2C_DYNTIMEO_STARTSTOP
+	int "启动/停止超时（毫秒）"
+	default 1000
+	depends on STM32F0L0G0_I2C_DYNTIMEO
+
+config STM32F0L0G0_I2CTIMEOSEC
+	int "超时秒"
+	default 0
+	depends on STM32F0L0G0_I2C
+
+config STM32F0L0G0_I2CTIMEOMS
+	int "超时毫秒"
+	default 500
+	depends on STM32F0L0G0_I2C && !STM32F0L0G0_I2C_DYNTIMEO
+
+config STM32F0L0G0_I2CTIMEOTICKS
+	int "完成和停止的超时（滴答）"
+	default 500
+	depends on STM32F0L0G0_I2C && !STM32F0L0G0_I2C_DYNTIMEO
+
+endmenu #I2C 配置
