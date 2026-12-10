@@ -24,14 +24,14 @@
 
 #pragma once
 
-#include "sinxos/gui/ltd-gui.h"
+#include "sinxos/gui/sinxos-gui.h"
 #include "sinxos/stdint.h"
 #include "sinxos/fs/fs.h"
 
 #ifdef CONFIG_USE_GIF
 
 /*GIF decoder accelerate*/
-#define LTD_GIF_CACHE_DECODE_DATA 0
+#define SINXOS_GIF_CACHE_DECODE_DATA 0
 
 typedef struct _gd_Palette {
     int size;
@@ -71,7 +71,7 @@ typedef struct _gd_GIF {
     uint8_t bgindex;
     uint8_t * canvas, * frame;
 
-    #if LTD_GIF_CACHE_DECODE_DATA
+    #if SINXOS_GIF_CACHE_DECODE_DATA
     uint8_t *lzw_cache;
     #endif
 } gd_GIF;

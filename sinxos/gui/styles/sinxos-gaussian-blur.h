@@ -23,4 +23,4 @@
 
 #include "sinxos/stdint.h"
 
-void ltd_fast_gauss_blur(uint8_t *scl, uint8_t *tcl, int width, int height, int radius, int bpp);
+void sinxos_fast_gauss_blur(uint8_t *scl, uint8_t *tcl, int width, int height, int radius, int bpp);

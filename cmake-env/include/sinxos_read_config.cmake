@@ -1,5 +1,5 @@
 
-function(ltd_read_config)
+function(sinxos_read_config)
     # 读取文件内容
     file(STRINGS .config lines NEWLINE_CONSUME)
     # message(kconfig=${lines})

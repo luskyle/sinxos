@@ -26,23 +26,23 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/misc/ltd-gui-types.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/misc/sinxos-gui-types.h"
 #include "sinxos/stdbool.h"
 #include "sinxos/stdint.h"
-#include "sinxos/ltd-array.h"
+#include "sinxos/sinxos-array.h"
 
 
 #define GUI_SIGRTNO (SIGRTMIN + 4)
 
-typedef void (*ltd_event_cb_t)(ltd_event_t * e);
+typedef void (*sinxos_event_cb_t)(sinxos_event_t * e);
 
-typedef struct _ltd_base_event
+typedef struct _sinxos_base_event
 {
     int32_t code;
     void* data1;
     void* data2;
-}ltd_base_event;
+}sinxos_base_event;
 
 /**
  * Type of event being sent to the object.
@@ -63,15 +63,15 @@ typedef enum {
     GUI_EVENT_SCROLL_THROW_BEGIN,
     GUI_EVENT_SCROLL_END,          /**< Scrolling ends*/
     GUI_EVENT_SCROLL,              /**< Scrolling*/
-    GUI_EVENT_GESTURE,             /**< A gesture is detected. Get the gesture with `ltd_indev_get_gesture_dir(ltd_indev_active());` */
-    GUI_EVENT_KEY,                 /**< A key is sent to the object. Get the key with `ltd_indev_get_key(ltd_indev_active());`*/
+    GUI_EVENT_GESTURE,             /**< A gesture is detected. Get the gesture with `sinxos_indev_get_gesture_dir(sinxos_indev_active());` */
+    GUI_EVENT_KEY,                 /**< A key is sent to the object. Get the key with `sinxos_indev_get_key(sinxos_indev_active());`*/
     GUI_EVENT_FOCUSED,             /**< The object is focused*/
     GUI_EVENT_DEFOCUSED,           /**< The object is defocused*/
     GUI_EVENT_LEAVE,               /**< The object is defocused but still selected*/
     GUI_EVENT_INDEV_RESET,         /**< Indev has been reset*/
 
     /** Drawing events*/
-    GUI_EVENT_COVER_CHECK,        /**< Check if the object fully covers an area. The event parameter is `ltd_cover_check_info_t *`.*/
+    GUI_EVENT_COVER_CHECK,        /**< Check if the object fully covers an area. The event parameter is `sinxos_cover_check_info_t *`.*/
     GUI_EVENT_REFR_EXT_DRAW_SIZE, /**< Get the required extra draw area around the object (e.g. for shadow). The event parameter is `int32_t *` to store the size.*/
     GUI_EVENT_DRAW_MAIN_BEGIN,    /**< Starting the main drawing phase*/
     GUI_EVENT_DRAW_MAIN,          /**< Perform the main drawing*/
@@ -125,20 +125,20 @@ typedef enum {
     GUI_EVENT_TYPE_ANY,
     GUI_EVENT_TYPE_CLEAN,
 
-} ltd_gui_event_code_t;
+} sinxos_gui_event_code_t;
 
-typedef ltd_array_t ltd_event_list_t;
+typedef sinxos_array_t sinxos_event_list_t;
 
-struct _ltd_event_t {
-    ltd_event_t* prev;
+struct _sinxos_event_t {
+    sinxos_event_t* prev;
 
     void* current_target;
     void* original_target;
 
     pid_t pid;
-    ltd_gui_event_code_t code;
+    sinxos_gui_event_code_t code;
     void* user_data;
-    ltd_event_cb_t cb;
+    sinxos_event_cb_t cb;
     void* param;
     uint32_t filter;
     
@@ -148,46 +148,46 @@ struct _ltd_event_t {
 };
 
 
-bool ltd_base_event_send(pid_t pid, ltd_base_event* e);
+bool sinxos_base_event_send(pid_t pid, sinxos_base_event* e);
 
 
 
 /**
  * @brief Event callback.
  * Events are used to notify the user of some action being taken on the object.
- * For details, see ::ltd_event_t.
+ * For details, see ::sinxos_event_t.
  */
 
 /**********************
  * GLOBAL PROTOTYPES
  **********************/
 
-void _ltd_event_push(ltd_event_t* e);
+void _sinxos_event_push(sinxos_event_t* e);
 
-void _ltd_event_pop(ltd_event_t* e);
+void _sinxos_event_pop(sinxos_event_t* e);
 
-bool ltd_event_send(ltd_event_list_t* list, ltd_event_t* e, bool preprocess);
+bool sinxos_event_send(sinxos_event_list_t* list, sinxos_event_t* e, bool preprocess);
 
-void _ltd_event_add(ltd_event_list_t* list, ltd_event_cb_t cb, ltd_gui_event_code_t filter, void* user_data);
+void _sinxos_event_add(sinxos_event_list_t* list, sinxos_event_cb_t cb, sinxos_gui_event_code_t filter, void* user_data);
 
-uint32_t ltd_event_get_count(ltd_event_list_t* list);
+uint32_t sinxos_event_get_count(sinxos_event_list_t* list);
 
-ltd_event_t* ltd_event_get_dsc(ltd_event_list_t* list, uint32_t index);
+sinxos_event_t* sinxos_event_get_dsc(sinxos_event_list_t* list, uint32_t index);
 
-ltd_event_cb_t ltd_event_dsc_get_cb(ltd_event_t* dsc);
+sinxos_event_cb_t sinxos_event_dsc_get_cb(sinxos_event_t* dsc);
 
-void * ltd_event_dsc_get_user_data(ltd_event_t* dsc);
+void * sinxos_event_dsc_get_user_data(sinxos_event_t* dsc);
 
-bool ltd_event_remove(ltd_event_list_t* list, uint32_t index);
+bool sinxos_event_remove(sinxos_event_list_t* list, uint32_t index);
 
-void ltd_event_remove_all(ltd_event_list_t* list);
+void sinxos_event_remove_all(sinxos_event_list_t* list);
 
 /**
  * Get the object originally targeted by the event. It's the same even if the event is bubbled.
  * @param e     pointer to the event descriptor
  * @return      the target of the event_code
  */
-void * ltd_event_get_target(ltd_event_t * e);
+void * sinxos_event_get_target(sinxos_event_t * e);
 
 /**
  * Get the current target of the event. It's the object which event handler being called.
@@ -195,42 +195,42 @@ void * ltd_event_get_target(ltd_event_t * e);
  * @param e     pointer to the event descriptor
  * @return      pointer to the current target of the event_code
  */
-void * ltd_event_get_current_target(ltd_event_t * e);
+void * sinxos_event_get_current_target(sinxos_event_t * e);
 
 /**
  * Get the event code of an event
  * @param e     pointer to the event descriptor
  * @return      the event code. (E.g. `GUI_EVENT_CLICKED`, `GUI_EVENT_FOCUSED`, etc)
  */
-ltd_gui_event_code_t ltd_event_get_code(ltd_event_t * e);
+sinxos_gui_event_code_t sinxos_event_get_code(sinxos_event_t * e);
 
 /**
  * Get the parameter passed when the event was sent
  * @param e     pointer to the event descriptor
  * @return      pointer to the parameter
  */
-void * ltd_event_get_param(ltd_event_t * e);
+void * sinxos_event_get_param(sinxos_event_t * e);
 
 /**
  * Get the user_data passed when the event was registered on the object
  * @param e     pointer to the event descriptor
  * @return      pointer to the user_data
  */
-void * ltd_event_get_user_data(ltd_event_t * e);
+void * sinxos_event_get_user_data(sinxos_event_t * e);
 
 /**
  * Stop the event from bubbling.
  * This is only valid when called in the middle of an event processing chain.
  * @param e     pointer to the event descriptor
  */
-void ltd_event_stop_bubbling(ltd_event_t * e);
+void sinxos_event_stop_bubbling(sinxos_event_t * e);
 
 /**
  * Stop processing this event.
  * This is only valid when called in the middle of an event processing chain.
  * @param e     pointer to the event descriptor
  */
-void ltd_event_stop_processing(ltd_event_t * e);
+void sinxos_event_stop_processing(sinxos_event_t * e);
 
 /**
  * Register a new, custom event ID.
@@ -239,35 +239,35 @@ void ltd_event_stop_processing(ltd_event_t * e);
  * @example
  * uint32_t LV_EVENT_MINE = 0;
  * ...
- * e = ltd_event_register_id();
+ * e = sinxos_event_register_id();
  * ...
- * ltd_obj_send_event(obj, LV_EVENT_MINE, &some_data);
+ * sinxos_obj_send_event(obj, LV_EVENT_MINE, &some_data);
  */
-uint32_t ltd_event_register_id(void);
+uint32_t sinxos_event_register_id(void);
 
 /**
  * Nested events can be called and one of them might belong to an object that is being deleted.
- * Mark this object's `event_temp_data` deleted to know that its `ltd_obj_send_event` should return `false`
+ * Mark this object's `event_temp_data` deleted to know that its `sinxos_obj_send_event` should return `false`
  * @param target     pointer to an event target which was deleted
  */
-void _ltd_event_mark_deleted(void * target);
+void _sinxos_event_mark_deleted(void * target);
 
 
 /******************
  * PUBLIC METHODS *
  ******************/
 
-void ltd_event_add_gesture(ltd_obj_t* obj, ltd_event_cb_t event_cb);
+void sinxos_event_add_gesture(sinxos_obj_t* obj, sinxos_event_cb_t event_cb);
 
-void ltd_event_add_pressed(ltd_obj_t* obj, ltd_event_cb_t event_cb);
+void sinxos_event_add_pressed(sinxos_obj_t* obj, sinxos_event_cb_t event_cb);
 
-void ltd_event_add_pressing(ltd_obj_t* obj, ltd_event_cb_t event_cb);
+void sinxos_event_add_pressing(sinxos_obj_t* obj, sinxos_event_cb_t event_cb);
 
-void ltd_event_add_long_pressed(ltd_obj_t* obj, ltd_event_cb_t event_cb);
+void sinxos_event_add_long_pressed(sinxos_obj_t* obj, sinxos_event_cb_t event_cb);
 
-// void ltd_event_add(ltd_obj_t* obj, ltd_event_cb_t event_cb, ltd_gui_event_code_t code);
+// void sinxos_event_add(sinxos_obj_t* obj, sinxos_event_cb_t event_cb, sinxos_gui_event_code_t code);
 
-void ltd_event_add_with_data(ltd_obj_t* obj, ltd_event_cb_t event_cb, ltd_gui_event_code_t code, void* user_data);
+void sinxos_event_add_with_data(sinxos_obj_t* obj, sinxos_event_cb_t event_cb, sinxos_gui_event_code_t code, void* user_data);
 
 
 #ifdef __cplusplus

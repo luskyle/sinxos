@@ -16,10 +16,10 @@ class LvCmap extends Cmap {
 
   lv_format2enum(name) {
     switch (name) {
-      case 'format0_tiny': return 'LTD_FONT_FMT_TXT_CMAP_FORMAT0_TINY';
-      case 'format0': return 'LTD_FONT_FMT_TXT_CMAP_FORMAT0_FULL';
-      case 'sparse_tiny': return 'LTD_FONT_FMT_TXT_CMAP_SPARSE_TINY';
-      case 'sparse': return 'LTD_FONT_FMT_TXT_CMAP_SPARSE_FULL';
+      case 'format0_tiny': return 'SINXOS_FONT_FMT_TXT_CMAP_FORMAT0_TINY';
+      case 'format0': return 'SINXOS_FONT_FMT_TXT_CMAP_FORMAT0_FULL';
+      case 'sparse_tiny': return 'SINXOS_FONT_FMT_TXT_CMAP_SPARSE_TINY';
+      case 'sparse': return 'SINXOS_FONT_FMT_TXT_CMAP_SPARSE_FULL';
       default: throw new Error('Unknown subtable format');
     }
   }
@@ -113,7 +113,7 @@ ${u.long_dump(d.ids)}
 ${this.lv_subtables.map(d => d.defs).filter(Boolean).join('\n\n')}
 
 /*Collect the unicode lists and glyph_id offsets*/
-static const ltd_font_fmt_txt_cmap_t cmaps[] =
+static const sinxos_font_fmt_txt_cmap_t cmaps[] =
 {
 ${this.lv_subtables.map(d => d.head).join(',\n')}
 };

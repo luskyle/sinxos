@@ -19,7 +19,7 @@
 *
 *************************************************************************************/
 
-#include "sinxos/gui/styles/ltd-gaussian-blur.h"
+#include "sinxos/gui/styles/sinxos-gaussian-blur.h"
 
 /// https://github.com/SilverWin/blur_lib
 /// http://blog.ivank.net/fastest-gaussian-blur.html
@@ -158,7 +158,7 @@ static void box_blur(uint8_t *scl, uint8_t *tcl, int w, int h, int r, int bpp)
 	box_blur_T(scl, tcl, w, h, r, bpp);
 }
 
-void ltd_fast_gauss_blur(uint8_t *scl, uint8_t *tcl, int w, int h, int r, int bpp)
+void sinxos_fast_gauss_blur(uint8_t *scl, uint8_t *tcl, int w, int h, int r, int bpp)
 {
 	int *bxs = boxes_for_gauss(r, 3);
 	box_blur(scl, tcl, w, h, (bxs[0] - 1) / 2, bpp);

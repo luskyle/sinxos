@@ -22,13 +22,13 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/input/keyboard/ltd-sdl-keyboard.h"
+#include "sinxos/gui/input/keyboard/sinxos-sdl-keyboard.h"
 
 #ifdef CONFIG_USE_SDL
 
-#include "sinxos/gui/core/ltd-group.h"
+#include "sinxos/gui/core/sinxos-group.h"
 #include "sinxos/string.h"
-#include "sinxos/gui/input/ltd-indev.h"
+#include "sinxos/gui/input/sinxos-indev.h"
 // #include <SDL2/SDL.h>
 
 
@@ -38,69 +38,69 @@ typedef struct {
 } lv_sdl_keyboard_t;
 
 
-static void sdl_keyboard_read(ltd_indev_t * indev, ltd_indev_data_t * data);
+static void sdl_keyboard_read(sinxos_indev_t * indev, sinxos_indev_data_t * data);
 static uint32_t keycode_to_ctrl_key(SDL_Keycode sdl_key);
-static void release_indev_cb(ltd_event_t * e);
+static void release_indev_cb(sinxos_event_t * e);
 
 
-ltd_indev_t * ltd_sdl_keyboard_create(void)
+sinxos_indev_t * sinxos_sdl_keyboard_create(void)
 {
     lv_sdl_keyboard_t * dsc = calloc(1, sizeof(lv_sdl_keyboard_t));
     assert(dsc);
     if(dsc == NULL) return NULL;
 
-    ltd_indev_t * indev = ltd_indev_create();
+    sinxos_indev_t * indev = sinxos_indev_create();
     assert(indev);
     if(indev == NULL) {
         free(dsc);
         return NULL;
     }
 
-    ltd_indev_set_type(indev, LTD_INDEV_TYPE_KEYPAD);
-    ltd_indev_set_read_cb(indev, sdl_keyboard_read);
-    ltd_indev_set_driver_data(indev, dsc);
-    ltd_indev_set_mode(indev, LTD_INDEV_MODE_EVENT);
-    ltd_indev_add_event_cb(indev, release_indev_cb, GUI_EVENT_DELETE, indev);
+    sinxos_indev_set_type(indev, SINXOS_INDEV_TYPE_KEYPAD);
+    sinxos_indev_set_read_cb(indev, sdl_keyboard_read);
+    sinxos_indev_set_driver_data(indev, dsc);
+    sinxos_indev_set_mode(indev, SINXOS_INDEV_MODE_EVENT);
+    sinxos_indev_add_event_cb(indev, release_indev_cb, GUI_EVENT_DELETE, indev);
 
     return indev;
 }
 
 
-static void sdl_keyboard_read(ltd_indev_t * indev, ltd_indev_data_t * data)
+static void sdl_keyboard_read(sinxos_indev_t * indev, sinxos_indev_data_t * data)
 {
-    lv_sdl_keyboard_t * dev = ltd_indev_get_driver_data(indev);
+    lv_sdl_keyboard_t * dev = sinxos_indev_get_driver_data(indev);
 
     const size_t len = strlen(dev->buf);
 
     /*Send a release manually*/
     if(dev->dummy_read) {
         dev->dummy_read = false;
-        data->state = LTD_INDEV_STATE_RELEASED;
+        data->state = SINXOS_INDEV_STATE_RELEASED;
         data->continue_reading = len > 0;
     }
     /*Send the pressed character*/
     else if(len > 0) {
         dev->dummy_read = true;
-        data->state = LTD_INDEV_STATE_PRESSED;
+        data->state = SINXOS_INDEV_STATE_PRESSED;
         data->key = dev->buf[0];
         memmove(dev->buf, dev->buf + 1, len);
         data->continue_reading = true;
     }
 }
 
-static void release_indev_cb(ltd_event_t * e)
+static void release_indev_cb(sinxos_event_t * e)
 {
-    ltd_indev_t * indev = (ltd_indev_t *) ltd_event_get_user_data(e);
-    lv_sdl_keyboard_t * dev = ltd_indev_get_driver_data(indev);
+    sinxos_indev_t * indev = (sinxos_indev_t *) sinxos_event_get_user_data(e);
+    lv_sdl_keyboard_t * dev = sinxos_indev_get_driver_data(indev);
     if(dev) {
-        ltd_indev_set_driver_data(indev, NULL);
-        ltd_indev_set_read_cb(indev, NULL);
+        sinxos_indev_set_driver_data(indev, NULL);
+        sinxos_indev_set_read_cb(indev, NULL);
         free(dev);
-        LTD_LOG_INFO("done");
+        SINXOS_LOG_INFO("done");
     }
 }
 
-void _ltd_sdl_keyboard_handler(SDL_Event * event)
+void _sinxos_sdl_keyboard_handler(SDL_Event * event)
 {
     uint32_t win_id = UINT32_MAX;
     switch(event->type) {
@@ -114,19 +114,19 @@ void _ltd_sdl_keyboard_handler(SDL_Event * event)
             return;
     }
 
-    ltd_display_t * disp = ltd_sdl_get_display_from_winid(win_id);
+    sinxos_display_t * disp = sinxos_sdl_get_display_from_winid(win_id);
 
     /*Find a suitable indev*/
-    ltd_indev_t * indev = ltd_indev_get_next(NULL);
+    sinxos_indev_t * indev = sinxos_indev_get_next(NULL);
     while(indev) {
-        if(ltd_indev_get_display(indev) == disp && ltd_indev_get_type(indev) == LTD_INDEV_TYPE_KEYPAD) {
+        if(sinxos_indev_get_display(indev) == disp && sinxos_indev_get_type(indev) == SINXOS_INDEV_TYPE_KEYPAD) {
             break;
         }
-        indev = ltd_indev_get_next(indev);
+        indev = sinxos_indev_get_next(indev);
     }
 
     if(indev == NULL) return;
-    lv_sdl_keyboard_t * dsc = ltd_indev_get_driver_data(indev);
+    lv_sdl_keyboard_t * dsc = sinxos_indev_get_driver_data(indev);
 
     /* We only care about SDL_KEYDOWN and SDL_TEXTINPUT events */
     switch(event->type) {
@@ -151,7 +151,7 @@ void _ltd_sdl_keyboard_handler(SDL_Event * event)
             break;
 
     }
-    ltd_indev_read(indev);
+    sinxos_indev_read(indev);
 }
 
 /**
@@ -165,37 +165,37 @@ static uint32_t keycode_to_ctrl_key(SDL_Keycode sdl_key)
     switch(sdl_key) {
         case SDLK_RIGHT:
         case SDLK_KP_PLUS:
-            return LTD_KEY_RIGHT;
+            return SINXOS_KEY_RIGHT;
 
         case SDLK_LEFT:
         case SDLK_KP_MINUS:
-            return LTD_KEY_LEFT;
+            return SINXOS_KEY_LEFT;
 
         case SDLK_UP:
-            return LTD_KEY_UP;
+            return SINXOS_KEY_UP;
 
         case SDLK_DOWN:
-            return LTD_KEY_DOWN;
+            return SINXOS_KEY_DOWN;
 
         case SDLK_ESCAPE:
-            return LTD_KEY_ESC;
+            return SINXOS_KEY_ESC;
 
         case SDLK_BACKSPACE:
-            return LTD_KEY_BACKSPACE;
+            return SINXOS_KEY_BACKSPACE;
 
         case SDLK_DELETE:
-            return LTD_KEY_DEL;
+            return SINXOS_KEY_DEL;
 
         case SDLK_KP_ENTER:
         case '\r':
-            return LTD_KEY_ENTER;
+            return SINXOS_KEY_ENTER;
 
         case SDLK_TAB:
         case SDLK_PAGEDOWN:
-            return LTD_KEY_NEXT;
+            return SINXOS_KEY_NEXT;
 
         case SDLK_PAGEUP:
-            return LTD_KEY_PREV;
+            return SINXOS_KEY_PREV;
 
         default:
             return '\0';

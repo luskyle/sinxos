@@ -22,13 +22,13 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/input/mouse/ltd-sdl-mouse.h"
+#include "sinxos/gui/input/mouse/sinxos-sdl-mouse.h"
 
 #ifdef CONFIG_USE_SDL
 
-#include "sinxos/gui/core/ltd-group.h"
+#include "sinxos/gui/core/sinxos-group.h"
 #include "sinxos/string.h"
-#include "sinxos/gui/input/ltd-indev.h"
+#include "sinxos/gui/input/sinxos-indev.h"
 #include <SDL2/SDL.h>
 
 #ifndef KEYBOARD_BUFFER_SIZE
@@ -36,11 +36,11 @@
 #endif
 
 
-static void sdl_mouse_read(ltd_indev_t * indev, ltd_indev_data_t * data);
-static void release_indev_cb(ltd_event_t * e);
+static void sdl_mouse_read(sinxos_indev_t * indev, sinxos_indev_data_t * data);
+static void release_indev_cb(sinxos_event_t * e);
 
-static void sdl_mousewheel_read(ltd_indev_t * indev, ltd_indev_data_t * data);
-static void release_indev_cb(ltd_event_t * e);
+static void sdl_mousewheel_read(sinxos_indev_t * indev, sinxos_indev_data_t * data);
+static void release_indev_cb(sinxos_event_t * e);
 
 
 typedef struct {
@@ -51,32 +51,32 @@ typedef struct {
 
 typedef struct {
     int16_t diff;
-    ltd_indev_state_t state;
+    sinxos_indev_state_t state;
 } lv_sdl_mousewheel_t;
 
 /**********************
  *   GLOBAL FUNCTIONS
  **********************/
 
-ltd_indev_t * ltd_sdl_mouse_create(void)
+sinxos_indev_t * sinxos_sdl_mouse_create(void)
 {
     lv_sdl_mouse_t * dsc = calloc(1, sizeof(lv_sdl_mouse_t));
     assert(dsc);
     if(dsc == NULL) return NULL;
 
-    ltd_indev_t * indev = ltd_indev_create();
+    sinxos_indev_t * indev = sinxos_indev_create();
     assert(indev);
     if(indev == NULL) {
         free(dsc);
         return NULL;
     }
 
-    ltd_indev_set_type(indev, LTD_INDEV_TYPE_POINTER);
-    ltd_indev_set_read_cb(indev, sdl_mouse_read);
-    ltd_indev_set_driver_data(indev, dsc);
+    sinxos_indev_set_type(indev, SINXOS_INDEV_TYPE_POINTER);
+    sinxos_indev_set_read_cb(indev, sdl_mouse_read);
+    sinxos_indev_set_driver_data(indev, dsc);
 
-    ltd_indev_set_mode(indev, LTD_INDEV_MODE_EVENT);
-    ltd_indev_add_event_cb(indev, release_indev_cb, GUI_EVENT_DELETE, indev);
+    sinxos_indev_set_mode(indev, SINXOS_INDEV_MODE_EVENT);
+    sinxos_indev_add_event_cb(indev, release_indev_cb, GUI_EVENT_DELETE, indev);
 
     return indev;
 }
@@ -85,29 +85,29 @@ ltd_indev_t * ltd_sdl_mouse_create(void)
  *   STATIC FUNCTIONS
  **********************/
 
-static void sdl_mouse_read(ltd_indev_t * indev, ltd_indev_data_t * data)
+static void sdl_mouse_read(sinxos_indev_t * indev, sinxos_indev_data_t * data)
 {
-    lv_sdl_mouse_t * dsc = ltd_indev_get_driver_data(indev);
+    lv_sdl_mouse_t * dsc = sinxos_indev_get_driver_data(indev);
 
     /*Store the collected data*/
     data->point.x = dsc->last_x;
     data->point.y = dsc->last_y;
-    data->state = dsc->left_button_down ? LTD_INDEV_STATE_PRESSED : LTD_INDEV_STATE_RELEASED;
+    data->state = dsc->left_button_down ? SINXOS_INDEV_STATE_PRESSED : SINXOS_INDEV_STATE_RELEASED;
 }
 
-static void release_indev_cb(ltd_event_t * e)
+static void release_indev_cb(sinxos_event_t * e)
 {
-    ltd_indev_t * indev = (ltd_indev_t *) ltd_event_get_user_data(e);
-    lv_sdl_mouse_t * dsc = ltd_indev_get_driver_data(indev);
+    sinxos_indev_t * indev = (sinxos_indev_t *) sinxos_event_get_user_data(e);
+    lv_sdl_mouse_t * dsc = sinxos_indev_get_driver_data(indev);
     if(dsc) {
-        ltd_indev_set_driver_data(indev, NULL);
-        ltd_indev_set_read_cb(indev, NULL);
+        sinxos_indev_set_driver_data(indev, NULL);
+        sinxos_indev_set_read_cb(indev, NULL);
         free(dsc);
-        LTD_LOG_INFO("done");
+        SINXOS_LOG_INFO("done");
     }
 }
 
-void _ltd_sdl_mouse_handler(SDL_Event * event)
+void _sinxos_sdl_mouse_handler(SDL_Event * event)
 {
     uint32_t win_id = UINT32_MAX;
     switch(event->type) {
@@ -133,24 +133,24 @@ void _ltd_sdl_mouse_handler(SDL_Event * event)
             return;
     }
 
-    ltd_display_t * disp = ltd_sdl_get_display_from_winid(win_id);
+    sinxos_display_t * disp = sinxos_sdl_get_display_from_winid(win_id);
 
     /*Find a suitable indev*/
-    ltd_indev_t * indev = ltd_indev_get_next(NULL);
+    sinxos_indev_t * indev = sinxos_indev_get_next(NULL);
     while(indev) {
-        if(ltd_indev_get_display(indev) == disp && ltd_indev_get_type(indev) == LTD_INDEV_TYPE_POINTER) {
+        if(sinxos_indev_get_display(indev) == disp && sinxos_indev_get_type(indev) == SINXOS_INDEV_TYPE_POINTER) {
             break;
         }
-        indev = ltd_indev_get_next(indev);
+        indev = sinxos_indev_get_next(indev);
     }
 
     if(indev == NULL) return;
-    lv_sdl_mouse_t * indev_dev = ltd_indev_get_driver_data(indev);
+    lv_sdl_mouse_t * indev_dev = sinxos_indev_get_driver_data(indev);
     if(indev_dev == NULL) return;
 
-    int32_t hor_res = ltd_display_get_horizontal_resolution(disp);
-    int32_t ver_res = ltd_display_get_vertical_resolution(disp);
-    uint8_t zoom = ltd_sdl_screen_get_zoom(disp);
+    int32_t hor_res = sinxos_display_get_horizontal_resolution(disp);
+    int32_t ver_res = sinxos_display_get_vertical_resolution(disp);
+    uint8_t zoom = sinxos_sdl_screen_get_zoom(disp);
 
     switch(event->type) {
         case SDL_WINDOWEVENT:
@@ -192,7 +192,7 @@ void _ltd_sdl_mouse_handler(SDL_Event * event)
             indev_dev->last_y = (int16_t)((float)ver_res * event->tfinger.y / zoom);
             break;
     }
-    ltd_indev_read(indev);
+    sinxos_indev_read(indev);
 }
 
 
@@ -200,24 +200,24 @@ void _ltd_sdl_mouse_handler(SDL_Event * event)
  * MOUSE WHEEL
  */
 
-ltd_indev_t * ltd_sdl_mousewheel_create(void)
+sinxos_indev_t * sinxos_sdl_mousewheel_create(void)
 {
     lv_sdl_mousewheel_t * dsc = calloc(1, sizeof(lv_sdl_mousewheel_t));
     assert(dsc);
     if(dsc == NULL) return NULL;
 
-    ltd_indev_t * indev = ltd_indev_create();
+    sinxos_indev_t * indev = sinxos_indev_create();
     if(indev == NULL) {
         free(dsc);
         return NULL;
     }
 
-    ltd_indev_set_type(indev, LTD_INDEV_TYPE_ENCODER);
-    ltd_indev_set_read_cb(indev, sdl_mousewheel_read);
-    ltd_indev_set_driver_data(indev, dsc);
+    sinxos_indev_set_type(indev, SINXOS_INDEV_TYPE_ENCODER);
+    sinxos_indev_set_read_cb(indev, sdl_mousewheel_read);
+    sinxos_indev_set_driver_data(indev, dsc);
 
-    ltd_indev_set_mode(indev, LTD_INDEV_MODE_EVENT);
-    ltd_indev_add_event_cb(indev, release_indev_cb, GUI_EVENT_DELETE, indev);
+    sinxos_indev_set_mode(indev, SINXOS_INDEV_MODE_EVENT);
+    sinxos_indev_add_event_cb(indev, release_indev_cb, GUI_EVENT_DELETE, indev);
 
     return indev;
 }
@@ -226,28 +226,28 @@ ltd_indev_t * ltd_sdl_mousewheel_create(void)
  *   STATIC FUNCTIONS
  **********************/
 
-static void sdl_mousewheel_read(ltd_indev_t * indev, ltd_indev_data_t * data)
+static void sdl_mousewheel_read(sinxos_indev_t * indev, sinxos_indev_data_t * data)
 {
-    lv_sdl_mousewheel_t * dsc = ltd_indev_get_driver_data(indev);
+    lv_sdl_mousewheel_t * dsc = sinxos_indev_get_driver_data(indev);
 
     data->state = dsc->state;
     data->enc_diff = dsc->diff;
     dsc->diff = 0;
 }
 
-static void release_indev_cb(ltd_event_t * e)
+static void release_indev_cb(sinxos_event_t * e)
 {
-    ltd_indev_t * indev = (ltd_indev_t *) ltd_event_get_user_data(e);
-    lv_sdl_mousewheel_t * dsc = ltd_indev_get_driver_data(indev);
+    sinxos_indev_t * indev = (sinxos_indev_t *) sinxos_event_get_user_data(e);
+    lv_sdl_mousewheel_t * dsc = sinxos_indev_get_driver_data(indev);
     if(dsc) {
-        ltd_indev_set_driver_data(indev, NULL);
-        ltd_indev_set_read_cb(indev, NULL);
+        sinxos_indev_set_driver_data(indev, NULL);
+        sinxos_indev_set_read_cb(indev, NULL);
         free(dsc);
-        LTD_LOG_INFO("done");
+        SINXOS_LOG_INFO("done");
     }
 }
 
-void ltd_sdl_mousewheel_handler(SDL_Event * event)
+void sinxos_sdl_mousewheel_handler(SDL_Event * event)
 {
     uint32_t win_id = UINT32_MAX;
     switch(event->type) {
@@ -262,19 +262,19 @@ void ltd_sdl_mousewheel_handler(SDL_Event * event)
             return;
     }
 
-    ltd_display_t * disp = ltd_sdl_get_display_from_winid(win_id);
+    sinxos_display_t * disp = sinxos_sdl_get_display_from_winid(win_id);
 
     /*Find a suitable indev*/
-    ltd_indev_t * indev = ltd_indev_get_next(NULL);
+    sinxos_indev_t * indev = sinxos_indev_get_next(NULL);
     while(indev) {
-        if(ltd_indev_get_display(indev) == disp && ltd_indev_get_type(indev) == LTD_INDEV_TYPE_ENCODER) {
+        if(sinxos_indev_get_display(indev) == disp && sinxos_indev_get_type(indev) == SINXOS_INDEV_TYPE_ENCODER) {
             break;
         }
-        indev = ltd_indev_get_next(indev);
+        indev = sinxos_indev_get_next(indev);
     }
 
     if(indev == NULL) return;
-    lv_sdl_mousewheel_t * dsc = ltd_indev_get_driver_data(indev);
+    lv_sdl_mousewheel_t * dsc = sinxos_indev_get_driver_data(indev);
 
     switch(event->type) {
         case SDL_MOUSEWHEEL:
@@ -288,18 +288,18 @@ void ltd_sdl_mousewheel_handler(SDL_Event * event)
             break;
         case SDL_MOUSEBUTTONDOWN:
             if(event->button.button == SDL_BUTTON_MIDDLE) {
-                dsc->state = LTD_INDEV_STATE_PRESSED;
+                dsc->state = SINXOS_INDEV_STATE_PRESSED;
             }
             break;
         case SDL_MOUSEBUTTONUP:
             if(event->button.button == SDL_BUTTON_MIDDLE) {
-                dsc->state = LTD_INDEV_STATE_RELEASED;
+                dsc->state = SINXOS_INDEV_STATE_RELEASED;
             }
             break;
         default:
             break;
     }
-    ltd_indev_read(indev);
+    sinxos_indev_read(indev);
 }
 
 #endif

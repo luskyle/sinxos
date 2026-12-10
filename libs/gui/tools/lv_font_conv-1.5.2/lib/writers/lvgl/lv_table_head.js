@@ -38,8 +38,8 @@ class LvHead extends Head {
   toLVGL() {
     const f = this.font;
     const kern = this.kern_ref();
-    const subpixels = (f.subpixels_mode === 0) ? 'LTD_FONT_SUBPX_NONE' :
-      (f.subpixels_mode === 1) ? 'LTD_FONT_SUBPX_HOR' : 'LTD_FONT_SUBPX_VER';
+    const subpixels = (f.subpixels_mode === 0) ? 'SINXOS_FONT_SUBPX_NONE' :
+      (f.subpixels_mode === 1) ? 'SINXOS_FONT_SUBPX_HOR' : 'SINXOS_FONT_SUBPX_VER';
 
     return `
 /*--------------------
@@ -49,9 +49,9 @@ class LvHead extends Head {
 #if LV_VERSION_CHECK(8, 0, 0)
 /*Store all the custom data of the font*/
 static  lv_font_fmt_txt_glyph_cache_t cache;
-static const ltd_font_fmt_txt_dsc_t font_dsc = {
+static const sinxos_font_fmt_txt_dsc_t font_dsc = {
 #else
-static ltd_font_fmt_txt_dsc_t font_dsc = {
+static sinxos_font_fmt_txt_dsc_t font_dsc = {
 #endif
     .glyph_bitmap = glyph_bitmap,
     .glyph_dsc = glyph_dsc,
@@ -74,12 +74,12 @@ static ltd_font_fmt_txt_dsc_t font_dsc = {
 
 /*Initialize a public general font descriptor*/
 #if LV_VERSION_CHECK(8, 0, 0)
-const ltd_font_t ${f.font_name} = {
+const sinxos_font_t ${f.font_name} = {
 #else
-ltd_font_t ${f.font_name} = {
+sinxos_font_t ${f.font_name} = {
 #endif
-    .get_glyph_dsc = ltd_font_get_glyph_dsc_fmt_txt,    /*Function pointer to get glyph's data*/
-    .get_glyph_bitmap = ltd_font_get_bitmap_fmt_txt,    /*Function pointer to get glyph's bitmap*/
+    .get_glyph_dsc = sinxos_font_get_glyph_dsc_fmt_txt,    /*Function pointer to get glyph's data*/
+    .get_glyph_bitmap = sinxos_font_get_bitmap_fmt_txt,    /*Function pointer to get glyph's bitmap*/
     .line_height = ${f.src.ascent - f.src.descent},          /*The maximum line height required by the font*/
     .base_line = ${-f.src.descent},             /*Baseline measured from the bottom of the line*/
 #if !(LVGL_VERSION_MAJOR == 6 && LVGL_VERSION_MINOR == 0)

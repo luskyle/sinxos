@@ -29,33 +29,33 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/draw/ltd-draw-rect.h"
-#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/draw/sinxos-draw-rect.h"
+#include "sinxos/gui/core/draw/sinxos-draw.h"
 
-typedef struct _ltd_draw_triangle_dsc_t{
-    ltd_draw_dsc_base_t base;
+typedef struct _sinxos_draw_triangle_dsc_t{
+    sinxos_draw_dsc_base_t base;
 
-    ltd_opa_t bg_opa;
-    ltd_color_t bg_color;
-    ltd_grad_dsc_t bg_grad;
+    sinxos_opa_t bg_opa;
+    sinxos_color_t bg_color;
+    sinxos_grad_dsc_t bg_grad;
 
-    ltd_point_precise_t p[3];
-} ltd_draw_triangle_dsc_t;
+    sinxos_point_precise_t p[3];
+} sinxos_draw_triangle_dsc_t;
 
 
 /**
  * Initialize a triangle draw descriptor
  * @param dsc       pointer to a draw descriptor
  */
-void ltd_draw_triangle_dsc_init(ltd_draw_triangle_dsc_t * draw_dsc);
+void sinxos_draw_triangle_dsc_init(sinxos_draw_triangle_dsc_t * draw_dsc);
 
 /**
  * Create a triangle draw task
  * @param layer     pointer to a layer
- * @param dsc       pointer to an initialized `ltd_draw_triangle_dsc_t` variable
+ * @param dsc       pointer to an initialized `sinxos_draw_triangle_dsc_t` variable
  */
-void ltd_draw_triangle(ltd_layer_t * layer, const ltd_draw_triangle_dsc_t * draw_dsc);
+void sinxos_draw_triangle(sinxos_layer_t * layer, const sinxos_draw_triangle_dsc_t * draw_dsc);
 
 
 #ifdef __cplusplus

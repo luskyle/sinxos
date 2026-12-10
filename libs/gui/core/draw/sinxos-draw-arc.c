@@ -22,45 +22,45 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/draw/ltd-draw-arc.h"
+#include "sinxos/gui/core/draw/sinxos-draw-arc.h"
 #include "sinxos/string.h"
-#include "sinxos/gui/core/ltd-obj.h"
-#include "sinxos/gui/events/ltd-obj-event.h"
+#include "sinxos/gui/core/sinxos-obj.h"
+#include "sinxos/gui/events/sinxos-obj-event.h"
 
-void ltd_draw_arc_dsc_init(ltd_draw_arc_dsc_t * dsc)
+void sinxos_draw_arc_dsc_init(sinxos_draw_arc_dsc_t * dsc)
 {
-    memset(dsc, 0, sizeof(ltd_draw_arc_dsc_t));
+    memset(dsc, 0, sizeof(sinxos_draw_arc_dsc_t));
     dsc->width = 1;
-    dsc->opa = LTD_OPA_COVER;
-    dsc->color = ltd_color_black();
+    dsc->opa = SINXOS_OPA_COVER;
+    dsc->color = sinxos_color_black();
 }
 
-void ltd_draw_arc(ltd_layer_t * layer, const ltd_draw_arc_dsc_t * dsc)
+void sinxos_draw_arc(sinxos_layer_t * layer, const sinxos_draw_arc_dsc_t * dsc)
 {
-    if(dsc->opa <= LTD_OPA_MIN) return;
+    if(dsc->opa <= SINXOS_OPA_MIN) return;
     if(dsc->width == 0) return;
     if(dsc->start_angle == dsc->end_angle) return;
 
     ;
-    ltd_area_t a;
+    sinxos_area_t a;
     a.x1 = dsc->center.x - dsc->radius;
     a.y1 = dsc->center.y - dsc->radius;
     a.x2 = dsc->center.x + dsc->radius - 1;
     a.y2 = dsc->center.y + dsc->radius - 1;
-    ltd_draw_task_t * t = ltd_draw_add_task(layer, &a);
+    sinxos_draw_task_t * t = sinxos_draw_add_task(layer, &a);
 
     t->draw_dsc = malloc(sizeof(*dsc));
     memcpy(t->draw_dsc, dsc, sizeof(*dsc));
-    t->type = LTD_DRAW_TASK_TYPE_ARC;
+    t->type = SINXOS_DRAW_TASK_TYPE_ARC;
 
-    ltd_draw_finalize_task_creation(layer, t);
+    sinxos_draw_finalize_task_creation(layer, t);
 
     ;
 }
 
-void ltd_draw_arc_get_area(int32_t x, int32_t y, uint16_t radius,  ltd_value_precise_t start_angle,
-                          ltd_value_precise_t end_angle,
-                          int32_t w, bool rounded, ltd_area_t * area)
+void sinxos_draw_arc_get_area(int32_t x, int32_t y, uint16_t radius,  sinxos_value_precise_t start_angle,
+                          sinxos_value_precise_t end_angle,
+                          int32_t w, bool rounded, sinxos_area_t * area)
 {
     int32_t rout = radius;
     int32_t start_angle_int = (int32_t) start_angle;

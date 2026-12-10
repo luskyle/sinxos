@@ -1,10 +1,10 @@
 #pragma once
 
-#include "kernel/core/ltd-timer.h"
+#include "kernel/core/sinxos-timer.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/string.h"
 
-typedef struct _ltd_device_t
+typedef struct _sinxos_device_t
 {
     char* vendor;
     char* vpid;
@@ -13,9 +13,9 @@ typedef struct _ltd_device_t
     char* sn;
     char* description;
 
-    ltd_timer_t* timer;
-}ltd_device_t;
+    sinxos_timer_t* timer;
+}sinxos_device_t;
 
 
 
-ltd_device_t* ltd_device_create();
+sinxos_device_t* sinxos_device_create();

@@ -1,6 +1,6 @@
 /*
   Copyright 1997-2024 Sam Lantinga
-  Copyright 2022 Collabora Ltd.
+  Copyright 2022 Collabora SinxOS.
 
   This software is provided 'as-is', without any express or implied
   warranty.  In no event will the authors be held liable for any damages

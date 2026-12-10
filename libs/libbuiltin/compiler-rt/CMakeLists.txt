@@ -68,7 +68,7 @@ list(APPEND INCDIR ${CMAKE_CURRENT_LIST_DIR}/compiler-rt/include)
 
 if(CONFIG_BUILTIN_COMPILER_RT)
 
-  ltd_add_system_library(rt.buitlins)
+  sinxos_add_system_library(rt.buitlins)
 
   target_include_directories(
     rt.buitlins PRIVATE ${INCDIR}
@@ -107,7 +107,7 @@ endif()
 
 if(CONFIG_COVERAGE_COMPILER_RT)
 
-  ltd_add_system_library(rt.profile)
+  sinxos_add_system_library(rt.profile)
 
   target_include_directories(
     rt.profile PRIVATE ${INCDIR}
@@ -131,7 +131,7 @@ if(CONFIG_COVERAGE_COMPILER_RT)
   target_sources(rt.profile PRIVATE ${RT_PROFILE_SRCS})
 
 elseif(CONFIG_COVERAGE_MINI AND CONFIG_ARCH_TOOLCHAIN_CLANG)
-  ltd_add_system_library(rt.miniprofile)
+  sinxos_add_system_library(rt.miniprofile)
 
   target_compile_options(rt.miniprofile -fno-profile-instr-generate
                          -fno-coverage-mapping)

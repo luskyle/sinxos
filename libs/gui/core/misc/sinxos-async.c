@@ -22,30 +22,30 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/misc/ltd-async.h"
-#include "kernel/core/ltd-timer.h"
+#include "sinxos/gui/core/misc/sinxos-async.h"
+#include "kernel/core/sinxos-timer.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/string.h"
 
 
-typedef struct _ltd_async_info_t {
-    ltd_async_cb_t cb;
+typedef struct _sinxos_async_info_t {
+    sinxos_async_cb_t cb;
     void * user_data;
-} ltd_async_info_t;
+} sinxos_async_info_t;
 
 
-static void ltd_async_timer_cb(ltd_timer_t * timer);
+static void sinxos_async_timer_cb(sinxos_timer_t * timer);
 
-bool ltd_async_call(ltd_async_cb_t async_xcb, void * user_data)
+bool sinxos_async_call(sinxos_async_cb_t async_xcb, void * user_data)
 {
     /*Allocate an info structure*/
-    ltd_async_info_t * info = malloc(sizeof(ltd_async_info_t));
+    sinxos_async_info_t * info = malloc(sizeof(sinxos_async_info_t));
 
     if(info == NULL)
         return false;
 
     /*Create a new timer*/
-    ltd_timer_t * timer = ltd_timer_create(ltd_async_timer_cb, 0, info);
+    sinxos_timer_t * timer = sinxos_timer_create(sinxos_async_timer_cb, 0, info);
 
     if(timer == NULL) {
         free(info);
@@ -55,26 +55,26 @@ bool ltd_async_call(ltd_async_cb_t async_xcb, void * user_data)
     info->cb = async_xcb;
     info->user_data = user_data;
 
-    ltd_timer_set_repeat_count(timer, 1);
+    sinxos_timer_set_repeat_count(timer, 1);
     return true;
 }
 
-bool ltd_async_call_cancel(ltd_async_cb_t async_xcb, void * user_data)
+bool sinxos_async_call_cancel(sinxos_async_cb_t async_xcb, void * user_data)
 {
-    ltd_timer_t * timer = ltd_timer_get_next(NULL);
+    sinxos_timer_t * timer = sinxos_timer_get_next(NULL);
     bool res = false;
 
     while(timer != NULL) {
         /*Find the next timer node*/
-        ltd_timer_t * timer_next = ltd_timer_get_next(timer);
+        sinxos_timer_t * timer_next = sinxos_timer_get_next(timer);
 
         /*Find async timer callback*/
-        if(timer->timer_cb == ltd_async_timer_cb) {
-            ltd_async_info_t * info = (ltd_async_info_t *)timer->user_data;
+        if(timer->timer_cb == sinxos_async_timer_cb) {
+            sinxos_async_info_t * info = (sinxos_async_info_t *)timer->user_data;
 
             /*Match user function callback and user data*/
             if(info->cb == async_xcb && info->user_data == user_data) {
-                ltd_timer_delete(timer);
+                sinxos_timer_delete(timer);
                 free(info);
                 res = true;
             }
@@ -90,12 +90,12 @@ bool ltd_async_call_cancel(ltd_async_cb_t async_xcb, void * user_data)
  *   STATIC FUNCTIONS
  **********************/
 
-static void ltd_async_timer_cb(ltd_timer_t * timer)
+static void sinxos_async_timer_cb(sinxos_timer_t * timer)
 {
-    /*Save the info because an ltd_async_call_cancel might delete it in the callback*/
-    ltd_async_info_t * info = (ltd_async_info_t *)timer->user_data;
-    ltd_async_info_t info_save = *info;
-    ltd_timer_delete(timer);
+    /*Save the info because an sinxos_async_call_cancel might delete it in the callback*/
+    sinxos_async_info_t * info = (sinxos_async_info_t *)timer->user_data;
+    sinxos_async_info_t info_save = *info;
+    sinxos_timer_delete(timer);
     free(info);
 
     info_save.cb(info_save.user_data);

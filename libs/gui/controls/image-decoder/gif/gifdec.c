@@ -26,10 +26,10 @@
 #include "sinxos/stdlib.h"
 #include "sinxos/string.h"
 #include "sinxos/stdbool.h"
-#include "sinxos/log/ltd-log.h"
+#include "sinxos/log/sinxos-log.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/string.h"
-#include "sinxos/gui/core/misc/ltd-color.h"
+#include "sinxos/gui/core/misc/sinxos-color.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/fcntl.h"
 
@@ -50,7 +50,7 @@ typedef struct Table {
     Entry * entries;
 } Table;
 
-#if LTD_GIF_CACHE_DECODE_DATA
+#if SINXOS_GIF_CACHE_DECODE_DATA
 #define LZW_MAXBITS                 12
 #define LZW_TABLE_SIZE              (1 << LZW_MAXBITS)
 #define LZW_CACHE_SIZE              (LZW_TABLE_SIZE * 4)
@@ -106,13 +106,13 @@ static gd_GIF* gif_open(gd_GIF * gif_base)
     /* Header */
     f_gif_read(gif_base, sigver, 3);
     if(memcmp(sigver, "GIF", 3) != 0) {
-        LTD_LOG_WARN("invalid signature\n");
+        SINXOS_LOG_WARN("invalid signature\n");
         goto fail;
     }
     /* Version */
     f_gif_read(gif_base, sigver, 3);
     if(memcmp(sigver, "89a", 3) != 0) {
-        LTD_LOG_WARN("invalid version\n");
+        SINXOS_LOG_WARN("invalid version\n");
         goto fail;
     }
     /* Width x Height */
@@ -122,7 +122,7 @@ static gd_GIF* gif_open(gd_GIF * gif_base)
     f_gif_read(gif_base, &fdsz, 1);
     /* Presence of GCT */
     if(!(fdsz & 0x80)) {
-        LTD_LOG_WARN("no global color table\n");
+        SINXOS_LOG_WARN("no global color table\n");
         goto fail;
     }
     /* Color Space's Depth */
@@ -135,7 +135,7 @@ static gd_GIF* gif_open(gd_GIF * gif_base)
     /* Aspect Ratio */
     f_gif_read(gif_base, &aspect, 1);
     /* Create gd_GIF Structure. */
-#if LTD_GIF_CACHE_DECODE_DATA
+#if SINXOS_GIF_CACHE_DECODE_DATA
     gif = malloc(sizeof(gd_GIF) + 5 * width * height + LZW_CACHE_SIZE);
 #else
     // gif = (gd_GIF*)malloc(sizeof(gd_GIF) * gif_base->scale * gif_base->scale * width * height);
@@ -164,7 +164,7 @@ static gd_GIF* gif_open(gd_GIF * gif_base)
         memset(gif->frame, gif->bgindex, gif->width * gif->height);
     }
     bgcolor = &gif->palette->colors[gif->bgindex * 3];
-    #if LTD_GIF_CACHE_DECODE_DATA
+    #if SINXOS_GIF_CACHE_DECODE_DATA
     gif->lzw_cache = gif->frame + width * height;
     #endif
 
@@ -311,7 +311,7 @@ static void read_ext(gd_GIF * gif)
             read_application_ext(gif);
             break;
         default:
-            LTD_LOG_WARN("unknown extension: %02X\n", label);
+            SINXOS_LOG_WARN("unknown extension: %02X\n", label);
     }
 }
 
@@ -343,7 +343,7 @@ static uint16_t get_key(gd_GIF *gif, int key_size, uint8_t *sub_len, uint8_t *sh
     return key;
 }
 
-#if LTD_GIF_CACHE_DECODE_DATA
+#if SINXOS_GIF_CACHE_DECODE_DATA
 static int read_image_data(gd_GIF *gif, int interlace)
 {
     uint8_t sub_len, shift, byte;

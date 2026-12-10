@@ -26,21 +26,21 @@
 #include <SDL2/SDL.h>
 #include "sinxos/stdbool.h"
 
-typedef struct _ltd_sdl_event
+typedef struct _sinxos_sdl_event
 {
     int32_t code;
     void* data1;
     void* data2;
-}ltd_sdl_event;
+}sinxos_sdl_event;
 
 
-typedef enum _ltd_sdl_event_type
+typedef enum _sinxos_sdl_event_type
 {
     GUI_EVENT_TYPE_ANY = SDL_USEREVENT + 1,
     GUI_EVENT_TYPE_CLEAN
-}ltd_sdl_event_type;
+}sinxos_sdl_event_type;
 
 
-bool ltd_sdl_event_send(ltd_sdl_event* e);
+bool sinxos_sdl_event_send(sinxos_sdl_event* e);
 
 #endif

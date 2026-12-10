@@ -22,25 +22,25 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/font/ltd-font.h"
-#include "sinxos/gui/core/font/ltd-font-fmt-txt.h"
-#include "sinxos/gui/ltd-gui-global.h"
-#include "sinxos/gui/core/misc/ltd-gui-types.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/font/sinxos-font.h"
+#include "sinxos/gui/core/font/sinxos-font-fmt-txt.h"
+#include "sinxos/gui/sinxos-gui-global.h"
+#include "sinxos/gui/core/misc/sinxos-gui-types.h"
 #include "sinxos/assert.h"
 #include "sinxos/stdint.h"
-#include "sinxos/log/ltd-log.h"
+#include "sinxos/log/sinxos-log.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/string.h"
 
 
 #ifdef CONFIG_USE_FONT_COMPRESSED
-    #define font_rle LTD_GLOBAL_DEFAULT()->font_fmt_rle
+    #define font_rle SINXOS_GLOBAL_DEFAULT()->font_fmt_rle
 #endif /*CONFIG_USE_FONT_COMPRESSED*/
 
 
-static uint32_t get_glyph_dsc_id(const ltd_font_t * font, uint32_t letter);
-static int8_t get_kern_value(const ltd_font_t * font, uint32_t gid_left, uint32_t gid_right);
+static uint32_t get_glyph_dsc_id(const sinxos_font_t * font, uint32_t letter);
+static int8_t get_kern_value(const sinxos_font_t * font, uint32_t gid_left, uint32_t gid_right);
 static int32_t unicode_list_compare(const void * ref, const void * element);
 static int32_t kern_pair_8_compare(const void * ref, const void * element);
 static int32_t kern_pair_16_compare(const void * ref, const void * element);
@@ -71,7 +71,7 @@ static const uint8_t opa2_table[4] = {0, 85, 170, 255};
 
 
 
-void * _ltd_utils_bsearch(const void * key, const void * base, uint32_t n, uint32_t size,
+void * _sinxos_utils_bsearch(const void * key, const void * base, uint32_t n, uint32_t size,
                          int32_t (*cmp)(const void * pRef, const void * pElement))
 {
     const char * middle;
@@ -95,29 +95,29 @@ void * _ltd_utils_bsearch(const void * key, const void * base, uint32_t n, uint3
 }
 
 
-const void * ltd_font_get_bitmap_fmt_txt(ltd_font_glyph_dsc_t * g_dsc, uint32_t unicode_letter,
-                                        ltd_draw_buf_t * draw_buf)
+const void * sinxos_font_get_bitmap_fmt_txt(sinxos_font_glyph_dsc_t * g_dsc, uint32_t unicode_letter,
+                                        sinxos_draw_buf_t * draw_buf)
 {
-    const ltd_font_t * font = g_dsc->resolved_font;
+    const sinxos_font_t * font = g_dsc->resolved_font;
     uint8_t * bitmap_out = draw_buf->data;
 
     if(unicode_letter == '\t') unicode_letter = ' ';
 
-    ltd_font_fmt_txt_dsc_t * fdsc = (ltd_font_fmt_txt_dsc_t *)font->dsc;
+    sinxos_font_fmt_txt_dsc_t * fdsc = (sinxos_font_fmt_txt_dsc_t *)font->dsc;
     uint32_t gid = get_glyph_dsc_id(font, unicode_letter);
     if(!gid) return NULL;
 
-    const ltd_font_fmt_txt_glyph_dsc_t * gdsc = &fdsc->glyph_dsc[gid];
+    const sinxos_font_fmt_txt_glyph_dsc_t * gdsc = &fdsc->glyph_dsc[gid];
 
     int32_t gsize = (int32_t) gdsc->box_w * gdsc->box_h;
     if(gsize == 0) return NULL;
 
-    if(fdsc->bitmap_format == LTD_FONT_FMT_TXT_PLAIN) {
+    if(fdsc->bitmap_format == SINXOS_FONT_FMT_TXT_PLAIN) {
         const uint8_t * bitmap_in = &fdsc->glyph_bitmap[gdsc->bitmap_index];
         uint8_t * bitmap_out_tmp = bitmap_out;
         int32_t i = 0;
         int32_t x, y;
-        uint32_t stride = ltd_draw_buf_width_to_stride(gdsc->box_w, LTD_COLOR_FORMAT_A8);
+        uint32_t stride = sinxos_draw_buf_width_to_stride(gdsc->box_w, SINXOS_COLOR_FORMAT_A8);
 
         if(fdsc->bpp == 1) {
             for(y = 0; y < gdsc->box_h; y ++) {
@@ -174,12 +174,12 @@ const void * ltd_font_get_bitmap_fmt_txt(ltd_font_glyph_dsc_t * g_dsc, uint32_t 
     /*Handle compressed bitmap*/
     else {
 #ifdef CONFIG_USE_FONT_COMPRESSED
-        bool prefilter = fdsc->bitmap_format == LTD_FONT_FMT_TXT_COMPRESSED;
+        bool prefilter = fdsc->bitmap_format == SINXOS_FONT_FMT_TXT_COMPRESSED;
         decompress(&fdsc->glyph_bitmap[gdsc->bitmap_index], bitmap_out, gdsc->box_w, gdsc->box_h,
                    (uint8_t)fdsc->bpp, prefilter);
         return draw_buf;
 #else /*!CONFIG_USE_FONT_COMPRESSED*/
-        LTD_LOG_WARN("Compressed fonts is used but CONFIG_USE_FONT_COMPRESSED is not enabled in ltd-gui.h");
+        SINXOS_LOG_WARN("Compressed fonts is used but CONFIG_USE_FONT_COMPRESSED is not enabled in sinxos-gui.h");
         return NULL;
 #endif
     }
@@ -188,7 +188,7 @@ const void * ltd_font_get_bitmap_fmt_txt(ltd_font_glyph_dsc_t * g_dsc, uint32_t 
     return NULL;
 }
 
-bool ltd_font_get_glyph_dsc_fmt_txt(const ltd_font_t * font, ltd_font_glyph_dsc_t * dsc_out, uint32_t unicode_letter,
+bool sinxos_font_get_glyph_dsc_fmt_txt(const sinxos_font_t * font, sinxos_font_glyph_dsc_t * dsc_out, uint32_t unicode_letter,
                                    uint32_t unicode_letter_next)
 {
     /*It fixes a strange compiler optimization issue: https://github.com/lvgl/lvgl/issues/4370*/
@@ -196,7 +196,7 @@ bool ltd_font_get_glyph_dsc_fmt_txt(const ltd_font_t * font, ltd_font_glyph_dsc_
     if(is_tab) {
         unicode_letter = ' ';
     }
-    ltd_font_fmt_txt_dsc_t * fdsc = (ltd_font_fmt_txt_dsc_t *)font->dsc;
+    sinxos_font_fmt_txt_dsc_t * fdsc = (sinxos_font_fmt_txt_dsc_t *)font->dsc;
     uint32_t gid = get_glyph_dsc_id(font, unicode_letter);
     if(!gid) return false;
 
@@ -209,7 +209,7 @@ bool ltd_font_get_glyph_dsc_fmt_txt(const ltd_font_t * font, ltd_font_glyph_dsc_
     }
 
     /*Put together a glyph dsc*/
-    const ltd_font_fmt_txt_glyph_dsc_t * gdsc = &fdsc->glyph_dsc[gid];
+    const sinxos_font_fmt_txt_glyph_dsc_t * gdsc = &fdsc->glyph_dsc[gid];
 
     int32_t kv = ((int32_t)((int32_t)kvalue * fdsc->kern_scale) >> 4);
 
@@ -236,11 +236,11 @@ bool ltd_font_get_glyph_dsc_fmt_txt(const ltd_font_t * font, ltd_font_glyph_dsc_
  *   STATIC FUNCTIONS
  **********************/
 
-static uint32_t get_glyph_dsc_id(const ltd_font_t * font, uint32_t letter)
+static uint32_t get_glyph_dsc_id(const sinxos_font_t * font, uint32_t letter)
 {
     if(letter == '\0') return 0;
 
-    ltd_font_fmt_txt_dsc_t * fdsc = (ltd_font_fmt_txt_dsc_t *)font->dsc;
+    sinxos_font_fmt_txt_dsc_t * fdsc = (sinxos_font_fmt_txt_dsc_t *)font->dsc;
 
     uint16_t i;
     for(i = 0; i < fdsc->cmap_num; i++) {
@@ -249,16 +249,16 @@ static uint32_t get_glyph_dsc_id(const ltd_font_t * font, uint32_t letter)
         uint32_t rcp = letter - fdsc->cmaps[i].range_start;
         if(rcp >= fdsc->cmaps[i].range_length) continue;
         uint32_t glyph_id = 0;
-        if(fdsc->cmaps[i].type == LTD_FONT_FMT_TXT_CMAP_FORMAT0_TINY) {
+        if(fdsc->cmaps[i].type == SINXOS_FONT_FMT_TXT_CMAP_FORMAT0_TINY) {
             glyph_id = fdsc->cmaps[i].glyph_id_start + rcp;
         }
-        else if(fdsc->cmaps[i].type == LTD_FONT_FMT_TXT_CMAP_FORMAT0_FULL) {
+        else if(fdsc->cmaps[i].type == SINXOS_FONT_FMT_TXT_CMAP_FORMAT0_FULL) {
             const uint8_t * gid_ofs_8 = fdsc->cmaps[i].glyph_id_ofs_list;
             glyph_id = fdsc->cmaps[i].glyph_id_start + gid_ofs_8[rcp];
         }
-        else if(fdsc->cmaps[i].type == LTD_FONT_FMT_TXT_CMAP_SPARSE_TINY) {
+        else if(fdsc->cmaps[i].type == SINXOS_FONT_FMT_TXT_CMAP_SPARSE_TINY) {
             uint16_t key = rcp;
-            uint16_t * p = _ltd_utils_bsearch(&key, fdsc->cmaps[i].unicode_list, fdsc->cmaps[i].list_length,
+            uint16_t * p = _sinxos_utils_bsearch(&key, fdsc->cmaps[i].unicode_list, fdsc->cmaps[i].list_length,
                                              sizeof(fdsc->cmaps[i].unicode_list[0]), unicode_list_compare);
 
             if(p) {
@@ -266,9 +266,9 @@ static uint32_t get_glyph_dsc_id(const ltd_font_t * font, uint32_t letter)
                 glyph_id = fdsc->cmaps[i].glyph_id_start + ofs;
             }
         }
-        else if(fdsc->cmaps[i].type == LTD_FONT_FMT_TXT_CMAP_SPARSE_FULL) {
+        else if(fdsc->cmaps[i].type == SINXOS_FONT_FMT_TXT_CMAP_SPARSE_FULL) {
             uint16_t key = rcp;
-            uint16_t * p = _ltd_utils_bsearch(&key, fdsc->cmaps[i].unicode_list, fdsc->cmaps[i].list_length,
+            uint16_t * p = _sinxos_utils_bsearch(&key, fdsc->cmaps[i].unicode_list, fdsc->cmaps[i].list_length,
                                              sizeof(fdsc->cmaps[i].unicode_list[0]), unicode_list_compare);
 
             if(p) {
@@ -285,21 +285,21 @@ static uint32_t get_glyph_dsc_id(const ltd_font_t * font, uint32_t letter)
 
 }
 
-static int8_t get_kern_value(const ltd_font_t * font, uint32_t gid_left, uint32_t gid_right)
+static int8_t get_kern_value(const sinxos_font_t * font, uint32_t gid_left, uint32_t gid_right)
 {
-    ltd_font_fmt_txt_dsc_t * fdsc = (ltd_font_fmt_txt_dsc_t *)font->dsc;
+    sinxos_font_fmt_txt_dsc_t * fdsc = (sinxos_font_fmt_txt_dsc_t *)font->dsc;
 
     int8_t value = 0;
 
     if(fdsc->kern_classes == 0) {
         /*Kern pairs*/
-        const ltd_font_fmt_txt_kern_pair_t * kdsc = fdsc->kern_dsc;
+        const sinxos_font_fmt_txt_kern_pair_t * kdsc = fdsc->kern_dsc;
         if(kdsc->glyph_ids_size == 0) {
             /*Use binary search to find the kern value.
              *The pairs are ordered left_id first, then right_id secondly.*/
             const uint16_t * g_ids = kdsc->glyph_ids;
             uint16_t g_id_both = (gid_right << 8) + gid_left; /*Create one number from the ids*/
-            uint16_t * kid_p = _ltd_utils_bsearch(&g_id_both, g_ids, kdsc->pair_cnt, 2, kern_pair_8_compare);
+            uint16_t * kid_p = _sinxos_utils_bsearch(&g_id_both, g_ids, kdsc->pair_cnt, 2, kern_pair_8_compare);
 
             /*If the `g_id_both` were found get its index from the pointer*/
             if(kid_p) {
@@ -312,7 +312,7 @@ static int8_t get_kern_value(const ltd_font_t * font, uint32_t gid_left, uint32_
              *The pairs are ordered left_id first, then right_id secondly.*/
             const uint32_t * g_ids = kdsc->glyph_ids;
             uint32_t g_id_both = (gid_right << 16) + gid_left; /*Create one number from the ids*/
-            uint32_t * kid_p = _ltd_utils_bsearch(&g_id_both, g_ids, kdsc->pair_cnt, 4, kern_pair_16_compare);
+            uint32_t * kid_p = _sinxos_utils_bsearch(&g_id_both, g_ids, kdsc->pair_cnt, 4, kern_pair_16_compare);
 
             /*If the `g_id_both` were found get its index from the pointer*/
             if(kid_p) {
@@ -327,7 +327,7 @@ static int8_t get_kern_value(const ltd_font_t * font, uint32_t gid_left, uint32_
     }
     else {
         /*Kern classes*/
-        const ltd_font_fmt_txt_kern_classes_t * kdsc = fdsc->kern_dsc;
+        const sinxos_font_fmt_txt_kern_classes_t * kdsc = fdsc->kern_dsc;
         uint8_t left_class = kdsc->left_class_mapping[gid_left];
         uint8_t right_class = kdsc->right_class_mapping[gid_right];
 
@@ -374,7 +374,7 @@ static int32_t kern_pair_16_compare(const void * ref, const void * element)
  */
 static void decompress(const uint8_t * in, uint8_t * out, int32_t w, int32_t h, uint8_t bpp, bool prefilter)
 {
-    const ltd_opa_t * opa_table;
+    const sinxos_opa_t * opa_table;
     switch(bpp) {
         case 2:
             opa_table = opa2_table;
@@ -386,7 +386,7 @@ static void decompress(const uint8_t * in, uint8_t * out, int32_t w, int32_t h, 
             opa_table = opa4_table;
             break;
         default:
-            LTD_LOG_WARN("%d bpp is not handled", bpp);
+            SINXOS_LOG_WARN("%d bpp is not handled", bpp);
             return;
     }
 
@@ -404,7 +404,7 @@ static void decompress(const uint8_t * in, uint8_t * out, int32_t w, int32_t h, 
 
     int32_t y;
     int32_t x;
-    uint32_t stride = ltd_draw_buf_width_to_stride(w, LTD_COLOR_FORMAT_A8);
+    uint32_t stride = sinxos_draw_buf_width_to_stride(w, SINXOS_COLOR_FORMAT_A8);
 
     for(x = 0; x < w; x++) {
         out[x] = opa_table[line_buf1[x]];
@@ -491,7 +491,7 @@ static inline uint8_t get_bits(const uint8_t * in, uint32_t bit_pos, uint8_t len
 
 static inline void rle_init(const uint8_t * in,  uint8_t bpp)
 {
-    ltd_font_fmt_rle_t * rle = &font_rle;
+    sinxos_font_fmt_rle_t * rle = &font_rle;
     rle->in = in;
     rle->bpp = bpp;
     rle->state = RLE_STATE_SINGLE;
@@ -504,7 +504,7 @@ static inline uint8_t rle_next(void)
 {
     uint8_t v = 0;
     uint8_t ret = 0;
-    ltd_font_fmt_rle_t * rle = &font_rle;
+    sinxos_font_fmt_rle_t * rle = &font_rle;
 
     if(rle->state == RLE_STATE_SINGLE) {
         ret = get_bits(rle->in, rle->rdp, rle->bpp);

@@ -21,15 +21,15 @@
 
 #pragma once
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/misc/ltd-style.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/misc/sinxos-style.h"
 
-ltd_style_t* get_primary_style_from_level(int level);
+sinxos_style_t* get_primary_style_from_level(int level);
 
-ltd_style_t* get_success_style_from_level(int level);
+sinxos_style_t* get_success_style_from_level(int level);
 
-ltd_style_t* get_warning_style_from_level(int level);
+sinxos_style_t* get_warning_style_from_level(int level);
 
-ltd_style_t* get_info_style_from_level(int level);
+sinxos_style_t* get_info_style_from_level(int level);
 
-ltd_style_t* get_danger_style_from_level(int level);
+sinxos_style_t* get_danger_style_from_level(int level);

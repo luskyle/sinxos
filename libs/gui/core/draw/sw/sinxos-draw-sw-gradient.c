@@ -22,13 +22,13 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/misc/ltd-gui-types.h"
-#include "sinxos/gui/core/draw/sw/ltd-draw-sw-gradient.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/misc/sinxos-gui-types.h"
+#include "sinxos/gui/core/draw/sw/sinxos-draw-sw-gradient.h"
 
 #ifdef CONFIG_USE_SW
 
-#define GRAD_CM(r,g,b) ltd_color_make(r,g,b)
+#define GRAD_CM(r,g,b) sinxos_color_make(r,g,b)
 #define GRAD_CONV(t, x) t = x
 
 #undef ALIGN
@@ -39,22 +39,22 @@
 #endif
 
 
-typedef bool (*op_cache_t)(ltd_grad_t * c, void * ctx);
-static ltd_grad_t * allocate_item(const ltd_grad_dsc_t * g, int32_t w, int32_t h);
+typedef bool (*op_cache_t)(sinxos_grad_t * c, void * ctx);
+static sinxos_grad_t * allocate_item(const sinxos_grad_dsc_t * g, int32_t w, int32_t h);
 
 
-static ltd_grad_t * allocate_item(const ltd_grad_dsc_t * g, int32_t w, int32_t h)
+static sinxos_grad_t * allocate_item(const sinxos_grad_dsc_t * g, int32_t w, int32_t h)
 {
-    int32_t size = g->dir == LTD_GRAD_DIR_HOR ? w : h;
+    int32_t size = g->dir == SINXOS_GRAD_DIR_HOR ? w : h;
 
-    size_t req_size = ALIGN(sizeof(ltd_grad_t)) + ALIGN(size * sizeof(ltd_color_t)) + ALIGN(size * sizeof(ltd_opa_t));
-    ltd_grad_t * item  = malloc(req_size);
+    size_t req_size = ALIGN(sizeof(sinxos_grad_t)) + ALIGN(size * sizeof(sinxos_color_t)) + ALIGN(size * sizeof(sinxos_opa_t));
+    sinxos_grad_t * item  = malloc(req_size);
     assert(item);
     if(item == NULL) return NULL;
 
     uint8_t * p = (uint8_t *)item;
-    item->color_map = (ltd_color_t *)(p + ALIGN(sizeof(*item)));
-    item->opa_map = (ltd_opa_t *)(p + ALIGN(sizeof(*item)) + ALIGN(size * sizeof(ltd_color_t)));
+    item->color_map = (sinxos_color_t *)(p + ALIGN(sizeof(*item)));
+    item->opa_map = (sinxos_opa_t *)(p + ALIGN(sizeof(*item)) + ALIGN(size * sizeof(sinxos_color_t)));
     item->size = size;
     return item;
 }
@@ -63,30 +63,30 @@ static ltd_grad_t * allocate_item(const ltd_grad_dsc_t * g, int32_t w, int32_t h
  *     FUNCTIONS
  **********************/
 
-ltd_grad_t * ltd_gradient_get(const ltd_grad_dsc_t * g, int32_t w, int32_t h)
+sinxos_grad_t * sinxos_gradient_get(const sinxos_grad_dsc_t * g, int32_t w, int32_t h)
 {
     /* No gradient, no cache */
-    if(g->dir == LTD_GRAD_DIR_NONE) return NULL;
+    if(g->dir == SINXOS_GRAD_DIR_NONE) return NULL;
 
     /* Step 1: Search cache for the given key */
-    ltd_grad_t * item = allocate_item(g, w, h);
+    sinxos_grad_t * item = allocate_item(g, w, h);
     if(item == NULL) {
-        LTD_LOG_WARN("Failed to allocate item for the gradient");
+        SINXOS_LOG_WARN("Failed to allocate item for the gradient");
         return item;
     }
 
     /* Step 3: Fill it with the gradient, as expected */
     uint32_t i;
     for(i = 0; i < item->size; i++) {
-        ltd_gradient_color_calculate(g, item->size, i, &item->color_map[i], &item->opa_map[i]);
+        sinxos_gradient_color_calculate(g, item->size, i, &item->color_map[i], &item->opa_map[i]);
     }
     return item;
 }
 
-void ltd_gradient_color_calculate(const ltd_grad_dsc_t * dsc, int32_t range,
-                                                       int32_t frac, ltd_color_t * color_out, ltd_opa_t * opa_out)
+void sinxos_gradient_color_calculate(const sinxos_grad_dsc_t * dsc, int32_t range,
+                                                       int32_t frac, sinxos_color_t * color_out, sinxos_opa_t * opa_out)
 {
-    ltd_color_t tmp;
+    sinxos_color_t tmp;
     /*Clip out-of-bounds first*/
     int32_t min = (dsc->stops[0].frac * range) >> 8;
     if(frac <= min) {
@@ -117,7 +117,7 @@ void ltd_gradient_color_calculate(const ltd_grad_dsc_t * dsc, int32_t range,
 
     assert(found_i != 0);
 
-    ltd_color_t one, two;
+    sinxos_color_t one, two;
     one = dsc->stops[found_i - 1].color;
     two = dsc->stops[found_i].color;
     min = (dsc->stops[found_i - 1].frac * range) >> 8;
@@ -126,8 +126,8 @@ void ltd_gradient_color_calculate(const ltd_grad_dsc_t * dsc, int32_t range,
 
     /*Then interpolate*/
     frac -= min;
-    ltd_opa_t mix = (frac * 255) / d;
-    ltd_opa_t imix = 255 - mix;
+    sinxos_opa_t mix = (frac * 255) / d;
+    sinxos_opa_t imix = 255 - mix;
 
     *color_out = GRAD_CM(UDIV255(two.red * mix   + one.red * imix),
                          UDIV255(two.green * mix + one.green * imix),
@@ -136,7 +136,7 @@ void ltd_gradient_color_calculate(const ltd_grad_dsc_t * dsc, int32_t range,
     *opa_out = UDIV255(dsc->stops[found_i].opa * mix   + dsc->stops[found_i - 1].opa * imix);
 }
 
-void ltd_gradient_cleanup(ltd_grad_t * grad)
+void sinxos_gradient_cleanup(sinxos_grad_t * grad)
 {
     free(grad);
 }

@@ -29,112 +29,112 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/misc/ltd-gui-types.h"
-#include "sinxos/gui/core/misc/ltd-style.h"
-#include "sinxos/gui/core/draw/ltd-draw.h"
-#include "sinxos/gui/core/misc/ltd-color.h"
-#include "sinxos/gui/core/misc/ltd-area.h"
-#include "sinxos/gui/core/draw/sw/ltd-draw-sw-gradient.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/misc/sinxos-gui-types.h"
+#include "sinxos/gui/core/misc/sinxos-style.h"
+#include "sinxos/gui/core/draw/sinxos-draw.h"
+#include "sinxos/gui/core/misc/sinxos-color.h"
+#include "sinxos/gui/core/misc/sinxos-area.h"
+#include "sinxos/gui/core/draw/sw/sinxos-draw-sw-gradient.h"
 
 
-#define LTD_RADIUS_CIRCLE        0x7FFF /**< A very big radius to always draw as circle*/
-LTD_EXPORT_CONST_INT(LTD_RADIUS_CIRCLE);
+#define SINXOS_RADIUS_CIRCLE        0x7FFF /**< A very big radius to always draw as circle*/
+SINXOS_EXPORT_CONST_INT(SINXOS_RADIUS_CIRCLE);
 
 
-typedef struct _ltd_draw_rect_dsc_t{
-    ltd_draw_dsc_base_t base;
+typedef struct _sinxos_draw_rect_dsc_t{
+    sinxos_draw_dsc_base_t base;
 
     int32_t radius;
 
     /*Background*/
-    ltd_opa_t bg_opa;
-    ltd_color_t bg_color;        /**< First element of a gradient is a color, so it maps well here*/
-    struct _ltd_grad_dsc_t bg_grad;
+    sinxos_opa_t bg_opa;
+    sinxos_color_t bg_color;        /**< First element of a gradient is a color, so it maps well here*/
+    struct _sinxos_grad_dsc_t bg_grad;
 
     /*Background img*/
     const void * bg_image_src;
     const void * bg_image_symbol_font;
-    ltd_color_t bg_image_recolor;
-    ltd_opa_t bg_image_opa;
-    ltd_opa_t bg_image_recolor_opa;
+    sinxos_color_t bg_image_recolor;
+    sinxos_opa_t bg_image_opa;
+    sinxos_opa_t bg_image_recolor_opa;
     uint8_t bg_image_tiled;
 
     /*Border*/
-    ltd_color_t border_color;
+    sinxos_color_t border_color;
     int32_t border_width;
-    ltd_opa_t border_opa;
-    ltd_border_side_t border_side : 5;
+    sinxos_opa_t border_opa;
+    sinxos_border_side_t border_side : 5;
     uint8_t border_post : 1; /*The border will be drawn later*/
 
     /*Outline*/
-    ltd_color_t outline_color;
+    sinxos_color_t outline_color;
     int32_t outline_width;
     int32_t outline_pad;
-    ltd_opa_t outline_opa;
+    sinxos_opa_t outline_opa;
 
     /*Shadow*/
-    ltd_color_t shadow_color;
+    sinxos_color_t shadow_color;
     int32_t shadow_width;
     int32_t shadow_offset_x;
     int32_t shadow_offset_y;
     int32_t shadow_spread;
-    ltd_opa_t shadow_opa;
-} ltd_draw_rect_dsc_t;
+    sinxos_opa_t shadow_opa;
+} sinxos_draw_rect_dsc_t;
 
-typedef struct _ltd_draw_fill_dsc_t{
-    ltd_draw_dsc_base_t base;
+typedef struct _sinxos_draw_fill_dsc_t{
+    sinxos_draw_dsc_base_t base;
     int32_t radius;
-    ltd_opa_t opa;
-    ltd_color_t color;
-    ltd_grad_dsc_t grad;
-} ltd_draw_fill_dsc_t;
+    sinxos_opa_t opa;
+    sinxos_color_t color;
+    sinxos_grad_dsc_t grad;
+} sinxos_draw_fill_dsc_t;
 
-typedef struct _ltd_draw_border_dsc_t{
-    ltd_draw_dsc_base_t base;
+typedef struct _sinxos_draw_border_dsc_t{
+    sinxos_draw_dsc_base_t base;
     int32_t radius;
-    ltd_color_t color;
+    sinxos_color_t color;
     int32_t width;
-    ltd_opa_t opa;
-    ltd_border_side_t side : 5;
-} ltd_draw_border_dsc_t;
+    sinxos_opa_t opa;
+    sinxos_border_side_t side : 5;
+} sinxos_draw_border_dsc_t;
 
-typedef struct _ltd_draw_box_shadow_dsc_t{
-    ltd_draw_dsc_base_t base;
+typedef struct _sinxos_draw_box_shadow_dsc_t{
+    sinxos_draw_dsc_base_t base;
     int32_t radius;
-    ltd_color_t color;
+    sinxos_color_t color;
     int32_t width;
     int32_t spread;
     int32_t ofs_x;
     int32_t ofs_y;
-    ltd_opa_t opa;
+    sinxos_opa_t opa;
     uint8_t bg_cover    : 1;
-} ltd_draw_box_shadow_dsc_t;
+} sinxos_draw_box_shadow_dsc_t;
 
 
 /**
  * Initialize a rectangle draw descriptor.
  * @param dsc       pointer to a draw descriptor
  */
-void ltd_draw_rect_dsc_init(ltd_draw_rect_dsc_t * dsc);
+void sinxos_draw_rect_dsc_init(sinxos_draw_rect_dsc_t * dsc);
 
 /**
  * Initialize a fill draw descriptor.
  * @param dsc       pointer to a draw descriptor
  */
-void ltd_draw_fill_dsc_init(ltd_draw_fill_dsc_t * dsc);
+void sinxos_draw_fill_dsc_init(sinxos_draw_fill_dsc_t * dsc);
 
 /**
  * Initialize a border draw descriptor.
  * @param dsc       pointer to a draw descriptor
  */
-void ltd_draw_border_dsc_init(ltd_draw_border_dsc_t * dsc);
+void sinxos_draw_border_dsc_init(sinxos_draw_border_dsc_t * dsc);
 
 /**
  * Initialize a box shadow draw descriptor.
  * @param dsc       pointer to a draw descriptor
  */
-void ltd_draw_box_shadow_dsc_init(ltd_draw_box_shadow_dsc_t * dsc);
+void sinxos_draw_box_shadow_dsc_init(sinxos_draw_box_shadow_dsc_t * dsc);
 
 /**
  * The rectangle is a wrapper for fill, border, bg. image and box shadow.
@@ -143,7 +143,7 @@ void ltd_draw_box_shadow_dsc_init(ltd_draw_box_shadow_dsc_t * dsc);
  * @param dsc           pointer to an initialized draw descriptor variable
  * @param coords        the coordinates of the rectangle
  */
-void ltd_draw_rect(ltd_layer_t * layer, const ltd_draw_rect_dsc_t * dsc, const ltd_area_t * coords);
+void sinxos_draw_rect(sinxos_layer_t * layer, const sinxos_draw_rect_dsc_t * dsc, const sinxos_area_t * coords);
 
 
 #ifdef __cplusplus

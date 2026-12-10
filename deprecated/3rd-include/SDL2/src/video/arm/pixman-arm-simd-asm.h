@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2012 Raspberry Pi Foundation
- * Copyright (c) 2012 RISC OS Open Ltd
+ * Copyright (c) 2012 RISC OS Open SinxOS
  *
  * This software is provided 'as-is', without any express or implied
  * warranty.  In no event will the authors be held liable for any damages

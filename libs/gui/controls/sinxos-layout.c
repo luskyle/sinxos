@@ -22,38 +22,38 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/controls/ltd-layout.h"
-#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/controls/sinxos-layout.h"
+#include "sinxos/gui/sinxos-gui-global.h"
 #include "sinxos/assert.h"
 
 #ifdef CONFIG_USE_LAYOUT
 
-#define layout_cnt LTD_GLOBAL_DEFAULT()->layout_count
-#define layout_list_def LTD_GLOBAL_DEFAULT()->layout_list
+#define layout_cnt SINXOS_GLOBAL_DEFAULT()->layout_count
+#define layout_list_def SINXOS_GLOBAL_DEFAULT()->layout_list
 
 
-void _ltd_layout_init(void)
+void _sinxos_layout_init(void)
 {
     /*Malloc a list for the built in layouts*/
-    layout_list_def = malloc(layout_cnt * sizeof(ltd_layout_dsc_t));
+    layout_list_def = malloc(layout_cnt * sizeof(sinxos_layout_dsc_t));
 
 #ifdef CONFIG_USE_FLEX
-    ltd_flex_init();
+    sinxos_flex_init();
 #endif
 
 #ifdef CONFIG_USE_GRID
-    ltd_grid_init();
+    sinxos_grid_init();
 #endif
 }
 
-void _ltd_layout_deinit(void)
+void _sinxos_layout_deinit(void)
 {
     free(layout_list_def);
 }
 
-uint32_t ltd_layout_register(ltd_layout_update_cb_t cb, void * user_data)
+uint32_t sinxos_layout_register(sinxos_layout_update_cb_t cb, void * user_data)
 {
-    layout_list_def = realloc(layout_list_def, (layout_cnt + 1) * sizeof(ltd_layout_dsc_t));
+    layout_list_def = realloc(layout_list_def, (layout_cnt + 1) * sizeof(sinxos_layout_dsc_t));
     assert(layout_list_def);
 
     layout_list_def[layout_cnt].cb = cb;
@@ -61,9 +61,9 @@ uint32_t ltd_layout_register(ltd_layout_update_cb_t cb, void * user_data)
     return layout_cnt++;
 }
 
-void _ltd_layout_apply(ltd_obj_t * obj)
+void _sinxos_layout_apply(sinxos_obj_t * obj)
 {
-    ltd_layout_t layout_id = ltd_obj_get_style_layout(obj, LTD_PART_MAIN);
+    sinxos_layout_t layout_id = sinxos_obj_get_style_layout(obj, SINXOS_PART_MAIN);
     if(layout_id > 0 && layout_id <= layout_cnt) {
         void  * user_data = layout_list_def[layout_id].user_data;
         layout_list_def[layout_id].cb(obj, user_data);

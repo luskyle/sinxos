@@ -20,12 +20,12 @@
 #
 # ##############################################################################
 
-function(ltd_add_subdirectory dir)
+function(sinxos_add_subdirectory dir)
   add_subdirectory(${dir})
 endfunction()
 
 
-function(ltd_add_subdirectory_recursive)
+function(sinxos_add_subdirectory_recursive)
   file(
     GLOB subdir
     LIST_DIRECTORIES false
@@ -42,7 +42,7 @@ function(ltd_add_subdirectory_recursive)
 endfunction()
 
 
-function(ltd_add_specific_subdirectory_recursive target_dir)
+function(sinxos_add_specific_subdirectory_recursive target_dir)
   file(
     GLOB subdir
     LIST_DIRECTORIES false
@@ -59,7 +59,7 @@ function(ltd_add_specific_subdirectory_recursive target_dir)
 endfunction()
 
 
-function(ltd_add_subdirectory_for_target target target_dir)
+function(sinxos_add_subdirectory_for_target target target_dir)
   file(
     GLOB subdir
     LIST_DIRECTORIES false
@@ -77,7 +77,7 @@ function(ltd_add_subdirectory_for_target target target_dir)
 endfunction()
 
 
-function(ltd_add_subdirectory_recursive_for_target target target_dir)
+function(sinxos_add_subdirectory_recursive_for_target target target_dir)
   file(
     GLOB subdir
     LIST_DIRECTORIES false

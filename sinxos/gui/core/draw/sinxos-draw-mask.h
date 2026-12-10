@@ -29,32 +29,32 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/draw/ltd-draw.h"
-#include "sinxos/gui/core/misc/ltd-color.h"
-#include "sinxos/gui/core/misc/ltd-area.h"
-#include "sinxos/gui/core/misc/ltd-style.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/draw/sinxos-draw.h"
+#include "sinxos/gui/core/misc/sinxos-color.h"
+#include "sinxos/gui/core/misc/sinxos-area.h"
+#include "sinxos/gui/core/misc/sinxos-style.h"
 
 typedef struct {
-    ltd_draw_dsc_base_t base;
+    sinxos_draw_dsc_base_t base;
 
-    ltd_area_t area;
+    sinxos_area_t area;
     int32_t radius;
-} ltd_draw_mask_rect_dsc_t;
+} sinxos_draw_mask_rect_dsc_t;
 
 
 /**
  * Initialize a rectangle mask draw descriptor.
  * @param dsc       pointer to a draw descriptor
  */
-void ltd_draw_mask_rect_dsc_init(ltd_draw_mask_rect_dsc_t * dsc);
+void sinxos_draw_mask_rect_dsc_init(sinxos_draw_mask_rect_dsc_t * dsc);
 
 /**
  * Create a draw task to mask a rectangle from the buffer
  * @param layer     pointer to a layer
  * @param dsc       pointer to a draw descriptor
  */
-void ltd_draw_mask_rect(ltd_layer_t * layer, const ltd_draw_mask_rect_dsc_t * dsc);
+void sinxos_draw_mask_rect(sinxos_layer_t * layer, const sinxos_draw_mask_rect_dsc_t * dsc);
 
 
 #ifdef __cplusplus

@@ -1,5 +1,5 @@
 # ##############################################################################
-# cmake/ltd_generate_outputs.cmake
+# cmake/sinxos_generate_outputs.cmake
 #
 # SPDX-License-Identifier: Apache-2.0
 #
@@ -20,14 +20,14 @@
 #
 # ##############################################################################
 
-function(ltd_generate_outputs target)
+function(sinxos_generate_outputs target)
   if(CONFIG_INTELHEX_BINARY)
     add_custom_command(
       OUTPUT ${target}.hex
       COMMAND ${CMAKE_OBJCOPY} -O ihex ${target} ${target}.hex
       DEPENDS ${target})
     add_custom_target(${target}-hex ALL DEPENDS ${target}.hex)
-    add_dependencies(ltd_post ${target}-hex)
+    add_dependencies(sinxos_post ${target}-hex)
     file(APPEND ${CMAKE_BINARY_DIR}/sinxos.manifest "${target}.hex\n")
   endif()
 
@@ -37,7 +37,7 @@ function(ltd_generate_outputs target)
       COMMAND ${CMAKE_OBJCOPY} -O srec ${target} ${target}.srec
       DEPENDS ${target})
     add_custom_target(${target}-srec ALL DEPENDS ${target}.srec)
-    add_dependencies(ltd_post ${target}-srec)
+    add_dependencies(sinxos_post ${target}-srec)
     file(APPEND ${CMAKE_BINARY_DIR}/sinxos.manifest "${target}.srec\n")
   endif()
 
@@ -47,7 +47,7 @@ function(ltd_generate_outputs target)
       COMMAND ${CMAKE_OBJCOPY} -O binary ${target} ${target}.bin
       DEPENDS ${target})
     add_custom_target(${target}-bin ALL DEPENDS ${target}.bin)
-    add_dependencies(ltd_post ${target}-bin)
+    add_dependencies(sinxos_post ${target}-bin)
     file(APPEND ${CMAKE_BINARY_DIR}/sinxos.manifest "${target}.bin\n")
   endif()
 
@@ -59,4 +59,4 @@ function(ltd_generate_outputs target)
     add_custom_target(${target}-asm ALL DEPENDS ${target}.asm)
     file(APPEND ${CMAKE_BINARY_DIR}/sinxos.manifest "${target}.asm\n")
   endif()
-endfunction(ltd_generate_outputs)
+endfunction(sinxos_generate_outputs)

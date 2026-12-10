@@ -25,32 +25,32 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 
-extern const ltd_obj_class_t ltd_textarea_class;
+extern const sinxos_obj_class_t sinxos_textarea_class;
 
 /**
- * PUBLIC FUNCTIONS ltd_textarea
+ * PUBLIC FUNCTIONS sinxos_textarea
  */
 
 
-ltd_obj_t* ltd_textarea_create(ltd_obj_t* parent, int w, int h);
+sinxos_obj_t* sinxos_textarea_create(sinxos_obj_t* parent, int w, int h);
 
-void ltd_textarea_set_indent(ltd_obj_t* area, int indent);
+void sinxos_textarea_set_indent(sinxos_obj_t* area, int indent);
 
-ltd_obj_t* ltd_textarea_text_create(ltd_obj_t* area, char* text);
+sinxos_obj_t* sinxos_textarea_text_create(sinxos_obj_t* area, char* text);
 
-void ltd_textarea_text_update(ltd_obj_t* textobj, char* text);
+void sinxos_textarea_text_update(sinxos_obj_t* textobj, char* text);
 
-void ltd_textarea_text_set_color(ltd_obj_t* obj, char* rgb);
+void sinxos_textarea_text_set_color(sinxos_obj_t* obj, char* rgb);
 
-void ltd_textarea_text_set_font_size(ltd_obj_t* obj, int fontsize);
+void sinxos_textarea_text_set_font_size(sinxos_obj_t* obj, int fontsize);
 
-void ltd_textarea_text_set_underline(ltd_obj_t* obj, char* underline);
+void sinxos_textarea_text_set_underline(sinxos_obj_t* obj, char* underline);
 
-void ltd_textarea_text_set_deleteline(ltd_obj_t* obj, char* deleteline);
+void sinxos_textarea_text_set_deleteline(sinxos_obj_t* obj, char* deleteline);
 
 
 #ifdef __cplusplus

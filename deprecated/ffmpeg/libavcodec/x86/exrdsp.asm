@@ -1,6 +1,6 @@
 ;******************************************************************************
 ;* X86 Optimized functions for Open Exr Decoder
-;* Copyright (c) 2006 Industrial Light & Magic, a division of Lucas Digital Ltd. LLC
+;* Copyright (c) 2006 Industrial Light & Magic, a division of Lucas Digital SinxOS. LLC
 ;*
 ;* reorder_pixels, predictor based on patch by John Loy
 ;* port to ASM by Jokyo Images support by CNC - French National Center for Cinema

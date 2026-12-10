@@ -23,26 +23,26 @@
 ********************************************************************************/
 
 #include "sinxos/assert.h"
-#include "sinxos/gui/core/misc/cache/ltd-image-cache.h"
-#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/core/misc/cache/sinxos-image-cache.h"
+#include "sinxos/gui/sinxos-gui-global.h"
 
 
-#define img_cache_p (LTD_GLOBAL_DEFAULT()->img_cache)
+#define img_cache_p (SINXOS_GLOBAL_DEFAULT()->img_cache)
 
 
-void ltd_image_cache_drop(const void * src)
+void sinxos_image_cache_drop(const void * src)
 {
 #if CONFIG_DEFAULT_CACHE_SIZE > 0
     if(src == NULL) {
-        ltd_cache_drop_all(img_cache_p, NULL);
+        sinxos_cache_drop_all(img_cache_p, NULL);
         return;
     }
 
-    ltd_image_cache_data_t search_key = {
+    sinxos_image_cache_data_t search_key = {
         .src = src,
-        .src_type = ltd_image_src_get_type(src),
+        .src_type = sinxos_image_src_get_type(src),
     };
 
-    ltd_cache_drop(img_cache_p, &search_key, NULL);
+    sinxos_cache_drop(img_cache_p, &search_key, NULL);
 #endif
 }

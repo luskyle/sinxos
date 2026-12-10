@@ -21,6 +21,6 @@ install(DIRECTORY
 )
 
 install(FILES
-        ${CMAKE_SOURCE_DIR}/ltd-gui.h
+        ${CMAKE_SOURCE_DIR}/sinxos-gui.h
         DESTINATION ${LINUX_INSTALL_LOCAL}/sinxos/include/gui
 )

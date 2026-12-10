@@ -19,10 +19,10 @@
 *
 *************************************************************************************/
 
-#include "sinxos/gui/ltd-gui-xml-binding.h"
+#include "sinxos/gui/sinxos-gui-xml-binding.h"
 #include "sinxos/stdio.h"
 #include "sinxos/stdlib.h"
-#include "sinxos/xml/ltd-xml.h"
+#include "sinxos/xml/sinxos-xml.h"
 #include "sinxos/string.h"
 
 /********************
@@ -59,7 +59,7 @@ ui_tree* ui_tree_init(void)
     return tree;
 }
 
-ui_tree_node* ui_tree_add_root(ui_tree* tree, ltd_xml_attribute_list* attributes)
+ui_tree_node* ui_tree_add_root(ui_tree* tree, sinxos_xml_attribute_list* attributes)
 {
     ui_tree_node* node = (ui_tree_node*)malloc(sizeof(ui_tree_node));
     node->tag = "root";
@@ -74,7 +74,7 @@ ui_tree_node* ui_tree_add_root(ui_tree* tree, ltd_xml_attribute_list* attributes
     return node;
 }
 
-ui_tree_node* ui_tree_add_child(ui_tree_node* node, char* tag, ltd_xml_attribute_list* attributes)
+ui_tree_node* ui_tree_add_child(ui_tree_node* node, char* tag, sinxos_xml_attribute_list* attributes)
 {
     ui_tree_node* child = (ui_tree_node*)malloc(sizeof(ui_tree_node));
     child->tag = tag;
@@ -88,7 +88,7 @@ ui_tree_node* ui_tree_add_child(ui_tree_node* node, char* tag, ltd_xml_attribute
     return child;
 }
 
-ui_tree_node* ui_tree_add_sibling(ui_tree_node* node, char* tag, ltd_xml_attribute_list* attributes)
+ui_tree_node* ui_tree_add_sibling(ui_tree_node* node, char* tag, sinxos_xml_attribute_list* attributes)
 {
     ui_tree_node* sibling = (ui_tree_node*)malloc(sizeof(ui_tree_node));
     sibling->tag = tag;
@@ -144,7 +144,7 @@ int ui_tree_node_get_height(ui_tree_node* node)
     }
 }
 
-char* ltd_ui_node_get_attribute(ui_tree_node* node, char* attribute)
+char* sinxos_ui_node_get_attribute(ui_tree_node* node, char* attribute)
 {
     if(strequal(node->tag, "root"))
     {
@@ -248,7 +248,7 @@ ui_tree* ui_nary_tree_init(void)
     return ui_tree_init();
 }
 
-ui_tree_node* ui_nary_tree_add_root(ui_tree* tree, ltd_xml_attribute_list* attributes)
+ui_tree_node* ui_nary_tree_add_root(ui_tree* tree, sinxos_xml_attribute_list* attributes)
 {
     return ui_tree_add_root(tree, attributes);
 }
@@ -275,7 +275,7 @@ ui_tree_node* ui_nary_tree_get_sibling(ui_tree_node* node)
     return ui_tree_get_sibling(node);
 }
 
-ui_tree_node* ui_nary_tree_add_sibling(ui_tree_node* node, char* tag, ltd_xml_attribute_list* attributes)
+ui_tree_node* ui_nary_tree_add_sibling(ui_tree_node* node, char* tag, sinxos_xml_attribute_list* attributes)
 {
     ui_tree_node* last = node;
     ui_tree_node* sibling = NULL;
@@ -289,7 +289,7 @@ ui_tree_node* ui_nary_tree_add_sibling(ui_tree_node* node, char* tag, ltd_xml_at
     return sibling;
 }
 
-ui_tree_node* ui_nary_tree_add_child(ui_tree_node* node, char* tag, ltd_xml_attribute_list* attributes)
+ui_tree_node* ui_nary_tree_add_child(ui_tree_node* node, char* tag, sinxos_xml_attribute_list* attributes)
 {
     ui_tree_node* child = NULL;
 
@@ -336,11 +336,11 @@ void ui_nary_tree_level_traversal(ui_tree_node_list* list, ui_tree_node* node, u
     ui_nary_tree_level_traversal(list, node->sibling, subparent);
 }
 
-void ui_nary_tree_build_private(ui_tree_node* node, ltd_xml_node* xml_node)
+void ui_nary_tree_build_private(ui_tree_node* node, sinxos_xml_node* xml_node)
 {
     for (int i = 0; i < xml_node->children.size; i++) 
     {
-        ltd_xml_node* xml_child = xml_node->children.data[i];
+        sinxos_xml_node* xml_child = xml_node->children.data[i];
         ui_tree_node* child= ui_nary_tree_add_child(node, xml_child->tag, &xml_child->attributes);
 
         if (xml_child->children.size == 0 && !xml_child->inner_text)
@@ -362,7 +362,7 @@ void ui_nary_tree_build_private(ui_tree_node* node, ltd_xml_node* xml_node)
 }
 
 
-ui_tree* ui_nary_tree_build(ltd_xml_doc* doc)
+ui_tree* ui_nary_tree_build(sinxos_xml_doc* doc)
 {
     ui_tree* tree = ui_nary_tree_init();
     ui_tree_node* root = ui_nary_tree_add_root(tree, NULL);
@@ -381,13 +381,13 @@ ui_tree* ui_nary_tree_build(ltd_xml_doc* doc)
 }
 
 
-ui_tree_node* ltd_find_node_by_name(ui_tree* tree, char* name)
+ui_tree_node* sinxos_find_node_by_name(ui_tree* tree, char* name)
 {
     ui_tree_node* node = NULL;
 
     for (int i = 0; i < tree->nodes->size; i++)
     {
-        char* attribute = ltd_ui_node_get_attribute(tree->nodes->data[i], "name");
+        char* attribute = sinxos_ui_node_get_attribute(tree->nodes->data[i], "name");
         if(strequal(attribute, name))
         {
             node = tree->nodes->data[i];

@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: BSD-3-Clause
  * SPDX-FileCopyrightText: 2010, 2012, 2014, 2019 Gregory Nutt. All rights reserved.
- * SPDX-FileCopyrightText: Copyright (c) 2002 CITEL Technologies Ltd. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2002 CITEL Technologies SinxOS. All rights reserved.
  * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  *
  * Redistribution and use in source and binary forms, with or without

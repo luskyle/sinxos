@@ -25,9 +25,9 @@
 #include "sinxos/string.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/fcntl.h"
-#include "sinxos/gui/core/misc/ltd-gui-types.h"
-#include "sinxos/gui/core/draw/ltd-image-buf.h"
-#include "sinxos/gui/core/draw/ltd-image-decoder.h"
+#include "sinxos/gui/core/misc/sinxos-gui-types.h"
+#include "sinxos/gui/core/draw/sinxos-image-buf.h"
+#include "sinxos/gui/core/draw/sinxos-image-decoder.h"
 
 
 #ifdef CONFIG_USE_BMP
@@ -44,30 +44,30 @@ typedef struct {
 /**********************
  *  STATIC PROTOTYPES
  **********************/
-static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_image_header_t * header);
+static bool decoder_info(sinxos_image_decoder_t * decoder, const void * src, sinxos_image_header_t * header);
 
-static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc);
+static bool decoder_open(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc);
 
-static bool decoder_get_area(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc, const ltd_area_t * full_area, ltd_area_t * decoded_area);
+static bool decoder_get_area(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc, const sinxos_area_t * full_area, sinxos_area_t * decoded_area);
 
-static void decoder_close(ltd_image_decoder_t * dec, ltd_image_decoder_dsc_t * dsc);
+static void decoder_close(sinxos_image_decoder_t * dec, sinxos_image_decoder_dsc_t * dsc);
 
 
-void ltd_bmp_init(void)
+void sinxos_bmp_init(void)
 {
-    ltd_image_decoder_t * dec = ltd_image_decoder_create();
-    ltd_image_decoder_set_info_cb(dec, decoder_info);
-    ltd_image_decoder_set_open_cb(dec, decoder_open);
-    ltd_image_decoder_set_get_area_cb(dec, decoder_get_area);
-    ltd_image_decoder_set_close_cb(dec, decoder_close);
+    sinxos_image_decoder_t * dec = sinxos_image_decoder_create();
+    sinxos_image_decoder_set_info_cb(dec, decoder_info);
+    sinxos_image_decoder_set_open_cb(dec, decoder_open);
+    sinxos_image_decoder_set_get_area_cb(dec, decoder_get_area);
+    sinxos_image_decoder_set_close_cb(dec, decoder_close);
 }
 
-void ltd_bmp_deinit(void)
+void sinxos_bmp_deinit(void)
 {
-    ltd_image_decoder_t * dec = NULL;
-    while((dec = ltd_image_decoder_get_next(dec)) != NULL) {
+    sinxos_image_decoder_t * dec = NULL;
+    while((dec = sinxos_image_decoder_get_next(dec)) != NULL) {
         if(dec->info_cb == decoder_info) {
-            ltd_image_decoder_delete(dec);
+            sinxos_image_decoder_delete(dec);
             break;
         }
     }
@@ -80,12 +80,12 @@ void ltd_bmp_deinit(void)
  * @param header store the info here
  * @return true: no error; false: can't get the info
  */
-static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_image_header_t * header)
+static bool decoder_info(sinxos_image_decoder_t * decoder, const void * src, sinxos_image_header_t * header)
 {
-    ltd_image_src_t src_type = ltd_image_src_get_type(src);          /*Get the source type*/
+    sinxos_image_src_t src_type = sinxos_image_src_get_type(src);          /*Get the source type*/
 
     /*If it's a BMP file...*/
-    if(src_type == LTD_IMAGE_SRC_FILE) {
+    if(src_type == SINXOS_IMAGE_SRC_FILE) {
         const char * fn = src;
         if(strcmp(file_get_ext(fn), "bmp") == 0) {              /*Check the extension*/
             /*Save the data in the header*/
@@ -107,16 +107,16 @@ static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_im
             memcpy(&bpp, headers + 28, 2);
             switch(bpp) {
                 case 16:
-                    header->cf = LTD_COLOR_FORMAT_RGB565;
+                    header->cf = SINXOS_COLOR_FORMAT_RGB565;
                     break;
                 case 24:
-                    header->cf = LTD_COLOR_FORMAT_RGB888;
+                    header->cf = SINXOS_COLOR_FORMAT_RGB888;
                     break;
                 case 32:
-                    header->cf = LTD_COLOR_FORMAT_ARGB8888;
+                    header->cf = SINXOS_COLOR_FORMAT_ARGB8888;
                     break;
                 default:
-                    LTD_LOG_WARN("Not supported bpp: %d", bpp);
+                    SINXOS_LOG_WARN("Not supported bpp: %d", bpp);
                     return true;
             }
             return true;
@@ -124,7 +124,7 @@ static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_im
     }
     /* BMP file as data not supported for simplicity.
      * Convert them to LVGL compatible C arrays directly. */
-    else if(src_type == LTD_IMAGE_SRC_VARIABLE) {
+    else if(src_type == SINXOS_IMAGE_SRC_VARIABLE) {
         return false;
     }
 
@@ -137,10 +137,10 @@ static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_im
  * @param dsc     pointer to the decoder descriptor
  * @return true: no error; false: can't open the image
  */
-static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc)
+static bool decoder_open(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc)
 {
     /*If it's a BMP file...*/
-    if(dsc->src_type == LTD_IMAGE_SRC_FILE) {
+    if(dsc->src_type == SINXOS_IMAGE_SRC_FILE) {
         const char * fn = dsc->src;
 
         if(strcmp(file_get_ext(fn), "bmp") != 0) {
@@ -175,22 +175,22 @@ static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t 
     }
     /* BMP file as data not supported for simplicity.
      * Convert them to LVGL compatible C arrays directly. */
-    else if(dsc->src_type == LTD_IMAGE_SRC_VARIABLE) {
+    else if(dsc->src_type == SINXOS_IMAGE_SRC_VARIABLE) {
         return false;
     }
 
     return false;    /*If not returned earlier then it failed*/
 }
 
-static bool decoder_get_area(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc, const ltd_area_t * full_area, ltd_area_t * decoded_area)
+static bool decoder_get_area(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc, const sinxos_area_t * full_area, sinxos_area_t * decoded_area)
 {
     bmp_dsc_t * b = dsc->user_data;
-    ltd_draw_buf_t * decoded = (void *)dsc->decoded;
+    sinxos_draw_buf_t * decoded = (void *)dsc->decoded;
 
-    if(decoded_area->y1 == LTD_COORD_MIN) {
+    if(decoded_area->y1 == SINXOS_COORD_MIN) {
         *decoded_area = *full_area;
         decoded_area->y2 = decoded_area->y1;
-        if(decoded == NULL) decoded = ltd_draw_buf_create(ltd_area_get_width(full_area), 1, dsc->header.cf, CONFIG_STRIDE_AUTO);
+        if(decoded == NULL) decoded = sinxos_draw_buf_create(sinxos_area_get_width(full_area), 1, dsc->header.cf, CONFIG_STRIDE_AUTO);
         dsc->decoded = decoded;
     }
     else {
@@ -206,7 +206,7 @@ static bool decoder_get_area(ltd_image_decoder_t * decoder, ltd_image_decoder_ds
         uint32_t p = b->px_offset + b->row_size_bytes * y;
         p += (decoded_area->x1) * (b->bpp / 8);
         file_seek(b->f, p, SEEK_SET);
-        uint32_t line_width_byte = ltd_area_get_width(full_area) * (b->bpp / 8);
+        uint32_t line_width_byte = sinxos_area_get_width(full_area) * (b->bpp / 8);
         file_read(b->f, decoded->data, line_width_byte);
 
         return true;
@@ -216,12 +216,12 @@ static bool decoder_get_area(ltd_image_decoder_t * decoder, ltd_image_decoder_ds
 /**
  * Free the allocated resources
  */
-static void decoder_close(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc)
+static void decoder_close(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc)
 {
     bmp_dsc_t * b = dsc->user_data;
     file_close(b->f);
     free(dsc->user_data);
-    if(dsc->decoded) ltd_draw_buf_destroy((void *)dsc->decoded);
+    if(dsc->decoded) sinxos_draw_buf_destroy((void *)dsc->decoded);
 }
 
 #endif /*CONFIG_USE_BMP*/

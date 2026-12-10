@@ -23,14 +23,14 @@
 ********************************************************************************/
 
 #include "sinxos/stddef.h"
-#include "sinxos/gui/core/misc/ltd-bidi.h"
-#include "sinxos/gui/core/misc/ltd-misc-text.h"
+#include "sinxos/gui/core/misc/sinxos-bidi.h"
+#include "sinxos/gui/core/misc/sinxos-misc-text.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/string.h"
 
 #ifdef CONFIG_USE_BIDI
 
-#define LTD_BIDI_BRACKLET_DEPTH   4
+#define SINXOS_BIDI_BRACKLET_DEPTH   4
 
 // Highest bit of the 16-bit pos_conv value specifies whether this pos is RTL or not
 #define GET_POS(x) ((x) & 0x7FFF)
@@ -39,24 +39,24 @@
 
 typedef struct {
     uint32_t bracklet_pos;
-    ltd_base_dir_t dir;
+    sinxos_base_dir_t dir;
 } bracket_stack_t;
 
 typedef struct {
-    bracket_stack_t br_stack[LTD_BIDI_BRACKLET_DEPTH];
+    bracket_stack_t br_stack[SINXOS_BIDI_BRACKLET_DEPTH];
     uint8_t br_stack_p;
-} ltd_bidi_ctx_t;
+} sinxos_bidi_ctx_t;
 
-static uint32_t ltd_bidi_get_next_paragraph(const char * txt);
-static ltd_base_dir_t ltd_bidi_get_letter_dir(uint32_t letter);
-static bool ltd_bidi_letter_is_weak(uint32_t letter);
-static bool ltd_bidi_letter_is_rtl(uint32_t letter);
-static bool ltd_bidi_letter_is_neutral(uint32_t letter);
+static uint32_t sinxos_bidi_get_next_paragraph(const char * txt);
+static sinxos_base_dir_t sinxos_bidi_get_letter_dir(uint32_t letter);
+static bool sinxos_bidi_letter_is_weak(uint32_t letter);
+static bool sinxos_bidi_letter_is_rtl(uint32_t letter);
+static bool sinxos_bidi_letter_is_neutral(uint32_t letter);
 
-static ltd_base_dir_t get_next_run(ltd_bidi_ctx_t * ctx, const char * txt, ltd_base_dir_t base_dir, uint32_t max_len, uint32_t * len, uint16_t  * pos_conv_len);
+static sinxos_base_dir_t get_next_run(sinxos_bidi_ctx_t * ctx, const char * txt, sinxos_base_dir_t base_dir, uint32_t max_len, uint32_t * len, uint16_t  * pos_conv_len);
 static void rtl_reverse(char * dest, const char * src, uint32_t len, uint16_t * pos_conv_out, uint16_t pos_conv_rd_base, uint16_t pos_conv_len);
 static uint32_t char_change_to_pair(uint32_t letter);
-static ltd_base_dir_t bracket_process(ltd_bidi_ctx_t * ctx, const char * txt, uint32_t next_pos, uint32_t len, uint32_t letter, ltd_base_dir_t base_dir);
+static sinxos_base_dir_t bracket_process(sinxos_bidi_ctx_t * ctx, const char * txt, uint32_t next_pos, uint32_t len, uint32_t letter, sinxos_base_dir_t base_dir);
 static void fill_pos_conv(uint16_t * out, uint16_t len, uint16_t index);
 static uint32_t get_txt_len(const char * txt, uint32_t max_len);
 
@@ -74,9 +74,9 @@ static const uint8_t bracket_right[] = {">)}]"};
  *   GLOBAL FUNCTIONS
  **********************/
 
-void _ltd_bidi_process(const char * str_in, char * str_out, ltd_base_dir_t base_dir)
+void _sinxos_bidi_process(const char * str_in, char * str_out, sinxos_base_dir_t base_dir)
 {
-    if(base_dir == LTD_BASE_DIR_AUTO) base_dir = _ltd_bidi_detect_base_dir(str_in);
+    if(base_dir == SINXOS_BASE_DIR_AUTO) base_dir = _sinxos_bidi_detect_base_dir(str_in);
 
     uint32_t par_start = 0;
     uint32_t par_len;
@@ -87,8 +87,8 @@ void _ltd_bidi_process(const char * str_in, char * str_out, ltd_base_dir_t base_
     }
 
     while(str_in[par_start] != '\0') {
-        par_len = ltd_bidi_get_next_paragraph(&str_in[par_start]);
-        _ltd_bidi_process_paragraph(&str_in[par_start], &str_out[par_start], par_len, base_dir, NULL, 0);
+        par_len = sinxos_bidi_get_next_paragraph(&str_in[par_start]);
+        _sinxos_bidi_process_paragraph(&str_in[par_start], &str_out[par_start], par_len, base_dir, NULL, 0);
         par_start += par_len;
 
         while(str_in[par_start] == '\n' || str_in[par_start] == '\r') {
@@ -103,26 +103,26 @@ void _ltd_bidi_process(const char * str_in, char * str_out, ltd_base_dir_t base_
 /**
  * Auto-detect the direction of a text based on the first strong character
  * @param txt the text to process
- * @return `LTD_BASE_DIR_LTR` or `LTD_BASE_DIR_RTL`
+ * @return `SINXOS_BASE_DIR_LTR` or `SINXOS_BASE_DIR_RTL`
  */
-ltd_base_dir_t _ltd_bidi_detect_base_dir(const char * txt)
+sinxos_base_dir_t _sinxos_bidi_detect_base_dir(const char * txt)
 {
     uint32_t i = 0;
     uint32_t letter;
     while(txt[i] != '\0') {
-        letter = _ltd_text_encoded_next(txt, &i);
+        letter = _sinxos_text_encoded_next(txt, &i);
 
-        ltd_base_dir_t dir;
-        dir = ltd_bidi_get_letter_dir(letter);
-        if(dir == LTD_BASE_DIR_RTL || dir == LTD_BASE_DIR_LTR) return dir;
+        sinxos_base_dir_t dir;
+        dir = sinxos_bidi_get_letter_dir(letter);
+        if(dir == SINXOS_BASE_DIR_RTL || dir == SINXOS_BASE_DIR_LTR) return dir;
     }
 
     /*If there were no strong char earlier return with the default base dir*/
-    if(CONFIG_BIDI_BASE_DIR_DEF == LTD_BASE_DIR_AUTO) return LTD_BASE_DIR_LTR;
+    if(CONFIG_BIDI_BASE_DIR_DEF == SINXOS_BASE_DIR_AUTO) return SINXOS_BASE_DIR_LTR;
     else return CONFIG_BIDI_BASE_DIR_DEF;
 }
 
-uint16_t _ltd_bidi_get_logical_pos(const char * str_in, char ** bidi_txt, uint32_t len, ltd_base_dir_t base_dir, uint32_t visual_pos, bool * is_rtl)
+uint16_t _sinxos_bidi_get_logical_pos(const char * str_in, char ** bidi_txt, uint32_t len, sinxos_base_dir_t base_dir, uint32_t visual_pos, bool * is_rtl)
 {
     uint32_t pos_conv_len = get_txt_len(str_in, len);
     char * buf = malloc(len + 1);
@@ -136,7 +136,7 @@ uint16_t _ltd_bidi_get_logical_pos(const char * str_in, char ** bidi_txt, uint32
 
     if(bidi_txt) *bidi_txt = buf;
 
-    _ltd_bidi_process_paragraph(str_in, bidi_txt ? *bidi_txt : NULL, len, base_dir, pos_conv_buf, pos_conv_len);
+    _sinxos_bidi_process_paragraph(str_in, bidi_txt ? *bidi_txt : NULL, len, base_dir, pos_conv_buf, pos_conv_len);
 
     if(is_rtl) *is_rtl = IS_RTL_POS(pos_conv_buf[visual_pos]);
 
@@ -146,7 +146,7 @@ uint16_t _ltd_bidi_get_logical_pos(const char * str_in, char ** bidi_txt, uint32
     return res;
 }
 
-uint16_t _ltd_bidi_get_visual_pos(const char * str_in, char ** bidi_txt, uint16_t len, ltd_base_dir_t base_dir,
+uint16_t _sinxos_bidi_get_visual_pos(const char * str_in, char ** bidi_txt, uint16_t len, sinxos_base_dir_t base_dir,
                                  uint32_t logical_pos, bool * is_rtl)
 {
     uint32_t pos_conv_len = get_txt_len(str_in, len);
@@ -161,7 +161,7 @@ uint16_t _ltd_bidi_get_visual_pos(const char * str_in, char ** bidi_txt, uint16_
 
     if(bidi_txt) *bidi_txt = buf;
 
-    _ltd_bidi_process_paragraph(str_in, bidi_txt ? *bidi_txt : NULL, len, base_dir, pos_conv_buf, pos_conv_len);
+    _sinxos_bidi_process_paragraph(str_in, bidi_txt ? *bidi_txt : NULL, len, base_dir, pos_conv_buf, pos_conv_len);
 
     for(uint16_t i = 0; i < pos_conv_len; i++) {
         if(GET_POS(pos_conv_buf[i]) == logical_pos) {
@@ -178,19 +178,19 @@ uint16_t _ltd_bidi_get_visual_pos(const char * str_in, char ** bidi_txt, uint16_
     return (uint16_t) -1;
 }
 
-void _ltd_bidi_process_paragraph(const char * str_in, char * str_out, uint32_t len, ltd_base_dir_t base_dir,
+void _sinxos_bidi_process_paragraph(const char * str_in, char * str_out, uint32_t len, sinxos_base_dir_t base_dir,
                                 uint16_t * pos_conv_out, uint16_t pos_conv_len)
 {
     uint32_t run_len = 0;
-    ltd_base_dir_t run_dir;
+    sinxos_base_dir_t run_dir;
     uint32_t rd = 0;
     uint32_t wr;
     uint16_t pos_conv_run_len = 0;
     uint16_t pos_conv_rd = 0;
     uint16_t pos_conv_wr;
 
-    if(base_dir == LTD_BASE_DIR_AUTO) base_dir = _ltd_bidi_detect_base_dir(str_in);
-    if(base_dir == LTD_BASE_DIR_RTL) {
+    if(base_dir == SINXOS_BASE_DIR_AUTO) base_dir = _sinxos_bidi_detect_base_dir(str_in);
+    if(base_dir == SINXOS_BASE_DIR_RTL) {
         wr = len;
         pos_conv_wr = pos_conv_len;
     }
@@ -201,28 +201,28 @@ void _ltd_bidi_process_paragraph(const char * str_in, char * str_out, uint32_t l
 
     if(str_out) str_out[len] = '\0';
 
-    ltd_base_dir_t dir = base_dir;
+    sinxos_base_dir_t dir = base_dir;
 
     /*Empty the bracket stack*/
-    ltd_bidi_ctx_t ctx;
+    sinxos_bidi_ctx_t ctx;
     memset(&ctx, 0, sizeof(ctx));
 
     /*Process neutral chars in the beginning*/
     while(rd < len) {
-        uint32_t letter = _ltd_text_encoded_next(str_in, &rd);
+        uint32_t letter = _sinxos_text_encoded_next(str_in, &rd);
         pos_conv_rd++;
-        dir = ltd_bidi_get_letter_dir(letter);
-        if(dir == LTD_BASE_DIR_NEUTRAL)  dir = bracket_process(&ctx, str_in, rd, len, letter, base_dir);
-        else if(dir != LTD_BASE_DIR_WEAK) break;
+        dir = sinxos_bidi_get_letter_dir(letter);
+        if(dir == SINXOS_BASE_DIR_NEUTRAL)  dir = bracket_process(&ctx, str_in, rd, len, letter, base_dir);
+        else if(dir != SINXOS_BASE_DIR_WEAK) break;
     }
 
     if(rd && str_in[rd] != '\0' && rd < len) {
-        _ltd_text_encoded_prev(str_in, &rd);
+        _sinxos_text_encoded_prev(str_in, &rd);
         pos_conv_rd--;
     }
 
     if(rd) {
-        if(base_dir == LTD_BASE_DIR_LTR) {
+        if(base_dir == SINXOS_BASE_DIR_LTR) {
             if(str_out) {
                 memcpy(&str_out[wr], str_in, rd);
                 wr += rd;
@@ -245,8 +245,8 @@ void _ltd_bidi_process_paragraph(const char * str_in, char * str_out, uint32_t l
     while(rd < len && str_in[rd]) {
         run_dir = get_next_run(&ctx, &str_in[rd], base_dir, len - rd, &run_len, &pos_conv_run_len);
 
-        if(base_dir == LTD_BASE_DIR_LTR) {
-            if(run_dir == LTD_BASE_DIR_LTR) {
+        if(base_dir == SINXOS_BASE_DIR_LTR) {
+            if(run_dir == SINXOS_BASE_DIR_LTR) {
                 if(str_out) memcpy(&str_out[wr], &str_in[rd], run_len);
                 if(pos_conv_out) fill_pos_conv(&pos_conv_out[pos_conv_wr], pos_conv_run_len, pos_conv_rd);
             }
@@ -258,7 +258,7 @@ void _ltd_bidi_process_paragraph(const char * str_in, char * str_out, uint32_t l
         else {
             wr -= run_len;
             pos_conv_wr -= pos_conv_run_len;
-            if(run_dir == LTD_BASE_DIR_LTR) {
+            if(run_dir == SINXOS_BASE_DIR_LTR) {
                 if(str_out) memcpy(&str_out[wr], &str_in[rd], run_len);
                 if(pos_conv_out) fill_pos_conv(&pos_conv_out[pos_conv_wr], pos_conv_run_len, pos_conv_rd);
             }
@@ -271,13 +271,13 @@ void _ltd_bidi_process_paragraph(const char * str_in, char * str_out, uint32_t l
     }
 }
 
-void ltd_bidi_calculate_align(ltd_text_align_t * align, ltd_base_dir_t * base_dir, const char * txt)
+void sinxos_bidi_calculate_align(sinxos_text_align_t * align, sinxos_base_dir_t * base_dir, const char * txt)
 {
-    if(*base_dir == LTD_BASE_DIR_AUTO) *base_dir = _ltd_bidi_detect_base_dir(txt);
+    if(*base_dir == SINXOS_BASE_DIR_AUTO) *base_dir = _sinxos_bidi_detect_base_dir(txt);
 
-    if(*align == LTD_TEXT_ALIGN_AUTO) {
-        if(*base_dir == LTD_BASE_DIR_RTL) *align = LTD_TEXT_ALIGN_RIGHT;
-        else *align = LTD_TEXT_ALIGN_LEFT;
+    if(*align == SINXOS_TEXT_ALIGN_AUTO) {
+        if(*base_dir == SINXOS_BASE_DIR_RTL) *align = SINXOS_TEXT_ALIGN_RIGHT;
+        else *align = SINXOS_TEXT_ALIGN_LEFT;
     }
 }
 
@@ -290,14 +290,14 @@ void ltd_bidi_calculate_align(ltd_text_align_t * align, ltd_base_dir_t * base_di
  * @param txt the text to process
  * @return the length of the current paragraph in byte count
  */
-static uint32_t ltd_bidi_get_next_paragraph(const char * txt)
+static uint32_t sinxos_bidi_get_next_paragraph(const char * txt)
 {
     uint32_t i = 0;
 
-    _ltd_text_encoded_next(txt, &i);
+    _sinxos_text_encoded_next(txt, &i);
 
     while(txt[i] != '\0' && txt[i] != '\n' && txt[i] != '\r') {
-        _ltd_text_encoded_next(txt, &i);
+        _sinxos_text_encoded_next(txt, &i);
     }
 
     return i;
@@ -306,28 +306,28 @@ static uint32_t ltd_bidi_get_next_paragraph(const char * txt)
 /**
  * Get the direction of a character
  * @param letter a Unicode character
- * @return `LTD_BASE_DIR_RTL/LTR/WEAK/NEUTRAL`
+ * @return `SINXOS_BASE_DIR_RTL/LTR/WEAK/NEUTRAL`
  */
-static ltd_base_dir_t ltd_bidi_get_letter_dir(uint32_t letter)
+static sinxos_base_dir_t sinxos_bidi_get_letter_dir(uint32_t letter)
 {
-    if(ltd_bidi_letter_is_rtl(letter)) return LTD_BASE_DIR_RTL;
-    if(ltd_bidi_letter_is_neutral(letter)) return LTD_BASE_DIR_NEUTRAL;
-    if(ltd_bidi_letter_is_weak(letter)) return LTD_BASE_DIR_WEAK;
+    if(sinxos_bidi_letter_is_rtl(letter)) return SINXOS_BASE_DIR_RTL;
+    if(sinxos_bidi_letter_is_neutral(letter)) return SINXOS_BASE_DIR_NEUTRAL;
+    if(sinxos_bidi_letter_is_weak(letter)) return SINXOS_BASE_DIR_WEAK;
 
-    return LTD_BASE_DIR_LTR;
+    return SINXOS_BASE_DIR_LTR;
 }
 /**
  * Tell whether a character is weak or not
  * @param letter a Unicode character
  * @return true/false
  */
-static bool ltd_bidi_letter_is_weak(uint32_t letter)
+static bool sinxos_bidi_letter_is_weak(uint32_t letter)
 {
     uint32_t i = 0;
     static const char weaks[] = "0123456789";
 
     do {
-        uint32_t x = _ltd_text_encoded_next(weaks, &i);
+        uint32_t x = _sinxos_text_encoded_next(weaks, &i);
         if(letter == x) {
             return true;
         }
@@ -340,9 +340,9 @@ static bool ltd_bidi_letter_is_weak(uint32_t letter)
  * @param letter a Unicode character
  * @return true/false
  */
-static bool ltd_bidi_letter_is_rtl(uint32_t letter)
+static bool sinxos_bidi_letter_is_rtl(uint32_t letter)
 {
-    if(letter == 0x202E) return true;               /*Unicode of LTD_BIDI_RLO*/
+    if(letter == 0x202E) return true;               /*Unicode of SINXOS_BIDI_RLO*/
 
     /*Check for Persian and Arabic characters [https://en.wikipedia.org/wiki/Arabic_script_in_Unicode]*/
     if(letter >= 0x600 && letter <= 0x6FF) return true;
@@ -361,7 +361,7 @@ static bool ltd_bidi_letter_is_rtl(uint32_t letter)
  * @param letter a Unicode character
  * @return true/false
  */
-static bool ltd_bidi_letter_is_neutral(uint32_t letter)
+static bool sinxos_bidi_letter_is_neutral(uint32_t letter)
 {
     uint16_t i;
     static const char neutrals[] = " \t\n\r.,:;'\"`!?%/\\-=()[]{}<>@#&$|";
@@ -378,7 +378,7 @@ static uint32_t get_txt_len(const char * txt, uint32_t max_len)
     uint32_t i   = 0;
 
     while(i < max_len && txt[i] != '\0') {
-        _ltd_text_encoded_next(txt, &i);
+        _sinxos_text_encoded_next(txt, &i);
         len++;
     }
 
@@ -394,7 +394,7 @@ static void fill_pos_conv(uint16_t * out, uint16_t len, uint16_t index)
     }
 }
 
-static ltd_base_dir_t get_next_run(ltd_bidi_ctx_t * ctx, const char * txt, ltd_base_dir_t base_dir, uint32_t max_len,
+static sinxos_base_dir_t get_next_run(sinxos_bidi_ctx_t * ctx, const char * txt, sinxos_base_dir_t base_dir, uint32_t max_len,
                                   uint32_t * len,
                                   uint16_t  * pos_conv_len)
 {
@@ -403,19 +403,19 @@ static ltd_base_dir_t get_next_run(ltd_bidi_ctx_t * ctx, const char * txt, ltd_b
 
     uint16_t pos_conv_i = 0;
 
-    letter = _ltd_text_encoded_next(txt, NULL);
-    ltd_base_dir_t dir = ltd_bidi_get_letter_dir(letter);
-    if(dir == LTD_BASE_DIR_NEUTRAL)  dir = bracket_process(ctx, txt, 0, max_len, letter, base_dir);
+    letter = _sinxos_text_encoded_next(txt, NULL);
+    sinxos_base_dir_t dir = sinxos_bidi_get_letter_dir(letter);
+    if(dir == SINXOS_BASE_DIR_NEUTRAL)  dir = bracket_process(ctx, txt, 0, max_len, letter, base_dir);
 
     /*Find the first strong char. Skip the neutrals*/
-    while(dir == LTD_BASE_DIR_NEUTRAL || dir == LTD_BASE_DIR_WEAK) {
-        letter = _ltd_text_encoded_next(txt, &i);
+    while(dir == SINXOS_BASE_DIR_NEUTRAL || dir == SINXOS_BASE_DIR_WEAK) {
+        letter = _sinxos_text_encoded_next(txt, &i);
 
         pos_conv_i++;
-        dir = ltd_bidi_get_letter_dir(letter);
-        if(dir == LTD_BASE_DIR_NEUTRAL)  dir = bracket_process(ctx, txt, i, max_len, letter, base_dir);
+        dir = sinxos_bidi_get_letter_dir(letter);
+        if(dir == SINXOS_BASE_DIR_NEUTRAL)  dir = bracket_process(ctx, txt, i, max_len, letter, base_dir);
 
-        if(dir == LTD_BASE_DIR_LTR || dir == LTD_BASE_DIR_RTL)  break;
+        if(dir == SINXOS_BASE_DIR_LTR || dir == SINXOS_BASE_DIR_RTL)  break;
 
         if(i >= max_len || txt[i] == '\0' || txt[i] == '\n' || txt[i] == '\r') {
             *len = i;
@@ -424,7 +424,7 @@ static ltd_base_dir_t get_next_run(ltd_bidi_ctx_t * ctx, const char * txt, ltd_b
         }
     }
 
-    ltd_base_dir_t run_dir = dir;
+    sinxos_base_dir_t run_dir = dir;
 
     uint32_t i_prev = i;
     uint32_t i_last_strong = i;
@@ -432,23 +432,23 @@ static ltd_base_dir_t get_next_run(ltd_bidi_ctx_t * ctx, const char * txt, ltd_b
     uint16_t pos_conv_i_last_strong = pos_conv_i;
 
     /*Find the next char which has different direction*/
-    ltd_base_dir_t next_dir = base_dir;
+    sinxos_base_dir_t next_dir = base_dir;
     while(i_prev < max_len && txt[i] != '\0' && txt[i] != '\n' && txt[i] != '\r') {
-        letter = _ltd_text_encoded_next(txt, &i);
+        letter = _sinxos_text_encoded_next(txt, &i);
         pos_conv_i++;
-        next_dir  = ltd_bidi_get_letter_dir(letter);
-        if(next_dir == LTD_BASE_DIR_NEUTRAL)  next_dir = bracket_process(ctx, txt, i, max_len, letter, base_dir);
+        next_dir  = sinxos_bidi_get_letter_dir(letter);
+        if(next_dir == SINXOS_BASE_DIR_NEUTRAL)  next_dir = bracket_process(ctx, txt, i, max_len, letter, base_dir);
 
-        if(next_dir == LTD_BASE_DIR_WEAK) {
-            if(run_dir == LTD_BASE_DIR_RTL) {
-                if(base_dir == LTD_BASE_DIR_RTL) {
-                    next_dir = LTD_BASE_DIR_LTR;
+        if(next_dir == SINXOS_BASE_DIR_WEAK) {
+            if(run_dir == SINXOS_BASE_DIR_RTL) {
+                if(base_dir == SINXOS_BASE_DIR_RTL) {
+                    next_dir = SINXOS_BASE_DIR_LTR;
                 }
             }
         }
 
         /*New dir found?*/
-        if((next_dir == LTD_BASE_DIR_RTL || next_dir == LTD_BASE_DIR_LTR) && next_dir != run_dir) {
+        if((next_dir == SINXOS_BASE_DIR_RTL || next_dir == SINXOS_BASE_DIR_LTR) && next_dir != run_dir) {
             /*Include neutrals if `run_dir == base_dir`*/
             if(run_dir == base_dir) {
                 *len = i_prev;
@@ -463,7 +463,7 @@ static ltd_base_dir_t get_next_run(ltd_bidi_ctx_t * ctx, const char * txt, ltd_b
             return run_dir;
         }
 
-        if(next_dir != LTD_BASE_DIR_NEUTRAL) {
+        if(next_dir != SINXOS_BASE_DIR_NEUTRAL) {
             i_last_strong = i;
             pos_conv_i_last_strong = pos_conv_i;
         }
@@ -497,25 +497,25 @@ static void rtl_reverse(char * dest, const char * src, uint32_t len, uint16_t * 
     uint16_t pos_conv_wr = 0;
 
     while(i) {
-        uint32_t letter = _ltd_text_encoded_prev(src, &i);
+        uint32_t letter = _sinxos_text_encoded_prev(src, &i);
         uint16_t pos_conv_letter = --pos_conv_i;
 
         /*Keep weak letters (numbers) as LTR*/
-        if(ltd_bidi_letter_is_weak(letter)) {
+        if(sinxos_bidi_letter_is_weak(letter)) {
             uint32_t last_weak = i;
             uint32_t first_weak = i;
             uint16_t pos_conv_last_weak = pos_conv_i;
             uint16_t pos_conv_first_weak = pos_conv_i;
             while(i) {
-                letter = _ltd_text_encoded_prev(src, &i);
+                letter = _sinxos_text_encoded_prev(src, &i);
                 pos_conv_letter = --pos_conv_i;
 
                 /*No need to call `char_change_to_pair` because there not such chars here*/
 
                 /*Finish on non-weak char*/
                 /*but treat number and currency related chars as weak*/
-                if(ltd_bidi_letter_is_weak(letter) == false && letter != '.' && letter != ',' && letter != '$' && letter != '%') {
-                    _ltd_text_encoded_next(src, &i);   /*Rewind one letter*/
+                if(sinxos_bidi_letter_is_weak(letter) == false && letter != '.' && letter != ',' && letter != '$' && letter != '%') {
+                    _sinxos_text_encoded_next(src, &i);   /*Rewind one letter*/
                     pos_conv_i++;
                     first_weak = i;
                     pos_conv_first_weak = pos_conv_i;
@@ -536,7 +536,7 @@ static void rtl_reverse(char * dest, const char * src, uint32_t len, uint16_t * 
 
         /*Simply store in reversed order*/
         else {
-            uint32_t letter_size = _ltd_text_encoded_size((const char *)&src[i]);
+            uint32_t letter_size = _sinxos_text_encoded_size((const char *)&src[i]);
             /*Swap arithmetical symbols*/
             if(letter_size == 1) {
                 uint32_t new_letter = letter = char_change_to_pair(letter);
@@ -571,11 +571,11 @@ static uint32_t char_change_to_pair(uint32_t letter)
     return letter;
 }
 
-static ltd_base_dir_t bracket_process(ltd_bidi_ctx_t * ctx, const char * txt, uint32_t next_pos, uint32_t len,
+static sinxos_base_dir_t bracket_process(sinxos_bidi_ctx_t * ctx, const char * txt, uint32_t next_pos, uint32_t len,
                                      uint32_t letter,
-                                     ltd_base_dir_t base_dir)
+                                     sinxos_base_dir_t base_dir)
 {
-    ltd_base_dir_t bracket_dir = LTD_BASE_DIR_NEUTRAL;
+    sinxos_base_dir_t bracket_dir = SINXOS_BASE_DIR_NEUTRAL;
 
     uint8_t i;
     /*Is the letter an opening bracket?*/
@@ -585,14 +585,14 @@ static ltd_base_dir_t bracket_process(ltd_bidi_ctx_t * ctx, const char * txt, ui
              *If a char with base dir. direction is found then the brackets will have `base_dir` direction*/
             uint32_t txt_i = next_pos;
             while(txt_i < len) {
-                uint32_t letter_next = _ltd_text_encoded_next(txt, &txt_i);
+                uint32_t letter_next = _sinxos_text_encoded_next(txt, &txt_i);
                 if(letter_next == bracket_right[i]) {
                     /*Closing bracket found*/
                     break;
                 }
                 else {
                     /*Save the dir*/
-                    ltd_base_dir_t letter_dir = ltd_bidi_get_letter_dir(letter_next);
+                    sinxos_base_dir_t letter_dir = sinxos_bidi_get_letter_dir(letter_next);
                     if(letter_dir == base_dir) {
                         bracket_dir = base_dir;
                     }
@@ -600,25 +600,25 @@ static ltd_base_dir_t bracket_process(ltd_bidi_ctx_t * ctx, const char * txt, ui
             }
 
             /*There were no matching closing bracket*/
-            if(txt_i > len)  return LTD_BASE_DIR_NEUTRAL;
+            if(txt_i > len)  return SINXOS_BASE_DIR_NEUTRAL;
 
             /*There where a strong char with base dir in the bracket so the dir is found.*/
-            if(bracket_dir != LTD_BASE_DIR_NEUTRAL && bracket_dir != LTD_BASE_DIR_WEAK) break;
+            if(bracket_dir != SINXOS_BASE_DIR_NEUTRAL && bracket_dir != SINXOS_BASE_DIR_WEAK) break;
 
             /*If there were no matching strong chars in the brackets then check the previous chars*/
             txt_i = next_pos;
-            if(txt_i) _ltd_text_encoded_prev(txt, &txt_i);
+            if(txt_i) _sinxos_text_encoded_prev(txt, &txt_i);
             while(txt_i > 0) {
-                uint32_t letter_next = _ltd_text_encoded_prev(txt, &txt_i);
-                ltd_base_dir_t letter_dir = ltd_bidi_get_letter_dir(letter_next);
-                if(letter_dir == LTD_BASE_DIR_LTR || letter_dir == LTD_BASE_DIR_RTL) {
+                uint32_t letter_next = _sinxos_text_encoded_prev(txt, &txt_i);
+                sinxos_base_dir_t letter_dir = sinxos_bidi_get_letter_dir(letter_next);
+                if(letter_dir == SINXOS_BASE_DIR_LTR || letter_dir == SINXOS_BASE_DIR_RTL) {
                     bracket_dir = letter_dir;
                     break;
                 }
             }
 
             /*There where a previous strong char which can be used*/
-            if(bracket_dir != LTD_BASE_DIR_NEUTRAL) break;
+            if(bracket_dir != SINXOS_BASE_DIR_NEUTRAL) break;
 
             /*There were no strong chars before the bracket, so use the base dir.*/
             if(txt_i == 0) bracket_dir = base_dir;
@@ -630,7 +630,7 @@ static ltd_base_dir_t bracket_process(ltd_bidi_ctx_t * ctx, const char * txt, ui
     /*The letter was an opening bracket*/
     if(bracket_left[i] != '\0') {
 
-        if(bracket_dir == LTD_BASE_DIR_NEUTRAL || ctx->br_stack_p == LTD_BIDI_BRACKLET_DEPTH) return LTD_BASE_DIR_NEUTRAL;
+        if(bracket_dir == SINXOS_BASE_DIR_NEUTRAL || ctx->br_stack_p == SINXOS_BIDI_BRACKLET_DEPTH) return SINXOS_BASE_DIR_NEUTRAL;
 
         ctx->br_stack[ctx->br_stack_p].bracklet_pos = i;
         ctx->br_stack[ctx->br_stack_p].dir = bracket_dir;
@@ -647,7 +647,7 @@ static ltd_base_dir_t bracket_process(ltd_bidi_ctx_t * ctx, const char * txt, ui
         }
     }
 
-    return LTD_BASE_DIR_NEUTRAL;
+    return SINXOS_BASE_DIR_NEUTRAL;
 }
 
 #endif /*CONFIG_USE_BIDI*/

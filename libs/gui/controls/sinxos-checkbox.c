@@ -22,33 +22,33 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/controls/ltd-checkbox.h"
-#include "sinxos/gui/core/ltd-group.h"
-#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/controls/sinxos-checkbox.h"
+#include "sinxos/gui/core/sinxos-group.h"
+#include "sinxos/gui/core/draw/sinxos-draw.h"
 #include "sinxos/string.h"
 
 #ifdef CONFIG_USE_CHECKBOX
 
-#define MY_CLASS &ltd_checkbox_class
+#define MY_CLASS &sinxos_checkbox_class
 
 
-static void ltd_checkbox_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
-static void ltd_checkbox_destructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
-static void ltd_checkbox_event(const ltd_obj_class_t * class_p, ltd_event_t * e);
-static void ltd_checkbox_draw(ltd_event_t * e);
+static void sinxos_checkbox_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
+static void sinxos_checkbox_destructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
+static void sinxos_checkbox_event(const sinxos_obj_class_t * class_p, sinxos_event_t * e);
+static void sinxos_checkbox_draw(sinxos_event_t * e);
 
 /**********************
  *  STATIC VARIABLES
  **********************/
-const ltd_obj_class_t ltd_checkbox_class = {
-    .constructor_cb = ltd_checkbox_constructor,
-    .destructor_cb = ltd_checkbox_destructor,
-    .event_cb = ltd_checkbox_event,
-    .width_def = LTD_SIZE_CONTENT,
-    .height_def = LTD_SIZE_CONTENT,
-    .group_def = LTD_OBJ_CLASS_GROUP_DEF_TRUE,
-    .instance_size = sizeof(ltd_checkbox_t),
-    .base_class = &ltd_obj_class,
+const sinxos_obj_class_t sinxos_checkbox_class = {
+    .constructor_cb = sinxos_checkbox_constructor,
+    .destructor_cb = sinxos_checkbox_destructor,
+    .event_cb = sinxos_checkbox_event,
+    .width_def = SINXOS_SIZE_CONTENT,
+    .height_def = SINXOS_SIZE_CONTENT,
+    .group_def = SINXOS_OBJ_CLASS_GROUP_DEF_TRUE,
+    .instance_size = sizeof(sinxos_checkbox_t),
+    .base_class = &sinxos_obj_class,
     .name = "checkbox",
 };
 
@@ -60,11 +60,11 @@ const ltd_obj_class_t ltd_checkbox_class = {
  *   GLOBAL FUNCTIONS
  **********************/
 
-ltd_obj_t * ltd_checkbox_create(ltd_obj_t * parent)
+sinxos_obj_t * sinxos_checkbox_create(sinxos_obj_t * parent)
 {
-    LTD_LOG_INFO("begin");
-    ltd_obj_t * obj = ltd_obj_class_create_obj(MY_CLASS, parent);
-    ltd_obj_class_init_obj(obj);
+    SINXOS_LOG_INFO("begin");
+    sinxos_obj_t * obj = sinxos_obj_class_create_obj(MY_CLASS, parent);
+    sinxos_obj_class_init_obj(obj);
     return obj;
 }
 
@@ -72,15 +72,15 @@ ltd_obj_t * ltd_checkbox_create(ltd_obj_t * parent)
  * Setter functions
  *====================*/
 
-void ltd_checkbox_set_text(ltd_obj_t * obj, const char * txt)
+void sinxos_checkbox_set_text(sinxos_obj_t * obj, const char * txt)
 {
-    ltd_checkbox_t * cb = (ltd_checkbox_t *)obj;
+    sinxos_checkbox_t * cb = (sinxos_checkbox_t *)obj;
 
     if(NULL != txt) {
         size_t len;
 
 #ifdef CONFIG_USE_ARABIC_PERSIAN_CHARS
-        len = _ltd_text_ap_calc_bytes_count(txt) + 1;
+        len = _sinxos_text_ap_calc_bytes_count(txt) + 1;
 #else
         len = strlen(txt) + 1;
 #endif
@@ -92,7 +92,7 @@ void ltd_checkbox_set_text(ltd_obj_t * obj, const char * txt)
         if(NULL == cb->txt) return;
 
 #ifdef CONFIG_USE_ARABIC_PERSIAN_CHARS
-        _ltd_text_ap_proc(txt, cb->txt);
+        _sinxos_text_ap_proc(txt, cb->txt);
 #else
         strcpy(cb->txt, txt);
 #endif
@@ -100,30 +100,30 @@ void ltd_checkbox_set_text(ltd_obj_t * obj, const char * txt)
         cb->static_txt = 0;
     }
 
-    ltd_obj_refresh_self_size(obj);
-    ltd_obj_invalidate(obj);
+    sinxos_obj_refresh_self_size(obj);
+    sinxos_obj_invalidate(obj);
 }
 
-void ltd_checkbox_set_text_static(ltd_obj_t * obj, const char * txt)
+void sinxos_checkbox_set_text_static(sinxos_obj_t * obj, const char * txt)
 {
-    ltd_checkbox_t * cb = (ltd_checkbox_t *)obj;
+    sinxos_checkbox_t * cb = (sinxos_checkbox_t *)obj;
 
     if(!cb->static_txt) free(cb->txt);
 
     cb->txt = (char *)txt;
     cb->static_txt = 1;
 
-    ltd_obj_refresh_self_size(obj);
-    ltd_obj_invalidate(obj);
+    sinxos_obj_refresh_self_size(obj);
+    sinxos_obj_invalidate(obj);
 }
 
 /*=====================
  * Getter functions
  *====================*/
 
-const char * ltd_checkbox_get_text(const ltd_obj_t * obj)
+const char * sinxos_checkbox_get_text(const sinxos_obj_t * obj)
 {
-    ltd_checkbox_t * cb = (ltd_checkbox_t *)obj;
+    sinxos_checkbox_t * cb = (sinxos_checkbox_t *)obj;
     return cb->txt;
 }
 
@@ -131,11 +131,11 @@ const char * ltd_checkbox_get_text(const ltd_obj_t * obj)
  *   STATIC FUNCTIONS
  **********************/
 
-static void ltd_checkbox_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void sinxos_checkbox_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
-    LTD_TRACE_OBJ_CREATE("begin");
+    SINXOS_TRACE_OBJ_CREATE("begin");
 
-    ltd_checkbox_t * cb = (ltd_checkbox_t *)obj;
+    sinxos_checkbox_t * cb = (sinxos_checkbox_t *)obj;
 
 #if CONFIG_CONTROLS_HAS_DEFAULT_VALUE
     cb->txt = (char *)"Check box";
@@ -145,54 +145,54 @@ static void ltd_checkbox_constructor(const ltd_obj_class_t * class_p, ltd_obj_t 
     cb->static_txt = 1;
 #endif
 
-    ltd_obj_add_flag(obj, LTD_OBJ_FLAG_CLICKABLE);
-    ltd_obj_add_flag(obj, LTD_OBJ_FLAG_CHECKABLE);
-    ltd_obj_add_flag(obj, LTD_OBJ_FLAG_SCROLL_ON_FOCUS);
-    ltd_obj_remove_flag(obj, LTD_OBJ_FLAG_SCROLLABLE);
+    sinxos_obj_add_flag(obj, SINXOS_OBJ_FLAG_CLICKABLE);
+    sinxos_obj_add_flag(obj, SINXOS_OBJ_FLAG_CHECKABLE);
+    sinxos_obj_add_flag(obj, SINXOS_OBJ_FLAG_SCROLL_ON_FOCUS);
+    sinxos_obj_remove_flag(obj, SINXOS_OBJ_FLAG_SCROLLABLE);
 
-    LTD_TRACE_OBJ_CREATE("finished");
+    SINXOS_TRACE_OBJ_CREATE("finished");
 }
 
-static void ltd_checkbox_destructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void sinxos_checkbox_destructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
-    LTD_TRACE_OBJ_CREATE("begin");
+    SINXOS_TRACE_OBJ_CREATE("begin");
 
-    ltd_checkbox_t * cb = (ltd_checkbox_t *)obj;
+    sinxos_checkbox_t * cb = (sinxos_checkbox_t *)obj;
     if(!cb->static_txt) {
         free(cb->txt);
         cb->txt = NULL;
     }
-    LTD_TRACE_OBJ_CREATE("finished");
+    SINXOS_TRACE_OBJ_CREATE("finished");
 }
 
-static void ltd_checkbox_event(const ltd_obj_class_t * class_p, ltd_event_t * e)
+static void sinxos_checkbox_event(const sinxos_obj_class_t * class_p, sinxos_event_t * e)
 {
     bool res;
     /*Call the ancestor's event handler*/
-    res = ltd_obj_event_base(MY_CLASS, e);
+    res = sinxos_obj_event_base(MY_CLASS, e);
     if(res != true) return;
 
-    ltd_gui_event_code_t code = ltd_event_get_code(e);
-    ltd_obj_t * obj = ltd_event_get_current_target(e);
+    sinxos_gui_event_code_t code = sinxos_event_get_code(e);
+    sinxos_obj_t * obj = sinxos_event_get_current_target(e);
 
     if(code == GUI_EVENT_GET_SELF_SIZE) {
-        ltd_point_t * p = ltd_event_get_param(e);
-        ltd_checkbox_t * cb = (ltd_checkbox_t *)obj;
+        sinxos_point_t * p = sinxos_event_get_param(e);
+        sinxos_checkbox_t * cb = (sinxos_checkbox_t *)obj;
 
-        const ltd_font_t * font = ltd_obj_get_style_text_font(obj, LTD_PART_MAIN);
-        int32_t font_h = ltd_font_get_line_height(font);
-        int32_t line_space = ltd_obj_get_style_text_line_space(obj, LTD_PART_MAIN);
-        int32_t letter_space = ltd_obj_get_style_text_letter_space(obj, LTD_PART_MAIN);
+        const sinxos_font_t * font = sinxos_obj_get_style_text_font(obj, SINXOS_PART_MAIN);
+        int32_t font_h = sinxos_font_get_line_height(font);
+        int32_t line_space = sinxos_obj_get_style_text_line_space(obj, SINXOS_PART_MAIN);
+        int32_t letter_space = sinxos_obj_get_style_text_letter_space(obj, SINXOS_PART_MAIN);
 
-        ltd_point_t txt_size;
-        ltd_text_get_size(&txt_size, cb->txt, font, letter_space, line_space, LTD_COORD_MAX, LTD_TEXT_FLAG_NONE);
+        sinxos_point_t txt_size;
+        sinxos_text_get_size(&txt_size, cb->txt, font, letter_space, line_space, SINXOS_COORD_MAX, SINXOS_TEXT_FLAG_NONE);
 
-        int32_t bg_colp = ltd_obj_get_style_pad_column(obj, LTD_PART_MAIN);
-        int32_t marker_leftp = ltd_obj_get_style_pad_left(obj, LTD_PART_INDICATOR);
-        int32_t marker_rightp = ltd_obj_get_style_pad_right(obj, LTD_PART_INDICATOR);
-        int32_t marker_topp = ltd_obj_get_style_pad_top(obj, LTD_PART_INDICATOR);
-        int32_t marker_bottomp = ltd_obj_get_style_pad_bottom(obj, LTD_PART_INDICATOR);
-        ltd_point_t marker_size;
+        int32_t bg_colp = sinxos_obj_get_style_pad_column(obj, SINXOS_PART_MAIN);
+        int32_t marker_leftp = sinxos_obj_get_style_pad_left(obj, SINXOS_PART_INDICATOR);
+        int32_t marker_rightp = sinxos_obj_get_style_pad_right(obj, SINXOS_PART_INDICATOR);
+        int32_t marker_topp = sinxos_obj_get_style_pad_top(obj, SINXOS_PART_INDICATOR);
+        int32_t marker_bottomp = sinxos_obj_get_style_pad_bottom(obj, SINXOS_PART_INDICATOR);
+        sinxos_point_t marker_size;
         marker_size.x = font_h + marker_leftp + marker_rightp;
         marker_size.y = font_h + marker_topp + marker_bottomp;
 
@@ -200,44 +200,44 @@ static void ltd_checkbox_event(const ltd_obj_class_t * class_p, ltd_event_t * e)
         p->y = MAX2(marker_size.y, txt_size.y);
     }
     else if(code == GUI_EVENT_REFR_EXT_DRAW_SIZE) {
-        int32_t * s = ltd_event_get_param(e);
-        int32_t m = ltd_obj_calculate_ext_draw_size(obj, LTD_PART_INDICATOR);
+        int32_t * s = sinxos_event_get_param(e);
+        int32_t m = sinxos_obj_calculate_ext_draw_size(obj, SINXOS_PART_INDICATOR);
         *s = MAX2(*s, m);
     }
     else if(code == GUI_EVENT_DRAW_MAIN) {
-        ltd_checkbox_draw(e);
+        sinxos_checkbox_draw(e);
     }
 }
 
-static void ltd_checkbox_draw(ltd_event_t * e)
+static void sinxos_checkbox_draw(sinxos_event_t * e)
 {
-    ltd_obj_t * obj = ltd_event_get_current_target(e);
-    ltd_checkbox_t * cb = (ltd_checkbox_t *)obj;
+    sinxos_obj_t * obj = sinxos_event_get_current_target(e);
+    sinxos_checkbox_t * cb = (sinxos_checkbox_t *)obj;
 
-    ltd_layer_t * layer = ltd_event_get_layer(e);
-    const ltd_font_t * font = ltd_obj_get_style_text_font(obj, LTD_PART_MAIN);
-    int32_t font_h = ltd_font_get_line_height(font);
+    sinxos_layer_t * layer = sinxos_event_get_layer(e);
+    const sinxos_font_t * font = sinxos_obj_get_style_text_font(obj, SINXOS_PART_MAIN);
+    int32_t font_h = sinxos_font_get_line_height(font);
 
-    const bool is_rtl = LTD_BASE_DIR_RTL == ltd_obj_get_style_base_dir(obj, LTD_PART_MAIN);
+    const bool is_rtl = SINXOS_BASE_DIR_RTL == sinxos_obj_get_style_base_dir(obj, SINXOS_PART_MAIN);
 
-    int32_t bg_border = ltd_obj_get_style_border_width(obj, LTD_PART_MAIN);
-    int32_t bg_topp = ltd_obj_get_style_pad_top(obj, LTD_PART_MAIN) + bg_border;
-    int32_t bg_p = is_rtl ? ltd_obj_get_style_pad_right(obj, LTD_PART_MAIN) : ltd_obj_get_style_pad_left(obj,
-                                                                                                      LTD_PART_MAIN) + bg_border;
-    int32_t bg_colp = ltd_obj_get_style_pad_column(obj, LTD_PART_MAIN);
+    int32_t bg_border = sinxos_obj_get_style_border_width(obj, SINXOS_PART_MAIN);
+    int32_t bg_topp = sinxos_obj_get_style_pad_top(obj, SINXOS_PART_MAIN) + bg_border;
+    int32_t bg_p = is_rtl ? sinxos_obj_get_style_pad_right(obj, SINXOS_PART_MAIN) : sinxos_obj_get_style_pad_left(obj,
+                                                                                                      SINXOS_PART_MAIN) + bg_border;
+    int32_t bg_colp = sinxos_obj_get_style_pad_column(obj, SINXOS_PART_MAIN);
 
-    int32_t marker_leftp = ltd_obj_get_style_pad_left(obj, LTD_PART_INDICATOR);
-    int32_t marker_rightp = ltd_obj_get_style_pad_right(obj, LTD_PART_INDICATOR);
-    int32_t marker_topp = ltd_obj_get_style_pad_top(obj, LTD_PART_INDICATOR);
-    int32_t marker_bottomp = ltd_obj_get_style_pad_bottom(obj, LTD_PART_INDICATOR);
+    int32_t marker_leftp = sinxos_obj_get_style_pad_left(obj, SINXOS_PART_INDICATOR);
+    int32_t marker_rightp = sinxos_obj_get_style_pad_right(obj, SINXOS_PART_INDICATOR);
+    int32_t marker_topp = sinxos_obj_get_style_pad_top(obj, SINXOS_PART_INDICATOR);
+    int32_t marker_bottomp = sinxos_obj_get_style_pad_bottom(obj, SINXOS_PART_INDICATOR);
 
-    int32_t transf_w = ltd_obj_get_style_transform_width(obj, LTD_PART_INDICATOR);
-    int32_t transf_h = ltd_obj_get_style_transform_height(obj, LTD_PART_INDICATOR);
+    int32_t transf_w = sinxos_obj_get_style_transform_width(obj, SINXOS_PART_INDICATOR);
+    int32_t transf_h = sinxos_obj_get_style_transform_height(obj, SINXOS_PART_INDICATOR);
 
-    ltd_draw_rect_dsc_t indic_dsc;
-    ltd_draw_rect_dsc_init(&indic_dsc);
-    ltd_obj_init_draw_rect_dsc(obj, LTD_PART_INDICATOR, &indic_dsc);
-    ltd_area_t marker_area;
+    sinxos_draw_rect_dsc_t indic_dsc;
+    sinxos_draw_rect_dsc_init(&indic_dsc);
+    sinxos_obj_init_draw_rect_dsc(obj, SINXOS_PART_INDICATOR, &indic_dsc);
+    sinxos_area_t marker_area;
     if(is_rtl) {
         marker_area.x2 = obj->coords.x2 - bg_p;
         marker_area.x1 = marker_area.x2 - font_h - marker_leftp - marker_rightp + 1;
@@ -249,25 +249,25 @@ static void ltd_checkbox_draw(ltd_event_t * e)
     marker_area.y1 = obj->coords.y1 + bg_topp;
     marker_area.y2 = marker_area.y1 + font_h + marker_topp + marker_bottomp - 1;
 
-    ltd_area_t marker_area_transf;
-    ltd_area_copy(&marker_area_transf, &marker_area);
-    ltd_area_increase(&marker_area_transf, transf_w, transf_h);
+    sinxos_area_t marker_area_transf;
+    sinxos_area_copy(&marker_area_transf, &marker_area);
+    sinxos_area_increase(&marker_area_transf, transf_w, transf_h);
 
-    ltd_draw_rect(layer, &indic_dsc, &marker_area_transf);
+    sinxos_draw_rect(layer, &indic_dsc, &marker_area_transf);
 
-    int32_t line_space = ltd_obj_get_style_text_line_space(obj, LTD_PART_MAIN);
-    int32_t letter_space = ltd_obj_get_style_text_letter_space(obj, LTD_PART_MAIN);
+    int32_t line_space = sinxos_obj_get_style_text_line_space(obj, SINXOS_PART_MAIN);
+    int32_t letter_space = sinxos_obj_get_style_text_letter_space(obj, SINXOS_PART_MAIN);
 
-    ltd_point_t txt_size;
-    ltd_text_get_size(&txt_size, cb->txt, font, letter_space, line_space, LTD_COORD_MAX, LTD_TEXT_FLAG_NONE);
+    sinxos_point_t txt_size;
+    sinxos_text_get_size(&txt_size, cb->txt, font, letter_space, line_space, SINXOS_COORD_MAX, SINXOS_TEXT_FLAG_NONE);
 
-    ltd_draw_label_dsc_t txt_dsc;
-    ltd_draw_label_dsc_init(&txt_dsc);
-    ltd_obj_init_draw_label_dsc(obj, LTD_PART_MAIN, &txt_dsc);
+    sinxos_draw_label_dsc_t txt_dsc;
+    sinxos_draw_label_dsc_init(&txt_dsc);
+    sinxos_obj_init_draw_label_dsc(obj, SINXOS_PART_MAIN, &txt_dsc);
     txt_dsc.text = cb->txt;
 
-    int32_t y_ofs = (ltd_area_get_height(&marker_area) - font_h) / 2;
-    ltd_area_t txt_area;
+    int32_t y_ofs = (sinxos_area_get_height(&marker_area) - font_h) / 2;
+    sinxos_area_t txt_area;
     if(is_rtl) {
         txt_area.x2 = marker_area.x1 - bg_colp;
         txt_area.x1 = txt_area.x2 - txt_size.x;
@@ -279,6 +279,6 @@ static void ltd_checkbox_draw(ltd_event_t * e)
     txt_area.y1 = obj->coords.y1 + bg_topp + y_ofs;
     txt_area.y2 = txt_area.y1 + txt_size.y;
 
-    ltd_draw_label(layer, &txt_dsc, &txt_area);
+    sinxos_draw_label(layer, &txt_dsc, &txt_area);
 }
 #endif

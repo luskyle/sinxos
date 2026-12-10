@@ -21,7 +21,7 @@
  ****************************************************************************/
 
 /* Interface definition for
- * the MI0283QT-9A LCD from Multi-Inno Technology Co., Ltd.
+ * the MI0283QT-9A LCD from Multi-Inno Technology Co., SinxOS.
  * This LCD is based on the Ilitek ILI9341 LCD controller.
  */
 

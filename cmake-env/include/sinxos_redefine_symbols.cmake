@@ -1,5 +1,5 @@
 # ##############################################################################
-# cmake/ltd_redefine_symbols.cmake
+# cmake/sinxos_redefine_symbols.cmake
 #
 # SPDX-License-Identifier: Apache-2.0
 #
@@ -20,13 +20,13 @@
 #
 # ##############################################################################
 
-set(REDEFINE_INPUT_FILE ${LTD_DIR}/arch/sim/src/sinxos-names.in)
+set(REDEFINE_INPUT_FILE ${SINXOS_DIR}/arch/sim/src/sinxos-names.in)
 set(REDEFINE_OUTPUT_FILE ${CMAKE_BINARY_DIR}/sinxos-names.dat)
 
 add_custom_command(
   OUTPUT ${REDEFINE_OUTPUT_FILE}
   COMMAND ${CMAKE_C_COMPILER} -E -P -x c -I${CMAKE_BINARY_DIR}/include
           ${REDEFINE_INPUT_FILE} > ${REDEFINE_OUTPUT_FILE}
-  DEPENDS ltd_context ${REDEFINE_INPUT_FILE})
+  DEPENDS sinxos_context ${REDEFINE_INPUT_FILE})
 
 add_custom_target(sim_redefine_symbols DEPENDS ${REDEFINE_OUTPUT_FILE})

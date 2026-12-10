@@ -22,29 +22,29 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/ltd-obj-property.h"
+#include "sinxos/gui/core/sinxos-obj-property.h"
 #include "sinxos/string.h"
-#include "sinxos/log/ltd-log.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/log/sinxos-log.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 #ifdef CONFIG_USE_OBJ_PROPERTY
 
 
-typedef void (*ltd_property_set_int_t)(ltd_obj_t *, int32_t);
-typedef void (*ltd_property_set_pointer_t)(ltd_obj_t *, const void *);
-typedef void (*ltd_property_set_color_t)(ltd_obj_t *, ltd_color_t);
-typedef bool (*ltd_property_setter_t)(ltd_obj_t *, ltd_prop_id_t, const ltd_property_t *);
+typedef void (*sinxos_property_set_int_t)(sinxos_obj_t *, int32_t);
+typedef void (*sinxos_property_set_pointer_t)(sinxos_obj_t *, const void *);
+typedef void (*sinxos_property_set_color_t)(sinxos_obj_t *, sinxos_color_t);
+typedef bool (*sinxos_property_setter_t)(sinxos_obj_t *, sinxos_prop_id_t, const sinxos_property_t *);
 
-typedef int32_t (*ltd_property_get_int_t)(const ltd_obj_t *);
-typedef void * (*ltd_property_get_pointer_t)(const ltd_obj_t *);
-typedef ltd_color_t (*ltd_property_get_color_t)(const ltd_obj_t *);
-typedef bool (*ltd_property_getter_t)(const ltd_obj_t *, ltd_prop_id_t, ltd_property_t *);
+typedef int32_t (*sinxos_property_get_int_t)(const sinxos_obj_t *);
+typedef void * (*sinxos_property_get_pointer_t)(const sinxos_obj_t *);
+typedef sinxos_color_t (*sinxos_property_get_color_t)(const sinxos_obj_t *);
+typedef bool (*sinxos_property_getter_t)(const sinxos_obj_t *, sinxos_prop_id_t, sinxos_property_t *);
 
 /**********************
  *  STATIC PROTOTYPES
  **********************/
 
-static bool obj_property(ltd_obj_t * obj, ltd_prop_id_t id, ltd_property_t * value, bool set);
+static bool obj_property(sinxos_obj_t * obj, sinxos_prop_id_t id, sinxos_property_t * value, bool set);
 
 /**********************
  *  STATIC VARIABLES
@@ -58,27 +58,27 @@ static bool obj_property(ltd_obj_t * obj, ltd_prop_id_t id, ltd_property_t * val
  *   GLOBAL FUNCTIONS
  **********************/
 
-bool ltd_obj_set_property(ltd_obj_t * obj, const ltd_property_t * value)
+bool sinxos_obj_set_property(sinxos_obj_t * obj, const sinxos_property_t * value)
 {
     assert(obj && value);
 
-    if(value->id == LTD_PROPERTY_ID_INVALID) {
-        LTD_LOG_WARN("invalid property id set to %p\n", obj);
+    if(value->id == SINXOS_PROPERTY_ID_INVALID) {
+        SINXOS_LOG_WARN("invalid property id set to %p\n", obj);
         return false;
     }
 
-    if(value->id < LTD_PROPERTY_ID_START) {
-        ltd_obj_set_local_style_prop(obj, value->id, value->_style, 0);
+    if(value->id < SINXOS_PROPERTY_ID_START) {
+        sinxos_obj_set_local_style_prop(obj, value->id, value->_style, 0);
         return true;
     }
 
-    return obj_property(obj, value->id, (ltd_property_t *)value, true);
+    return obj_property(obj, value->id, (sinxos_property_t *)value, true);
 }
 
-bool ltd_obj_set_properties(ltd_obj_t * obj, const ltd_property_t * value, uint32_t count)
+bool sinxos_obj_set_properties(sinxos_obj_t * obj, const sinxos_property_t * value, uint32_t count)
 {
     for(uint32_t i = 0; i < count; i++) {
-        bool result = ltd_obj_set_property(obj, &value[i]);
+        bool result = sinxos_obj_set_property(obj, &value[i]);
         if(result != true) {
             return result;
         }
@@ -87,20 +87,20 @@ bool ltd_obj_set_properties(ltd_obj_t * obj, const ltd_property_t * value, uint3
     return true;
 }
 
-ltd_property_t ltd_obj_get_property(ltd_obj_t * obj, ltd_prop_id_t id)
+sinxos_property_t sinxos_obj_get_property(sinxos_obj_t * obj, sinxos_prop_id_t id)
 {
     bool result;
-    ltd_property_t value;
+    sinxos_property_t value;
 
-    if(id == LTD_PROPERTY_ID_INVALID) {
-        LTD_LOG_WARN("invalid property id to get from %p\n", obj);
+    if(id == SINXOS_PROPERTY_ID_INVALID) {
+        SINXOS_LOG_WARN("invalid property id to get from %p\n", obj);
         value.id = 0;
         value.num = 0;
         return value;
     }
 
-    if(id < LTD_PROPERTY_ID_START) {
-        ltd_obj_get_local_style_prop(obj, id, &value._style, 0);
+    if(id < SINXOS_PROPERTY_ID_START) {
+        sinxos_obj_get_local_style_prop(obj, id, &value._style, 0);
         value.id = id;
         return value;
     }
@@ -112,13 +112,13 @@ ltd_property_t ltd_obj_get_property(ltd_obj_t * obj, ltd_prop_id_t id)
     return value;
 }
 
-static bool obj_property(ltd_obj_t * obj, ltd_prop_id_t id, ltd_property_t * value, bool set)
+static bool obj_property(sinxos_obj_t * obj, sinxos_prop_id_t id, sinxos_property_t * value, bool set)
 {
-    const ltd_property_ops_t * properties;
-    const ltd_property_ops_t * prop;
+    const sinxos_property_ops_t * properties;
+    const sinxos_property_ops_t * prop;
 
-    const ltd_obj_class_t * clz;
-    uint32_t index = LTD_PROPERTY_ID_INDEX(id);
+    const sinxos_obj_class_t * clz;
+    uint32_t index = SINXOS_PROPERTY_ID_INDEX(id);
 
     for(clz = obj->class_p ; clz; clz = clz->base_class) {
         properties = clz->properties;
@@ -127,7 +127,7 @@ static bool obj_property(ltd_obj_t * obj, ltd_prop_id_t id, ltd_property_t * val
             continue;
         }
 
-        if(id != LTD_PROPERTY_ID_ANY && (index < clz->prop_index_start || index > clz->prop_index_end)) {
+        if(id != SINXOS_PROPERTY_ID_ANY && (index < clz->prop_index_start || index > clz->prop_index_end)) {
             /* try base class*/
             continue;
         }
@@ -137,10 +137,10 @@ static bool obj_property(ltd_obj_t * obj, ltd_prop_id_t id, ltd_property_t * val
             prop = &properties[i];
 
             /*pass id and value directly to widget's property method*/
-            if(prop->id == LTD_PROPERTY_ID_ANY) {
+            if(prop->id == SINXOS_PROPERTY_ID_ANY) {
                 value->id = prop->id;
-                if(set) return ((ltd_property_setter_t)prop->setter)(obj, id, value);
-                else return ((ltd_property_getter_t)prop->getter)(obj, id, value);
+                if(set) return ((sinxos_property_setter_t)prop->setter)(obj, id, value);
+                else return ((sinxos_property_getter_t)prop->getter)(obj, id, value);
             }
 
             /*Not this id, check next*/
@@ -149,29 +149,29 @@ static bool obj_property(ltd_obj_t * obj, ltd_prop_id_t id, ltd_property_t * val
 
             /*id matched but we got null pointer to functions*/
             if(set ? prop->setter == NULL : prop->getter == NULL) {
-                LTD_LOG_WARN("null %s provided, id: %d\n", set ? "setter" : "getter", id);
+                SINXOS_LOG_WARN("null %s provided, id: %d\n", set ? "setter" : "getter", id);
                 return false;
             }
 
             /*Update value id if it's a read*/
             if(!set) value->id = prop->id;
 
-            switch(LTD_PROPERTY_ID_TYPE(prop->id)) {
-                case LTD_PROPERTY_TYPE_INT:
-                    if(set)((ltd_property_set_int_t)(prop->setter))(obj, value->num);
-                    else value->num = ((ltd_property_get_int_t)(prop->getter))(obj);
+            switch(SINXOS_PROPERTY_ID_TYPE(prop->id)) {
+                case SINXOS_PROPERTY_TYPE_INT:
+                    if(set)((sinxos_property_set_int_t)(prop->setter))(obj, value->num);
+                    else value->num = ((sinxos_property_get_int_t)(prop->getter))(obj);
                     break;
-                case LTD_PROPERTY_TYPE_POINTER:
-                case LTD_PROPERTY_TYPE_IMGSRC:
-                    if(set)((ltd_property_set_pointer_t)(prop->setter))(obj, value->ptr);
-                    else value->ptr = ((ltd_property_get_pointer_t)(prop->getter))(obj);
+                case SINXOS_PROPERTY_TYPE_POINTER:
+                case SINXOS_PROPERTY_TYPE_IMGSRC:
+                    if(set)((sinxos_property_set_pointer_t)(prop->setter))(obj, value->ptr);
+                    else value->ptr = ((sinxos_property_get_pointer_t)(prop->getter))(obj);
                     break;
-                case LTD_PROPERTY_TYPE_COLOR:
-                    if(set)((ltd_property_set_color_t)prop->setter)(obj, value->color);
-                    else value->color = ((ltd_property_get_color_t)(prop->getter))(obj);
+                case SINXOS_PROPERTY_TYPE_COLOR:
+                    if(set)((sinxos_property_set_color_t)prop->setter)(obj, value->color);
+                    else value->color = ((sinxos_property_get_color_t)(prop->getter))(obj);
                     break;
                 default:
-                    LTD_LOG_WARN("unknown property id: 0x%08x\n", prop->id);
+                    SINXOS_LOG_WARN("unknown property id: 0x%08x\n", prop->id);
                     return false;
                     break;
             }
@@ -182,7 +182,7 @@ static bool obj_property(ltd_obj_t * obj, ltd_prop_id_t id, ltd_property_t * val
         /*If no setter found, try base class then*/
     }
 
-    LTD_LOG_WARN("unknown property id: 0x%08x\n", id);
+    SINXOS_LOG_WARN("unknown property id: 0x%08x\n", id);
     return false;
 }
 

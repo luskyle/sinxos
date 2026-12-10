@@ -29,29 +29,29 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/misc/cache/ltd-cache-private.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/misc/cache/sinxos-cache-private.h"
 
 
-uint32_t ltd_cache_entry_get_size(const uint32_t node_size);
+uint32_t sinxos_cache_entry_get_size(const uint32_t node_size);
 
-int32_t  ltd_cache_entry_get_ref(ltd_cache_entry_t * entry);
+int32_t  sinxos_cache_entry_get_ref(sinxos_cache_entry_t * entry);
 
-uint32_t ltd_cache_entry_get_node_size(ltd_cache_entry_t * entry);
+uint32_t sinxos_cache_entry_get_node_size(sinxos_cache_entry_t * entry);
 
-bool ltd_cache_entry_is_invalid(ltd_cache_entry_t * entry);
+bool sinxos_cache_entry_is_invalid(sinxos_cache_entry_t * entry);
 
-void*  ltd_cache_entry_get_data(ltd_cache_entry_t * entry);
+void*  sinxos_cache_entry_get_data(sinxos_cache_entry_t * entry);
 
-const ltd_cache_t* ltd_cache_entry_get_cache(const ltd_cache_entry_t * entry);
+const sinxos_cache_t* sinxos_cache_entry_get_cache(const sinxos_cache_entry_t * entry);
 
-ltd_cache_entry_t* ltd_cache_entry_get_entry(void * data, const uint32_t node_size);
+sinxos_cache_entry_t* sinxos_cache_entry_get_entry(void * data, const uint32_t node_size);
 
-ltd_cache_entry_t* ltd_cache_entry_alloc(const uint32_t node_size, const ltd_cache_t * cache);
+sinxos_cache_entry_t* sinxos_cache_entry_alloc(const uint32_t node_size, const sinxos_cache_t * cache);
 
-void ltd_cache_entry_init(ltd_cache_entry_t * entry, const ltd_cache_t * cache, const uint32_t node_size);
+void sinxos_cache_entry_init(sinxos_cache_entry_t * entry, const sinxos_cache_t * cache, const uint32_t node_size);
 
-void ltd_cache_entry_delete(ltd_cache_entry_t * entry);
+void sinxos_cache_entry_delete(sinxos_cache_entry_t * entry);
 
 
 #ifdef __cplusplus

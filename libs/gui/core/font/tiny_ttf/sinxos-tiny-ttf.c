@@ -22,8 +22,8 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/font/tiny_ttf/ltd-tiny-ttf.h"
-#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/core/font/tiny_ttf/sinxos-tiny-ttf.h"
+#include "sinxos/gui/sinxos-gui-global.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/fcntl.h"
 
@@ -60,7 +60,7 @@ static void ttf_cb_stream_seek(ttf_cb_stream_t * stream, size_t position);
 #include "stb_rect_pack.h"
 #include "stb_truetype_htcw.h"
 
-#define tiny_ttf_cache LTD_GLOBAL_DEFAULT()->tiny_ttf_cache
+#define tiny_ttf_cache SINXOS_GLOBAL_DEFAULT()->tiny_ttf_cache
 /**********************
  *      TYPEDEFS
  **********************/
@@ -78,30 +78,30 @@ typedef struct ttf_font_desc {
 } ttf_font_desc_t;
 
 typedef struct _tiny_ttf_cache_data_t {
-    ltd_font_t * font;
+    sinxos_font_t * font;
     uint32_t unicode;
     uint32_t size;
-    ltd_draw_buf_t * draw_buf;
+    sinxos_draw_buf_t * draw_buf;
 } tiny_ttf_cache_data_t;
 
-static bool ttf_get_glyph_dsc_cb(const ltd_font_t * font, ltd_font_glyph_dsc_t * dsc_out, uint32_t unicode_letter, uint32_t unicode_letter_next);
+static bool ttf_get_glyph_dsc_cb(const sinxos_font_t * font, sinxos_font_glyph_dsc_t * dsc_out, uint32_t unicode_letter, uint32_t unicode_letter_next);
 
-static const void * ttf_get_glyph_bitmap_cb(ltd_font_glyph_dsc_t * g_dsc, uint32_t unicode_letter, ltd_draw_buf_t * draw_buf);
+static const void * ttf_get_glyph_bitmap_cb(sinxos_font_glyph_dsc_t * g_dsc, uint32_t unicode_letter, sinxos_draw_buf_t * draw_buf);
 
-static void ttf_release_glyph_cb(const ltd_font_t * font, ltd_font_glyph_dsc_t * g_dsc);
+static void ttf_release_glyph_cb(const sinxos_font_t * font, sinxos_font_glyph_dsc_t * g_dsc);
 
-static ltd_font_t * ltd_tiny_ttf_create(const char * path, const void * data, size_t data_size, int32_t font_size, size_t cache_size);
+static sinxos_font_t * sinxos_tiny_ttf_create(const char * path, const void * data, size_t data_size, int32_t font_size, size_t cache_size);
 
 static bool tiny_ttf_cache_create_cb(tiny_ttf_cache_data_t * node, void * user_data);
 
 static void tiny_ttf_cache_free_cb(tiny_ttf_cache_data_t * node, void * user_data);
 
-static ltd_cache_compare_res_t tiny_ttf_cache_compare_cb(const tiny_ttf_cache_data_t * lhs, const tiny_ttf_cache_data_t * rhs);
+static sinxos_cache_compare_res_t tiny_ttf_cache_compare_cb(const tiny_ttf_cache_data_t * lhs, const tiny_ttf_cache_data_t * rhs);
 
-void ltd_tiny_ttf_set_size(ltd_font_t * font, int32_t font_size)
+void sinxos_tiny_ttf_set_size(sinxos_font_t * font, int32_t font_size)
 {
     if(font_size <= 0) {
-        LTD_LOG_ERROR("invalid font size: %"PRIx32, font_size);
+        SINXOS_LOG_ERROR("invalid font size: %"PRIx32, font_size);
         return;
     }
     ttf_font_desc_t * dsc = (ttf_font_desc_t *)font->dsc;
@@ -112,7 +112,7 @@ void ltd_tiny_ttf_set_size(ltd_font_t * font, int32_t font_size)
     font->base_line = (int32_t)(dsc->scale * (line_gap - dsc->descent));
 }
 
-void ltd_tiny_ttf_destroy(ltd_font_t * font)
+void sinxos_tiny_ttf_destroy(sinxos_font_t * font)
 {
     assert(font);
 
@@ -123,7 +123,7 @@ void ltd_tiny_ttf_destroy(ltd_font_t * font)
             file_close(&ttf->file);
         }
 #endif
-        ltd_cache_drop_all(tiny_ttf_cache, (void *)font->dsc);
+        sinxos_cache_drop_all(tiny_ttf_cache, (void *)font->dsc);
         free(ttf);
         font->dsc = NULL;
     }
@@ -131,20 +131,20 @@ void ltd_tiny_ttf_destroy(ltd_font_t * font)
     free(font);
 }
 
-void ltd_tiny_ttf_init(void)
+void sinxos_tiny_ttf_init(void)
 {
-    ltd_cache_ops_t ops = {
-        .compare_cb = (ltd_cache_compare_cb_t)tiny_ttf_cache_compare_cb,
-        .create_cb = (ltd_cache_create_cb_t)tiny_ttf_cache_create_cb,
-        .free_cb = (ltd_cache_free_cb_t)tiny_ttf_cache_free_cb,
+    sinxos_cache_ops_t ops = {
+        .compare_cb = (sinxos_cache_compare_cb_t)tiny_ttf_cache_compare_cb,
+        .create_cb = (sinxos_cache_create_cb_t)tiny_ttf_cache_create_cb,
+        .free_cb = (sinxos_cache_free_cb_t)tiny_ttf_cache_free_cb,
     };
 
-    tiny_ttf_cache = ltd_cache_create(&ltd_cache_class_lru_rb_count, sizeof(tiny_ttf_cache_data_t), 128, ops);
+    tiny_ttf_cache = sinxos_cache_create(&sinxos_cache_class_lru_rb_count, sizeof(tiny_ttf_cache_data_t), 128, ops);
 }
 
-void ltd_tiny_ttf_deinit(void)
+void sinxos_tiny_ttf_deinit(void)
 {
-    ltd_cache_destroy(tiny_ttf_cache, NULL);
+    sinxos_cache_destroy(tiny_ttf_cache, NULL);
 }
 
 /**********************
@@ -181,11 +181,11 @@ static void ttf_cb_stream_seek(ttf_cb_stream_t * stream, size_t position)
 }
 #endif
 
-static bool ttf_get_glyph_dsc_cb(const ltd_font_t * font, ltd_font_glyph_dsc_t * dsc_out, uint32_t unicode_letter,
+static bool ttf_get_glyph_dsc_cb(const sinxos_font_t * font, sinxos_font_glyph_dsc_t * dsc_out, uint32_t unicode_letter,
                                  uint32_t unicode_letter_next)
 {
     if(unicode_letter < 0x20 ||
-       unicode_letter == 0xf8ff || /*LTD_SYMBOL_DUMMY*/
+       unicode_letter == 0xf8ff || /*SINXOS_SYMBOL_DUMMY*/
        unicode_letter == 0x200c) { /*ZERO WIDTH NON-JOINER*/
         dsc_out->box_w = 0;
         dsc_out->adv_w = 0;
@@ -223,54 +223,54 @@ static bool ttf_get_glyph_dsc_cb(const ltd_font_t * font, ltd_font_glyph_dsc_t *
     return true; /*true: glyph found; false: glyph was not found*/
 }
 
-static const void * ttf_get_glyph_bitmap_cb(ltd_font_glyph_dsc_t * g_dsc,
-                                            uint32_t unicode_letter, ltd_draw_buf_t * draw_buf)
+static const void * ttf_get_glyph_bitmap_cb(sinxos_font_glyph_dsc_t * g_dsc,
+                                            uint32_t unicode_letter, sinxos_draw_buf_t * draw_buf)
 {
-    const ltd_font_t * font = g_dsc->resolved_font;
+    const sinxos_font_t * font = g_dsc->resolved_font;
     tiny_ttf_cache_data_t search_key = {
-        .font = (ltd_font_t *)font,
+        .font = (sinxos_font_t *)font,
         .unicode = unicode_letter,
         .size = font->line_height,
     };
 
-    ltd_cache_entry_t * entry = ltd_cache_acquire_or_create(tiny_ttf_cache, &search_key, (void *)font->dsc);
+    sinxos_cache_entry_t * entry = sinxos_cache_acquire_or_create(tiny_ttf_cache, &search_key, (void *)font->dsc);
 
     if(entry == NULL) {
-        LTD_LOG_ERROR("cache not allocated\n");
+        SINXOS_LOG_ERROR("cache not allocated\n");
         return NULL;
     }
 
     g_dsc->entry = entry;
-    tiny_ttf_cache_data_t * cached_data = ltd_cache_entry_get_data(entry);
+    tiny_ttf_cache_data_t * cached_data = sinxos_cache_entry_get_data(entry);
     return cached_data->draw_buf;
 }
 
-static void ttf_release_glyph_cb(const ltd_font_t * font, ltd_font_glyph_dsc_t * g_dsc)
+static void ttf_release_glyph_cb(const sinxos_font_t * font, sinxos_font_glyph_dsc_t * g_dsc)
 {
     assert(font);
     if(g_dsc->entry == NULL) {
         return;
     }
-    ltd_cache_release(tiny_ttf_cache, g_dsc->entry, NULL);
+    sinxos_cache_release(tiny_ttf_cache, g_dsc->entry, NULL);
     g_dsc->entry = NULL;
 }
 
-static ltd_font_t * ltd_tiny_ttf_create(const char * path, const void * data, size_t data_size, int32_t font_size, size_t cache_size)
+static sinxos_font_t * sinxos_tiny_ttf_create(const char * path, const void * data, size_t data_size, int32_t font_size, size_t cache_size)
 {
     if((path == NULL && data == NULL) || 0 >= font_size) {
-        LTD_LOG_ERROR("tiny_ttf: invalid argument\n");
+        SINXOS_LOG_ERROR("tiny_ttf: invalid argument\n");
         return NULL;
     }
     ttf_font_desc_t * dsc = calloc(1, sizeof(ttf_font_desc_t));
     if(dsc == NULL) {
-        LTD_LOG_ERROR("tiny_ttf: out of memory\n");
+        SINXOS_LOG_ERROR("tiny_ttf: out of memory\n");
         return NULL;
     }
 #if CONFIG_TINY_TTF_FILE_SUPPORT != 0
     if(path != NULL) {
         if(0 != file_open(&dsc->file, path, O_RDONLY)) {
             free(dsc);
-            LTD_LOG_ERROR("tiny_ttf: unable to open %s\n", path);
+            SINXOS_LOG_ERROR("tiny_ttf: unable to open %s\n", path);
             return NULL;
         }
         dsc->stream.file = &dsc->file;
@@ -281,7 +281,7 @@ static ltd_font_t * ltd_tiny_ttf_create(const char * path, const void * data, si
     }
     if(0 == stbtt_InitFont(&dsc->info, &dsc->stream, stbtt_GetFontOffsetForIndex(&dsc->stream, 0))) {
         free(dsc);
-        LTD_LOG_ERROR("tiny_ttf: init failed\n");
+        SINXOS_LOG_ERROR("tiny_ttf: init failed\n");
         return NULL;
     }
 
@@ -289,41 +289,41 @@ static ltd_font_t * ltd_tiny_ttf_create(const char * path, const void * data, si
     dsc->stream = (const uint8_t *)data;
     if(0 == stbtt_InitFont(&dsc->info, dsc->stream, stbtt_GetFontOffsetForIndex(dsc->stream, 0))) {
         free(dsc);
-        LTD_LOG_ERROR("tiny_ttf: init failed\n");
+        SINXOS_LOG_ERROR("tiny_ttf: init failed\n");
         return NULL;
     }
 #endif
 
-    ltd_font_t * out_font = calloc(1, sizeof(ltd_font_t));
+    sinxos_font_t * out_font = calloc(1, sizeof(sinxos_font_t));
     if(out_font == NULL) {
         free(dsc);
-        LTD_LOG_ERROR("tiny_ttf: out of memory\n");
+        SINXOS_LOG_ERROR("tiny_ttf: out of memory\n");
         return NULL;
     }
     out_font->get_glyph_dsc = ttf_get_glyph_dsc_cb;
     out_font->get_glyph_bitmap = ttf_get_glyph_bitmap_cb;
     out_font->release_glyph = ttf_release_glyph_cb;
     out_font->dsc = dsc;
-    ltd_tiny_ttf_set_size(out_font, font_size);
+    sinxos_tiny_ttf_set_size(out_font, font_size);
     return out_font;
 }
 #if CONFIG_TINY_TTF_FILE_SUPPORT != 0
-ltd_font_t * ltd_tiny_ttf_create_file_ex(const char * path, int32_t font_size, size_t cache_size)
+sinxos_font_t * sinxos_tiny_ttf_create_file_ex(const char * path, int32_t font_size, size_t cache_size)
 {
-    return ltd_tiny_ttf_create(path, NULL, 0, font_size, cache_size);
+    return sinxos_tiny_ttf_create(path, NULL, 0, font_size, cache_size);
 }
-ltd_font_t * ltd_tiny_ttf_create_file(const char * path, int32_t font_size)
+sinxos_font_t * sinxos_tiny_ttf_create_file(const char * path, int32_t font_size)
 {
-    return ltd_tiny_ttf_create(path, NULL, 0, font_size, 0);
+    return sinxos_tiny_ttf_create(path, NULL, 0, font_size, 0);
 }
 #endif
-ltd_font_t * ltd_tiny_ttf_create_data_ex(const void * data, size_t data_size, int32_t font_size, size_t cache_size)
+sinxos_font_t * sinxos_tiny_ttf_create_data_ex(const void * data, size_t data_size, int32_t font_size, size_t cache_size)
 {
-    return ltd_tiny_ttf_create(NULL, data, data_size, font_size, cache_size);
+    return sinxos_tiny_ttf_create(NULL, data, data_size, font_size, cache_size);
 }
-ltd_font_t * ltd_tiny_ttf_create_data(const void * data, size_t data_size, int32_t font_size)
+sinxos_font_t * sinxos_tiny_ttf_create_data(const void * data, size_t data_size, int32_t font_size)
 {
-    return ltd_tiny_ttf_create(NULL, data, data_size, font_size, 0);
+    return sinxos_tiny_ttf_create(NULL, data, data_size, font_size, 0);
 }
 
 /*-----------------
@@ -347,13 +347,13 @@ static bool tiny_ttf_cache_create_cb(tiny_ttf_cache_data_t * node, void * user_d
     int w, h;
     w = x2 - x1 + 1;
     h = y2 - y1 + 1;
-    ltd_draw_buf_t * draw_buf = ltd_draw_buf_create(w, h, LTD_COLOR_FORMAT_A8, CONFIG_STRIDE_AUTO);
+    sinxos_draw_buf_t * draw_buf = sinxos_draw_buf_create(w, h, SINXOS_COLOR_FORMAT_A8, CONFIG_STRIDE_AUTO);
     if(NULL == draw_buf) {
-        LTD_LOG_ERROR("tiny_ttf: out of memory\n");
+        SINXOS_LOG_ERROR("tiny_ttf: out of memory\n");
         return false;
     }
 
-    ltd_draw_buf_clear(draw_buf, NULL);
+    sinxos_draw_buf_clear(draw_buf, NULL);
 
     uint32_t stride = draw_buf->header.stride;
     stbtt_MakeGlyphBitmap(info, draw_buf->data, w, h, stride, dsc->scale, dsc->scale, g1);
@@ -364,10 +364,10 @@ static bool tiny_ttf_cache_create_cb(tiny_ttf_cache_data_t * node, void * user_d
 
 static void tiny_ttf_cache_free_cb(tiny_ttf_cache_data_t * node, void * user_data)
 {
-    ltd_draw_buf_destroy(node->draw_buf);
+    sinxos_draw_buf_destroy(node->draw_buf);
 }
 
-static ltd_cache_compare_res_t tiny_ttf_cache_compare_cb(const tiny_ttf_cache_data_t * lhs,
+static sinxos_cache_compare_res_t tiny_ttf_cache_compare_cb(const tiny_ttf_cache_data_t * lhs,
                                                         const tiny_ttf_cache_data_t * rhs)
 {
     if(lhs->font != rhs->font) {

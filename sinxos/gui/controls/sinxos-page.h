@@ -21,13 +21,13 @@
 
 #pragma once
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
-#include "sinxos/gui/controls/ltd-window.h"
-#include "sinxos/gui/ltd-gui-xml-binding.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
+#include "sinxos/gui/controls/sinxos-window.h"
+#include "sinxos/gui/sinxos-gui-xml-binding.h"
 
-ltd_obj_t* ltd_page_create(ltd_obj_t* parent, int width, int height);
+sinxos_obj_t* sinxos_page_create(sinxos_obj_t* parent, int width, int height);
 
-ui_tree* ltd_page_load(char* uifile, char* animation_type, int period_ms);
+ui_tree* sinxos_page_load(char* uifile, char* animation_type, int period_ms);
 
-void ltd_page_clean_active(void);
+void sinxos_page_clean_active(void);

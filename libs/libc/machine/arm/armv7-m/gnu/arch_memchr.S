@@ -2,7 +2,7 @@
  * libs/libc/machine/arm/armv7-m/gnu/arch_memchr.S
  *
  * SPDX-License-Identifier: BSD-3-Clause
- * SPDX-FileCopyrightText: 2010-2011, Linaro Limited, 2015 ARM Ltd
+ * SPDX-FileCopyrightText: 2010-2011, Linaro Limited, 2015 ARM SinxOS
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -38,7 +38,7 @@
  * an optimised path for large data sets; the worst case is finding the
  * match early in a large data set.
  *
- * Copyright (c) 2015 ARM Ltd.
+ * Copyright (c) 2015 ARM SinxOS.
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without

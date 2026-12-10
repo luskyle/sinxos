@@ -46,7 +46,7 @@
 
   <xsd:complexType name="tagsType">
     <xsd:sequence>
-      <xsd:element name="tag" type="ffprobe:ltd_xml_tag" minOccurs="0" maxOccurs="unbounded"/>
+      <xsd:element name="tag" type="ffprobe:sinxos_xml_tag" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:sequence>
   </xsd:complexType>
 
@@ -433,7 +433,7 @@
     <xsd:attribute name="probe_score"      type="xsd:int"/>
   </xsd:complexType>
 
-  <xsd:complexType name="ltd_xml_tag">
+  <xsd:complexType name="sinxos_xml_tag">
     <xsd:attribute name="key"   type="xsd:string" use="required"/>
     <xsd:attribute name="value" type="xsd:string" use="required"/>
   </xsd:complexType>

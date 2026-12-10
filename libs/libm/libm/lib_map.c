@@ -3,7 +3,7 @@
 
 #include "sinxos/math/math.h"
 
-float ltd_map(float x, float min_in, float max_in, float min_out, float max_out)
+float sinxos_map(float x, float min_in, float max_in, float min_out, float max_out)
 {
     if(max_in >= min_in && x >= max_in) return max_out;
     if(max_in >= min_in && x <= min_in) return min_out;

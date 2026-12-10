@@ -22,7 +22,7 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/controls/ltd-spinbox.h"
+#include "sinxos/gui/controls/sinxos-spinbox.h"
 #include "sinxos/assert.h"
 #include "sinxos/string.h"
 #include "sinxos/stdlib.h"
@@ -30,31 +30,31 @@
 
 #ifdef CONFIG_USE_SPINBOX
 
-#define MY_CLASS    &ltd_spinbox_class
-#define LTD_SPINBOX_MAX_DIGIT_COUNT_WITH_8BYTES (LTD_SPINBOX_MAX_DIGIT_COUNT + 8U)
-#define LTD_SPINBOX_MAX_DIGIT_COUNT_WITH_4BYTES (LTD_SPINBOX_MAX_DIGIT_COUNT + 4U)
+#define MY_CLASS    &sinxos_spinbox_class
+#define SINXOS_SPINBOX_MAX_DIGIT_COUNT_WITH_8BYTES (SINXOS_SPINBOX_MAX_DIGIT_COUNT + 8U)
+#define SINXOS_SPINBOX_MAX_DIGIT_COUNT_WITH_4BYTES (SINXOS_SPINBOX_MAX_DIGIT_COUNT + 4U)
 
 
-static void ltd_spinbox_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
-static void ltd_spinbox_event(const ltd_obj_class_t * class_p, ltd_event_t * e);
-static void ltd_spinbox_updatevalue(ltd_obj_t * obj);
+static void sinxos_spinbox_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
+static void sinxos_spinbox_event(const sinxos_obj_class_t * class_p, sinxos_event_t * e);
+static void sinxos_spinbox_updatevalue(sinxos_obj_t * obj);
 
 
-const ltd_obj_class_t ltd_spinbox_class = {
-    .constructor_cb = ltd_spinbox_constructor,
-    .event_cb = ltd_spinbox_event,
+const sinxos_obj_class_t sinxos_spinbox_class = {
+    .constructor_cb = sinxos_spinbox_constructor,
+    .event_cb = sinxos_spinbox_event,
     .width_def = CONFIG_DPI,
-    .instance_size = sizeof(ltd_spinbox_t),
-    .editable = LTD_OBJ_CLASS_EDITABLE_TRUE,
-    .base_class = &ltd_input_class,
+    .instance_size = sizeof(sinxos_spinbox_t),
+    .editable = SINXOS_OBJ_CLASS_EDITABLE_TRUE,
+    .base_class = &sinxos_input_class,
     .name = "spinbox",
 };
 
-ltd_obj_t * ltd_spinbox_create(ltd_obj_t * parent)
+sinxos_obj_t * sinxos_spinbox_create(sinxos_obj_t * parent)
 {
-    LTD_LOG_INFO("begin");
-    ltd_obj_t * obj = ltd_obj_class_create_obj(MY_CLASS, parent);
-    ltd_obj_class_init_obj(obj);
+    SINXOS_LOG_INFO("begin");
+    sinxos_obj_t * obj = sinxos_obj_class_create_obj(MY_CLASS, parent);
+    sinxos_obj_class_init_obj(obj);
     return obj;
 }
 
@@ -62,37 +62,37 @@ ltd_obj_t * ltd_spinbox_create(ltd_obj_t * parent)
  * Setter functions
  *====================*/
 
-void ltd_spinbox_set_value(ltd_obj_t * obj, int32_t v)
+void sinxos_spinbox_set_value(sinxos_obj_t * obj, int32_t v)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
 
     if(v > spinbox->range_max) v = spinbox->range_max;
     if(v < spinbox->range_min) v = spinbox->range_min;
 
     spinbox->value = v;
 
-    ltd_spinbox_updatevalue(obj);
+    sinxos_spinbox_updatevalue(obj);
 }
 
-void ltd_spinbox_set_rollover(ltd_obj_t * obj, bool rollover)
+void sinxos_spinbox_set_rollover(sinxos_obj_t * obj, bool rollover)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
 
     spinbox->rollover = rollover;
 }
 
-void ltd_spinbox_set_digit_format(ltd_obj_t * obj, uint32_t digit_count, uint32_t sep_pos)
+void sinxos_spinbox_set_digit_format(sinxos_obj_t * obj, uint32_t digit_count, uint32_t sep_pos)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
 
-    if(digit_count > LTD_SPINBOX_MAX_DIGIT_COUNT) digit_count = LTD_SPINBOX_MAX_DIGIT_COUNT;
+    if(digit_count > SINXOS_SPINBOX_MAX_DIGIT_COUNT) digit_count = SINXOS_SPINBOX_MAX_DIGIT_COUNT;
 
     if(sep_pos >= digit_count) sep_pos = 0;
 
-    if(digit_count < LTD_SPINBOX_MAX_DIGIT_COUNT) {
+    if(digit_count < SINXOS_SPINBOX_MAX_DIGIT_COUNT) {
         const int64_t max_val = powf(10.0f, digit_count);
         if(spinbox->range_max > max_val - 1) spinbox->range_max = max_val - 1;
         if(spinbox->range_min < -max_val  + 1) spinbox->range_min = -max_val  + 1;
@@ -101,22 +101,22 @@ void ltd_spinbox_set_digit_format(ltd_obj_t * obj, uint32_t digit_count, uint32_
     spinbox->digit_count   = digit_count;
     spinbox->dec_point_pos = sep_pos;
 
-    ltd_spinbox_updatevalue(obj);
+    sinxos_spinbox_updatevalue(obj);
 }
 
-void ltd_spinbox_set_step(ltd_obj_t * obj, uint32_t step)
+void sinxos_spinbox_set_step(sinxos_obj_t * obj, uint32_t step)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
 
     spinbox->step = step;
-    ltd_spinbox_updatevalue(obj);
+    sinxos_spinbox_updatevalue(obj);
 }
 
-void ltd_spinbox_set_range(ltd_obj_t * obj, int32_t range_min, int32_t range_max)
+void sinxos_spinbox_set_range(sinxos_obj_t * obj, int32_t range_min, int32_t range_max)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
 
     spinbox->range_max = range_max;
     spinbox->range_min = range_min;
@@ -124,13 +124,13 @@ void ltd_spinbox_set_range(ltd_obj_t * obj, int32_t range_min, int32_t range_max
     if(spinbox->value > spinbox->range_max) spinbox->value = spinbox->range_max;
     if(spinbox->value < spinbox->range_min) spinbox->value = spinbox->range_min;
 
-    ltd_spinbox_updatevalue(obj);
+    sinxos_spinbox_updatevalue(obj);
 }
 
-void ltd_spinbox_set_cursor_pos(ltd_obj_t * obj, uint32_t pos)
+void sinxos_spinbox_set_cursor_pos(sinxos_obj_t * obj, uint32_t pos)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
 
     const int32_t step_limit = MAX2(spinbox->range_max, abs(spinbox->range_min));
     const int32_t new_step = powf(10.0f, pos);
@@ -138,33 +138,33 @@ void ltd_spinbox_set_cursor_pos(ltd_obj_t * obj, uint32_t pos)
     if(pos <= 0) spinbox->step = 1;
     else if(new_step <= step_limit) spinbox->step = new_step;
 
-    ltd_spinbox_updatevalue(obj);
+    sinxos_spinbox_updatevalue(obj);
 }
 
-void ltd_spinbox_set_digit_step_direction(ltd_obj_t * obj, ltd_dir_t direction)
+void sinxos_spinbox_set_digit_step_direction(sinxos_obj_t * obj, sinxos_dir_t direction)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
     spinbox->digit_step_dir = direction;
 
-    ltd_spinbox_updatevalue(obj);
+    sinxos_spinbox_updatevalue(obj);
 }
 /*=====================
  * Getter functions
  *====================*/
 
-int32_t ltd_spinbox_get_value(ltd_obj_t * obj)
+int32_t sinxos_spinbox_get_value(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
 
     return spinbox->value;
 }
 
-int32_t ltd_spinbox_get_step(ltd_obj_t * obj)
+int32_t sinxos_spinbox_get_step(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
 
     return spinbox->step;
 }
@@ -173,41 +173,41 @@ int32_t ltd_spinbox_get_step(ltd_obj_t * obj)
  * Other functions
  *====================*/
 
-void ltd_spinbox_step_next(ltd_obj_t * obj)
+void sinxos_spinbox_step_next(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
 
     const int32_t new_step = spinbox->step / 10;
     spinbox->step = (new_step > 0) ? new_step : 1;
 
-    ltd_spinbox_updatevalue(obj);
+    sinxos_spinbox_updatevalue(obj);
 }
 
-void ltd_spinbox_step_prev(ltd_obj_t * obj)
+void sinxos_spinbox_step_prev(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
 
     const int32_t step_limit = MAX2(spinbox->range_max, abs(spinbox->range_min));
     const int32_t new_step = spinbox->step * 10;
     if(new_step <= step_limit) spinbox->step = new_step;
 
-    ltd_spinbox_updatevalue(obj);
+    sinxos_spinbox_updatevalue(obj);
 }
 
-bool ltd_spinbox_get_rollover(ltd_obj_t * obj)
+bool sinxos_spinbox_get_rollover(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
 
     return spinbox->rollover;
 }
 
-void ltd_spinbox_increment(ltd_obj_t * obj)
+void sinxos_spinbox_increment(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
 
     int32_t v = spinbox->value;
     /* Special mode when zero crossing. E.g -3+10 should be 3, not 7.
@@ -229,14 +229,14 @@ void ltd_spinbox_increment(ltd_obj_t * obj)
 
     if(v != spinbox->value) {
         spinbox->value = v;
-        ltd_spinbox_updatevalue(obj);
+        sinxos_spinbox_updatevalue(obj);
     }
 }
 
-void ltd_spinbox_decrement(ltd_obj_t * obj)
+void sinxos_spinbox_decrement(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
 
     int32_t v = spinbox->value;
     /* Special mode when zero crossing. E.g 3-10 should be -3, not -7.
@@ -258,7 +258,7 @@ void ltd_spinbox_decrement(ltd_obj_t * obj)
 
     if(v != spinbox->value) {
         spinbox->value = v;
-        ltd_spinbox_updatevalue(obj);
+        sinxos_spinbox_updatevalue(obj);
     }
 }
 
@@ -266,11 +266,11 @@ void ltd_spinbox_decrement(ltd_obj_t * obj)
  *   STATIC FUNCTIONS
  **********************/
 
-static void ltd_spinbox_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void sinxos_spinbox_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
-    LTD_LOG_TRACE("begin");
+    SINXOS_LOG_TRACE("begin");
 
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
 
     /*Initialize the allocated 'ext'*/
     spinbox->value              = 0;
@@ -280,49 +280,49 @@ static void ltd_spinbox_constructor(const ltd_obj_class_t * class_p, ltd_obj_t *
     spinbox->range_max          = 99999;
     spinbox->range_min          = -99999;
     spinbox->rollover           = false;
-    spinbox->digit_step_dir     = LTD_DIR_RIGHT;
+    spinbox->digit_step_dir     = SINXOS_DIR_RIGHT;
 
-    ltd_input_set_one_line(obj, true);
-    ltd_input_set_cursor_click_pos(obj, true);
+    sinxos_input_set_one_line(obj, true);
+    sinxos_input_set_cursor_click_pos(obj, true);
 
-    ltd_spinbox_updatevalue(obj);
+    sinxos_spinbox_updatevalue(obj);
 
-    LTD_LOG_TRACE("Spinbox constructor finished");
+    SINXOS_LOG_TRACE("Spinbox constructor finished");
 }
 
-static void ltd_spinbox_event(const ltd_obj_class_t * class_p, ltd_event_t * e)
+static void sinxos_spinbox_event(const sinxos_obj_class_t * class_p, sinxos_event_t * e)
 {
     /*Call the ancestor's event handler*/
     bool res = true;
-    res = ltd_obj_event_base(MY_CLASS, e);
+    res = sinxos_obj_event_base(MY_CLASS, e);
     if(res != true) return;
 
-    const ltd_gui_event_code_t code = ltd_event_get_code(e);
-    ltd_obj_t * obj = ltd_event_get_current_target(e);
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    const sinxos_gui_event_code_t code = sinxos_event_get_code(e);
+    sinxos_obj_t * obj = sinxos_event_get_current_target(e);
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
     if(code == GUI_EVENT_RELEASED) {
         /*If released with an ENCODER then move to the next digit*/
-        ltd_indev_t * indev = ltd_indev_active();
-        if(ltd_indev_get_type(indev) == LTD_INDEV_TYPE_ENCODER && ltd_group_get_editing(ltd_obj_get_group(obj))) {
+        sinxos_indev_t * indev = sinxos_indev_active();
+        if(sinxos_indev_get_type(indev) == SINXOS_INDEV_TYPE_ENCODER && sinxos_group_get_editing(sinxos_obj_get_group(obj))) {
             if(spinbox->digit_count > 1) {
-                if(spinbox->digit_step_dir == LTD_DIR_RIGHT) {
+                if(spinbox->digit_step_dir == SINXOS_DIR_RIGHT) {
                     if(spinbox->step > 1) {
-                        ltd_spinbox_step_next(obj);
+                        sinxos_spinbox_step_next(obj);
                     }
                     else {
                         /*Restart from the MSB*/
                         spinbox->step = powf(10.0f, spinbox->digit_count - 2);
-                        ltd_spinbox_step_prev(obj);
+                        sinxos_spinbox_step_prev(obj);
                     }
                 }
                 else {
                     if(spinbox->step < powf(10.0f, spinbox->digit_count - 1)) {
-                        ltd_spinbox_step_prev(obj);
+                        sinxos_spinbox_step_prev(obj);
                     }
                     else {
                         /*Restart from the LSB*/
                         spinbox->step = 10;
-                        ltd_spinbox_step_next(obj);
+                        sinxos_spinbox_step_next(obj);
                     }
                 }
             }
@@ -330,21 +330,21 @@ static void ltd_spinbox_event(const ltd_obj_class_t * class_p, ltd_event_t * e)
         /*The cursor has been positioned to a digit.
          * Set `step` accordingly*/
         else {
-            const char * txt = ltd_input_get_text(obj);
+            const char * txt = sinxos_input_get_text(obj);
             const size_t txt_len = strlen(txt);
 
             /* Check cursor position */
             /* Cursor is in '.' digit */
             if(txt[spinbox->ta.cursor.pos] == '.') {
-                ltd_input_cursor_left(obj);
+                sinxos_input_cursor_left(obj);
             }
             /* Cursor is already in the right-most digit */
             else if(spinbox->ta.cursor.pos == (uint32_t)txt_len) {
-                ltd_input_set_cursor_pos(obj, txt_len - 1);
+                sinxos_input_set_cursor_pos(obj, txt_len - 1);
             }
             /* Cursor is already in the left-most digit AND range_min is negative */
             else if(spinbox->ta.cursor.pos == 0 && spinbox->range_min < 0) {
-                ltd_input_set_cursor_pos(obj, 1);
+                sinxos_input_set_cursor_pos(obj, 1);
             }
 
             /* Handle spinbox with decimal point (spinbox->dec_point_pos != 0) */
@@ -362,39 +362,39 @@ static void ltd_spinbox_event(const ltd_obj_class_t * class_p, ltd_event_t * e)
         }
     }
     else if(code == GUI_EVENT_KEY) {
-        ltd_indev_type_t indev_type = ltd_indev_get_type(ltd_indev_active());
+        sinxos_indev_type_t indev_type = sinxos_indev_get_type(sinxos_indev_active());
 
-        uint32_t c = *((uint32_t *)ltd_event_get_param(e)); /*uint32_t because can be UTF-8*/
-        if(c == LTD_KEY_RIGHT) {
-            if(indev_type == LTD_INDEV_TYPE_ENCODER)
-                ltd_spinbox_increment(obj);
+        uint32_t c = *((uint32_t *)sinxos_event_get_param(e)); /*uint32_t because can be UTF-8*/
+        if(c == SINXOS_KEY_RIGHT) {
+            if(indev_type == SINXOS_INDEV_TYPE_ENCODER)
+                sinxos_spinbox_increment(obj);
             else
-                ltd_spinbox_step_next(obj);
+                sinxos_spinbox_step_next(obj);
         }
-        else if(c == LTD_KEY_LEFT) {
-            if(indev_type == LTD_INDEV_TYPE_ENCODER)
-                ltd_spinbox_decrement(obj);
+        else if(c == SINXOS_KEY_LEFT) {
+            if(indev_type == SINXOS_INDEV_TYPE_ENCODER)
+                sinxos_spinbox_decrement(obj);
             else
-                ltd_spinbox_step_prev(obj);
+                sinxos_spinbox_step_prev(obj);
         }
-        else if(c == LTD_KEY_UP) {
-            ltd_spinbox_increment(obj);
+        else if(c == SINXOS_KEY_UP) {
+            sinxos_spinbox_increment(obj);
         }
-        else if(c == LTD_KEY_DOWN) {
-            ltd_spinbox_decrement(obj);
+        else if(c == SINXOS_KEY_DOWN) {
+            sinxos_spinbox_decrement(obj);
         }
         else {
-            ltd_input_add_char(obj, c);
+            sinxos_input_add_char(obj, c);
         }
     }
 }
 
-static void ltd_spinbox_updatevalue(ltd_obj_t * obj)
+static void sinxos_spinbox_updatevalue(sinxos_obj_t * obj)
 {
-    ltd_spinbox_t * spinbox = (ltd_spinbox_t *)obj;
+    sinxos_spinbox_t * spinbox = (sinxos_spinbox_t *)obj;
 
-    /* LTD_SPINBOX_MAX_DIGIT_COUNT_WITH_8BYTES (18): Max possible digit_count value (15) + sign + decimal point + NULL terminator */
-    char textarea_txt[LTD_SPINBOX_MAX_DIGIT_COUNT_WITH_8BYTES] = {0U};
+    /* SINXOS_SPINBOX_MAX_DIGIT_COUNT_WITH_8BYTES (18): Max possible digit_count value (15) + sign + decimal point + NULL terminator */
+    char textarea_txt[SINXOS_SPINBOX_MAX_DIGIT_COUNT_WITH_8BYTES] = {0U};
     char * buf_p = textarea_txt;
 
     uint32_t cur_shift_left = 0;
@@ -409,8 +409,8 @@ static void ltd_spinbox_updatevalue(ltd_obj_t * obj)
     }
 
     /*Convert the numbers to string (the sign is already handled so always convert positive number)*/
-    char digits[LTD_SPINBOX_MAX_DIGIT_COUNT_WITH_4BYTES];
-    snprintf(digits, LTD_SPINBOX_MAX_DIGIT_COUNT_WITH_4BYTES, "%" PRIu32, abs(spinbox->value));
+    char digits[SINXOS_SPINBOX_MAX_DIGIT_COUNT_WITH_4BYTES];
+    snprintf(digits, SINXOS_SPINBOX_MAX_DIGIT_COUNT_WITH_4BYTES, "%" PRIu32, abs(spinbox->value));
 
     /*Add leading zeros*/
     int32_t i;
@@ -446,7 +446,7 @@ static void ltd_spinbox_updatevalue(ltd_obj_t * obj)
     }
 
     /*Refresh the text*/
-    ltd_input_set_text(obj, (char *)textarea_txt);
+    sinxos_input_set_text(obj, (char *)textarea_txt);
 
     /*Set the cursor position*/
     int32_t step = spinbox->step;
@@ -460,7 +460,7 @@ static void ltd_spinbox_updatevalue(ltd_obj_t * obj)
 
     cur_pos -= cur_shift_left;
 
-    ltd_input_set_cursor_pos(obj, cur_pos);
+    sinxos_input_set_cursor_pos(obj, cur_pos);
 }
 
 #endif /*CONFIG_USE_SPINBOX*/

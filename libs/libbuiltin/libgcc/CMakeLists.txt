@@ -19,12 +19,12 @@
 # ##############################################################################
 
 if(CONFIG_PROFILE_MINI)
-  ltd_add_system_library(libprofile)
+  sinxos_add_system_library(libprofile)
   target_sources(libprofile PRIVATE profile.c)
 endif()
 
 if(CONFIG_COVERAGE_MINI AND CONFIG_ARCH_TOOLCHAIN_GCC)
-  ltd_add_system_library(libcoverage)
+  sinxos_add_system_library(libcoverage)
   target_compile_options(
     libcoverage PRIVATE -fno-profile-arcs -fno-test-coverage
                         -fno-stack-protector)

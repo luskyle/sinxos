@@ -28,21 +28,21 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 typedef struct {
-    ltd_obj_t obj;
-    ltd_obj_t * tile_act;
-} ltd_tileview_t;
+    sinxos_obj_t obj;
+    sinxos_obj_t * tile_act;
+} sinxos_tileview_t;
 
 typedef struct {
-    ltd_obj_t obj;
-    ltd_dir_t dir;
-} ltd_tileview_tile_t;
+    sinxos_obj_t obj;
+    sinxos_dir_t dir;
+} sinxos_tileview_tile_t;
 
-extern const ltd_obj_class_t ltd_tileview_class;
-extern const ltd_obj_class_t ltd_tileview_tile_class;
+extern const sinxos_obj_class_t sinxos_tileview_class;
+extern const sinxos_obj_class_t sinxos_tileview_tile_class;
 
 
 /**
@@ -50,15 +50,15 @@ extern const ltd_obj_class_t ltd_tileview_tile_class;
  * @param parent pointer to an object, it will be the parent of the new tileview
  * @return pointer to the created tileview
  */
-ltd_obj_t * ltd_tileview_create(ltd_obj_t * parent);
+sinxos_obj_t * sinxos_tileview_create(sinxos_obj_t * parent);
 
-ltd_obj_t * ltd_tileview_add_tile(ltd_obj_t * tv, uint8_t col_id, uint8_t row_id, ltd_dir_t dir);
+sinxos_obj_t * sinxos_tileview_add_tile(sinxos_obj_t * tv, uint8_t col_id, uint8_t row_id, sinxos_dir_t dir);
 
-void ltd_tileview_set_tile(ltd_obj_t * tv, ltd_obj_t * tile_obj, ltd_anim_enable_t anim_en);
+void sinxos_tileview_set_tile(sinxos_obj_t * tv, sinxos_obj_t * tile_obj, sinxos_anim_enable_t anim_en);
 
-void ltd_tileview_set_tile_by_index(ltd_obj_t * tv, uint32_t col_id, uint32_t row_id, ltd_anim_enable_t anim_en);
+void sinxos_tileview_set_tile_by_index(sinxos_obj_t * tv, uint32_t col_id, uint32_t row_id, sinxos_anim_enable_t anim_en);
 
-ltd_obj_t * ltd_tileview_get_tile_active(ltd_obj_t * obj);
+sinxos_obj_t * sinxos_tileview_get_tile_active(sinxos_obj_t * obj);
 
 #ifdef __cplusplus
 } /*extern "C"*/

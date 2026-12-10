@@ -21,9 +21,9 @@
 # ##############################################################################
 
 if(CONFIG_NET)
-  ltd_add_library(net)
+  sinxos_add_library(net)
 
-  ltd_add_subdirectory_recursive()
+  sinxos_add_subdirectory_recursive()
 
   target_sources(net PRIVATE net_initialize.c)
   target_include_directories(net PRIVATE ${CMAKE_CURRENT_LIST_DIR})

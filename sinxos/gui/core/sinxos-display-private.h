@@ -28,11 +28,11 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/misc/ltd-gui-types.h"
-#include "draw/ltd-draw.h"
-#include "ltd-obj.h"
-#include "ltd-display.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/misc/sinxos-gui-types.h"
+#include "draw/sinxos-draw.h"
+#include "sinxos-obj.h"
+#include "sinxos-display.h"
 
 
 #ifndef CONFIG_INV_BUF_SIZE
@@ -40,7 +40,7 @@ extern "C" {
 #endif
 
 
-struct _ltd_display_t {
+struct _sinxos_display_t {
 
     /*---------------------
      * Resolution
@@ -69,21 +69,21 @@ struct _ltd_display_t {
     /*---------------------
      * Buffering
      *--------------------*/
-    ltd_draw_buf_t * buf_1;
-    ltd_draw_buf_t * buf_2;
+    sinxos_draw_buf_t * buf_1;
+    sinxos_draw_buf_t * buf_2;
 
     /** Internal, used by the library*/
-    ltd_draw_buf_t * buf_act;
+    sinxos_draw_buf_t * buf_act;
 
-    /** MANDATORY: Write the internal buffer (draw_buf) to the display. 'ltd_display_flush_ready()' has to be
+    /** MANDATORY: Write the internal buffer (draw_buf) to the display. 'sinxos_display_flush_ready()' has to be
      * called when finished*/
-    ltd_display_flush_cb_t flush_cb;
+    sinxos_display_flush_cb_t flush_cb;
 
     /**
      * Used to wait while flushing is ready.
      * It can do any complex logic to wait, including semaphores, mutexes, polling flags, etc.
-     * If not set `flushing` flag is used which can be cleared with `ltd_display_flush_ready()`*/
-    ltd_display_flush_wait_cb_t flush_wait_cb;
+     * If not set `flushing` flag is used which can be cleared with `sinxos_display_flush_ready()`*/
+    sinxos_display_flush_wait_cb_t flush_wait_cb;
 
     /*1: flushing is in progress. (It can't be a bit field because when it's cleared from IRQ Read-Modify-Write issue might occur)*/
     volatile int flushing;
@@ -93,44 +93,44 @@ struct _ltd_display_t {
     volatile uint32_t last_area         : 1; /*1: the last area is being rendered*/
     volatile uint32_t last_part         : 1; /*1: the last part of the current area is being rendered*/
 
-    ltd_display_render_mode_t render_mode;
+    sinxos_display_render_mode_t render_mode;
     uint32_t antialiasing : 1;       /**< 1: anti-aliasing is enabled on this display.*/
 
     /** 1: The current screen rendering is in progress*/
     uint32_t rendering_in_progress : 1;
 
-    ltd_color_format_t   color_format;
+    sinxos_color_format_t   color_format;
 
     /** Invalidated (marked to redraw) areas*/
-    ltd_area_t inv_areas[CONFIG_INV_BUF_SIZE];
+    sinxos_area_t inv_areas[CONFIG_INV_BUF_SIZE];
     uint8_t inv_area_joined[CONFIG_INV_BUF_SIZE];
     uint32_t inv_p;
     int32_t inv_en_cnt;
 
     /** Double buffer sync areas (redrawn during last refresh) */
-    ltd_ll_t sync_areas;
+    sinxos_ll_t sync_areas;
 
-    ltd_draw_buf_t _static_buf1; /*Used when user pass in a raw buffer as display draw buffer*/
-    ltd_draw_buf_t _static_buf2;
+    sinxos_draw_buf_t _static_buf1; /*Used when user pass in a raw buffer as display draw buffer*/
+    sinxos_draw_buf_t _static_buf2;
     /*---------------------
      * Layer
      *--------------------*/
-    ltd_layer_t * layer_head;
-    void (*layer_init)(ltd_display_t * disp, ltd_layer_t * layer);
-    void (*layer_deinit)(ltd_display_t * disp, ltd_layer_t * layer);
+    sinxos_layer_t * layer_head;
+    void (*layer_init)(sinxos_display_t * disp, sinxos_layer_t * layer);
+    void (*layer_deinit)(sinxos_display_t * disp, sinxos_layer_t * layer);
 
     /*---------------------
      * Screens
      *--------------------*/
 
     /** Screens of the display*/
-    ltd_obj_t ** screens;    /**< Array of screen objects.*/
-    ltd_obj_t * act_scr;     /**< Currently active screen on this display*/
-    ltd_obj_t * prev_scr;    /**< Previous screen. Used during screen animations*/
-    ltd_obj_t * scr_to_load; /**< The screen prepared to load in ltd_screen_load_anim*/
-    ltd_obj_t * bottom_layer;    /**< @see ltd_display_get_layer_bottom*/
-    ltd_obj_t * top_layer;       /**< @see ltd_display_get_layer_top*/
-    ltd_obj_t * sys_layer;       /**< @see ltd_display_get_layer_sys*/
+    sinxos_obj_t ** screens;    /**< Array of screen objects.*/
+    sinxos_obj_t * act_scr;     /**< Currently active screen on this display*/
+    sinxos_obj_t * prev_scr;    /**< Previous screen. Used during screen animations*/
+    sinxos_obj_t * scr_to_load; /**< The screen prepared to load in sinxos_screen_load_anim*/
+    sinxos_obj_t * bottom_layer;    /**< @see sinxos_display_get_layer_bottom*/
+    sinxos_obj_t * top_layer;       /**< @see sinxos_display_get_layer_top*/
+    sinxos_obj_t * sys_layer;       /**< @see sinxos_display_get_layer_sys*/
     uint32_t screen_cnt;
     uint8_t draw_prev_over_act  : 1;/** 1: Draw previous screen over active screen*/
     uint8_t del_prev  : 1; /** 1: Automatically delete the previous screen when the screen load animation is ready*/
@@ -143,22 +143,22 @@ struct _ltd_display_t {
 
     void * user_data; /**< Custom user data*/
 
-    ltd_event_list_t event_list;
+    sinxos_event_list_t event_list;
 
     uint32_t sw_rotate : 1; /**< 1: use software rotation (slower)*/
-    uint32_t rotation  : 2; /**< Element of  @ltd_display_rotation_t*/
+    uint32_t rotation  : 2; /**< Element of  @sinxos_display_rotation_t*/
 
     /**< The theme assigned to the screen*/
-    ltd_theme_t * theme;
+    sinxos_theme_t * theme;
 
     /** A timer which periodically checks the dirty areas and refreshes them*/
-    ltd_timer_t * refr_timer;
+    sinxos_timer_t * refr_timer;
 
     /*Miscellaneous data*/
     uint32_t last_activity_time;        /**< Last time when there was activity on this display*/
 
     /** The area being refreshed*/
-    ltd_area_t refreshed_area;
+    sinxos_area_t refreshed_area;
 };
 
 #ifdef __cplusplus

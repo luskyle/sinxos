@@ -21,14 +21,14 @@
 
 #pragma once
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 #include "sinxos/boe-icons/icons.h"
 
-ltd_obj_t* ltd_empty_window_create(int width, int height);
+sinxos_obj_t* sinxos_empty_window_create(int width, int height);
 
-void ltd_empty_window_set_title(ltd_display_t* disp, char* title);
+void sinxos_empty_window_set_title(sinxos_display_t* disp, char* title);
 
-ltd_display_t* ltd_empty_window_get_diaplay(void);
+sinxos_display_t* sinxos_empty_window_get_diaplay(void);
 
-void ltd_empty_window_show(void);
+void sinxos_empty_window_show(void);

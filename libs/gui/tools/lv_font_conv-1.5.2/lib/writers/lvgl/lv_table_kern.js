@@ -34,7 +34,7 @@ ${u.long_dump(kern_pairs.map(pair => f.kernToFP(pair[2])))}
 };
 
 /*Collect the kern pair's data in one place*/
-static const ltd_font_fmt_txt_kern_pair_t kern_pairs =
+static const sinxos_font_fmt_txt_kern_pair_t kern_pairs =
 {
     .glyph_ids = kern_pair_glyph_ids,
     .values = kern_pair_values,
@@ -82,7 +82,7 @@ ${u.long_dump(values.map(v => f.kernToFP(v)))}
 
 
 /*Collect the kern class' data in one place*/
-static const ltd_font_fmt_txt_kern_classes_t kern_classes =
+static const sinxos_font_fmt_txt_kern_classes_t kern_classes =
 {
     .class_pair_values   = kern_class_values,
     .left_class_mapping  = kern_left_class_mapping,

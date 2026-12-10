@@ -29,15 +29,15 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 #if !defined(CONFIG_USE_DROPDOWN)
 #error "CONFIG_USE_DROPDOWN needs to be enabled"
 #endif
 
 
-extern const ltd_obj_class_t ltd_calendar_header_dropdown_class;
+extern const sinxos_obj_class_t sinxos_calendar_header_dropdown_class;
 
 /**********************
  * GLOBAL PROTOTYPES
@@ -48,7 +48,7 @@ extern const ltd_obj_class_t ltd_calendar_header_dropdown_class;
  * @param parent    pointer to a calendar object.
  * @return          the created header
  */
-ltd_obj_t * ltd_calendar_header_dropdown_create(ltd_obj_t * parent);
+sinxos_obj_t * sinxos_calendar_header_dropdown_create(sinxos_obj_t * parent);
 
 /**
  * Sets a custom calendar year list
@@ -57,7 +57,7 @@ ltd_obj_t * ltd_calendar_header_dropdown_create(ltd_obj_t * parent);
  *                      E.g. `const char * years = "2023\n2022\n2021\n2020\n2019"
  *                      Only the pointer will be saved so this variable can't be local which will be destroyed later.
  */
-void ltd_calendar_header_dropdown_set_year_list(ltd_obj_t * parent, const char * years_list);
+void sinxos_calendar_header_dropdown_set_year_list(sinxos_obj_t * parent, const char * years_list);
 
 
 #ifdef __cplusplus

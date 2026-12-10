@@ -21,4 +21,4 @@
 # ##############################################################################
 
 target_sources(fs PRIVATE fs_initialize.c fs_heap.c)
-ltd_add_subdirectory_recursive()
+sinxos_add_subdirectory_recursive()

@@ -29,16 +29,16 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 typedef struct {
-    ltd_obj_t obj;
+    sinxos_obj_t obj;
     char * txt;
     uint32_t static_txt : 1;
-} ltd_checkbox_t;
+} sinxos_checkbox_t;
 
-extern const ltd_obj_class_t ltd_checkbox_class;
+extern const sinxos_obj_class_t sinxos_checkbox_class;
 
 /**********************
  * GLOBAL PROTOTYPES
@@ -49,7 +49,7 @@ extern const ltd_obj_class_t ltd_checkbox_class;
  * @param parent    pointer to an object, it will be the parent of the new button
  * @return          pointer to the created check box
  */
-ltd_obj_t * ltd_checkbox_create(ltd_obj_t * parent);
+sinxos_obj_t * sinxos_checkbox_create(sinxos_obj_t * parent);
 
 
 /**
@@ -58,7 +58,7 @@ ltd_obj_t * ltd_checkbox_create(ltd_obj_t * parent);
  * @param obj   pointer to a check box
  * @param txt   the text of the check box. NULL to refresh with the current text.
  */
-void ltd_checkbox_set_text(ltd_obj_t * obj, const char * txt);
+void sinxos_checkbox_set_text(sinxos_obj_t * obj, const char * txt);
 
 /**
  * Set the text of a check box. `txt` must not be deallocated during the life
@@ -66,7 +66,7 @@ void ltd_checkbox_set_text(ltd_obj_t * obj, const char * txt);
  * @param obj   pointer to a check box
  * @param txt   the text of the check box.
  */
-void ltd_checkbox_set_text_static(ltd_obj_t * obj, const char * txt);
+void sinxos_checkbox_set_text_static(sinxos_obj_t * obj, const char * txt);
 
 
 /**
@@ -74,7 +74,7 @@ void ltd_checkbox_set_text_static(ltd_obj_t * obj, const char * txt);
  * @param obj   pointer to check box object
  * @return      pointer to the text of the check box
  */
-const char * ltd_checkbox_get_text(const ltd_obj_t * obj);
+const char * sinxos_checkbox_get_text(const sinxos_obj_t * obj);
 
 #ifdef __cplusplus
 } /*extern "C"*/

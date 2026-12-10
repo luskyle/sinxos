@@ -28,29 +28,29 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
-#include "sinxos/gui/controls/ltd-text.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
+#include "sinxos/gui/controls/sinxos-text.h"
 
 /** Roller mode.*/
-enum _ltd_roller_mode_t {
-    LTD_ROLLER_MODE_NORMAL, /**< Normal mode (roller ends at the end of the options).*/
-    LTD_ROLLER_MODE_INFINITE, /**< Infinite mode (roller can be scrolled forever).*/
+enum _sinxos_roller_mode_t {
+    SINXOS_ROLLER_MODE_NORMAL, /**< Normal mode (roller ends at the end of the options).*/
+    SINXOS_ROLLER_MODE_INFINITE, /**< Infinite mode (roller can be scrolled forever).*/
 };
 
-typedef uint8_t ltd_roller_mode_t;
+typedef uint8_t sinxos_roller_mode_t;
 
 typedef struct {
-    ltd_obj_t obj;
+    sinxos_obj_t obj;
     uint32_t option_cnt;          /**< Number of options*/
     uint32_t sel_opt_id;          /**< Index of the current option*/
     uint32_t sel_opt_id_ori;      /**< Store the original index on focus*/
     uint32_t inf_page_cnt;        /**< Number of extra pages added to make the roller look infinite */
-    ltd_roller_mode_t mode : 1;
+    sinxos_roller_mode_t mode : 1;
     uint32_t moved : 1;
-} ltd_roller_t;
+} sinxos_roller_t;
 
-extern const ltd_obj_class_t ltd_roller_class;
+extern const sinxos_obj_class_t sinxos_roller_class;
 
 /**********************
  * GLOBAL PROTOTYPES
@@ -61,7 +61,7 @@ extern const ltd_obj_class_t ltd_roller_class;
  * @param parent    pointer to an object, it will be the parent of the new roller.
  * @return          pointer to the created roller
  */
-ltd_obj_t * ltd_roller_create(ltd_obj_t * parent);
+sinxos_obj_t * sinxos_roller_create(sinxos_obj_t * parent);
 
 /*=====================
  * Setter functions
@@ -71,24 +71,24 @@ ltd_obj_t * ltd_roller_create(ltd_obj_t * parent);
  * Set the options on a roller
  * @param obj       pointer to roller object
  * @param options   a string with '\n' separated options. E.g. "One\nTwo\nThree"
- * @param mode      `LTD_ROLLER_MODE_NORMAL` or `LTD_ROLLER_MODE_INFINITE`
+ * @param mode      `SINXOS_ROLLER_MODE_NORMAL` or `SINXOS_ROLLER_MODE_INFINITE`
  */
-void ltd_roller_set_options(ltd_obj_t * obj, const char * options, ltd_roller_mode_t mode);
+void sinxos_roller_set_options(sinxos_obj_t * obj, const char * options, sinxos_roller_mode_t mode);
 
 /**
  * Set the selected option
  * @param obj       pointer to a roller object
  * @param sel_opt   index of the selected option (0 ... number of option - 1);
- * @param anim   LTD_ANIM_ON: set with animation; LV_ANOM_OFF set immediately
+ * @param anim   SINXOS_ANIM_ON: set with animation; LV_ANOM_OFF set immediately
  */
-void ltd_roller_set_selected(ltd_obj_t * obj, uint32_t sel_opt, ltd_anim_enable_t anim);
+void sinxos_roller_set_selected(sinxos_obj_t * obj, uint32_t sel_opt, sinxos_anim_enable_t anim);
 
 /**
  * Set the height to show the given number of rows (options)
  * @param obj       pointer to a roller object
  * @param row_cnt   number of desired visible rows
  */
-void ltd_roller_set_visible_row_count(ltd_obj_t * obj, uint32_t row_cnt);
+void sinxos_roller_set_visible_row_count(sinxos_obj_t * obj, uint32_t row_cnt);
 
 /*=====================
  * Getter functions
@@ -99,7 +99,7 @@ void ltd_roller_set_visible_row_count(ltd_obj_t * obj, uint32_t row_cnt);
  * @param obj       pointer to a roller object
  * @return          index of the selected option (0 ... number of option - 1);
  */
-uint32_t ltd_roller_get_selected(const ltd_obj_t * obj);
+uint32_t sinxos_roller_get_selected(const sinxos_obj_t * obj);
 
 /**
  * Get the current selected option as a string.
@@ -107,21 +107,21 @@ uint32_t ltd_roller_get_selected(const ltd_obj_t * obj);
  * @param buf       pointer to an array to store the string
  * @param buf_size  size of `buf` in bytes. 0: to ignore it.
  */
-void ltd_roller_get_selected_str(const ltd_obj_t * obj, char * buf, uint32_t buf_size);
+void sinxos_roller_get_selected_str(const sinxos_obj_t * obj, char * buf, uint32_t buf_size);
 
 /**
  * Get the options of a roller
  * @param obj       pointer to roller object
  * @return          the options separated by '\n'-s (E.g. "Option1\nOption2\nOption3")
  */
-const char * ltd_roller_get_options(const ltd_obj_t * obj);
+const char * sinxos_roller_get_options(const sinxos_obj_t * obj);
 
 /**
  * Get the total number of options
  * @param obj   pointer to a roller object
  * @return      the total number of options
  */
-uint32_t ltd_roller_get_option_count(const ltd_obj_t * obj);
+uint32_t sinxos_roller_get_option_count(const sinxos_obj_t * obj);
 
 #ifdef __cplusplus
 } /*extern "C"*/

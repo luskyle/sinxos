@@ -135,9 +135,9 @@ const ${$attr_name} uint8_t ` + out_name+ "_map[] = {";
 
         var $c_footer;
             $c_footer = `\n};\n
-const ltd_image_dsc_t ${out_name} = {
+const sinxos_image_dsc_t ${out_name} = {
   .header.cf = ${header_cf},
-  .header.magic = LTD_IMAGE_HEADER_MAGIC,
+  .header.magic = SINXOS_IMAGE_HEADER_MAGIC,
   .header.w = ${this.w},
   .header.h = ${this.h},
   .data_size = ${data_size},

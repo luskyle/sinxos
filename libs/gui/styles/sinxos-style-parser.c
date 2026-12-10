@@ -24,28 +24,28 @@
  */
 
 
-#include "sinxos/gui/styles/ltd-style-parser.h"
+#include "sinxos/gui/styles/sinxos-style-parser.h"
 #include "sinxos/stdio.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/string.h"
 #include "sinxos/ctype.h"
 #include "sinxos/string.h"
 
-ltd_css_node_list* ltd_css_node_list_init(void)
+sinxos_css_node_list* sinxos_css_node_list_init(void)
 {
-    ltd_css_node_list* list = (ltd_css_node_list*)malloc(sizeof(ltd_css_node_list));
+    sinxos_css_node_list* list = (sinxos_css_node_list*)malloc(sizeof(sinxos_css_node_list));
     list->heap_size = 1;
     list->size = 0;
-    list->data = (ltd_css_node**)malloc(sizeof(ltd_css_node*) * list->heap_size);
+    list->data = (sinxos_css_node**)malloc(sizeof(sinxos_css_node*) * list->heap_size);
     
     return list;
 }
 
-void ltd_css_node_list_add(ltd_css_node_list* list, ltd_css_node* node)
+void sinxos_css_node_list_add(sinxos_css_node_list* list, sinxos_css_node* node)
 {
     while (list->size >= list->heap_size) {
         list->heap_size *= 2;
-        list->data = (ltd_css_node**) realloc(list->data, sizeof(ltd_css_node*) * list->heap_size);
+        list->data = (sinxos_css_node**) realloc(list->data, sizeof(sinxos_css_node*) * list->heap_size);
     }
 
     list->data[list->size++] = node;
@@ -264,438 +264,438 @@ void free_rules(CSS_Rule* rules, int rule_count) {
 }
 
 
-void ltd_style_set_with_property(ltd_style_t style, CSS_Property prop)
+void sinxos_style_set_with_property(sinxos_style_t style, CSS_Property prop)
 {
     if(strequal(prop.property, "width"))
     {
-        ltd_style_set_width(&style, str2int(prop.value));
+        sinxos_style_set_width(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "min-width"))
     {
-        ltd_style_set_min_width(&style, str2int(prop.value));
+        sinxos_style_set_min_width(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "max-width"))
     {
-        ltd_style_set_max_width(&style, str2int(prop.value));
+        sinxos_style_set_max_width(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "height"))
     {
-        ltd_style_set_height(&style, str2int(prop.value));
+        sinxos_style_set_height(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "min-height"))
     {
-        ltd_style_set_min_height(&style, str2int(prop.value));
+        sinxos_style_set_min_height(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "max-height"))
     {
-        ltd_style_set_max_height(&style, str2int(prop.value));
+        sinxos_style_set_max_height(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "length"))
     {
-        ltd_style_set_length(&style, str2int(prop.value));
+        sinxos_style_set_length(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "x"))
     {
-        ltd_style_set_x(&style, str2int(prop.value));
+        sinxos_style_set_x(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "y"))
     {
-        ltd_style_set_y(&style, str2int(prop.value));
+        sinxos_style_set_y(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "align"))
     {
         if(strequal(prop.value, "top-left"))
         {
-            ltd_style_set_align(&style, LTD_ALIGN_TOP_LEFT);
+            sinxos_style_set_align(&style, SINXOS_ALIGN_TOP_LEFT);
         }
         else if(strequal(prop.value, "top-middle"))
         {
-            ltd_style_set_align(&style, LTD_ALIGN_TOP_MID);
+            sinxos_style_set_align(&style, SINXOS_ALIGN_TOP_MID);
         }
         else if(strequal(prop.value, "top-right"))
         {
-            ltd_style_set_align(&style, LTD_ALIGN_TOP_RIGHT);
+            sinxos_style_set_align(&style, SINXOS_ALIGN_TOP_RIGHT);
         }
 
         else if(strequal(prop.value, "center-left"))
         {
-            ltd_style_set_align(&style, LTD_ALIGN_LEFT_MID);
+            sinxos_style_set_align(&style, SINXOS_ALIGN_LEFT_MID);
         }
         else if(strequal(prop.value, "center"))
         {
-            ltd_style_set_align(&style, LTD_ALIGN_CENTER);
+            sinxos_style_set_align(&style, SINXOS_ALIGN_CENTER);
         }
         else if(strequal(prop.value, "center-right"))
         {
-            ltd_style_set_align(&style, LTD_ALIGN_RIGHT_MID);
+            sinxos_style_set_align(&style, SINXOS_ALIGN_RIGHT_MID);
         }
 
         else if(strequal(prop.value, "bottom-left"))
         {
-            ltd_style_set_align(&style, LTD_ALIGN_BOTTOM_LEFT);
+            sinxos_style_set_align(&style, SINXOS_ALIGN_BOTTOM_LEFT);
         }
         else if(strequal(prop.value, "bottom-middle"))
         {
-            ltd_style_set_align(&style, LTD_ALIGN_BOTTOM_MID);
+            sinxos_style_set_align(&style, SINXOS_ALIGN_BOTTOM_MID);
         }
         else if(strequal(prop.value, "bottom-right"))
         {
-            ltd_style_set_align(&style, LTD_ALIGN_BOTTOM_RIGHT);
+            sinxos_style_set_align(&style, SINXOS_ALIGN_BOTTOM_RIGHT);
         }
     }
     else if(strequal(prop.property, "transform-width"))
     {
-        ltd_style_set_transform_width(&style, str2int(prop.value));
+        sinxos_style_set_transform_width(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "transform-height"))
     {
-        ltd_style_set_transform_height(&style, str2int(prop.value));
+        sinxos_style_set_transform_height(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "translate-x"))
     {
-        ltd_style_set_translate_x(&style, str2int(prop.value));
+        sinxos_style_set_translate_x(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "translate-y"))
     {
-        ltd_style_set_translate_y(&style, str2int(prop.value));
+        sinxos_style_set_translate_y(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "transform-scale-x"))
     {
-        ltd_style_set_transform_scale_x(&style, str2int(prop.value));
+        sinxos_style_set_transform_scale_x(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "transform-scale-y"))
     {
-        ltd_style_set_transform_scale_y(&style, str2int(prop.value));
+        sinxos_style_set_transform_scale_y(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "transform-rotation"))
     {
-        ltd_style_set_transform_rotation(&style, str2int(prop.value));
+        sinxos_style_set_transform_rotation(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "transform-pivot-x"))
     {
-        ltd_style_set_transform_pivot_x(&style, str2int(prop.value));
+        sinxos_style_set_transform_pivot_x(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "transform-pivot-y"))
     {
-        ltd_style_set_transform_pivot_y(&style, str2int(prop.value));
+        sinxos_style_set_transform_pivot_y(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "transform-skew-x"))
     {
-        ltd_style_set_transform_skew_x(&style, str2int(prop.value));
+        sinxos_style_set_transform_skew_x(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "transform-skew-y"))
     {
-        ltd_style_set_transform_skew_y(&style, str2int(prop.value));
+        sinxos_style_set_transform_skew_y(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "padding-top"))
     {
-        ltd_style_set_pad_top(&style, str2int(prop.value));
+        sinxos_style_set_pad_top(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "padding-bottom"))
     {
-        ltd_style_set_pad_bottom(&style, str2int(prop.value));
+        sinxos_style_set_pad_bottom(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "padding-left"))
     {
-        ltd_style_set_pad_left(&style, str2int(prop.value));
+        sinxos_style_set_pad_left(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "padding-right"))
     {
-        ltd_style_set_pad_right(&style, str2int(prop.value));
+        sinxos_style_set_pad_right(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "padding-row"))
     {
-        ltd_style_set_pad_row(&style, str2int(prop.value));
+        sinxos_style_set_pad_row(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "padding-column"))
     {
-        ltd_style_set_pad_column(&style, str2int(prop.value));
+        sinxos_style_set_pad_column(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "margin-top"))
     {
-        ltd_style_set_margin_top(&style, str2int(prop.value));
+        sinxos_style_set_margin_top(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "margin-bottom"))
     {
-        ltd_style_set_margin_bottom(&style, str2int(prop.value));
+        sinxos_style_set_margin_bottom(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "margin-left"))
     {
-        ltd_style_set_margin_left(&style, str2int(prop.value));
+        sinxos_style_set_margin_left(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "margin-right"))
     {
-        ltd_style_set_margin_right(&style, str2int(prop.value));
+        sinxos_style_set_margin_right(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "background-color"))
     {
-        ltd_color_t color = ltd_color_make_from_rgb_string(prop.value);
-        ltd_style_set_bg_color(&style, color);
+        sinxos_color_t color = sinxos_color_make_from_rgb_string(prop.value);
+        sinxos_style_set_bg_color(&style, color);
     }
     else if(strequal(prop.property, "background-opacity"))
     {
-        ltd_style_set_bg_opa(&style, str2int(prop.value));
+        sinxos_style_set_bg_opa(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "border-color"))
     {
-        ltd_color_t color = ltd_color_make_from_rgb_string(prop.value);
-        ltd_style_set_border_color(&style, color);
+        sinxos_color_t color = sinxos_color_make_from_rgb_string(prop.value);
+        sinxos_style_set_border_color(&style, color);
     }
     else if(strequal(prop.property, "border-opacity"))
     {
-        ltd_style_set_border_opa(&style, str2int(prop.value));
+        sinxos_style_set_border_opa(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "border-width"))
     {
-        ltd_style_set_border_width(&style, str2int(prop.value));
+        sinxos_style_set_border_width(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "border-side"))
     {
         if(strequal(prop.value, "none"))
         {
-            ltd_style_set_border_side(&style, LTD_BORDER_SIDE_NONE);
+            sinxos_style_set_border_side(&style, SINXOS_BORDER_SIDE_NONE);
         }
         else if(strequal(prop.value, "bottom"))
         {
-            ltd_style_set_border_side(&style, LTD_BORDER_SIDE_BOTTOM);
+            sinxos_style_set_border_side(&style, SINXOS_BORDER_SIDE_BOTTOM);
         }
         else if(strequal(prop.value, "top"))
         {
-            ltd_style_set_border_side(&style, LTD_BORDER_SIDE_TOP);
+            sinxos_style_set_border_side(&style, SINXOS_BORDER_SIDE_TOP);
         }
         else if(strequal(prop.value, "left"))
         {
-            ltd_style_set_border_side(&style, LTD_BORDER_SIDE_LEFT);
+            sinxos_style_set_border_side(&style, SINXOS_BORDER_SIDE_LEFT);
         }
         else if(strequal(prop.value, "right"))
         {
-            ltd_style_set_border_side(&style, LTD_BORDER_SIDE_RIGHT);
+            sinxos_style_set_border_side(&style, SINXOS_BORDER_SIDE_RIGHT);
         }
         else if(strequal(prop.value, "full"))
         {
-            ltd_style_set_border_side(&style, LTD_BORDER_SIDE_FULL);
+            sinxos_style_set_border_side(&style, SINXOS_BORDER_SIDE_FULL);
         }
         else if(strequal(prop.value, "internal"))
         {
-            ltd_style_set_border_side(&style, LTD_BORDER_SIDE_INTERNAL);
+            sinxos_style_set_border_side(&style, SINXOS_BORDER_SIDE_INTERNAL);
         }
     }
     else if(strequal(prop.property, "outline-width"))
     {
-        ltd_style_set_outline_width(&style, str2int(prop.value));
+        sinxos_style_set_outline_width(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "outline-color"))
     {
-        ltd_color_t color = ltd_color_make_from_rgb_string(prop.value);
-        ltd_style_set_outline_color(&style, color);
+        sinxos_color_t color = sinxos_color_make_from_rgb_string(prop.value);
+        sinxos_style_set_outline_color(&style, color);
     }
     else if(strequal(prop.property, "outline-opacity"))
     {
-        ltd_style_set_outline_opa(&style, str2int(prop.value));
+        sinxos_style_set_outline_opa(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "outline-padding"))
     {
-        ltd_style_set_outline_pad(&style, str2int(prop.value));
+        sinxos_style_set_outline_pad(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "shadow-width"))
     {
-        ltd_style_set_shadow_width(&style, str2int(prop.value));
+        sinxos_style_set_shadow_width(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "shadow-offset-x"))
     {
-        ltd_style_set_shadow_offset_x(&style, str2int(prop.value));
+        sinxos_style_set_shadow_offset_x(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "shadow-offset-y"))
     {
-        ltd_style_set_shadow_offset_y(&style, str2int(prop.value));
+        sinxos_style_set_shadow_offset_y(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "shadow-spread"))
     {
-        ltd_style_set_shadow_spread(&style, str2int(prop.value));
+        sinxos_style_set_shadow_spread(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "shadow-color"))
     {
-        ltd_color_t color = ltd_color_make_from_rgb_string(prop.value);
-        ltd_style_set_shadow_color(&style, color);
+        sinxos_color_t color = sinxos_color_make_from_rgb_string(prop.value);
+        sinxos_style_set_shadow_color(&style, color);
     }
     else if(strequal(prop.property, "shadow-opacity"))
     {
-        ltd_style_set_shadow_opa(&style, str2int(prop.value));
+        sinxos_style_set_shadow_opa(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "image-opacity"))
     {
-        ltd_style_set_image_opa(&style, str2int(prop.value));
+        sinxos_style_set_image_opa(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "image-recolor"))
     {
-        ltd_color_t color = ltd_color_make_from_rgb_string(prop.value);
-        ltd_style_set_image_recolor(&style, color);
+        sinxos_color_t color = sinxos_color_make_from_rgb_string(prop.value);
+        sinxos_style_set_image_recolor(&style, color);
     }
     else if(strequal(prop.property, "image-recolor-opacity"))
     {
-        ltd_style_set_image_recolor_opa(&style, str2int(prop.value));
+        sinxos_style_set_image_recolor_opa(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "line-width"))
     {
-        ltd_style_set_line_width(&style, str2int(prop.value));
+        sinxos_style_set_line_width(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "line-dash-width"))
     {
-        ltd_style_set_line_dash_width(&style, str2int(prop.value));
+        sinxos_style_set_line_dash_width(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "line-dash-gap"))
     {
-        ltd_style_set_line_dash_gap(&style, str2int(prop.value));
+        sinxos_style_set_line_dash_gap(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "line-rounded"))
     {
         if(strequal(prop.value, "true"))
         {
-            ltd_style_set_line_rounded(&style, true);
+            sinxos_style_set_line_rounded(&style, true);
         }
         else if(strequal(prop.value, "false"))
         {
-            ltd_style_set_line_rounded(&style, false);
+            sinxos_style_set_line_rounded(&style, false);
         }
     }
     else if(strequal(prop.property, "line-color"))
     {
-        ltd_color_t color = ltd_color_make_from_rgb_string(prop.value);
-        ltd_style_set_line_color(&style, color);
+        sinxos_color_t color = sinxos_color_make_from_rgb_string(prop.value);
+        sinxos_style_set_line_color(&style, color);
     }
     else if(strequal(prop.property, "line-opacity"))
     {
-        ltd_style_set_line_opa(&style, str2int(prop.value));
+        sinxos_style_set_line_opa(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "arc-width"))
     {
-        ltd_style_set_arc_width(&style, str2int(prop.value));
+        sinxos_style_set_arc_width(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "arc-rounded"))
     {
         if(strequal(prop.value, "true"))
         {
-            ltd_style_set_arc_rounded(&style, true);
+            sinxos_style_set_arc_rounded(&style, true);
         }
         else if(strequal(prop.value, "false"))
         {
-            ltd_style_set_arc_rounded(&style, false);
+            sinxos_style_set_arc_rounded(&style, false);
         }
     }
     else if(strequal(prop.property, "arc-color"))
     {
-        ltd_color_t color = ltd_color_make_from_rgb_string(prop.value);
-        ltd_style_set_arc_color(&style, color);
+        sinxos_color_t color = sinxos_color_make_from_rgb_string(prop.value);
+        sinxos_style_set_arc_color(&style, color);
     }
     else if(strequal(prop.property, "arc-opacity"))
     {
-        ltd_style_set_arc_opa(&style, str2int(prop.value));
+        sinxos_style_set_arc_opa(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "arc-image-src"))
     {
-        ltd_style_set_arc_image_src(&style, prop.value);
+        sinxos_style_set_arc_image_src(&style, prop.value);
     }
     else if(strequal(prop.property, "text-color"))
     {
-        ltd_color_t color = ltd_color_make_from_rgb_string(prop.value);
-        ltd_style_set_text_color(&style, color);
+        sinxos_color_t color = sinxos_color_make_from_rgb_string(prop.value);
+        sinxos_style_set_text_color(&style, color);
     }
     else if(strequal(prop.property, "text-opacity"))
     {
-        ltd_style_set_text_opa(&style, str2int(prop.value));
+        sinxos_style_set_text_opa(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "text-letter-space"))
     {
-        ltd_style_set_text_letter_space(&style, str2int(prop.value));
+        sinxos_style_set_text_letter_space(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "text-line-space"))
     {
-        ltd_style_set_text_line_space(&style, str2int(prop.value));
+        sinxos_style_set_text_line_space(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "text-decoration"))
     {
         if(strequal(prop.value, "none"))
         {
-            ltd_style_set_text_decor(&style, LTD_TEXT_DECOR_NONE);
+            sinxos_style_set_text_decor(&style, SINXOS_TEXT_DECOR_NONE);
         }
         else if(strequal(prop.value, "underline"))
         {
-            ltd_style_set_text_decor(&style, LTD_TEXT_DECOR_UNDERLINE);
+            sinxos_style_set_text_decor(&style, SINXOS_TEXT_DECOR_UNDERLINE);
         }
         else if(strequal(prop.value, "deleteline"))
         {
-            ltd_style_set_text_decor(&style, LTD_TEXT_DECOR_STRIKETHROUGH);
+            sinxos_style_set_text_decor(&style, SINXOS_TEXT_DECOR_STRIKETHROUGH);
         }
     }
     else if(strequal(prop.property, "text-align"))
     {
         if(strequal(prop.value, "auto"))
         {
-            ltd_style_set_text_align(&style, LTD_TEXT_ALIGN_AUTO);
+            sinxos_style_set_text_align(&style, SINXOS_TEXT_ALIGN_AUTO);
         }
         else if(strequal(prop.value, "left"))
         {
-            ltd_style_set_text_align(&style, LTD_TEXT_ALIGN_LEFT);
+            sinxos_style_set_text_align(&style, SINXOS_TEXT_ALIGN_LEFT);
         }
         else if(strequal(prop.value, "center"))
         {
-            ltd_style_set_text_align(&style, LTD_TEXT_ALIGN_CENTER);
+            sinxos_style_set_text_align(&style, SINXOS_TEXT_ALIGN_CENTER);
         }
         else if(strequal(prop.value, "right"))
         {
-            ltd_style_set_text_align(&style, LTD_TEXT_ALIGN_RIGHT);
+            sinxos_style_set_text_align(&style, SINXOS_TEXT_ALIGN_RIGHT);
         }
     }
     else if(strequal(prop.property, "radius"))
     {
-        ltd_style_set_radius(&style, str2int(prop.value));
+        sinxos_style_set_radius(&style, str2int(prop.value));
     }
     else if(strequal(prop.property, "clip-corner"))
     {
         if(strequal(prop.value, "true"))
         {
-            ltd_style_set_clip_corner(&style, true);
+            sinxos_style_set_clip_corner(&style, true);
         }
         else if(strequal(prop.value, "false"))
         {
-            ltd_style_set_clip_corner(&style, false);
+            sinxos_style_set_clip_corner(&style, false);
         }
     }
     else if(strequal(prop.property, "opacity"))
     {
-        ltd_style_set_opa(&style, str2int(prop.value));
+        sinxos_style_set_opa(&style, str2int(prop.value));
     }
 }
 
 
-ltd_css_node_list* ltd_style_create_from_multcss(char* css)
+sinxos_css_node_list* sinxos_style_create_from_multcss(char* css)
 {
     int token_count;
     Token* tokens = tokenize(css, &token_count);
     int rule_count;
     CSS_Rule* rules = parse(tokens, token_count, &rule_count);
 
-    ltd_css_node_list* list = ltd_css_node_list_init();
+    sinxos_css_node_list* list = sinxos_css_node_list_init();
 
     for (int i = 0; i < rule_count; i++) {
-        ltd_css_node* node = (ltd_css_node*)malloc(sizeof(ltd_css_node));
+        sinxos_css_node* node = (sinxos_css_node*)malloc(sizeof(sinxos_css_node));
         char* dest;
         node->selector = strcpy(dest, rules[i].selector);
 
-        ltd_style_t style;
-        ltd_style_init(&style);
+        sinxos_style_t style;
+        sinxos_style_init(&style);
 
         // printf("Selector: %s\n", rules[i].selector);
         for (int j = 0; j < rules[i].property_count; j++) 
         {
             CSS_Property prop = rules[i].properties[j];
-            ltd_style_set_with_property(style, prop);
+            sinxos_style_set_with_property(style, prop);
 
             // printf("  %s: %s\n", rules[i].properties[j].property, rules[i].properties[j].value);
         }
 
         node->style = &style;
-        ltd_css_node_list_add(list, node);
+        sinxos_css_node_list_add(list, node);
 
         // printf("\n");
     }
@@ -707,26 +707,26 @@ ltd_css_node_list* ltd_style_create_from_multcss(char* css)
 }
 
 
-ltd_css_node* ltd_style_create_from_css(char* css)
+sinxos_css_node* sinxos_style_create_from_css(char* css)
 {
     int token_count;
     Token* tokens = tokenize(css, &token_count);
     int rule_count;
     CSS_Rule* rules = parse(tokens, token_count, &rule_count);
 
-    ltd_css_node* node = (ltd_css_node*)malloc(sizeof(ltd_css_node));
+    sinxos_css_node* node = (sinxos_css_node*)malloc(sizeof(sinxos_css_node));
 
     for (int i = 0; i < 1; i++) {
         char* dest;
         node->selector = strcpy(dest, rules[i].selector);
 
-        ltd_style_t style;
-        ltd_style_init(&style);
+        sinxos_style_t style;
+        sinxos_style_init(&style);
 
         for (int j = 0; j < rules[i].property_count; j++) 
         {
             CSS_Property prop = rules[i].properties[j];
-            ltd_style_set_with_property(style, prop);
+            sinxos_style_set_with_property(style, prop);
         }
 
         node->style = &style;

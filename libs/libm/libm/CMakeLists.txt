@@ -22,7 +22,7 @@
 if(CONFIG_LIBM)
 
   if(CONFIG_ARCH_ARM)
-    ltd_add_subdirectory_recursive(arm)
+    sinxos_add_subdirectory_recursive(arm)
   endif()
 
   # Add the floating point math C files to the build

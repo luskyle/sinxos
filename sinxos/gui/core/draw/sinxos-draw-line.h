@@ -29,23 +29,23 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/misc/ltd-color.h"
-#include "sinxos/gui/core/misc/ltd-area.h"
-#include "sinxos/gui/core/misc/ltd-style.h"
-#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/misc/sinxos-color.h"
+#include "sinxos/gui/core/misc/sinxos-area.h"
+#include "sinxos/gui/core/misc/sinxos-style.h"
+#include "sinxos/gui/core/draw/sinxos-draw.h"
 
-struct _ltd_draw_line_dsc_t{
-    ltd_draw_dsc_base_t base;
+struct _sinxos_draw_line_dsc_t{
+    sinxos_draw_dsc_base_t base;
 
-    ltd_point_precise_t p1;
-    ltd_point_precise_t p2;
-    ltd_color_t color;
+    sinxos_point_precise_t p1;
+    sinxos_point_precise_t p2;
+    sinxos_color_t color;
     int32_t width;
     int32_t dash_width;
     int32_t dash_gap;
-    ltd_opa_t opa;
-    ltd_blend_mode_t blend_mode  : 2;
+    sinxos_opa_t opa;
+    sinxos_blend_mode_t blend_mode  : 2;
     uint8_t round_start : 1;
     uint8_t round_end   : 1;
     uint8_t raw_end     : 1;    /*Do not bother with perpendicular line ending if it's not visible for any reason*/
@@ -56,14 +56,14 @@ struct _ltd_draw_line_dsc_t{
  * Initialize a line draw descriptor
  * @param dsc       pointer to a draw descriptor
  */
-void ltd_draw_line_dsc_init(ltd_draw_line_dsc_t * dsc);
+void sinxos_draw_line_dsc_init(sinxos_draw_line_dsc_t * dsc);
 
 /**
  * Create a line draw task
  * @param layer     pointer to a layer
- * @param dsc       pointer to an initialized `ltd_draw_line_dsc_t` variable
+ * @param dsc       pointer to an initialized `sinxos_draw_line_dsc_t` variable
  */
-void ltd_draw_line(ltd_layer_t * layer, const ltd_draw_line_dsc_t * dsc);
+void sinxos_draw_line(sinxos_layer_t * layer, const sinxos_draw_line_dsc_t * dsc);
 
 
 #ifdef __cplusplus

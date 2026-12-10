@@ -23,7 +23,7 @@
 ********************************************************************************/
 
 
-#include "sinxos/gui/core/draw/sw/ltd-draw-sw.h"
+#include "sinxos/gui/core/draw/sw/sinxos-draw-sw.h"
 
 
 #ifdef CONFIG_USE_SW
@@ -31,22 +31,22 @@
 #include "sinxos/math/math.h"
 #include "sinxos/assert.h"
 #include "sinxos/string.h"
-#include "sinxos/gui/core/draw/sw/ltd-draw-sw-blend.h"
-#include "sinxos/gui/ltd-gui-global.h"
-#include "sinxos/gui/core/ltd-gui-refresh.h"
-#include "sinxos/gui/core/draw/ltd-draw-mask.h"
+#include "sinxos/gui/core/draw/sw/sinxos-draw-sw-blend.h"
+#include "sinxos/gui/sinxos-gui-global.h"
+#include "sinxos/gui/core/sinxos-gui-refresh.h"
+#include "sinxos/gui/core/draw/sinxos-draw-mask.h"
 
 
 #define SHADOW_UPSCALE_SHIFT    6
 #define SHADOW_ENHANCE          1
 
 #if defined(CONFIG_DRAW_SW_SHADOW_CACHE_SIZE) && CONFIG_DRAW_SW_SHADOW_CACHE_SIZE > 0
-    #define shadow_cache LTD_GLOBAL_DEFAULT()->sw_shadow_cache
+    #define shadow_cache SINXOS_GLOBAL_DEFAULT()->sw_shadow_cache
 #endif
 
 
 #ifdef CONFIG_SW_COMPLEX
-static void shadow_draw_corner_buf(const ltd_area_t * coords, uint16_t * sh_buf, int32_t s,
+static void shadow_draw_corner_buf(const sinxos_area_t * coords, uint16_t * sh_buf, int32_t s,
                                                          int32_t r);
 static void shadow_blur_corner(int32_t size, int32_t sw, uint16_t * sh_ups_buf);
 #endif /*CONFIG_SW_COMPLEX*/
@@ -63,52 +63,52 @@ static void shadow_blur_corner(int32_t size, int32_t sw, uint16_t * sh_ups_buf);
  *   GLOBAL FUNCTIONS
  **********************/
 
-void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shadow_dsc_t * dsc, const ltd_area_t * coords)
+void sinxos_draw_sw_box_shadow(sinxos_draw_unit_t * draw_unit, const sinxos_draw_box_shadow_dsc_t * dsc, const sinxos_area_t * coords)
 {
     /*Calculate the rectangle which is blurred to get the shadow in `shadow_area`*/
-    ltd_area_t core_area;
+    sinxos_area_t core_area;
     core_area.x1 = coords->x1  + dsc->ofs_x - dsc->spread;
     core_area.x2 = coords->x2  + dsc->ofs_x + dsc->spread;
     core_area.y1 = coords->y1  + dsc->ofs_y - dsc->spread;
     core_area.y2 = coords->y2  + dsc->ofs_y + dsc->spread;
 
     /*Calculate the bounding box of the shadow*/
-    ltd_area_t shadow_area;
+    sinxos_area_t shadow_area;
     shadow_area.x1 = core_area.x1 - dsc->width / 2 - 1;
     shadow_area.x2 = core_area.x2 + dsc->width / 2 + 1;
     shadow_area.y1 = core_area.y1 - dsc->width / 2 - 1;
     shadow_area.y2 = core_area.y2 + dsc->width / 2 + 1;
 
-    ltd_opa_t opa = dsc->opa;
-    if(opa > LTD_OPA_MAX) opa = LTD_OPA_COVER;
+    sinxos_opa_t opa = dsc->opa;
+    if(opa > SINXOS_OPA_MAX) opa = SINXOS_OPA_COVER;
 
     /*Get clipped draw area which is the real draw area.
      *It is always the same or inside `shadow_area`*/
-    ltd_area_t draw_area;
-    if(!_ltd_area_intersect(&draw_area, &shadow_area, draw_unit->clip_area)) return;
+    sinxos_area_t draw_area;
+    if(!_sinxos_area_intersect(&draw_area, &shadow_area, draw_unit->clip_area)) return;
 
     /*Consider 1 px smaller bg to be sure the edge will be covered by the shadow*/
-    ltd_area_t bg_area;
-    ltd_area_copy(&bg_area, coords);
-    ltd_area_increase(&bg_area, -1, -1);
+    sinxos_area_t bg_area;
+    sinxos_area_copy(&bg_area, coords);
+    sinxos_area_increase(&bg_area, -1, -1);
 
     /*Get the clamped radius*/
     int32_t r_bg = dsc->radius;
-    int32_t short_side = MIN2(ltd_area_get_width(&bg_area), ltd_area_get_height(&bg_area));
+    int32_t short_side = MIN2(sinxos_area_get_width(&bg_area), sinxos_area_get_height(&bg_area));
     if(r_bg > short_side >> 1) r_bg = short_side >> 1;
 
     /*Get the clamped radius*/
     int32_t r_sh = dsc->radius;
-    short_side = MIN2(ltd_area_get_width(&core_area), ltd_area_get_height(&core_area));
+    short_side = MIN2(sinxos_area_get_width(&core_area), sinxos_area_get_height(&core_area));
     if(r_sh > short_side >> 1) r_sh = short_side >> 1;
 
     /*Get how many pixels are affected by the blur on the corners*/
     int32_t corner_size = dsc->width  + r_sh;
 
-    ltd_opa_t * sh_buf;
+    sinxos_opa_t * sh_buf;
 
 #if CONFIG_DRAW_SW_SHADOW_CACHE_SIZE
-    ltd_draw_sw_shadow_cache_t * cache = &shadow_cache;
+    sinxos_draw_sw_shadow_cache_t * cache = &shadow_cache;
     if(cache->cache_size == corner_size && cache->cache_r == r_sh) {
         /*Use the cache if available*/
         sh_buf = malloc(corner_size * corner_size);
@@ -136,21 +136,21 @@ void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shad
 
     /*Create a radius mask to clip remove shadow on the bg area*/
 
-    ltd_draw_sw_mask_radius_param_t mask_rout_param;
+    sinxos_draw_sw_mask_radius_param_t mask_rout_param;
     void * masks[2] = {0};
     if(!simple) {
-        ltd_draw_sw_mask_radius_init(&mask_rout_param, &bg_area, r_bg, true);
+        sinxos_draw_sw_mask_radius_init(&mask_rout_param, &bg_area, r_bg, true);
         masks[0] = &mask_rout_param;
     }
 
-    ltd_opa_t * mask_buf = malloc(ltd_area_get_width(&shadow_area));
-    ltd_area_t blend_area;
-    ltd_area_t clip_area_sub;
-    ltd_opa_t * sh_buf_tmp;
+    sinxos_opa_t * mask_buf = malloc(sinxos_area_get_width(&shadow_area));
+    sinxos_area_t blend_area;
+    sinxos_area_t clip_area_sub;
+    sinxos_opa_t * sh_buf_tmp;
     int32_t y;
     bool simple_sub;
 
-    ltd_draw_sw_blend_dsc_t blend_dsc;
+    sinxos_draw_sw_blend_dsc_t blend_dsc;
     memset(&blend_dsc, 0, sizeof(blend_dsc));
     blend_dsc.blend_area = &blend_area;
     blend_dsc.mask_area = &blend_area;
@@ -158,8 +158,8 @@ void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shad
     blend_dsc.color = dsc->color;
     blend_dsc.opa = dsc->opa;
 
-    int32_t w_half = shadow_area.x1 + ltd_area_get_width(&shadow_area) / 2;
-    int32_t h_half = shadow_area.y1 + ltd_area_get_height(&shadow_area) / 2;
+    int32_t w_half = shadow_area.x1 + sinxos_area_get_width(&shadow_area) / 2;
+    int32_t h_half = shadow_area.y1 + sinxos_area_get_height(&shadow_area) / 2;
 
     /*Draw the corners if they are on the current clip area and not fully covered by the bg*/
 
@@ -172,34 +172,34 @@ void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shad
     blend_area.x1 = MAX2(blend_area.x1, w_half);
     blend_area.y2 = MIN2(blend_area.y2, h_half);
 
-    if(_ltd_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
-       !_ltd_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
-        int32_t w = ltd_area_get_width(&clip_area_sub);
+    if(_sinxos_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
+       !_sinxos_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
+        int32_t w = sinxos_area_get_width(&clip_area_sub);
         sh_buf_tmp = sh_buf;
         sh_buf_tmp += (clip_area_sub.y1 - shadow_area.y1) * corner_size;
         sh_buf_tmp += clip_area_sub.x1 - (shadow_area.x2 - corner_size + 1);
 
         /*Do not mask if out of the bg*/
-        if(simple && _ltd_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
+        if(simple && _sinxos_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
         else simple_sub = simple;
         if(w > 0) {
             blend_dsc.mask_buf = mask_buf;
             blend_area.x1 = clip_area_sub.x1;
             blend_area.x2 = clip_area_sub.x2;
-            blend_dsc.mask_res = LTD_DRAW_SW_MASK_RES_CHANGED;    /*In simple mode it won't be overwritten*/
+            blend_dsc.mask_res = SINXOS_DRAW_SW_MASK_RES_CHANGED;    /*In simple mode it won't be overwritten*/
             for(y = clip_area_sub.y1; y <= clip_area_sub.y2; y++) {
                 blend_area.y1 = y;
                 blend_area.y2 = y;
 
                 if(!simple_sub) {
                     memcpy(mask_buf, sh_buf_tmp, corner_size);
-                    blend_dsc.mask_res = ltd_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
-                    if(blend_dsc.mask_res == LTD_DRAW_SW_MASK_RES_FULL_COVER) blend_dsc.mask_res = LTD_DRAW_SW_MASK_RES_CHANGED;
+                    blend_dsc.mask_res = sinxos_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
+                    if(blend_dsc.mask_res == SINXOS_DRAW_SW_MASK_RES_FULL_COVER) blend_dsc.mask_res = SINXOS_DRAW_SW_MASK_RES_CHANGED;
                 }
                 else {
                     blend_dsc.mask_buf = sh_buf_tmp;
                 }
-                ltd_draw_sw_blend(draw_unit, &blend_dsc);
+                sinxos_draw_sw_blend(draw_unit, &blend_dsc);
                 sh_buf_tmp += corner_size;
             }
         }
@@ -215,34 +215,34 @@ void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shad
     blend_area.x1 = MAX2(blend_area.x1, w_half);
     blend_area.y1 = MAX2(blend_area.y1, h_half + 1);
 
-    if(_ltd_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
-       !_ltd_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
-        int32_t w = ltd_area_get_width(&clip_area_sub);
+    if(_sinxos_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
+       !_sinxos_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
+        int32_t w = sinxos_area_get_width(&clip_area_sub);
         sh_buf_tmp = sh_buf;
         sh_buf_tmp += (blend_area.y2 - clip_area_sub.y2) * corner_size;
         sh_buf_tmp += clip_area_sub.x1 - (shadow_area.x2 - corner_size + 1);
         /*Do not mask if out of the bg*/
-        if(simple && _ltd_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
+        if(simple && _sinxos_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
         else simple_sub = simple;
 
         if(w > 0) {
             blend_dsc.mask_buf = mask_buf;
             blend_area.x1 = clip_area_sub.x1;
             blend_area.x2 = clip_area_sub.x2;
-            blend_dsc.mask_res = LTD_DRAW_SW_MASK_RES_CHANGED;    /*In simple mode it won't be overwritten*/
+            blend_dsc.mask_res = SINXOS_DRAW_SW_MASK_RES_CHANGED;    /*In simple mode it won't be overwritten*/
             for(y = clip_area_sub.y2; y >= clip_area_sub.y1; y--) {
                 blend_area.y1 = y;
                 blend_area.y2 = y;
 
                 if(!simple_sub) {
                     memcpy(mask_buf, sh_buf_tmp, corner_size);
-                    blend_dsc.mask_res = ltd_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
-                    if(blend_dsc.mask_res == LTD_DRAW_SW_MASK_RES_FULL_COVER) blend_dsc.mask_res = LTD_DRAW_SW_MASK_RES_CHANGED;
+                    blend_dsc.mask_res = sinxos_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
+                    if(blend_dsc.mask_res == SINXOS_DRAW_SW_MASK_RES_FULL_COVER) blend_dsc.mask_res = SINXOS_DRAW_SW_MASK_RES_CHANGED;
                 }
                 else {
                     blend_dsc.mask_buf = sh_buf_tmp;
                 }
-                ltd_draw_sw_blend(draw_unit, &blend_dsc);
+                sinxos_draw_sw_blend(draw_unit, &blend_dsc);
                 sh_buf_tmp += corner_size;
             }
         }
@@ -255,14 +255,14 @@ void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shad
     blend_area.y2 = shadow_area.y1 + corner_size - 1;
     blend_area.y2 = MIN2(blend_area.y2, h_half);
 
-    if(_ltd_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
-       !_ltd_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
-        int32_t w = ltd_area_get_width(&clip_area_sub);
+    if(_sinxos_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
+       !_sinxos_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
+        int32_t w = sinxos_area_get_width(&clip_area_sub);
         sh_buf_tmp = sh_buf;
         sh_buf_tmp += (clip_area_sub.y1 - blend_area.y1) * corner_size;
 
         /*Do not mask if out of the bg*/
-        if(simple && _ltd_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
+        if(simple && _sinxos_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
         else simple_sub = simple;
 
         if(w > 0) {
@@ -281,13 +281,13 @@ void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shad
 
                 if(!simple_sub) {
                     memset(mask_buf, sh_buf_tmp[0], w);
-                    blend_dsc.mask_res = ltd_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
-                    if(blend_dsc.mask_res == LTD_DRAW_SW_MASK_RES_FULL_COVER) blend_dsc.mask_res = LTD_DRAW_SW_MASK_RES_CHANGED;
-                    ltd_draw_sw_blend(draw_unit, &blend_dsc);
+                    blend_dsc.mask_res = sinxos_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
+                    if(blend_dsc.mask_res == SINXOS_DRAW_SW_MASK_RES_FULL_COVER) blend_dsc.mask_res = SINXOS_DRAW_SW_MASK_RES_CHANGED;
+                    sinxos_draw_sw_blend(draw_unit, &blend_dsc);
                 }
                 else {
-                    blend_dsc.opa = opa == LTD_OPA_COVER ? sh_buf_tmp[0] : LTD_OPA_MIX2(sh_buf_tmp[0], dsc->opa);
-                    ltd_draw_sw_blend(draw_unit, &blend_dsc);
+                    blend_dsc.opa = opa == SINXOS_OPA_COVER ? sh_buf_tmp[0] : SINXOS_OPA_MIX2(sh_buf_tmp[0], dsc->opa);
+                    sinxos_draw_sw_blend(draw_unit, &blend_dsc);
                 }
                 sh_buf_tmp += corner_size;
             }
@@ -302,14 +302,14 @@ void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shad
     blend_area.y2 = shadow_area.y2;
     blend_area.y1 = MAX2(blend_area.y1, h_half + 1);
 
-    if(_ltd_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
-       !_ltd_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
-        int32_t w = ltd_area_get_width(&clip_area_sub);
+    if(_sinxos_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
+       !_sinxos_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
+        int32_t w = sinxos_area_get_width(&clip_area_sub);
         sh_buf_tmp = sh_buf;
         sh_buf_tmp += (blend_area.y2 - clip_area_sub.y2) * corner_size;
         if(w > 0) {
             /*Do not mask if out of the bg*/
-            if(simple && _ltd_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
+            if(simple && _sinxos_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
             else simple_sub = simple;
 
             if(!simple_sub) {
@@ -326,18 +326,18 @@ void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shad
                 blend_area.y2 = y;
 
                 /*Do not mask if out of the bg*/
-                if(simple && _ltd_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
+                if(simple && _sinxos_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
                 else simple_sub = simple;
 
                 if(!simple_sub) {
                     memset(mask_buf, sh_buf_tmp[0], w);
-                    blend_dsc.mask_res = ltd_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
-                    if(blend_dsc.mask_res == LTD_DRAW_SW_MASK_RES_FULL_COVER) blend_dsc.mask_res = LTD_DRAW_SW_MASK_RES_CHANGED;
-                    ltd_draw_sw_blend(draw_unit, &blend_dsc);
+                    blend_dsc.mask_res = sinxos_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
+                    if(blend_dsc.mask_res == SINXOS_DRAW_SW_MASK_RES_FULL_COVER) blend_dsc.mask_res = SINXOS_DRAW_SW_MASK_RES_CHANGED;
+                    sinxos_draw_sw_blend(draw_unit, &blend_dsc);
                 }
                 else {
-                    blend_dsc.opa = opa == LTD_OPA_COVER ? sh_buf_tmp[0] : (sh_buf_tmp[0] * dsc->opa) >> 8;
-                    ltd_draw_sw_blend(draw_unit, &blend_dsc);
+                    blend_dsc.opa = opa == SINXOS_OPA_COVER ? sh_buf_tmp[0] : (sh_buf_tmp[0] * dsc->opa) >> 8;
+                    sinxos_draw_sw_blend(draw_unit, &blend_dsc);
 
                 }
                 sh_buf_tmp += corner_size;
@@ -357,32 +357,32 @@ void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shad
     blend_area.y2 = MAX2(blend_area.y2, h_half);
     blend_area.x1 = MAX2(blend_area.x1, w_half);
 
-    if(_ltd_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
-       !_ltd_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
-        int32_t w = ltd_area_get_width(&clip_area_sub);
+    if(_sinxos_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
+       !_sinxos_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
+        int32_t w = sinxos_area_get_width(&clip_area_sub);
         sh_buf_tmp = sh_buf;
         sh_buf_tmp += (corner_size - 1) * corner_size;
         sh_buf_tmp += clip_area_sub.x1 - (shadow_area.x2 - corner_size + 1);
 
         /*Do not mask if out of the bg*/
-        if(simple && _ltd_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
+        if(simple && _sinxos_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
         else simple_sub = simple;
         blend_dsc.mask_buf = simple_sub ? sh_buf_tmp : mask_buf;
 
         if(w > 0) {
             blend_area.x1 = clip_area_sub.x1;
             blend_area.x2 = clip_area_sub.x2;
-            blend_dsc.mask_res = LTD_DRAW_SW_MASK_RES_CHANGED;    /*In simple mode it won't be overwritten*/
+            blend_dsc.mask_res = SINXOS_DRAW_SW_MASK_RES_CHANGED;    /*In simple mode it won't be overwritten*/
             for(y = clip_area_sub.y1; y <= clip_area_sub.y2; y++) {
                 blend_area.y1 = y;
                 blend_area.y2 = y;
 
                 if(!simple_sub) {
                     memcpy(mask_buf, sh_buf_tmp, w);
-                    blend_dsc.mask_res = ltd_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
-                    if(blend_dsc.mask_res == LTD_DRAW_SW_MASK_RES_FULL_COVER) blend_dsc.mask_res = LTD_DRAW_SW_MASK_RES_CHANGED;
+                    blend_dsc.mask_res = sinxos_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
+                    if(blend_dsc.mask_res == SINXOS_DRAW_SW_MASK_RES_FULL_COVER) blend_dsc.mask_res = SINXOS_DRAW_SW_MASK_RES_CHANGED;
                 }
-                ltd_draw_sw_blend(draw_unit, &blend_dsc);
+                sinxos_draw_sw_blend(draw_unit, &blend_dsc);
             }
         }
     }
@@ -391,10 +391,10 @@ void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shad
     sh_buf_tmp = sh_buf ;
     for(y = 0; y < corner_size; y++) {
         int32_t x;
-        ltd_opa_t * start = sh_buf_tmp;
-        ltd_opa_t * end = sh_buf_tmp + corner_size - 1;
+        sinxos_opa_t * start = sh_buf_tmp;
+        sinxos_opa_t * end = sh_buf_tmp + corner_size - 1;
         for(x = 0; x < corner_size / 2; x++) {
-            ltd_opa_t tmp = *start;
+            sinxos_opa_t tmp = *start;
             *start = *end;
             *end = tmp;
 
@@ -414,32 +414,32 @@ void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shad
     blend_area.y2 = MAX2(blend_area.y2, h_half);
     blend_area.x2 = MIN2(blend_area.x2, w_half - 1);
 
-    if(_ltd_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
-       !_ltd_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
-        int32_t w = ltd_area_get_width(&clip_area_sub);
+    if(_sinxos_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
+       !_sinxos_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
+        int32_t w = sinxos_area_get_width(&clip_area_sub);
         sh_buf_tmp = sh_buf;
         sh_buf_tmp += (corner_size - 1) * corner_size;
         sh_buf_tmp += clip_area_sub.x1 - blend_area.x1;
 
         /*Do not mask if out of the bg*/
-        if(simple && _ltd_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
+        if(simple && _sinxos_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
         else simple_sub = simple;
         blend_dsc.mask_buf = simple_sub ? sh_buf_tmp : mask_buf;
         if(w > 0) {
             blend_area.x1 = clip_area_sub.x1;
             blend_area.x2 = clip_area_sub.x2;
-            blend_dsc.mask_res = LTD_DRAW_SW_MASK_RES_CHANGED;    /*In simple mode it won't be overwritten*/
+            blend_dsc.mask_res = SINXOS_DRAW_SW_MASK_RES_CHANGED;    /*In simple mode it won't be overwritten*/
             for(y = clip_area_sub.y1; y <= clip_area_sub.y2; y++) {
                 blend_area.y1 = y;
                 blend_area.y2 = y;
 
                 if(!simple_sub) {
                     memcpy(mask_buf, sh_buf_tmp, w);
-                    blend_dsc.mask_res = ltd_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
-                    if(blend_dsc.mask_res == LTD_DRAW_SW_MASK_RES_FULL_COVER) blend_dsc.mask_res = LTD_DRAW_SW_MASK_RES_CHANGED;
+                    blend_dsc.mask_res = sinxos_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
+                    if(blend_dsc.mask_res == SINXOS_DRAW_SW_MASK_RES_FULL_COVER) blend_dsc.mask_res = SINXOS_DRAW_SW_MASK_RES_CHANGED;
                 }
 
-                ltd_draw_sw_blend(draw_unit, &blend_dsc);
+                sinxos_draw_sw_blend(draw_unit, &blend_dsc);
             }
         }
     }
@@ -453,36 +453,36 @@ void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shad
     blend_area.x2 = MIN2(blend_area.x2, w_half - 1);
     blend_area.y2 = MIN2(blend_area.y2, h_half);
 
-    if(_ltd_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
-       !_ltd_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
-        int32_t w = ltd_area_get_width(&clip_area_sub);
+    if(_sinxos_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
+       !_sinxos_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
+        int32_t w = sinxos_area_get_width(&clip_area_sub);
         sh_buf_tmp = sh_buf;
         sh_buf_tmp += (clip_area_sub.y1 - blend_area.y1) * corner_size;
         sh_buf_tmp += clip_area_sub.x1 - blend_area.x1;
 
         /*Do not mask if out of the bg*/
-        if(simple && _ltd_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
+        if(simple && _sinxos_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
         else simple_sub = simple;
         blend_dsc.mask_buf = mask_buf;
 
         if(w > 0) {
             blend_area.x1 = clip_area_sub.x1;
             blend_area.x2 = clip_area_sub.x2;
-            blend_dsc.mask_res = LTD_DRAW_SW_MASK_RES_CHANGED;    /*In simple mode it won't be overwritten*/
+            blend_dsc.mask_res = SINXOS_DRAW_SW_MASK_RES_CHANGED;    /*In simple mode it won't be overwritten*/
             for(y = clip_area_sub.y1; y <= clip_area_sub.y2; y++) {
                 blend_area.y1 = y;
                 blend_area.y2 = y;
 
                 if(!simple_sub) {
                     memcpy(mask_buf, sh_buf_tmp, corner_size);
-                    blend_dsc.mask_res = ltd_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
-                    if(blend_dsc.mask_res == LTD_DRAW_SW_MASK_RES_FULL_COVER) blend_dsc.mask_res = LTD_DRAW_SW_MASK_RES_CHANGED;
+                    blend_dsc.mask_res = sinxos_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
+                    if(blend_dsc.mask_res == SINXOS_DRAW_SW_MASK_RES_FULL_COVER) blend_dsc.mask_res = SINXOS_DRAW_SW_MASK_RES_CHANGED;
                 }
                 else {
                     blend_dsc.mask_buf = sh_buf_tmp;
                 }
 
-                ltd_draw_sw_blend(draw_unit, &blend_dsc);
+                sinxos_draw_sw_blend(draw_unit, &blend_dsc);
                 sh_buf_tmp += corner_size;
             }
         }
@@ -498,34 +498,34 @@ void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shad
     blend_area.y1 = MAX2(blend_area.y1, h_half + 1);
     blend_area.x2 = MIN2(blend_area.x2, w_half - 1);
 
-    if(_ltd_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
-       !_ltd_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
-        int32_t w = ltd_area_get_width(&clip_area_sub);
+    if(_sinxos_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
+       !_sinxos_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
+        int32_t w = sinxos_area_get_width(&clip_area_sub);
         sh_buf_tmp = sh_buf;
         sh_buf_tmp += (blend_area.y2 - clip_area_sub.y2) * corner_size;
         sh_buf_tmp += clip_area_sub.x1 - blend_area.x1;
 
         /*Do not mask if out of the bg*/
-        if(simple && _ltd_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
+        if(simple && _sinxos_area_is_out(&clip_area_sub, &bg_area, r_bg)) simple_sub = true;
         else simple_sub = simple;
         blend_dsc.mask_buf = mask_buf;
         if(w > 0) {
             blend_area.x1 = clip_area_sub.x1;
             blend_area.x2 = clip_area_sub.x2;
-            blend_dsc.mask_res = LTD_DRAW_SW_MASK_RES_CHANGED;    /*In simple mode it won't be overwritten*/
+            blend_dsc.mask_res = SINXOS_DRAW_SW_MASK_RES_CHANGED;    /*In simple mode it won't be overwritten*/
             for(y = clip_area_sub.y2; y >= clip_area_sub.y1; y--) {
                 blend_area.y1 = y;
                 blend_area.y2 = y;
 
                 if(!simple_sub) {
                     memcpy(mask_buf, sh_buf_tmp, corner_size);
-                    blend_dsc.mask_res = ltd_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
-                    if(blend_dsc.mask_res == LTD_DRAW_SW_MASK_RES_FULL_COVER) blend_dsc.mask_res = LTD_DRAW_SW_MASK_RES_CHANGED;
+                    blend_dsc.mask_res = sinxos_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
+                    if(blend_dsc.mask_res == SINXOS_DRAW_SW_MASK_RES_FULL_COVER) blend_dsc.mask_res = SINXOS_DRAW_SW_MASK_RES_CHANGED;
                 }
                 else {
                     blend_dsc.mask_buf = sh_buf_tmp;
                 }
-                ltd_draw_sw_blend(draw_unit, &blend_dsc);
+                sinxos_draw_sw_blend(draw_unit, &blend_dsc);
                 sh_buf_tmp += corner_size;
             }
         }
@@ -540,9 +540,9 @@ void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shad
     blend_area.y2 = MAX2(blend_area.y2, h_half);
     blend_dsc.mask_buf = mask_buf;
 
-    if(_ltd_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
-       !_ltd_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
-        int32_t w = ltd_area_get_width(&clip_area_sub);
+    if(_sinxos_area_intersect(&clip_area_sub, &blend_area, draw_unit->clip_area) &&
+       !_sinxos_area_is_in(&clip_area_sub, &bg_area, r_bg)) {
+        int32_t w = sinxos_area_get_width(&clip_area_sub);
         if(w > 0) {
             blend_area.x1 = clip_area_sub.x1;
             blend_area.x2 = clip_area_sub.x2;
@@ -551,14 +551,14 @@ void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shad
                 blend_area.y2 = y;
 
                 memset(mask_buf, 0xff, w);
-                blend_dsc.mask_res = ltd_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
-                ltd_draw_sw_blend(draw_unit, &blend_dsc);
+                blend_dsc.mask_res = sinxos_draw_sw_mask_apply(masks, mask_buf, clip_area_sub.x1, y, w);
+                sinxos_draw_sw_blend(draw_unit, &blend_dsc);
             }
         }
     }
 
     if(!simple) {
-        ltd_draw_sw_mask_free_param(&mask_rout_param);
+        sinxos_draw_sw_mask_free_param(&mask_rout_param);
     }
     free(sh_buf);
     free(mask_buf);
@@ -578,22 +578,22 @@ void ltd_draw_sw_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shad
  * @param sw shadow width
  * @param r radius
  */
-static void shadow_draw_corner_buf(const ltd_area_t * coords, uint16_t * sh_buf, int32_t sw,
+static void shadow_draw_corner_buf(const sinxos_area_t * coords, uint16_t * sh_buf, int32_t sw,
                                                          int32_t r)
 {
     int32_t sw_ori = sw;
     int32_t size = sw_ori  + r;
 
-    ltd_area_t sh_area;
-    ltd_area_copy(&sh_area, coords);
+    sinxos_area_t sh_area;
+    sinxos_area_copy(&sh_area, coords);
     sh_area.x2 = sw / 2 + r - 1  - ((sw & 1) ? 0 : 1);
     sh_area.y1 = sw / 2 + 1;
 
-    sh_area.x1 = sh_area.x2 - ltd_area_get_width(coords);
-    sh_area.y2 = sh_area.y1 + ltd_area_get_height(coords);
+    sh_area.x1 = sh_area.x2 - sinxos_area_get_width(coords);
+    sh_area.y2 = sh_area.y1 + sinxos_area_get_height(coords);
 
-    ltd_draw_sw_mask_radius_param_t mask_param;
-    ltd_draw_sw_mask_radius_init(&mask_param, &sh_area, r, false);
+    sinxos_draw_sw_mask_radius_param_t mask_param;
+    sinxos_draw_sw_mask_radius_init(&mask_param, &sh_area, r, false);
 
 #if SHADOW_ENHANCE
     /*Set half shadow width width because blur will be repeated*/
@@ -602,12 +602,12 @@ static void shadow_draw_corner_buf(const ltd_area_t * coords, uint16_t * sh_buf,
 #endif /*SHADOW_ENHANCE*/
 
     int32_t y;
-    ltd_opa_t * mask_line = malloc(size);
+    sinxos_opa_t * mask_line = malloc(size);
     uint16_t * sh_ups_tmp_buf = (uint16_t *)sh_buf;
     for(y = 0; y < size; y++) {
         memset(mask_line, 0xff, size);
-        ltd_draw_sw_mask_res_t mask_res = mask_param.dsc.cb(mask_line, 0, y, size, &mask_param);
-        if(mask_res == LTD_DRAW_SW_MASK_RES_TRANSP) {
+        sinxos_draw_sw_mask_res_t mask_res = mask_param.dsc.cb(mask_line, 0, y, size, &mask_param);
+        if(mask_res == SINXOS_DRAW_SW_MASK_RES_TRANSP) {
             memset(sh_ups_tmp_buf, 0, size * sizeof(sh_ups_tmp_buf[0]));
         }
         else {
@@ -623,11 +623,11 @@ static void shadow_draw_corner_buf(const ltd_area_t * coords, uint16_t * sh_buf,
     }
     free(mask_line);
 
-    ltd_draw_sw_mask_free_param(&mask_param);
+    sinxos_draw_sw_mask_free_param(&mask_param);
 
     if(sw == 1) {
         int32_t i;
-        ltd_opa_t * res_buf = (ltd_opa_t *)sh_buf;
+        sinxos_opa_t * res_buf = (sinxos_opa_t *)sh_buf;
         for(i = 0; i < size * size; i++) {
             res_buf[i] = (sh_buf[i] >> SHADOW_UPSCALE_SHIFT);
         }
@@ -637,9 +637,9 @@ static void shadow_draw_corner_buf(const ltd_area_t * coords, uint16_t * sh_buf,
     shadow_blur_corner(size, sw, sh_buf);
 
 #if SHADOW_ENHANCE == 0
-    /*The result is required in ltd_opa_t not uint16_t*/
+    /*The result is required in sinxos_opa_t not uint16_t*/
     uint32_t x;
-    ltd_opa_t * res_buf = (ltd_opa_t *)sh_buf;
+    sinxos_opa_t * res_buf = (sinxos_opa_t *)sh_buf;
     for(x = 0; x < size * size; x++) {
         res_buf[x] = sh_buf[x];
     }
@@ -647,17 +647,17 @@ static void shadow_draw_corner_buf(const ltd_area_t * coords, uint16_t * sh_buf,
     sw += sw_ori & 1;
     if(sw > 1) {
         uint32_t i;
-        uint32_t max_v_div = (LTD_OPA_COVER << SHADOW_UPSCALE_SHIFT) / sw;
+        uint32_t max_v_div = (SINXOS_OPA_COVER << SHADOW_UPSCALE_SHIFT) / sw;
         for(i = 0; i < (uint32_t)size * size; i++) {
             if(sh_buf[i] == 0) continue;
-            else if(sh_buf[i] == LTD_OPA_COVER) sh_buf[i] = max_v_div;
+            else if(sh_buf[i] == SINXOS_OPA_COVER) sh_buf[i] = max_v_div;
             else  sh_buf[i] = (sh_buf[i] << SHADOW_UPSCALE_SHIFT) / sw;
         }
 
         shadow_blur_corner(size, sw, sh_buf);
     }
     int32_t x;
-    ltd_opa_t * res_buf = (ltd_opa_t *)sh_buf;
+    sinxos_opa_t * res_buf = (sinxos_opa_t *)sh_buf;
     for(x = 0; x < size * size; x++) {
         res_buf[x] = sh_buf[x];
     }
@@ -701,7 +701,7 @@ static void shadow_blur_corner(int32_t size, int32_t sw, uint16_t * sh_ups_buf)
 
     /*Vertical blur*/
     uint32_t i;
-    uint32_t max_v = LTD_OPA_COVER << SHADOW_UPSCALE_SHIFT;
+    uint32_t max_v = SINXOS_OPA_COVER << SHADOW_UPSCALE_SHIFT;
     uint32_t max_v_div = max_v / sw;
     for(i = 0; i < (uint32_t)size * size; i++) {
         if(sh_ups_buf[i] == 0) continue;

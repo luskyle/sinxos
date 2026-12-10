@@ -1,10 +1,10 @@
 /*
  * VC3/DNxHD encoder
  * Copyright (c) 2007 Baptiste Coudurier <baptiste dot coudurier at smartjog dot com>
- * Copyright (c) 2011 MirriAd Ltd
+ * Copyright (c) 2011 MirriAd SinxOS
  *
  * VC-3 encoder funded by the British Broadcasting Corporation
- * 10 bit support added by MirriAd Ltd, Joseph Artsimovich <joseph@mirriad.com>
+ * 10 bit support added by MirriAd SinxOS, Joseph Artsimovich <joseph@mirriad.com>
  *
  * This file is part of FFmpeg.
  *

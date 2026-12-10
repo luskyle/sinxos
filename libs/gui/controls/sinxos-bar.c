@@ -22,65 +22,65 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/controls/ltd-bar.h"
+#include "sinxos/gui/controls/sinxos-bar.h"
 
 #ifdef CONFIG_USE_BAR
 
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 #include "sinxos/math/math.h"
-#include "sinxos/gui/core/draw/ltd-draw.h"
-#include "sinxos/gui/core/misc/ltd-anim.h"
-#include "sinxos/gui/core/draw/ltd-draw-mask.h"
+#include "sinxos/gui/core/draw/sinxos-draw.h"
+#include "sinxos/gui/core/misc/sinxos-anim.h"
+#include "sinxos/gui/core/draw/sinxos-draw-mask.h"
 
 
-#define MY_CLASS &ltd_bar_class
+#define MY_CLASS &sinxos_bar_class
 
 /** hor. pad and ver. pad cannot make the indicator smaller than this [px]*/
-#define LTD_BAR_SIZE_MIN  4
+#define SINXOS_BAR_SIZE_MIN  4
 
-#define LTD_BAR_IS_ANIMATING(anim_struct) (((anim_struct).anim_state) != LTD_BAR_ANIM_STATE_INV)
-#define LTD_BAR_GET_ANIM_VALUE(orig_value, anim_struct) (LTD_BAR_IS_ANIMATING(anim_struct) ? ((anim_struct).anim_end) : (orig_value))
+#define SINXOS_BAR_IS_ANIMATING(anim_struct) (((anim_struct).anim_state) != SINXOS_BAR_ANIM_STATE_INV)
+#define SINXOS_BAR_GET_ANIM_VALUE(orig_value, anim_struct) (SINXOS_BAR_IS_ANIMATING(anim_struct) ? ((anim_struct).anim_end) : (orig_value))
 
 /** Bar animation start value. (Not the real value of the Bar just indicates process animation)*/
-#define LTD_BAR_ANIM_STATE_START 0
+#define SINXOS_BAR_ANIM_STATE_START 0
 
 /** Bar animation end value.  (Not the real value of the Bar just indicates process animation)*/
-#define LTD_BAR_ANIM_STATE_END   256
+#define SINXOS_BAR_ANIM_STATE_END   256
 
 /** Mark no animation is in progress*/
-#define LTD_BAR_ANIM_STATE_INV   -1
+#define SINXOS_BAR_ANIM_STATE_INV   -1
 
-/** log2(LTD_BAR_ANIM_STATE_END) used to normalize data*/
-#define LTD_BAR_ANIM_STATE_NORM  8
-
-
-static void ltd_bar_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
-static void ltd_bar_destructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
-static void ltd_bar_event(const ltd_obj_class_t * class_p, ltd_event_t * e);
-static void draw_indic(ltd_event_t * e);
-static void ltd_bar_set_value_with_anim(ltd_obj_t * obj, int32_t new_value, int32_t * value_ptr, _ltd_bar_anim_t * anim_info, ltd_anim_enable_t en);
-static void ltd_bar_init_anim(ltd_obj_t * bar, _ltd_bar_anim_t * bar_anim);
-static void ltd_bar_anim(void * bar, int32_t value);
-static void ltd_bar_anim_completed(ltd_anim_t * a);
+/** log2(SINXOS_BAR_ANIM_STATE_END) used to normalize data*/
+#define SINXOS_BAR_ANIM_STATE_NORM  8
 
 
-const ltd_obj_class_t ltd_bar_class = {
-    .constructor_cb = ltd_bar_constructor,
-    .destructor_cb = ltd_bar_destructor,
-    .event_cb = ltd_bar_event,
+static void sinxos_bar_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
+static void sinxos_bar_destructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
+static void sinxos_bar_event(const sinxos_obj_class_t * class_p, sinxos_event_t * e);
+static void draw_indic(sinxos_event_t * e);
+static void sinxos_bar_set_value_with_anim(sinxos_obj_t * obj, int32_t new_value, int32_t * value_ptr, _sinxos_bar_anim_t * anim_info, sinxos_anim_enable_t en);
+static void sinxos_bar_init_anim(sinxos_obj_t * bar, _sinxos_bar_anim_t * bar_anim);
+static void sinxos_bar_anim(void * bar, int32_t value);
+static void sinxos_bar_anim_completed(sinxos_anim_t * a);
+
+
+const sinxos_obj_class_t sinxos_bar_class = {
+    .constructor_cb = sinxos_bar_constructor,
+    .destructor_cb = sinxos_bar_destructor,
+    .event_cb = sinxos_bar_event,
     .width_def = CONFIG_DPI * 2,
     .height_def = CONFIG_DPI / 10,
-    .instance_size = sizeof(ltd_bar_t),
-    .base_class = &ltd_obj_class,
+    .instance_size = sizeof(sinxos_bar_t),
+    .base_class = &sinxos_obj_class,
     .name = "bar",
 };
 
 
-ltd_obj_t * ltd_bar_create(ltd_obj_t * parent)
+sinxos_obj_t * sinxos_bar_create(sinxos_obj_t * parent)
 {
-    LTD_LOG_INFO("begin");
-    ltd_obj_t * obj = ltd_obj_class_create_obj(MY_CLASS, parent);
-    ltd_obj_class_init_obj(obj);
+    SINXOS_LOG_INFO("begin");
+    sinxos_obj_t * obj = sinxos_obj_class_create_obj(MY_CLASS, parent);
+    sinxos_obj_class_init_obj(obj);
     return obj;
 }
 
@@ -88,10 +88,10 @@ ltd_obj_t * ltd_bar_create(ltd_obj_t * parent)
  * Setter functions
  *====================*/
 
-void ltd_bar_set_value(ltd_obj_t * obj, int32_t value, ltd_anim_enable_t anim)
+void sinxos_bar_set_value(sinxos_obj_t * obj, int32_t value, sinxos_anim_enable_t anim)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_bar_t * bar = (ltd_bar_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_bar_t * bar = (sinxos_bar_t *)obj;
 
     if(bar->cur_value == value) return;
 
@@ -100,16 +100,16 @@ void ltd_bar_set_value(ltd_obj_t * obj, int32_t value, ltd_anim_enable_t anim)
 
     if(bar->cur_value == value) return;
 
-    ltd_bar_set_value_with_anim(obj, value, &bar->cur_value, &bar->cur_value_anim, anim);
+    sinxos_bar_set_value_with_anim(obj, value, &bar->cur_value, &bar->cur_value_anim, anim);
 }
 
-void ltd_bar_set_start_value(ltd_obj_t * obj, int32_t value, ltd_anim_enable_t anim)
+void sinxos_bar_set_start_value(sinxos_obj_t * obj, int32_t value, sinxos_anim_enable_t anim)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
-    ltd_bar_t * bar = (ltd_bar_t *)obj;
+    sinxos_bar_t * bar = (sinxos_bar_t *)obj;
 
-    if(bar->mode != LTD_BAR_MODE_RANGE) {
+    if(bar->mode != SINXOS_BAR_MODE_RANGE) {
         return;
     }
 
@@ -118,14 +118,14 @@ void ltd_bar_set_start_value(ltd_obj_t * obj, int32_t value, ltd_anim_enable_t a
 
     if(bar->start_value == value) return;
 
-    ltd_bar_set_value_with_anim(obj, value, &bar->start_value, &bar->start_value_anim, anim);
+    sinxos_bar_set_value_with_anim(obj, value, &bar->start_value, &bar->start_value_anim, anim);
 }
 
-void ltd_bar_set_range(ltd_obj_t * obj, int32_t min, int32_t max)
+void sinxos_bar_set_range(sinxos_obj_t * obj, int32_t min, int32_t max)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
-    ltd_bar_t * bar = (ltd_bar_t *)obj;
+    sinxos_bar_t * bar = (sinxos_bar_t *)obj;
 
     bar->val_reversed = min > max;
 
@@ -136,85 +136,85 @@ void ltd_bar_set_range(ltd_obj_t * obj, int32_t min, int32_t max)
     bar->max_value = real_max;
     bar->min_value = real_min;
 
-    if(ltd_bar_get_mode(obj) != LTD_BAR_MODE_RANGE)
+    if(sinxos_bar_get_mode(obj) != SINXOS_BAR_MODE_RANGE)
         bar->start_value = real_min;
 
     if(bar->cur_value > real_max) {
         bar->cur_value = real_max;
-        ltd_bar_set_value(obj, bar->cur_value, LTD_ANIM_OFF);
+        sinxos_bar_set_value(obj, bar->cur_value, SINXOS_ANIM_OFF);
     }
     if(bar->cur_value < real_min) {
         bar->cur_value = real_min;
-        ltd_bar_set_value(obj, bar->cur_value, LTD_ANIM_OFF);
+        sinxos_bar_set_value(obj, bar->cur_value, SINXOS_ANIM_OFF);
     }
 
-    ltd_obj_invalidate(obj);
+    sinxos_obj_invalidate(obj);
 }
 
-void ltd_bar_set_mode(ltd_obj_t * obj, ltd_bar_mode_t mode)
+void sinxos_bar_set_mode(sinxos_obj_t * obj, sinxos_bar_mode_t mode)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_bar_t * bar = (ltd_bar_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_bar_t * bar = (sinxos_bar_t *)obj;
 
     bar->mode = mode;
-    if(bar->mode != LTD_BAR_MODE_RANGE) {
+    if(bar->mode != SINXOS_BAR_MODE_RANGE) {
         bar->start_value = bar->min_value;
     }
 
-    ltd_obj_invalidate(obj);
+    sinxos_obj_invalidate(obj);
 }
 
 /*=====================
  * Getter functions
  *====================*/
 
-int32_t ltd_bar_get_value(const ltd_obj_t * obj)
+int32_t sinxos_bar_get_value(const sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_bar_t * bar = (ltd_bar_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_bar_t * bar = (sinxos_bar_t *)obj;
 
-    return LTD_BAR_GET_ANIM_VALUE(bar->cur_value, bar->cur_value_anim);
+    return SINXOS_BAR_GET_ANIM_VALUE(bar->cur_value, bar->cur_value_anim);
 }
 
-int32_t ltd_bar_get_start_value(const ltd_obj_t * obj)
+int32_t sinxos_bar_get_start_value(const sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_bar_t * bar = (ltd_bar_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_bar_t * bar = (sinxos_bar_t *)obj;
 
-    if(bar->mode != LTD_BAR_MODE_RANGE) return bar->min_value;
+    if(bar->mode != SINXOS_BAR_MODE_RANGE) return bar->min_value;
 
-    return LTD_BAR_GET_ANIM_VALUE(bar->start_value, bar->start_value_anim);
+    return SINXOS_BAR_GET_ANIM_VALUE(bar->start_value, bar->start_value_anim);
 }
 
-int32_t ltd_bar_get_min_value(const ltd_obj_t * obj)
+int32_t sinxos_bar_get_min_value(const sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_bar_t * bar = (ltd_bar_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_bar_t * bar = (sinxos_bar_t *)obj;
     return bar->val_reversed ? bar->max_value : bar->min_value;
 }
 
-int32_t ltd_bar_get_max_value(const ltd_obj_t * obj)
+int32_t sinxos_bar_get_max_value(const sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_bar_t * bar = (ltd_bar_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_bar_t * bar = (sinxos_bar_t *)obj;
 
     return bar->val_reversed ? bar->min_value : bar->max_value;
 }
 
-ltd_bar_mode_t ltd_bar_get_mode(ltd_obj_t * obj)
+sinxos_bar_mode_t sinxos_bar_get_mode(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_bar_t * bar = (ltd_bar_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_bar_t * bar = (sinxos_bar_t *)obj;
 
     return bar->mode;
 }
 
-bool ltd_bar_is_symmetrical(ltd_obj_t * obj)
+bool sinxos_bar_is_symmetrical(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_bar_t * bar = (ltd_bar_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_bar_t * bar = (sinxos_bar_t *)obj;
 
-    return  bar->mode == LTD_BAR_MODE_SYMMETRICAL && bar->min_value < 0 && bar->max_value > 0 &&
+    return  bar->mode == SINXOS_BAR_MODE_SYMMETRICAL && bar->min_value < 0 && bar->max_value > 0 &&
             bar->start_value == bar->min_value;
 }
 
@@ -222,11 +222,11 @@ bool ltd_bar_is_symmetrical(ltd_obj_t * obj)
  *   STATIC FUNCTIONS
  **********************/
 
-static void ltd_bar_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void sinxos_bar_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
-    LTD_TRACE_OBJ_CREATE("begin");
+    SINXOS_TRACE_OBJ_CREATE("begin");
 
-    ltd_bar_t * bar = (ltd_bar_t *)obj;
+    sinxos_bar_t * bar = (sinxos_bar_t *)obj;
     bar->min_value = 0;
     bar->max_value = 100;
     bar->start_value = 0;
@@ -235,42 +235,42 @@ static void ltd_bar_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj
     bar->indic_area.x2 = 0;
     bar->indic_area.y1 = 0;
     bar->indic_area.y2 = 0;
-    bar->mode = LTD_BAR_MODE_NORMAL;
+    bar->mode = SINXOS_BAR_MODE_NORMAL;
     bar->val_reversed = false;
 
-    ltd_bar_init_anim(obj, &bar->cur_value_anim);
-    ltd_bar_init_anim(obj, &bar->start_value_anim);
+    sinxos_bar_init_anim(obj, &bar->cur_value_anim);
+    sinxos_bar_init_anim(obj, &bar->start_value_anim);
 
-    ltd_obj_remove_flag(obj, LTD_OBJ_FLAG_CHECKABLE);
-    ltd_obj_remove_flag(obj, LTD_OBJ_FLAG_SCROLLABLE);
-    ltd_bar_set_value(obj, 0, LTD_ANIM_OFF);
+    sinxos_obj_remove_flag(obj, SINXOS_OBJ_FLAG_CHECKABLE);
+    sinxos_obj_remove_flag(obj, SINXOS_OBJ_FLAG_SCROLLABLE);
+    sinxos_bar_set_value(obj, 0, SINXOS_ANIM_OFF);
 
-    LTD_TRACE_OBJ_CREATE("finished");
+    SINXOS_TRACE_OBJ_CREATE("finished");
 }
 
-static void ltd_bar_destructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void sinxos_bar_destructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
-    ltd_bar_t * bar = (ltd_bar_t *)obj;
+    sinxos_bar_t * bar = (sinxos_bar_t *)obj;
 
-    ltd_anim_delete(&bar->cur_value_anim, NULL);
-    ltd_anim_delete(&bar->start_value_anim, NULL);
+    sinxos_anim_delete(&bar->cur_value_anim, NULL);
+    sinxos_anim_delete(&bar->start_value_anim, NULL);
 }
 
-static void draw_indic(ltd_event_t * e)
+static void draw_indic(sinxos_event_t * e)
 {
-    ltd_obj_t * obj = ltd_event_get_current_target(e);
-    ltd_bar_t * bar = (ltd_bar_t *)obj;
+    sinxos_obj_t * obj = sinxos_event_get_current_target(e);
+    sinxos_bar_t * bar = (sinxos_bar_t *)obj;
 
-    ltd_layer_t * layer = ltd_event_get_layer(e);
+    sinxos_layer_t * layer = sinxos_event_get_layer(e);
 
-    ltd_area_t bar_coords;
-    ltd_obj_get_coords(obj, &bar_coords);
+    sinxos_area_t bar_coords;
+    sinxos_obj_get_coords(obj, &bar_coords);
 
-    int32_t transf_w = ltd_obj_get_style_transform_width(obj, LTD_PART_MAIN);
-    int32_t transf_h = ltd_obj_get_style_transform_height(obj, LTD_PART_MAIN);
-    ltd_area_increase(&bar_coords, transf_w, transf_h);
-    int32_t barw = ltd_area_get_width(&bar_coords);
-    int32_t barh = ltd_area_get_height(&bar_coords);
+    int32_t transf_w = sinxos_obj_get_style_transform_width(obj, SINXOS_PART_MAIN);
+    int32_t transf_h = sinxos_obj_get_style_transform_height(obj, SINXOS_PART_MAIN);
+    sinxos_area_increase(&bar_coords, transf_w, transf_h);
+    int32_t barw = sinxos_area_get_width(&bar_coords);
+    int32_t barh = sinxos_area_get_height(&bar_coords);
     int32_t range = bar->max_value - bar->min_value;
 
     /*Prevent division by 0*/
@@ -279,32 +279,32 @@ static void draw_indic(ltd_event_t * e)
     }
 
     bool hor = barw >= barh;
-    bool sym = ltd_bar_is_symmetrical(obj);
+    bool sym = sinxos_bar_is_symmetrical(obj);
 
     /*Calculate the indicator area*/
-    int32_t bg_left = ltd_obj_get_style_pad_left(obj,     LTD_PART_MAIN);
-    int32_t bg_right = ltd_obj_get_style_pad_right(obj,   LTD_PART_MAIN);
-    int32_t bg_top = ltd_obj_get_style_pad_top(obj,       LTD_PART_MAIN);
-    int32_t bg_bottom = ltd_obj_get_style_pad_bottom(obj, LTD_PART_MAIN);
+    int32_t bg_left = sinxos_obj_get_style_pad_left(obj,     SINXOS_PART_MAIN);
+    int32_t bg_right = sinxos_obj_get_style_pad_right(obj,   SINXOS_PART_MAIN);
+    int32_t bg_top = sinxos_obj_get_style_pad_top(obj,       SINXOS_PART_MAIN);
+    int32_t bg_bottom = sinxos_obj_get_style_pad_bottom(obj, SINXOS_PART_MAIN);
 
     /*Respect padding and minimum width/height too*/
-    ltd_area_copy(&bar->indic_area, &bar_coords);
+    sinxos_area_copy(&bar->indic_area, &bar_coords);
     bar->indic_area.x1 += bg_left;
     bar->indic_area.x2 -= bg_right;
     bar->indic_area.y1 += bg_top;
     bar->indic_area.y2 -= bg_bottom;
 
-    if(hor && ltd_area_get_height(&bar->indic_area) < LTD_BAR_SIZE_MIN) {
-        bar->indic_area.y1 = obj->coords.y1 + (barh / 2) - (LTD_BAR_SIZE_MIN / 2);
-        bar->indic_area.y2 = bar->indic_area.y1 + LTD_BAR_SIZE_MIN;
+    if(hor && sinxos_area_get_height(&bar->indic_area) < SINXOS_BAR_SIZE_MIN) {
+        bar->indic_area.y1 = obj->coords.y1 + (barh / 2) - (SINXOS_BAR_SIZE_MIN / 2);
+        bar->indic_area.y2 = bar->indic_area.y1 + SINXOS_BAR_SIZE_MIN;
     }
-    else if(!hor && ltd_area_get_width(&bar->indic_area) < LTD_BAR_SIZE_MIN) {
-        bar->indic_area.x1 = obj->coords.x1 + (barw / 2) - (LTD_BAR_SIZE_MIN / 2);
-        bar->indic_area.x2 = bar->indic_area.x1 + LTD_BAR_SIZE_MIN;
+    else if(!hor && sinxos_area_get_width(&bar->indic_area) < SINXOS_BAR_SIZE_MIN) {
+        bar->indic_area.x1 = obj->coords.x1 + (barw / 2) - (SINXOS_BAR_SIZE_MIN / 2);
+        bar->indic_area.x2 = bar->indic_area.x1 + SINXOS_BAR_SIZE_MIN;
     }
 
-    int32_t indic_max_w = ltd_area_get_width(&bar->indic_area);
-    int32_t indic_max_h = ltd_area_get_height(&bar->indic_area);
+    int32_t indic_max_w = sinxos_area_get_width(&bar->indic_area);
+    int32_t indic_max_h = sinxos_area_get_height(&bar->indic_area);
 
     /*Calculate the indicator length*/
     int32_t anim_length = hor ? indic_max_w : indic_max_h;
@@ -312,27 +312,27 @@ static void draw_indic(ltd_event_t * e)
     int32_t anim_cur_value_x, anim_start_value_x;
 
     int32_t * axis1, * axis2;
-    int32_t (*indic_length_calc)(const ltd_area_t * area);
+    int32_t (*indic_length_calc)(const sinxos_area_t * area);
 
     if(hor) {
         axis1 = &bar->indic_area.x1;
         axis2 = &bar->indic_area.x2;
-        indic_length_calc = ltd_area_get_width;
+        indic_length_calc = sinxos_area_get_width;
     }
     else {
         axis1 = &bar->indic_area.y1;
         axis2 = &bar->indic_area.y2;
-        indic_length_calc = ltd_area_get_height;
+        indic_length_calc = sinxos_area_get_height;
     }
 
-    if(LTD_BAR_IS_ANIMATING(bar->start_value_anim)) {
+    if(SINXOS_BAR_IS_ANIMATING(bar->start_value_anim)) {
         int32_t anim_start_value_start_x =
             (int32_t)((int32_t)anim_length * (bar->start_value_anim.anim_start - bar->min_value)) / range;
         int32_t anim_start_value_end_x =
             (int32_t)((int32_t)anim_length * (bar->start_value_anim.anim_end - bar->min_value)) / range;
 
         anim_start_value_x = (((anim_start_value_end_x - anim_start_value_start_x) * bar->start_value_anim.anim_state) /
-                              LTD_BAR_ANIM_STATE_END);
+                              SINXOS_BAR_ANIM_STATE_END);
 
         anim_start_value_x += anim_start_value_start_x;
     }
@@ -340,7 +340,7 @@ static void draw_indic(ltd_event_t * e)
         anim_start_value_x = (int32_t)((int32_t)anim_length * (bar->start_value - bar->min_value)) / range;
     }
 
-    if(LTD_BAR_IS_ANIMATING(bar->cur_value_anim)) {
+    if(SINXOS_BAR_IS_ANIMATING(bar->cur_value_anim)) {
         int32_t anim_cur_value_start_x =
             (int32_t)((int32_t)anim_length * (bar->cur_value_anim.anim_start - bar->min_value)) / range;
         int32_t anim_cur_value_end_x =
@@ -348,7 +348,7 @@ static void draw_indic(ltd_event_t * e)
 
         anim_cur_value_x = anim_cur_value_start_x + (((anim_cur_value_end_x - anim_cur_value_start_x) *
                                                       bar->cur_value_anim.anim_state) /
-                                                     LTD_BAR_ANIM_STATE_END);
+                                                     SINXOS_BAR_ANIM_STATE_END);
     }
     else {
         anim_cur_value_x = (int32_t)((int32_t)anim_length * (bar->cur_value - bar->min_value)) / range;
@@ -356,10 +356,10 @@ static void draw_indic(ltd_event_t * e)
 
     /**
      * The drawing direction of the bar can be reversed only when one of the two conditions(value inversion
-     * or horizontal direction base dir is LTD_BASE_DIR_RTL) is met.
+     * or horizontal direction base dir is SINXOS_BASE_DIR_RTL) is met.
     */
-    ltd_base_dir_t base_dir = ltd_obj_get_style_base_dir(obj, LTD_PART_MAIN);
-    bool hor_need_reversed = hor && base_dir == LTD_BASE_DIR_RTL;
+    sinxos_base_dir_t base_dir = sinxos_obj_get_style_base_dir(obj, SINXOS_PART_MAIN);
+    bool hor_need_reversed = hor && base_dir == SINXOS_BASE_DIR_RTL;
     bool reversed = bar->val_reversed ^ hor_need_reversed;
 
     if(reversed) {
@@ -424,23 +424,23 @@ static void draw_indic(ltd_event_t * e)
 
     /*Do not draw a zero length indicator but at least call the draw task event*/
     if(!sym && indic_length_calc(&bar->indic_area) <= 1) {
-        ltd_obj_send_event(obj, GUI_EVENT_DRAW_TASK_ADDED, NULL);
+        sinxos_obj_send_event(obj, GUI_EVENT_DRAW_TASK_ADDED, NULL);
         return;
     }
 
-    ltd_area_t indic_area;
-    ltd_area_copy(&indic_area, &bar->indic_area);
+    sinxos_area_t indic_area;
+    sinxos_area_copy(&indic_area, &bar->indic_area);
 
-    ltd_draw_rect_dsc_t draw_rect_dsc;
-    ltd_draw_rect_dsc_init(&draw_rect_dsc);
-    ltd_obj_init_draw_rect_dsc(obj, LTD_PART_INDICATOR, &draw_rect_dsc);
+    sinxos_draw_rect_dsc_t draw_rect_dsc;
+    sinxos_draw_rect_dsc_init(&draw_rect_dsc);
+    sinxos_obj_init_draw_rect_dsc(obj, SINXOS_PART_INDICATOR, &draw_rect_dsc);
 
-    int32_t bg_radius = ltd_obj_get_style_radius(obj, LTD_PART_MAIN);
+    int32_t bg_radius = sinxos_obj_get_style_radius(obj, SINXOS_PART_MAIN);
     int32_t short_side = MIN2(barw, barh);
     if(bg_radius > short_side >> 1) bg_radius = short_side >> 1;
 
     int32_t indic_radius = draw_rect_dsc.radius;
-    short_side = MIN2(ltd_area_get_width(&bar->indic_area), ltd_area_get_height(&bar->indic_area));
+    short_side = MIN2(sinxos_area_get_width(&bar->indic_area), sinxos_area_get_height(&bar->indic_area));
     if(indic_radius > short_side >> 1) indic_radius = short_side >> 1;
 
     /*Cases:
@@ -468,24 +468,24 @@ static void draw_indic(ltd_event_t * e)
      */
 
     bool gradient = false;
-    if(hor && draw_rect_dsc.bg_grad.dir == LTD_GRAD_DIR_HOR) gradient = true;
-    else if(!hor && draw_rect_dsc.bg_grad.dir == LTD_GRAD_DIR_VER) gradient = true;
+    if(hor && draw_rect_dsc.bg_grad.dir == SINXOS_GRAD_DIR_HOR) gradient = true;
+    else if(!hor && draw_rect_dsc.bg_grad.dir == SINXOS_GRAD_DIR_VER) gradient = true;
 
     bool radius_issue = true;
     /*The indicator is fully drawn if it's larger than the bg*/
     if((bg_left < 0 || bg_right < 0 || bg_top < 0 || bg_bottom < 0)) radius_issue = false;
     else if(indic_radius >= bg_radius) radius_issue = false;
-    else if(_ltd_area_is_in(&indic_area, &bar_coords, bg_radius)) radius_issue = false;
+    else if(_sinxos_area_is_in(&indic_area, &bar_coords, bg_radius)) radius_issue = false;
 
     if(radius_issue || gradient) {
         if(!radius_issue) {
             /*Draw only the shadow*/
-            ltd_draw_rect_dsc_t draw_tmp_dsc = draw_rect_dsc;
+            sinxos_draw_rect_dsc_t draw_tmp_dsc = draw_rect_dsc;
             draw_tmp_dsc.border_opa = 0;
             draw_tmp_dsc.outline_opa = 0;
             draw_tmp_dsc.bg_opa = 0;
             draw_tmp_dsc.bg_image_opa = 0;
-            ltd_draw_rect(layer, &draw_tmp_dsc, &indic_area);
+            sinxos_draw_rect(layer, &draw_tmp_dsc, &indic_area);
         }
         else {
             draw_rect_dsc.border_opa = 0;
@@ -495,11 +495,11 @@ static void draw_indic(ltd_event_t * e)
 
         /*If clipped for any reason can the border, outline, and shadow
          *would be clipped and looked ugly so don't draw them*/
-        ltd_draw_rect_dsc_t draw_tmp_dsc = draw_rect_dsc;
+        sinxos_draw_rect_dsc_t draw_tmp_dsc = draw_rect_dsc;
         draw_tmp_dsc.border_opa = 0;
         draw_tmp_dsc.outline_opa = 0;
         draw_tmp_dsc.shadow_opa = 0;
-        ltd_area_t indic_draw_area = indic_area;
+        sinxos_area_t indic_draw_area = indic_area;
         if(gradient) {
             if(hor) {
                 indic_draw_area.x1 = bar_coords.x1 + bg_left;
@@ -512,65 +512,65 @@ static void draw_indic(ltd_event_t * e)
             draw_tmp_dsc.radius = 0;
         }
 
-        ltd_layer_t * layer_indic = ltd_draw_layer_create(layer, LTD_COLOR_FORMAT_ARGB8888, &indic_draw_area);
+        sinxos_layer_t * layer_indic = sinxos_draw_layer_create(layer, SINXOS_COLOR_FORMAT_ARGB8888, &indic_draw_area);
 
-        ltd_draw_rect(layer_indic, &draw_tmp_dsc, &indic_draw_area);
+        sinxos_draw_rect(layer_indic, &draw_tmp_dsc, &indic_draw_area);
 
-        ltd_draw_mask_rect_dsc_t mask_dsc;
-        ltd_draw_mask_rect_dsc_init(&mask_dsc);
+        sinxos_draw_mask_rect_dsc_t mask_dsc;
+        sinxos_draw_mask_rect_dsc_init(&mask_dsc);
         if(radius_issue) {
             mask_dsc.area = bar_coords;
             mask_dsc.radius = bg_radius;
-            ltd_draw_mask_rect(layer_indic, &mask_dsc);
+            sinxos_draw_mask_rect(layer_indic, &mask_dsc);
         }
 
         if(gradient) {
             mask_dsc.area = indic_area;
             mask_dsc.radius = indic_radius;
-            ltd_draw_mask_rect(layer_indic, &mask_dsc);
+            sinxos_draw_mask_rect(layer_indic, &mask_dsc);
         }
 
-        ltd_draw_image_dsc_t layer_draw_dsc;
-        ltd_draw_image_dsc_init(&layer_draw_dsc);
+        sinxos_draw_image_dsc_t layer_draw_dsc;
+        sinxos_draw_image_dsc_init(&layer_draw_dsc);
         layer_draw_dsc.src = layer_indic;
-        ltd_draw_layer(layer, &layer_draw_dsc, &indic_draw_area);
+        sinxos_draw_layer(layer, &layer_draw_dsc, &indic_draw_area);
 
         /*Add the border, outline, and shadow only to the indicator area.
          *They might have disabled if there is a radius_issue*/
         draw_tmp_dsc = draw_rect_dsc;
         draw_tmp_dsc.bg_opa = 0;
         draw_tmp_dsc.bg_image_opa = 0;
-        ltd_draw_rect(layer, &draw_tmp_dsc, &indic_area);
+        sinxos_draw_rect(layer, &draw_tmp_dsc, &indic_area);
     }
     else {
-        ltd_draw_rect(layer, &draw_rect_dsc, &indic_area);
+        sinxos_draw_rect(layer, &draw_rect_dsc, &indic_area);
     }
 }
 
-static void ltd_bar_event(const ltd_obj_class_t * class_p, ltd_event_t * e)
+static void sinxos_bar_event(const sinxos_obj_class_t * class_p, sinxos_event_t * e)
 {
     bool res;
 
     /*Call the ancestor's event handler*/
-    res = ltd_obj_event_base(MY_CLASS, e);
+    res = sinxos_obj_event_base(MY_CLASS, e);
     if(res != true) return;
 
-    ltd_gui_event_code_t code = ltd_event_get_code(e);
-    ltd_obj_t * obj = ltd_event_get_current_target(e);
+    sinxos_gui_event_code_t code = sinxos_event_get_code(e);
+    sinxos_obj_t * obj = sinxos_event_get_current_target(e);
 
     if(code == GUI_EVENT_REFR_EXT_DRAW_SIZE) {
         int32_t indic_size;
-        indic_size = ltd_obj_calculate_ext_draw_size(obj, LTD_PART_INDICATOR);
+        indic_size = sinxos_obj_calculate_ext_draw_size(obj, SINXOS_PART_INDICATOR);
 
-        /*Bg size is handled by ltd_obj*/
-        int32_t * s = ltd_event_get_param(e);
+        /*Bg size is handled by sinxos_obj*/
+        int32_t * s = sinxos_event_get_param(e);
         *s = MAX2(*s, indic_size);
 
         /*Calculate the indicator area*/
-        int32_t bg_left = ltd_obj_get_style_pad_left(obj, LTD_PART_MAIN);
-        int32_t bg_right = ltd_obj_get_style_pad_right(obj, LTD_PART_MAIN);
-        int32_t bg_top = ltd_obj_get_style_pad_top(obj, LTD_PART_MAIN);
-        int32_t bg_bottom = ltd_obj_get_style_pad_bottom(obj, LTD_PART_MAIN);
+        int32_t bg_left = sinxos_obj_get_style_pad_left(obj, SINXOS_PART_MAIN);
+        int32_t bg_right = sinxos_obj_get_style_pad_right(obj, SINXOS_PART_MAIN);
+        int32_t bg_top = sinxos_obj_get_style_pad_top(obj, SINXOS_PART_MAIN);
+        int32_t bg_bottom = sinxos_obj_get_style_pad_bottom(obj, SINXOS_PART_MAIN);
 
         int32_t pad = MIN4(bg_left, bg_right, bg_top, bg_bottom);
         if(pad < 0) {
@@ -578,52 +578,52 @@ static void ltd_bar_event(const ltd_obj_class_t * class_p, ltd_event_t * e)
         }
     }
     else if(code == GUI_EVENT_PRESSED || code == GUI_EVENT_RELEASED) {
-        ltd_bar_t * bar = (ltd_bar_t *)obj;
-        ltd_obj_invalidate_area(obj, &bar->indic_area);
+        sinxos_bar_t * bar = (sinxos_bar_t *)obj;
+        sinxos_obj_invalidate_area(obj, &bar->indic_area);
     }
     else if(code == GUI_EVENT_DRAW_MAIN) {
         draw_indic(e);
     }
 }
 
-static void ltd_bar_anim(void * var, int32_t value)
+static void sinxos_bar_anim(void * var, int32_t value)
 {
-    _ltd_bar_anim_t * bar_anim = var;
+    _sinxos_bar_anim_t * bar_anim = var;
     bar_anim->anim_state    = value;
-    ltd_obj_invalidate(bar_anim->bar);
+    sinxos_obj_invalidate(bar_anim->bar);
 }
 
-static void ltd_bar_anim_completed(ltd_anim_t * a)
+static void sinxos_bar_anim_completed(sinxos_anim_t * a)
 {
-    _ltd_bar_anim_t * var = a->var;
-    ltd_obj_t * obj = (ltd_obj_t *)var->bar;
-    ltd_bar_t * bar = (ltd_bar_t *)obj;
+    _sinxos_bar_anim_t * var = a->var;
+    sinxos_obj_t * obj = (sinxos_obj_t *)var->bar;
+    sinxos_bar_t * bar = (sinxos_bar_t *)obj;
 
-    var->anim_state = LTD_BAR_ANIM_STATE_INV;
+    var->anim_state = SINXOS_BAR_ANIM_STATE_INV;
     if(var == &bar->cur_value_anim)
         bar->cur_value = var->anim_end;
     else if(var == &bar->start_value_anim)
         bar->start_value = var->anim_end;
-    ltd_obj_invalidate(var->bar);
+    sinxos_obj_invalidate(var->bar);
 }
 
-static void ltd_bar_set_value_with_anim(ltd_obj_t * obj, int32_t new_value, int32_t * value_ptr,
-                                       _ltd_bar_anim_t * anim_info, ltd_anim_enable_t en)
+static void sinxos_bar_set_value_with_anim(sinxos_obj_t * obj, int32_t new_value, int32_t * value_ptr,
+                                       _sinxos_bar_anim_t * anim_info, sinxos_anim_enable_t en)
 {
-    if(en == LTD_ANIM_OFF) {
-        ltd_anim_delete(anim_info, NULL);
-        anim_info->anim_state = LTD_BAR_ANIM_STATE_INV;
+    if(en == SINXOS_ANIM_OFF) {
+        sinxos_anim_delete(anim_info, NULL);
+        anim_info->anim_state = SINXOS_BAR_ANIM_STATE_INV;
         *value_ptr = new_value;
-        ltd_obj_invalidate((ltd_obj_t *)obj);
+        sinxos_obj_invalidate((sinxos_obj_t *)obj);
 
         /*Stop the previous animation if it exists*/
-        ltd_anim_delete(anim_info, NULL);
+        sinxos_anim_delete(anim_info, NULL);
         /*Reset animation state*/
-        ltd_bar_init_anim(obj, anim_info);
+        sinxos_bar_init_anim(obj, anim_info);
     }
     else {
         /*No animation in progress -> simply set the values*/
-        if(anim_info->anim_state == LTD_BAR_ANIM_STATE_INV) {
+        if(anim_info->anim_state == SINXOS_BAR_ANIM_STATE_INV) {
             anim_info->anim_start = *value_ptr;
             anim_info->anim_end   = new_value;
         }
@@ -634,25 +634,25 @@ static void ltd_bar_set_value_with_anim(ltd_obj_t * obj, int32_t new_value, int3
         }
         *value_ptr = new_value;
         /*Stop the previous animation if it exists*/
-        ltd_anim_delete(anim_info, NULL);
+        sinxos_anim_delete(anim_info, NULL);
 
-        ltd_anim_t a;
-        ltd_anim_init(&a);
-        ltd_anim_set_var(&a, anim_info);
-        ltd_anim_set_exec_cb(&a, ltd_bar_anim);
-        ltd_anim_set_values(&a, LTD_BAR_ANIM_STATE_START, LTD_BAR_ANIM_STATE_END);
-        ltd_anim_set_completed_cb(&a, ltd_bar_anim_completed);
-        ltd_anim_set_duration(&a, ltd_obj_get_style_anim_duration(obj, LTD_PART_MAIN));
-        ltd_anim_start(&a);
+        sinxos_anim_t a;
+        sinxos_anim_init(&a);
+        sinxos_anim_set_var(&a, anim_info);
+        sinxos_anim_set_exec_cb(&a, sinxos_bar_anim);
+        sinxos_anim_set_values(&a, SINXOS_BAR_ANIM_STATE_START, SINXOS_BAR_ANIM_STATE_END);
+        sinxos_anim_set_completed_cb(&a, sinxos_bar_anim_completed);
+        sinxos_anim_set_duration(&a, sinxos_obj_get_style_anim_duration(obj, SINXOS_PART_MAIN));
+        sinxos_anim_start(&a);
     }
 }
 
-static void ltd_bar_init_anim(ltd_obj_t * obj, _ltd_bar_anim_t * bar_anim)
+static void sinxos_bar_init_anim(sinxos_obj_t * obj, _sinxos_bar_anim_t * bar_anim)
 {
     bar_anim->bar = obj;
     bar_anim->anim_start = 0;
     bar_anim->anim_end = 0;
-    bar_anim->anim_state = LTD_BAR_ANIM_STATE_INV;
+    bar_anim->anim_state = SINXOS_BAR_ANIM_STATE_INV;
 }
 
 #endif

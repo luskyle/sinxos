@@ -22,82 +22,82 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/controls/ltd-fragment.h"
+#include "sinxos/gui/controls/sinxos-fragment.h"
 #include "sinxos/string.h"
 
 #ifdef CONFIG_USE_FRAGMENT
 
-static void cb_delete_assertion(ltd_event_t * event);
+static void cb_delete_assertion(sinxos_event_t * event);
 
 
-ltd_fragment_t * ltd_fragment_create(const ltd_fragment_class_t * cls, void * args)
+sinxos_fragment_t * sinxos_fragment_create(const sinxos_fragment_class_t * cls, void * args)
 {
     assert(cls);
     assert(cls->create_obj_cb);
-    assert(cls->instance_size >= sizeof(ltd_fragment_t));
-    ltd_fragment_t * instance = calloc(1, cls->instance_size);
+    assert(cls->instance_size >= sizeof(sinxos_fragment_t));
+    sinxos_fragment_t * instance = calloc(1, cls->instance_size);
     instance->cls = cls;
-    instance->child_manager = ltd_fragment_manager_create(instance);
+    instance->child_manager = sinxos_fragment_manager_create(instance);
     if(cls->constructor_cb) {
         cls->constructor_cb(instance, args);
     }
     return instance;
 }
 
-void ltd_fragment_delete(ltd_fragment_t * fragment)
+void sinxos_fragment_delete(sinxos_fragment_t * fragment)
 {
     assert(fragment);
     if(fragment->managed) {
-        ltd_fragment_manager_remove(fragment->managed->manager, fragment);
+        sinxos_fragment_manager_remove(fragment->managed->manager, fragment);
         return;
     }
     if(fragment->obj) {
-        ltd_fragment_delete_obj(fragment);
+        sinxos_fragment_delete_obj(fragment);
     }
     /* Objects will leak if this function called before objects deleted */
-    const ltd_fragment_class_t * cls = fragment->cls;
+    const sinxos_fragment_class_t * cls = fragment->cls;
     if(cls->destructor_cb) {
         cls->destructor_cb(fragment);
     }
-    ltd_fragment_manager_delete(fragment->child_manager);
+    sinxos_fragment_manager_delete(fragment->child_manager);
     free(fragment);
 }
 
-ltd_fragment_manager_t * ltd_fragment_get_manager(ltd_fragment_t * fragment)
+sinxos_fragment_manager_t * sinxos_fragment_get_manager(sinxos_fragment_t * fragment)
 {
     assert(fragment);
     assert(fragment->managed);
     return fragment->managed->manager;
 }
 
-ltd_obj_t * const * ltd_fragment_get_container(ltd_fragment_t * fragment)
+sinxos_obj_t * const * sinxos_fragment_get_container(sinxos_fragment_t * fragment)
 {
     assert(fragment);
     assert(fragment->managed);
     return fragment->managed->container;
 }
 
-ltd_fragment_t * ltd_fragment_get_parent(ltd_fragment_t * fragment)
+sinxos_fragment_t * sinxos_fragment_get_parent(sinxos_fragment_t * fragment)
 {
     assert(fragment);
     assert(fragment->managed);
-    return ltd_fragment_manager_get_parent_fragment(fragment->managed->manager);
+    return sinxos_fragment_manager_get_parent_fragment(fragment->managed->manager);
 }
 
-ltd_obj_t * ltd_fragment_create_obj(ltd_fragment_t * fragment, ltd_obj_t * container)
+sinxos_obj_t * sinxos_fragment_create_obj(sinxos_fragment_t * fragment, sinxos_obj_t * container)
 {
-    ltd_fragment_managed_states_t * states = fragment->managed;
+    sinxos_fragment_managed_states_t * states = fragment->managed;
     if(states) {
         states->destroying_obj = false;
     }
-    const ltd_fragment_class_t * cls = fragment->cls;
-    ltd_obj_t * obj = cls->create_obj_cb(fragment, container);
+    const sinxos_fragment_class_t * cls = fragment->cls;
+    sinxos_obj_t * obj = cls->create_obj_cb(fragment, container);
     assert(obj);
     fragment->obj = obj;
-    ltd_fragment_manager_create_obj(fragment->child_manager);
+    sinxos_fragment_manager_create_obj(fragment->child_manager);
     if(states) {
         states->obj_created = true;
-        ltd_obj_add_event_cb(obj, cb_delete_assertion, GUI_EVENT_DELETE, NULL);
+        sinxos_obj_add_event_cb(obj, cb_delete_assertion, GUI_EVENT_DELETE, NULL);
     }
     if(cls->obj_created_cb) {
         cls->obj_created_cb(fragment, obj);
@@ -105,22 +105,22 @@ ltd_obj_t * ltd_fragment_create_obj(ltd_fragment_t * fragment, ltd_obj_t * conta
     return obj;
 }
 
-void ltd_fragment_delete_obj(ltd_fragment_t * fragment)
+void sinxos_fragment_delete_obj(sinxos_fragment_t * fragment)
 {
     assert(fragment);
-    ltd_fragment_manager_delete_obj(fragment->child_manager);
-    ltd_fragment_managed_states_t * states = fragment->managed;
+    sinxos_fragment_manager_delete_obj(fragment->child_manager);
+    sinxos_fragment_managed_states_t * states = fragment->managed;
     if(states) {
         if(!states->obj_created) return;
         states->destroying_obj = true;
 
         uint32_t i;
-        uint32_t event_cnt = ltd_obj_get_event_count(fragment->obj);
+        uint32_t event_cnt = sinxos_obj_get_event_count(fragment->obj);
         bool cb_removed = false;
         for(i = 0; i < event_cnt; i++) {
-            ltd_event_t * event_dsc = ltd_obj_get_event_dsc(fragment->obj, i);
-            if(ltd_event_dsc_get_cb(event_dsc) == cb_delete_assertion) {
-                cb_removed = ltd_obj_remove_event(fragment->obj, i);
+            sinxos_event_t * event_dsc = sinxos_obj_get_event_dsc(fragment->obj, i);
+            if(sinxos_event_dsc_get_cb(event_dsc) == cb_delete_assertion) {
+                cb_removed = sinxos_obj_remove_event(fragment->obj, i);
                 break;
             }
         }
@@ -128,11 +128,11 @@ void ltd_fragment_delete_obj(ltd_fragment_t * fragment)
         assert(cb_removed);
     }
     assert(fragment->obj);
-    const ltd_fragment_class_t * cls = fragment->cls;
+    const sinxos_fragment_class_t * cls = fragment->cls;
     if(cls->obj_will_delete_cb) {
         cls->obj_will_delete_cb(fragment, fragment->obj);
     }
-    ltd_obj_delete(fragment->obj);
+    sinxos_obj_delete(fragment->obj);
     if(cls->obj_deleted_cb) {
         cls->obj_deleted_cb(fragment, fragment->obj);
     }
@@ -142,19 +142,19 @@ void ltd_fragment_delete_obj(ltd_fragment_t * fragment)
     fragment->obj = NULL;
 }
 
-void ltd_fragment_recreate_obj(ltd_fragment_t * fragment)
+void sinxos_fragment_recreate_obj(sinxos_fragment_t * fragment)
 {
     assert(fragment);
     assert(fragment->managed);
-    ltd_fragment_delete_obj(fragment);
-    ltd_fragment_create_obj(fragment, *fragment->managed->container);
+    sinxos_fragment_delete_obj(fragment);
+    sinxos_fragment_create_obj(fragment, *fragment->managed->container);
 }
 
 /**********************
  *   STATIC FUNCTIONS
  **********************/
 
-static void cb_delete_assertion(ltd_event_t * event)
+static void cb_delete_assertion(sinxos_event_t * event)
 {
 }
 

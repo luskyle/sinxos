@@ -1,7 +1,7 @@
 #pragma once
 
-#include "sinxos/ltd-ll.h"
+#include "sinxos/sinxos-ll.h"
 
-ltd_ll_t* ltd_task_list_init();
+sinxos_ll_t* sinxos_task_list_init();
 
-void ltd_task_list_free(ltd_ll_t* ll);
+void sinxos_task_list_free(sinxos_ll_t* ll);

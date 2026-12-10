@@ -29,70 +29,70 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
+#include "sinxos/gui/sinxos-gui.h"
 #include "sinxos/math/math.h"
-#include "sinxos/gui/core/misc/ltd-area.h"
-#include "sinxos/gui/core/misc/ltd-color.h"
+#include "sinxos/gui/core/misc/sinxos-area.h"
+#include "sinxos/gui/core/misc/sinxos-color.h"
 
 
 enum {
-    LTD_DRAW_SW_MASK_RES_TRANSP,
-    LTD_DRAW_SW_MASK_RES_FULL_COVER,
-    LTD_DRAW_SW_MASK_RES_CHANGED,
-    LTD_DRAW_SW_MASK_RES_UNKNOWN
+    SINXOS_DRAW_SW_MASK_RES_TRANSP,
+    SINXOS_DRAW_SW_MASK_RES_FULL_COVER,
+    SINXOS_DRAW_SW_MASK_RES_CHANGED,
+    SINXOS_DRAW_SW_MASK_RES_UNKNOWN
 };
 
-typedef uint8_t ltd_draw_sw_mask_res_t;
+typedef uint8_t sinxos_draw_sw_mask_res_t;
 
 #ifdef CONFIG_SW_COMPLEX
 
 enum {
-    LTD_DRAW_SW_MASK_TYPE_LINE,
-    LTD_DRAW_SW_MASK_TYPE_ANGLE,
-    LTD_DRAW_SW_MASK_TYPE_RADIUS,
-    LTD_DRAW_SW_MASK_TYPE_FADE,
-    LTD_DRAW_SW_MASK_TYPE_MAP,
+    SINXOS_DRAW_SW_MASK_TYPE_LINE,
+    SINXOS_DRAW_SW_MASK_TYPE_ANGLE,
+    SINXOS_DRAW_SW_MASK_TYPE_RADIUS,
+    SINXOS_DRAW_SW_MASK_TYPE_FADE,
+    SINXOS_DRAW_SW_MASK_TYPE_MAP,
 };
 
-typedef uint8_t ltd_draw_sw_mask_type_t;
+typedef uint8_t sinxos_draw_sw_mask_type_t;
 
 enum {
-    LTD_DRAW_SW_MASK_LINE_SIDE_LEFT = 0,
-    LTD_DRAW_SW_MASK_LINE_SIDE_RIGHT,
-    LTD_DRAW_SW_MASK_LINE_SIDE_TOP,
-    LTD_DRAW_SW_MASK_LINE_SIDE_BOTTOM,
+    SINXOS_DRAW_SW_MASK_LINE_SIDE_LEFT = 0,
+    SINXOS_DRAW_SW_MASK_LINE_SIDE_RIGHT,
+    SINXOS_DRAW_SW_MASK_LINE_SIDE_TOP,
+    SINXOS_DRAW_SW_MASK_LINE_SIDE_BOTTOM,
 };
 
 /**
  * A common callback type for every mask type.
  * Used internally by the library.
  */
-typedef ltd_draw_sw_mask_res_t (*ltd_draw_sw_mask_xcb_t)(ltd_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len, void* p);
+typedef sinxos_draw_sw_mask_res_t (*sinxos_draw_sw_mask_xcb_t)(sinxos_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len, void* p);
 
-typedef uint8_t ltd_draw_sw_mask_line_side_t;
+typedef uint8_t sinxos_draw_sw_mask_line_side_t;
 
 typedef struct {
-    ltd_draw_sw_mask_xcb_t cb;
-    ltd_draw_sw_mask_type_t type;
-} _ltd_draw_sw_mask_common_dsc_t;
+    sinxos_draw_sw_mask_xcb_t cb;
+    sinxos_draw_sw_mask_type_t type;
+} _sinxos_draw_sw_mask_common_dsc_t;
 
 typedef struct {
     /*The first element must be the common descriptor*/
-    _ltd_draw_sw_mask_common_dsc_t dsc;
+    _sinxos_draw_sw_mask_common_dsc_t dsc;
 
     struct {
         /*First point*/
-        ltd_point_t p1;
+        sinxos_point_t p1;
 
         /*Second point*/
-        ltd_point_t p2;
+        sinxos_point_t p2;
 
         /*Which side to keep?*/
-        ltd_draw_sw_mask_line_side_t side : 2;
+        sinxos_draw_sw_mask_line_side_t side : 2;
     } cfg;
 
     /*A point of the line*/
-    ltd_point_t origo;
+    sinxos_point_t origo;
 
     /*X / (1024*Y) steepness (X is 0..1023 range). What is the change of X in 1024 Y?*/
     int32_t xy_steep;
@@ -112,80 +112,80 @@ typedef struct {
     /*Invert the mask. The default is: Keep the left part.
      *It is used to select left/right/top/bottom*/
     uint8_t inv: 1;
-} ltd_draw_sw_mask_line_param_t;
+} sinxos_draw_sw_mask_line_param_t;
 
 typedef struct {
     /*The first element must be the common descriptor*/
-    _ltd_draw_sw_mask_common_dsc_t dsc;
+    _sinxos_draw_sw_mask_common_dsc_t dsc;
 
     struct {
-        ltd_point_t vertex_p;
+        sinxos_point_t vertex_p;
         int32_t start_angle;
         int32_t end_angle;
     } cfg;
 
-    ltd_draw_sw_mask_line_param_t start_line;
-    ltd_draw_sw_mask_line_param_t end_line;
+    sinxos_draw_sw_mask_line_param_t start_line;
+    sinxos_draw_sw_mask_line_param_t end_line;
     uint16_t delta_deg;
-} ltd_draw_sw_mask_angle_param_t;
+} sinxos_draw_sw_mask_angle_param_t;
 
 typedef struct  {
     uint8_t * buf;
-    ltd_opa_t * cir_opa;         /*Opacity of values on the circumference of an 1/4 circle*/
+    sinxos_opa_t * cir_opa;         /*Opacity of values on the circumference of an 1/4 circle*/
     uint16_t * x_start_on_y;        /*The x coordinate of the circle for each y value*/
     uint16_t * opa_start_on_y;      /*The index of `cir_opa` for each y value*/
     int32_t life;               /*How many times the entry way used*/
     uint32_t used_cnt;          /*Like a semaphore to count the referencing masks*/
     int32_t radius;          /*The radius of the entry*/
-} _ltd_draw_sw_mask_radius_circle_dsc_t;
+} _sinxos_draw_sw_mask_radius_circle_dsc_t;
 
-typedef _ltd_draw_sw_mask_radius_circle_dsc_t _ltd_draw_sw_mask_radius_circle_dsc_arr_t[CONFIG_DRAW_SW_CIRCLE_CACHE_SIZE];
+typedef _sinxos_draw_sw_mask_radius_circle_dsc_t _sinxos_draw_sw_mask_radius_circle_dsc_arr_t[CONFIG_DRAW_SW_CIRCLE_CACHE_SIZE];
 
 typedef struct {
     /*The first element must be the common descriptor*/
-    _ltd_draw_sw_mask_common_dsc_t dsc;
+    _sinxos_draw_sw_mask_common_dsc_t dsc;
 
     struct {
-        ltd_area_t rect;
+        sinxos_area_t rect;
         int32_t radius;
         /*Invert the mask. 0: Keep the pixels inside.*/
         uint8_t outer: 1;
     } cfg;
 
-    _ltd_draw_sw_mask_radius_circle_dsc_t * circle;
-} ltd_draw_sw_mask_radius_param_t;
+    _sinxos_draw_sw_mask_radius_circle_dsc_t * circle;
+} sinxos_draw_sw_mask_radius_param_t;
 
 typedef struct {
     /*The first element must be the common descriptor*/
-    _ltd_draw_sw_mask_common_dsc_t dsc;
+    _sinxos_draw_sw_mask_common_dsc_t dsc;
 
     struct {
-        ltd_area_t coords;
+        sinxos_area_t coords;
         int32_t y_top;
         int32_t y_bottom;
-        ltd_opa_t opa_top;
-        ltd_opa_t opa_bottom;
+        sinxos_opa_t opa_top;
+        sinxos_opa_t opa_bottom;
     } cfg;
 
-} ltd_draw_sw_mask_fade_param_t;
+} sinxos_draw_sw_mask_fade_param_t;
 
-typedef struct _ltd_draw_sw_mask_map_param_t {
+typedef struct _sinxos_draw_sw_mask_map_param_t {
     /*The first element must be the common descriptor*/
-    _ltd_draw_sw_mask_common_dsc_t dsc;
+    _sinxos_draw_sw_mask_common_dsc_t dsc;
 
     struct {
-        ltd_area_t coords;
-        const ltd_opa_t * map;
+        sinxos_area_t coords;
+        const sinxos_opa_t * map;
     } cfg;
-} ltd_draw_sw_mask_map_param_t;
+} sinxos_draw_sw_mask_map_param_t;
 
 /**********************
  * GLOBAL PROTOTYPES
  **********************/
 
-void ltd_draw_sw_mask_init(void);
+void sinxos_draw_sw_mask_init(void);
 
-void ltd_draw_sw_mask_deinit(void);
+void sinxos_draw_sw_mask_deinit(void);
 
 /**
  * Apply the added buffers on a line. Used internally by the library's drawing routines.
@@ -199,7 +199,7 @@ void ltd_draw_sw_mask_deinit(void);
  * - `LV_DRAW_MASK_RES_FULL_COVER`: the whole line is fully visible. `mask_buf` is unchanged
  * - `LV_DRAW_MASK_RES_CHANGED`: `mask_buf` has changed, it shows the desired opacity of each pixel in the given line
  */
-ltd_draw_sw_mask_res_t ltd_draw_sw_mask_apply(void * masks[], ltd_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len);
+sinxos_draw_sw_mask_res_t sinxos_draw_sw_mask_apply(void * masks[], sinxos_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len);
 
 /**
  * Free the data from the parameter.
@@ -208,13 +208,13 @@ ltd_draw_sw_mask_res_t ltd_draw_sw_mask_apply(void * masks[], ltd_opa_t * mask_b
  * and not removed by `lv_draw_mask_remove_id` or `lv_draw_mask_remove_custom`
  * @param p pointer to a mask parameter
  */
-void ltd_draw_sw_mask_free_param(void * p);
+void sinxos_draw_sw_mask_free_param(void * p);
 
 /**
  * Called by LVGL the rendering of a screen is ready to clean up
  * the temporal (cache) data of the masks
  */
-void _ltd_draw_sw_mask_cleanup(void);
+void _sinxos_draw_sw_mask_cleanup(void);
 
 /**
  *Initialize a line mask from two points.
@@ -227,7 +227,7 @@ void _ltd_draw_sw_mask_cleanup(void);
  * With `LV_DRAW_MASK_LINE_SIDE_LEFT/RIGHT` and horizontal line all pixels are kept
  * With `LV_DRAW_MASK_LINE_SIDE_TOP/BOTTOM` and vertical line all pixels are kept
  */
-void ltd_draw_sw_mask_line_points_init(ltd_draw_sw_mask_line_param_t * param, int32_t p1x, int32_t p1y, int32_t p2x, int32_t p2y, ltd_draw_sw_mask_line_side_t side);
+void sinxos_draw_sw_mask_line_points_init(sinxos_draw_sw_mask_line_param_t * param, int32_t p1x, int32_t p1y, int32_t p2x, int32_t p2y, sinxos_draw_sw_mask_line_side_t side);
 
 /**
  *Initialize a line mask from a point and an angle.
@@ -239,7 +239,7 @@ void ltd_draw_sw_mask_line_points_init(ltd_draw_sw_mask_line_param_t * param, in
  * With `LV_DRAW_MASK_LINE_SIDE_LEFT/RIGHT` and horizontal line all pixels are kept
  * With `LV_DRAW_MASK_LINE_SIDE_TOP/BOTTOM` and vertical line all pixels are kept
  */
-void ltd_draw_sw_mask_line_angle_init(ltd_draw_sw_mask_line_param_t * param, int32_t p1x, int32_t py, int16_t angle, ltd_draw_sw_mask_line_side_t side);
+void sinxos_draw_sw_mask_line_angle_init(sinxos_draw_sw_mask_line_param_t * param, int32_t p1x, int32_t py, int16_t angle, sinxos_draw_sw_mask_line_side_t side);
 
 /**
  * Initialize an angle mask.
@@ -249,7 +249,7 @@ void ltd_draw_sw_mask_line_angle_init(ltd_draw_sw_mask_line_param_t * param, int
  * @param start_angle start angle in degrees. 0 deg on the right, 90 deg, on the bottom
  * @param end_angle end angle
  */
-void ltd_draw_sw_mask_angle_init(ltd_draw_sw_mask_angle_param_t * param, int32_t vertex_x, int32_t vertex_y, int32_t start_angle, int32_t end_angle);
+void sinxos_draw_sw_mask_angle_init(sinxos_draw_sw_mask_angle_param_t * param, int32_t vertex_x, int32_t vertex_y, int32_t start_angle, int32_t end_angle);
 
 /**
  * Initialize a fade mask.
@@ -258,7 +258,7 @@ void ltd_draw_sw_mask_angle_init(ltd_draw_sw_mask_angle_param_t * param, int32_t
  * @param radius radius of the rectangle
  * @param inv true: keep the pixels inside the rectangle; keep the pixels outside of the rectangle
  */
-void ltd_draw_sw_mask_radius_init(ltd_draw_sw_mask_radius_param_t * param, const ltd_area_t * rect, int32_t radius, bool inv);
+void sinxos_draw_sw_mask_radius_init(sinxos_draw_sw_mask_radius_param_t * param, const sinxos_area_t * rect, int32_t radius, bool inv);
 
 /**
  * Initialize a fade mask.
@@ -269,7 +269,7 @@ void ltd_draw_sw_mask_radius_init(ltd_draw_sw_mask_radius_param_t * param, const
  * @param opa_bottom opacity at the bottom
  * @param y_bottom at which coordinate reach `opa_bottom`.
  */
-void ltd_draw_sw_mask_fade_init(ltd_draw_sw_mask_fade_param_t * param, const ltd_area_t * coords, ltd_opa_t opa_top, int32_t y_top, ltd_opa_t opa_bottom, int32_t y_bottom);
+void sinxos_draw_sw_mask_fade_init(sinxos_draw_sw_mask_fade_param_t * param, const sinxos_area_t * coords, sinxos_opa_t opa_top, int32_t y_top, sinxos_opa_t opa_bottom, int32_t y_bottom);
 
 /**
  * Initialize a map mask.
@@ -277,7 +277,7 @@ void ltd_draw_sw_mask_fade_init(ltd_draw_sw_mask_fade_param_t * param, const ltd
  * @param coords coordinates of the map (absolute coordinates)
  * @param map array of bytes with the mask values
  */
-void ltd_draw_sw_mask_map_init(ltd_draw_sw_mask_map_param_t * param, const ltd_area_t * coords, const ltd_opa_t * map);
+void sinxos_draw_sw_mask_map_init(sinxos_draw_sw_mask_map_param_t * param, const sinxos_area_t * coords, const sinxos_opa_t * map);
 
 #endif /*CONFIG_SW_COMPLEX*/
 

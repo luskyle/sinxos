@@ -22,16 +22,16 @@
 
 add_subdirectory(${ARCH_SUBDIR})
 
-set(_ltd_chip_dir "${SINXOS_CHIP_ABS_DIR}")
-if(_ltd_chip_dir)
-  if(IS_ABSOLUTE "${_ltd_chip_dir}")
-    set(_ltd_chip_dir_abs "${_ltd_chip_dir}")
+set(_sinxos_chip_dir "${SINXOS_CHIP_ABS_DIR}")
+if(_sinxos_chip_dir)
+  if(IS_ABSOLUTE "${_sinxos_chip_dir}")
+    set(_sinxos_chip_dir_abs "${_sinxos_chip_dir}")
   else()
-    set(_ltd_chip_dir_abs "${CMAKE_CURRENT_LIST_DIR}/${_ltd_chip_dir}")
+    set(_sinxos_chip_dir_abs "${CMAKE_CURRENT_LIST_DIR}/${_sinxos_chip_dir}")
   endif()
 
-  if(EXISTS "${_ltd_chip_dir_abs}" AND NOT "${_ltd_chip_dir}" STREQUAL "${ARCH_SUBDIR}")
-    add_subdirectory(${_ltd_chip_dir} EXCLUDE_FROM_ALL exclude_chip)
+  if(EXISTS "${_sinxos_chip_dir_abs}" AND NOT "${_sinxos_chip_dir}" STREQUAL "${ARCH_SUBDIR}")
+    add_subdirectory(${_sinxos_chip_dir} EXCLUDE_FROM_ALL exclude_chip)
   endif()
 endif()
 

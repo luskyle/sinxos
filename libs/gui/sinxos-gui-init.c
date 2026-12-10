@@ -19,52 +19,52 @@
 *
 *************************************************************************************/
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/controls/ltd-textarea-private.h"
-#include "sinxos/gui/core/draw/ltd-draw.h"
-#include "sinxos/gui/core/ltd-display-private.h"
-#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/controls/sinxos-textarea-private.h"
+#include "sinxos/gui/core/draw/sinxos-draw.h"
+#include "sinxos/gui/core/sinxos-display-private.h"
+#include "sinxos/gui/sinxos-gui-global.h"
 #include "sinxos/assert.h"
-#include "sinxos/ltd-ll.h"
-#include "sinxos/gui/core/ltd-gui-refresh.h"
-#include "sinxos/gui/core/font/ft2/ltd-ft2.h"
-#include "sinxos/gui/controls/image-decoder/ltd-bin-decoder.h"
-#include "sinxos/gui/controls/image-decoder/ltd-bmp-decoder.h"
-#include "sinxos/gui/controls/image-decoder/ltd-gif-decoder.h"
-#include "sinxos/gui/controls/image-decoder/ltd-jpeg-decoder.h"
-#include "sinxos/gui/controls/image-decoder/ltd-png-decoder.h"
-#include "sinxos/gui/styles/ltd-theme.h"
+#include "sinxos/sinxos-ll.h"
+#include "sinxos/gui/core/sinxos-gui-refresh.h"
+#include "sinxos/gui/core/font/ft2/sinxos-ft2.h"
+#include "sinxos/gui/controls/image-decoder/sinxos-bin-decoder.h"
+#include "sinxos/gui/controls/image-decoder/sinxos-bmp-decoder.h"
+#include "sinxos/gui/controls/image-decoder/sinxos-gif-decoder.h"
+#include "sinxos/gui/controls/image-decoder/sinxos-jpeg-decoder.h"
+#include "sinxos/gui/controls/image-decoder/sinxos-png-decoder.h"
+#include "sinxos/gui/styles/sinxos-theme.h"
 
 #ifdef CONFIG_USE_SDL_DRAW
-    #include "sinxos/gui/core/draw/sdl/ltd-draw-sdl.h"
+    #include "sinxos/gui/core/draw/sdl/sinxos-draw-sdl.h"
 #endif
 
 
-#define ltd_gui_initialized  LTD_GLOBAL_DEFAULT()->inited
-#define ltd_gui_deinit_in_progress  LTD_GLOBAL_DEFAULT()->deinit_in_progress
+#define sinxos_gui_initialized  SINXOS_GLOBAL_DEFAULT()->inited
+#define sinxos_gui_deinit_in_progress  SINXOS_GLOBAL_DEFAULT()->deinit_in_progress
 
-#ifndef LTD_GUI_INIT_GLOBAL
-    #define LTD_GUI_INIT_GLOBAL(__GLOBAL_PTR)    ltd_gui_init_global((ltd_gui_global_t *)(__GLOBAL_PTR))
+#ifndef SINXOS_GUI_INIT_GLOBAL
+    #define SINXOS_GUI_INIT_GLOBAL(__GLOBAL_PTR)    sinxos_gui_init_global((sinxos_gui_global_t *)(__GLOBAL_PTR))
 #endif
 
 
-static inline void ltd_gui_init_global(ltd_gui_global_t * global)
+static inline void sinxos_gui_init_global(sinxos_gui_global_t * global)
 {
     assert(global);
 
     if(global == NULL) {
-        LTD_LOG_ERROR("ltd_gui_global cannot be null");
+        SINXOS_LOG_ERROR("sinxos_gui_global cannot be null");
         return;
     }
 
-    memset(global, 0, sizeof(ltd_gui_global_t));
+    memset(global, 0, sizeof(sinxos_gui_global_t));
 
-    ltd_ll_init(&(global->disp_ll), sizeof(ltd_display_t));
-    ltd_ll_init(&(global->indev_ll), sizeof(ltd_indev_t));
+    sinxos_ll_init(&(global->disp_ll), sizeof(sinxos_display_t));
+    sinxos_ll_init(&(global->indev_ll), sizeof(sinxos_indev_t));
 
     global->style_refresh = true;
-    global->layout_count = _LTD_LAYOUT_LAST;
-    global->style_last_custom_prop_id = (uint32_t)_LTD_STYLE_LAST_BUILT_IN_PROP;
+    global->layout_count = _SINXOS_LAYOUT_LAST;
+    global->style_last_custom_prop_id = (uint32_t)_SINXOS_STYLE_LAST_BUILT_IN_PROP;
     global->area_trans_cache.angle_prev = INT32_MIN;
     global->event_last_register_id = GUI_EVENT_LAST;
 
@@ -74,92 +74,92 @@ static inline void ltd_gui_init_global(ltd_gui_global_t * global)
 #endif
 }
 
-static inline void _ltd_cleanup_devices(ltd_gui_global_t * global)
+static inline void _sinxos_cleanup_devices(sinxos_gui_global_t * global)
 {
     assert(global);
 
     if(global) {
         /* cleanup indev and display */
-        ltd_ll_clear_custom(&(global->indev_ll), (void (*)(void *)) ltd_indev_delete);
-        ltd_ll_clear_custom(&(global->disp_ll), (void (*)(void *)) ltd_display_delete);
+        sinxos_ll_clear_custom(&(global->indev_ll), (void (*)(void *)) sinxos_indev_delete);
+        sinxos_ll_clear_custom(&(global->disp_ll), (void (*)(void *)) sinxos_display_delete);
     }
 }
 
-bool ltd_is_gui_initialized(void)
+bool sinxos_is_gui_initialized(void)
 {
-    return ltd_gui_initialized;
+    return sinxos_gui_initialized;
 }
 
-void ltd_gui_init(void)
+void sinxos_gui_init(void)
 {
     /*First initialize Garbage Collection if needed*/
-#ifdef LTD_GC_INIT
-    LTD_GC_INIT();
+#ifdef SINXOS_GC_INIT
+    SINXOS_GC_INIT();
 #endif
 
     /*Do nothing if already initialized*/
-    if(ltd_gui_initialized) {
-        LTD_LOG_WARN("ltd_gui_init: already initialized");
+    if(sinxos_gui_initialized) {
+        SINXOS_LOG_WARN("sinxos_gui_init: already initialized");
         return;
     }
 
-    LTD_LOG_INFO("begin");
+    SINXOS_LOG_INFO("begin");
 
-    /*Initialize members of static variable ltd_gui_global */
-    LTD_GUI_INIT_GLOBAL(LTD_GLOBAL_DEFAULT());
+    /*Initialize members of static variable sinxos_gui_global */
+    SINXOS_GUI_INIT_GLOBAL(SINXOS_GLOBAL_DEFAULT());
 
-    _ltd_draw_buf_init_handlers();
+    _sinxos_draw_buf_init_handlers();
 
 #ifdef CONFIG_USE_TEXTAREA
-    ltd_span_stack_init();
+    sinxos_span_stack_init();
 #endif
 
 #ifdef CONFIG_USE_PROFILER
-    ltd_profiler_builtin_config_t profiler_config;
-    ltd_profiler_builtin_config_init(&profiler_config);
-    ltd_profiler_builtin_init(&profiler_config);
+    sinxos_profiler_builtin_config_t profiler_config;
+    sinxos_profiler_builtin_config_init(&profiler_config);
+    sinxos_profiler_builtin_init(&profiler_config);
 #endif
 
-    _ltd_timer_core_init();
+    _sinxos_timer_core_init();
 
-    _ltd_layout_init();
+    _sinxos_layout_init();
 
-    _ltd_anim_core_init();
+    _sinxos_anim_core_init();
 
-    _ltd_group_init();
+    _sinxos_group_init();
 
-    ltd_draw_init();
+    sinxos_draw_init();
 
 #ifdef CONFIG_USE_OPENCL
-    ltd_opencl_init();
+    sinxos_opencl_init();
 #endif
 
 #ifdef CONFIG_USE_SW
-    ltd_draw_sw_init();
+    sinxos_draw_sw_init();
 #endif
 
 #ifdef CONFIG_USE_SDL_DRAW
-    ltd_draw_sdl_init();
+    sinxos_draw_sdl_init();
 #endif
 
-    _ltd_obj_style_init();
+    _sinxos_obj_style_init();
 
     /*Initialize the screen refresh system*/
-    ltd_refresh_init();
+    sinxos_refresh_init();
 
 #ifdef CONFIG_USE_SYSMON
-    _ltd_sysmon_builtin_init();
+    _sinxos_sysmon_builtin_init();
 #endif
 
-    _ltd_image_decoder_init();
-    ltd_bin_decoder_init();
+    _sinxos_image_decoder_init();
+    sinxos_bin_decoder_init();
 
     /*Test if the IDE has UTF-8 encoding*/
     const char * txt = "Á";
 
     uint8_t * txt_u8 = (uint8_t *)txt;
     if(txt_u8[0] != 0xc3 || txt_u8[1] != 0x81 || txt_u8[2] != 0x00) {
-        LTD_LOG_WARN("The strings have no UTF-8 encoding. Non-ASCII characters won't be displayed.");
+        SINXOS_LOG_WARN("The strings have no UTF-8 encoding. Non-ASCII characters won't be displayed.");
     }
 
     uint32_t endianness_test = 0x11223344;
@@ -167,133 +167,133 @@ void ltd_gui_init(void)
     bool big_endian = endianness_test_p[0] == 0x11;
 
 #ifdef CONFIG_USE_ASSERT_MEM_INTEGRITY
-    LTD_LOG_WARN("Memory integrity checks are enabled via CONFIG_USE_ASSERT_MEM_INTEGRITY which makes sinxos much slower");
+    SINXOS_LOG_WARN("Memory integrity checks are enabled via CONFIG_USE_ASSERT_MEM_INTEGRITY which makes sinxos much slower");
 #endif
 
 #ifdef CONFIG_USE_ASSERT_OBJ
-    LTD_LOG_WARN("Object sanity checks are enabled via CONFIG_USE_ASSERT_OBJ which makes sinxos much slower");
+    SINXOS_LOG_WARN("Object sanity checks are enabled via CONFIG_USE_ASSERT_OBJ which makes sinxos much slower");
 #endif
 
 #ifdef CONFIG_USE_ASSERT_STYLE
-    LTD_LOG_WARN("Style sanity checks are enabled that uses more RAM");
+    SINXOS_LOG_WARN("Style sanity checks are enabled that uses more RAM");
 #endif
 
 #ifdef CONFIG_USE_LODEPNG
-    ltd_lodepng_init();
+    sinxos_lodepng_init();
 #endif
 
 #ifdef CONFIG_USE_LIBPNG
-    ltd_libpng_init();
+    sinxos_libpng_init();
 #endif
 
 #ifdef CONFIG_USE_LIBJPEG
-    ltd_libjpeg_init();
+    sinxos_libjpeg_init();
 #endif
 
 #ifdef CONFIG_USE_BMP
-    ltd_bmp_init();
+    sinxos_bmp_init();
 #endif
 
     /*Make FFMPEG last because the last converter will be checked first and
      *it's superior to any other */
 #ifdef CONFIG_USE_FFMPEG
-    ltd_ffmpeg_init();
+    sinxos_ffmpeg_init();
 #endif
 
 #ifdef CONFIG_USE_FREETYPE
     /*Init freetype library*/
 #  if CONFIG_FREETYPE_CACHE_SIZE >= 0
-    ltd_freetype_init(CONFIG_FREETYPE_CACHE_FT_FACES, CONFIG_FREETYPE_CACHE_FT_SIZES, CONFIG_FREETYPE_CACHE_SIZE);
+    sinxos_freetype_init(CONFIG_FREETYPE_CACHE_FT_FACES, CONFIG_FREETYPE_CACHE_FT_SIZES, CONFIG_FREETYPE_CACHE_SIZE);
 #  else
-    ltd_freetype_init(0, 0, 0);
+    sinxos_freetype_init(0, 0, 0);
 #  endif
 
-    ltd_font_init(NULL, 22);
+    sinxos_font_init(NULL, 22);
 
 #endif
 
 #ifdef CONFIG_USE_TINY_TTF
-    ltd_tiny_ttf_init();
+    sinxos_tiny_ttf_init();
 #endif
 
-    ltd_gui_initialized = true;
+    sinxos_gui_initialized = true;
 
-    LTD_LOG_TRACE("finished");
+    SINXOS_LOG_TRACE("finished");
 }
 
-void ltd_gui_deinit(void)
+void sinxos_gui_deinit(void)
 {
     /*Do nothing if already deinit*/
-    if(!ltd_gui_initialized) {
-        LTD_LOG_WARN("ltd_gui_deinit: already deinit!");
+    if(!sinxos_gui_initialized) {
+        SINXOS_LOG_WARN("sinxos_gui_deinit: already deinit!");
         return;
     }
 
-    if(ltd_gui_deinit_in_progress) return;
+    if(sinxos_gui_deinit_in_progress) return;
 
-    ltd_gui_deinit_in_progress = true;
+    sinxos_gui_deinit_in_progress = true;
 
 #ifdef CONFIG_USE_SYSMON
-    _ltd_sysmon_builtin_deinit();
+    _sinxos_sysmon_builtin_deinit();
 #endif
 
-    ltd_display_set_default(NULL);
+    sinxos_display_set_default(NULL);
 
-    _ltd_cleanup_devices(LTD_GLOBAL_DEFAULT());
+    _sinxos_cleanup_devices(SINXOS_GLOBAL_DEFAULT());
 
 #ifdef CONFIG_USE_TEXTAREA
-    ltd_span_stack_deinit();
+    sinxos_span_stack_deinit();
 #endif
 
 #ifdef CONFIG_USE_SW
-    ltd_draw_sw_deinit();
+    sinxos_draw_sw_deinit();
 #endif
 
 #ifdef CONFIG_USE_FREETYPE
-    ltd_freetype_font_delete(ltd_get_default_font());
-    ltd_freetype_uninit();
+    sinxos_freetype_font_delete(sinxos_get_default_font());
+    sinxos_freetype_uninit();
 #endif
 
 #ifdef CONFIG_USE_TINY_TTF
-    ltd_tiny_ttf_deinit();
+    sinxos_tiny_ttf_deinit();
 #endif
 
-    ltd_theme_default_deinit();
+    sinxos_theme_default_deinit();
 
-    _ltd_image_decoder_deinit();
+    _sinxos_image_decoder_deinit();
 
-    ltd_refresh_deinit();
+    sinxos_refresh_deinit();
 
-    _ltd_obj_style_deinit();
+    _sinxos_obj_style_deinit();
 
 #ifdef CONFIG_USE_SW
-    ltd_draw_sw_deinit();
+    sinxos_draw_sw_deinit();
 #endif
 
-    ltd_draw_deinit();
+    sinxos_draw_deinit();
 
-    _ltd_group_deinit();
+    _sinxos_group_deinit();
 
-    _ltd_anim_core_deinit();
+    _sinxos_anim_core_deinit();
 
-    _ltd_layout_deinit();
+    _sinxos_layout_deinit();
 
-    _ltd_timer_core_deinit();
+    _sinxos_timer_core_deinit();
 
 #ifdef CONFIG_USE_PROFILER
-    ltd_profiler_builtin_uninit();
+    sinxos_profiler_builtin_uninit();
 #endif
 
 #ifdef CONFIG_USE_OBJ_ID
-    ltd_objid_builtin_destroy();
+    sinxos_objid_builtin_destroy();
 #endif
 
-    ltd_gui_initialized = false;
+    sinxos_gui_initialized = false;
 
-    LTD_LOG_INFO("ltd_gui_deinit done");
+    SINXOS_LOG_INFO("sinxos_gui_deinit done");
 
 #ifdef CONFIG_USE_LOG
-    ltd_log_register_print_cb(NULL);
+    sinxos_log_register_print_cb(NULL);
 #endif
 
 }

@@ -29,44 +29,44 @@ extern "C" {
 #endif
 
 #include "sinxos/arch/stdarg.h"
-#include "sinxos/gui/ltd-gui.h"
+#include "sinxos/gui/sinxos-gui.h"
 #include "sinxos/stdbool.h"
-#include "ltd-area.h"
-#include "sinxos/gui/core/font/ltd-font.h"
-#include "sinxos/gui/core/misc/ltd-gui-types.h"
+#include "sinxos-area.h"
+#include "sinxos/gui/core/font/sinxos-font.h"
+#include "sinxos/gui/core/misc/sinxos-gui-types.h"
 #include "sinxos/stddef.h"
 #include "sinxos/stdio.h"
 
 
 #ifdef CONFIG_USE_ARABIC_PERSIAN_CHARS
 
-#define LTD_UNDEF_ARABIC_PERSIAN_CHARS     (UINT32_MAX)
-#define LTD_AP_ALPHABET_BASE_CODE          0x0622
-#define LTD_AP_END_CHARS_LIST              {0,0,0,0,0,{0,0}}
+#define SINXOS_UNDEF_ARABIC_PERSIAN_CHARS     (UINT32_MAX)
+#define SINXOS_AP_ALPHABET_BASE_CODE          0x0622
+#define SINXOS_AP_END_CHARS_LIST              {0,0,0,0,0,{0,0}}
 
-uint32_t _ltd_text_ap_calc_bytes_count(const char * txt);
-void _ltd_text_ap_proc(const char * txt, char * txt_out);
+uint32_t _sinxos_text_ap_calc_bytes_count(const char * txt);
+void _sinxos_text_ap_proc(const char * txt, char * txt_out);
 
 #endif // CONFIG_USE_ARABIC_PERSIAN_CHARS
 
 
-enum _ltd_text_flag_t {
-    LTD_TEXT_FLAG_NONE    = 0x00,
-    LTD_TEXT_FLAG_EXPAND  = 0x01, /**< Ignore max-width to avoid automatic word wrapping*/
-    LTD_TEXT_FLAG_FIT     = 0x02, /**< Max-width is already equal to the longest line. (Used to skip some calculation)*/
+enum _sinxos_text_flag_t {
+    SINXOS_TEXT_FLAG_NONE    = 0x00,
+    SINXOS_TEXT_FLAG_EXPAND  = 0x01, /**< Ignore max-width to avoid automatic word wrapping*/
+    SINXOS_TEXT_FLAG_FIT     = 0x02, /**< Max-width is already equal to the longest line. (Used to skip some calculation)*/
 };
 
-typedef uint8_t ltd_text_flag_t;
+typedef uint8_t sinxos_text_flag_t;
 
 /** Label align policy*/
-enum _ltd_text_align_t {
-    LTD_TEXT_ALIGN_AUTO, /**< Align text auto*/
-    LTD_TEXT_ALIGN_LEFT, /**< Align text to left*/
-    LTD_TEXT_ALIGN_CENTER, /**< Align text to center*/
-    LTD_TEXT_ALIGN_RIGHT, /**< Align text to right*/
+enum _sinxos_text_align_t {
+    SINXOS_TEXT_ALIGN_AUTO, /**< Align text auto*/
+    SINXOS_TEXT_ALIGN_LEFT, /**< Align text to left*/
+    SINXOS_TEXT_ALIGN_CENTER, /**< Align text to center*/
+    SINXOS_TEXT_ALIGN_RIGHT, /**< Align text to right*/
 };
 
-typedef uint8_t ltd_text_align_t;
+typedef uint8_t sinxos_text_align_t;
 
 /**
  * Get size of a text
@@ -76,11 +76,11 @@ typedef uint8_t ltd_text_align_t;
  * @param letter_space letter space of the text
  * @param line_space line space of the text
  * @param max_width max width of the text (break the lines to fit this size). Set COORD_MAX to avoid
- * @param flag settings for the text from ::ltd_text_flag_t
+ * @param flag settings for the text from ::sinxos_text_flag_t
 
  * line breaks
  */
-void ltd_text_get_size(ltd_point_t * size_res, const char * text, const ltd_font_t * font, int32_t letter_space, int32_t line_space, int32_t max_width, ltd_text_flag_t flag);
+void sinxos_text_get_size(sinxos_point_t * size_res, const char * text, const sinxos_font_t * font, int32_t letter_space, int32_t line_space, int32_t max_width, sinxos_text_flag_t flag);
 
 /**
  * Get the next line of text. Check line length and break chars too.
@@ -90,12 +90,12 @@ void ltd_text_get_size(ltd_point_t * size_res, const char * text, const ltd_font
  * @param max_width max width of the text (break the lines to fit this size). Set COORD_MAX to avoid
  * line breaks
  * @param used_width When used_width != NULL, save the width of this line if
- * flag == LTD_TEXT_FLAG_NONE, otherwise save -1.
+ * flag == SINXOS_TEXT_FLAG_NONE, otherwise save -1.
  * @param flag settings for the text from 'txt_flag_type' enum
  * @return the index of the first char of the new line (in byte index not letter index. With UTF-8
  * they are different)
  */
-uint32_t _ltd_text_get_next_line(const char * txt, const ltd_font_t * font, int32_t letter_space, int32_t max_width, int32_t * used_width, ltd_text_flag_t flag);
+uint32_t _sinxos_text_get_next_line(const char * txt, const sinxos_font_t * font, int32_t letter_space, int32_t max_width, int32_t * used_width, sinxos_text_flag_t flag);
 
 /**
  * Give the length of a text with a given font
@@ -106,7 +106,7 @@ uint32_t _ltd_text_get_next_line(const char * txt, const ltd_font_t * font, int3
  * @param letter_space letter space
  * @return length of a char_num long text
  */
-int32_t ltd_text_get_width(const char * txt, uint32_t length, const ltd_font_t * font, int32_t letter_space);
+int32_t sinxos_text_get_width(const char * txt, uint32_t length, const sinxos_font_t * font, int32_t letter_space);
 
 /**
  * Insert a string into an other
@@ -114,7 +114,7 @@ int32_t ltd_text_get_width(const char * txt, uint32_t length, const ltd_font_t *
  * @param pos position to insert (0: before the original text, 1: after the first char etc.)
  * @param ins_txt text to insert, must be '\0' terminated
  */
-void _ltd_text_ins(char * txt_buf, uint32_t pos, const char * ins_txt);
+void _sinxos_text_ins(char * txt_buf, uint32_t pos, const char * ins_txt);
 
 /**
  * Delete a part of a string
@@ -123,7 +123,7 @@ void _ltd_text_ins(char * txt_buf, uint32_t pos, const char * ins_txt);
  * char etc.)
  * @param len number of characters to delete
  */
-void _ltd_text_cut(char * txt, uint32_t pos, uint32_t len);
+void _sinxos_text_cut(char * txt, uint32_t pos, uint32_t len);
 
 /**
  * return a new formatted text. Memory will be allocated to store the text.
@@ -132,7 +132,7 @@ void _ltd_text_cut(char * txt, uint32_t pos, uint32_t len);
 
  * @return pointer to the allocated text string.
  */
-char * _ltd_text_set_text_vfmt(const char * fmt, va_list ap) LTD_FORMAT_ATTRIBUTE(1, 0);
+char * _sinxos_text_set_text_vfmt(const char * fmt, va_list ap) SINXOS_FORMAT_ATTRIBUTE(1, 0);
 
 /**
  * Decode two encoded character from a string.
@@ -143,21 +143,21 @@ char * _ltd_text_set_text_vfmt(const char * fmt, va_list ap) LTD_FORMAT_ATTRIBUT
  *                After the call it will point to the next encoded char in 'txt'.
  *                NULL to use txt[0] as index
  */
-void _ltd_text_encoded_letter_next_2(const char * txt, uint32_t * letter, uint32_t * letter_next, uint32_t * ofs);
+void _sinxos_text_encoded_letter_next_2(const char * txt, uint32_t * letter, uint32_t * letter_next, uint32_t * ofs);
 
 /**
  * Test if char is break char or not (a text can broken here or not)
  * @param letter a letter
  * @return false: 'letter' is not break char
  */
-static inline bool _ltd_text_is_break_char(uint32_t letter)
+static inline bool _sinxos_text_is_break_char(uint32_t letter)
 {
     uint8_t i;
     bool ret = false;
 
     /*Compare the letter to TXT_BREAK_CHARS*/
-    for(i = 0; LTD_TXT_BREAK_CHARS[i] != '\0'; i++) {
-        if(letter == (uint32_t)LTD_TXT_BREAK_CHARS[i]) {
+    for(i = 0; SINXOS_TXT_BREAK_CHARS[i] != '\0'; i++) {
+        if(letter == (uint32_t)SINXOS_TXT_BREAK_CHARS[i]) {
             ret = true; /*If match then it is break char*/
             break;
         }
@@ -171,7 +171,7 @@ static inline bool _ltd_text_is_break_char(uint32_t letter)
  * @param letter a letter
  * @return false: 'letter' is not break char
  */
-static inline bool _ltd_text_is_a_word(uint32_t letter)
+static inline bool _sinxos_text_is_a_word(uint32_t letter)
 {
     /*Cheap check on invalid letter*/
     if(letter == 0) return false;
@@ -226,7 +226,7 @@ static inline bool _ltd_text_is_a_word(uint32_t letter)
  * @param letter a letter
  * @return true if so
  */
-static inline bool _ltd_text_is_marker(uint32_t letter)
+static inline bool _sinxos_text_is_marker(uint32_t letter)
 {
     if(letter < 0x20) return true;
 
@@ -249,7 +249,7 @@ static inline bool _ltd_text_is_marker(uint32_t letter)
     /*U+FEFF ZERO WIDTH NO-BREAK SPACE, see https://www.compart.com/en/unicode/block/U+FE70*/
     if(letter == 0xFEFF) return true;
 
-    if(letter == 0xF8FF) return true; /*LTD_SYMBOL_DUMMY*/
+    if(letter == 0xF8FF) return true; /*SINXOS_SYMBOL_DUMMY*/
 
     return false;
 }
@@ -263,21 +263,21 @@ static inline bool _ltd_text_is_marker(uint32_t letter)
  * @param str pointer to a character in a string
  * @return length of the encoded character (1,2,3 ...). O in invalid
  */
-extern uint8_t (*_ltd_text_encoded_size)(const char *);
+extern uint8_t (*_sinxos_text_encoded_size)(const char *);
 
 /**
  * Convert a Unicode letter to encoded
  * @param letter_uni a Unicode letter
  * @return Encoded character in Little Endian to be compatible with C chars (e.g. 'Á', 'Ü')
  */
-extern uint32_t (*_ltd_text_unicode_to_encoded)(uint32_t);
+extern uint32_t (*_sinxos_text_unicode_to_encoded)(uint32_t);
 
 /**
  * Convert a wide character, e.g. 'Á' little endian to be compatible with the encoded format.
  * @param c a wide character
  * @return `c` in the encoded format
  */
-extern uint32_t (*_ltd_text_encoded_conv_wc)(uint32_t c);
+extern uint32_t (*_sinxos_text_encoded_conv_wc)(uint32_t c);
 
 /**
  * Decode the next encoded character from a string.
@@ -287,7 +287,7 @@ extern uint32_t (*_ltd_text_encoded_conv_wc)(uint32_t c);
  *                NULL to use txt[0] as index
  * @return the decoded Unicode character or 0 on invalid data code
  */
-extern uint32_t (*_ltd_text_encoded_next)(const char *, uint32_t *);
+extern uint32_t (*_sinxos_text_encoded_next)(const char *, uint32_t *);
 
 /**
  * Get the previous encoded character form a string.
@@ -296,7 +296,7 @@ extern uint32_t (*_ltd_text_encoded_next)(const char *, uint32_t *);
  * encoded char in 'txt'.
  * @return the decoded Unicode character or 0 on invalid data
  */
-extern uint32_t (*_ltd_text_encoded_prev)(const char *, uint32_t *);
+extern uint32_t (*_sinxos_text_encoded_prev)(const char *, uint32_t *);
 
 /**
  * Convert a letter index (in the encoded text) to byte index.
@@ -305,7 +305,7 @@ extern uint32_t (*_ltd_text_encoded_prev)(const char *, uint32_t *);
  * @param enc_id letter index
  * @return byte index of the 'enc_id'th letter
  */
-extern uint32_t (*_ltd_text_encoded_get_byte_id)(const char *, uint32_t);
+extern uint32_t (*_sinxos_text_encoded_get_byte_id)(const char *, uint32_t);
 
 /**
  * Convert a byte index (in an encoded text) to character index.
@@ -314,7 +314,7 @@ extern uint32_t (*_ltd_text_encoded_get_byte_id)(const char *, uint32_t);
  * @param byte_id byte index
  * @return character index of the letter at 'byte_id'th position
  */
-extern uint32_t (*_ltd_text_encoded_get_char_id)(const char *, uint32_t);
+extern uint32_t (*_sinxos_text_encoded_get_char_id)(const char *, uint32_t);
 
 /**
  * Get the number of characters (and NOT bytes) in a string.
@@ -322,7 +322,7 @@ extern uint32_t (*_ltd_text_encoded_get_char_id)(const char *, uint32_t);
  * @param txt a '\0' terminated char string
  * @return number of characters
  */
-extern uint32_t (*_ltd_text_get_encoded_length)(const char *);
+extern uint32_t (*_sinxos_text_get_encoded_length)(const char *);
 
 
 #ifdef __cplusplus

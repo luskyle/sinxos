@@ -25,9 +25,9 @@ endif()
 set(FETCHCONTENT_QUIET OFF)
 include(FetchContent)
 
-option(LTD_DEBUG_LIBS "Enable debug compile flags (-O0 -g3) for ltd libraries" ON)
-option(LTD_DEBUG_KERNEL "Keep kernel symbols and enter via main for gdb kernel stepping" ON)
-option(LTD_TRUE_KERNEL_DEBUG "Use real kernel entry (__pmode_entry) with strict symbol resolution" OFF)
+option(SINXOS_DEBUG_LIBS "Enable debug compile flags (-O0 -g3) for sinxos libraries" ON)
+option(SINXOS_DEBUG_KERNEL "Keep kernel symbols and enter via main for gdb kernel stepping" ON)
+option(SINXOS_TRUE_KERNEL_DEBUG "Use real kernel entry (__pmode_entry) with strict symbol resolution" OFF)
 
 add_compile_options(-fno-builtin)
 add_compile_options(-Wno-unused-variable)
@@ -37,11 +37,11 @@ add_compile_options(-Wno-unused-label)
 # set(CMAKE_C_COMPILER "/usr/bin/gcc")
 # message(${YELLOW} CMAKE_C_COMPILER=${CMAKE_C_COMPILER} ${RESET})
 
-include(${CMAKE_SOURCE_DIR}/cmake-env/include/ltd_set_console_color.cmake)
+include(${CMAKE_SOURCE_DIR}/cmake-env/include/sinxos_set_console_color.cmake)
 
 # 先 read config
-include(${CMAKE_SOURCE_DIR}/cmake-env/include/ltd_read_config.cmake)
-ltd_read_config()
+include(${CMAKE_SOURCE_DIR}/cmake-env/include/sinxos_read_config.cmake)
+sinxos_read_config()
 
 
 # 添加指定 toolchain 的配置
@@ -69,8 +69,8 @@ project(${SINXOS_NAME} LANGUAGES C CXX ASM)
 file(GLOB_RECURSE CMAKE_FILES ${CMAKE_SOURCE_DIR}/cmake-env/include/*.cmake)
 
 file(GLOB_RECURSE GLOBAL_CMAKE_FILES
-    ${CMAKE_SOURCE_DIR}/cmake-env/include/ltd_read_config.cmake
-    ${CMAKE_SOURCE_DIR}/cmake-env/include/ltd_set_console_color.cmake
+    ${CMAKE_SOURCE_DIR}/cmake-env/include/sinxos_read_config.cmake
+    ${CMAKE_SOURCE_DIR}/cmake-env/include/sinxos_set_console_color.cmake
 )
 
 # 再加载其他 cmake，以使 config 生效
@@ -125,19 +125,19 @@ target_include_directories(${SINXOS_INIT_EXECUTABLE}
     PRIVATE
         ${CMAKE_SOURCE_DIR}
         ${CMAKE_BINARY_DIR}
-        $<GENEX_EVAL:$<TARGET_PROPERTY:${SINXOS_NAME},LTD_INCLUDE_DIRECTORIES>>
+        $<GENEX_EVAL:$<TARGET_PROPERTY:${SINXOS_NAME},SINXOS_INCLUDE_DIRECTORIES>>
 )
 
 target_compile_options(${SINXOS_INIT_EXECUTABLE}
     PRIVATE
-        $<GENEX_EVAL:$<TARGET_PROPERTY:${SINXOS_NAME},LTD_COMPILE_OPTIONS>>
+        $<GENEX_EVAL:$<TARGET_PROPERTY:${SINXOS_NAME},SINXOS_COMPILE_OPTIONS>>
         -O0
         -g3
 )
 
 target_compile_definitions(${SINXOS_INIT_EXECUTABLE}
     PRIVATE
-        $<GENEX_EVAL:$<TARGET_PROPERTY:${SINXOS_NAME},LTD_DEFINITIONS>>
+        $<GENEX_EVAL:$<TARGET_PROPERTY:${SINXOS_NAME},SINXOS_DEFINITIONS>>
 )
 
 target_link_libraries(${SINXOS_INIT_EXECUTABLE}
@@ -147,19 +147,19 @@ target_link_libraries(${SINXOS_INIT_EXECUTABLE}
         fs
         mm
         c
-    $<$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>:arch>
+    $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:arch>
         -Wl,--end-group
 )
 
 target_link_options(${SINXOS_INIT_EXECUTABLE}
     PRIVATE
-    $<$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>:-Wl,--entry=nx_start>
-    $<$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>:-Wl,--undefined=nx_start>
-    $<$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>:-Wl,--no-gc-sections>
-    $<$<NOT:$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>>:-Wl,-e,main>
-    $<$<NOT:$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>>:-Wl,--undefined=nx_start>
-    $<$<NOT:$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>>:-Wl,--no-gc-sections>
-    $<$<NOT:$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>>:-Wl,--unresolved-symbols=ignore-all>
+    $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:-Wl,--entry=nx_start>
+    $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:-Wl,--undefined=nx_start>
+    $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:-Wl,--no-gc-sections>
+    $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,-e,main>
+    $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,--undefined=nx_start>
+    $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,--no-gc-sections>
+    $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,--unresolved-symbols=ignore-all>
 )
 
 add_custom_command(TARGET ${SINXOS_INIT_EXECUTABLE} POST_BUILD

@@ -29,20 +29,20 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 
 /** Switch knob extra area correction factor */
-#define _LTD_SWITCH_KNOB_EXT_AREA_CORRECTION 2
+#define _SINXOS_SWITCH_KNOB_EXT_AREA_CORRECTION 2
 
 
 typedef struct {
-    ltd_obj_t obj;
+    sinxos_obj_t obj;
     int32_t anim_state;
-} ltd_switch_t;
+} sinxos_switch_t;
 
-extern const ltd_obj_class_t ltd_switch_class;
+extern const sinxos_obj_class_t sinxos_switch_class;
 
 /**********************
  * GLOBAL PROTOTYPES
@@ -53,7 +53,7 @@ extern const ltd_obj_class_t ltd_switch_class;
  * @param parent    pointer to an object, it will be the parent of the new switch
  * @return          pointer to the created switch
  */
-ltd_obj_t * ltd_switch_create(ltd_obj_t * parent);
+sinxos_obj_t * sinxos_switch_create(sinxos_obj_t * parent);
 
 
 #ifdef __cplusplus

@@ -28,47 +28,47 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
+#include "sinxos/gui/sinxos-gui.h"
 #include "sinxos/stdbool.h"
 #include "sinxos/stdint.h"
-#include "sinxos/gui/core/misc/ltd-misc-text.h"
+#include "sinxos/gui/core/misc/sinxos-misc-text.h"
 
 #ifdef CONFIG_USE_BIDI
 
 /*Special non printable strong characters.
  *They can be inserted to texts to affect the run's direction*/
-#define LTD_BIDI_LRO  "\xE2\x80\xAD" /*U+202D*/
-#define LTD_BIDI_RLO  "\xE2\x80\xAE" /*U+202E*/
+#define SINXOS_BIDI_LRO  "\xE2\x80\xAD" /*U+202D*/
+#define SINXOS_BIDI_RLO  "\xE2\x80\xAE" /*U+202E*/
 
 /**********************
  *      TYPEDEFS
  **********************/
-enum _ltd_base_dir_t {
-    LTD_BASE_DIR_LTR      = 0x00,
-    LTD_BASE_DIR_RTL      = 0x01,
-    LTD_BASE_DIR_AUTO     = 0x02,
+enum _sinxos_base_dir_t {
+    SINXOS_BASE_DIR_LTR      = 0x00,
+    SINXOS_BASE_DIR_RTL      = 0x01,
+    SINXOS_BASE_DIR_AUTO     = 0x02,
 
-    LTD_BASE_DIR_NEUTRAL  = 0x20,
-    LTD_BASE_DIR_WEAK     = 0x21,
+    SINXOS_BASE_DIR_NEUTRAL  = 0x20,
+    SINXOS_BASE_DIR_WEAK     = 0x21,
 };
 
-typedef uint8_t ltd_base_dir_t;
+typedef uint8_t sinxos_base_dir_t;
 
 /**
  * Convert a text to get the characters in the correct visual order according to
  * Unicode Bidirectional Algorithm
  * @param str_in the text to process
  * @param str_out store the result here. Has the be `strlen(str_in)` length
- * @param base_dir `LTD_BASE_DIR_LTR` or `LTD_BASE_DIR_RTL`
+ * @param base_dir `SINXOS_BASE_DIR_LTR` or `SINXOS_BASE_DIR_RTL`
  */
-void _ltd_bidi_process(const char * str_in, char * str_out, ltd_base_dir_t base_dir);
+void _sinxos_bidi_process(const char * str_in, char * str_out, sinxos_base_dir_t base_dir);
 
 /**
  * Auto-detect the direction of a text based on the first strong character
  * @param txt the text to process
- * @return `LTD_BASE_DIR_LTR` or `LTD_BASE_DIR_RTL`
+ * @return `SINXOS_BASE_DIR_LTR` or `SINXOS_BASE_DIR_RTL`
  */
-ltd_base_dir_t _ltd_bidi_detect_base_dir(const char * txt);
+sinxos_base_dir_t _sinxos_bidi_detect_base_dir(const char * txt);
 
 /**
  * Get the logical position of a character in a line
@@ -77,12 +77,12 @@ ltd_base_dir_t _ltd_bidi_detect_base_dir(const char * txt);
  * If not required anymore has to freed with `free()`
  * Can be `NULL` is unused
  * @param len length of the line in character count
- * @param base_dir base direction of the text: `LTD_BASE_DIR_LTR` or `LTD_BASE_DIR_RTL`
+ * @param base_dir base direction of the text: `SINXOS_BASE_DIR_LTR` or `SINXOS_BASE_DIR_RTL`
  * @param visual_pos the visual character position which logical position should be get
  * @param is_rtl tell the char at `visual_pos` is RTL or LTR context
  * @return the logical character position
  */
-uint16_t _ltd_bidi_get_logical_pos(const char * str_in, char ** bidi_txt, uint32_t len, ltd_base_dir_t base_dir, uint32_t visual_pos, bool * is_rtl);
+uint16_t _sinxos_bidi_get_logical_pos(const char * str_in, char ** bidi_txt, uint32_t len, sinxos_base_dir_t base_dir, uint32_t visual_pos, bool * is_rtl);
 
 /**
  * Get the visual position of a character in a line
@@ -91,12 +91,12 @@ uint16_t _ltd_bidi_get_logical_pos(const char * str_in, char ** bidi_txt, uint32
  * If not required anymore has to freed with `free()`
  * Can be `NULL` is unused
  * @param len length of the line in character count
- * @param base_dir base direction of the text: `LTD_BASE_DIR_LTR` or `LTD_BASE_DIR_RTL`
+ * @param base_dir base direction of the text: `SINXOS_BASE_DIR_LTR` or `SINXOS_BASE_DIR_RTL`
  * @param logical_pos the logical character position which visual position should be get
  * @param is_rtl tell the char at `logical_pos` is RTL or LTR context
  * @return the visual character position
  */
-uint16_t _ltd_bidi_get_visual_pos(const char * str_in, char ** bidi_txt, uint16_t len, ltd_base_dir_t base_dir, uint32_t logical_pos, bool * is_rtl);
+uint16_t _sinxos_bidi_get_visual_pos(const char * str_in, char ** bidi_txt, uint16_t len, sinxos_base_dir_t base_dir, uint32_t logical_pos, bool * is_rtl);
 
 /**
  * Bidi process a paragraph of text
@@ -108,28 +108,28 @@ uint16_t _ltd_bidi_get_visual_pos(const char * str_in, char ** bidi_txt, uint16_
  * Can be `NULL` is unused
  * @param pos_conv_len length of `pos_conv_out` in element count
  */
-void _ltd_bidi_process_paragraph(const char * str_in, char * str_out, uint32_t len, ltd_base_dir_t base_dir, uint16_t * pos_conv_out, uint16_t pos_conv_len);
+void _sinxos_bidi_process_paragraph(const char * str_in, char * str_out, uint32_t len, sinxos_base_dir_t base_dir, uint16_t * pos_conv_out, uint16_t pos_conv_len);
 
 /**
  * Get the real text alignment from the a text alignment, base direction and a text.
- * @param align     LV_TEXT_ALIGN_..., write back the calculated align here (LTD_TEXT_ALIGN_LEFT/RIGHT/CENTER)
- * @param base_dir  LV_BASE_DIR_..., write the calculated base dir here (LTD_BASE_DIR_LTR/RTL)
- * @param txt       a text, used with LTD_BASE_DIR_AUTO to determine the base direction
+ * @param align     LV_TEXT_ALIGN_..., write back the calculated align here (SINXOS_TEXT_ALIGN_LEFT/RIGHT/CENTER)
+ * @param base_dir  LV_BASE_DIR_..., write the calculated base dir here (SINXOS_BASE_DIR_LTR/RTL)
+ * @param txt       a text, used with SINXOS_BASE_DIR_AUTO to determine the base direction
  */
-void ltd_bidi_calculate_align(ltd_text_align_t * align, ltd_base_dir_t * base_dir, const char * txt);
+void sinxos_bidi_calculate_align(sinxos_text_align_t * align, sinxos_base_dir_t * base_dir, const char * txt);
 
 #else
 
 /**
  * For compatibility if CONFIG_USE_BIDI = 0
  * Get the real text alignment from the a text alignment, base direction and a text.
- * @param align     For LTD_TEXT_ALIGN_AUTO give LTD_TEXT_ALIGN_LEFT else leave unchanged, write back the calculated align here
+ * @param align     For SINXOS_TEXT_ALIGN_AUTO give SINXOS_TEXT_ALIGN_LEFT else leave unchanged, write back the calculated align here
  * @param base_dir  Unused
  * @param txt       Unused
  */
-static inline void ltd_bidi_calculate_align(ltd_text_align_t * align, ltd_base_dir_t * base_dir, const char * txt)
+static inline void sinxos_bidi_calculate_align(sinxos_text_align_t * align, sinxos_base_dir_t * base_dir, const char * txt)
 {
-    if(*align == LTD_TEXT_ALIGN_AUTO) * align = LTD_TEXT_ALIGN_LEFT;
+    if(*align == SINXOS_TEXT_ALIGN_AUTO) * align = SINXOS_TEXT_ALIGN_LEFT;
 }
 
 #endif

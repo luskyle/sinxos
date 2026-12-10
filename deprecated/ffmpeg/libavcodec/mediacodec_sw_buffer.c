@@ -43,14 +43,14 @@
  * Gstreamer reference:
  * https://cgit.freedesktop.org/gstreamer/gst-plugins-bad/tree/sys/androidmedia/
  *
- * Copyright (C) 2012, Collabora Ltd.
+ * Copyright (C) 2012, Collabora SinxOS.
  *   Author: Sebastian Dröge <sebastian.droege@collabora.co.uk>
  *
  * Copyright (C) 2012, Rafaël Carré <funman@videolanorg>
  *
  * Copyright (C) 2015, Sebastian Dröge <sebastian@centricular.com>
  *
- * Copyright (C) 2014-2015, Collabora Ltd.
+ * Copyright (C) 2014-2015, Collabora SinxOS.
  *   Author: Matthieu Bouron <matthieu.bouron@gcollabora.com>
  *
  * Copyright (C) 2015, Edward Hervey

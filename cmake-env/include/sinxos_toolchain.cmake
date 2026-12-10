@@ -1,5 +1,5 @@
 # ##############################################################################
-# cmake/ltd_toolchain.cmake
+# cmake/sinxos_toolchain.cmake
 #
 # Licensed to the Apache Software Foundation (ASF) under one or more contributor
 # license agreements.  See the NOTICE file distributed with this work for
@@ -37,14 +37,14 @@ if(EXTRA_FLAGS)
 endif()
 
 # ~~~
-# ltd_generate_preprocess_target
+# sinxos_generate_preprocess_target
 #
 # Description:
 #   because different toolchains have different preprocessing instructions,
 #   we define the COMMON preprocessing target here.
 #
 # Prototype:
-#  ltd_generate_preprocess_target(
+#  sinxos_generate_preprocess_target(
 #    SOURCE_FILE
 #    ${single_source_file}
 #    TARGET_FILE
@@ -54,14 +54,14 @@ endif()
 # ~~~
 
 #
-if(NOT LTD_TOOLCHAIN_PREPROCESS_DEFINED)
-  function(ltd_generate_preprocess_target)
+if(NOT SINXOS_TOOLCHAIN_PREPROCESS_DEFINED)
+  function(sinxos_generate_preprocess_target)
 
     # parse arguments into variables
 
-    ltd_parse_function_args(
+    sinxos_parse_function_args(
       FUNC
-      ltd_generate_preprocess_target
+      sinxos_generate_preprocess_target
       ONE_VALUE
       SOURCE_FILE
       TARGET_FILE
@@ -76,37 +76,37 @@ if(NOT LTD_TOOLCHAIN_PREPROCESS_DEFINED)
     add_custom_command(
       OUTPUT ${TARGET_FILE}
       COMMAND ${PREPROCESS} -I${CMAKE_BINARY_DIR}/include
-              -I${LTD_CHIP_ABS_DIR} ${SOURCE_FILE} > ${TARGET_FILE}
+              -I${SINXOS_CHIP_ABS_DIR} ${SOURCE_FILE} > ${TARGET_FILE}
       DEPENDS ${SOURCE_FILE} ${DEPENDS})
 
   endfunction()
 endif()
 
 # ~~~
-# ltd_find_toolchain_lib
+# sinxos_find_toolchain_lib
 #
 # Description:
 #   this is general function for finding toolchain libraries.
 #
 # Prototype:
-#  ltd_find_toolchain_lib(${single_toolchain_lib})
+#  sinxos_find_toolchain_lib(${single_toolchain_lib})
 # ~~~
 
-if(NOT LTD_FIND_TOOLCHAIN_LIB_DEFINED)
-  function(ltd_find_toolchain_lib)
+if(NOT SINXOS_FIND_TOOLCHAIN_LIB_DEFINED)
+  function(sinxos_find_toolchain_lib)
     if(NOT ARGN)
       execute_process(
-        COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${LTD_EXTRA_FLAGS}
+        COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${SINXOS_EXTRA_FLAGS}
                 --print-libgcc-file-name
         OUTPUT_STRIP_TRAILING_WHITESPACE
         OUTPUT_VARIABLE extra_lib_path)
     else()
       execute_process(
-        COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${LTD_EXTRA_FLAGS}
+        COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${SINXOS_EXTRA_FLAGS}
                 --print-file-name=${ARGN}
         OUTPUT_STRIP_TRAILING_WHITESPACE
         OUTPUT_VARIABLE extra_lib_path)
     endif()
-    ltd_add_extra_library(${extra_lib_path})
+    sinxos_add_extra_library(${extra_lib_path})
   endfunction()
 endif()

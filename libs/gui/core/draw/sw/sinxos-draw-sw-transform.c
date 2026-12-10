@@ -22,15 +22,15 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/draw/sw/ltd-draw-sw.h"
+#include "sinxos/gui/core/draw/sw/sinxos-draw-sw.h"
 
 #ifdef CONFIG_USE_SW
 
 #include "sinxos/string.h"
 #include "sinxos/assert.h"
-#include "sinxos/gui/core/misc/ltd-area.h"
-#include "sinxos/gui/core/ltd-gui-refresh.h"
-#include "sinxos/gui/core/misc/ltd-color.h"
+#include "sinxos/gui/core/misc/sinxos-area.h"
+#include "sinxos/gui/core/sinxos-gui-refresh.h"
+#include "sinxos/gui/core/misc/sinxos-color.h"
 
 typedef struct {
     int32_t x_in;
@@ -44,7 +44,7 @@ typedef struct {
     int32_t angle;
     int32_t pivot_x_256;
     int32_t pivot_y_256;
-    ltd_point_t pivot;
+    sinxos_point_t pivot;
 } point_transform_dsc_t;
 
 /**********************
@@ -89,9 +89,9 @@ static void transform_a8(const uint8_t * src, int32_t src_w, int32_t src_h, int3
  *   GLOBAL FUNCTIONS
  **********************/
 
-void ltd_draw_sw_transform(ltd_draw_unit_t * draw_unit, const ltd_area_t * dest_area, const void * src_buf,
+void sinxos_draw_sw_transform(sinxos_draw_unit_t * draw_unit, const sinxos_area_t * dest_area, const void * src_buf,
                           int32_t src_w, int32_t src_h, int32_t src_stride,
-                          const ltd_draw_image_dsc_t * draw_dsc, const ltd_draw_image_sup_t * sup, ltd_color_format_t src_cf, void * dest_buf)
+                          const sinxos_draw_image_dsc_t * draw_dsc, const sinxos_draw_image_sup_t * sup, sinxos_color_format_t src_cf, void * dest_buf)
 {
     point_transform_dsc_t tr_dsc;
     tr_dsc.angle = -draw_dsc->rotation;
@@ -116,23 +116,23 @@ void ltd_draw_sw_transform(ltd_draw_unit_t * draw_unit, const ltd_area_t * dest_
     tr_dsc.pivot_x_256 = tr_dsc.pivot.x * 256;
     tr_dsc.pivot_y_256 = tr_dsc.pivot.y * 256;
 
-    int32_t dest_w = ltd_area_get_width(dest_area);
-    int32_t dest_h = ltd_area_get_height(dest_area);
+    int32_t dest_w = sinxos_area_get_width(dest_area);
+    int32_t dest_h = sinxos_area_get_height(dest_area);
 
     int32_t dest_stride_a8 = dest_w;
     int32_t dest_stride;
-    if(src_cf == LTD_COLOR_FORMAT_RGB888) {
-        dest_stride = dest_w * ltd_color_format_get_size(LTD_COLOR_FORMAT_ARGB8888);
+    if(src_cf == SINXOS_COLOR_FORMAT_RGB888) {
+        dest_stride = dest_w * sinxos_color_format_get_size(SINXOS_COLOR_FORMAT_ARGB8888);
     }
-    else if(src_cf == LTD_COLOR_FORMAT_RGB565A8) {
+    else if(src_cf == SINXOS_COLOR_FORMAT_RGB565A8) {
         dest_stride = dest_w * 2;
     }
     else {
-        dest_stride = dest_w * ltd_color_format_get_size(src_cf);
+        dest_stride = dest_w * sinxos_color_format_get_size(src_cf);
     }
 
     uint8_t * alpha_buf;
-    if(src_cf == LTD_COLOR_FORMAT_RGB565 || src_cf == LTD_COLOR_FORMAT_RGB565A8) {
+    if(src_cf == SINXOS_COLOR_FORMAT_RGB565 || src_cf == SINXOS_COLOR_FORMAT_RGB565A8) {
         alpha_buf = dest_buf;
         alpha_buf += dest_stride * dest_h;
     }
@@ -162,7 +162,7 @@ void ltd_draw_sw_transform(ltd_draw_unit_t * draw_unit, const ltd_area_t * dest_
         int32_t x_max = (((src_w - 1 - draw_dsc->pivot.x) * draw_dsc->scale_x) >> 8) + draw_dsc->pivot.x;
         int32_t y_max = (((src_h - 1 - draw_dsc->pivot.y) * draw_dsc->scale_y) >> 8) + draw_dsc->pivot.y;
 
-        ltd_area_t dest_area_limited;
+        sinxos_area_t dest_area_limited;
         dest_area_limited.x1 = dest_area->x1 > x_max ? x_max : dest_area->x1;
         dest_area_limited.x2 = dest_area->x2 > x_max ? x_max : dest_area->x2;
         dest_area_limited.y1 = dest_area->y1 > y_max ? y_max : dest_area->y1;
@@ -211,26 +211,26 @@ void ltd_draw_sw_transform(ltd_draw_unit_t * draw_unit, const ltd_area_t * dest_
         }
 
         switch(src_cf) {
-            case LTD_COLOR_FORMAT_XRGB8888:
+            case SINXOS_COLOR_FORMAT_XRGB8888:
                 transform_rgb888(src_buf, src_w, src_h, src_stride, xs_ups, ys_ups, xs_step_256, ys_step_256, dest_w, dest_buf, aa,
                                  4);
                 break;
-            case LTD_COLOR_FORMAT_RGB888:
+            case SINXOS_COLOR_FORMAT_RGB888:
                 transform_rgb888(src_buf, src_w, src_h, src_stride, xs_ups, ys_ups, xs_step_256, ys_step_256, dest_w, dest_buf, aa,
                                  3);
                 break;
-            case LTD_COLOR_FORMAT_A8:
+            case SINXOS_COLOR_FORMAT_A8:
                 transform_a8(src_buf, src_w, src_h, src_stride, xs_ups, ys_ups, xs_step_256, ys_step_256, dest_w, dest_buf, aa);
                 break;
-            case LTD_COLOR_FORMAT_ARGB8888:
+            case SINXOS_COLOR_FORMAT_ARGB8888:
                 transform_argb8888(src_buf, src_w, src_h, src_stride, xs_ups, ys_ups, xs_step_256, ys_step_256, dest_w, dest_buf,
                                    aa);
                 break;
-            case LTD_COLOR_FORMAT_RGB565:
+            case SINXOS_COLOR_FORMAT_RGB565:
                 transform_rgb565a8(src_buf, src_w, src_h, src_stride, xs_ups, ys_ups, xs_step_256, ys_step_256, dest_w, dest_buf,
                                    alpha_buf, false, aa);
                 break;
-            case LTD_COLOR_FORMAT_RGB565A8:
+            case SINXOS_COLOR_FORMAT_RGB565A8:
                 transform_rgb565a8(src_buf, src_w, src_h, src_stride, xs_ups, ys_ups, xs_step_256, ys_step_256, dest_w,
                                    (uint16_t *)dest_buf,
                                    alpha_buf, true, aa);
@@ -254,7 +254,7 @@ static void transform_rgb888(const uint8_t * src, int32_t src_w, int32_t src_h, 
 {
     int32_t xs_ups_start = xs_ups;
     int32_t ys_ups_start = ys_ups;
-    ltd_color32_t * dest_c32 = (ltd_color32_t *) dest_buf;
+    sinxos_color32_t * dest_c32 = (sinxos_color32_t *) dest_buf;
 
     int32_t x;
     for(x = 0; x < x_end; x++) {
@@ -307,32 +307,32 @@ static void transform_rgb888(const uint8_t * src, int32_t src_w, int32_t src_h, 
            ys_int + y_next >= 0 &&
            ys_int + y_next <= src_h - 1) {
             const uint8_t * px_hor_u8 = src_u8 + (int32_t)(x_next * px_size);
-            ltd_color32_t px_hor;
+            sinxos_color32_t px_hor;
             px_hor.red = px_hor_u8[2];
             px_hor.green = px_hor_u8[1];
             px_hor.blue = px_hor_u8[0];
             px_hor.alpha = 0xff;
 
             const uint8_t * px_ver_u8 = src_u8 + (int32_t)(y_next * src_stride);
-            ltd_color32_t px_ver;
+            sinxos_color32_t px_ver;
             px_ver.red = px_ver_u8[2];
             px_ver.green = px_ver_u8[1];
             px_ver.blue = px_ver_u8[0];
             px_ver.alpha = 0xff;
 
-            if(!ltd_color32_eq(dest_c32[x], px_ver)) {
+            if(!sinxos_color32_eq(dest_c32[x], px_ver)) {
                 px_ver.alpha = ys_fract;
-                dest_c32[x] = ltd_color_mix32(px_ver, dest_c32[x]);
+                dest_c32[x] = sinxos_color_mix32(px_ver, dest_c32[x]);
             }
 
-            if(!ltd_color32_eq(dest_c32[x], px_hor)) {
+            if(!sinxos_color32_eq(dest_c32[x], px_hor)) {
                 px_hor.alpha = xs_fract;
-                dest_c32[x] = ltd_color_mix32(px_hor, dest_c32[x]);
+                dest_c32[x] = sinxos_color_mix32(px_hor, dest_c32[x]);
             }
         }
         /*Partially out of the image*/
         else {
-            ltd_opa_t a = 0xff;
+            sinxos_opa_t a = 0xff;
 
             if((xs_int == 0 && x_next < 0) || (xs_int == src_w - 1 && x_next > 0))  {
                 dest_c32[x].alpha = (a * (0xFF - xs_fract)) >> 8;
@@ -351,7 +351,7 @@ static void transform_argb8888(const uint8_t * src, int32_t src_w, int32_t src_h
     //    memset(dest_buf, 0, x_end * 4);
     int32_t xs_ups_start = xs_ups;
     int32_t ys_ups_start = ys_ups;
-    ltd_color32_t * dest_c32 = (ltd_color32_t *) dest_buf;
+    sinxos_color32_t * dest_c32 = (sinxos_color32_t *) dest_buf;
 
     int32_t x;
     for(x = 0; x < x_end; x++) {
@@ -391,10 +391,10 @@ static void transform_argb8888(const uint8_t * src, int32_t src_w, int32_t src_h
             ys_fract = ys_fract - 0x80;
         }
 
-        const ltd_color32_t * src_c32 = (const ltd_color32_t *)src;
+        const sinxos_color32_t * src_c32 = (const sinxos_color32_t *)src;
         src_c32 += (ys_int * src_stride) + xs_int;
 
-        src_c32 = (const ltd_color32_t *)(src + ys_int * src_stride + xs_int * 4);
+        src_c32 = (const sinxos_color32_t *)(src + ys_int * src_stride + xs_int * 4);
 
         dest_c32[x] = src_c32[0];
 
@@ -404,25 +404,25 @@ static void transform_argb8888(const uint8_t * src, int32_t src_w, int32_t src_h
            ys_int + y_next >= 0 &&
            ys_int + y_next <= src_h - 1) {
 
-            ltd_color32_t px_hor = src_c32[x_next];
-            ltd_color32_t px_ver = *(const ltd_color32_t *)((uint8_t *)src_c32 + y_next * src_stride);
+            sinxos_color32_t px_hor = src_c32[x_next];
+            sinxos_color32_t px_ver = *(const sinxos_color32_t *)((uint8_t *)src_c32 + y_next * src_stride);
 
             if(px_ver.alpha == 0) {
                 dest_c32[x].alpha = (dest_c32[x].alpha * (0xFF - ys_fract)) >> 8;
             }
-            else if(!ltd_color32_eq(dest_c32[x], px_ver)) {
+            else if(!sinxos_color32_eq(dest_c32[x], px_ver)) {
                 dest_c32[x].alpha = ((px_ver.alpha * ys_fract) + (dest_c32[x].alpha * (0xFF - ys_fract))) >> 8;
                 px_ver.alpha = ys_fract;
-                dest_c32[x] = ltd_color_mix32(px_ver, dest_c32[x]);
+                dest_c32[x] = sinxos_color_mix32(px_ver, dest_c32[x]);
             }
 
             if(px_hor.alpha == 0) {
                 dest_c32[x].alpha = (dest_c32[x].alpha * (0xFF - xs_fract)) >> 8;
             }
-            else if(!ltd_color32_eq(dest_c32[x], px_hor)) {
+            else if(!sinxos_color32_eq(dest_c32[x], px_hor)) {
                 dest_c32[x].alpha = ((px_hor.alpha * xs_fract) + (dest_c32[x].alpha * (0xFF - xs_fract))) >> 8;
                 px_hor.alpha = xs_fract;
-                dest_c32[x] = ltd_color_mix32(px_hor, dest_c32[x]);
+                dest_c32[x] = sinxos_color_mix32(px_hor, dest_c32[x]);
             }
         }
         /*Partially out of the image*/
@@ -444,7 +444,7 @@ static void transform_rgb565a8(const uint8_t * src, int32_t src_w, int32_t src_h
     int32_t xs_ups_start = xs_ups;
     int32_t ys_ups_start = ys_ups;
 
-    const ltd_opa_t * src_alpha = src + src_stride * src_h;
+    const sinxos_opa_t * src_alpha = src + src_stride * src_h;
 
     /*Must be signed type, because we would use negative array index calculated from stride*/
     int32_t alpha_stride = src_stride / 2; /*alpha map stride is always half of RGB map stride*/
@@ -500,12 +500,12 @@ static void transform_rgb565a8(const uint8_t * src, int32_t src_w, int32_t src_h
             uint16_t px_ver = *(const uint16_t *)((uint8_t *)src_tmp_u16 + (y_next * src_stride));
 
             if(src_has_a8) {
-                const ltd_opa_t * src_alpha_tmp = src_alpha;
+                const sinxos_opa_t * src_alpha_tmp = src_alpha;
                 src_alpha_tmp += (ys_int * alpha_stride) + xs_int;
                 abuf[x] = src_alpha_tmp[0];
 
-                ltd_opa_t a_hor = src_alpha_tmp[x_next];
-                ltd_opa_t a_ver = src_alpha_tmp[y_next * alpha_stride];
+                sinxos_opa_t a_hor = src_alpha_tmp[x_next];
+                sinxos_opa_t a_ver = src_alpha_tmp[y_next * alpha_stride];
 
                 if(a_ver != abuf[x]) a_ver = ((a_ver * ys_fract) + (abuf[x] * (0x100 - ys_fract))) >> 8;
                 if(a_hor != abuf[x]) a_hor = ((a_hor * xs_fract) + (abuf[x] * (0x100 - xs_fract))) >> 8;
@@ -518,16 +518,16 @@ static void transform_rgb565a8(const uint8_t * src, int32_t src_w, int32_t src_h
             }
 
             if(cbuf[x] != px_ver || cbuf[x] != px_hor) {
-                uint16_t v = ltd_color_16_16_mix(px_ver, cbuf[x], ys_fract);
-                uint16_t h = ltd_color_16_16_mix(px_hor, cbuf[x], xs_fract);
-                cbuf[x] = ltd_color_16_16_mix(h, v, LTD_OPA_50);
+                uint16_t v = sinxos_color_16_16_mix(px_ver, cbuf[x], ys_fract);
+                uint16_t h = sinxos_color_16_16_mix(px_hor, cbuf[x], xs_fract);
+                cbuf[x] = sinxos_color_16_16_mix(h, v, SINXOS_OPA_50);
             }
         }
         /*Partially out of the image*/
         else {
-            ltd_opa_t a;
+            sinxos_opa_t a;
             if(src_has_a8) {
-                const ltd_opa_t * src_alpha_tmp = src_alpha;
+                const sinxos_opa_t * src_alpha_tmp = src_alpha;
                 src_alpha_tmp += (ys_int * alpha_stride) + xs_int;
                 a = src_alpha_tmp[0];
             }
@@ -600,8 +600,8 @@ static void transform_a8(const uint8_t * src, int32_t src_w, int32_t src_h, int3
            ys_int + y_next >= 0 &&
            ys_int + y_next <= src_h - 1) {
 
-            ltd_opa_t a_ver = src_tmp[x_next];
-            ltd_opa_t a_hor = src_tmp[y_next * src_stride];
+            sinxos_opa_t a_ver = src_tmp[x_next];
+            sinxos_opa_t a_hor = src_tmp[y_next * src_stride];
 
             if(a_ver != abuf[x]) a_ver = ((a_ver * ys_fract) + (abuf[x] * (0x100 - ys_fract))) >> 8;
             if(a_hor != abuf[x]) a_hor = ((a_hor * xs_fract) + (abuf[x] * (0x100 - xs_fract))) >> 8;
@@ -622,7 +622,7 @@ static void transform_a8(const uint8_t * src, int32_t src_w, int32_t src_h, int3
 static void transform_point_upscaled(point_transform_dsc_t * t, int32_t xin, int32_t yin, int32_t * xout,
                                      int32_t * yout)
 {
-    if(t->angle == 0 && t->scale_x == LTD_SCALE_NONE && t->scale_y == LTD_SCALE_NONE) {
+    if(t->angle == 0 && t->scale_x == SINXOS_SCALE_NONE && t->scale_y == SINXOS_SCALE_NONE) {
         *xout = xin * 256;
         *yout = yin * 256;
         return;
@@ -635,7 +635,7 @@ static void transform_point_upscaled(point_transform_dsc_t * t, int32_t xin, int
         *xout = ((int32_t)(xin * t->scale_x)) + (t->pivot_x_256);
         *yout = ((int32_t)(yin * t->scale_y)) + (t->pivot_y_256);
     }
-    else if(t->scale_x == LTD_SCALE_NONE && t->scale_y == LTD_SCALE_NONE) {
+    else if(t->scale_x == SINXOS_SCALE_NONE && t->scale_y == SINXOS_SCALE_NONE) {
         *xout = ((t->cosma * xin - t->sinma * yin) >> 2) + (t->pivot_x_256);
         *yout = ((t->sinma * xin + t->cosma * yin) >> 2) + (t->pivot_y_256);
     }

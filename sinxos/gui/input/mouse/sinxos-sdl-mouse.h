@@ -27,13 +27,13 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/input/screen/ltd-sdl-screen.h"
-#include "sinxos/gui/input/ltd-indev.h"
+#include "sinxos/gui/input/screen/sinxos-sdl-screen.h"
+#include "sinxos/gui/input/sinxos-indev.h"
 
 
-ltd_indev_t * ltd_sdl_mouse_create(void);
+sinxos_indev_t * sinxos_sdl_mouse_create(void);
 
-ltd_indev_t * ltd_sdl_mousewheel_create(void);
+sinxos_indev_t * sinxos_sdl_mousewheel_create(void);
 
 
 #ifdef __cplusplus

@@ -1,7 +1,7 @@
 /*
  * This file is part of FFmpeg.
  *
- * Copyright (c) 2006 Industrial Light & Magic, a division of Lucas Digital Ltd. LLC
+ * Copyright (c) 2006 Industrial Light & Magic, a division of Lucas Digital SinxOS. LLC
  *
  * FFmpeg is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public

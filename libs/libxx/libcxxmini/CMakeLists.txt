@@ -22,7 +22,7 @@
 
 if(CONFIG_LIBCXXMINI)
 
-  ltd_add_library(cxxmini)
+  sinxos_add_library(cxxmini)
 
   if(NOT CONFIG_XTENSA_TOOLCHAIN_XCC)
     add_compile_options(-Wno-missing-exception-spec)

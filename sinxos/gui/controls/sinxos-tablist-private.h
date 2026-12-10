@@ -21,26 +21,26 @@
 
 #pragma once
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 /**
  * Set the width or height of the tab bar
  * @param size      size of the tab bar in pixels or percentage.
  *                  will be used as width or height based on the position of the tab bar)
  */
-void ltd_tablist_set_tab_bar_size(ltd_obj_t * obj, int32_t size);
+void sinxos_tablist_set_tab_bar_size(sinxos_obj_t * obj, int32_t size);
 
 /**
  * Get the widget where the container of each tab is created
  * @param obj       pointer to a tabview widget
  * @return          the main container widget
  */
-ltd_obj_t * ltd_tablist_get_content(ltd_obj_t * obj);
+sinxos_obj_t * sinxos_tablist_get_content(sinxos_obj_t * obj);
 
 /**
  * Get the tab bar where the buttons are created
  * @param obj       pointer to a tabview widget
  * @return          the tabbar
  */
-ltd_obj_t * ltd_tablist_get_tab_bar(ltd_obj_t * obj);
+sinxos_obj_t * sinxos_tablist_get_tab_bar(sinxos_obj_t * obj);

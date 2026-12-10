@@ -30,27 +30,27 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 
 typedef enum {
-    LTD_GRIDNAV_CTRL_NONE = 0x0,
+    SINXOS_GRIDNAV_CTRL_NONE = 0x0,
 
     /**
      * If there is no next/previous object in a direction,
      * the focus goes to the object in the next/previous row (on left/right keys)
      * or first/last row (on up/down keys)
      */
-    LTD_GRIDNAV_CTRL_ROLLOVER = 0x1,
+    SINXOS_GRIDNAV_CTRL_ROLLOVER = 0x1,
 
     /**
      * If an arrow is pressed and the focused object can be scrolled in that direction
      * then it will be scrolled instead of going to the next/previous object.
      * If there is no more room for scrolling the next/previous object will be focused normally */
-    LTD_GRIDNAV_CTRL_SCROLL_FIRST = 0x2,
+    SINXOS_GRIDNAV_CTRL_SCROLL_FIRST = 0x2,
 
-} ltd_gridnav_ctrl_t;
+} sinxos_gridnav_ctrl_t;
 
 /**********************
  * GLOBAL PROTOTYPES
@@ -63,23 +63,23 @@ typedef enum {
  * The keys other than arrows and press/release related events
  * are forwarded to the focused child.
  * @param obj       pointer to an object on which navigation should be applied.
- * @param ctrl      control flags from `ltd_gridnav_ctrl_t`.
+ * @param ctrl      control flags from `sinxos_gridnav_ctrl_t`.
  */
-void ltd_gridnav_add(ltd_obj_t * obj, ltd_gridnav_ctrl_t ctrl);
+void sinxos_gridnav_add(sinxos_obj_t * obj, sinxos_gridnav_ctrl_t ctrl);
 
 /**
  * Remove the grid navigation support from an object
  * @param obj       pointer to an object
  */
-void ltd_gridnav_remove(ltd_obj_t * obj);
+void sinxos_gridnav_remove(sinxos_obj_t * obj);
 
 /**
  * Manually focus an object on gridnav container
  * @param cont      pointer to a gridnav container
  * @param to_focus  pointer to an object to focus
- * @param anim_en   LTD_ANIM_ON/OFF
+ * @param anim_en   SINXOS_ANIM_ON/OFF
  */
-void ltd_gridnav_set_focused(ltd_obj_t * cont, ltd_obj_t * to_focus, ltd_anim_enable_t anim_en);
+void sinxos_gridnav_set_focused(sinxos_obj_t * cont, sinxos_obj_t * to_focus, sinxos_anim_enable_t anim_en);
 
 
 #ifdef __cplusplus

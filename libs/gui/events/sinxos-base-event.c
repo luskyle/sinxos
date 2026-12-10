@@ -19,10 +19,10 @@
 *
 *************************************************************************************/
 
-#include "sinxos/gui/events/ltd-base-event.h"
+#include "sinxos/gui/events/sinxos-base-event.h"
 #include "sinxos/libs/signal.h"
 
-bool ltd_base_event_send(pid_t pid, ltd_base_event* e)
+bool sinxos_base_event_send(pid_t pid, sinxos_base_event* e)
 {
     struct sigevent se;
     memset(&se, 0, sizeof(struct sigevent));

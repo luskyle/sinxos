@@ -29,58 +29,58 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/core/misc/ltd-gui-types.h"
+#include "sinxos/gui/core/misc/sinxos-gui-types.h"
 #include "stdbool.h"
 #include "sinxos/assert.h"
 
 
 typedef enum {
-    LTD_RB_COLOR_RED,
-    LTD_RB_COLOR_BLACK
-} ltd_rb_color_t;
+    SINXOS_RB_COLOR_RED,
+    SINXOS_RB_COLOR_BLACK
+} sinxos_rb_color_t;
 
-typedef struct ltd_rb_node_t {
-    struct ltd_rb_node_t * parent;
-    struct ltd_rb_node_t * left;
-    struct ltd_rb_node_t * right;
-    ltd_rb_color_t color;
+typedef struct sinxos_rb_node_t {
+    struct sinxos_rb_node_t * parent;
+    struct sinxos_rb_node_t * left;
+    struct sinxos_rb_node_t * right;
+    sinxos_rb_color_t color;
     void * data;
-} ltd_rb_node_t;
+} sinxos_rb_node_t;
 
-typedef int8_t ltd_rb_compare_res_t;
+typedef int8_t sinxos_rb_compare_res_t;
 
-typedef ltd_rb_compare_res_t (*ltd_rb_compare_t)(const void * a, const void * b);
+typedef sinxos_rb_compare_res_t (*sinxos_rb_compare_t)(const void * a, const void * b);
 
 typedef struct {
-    ltd_rb_node_t * root;
-    ltd_rb_compare_t compare;
+    sinxos_rb_node_t * root;
+    sinxos_rb_compare_t compare;
     size_t size;
-} ltd_rb_t;
+} sinxos_rb_t;
 
 
-bool ltd_rb_init(ltd_rb_t* tree, ltd_rb_compare_t compare, size_t node_size);
+bool sinxos_rb_init(sinxos_rb_t* tree, sinxos_rb_compare_t compare, size_t node_size);
 
-ltd_rb_node_t* ltd_rb_insert(ltd_rb_t* tree, void* key);
+sinxos_rb_node_t* sinxos_rb_insert(sinxos_rb_t* tree, void* key);
 
-ltd_rb_node_t* ltd_rb_find(ltd_rb_t* tree, const void* key);
+sinxos_rb_node_t* sinxos_rb_find(sinxos_rb_t* tree, const void* key);
 
-void* ltd_rb_remove_node(ltd_rb_t* tree, ltd_rb_node_t* node);
+void* sinxos_rb_remove_node(sinxos_rb_t* tree, sinxos_rb_node_t* node);
 
-void* ltd_rb_remove(ltd_rb_t* tree, const void * key);
+void* sinxos_rb_remove(sinxos_rb_t* tree, const void * key);
 
-bool ltd_rb_drop_node(ltd_rb_t* tree, ltd_rb_node_t* node);
+bool sinxos_rb_drop_node(sinxos_rb_t* tree, sinxos_rb_node_t* node);
 
-bool ltd_rb_drop(ltd_rb_t* tree, const void* key);
+bool sinxos_rb_drop(sinxos_rb_t* tree, const void* key);
 
-ltd_rb_node_t* ltd_rb_minimum(ltd_rb_t* node);
+sinxos_rb_node_t* sinxos_rb_minimum(sinxos_rb_t* node);
 
-ltd_rb_node_t* ltd_rb_maximum(ltd_rb_t* node);
+sinxos_rb_node_t* sinxos_rb_maximum(sinxos_rb_t* node);
 
-ltd_rb_node_t* ltd_rb_minimum_from(ltd_rb_node_t* node);
+sinxos_rb_node_t* sinxos_rb_minimum_from(sinxos_rb_node_t* node);
 
-ltd_rb_node_t* ltd_rb_maximum_from(ltd_rb_node_t* node);
+sinxos_rb_node_t* sinxos_rb_maximum_from(sinxos_rb_node_t* node);
 
-void ltd_rb_destroy(ltd_rb_t * tree);
+void sinxos_rb_destroy(sinxos_rb_t * tree);
 
 
 #ifdef __cplusplus

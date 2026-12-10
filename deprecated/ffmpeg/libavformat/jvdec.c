@@ -52,7 +52,7 @@ typedef struct JVDemuxContext {
     int64_t pts;
 } JVDemuxContext;
 
-#define MAGIC " Compression by John M Phillips Copyright (C) 1995 The Bitmap Brothers Ltd."
+#define MAGIC " Compression by John M Phillips Copyright (C) 1995 The Bitmap Brothers SinxOS."
 
 static int read_probe(const AVProbeData *pd)
 {

@@ -75,7 +75,7 @@ static SDL_bool HIDAPI_DriverGameCube_IsEnabled(void)
 static SDL_bool HIDAPI_DriverGameCube_IsSupportedDevice(SDL_HIDAPI_Device *device, const char *name, SDL_GameControllerType type, Uint16 vendor_id, Uint16 product_id, Uint16 version, int interface_number, int interface_class, int interface_subclass, int interface_protocol)
 {
     if (vendor_id == USB_VENDOR_NINTENDO && product_id == USB_PRODUCT_NINTENDO_GAMECUBE_ADAPTER) {
-        /* Nintendo Co., Ltd.  Wii U GameCube Controller Adapter */
+        /* Nintendo Co., SinxOS.  Wii U GameCube Controller Adapter */
         return SDL_TRUE;
     }
     if (vendor_id == USB_VENDOR_DRAGONRISE &&

@@ -22,70 +22,70 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/misc/ltd-color.h"
-#include "sinxos/log/ltd-log.h"
+#include "sinxos/gui/core/misc/sinxos-color.h"
+#include "sinxos/log/sinxos-log.h"
 
 
-static ltd_color_t ltd_color_filter_shade_cb(const ltd_color_filter_dsc_t * dsc, ltd_color_t c, ltd_opa_t opa);
+static sinxos_color_t sinxos_color_filter_shade_cb(const sinxos_color_filter_dsc_t * dsc, sinxos_color_t c, sinxos_opa_t opa);
 
 
-const ltd_color_filter_dsc_t ltd_color_filter_shade = {.filter_cb = ltd_color_filter_shade_cb};
+const sinxos_color_filter_dsc_t sinxos_color_filter_shade = {.filter_cb = sinxos_color_filter_shade_cb};
 
 
-uint8_t ltd_color_format_get_bpp(ltd_color_format_t cf)
+uint8_t sinxos_color_format_get_bpp(sinxos_color_format_t cf)
 {
     switch(cf) {
-        case LTD_COLOR_FORMAT_I1:
-        case LTD_COLOR_FORMAT_A1:
+        case SINXOS_COLOR_FORMAT_I1:
+        case SINXOS_COLOR_FORMAT_A1:
             return 1;
-        case LTD_COLOR_FORMAT_I2:
-        case LTD_COLOR_FORMAT_A2:
+        case SINXOS_COLOR_FORMAT_I2:
+        case SINXOS_COLOR_FORMAT_A2:
             return 2;
-        case LTD_COLOR_FORMAT_I4:
-        case LTD_COLOR_FORMAT_A4:
+        case SINXOS_COLOR_FORMAT_I4:
+        case SINXOS_COLOR_FORMAT_A4:
             return 4;
-        case LTD_COLOR_FORMAT_L8:
-        case LTD_COLOR_FORMAT_A8:
-        case LTD_COLOR_FORMAT_I8:
+        case SINXOS_COLOR_FORMAT_L8:
+        case SINXOS_COLOR_FORMAT_A8:
+        case SINXOS_COLOR_FORMAT_I8:
             return 8;
-        case LTD_COLOR_FORMAT_RGB565:
+        case SINXOS_COLOR_FORMAT_RGB565:
             return 16;
 
-        case LTD_COLOR_FORMAT_RGB565A8:
-        case LTD_COLOR_FORMAT_RGB888:
+        case SINXOS_COLOR_FORMAT_RGB565A8:
+        case SINXOS_COLOR_FORMAT_RGB888:
             return 24;
-        case LTD_COLOR_FORMAT_ARGB8888:
-        case LTD_COLOR_FORMAT_XRGB8888:
+        case SINXOS_COLOR_FORMAT_ARGB8888:
+        case SINXOS_COLOR_FORMAT_XRGB8888:
             return 32;
 
-        case LTD_COLOR_FORMAT_UNKNOWN:
+        case SINXOS_COLOR_FORMAT_UNKNOWN:
         default:
             return 0;
     }
 }
 
-bool ltd_color_format_has_alpha(ltd_color_format_t cf)
+bool sinxos_color_format_has_alpha(sinxos_color_format_t cf)
 {
     switch(cf) {
-        case LTD_COLOR_FORMAT_A1:
-        case LTD_COLOR_FORMAT_A2:
-        case LTD_COLOR_FORMAT_A4:
-        case LTD_COLOR_FORMAT_A8:
-        case LTD_COLOR_FORMAT_I1:
-        case LTD_COLOR_FORMAT_I2:
-        case LTD_COLOR_FORMAT_I4:
-        case LTD_COLOR_FORMAT_I8:
-        case LTD_COLOR_FORMAT_RGB565A8:
-        case LTD_COLOR_FORMAT_ARGB8888:
+        case SINXOS_COLOR_FORMAT_A1:
+        case SINXOS_COLOR_FORMAT_A2:
+        case SINXOS_COLOR_FORMAT_A4:
+        case SINXOS_COLOR_FORMAT_A8:
+        case SINXOS_COLOR_FORMAT_I1:
+        case SINXOS_COLOR_FORMAT_I2:
+        case SINXOS_COLOR_FORMAT_I4:
+        case SINXOS_COLOR_FORMAT_I8:
+        case SINXOS_COLOR_FORMAT_RGB565A8:
+        case SINXOS_COLOR_FORMAT_ARGB8888:
             return true;
         default:
             return false;
     }
 }
 
-ltd_color32_t ltd_color_to_32(ltd_color_t color, ltd_opa_t opa)
+sinxos_color32_t sinxos_color_to_32(sinxos_color_t color, sinxos_opa_t opa)
 {
-    ltd_color32_t c32;
+    sinxos_color32_t c32;
     c32.red = color.red;
     c32.green = color.green;
     c32.blue = color.blue;
@@ -93,28 +93,28 @@ ltd_color32_t ltd_color_to_32(ltd_color_t color, ltd_opa_t opa)
     return c32;
 }
 
-uint16_t ltd_color_to_u16(ltd_color_t color)
+uint16_t sinxos_color_to_u16(sinxos_color_t color)
 {
     return ((color.red & 0xF8) << 8) + ((color.green & 0xFC) << 3) + ((color.blue & 0xF8) >> 3);
 }
 
-uint32_t ltd_color_to_u32(ltd_color_t color)
+uint32_t sinxos_color_to_u32(sinxos_color_t color)
 {
     return (uint32_t)((uint32_t)0xff << 24) + (color.red << 16) + (color.green << 8) + (color.blue);
 }
 
-ltd_color_t ltd_color_lighten(ltd_color_t c, ltd_opa_t lvl)
+sinxos_color_t sinxos_color_lighten(sinxos_color_t c, sinxos_opa_t lvl)
 {
 
-    return ltd_color_mix(ltd_color_white(), c, lvl);
+    return sinxos_color_mix(sinxos_color_white(), c, lvl);
 }
 
-ltd_color_t ltd_color_darken(ltd_color_t c, ltd_opa_t lvl)
+sinxos_color_t sinxos_color_darken(sinxos_color_t c, sinxos_opa_t lvl)
 {
-    return ltd_color_mix(ltd_color_black(), c, lvl);
+    return sinxos_color_mix(sinxos_color_black(), c, lvl);
 }
 
-ltd_color_t ltd_color_hsv_to_rgb(uint16_t h, uint8_t s, uint8_t v)
+sinxos_color_t sinxos_color_hsv_to_rgb(uint16_t h, uint8_t s, uint8_t v)
 {
     h = (uint32_t)((uint32_t)h * 255) / 360;
     s = (uint16_t)((uint16_t)s * 255) / 100;
@@ -125,7 +125,7 @@ ltd_color_t ltd_color_hsv_to_rgb(uint16_t h, uint8_t s, uint8_t v)
     uint8_t region, remainder, p, q, t;
 
     if(s == 0) {
-        return ltd_color_make(v, v, v);
+        return sinxos_color_make(v, v, v);
     }
 
     region    = h / 43;
@@ -168,11 +168,11 @@ ltd_color_t ltd_color_hsv_to_rgb(uint16_t h, uint8_t s, uint8_t v)
             break;
     }
 
-    ltd_color_t result = ltd_color_make(r, g, b);
+    sinxos_color_t result = sinxos_color_make(r, g, b);
     return result;
 }
 
-ltd_color_hsv_t ltd_color_rgb_to_hsv(uint8_t r8, uint8_t g8, uint8_t b8)
+sinxos_color_hsv_t sinxos_color_rgb_to_hsv(uint8_t r8, uint8_t g8, uint8_t b8)
 {
     uint16_t r = ((uint32_t)r8 << 10) / 255;
     uint16_t g = ((uint32_t)g8 << 10) / 255;
@@ -181,7 +181,7 @@ ltd_color_hsv_t ltd_color_rgb_to_hsv(uint8_t r8, uint8_t g8, uint8_t b8)
     uint16_t rgbMin = r < g ? (r < b ? r : b) : (g < b ? g : b);
     uint16_t rgbMax = r > g ? (r > b ? r : b) : (g > b ? g : b);
 
-    ltd_color_hsv_t hsv;
+    sinxos_color_hsv_t hsv;
 
     // https://en.wikipedia.org/wiki/HSL_and_HSV#Lightness
     hsv.v = (100 * rgbMax) >> 10;
@@ -223,9 +223,9 @@ ltd_color_hsv_t ltd_color_rgb_to_hsv(uint8_t r8, uint8_t g8, uint8_t b8)
  * @param color color
  * @return the given color in HSV
  */
-ltd_color_hsv_t ltd_color_to_hsv(ltd_color_t c)
+sinxos_color_hsv_t sinxos_color_to_hsv(sinxos_color_t c)
 {
-    return ltd_color_rgb_to_hsv(c.red, c.green, c.blue);
+    return sinxos_color_rgb_to_hsv(c.red, c.green, c.blue);
 }
 
 /**********************
@@ -237,16 +237,16 @@ ltd_color_hsv_t ltd_color_to_hsv(ltd_color_t c)
  * @param dsc       pointer to a color filter descriptor
  * @param c         the color to modify
  * @param opa       the intensity of the modification
- *                      - LTD_OPA_50:    do nothing
- *                      - < LTD_OPA_50:  darken
- *                      - LTD_OPA_0:     fully black
- *                      - > LTD_OPA_50:  lighten
- *                      - LTD_OPA_100:   fully white
+ *                      - SINXOS_OPA_50:    do nothing
+ *                      - < SINXOS_OPA_50:  darken
+ *                      - SINXOS_OPA_0:     fully black
+ *                      - > SINXOS_OPA_50:  lighten
+ *                      - SINXOS_OPA_100:   fully white
  * @return          the modified color
  */
-static ltd_color_t ltd_color_filter_shade_cb(const ltd_color_filter_dsc_t * dsc, ltd_color_t c, ltd_opa_t opa)
+static sinxos_color_t sinxos_color_filter_shade_cb(const sinxos_color_filter_dsc_t * dsc, sinxos_color_t c, sinxos_opa_t opa)
 {
-    if(opa == LTD_OPA_50) return c;
-    if(opa < LTD_OPA_50) return ltd_color_lighten(c, (LTD_OPA_50 - opa) * 2);
-    else return ltd_color_darken(c, (opa - LTD_OPA_50 * LTD_OPA_50) * 2);
+    if(opa == SINXOS_OPA_50) return c;
+    if(opa < SINXOS_OPA_50) return sinxos_color_lighten(c, (SINXOS_OPA_50 - opa) * 2);
+    else return sinxos_color_darken(c, (opa - SINXOS_OPA_50 * SINXOS_OPA_50) * 2);
 }

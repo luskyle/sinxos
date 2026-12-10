@@ -21,30 +21,30 @@
 
 #pragma once
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
-#include "sinxos/gui/controls/ltd-image.h"
-#include "sinxos/gui/controls/ltd-lottie.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
+#include "sinxos/gui/controls/sinxos-image.h"
+#include "sinxos/gui/controls/sinxos-lottie.h"
 
 /** definition in lottieanimation_capi.c */
 struct Lottie_Animation_S;
-typedef struct _ltd_lottie_t{
-    ltd_image_t img_ext;
+typedef struct _sinxos_lottie_t{
+    sinxos_image_t img_ext;
     struct Lottie_Animation_S * animation;
-    ltd_timer_t * task;
-    ltd_image_dsc_t imgdsc;
+    sinxos_timer_t * task;
+    sinxos_image_dsc_t imgdsc;
     size_t total_frames;
     size_t current_frame;
     size_t framerate;
     uint32_t * allocated_buf;
     size_t allocated_buffer_size;
     size_t scanline_width;
-    ltd_rlottie_ctrl_t play_ctrl;
+    sinxos_rlottie_ctrl_t play_ctrl;
     size_t dest_frame;
-} ltd_lottie_t;
+} sinxos_lottie_t;
 
-extern const ltd_obj_class_t ltd_lottie_class;
+extern const sinxos_obj_class_t sinxos_lottie_class;
 
-ltd_obj_t * ltd_rlottie_create_from_raw(ltd_obj_t * parent, int32_t width, int32_t height, const char* rlottie_desc);
+sinxos_obj_t * sinxos_rlottie_create_from_raw(sinxos_obj_t * parent, int32_t width, int32_t height, const char* rlottie_desc);
 
-void ltd_rlottie_set_current_frame(ltd_obj_t * rlottie, const size_t goto_frame);
+void sinxos_rlottie_set_current_frame(sinxos_obj_t * rlottie, const size_t goto_frame);

@@ -5,37 +5,37 @@
 extern "C" {
 #endif
 
-#ifndef LTD_FORMAT_ATTRIBUTE
+#ifndef SINXOS_FORMAT_ATTRIBUTE
 #  if defined(PYCPARSER) || defined(__CC_ARM)
-#    define LTD_FORMAT_ATTRIBUTE(fmtstr, vararg)
+#    define SINXOS_FORMAT_ATTRIBUTE(fmtstr, vararg)
 #  elif defined(__GNUC__) && ((__GNUC__ == 4 && __GNUC_MINOR__ >= 4) || __GNUC__ > 4)
-#    define LTD_FORMAT_ATTRIBUTE(fmtstr, vararg) __attribute__((format(gnu_printf, fmtstr, vararg)))
+#    define SINXOS_FORMAT_ATTRIBUTE(fmtstr, vararg) __attribute__((format(gnu_printf, fmtstr, vararg)))
 #  elif (defined(__clang__) || defined(__GNUC__) || defined(__GNUG__))
-#    define LTD_FORMAT_ATTRIBUTE(fmtstr, vararg) __attribute__((format(printf, fmtstr, vararg)))
+#    define SINXOS_FORMAT_ATTRIBUTE(fmtstr, vararg) __attribute__((format(printf, fmtstr, vararg)))
 #  else
-#    define LTD_FORMAT_ATTRIBUTE(fmtstr, vararg)
+#    define SINXOS_FORMAT_ATTRIBUTE(fmtstr, vararg)
 #  endif
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
+#include "sinxos/gui/sinxos-gui.h"
 #include "sinxos/stdbool.h"
 
-#define LTD_FS_STDIO_LETTER 'S'
+#define SINXOS_FS_STDIO_LETTER 'S'
 
 /*Can break (wrap) texts on these chars*/
-#define LTD_TXT_BREAK_CHARS " ,.;:-_)]}"
+#define SINXOS_TXT_BREAK_CHARS " ,.;:-_)]}"
 
 /*If a word is at least this long, will break wherever "prettiest"
  *To disable, set to a value <= 0*/
-#define LTD_TXT_LINE_BREAK_LONG_LEN 0
+#define SINXOS_TXT_LINE_BREAK_LONG_LEN 0
 
 /*Minimum number of characters in a long word to put on a line before a break.
- *Depends on LTD_TXT_LINE_BREAK_LONG_LEN.*/
-#define LTD_TXT_LINE_BREAK_LONG_PRE_MIN_LEN 3
+ *Depends on SINXOS_TXT_LINE_BREAK_LONG_LEN.*/
+#define SINXOS_TXT_LINE_BREAK_LONG_PRE_MIN_LEN 3
 
 /*Minimum number of characters in a long word to put on a line after a break.
- *Depends on LTD_TXT_LINE_BREAK_LONG_LEN.*/
-#define LTD_TXT_LINE_BREAK_LONG_POST_MIN_LEN 3
+ *Depends on SINXOS_TXT_LINE_BREAK_LONG_LEN.*/
+#define SINXOS_TXT_LINE_BREAK_LONG_POST_MIN_LEN 3
 
 /*Enable Arabic/Persian processing
  *In these languages characters should be replaced with an other form based on their position in the text*/
@@ -65,13 +65,13 @@ extern "C" {
 /*1: Enable system monitor component*/
 #ifdef CONFIG_USE_SYSMON
     /*Get the idle percentage. E.g. uint32_t my_get_idle(void);*/
-    #define CONFIG_SYSMON_GET_IDLE ltd_timer_get_idle
+    #define CONFIG_SYSMON_GET_IDLE sinxos_timer_get_idle
 
     /*1: Show CPU usage and FPS count
      * Requires `CONFIG_USE_SYSMON = 1`*/
     #define CONFIG_USE_PERF_MONITOR 0
     #ifdef CONFIG_USE_PERF_MONITOR
-        #define CONFIG_USE_PERF_MONITOR_POS LTD_ALIGN_BOTTOM_RIGHT
+        #define CONFIG_USE_PERF_MONITOR_POS SINXOS_ALIGN_BOTTOM_RIGHT
 
         /*0: Displays performance data on the screen, 1: Prints performance data using log.*/
         #define CONFIG_USE_PERF_MONITOR_LOG_MODE 0
@@ -82,7 +82,7 @@ extern "C" {
      * Requires `CONFIG_USE_SYSMON = 1`*/
     #define CONFIG_USE_MEM_MONITOR 0
     #ifdef CONFIG_USE_MEM_MONITOR
-        #define CONFIG_USE_MEM_MONITOR_POS LTD_ALIGN_BOTTOM_LEFT
+        #define CONFIG_USE_MEM_MONITOR_POS SINXOS_ALIGN_BOTTOM_LEFT
     #endif
 
 #endif /*CONFIG_USE_SYSMON*/
@@ -96,16 +96,16 @@ extern "C" {
     #define CONFIG_PROFILER_INCLUDE "core/misc/lv_profiler_builtin.h"
 
     /*Profiler start point function*/
-    #define     LTD_PROFILER_BUILTIN_BEGIN
+    #define     SINXOS_PROFILER_BUILTIN_BEGIN
 
     /*Profiler end point function*/
-    #define       LTD_PROFILER_BUILTIN_END
+    #define       SINXOS_PROFILER_BUILTIN_END
 
     /*Profiler start point function with custom tag*/
-    #define CONFIG_PROFILER_BEGIN_TAG LTD_PROFILER_BUILTIN_BEGIN_TAG
+    #define CONFIG_PROFILER_BEGIN_TAG SINXOS_PROFILER_BUILTIN_BEGIN_TAG
 
     /*Profiler end point function with custom tag*/
-    #define CONFIG_PROFILER_END_TAG   LTD_PROFILER_BUILTIN_END_TAG
+    #define CONFIG_PROFILER_END_TAG   SINXOS_PROFILER_BUILTIN_END_TAG
 #endif
 
 /*Align the stride of all layers and images to this bytes*/
@@ -116,30 +116,30 @@ extern "C" {
 
 /*Export integer constant to binding. This macro is used with constants in the form of LV_<CONST> that
  *should also appear on LVGL binding API such as Micropython.*/
-#define LTD_EXPORT_CONST_INT(int_value) struct _silence_gcc_warning /*The default value just prevents GCC warning*/
+#define SINXOS_EXPORT_CONST_INT(int_value) struct _silence_gcc_warning /*The default value just prevents GCC warning*/
 
 #ifndef __ASSEMBLY__
 #include "sinxos/stdint.h"
 
-LTD_EXPORT_CONST_INT(CONFIG_DPI);
-LTD_EXPORT_CONST_INT(CONFIG_DRAW_BUF_STRIDE_ALIGN);
-LTD_EXPORT_CONST_INT(CONFIG_DRAW_BUF_ALIGN);
+SINXOS_EXPORT_CONST_INT(CONFIG_DPI);
+SINXOS_EXPORT_CONST_INT(CONFIG_DRAW_BUF_STRIDE_ALIGN);
+SINXOS_EXPORT_CONST_INT(CONFIG_DRAW_BUF_ALIGN);
 #endif
 
 
 #ifdef CONFIG_USE_FREETYPE
-    #define CONFIG_FONT_DEFAULT ltd_get_default_font()
+    #define CONFIG_FONT_DEFAULT sinxos_get_default_font()
 #else
     #define CONFIG_FONT_DEFAULT NULL
 #endif
 
-#define LTD_ABS(_x) ((_x) < 0 ? -(_x) : (_x))
+#define SINXOS_ABS(_x) ((_x) < 0 ? -(_x) : (_x))
 
 /******************
  * PUBLIC DEFINES *
  ******************/
 
-typedef enum _ltd_brand_color_level{
+typedef enum _sinxos_brand_color_level{
     GUI_BRAND_COLOR,
     GUI_BRAND_COLOR_LEVEL_1,
     GUI_BRAND_COLOR_LEVEL_2,
@@ -173,7 +173,7 @@ typedef enum _ltd_brand_color_level{
     GUI_TEXT_COLOR_LEVEL_3,
     GUI_TEXT_COLOR_LEVEL_4,
 
-}ltd_brand_color_level;
+}sinxos_brand_color_level;
 
 
 /**
@@ -229,11 +229,11 @@ extern const int COLOR_BOE_WHITE;
  * PUBLIC　METHODS *
  *******************/
 
-void ltd_gui_init(void);
+void sinxos_gui_init(void);
 
-void ltd_gui_deinit(void);
+void sinxos_gui_deinit(void);
 
-bool ltd_is_gui_initialized(void);
+bool sinxos_is_gui_initialized(void);
 
 
 

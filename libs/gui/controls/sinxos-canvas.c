@@ -22,41 +22,41 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/controls/ltd-canvas.h"
-#include "sinxos/gui/core/draw/ltd-draw.h"
-#include "sinxos/gui/core/ltd-gui-refresh.h"
-#include "sinxos/gui/core/ltd-display.h"
-#include "sinxos/gui/core/draw/sw/ltd-draw-sw.h"
-#include "sinxos/gui/core/misc/cache/ltd-cache.h"
+#include "sinxos/gui/controls/sinxos-canvas.h"
+#include "sinxos/gui/core/draw/sinxos-draw.h"
+#include "sinxos/gui/core/sinxos-gui-refresh.h"
+#include "sinxos/gui/core/sinxos-display.h"
+#include "sinxos/gui/core/draw/sw/sinxos-draw-sw.h"
+#include "sinxos/gui/core/misc/cache/sinxos-cache.h"
 #include "sinxos/string.h"
 #include "sinxos/math/math.h"
 #include "sinxos/assert.h"
-#include "sinxos/gui/controls/ltd-image-private.h"
+#include "sinxos/gui/controls/sinxos-image-private.h"
 
 
 #ifdef CONFIG_USE_CANVAS
 
-#define MY_CLASS &ltd_canvas_class
+#define MY_CLASS &sinxos_canvas_class
 
 
-static void ltd_canvas_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
-static void ltd_canvas_destructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
+static void sinxos_canvas_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
+static void sinxos_canvas_destructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
 
 
-const ltd_obj_class_t ltd_canvas_class = {
-    .constructor_cb = ltd_canvas_constructor,
-    .destructor_cb = ltd_canvas_destructor,
-    .instance_size = sizeof(ltd_canvas_t),
-    .base_class = &ltd_image_class,
+const sinxos_obj_class_t sinxos_canvas_class = {
+    .constructor_cb = sinxos_canvas_constructor,
+    .destructor_cb = sinxos_canvas_destructor,
+    .instance_size = sizeof(sinxos_canvas_t),
+    .base_class = &sinxos_image_class,
     .name = "canvas",
 };
 
 
-ltd_obj_t * ltd_canvas_create(ltd_obj_t * parent)
+sinxos_obj_t * sinxos_canvas_create(sinxos_obj_t * parent)
 {
-    LTD_LOG_INFO("begin");
-    ltd_obj_t * obj = ltd_obj_class_create_obj(MY_CLASS, parent);
-    ltd_obj_class_init_obj(obj);
+    SINXOS_LOG_INFO("begin");
+    sinxos_obj_t * obj = sinxos_obj_class_create_obj(MY_CLASS, parent);
+    sinxos_obj_class_init_obj(obj);
     return obj;
 }
 
@@ -64,54 +64,54 @@ ltd_obj_t * ltd_canvas_create(ltd_obj_t * parent)
  * Setter functions
  *====================*/
 
-void ltd_canvas_set_buffer(ltd_obj_t * obj, void * buf, int32_t w, int32_t h, ltd_color_format_t cf)
+void sinxos_canvas_set_buffer(sinxos_obj_t * obj, void * buf, int32_t w, int32_t h, sinxos_color_format_t cf)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
     assert(buf);
 
-    ltd_canvas_t * canvas = (ltd_canvas_t *)obj;
-    uint32_t stride = ltd_draw_buf_width_to_stride(w, cf);
-    ltd_draw_buf_init(&canvas->static_buf, w, h, cf, stride, buf, stride * h);
+    sinxos_canvas_t * canvas = (sinxos_canvas_t *)obj;
+    uint32_t stride = sinxos_draw_buf_width_to_stride(w, cf);
+    sinxos_draw_buf_init(&canvas->static_buf, w, h, cf, stride, buf, stride * h);
     canvas->draw_buf = &canvas->static_buf;
 
-    const void * src = ltd_image_get_src(obj);
+    const void * src = sinxos_image_get_src(obj);
     if(src) {
-        ltd_image_cache_drop(src);
+        sinxos_image_cache_drop(src);
     }
 
-    ltd_image_set_src(obj, canvas->draw_buf);
-    ltd_image_cache_drop(canvas->draw_buf);
+    sinxos_image_set_src(obj, canvas->draw_buf);
+    sinxos_image_cache_drop(canvas->draw_buf);
 }
 
-void ltd_canvas_set_draw_buf(ltd_obj_t * obj, ltd_draw_buf_t * draw_buf)
+void sinxos_canvas_set_draw_buf(sinxos_obj_t * obj, sinxos_draw_buf_t * draw_buf)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
     assert(draw_buf);
 
-    ltd_canvas_t * canvas = (ltd_canvas_t *)obj;
+    sinxos_canvas_t * canvas = (sinxos_canvas_t *)obj;
     canvas->draw_buf = draw_buf;
 
-    const void * src = ltd_image_get_src(obj);
+    const void * src = sinxos_image_get_src(obj);
     if(src) {
-        ltd_image_cache_drop(src);
+        sinxos_image_cache_drop(src);
     }
 
-    ltd_image_set_src(obj, draw_buf);
-    ltd_image_cache_drop(draw_buf);
+    sinxos_image_set_src(obj, draw_buf);
+    sinxos_image_cache_drop(draw_buf);
 }
 
-void ltd_canvas_set_px(ltd_obj_t * obj, int32_t x, int32_t y, ltd_color_t color, ltd_opa_t opa)
+void sinxos_canvas_set_px(sinxos_obj_t * obj, int32_t x, int32_t y, sinxos_color_t color, sinxos_opa_t opa)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
-    ltd_canvas_t * canvas = (ltd_canvas_t *)obj;
-    ltd_draw_buf_t * draw_buf = canvas->draw_buf;
+    sinxos_canvas_t * canvas = (sinxos_canvas_t *)obj;
+    sinxos_draw_buf_t * draw_buf = canvas->draw_buf;
 
-    ltd_color_format_t cf = draw_buf->header.cf;
+    sinxos_color_format_t cf = draw_buf->header.cf;
     uint32_t stride = draw_buf->header.stride;
-    uint8_t * data = ltd_draw_buf_goto_xy(draw_buf, x, y);
+    uint8_t * data = sinxos_draw_buf_goto_xy(draw_buf, x, y);
 
-    if(LTD_COLOR_FORMAT_IS_INDEXED(cf)) {
+    if(SINXOS_COLOR_FORMAT_IS_INDEXED(cf)) {
         /*Indexed image bpp could be less than 8, calculate again*/
         uint8_t * buf = (uint8_t *)canvas->draw_buf->data;
         buf += 8;
@@ -123,93 +123,93 @@ void ltd_canvas_set_px(ltd_obj_t * obj, int32_t x, int32_t y, ltd_color_t color,
         *buf &= ~(1 << bit);
         *buf |= c_int << bit;
     }
-    else if(cf == LTD_COLOR_FORMAT_A8) {
+    else if(cf == SINXOS_COLOR_FORMAT_A8) {
         *data = opa;
     }
-    else if(cf == LTD_COLOR_FORMAT_RGB565) {
-        ltd_color16_t * buf = (ltd_color16_t *)data;
+    else if(cf == SINXOS_COLOR_FORMAT_RGB565) {
+        sinxos_color16_t * buf = (sinxos_color16_t *)data;
         buf->red = color.red >> 3;
         buf->green = color.green >> 2;
         buf->blue = color.blue >> 3;
     }
-    else if(cf == LTD_COLOR_FORMAT_RGB888) {
+    else if(cf == SINXOS_COLOR_FORMAT_RGB888) {
         data[2] = color.red;
         data[1] = color.green;
         data[0] = color.blue;
     }
-    else if(cf == LTD_COLOR_FORMAT_XRGB8888) {
+    else if(cf == SINXOS_COLOR_FORMAT_XRGB8888) {
         data[2] = color.red;
         data[1] = color.green;
         data[0] = color.blue;
         data[3] = 0xFF;
     }
-    else if(cf == LTD_COLOR_FORMAT_ARGB8888) {
-        ltd_color32_t * buf = (ltd_color32_t *)data;
+    else if(cf == SINXOS_COLOR_FORMAT_ARGB8888) {
+        sinxos_color32_t * buf = (sinxos_color32_t *)data;
         buf->red = color.red;
         buf->green = color.green;
         buf->blue = color.blue;
         buf->alpha = opa;
     }
-    ltd_obj_invalidate(obj);
+    sinxos_obj_invalidate(obj);
 }
 
-void ltd_canvas_set_palette(ltd_obj_t * obj, uint8_t id, ltd_color32_t c)
+void sinxos_canvas_set_palette(sinxos_obj_t * obj, uint8_t id, sinxos_color32_t c)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
-    ltd_canvas_t * canvas = (ltd_canvas_t *)obj;
+    sinxos_canvas_t * canvas = (sinxos_canvas_t *)obj;
 
-    ltd_image_dsc_t dsc;
-    ltd_draw_buf_to_image(canvas->draw_buf, &dsc);
+    sinxos_image_dsc_t dsc;
+    sinxos_draw_buf_to_image(canvas->draw_buf, &dsc);
 
-    ltd_image_buf_set_palette(&dsc, id, c);
-    ltd_obj_invalidate(obj);
+    sinxos_image_buf_set_palette(&dsc, id, c);
+    sinxos_obj_invalidate(obj);
 }
 
 /*=====================
  * Getter functions
  *====================*/
 
-ltd_draw_buf_t * ltd_canvas_get_draw_buf(ltd_obj_t * obj)
+sinxos_draw_buf_t * sinxos_canvas_get_draw_buf(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
-    ltd_canvas_t * canvas = (ltd_canvas_t *)obj;
+    sinxos_canvas_t * canvas = (sinxos_canvas_t *)obj;
     return canvas->draw_buf;
 }
 
-ltd_color32_t ltd_canvas_get_px(ltd_obj_t * obj, int32_t x, int32_t y)
+sinxos_color32_t sinxos_canvas_get_px(sinxos_obj_t * obj, int32_t x, int32_t y)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
-    ltd_color32_t ret = { 0 };
-    ltd_canvas_t * canvas = (ltd_canvas_t *)obj;
+    sinxos_color32_t ret = { 0 };
+    sinxos_canvas_t * canvas = (sinxos_canvas_t *)obj;
     if(canvas->draw_buf == NULL) return ret;
 
-    ltd_image_header_t * header = &canvas->draw_buf->header;
-    const uint8_t * px = ltd_draw_buf_goto_xy(canvas->draw_buf, x, y);
+    sinxos_image_header_t * header = &canvas->draw_buf->header;
+    const uint8_t * px = sinxos_draw_buf_goto_xy(canvas->draw_buf, x, y);
 
     switch(header->cf) {
-        case LTD_COLOR_FORMAT_ARGB8888:
-            ret = *(ltd_color32_t *)px;
+        case SINXOS_COLOR_FORMAT_ARGB8888:
+            ret = *(sinxos_color32_t *)px;
             break;
-        case LTD_COLOR_FORMAT_RGB888:
-        case LTD_COLOR_FORMAT_XRGB8888:
+        case SINXOS_COLOR_FORMAT_RGB888:
+        case SINXOS_COLOR_FORMAT_XRGB8888:
             ret.red = px[2];
             ret.green = px[1];
             ret.blue = px[0];
             ret.alpha = 0xFF;
             break;
-        case LTD_COLOR_FORMAT_RGB565: {
-                ltd_color16_t * c16 = (ltd_color16_t *) px;
+        case SINXOS_COLOR_FORMAT_RGB565: {
+                sinxos_color16_t * c16 = (sinxos_color16_t *) px;
                 ret.red = (c16[x].red * 2106) >> 8;  /*To make it rounded*/
                 ret.green = (c16[x].green * 1037) >> 8;
                 ret.blue = (c16[x].blue * 2106) >> 8;
                 ret.alpha = 0xFF;
                 break;
             }
-        case LTD_COLOR_FORMAT_A8: {
-                ltd_color_t alpha_color = ltd_obj_get_style_image_recolor(obj, LTD_PART_MAIN);
+        case SINXOS_COLOR_FORMAT_A8: {
+                sinxos_color_t alpha_color = sinxos_obj_get_style_image_recolor(obj, SINXOS_PART_MAIN);
                 ret.red = alpha_color.red;
                 ret.green = alpha_color.green;
                 ret.blue = alpha_color.blue;
@@ -217,26 +217,26 @@ ltd_color32_t ltd_canvas_get_px(ltd_obj_t * obj, int32_t x, int32_t y)
                 break;
             }
         default:
-            memset(&ret, 0, sizeof(ltd_color32_t));
+            memset(&ret, 0, sizeof(sinxos_color32_t));
             break;
     }
 
     return ret;
 }
 
-ltd_image_dsc_t * ltd_canvas_get_image(ltd_obj_t * obj)
+sinxos_image_dsc_t * sinxos_canvas_get_image(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
-    ltd_canvas_t * canvas = (ltd_canvas_t *)obj;
-    return (ltd_image_dsc_t *)canvas->draw_buf;
+    sinxos_canvas_t * canvas = (sinxos_canvas_t *)obj;
+    return (sinxos_image_dsc_t *)canvas->draw_buf;
 }
 
-const void * ltd_canvas_get_buf(ltd_obj_t * obj)
+const void * sinxos_canvas_get_buf(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
-    ltd_canvas_t * canvas = (ltd_canvas_t *)obj;
+    sinxos_canvas_t * canvas = (sinxos_canvas_t *)obj;
     if(canvas->draw_buf)
         return canvas->draw_buf->unaligned_data;
 
@@ -247,36 +247,36 @@ const void * ltd_canvas_get_buf(ltd_obj_t * obj)
  * Other functions
  *====================*/
 
-void ltd_canvas_copy_buf(ltd_obj_t * obj, const ltd_area_t * canvas_area, ltd_draw_buf_t * dest_buf,
-                        const ltd_area_t * dest_area)
+void sinxos_canvas_copy_buf(sinxos_obj_t * obj, const sinxos_area_t * canvas_area, sinxos_draw_buf_t * dest_buf,
+                        const sinxos_area_t * dest_area)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
     assert(canvas_area && dest_buf);
 
-    ltd_canvas_t * canvas = (ltd_canvas_t *)obj;
+    sinxos_canvas_t * canvas = (sinxos_canvas_t *)obj;
     if(canvas->draw_buf == NULL) return;
 
     assert(canvas->draw_buf->header.cf != dest_buf->header.cf);
 
-    ltd_draw_buf_copy(canvas->draw_buf, canvas_area, dest_buf, dest_area);
+    sinxos_draw_buf_copy(canvas->draw_buf, canvas_area, dest_buf, dest_area);
 }
 
-void ltd_canvas_fill_bg(ltd_obj_t * obj, ltd_color_t color, ltd_opa_t opa)
+void sinxos_canvas_fill_bg(sinxos_obj_t * obj, sinxos_color_t color, sinxos_opa_t opa)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
-    ltd_canvas_t * canvas = (ltd_canvas_t *)obj;
-    ltd_draw_buf_t * draw_buf = canvas->draw_buf;
+    sinxos_canvas_t * canvas = (sinxos_canvas_t *)obj;
+    sinxos_draw_buf_t * draw_buf = canvas->draw_buf;
     if(draw_buf == NULL) return;
 
-    ltd_image_header_t * header = &draw_buf->header;
+    sinxos_image_header_t * header = &draw_buf->header;
     uint32_t x;
     uint32_t y;
 
     uint32_t stride = header->stride;
     uint8_t * data = draw_buf->data;
-    if(header->cf == LTD_COLOR_FORMAT_RGB565) {
-        uint16_t c16 = ltd_color_to_u16(color);
+    if(header->cf == SINXOS_COLOR_FORMAT_RGB565) {
+        uint16_t c16 = sinxos_color_to_u16(color);
         for(y = 0; y < header->h; y++) {
             uint16_t * buf16 = (uint16_t *)(data + y * stride);
             for(x = 0; x < header->w; x++) {
@@ -284,9 +284,9 @@ void ltd_canvas_fill_bg(ltd_obj_t * obj, ltd_color_t color, ltd_opa_t opa)
             }
         }
     }
-    else if(header->cf == LTD_COLOR_FORMAT_XRGB8888 || header->cf == LTD_COLOR_FORMAT_ARGB8888) {
-        uint32_t c32 = ltd_color_to_u32(color);
-        if(header->cf == LTD_COLOR_FORMAT_ARGB8888) {
+    else if(header->cf == SINXOS_COLOR_FORMAT_XRGB8888 || header->cf == SINXOS_COLOR_FORMAT_ARGB8888) {
+        uint32_t c32 = sinxos_color_to_u32(color);
+        if(header->cf == SINXOS_COLOR_FORMAT_ARGB8888) {
             c32 &= 0x00ffffff;
             c32 |= (uint32_t)opa << 24;
         }
@@ -297,7 +297,7 @@ void ltd_canvas_fill_bg(ltd_obj_t * obj, ltd_color_t color, ltd_opa_t opa)
             }
         }
     }
-    else if(header->cf == LTD_COLOR_FORMAT_RGB888) {
+    else if(header->cf == SINXOS_COLOR_FORMAT_RGB888) {
         for(y = 0; y < header->h; y++) {
             uint8_t * buf8 = (uint8_t *)(data + y * stride);
             for(x = 0; x < header->w * 3; x += 3) {
@@ -310,23 +310,23 @@ void ltd_canvas_fill_bg(ltd_obj_t * obj, ltd_color_t color, ltd_opa_t opa)
     else {
         for(y = 0; y < header->h; y++) {
             for(x = 0; x < header->w; x++) {
-                ltd_canvas_set_px(obj, x, y, color, opa);
+                sinxos_canvas_set_px(obj, x, y, color, opa);
             }
         }
     }
 
-    ltd_obj_invalidate(obj);
+    sinxos_obj_invalidate(obj);
 }
 
-void ltd_canvas_init_layer(ltd_obj_t * obj, ltd_layer_t * layer)
+void sinxos_canvas_init_layer(sinxos_obj_t * obj, sinxos_layer_t * layer)
 {
     assert(obj);
     assert(layer);
-    ltd_canvas_t * canvas = (ltd_canvas_t *)obj;
+    sinxos_canvas_t * canvas = (sinxos_canvas_t *)obj;
     if(canvas->draw_buf == NULL) return;
 
-    ltd_image_header_t * header = &canvas->draw_buf->header;
-    ltd_area_t canvas_area = {0, 0, header->w - 1,  header->h - 1};
+    sinxos_image_header_t * header = &canvas->draw_buf->header;
+    sinxos_area_t canvas_area = {0, 0, header->w - 1,  header->h - 1};
     memset(layer, 0, sizeof(*layer));
 
     layer->draw_buf = canvas->draw_buf;
@@ -335,11 +335,11 @@ void ltd_canvas_init_layer(ltd_obj_t * obj, ltd_layer_t * layer)
     layer->_clip_area = canvas_area;
 }
 
-void ltd_canvas_finish_layer(ltd_obj_t * canvas, ltd_layer_t * layer)
+void sinxos_canvas_finish_layer(sinxos_obj_t * canvas, sinxos_layer_t * layer)
 {
     while(layer->draw_task_head) {
-        ltd_draw_dispatch_wait_for_request();
-        ltd_draw_dispatch_layer(ltd_obj_get_display(canvas), layer);
+        sinxos_draw_dispatch_wait_for_request();
+        sinxos_draw_dispatch_layer(sinxos_obj_get_display(canvas), layer);
     }
 }
 
@@ -347,18 +347,18 @@ void ltd_canvas_finish_layer(ltd_obj_t * canvas, ltd_layer_t * layer)
  *   STATIC FUNCTIONS
  **********************/
 
-static void ltd_canvas_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void sinxos_canvas_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
 }
 
-static void ltd_canvas_destructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void sinxos_canvas_destructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
-    LTD_TRACE_OBJ_CREATE("begin");
+    SINXOS_TRACE_OBJ_CREATE("begin");
 
-    ltd_canvas_t * canvas = (ltd_canvas_t *)obj;
+    sinxos_canvas_t * canvas = (sinxos_canvas_t *)obj;
     if(canvas->draw_buf == NULL) return;
 
-    ltd_image_cache_drop(&canvas->draw_buf);
+    sinxos_image_cache_drop(&canvas->draw_buf);
 }
 
 #endif /*CONFIG_USE_CANVAS*/

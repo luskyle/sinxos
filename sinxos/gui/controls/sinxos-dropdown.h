@@ -28,17 +28,17 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
-#include "sinxos/gui/controls/ltd-text.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
+#include "sinxos/gui/controls/sinxos-text.h"
 
 
-#define LTD_DROPDOWN_POS_LAST 0xFFFF
-LTD_EXPORT_CONST_INT(LTD_DROPDOWN_POS_LAST);
+#define SINXOS_DROPDOWN_POS_LAST 0xFFFF
+SINXOS_EXPORT_CONST_INT(SINXOS_DROPDOWN_POS_LAST);
 
 typedef struct {
-    ltd_obj_t obj;
-    ltd_obj_t * list;                /**< The dropped down list*/
+    sinxos_obj_t obj;
+    sinxos_obj_t * list;                /**< The dropped down list*/
     const char * text;              /**< Text to display on the dropdown's button*/
     const void * symbol;            /**< Arrow or other icon when the drop-down list is closed*/
     char * options;                 /**< Options in a '\n' separated list*/
@@ -46,18 +46,18 @@ typedef struct {
     uint32_t sel_opt_id;            /**< Index of the currently selected option*/
     uint32_t sel_opt_id_orig;       /**< Store the original index on focus*/
     uint32_t pr_opt_id;             /**< Index of the currently pressed option*/
-    ltd_dir_t dir              : 4;  /**< Direction in which the list should open*/
+    sinxos_dir_t dir              : 4;  /**< Direction in which the list should open*/
     uint8_t static_txt        : 1;  /**< 1: Only a pointer is saved in `options`*/
     uint8_t selected_highlight: 1;  /**< 1: Make the selected option highlighted in the list*/
-} ltd_dropdown_t;
+} sinxos_dropdown_t;
 
 typedef struct {
-    ltd_obj_t obj;
-    ltd_obj_t * dropdown;
-} ltd_dropdown_list_t;
+    sinxos_obj_t obj;
+    sinxos_obj_t * dropdown;
+} sinxos_dropdown_list_t;
 
- extern const ltd_obj_class_t ltd_dropdown_class;
- extern const ltd_obj_class_t ltd_dropdownlist_class;
+ extern const sinxos_obj_class_t sinxos_dropdown_class;
+ extern const sinxos_obj_class_t sinxos_dropdownlist_class;
 
 /**********************
  * GLOBAL PROTOTYPES
@@ -68,7 +68,7 @@ typedef struct {
  * @param parent pointer to an object, it will be the parent of the new drop-down list
  * @return pointer to the created drop-down list
  */
-ltd_obj_t * ltd_dropdown_create(ltd_obj_t * parent);
+sinxos_obj_t * sinxos_dropdown_create(sinxos_obj_t * parent);
 
 /*=====================
  * Setter functions
@@ -81,7 +81,7 @@ ltd_obj_t * ltd_dropdown_create(ltd_obj_t * parent);
  * @param obj       pointer to a drop-down list object
  * @param txt       the text as a string (Only its pointer is saved)
  */
-void ltd_dropdown_set_text(ltd_obj_t * obj, const char * txt);
+void sinxos_dropdown_set_text(sinxos_obj_t * obj, const char * txt);
 
 /**
  * Set the options in a drop-down list from a string.
@@ -89,7 +89,7 @@ void ltd_dropdown_set_text(ltd_obj_t * obj, const char * txt);
  * @param obj       pointer to drop-down list object
  * @param options   a string with '\n' separated options. E.g. "One\nTwo\nThree"
  */
-void ltd_dropdown_set_options(ltd_obj_t * obj, const char * options);
+void sinxos_dropdown_set_options(sinxos_obj_t * obj, const char * options);
 
 /**
  * Set the options in a drop-down list from a static string (global, static or dynamically allocated).
@@ -97,51 +97,51 @@ void ltd_dropdown_set_options(ltd_obj_t * obj, const char * options);
  * @param obj       pointer to drop-down list object
  * @param options   a static string with '\n' separated options. E.g. "One\nTwo\nThree"
  */
-void ltd_dropdown_set_options_static(ltd_obj_t * obj, const char * options);
+void sinxos_dropdown_set_options_static(sinxos_obj_t * obj, const char * options);
 
 /**
  * Add an options to a drop-down list from a string.  Only works for non-static options.
  * @param obj       pointer to drop-down list object
  * @param option    a string without '\n'. E.g. "Four"
- * @param pos       the insert position, indexed from 0, LTD_DROPDOWN_POS_LAST = end of string
+ * @param pos       the insert position, indexed from 0, SINXOS_DROPDOWN_POS_LAST = end of string
  */
-void ltd_dropdown_add_option(ltd_obj_t * obj, const char * option, uint32_t pos);
+void sinxos_dropdown_add_option(sinxos_obj_t * obj, const char * option, uint32_t pos);
 
 /**
  * Clear all options in a drop-down list.  Works with both static and dynamic options.
  * @param obj       pointer to drop-down list object
  */
-void ltd_dropdown_clear_options(ltd_obj_t * obj);
+void sinxos_dropdown_clear_options(sinxos_obj_t * obj);
 
 /**
  * Set the selected option
  * @param obj       pointer to drop-down list object
  * @param sel_opt   id of the selected option (0 ... number of option - 1);
  */
-void ltd_dropdown_set_selected(ltd_obj_t * obj, uint32_t sel_opt);
+void sinxos_dropdown_set_selected(sinxos_obj_t * obj, uint32_t sel_opt);
 
 /**
  * Set the direction of the a drop-down list
  * @param obj       pointer to a drop-down list object
- * @param dir       LTD_DIR_LEFT/RIGHT/TOP/BOTTOM
+ * @param dir       SINXOS_DIR_LEFT/RIGHT/TOP/BOTTOM
  */
-void ltd_dropdown_set_dir(ltd_obj_t * obj, ltd_dir_t dir);
+void sinxos_dropdown_set_dir(sinxos_obj_t * obj, sinxos_dir_t dir);
 
 /**
  * Set an arrow or other symbol to display when on drop-down list's button. Typically a down caret or arrow.
  * @param obj       pointer to drop-down list object
- * @param symbol    a text like `LTD_SYMBOL_DOWN`, an image (pointer or path) or NULL to not draw symbol icon
+ * @param symbol    a text like `SINXOS_SYMBOL_DOWN`, an image (pointer or path) or NULL to not draw symbol icon
  * @note angle and zoom transformation can be applied if the symbol is an image.
  * E.g. when drop down is checked (opened) rotate the symbol by 180 degree
  */
-void ltd_dropdown_set_symbol(ltd_obj_t * obj, const void * symbol);
+void sinxos_dropdown_set_symbol(sinxos_obj_t * obj, const void * symbol);
 
 /**
  * Set whether the selected option in the list should be highlighted or not
  * @param obj       pointer to drop-down list object
  * @param en        true: highlight enabled; false: disabled
  */
-void ltd_dropdown_set_selected_highlight(ltd_obj_t * obj, bool en);
+void sinxos_dropdown_set_selected_highlight(sinxos_obj_t * obj, bool en);
 
 /*=====================
  * Getter functions
@@ -152,35 +152,35 @@ void ltd_dropdown_set_selected_highlight(ltd_obj_t * obj, bool en);
  * @param obj       pointer to a drop-down list object
  * @return          pointer to the list of the drop-down
  */
-ltd_obj_t * ltd_dropdown_get_list(ltd_obj_t * obj);
+sinxos_obj_t * sinxos_dropdown_get_list(sinxos_obj_t * obj);
 
 /**
  * Get text of the drop-down list's button.
  * @param obj   pointer to a drop-down list object
  * @return      the text as string, `NULL` if no text
  */
-const char * ltd_dropdown_get_text(ltd_obj_t * obj);
+const char * sinxos_dropdown_get_text(sinxos_obj_t * obj);
 
 /**
  * Get the options of a drop-down list
  * @param obj       pointer to drop-down list object
  * @return          the options separated by '\n'-s (E.g. "Option1\nOption2\nOption3")
  */
-const char * ltd_dropdown_get_options(const ltd_obj_t * obj);
+const char * sinxos_dropdown_get_options(const sinxos_obj_t * obj);
 
 /**
  * Get the index of the selected option
  * @param obj       pointer to drop-down list object
  * @return          index of the selected option (0 ... number of option - 1);
  */
-uint32_t ltd_dropdown_get_selected(const ltd_obj_t * obj);
+uint32_t sinxos_dropdown_get_selected(const sinxos_obj_t * obj);
 
 /**
  * Get the total number of options
  * @param obj       pointer to drop-down list object
  * @return          the total number of options in the list
  */
-uint32_t ltd_dropdown_get_option_count(const ltd_obj_t * obj);
+uint32_t sinxos_dropdown_get_option_count(const sinxos_obj_t * obj);
 
 /**
  * Get the current selected option as a string
@@ -188,7 +188,7 @@ uint32_t ltd_dropdown_get_option_count(const ltd_obj_t * obj);
  * @param buf       pointer to an array to store the string
  * @param buf_size  size of `buf` in bytes. 0: to ignore it.
  */
-void ltd_dropdown_get_selected_str(const ltd_obj_t * obj, char * buf, uint32_t buf_size);
+void sinxos_dropdown_get_selected_str(const sinxos_obj_t * obj, char * buf, uint32_t buf_size);
 
 /**
  * Get the index of an option.
@@ -196,28 +196,28 @@ void ltd_dropdown_get_selected_str(const ltd_obj_t * obj, char * buf, uint32_t b
  * @param option    an option as string
  * @return          index of `option` in the list of all options. -1 if not found.
  */
-int32_t ltd_dropdown_get_option_index(ltd_obj_t * obj, const char * option);
+int32_t sinxos_dropdown_get_option_index(sinxos_obj_t * obj, const char * option);
 
 /**
  * Get the symbol on the drop-down list. Typically a down caret or arrow.
  * @param obj       pointer to drop-down list object
  * @return          the symbol or NULL if not enabled
  */
-const char * ltd_dropdown_get_symbol(ltd_obj_t * obj);
+const char * sinxos_dropdown_get_symbol(sinxos_obj_t * obj);
 
 /**
  * Get whether the selected option in the list should be highlighted or not
  * @param obj       pointer to drop-down list object
  * @return          true: highlight enabled; false: disabled
  */
-bool ltd_dropdown_get_selected_highlight(ltd_obj_t * obj);
+bool sinxos_dropdown_get_selected_highlight(sinxos_obj_t * obj);
 
 /**
  * Get the direction of the drop-down list
  * @param obj       pointer to a drop-down list object
  * @return          LV_DIR_LEF/RIGHT/TOP/BOTTOM
  */
-ltd_dir_t ltd_dropdown_get_dir(const ltd_obj_t * obj);
+sinxos_dir_t sinxos_dropdown_get_dir(const sinxos_obj_t * obj);
 
 /*=====================
  * Other functions
@@ -227,20 +227,20 @@ ltd_dir_t ltd_dropdown_get_dir(const ltd_obj_t * obj);
  * Open the drop.down list
  * @param dropdown_obj       pointer to drop-down list object
  */
-void ltd_dropdown_open(ltd_obj_t * dropdown_obj);
+void sinxos_dropdown_open(sinxos_obj_t * dropdown_obj);
 
 /**
  * Close (Collapse) the drop-down list
  * @param obj       pointer to drop-down list object
  */
-void ltd_dropdown_close(ltd_obj_t * obj);
+void sinxos_dropdown_close(sinxos_obj_t * obj);
 
 /**
  * Tells whether the list is opened or not
  * @param obj       pointer to a drop-down list object
  * @return          true if the list os opened
  */
-bool ltd_dropdown_is_open(ltd_obj_t * obj);
+bool sinxos_dropdown_is_open(sinxos_obj_t * obj);
 
 #ifdef __cplusplus
 } /*extern "C"*/

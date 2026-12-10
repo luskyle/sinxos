@@ -41,57 +41,57 @@
 #define TLSF_MAX_POOL_SIZE (CONFIG_MEM_SIZE * 1024 + CONFIG_MEM_EXPAND_SIZE)
 
 #include "sinxos/stddef.h"
-#include "sinxos/ltd-ll.h"
+#include "sinxos/sinxos-ll.h"
 
 #if defined(__cplusplus)
 extern "C" {
 #endif
 
-/* ltd_tlsf_t: a TLSF structure. Can contain 1 to N pools. */
-/* ltd_pool_t: a block of memory that TLSF can manage. */
-typedef void * ltd_tlsf_t;
-typedef void * ltd_pool_t;
+/* sinxos_tlsf_t: a TLSF structure. Can contain 1 to N pools. */
+/* sinxos_pool_t: a block of memory that TLSF can manage. */
+typedef void * sinxos_tlsf_t;
+typedef void * sinxos_pool_t;
 
 typedef struct {
-    ltd_tlsf_t tlsf;
+    sinxos_tlsf_t tlsf;
     uint32_t cur_used;
     uint32_t max_used;
-    ltd_ll_t  pool_ll;
-} ltd_tlsf_state_t;
+    sinxos_ll_t  pool_ll;
+} sinxos_tlsf_state_t;
 
 /* Create/destroy a memory pool. */
-ltd_tlsf_t ltd_tlsf_create(void * mem);
-ltd_tlsf_t ltd_tlsf_create_with_pool(void * mem, size_t bytes);
-void ltd_tlsf_destroy(ltd_tlsf_t tlsf);
-ltd_pool_t ltd_tlsf_get_pool(ltd_tlsf_t tlsf);
+sinxos_tlsf_t sinxos_tlsf_create(void * mem);
+sinxos_tlsf_t sinxos_tlsf_create_with_pool(void * mem, size_t bytes);
+void sinxos_tlsf_destroy(sinxos_tlsf_t tlsf);
+sinxos_pool_t sinxos_tlsf_get_pool(sinxos_tlsf_t tlsf);
 
 /* Add/remove memory pools. */
-ltd_pool_t ltd_tlsf_add_pool(ltd_tlsf_t tlsf, void * mem, size_t bytes);
-void ltd_tlsf_remove_pool(ltd_tlsf_t tlsf, ltd_pool_t pool);
+sinxos_pool_t sinxos_tlsf_add_pool(sinxos_tlsf_t tlsf, void * mem, size_t bytes);
+void sinxos_tlsf_remove_pool(sinxos_tlsf_t tlsf, sinxos_pool_t pool);
 
 /* malloc/aligned_alloc/realloc/free replacements. */
-void * ltd_tlsf_malloc(ltd_tlsf_t tlsf, size_t bytes);
-void * ltd_tlsf_memalign(ltd_tlsf_t tlsf, size_t align, size_t bytes);
-void * ltd_tlsf_realloc(ltd_tlsf_t tlsf, void * ptr, size_t size);
-size_t ltd_tlsf_free(ltd_tlsf_t tlsf, const void * ptr);
+void * sinxos_tlsf_malloc(sinxos_tlsf_t tlsf, size_t bytes);
+void * sinxos_tlsf_memalign(sinxos_tlsf_t tlsf, size_t align, size_t bytes);
+void * sinxos_tlsf_realloc(sinxos_tlsf_t tlsf, void * ptr, size_t size);
+size_t sinxos_tlsf_free(sinxos_tlsf_t tlsf, const void * ptr);
 
 /* Returns internal block size, not original request size */
-size_t ltd_tlsf_block_size(void * ptr);
+size_t sinxos_tlsf_block_size(void * ptr);
 
 /* Overheads/limits of internal structures. */
-size_t ltd_tlsf_size(void);
-size_t ltd_tlsf_align_size(void);
-size_t ltd_tlsf_block_size_min(void);
-size_t ltd_tlsf_block_size_max(void);
-size_t ltd_tlsf_pool_overhead(void);
-size_t ltd_tlsf_alloc_overhead(void);
+size_t sinxos_tlsf_size(void);
+size_t sinxos_tlsf_align_size(void);
+size_t sinxos_tlsf_block_size_min(void);
+size_t sinxos_tlsf_block_size_max(void);
+size_t sinxos_tlsf_pool_overhead(void);
+size_t sinxos_tlsf_alloc_overhead(void);
 
 /* Debugging. */
-typedef void (*ltd_tlsf_walker)(void * ptr, size_t size, int used, void * user);
-void ltd_tlsf_walk_pool(ltd_pool_t pool, ltd_tlsf_walker walker, void * user);
+typedef void (*sinxos_tlsf_walker)(void * ptr, size_t size, int used, void * user);
+void sinxos_tlsf_walk_pool(sinxos_pool_t pool, sinxos_tlsf_walker walker, void * user);
 /* Returns nonzero if any internal consistency check fails. */
-int ltd_tlsf_check(ltd_tlsf_t tlsf);
-int ltd_tlsf_check_pool(ltd_pool_t pool);
+int sinxos_tlsf_check(sinxos_tlsf_t tlsf);
+int sinxos_tlsf_check_pool(sinxos_pool_t pool);
 
 #if defined(__cplusplus)
 };

@@ -19,11 +19,11 @@
 *
 *************************************************************************************/
 
-#include "sinxos/gui/events/ltd-sdl-event.h"
+#include "sinxos/gui/events/sinxos-sdl-event.h"
 
 #ifdef CONFIG_USE_SDL
 
-bool ltd_sdl_event_send(ltd_sdl_event* e)
+bool sinxos_sdl_event_send(sinxos_sdl_event* e)
 {
     int eventnum = SDL_RegisterEvents(1);
     if(eventnum == -1)

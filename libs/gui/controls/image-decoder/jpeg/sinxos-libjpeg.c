@@ -22,16 +22,16 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/controls/image-decoder/ltd-jpeg-decoder.h"
+#include "sinxos/gui/controls/image-decoder/sinxos-jpeg-decoder.h"
 #include "sinxos/stdio.h"
 #include "sinxos/jpeg/jpeglib.h"
 #include "sinxos/arch/setjmp.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/fcntl.h"
-#include "sinxos/gui/core/misc/ltd-gui-types.h"
-#include "sinxos/gui/core/draw/ltd-image-buf.h"
-#include "sinxos/gui/core/draw/ltd-image-decoder.h"
-#include "sinxos/gui/core/draw/ltd-draw-image.h"
+#include "sinxos/gui/core/misc/sinxos-gui-types.h"
+#include "sinxos/gui/core/draw/sinxos-image-buf.h"
+#include "sinxos/gui/core/draw/sinxos-image-decoder.h"
+#include "sinxos/gui/core/draw/sinxos-draw-image.h"
 
 
 #ifdef CONFIG_USE_LIBJPEG
@@ -47,33 +47,33 @@ typedef struct error_mgr_s {
 } error_mgr_t;
 
 
-static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_image_header_t * header);
-static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc);
-static void decoder_close(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc);
-static ltd_draw_buf_t * decode_jpeg_file(const char * filename);
+static bool decoder_info(sinxos_image_decoder_t * decoder, const void * src, sinxos_image_header_t * header);
+static bool decoder_open(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc);
+static void decoder_close(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc);
+static sinxos_draw_buf_t * decode_jpeg_file(const char * filename);
 static bool get_jpeg_size(const char * filename, uint32_t * width, uint32_t * height);
 static void error_exit(j_common_ptr cinfo);
-static void jpeg_decoder_cache_free_cb(ltd_image_cache_data_t * cached_data, void * user_data);
+static void jpeg_decoder_cache_free_cb(sinxos_image_cache_data_t * cached_data, void * user_data);
 
 
 /**
  * Register the JPEG decoder functions in sinxos
  */
-void ltd_libjpeg_init(void)
+void sinxos_libjpeg_init(void)
 {
-    ltd_image_decoder_t * dec = ltd_image_decoder_create();
-    ltd_image_decoder_set_info_cb(dec, decoder_info);
-    ltd_image_decoder_set_open_cb(dec, decoder_open);
-    ltd_image_decoder_set_close_cb(dec, decoder_close);
-    ltd_image_decoder_set_cache_free_cb(dec, (ltd_cache_free_cb_t)jpeg_decoder_cache_free_cb);
+    sinxos_image_decoder_t * dec = sinxos_image_decoder_create();
+    sinxos_image_decoder_set_info_cb(dec, decoder_info);
+    sinxos_image_decoder_set_open_cb(dec, decoder_open);
+    sinxos_image_decoder_set_close_cb(dec, decoder_close);
+    sinxos_image_decoder_set_cache_free_cb(dec, (sinxos_cache_free_cb_t)jpeg_decoder_cache_free_cb);
 }
 
-void ltd_libjpeg_deinit(void)
+void sinxos_libjpeg_deinit(void)
 {
-    ltd_image_decoder_t * dec = NULL;
-    while((dec = ltd_image_decoder_get_next(dec)) != NULL) {
+    sinxos_image_decoder_t * dec = NULL;
+    while((dec = sinxos_image_decoder_get_next(dec)) != NULL) {
         if(dec->info_cb == decoder_info) {
-            ltd_image_decoder_delete(dec);
+            sinxos_image_decoder_delete(dec);
             break;
         }
     }
@@ -85,18 +85,18 @@ void ltd_libjpeg_deinit(void)
  * @param header store the info here
  * @return true: no error; false: can't get the info
  */
-static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_image_header_t * header)
+static bool decoder_info(sinxos_image_decoder_t * decoder, const void * src, sinxos_image_header_t * header)
 {
-    ltd_image_src_t src_type = ltd_image_src_get_type(src);          /*Get the source type*/
+    sinxos_image_src_t src_type = sinxos_image_src_get_type(src);          /*Get the source type*/
 
     /*If it's a JPEG file...*/
-    if(src_type == LTD_IMAGE_SRC_FILE) {
+    if(src_type == SINXOS_IMAGE_SRC_FILE) {
         const char * fn = src;
 
         struct file f;
         int res = file_open(&f, fn, O_RDONLY);
         if(res != 0) {
-            LTD_LOG_WARN("Can't open file: %s", fn);
+            SINXOS_LOG_WARN("Can't open file: %s", fn);
             return false;
         }
 
@@ -106,7 +106,7 @@ static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_im
         file_close(&f);
 
         if(rn != sizeof(jpg_signature)) {
-            LTD_LOG_WARN("file: %s signature len = %" PRIu32 " error", fn, rn);
+            SINXOS_LOG_WARN("file: %s signature len = %" PRIu32 " error", fn, rn);
             return false;
         }
 
@@ -114,7 +114,7 @@ static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_im
 
         if(!IS_JPEG_SIGNATURE(jpg_signature)) {
             if(is_jpeg_ext) {
-                LTD_LOG_WARN("file: %s signature = 0X%" PRIx32 " error", fn, jpg_signature);
+                SINXOS_LOG_WARN("file: %s signature = 0X%" PRIx32 " error", fn, jpg_signature);
             }
             return false;
         }
@@ -127,7 +127,7 @@ static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_im
         }
 
         /*Save the data in the header*/
-        header->cf = LTD_COLOR_FORMAT_RGB888;
+        header->cf = SINXOS_COLOR_FORMAT_RGB888;
         header->w = width;
         header->h = height;
 
@@ -143,14 +143,14 @@ static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_im
  * @param dsc     pointer to the decoder descriptor
  * @return true: no error; false: can't open the image
  */
-static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc)
+static bool decoder_open(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc)
 {
     /*If it's a JPEG file...*/
-    if(dsc->src_type == LTD_IMAGE_SRC_FILE) {
+    if(dsc->src_type == SINXOS_IMAGE_SRC_FILE) {
         const char * fn = dsc->src;
-        ltd_draw_buf_t * decoded = decode_jpeg_file(fn);
+        sinxos_draw_buf_t * decoded = decode_jpeg_file(fn);
         if(decoded == NULL) {
-            LTD_LOG_WARN("decode jpeg file failed");
+            SINXOS_LOG_WARN("decode jpeg file failed");
             return false;
         }
 
@@ -159,15 +159,15 @@ static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t 
         if(dsc->args.no_cache) return true;
 
 #if CONFIG_DEFAULT_CACHE_SIZE > 0
-        ltd_image_cache_data_t search_key;
+        sinxos_image_cache_data_t search_key;
         search_key.src_type = dsc->src_type;
         search_key.src = dsc->src;
         search_key.slot.size = decoded->data_size;
 
-        ltd_cache_entry_t * entry = ltd_image_decoder_add_to_cache(decoder, &search_key, decoded, NULL);
+        sinxos_cache_entry_t * entry = sinxos_image_decoder_add_to_cache(decoder, &search_key, decoded, NULL);
 
         if(entry == NULL) {
-            ltd_draw_buf_destroy(decoded);
+            sinxos_draw_buf_destroy(decoded);
             return false;
         }
         dsc->cache_entry = entry;
@@ -181,12 +181,12 @@ static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t 
 /**
  * Free the allocated resources
  */
-static void decoder_close(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc)
+static void decoder_close(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc)
 {
     if(dsc->args.no_cache || CONFIG_DEFAULT_CACHE_SIZE == 0)
-        ltd_draw_buf_destroy((ltd_draw_buf_t *)dsc->decoded);
+        sinxos_draw_buf_destroy((sinxos_draw_buf_t *)dsc->decoded);
     else
-        ltd_cache_release(dsc->cache, dsc->cache_entry, NULL);
+        sinxos_cache_release(dsc->cache, dsc->cache_entry, NULL);
 }
 
 static uint8_t * alloc_file(const char * filename, uint32_t * size)
@@ -201,7 +201,7 @@ static uint8_t * alloc_file(const char * filename, uint32_t * size)
 
     res = file_open(&f, filename, O_RDONLY);
     if(res != 0) {
-        LTD_LOG_WARN("can't open %s", filename);
+        SINXOS_LOG_WARN("can't open %s", filename);
         return NULL;
     }
 
@@ -223,14 +223,14 @@ static uint8_t * alloc_file(const char * filename, uint32_t * size)
     /*Read file to buffer*/
     data = malloc(data_size);
     if(data == NULL) {
-        LTD_LOG_WARN("malloc failed for data");
+        SINXOS_LOG_WARN("malloc failed for data");
         goto failed;
     }
 
     res = file_read(&f, data, data_size);
 
     if(res != 0) {
-        LTD_LOG_WARN("read file failed");
+        SINXOS_LOG_WARN("read file failed");
         free(data);
         data = NULL;
     }
@@ -243,7 +243,7 @@ failed:
     return data;
 }
 
-static ltd_draw_buf_t * decode_jpeg_file(const char * filename)
+static sinxos_draw_buf_t * decode_jpeg_file(const char * filename)
 {
     /* This struct contains the JPEG decompression parameters and pointers to
      * working space (which is allocated as needed by the JPEG library).
@@ -259,7 +259,7 @@ static ltd_draw_buf_t * decode_jpeg_file(const char * filename)
     JSAMPARRAY buffer;  /* Output row buffer */
     int row_stride;     /* physical row width in output buffer */
 
-    ltd_draw_buf_t * decoded = NULL;
+    sinxos_draw_buf_t * decoded = NULL;
 
     /* In this example we want to open the input file before doing anything else,
      * so that the setjmp() error recovery below can assume the file is open.
@@ -270,7 +270,7 @@ static ltd_draw_buf_t * decode_jpeg_file(const char * filename)
     uint32_t data_size;
     uint8_t * data = alloc_file(filename, &data_size);
     if(data == NULL) {
-        LTD_LOG_WARN("can't load file %s", filename);
+        SINXOS_LOG_WARN("can't load file %s", filename);
         return NULL;
     }
 
@@ -282,10 +282,10 @@ static ltd_draw_buf_t * decode_jpeg_file(const char * filename)
     /* Establish the setjmp return context for my_error_exit to use. */
     if(setjmp(jerr.jb)) {
 
-        LTD_LOG_WARN("decoding error");
+        SINXOS_LOG_WARN("decoding error");
 
         if(decoded) {
-            ltd_draw_buf_destroy(decoded);
+            sinxos_draw_buf_destroy(decoded);
         }
 
         /* If we get here, the JPEG code has signaled an error.
@@ -339,7 +339,7 @@ static ltd_draw_buf_t * decode_jpeg_file(const char * filename)
     /* Make a one-row-high sample array that will go away when done with image */
     buffer = (*cinfo.mem->alloc_sarray)((j_common_ptr) &cinfo, JPOOL_IMAGE, row_stride, 1);
 
-    decoded = ltd_draw_buf_create(cinfo.output_width, cinfo.output_height, LTD_COLOR_FORMAT_RGB888, CONFIG_STRIDE_AUTO);
+    decoded = sinxos_draw_buf_create(cinfo.output_width, cinfo.output_height, SINXOS_COLOR_FORMAT_RGB888, CONFIG_STRIDE_AUTO);
     if(decoded != NULL) {
         uint8_t * cur_pos = decoded->data;
         size_t stride = cinfo.output_width * JPEG_PIXEL_SIZE;
@@ -407,7 +407,7 @@ static bool get_jpeg_size(const char * filename, uint32_t * width, uint32_t * he
     jerr.pub.error_exit = error_exit;
 
     if(setjmp(jerr.jb)) {
-        LTD_LOG_WARN("read jpeg head failed");
+        SINXOS_LOG_WARN("read jpeg head failed");
         jpeg_destroy_decompress(&cinfo);
         free(data);
         return false;
@@ -424,7 +424,7 @@ static bool get_jpeg_size(const char * filename, uint32_t * width, uint32_t * he
         *height = cinfo.image_height;
     }
     else {
-        LTD_LOG_WARN("read jpeg head failed: %d", ret);
+        SINXOS_LOG_WARN("read jpeg head failed: %d", ret);
     }
 
     jpeg_destroy_decompress(&cinfo);
@@ -441,10 +441,10 @@ static void error_exit(j_common_ptr cinfo)
     longjmp(myerr->jb, 1);
 }
 
-static void jpeg_decoder_cache_free_cb(ltd_image_cache_data_t * cached_data, void * user_data)
+static void jpeg_decoder_cache_free_cb(sinxos_image_cache_data_t * cached_data, void * user_data)
 {
-    if(cached_data->src_type == LTD_IMAGE_SRC_FILE) free((void *)cached_data->src);
-    ltd_draw_buf_destroy((ltd_draw_buf_t *)cached_data->decoded);
+    if(cached_data->src_type == SINXOS_IMAGE_SRC_FILE) free((void *)cached_data->src);
+    sinxos_draw_buf_destroy((sinxos_draw_buf_t *)cached_data->decoded);
 }
 
 #endif /*CONFIG_USE_LIBJPEG*/

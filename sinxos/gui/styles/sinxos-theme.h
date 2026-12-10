@@ -25,21 +25,21 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 
-typedef void (*ltd_theme_apply_cb_t)(ltd_theme_t *, ltd_obj_t *);
+typedef void (*sinxos_theme_apply_cb_t)(sinxos_theme_t *, sinxos_obj_t *);
 
-struct _ltd_theme_t {
-    ltd_theme_apply_cb_t apply_cb;
-    ltd_theme_t * parent;   /**< Apply the current theme's style on top of this theme.*/
+struct _sinxos_theme_t {
+    sinxos_theme_apply_cb_t apply_cb;
+    sinxos_theme_t * parent;   /**< Apply the current theme's style on top of this theme.*/
     void * user_data;
-    ltd_display_t * disp;
-    ltd_color_t color_primary;
-    ltd_color_t color_secondary;
-    const ltd_font_t * font_small;
-    const ltd_font_t * font_normal;
-    const ltd_font_t * font_large;
+    sinxos_display_t * disp;
+    sinxos_color_t color_primary;
+    sinxos_color_t color_secondary;
+    const sinxos_font_t * font_small;
+    const sinxos_font_t * font_normal;
+    const sinxos_font_t * font_large;
     uint32_t flags;                 /*Any custom flag used by the theme*/
 };
 
@@ -52,13 +52,13 @@ struct _ltd_theme_t {
  * @param obj       pointer to a theme object
  * @return          the theme of the object's display (can be NULL)
  */
-ltd_theme_t  * ltd_theme_get_from_obj(ltd_obj_t * obj);
+sinxos_theme_t  * sinxos_theme_get_from_obj(sinxos_obj_t * obj);
 
 /**
  * Apply the active theme on an object
  * @param obj pointer to an object
  */
-void ltd_theme_apply(ltd_obj_t * obj);
+void sinxos_theme_apply(sinxos_obj_t * obj);
 
 /**
  * Set a base theme for a theme.
@@ -67,7 +67,7 @@ void ltd_theme_apply(ltd_obj_t * obj);
  * @param new_theme pointer to theme which base should be set
  * @param parent pointer to the base theme
  */
-void ltd_theme_set_parent(ltd_theme_t * new_theme, ltd_theme_t * parent);
+void sinxos_theme_set_parent(sinxos_theme_t * new_theme, sinxos_theme_t * parent);
 
 /**
  * Set an apply callback for a theme.
@@ -75,41 +75,41 @@ void ltd_theme_set_parent(ltd_theme_t * new_theme, ltd_theme_t * parent);
  * @param theme pointer to theme which callback should be set
  * @param apply_cb pointer to the callback
  */
-void ltd_theme_set_apply_cb(ltd_theme_t * theme, ltd_theme_apply_cb_t apply_cb);
+void sinxos_theme_set_apply_cb(sinxos_theme_t * theme, sinxos_theme_apply_cb_t apply_cb);
 
 /**
  * Get the small font of the theme
  * @param obj pointer to an object
  * @return pointer to the font
  */
-const ltd_font_t * ltd_theme_get_font_small(ltd_obj_t * obj);
+const sinxos_font_t * sinxos_theme_get_font_small(sinxos_obj_t * obj);
 /**
  * Get the normal font of the theme
  * @param obj pointer to an object
  * @return pointer to the font
  */
-const ltd_font_t * ltd_theme_get_font_normal(ltd_obj_t * obj);
+const sinxos_font_t * sinxos_theme_get_font_normal(sinxos_obj_t * obj);
 
 /**
  * Get the subtitle font of the theme
  * @param obj pointer to an object
  * @return pointer to the font
  */
-const ltd_font_t * ltd_theme_get_font_large(ltd_obj_t * obj);
+const sinxos_font_t * sinxos_theme_get_font_large(sinxos_obj_t * obj);
 
 /**
  * Get the primary color of the theme
  * @param obj pointer to an object
  * @return the color
  */
-ltd_color_t ltd_theme_get_color_primary(ltd_obj_t * obj);
+sinxos_color_t sinxos_theme_get_color_primary(sinxos_obj_t * obj);
 
 /**
  * Get the secondary color of the theme
  * @param obj pointer to an object
  * @return the color
  */
-ltd_color_t ltd_theme_get_color_secondary(ltd_obj_t * obj);
+sinxos_color_t sinxos_theme_get_color_secondary(sinxos_obj_t * obj);
 
 
 
@@ -117,24 +117,24 @@ ltd_color_t ltd_theme_get_color_secondary(ltd_obj_t * obj);
  * DEFAULT THEME *
  *****************/
 
-ltd_theme_t * ltd_theme_default_init(ltd_display_t * disp, ltd_color_t color_primary, ltd_color_t color_secondary, bool dark, const ltd_font_t * font);
+sinxos_theme_t * sinxos_theme_default_init(sinxos_display_t * disp, sinxos_color_t color_primary, sinxos_color_t color_secondary, bool dark, const sinxos_font_t * font);
 
 /**
  * Get default theme
  * @return a pointer to default theme, or NULL if this is not initialized
  */
-ltd_theme_t * ltd_theme_default_get(void);
+sinxos_theme_t * sinxos_theme_default_get(void);
 
 /**
  * Check if default theme is initialized
  * @return true if default theme is initialized, false otherwise
  */
-bool ltd_theme_default_is_inited(void);
+bool sinxos_theme_default_is_inited(void);
 
 /**
  * Deinitialize the default theme
  */
-void ltd_theme_default_deinit(void);
+void sinxos_theme_default_deinit(void);
 
 
 #ifdef __cplusplus

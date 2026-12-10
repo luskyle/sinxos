@@ -52,16 +52,16 @@ if(CONFIG_LIBCXXABI)
     endif()
   endif()
 
-  ltd_create_symlink(${CMAKE_CURRENT_LIST_DIR}/libcxxabi/include
+  sinxos_create_symlink(${CMAKE_CURRENT_LIST_DIR}/libcxxabi/include
                        ${CMAKE_BINARY_DIR}/include/libcxxabi)
 
   set_property(
-    TARGET ltd
+    TARGET sinxos
     APPEND
-    PROPERTY LTD_CXX_INCLUDE_DIRECTORIES
+    PROPERTY SINXOS_CXX_INCLUDE_DIRECTORIES
              ${CMAKE_BINARY_DIR}/include/libcxxabi)
 
-  ltd_add_system_library(libcxxabi)
+  sinxos_add_system_library(libcxxabi)
 
   # C++ABI files
   list(

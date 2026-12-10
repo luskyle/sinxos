@@ -1,4 +1,4 @@
 target_sources(c PRIVATE 
-    ltd-array.c 
-    ltd-ll.c 
+    sinxos-array.c
+    sinxos-ll.c
     )

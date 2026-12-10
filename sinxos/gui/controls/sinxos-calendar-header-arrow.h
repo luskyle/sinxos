@@ -28,10 +28,10 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
-extern const ltd_obj_class_t ltd_calendar_header_arrow_class;
+extern const sinxos_obj_class_t sinxos_calendar_header_arrow_class;
 
 
 /**
@@ -39,7 +39,7 @@ extern const ltd_obj_class_t ltd_calendar_header_arrow_class;
  * @param parent    pointer to a calendar object.
  * @return          the created header
  */
-ltd_obj_t * ltd_calendar_header_arrow_create(ltd_obj_t * parent);
+sinxos_obj_t * sinxos_calendar_header_arrow_create(sinxos_obj_t * parent);
 
 #ifdef __cplusplus
 } /*extern "C"*/

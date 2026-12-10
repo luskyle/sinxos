@@ -1,5 +1,5 @@
 # ##############################################################################
-# cmake/ltd_source_file_properties.cmake
+# cmake/sinxos_source_file_properties.cmake
 #
 # SPDX-License-Identifier: Apache-2.0
 #
@@ -25,7 +25,7 @@
 # first `getting_source_file_property` and then `set_source_files_properties`
 
 # addition
-function(ltd_append_source_file_properties SOURCE_FILE PROPERTY_NAME
+function(sinxos_append_source_file_properties SOURCE_FILE PROPERTY_NAME
          PROPERTY_VALUE)
   get_source_file_property(curr_value ${SOURCE_FILE} ${PROPERTY_NAME})
   if(NOT curr_value)
@@ -37,7 +37,7 @@ function(ltd_append_source_file_properties SOURCE_FILE PROPERTY_NAME
 endfunction()
 
 # deletion
-function(ltd_remove_source_file_property SOURCE_FILE PROPERTY_NAME
+function(sinxos_remove_source_file_property SOURCE_FILE PROPERTY_NAME
          VALUE_TO_REMOVE)
   get_source_file_property(curr_value ${SOURCE_FILE} ${PROPERTY_NAME})
   if(curr_value)

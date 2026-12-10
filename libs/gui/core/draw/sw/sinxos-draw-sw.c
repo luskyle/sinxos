@@ -22,43 +22,43 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/core/draw/sinxos-draw.h"
 
 #ifdef CONFIG_USE_SW
 
 #include "sinxos/string.h"
-#include "sinxos/gui/core/ltd-gui-refresh.h"
-#include "sinxos/gui/core/draw/sw/ltd-draw-sw.h"
-#include "sinxos/gui/core/ltd-display-private.h"
-#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/core/sinxos-gui-refresh.h"
+#include "sinxos/gui/core/draw/sw/sinxos-draw-sw.h"
+#include "sinxos/gui/core/sinxos-display-private.h"
+#include "sinxos/gui/sinxos-gui-global.h"
 
 #define DRAW_UNIT_ID_SW     1
 
-#define LTD_DRAW_SW_RGB565_SWAP(...) false
+#define SINXOS_DRAW_SW_RGB565_SWAP(...) false
 
-#define LTD_DRAW_SW_ROTATE90_ARGB8888(...) false
+#define SINXOS_DRAW_SW_ROTATE90_ARGB8888(...) false
 
-#define LTD_DRAW_SW_ROTATE180_ARGB8888(...) false
+#define SINXOS_DRAW_SW_ROTATE180_ARGB8888(...) false
 
-#define LTD_DRAW_SW_ROTATE270_ARGB8888(...) false
+#define SINXOS_DRAW_SW_ROTATE270_ARGB8888(...) false
 
-#define LTD_DRAW_SW_ROTATE90_RGB888(...) false
+#define SINXOS_DRAW_SW_ROTATE90_RGB888(...) false
 
-#define LTD_DRAW_SW_ROTATE180_RGB888(...) false
+#define SINXOS_DRAW_SW_ROTATE180_RGB888(...) false
 
-#define LTD_DRAW_SW_ROTATE270_RGB888(...) false
+#define SINXOS_DRAW_SW_ROTATE270_RGB888(...) false
 
-#define LTD_DRAW_SW_ROTATE90_RGB565(...) false
+#define SINXOS_DRAW_SW_ROTATE90_RGB565(...) false
 
-#define LTD_DRAW_SW_ROTATE180_RGB565(...) false
+#define SINXOS_DRAW_SW_ROTATE180_RGB565(...) false
 
-#define LTD_DRAW_SW_ROTATE270_RGB565(...) false
+#define SINXOS_DRAW_SW_ROTATE270_RGB565(...) false
 
-static void execute_drawing(ltd_draw_sw_unit_t * u);
+static void execute_drawing(sinxos_draw_sw_unit_t * u);
 
-static int32_t dispatch(ltd_draw_unit_t * draw_unit, ltd_layer_t * layer);
+static int32_t dispatch(sinxos_draw_unit_t * draw_unit, sinxos_layer_t * layer);
 
-static int32_t evaluate(ltd_draw_unit_t * draw_unit, ltd_draw_task_t * task);
+static int32_t evaluate(sinxos_draw_unit_t * draw_unit, sinxos_draw_task_t * task);
 
 static void rotate90_argb8888(const uint32_t * src, uint32_t * dst, int32_t srcWidth, int32_t srcHeight, int32_t srcStride, int32_t dstStride);
 
@@ -78,18 +78,18 @@ static void rotate180_rgb565(const uint16_t * src, uint16_t * dst, int32_t width
 
 static void rotate270_rgb565(const uint16_t * src, uint16_t * dst, int32_t srcWidth, int32_t srcHeight, int32_t srcStride, int32_t dstStride);
 
-#define _draw_info LTD_GLOBAL_DEFAULT()->draw_info
+#define _draw_info SINXOS_GLOBAL_DEFAULT()->draw_info
 
-void ltd_draw_sw_init(void)
+void sinxos_draw_sw_init(void)
 {
 
 #ifdef CONFIG_SW_COMPLEX
-    ltd_draw_sw_mask_init();
+    sinxos_draw_sw_mask_init();
 #endif
 
     uint32_t i;
     for(i = 0; i < CONFIG_SW_DRAW_UNIT_CNT; i++) {
-        ltd_draw_sw_unit_t * draw_sw_unit = ltd_draw_create_unit(sizeof(ltd_draw_sw_unit_t));
+        sinxos_draw_sw_unit_t * draw_sw_unit = sinxos_draw_create_unit(sizeof(sinxos_draw_sw_unit_t));
         draw_sw_unit->base_unit.dispatch_cb = dispatch;
         draw_sw_unit->base_unit.evaluate_cb = evaluate;
         draw_sw_unit->idx = i;
@@ -97,16 +97,16 @@ void ltd_draw_sw_init(void)
     }
 }
 
-void ltd_draw_sw_deinit(void)
+void sinxos_draw_sw_deinit(void)
 {
 #ifdef CONFIG_SW_COMPLEX
-    ltd_draw_sw_mask_deinit();
+    sinxos_draw_sw_mask_deinit();
 #endif
 }
 
-void ltd_draw_sw_rgb565_swap(void * buf, uint32_t buf_size_px)
+void sinxos_draw_sw_rgb565_swap(void * buf, uint32_t buf_size_px)
 {
-    if(LTD_DRAW_SW_RGB565_SWAP(buf, buf_size_px) == true) return;
+    if(SINXOS_DRAW_SW_RGB565_SWAP(buf, buf_size_px) == true) return;
 
     uint32_t u32_cnt = buf_size_px / 2;
     uint16_t * buf16 = buf;
@@ -138,21 +138,21 @@ void ltd_draw_sw_rgb565_swap(void * buf, uint32_t buf_size_px)
 
 }
 
-void ltd_draw_sw_rotate(const void * src, void * dest, int32_t src_width, int32_t src_height, int32_t src_sride,
-                       int32_t dest_stride, ltd_display_rotation_t rotation, ltd_color_format_t color_format)
+void sinxos_draw_sw_rotate(const void * src, void * dest, int32_t src_width, int32_t src_height, int32_t src_sride,
+                       int32_t dest_stride, sinxos_display_rotation_t rotation, sinxos_color_format_t color_format)
 {
-    uint32_t px_bpp = ltd_color_format_get_bpp(color_format);
-    if(rotation == LTD_DISPLAY_ROTATION_90) {
+    uint32_t px_bpp = sinxos_color_format_get_bpp(color_format);
+    if(rotation == SINXOS_DISPLAY_ROTATION_90) {
         if(px_bpp == 16) rotate90_rgb565(src, dest, src_width, src_height, src_sride, dest_stride);
         if(px_bpp == 24) rotate90_rgb888(src, dest, src_width, src_height, src_sride, dest_stride);
         if(px_bpp == 32) rotate90_argb8888(src, dest, src_width, src_height, src_sride, dest_stride);
     }
-    else if(rotation == LTD_DISPLAY_ROTATION_180) {
+    else if(rotation == SINXOS_DISPLAY_ROTATION_180) {
         if(px_bpp == 16) rotate180_rgb565(src, dest, src_width, src_height, src_sride, dest_stride);
         if(px_bpp == 24) rotate180_rgb888(src, dest, src_width, src_height, src_sride, dest_stride);
         if(px_bpp == 32) rotate180_argb8888(src, dest, src_width, src_height, src_sride, dest_stride);
     }
-    else if(rotation == LTD_DISPLAY_ROTATION_270) {
+    else if(rotation == SINXOS_DISPLAY_ROTATION_270) {
         if(px_bpp == 16) rotate270_rgb565(src, dest, src_width, src_height, src_sride, dest_stride);
         if(px_bpp == 24) rotate270_rgb888(src, dest, src_width, src_height, src_sride, dest_stride);
         if(px_bpp == 32) rotate270_argb8888(src, dest, src_width, src_height, src_sride, dest_stride);
@@ -162,23 +162,23 @@ void ltd_draw_sw_rotate(const void * src, void * dest, int32_t src_width, int32_
 /**********************
  *   STATIC FUNCTIONS
  **********************/
-static inline void execute_drawing_unit(ltd_draw_sw_unit_t * u)
+static inline void execute_drawing_unit(sinxos_draw_sw_unit_t * u)
 {
     execute_drawing(u);
 
-    u->task_act->state = LTD_DRAW_TASK_STATE_READY;
+    u->task_act->state = SINXOS_DRAW_TASK_STATE_READY;
     u->task_act = NULL;
 
     /*The draw unit is free now. Request a new dispatching as it can get a new task*/
-    ltd_draw_dispatch_request();
+    sinxos_draw_dispatch_request();
 }
 
-static int32_t evaluate(ltd_draw_unit_t * draw_unit, ltd_draw_task_t * task)
+static int32_t evaluate(sinxos_draw_unit_t * draw_unit, sinxos_draw_task_t * task)
 {
     switch(task->type) {
-        case LTD_DRAW_TASK_TYPE_IMAGE:
-        case LTD_DRAW_TASK_TYPE_LAYER: {
-                ltd_draw_image_dsc_t * draw_dsc = task->draw_dsc;
+        case SINXOS_DRAW_TASK_TYPE_IMAGE:
+        case SINXOS_DRAW_TASK_TYPE_LAYER: {
+                sinxos_draw_image_dsc_t * draw_dsc = task->draw_dsc;
 
                 /* not support skew */
                 if(draw_dsc->skew_x != 0 || draw_dsc->skew_y != 0) {
@@ -198,10 +198,10 @@ static int32_t evaluate(ltd_draw_unit_t * draw_unit, ltd_draw_task_t * task)
     return 0;
 }
 
-static int32_t dispatch(ltd_draw_unit_t * draw_unit, ltd_layer_t * layer)
+static int32_t dispatch(sinxos_draw_unit_t * draw_unit, sinxos_layer_t * layer)
 {
     ;
-    ltd_draw_sw_unit_t * draw_sw_unit = (ltd_draw_sw_unit_t *) draw_unit;
+    sinxos_draw_sw_unit_t * draw_sw_unit = (sinxos_draw_sw_unit_t *) draw_unit;
 
     /*Return immediately if it's busy with draw task*/
     if(draw_sw_unit->task_act) {
@@ -209,20 +209,20 @@ static int32_t dispatch(ltd_draw_unit_t * draw_unit, ltd_layer_t * layer)
         return 0;
     }
 
-    ltd_draw_task_t * t = NULL;
-    t = ltd_draw_get_next_available_task(layer, NULL, DRAW_UNIT_ID_SW);
+    sinxos_draw_task_t * t = NULL;
+    t = sinxos_draw_get_next_available_task(layer, NULL, DRAW_UNIT_ID_SW);
     if(t == NULL) {
         ;
         return -1;
     }
 
-    void * buf = ltd_draw_layer_alloc_buf(layer);
+    void * buf = sinxos_draw_layer_alloc_buf(layer);
     if(buf == NULL) {
         ;
         return -1;
     }
 
-    t->state = LTD_DRAW_TASK_STATE_IN_PROGRESS;
+    t->state = SINXOS_DRAW_TASK_STATE_IN_PROGRESS;
     draw_sw_unit->base_unit.target_layer = layer;
     draw_sw_unit->base_unit.clip_area = &t->clip_area;
     draw_sw_unit->task_act = t;
@@ -232,41 +232,41 @@ static int32_t dispatch(ltd_draw_unit_t * draw_unit, ltd_layer_t * layer)
     return 1;
 }
 
-static void execute_drawing(ltd_draw_sw_unit_t * u)
+static void execute_drawing(sinxos_draw_sw_unit_t * u)
 {
     ;
     /*Render the draw task*/
-    ltd_draw_task_t * t = u->task_act;
+    sinxos_draw_task_t * t = u->task_act;
     switch(t->type) {
-        case LTD_DRAW_TASK_TYPE_FILL:
-            ltd_draw_sw_fill((ltd_draw_unit_t *)u, t->draw_dsc, &t->area);
+        case SINXOS_DRAW_TASK_TYPE_FILL:
+            sinxos_draw_sw_fill((sinxos_draw_unit_t *)u, t->draw_dsc, &t->area);
             break;
-        case LTD_DRAW_TASK_TYPE_BORDER:
-            ltd_draw_sw_border((ltd_draw_unit_t *)u, t->draw_dsc, &t->area);
+        case SINXOS_DRAW_TASK_TYPE_BORDER:
+            sinxos_draw_sw_border((sinxos_draw_unit_t *)u, t->draw_dsc, &t->area);
             break;
-        case LTD_DRAW_TASK_TYPE_BOX_SHADOW:
-            ltd_draw_sw_box_shadow((ltd_draw_unit_t *)u, t->draw_dsc, &t->area);
+        case SINXOS_DRAW_TASK_TYPE_BOX_SHADOW:
+            sinxos_draw_sw_box_shadow((sinxos_draw_unit_t *)u, t->draw_dsc, &t->area);
             break;
-        case LTD_DRAW_TASK_TYPE_LABEL:
-            ltd_draw_sw_label((ltd_draw_unit_t *)u, t->draw_dsc, &t->area);
+        case SINXOS_DRAW_TASK_TYPE_LABEL:
+            sinxos_draw_sw_label((sinxos_draw_unit_t *)u, t->draw_dsc, &t->area);
             break;
-        case LTD_DRAW_TASK_TYPE_IMAGE:
-            ltd_draw_sw_image((ltd_draw_unit_t *)u, t->draw_dsc, &t->area);
+        case SINXOS_DRAW_TASK_TYPE_IMAGE:
+            sinxos_draw_sw_image((sinxos_draw_unit_t *)u, t->draw_dsc, &t->area);
             break;
-        case LTD_DRAW_TASK_TYPE_ARC:
-            ltd_draw_sw_arc((ltd_draw_unit_t *)u, t->draw_dsc, &t->area);
+        case SINXOS_DRAW_TASK_TYPE_ARC:
+            sinxos_draw_sw_arc((sinxos_draw_unit_t *)u, t->draw_dsc, &t->area);
             break;
-        case LTD_DRAW_TASK_TYPE_LINE:
-            ltd_draw_sw_line((ltd_draw_unit_t *)u, t->draw_dsc);
+        case SINXOS_DRAW_TASK_TYPE_LINE:
+            sinxos_draw_sw_line((sinxos_draw_unit_t *)u, t->draw_dsc);
             break;
-        case LTD_DRAW_TASK_TYPE_TRIANGLE:
-            ltd_draw_sw_triangle((ltd_draw_unit_t *)u, t->draw_dsc);
+        case SINXOS_DRAW_TASK_TYPE_TRIANGLE:
+            sinxos_draw_sw_triangle((sinxos_draw_unit_t *)u, t->draw_dsc);
             break;
-        case LTD_DRAW_TASK_TYPE_LAYER:
-            ltd_draw_sw_layer((ltd_draw_unit_t *)u, t->draw_dsc, &t->area);
+        case SINXOS_DRAW_TASK_TYPE_LAYER:
+            sinxos_draw_sw_layer((sinxos_draw_unit_t *)u, t->draw_dsc, &t->area);
             break;
-        case LTD_DRAW_TASK_TYPE_MASK_RECTANGLE:
-            ltd_draw_sw_mask_rect((ltd_draw_unit_t *)u, t->draw_dsc, &t->area);
+        case SINXOS_DRAW_TASK_TYPE_MASK_RECTANGLE:
+            sinxos_draw_sw_mask_rect((sinxos_draw_unit_t *)u, t->draw_dsc, &t->area);
             break;
         default:
             break;
@@ -277,7 +277,7 @@ static void rotate90_argb8888(const uint32_t * src, uint32_t * dst, int32_t srcW
                               int32_t srcStride,
                               int32_t dstStride)
 {
-    if(true == LTD_DRAW_SW_ROTATE90_ARGB8888(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
+    if(true == SINXOS_DRAW_SW_ROTATE90_ARGB8888(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
         return ;
     }
 
@@ -297,7 +297,7 @@ static void rotate90_argb8888(const uint32_t * src, uint32_t * dst, int32_t srcW
 static void rotate180_argb8888(const uint32_t * src, uint32_t * dst, int32_t width, int32_t height, int32_t src_stride,
                                int32_t dest_stride)
 {
-    if(true == LTD_DRAW_SW_ROTATE180_ARGB8888(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
+    if(true == SINXOS_DRAW_SW_ROTATE180_ARGB8888(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
         return ;
     }
 
@@ -317,7 +317,7 @@ static void rotate270_argb8888(const uint32_t * src, uint32_t * dst, int32_t src
                                int32_t srcStride,
                                int32_t dstStride)
 {
-    if(true == LTD_DRAW_SW_ROTATE270_ARGB8888(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
+    if(true == SINXOS_DRAW_SW_ROTATE270_ARGB8888(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
         return ;
     }
 
@@ -337,7 +337,7 @@ static void rotate270_argb8888(const uint32_t * src, uint32_t * dst, int32_t src
 static void rotate90_rgb888(const uint8_t * src, uint8_t * dst, int32_t srcWidth, int32_t srcHeight, int32_t srcStride,
                             int32_t dstStride)
 {
-    if(true == LTD_DRAW_SW_ROTATE90_RGB888(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
+    if(true == SINXOS_DRAW_SW_ROTATE90_RGB888(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
         return ;
     }
 
@@ -355,7 +355,7 @@ static void rotate90_rgb888(const uint8_t * src, uint8_t * dst, int32_t srcWidth
 static void rotate180_rgb888(const uint8_t * src, uint8_t * dst, int32_t width, int32_t height, int32_t src_stride,
                              int32_t dest_stride)
 {
-    if(true == LTD_DRAW_SW_ROTATE180_RGB888(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
+    if(true == SINXOS_DRAW_SW_ROTATE180_RGB888(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
         return ;
     }
 
@@ -373,7 +373,7 @@ static void rotate180_rgb888(const uint8_t * src, uint8_t * dst, int32_t width, 
 static void rotate270_rgb888(const uint8_t * src, uint8_t * dst, int32_t width, int32_t height, int32_t srcStride,
                              int32_t dstStride)
 {
-    if(true == LTD_DRAW_SW_ROTATE270_RGB888(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
+    if(true == SINXOS_DRAW_SW_ROTATE270_RGB888(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
         return ;
     }
 
@@ -392,7 +392,7 @@ static void rotate90_rgb565(const uint16_t * src, uint16_t * dst, int32_t srcWid
                             int32_t srcStride,
                             int32_t dstStride)
 {
-    if(true == LTD_DRAW_SW_ROTATE90_RGB565(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
+    if(true == SINXOS_DRAW_SW_ROTATE90_RGB565(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
         return ;
     }
 
@@ -412,7 +412,7 @@ static void rotate90_rgb565(const uint16_t * src, uint16_t * dst, int32_t srcWid
 static void rotate180_rgb565(const uint16_t * src, uint16_t * dst, int32_t width, int32_t height, int32_t src_stride,
                              int32_t dest_stride)
 {
-    if(true == LTD_DRAW_SW_ROTATE180_RGB565(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
+    if(true == SINXOS_DRAW_SW_ROTATE180_RGB565(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
         return ;
     }
 
@@ -432,7 +432,7 @@ static void rotate270_rgb565(const uint16_t * src, uint16_t * dst, int32_t srcWi
                              int32_t srcStride,
                              int32_t dstStride)
 {
-    if(true == LTD_DRAW_SW_ROTATE270_RGB565(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
+    if(true == SINXOS_DRAW_SW_ROTATE270_RGB565(src, dst, srcWidth, srcHeight, srcStride, dstStride)) {
         return ;
     }
 

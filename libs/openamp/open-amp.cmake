@@ -112,4 +112,4 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/open-amp
 target_include_directories(
   open_amp-static PRIVATE $<TARGET_PROPERTY:metal-static,INCLUDE_DIRECTORIES>)
 
-ltd_add_external_library(open_amp-static MODE KERNEL)
+sinxos_add_external_library(open_amp-static MODE KERNEL)

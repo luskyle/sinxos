@@ -28,9 +28,9 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
+#include "sinxos/gui/sinxos-gui.h"
 #include "sinxos/stdint.h"
-#include "sinxos/gui/core/misc/ltd-color.h"
+#include "sinxos/gui/core/misc/sinxos-color.h"
 
 
 #ifdef CONFIG_USE_GIF
@@ -44,7 +44,7 @@ extern "C" {
 
 static inline void _gifdec_fill_bg_mve(uint8_t * dst, uint16_t w, uint16_t h, uint16_t stride, uint8_t * color, uint8_t opa)
 {
-    ltd_color32_t c = ltd_color32_make(*(color + 0), *(color + 1), *(color + 2), opa);
+    sinxos_color32_t c = sinxos_color32_make(*(color + 0), *(color + 1), *(color + 2), opa);
     uint32_t color_32 = *(uint32_t *)&c;
 
     __asm volatile(

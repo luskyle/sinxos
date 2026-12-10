@@ -28,22 +28,22 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
-#include "sinxos/gui/core/draw/ltd-image-decoder.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
+#include "sinxos/gui/core/draw/sinxos-image-decoder.h"
 
 
 #ifdef CONFIG_USE_BIN_DECODER
 
-void ltd_bin_decoder_init(void);
+void sinxos_bin_decoder_init(void);
 
-bool ltd_bin_decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_image_header_t * header);
+bool sinxos_bin_decoder_info(sinxos_image_decoder_t * decoder, const void * src, sinxos_image_header_t * header);
 
-bool ltd_bin_decoder_get_area(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc, const ltd_area_t * full_area, ltd_area_t * decoded_area);
+bool sinxos_bin_decoder_get_area(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc, const sinxos_area_t * full_area, sinxos_area_t * decoded_area);
 
-bool ltd_bin_decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc);
+bool sinxos_bin_decoder_open(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc);
 
-void ltd_bin_decoder_close(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc);
+void sinxos_bin_decoder_close(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc);
 
 #endif /*CONFIG_USE_BIN_DECODER*/
 

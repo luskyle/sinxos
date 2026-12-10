@@ -29,39 +29,39 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/misc/ltd-color.h"
-#include "sinxos/gui/core/misc/ltd-area.h"
-#include "sinxos/gui/core/misc/ltd-style.h"
-#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/misc/sinxos-color.h"
+#include "sinxos/gui/core/misc/sinxos-area.h"
+#include "sinxos/gui/core/misc/sinxos-style.h"
+#include "sinxos/gui/core/draw/sinxos-draw.h"
 
 typedef struct {
-    ltd_draw_dsc_base_t base;
+    sinxos_draw_dsc_base_t base;
 
-    ltd_color_t color;
+    sinxos_color_t color;
     int32_t width;
-    ltd_value_precise_t start_angle;
-    ltd_value_precise_t end_angle;
-    ltd_point_t center;
+    sinxos_value_precise_t start_angle;
+    sinxos_value_precise_t end_angle;
+    sinxos_point_t center;
     uint16_t radius;
     const void * img_src;
-    ltd_opa_t opa;
+    sinxos_opa_t opa;
     uint8_t rounded : 1;
-} ltd_draw_arc_dsc_t;
+} sinxos_draw_arc_dsc_t;
 
 
 /**
  * Initialize an arc draw descriptor.
  * @param dsc       pointer to a draw descriptor
  */
-void ltd_draw_arc_dsc_init(ltd_draw_arc_dsc_t * dsc);
+void sinxos_draw_arc_dsc_init(sinxos_draw_arc_dsc_t * dsc);
 
 /**
  * Create an arc draw task.
  * @param layer         pointer to a layer
  * @param dsc           pointer to an initialized draw descriptor variable
  */
-void ltd_draw_arc(ltd_layer_t * layer, const ltd_draw_arc_dsc_t * dsc);
+void sinxos_draw_arc(sinxos_layer_t * layer, const sinxos_draw_arc_dsc_t * dsc);
 
 /**
  * Get an area the should be invalidated when the arcs angle changed between start_angle and end_ange
@@ -74,7 +74,7 @@ void ltd_draw_arc(ltd_layer_t * layer, const ltd_draw_arc_dsc_t * dsc);
  * @param rounded       true: the arc is rounded
  * @param area          store the area to invalidate here
  */
-void ltd_draw_arc_get_area(int32_t x, int32_t y, uint16_t radius,  ltd_value_precise_t start_angle, ltd_value_precise_t end_angle, int32_t w, bool rounded, ltd_area_t * area);
+void sinxos_draw_arc_get_area(int32_t x, int32_t y, uint16_t radius,  sinxos_value_precise_t start_angle, sinxos_value_precise_t end_angle, int32_t w, bool rounded, sinxos_area_t * area);
 
 
 #ifdef __cplusplus

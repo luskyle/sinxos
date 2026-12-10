@@ -1,12 +1,12 @@
 #pragma once
 
-#include "sinxos/gui/ltd-gui.h"
+#include "sinxos/gui/sinxos-gui.h"
 
 
 #ifdef CONFIG_USE_BMP
 
-void ltd_bmp_init(void);
+void sinxos_bmp_init(void);
 
-void ltd_bmp_deinit(void);
+void sinxos_bmp_deinit(void);
 
 #endif

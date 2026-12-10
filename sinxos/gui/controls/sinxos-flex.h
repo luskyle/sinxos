@@ -28,13 +28,13 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/misc/ltd-gui-types.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/misc/sinxos-gui-types.h"
 
 
-#define _LTD_FLEX_COLUMN        (1 << 0)
-#define _LTD_FLEX_WRAP       (1 << 2)
-#define _LTD_FLEX_REVERSE    (1 << 3)
+#define _SINXOS_FLEX_COLUMN        (1 << 0)
+#define _SINXOS_FLEX_WRAP       (1 << 2)
+#define _SINXOS_FLEX_REVERSE    (1 << 3)
 
 /**********************
  *      TYPEDEFS
@@ -43,54 +43,54 @@ extern "C" {
 /*Can't include lv_obj.h because it includes this header file*/
 
 typedef enum {
-    LTD_FLEX_ALIGN_START,
-    LTD_FLEX_ALIGN_END,
-    LTD_FLEX_ALIGN_CENTER,
-    LTD_FLEX_ALIGN_SPACE_EVENLY,
-    LTD_FLEX_ALIGN_SPACE_AROUND,
-    LTD_FLEX_ALIGN_SPACE_BETWEEN,
-} ltd_flex_align_t;
+    SINXOS_FLEX_ALIGN_START,
+    SINXOS_FLEX_ALIGN_END,
+    SINXOS_FLEX_ALIGN_CENTER,
+    SINXOS_FLEX_ALIGN_SPACE_EVENLY,
+    SINXOS_FLEX_ALIGN_SPACE_AROUND,
+    SINXOS_FLEX_ALIGN_SPACE_BETWEEN,
+} sinxos_flex_align_t;
 
 typedef enum {
-    LTD_FLEX_FLOW_ROW                 = 0x00,
-    LTD_FLEX_FLOW_COLUMN              = _LTD_FLEX_COLUMN,
-    LTD_FLEX_FLOW_ROW_WRAP            = LTD_FLEX_FLOW_ROW | _LTD_FLEX_WRAP,
-    LTD_FLEX_FLOW_ROW_REVERSE         = LTD_FLEX_FLOW_ROW | _LTD_FLEX_REVERSE,
-    LTD_FLEX_FLOW_ROW_WRAP_REVERSE    = LTD_FLEX_FLOW_ROW | _LTD_FLEX_WRAP | _LTD_FLEX_REVERSE,
-    LTD_FLEX_FLOW_COLUMN_WRAP         = LTD_FLEX_FLOW_COLUMN | _LTD_FLEX_WRAP,
-    LTD_FLEX_FLOW_COLUMN_REVERSE      = LTD_FLEX_FLOW_COLUMN | _LTD_FLEX_REVERSE,
-    LTD_FLEX_FLOW_COLUMN_WRAP_REVERSE = LTD_FLEX_FLOW_COLUMN | _LTD_FLEX_WRAP | _LTD_FLEX_REVERSE,
-} ltd_flex_flow_t;
+    SINXOS_FLEX_FLOW_ROW                 = 0x00,
+    SINXOS_FLEX_FLOW_COLUMN              = _SINXOS_FLEX_COLUMN,
+    SINXOS_FLEX_FLOW_ROW_WRAP            = SINXOS_FLEX_FLOW_ROW | _SINXOS_FLEX_WRAP,
+    SINXOS_FLEX_FLOW_ROW_REVERSE         = SINXOS_FLEX_FLOW_ROW | _SINXOS_FLEX_REVERSE,
+    SINXOS_FLEX_FLOW_ROW_WRAP_REVERSE    = SINXOS_FLEX_FLOW_ROW | _SINXOS_FLEX_WRAP | _SINXOS_FLEX_REVERSE,
+    SINXOS_FLEX_FLOW_COLUMN_WRAP         = SINXOS_FLEX_FLOW_COLUMN | _SINXOS_FLEX_WRAP,
+    SINXOS_FLEX_FLOW_COLUMN_REVERSE      = SINXOS_FLEX_FLOW_COLUMN | _SINXOS_FLEX_REVERSE,
+    SINXOS_FLEX_FLOW_COLUMN_WRAP_REVERSE = SINXOS_FLEX_FLOW_COLUMN | _SINXOS_FLEX_WRAP | _SINXOS_FLEX_REVERSE,
+} sinxos_flex_flow_t;
 
 
 /**
  * Initialize a flex layout the default values
  * @param flex pointer to a flex layout descriptor
  */
-void ltd_flex_init(void);
+void sinxos_flex_init(void);
 
 /**
  * Set how the item should flow
  * @param obj pointer to an object. The parent must have flex layout else nothing will happen.
- * @param flow an element of `ltd_flex_flow_t`.
+ * @param flow an element of `sinxos_flex_flow_t`.
  */
-void ltd_obj_set_flex_flow(ltd_obj_t * obj, ltd_flex_flow_t flow);
+void sinxos_obj_set_flex_flow(sinxos_obj_t * obj, sinxos_flex_flow_t flow);
 
 /**
  * Set how to place (where to align) the items and tracks
  * @param obj pointer to an object. The parent must have flex layout else nothing will happen.
- * @param main_place where to place the items on main axis (in their track). Any value of `ltd_flex_align_t`.
- * @param cross_place where to place the item in their track on the cross axis. `LTD_FLEX_ALIGN_START/END/CENTER`
- * @param track_cross_place where to place the tracks in the cross direction. Any value of `ltd_flex_align_t`.
+ * @param main_place where to place the items on main axis (in their track). Any value of `sinxos_flex_align_t`.
+ * @param cross_place where to place the item in their track on the cross axis. `SINXOS_FLEX_ALIGN_START/END/CENTER`
+ * @param track_cross_place where to place the tracks in the cross direction. Any value of `sinxos_flex_align_t`.
  */
-void ltd_obj_set_flex_align(ltd_obj_t * obj, ltd_flex_align_t main_place, ltd_flex_align_t cross_place, ltd_flex_align_t track_cross_place);
+void sinxos_obj_set_flex_align(sinxos_obj_t * obj, sinxos_flex_align_t main_place, sinxos_flex_align_t cross_place, sinxos_flex_align_t track_cross_place);
 
 /**
  * Sets the width or height (on main axis) to grow the object in order fill the free space
  * @param obj pointer to an object. The parent must have flex layout else nothing will happen.
  * @param grow a value to set how much free space to take proportionally to other growing items.
  */
-void ltd_obj_set_flex_grow(ltd_obj_t * obj, uint8_t grow);
+void sinxos_obj_set_flex_grow(sinxos_obj_t * obj, uint8_t grow);
 
 #ifdef __cplusplus
 } /*extern "C"*/

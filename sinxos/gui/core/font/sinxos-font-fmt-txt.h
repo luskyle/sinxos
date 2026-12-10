@@ -32,7 +32,7 @@ extern "C" {
 #include "sinxos/stdint.h"
 #include "sinxos/stddef.h"
 #include "sinxos/stdbool.h"
-#include "ltd-font.h"
+#include "sinxos-font.h"
 
 
 /** This describes a glyph.*/
@@ -52,17 +52,17 @@ typedef struct {
     int16_t ofs_x;                  /**< x offset of the bounding box*/
     int16_t ofs_y;                  /**< y offset of the bounding box. Measured from the top of the line*/
 #endif
-} ltd_font_fmt_txt_glyph_dsc_t;
+} sinxos_font_fmt_txt_glyph_dsc_t;
 
 /** Format of font character map.*/
-enum _ltd_font_fmt_txt_cmap_type_t {
-    LTD_FONT_FMT_TXT_CMAP_FORMAT0_FULL,
-    LTD_FONT_FMT_TXT_CMAP_SPARSE_FULL,
-    LTD_FONT_FMT_TXT_CMAP_FORMAT0_TINY,
-    LTD_FONT_FMT_TXT_CMAP_SPARSE_TINY,
+enum _sinxos_font_fmt_txt_cmap_type_t {
+    SINXOS_FONT_FMT_TXT_CMAP_FORMAT0_FULL,
+    SINXOS_FONT_FMT_TXT_CMAP_SPARSE_FULL,
+    SINXOS_FONT_FMT_TXT_CMAP_FORMAT0_TINY,
+    SINXOS_FONT_FMT_TXT_CMAP_SPARSE_TINY,
 };
 
-typedef uint8_t ltd_font_fmt_txt_cmap_type_t;
+typedef uint8_t sinxos_font_fmt_txt_cmap_type_t;
 
 
 /**
@@ -119,13 +119,13 @@ typedef struct {
     uint16_t list_length;
 
     /** Type of this character map*/
-    ltd_font_fmt_txt_cmap_type_t type;
-} ltd_font_fmt_txt_cmap_t;
+    sinxos_font_fmt_txt_cmap_type_t type;
+} sinxos_font_fmt_txt_cmap_t;
 
 /** A simple mapping of kern values from pairs*/
 typedef struct {
     /*To get a kern value of two code points:
-       1. Get the `glyph_id_left` and `glyph_id_right` from `ltd_font_fmt_txt_cmap_t
+       1. Get the `glyph_id_left` and `glyph_id_right` from `sinxos_font_fmt_txt_cmap_t
        2. for(i = 0; i < pair_cnt * 2; i += 2)
              if(glyph_ids[i] == glyph_id_left &&
                 glyph_ids[i+1] == glyph_id_right)
@@ -135,12 +135,12 @@ typedef struct {
     const int8_t * values;
     uint32_t pair_cnt   : 30;
     uint32_t glyph_ids_size : 2;    /*0: `glyph_ids` is stored as `uint8_t`; 1: as `uint16_t`*/
-} ltd_font_fmt_txt_kern_pair_t;
+} sinxos_font_fmt_txt_kern_pair_t;
 
 /** More complex but more optimal class based kern value storage*/
 typedef struct {
     /*To get a kern value of two code points:
-          1. Get the `glyph_id_left` and `glyph_id_right` from `ltd_font_fmt_txt_cmap_t
+          1. Get the `glyph_id_left` and `glyph_id_right` from `sinxos_font_fmt_txt_cmap_t
           2. Get the class of the left and right glyphs as `left_class` and `right_class`
               left_class = left_class_mapping[glyph_id_left];
               right_class = right_class_mapping[glyph_id_right];
@@ -152,14 +152,14 @@ typedef struct {
     const uint8_t * right_class_mapping;  /*Map the glyph_ids to classes: index -> glyph_id -> class_id*/
     uint8_t left_class_cnt;
     uint8_t right_class_cnt;
-} ltd_font_fmt_txt_kern_classes_t;
+} sinxos_font_fmt_txt_kern_classes_t;
 
 /** Bitmap formats*/
 typedef enum {
-    LTD_FONT_FMT_TXT_PLAIN      = 0,
-    LTD_FONT_FMT_TXT_COMPRESSED = 1,
-    LTD_FONT_FMT_TXT_COMPRESSED_NO_PREFILTER = 1,
-} ltd_font_fmt_txt_bitmap_format_t;
+    SINXOS_FONT_FMT_TXT_PLAIN      = 0,
+    SINXOS_FONT_FMT_TXT_COMPRESSED = 1,
+    SINXOS_FONT_FMT_TXT_COMPRESSED_NO_PREFILTER = 1,
+} sinxos_font_fmt_txt_bitmap_format_t;
 
 /*Describe store additional data for fonts*/
 typedef struct {
@@ -167,15 +167,15 @@ typedef struct {
     const uint8_t * glyph_bitmap;
 
     /*Describe the glyphs*/
-    const ltd_font_fmt_txt_glyph_dsc_t * glyph_dsc;
+    const sinxos_font_fmt_txt_glyph_dsc_t * glyph_dsc;
 
     /*Map the glyphs to Unicode characters.
      *Array of `lv_font_cmap_fmt_txt_t` variables*/
-    const ltd_font_fmt_txt_cmap_t * cmaps;
+    const sinxos_font_fmt_txt_cmap_t * cmaps;
 
     /**
      * Store kerning values.
-     * Can be `ltd_font_fmt_txt_kern_pair_t *  or `lv_font_kern_classes_fmt_txt_t *`
+     * Can be `sinxos_font_fmt_txt_kern_pair_t *  or `lv_font_kern_classes_fmt_txt_t *`
      * depending on `kern_classes`
      */
     const void * kern_dsc;
@@ -194,17 +194,17 @@ typedef struct {
 
     /*
      * storage format of the bitmap
-     * from `ltd_font_fmt_txt_bitmap_format_t`
+     * from `sinxos_font_fmt_txt_bitmap_format_t`
      */
     uint16_t bitmap_format  : 2;
-} ltd_font_fmt_txt_dsc_t;
+} sinxos_font_fmt_txt_dsc_t;
 
 #ifdef CONFIG_USE_FONT_COMPRESSED
 typedef enum {
     RLE_STATE_SINGLE = 0,
     RLE_STATE_REPEATE,
     RLE_STATE_COUNTER,
-} ltd_font_fmt_rle_state_t;
+} sinxos_font_fmt_rle_state_t;
 
 typedef struct {
     uint32_t rdp;
@@ -212,8 +212,8 @@ typedef struct {
     uint8_t bpp;
     uint8_t prev_v;
     uint8_t count;
-    ltd_font_fmt_rle_state_t state;
-} ltd_font_fmt_rle_t;
+    sinxos_font_fmt_rle_state_t state;
+} sinxos_font_fmt_rle_t;
 #endif
 
 /**********************
@@ -227,7 +227,7 @@ typedef struct {
  * @param draw_buf      a draw buffer that can be used to store the bitmap of the glyph, it's OK not to use it.
  * @return pointer to an A8 bitmap (not necessarily bitmap_out) or NULL if `unicode_letter` not found
  */
-const void * ltd_font_get_bitmap_fmt_txt(ltd_font_glyph_dsc_t * g_dsc, uint32_t unicode_letter, ltd_draw_buf_t * draw_buf);
+const void * sinxos_font_get_bitmap_fmt_txt(sinxos_font_glyph_dsc_t * g_dsc, uint32_t unicode_letter, sinxos_draw_buf_t * draw_buf);
 
 /**
  * Used as `get_glyph_dsc` callback in lvgl's native font format if the font is uncompressed.
@@ -238,7 +238,7 @@ const void * ltd_font_get_bitmap_fmt_txt(ltd_font_glyph_dsc_t * g_dsc, uint32_t 
  * @return true: descriptor is successfully loaded into `dsc_out`.
  *         false: the letter was not found, no data is loaded to `dsc_out`
  */
-bool ltd_font_get_glyph_dsc_fmt_txt(const ltd_font_t * font, ltd_font_glyph_dsc_t * dsc_out, uint32_t unicode_letter, uint32_t unicode_letter_next);
+bool sinxos_font_get_glyph_dsc_fmt_txt(const sinxos_font_t * font, sinxos_font_glyph_dsc_t * dsc_out, uint32_t unicode_letter, uint32_t unicode_letter_next);
 
 
 #ifdef __cplusplus

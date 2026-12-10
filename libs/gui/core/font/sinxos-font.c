@@ -22,66 +22,66 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/font/ltd-font.h"
-#include "sinxos/gui/core/misc/ltd-misc-text.h"
-#include "sinxos/log/ltd-log.h"
+#include "sinxos/gui/core/font/sinxos-font.h"
+#include "sinxos/gui/core/misc/sinxos-misc-text.h"
+#include "sinxos/log/sinxos-log.h"
 #include "sinxos/string.h"
 #include "sinxos/assert.h"
 
 #ifdef CONFIG_USE_FREETYPE
 
-#include "sinxos/gui/core/font/ft2/ltd-ft2.h"
+#include "sinxos/gui/core/font/ft2/sinxos-ft2.h"
 
-static ltd_font_t* ltd_font_msyh = NULL;
+static sinxos_font_t* sinxos_font_msyh = NULL;
 
 static const char* msyh_ffpath = "fonts/msyh.ttf";
 
-void ltd_font_init(const char* ffpath, int size)
+void sinxos_font_init(const char* ffpath, int size)
 {
-    if(ltd_font_msyh != NULL)
+    if(sinxos_font_msyh != NULL)
     {
-        ltd_freetype_font_delete(ltd_font_msyh);
+        sinxos_freetype_font_delete(sinxos_font_msyh);
     }
 
-    ltd_font_msyh = ltd_freetype_font_create(ffpath == NULL ? msyh_ffpath : ffpath, LTD_FREETYPE_FONT_RENDER_MODE_BITMAP, size, LTD_FREETYPE_FONT_STYLE_NORMAL);
+    sinxos_font_msyh = sinxos_freetype_font_create(ffpath == NULL ? msyh_ffpath : ffpath, SINXOS_FREETYPE_FONT_RENDER_MODE_BITMAP, size, SINXOS_FREETYPE_FONT_STYLE_NORMAL);
 }
 
-ltd_font_t* ltd_get_default_font()
+sinxos_font_t* sinxos_get_default_font()
 {
-    return ltd_font_msyh;
+    return sinxos_font_msyh;
 }
 
-ltd_font_t* ltd_font_create(const char* ffpath, int fontsize)
+sinxos_font_t* sinxos_font_create(const char* ffpath, int fontsize)
 {
-    return ltd_freetype_font_create(ffpath == NULL ? msyh_ffpath : ffpath, LTD_FREETYPE_FONT_RENDER_MODE_BITMAP, fontsize, LTD_FREETYPE_FONT_STYLE_NORMAL);
+    return sinxos_freetype_font_create(ffpath == NULL ? msyh_ffpath : ffpath, SINXOS_FREETYPE_FONT_RENDER_MODE_BITMAP, fontsize, SINXOS_FREETYPE_FONT_STYLE_NORMAL);
 }
 
 #endif
 
-const void * ltd_font_get_glyph_bitmap(ltd_font_glyph_dsc_t * g_dsc, uint32_t letter,
-                                      ltd_draw_buf_t * draw_buf)
+const void * sinxos_font_get_glyph_bitmap(sinxos_font_glyph_dsc_t * g_dsc, uint32_t letter,
+                                      sinxos_draw_buf_t * draw_buf)
 {
-    const ltd_font_t * font_p = g_dsc->resolved_font;
+    const sinxos_font_t * font_p = g_dsc->resolved_font;
     assert(font_p);
     return font_p->get_glyph_bitmap(g_dsc, letter, draw_buf);
 }
 
-bool ltd_font_get_glyph_dsc(const ltd_font_t * font_p, ltd_font_glyph_dsc_t * dsc_out, uint32_t letter, uint32_t letter_next)
+bool sinxos_font_get_glyph_dsc(const sinxos_font_t * font_p, sinxos_font_glyph_dsc_t * dsc_out, uint32_t letter, uint32_t letter_next)
 {
 
     assert(font_p);
     assert(dsc_out);
 
 #ifdef CONFIG_USE_FONT_PLACEHOLDER
-    const ltd_font_t * placeholder_font = NULL;
+    const sinxos_font_t * placeholder_font = NULL;
 #endif
 
-    const ltd_font_t * f = font_p;
+    const sinxos_font_t * f = font_p;
 
     dsc_out->resolved_font = NULL;
 
     while(f) {
-        bool found = f->get_glyph_dsc(f, dsc_out, letter, f->kerning == LTD_FONT_KERNING_NONE ? 0 : letter_next);
+        bool found = f->get_glyph_dsc(f, dsc_out, letter, f->kerning == SINXOS_FONT_KERNING_NONE ? 0 : letter_next);
         if(found) {
             if(!dsc_out->is_placeholder) {
                 dsc_out->resolved_font = f;
@@ -99,7 +99,7 @@ bool ltd_font_get_glyph_dsc(const ltd_font_t * font_p, ltd_font_glyph_dsc_t * ds
 #ifdef CONFIG_USE_FONT_PLACEHOLDER
     if(placeholder_font != NULL) {
         placeholder_font->get_glyph_dsc(placeholder_font, dsc_out, letter,
-                                        placeholder_font->kerning == LTD_FONT_KERNING_NONE ? 0 : letter_next);
+                                        placeholder_font->kerning == SINXOS_FONT_KERNING_NONE ? 0 : letter_next);
         dsc_out->resolved_font = placeholder_font;
         return true;
     }
@@ -123,19 +123,19 @@ bool ltd_font_get_glyph_dsc(const ltd_font_t * font_p, ltd_font_glyph_dsc_t * ds
     return false;
 }
 
-uint16_t ltd_font_get_glyph_width(const ltd_font_t * font, uint32_t letter, uint32_t letter_next)
+uint16_t sinxos_font_get_glyph_width(const sinxos_font_t * font, uint32_t letter, uint32_t letter_next)
 {
     assert(font);
-    ltd_font_glyph_dsc_t g;
+    sinxos_font_glyph_dsc_t g;
 
     /*Return zero if letter is marker*/
-    if(_ltd_text_is_marker(letter)) return 0;
+    if(_sinxos_text_is_marker(letter)) return 0;
 
-    ltd_font_get_glyph_dsc(font, &g, letter, letter_next);
+    sinxos_font_get_glyph_dsc(font, &g, letter, letter_next);
     return g.adv_w;
 }
 
-void ltd_font_set_kerning(ltd_font_t * font, ltd_font_kerning_t kerning)
+void sinxos_font_set_kerning(sinxos_font_t * font, sinxos_font_kerning_t kerning)
 {
     assert(font);
     font->kerning = kerning;

@@ -20,4 +20,4 @@
 #
 # ##############################################################################
 
-ltd_add_subdirectory_recursive()
+sinxos_add_subdirectory_recursive()

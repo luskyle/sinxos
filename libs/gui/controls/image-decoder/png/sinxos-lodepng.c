@@ -22,7 +22,7 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/draw/ltd-image-decoder.h"
+#include "sinxos/gui/core/draw/sinxos-image-decoder.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/fcntl.h"
 
@@ -31,32 +31,32 @@
 #include "sinxos/gui/controls/image-decoder/png/lodepng.h"
 #include "sinxos/stdlib.h"
 
-static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_image_header_t * header);
-static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc);
-static void decoder_close(ltd_image_decoder_t * dec, ltd_image_decoder_dsc_t * dsc);
+static bool decoder_info(sinxos_image_decoder_t * decoder, const void * src, sinxos_image_header_t * header);
+static bool decoder_open(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc);
+static void decoder_close(sinxos_image_decoder_t * dec, sinxos_image_decoder_dsc_t * dsc);
 static void convert_color_depth(uint8_t * img_p, uint32_t px_cnt);
-static ltd_draw_buf_t * decode_png_data(const void * png_data, size_t png_data_size);
-static void lodepng_decoder_cache_free_cb(ltd_image_cache_data_t * cached_data, void * user_data);
+static sinxos_draw_buf_t * decode_png_data(const void * png_data, size_t png_data_size);
+static void lodepng_decoder_cache_free_cb(sinxos_image_cache_data_t * cached_data, void * user_data);
 
 
 /**
  * Register the PNG decoder functions in sinxos
  */
-void ltd_lodepng_init(void)
+void sinxos_lodepng_init(void)
 {
-    ltd_image_decoder_t * dec = ltd_image_decoder_create();
-    ltd_image_decoder_set_info_cb(dec, decoder_info);
-    ltd_image_decoder_set_open_cb(dec, decoder_open);
-    ltd_image_decoder_set_close_cb(dec, decoder_close);
-    ltd_image_decoder_set_cache_free_cb(dec, (ltd_cache_free_cb_t)lodepng_decoder_cache_free_cb);
+    sinxos_image_decoder_t * dec = sinxos_image_decoder_create();
+    sinxos_image_decoder_set_info_cb(dec, decoder_info);
+    sinxos_image_decoder_set_open_cb(dec, decoder_open);
+    sinxos_image_decoder_set_close_cb(dec, decoder_close);
+    sinxos_image_decoder_set_cache_free_cb(dec, (sinxos_cache_free_cb_t)lodepng_decoder_cache_free_cb);
 }
 
-void ltd_lodepng_deinit(void)
+void sinxos_lodepng_deinit(void)
 {
-    ltd_image_decoder_t * dec = NULL;
-    while((dec = ltd_image_decoder_get_next(dec)) != NULL) {
+    sinxos_image_decoder_t * dec = NULL;
+    while((dec = sinxos_image_decoder_get_next(dec)) != NULL) {
         if(dec->info_cb == decoder_info) {
-            ltd_image_decoder_delete(dec);
+            sinxos_image_decoder_delete(dec);
             break;
         }
     }
@@ -70,13 +70,13 @@ void ltd_lodepng_deinit(void)
  * @param header    image information is set in header parameter
  * @return          true: no error; false: can't get the info
  */
-static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_image_header_t * header)
+static bool decoder_info(sinxos_image_decoder_t * decoder, const void * src, sinxos_image_header_t * header)
 {
     (void) decoder; /*Unused*/
-    ltd_image_src_t src_type = ltd_image_src_get_type(src);          /*Get the source type*/
+    sinxos_image_src_t src_type = sinxos_image_src_get_type(src);          /*Get the source type*/
 
     /*If it's a PNG file...*/
-    if(src_type == LTD_IMAGE_SRC_FILE) {
+    if(src_type == SINXOS_IMAGE_SRC_FILE) {
         const char * fn = src;
         if(strcmp(file_get_ext(fn), "png") == 0) {              /*Check the extension*/
 
@@ -97,7 +97,7 @@ static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_im
             // if(rn != 8) return false;
 
             /*Save the data in the header*/
-            header->cf = LTD_COLOR_FORMAT_ARGB8888;
+            header->cf = SINXOS_COLOR_FORMAT_ARGB8888;
             /*The width and height are stored in Big endian format so convert them to little endian*/
             header->w = (int32_t)((size[0] & 0xff000000) >> 24) + ((size[0] & 0x00ff0000) >> 8);
             header->h = (int32_t)((size[1] & 0xff000000) >> 24) + ((size[1] & 0x00ff0000) >> 8);
@@ -106,15 +106,15 @@ static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_im
         }
     }
     /*If it's a PNG file in a  C array...*/
-    else if(src_type == LTD_IMAGE_SRC_VARIABLE) {
-        const ltd_image_dsc_t * img_dsc = src;
+    else if(src_type == SINXOS_IMAGE_SRC_VARIABLE) {
+        const sinxos_image_dsc_t * img_dsc = src;
         const uint32_t data_size = img_dsc->data_size;
         const uint32_t * size = ((uint32_t *)img_dsc->data) + 4;
         const uint8_t magic[] = {0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
         if(data_size < sizeof(magic)) return false;
         if(memcmp(magic, img_dsc->data, sizeof(magic))) return false;
 
-        header->cf = LTD_COLOR_FORMAT_ARGB8888;
+        header->cf = SINXOS_COLOR_FORMAT_ARGB8888;
 
         if(img_dsc->header.w) {
             header->w = img_dsc->header.w;         /*Save the image width*/
@@ -142,11 +142,11 @@ static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_im
  * @param dsc       decoded image descriptor
  * @return          true: no error; false: can't open the image
  */
-static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc)
+static bool decoder_open(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc)
 {
     const uint8_t * png_data = NULL;
     size_t png_data_size = 0;
-    if(dsc->src_type == LTD_IMAGE_SRC_FILE) {
+    if(dsc->src_type == SINXOS_IMAGE_SRC_FILE) {
         const char * fn = dsc->src;
         if(strcmp(file_get_ext(fn), "png") == 0) {              /*Check the extension*/
             unsigned error;
@@ -155,13 +155,13 @@ static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t 
                 if(png_data != NULL) {
                     free((void *)png_data);
                 }
-                LTD_LOG_WARN("error %u: %s\n", error, lodepng_error_text(error));
+                SINXOS_LOG_WARN("error %u: %s\n", error, lodepng_error_text(error));
                 return false;
             }
         }
     }
-    else if(dsc->src_type == LTD_IMAGE_SRC_VARIABLE) {
-        const ltd_image_dsc_t * img_dsc = dsc->src;
+    else if(dsc->src_type == SINXOS_IMAGE_SRC_VARIABLE) {
+        const sinxos_image_dsc_t * img_dsc = dsc->src;
         png_data = img_dsc->data;
         png_data_size = img_dsc->data_size;
     }
@@ -169,24 +169,24 @@ static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t 
         return false;
     }
 
-    ltd_draw_buf_t * decoded = decode_png_data(png_data, png_data_size);
+    sinxos_draw_buf_t * decoded = decode_png_data(png_data, png_data_size);
 
-    if(dsc->src_type == LTD_IMAGE_SRC_FILE) free((void *)png_data);
+    if(dsc->src_type == SINXOS_IMAGE_SRC_FILE) free((void *)png_data);
 
     if(!decoded) {
-        LTD_LOG_WARN("Error decoding PNG\n");
+        SINXOS_LOG_WARN("Error decoding PNG\n");
         return false;
     }
 
-    ltd_draw_buf_t * adjusted = ltd_image_decoder_post_process(dsc, decoded);
+    sinxos_draw_buf_t * adjusted = sinxos_image_decoder_post_process(dsc, decoded);
     if(adjusted == NULL) {
-        ltd_draw_buf_destroy(decoded);
+        sinxos_draw_buf_destroy(decoded);
         return false;
     }
 
     /*The adjusted draw buffer is newly allocated.*/
     if(adjusted != decoded) {
-        ltd_draw_buf_destroy(decoded);
+        sinxos_draw_buf_destroy(decoded);
         decoded = adjusted;
     }
 
@@ -195,12 +195,12 @@ static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t 
     if(dsc->args.no_cache) return true;
 
 #if CONFIG_DEFAULT_CACHE_SIZE > 0
-    ltd_image_cache_data_t search_key;
+    sinxos_image_cache_data_t search_key;
     search_key.src_type = dsc->src_type;
     search_key.src = dsc->src;
     search_key.slot.size = decoded->data_size;
 
-    ltd_cache_entry_t * entry = ltd_image_decoder_add_to_cache(decoder, &search_key, decoded, NULL);
+    sinxos_cache_entry_t * entry = sinxos_image_decoder_add_to_cache(decoder, &search_key, decoded, NULL);
 
     if(entry == NULL) {
         return false;
@@ -217,24 +217,24 @@ static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t 
  * @param dsc       decoded image descriptor
  * @return          true: no error; false: can't open the image
  */
-static void decoder_close(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc)
+static void decoder_close(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc)
 {
     if(dsc->args.no_cache || CONFIG_DEFAULT_CACHE_SIZE == 0)
-        ltd_draw_buf_destroy((ltd_draw_buf_t *)dsc->decoded);
+        sinxos_draw_buf_destroy((sinxos_draw_buf_t *)dsc->decoded);
     else
-        ltd_cache_release(dsc->cache, dsc->cache_entry, NULL);
+        sinxos_cache_release(dsc->cache, dsc->cache_entry, NULL);
 }
 
-static ltd_draw_buf_t * decode_png_data(const void * png_data, size_t png_data_size)
+static sinxos_draw_buf_t * decode_png_data(const void * png_data, size_t png_data_size)
 {
     unsigned png_width;             /*Not used, just required by the decoder*/
     unsigned png_height;            /*Not used, just required by the decoder*/
-    ltd_draw_buf_t * decoded = NULL;
+    sinxos_draw_buf_t * decoded = NULL;
 
     /*Decode the image in ARGB8888 */
     unsigned error = lodepng_decode32((unsigned char **)&decoded, &png_width, &png_height, png_data, png_data_size);
     if(error) {
-        if(decoded != NULL)  ltd_draw_buf_destroy(decoded);
+        if(decoded != NULL)  sinxos_draw_buf_destroy(decoded);
         return NULL;
     }
 
@@ -251,7 +251,7 @@ static ltd_draw_buf_t * decode_png_data(const void * png_data, size_t png_data_s
  */
 static void convert_color_depth(uint8_t * img_p, uint32_t px_cnt)
 {
-    ltd_color32_t * img_argb = (ltd_color32_t *)img_p;
+    sinxos_color32_t * img_argb = (sinxos_color32_t *)img_p;
     uint32_t i;
     for(i = 0; i < px_cnt; i++) {
         uint8_t blue = img_argb[i].blue;
@@ -260,10 +260,10 @@ static void convert_color_depth(uint8_t * img_p, uint32_t px_cnt)
     }
 }
 
-static void lodepng_decoder_cache_free_cb(ltd_image_cache_data_t * cached_data, void * user_data)
+static void lodepng_decoder_cache_free_cb(sinxos_image_cache_data_t * cached_data, void * user_data)
 {
-    if(cached_data->src_type == LTD_IMAGE_SRC_FILE) free((void *)cached_data->src);
-    ltd_draw_buf_destroy((ltd_draw_buf_t *)cached_data->decoded);
+    if(cached_data->src_type == SINXOS_IMAGE_SRC_FILE) free((void *)cached_data->src);
+    sinxos_draw_buf_destroy((sinxos_draw_buf_t *)cached_data->decoded);
 }
 
 #endif /*CONFIG_USE_LODEPNG*/

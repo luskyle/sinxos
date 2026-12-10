@@ -43,11 +43,11 @@ if(NOT EXISTS ${CMAKE_CURRENT_LIST_DIR}/libmetal)
       && patch -p0 -d ${CMAKE_CURRENT_LIST_DIR} <
       ${CMAKE_CURRENT_LIST_DIR}/0003-atomic.h-fix-compiler-error.patch && patch
       -p0 -d ${CMAKE_CURRENT_LIST_DIR} <
-      ${CMAKE_CURRENT_LIST_DIR}/0004-lib-system-ltd-fix-unused-parameter-compile-error.patch
+      ${CMAKE_CURRENT_LIST_DIR}/0004-lib-system-sinxos-fix-unused-parameter-compile-error.patch
       && patch -p0 -d ${CMAKE_CURRENT_LIST_DIR} <
       ${CMAKE_CURRENT_LIST_DIR}/0005-libmetal-cmake-set-HAVE_STDATOMIC_H-default-true-in-.patch
       && patch -p0 -d ${CMAKE_CURRENT_LIST_DIR} <
-      ${CMAKE_CURRENT_LIST_DIR}/0006-lib-system-ltd-io.c-include-stddef.h-in-ltd-io.c.patch
+      ${CMAKE_CURRENT_LIST_DIR}/0006-lib-system-sinxos-io.c-include-stddef.h-in-sinxos-io.c.patch
     DOWNLOAD_NO_PROGRESS true
     TIMEOUT 30)
 
@@ -68,10 +68,10 @@ else()
   set(LIBMETAL_ARCH ${CONFIG_ARCH})
 endif()
 
-set(PROJECT_SYSTEM ltd)
+set(PROJECT_SYSTEM sinxos)
 set(CMAKE_SYSTEM_PROCESSOR ${LIBMETAL_ARCH})
 set(MACHINE ${CONFIG_ARCH})
-set(CMAKE_SYSTEM_NAME LTD)
+set(CMAKE_SYSTEM_NAME SINXOS)
 set(WITH_DOC OFF)
 
 if(CONFIG_OPENAMP_CACHE)
@@ -81,7 +81,7 @@ endif()
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/libmetal
                  ${CMAKE_CURRENT_BINARY_DIR}/libmetal EXCLUDE_FROM_ALL)
 
-ltd_create_symlink(${CMAKE_CURRENT_BINARY_DIR}/libmetal/lib/include/metal
+sinxos_create_symlink(${CMAKE_CURRENT_BINARY_DIR}/libmetal/lib/include/metal
                      ${CMAKE_BINARY_DIR}/include/metal)
 
-ltd_add_external_library(metal-static MODE KERNEL)
+sinxos_add_external_library(metal-static MODE KERNEL)

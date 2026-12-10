@@ -29,17 +29,17 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/misc/cache/ltd-cache-private.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/misc/cache/sinxos-cache-private.h"
 
-void ltd_cache_entry_reset_ref(ltd_cache_entry_t* entry);
-void ltd_cache_entry_inc_ref(ltd_cache_entry_t* entry);
-void ltd_cache_entry_dec_ref(ltd_cache_entry_t* entry);
-void ltd_cache_entry_set_node_size(ltd_cache_entry_t* entry, uint32_t node_size);
-void ltd_cache_entry_set_invalid(ltd_cache_entry_t* entry, bool is_invalid);
-void ltd_cache_entry_set_cache(ltd_cache_entry_t* entry, const ltd_cache_t* cache);
-void* ltd_cache_entry_acquire_data(ltd_cache_entry_t* entry);
-void ltd_cache_entry_release_data(ltd_cache_entry_t* entry, void * user_data);
+void sinxos_cache_entry_reset_ref(sinxos_cache_entry_t* entry);
+void sinxos_cache_entry_inc_ref(sinxos_cache_entry_t* entry);
+void sinxos_cache_entry_dec_ref(sinxos_cache_entry_t* entry);
+void sinxos_cache_entry_set_node_size(sinxos_cache_entry_t* entry, uint32_t node_size);
+void sinxos_cache_entry_set_invalid(sinxos_cache_entry_t* entry, bool is_invalid);
+void sinxos_cache_entry_set_cache(sinxos_cache_entry_t* entry, const sinxos_cache_t* cache);
+void* sinxos_cache_entry_acquire_data(sinxos_cache_entry_t* entry);
+void sinxos_cache_entry_release_data(sinxos_cache_entry_t* entry, void * user_data);
 
 
 #ifdef __cplusplus

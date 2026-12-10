@@ -29,11 +29,11 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 
-extern const ltd_obj_class_t ltd_spinner_class;
+extern const sinxos_obj_class_t sinxos_spinner_class;
 
 
 /**
@@ -41,7 +41,7 @@ extern const ltd_obj_class_t ltd_spinner_class;
  * @param parent    pointer to an object, it will be the parent of the new spinner.
  * @return          the created spinner
  */
-ltd_obj_t * ltd_spinner_create(ltd_obj_t * parent);
+sinxos_obj_t * sinxos_spinner_create(sinxos_obj_t * parent);
 
 /**
  * Set the animation time and arc length of the spinner
@@ -49,7 +49,7 @@ ltd_obj_t * ltd_spinner_create(ltd_obj_t * parent);
  * @param t         the animation time in milliseconds
  * @param angle     the angle of the arc in degrees
  */
-void ltd_spinner_set_anim_params(ltd_obj_t * obj, uint32_t t, uint32_t angle);
+void sinxos_spinner_set_anim_params(sinxos_obj_t * obj, uint32_t t, uint32_t angle);
 
 
 #ifdef __cplusplus

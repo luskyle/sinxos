@@ -28,40 +28,40 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
-#include "sinxos/gui/controls/ltd-buttonmatrix.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
+#include "sinxos/gui/controls/sinxos-buttonmatrix.h"
 
 
-#define LTD_KEYBOARD_CTRL_BUTTON_FLAGS (LTD_BUTTONMATRIX_CTRL_NO_REPEAT | LTD_BUTTONMATRIX_CTRL_CLICK_TRIG | LTD_BUTTONMATRIX_CTRL_CHECKED)
+#define SINXOS_KEYBOARD_CTRL_BUTTON_FLAGS (SINXOS_BUTTONMATRIX_CTRL_NO_REPEAT | SINXOS_BUTTONMATRIX_CTRL_CLICK_TRIG | SINXOS_BUTTONMATRIX_CTRL_CHECKED)
 
 
 /** Current keyboard mode.*/
-enum _ltd_keyboard_mode_t {
-    LTD_KEYBOARD_MODE_TEXT_LOWER,
-    LTD_KEYBOARD_MODE_TEXT_UPPER,
-    LTD_KEYBOARD_MODE_SPECIAL,
-    LTD_KEYBOARD_MODE_NUMBER,
-    LTD_KEYBOARD_MODE_USER_1,
-    LTD_KEYBOARD_MODE_USER_2,
-    LTD_KEYBOARD_MODE_USER_3,
-    LTD_KEYBOARD_MODE_USER_4,
+enum _sinxos_keyboard_mode_t {
+    SINXOS_KEYBOARD_MODE_TEXT_LOWER,
+    SINXOS_KEYBOARD_MODE_TEXT_UPPER,
+    SINXOS_KEYBOARD_MODE_SPECIAL,
+    SINXOS_KEYBOARD_MODE_NUMBER,
+    SINXOS_KEYBOARD_MODE_USER_1,
+    SINXOS_KEYBOARD_MODE_USER_2,
+    SINXOS_KEYBOARD_MODE_USER_3,
+    SINXOS_KEYBOARD_MODE_USER_4,
 #ifdef CONFIG_USE_ARABIC_PERSIAN_CHARS
-    LTD_KEYBOARD_MODE_TEXT_ARABIC
+    SINXOS_KEYBOARD_MODE_TEXT_ARABIC
 #endif
 };
 
-typedef uint8_t ltd_keyboard_mode_t;
+typedef uint8_t sinxos_keyboard_mode_t;
 
 /*Data of keyboard*/
 typedef struct {
-    ltd_buttonmatrix_t btnm;
-    ltd_obj_t * ta;              /*Pointer to the assigned text area*/
-    ltd_keyboard_mode_t mode;    /*Key map type*/
+    sinxos_buttonmatrix_t btnm;
+    sinxos_obj_t * ta;              /*Pointer to the assigned text area*/
+    sinxos_keyboard_mode_t mode;    /*Key map type*/
     uint8_t popovers : 1;       /*Show button titles in popovers on press*/
-} ltd_keyboard_t;
+} sinxos_keyboard_t;
 
- extern const ltd_obj_class_t ltd_keyboard_class;
+ extern const sinxos_obj_class_t sinxos_keyboard_class;
 
 /**********************
  * GLOBAL PROTOTYPES
@@ -72,7 +72,7 @@ typedef struct {
  * @param parent    pointer to an object, it will be the parent of the new keyboard
  * @return          pointer to the created keyboard
  */
-ltd_obj_t * ltd_keyboard_create(ltd_obj_t * parent);
+sinxos_obj_t * sinxos_keyboard_create(sinxos_obj_t * parent);
 
 /*=====================
  * Setter functions
@@ -83,32 +83,32 @@ ltd_obj_t * ltd_keyboard_create(ltd_obj_t * parent);
  * @param kb        pointer to a Keyboard object
  * @param ta        pointer to a Text Area object to write there
  */
-void ltd_keyboard_set_textarea(ltd_obj_t * kb, ltd_obj_t * ta);
+void sinxos_keyboard_set_textarea(sinxos_obj_t * kb, sinxos_obj_t * ta);
 
 /**
  * Set a new a mode (text or number map)
  * @param kb        pointer to a Keyboard object
- * @param mode      the mode from 'ltd_keyboard_mode_t'
+ * @param mode      the mode from 'sinxos_keyboard_mode_t'
  */
-void ltd_keyboard_set_mode(ltd_obj_t * kb, ltd_keyboard_mode_t mode);
+void sinxos_keyboard_set_mode(sinxos_obj_t * kb, sinxos_keyboard_mode_t mode);
 
 /**
  * Show the button title in a popover when pressed.
  * @param kb        pointer to a Keyboard object
  * @param en        whether "popovers" mode is enabled
  */
-void ltd_keyboard_set_popovers(ltd_obj_t * kb, bool en);
+void sinxos_keyboard_set_popovers(sinxos_obj_t * kb, bool en);
 
 /**
  * Set a new map for the keyboard
  * @param kb        pointer to a Keyboard object
- * @param mode      keyboard map to alter 'ltd_keyboard_mode_t'
+ * @param mode      keyboard map to alter 'sinxos_keyboard_mode_t'
  * @param map       pointer to a string array to describe the map.
- *                  See 'ltd_buttonmatrix_set_map()' for more info.
- * @param ctrl_map  See 'ltd_buttonmatrix_set_ctrl_map()' for more info.
+ *                  See 'sinxos_buttonmatrix_set_map()' for more info.
+ * @param ctrl_map  See 'sinxos_buttonmatrix_set_ctrl_map()' for more info.
 
  */
-void ltd_keyboard_set_map(ltd_obj_t * kb, ltd_keyboard_mode_t mode, const char * map[], const ltd_buttonmatrix_ctrl_t ctrl_map[]);
+void sinxos_keyboard_set_map(sinxos_obj_t * kb, sinxos_keyboard_mode_t mode, const char * map[], const sinxos_buttonmatrix_ctrl_t ctrl_map[]);
 
 
 /**
@@ -116,41 +116,41 @@ void ltd_keyboard_set_map(ltd_obj_t * kb, ltd_keyboard_mode_t mode, const char *
  * @param kb        pointer to a Keyboard object
  * @return          pointer to the assigned Text Area object
  */
-ltd_obj_t * ltd_keyboard_get_textarea(const ltd_obj_t * kb);
+sinxos_obj_t * sinxos_keyboard_get_textarea(const sinxos_obj_t * kb);
 
 /**
  * Set a new a mode (text or number map)
  * @param kb        pointer to a Keyboard object
- * @return          the current mode from 'ltd_keyboard_mode_t'
+ * @return          the current mode from 'sinxos_keyboard_mode_t'
  */
-ltd_keyboard_mode_t ltd_keyboard_get_mode(const ltd_obj_t * kb);
+sinxos_keyboard_mode_t sinxos_keyboard_get_mode(const sinxos_obj_t * kb);
 
 /**
  * Tell whether "popovers" mode is enabled or not.
  * @param obj       pointer to a Keyboard object
  * @return          true: "popovers" mode is enabled; false: disabled
  */
-bool ltd_buttonmatrix_get_popovers(const ltd_obj_t * obj);
+bool sinxos_buttonmatrix_get_popovers(const sinxos_obj_t * obj);
 
 /**
  * Get the current map of a keyboard
  * @param kb        pointer to a keyboard object
  * @return          the current map
  */
-static inline const char ** ltd_keyboard_get_map_array(const ltd_obj_t * kb)
+static inline const char ** sinxos_keyboard_get_map_array(const sinxos_obj_t * kb)
 {
-    return ltd_buttonmatrix_get_map(kb);
+    return sinxos_buttonmatrix_get_map(kb);
 }
 
 /**
  * Get the index of the lastly "activated" button by the user (pressed, released, focused etc)
  * Useful in the `event_cb` to get the text of the button, check if hidden etc.
  * @param obj       pointer to button matrix object
- * @return          index of the last released button (LTD_BUTTONMATRIX_BUTTON_NONE: if unset)
+ * @return          index of the last released button (SINXOS_BUTTONMATRIX_BUTTON_NONE: if unset)
  */
-static inline uint32_t ltd_keyboard_get_selected_button(const ltd_obj_t * obj)
+static inline uint32_t sinxos_keyboard_get_selected_button(const sinxos_obj_t * obj)
 {
-    return ltd_buttonmatrix_get_selected_button(obj);
+    return sinxos_buttonmatrix_get_selected_button(obj);
 }
 
 /**
@@ -159,9 +159,9 @@ static inline uint32_t ltd_keyboard_get_selected_button(const ltd_obj_t * obj)
  * @param btn_id    the index a button not counting new line characters.
  * @return          text of btn_index` button
  */
-static inline const char * ltd_keyboard_get_button_text(const ltd_obj_t * obj, uint32_t btn_id)
+static inline const char * sinxos_keyboard_get_button_text(const sinxos_obj_t * obj, uint32_t btn_id)
 {
-    return ltd_buttonmatrix_get_button_text(obj, btn_id);
+    return sinxos_buttonmatrix_get_button_text(obj, btn_id);
 }
 
 /*=====================
@@ -174,7 +174,7 @@ static inline const char * ltd_keyboard_get_button_text(const ltd_obj_t * obj, u
  * button clicks
  * @param e the triggering event
  */
-void ltd_keyboard_def_event_cb(ltd_event_t * e);
+void sinxos_keyboard_def_event_cb(sinxos_event_t * e);
 
 #ifdef __cplusplus
 } /*extern "C"*/

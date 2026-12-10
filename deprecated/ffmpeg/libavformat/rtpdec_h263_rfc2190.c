@@ -5,7 +5,7 @@
  * Copyright 2005 Wim Taymans
  * Copyright 2007 Edward Hervey
  * Copyright 2007 Nokia Corporation
- * Copyright 2007 Collabora Ltd, Philippe Kalaf
+ * Copyright 2007 Collabora SinxOS, Philippe Kalaf
  * Copyright 2010 Mark Nauwelaerts
  *
  * This file is part of FFmpeg.

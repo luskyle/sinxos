@@ -22,87 +22,87 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/font/ft2/ltd-ft2.h"
-#include "sinxos/gui/core/font/ft2/ltd-ft2-private.h"
+#include "sinxos/gui/core/font/ft2/sinxos-ft2.h"
+#include "sinxos/gui/core/font/ft2/sinxos-ft2-private.h"
 #include "sinxos/stdbool.h"
 #include "sinxos/sys/types.h"
 #include "sinxos/assert.h"
-#include "sinxos/log/ltd-log.h"
-#include "sinxos/gui/events/ltd-base-event.h"
+#include "sinxos/log/sinxos-log.h"
+#include "sinxos/gui/events/sinxos-base-event.h"
 
 #ifdef CONFIG_USE_FREETYPE
 
 
-typedef struct _ltd_freetype_outline_node_t {
+typedef struct _sinxos_freetype_outline_node_t {
     FT_UInt glyph_index;
-    ltd_freetype_outline_t outline;
-} ltd_freetype_outline_node_t;
+    sinxos_freetype_outline_t outline;
+} sinxos_freetype_outline_node_t;
 
-static ltd_freetype_outline_t outline_create(ltd_freetype_context_t * ctx, FT_Face face, FT_UInt glyph_index, uint32_t size, uint32_t strength);
+static sinxos_freetype_outline_t outline_create(sinxos_freetype_context_t * ctx, FT_Face face, FT_UInt glyph_index, uint32_t size, uint32_t strength);
 
-static bool outline_delete(ltd_freetype_context_t * ctx, ltd_freetype_outline_t outline);
+static bool outline_delete(sinxos_freetype_context_t * ctx, sinxos_freetype_outline_t outline);
 
-static const void * freetype_get_glyph_bitmap_cb(ltd_font_glyph_dsc_t * g_dsc, uint32_t unicode_letter, ltd_draw_buf_t * draw_buf);
+static const void * freetype_get_glyph_bitmap_cb(sinxos_font_glyph_dsc_t * g_dsc, uint32_t unicode_letter, sinxos_draw_buf_t * draw_buf);
 
-static void freetype_release_glyph_cb(const ltd_font_t * font, ltd_font_glyph_dsc_t * g_dsc);
+static void freetype_release_glyph_cb(const sinxos_font_t * font, sinxos_font_glyph_dsc_t * g_dsc);
 
-static ltd_cache_entry_t * ltd_freetype_outline_lookup(ltd_freetype_font_dsc_t * dsc, uint32_t unicode_letter);
+static sinxos_cache_entry_t * sinxos_freetype_outline_lookup(sinxos_freetype_font_dsc_t * dsc, uint32_t unicode_letter);
 
 /*glyph dsc cache lru callbacks*/
-static bool freetype_glyph_outline_create_cb(ltd_freetype_outline_node_t * node, ltd_freetype_font_dsc_t * dsc);
+static bool freetype_glyph_outline_create_cb(sinxos_freetype_outline_node_t * node, sinxos_freetype_font_dsc_t * dsc);
 
-static void freetype_glyph_outline_free_cb(ltd_freetype_outline_node_t * node, ltd_freetype_font_dsc_t * dsc);
+static void freetype_glyph_outline_free_cb(sinxos_freetype_outline_node_t * node, sinxos_freetype_font_dsc_t * dsc);
 
-static ltd_cache_compare_res_t freetype_glyph_outline_cmp_cb(const ltd_freetype_outline_node_t * node_a, const ltd_freetype_outline_node_t * node_b);
+static sinxos_cache_compare_res_t freetype_glyph_outline_cmp_cb(const sinxos_freetype_outline_node_t * node_a, const sinxos_freetype_outline_node_t * node_b);
 
 
-ltd_cache_t * ltd_freetype_create_draw_data_outline(void)
+sinxos_cache_t * sinxos_freetype_create_draw_data_outline(void)
 {
-    ltd_cache_ops_t glyph_outline_cache_ops = {
-        .create_cb = (ltd_cache_create_cb_t)freetype_glyph_outline_create_cb,
-        .free_cb = (ltd_cache_free_cb_t)freetype_glyph_outline_free_cb,
-        .compare_cb = (ltd_cache_compare_cb_t)freetype_glyph_outline_cmp_cb,
+    sinxos_cache_ops_t glyph_outline_cache_ops = {
+        .create_cb = (sinxos_cache_create_cb_t)freetype_glyph_outline_create_cb,
+        .free_cb = (sinxos_cache_free_cb_t)freetype_glyph_outline_free_cb,
+        .compare_cb = (sinxos_cache_compare_cb_t)freetype_glyph_outline_cmp_cb,
     };
 
-    ltd_cache_t * draw_data_cache = ltd_cache_create(&ltd_cache_class_lru_rb_count, sizeof(ltd_freetype_outline_node_t),
+    sinxos_cache_t * draw_data_cache = sinxos_cache_create(&sinxos_cache_class_lru_rb_count, sizeof(sinxos_freetype_outline_node_t),
                                                    CONFIG_FREETYPE_CACHE_FT_GLYPH_CNT,
                                                    glyph_outline_cache_ops);
 
     return draw_data_cache;
 }
 
-void ltd_freetype_set_cbs_outline_font(ltd_freetype_font_dsc_t * dsc)
+void sinxos_freetype_set_cbs_outline_font(sinxos_freetype_font_dsc_t * dsc)
 {
-    LTD_ASSERT_FREETYPE_FONT_DSC(dsc);
+    SINXOS_ASSERT_FREETYPE_FONT_DSC(dsc);
     dsc->font.get_glyph_bitmap = freetype_get_glyph_bitmap_cb;
     dsc->font.release_glyph = freetype_release_glyph_cb;
 }
 
-void ltd_freetype_outline_add_event(ltd_event_cb_t event_cb, ltd_gui_event_code_t filter, void * user_data)
+void sinxos_freetype_outline_add_event(sinxos_event_cb_t event_cb, sinxos_gui_event_code_t filter, void * user_data)
 {
-    ltd_freetype_context_t * ctx = ltd_freetype_get_context();
+    sinxos_freetype_context_t * ctx = sinxos_freetype_get_context();
 
     ctx->event_cb = event_cb;
 }
 
-uint32_t ltd_freetype_outline_get_scale(const ltd_font_t * font)
+uint32_t sinxos_freetype_outline_get_scale(const sinxos_font_t * font)
 {
     assert(font);
-    const ltd_freetype_font_dsc_t * dsc = font->dsc;
-    LTD_ASSERT_FREETYPE_FONT_DSC(dsc);
+    const sinxos_freetype_font_dsc_t * dsc = font->dsc;
+    SINXOS_ASSERT_FREETYPE_FONT_DSC(dsc);
 
     return FT_INT_TO_F26DOT6(dsc->size) / dsc->cache_node->ref_size;
 }
 
-bool ltd_freetype_is_outline_font(const ltd_font_t * font)
+bool sinxos_freetype_is_outline_font(const sinxos_font_t * font)
 {
     assert(font);
-    const ltd_freetype_font_dsc_t * dsc = font->dsc;
-    if(!LTD_FREETYPE_FONT_DSC_HAS_MAGIC_NUM(dsc)) {
+    const sinxos_freetype_font_dsc_t * dsc = font->dsc;
+    if(!SINXOS_FREETYPE_FONT_DSC_HAS_MAGIC_NUM(dsc)) {
         return false;
     }
 
-    return dsc->render_mode == LTD_FREETYPE_FONT_RENDER_MODE_OUTLINE;
+    return dsc->render_mode == SINXOS_FREETYPE_FONT_RENDER_MODE_OUTLINE;
 }
 
 /**********************
@@ -113,34 +113,34 @@ bool ltd_freetype_is_outline_font(const ltd_font_t * font)
  *   OUTLINE CACHE
  *------------------*/
 
-static bool freetype_glyph_outline_create_cb(ltd_freetype_outline_node_t * node, ltd_freetype_font_dsc_t * dsc)
+static bool freetype_glyph_outline_create_cb(sinxos_freetype_outline_node_t * node, sinxos_freetype_font_dsc_t * dsc)
 {
-    ltd_freetype_outline_t outline;
+    sinxos_freetype_outline_t outline;
     outline = outline_create(dsc->context,
                              dsc->cache_node->face,
                              node->glyph_index,
                              dsc->cache_node->ref_size,
-                             dsc->style & LTD_FREETYPE_FONT_STYLE_BOLD ? 1 : 0);
+                             dsc->style & SINXOS_FREETYPE_FONT_STYLE_BOLD ? 1 : 0);
 
     if(!outline) {
         return false;
     }
 
-    LTD_LOG_INFO("glyph_index = 0x%" PRIx32, (uint32_t)node->glyph_index);
+    SINXOS_LOG_INFO("glyph_index = 0x%" PRIx32, (uint32_t)node->glyph_index);
 
     node->outline = outline;
     return true;
 }
 
-static void freetype_glyph_outline_free_cb(ltd_freetype_outline_node_t * node, ltd_freetype_font_dsc_t * dsc)
+static void freetype_glyph_outline_free_cb(sinxos_freetype_outline_node_t * node, sinxos_freetype_font_dsc_t * dsc)
 {
-    ltd_freetype_outline_t outline = node->outline;
-    ltd_freetype_context_t * ctx = ltd_freetype_get_context();
+    sinxos_freetype_outline_t outline = node->outline;
+    sinxos_freetype_context_t * ctx = sinxos_freetype_get_context();
     outline_delete(ctx, outline);
 }
 
-static ltd_cache_compare_res_t freetype_glyph_outline_cmp_cb(const ltd_freetype_outline_node_t * node_a,
-                                                            const ltd_freetype_outline_node_t * node_b)
+static sinxos_cache_compare_res_t freetype_glyph_outline_cmp_cb(const sinxos_freetype_outline_node_t * node_a,
+                                                            const sinxos_freetype_outline_node_t * node_b)
 {
     if(node_a->glyph_index == node_b->glyph_index) {
         return 0;
@@ -148,69 +148,69 @@ static ltd_cache_compare_res_t freetype_glyph_outline_cmp_cb(const ltd_freetype_
     return node_a->glyph_index > node_b->glyph_index ? 1 : -1;
 }
 
-static const void * freetype_get_glyph_bitmap_cb(ltd_font_glyph_dsc_t * g_dsc,
+static const void * freetype_get_glyph_bitmap_cb(sinxos_font_glyph_dsc_t * g_dsc,
                                                  uint32_t unicode_letter,
-                                                 ltd_draw_buf_t * draw_buf)
+                                                 sinxos_draw_buf_t * draw_buf)
 {
-    const ltd_font_t * font = g_dsc->resolved_font;
-    ltd_freetype_font_dsc_t * dsc = (ltd_freetype_font_dsc_t *)font->dsc;
-    LTD_ASSERT_FREETYPE_FONT_DSC(dsc);
-    ltd_cache_entry_t * entry = ltd_freetype_outline_lookup(dsc, unicode_letter);
+    const sinxos_font_t * font = g_dsc->resolved_font;
+    sinxos_freetype_font_dsc_t * dsc = (sinxos_freetype_font_dsc_t *)font->dsc;
+    SINXOS_ASSERT_FREETYPE_FONT_DSC(dsc);
+    sinxos_cache_entry_t * entry = sinxos_freetype_outline_lookup(dsc, unicode_letter);
     if(entry == NULL) {
         return NULL;
     }
-    ltd_freetype_outline_node_t * node = ltd_cache_entry_get_data(entry);
+    sinxos_freetype_outline_node_t * node = sinxos_cache_entry_get_data(entry);
 
     g_dsc->entry = entry;
 
     return node ? node->outline : NULL;
 }
 
-static void freetype_release_glyph_cb(const ltd_font_t * font, ltd_font_glyph_dsc_t * g_dsc)
+static void freetype_release_glyph_cb(const sinxos_font_t * font, sinxos_font_glyph_dsc_t * g_dsc)
 {
     assert(font);
-    ltd_freetype_font_dsc_t * dsc = (ltd_freetype_font_dsc_t *)font->dsc;
+    sinxos_freetype_font_dsc_t * dsc = (sinxos_freetype_font_dsc_t *)font->dsc;
 
     if(g_dsc->entry == NULL) {
         return;
     }
-    ltd_cache_release(dsc->cache_node->draw_data_cache, g_dsc->entry, NULL);
+    sinxos_cache_release(dsc->cache_node->draw_data_cache, g_dsc->entry, NULL);
     g_dsc->entry = NULL;
 }
 
-static ltd_cache_entry_t * ltd_freetype_outline_lookup(ltd_freetype_font_dsc_t * dsc, uint32_t unicode_letter)
+static sinxos_cache_entry_t * sinxos_freetype_outline_lookup(sinxos_freetype_font_dsc_t * dsc, uint32_t unicode_letter)
 {
-    ltd_freetype_cache_node_t * cache_node = dsc->cache_node;
+    sinxos_freetype_cache_node_t * cache_node = dsc->cache_node;
 
     FT_UInt charmap_index = FT_Get_Charmap_Index(cache_node->face->charmap);
     FT_UInt glyph_index = FTC_CMapCache_Lookup(dsc->context->cmap_cache, dsc->face_id, charmap_index, unicode_letter);
 
-    ltd_freetype_outline_node_t tmp_node;
+    sinxos_freetype_outline_node_t tmp_node;
     tmp_node.glyph_index = glyph_index;
 
-    ltd_cache_entry_t * entry = ltd_cache_acquire_or_create(cache_node->draw_data_cache, &tmp_node, dsc);
+    sinxos_cache_entry_t * entry = sinxos_cache_acquire_or_create(cache_node->draw_data_cache, &tmp_node, dsc);
     if(!entry) {
-        LTD_LOG_ERROR("glyph outline lookup failed for glyph_index = 0x%" PRIx32, (uint32_t)glyph_index);
+        SINXOS_LOG_ERROR("glyph outline lookup failed for glyph_index = 0x%" PRIx32, (uint32_t)glyph_index);
         return NULL;
     }
     return entry;
 }
 
-static void ft_vector_to_ltd_vector(ltd_freetype_outline_vector_t * dest, const FT_Vector * src)
+static void ft_vector_to_sinxos_vector(sinxos_freetype_outline_vector_t * dest, const FT_Vector * src)
 {
     dest->x = src ? src->x : 0;
     dest->y = src ? src->y : 0;
 }
 
-static bool outline_send_event(ltd_freetype_context_t * ctx, ltd_gui_event_code_t code,
-                                      ltd_freetype_outline_event_param_t * param)
+static bool outline_send_event(sinxos_freetype_context_t * ctx, sinxos_gui_event_code_t code,
+                                      sinxos_freetype_outline_event_param_t * param)
 {
     if(!ctx->event_cb) {
-        LTD_LOG_ERROR("event_cb is not set");
+        SINXOS_LOG_ERROR("event_cb is not set");
         return false;
     }
 
-    ltd_event_t e;
+    sinxos_event_t e;
     memset(&e, 0, sizeof(e));
     e.code = code;
     e.param = param;
@@ -222,21 +222,21 @@ static bool outline_send_event(ltd_freetype_context_t * ctx, ltd_gui_event_code_
 }
 
 static bool outline_push_point(
-    ltd_freetype_outline_t outline,
-    ltd_freetype_outline_type_t type,
+    sinxos_freetype_outline_t outline,
+    sinxos_freetype_outline_type_t type,
     const FT_Vector * control1,
     const FT_Vector * control2,
     const FT_Vector * to)
 {
-    ltd_freetype_context_t * ctx = ltd_freetype_get_context();
+    sinxos_freetype_context_t * ctx = sinxos_freetype_get_context();
 
-    ltd_freetype_outline_event_param_t param;
+    sinxos_freetype_outline_event_param_t param;
     memset(&param, 0, sizeof(param));
     param.outline = outline;
     param.type = type;
-    ft_vector_to_ltd_vector(&param.control1, control1);
-    ft_vector_to_ltd_vector(&param.control2, control2);
-    ft_vector_to_ltd_vector(&param.to, to);
+    ft_vector_to_sinxos_vector(&param.control1, control1);
+    ft_vector_to_sinxos_vector(&param.control2, control2);
+    ft_vector_to_sinxos_vector(&param.to, to);
 
     return outline_send_event(ctx, GUI_EVENT_INSERT, &param);
 }
@@ -245,8 +245,8 @@ static int outline_move_to_cb(
     const FT_Vector * to,
     void * user)
 {
-    ltd_freetype_outline_t outline = user;
-    outline_push_point(outline, LTD_FREETYPE_OUTLINE_MOVE_TO, NULL, NULL, to);
+    sinxos_freetype_outline_t outline = user;
+    outline_push_point(outline, SINXOS_FREETYPE_OUTLINE_MOVE_TO, NULL, NULL, to);
     return FT_Err_Ok;
 }
 
@@ -254,8 +254,8 @@ static int outline_line_to_cb(
     const FT_Vector * to,
     void * user)
 {
-    ltd_freetype_outline_t outline = user;
-    outline_push_point(outline, LTD_FREETYPE_OUTLINE_LINE_TO, NULL, NULL, to);
+    sinxos_freetype_outline_t outline = user;
+    outline_push_point(outline, SINXOS_FREETYPE_OUTLINE_LINE_TO, NULL, NULL, to);
     return FT_Err_Ok;
 }
 
@@ -264,8 +264,8 @@ static int outline_conic_to_cb(
     const FT_Vector * to,
     void * user)
 {
-    ltd_freetype_outline_t outline = user;
-    outline_push_point(outline, LTD_FREETYPE_OUTLINE_CONIC_TO, control, NULL, to);
+    sinxos_freetype_outline_t outline = user;
+    outline_push_point(outline, SINXOS_FREETYPE_OUTLINE_CONIC_TO, control, NULL, to);
     return FT_Err_Ok;
 }
 
@@ -275,13 +275,13 @@ static int outline_cubic_to_cb(
     const FT_Vector * to,
     void * user)
 {
-    ltd_freetype_outline_t outline = user;
-    outline_push_point(outline, LTD_FREETYPE_OUTLINE_CUBIC_TO, control1, control2, to);
+    sinxos_freetype_outline_t outline = user;
+    outline_push_point(outline, SINXOS_FREETYPE_OUTLINE_CUBIC_TO, control1, control2, to);
     return FT_Err_Ok;
 }
 
-static ltd_freetype_outline_t outline_create(
-    ltd_freetype_context_t * ctx,
+static sinxos_freetype_outline_t outline_create(
+    sinxos_freetype_context_t * ctx,
     FT_Face face,
     FT_UInt glyph_index,
     uint32_t size,
@@ -311,15 +311,15 @@ static ltd_freetype_outline_t outline_create(
     }
 
     bool res;
-    ltd_freetype_outline_event_param_t param;
+    sinxos_freetype_outline_event_param_t param;
 
     memset(&param, 0, sizeof(param));
     res = outline_send_event(ctx, GUI_EVENT_CREATE, &param);
 
-    ltd_freetype_outline_t outline = param.outline;
+    sinxos_freetype_outline_t outline = param.outline;
 
     if(res != true || !outline) {
-        LTD_LOG_ERROR("Outline object create failed");
+        SINXOS_LOG_ERROR("Outline object create failed");
         return NULL;
     }
 
@@ -341,9 +341,9 @@ static ltd_freetype_outline_t outline_create(
     }
 
     /* close outline */
-    res = outline_push_point(outline, LTD_FREETYPE_OUTLINE_END, NULL, NULL, NULL);
+    res = outline_push_point(outline, SINXOS_FREETYPE_OUTLINE_END, NULL, NULL, NULL);
     if(res != true) {
-        LTD_LOG_ERROR("Outline object close failed");
+        SINXOS_LOG_ERROR("Outline object close failed");
         outline_delete(ctx, outline);
         return NULL;
     }
@@ -351,9 +351,9 @@ static ltd_freetype_outline_t outline_create(
     return outline;
 }
 
-static bool outline_delete(ltd_freetype_context_t * ctx, ltd_freetype_outline_t outline)
+static bool outline_delete(sinxos_freetype_context_t * ctx, sinxos_freetype_outline_t outline)
 {
-    ltd_freetype_outline_event_param_t param;
+    sinxos_freetype_outline_event_param_t param;
     memset(&param, 0, sizeof(param));
     param.outline = outline;
 

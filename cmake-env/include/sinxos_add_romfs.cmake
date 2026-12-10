@@ -1,5 +1,5 @@
 # ##############################################################################
-# cmake/ltd_add_romfs.cmake
+# cmake/sinxos_add_romfs.cmake
 #
 # SPDX-License-Identifier: Apache-2.0
 #
@@ -68,7 +68,7 @@ function(add_dynamic_rcraws)
 endfunction()
 
 # ~~~
-# ltd_add_romfs
+# sinxos_add_romfs
 #
 # Description:
 #   Generates a ROMFS image in a C array, which is built to an OBJECT library.
@@ -81,10 +81,10 @@ endfunction()
 #   DEPENDS : list of targets that should be depended on
 # ~~~
 
-function(ltd_add_romfs)
-  ltd_parse_function_args(
+function(sinxos_add_romfs)
+  sinxos_parse_function_args(
     FUNC
-    ltd_add_romfs
+    sinxos_add_romfs
     ONE_VALUE
     NAME
     MOUNTPOINT
@@ -134,9 +134,9 @@ function(ltd_add_romfs)
     if(NOT EXISTS ${CMAKE_CURRENT_BINARY_DIR}/${rcpath})
       file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${rcpath})
     endif()
-    ltd_generate_preprocess_target(
+    sinxos_generate_preprocess_target(
       SOURCE_FILE ${SOURCE_ETC_PREFIX}/${SOURCE_ETC_SUFFIX} TARGET_FILE
-      ${CMAKE_CURRENT_BINARY_DIR}/${SOURCE_ETC_SUFFIX} DEPENDS ltd_context)
+      ${CMAKE_CURRENT_BINARY_DIR}/${SOURCE_ETC_SUFFIX} DEPENDS sinxos_context)
     list(APPEND DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/${SOURCE_ETC_SUFFIX})
   endforeach()
 
@@ -194,23 +194,23 @@ function(ltd_add_romfs)
 
   if(NOT HEADER)
     add_custom_target(target-romfs DEPENDS ${DEPENDS})
-    ltd_add_aux_library(romfs_${NAME})
+    sinxos_add_aux_library(romfs_${NAME})
     target_sources(romfs_${NAME} PRIVATE romfs_${NAME}.${EXTENSION})
     add_dependencies(romfs_${NAME} target-romfs)
   endif()
 endfunction()
 
-# ltd_add_cromfs Generates a CROMFS image in a C array, which is built to an
+# sinxos_add_cromfs Generates a CROMFS image in a C array, which is built to an
 # OBJECT library.
 #
 # Parameters: - NAME: determines the name of target (cromfs_${NAME}) - PATH: the
 # directory that will be used to create the CROMFS - FILES: paths to files to
 # copy into CROMFS - DEPENDS: list of targets that should be depended on
 
-function(ltd_add_cromfs)
-  ltd_parse_function_args(
+function(sinxos_add_cromfs)
+  sinxos_parse_function_args(
     FUNC
-    ltd_add_cromfs
+    sinxos_add_cromfs
     ONE_VALUE
     NAME
     MOUNTPOINT
@@ -239,7 +239,7 @@ function(ltd_add_cromfs)
     DEPENDS ${DEPENDS})
 
   add_library(cromfs_${NAME} OBJECT cromfs_${NAME}.c)
-  ltd_add_library_internal(cromfs_${NAME})
+  sinxos_add_library_internal(cromfs_${NAME})
 endfunction()
 
 # ~~~
@@ -304,13 +304,13 @@ function(process_all_directory_romfs)
     if(NOT EXISTS ${CMAKE_CURRENT_BINARY_DIR}/${rcpath})
       file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${rcpath})
     endif()
-    ltd_generate_preprocess_target(
+    sinxos_generate_preprocess_target(
       SOURCE_FILE
       ${SOURCE_ETC_PREFIX}/${SOURCE_ETC_SUFFIX}
       TARGET_FILE
       ${CMAKE_CURRENT_BINARY_DIR}/${SOURCE_ETC_SUFFIX}
       DEPENDS
-      ltd_context
+      sinxos_context
       ${dyn_deps})
     list(APPEND DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/${SOURCE_ETC_SUFFIX})
   endforeach()
@@ -362,7 +362,7 @@ function(process_all_directory_romfs)
     DEPENDS ${DEPENDS})
 
   add_custom_target(target-romfs DEPENDS ${DEPENDS})
-  ltd_add_aux_library(romfs_etc)
+  sinxos_add_aux_library(romfs_etc)
   target_sources(romfs_etc PRIVATE romfs_etc.c)
   add_dependencies(romfs_etc target-romfs)
 

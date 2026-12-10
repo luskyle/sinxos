@@ -29,9 +29,9 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
-#include "sinxos/gui/controls/ltd-image.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
+#include "sinxos/gui/controls/sinxos-image.h"
 #include "sinxos/gui/controls/image-decoder/gif/gifdec.h"
 
 
@@ -39,14 +39,14 @@ extern "C" {
 
 
 typedef struct {
-    ltd_image_t img;
+    sinxos_image_t img;
     gd_GIF * gif;
-    ltd_timer_t * timer;
-    ltd_image_dsc_t imgdsc;
+    sinxos_timer_t * timer;
+    sinxos_image_dsc_t imgdsc;
     uint32_t last_call;
-} ltd_gif_t;
+} sinxos_gif_t;
 
-extern const ltd_obj_class_t ltd_gif_class;
+extern const sinxos_obj_class_t sinxos_gif_class;
 
 
 /**
@@ -54,33 +54,33 @@ extern const ltd_obj_class_t ltd_gif_class;
  * @param parent    pointer to an object, it will be the parent of the new gif.
  * @return          pointer to the gif obj
  */
-ltd_obj_t * ltd_gif_create(ltd_obj_t * parent);
+sinxos_obj_t * sinxos_gif_create(sinxos_obj_t * parent);
 
 /**
  * Set the gif data to display on the object
  * @param obj       pointer to a gif object
- * @param src       1) pointer to an ::ltd_image_dsc_t descriptor (which contains gif raw data) or
+ * @param src       1) pointer to an ::sinxos_image_dsc_t descriptor (which contains gif raw data) or
  *                  2) path to a gif file (e.g. "S:/dir/anim.gif")
  */
-void ltd_gif_set_src(ltd_obj_t * obj, const void * src);
+void sinxos_gif_set_src(sinxos_obj_t * obj, const void * src);
 
 /**
  * Restart a gif animation.
  * @param obj pointer to a gif obj
  */
-void ltd_gif_restart(ltd_obj_t * obj);
+void sinxos_gif_restart(sinxos_obj_t * obj);
 
 /**
  * Pause a gif animation.
  * @param obj pointer to a gif obj
  */
-void ltd_gif_pause(ltd_obj_t * obj);
+void sinxos_gif_pause(sinxos_obj_t * obj);
 
 /**
  * Resume a gif animation.
  * @param obj pointer to a gif obj
  */
-void ltd_gif_resume(ltd_obj_t * obj);
+void sinxos_gif_resume(sinxos_obj_t * obj);
 
 #endif /*CONFIG_USE_GIF*/
 

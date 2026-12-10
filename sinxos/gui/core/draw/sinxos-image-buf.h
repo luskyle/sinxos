@@ -29,73 +29,73 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
+#include "sinxos/gui/sinxos-gui.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/string.h"
-#include "sinxos/gui/core/misc/ltd-color.h"
-#include "sinxos/gui/core/misc/ltd-area.h"
+#include "sinxos/gui/core/misc/sinxos-color.h"
+#include "sinxos/gui/core/misc/sinxos-area.h"
 #include "sinxos/string.h"
 
 
-#define _LTD_ZOOM_INV_UPSCALE 5
+#define _SINXOS_ZOOM_INV_UPSCALE 5
 
 /** Magic number for lvgl image, 9 means lvgl version 9
- *  It must not be a valid ASCII character nor larger than 0x80. See `ltd_image_src_get_type`.
+ *  It must not be a valid ASCII character nor larger than 0x80. See `sinxos_image_src_get_type`.
  */
-#define LTD_IMAGE_HEADER_MAGIC (0x19)
+#define SINXOS_IMAGE_HEADER_MAGIC (0x19)
 
 /**********************
  *      TYPEDEFS
  **********************/
 
-typedef enum _ltd_image_flags_t {
+typedef enum _sinxos_image_flags_t {
     /**
      * For RGB map of the image data, mark if it's pre-multiplied with alpha.
      * For indexed image, this bit indicated palette data is pre-multiplied with alpha.
      */
-    LTD_IMAGE_FLAGS_PREMULTIPLIED    = (1 << 0),
+    SINXOS_IMAGE_FLAGS_PREMULTIPLIED    = (1 << 0),
 
     /**
      * If the image data is malloced and can be processed in place.
      * In image decoder post processing, this flag means we modify it in-place.
      */
-    LTD_IMAGE_FLAGS_MODIFIABLE       = (1 << 1),
+    SINXOS_IMAGE_FLAGS_MODIFIABLE       = (1 << 1),
 
     /**
      * Indicating it's a vector image instead of default raster image.
      * Some of the flags are not usable for vector image, like PREMULTIPLIED.
      */
-    LTD_IMAGE_FLAGS_VECTORS          = (1 << 2),
+    SINXOS_IMAGE_FLAGS_VECTORS          = (1 << 2),
 
     /**
      * The image data is compressed, so decoder needs to decode image firstly.
      * If this flag is set, the whole image will be decompressed upon decode, and
      * `get_area_cb` won't be necessary.
      */
-    LTD_IMAGE_FLAGS_COMPRESSED       = (1 << 3),
+    SINXOS_IMAGE_FLAGS_COMPRESSED       = (1 << 3),
 
     /**
      * The image is allocated from heap, thus should be freed after use.
      */
-    LTD_IMAGE_FLAGS_ALLOCATED        = (1 << 4),
+    SINXOS_IMAGE_FLAGS_ALLOCATED        = (1 << 4),
 
     /**
      * Flags reserved for user, lvgl won't use these bits.
      */
-    LTD_IMAGE_FLAGS_USER1            = 0x1000,
-    LTD_IMAGE_FLAGS_USER2            = 0x2000,
-    LTD_IMAGE_FLAGS_USER3            = 0x4000,
-    LTD_IMAGE_FLAGS_USER4            = 0x8000,
-    LTD_IMAGE_FLAGS_USER5            = 0x0100,
-    LTD_IMAGE_FLAGS_USER6            = 0x0200,
-    LTD_IMAGE_FLAGS_USER7            = 0x0400,
-    LTD_IMAGE_FLAGS_USER8            = 0x0800,
-} ltd_image_flags_t;
+    SINXOS_IMAGE_FLAGS_USER1            = 0x1000,
+    SINXOS_IMAGE_FLAGS_USER2            = 0x2000,
+    SINXOS_IMAGE_FLAGS_USER3            = 0x4000,
+    SINXOS_IMAGE_FLAGS_USER4            = 0x8000,
+    SINXOS_IMAGE_FLAGS_USER5            = 0x0100,
+    SINXOS_IMAGE_FLAGS_USER6            = 0x0200,
+    SINXOS_IMAGE_FLAGS_USER7            = 0x0400,
+    SINXOS_IMAGE_FLAGS_USER8            = 0x0800,
+} sinxos_image_flags_t;
 
 typedef enum {
-    LTD_IMAGE_COMPRESS_NONE = 0,
-    LTD_IMAGE_COMPRESS_LZ4,
-} ltd_image_compress_t;
+    SINXOS_IMAGE_COMPRESS_NONE = 0,
+    SINXOS_IMAGE_COMPRESS_LZ4,
+} sinxos_image_compress_t;
 
 #ifdef CONFIG_ENDIAN_BIG
 typedef struct {
@@ -103,75 +103,75 @@ typedef struct {
     uint32_t stride: 16;        /*Number of bytes in a row*/
     uint32_t h: 16;
     uint32_t w: 16;
-    uint32_t flags: 16;         /*Image flags, see `ltd_image_flags_t`*/
-    uint32_t cf : 8;            /*Color format: See `ltd_color_format_t`*/
-    uint32_t magic: 8;          /*Magic number. Must be LTD_IMAGE_HEADER_MAGIC*/
-} ltd_image_header_t;
+    uint32_t flags: 16;         /*Image flags, see `sinxos_image_flags_t`*/
+    uint32_t cf : 8;            /*Color format: See `sinxos_color_format_t`*/
+    uint32_t magic: 8;          /*Magic number. Must be SINXOS_IMAGE_HEADER_MAGIC*/
+} sinxos_image_header_t;
 #else
 typedef struct {
-    uint32_t magic: 8;          /*Magic number. Must be LTD_IMAGE_HEADER_MAGIC*/
-    uint32_t cf : 8;            /*Color format: See `ltd_color_format_t`*/
-    uint32_t flags: 16;         /*Image flags, see `ltd_image_flags_t`*/
+    uint32_t magic: 8;          /*Magic number. Must be SINXOS_IMAGE_HEADER_MAGIC*/
+    uint32_t cf : 8;            /*Color format: See `sinxos_color_format_t`*/
+    uint32_t flags: 16;         /*Image flags, see `sinxos_image_flags_t`*/
 
     uint32_t w: 16;
     uint32_t h: 16;
     uint32_t stride: 16;        /*Number of bytes in a row*/
     uint32_t reserved_2: 16;    /*Reserved to be used later*/
-} ltd_image_header_t;
+} sinxos_image_header_t;
 #endif
 
 typedef struct {
     void * buf;
     uint32_t stride;            /*Number of bytes in a row*/
-} ltd_yuv_plane_t;
+} sinxos_yuv_plane_t;
 
 typedef union {
-    ltd_yuv_plane_t yuv;         /*packed format*/
+    sinxos_yuv_plane_t yuv;         /*packed format*/
     struct {
-        ltd_yuv_plane_t y;
-        ltd_yuv_plane_t u;
-        ltd_yuv_plane_t v;
+        sinxos_yuv_plane_t y;
+        sinxos_yuv_plane_t u;
+        sinxos_yuv_plane_t v;
     } planar;                   /*planar format with 3 plane*/
     struct {
-        ltd_yuv_plane_t y;
-        ltd_yuv_plane_t uv;
+        sinxos_yuv_plane_t y;
+        sinxos_yuv_plane_t uv;
     } semi_planar;              /*planar format with 2 plane*/
-} ltd_yuv_buf_t;
+} sinxos_yuv_buf_t;
 
 /**
  * Struct to describe an image. Both decoded and raw image can share
  * the same struct.
  *
- * Image is also identical to ltd_draw_buf_t for now.
- * Ideally, decoded image should be ltd_draw_buf_t.
+ * Image is also identical to sinxos_draw_buf_t for now.
+ * Ideally, decoded image should be sinxos_draw_buf_t.
  */
 typedef struct {
-    ltd_image_header_t header; /**< A header describing the basics of the image*/
+    sinxos_image_header_t header; /**< A header describing the basics of the image*/
     uint32_t data_size;     /**< Size of the image in bytes*/
     const uint8_t * data;   /**< Pointer to the data of the image*/
-} ltd_image_dsc_t;
+} sinxos_image_dsc_t;
 
 /**********************
  * GLOBAL PROTOTYPES
  **********************/
 
 /**
- * Set the palette color of an indexed image. Valid only for `LTD_COLOR_FORMAT_I1/2/4/8`
+ * Set the palette color of an indexed image. Valid only for `SINXOS_COLOR_FORMAT_I1/2/4/8`
  * @param dsc pointer to an image descriptor
  * @param id the palette color to set:
- *   - for `LTD_COLOR_FORMAT_I1`: 0..1
- *   - for `LTD_COLOR_FORMAT_I2`: 0..3
- *   - for `LTD_COLOR_FORMAT_I4`: 0..15
- *   - for `LTD_COLOR_FORMAT_I8`: 0..255
- * @param c the color to set in ltd_color32_t format
+ *   - for `SINXOS_COLOR_FORMAT_I1`: 0..1
+ *   - for `SINXOS_COLOR_FORMAT_I2`: 0..3
+ *   - for `SINXOS_COLOR_FORMAT_I4`: 0..15
+ *   - for `SINXOS_COLOR_FORMAT_I8`: 0..255
+ * @param c the color to set in sinxos_color32_t format
  */
-void ltd_image_buf_set_palette(ltd_image_dsc_t * dsc, uint8_t id, ltd_color32_t c);
+void sinxos_image_buf_set_palette(sinxos_image_dsc_t * dsc, uint8_t id, sinxos_color32_t c);
 
 /**
  * Free an allocated image buffer
  * @param dsc image buffer to free
  */
-void ltd_image_buf_free(ltd_image_dsc_t * dsc);
+void sinxos_image_buf_free(sinxos_image_dsc_t * dsc);
 
 /**
  * Get the area of a rectangle if its rotated and scaled
@@ -183,9 +183,9 @@ void ltd_image_buf_free(ltd_image_dsc_t * dsc);
  * @param scale_y zoom in y direction, (256 no zoom)
  * @param pivot x,y pivot coordinates of rotation
  */
-void _ltd_image_buf_get_transformed_area(ltd_area_t * res, int32_t w, int32_t h, int32_t angle, uint16_t scale_x, uint16_t scale_y, const ltd_point_t * pivot);
+void _sinxos_image_buf_get_transformed_area(sinxos_area_t * res, int32_t w, int32_t h, int32_t angle, uint16_t scale_x, uint16_t scale_y, const sinxos_point_t * pivot);
 
-static inline void ltd_image_header_init(ltd_image_header_t * header, uint32_t w, uint32_t h, ltd_color_format_t cf, uint32_t stride, ltd_image_flags_t flags)
+static inline void sinxos_image_header_init(sinxos_image_header_t * header, uint32_t w, uint32_t h, sinxos_color_format_t cf, uint32_t stride, sinxos_image_flags_t flags)
 {
     assert(header);
     memset(header, 0, sizeof(*header));

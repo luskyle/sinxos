@@ -26,8 +26,8 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 #ifdef CONFIG_USE_OPENCL
 
@@ -76,7 +76,7 @@ typedef struct _lv_cl_sysinfo
 }lv_cl_sysinfo;
 
 
-lv_cl_sysinfo* ltd_opencl_init();
+lv_cl_sysinfo* sinxos_opencl_init();
 lv_cl_context lv_opencl_create_context(lv_cl_platform_id platform);
 
 cl_platform_id lv_get_platform(int id);
@@ -84,15 +84,15 @@ cl_device_id lv_get_device(int id, cl_platform_id platform);
 
 char* lv_load_cl_code(char* path);
 
-cl_context ltd_get_cl_context();
-cl_command_queue ltd_get_cl_cmdqueue();
+cl_context sinxos_get_cl_context();
+cl_command_queue sinxos_get_cl_cmdqueue();
 
 void lv_program_build(cl_program program);
 
 void lv_opencl_deinit();
 
-cl_kernel ltd_get_kernel_process_image_row();
-cl_kernel ltd_get_kernel_process_image_row_with_mask();
+cl_kernel sinxos_get_kernel_process_image_row();
+cl_kernel sinxos_get_kernel_process_image_row_with_mask();
 
 #endif
 

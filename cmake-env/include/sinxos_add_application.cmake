@@ -1,5 +1,5 @@
 # ##############################################################################
-# cmake/ltd_add_application.cmake
+# cmake/sinxos_add_application.cmake
 #
 # SPDX-License-Identifier: Apache-2.0
 #
@@ -22,12 +22,12 @@
 
 define_property(
   GLOBAL
-  PROPERTY LTD_APPS_LIBRARIES
+  PROPERTY SINXOS_APPS_LIBRARIES
   BRIEF_DOCS "sinxos application libs"
   FULL_DOCS "List of all sinxos application libraries")
 
 # ~~~
-# ltd_add_application
+# sinxos_add_application
 #
 # Description:
 #   Declares a sinxos application as a static library. The corresponding target
@@ -36,7 +36,7 @@ define_property(
 #   definition during build.
 #
 # Usage:
-#   ltd_add_application( NAME <string> [ PRIORITY <string> ]
+#   sinxos_add_application( NAME <string> [ PRIORITY <string> ]
 #     [ STACKSIZE <string> ] [ COMPILE_FLAGS <list> ]
 #     [ INCLUDE_DIRECTORIES <list> ] [ DEPENDS <string> ]
 #     [ DEFINITIONS <string> ] [ MODULE <string> ] [ SRCS <list> ] )
@@ -60,7 +60,7 @@ define_property(
 # using a shared user library.
 #
 # Example:
-#   ltd_add_application(
+#   sinxos_add_application(
 #     NAME test
 #     SRCS file.cpp
 #     STACKSIZE 1024
@@ -68,13 +68,13 @@ define_property(
 #     MODULE ${CONFIG_EXAMPLES_TEST})
 # ~~~
 
-function(ltd_add_application)
+function(sinxos_add_application)
 
   # parse arguments into variables
 
-  ltd_parse_function_args(
+  sinxos_parse_function_args(
     FUNC
-    ltd_add_application
+    sinxos_add_application
     ONE_VALUE
     NAME
     PRIORITY
@@ -116,21 +116,21 @@ function(ltd_add_application)
           POST_BUILD
           COMMAND
             ${CMAKE_C_COMPILER}
-            $<GENEX_EVAL:$<TARGET_PROPERTY:sinxos,LTD_ELF_APP_LINK_OPTIONS>>
+            $<GENEX_EVAL:$<TARGET_PROPERTY:sinxos,SINXOS_ELF_APP_LINK_OPTIONS>>
             $<TARGET_FILE:${TARGET}> -o ${TARGET}
           COMMAND_EXPAND_LISTS)
       else()
         add_executable(${TARGET} ${SRCS})
         target_link_options(
           ${TARGET} PRIVATE
-          $<GENEX_EVAL:$<TARGET_PROPERTY:sinxos,LTD_ELF_APP_LINK_OPTIONS>>)
+          $<GENEX_EVAL:$<TARGET_PROPERTY:sinxos,SINXOS_ELF_APP_LINK_OPTIONS>>)
       endif()
 
       # easy access to final ELF, regardless of how it was created
       set_property(TARGET ${TARGET}
                    PROPERTY ELF_BINARY ${CMAKE_CURRENT_BINARY_DIR}/${TARGET})
 
-      ltd_add_library_internal(${TARGET})
+      sinxos_add_library_internal(${TARGET})
 
       # loadable build requires applying ELF flags to all applications
 
@@ -138,7 +138,7 @@ function(ltd_add_application)
         target_compile_options(
           ${TARGET}
           PRIVATE
-            $<GENEX_EVAL:$<TARGET_PROPERTY:sinxos,LTD_ELF_APP_COMPILE_OPTIONS>>
+            $<GENEX_EVAL:$<TARGET_PROPERTY:sinxos,SINXOS_ELF_APP_COMPILE_OPTIONS>>
         )
       endif()
 
@@ -146,34 +146,34 @@ function(ltd_add_application)
       set_property(
         TARGET sinxos
         APPEND
-        PROPERTY LTD_LOADABLE_APPS ${TARGET})
+        PROPERTY SINXOS_LOADABLE_APPS ${TARGET})
     else()
       # create as library to be archived into libapps.a
       set(TARGET "apps_${NAME}")
       add_library(${TARGET} ${SRCS})
 
       # Set apps global compile options & definitions hold by
-      # ltd_apps_interface
+      # sinxos_apps_interface
       target_compile_options(
         ${TARGET}
         PRIVATE
-          $<GENEX_EVAL:$<TARGET_PROPERTY:ltd_apps_interface,APPS_COMPILE_OPTIONS>>
+          $<GENEX_EVAL:$<TARGET_PROPERTY:sinxos_apps_interface,APPS_COMPILE_OPTIONS>>
       )
       target_compile_definitions(
         ${TARGET}
         PRIVATE
-          $<GENEX_EVAL:$<TARGET_PROPERTY:ltd_apps_interface,APPS_COMPILE_DEFINITIONS>>
+          $<GENEX_EVAL:$<TARGET_PROPERTY:sinxos_apps_interface,APPS_COMPILE_DEFINITIONS>>
       )
       target_include_directories(
         ${TARGET}
         PRIVATE
-          $<GENEX_EVAL:$<TARGET_PROPERTY:ltd_apps_interface,APPS_INCLUDE_DIRECTORIES>>
+          $<GENEX_EVAL:$<TARGET_PROPERTY:sinxos_apps_interface,APPS_INCLUDE_DIRECTORIES>>
       )
 
-      ltd_add_library_internal(${TARGET})
+      sinxos_add_library_internal(${TARGET})
       # add to list of application libraries
 
-      set_property(GLOBAL APPEND PROPERTY LTD_APPS_LIBRARIES ${TARGET})
+      set_property(GLOBAL APPEND PROPERTY SINXOS_APPS_LIBRARIES ${TARGET})
 
       if(NOT NO_MAIN_ALIAS)
         # provide main() alias
@@ -188,7 +188,7 @@ function(ltd_add_application)
   else()
     set(TARGET "apps_${NAME}")
     add_custom_target(${TARGET})
-    set_property(GLOBAL APPEND PROPERTY LTD_APPS_ONLY_REGISTER ${TARGET})
+    set_property(GLOBAL APPEND PROPERTY SINXOS_APPS_ONLY_REGISTER ${TARGET})
     set_target_properties(${TARGET} PROPERTIES NO_COMPILABLE_TARGET True)
     set(NO_COMPILABLE_TARGET True)
   endif()
@@ -243,7 +243,7 @@ function(ltd_add_application)
     # using target_link_libraries for dependencies provides linking as well as
     # interface include and libraries
     foreach(dep ${DEPENDS})
-      ltd_add_dependencies(TARGET ${TARGET} DEPENDS ${dep})
+      sinxos_add_dependencies(TARGET ${TARGET} DEPENDS ${dep})
     endforeach()
   endif()
 endfunction()

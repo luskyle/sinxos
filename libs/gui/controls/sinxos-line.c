@@ -22,8 +22,8 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/controls/ltd-line.h"
-#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/controls/sinxos-line.h"
+#include "sinxos/gui/core/draw/sinxos-draw.h"
 #include "sinxos/stdbool.h"
 #include "sinxos/stdint.h"
 #include "sinxos/string.h"
@@ -31,29 +31,29 @@
 
 #ifdef CONFIG_USE_LINE
 
-#define MY_CLASS &ltd_line_class
+#define MY_CLASS &sinxos_line_class
 
 
-static void ltd_line_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
-static void ltd_line_event(const ltd_obj_class_t * class_p, ltd_event_t * e);
+static void sinxos_line_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
+static void sinxos_line_event(const sinxos_obj_class_t * class_p, sinxos_event_t * e);
 
 
-const ltd_obj_class_t ltd_line_class = {
-    .constructor_cb = ltd_line_constructor,
-    .event_cb = ltd_line_event,
-    .width_def = LTD_SIZE_CONTENT,
-    .height_def = LTD_SIZE_CONTENT,
-    .instance_size = sizeof(ltd_line_t),
-    .base_class = &ltd_obj_class,
+const sinxos_obj_class_t sinxos_line_class = {
+    .constructor_cb = sinxos_line_constructor,
+    .event_cb = sinxos_line_event,
+    .width_def = SINXOS_SIZE_CONTENT,
+    .height_def = SINXOS_SIZE_CONTENT,
+    .instance_size = sizeof(sinxos_line_t),
+    .base_class = &sinxos_obj_class,
     .name = "line",
 };
 
 
-ltd_obj_t * ltd_line_create(ltd_obj_t * parent)
+sinxos_obj_t * sinxos_line_create(sinxos_obj_t * parent)
 {
-    LTD_LOG_INFO("begin");
-    ltd_obj_t * obj = ltd_obj_class_create_obj(MY_CLASS, parent);
-    ltd_obj_class_init_obj(obj);
+    SINXOS_LOG_INFO("begin");
+    sinxos_obj_t * obj = sinxos_obj_class_create_obj(MY_CLASS, parent);
+    sinxos_obj_class_init_obj(obj);
     return obj;
 }
 
@@ -61,40 +61,40 @@ ltd_obj_t * ltd_line_create(ltd_obj_t * parent)
  * Setter functions
  *====================*/
 
-void ltd_line_set_points(ltd_obj_t * obj, const ltd_point_precise_t points[], uint32_t point_num)
+void sinxos_line_set_points(sinxos_obj_t * obj, const sinxos_point_precise_t points[], uint32_t point_num)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
-    ltd_line_t * line = (ltd_line_t *)obj;
+    sinxos_line_t * line = (sinxos_line_t *)obj;
     line->point_array    = points;
     line->point_num      = point_num;
 
-    ltd_obj_refresh_self_size(obj);
+    sinxos_obj_refresh_self_size(obj);
 
-    ltd_obj_invalidate(obj);
+    sinxos_obj_invalidate(obj);
 }
 
-void ltd_line_set_y_invert(ltd_obj_t * obj, bool en)
+void sinxos_line_set_y_invert(sinxos_obj_t * obj, bool en)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
-    ltd_line_t * line = (ltd_line_t *)obj;
+    sinxos_line_t * line = (sinxos_line_t *)obj;
     if(line->y_inv == en) return;
 
     line->y_inv = en ? 1U : 0U;
 
-    ltd_obj_invalidate(obj);
+    sinxos_obj_invalidate(obj);
 }
 
 /*=====================
  * Getter functions
  *====================*/
 
-bool ltd_line_get_y_invert(const ltd_obj_t * obj)
+bool sinxos_line_get_y_invert(const sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
-    ltd_line_t * line = (ltd_line_t *)obj;
+    sinxos_line_t * line = (sinxos_line_t *)obj;
 
     return line->y_inv == 1U;
 }
@@ -103,64 +103,64 @@ bool ltd_line_get_y_invert(const ltd_obj_t * obj)
  *   STATIC FUNCTIONS
  **********************/
 
-static void ltd_line_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void sinxos_line_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
-    LTD_TRACE_OBJ_CREATE("begin");
+    SINXOS_TRACE_OBJ_CREATE("begin");
 
-    ltd_line_t * line = (ltd_line_t *)obj;
+    sinxos_line_t * line = (sinxos_line_t *)obj;
 
     line->point_num   = 0;
     line->point_array = NULL;
     line->y_inv       = 0;
 
-    ltd_obj_remove_flag(obj, LTD_OBJ_FLAG_CLICKABLE);
+    sinxos_obj_remove_flag(obj, SINXOS_OBJ_FLAG_CLICKABLE);
 
-    LTD_TRACE_OBJ_CREATE("finished");
+    SINXOS_TRACE_OBJ_CREATE("finished");
 }
 
-static inline ltd_value_precise_t resolve_point_coord(ltd_value_precise_t coord, int32_t max)
+static inline sinxos_value_precise_t resolve_point_coord(sinxos_value_precise_t coord, int32_t max)
 {
-    if(LTD_COORD_IS_PCT((int32_t)coord)) {
-        return CLAMP(0, max * LTD_COORD_GET_PCT((int32_t)coord) / 100, max);
+    if(SINXOS_COORD_IS_PCT((int32_t)coord)) {
+        return CLAMP(0, max * SINXOS_COORD_GET_PCT((int32_t)coord) / 100, max);
     }
     else {
         return coord;
     }
 }
 
-static void ltd_line_event(const ltd_obj_class_t * class_p, ltd_event_t * e)
+static void sinxos_line_event(const sinxos_obj_class_t * class_p, sinxos_event_t * e)
 {
     bool res;
 
     /*Call the ancestor's event handler*/
-    res = ltd_obj_event_base(MY_CLASS, e);
+    res = sinxos_obj_event_base(MY_CLASS, e);
     if(res != true) return;
 
-    ltd_gui_event_code_t code = ltd_event_get_code(e);
-    ltd_obj_t * obj = ltd_event_get_current_target(e);
+    sinxos_gui_event_code_t code = sinxos_event_get_code(e);
+    sinxos_obj_t * obj = sinxos_event_get_current_target(e);
 
     if(code == GUI_EVENT_REFR_EXT_DRAW_SIZE) {
         /*The corner of the skew lines is out of the intended area*/
-        int32_t line_width = ltd_obj_get_style_line_width(obj, LTD_PART_MAIN);
-        int32_t * s = ltd_event_get_param(e);
+        int32_t line_width = sinxos_obj_get_style_line_width(obj, SINXOS_PART_MAIN);
+        int32_t * s = sinxos_event_get_param(e);
         if(*s < line_width) *s = line_width;
     }
     else if(code == GUI_EVENT_GET_SELF_SIZE) {
-        ltd_line_t * line = (ltd_line_t *)obj;
+        sinxos_line_t * line = (sinxos_line_t *)obj;
 
         if(line->point_num == 0 || line->point_array == NULL) return;
 
-        ltd_point_t * p = ltd_event_get_param(e);
+        sinxos_point_t * p = sinxos_event_get_param(e);
         int32_t w = 0;
         int32_t h = 0;
 
         uint32_t i;
         for(i = 0; i < line->point_num; i++) {
-            if(!LTD_COORD_IS_PCT((int32_t)line->point_array[i].x)) {
+            if(!SINXOS_COORD_IS_PCT((int32_t)line->point_array[i].x)) {
                 w = (int32_t)MAX2(line->point_array[i].x, w);
             }
 
-            if(!LTD_COORD_IS_PCT((int32_t)line->point_array[i].y)) {
+            if(!SINXOS_COORD_IS_PCT((int32_t)line->point_array[i].y)) {
                 h = (int32_t)MAX2(line->point_array[i].y, h);
             }
         }
@@ -169,25 +169,25 @@ static void ltd_line_event(const ltd_obj_class_t * class_p, ltd_event_t * e)
         p->y = h;
     }
     else if(code == GUI_EVENT_DRAW_MAIN) {
-        ltd_line_t * line = (ltd_line_t *)obj;
-        ltd_layer_t * layer = ltd_event_get_layer(e);
+        sinxos_line_t * line = (sinxos_line_t *)obj;
+        sinxos_layer_t * layer = sinxos_event_get_layer(e);
 
         if(line->point_num == 0 || line->point_array == NULL) return;
 
-        ltd_area_t area;
-        ltd_obj_get_coords(obj, &area);
-        int32_t x_ofs = area.x1 - ltd_obj_get_scroll_x(obj);
-        int32_t y_ofs = area.y1 - ltd_obj_get_scroll_y(obj);
+        sinxos_area_t area;
+        sinxos_obj_get_coords(obj, &area);
+        int32_t x_ofs = area.x1 - sinxos_obj_get_scroll_x(obj);
+        int32_t y_ofs = area.y1 - sinxos_obj_get_scroll_y(obj);
 
-        ltd_draw_line_dsc_t line_dsc;
-        ltd_draw_line_dsc_init(&line_dsc);
-        ltd_obj_init_draw_line_dsc(obj, LTD_PART_MAIN, &line_dsc);
+        sinxos_draw_line_dsc_t line_dsc;
+        sinxos_draw_line_dsc_init(&line_dsc);
+        sinxos_obj_init_draw_line_dsc(obj, SINXOS_PART_MAIN, &line_dsc);
 
         /*Read all points and draw the lines*/
         uint32_t i;
         for(i = 0; i < line->point_num - 1; i++) {
-            int32_t w = ltd_obj_get_width(obj);
-            int32_t h = ltd_obj_get_height(obj);
+            int32_t w = sinxos_obj_get_width(obj);
+            int32_t h = sinxos_obj_get_height(obj);
 
             line_dsc.p1.x = resolve_point_coord(line->point_array[i].x, w) + x_ofs;
             line_dsc.p1.y = resolve_point_coord(line->point_array[i].y, h);
@@ -204,7 +204,7 @@ static void ltd_line_event(const ltd_obj_class_t * class_p, ltd_event_t * e)
                 line_dsc.p2.y = h - line_dsc.p2.y + y_ofs;
             }
 
-            ltd_draw_line(layer, &line_dsc);
+            sinxos_draw_line(layer, &line_dsc);
             line_dsc.round_start = 0;   /*Draw the rounding only on the end points after the first line*/
         }
     }

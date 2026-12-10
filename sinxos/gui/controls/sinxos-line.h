@@ -29,18 +29,18 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 /*Data of line*/
 typedef struct {
-    ltd_obj_t obj;
-    const ltd_point_precise_t * point_array;     /**< Pointer to an array with the points of the line*/
+    sinxos_obj_t obj;
+    const sinxos_point_precise_t * point_array;     /**< Pointer to an array with the points of the line*/
     uint32_t point_num;                 /**< Number of points in 'point_array'*/
     uint32_t y_inv : 1;                  /**< 1: y == 0 will be on the bottom*/
-} ltd_line_t;
+} sinxos_line_t;
 
-extern const ltd_obj_class_t ltd_line_class;
+extern const sinxos_obj_class_t sinxos_line_class;
 
 /**********************
  * GLOBAL PROTOTYPES
@@ -51,7 +51,7 @@ extern const ltd_obj_class_t ltd_line_class;
  * @param parent pointer to an object, it will be the parent of the new line
  * @return pointer to the created line
  */
-ltd_obj_t * ltd_line_create(ltd_obj_t * parent);
+sinxos_obj_t * sinxos_line_create(sinxos_obj_t * parent);
 
 /*=====================
  * Setter functions
@@ -63,7 +63,7 @@ ltd_obj_t * ltd_line_create(ltd_obj_t * parent);
  * @param points        an array of points. Only the address is saved, so the array needs to be alive while the line exists
  * @param point_num     number of points in 'point_a'
  */
-void ltd_line_set_points(ltd_obj_t * obj, const ltd_point_precise_t points[], uint32_t point_num);
+void sinxos_line_set_points(sinxos_obj_t * obj, const sinxos_point_precise_t points[], uint32_t point_num);
 
 /**
  * Enable (or disable) the y coordinate inversion.
@@ -72,7 +72,7 @@ void ltd_line_set_points(ltd_obj_t * obj, const ltd_point_precise_t points[], ui
  * @param obj       pointer to a line object
  * @param en        true: enable the y inversion, false:disable the y inversion
  */
-void ltd_line_set_y_invert(ltd_obj_t * obj, bool en);
+void sinxos_line_set_y_invert(sinxos_obj_t * obj, bool en);
 
 /*=====================
  * Getter functions
@@ -83,7 +83,7 @@ void ltd_line_set_y_invert(ltd_obj_t * obj, bool en);
  * @param obj       pointer to a line object
  * @return          true: y inversion is enabled, false: disabled
  */
-bool ltd_line_get_y_invert(const ltd_obj_t * obj);
+bool sinxos_line_get_y_invert(const sinxos_obj_t * obj);
 
 
 #ifdef __cplusplus

@@ -1,8 +1,8 @@
-#include "ltd-device.h"
+#include "sinxos-device.h"
 
-ltd_device_t* ltd_device_create()
+sinxos_device_t* sinxos_device_create()
 {
-    ltd_device_t* device = (ltd_device_t*)malloc(sizeof(ltd_device_t));
-    device->timer = ltd_timer_create_basic();
+    sinxos_device_t* device = (sinxos_device_t*)malloc(sizeof(sinxos_device_t));
+    device->timer = sinxos_timer_create_basic();
     return device;
 }

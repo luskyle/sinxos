@@ -1,5 +1,5 @@
 # ##############################################################################
-# cmake/ltd_remove_compile_options.cmake
+# cmake/sinxos_remove_compile_options.cmake
 #
 # Licensed to the Apache Software Foundation (ASF) under one or more contributor
 # license agreements.  See the NOTICE file distributed with this work for
@@ -19,7 +19,7 @@
 # ##############################################################################
 
 # ~~~
-# ltd_remove_compile_options
+# sinxos_remove_compile_options
 #
 # Description:
 #  Customize to remove certain options
@@ -30,20 +30,20 @@
 #   This function is similar to the reverse operation of `add_compile_options()`
 #
 # Usage:
-#   ltd_remove_compile_options(ARGNS)
+#   sinxos_remove_compile_options(ARGNS)
 #
 # Parameters:
 #   ARGNS                : options regex that needs to be deleted
 #
 # Example:
-#   ltd_remove_compile_options(-march -mabi)
+#   sinxos_remove_compile_options(-march -mabi)
 #
 #   befor: CFLAGS = -O2 -g -march=rv32if -mabi=ilp32f -mcpu=e907fp
 #   after: CFLAGS = -O2 -g -mcpu=e907fp
 #
 # ~~~
 
-function(ltd_remove_compile_options)
+function(sinxos_remove_compile_options)
   get_property(
     CURRENT_OPTIONS
     DIRECTORY

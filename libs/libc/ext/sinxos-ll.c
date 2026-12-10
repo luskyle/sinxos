@@ -1,21 +1,21 @@
 
 #include "sinxos-conf.h"
-#include "sinxos/ltd-ll.h"
+#include "sinxos/sinxos-ll.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/string.h"
 
 
-#define LL_NODE_META_SIZE (sizeof(ltd_ll_node_t *) + sizeof(ltd_ll_node_t *))
+#define LL_NODE_META_SIZE (sizeof(sinxos_ll_node_t *) + sizeof(sinxos_ll_node_t *))
 #define LL_PREV_P_OFFSET(ll_p) (ll_p->n_size)
-#define LL_NEXT_P_OFFSET(ll_p) (ll_p->n_size + sizeof(ltd_ll_node_t *))
+#define LL_NEXT_P_OFFSET(ll_p) (ll_p->n_size + sizeof(sinxos_ll_node_t *))
 
 
-static void node_set_prev(ltd_ll_t * ll_p, ltd_ll_node_t * act, ltd_ll_node_t * prev);
-static void node_set_next(ltd_ll_t * ll_p, ltd_ll_node_t * act, ltd_ll_node_t * next);
+static void node_set_prev(sinxos_ll_t * ll_p, sinxos_ll_node_t * act, sinxos_ll_node_t * prev);
+static void node_set_next(sinxos_ll_t * ll_p, sinxos_ll_node_t * act, sinxos_ll_node_t * next);
 
 
 
-void ltd_ll_init(ltd_ll_t * ll_p, uint32_t node_size)
+void sinxos_ll_init(sinxos_ll_t * ll_p, uint32_t node_size)
 {
     ll_p->head = NULL;
     ll_p->tail = NULL;
@@ -30,9 +30,9 @@ void ltd_ll_init(ltd_ll_t * ll_p, uint32_t node_size)
     ll_p->n_size = node_size;
 }
 
-void * ltd_ll_ins_head(ltd_ll_t * ll_p)
+void * sinxos_ll_ins_head(sinxos_ll_t * ll_p)
 {
-    ltd_ll_node_t * n_new;
+    sinxos_ll_node_t * n_new;
 
     n_new = malloc(ll_p->n_size + LL_NODE_META_SIZE);
 
@@ -53,22 +53,22 @@ void * ltd_ll_ins_head(ltd_ll_t * ll_p)
     return n_new;
 }
 
-void * ltd_ll_ins_prev(ltd_ll_t * ll_p, void * n_act)
+void * sinxos_ll_ins_prev(sinxos_ll_t * ll_p, void * n_act)
 {
-    ltd_ll_node_t * n_new;
+    sinxos_ll_node_t * n_new;
 
     if(NULL == ll_p || NULL == n_act) return NULL;
 
-    if(ltd_ll_get_head(ll_p) == n_act) {
-        n_new = ltd_ll_ins_head(ll_p);
+    if(sinxos_ll_get_head(ll_p) == n_act) {
+        n_new = sinxos_ll_ins_head(ll_p);
         if(n_new == NULL) return NULL;
     }
     else {
         n_new = malloc(ll_p->n_size + LL_NODE_META_SIZE);
         if(n_new == NULL) return NULL;
 
-        ltd_ll_node_t * n_prev;
-        n_prev = ltd_ll_get_prev(ll_p, n_act);
+        sinxos_ll_node_t * n_prev;
+        n_prev = sinxos_ll_get_prev(ll_p, n_act);
         node_set_next(ll_p, n_prev, n_new);
         node_set_prev(ll_p, n_new, n_prev);
         node_set_prev(ll_p, n_act, n_new);
@@ -78,9 +78,9 @@ void * ltd_ll_ins_prev(ltd_ll_t * ll_p, void * n_act)
     return n_new;
 }
 
-void * ltd_ll_ins_tail(ltd_ll_t * ll_p)
+void * sinxos_ll_ins_tail(sinxos_ll_t * ll_p)
 {
-    ltd_ll_node_t * n_new;
+    sinxos_ll_node_t * n_new;
 
     n_new = malloc(ll_p->n_size + LL_NODE_META_SIZE);
 
@@ -100,13 +100,13 @@ void * ltd_ll_ins_tail(ltd_ll_t * ll_p)
     return n_new;
 }
 
-void ltd_ll_remove(ltd_ll_t * ll_p, void * node_p)
+void sinxos_ll_remove(sinxos_ll_t * ll_p, void * node_p)
 {
     if(ll_p == NULL) return;
 
-    if(ltd_ll_get_head(ll_p) == node_p) {
+    if(sinxos_ll_get_head(ll_p) == node_p) {
         /*The new head will be the node after 'n_act'*/
-        ll_p->head = ltd_ll_get_next(ll_p, node_p);
+        ll_p->head = sinxos_ll_get_next(ll_p, node_p);
         if(ll_p->head == NULL) {
             ll_p->tail = NULL;
         }
@@ -114,9 +114,9 @@ void ltd_ll_remove(ltd_ll_t * ll_p, void * node_p)
             node_set_prev(ll_p, ll_p->head, NULL);
         }
     }
-    else if(ltd_ll_get_tail(ll_p) == node_p) {
+    else if(sinxos_ll_get_tail(ll_p) == node_p) {
         /*The new tail will be the node before 'n_act'*/
-        ll_p->tail = ltd_ll_get_prev(ll_p, node_p);
+        ll_p->tail = sinxos_ll_get_prev(ll_p, node_p);
         if(ll_p->tail == NULL) {
             ll_p->head = NULL;
         }
@@ -125,26 +125,26 @@ void ltd_ll_remove(ltd_ll_t * ll_p, void * node_p)
         }
     }
     else {
-        ltd_ll_node_t * n_prev = ltd_ll_get_prev(ll_p, node_p);
-        ltd_ll_node_t * n_next = ltd_ll_get_next(ll_p, node_p);
+        sinxos_ll_node_t * n_prev = sinxos_ll_get_prev(ll_p, node_p);
+        sinxos_ll_node_t * n_next = sinxos_ll_get_next(ll_p, node_p);
 
         node_set_next(ll_p, n_prev, n_next);
         node_set_prev(ll_p, n_next, n_prev);
     }
 }
 
-void ltd_ll_clear_custom(ltd_ll_t * ll_p, void(*cleanup)(void *))
+void sinxos_ll_clear_custom(sinxos_ll_t * ll_p, void(*cleanup)(void *))
 {
     void * i;
     void * i_next;
 
-    i      = ltd_ll_get_head(ll_p);
+    i      = sinxos_ll_get_head(ll_p);
     i_next = NULL;
 
     while(i != NULL) {
-        i_next = ltd_ll_get_next(ll_p, i);
+        i_next = sinxos_ll_get_next(ll_p, i);
         if(cleanup == NULL) {
-            ltd_ll_remove(ll_p, i);
+            sinxos_ll_remove(ll_p, i);
             free(i);
         }
         else {
@@ -154,9 +154,9 @@ void ltd_ll_clear_custom(ltd_ll_t * ll_p, void(*cleanup)(void *))
     }
 }
 
-void ltd_ll_chg_list(ltd_ll_t * ll_ori_p, ltd_ll_t * ll_new_p, void * node, bool head)
+void sinxos_ll_chg_list(sinxos_ll_t * ll_ori_p, sinxos_ll_t * ll_new_p, void * node, bool head)
 {
-    ltd_ll_remove(ll_ori_p, node);
+    sinxos_ll_remove(ll_ori_p, node);
 
     if(head) {
         /*Set node as head*/
@@ -188,62 +188,62 @@ void ltd_ll_chg_list(ltd_ll_t * ll_ori_p, ltd_ll_t * ll_new_p, void * node, bool
     }
 }
 
-void * ltd_ll_get_head(const ltd_ll_t * ll_p)
+void * sinxos_ll_get_head(const sinxos_ll_t * ll_p)
 {
     if(ll_p == NULL) return NULL;
     return ll_p->head;
 }
 
-void * ltd_ll_get_tail(const ltd_ll_t * ll_p)
+void * sinxos_ll_get_tail(const sinxos_ll_t * ll_p)
 {
     if(ll_p == NULL) return NULL;
     return ll_p->tail;
 }
 
-void * ltd_ll_get_next(const ltd_ll_t * ll_p, const void * n_act)
+void * sinxos_ll_get_next(const sinxos_ll_t * ll_p, const void * n_act)
 {
     /*Pointer to the next node is stored in the end of this node.
      *Go there and return the address found there*/
-    const ltd_ll_node_t * n_act_d = n_act;
+    const sinxos_ll_node_t * n_act_d = n_act;
     n_act_d += LL_NEXT_P_OFFSET(ll_p);
-    return *((ltd_ll_node_t **)n_act_d);
+    return *((sinxos_ll_node_t **)n_act_d);
 }
 
-void * ltd_ll_get_prev(const ltd_ll_t * ll_p, const void * n_act)
+void * sinxos_ll_get_prev(const sinxos_ll_t * ll_p, const void * n_act)
 {
     /*Pointer to the prev. node is stored in the end of this node.
      *Go there and return the address found there*/
-    const ltd_ll_node_t * n_act_d = n_act;
+    const sinxos_ll_node_t * n_act_d = n_act;
     n_act_d += LL_PREV_P_OFFSET(ll_p);
-    return *((ltd_ll_node_t **)n_act_d);
+    return *((sinxos_ll_node_t **)n_act_d);
 }
 
-uint32_t ltd_ll_get_len(const ltd_ll_t * ll_p)
+uint32_t sinxos_ll_get_len(const sinxos_ll_t * ll_p)
 {
     uint32_t len = 0;
     void * node;
 
-    for(node = ltd_ll_get_head(ll_p); node != NULL; node = ltd_ll_get_next(ll_p, node)) {
+    for(node = sinxos_ll_get_head(ll_p); node != NULL; node = sinxos_ll_get_next(ll_p, node)) {
         len++;
     }
 
     return len;
 }
 
-void ltd_ll_move_before(ltd_ll_t * ll_p, void * n_act, void * n_after)
+void sinxos_ll_move_before(sinxos_ll_t * ll_p, void * n_act, void * n_after)
 {
     if(n_act == n_after) return; /*Can't move before itself*/
 
     void * n_before;
     if(n_after != NULL)
-        n_before = ltd_ll_get_prev(ll_p, n_after);
+        n_before = sinxos_ll_get_prev(ll_p, n_after);
     else
-        n_before = ltd_ll_get_tail(ll_p); /*if `n_after` is NULL `n_act` should be the new tail*/
+        n_before = sinxos_ll_get_tail(ll_p); /*if `n_after` is NULL `n_act` should be the new tail*/
 
     if(n_act == n_before) return; /*Already before `n_after`*/
 
     /*It's much easier to remove from the list and add again*/
-    ltd_ll_remove(ll_p, n_act);
+    sinxos_ll_remove(ll_p, n_act);
 
     /*Add again by setting the prev. and next nodes*/
     node_set_next(ll_p, n_before, n_act);
@@ -258,7 +258,7 @@ void ltd_ll_move_before(ltd_ll_t * ll_p, void * n_act, void * n_after)
     if(n_before == NULL) ll_p->head = n_act;
 }
 
-bool ltd_ll_is_empty(ltd_ll_t * ll_p)
+bool sinxos_ll_is_empty(sinxos_ll_t * ll_p)
 {
     if(ll_p == NULL) return true;
 
@@ -277,7 +277,7 @@ bool ltd_ll_is_empty(ltd_ll_t * ll_p)
  * @param act pointer to a node which prev. node pointer should be set
  * @param prev pointer to a node which should be the previous node before 'act'
  */
-static void node_set_prev(ltd_ll_t * ll_p, ltd_ll_node_t * act, ltd_ll_node_t * prev)
+static void node_set_prev(sinxos_ll_t * ll_p, sinxos_ll_node_t * act, sinxos_ll_node_t * prev)
 {
     if(act == NULL) return; /*Can't set the prev node of `NULL`*/
 
@@ -285,8 +285,8 @@ static void node_set_prev(ltd_ll_t * ll_p, ltd_ll_node_t * act, ltd_ll_node_t * 
 
     act8 += LL_PREV_P_OFFSET(ll_p);
 
-    ltd_ll_node_t ** act_node_p = (ltd_ll_node_t **) act8;
-    ltd_ll_node_t ** prev_node_p = (ltd_ll_node_t **) &prev;
+    sinxos_ll_node_t ** act_node_p = (sinxos_ll_node_t **) act8;
+    sinxos_ll_node_t ** prev_node_p = (sinxos_ll_node_t **) &prev;
 
     *act_node_p = *prev_node_p;
 }
@@ -297,14 +297,14 @@ static void node_set_prev(ltd_ll_t * ll_p, ltd_ll_node_t * act, ltd_ll_node_t * 
  * @param act pointer to a node which next node pointer should be set
  * @param next pointer to a node which should be the next node before 'act'
  */
-static void node_set_next(ltd_ll_t * ll_p, ltd_ll_node_t * act, ltd_ll_node_t * next)
+static void node_set_next(sinxos_ll_t * ll_p, sinxos_ll_node_t * act, sinxos_ll_node_t * next)
 {
     if(act == NULL) return; /*Can't set the next node of `NULL`*/
     uint8_t * act8 = (uint8_t *)act;
 
     act8 += LL_NEXT_P_OFFSET(ll_p);
-    ltd_ll_node_t ** act_node_p = (ltd_ll_node_t **) act8;
-    ltd_ll_node_t ** next_node_p = (ltd_ll_node_t **) &next;
+    sinxos_ll_node_t ** act_node_p = (sinxos_ll_node_t **) act8;
+    sinxos_ll_node_t ** next_node_p = (sinxos_ll_node_t **) &next;
 
     *act_node_p = *next_node_p;
 }

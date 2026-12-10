@@ -22,7 +22,7 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/misc/ltd-anim-timeline.h"
+#include "sinxos/gui/core/misc/sinxos-anim-timeline.h"
 #include "sinxos/assert.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/string.h"
@@ -31,13 +31,13 @@
 
 /*Data of anim_timeline_dsc*/
 typedef struct {
-    ltd_anim_t anim;
+    sinxos_anim_t anim;
     uint32_t start_time;
-} ltd_anim_timeline_dsc_t;
+} sinxos_anim_timeline_dsc_t;
 
 /*Data of anim_timeline*/
-struct _ltd_anim_timeline_t {
-    ltd_anim_timeline_dsc_t * anim_dsc;  /**< Dynamically allocated anim dsc array*/
+struct _sinxos_anim_timeline_t {
+    sinxos_anim_timeline_dsc_t * anim_dsc;  /**< Dynamically allocated anim dsc array*/
     uint32_t anim_dsc_cnt;              /**< The length of anim dsc array*/
     uint32_t act_time;                  /**< Current time of the animation*/
     bool reverse;                       /**< Reverse playback*/
@@ -47,8 +47,8 @@ struct _ltd_anim_timeline_t {
  *  STATIC PROTOTYPES
  **********************/
 static void anim_timeline_exec_cb(void * var, int32_t v);
-static void anim_timeline_set_act_time(ltd_anim_timeline_t * at, uint32_t act_time);
-static int32_t anim_timeline_path_cb(const ltd_anim_t * a);
+static void anim_timeline_set_act_time(sinxos_anim_timeline_t * at, uint32_t act_time);
+static int32_t anim_timeline_path_cb(const sinxos_anim_t * a);
 
 /**********************
  *  STATIC VARIABLES
@@ -62,29 +62,29 @@ static int32_t anim_timeline_path_cb(const ltd_anim_t * a);
  *   GLOBAL FUNCTIONS
  **********************/
 
-ltd_anim_timeline_t * ltd_anim_timeline_create(void)
+sinxos_anim_timeline_t * sinxos_anim_timeline_create(void)
 {
-    ltd_anim_timeline_t * at = calloc(1, sizeof(ltd_anim_timeline_t));
+    sinxos_anim_timeline_t * at = calloc(1, sizeof(sinxos_anim_timeline_t));
     assert(at);
     return at;
 }
 
-void ltd_anim_timeline_delete(ltd_anim_timeline_t * at)
+void sinxos_anim_timeline_delete(sinxos_anim_timeline_t * at)
 {
     assert(at);
 
-    ltd_anim_timeline_pause(at);
+    sinxos_anim_timeline_pause(at);
 
     free(at->anim_dsc);
     free(at);
 }
 
-void ltd_anim_timeline_add(ltd_anim_timeline_t * at, uint32_t start_time, const ltd_anim_t * a)
+void sinxos_anim_timeline_add(sinxos_anim_timeline_t * at, uint32_t start_time, const sinxos_anim_t * a)
 {
     assert(at);
 
     at->anim_dsc_cnt++;
-    at->anim_dsc = realloc(at->anim_dsc, at->anim_dsc_cnt * sizeof(ltd_anim_timeline_dsc_t));
+    at->anim_dsc = realloc(at->anim_dsc, at->anim_dsc_cnt * sizeof(sinxos_anim_timeline_dsc_t));
 
     assert(at->anim_dsc);
 
@@ -92,55 +92,55 @@ void ltd_anim_timeline_add(ltd_anim_timeline_t * at, uint32_t start_time, const 
     at->anim_dsc[at->anim_dsc_cnt - 1].start_time = start_time;
 }
 
-uint32_t ltd_anim_timeline_start(ltd_anim_timeline_t * at)
+uint32_t sinxos_anim_timeline_start(sinxos_anim_timeline_t * at)
 {
     assert(at);
 
-    uint32_t playtime = ltd_anim_timeline_get_playtime(at);
+    uint32_t playtime = sinxos_anim_timeline_get_playtime(at);
     uint32_t start = at->act_time;
     uint32_t end = at->reverse ? 0 : playtime;
     uint32_t duration = end > start ? end - start : start - end;
 
-    ltd_anim_t a;
-    ltd_anim_init(&a);
-    ltd_anim_set_var(&a, at);
-    ltd_anim_set_exec_cb(&a, anim_timeline_exec_cb);
-    ltd_anim_set_values(&a, start, end);
-    ltd_anim_set_time(&a, duration);
-    ltd_anim_set_path_cb(&a, anim_timeline_path_cb);
-    ltd_anim_start(&a);
+    sinxos_anim_t a;
+    sinxos_anim_init(&a);
+    sinxos_anim_set_var(&a, at);
+    sinxos_anim_set_exec_cb(&a, anim_timeline_exec_cb);
+    sinxos_anim_set_values(&a, start, end);
+    sinxos_anim_set_time(&a, duration);
+    sinxos_anim_set_path_cb(&a, anim_timeline_path_cb);
+    sinxos_anim_start(&a);
     return playtime;
 }
 
-void ltd_anim_timeline_pause(ltd_anim_timeline_t * at)
+void sinxos_anim_timeline_pause(sinxos_anim_timeline_t * at)
 {
     assert(at);
 
-    ltd_anim_delete(at, anim_timeline_exec_cb);
+    sinxos_anim_delete(at, anim_timeline_exec_cb);
 }
 
-void ltd_anim_timeline_set_reverse(ltd_anim_timeline_t * at, bool reverse)
+void sinxos_anim_timeline_set_reverse(sinxos_anim_timeline_t * at, bool reverse)
 {
     assert(at);
     at->reverse = reverse;
 }
 
-void ltd_anim_timeline_set_progress(ltd_anim_timeline_t * at, uint16_t progress)
+void sinxos_anim_timeline_set_progress(sinxos_anim_timeline_t * at, uint16_t progress)
 {
     assert(at);
 
-    uint32_t playtime = ltd_anim_timeline_get_playtime(at);
-    uint32_t act_time = ltd_map(progress, 0, CONFIG_ANIM_TIMELINE_PROGRESS_MAX, 0, playtime);
+    uint32_t playtime = sinxos_anim_timeline_get_playtime(at);
+    uint32_t act_time = sinxos_map(progress, 0, CONFIG_ANIM_TIMELINE_PROGRESS_MAX, 0, playtime);
     anim_timeline_set_act_time(at, act_time);
 }
 
-uint32_t ltd_anim_timeline_get_playtime(ltd_anim_timeline_t * at)
+uint32_t sinxos_anim_timeline_get_playtime(sinxos_anim_timeline_t * at)
 {
     assert(at);
 
     uint32_t playtime = 0;
     for(uint32_t i = 0; i < at->anim_dsc_cnt; i++) {
-        uint32_t end = ltd_anim_get_playtime(&at->anim_dsc[i].anim);
+        uint32_t end = sinxos_anim_get_playtime(&at->anim_dsc[i].anim);
         if(end == CONFIG_ANIM_PLAYTIME_INFINITE)
             return end;
         end += at->anim_dsc[i].start_time;
@@ -152,28 +152,28 @@ uint32_t ltd_anim_timeline_get_playtime(ltd_anim_timeline_t * at)
     return playtime;
 }
 
-bool ltd_anim_timeline_get_reverse(ltd_anim_timeline_t * at)
+bool sinxos_anim_timeline_get_reverse(sinxos_anim_timeline_t * at)
 {
     assert(at);
     return at->reverse;
 }
 
-uint16_t ltd_anim_timeline_get_progress(ltd_anim_timeline_t * at)
+uint16_t sinxos_anim_timeline_get_progress(sinxos_anim_timeline_t * at)
 {
     assert(at);
-    uint32_t playtime = ltd_anim_timeline_get_playtime(at);
-    return ltd_map(at->act_time, 0, playtime, 0, CONFIG_ANIM_TIMELINE_PROGRESS_MAX);
+    uint32_t playtime = sinxos_anim_timeline_get_playtime(at);
+    return sinxos_map(at->act_time, 0, playtime, 0, CONFIG_ANIM_TIMELINE_PROGRESS_MAX);
 }
 
 /**********************
  *   STATIC FUNCTIONS
  **********************/
 
-static void anim_timeline_set_act_time(ltd_anim_timeline_t * at, uint32_t act_time)
+static void anim_timeline_set_act_time(sinxos_anim_timeline_t * at, uint32_t act_time)
 {
     at->act_time = act_time;
     for(uint32_t i = 0; i < at->anim_dsc_cnt; i++) {
-        ltd_anim_t * a = &(at->anim_dsc[i].anim);
+        sinxos_anim_t * a = &(at->anim_dsc[i].anim);
 
         if(a->exec_cb == NULL && a->custom_exec_cb == NULL) {
             continue;
@@ -200,14 +200,14 @@ static void anim_timeline_set_act_time(ltd_anim_timeline_t * at, uint32_t act_ti
     }
 }
 
-static int32_t anim_timeline_path_cb(const ltd_anim_t * a)
+static int32_t anim_timeline_path_cb(const sinxos_anim_t * a)
 {
     /* Directly map original timestamps to avoid loss of accuracy */
-    return ltd_map(a->act_time, 0, a->duration, a->start_value, a->end_value);
+    return sinxos_map(a->act_time, 0, a->duration, a->start_value, a->end_value);
 }
 
 static void anim_timeline_exec_cb(void * var, int32_t v)
 {
-    ltd_anim_timeline_t * at = var;
+    sinxos_anim_timeline_t * at = var;
     anim_timeline_set_act_time(at, v);
 }

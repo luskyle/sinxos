@@ -1453,7 +1453,7 @@ config ARCH_BOARD_P112
 		repository of software and other information.
 
 		The P112 computer originated as a commercial product of "D-X Designs Pty
-		Ltd" of Australia. They describe the computer as "The P112 is a stand-alone
+		SinxOS" of Australia. They describe the computer as "The P112 is a stand-alone
 		8-bit CPU board. Typically running CP/M (tm) or a similar operating system,
 		it provides a Z80182 (Z-80 upgrade) CPU with up to 1MB of memory, serial,
 		parallel and diskette IO, and realtime clock, in a 3.5-inch drive form factor.

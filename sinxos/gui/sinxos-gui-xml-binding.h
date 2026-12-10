@@ -21,13 +21,13 @@
 
 #pragma once
 
-#include "sinxos/xml/ltd-xml.h"
-#include "sinxos/gui/core/misc/ltd-gui-types.h"
+#include "sinxos/xml/sinxos-xml.h"
+#include "sinxos/gui/core/misc/sinxos-gui-types.h"
 
 typedef struct _ui_tree_node
 {
     char* tag;
-    ltd_xml_attribute_list* attributes;
+    sinxos_xml_attribute_list* attributes;
 
     struct _ui_tree_node* parent;
     struct _ui_tree_node* child;
@@ -37,7 +37,7 @@ typedef struct _ui_tree_node
     struct _ui_tree_node* logic_parent;
 
     // 实例化后的对象
-    ltd_obj_t* object;
+    sinxos_obj_t* object;
 
 }ui_tree_node;
 
@@ -75,12 +75,12 @@ typedef struct _ui_command_list
 
 
 
-ui_tree* ltd_load_ui_layout(char* xmlpath);
+ui_tree* sinxos_load_ui_layout(char* xmlpath);
 
-ui_tree_node* ltd_find_node_by_name(ui_tree* tree, char* name);
+ui_tree_node* sinxos_find_node_by_name(ui_tree* tree, char* name);
 
-char* ltd_ui_node_get_attribute(ui_tree_node* node, char* attribute);
+char* sinxos_ui_node_get_attribute(ui_tree_node* node, char* attribute);
 
 
 ui_command_list* build_ui_command_list(ui_tree* tree);
-ui_tree* ui_nary_tree_build(ltd_xml_doc* doc);
+ui_tree* ui_nary_tree_build(sinxos_xml_doc* doc);

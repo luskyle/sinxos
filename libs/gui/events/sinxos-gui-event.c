@@ -23,8 +23,8 @@
 ********************************************************************************/
 
 
-#include "sinxos/gui/events/ltd-base-event.h"
-#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/events/sinxos-base-event.h"
+#include "sinxos/gui/sinxos-gui-global.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/string.h"
 #include "sinxos/assert.h"
@@ -32,14 +32,14 @@
 
 #ifdef CONFIG_USE_SDL
 #include <SDL2/SDL.h>
-#include "sinxos/gui/events/ltd-sdl-event.h"
+#include "sinxos/gui/events/sinxos-sdl-event.h"
 #endif
 
-#include "sinxos/gui/events/ltd-base-event.h"
+#include "sinxos/gui/events/sinxos-base-event.h"
 
 
-#define event_head LTD_GLOBAL_DEFAULT()->event_header
-#define event_last_id LTD_GLOBAL_DEFAULT()->event_last_register_id
+#define event_head SINXOS_GLOBAL_DEFAULT()->event_header
+#define event_last_id SINXOS_GLOBAL_DEFAULT()->event_last_register_id
 
 
 
@@ -47,7 +47,7 @@
  *   GLOBAL FUNCTIONS
  **********************/
 
-void _ltd_event_push(ltd_event_t * e)
+void _sinxos_event_push(sinxos_event_t * e)
 {
     /*Build a simple linked list from the objects used in the events
      *It's important to know if this object was deleted by a nested event
@@ -56,17 +56,17 @@ void _ltd_event_push(ltd_event_t * e)
     event_head = e;
 }
 
-void _ltd_event_pop(ltd_event_t * e)
+void _sinxos_event_pop(sinxos_event_t * e)
 {
     event_head = e->prev;
 }
 
-bool ltd_event_send(ltd_event_list_t * list, ltd_event_t * e, bool preprocess)
+bool sinxos_event_send(sinxos_event_list_t * list, sinxos_event_t * e, bool preprocess)
 {
     if(list == NULL) return true;
 
-    ltd_event_t * dsc = ltd_array_at(list, 0);
-    uint32_t size = ltd_array_size(list);
+    sinxos_event_t * dsc = sinxos_array_at(list, 0);
+    uint32_t size = sinxos_array_size(list);
 
     for(uint32_t i = 0; i < size; i++) 
     {
@@ -77,40 +77,40 @@ bool ltd_event_send(ltd_event_list_t * list, ltd_event_t * e, bool preprocess)
         if(is_preprocessed != preprocess) 
             continue;
         
-        ltd_gui_event_code_t filter = dsc[i].filter & ~GUI_EVENT_PREPROCESS;
+        sinxos_gui_event_code_t filter = dsc[i].filter & ~GUI_EVENT_PREPROCESS;
         
         if(filter == GUI_EVENT_ALL || filter == e->code) 
         {
             if(e->code == GUI_EVENT_DELETE)
             {
             #ifdef CONFIG_USE_SDL
-                ltd_sdl_event event = {
+                sinxos_sdl_event event = {
                     .code = GUI_EVENT_TYPE_CLEAN,
                     .data1 = dsc[i].user_data
                 };
-                ltd_sdl_event_send(&event);
+                sinxos_sdl_event_send(&event);
             #else
-                ltd_base_event event = {
+                sinxos_base_event event = {
                     .code = GUI_EVENT_TYPE_CLEAN,
                     .data1 = dsc[i].user_data,
                 };
-                ltd_base_event_send(dsc[i].pid, &event);
+                sinxos_base_event_send(dsc[i].pid, &event);
             #endif
             }
             else
             {
             #ifdef CONFIG_USE_SDL
-                ltd_sdl_event event = {
+                sinxos_sdl_event event = {
                     .code = GUI_EVENT_TYPE_ANY,
                     .data1 = dsc[i].user_data
                 };
-                ltd_sdl_event_send(&event);
+                sinxos_sdl_event_send(&event);
             #else
-                ltd_base_event event = {
+                sinxos_base_event event = {
                     .code = GUI_EVENT_TYPE_ANY,
                     .data1 = dsc[i].user_data,
                 };
-                ltd_base_event_send(dsc[i].pid, &event);
+                sinxos_base_event_send(dsc[i].pid, &event);
             #endif
             }
 
@@ -126,101 +126,101 @@ bool ltd_event_send(ltd_event_list_t * list, ltd_event_t * e, bool preprocess)
     return true;
 }
 
-void _ltd_event_add(ltd_event_list_t * list, ltd_event_cb_t cb, ltd_gui_event_code_t filter, void * user_data)
+void _sinxos_event_add(sinxos_event_list_t * list, sinxos_event_cb_t cb, sinxos_gui_event_code_t filter, void * user_data)
 {
-    ltd_event_t dsc = { 0 };
+    sinxos_event_t dsc = { 0 };
     dsc.cb = cb;
     dsc.filter = filter;
     dsc.user_data = user_data;
 
-    if(ltd_array_size(list) == 0) {
+    if(sinxos_array_size(list) == 0) {
         /*event list hasn't been initialized.*/
-        ltd_array_init(list, 1, sizeof(ltd_event_t));
+        sinxos_array_init(list, 1, sizeof(sinxos_event_t));
     }
 
-    ltd_array_push_back(list, &dsc);
+    sinxos_array_push_back(list, &dsc);
 }
 
-uint32_t ltd_event_get_count(ltd_event_list_t * list)
+uint32_t sinxos_event_get_count(sinxos_event_list_t * list)
 {
     assert(list);
-    return ltd_array_size(list);
+    return sinxos_array_size(list);
 }
 
-ltd_event_t * ltd_event_get_dsc(ltd_event_list_t * list, uint32_t index)
+sinxos_event_t * sinxos_event_get_dsc(sinxos_event_list_t * list, uint32_t index)
 {
     assert(list);
-    return ltd_array_at(list, index);
+    return sinxos_array_at(list, index);
 }
 
-ltd_event_cb_t ltd_event_dsc_get_cb(ltd_event_t * dsc)
+sinxos_event_cb_t sinxos_event_dsc_get_cb(sinxos_event_t * dsc)
 {
     assert(dsc);
     return dsc->cb;
 }
 
-void * ltd_event_dsc_get_user_data(ltd_event_t * dsc)
+void * sinxos_event_dsc_get_user_data(sinxos_event_t * dsc)
 {
     assert(dsc);
     return dsc->user_data;
 }
 
-bool ltd_event_remove(ltd_event_list_t * list, uint32_t index)
+bool sinxos_event_remove(sinxos_event_list_t * list, uint32_t index)
 {
     assert(list);
-    return ltd_array_remove(list, index);
+    return sinxos_array_remove(list, index);
 }
 
-void ltd_event_remove_all(ltd_event_list_t * list)
+void sinxos_event_remove_all(sinxos_event_list_t * list)
 {
     assert(list);
-    ltd_array_deinit(list);
+    sinxos_array_deinit(list);
 }
 
-void * ltd_event_get_current_target(ltd_event_t * e)
+void * sinxos_event_get_current_target(sinxos_event_t * e)
 {
     return e->current_target;
 }
 
-void * ltd_event_get_target(ltd_event_t * e)
+void * sinxos_event_get_target(sinxos_event_t * e)
 {
     return e->original_target;
 }
 
-ltd_gui_event_code_t ltd_event_get_code(ltd_event_t * e)
+sinxos_gui_event_code_t sinxos_event_get_code(sinxos_event_t * e)
 {
     return e->code & ~GUI_EVENT_PREPROCESS;
 }
 
-void * ltd_event_get_param(ltd_event_t * e)
+void * sinxos_event_get_param(sinxos_event_t * e)
 {
     return e->param;
 }
 
-void * ltd_event_get_user_data(ltd_event_t * e)
+void * sinxos_event_get_user_data(sinxos_event_t * e)
 {
     return e->user_data;
 }
 
-void ltd_event_stop_bubbling(ltd_event_t * e)
+void sinxos_event_stop_bubbling(sinxos_event_t * e)
 {
     e->stop_bubbling = 1;
 }
 
-void ltd_event_stop_processing(ltd_event_t * e)
+void sinxos_event_stop_processing(sinxos_event_t * e)
 {
     e->stop_processing = 1;
 }
 
-uint32_t ltd_event_register_id(void)
+uint32_t sinxos_event_register_id(void)
 {
     event_last_id ++;
     return event_last_id;
 }
 
-void _ltd_event_mark_deleted(void * target)
+void _sinxos_event_mark_deleted(void * target)
 {
-    ltd_event_t * e = event_head;
+    sinxos_event_t * e = event_head;
 
     while(e) {
         if(e->original_target == target || e->current_target == target) e->deleted = 1;

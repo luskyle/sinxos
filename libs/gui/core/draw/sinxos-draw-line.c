@@ -25,33 +25,33 @@
 #include "sinxos/stdbool.h"
 #include "sinxos/math/math.h"
 #include "sinxos/string.h"
-#include "sinxos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/gui/core/sinxos-gui-refresh.h"
 
 
-void ltd_draw_line_dsc_init(ltd_draw_line_dsc_t * dsc)
+void sinxos_draw_line_dsc_init(sinxos_draw_line_dsc_t * dsc)
 {
-    memset(dsc, 0, sizeof(ltd_draw_line_dsc_t));
+    memset(dsc, 0, sizeof(sinxos_draw_line_dsc_t));
     dsc->width = 1;
-    dsc->opa = LTD_OPA_COVER;
-    dsc->color = ltd_color_black();
+    dsc->opa = SINXOS_OPA_COVER;
+    dsc->color = sinxos_color_black();
 }
 
-void ltd_draw_line(ltd_layer_t * layer, const ltd_draw_line_dsc_t * dsc)
+void sinxos_draw_line(sinxos_layer_t * layer, const sinxos_draw_line_dsc_t * dsc)
 {
     ;
-    ltd_area_t a;
+    sinxos_area_t a;
     a.x1 = (int32_t)MIN2(dsc->p1.x, dsc->p2.x) - dsc->width;
     a.x2 = (int32_t)MAX2(dsc->p1.x, dsc->p2.x) + dsc->width;
     a.y1 = (int32_t)MIN2(dsc->p1.y, dsc->p2.y) - dsc->width;
     a.y2 = (int32_t)MAX2(dsc->p1.y, dsc->p2.y) + dsc->width;
 
-    ltd_draw_task_t * t = ltd_draw_add_task(layer, &a);
+    sinxos_draw_task_t * t = sinxos_draw_add_task(layer, &a);
 
     t->draw_dsc = malloc(sizeof(*dsc));
     memcpy(t->draw_dsc, dsc, sizeof(*dsc));
-    t->type = LTD_DRAW_TASK_TYPE_LINE;
+    t->type = SINXOS_DRAW_TASK_TYPE_LINE;
 
-    ltd_draw_finalize_task_creation(layer, t);
+    sinxos_draw_finalize_task_creation(layer, t);
     ;
 }
 

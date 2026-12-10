@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2013 RISC OS Open Ltd <bavison@riscosopen.org>
+ * Copyright (c) 2013 RISC OS Open SinxOS <bavison@riscosopen.org>
  *
  * This file is part of FFmpeg.
  *

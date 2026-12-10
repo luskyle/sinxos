@@ -72,9 +72,9 @@ config SDL_RENDER_MODE
     range 0 2
     ---help---
         SDL 渲染模式：
-        0: LTD_DISPLAY_RENDER_MODE_PARTIAL
-        1: LTD_DISPLAY_RENDER_MODE_DIRECT
-        2: LTD_DISPLAY_RENDER_MODE_FULL
+        0: SINXOS_DISPLAY_RENDER_MODE_PARTIAL
+        1: SINXOS_DISPLAY_RENDER_MODE_DIRECT
+        2: SINXOS_DISPLAY_RENDER_MODE_FULL
 
 config SDL_BUF_COUNT
     int "SDL 缓冲区数量"
@@ -207,13 +207,13 @@ config USE_OBJ_STYLE_CACHE
     bool "对象样式缓存"
     default n
     ---help---
-        为每个 ltd_obj_t 添加 2 个 32 位变量以加速样式属性的获取。
+        为每个 sinxos_obj_t 添加 2 个 32 位变量以加速样式属性的获取。
 
 config USE_OBJ_ID
     bool "使用对象 ID"
     default y
     ---help---
-        为 ltd_obj_t 添加 ID 字段
+        为 sinxos_obj_t 添加 ID 字段
 
 config USE_OBJ_PROPERTY
     bool "使用对象属性"

@@ -30,8 +30,8 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/input/screen/ltd-sdl-screen.h"
-#include "sinxos/gui/input/ltd-indev.h"
+#include "sinxos/gui/input/screen/sinxos-sdl-screen.h"
+#include "sinxos/gui/input/sinxos-indev.h"
 
 
 #ifndef KEYBOARD_BUFFER_SIZE
@@ -39,7 +39,7 @@ extern "C" {
 #endif
 
 
-ltd_indev_t * ltd_sdl_keyboard_create(void);
+sinxos_indev_t * sinxos_sdl_keyboard_create(void);
 
 
 #ifdef __cplusplus

@@ -23,6 +23,6 @@ install(DIRECTORY
 )
 
 install(FILES
-        ${CMAKE_SOURCE_DIR}/ltd-gui.h
+        ${CMAKE_SOURCE_DIR}/sinxos-gui.h
         DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/include/gui
 )

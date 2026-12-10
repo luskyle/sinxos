@@ -29,69 +29,69 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/misc/ltd-gui-types.h"
-#include "sinxos/gui/core/misc/ltd-color.h"
-#include "sinxos/gui/core/misc/ltd-style.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/misc/sinxos-gui-types.h"
+#include "sinxos/gui/core/misc/sinxos-color.h"
+#include "sinxos/gui/core/misc/sinxos-style.h"
 
 
 /*All possible property value types*/
-#define LTD_PROPERTY_TYPE_INVALID        0   /*Use default 0 as invalid to detect program outliers*/
-#define LTD_PROPERTY_TYPE_INT            1   /*int32_t type*/
-#define LTD_PROPERTY_TYPE_PRECISE        2   /*ltd_value_precise_t, int32_t or float depending on CONFIG_HAVE_FLOAT*/
-#define LTD_PROPERTY_TYPE_COLOR          3   /*ARGB8888 type*/
-#define LTD_PROPERTY_TYPE_POINTER        4   /*void * pointer*/
-#define LTD_PROPERTY_TYPE_IMGSRC         5   /*Special pointer for image*/
+#define SINXOS_PROPERTY_TYPE_INVALID        0   /*Use default 0 as invalid to detect program outliers*/
+#define SINXOS_PROPERTY_TYPE_INT            1   /*int32_t type*/
+#define SINXOS_PROPERTY_TYPE_PRECISE        2   /*sinxos_value_precise_t, int32_t or float depending on CONFIG_HAVE_FLOAT*/
+#define SINXOS_PROPERTY_TYPE_COLOR          3   /*ARGB8888 type*/
+#define SINXOS_PROPERTY_TYPE_POINTER        4   /*void * pointer*/
+#define SINXOS_PROPERTY_TYPE_IMGSRC         5   /*Special pointer for image*/
 
 
-#define LTD_PROPERTY_ID(clz, name, type, index)    LTD_PROPERTY_## clz ##_##name = (LTD_PROPERTY_## clz ##_START + (index)) | ((type) << 28)
+#define SINXOS_PROPERTY_ID(clz, name, type, index)    SINXOS_PROPERTY_## clz ##_##name = (SINXOS_PROPERTY_## clz ##_START + (index)) | ((type) << 28)
 
-#define LTD_PROPERTY_ID_TYPE(id) ((id) >> 28)
-#define LTD_PROPERTY_ID_INDEX(id) ((id) & 0xfffffff)
+#define SINXOS_PROPERTY_ID_TYPE(id) ((id) >> 28)
+#define SINXOS_PROPERTY_ID_INDEX(id) ((id) & 0xfffffff)
 
-/*Set properties from an array of ltd_property_t*/
-#define LTD_OBJ_SET_PROPERTY_ARRAY(obj, array) ltd_obj_set_properties(obj, array, sizeof(array)/sizeof(array[0]))
+/*Set properties from an array of sinxos_property_t*/
+#define SINXOS_OBJ_SET_PROPERTY_ARRAY(obj, array) sinxos_obj_set_properties(obj, array, sizeof(array)/sizeof(array[0]))
 
 /**
  * Group of predefined widget ID start value.
  */
 enum {
-    LTD_PROPERTY_ID_INVALID = 0,
+    SINXOS_PROPERTY_ID_INVALID = 0,
 
-    /*ID 0 to 0xff are style ID, check ltd_style_prop_t*/
-    LTD_PROPERTY_ID_START = 0x100, /*ID little than 0xff is style ID*/
+    /*ID 0 to 0xff are style ID, check sinxos_style_prop_t*/
+    SINXOS_PROPERTY_ID_START = 0x100, /*ID little than 0xff is style ID*/
 
     /* lv_obj.c */
-    LTD_PROPERTY_OBJ_START = 1000,
+    SINXOS_PROPERTY_OBJ_START = 1000,
 
     /* lv_image.c */
-    LTD_PROPERTY_IMAGE_START = 1100,
+    SINXOS_PROPERTY_IMAGE_START = 1100,
 
     /*Special ID*/
-    LTD_PROPERTY_ID_BUILTIN_LAST, /*Use it to extend ID and make sure it's unique and compile time determinant*/
+    SINXOS_PROPERTY_ID_BUILTIN_LAST, /*Use it to extend ID and make sure it's unique and compile time determinant*/
 
-    LTD_PROPERTY_ID_ANY = 0x7ffffffe, /*Special ID used by lvgl to intercept all setter/getter call.*/
+    SINXOS_PROPERTY_ID_ANY = 0x7ffffffe, /*Special ID used by lvgl to intercept all setter/getter call.*/
 };
 
-typedef uint32_t ltd_prop_id_t;
+typedef uint32_t sinxos_prop_id_t;
 
-struct _ltd_property_t{
-    ltd_prop_id_t id;
+struct _sinxos_property_t{
+    sinxos_prop_id_t id;
     union {
         int32_t num;                /**< Number integer number (opacity, enums, booleans or "normal" numbers)*/
         const void * ptr;           /**< Constant pointers  (font, cone text, etc)*/
-        ltd_color_t color;           /**< Colors*/
-        ltd_value_precise_t precise; /**< float or int for precise value*/
-        ltd_style_value_t _style;    /**< A place holder for style value which is same as property value.*/
+        sinxos_color_t color;           /**< Colors*/
+        sinxos_value_precise_t precise; /**< float or int for precise value*/
+        sinxos_style_value_t _style;    /**< A place holder for style value which is same as property value.*/
     };
 };
 
 typedef struct {
-    ltd_prop_id_t id;
+    sinxos_prop_id_t id;
 
     void * setter;
     void * getter;
-} ltd_property_ops_t;
+} sinxos_property_ops_t;
 
 /**********************
  * GLOBAL PROTOTYPES
@@ -108,9 +108,9 @@ typedef struct {
  * @param value     The property value to set
  * @return          return true if success
  */
-bool ltd_obj_set_property(ltd_obj_t * obj, const ltd_property_t * value);
+bool sinxos_obj_set_property(sinxos_obj_t * obj, const sinxos_property_t * value);
 
-bool ltd_obj_set_properties(ltd_obj_t * obj, const ltd_property_t * value, uint32_t count);
+bool sinxos_obj_set_properties(sinxos_obj_t * obj, const sinxos_property_t * value, uint32_t count);
 
 /*=====================
  * Getter functions
@@ -123,7 +123,7 @@ bool ltd_obj_set_properties(ltd_obj_t * obj, const ltd_property_t * value, uint3
  * @param value     pointer to a buffer to store the value
  * @return ? to be discussed, true or false
  */
-ltd_property_t ltd_obj_get_property(ltd_obj_t * obj, ltd_prop_id_t id);
+sinxos_property_t sinxos_obj_get_property(sinxos_obj_t * obj, sinxos_prop_id_t id);
 
 
 #ifdef __cplusplus

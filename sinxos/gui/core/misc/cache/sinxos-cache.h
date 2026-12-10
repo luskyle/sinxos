@@ -29,31 +29,31 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/core/misc/cache/ltd-cache-entry.h"
-#include "sinxos/gui/core/misc/cache/ltd-cache-private.h"
-#include "sinxos/gui/core/misc/cache/ltd-cache-lru-rb.h"
-#include "sinxos/gui/core/misc/cache/ltd-image-cache.h"
+#include "sinxos/gui/core/misc/cache/sinxos-cache-entry.h"
+#include "sinxos/gui/core/misc/cache/sinxos-cache-private.h"
+#include "sinxos/gui/core/misc/cache/sinxos-cache-lru-rb.h"
+#include "sinxos/gui/core/misc/cache/sinxos-image-cache.h"
 
 
-ltd_cache_t * ltd_cache_create(const ltd_cache_class_t * cache_class, size_t node_size, size_t max_size, ltd_cache_ops_t ops);
-void ltd_cache_destroy(ltd_cache_t * cache, void * user_data);
+sinxos_cache_t * sinxos_cache_create(const sinxos_cache_class_t * cache_class, size_t node_size, size_t max_size, sinxos_cache_ops_t ops);
+void sinxos_cache_destroy(sinxos_cache_t * cache, void * user_data);
 
-ltd_cache_entry_t* ltd_cache_acquire(ltd_cache_t * cache, const void * key, void * user_data);
-ltd_cache_entry_t* ltd_cache_acquire_or_create(ltd_cache_t * cache, const void * key, void * user_data);
-ltd_cache_entry_t* ltd_cache_add(ltd_cache_t * cache, const void * key, void * user_data);
+sinxos_cache_entry_t* sinxos_cache_acquire(sinxos_cache_t * cache, const void * key, void * user_data);
+sinxos_cache_entry_t* sinxos_cache_acquire_or_create(sinxos_cache_t * cache, const void * key, void * user_data);
+sinxos_cache_entry_t* sinxos_cache_add(sinxos_cache_t * cache, const void * key, void * user_data);
 
-void ltd_cache_release(ltd_cache_t * cache, ltd_cache_entry_t * entry, void * user_data);
-void ltd_cache_drop(ltd_cache_t * cache, const void * key, void * user_data);
-void ltd_cache_drop_all(ltd_cache_t * cache, void * user_data);
+void sinxos_cache_release(sinxos_cache_t * cache, sinxos_cache_entry_t * entry, void * user_data);
+void sinxos_cache_drop(sinxos_cache_t * cache, const void * key, void * user_data);
+void sinxos_cache_drop_all(sinxos_cache_t * cache, void * user_data);
 
-void ltd_cache_set_max_size(ltd_cache_t * cache, size_t max_size, void * user_data);
-size_t ltd_cache_get_max_size(ltd_cache_t * cache, void * user_data);
-size_t ltd_cache_get_size(ltd_cache_t * cache, void * user_data);
-size_t ltd_cache_get_free_size(ltd_cache_t * cache, void * user_data);
+void sinxos_cache_set_max_size(sinxos_cache_t * cache, size_t max_size, void * user_data);
+size_t sinxos_cache_get_max_size(sinxos_cache_t * cache, void * user_data);
+size_t sinxos_cache_get_size(sinxos_cache_t * cache, void * user_data);
+size_t sinxos_cache_get_free_size(sinxos_cache_t * cache, void * user_data);
 
-void ltd_cache_set_compare_cb(ltd_cache_t * cache, ltd_cache_compare_cb_t compare_cb, void * user_data);
-void ltd_cache_set_create_cb(ltd_cache_t * cache, ltd_cache_create_cb_t alloc_cb, void * user_data);
-void ltd_cache_set_free_cb(ltd_cache_t * cache, ltd_cache_free_cb_t free_cb, void * user_data);
+void sinxos_cache_set_compare_cb(sinxos_cache_t * cache, sinxos_cache_compare_cb_t compare_cb, void * user_data);
+void sinxos_cache_set_create_cb(sinxos_cache_t * cache, sinxos_cache_create_cb_t alloc_cb, void * user_data);
+void sinxos_cache_set_free_cb(sinxos_cache_t * cache, sinxos_cache_free_cb_t free_cb, void * user_data);
 
 
 #ifdef __cplusplus

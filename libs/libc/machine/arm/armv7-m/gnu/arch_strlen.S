@@ -2,7 +2,7 @@
  * libs/libc/machine/arm/armv7-m/gnu/arch_strlen.S
  *
  * SPDX-License-Identifier: BSD-3-Clause
- * SPDX-FileCopyrightText: 2010-2011,2013 Linaro Limited, 2015 ARM Ltd.
+ * SPDX-FileCopyrightText: 2010-2011,2013 Linaro Limited, 2015 ARM SinxOS.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -34,7 +34,7 @@
  * Assumes:
  * ARMv6T2 or ARMv7E-M, AArch32
  *
- * Copyright (c) 2015 ARM Ltd.
+ * Copyright (c) 2015 ARM SinxOS.
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without

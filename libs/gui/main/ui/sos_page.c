@@ -23,26 +23,26 @@
 
 
 
-void sos_page_guesture_cb(ltd_event_t* e)
+void sos_page_guesture_cb(sinxos_event_t* e)
 {
-    // ltd_obj_t * screen = ltd_event_get_current_target(e);
-    ltd_dir_t dir = ltd_indev_get_gesture_dir(ltd_indev_active());
+    // sinxos_obj_t * screen = sinxos_event_get_current_target(e);
+    sinxos_dir_t dir = sinxos_indev_get_gesture_dir(sinxos_indev_active());
 
-    if(dir == LTD_DIR_LEFT)
+    if(dir == SINXOS_DIR_LEFT)
     {
         printf("gusture: left \n");
     }
-    else if(dir == LTD_DIR_RIGHT)
+    else if(dir == SINXOS_DIR_RIGHT)
     {
         printf("gusture: right \n");
-        ui_tree* tree = ltd_page_load("ui/main_page.xml", "fade out", 200);
+        ui_tree* tree = sinxos_page_load("ui/main_page.xml", "fade out", 200);
         regedit_main_page_event(tree);
     }
-    else if(dir == LTD_DIR_TOP)
+    else if(dir == SINXOS_DIR_TOP)
     {
         printf("gusture: top \n");
     }
-    else if(dir == LTD_DIR_BOTTOM)
+    else if(dir == SINXOS_DIR_BOTTOM)
     {
         printf("gusture: bottom \n");
     }
@@ -51,8 +51,8 @@ void sos_page_guesture_cb(ltd_event_t* e)
 
 void regedit_sos_page_event(ui_tree* tree)
 {
-    ui_tree_node* page_node = ltd_find_node_by_name(tree, "page");
-    ltd_event_add_gesture(page_node->object, sos_page_guesture_cb);
+    ui_tree_node* page_node = sinxos_find_node_by_name(tree, "page");
+    sinxos_event_add_gesture(page_node->object, sos_page_guesture_cb);
 }
 
 #endif

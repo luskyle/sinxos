@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copyright 2022 Collabora Ltd.
+# Copyright 2022 Collabora SinxOS.
 # SPDX-License-Identifier: Zlib
 
 set -eu

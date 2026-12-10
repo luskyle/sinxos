@@ -24,8 +24,8 @@
 
 #include "sinxos/stdint.h"
 #include "sinxos/stdbool.h"
-#include "sinxos/gui/core/font/ltd-binfont-loader.h"
-#include "sinxos/gui/core/font/ltd-font-fmt-txt.h"
+#include "sinxos/gui/core/font/sinxos-binfont-loader.h"
+#include "sinxos/gui/core/font/sinxos-font-fmt-txt.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/fcntl.h"
 
@@ -74,15 +74,15 @@ typedef struct cmap_table_bin {
 
 static bit_iterator_t init_bit_iterator(struct file * fp);
 
-static bool ltd_load_font(struct file * fp, ltd_font_t * font);
+static bool sinxos_load_font(struct file * fp, sinxos_font_t * font);
 
-int32_t load_kernel(struct file * fp, ltd_font_fmt_txt_dsc_t * font_dsc, uint8_t format, uint32_t start);
+int32_t load_kernel(struct file * fp, sinxos_font_fmt_txt_dsc_t * font_dsc, uint8_t format, uint32_t start);
 
 static int read_bits_signed(bit_iterator_t * it, int n_bits, int * res);
 
 static unsigned int read_bits(bit_iterator_t * it, int n_bits, int * res);
 
-ltd_font_t * ltd_binfont_create(const char * path)
+sinxos_font_t * sinxos_binfont_create(const char * path)
 {
     assert(path);
 
@@ -91,17 +91,17 @@ ltd_font_t * ltd_binfont_create(const char * path)
     if(fs_res != 0)
         return NULL;
 
-    ltd_font_t * font = calloc(1, sizeof(ltd_font_t));
+    sinxos_font_t * font = calloc(1, sizeof(sinxos_font_t));
     assert(font);
 
-    if(!ltd_load_font(&file, font)) {
-        LTD_LOG_WARN("Error loading font file: %s", path);
+    if(!sinxos_load_font(&file, font)) {
+        SINXOS_LOG_WARN("Error loading font file: %s", path);
         /*
-        * When `ltd_load_font` fails it can leak some pointers.
+        * When `sinxos_load_font` fails it can leak some pointers.
         * All non-null pointers can be assumed as allocated and
-        * `ltd_binfont_destroy` should free them correctly.
+        * `sinxos_binfont_destroy` should free them correctly.
         */
-        ltd_binfont_destroy(font);
+        sinxos_binfont_destroy(font);
         font = NULL;
     }
 
@@ -111,24 +111,24 @@ ltd_font_t * ltd_binfont_create(const char * path)
 }
 
 #ifdef CONFIG_USE_FS_MEMFS
-ltd_font_t * ltd_binfont_create_from_buffer(void * buffer, uint32_t size)
+sinxos_font_t * sinxos_binfont_create_from_buffer(void * buffer, uint32_t size)
 {
-    ltd_fs_path_ex_t mempath;
+    sinxos_fs_path_ex_t mempath;
 
-    ltd_fs_make_path_from_buffer(&mempath, LTD_FS_MEMFS_LETTER, buffer, size);
-    return ltd_binfont_create((const char *)&mempath);
+    sinxos_fs_make_path_from_buffer(&mempath, SINXOS_FS_MEMFS_LETTER, buffer, size);
+    return sinxos_binfont_create((const char *)&mempath);
 }
 #endif
 
-void ltd_binfont_destroy(ltd_font_t * font)
+void sinxos_binfont_destroy(sinxos_font_t * font)
 {
     if(font == NULL) return;
 
-    const ltd_font_fmt_txt_dsc_t * dsc = font->dsc;
+    const sinxos_font_fmt_txt_dsc_t * dsc = font->dsc;
     if(dsc == NULL) return;
 
     if(dsc->kern_classes == 0) {
-        const ltd_font_fmt_txt_kern_pair_t * kern_dsc = dsc->kern_dsc;
+        const sinxos_font_fmt_txt_kern_pair_t * kern_dsc = dsc->kern_dsc;
         if(NULL != kern_dsc) {
             free((void *)kern_dsc->glyph_ids);
             free((void *)kern_dsc->values);
@@ -136,7 +136,7 @@ void ltd_binfont_destroy(ltd_font_t * font)
         }
     }
     else {
-        const ltd_font_fmt_txt_kern_classes_t * kern_dsc = dsc->kern_dsc;
+        const sinxos_font_fmt_txt_kern_classes_t * kern_dsc = dsc->kern_dsc;
         if(NULL != kern_dsc) {
             free((void *)kern_dsc->class_pair_values);
             free((void *)kern_dsc->left_class_mapping);
@@ -145,7 +145,7 @@ void ltd_binfont_destroy(ltd_font_t * font)
         }
     }
 
-    const ltd_font_fmt_txt_cmap_t * cmaps = dsc->cmaps;
+    const sinxos_font_fmt_txt_cmap_t * cmaps = dsc->cmaps;
     if(NULL != cmaps) {
         for(int i = 0; i < dsc->cmap_num; ++i) {
             free((void *)cmaps[i].glyph_id_ofs_list);
@@ -216,14 +216,14 @@ static int read_label(struct file * fp, int start, const char * label)
     if(file_read(fp, &length, 4) != 0
         || file_read(fp, buf, 4) != 0
         || memcmp(label, buf, 4) != 0) {
-        LTD_LOG_WARN("Error reading '%s' label.", label);
+        SINXOS_LOG_WARN("Error reading '%s' label.", label);
         return -1;
     }
 
     return length;
 }
 
-static bool load_cmaps_tables(struct file * fp, ltd_font_fmt_txt_dsc_t * font_dsc,
+static bool load_cmaps_tables(struct file * fp, sinxos_font_fmt_txt_dsc_t * font_dsc,
                               uint32_t cmaps_start, cmap_table_bin_t * cmap_table)
 {
     if(file_read(fp, cmap_table, font_dsc->cmap_num * sizeof(cmap_table_bin_t)) != 0) {
@@ -236,7 +236,7 @@ static bool load_cmaps_tables(struct file * fp, ltd_font_fmt_txt_dsc_t * font_ds
             return false;
         }
 
-        ltd_font_fmt_txt_cmap_t * cmap = (ltd_font_fmt_txt_cmap_t *) & (font_dsc->cmaps[i]);
+        sinxos_font_fmt_txt_cmap_t * cmap = (sinxos_font_fmt_txt_cmap_t *) & (font_dsc->cmaps[i]);
 
         cmap->range_start = cmap_table[i].range_start;
         cmap->range_length = cmap_table[i].range_length;
@@ -244,7 +244,7 @@ static bool load_cmaps_tables(struct file * fp, ltd_font_fmt_txt_dsc_t * font_ds
         cmap->type = cmap_table[i].format_type;
 
         switch(cmap_table[i].format_type) {
-            case LTD_FONT_FMT_TXT_CMAP_FORMAT0_FULL: {
+            case SINXOS_FONT_FMT_TXT_CMAP_FORMAT0_FULL: {
                     uint8_t ids_size = sizeof(uint8_t) * cmap_table[i].data_entries_count;
                     uint8_t * glyph_id_ofs_list = malloc(ids_size);
 
@@ -257,10 +257,10 @@ static bool load_cmaps_tables(struct file * fp, ltd_font_fmt_txt_dsc_t * font_ds
                     cmap->list_length = cmap->range_length;
                     break;
                 }
-            case LTD_FONT_FMT_TXT_CMAP_FORMAT0_TINY:
+            case SINXOS_FONT_FMT_TXT_CMAP_FORMAT0_TINY:
                 break;
-            case LTD_FONT_FMT_TXT_CMAP_SPARSE_FULL:
-            case LTD_FONT_FMT_TXT_CMAP_SPARSE_TINY: {
+            case SINXOS_FONT_FMT_TXT_CMAP_SPARSE_FULL:
+            case SINXOS_FONT_FMT_TXT_CMAP_SPARSE_TINY: {
                     uint32_t list_size = sizeof(uint16_t) * cmap_table[i].data_entries_count;
                     uint16_t * unicode_list = (uint16_t *)malloc(list_size);
 
@@ -271,7 +271,7 @@ static bool load_cmaps_tables(struct file * fp, ltd_font_fmt_txt_dsc_t * font_ds
                         return false;
                     }
 
-                    if(cmap_table[i].format_type == LTD_FONT_FMT_TXT_CMAP_SPARSE_FULL) {
+                    if(cmap_table[i].format_type == SINXOS_FONT_FMT_TXT_CMAP_SPARSE_FULL) {
                         uint16_t * buf = malloc(sizeof(uint16_t) * cmap->list_length);
 
                         cmap->glyph_id_ofs_list = buf;
@@ -283,14 +283,14 @@ static bool load_cmaps_tables(struct file * fp, ltd_font_fmt_txt_dsc_t * font_ds
                     break;
                 }
             default:
-                LTD_LOG_WARN("Unknown cmaps format type %d.", cmap_table[i].format_type);
+                SINXOS_LOG_WARN("Unknown cmaps format type %d.", cmap_table[i].format_type);
                 return false;
         }
     }
     return true;
 }
 
-static int32_t load_cmaps(struct file * fp, ltd_font_fmt_txt_dsc_t * font_dsc, uint32_t cmaps_start)
+static int32_t load_cmaps(struct file * fp, sinxos_font_fmt_txt_dsc_t * font_dsc, uint32_t cmaps_start)
 {
     int32_t cmaps_length = read_label(fp, cmaps_start, "cmap");
     if(cmaps_length < 0) {
@@ -302,10 +302,10 @@ static int32_t load_cmaps(struct file * fp, ltd_font_fmt_txt_dsc_t * font_dsc, u
         return -1;
     }
 
-    ltd_font_fmt_txt_cmap_t * cmaps =
-        malloc(cmaps_subtables_count * sizeof(ltd_font_fmt_txt_cmap_t));
+    sinxos_font_fmt_txt_cmap_t * cmaps =
+        malloc(cmaps_subtables_count * sizeof(sinxos_font_fmt_txt_cmap_t));
 
-    memset(cmaps, 0, cmaps_subtables_count * sizeof(ltd_font_fmt_txt_cmap_t));
+    memset(cmaps, 0, cmaps_subtables_count * sizeof(sinxos_font_fmt_txt_cmap_t));
 
     font_dsc->cmaps = cmaps;
     font_dsc->cmap_num = cmaps_subtables_count;
@@ -319,7 +319,7 @@ static int32_t load_cmaps(struct file * fp, ltd_font_fmt_txt_dsc_t * font_dsc, u
     return success ? cmaps_length : -1;
 }
 
-static int32_t load_glyph(struct file * fp, ltd_font_fmt_txt_dsc_t * font_dsc,
+static int32_t load_glyph(struct file * fp, sinxos_font_fmt_txt_dsc_t * font_dsc,
                           uint32_t start, uint32_t * glyph_offset, uint32_t loca_count, font_header_bin_t * header)
 {
     int32_t glyph_length = read_label(fp, start, "glyf");
@@ -327,17 +327,17 @@ static int32_t load_glyph(struct file * fp, ltd_font_fmt_txt_dsc_t * font_dsc,
         return -1;
     }
 
-    ltd_font_fmt_txt_glyph_dsc_t * glyph_dsc = (ltd_font_fmt_txt_glyph_dsc_t *)
-                                              malloc(loca_count * sizeof(ltd_font_fmt_txt_glyph_dsc_t));
+    sinxos_font_fmt_txt_glyph_dsc_t * glyph_dsc = (sinxos_font_fmt_txt_glyph_dsc_t *)
+                                              malloc(loca_count * sizeof(sinxos_font_fmt_txt_glyph_dsc_t));
 
-    memset(glyph_dsc, 0, loca_count * sizeof(ltd_font_fmt_txt_glyph_dsc_t));
+    memset(glyph_dsc, 0, loca_count * sizeof(sinxos_font_fmt_txt_glyph_dsc_t));
 
     font_dsc->glyph_dsc = glyph_dsc;
 
     int cur_bmp_size = 0;
 
     for(unsigned int i = 0; i < loca_count; ++i) {
-        ltd_font_fmt_txt_glyph_dsc_t * gdsc = &glyph_dsc[i];
+        sinxos_font_fmt_txt_glyph_dsc_t * gdsc = &glyph_dsc[i];
 
         int res = file_seek(fp, start + glyph_offset[i], SEEK_SET);
         if(res != 0) {
@@ -453,22 +453,22 @@ static int32_t load_glyph(struct file * fp, ltd_font_fmt_txt_dsc_t * font_dsc,
 }
 
 /*
- * Loads a `ltd_font_t` from a binary file, given a `ltd_fs_file_t`.
+ * Loads a `sinxos_font_t` from a binary file, given a `sinxos_fs_file_t`.
  *
- * Memory allocations on `ltd_load_font` should be immediately zeroed and
- * the pointer should be set on the `ltd_font_t` data before any possible return.
+ * Memory allocations on `sinxos_load_font` should be immediately zeroed and
+ * the pointer should be set on the `sinxos_font_t` data before any possible return.
  *
- * When something fails, it returns `false` and the memory on the `ltd_font_t`
- * still needs to be freed using `ltd_binfont_destroy`.
+ * When something fails, it returns `false` and the memory on the `sinxos_font_t`
+ * still needs to be freed using `sinxos_binfont_destroy`.
  *
- * `ltd_binfont_destroy` will assume that all non-null pointers are allocated and
+ * `sinxos_binfont_destroy` will assume that all non-null pointers are allocated and
  * should be freed.
  */
-static bool ltd_load_font(struct file * fp, ltd_font_t * font)
+static bool sinxos_load_font(struct file * fp, sinxos_font_t * font)
 {
-    ltd_font_fmt_txt_dsc_t * font_dsc = (ltd_font_fmt_txt_dsc_t *)malloc(sizeof(ltd_font_fmt_txt_dsc_t));
+    sinxos_font_fmt_txt_dsc_t * font_dsc = (sinxos_font_fmt_txt_dsc_t *)malloc(sizeof(sinxos_font_fmt_txt_dsc_t));
 
-    memset(font_dsc, 0, sizeof(ltd_font_fmt_txt_dsc_t));
+    memset(font_dsc, 0, sizeof(sinxos_font_fmt_txt_dsc_t));
 
     font->dsc = font_dsc;
 
@@ -485,8 +485,8 @@ static bool ltd_load_font(struct file * fp, ltd_font_t * font)
 
     font->base_line = -font_header.descent;
     font->line_height = font_header.ascent - font_header.descent;
-    font->get_glyph_dsc = ltd_font_get_glyph_dsc_fmt_txt;
-    font->get_glyph_bitmap = ltd_font_get_bitmap_fmt_txt;
+    font->get_glyph_dsc = sinxos_font_get_glyph_dsc_fmt_txt;
+    font->get_glyph_bitmap = sinxos_font_get_bitmap_fmt_txt;
     font->subpx = font_header.subpixels_mode;
     font->underline_position = font_header.underline_position;
     font->underline_thickness = font_header.underline_thickness;
@@ -533,7 +533,7 @@ static bool ltd_load_font(struct file * fp, ltd_font_t * font)
         }
     }
     else {
-        LTD_LOG_WARN("Unknown index_to_loc_format: %d.", font_header.index_to_loc_format);
+        SINXOS_LOG_WARN("Unknown index_to_loc_format: %d.", font_header.index_to_loc_format);
         failed = true;
     }
 
@@ -568,7 +568,7 @@ static bool ltd_load_font(struct file * fp, ltd_font_t * font)
     return kern_length >= 0;
 }
 
-int32_t load_kernel(struct file * fp, ltd_font_fmt_txt_dsc_t * font_dsc, uint8_t format, uint32_t start)
+int32_t load_kernel(struct file * fp, sinxos_font_fmt_txt_dsc_t * font_dsc, uint8_t format, uint32_t start)
 {
     int32_t kern_length = read_label(fp, start, "kern");
     if(kern_length < 0) {
@@ -583,9 +583,9 @@ int32_t load_kernel(struct file * fp, ltd_font_fmt_txt_dsc_t * font_dsc, uint8_t
     }
 
     if(0 == kern_format_type) { /*sorted pairs*/
-        ltd_font_fmt_txt_kern_pair_t * kern_pair = malloc(sizeof(ltd_font_fmt_txt_kern_pair_t));
+        sinxos_font_fmt_txt_kern_pair_t * kern_pair = malloc(sizeof(sinxos_font_fmt_txt_kern_pair_t));
 
-        memset(kern_pair, 0, sizeof(ltd_font_fmt_txt_kern_pair_t));
+        memset(kern_pair, 0, sizeof(sinxos_font_fmt_txt_kern_pair_t));
 
         font_dsc->kern_dsc = kern_pair;
         font_dsc->kern_classes = 0;
@@ -621,9 +621,9 @@ int32_t load_kernel(struct file * fp, ltd_font_fmt_txt_dsc_t * font_dsc, uint8_t
     }
     else if(3 == kern_format_type) { /*array M*N of classes*/
 
-        ltd_font_fmt_txt_kern_classes_t * kern_classes = malloc(sizeof(ltd_font_fmt_txt_kern_classes_t));
+        sinxos_font_fmt_txt_kern_classes_t * kern_classes = malloc(sizeof(sinxos_font_fmt_txt_kern_classes_t));
 
-        memset(kern_classes, 0, sizeof(ltd_font_fmt_txt_kern_classes_t));
+        memset(kern_classes, 0, sizeof(sinxos_font_fmt_txt_kern_classes_t));
 
         font_dsc->kern_dsc = kern_classes;
         font_dsc->kern_classes = 1;
@@ -657,7 +657,7 @@ int32_t load_kernel(struct file * fp, ltd_font_fmt_txt_dsc_t * font_dsc, uint8_t
         }
     }
     else {
-        LTD_LOG_WARN("Unknown kern_format_type: %d", kern_format_type);
+        SINXOS_LOG_WARN("Unknown kern_format_type: %d", kern_format_type);
         return -1;
     }
 

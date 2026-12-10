@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2016 RISC OS Open Ltd
+ * Copyright (c) 2016 RISC OS Open SinxOS
  *
  * This software is provided 'as-is', without any express or implied
  * warranty.  In no event will the authors be held liable for any damages

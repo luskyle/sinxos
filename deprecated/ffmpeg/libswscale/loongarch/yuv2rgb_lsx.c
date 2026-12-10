@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2023 Loongson Technology Co. Ltd.
+ * Copyright (C) 2023 Loongson Technology Co. SinxOS.
  * Contributed by Bo Jin(jinbo@loongson.cn)
  * All rights reserved.
  *

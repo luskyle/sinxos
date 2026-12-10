@@ -22,5 +22,5 @@
 
 if(CONFIG_AUDIO)
   target_sources(c PRIVATE lib_buffer.c)
-  ltd_add_subdirectory_recursive()
+  sinxos_add_subdirectory_recursive()
 endif()

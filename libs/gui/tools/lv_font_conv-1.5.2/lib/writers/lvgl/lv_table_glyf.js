@@ -110,7 +110,7 @@ ${this.to_lv_bitmaps()}
  *  GLYPH DESCRIPTION
  *--------------------*/
 
-static const ltd_font_fmt_txt_glyph_dsc_t glyph_dsc[] = {
+static const sinxos_font_fmt_txt_glyph_dsc_t glyph_dsc[] = {
 ${this.to_lv_glyph_dsc()}
 };
 `.trim();

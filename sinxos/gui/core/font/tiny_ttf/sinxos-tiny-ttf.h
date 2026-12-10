@@ -28,35 +28,35 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 #ifdef CONFIG_USE_TINY_TTF
 
 
 #if CONFIG_TINY_TTF_FILE_SUPPORT !=0
 /* create a font from the specified file or path with the specified line height.*/
-ltd_font_t * ltd_tiny_ttf_create_file(const char * path, int32_t font_size);
+sinxos_font_t * sinxos_tiny_ttf_create_file(const char * path, int32_t font_size);
 
 /* create a font from the specified file or path with the specified line height with the specified cache size.*/
-ltd_font_t * ltd_tiny_ttf_create_file_ex(const char * path, int32_t font_size, size_t cache_size);
+sinxos_font_t * sinxos_tiny_ttf_create_file_ex(const char * path, int32_t font_size, size_t cache_size);
 #endif
 
-void ltd_tiny_ttf_init(void);
+void sinxos_tiny_ttf_init(void);
 
-void ltd_tiny_ttf_deinit(void);
+void sinxos_tiny_ttf_deinit(void);
 
 /* create a font from the specified data pointer with the specified line height.*/
-ltd_font_t * ltd_tiny_ttf_create_data(const void * data, size_t data_size, int32_t font_size);
+sinxos_font_t * sinxos_tiny_ttf_create_data(const void * data, size_t data_size, int32_t font_size);
 
 /* create a font from the specified data pointer with the specified line height and the specified cache size.*/
-ltd_font_t * ltd_tiny_ttf_create_data_ex(const void * data, size_t data_size, int32_t font_size, size_t cache_size);
+sinxos_font_t * sinxos_tiny_ttf_create_data_ex(const void * data, size_t data_size, int32_t font_size, size_t cache_size);
 
 /* set the size of the font to a new font_size*/
-void ltd_tiny_ttf_set_size(ltd_font_t * font, int32_t font_size);
+void sinxos_tiny_ttf_set_size(sinxos_font_t * font, int32_t font_size);
 
 /* destroy a font previously created with lv_tiny_ttf_create_xxxx()*/
-void ltd_tiny_ttf_destroy(ltd_font_t * font);
+void sinxos_tiny_ttf_destroy(sinxos_font_t * font);
 
 
 #endif /*CONFIG_USE_TINY_TTF*/

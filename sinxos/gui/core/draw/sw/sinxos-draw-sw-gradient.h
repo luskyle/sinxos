@@ -28,18 +28,18 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/misc/ltd-color.h"
-#include "sinxos/gui/core/misc/ltd-style.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/misc/sinxos-color.h"
+#include "sinxos/gui/core/misc/sinxos-style.h"
 
 
 #ifdef CONFIG_USE_SW
 
-typedef struct _ltd_gradient_cache_t {
-    ltd_color_t*  color_map;
-    ltd_opa_t*  opa_map;
+typedef struct _sinxos_gradient_cache_t {
+    sinxos_color_t*  color_map;
+    sinxos_opa_t*  opa_map;
     uint32_t size;
-} ltd_grad_t;
+} sinxos_grad_t;
 
 
 /** Compute the color in the given gradient and fraction
@@ -49,16 +49,16 @@ typedef struct _ltd_gradient_cache_t {
  * @param frac      The current part used in the range. frac is in [0; range]
  */
 
-void ltd_gradient_color_calculate(const ltd_grad_dsc_t * dsc, int32_t range, int32_t frac, ltd_color_t * color_out, ltd_opa_t * opa_out);
+void sinxos_gradient_color_calculate(const sinxos_grad_dsc_t * dsc, int32_t range, int32_t frac, sinxos_color_t * color_out, sinxos_opa_t * opa_out);
 
 /** Get a gradient cache from the given parameters */
-ltd_grad_t * ltd_gradient_get(const ltd_grad_dsc_t * gradient, int32_t w, int32_t h);
+sinxos_grad_t * sinxos_gradient_get(const sinxos_grad_dsc_t * gradient, int32_t w, int32_t h);
 
 /**
  * Clean up the gradient item after it was get with `lv_grad_get_from_cache`.
  * @param grad      pointer to a gradient
  */
-void ltd_gradient_cleanup(ltd_grad_t * grad);
+void sinxos_gradient_cleanup(sinxos_grad_t * grad);
 
 #endif /*CONFIG_USE_SW*/
 

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2016 Open Broadcast Systems Ltd.
+ * Copyright (C) 2016 Open Broadcast Systems SinxOS.
  * Author        2016 Rostislav Pehlivanov <atomnuker@gmail.com>
  *
  * This file is part of FFmpeg.

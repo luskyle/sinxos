@@ -36,21 +36,21 @@
 #define likely(x) __builtin_expect(!!(x), 1)
 #define unlikely(x) __builtin_expect(!!(x), 0)
 
-#define ltd_return_if_not(expr) \
+#define sinxos_return_if_not(expr) \
     do { \
         if (unlikely(!(expr))) { \
             return; \
         } \
     } while(0)
 
-#define ltd_return_null_if_not(expr) \
+#define sinxos_return_null_if_not(expr) \
     do { \
         if (unlikely(!(expr))) { \
             return NULL; \
         } \
     } while(0)
 
-#define ltd_return_value_if_fail(expr, value) \
+#define sinxos_return_value_if_fail(expr, value) \
     do { \
         if (unlikely(!(expr))) { \
             return value; \

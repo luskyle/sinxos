@@ -22,69 +22,69 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/draw/sw/ltd-draw-sw-blend.h"
+#include "sinxos/gui/core/draw/sw/sinxos-draw-sw-blend.h"
 
 #ifdef CONFIG_USE_SW
 
 #include "sinxos/math/math.h"
 #include "sinxos/string.h"
-#include "sinxos/gui/core/ltd-display.h"
-#include "sinxos/gui/core/ltd-gui-refresh.h"
-#include "sinxos/gui/core/misc/ltd-color.h"
+#include "sinxos/gui/core/sinxos-display.h"
+#include "sinxos/gui/core/sinxos-gui-refresh.h"
+#include "sinxos/gui/core/misc/sinxos-color.h"
 
 
-static void rgb565_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, uint32_t dest_px_size);
+static void rgb565_image_blend(_sinxos_draw_sw_blend_image_dsc_t * dsc, uint32_t dest_px_size);
 
-static void rgb888_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, const uint8_t dest_px_size, uint32_t src_px_size);
+static void rgb888_image_blend(_sinxos_draw_sw_blend_image_dsc_t * dsc, const uint8_t dest_px_size, uint32_t src_px_size);
 
-static void argb8888_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, uint32_t dest_px_size);
+static void argb8888_image_blend(_sinxos_draw_sw_blend_image_dsc_t * dsc, uint32_t dest_px_size);
 
-static inline void ltd_color_24_24_mix(const uint8_t * src, uint8_t * dest, uint8_t mix);
+static inline void sinxos_color_24_24_mix(const uint8_t * src, uint8_t * dest, uint8_t mix);
 
-static inline void blend_non_normal_pixel(uint8_t * dest, ltd_color32_t src, ltd_blend_mode_t mode);
+static inline void blend_non_normal_pixel(uint8_t * dest, sinxos_color32_t src, sinxos_blend_mode_t mode);
 
 static inline void * drawbuf_next_row(const void * buf, uint32_t stride);
 
 
-#define LTD_DRAW_SW_COLOR_BLEND_TO_RGB888(...)                           false
+#define SINXOS_DRAW_SW_COLOR_BLEND_TO_RGB888(...)                           false
 
-#define LTD_DRAW_SW_COLOR_BLEND_TO_RGB888_WITH_OPA(...)                  false
+#define SINXOS_DRAW_SW_COLOR_BLEND_TO_RGB888_WITH_OPA(...)                  false
 
-#define LTD_DRAW_SW_COLOR_BLEND_TO_RGB888_WITH_MASK(...)                 false
+#define SINXOS_DRAW_SW_COLOR_BLEND_TO_RGB888_WITH_MASK(...)                 false
 
-#define LTD_DRAW_SW_COLOR_BLEND_TO_RGB888_MIX_MASK_OPA(...)              false
+#define SINXOS_DRAW_SW_COLOR_BLEND_TO_RGB888_MIX_MASK_OPA(...)              false
 
-#define LTD_DRAW_SW_RGB565_BLEND_NORMAL_TO_RGB888(...)                   false
+#define SINXOS_DRAW_SW_RGB565_BLEND_NORMAL_TO_RGB888(...)                   false
 
-#define LTD_DRAW_SW_RGB565_BLEND_NORMAL_TO_RGB888_WITH_OPA(...)          false
+#define SINXOS_DRAW_SW_RGB565_BLEND_NORMAL_TO_RGB888_WITH_OPA(...)          false
 
-#define LTD_DRAW_SW_RGB565_BLEND_NORMAL_TO_RGB888_WITH_MASK(...)         false
+#define SINXOS_DRAW_SW_RGB565_BLEND_NORMAL_TO_RGB888_WITH_MASK(...)         false
 
-#define LTD_DRAW_SW_RGB565_BLEND_NORMAL_TO_RGB888_MIX_MASK_OPA(...)      false
+#define SINXOS_DRAW_SW_RGB565_BLEND_NORMAL_TO_RGB888_MIX_MASK_OPA(...)      false
 
-#define LTD_DRAW_SW_RGB888_BLEND_NORMAL_TO_RGB888(...)                   false
+#define SINXOS_DRAW_SW_RGB888_BLEND_NORMAL_TO_RGB888(...)                   false
 
-#define LTD_DRAW_SW_RGB888_BLEND_NORMAL_TO_RGB888_WITH_OPA(...)          false
+#define SINXOS_DRAW_SW_RGB888_BLEND_NORMAL_TO_RGB888_WITH_OPA(...)          false
 
-#define LTD_DRAW_SW_RGB888_BLEND_NORMAL_TO_RGB888_WITH_MASK(...)         false
+#define SINXOS_DRAW_SW_RGB888_BLEND_NORMAL_TO_RGB888_WITH_MASK(...)         false
 
-#define LTD_DRAW_SW_RGB888_BLEND_NORMAL_TO_RGB888_MIX_MASK_OPA(...)      false
+#define SINXOS_DRAW_SW_RGB888_BLEND_NORMAL_TO_RGB888_MIX_MASK_OPA(...)      false
 
-#define LTD_DRAW_SW_ARGB8888_BLEND_NORMAL_TO_RGB888(...)                 false
+#define SINXOS_DRAW_SW_ARGB8888_BLEND_NORMAL_TO_RGB888(...)                 false
 
-#define LTD_DRAW_SW_ARGB8888_BLEND_NORMAL_TO_RGB888_WITH_OPA(...)        false
+#define SINXOS_DRAW_SW_ARGB8888_BLEND_NORMAL_TO_RGB888_WITH_OPA(...)        false
 
-#define LTD_DRAW_SW_ARGB8888_BLEND_NORMAL_TO_RGB888_WITH_MASK(...)       false
+#define SINXOS_DRAW_SW_ARGB8888_BLEND_NORMAL_TO_RGB888_WITH_MASK(...)       false
 
-#define LTD_DRAW_SW_ARGB8888_BLEND_NORMAL_TO_RGB888_MIX_MASK_OPA(...)    false
+#define SINXOS_DRAW_SW_ARGB8888_BLEND_NORMAL_TO_RGB888_MIX_MASK_OPA(...)    false
 
 
-void ltd_draw_sw_blend_color_to_rgb888(_ltd_draw_sw_blend_fill_dsc_t * dsc, uint32_t dest_px_size)
+void sinxos_draw_sw_blend_color_to_rgb888(_sinxos_draw_sw_blend_fill_dsc_t * dsc, uint32_t dest_px_size)
 {
     int32_t w = dsc->dest_w;
     int32_t h = dsc->dest_h;
-    ltd_opa_t opa = dsc->opa;
-    const ltd_opa_t * mask = dsc->mask_buf;
+    sinxos_opa_t opa = dsc->opa;
+    const sinxos_opa_t * mask = dsc->mask_buf;
     int32_t mask_stride = dsc->mask_stride;
     int32_t dest_stride = dsc->dest_stride;
 
@@ -92,8 +92,8 @@ void ltd_draw_sw_blend_color_to_rgb888(_ltd_draw_sw_blend_fill_dsc_t * dsc, uint
     int32_t y;
 
     /*Simple fill*/
-    if(mask == NULL && opa >= LTD_OPA_MAX) {
-        if(false == LTD_DRAW_SW_COLOR_BLEND_TO_RGB888(dsc, dest_px_size)) {
+    if(mask == NULL && opa >= SINXOS_OPA_MAX) {
+        if(false == SINXOS_DRAW_SW_COLOR_BLEND_TO_RGB888(dsc, dest_px_size)) {
             if(dest_px_size == 3) {
                 uint8_t * dest_buf_u8 = dsc->dest_buf;
                 uint8_t * dest_buf_ori = dsc->dest_buf;
@@ -113,7 +113,7 @@ void ltd_draw_sw_blend_color_to_rgb888(_ltd_draw_sw_blend_fill_dsc_t * dsc, uint
                 }
             }
             if(dest_px_size == 4) {
-                uint32_t color32 = ltd_color_to_u32(dsc->color);
+                uint32_t color32 = sinxos_color_to_u32(dsc->color);
                 uint32_t * dest_buf_u32 = dsc->dest_buf;
                 for(y = 0; y < h; y++) {
                     for(x = 0; x <= w - 16; x += 16) {
@@ -147,14 +147,14 @@ void ltd_draw_sw_blend_color_to_rgb888(_ltd_draw_sw_blend_fill_dsc_t * dsc, uint
         }
     }
     /*Opacity only*/
-    else if(mask == NULL && opa < LTD_OPA_MAX) {
-        if(false == LTD_DRAW_SW_COLOR_BLEND_TO_RGB888_WITH_OPA(dsc, dest_px_size)) {
-            uint32_t color32 = ltd_color_to_u32(dsc->color);
+    else if(mask == NULL && opa < SINXOS_OPA_MAX) {
+        if(false == SINXOS_DRAW_SW_COLOR_BLEND_TO_RGB888_WITH_OPA(dsc, dest_px_size)) {
+            uint32_t color32 = sinxos_color_to_u32(dsc->color);
             uint8_t * dest_buf = dsc->dest_buf;
             w *= dest_px_size;
             for(y = 0; y < h; y++) {
                 for(x = 0; x < w; x += dest_px_size) {
-                    ltd_color_24_24_mix((const uint8_t *)&color32, &dest_buf[x], opa);
+                    sinxos_color_24_24_mix((const uint8_t *)&color32, &dest_buf[x], opa);
                 }
 
                 dest_buf = drawbuf_next_row(dest_buf, dest_stride);
@@ -162,16 +162,16 @@ void ltd_draw_sw_blend_color_to_rgb888(_ltd_draw_sw_blend_fill_dsc_t * dsc, uint
         }
     }
     /*Masked with full opacity*/
-    else if(mask && opa >= LTD_OPA_MAX) {
-        if(false == LTD_DRAW_SW_COLOR_BLEND_TO_RGB888_WITH_MASK(dsc, dest_px_size)) {
-            uint32_t color32 = ltd_color_to_u32(dsc->color);
+    else if(mask && opa >= SINXOS_OPA_MAX) {
+        if(false == SINXOS_DRAW_SW_COLOR_BLEND_TO_RGB888_WITH_MASK(dsc, dest_px_size)) {
+            uint32_t color32 = sinxos_color_to_u32(dsc->color);
             uint8_t * dest_buf = dsc->dest_buf;
             w *= dest_px_size;
 
             for(y = 0; y < h; y++) {
                 uint32_t mask_x;
                 for(x = 0, mask_x = 0; x < w; x += dest_px_size, mask_x++) {
-                    ltd_color_24_24_mix((const uint8_t *)&color32, &dest_buf[x], mask[mask_x]);
+                    sinxos_color_24_24_mix((const uint8_t *)&color32, &dest_buf[x], mask[mask_x]);
                 }
                 dest_buf += dest_stride;
                 mask += mask_stride;
@@ -180,15 +180,15 @@ void ltd_draw_sw_blend_color_to_rgb888(_ltd_draw_sw_blend_fill_dsc_t * dsc, uint
     }
     /*Masked with opacity*/
     else {
-        if(false == LTD_DRAW_SW_COLOR_BLEND_TO_RGB888_MIX_MASK_OPA(dsc, dest_px_size)) {
-            uint32_t color32 = ltd_color_to_u32(dsc->color);
+        if(false == SINXOS_DRAW_SW_COLOR_BLEND_TO_RGB888_MIX_MASK_OPA(dsc, dest_px_size)) {
+            uint32_t color32 = sinxos_color_to_u32(dsc->color);
             uint8_t * dest_buf = dsc->dest_buf;
             w *= dest_px_size;
 
             for(y = 0; y < h; y++) {
                 uint32_t mask_x;
                 for(x = 0, mask_x = 0; x < w; x += dest_px_size, mask_x++) {
-                    ltd_color_24_24_mix((const uint8_t *) &color32, &dest_buf[x], LTD_OPA_MIX2(opa, mask[mask_x]));
+                    sinxos_color_24_24_mix((const uint8_t *) &color32, &dest_buf[x], SINXOS_OPA_MIX2(opa, mask[mask_x]));
                 }
                 dest_buf += dest_stride;
                 mask += mask_stride;
@@ -197,24 +197,24 @@ void ltd_draw_sw_blend_color_to_rgb888(_ltd_draw_sw_blend_fill_dsc_t * dsc, uint
     }
 }
 
-void ltd_draw_sw_blend_image_to_rgb888(_ltd_draw_sw_blend_image_dsc_t * dsc, uint32_t dest_px_size)
+void sinxos_draw_sw_blend_image_to_rgb888(_sinxos_draw_sw_blend_image_dsc_t * dsc, uint32_t dest_px_size)
 {
 
     switch(dsc->src_color_format) {
-        case LTD_COLOR_FORMAT_RGB565:
+        case SINXOS_COLOR_FORMAT_RGB565:
             rgb565_image_blend(dsc, dest_px_size);
             break;
-        case LTD_COLOR_FORMAT_RGB888:
+        case SINXOS_COLOR_FORMAT_RGB888:
             rgb888_image_blend(dsc, dest_px_size, 3);
             break;
-        case LTD_COLOR_FORMAT_XRGB8888:
+        case SINXOS_COLOR_FORMAT_XRGB8888:
             rgb888_image_blend(dsc, dest_px_size, 4);
             break;
-        case LTD_COLOR_FORMAT_ARGB8888:
+        case SINXOS_COLOR_FORMAT_ARGB8888:
             argb8888_image_blend(dsc, dest_px_size);
             break;
         default:
-            LTD_LOG_WARN("Not supported source color format");
+            SINXOS_LOG_WARN("Not supported source color format");
             break;
     }
 }
@@ -223,25 +223,25 @@ void ltd_draw_sw_blend_image_to_rgb888(_ltd_draw_sw_blend_image_dsc_t * dsc, uin
  *   STATIC FUNCTIONS
  **********************/
 
-static void rgb565_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, uint32_t dest_px_size)
+static void rgb565_image_blend(_sinxos_draw_sw_blend_image_dsc_t * dsc, uint32_t dest_px_size)
 {
     int32_t w = dsc->dest_w;
     int32_t h = dsc->dest_h;
-    ltd_opa_t opa = dsc->opa;
+    sinxos_opa_t opa = dsc->opa;
     uint8_t * dest_buf_u8 = dsc->dest_buf;
     int32_t dest_stride = dsc->dest_stride;
-    const ltd_color16_t * src_buf_c16 = (const ltd_color16_t *) dsc->src_buf;
+    const sinxos_color16_t * src_buf_c16 = (const sinxos_color16_t *) dsc->src_buf;
     int32_t src_stride = dsc->src_stride;
-    const ltd_opa_t * mask_buf = dsc->mask_buf;
+    const sinxos_opa_t * mask_buf = dsc->mask_buf;
     int32_t mask_stride = dsc->mask_stride;
 
     int32_t src_x;
     int32_t dest_x;
     int32_t y;
 
-    if(dsc->blend_mode == LTD_BLEND_MODE_NORMAL) {
-        if(mask_buf == NULL && opa >= LTD_OPA_MAX) {
-            if(false == LTD_DRAW_SW_RGB565_BLEND_NORMAL_TO_RGB888(dsc, dest_px_size)) {
+    if(dsc->blend_mode == SINXOS_BLEND_MODE_NORMAL) {
+        if(mask_buf == NULL && opa >= SINXOS_OPA_MAX) {
+            if(false == SINXOS_DRAW_SW_RGB565_BLEND_NORMAL_TO_RGB888(dsc, dest_px_size)) {
                 for(y = 0; y < h; y++) {
                     for(src_x = 0, dest_x = 0; src_x < w; dest_x += dest_px_size, src_x++) {
                         dest_buf_u8[dest_x + 2] = (src_buf_c16[src_x].red * 2106) >> 8;  /*To make it rounded*/
@@ -253,30 +253,30 @@ static void rgb565_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, uint32_t de
                 }
             }
         }
-        else if(mask_buf == NULL && opa < LTD_OPA_MAX) {
-            if(false == LTD_DRAW_SW_RGB565_BLEND_NORMAL_TO_RGB888_WITH_OPA(dsc, dest_px_size)) {
+        else if(mask_buf == NULL && opa < SINXOS_OPA_MAX) {
+            if(false == SINXOS_DRAW_SW_RGB565_BLEND_NORMAL_TO_RGB888_WITH_OPA(dsc, dest_px_size)) {
                 uint8_t res[3];
                 for(y = 0; y < h; y++) {
                     for(src_x = 0, dest_x = 0; src_x < w; dest_x += dest_px_size, src_x++) {
                         res[2] = (src_buf_c16[src_x].red * 2106) >> 8; /*To make it rounded*/
                         res[1] = (src_buf_c16[src_x].green * 1037) >> 8;
                         res[0] = (src_buf_c16[src_x].blue * 2106) >> 8;
-                        ltd_color_24_24_mix(res, &dest_buf_u8[dest_x], opa);
+                        sinxos_color_24_24_mix(res, &dest_buf_u8[dest_x], opa);
                     }
                     dest_buf_u8 += dest_stride;
                     src_buf_c16 = drawbuf_next_row(src_buf_c16, src_stride);
                 }
             }
         }
-        else if(mask_buf && opa >= LTD_OPA_MAX) {
-            if(false == LTD_DRAW_SW_RGB565_BLEND_NORMAL_TO_RGB888_WITH_MASK(dsc, dest_px_size)) {
+        else if(mask_buf && opa >= SINXOS_OPA_MAX) {
+            if(false == SINXOS_DRAW_SW_RGB565_BLEND_NORMAL_TO_RGB888_WITH_MASK(dsc, dest_px_size)) {
                 uint8_t res[3];
                 for(y = 0; y < h; y++) {
                     for(src_x = 0, dest_x = 0; src_x < w; dest_x += dest_px_size, src_x++) {
                         res[2] = (src_buf_c16[src_x].red * 2106) >> 8;  /*To make it rounded*/
                         res[1] = (src_buf_c16[src_x].green * 1037) >> 8;
                         res[0] = (src_buf_c16[src_x].blue * 2106) >> 8;
-                        ltd_color_24_24_mix(res, &dest_buf_u8[dest_x], mask_buf[src_x]);
+                        sinxos_color_24_24_mix(res, &dest_buf_u8[dest_x], mask_buf[src_x]);
                     }
                     dest_buf_u8 += dest_stride;
                     src_buf_c16 = drawbuf_next_row(src_buf_c16, src_stride);
@@ -285,14 +285,14 @@ static void rgb565_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, uint32_t de
             }
         }
         else {
-            if(false == LTD_DRAW_SW_RGB565_BLEND_NORMAL_TO_RGB888_MIX_MASK_OPA(dsc, dest_px_size)) {
+            if(false == SINXOS_DRAW_SW_RGB565_BLEND_NORMAL_TO_RGB888_MIX_MASK_OPA(dsc, dest_px_size)) {
                 uint8_t res[3];
                 for(y = 0; y < h; y++) {
                     for(src_x = 0, dest_x = 0; src_x < w; dest_x += dest_px_size, src_x++) {
                         res[2] = (src_buf_c16[src_x].red * 2106) >> 8;  /*To make it rounded*/
                         res[1] = (src_buf_c16[src_x].green * 1037) >> 8;
                         res[0] = (src_buf_c16[src_x].blue * 2106) >> 8;
-                        ltd_color_24_24_mix(res, &dest_buf_u8[dest_x], LTD_OPA_MIX2(opa, mask_buf[src_x]));
+                        sinxos_color_24_24_mix(res, &dest_buf_u8[dest_x], SINXOS_OPA_MIX2(opa, mask_buf[src_x]));
                     }
                     dest_buf_u8 += dest_stride;
                     src_buf_c16 = drawbuf_next_row(src_buf_c16, src_stride);
@@ -302,14 +302,14 @@ static void rgb565_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, uint32_t de
         }
     }
     else {
-        ltd_color32_t src_argb;
+        sinxos_color32_t src_argb;
         for(y = 0; y < h; y++) {
             for(src_x = 0, dest_x = 0; src_x < w; src_x++, dest_x += dest_px_size) {
                 src_argb.red = (src_buf_c16[src_x].red * 2106) >> 8;
                 src_argb.green = (src_buf_c16[src_x].green * 1037) >> 8;
                 src_argb.blue = (src_buf_c16[src_x].blue * 2106) >> 8;
                 if(mask_buf == NULL) src_argb.alpha = opa;
-                else src_argb.alpha = LTD_OPA_MIX2(mask_buf[src_x], opa);
+                else src_argb.alpha = SINXOS_OPA_MIX2(mask_buf[src_x], opa);
                 blend_non_normal_pixel(&dest_buf_u8[dest_x], src_argb, dsc->blend_mode);
             }
             if(mask_buf) mask_buf += mask_stride;
@@ -319,27 +319,27 @@ static void rgb565_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, uint32_t de
     }
 }
 
-static void rgb888_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, const uint8_t dest_px_size,
+static void rgb888_image_blend(_sinxos_draw_sw_blend_image_dsc_t * dsc, const uint8_t dest_px_size,
                                                      uint32_t src_px_size)
 {
     int32_t w = dsc->dest_w * dest_px_size;
     int32_t h = dsc->dest_h;
-    ltd_opa_t opa = dsc->opa;
+    sinxos_opa_t opa = dsc->opa;
     uint8_t * dest_buf = dsc->dest_buf;
     int32_t dest_stride = dsc->dest_stride;
     const uint8_t * src_buf = dsc->src_buf;
     int32_t src_stride = dsc->src_stride;
-    const ltd_opa_t * mask_buf = dsc->mask_buf;
+    const sinxos_opa_t * mask_buf = dsc->mask_buf;
     int32_t mask_stride = dsc->mask_stride;
 
     int32_t dest_x;
     int32_t src_x;
     int32_t y;
 
-    if(dsc->blend_mode == LTD_BLEND_MODE_NORMAL) {
+    if(dsc->blend_mode == SINXOS_BLEND_MODE_NORMAL) {
         /*Special case*/
-        if(mask_buf == NULL && opa >= LTD_OPA_MAX) {
-            if(false == LTD_DRAW_SW_RGB888_BLEND_NORMAL_TO_RGB888(dsc, dest_px_size, src_px_size)) {
+        if(mask_buf == NULL && opa >= SINXOS_OPA_MAX) {
+            if(false == SINXOS_DRAW_SW_RGB888_BLEND_NORMAL_TO_RGB888(dsc, dest_px_size, src_px_size)) {
                 if(src_px_size == dest_px_size) {
                     for(y = 0; y < h; y++) {
                         memcpy(dest_buf, src_buf, w);
@@ -360,23 +360,23 @@ static void rgb888_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, const uint8
                 }
             }
         }
-        if(mask_buf == NULL && opa < LTD_OPA_MAX) {
-            if(false == LTD_DRAW_SW_RGB888_BLEND_NORMAL_TO_RGB888_WITH_OPA(dsc, dest_px_size, src_px_size)) {
+        if(mask_buf == NULL && opa < SINXOS_OPA_MAX) {
+            if(false == SINXOS_DRAW_SW_RGB888_BLEND_NORMAL_TO_RGB888_WITH_OPA(dsc, dest_px_size, src_px_size)) {
                 for(y = 0; y < h; y++) {
                     for(dest_x = 0, src_x = 0; dest_x < w; dest_x += dest_px_size, src_x += src_px_size) {
-                        ltd_color_24_24_mix(&src_buf[src_x], &dest_buf[dest_x], opa);
+                        sinxos_color_24_24_mix(&src_buf[src_x], &dest_buf[dest_x], opa);
                     }
                     dest_buf += dest_stride;
                     src_buf += src_stride;
                 }
             }
         }
-        if(mask_buf && opa >= LTD_OPA_MAX) {
-            if(false == LTD_DRAW_SW_RGB888_BLEND_NORMAL_TO_RGB888_WITH_MASK(dsc, dest_px_size, src_px_size)) {
+        if(mask_buf && opa >= SINXOS_OPA_MAX) {
+            if(false == SINXOS_DRAW_SW_RGB888_BLEND_NORMAL_TO_RGB888_WITH_MASK(dsc, dest_px_size, src_px_size)) {
                 uint32_t mask_x;
                 for(y = 0; y < h; y++) {
                     for(mask_x = 0, dest_x = 0, src_x = 0; dest_x < w; mask_x++, dest_x += dest_px_size, src_x += src_px_size) {
-                        ltd_color_24_24_mix(&src_buf[src_x], &dest_buf[dest_x], mask_buf[mask_x]);
+                        sinxos_color_24_24_mix(&src_buf[src_x], &dest_buf[dest_x], mask_buf[mask_x]);
                     }
                     dest_buf += dest_stride;
                     src_buf += src_stride;
@@ -384,12 +384,12 @@ static void rgb888_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, const uint8
                 }
             }
         }
-        if(mask_buf && opa < LTD_OPA_MAX) {
-            if(false == LTD_DRAW_SW_RGB888_BLEND_NORMAL_TO_RGB888_MIX_MASK_OPA(dsc, dest_px_size, src_px_size)) {
+        if(mask_buf && opa < SINXOS_OPA_MAX) {
+            if(false == SINXOS_DRAW_SW_RGB888_BLEND_NORMAL_TO_RGB888_MIX_MASK_OPA(dsc, dest_px_size, src_px_size)) {
                 uint32_t mask_x;
                 for(y = 0; y < h; y++) {
                     for(mask_x = 0, dest_x = 0, src_x = 0; dest_x < w; mask_x++, dest_x += dest_px_size, src_x += src_px_size) {
-                        ltd_color_24_24_mix(&src_buf[src_x], &dest_buf[dest_x], LTD_OPA_MIX2(opa, mask_buf[mask_x]));
+                        sinxos_color_24_24_mix(&src_buf[src_x], &dest_buf[dest_x], SINXOS_OPA_MIX2(opa, mask_buf[mask_x]));
                     }
                     dest_buf += dest_stride;
                     src_buf += src_stride;
@@ -399,14 +399,14 @@ static void rgb888_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, const uint8
         }
     }
     else {
-        ltd_color32_t src_argb;
+        sinxos_color32_t src_argb;
         for(y = 0; y < h; y++) {
             for(dest_x = 0, src_x = 0; dest_x < w; dest_x += dest_px_size, src_x += src_px_size) {
                 src_argb.red = src_buf[src_x + 2];
                 src_argb.green = src_buf[src_x + 1];
                 src_argb.blue = src_buf[src_x + 0];
                 if(mask_buf == NULL) src_argb.alpha = opa;
-                else src_argb.alpha = LTD_OPA_MIX2(mask_buf[dest_x], opa);
+                else src_argb.alpha = SINXOS_OPA_MIX2(mask_buf[dest_x], opa);
 
                 blend_non_normal_pixel(&dest_buf[dest_x], src_argb, dsc->blend_mode);
             }
@@ -417,51 +417,51 @@ static void rgb888_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, const uint8
     }
 }
 
-static void argb8888_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, uint32_t dest_px_size)
+static void argb8888_image_blend(_sinxos_draw_sw_blend_image_dsc_t * dsc, uint32_t dest_px_size)
 {
     int32_t w = dsc->dest_w;
     int32_t h = dsc->dest_h;
-    ltd_opa_t opa = dsc->opa;
+    sinxos_opa_t opa = dsc->opa;
     uint8_t * dest_buf = dsc->dest_buf;
     int32_t dest_stride = dsc->dest_stride;
-    const ltd_color32_t * src_buf_c32 = dsc->src_buf;
+    const sinxos_color32_t * src_buf_c32 = dsc->src_buf;
     int32_t src_stride = dsc->src_stride;
-    const ltd_opa_t * mask_buf = dsc->mask_buf;
+    const sinxos_opa_t * mask_buf = dsc->mask_buf;
     int32_t mask_stride = dsc->mask_stride;
 
     int32_t dest_x;
     int32_t src_x;
     int32_t y;
 
-    if(dsc->blend_mode == LTD_BLEND_MODE_NORMAL) {
-        if(mask_buf == NULL && opa >= LTD_OPA_MAX) {
-            if(false == LTD_DRAW_SW_ARGB8888_BLEND_NORMAL_TO_RGB888(dsc, dest_px_size)) {
+    if(dsc->blend_mode == SINXOS_BLEND_MODE_NORMAL) {
+        if(mask_buf == NULL && opa >= SINXOS_OPA_MAX) {
+            if(false == SINXOS_DRAW_SW_ARGB8888_BLEND_NORMAL_TO_RGB888(dsc, dest_px_size)) {
                 for(y = 0; y < h; y++) {
                     for(dest_x = 0, src_x = 0; src_x < w; dest_x += dest_px_size, src_x++) {
-                        ltd_color_24_24_mix((const uint8_t *)&src_buf_c32[src_x], &dest_buf[dest_x], src_buf_c32[src_x].alpha);
+                        sinxos_color_24_24_mix((const uint8_t *)&src_buf_c32[src_x], &dest_buf[dest_x], src_buf_c32[src_x].alpha);
                     }
                     dest_buf += dest_stride;
                     src_buf_c32 = drawbuf_next_row(src_buf_c32, src_stride);
                 }
             }
         }
-        else if(mask_buf == NULL && opa < LTD_OPA_MAX) {
-            if(false == LTD_DRAW_SW_ARGB8888_BLEND_NORMAL_TO_RGB888_WITH_OPA(dsc, dest_px_size)) {
+        else if(mask_buf == NULL && opa < SINXOS_OPA_MAX) {
+            if(false == SINXOS_DRAW_SW_ARGB8888_BLEND_NORMAL_TO_RGB888_WITH_OPA(dsc, dest_px_size)) {
                 for(y = 0; y < h; y++) {
                     for(dest_x = 0, src_x = 0; src_x < w; dest_x += dest_px_size, src_x++) {
-                        ltd_color_24_24_mix((const uint8_t *)&src_buf_c32[src_x], &dest_buf[dest_x], LTD_OPA_MIX2(src_buf_c32[src_x].alpha, opa));
+                        sinxos_color_24_24_mix((const uint8_t *)&src_buf_c32[src_x], &dest_buf[dest_x], SINXOS_OPA_MIX2(src_buf_c32[src_x].alpha, opa));
                     }
                     dest_buf += dest_stride;
                     src_buf_c32 = drawbuf_next_row(src_buf_c32, src_stride);
                 }
             }
         }
-        else if(mask_buf && opa >= LTD_OPA_MAX) {
-            if(false == LTD_DRAW_SW_ARGB8888_BLEND_NORMAL_TO_RGB888_WITH_MASK(dsc, dest_px_size)) {
+        else if(mask_buf && opa >= SINXOS_OPA_MAX) {
+            if(false == SINXOS_DRAW_SW_ARGB8888_BLEND_NORMAL_TO_RGB888_WITH_MASK(dsc, dest_px_size)) {
                 for(y = 0; y < h; y++) {
                     for(dest_x = 0, src_x = 0; src_x < w; dest_x += dest_px_size, src_x++) {
-                        ltd_color_24_24_mix((const uint8_t *)&src_buf_c32[src_x], &dest_buf[dest_x],
-                                           LTD_OPA_MIX2(src_buf_c32[src_x].alpha, mask_buf[src_x]));
+                        sinxos_color_24_24_mix((const uint8_t *)&src_buf_c32[src_x], &dest_buf[dest_x],
+                                           SINXOS_OPA_MIX2(src_buf_c32[src_x].alpha, mask_buf[src_x]));
                     }
                     dest_buf += dest_stride;
                     src_buf_c32 = drawbuf_next_row(src_buf_c32, src_stride);
@@ -469,12 +469,12 @@ static void argb8888_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, uint32_t 
                 }
             }
         }
-        else if(mask_buf && opa < LTD_OPA_MAX) {
-            if(false == LTD_DRAW_SW_ARGB8888_BLEND_NORMAL_TO_RGB888_MIX_MASK_OPA(dsc, dest_px_size)) {
+        else if(mask_buf && opa < SINXOS_OPA_MAX) {
+            if(false == SINXOS_DRAW_SW_ARGB8888_BLEND_NORMAL_TO_RGB888_MIX_MASK_OPA(dsc, dest_px_size)) {
                 for(y = 0; y < h; y++) {
                     for(dest_x = 0, src_x = 0; src_x < w; dest_x += dest_px_size, src_x++) {
-                        ltd_color_24_24_mix((const uint8_t *)&src_buf_c32[src_x], &dest_buf[dest_x],
-                                           LTD_OPA_MIX3(src_buf_c32[src_x].alpha, mask_buf[src_x], opa));
+                        sinxos_color_24_24_mix((const uint8_t *)&src_buf_c32[src_x], &dest_buf[dest_x],
+                                           SINXOS_OPA_MIX3(src_buf_c32[src_x].alpha, mask_buf[src_x], opa));
                     }
                     dest_buf += dest_stride;
                     src_buf_c32 = drawbuf_next_row(src_buf_c32, src_stride);
@@ -484,12 +484,12 @@ static void argb8888_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, uint32_t 
         }
     }
     else {
-        ltd_color32_t src_argb;
+        sinxos_color32_t src_argb;
         for(y = 0; y < h; y++) {
             for(dest_x = 0, src_x = 0; src_x < w; dest_x += dest_px_size, src_x ++) {
                 src_argb = src_buf_c32[src_x];
-                if(mask_buf == NULL) src_argb.alpha = LTD_OPA_MIX2(src_argb.alpha, opa);
-                else src_argb.alpha = LTD_OPA_MIX3(src_argb.alpha, mask_buf[dest_x], opa);
+                if(mask_buf == NULL) src_argb.alpha = SINXOS_OPA_MIX2(src_argb.alpha, opa);
+                else src_argb.alpha = SINXOS_OPA_MIX3(src_argb.alpha, mask_buf[dest_x], opa);
 
                 blend_non_normal_pixel(&dest_buf[dest_x], src_argb, dsc->blend_mode);
             }
@@ -500,44 +500,44 @@ static void argb8888_image_blend(_ltd_draw_sw_blend_image_dsc_t * dsc, uint32_t 
     }
 }
 
-static inline void blend_non_normal_pixel(uint8_t * dest, ltd_color32_t src, ltd_blend_mode_t mode)
+static inline void blend_non_normal_pixel(uint8_t * dest, sinxos_color32_t src, sinxos_blend_mode_t mode)
 {
     uint8_t res[3] = {0, 0, 0};
     switch(mode) {
-        case LTD_BLEND_MODE_ADDITIVE:
+        case SINXOS_BLEND_MODE_ADDITIVE:
             res[0] = MIN2(dest[0] + src.blue, 255);
             res[1] = MIN2(dest[1] + src.green, 255);
             res[2] = MIN2(dest[2] + src.red, 255);
             break;
-        case LTD_BLEND_MODE_SUBTRACTIVE:
+        case SINXOS_BLEND_MODE_SUBTRACTIVE:
             res[0] = MAX2(dest[0] - src.blue, 0);
             res[1] = MAX2(dest[1] - src.green, 0);
             res[2] = MAX2(dest[2] - src.red, 0);
             break;
-        case LTD_BLEND_MODE_MULTIPLY:
+        case SINXOS_BLEND_MODE_MULTIPLY:
             res[0] = (dest[0] * src.blue) >> 8;
             res[1] = (dest[1] * src.green) >> 8;
             res[2] = (dest[2] * src.red) >> 8;
             break;
         default:
-            LTD_LOG_WARN("Not supported blend mode: %d", mode);
+            SINXOS_LOG_WARN("Not supported blend mode: %d", mode);
             return;
     }
-    ltd_color_24_24_mix(res, dest, src.alpha);
+    sinxos_color_24_24_mix(res, dest, src.alpha);
 }
 
-static inline void ltd_color_24_24_mix(const uint8_t * src, uint8_t * dest, uint8_t mix)
+static inline void sinxos_color_24_24_mix(const uint8_t * src, uint8_t * dest, uint8_t mix)
 {
 
     if(mix == 0) return;
 
-    if(mix >= LTD_OPA_MAX) {
+    if(mix >= SINXOS_OPA_MAX) {
         dest[0] = src[0];
         dest[1] = src[1];
         dest[2] = src[2];
     }
     else {
-        ltd_opa_t mix_inv = 255 - mix;
+        sinxos_opa_t mix_inv = 255 - mix;
         dest[0] = (uint32_t)((uint32_t)src[0] * mix + dest[0] * mix_inv) >> 8;
         dest[1] = (uint32_t)((uint32_t)src[1] * mix + dest[1] * mix_inv) >> 8;
         dest[2] = (uint32_t)((uint32_t)src[2] * mix + dest[2] * mix_inv) >> 8;

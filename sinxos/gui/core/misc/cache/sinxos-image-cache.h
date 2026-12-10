@@ -29,10 +29,10 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/core/misc/cache/ltd-cache-private.h"
+#include "sinxos/gui/core/misc/cache/sinxos-cache-private.h"
 
 
-void ltd_image_cache_drop(const void * src);
+void sinxos_image_cache_drop(const void * src);
 
 
 #ifdef __cplusplus

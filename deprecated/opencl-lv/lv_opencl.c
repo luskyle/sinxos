@@ -84,7 +84,7 @@ static cl_kernel kernel_process_image_row;
 static cl_kernel kernel_process_image_row_with_mask;
 static cl_kernel kernel_process_image_row_with_mask_opa;
 
-lv_cl_sysinfo* ltd_opencl_init()
+lv_cl_sysinfo* sinxos_opencl_init()
 {
     cl_int err;
     cl_platform_id* platforms;
@@ -177,22 +177,22 @@ lv_cl_sysinfo* ltd_opencl_init()
     return sysinfo;
 }
 
-cl_context ltd_get_cl_context()
+cl_context sinxos_get_cl_context()
 {
     return g_context;
 }
 
-cl_command_queue ltd_get_cl_cmdqueue()
+cl_command_queue sinxos_get_cl_cmdqueue()
 {
     return g_queue;
 }
 
-cl_kernel ltd_get_kernel_process_image_row()
+cl_kernel sinxos_get_kernel_process_image_row()
 {
     return kernel_process_image_row;
 }
 
-cl_kernel ltd_get_kernel_process_image_row_with_mask()
+cl_kernel sinxos_get_kernel_process_image_row_with_mask()
 {
     return kernel_process_image_row_with_mask;
 }

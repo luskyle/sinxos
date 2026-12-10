@@ -2,7 +2,7 @@
  * arch/arm/src/rp23xx/rp23xx_clock.c
  *
  * SPDX-License-Identifier: BSD-3-Clause
- * SPDX-FileCopyrightText: 2020 Raspberry Pi (Trading) Ltd.
+ * SPDX-FileCopyrightText: 2020 Raspberry Pi (Trading) SinxOS.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions

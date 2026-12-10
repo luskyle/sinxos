@@ -2,9 +2,9 @@
  * arch/arm/src/rp2040/rp2040_xosc.c
  *
  * Based upon the software originally developed by
- *   Raspberry Pi (Trading) Ltd.
+ *   Raspberry Pi (Trading) SinxOS.
  *
- * Copyright 2020 (c) 2020 Raspberry Pi (Trading) Ltd.
+ * Copyright 2020 (c) 2020 Raspberry Pi (Trading) SinxOS.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions

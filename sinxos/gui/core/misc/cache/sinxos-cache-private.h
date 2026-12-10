@@ -29,76 +29,76 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-// #include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+// #include "sinxos/gui/core/sinxos-obj.h"
 #include "sinxos/sys/types.h"
 
 
 /*-----------------
  * Cache entry slot
  *----------------*/
-struct _ltd_cache_ops_t;
-struct _ltd_cache_t;
-struct _ltd_cache_class_t;
-struct _ltd_cache_entry_t;
+struct _sinxos_cache_ops_t;
+struct _sinxos_cache_t;
+struct _sinxos_cache_class_t;
+struct _sinxos_cache_entry_t;
 
-typedef struct _ltd_cache_ops_t     ltd_cache_ops_t;
-typedef struct _ltd_cache_t         ltd_cache_t;
-typedef struct _ltd_cache_class_t   ltd_cache_class_t;
-typedef struct _ltd_cache_entry_t   ltd_cache_entry_t;
+typedef struct _sinxos_cache_ops_t     sinxos_cache_ops_t;
+typedef struct _sinxos_cache_t         sinxos_cache_t;
+typedef struct _sinxos_cache_class_t   sinxos_cache_class_t;
+typedef struct _sinxos_cache_entry_t   sinxos_cache_entry_t;
 
-typedef int8_t ltd_cache_compare_res_t;
-typedef bool (*ltd_cache_create_cb_t)(void * node, void * user_data);
-typedef void (*ltd_cache_free_cb_t)(void * node, void * user_data);
-typedef ltd_cache_compare_res_t (*ltd_cache_compare_cb_t)(const void * a, const void * b);
+typedef int8_t sinxos_cache_compare_res_t;
+typedef bool (*sinxos_cache_create_cb_t)(void * node, void * user_data);
+typedef void (*sinxos_cache_free_cb_t)(void * node, void * user_data);
+typedef sinxos_cache_compare_res_t (*sinxos_cache_compare_cb_t)(const void * a, const void * b);
 
-typedef void * (*ltd_cache_alloc_cb_t)(void);
-typedef bool (*ltd_cache_init_cb_t)(ltd_cache_t * cache);
-typedef void (*ltd_cache_destroy_cb_t)(ltd_cache_t * cache, void * user_data);
-typedef ltd_cache_entry_t * (*ltd_cache_get_cb_t)(ltd_cache_t * cache, const void * key, void * user_data);
-typedef ltd_cache_entry_t * (*ltd_cache_add_cb_t)(ltd_cache_t * cache, const void * key, void * user_data);
-typedef void (*ltd_cache_remove_cb_t)(ltd_cache_t * cache, ltd_cache_entry_t * entry, void * user_data);
-typedef void (*ltd_cache_drop_cb_t)(ltd_cache_t * cache, const void * key, void * user_data);
-typedef void (*ltd_cache_clear_cb_t)(ltd_cache_t * cache, void * user_data);
+typedef void * (*sinxos_cache_alloc_cb_t)(void);
+typedef bool (*sinxos_cache_init_cb_t)(sinxos_cache_t * cache);
+typedef void (*sinxos_cache_destroy_cb_t)(sinxos_cache_t * cache, void * user_data);
+typedef sinxos_cache_entry_t * (*sinxos_cache_get_cb_t)(sinxos_cache_t * cache, const void * key, void * user_data);
+typedef sinxos_cache_entry_t * (*sinxos_cache_add_cb_t)(sinxos_cache_t * cache, const void * key, void * user_data);
+typedef void (*sinxos_cache_remove_cb_t)(sinxos_cache_t * cache, sinxos_cache_entry_t * entry, void * user_data);
+typedef void (*sinxos_cache_drop_cb_t)(sinxos_cache_t * cache, const void * key, void * user_data);
+typedef void (*sinxos_cache_clear_cb_t)(sinxos_cache_t * cache, void * user_data);
 
-struct _ltd_cache_ops_t {
-    ltd_cache_compare_cb_t compare_cb;
-    ltd_cache_create_cb_t create_cb;
-    ltd_cache_free_cb_t free_cb;
+struct _sinxos_cache_ops_t {
+    sinxos_cache_compare_cb_t compare_cb;
+    sinxos_cache_create_cb_t create_cb;
+    sinxos_cache_free_cb_t free_cb;
 };
 
-struct _ltd_cache_t {
-    const ltd_cache_class_t * clz;
+struct _sinxos_cache_t {
+    const sinxos_cache_class_t * clz;
 
     size_t node_size;
 
     size_t max_size;
     size_t size;
 
-    ltd_cache_ops_t ops;
+    sinxos_cache_ops_t ops;
 };
 
-struct _ltd_cache_class_t {
-    ltd_cache_alloc_cb_t alloc_cb;
-    ltd_cache_init_cb_t init_cb;
-    ltd_cache_destroy_cb_t destroy_cb;
+struct _sinxos_cache_class_t {
+    sinxos_cache_alloc_cb_t alloc_cb;
+    sinxos_cache_init_cb_t init_cb;
+    sinxos_cache_destroy_cb_t destroy_cb;
 
-    ltd_cache_get_cb_t get_cb;
-    ltd_cache_add_cb_t add_cb;
-    ltd_cache_remove_cb_t remove_cb;
-    ltd_cache_drop_cb_t drop_cb;
-    ltd_cache_clear_cb_t drop_all_cb;
+    sinxos_cache_get_cb_t get_cb;
+    sinxos_cache_add_cb_t add_cb;
+    sinxos_cache_remove_cb_t remove_cb;
+    sinxos_cache_drop_cb_t drop_cb;
+    sinxos_cache_clear_cb_t drop_all_cb;
 };
 
 /*-----------------
  * Cache entry slot
  *----------------*/
 
-struct _ltd_cache_slot_size_t;
+struct _sinxos_cache_slot_size_t;
 
-typedef struct _ltd_cache_slot_size_t ltd_cache_slot_size_t;
+typedef struct _sinxos_cache_slot_size_t sinxos_cache_slot_size_t;
 
-struct _ltd_cache_slot_size_t {
+struct _sinxos_cache_slot_size_t {
     size_t size;
 };
 

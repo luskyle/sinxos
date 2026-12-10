@@ -1,5 +1,5 @@
 # ##############################################################################
-# cmake/ltd_export_header.cmake
+# cmake/sinxos_export_header.cmake
 #
 # SPDX-License-Identifier: Apache-2.0
 #
@@ -43,13 +43,13 @@ function(export_relative_path_recursively include_path export_path
         if(REL_FILE_CHECK AND NOT REL_FILE_CHECK STREQUAL FOUND_FILE)
           message(
             FATAL_ERROR
-              "Error: LTD_ADD_APPS_HEADER add a duplicate header files ${FOUND_FILE} ${REL_FILE_CHECK}"
+              "Error: SINXOS_ADD_APPS_HEADER add a duplicate header files ${FOUND_FILE} ${REL_FILE_CHECK}"
           )
         endif()
         set_property(GLOBAL PROPERTY ${CHECK_PROP} ${FOUND_FILE})
         message(
           VERBOSE
-          "LTD_ADD_APPS_HEADER: REL_FILE found: ${REL_FILE} in ${INCDIR}")
+          "SINXOS_ADD_APPS_HEADER: REL_FILE found: ${REL_FILE} in ${INCDIR}")
         # create symbolic link for origin
         file(CREATE_LINK ${FOUND_FILE} ${include_path}/${REL_FILE}
              COPY_ON_ERROR SYMBOLIC)
@@ -62,11 +62,11 @@ function(export_relative_path_recursively include_path export_path
 endfunction()
 
 # ~~~
-# ltd_export_header
+# sinxos_export_header
 #
 # Description:
 #   Export include directory to apps global include path.
-#   `${LTD_APPS_BINDIR}/include/${TARGET}`
+#   `${SINXOS_APPS_BINDIR}/include/${TARGET}`
 #   preserve relative paths to all header files.
 #
 #   In the original GNU Make build, we use `Make.defs` to add the global include path,
@@ -74,7 +74,7 @@ endfunction()
 #   In sinxos CMake build, we achieve similar global functionality through this function.
 #
 # Usage:
-#   ltd_export_header(TARGET <string> INCLUDE_DIRECTORIES <list>)
+#   sinxos_export_header(TARGET <string> INCLUDE_DIRECTORIES <list>)
 #
 # Parameters:
 #   TARGET                : target for exporting header directory
@@ -82,7 +82,7 @@ endfunction()
 #
 # Example:
 #   set(INCDIRS foo/include)
-#   ltd_export_header(TARGET foo INCLUDE_DIRECTORIES ${INCDIRS})
+#   sinxos_export_header(TARGET foo INCLUDE_DIRECTORIES ${INCDIRS})
 #
 #   foo/include/                            build/apps/include/foo/
 #       ├── demo/                                     ├── demo/
@@ -92,13 +92,13 @@ endfunction()
 #       └── foo.h                                     └── foo.h
 # ~~~
 
-function(ltd_export_header)
+function(sinxos_export_header)
 
   # parse arguments into variables
 
-  ltd_parse_function_args(
+  sinxos_parse_function_args(
     FUNC
-    ltd_export_header
+    sinxos_export_header
     ONE_VALUE
     TARGET
     MULTI_VALUE
@@ -112,13 +112,13 @@ function(ltd_export_header)
   # destination directory to be exported by install
   set(EXPORT_PATH_PREFIX ${CMAKE_BINARY_DIR}/staging/include/${TARGET})
   # destination directory origin compile
-  set(INCLUDE_PATH_PREFIX ${LTD_APPS_BINDIR}/include/${TARGET})
+  set(INCLUDE_PATH_PREFIX ${SINXOS_APPS_BINDIR}/include/${TARGET})
 
   foreach(INCDIR ${INCLUDE_DIRECTORIES})
     if(NOT EXISTS ${INCDIR})
       message(
         WARNING
-          "warning: LTD_EXPORT_HEADER ${TARGET} added a path that does not exist ${INCDIR}"
+          "warning: SINXOS_EXPORT_HEADER ${TARGET} added a path that does not exist ${INCDIR}"
       )
     else()
       if(IS_DIRECTORY ${INCDIR})

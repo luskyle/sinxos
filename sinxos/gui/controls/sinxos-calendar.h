@@ -28,9 +28,9 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
-#include "sinxos/gui/controls/ltd-buttonmatrix.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
+#include "sinxos/gui/controls/sinxos-buttonmatrix.h"
 
 /**
  * Represents a date on the calendar object (platform-agnostic).
@@ -39,22 +39,22 @@ typedef struct {
     uint16_t year;
     int8_t month;  /** 1..12*/
     int8_t day;    /** 1..31*/
-} ltd_calendar_date_t;
+} sinxos_calendar_date_t;
 
 /*Data of calendar*/
 typedef struct {
-    ltd_obj_t obj;
+    sinxos_obj_t obj;
     /*New data for this type*/
-    ltd_obj_t * btnm;
-    ltd_calendar_date_t today;           /**< Date of today*/
-    ltd_calendar_date_t showed_date;     /**< Currently visible month (day is ignored)*/
-    ltd_calendar_date_t * highlighted_dates; /**< Apply different style on these days (pointer to user-defined array)*/
+    sinxos_obj_t * btnm;
+    sinxos_calendar_date_t today;           /**< Date of today*/
+    sinxos_calendar_date_t showed_date;     /**< Currently visible month (day is ignored)*/
+    sinxos_calendar_date_t * highlighted_dates; /**< Apply different style on these days (pointer to user-defined array)*/
     size_t highlighted_dates_num;          /**< Number of elements in `highlighted_days`*/
     const char * map[8 * 7];
     char nums [7 * 6][4];
-} ltd_calendar_t;
+} sinxos_calendar_t;
 
-extern const ltd_obj_class_t ltd_calendar_class;
+extern const sinxos_obj_class_t sinxos_calendar_class;
 
 
 /**
@@ -62,7 +62,7 @@ extern const ltd_obj_class_t ltd_calendar_class;
  * @param parent    pointer to an object, it will be the parent of the new calendar
  * @return          pointer the created calendar
  */
-ltd_obj_t * ltd_calendar_create(ltd_obj_t * parent);
+sinxos_obj_t * sinxos_calendar_create(sinxos_obj_t * parent);
 
 /**
  * Set the today's date
@@ -71,7 +71,7 @@ ltd_obj_t * ltd_calendar_create(ltd_obj_t * parent);
  * @param month     today's month [1..12]
  * @param day       today's day [1..31]
  */
-void ltd_calendar_set_today_date(ltd_obj_t * obj, uint32_t year, uint32_t month, uint32_t day);
+void sinxos_calendar_set_today_date(sinxos_obj_t * obj, uint32_t year, uint32_t month, uint32_t day);
 
 /**
  * Set the currently showed
@@ -79,16 +79,16 @@ void ltd_calendar_set_today_date(ltd_obj_t * obj, uint32_t year, uint32_t month,
  * @param year          today's year
  * @param month         today's month [1..12]
  */
-void ltd_calendar_set_showed_date(ltd_obj_t * obj, uint32_t year, uint32_t month);
+void sinxos_calendar_set_showed_date(sinxos_obj_t * obj, uint32_t year, uint32_t month);
 
 /**
  * Set the highlighted dates
  * @param obj           pointer to a calendar object
- * @param highlighted   pointer to an `ltd_calendar_date_t` array containing the dates.
+ * @param highlighted   pointer to an `sinxos_calendar_date_t` array containing the dates.
  *                      Only the pointer will be saved so this variable can't be local which will be destroyed later.
  * @param date_num number of dates in the array
  */
-void ltd_calendar_set_highlighted_dates(ltd_obj_t * obj, ltd_calendar_date_t highlighted[], size_t date_num);
+void sinxos_calendar_set_highlighted_dates(sinxos_obj_t * obj, sinxos_calendar_date_t highlighted[], size_t date_num);
 
 /**
  * Set the name of the days
@@ -97,7 +97,7 @@ void ltd_calendar_set_highlighted_dates(ltd_obj_t * obj, ltd_calendar_date_t hig
  *                      E.g. `const char * days[7] = {"Sun", "Mon", ...}`
  *                      Only the pointer will be saved so this variable can't be local which will be destroyed later.
  */
-void ltd_calendar_set_day_names(ltd_obj_t * obj, const char ** day_names);
+void sinxos_calendar_set_day_names(sinxos_obj_t * obj, const char ** day_names);
 
 /*=====================
  * Getter functions
@@ -109,35 +109,35 @@ void ltd_calendar_set_day_names(ltd_obj_t * obj, const char ** day_names);
  * @param obj       pointer to a calendar object
  * @return          pointer to a the button matrix
  */
-ltd_obj_t * ltd_calendar_get_btnmatrix(const ltd_obj_t * obj);
+sinxos_obj_t * sinxos_calendar_get_btnmatrix(const sinxos_obj_t * obj);
 
 /**
  * Get the today's date
  * @param calendar  pointer to a calendar object
- * @return          return pointer to an `ltd_calendar_date_t` variable containing the date of today.
+ * @return          return pointer to an `sinxos_calendar_date_t` variable containing the date of today.
  */
-const ltd_calendar_date_t * ltd_calendar_get_today_date(const ltd_obj_t * calendar);
+const sinxos_calendar_date_t * sinxos_calendar_get_today_date(const sinxos_obj_t * calendar);
 
 /**
  * Get the currently showed
  * @param calendar  pointer to a calendar object
- * @return          pointer to an `ltd_calendar_date_t` variable containing the date is being shown.
+ * @return          pointer to an `sinxos_calendar_date_t` variable containing the date is being shown.
  */
-const ltd_calendar_date_t * ltd_calendar_get_showed_date(const ltd_obj_t * calendar);
+const sinxos_calendar_date_t * sinxos_calendar_get_showed_date(const sinxos_obj_t * calendar);
 
 /**
  * Get the highlighted dates
  * @param calendar  pointer to a calendar object
- * @return          pointer to an `ltd_calendar_date_t` array containing the dates.
+ * @return          pointer to an `sinxos_calendar_date_t` array containing the dates.
  */
-ltd_calendar_date_t * ltd_calendar_get_highlighted_dates(const ltd_obj_t * calendar);
+sinxos_calendar_date_t * sinxos_calendar_get_highlighted_dates(const sinxos_obj_t * calendar);
 
 /**
  * Get the number of the highlighted dates
  * @param calendar  pointer to a calendar object
  * @return          number of highlighted days
  */
-size_t ltd_calendar_get_highlighted_dates_num(const ltd_obj_t * calendar);
+size_t sinxos_calendar_get_highlighted_dates_num(const sinxos_obj_t * calendar);
 
 /**
  * Get the currently pressed day
@@ -146,11 +146,11 @@ size_t ltd_calendar_get_highlighted_dates_num(const ltd_obj_t * calendar);
  * @return          true: there is a valid pressed date
  *                  false: there is no pressed data
  */
-bool ltd_calendar_get_pressed_date(const ltd_obj_t * calendar, ltd_calendar_date_t * date);
+bool sinxos_calendar_get_pressed_date(const sinxos_obj_t * calendar, sinxos_calendar_date_t * date);
 
 
-#include "ltd-calendar-header-arrow.h"
-#include "ltd-calendar-header-dropdown.h"
+#include "sinxos-calendar-header-arrow.h"
+#include "sinxos-calendar-header-dropdown.h"
 
 
 #ifdef __cplusplus

@@ -25,31 +25,31 @@
 
 void test_button()
 {
-    ltd_gui_init();
+    sinxos_gui_init();
 
-    ui_tree* tree = ltd_load_ui_layout("ui/button.xml");
-    // ui_tree_node* node = ltd_find_node_by_name(tree, "btn_blue");
+    ui_tree* tree = sinxos_load_ui_layout("ui/button.xml");
+    // ui_tree_node* node = sinxos_find_node_by_name(tree, "btn_blue");
     
-    // char* style = ltd_ui_node_get_attribute(node, "style");
+    // char* style = sinxos_ui_node_get_attribute(node, "style");
     // printf("node.style=%s\n", style);
 
-    ltd_empty_window_show();
+    sinxos_empty_window_show();
 }
 
 void test_image()
 {
-    ltd_gui_init();
+    sinxos_gui_init();
 
-    ui_tree* tree = ltd_load_ui_layout("ui/image.xml");
-    ltd_empty_window_show();
+    ui_tree* tree = sinxos_load_ui_layout("ui/image.xml");
+    sinxos_empty_window_show();
 }
 
 void test_list()
 {
-    ltd_gui_init();
+    sinxos_gui_init();
 
-    ui_tree* tree = ltd_load_ui_layout("ui/list.xml");
-    ltd_empty_window_show();
+    ui_tree* tree = sinxos_load_ui_layout("ui/list.xml");
+    sinxos_empty_window_show();
 }
 
 
@@ -59,15 +59,15 @@ void test_list()
 
 void test_watch()
 {
-    ltd_gui_init();
+    sinxos_gui_init();
 
-    ltd_load_ui_layout("ui/watch.xml");
+    sinxos_load_ui_layout("ui/watch.xml");
 
-    ui_tree* main_page_tree = ltd_page_load("ui/main_page.xml", "fade in", 0);
+    ui_tree* main_page_tree = sinxos_page_load("ui/main_page.xml", "fade in", 0);
     regedit_main_page_event(main_page_tree);
 
     // const char* json_input = "{ width:120px; color:red; }";
-    // ltd_css_node* css = ltd_style_create_from_css(json_input);
+    // sinxos_css_node* css = sinxos_style_create_from_css(json_input);
     // printf("%s \n", css->selector);
 
     char str[] = "Hello {name}, this is {place}, and this is {activity}."; // 修改为字符数组
@@ -77,7 +77,7 @@ void test_watch()
     F(str, "Alice", "Wonderland", "coding");
     printf("Modified string: %s\n", str);
 
-    ltd_empty_window_show();
+    sinxos_empty_window_show();
 }
 
 #if _WIN32

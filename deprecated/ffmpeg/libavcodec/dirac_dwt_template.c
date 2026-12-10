@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2004-2010 Michael Niedermayer <michaelni@gmx.at>
  * Copyright (C) 2008 David Conrad
- * Copyright (C) 2015 Open Broadcast Systems Ltd.
+ * Copyright (C) 2015 Open Broadcast Systems SinxOS.
  * Author    (C) 2015 Rostislav Pehlivanov <atomnuker@gmail.com>
  *
  * This file is part of FFmpeg.

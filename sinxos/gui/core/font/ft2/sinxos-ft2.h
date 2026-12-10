@@ -28,60 +28,60 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 #ifdef CONFIG_USE_FREETYPE
 
 #include "sinxos/ft2/ft2build.h"
 
 
-#define LTD_FREETYPE_F26DOT6_TO_INT(x)   ((x) >> 6)
-#define LTD_FREETYPE_F26DOT6_TO_FLOAT(x) ((float)(x) / 64)
+#define SINXOS_FREETYPE_F26DOT6_TO_INT(x)   ((x) >> 6)
+#define SINXOS_FREETYPE_F26DOT6_TO_FLOAT(x) ((float)(x) / 64)
 
-#define FT_FONT_STYLE_NORMAL LTD_FREETYPE_FONT_STYLE_NORMAL
-#define FT_FONT_STYLE_ITALIC LTD_FREETYPE_FONT_STYLE_ITALIC
-#define FT_FONT_STYLE_BOLD   LTD_FREETYPE_FONT_STYLE_BOLD
+#define FT_FONT_STYLE_NORMAL SINXOS_FREETYPE_FONT_STYLE_NORMAL
+#define FT_FONT_STYLE_ITALIC SINXOS_FREETYPE_FONT_STYLE_ITALIC
+#define FT_FONT_STYLE_BOLD   SINXOS_FREETYPE_FONT_STYLE_BOLD
 
-
-enum {
-    LTD_FREETYPE_FONT_STYLE_NORMAL = 0,
-    LTD_FREETYPE_FONT_STYLE_ITALIC = 1 << 0,
-    LTD_FREETYPE_FONT_STYLE_BOLD = 1 << 1,
-};
-
-typedef uint16_t ltd_freetype_font_style_t;
-typedef ltd_freetype_font_style_t LTD_FT_FONT_STYLE;
 
 enum {
-    LTD_FREETYPE_FONT_RENDER_MODE_BITMAP = 0,
-    LTD_FREETYPE_FONT_RENDER_MODE_OUTLINE = 1,
+    SINXOS_FREETYPE_FONT_STYLE_NORMAL = 0,
+    SINXOS_FREETYPE_FONT_STYLE_ITALIC = 1 << 0,
+    SINXOS_FREETYPE_FONT_STYLE_BOLD = 1 << 1,
 };
 
-typedef uint16_t ltd_freetype_font_render_mode_t;
+typedef uint16_t sinxos_freetype_font_style_t;
+typedef sinxos_freetype_font_style_t SINXOS_FT_FONT_STYLE;
 
-typedef void * ltd_freetype_outline_t;
+enum {
+    SINXOS_FREETYPE_FONT_RENDER_MODE_BITMAP = 0,
+    SINXOS_FREETYPE_FONT_RENDER_MODE_OUTLINE = 1,
+};
+
+typedef uint16_t sinxos_freetype_font_render_mode_t;
+
+typedef void * sinxos_freetype_outline_t;
 
 typedef enum {
-    LTD_FREETYPE_OUTLINE_END,
-    LTD_FREETYPE_OUTLINE_MOVE_TO,
-    LTD_FREETYPE_OUTLINE_LINE_TO,
-    LTD_FREETYPE_OUTLINE_CUBIC_TO,
-    LTD_FREETYPE_OUTLINE_CONIC_TO,
-} ltd_freetype_outline_type_t;
+    SINXOS_FREETYPE_OUTLINE_END,
+    SINXOS_FREETYPE_OUTLINE_MOVE_TO,
+    SINXOS_FREETYPE_OUTLINE_LINE_TO,
+    SINXOS_FREETYPE_OUTLINE_CUBIC_TO,
+    SINXOS_FREETYPE_OUTLINE_CONIC_TO,
+} sinxos_freetype_outline_type_t;
 
 typedef struct {
     int32_t x;
     int32_t y;
-} ltd_freetype_outline_vector_t;
+} sinxos_freetype_outline_vector_t;
 
 typedef struct {
-    ltd_freetype_outline_t outline;
-    ltd_freetype_outline_type_t type;
-    ltd_freetype_outline_vector_t to;
-    ltd_freetype_outline_vector_t control1;
-    ltd_freetype_outline_vector_t control2;
-} ltd_freetype_outline_event_param_t;
+    sinxos_freetype_outline_t outline;
+    sinxos_freetype_outline_type_t type;
+    sinxos_freetype_outline_vector_t to;
+    sinxos_freetype_outline_vector_t control1;
+    sinxos_freetype_outline_vector_t control2;
+} sinxos_freetype_outline_event_param_t;
 
 
 /**
@@ -92,32 +92,32 @@ typedef struct {
  *                  Note that this value does not account for managed FT_Face and FT_Size objects.
  * @return true on success, otherwise false.
  */
-bool ltd_freetype_init(uint32_t max_faces, uint32_t max_sizes, uint32_t max_kilobytes);
+bool sinxos_freetype_init(uint32_t max_faces, uint32_t max_sizes, uint32_t max_kilobytes);
 
 /**
  * Uninitialize the freetype library
  */
-void ltd_freetype_uninit(void);
+void sinxos_freetype_uninit(void);
 
 /**
  * Create a freetype font.
  * @param pathname font file path.
- * @param render_mode font render mode(see @ltd_freetype_font_render_mode_t for details).
+ * @param render_mode font render mode(see @sinxos_freetype_font_render_mode_t for details).
  * @param size font size.
- * @param style font style(see ltd_freetype_font_style_t for details).
+ * @param style font style(see sinxos_freetype_font_style_t for details).
  * @return Created font, or NULL on failure.
  */
-ltd_font_t * ltd_freetype_font_create(const char * pathname, ltd_freetype_font_render_mode_t render_mode, uint32_t size, ltd_freetype_font_style_t style);
+sinxos_font_t * sinxos_freetype_font_create(const char * pathname, sinxos_freetype_font_render_mode_t render_mode, uint32_t size, sinxos_freetype_font_style_t style);
 
 
-void ltd_freetype_set_font_size(ltd_font_t* font, int fontsize);
+void sinxos_freetype_set_font_size(sinxos_font_t* font, int fontsize);
 
 
 /**
  * Delete a freetype font.
  * @param font freetype font to be deleted.
  */
-void ltd_freetype_font_delete(ltd_font_t * font);
+void sinxos_freetype_font_delete(sinxos_font_t * font);
 
 /**
  * Register a callback function to generate outlines for FreeType fonts.
@@ -126,7 +126,7 @@ void ltd_freetype_font_delete(ltd_font_t * font);
  * @param user_data User data to be passed to the callback function.
  * @return The ID of the registered callback function, or a negative value on failure.
  */
-void ltd_freetype_outline_add_event(ltd_event_cb_t event_cb, ltd_gui_event_code_t filter, void * user_data);
+void sinxos_freetype_outline_add_event(sinxos_event_cb_t event_cb, sinxos_gui_event_code_t filter, void * user_data);
 
 /**
  * Get the scale of a FreeType font.
@@ -134,7 +134,7 @@ void ltd_freetype_outline_add_event(ltd_event_cb_t event_cb, ltd_gui_event_code_
  * @param font The FreeType font to get the scale of.
  * @return The scale of the FreeType font.
  */
-uint32_t ltd_freetype_outline_get_scale(const ltd_font_t * font);
+uint32_t sinxos_freetype_outline_get_scale(const sinxos_font_t * font);
 
 /**
  * Check if the font is an outline font.
@@ -142,7 +142,7 @@ uint32_t ltd_freetype_outline_get_scale(const ltd_font_t * font);
  * @param font The FreeType font.
  * @return Is outline font on success, otherwise false.
  */
-bool ltd_freetype_is_outline_font(const ltd_font_t * font);
+bool sinxos_freetype_is_outline_font(const sinxos_font_t * font);
 
 
 #endif /*CONFIG_USE_FREETYPE*/

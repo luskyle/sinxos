@@ -34,7 +34,7 @@ Rename this file to lodepng.cpp to use it for C++, or to lodepng.c to use it for
 
 #if defined CONFIG_USE_LODEPNG
 
-#include "sinxos/gui/core/draw/ltd-draw-buf.h"
+#include "sinxos/gui/core/draw/sinxos-draw-buf.h"
 
 #ifdef LODEPNG_COMPILE_DISK
     #include "sinxos/limits.h" /* LONG_MAX */
@@ -5308,7 +5308,7 @@ static void decodeGeneric(unsigned char ** out, unsigned * w, unsigned * h,
     lodepng_free(idat);
 
     if(!state->error) {
-        ltd_draw_buf_t * decoded = ltd_draw_buf_create(*w, *h, LTD_COLOR_FORMAT_ARGB8888, 4 * *w);
+        sinxos_draw_buf_t * decoded = sinxos_draw_buf_create(*w, *h, SINXOS_COLOR_FORMAT_ARGB8888, 4 * *w);
         if(decoded) {
             *out = (unsigned char*)decoded;
             outsize = decoded->data_size;
@@ -5316,7 +5316,7 @@ static void decodeGeneric(unsigned char ** out, unsigned * w, unsigned * h,
         else state->error = 83; /*alloc fail*/
     }
     if(!state->error) {
-        ltd_draw_buf_t * decoded = (ltd_draw_buf_t *)*out;
+        sinxos_draw_buf_t * decoded = (sinxos_draw_buf_t *)*out;
         lodepng_memset(decoded->data, 0, outsize);
         state->error = postProcessScanlines(decoded->data, scanlines, *w, *h, &state->info_png);
     }
@@ -5340,7 +5340,7 @@ unsigned lodepng_decode(unsigned char ** out, unsigned * w, unsigned * h,
         }
     }
     else {   /*color conversion needed*/
-        ltd_draw_buf_t * old_buf = (ltd_draw_buf_t *)*out;
+        sinxos_draw_buf_t * old_buf = (sinxos_draw_buf_t *)*out;
 
         /*TODO: check if this works according to the statement in the documentation: "The converter can convert
         from grayscale input color type, to 8-bit grayscale or grayscale with alpha"*/
@@ -5349,7 +5349,7 @@ unsigned lodepng_decode(unsigned char ** out, unsigned * w, unsigned * h,
             return 56; /*unsupported color mode conversion*/
         }
 
-        ltd_draw_buf_t * new_buf = ltd_draw_buf_create(*w, *h, LTD_COLOR_FORMAT_ARGB8888, 4 * *w);
+        sinxos_draw_buf_t * new_buf = sinxos_draw_buf_create(*w, *h, SINXOS_COLOR_FORMAT_ARGB8888, 4 * *w);
         if(new_buf == NULL) {
             state->error = 83; /*alloc fail*/
         }
@@ -5358,13 +5358,13 @@ unsigned lodepng_decode(unsigned char ** out, unsigned * w, unsigned * h,
                                             &state->info_raw, &state->info_png.color, *w, *h);
             
             if (state->error) {
-                ltd_draw_buf_destroy(new_buf);
+                sinxos_draw_buf_destroy(new_buf);
                 new_buf = NULL;
             }
         }
 
         *out = (unsigned char*)new_buf;
-        ltd_draw_buf_destroy(old_buf);
+        sinxos_draw_buf_destroy(old_buf);
     }
     return state->error;
 }

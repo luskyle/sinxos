@@ -28,51 +28,51 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/misc/cache/ltd-cache.h"
-#include "sinxos/gui/core/ltd-display.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/misc/cache/sinxos-cache.h"
+#include "sinxos/gui/core/sinxos-display.h"
 
 #ifdef CONFIG_USE_SDL_DRAW
 
 typedef struct {
-    ltd_draw_unit_t base_unit;
-    ltd_draw_task_t * task_act;
+    sinxos_draw_unit_t base_unit;
+    sinxos_draw_task_t * task_act;
     uint32_t texture_cache_data_type;
-    ltd_cache_t * texture_cache;
-} ltd_draw_sdl_unit_t;
+    sinxos_cache_t * texture_cache;
+} sinxos_draw_sdl_unit_t;
 
 #if CONFIG_DRAW_SW_SHADOW_CACHE_SIZE
 typedef struct {
     uint8_t cache[CONFIG_DRAW_SW_SHADOW_CACHE_SIZE * CONFIG_DRAW_SW_SHADOW_CACHE_SIZE];
     int32_t cache_size;
     int32_t cache_r;
-} ltd_draw_sw_shadow_cache_t;
+} sinxos_draw_sw_shadow_cache_t;
 #endif
 
 
 
-void ltd_draw_sdl_init(void);
+void sinxos_draw_sdl_init(void);
 
-void ltd_draw_sdl_image(ltd_draw_unit_t * draw_unit, const ltd_draw_image_dsc_t * draw_dsc,
-                                             const ltd_area_t * coords);
+void sinxos_draw_sdl_image(sinxos_draw_unit_t * draw_unit, const sinxos_draw_image_dsc_t * draw_dsc,
+                                             const sinxos_area_t * coords);
 
-void ltd_draw_sdl_fill(ltd_draw_unit_t * draw_unit, const ltd_draw_fill_dsc_t * dsc, const ltd_area_t * coords);
+void sinxos_draw_sdl_fill(sinxos_draw_unit_t * draw_unit, const sinxos_draw_fill_dsc_t * dsc, const sinxos_area_t * coords);
 
-void ltd_draw_sdl_border(ltd_draw_unit_t * draw_unit, const ltd_draw_border_dsc_t * dsc, const ltd_area_t * coords);
+void sinxos_draw_sdl_border(sinxos_draw_unit_t * draw_unit, const sinxos_draw_border_dsc_t * dsc, const sinxos_area_t * coords);
 
-void ltd_draw_sdl_box_shadow(ltd_draw_unit_t * draw_unit, const ltd_draw_box_shadow_dsc_t * dsc, const ltd_area_t * coords);
+void sinxos_draw_sdl_box_shadow(sinxos_draw_unit_t * draw_unit, const sinxos_draw_box_shadow_dsc_t * dsc, const sinxos_area_t * coords);
 
-void ltd_draw_sdl_label(ltd_draw_unit_t * draw_unit, const ltd_draw_label_dsc_t * dsc, const ltd_area_t * coords);
+void sinxos_draw_sdl_label(sinxos_draw_unit_t * draw_unit, const sinxos_draw_label_dsc_t * dsc, const sinxos_area_t * coords);
 
-void ltd_draw_sdl_arc(ltd_draw_unit_t * draw_unit, const ltd_draw_arc_dsc_t * dsc, const ltd_area_t * coords);
+void sinxos_draw_sdl_arc(sinxos_draw_unit_t * draw_unit, const sinxos_draw_arc_dsc_t * dsc, const sinxos_area_t * coords);
 
-void ltd_draw_sdl_line(ltd_draw_unit_t * draw_unit, const ltd_draw_line_dsc_t * dsc);
+void sinxos_draw_sdl_line(sinxos_draw_unit_t * draw_unit, const sinxos_draw_line_dsc_t * dsc);
 
-void ltd_draw_sdl_layer(ltd_draw_unit_t * draw_unit, const ltd_draw_image_dsc_t * draw_dsc, const ltd_area_t * coords);
+void sinxos_draw_sdl_layer(sinxos_draw_unit_t * draw_unit, const sinxos_draw_image_dsc_t * draw_dsc, const sinxos_area_t * coords);
 
-void ltd_draw_sdl_triangle(ltd_draw_unit_t * draw_unit, const ltd_draw_triangle_dsc_t * dsc);
+void sinxos_draw_sdl_triangle(sinxos_draw_unit_t * draw_unit, const sinxos_draw_triangle_dsc_t * dsc);
 
-void ltd_draw_sdl_mask_rect(ltd_draw_unit_t * draw_unit, const ltd_draw_mask_rect_dsc_t * dsc, const ltd_area_t * coords);
+void sinxos_draw_sdl_mask_rect(sinxos_draw_unit_t * draw_unit, const sinxos_draw_mask_rect_dsc_t * dsc, const sinxos_area_t * coords);
 
 
 #endif /*CONFIG_USE_SDL_DRAW*/

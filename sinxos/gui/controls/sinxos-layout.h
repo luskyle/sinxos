@@ -29,33 +29,33 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/misc/ltd-gui-types.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/misc/sinxos-gui-types.h"
 
 
-typedef void (*ltd_layout_update_cb_t)(ltd_obj_t *, void * user_data);
+typedef void (*sinxos_layout_update_cb_t)(sinxos_obj_t *, void * user_data);
 typedef struct {
-    ltd_layout_update_cb_t cb;
+    sinxos_layout_update_cb_t cb;
     void * user_data;
-} ltd_layout_dsc_t;
+} sinxos_layout_dsc_t;
 
 typedef enum {
-    LTD_LAYOUT_NONE = 0,
+    SINXOS_LAYOUT_NONE = 0,
 
 #ifdef CONFIG_USE_FLEX
-    LTD_LAYOUT_FLEX,
+    SINXOS_LAYOUT_FLEX,
 #endif
 
 #ifdef CONFIG_USE_GRID
-    LTD_LAYOUT_GRID,
+    SINXOS_LAYOUT_GRID,
 #endif
 
-    _LTD_LAYOUT_LAST
-} ltd_layout_t;
+    _SINXOS_LAYOUT_LAST
+} sinxos_layout_t;
 
-void _ltd_layout_init(void);
+void _sinxos_layout_init(void);
 
-void _ltd_layout_deinit(void);
+void _sinxos_layout_deinit(void);
 
 /**
  * Register a new layout
@@ -63,21 +63,21 @@ void _ltd_layout_deinit(void);
  * @param user_data custom data that will be passed to `cb`
  * @return          the ID of the new layout
  */
-uint32_t ltd_layout_register(ltd_layout_update_cb_t cb, void * user_data);
+uint32_t sinxos_layout_register(sinxos_layout_update_cb_t cb, void * user_data);
 
 /**
  * Update the layout of a widget
  * @param obj   pointer to a widget
  */
-void _ltd_layout_apply(ltd_obj_t * obj);
+void _sinxos_layout_apply(sinxos_obj_t * obj);
 
 
 #ifdef CONFIG_USE_FLEX
-#include "ltd-flex.h"
+#include "sinxos-flex.h"
 #endif /* CONFIG_USE_FLEX */
 
 #ifdef CONFIG_USE_GRID
-#include "ltd-grid.h"
+#include "sinxos-grid.h"
 #endif /* CONFIG_USE_GRID */
 
 #ifdef __cplusplus

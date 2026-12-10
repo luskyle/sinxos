@@ -38,7 +38,7 @@
 
    * c：无强制 init，随链接可用（见 [CMakeLists.txt](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html)）
    * fs：由内核阶段统一 fs_initialize，不建议应用重复初始化
-   * mm：内核已有 mm 初始化链路；你自定义的 ltd_mm_init 仅适合作为“独立运行/测试模式”初始化，不建议在完整 nx_start 之后再调一次（见 [ltd-mm.c**:33**](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html) 与 [sinxos-init.c](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html)）
+   * mm：内核已有 mm 初始化链路；你自定义的 sinxos_mm_init 仅适合作为“独立运行/测试模式”初始化，不建议在完整 nx_start 之后再调一次（见 [sinxos-mm.c**:33**](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html) 与 [sinxos-init.c](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html)）
 
    ## 按板型自动出包
 

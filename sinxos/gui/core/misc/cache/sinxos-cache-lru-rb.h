@@ -29,13 +29,13 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/misc/cache/ltd-cache-entry.h"
-#include "sinxos/gui/core/misc/cache/ltd-cache-private.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/misc/cache/sinxos-cache-entry.h"
+#include "sinxos/gui/core/misc/cache/sinxos-cache-private.h"
 
 
-extern const ltd_cache_class_t ltd_cache_class_lru_rb_count;
-extern const ltd_cache_class_t ltd_cache_class_lru_rb_size;
+extern const sinxos_cache_class_t sinxos_cache_class_lru_rb_count;
+extern const sinxos_cache_class_t sinxos_cache_class_lru_rb_size;
 
 
 #ifdef __cplusplus

@@ -28,18 +28,18 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
-#include "sinxos/gui/controls/ltd-canvas.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
+#include "sinxos/gui/controls/sinxos-canvas.h"
 
 /*Data of qrcode*/
 typedef struct {
-    ltd_canvas_t canvas;
-    ltd_color_t dark_color;
-    ltd_color_t light_color;
-} ltd_qrcode_t;
+    sinxos_canvas_t canvas;
+    sinxos_color_t dark_color;
+    sinxos_color_t light_color;
+} sinxos_qrcode_t;
 
-extern const ltd_obj_class_t ltd_qrcode_class;
+extern const sinxos_obj_class_t sinxos_qrcode_class;
 
 /**********************
  * GLOBAL PROTOTYPES
@@ -50,28 +50,28 @@ extern const ltd_obj_class_t ltd_qrcode_class;
  * @param parent point to an object where to create the QR code
  * @return pointer to the created QR code object
  */
-ltd_obj_t * ltd_qrcode_create(ltd_obj_t * parent);
+sinxos_obj_t * sinxos_qrcode_create(sinxos_obj_t * parent);
 
 /**
  * Set QR code size.
  * @param obj pointer to a QR code object
  * @param size width and height of the QR code
  */
-void ltd_qrcode_set_size(ltd_obj_t * obj, int32_t size);
+void sinxos_qrcode_set_size(sinxos_obj_t * obj, int32_t size);
 
 /**
  * Set QR code dark color.
  * @param obj pointer to a QR code object
  * @param color dark color of the QR code
  */
-void ltd_qrcode_set_dark_color(ltd_obj_t * obj, ltd_color_t color);
+void sinxos_qrcode_set_dark_color(sinxos_obj_t * obj, sinxos_color_t color);
 
 /**
  * Set QR code light color.
  * @param obj pointer to a QR code object
  * @param color light color of the QR code
  */
-void ltd_qrcode_set_light_color(ltd_obj_t * obj, ltd_color_t color);
+void sinxos_qrcode_set_light_color(sinxos_obj_t * obj, sinxos_color_t color);
 
 /**
  * Set the data of a QR code object
@@ -80,7 +80,7 @@ void ltd_qrcode_set_light_color(ltd_obj_t * obj, ltd_color_t color);
  * @param data_len length of data in bytes
  * @return true: if no error; false: on error
  */
-bool ltd_qrcode_update(ltd_obj_t * obj, const void * data, uint32_t data_len);
+bool sinxos_qrcode_update(sinxos_obj_t * obj, const void * data, uint32_t data_len);
 
 #ifdef __cplusplus
 } /* extern "C" */

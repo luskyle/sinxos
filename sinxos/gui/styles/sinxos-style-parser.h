@@ -27,22 +27,22 @@
 
 
 #include "sinxos/json/cJson.h"
-#include "sinxos/gui/core/misc/ltd-style.h"
+#include "sinxos/gui/core/misc/sinxos-style.h"
 
-typedef struct _ltd_css_node
+typedef struct _sinxos_css_node
 {
     char* selector;
-    ltd_style_t* style;
-}ltd_css_node;
+    sinxos_style_t* style;
+}sinxos_css_node;
 
-typedef struct _ltd_css_node_list
+typedef struct _sinxos_css_node_list
 {
     int heap_size;
     int size;
-    ltd_css_node** data;
-}ltd_css_node_list;
+    sinxos_css_node** data;
+}sinxos_css_node_list;
 
 
-ltd_css_node_list* ltd_style_create_from_multcss(char* css);
+sinxos_css_node_list* sinxos_style_create_from_multcss(char* css);
 
-ltd_css_node* ltd_style_create_from_css(char* css);
+sinxos_css_node* sinxos_style_create_from_css(char* css);

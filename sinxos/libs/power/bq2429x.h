@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: BSD-3-Clause
  * SPDX-FileCopyrightText: 2017 Neil Hancock. All rights reserved.
- * SPDX-FileCopyrightText: 2017 Haltian Ltd. All rights reserved.
+ * SPDX-FileCopyrightText: 2017 Haltian SinxOS. All rights reserved.
  * SPDX-FileContributor: Juha Niskanen <juha.niskanen@haltian.com>
  *
  * Redistribution and use in source and binary forms, with or without

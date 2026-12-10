@@ -31,7 +31,7 @@ if(CONFIG_LIB_ZONEINFO_ROMFS)
   execute_process(COMMAND make -C ${CMAKE_CURRENT_BINARY_DIR}/tz install
                           TOPDIR=${CMAKE_CURRENT_BINARY_DIR}/tzbin)
 
-  ltd_add_romfs(
+  sinxos_add_romfs(
     NAME
     zoneinfo
     PATH
@@ -43,7 +43,7 @@ if(CONFIG_LIB_ZONEINFO_ROMFS)
 
   set_property(SOURCE romfs_zoneinfo.h PROPERTY GENERATED)
 
-  ltd_add_aux_library(zoneinfo tzromfs.c)
+  sinxos_add_aux_library(zoneinfo tzromfs.c)
   target_include_directories(zoneinfo PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
   target_link_libraries(c PRIVATE zoneinfo)
 endif()

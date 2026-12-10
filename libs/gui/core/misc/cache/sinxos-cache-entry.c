@@ -22,17 +22,17 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/misc/cache/ltd-cache-entry-private.h"
+#include "sinxos/gui/core/misc/cache/sinxos-cache-entry-private.h"
 #include "sinxos/assert.h"
-#include "sinxos/gui/core/misc/cache/ltd-cache.h"
-#include "sinxos/gui/core/misc/cache/ltd-cache-private.h"
-#include "sinxos/gui/core/misc/cache/ltd-cache-entry.h"
-#include "sinxos/log/ltd-log.h"
+#include "sinxos/gui/core/misc/cache/sinxos-cache.h"
+#include "sinxos/gui/core/misc/cache/sinxos-cache-private.h"
+#include "sinxos/gui/core/misc/cache/sinxos-cache-entry.h"
+#include "sinxos/log/sinxos-log.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/string.h"
 
-struct _ltd_cache_entry_t {
-    const ltd_cache_t * cache;
+struct _sinxos_cache_entry_t {
+    const sinxos_cache_t * cache;
     int32_t ref_cnt;
     uint32_t node_size;
 
@@ -40,106 +40,106 @@ struct _ltd_cache_entry_t {
 };
 
 
-void ltd_cache_entry_reset_ref(ltd_cache_entry_t * entry)
+void sinxos_cache_entry_reset_ref(sinxos_cache_entry_t * entry)
 {
     assert(entry);
     entry->ref_cnt = 0;
 }
-void ltd_cache_entry_inc_ref(ltd_cache_entry_t * entry)
+void sinxos_cache_entry_inc_ref(sinxos_cache_entry_t * entry)
 {
     assert(entry);
     entry->ref_cnt++;
 }
-void ltd_cache_entry_dec_ref(ltd_cache_entry_t * entry)
+void sinxos_cache_entry_dec_ref(sinxos_cache_entry_t * entry)
 {
     assert(entry);
     entry->ref_cnt--;
     if(entry->ref_cnt < 0) {
-        LTD_LOG_WARN("ref_cnt(%" PRIu32 ") < 0", entry->ref_cnt);
+        SINXOS_LOG_WARN("ref_cnt(%" PRIu32 ") < 0", entry->ref_cnt);
         entry->ref_cnt = 0;
     }
 }
-int32_t ltd_cache_entry_get_ref(ltd_cache_entry_t * entry)
+int32_t sinxos_cache_entry_get_ref(sinxos_cache_entry_t * entry)
 {
     assert(entry);
     return entry->ref_cnt;
 }
-uint32_t ltd_cache_entry_get_node_size(ltd_cache_entry_t * entry)
+uint32_t sinxos_cache_entry_get_node_size(sinxos_cache_entry_t * entry)
 {
     return entry->node_size;
 }
-void ltd_cache_entry_set_node_size(ltd_cache_entry_t * entry, uint32_t node_size)
+void sinxos_cache_entry_set_node_size(sinxos_cache_entry_t * entry, uint32_t node_size)
 {
     assert(entry);
     entry->node_size = node_size;
 }
-void ltd_cache_entry_set_invalid(ltd_cache_entry_t * entry, bool is_invalid)
+void sinxos_cache_entry_set_invalid(sinxos_cache_entry_t * entry, bool is_invalid)
 {
     assert(entry);
     entry->is_invalid = is_invalid;
 }
-bool ltd_cache_entry_is_invalid(ltd_cache_entry_t * entry)
+bool sinxos_cache_entry_is_invalid(sinxos_cache_entry_t * entry)
 {
     assert(entry);
     return entry->is_invalid;
 }
-void * ltd_cache_entry_get_data(ltd_cache_entry_t * entry)
+void * sinxos_cache_entry_get_data(sinxos_cache_entry_t * entry)
 {
     assert(entry);
     return (uint8_t *)entry - entry->node_size;
 }
-void * ltd_cache_entry_acquire_data(ltd_cache_entry_t * entry)
+void * sinxos_cache_entry_acquire_data(sinxos_cache_entry_t * entry)
 {
     assert(entry);
 
-    ltd_cache_entry_inc_ref(entry);
-    return ltd_cache_entry_get_data(entry);
+    sinxos_cache_entry_inc_ref(entry);
+    return sinxos_cache_entry_get_data(entry);
 }
-void ltd_cache_entry_release_data(ltd_cache_entry_t * entry, void * user_data)
+void sinxos_cache_entry_release_data(sinxos_cache_entry_t * entry, void * user_data)
 {
     assert(entry);
-    if(ltd_cache_entry_get_ref(entry) == 0) {
-        LTD_LOG_ERROR("ref_cnt(%" PRIu32 ") == 0", entry->ref_cnt);
+    if(sinxos_cache_entry_get_ref(entry) == 0) {
+        SINXOS_LOG_ERROR("ref_cnt(%" PRIu32 ") == 0", entry->ref_cnt);
         return;
     }
 
-    ltd_cache_entry_dec_ref(entry);
+    sinxos_cache_entry_dec_ref(entry);
 }
-ltd_cache_entry_t * ltd_cache_entry_get_entry(void * data, const uint32_t node_size)
+sinxos_cache_entry_t * sinxos_cache_entry_get_entry(void * data, const uint32_t node_size)
 {
     assert(data);
-    return (ltd_cache_entry_t *)((uint8_t *)data + node_size);
+    return (sinxos_cache_entry_t *)((uint8_t *)data + node_size);
 }
-void ltd_cache_entry_set_cache(ltd_cache_entry_t * entry, const ltd_cache_t * cache)
+void sinxos_cache_entry_set_cache(sinxos_cache_entry_t * entry, const sinxos_cache_t * cache)
 {
     assert(entry);
     entry->cache = cache;
 }
-const ltd_cache_t * ltd_cache_entry_get_cache(const ltd_cache_entry_t * entry)
+const sinxos_cache_t * sinxos_cache_entry_get_cache(const sinxos_cache_entry_t * entry)
 {
     assert(entry);
     return entry->cache;
 }
 
-uint32_t ltd_cache_entry_get_size(const uint32_t node_size)
+uint32_t sinxos_cache_entry_get_size(const uint32_t node_size)
 {
-    return node_size + sizeof(ltd_cache_entry_t);
+    return node_size + sizeof(sinxos_cache_entry_t);
 }
 
-ltd_cache_entry_t * ltd_cache_entry_alloc(const uint32_t node_size, const ltd_cache_t * cache)
+sinxos_cache_entry_t * sinxos_cache_entry_alloc(const uint32_t node_size, const sinxos_cache_t * cache)
 {
-    void * res = calloc(1, ltd_cache_entry_get_size(node_size));
+    void * res = calloc(1, sinxos_cache_entry_get_size(node_size));
     assert(res);
     
     if(res == NULL) {
-        LTD_LOG_ERROR("malloc failed");
+        SINXOS_LOG_ERROR("malloc failed");
         return NULL;
     }
-    ltd_cache_entry_t * entry = (ltd_cache_entry_t *)res;
-    ltd_cache_entry_init(entry, cache, node_size);
-    return (ltd_cache_entry_t *)((uint8_t *)entry + node_size);
+    sinxos_cache_entry_t * entry = (sinxos_cache_entry_t *)res;
+    sinxos_cache_entry_init(entry, cache, node_size);
+    return (sinxos_cache_entry_t *)((uint8_t *)entry + node_size);
 }
-void ltd_cache_entry_init(ltd_cache_entry_t * entry, const ltd_cache_t * cache, const uint32_t node_size)
+void sinxos_cache_entry_init(sinxos_cache_entry_t * entry, const sinxos_cache_t * cache, const uint32_t node_size)
 {
     assert(entry);
     assert(cache);
@@ -149,11 +149,11 @@ void ltd_cache_entry_init(ltd_cache_entry_t * entry, const ltd_cache_t * cache, 
     entry->ref_cnt = 0;
     entry->is_invalid = false;
 }
-void ltd_cache_entry_delete(ltd_cache_entry_t * entry)
+void sinxos_cache_entry_delete(sinxos_cache_entry_t * entry)
 {
     assert(entry);
 
-    void * data = ltd_cache_entry_get_data(entry);
+    void * data = sinxos_cache_entry_get_data(entry);
     free(data);
 }
 /**********************

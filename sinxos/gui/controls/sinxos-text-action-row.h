@@ -21,8 +21,8 @@
 
 #pragma once
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 
 #ifdef __cplusplus
@@ -30,20 +30,20 @@ extern "C" {
 #endif
 
 
-extern const ltd_obj_class_t ltd_text_row_class;
-extern const ltd_obj_class_t ltd_text_row_text_class;
-extern const ltd_obj_class_t ltd_text_row_button_class;
+extern const sinxos_obj_class_t sinxos_text_row_class;
+extern const sinxos_obj_class_t sinxos_text_row_text_class;
+extern const sinxos_obj_class_t sinxos_text_row_button_class;
 
 
-ltd_obj_t* ltd_text_row_create(ltd_obj_t* parent);
+sinxos_obj_t* sinxos_text_row_create(sinxos_obj_t* parent);
 
-void ltd_text_row_set_image_simple(ltd_obj_t * btn, const void * icon);
+void sinxos_text_row_set_image_simple(sinxos_obj_t * btn, const void * icon);
 
-void ltd_text_row_set_image(ltd_obj_t* btn, char* icon_src, int icon_w, int icon_h, char* icon_mode);
+void sinxos_text_row_set_image(sinxos_obj_t* btn, char* icon_src, int icon_w, int icon_h, char* icon_mode);
 
-void ltd_text_row_set_title(ltd_obj_t* btn, char* title);
+void sinxos_text_row_set_title(sinxos_obj_t* btn, char* title);
 
-void ltd_text_row_set_text(ltd_obj_t* btn, char* text);
+void sinxos_text_row_set_text(sinxos_obj_t* btn, char* text);
 
 
 #ifdef __cplusplus

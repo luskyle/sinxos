@@ -24,9 +24,9 @@
 
 
 #include "sinxos/stddef.h"
-#include "sinxos/gui/core/misc/ltd-bidi.h"
-#include "sinxos/gui/core/misc/ltd-misc-text.h"
-#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/core/misc/sinxos-bidi.h"
+#include "sinxos/gui/core/misc/sinxos-misc-text.h"
+#include "sinxos/gui/core/draw/sinxos-draw.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/string.h"
 
@@ -44,11 +44,11 @@ typedef struct {
 
 #ifdef CONFIG_USE_ARABIC_PERSIAN_CHARS
 
-static uint32_t ltd_ap_get_char_index(uint16_t c);
+static uint32_t sinxos_ap_get_char_index(uint16_t c);
 
-static uint32_t ltd_text_lam_alef(uint32_t ch_curr, uint32_t ch_next);
+static uint32_t sinxos_text_lam_alef(uint32_t ch_curr, uint32_t ch_next);
 
-static bool ltd_text_is_arabic_vowel(uint16_t c);
+static bool sinxos_text_is_arabic_vowel(uint16_t c);
 
 
 const ap_chars_map_t ap_chars_map[] = {
@@ -104,7 +104,7 @@ const ap_chars_map_t ap_chars_map[] = {
     {213, 0x06F7, 0, 0, 0,  {0, 0}},  // ۷
     {214, 0x06F8, 0, 0, 0,  {0, 0}},  // ۸
     {215, 0x06F9, 0, 0, 0,  {0, 0}},  // ۹
-    LTD_AP_END_CHARS_LIST
+    SINXOS_AP_END_CHARS_LIST
 };
 /**********************
 *      MACROS
@@ -113,7 +113,7 @@ const ap_chars_map_t ap_chars_map[] = {
 /**********************
 *   GLOBAL FUNCTIONS
 **********************/
-uint32_t _ltd_text_ap_calc_bytes_count(const char * txt)
+uint32_t _sinxos_text_ap_calc_bytes_count(const char * txt)
 {
     uint32_t txt_length = 0;
     uint32_t chars_cnt = 0;
@@ -121,15 +121,15 @@ uint32_t _ltd_text_ap_calc_bytes_count(const char * txt)
     uint32_t i, j;
     uint32_t ch_enc;
 
-    txt_length = _ltd_text_get_encoded_length(txt);
+    txt_length = _sinxos_text_get_encoded_length(txt);
 
     i = 0;
     j = 0;
     while(i < txt_length) {
-        ch_enc = _ltd_text_encoded_next(txt, &j);
-        current_ap_idx = ltd_ap_get_char_index(ch_enc);
+        ch_enc = _sinxos_text_encoded_next(txt, &j);
+        current_ap_idx = sinxos_ap_get_char_index(ch_enc);
 
-        if(current_ap_idx != LTD_UNDEF_ARABIC_PERSIAN_CHARS)
+        if(current_ap_idx != SINXOS_UNDEF_ARABIC_PERSIAN_CHARS)
             ch_enc = ap_chars_map[current_ap_idx].char_end_form;
 
         if(ch_enc < 0x80)
@@ -147,7 +147,7 @@ uint32_t _ltd_text_ap_calc_bytes_count(const char * txt)
     return chars_cnt + 1;
 }
 
-void _ltd_text_ap_proc(const char * txt, char * txt_out)
+void _sinxos_text_ap_proc(const char * txt, char * txt_out)
 {
     uint32_t txt_length = 0;
     uint32_t index_current, idx_next, idx_previous, i, j;
@@ -155,7 +155,7 @@ void _ltd_text_ap_proc(const char * txt, char * txt_out)
     uint32_t * ch_fin;
     char * txt_out_temp;
 
-    txt_length = _ltd_text_get_encoded_length(txt);
+    txt_length = _sinxos_text_get_encoded_length(txt);
 
     ch_enc = (uint32_t *)malloc(sizeof(uint32_t) * (txt_length + 1));
     ch_fin = (uint32_t *)malloc(sizeof(uint32_t) * (txt_length + 1));
@@ -163,47 +163,47 @@ void _ltd_text_ap_proc(const char * txt, char * txt_out)
     i = 0;
     j = 0;
     while(j < txt_length)
-        ch_enc[j++] = _ltd_text_encoded_next(txt, &i);
+        ch_enc[j++] = _sinxos_text_encoded_next(txt, &i);
 
     ch_enc[j] = 0;
 
     i = 0;
     j = 0;
-    idx_previous = LTD_UNDEF_ARABIC_PERSIAN_CHARS;
+    idx_previous = SINXOS_UNDEF_ARABIC_PERSIAN_CHARS;
     while(i < txt_length) {
-        index_current = ltd_ap_get_char_index(ch_enc[i]);
-        idx_next = ltd_ap_get_char_index(ch_enc[i + 1]);
+        index_current = sinxos_ap_get_char_index(ch_enc[i]);
+        idx_next = sinxos_ap_get_char_index(ch_enc[i + 1]);
 
-        if(ltd_text_is_arabic_vowel(ch_enc[i])) {  // Current character is a vowel
+        if(sinxos_text_is_arabic_vowel(ch_enc[i])) {  // Current character is a vowel
             ch_fin[j] = ch_enc[i];
             i++;
             j++;
             continue;   // Skip this character
         }
-        else if(ltd_text_is_arabic_vowel(ch_enc[i + 1])) {    // Next character is a vowel
-            idx_next = ltd_ap_get_char_index(ch_enc[i + 2]); // Skip the vowel character to join with the character after it
+        else if(sinxos_text_is_arabic_vowel(ch_enc[i + 1])) {    // Next character is a vowel
+            idx_next = sinxos_ap_get_char_index(ch_enc[i + 2]); // Skip the vowel character to join with the character after it
         }
 
-        if(index_current == LTD_UNDEF_ARABIC_PERSIAN_CHARS) {
+        if(index_current == SINXOS_UNDEF_ARABIC_PERSIAN_CHARS) {
             ch_fin[j] = ch_enc[i];
             j++;
             i++;
-            idx_previous = LTD_UNDEF_ARABIC_PERSIAN_CHARS;
+            idx_previous = SINXOS_UNDEF_ARABIC_PERSIAN_CHARS;
             continue;
         }
 
         uint8_t conjunction_to_previuse = (i == 0 ||
-                                           idx_previous == LTD_UNDEF_ARABIC_PERSIAN_CHARS) ? 0 : ap_chars_map[idx_previous].ap_chars_conjunction.conj_to_next;
+                                           idx_previous == SINXOS_UNDEF_ARABIC_PERSIAN_CHARS) ? 0 : ap_chars_map[idx_previous].ap_chars_conjunction.conj_to_next;
         uint8_t conjunction_to_next = ((i == txt_length - 1) ||
-                                       idx_next == LTD_UNDEF_ARABIC_PERSIAN_CHARS) ? 0 : ap_chars_map[idx_next].ap_chars_conjunction.conj_to_previous;
+                                       idx_next == SINXOS_UNDEF_ARABIC_PERSIAN_CHARS) ? 0 : ap_chars_map[idx_next].ap_chars_conjunction.conj_to_previous;
 
-        uint32_t lam_alef = ltd_text_lam_alef(index_current, idx_next);
+        uint32_t lam_alef = sinxos_text_lam_alef(index_current, idx_next);
         if(lam_alef) {
             if(conjunction_to_previuse) {
                 lam_alef ++;
             }
             ch_fin[j] = lam_alef;
-            idx_previous = LTD_UNDEF_ARABIC_PERSIAN_CHARS;
+            idx_previous = SINXOS_UNDEF_ARABIC_PERSIAN_CHARS;
             i += 2;
             j++;
             continue;
@@ -260,10 +260,10 @@ void _ltd_text_ap_proc(const char * txt, char * txt_out)
 *   STATIC FUNCTIONS
 **********************/
 
-static uint32_t ltd_ap_get_char_index(uint16_t c)
+static uint32_t sinxos_ap_get_char_index(uint16_t c)
 {
     for(uint8_t i = 0; ap_chars_map[i].char_end_form; i++) {
-        if(c == (ap_chars_map[i].char_offset + LTD_AP_ALPHABET_BASE_CODE))
+        if(c == (ap_chars_map[i].char_offset + SINXOS_AP_ALPHABET_BASE_CODE))
             return i;
         else if(c == ap_chars_map[i].char_end_form                                                  //is it an End form
                 || c == (ap_chars_map[i].char_end_form + ap_chars_map[i].char_beginning_form_offset)     //is it a Beginning form
@@ -272,19 +272,19 @@ static uint32_t ltd_ap_get_char_index(uint16_t c)
             return i;
         }
     }
-    return LTD_UNDEF_ARABIC_PERSIAN_CHARS;
+    return SINXOS_UNDEF_ARABIC_PERSIAN_CHARS;
 }
 
-static uint32_t ltd_text_lam_alef(uint32_t ch_curr, uint32_t ch_next)
+static uint32_t sinxos_text_lam_alef(uint32_t ch_curr, uint32_t ch_next)
 {
     uint32_t ch_code = 0;
     if(ap_chars_map[ch_curr].char_offset != 34) {
         return 0;
     }
-    if(ch_next == LTD_UNDEF_ARABIC_PERSIAN_CHARS) {
+    if(ch_next == SINXOS_UNDEF_ARABIC_PERSIAN_CHARS) {
         return 0;
     }
-    ch_code = ap_chars_map[ch_next].char_offset + LTD_AP_ALPHABET_BASE_CODE;
+    ch_code = ap_chars_map[ch_next].char_offset + SINXOS_AP_ALPHABET_BASE_CODE;
     if(ch_code == 0x0622) {
         return 0xFEF5;    // (lam-alef) mad
     }
@@ -300,7 +300,7 @@ static uint32_t ltd_text_lam_alef(uint32_t ch_curr, uint32_t ch_next)
     return 0;
 }
 
-static bool ltd_text_is_arabic_vowel(uint16_t c)
+static bool sinxos_text_is_arabic_vowel(uint16_t c)
 {
     return (c >= 0x064B) && (c <= 0x0652);
 }

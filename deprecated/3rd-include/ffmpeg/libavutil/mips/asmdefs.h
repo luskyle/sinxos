@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2015 Imagination Technologies Ltd
+ * Copyright (c) 2015 Imagination Technologies SinxOS
  *
  * This file is part of FFmpeg.
  *

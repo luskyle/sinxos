@@ -29,7 +29,7 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/core/misc/ltd-area.h"
+#include "sinxos/gui/core/misc/sinxos-area.h"
 
 /**
  * Set the position of an object relative to the set alignment.
@@ -37,33 +37,33 @@ extern "C" {
  * @param x         new x coordinate
  * @param y         new y coordinate
  * @note            With default alignment it's the distance from the top left corner
- * @note            E.g. LTD_ALIGN_CENTER alignment it's the offset from the center of the parent
+ * @note            E.g. SINXOS_ALIGN_CENTER alignment it's the offset from the center of the parent
  * @note            The position is interpreted on the content area of the parent
- * @note            The values can be set in pixel or in percentage of parent size with `ltd_pct(v)`
+ * @note            The values can be set in pixel or in percentage of parent size with `sinxos_pct(v)`
  */
-void ltd_obj_set_pos(ltd_obj_t * obj, int32_t x, int32_t y);
+void sinxos_obj_set_pos(sinxos_obj_t * obj, int32_t x, int32_t y);
 
 /**
  * Set the x coordinate of an object
  * @param obj       pointer to an object
  * @param x         new x coordinate
  * @note            With default alignment it's the distance from the top left corner
- * @note            E.g. LTD_ALIGN_CENTER alignment it's the offset from the center of the parent
+ * @note            E.g. SINXOS_ALIGN_CENTER alignment it's the offset from the center of the parent
  * @note            The position is interpreted on the content area of the parent
- * @note            The values can be set in pixel or in percentage of parent size with `ltd_pct(v)`
+ * @note            The values can be set in pixel or in percentage of parent size with `sinxos_pct(v)`
  */
-void ltd_obj_set_x(ltd_obj_t * obj, int32_t x);
+void sinxos_obj_set_x(sinxos_obj_t * obj, int32_t x);
 
 /**
  * Set the y coordinate of an object
  * @param obj       pointer to an object
  * @param y         new y coordinate
  * @note            With default alignment it's the distance from the top left corner
- * @note            E.g. LTD_ALIGN_CENTER alignment it's the offset from the center of the parent
+ * @note            E.g. SINXOS_ALIGN_CENTER alignment it's the offset from the center of the parent
  * @note            The position is interpreted on the content area of the parent
- * @note            The values can be set in pixel or in percentage of parent size with `ltd_pct(v)`
+ * @note            The values can be set in pixel or in percentage of parent size with `sinxos_pct(v)`
  */
-void ltd_obj_set_y(ltd_obj_t * obj, int32_t y);
+void sinxos_obj_set_y(sinxos_obj_t * obj, int32_t y);
 
 /**
  * Set the size of an object.
@@ -72,18 +72,18 @@ void ltd_obj_set_y(ltd_obj_t * obj, int32_t y);
  * @param h         the new height
  * @note            possible values are:
  *                  pixel               simple set the size accordingly
- *                  LTD_SIZE_CONTENT     set the size to involve all children in the given direction
- *                  ltd_pct(x)           to set size in percentage of the parent's content area size (the size without paddings).
+ *                  SINXOS_SIZE_CONTENT     set the size to involve all children in the given direction
+ *                  sinxos_pct(x)           to set size in percentage of the parent's content area size (the size without paddings).
  *                                      x should be in [0..1000]% range
  */
-void ltd_obj_set_size(ltd_obj_t * obj, int32_t w, int32_t h);
+void sinxos_obj_set_size(sinxos_obj_t * obj, int32_t w, int32_t h);
 
 /**
  * Recalculate the size of the object
  * @param obj       pointer to an object
  * @return          true: the size has been changed
  */
-bool ltd_obj_refr_size(ltd_obj_t * obj);
+bool sinxos_obj_refr_size(sinxos_obj_t * obj);
 
 /**
  * Set the width of an object
@@ -91,11 +91,11 @@ bool ltd_obj_refr_size(ltd_obj_t * obj);
  * @param w         the new width
  * @note            possible values are:
  *                  pixel               simple set the size accordingly
- *                  LTD_SIZE_CONTENT     set the size to involve all children in the given direction
- *                  ltd_pct(x)           to set size in percentage of the parent's content area size (the size without paddings).
+ *                  SINXOS_SIZE_CONTENT     set the size to involve all children in the given direction
+ *                  sinxos_pct(x)           to set size in percentage of the parent's content area size (the size without paddings).
  *                                      x should be in [0..1000]% range
  */
-void ltd_obj_set_width(ltd_obj_t * obj, int32_t w);
+void sinxos_obj_set_width(sinxos_obj_t * obj, int32_t w);
 
 /**
  * Set the height of an object
@@ -103,90 +103,90 @@ void ltd_obj_set_width(ltd_obj_t * obj, int32_t w);
  * @param h         the new height
  * @note            possible values are:
  *                  pixel               simple set the size accordingly
- *                  LTD_SIZE_CONTENT     set the size to involve all children in the given direction
- *                  ltd_pct(x)           to set size in percentage of the parent's content area size (the size without paddings).
+ *                  SINXOS_SIZE_CONTENT     set the size to involve all children in the given direction
+ *                  sinxos_pct(x)           to set size in percentage of the parent's content area size (the size without paddings).
  *                                      x should be in [0..1000]% range
  */
-void ltd_obj_set_height(ltd_obj_t * obj, int32_t h);
+void sinxos_obj_set_height(sinxos_obj_t * obj, int32_t h);
 
 /**
  * Set the width reduced by the left and right padding and the border width.
  * @param obj       pointer to an object
  * @param w         the width without paddings in pixels
  */
-void ltd_obj_set_content_width(ltd_obj_t * obj, int32_t w);
+void sinxos_obj_set_content_width(sinxos_obj_t * obj, int32_t w);
 
 /**
  * Set the height reduced by the top and bottom padding and the border width.
  * @param obj       pointer to an object
  * @param h         the height without paddings in pixels
  */
-void ltd_obj_set_content_height(ltd_obj_t * obj, int32_t h);
+void sinxos_obj_set_content_height(sinxos_obj_t * obj, int32_t h);
 
 /**
  * Set a layout for an object
  * @param obj       pointer to an object
  * @param layout    pointer to a layout descriptor to set
  */
-void ltd_obj_set_layout(ltd_obj_t * obj, uint32_t layout);
+void sinxos_obj_set_layout(sinxos_obj_t * obj, uint32_t layout);
 
 /**
  * Test whether the and object is positioned by a layout or not
  * @param obj       pointer to an object to test
  * @return true:    positioned by a layout; false: not positioned by a layout
  */
-bool ltd_obj_is_layout_positioned(const ltd_obj_t * obj);
+bool sinxos_obj_is_layout_positioned(const sinxos_obj_t * obj);
 
 /**
  * Mark the object for layout update.
  * @param obj      pointer to an object whose children needs to be updated
  */
-void ltd_obj_mark_layout_as_dirty(ltd_obj_t * obj);
+void sinxos_obj_mark_layout_as_dirty(sinxos_obj_t * obj);
 
 /**
  * Update the layout of an object.
  * @param obj      pointer to an object whose children needs to be updated
  */
-void ltd_obj_update_layout(const ltd_obj_t * obj);
+void sinxos_obj_update_layout(const sinxos_obj_t * obj);
 
 /**
  * Change the alignment of an object.
  * @param obj       pointer to an object to align
- * @param align     type of alignment (see 'ltd_align_t' enum) `LV_ALIGN_OUT_...` can't be used.
+ * @param align     type of alignment (see 'sinxos_align_t' enum) `LV_ALIGN_OUT_...` can't be used.
  */
-void ltd_obj_set_align(ltd_obj_t * obj, ltd_align_t align);
+void sinxos_obj_set_align(sinxos_obj_t * obj, sinxos_align_t align);
 
 /**
  * Change the alignment of an object and set new coordinates.
  * Equivalent to:
- * ltd_obj_set_align(obj, align);
- * ltd_obj_set_pos(obj, x_ofs, y_ofs);
+ * sinxos_obj_set_align(obj, align);
+ * sinxos_obj_set_pos(obj, x_ofs, y_ofs);
  * @param obj       pointer to an object to align
- * @param align     type of alignment (see 'ltd_align_t' enum) `LV_ALIGN_OUT_...` can't be used.
+ * @param align     type of alignment (see 'sinxos_align_t' enum) `LV_ALIGN_OUT_...` can't be used.
  * @param x_ofs     x coordinate offset after alignment
  * @param y_ofs     y coordinate offset after alignment
  */
-void ltd_obj_align(ltd_obj_t * obj, ltd_align_t align, int32_t x_ofs, int32_t y_ofs);
+void sinxos_obj_align(sinxos_obj_t * obj, sinxos_align_t align, int32_t x_ofs, int32_t y_ofs);
 
 /**
  * Align an object to an other object.
  * @param obj       pointer to an object to align
  * @param base      pointer to an other object (if NULL `obj`s parent is used). 'obj' will be aligned to it.
- * @param align     type of alignment (see 'ltd_align_t' enum)
+ * @param align     type of alignment (see 'sinxos_align_t' enum)
  * @param x_ofs     x coordinate offset after alignment
  * @param y_ofs     y coordinate offset after alignment
  * @note            if the position or size of `base` changes `obj` needs to be aligned manually again
  */
-void ltd_obj_align_to(ltd_obj_t * obj, const ltd_obj_t * base, ltd_align_t align, int32_t x_ofs, int32_t y_ofs);
+void sinxos_obj_align_to(sinxos_obj_t * obj, const sinxos_obj_t * base, sinxos_align_t align, int32_t x_ofs, int32_t y_ofs);
 
 /**
  * Align an object to the center on its parent.
  * @param obj       pointer to an object to align
  * @note            if the parent size changes `obj` needs to be aligned manually again
  */
-static inline void ltd_obj_center(ltd_obj_t * obj)
+static inline void sinxos_obj_center(sinxos_obj_t * obj)
 {
-    ltd_obj_align(obj, LTD_ALIGN_CENTER, 0, 0);
+    sinxos_obj_align(obj, SINXOS_ALIGN_CENTER, 0, 0);
 }
 
 /**
@@ -194,114 +194,114 @@ static inline void ltd_obj_center(ltd_obj_t * obj)
  * @param obj       pointer to an object
  * @param coords    pointer to an area to store the coordinates
  */
-void ltd_obj_get_coords(const ltd_obj_t * obj, ltd_area_t * coords);
+void sinxos_obj_get_coords(const sinxos_obj_t * obj, sinxos_area_t * coords);
 
 /**
  * Get the x coordinate of object.
  * @param obj       pointer to an object
  * @return          distance of `obj` from the left side of its parent plus the parent's left padding
  * @note            The position of the object is recalculated only on the next redraw. To force coordinate recalculation
- *                  call `ltd_obj_update_layout(obj)`.
+ *                  call `sinxos_obj_update_layout(obj)`.
  * @note            Zero return value means the object is on the left padding of the parent, and not on the left edge.
  * @note            Scrolling of the parent doesn't change the returned value.
  * @note            The returned value is always the distance from the parent even if `obj` is positioned by a layout.
  */
-int32_t ltd_obj_get_x(const ltd_obj_t * obj);
+int32_t sinxos_obj_get_x(const sinxos_obj_t * obj);
 
 /**
  * Get the x2 coordinate of object.
  * @param obj       pointer to an object
  * @return          distance of `obj` from the right side of its parent plus the parent's right padding
  * @note            The position of the object is recalculated only on the next redraw. To force coordinate recalculation
- *                  call `ltd_obj_update_layout(obj)`.
+ *                  call `sinxos_obj_update_layout(obj)`.
  * @note            Zero return value means the object is on the right padding of the parent, and not on the right edge.
  * @note            Scrolling of the parent doesn't change the returned value.
  * @note            The returned value is always the distance from the parent even if `obj` is positioned by a layout.
  */
-int32_t ltd_obj_get_x2(const ltd_obj_t * obj);
+int32_t sinxos_obj_get_x2(const sinxos_obj_t * obj);
 
 /**
  * Get the y coordinate of object.
  * @param obj       pointer to an object
  * @return          distance of `obj` from the top side of its parent plus the parent's top padding
  * @note            The position of the object is recalculated only on the next redraw. To force coordinate recalculation
- *                  call `ltd_obj_update_layout(obj)`.
+ *                  call `sinxos_obj_update_layout(obj)`.
  * @note            Zero return value means the object is on the top padding of the parent, and not on the top edge.
  * @note            Scrolling of the parent doesn't change the returned value.
  * @note            The returned value is always the distance from the parent even if `obj` is positioned by a layout.
  */
-int32_t ltd_obj_get_y(const ltd_obj_t * obj);
+int32_t sinxos_obj_get_y(const sinxos_obj_t * obj);
 
 /**
  * Get the y2 coordinate of object.
  * @param obj       pointer to an object
  * @return          distance of `obj` from the bottom side of its parent plus the parent's bottom padding
  * @note            The position of the object is recalculated only on the next redraw. To force coordinate recalculation
- *                  call `ltd_obj_update_layout(obj)`.
+ *                  call `sinxos_obj_update_layout(obj)`.
  * @note            Zero return value means the object is on the bottom padding of the parent, and not on the bottom edge.
  * @note            Scrolling of the parent doesn't change the returned value.
  * @note            The returned value is always the distance from the parent even if `obj` is positioned by a layout.
  */
-int32_t ltd_obj_get_y2(const ltd_obj_t * obj);
+int32_t sinxos_obj_get_y2(const sinxos_obj_t * obj);
 
 /**
  * Get the actually set x coordinate of object, i.e. the offset form the set alignment
  * @param obj       pointer to an object
  * @return          the set x coordinate
  */
-int32_t ltd_obj_get_x_aligned(const ltd_obj_t * obj);
+int32_t sinxos_obj_get_x_aligned(const sinxos_obj_t * obj);
 
 /**
  * Get the actually set y coordinate of object, i.e. the offset form the set alignment
  * @param obj       pointer to an object
  * @return          the set y coordinate
  */
-int32_t ltd_obj_get_y_aligned(const ltd_obj_t * obj);
+int32_t sinxos_obj_get_y_aligned(const sinxos_obj_t * obj);
 
 /**
  * Get the width of an object
  * @param obj       pointer to an object
  * @note            The position of the object is recalculated only on the next redraw. To force coordinate recalculation
- *                  call `ltd_obj_update_layout(obj)`.
+ *                  call `sinxos_obj_update_layout(obj)`.
  * @return          the width in pixels
  */
-int32_t ltd_obj_get_width(const ltd_obj_t * obj);
+int32_t sinxos_obj_get_width(const sinxos_obj_t * obj);
 
 /**
  * Get the height of an object
  * @param obj       pointer to an object
  * @note            The position of the object is recalculated only on the next redraw. To force coordinate recalculation
- *                  call `ltd_obj_update_layout(obj)`.
+ *                  call `sinxos_obj_update_layout(obj)`.
  * @return          the height in pixels
  */
-int32_t ltd_obj_get_height(const ltd_obj_t * obj);
+int32_t sinxos_obj_get_height(const sinxos_obj_t * obj);
 
 /**
  * Get the width reduced by the left and right padding and the border width.
  * @param obj       pointer to an object
  * @note            The position of the object is recalculated only on the next redraw. To force coordinate recalculation
- *                  call `ltd_obj_update_layout(obj)`.
+ *                  call `sinxos_obj_update_layout(obj)`.
  * @return          the width which still fits into its parent without causing overflow (making the parent scrollable)
  */
-int32_t ltd_obj_get_content_width(const ltd_obj_t * obj);
+int32_t sinxos_obj_get_content_width(const sinxos_obj_t * obj);
 
 /**
  * Get the height reduced by the top and bottom padding and the border width.
  * @param obj       pointer to an object
  * @note            The position of the object is recalculated only on the next redraw. To force coordinate recalculation
- *                  call `ltd_obj_update_layout(obj)`.
+ *                  call `sinxos_obj_update_layout(obj)`.
  * @return          the height which still fits into the parent without causing overflow (making the parent scrollable)
  */
-int32_t ltd_obj_get_content_height(const ltd_obj_t * obj);
+int32_t sinxos_obj_get_content_height(const sinxos_obj_t * obj);
 
 /**
  * Get the area reduced by the paddings and the border width.
  * @param obj       pointer to an object
  * @note            The position of the object is recalculated only on the next redraw. To force coordinate recalculation
- *                  call `ltd_obj_update_layout(obj)`.
+ *                  call `sinxos_obj_update_layout(obj)`.
  * @param area      the area which still fits into the parent without causing overflow (making the parent scrollable)
  */
-void ltd_obj_get_content_coords(const ltd_obj_t * obj, ltd_area_t * area);
+void sinxos_obj_get_content_coords(const sinxos_obj_t * obj, sinxos_area_t * area);
 
 /**
  * Get the width occupied by the "parts" of the widget. E.g. the width of all columns of a table.
@@ -310,7 +310,7 @@ void ltd_obj_get_content_coords(const ltd_obj_t * obj, ltd_area_t * area);
  * @note            This size independent from the real size of the widget.
  *                  It just tells how large the internal ("virtual") content is.
  */
-int32_t ltd_obj_get_self_width(const ltd_obj_t * obj);
+int32_t sinxos_obj_get_self_width(const sinxos_obj_t * obj);
 
 /**
  * Get the height occupied by the "parts" of the widget. E.g. the height of all rows of a table.
@@ -319,20 +319,20 @@ int32_t ltd_obj_get_self_width(const ltd_obj_t * obj);
  * @note            This size independent from the real size of the widget.
  *                  It just tells how large the internal ("virtual") content is.
  */
-int32_t ltd_obj_get_self_height(const ltd_obj_t * obj);
+int32_t sinxos_obj_get_self_height(const sinxos_obj_t * obj);
 
 /**
  * Handle if the size of the internal ("virtual") content of an object has changed.
  * @param obj       pointer to an object
  * @return          false: nothing happened; true: refresh happened
  */
-bool ltd_obj_refresh_self_size(ltd_obj_t * obj);
+bool sinxos_obj_refresh_self_size(sinxos_obj_t * obj);
 
-void ltd_obj_refr_pos(ltd_obj_t * obj);
+void sinxos_obj_refr_pos(sinxos_obj_t * obj);
 
-void ltd_obj_move_to(ltd_obj_t * obj, int32_t x, int32_t y);
+void sinxos_obj_move_to(sinxos_obj_t * obj, int32_t x, int32_t y);
 
-void ltd_obj_move_children_by(ltd_obj_t * obj, int32_t x_diff, int32_t y_diff, bool ignore_floating);
+void sinxos_obj_move_children_by(sinxos_obj_t * obj, int32_t x_diff, int32_t y_diff, bool ignore_floating);
 
 /**
  * Transform a point using the angle and zoom style properties of an object
@@ -341,7 +341,7 @@ void ltd_obj_move_children_by(ltd_obj_t * obj, int32_t x_diff, int32_t y_diff, b
  * @param recursive     consider the transformation properties of the parents too
  * @param inv           do the inverse of the transformation (-angle and 1/zoom)
  */
-void ltd_obj_transform_point(const ltd_obj_t * obj, ltd_point_t * p, bool recursive, bool inv);
+void sinxos_obj_transform_point(const sinxos_obj_t * obj, sinxos_point_t * p, bool recursive, bool inv);
 
 /**
  * Transform an area using the angle and zoom style properties of an object
@@ -350,7 +350,7 @@ void ltd_obj_transform_point(const ltd_obj_t * obj, ltd_point_t * p, bool recurs
  * @param recursive     consider the transformation properties of the parents too
  * @param inv           do the inverse of the transformation (-angle and 1/zoom)
  */
-void ltd_obj_get_transformed_area(const ltd_obj_t * obj, ltd_area_t * area, bool recursive, bool inv);
+void sinxos_obj_get_transformed_area(const sinxos_obj_t * obj, sinxos_area_t * area, bool recursive, bool inv);
 
 /**
  * Mark an area of an object as invalid.
@@ -358,13 +358,13 @@ void ltd_obj_get_transformed_area(const ltd_obj_t * obj, ltd_area_t * area, bool
  * @param obj       pointer to an object
  * @param           area the area to redraw
  */
-void ltd_obj_invalidate_area(const ltd_obj_t * obj, const ltd_area_t * area);
+void sinxos_obj_invalidate_area(const sinxos_obj_t * obj, const sinxos_area_t * area);
 
 /**
  * Mark the object as invalid to redrawn its area
  * @param obj       pointer to an object
  */
-void ltd_obj_invalidate(const ltd_obj_t * obj);
+void sinxos_obj_invalidate(const sinxos_obj_t * obj);
 
 /**
  * Tell whether an area of an object is visible (even partially) now or not
@@ -372,21 +372,21 @@ void ltd_obj_invalidate(const ltd_obj_t * obj);
  * @param area      the are to check. The visible part of the area will be written back here.
  * @return true     visible; false not visible (hidden, out of parent, on other screen, etc)
  */
-bool ltd_obj_area_is_visible(const ltd_obj_t * obj, ltd_area_t * area);
+bool sinxos_obj_area_is_visible(const sinxos_obj_t * obj, sinxos_area_t * area);
 
 /**
  * Tell whether an object is visible (even partially) now or not
  * @param obj       pointer to an object
  * @return      true: visible; false not visible (hidden, out of parent, on other screen, etc)
  */
-bool ltd_obj_is_visible(const ltd_obj_t * obj);
+bool sinxos_obj_is_visible(const sinxos_obj_t * obj);
 
 /**
  * Set the size of an extended clickable area
  * @param obj       pointer to an object
  * @param size      extended clickable area in all 4 directions [px]
  */
-void ltd_obj_set_ext_click_area(ltd_obj_t * obj, int32_t size);
+void sinxos_obj_set_ext_click_area(sinxos_obj_t * obj, int32_t size);
 
 /**
  * Get the an area where to object can be clicked.
@@ -394,7 +394,7 @@ void ltd_obj_set_ext_click_area(ltd_obj_t * obj, int32_t size);
  * @param obj       pointer to an object
  * @param area      store the result area here
  */
-void ltd_obj_get_click_area(const ltd_obj_t * obj, ltd_area_t * area);
+void sinxos_obj_get_click_area(const sinxos_obj_t * obj, sinxos_area_t * area);
 
 /**
  * Hit-test an object given a particular point in screen space.
@@ -402,7 +402,7 @@ void ltd_obj_get_click_area(const ltd_obj_t * obj, ltd_area_t * area);
  * @param point     screen-space point (absolute coordinate)
  * @return          true: if the object is considered under the point
  */
-bool ltd_obj_hit_test(ltd_obj_t * obj, const ltd_point_t * point);
+bool sinxos_obj_hit_test(sinxos_obj_t * obj, const sinxos_point_t * point);
 
 /**
  * Clamp a width between min and max width. If the min/max width is in percentage value use the ref_width
@@ -412,7 +412,7 @@ bool ltd_obj_hit_test(ltd_obj_t * obj, const ltd_point_t * point);
  * @param ref_width     the reference width used when min/max width is in percentage
  * @return              the clamped width
  */
-int32_t ltd_clamp_width(int32_t width, int32_t min_width, int32_t max_width, int32_t ref_width);
+int32_t sinxos_clamp_width(int32_t width, int32_t min_width, int32_t max_width, int32_t ref_width);
 
 /**
  * Clamp a height between min and max height. If the min/max height is in percentage value use the ref_height
@@ -422,7 +422,7 @@ int32_t ltd_clamp_width(int32_t width, int32_t min_width, int32_t max_width, int
  * @param ref_height     the reference height used when min/max height is in percentage
  * @return              the clamped height
  */
-int32_t ltd_clamp_height(int32_t height, int32_t min_height, int32_t max_height, int32_t ref_height);
+int32_t sinxos_clamp_height(int32_t height, int32_t min_height, int32_t max_height, int32_t ref_height);
 
 
 #ifdef __cplusplus

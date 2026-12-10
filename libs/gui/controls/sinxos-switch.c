@@ -22,163 +22,163 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/controls/ltd-switch.h"
+#include "sinxos/gui/controls/sinxos-switch.h"
 #include "sinxos/assert.h"
-#include "sinxos/gui/core/misc/ltd-anim.h"
-#include "sinxos/gui/core/ltd-display.h"
+#include "sinxos/gui/core/misc/sinxos-anim.h"
+#include "sinxos/gui/core/sinxos-display.h"
 #include "sinxos/stdlib.h"
 
 #ifdef CONFIG_USE_SWITCH
 
 
-#define MY_CLASS &ltd_switch_class
+#define MY_CLASS &sinxos_switch_class
 
-#define LTD_SWITCH_IS_ANIMATING(sw) (((sw)->anim_state) != LTD_SWITCH_ANIM_STATE_INV)
+#define SINXOS_SWITCH_IS_ANIMATING(sw) (((sw)->anim_state) != SINXOS_SWITCH_ANIM_STATE_INV)
 
 /** Switch animation start value. (Not the real value of the switch just indicates process animation)*/
-#define LTD_SWITCH_ANIM_STATE_START 0
+#define SINXOS_SWITCH_ANIM_STATE_START 0
 
 /** Switch animation end value.  (Not the real value of the switch just indicates process animation)*/
-#define LTD_SWITCH_ANIM_STATE_END   256
+#define SINXOS_SWITCH_ANIM_STATE_END   256
 
 /** Mark no animation is in progress*/
-#define LTD_SWITCH_ANIM_STATE_INV   -1
+#define SINXOS_SWITCH_ANIM_STATE_INV   -1
 
 
-static void ltd_switch_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
-static void ltd_switch_destructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
-static void ltd_switch_event(const ltd_obj_class_t * class_p, ltd_event_t * e);
-static void draw_main(ltd_event_t * e);
+static void sinxos_switch_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
+static void sinxos_switch_destructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
+static void sinxos_switch_event(const sinxos_obj_class_t * class_p, sinxos_event_t * e);
+static void draw_main(sinxos_event_t * e);
 
-static void ltd_switch_anim_exec_cb(void * sw, int32_t value);
-static void ltd_switch_trigger_anim(ltd_obj_t * obj);
-static void ltd_switch_anim_completed(ltd_anim_t * a);
+static void sinxos_switch_anim_exec_cb(void * sw, int32_t value);
+static void sinxos_switch_trigger_anim(sinxos_obj_t * obj);
+static void sinxos_switch_anim_completed(sinxos_anim_t * a);
 
 
-const ltd_obj_class_t ltd_switch_class = {
-    .constructor_cb = ltd_switch_constructor,
-    .destructor_cb = ltd_switch_destructor,
-    .event_cb = ltd_switch_event,
+const sinxos_obj_class_t sinxos_switch_class = {
+    .constructor_cb = sinxos_switch_constructor,
+    .destructor_cb = sinxos_switch_destructor,
+    .event_cb = sinxos_switch_event,
     .width_def = (4 * CONFIG_DPI) / 10,
     .height_def = (4 * CONFIG_DPI) / 17,
-    .group_def = LTD_OBJ_CLASS_GROUP_DEF_TRUE,
-    .instance_size = sizeof(ltd_switch_t),
-    .base_class = &ltd_obj_class,
+    .group_def = SINXOS_OBJ_CLASS_GROUP_DEF_TRUE,
+    .instance_size = sizeof(sinxos_switch_t),
+    .base_class = &sinxos_obj_class,
     .name = "switch",
 };
 
 
-ltd_obj_t * ltd_switch_create(ltd_obj_t * parent)
+sinxos_obj_t * sinxos_switch_create(sinxos_obj_t * parent)
 {
-    LTD_LOG_INFO("begin");
-    ltd_obj_t * obj = ltd_obj_class_create_obj(MY_CLASS, parent);
-    ltd_obj_class_init_obj(obj);
+    SINXOS_LOG_INFO("begin");
+    sinxos_obj_t * obj = sinxos_obj_class_create_obj(MY_CLASS, parent);
+    sinxos_obj_class_init_obj(obj);
     return obj;
 }
 
 
-static void ltd_switch_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void sinxos_switch_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
-    LTD_TRACE_OBJ_CREATE("begin");
+    SINXOS_TRACE_OBJ_CREATE("begin");
 
-    ltd_switch_t * sw = (ltd_switch_t *)obj;
+    sinxos_switch_t * sw = (sinxos_switch_t *)obj;
 
-    sw->anim_state = LTD_SWITCH_ANIM_STATE_INV;
+    sw->anim_state = SINXOS_SWITCH_ANIM_STATE_INV;
 
-    ltd_obj_remove_flag(obj, LTD_OBJ_FLAG_SCROLLABLE);
-    ltd_obj_add_flag(obj, LTD_OBJ_FLAG_CHECKABLE);
-    ltd_obj_add_flag(obj, LTD_OBJ_FLAG_SCROLL_ON_FOCUS);
+    sinxos_obj_remove_flag(obj, SINXOS_OBJ_FLAG_SCROLLABLE);
+    sinxos_obj_add_flag(obj, SINXOS_OBJ_FLAG_CHECKABLE);
+    sinxos_obj_add_flag(obj, SINXOS_OBJ_FLAG_SCROLL_ON_FOCUS);
 
-    LTD_TRACE_OBJ_CREATE("finished");
+    SINXOS_TRACE_OBJ_CREATE("finished");
 }
 
-static void ltd_switch_destructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void sinxos_switch_destructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
-    ltd_switch_t * sw = (ltd_switch_t *)obj;
+    sinxos_switch_t * sw = (sinxos_switch_t *)obj;
 
-    ltd_anim_delete(sw, NULL);
+    sinxos_anim_delete(sw, NULL);
 }
 
-static void ltd_switch_event(const ltd_obj_class_t * class_p, ltd_event_t * e)
+static void sinxos_switch_event(const sinxos_obj_class_t * class_p, sinxos_event_t * e)
 {
     bool res;
 
     /*Call the ancestor's event handler*/
-    res = ltd_obj_event_base(MY_CLASS, e);
+    res = sinxos_obj_event_base(MY_CLASS, e);
     if(res != true) return;
 
-    ltd_gui_event_code_t code = ltd_event_get_code(e);
-    ltd_obj_t * obj = ltd_event_get_current_target(e);
+    sinxos_gui_event_code_t code = sinxos_event_get_code(e);
+    sinxos_obj_t * obj = sinxos_event_get_current_target(e);
 
     if(code == GUI_EVENT_REFR_EXT_DRAW_SIZE) {
-        int32_t knob_left = ltd_obj_get_style_pad_left(obj,   LTD_PART_KNOB);
-        int32_t knob_right = ltd_obj_get_style_pad_right(obj,  LTD_PART_KNOB);
-        int32_t knob_top = ltd_obj_get_style_pad_top(obj,    LTD_PART_KNOB);
-        int32_t knob_bottom = ltd_obj_get_style_pad_bottom(obj, LTD_PART_KNOB);
+        int32_t knob_left = sinxos_obj_get_style_pad_left(obj,   SINXOS_PART_KNOB);
+        int32_t knob_right = sinxos_obj_get_style_pad_right(obj,  SINXOS_PART_KNOB);
+        int32_t knob_top = sinxos_obj_get_style_pad_top(obj,    SINXOS_PART_KNOB);
+        int32_t knob_bottom = sinxos_obj_get_style_pad_bottom(obj, SINXOS_PART_KNOB);
 
         /*The smaller size is the knob diameter*/
         int32_t knob_size = MAX4(knob_left, knob_right, knob_bottom, knob_top);
-        knob_size += _LTD_SWITCH_KNOB_EXT_AREA_CORRECTION;
-        knob_size += ltd_obj_calculate_ext_draw_size(obj, LTD_PART_KNOB);
+        knob_size += _SINXOS_SWITCH_KNOB_EXT_AREA_CORRECTION;
+        knob_size += sinxos_obj_calculate_ext_draw_size(obj, SINXOS_PART_KNOB);
 
-        int32_t * s = ltd_event_get_param(e);
+        int32_t * s = sinxos_event_get_param(e);
         *s = MAX2(*s, knob_size);
-        *s = MAX2(*s, ltd_obj_calculate_ext_draw_size(obj, LTD_PART_INDICATOR));
+        *s = MAX2(*s, sinxos_obj_calculate_ext_draw_size(obj, SINXOS_PART_INDICATOR));
     }
     else if(code == GUI_EVENT_VALUE_CHANGED) {
-        ltd_switch_trigger_anim(obj);
-        ltd_obj_invalidate(obj);
+        sinxos_switch_trigger_anim(obj);
+        sinxos_obj_invalidate(obj);
     }
     else if(code == GUI_EVENT_DRAW_MAIN) {
         draw_main(e);
     }
 }
 
-static void draw_main(ltd_event_t * e)
+static void draw_main(sinxos_event_t * e)
 {
-    ltd_obj_t * obj = ltd_event_get_current_target(e);
-    ltd_switch_t * sw = (ltd_switch_t *)obj;
+    sinxos_obj_t * obj = sinxos_event_get_current_target(e);
+    sinxos_switch_t * sw = (sinxos_switch_t *)obj;
 
-    ltd_layer_t * layer = ltd_event_get_layer(e);
+    sinxos_layer_t * layer = sinxos_event_get_layer(e);
 
     /*Draw the indicator*/
-    ltd_area_t indic_area;
+    sinxos_area_t indic_area;
     /*Exclude background's padding*/
-    ltd_obj_get_content_coords(obj, &indic_area);
+    sinxos_obj_get_content_coords(obj, &indic_area);
 
-    ltd_draw_rect_dsc_t draw_indic_dsc;
-    ltd_draw_rect_dsc_init(&draw_indic_dsc);
-    ltd_obj_init_draw_rect_dsc(obj, LTD_PART_INDICATOR, &draw_indic_dsc);
-    ltd_draw_rect(layer, &draw_indic_dsc, &indic_area);
+    sinxos_draw_rect_dsc_t draw_indic_dsc;
+    sinxos_draw_rect_dsc_init(&draw_indic_dsc);
+    sinxos_obj_init_draw_rect_dsc(obj, SINXOS_PART_INDICATOR, &draw_indic_dsc);
+    sinxos_draw_rect(layer, &draw_indic_dsc, &indic_area);
 
     /*Draw the knob*/
     int32_t anim_value_x = 0;
-    int32_t knob_size = ltd_obj_get_height(obj);
-    int32_t anim_length = ltd_area_get_width(&obj->coords) - knob_size;
+    int32_t knob_size = sinxos_obj_get_height(obj);
+    int32_t anim_length = sinxos_area_get_width(&obj->coords) - knob_size;
 
-    if(LTD_SWITCH_IS_ANIMATING(sw)) {
+    if(SINXOS_SWITCH_IS_ANIMATING(sw)) {
         /* Use the animation's coordinate */
-        anim_value_x = (anim_length * sw->anim_state) / LTD_SWITCH_ANIM_STATE_END;
+        anim_value_x = (anim_length * sw->anim_state) / SINXOS_SWITCH_ANIM_STATE_END;
     }
     else {
-        /* Use LTD_STATE_CHECKED to decide the coordinate */
-        bool chk = ltd_obj_get_state(obj) & LTD_STATE_CHECKED;
+        /* Use SINXOS_STATE_CHECKED to decide the coordinate */
+        bool chk = sinxos_obj_get_state(obj) & SINXOS_STATE_CHECKED;
         anim_value_x = chk ? anim_length : 0;
     }
 
-    if(LTD_BASE_DIR_RTL == ltd_obj_get_style_base_dir(obj, LTD_PART_MAIN)) {
+    if(SINXOS_BASE_DIR_RTL == sinxos_obj_get_style_base_dir(obj, SINXOS_PART_MAIN)) {
         anim_value_x = anim_length - anim_value_x;
     }
 
-    ltd_area_t knob_area;
-    ltd_area_copy(&knob_area, &obj->coords);
+    sinxos_area_t knob_area;
+    sinxos_area_copy(&knob_area, &obj->coords);
     knob_area.x1 += anim_value_x;
     knob_area.x2 = knob_area.x1 + (knob_size > 0 ? knob_size - 1 : 0);
 
-    int32_t knob_left = ltd_obj_get_style_pad_left(obj, LTD_PART_KNOB);
-    int32_t knob_right = ltd_obj_get_style_pad_right(obj, LTD_PART_KNOB);
-    int32_t knob_top = ltd_obj_get_style_pad_top(obj, LTD_PART_KNOB);
-    int32_t knob_bottom = ltd_obj_get_style_pad_bottom(obj, LTD_PART_KNOB);
+    int32_t knob_left = sinxos_obj_get_style_pad_left(obj, SINXOS_PART_KNOB);
+    int32_t knob_right = sinxos_obj_get_style_pad_right(obj, SINXOS_PART_KNOB);
+    int32_t knob_top = sinxos_obj_get_style_pad_top(obj, SINXOS_PART_KNOB);
+    int32_t knob_bottom = sinxos_obj_get_style_pad_bottom(obj, SINXOS_PART_KNOB);
 
     /*Apply the paddings on the knob area*/
     knob_area.x1 -= knob_left;
@@ -186,69 +186,69 @@ static void draw_main(ltd_event_t * e)
     knob_area.y1 -= knob_top;
     knob_area.y2 += knob_bottom;
 
-    ltd_draw_rect_dsc_t knob_rect_dsc;
-    ltd_draw_rect_dsc_init(&knob_rect_dsc);
-    ltd_obj_init_draw_rect_dsc(obj, LTD_PART_KNOB, &knob_rect_dsc);
+    sinxos_draw_rect_dsc_t knob_rect_dsc;
+    sinxos_draw_rect_dsc_init(&knob_rect_dsc);
+    sinxos_obj_init_draw_rect_dsc(obj, SINXOS_PART_KNOB, &knob_rect_dsc);
 
-    ltd_draw_rect(layer, &knob_rect_dsc, &knob_area);
+    sinxos_draw_rect(layer, &knob_rect_dsc, &knob_area);
 }
 
-static void ltd_switch_anim_exec_cb(void * var, int32_t value)
+static void sinxos_switch_anim_exec_cb(void * var, int32_t value)
 {
-    ltd_switch_t * sw = var;
+    sinxos_switch_t * sw = var;
     sw->anim_state = value;
-    ltd_obj_invalidate((ltd_obj_t *)sw);
+    sinxos_obj_invalidate((sinxos_obj_t *)sw);
 }
 
 /**
  * Resets the switch's animation state to "no animation in progress".
  */
-static void ltd_switch_anim_completed(ltd_anim_t * a)
+static void sinxos_switch_anim_completed(sinxos_anim_t * a)
 {
-    ltd_switch_t * sw = a->var;
-    sw->anim_state = LTD_SWITCH_ANIM_STATE_INV;
-    ltd_obj_invalidate((ltd_obj_t *)sw);
+    sinxos_switch_t * sw = a->var;
+    sw->anim_state = SINXOS_SWITCH_ANIM_STATE_INV;
+    sinxos_obj_invalidate((sinxos_obj_t *)sw);
 }
 
 /**
  * Starts an animation for the switch knob. if the anim_time style property is greater than 0
  * @param obj the switch to animate
  */
-static void ltd_switch_trigger_anim(ltd_obj_t * obj)
+static void sinxos_switch_trigger_anim(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_switch_t * sw = (ltd_switch_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_switch_t * sw = (sinxos_switch_t *)obj;
 
-    uint32_t anim_dur_full = ltd_obj_get_style_anim_duration(obj, LTD_PART_MAIN);
+    uint32_t anim_dur_full = sinxos_obj_get_style_anim_duration(obj, SINXOS_PART_MAIN);
 
     if(anim_dur_full > 0) {
-        bool chk = ltd_obj_get_state(obj) & LTD_STATE_CHECKED;
+        bool chk = sinxos_obj_get_state(obj) & SINXOS_STATE_CHECKED;
         int32_t anim_start;
         int32_t anim_end;
         /*No animation in progress -> simply set the values*/
-        if(sw->anim_state == LTD_SWITCH_ANIM_STATE_INV) {
-            anim_start = chk ? LTD_SWITCH_ANIM_STATE_START : LTD_SWITCH_ANIM_STATE_END;
-            anim_end   = chk ? LTD_SWITCH_ANIM_STATE_END : LTD_SWITCH_ANIM_STATE_START;
+        if(sw->anim_state == SINXOS_SWITCH_ANIM_STATE_INV) {
+            anim_start = chk ? SINXOS_SWITCH_ANIM_STATE_START : SINXOS_SWITCH_ANIM_STATE_END;
+            anim_end   = chk ? SINXOS_SWITCH_ANIM_STATE_END : SINXOS_SWITCH_ANIM_STATE_START;
         }
         /*Animation in progress. Start from the animation end value*/
         else {
             anim_start = sw->anim_state;
-            anim_end   = chk ? LTD_SWITCH_ANIM_STATE_END : LTD_SWITCH_ANIM_STATE_START;
+            anim_end   = chk ? SINXOS_SWITCH_ANIM_STATE_END : SINXOS_SWITCH_ANIM_STATE_START;
         }
         /*Calculate actual animation duration*/
-        uint32_t anim_dur = (anim_dur_full * abs(anim_start - anim_end)) / LTD_SWITCH_ANIM_STATE_END;
+        uint32_t anim_dur = (anim_dur_full * abs(anim_start - anim_end)) / SINXOS_SWITCH_ANIM_STATE_END;
 
         /*Stop the previous animation if it exists*/
-        ltd_anim_delete(sw, NULL);
+        sinxos_anim_delete(sw, NULL);
 
-        ltd_anim_t a;
-        ltd_anim_init(&a);
-        ltd_anim_set_var(&a, sw);
-        ltd_anim_set_exec_cb(&a, ltd_switch_anim_exec_cb);
-        ltd_anim_set_values(&a, anim_start, anim_end);
-        ltd_anim_set_completed_cb(&a, ltd_switch_anim_completed);
-        ltd_anim_set_duration(&a, anim_dur);
-        ltd_anim_start(&a);
+        sinxos_anim_t a;
+        sinxos_anim_init(&a);
+        sinxos_anim_set_var(&a, sw);
+        sinxos_anim_set_exec_cb(&a, sinxos_switch_anim_exec_cb);
+        sinxos_anim_set_values(&a, anim_start, anim_end);
+        sinxos_anim_set_completed_cb(&a, sinxos_switch_anim_completed);
+        sinxos_anim_set_duration(&a, anim_dur);
+        sinxos_anim_start(&a);
     }
 }
 

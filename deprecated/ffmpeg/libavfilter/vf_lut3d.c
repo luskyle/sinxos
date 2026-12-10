@@ -233,7 +233,7 @@ static inline struct rgbvec interp_prism(const LUT3DContext *lut3d,
 
 /**
  * Tetrahedral interpolation. Based on code found in Truelight Software Library paper.
- * @see http://www.filmlight.ltd.uk/pdf/whitepapers/FL-TL-TN-0057-SoftwareLib.pdf
+ * @see http://www.filmlight.sinxos.uk/pdf/whitepapers/FL-TL-TN-0057-SoftwareLib.pdf
  */
 static inline struct rgbvec interp_tetrahedral(const LUT3DContext *lut3d,
                                                const struct rgbvec *s)

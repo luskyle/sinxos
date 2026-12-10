@@ -4,36 +4,36 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
+#include "sinxos/gui/sinxos-gui.h"
 
 
 #ifdef CONFIG_USE_SDL
 
-#include "sinxos/gui/core/ltd-display.h"
-#include "sinxos/gui/input/ltd-indev.h"
+#include "sinxos/gui/core/sinxos-display.h"
+#include "sinxos/gui/input/sinxos-indev.h"
 
 
-ltd_display_t * ltd_sdl_screen_create(int32_t hor_res, int32_t ver_res);
+sinxos_display_t * sinxos_sdl_screen_create(int32_t hor_res, int32_t ver_res);
 
 /*0: Light mode; 1: Dark mode*/
-void ltd_sdl_screen_set_theme(ltd_display_t* disp, int theme);
+void sinxos_sdl_screen_set_theme(sinxos_display_t* disp, int theme);
 
-void ltd_sdl_screen_show(ltd_display_t * disp);
+void sinxos_sdl_screen_show(sinxos_display_t * disp);
 
-void ltd_sdl_screen_set_size(ltd_display_t* disp, int w, int h);
+void sinxos_sdl_screen_set_size(sinxos_display_t* disp, int w, int h);
 
-void ltd_sdl_screen_set_zoom(ltd_display_t * disp, uint8_t zoom);
+void sinxos_sdl_screen_set_zoom(sinxos_display_t * disp, uint8_t zoom);
 
-uint8_t ltd_sdl_screen_get_zoom(ltd_display_t * disp);
+uint8_t sinxos_sdl_screen_get_zoom(sinxos_display_t * disp);
 
-void ltd_sdl_screen_set_title(ltd_display_t * disp, const char * title);
+void sinxos_sdl_screen_set_title(sinxos_display_t * disp, const char * title);
 
-void * ltd_sdl_screen_get_renderer(ltd_display_t * disp);
+void * sinxos_sdl_screen_get_renderer(sinxos_display_t * disp);
 
-void* ltd_sdl_screen_get_surface(ltd_display_t * disp);
+void* sinxos_sdl_screen_get_surface(sinxos_display_t * disp);
 
 
-ltd_display_t * ltd_sdl_get_display_from_winid(uint32_t win_id);
+sinxos_display_t * sinxos_sdl_get_display_from_winid(uint32_t win_id);
 
 
 #endif

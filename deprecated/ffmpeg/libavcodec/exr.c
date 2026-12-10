@@ -1,6 +1,6 @@
 /*
  * OpenEXR (.exr) image decoder
- * Copyright (c) 2006 Industrial Light & Magic, a division of Lucas Digital Ltd. LLC
+ * Copyright (c) 2006 Industrial Light & Magic, a division of Lucas Digital SinxOS. LLC
  * Copyright (c) 2009 Jimmy Christensen
  *
  * B44/B44A, Tile, UINT32 added by Jokyo Images support by CNC - French National Center for Cinema

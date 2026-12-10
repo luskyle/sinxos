@@ -1,5 +1,5 @@
 # ##############################################################################
-# cmake/ltd_add_symtab.cmake
+# cmake/sinxos_add_symtab.cmake
 #
 # SPDX-License-Identifier: Apache-2.0
 #
@@ -21,7 +21,7 @@
 # ##############################################################################
 
 # ~~~
-# ltd_add_symtab
+# sinxos_add_symtab
 #
 # Description:
 #   Generates a symbol table of undefined symbols from a set of binaries
@@ -34,10 +34,10 @@
 #   EXCLUDE : optional list of symbols to exclude (ie: assume they are defined)
 # ~~~
 
-function(ltd_add_symtab)
-  ltd_parse_function_args(
+function(sinxos_add_symtab)
+  sinxos_parse_function_args(
     FUNC
-    ltd_add_symtab
+    sinxos_add_symtab
     ONE_VALUE
     NAME
     PREFIX
@@ -103,7 +103,7 @@ function(ltd_add_symtab)
              ${CMAKE_CURRENT_BINARY_DIR}/symtab_${NAME}_declarations.h
              ${CMAKE_CURRENT_BINARY_DIR}/symtab_${NAME}_entries.h)
 
-  ltd_add_library_internal(symtab_${NAME})
+  sinxos_add_library_internal(symtab_${NAME})
 
   if(PREFIX)
     target_compile_definitions(symtab_${NAME} PRIVATE -DSYMTAB_PREFIX=${PREFIX})

@@ -22,71 +22,71 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/controls/ltd-ime-pinyin.h"
-#include "sinxos/gui/ltd-gui-global.h"
-#include "sinxos/gui/controls/ltd-buttonmatrix.h"
-#include "sinxos/gui/controls/ltd-keyboard.h"
-#include "sinxos/gui/controls/ltd-input.h"
+#include "sinxos/gui/controls/sinxos-ime-pinyin.h"
+#include "sinxos/gui/sinxos-gui-global.h"
+#include "sinxos/gui/controls/sinxos-buttonmatrix.h"
+#include "sinxos/gui/controls/sinxos-keyboard.h"
+#include "sinxos/gui/controls/sinxos-input.h"
 #include "sinxos/stdio.h"
 
 #ifdef CONFIG_USE_IME_PINYIN
 
-#define MY_CLASS    &ltd_ime_pinyin_class
-#define cand_len LTD_GLOBAL_DEFAULT()->ime_cand_len
+#define MY_CLASS    &sinxos_ime_pinyin_class
+#define cand_len SINXOS_GLOBAL_DEFAULT()->ime_cand_len
 
 
-static void ltd_ime_pinyin_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
-static void ltd_ime_pinyin_destructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
-static void ltd_ime_pinyin_style_change_event(ltd_event_t * e);
-static void ltd_ime_pinyin_kb_event(ltd_event_t * e);
-static void ltd_ime_pinyin_cand_panel_event(ltd_event_t * e);
+static void sinxos_ime_pinyin_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
+static void sinxos_ime_pinyin_destructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
+static void sinxos_ime_pinyin_style_change_event(sinxos_event_t * e);
+static void sinxos_ime_pinyin_kb_event(sinxos_event_t * e);
+static void sinxos_ime_pinyin_cand_panel_event(sinxos_event_t * e);
 
-static void init_pinyin_dict(ltd_obj_t * obj, const ltd_pinyin_dict_t * dict);
-static void pinyin_input_proc(ltd_obj_t * obj);
-static void pinyin_page_proc(ltd_obj_t * obj, uint16_t btn);
-static char * pinyin_search_matching(ltd_obj_t * obj, char * py_str, uint16_t * cand_num);
-static void pinyin_ime_clear_data(ltd_obj_t * obj);
+static void init_pinyin_dict(sinxos_obj_t * obj, const sinxos_pinyin_dict_t * dict);
+static void pinyin_input_proc(sinxos_obj_t * obj);
+static void pinyin_page_proc(sinxos_obj_t * obj, uint16_t btn);
+static char * pinyin_search_matching(sinxos_obj_t * obj, char * py_str, uint16_t * cand_num);
+static void pinyin_ime_clear_data(sinxos_obj_t * obj);
 
 #ifdef CONFIG_IME_PINYIN_USE_K9_MODE
-    static void pinyin_k9_init_data(ltd_obj_t * obj);
-    static void pinyin_k9_get_legal_py(ltd_obj_t * obj, char * k9_input, const char * py9_map[]);
-    static bool pinyin_k9_is_valid_py(ltd_obj_t * obj, char * py_str);
-    static void pinyin_k9_fill_cand(ltd_obj_t * obj);
-    static void pinyin_k9_cand_page_proc(ltd_obj_t * obj, uint16_t dir);
+    static void pinyin_k9_init_data(sinxos_obj_t * obj);
+    static void pinyin_k9_get_legal_py(sinxos_obj_t * obj, char * k9_input, const char * py9_map[]);
+    static bool pinyin_k9_is_valid_py(sinxos_obj_t * obj, char * py_str);
+    static void pinyin_k9_fill_cand(sinxos_obj_t * obj);
+    static void pinyin_k9_cand_page_proc(sinxos_obj_t * obj, uint16_t dir);
 #endif
 
 /**********************
  *  STATIC VARIABLES
  **********************/
 
-const ltd_obj_class_t ltd_ime_pinyin_class = {
-    .constructor_cb = ltd_ime_pinyin_constructor,
-    .destructor_cb  = ltd_ime_pinyin_destructor,
-    .width_def      = LTD_SIZE_CONTENT,
-    .height_def     = LTD_SIZE_CONTENT,
-    .group_def      = LTD_OBJ_CLASS_GROUP_DEF_TRUE,
-    .instance_size  = sizeof(ltd_ime_pinyin_t),
-    .base_class     = &ltd_obj_class,
+const sinxos_obj_class_t sinxos_ime_pinyin_class = {
+    .constructor_cb = sinxos_ime_pinyin_constructor,
+    .destructor_cb  = sinxos_ime_pinyin_destructor,
+    .width_def      = SINXOS_SIZE_CONTENT,
+    .height_def     = SINXOS_SIZE_CONTENT,
+    .group_def      = SINXOS_OBJ_CLASS_GROUP_DEF_TRUE,
+    .instance_size  = sizeof(sinxos_ime_pinyin_t),
+    .base_class     = &sinxos_obj_class,
     .name = "ime-pinyin",
 };
 
 #ifdef CONFIG_IME_PINYIN_USE_K9_MODE
-static const char * ltd_btnm_def_pinyin_k9_map[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM + 21] = {\
-                                                                                      ",\0", "123\0",  "abc \0", "def\0",  LTD_SYMBOL_BACKSPACE"\0", "\n\0",
-                                                                                      ".\0", "ghi\0", "jkl\0", "mno\0",  LTD_SYMBOL_KEYBOARD"\0", "\n\0",
-                                                                                      "?\0", "pqrs\0", "tuv\0", "wxyz\0",  LTD_SYMBOL_NEW_LINE"\0", "\n\0",
-                                                                                      LTD_SYMBOL_LEFT"\0", "\0"
+static const char * sinxos_btnm_def_pinyin_k9_map[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM + 21] = {\
+                                                                                      ",\0", "123\0",  "abc \0", "def\0",  SINXOS_SYMBOL_BACKSPACE"\0", "\n\0",
+                                                                                      ".\0", "ghi\0", "jkl\0", "mno\0",  SINXOS_SYMBOL_KEYBOARD"\0", "\n\0",
+                                                                                      "?\0", "pqrs\0", "tuv\0", "wxyz\0",  SINXOS_SYMBOL_NEW_LINE"\0", "\n\0",
+                                                                                      SINXOS_SYMBOL_LEFT"\0", "\0"
                                                                                      };
 
-static ltd_buttonmatrix_ctrl_t default_kb_ctrl_k9_map[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM + 17] = { 1 };
-static char   ltd_pinyin_k9_cand_str[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM + 2][LTD_IME_PINYIN_K9_MAX_INPUT] = {0};
+static sinxos_buttonmatrix_ctrl_t default_kb_ctrl_k9_map[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM + 17] = { 1 };
+static char   sinxos_pinyin_k9_cand_str[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM + 2][SINXOS_IME_PINYIN_K9_MAX_INPUT] = {0};
 #endif
 
-static char   ltd_pinyin_cand_str[CONFIG_IME_PINYIN_CAND_TEXT_NUM][4];
-static char * ltd_btnm_def_pinyin_sel_map[CONFIG_IME_PINYIN_CAND_TEXT_NUM + 3];
+static char   sinxos_pinyin_cand_str[CONFIG_IME_PINYIN_CAND_TEXT_NUM][4];
+static char * sinxos_btnm_def_pinyin_sel_map[CONFIG_IME_PINYIN_CAND_TEXT_NUM + 3];
 
 #if CONFIG_IME_PINYIN_USE_DEFAULT_DICT
-static const ltd_pinyin_dict_t ltd_ime_pinyin_def_dict[] = {
+static const sinxos_pinyin_dict_t sinxos_ime_pinyin_def_dict[] = {
     { "a", "啊" },
     { "ai", "愛" },
     { "an", "安暗案" },
@@ -419,11 +419,11 @@ static const ltd_pinyin_dict_t ltd_ime_pinyin_def_dict[] = {
 /**********************
  *   GLOBAL FUNCTIONS
  **********************/
-ltd_obj_t * ltd_ime_pinyin_create(ltd_obj_t * parent)
+sinxos_obj_t * sinxos_ime_pinyin_create(sinxos_obj_t * parent)
 {
-    LTD_LOG_INFO("begin");
-    ltd_obj_t * obj = ltd_obj_class_create_obj(MY_CLASS, parent);
-    ltd_obj_class_init_obj(obj);
+    SINXOS_LOG_INFO("begin");
+    sinxos_obj_t * obj = sinxos_obj_class_create_obj(MY_CLASS, parent);
+    sinxos_obj_class_init_obj(obj);
     return obj;
 }
 
@@ -431,44 +431,44 @@ ltd_obj_t * ltd_ime_pinyin_create(ltd_obj_t * parent)
  * Setter functions
  *====================*/
 
-void ltd_ime_pinyin_set_keyboard(ltd_obj_t * obj, ltd_obj_t * kb)
+void sinxos_ime_pinyin_set_keyboard(sinxos_obj_t * obj, sinxos_obj_t * kb)
 {
     if(kb) {
-        LTD_ASSERT_OBJ(kb, &ltd_keyboard_class);
+        SINXOS_ASSERT_OBJ(kb, &sinxos_keyboard_class);
     }
 
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
     pinyin_ime->kb = kb;
-    ltd_obj_set_parent(obj, ltd_obj_get_parent(kb));
-    ltd_obj_set_parent(pinyin_ime->cand_panel, ltd_obj_get_parent(kb));
-    ltd_obj_add_event_cb(pinyin_ime->kb, ltd_ime_pinyin_kb_event, GUI_EVENT_VALUE_CHANGED, obj);
-    ltd_obj_align_to(pinyin_ime->cand_panel, pinyin_ime->kb, LTD_ALIGN_OUT_TOP_MID, 0, 0);
+    sinxos_obj_set_parent(obj, sinxos_obj_get_parent(kb));
+    sinxos_obj_set_parent(pinyin_ime->cand_panel, sinxos_obj_get_parent(kb));
+    sinxos_obj_add_event_cb(pinyin_ime->kb, sinxos_ime_pinyin_kb_event, GUI_EVENT_VALUE_CHANGED, obj);
+    sinxos_obj_align_to(pinyin_ime->cand_panel, pinyin_ime->kb, SINXOS_ALIGN_OUT_TOP_MID, 0, 0);
 }
 
-void ltd_ime_pinyin_set_dict(ltd_obj_t * obj, ltd_pinyin_dict_t * dict)
+void sinxos_ime_pinyin_set_dict(sinxos_obj_t * obj, sinxos_pinyin_dict_t * dict)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
     init_pinyin_dict(obj, dict);
 }
 
-void ltd_ime_pinyin_set_mode(ltd_obj_t * obj, ltd_ime_pinyin_mode_t mode)
+void sinxos_ime_pinyin_set_mode(sinxos_obj_t * obj, sinxos_ime_pinyin_mode_t mode)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
-    LTD_ASSERT_OBJ(pinyin_ime->kb, &ltd_keyboard_class);
+    SINXOS_ASSERT_OBJ(pinyin_ime->kb, &sinxos_keyboard_class);
 
     pinyin_ime->mode = mode;
 
 #ifdef CONFIG_IME_PINYIN_USE_K9_MODE
-    if(pinyin_ime->mode == LTD_IME_PINYIN_MODE_K9) {
+    if(pinyin_ime->mode == SINXOS_IME_PINYIN_MODE_K9) {
         pinyin_k9_init_data(obj);
-        ltd_keyboard_set_map(pinyin_ime->kb, LTD_KEYBOARD_MODE_USER_1, (const char **)ltd_btnm_def_pinyin_k9_map,
+        sinxos_keyboard_set_map(pinyin_ime->kb, SINXOS_KEYBOARD_MODE_USER_1, (const char **)sinxos_btnm_def_pinyin_k9_map,
                             default_kb_ctrl_k9_map);
-        ltd_keyboard_set_mode(pinyin_ime->kb, LTD_KEYBOARD_MODE_USER_1);
+        sinxos_keyboard_set_mode(pinyin_ime->kb, SINXOS_KEYBOARD_MODE_USER_1);
     }
 #endif
 }
@@ -477,29 +477,29 @@ void ltd_ime_pinyin_set_mode(ltd_obj_t * obj, ltd_ime_pinyin_mode_t mode)
  * Getter functions
  *====================*/
 
-ltd_obj_t * ltd_ime_pinyin_get_kb(ltd_obj_t * obj)
+sinxos_obj_t * sinxos_ime_pinyin_get_kb(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
     return pinyin_ime->kb;
 }
 
-ltd_obj_t * ltd_ime_pinyin_get_cand_panel(ltd_obj_t * obj)
+sinxos_obj_t * sinxos_ime_pinyin_get_cand_panel(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
     return pinyin_ime->cand_panel;
 }
 
-const ltd_pinyin_dict_t * ltd_ime_pinyin_get_dict(ltd_obj_t * obj)
+const sinxos_pinyin_dict_t * sinxos_ime_pinyin_get_dict(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
     return pinyin_ime->dict;
 }
@@ -512,32 +512,32 @@ const ltd_pinyin_dict_t * ltd_ime_pinyin_get_dict(ltd_obj_t * obj)
  *   STATIC FUNCTIONS
  **********************/
 
-static void ltd_ime_pinyin_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void sinxos_ime_pinyin_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
-    LTD_TRACE_OBJ_CREATE("begin");
+    SINXOS_TRACE_OBJ_CREATE("begin");
 
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
     uint16_t py_str_i = 0;
     uint16_t btnm_i = 0;
     for(btnm_i = 0; btnm_i < (CONFIG_IME_PINYIN_CAND_TEXT_NUM + 3); btnm_i++) {
         if(btnm_i == 0) {
-            ltd_btnm_def_pinyin_sel_map[btnm_i] = "<";
+            sinxos_btnm_def_pinyin_sel_map[btnm_i] = "<";
         }
         else if(btnm_i == (CONFIG_IME_PINYIN_CAND_TEXT_NUM + 1)) {
-            ltd_btnm_def_pinyin_sel_map[btnm_i] = ">";
+            sinxos_btnm_def_pinyin_sel_map[btnm_i] = ">";
         }
         else if(btnm_i == (CONFIG_IME_PINYIN_CAND_TEXT_NUM + 2)) {
-            ltd_btnm_def_pinyin_sel_map[btnm_i] = "";
+            sinxos_btnm_def_pinyin_sel_map[btnm_i] = "";
         }
         else {
-            ltd_pinyin_cand_str[py_str_i][0] = ' ';
-            ltd_btnm_def_pinyin_sel_map[btnm_i] = ltd_pinyin_cand_str[py_str_i];
+            sinxos_pinyin_cand_str[py_str_i][0] = ' ';
+            sinxos_btnm_def_pinyin_sel_map[btnm_i] = sinxos_pinyin_cand_str[py_str_i];
             py_str_i++;
         }
     }
 
-    pinyin_ime->mode = LTD_IME_PINYIN_MODE_K26;
+    pinyin_ime->mode = SINXOS_IME_PINYIN_MODE_K26;
     pinyin_ime->py_page = 0;
     pinyin_ime->ta_count = 0;
     pinyin_ime->cand_num = 0;
@@ -545,91 +545,91 @@ static void ltd_ime_pinyin_constructor(const ltd_obj_class_t * class_p, ltd_obj_
     memset(pinyin_ime->py_num, 0, sizeof(pinyin_ime->py_num));
     memset(pinyin_ime->py_pos, 0, sizeof(pinyin_ime->py_pos));
 
-    ltd_obj_add_flag(obj, LTD_OBJ_FLAG_HIDDEN);
+    sinxos_obj_add_flag(obj, SINXOS_OBJ_FLAG_HIDDEN);
 
 #if CONFIG_IME_PINYIN_USE_DEFAULT_DICT
-    init_pinyin_dict(obj, ltd_ime_pinyin_def_dict);
+    init_pinyin_dict(obj, sinxos_ime_pinyin_def_dict);
 #endif
 
     /* Init pinyin_ime->cand_panel */
-    pinyin_ime->cand_panel = ltd_buttonmatrix_create(ltd_obj_get_parent(obj));
-    ltd_buttonmatrix_set_map(pinyin_ime->cand_panel, (const char **)ltd_btnm_def_pinyin_sel_map);
-    ltd_obj_set_size(pinyin_ime->cand_panel, LTD_PCT(100), LTD_PCT(5));
-    ltd_obj_add_flag(pinyin_ime->cand_panel, LTD_OBJ_FLAG_HIDDEN);
+    pinyin_ime->cand_panel = sinxos_buttonmatrix_create(sinxos_obj_get_parent(obj));
+    sinxos_buttonmatrix_set_map(pinyin_ime->cand_panel, (const char **)sinxos_btnm_def_pinyin_sel_map);
+    sinxos_obj_set_size(pinyin_ime->cand_panel, SINXOS_PCT(100), SINXOS_PCT(5));
+    sinxos_obj_add_flag(pinyin_ime->cand_panel, SINXOS_OBJ_FLAG_HIDDEN);
 
-    ltd_buttonmatrix_set_one_checked(pinyin_ime->cand_panel, true);
-    ltd_obj_remove_flag(pinyin_ime->cand_panel, LTD_OBJ_FLAG_CLICK_FOCUSABLE);
+    sinxos_buttonmatrix_set_one_checked(pinyin_ime->cand_panel, true);
+    sinxos_obj_remove_flag(pinyin_ime->cand_panel, SINXOS_OBJ_FLAG_CLICK_FOCUSABLE);
 
     /* Set cand_panel style*/
     // Default style
-    ltd_obj_set_style_bg_opa(pinyin_ime->cand_panel, LTD_OPA_0, 0);
-    ltd_obj_set_style_border_width(pinyin_ime->cand_panel, 0, 0);
-    ltd_obj_set_style_pad_all(pinyin_ime->cand_panel, 8, 0);
-    ltd_obj_set_style_pad_gap(pinyin_ime->cand_panel, 0, 0);
-    ltd_obj_set_style_radius(pinyin_ime->cand_panel, 0, 0);
-    ltd_obj_set_style_pad_gap(pinyin_ime->cand_panel, 0, 0);
-    ltd_obj_set_style_base_dir(pinyin_ime->cand_panel, LTD_BASE_DIR_LTR, 0);
+    sinxos_obj_set_style_bg_opa(pinyin_ime->cand_panel, SINXOS_OPA_0, 0);
+    sinxos_obj_set_style_border_width(pinyin_ime->cand_panel, 0, 0);
+    sinxos_obj_set_style_pad_all(pinyin_ime->cand_panel, 8, 0);
+    sinxos_obj_set_style_pad_gap(pinyin_ime->cand_panel, 0, 0);
+    sinxos_obj_set_style_radius(pinyin_ime->cand_panel, 0, 0);
+    sinxos_obj_set_style_pad_gap(pinyin_ime->cand_panel, 0, 0);
+    sinxos_obj_set_style_base_dir(pinyin_ime->cand_panel, SINXOS_BASE_DIR_LTR, 0);
 
-    // LTD_PART_ITEMS style
-    ltd_obj_set_style_radius(pinyin_ime->cand_panel, 12, LTD_PART_ITEMS);
-    ltd_obj_set_style_bg_color(pinyin_ime->cand_panel, ltd_color_white(), LTD_PART_ITEMS);
-    ltd_obj_set_style_bg_opa(pinyin_ime->cand_panel, LTD_OPA_0, LTD_PART_ITEMS);
-    ltd_obj_set_style_shadow_opa(pinyin_ime->cand_panel, LTD_OPA_0, LTD_PART_ITEMS);
+    // SINXOS_PART_ITEMS style
+    sinxos_obj_set_style_radius(pinyin_ime->cand_panel, 12, SINXOS_PART_ITEMS);
+    sinxos_obj_set_style_bg_color(pinyin_ime->cand_panel, sinxos_color_white(), SINXOS_PART_ITEMS);
+    sinxos_obj_set_style_bg_opa(pinyin_ime->cand_panel, SINXOS_OPA_0, SINXOS_PART_ITEMS);
+    sinxos_obj_set_style_shadow_opa(pinyin_ime->cand_panel, SINXOS_OPA_0, SINXOS_PART_ITEMS);
 
-    // LTD_PART_ITEMS | LTD_STATE_PRESSED style
-    ltd_obj_set_style_bg_opa(pinyin_ime->cand_panel, LTD_OPA_COVER, LTD_PART_ITEMS | LTD_STATE_PRESSED);
-    ltd_obj_set_style_bg_color(pinyin_ime->cand_panel, ltd_color_white(), LTD_PART_ITEMS | LTD_STATE_PRESSED);
+    // SINXOS_PART_ITEMS | SINXOS_STATE_PRESSED style
+    sinxos_obj_set_style_bg_opa(pinyin_ime->cand_panel, SINXOS_OPA_COVER, SINXOS_PART_ITEMS | SINXOS_STATE_PRESSED);
+    sinxos_obj_set_style_bg_color(pinyin_ime->cand_panel, sinxos_color_white(), SINXOS_PART_ITEMS | SINXOS_STATE_PRESSED);
 
     /* event handler */
-    ltd_obj_add_event_cb(pinyin_ime->cand_panel, ltd_ime_pinyin_cand_panel_event, GUI_EVENT_VALUE_CHANGED, obj);
-    ltd_obj_add_event_cb(obj, ltd_ime_pinyin_style_change_event, GUI_EVENT_STYLE_CHANGED, NULL);
+    sinxos_obj_add_event_cb(pinyin_ime->cand_panel, sinxos_ime_pinyin_cand_panel_event, GUI_EVENT_VALUE_CHANGED, obj);
+    sinxos_obj_add_event_cb(obj, sinxos_ime_pinyin_style_change_event, GUI_EVENT_STYLE_CHANGED, NULL);
 
 #ifdef CONFIG_IME_PINYIN_USE_K9_MODE
     pinyin_ime->k9_input_str_len = 0;
     pinyin_ime->k9_py_ll_pos = 0;
     pinyin_ime->k9_legal_py_count = 0;
-    memset(pinyin_ime->k9_input_str, 0, LTD_IME_PINYIN_K9_MAX_INPUT);
+    memset(pinyin_ime->k9_input_str, 0, SINXOS_IME_PINYIN_K9_MAX_INPUT);
 
     pinyin_k9_init_data(obj);
 
-    ltd_ll_init(&(pinyin_ime->k9_legal_py_ll), sizeof(ime_pinyin_k9_py_str_t));
+    sinxos_ll_init(&(pinyin_ime->k9_legal_py_ll), sizeof(ime_pinyin_k9_py_str_t));
 #endif
 }
 
-static void ltd_ime_pinyin_destructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void sinxos_ime_pinyin_destructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
-    if(ltd_obj_is_valid(pinyin_ime->kb))
-        ltd_obj_delete(pinyin_ime->kb);
+    if(sinxos_obj_is_valid(pinyin_ime->kb))
+        sinxos_obj_delete(pinyin_ime->kb);
 
-    if(ltd_obj_is_valid(pinyin_ime->cand_panel))
-        ltd_obj_delete(pinyin_ime->cand_panel);
+    if(sinxos_obj_is_valid(pinyin_ime->cand_panel))
+        sinxos_obj_delete(pinyin_ime->cand_panel);
 }
 
-static void ltd_ime_pinyin_kb_event(ltd_event_t * e)
+static void sinxos_ime_pinyin_kb_event(sinxos_event_t * e)
 {
-    ltd_gui_event_code_t code = ltd_event_get_code(e);
-    ltd_obj_t * kb = ltd_event_get_current_target(e);
-    ltd_obj_t * obj = ltd_event_get_user_data(e);
+    sinxos_gui_event_code_t code = sinxos_event_get_code(e);
+    sinxos_obj_t * kb = sinxos_event_get_current_target(e);
+    sinxos_obj_t * obj = sinxos_event_get_user_data(e);
 
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
 #ifdef CONFIG_IME_PINYIN_USE_K9_MODE
     static const char * k9_py_map[8] = {"abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz"};
 #endif
 
     if(code == GUI_EVENT_VALUE_CHANGED) {
-        uint16_t btn_id  = ltd_buttonmatrix_get_selected_button(kb);
-        if(btn_id == LTD_BUTTONMATRIX_BUTTON_NONE) return;
+        uint16_t btn_id  = sinxos_buttonmatrix_get_selected_button(kb);
+        if(btn_id == SINXOS_BUTTONMATRIX_BUTTON_NONE) return;
 
-        const char * txt = ltd_buttonmatrix_get_button_text(kb, ltd_buttonmatrix_get_selected_button(kb));
+        const char * txt = sinxos_buttonmatrix_get_button_text(kb, sinxos_buttonmatrix_get_selected_button(kb));
         if(txt == NULL) return;
 
-        ltd_obj_t * ta = ltd_keyboard_get_textarea(pinyin_ime->kb);
+        sinxos_obj_t * ta = sinxos_keyboard_get_textarea(pinyin_ime->kb);
 
 #ifdef CONFIG_IME_PINYIN_USE_K9_MODE
-        if(pinyin_ime->mode == LTD_IME_PINYIN_MODE_K9) {
+        if(pinyin_ime->mode == SINXOS_IME_PINYIN_MODE_K9) {
 
             uint16_t tmp_button_str_len = strlen(pinyin_ime->input_char);
             if((btn_id >= 16) && (tmp_button_str_len > 0) && (btn_id < (16 + CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM))) {
@@ -638,26 +638,26 @@ static void ltd_ime_pinyin_kb_event(ltd_event_t * e)
                 pinyin_input_proc(obj);
 
                 for(int index = 0; index < (pinyin_ime->ta_count + tmp_button_str_len); index++) {
-                    ltd_input_delete_char(ta);
+                    sinxos_input_delete_char(ta);
                 }
 
                 pinyin_ime->ta_count = tmp_button_str_len;
                 pinyin_ime->k9_input_str_len = tmp_button_str_len;
-                ltd_input_add_text(ta, pinyin_ime->input_char);
+                sinxos_input_add_text(ta, pinyin_ime->input_char);
 
                 return;
             }
         }
 #endif
 
-        if(strcmp(txt, "Enter") == 0 || strcmp(txt, LTD_SYMBOL_NEW_LINE) == 0) {
+        if(strcmp(txt, "Enter") == 0 || strcmp(txt, SINXOS_SYMBOL_NEW_LINE) == 0) {
             pinyin_ime_clear_data(obj);
-            ltd_obj_add_flag(pinyin_ime->cand_panel, LTD_OBJ_FLAG_HIDDEN);
+            sinxos_obj_add_flag(pinyin_ime->cand_panel, SINXOS_OBJ_FLAG_HIDDEN);
         }
-        else if(strcmp(txt, LTD_SYMBOL_BACKSPACE) == 0) {
+        else if(strcmp(txt, SINXOS_SYMBOL_BACKSPACE) == 0) {
             // del input char
             if(pinyin_ime->ta_count > 0) {
-                if(pinyin_ime->mode == LTD_IME_PINYIN_MODE_K26)
+                if(pinyin_ime->mode == SINXOS_IME_PINYIN_MODE_K26)
                     pinyin_ime->input_char[pinyin_ime->ta_count - 1] = '\0';
 #ifdef CONFIG_IME_PINYIN_USE_K9_MODE
                 else
@@ -667,13 +667,13 @@ static void ltd_ime_pinyin_kb_event(ltd_event_t * e)
                 pinyin_ime->ta_count--;
                 if(pinyin_ime->ta_count <= 0) {
                     pinyin_ime_clear_data(obj);
-                    ltd_obj_add_flag(pinyin_ime->cand_panel, LTD_OBJ_FLAG_HIDDEN);
+                    sinxos_obj_add_flag(pinyin_ime->cand_panel, SINXOS_OBJ_FLAG_HIDDEN);
                 }
-                else if(pinyin_ime->mode == LTD_IME_PINYIN_MODE_K26) {
+                else if(pinyin_ime->mode == SINXOS_IME_PINYIN_MODE_K26) {
                     pinyin_input_proc(obj);
                 }
 #ifdef CONFIG_IME_PINYIN_USE_K9_MODE
-                else if(pinyin_ime->mode == LTD_IME_PINYIN_MODE_K9) {
+                else if(pinyin_ime->mode == SINXOS_IME_PINYIN_MODE_K9) {
                     pinyin_ime->k9_input_str_len = strlen(pinyin_ime->input_char) - 1;
                     pinyin_k9_get_legal_py(obj, pinyin_ime->k9_input_str, k9_py_map);
                     pinyin_k9_fill_cand(obj);
@@ -684,40 +684,40 @@ static void ltd_ime_pinyin_kb_event(ltd_event_t * e)
             }
         }
         else if((strcmp(txt, "ABC") == 0) || (strcmp(txt, "abc") == 0) || (strcmp(txt, "1#") == 0) ||
-                (strcmp(txt, LTD_SYMBOL_OK) == 0)) {
+                (strcmp(txt, SINXOS_SYMBOL_OK) == 0)) {
             pinyin_ime_clear_data(obj);
             return;
         }
         else if(strcmp(txt, "123") == 0) {
             for(uint16_t i = 0; i < strlen(txt); i++)
-                ltd_input_delete_char(ta);
+                sinxos_input_delete_char(ta);
 
             pinyin_ime_clear_data(obj);
-            ltd_input_set_cursor_pos(ta, LTD_INPUT_CURSOR_LAST);
-            ltd_ime_pinyin_set_mode(obj, LTD_IME_PINYIN_MODE_K9_NUMBER);
-            ltd_keyboard_set_mode(kb, LTD_KEYBOARD_MODE_NUMBER);
-            ltd_obj_add_flag(pinyin_ime->cand_panel, LTD_OBJ_FLAG_HIDDEN);
+            sinxos_input_set_cursor_pos(ta, SINXOS_INPUT_CURSOR_LAST);
+            sinxos_ime_pinyin_set_mode(obj, SINXOS_IME_PINYIN_MODE_K9_NUMBER);
+            sinxos_keyboard_set_mode(kb, SINXOS_KEYBOARD_MODE_NUMBER);
+            sinxos_obj_add_flag(pinyin_ime->cand_panel, SINXOS_OBJ_FLAG_HIDDEN);
         }
-        else if(strcmp(txt, LTD_SYMBOL_KEYBOARD) == 0) {
-            if(pinyin_ime->mode == LTD_IME_PINYIN_MODE_K26) {
-                ltd_ime_pinyin_set_mode(obj, LTD_IME_PINYIN_MODE_K9);
+        else if(strcmp(txt, SINXOS_SYMBOL_KEYBOARD) == 0) {
+            if(pinyin_ime->mode == SINXOS_IME_PINYIN_MODE_K26) {
+                sinxos_ime_pinyin_set_mode(obj, SINXOS_IME_PINYIN_MODE_K9);
             }
-            else if(pinyin_ime->mode == LTD_IME_PINYIN_MODE_K9) {
-                ltd_ime_pinyin_set_mode(obj, LTD_IME_PINYIN_MODE_K26);
-                ltd_keyboard_set_mode(pinyin_ime->kb, LTD_KEYBOARD_MODE_TEXT_LOWER);
+            else if(pinyin_ime->mode == SINXOS_IME_PINYIN_MODE_K9) {
+                sinxos_ime_pinyin_set_mode(obj, SINXOS_IME_PINYIN_MODE_K26);
+                sinxos_keyboard_set_mode(pinyin_ime->kb, SINXOS_KEYBOARD_MODE_TEXT_LOWER);
             }
-            else if(pinyin_ime->mode == LTD_IME_PINYIN_MODE_K9_NUMBER) {
-                ltd_ime_pinyin_set_mode(obj, LTD_IME_PINYIN_MODE_K9);
+            else if(pinyin_ime->mode == SINXOS_IME_PINYIN_MODE_K9_NUMBER) {
+                sinxos_ime_pinyin_set_mode(obj, SINXOS_IME_PINYIN_MODE_K9);
             }
             pinyin_ime_clear_data(obj);
         }
-        else if((pinyin_ime->mode == LTD_IME_PINYIN_MODE_K26) && ((txt[0] >= 'a' && txt[0] <= 'z') || (txt[0] >= 'A' && txt[0] <= 'Z'))) {
+        else if((pinyin_ime->mode == SINXOS_IME_PINYIN_MODE_K26) && ((txt[0] >= 'a' && txt[0] <= 'z') || (txt[0] >= 'A' && txt[0] <= 'Z'))) {
             strcat(pinyin_ime->input_char, txt);
             pinyin_input_proc(obj);
             pinyin_ime->ta_count++;
         }
 #ifdef CONFIG_IME_PINYIN_USE_K9_MODE
-        else if((pinyin_ime->mode == LTD_IME_PINYIN_MODE_K9) && (txt[0] >= 'a' && txt[0] <= 'z')) {
+        else if((pinyin_ime->mode == SINXOS_IME_PINYIN_MODE_K9) && (txt[0] >= 'a' && txt[0] <= 'z')) {
             for(uint16_t i = 0; i < 8; i++) {
                 if((strcmp(txt, k9_py_map[i]) == 0) || (strcmp(txt, "abc ") == 0)) {
                     if(strcmp(txt, "abc ") == 0)    pinyin_ime->k9_input_str_len += strlen(k9_py_map[i]) + 1;
@@ -732,30 +732,30 @@ static void ltd_ime_pinyin_kb_event(ltd_event_t * e)
             pinyin_k9_fill_cand(obj);
             pinyin_input_proc(obj);
         }
-        else if(strcmp(txt, LTD_SYMBOL_LEFT) == 0) {
+        else if(strcmp(txt, SINXOS_SYMBOL_LEFT) == 0) {
             pinyin_k9_cand_page_proc(obj, 0);
         }
-        else if(strcmp(txt, LTD_SYMBOL_RIGHT) == 0) {
+        else if(strcmp(txt, SINXOS_SYMBOL_RIGHT) == 0) {
             pinyin_k9_cand_page_proc(obj, 1);
         }
 #endif
     }
 }
 
-static void ltd_ime_pinyin_cand_panel_event(ltd_event_t * e)
+static void sinxos_ime_pinyin_cand_panel_event(sinxos_event_t * e)
 {
-    ltd_gui_event_code_t code = ltd_event_get_code(e);
-    ltd_obj_t * cand_panel = ltd_event_get_current_target(e);
-    ltd_obj_t * obj = (ltd_obj_t *)ltd_event_get_user_data(e);
+    sinxos_gui_event_code_t code = sinxos_event_get_code(e);
+    sinxos_obj_t * cand_panel = sinxos_event_get_current_target(e);
+    sinxos_obj_t * obj = (sinxos_obj_t *)sinxos_event_get_user_data(e);
 
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
     if(code == GUI_EVENT_VALUE_CHANGED) {
-        ltd_obj_t * ta = ltd_keyboard_get_textarea(pinyin_ime->kb);
+        sinxos_obj_t * ta = sinxos_keyboard_get_textarea(pinyin_ime->kb);
         if(ta == NULL) return;
 
-        uint32_t id = ltd_buttonmatrix_get_selected_button(cand_panel);
-        if(id == LTD_BUTTONMATRIX_BUTTON_NONE) {
+        uint32_t id = sinxos_buttonmatrix_get_selected_button(cand_panel);
+        if(id == SINXOS_BUTTONMATRIX_BUTTON_NONE) {
             return;
         }
         else if(id == 0) {
@@ -767,20 +767,20 @@ static void ltd_ime_pinyin_cand_panel_event(ltd_event_t * e)
             return;
         }
 
-        const char * txt = ltd_buttonmatrix_get_button_text(cand_panel, id);
+        const char * txt = sinxos_buttonmatrix_get_button_text(cand_panel, id);
         uint16_t index = 0;
         for(index = 0; index < pinyin_ime->ta_count; index++)
-            ltd_input_delete_char(ta);
+            sinxos_input_delete_char(ta);
 
-        ltd_input_add_text(ta, txt);
+        sinxos_input_add_text(ta, txt);
 
         pinyin_ime_clear_data(obj);
     }
 }
 
-static void pinyin_input_proc(ltd_obj_t * obj)
+static void pinyin_input_proc(sinxos_obj_t * obj)
 {
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
     pinyin_ime->cand_str = pinyin_search_matching(obj, pinyin_ime->input_char, &pinyin_ime->cand_num);
     if(pinyin_ime->cand_str == NULL) {
@@ -790,23 +790,23 @@ static void pinyin_input_proc(ltd_obj_t * obj)
     pinyin_ime->py_page = 0;
 
     for(uint8_t i = 0; i < CONFIG_IME_PINYIN_CAND_TEXT_NUM; i++) {
-        memset(ltd_pinyin_cand_str[i], 0x00, sizeof(ltd_pinyin_cand_str[i]));
-        ltd_pinyin_cand_str[i][0] = ' ';
+        memset(sinxos_pinyin_cand_str[i], 0x00, sizeof(sinxos_pinyin_cand_str[i]));
+        sinxos_pinyin_cand_str[i][0] = ' ';
     }
 
     // fill buf
     for(uint8_t i = 0; (i < pinyin_ime->cand_num && i < CONFIG_IME_PINYIN_CAND_TEXT_NUM); i++) {
         for(uint8_t j = 0; j < 3; j++) {
-            ltd_pinyin_cand_str[i][j] = pinyin_ime->cand_str[i * 3 + j];
+            sinxos_pinyin_cand_str[i][j] = pinyin_ime->cand_str[i * 3 + j];
         }
     }
 
-    ltd_obj_remove_flag(pinyin_ime->cand_panel, LTD_OBJ_FLAG_HIDDEN);
+    sinxos_obj_remove_flag(pinyin_ime->cand_panel, SINXOS_OBJ_FLAG_HIDDEN);
 }
 
-static void pinyin_page_proc(ltd_obj_t * obj, uint16_t dir)
+static void pinyin_page_proc(sinxos_obj_t * obj, uint16_t dir)
 {
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
     uint16_t page_num = pinyin_ime->cand_num / CONFIG_IME_PINYIN_CAND_TEXT_NUM;
     uint16_t remainder = pinyin_ime->cand_num % CONFIG_IME_PINYIN_CAND_TEXT_NUM;
 
@@ -828,8 +828,8 @@ static void pinyin_page_proc(ltd_obj_t * obj, uint16_t dir)
     }
 
     for(uint8_t i = 0; i < CONFIG_IME_PINYIN_CAND_TEXT_NUM; i++) {
-        memset(ltd_pinyin_cand_str[i], 0x00, sizeof(ltd_pinyin_cand_str[i]));
-        ltd_pinyin_cand_str[i][0] = ' ';
+        memset(sinxos_pinyin_cand_str[i], 0x00, sizeof(sinxos_pinyin_cand_str[i]));
+        sinxos_pinyin_cand_str[i][0] = ' ';
     }
 
     // fill buf
@@ -840,27 +840,27 @@ static void pinyin_page_proc(ltd_obj_t * obj, uint16_t dir)
                 break;
         }
         for(uint8_t j = 0; j < 3; j++) {
-            ltd_pinyin_cand_str[i][j] = pinyin_ime->cand_str[offset + (i * 3) + j];
+            sinxos_pinyin_cand_str[i][j] = pinyin_ime->cand_str[offset + (i * 3) + j];
         }
     }
 }
 
-static void ltd_ime_pinyin_style_change_event(ltd_event_t * e)
+static void sinxos_ime_pinyin_style_change_event(sinxos_event_t * e)
 {
-    ltd_gui_event_code_t code = ltd_event_get_code(e);
-    ltd_obj_t * obj = ltd_event_get_current_target(e);
+    sinxos_gui_event_code_t code = sinxos_event_get_code(e);
+    sinxos_obj_t * obj = sinxos_event_get_current_target(e);
 
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
     if(code == GUI_EVENT_STYLE_CHANGED) {
-        const ltd_font_t * font = ltd_obj_get_style_text_font(obj, LTD_PART_MAIN);
-        ltd_obj_set_style_text_font(pinyin_ime->cand_panel, font, 0);
+        const sinxos_font_t * font = sinxos_obj_get_style_text_font(obj, SINXOS_PART_MAIN);
+        sinxos_obj_set_style_text_font(pinyin_ime->cand_panel, font, 0);
     }
 }
 
-static void init_pinyin_dict(ltd_obj_t * obj, const ltd_pinyin_dict_t * dict)
+static void init_pinyin_dict(sinxos_obj_t * obj, const sinxos_pinyin_dict_t * dict)
 {
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
     char headletter = 'a';
     uint16_t offset_sum = 0;
@@ -892,11 +892,11 @@ static void init_pinyin_dict(ltd_obj_t * obj, const ltd_pinyin_dict_t * dict)
     }
 }
 
-static char * pinyin_search_matching(ltd_obj_t * obj, char * py_str, uint16_t * cand_num)
+static char * pinyin_search_matching(sinxos_obj_t * obj, char * py_str, uint16_t * cand_num)
 {
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
-    const ltd_pinyin_dict_t * cpHZ;
+    const sinxos_pinyin_dict_t * cpHZ;
     uint8_t index, len = 0, offset;
     volatile uint8_t count = 0;
 
@@ -930,79 +930,79 @@ static char * pinyin_search_matching(ltd_obj_t * obj, char * py_str, uint16_t * 
     return NULL;
 }
 
-static void pinyin_ime_clear_data(ltd_obj_t * obj)
+static void pinyin_ime_clear_data(sinxos_obj_t * obj)
 {
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
 #ifdef CONFIG_IME_PINYIN_USE_K9_MODE
-    if(pinyin_ime->mode == LTD_IME_PINYIN_MODE_K9) {
+    if(pinyin_ime->mode == SINXOS_IME_PINYIN_MODE_K9) {
         pinyin_ime->k9_input_str_len = 0;
         pinyin_ime->k9_py_ll_pos = 0;
         pinyin_ime->k9_legal_py_count = 0;
-        memset(pinyin_ime->k9_input_str, 0, LTD_IME_PINYIN_K9_MAX_INPUT);
-        memset(ltd_pinyin_k9_cand_str, 0, sizeof(ltd_pinyin_k9_cand_str));
+        memset(pinyin_ime->k9_input_str, 0, SINXOS_IME_PINYIN_K9_MAX_INPUT);
+        memset(sinxos_pinyin_k9_cand_str, 0, sizeof(sinxos_pinyin_k9_cand_str));
         for(uint8_t i = 0; i < CONFIG_IME_PINYIN_CAND_TEXT_NUM; i++) {
-            strcpy(ltd_pinyin_k9_cand_str[i], " ");
+            strcpy(sinxos_pinyin_k9_cand_str[i], " ");
         }
-        strcpy(ltd_pinyin_k9_cand_str[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM], LTD_SYMBOL_RIGHT"\0");
-        strcpy(ltd_pinyin_k9_cand_str[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM + 1], "\0");
-        ltd_buttonmatrix_set_map(pinyin_ime->kb, (const char **)ltd_btnm_def_pinyin_k9_map);
+        strcpy(sinxos_pinyin_k9_cand_str[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM], SINXOS_SYMBOL_RIGHT"\0");
+        strcpy(sinxos_pinyin_k9_cand_str[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM + 1], "\0");
+        sinxos_buttonmatrix_set_map(pinyin_ime->kb, (const char **)sinxos_btnm_def_pinyin_k9_map);
     }
 #endif
 
     pinyin_ime->ta_count = 0;
     for(uint8_t i = 0; i < CONFIG_IME_PINYIN_CAND_TEXT_NUM; i++) {
-        memset(ltd_pinyin_cand_str[i], 0x00, sizeof(ltd_pinyin_cand_str[i]));
-        ltd_pinyin_cand_str[i][0] = ' ';
+        memset(sinxos_pinyin_cand_str[i], 0x00, sizeof(sinxos_pinyin_cand_str[i]));
+        sinxos_pinyin_cand_str[i][0] = ' ';
     }
     memset(pinyin_ime->input_char, 0, sizeof(pinyin_ime->input_char));
 
-    ltd_obj_add_flag(pinyin_ime->cand_panel, LTD_OBJ_FLAG_HIDDEN);
+    sinxos_obj_add_flag(pinyin_ime->cand_panel, SINXOS_OBJ_FLAG_HIDDEN);
 }
 
 #ifdef CONFIG_IME_PINYIN_USE_K9_MODE
-static void pinyin_k9_init_data(ltd_obj_t * obj)
+static void pinyin_k9_init_data(sinxos_obj_t * obj)
 {
     uint16_t py_str_i = 0;
     uint16_t btnm_i = 0;
     for(btnm_i = 19; btnm_i < (CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM + 21); btnm_i++) {
         if(py_str_i == CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM) {
-            strcpy(ltd_pinyin_k9_cand_str[py_str_i], LTD_SYMBOL_RIGHT"\0");
+            strcpy(sinxos_pinyin_k9_cand_str[py_str_i], SINXOS_SYMBOL_RIGHT"\0");
         }
         else if(py_str_i == CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM + 1) {
-            strcpy(ltd_pinyin_k9_cand_str[py_str_i], "\0");
+            strcpy(sinxos_pinyin_k9_cand_str[py_str_i], "\0");
         }
         else {
-            strcpy(ltd_pinyin_k9_cand_str[py_str_i], " \0");
+            strcpy(sinxos_pinyin_k9_cand_str[py_str_i], " \0");
         }
 
-        ltd_btnm_def_pinyin_k9_map[btnm_i] = ltd_pinyin_k9_cand_str[py_str_i];
+        sinxos_btnm_def_pinyin_k9_map[btnm_i] = sinxos_pinyin_k9_cand_str[py_str_i];
         py_str_i++;
     }
 
-    default_kb_ctrl_k9_map[0]  = LTD_BUTTONMATRIX_CTRL_CHECKED | 1;
-    default_kb_ctrl_k9_map[1]  = LTD_BUTTONMATRIX_CTRL_NO_REPEAT | LTD_BUTTONMATRIX_CTRL_CLICK_TRIG | 1;
-    default_kb_ctrl_k9_map[4]  = LTD_BUTTONMATRIX_CTRL_CHECKED | 1;
-    default_kb_ctrl_k9_map[5]  = LTD_BUTTONMATRIX_CTRL_CHECKED | 1;
-    default_kb_ctrl_k9_map[9]  = LTD_KEYBOARD_CTRL_BUTTON_FLAGS | 1;
-    default_kb_ctrl_k9_map[10] = LTD_BUTTONMATRIX_CTRL_CHECKED | 1;
-    default_kb_ctrl_k9_map[14] = LTD_BUTTONMATRIX_CTRL_CHECKED | 1;
-    default_kb_ctrl_k9_map[15] = LTD_BUTTONMATRIX_CTRL_CHECKED | 1;
-    default_kb_ctrl_k9_map[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM + 16] = LTD_BUTTONMATRIX_CTRL_CHECKED | 1;
+    default_kb_ctrl_k9_map[0]  = SINXOS_BUTTONMATRIX_CTRL_CHECKED | 1;
+    default_kb_ctrl_k9_map[1]  = SINXOS_BUTTONMATRIX_CTRL_NO_REPEAT | SINXOS_BUTTONMATRIX_CTRL_CLICK_TRIG | 1;
+    default_kb_ctrl_k9_map[4]  = SINXOS_BUTTONMATRIX_CTRL_CHECKED | 1;
+    default_kb_ctrl_k9_map[5]  = SINXOS_BUTTONMATRIX_CTRL_CHECKED | 1;
+    default_kb_ctrl_k9_map[9]  = SINXOS_KEYBOARD_CTRL_BUTTON_FLAGS | 1;
+    default_kb_ctrl_k9_map[10] = SINXOS_BUTTONMATRIX_CTRL_CHECKED | 1;
+    default_kb_ctrl_k9_map[14] = SINXOS_BUTTONMATRIX_CTRL_CHECKED | 1;
+    default_kb_ctrl_k9_map[15] = SINXOS_BUTTONMATRIX_CTRL_CHECKED | 1;
+    default_kb_ctrl_k9_map[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM + 16] = SINXOS_BUTTONMATRIX_CTRL_CHECKED | 1;
 }
 
-static void pinyin_k9_get_legal_py(ltd_obj_t * obj, char * k9_input, const char * py9_map[])
+static void pinyin_k9_get_legal_py(sinxos_obj_t * obj, char * k9_input, const char * py9_map[])
 {
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
     uint16_t len = strlen(k9_input);
 
-    if((len == 0) || (len >= LTD_IME_PINYIN_K9_MAX_INPUT)) {
+    if((len == 0) || (len >= SINXOS_IME_PINYIN_K9_MAX_INPUT)) {
         return;
     }
 
-    char py_comp[LTD_IME_PINYIN_K9_MAX_INPUT] = {0};
-    int mark[LTD_IME_PINYIN_K9_MAX_INPUT] = {0};
+    char py_comp[SINXOS_IME_PINYIN_K9_MAX_INPUT] = {0};
+    int mark[SINXOS_IME_PINYIN_K9_MAX_INPUT] = {0};
     int index = 0;
     int flag = 0;
     uint16_t count = 0;
@@ -1010,19 +1010,19 @@ static void pinyin_k9_get_legal_py(ltd_obj_t * obj, char * k9_input, const char 
     uint32_t ll_len = 0;
     ime_pinyin_k9_py_str_t * ll_index = NULL;
 
-    ll_len = ltd_ll_get_len(&pinyin_ime->k9_legal_py_ll);
-    ll_index = ltd_ll_get_head(&pinyin_ime->k9_legal_py_ll);
+    ll_len = sinxos_ll_get_len(&pinyin_ime->k9_legal_py_ll);
+    ll_index = sinxos_ll_get_head(&pinyin_ime->k9_legal_py_ll);
 
     while(index != -1) {
         if(index == len) {
             if(pinyin_k9_is_valid_py(obj, py_comp)) {
                 if((count >= ll_len) || (ll_len == 0)) {
-                    ll_index = ltd_ll_ins_tail(&pinyin_ime->k9_legal_py_ll);
+                    ll_index = sinxos_ll_ins_tail(&pinyin_ime->k9_legal_py_ll);
                     strcpy(ll_index->py_str, py_comp);
                 }
                 else if((count < ll_len)) {
                     strcpy(ll_index->py_str, py_comp);
-                    ll_index = ltd_ll_get_next(&pinyin_ime->k9_legal_py_ll, ll_index);
+                    ll_index = sinxos_ll_get_next(&pinyin_ime->k9_legal_py_ll, ll_index);
                 }
                 count++;
             }
@@ -1049,11 +1049,11 @@ static void pinyin_k9_get_legal_py(ltd_obj_t * obj, char * k9_input, const char 
 }
 
 /*true: visible; false: not visible*/
-static bool pinyin_k9_is_valid_py(ltd_obj_t * obj, char * py_str)
+static bool pinyin_k9_is_valid_py(sinxos_obj_t * obj, char * py_str)
 {
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
-    const ltd_pinyin_dict_t * cpHZ = NULL;
+    const sinxos_pinyin_dict_t * cpHZ = NULL;
     uint8_t index = 0, len = 0, offset = 0;
     volatile uint8_t count = 0;
 
@@ -1084,27 +1084,27 @@ static bool pinyin_k9_is_valid_py(ltd_obj_t * obj, char * py_str)
     return false;
 }
 
-static void pinyin_k9_fill_cand(ltd_obj_t * obj)
+static void pinyin_k9_fill_cand(sinxos_obj_t * obj)
 {
     uint16_t index = 0, tmp_len = 0;
     ime_pinyin_k9_py_str_t * ll_index = NULL;
 
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
     tmp_len = pinyin_ime->k9_legal_py_count;
 
     if(tmp_len != cand_len) {
-        memset(ltd_pinyin_k9_cand_str, 0, sizeof(ltd_pinyin_k9_cand_str));
-        strcpy(ltd_pinyin_k9_cand_str[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM], LTD_SYMBOL_RIGHT"\0");
-        strcpy(ltd_pinyin_k9_cand_str[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM + 1], "\0");
+        memset(sinxos_pinyin_k9_cand_str, 0, sizeof(sinxos_pinyin_k9_cand_str));
+        strcpy(sinxos_pinyin_k9_cand_str[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM], SINXOS_SYMBOL_RIGHT"\0");
+        strcpy(sinxos_pinyin_k9_cand_str[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM + 1], "\0");
         cand_len = tmp_len;
     }
 
-    ll_index = ltd_ll_get_head(&pinyin_ime->k9_legal_py_ll);
+    ll_index = sinxos_ll_get_head(&pinyin_ime->k9_legal_py_ll);
     strcpy(pinyin_ime->input_char, ll_index->py_str);
 
     for(uint8_t i = 0; i < CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM; i++) {
-        strcpy(ltd_pinyin_k9_cand_str[i], " ");
+        strcpy(sinxos_pinyin_k9_cand_str[i], " ");
     }
 
     while(ll_index) {
@@ -1112,51 +1112,51 @@ static void pinyin_k9_fill_cand(ltd_obj_t * obj)
             break;
 
         if(index < pinyin_ime->k9_legal_py_count) {
-            strcpy(ltd_pinyin_k9_cand_str[index], ll_index->py_str);
+            strcpy(sinxos_pinyin_k9_cand_str[index], ll_index->py_str);
         }
 
-        ll_index = ltd_ll_get_next(&pinyin_ime->k9_legal_py_ll, ll_index); /*Find the next list*/
+        ll_index = sinxos_ll_get_next(&pinyin_ime->k9_legal_py_ll, ll_index); /*Find the next list*/
         index++;
     }
     pinyin_ime->k9_py_ll_pos = index;
 
-    ltd_obj_t * ta = ltd_keyboard_get_textarea(pinyin_ime->kb);
+    sinxos_obj_t * ta = sinxos_keyboard_get_textarea(pinyin_ime->kb);
     for(index = 0; index < pinyin_ime->k9_input_str_len; index++) {
-        ltd_input_delete_char(ta);
+        sinxos_input_delete_char(ta);
     }
     pinyin_ime->k9_input_str_len = strlen(pinyin_ime->input_char);
-    ltd_input_add_text(ta, pinyin_ime->input_char);
+    sinxos_input_add_text(ta, pinyin_ime->input_char);
 }
 
-static void pinyin_k9_cand_page_proc(ltd_obj_t * obj, uint16_t dir)
+static void pinyin_k9_cand_page_proc(sinxos_obj_t * obj, uint16_t dir)
 {
-    ltd_ime_pinyin_t * pinyin_ime = (ltd_ime_pinyin_t *)obj;
+    sinxos_ime_pinyin_t * pinyin_ime = (sinxos_ime_pinyin_t *)obj;
 
-    ltd_obj_t * ta = ltd_keyboard_get_textarea(pinyin_ime->kb);
-    uint16_t ll_len =  ltd_ll_get_len(&pinyin_ime->k9_legal_py_ll);
+    sinxos_obj_t * ta = sinxos_keyboard_get_textarea(pinyin_ime->kb);
+    uint16_t ll_len =  sinxos_ll_get_len(&pinyin_ime->k9_legal_py_ll);
 
     if((ll_len > CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM) && (pinyin_ime->k9_legal_py_count > CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM)) {
         ime_pinyin_k9_py_str_t * ll_index = NULL;
         int count = 0;
 
-        ll_index = ltd_ll_get_head(&pinyin_ime->k9_legal_py_ll);
+        ll_index = sinxos_ll_get_head(&pinyin_ime->k9_legal_py_ll);
         while(ll_index) {
             if(count >= pinyin_ime->k9_py_ll_pos)   break;
 
-            ll_index = ltd_ll_get_next(&pinyin_ime->k9_legal_py_ll, ll_index); /*Find the next list*/
+            ll_index = sinxos_ll_get_next(&pinyin_ime->k9_legal_py_ll, ll_index); /*Find the next list*/
             count++;
         }
 
         if((NULL == ll_index) && (dir == 1))   return;
 
-        memset(ltd_pinyin_k9_cand_str, 0, sizeof(ltd_pinyin_k9_cand_str));
-        strcpy(ltd_pinyin_k9_cand_str[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM], LTD_SYMBOL_RIGHT"\0");
-        strcpy(ltd_pinyin_k9_cand_str[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM + 1], "\0");
+        memset(sinxos_pinyin_k9_cand_str, 0, sizeof(sinxos_pinyin_k9_cand_str));
+        strcpy(sinxos_pinyin_k9_cand_str[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM], SINXOS_SYMBOL_RIGHT"\0");
+        strcpy(sinxos_pinyin_k9_cand_str[CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM + 1], "\0");
 
         // next page
         if(dir == 1) {
             for(uint8_t i = 0; i < CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM; i++) {
-                strcpy(ltd_pinyin_k9_cand_str[i], " ");
+                strcpy(sinxos_pinyin_k9_cand_str[i], " ");
             }
 
             count = 0;
@@ -1164,8 +1164,8 @@ static void pinyin_k9_cand_page_proc(ltd_obj_t * obj, uint16_t dir)
                 if(count >= (CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM - 1))
                     break;
 
-                strcpy(ltd_pinyin_k9_cand_str[count], ll_index->py_str);
-                ll_index = ltd_ll_get_next(&pinyin_ime->k9_legal_py_ll, ll_index); /*Find the next list*/
+                strcpy(sinxos_pinyin_k9_cand_str[count], ll_index->py_str);
+                ll_index = sinxos_ll_get_next(&pinyin_ime->k9_legal_py_ll, ll_index); /*Find the next list*/
                 count++;
             }
             pinyin_ime->k9_py_ll_pos += count - 1;
@@ -1174,15 +1174,15 @@ static void pinyin_k9_cand_page_proc(ltd_obj_t * obj, uint16_t dir)
         // previous page
         else {
             for(uint8_t i = 0; i < CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM; i++) {
-                strcpy(ltd_pinyin_k9_cand_str[i], " ");
+                strcpy(sinxos_pinyin_k9_cand_str[i], " ");
             }
             count = CONFIG_IME_PINYIN_K9_CAND_TEXT_NUM - 1;
-            ll_index = ltd_ll_get_prev(&pinyin_ime->k9_legal_py_ll, ll_index);
+            ll_index = sinxos_ll_get_prev(&pinyin_ime->k9_legal_py_ll, ll_index);
             while(ll_index) {
                 if(count < 0)  break;
 
-                strcpy(ltd_pinyin_k9_cand_str[count], ll_index->py_str);
-                ll_index = ltd_ll_get_prev(&pinyin_ime->k9_legal_py_ll, ll_index); /*Find the previous list*/
+                strcpy(sinxos_pinyin_k9_cand_str[count], ll_index->py_str);
+                ll_index = sinxos_ll_get_prev(&pinyin_ime->k9_legal_py_ll, ll_index); /*Find the previous list*/
                 count--;
             }
 
@@ -1190,7 +1190,7 @@ static void pinyin_k9_cand_page_proc(ltd_obj_t * obj, uint16_t dir)
                 pinyin_ime->k9_py_ll_pos -= 1;
         }
 
-        ltd_input_set_cursor_pos(ta, LTD_INPUT_CURSOR_LAST);
+        sinxos_input_set_cursor_pos(ta, SINXOS_INPUT_CURSOR_LAST);
     }
 }
 

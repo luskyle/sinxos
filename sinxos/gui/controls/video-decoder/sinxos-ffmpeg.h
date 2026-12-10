@@ -28,9 +28,9 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
-#include "sinxos/gui/controls/ltd-image.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
+#include "sinxos/gui/controls/sinxos-image.h"
 
 
 #ifdef CONFIG_USE_FFMPEG
@@ -38,23 +38,23 @@ extern "C" {
 
 struct ffmpeg_context_s;
 
-extern const ltd_obj_class_t ltd_ffmpeg_player_class;
+extern const sinxos_obj_class_t sinxos_ffmpeg_player_class;
 
 typedef struct {
-    ltd_image_t img;
-    ltd_timer_t * timer;
-    ltd_image_dsc_t imgdsc;
+    sinxos_image_t img;
+    sinxos_timer_t * timer;
+    sinxos_image_dsc_t imgdsc;
     bool auto_restart;
     struct ffmpeg_context_s * ffmpeg_ctx;
-} ltd_ffmpeg_player_t;
+} sinxos_ffmpeg_player_t;
 
 typedef enum {
-    LTD_FFMPEG_PLAYER_CMD_START,
-    LTD_FFMPEG_PLAYER_CMD_STOP,
-    LTD_FFMPEG_PLAYER_CMD_PAUSE,
-    LTD_FFMPEG_PLAYER_CMD_RESUME,
-    _LTD_FFMPEG_PLAYER_CMD_LAST
-} ltd_ffmpeg_player_cmd_t;
+    SINXOS_FFMPEG_PLAYER_CMD_START,
+    SINXOS_FFMPEG_PLAYER_CMD_STOP,
+    SINXOS_FFMPEG_PLAYER_CMD_PAUSE,
+    SINXOS_FFMPEG_PLAYER_CMD_RESUME,
+    _SINXOS_FFMPEG_PLAYER_CMD_LAST
+} sinxos_ffmpeg_player_cmd_t;
 
 /**********************
  * GLOBAL PROTOTYPES
@@ -63,21 +63,21 @@ typedef enum {
 /**
  * Register FFMPEG image decoder
  */
-void ltd_ffmpeg_init(void);
+void sinxos_ffmpeg_init(void);
 
 /**
  * Get the number of frames contained in the file
  * @param path image or video file name
  * @return Number of frames, less than 0 means failed
  */
-int ltd_ffmpeg_get_frame_num(const char * path);
+int sinxos_ffmpeg_get_frame_num(const char * path);
 
 /**
  * Create ffmpeg_player object
  * @param parent pointer to an object, it will be the parent of the new player
  * @return pointer to the created ffmpeg_player
  */
-ltd_obj_t * ltd_ffmpeg_player_create(ltd_obj_t * parent);
+sinxos_obj_t * sinxos_ffmpeg_player_create(sinxos_obj_t * parent);
 
 /**
  * Set the path of the file to be played
@@ -85,21 +85,21 @@ ltd_obj_t * ltd_ffmpeg_player_create(ltd_obj_t * parent);
  * @param path video file path
  * @return true: no error; false: can't get the info.
  */
-bool ltd_ffmpeg_player_set_src(ltd_obj_t * obj, const char * path);
+bool sinxos_ffmpeg_player_set_src(sinxos_obj_t * obj, const char * path);
 
 /**
  * Set command control video player
  * @param obj pointer to a ffmpeg_player object
  * @param cmd control commands
  */
-void ltd_ffmpeg_player_set_cmd(ltd_obj_t * obj, ltd_ffmpeg_player_cmd_t cmd);
+void sinxos_ffmpeg_player_set_cmd(sinxos_obj_t * obj, sinxos_ffmpeg_player_cmd_t cmd);
 
 /**
  * Set the video to automatically replay
  * @param obj pointer to a ffmpeg_player object
  * @param en true: enable the auto restart
  */
-void ltd_ffmpeg_player_set_auto_restart(ltd_obj_t * obj, bool en);
+void sinxos_ffmpeg_player_set_auto_restart(sinxos_obj_t * obj, bool en);
 
 
 #endif /*CONFIG_USE_FFMPEG*/

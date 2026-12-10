@@ -30,9 +30,9 @@
 
 // #include "sinxos/stdint.h"
 // #include "sinxos/stdbool.h"
-// #include "sinxos/gui/core/misc/ltd-style.h"
-// #include "sinxos/gui/core/misc/ltd-gui-types.h"
-// #include "sinxos/gui/core/misc/ltd-bidi.h"
+// #include "sinxos/gui/core/misc/sinxos-style.h"
+// #include "sinxos/gui/core/misc/sinxos-gui-types.h"
+// #include "sinxos/gui/core/misc/sinxos-bidi.h"
 
 
 

@@ -22,58 +22,58 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/misc/ltd-profiler.h"
-#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/core/misc/sinxos-profiler.h"
+#include "sinxos/gui/sinxos-gui-global.h"
 
 
 #ifdef CONFIG_USE_PROFILER
 
-#define profiler_ctx LTD_GLOBAL_DEFAULT()->profiler_context
+#define profiler_ctx SINXOS_GLOBAL_DEFAULT()->profiler_context
 
-#define LTD_PROFILER_STR_MAX_LEN 128
-#define LTD_PROFILER_TICK_PER_SEC_MAX 1000000
+#define SINXOS_PROFILER_STR_MAX_LEN 128
+#define SINXOS_PROFILER_TICK_PER_SEC_MAX 1000000
 
 
 static void default_flush_cb(const char * buf);
 
 
-void ltd_profiler_builtin_config_init(ltd_profiler_builtin_config_t * config)
+void sinxos_profiler_builtin_config_init(sinxos_profiler_builtin_config_t * config)
 {
     assert(config);
-    memset(config, 0, sizeof(ltd_profiler_builtin_config_t));
+    memset(config, 0, sizeof(sinxos_profiler_builtin_config_t));
     config->buf_size = CONFIG_PROFILER_BUILTIN_BUF_SIZE;
     config->tick_per_sec = 1000;
-    config->tick_get_cb = ltd_tick_get;
+    config->tick_get_cb = sinxos_tick_get;
     config->flush_cb = default_flush_cb;
 }
 
-void ltd_profiler_builtin_init(const ltd_profiler_builtin_config_t * config)
+void sinxos_profiler_builtin_init(const sinxos_profiler_builtin_config_t * config)
 {
     assert(config);
     assert(config->tick_get_cb);
 
-    uint32_t num = config->buf_size / sizeof(ltd_profiler_builtin_item_t);
+    uint32_t num = config->buf_size / sizeof(sinxos_profiler_builtin_item_t);
     if(num == 0) {
-        LTD_LOG_WARN("buf_size must > %d", (int)sizeof(ltd_profiler_builtin_item_t));
+        SINXOS_LOG_WARN("buf_size must > %d", (int)sizeof(sinxos_profiler_builtin_item_t));
         return;
     }
 
-    if(config->tick_per_sec == 0 || config->tick_per_sec > LTD_PROFILER_TICK_PER_SEC_MAX) {
-        LTD_LOG_WARN("tick_per_sec range must be between 1~%d", LTD_PROFILER_TICK_PER_SEC_MAX);
+    if(config->tick_per_sec == 0 || config->tick_per_sec > SINXOS_PROFILER_TICK_PER_SEC_MAX) {
+        SINXOS_LOG_WARN("tick_per_sec range must be between 1~%d", SINXOS_PROFILER_TICK_PER_SEC_MAX);
         return;
     }
 
     /*Free the old item_arr memory*/
     if(profiler_ctx.item_arr != NULL) {
-        ltd_profiler_builtin_uninit();
+        sinxos_profiler_builtin_uninit();
     }
 
     memset(&profiler_ctx, 0, sizeof(profiler_ctx));
-    profiler_ctx.item_arr = malloc(num * sizeof(ltd_profiler_builtin_item_t));
+    profiler_ctx.item_arr = malloc(num * sizeof(sinxos_profiler_builtin_item_t));
     assert(profiler_ctx.item_arr);
 
     if(profiler_ctx.item_arr == NULL) {
-        LTD_LOG_ERROR("malloc failed for item_arr");
+        SINXOS_LOG_ERROR("malloc failed for item_arr");
         return;
     }
 
@@ -86,38 +86,38 @@ void ltd_profiler_builtin_init(const ltd_profiler_builtin_config_t * config)
         profiler_ctx.config.flush_cb("#\n");
     }
 
-    ltd_profiler_builtin_set_enable(true);
+    sinxos_profiler_builtin_set_enable(true);
 
-    LTD_LOG_INFO("init OK, item_num = %d", (int)num);
+    SINXOS_LOG_INFO("init OK, item_num = %d", (int)num);
 }
 
-void ltd_profiler_builtin_uninit(void)
+void sinxos_profiler_builtin_uninit(void)
 {
     assert(profiler_ctx.item_arr);
     free(profiler_ctx.item_arr);
     memset(&profiler_ctx, 0, sizeof(profiler_ctx));
 }
 
-void ltd_profiler_builtin_set_enable(bool enable)
+void sinxos_profiler_builtin_set_enable(bool enable)
 {
     profiler_ctx.enable = enable;
 }
 
-void ltd_profiler_builtin_flush(void)
+void sinxos_profiler_builtin_flush(void)
 {
     assert(profiler_ctx.item_arr);
     if(!profiler_ctx.config.flush_cb) {
-        LTD_LOG_WARN("flush_cb is not registered");
+        SINXOS_LOG_WARN("flush_cb is not registered");
         return;
     }
 
     uint32_t cur = 0;
-    char buf[LTD_PROFILER_STR_MAX_LEN];
+    char buf[SINXOS_PROFILER_STR_MAX_LEN];
     uint32_t tick_per_sec = profiler_ctx.config.tick_per_sec;
     while(cur < profiler_ctx.cur_index) {
-        ltd_profiler_builtin_item_t * item = &profiler_ctx.item_arr[cur++];
+        sinxos_profiler_builtin_item_t * item = &profiler_ctx.item_arr[cur++];
         uint32_t sec = item->tick / tick_per_sec;
-        uint32_t usec = (item->tick % tick_per_sec) * (LTD_PROFILER_TICK_PER_SEC_MAX / tick_per_sec);
+        uint32_t usec = (item->tick % tick_per_sec) * (SINXOS_PROFILER_TICK_PER_SEC_MAX / tick_per_sec);
         snprintf(buf, sizeof(buf),
                     "   sinxos-1 [0] %" PRIu32 ".%06" PRIu32 ": tracing_mark_write: %c|1|%s\n",
                     sec,
@@ -128,7 +128,7 @@ void ltd_profiler_builtin_flush(void)
     }
 }
 
-void ltd_profiler_builtin_write(const char * func, char tag)
+void sinxos_profiler_builtin_write(const char * func, char tag)
 {
     assert(profiler_ctx.item_arr);
     assert(func);
@@ -138,11 +138,11 @@ void ltd_profiler_builtin_write(const char * func, char tag)
     }
 
     if(profiler_ctx.cur_index >= profiler_ctx.item_num) {
-        ltd_profiler_builtin_flush();
+        sinxos_profiler_builtin_flush();
         profiler_ctx.cur_index = 0;
     }
 
-    ltd_profiler_builtin_item_t * item = &profiler_ctx.item_arr[profiler_ctx.cur_index];
+    sinxos_profiler_builtin_item_t * item = &profiler_ctx.item_arr[profiler_ctx.cur_index];
     item->func = func;
     item->tag = tag;
     item->tick = profiler_ctx.config.tick_get_cb();
@@ -155,7 +155,7 @@ void ltd_profiler_builtin_write(const char * func, char tag)
 
 static void default_flush_cb(const char * buf)
 {
-    LTD_LOG("%s", buf);
+    SINXOS_LOG("%s", buf);
 }
 
 #endif

@@ -19,58 +19,58 @@
 *
 *************************************************************************************/
 
-#include "sinxos/gui/controls/ltd-window.h"
+#include "sinxos/gui/controls/sinxos-window.h"
 
 #ifdef CONFIG_USE_SDL
-#include "sinxos/gui/input/screen/ltd-sdl-screen.h"
-#include "sinxos/gui/input/keyboard/ltd-sdl-keyboard.h"
-#include "sinxos/gui/input/mouse/ltd-sdl-mouse.h"
+#include "sinxos/gui/input/screen/sinxos-sdl-screen.h"
+#include "sinxos/gui/input/keyboard/sinxos-sdl-keyboard.h"
+#include "sinxos/gui/input/mouse/sinxos-sdl-mouse.h"
 #include "sinxos/unistd.h"
 #include "sinxos/assert.h"
 
-static ltd_indev_t* mouse;
-static ltd_indev_t* keyboard;
-static ltd_indev_t* mousewheel;
-static ltd_display_t* display;
+static sinxos_indev_t* mouse;
+static sinxos_indev_t* keyboard;
+static sinxos_indev_t* mousewheel;
+static sinxos_display_t* display;
 
 static char* g_title = "SINXOS WINDOW";
 static int g_width = 800;
 static int g_height = 600;
 
-ltd_obj_t* ltd_empty_window_create(int width, int height)
+sinxos_obj_t* sinxos_empty_window_create(int width, int height)
 {
     g_width = width;
     g_height = height;
 
-    display = ltd_sdl_screen_create(g_width, g_height);
+    display = sinxos_sdl_screen_create(g_width, g_height);
 
-    ltd_empty_window_set_title(display, g_title);
+    sinxos_empty_window_set_title(display, g_title);
 
-    mouse = ltd_sdl_mouse_create();
-    mousewheel = ltd_sdl_mousewheel_create();
-    keyboard = ltd_sdl_keyboard_create();
+    mouse = sinxos_sdl_mouse_create();
+    mousewheel = sinxos_sdl_mousewheel_create();
+    keyboard = sinxos_sdl_keyboard_create();
 
-    return ltd_screen_active();
+    return sinxos_screen_active();
 }
 
-ltd_display_t* ltd_empty_window_get_diaplay()
+sinxos_display_t* sinxos_empty_window_get_diaplay()
 {
     return display;
 }
 
-// void ltd_empty_window_set_window_size(ltd_display_t* disp, int width, int height)
+// void sinxos_empty_window_set_window_size(sinxos_display_t* disp, int width, int height)
 // {
-//     ltd_return_null_if_not(disp != NULL);
+//     sinxos_return_null_if_not(disp != NULL);
 
 //     lv_sdl_window_set_size(disp, width, height);
 // }
 
-void ltd_empty_window_set_title(ltd_display_t* disp, char* title)
+void sinxos_empty_window_set_title(sinxos_display_t* disp, char* title)
 {
-    ltd_sdl_screen_set_title(disp, title);
+    sinxos_sdl_screen_set_title(disp, title);
 }
 
-static void ltd_timer_handler_run_in_period_private(uint32_t ms)
+static void sinxos_timer_handler_run_in_period_private(uint32_t ms)
 {
     static bool handler_locked = false;
     if(handler_locked)
@@ -81,18 +81,18 @@ static void ltd_timer_handler_run_in_period_private(uint32_t ms)
     handler_locked = true;
 
     static uint32_t last_tick_handle = 0;
-    uint32_t curr_tick = ltd_tick_get();
+    uint32_t curr_tick = sinxos_tick_get();
 
     if ((curr_tick - last_tick_handle) >= (ms))
     {
         last_tick_handle = curr_tick;
-        ltd_timer_handler();
+        sinxos_timer_handler();
     }
 
     handler_locked = false;
 }
 
-static void ltd_timer_inc_run_in_period(uint32_t ms)
+static void sinxos_timer_inc_run_in_period(uint32_t ms)
 {
     static bool inc_locked = false;
     if(inc_locked)
@@ -103,26 +103,26 @@ static void ltd_timer_inc_run_in_period(uint32_t ms)
     inc_locked = true;
 
     static uint32_t last_tick_inc = 0;
-    uint32_t curr_tick = ltd_tick_get();
+    uint32_t curr_tick = sinxos_tick_get();
 
     if ((curr_tick - last_tick_inc) >= (ms))
     {
         last_tick_inc = curr_tick;
-        ltd_tick_inc(ms);
+        sinxos_tick_inc(ms);
     }
 
     inc_locked = false;
 }
 
-void ltd_empty_window_show()
+void sinxos_empty_window_show()
 {
     while (1)
     {
-        ltd_timer_inc_run_in_period(1);
-        ltd_timer_handler_run_in_period_private(5);
+        sinxos_timer_inc_run_in_period(1);
+        sinxos_timer_handler_run_in_period_private(5);
         // lv_sdl_window_push_event(display);
 
-        // ltd_canvas_refresh();
+        // sinxos_canvas_refresh();
     }
 }
 

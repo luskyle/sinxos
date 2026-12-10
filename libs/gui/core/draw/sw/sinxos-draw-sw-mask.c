@@ -22,83 +22,83 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/core/draw/sinxos-draw.h"
 
 #ifdef CONFIG_SW_COMPLEX
 #include "sinxos/math/math.h"
-#include "sinxos/log/ltd-log.h"
+#include "sinxos/log/sinxos-log.h"
 #include "sinxos/string.h"
 #include "sinxos/assert.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/string.h"
-#include "sinxos/gui/ltd-gui-global.h"
-#include "sinxos/gui/core/draw/sw/ltd-draw-sw-mask.h"
+#include "sinxos/gui/sinxos-gui-global.h"
+#include "sinxos/gui/core/draw/sw/sinxos-draw-sw-mask.h"
 #include "sinxos/stdlib.h"
 
 
 #define CIRCLE_CACHE_LIFE_MAX           1000
 #define CIRCLE_CACHE_AGING(life, r)     life = MIN2(life + (r < 16 ? 1 : (r >> 4)), 1000)
-#define circle_cache_mutex              LTD_GLOBAL_DEFAULT()->draw_info.circle_cache_mutex
-#define _circle_cache                   LTD_GLOBAL_DEFAULT()->sw_circle_cache
+#define circle_cache_mutex              SINXOS_GLOBAL_DEFAULT()->draw_info.circle_cache_mutex
+#define _circle_cache                   SINXOS_GLOBAL_DEFAULT()->sw_circle_cache
 
 
-static ltd_draw_sw_mask_res_t ltd_draw_mask_line(ltd_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len, ltd_draw_sw_mask_line_param_t * param);
+static sinxos_draw_sw_mask_res_t sinxos_draw_mask_line(sinxos_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len, sinxos_draw_sw_mask_line_param_t * param);
 
-static ltd_draw_sw_mask_res_t ltd_draw_mask_radius(ltd_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len, ltd_draw_sw_mask_radius_param_t * param);
+static sinxos_draw_sw_mask_res_t sinxos_draw_mask_radius(sinxos_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len, sinxos_draw_sw_mask_radius_param_t * param);
 
-static ltd_draw_sw_mask_res_t ltd_draw_mask_angle(ltd_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len, ltd_draw_sw_mask_angle_param_t * param);
+static sinxos_draw_sw_mask_res_t sinxos_draw_mask_angle(sinxos_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len, sinxos_draw_sw_mask_angle_param_t * param);
 
-static ltd_draw_sw_mask_res_t ltd_draw_mask_fade(ltd_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len, ltd_draw_sw_mask_fade_param_t * param);
+static sinxos_draw_sw_mask_res_t sinxos_draw_mask_fade(sinxos_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len, sinxos_draw_sw_mask_fade_param_t * param);
 
-static ltd_draw_sw_mask_res_t ltd_draw_mask_map(ltd_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len, ltd_draw_sw_mask_map_param_t * param);
+static sinxos_draw_sw_mask_res_t sinxos_draw_mask_map(sinxos_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len, sinxos_draw_sw_mask_map_param_t * param);
 
-static ltd_draw_sw_mask_res_t line_mask_flat(ltd_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len, ltd_draw_sw_mask_line_param_t * p);
+static sinxos_draw_sw_mask_res_t line_mask_flat(sinxos_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len, sinxos_draw_sw_mask_line_param_t * p);
 
-static ltd_draw_sw_mask_res_t line_mask_steep(ltd_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len, ltd_draw_sw_mask_line_param_t * p);
+static sinxos_draw_sw_mask_res_t line_mask_steep(sinxos_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len, sinxos_draw_sw_mask_line_param_t * p);
 
-static void circ_init(ltd_point_t * c, int32_t * tmp, int32_t radius);
+static void circ_init(sinxos_point_t * c, int32_t * tmp, int32_t radius);
 
-static bool circ_cont(ltd_point_t * c);
+static bool circ_cont(sinxos_point_t * c);
 
-static void circ_next(ltd_point_t * c, int32_t * tmp);
+static void circ_next(sinxos_point_t * c, int32_t * tmp);
 
-static void circ_calc_aa4(_ltd_draw_sw_mask_radius_circle_dsc_t * c, int32_t radius);
+static void circ_calc_aa4(_sinxos_draw_sw_mask_radius_circle_dsc_t * c, int32_t radius);
 
-static ltd_opa_t * get_next_line(_ltd_draw_sw_mask_radius_circle_dsc_t * c, int32_t y, int32_t * len, int32_t * x_start);
+static sinxos_opa_t * get_next_line(_sinxos_draw_sw_mask_radius_circle_dsc_t * c, int32_t y, int32_t * len, int32_t * x_start);
 
-static inline ltd_opa_t mask_mix(ltd_opa_t mask_act, ltd_opa_t mask_new);
+static inline sinxos_opa_t mask_mix(sinxos_opa_t mask_act, sinxos_opa_t mask_new);
 
 
-void ltd_draw_sw_mask_init(void)
+void sinxos_draw_sw_mask_init(void)
 {
 }
 
-void ltd_draw_sw_mask_deinit(void)
+void sinxos_draw_sw_mask_deinit(void)
 {
 }
 
-ltd_draw_sw_mask_res_t ltd_draw_sw_mask_apply(void * masks[], ltd_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len)
+sinxos_draw_sw_mask_res_t sinxos_draw_sw_mask_apply(void * masks[], sinxos_opa_t * mask_buf, int32_t abs_x, int32_t abs_y, int32_t len)
 {
     bool changed = false;
-    _ltd_draw_sw_mask_common_dsc_t * dsc;
+    _sinxos_draw_sw_mask_common_dsc_t * dsc;
 
     uint32_t i;
     for(i = 0; masks[i]; i++) {
         dsc = masks[i];
-        ltd_draw_sw_mask_res_t res = LTD_DRAW_SW_MASK_RES_FULL_COVER;
+        sinxos_draw_sw_mask_res_t res = SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
         res = dsc->cb(mask_buf, abs_x, abs_y, len, masks[i]);
-        if(res == LTD_DRAW_SW_MASK_RES_TRANSP) return LTD_DRAW_SW_MASK_RES_TRANSP;
-        else if(res == LTD_DRAW_SW_MASK_RES_CHANGED) changed = true;
+        if(res == SINXOS_DRAW_SW_MASK_RES_TRANSP) return SINXOS_DRAW_SW_MASK_RES_TRANSP;
+        else if(res == SINXOS_DRAW_SW_MASK_RES_CHANGED) changed = true;
     }
 
-    return changed ? LTD_DRAW_SW_MASK_RES_CHANGED : LTD_DRAW_SW_MASK_RES_FULL_COVER;
+    return changed ? SINXOS_DRAW_SW_MASK_RES_CHANGED : SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
 }
 
-void ltd_draw_sw_mask_free_param(void * p)
+void sinxos_draw_sw_mask_free_param(void * p)
 {
-    _ltd_draw_sw_mask_common_dsc_t * pdsc = p;
-    if(pdsc->type == LTD_DRAW_SW_MASK_TYPE_RADIUS) {
-        ltd_draw_sw_mask_radius_param_t * radius_p = (ltd_draw_sw_mask_radius_param_t *) p;
+    _sinxos_draw_sw_mask_common_dsc_t * pdsc = p;
+    if(pdsc->type == SINXOS_DRAW_SW_MASK_TYPE_RADIUS) {
+        sinxos_draw_sw_mask_radius_param_t * radius_p = (sinxos_draw_sw_mask_radius_param_t *) p;
         if(radius_p->circle) {
             if(radius_p->circle->life < 0) {
                 free(radius_p->circle->cir_opa);
@@ -111,7 +111,7 @@ void ltd_draw_sw_mask_free_param(void * p)
     }
 }
 
-void _ltd_draw_sw_mask_cleanup(void)
+void _sinxos_draw_sw_mask_cleanup(void)
 {
     uint8_t i;
     for(i = 0; i < CONFIG_DRAW_SW_CIRCLE_CACHE_SIZE; i++) {
@@ -122,13 +122,13 @@ void _ltd_draw_sw_mask_cleanup(void)
     }
 }
 
-void ltd_draw_sw_mask_line_points_init(ltd_draw_sw_mask_line_param_t * param, int32_t p1x, int32_t p1y,
+void sinxos_draw_sw_mask_line_points_init(sinxos_draw_sw_mask_line_param_t * param, int32_t p1x, int32_t p1y,
                                       int32_t p2x,
-                                      int32_t p2y, ltd_draw_sw_mask_line_side_t side)
+                                      int32_t p2y, sinxos_draw_sw_mask_line_side_t side)
 {
-    memset(param, 0, sizeof(ltd_draw_sw_mask_line_param_t));
+    memset(param, 0, sizeof(sinxos_draw_sw_mask_line_param_t));
 
-    if(p1y == p2y && side == LTD_DRAW_SW_MASK_LINE_SIDE_BOTTOM) {
+    if(p1y == p2y && side == SINXOS_DRAW_SW_MASK_LINE_SIDE_BOTTOM) {
         p1y--;
         p2y--;
     }
@@ -144,16 +144,16 @@ void ltd_draw_sw_mask_line_points_init(ltd_draw_sw_mask_line_param_t * param, in
         p1y = t;
     }
 
-    ltd_point_set(&param->cfg.p1, p1x, p1y);
-    ltd_point_set(&param->cfg.p2, p2x, p2y);
+    sinxos_point_set(&param->cfg.p1, p1x, p1y);
+    sinxos_point_set(&param->cfg.p2, p2x, p2y);
     param->cfg.side = side;
 
-    ltd_point_set(&param->origo, p1x, p1y);
+    sinxos_point_set(&param->origo, p1x, p1y);
     param->flat = (abs(p2x - p1x) > abs(p2y - p1y)) ? 1 : 0;
     param->yx_steep = 0;
     param->xy_steep = 0;
-    param->dsc.cb = (ltd_draw_sw_mask_xcb_t)ltd_draw_mask_line;
-    param->dsc.type = LTD_DRAW_SW_MASK_TYPE_LINE;
+    param->dsc.cb = (sinxos_draw_sw_mask_xcb_t)sinxos_draw_mask_line;
+    param->dsc.type = SINXOS_DRAW_SW_MASK_TYPE_LINE;
 
     int32_t dx = p2x - p1x;
     int32_t dy = p2y - p1y;
@@ -189,13 +189,13 @@ void ltd_draw_sw_mask_line_points_init(ltd_draw_sw_mask_line_param_t * param, in
         param->steep = param->xy_steep;
     }
 
-    if(param->cfg.side == LTD_DRAW_SW_MASK_LINE_SIDE_LEFT) param->inv = 0;
-    else if(param->cfg.side == LTD_DRAW_SW_MASK_LINE_SIDE_RIGHT) param->inv = 1;
-    else if(param->cfg.side == LTD_DRAW_SW_MASK_LINE_SIDE_TOP) {
+    if(param->cfg.side == SINXOS_DRAW_SW_MASK_LINE_SIDE_LEFT) param->inv = 0;
+    else if(param->cfg.side == SINXOS_DRAW_SW_MASK_LINE_SIDE_RIGHT) param->inv = 1;
+    else if(param->cfg.side == SINXOS_DRAW_SW_MASK_LINE_SIDE_TOP) {
         if(param->steep > 0) param->inv = 1;
         else param->inv = 0;
     }
-    else if(param->cfg.side == LTD_DRAW_SW_MASK_LINE_SIDE_BOTTOM) {
+    else if(param->cfg.side == SINXOS_DRAW_SW_MASK_LINE_SIDE_BOTTOM) {
         if(param->steep > 0) param->inv = 0;
         else param->inv = 1;
     }
@@ -204,11 +204,11 @@ void ltd_draw_sw_mask_line_points_init(ltd_draw_sw_mask_line_param_t * param, in
     if(param->steep < 0) param->spx = -param->spx;
 }
 
-void ltd_draw_sw_mask_line_angle_init(ltd_draw_sw_mask_line_param_t * param, int32_t p1x, int32_t py, int16_t angle,
-                                     ltd_draw_sw_mask_line_side_t side)
+void sinxos_draw_sw_mask_line_angle_init(sinxos_draw_sw_mask_line_param_t * param, int32_t p1x, int32_t py, int16_t angle,
+                                     sinxos_draw_sw_mask_line_side_t side)
 {
     /*Find an optimal degree.
-     *ltd_mask_line_points_init will swap the points to keep the smaller y in p1
+     *sinxos_mask_line_points_init will swap the points to keep the smaller y in p1
      *Theoretically a line with `angle` or `angle+180` is the same only the points are swapped
      *Find the degree which keeps the origo in place*/
     if(angle > 180) angle -= 180; /*> 180 will swap the origo*/
@@ -219,14 +219,14 @@ void ltd_draw_sw_mask_line_angle_init(ltd_draw_sw_mask_line_param_t * param, int
     p2x = (trigo_sin(angle + 90) >> 5) + p1x;
     p2y = (trigo_sin(angle) >> 5) + py;
 
-    ltd_draw_sw_mask_line_points_init(param, p1x, py, p2x, p2y, side);
+    sinxos_draw_sw_mask_line_points_init(param, p1x, py, p2x, p2y, side);
 }
 
-void ltd_draw_sw_mask_angle_init(ltd_draw_sw_mask_angle_param_t * param, int32_t vertex_x, int32_t vertex_y,
+void sinxos_draw_sw_mask_angle_init(sinxos_draw_sw_mask_angle_param_t * param, int32_t vertex_x, int32_t vertex_y,
                                 int32_t start_angle, int32_t end_angle)
 {
-    ltd_draw_sw_mask_line_side_t start_side;
-    ltd_draw_sw_mask_line_side_t end_side;
+    sinxos_draw_sw_mask_line_side_t start_side;
+    sinxos_draw_sw_mask_line_side_t end_side;
 
     /*Constrain the input angles*/
     if(start_angle < 0)
@@ -248,47 +248,47 @@ void ltd_draw_sw_mask_angle_init(ltd_draw_sw_mask_angle_param_t * param, int32_t
 
     param->cfg.start_angle = start_angle;
     param->cfg.end_angle = end_angle;
-    ltd_point_set(&param->cfg.vertex_p, vertex_x, vertex_y);
-    param->dsc.cb = (ltd_draw_sw_mask_xcb_t)ltd_draw_mask_angle;
-    param->dsc.type = LTD_DRAW_SW_MASK_TYPE_ANGLE;
+    sinxos_point_set(&param->cfg.vertex_p, vertex_x, vertex_y);
+    param->dsc.cb = (sinxos_draw_sw_mask_xcb_t)sinxos_draw_mask_angle;
+    param->dsc.type = SINXOS_DRAW_SW_MASK_TYPE_ANGLE;
 
     assert(start_angle >= 0 && start_angle <= 360);
 
     if(start_angle >= 0 && start_angle < 180) {
-        start_side = LTD_DRAW_SW_MASK_LINE_SIDE_LEFT;
+        start_side = SINXOS_DRAW_SW_MASK_LINE_SIDE_LEFT;
     }
     else
-        start_side = LTD_DRAW_SW_MASK_LINE_SIDE_RIGHT; /*silence compiler*/
+        start_side = SINXOS_DRAW_SW_MASK_LINE_SIDE_RIGHT; /*silence compiler*/
 
     assert(end_angle >= 0 && start_angle <= 360);
 
     if(end_angle >= 0 && end_angle < 180) {
-        end_side = LTD_DRAW_SW_MASK_LINE_SIDE_RIGHT;
+        end_side = SINXOS_DRAW_SW_MASK_LINE_SIDE_RIGHT;
     }
     else if(end_angle >= 180 && end_angle < 360) {
-        end_side = LTD_DRAW_SW_MASK_LINE_SIDE_LEFT;
+        end_side = SINXOS_DRAW_SW_MASK_LINE_SIDE_LEFT;
     }
     else
-        end_side = LTD_DRAW_SW_MASK_LINE_SIDE_RIGHT; /*silence compiler*/
+        end_side = SINXOS_DRAW_SW_MASK_LINE_SIDE_RIGHT; /*silence compiler*/
 
-    ltd_draw_sw_mask_line_angle_init(&param->start_line, vertex_x, vertex_y, start_angle, start_side);
-    ltd_draw_sw_mask_line_angle_init(&param->end_line, vertex_x, vertex_y, end_angle, end_side);
+    sinxos_draw_sw_mask_line_angle_init(&param->start_line, vertex_x, vertex_y, start_angle, start_side);
+    sinxos_draw_sw_mask_line_angle_init(&param->end_line, vertex_x, vertex_y, end_angle, end_side);
 }
 
-void ltd_draw_sw_mask_radius_init(ltd_draw_sw_mask_radius_param_t * param, const ltd_area_t * rect, int32_t radius,
+void sinxos_draw_sw_mask_radius_init(sinxos_draw_sw_mask_radius_param_t * param, const sinxos_area_t * rect, int32_t radius,
                                  bool inv)
 {
-    int32_t w = ltd_area_get_width(rect);
-    int32_t h = ltd_area_get_height(rect);
+    int32_t w = sinxos_area_get_width(rect);
+    int32_t h = sinxos_area_get_height(rect);
     int32_t short_side = MIN2(w, h);
     if(radius > short_side >> 1) radius = short_side >> 1;
     if(radius < 0) radius = 0;
 
-    ltd_area_copy(&param->cfg.rect, rect);
+    sinxos_area_copy(&param->cfg.rect, rect);
     param->cfg.radius = radius;
     param->cfg.outer = inv ? 1 : 0;
-    param->dsc.cb = (ltd_draw_sw_mask_xcb_t)ltd_draw_mask_radius;
-    param->dsc.type = LTD_DRAW_SW_MASK_TYPE_RADIUS;
+    param->dsc.cb = (sinxos_draw_sw_mask_xcb_t)sinxos_draw_mask_radius;
+    param->dsc.type = SINXOS_DRAW_SW_MASK_TYPE_RADIUS;
 
     if(radius == 0) {
         param->circle = NULL;
@@ -308,7 +308,7 @@ void ltd_draw_sw_mask_radius_init(ltd_draw_sw_mask_radius_param_t * param, const
     }
 
     /*If not cached use the free entry with lowest life*/
-    _ltd_draw_sw_mask_radius_circle_dsc_t * entry = NULL;
+    _sinxos_draw_sw_mask_radius_circle_dsc_t * entry = NULL;
     for(i = 0; i < CONFIG_DRAW_SW_CIRCLE_CACHE_SIZE; i++) {
         if(_circle_cache[i].used_cnt == 0) {
             if(!entry) entry = &(_circle_cache[i]);
@@ -318,7 +318,7 @@ void ltd_draw_sw_mask_radius_init(ltd_draw_sw_mask_radius_param_t * param, const
 
     /*There is no unused entry. Allocate one temporarily*/
     if(!entry) {
-        entry = calloc(1, sizeof(_ltd_draw_sw_mask_radius_circle_dsc_t));
+        entry = calloc(1, sizeof(_sinxos_draw_sw_mask_radius_circle_dsc_t));
         assert(entry);
         entry->life = -1;
     }
@@ -333,34 +333,34 @@ void ltd_draw_sw_mask_radius_init(ltd_draw_sw_mask_radius_param_t * param, const
     circ_calc_aa4(param->circle, radius);
 }
 
-void ltd_draw_sw_mask_fade_init(ltd_draw_sw_mask_fade_param_t * param, const ltd_area_t * coords, ltd_opa_t opa_top,
+void sinxos_draw_sw_mask_fade_init(sinxos_draw_sw_mask_fade_param_t * param, const sinxos_area_t * coords, sinxos_opa_t opa_top,
                                int32_t y_top,
-                               ltd_opa_t opa_bottom, int32_t y_bottom)
+                               sinxos_opa_t opa_bottom, int32_t y_bottom)
 {
-    ltd_area_copy(&param->cfg.coords, coords);
+    sinxos_area_copy(&param->cfg.coords, coords);
     param->cfg.opa_top = opa_top;
     param->cfg.opa_bottom = opa_bottom;
     param->cfg.y_top = y_top;
     param->cfg.y_bottom = y_bottom;
-    param->dsc.cb = (ltd_draw_sw_mask_xcb_t)ltd_draw_mask_fade;
-    param->dsc.type = LTD_DRAW_SW_MASK_TYPE_FADE;
+    param->dsc.cb = (sinxos_draw_sw_mask_xcb_t)sinxos_draw_mask_fade;
+    param->dsc.type = SINXOS_DRAW_SW_MASK_TYPE_FADE;
 }
 
-void ltd_draw_sw_mask_map_init(ltd_draw_sw_mask_map_param_t * param, const ltd_area_t * coords, const ltd_opa_t * map)
+void sinxos_draw_sw_mask_map_init(sinxos_draw_sw_mask_map_param_t * param, const sinxos_area_t * coords, const sinxos_opa_t * map)
 {
-    ltd_area_copy(&param->cfg.coords, coords);
+    sinxos_area_copy(&param->cfg.coords, coords);
     param->cfg.map = map;
-    param->dsc.cb = (ltd_draw_sw_mask_xcb_t)ltd_draw_mask_map;
-    param->dsc.type = LTD_DRAW_SW_MASK_TYPE_MAP;
+    param->dsc.cb = (sinxos_draw_sw_mask_xcb_t)sinxos_draw_mask_map;
+    param->dsc.type = SINXOS_DRAW_SW_MASK_TYPE_MAP;
 }
 
 /**********************
  *   STATIC FUNCTIONS
  **********************/
 
-static ltd_draw_sw_mask_res_t ltd_draw_mask_line(ltd_opa_t * mask_buf, int32_t abs_x,
+static sinxos_draw_sw_mask_res_t sinxos_draw_mask_line(sinxos_opa_t * mask_buf, int32_t abs_x,
                                                                      int32_t abs_y, int32_t len,
-                                                                     ltd_draw_sw_mask_line_param_t * p)
+                                                                     sinxos_draw_sw_mask_line_param_t * p)
 {
     /*Make to points relative to the vertex*/
     abs_y -= p->origo.y;
@@ -371,43 +371,43 @@ static ltd_draw_sw_mask_res_t ltd_draw_mask_line(ltd_opa_t * mask_buf, int32_t a
         /*Horizontal*/
         if(p->flat) {
             /*Non sense: Can't be on the right/left of a horizontal line*/
-            if(p->cfg.side == LTD_DRAW_SW_MASK_LINE_SIDE_LEFT ||
-               p->cfg.side == LTD_DRAW_SW_MASK_LINE_SIDE_RIGHT) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
-            else if(p->cfg.side == LTD_DRAW_SW_MASK_LINE_SIDE_TOP && abs_y < 0) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
-            else if(p->cfg.side == LTD_DRAW_SW_MASK_LINE_SIDE_BOTTOM && abs_y > 0) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
+            if(p->cfg.side == SINXOS_DRAW_SW_MASK_LINE_SIDE_LEFT ||
+               p->cfg.side == SINXOS_DRAW_SW_MASK_LINE_SIDE_RIGHT) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+            else if(p->cfg.side == SINXOS_DRAW_SW_MASK_LINE_SIDE_TOP && abs_y < 0) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+            else if(p->cfg.side == SINXOS_DRAW_SW_MASK_LINE_SIDE_BOTTOM && abs_y > 0) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
             else {
-                return LTD_DRAW_SW_MASK_RES_TRANSP;
+                return SINXOS_DRAW_SW_MASK_RES_TRANSP;
             }
         }
         /*Vertical*/
         else {
             /*Non sense: Can't be on the top/bottom of a vertical line*/
-            if(p->cfg.side == LTD_DRAW_SW_MASK_LINE_SIDE_TOP ||
-               p->cfg.side == LTD_DRAW_SW_MASK_LINE_SIDE_BOTTOM) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
-            else if(p->cfg.side == LTD_DRAW_SW_MASK_LINE_SIDE_RIGHT && abs_x > 0) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
-            else if(p->cfg.side == LTD_DRAW_SW_MASK_LINE_SIDE_LEFT) {
-                if(abs_x + len < 0) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
+            if(p->cfg.side == SINXOS_DRAW_SW_MASK_LINE_SIDE_TOP ||
+               p->cfg.side == SINXOS_DRAW_SW_MASK_LINE_SIDE_BOTTOM) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+            else if(p->cfg.side == SINXOS_DRAW_SW_MASK_LINE_SIDE_RIGHT && abs_x > 0) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+            else if(p->cfg.side == SINXOS_DRAW_SW_MASK_LINE_SIDE_LEFT) {
+                if(abs_x + len < 0) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
                 else {
                     int32_t k = - abs_x;
-                    if(k < 0) return LTD_DRAW_SW_MASK_RES_TRANSP;
+                    if(k < 0) return SINXOS_DRAW_SW_MASK_RES_TRANSP;
                     if(k >= 0 && k < len) memset(&mask_buf[k], 0, len - k);
-                    return  LTD_DRAW_SW_MASK_RES_CHANGED;
+                    return  SINXOS_DRAW_SW_MASK_RES_CHANGED;
                 }
             }
             else {
-                if(abs_x + len < 0) return LTD_DRAW_SW_MASK_RES_TRANSP;
+                if(abs_x + len < 0) return SINXOS_DRAW_SW_MASK_RES_TRANSP;
                 else {
                     int32_t k = - abs_x;
                     if(k < 0) k = 0;
-                    if(k >= len) return LTD_DRAW_SW_MASK_RES_TRANSP;
+                    if(k >= len) return SINXOS_DRAW_SW_MASK_RES_TRANSP;
                     else if(k >= 0 && k < len) memset(&mask_buf[0], 0, k);
-                    return  LTD_DRAW_SW_MASK_RES_CHANGED;
+                    return  SINXOS_DRAW_SW_MASK_RES_CHANGED;
                 }
             }
         }
     }
 
-    ltd_draw_sw_mask_res_t res;
+    sinxos_draw_sw_mask_res_t res;
     if(p->flat) {
         res = line_mask_flat(mask_buf, abs_x, abs_y, len, p);
     }
@@ -418,10 +418,10 @@ static ltd_draw_sw_mask_res_t ltd_draw_mask_line(ltd_opa_t * mask_buf, int32_t a
     return res;
 }
 
-static ltd_draw_sw_mask_res_t line_mask_flat(ltd_opa_t * mask_buf, int32_t abs_x,
+static sinxos_draw_sw_mask_res_t line_mask_flat(sinxos_opa_t * mask_buf, int32_t abs_x,
                                                                   int32_t abs_y,
                                                                   int32_t len,
-                                                                  ltd_draw_sw_mask_line_param_t * p)
+                                                                  sinxos_draw_sw_mask_line_param_t * p)
 {
 
     int32_t y_at_x;
@@ -430,20 +430,20 @@ static ltd_draw_sw_mask_res_t line_mask_flat(ltd_opa_t * mask_buf, int32_t abs_x
     if(p->yx_steep > 0) {
         if(y_at_x > abs_y) {
             if(p->inv) {
-                return LTD_DRAW_SW_MASK_RES_FULL_COVER;
+                return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
             }
             else {
-                return LTD_DRAW_SW_MASK_RES_TRANSP;
+                return SINXOS_DRAW_SW_MASK_RES_TRANSP;
             }
         }
     }
     else {
         if(y_at_x < abs_y) {
             if(p->inv) {
-                return LTD_DRAW_SW_MASK_RES_FULL_COVER;
+                return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
             }
             else {
-                return LTD_DRAW_SW_MASK_RES_TRANSP;
+                return SINXOS_DRAW_SW_MASK_RES_TRANSP;
             }
         }
     }
@@ -454,20 +454,20 @@ static ltd_draw_sw_mask_res_t line_mask_flat(ltd_opa_t * mask_buf, int32_t abs_x
     if(p->yx_steep > 0) {
         if(y_at_x < abs_y) {
             if(p->inv) {
-                return LTD_DRAW_SW_MASK_RES_TRANSP;
+                return SINXOS_DRAW_SW_MASK_RES_TRANSP;
             }
             else {
-                return LTD_DRAW_SW_MASK_RES_FULL_COVER;
+                return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
             }
         }
     }
     else {
         if(y_at_x > abs_y) {
             if(p->inv) {
-                return LTD_DRAW_SW_MASK_RES_TRANSP;
+                return SINXOS_DRAW_SW_MASK_RES_TRANSP;
             }
             else {
-                return LTD_DRAW_SW_MASK_RES_FULL_COVER;
+                return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
             }
         }
     }
@@ -483,7 +483,7 @@ static ltd_draw_sw_mask_res_t line_mask_flat(ltd_opa_t * mask_buf, int32_t abs_x
     if(xef == 0) px_h = 255;
     else px_h = 255 - (((255 - xef) * p->spx) >> 8);
     int32_t k = xei - abs_x;
-    ltd_opa_t m;
+    sinxos_opa_t m;
 
     if(xef) {
         if(k >= 0 && k < len) {
@@ -516,7 +516,7 @@ static ltd_draw_sw_mask_res_t line_mask_flat(ltd_opa_t * mask_buf, int32_t abs_x
     if(p->inv) {
         k = xei - abs_x;
         if(k > len) {
-            return LTD_DRAW_SW_MASK_RES_TRANSP;
+            return SINXOS_DRAW_SW_MASK_RES_TRANSP;
         }
         if(k >= 0) {
             memset(&mask_buf[0], 0, k);
@@ -525,20 +525,20 @@ static ltd_draw_sw_mask_res_t line_mask_flat(ltd_opa_t * mask_buf, int32_t abs_x
     else {
         k++;
         if(k < 0) {
-            return LTD_DRAW_SW_MASK_RES_TRANSP;
+            return SINXOS_DRAW_SW_MASK_RES_TRANSP;
         }
         if(k <= len) {
             memset(&mask_buf[k], 0, len - k);
         }
     }
 
-    return LTD_DRAW_SW_MASK_RES_CHANGED;
+    return SINXOS_DRAW_SW_MASK_RES_CHANGED;
 }
 
-static ltd_draw_sw_mask_res_t line_mask_steep(ltd_opa_t * mask_buf, int32_t abs_x,
+static sinxos_draw_sw_mask_res_t line_mask_steep(sinxos_opa_t * mask_buf, int32_t abs_x,
                                                                    int32_t abs_y,
                                                                    int32_t len,
-                                                                   ltd_draw_sw_mask_line_param_t * p)
+                                                                   sinxos_draw_sw_mask_line_param_t * p)
 {
     int32_t k;
     int32_t x_at_y;
@@ -548,10 +548,10 @@ static ltd_draw_sw_mask_res_t line_mask_steep(ltd_opa_t * mask_buf, int32_t abs_
     if(p->xy_steep > 0) x_at_y++;
     if(x_at_y < abs_x) {
         if(p->inv) {
-            return LTD_DRAW_SW_MASK_RES_FULL_COVER;
+            return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
         }
         else {
-            return LTD_DRAW_SW_MASK_RES_TRANSP;
+            return SINXOS_DRAW_SW_MASK_RES_TRANSP;
         }
     }
 
@@ -560,10 +560,10 @@ static ltd_draw_sw_mask_res_t line_mask_steep(ltd_opa_t * mask_buf, int32_t abs_
     x_at_y = (int32_t)((int32_t)p->xy_steep * (abs_y)) >> 10;
     if(x_at_y > abs_x + len) {
         if(p->inv) {
-            return LTD_DRAW_SW_MASK_RES_TRANSP;
+            return SINXOS_DRAW_SW_MASK_RES_TRANSP;
         }
         else {
-            return LTD_DRAW_SW_MASK_RES_FULL_COVER;
+            return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
         }
     }
 
@@ -577,7 +577,7 @@ static ltd_draw_sw_mask_res_t line_mask_steep(ltd_opa_t * mask_buf, int32_t abs_
     int32_t xei = xe >> 8;
     int32_t xef = xe & 0xFF;
 
-    ltd_opa_t m;
+    sinxos_opa_t m;
 
     k = xsi - abs_x;
     if(xsi != xei && (p->xy_steep < 0 && xsf == 0)) {
@@ -597,14 +597,14 @@ static ltd_draw_sw_mask_res_t line_mask_steep(ltd_opa_t * mask_buf, int32_t abs_
         if(p->inv) {
             k = xsi - abs_x;
             if(k >= len) {
-                return LTD_DRAW_SW_MASK_RES_TRANSP;
+                return SINXOS_DRAW_SW_MASK_RES_TRANSP;
             }
             if(k >= 0) memset(&mask_buf[0], 0, k);
 
         }
         else {
             if(k > len) k = len;
-            if(k == 0) return LTD_DRAW_SW_MASK_RES_TRANSP;
+            if(k == 0) return SINXOS_DRAW_SW_MASK_RES_TRANSP;
             else if(k > 0) memset(&mask_buf[k], 0, len - k);
         }
 
@@ -638,7 +638,7 @@ static ltd_draw_sw_mask_res_t line_mask_steep(ltd_opa_t * mask_buf, int32_t abs_
 
             }
             else {
-                if(k > len) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
+                if(k > len) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
                 if(k >= 0) memset(&mask_buf[k], 0, len - k);
             }
 
@@ -663,24 +663,24 @@ static ltd_draw_sw_mask_res_t line_mask_steep(ltd_opa_t * mask_buf, int32_t abs_
 
             if(p->inv) {
                 k = xsi - abs_x;
-                if(k > len)  return LTD_DRAW_SW_MASK_RES_TRANSP;
+                if(k > len)  return SINXOS_DRAW_SW_MASK_RES_TRANSP;
                 if(k >= 0) memset(&mask_buf[0], 0, k);
 
             }
             else {
                 if(k > len) k = len;
-                if(k == 0) return LTD_DRAW_SW_MASK_RES_TRANSP;
+                if(k == 0) return SINXOS_DRAW_SW_MASK_RES_TRANSP;
                 else if(k > 0) memset(&mask_buf[k], 0, len - k);
             }
         }
     }
 
-    return LTD_DRAW_SW_MASK_RES_CHANGED;
+    return SINXOS_DRAW_SW_MASK_RES_CHANGED;
 }
 
-static ltd_draw_sw_mask_res_t ltd_draw_mask_angle(ltd_opa_t * mask_buf, int32_t abs_x,
+static sinxos_draw_sw_mask_res_t sinxos_draw_mask_angle(sinxos_opa_t * mask_buf, int32_t abs_x,
                                                                       int32_t abs_y, int32_t len,
-                                                                      ltd_draw_sw_mask_angle_param_t * p)
+                                                                      sinxos_draw_sw_mask_angle_param_t * p)
 {
     int32_t rel_y = abs_y - p->cfg.vertex_p.y;
     int32_t rel_x = abs_x - p->cfg.vertex_p.x;
@@ -690,7 +690,7 @@ static ltd_draw_sw_mask_res_t ltd_draw_mask_angle(ltd_opa_t * mask_buf, int32_t 
        p->cfg.start_angle > p->cfg.end_angle) {
 
         if(abs_y < p->cfg.vertex_p.y) {
-            return LTD_DRAW_SW_MASK_RES_FULL_COVER;
+            return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
         }
 
         /*Start angle mask can work only from the end of end angle mask*/
@@ -708,31 +708,31 @@ static ltd_draw_sw_mask_res_t ltd_draw_mask_angle(ltd_opa_t * mask_buf, int32_t 
 
         int32_t dist = (end_angle_first - start_angle_last) >> 1;
 
-        ltd_draw_sw_mask_res_t res1 = LTD_DRAW_SW_MASK_RES_FULL_COVER;
-        ltd_draw_sw_mask_res_t res2 = LTD_DRAW_SW_MASK_RES_FULL_COVER;
+        sinxos_draw_sw_mask_res_t res1 = SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+        sinxos_draw_sw_mask_res_t res2 = SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
 
         int32_t tmp = start_angle_last + dist - rel_x;
         if(tmp > len) tmp = len;
         if(tmp > 0) {
-            res1 = ltd_draw_mask_line(&mask_buf[0], abs_x, abs_y, tmp, &p->start_line);
-            if(res1 == LTD_DRAW_SW_MASK_RES_TRANSP) {
+            res1 = sinxos_draw_mask_line(&mask_buf[0], abs_x, abs_y, tmp, &p->start_line);
+            if(res1 == SINXOS_DRAW_SW_MASK_RES_TRANSP) {
                 memset(&mask_buf[0], 0, tmp);
             }
         }
 
         if(tmp > len) tmp = len;
         if(tmp < 0) tmp = 0;
-        res2 = ltd_draw_mask_line(&mask_buf[tmp], abs_x + tmp, abs_y, len - tmp, &p->end_line);
-        if(res2 == LTD_DRAW_SW_MASK_RES_TRANSP) {
+        res2 = sinxos_draw_mask_line(&mask_buf[tmp], abs_x + tmp, abs_y, len - tmp, &p->end_line);
+        if(res2 == SINXOS_DRAW_SW_MASK_RES_TRANSP) {
             memset(&mask_buf[tmp], 0, len - tmp);
         }
         if(res1 == res2) return res1;
-        else return LTD_DRAW_SW_MASK_RES_CHANGED;
+        else return SINXOS_DRAW_SW_MASK_RES_CHANGED;
     }
     else if(p->cfg.start_angle > 180 && p->cfg.end_angle > 180 && p->cfg.start_angle > p->cfg.end_angle) {
 
         if(abs_y > p->cfg.vertex_p.y) {
-            return LTD_DRAW_SW_MASK_RES_FULL_COVER;
+            return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
         }
 
         /*Start angle mask can work only from the end of end angle mask*/
@@ -750,89 +750,89 @@ static ltd_draw_sw_mask_res_t ltd_draw_mask_angle(ltd_opa_t * mask_buf, int32_t 
 
         int32_t dist = (end_angle_first - start_angle_last) >> 1;
 
-        ltd_draw_sw_mask_res_t res1 = LTD_DRAW_SW_MASK_RES_FULL_COVER;
-        ltd_draw_sw_mask_res_t res2 = LTD_DRAW_SW_MASK_RES_FULL_COVER;
+        sinxos_draw_sw_mask_res_t res1 = SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+        sinxos_draw_sw_mask_res_t res2 = SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
 
         int32_t tmp = start_angle_last + dist - rel_x;
         if(tmp > len) tmp = len;
         if(tmp > 0) {
-            res1 = ltd_draw_mask_line(&mask_buf[0], abs_x, abs_y, tmp, (ltd_draw_sw_mask_line_param_t *)&p->end_line);
-            if(res1 == LTD_DRAW_SW_MASK_RES_TRANSP) {
+            res1 = sinxos_draw_mask_line(&mask_buf[0], abs_x, abs_y, tmp, (sinxos_draw_sw_mask_line_param_t *)&p->end_line);
+            if(res1 == SINXOS_DRAW_SW_MASK_RES_TRANSP) {
                 memset(&mask_buf[0], 0, tmp);
             }
         }
 
         if(tmp > len) tmp = len;
         if(tmp < 0) tmp = 0;
-        res2 = ltd_draw_mask_line(&mask_buf[tmp], abs_x + tmp, abs_y, len - tmp, (ltd_draw_sw_mask_line_param_t *)&p->start_line);
-        if(res2 == LTD_DRAW_SW_MASK_RES_TRANSP) {
+        res2 = sinxos_draw_mask_line(&mask_buf[tmp], abs_x + tmp, abs_y, len - tmp, (sinxos_draw_sw_mask_line_param_t *)&p->start_line);
+        if(res2 == SINXOS_DRAW_SW_MASK_RES_TRANSP) {
             memset(&mask_buf[tmp], 0, len - tmp);
         }
         if(res1 == res2) return res1;
-        else return LTD_DRAW_SW_MASK_RES_CHANGED;
+        else return SINXOS_DRAW_SW_MASK_RES_CHANGED;
     }
     else  {
 
-        ltd_draw_sw_mask_res_t res1 = LTD_DRAW_SW_MASK_RES_FULL_COVER;
-        ltd_draw_sw_mask_res_t res2 = LTD_DRAW_SW_MASK_RES_FULL_COVER;
+        sinxos_draw_sw_mask_res_t res1 = SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+        sinxos_draw_sw_mask_res_t res2 = SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
 
         if(p->cfg.start_angle == 180) {
-            if(abs_y < p->cfg.vertex_p.y) res1 = LTD_DRAW_SW_MASK_RES_FULL_COVER;
-            else res1 = LTD_DRAW_SW_MASK_RES_UNKNOWN;
+            if(abs_y < p->cfg.vertex_p.y) res1 = SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+            else res1 = SINXOS_DRAW_SW_MASK_RES_UNKNOWN;
         }
         else if(p->cfg.start_angle == 0) {
-            if(abs_y < p->cfg.vertex_p.y) res1 = LTD_DRAW_SW_MASK_RES_UNKNOWN;
-            else res1 = LTD_DRAW_SW_MASK_RES_FULL_COVER;
+            if(abs_y < p->cfg.vertex_p.y) res1 = SINXOS_DRAW_SW_MASK_RES_UNKNOWN;
+            else res1 = SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
         }
         else if((p->cfg.start_angle < 180 && abs_y < p->cfg.vertex_p.y) ||
                 (p->cfg.start_angle > 180 && abs_y >= p->cfg.vertex_p.y)) {
-            res1 = LTD_DRAW_SW_MASK_RES_UNKNOWN;
+            res1 = SINXOS_DRAW_SW_MASK_RES_UNKNOWN;
         }
         else  {
-            res1 = ltd_draw_mask_line(mask_buf, abs_x, abs_y, len, &p->start_line);
+            res1 = sinxos_draw_mask_line(mask_buf, abs_x, abs_y, len, &p->start_line);
         }
 
         if(p->cfg.end_angle == 180) {
-            if(abs_y < p->cfg.vertex_p.y) res2 = LTD_DRAW_SW_MASK_RES_UNKNOWN;
-            else res2 = LTD_DRAW_SW_MASK_RES_FULL_COVER;
+            if(abs_y < p->cfg.vertex_p.y) res2 = SINXOS_DRAW_SW_MASK_RES_UNKNOWN;
+            else res2 = SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
         }
         else if(p->cfg.end_angle == 0) {
-            if(abs_y < p->cfg.vertex_p.y) res2 = LTD_DRAW_SW_MASK_RES_FULL_COVER;
-            else res2 = LTD_DRAW_SW_MASK_RES_UNKNOWN;
+            if(abs_y < p->cfg.vertex_p.y) res2 = SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+            else res2 = SINXOS_DRAW_SW_MASK_RES_UNKNOWN;
         }
         else if((p->cfg.end_angle < 180 && abs_y < p->cfg.vertex_p.y) ||
                 (p->cfg.end_angle > 180 && abs_y >= p->cfg.vertex_p.y)) {
-            res2 = LTD_DRAW_SW_MASK_RES_UNKNOWN;
+            res2 = SINXOS_DRAW_SW_MASK_RES_UNKNOWN;
         }
         else {
-            res2 = ltd_draw_mask_line(mask_buf, abs_x, abs_y, len, &p->end_line);
+            res2 = sinxos_draw_mask_line(mask_buf, abs_x, abs_y, len, &p->end_line);
         }
 
-        if(res1 == LTD_DRAW_SW_MASK_RES_TRANSP || res2 == LTD_DRAW_SW_MASK_RES_TRANSP) return LTD_DRAW_SW_MASK_RES_TRANSP;
-        else if(res1 == LTD_DRAW_SW_MASK_RES_UNKNOWN && res2 == LTD_DRAW_SW_MASK_RES_UNKNOWN) return LTD_DRAW_SW_MASK_RES_TRANSP;
-        else if(res1 == LTD_DRAW_SW_MASK_RES_FULL_COVER &&
-                res2 == LTD_DRAW_SW_MASK_RES_FULL_COVER) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
-        else return LTD_DRAW_SW_MASK_RES_CHANGED;
+        if(res1 == SINXOS_DRAW_SW_MASK_RES_TRANSP || res2 == SINXOS_DRAW_SW_MASK_RES_TRANSP) return SINXOS_DRAW_SW_MASK_RES_TRANSP;
+        else if(res1 == SINXOS_DRAW_SW_MASK_RES_UNKNOWN && res2 == SINXOS_DRAW_SW_MASK_RES_UNKNOWN) return SINXOS_DRAW_SW_MASK_RES_TRANSP;
+        else if(res1 == SINXOS_DRAW_SW_MASK_RES_FULL_COVER &&
+                res2 == SINXOS_DRAW_SW_MASK_RES_FULL_COVER) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+        else return SINXOS_DRAW_SW_MASK_RES_CHANGED;
     }
 }
 
-static ltd_draw_sw_mask_res_t ltd_draw_mask_radius(ltd_opa_t * mask_buf, int32_t abs_x,
+static sinxos_draw_sw_mask_res_t sinxos_draw_mask_radius(sinxos_opa_t * mask_buf, int32_t abs_x,
                                                                        int32_t abs_y, int32_t len,
-                                                                       ltd_draw_sw_mask_radius_param_t * p)
+                                                                       sinxos_draw_sw_mask_radius_param_t * p)
 {
     bool outer = p->cfg.outer;
     int32_t radius = p->cfg.radius;
-    ltd_area_t rect;
-    ltd_area_copy(&rect, &p->cfg.rect);
+    sinxos_area_t rect;
+    sinxos_area_copy(&rect, &p->cfg.rect);
 
     if(outer == false) {
         if((abs_y < rect.y1 || abs_y > rect.y2)) {
-            return LTD_DRAW_SW_MASK_RES_TRANSP;
+            return SINXOS_DRAW_SW_MASK_RES_TRANSP;
         }
     }
     else {
         if(abs_y < rect.y1 || abs_y > rect.y2) {
-            return LTD_DRAW_SW_MASK_RES_FULL_COVER;
+            return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
         }
     }
 
@@ -841,18 +841,18 @@ static ltd_draw_sw_mask_res_t ltd_draw_mask_radius(ltd_opa_t * mask_buf, int32_t
         if(outer == false) {
             /*Remove the edges*/
             int32_t last = rect.x1 - abs_x;
-            if(last > len) return LTD_DRAW_SW_MASK_RES_TRANSP;
+            if(last > len) return SINXOS_DRAW_SW_MASK_RES_TRANSP;
             if(last >= 0) {
                 memset(&mask_buf[0], 0, last);
             }
 
             int32_t first = rect.x2 - abs_x + 1;
-            if(first <= 0) return LTD_DRAW_SW_MASK_RES_TRANSP;
+            if(first <= 0) return SINXOS_DRAW_SW_MASK_RES_TRANSP;
             else if(first < len) {
                 memset(&mask_buf[first], 0, len - first);
             }
-            if(last == 0 && first == len) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
-            else return LTD_DRAW_SW_MASK_RES_CHANGED;
+            if(last == 0 && first == len) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+            else return SINXOS_DRAW_SW_MASK_RES_CHANGED;
         }
         else {
             int32_t first = rect.x1 - abs_x;
@@ -865,12 +865,12 @@ static ltd_draw_sw_mask_res_t ltd_draw_mask_radius(ltd_opa_t * mask_buf, int32_t
                 }
             }
         }
-        return LTD_DRAW_SW_MASK_RES_CHANGED;
+        return SINXOS_DRAW_SW_MASK_RES_CHANGED;
     }
 
     int32_t k = rect.x1 - abs_x; /*First relevant coordinate on the of the mask*/
-    int32_t w = ltd_area_get_width(&rect);
-    int32_t h = ltd_area_get_height(&rect);
+    int32_t w = sinxos_area_get_width(&rect);
+    int32_t h = sinxos_area_get_height(&rect);
     abs_x -= rect.x1;
     abs_y -= rect.y1;
 
@@ -883,14 +883,14 @@ static ltd_draw_sw_mask_res_t ltd_draw_mask_radius(ltd_opa_t * mask_buf, int32_t
     else {
         cir_y = abs_y - (h - radius);
     }
-    ltd_opa_t * aa_opa = get_next_line(p->circle, cir_y, &aa_len, &x_start);
+    sinxos_opa_t * aa_opa = get_next_line(p->circle, cir_y, &aa_len, &x_start);
     int32_t cir_x_right = k + w - radius + x_start;
     int32_t cir_x_left = k + radius - x_start - 1;
     int32_t i;
 
     if(outer == false) {
         for(i = 0; i < aa_len; i++) {
-            ltd_opa_t opa = aa_opa[aa_len - i - 1];
+            sinxos_opa_t opa = aa_opa[aa_len - i - 1];
             if(cir_x_right + i >= 0 && cir_x_right + i < len) {
                 mask_buf[cir_x_right + i] = mask_mix(opa, mask_buf[cir_x_right + i]);
             }
@@ -909,7 +909,7 @@ static ltd_draw_sw_mask_res_t ltd_draw_mask_radius(ltd_opa_t * mask_buf, int32_t
     }
     else {
         for(i = 0; i < aa_len; i++) {
-            ltd_opa_t opa = 255 - (aa_opa[aa_len - 1 - i]);
+            sinxos_opa_t opa = 255 - (aa_opa[aa_len - 1 - i]);
             if(cir_x_right + i >= 0 && cir_x_right + i < len) {
                 mask_buf[cir_x_right + i] = mask_mix(opa, mask_buf[cir_x_right + i]);
             }
@@ -923,17 +923,17 @@ static ltd_draw_sw_mask_res_t ltd_draw_mask_radius(ltd_opa_t * mask_buf, int32_t
         memset(&mask_buf[clr_start], 0, clr_len);
     }
 
-    return LTD_DRAW_SW_MASK_RES_CHANGED;
+    return SINXOS_DRAW_SW_MASK_RES_CHANGED;
 }
 
-static ltd_draw_sw_mask_res_t ltd_draw_mask_fade(ltd_opa_t * mask_buf, int32_t abs_x,
+static sinxos_draw_sw_mask_res_t sinxos_draw_mask_fade(sinxos_opa_t * mask_buf, int32_t abs_x,
                                                                      int32_t abs_y, int32_t len,
-                                                                     ltd_draw_sw_mask_fade_param_t * p)
+                                                                     sinxos_draw_sw_mask_fade_param_t * p)
 {
-    if(abs_y < p->cfg.coords.y1) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
-    if(abs_y > p->cfg.coords.y2) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
-    if(abs_x + len < p->cfg.coords.x1) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
-    if(abs_x > p->cfg.coords.x2) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
+    if(abs_y < p->cfg.coords.y1) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+    if(abs_y > p->cfg.coords.y2) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+    if(abs_x + len < p->cfg.coords.x1) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+    if(abs_x > p->cfg.coords.x2) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
 
     if(abs_x + len > p->cfg.coords.x2) len -= abs_x + len - p->cfg.coords.x2 - 1;
 
@@ -950,41 +950,41 @@ static ltd_draw_sw_mask_res_t ltd_draw_mask_fade(ltd_opa_t * mask_buf, int32_t a
         for(i = 0; i < len; i++) {
             mask_buf[i] = mask_mix(mask_buf[i], p->cfg.opa_top);
         }
-        return LTD_DRAW_SW_MASK_RES_CHANGED;
+        return SINXOS_DRAW_SW_MASK_RES_CHANGED;
     }
     else if(abs_y >= p->cfg.y_bottom) {
         for(i = 0; i < len; i++) {
             mask_buf[i] = mask_mix(mask_buf[i], p->cfg.opa_bottom);
         }
-        return LTD_DRAW_SW_MASK_RES_CHANGED;
+        return SINXOS_DRAW_SW_MASK_RES_CHANGED;
     }
     else {
         /*Calculate the opa proportionally*/
         int16_t opa_diff = p->cfg.opa_bottom - p->cfg.opa_top;
         int32_t y_diff = p->cfg.y_bottom - p->cfg.y_top + 1;
-        ltd_opa_t opa_act = LTD_OPA_MIX2(abs_y - p->cfg.y_top, opa_diff) / y_diff;
+        sinxos_opa_t opa_act = SINXOS_OPA_MIX2(abs_y - p->cfg.y_top, opa_diff) / y_diff;
         opa_act += p->cfg.opa_top;
 
         for(i = 0; i < len; i++) {
             mask_buf[i] = mask_mix(mask_buf[i], opa_act);
         }
-        return LTD_DRAW_SW_MASK_RES_CHANGED;
+        return SINXOS_DRAW_SW_MASK_RES_CHANGED;
     }
 }
 
-static ltd_draw_sw_mask_res_t ltd_draw_mask_map(ltd_opa_t * mask_buf, int32_t abs_x,
+static sinxos_draw_sw_mask_res_t sinxos_draw_mask_map(sinxos_opa_t * mask_buf, int32_t abs_x,
                                                                     int32_t abs_y, int32_t len,
-                                                                    ltd_draw_sw_mask_map_param_t * p)
+                                                                    sinxos_draw_sw_mask_map_param_t * p)
 {
     /*Handle out of the mask cases*/
-    if(abs_y < p->cfg.coords.y1) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
-    if(abs_y > p->cfg.coords.y2) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
-    if(abs_x + len < p->cfg.coords.x1) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
-    if(abs_x > p->cfg.coords.x2) return LTD_DRAW_SW_MASK_RES_FULL_COVER;
+    if(abs_y < p->cfg.coords.y1) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+    if(abs_y > p->cfg.coords.y2) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+    if(abs_x + len < p->cfg.coords.x1) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
+    if(abs_x > p->cfg.coords.x2) return SINXOS_DRAW_SW_MASK_RES_FULL_COVER;
 
     /*Got to the current row in the map*/
-    const ltd_opa_t * map_tmp = p->cfg.map;
-    map_tmp += (abs_y - p->cfg.coords.y1) * ltd_area_get_width(&p->cfg.coords);
+    const sinxos_opa_t * map_tmp = p->cfg.map;
+    map_tmp += (abs_y - p->cfg.coords.y1) * sinxos_area_get_width(&p->cfg.coords);
 
     if(abs_x + len > p->cfg.coords.x2) len -= abs_x + len - p->cfg.coords.x2 - 1;
 
@@ -1003,7 +1003,7 @@ static ltd_draw_sw_mask_res_t ltd_draw_mask_map(ltd_opa_t * mask_buf, int32_t ab
         mask_buf[i] = mask_mix(mask_buf[i], map_tmp[i]);
     }
 
-    return LTD_DRAW_SW_MASK_RES_CHANGED;
+    return SINXOS_DRAW_SW_MASK_RES_CHANGED;
 }
 
 /**
@@ -1012,7 +1012,7 @@ static ltd_draw_sw_mask_res_t ltd_draw_mask_map(ltd_opa_t * mask_buf, int32_t ab
  * @param tmp point to a variable. It will store temporary data
  * @param radius radius of the circle
  */
-static void circ_init(ltd_point_t * c, int32_t * tmp, int32_t radius)
+static void circ_init(sinxos_point_t * c, int32_t * tmp, int32_t radius)
 {
     c->x = radius;
     c->y = 0;
@@ -1024,7 +1024,7 @@ static void circ_init(ltd_point_t * c, int32_t * tmp, int32_t radius)
  * @param c same as in circ_init
  * @return true if the circle is not ready yet
  */
-static bool circ_cont(ltd_point_t * c)
+static bool circ_cont(sinxos_point_t * c)
 {
     return c->y <= c->x;
 }
@@ -1034,7 +1034,7 @@ static bool circ_cont(ltd_point_t * c)
  * @param c same as in circ_init. The next point stored here.
  * @param tmp same as in circ_init.
  */
-static void circ_next(ltd_point_t * c, int32_t * tmp)
+static void circ_next(sinxos_point_t * c, int32_t * tmp)
 {
 
     if(*tmp <= 0) {
@@ -1047,7 +1047,7 @@ static void circ_next(ltd_point_t * c, int32_t * tmp)
     c->y++;
 }
 
-static void circ_calc_aa4(_ltd_draw_sw_mask_radius_circle_dsc_t * c, int32_t radius)
+static void circ_calc_aa4(_sinxos_draw_sw_mask_radius_circle_dsc_t * c, int32_t radius)
 {
     if(radius == 0) return;
     c->radius = radius;
@@ -1075,7 +1075,7 @@ static void circ_calc_aa4(_ltd_draw_sw_mask_radius_circle_dsc_t * c, int32_t rad
     int32_t * cir_y = &cir_x[(radius + 1) * 2];
 
     uint32_t y_8th_cnt = 0;
-    ltd_point_t cp;
+    sinxos_point_t cp;
     int32_t tmp;
     circ_init(&cp, &tmp, radius * 4);    /*Upscale by 4*/
     int32_t i;
@@ -1196,7 +1196,7 @@ static void circ_calc_aa4(_ltd_draw_sw_mask_radius_circle_dsc_t * c, int32_t rad
     free(cir_x);
 }
 
-static ltd_opa_t * get_next_line(_ltd_draw_sw_mask_radius_circle_dsc_t * c, int32_t y, int32_t * len,
+static sinxos_opa_t * get_next_line(_sinxos_draw_sw_mask_radius_circle_dsc_t * c, int32_t y, int32_t * len,
                                 int32_t * x_start)
 {
     *len = c->opa_start_on_y[y + 1] - c->opa_start_on_y[y];
@@ -1204,10 +1204,10 @@ static ltd_opa_t * get_next_line(_ltd_draw_sw_mask_radius_circle_dsc_t * c, int3
     return &c->cir_opa[c->opa_start_on_y[y]];
 }
 
-static inline ltd_opa_t mask_mix(ltd_opa_t mask_act, ltd_opa_t mask_new)
+static inline sinxos_opa_t mask_mix(sinxos_opa_t mask_act, sinxos_opa_t mask_new)
 {
-    if(mask_new >= LTD_OPA_MAX) return mask_act;
-    if(mask_new <= LTD_OPA_MIN) return 0;
+    if(mask_new >= SINXOS_OPA_MAX) return mask_act;
+    if(mask_new <= SINXOS_OPA_MIN) return 0;
 
     return UDIV255(mask_act * mask_new);
 }

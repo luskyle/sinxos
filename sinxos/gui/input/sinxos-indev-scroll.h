@@ -28,35 +28,35 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 
 /**
  * Handle scrolling. Called by LVGL during input device processing
  * @param indev      pointer to an input device
  */
-void _ltd_indev_scroll_handler(ltd_indev_t * indev);
+void _sinxos_indev_scroll_handler(sinxos_indev_t * indev);
 
 /**
  * Handle throwing after scrolling. Called by LVGL during input device processing
  * @param indev      pointer to an input device
  */
-void _ltd_indev_scroll_throw_handler(ltd_indev_t * indev);
+void _sinxos_indev_scroll_throw_handler(sinxos_indev_t * indev);
 
 /**
  * Predict where would a scroll throw end
  * @param indev     pointer to an input device
- * @param dir `     LTD_DIR_VER` or `LTD_DIR_HOR`
+ * @param dir `     SINXOS_DIR_VER` or `SINXOS_DIR_HOR`
  * @return          the difference compared to the current position when the throw would be finished
  */
-int32_t ltd_indev_scroll_throw_predict(ltd_indev_t * indev, ltd_dir_t dir);
+int32_t sinxos_indev_scroll_throw_predict(sinxos_indev_t * indev, sinxos_dir_t dir);
 
 /**
  * Get the distance of the nearest snap point
  * @param obj       the object on which snap points should be found
  * @param p         save the distance of the found snap point there
  */
-void ltd_indev_scroll_get_snap_dist(ltd_obj_t * obj, ltd_point_t * p);
+void sinxos_indev_scroll_get_snap_dist(sinxos_obj_t * obj, sinxos_point_t * p);
 
 
 #ifdef __cplusplus

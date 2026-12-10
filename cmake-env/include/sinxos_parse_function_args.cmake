@@ -1,5 +1,5 @@
 # ##############################################################################
-# cmake/ltd_parse_function_args.cmake
+# cmake/sinxos_parse_function_args.cmake
 #
 # SPDX-License-Identifier: Apache-2.0
 #
@@ -26,19 +26,19 @@
 #
 # utility functions
 #
-# * ltd_parse_function_args
+# * sinxos_parse_function_args
 #
 
 include(CMakeParseArguments)
 
 # ~~~
-# ltd_parse_function_args
+# sinxos_parse_function_args
 #
 # This function simplifies usage of the cmake_parse_arguments module. It is
 # intended to be called by other functions.
 #
 # Usage:
-#   ltd_parse_function_args( FUNC <name> [ OPTIONS <list> ]
+#   sinxos_parse_function_args( FUNC <name> [ OPTIONS <list> ]
 #    [ ONE_VALUE <list> ] [ MULTI_VALUE <list> ] REQUIRED <list> ARGN <ARGN>)
 #
 # Input:
@@ -55,7 +55,7 @@ include(CMakeParseArguments)
 #
 # Example:
 #  function test()
-#    ltd_parse_function_args(FUNC TEST ONE_VALUE NAME MULTI_VALUE
+#    sinxos_parse_function_args(FUNC TEST ONE_VALUE NAME MULTI_VALUE
 #                              LIST REQUIRED NAME LIST ARGN ${ARGN})
 #    message(STATUS "name: ${NAME}")
 #    message(STATUS "list: ${LIST}")
@@ -65,7 +65,7 @@ include(CMakeParseArguments)
 #
 # OUTPUT: name: hello list: a b c
 # ~~~
-function(ltd_parse_function_args)
+function(sinxos_parse_function_args)
 
   cmake_parse_arguments(IN "" "FUNC"
                         "OPTIONS;ONE_VALUE;MULTI_VALUE;REQUIRED;ARGN" "${ARGN}")

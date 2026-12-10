@@ -28,40 +28,40 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/draw/ltd-draw.h"
-#include "sinxos/gui/core/draw/ltd-image-buf.h"
-#include "sinxos/gui/core/draw/ltd-image-decoder.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/draw/sinxos-draw.h"
+#include "sinxos/gui/core/draw/sinxos-image-buf.h"
+#include "sinxos/gui/core/draw/sinxos-image-decoder.h"
 
 
-typedef struct _ltd_draw_image_sup_t{
-    ltd_color_t alpha_color;
-    const ltd_color32_t * palette;
+typedef struct _sinxos_draw_image_sup_t{
+    sinxos_color_t alpha_color;
+    const sinxos_color32_t * palette;
     uint32_t palette_size   : 9;
-} ltd_draw_image_sup_t;
+} sinxos_draw_image_sup_t;
 
-struct _ltd_draw_image_dsc_t {
-    ltd_draw_dsc_base_t base;
+struct _sinxos_draw_image_dsc_t {
+    sinxos_draw_dsc_base_t base;
 
     const void * src;
-    ltd_image_header_t header;
+    sinxos_image_header_t header;
 
     int32_t rotation;
     int32_t scale_x;
     int32_t scale_y;
     int32_t skew_x;
     int32_t skew_y;
-    ltd_point_t pivot;
+    sinxos_point_t pivot;
 
-    ltd_color_t recolor;
-    ltd_opa_t recolor_opa;
+    sinxos_color_t recolor;
+    sinxos_opa_t recolor_opa;
 
-    ltd_opa_t opa;
-    ltd_blend_mode_t blend_mode : 4;
+    sinxos_opa_t opa;
+    sinxos_blend_mode_t blend_mode : 4;
 
     uint16_t antialias      : 1;
     uint16_t tile           : 1;
-    ltd_draw_image_sup_t * sup;
+    sinxos_draw_image_sup_t * sup;
 };
 
 /**
@@ -73,9 +73,9 @@ struct _ltd_draw_image_dsc_t {
  * @param img_coords        the absolute coordinates of the image
  * @param clipped_img_area  the absolute clip coordinates
  */
-typedef void (*ltd_draw_image_core_cb)(ltd_draw_unit_t * draw_unit, const ltd_draw_image_dsc_t * draw_dsc,
-                                      const ltd_image_decoder_dsc_t * decoder_dsc, ltd_draw_image_sup_t * sup,
-                                      const ltd_area_t * img_coords, const ltd_area_t * clipped_img_area);
+typedef void (*sinxos_draw_image_core_cb)(sinxos_draw_unit_t * draw_unit, const sinxos_draw_image_dsc_t * draw_dsc,
+                                      const sinxos_image_decoder_dsc_t * decoder_dsc, sinxos_draw_image_sup_t * sup,
+                                      const sinxos_area_t * img_coords, const sinxos_area_t * clipped_img_area);
 
 /**********************
  * GLOBAL PROTOTYPES
@@ -85,7 +85,7 @@ typedef void (*ltd_draw_image_core_cb)(ltd_draw_unit_t * draw_unit, const ltd_dr
  * Initialize an image draw descriptor.
  * @param dsc       pointer to a draw descriptor
  */
-void ltd_draw_image_dsc_init(ltd_draw_image_dsc_t * dsc);
+void sinxos_draw_image_dsc_init(sinxos_draw_image_dsc_t * dsc);
 
 /**
  * Create an image draw task
@@ -93,7 +93,7 @@ void ltd_draw_image_dsc_init(ltd_draw_image_dsc_t * dsc);
  * @param dsc           pointer to an initialized draw descriptor
  * @param coords        the coordinates of the image
  */
-void ltd_draw_image(ltd_layer_t * layer, const ltd_draw_image_dsc_t * dsc, const ltd_area_t * coords);
+void sinxos_draw_image(sinxos_layer_t * layer, const sinxos_draw_image_dsc_t * dsc, const sinxos_area_t * coords);
 
 /**
  * Create a draw task to blend a layer to an other layer
@@ -101,17 +101,17 @@ void ltd_draw_image(ltd_layer_t * layer, const ltd_draw_image_dsc_t * dsc, const
  * @param dsc           pointer to an initialized draw descriptor
  * @param coords        the coordinates of the layer
  */
-void ltd_draw_layer(ltd_layer_t * layer, const ltd_draw_image_dsc_t * dsc, const ltd_area_t * coords);
+void sinxos_draw_layer(sinxos_layer_t * layer, const sinxos_draw_image_dsc_t * dsc, const sinxos_area_t * coords);
 
 /**
  * Get the type of an image source
  * @param src pointer to an image source:
- *  - pointer to an 'ltd_image_t' variable (image stored internally and compiled into the code)
+ *  - pointer to an 'sinxos_image_t' variable (image stored internally and compiled into the code)
  *  - a path to a file (e.g. "S:/folder/image.bin")
- *  - or a symbol (e.g. LTD_SYMBOL_CLOSE)
- * @return type of the image source LTD_IMAGE_SRC_VARIABLE/FILE/SYMBOL/UNKNOWN
+ *  - or a symbol (e.g. SINXOS_SYMBOL_CLOSE)
+ * @return type of the image source SINXOS_IMAGE_SRC_VARIABLE/FILE/SYMBOL/UNKNOWN
  */
-ltd_image_src_t ltd_image_src_get_type(const void * src);
+sinxos_image_src_t sinxos_image_src_get_type(const void * src);
 
 /**
  * Can be used by draw units to handle the decoding and
@@ -121,7 +121,7 @@ ltd_image_src_t ltd_image_src_get_type(const void * src);
  * @param coords        the absolute coordinates of the image
  * @param draw_core_cb  a callback to perform the actual rendering
  */
-void _ltd_draw_image_normal_helper(ltd_draw_unit_t * draw_unit, const ltd_draw_image_dsc_t * draw_dsc, const ltd_area_t * coords, ltd_draw_image_core_cb draw_core_cb);
+void _sinxos_draw_image_normal_helper(sinxos_draw_unit_t * draw_unit, const sinxos_draw_image_dsc_t * draw_dsc, const sinxos_area_t * coords, sinxos_draw_image_core_cb draw_core_cb);
 
 /**
  * Can be used by draw units for TILED images to handle the decoding and
@@ -131,7 +131,7 @@ void _ltd_draw_image_normal_helper(ltd_draw_unit_t * draw_unit, const ltd_draw_i
  * @param coords        the absolute coordinates of the image
  * @param draw_core_cb  a callback to perform the actual rendering
  */
-void _ltd_draw_image_tiled_helper(ltd_draw_unit_t * draw_unit, const ltd_draw_image_dsc_t * draw_dsc, const ltd_area_t * coords, ltd_draw_image_core_cb draw_core_cb);
+void _sinxos_draw_image_tiled_helper(sinxos_draw_unit_t * draw_unit, const sinxos_draw_image_dsc_t * draw_dsc, const sinxos_area_t * coords, sinxos_draw_image_core_cb draw_core_cb);
 
 #ifdef __cplusplus
 } /*extern "C"*/

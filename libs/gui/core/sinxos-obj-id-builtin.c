@@ -22,24 +22,24 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/sinxos-gui-global.h"
 
 
 typedef struct _class_info_t {
-    const ltd_obj_class_t * class_p;
+    const sinxos_obj_class_t * class_p;
     uint32_t obj_count;
 } class_info_t;
 
 
 #ifdef CONFIG_USE_OBJ_ID
 
-void ltd_obj_assign_id(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+void sinxos_obj_assign_id(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
     assert(obj && class_p);
 
     uint32_t i;
     uint32_t id = 0;
-    ltd_gui_global_t * global = LTD_GLOBAL_DEFAULT();
+    sinxos_gui_global_t * global = SINXOS_GLOBAL_DEFAULT();
     class_info_t * info = NULL;
 
     if(obj == NULL || class_p == NULL) return;
@@ -69,11 +69,11 @@ void ltd_obj_assign_id(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
     obj->id = (void *)(uintptr_t)id;
 }
 
-void ltd_obj_free_id(ltd_obj_t * obj)
+void sinxos_obj_free_id(sinxos_obj_t * obj)
 {
 }
 
-const char * ltd_obj_stringify_id(ltd_obj_t * obj, char * buf, uint32_t len)
+const char * sinxos_obj_stringify_id(sinxos_obj_t * obj, char * buf, uint32_t len)
 {
     const char * name;
     if(obj == NULL || obj->class_p == NULL) return NULL;
@@ -86,9 +86,9 @@ const char * ltd_obj_stringify_id(ltd_obj_t * obj, char * buf, uint32_t len)
     return buf;
 }
 
-void ltd_objid_builtin_destroy(void)
+void sinxos_objid_builtin_destroy(void)
 {
-    ltd_gui_global_t * global = LTD_GLOBAL_DEFAULT();
+    sinxos_gui_global_t * global = SINXOS_GLOBAL_DEFAULT();
     if(global == NULL) return;
 
     free(global->objid_array);

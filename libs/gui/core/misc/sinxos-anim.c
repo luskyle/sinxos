@@ -22,10 +22,10 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/misc/ltd-anim.h"
-#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/core/misc/sinxos-anim.h"
+#include "sinxos/gui/sinxos-gui-global.h"
 #include "sinxos/assert.h"
-#include "kernel/core/ltd-dummy-tick.h"
+#include "kernel/core/sinxos-dummy-tick.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/string.h"
 #include "sinxos/stdlib.h"
@@ -90,7 +90,7 @@ static int32_t do_cubic_bezier(int32_t t, int32_t a, int32_t b, int32_t c)
     return ret;
 }
 
-int32_t ltd_cubic_bezier(int32_t x, int32_t x1, int32_t y1, int32_t x2, int32_t y2)
+int32_t sinxos_cubic_bezier(int32_t x, int32_t x1, int32_t y1, int32_t x2, int32_t y2)
 {
     int32_t ax, bx, cx, ay, by, cy;
     int32_t tl, tr, t;  /*t in cubic-bezier function, used for bisection */
@@ -101,16 +101,16 @@ int32_t ltd_cubic_bezier(int32_t x, int32_t x1, int32_t y1, int32_t x2, int32_t 
     int32_t d;
 #endif
 
-    if(x == 0 || x == LTD_BEZIER_VAL_MAX) return x;
+    if(x == 0 || x == SINXOS_BEZIER_VAL_MAX) return x;
 
-    /* input is always LTD_BEZIER_VAL_SHIFT bit precision */
+    /* input is always SINXOS_BEZIER_VAL_SHIFT bit precision */
 
-#if CUBIC_PRECISION_BITS != LTD_BEZIER_VAL_SHIFT
-    x <<= CUBIC_PRECISION_BITS - LTD_BEZIER_VAL_SHIFT;
-    x1 <<= CUBIC_PRECISION_BITS - LTD_BEZIER_VAL_SHIFT;
-    x2 <<= CUBIC_PRECISION_BITS - LTD_BEZIER_VAL_SHIFT;
-    y1 <<= CUBIC_PRECISION_BITS - LTD_BEZIER_VAL_SHIFT;
-    y2 <<= CUBIC_PRECISION_BITS - LTD_BEZIER_VAL_SHIFT;
+#if CUBIC_PRECISION_BITS != SINXOS_BEZIER_VAL_SHIFT
+    x <<= CUBIC_PRECISION_BITS - SINXOS_BEZIER_VAL_SHIFT;
+    x1 <<= CUBIC_PRECISION_BITS - SINXOS_BEZIER_VAL_SHIFT;
+    x2 <<= CUBIC_PRECISION_BITS - SINXOS_BEZIER_VAL_SHIFT;
+    y1 <<= CUBIC_PRECISION_BITS - SINXOS_BEZIER_VAL_SHIFT;
+    y2 <<= CUBIC_PRECISION_BITS - SINXOS_BEZIER_VAL_SHIFT;
 #endif
 
     cx = 3 * x1;
@@ -165,8 +165,8 @@ int32_t ltd_cubic_bezier(int32_t x, int32_t x1, int32_t y1, int32_t x2, int32_t 
     /*Failed to find suitable t for given x, return a value anyway.*/
 found:
     /*Return y at t*/
-#if CUBIC_PRECISION_BITS != LTD_BEZIER_VAL_SHIFT
-    return do_cubic_bezier(t, ay, by, cy) >> (CUBIC_PRECISION_BITS - LTD_BEZIER_VAL_SHIFT);
+#if CUBIC_PRECISION_BITS != SINXOS_BEZIER_VAL_SHIFT
+    return do_cubic_bezier(t, ay, by, cy) >> (CUBIC_PRECISION_BITS - SINXOS_BEZIER_VAL_SHIFT);
 #else
     return do_cubic_bezier(t, ay, by, cy);
 #endif
@@ -174,83 +174,83 @@ found:
 
 /**
  * Calculate a value of a Cubic Bezier function.
- * @param t time in range of [0..LTD_BEZIER_VAL_MAX]
+ * @param t time in range of [0..SINXOS_BEZIER_VAL_MAX]
  * @param u0 must be 0
- * @param u1 control value 1 values in range of [0..LTD_BEZIER_VAL_MAX]
- * @param u2 control value 2 in range of [0..LTD_BEZIER_VAL_MAX]
- * @param u3 must be LTD_BEZIER_VAL_MAX
- * @return the value calculated from the given parameters in range of [0..LTD_BEZIER_VAL_MAX]
+ * @param u1 control value 1 values in range of [0..SINXOS_BEZIER_VAL_MAX]
+ * @param u2 control value 2 in range of [0..SINXOS_BEZIER_VAL_MAX]
+ * @param u3 must be SINXOS_BEZIER_VAL_MAX
+ * @return the value calculated from the given parameters in range of [0..SINXOS_BEZIER_VAL_MAX]
  */
-static inline int32_t ltd_bezier3(int32_t t, int32_t u0, uint32_t u1, int32_t u2, int32_t u3)
+static inline int32_t sinxos_bezier3(int32_t t, int32_t u0, uint32_t u1, int32_t u2, int32_t u3)
 {
-    return ltd_cubic_bezier(t, 341, u1, 683, u2);
+    return sinxos_cubic_bezier(t, 341, u1, 683, u2);
 }
 
 
-#define LTD_ANIM_RESOLUTION 1024
-#define LTD_ANIM_RES_SHIFT 10
-#define state LTD_GLOBAL_DEFAULT()->anim_state
+#define SINXOS_ANIM_RESOLUTION 1024
+#define SINXOS_ANIM_RES_SHIFT 10
+#define state SINXOS_GLOBAL_DEFAULT()->anim_state
 #define anim_ll_p &(state.anim_ll)
 
-static void anim_timer(ltd_timer_t * param);
+static void anim_timer(sinxos_timer_t * param);
 static void anim_mark_list_change(void);
-static void anim_completed_handler(ltd_anim_t * a);
-static int32_t ltd_anim_path_cubic_bezier(const ltd_anim_t * a, int32_t x1, int32_t y1, int32_t x2, int32_t y2);
+static void anim_completed_handler(sinxos_anim_t * a);
+static int32_t sinxos_anim_path_cubic_bezier(const sinxos_anim_t * a, int32_t x1, int32_t y1, int32_t x2, int32_t y2);
 static uint32_t convert_speed_to_time(uint32_t speed, int32_t start, int32_t end);
-static void resolve_time(ltd_anim_t * a);
-static bool remove_concurrent_anims(ltd_anim_t * a_current);
+static void resolve_time(sinxos_anim_t * a);
+static bool remove_concurrent_anims(sinxos_anim_t * a_current);
 static bool delete_core(void * var, void * cb, bool custom_exec_cb);
 
 
 #ifdef CONFIG_USE_LOG
-    #define LTD_TRACE_ANIM(...) LTD_LOG_TRACE(__VA_ARGS__)
+    #define SINXOS_TRACE_ANIM(...) SINXOS_LOG_TRACE(__VA_ARGS__)
 #else
-    #define LTD_TRACE_ANIM(...)
+    #define SINXOS_TRACE_ANIM(...)
 #endif
 
 /**********************
  *   GLOBAL FUNCTIONS
  **********************/
 
-void _ltd_anim_core_init(void)
+void _sinxos_anim_core_init(void)
 {
-    ltd_ll_init(anim_ll_p, sizeof(ltd_anim_t));
-    state.timer = ltd_timer_create(anim_timer, CONFIG_REFRESH_PERIOD, NULL);
+    sinxos_ll_init(anim_ll_p, sizeof(sinxos_anim_t));
+    state.timer = sinxos_timer_create(anim_timer, CONFIG_REFRESH_PERIOD, NULL);
     anim_mark_list_change(); /*Turn off the animation timer*/
     state.anim_list_changed = false;
     state.anim_run_round = false;
 }
 
-void _ltd_anim_core_deinit(void)
+void _sinxos_anim_core_deinit(void)
 {
-    ltd_anim_delete_all();
+    sinxos_anim_delete_all();
 }
 
-void ltd_anim_init(ltd_anim_t * a)
+void sinxos_anim_init(sinxos_anim_t * a)
 {
-    memset(a, 0, sizeof(ltd_anim_t));
+    memset(a, 0, sizeof(sinxos_anim_t));
     a->duration = 500;
     a->start_value = 0;
     a->end_value = 100;
     a->repeat_cnt = 1;
-    a->path_cb = ltd_anim_path_linear;
+    a->path_cb = sinxos_anim_path_linear;
     a->early_apply = 1;
 }
 
-ltd_anim_t * ltd_anim_start(const ltd_anim_t * a)
+sinxos_anim_t * sinxos_anim_start(const sinxos_anim_t * a)
 {
-    LTD_TRACE_ANIM("begin");
+    SINXOS_TRACE_ANIM("begin");
 
     /*Add the new animation to the animation linked list*/
-    ltd_anim_t * new_anim = ltd_ll_ins_head(anim_ll_p);
+    sinxos_anim_t * new_anim = sinxos_ll_ins_head(anim_ll_p);
     assert(new_anim);
     if(new_anim == NULL) return NULL;
 
     /*Initialize the animation descriptor*/
-    memcpy(new_anim, a, sizeof(ltd_anim_t));
+    memcpy(new_anim, a, sizeof(sinxos_anim_t));
     if(a->var == a) new_anim->var = new_anim;
     new_anim->run_round = state.anim_run_round;
-    new_anim->last_timer_run = ltd_tick_get();
+    new_anim->last_timer_run = sinxos_tick_get();
 
     /*Set the start value*/
     if(new_anim->early_apply) {
@@ -278,11 +278,11 @@ ltd_anim_t * ltd_anim_start(const ltd_anim_t * a)
      *It's important if it happens in a ready callback. (see `anim_timer`)*/
     anim_mark_list_change();
 
-    LTD_TRACE_ANIM("finished");
+    SINXOS_TRACE_ANIM("finished");
     return new_anim;
 }
 
-uint32_t ltd_anim_get_playtime(const ltd_anim_t * a)
+uint32_t sinxos_anim_get_playtime(const sinxos_anim_t * a)
 {
     if(a->repeat_cnt == CONFIG_ANIM_REPEAT_INFINITE) {
         return CONFIG_ANIM_PLAYTIME_INFINITE;
@@ -296,21 +296,21 @@ uint32_t ltd_anim_get_playtime(const ltd_anim_t * a)
     return playtime;
 }
 
-bool ltd_anim_delete(void * var, ltd_anim_exec_xcb_t exec_cb)
+bool sinxos_anim_delete(void * var, sinxos_anim_exec_xcb_t exec_cb)
 {
     return delete_core(var, exec_cb, false);
 }
 
-void ltd_anim_delete_all(void)
+void sinxos_anim_delete_all(void)
 {
-    ltd_ll_clear(anim_ll_p);
+    sinxos_ll_clear(anim_ll_p);
     anim_mark_list_change();
 }
 
-ltd_anim_t * ltd_anim_get(void * var, ltd_anim_exec_xcb_t exec_cb)
+sinxos_anim_t * sinxos_anim_get(void * var, sinxos_anim_exec_xcb_t exec_cb)
 {
-    ltd_anim_t * a;
-    LTD_LL_READ(anim_ll_p, a) {
+    sinxos_anim_t * a;
+    SINXOS_LL_READ(anim_ll_p, a) {
         if(a->var == var && (a->exec_cb == exec_cb || exec_cb == NULL)) {
             return a;
         }
@@ -319,33 +319,33 @@ ltd_anim_t * ltd_anim_get(void * var, ltd_anim_exec_xcb_t exec_cb)
     return NULL;
 }
 
-ltd_timer_t * ltd_anim_get_timer(void)
+sinxos_timer_t * sinxos_anim_get_timer(void)
 {
     return state.timer;
 }
 
-uint16_t ltd_anim_count_running(void)
+uint16_t sinxos_anim_count_running(void)
 {
     uint16_t cnt = 0;
-    ltd_anim_t * a;
-    LTD_LL_READ(anim_ll_p, a) cnt++;
+    sinxos_anim_t * a;
+    SINXOS_LL_READ(anim_ll_p, a) cnt++;
 
     return cnt;
 }
 
-uint32_t ltd_anim_speed_clamped(uint32_t speed, uint32_t min_time, uint32_t max_time)
+uint32_t sinxos_anim_speed_clamped(uint32_t speed, uint32_t min_time, uint32_t max_time)
 {
 
     if(speed > 10000) {
-        LTD_LOG_WARN("speed is truncated to 10000 (was %"PRIu32")", speed);
+        SINXOS_LOG_WARN("speed is truncated to 10000 (was %"PRIu32")", speed);
         speed = 10230;
     }
     if(min_time > 10000) {
-        LTD_LOG_WARN("min_time is truncated to 10000 (was %"PRIu32")", min_time);
+        SINXOS_LOG_WARN("min_time is truncated to 10000 (was %"PRIu32")", min_time);
         min_time = 10230;
     }
     if(max_time > 10000) {
-        LTD_LOG_WARN("max_time is truncated to 10000 (was %"PRIu32")", max_time);
+        SINXOS_LOG_WARN("max_time is truncated to 10000 (was %"PRIu32")", max_time);
         max_time = 10230;
     }
 
@@ -358,71 +358,71 @@ uint32_t ltd_anim_speed_clamped(uint32_t speed, uint32_t min_time, uint32_t max_
 
 }
 
-uint32_t ltd_anim_speed(uint32_t speed)
+uint32_t sinxos_anim_speed(uint32_t speed)
 {
-    return ltd_anim_speed_clamped(speed, 0, 10000);
+    return sinxos_anim_speed_clamped(speed, 0, 10000);
 }
 
-void ltd_anim_refr_now(void)
+void sinxos_anim_refr_now(void)
 {
     anim_timer(NULL);
 }
 
-int32_t ltd_anim_path_linear(const ltd_anim_t * a)
+int32_t sinxos_anim_path_linear(const sinxos_anim_t * a)
 {
     /*Calculate the current step*/
-    int32_t step = ltd_map(a->act_time, 0, a->duration, 0, LTD_ANIM_RESOLUTION);
+    int32_t step = sinxos_map(a->act_time, 0, a->duration, 0, SINXOS_ANIM_RESOLUTION);
 
     /*Get the new value which will be proportional to `step`
      *and the `start` and `end` values*/
     int32_t new_value;
     new_value = step * (a->end_value - a->start_value);
-    new_value = new_value >> LTD_ANIM_RES_SHIFT;
+    new_value = new_value >> SINXOS_ANIM_RES_SHIFT;
     new_value += a->start_value;
 
     return new_value;
 }
 
-int32_t ltd_anim_path_ease_in(const ltd_anim_t * a)
+int32_t sinxos_anim_path_ease_in(const sinxos_anim_t * a)
 {
-    return ltd_anim_path_cubic_bezier(a, LTD_BEZIER_VAL_FLOAT(0.42), LTD_BEZIER_VAL_FLOAT(0),
-                                     LTD_BEZIER_VAL_FLOAT(1), LTD_BEZIER_VAL_FLOAT(1));
+    return sinxos_anim_path_cubic_bezier(a, SINXOS_BEZIER_VAL_FLOAT(0.42), SINXOS_BEZIER_VAL_FLOAT(0),
+                                     SINXOS_BEZIER_VAL_FLOAT(1), SINXOS_BEZIER_VAL_FLOAT(1));
 }
 
-int32_t ltd_anim_path_ease_out(const ltd_anim_t * a)
+int32_t sinxos_anim_path_ease_out(const sinxos_anim_t * a)
 {
-    return ltd_anim_path_cubic_bezier(a, LTD_BEZIER_VAL_FLOAT(0), LTD_BEZIER_VAL_FLOAT(0),
-                                     LTD_BEZIER_VAL_FLOAT(0.58), LTD_BEZIER_VAL_FLOAT(1));
+    return sinxos_anim_path_cubic_bezier(a, SINXOS_BEZIER_VAL_FLOAT(0), SINXOS_BEZIER_VAL_FLOAT(0),
+                                     SINXOS_BEZIER_VAL_FLOAT(0.58), SINXOS_BEZIER_VAL_FLOAT(1));
 }
 
-int32_t ltd_anim_path_ease_in_out(const ltd_anim_t * a)
+int32_t sinxos_anim_path_ease_in_out(const sinxos_anim_t * a)
 {
-    return ltd_anim_path_cubic_bezier(a, LTD_BEZIER_VAL_FLOAT(0.42), LTD_BEZIER_VAL_FLOAT(0),
-                                     LTD_BEZIER_VAL_FLOAT(0.58), LTD_BEZIER_VAL_FLOAT(1));
+    return sinxos_anim_path_cubic_bezier(a, SINXOS_BEZIER_VAL_FLOAT(0.42), SINXOS_BEZIER_VAL_FLOAT(0),
+                                     SINXOS_BEZIER_VAL_FLOAT(0.58), SINXOS_BEZIER_VAL_FLOAT(1));
 }
 
-int32_t ltd_anim_path_overshoot(const ltd_anim_t * a)
+int32_t sinxos_anim_path_overshoot(const sinxos_anim_t * a)
 {
-    return ltd_anim_path_cubic_bezier(a, 341, 0, 683, 1300);
+    return sinxos_anim_path_cubic_bezier(a, 341, 0, 683, 1300);
 }
 
-int32_t ltd_anim_path_bounce(const ltd_anim_t * a)
+int32_t sinxos_anim_path_bounce(const sinxos_anim_t * a)
 {
     /*Calculate the current step*/
-    int32_t t = ltd_map(a->act_time, 0, a->duration, 0, LTD_BEZIER_VAL_MAX);
+    int32_t t = sinxos_map(a->act_time, 0, a->duration, 0, SINXOS_BEZIER_VAL_MAX);
     int32_t diff = (a->end_value - a->start_value);
 
     /*3 bounces has 5 parts: 3 down and 2 up. One part is t / 5 long*/
 
     if(t < 408) {
         /*Go down*/
-        t = (t * 2500) >> LTD_BEZIER_VAL_SHIFT; /*[0..1024] range*/
+        t = (t * 2500) >> SINXOS_BEZIER_VAL_SHIFT; /*[0..1024] range*/
     }
     else if(t >= 408 && t < 614) {
         /*First bounce back*/
         t -= 408;
         t    = t * 5; /*to [0..1024] range*/
-        t    = LTD_BEZIER_VAL_MAX - t;
+        t    = SINXOS_BEZIER_VAL_MAX - t;
         diff = diff / 20;
     }
     else if(t >= 614 && t < 819) {
@@ -435,29 +435,29 @@ int32_t ltd_anim_path_bounce(const ltd_anim_t * a)
         /*Second bounce back*/
         t -= 819;
         t    = t * 10; /*to [0..1024] range*/
-        t    = LTD_BEZIER_VAL_MAX - t;
+        t    = SINXOS_BEZIER_VAL_MAX - t;
         diff = diff / 40;
     }
-    else if(t >= 921 && t <= LTD_BEZIER_VAL_MAX) {
+    else if(t >= 921 && t <= SINXOS_BEZIER_VAL_MAX) {
         /*Fall back*/
         t -= 921;
         t    = t * 10; /*to [0..1024] range*/
         diff = diff / 40;
     }
 
-    if(t > LTD_BEZIER_VAL_MAX) t = LTD_BEZIER_VAL_MAX;
+    if(t > SINXOS_BEZIER_VAL_MAX) t = SINXOS_BEZIER_VAL_MAX;
     if(t < 0) t = 0;
-    int32_t step = ltd_bezier3(t, LTD_BEZIER_VAL_MAX, 800, 500, 0);
+    int32_t step = sinxos_bezier3(t, SINXOS_BEZIER_VAL_MAX, 800, 500, 0);
 
     int32_t new_value;
     new_value = step * diff;
-    new_value = new_value >> LTD_BEZIER_VAL_SHIFT;
+    new_value = new_value >> SINXOS_BEZIER_VAL_SHIFT;
     new_value = a->end_value - new_value;
 
     return new_value;
 }
 
-int32_t ltd_anim_path_step(const ltd_anim_t * a)
+int32_t sinxos_anim_path_step(const sinxos_anim_t * a)
 {
     if(a->act_time >= a->duration)
         return a->end_value;
@@ -465,10 +465,10 @@ int32_t ltd_anim_path_step(const ltd_anim_t * a)
         return a->start_value;
 }
 
-int32_t ltd_anim_path_custom_bezier3(const ltd_anim_t * a)
+int32_t sinxos_anim_path_custom_bezier3(const sinxos_anim_t * a)
 {
-    const struct _ltd_anim_bezier3_para_t * para = &a->parameter.bezier3;
-    return ltd_anim_path_cubic_bezier(a, para->x1, para->y1, para->x2, para->y2);
+    const struct _sinxos_anim_bezier3_para_t * para = &a->parameter.bezier3;
+    return sinxos_anim_path_cubic_bezier(a, para->x1, para->y1, para->x2, para->y2);
 }
 
 /**********************
@@ -478,23 +478,23 @@ int32_t ltd_anim_path_custom_bezier3(const ltd_anim_t * a)
  * Periodically handle the animations.
  * @param param unused
  */
-static void anim_timer(ltd_timer_t * param)
+static void anim_timer(sinxos_timer_t * param)
 {
     /*Flip the run round*/
     state.anim_run_round = state.anim_run_round ? false : true;
 
-    ltd_anim_t * a = ltd_ll_get_head(anim_ll_p);
+    sinxos_anim_t * a = sinxos_ll_get_head(anim_ll_p);
 
     while(a != NULL) {
 
         //        printf("%p, %d\n", a, a->start_value);
 
-        uint32_t elaps = ltd_tick_elaps(a->last_timer_run);
+        uint32_t elaps = sinxos_tick_elaps(a->last_timer_run);
         a->act_time += elaps;
 
-        a->last_timer_run = ltd_tick_get();
+        a->last_timer_run = sinxos_tick_get();
 
-        /*It can be set by `ltd_anim_delete()` typically in `end_cb`. If set then an animation delete
+        /*It can be set by `sinxos_anim_delete()` typically in `end_cb`. If set then an animation delete
          * happened in `anim_completed_handler` which could make this linked list reading corrupt
          * because the list is changed meanwhile
          */
@@ -544,9 +544,9 @@ static void anim_timer(ltd_timer_t * param)
         /*If the linked list changed due to anim. delete then it's not safe to continue
          *the reading of the list from here -> start from the head*/
         if(state.anim_list_changed)
-            a = ltd_ll_get_head(anim_ll_p);
+            a = sinxos_ll_get_head(anim_ll_p);
         else
-            a = ltd_ll_get_next(anim_ll_p, a);
+            a = sinxos_ll_get_next(anim_ll_p, a);
     }
 
 }
@@ -556,7 +556,7 @@ static void anim_timer(ltd_timer_t * param)
  * e.g. repeat, play back, delete etc.
  * @param a pointer to an animation descriptor
  */
-static void anim_completed_handler(ltd_anim_t * a)
+static void anim_completed_handler(sinxos_anim_t * a)
 {
     /*In the end of a forward anim decrement repeat cnt.*/
     if(a->playback_now == 0 && a->repeat_cnt > 0 && a->repeat_cnt != CONFIG_ANIM_REPEAT_INFINITE) {
@@ -570,7 +570,7 @@ static void anim_completed_handler(ltd_anim_t * a)
 
         /*Delete the animation from the list.
          * This way the `completed_cb` will see the animations like it's animation is already deleted*/
-        ltd_ll_remove(anim_ll_p, a);
+        sinxos_ll_remove(anim_ll_p, a);
         /*Flag that the list has changed*/
         anim_mark_list_change();
 
@@ -604,21 +604,21 @@ static void anim_completed_handler(ltd_anim_t * a)
 static void anim_mark_list_change(void)
 {
     state.anim_list_changed = true;
-    if(ltd_ll_get_head(anim_ll_p) == NULL)
-        ltd_timer_pause(state.timer);
+    if(sinxos_ll_get_head(anim_ll_p) == NULL)
+        sinxos_timer_pause(state.timer);
     else
-        ltd_timer_resume(state.timer);
+        sinxos_timer_resume(state.timer);
 }
 
-static int32_t ltd_anim_path_cubic_bezier(const ltd_anim_t * a, int32_t x1, int32_t y1, int32_t x2, int32_t y2)
+static int32_t sinxos_anim_path_cubic_bezier(const sinxos_anim_t * a, int32_t x1, int32_t y1, int32_t x2, int32_t y2)
 {
     /*Calculate the current step*/
-    uint32_t t = ltd_map(a->act_time, 0, a->duration, 0, LTD_BEZIER_VAL_MAX);
-    int32_t step = ltd_cubic_bezier(t, x1, y1, x2, y2);
+    uint32_t t = sinxos_map(a->act_time, 0, a->duration, 0, SINXOS_BEZIER_VAL_MAX);
+    int32_t step = sinxos_cubic_bezier(t, x1, y1, x2, y2);
 
     int32_t new_value;
     new_value = step * (a->end_value - a->start_value);
-    new_value = new_value >> LTD_BEZIER_VAL_SHIFT;
+    new_value = new_value >> SINXOS_BEZIER_VAL_SHIFT;
     new_value += a->start_value;
 
     return new_value;
@@ -638,7 +638,7 @@ static uint32_t convert_speed_to_time(uint32_t speed_or_time, int32_t start, int
     return CLAMP(min_time * 10, time, max_time * 10);
 }
 
-static void resolve_time(ltd_anim_t * a)
+static void resolve_time(sinxos_anim_t * a)
 {
     a->duration = convert_speed_to_time(a->duration, a->start_value, a->end_value);
     a->playback_duration = convert_speed_to_time(a->playback_duration, a->start_value, a->end_value);
@@ -652,13 +652,13 @@ static void resolve_time(ltd_anim_t * a)
  * @param a_current     the current animation, use its var and exec_cb as reference to know what to remove
  * @return              true: at least one animation was delete
  */
-static bool remove_concurrent_anims(ltd_anim_t * a_current)
+static bool remove_concurrent_anims(sinxos_anim_t * a_current)
 {
     if(a_current->exec_cb == NULL && a_current->custom_exec_cb == NULL) return false;
 
-    ltd_anim_t * a;
+    sinxos_anim_t * a;
     bool del_any = false;
-    a = ltd_ll_get_head(anim_ll_p);
+    a = sinxos_ll_get_head(anim_ll_p);
     while(a != NULL) {
         bool del = false;
         /*We can't test for custom_exec_cb equality because in the MicroPython binding
@@ -669,7 +669,7 @@ static bool remove_concurrent_anims(ltd_anim_t * a_current)
            (a->var == a_current->var) &&
            ((a->exec_cb && a->exec_cb == a_current->exec_cb)
             /*|| (a->custom_exec_cb && a->custom_exec_cb == a_current->custom_exec_cb)*/)) {
-            ltd_ll_remove(anim_ll_p, a);
+            sinxos_ll_remove(anim_ll_p, a);
             if(a->deleted_cb != NULL) a->deleted_cb(a);
             free(a);
             /*Read by `anim_timer`. It need to know if a delete occurred in the linked list*/
@@ -681,7 +681,7 @@ static bool remove_concurrent_anims(ltd_anim_t * a_current)
 
         /*Always start from the head on delete, because we don't know
          *how `anim_ll_p` was changes in `a->deleted_cb` */
-        a = del ? ltd_ll_get_head(anim_ll_p) : ltd_ll_get_next(anim_ll_p, a);
+        a = del ? sinxos_ll_get_head(anim_ll_p) : sinxos_ll_get_next(anim_ll_p, a);
     }
 
     return del_any;
@@ -689,14 +689,14 @@ static bool remove_concurrent_anims(ltd_anim_t * a_current)
 
 static bool delete_core(void * var, void * cb, bool custom_exec_cb)
 {
-    ltd_anim_t * a;
+    sinxos_anim_t * a;
     bool del_any = false;
-    a        = ltd_ll_get_head(anim_ll_p);
+    a        = sinxos_ll_get_head(anim_ll_p);
     while(a != NULL) {
         bool del = false;
         void * a_cb = custom_exec_cb ? (void *)a->custom_exec_cb : (void *)a->exec_cb;
         if((a->var == var || var == NULL) && (a_cb == cb || cb == NULL)) {
-            ltd_ll_remove(anim_ll_p, a);
+            sinxos_ll_remove(anim_ll_p, a);
             if(a->deleted_cb != NULL) a->deleted_cb(a);
             free(a);
             anim_mark_list_change(); /*Read by `anim_timer`. It need to know if a delete occurred in
@@ -707,7 +707,7 @@ static bool delete_core(void * var, void * cb, bool custom_exec_cb)
 
         /*Always start from the head on delete, because we don't know
          *how `anim_ll_p` was changes in `a->deleted_cb` */
-        a = del ? ltd_ll_get_head(anim_ll_p) : ltd_ll_get_next(anim_ll_p, a);
+        a = del ? sinxos_ll_get_head(anim_ll_p) : sinxos_ll_get_next(anim_ll_p, a);
     }
 
     return del_any;

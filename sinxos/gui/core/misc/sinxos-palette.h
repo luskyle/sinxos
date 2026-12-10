@@ -31,38 +31,38 @@ extern "C" {
 
 #include "sinxos/stdint.h"
 #include "sinxos/stdbool.h"
-#include "sinxos/gui/core/misc/ltd-color.h"
+#include "sinxos/gui/core/misc/sinxos-color.h"
 
 typedef enum {
-    LTD_PALETTE_RED,
-    LTD_PALETTE_PINK,
-    LTD_PALETTE_PURPLE,
-    LTD_PALETTE_DEEP_PURPLE,
-    LTD_PALETTE_INDIGO,
-    LTD_PALETTE_BLUE,
-    LTD_PALETTE_LIGHT_BLUE,
-    LTD_PALETTE_CYAN,
-    LTD_PALETTE_TEAL,
-    LTD_PALETTE_GREEN,
-    LTD_PALETTE_LIGHT_GREEN,
-    LTD_PALETTE_LIME,
-    LTD_PALETTE_YELLOW,
-    LTD_PALETTE_AMBER,
-    LTD_PALETTE_ORANGE,
-    LTD_PALETTE_DEEP_ORANGE,
-    LTD_PALETTE_BROWN,
-    LTD_PALETTE_BLUE_GREY,
-    LTD_PALETTE_GREY,
-    _LTD_PALETTE_LAST,
-    LTD_PALETTE_NONE = 0xff,
-} ltd_palette_t;
+    SINXOS_PALETTE_RED,
+    SINXOS_PALETTE_PINK,
+    SINXOS_PALETTE_PURPLE,
+    SINXOS_PALETTE_DEEP_PURPLE,
+    SINXOS_PALETTE_INDIGO,
+    SINXOS_PALETTE_BLUE,
+    SINXOS_PALETTE_LIGHT_BLUE,
+    SINXOS_PALETTE_CYAN,
+    SINXOS_PALETTE_TEAL,
+    SINXOS_PALETTE_GREEN,
+    SINXOS_PALETTE_LIGHT_GREEN,
+    SINXOS_PALETTE_LIME,
+    SINXOS_PALETTE_YELLOW,
+    SINXOS_PALETTE_AMBER,
+    SINXOS_PALETTE_ORANGE,
+    SINXOS_PALETTE_DEEP_ORANGE,
+    SINXOS_PALETTE_BROWN,
+    SINXOS_PALETTE_BLUE_GREY,
+    SINXOS_PALETTE_GREY,
+    _SINXOS_PALETTE_LAST,
+    SINXOS_PALETTE_NONE = 0xff,
+} sinxos_palette_t;
 
 
 /*Source: https://vuetifyjs.com/en/styles/colors/#material-colors*/
 
-ltd_color_t ltd_palette_main(ltd_palette_t p);
-ltd_color_t ltd_palette_lighten(ltd_palette_t p, uint8_t lvl);
-ltd_color_t ltd_palette_darken(ltd_palette_t p, uint8_t lvl);
+sinxos_color_t sinxos_palette_main(sinxos_palette_t p);
+sinxos_color_t sinxos_palette_lighten(sinxos_palette_t p, uint8_t lvl);
+sinxos_color_t sinxos_palette_darken(sinxos_palette_t p, uint8_t lvl);
 
 
 #ifdef __cplusplus

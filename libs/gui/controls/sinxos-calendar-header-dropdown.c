@@ -22,26 +22,26 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/controls/ltd-calendar-header-dropdown.h"
-#include "sinxos/gui/controls/ltd-calendar.h"
-#include "sinxos/gui/controls/ltd-dropdown.h"
-#include "sinxos/gui/controls/ltd-flex.h"
+#include "sinxos/gui/controls/sinxos-calendar-header-dropdown.h"
+#include "sinxos/gui/controls/sinxos-calendar.h"
+#include "sinxos/gui/controls/sinxos-dropdown.h"
+#include "sinxos/gui/controls/sinxos-flex.h"
 
 #if defined(CONFIG_USE_CALENDAR) && defined(CONFIG_USE_CALENDAR_HEADER_DROPDOWN)
 
-static void my_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
-static void year_event_cb(ltd_event_t * e);
-static void month_event_cb(ltd_event_t * e);
-static void value_changed_event_cb(ltd_event_t * e);
+static void my_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
+static void year_event_cb(sinxos_event_t * e);
+static void month_event_cb(sinxos_event_t * e);
+static void value_changed_event_cb(sinxos_event_t * e);
 
 /**********************
  *  STATIC VARIABLES
  **********************/
 
-const ltd_obj_class_t ltd_calendar_header_dropdown_class = {
-    .base_class = &ltd_obj_class,
-    .width_def = LTD_PCT(100),
-    .height_def = LTD_SIZE_CONTENT,
+const sinxos_obj_class_t sinxos_calendar_header_dropdown_class = {
+    .base_class = &sinxos_obj_class,
+    .width_def = SINXOS_PCT(100),
+    .height_def = SINXOS_SIZE_CONTENT,
     .constructor_cb = my_constructor,
     .name = "calendar-header-dropdown",
 };
@@ -65,18 +65,18 @@ static const char * year_list = {
  *   GLOBAL FUNCTIONS
  **********************/
 
-ltd_obj_t * ltd_calendar_header_dropdown_create(ltd_obj_t * parent)
+sinxos_obj_t * sinxos_calendar_header_dropdown_create(sinxos_obj_t * parent)
 {
-    ltd_obj_t * obj = ltd_obj_class_create_obj(&ltd_calendar_header_dropdown_class, parent);
-    ltd_obj_class_init_obj(obj);
+    sinxos_obj_t * obj = sinxos_obj_class_create_obj(&sinxos_calendar_header_dropdown_class, parent);
+    sinxos_obj_class_init_obj(obj);
 
     return obj;
 }
 
-void ltd_calendar_header_dropdown_set_year_list(ltd_obj_t * parent, const char * years_list)
+void sinxos_calendar_header_dropdown_set_year_list(sinxos_obj_t * parent, const char * years_list)
 {
     /* Search for the header dropdown */
-    ltd_obj_t * header = ltd_obj_get_child_by_type(parent, 0, &ltd_calendar_header_dropdown_class);
+    sinxos_obj_t * header = sinxos_obj_get_child_by_type(parent, 0, &sinxos_calendar_header_dropdown_class);
     if(NULL == header) {
         /* Header not found */
         return;
@@ -86,100 +86,100 @@ void ltd_calendar_header_dropdown_set_year_list(ltd_obj_t * parent, const char *
      * Index is 0 because in the header dropdown constructor the year dropdpwn (year_dd)
      * is the first created child of the header */
     const int32_t year_dropdown_index = 0;
-    ltd_obj_t * year_dropdown = ltd_obj_get_child_by_type(header, year_dropdown_index, &ltd_dropdown_class);
+    sinxos_obj_t * year_dropdown = sinxos_obj_get_child_by_type(header, year_dropdown_index, &sinxos_dropdown_class);
     if(NULL == year_dropdown) {
         /* year dropdpwn not found */
         return;
     }
 
-    ltd_dropdown_clear_options(year_dropdown);
-    ltd_dropdown_set_options(year_dropdown, years_list);
+    sinxos_dropdown_clear_options(year_dropdown);
+    sinxos_dropdown_set_options(year_dropdown, years_list);
 
-    ltd_obj_invalidate(parent);
+    sinxos_obj_invalidate(parent);
 }
 
 /**********************
  *  STATIC FUNCTIONS
  **********************/
 
-static void my_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void my_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
-    LTD_TRACE_OBJ_CREATE("begin");
+    SINXOS_TRACE_OBJ_CREATE("begin");
 
-    ltd_obj_t * calendar = ltd_obj_get_parent(obj);
-    ltd_obj_move_to_index(obj, 0);
-    ltd_obj_set_flex_flow(obj, LTD_FLEX_FLOW_ROW);
+    sinxos_obj_t * calendar = sinxos_obj_get_parent(obj);
+    sinxos_obj_move_to_index(obj, 0);
+    sinxos_obj_set_flex_flow(obj, SINXOS_FLEX_FLOW_ROW);
 
-    ltd_obj_t * year_dd = ltd_dropdown_create(obj);
-    ltd_dropdown_set_options(year_dd, year_list);
-    ltd_obj_add_event_cb(year_dd, year_event_cb, GUI_EVENT_VALUE_CHANGED, calendar);
-    ltd_obj_set_flex_grow(year_dd, 1);
+    sinxos_obj_t * year_dd = sinxos_dropdown_create(obj);
+    sinxos_dropdown_set_options(year_dd, year_list);
+    sinxos_obj_add_event_cb(year_dd, year_event_cb, GUI_EVENT_VALUE_CHANGED, calendar);
+    sinxos_obj_set_flex_grow(year_dd, 1);
 
-    ltd_obj_t * month_dd = ltd_dropdown_create(obj);
-    ltd_dropdown_set_options(month_dd, month_list);
-    ltd_obj_add_event_cb(month_dd, month_event_cb, GUI_EVENT_VALUE_CHANGED, calendar);
-    ltd_obj_set_flex_grow(month_dd, 1);
+    sinxos_obj_t * month_dd = sinxos_dropdown_create(obj);
+    sinxos_dropdown_set_options(month_dd, month_list);
+    sinxos_obj_add_event_cb(month_dd, month_event_cb, GUI_EVENT_VALUE_CHANGED, calendar);
+    sinxos_obj_set_flex_grow(month_dd, 1);
 
-    ltd_obj_add_event_cb(obj, value_changed_event_cb, GUI_EVENT_VALUE_CHANGED, NULL);
+    sinxos_obj_add_event_cb(obj, value_changed_event_cb, GUI_EVENT_VALUE_CHANGED, NULL);
     /*Refresh the drop downs*/
-    ltd_obj_send_event(obj, GUI_EVENT_VALUE_CHANGED, NULL);
+    sinxos_obj_send_event(obj, GUI_EVENT_VALUE_CHANGED, NULL);
 }
 
-static void month_event_cb(ltd_event_t * e)
+static void month_event_cb(sinxos_event_t * e)
 {
-    ltd_obj_t * dropdown = ltd_event_get_current_target(e);
-    ltd_obj_t * calendar = ltd_event_get_user_data(e);
+    sinxos_obj_t * dropdown = sinxos_event_get_current_target(e);
+    sinxos_obj_t * calendar = sinxos_event_get_user_data(e);
 
-    uint32_t sel = ltd_dropdown_get_selected(dropdown);
+    uint32_t sel = sinxos_dropdown_get_selected(dropdown);
 
-    const ltd_calendar_date_t * d;
-    d = ltd_calendar_get_showed_date(calendar);
-    ltd_calendar_date_t newd = *d;
+    const sinxos_calendar_date_t * d;
+    d = sinxos_calendar_get_showed_date(calendar);
+    sinxos_calendar_date_t newd = *d;
     newd.month = sel + 1;
 
-    ltd_calendar_set_showed_date(calendar, newd.year, newd.month);
+    sinxos_calendar_set_showed_date(calendar, newd.year, newd.month);
 }
 
-static void year_event_cb(ltd_event_t * e)
+static void year_event_cb(sinxos_event_t * e)
 {
-    ltd_obj_t * dropdown = ltd_event_get_current_target(e);
-    ltd_obj_t * calendar = ltd_event_get_user_data(e);
+    sinxos_obj_t * dropdown = sinxos_event_get_current_target(e);
+    sinxos_obj_t * calendar = sinxos_event_get_user_data(e);
 
-    uint32_t sel = ltd_dropdown_get_selected(dropdown);
+    uint32_t sel = sinxos_dropdown_get_selected(dropdown);
 
-    const ltd_calendar_date_t * d;
-    d = ltd_calendar_get_showed_date(calendar);
+    const sinxos_calendar_date_t * d;
+    d = sinxos_calendar_get_showed_date(calendar);
 
     /* Get the first year on the options list
      * NOTE: Assumes the first 4 digits in the option list are numbers */
-    const char * year_p = ltd_dropdown_get_options(dropdown);
+    const char * year_p = sinxos_dropdown_get_options(dropdown);
     const uint32_t year = (year_p[0] - '0') * 1000 + (year_p[1] - '0') * 100 + (year_p[2] - '0') * 10 +
                           (year_p[3] - '0');
 
-    ltd_calendar_date_t newd = *d;
+    sinxos_calendar_date_t newd = *d;
     newd.year = year - sel;
 
-    ltd_calendar_set_showed_date(calendar, newd.year, newd.month);
+    sinxos_calendar_set_showed_date(calendar, newd.year, newd.month);
 }
 
-static void value_changed_event_cb(ltd_event_t * e)
+static void value_changed_event_cb(sinxos_event_t * e)
 {
-    ltd_obj_t * header = ltd_event_get_current_target(e);
-    ltd_obj_t * calendar = ltd_obj_get_parent(header);
-    const ltd_calendar_date_t * cur_date = ltd_calendar_get_showed_date(calendar);
+    sinxos_obj_t * header = sinxos_event_get_current_target(e);
+    sinxos_obj_t * calendar = sinxos_obj_get_parent(header);
+    const sinxos_calendar_date_t * cur_date = sinxos_calendar_get_showed_date(calendar);
 
-    ltd_obj_t * year_dd = ltd_obj_get_child(header, 0);
+    sinxos_obj_t * year_dd = sinxos_obj_get_child(header, 0);
 
     /* Get the first year on the options list
      * NOTE: Assumes the first 4 digits in the option list are numbers */
-    const char * year_p = ltd_dropdown_get_options(year_dd);
+    const char * year_p = sinxos_dropdown_get_options(year_dd);
     const uint32_t year = (year_p[0] - '0') * 1000 + (year_p[1] - '0') * 100 + (year_p[2] - '0') * 10 +
                           (year_p[3] - '0');
 
-    ltd_dropdown_set_selected(year_dd, year - cur_date->year);
+    sinxos_dropdown_set_selected(year_dd, year - cur_date->year);
 
-    ltd_obj_t * month_dd = ltd_obj_get_child(header, 1);
-    ltd_dropdown_set_selected(month_dd, cur_date->month - 1);
+    sinxos_obj_t * month_dd = sinxos_obj_get_child(header, 1);
+    sinxos_dropdown_set_selected(month_dd, cur_date->month - 1);
 }
 
 #endif /*CONFIG_USE_CALENDAR_HEADER_ARROW*/

@@ -22,49 +22,49 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/core/font/ft2/ltd-ft2-private.h"
+#include "sinxos/gui/core/font/ft2/sinxos-ft2-private.h"
 #include "sinxos/stdbool.h"
-#include "sinxos/gui/core/draw/ltd-draw-buf.h"
-#include "sinxos/gui/core/misc/ltd-color.h"
+#include "sinxos/gui/core/draw/sinxos-draw-buf.h"
+#include "sinxos/gui/core/misc/sinxos-color.h"
 
 #ifdef CONFIG_USE_FREETYPE
 
-typedef struct _ltd_freetype_image_cache_data_t
+typedef struct _sinxos_freetype_image_cache_data_t
 {
     FT_UInt glyph_index;
     uint32_t size;
 
-    ltd_draw_buf_t *draw_buf;
-} ltd_freetype_image_cache_data_t;
+    sinxos_draw_buf_t *draw_buf;
+} sinxos_freetype_image_cache_data_t;
 
 
-static const void *freetype_get_glyph_bitmap_cb(ltd_font_glyph_dsc_t *g_dsc, uint32_t unicode_letter, ltd_draw_buf_t *draw_buf);
+static const void *freetype_get_glyph_bitmap_cb(sinxos_font_glyph_dsc_t *g_dsc, uint32_t unicode_letter, sinxos_draw_buf_t *draw_buf);
 
-static bool freetype_image_create_cb(ltd_freetype_image_cache_data_t *data, void *user_data);
+static bool freetype_image_create_cb(sinxos_freetype_image_cache_data_t *data, void *user_data);
 
-static void freetype_image_free_cb(ltd_freetype_image_cache_data_t *node, void *user_data);
+static void freetype_image_free_cb(sinxos_freetype_image_cache_data_t *node, void *user_data);
 
-static ltd_cache_compare_res_t freetype_image_compare_cb(const ltd_freetype_image_cache_data_t *lhs, const ltd_freetype_image_cache_data_t *rhs);
+static sinxos_cache_compare_res_t freetype_image_compare_cb(const sinxos_freetype_image_cache_data_t *lhs, const sinxos_freetype_image_cache_data_t *rhs);
 
-static void freetype_image_release_cb(const ltd_font_t *font, ltd_font_glyph_dsc_t *g_dsc);
+static void freetype_image_release_cb(const sinxos_font_t *font, sinxos_font_glyph_dsc_t *g_dsc);
 
-ltd_cache_t *ltd_freetype_create_draw_data_image(void)
+sinxos_cache_t *sinxos_freetype_create_draw_data_image(void)
 {
-    ltd_cache_ops_t ops = {
-        .compare_cb = (ltd_cache_compare_cb_t)freetype_image_compare_cb,
-        .create_cb = (ltd_cache_create_cb_t)freetype_image_create_cb,
-        .free_cb = (ltd_cache_free_cb_t)freetype_image_free_cb,
+    sinxos_cache_ops_t ops = {
+        .compare_cb = (sinxos_cache_compare_cb_t)freetype_image_compare_cb,
+        .create_cb = (sinxos_cache_create_cb_t)freetype_image_create_cb,
+        .free_cb = (sinxos_cache_free_cb_t)freetype_image_free_cb,
     };
 
-    ltd_cache_t *draw_data_cache = ltd_cache_create(&ltd_cache_class_lru_rb_count, sizeof(ltd_freetype_image_cache_data_t),
+    sinxos_cache_t *draw_data_cache = sinxos_cache_create(&sinxos_cache_class_lru_rb_count, sizeof(sinxos_freetype_image_cache_data_t),
                                                   CONFIG_FREETYPE_CACHE_FT_GLYPH_CNT, ops);
 
     return draw_data_cache;
 }
 
-void ltd_freetype_set_cbs_image_font(ltd_freetype_font_dsc_t *dsc)
+void sinxos_freetype_set_cbs_image_font(sinxos_freetype_font_dsc_t *dsc)
 {
-    LTD_ASSERT_FREETYPE_FONT_DSC(dsc);
+    SINXOS_ASSERT_FREETYPE_FONT_DSC(dsc);
     dsc->font.get_glyph_bitmap = freetype_get_glyph_bitmap_cb;
     dsc->font.release_glyph = freetype_image_release_cb;
 }
@@ -73,38 +73,38 @@ void ltd_freetype_set_cbs_image_font(ltd_freetype_font_dsc_t *dsc)
  *   STATIC FUNCTIONS
  **********************/
 
-static const void *freetype_get_glyph_bitmap_cb(ltd_font_glyph_dsc_t *g_dsc,
+static const void *freetype_get_glyph_bitmap_cb(sinxos_font_glyph_dsc_t *g_dsc,
                                                 uint32_t unicode_letter,
-                                                ltd_draw_buf_t *draw_buf)
+                                                sinxos_draw_buf_t *draw_buf)
 {
-    const ltd_font_t *font = g_dsc->resolved_font;
-    ltd_freetype_font_dsc_t *dsc = (ltd_freetype_font_dsc_t *)font->dsc;
-    LTD_ASSERT_FREETYPE_FONT_DSC(dsc);
+    const sinxos_font_t *font = g_dsc->resolved_font;
+    sinxos_freetype_font_dsc_t *dsc = (sinxos_freetype_font_dsc_t *)font->dsc;
+    SINXOS_ASSERT_FREETYPE_FONT_DSC(dsc);
 
     FT_Face face = dsc->cache_node->face;
     FT_UInt charmap_index = FT_Get_Charmap_Index(face->charmap);
     FT_UInt glyph_index = FTC_CMapCache_Lookup(dsc->context->cmap_cache, dsc->face_id, charmap_index, unicode_letter);
 
-    ltd_cache_t *cache = dsc->cache_node->draw_data_cache;
+    sinxos_cache_t *cache = dsc->cache_node->draw_data_cache;
 
-    ltd_freetype_image_cache_data_t search_key = {
+    sinxos_freetype_image_cache_data_t search_key = {
         .glyph_index = glyph_index,
         .size = dsc->size,
     };
 
-    ltd_cache_entry_t *entry = ltd_cache_acquire_or_create(cache, &search_key, dsc);
+    sinxos_cache_entry_t *entry = sinxos_cache_acquire_or_create(cache, &search_key, dsc);
 
     g_dsc->entry = entry;
-    ltd_freetype_image_cache_data_t *cache_node = ltd_cache_entry_get_data(entry);
+    sinxos_freetype_image_cache_data_t *cache_node = sinxos_cache_entry_get_data(entry);
 
     return cache_node->draw_buf;
 }
 
-static void freetype_image_release_cb(const ltd_font_t *font, ltd_font_glyph_dsc_t *g_dsc)
+static void freetype_image_release_cb(const sinxos_font_t *font, sinxos_font_glyph_dsc_t *g_dsc)
 {
     assert(font);
-    ltd_freetype_font_dsc_t *dsc = (ltd_freetype_font_dsc_t *)font->dsc;
-    ltd_cache_release(dsc->cache_node->draw_data_cache, g_dsc->entry, NULL);
+    sinxos_freetype_font_dsc_t *dsc = (sinxos_freetype_font_dsc_t *)font->dsc;
+    sinxos_cache_release(dsc->cache_node->draw_data_cache, g_dsc->entry, NULL);
     g_dsc->entry = NULL;
 }
 
@@ -112,9 +112,9 @@ static void freetype_image_release_cb(const ltd_font_t *font, ltd_font_glyph_dsc
  * Cache Callbacks
  *----------------*/
 
-static bool freetype_image_create_cb(ltd_freetype_image_cache_data_t *data, void *user_data)
+static bool freetype_image_create_cb(sinxos_freetype_image_cache_data_t *data, void *user_data)
 {
-    ltd_freetype_font_dsc_t *dsc = (ltd_freetype_font_dsc_t *)user_data;
+    sinxos_freetype_font_dsc_t *dsc = (sinxos_freetype_font_dsc_t *)user_data;
 
     FT_Error error;
 
@@ -146,8 +146,8 @@ static bool freetype_image_create_cb(ltd_freetype_image_cache_data_t *data, void
     uint16_t box_h = glyph_bitmap->bitmap.rows;  /*Height of the bitmap in [px]*/
     uint16_t box_w = glyph_bitmap->bitmap.width; /*Width of the bitmap in [px]*/
 
-    uint32_t stride = ltd_draw_buf_width_to_stride(box_w, LTD_COLOR_FORMAT_A8);
-    data->draw_buf = ltd_draw_buf_create(box_w, box_h, LTD_COLOR_FORMAT_A8, stride);
+    uint32_t stride = sinxos_draw_buf_width_to_stride(box_w, SINXOS_COLOR_FORMAT_A8);
+    data->draw_buf = sinxos_draw_buf_create(box_w, box_h, SINXOS_COLOR_FORMAT_A8, stride);
 
     // if (data->draw_buf != NULL)
     // {
@@ -168,12 +168,12 @@ static bool freetype_image_create_cb(ltd_freetype_image_cache_data_t *data, void
 
     return TRUE;
 }
-static void freetype_image_free_cb(ltd_freetype_image_cache_data_t *data, void *user_data)
+static void freetype_image_free_cb(sinxos_freetype_image_cache_data_t *data, void *user_data)
 {
-    ltd_draw_buf_destroy(data->draw_buf);
+    sinxos_draw_buf_destroy(data->draw_buf);
 }
-static ltd_cache_compare_res_t freetype_image_compare_cb(const ltd_freetype_image_cache_data_t *lhs,
-                                                        const ltd_freetype_image_cache_data_t *rhs)
+static sinxos_cache_compare_res_t freetype_image_compare_cb(const sinxos_freetype_image_cache_data_t *lhs,
+                                                        const sinxos_freetype_image_cache_data_t *rhs)
 {
     if (lhs->glyph_index != rhs->glyph_index)
     {

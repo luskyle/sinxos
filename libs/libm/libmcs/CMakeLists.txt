@@ -114,7 +114,7 @@ if(CONFIG_LIBM_LIBMCS)
   target_include_directories(m PRIVATE ${INCDIR})
   target_compile_options(m PRIVATE ${CFLAGS})
 
-  ltd_create_symlink(${LIBMCS_DIR}/libm/include
+  sinxos_create_symlink(${LIBMCS_DIR}/libm/include
                        ${CMAKE_BINARY_DIR}/include/libmcs)
 
 endif()

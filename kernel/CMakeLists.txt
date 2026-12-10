@@ -20,13 +20,13 @@
 #
 # ##############################################################################
 
-ltd_add_library(kernel)
-ltd_add_subdirectory_recursive_for_target(kernel ../kernel)
+sinxos_add_library(kernel)
+sinxos_add_subdirectory_recursive_for_target(kernel ../kernel)
 target_include_directories(kernel INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Only enable explicit arch static library wiring in true-kernel debug mode.
-if(LTD_TRUE_KERNEL_DEBUG)
-	ltd_add_library(arch STATIC)
+if(SINXOS_TRUE_KERNEL_DEBUG)
+	sinxos_add_library(arch STATIC)
 	target_include_directories(arch PRIVATE ${CMAKE_SOURCE_DIR}/sinxos)
 	target_compile_definitions(arch PRIVATE $<$<COMPILE_LANGUAGE:ASM>:__ASSEMBLY__>)
 	add_subdirectory(arch/${CONFIG_ARCH})

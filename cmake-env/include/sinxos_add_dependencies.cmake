@@ -1,5 +1,5 @@
 # ##############################################################################
-# cmake/ltd_add_dependencies.cmake
+# cmake/sinxos_add_dependencies.cmake
 #
 # SPDX-License-Identifier: Apache-2.0
 #
@@ -21,31 +21,31 @@
 # ##############################################################################
 
 # global dependency maintenance target
-add_custom_target(ltd_dep_map)
+add_custom_target(sinxos_dep_map)
 
 # ~~~
-# ltd_add_dependencies
+# sinxos_add_dependencies
 #
 # Description:
 #   Wrapper of cmake add_dependencies.
 #   At the same time, It also allows adding the header file path
-#   exported by the dependent library under LTD_APPS_BINDIR/include
+#   exported by the dependent library under SINXOS_APPS_BINDIR/include
 #
 # Usage:
-#   ltd_add_dependencies( TARGET <string> DEPENDS <list>)
+#   sinxos_add_dependencies( TARGET <string> DEPENDS <list>)
 #
 # Parameters:
 #   TARGET            : target needs to add dependencie
 #   DEPENDS           : targets which depends on
 # ~~~
 
-function(ltd_add_dependencies)
+function(sinxos_add_dependencies)
 
   # parse arguments into variables
 
-  ltd_parse_function_args(
+  sinxos_parse_function_args(
     FUNC
-    ltd_add_dependencies
+    sinxos_add_dependencies
     ONE_VALUE
     TARGET
     MULTI_VALUE
@@ -57,13 +57,13 @@ function(ltd_add_dependencies)
     ${ARGN})
 
   set_property(
-    TARGET ltd_dep_map
+    TARGET sinxos_dep_map
     APPEND
     PROPERTY ALL_PROCESS_TARGET ${TARGET})
 
   foreach(dep ${DEPENDS})
     set_property(
-      TARGET ltd_dep_map
+      TARGET sinxos_dep_map
       APPEND
       PROPERTY ${TARGET} ${dep})
   endforeach()
@@ -74,7 +74,7 @@ function(process_all_target_dependencies)
   # get all target need add deps
   get_property(
     all_process_target
-    TARGET ltd_dep_map
+    TARGET sinxos_dep_map
     PROPERTY ALL_PROCESS_TARGET)
   foreach(target ${all_process_target})
     if(TARGET ${target})
@@ -83,17 +83,17 @@ function(process_all_target_dependencies)
         # treat `target` as mapping key
         get_property(
           all_deps
-          TARGET ltd_dep_map
+          TARGET sinxos_dep_map
           PROPERTY ${target})
         foreach(dep ${all_deps})
           if(TARGET ${dep})
             # ensure build time order
             add_dependencies(${target} ${dep})
             # inherit public properties
-            ltd_link_libraries(${target} ${dep})
+            sinxos_link_libraries(${target} ${dep})
             # compatible with previous export headers
             target_include_directories(
-              ${target} PRIVATE ${LTD_APPS_BINDIR}/include/${dep})
+              ${target} PRIVATE ${SINXOS_APPS_BINDIR}/include/${dep})
           endif()
         endforeach()
       endif()

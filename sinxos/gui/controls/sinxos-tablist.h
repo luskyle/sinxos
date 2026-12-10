@@ -26,29 +26,29 @@
 extern "C" {
 #endif
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/sinxos-obj.h"
 
 
-typedef struct _ltd_tab
+typedef struct _sinxos_tab
 {
-    ltd_obj_t* obj;
+    sinxos_obj_t* obj;
     uint32_t index;
-}ltd_tab;
+}sinxos_tab;
 
-typedef struct _ltd_tablist
+typedef struct _sinxos_tablist
 {
     int heap_size;
     int size;
-    ltd_tab** data;
+    sinxos_tab** data;
     
-    ltd_dir_t direction;
-    ltd_obj_t* obj;
+    sinxos_dir_t direction;
+    sinxos_obj_t* obj;
     uint32_t active_index;
-}ltd_tablist;
+}sinxos_tablist;
 
 
-extern const ltd_obj_class_t ltd_tablist_class;
+extern const sinxos_obj_class_t sinxos_tablist_class;
 
 
 /**
@@ -56,34 +56,34 @@ extern const ltd_obj_class_t ltd_tablist_class;
  */
 
 
-ltd_tablist* ltd_tablist_create(ltd_obj_t* parent);
+sinxos_tablist* sinxos_tablist_create(sinxos_obj_t* parent);
 
-ltd_tab* ltd_tab_create(ltd_obj_t* obj, const char * name);
+sinxos_tab* sinxos_tab_create(sinxos_obj_t* obj, const char * name);
 
-void ltd_tablist_add_tab(ltd_tablist* list, char* name);
+void sinxos_tablist_add_tab(sinxos_tablist* list, char* name);
 
-void ltd_tablist_add_obj(ltd_tablist* list, int index, ltd_obj_t* obj);
+void sinxos_tablist_add_obj(sinxos_tablist* list, int index, sinxos_obj_t* obj);
 
-void ltd_tablist_rename_tab(ltd_tablist* list, int index, char* name);
+void sinxos_tablist_rename_tab(sinxos_tablist* list, int index, char* name);
 
-uint32_t ltd_tablist_get_tab_count(ltd_tablist* tablist);
+uint32_t sinxos_tablist_get_tab_count(sinxos_tablist* tablist);
 
-uint32_t ltd_tablist_get_tab_active(ltd_tablist* tablist);
+uint32_t sinxos_tablist_get_tab_active(sinxos_tablist* tablist);
 
 /**
  * Show a tab
  * @param obj       pointer to a tabview widget
  * @param idx       the index of the tab to show
- * @param anim_en   LTD_ANIM_ON/OFF
+ * @param anim_en   SINXOS_ANIM_ON/OFF
  */
-void ltd_tablist_set_active(ltd_obj_t * obj, uint32_t idx, ltd_anim_enable_t anim_en);
+void sinxos_tablist_set_active(sinxos_obj_t * obj, uint32_t idx, sinxos_anim_enable_t anim_en);
 
 /**
  * Set the position of the tab bar
  * @param obj       pointer to a tabview widget
- * @param dir       LTD_DIR_TOP/BOTTOM/LEFT/RIGHT
+ * @param dir       SINXOS_DIR_TOP/BOTTOM/LEFT/RIGHT
  */
-void ltd_tablist_set_direction(ltd_obj_t * obj, ltd_dir_t dir);
+void sinxos_tablist_set_direction(sinxos_obj_t * obj, sinxos_dir_t dir);
 
 
 #ifdef __cplusplus

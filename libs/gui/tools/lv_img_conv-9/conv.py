@@ -80,7 +80,7 @@ def __gen_icons_const_variables():
     cfiles = dir.WalkAllFiles('../../framework/icons/BOE-icons/')
     for item in cfiles:
         constName = str(item).replace('-', '_')[:-2]
-        iconNames.append(f'extern const ltd_image_dsc_t {constName};\n')
+        iconNames.append(f'extern const sinxos_image_dsc_t {constName};\n')
     return iconNames
 
 def gen_icons_h():

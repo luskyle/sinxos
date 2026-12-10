@@ -22,60 +22,60 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/controls/ltd-scale.h"
+#include "sinxos/gui/controls/sinxos-scale.h"
 #include "sinxos/assert.h"
 #include "sinxos/math/math.h"
-#include "sinxos/gui/core/ltd-group.h"
-#include "sinxos/gui/core/draw/ltd-draw-arc.h"
-#include "sinxos/gui/controls/ltd-image-private.h"
+#include "sinxos/gui/core/sinxos-group.h"
+#include "sinxos/gui/core/draw/sinxos-draw-arc.h"
+#include "sinxos/gui/controls/sinxos-image-private.h"
 
 #ifdef CONFIG_USE_SCALE
 
 
-#define MY_CLASS &ltd_scale_class
+#define MY_CLASS &sinxos_scale_class
 
-#define LTD_SCALE_LABEL_TXT_LEN          (20U)
-#define LTD_SCALE_DEFAULT_ANGLE_RANGE    ((uint32_t) 270U)
-#define LTD_SCALE_DEFAULT_ROTATION       ((int32_t) 135U)
-#define LTD_SCALE_TICK_IDX_DEFAULT_ID    ((uint32_t) 255U)
-#define LTD_SCALE_DEFAULT_LABEL_GAP      ((uint32_t) 15U)
+#define SINXOS_SCALE_LABEL_TXT_LEN          (20U)
+#define SINXOS_SCALE_DEFAULT_ANGLE_RANGE    ((uint32_t) 270U)
+#define SINXOS_SCALE_DEFAULT_ROTATION       ((int32_t) 135U)
+#define SINXOS_SCALE_TICK_IDX_DEFAULT_ID    ((uint32_t) 255U)
+#define SINXOS_SCALE_DEFAULT_LABEL_GAP      ((uint32_t) 15U)
 
 
-static void ltd_scale_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
-static void ltd_scale_destructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
-static void ltd_scale_event(const ltd_obj_class_t * class_p, ltd_event_t * event);
+static void sinxos_scale_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
+static void sinxos_scale_destructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
+static void sinxos_scale_event(const sinxos_obj_class_t * class_p, sinxos_event_t * event);
 
-static void scale_draw_main(ltd_obj_t * obj, ltd_event_t * event);
-static void scale_draw_indicator(ltd_obj_t * obj, ltd_event_t * event);
+static void scale_draw_main(sinxos_obj_t * obj, sinxos_event_t * event);
+static void scale_draw_indicator(sinxos_obj_t * obj, sinxos_event_t * event);
 
-static void scale_get_center(const ltd_obj_t * obj, ltd_point_t * center, int32_t * arc_r);
-static void scale_get_tick_points(ltd_obj_t * obj, const uint32_t tick_idx, bool is_major_tick,
-                                  ltd_point_t * tick_point_a, ltd_point_t * tick_point_b);
-static void scale_get_label_coords(ltd_obj_t * obj, ltd_draw_label_dsc_t * label_dsc, ltd_point_t * tick_point,
-                                   ltd_area_t * label_coords);
-static void scale_set_indicator_label_properties(ltd_obj_t * obj, ltd_draw_label_dsc_t * label_dsc,
-                                                 ltd_style_t * indicator_section_style);
-static void scale_set_line_properties(ltd_obj_t * obj, ltd_draw_line_dsc_t * line_dsc, ltd_style_t * section_style, uint32_t part);
-static void scale_set_arc_properties(ltd_obj_t * obj, ltd_draw_arc_dsc_t * arc_dsc, ltd_style_t * section_style);
+static void scale_get_center(const sinxos_obj_t * obj, sinxos_point_t * center, int32_t * arc_r);
+static void scale_get_tick_points(sinxos_obj_t * obj, const uint32_t tick_idx, bool is_major_tick,
+                                  sinxos_point_t * tick_point_a, sinxos_point_t * tick_point_b);
+static void scale_get_label_coords(sinxos_obj_t * obj, sinxos_draw_label_dsc_t * label_dsc, sinxos_point_t * tick_point,
+                                   sinxos_area_t * label_coords);
+static void scale_set_indicator_label_properties(sinxos_obj_t * obj, sinxos_draw_label_dsc_t * label_dsc,
+                                                 sinxos_style_t * indicator_section_style);
+static void scale_set_line_properties(sinxos_obj_t * obj, sinxos_draw_line_dsc_t * line_dsc, sinxos_style_t * section_style, uint32_t part);
+static void scale_set_arc_properties(sinxos_obj_t * obj, sinxos_draw_arc_dsc_t * arc_dsc, sinxos_style_t * section_style);
 /* Helpers */
-static void scale_find_section_tick_idx(ltd_obj_t * obj);
-static void scale_store_main_line_tick_width_compensation(ltd_obj_t * obj, const uint32_t tick_idx, const bool is_major_tick, const int32_t major_tick_width, const int32_t minor_tick_width);
-static void scale_store_section_line_tick_width_compensation(ltd_obj_t * obj, const bool is_major_tick,
-                                                             ltd_draw_label_dsc_t * label_dsc, ltd_draw_line_dsc_t * major_tick_dsc, ltd_draw_line_dsc_t * minor_tick_dsc,
-                                                             const int32_t tick_value, const uint8_t tick_idx, ltd_point_t * tick_point_a);
-static void scale_build_custom_label_text(ltd_obj_t * obj, ltd_draw_label_dsc_t * label_dsc, const uint16_t major_tick_idx);
+static void scale_find_section_tick_idx(sinxos_obj_t * obj);
+static void scale_store_main_line_tick_width_compensation(sinxos_obj_t * obj, const uint32_t tick_idx, const bool is_major_tick, const int32_t major_tick_width, const int32_t minor_tick_width);
+static void scale_store_section_line_tick_width_compensation(sinxos_obj_t * obj, const bool is_major_tick,
+                                                             sinxos_draw_label_dsc_t * label_dsc, sinxos_draw_line_dsc_t * major_tick_dsc, sinxos_draw_line_dsc_t * minor_tick_dsc,
+                                                             const int32_t tick_value, const uint8_t tick_idx, sinxos_point_t * tick_point_a);
+static void scale_build_custom_label_text(sinxos_obj_t * obj, sinxos_draw_label_dsc_t * label_dsc, const uint16_t major_tick_idx);
 
 /**********************
  *  STATIC VARIABLES
  **********************/
 
-const ltd_obj_class_t ltd_scale_class  = {
-    .constructor_cb = ltd_scale_constructor,
-    .destructor_cb = ltd_scale_destructor,
-    .event_cb = ltd_scale_event,
-    .instance_size = sizeof(ltd_scale_t),
-    .editable = LTD_OBJ_CLASS_EDITABLE_TRUE,
-    .base_class = &ltd_obj_class,
+const sinxos_obj_class_t sinxos_scale_class  = {
+    .constructor_cb = sinxos_scale_constructor,
+    .destructor_cb = sinxos_scale_destructor,
+    .event_cb = sinxos_scale_event,
+    .instance_size = sizeof(sinxos_scale_t),
+    .editable = SINXOS_OBJ_CLASS_EDITABLE_TRUE,
+    .base_class = &sinxos_obj_class,
     .name = "scale",
 };
 
@@ -87,11 +87,11 @@ const ltd_obj_class_t ltd_scale_class  = {
  *   GLOBAL FUNCTIONS
  **********************/
 
-ltd_obj_t * ltd_scale_create(ltd_obj_t * parent)
+sinxos_obj_t * sinxos_scale_create(sinxos_obj_t * parent)
 {
-    LTD_LOG_INFO("begin");
-    ltd_obj_t * obj = ltd_obj_class_create_obj(MY_CLASS, parent);
-    ltd_obj_class_init_obj(obj);
+    SINXOS_LOG_INFO("begin");
+    sinxos_obj_t * obj = sinxos_obj_class_create_obj(MY_CLASS, parent);
+    sinxos_obj_class_init_obj(obj);
     return obj;
 }
 
@@ -107,97 +107,97 @@ ltd_obj_t * ltd_scale_create(ltd_obj_t * parent)
  * Setter functions
  *====================*/
 
-void ltd_scale_set_mode(ltd_obj_t * obj, ltd_scale_mode_t mode)
+void sinxos_scale_set_mode(sinxos_obj_t * obj, sinxos_scale_mode_t mode)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
 
     scale->mode = mode;
 
-    ltd_obj_invalidate(obj);
+    sinxos_obj_invalidate(obj);
 }
 
-void ltd_scale_set_total_tick_count(ltd_obj_t * obj, uint32_t total_tick_count)
+void sinxos_scale_set_total_tick_count(sinxos_obj_t * obj, uint32_t total_tick_count)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
 
     scale->total_tick_count = total_tick_count;
 
-    ltd_obj_invalidate(obj);
+    sinxos_obj_invalidate(obj);
 }
 
-void ltd_scale_set_major_tick_every(ltd_obj_t * obj, uint32_t major_tick_every)
+void sinxos_scale_set_major_tick_every(sinxos_obj_t * obj, uint32_t major_tick_every)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
 
     scale->major_tick_every = major_tick_every;
 
-    ltd_obj_invalidate(obj);
+    sinxos_obj_invalidate(obj);
 }
 
-void ltd_scale_set_label_show(ltd_obj_t * obj, bool show_label)
+void sinxos_scale_set_label_show(sinxos_obj_t * obj, bool show_label)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
 
     scale->label_enabled = show_label;
 
-    ltd_obj_invalidate(obj);
+    sinxos_obj_invalidate(obj);
 }
 
-void ltd_scale_set_range(ltd_obj_t * obj, int32_t min, int32_t max)
+void sinxos_scale_set_range(sinxos_obj_t * obj, int32_t min, int32_t max)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
 
     scale->range_min = min;
     scale->range_max = max;
 
-    ltd_obj_invalidate(obj);
+    sinxos_obj_invalidate(obj);
 }
 
-void ltd_scale_set_angle_range(ltd_obj_t * obj, uint32_t angle_range)
+void sinxos_scale_set_angle_range(sinxos_obj_t * obj, uint32_t angle_range)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
 
     scale->angle_range = angle_range;
 
-    ltd_obj_invalidate(obj);
+    sinxos_obj_invalidate(obj);
 }
 
-void ltd_scale_set_rotation(ltd_obj_t * obj, int32_t rotation)
+void sinxos_scale_set_rotation(sinxos_obj_t * obj, int32_t rotation)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
 
     scale->rotation = rotation;
 
-    ltd_obj_invalidate(obj);
+    sinxos_obj_invalidate(obj);
 }
 
-void ltd_scale_set_line_needle_value(ltd_obj_t * obj, ltd_obj_t * needle_line, int32_t needle_length,
+void sinxos_scale_set_line_needle_value(sinxos_obj_t * obj, sinxos_obj_t * needle_line, int32_t needle_length,
                                     int32_t value)
 {
     int32_t angle;
     int32_t scale_width, scale_height;
     int32_t actual_needle_length;
     int32_t needle_length_x, needle_length_y;
-    static ltd_point_precise_t needle_line_points[2];
+    static sinxos_point_precise_t needle_line_points[2];
 
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
-    if((scale->mode != LTD_SCALE_MODE_ROUND_INNER) &&
-       (scale->mode != LTD_SCALE_MODE_ROUND_OUTER)) {
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
+    if((scale->mode != SINXOS_SCALE_MODE_ROUND_INNER) &&
+       (scale->mode != SINXOS_SCALE_MODE_ROUND_OUTER)) {
         return;
     }
 
-    ltd_obj_align(needle_line, LTD_ALIGN_TOP_LEFT, 0, 0);
+    sinxos_obj_align(needle_line, SINXOS_ALIGN_TOP_LEFT, 0, 0);
 
-    scale_width = ltd_obj_get_style_width(obj, LTD_PART_MAIN);
-    scale_height = ltd_obj_get_style_height(obj, LTD_PART_MAIN);
+    scale_width = sinxos_obj_get_style_width(obj, SINXOS_PART_MAIN);
+    scale_height = sinxos_obj_get_style_height(obj, SINXOS_PART_MAIN);
 
     if(scale_width != scale_height) {
         return;
@@ -234,16 +234,16 @@ void ltd_scale_set_line_needle_value(ltd_obj_t * obj, ltd_obj_t * needle_line, i
     needle_line_points[1].x = scale_width / 2 + needle_length_x;
     needle_line_points[1].y = scale_height / 2 + needle_length_y;
 
-    ltd_line_set_points(needle_line, needle_line_points, 2);
+    sinxos_line_set_points(needle_line, needle_line_points, 2);
 }
 
-void ltd_scale_set_image_needle_value(ltd_obj_t * obj, ltd_obj_t * needle_img, int32_t value)
+void sinxos_scale_set_image_needle_value(sinxos_obj_t * obj, sinxos_obj_t * needle_img, int32_t value)
 {
     int32_t angle;
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
-    if((scale->mode != LTD_SCALE_MODE_ROUND_INNER) &&
-       (scale->mode != LTD_SCALE_MODE_ROUND_OUTER)) {
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
+    if((scale->mode != SINXOS_SCALE_MODE_ROUND_INNER) &&
+       (scale->mode != SINXOS_SCALE_MODE_ROUND_OUTER)) {
         return;
     }
 
@@ -257,13 +257,13 @@ void ltd_scale_set_image_needle_value(ltd_obj_t * obj, ltd_obj_t * needle_img, i
         angle = scale->angle_range * (value - scale->range_min) / (scale->range_max - scale->range_min);
     }
 
-    ltd_image_set_rotation(needle_img, (scale->rotation + angle) * 10);
+    sinxos_image_set_rotation(needle_img, (scale->rotation + angle) * 10);
 }
 
-void ltd_scale_set_text_src(ltd_obj_t * obj, const char * txt_src[])
+void sinxos_scale_set_text_src(sinxos_obj_t * obj, const char * txt_src[])
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
 
     scale->txt_src = txt_src;
     scale->custom_label_cnt = 0;
@@ -274,25 +274,25 @@ void ltd_scale_set_text_src(ltd_obj_t * obj, const char * txt_src[])
         }
     }
 
-    ltd_obj_invalidate(obj);
+    sinxos_obj_invalidate(obj);
 }
 
-void ltd_scale_set_post_draw(ltd_obj_t * obj, bool en)
+void sinxos_scale_set_post_draw(sinxos_obj_t * obj, bool en)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
 
     scale->post_draw = en;
 
-    ltd_obj_invalidate(obj);
+    sinxos_obj_invalidate(obj);
 }
 
-ltd_scale_section_t * ltd_scale_add_section(ltd_obj_t * obj)
+sinxos_scale_section_t * sinxos_scale_add_section(sinxos_obj_t * obj)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
 
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
-    ltd_scale_section_t * section = ltd_ll_ins_head(&scale->section_ll);
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
+    sinxos_scale_section_t * section = sinxos_ll_ins_head(&scale->section_ll);
     assert(section);
     if(section == NULL) return NULL;
 
@@ -302,8 +302,8 @@ ltd_scale_section_t * ltd_scale_add_section(ltd_obj_t * obj)
     section->items_style = NULL;
     section->minor_range = 0U;
     section->major_range = 0U;
-    section->first_tick_idx_in_section = LTD_SCALE_TICK_IDX_DEFAULT_ID;
-    section->last_tick_idx_in_section = LTD_SCALE_TICK_IDX_DEFAULT_ID;
+    section->first_tick_idx_in_section = SINXOS_SCALE_TICK_IDX_DEFAULT_ID;
+    section->last_tick_idx_in_section = SINXOS_SCALE_TICK_IDX_DEFAULT_ID;
     section->first_tick_idx_is_major = 0U;
     section->last_tick_idx_is_major = 0U;
     section->first_tick_in_section_width = 0U;
@@ -312,7 +312,7 @@ ltd_scale_section_t * ltd_scale_add_section(ltd_obj_t * obj)
     return section;
 }
 
-void ltd_scale_section_set_range(ltd_scale_section_t * section, int32_t minor_range, int32_t major_range)
+void sinxos_scale_section_set_range(sinxos_scale_section_t * section, int32_t minor_range, int32_t major_range)
 {
     if(NULL == section) return;
 
@@ -320,18 +320,18 @@ void ltd_scale_section_set_range(ltd_scale_section_t * section, int32_t minor_ra
     section->major_range = major_range;
 }
 
-void ltd_scale_section_set_style(ltd_scale_section_t * section, uint32_t part, ltd_style_t * section_part_style)
+void sinxos_scale_section_set_style(sinxos_scale_section_t * section, uint32_t part, sinxos_style_t * section_part_style)
 {
     if(NULL == section) return;
 
     switch(part) {
-        case LTD_PART_MAIN:
+        case SINXOS_PART_MAIN:
             section->main_style = section_part_style;
             break;
-        case LTD_PART_INDICATOR:
+        case SINXOS_PART_INDICATOR:
             section->indicator_style = section_part_style;
             break;
-        case LTD_PART_ITEMS:
+        case SINXOS_PART_ITEMS:
             section->items_style = section_part_style;
             break;
         default:
@@ -344,45 +344,45 @@ void ltd_scale_section_set_style(ltd_scale_section_t * section, uint32_t part, l
  * Getter functions
  *====================*/
 
-ltd_scale_mode_t ltd_scale_get_mode(ltd_obj_t * obj)
+sinxos_scale_mode_t sinxos_scale_get_mode(sinxos_obj_t * obj)
 {
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
     return scale->mode;
 }
 
-int32_t ltd_scale_get_total_tick_count(ltd_obj_t * obj)
+int32_t sinxos_scale_get_total_tick_count(sinxos_obj_t * obj)
 {
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
     return scale->total_tick_count;
 }
 
-int32_t ltd_scale_get_major_tick_every(ltd_obj_t * obj)
+int32_t sinxos_scale_get_major_tick_every(sinxos_obj_t * obj)
 {
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
     return scale->major_tick_every;
 }
 
-bool ltd_scale_get_label_show(ltd_obj_t * obj)
+bool sinxos_scale_get_label_show(sinxos_obj_t * obj)
 {
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
     return scale->label_enabled;
 }
 
-uint32_t ltd_scale_get_angle_range(ltd_obj_t * obj)
+uint32_t sinxos_scale_get_angle_range(sinxos_obj_t * obj)
 {
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
     return scale->angle_range;
 }
 
-int32_t ltd_scale_get_range_min_value(ltd_obj_t * obj)
+int32_t sinxos_scale_get_range_min_value(sinxos_obj_t * obj)
 {
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
     return scale->range_min;
 }
 
-int32_t ltd_scale_get_range_max_value(ltd_obj_t * obj)
+int32_t sinxos_scale_get_range_max_value(sinxos_obj_t * obj)
 {
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
     return scale->range_max;
 }
 
@@ -394,20 +394,20 @@ int32_t ltd_scale_get_range_max_value(ltd_obj_t * obj)
  *   STATIC FUNCTIONS
  **********************/
 
-static void ltd_scale_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void sinxos_scale_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
-    LTD_TRACE_OBJ_CREATE("begin");
+    SINXOS_TRACE_OBJ_CREATE("begin");
 
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
 
-    ltd_ll_init(&scale->section_ll, sizeof(ltd_scale_section_t));
+    sinxos_ll_init(&scale->section_ll, sizeof(sinxos_scale_section_t));
 
-    scale->total_tick_count = LTD_SCALE_TOTAL_TICK_COUNT_DEFAULT;
-    scale->major_tick_every = LTD_SCALE_MAJOR_TICK_EVERY_DEFAULT;
-    scale->mode = LTD_SCALE_MODE_HORIZONTAL_BOTTOM;
-    scale->label_enabled = LTD_SCALE_LABEL_ENABLED_DEFAULT;
-    scale->angle_range = LTD_SCALE_DEFAULT_ANGLE_RANGE;
-    scale->rotation = LTD_SCALE_DEFAULT_ROTATION;
+    scale->total_tick_count = SINXOS_SCALE_TOTAL_TICK_COUNT_DEFAULT;
+    scale->major_tick_every = SINXOS_SCALE_MAJOR_TICK_EVERY_DEFAULT;
+    scale->mode = SINXOS_SCALE_MODE_HORIZONTAL_BOTTOM;
+    scale->label_enabled = SINXOS_SCALE_LABEL_ENABLED_DEFAULT;
+    scale->angle_range = SINXOS_SCALE_DEFAULT_ANGLE_RANGE;
+    scale->rotation = SINXOS_SCALE_DEFAULT_ROTATION;
     scale->range_min = 0U;
     scale->range_max = 100U;
     scale->last_tick_width = 0U;
@@ -416,34 +416,34 @@ static void ltd_scale_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * o
     scale->custom_label_cnt = 0U;
     scale->txt_src = NULL;
 
-    LTD_TRACE_OBJ_CREATE("finished");
+    SINXOS_TRACE_OBJ_CREATE("finished");
 }
 
-static void ltd_scale_destructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void sinxos_scale_destructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
-    LTD_TRACE_OBJ_CREATE("begin");
+    SINXOS_TRACE_OBJ_CREATE("begin");
 
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
-    ltd_scale_section_t * section;
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
+    sinxos_scale_section_t * section;
     while(scale->section_ll.head) {
-        section = ltd_ll_get_head(&scale->section_ll);
-        ltd_ll_remove(&scale->section_ll, section);
+        section = sinxos_ll_get_head(&scale->section_ll);
+        sinxos_ll_remove(&scale->section_ll, section);
         free(section);
     }
-    ltd_ll_clear(&scale->section_ll);
+    sinxos_ll_clear(&scale->section_ll);
 
-    LTD_TRACE_OBJ_CREATE("finished");
+    SINXOS_TRACE_OBJ_CREATE("finished");
 }
 
-static void ltd_scale_event(const ltd_obj_class_t * class_p, ltd_event_t * event)
+static void sinxos_scale_event(const sinxos_obj_class_t * class_p, sinxos_event_t * event)
 {
     /*Call the ancestor's event handler*/
-    bool res = ltd_obj_event_base(MY_CLASS, event);
+    bool res = sinxos_obj_event_base(MY_CLASS, event);
     if(res != true) return;
 
-    ltd_gui_event_code_t event_code = ltd_event_get_code(event);
-    ltd_obj_t * obj = ltd_event_get_current_target(event);
-    ltd_scale_t * scale = (ltd_scale_t *) obj;
+    sinxos_gui_event_code_t event_code = sinxos_event_get_code(event);
+    sinxos_obj_t * obj = sinxos_event_get_current_target(event);
+    sinxos_scale_t * scale = (sinxos_scale_t *) obj;
 
     if(event_code == GUI_EVENT_DRAW_MAIN) {
         if(scale->post_draw == false) {
@@ -461,44 +461,44 @@ static void ltd_scale_event(const ltd_obj_class_t * class_p, ltd_event_t * event
     }
     else if(event_code == GUI_EVENT_REFR_EXT_DRAW_SIZE) {
         /* NOTE: Extend scale draw size so the first tick label can be shown */
-        ltd_event_set_ext_draw_size(event, 100);
+        sinxos_event_set_ext_draw_size(event, 100);
     }
     else {
         /* Nothing to do. Invalid event */
     }
 }
 
-static void scale_draw_indicator(ltd_obj_t * obj, ltd_event_t * event)
+static void scale_draw_indicator(sinxos_obj_t * obj, sinxos_event_t * event)
 {
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
-    ltd_layer_t * layer = ltd_event_get_layer(event);
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
+    sinxos_layer_t * layer = sinxos_event_get_layer(event);
 
     if(scale->total_tick_count <= 1) return;
 
-    ltd_draw_label_dsc_t label_dsc;
-    ltd_draw_label_dsc_init(&label_dsc);
-    /* Formatting the labels with the configured style for LTD_PART_INDICATOR */
-    ltd_obj_init_draw_label_dsc(obj, LTD_PART_INDICATOR, &label_dsc);
+    sinxos_draw_label_dsc_t label_dsc;
+    sinxos_draw_label_dsc_init(&label_dsc);
+    /* Formatting the labels with the configured style for SINXOS_PART_INDICATOR */
+    sinxos_obj_init_draw_label_dsc(obj, SINXOS_PART_INDICATOR, &label_dsc);
 
     /* Major tick style */
-    ltd_draw_line_dsc_t major_tick_dsc;
-    ltd_draw_line_dsc_init(&major_tick_dsc);
-    ltd_obj_init_draw_line_dsc(obj, LTD_PART_INDICATOR, &major_tick_dsc);
+    sinxos_draw_line_dsc_t major_tick_dsc;
+    sinxos_draw_line_dsc_init(&major_tick_dsc);
+    sinxos_obj_init_draw_line_dsc(obj, SINXOS_PART_INDICATOR, &major_tick_dsc);
 
     /* Configure line draw descriptor for the minor tick drawing */
-    ltd_draw_line_dsc_t minor_tick_dsc;
-    ltd_draw_line_dsc_init(&minor_tick_dsc);
-    ltd_obj_init_draw_line_dsc(obj, LTD_PART_ITEMS, &minor_tick_dsc);
+    sinxos_draw_line_dsc_t minor_tick_dsc;
+    sinxos_draw_line_dsc_init(&minor_tick_dsc);
+    sinxos_obj_init_draw_line_dsc(obj, SINXOS_PART_ITEMS, &minor_tick_dsc);
 
     /* Main line style */
-    ltd_draw_line_dsc_t main_line_dsc;
-    ltd_draw_line_dsc_init(&main_line_dsc);
-    ltd_obj_init_draw_line_dsc(obj, LTD_PART_MAIN, &main_line_dsc);
+    sinxos_draw_line_dsc_t main_line_dsc;
+    sinxos_draw_line_dsc_init(&main_line_dsc);
+    sinxos_obj_init_draw_line_dsc(obj, SINXOS_PART_MAIN, &main_line_dsc);
 
-    const int32_t major_len = ltd_obj_get_style_length(obj, LTD_PART_INDICATOR);
+    const int32_t major_len = sinxos_obj_get_style_length(obj, SINXOS_PART_INDICATOR);
 
-    if((LTD_SCALE_MODE_VERTICAL_LEFT == scale->mode || LTD_SCALE_MODE_VERTICAL_RIGHT == scale->mode)
-       || (LTD_SCALE_MODE_HORIZONTAL_BOTTOM == scale->mode || LTD_SCALE_MODE_HORIZONTAL_TOP == scale->mode)) {
+    if((SINXOS_SCALE_MODE_VERTICAL_LEFT == scale->mode || SINXOS_SCALE_MODE_VERTICAL_RIGHT == scale->mode)
+       || (SINXOS_SCALE_MODE_HORIZONTAL_BOTTOM == scale->mode || SINXOS_SCALE_MODE_HORIZONTAL_TOP == scale->mode)) {
 
         uint32_t total_tick_count = scale->total_tick_count;
         uint32_t tick_idx = 0;
@@ -509,39 +509,39 @@ static void scale_draw_indicator(ltd_obj_t * obj, ltd_event_t * event)
             if(tick_idx % scale->major_tick_every == 0) is_major_tick = true;
             if(is_major_tick) major_tick_idx++;
 
-            const int32_t tick_value = ltd_map(tick_idx, 0U, total_tick_count - 1, scale->range_min, scale->range_max);
+            const int32_t tick_value = sinxos_map(tick_idx, 0U, total_tick_count - 1, scale->range_min, scale->range_max);
 
             /* Overwrite label and tick properties if tick value is within section range */
-            ltd_scale_section_t * section;
-            LTD_LL_READ_BACK(&scale->section_ll, section) {
+            sinxos_scale_section_t * section;
+            SINXOS_LL_READ_BACK(&scale->section_ll, section) {
                 if(section->minor_range <= tick_value && section->major_range >= tick_value) {
                     if(is_major_tick) {
                         scale_set_indicator_label_properties(obj, &label_dsc, section->indicator_style);
-                        scale_set_line_properties(obj, &major_tick_dsc, section->indicator_style, LTD_PART_INDICATOR);
+                        scale_set_line_properties(obj, &major_tick_dsc, section->indicator_style, SINXOS_PART_INDICATOR);
                     }
                     else {
-                        scale_set_line_properties(obj, &minor_tick_dsc, section->items_style, LTD_PART_ITEMS);
+                        scale_set_line_properties(obj, &minor_tick_dsc, section->items_style, SINXOS_PART_ITEMS);
                     }
                     break;
                 }
                 else {
                     /* Tick is not in section, get the proper styles */
-                    ltd_obj_init_draw_label_dsc(obj, LTD_PART_INDICATOR, &label_dsc);
-                    ltd_obj_init_draw_line_dsc(obj, LTD_PART_INDICATOR, &major_tick_dsc);
-                    ltd_obj_init_draw_line_dsc(obj, LTD_PART_ITEMS, &minor_tick_dsc);
+                    sinxos_obj_init_draw_label_dsc(obj, SINXOS_PART_INDICATOR, &label_dsc);
+                    sinxos_obj_init_draw_line_dsc(obj, SINXOS_PART_INDICATOR, &major_tick_dsc);
+                    sinxos_obj_init_draw_line_dsc(obj, SINXOS_PART_ITEMS, &minor_tick_dsc);
                 }
             }
 
             /* The tick is represented by a line. We need two points to draw it */
-            ltd_point_t tick_point_a;
-            ltd_point_t tick_point_b;
+            sinxos_point_t tick_point_a;
+            sinxos_point_t tick_point_b;
             scale_get_tick_points(obj, tick_idx, is_major_tick, &tick_point_a, &tick_point_b);
 
             /* Setup a label if they're enabled and we're drawing a major tick */
             if(scale->label_enabled && is_major_tick) {
                 /* Label text setup */
-                char text_buffer[LTD_SCALE_LABEL_TXT_LEN] = {0};
-                ltd_area_t label_coords;
+                char text_buffer[SINXOS_SCALE_LABEL_TXT_LEN] = {0};
+                sinxos_area_t label_coords;
 
                 /* Check if the custom text array has element for this major tick index */
                 if(scale->txt_src) {
@@ -554,7 +554,7 @@ static void scale_draw_indicator(ltd_obj_t * obj, ltd_event_t * event)
                 }
 
                 scale_get_label_coords(obj, &label_dsc, &tick_point_b, &label_coords);
-                ltd_draw_label(layer, &label_dsc, &label_coords);
+                sinxos_draw_label(layer, &label_dsc, &label_coords);
             }
 
             /* Store initial and last tick widths to be used in the main line drawing */
@@ -565,31 +565,31 @@ static void scale_draw_indicator(ltd_obj_t * obj, ltd_event_t * event)
                                                              tick_value, tick_idx, &tick_point_a);
 
             if(is_major_tick) {
-                major_tick_dsc.p1 = ltd_point_to_precise(&tick_point_a);
-                major_tick_dsc.p2 = ltd_point_to_precise(&tick_point_b);
-                ltd_draw_line(layer, &major_tick_dsc);
+                major_tick_dsc.p1 = sinxos_point_to_precise(&tick_point_a);
+                major_tick_dsc.p2 = sinxos_point_to_precise(&tick_point_b);
+                sinxos_draw_line(layer, &major_tick_dsc);
             }
             else {
-                minor_tick_dsc.p1 = ltd_point_to_precise(&tick_point_a);
-                minor_tick_dsc.p2 = ltd_point_to_precise(&tick_point_b);
-                ltd_draw_line(layer, &minor_tick_dsc);
+                minor_tick_dsc.p1 = sinxos_point_to_precise(&tick_point_a);
+                minor_tick_dsc.p2 = sinxos_point_to_precise(&tick_point_b);
+                sinxos_draw_line(layer, &minor_tick_dsc);
             }
         }
     }
-    else if(LTD_SCALE_MODE_ROUND_OUTER == scale->mode || LTD_SCALE_MODE_ROUND_INNER == scale->mode) {
-        ltd_area_t scale_area;
-        ltd_obj_get_content_coords(obj, &scale_area);
+    else if(SINXOS_SCALE_MODE_ROUND_OUTER == scale->mode || SINXOS_SCALE_MODE_ROUND_INNER == scale->mode) {
+        sinxos_area_t scale_area;
+        sinxos_obj_get_content_coords(obj, &scale_area);
 
         /* Find the center of the scale */
-        ltd_point_t center_point;
-        int32_t radius_edge = MIN2(ltd_area_get_width(&scale_area) / 2U, ltd_area_get_height(&scale_area) / 2U);
+        sinxos_point_t center_point;
+        int32_t radius_edge = MIN2(sinxos_area_get_width(&scale_area) / 2U, sinxos_area_get_height(&scale_area) / 2U);
         center_point.x = scale_area.x1 + radius_edge;
         center_point.y = scale_area.y1 + radius_edge;
 
         /* Major tick */
         major_tick_dsc.raw_end = 0;
 
-        uint32_t label_gap = LTD_SCALE_DEFAULT_LABEL_GAP; /* TODO: Add to style properties */
+        uint32_t label_gap = SINXOS_SCALE_DEFAULT_LABEL_GAP; /* TODO: Add to style properties */
         uint32_t tick_idx = 0;
         uint32_t major_tick_idx = 0;
         for(tick_idx = 0; tick_idx < scale->total_tick_count; tick_idx++) {
@@ -598,39 +598,39 @@ static void scale_draw_indicator(ltd_obj_t * obj, ltd_event_t * event)
             if(tick_idx % scale->major_tick_every == 0) is_major_tick = true;
             if(is_major_tick) major_tick_idx++;
 
-            const int32_t tick_value = ltd_map(tick_idx, 0U, scale->total_tick_count - 1, scale->range_min, scale->range_max);
+            const int32_t tick_value = sinxos_map(tick_idx, 0U, scale->total_tick_count - 1, scale->range_min, scale->range_max);
 
             /* Overwrite label and tick properties if tick value is within section range */
-            ltd_scale_section_t * section;
-            LTD_LL_READ_BACK(&scale->section_ll, section) {
+            sinxos_scale_section_t * section;
+            SINXOS_LL_READ_BACK(&scale->section_ll, section) {
                 if(section->minor_range <= tick_value && section->major_range >= tick_value) {
                     if(is_major_tick) {
                         scale_set_indicator_label_properties(obj, &label_dsc, section->indicator_style);
-                        scale_set_line_properties(obj, &major_tick_dsc, section->indicator_style, LTD_PART_INDICATOR);
+                        scale_set_line_properties(obj, &major_tick_dsc, section->indicator_style, SINXOS_PART_INDICATOR);
                     }
                     else {
-                        scale_set_line_properties(obj, &minor_tick_dsc, section->items_style, LTD_PART_ITEMS);
+                        scale_set_line_properties(obj, &minor_tick_dsc, section->items_style, SINXOS_PART_ITEMS);
                     }
                     break;
                 }
                 else {
                     /* Tick is not in section, get the proper styles */
-                    ltd_obj_init_draw_label_dsc(obj, LTD_PART_INDICATOR, &label_dsc);
-                    ltd_obj_init_draw_line_dsc(obj, LTD_PART_INDICATOR, &major_tick_dsc);
-                    ltd_obj_init_draw_line_dsc(obj, LTD_PART_ITEMS, &minor_tick_dsc);
+                    sinxos_obj_init_draw_label_dsc(obj, SINXOS_PART_INDICATOR, &label_dsc);
+                    sinxos_obj_init_draw_line_dsc(obj, SINXOS_PART_INDICATOR, &major_tick_dsc);
+                    sinxos_obj_init_draw_line_dsc(obj, SINXOS_PART_ITEMS, &minor_tick_dsc);
                 }
             }
 
             /* The tick is represented by a line. We need two points to draw it */
-            ltd_point_t tick_point_a;
-            ltd_point_t tick_point_b;
+            sinxos_point_t tick_point_a;
+            sinxos_point_t tick_point_b;
             scale_get_tick_points(obj, tick_idx, is_major_tick, &tick_point_a, &tick_point_b);
 
             /* Setup a label if they're enabled and we're drawing a major tick */
             if(scale->label_enabled && is_major_tick) {
                 /* Label text setup */
-                char text_buffer[LTD_SCALE_LABEL_TXT_LEN] = {0};
-                ltd_area_t label_coords;
+                char text_buffer[SINXOS_SCALE_LABEL_TXT_LEN] = {0};
+                sinxos_area_t label_coords;
 
                 /* Check if the custom text array has element for this major tick index */
                 if(scale->txt_src) {
@@ -647,89 +647,89 @@ static void scale_draw_indicator(ltd_obj_t * obj, ltd_event_t * event)
                 angle_upscale += scale->rotation * 10U;
 
                 uint32_t radius_text = 0;
-                if(LTD_SCALE_MODE_ROUND_INNER == scale->mode) {
+                if(SINXOS_SCALE_MODE_ROUND_INNER == scale->mode) {
                     radius_text = (radius_edge - major_len) - (label_gap + label_dsc.letter_space);
                 }
-                else if(LTD_SCALE_MODE_ROUND_OUTER == scale->mode) {
+                else if(SINXOS_SCALE_MODE_ROUND_OUTER == scale->mode) {
                     radius_text = (radius_edge + major_len) + (label_gap + label_dsc.letter_space);
                 }
                 else { /* Nothing to do */ }
 
-                ltd_point_t point;
+                sinxos_point_t point;
                 point.x = center_point.x + radius_text;
                 point.y = center_point.y;
-                ltd_point_transform(&point, angle_upscale, LTD_SCALE_NONE, LTD_SCALE_NONE, &center_point, false);
+                sinxos_point_transform(&point, angle_upscale, SINXOS_SCALE_NONE, SINXOS_SCALE_NONE, &center_point, false);
                 scale_get_label_coords(obj, &label_dsc, &point, &label_coords);
 
-                ltd_draw_label(layer, &label_dsc, &label_coords);
+                sinxos_draw_label(layer, &label_dsc, &label_coords);
             }
 
             /* Store initial and last tick widths to be used in the main line drawing */
             scale_store_main_line_tick_width_compensation(obj, tick_idx, is_major_tick, major_tick_dsc.width, minor_tick_dsc.width);
 
             if(is_major_tick) {
-                major_tick_dsc.p1 = ltd_point_to_precise(&tick_point_a);
-                major_tick_dsc.p2 = ltd_point_to_precise(&tick_point_b);
-                ltd_draw_line(layer, &major_tick_dsc);
+                major_tick_dsc.p1 = sinxos_point_to_precise(&tick_point_a);
+                major_tick_dsc.p2 = sinxos_point_to_precise(&tick_point_b);
+                sinxos_draw_line(layer, &major_tick_dsc);
             }
             else {
-                minor_tick_dsc.p1 = ltd_point_to_precise(&tick_point_a);
-                minor_tick_dsc.p2 = ltd_point_to_precise(&tick_point_b);
-                ltd_draw_line(layer, &minor_tick_dsc);
+                minor_tick_dsc.p1 = sinxos_point_to_precise(&tick_point_a);
+                minor_tick_dsc.p2 = sinxos_point_to_precise(&tick_point_b);
+                sinxos_draw_line(layer, &minor_tick_dsc);
             }
         }
     }
     else { /* Nothing to do */ }
 }
 
-static void scale_draw_main(ltd_obj_t * obj, ltd_event_t * event)
+static void scale_draw_main(sinxos_obj_t * obj, sinxos_event_t * event)
 {
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
-    ltd_layer_t * layer = ltd_event_get_layer(event);
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
+    sinxos_layer_t * layer = sinxos_event_get_layer(event);
 
     if(scale->total_tick_count <= 1) return;
 
-    if((LTD_SCALE_MODE_VERTICAL_LEFT == scale->mode || LTD_SCALE_MODE_VERTICAL_RIGHT == scale->mode)
-       || (LTD_SCALE_MODE_HORIZONTAL_BOTTOM == scale->mode || LTD_SCALE_MODE_HORIZONTAL_TOP == scale->mode)) {
+    if((SINXOS_SCALE_MODE_VERTICAL_LEFT == scale->mode || SINXOS_SCALE_MODE_VERTICAL_RIGHT == scale->mode)
+       || (SINXOS_SCALE_MODE_HORIZONTAL_BOTTOM == scale->mode || SINXOS_SCALE_MODE_HORIZONTAL_TOP == scale->mode)) {
 
         /* Configure both line and label draw descriptors for the tick and label drawings */
-        ltd_draw_line_dsc_t line_dsc;
-        ltd_draw_line_dsc_init(&line_dsc);
-        ltd_obj_init_draw_line_dsc(obj, LTD_PART_MAIN, &line_dsc);
+        sinxos_draw_line_dsc_t line_dsc;
+        sinxos_draw_line_dsc_init(&line_dsc);
+        sinxos_obj_init_draw_line_dsc(obj, SINXOS_PART_MAIN, &line_dsc);
 
         /* Get style properties so they can be used in the main line drawing */
-        const int32_t border_width = ltd_obj_get_style_border_width(obj, LTD_PART_MAIN);
-        const int32_t pad_top = ltd_obj_get_style_pad_top(obj, LTD_PART_MAIN) + border_width;
-        const int32_t pad_bottom = ltd_obj_get_style_pad_bottom(obj, LTD_PART_MAIN) + border_width;
-        const int32_t pad_left = ltd_obj_get_style_pad_left(obj, LTD_PART_MAIN) + border_width;
-        const int32_t pad_right = ltd_obj_get_style_pad_right(obj, LTD_PART_MAIN) + border_width;
+        const int32_t border_width = sinxos_obj_get_style_border_width(obj, SINXOS_PART_MAIN);
+        const int32_t pad_top = sinxos_obj_get_style_pad_top(obj, SINXOS_PART_MAIN) + border_width;
+        const int32_t pad_bottom = sinxos_obj_get_style_pad_bottom(obj, SINXOS_PART_MAIN) + border_width;
+        const int32_t pad_left = sinxos_obj_get_style_pad_left(obj, SINXOS_PART_MAIN) + border_width;
+        const int32_t pad_right = sinxos_obj_get_style_pad_right(obj, SINXOS_PART_MAIN) + border_width;
 
         int32_t x_ofs = 0U;
         int32_t y_ofs = 0U;
 
-        if(LTD_SCALE_MODE_VERTICAL_LEFT == scale->mode) {
+        if(SINXOS_SCALE_MODE_VERTICAL_LEFT == scale->mode) {
             x_ofs = obj->coords.x2 + (line_dsc.width / 2U) - pad_right;
             y_ofs = obj->coords.y1 + pad_top;
         }
-        else if(LTD_SCALE_MODE_VERTICAL_RIGHT == scale->mode) {
+        else if(SINXOS_SCALE_MODE_VERTICAL_RIGHT == scale->mode) {
             x_ofs = obj->coords.x1 + (line_dsc.width / 2U) + pad_left;
             y_ofs = obj->coords.y1 + pad_top;
         }
-        if(LTD_SCALE_MODE_HORIZONTAL_BOTTOM == scale->mode) {
+        if(SINXOS_SCALE_MODE_HORIZONTAL_BOTTOM == scale->mode) {
             x_ofs = obj->coords.x1 + pad_right;
             y_ofs = obj->coords.y1 + (line_dsc.width / 2U) + pad_top;
         }
-        else if(LTD_SCALE_MODE_HORIZONTAL_TOP == scale->mode) {
+        else if(SINXOS_SCALE_MODE_HORIZONTAL_TOP == scale->mode) {
             x_ofs = obj->coords.x1 + pad_left;
             y_ofs = obj->coords.y2 + (line_dsc.width / 2U) - pad_bottom;
         }
         else { /* Nothing to do */ }
 
-        ltd_point_t main_line_point_a;
-        ltd_point_t main_line_point_b;
+        sinxos_point_t main_line_point_a;
+        sinxos_point_t main_line_point_b;
 
         /* Setup the tick points */
-        if(LTD_SCALE_MODE_VERTICAL_LEFT == scale->mode || LTD_SCALE_MODE_VERTICAL_RIGHT == scale->mode) {
+        if(SINXOS_SCALE_MODE_VERTICAL_LEFT == scale->mode || SINXOS_SCALE_MODE_VERTICAL_RIGHT == scale->mode) {
             main_line_point_a.x = x_ofs - 1U;
             main_line_point_a.y = y_ofs;
             main_line_point_b.x = x_ofs - 1U;
@@ -751,22 +751,22 @@ static void scale_draw_main(ltd_obj_t * obj, ltd_event_t * event)
             main_line_point_b.x += scale->first_tick_width / 2U;
         }
 
-        line_dsc.p1 = ltd_point_to_precise(&main_line_point_a);
-        line_dsc.p2 = ltd_point_to_precise(&main_line_point_b);
-        ltd_draw_line(layer, &line_dsc);
+        line_dsc.p1 = sinxos_point_to_precise(&main_line_point_a);
+        line_dsc.p2 = sinxos_point_to_precise(&main_line_point_b);
+        sinxos_draw_line(layer, &line_dsc);
 
-        ltd_scale_section_t * section;
-        LTD_LL_READ_BACK(&scale->section_ll, section) {
-            ltd_draw_line_dsc_t main_line_section_dsc;
-            ltd_draw_line_dsc_init(&main_line_section_dsc);
-            ltd_obj_init_draw_line_dsc(obj, LTD_PART_MAIN, &main_line_section_dsc);
+        sinxos_scale_section_t * section;
+        SINXOS_LL_READ_BACK(&scale->section_ll, section) {
+            sinxos_draw_line_dsc_t main_line_section_dsc;
+            sinxos_draw_line_dsc_init(&main_line_section_dsc);
+            sinxos_obj_init_draw_line_dsc(obj, SINXOS_PART_MAIN, &main_line_section_dsc);
 
             /* Calculate the points of the section line */
-            ltd_point_t main_point_a;
-            ltd_point_t main_point_b;
+            sinxos_point_t main_point_a;
+            sinxos_point_t main_point_b;
 
             /* Calculate the position of the section based on the ticks (first and last) index */
-            if(LTD_SCALE_MODE_VERTICAL_LEFT == scale->mode || LTD_SCALE_MODE_VERTICAL_RIGHT == scale->mode) {
+            if(SINXOS_SCALE_MODE_VERTICAL_LEFT == scale->mode || SINXOS_SCALE_MODE_VERTICAL_RIGHT == scale->mode) {
                 /* Calculate position of the first tick in the section */
                 main_point_a.x = main_line_point_a.x;
                 int32_t tmp = (int32_t)(section->first_tick_in_section_width / 2U);
@@ -789,29 +789,29 @@ static void scale_draw_main(ltd_obj_t * obj, ltd_event_t * event)
                 main_point_b.y = main_line_point_a.y;
             }
 
-            scale_set_line_properties(obj, &main_line_section_dsc, section->main_style, LTD_PART_MAIN);
+            scale_set_line_properties(obj, &main_line_section_dsc, section->main_style, SINXOS_PART_MAIN);
 
             main_line_section_dsc.p1.x = main_point_a.x;
             main_line_section_dsc.p1.y = main_point_a.y;
             main_line_section_dsc.p2.x = main_point_b.x;
             main_line_section_dsc.p2.y = main_point_b.y;
-            ltd_draw_line(layer, &main_line_section_dsc);
+            sinxos_draw_line(layer, &main_line_section_dsc);
         }
     }
-    else if(LTD_SCALE_MODE_ROUND_OUTER == scale->mode || LTD_SCALE_MODE_ROUND_INNER == scale->mode) {
+    else if(SINXOS_SCALE_MODE_ROUND_OUTER == scale->mode || SINXOS_SCALE_MODE_ROUND_INNER == scale->mode) {
         /* Configure arc draw descriptors for the main part */
-        ltd_draw_arc_dsc_t arc_dsc;
-        ltd_draw_arc_dsc_init(&arc_dsc);
-        ltd_obj_init_draw_arc_dsc(obj, LTD_PART_MAIN, &arc_dsc);
+        sinxos_draw_arc_dsc_t arc_dsc;
+        sinxos_draw_arc_dsc_init(&arc_dsc);
+        sinxos_obj_init_draw_arc_dsc(obj, SINXOS_PART_MAIN, &arc_dsc);
 
-        ltd_point_t arc_center;
+        sinxos_point_t arc_center;
         int32_t arc_radius;
         scale_get_center(obj, &arc_center, &arc_radius);
 
         /* TODO: Add compensation for the width of the first and last tick over the arc */
-        const int32_t start_angle = ltd_map(scale->range_min, scale->range_min, scale->range_max, scale->rotation,
+        const int32_t start_angle = sinxos_map(scale->range_min, scale->range_min, scale->range_max, scale->rotation,
                                            scale->rotation + scale->angle_range);
-        const int32_t end_angle = ltd_map(scale->range_max, scale->range_min, scale->range_max, scale->rotation,
+        const int32_t end_angle = sinxos_map(scale->range_max, scale->range_min, scale->range_max, scale->rotation,
                                          scale->rotation + scale->angle_range);
 
         arc_dsc.center = arc_center;
@@ -819,22 +819,22 @@ static void scale_draw_main(ltd_obj_t * obj, ltd_event_t * event)
         arc_dsc.start_angle = start_angle;
         arc_dsc.end_angle = end_angle;
 
-        ltd_draw_arc(layer, &arc_dsc);
+        sinxos_draw_arc(layer, &arc_dsc);
 
-        ltd_scale_section_t * section;
-        LTD_LL_READ_BACK(&scale->section_ll, section) {
-            ltd_draw_arc_dsc_t main_arc_section_dsc;
-            ltd_draw_arc_dsc_init(&main_arc_section_dsc);
-            ltd_obj_init_draw_arc_dsc(obj, LTD_PART_MAIN, &main_arc_section_dsc);
+        sinxos_scale_section_t * section;
+        SINXOS_LL_READ_BACK(&scale->section_ll, section) {
+            sinxos_draw_arc_dsc_t main_arc_section_dsc;
+            sinxos_draw_arc_dsc_init(&main_arc_section_dsc);
+            sinxos_obj_init_draw_arc_dsc(obj, SINXOS_PART_MAIN, &main_arc_section_dsc);
 
-            ltd_point_t section_arc_center;
+            sinxos_point_t section_arc_center;
             int32_t section_arc_radius;
             scale_get_center(obj, &section_arc_center, &section_arc_radius);
 
             /* TODO: Add compensation for the width of the first and last tick over the arc */
-            const int32_t section_start_angle = ltd_map(section->minor_range, scale->range_min, scale->range_max, scale->rotation,
+            const int32_t section_start_angle = sinxos_map(section->minor_range, scale->range_min, scale->range_max, scale->rotation,
                                                        scale->rotation + scale->angle_range);
-            const int32_t section_end_angle = ltd_map(section->major_range, scale->range_min, scale->range_max, scale->rotation,
+            const int32_t section_end_angle = sinxos_map(section->major_range, scale->range_min, scale->range_max, scale->rotation,
                                                      scale->rotation + scale->angle_range);
 
             scale_set_arc_properties(obj, &main_arc_section_dsc, section->main_style);
@@ -844,7 +844,7 @@ static void scale_draw_main(ltd_obj_t * obj, ltd_event_t * event)
             main_arc_section_dsc.start_angle = section_start_angle;
             main_arc_section_dsc.end_angle = section_end_angle;
 
-            ltd_draw_arc(layer, &main_arc_section_dsc);
+            sinxos_draw_arc(layer, &main_arc_section_dsc);
         }
     }
     else { /* Nothing to do */ }
@@ -856,14 +856,14 @@ static void scale_draw_main(ltd_obj_t * obj, ltd_event_t * event)
  * @param center    pointer to center
  * @param arc_r     pointer to arc radius
  */
-static void scale_get_center(const ltd_obj_t * obj, ltd_point_t * center, int32_t * arc_r)
+static void scale_get_center(const sinxos_obj_t * obj, sinxos_point_t * center, int32_t * arc_r)
 {
-    int32_t left_bg = ltd_obj_get_style_pad_left(obj, LTD_PART_MAIN);
-    int32_t right_bg = ltd_obj_get_style_pad_right(obj, LTD_PART_MAIN);
-    int32_t top_bg = ltd_obj_get_style_pad_top(obj, LTD_PART_MAIN);
-    int32_t bottom_bg = ltd_obj_get_style_pad_bottom(obj, LTD_PART_MAIN);
+    int32_t left_bg = sinxos_obj_get_style_pad_left(obj, SINXOS_PART_MAIN);
+    int32_t right_bg = sinxos_obj_get_style_pad_right(obj, SINXOS_PART_MAIN);
+    int32_t top_bg = sinxos_obj_get_style_pad_top(obj, SINXOS_PART_MAIN);
+    int32_t bottom_bg = sinxos_obj_get_style_pad_bottom(obj, SINXOS_PART_MAIN);
 
-    int32_t r = (MIN2(ltd_obj_get_width(obj) - left_bg - right_bg, ltd_obj_get_height(obj) - top_bg - bottom_bg)) / 2U;
+    int32_t r = (MIN2(sinxos_obj_get_width(obj) - left_bg - right_bg, sinxos_obj_get_height(obj) - top_bg - bottom_bg)) / 2U;
 
     center->x = obj->coords.x1 + r + left_bg;
     center->y = obj->coords.y1 + r + top_bg;
@@ -882,63 +882,63 @@ static void scale_get_center(const ltd_obj_t * obj, ltd_point_t * center, int32_
  * @param tick_point_a  pointer to point 'a' of the tick
  * @param tick_point_b  pointer to point 'b' of the tick
  */
-static void scale_get_tick_points(ltd_obj_t * obj, const uint32_t tick_idx, bool is_major_tick,
-                                  ltd_point_t * tick_point_a, ltd_point_t * tick_point_b)
+static void scale_get_tick_points(sinxos_obj_t * obj, const uint32_t tick_idx, bool is_major_tick,
+                                  sinxos_point_t * tick_point_a, sinxos_point_t * tick_point_b)
 {
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
 
     /* Main line style */
-    ltd_draw_line_dsc_t main_line_dsc;
-    ltd_draw_line_dsc_init(&main_line_dsc);
-    ltd_obj_init_draw_line_dsc(obj, LTD_PART_MAIN, &main_line_dsc);
+    sinxos_draw_line_dsc_t main_line_dsc;
+    sinxos_draw_line_dsc_init(&main_line_dsc);
+    sinxos_obj_init_draw_line_dsc(obj, SINXOS_PART_MAIN, &main_line_dsc);
 
     int32_t minor_len = 0;
     int32_t major_len = 0;
 
     if(is_major_tick) {
-        major_len = ltd_obj_get_style_length(obj, LTD_PART_INDICATOR);
+        major_len = sinxos_obj_get_style_length(obj, SINXOS_PART_INDICATOR);
     }
     else {
-        minor_len = ltd_obj_get_style_length(obj, LTD_PART_ITEMS);
+        minor_len = sinxos_obj_get_style_length(obj, SINXOS_PART_ITEMS);
     }
 
-    if((LTD_SCALE_MODE_VERTICAL_LEFT == scale->mode || LTD_SCALE_MODE_VERTICAL_RIGHT == scale->mode)
-       || (LTD_SCALE_MODE_HORIZONTAL_BOTTOM == scale->mode || LTD_SCALE_MODE_HORIZONTAL_TOP == scale->mode)) {
+    if((SINXOS_SCALE_MODE_VERTICAL_LEFT == scale->mode || SINXOS_SCALE_MODE_VERTICAL_RIGHT == scale->mode)
+       || (SINXOS_SCALE_MODE_HORIZONTAL_BOTTOM == scale->mode || SINXOS_SCALE_MODE_HORIZONTAL_TOP == scale->mode)) {
 
         /* Get style properties so they can be used in the tick and label drawing */
-        const int32_t border_width = ltd_obj_get_style_border_width(obj, LTD_PART_MAIN);
-        const int32_t pad_top = ltd_obj_get_style_pad_top(obj, LTD_PART_MAIN) + border_width;
-        const int32_t pad_bottom = ltd_obj_get_style_pad_bottom(obj, LTD_PART_MAIN) + border_width;
-        const int32_t pad_right = ltd_obj_get_style_pad_right(obj, LTD_PART_MAIN) + border_width;
-        const int32_t pad_left = ltd_obj_get_style_pad_left(obj, LTD_PART_MAIN) + border_width;
-        const int32_t tick_pad_right = ltd_obj_get_style_pad_right(obj, LTD_PART_ITEMS);
-        const int32_t tick_pad_left = ltd_obj_get_style_pad_left(obj, LTD_PART_ITEMS);
-        const int32_t tick_pad_top = ltd_obj_get_style_pad_top(obj, LTD_PART_ITEMS);
-        const int32_t tick_pad_bottom = ltd_obj_get_style_pad_bottom(obj, LTD_PART_ITEMS);
+        const int32_t border_width = sinxos_obj_get_style_border_width(obj, SINXOS_PART_MAIN);
+        const int32_t pad_top = sinxos_obj_get_style_pad_top(obj, SINXOS_PART_MAIN) + border_width;
+        const int32_t pad_bottom = sinxos_obj_get_style_pad_bottom(obj, SINXOS_PART_MAIN) + border_width;
+        const int32_t pad_right = sinxos_obj_get_style_pad_right(obj, SINXOS_PART_MAIN) + border_width;
+        const int32_t pad_left = sinxos_obj_get_style_pad_left(obj, SINXOS_PART_MAIN) + border_width;
+        const int32_t tick_pad_right = sinxos_obj_get_style_pad_right(obj, SINXOS_PART_ITEMS);
+        const int32_t tick_pad_left = sinxos_obj_get_style_pad_left(obj, SINXOS_PART_ITEMS);
+        const int32_t tick_pad_top = sinxos_obj_get_style_pad_top(obj, SINXOS_PART_ITEMS);
+        const int32_t tick_pad_bottom = sinxos_obj_get_style_pad_bottom(obj, SINXOS_PART_ITEMS);
 
         int32_t x_ofs = 0U;
         int32_t y_ofs = 0U;
 
-        if(LTD_SCALE_MODE_VERTICAL_LEFT == scale->mode) {
+        if(SINXOS_SCALE_MODE_VERTICAL_LEFT == scale->mode) {
             x_ofs = obj->coords.x2 + (main_line_dsc.width / 2U) - pad_right;
             y_ofs = obj->coords.y1 + (pad_top + tick_pad_top);
         }
-        else if(LTD_SCALE_MODE_VERTICAL_RIGHT == scale->mode) {
+        else if(SINXOS_SCALE_MODE_VERTICAL_RIGHT == scale->mode) {
             x_ofs = obj->coords.x1 + (main_line_dsc.width / 2U) + pad_left;
             y_ofs = obj->coords.y1 + (pad_top + tick_pad_top);
         }
-        else if(LTD_SCALE_MODE_HORIZONTAL_BOTTOM == scale->mode) {
+        else if(SINXOS_SCALE_MODE_HORIZONTAL_BOTTOM == scale->mode) {
             x_ofs = obj->coords.x1 + (pad_right + tick_pad_right);
             y_ofs = obj->coords.y1 + (main_line_dsc.width / 2U) + pad_top;
         }
-        /* LTD_SCALE_MODE_HORIZONTAL_TOP == scale->mode */
+        /* SINXOS_SCALE_MODE_HORIZONTAL_TOP == scale->mode */
         else {
             x_ofs = obj->coords.x1 + (pad_left + tick_pad_left);
             y_ofs = obj->coords.y2 + (main_line_dsc.width / 2U) - pad_bottom;
         }
 
         /* Adjust length when tick will be drawn on horizontal top or vertical right scales */
-        if((LTD_SCALE_MODE_HORIZONTAL_TOP == scale->mode) || (LTD_SCALE_MODE_VERTICAL_RIGHT == scale->mode)) {
+        if((SINXOS_SCALE_MODE_HORIZONTAL_TOP == scale->mode) || (SINXOS_SCALE_MODE_VERTICAL_RIGHT == scale->mode)) {
             if(is_major_tick) {
                 major_len *= -1;
             }
@@ -956,7 +956,7 @@ static void scale_get_tick_points(ltd_obj_t * obj, const uint32_t tick_idx, bool
         const uint32_t tmp_tick_count = scale->total_tick_count - 1U;
 
         /* Calculate the position of the tick points based on the mode and tick index */
-        if(LTD_SCALE_MODE_VERTICAL_LEFT == scale->mode || LTD_SCALE_MODE_VERTICAL_RIGHT == scale->mode) {
+        if(SINXOS_SCALE_MODE_VERTICAL_LEFT == scale->mode || SINXOS_SCALE_MODE_VERTICAL_RIGHT == scale->mode) {
             /* Vertical position starts at y2 of the scale main line, we start at y2 because the ticks are drawn from bottom to top */
             int32_t vertical_position = obj->coords.y2 - (pad_bottom + tick_pad_bottom);
 
@@ -966,7 +966,7 @@ static void scale_get_tick_points(ltd_obj_t * obj, const uint32_t tick_idx, bool
             }
             /* Otherwise adjust the tick position depending of its index and number of ticks on the scale */
             else if(0 != tick_idx) {
-                const int32_t scale_total_height = ltd_obj_get_height(obj) - (pad_top + pad_bottom + tick_pad_top + tick_pad_bottom);
+                const int32_t scale_total_height = sinxos_obj_get_height(obj) - (pad_top + pad_bottom + tick_pad_top + tick_pad_bottom);
                 const int32_t offset = ((int32_t) tick_idx * (int32_t) scale_total_height) / (int32_t)(tmp_tick_count);
                 vertical_position -= offset;
             }
@@ -987,7 +987,7 @@ static void scale_get_tick_points(ltd_obj_t * obj, const uint32_t tick_idx, bool
             }
             /* Otherwise adjust the tick position depending of its index and number of ticks on the scale */
             else if(0U != tick_idx) {
-                const int32_t scale_total_width = ltd_obj_get_width(obj) - (pad_right + pad_left + tick_pad_right + tick_pad_left);
+                const int32_t scale_total_width = sinxos_obj_get_width(obj) - (pad_right + pad_left + tick_pad_right + tick_pad_left);
                 const int32_t offset = ((int32_t) tick_idx * (int32_t) scale_total_width) / (int32_t)(tmp_tick_count);
                 horizontal_position += offset;
             }
@@ -999,13 +999,13 @@ static void scale_get_tick_points(ltd_obj_t * obj, const uint32_t tick_idx, bool
             tick_point_b->y = tick_point_a->y + tick_length;
         }
     }
-    else if(LTD_SCALE_MODE_ROUND_OUTER == scale->mode || LTD_SCALE_MODE_ROUND_INNER == scale->mode) {
-        ltd_area_t scale_area;
-        ltd_obj_get_content_coords(obj, &scale_area);
+    else if(SINXOS_SCALE_MODE_ROUND_OUTER == scale->mode || SINXOS_SCALE_MODE_ROUND_INNER == scale->mode) {
+        sinxos_area_t scale_area;
+        sinxos_obj_get_content_coords(obj, &scale_area);
 
         /* Find the center of the scale */
-        ltd_point_t center_point;
-        const int32_t radius_edge = MIN2(ltd_area_get_width(&scale_area) / 2U, ltd_area_get_height(&scale_area) / 2U);
+        sinxos_point_t center_point;
+        const int32_t radius_edge = MIN2(sinxos_area_get_width(&scale_area) / 2U, sinxos_area_get_height(&scale_area) / 2U);
         center_point.x = scale_area.x1 + radius_edge;
         center_point.y = scale_area.y1 + radius_edge;
 
@@ -1017,11 +1017,11 @@ static void scale_get_tick_points(ltd_obj_t * obj, const uint32_t tick_idx, bool
          * between the arc and the ticks */
         int32_t point_closer_to_arc = 0;
         int32_t adjusted_radio_with_tick_len = 0;
-        if(LTD_SCALE_MODE_ROUND_INNER == scale->mode) {
+        if(SINXOS_SCALE_MODE_ROUND_INNER == scale->mode) {
             point_closer_to_arc = radius_edge - main_line_dsc.width;
             adjusted_radio_with_tick_len = point_closer_to_arc - (is_major_tick ? major_len : minor_len);
         }
-        /* LTD_SCALE_MODE_ROUND_OUTER == scale->mode */
+        /* SINXOS_SCALE_MODE_ROUND_OUTER == scale->mode */
         else {
             point_closer_to_arc = radius_edge - main_line_dsc.width;
             adjusted_radio_with_tick_len = point_closer_to_arc + (is_major_tick ? major_len : minor_len);
@@ -1029,11 +1029,11 @@ static void scale_get_tick_points(ltd_obj_t * obj, const uint32_t tick_idx, bool
 
         tick_point_a->x = center_point.x + point_closer_to_arc;
         tick_point_a->y = center_point.y;
-        ltd_point_transform(tick_point_a, angle_upscale, LTD_SCALE_NONE, LTD_SCALE_NONE, &center_point, false);
+        sinxos_point_transform(tick_point_a, angle_upscale, SINXOS_SCALE_NONE, SINXOS_SCALE_NONE, &center_point, false);
 
         tick_point_b->x = center_point.x + adjusted_radio_with_tick_len;
         tick_point_b->y = center_point.y;
-        ltd_point_transform(tick_point_b, angle_upscale, LTD_SCALE_NONE, LTD_SCALE_NONE, &center_point, false);
+        sinxos_point_transform(tick_point_b, angle_upscale, SINXOS_SCALE_NONE, SINXOS_SCALE_NONE, &center_point, false);
     }
     else { /* Nothing to do */ }
 }
@@ -1046,44 +1046,44 @@ static void scale_get_tick_points(ltd_obj_t * obj, const uint32_t tick_idx, bool
  * @param tick_point    pointer to reference tick
  * @param label_coords  pointer to label coordinates output
  */
-static void scale_get_label_coords(ltd_obj_t * obj, ltd_draw_label_dsc_t * label_dsc, ltd_point_t * tick_point,
-                                   ltd_area_t * label_coords)
+static void scale_get_label_coords(sinxos_obj_t * obj, sinxos_draw_label_dsc_t * label_dsc, sinxos_point_t * tick_point,
+                                   sinxos_area_t * label_coords)
 {
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
 
     /* Reserve appropriate size for the tick label */
-    ltd_point_t label_size;
-    ltd_text_get_size(&label_size, label_dsc->text,
-                     label_dsc->font, label_dsc->letter_space, label_dsc->line_space, LTD_COORD_MAX, LTD_TEXT_FLAG_NONE);
+    sinxos_point_t label_size;
+    sinxos_text_get_size(&label_size, label_dsc->text,
+                     label_dsc->font, label_dsc->letter_space, label_dsc->line_space, SINXOS_COORD_MAX, SINXOS_TEXT_FLAG_NONE);
 
     /* Set the label draw area at some distance of the major tick */
-    if((LTD_SCALE_MODE_HORIZONTAL_BOTTOM == scale->mode) || (LTD_SCALE_MODE_HORIZONTAL_TOP == scale->mode)) {
+    if((SINXOS_SCALE_MODE_HORIZONTAL_BOTTOM == scale->mode) || (SINXOS_SCALE_MODE_HORIZONTAL_TOP == scale->mode)) {
         label_coords->x1 = tick_point->x - (label_size.x / 2U);
         label_coords->x2 = tick_point->x + (label_size.x / 2U);
 
-        if(LTD_SCALE_MODE_HORIZONTAL_BOTTOM == scale->mode) {
-            label_coords->y1 = tick_point->y + ltd_obj_get_style_pad_bottom(obj, LTD_PART_INDICATOR);
+        if(SINXOS_SCALE_MODE_HORIZONTAL_BOTTOM == scale->mode) {
+            label_coords->y1 = tick_point->y + sinxos_obj_get_style_pad_bottom(obj, SINXOS_PART_INDICATOR);
             label_coords->y2 = label_coords->y1 + label_size.y;
         }
         else {
-            label_coords->y2 = tick_point->y - ltd_obj_get_style_pad_top(obj, LTD_PART_INDICATOR);
+            label_coords->y2 = tick_point->y - sinxos_obj_get_style_pad_top(obj, SINXOS_PART_INDICATOR);
             label_coords->y1 = label_coords->y2 - label_size.y;
         }
     }
-    else if((LTD_SCALE_MODE_VERTICAL_LEFT == scale->mode) || (LTD_SCALE_MODE_VERTICAL_RIGHT == scale->mode)) {
+    else if((SINXOS_SCALE_MODE_VERTICAL_LEFT == scale->mode) || (SINXOS_SCALE_MODE_VERTICAL_RIGHT == scale->mode)) {
         label_coords->y1 = tick_point->y - (label_size.y / 2U);
         label_coords->y2 = tick_point->y + (label_size.y / 2U);
 
-        if(LTD_SCALE_MODE_VERTICAL_LEFT == scale->mode) {
-            label_coords->x1 = tick_point->x - label_size.x - ltd_obj_get_style_pad_left(obj, LTD_PART_INDICATOR);
-            label_coords->x2 = tick_point->x - ltd_obj_get_style_pad_left(obj, LTD_PART_INDICATOR);
+        if(SINXOS_SCALE_MODE_VERTICAL_LEFT == scale->mode) {
+            label_coords->x1 = tick_point->x - label_size.x - sinxos_obj_get_style_pad_left(obj, SINXOS_PART_INDICATOR);
+            label_coords->x2 = tick_point->x - sinxos_obj_get_style_pad_left(obj, SINXOS_PART_INDICATOR);
         }
         else {
-            label_coords->x1 = tick_point->x + ltd_obj_get_style_pad_right(obj, LTD_PART_INDICATOR);
-            label_coords->x2 = tick_point->x + label_size.x + ltd_obj_get_style_pad_right(obj, LTD_PART_INDICATOR);
+            label_coords->x1 = tick_point->x + sinxos_obj_get_style_pad_right(obj, SINXOS_PART_INDICATOR);
+            label_coords->x2 = tick_point->x + label_size.x + sinxos_obj_get_style_pad_right(obj, SINXOS_PART_INDICATOR);
         }
     }
-    else if(LTD_SCALE_MODE_ROUND_OUTER == scale->mode || LTD_SCALE_MODE_ROUND_INNER == scale->mode) {
+    else if(SINXOS_SCALE_MODE_ROUND_OUTER == scale->mode || SINXOS_SCALE_MODE_ROUND_INNER == scale->mode) {
         label_coords->x1 = tick_point->x - (label_size.x / 2U);
         label_coords->y1 = tick_point->y - (label_size.y / 2U);
         label_coords->x2 = label_coords->x1 + label_size.x;
@@ -1100,46 +1100,46 @@ static void scale_get_label_coords(ltd_obj_t * obj, ltd_draw_label_dsc_t * label
  * @param obj       pointer to a scale object
  * @param line_dsc  pointer to line descriptor
  * @param items_section_style  pointer to indicator section style
- * @param part      line part, example: LTD_PART_INDICATOR, LTD_PART_ITEMS, LTD_PART_MAIN
+ * @param part      line part, example: SINXOS_PART_INDICATOR, SINXOS_PART_ITEMS, SINXOS_PART_MAIN
  */
-static void scale_set_line_properties(ltd_obj_t * obj, ltd_draw_line_dsc_t * line_dsc, ltd_style_t * section_style,
+static void scale_set_line_properties(sinxos_obj_t * obj, sinxos_draw_line_dsc_t * line_dsc, sinxos_style_t * section_style,
                                       uint32_t part)
 {
     if(section_style) {
-        ltd_style_value_t value;
+        sinxos_style_value_t value;
         bool res;
 
         /* Line width */
-        res = ltd_style_get_prop(section_style, LTD_STYLE_LINE_WIDTH, &value);
+        res = sinxos_style_get_prop(section_style, SINXOS_STYLE_LINE_WIDTH, &value);
         if(res == true) {
             line_dsc->width = (int32_t)value.num;
         }
         else {
-            line_dsc->width = ltd_obj_get_style_line_width(obj, part);
+            line_dsc->width = sinxos_obj_get_style_line_width(obj, part);
         }
 
         /* Line color */
-        res = ltd_style_get_prop(section_style, LTD_STYLE_LINE_COLOR, &value);
+        res = sinxos_style_get_prop(section_style, SINXOS_STYLE_LINE_COLOR, &value);
         if(res == true) {
             line_dsc->color = value.color;
         }
         else {
-            line_dsc->color = ltd_obj_get_style_line_color(obj, part);
+            line_dsc->color = sinxos_obj_get_style_line_color(obj, part);
         }
 
         /* Line opa */
-        res = ltd_style_get_prop(section_style, LTD_STYLE_LINE_OPA, &value);
+        res = sinxos_style_get_prop(section_style, SINXOS_STYLE_LINE_OPA, &value);
         if(res == true) {
-            line_dsc->opa = (ltd_opa_t)value.num;
+            line_dsc->opa = (sinxos_opa_t)value.num;
         }
         else {
-            line_dsc->opa = ltd_obj_get_style_line_opa(obj, part);
+            line_dsc->opa = sinxos_obj_get_style_line_opa(obj, part);
         }
     }
     else {
-        line_dsc->color = ltd_obj_get_style_line_color(obj, part);
-        line_dsc->opa = ltd_obj_get_style_line_opa(obj, part);
-        line_dsc->width = ltd_obj_get_style_line_width(obj, part);
+        line_dsc->color = sinxos_obj_get_style_line_color(obj, part);
+        line_dsc->opa = sinxos_obj_get_style_line_opa(obj, part);
+        line_dsc->width = sinxos_obj_get_style_line_width(obj, part);
     }
 }
 
@@ -1152,43 +1152,43 @@ static void scale_set_line_properties(ltd_obj_t * obj, ltd_draw_line_dsc_t * lin
  * @param line_dsc  pointer to arc descriptor
  * @param items_section_style  pointer to indicator section style
  */
-static void scale_set_arc_properties(ltd_obj_t * obj, ltd_draw_arc_dsc_t * arc_dsc, ltd_style_t * section_style)
+static void scale_set_arc_properties(sinxos_obj_t * obj, sinxos_draw_arc_dsc_t * arc_dsc, sinxos_style_t * section_style)
 {
     if(section_style) {
-        ltd_style_value_t value;
+        sinxos_style_value_t value;
         bool res;
 
         /* Line width */
-        res = ltd_style_get_prop(section_style, LTD_STYLE_ARC_WIDTH, &value);
+        res = sinxos_style_get_prop(section_style, SINXOS_STYLE_ARC_WIDTH, &value);
         if(res == true) {
             arc_dsc->width = (int32_t)value.num;
         }
         else {
-            arc_dsc->width = ltd_obj_get_style_line_width(obj, LTD_PART_MAIN);
+            arc_dsc->width = sinxos_obj_get_style_line_width(obj, SINXOS_PART_MAIN);
         }
 
         /* Line color */
-        res = ltd_style_get_prop(section_style, LTD_STYLE_ARC_COLOR, &value);
+        res = sinxos_style_get_prop(section_style, SINXOS_STYLE_ARC_COLOR, &value);
         if(res == true) {
             arc_dsc->color = value.color;
         }
         else {
-            arc_dsc->color = ltd_obj_get_style_line_color(obj, LTD_PART_MAIN);
+            arc_dsc->color = sinxos_obj_get_style_line_color(obj, SINXOS_PART_MAIN);
         }
 
         /* Line opa */
-        res = ltd_style_get_prop(section_style, LTD_STYLE_ARC_OPA, &value);
+        res = sinxos_style_get_prop(section_style, SINXOS_STYLE_ARC_OPA, &value);
         if(res == true) {
-            arc_dsc->opa = (ltd_opa_t)value.num;
+            arc_dsc->opa = (sinxos_opa_t)value.num;
         }
         else {
-            arc_dsc->opa = ltd_obj_get_style_line_opa(obj, LTD_PART_MAIN);
+            arc_dsc->opa = sinxos_obj_get_style_line_opa(obj, SINXOS_PART_MAIN);
         }
     }
     else {
-        arc_dsc->color = ltd_obj_get_style_line_color(obj, LTD_PART_MAIN);
-        arc_dsc->opa = ltd_obj_get_style_line_opa(obj, LTD_PART_MAIN);
-        arc_dsc->width = ltd_obj_get_style_line_width(obj, LTD_PART_MAIN);
+        arc_dsc->color = sinxos_obj_get_style_line_color(obj, SINXOS_PART_MAIN);
+        arc_dsc->opa = sinxos_obj_get_style_line_opa(obj, SINXOS_PART_MAIN);
+        arc_dsc->width = sinxos_obj_get_style_line_width(obj, SINXOS_PART_MAIN);
     }
 }
 
@@ -1201,61 +1201,61 @@ static void scale_set_arc_properties(ltd_obj_t * obj, ltd_draw_arc_dsc_t * arc_d
  * @param label_dsc  pointer to label descriptor
  * @param items_section_style  pointer to indicator section style
  */
-static void scale_set_indicator_label_properties(ltd_obj_t * obj, ltd_draw_label_dsc_t * label_dsc,
-                                                 ltd_style_t * indicator_section_style)
+static void scale_set_indicator_label_properties(sinxos_obj_t * obj, sinxos_draw_label_dsc_t * label_dsc,
+                                                 sinxos_style_t * indicator_section_style)
 {
     if(indicator_section_style) {
-        ltd_style_value_t value;
+        sinxos_style_value_t value;
         bool res;
 
         /* Text color */
-        res = ltd_style_get_prop(indicator_section_style, LTD_STYLE_TEXT_COLOR, &value);
+        res = sinxos_style_get_prop(indicator_section_style, SINXOS_STYLE_TEXT_COLOR, &value);
         if(res == true) {
             label_dsc->color = value.color;
         }
         else {
-            label_dsc->color = ltd_obj_get_style_text_color(obj, LTD_PART_INDICATOR);
+            label_dsc->color = sinxos_obj_get_style_text_color(obj, SINXOS_PART_INDICATOR);
         }
 
         /* Text opa */
-        res = ltd_style_get_prop(indicator_section_style, LTD_STYLE_TEXT_OPA, &value);
+        res = sinxos_style_get_prop(indicator_section_style, SINXOS_STYLE_TEXT_OPA, &value);
         if(res == true) {
-            label_dsc->opa = (ltd_opa_t)value.num;
+            label_dsc->opa = (sinxos_opa_t)value.num;
         }
         else {
-            label_dsc->opa = ltd_obj_get_style_text_opa(obj, LTD_PART_INDICATOR);
+            label_dsc->opa = sinxos_obj_get_style_text_opa(obj, SINXOS_PART_INDICATOR);
         }
 
         /* Text letter space */
-        res = ltd_style_get_prop(indicator_section_style, LTD_STYLE_TEXT_LETTER_SPACE, &value);
+        res = sinxos_style_get_prop(indicator_section_style, SINXOS_STYLE_TEXT_LETTER_SPACE, &value);
         if(res == true) {
             label_dsc->letter_space = (int32_t)value.num;
         }
         else {
-            label_dsc->letter_space = ltd_obj_get_style_text_letter_space(obj, LTD_PART_INDICATOR);
+            label_dsc->letter_space = sinxos_obj_get_style_text_letter_space(obj, SINXOS_PART_INDICATOR);
         }
 
         /* Text font */
-        res = ltd_style_get_prop(indicator_section_style, LTD_STYLE_TEXT_FONT, &value);
+        res = sinxos_style_get_prop(indicator_section_style, SINXOS_STYLE_TEXT_FONT, &value);
         if(res == true) {
-            label_dsc->font = (const ltd_font_t *)value.ptr;
+            label_dsc->font = (const sinxos_font_t *)value.ptr;
         }
         else {
-            label_dsc->font = ltd_obj_get_style_text_font(obj, LTD_PART_INDICATOR);
+            label_dsc->font = sinxos_obj_get_style_text_font(obj, SINXOS_PART_INDICATOR);
         }
     }
     else {
         /* If label is not within a range then get the indicator style */
-        label_dsc->color = ltd_obj_get_style_text_color(obj, LTD_PART_INDICATOR);
-        label_dsc->opa = ltd_obj_get_style_text_opa(obj, LTD_PART_INDICATOR);
-        label_dsc->letter_space = ltd_obj_get_style_text_letter_space(obj, LTD_PART_INDICATOR);
-        label_dsc->font = ltd_obj_get_style_text_font(obj, LTD_PART_INDICATOR);
+        label_dsc->color = sinxos_obj_get_style_text_color(obj, SINXOS_PART_INDICATOR);
+        label_dsc->opa = sinxos_obj_get_style_text_opa(obj, SINXOS_PART_INDICATOR);
+        label_dsc->letter_space = sinxos_obj_get_style_text_letter_space(obj, SINXOS_PART_INDICATOR);
+        label_dsc->font = sinxos_obj_get_style_text_font(obj, SINXOS_PART_INDICATOR);
     }
 }
 
-static void scale_find_section_tick_idx(ltd_obj_t * obj)
+static void scale_find_section_tick_idx(sinxos_obj_t * obj)
 {
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
 
     const int32_t min_out = scale->range_min;
     const int32_t max_out = scale->range_max;
@@ -1267,12 +1267,12 @@ static void scale_find_section_tick_idx(ltd_obj_t * obj)
         bool is_major_tick = false;
         if(tick_idx % scale->major_tick_every == 0) is_major_tick = true;
 
-        const int32_t tick_value = ltd_map(tick_idx, 0U, total_tick_count - 1, min_out, max_out);
+        const int32_t tick_value = sinxos_map(tick_idx, 0U, total_tick_count - 1, min_out, max_out);
 
-        ltd_scale_section_t * section;
-        LTD_LL_READ_BACK(&scale->section_ll, section) {
+        sinxos_scale_section_t * section;
+        SINXOS_LL_READ_BACK(&scale->section_ll, section) {
             if(section->minor_range <= tick_value && section->major_range >= tick_value) {
-                if(LTD_SCALE_TICK_IDX_DEFAULT_ID == section->first_tick_idx_in_section) {
+                if(SINXOS_SCALE_TICK_IDX_DEFAULT_ID == section->first_tick_idx_in_section) {
                     section->first_tick_idx_in_section = tick_idx;
                     section->first_tick_idx_is_major = is_major_tick;
                 }
@@ -1297,10 +1297,10 @@ static void scale_find_section_tick_idx(ltd_obj_t * obj)
  * @param major_tick_width width of the major tick
  * @param minor_tick_width width of the minor tick
  */
-static void scale_store_main_line_tick_width_compensation(ltd_obj_t * obj, const uint32_t tick_idx,
+static void scale_store_main_line_tick_width_compensation(sinxos_obj_t * obj, const uint32_t tick_idx,
                                                           const bool is_major_tick, const int32_t major_tick_width, const int32_t minor_tick_width)
 {
-    ltd_scale_t * scale = (ltd_scale_t *)obj;
+    sinxos_scale_t * scale = (sinxos_scale_t *)obj;
     const bool is_first_tick = 0U == tick_idx;
     const bool is_last_tick = scale->total_tick_count == tick_idx;
     const int32_t tick_width = is_major_tick ? major_tick_width : minor_tick_width;
@@ -1308,13 +1308,13 @@ static void scale_store_main_line_tick_width_compensation(ltd_obj_t * obj, const
     /* Exit early if tick_idx is not the first nor last tick on the main line */
     if(((!is_last_tick) && (!is_first_tick))
        /* Exit early if scale mode is round. It doesn't support main line compensation */
-       || ((LTD_SCALE_MODE_ROUND_INNER == scale->mode) || (LTD_SCALE_MODE_ROUND_OUTER == scale->mode))) {
+       || ((SINXOS_SCALE_MODE_ROUND_INNER == scale->mode) || (SINXOS_SCALE_MODE_ROUND_OUTER == scale->mode))) {
         return;
     }
 
     if(is_last_tick) {
         /* Mode is vertical */
-        if((LTD_SCALE_MODE_VERTICAL_LEFT == scale->mode) || (LTD_SCALE_MODE_VERTICAL_RIGHT == scale->mode)) {
+        if((SINXOS_SCALE_MODE_VERTICAL_LEFT == scale->mode) || (SINXOS_SCALE_MODE_VERTICAL_RIGHT == scale->mode)) {
             scale->last_tick_width = tick_width;
         }
         /* Mode is horizontal */
@@ -1325,7 +1325,7 @@ static void scale_store_main_line_tick_width_compensation(ltd_obj_t * obj, const
     /* is_first_tick */
     else {
         /* Mode is vertical */
-        if((LTD_SCALE_MODE_VERTICAL_LEFT == scale->mode) || (LTD_SCALE_MODE_VERTICAL_RIGHT == scale->mode)) {
+        if((SINXOS_SCALE_MODE_VERTICAL_LEFT == scale->mode) || (SINXOS_SCALE_MODE_VERTICAL_RIGHT == scale->mode)) {
             scale->first_tick_width = tick_width;
         }
         /* Mode is horizontal */
@@ -1344,10 +1344,10 @@ static void scale_store_main_line_tick_width_compensation(ltd_obj_t * obj, const
  * @param label_dsc pointer to the label descriptor
  * @param major_tick_idx  index of the current major tick
  */
-static void scale_build_custom_label_text(ltd_obj_t * obj, ltd_draw_label_dsc_t * label_dsc,
+static void scale_build_custom_label_text(sinxos_obj_t * obj, sinxos_draw_label_dsc_t * label_dsc,
                                           const uint16_t major_tick_idx)
 {
-    ltd_scale_t * scale = (ltd_scale_t *) obj;
+    sinxos_scale_t * scale = (sinxos_scale_t *) obj;
 
     /* Check if the scale has valid custom labels available,
      * this avoids reading past txt_src array when the scale requires more tick labels than available */
@@ -1377,21 +1377,21 @@ static void scale_build_custom_label_text(ltd_obj_t * obj, ltd_draw_label_dsc_t 
  * @param tick_idx Current tick index
  * @param tick_point_a Pointer to tick point a
  */
-static void scale_store_section_line_tick_width_compensation(ltd_obj_t * obj, const bool is_major_tick,
-                                                             ltd_draw_label_dsc_t * label_dsc, ltd_draw_line_dsc_t * major_tick_dsc, ltd_draw_line_dsc_t * minor_tick_dsc,
-                                                             const int32_t tick_value, const uint8_t tick_idx, ltd_point_t * tick_point_a)
+static void scale_store_section_line_tick_width_compensation(sinxos_obj_t * obj, const bool is_major_tick,
+                                                             sinxos_draw_label_dsc_t * label_dsc, sinxos_draw_line_dsc_t * major_tick_dsc, sinxos_draw_line_dsc_t * minor_tick_dsc,
+                                                             const int32_t tick_value, const uint8_t tick_idx, sinxos_point_t * tick_point_a)
 {
-    ltd_scale_t * scale = (ltd_scale_t *) obj;
-    ltd_scale_section_t * section;
+    sinxos_scale_t * scale = (sinxos_scale_t *) obj;
+    sinxos_scale_section_t * section;
 
-    LTD_LL_READ_BACK(&scale->section_ll, section) {
+    SINXOS_LL_READ_BACK(&scale->section_ll, section) {
         if(section->minor_range <= tick_value && section->major_range >= tick_value) {
             if(is_major_tick) {
                 scale_set_indicator_label_properties(obj, label_dsc, section->indicator_style);
-                scale_set_line_properties(obj, major_tick_dsc, section->indicator_style, LTD_PART_INDICATOR);
+                scale_set_line_properties(obj, major_tick_dsc, section->indicator_style, SINXOS_PART_INDICATOR);
             }
             else {
-                scale_set_line_properties(obj, minor_tick_dsc, section->items_style, LTD_PART_ITEMS);
+                scale_set_line_properties(obj, minor_tick_dsc, section->items_style, SINXOS_PART_ITEMS);
             }
         }
 
@@ -1408,7 +1408,7 @@ static void scale_store_section_line_tick_width_compensation(ltd_obj_t * obj, co
             section->first_tick_in_section.y = tick_point_a->y;
             /* Add 1px as adjustment if tmp_width is odd */
             if(tmp_width & 0x01U) {
-                if(LTD_SCALE_MODE_VERTICAL_LEFT == scale->mode || LTD_SCALE_MODE_VERTICAL_RIGHT == scale->mode) {
+                if(SINXOS_SCALE_MODE_VERTICAL_LEFT == scale->mode || SINXOS_SCALE_MODE_VERTICAL_RIGHT == scale->mode) {
                     tmp_width += 1U;
                 }
                 else {
@@ -1428,7 +1428,7 @@ static void scale_store_section_line_tick_width_compensation(ltd_obj_t * obj, co
             section->last_tick_in_section.y = tick_point_a->y;
             /* Add 1px as adjustment if tmp_width is odd */
             if(tmp_width & 0x01U) {
-                if(LTD_SCALE_MODE_VERTICAL_LEFT == scale->mode || LTD_SCALE_MODE_VERTICAL_RIGHT == scale->mode) {
+                if(SINXOS_SCALE_MODE_VERTICAL_LEFT == scale->mode || SINXOS_SCALE_MODE_VERTICAL_RIGHT == scale->mode) {
                     tmp_width -= 1U;
                 }
                 else {

@@ -22,7 +22,7 @@
 *
 ********************************************************************************/
 
-#include "sinxos/gui/controls/video-decoder/ltd-ffmpeg.h"
+#include "sinxos/gui/controls/video-decoder/sinxos-ffmpeg.h"
 
 #ifdef CONFIG_USE_FFMPEG
 #include <libavcodec/avcodec.h>
@@ -44,7 +44,7 @@
     #error Unsupported color depth.
 #endif
 
-#define MY_CLASS &ltd_ffmpeg_player_class
+#define MY_CLASS &sinxos_ffmpeg_player_class
 
 #define FRAME_DEF_REFR_PERIOD   33  /*[ms]*/
 
@@ -63,29 +63,29 @@ struct ffmpeg_context_s {
     int video_dst_linesize[4];
     enum AVPixelFormat video_dst_pix_fmt;
     bool has_alpha;
-    ltd_draw_buf_t draw_buf;
+    sinxos_draw_buf_t draw_buf;
 };
 
 #pragma pack(1)
 
-struct ltd_image_pixel_color_s {
-    ltd_color_t c;
+struct sinxos_image_pixel_color_s {
+    sinxos_color_t c;
     uint8_t alpha;
 };
 
 #pragma pack()
 
 
-static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_image_header_t * header);
-static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc);
-static void decoder_close(ltd_image_decoder_t * dec, ltd_image_decoder_dsc_t * dsc);
+static bool decoder_info(sinxos_image_decoder_t * decoder, const void * src, sinxos_image_header_t * header);
+static bool decoder_open(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc);
+static void decoder_close(sinxos_image_decoder_t * dec, sinxos_image_decoder_dsc_t * dsc);
 
 static struct ffmpeg_context_s * ffmpeg_open_file(const char * path);
 static void ffmpeg_close(struct ffmpeg_context_s * ffmpeg_ctx);
 static void ffmpeg_close_src_ctx(struct ffmpeg_context_s * ffmpeg_ctx);
 static void ffmpeg_close_dst_ctx(struct ffmpeg_context_s * ffmpeg_ctx);
 static int ffmpeg_image_allocate(struct ffmpeg_context_s * ffmpeg_ctx);
-static int ffmpeg_get_image_header(const char * path, ltd_image_header_t * header);
+static int ffmpeg_get_image_header(const char * path, sinxos_image_header_t * header);
 static int ffmpeg_get_frame_refr_period(struct ffmpeg_context_s * ffmpeg_ctx);
 static uint8_t * ffmpeg_get_image_data(struct ffmpeg_context_s * ffmpeg_ctx);
 static int ffmpeg_update_next_frame(struct ffmpeg_context_s * ffmpeg_ctx);
@@ -93,32 +93,32 @@ static int ffmpeg_output_video_frame(struct ffmpeg_context_s * ffmpeg_ctx);
 static bool ffmpeg_pix_fmt_has_alpha(enum AVPixelFormat pix_fmt);
 static bool ffmpeg_pix_fmt_is_yuv(enum AVPixelFormat pix_fmt);
 
-static void ltd_ffmpeg_player_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
-static void ltd_ffmpeg_player_destructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj);
+static void sinxos_ffmpeg_player_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
+static void sinxos_ffmpeg_player_destructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj);
 
 
-const ltd_obj_class_t ltd_ffmpeg_player_class = {
-    .constructor_cb = ltd_ffmpeg_player_constructor,
-    .destructor_cb = ltd_ffmpeg_player_destructor,
-    .instance_size = sizeof(ltd_ffmpeg_player_t),
-    .base_class = &ltd_image_class,
+const sinxos_obj_class_t sinxos_ffmpeg_player_class = {
+    .constructor_cb = sinxos_ffmpeg_player_constructor,
+    .destructor_cb = sinxos_ffmpeg_player_destructor,
+    .instance_size = sizeof(sinxos_ffmpeg_player_t),
+    .base_class = &sinxos_image_class,
     .name = "ffmpeg-player",
 };
 
 
-void ltd_ffmpeg_init(void)
+void sinxos_ffmpeg_init(void)
 {
-    ltd_image_decoder_t * dec = ltd_image_decoder_create();
-    ltd_image_decoder_set_info_cb(dec, decoder_info);
-    ltd_image_decoder_set_open_cb(dec, decoder_open);
-    ltd_image_decoder_set_close_cb(dec, decoder_close);
+    sinxos_image_decoder_t * dec = sinxos_image_decoder_create();
+    sinxos_image_decoder_set_info_cb(dec, decoder_info);
+    sinxos_image_decoder_set_open_cb(dec, decoder_open);
+    sinxos_image_decoder_set_close_cb(dec, decoder_close);
 
-#if LTD_FFMPEG_AV_DUMP_FORMAT == 0
+#if SINXOS_FFMPEG_AV_DUMP_FORMAT == 0
     av_log_set_level(AV_LOG_QUIET);
 #endif
 }
 
-int ltd_ffmpeg_get_frame_num(const char * path)
+int sinxos_ffmpeg_get_frame_num(const char * path)
 {
     int ret = -1;
     struct ffmpeg_context_s * ffmpeg_ctx = ffmpeg_open_file(path);
@@ -131,36 +131,36 @@ int ltd_ffmpeg_get_frame_num(const char * path)
     return ret;
 }
 
-ltd_obj_t * ltd_ffmpeg_player_create(ltd_obj_t * parent)
+sinxos_obj_t * sinxos_ffmpeg_player_create(sinxos_obj_t * parent)
 {
-    ltd_obj_t * obj = ltd_obj_class_create_obj(MY_CLASS, parent);
-    ltd_obj_class_init_obj(obj);
+    sinxos_obj_t * obj = sinxos_obj_class_create_obj(MY_CLASS, parent);
+    sinxos_obj_class_init_obj(obj);
     return obj;
 }
 
-bool ltd_ffmpeg_player_set_src(ltd_obj_t * obj, const char * path)
+bool sinxos_ffmpeg_player_set_src(sinxos_obj_t * obj, const char * path)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
     bool res = false;
 
-    ltd_ffmpeg_player_t * player = (ltd_ffmpeg_player_t *)obj;
+    sinxos_ffmpeg_player_t * player = (sinxos_ffmpeg_player_t *)obj;
 
     if(player->ffmpeg_ctx) {
         ffmpeg_close(player->ffmpeg_ctx);
         player->ffmpeg_ctx = NULL;
     }
 
-    ltd_timer_pause(player->timer);
+    sinxos_timer_pause(player->timer);
 
     player->ffmpeg_ctx = ffmpeg_open_file(path);
 
     if(!player->ffmpeg_ctx) {
-        LTD_LOG_ERROR("ffmpeg file open failed: %s", path);
+        SINXOS_LOG_ERROR("ffmpeg file open failed: %s", path);
         goto failed;
     }
 
     if(ffmpeg_image_allocate(player->ffmpeg_ctx) < 0) {
-        LTD_LOG_ERROR("ffmpeg image allocate failed");
+        SINXOS_LOG_ERROR("ffmpeg image allocate failed");
         ffmpeg_close(player->ffmpeg_ctx);
         goto failed;
     }
@@ -175,19 +175,19 @@ bool ltd_ffmpeg_player_set_src(ltd_obj_t * obj, const char * path)
     player->imgdsc.header.w = width;
     player->imgdsc.header.h = height;
     player->imgdsc.data_size = data_size;
-    player->imgdsc.header.cf = has_alpha ? LTD_COLOR_FORMAT_ARGB8888 : LTD_COLOR_FORMAT_NATIVE;
+    player->imgdsc.header.cf = has_alpha ? SINXOS_COLOR_FORMAT_ARGB8888 : SINXOS_COLOR_FORMAT_NATIVE;
     player->imgdsc.data = ffmpeg_get_image_data(player->ffmpeg_ctx);
 
-    ltd_image_set_src(&player->img.obj, &(player->imgdsc));
+    sinxos_image_set_src(&player->img.obj, &(player->imgdsc));
 
     int period = ffmpeg_get_frame_refr_period(player->ffmpeg_ctx);
 
     if(period > 0) {
-        LTD_LOG_INFO("frame refresh period = %d ms, rate = %d fps", period, 1000 / period);
-        ltd_timer_set_period(player->timer, period);
+        SINXOS_LOG_INFO("frame refresh period = %d ms, rate = %d fps", period, 1000 / period);
+        sinxos_timer_set_period(player->timer, period);
     }
     else {
-        LTD_LOG_WARN("unable to get frame refresh period");
+        SINXOS_LOG_WARN("unable to get frame refresh period");
     }
 
     res = true;
@@ -196,61 +196,61 @@ failed:
     return res;
 }
 
-void ltd_ffmpeg_player_set_cmd(ltd_obj_t * obj, ltd_ffmpeg_player_cmd_t cmd)
+void sinxos_ffmpeg_player_set_cmd(sinxos_obj_t * obj, sinxos_ffmpeg_player_cmd_t cmd)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_ffmpeg_player_t * player = (ltd_ffmpeg_player_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_ffmpeg_player_t * player = (sinxos_ffmpeg_player_t *)obj;
 
     if(!player->ffmpeg_ctx) {
-        LTD_LOG_ERROR("ffmpeg_ctx is NULL");
+        SINXOS_LOG_ERROR("ffmpeg_ctx is NULL");
         return;
     }
 
-    ltd_timer_t * timer = player->timer;
+    sinxos_timer_t * timer = player->timer;
 
     switch(cmd) {
-        case LTD_FFMPEG_PLAYER_CMD_START:
+        case SINXOS_FFMPEG_PLAYER_CMD_START:
             av_seek_frame(player->ffmpeg_ctx->fmt_ctx, 0, 0, AVSEEK_FLAG_BACKWARD);
-            ltd_timer_resume(timer);
-            LTD_LOG_INFO("ffmpeg player start");
+            sinxos_timer_resume(timer);
+            SINXOS_LOG_INFO("ffmpeg player start");
             break;
-        case LTD_FFMPEG_PLAYER_CMD_STOP:
+        case SINXOS_FFMPEG_PLAYER_CMD_STOP:
             av_seek_frame(player->ffmpeg_ctx->fmt_ctx, 0, 0, AVSEEK_FLAG_BACKWARD);
-            ltd_timer_pause(timer);
-            LTD_LOG_INFO("ffmpeg player stop");
+            sinxos_timer_pause(timer);
+            SINXOS_LOG_INFO("ffmpeg player stop");
             break;
-        case LTD_FFMPEG_PLAYER_CMD_PAUSE:
-            ltd_timer_pause(timer);
-            LTD_LOG_INFO("ffmpeg player pause");
+        case SINXOS_FFMPEG_PLAYER_CMD_PAUSE:
+            sinxos_timer_pause(timer);
+            SINXOS_LOG_INFO("ffmpeg player pause");
             break;
-        case LTD_FFMPEG_PLAYER_CMD_RESUME:
-            ltd_timer_resume(timer);
-            LTD_LOG_INFO("ffmpeg player resume");
+        case SINXOS_FFMPEG_PLAYER_CMD_RESUME:
+            sinxos_timer_resume(timer);
+            SINXOS_LOG_INFO("ffmpeg player resume");
             break;
         default:
-            LTD_LOG_ERROR("Error cmd: %d", cmd);
+            SINXOS_LOG_ERROR("Error cmd: %d", cmd);
             break;
     }
 }
 
-void ltd_ffmpeg_player_set_auto_restart(ltd_obj_t * obj, bool en)
+void sinxos_ffmpeg_player_set_auto_restart(sinxos_obj_t * obj, bool en)
 {
-    LTD_ASSERT_OBJ(obj, MY_CLASS);
-    ltd_ffmpeg_player_t * player = (ltd_ffmpeg_player_t *)obj;
+    SINXOS_ASSERT_OBJ(obj, MY_CLASS);
+    sinxos_ffmpeg_player_t * player = (sinxos_ffmpeg_player_t *)obj;
     player->auto_restart = en;
 }
 
 
-static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_image_header_t * header)
+static bool decoder_info(sinxos_image_decoder_t * decoder, const void * src, sinxos_image_header_t * header)
 {
     /* Get the source type */
-    ltd_image_src_t src_type = ltd_image_src_get_type(src);
+    sinxos_image_src_t src_type = sinxos_image_src_get_type(src);
 
-    if(src_type == LTD_IMAGE_SRC_FILE) {
+    if(src_type == SINXOS_IMAGE_SRC_FILE) {
         const char * fn = src;
 
         if(ffmpeg_get_image_header(fn, header) < 0) {
-            LTD_LOG_ERROR("ffmpeg can't get image header");
+            SINXOS_LOG_ERROR("ffmpeg can't get image header");
             return false;
         }
 
@@ -267,9 +267,9 @@ static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_im
  * @param dsc     pointer to the decoder descriptor
  * @return true: no error; false: can't open the image
  */
-static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc)
+static bool decoder_open(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc)
 {
-    if(dsc->src_type == LTD_IMAGE_SRC_FILE) {
+    if(dsc->src_type == SINXOS_IMAGE_SRC_FILE) {
         const char * path = dsc->src;
 
         struct ffmpeg_context_s * ffmpeg_ctx = ffmpeg_open_file(path);
@@ -279,14 +279,14 @@ static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t 
         }
 
         if(ffmpeg_image_allocate(ffmpeg_ctx) < 0) {
-            LTD_LOG_ERROR("ffmpeg image allocate failed");
+            SINXOS_LOG_ERROR("ffmpeg image allocate failed");
             ffmpeg_close(ffmpeg_ctx);
             return false;
         }
 
         if(ffmpeg_update_next_frame(ffmpeg_ctx) < 0) {
             ffmpeg_close(ffmpeg_ctx);
-            LTD_LOG_ERROR("ffmpeg update frame failed");
+            SINXOS_LOG_ERROR("ffmpeg update frame failed");
             return false;
         }
 
@@ -294,9 +294,9 @@ static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t 
         uint8_t * img_data = ffmpeg_get_image_data(ffmpeg_ctx);
 
         dsc->user_data = ffmpeg_ctx;
-        ltd_draw_buf_t * decoded = &ffmpeg_ctx->draw_buf;
+        sinxos_draw_buf_t * decoded = &ffmpeg_ctx->draw_buf;
         decoded->header = dsc->header;
-        decoded->header.flags |= LTD_IMAGE_FLAGS_MODIFIABLE;
+        decoded->header.flags |= SINXOS_IMAGE_FLAGS_MODIFIABLE;
         decoded->data = img_data;
         decoded->data_size = (uint32_t)dsc->header.stride * dsc->header.h;
         decoded->unaligned_data = NULL;
@@ -310,7 +310,7 @@ static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t 
     return false;
 }
 
-static void decoder_close(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc)
+static void decoder_close(sinxos_image_decoder_t * decoder, sinxos_image_decoder_dsc_t * dsc)
 {
     struct ffmpeg_context_s * ffmpeg_ctx = dsc->user_data;
     ffmpeg_close(ffmpeg_ctx);
@@ -321,7 +321,7 @@ static uint8_t * ffmpeg_get_image_data(struct ffmpeg_context_s * ffmpeg_ctx)
     uint8_t * img_data = ffmpeg_ctx->video_dst_data[0];
 
     if(img_data == NULL) {
-        LTD_LOG_ERROR("ffmpeg video dst data is NULL");
+        SINXOS_LOG_ERROR("ffmpeg video dst data is NULL");
     }
 
     return img_data;
@@ -368,7 +368,7 @@ static int ffmpeg_output_video_frame(struct ffmpeg_context_s * ffmpeg_ctx)
         /* To handle this change, one could call av_image_alloc again and
          * decode the following frames into another rawvideo file.
          */
-        LTD_LOG_ERROR("Width, height and pixel format have to be "
+        SINXOS_LOG_ERROR("Width, height and pixel format have to be "
                      "constant in a rawvideo file, but the width, height or "
                      "pixel format of the input video changed:\n"
                      "old: width = %d, height = %d, format = %s\n"
@@ -381,7 +381,7 @@ static int ffmpeg_output_video_frame(struct ffmpeg_context_s * ffmpeg_ctx)
         goto failed;
     }
 
-    LTD_LOG_TRACE("video_frame coded_n:%d", frame->coded_picture_number);
+    SINXOS_LOG_TRACE("video_frame coded_n:%d", frame->coded_picture_number);
 
     /* copy decoded frame to destination buffer:
      * this is required since rawvideo expects non aligned data
@@ -403,7 +403,7 @@ static int ffmpeg_output_video_frame(struct ffmpeg_context_s * ffmpeg_ctx)
              * This problem can be avoided by increasing SWS_ACCURATE_RND
              */
             if((width & 0x7) || (height & 0x7)) {
-                LTD_LOG_WARN("The width(%d) and height(%d) the image "
+                SINXOS_LOG_WARN("The width(%d) and height(%d) the image "
                             "is not a multiple of 8, "
                             "the decoding speed may be reduced",
                             width, height);
@@ -419,10 +419,10 @@ static int ffmpeg_output_video_frame(struct ffmpeg_context_s * ffmpeg_ctx)
     }
 
     if(!ffmpeg_ctx->has_alpha) {
-        int lv_linesize = ltd_color_format_get_size(LTD_COLOR_FORMAT_NATIVE) * width;
+        int lv_linesize = sinxos_color_format_get_size(SINXOS_COLOR_FORMAT_NATIVE) * width;
         int dst_linesize = ffmpeg_ctx->video_dst_linesize[0];
         if(dst_linesize != lv_linesize) {
-            // LTD_LOG_WARN("ffmpeg linesize = %d, but lvgl image require %d",
+            // SINXOS_LOG_WARN("ffmpeg linesize = %d, but lvgl image require %d",
             //             dst_linesize,
             //             lv_linesize);
             ffmpeg_ctx->video_dst_linesize[0] = lv_linesize;
@@ -449,7 +449,7 @@ static int ffmpeg_decode_packet(AVCodecContext * dec, const AVPacket * pkt, stru
     /* submit the packet to the decoder */
     ret = avcodec_send_packet(dec, pkt);
     if(ret < 0) {
-        LTD_LOG_ERROR("Error submitting a packet for decoding (%s)", av_err2str(ret));
+        SINXOS_LOG_ERROR("Error submitting a packet for decoding (%s)", av_err2str(ret));
         return ret;
     }
 
@@ -466,7 +466,7 @@ static int ffmpeg_decode_packet(AVCodecContext * dec, const AVPacket * pkt, stru
                 return 0;
             }
 
-            LTD_LOG_ERROR("Error during decoding (%s)", av_err2str(ret));
+            SINXOS_LOG_ERROR("Error during decoding (%s)", av_err2str(ret));
             return ret;
         }
 
@@ -477,7 +477,7 @@ static int ffmpeg_decode_packet(AVCodecContext * dec, const AVPacket * pkt, stru
 
         av_frame_unref(ffmpeg_ctx->frame);
         if(ret < 0) {
-            LTD_LOG_WARN("ffmpeg_decode_packet ended %d", ret);
+            SINXOS_LOG_WARN("ffmpeg_decode_packet ended %d", ret);
             return ret;
         }
     }
@@ -495,7 +495,7 @@ static int ffmpeg_open_codec_context(int * stream_idx, AVCodecContext ** dec_ctx
 
     ret = av_find_best_stream(fmt_ctx, type, -1, -1, NULL, 0);
     if(ret < 0) {
-        LTD_LOG_ERROR("Could not find %s stream in input file", av_get_media_type_string(type));
+        SINXOS_LOG_ERROR("Could not find %s stream in input file", av_get_media_type_string(type));
         return ret;
     }
     else {
@@ -505,20 +505,20 @@ static int ffmpeg_open_codec_context(int * stream_idx, AVCodecContext ** dec_ctx
         /* find decoder for the stream */
         dec = avcodec_find_decoder(st->codecpar->codec_id);
         if(dec == NULL) {
-            LTD_LOG_ERROR("Failed to find %s codec", av_get_media_type_string(type));
+            SINXOS_LOG_ERROR("Failed to find %s codec", av_get_media_type_string(type));
             return AVERROR(EINVAL);
         }
 
         /* Allocate a codec context for the decoder */
         *dec_ctx = avcodec_alloc_context3(dec);
         if(*dec_ctx == NULL) {
-            LTD_LOG_ERROR("Failed to allocate the %s codec context", av_get_media_type_string(type));
+            SINXOS_LOG_ERROR("Failed to allocate the %s codec context", av_get_media_type_string(type));
             return AVERROR(ENOMEM);
         }
 
         /* Copy codec parameters from input stream to output codec context */
         if((ret = avcodec_parameters_to_context(*dec_ctx, st->codecpar)) < 0) {
-            LTD_LOG_ERROR(
+            SINXOS_LOG_ERROR(
                 "Failed to copy %s codec parameters to decoder context",
                 av_get_media_type_string(type));
             return ret;
@@ -526,7 +526,7 @@ static int ffmpeg_open_codec_context(int * stream_idx, AVCodecContext ** dec_ctx
 
         /* Init the decoders */
         if((ret = avcodec_open2(*dec_ctx, dec, &opts)) < 0) {
-            LTD_LOG_ERROR("Failed to open %s codec", av_get_media_type_string(type));
+            SINXOS_LOG_ERROR("Failed to open %s codec", av_get_media_type_string(type));
             return ret;
         }
 
@@ -536,7 +536,7 @@ static int ffmpeg_open_codec_context(int * stream_idx, AVCodecContext ** dec_ctx
     return 0;
 }
 
-static int ffmpeg_get_image_header(const char * filepath, ltd_image_header_t * header)
+static int ffmpeg_get_image_header(const char * filepath, sinxos_image_header_t * header)
 {
     int ret = -1;
 
@@ -546,13 +546,13 @@ static int ffmpeg_get_image_header(const char * filepath, ltd_image_header_t * h
 
     /* open input file, and allocate format context */
     if(avformat_open_input(&fmt_ctx, filepath, NULL, NULL) < 0) {
-        LTD_LOG_ERROR("Could not open source file %s", filepath);
+        SINXOS_LOG_ERROR("Could not open source file %s", filepath);
         goto failed;
     }
 
     /* retrieve stream information */
     if(avformat_find_stream_info(fmt_ctx, NULL) < 0) {
-        LTD_LOG_ERROR("Could not find stream information");
+        SINXOS_LOG_ERROR("Could not find stream information");
         goto failed;
     }
 
@@ -562,8 +562,8 @@ static int ffmpeg_get_image_header(const char * filepath, ltd_image_header_t * h
         /* allocate image where the decoded image will be put */
         header->w = video_dec_ctx->width;
         header->h = video_dec_ctx->height;
-        header->cf = has_alpha ? LTD_COLOR_FORMAT_ARGB8888 : LTD_COLOR_FORMAT_NATIVE;
-        header->stride = header->w * ltd_color_format_get_size(header->cf);
+        header->cf = has_alpha ? SINXOS_COLOR_FORMAT_ARGB8888 : SINXOS_COLOR_FORMAT_NATIVE;
+        header->stride = header->w * sinxos_color_format_get_size(header->cf);
 
         ret = 0;
     }
@@ -607,7 +607,7 @@ static int ffmpeg_update_next_frame(struct ffmpeg_context_s * ffmpeg_ctx)
             av_packet_unref(ffmpeg_ctx->pkt);
 
             if(ret < 0) {
-                LTD_LOG_WARN("video frame is empty %d", ret);
+                SINXOS_LOG_WARN("video frame is empty %d", ret);
                 break;
             }
 
@@ -628,28 +628,28 @@ static int ffmpeg_update_next_frame(struct ffmpeg_context_s * ffmpeg_ctx)
 struct ffmpeg_context_s * ffmpeg_open_file(const char * path)
 {
     if(path == NULL || strlen(path) == 0) {
-        LTD_LOG_ERROR("file path is empty");
+        SINXOS_LOG_ERROR("file path is empty");
         return NULL;
     }
 
     struct ffmpeg_context_s * ffmpeg_ctx = calloc(1, sizeof(struct ffmpeg_context_s));
 
     if(ffmpeg_ctx == NULL) {
-        LTD_LOG_ERROR("ffmpeg_ctx malloc failed");
+        SINXOS_LOG_ERROR("ffmpeg_ctx malloc failed");
         goto failed;
     }
 
     /* open input file, and allocate format context */
 
     if(avformat_open_input(&(ffmpeg_ctx->fmt_ctx), path, NULL, NULL) < 0) {
-        LTD_LOG_ERROR("Could not open source file %s", path);
+        SINXOS_LOG_ERROR("Could not open source file %s", path);
         goto failed;
     }
 
     /* retrieve stream information */
 
     if(avformat_find_stream_info(ffmpeg_ctx->fmt_ctx, NULL) < 0) {
-        LTD_LOG_ERROR("Could not find stream information");
+        SINXOS_LOG_ERROR("Could not find stream information");
         goto failed;
     }
 
@@ -665,13 +665,13 @@ struct ffmpeg_context_s * ffmpeg_open_file(const char * path)
         ffmpeg_ctx->video_dst_pix_fmt = (ffmpeg_ctx->has_alpha ? AV_PIX_FMT_BGRA : AV_PIX_FMT_TRUE_COLOR);
     }
 
-#if LTD_FFMPEG_AV_DUMP_FORMAT != 0
+#if SINXOS_FFMPEG_AV_DUMP_FORMAT != 0
     /* dump input information to stderr */
     av_dump_format(ffmpeg_ctx->fmt_ctx, 0, path, 0);
 #endif
 
     if(ffmpeg_ctx->video_stream == NULL) {
-        LTD_LOG_ERROR("Could not find video stream in the input, aborting");
+        SINXOS_LOG_ERROR("Could not find video stream in the input, aborting");
         goto failed;
     }
 
@@ -696,11 +696,11 @@ static int ffmpeg_image_allocate(struct ffmpeg_context_s * ffmpeg_ctx)
               4);
 
     if(ret < 0) {
-        LTD_LOG_ERROR("Could not allocate src raw video buffer");
+        SINXOS_LOG_ERROR("Could not allocate src raw video buffer");
         return ret;
     }
 
-    LTD_LOG_INFO("alloc video_src_bufsize = %d", ret);
+    SINXOS_LOG_INFO("alloc video_src_bufsize = %d", ret);
 
     ret = av_image_alloc(
               ffmpeg_ctx->video_dst_data,
@@ -711,16 +711,16 @@ static int ffmpeg_image_allocate(struct ffmpeg_context_s * ffmpeg_ctx)
               4);
 
     if(ret < 0) {
-        LTD_LOG_ERROR("Could not allocate dst raw video buffer");
+        SINXOS_LOG_ERROR("Could not allocate dst raw video buffer");
         return ret;
     }
 
-    LTD_LOG_INFO("allocate video_dst_bufsize = %d", ret);
+    SINXOS_LOG_INFO("allocate video_dst_bufsize = %d", ret);
 
     ffmpeg_ctx->frame = av_frame_alloc();
 
     if(ffmpeg_ctx->frame == NULL) {
-        LTD_LOG_ERROR("Could not allocate frame");
+        SINXOS_LOG_ERROR("Could not allocate frame");
         return -1;
     }
 
@@ -728,7 +728,7 @@ static int ffmpeg_image_allocate(struct ffmpeg_context_s * ffmpeg_ctx)
 
     ffmpeg_ctx->pkt = av_packet_alloc();
     if(ffmpeg_ctx->pkt == NULL) {
-        LTD_LOG_ERROR("av_packet_alloc failed");
+        SINXOS_LOG_ERROR("av_packet_alloc failed");
         return -1;
     }
     ffmpeg_ctx->pkt->data = NULL;
@@ -759,7 +759,7 @@ static void ffmpeg_close_dst_ctx(struct ffmpeg_context_s * ffmpeg_ctx)
 static void ffmpeg_close(struct ffmpeg_context_s * ffmpeg_ctx)
 {
     if(ffmpeg_ctx == NULL) {
-        LTD_LOG_WARN("ffmpeg_ctx is NULL");
+        SINXOS_LOG_WARN("ffmpeg_ctx is NULL");
         return;
     }
 
@@ -768,13 +768,13 @@ static void ffmpeg_close(struct ffmpeg_context_s * ffmpeg_ctx)
     ffmpeg_close_dst_ctx(ffmpeg_ctx);
     free(ffmpeg_ctx);
 
-    LTD_LOG_INFO("ffmpeg_ctx closed");
+    SINXOS_LOG_INFO("ffmpeg_ctx closed");
 }
 
-static void ltd_ffmpeg_player_frame_update_cb(ltd_timer_t * timer)
+static void sinxos_ffmpeg_player_frame_update_cb(sinxos_timer_t * timer)
 {
-    ltd_obj_t * obj = (ltd_obj_t *)timer->user_data;
-    ltd_ffmpeg_player_t * player = (ltd_ffmpeg_player_t *)obj;
+    sinxos_obj_t * obj = (sinxos_obj_t *)timer->user_data;
+    sinxos_ffmpeg_player_t * player = (sinxos_ffmpeg_player_t *)obj;
 
     if(!player->ffmpeg_ctx) {
         return;
@@ -783,47 +783,47 @@ static void ltd_ffmpeg_player_frame_update_cb(ltd_timer_t * timer)
     int has_next = ffmpeg_update_next_frame(player->ffmpeg_ctx);
 
     if(has_next < 0) {
-        ltd_ffmpeg_player_set_cmd(obj, player->auto_restart ? LTD_FFMPEG_PLAYER_CMD_START : LTD_FFMPEG_PLAYER_CMD_STOP);
+        sinxos_ffmpeg_player_set_cmd(obj, player->auto_restart ? SINXOS_FFMPEG_PLAYER_CMD_START : SINXOS_FFMPEG_PLAYER_CMD_STOP);
         return;
     }
 
-    ltd_image_cache_drop(ltd_image_get_src(obj));
+    sinxos_image_cache_drop(sinxos_image_get_src(obj));
 
-    ltd_obj_invalidate(obj);
+    sinxos_obj_invalidate(obj);
 }
 
-static void ltd_ffmpeg_player_constructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void sinxos_ffmpeg_player_constructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
-    LTD_TRACE_OBJ_CREATE("begin");
+    SINXOS_TRACE_OBJ_CREATE("begin");
 
-    ltd_ffmpeg_player_t * player = (ltd_ffmpeg_player_t *)obj;
+    sinxos_ffmpeg_player_t * player = (sinxos_ffmpeg_player_t *)obj;
 
     player->auto_restart = false;
     player->ffmpeg_ctx = NULL;
-    player->timer = ltd_timer_create(ltd_ffmpeg_player_frame_update_cb,
+    player->timer = sinxos_timer_create(sinxos_ffmpeg_player_frame_update_cb,
                                     FRAME_DEF_REFR_PERIOD, obj);
-    ltd_timer_pause(player->timer);
+    sinxos_timer_pause(player->timer);
 
-    LTD_TRACE_OBJ_CREATE("finished");
+    SINXOS_TRACE_OBJ_CREATE("finished");
 }
 
-static void ltd_ffmpeg_player_destructor(const ltd_obj_class_t * class_p, ltd_obj_t * obj)
+static void sinxos_ffmpeg_player_destructor(const sinxos_obj_class_t * class_p, sinxos_obj_t * obj)
 {
-    LTD_TRACE_OBJ_CREATE("begin");
+    SINXOS_TRACE_OBJ_CREATE("begin");
 
-    ltd_ffmpeg_player_t * player = (ltd_ffmpeg_player_t *)obj;
+    sinxos_ffmpeg_player_t * player = (sinxos_ffmpeg_player_t *)obj;
 
     if(player->timer) {
-        ltd_timer_delete(player->timer);
+        sinxos_timer_delete(player->timer);
         player->timer = NULL;
     }
 
-    ltd_image_cache_drop(ltd_image_get_src(obj));
+    sinxos_image_cache_drop(sinxos_image_get_src(obj));
 
     ffmpeg_close(player->ffmpeg_ctx);
     player->ffmpeg_ctx = NULL;
 
-    LTD_TRACE_OBJ_CREATE("finished");
+    SINXOS_TRACE_OBJ_CREATE("finished");
 }
 
 #endif /*CONFIG_USE_FFMPEG*/

@@ -13,16 +13,16 @@ file(GLOB_RECURSE CORE_SOURCES
     
     ${CMAKE_SOURCE_DIR}/core/lv_group.c
     ${CMAKE_SOURCE_DIR}/core/lv_init.c
-    ${CMAKE_SOURCE_DIR}/core/ltd_obj_class.c
-    ${CMAKE_SOURCE_DIR}/core/ltd_obj_draw.c
-    ${CMAKE_SOURCE_DIR}/core/ltd_obj_event.c
+    ${CMAKE_SOURCE_DIR}/core/sinxos_obj_class.c
+    ${CMAKE_SOURCE_DIR}/core/sinxos_obj_draw.c
+    ${CMAKE_SOURCE_DIR}/core/sinxos_obj_event.c
     ${CMAKE_SOURCE_DIR}/core/lv_obj_id_builtin.c
     ${CMAKE_SOURCE_DIR}/core/lv_obj_pos.c
     ${CMAKE_SOURCE_DIR}/core/lv_obj_property.c
     ${CMAKE_SOURCE_DIR}/core/lv_obj_scroll.c
     ${CMAKE_SOURCE_DIR}/core/lv_obj_style_gen.c
     ${CMAKE_SOURCE_DIR}/core/lv_obj_style.c
-    ${CMAKE_SOURCE_DIR}/core/ltd_obj_tree.c
+    ${CMAKE_SOURCE_DIR}/core/sinxos_obj_tree.c
     ${CMAKE_SOURCE_DIR}/core/lv_obj.c
     ${CMAKE_SOURCE_DIR}/core/lv_refr.c
 )
@@ -30,7 +30,7 @@ file(GLOB_RECURSE CORE_SOURCES
 
 file(GLOB_RECURSE SOURCES
     ${CORE_SOURCES}
-    ${CMAKE_SOURCE_DIR}/ltd-gui-main.c
+    ${CMAKE_SOURCE_DIR}/sinxos-gui-main.c
     ${CMAKE_SOURCE_DIR}/basic/*.c
     ${CMAKE_SOURCE_DIR}/colors/*.c
     ${CMAKE_SOURCE_DIR}/controls/*.c

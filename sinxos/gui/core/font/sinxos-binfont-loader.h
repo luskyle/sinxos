@@ -28,31 +28,31 @@
 extern "C" {
 #endif
 
-#include "ltd-font.h"
+#include "sinxos-font.h"
 
 /**
- * Loads a `ltd_font_t` object from a binary font file
+ * Loads a `sinxos_font_t` object from a binary font file
  * @param path          path where the font file is located
  * @return              pointer to font where to load
  */
-ltd_font_t * ltd_binfont_create(const char * font_name);
+sinxos_font_t * sinxos_binfont_create(const char * font_name);
 
 #ifdef CONFIG_USE_FS_MEMFS
 /**
- * Loads a `ltd_font_t` object from a memory buffer containing the binary font file.
+ * Loads a `sinxos_font_t` object from a memory buffer containing the binary font file.
  * Requires CONFIG_USE_FS_MEMFS
  * @param buffer        address of the font file in the memory
  * @param size          size of the font file buffer
  * @return              pointer to font where to load
  */
-ltd_font_t * ltd_binfont_create_from_buffer(void * buffer, uint32_t size);
+sinxos_font_t * sinxos_binfont_create_from_buffer(void * buffer, uint32_t size);
 #endif
 
 /**
- * Frees the memory allocated by the `ltd_binfont_create()` function
- * @param font          ltd_font_t object created by the ltd_binfont_create function
+ * Frees the memory allocated by the `sinxos_binfont_create()` function
+ * @param font          sinxos_font_t object created by the sinxos_binfont_create function
  */
-void ltd_binfont_destroy(ltd_font_t * font);
+void sinxos_binfont_destroy(sinxos_font_t * font);
 
 
 #ifdef __cplusplus

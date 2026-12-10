@@ -137,7 +137,7 @@ int math_register(FAR const char *path, FAR const struct math_config_s *config);
 /**
  * Get the mapped of a number given an input and output range
  */
-float ltd_map(float x, float min_in, float max_in, float min_out, float max_out);
+float sinxos_map(float x, float min_in, float max_in, float min_out, float max_out);
 
 /* General Constants ********************************************************/
 

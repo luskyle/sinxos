@@ -24,12 +24,12 @@
 
 
 #include "sinxos/arch/stdarg.h"
-#include "sinxos/gui/core/misc/ltd-misc-text.h"
+#include "sinxos/gui/core/misc/sinxos-misc-text.h"
 #include "sinxos/assert.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/string.h"
 #include "sinxos/math/math.h"
-#include "sinxos/log/ltd-log.h"
+#include "sinxos/log/sinxos-log.h"
 #include "sinxos/string.h"
 
 
@@ -37,65 +37,65 @@
 
 
 #ifdef CONFIG_TXT_ENC_UTF8
-    static uint8_t ltd_text_utf8_size(const char * str);
-    static uint32_t ltd_text_unicode_to_utf8(uint32_t letter_uni);
-    static uint32_t ltd_text_utf8_conv_wc(uint32_t c);
-    static uint32_t ltd_text_utf8_next(const char * txt, uint32_t * i);
-    static uint32_t ltd_text_utf8_prev(const char * txt, uint32_t * i_start);
-    static uint32_t ltd_text_utf8_get_byte_id(const char * txt, uint32_t utf8_id);
-    static uint32_t ltd_text_utf8_get_char_id(const char * txt, uint32_t byte_id);
-    static uint32_t ltd_text_utf8_get_length(const char * txt);
+    static uint8_t sinxos_text_utf8_size(const char * str);
+    static uint32_t sinxos_text_unicode_to_utf8(uint32_t letter_uni);
+    static uint32_t sinxos_text_utf8_conv_wc(uint32_t c);
+    static uint32_t sinxos_text_utf8_next(const char * txt, uint32_t * i);
+    static uint32_t sinxos_text_utf8_prev(const char * txt, uint32_t * i_start);
+    static uint32_t sinxos_text_utf8_get_byte_id(const char * txt, uint32_t utf8_id);
+    static uint32_t sinxos_text_utf8_get_char_id(const char * txt, uint32_t byte_id);
+    static uint32_t sinxos_text_utf8_get_length(const char * txt);
 #endif
 
 #ifdef CONFIG_TXT_ENC_ASCII
-    static uint8_t ltd_text_iso8859_1_size(const char * str);
-    static uint32_t ltd_text_unicode_to_iso8859_1(uint32_t letter_uni);
-    static uint32_t ltd_text_iso8859_1_conv_wc(uint32_t c);
-    static uint32_t ltd_text_iso8859_1_next(const char * txt, uint32_t * i);
-    static uint32_t ltd_text_iso8859_1_prev(const char * txt, uint32_t * i_start);
-    static uint32_t ltd_text_iso8859_1_get_byte_id(const char * txt, uint32_t utf8_id);
-    static uint32_t ltd_text_iso8859_1_get_char_id(const char * txt, uint32_t byte_id);
-    static uint32_t ltd_text_iso8859_1_get_length(const char * txt);
+    static uint8_t sinxos_text_iso8859_1_size(const char * str);
+    static uint32_t sinxos_text_unicode_to_iso8859_1(uint32_t letter_uni);
+    static uint32_t sinxos_text_iso8859_1_conv_wc(uint32_t c);
+    static uint32_t sinxos_text_iso8859_1_next(const char * txt, uint32_t * i);
+    static uint32_t sinxos_text_iso8859_1_prev(const char * txt, uint32_t * i_start);
+    static uint32_t sinxos_text_iso8859_1_get_byte_id(const char * txt, uint32_t utf8_id);
+    static uint32_t sinxos_text_iso8859_1_get_char_id(const char * txt, uint32_t byte_id);
+    static uint32_t sinxos_text_iso8859_1_get_length(const char * txt);
 #endif
 
 #ifdef CONFIG_TXT_ENC_UTF8
-    uint8_t (*_ltd_text_encoded_size)(const char *)                   = ltd_text_utf8_size;
-    uint32_t (*_ltd_text_unicode_to_encoded)(uint32_t)                = ltd_text_unicode_to_utf8;
-    uint32_t (*_ltd_text_encoded_conv_wc)(uint32_t)                   = ltd_text_utf8_conv_wc;
-    uint32_t (*_ltd_text_encoded_next)(const char *, uint32_t *)      = ltd_text_utf8_next;
-    uint32_t (*_ltd_text_encoded_prev)(const char *, uint32_t *)      = ltd_text_utf8_prev;
-    uint32_t (*_ltd_text_encoded_get_byte_id)(const char *, uint32_t) = ltd_text_utf8_get_byte_id;
-    uint32_t (*_ltd_text_encoded_get_char_id)(const char *, uint32_t) = ltd_text_utf8_get_char_id;
-    uint32_t (*_ltd_text_get_encoded_length)(const char *)            = ltd_text_utf8_get_length;
+    uint8_t (*_sinxos_text_encoded_size)(const char *)                   = sinxos_text_utf8_size;
+    uint32_t (*_sinxos_text_unicode_to_encoded)(uint32_t)                = sinxos_text_unicode_to_utf8;
+    uint32_t (*_sinxos_text_encoded_conv_wc)(uint32_t)                   = sinxos_text_utf8_conv_wc;
+    uint32_t (*_sinxos_text_encoded_next)(const char *, uint32_t *)      = sinxos_text_utf8_next;
+    uint32_t (*_sinxos_text_encoded_prev)(const char *, uint32_t *)      = sinxos_text_utf8_prev;
+    uint32_t (*_sinxos_text_encoded_get_byte_id)(const char *, uint32_t) = sinxos_text_utf8_get_byte_id;
+    uint32_t (*_sinxos_text_encoded_get_char_id)(const char *, uint32_t) = sinxos_text_utf8_get_char_id;
+    uint32_t (*_sinxos_text_get_encoded_length)(const char *)            = sinxos_text_utf8_get_length;
 #endif
 
 #ifdef CONFIG_TXT_ENC_ASCII
-    uint8_t (*_ltd_text_encoded_size)(const char *)                   = ltd_text_iso8859_1_size;
-    uint32_t (*_ltd_text_unicode_to_encoded)(uint32_t)                = ltd_text_unicode_to_iso8859_1;
-    uint32_t (*_ltd_text_encoded_conv_wc)(uint32_t)                   = ltd_text_iso8859_1_conv_wc;
-    uint32_t (*_ltd_text_encoded_next)(const char *, uint32_t *)      = ltd_text_iso8859_1_next;
-    uint32_t (*_ltd_text_encoded_prev)(const char *, uint32_t *)      = ltd_text_iso8859_1_prev;
-    uint32_t (*_ltd_text_encoded_get_byte_id)(const char *, uint32_t) = ltd_text_iso8859_1_get_byte_id;
-    uint32_t (*_ltd_text_encoded_get_char_id)(const char *, uint32_t)     = ltd_text_iso8859_1_get_char_id;
-    uint32_t (*_ltd_text_get_encoded_length)(const char *)            = ltd_text_iso8859_1_get_length;
+    uint8_t (*_sinxos_text_encoded_size)(const char *)                   = sinxos_text_iso8859_1_size;
+    uint32_t (*_sinxos_text_unicode_to_encoded)(uint32_t)                = sinxos_text_unicode_to_iso8859_1;
+    uint32_t (*_sinxos_text_encoded_conv_wc)(uint32_t)                   = sinxos_text_iso8859_1_conv_wc;
+    uint32_t (*_sinxos_text_encoded_next)(const char *, uint32_t *)      = sinxos_text_iso8859_1_next;
+    uint32_t (*_sinxos_text_encoded_prev)(const char *, uint32_t *)      = sinxos_text_iso8859_1_prev;
+    uint32_t (*_sinxos_text_encoded_get_byte_id)(const char *, uint32_t) = sinxos_text_iso8859_1_get_byte_id;
+    uint32_t (*_sinxos_text_encoded_get_char_id)(const char *, uint32_t)     = sinxos_text_iso8859_1_get_char_id;
+    uint32_t (*_sinxos_text_get_encoded_length)(const char *)            = sinxos_text_iso8859_1_get_length;
 #endif
 
 /**********************
  *      MACROS
  **********************/
 
-#define LTD_IS_ASCII(value)              ((value & 0x80U) == 0x00U)
-#define LTD_IS_2BYTES_UTF8_CODE(value)   ((value & 0xE0U) == 0xC0U)
-#define LTD_IS_3BYTES_UTF8_CODE(value)   ((value & 0xF0U) == 0xE0U)
-#define LTD_IS_4BYTES_UTF8_CODE(value)   ((value & 0xF8U) == 0xF0U)
-#define LTD_IS_INVALID_UTF8_CODE(value)  ((value & 0xC0U) != 0x80U)
+#define SINXOS_IS_ASCII(value)              ((value & 0x80U) == 0x00U)
+#define SINXOS_IS_2BYTES_UTF8_CODE(value)   ((value & 0xE0U) == 0xC0U)
+#define SINXOS_IS_3BYTES_UTF8_CODE(value)   ((value & 0xF0U) == 0xE0U)
+#define SINXOS_IS_4BYTES_UTF8_CODE(value)   ((value & 0xF8U) == 0xF0U)
+#define SINXOS_IS_INVALID_UTF8_CODE(value)  ((value & 0xC0U) != 0x80U)
 
 /**********************
  *   GLOBAL FUNCTIONS
  **********************/
 
-void ltd_text_get_size(ltd_point_t * size_res, const char * text, const ltd_font_t * font, int32_t letter_space,
-                      int32_t line_space, int32_t max_width, ltd_text_flag_t flag)
+void sinxos_text_get_size(sinxos_point_t * size_res, const char * text, const sinxos_font_t * font, int32_t letter_space,
+                      int32_t line_space, int32_t max_width, sinxos_text_flag_t flag)
 {
     size_res->x = 0;
     size_res->y = 0;
@@ -103,18 +103,18 @@ void ltd_text_get_size(ltd_point_t * size_res, const char * text, const ltd_font
     if(text == NULL) return;
     if(font == NULL) return;
 
-    if(flag & LTD_TEXT_FLAG_EXPAND) max_width = LTD_COORD_MAX;
+    if(flag & SINXOS_TEXT_FLAG_EXPAND) max_width = SINXOS_COORD_MAX;
 
     uint32_t line_start     = 0;
     uint32_t new_line_start = 0;
-    uint16_t letter_height = ltd_font_get_line_height(font);
+    uint16_t letter_height = sinxos_font_get_line_height(font);
 
     /*Calc. the height and longest line*/
     while(text[line_start] != '\0') {
-        new_line_start += _ltd_text_get_next_line(&text[line_start], font, letter_space, max_width, NULL, flag);
+        new_line_start += _sinxos_text_get_next_line(&text[line_start], font, letter_space, max_width, NULL, flag);
 
         if((unsigned long)size_res->y + (unsigned long)letter_height + (unsigned long)line_space > MAX_OF(int32_t)) {
-            LTD_LOG_WARN("integer overflow while calculating text height");
+            SINXOS_LOG_WARN("integer overflow while calculating text height");
             return;
         }
         else {
@@ -123,7 +123,7 @@ void ltd_text_get_size(ltd_point_t * size_res, const char * text, const ltd_font
         }
 
         /*Calculate the longest line*/
-        int32_t act_line_length = ltd_text_get_width(&text[line_start], new_line_start - line_start, font, letter_space);
+        int32_t act_line_length = sinxos_text_get_width(&text[line_start], new_line_start - line_start, font, letter_space);
 
         size_res->x = MAX2(act_line_length, size_res->x);
         line_start  = new_line_start;
@@ -144,13 +144,13 @@ void ltd_text_get_size(ltd_point_t * size_res, const char * text, const ltd_font
 /**
  * Get the next word of text. A word is delimited by break characters.
  *
- * If the word cannot fit in the max_width space, obey LTD_TXT_LINE_BREAK_LONG_* rules.
+ * If the word cannot fit in the max_width space, obey SINXOS_TXT_LINE_BREAK_LONG_* rules.
  *
  * If the next word cannot fit anything, return 0.
  *
  * If the first character is a break character, returns the next index.
  *
- * Example calls from ltd_text_get_next_line() assuming sufficient max_width and
+ * Example calls from sinxos_text_get_next_line() assuming sufficient max_width and
  * txt = "Test text\n"
  *        0123456789
  *
@@ -158,7 +158,7 @@ void ltd_text_get_size(ltd_point_t * size_res, const char * text, const ltd_font
  *     1. Return i=4, pointing at breakchar ' ', for the string "Test"
  *     2. Return i=5, since i=4 was a breakchar.
  *     3. Return i=9, pointing at breakchar '\n'
- *     4. Parenting ltd_text_get_next_line() would detect subsequent '\0'
+ *     4. Parenting sinxos_text_get_next_line() would detect subsequent '\0'
  *
  * TODO: Returned word_w_ptr may overestimate the returned word's width when
  * max_width is reached. In current usage, this has no impact.
@@ -172,14 +172,14 @@ void ltd_text_get_size(ltd_point_t * size_res, const char * text, const ltd_font
  * @param force Force return the fraction of the word that can fit in the provided space.
  * @return the index of the first char of the next word (in byte index not letter index. With UTF-8 they are different)
  */
-static uint32_t ltd_text_get_next_word(const char * txt, const ltd_font_t * font,
+static uint32_t sinxos_text_get_next_word(const char * txt, const sinxos_font_t * font,
                                       int32_t letter_space, int32_t max_width,
-                                      ltd_text_flag_t flag, uint32_t * word_w_ptr, bool force)
+                                      sinxos_text_flag_t flag, uint32_t * word_w_ptr, bool force)
 {
     if(txt == NULL || txt[0] == '\0') return 0;
     if(font == NULL) return 0;
 
-    if(flag & LTD_TEXT_FLAG_EXPAND) max_width = LTD_COORD_MAX;
+    if(flag & SINXOS_TEXT_FLAG_EXPAND) max_width = SINXOS_COORD_MAX;
 
     uint32_t i = 0, i_next = 0, i_next_next = 0;  /*Iterating index into txt*/
     uint32_t letter = 0;      /*Letter at i*/
@@ -190,15 +190,15 @@ static uint32_t ltd_text_get_next_word(const char * txt, const ltd_font_t * font
     uint32_t break_index = NO_BREAK_FOUND; /*only used for "long" words*/
     uint32_t break_letter_count = 0; /*Number of characters up to the long word break point*/
 
-    letter = _ltd_text_encoded_next(txt, &i_next);
+    letter = _sinxos_text_encoded_next(txt, &i_next);
     i_next_next = i_next;
 
     /*Obtain the full word, regardless if it fits or not in max_width*/
     while(txt[i] != '\0') {
-        letter_next = _ltd_text_encoded_next(txt, &i_next_next);
+        letter_next = _sinxos_text_encoded_next(txt, &i_next_next);
         word_len++;
 
-        letter_w = ltd_font_get_glyph_width(font, letter, letter_next);
+        letter_w = sinxos_font_get_glyph_width(font, letter, letter_next);
         cur_w += letter_w;
 
         if(letter_w > 0) {
@@ -213,14 +213,14 @@ static uint32_t ltd_text_get_next_word(const char * txt, const ltd_font_t * font
         }
 
         /*Check for new line chars and breakchars*/
-        if(letter == '\n' || letter == '\r' || _ltd_text_is_break_char(letter)) {
+        if(letter == '\n' || letter == '\r' || _sinxos_text_is_break_char(letter)) {
             /*Update the output width on the first character if it fits.
              *Must do this here in case first letter is a break character.*/
             if(i == 0 && break_index == NO_BREAK_FOUND && word_w_ptr != NULL) *word_w_ptr = cur_w;
             word_len--;
             break;
         }
-        else if(_ltd_text_is_a_word(letter_next) || _ltd_text_is_a_word(letter)) {
+        else if(_sinxos_text_is_a_word(letter_next) || _sinxos_text_is_a_word(letter)) {
             /*Found a word for single letter, usually true for CJK*/
             *word_w_ptr = cur_w;
             i = i_next;
@@ -241,16 +241,16 @@ static uint32_t ltd_text_get_next_word(const char * txt, const ltd_font_t * font
         return i;
     }
 
-#if LTD_TXT_LINE_BREAK_LONG_LEN > 0
+#if SINXOS_TXT_LINE_BREAK_LONG_LEN > 0
     /*Word doesn't fit in provided space, but isn't "long"*/
-    if(word_len < LTD_TXT_LINE_BREAK_LONG_LEN) {
+    if(word_len < SINXOS_TXT_LINE_BREAK_LONG_LEN) {
         if(force) return break_index;
         if(word_w_ptr != NULL) *word_w_ptr = 0; /*Return no word*/
         return 0;
     }
 
     /*Word is "long," but insufficient amounts can fit in provided space*/
-    if(break_letter_count < LTD_TXT_LINE_BREAK_LONG_PRE_MIN_LEN) {
+    if(break_letter_count < SINXOS_TXT_LINE_BREAK_LONG_PRE_MIN_LEN) {
         if(force) return break_index;
         if(word_w_ptr != NULL) *word_w_ptr = 0;
         return 0;
@@ -259,10 +259,10 @@ static uint32_t ltd_text_get_next_word(const char * txt, const ltd_font_t * font
     /*Word is a "long", but letters may need to be better distributed*/
     {
         i = break_index;
-        int32_t n_move = LTD_TXT_LINE_BREAK_LONG_POST_MIN_LEN - (word_len - break_letter_count);
+        int32_t n_move = SINXOS_TXT_LINE_BREAK_LONG_POST_MIN_LEN - (word_len - break_letter_count);
         /*Move pointer "i" backwards*/
         for(; n_move > 0; n_move--) {
-            _ltd_text_encoded_prev(txt, &i);
+            _sinxos_text_encoded_prev(txt, &i);
             /**
              * TODO: it would be appropriate to update the returned
              * word width hereHowever, in current usage, this doesn't impact anything.
@@ -278,9 +278,9 @@ static uint32_t ltd_text_get_next_word(const char * txt, const ltd_font_t * font
 #endif
 }
 
-uint32_t _ltd_text_get_next_line(const char * txt, const ltd_font_t * font,
+uint32_t _sinxos_text_get_next_line(const char * txt, const sinxos_font_t * font,
                                 int32_t letter_space, int32_t max_width,
-                                int32_t * used_width, ltd_text_flag_t flag)
+                                int32_t * used_width, sinxos_text_flag_t flag)
 {
     if(used_width) *used_width = 0;
 
@@ -292,7 +292,7 @@ uint32_t _ltd_text_get_next_line(const char * txt, const ltd_font_t * font,
 
     /*If max_width doesn't matter simply find the new line character
      *without thinking about word wrapping*/
-    if((flag & LTD_TEXT_FLAG_EXPAND) || (flag & LTD_TEXT_FLAG_FIT)) {
+    if((flag & SINXOS_TEXT_FLAG_EXPAND) || (flag & SINXOS_TEXT_FLAG_FIT)) {
         uint32_t i;
         for(i = 0; txt[i] != '\n' && txt[i] != '\r' && txt[i] != '\0'; i++) {
             /*Just find the new line chars or string ends by incrementing `i`*/
@@ -302,12 +302,12 @@ uint32_t _ltd_text_get_next_line(const char * txt, const ltd_font_t * font,
         return i;
     }
 
-    if(flag & LTD_TEXT_FLAG_EXPAND) max_width = LTD_COORD_MAX;
+    if(flag & SINXOS_TEXT_FLAG_EXPAND) max_width = SINXOS_COORD_MAX;
     uint32_t i = 0;                                        /*Iterating index into txt*/
 
     while(txt[i] != '\0' && max_width > 0) {
         uint32_t word_w = 0;
-        uint32_t advance = ltd_text_get_next_word(&txt[i], font, letter_space, max_width, flag, &word_w, i == 0);
+        uint32_t advance = sinxos_text_get_next_word(&txt[i], font, letter_space, max_width, flag, &word_w, i == 0);
         max_width -= word_w;
         line_w += word_w;
 
@@ -328,9 +328,9 @@ uint32_t _ltd_text_get_next_line(const char * txt, const ltd_font_t * font,
 
     /*Always step at least one to avoid infinite loops*/
     if(i == 0) {
-        uint32_t letter = _ltd_text_encoded_next(txt, &i);
+        uint32_t letter = _sinxos_text_encoded_next(txt, &i);
         if(used_width != NULL) {
-            line_w = ltd_font_get_glyph_width(font, letter, '\0');
+            line_w = sinxos_font_get_glyph_width(font, letter, '\0');
         }
     }
 
@@ -341,7 +341,7 @@ uint32_t _ltd_text_get_next_line(const char * txt, const ltd_font_t * font,
     return i;
 }
 
-int32_t ltd_text_get_width(const char * txt, uint32_t length, const ltd_font_t * font, int32_t letter_space)
+int32_t sinxos_text_get_width(const char * txt, uint32_t length, const sinxos_font_t * font, int32_t letter_space)
 {
     if(txt == NULL) return 0;
     if(font == NULL) return 0;
@@ -354,9 +354,9 @@ int32_t ltd_text_get_width(const char * txt, uint32_t length, const ltd_font_t *
         while(i < length) {
             uint32_t letter;
             uint32_t letter_next;
-            _ltd_text_encoded_letter_next_2(txt, &letter, &letter_next, &i);
+            _sinxos_text_encoded_letter_next_2(txt, &letter, &letter_next, &i);
 
-            int32_t char_width = ltd_font_get_glyph_width(font, letter, letter_next);
+            int32_t char_width = sinxos_font_get_glyph_width(font, letter, letter_next);
             if(char_width > 0) {
                 width += char_width;
                 width += letter_space;
@@ -372,7 +372,7 @@ int32_t ltd_text_get_width(const char * txt, uint32_t length, const ltd_font_t *
     return width;
 }
 
-void _ltd_text_ins(char * txt_buf, uint32_t pos, const char * ins_txt)
+void _sinxos_text_ins(char * txt_buf, uint32_t pos, const char * ins_txt)
 {
     if(txt_buf == NULL || ins_txt == NULL) return;
 
@@ -381,7 +381,7 @@ void _ltd_text_ins(char * txt_buf, uint32_t pos, const char * ins_txt)
     if(ins_len == 0) return;
 
     size_t new_len = ins_len + old_len;
-    pos              = _ltd_text_encoded_get_byte_id(txt_buf, pos); /*Convert to byte index instead of letter index*/
+    pos              = _sinxos_text_encoded_get_byte_id(txt_buf, pos); /*Convert to byte index instead of letter index*/
 
     /*Copy the second part into the end to make place to text to insert*/
     size_t i;
@@ -393,14 +393,14 @@ void _ltd_text_ins(char * txt_buf, uint32_t pos, const char * ins_txt)
     memcpy(txt_buf + pos, ins_txt, ins_len);
 }
 
-void _ltd_text_cut(char * txt, uint32_t pos, uint32_t len)
+void _sinxos_text_cut(char * txt, uint32_t pos, uint32_t len)
 {
     if(txt == NULL) return;
 
     size_t old_len = strlen(txt);
 
-    pos = _ltd_text_encoded_get_byte_id(txt, pos); /*Convert to byte index instead of letter index*/
-    len = _ltd_text_encoded_get_byte_id(&txt[pos], len);
+    pos = _sinxos_text_encoded_get_byte_id(txt, pos); /*Convert to byte index instead of letter index*/
+    len = _sinxos_text_encoded_get_byte_id(&txt[pos], len);
 
     /*Copy the second part into the end to make place to text to insert*/
     uint32_t i;
@@ -409,7 +409,7 @@ void _ltd_text_cut(char * txt, uint32_t pos, uint32_t len)
     }
 }
 
-char * _ltd_text_set_text_vfmt(const char * fmt, va_list ap)
+char * _sinxos_text_set_text_vfmt(const char * fmt, va_list ap)
 {
     /*Allocate space for the new text by using trick from C99 standard section 7.19.6.12*/
     va_list ap_copy;
@@ -429,13 +429,13 @@ char * _ltd_text_set_text_vfmt(const char * fmt, va_list ap)
     vsnprintf(raw_txt, len + 1, fmt, ap);
 
     /*Get the size of the Arabic text and process it*/
-    size_t len_ap = _ltd_text_ap_calc_bytes_count(raw_txt);
+    size_t len_ap = _sinxos_text_ap_calc_bytes_count(raw_txt);
     text = malloc(len_ap + 1);
     assert(text);
     if(text == NULL) {
         return NULL;
     }
-    _ltd_text_ap_proc(raw_txt, text);
+    _sinxos_text_ap_proc(raw_txt, text);
 
     free(raw_txt);
 #else
@@ -451,10 +451,10 @@ char * _ltd_text_set_text_vfmt(const char * fmt, va_list ap)
     return text;
 }
 
-void _ltd_text_encoded_letter_next_2(const char * txt, uint32_t * letter, uint32_t * letter_next, uint32_t * ofs)
+void _sinxos_text_encoded_letter_next_2(const char * txt, uint32_t * letter, uint32_t * letter_next, uint32_t * ofs)
 {
-    *letter = _ltd_text_encoded_next(txt, ofs);
-    *letter_next = *letter != '\0' ? _ltd_text_encoded_next(&txt[*ofs], NULL) : 0;
+    *letter = _sinxos_text_encoded_next(txt, ofs);
+    *letter_next = *letter != '\0' ? _sinxos_text_encoded_next(&txt[*ofs], NULL) : 0;
 }
 
 #ifdef CONFIG_TXT_ENC_UTF8
@@ -464,15 +464,15 @@ void _ltd_text_encoded_letter_next_2(const char * txt, uint32_t * letter, uint32
  * @param str pointer to a character in a string
  * @return length of the UTF-8 character (1,2,3 or 4), 0 on invalid code.
  */
-static uint8_t ltd_text_utf8_size(const char * str)
+static uint8_t sinxos_text_utf8_size(const char * str)
 {
-    if(LTD_IS_ASCII(str[0]))
+    if(SINXOS_IS_ASCII(str[0]))
         return 1;
-    else if(LTD_IS_2BYTES_UTF8_CODE(str[0]))
+    else if(SINXOS_IS_2BYTES_UTF8_CODE(str[0]))
         return 2;
-    else if(LTD_IS_3BYTES_UTF8_CODE(str[0]))
+    else if(SINXOS_IS_3BYTES_UTF8_CODE(str[0]))
         return 3;
-    else if(LTD_IS_4BYTES_UTF8_CODE(str[0]))
+    else if(SINXOS_IS_4BYTES_UTF8_CODE(str[0]))
         return 4;
     return 0;
 }
@@ -482,7 +482,7 @@ static uint8_t ltd_text_utf8_size(const char * str)
  * @param letter_uni a Unicode letter
  * @return UTF-8 coded character in Little Endian to be compatible with C chars (e.g. 'Á', 'Ű')
  */
-static uint32_t ltd_text_unicode_to_utf8(uint32_t letter_uni)
+static uint32_t sinxos_text_unicode_to_utf8(uint32_t letter_uni)
 {
     if(letter_uni < 128) return letter_uni;
     uint8_t bytes[4];
@@ -518,7 +518,7 @@ static uint32_t ltd_text_unicode_to_utf8(uint32_t letter_uni)
  * @param c a wide character or a  Little endian number
  * @return `c` in big endian
  */
-static uint32_t ltd_text_utf8_conv_wc(uint32_t c)
+static uint32_t sinxos_text_utf8_conv_wc(uint32_t c)
 {
 #ifndef CONFIG_ENDIAN_BIG
     /*Swap the bytes (UTF-8 is big endian, but the MCUs are little endian)*/
@@ -546,7 +546,7 @@ static uint32_t ltd_text_utf8_conv_wc(uint32_t c)
  *          NULL to use txt[0] as index
  * @return the decoded Unicode character or 0 on invalid UTF-8 code
  */
-static uint32_t ltd_text_utf8_next(const char * txt, uint32_t * i)
+static uint32_t sinxos_text_utf8_next(const char * txt, uint32_t * i)
 {
     /**
      * Unicode to UTF-8
@@ -563,47 +563,47 @@ static uint32_t ltd_text_utf8_next(const char * txt, uint32_t * i)
     if(i == NULL) i = &i_tmp;
 
     /*Normal ASCII*/
-    if(LTD_IS_ASCII(txt[*i])) {
+    if(SINXOS_IS_ASCII(txt[*i])) {
         result = txt[*i];
         (*i)++;
     }
     /*Real UTF-8 decode*/
     else {
         /*2 bytes UTF-8 code*/
-        if(LTD_IS_2BYTES_UTF8_CODE(txt[*i])) {
+        if(SINXOS_IS_2BYTES_UTF8_CODE(txt[*i])) {
             result = (uint32_t)(txt[*i] & 0x1F) << 6;
             (*i)++;
-            if(LTD_IS_INVALID_UTF8_CODE(txt[*i])) return 0;
+            if(SINXOS_IS_INVALID_UTF8_CODE(txt[*i])) return 0;
             result += (txt[*i] & 0x3F);
             (*i)++;
         }
         /*3 bytes UTF-8 code*/
-        else if(LTD_IS_3BYTES_UTF8_CODE(txt[*i])) {
+        else if(SINXOS_IS_3BYTES_UTF8_CODE(txt[*i])) {
             result = (uint32_t)(txt[*i] & 0x0F) << 12;
             (*i)++;
 
-            if(LTD_IS_INVALID_UTF8_CODE(txt[*i])) return 0;
+            if(SINXOS_IS_INVALID_UTF8_CODE(txt[*i])) return 0;
             result += (uint32_t)(txt[*i] & 0x3F) << 6;
             (*i)++;
 
-            if(LTD_IS_INVALID_UTF8_CODE(txt[*i])) return 0;
+            if(SINXOS_IS_INVALID_UTF8_CODE(txt[*i])) return 0;
             result += (txt[*i] & 0x3F);
             (*i)++;
         }
         /*4 bytes UTF-8 code*/
-        else if(LTD_IS_4BYTES_UTF8_CODE(txt[*i])) {
+        else if(SINXOS_IS_4BYTES_UTF8_CODE(txt[*i])) {
             result = (uint32_t)(txt[*i] & 0x07) << 18;
             (*i)++;
 
-            if(LTD_IS_INVALID_UTF8_CODE(txt[*i])) return 0;
+            if(SINXOS_IS_INVALID_UTF8_CODE(txt[*i])) return 0;
             result += (uint32_t)(txt[*i] & 0x3F) << 12;
             (*i)++;
 
-            if(LTD_IS_INVALID_UTF8_CODE(txt[*i])) return 0;
+            if(SINXOS_IS_INVALID_UTF8_CODE(txt[*i])) return 0;
             result += (uint32_t)(txt[*i] & 0x3F) << 6;
             (*i)++;
 
-            if(LTD_IS_INVALID_UTF8_CODE(txt[*i])) return 0;
+            if(SINXOS_IS_INVALID_UTF8_CODE(txt[*i])) return 0;
             result += txt[*i] & 0x3F;
             (*i)++;
         }
@@ -621,7 +621,7 @@ static uint32_t ltd_text_utf8_next(const char * txt, uint32_t * i)
  * UTF-8 char in 'txt'.
  * @return the decoded Unicode character or 0 on invalid UTF-8 code
  */
-static uint32_t ltd_text_utf8_prev(const char * txt, uint32_t * i)
+static uint32_t sinxos_text_utf8_prev(const char * txt, uint32_t * i)
 {
     uint8_t c_size;
     uint8_t cnt = 0;
@@ -631,7 +631,7 @@ static uint32_t ltd_text_utf8_prev(const char * txt, uint32_t * i)
     do {
         if(cnt >= 4) return 0; /*No UTF-8 char found before the initial*/
 
-        c_size = _ltd_text_encoded_size(&txt[*i]);
+        c_size = _sinxos_text_encoded_size(&txt[*i]);
         if(c_size == 0) {
             if(*i != 0)
                 (*i)--;
@@ -642,7 +642,7 @@ static uint32_t ltd_text_utf8_prev(const char * txt, uint32_t * i)
     } while(c_size == 0);
 
     uint32_t i_tmp  = *i;
-    uint32_t letter = _ltd_text_encoded_next(txt, &i_tmp); /*Character found, get it*/
+    uint32_t letter = _sinxos_text_encoded_next(txt, &i_tmp); /*Character found, get it*/
 
     return letter;
 }
@@ -654,12 +654,12 @@ static uint32_t ltd_text_utf8_prev(const char * txt, uint32_t * i)
  * @param utf8_id character index
  * @return byte index of the 'utf8_id'th letter
  */
-static uint32_t ltd_text_utf8_get_byte_id(const char * txt, uint32_t utf8_id)
+static uint32_t sinxos_text_utf8_get_byte_id(const char * txt, uint32_t utf8_id)
 {
     uint32_t i;
     uint32_t byte_cnt = 0;
     for(i = 0; i < utf8_id && txt[byte_cnt] != '\0'; i++) {
-        uint8_t c_size = _ltd_text_encoded_size(&txt[byte_cnt]);
+        uint8_t c_size = _sinxos_text_encoded_size(&txt[byte_cnt]);
         /* If the char was invalid tell it's 1 byte long*/
         byte_cnt += c_size ? c_size : 1;
     }
@@ -674,13 +674,13 @@ static uint32_t ltd_text_utf8_get_byte_id(const char * txt, uint32_t utf8_id)
  * @param byte_id byte index
  * @return character index of the letter at 'byte_id'th position
  */
-static uint32_t ltd_text_utf8_get_char_id(const char * txt, uint32_t byte_id)
+static uint32_t sinxos_text_utf8_get_char_id(const char * txt, uint32_t byte_id)
 {
     uint32_t i        = 0;
     uint32_t char_cnt = 0;
 
     while(i < byte_id) {
-        _ltd_text_encoded_next(txt, &i); /*'i' points to the next letter so use the prev. value*/
+        _sinxos_text_encoded_next(txt, &i); /*'i' points to the next letter so use the prev. value*/
         char_cnt++;
     }
 
@@ -693,13 +693,13 @@ static uint32_t ltd_text_utf8_get_char_id(const char * txt, uint32_t byte_id)
  * @param txt a '\0' terminated char string
  * @return number of characters
  */
-static uint32_t ltd_text_utf8_get_length(const char * txt)
+static uint32_t sinxos_text_utf8_get_length(const char * txt)
 {
     uint32_t len = 0;
     uint32_t i   = 0;
 
     while(txt[i] != '\0') {
-        _ltd_text_encoded_next(txt, &i);
+        _sinxos_text_encoded_next(txt, &i);
         len++;
     }
 
@@ -714,7 +714,7 @@ static uint32_t ltd_text_utf8_get_length(const char * txt)
  * @param str pointer to a character in a string
  * @return length of the UTF-8 character (1,2,3 or 4). O on invalid code
  */
-static uint8_t ltd_text_iso8859_1_size(const char * str)
+static uint8_t sinxos_text_iso8859_1_size(const char * str)
 {
     return 1;
 }
@@ -724,7 +724,7 @@ static uint8_t ltd_text_iso8859_1_size(const char * str)
  * @param letter_uni a Unicode letter
  * @return ISO8859-1 coded character in Little Endian to be compatible with C chars (e.g. 'Á', 'Ű')
  */
-static uint32_t ltd_text_unicode_to_iso8859_1(uint32_t letter_uni)
+static uint32_t sinxos_text_unicode_to_iso8859_1(uint32_t letter_uni)
 {
     if(letter_uni < 256)
         return letter_uni;
@@ -738,7 +738,7 @@ static uint32_t ltd_text_unicode_to_iso8859_1(uint32_t letter_uni)
  * @param c a character, e.g. 'A'
  * @return same as `c`
  */
-static uint32_t ltd_text_iso8859_1_conv_wc(uint32_t c)
+static uint32_t sinxos_text_iso8859_1_conv_wc(uint32_t c)
 {
     return c;
 }
@@ -751,7 +751,7 @@ static uint32_t ltd_text_iso8859_1_conv_wc(uint32_t c)
  *          NULL to use txt[0] as index
  * @return the decoded Unicode character or 0 on invalid UTF-8 code
  */
-static uint32_t ltd_text_iso8859_1_next(const char * txt, uint32_t * i)
+static uint32_t sinxos_text_iso8859_1_next(const char * txt, uint32_t * i)
 {
     if(i == NULL) return txt[0]; /*Get the next char*/
 
@@ -766,7 +766,7 @@ static uint32_t ltd_text_iso8859_1_next(const char * txt, uint32_t * i)
  * @param i start byte index in 'txt' where to start. After the call it will point to the previous UTF-8 char in 'txt'.
  * @return the decoded Unicode character or 0 on invalid UTF-8 code
  */
-static uint32_t ltd_text_iso8859_1_prev(const char * txt, uint32_t * i)
+static uint32_t sinxos_text_iso8859_1_prev(const char * txt, uint32_t * i)
 {
     if(i == NULL) return *(txt - 1); /*Get the prev. char*/
 
@@ -783,7 +783,7 @@ static uint32_t ltd_text_iso8859_1_prev(const char * txt, uint32_t * i)
  * @param utf8_id character index
  * @return byte index of the 'utf8_id'th letter
  */
-static uint32_t ltd_text_iso8859_1_get_byte_id(const char * txt, uint32_t utf8_id)
+static uint32_t sinxos_text_iso8859_1_get_byte_id(const char * txt, uint32_t utf8_id)
 {
     return utf8_id; /*In Non encoded no difference*/
 }
@@ -795,7 +795,7 @@ static uint32_t ltd_text_iso8859_1_get_byte_id(const char * txt, uint32_t utf8_i
  * @param byte_id byte index
  * @return character index of the letter at 'byte_id'th position
  */
-static uint32_t ltd_text_iso8859_1_get_char_id(const char * txt, uint32_t byte_id)
+static uint32_t sinxos_text_iso8859_1_get_char_id(const char * txt, uint32_t byte_id)
 {
     return byte_id; /*In Non encoded no difference*/
 }
@@ -806,7 +806,7 @@ static uint32_t ltd_text_iso8859_1_get_char_id(const char * txt, uint32_t byte_i
  * @param txt a '\0' terminated char string
  * @return number of characters
  */
-static uint32_t ltd_text_iso8859_1_get_length(const char * txt)
+static uint32_t sinxos_text_iso8859_1_get_length(const char * txt)
 {
     return strlen(txt);
 }

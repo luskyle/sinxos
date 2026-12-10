@@ -29,22 +29,22 @@ extern "C" {
 #endif
 
 
-#include "sinxos/gui/ltd-gui.h"
-#include "sinxos/gui/core/misc/ltd-gui-types.h"
-#include "sinxos/gui/core/misc/ltd-area.h"
+#include "sinxos/gui/sinxos-gui.h"
+#include "sinxos/gui/core/misc/sinxos-gui-types.h"
+#include "sinxos/gui/core/misc/sinxos-area.h"
 
 /**
  * Can be used track size to make the track fill the free space.
  * @param x how much space to take proportionally to other FR tracks
  * @return a special track size
  */
-#define LTD_GRID_FR(x)          (LTD_COORD_MAX - 100 + x)
+#define SINXOS_GRID_FR(x)          (SINXOS_COORD_MAX - 100 + x)
 
-#define LTD_GRID_CONTENT        (LTD_COORD_MAX - 101)
-LTD_EXPORT_CONST_INT(LTD_GRID_CONTENT);
+#define SINXOS_GRID_CONTENT        (SINXOS_COORD_MAX - 101)
+SINXOS_EXPORT_CONST_INT(SINXOS_GRID_CONTENT);
 
-#define LTD_GRID_TEMPLATE_LAST  (LTD_COORD_MAX)
-LTD_EXPORT_CONST_INT(LTD_GRID_TEMPLATE_LAST);
+#define SINXOS_GRID_TEMPLATE_LAST  (SINXOS_COORD_MAX)
+SINXOS_EXPORT_CONST_INT(SINXOS_GRID_TEMPLATE_LAST);
 
 /**********************
  *      TYPEDEFS
@@ -53,14 +53,14 @@ LTD_EXPORT_CONST_INT(LTD_GRID_TEMPLATE_LAST);
 /*Can't include lv_obj.h because it includes this header file*/
 
 typedef enum {
-    LTD_GRID_ALIGN_START,
-    LTD_GRID_ALIGN_CENTER,
-    LTD_GRID_ALIGN_END,
-    LTD_GRID_ALIGN_STRETCH,
-    LTD_GRID_ALIGN_SPACE_EVENLY,
-    LTD_GRID_ALIGN_SPACE_AROUND,
-    LTD_GRID_ALIGN_SPACE_BETWEEN,
-} ltd_grid_align_t;
+    SINXOS_GRID_ALIGN_START,
+    SINXOS_GRID_ALIGN_CENTER,
+    SINXOS_GRID_ALIGN_END,
+    SINXOS_GRID_ALIGN_STRETCH,
+    SINXOS_GRID_ALIGN_SPACE_EVENLY,
+    SINXOS_GRID_ALIGN_SPACE_AROUND,
+    SINXOS_GRID_ALIGN_SPACE_BETWEEN,
+} sinxos_grid_align_t;
 
 /**********************
  * GLOBAL VARIABLES
@@ -70,11 +70,11 @@ typedef enum {
  * GLOBAL PROTOTYPES
  **********************/
 
-void ltd_grid_init(void);
+void sinxos_grid_init(void);
 
-void ltd_obj_set_grid_dsc_array(ltd_obj_t * obj, const int32_t col_dsc[], const int32_t row_dsc[]);
+void sinxos_obj_set_grid_dsc_array(sinxos_obj_t * obj, const int32_t col_dsc[], const int32_t row_dsc[]);
 
-void ltd_obj_set_grid_align(ltd_obj_t * obj, ltd_grid_align_t column_align, ltd_grid_align_t row_align);
+void sinxos_obj_set_grid_align(sinxos_obj_t * obj, sinxos_grid_align_t column_align, sinxos_grid_align_t row_align);
 
 /**
  * Set the cell of an object. The object's parent needs to have grid layout, else nothing will happen
@@ -86,14 +86,14 @@ void ltd_obj_set_grid_align(ltd_obj_t * obj, ltd_grid_align_t column_align, ltd_
  * @param row_pos row ID
  * @param row_span number of rows to take (>= 1)
  */
-void ltd_obj_set_grid_cell(ltd_obj_t * obj, ltd_grid_align_t column_align, int32_t col_pos, int32_t col_span, ltd_grid_align_t row_align, int32_t row_pos, int32_t row_span);
+void sinxos_obj_set_grid_cell(sinxos_obj_t * obj, sinxos_grid_align_t column_align, int32_t col_pos, int32_t col_span, sinxos_grid_align_t row_align, int32_t row_pos, int32_t row_span);
 
 /**
- * Just a wrapper to `LTD_GRID_FR` for bindings.
+ * Just a wrapper to `SINXOS_GRID_FR` for bindings.
  */
-static inline int32_t ltd_grid_fr(uint8_t x)
+static inline int32_t sinxos_grid_fr(uint8_t x)
 {
-    return LTD_GRID_FR(x);
+    return SINXOS_GRID_FR(x);
 }
 
 #ifdef __cplusplus

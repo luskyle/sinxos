@@ -32,7 +32,7 @@ function(add_font name id)
 endfunction()
 
 if(CONFIG_NXFONTS)
-  ltd_add_library(nxfonts)
+  sinxos_add_library(nxfonts)
   target_include_directories(nxfonts PRIVATE ${CMAKE_CURRENT_LIST_DIR})
   target_include_directories(nxfonts PRIVATE ${SINXOS_DIR}/libs/libnx)
 

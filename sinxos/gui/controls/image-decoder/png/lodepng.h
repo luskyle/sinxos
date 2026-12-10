@@ -25,7 +25,7 @@ freely, subject to the following restrictions:
 
 #pragma once
 
-#include "sinxos/gui/ltd-gui.h"
+#include "sinxos/gui/sinxos-gui.h"
 #include "sinxos/string.h" /*for size_t*/
 
 
