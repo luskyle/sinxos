@@ -82,9 +82,41 @@ set +e
   sleep 0.2
   printf 'touch note.txt\r'
   sleep 0.2
+  printf 'cp note.txt copied.txt\r'
+  sleep 0.2
+  printf 'mv copied.txt moved.txt\r'
+  sleep 0.2
   printf 'ls\r'
   sleep 0.2
   printf 'cat note.txt\r'
+  sleep 0.2
+  printf 'cat moved.txt\r'
+  sleep 0.2
+  printf 'basename /work/moved.txt\r'
+  sleep 0.2
+  printf 'basename /work/moved.txt .txt\r'
+  sleep 0.2
+  printf 'basename /\r'
+  sleep 0.2
+  printf 'dirname /work/moved.txt\r'
+  sleep 0.2
+  printf 'dirname file\r'
+  sleep 0.2
+  printf 'rm note.txt\r'
+  sleep 0.2
+  printf 'cat note.txt\r'
+  sleep 0.2
+  printf 'rm moved.txt\r'
+  sleep 0.2
+  printf 'rm -f absent.txt\r'
+  sleep 0.2
+  printf 'mkdir /empty\r'
+  sleep 0.2
+  printf 'rmdir /empty\r'
+  sleep 0.2
+  printf 'mkdir /empty\r'
+  sleep 0.2
+  printf 'rmdir /empty\r'
   sleep 0.2
   printf 'cd /\r'
   sleep 0.2
@@ -114,6 +146,12 @@ for expected in \
   'System:  sinxos' \
   'Uptime: ' \
   'note.txt' \
+  'moved.txt' \
+  'basename /work/moved.txt' \
+  'dirname /work/moved.txt' \
+  'basename /work/moved.txt .txt' \
+  'dirname file' \
+  'cat: note.txt: No such file or directory' \
   'cat: /missing:' \
   'Heap total: ' \
   'shell smoke' \
@@ -131,7 +169,12 @@ for unexpected in \
   'mkdir:' \
   'touch:' \
   'ls:' \
-  'cat: note.txt:'
+  'cp:' \
+  'mv:' \
+  'rm:' \
+  'rmdir:' \
+  'basename:' \
+  'dirname:'
 do
   if grep -Fq "${unexpected}" "${LOG_FILE}"; then
     printf '\nShell smoke test observed an unexpected command error: %s\n' \
@@ -142,6 +185,15 @@ done
 
 if ! grep -Fq $'\r\nnote.txt\r\n' "${LOG_FILE}"; then
   printf '\nShell smoke test did not list the created file.\n' >&2
+  exit 1
+fi
+if ! grep -Fq $'\r\nmoved.txt\r\n' "${LOG_FILE}"; then
+  printf '\nShell smoke test did not list the renamed file.\n' >&2
+  exit 1
+fi
+if ! grep -Fq $'\r\nwork\r\n' "${LOG_FILE}" ||
+   ! grep -Fq $'\r\n.\r\n' "${LOG_FILE}"; then
+  printf '\nShell smoke test did not validate path utility output.\n' >&2
   exit 1
 fi
 

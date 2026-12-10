@@ -45,3 +45,11 @@ int shell_cmd_ls(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_cat(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_mkdir(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_touch(int argc, char *argv[], struct shell_context_s *context);
+int shell_cmd_cp(int argc, char *argv[], struct shell_context_s *context);
+int shell_cmd_mv(int argc, char *argv[], struct shell_context_s *context);
+int shell_cmd_rm(int argc, char *argv[], struct shell_context_s *context);
+int shell_cmd_rmdir(int argc, char *argv[], struct shell_context_s *context);
+int shell_cmd_basename(int argc, char *argv[],
+                       struct shell_context_s *context);
+int shell_cmd_dirname(int argc, char *argv[],
+                      struct shell_context_s *context);

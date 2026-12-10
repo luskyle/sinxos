@@ -5,4 +5,6 @@ target_sources(
     shell_io.c
     shell_parse.c
     shell_cmd_system.c
-    shell_cmd_fs.c)
+    shell_cmd_fs.c
+    shell_cmd_file.c
+    shell_cmd_path.c)

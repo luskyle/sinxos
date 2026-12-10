@@ -26,6 +26,12 @@ static const struct shell_command_s g_shell_commands[] =
   { "cat",     "Write file contents to terminal", shell_cmd_cat },
   { "mkdir",   "Create directories",              shell_cmd_mkdir },
   { "touch",   "Ensure files exist",              shell_cmd_touch },
+  { "cp",      "Copy a file",                     shell_cmd_cp },
+  { "mv",      "Rename a file or directory",       shell_cmd_mv },
+  { "rm",      "Remove files",                    shell_cmd_rm },
+  { "rmdir",   "Remove empty directories",         shell_cmd_rmdir },
+  { "basename", "Print a path's final component",  shell_cmd_basename },
+  { "dirname",  "Print a path's parent directory", shell_cmd_dirname },
 };
 
 static int shell_is_space(char ch)

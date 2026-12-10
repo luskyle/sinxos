@@ -13,6 +13,20 @@ execution are not implemented yet.
 The current TMPFS implementation does not update timestamps, so `touch` only
 ensures that files exist.
 
+## POSIX utility coverage
+
+The Open Group POSIX.1-2024 publishes separate [Utilities](https://pubs.opengroup.org/onlinepubs/9799919799/idx/utilities.html)
+and [System Interfaces](https://pubs.opengroup.org/onlinepubs/9799919799/idx/functions.html)
+indexes. SinxOS is implementing a staged subset of the utility commands, not
+claiming full POSIX conformance. The shell also supports `cp`, `mv`, `rm`,
+`rmdir`, `basename`, and `dirname`.
+
+The initial implementations are intentionally limited: `cp` copies one file
+to one file, `mv` uses the filesystem's rename operation and cannot replace an
+existing destination on TMPFS, `rm` does not recurse into directories, and
+`rmdir` only removes empty directories. Options, pipelines, redirection,
+standard-input utilities, and external utility execution remain future work.
+
 The smoke test boots the image, sends shell commands over the serial console,
 checks file and working-directory commands, and verifies that uptime increases
 between two readings.
