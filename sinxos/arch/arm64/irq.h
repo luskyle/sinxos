@@ -32,12 +32,12 @@
  ****************************************************************************/
 
 #include "sinxos-conf.h"
-#include "sinxos/sys/types.h"
 
 #ifndef __ASSEMBLY__
+#include "sinxos/sys/types.h"
 #include "sinxos/stdint.h"
-#  include <arch/syscall.h>
-#  include <sinxos/macro.h>
+#  include "sinxos/arch/arm64/syscall.h"
+#  include <sinxos/libs/macro.h>
 #endif
 
 /* Include sinxos-specific IRQ definitions */

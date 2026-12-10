@@ -30,7 +30,7 @@
 #include "sinxos-conf.h"
 
 #ifndef __ASSEMBLY__
-#  include <sinxos/arch.h>
+#  include "sinxos/arch/arch.h"
 #endif
 
 /****************************************************************************
@@ -52,6 +52,8 @@
 
 #define CONFIG_RAMBANK1_ADDR       0x00000000
 #define CONFIG_RAMBANK1_SIZE       GB(2)
+#define CONFIG_RAM_START           CONFIG_RAMBANK1_ADDR
+#define CONFIG_RAM_END             (CONFIG_RAMBANK1_ADDR + CONFIG_RAMBANK1_SIZE)
 
 #define CONFIG_DEVICEIO_BASEADDR   0xfe000000
 #define CONFIG_DEVICEIO_SIZE       MB(32)

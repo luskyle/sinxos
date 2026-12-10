@@ -34,9 +34,9 @@
 #include "sinxos/libs/drivers/drivers.h"
 #include <sinxos/fs/loop.h>
 #include "sinxos/libs/net/loopback.h"
-#include <sinxos/net/tun.h>
-#include <sinxos/net/telnet.h>
-#include <sinxos/panic_notifier.h>
+#include "sinxos/libs/net/tun.h"
+#include "sinxos/libs/net/telnet.h"
+#include "sinxos/libs/panic_notifier.h"
 #include "sinxos/libs/power/pm.h"
 #include <arch/chip/chip.h>
 
@@ -46,7 +46,6 @@
 #include "arm64_fpu.h"
 #endif
 #include "arm64_internal.h"
-#include "chip.h"
 
 /****************************************************************************
  * Public data

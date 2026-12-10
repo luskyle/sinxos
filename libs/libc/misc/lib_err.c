@@ -28,6 +28,7 @@
 #include "sinxos/errno.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/stdio.h"
+#include "sinxos/unistd.h"
 
 #include "sinxos/sched.h"
 #include "sinxos/libs/streams.h"

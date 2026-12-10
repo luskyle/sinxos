@@ -32,8 +32,9 @@
 #include "sinxos/arch/arch.h"
 #include "arch/irq.h"
 #include <arch/chip/chip.h>
+#include "sinxos/libs/kmalloc.h"
 #include "sinxos/libs/spinlock.h"
-#include <sinxos/timers/arch_alarm.h>
+#include "sinxos/libs/timers/arch_alarm.h"
 
 #include "arm64_arch.h"
 #include "arm64_internal.h"

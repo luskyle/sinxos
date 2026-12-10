@@ -23,8 +23,16 @@ add_subdirectory(common)
 add_subdirectory(${SINXOS_CHIP_ABS_DIR} EXCLUDE_FROM_ALL exclude_chip)
 # Include directories (before system ones) as PUBLIC so that it can be exposed
 # to libboard
-target_include_directories(arch BEFORE PUBLIC ${SINXOS_CHIP_ABS_DIR} common)
-if(NOT CONFIG_BUILD_FLAT)
+target_include_directories(arch BEFORE PUBLIC
+                                             ${CMAKE_SOURCE_DIR}/sinxos/arch/arm64
+                                             ${CMAKE_SOURCE_DIR}/sinxos
+                                             ${SINXOS_CHIP_ABS_DIR} common)
+if(CONFIG_ARCH_BOARD_QEMU_RASPI4B)
+  target_include_directories(arch BEFORE PUBLIC
+                                               ${SINXOS_ARCH_INCLUDE_ROOT}
+                                               ${CMAKE_SOURCE_DIR}/sinxos/arch/arm64/qemu)
+endif()
+if(NOT CONFIG_BUILD_FLAT AND TARGET arch_interface)
   target_include_directories(arch_interface BEFORE PUBLIC ${SINXOS_CHIP_ABS_DIR}
                                                           common)
 endif()

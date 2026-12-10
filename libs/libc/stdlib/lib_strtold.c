@@ -41,6 +41,14 @@
 #include "sinxos/errno.h"
 #include "sinxos/math/math.h"
 
+#ifndef INFINITY
+#  define INFINITY __builtin_huge_val()
+#endif
+
+#ifndef NAN
+#  define NAN __builtin_nan("")
+#endif
+
 /****************************************************************************
  * Pre-processor definitions
  ****************************************************************************/

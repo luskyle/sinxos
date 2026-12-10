@@ -43,6 +43,10 @@ include(${CMAKE_SOURCE_DIR}/cmake-env/include/sinxos_set_console_color.cmake)
 include(${CMAKE_SOURCE_DIR}/cmake-env/include/sinxos_read_config.cmake)
 sinxos_read_config()
 
+if(CONFIG_ARCH_ARM64)
+    add_compile_definitions(CONFIG_ARCH_X86=0 CONFIG_ARCH_X86_64=0)
+endif()
+
 
 # 添加指定 toolchain 的配置
 set(ARCH_CMAKE_DIR "${CMAKE_SOURCE_DIR}/kernel/arch/${CONFIG_ARCH}/cmake")
@@ -114,6 +118,28 @@ if(CONFIG_ARCH_BOARD_QEMU_RASPI4B)
     endif()
 
     set(SINXOS_CHIP_ABS_DIR "${CMAKE_SOURCE_DIR}/kernel/arch/arm64/qemu")
+    set(SINXOS_ARCH_INCLUDE_ROOT "${CMAKE_BINARY_DIR}/sinxos-arch-include")
+    file(MAKE_DIRECTORY "${SINXOS_ARCH_INCLUDE_ROOT}/arch")
+    file(MAKE_DIRECTORY "${SINXOS_ARCH_INCLUDE_ROOT}/sinxos")
+    if(NOT EXISTS "${SINXOS_ARCH_INCLUDE_ROOT}/arch/chip")
+        sinxos_create_symlink(
+            "${CMAKE_SOURCE_DIR}/sinxos/arch/arm64/qemu"
+            "${SINXOS_ARCH_INCLUDE_ROOT}/arch/chip"
+        )
+    endif()
+    if(NOT EXISTS "${SINXOS_ARCH_INCLUDE_ROOT}/arch/syscall.h")
+        sinxos_create_symlink(
+            "${CMAKE_SOURCE_DIR}/sinxos/arch/arm64/syscall.h"
+            "${SINXOS_ARCH_INCLUDE_ROOT}/arch/syscall.h"
+        )
+    endif()
+    if(NOT EXISTS "${SINXOS_ARCH_INCLUDE_ROOT}/sinxos/board.h")
+        sinxos_create_symlink(
+            "${CMAKE_SOURCE_DIR}/sinxos/libs/board.h"
+            "${SINXOS_ARCH_INCLUDE_ROOT}/sinxos/board.h"
+        )
+    endif()
+    include_directories(BEFORE "${SINXOS_ARCH_INCLUDE_ROOT}")
     add_subdirectory("${CMAKE_SOURCE_DIR}/bsp/arm64/qemu/raspi4b"
                      "${CMAKE_BINARY_DIR}/bsp/raspi4b")
 endif()
@@ -159,6 +185,7 @@ target_link_libraries(${SINXOS_INIT_EXECUTABLE}
         c
     $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:arch>
         -Wl,--end-group
+        gcc
 )
 
 target_link_options(${SINXOS_INIT_EXECUTABLE}

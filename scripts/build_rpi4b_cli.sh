@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Keep host SDK headers out of the bare-metal cross-compiler search path.
+unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH OBJC_INCLUDE_PATH
+
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 CONFIG_SOURCE="${ROOT_DIR}/bsp/arm64/qemu/raspi4b/configs/cli/defconfig"
 BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"

@@ -26,7 +26,7 @@
 
 #include "sinxos-conf.h"
 
-#include "sinxos/sched.h"
+#include "sinxos/sched-private.h"
 #include "arch/irq.h"
 #include "sinxos/sys/param.h"
 

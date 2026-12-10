@@ -31,7 +31,7 @@
 
 #ifndef __ASSEMBLY__
 #include "sinxos/compiler.h"
-#  include <sinxos/arch.h>
+#  include "sinxos/arch/arch.h"
 #include "sinxos/sys/types.h"
 #include "sinxos/stdint.h"
 #  include <syscall.h>

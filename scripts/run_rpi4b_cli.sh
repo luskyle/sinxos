@@ -50,7 +50,7 @@ fi
 QEMU_ARGS=(
   -machine raspi4b
   -kernel "${KERNEL}"
-  -smp 1
+  -smp 4
   -display none
   -serial stdio
   -monitor none

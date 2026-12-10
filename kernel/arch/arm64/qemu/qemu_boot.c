@@ -31,7 +31,7 @@
 #include "sinxos/debug.h"
 
 #include "sinxos/libs/cache.h"
-#include <sinxos/syslog/syslog_rpmsg.h>
+#include "sinxos/libs/syslog/syslog_rpmsg.h"
 #ifdef CONFIG_LEGACY_PAGING
 #  include <sinxos/page.h>
 #endif
