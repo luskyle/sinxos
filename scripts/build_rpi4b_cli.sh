@@ -25,7 +25,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-for tool in cmake ninja aarch64-none-elf-gcc aarch64-none-elf-g++; do
+for tool in cmake ninja aarch64-none-elf-gcc aarch64-none-elf-g++ \
+  aarch64-none-elf-objcopy; do
   if ! command -v "${tool}" >/dev/null 2>&1; then
     printf 'Missing required build tool: %s\n' "${tool}" >&2
     exit 127
@@ -56,6 +57,9 @@ fi
 cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" -G Ninja \
   -DSINXOS_TRUE_KERNEL_DEBUG=ON
 cmake --build "${BUILD_DIR}" --target sinxos-init
+aarch64-none-elf-objcopy -O binary \
+  "${BUILD_DIR}/sinxos-init" "${BUILD_DIR}/sinxos-rpi4b.img"
 
 printf '\nBuild complete: %s/sinxos-init\n' "${BUILD_DIR}"
+printf 'Raspberry Pi boot image: %s/sinxos-rpi4b.img\n' "${BUILD_DIR}"
 printf 'Run ./scripts/run_rpi4b_cli.sh to boot it in QEMU.\n'

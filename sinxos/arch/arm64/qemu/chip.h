@@ -51,7 +51,8 @@
 #define CONFIG_GICR_BASE           0xff842000
 
 #define CONFIG_RAMBANK1_ADDR       0x00000000
-#define CONFIG_RAMBANK1_SIZE       GB(2)
+/* Keep the heap within RAM available on 1 GiB Raspberry Pi 4B variants. */
+#define CONFIG_RAMBANK1_SIZE       MB(768)
 #define CONFIG_RAM_START           CONFIG_RAMBANK1_ADDR
 #define CONFIG_RAM_END             (CONFIG_RAMBANK1_ADDR + CONFIG_RAMBANK1_SIZE)
 

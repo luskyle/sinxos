@@ -30,3 +30,25 @@ The starter profile intentionally uses one Cortex-A72 CPU, the BCM2711
 GIC-400/GICv2, the PL011 UART at `0xfe201000`, and the QEMU Pi 4B RAM layout.
 Device-tree discovery and SMP are deferred until the single-core CLI milestone
 is stable.
+
+## Raspberry Pi 4B SD card
+
+The build helper also creates `_build/raspi4b-cli/sinxos-rpi4b.img`, a raw
+AArch64 boot image linked at `0x80000`. The QEMU smoke check can validate this
+format with:
+
+```sh
+./scripts/run_rpi4b_cli.sh \
+  --kernel _build/raspi4b-cli/sinxos-rpi4b.img --smoke
+```
+
+For a physical Pi 4B, the SD card needs Raspberry Pi 4 boot firmware and a
+FAT32 boot partition. Its `config.txt` must select the raw image and enable
+64-bit boot, the GIC, and UART. The current CLI writes only to the PL011 UART;
+it does not provide HDMI or Ethernet console output. Connect a 3.3 V USB-UART
+adapter to GPIO14/TXD (physical pin 8), GPIO15/RXD (pin 10), and ground (pin 6)
+at 115200 baud. Do not connect the adapter's 5 V pin.
+
+The QEMU smoke test does not certify physical-board boot. Keep a backup of the
+boot configuration so the previous OS can be restored if the board does not
+start SinxOS.
