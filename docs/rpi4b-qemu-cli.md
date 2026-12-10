@@ -1,17 +1,21 @@
 # Raspberry Pi 4B QEMU shell
 
 The initial kernel-refactor target is QEMU's `raspi4b` machine. The shell is
-started as the configured init entry and currently supports `help`, `version`,
-`echo`, `uname`, `uptime`, `meminfo`, `clear`, and `exit`. The QEMU ARM64
-Generic Timer drives the periodic system tick, and `uptime` reports elapsed
-monotonic time in milliseconds. It uses a small
-command table and quoted argument parsing, with input/output polled directly
-through the PL011 UART while the serial driver is being brought up. It does not
-yet execute external programs or provide filesystem/network commands.
+started as the configured init entry and currently supports builtins such as
+`help`, `version`, `echo`, `uname`, `uptime`, `meminfo`, `clear`, and `exit`,
+alongside filesystem utilities `cd`, `pwd`, `ls`, `cat`, `mkdir`, and `touch`.
+The reusable shell engine uses an I/O callback interface; its input loop,
+parser, I/O helpers, system commands, and filesystem commands are kept in
+separate source files. The Pi 4B supplies a polled PL011 backend. QEMU mounts a
+RAM-backed TMPFS root, so file changes are volatile and disappear on reboot.
+Utility options, stdin for `cat`, pipelines, redirection, and external program
+execution are not implemented yet.
+The current TMPFS implementation does not update timestamps, so `touch` only
+ensures that files exist.
 
 The smoke test boots the image, sends shell commands over the serial console,
-verifies the prompt and system information output, and checks that uptime
-increases between two readings.
+checks file and working-directory commands, and verifies that uptime increases
+between two readings.
 
 ## Build and run
 

@@ -176,14 +176,21 @@ target_compile_definitions(${SINXOS_INIT_EXECUTABLE}
         $<GENEX_EVAL:$<TARGET_PROPERTY:${SINXOS_NAME},SINXOS_DEFINITIONS>>
 )
 
+set(SINXOS_INIT_LIBRARIES kernel fs mm c)
+if(SINXOS_TRUE_KERNEL_DEBUG)
+    list(APPEND SINXOS_INIT_LIBRARIES arch)
+endif()
+if(TARGET board)
+    list(APPEND SINXOS_INIT_LIBRARIES board)
+endif()
+if(TARGET shell)
+    list(APPEND SINXOS_INIT_LIBRARIES shell)
+endif()
+
 target_link_libraries(${SINXOS_INIT_EXECUTABLE}
     PRIVATE
         -Wl,--start-group
-        kernel
-        fs
-        mm
-        c
-    $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:arch>
+        ${SINXOS_INIT_LIBRARIES}
         -Wl,--end-group
         gcc
 )

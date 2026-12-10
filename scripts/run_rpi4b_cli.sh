@@ -70,6 +70,26 @@ set +e
   sleep 1
   printf 'uptime\r'
   sleep 0.2
+  printf 'pwd\r'
+  sleep 0.2
+  printf 'ls\r'
+  sleep 0.2
+  printf 'mkdir /work\r'
+  sleep 0.2
+  printf 'cd /work\r'
+  sleep 0.2
+  printf 'pwd\r'
+  sleep 0.2
+  printf 'touch note.txt\r'
+  sleep 0.2
+  printf 'ls\r'
+  sleep 0.2
+  printf 'cat note.txt\r'
+  sleep 0.2
+  printf 'cd /\r'
+  sleep 0.2
+  printf 'cat /missing\r'
+  sleep 0.2
   printf 'help\r'
   sleep 0.2
   printf 'version\r'
@@ -90,9 +110,11 @@ cat "${LOG_FILE}"
 for expected in \
   'sinxos-rpi4b>' \
   'Available commands:' \
-  'SinxOS Raspberry Pi 4B shell' \
+  'SinxOS shell' \
   'System:  sinxos' \
   'Uptime: ' \
+  'note.txt' \
+  'cat: /missing:' \
   'Heap total: ' \
   'shell smoke' \
   'Shell stopped.'
@@ -105,12 +127,36 @@ do
   fi
 done
 
+for unexpected in \
+  'mkdir:' \
+  'touch:' \
+  'ls:' \
+  'cat: note.txt:'
+do
+  if grep -Fq "${unexpected}" "${LOG_FILE}"; then
+    printf '\nShell smoke test observed an unexpected command error: %s\n' \
+      "${unexpected}" >&2
+    exit 1
+  fi
+done
+
+if ! grep -Fq $'\r\nnote.txt\r\n' "${LOG_FILE}"; then
+  printf '\nShell smoke test did not list the created file.\n' >&2
+  exit 1
+fi
+
 mapfile -t UPTIME_VALUES < <(
   grep -Eo 'Uptime: [0-9]+ ms' "${LOG_FILE}" | grep -Eo '[0-9]+'
 )
 if [[ "${#UPTIME_VALUES[@]}" -lt 2 ]] ||
    (( UPTIME_VALUES[1] <= UPTIME_VALUES[0] )); then
   printf '\nUptime did not advance between readings.\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq $'\r\n/\r\n' "${LOG_FILE}" ||
+   ! grep -Fq $'\r\n/work\r\n' "${LOG_FILE}"; then
+  printf '\nShell pwd/cd smoke test did not report /work.\n' >&2
   exit 1
 fi
 
