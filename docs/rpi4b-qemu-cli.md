@@ -13,9 +13,10 @@ execution are not implemented yet.
 The current TMPFS implementation does not update timestamps, so `touch` only
 ensures that files exist.
 Every built-in provides detailed help through `help COMMAND`, `COMMAND -h`,
-or `COMMAND --help`. The internal exit handler remains available to the
-program, but `exit` is not exposed through command dispatch so serial input
-cannot terminate the shell.
+or `COMMAND --help`. The command list aligns command names and descriptions;
+detailed help wraps at 78 columns with aligned continuation lines. The
+internal exit handler remains available to the program, but `exit` is not
+exposed through command dispatch so serial input cannot terminate the shell.
 The line editor keeps the 50 most recent non-empty commands in volatile
 session history. Use the up/down arrow keys to browse; moving down past the
 newest command restores the draft currently being edited. Consecutive

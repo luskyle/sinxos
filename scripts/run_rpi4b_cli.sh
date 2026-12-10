@@ -159,10 +159,13 @@ cat "${LOG_FILE}"
 for expected in \
   'sinxos-rpi4b>' \
   'Available commands:' \
+  '  help      List commands or show detailed command help' \
+  '  version   Show the SinxOS shell banner' \
   "Use 'help COMMAND' or 'COMMAND --help' for details." \
   'Command: cp' \
-  'Usage: cp [--] SOURCE DESTINATION' \
-  'Details: Copy one non-directory file' \
+  '  Usage:       cp [--] SOURCE DESTINATION' \
+  '  Details:     Copy one non-directory file' \
+  '               the destination contents if it exists. Directory copies,' \
   'SinxOS shell' \
   'System:  sinxos' \
   'Uptime: ' \

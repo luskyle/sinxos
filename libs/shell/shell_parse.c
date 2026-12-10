@@ -10,6 +10,9 @@
 
 #include "shell_internal.h"
 
+#define SHELL_HELP_LINE_WIDTH 78
+#define SHELL_HELP_VALUE_COLUMN 15
+
 static const struct shell_command_s g_shell_commands[] =
 {
   {
@@ -281,18 +284,94 @@ static int shell_parse(char *line, char *argv[], unsigned int maxargs)
 void shell_print_commands(struct shell_context_s *context)
 {
   unsigned int i;
+  size_t max_name_length = 0;
+
+  for (i = 0; i < sizeof(g_shell_commands) / sizeof(g_shell_commands[0]); i++)
+    {
+      size_t name_length = strlen(g_shell_commands[i].name);
+
+      if (name_length > max_name_length)
+        {
+          max_name_length = name_length;
+        }
+    }
 
   shell_puts(context, "Available commands:\n");
   for (i = 0; i < sizeof(g_shell_commands) / sizeof(g_shell_commands[0]); i++)
     {
+      size_t name_length = strlen(g_shell_commands[i].name);
+      size_t column;
+
       shell_puts(context, "  ");
       shell_puts(context, g_shell_commands[i].name);
-      shell_puts(context, " - ");
+
+      for (column = name_length; column < max_name_length + 2; column++)
+        {
+          shell_putc(context, ' ');
+        }
+
       shell_puts(context, g_shell_commands[i].description);
       shell_puts(context, "\n");
     }
 
   shell_puts(context, "Use 'help COMMAND' or 'COMMAND --help' for details.\n");
+}
+
+static void shell_print_help_field(struct shell_context_s *context,
+                                   const char *label, const char *text)
+{
+  const char *word;
+  size_t column = 2 + strlen(label);
+
+  shell_puts(context, "  ");
+  shell_puts(context, label);
+  while (column < SHELL_HELP_VALUE_COLUMN)
+    {
+      shell_putc(context, ' ');
+      column++;
+    }
+
+  while (*text != '\0')
+    {
+      size_t word_length;
+
+      while (*text == ' ')
+        {
+          text++;
+        }
+
+      if (*text == '\0')
+        {
+          break;
+        }
+
+      word = text;
+      while (*text != '\0' && *text != ' ')
+        {
+          text++;
+        }
+
+      word_length = (size_t)(text - word);
+      if (column > SHELL_HELP_VALUE_COLUMN &&
+          column + 1 + word_length > SHELL_HELP_LINE_WIDTH)
+        {
+          shell_putc(context, '\n');
+          for (column = 0; column < SHELL_HELP_VALUE_COLUMN; column++)
+            {
+              shell_putc(context, ' ');
+            }
+        }
+      else if (column > SHELL_HELP_VALUE_COLUMN)
+        {
+          shell_putc(context, ' ');
+          column++;
+        }
+
+      shell_write(context, word, word_length);
+      column += word_length;
+    }
+
+  shell_putc(context, '\n');
 }
 
 int shell_print_command_help(struct shell_context_s *context,
@@ -310,13 +389,10 @@ int shell_print_command_help(struct shell_context_s *context,
 
   shell_puts(context, "Command: ");
   shell_puts(context, command->name);
-  shell_puts(context, "\nUsage: ");
-  shell_puts(context, command->usage);
-  shell_puts(context, "\nDescription: ");
-  shell_puts(context, command->description);
-  shell_puts(context, "\nDetails: ");
-  shell_puts(context, command->details);
   shell_puts(context, "\n");
+  shell_print_help_field(context, "Usage:", command->usage);
+  shell_print_help_field(context, "Description:", command->description);
+  shell_print_help_field(context, "Details:", command->details);
   return 0;
 }
 
