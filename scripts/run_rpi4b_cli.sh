@@ -132,7 +132,24 @@ set +e
   sleep 0.2
   printf 'echo "shell smoke"\r'
   sleep 0.2
+  printf 'help cp\r'
+  sleep 0.2
+  printf 'cp --help\r'
+  sleep 0.2
   printf 'exit\r'
+  sleep 0.2
+  printf 'echo shell-stays-active\r'
+  sleep 0.2
+  printf 'mkdir /history-first\r'
+  sleep 0.2
+  printf 'mkdir /history-second\r'
+  sleep 0.2
+  printf '\033[A\033[A\033[B\r'
+  sleep 0.2
+  printf 'echo history-draft'
+  sleep 0.2
+  printf '\033[A\033[B\r'
+  sleep 0.2
 } | timeout "${TIMEOUT_SECONDS}s" "${QEMU_BIN}" "${QEMU_ARGS[@]}" \
   >"${LOG_FILE}" 2>&1
 QEMU_STATUS=$?
@@ -142,6 +159,10 @@ cat "${LOG_FILE}"
 for expected in \
   'sinxos-rpi4b>' \
   'Available commands:' \
+  "Use 'help COMMAND' or 'COMMAND --help' for details." \
+  'Command: cp' \
+  'Usage: cp [--] SOURCE DESTINATION' \
+  'Details: Copy one non-directory file' \
   'SinxOS shell' \
   'System:  sinxos' \
   'Uptime: ' \
@@ -155,7 +176,10 @@ for expected in \
   'cat: /missing:' \
   'Heap total: ' \
   'shell smoke' \
-  'Shell stopped.'
+  'Unknown command: exit.' \
+  'shell-stays-active' \
+  'mkdir: /history-second: File exists' \
+  'history-draft'
 do
   if ! grep -Fq "${expected}" "${LOG_FILE}"; then
     printf '\nShell smoke test did not observe expected output: %s\n' \
@@ -166,7 +190,6 @@ do
 done
 
 for unexpected in \
-  'mkdir:' \
   'touch:' \
   'ls:' \
   'cp:' \
@@ -176,12 +199,19 @@ for unexpected in \
   'basename:' \
   'dirname:'
 do
-  if grep -Fq "${unexpected}" "${LOG_FILE}"; then
+  if grep -Eq "^(\\r)?${unexpected}" "${LOG_FILE}"; then
     printf '\nShell smoke test observed an unexpected command error: %s\n' \
       "${unexpected}" >&2
     exit 1
   fi
 done
+
+mkdir_error_count="$(grep -Ec '^(\\r)?mkdir:' "${LOG_FILE}" || true)"
+if [[ "${mkdir_error_count}" -ne 1 ]] ||
+   ! grep -Fq 'mkdir: /history-second: File exists' "${LOG_FILE}"; then
+  printf '\nShell smoke test did not replay the selected history command.\n' >&2
+  exit 1
+fi
 
 if ! grep -Fq $'\r\nnote.txt\r\n' "${LOG_FILE}"; then
   printf '\nShell smoke test did not list the created file.\n' >&2
@@ -194,6 +224,10 @@ fi
 if ! grep -Fq $'\r\nwork\r\n' "${LOG_FILE}" ||
    ! grep -Fq $'\r\n.\r\n' "${LOG_FILE}"; then
   printf '\nShell smoke test did not validate path utility output.\n' >&2
+  exit 1
+fi
+if ! grep -Fq $'\r\nhistory-draft\r\n' "${LOG_FILE}"; then
+  printf '\nShell smoke test did not restore the edited command-line draft.\n' >&2
   exit 1
 fi
 

@@ -2,6 +2,7 @@ target_sources(
   shell
   PRIVATE
     shell.c
+    shell_history.c
     shell_io.c
     shell_parse.c
     shell_cmd_system.c

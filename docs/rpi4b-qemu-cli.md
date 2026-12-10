@@ -2,7 +2,7 @@
 
 The initial kernel-refactor target is QEMU's `raspi4b` machine. The shell is
 started as the configured init entry and currently supports builtins such as
-`help`, `version`, `echo`, `uname`, `uptime`, `meminfo`, `clear`, and `exit`,
+`help`, `version`, `echo`, `uname`, `uptime`, `meminfo`, and `clear`,
 alongside filesystem utilities `cd`, `pwd`, `ls`, `cat`, `mkdir`, and `touch`.
 The reusable shell engine uses an I/O callback interface; its input loop,
 parser, I/O helpers, system commands, and filesystem commands are kept in
@@ -12,6 +12,14 @@ Utility options, stdin for `cat`, pipelines, redirection, and external program
 execution are not implemented yet.
 The current TMPFS implementation does not update timestamps, so `touch` only
 ensures that files exist.
+Every built-in provides detailed help through `help COMMAND`, `COMMAND -h`,
+or `COMMAND --help`. The internal exit handler remains available to the
+program, but `exit` is not exposed through command dispatch so serial input
+cannot terminate the shell.
+The line editor keeps the 50 most recent non-empty commands in volatile
+session history. Use the up/down arrow keys to browse; moving down past the
+newest command restores the draft currently being edited. Consecutive
+duplicate commands are not stored twice.
 
 ## POSIX utility coverage
 
@@ -28,8 +36,8 @@ existing destination on TMPFS, `rm` does not recurse into directories, and
 standard-input utilities, and external utility execution remain future work.
 
 The smoke test boots the image, sends shell commands over the serial console,
-checks file and working-directory commands, and verifies that uptime increases
-between two readings.
+checks file and working-directory commands, exercises history navigation, and
+verifies that uptime increases between two readings.
 
 ## Build and run
 

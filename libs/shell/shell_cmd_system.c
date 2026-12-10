@@ -16,11 +16,19 @@
 
 int shell_cmd_help(int argc, char *argv[], struct shell_context_s *context)
 {
-  (void)argc;
-  (void)argv;
+  if (argc == 1)
+    {
+      shell_print_commands(context);
+      return 0;
+    }
 
-  shell_print_commands(context);
-  return 0;
+  if (argc == 2)
+    {
+      return shell_print_command_help(context, argv[1]);
+    }
+
+  shell_puts(context, "Usage: help [COMMAND]\n");
+  return -1;
 }
 
 int shell_cmd_version(int argc, char *argv[],
@@ -141,6 +149,5 @@ int shell_cmd_exit(int argc, char *argv[], struct shell_context_s *context)
   (void)argv;
 
   context->running = 0;
-  shell_puts(context, "Shell stopped.\n");
   return 0;
 }
