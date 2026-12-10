@@ -22,7 +22,7 @@
 #ifndef AVCODEC_VP9DATA_H
 #define AVCODEC_VP9DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "vp9dec.h"
 

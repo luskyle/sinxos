@@ -2,7 +2,7 @@ From 2b9bd97db33d95c4d6d40e6f0ec1fa388fac3ab0 Mon Sep 17 00:00:00 2001
 From: xuxin19 <xuxin19@xiaomi.com>
 Date: Fri, 6 Sep 2024 10:56:49 +0800
 Subject: [PATCH 5/5] libmetal(cmake):set HAVE_STDATOMIC_H default true in
- ltdos platform
+ sinxos platform
 
 Signed-off-by: xuxin19 <xuxin19@xiaomi.com>
 ---
@@ -18,10 +18,10 @@ index 60b9739..15683f8 100644
    collect (PROJECT_LIB_DEPS "${LIBRT_LIBRARIES}")
  
 -else ("${CMAKE_SYSTEM_NAME}" STREQUAL "Linux")
-+elseif ("${CMAKE_SYSTEM_NAME}" STREQUAL "ltdos")
++elseif ("${CMAKE_SYSTEM_NAME}" STREQUAL "sinxos")
 +
 +  # there is no need to use cmake include detection
-+  # under ltdos platform
++  # under sinxos platform
 +  set(HAVE_STDATOMIC_H true)
 +
 +else ()

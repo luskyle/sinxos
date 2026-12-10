@@ -30,7 +30,7 @@
 #   define USE_FLOATS 0
 #endif
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/internal.h"
 
 /* max frame size, in samples */

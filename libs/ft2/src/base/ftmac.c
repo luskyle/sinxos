@@ -65,10 +65,10 @@
   */
 
 
-#include "ltdos/ft2/freetype/freetype.h"
-#include "ltdos/ft2/freetype/tttags.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/tttags.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
 #include "ftbase.h"
 
 
@@ -106,7 +106,7 @@
   /* Don't want warnings about our own use of deprecated functions. */
 #define FT_DEPRECATED_ATTRIBUTE
 
-#include "ltdos/ft2/freetype/ftmac.h"
+#include "sinxos/ft2/freetype/ftmac.h"
 
 #ifndef kATSOptionFlagsUnRestrictedScope /* since Mac OS X 10.1 */
 #define kATSOptionFlagsUnRestrictedScope kATSOptionFlagsDefault

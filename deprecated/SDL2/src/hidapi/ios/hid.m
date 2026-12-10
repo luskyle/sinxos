@@ -47,9 +47,9 @@
 #include <QuartzCore/QuartzCore.h>
 #import <UIKit/UIKit.h>
 #import <mach/mach_time.h>
-#include "ltdos/pthread.h"
-#include "ltdos/sys/time.h"
-#include "ltdos/unistd.h"
+#include "sinxos/pthread.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/unistd.h"
 #include "../hidapi/hidapi.h"
 
 #define VALVE_USB_VID       0x28DE

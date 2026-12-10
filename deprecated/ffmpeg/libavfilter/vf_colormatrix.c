@@ -28,7 +28,7 @@
  * adds an option to use scaled or non-scaled coefficients, and more...
  */
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 #include "avfilter.h"
 #include "filters.h"
 #include "video.h"

@@ -22,8 +22,8 @@
 #ifndef AVFILTER_PALETTE_H
 #define AVFILTER_PALETTE_H
 
-#include "ltdos/math/math.h"
-#include "ltdos/stdint.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes.h"
 

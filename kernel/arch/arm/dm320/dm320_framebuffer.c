@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/video/fb.h"
-#include "ltdos/libs/nx/nxglib.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/video/fb.h"
+#include "sinxos/libs/nx/nxglib.h"
 
 #include "arm_internal.h"
 #include "dm320_memorymap.h"

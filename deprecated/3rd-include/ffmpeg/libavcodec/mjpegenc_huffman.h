@@ -27,7 +27,7 @@
 #ifndef AVCODEC_MJPEGENC_HUFFMAN_H
 #define AVCODEC_MJPEGENC_HUFFMAN_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct MJpegEncHuffmanContext {
     int val_count[256];

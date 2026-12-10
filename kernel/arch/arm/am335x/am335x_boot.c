@@ -24,25 +24,25 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/cache.h"
+#include "sinxos/libs/cache.h"
 #ifdef CONFIG_LEGACY_PAGING
-#include "ltdos/libs/page.h"
+#include "sinxos/libs/page.h"
 #endif
 
 #include <arch/board/board.h>
 
-#include "ltdos/arch/arm/include/am335x/chip.h"
-#include "ltdos/arch/arm/include/arm/arm.h"
+#include "sinxos/arch/arm/include/am335x/chip.h"
+#include "sinxos/arch/arm/include/arm/arm.h"
 #include "mmu.h"
 #include "arm_internal.h"
-#include "ltdos/arch/arm/arm_internal.h"
-#include "ltdos/arch/arm/include/am335x/"
+#include "sinxos/arch/arm/arm_internal.h"
+#include "sinxos/arch/arm/include/am335x/"
 #include "am335x_clockconfig.h"
 #include "am335x_wdog.h"
 #include "am335x_lowputc.h"

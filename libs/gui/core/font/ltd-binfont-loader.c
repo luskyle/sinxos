@@ -22,12 +22,12 @@
 *
 ********************************************************************************/
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/gui/core/font/ltd-binfont-loader.h"
-#include "ltdos/gui/core/font/ltd-font-fmt-txt.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/gui/core/font/ltd-binfont-loader.h"
+#include "sinxos/gui/core/font/ltd-font-fmt-txt.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fcntl.h"
 
 typedef struct {
     struct file * fp;

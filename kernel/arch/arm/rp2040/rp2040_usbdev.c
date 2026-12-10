@@ -24,23 +24,23 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/usb/usb.h"
-#include "ltdos/libs/usb/usbdev.h"
-#include <ltdos/usb/usbdev_trace.h>
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/usb/usb.h"
+#include "sinxos/libs/usb/usbdev.h"
+#include <sinxos/usb/usbdev_trace.h>
 
 #include "chip.h"
 #include "arm_internal.h"

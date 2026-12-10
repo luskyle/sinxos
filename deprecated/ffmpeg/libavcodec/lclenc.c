@@ -37,8 +37,8 @@
  * Supports: BGR24 (RGB 24bpp)
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 #include "libavutil/avassert.h"
 #include "avcodec.h"

@@ -20,7 +20,7 @@
 
 #include "libavutil/timer.h"
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/aes.h"
 #include "libavutil/lfg.h"

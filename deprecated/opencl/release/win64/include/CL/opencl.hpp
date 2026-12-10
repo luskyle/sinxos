@@ -499,7 +499,7 @@
 
 #ifdef _WIN32
 
-#include "ltdos/malloc.h"
+#include "sinxos/malloc.h"
 
 #if defined(CL_HPP_USE_DX_INTEROP)
 #include <CL/cl_d3d10.h>

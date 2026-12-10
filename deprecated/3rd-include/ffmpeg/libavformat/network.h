@@ -21,8 +21,8 @@
 #ifndef AVFORMAT_NETWORK_H
 #define AVFORMAT_NETWORK_H
 
-#include "ltdos/errno.h"
-#include "ltdos/stdint.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 #include "libavutil/error.h"
@@ -31,7 +31,7 @@
 #include "url.h"
 
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 
 #if HAVE_WINSOCK2_H
@@ -59,21 +59,21 @@
 
 int ff_neterrno(void);
 #else
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
-#include "ltdos/netinet/in.h"
-#include "ltdos/netinet/tcp.h"
-#include "ltdos/netdb.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/netinet/in.h"
+#include "sinxos/netinet/tcp.h"
+#include "sinxos/netdb.h"
 
 #define ff_neterrno() AVERROR(errno)
 #endif /* HAVE_WINSOCK2_H */
 
 #if HAVE_ARPA_INET_H
-#include "ltdos/arpa/inet.h"
+#include "sinxos/arpa/inet.h"
 #endif
 
 #if HAVE_POLL_H
-#include "ltdos/poll.h"
+#include "sinxos/poll.h"
 #endif
 
 int ff_socket_nonblock(int socket, int enable);

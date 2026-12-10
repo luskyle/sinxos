@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "arm.h"
 #include "chip.h"
 #include "arm_internal.h"
 
 #ifdef CONFIG_LEGACY_PAGING
-#  include <ltdos/page.h>
+#  include <sinxos/page.h>
 #  include "pg_macros.h"
 #endif
 
@@ -167,7 +167,7 @@
  * the page is located at the beginning of RAM (i.e., the high vector case),
  * then the following macro can easily find the physical address of the
  * section that includes the first part of the text region:  Since the page
- * table is closely related to the ltdos base address in this case, we can
+ * table is closely related to the sinxos base address in this case, we can
  * convert the page table base address to the base address of the section
  * containing both.
  */
@@ -522,23 +522,23 @@ __start:
 	/* Get the following value (if we did not already do so above):
 	 *
 	 *   R4 = Virtual address of the page table
-	 *   R3 = Physical address of the ltdos execution space (aligned to a
+	 *   R3 = Physical address of the sinxos execution space (aligned to a
 	 *        one megabyte address boundary
 	 */
 
 #ifdef CONFIG_IDENTITY_TEXTMAP
 	ldr		r4, .LCvpgtable			/* r4=virtual page table */
 #endif
-	ldr		r3, .LCltdospaddr		/* r3=Aligned ltdos start address (physical) */
+	ldr		r3, .LCsinxospaddr		/* r3=Aligned sinxos start address (physical) */
 
 	/* Now setup the page tables for our normal mapped execution region.
-	 * We round LTDOS_START_VADDR down to the nearest megabyte boundary.
+	 * We round SINXOS_START_VADDR down to the nearest megabyte boundary.
 	 */
 
 	ldr		r1, .LCmmuflags			/* FLGS=MMU_MEMFLAGS */
 	add		r3, r3, r1			/* r3=flags + base */
 
-	add		r0, r4, #(LTDOS_START_VADDR & 0xfff00000) >> 18
+	add		r0, r4, #(SINXOS_START_VADDR & 0xfff00000) >> 18
 	str		r3, [r0], #4
 
 	/* Now map the remaining RX_NSECTIONS-1 sections of the executable
@@ -626,8 +626,8 @@ __start:
 
 #if !defined(CONFIG_LEGACY_PAGING) && !defined(CONFIG_BOOT_RUNFROMFLASH)
 
-.LCltdospaddr:
-	.long	LTDOS_START_PADDR & 0xfff00000
+.LCsinxospaddr:
+	.long	SINXOS_START_PADDR & 0xfff00000
 
 #endif
 

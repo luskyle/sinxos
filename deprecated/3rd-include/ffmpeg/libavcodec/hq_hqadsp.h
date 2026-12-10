@@ -27,7 +27,7 @@
 #ifndef AVCODEC_HQ_HQADSP_H
 #define AVCODEC_HQ_HQADSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct HQDSPContext {
     void (*idct_put)(uint8_t *dst, int stride, int16_t *block);

@@ -392,7 +392,7 @@ choice
 	prompt "系统定时器来源"
 	default NRF91_SYSTIMER_SYSTICK
 	---help---
-		选择哪个硬件资源驱动 ltdos 系统时间
+		选择哪个硬件资源驱动 sinxos 系统时间
 
 config NRF91_SYSTIMER_SYSTICK
 	bool "SysTick"
@@ -441,7 +441,7 @@ config NRF91_PROGMEM
 	default n
 	select ARCH_HAVE_PROGMEM
 	---help---
-		启用支持 FLASH 接口，如 include/ltdos/progmem.h 中定义
+		启用支持 FLASH 接口，如 include/sinxos/progmem.h 中定义
 
 menu "GPIO 中断配置"
 

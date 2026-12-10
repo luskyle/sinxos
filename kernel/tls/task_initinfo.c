@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/mutex.h"
 
 #include "kernel/tls/tls.h"
 

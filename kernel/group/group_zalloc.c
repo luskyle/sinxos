@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "kernel/group/group.h"
 

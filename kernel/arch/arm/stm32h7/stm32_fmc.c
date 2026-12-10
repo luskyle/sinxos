@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #if defined(CONFIG_STM32H7_FMC)
 
 #include "stm32.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/sys/param.h"
+#include "sinxos/sys/param.h"
 
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 #include <arch/board/board.h>
 
 /****************************************************************************

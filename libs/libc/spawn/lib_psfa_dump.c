@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 /* Output debug info even if debug output is not selected. */
 
@@ -35,11 +35,11 @@
 #define CONFIG_DEBUG_WARN 1
 #define CONFIG_DEBUG_INFO 1
 
-#include "ltdos/spawn.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/spawn.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/spawn.h"
+#include "sinxos/libs/spawn.h"
 
 #ifdef CONFIG_DEBUG_FEATURES
 

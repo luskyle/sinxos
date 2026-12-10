@@ -28,7 +28,7 @@
 #ifndef AVCODEC_AAC_AACDEC_TAB_H
 #define AVCODEC_AAC_AACDEC_TAB_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavcodec/vlc.h"
 

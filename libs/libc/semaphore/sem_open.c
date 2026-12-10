@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/semaphore.h"
+#include "sinxos/libs/semaphore.h"
 
 #ifdef CONFIG_FS_NAMED_SEMAPHORES
 

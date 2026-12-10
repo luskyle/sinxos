@@ -85,10 +85,10 @@
  * adjustment.
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/inttypes.h"
 
 #include "config.h"
 #include "libswscale/rgb2rgb.h"

@@ -22,7 +22,7 @@
  * just one frame.
  */
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "bsf.h"
 #include "bsf_internal.h"

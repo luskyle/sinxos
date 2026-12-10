@@ -54,7 +54,7 @@
  *    >65025, so no truncation is needed (phew)
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/lfg.h"

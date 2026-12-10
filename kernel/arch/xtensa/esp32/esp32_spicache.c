@@ -22,16 +22,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #if defined(CONFIG_ESP32_SPIRAM) || defined(CONFIG_ESP32_SPIFLASH)
 
-#include "ltdos/stdint.h"
-#include "ltdos/debug.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/errno.h"
 
 #include "xtensa.h"
 #include "xtensa_attr.h"

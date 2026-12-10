@@ -19,8 +19,8 @@
 #ifndef COMPAT_ATOMICS_WIN32_STDATOMIC_H
 #define COMPAT_ATOMICS_WIN32_STDATOMIC_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 #include <windows.h>
 
 #define ATOMIC_FLAG_INIT 0

@@ -27,7 +27,7 @@
  * reimplemented for FFmpeg.
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include "libavutil/avstring.h"
 #include "libavutil/channel_layout.h"
 #include "libavutil/mem.h"

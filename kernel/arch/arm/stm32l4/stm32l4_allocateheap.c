@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/board.h>
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/userspace.h"
+#include "sinxos/arch/arch.h"
+#include <sinxos/board.h>
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/userspace.h"
 
 #include <arch/board/board.h>
 
@@ -58,7 +58,7 @@
  *
  * In addition to internal SRAM, memory may also be available through the
  * FSMC. In order to use FSMC SRAM, the following additional things need to
- * be present in the ltdos configuration file:
+ * be present in the sinxos configuration file:
  *
  * CONFIG_STM32L4_FSMC=y      : Enables the FSMC
  * CONFIG_STM32L4_FSMC_SRAM=y : Indicates that SRAM is available via the

@@ -13,9 +13,9 @@
    If you build without SDL_ttf, you can use the GNU Unifont hex file instead.
    Download at http://unifoundry.com/unifont.html */
 
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include "SDL.h"
 #ifdef HAVE_SDL_TTF

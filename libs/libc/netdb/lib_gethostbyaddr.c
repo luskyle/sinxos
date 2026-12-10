@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/netdb.h"
+#include "sinxos/netdb.h"
 
 #include "netdb/lib_netdb.h"
 

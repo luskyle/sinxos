@@ -22,14 +22,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/fs/procfs.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/fs/procfs.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/debug.h"
 
 #include "hardware/esp32_soc.h"
 

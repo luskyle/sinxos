@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/wait.h"
-#include "ltdos/signal.h"
-#include "ltdos/errno.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/wait.h"
+#include "sinxos/signal.h"
+#include "sinxos/errno.h"
 #include "kernel/sched/sched.h"
 
 #if defined(CONFIG_SCHED_WAITPID) && defined(CONFIG_SCHED_HAVE_PARENT)

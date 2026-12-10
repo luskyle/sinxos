@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arpa/inet.h"
+#include "sinxos/arpa/inet.h"
 
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/netdev.h"
 
 #include "devif/devif.h"
 #include "netdev/netdev.h"
@@ -265,7 +265,7 @@ errout_with_semaphore:
  *
  * Input Parameters:
  *   dev   - The device driver structure to assign the address to
- *   psock - A pointer to a ltdos-specific, internal socket structure
+ *   psock - A pointer to a sinxos-specific, internal socket structure
  *
  * Returned Value:
  *   Zero (OK) is returned on success; A negated errno value is returned on

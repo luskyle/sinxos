@@ -17,7 +17,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -40,15 +40,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/streams.h"
+#include "sinxos/libs/streams.h"
 #ifdef CONFIG_ALLSYMS
-#include "ltdos/libs/allsyms.h"
-#include "ltdos/libs/symtab.h"
+#include "sinxos/libs/allsyms.h"
+#include "sinxos/libs/symtab.h"
 #endif
 
-#include "ltdos/assert.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/assert.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/param.h"
 
 #include "lib_dtoa_engine.h"
 #include "lib_ultoa_invert.h"
@@ -388,7 +388,7 @@ static int vsprintf_internal(FAR struct lib_outstream_s *stream,
                 }
             }
 
-          /* Note: On ltdos, ptrdiff_t == intptr_t == ssize_t. */
+          /* Note: On sinxos, ptrdiff_t == intptr_t == ssize_t. */
 
           if (c == 'z' || c == 't')
             {

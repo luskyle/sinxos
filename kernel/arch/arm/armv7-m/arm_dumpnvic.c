@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include <ltdos/coredump.h>
-#include "ltdos/sys/types.h"
-#include "ltdos/debug.h"
+#include "sinxos-conf.h"
+#include <sinxos/coredump.h>
+#include "sinxos/sys/types.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/irq.h"
 
 #include "arm_internal.h"
 #include "nvic.h"

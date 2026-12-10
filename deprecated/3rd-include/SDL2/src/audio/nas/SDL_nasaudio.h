@@ -28,7 +28,7 @@
 #else
 #include <audio/audiolib.h>
 #endif
-#include "ltdos/sys/time.h"
+#include "sinxos/sys/time.h"
 
 #include "../SDL_sysaudio.h"
 

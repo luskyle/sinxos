@@ -25,13 +25,13 @@
 #define OMX_SKIP64BIT
 #endif
 
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 #include <OMX_Core.h>
 #include <OMX_Component.h>
-#include "ltdos/pthread.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/sys/time.h"
+#include "sinxos/pthread.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/sys/time.h"
 
 #include "libavutil/avstring.h"
 #include "libavutil/avutil.h"

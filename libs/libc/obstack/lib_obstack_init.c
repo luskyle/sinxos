@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/obstack.h"
-#include "ltdos/stdio.h"
-#include "ltdos/assert.h"
+#include "sinxos/obstack.h"
+#include "sinxos/stdio.h"
+#include "sinxos/assert.h"
 
 /****************************************************************************
  * Public Functions

@@ -21,9 +21,9 @@
 #ifndef FTSDFREND_H_
 #define FTSDFREND_H_
 
-#include "ltdos/ft2/freetype/ftrender.h"
-#include "ltdos/ft2/freetype/ftmodapi.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/ftrender.h"
+#include "sinxos/ft2/freetype/ftmodapi.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
 
 FT_BEGIN_HEADER
 

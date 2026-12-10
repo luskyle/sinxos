@@ -19,8 +19,8 @@
 #ifndef AVCODEC_BLOCKDSP_H
 #define AVCODEC_BLOCKDSP_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 /* add and put pixel (decoding)
  * Block sizes for op_pixels_func are 8x4,8x8 16x8 16x16.

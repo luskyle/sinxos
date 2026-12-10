@@ -24,27 +24,27 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/sys/mount.h"
-#include "ltdos/sys/socket.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/sys/mount.h"
+#include "sinxos/sys/socket.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arpa/inet.h"
-#include "ltdos/netinet/in.h"
+#include "sinxos/arpa/inet.h"
+#include "sinxos/netinet/in.h"
 
-#include "ltdos/fs/userfs.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos/fs/userfs.h"
+#include "sinxos/libs/mutex.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * Private Types
@@ -964,7 +964,7 @@ static inline int userfs_chstat_dispatch(FAR struct userfs_info_s *info,
  *      LocalHost client socket.
  *
  *   NOTE:  This is a user function that is implemented as part of the
- *   ltdos C library and is intended to be called by application logic.
+ *   sinxos C library and is intended to be called by application logic.
  *
  * Input Parameters:
  *   mountpt  - Mountpoint path

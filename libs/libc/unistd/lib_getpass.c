@@ -22,10 +22,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdio.h"
-#include "ltdos/termios.h"
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/stdio.h"
+#include "sinxos/termios.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
 
 /****************************************************************************
  * Private Data

@@ -19,8 +19,8 @@
 #ifndef AVCODEC_VLC_H
 #define AVCODEC_VLC_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/macros.h"
 

@@ -19,7 +19,7 @@
 #ifndef AVCODEC_DVDATA_H
 #define AVCODEC_DVDATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 extern const uint8_t ff_dv_zigzag248_direct[64];
 

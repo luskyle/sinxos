@@ -20,8 +20,8 @@
 */
 #include "../../SDL_internal.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/pthread.h"
+#include "sinxos/errno.h"
+#include "sinxos/pthread.h"
 
 #include "SDL_thread.h"
 

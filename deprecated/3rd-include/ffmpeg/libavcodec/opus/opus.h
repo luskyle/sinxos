@@ -23,7 +23,7 @@
 #ifndef AVCODEC_OPUS_OPUS_H
 #define AVCODEC_OPUS_OPUS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define OPUS_MAX_FRAME_SIZE          1275
 #define OPUS_MAX_FRAMES                48

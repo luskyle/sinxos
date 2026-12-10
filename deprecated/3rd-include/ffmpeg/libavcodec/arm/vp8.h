@@ -19,7 +19,7 @@
 #ifndef AVCODEC_ARM_VP8_H
 #define AVCODEC_ARM_VP8_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 #include "libavcodec/vpx_rac.h"

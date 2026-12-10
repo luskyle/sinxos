@@ -17,7 +17,7 @@ index 243cac27a..be39db4d0 100644
  #define _SYS_FENV_H 1
  
  #include <sys/cdefs.h>
-+#include "ltdos/stdint.h"
++#include "sinxos/stdint.h"
  
  #ifdef __cplusplus
  extern "C" {
@@ -34,7 +34,7 @@ index ccc08e2d8..892a8b2cd 100644
  
  #include <fenv.h>
 -#include <errno.h>
-+#include "ltdos/errno.h"
++#include "sinxos/errno.h"
  #include <string.h>        // for memcpy 
 -- 
 2.43.1

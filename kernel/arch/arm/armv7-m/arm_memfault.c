@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/inttypes.h"
 
 #include "arch/irq.h"
 

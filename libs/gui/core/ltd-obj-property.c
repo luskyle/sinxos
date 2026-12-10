@@ -22,10 +22,10 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/ltd-obj-property.h"
-#include "ltdos/string.h"
-#include "ltdos/log/ltd-log.h"
-#include "ltdos/gui/core/ltd-obj.h"
+#include "sinxos/gui/core/ltd-obj-property.h"
+#include "sinxos/string.h"
+#include "sinxos/log/ltd-log.h"
+#include "sinxos/gui/core/ltd-obj.h"
 
 #ifdef CONFIG_USE_OBJ_PROPERTY
 

@@ -24,7 +24,7 @@
 #ifndef AVCODEC_V4L2_FMT_H
 #define AVCODEC_V4L2_FMT_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/pixfmt.h"
 #include "codec_id.h"
 

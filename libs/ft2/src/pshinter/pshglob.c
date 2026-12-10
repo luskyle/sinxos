@@ -17,9 +17,9 @@
  */
 
 
-#include "ltdos/ft2/freetype/freetype.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/ftcalc.h"
+#include "sinxos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftcalc.h"
 #include "pshglob.h"
 
 #ifdef DEBUG_HINTER

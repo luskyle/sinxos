@@ -21,8 +21,8 @@
 #ifndef AVCODEC_AC3_PARSER_INTERNAL_H
 #define AVCODEC_AC3_PARSER_INTERNAL_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "ac3defs.h"
 #include "get_bits.h"

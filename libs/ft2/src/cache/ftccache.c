@@ -17,8 +17,8 @@
 
 
 #include "ftcmanag.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
 
 #include "ftccback.h"
 #include "ftcerror.h"

@@ -18,10 +18,10 @@
 #ifndef SVGTYPES_H_
 #define SVGTYPES_H_
 
-#include "ltdos/ft2/ft2build.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/ftrender.h"
-#include "ltdos/ft2/freetype/otsvg.h"
+#include "sinxos/ft2/ft2build.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/ftrender.h"
+#include "sinxos/ft2/freetype/otsvg.h"
 
 
   typedef struct SVG_RendererRec_

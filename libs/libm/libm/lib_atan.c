@@ -28,12 +28,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/math/math.h"
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 /****************************************************************************
  * Public Functions

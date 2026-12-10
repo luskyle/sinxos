@@ -28,7 +28,7 @@
 #ifndef AVCODEC_VC1DATA_H
 #define AVCODEC_VC1DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes_internal.h"
 #include "libavutil/rational.h"

@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/ip.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/ip.h"
 
 #include "arch/irq.h"
 

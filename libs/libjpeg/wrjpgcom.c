@@ -19,11 +19,11 @@
 #endif
 
 #define JPEG_CJPEG_DJPEG        /* to get the command-line config symbols */
-#include "ltdos/jpeg/jinclude.h"           /* get auto-config symbols, <stdio.h> */
+#include "sinxos/jpeg/jinclude.h"           /* get auto-config symbols, <stdio.h> */
 
-#include "ltdos/ctype.h"              /* to declare isupper(), tolower() */
+#include "sinxos/ctype.h"              /* to declare isupper(), tolower() */
 #ifdef USE_SETMODE
-#include "ltdos/fcntl.h"              /* to declare setmode()'s parameter macros */
+#include "sinxos/fcntl.h"              /* to declare setmode()'s parameter macros */
 /* If you have setmode() but not <io.h>, just delete this line: */
 #include <io.h>                 /* to declare setmode() */
 #endif

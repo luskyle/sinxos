@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #include <arch/io.h>
 #include "x86_internal.h"
 

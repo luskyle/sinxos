@@ -27,10 +27,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/dirent.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/statfs.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/dirent.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/statfs.h"
+#include "sinxos/sys/param.h"
 
 /****************************************************************************
  * Pre-processor definitions

@@ -26,8 +26,8 @@
 #include "config.h"
 #include "libavutil/ffversion.h"
 
-#include "ltdos/string.h"
-#include "ltdos/math/math.h"
+#include "sinxos/string.h"
+#include "sinxos/math/math.h"
 
 #include "libavformat/avformat.h"
 #include "libavformat/version.h"

@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/unistd.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/lib/lib.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos/libs/lib/lib.h"
+#include "sinxos/fs/fs.h"
 
 #include "../notify/notify.h"
 #include "../inode/inode.h"
@@ -57,10 +57,10 @@
  * Description:
  *   The symlink() function will create a new link (directory entry) for the
  *   existing file, path2.  This implementation is simplied for use with
- *   ltdos in these ways:
+ *   sinxos in these ways:
  *
- *   - Links may be created only within the ltdos top-level, pseudo file
- *     system.  No file system currently supported by ltdos provides
+ *   - Links may be created only within the sinxos top-level, pseudo file
+ *     system.  No file system currently supported by sinxos provides
  *     symbolic links.
  *   - For the same reason, only soft links are implemented.
  *   - File privileges are ignored.

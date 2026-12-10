@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "hardware/kinetis_k64memorymap.h"
 #include "hardware/kinetis_sim.h"

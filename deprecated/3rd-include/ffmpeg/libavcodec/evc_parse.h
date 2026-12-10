@@ -24,7 +24,7 @@
 #ifndef AVCODEC_EVC_PARSE_H
 #define AVCODEC_EVC_PARSE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/intreadwrite.h"
 #include "libavutil/log.h"

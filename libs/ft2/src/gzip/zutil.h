@@ -25,8 +25,8 @@
 #  if !(defined(_WIN32_WCE) && defined(_MSC_VER))
 #    include <stddef.h>
 #  endif
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
 #endif
 
 #ifndef local
@@ -43,7 +43,7 @@ typedef ush FAR ushf;
 typedef unsigned long  ulg;
 
 #if !defined(Z_U8) && !defined(Z_SOLO) && defined(STDC)
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 #  if (ULONG_MAX == 0xffffffffffffffff)
 #    define Z_U8 unsigned long
 #  elif (ULLONG_MAX == 0xffffffffffffffff)
@@ -245,7 +245,7 @@ extern z_const char * const z_errmsg[10]; /* indexed by 2-zlib_error */
 
 /* Diagnostic functions */
 #ifdef ZLIB_DEBUG
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
    extern int ZLIB_INTERNAL z_verbose;
    extern void ZLIB_INTERNAL z_error OF((char *m));
 #  define Assert(cond,msg) {if(!(cond)) z_error(msg);}

@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/board.h>
+#include "sinxos/arch/arch.h"
+#include <sinxos/board.h>
 #include <arch/board/board.h>
 
 #include "x86_internal.h"

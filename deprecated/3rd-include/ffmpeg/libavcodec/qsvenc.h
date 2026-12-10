@@ -23,8 +23,8 @@
 #ifndef AVCODEC_QSVENC_H
 #define AVCODEC_QSVENC_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/sys/types.h"
 
 #include "libavutil/common.h"
 #include "libavutil/hwcontext.h"

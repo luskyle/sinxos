@@ -21,7 +21,7 @@
 #ifndef AVFORMAT_RAWUTILS_H
 #define AVFORMAT_RAWUTILS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavcodec/codec_par.h"
 #include "libavcodec/packet.h"
 #include "avformat.h"

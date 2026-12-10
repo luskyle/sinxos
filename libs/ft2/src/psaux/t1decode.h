@@ -20,8 +20,8 @@
 #define T1DECODE_H_
 
 
-#include "ltdos/ft2/freetype/internal/psaux.h"
-#include "ltdos/ft2/freetype/internal/t1types.h"
+#include "sinxos/ft2/freetype/internal/psaux.h"
+#include "sinxos/ft2/freetype/internal/t1types.h"
 
 
 FT_BEGIN_HEADER

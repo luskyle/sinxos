@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/unistd.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/lib/modlib.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/lib/modlib.h"
 
 /****************************************************************************
  * Pre-processor Definitions

@@ -27,15 +27,15 @@
 
 /* This logic is adapted from drivers/tty/vt/keyboard.c in the Linux kernel source */
 
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/ioctl.h"
 #include <linux/kd.h>
 #include <linux/keyboard.h>
 #include <linux/vt.h>
 #include <linux/tiocl.h> /* for TIOCL_GETSHIFTSTATE */
 
-#include "ltdos/signal.h"
+#include "sinxos/signal.h"
 
 #include "../../events/SDL_events_c.h"
 #include "SDL_evdev_kbd_default_accents.h"

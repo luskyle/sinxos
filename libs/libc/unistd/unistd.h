@@ -27,11 +27,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/tls.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/tls.h"
 
-#include "ltdos/stdbool.h"
-#include "ltdos/getopt.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/getopt.h"
 
 /****************************************************************************
  * Public Data

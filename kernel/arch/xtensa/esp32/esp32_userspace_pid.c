@@ -22,7 +22,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "esp_attr.h"
 
@@ -39,7 +39,7 @@
  *
  * Description:
  *   A helper for esp32_userspace.
- *   Separated to avoid conflicts between esp hal vs ltdos.
+ *   Separated to avoid conflicts between esp hal vs sinxos.
  *
  * Input Parameters:
  *   None.

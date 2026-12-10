@@ -22,13 +22,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
-#include "ltdos/libs/init.h"
-#include "ltdos/arch/irq.h"
+#include "sinxos/libs/init.h"
+#include "sinxos/arch/irq.h"
 
 #include "xtensa.h"
 #include "esp_attr.h"
@@ -364,7 +364,7 @@ static void noreturn_function IRAM_ATTR __esp32s2_start(void)
 
   /* The 2nd stage bootloader enables RTC WDT to check on startup sequence
    * related issues in application. Hence disable that as we are about to
-   * start the ltdos environment.
+   * start the sinxos environment.
    */
 
   esp32s2_wdt_early_deinit();
@@ -418,7 +418,7 @@ static void noreturn_function IRAM_ATTR __esp32s2_start(void)
 
   showprogress('B');
 
-  /* Bring up ltdos */
+  /* Bring up sinxos */
 
   nx_start();
   for (; ; ); /* Should not return */

@@ -29,7 +29,7 @@
 #include "hb.h"
 #include "hb-ot.h"
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #ifdef HB_NO_OPEN
 #define hb_blob_create_from_file(x)  hb_blob_get_empty ()

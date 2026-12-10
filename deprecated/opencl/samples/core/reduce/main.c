@@ -21,10 +21,10 @@
 #include <CL/Utils/Event.h>
 
 // STL includes
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
 
 // Sample-specific option
 struct options_Reduce

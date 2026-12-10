@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/net/netdev.h"
 
 #include "utils/utils.h"
 

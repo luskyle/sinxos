@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/drivers/drivers.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/drivers/drivers.h"
 
-#include <ltdos/arch/x86_64/io.h>
+#include <sinxos/arch/x86_64/io.h>
 
-#include "ltdos/arch/x86_64/x86_64_internal.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
 
 #if defined(CONFIG_DEV_RANDOM) || defined(CONFIG_DEV_URANDOM_ARCH)
 

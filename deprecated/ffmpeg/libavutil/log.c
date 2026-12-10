@@ -27,16 +27,16 @@
 #include "config.h"
 
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 #if HAVE_IO_H
 #include <io.h>
 #endif
-#include "ltdos/inttypes.h"
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 #include "bprint.h"
 #include "common.h"
 #include "internal.h"

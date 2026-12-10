@@ -24,20 +24,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 /* TODO: add #if defined(CONFIG_LPC43_EMC) */
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/time.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/time.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/wdog.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/wdog.h"
 
 #include "arm_internal.h"
 #include "chip.h"

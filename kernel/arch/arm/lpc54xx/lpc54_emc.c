@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: 2017 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: 2016 Freescale Semiconductor Inc.
  * SPDX-FileCopyrightText: 2016 - 2017, NXP
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -18,7 +18,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -41,12 +41,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/clock.h"
+#include "sinxos/libs/clock.h"
 
 #include "arm_internal.h"
 #include "hardware/lpc54_syscon.h"

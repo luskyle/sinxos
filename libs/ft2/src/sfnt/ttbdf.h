@@ -21,7 +21,7 @@
 
 
 #include "ttload.h"
-#include "ltdos/ft2/freetype/ftbdf.h"
+#include "sinxos/ft2/freetype/ftbdf.h"
 
 
 FT_BEGIN_HEADER

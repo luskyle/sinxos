@@ -21,8 +21,8 @@
 #ifndef AVFILTER_COLORSPACEDSP_H
 #define AVFILTER_COLORSPACEDSP_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 typedef void (*yuv2rgb_fn)(int16_t *rgb[3], ptrdiff_t rgb_stride,
                            uint8_t *yuv[3], const ptrdiff_t yuv_stride[3],

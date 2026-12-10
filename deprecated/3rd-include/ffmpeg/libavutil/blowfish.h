@@ -22,7 +22,7 @@
 #ifndef AVUTIL_BLOWFISH_H
 #define AVUTIL_BLOWFISH_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  * @defgroup lavu_blowfish Blowfish

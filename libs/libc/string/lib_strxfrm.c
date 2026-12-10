@@ -31,8 +31,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/string.h"
+#include "sinxos-conf.h"
+#include "sinxos/string.h"
 
 #ifdef CONFIG_LIBC_LOCALE
 

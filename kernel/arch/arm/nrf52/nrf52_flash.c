@@ -40,13 +40,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos-conf.h"
-#include <ltdos/progmem.h>
+#include "sinxos-conf.h"
+#include <sinxos/progmem.h>
 
 #include "chip.h"
 #include "arm_internal.h"

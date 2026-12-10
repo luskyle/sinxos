@@ -24,10 +24,10 @@
 
 /* Allow access to an ESD network stream mixing buffer */
 
-#include "ltdos/sys/types.h"
-#include "ltdos/unistd.h"
-#include "ltdos/signal.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/unistd.h"
+#include "sinxos/signal.h"
+#include "sinxos/errno.h"
 #include <esd.h>
 
 #include "SDL_timer.h"

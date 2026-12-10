@@ -24,20 +24,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/mqueue.h"
-#include "ltdos/libs/nx/nx.h"
-#include "ltdos/libs/nx/nxmu.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/mqueue.h"
+#include "sinxos/libs/nx/nx.h"
+#include "sinxos/libs/nx/nxmu.h"
 
 /****************************************************************************
  * Private Data

@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/arpa/inet.h"
+#include "sinxos/debug.h"
+#include "sinxos/arpa/inet.h"
 
 #include "route/route.h"
 

@@ -19,7 +19,7 @@
 #ifndef AVFILTER_QP_TABLE_H
 #define AVFILTER_QP_TABLE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/frame.h"
 #include "libavutil/video_enc_params.h"

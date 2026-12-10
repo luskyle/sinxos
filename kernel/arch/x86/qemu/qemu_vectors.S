@@ -28,7 +28,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #include "arch/irq.h"
 
 	.file	"qemu_vectors.S"

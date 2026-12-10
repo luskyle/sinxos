@@ -21,7 +21,7 @@
 #ifndef AVCODEC_MPEGUTILS_H
 #define AVCODEC_MPEGUTILS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/frame.h"
 

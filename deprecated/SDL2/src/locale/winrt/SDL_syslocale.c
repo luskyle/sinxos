@@ -25,7 +25,7 @@
 #include "../SDL_syslocale.h"
 
 /*using namespace Windows::Graphics::Display;*/
-#include "ltdos/wchar.h"
+#include "sinxos/wchar.h"
 
 void SDL_SYS_GetPreferredLocales(char *buf, size_t buflen)
 {

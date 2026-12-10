@@ -34,7 +34,7 @@ endfunction()
 if(CONFIG_NXFONTS)
   ltd_add_library(nxfonts)
   target_include_directories(nxfonts PRIVATE ${CMAKE_CURRENT_LIST_DIR})
-  target_include_directories(nxfonts PRIVATE ${LTDOS_DIR}/libs/libnx)
+  target_include_directories(nxfonts PRIVATE ${SINXOS_DIR}/libs/libnx)
 
   # Font conversion operations ###############################################
 

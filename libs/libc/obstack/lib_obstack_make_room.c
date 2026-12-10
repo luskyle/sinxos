@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/obstack.h"
-#include "ltdos/assert.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/syslog.h"
+#include "sinxos/obstack.h"
+#include "sinxos/assert.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/syslog.h"
 #include "lib_obstack_malloc.h"
 
 /****************************************************************************
@@ -39,7 +39,7 @@
  * Name: obstack_make_room
  *
  * Description:
- *   This is non-standard function that is probably available only on ltdos!
+ *   This is non-standard function that is probably available only on sinxos!
  *   Make sure that there is room in the buffer to fit object with given
  *   size. The allocation performed is in multiples of chunk_size specified
  *   for the obstack.

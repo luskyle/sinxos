@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/fixedmath.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/fixedmath.h"
+#include "sinxos/sys/param.h"
 
 /****************************************************************************
  * Pre-processor Definitions

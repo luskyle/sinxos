@@ -21,8 +21,8 @@
 #ifndef AVUTIL_X86_INTMATH_H
 #define AVUTIL_X86_INTMATH_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
 #if HAVE_FAST_CLZ
 #if defined(_MSC_VER)
 #include <intrin.h>

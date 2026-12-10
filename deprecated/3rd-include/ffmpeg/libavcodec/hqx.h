@@ -21,7 +21,7 @@
 #ifndef AVCODEC_HQX_H
 #define AVCODEC_HQX_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/frame.h"
 #include "libavutil/mem_internal.h"

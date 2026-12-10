@@ -3,7 +3,7 @@ config FS_NXFFS
 	default n
 	depends on !DISABLE_MOUNTPOINT
 	---help---
-		启用 ltdos FLASH 文件系统 (NXFF) 支持。
+		启用 sinxos FLASH 文件系统 (NXFF) 支持。
 
 if FS_NXFFS
 

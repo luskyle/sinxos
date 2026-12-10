@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
 #include <arch/board/board.h>
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/can/can.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/can/can.h"
 
 #include "arm_internal.h"
 #include "hardware/am335x_pinmux.h"

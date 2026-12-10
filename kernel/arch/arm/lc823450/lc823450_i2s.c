@@ -25,20 +25,20 @@
  ****************************************************************************/
 
 #include <arch/board/board.h>
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/inttypes.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/audio/audio.h"
-#include <ltdos/audio/i2s.h>
+#include "sinxos/sched.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/audio/audio.h"
+#include <sinxos/audio/i2s.h>
 
 #include "arm_internal.h"
 #include "lc823450_dma.h"

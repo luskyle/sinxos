@@ -27,7 +27,7 @@
 
 #include "SDL_config.h"
 
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 /* Visual Studio 2008 doesn't have stdint.h */
 #if defined(_MSC_VER) && _MSC_VER <= 1500
 #define UINT8_MAX   _UI8_MAX
@@ -37,11 +37,11 @@
 #define INT64_MAX    _I64_MAX
 #define UINT64_MAX  _UI64_MAX
 #else
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #endif
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "SDL_test.h"
 

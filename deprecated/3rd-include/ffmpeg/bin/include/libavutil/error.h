@@ -24,8 +24,8 @@
 #ifndef AVUTIL_ERROR_H
 #define AVUTIL_ERROR_H
 
-#include "ltdos/errno.h"
-#include "ltdos/stddef.h"
+#include "sinxos/errno.h"
+#include "sinxos/stddef.h"
 
 #include "macros.h"
 

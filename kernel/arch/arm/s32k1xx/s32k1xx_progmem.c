@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
 #include "hardware/s32k1xx_ftfc.h"
 

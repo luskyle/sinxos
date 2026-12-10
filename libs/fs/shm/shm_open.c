@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/errno.h"
 
 #include "../inode/inode.h"
 #include "../notify/notify.h"

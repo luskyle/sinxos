@@ -11,7 +11,7 @@
 */
 /* This is a simple example of using GLSL shaders with SDL */
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 #include "SDL.h"
 
 #ifdef HAVE_OPENGL

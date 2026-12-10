@@ -27,9 +27,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/spawn.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/spawn.h"
 
 /****************************************************************************
  * Public Function Prototypes

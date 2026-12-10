@@ -25,14 +25,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/cache.h"
-#include "ltdos/libs/init.h"
+#include "sinxos/libs/cache.h"
+#include "sinxos/libs/init.h"
 #include <arch/board/board.h>
 
 #include "arm_internal.h"
@@ -161,7 +161,7 @@ void __start(void)
   __asm__ __volatile__ ("MSR CONTROL, %0\n" : : "r" (0) :);
   __asm__ __volatile__ ("ISB SY\n");
 
-  /* Make sure VECTAB is set to ltdos vector table
+  /* Make sure VECTAB is set to sinxos vector table
    * and not the one from the boot ROM and have consistency
    * with debugger that automatically set the VECTAB
    */
@@ -273,7 +273,7 @@ void __start(void)
   arm_earlyserialinit();
 #endif
 
-  /* Then start ltdos */
+  /* Then start sinxos */
 
   nx_start();
 

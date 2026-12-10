@@ -23,7 +23,7 @@
  * CGA/EGA/VGA ROM font data
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "xga_font_data.h"
 
 const uint8_t avpriv_cga_font[2048] = {

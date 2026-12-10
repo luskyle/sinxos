@@ -21,8 +21,8 @@
 #ifndef AVCODEC_AV1_PARSE_H
 #define AVCODEC_AV1_PARSE_H
 
-#include "ltdos/limits.h"
-#include "ltdos/stdint.h"
+#include "sinxos/limits.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/error.h"
 #include "libavutil/intmath.h"

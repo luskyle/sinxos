@@ -10,10 +10,10 @@
    inflate_fast() can be used with either inflate.c or infback.c.
  */
 
-#include "ltdos/zlib/zutil.h"
-#include "ltdos/zlib/inftrees.h"
-#include "ltdos/zlib/inflate.h"
-#include "ltdos/zlib/inffast.h"
+#include "sinxos/zlib/zutil.h"
+#include "sinxos/zlib/inftrees.h"
+#include "sinxos/zlib/inflate.h"
+#include "sinxos/zlib/inffast.h"
 
 /*
    strm provides memory allocation functions in zalloc and zfree, or

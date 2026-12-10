@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if defined(CONFIG_NET) && defined(CONFIG_NET_CAN)
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/netdev.h"
 
 #include "devif/devif.h"
 #include "can/can.h"

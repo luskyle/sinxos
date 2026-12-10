@@ -23,7 +23,7 @@
  * audio and video splitter
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/avstring.h"

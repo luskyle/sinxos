@@ -28,7 +28,7 @@
  *  http://wiki.multimedia.cx/index.php?title=Bink_Container
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/intreadwrite.h"

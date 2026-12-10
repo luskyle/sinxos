@@ -25,10 +25,10 @@
  *   Pub. by IEEE Computer Society Press, Los Alamitos, CA. ISBN 0-8186-8944-7.
  */
 
-#include "ltdos/jpeg/jinclude.h"
-#include "ltdos/jpeg/jdsample.h"
-#include "ltdos/jpeg/jsimd.h"
-#include "ltdos/jpeg/jpegapicomp.h"
+#include "sinxos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jdsample.h"
+#include "sinxos/jpeg/jsimd.h"
+#include "sinxos/jpeg/jpegapicomp.h"
 
 
 

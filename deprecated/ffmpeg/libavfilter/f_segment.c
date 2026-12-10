@@ -18,7 +18,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/avstring.h"
 #include "libavutil/log.h"

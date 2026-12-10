@@ -184,7 +184,7 @@ add_link_options(-nostdlib)
 add_link_options(-Wl,--entry=__start)
 
 if(CONFIG_DEBUG_LINK_MAP)
-  add_link_options(-Wl,--cref -Wl,-Map=ltdos.map)
+  add_link_options(-Wl,--cref -Wl,-Map=sinxos.map)
 endif()
 
 if(CONFIG_DEBUG_SYMBOLS)

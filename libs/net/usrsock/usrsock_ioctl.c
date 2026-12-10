@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if defined(CONFIG_NET) && defined(CONFIG_NET_USRSOCK)
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/sys/socket.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/usrsock.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/usrsock.h"
 #ifdef CONFIG_NETDEV_WIRELESS_IOCTL
-#include "ltdos/libs/wireless/wireless.h"
+#include "sinxos/libs/wireless/wireless.h"
 #endif
 #include "socket/socket.h"
 #include "usrsock/usrsock.h"

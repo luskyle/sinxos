@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/irq.h"
 #include <arch/board/board.h>
 
-#include "ltdos/arch/arm/arm_internal.h"
-#include "ltdos/arch/arm/include/a1x/a1x_config.h"
-#include "ltdos/arch/arm/include/a1x/hardware/a1x_uart.h"
-#include "ltdos/arch/arm/include/a1x/a1x_pio.h"
+#include "sinxos/arch/arm/arm_internal.h"
+#include "sinxos/arch/arm/include/a1x/a1x_config.h"
+#include "sinxos/arch/arm/include/a1x/hardware/a1x_uart.h"
+#include "sinxos/arch/arm/include/a1x/a1x_pio.h"
 
 /****************************************************************************
  * Pre-processor Definitions

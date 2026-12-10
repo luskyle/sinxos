@@ -28,20 +28,20 @@ The manual and changelog are in the header file "lodepng.h"
 Rename this file to lodepng.cpp to use it for C++, or to lodepng.c to use it for C.
 */
 
-#include "ltdos/gui/controls/image-decoder/png/lodepng.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/gui/controls/image-decoder/png/lodepng.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fcntl.h"
 
 #if defined CONFIG_USE_LODEPNG
 
-#include "ltdos/gui/core/draw/ltd-draw-buf.h"
+#include "sinxos/gui/core/draw/ltd-draw-buf.h"
 
 #ifdef LODEPNG_COMPILE_DISK
-    #include "ltdos/limits.h" /* LONG_MAX */
+    #include "sinxos/limits.h" /* LONG_MAX */
 #endif /* LODEPNG_COMPILE_DISK */
 
 #ifdef LODEPNG_COMPILE_ALLOCATORS
-    #include "ltdos/stdlib.h" /* allocations */
+    #include "sinxos/stdlib.h" /* allocations */
 #endif /* LODEPNG_COMPILE_ALLOCATORS */
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1310) /*Visual Studio: A few warning types are not desired here.*/

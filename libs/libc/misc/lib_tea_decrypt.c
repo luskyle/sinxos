@@ -29,8 +29,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdint.h"
-#include "ltdos/libs/crypto/tea.h"
+#include "sinxos/stdint.h"
+#include "sinxos/libs/crypto/tea.h"
 
 /****************************************************************************
  * Pre-processor Definitions

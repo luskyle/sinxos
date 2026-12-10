@@ -22,14 +22,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/mqueue.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/mqueue.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/assert.h"
-#include "ltdos/netinet/in.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/netinet/in.h"
+#include "sinxos/sys/param.h"
 
 #include "xtensa.h"
 #include "hardware/esp32s3_efuse.h"
@@ -343,13 +343,13 @@ static void esp_wifi_set_log_level(void)
  * Name: esp_wifi_to_errno
  *
  * Description:
- *   Transform from ESP Wi-Fi error code to ltdos error code
+ *   Transform from ESP Wi-Fi error code to sinxos error code
  *
  * Input Parameters:
  *   err - ESP Wi-Fi error code
  *
  * Returned Value:
- *   ltdos error code defined in errno.h
+ *   sinxos error code defined in errno.h
  *
  ****************************************************************************/
 

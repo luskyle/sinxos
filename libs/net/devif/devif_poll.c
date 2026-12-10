@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #ifdef CONFIG_NET
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/net.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/net.h"
 
 #include "devif/devif.h"
 #include "netdev/netdev.h"

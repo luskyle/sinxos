@@ -1,5 +1,5 @@
 #include "ltd-dummy-tick.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 static ltd_tick_state_t state;
 

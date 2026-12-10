@@ -22,8 +22,8 @@
    *
    */
 
-#include "ltdos/ft2/freetype/ftadvanc.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/ftadvanc.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
 
 #include "afglobal.h"
 #include "aflatin.h"

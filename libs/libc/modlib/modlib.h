@@ -27,8 +27,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/addrenv.h"
-#include "ltdos/libs/lib/modlib.h"
+#include "sinxos/libs/addrenv.h"
+#include "sinxos/libs/lib/modlib.h"
 
 /****************************************************************************
  * Public Function Prototypes

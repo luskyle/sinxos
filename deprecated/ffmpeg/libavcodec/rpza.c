@@ -34,7 +34,7 @@
  * pixels shall be stored in native CPU endianness.
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/internal.h"
 #include "avcodec.h"

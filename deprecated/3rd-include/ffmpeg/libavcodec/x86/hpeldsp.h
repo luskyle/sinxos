@@ -19,8 +19,8 @@
 #ifndef AVCODEC_X86_HPELDSP_H
 #define AVCODEC_X86_HPELDSP_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 void ff_avg_pixels8_x2_mmx(uint8_t *block, const uint8_t *pixels,
                            ptrdiff_t line_size, int h);

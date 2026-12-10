@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 
 #include "arm.h"
 #include "arm_internal.h"
@@ -116,7 +116,7 @@ void up_initial_state(struct tcb_s *tcb)
     }
 #endif
 
-  /* Set supervisor-mode and disable FIQs, regardless of how ltdos is
+  /* Set supervisor-mode and disable FIQs, regardless of how sinxos is
    * configured and of what kind of thread is being started.  That is
    * because all threads, even user-mode threads will start in kernel
    * trampoline at nxtask_start() or pthread_start().  The thread's

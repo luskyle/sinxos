@@ -28,7 +28,7 @@
  * GPU video surfaces, write the decoded frames to an output file.
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include <libavformat/avformat.h>
 #include <libavformat/avio.h>

@@ -27,7 +27,7 @@
 #ifndef AVUTIL_MIPS_ASMDEFS_H
 #define AVUTIL_MIPS_ASMDEFS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #if defined(_ABI64) && _MIPS_SIM == _ABI64
 # define mips_reg       int64_t

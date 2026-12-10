@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/pthread.h"
-#include "ltdos/errno.h"
-#include "ltdos/time.h"
-#include "ltdos/libs/clock.h"
+#include "sinxos/pthread.h"
+#include "sinxos/errno.h"
+#include "sinxos/time.h"
+#include "sinxos/libs/clock.h"
 
 /****************************************************************************
  * Public Functions

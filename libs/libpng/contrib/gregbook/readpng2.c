@@ -60,8 +60,8 @@
   ---------------------------------------------------------------------------*/
 
 
-#include "ltdos/stdlib.h"     /* for exit() prototype */
-#include "ltdos/arch/setjmp.h"
+#include "sinxos/stdlib.h"     /* for exit() prototype */
+#include "sinxos/arch/setjmp.h"
 
 #include <zlib.h>
 #include "png.h"        /* libpng header from the local directory */

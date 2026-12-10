@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/dsp.h"
-#include "ltdos/string.h"
+#include "sinxos/dsp.h"
+#include "sinxos/string.h"
 
 /* Based on video explanation of Dr. Shane Ross:
  * https://www.youtube.com/watch?v=HCd-leV8OkU

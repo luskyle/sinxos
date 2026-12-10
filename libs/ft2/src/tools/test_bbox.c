@@ -1,13 +1,13 @@
-#include "ltdos/ft2/freetype/freetype.h"
-#include "ltdos/ft2/freetype/ftbbox.h"
+#include "sinxos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/ftbbox.h"
 
 
-#include "ltdos/time.h"    /* for clock() */
+#include "sinxos/time.h"    /* for clock() */
 
 /* SunOS 4.1.* does not define CLOCKS_PER_SEC, so include <sys/param.h> */
 /* to get the HZ macro which is the equivalent.                         */
 #if defined(__sun__) && !defined(SVR4) && !defined(__SVR4)
-#include "ltdos/sys/param.h"
+#include "sinxos/sys/param.h"
 #define CLOCKS_PER_SEC HZ
 #endif
 

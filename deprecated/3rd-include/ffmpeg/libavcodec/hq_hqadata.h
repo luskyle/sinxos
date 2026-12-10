@@ -21,7 +21,7 @@
 #ifndef AVCODEC_HQ_HQADATA_H
 #define AVCODEC_HQ_HQADATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define NUM_HQ_AC_ENTRIES 746
 #define NUM_HQ_PROFILES   22

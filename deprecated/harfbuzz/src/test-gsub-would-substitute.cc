@@ -29,7 +29,7 @@
 #include "hb.h"
 #include "hb-ot.h"
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #ifdef HAVE_FREETYPE
 #include "hb-ft.h"

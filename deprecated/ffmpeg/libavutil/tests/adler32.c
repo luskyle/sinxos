@@ -20,7 +20,7 @@
 
 #include "libavutil/timer.h"
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/log.h"
 #include "libavutil/adler32.h"

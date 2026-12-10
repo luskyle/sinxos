@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/netinet/in.h"
-#include "ltdos/arpa/inet.h"
-#include "ltdos/sys/socket.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/string.h"
-#include "ltdos/unistd.h"
-#include "ltdos/errno.h"
+#include "sinxos/netinet/in.h"
+#include "sinxos/arpa/inet.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/string.h"
+#include "sinxos/unistd.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/net/net.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/net/net.h"
 
 /****************************************************************************
  * Public Functions

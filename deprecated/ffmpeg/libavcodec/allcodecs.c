@@ -24,8 +24,8 @@
  * Provide registration of all codecs, parsers and bitstream filters for libavcodec.
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
 #include "config.h"
 #include "libavutil/thread.h"

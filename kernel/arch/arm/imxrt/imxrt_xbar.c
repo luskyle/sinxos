@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/errno.h"
 #include "chip.h"
 #include "arm_internal.h"
 #include "imxrt_xbar.h"

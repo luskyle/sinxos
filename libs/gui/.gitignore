@@ -45,7 +45,7 @@ install_*
 *.vcxproj
 *.vcxproj.*
 
-leetide_ext_gui.sln
+sinxos_ext_gui.sln
 
 x64
 

@@ -1,6 +1,6 @@
 <app target="watch" />
 
-<window name="window" width="800" height="600" title="LEETIDE UI">
+<window name="window" width="800" height="600" title="SINXOS UI">
     <image x="100" y="0" src="images/chicken.jpg" />
     <image x="100" y="0" src="images/logo.gif" />
     <image width="100" height="100" x="50" y="50" src="images/lighting.json" />

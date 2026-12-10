@@ -25,8 +25,8 @@
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 /* System dependent library loading routines                           */
 
-#include "ltdos/stdio.h"
-#include "ltdos/dlfcn.h"
+#include "sinxos/stdio.h"
+#include "sinxos/dlfcn.h"
 
 #include "SDL_loadso.h"
 

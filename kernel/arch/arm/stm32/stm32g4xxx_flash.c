@@ -21,7 +21,7 @@
  ****************************************************************************/
 
 /* Provides standard flash access functions, to be used by the flash mtd
- * driver.  The interface is defined in the include/ltdos/progmem.h
+ * driver.  The interface is defined in the include/sinxos/progmem.h
  *
  * Notes about this implementation:
  *  - HSI16 is automatically turned ON by MCU, if not enabled beforehand
@@ -52,17 +52,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/arch.h"
-#include <ltdos/progmem.h>
-#include "ltdos/libs/mutex.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/arch.h"
+#include <sinxos/progmem.h>
+#include "sinxos/libs/mutex.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/param.h"
 
 #include "stm32_rcc.h"
 #include "stm32_waste.h"

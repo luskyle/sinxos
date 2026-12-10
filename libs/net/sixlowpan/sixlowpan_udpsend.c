@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/socket.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/net/netdev.h"
-#include "ltdos/net/radiodev.h"
-#include "ltdos/net/netstats.h"
+#include "sinxos/net/netdev.h"
+#include "sinxos/net/radiodev.h"
+#include "sinxos/net/netstats.h"
 
 #include "netdev/netdev.h"
 #include "socket/socket.h"
@@ -125,7 +125,7 @@ static uint16_t sixlowpan_udp_chksum(FAR const struct ipv6udp_hdr_s *ipv6udp,
  *   returned when the socket was not actually connected.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   buf      Data to send
  *   buflen   Length of data to send
  *   flags    Send flags

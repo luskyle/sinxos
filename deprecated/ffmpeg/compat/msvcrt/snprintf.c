@@ -19,10 +19,10 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/limits.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/limits.h"
+#include "sinxos/string.h"
 
 #include "compat/va_copy.h"
 #include "libavutil/error.h"

@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/semaphore.h"
+#include "sinxos/libs/semaphore.h"
 
 /****************************************************************************
  * Public Functions

@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/libs/init.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/libs/init.h"
 #include "arm_internal.h"
 #include "nvic.h"
 #include "mpu.h"
@@ -190,7 +190,7 @@ void __start(void)
   at32_boardinitialize();
   showprogress('F');
 
-  /* Then start ltdos */
+  /* Then start sinxos */
 
   showprogress('\r');
   showprogress('\n');

@@ -33,7 +33,7 @@
  * what their name already implies.
  */
 
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 #include <stdatomic.h>
 #include "libavutil/thread.h"
 

@@ -23,7 +23,7 @@
 #ifndef AVFORMAT_QTPALETTE_H
 #define AVFORMAT_QTPALETTE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "avio.h"
 
 /**

@@ -61,30 +61,30 @@ endif()
 get_directory_property(TOOLCHAIN_DIR_FLAGS DIRECTORY ${CMAKE_SOURCE_DIR}
                                                      COMPILE_OPTIONS)
 
-set(LTDOS_EXTRA_FLAGS "")
+set(SINXOS_EXTRA_FLAGS "")
 foreach(FLAG ${TOOLCHAIN_DIR_FLAGS})
   if(NOT FLAG MATCHES "^\\$<.*>$")
-    list(APPEND LTDOS_EXTRA_FLAGS ${FLAG})
+    list(APPEND SINXOS_EXTRA_FLAGS ${FLAG})
   else()
     string(REGEX MATCH "\\$<\\$<COMPILE_LANGUAGE:C>:(.*)>" matched ${FLAG})
     if(matched)
-      list(APPEND LTDOS_EXTRA_FLAGS ${CMAKE_MATCH_1})
+      list(APPEND SINXOS_EXTRA_FLAGS ${CMAKE_MATCH_1})
     endif()
   endif()
 endforeach()
 
 separate_arguments(CMAKE_C_FLAG_ARGS NATIVE_COMMAND ${CMAKE_C_FLAGS})
 
-ltdos_find_toolchain_lib()
+sinxos_find_toolchain_lib()
 
 if(NOT CONFIG_LIBM)
-  ltdos_find_toolchain_lib(libm.a)
+  sinxos_find_toolchain_lib(libm.a)
 endif()
 
 if(CONFIG_LIBSUPCXX_TOOLCHAIN)
-  ltdos_find_toolchain_lib(libsupc++.a)
+  sinxos_find_toolchain_lib(libsupc++.a)
 endif()
 
 if(CONFIG_COVERAGE_TOOLCHAIN)
-  ltdos_find_toolchain_lib(libgcov.a)
+  sinxos_find_toolchain_lib(libgcov.a)
 endif()

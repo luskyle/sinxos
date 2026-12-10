@@ -7,8 +7,8 @@
 #include "SDL.h"
 #include "SDL_opengles.h"
 #include "common.h"
-#include "ltdos/math/math.h"
-#include "ltdos/time.h"
+#include "sinxos/math/math.h"
+#include "sinxos/time.h"
 
 #define ACCEL 0.0001f           /* acceleration due to gravity, units in pixels per millesecond squared */
 #define WIND_RESISTANCE 0.00005f        /* acceleration per unit velocity due to wind resistance */

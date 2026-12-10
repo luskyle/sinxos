@@ -22,10 +22,10 @@
 
 #ifdef SDL_TIMER_UNIX
 
-#include "ltdos/stdio.h"
-#include "ltdos/sys/time.h"
-#include "ltdos/unistd.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/unistd.h"
+#include "sinxos/errno.h"
 
 #include "SDL_timer.h"
 #include "SDL_hints.h"
@@ -47,7 +47,7 @@
    Based on work in https://github.com/ThomasHabets/monotonic_clock
  */
 #if defined(HAVE_NANOSLEEP) || defined(HAVE_CLOCK_GETTIME)
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 #endif
 #ifdef __APPLE__
 #include <mach/mach_time.h>

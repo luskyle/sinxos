@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/sched.h"
-#include <ltdos/page.h>
+#include "sinxos/sched.h"
+#include <sinxos/page.h>
 
 #include "arm_internal.h"
 

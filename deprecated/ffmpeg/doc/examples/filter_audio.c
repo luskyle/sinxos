@@ -36,10 +36,10 @@
  *              they have passed through the filter chain.
  */
 
-#include "ltdos/inttypes.h"
-#include "ltdos/math/math.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 #include <libavutil/channel_layout.h>
 #include <libavutil/md5.h>

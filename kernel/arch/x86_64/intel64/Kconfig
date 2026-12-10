@@ -48,7 +48,7 @@ choice
 	prompt "系统定时器来源"
 	default ARCH_INTEL64_TSC_DEADLINE
 	---help---
-		选择哪个硬件资源将驱动 ltdos
+		选择哪个硬件资源将驱动 sinxos
 		系统时间
 
 config ARCH_INTEL64_TSC_DEADLINE

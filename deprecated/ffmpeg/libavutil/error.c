@@ -18,8 +18,8 @@
 
 #undef _GNU_SOURCE
 #define _XOPEN_SOURCE 600 /* XSI-compliant version of strerror_r */
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 #include "config.h"
 #include "avstring.h"
 #include "error.h"

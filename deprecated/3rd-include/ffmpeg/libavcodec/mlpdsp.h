@@ -22,7 +22,7 @@
 #ifndef AVCODEC_MLPDSP_H
 #define AVCODEC_MLPDSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "mlp.h"
 
 void ff_mlp_rematrix_channel(int32_t *samples,

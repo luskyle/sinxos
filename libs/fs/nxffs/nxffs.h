@@ -27,17 +27,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/param.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
 
-#include "ltdos/libs/mtd/mtd.h"
-#include "ltdos/fs/nxffs.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/semaphore.h"
+#include "sinxos/libs/mtd/mtd.h"
+#include "sinxos/fs/nxffs.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/semaphore.h"
 
 /****************************************************************************
  * Pre-processor Definitions
@@ -1066,7 +1066,7 @@ int nxffs_pack(FAR struct nxffs_volume_s *volume);
  * Standard mountpoint operation methods
  *
  * Description:
- *   See include/ltdos/fs/fs.h
+ *   See include/sinxos/fs/fs.h
  *
  * - nxffs_open() and nxffs_close() are defined in nxffs_open.c
  * - nxffs_read() is defined in nxffs_read.c

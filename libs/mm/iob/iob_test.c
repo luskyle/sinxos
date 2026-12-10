@@ -29,12 +29,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
 
 #include "iob.h"
 

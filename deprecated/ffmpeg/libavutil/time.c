@@ -20,14 +20,14 @@
 
 #include "config.h"
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
-#include "ltdos/time.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/time.h"
 #if HAVE_GETTIMEOFDAY
-#include "ltdos/sys/time.h"
+#include "sinxos/sys/time.h"
 #endif
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 #if HAVE_WINDOWS_H
 #include <windows.h>

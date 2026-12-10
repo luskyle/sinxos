@@ -103,13 +103,13 @@
 #define RESNAME   "rpng2"       /* our X resource application name */
 #define RESCLASS  "Rpng"       /* our X resource class name */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/ctype.h"
-#include "ltdos/string.h"
-#include "ltdos/arch/setjmp.h"       /* for jmpbuf declaration in readpng2.h */
-#include "ltdos/time.h"
-#include "ltdos/math/math.h"         /* only for PvdM background code */
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/ctype.h"
+#include "sinxos/string.h"
+#include "sinxos/arch/setjmp.h"       /* for jmpbuf declaration in readpng2.h */
+#include "sinxos/time.h"
+#include "sinxos/math/math.h"         /* only for PvdM background code */
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/Xos.h>

@@ -24,8 +24,8 @@
  * currently implemented.
  */
 
-#include "ltdos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
-#include "ltdos/jpeg/jsamplecomp.h"
+#include "sinxos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
+#include "sinxos/jpeg/jsamplecomp.h"
 
 #ifdef QUANT_2PASS_SUPPORTED    /* otherwise can't quantize to supplied map */
 #if BITS_IN_JSAMPLE != 16 || defined(D_LOSSLESS_SUPPORTED)

@@ -27,14 +27,14 @@
 #include "SDL_keyboard.h"
 #include "SDL_wscons.h"
 #include "SDL_log.h"
-#include "ltdos/sys/time.h"
+#include "sinxos/sys/time.h"
 #include <dev/wscons/wsconsio.h>
 #include <dev/wscons/wsdisplay_usl_io.h>
-#include "ltdos/termios.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/unistd.h"
+#include "sinxos/termios.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/unistd.h"
 
 #include "../../events/SDL_events_c.h"
 

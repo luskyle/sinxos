@@ -32,7 +32,7 @@
 #ifndef AVUTIL_SFC64_H
 #define AVUTIL_SFC64_H
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 typedef struct FFSFC64 {
     uint64_t a,b,c,counter;

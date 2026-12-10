@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdbool.h"
-#include "ltdos/unistd.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/unistd.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/fs/fs.h"
+#include "sinxos/fs/fs.h"
 
 #include "../notify/notify.h"
 #include "../inode/inode.h"

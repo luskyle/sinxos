@@ -22,8 +22,8 @@
 #ifndef AVFILTER_VMAF_MOTION_H
 #define AVFILTER_VMAF_MOTION_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 #include "video.h"
 
 typedef struct VMAFMotionDSPContext {

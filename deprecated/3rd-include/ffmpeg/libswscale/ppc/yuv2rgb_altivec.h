@@ -24,7 +24,7 @@
 #ifndef SWSCALE_PPC_YUV2RGB_ALTIVEC_H
 #define SWSCALE_PPC_YUV2RGB_ALTIVEC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libswscale/swscale_internal.h"
 

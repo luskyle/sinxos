@@ -20,11 +20,11 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 #define CONFIG_HARDCODED_TABLES 0
 #include "dv_tablegen.h"
 #include "tableprint.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 WRITE_1D_FUNC_ARGV(dv_vlc_pair, 7,
                    "{0x%"PRIx32", %"PRIu32"}", data[i].vlc, data[i].size)

@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/libs/kmalloc.h"
 #include "kernel/mqueue/msg.h"
 
 /****************************************************************************

@@ -24,7 +24,7 @@
  * Tables taken directly from the E-AC-3 spec.
  */
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "eac3_data.h"
 #include "ac3defs.h"

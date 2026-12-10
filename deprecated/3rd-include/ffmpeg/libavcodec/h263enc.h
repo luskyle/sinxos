@@ -20,7 +20,7 @@
 #ifndef AVCODEC_H263ENC_H
 #define AVCODEC_H263ENC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "h263data.h"
 #include "mpegvideoenc.h"
 

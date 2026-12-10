@@ -5,7 +5,7 @@
  */
 
 #include "SDL.h"
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 #include "common.h"
 
 #define BRUSH_SIZE 32           /* width and height of the brush */

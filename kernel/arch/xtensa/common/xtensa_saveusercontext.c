@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/macro.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/macro.h"
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "arch/irq.h"
-#include "ltdos/arch/syscall.h"
+#include "sinxos/arch/syscall.h"
 
 /****************************************************************************
  * Public Functions

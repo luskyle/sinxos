@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/fs/fs.h"
 #include "../inode/inode.h"
 
 #ifdef CONFIG_MTD

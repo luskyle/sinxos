@@ -19,7 +19,7 @@
 #ifndef AVCODEC_MPEG4VIDEODSP_H
 #define AVCODEC_MPEG4VIDEODSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 void ff_gmc_c(uint8_t *dst, const uint8_t *src, int stride, int h, int ox, int oy,
               int dxx, int dxy, int dyx, int dyy, int shift, int r,

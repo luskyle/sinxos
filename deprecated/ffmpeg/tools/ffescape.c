@@ -19,13 +19,13 @@
  */
 
 #include "config.h"
-#include "ltdos/errno.h"
-#include "ltdos/limits.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/limits.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"             /* getopt */
+#include "sinxos/unistd.h"             /* getopt */
 #endif
 
 #include "libavutil/log.h"

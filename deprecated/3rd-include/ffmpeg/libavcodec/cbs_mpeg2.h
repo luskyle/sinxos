@@ -19,8 +19,8 @@
 #ifndef AVCODEC_CBS_MPEG2_H
 #define AVCODEC_CBS_MPEG2_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/buffer.h"
 

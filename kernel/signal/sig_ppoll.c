@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/poll.h"
+#include "sinxos/poll.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/signal/signal.h"

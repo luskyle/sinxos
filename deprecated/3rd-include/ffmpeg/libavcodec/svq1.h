@@ -35,7 +35,7 @@
 #ifndef AVCODEC_SVQ1_H
 #define AVCODEC_SVQ1_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes_internal.h"
 

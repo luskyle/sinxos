@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: BSD-3-Clause
  * SPDX-FileCopyrightText: 2014 Gregory Nutt. All rights reserved.
- * SPDX-FileContributor: Ported to ltdos by Max Neklyudov
+ * SPDX-FileContributor: Ported to sinxos by Max Neklyudov
  * SPDX-FileContributor: Guy Harris
  * SPDX-FileContributor: Bradley White
  * SPDX-FileContributor: Arthur David Olson
@@ -18,7 +18,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -41,25 +41,25 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/limits.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/limits.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/sys/param.h"
+#include "sinxos/sys/param.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/init.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/init.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/mutex.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * Pre-processor Definitions

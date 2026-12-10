@@ -27,7 +27,7 @@
  * @author Marco Gerards <marco@gnu.org>
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/intreadwrite.h"
 #include "libavutil/mem.h"

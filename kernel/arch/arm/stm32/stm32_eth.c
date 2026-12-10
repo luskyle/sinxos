@@ -24,33 +24,33 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if defined(CONFIG_NET) && defined(CONFIG_STM32_ETHMAC)
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/time.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/time.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arpa/inet.h"
+#include "sinxos/arpa/inet.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/wdog.h"
-#include "ltdos/libs/wqueue.h"
-#include <ltdos/net/phy.h>
-#include "ltdos/libs/net/mii.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/libs/wqueue.h"
+#include <sinxos/net/phy.h>
+#include "sinxos/libs/net/mii.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/netdev.h"
 
 #if defined(CONFIG_NET_PKT)
-#include "ltdos/libs/net/pkt.h"
+#include "sinxos/libs/net/pkt.h"
 #endif
 
 #include "arm_internal.h"
@@ -100,11 +100,11 @@
 #define ETHWORK LPWORK
 
 #if !defined(CONFIG_STM32_SYSCFG) && !defined(CONFIG_STM32_CONNECTIVITYLINE)
-#  error "CONFIG_STM32_SYSCFG must be defined in the ltdos configuration"
+#  error "CONFIG_STM32_SYSCFG must be defined in the sinxos configuration"
 #endif
 
 #ifndef CONFIG_STM32_PHYADDR
-#  error "CONFIG_STM32_PHYADDR must be defined in the ltdos configuration"
+#  error "CONFIG_STM32_PHYADDR must be defined in the sinxos configuration"
 #endif
 
 #if !defined(CONFIG_STM32_MII) && !defined(CONFIG_STM32_RMII)
@@ -147,36 +147,36 @@
 
 #ifdef CONFIG_STM32_AUTONEG
 #  ifndef CONFIG_STM32_PHYSR
-#    error "CONFIG_STM32_PHYSR must be defined in the ltdos configuration"
+#    error "CONFIG_STM32_PHYSR must be defined in the sinxos configuration"
 #  endif
 #  ifdef CONFIG_STM32_PHYSR_ALTCONFIG
 #    ifndef CONFIG_STM32_PHYSR_ALTMODE
-#      error "CONFIG_STM32_PHYSR_ALTMODE must be defined in the ltdos configuration"
+#      error "CONFIG_STM32_PHYSR_ALTMODE must be defined in the sinxos configuration"
 #    endif
 #    ifndef CONFIG_STM32_PHYSR_10HD
-#      error "CONFIG_STM32_PHYSR_10HD must be defined in the ltdos configuration"
+#      error "CONFIG_STM32_PHYSR_10HD must be defined in the sinxos configuration"
 #    endif
 #    ifndef CONFIG_STM32_PHYSR_100HD
-#      error "CONFIG_STM32_PHYSR_100HD must be defined in the ltdos configuration"
+#      error "CONFIG_STM32_PHYSR_100HD must be defined in the sinxos configuration"
 #    endif
 #    ifndef CONFIG_STM32_PHYSR_10FD
-#      error "CONFIG_STM32_PHYSR_10FD must be defined in the ltdos configuration"
+#      error "CONFIG_STM32_PHYSR_10FD must be defined in the sinxos configuration"
 #    endif
 #    ifndef CONFIG_STM32_PHYSR_100FD
-#      error "CONFIG_STM32_PHYSR_100FD must be defined in the ltdos configuration"
+#      error "CONFIG_STM32_PHYSR_100FD must be defined in the sinxos configuration"
 #    endif
 #  else
 #    ifndef CONFIG_STM32_PHYSR_SPEED
-#      error "CONFIG_STM32_PHYSR_SPEED must be defined in the ltdos configuration"
+#      error "CONFIG_STM32_PHYSR_SPEED must be defined in the sinxos configuration"
 #    endif
 #    ifndef CONFIG_STM32_PHYSR_100MBPS
-#      error "CONFIG_STM32_PHYSR_100MBPS must be defined in the ltdos configuration"
+#      error "CONFIG_STM32_PHYSR_100MBPS must be defined in the sinxos configuration"
 #    endif
 #    ifndef CONFIG_STM32_PHYSR_MODE
-#      error "CONFIG_STM32_PHYSR_MODE must be defined in the ltdos configuration"
+#      error "CONFIG_STM32_PHYSR_MODE must be defined in the sinxos configuration"
 #    endif
 #    ifndef CONFIG_STM32_PHYSR_FULLDUPLEX
-#      error "CONFIG_STM32_PHYSR_FULLDUPLEX must be defined in the ltdos configuration"
+#      error "CONFIG_STM32_PHYSR_FULLDUPLEX must be defined in the sinxos configuration"
 #    endif
 #  endif
 #endif
@@ -609,7 +609,7 @@ struct stm32_ethmac_s
   struct work_s        irqwork;     /* For deferring interrupt work to the work queue */
   struct work_s        pollwork;    /* For deferring poll work to the work queue */
 
-  /* This holds the information visible to the ltdos network */
+  /* This holds the information visible to the sinxos network */
 
   struct net_driver_s  dev;         /* Interface understood by the network */
 
@@ -707,7 +707,7 @@ static int  stm32_interrupt(int irq, void *context, void *arg);
 static void stm32_txtimeout_work(void *arg);
 static void stm32_txtimeout_expiry(wdparm_t arg);
 
-/* ltdos callback functions */
+/* sinxos callback functions */
 
 static int  stm32_ifup(struct net_driver_s *dev);
 static int  stm32_ifdown(struct net_driver_s *dev);
@@ -1241,7 +1241,7 @@ static int stm32_transmit(struct stm32_ethmac_s *priv)
  *   3. During normal TX polling
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   OK on success; a negated errno on failure
@@ -2223,11 +2223,11 @@ static void stm32_txtimeout_expiry(wdparm_t arg)
  * Function: stm32_ifup
  *
  * Description:
- *   ltdos Callback: Bring up the Ethernet interface when an IP address is
+ *   sinxos Callback: Bring up the Ethernet interface when an IP address is
  *   provided
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   Zero is returned on success; a negated errno value is returned on any
@@ -2295,10 +2295,10 @@ static int stm32_ifup(struct net_driver_s *dev)
  * Function: stm32_ifdown
  *
  * Description:
- *   ltdos Callback: Stop the interface.
+ *   sinxos Callback: Stop the interface.
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   Returns zero on success; a negated errno value is returned on any
@@ -2364,7 +2364,7 @@ static int stm32_ifdown(struct net_driver_s *dev)
  *   Perform an out-of-cycle poll on the worker thread.
  *
  * Input Parameters:
- *   arg  - Reference to the ltdos driver state structure (cast to void*)
+ *   arg  - Reference to the sinxos driver state structure (cast to void*)
  *
  * Returned Value:
  *   None
@@ -2402,7 +2402,7 @@ static void stm32_txavail_work(void *arg)
  *   latency.
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -2481,11 +2481,11 @@ static uint32_t stm32_calcethcrc(const uint8_t *data, size_t length)
  * Function: stm32_addmac
  *
  * Description:
- *   ltdos Callback: Add the specified MAC address to the hardware multicast
+ *   sinxos Callback: Add the specified MAC address to the hardware multicast
  *   address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be added
  *
  * Returned Value:
@@ -2538,11 +2538,11 @@ static int stm32_addmac(struct net_driver_s *dev, const uint8_t *mac)
  * Function: stm32_rmmac
  *
  * Description:
- *   ltdos Callback: Remove the specified MAC address from the hardware
+ *   sinxos Callback: Remove the specified MAC address from the hardware
  *   multicast address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be removed
  *
  * Returned Value:

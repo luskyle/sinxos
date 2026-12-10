@@ -26,8 +26,8 @@
 #ifndef AVCODEC_PUT_BITS_H
 #define AVCODEC_PUT_BITS_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 
 #include "config.h"
 #include "libavutil/intreadwrite.h"

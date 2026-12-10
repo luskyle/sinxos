@@ -28,9 +28,9 @@
 #define _CRT_SECURE_NO_DEPRECATE
 #endif
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #ifdef _WIN32
 #define strcasecmp  stricmp
@@ -45,15 +45,15 @@
  * You may also wish to include "jerror.h".
  */
 
-#include "ltdos/jpeg/jpeglib.h"
-#include "ltdos/jpeg/jerror.h"
+#include "sinxos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/jerror.h"
 
 /*
  * <setjmp.h> is used for the optional error recovery mechanism shown in
  * the second part of the example.
  */
 
-#include "ltdos/arch/setjmp.h"
+#include "sinxos/arch/setjmp.h"
 
 
 

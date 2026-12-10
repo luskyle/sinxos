@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * SPDX-FileCopyrightText: 2012 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: HWPORT.COM. All rights reserved.
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  * SPDX-FileContributor: JAEHYUK CHO <mailto:minzkn@minzkn.com>
  *
  * Redistribution and use in source and binary forms, with or without
@@ -17,7 +17,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -40,18 +40,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/socket.h"
+#include "sinxos/sys/socket.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arpa/inet.h"
-#include "ltdos/netinet/in.h"
+#include "sinxos/arpa/inet.h"
+#include "sinxos/netinet/in.h"
 
 /****************************************************************************
  * Pre-processor Definitions

@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/time.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/lib/xorshift128.h"
-#include "ltdos/libs/power/pm.h"
-#include "ltdos/libs/timers/oneshot.h"
+#include "sinxos-conf.h"
+#include "sinxos/time.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/lib/xorshift128.h"
+#include "sinxos/libs/power/pm.h"
+#include "sinxos/libs/timers/oneshot.h"
 #include "kernel/clock/clock.h"
 
 #ifdef CONFIG_CPULOAD_ONESHOT
@@ -268,12 +268,12 @@ static void nxsched_oneshot_pmnotify(FAR struct pm_callback_s *cb,
  *
  * Description:
  *   Configure to use a oneshot timer as described in
- *   include/ltdos/timers/oneshot.h to provide external clocking to assess
+ *   include/sinxos/timers/oneshot.h to provide external clocking to assess
  *   the CPU load.
  *
  * Input Parameters:
  *   lower - An instance of the oneshot timer interface as defined in
- *           include/ltdos/timers/oneshot.h
+ *           include/sinxos/timers/oneshot.h
  *
  * Returned Value:
  *   None

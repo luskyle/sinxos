@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/assert.h"
-#include "ltdos/libs/init.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/assert.h"
+#include "sinxos/libs/init.h"
 #include "kernel/sched/sched.h"
 
 /****************************************************************************

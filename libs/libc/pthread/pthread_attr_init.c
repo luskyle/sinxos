@@ -24,20 +24,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/pthread.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/pthread.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/pthread.h"
+#include "sinxos/libs/pthread.h"
 
 /****************************************************************************
  * Public Data
  ****************************************************************************/
 
-/* Default pthread attributes (see include/ltdos/pthread.h).  When configured
+/* Default pthread attributes (see include/sinxos/pthread.h).  When configured
  * to build separate kernel- and user-address spaces, this global is
  * duplicated in each address spaced.  This copy can only be shared within
  * the user address space.

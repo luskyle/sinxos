@@ -21,7 +21,7 @@
 #ifndef AVUTIL_ARM_TIMER_H
 #define AVUTIL_ARM_TIMER_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "config.h"
 
 #if defined(__APPLE__)

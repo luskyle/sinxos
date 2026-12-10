@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
+#include "sinxos/inttypes.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos-conf.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/mqueue.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/mqueue.h"
 
 #include <arch/board/cxd56_clock.h>
 #include <arch/board/board.h>

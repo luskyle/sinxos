@@ -14,8 +14,8 @@
 #ifndef WEBP_WEBP_MUX_TYPES_H_
 #define WEBP_WEBP_MUX_TYPES_H_
 
-#include "ltdos/stdlib.h"  // free()
-#include "ltdos/string.h"  // memset()
+#include "sinxos/stdlib.h"  // free()
+#include "sinxos/string.h"  // memset()
 #include "./types.h"
 
 #ifdef __cplusplus

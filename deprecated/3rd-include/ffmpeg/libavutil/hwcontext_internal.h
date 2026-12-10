@@ -19,7 +19,7 @@
 #ifndef AVUTIL_HWCONTEXT_INTERNAL_H
 #define AVUTIL_HWCONTEXT_INTERNAL_H
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "buffer.h"
 #include "hwcontext.h"

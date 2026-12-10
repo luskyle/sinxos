@@ -32,14 +32,14 @@
 
 #ifdef SDL_AUDIO_DRIVER_QSA
 
-#include "ltdos/errno.h"
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/signal.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/time.h"
-#include "ltdos/sched.h"
-#include "ltdos/sys/select.h"
+#include "sinxos/errno.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/signal.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/sched.h"
+#include "sinxos/sys/select.h"
 #include <sys/neutrino.h>
 #include <sys/asoundlib.h>
 

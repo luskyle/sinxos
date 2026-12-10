@@ -15,9 +15,9 @@
    pump the event loop and catch keystrokes.
 */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>

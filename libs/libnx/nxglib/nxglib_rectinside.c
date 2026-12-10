@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdbool.h"
+#include "sinxos/stdbool.h"
 
-#include "ltdos/libs/nx/nxglib.h"
+#include "sinxos/libs/nx/nxglib.h"
 
 /****************************************************************************
  * Public Functions

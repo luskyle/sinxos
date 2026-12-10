@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/grp.h"
+#include "sinxos/string.h"
+#include "sinxos/grp.h"
 
 #include "lib_grp.h"
 

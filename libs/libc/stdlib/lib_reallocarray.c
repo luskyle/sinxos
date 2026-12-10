@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdlib.h"
-#include "ltdos/unistd.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * Pre-processor definitions

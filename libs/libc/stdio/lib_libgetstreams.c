@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/assert.h"
+#include "sinxos-conf.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/tls.h"
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos/libs/tls.h"
+#include "sinxos/libs/lib/lib.h"
 
 #ifdef CONFIG_FILE_STREAM
 

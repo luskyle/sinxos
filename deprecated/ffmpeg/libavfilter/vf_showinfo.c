@@ -22,8 +22,8 @@
  * filter for showing textual video frame information
  */
 
-#include "ltdos/ctype.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/ctype.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/bswap.h"
 #include "libavutil/adler32.h"

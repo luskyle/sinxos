@@ -22,12 +22,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdlib.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/libs/kmalloc.h"
-#include <ltdos/himem/himem.h>
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/libs/kmalloc.h"
+#include <sinxos/himem/himem.h>
+#include "sinxos/libs/spinlock.h"
 
 #include "xtensa.h"
 #include "esp32s3_spiram.h"

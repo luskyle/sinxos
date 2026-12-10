@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/string.h"
-#include "ltdos/signal.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/string.h"
+#include "sinxos/signal.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/signal.h"
+#include "sinxos/libs/signal.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/signal/signal.h"
@@ -97,7 +97,7 @@ static void nxsig_notification_worker(FAR void *arg)
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *
  ****************************************************************************/

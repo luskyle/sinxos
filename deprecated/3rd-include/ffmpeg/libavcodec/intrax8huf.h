@@ -19,7 +19,7 @@
 #ifndef AVCODEC_INTRAX8HUF_H
 #define AVCODEC_INTRAX8HUF_H
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 static const uint8_t x8_orient_lowquant_table[4][12][2] = {
     { /* Orient lowquant table 0 */

@@ -21,7 +21,7 @@
 
 #include "../SDL_sysurl.h"
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 #include <psp2/apputil.h>
 
 int SDL_SYS_OpenURL(const char *url)

@@ -30,7 +30,7 @@
 #ifndef AVCODEC_GOLOMB_H
 #define AVCODEC_GOLOMB_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "get_bits.h"
 

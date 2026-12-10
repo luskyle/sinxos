@@ -23,7 +23,7 @@
 #ifndef SDL_sndioaudio_h_
 #define SDL_sndioaudio_h_
 
-#include "ltdos/poll.h"
+#include "sinxos/poll.h"
 #include <sndio.h>
 
 #include "../SDL_sysaudio.h"

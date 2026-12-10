@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "arm_internal.h"
 #include "arm_cpu_psci.h"
@@ -35,15 +35,15 @@
 #include "gic.h"
 
 #ifdef CONFIG_DEVICE_TREE
-#  include <ltdos/fdt.h>
+#  include <sinxos/fdt.h>
 #endif
 
 #ifdef CONFIG_SCHED_INSTRUMENTATION
 #  include <sched/sched.h>
-#  include <ltdos/sched_note.h>
+#  include <sinxos/sched_note.h>
 #endif
 
-#include <ltdos/syslog/syslog_rpmsg.h>
+#include <sinxos/syslog/syslog_rpmsg.h>
 
 /****************************************************************************
  * Private Data

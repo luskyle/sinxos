@@ -23,7 +23,7 @@ index 16962c570..fdbe2c8b4 100644
  #include "fdlibm.h"
 -#include <reent.h>
 -#include <errno.h>
-+#include "ltdos/errno.h"
++#include "sinxos/errno.h"
  
  #ifndef _DOUBLE_IS_32BITS
 diff --git a/newlib/newlib/newlib/libm/math/w_lgamma.c newlib/newlib/newlib/libm/math/w_lgamma.c
@@ -36,7 +36,7 @@ index c075a4fc1..054291162 100644
  #include "fdlibm.h"
 -#include <reent.h>
 -#include <errno.h>
-+#include "ltdos/errno.h"
++#include "sinxos/errno.h"
  
  #ifdef _REENT_THREAD_LOCAL
 diff --git a/newlib/newlib/newlib/libm/math/wf_gamma.c newlib/newlib/newlib/libm/math/wf_gamma.c
@@ -49,7 +49,7 @@ index 29f88a50b..0a4c31cd7 100644
  #include "fdlibm.h"
 -#include <reent.h>
 -#include <errno.h>
-+#include "ltdos/errno.h"
++#include "sinxos/errno.h"
  
  #ifdef __STDC__
 diff --git a/newlib/newlib/newlib/libm/math/wf_lgamma.c newlib/newlib/newlib/libm/math/wf_lgamma.c
@@ -62,7 +62,7 @@ index b232ecfe4..f64aa6347 100644
  #include "fdlibm.h"
 -#include <reent.h>
 -#include <errno.h>
-+#include "ltdos/errno.h"
++#include "sinxos/errno.h"
  
  #ifdef __STDC__
 -- 

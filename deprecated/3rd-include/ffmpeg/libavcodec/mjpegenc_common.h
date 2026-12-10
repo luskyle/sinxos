@@ -21,7 +21,7 @@
 #ifndef AVCODEC_MJPEGENC_COMMON_H
 #define AVCODEC_MJPEGENC_COMMON_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "avcodec.h"
 #include "put_bits.h"

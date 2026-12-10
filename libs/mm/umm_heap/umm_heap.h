@@ -27,10 +27,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/addrenv.h"
-#include "ltdos/mm/mm.h"
+#include "sinxos/libs/addrenv.h"
+#include "sinxos/mm/mm.h"
 
 /****************************************************************************
  * Pre-processor Definitions

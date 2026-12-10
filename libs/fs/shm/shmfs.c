@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/mm/map.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/pgalloc.h"
-#include "ltdos/sched.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/mm/map.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/pgalloc.h"
+#include "sinxos/sched.h"
 
 #include "shmfs.h"
 #include "../inode/inode.h"

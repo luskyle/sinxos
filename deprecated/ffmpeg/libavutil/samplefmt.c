@@ -21,9 +21,9 @@
 #include "mem.h"
 #include "samplefmt.h"
 
-#include "ltdos/limits.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/limits.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 typedef struct SampleFmtInfo {
     char name[8];

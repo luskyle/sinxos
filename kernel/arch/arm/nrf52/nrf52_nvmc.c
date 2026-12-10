@@ -40,8 +40,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdbool.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdbool.h"
 
 #include "arm_internal.h"
 #include "barriers.h"

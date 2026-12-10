@@ -22,7 +22,7 @@
 #ifndef AVCODEC_RA288_H
 #define AVCODEC_RA288_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/macros.h"
 #include "libavutil/mem_internal.h"
 

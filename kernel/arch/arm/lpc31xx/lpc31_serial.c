@@ -24,20 +24,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/unistd.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/serial/serial.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/serial/serial.h"
 
 #include "arm_internal.h"
 #include "lpc31_cgudrvr.h"
@@ -382,7 +382,7 @@ static int up_setup(struct uart_dev_s *dev)
             UART_FCR_RXFIFORST | UART_FCR_FIFOENABLE),
            LPC31_UART_FCR);
 
-  /* The ltdos serial driver waits for the first THRE interrupt before
+  /* The sinxos serial driver waits for the first THRE interrupt before
    * sending serial data... However, it appears that the lpc313x hardware
    * does not generate that interrupt until a transition from not-empty
    * to empty.  So, the current kludge here is to send one NULL at

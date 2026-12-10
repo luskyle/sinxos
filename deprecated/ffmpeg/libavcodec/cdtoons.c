@@ -25,7 +25,7 @@
  * @author Alyssa Milburn <amilburn@zall.org>
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/internal.h"

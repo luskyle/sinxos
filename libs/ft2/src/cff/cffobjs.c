@@ -17,29 +17,29 @@
 
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftcalc.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/fterrors.h"
-#include "ltdos/ft2/freetype/ttnameid.h"
-#include "ltdos/ft2/freetype/tttags.h"
-#include "ltdos/ft2/freetype/internal/sfnt.h"
-#include "ltdos/ft2/freetype/ftdriver.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftcalc.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/fterrors.h"
+#include "sinxos/ft2/freetype/ttnameid.h"
+#include "sinxos/ft2/freetype/tttags.h"
+#include "sinxos/ft2/freetype/internal/sfnt.h"
+#include "sinxos/ft2/freetype/ftdriver.h"
 
 #ifdef TT_CONFIG_OPTION_GX_VAR_SUPPORT
-#include "ltdos/ft2/freetype/ftmm.h"
-#include "ltdos/ft2/freetype/internal/services/svmm.h"
-#include "ltdos/ft2/freetype/internal/services/svmetric.h"
+#include "sinxos/ft2/freetype/ftmm.h"
+#include "sinxos/ft2/freetype/internal/services/svmm.h"
+#include "sinxos/ft2/freetype/internal/services/svmetric.h"
 #endif
 
-#include "ltdos/ft2/freetype/internal/cffotypes.h"
+#include "sinxos/ft2/freetype/internal/cffotypes.h"
 #include "cffobjs.h"
 #include "cffload.h"
 #include "cffcmap.h"
 #include "cfferrs.h"
 
-#include "ltdos/ft2/freetype/internal/psaux.h"
-#include "ltdos/ft2/freetype/internal/services/svcfftl.h"
+#include "sinxos/ft2/freetype/internal/psaux.h"
+#include "sinxos/ft2/freetype/internal/services/svcfftl.h"
 
 
   /**************************************************************************

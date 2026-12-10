@@ -22,7 +22,7 @@
 #ifndef AVCODEC_MPEGAUDIOTABS_H
 #define AVCODEC_MPEGAUDIOTABS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 const uint16_t ff_mpa_bitrate_tab[2][3][15] = {
     { { 0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448 },

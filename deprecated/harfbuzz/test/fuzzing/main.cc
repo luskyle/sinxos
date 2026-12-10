@@ -1,6 +1,6 @@
 #include "hb-fuzzer.hh"
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 int main (int argc, char **argv)
 {

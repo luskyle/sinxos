@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 
 #include "tcp/tcp.h"
 

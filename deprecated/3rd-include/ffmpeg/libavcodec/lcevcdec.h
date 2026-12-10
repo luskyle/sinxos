@@ -21,7 +21,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #if CONFIG_LIBLCEVC_DEC
 #include <LCEVC/lcevc_dec.h>
 #else

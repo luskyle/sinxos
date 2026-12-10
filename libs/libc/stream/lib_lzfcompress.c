@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/libs/streams.h"
+#include "sinxos/unistd.h"
+#include "sinxos/libs/streams.h"
 
 /****************************************************************************
  * Private Functions

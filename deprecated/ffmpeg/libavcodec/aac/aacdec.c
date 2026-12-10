@@ -35,8 +35,8 @@
 
 #include "config_components.h"
 
-#include "ltdos/limits.h"
-#include "ltdos/stddef.h"
+#include "sinxos/limits.h"
+#include "sinxos/stddef.h"
 
 #include "aacdec.h"
 #include "aacdec_tab.h"

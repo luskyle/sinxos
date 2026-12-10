@@ -21,8 +21,8 @@
 #ifndef AVCODEC_VP3DATA_H
 #define AVCODEC_VP3DATA_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
 
 /* these coefficients dequantize intraframe Y plane coefficients
  * (note: almost the same as JPEG) */

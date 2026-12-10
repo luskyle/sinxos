@@ -27,7 +27,7 @@
  * @author Alex Beregszaszi
  */
 
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/crc.h"

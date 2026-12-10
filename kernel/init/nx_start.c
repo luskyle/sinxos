@@ -24,29 +24,29 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/board.h"
-#include "ltdos/compiler.h"
-#include "ltdos/sched.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/pgalloc.h"
-#include "ltdos/sched_note.h"
-#include "ltdos/libs/trace.h"
-#include "ltdos/libs/binfmt/binfmt.h"
-#include "ltdos/libs/drivers/drivers.h"
-#include "ltdos/libs/init.h"
-#include "ltdos/libs/lib/math32.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/board.h"
+#include "sinxos/compiler.h"
+#include "sinxos/sched.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/pgalloc.h"
+#include "sinxos/sched_note.h"
+#include "sinxos/libs/trace.h"
+#include "sinxos/libs/binfmt/binfmt.h"
+#include "sinxos/libs/drivers/drivers.h"
+#include "sinxos/libs/init.h"
+#include "sinxos/libs/lib/math32.h"
 
 #include "kernel/task/task.h"
 #include "kernel/sched/sched.h"
@@ -506,7 +506,7 @@ static void idle_group_initialize(void)
  * Description:
  *   This function is called to initialize the operating system and to spawn
  *   the user initialization thread of execution.  This is the initial entry
- *   point into ltdos.
+ *   point into sinxos.
  *
  * Input Parameters:
  *   None

@@ -24,57 +24,57 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/socket.h"
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/sys/ioctl.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/ip.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/ip.h"
 
-#include "ltdos/net/if.h"
-#include "ltdos/net/route.h"
-#include "ltdos/net/ethernet.h"
-#include "ltdos/netinet/in.h"
+#include "sinxos/net/if.h"
+#include "sinxos/net/route.h"
+#include "sinxos/net/ethernet.h"
+#include "sinxos/netinet/in.h"
 
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/radiodev.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/radiodev.h"
 
 #ifdef CONFIG_NET_6LOWPAN
-#include "ltdos/libs/net/sixlowpan.h"
+#include "sinxos/libs/net/sixlowpan.h"
 #endif
 
-#include "ltdos/sys/sockio.h"
-#include "ltdos/libs/net/igmp.h"
+#include "sinxos/sys/sockio.h"
+#include "sinxos/libs/net/igmp.h"
 
 #ifdef CONFIG_NETDEV_WIRELESS_IOCTL
-#include "ltdos/libs/wireless/wireless.h"
+#include "sinxos/libs/wireless/wireless.h"
 #endif
 
 #ifdef CONFIG_WIRELESS_BLUETOOTH
-#include "ltdos/libs/wireless/bluetooth/bt_ioctl.h"
+#include "sinxos/libs/wireless/bluetooth/bt_ioctl.h"
 #endif
 
 #ifdef CONFIG_WIRELESS_IEEE802154
-#include "ltdos/libs/wireless/ieee802154/ieee802154_mac.h"
+#include "sinxos/libs/wireless/ieee802154/ieee802154_mac.h"
 #endif
 
 #ifdef CONFIG_WIRELESS_PKTRADIO
-#include "ltdos/libs/wireless/pktradio.h"
+#include "sinxos/libs/wireless/pktradio.h"
 #endif
 
 #ifdef CONFIG_NET_CELLULAR
-#include "ltdos/libs/wireless/cellular/cellular.h"
+#include "sinxos/libs/wireless/cellular/cellular.h"
 #endif
 
 #ifdef CONFIG_NETDEV_MODEM_LTE_IOCTL
-#include "ltdos/libs/wireless/lte/lte_ioctl.h"
+#include "sinxos/libs/wireless/lte/lte_ioctl.h"
 #endif
 
 #include "arp/arp.h"
@@ -1784,7 +1784,7 @@ ssize_t net_ioctl_arglen(uint8_t domain, int cmd)
  *   Perform network device specific operations.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   cmd      The ioctl command
  *   arg      The argument of the ioctl cmd
  *

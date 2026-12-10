@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/unistd.h"
-#include "ltdos/pthread.h"
-#include "ltdos/sched.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/unistd.h"
+#include "sinxos/pthread.h"
+#include "sinxos/sched.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/wqueue.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/wqueue.h"
 
 #include "kernel/wqueue/wqueue.h"
 

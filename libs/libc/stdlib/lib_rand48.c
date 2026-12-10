@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdlib.h"
 
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos/libs/lib/lib.h"
 
 /****************************************************************************
  * Private Data

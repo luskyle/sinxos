@@ -10,7 +10,7 @@
  * generate check-codes for use when matching ICC profiles within libpng.
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include <zlib.h>
 
 static int

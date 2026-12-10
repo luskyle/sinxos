@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/assert.h"
-#include "ltdos/libs/clock.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/assert.h"
+#include "sinxos/libs/clock.h"
 #include "kernel/sched/sched.h"
 
 #if CONFIG_RR_INTERVAL > 0

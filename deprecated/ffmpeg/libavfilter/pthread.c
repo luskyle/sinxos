@@ -21,7 +21,7 @@
  * Libavfilter multithreading support
  */
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "libavutil/error.h"
 #include "libavutil/macros.h"

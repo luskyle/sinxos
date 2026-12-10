@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/mutex.h"
 
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 
 /****************************************************************************
  * Public Functions

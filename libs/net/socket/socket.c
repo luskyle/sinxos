@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/socket.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
 #include "usrsock/usrsock.h"
 #include "socket/socket.h"

@@ -32,11 +32,11 @@
 #define _CRT_SECURE_NO_DEPRECATE
 #endif
 
-#include "ltdos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
+#include "sinxos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
 #include "jversion.h"           /* for version message */
 #include "jconfigint.h"
 
-#include "ltdos/ctype.h"              /* to declare isprint() */
+#include "sinxos/ctype.h"              /* to declare isprint() */
 
 
 /* Create the add-on message string table. */
@@ -44,7 +44,7 @@
 #define JMESSAGE(code, string)  string,
 
 static const char * const cdjpeg_message_table[] = {
-#include "ltdos/jpeg/cderror.h"
+#include "sinxos/jpeg/cderror.h"
   NULL
 };
 

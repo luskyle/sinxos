@@ -16,7 +16,7 @@
 
 #include "pngpriv.h"
 #if defined(PNG_SIMPLIFIED_READ_SUPPORTED) && defined(PNG_STDIO_SUPPORTED)
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 #endif
 
 #ifdef PNG_READ_SUPPORTED

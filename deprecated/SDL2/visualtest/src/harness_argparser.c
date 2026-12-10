@@ -6,8 +6,8 @@
  */
 
 #include <SDL_test.h>
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include "SDL_visualtest_harness_argparser.h"
 #include "SDL_visualtest_rwhelper.h"

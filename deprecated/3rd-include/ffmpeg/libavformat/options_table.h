@@ -21,7 +21,7 @@
 #ifndef AVFORMAT_OPTIONS_TABLE_H
 #define AVFORMAT_OPTIONS_TABLE_H
 
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 
 #include "libavutil/opt.h"
 #include "avformat.h"

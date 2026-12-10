@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/radiodev.h"
-#include "ltdos/libs/net/bluetooth.h"
-#include "ltdos/libs/wireless/bluetooth/bt_hci.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/radiodev.h"
+#include "sinxos/libs/net/bluetooth.h"
+#include "sinxos/libs/wireless/bluetooth/bt_hci.h"
 
 #include "netdev/netdev.h"
 #include "bluetooth/bluetooth.h"

@@ -23,7 +23,7 @@
  *
  */
 
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 
 #include <hb.h>
 #include <hb-ft.h>

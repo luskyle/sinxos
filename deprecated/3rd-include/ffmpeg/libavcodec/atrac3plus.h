@@ -28,7 +28,7 @@
 #ifndef AVCODEC_ATRAC3PLUS_H
 #define AVCODEC_ATRAC3PLUS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/float_dsp.h"
 #include "libavutil/mem_internal.h"

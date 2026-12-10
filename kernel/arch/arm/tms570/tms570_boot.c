@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * SPDX-FileCopyrightText: 2015 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: 2012 Texas Instruments Incorporated
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -16,7 +16,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -39,11 +39,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
 #include <arch/board/board.h>
 
@@ -52,7 +52,7 @@
 #include "sctlr.h"
 #include "arm_internal.h"
 
-#include "ltdos/libs/init.h"
+#include "sinxos/libs/init.h"
 
 #include "hardware/tms570_sys.h"
 #include "hardware/tms570_esm.h"
@@ -402,7 +402,7 @@ void arm_boot(void)
 
   tms570_lowsetup();
 
-  /* Then start ltdos */
+  /* Then start sinxos */
 
   nx_start();
 }

@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/dspb16.h"
-#include "ltdos/string.h"
+#include "sinxos/dspb16.h"
+#include "sinxos/string.h"
 
 /****************************************************************************
  * Pre-processor Definitions

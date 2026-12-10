@@ -13,8 +13,8 @@
  */
 
 #define JPEG_INTERNALS
-#include "ltdos/jpeg/jinclude.h"
-#include "ltdos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jpeglib.h"
 
 
 /*

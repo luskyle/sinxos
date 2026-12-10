@@ -24,20 +24,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/wdog.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/netstats.h"
-#include "ltdos/libs/net/mld.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/netstats.h"
+#include "sinxos/libs/net/mld.h"
 
 #include "devif/devif.h"
 #include "netdev/netdev.h"

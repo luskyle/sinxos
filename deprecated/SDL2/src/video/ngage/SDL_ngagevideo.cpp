@@ -19,7 +19,7 @@
   3. This notice may not be removed or altered from any source distribution.
 */
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 #ifdef NULL
 #undef NULL
 #endif

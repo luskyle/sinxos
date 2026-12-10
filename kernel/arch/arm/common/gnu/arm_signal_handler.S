@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/syscall.h"
+#include "sinxos/arch/syscall.h"
 
 #if defined(CONFIG_BUILD_PROTECTED) && !defined(__KERNEL__)
 

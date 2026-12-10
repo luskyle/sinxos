@@ -27,13 +27,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/wqueue.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/wqueue.h"
 
 #if defined(CONFIG_LIBC_USRWORK) && !defined(__KERNEL__)
 

@@ -33,8 +33,8 @@
 #include "SDL_loadso.h"
 #include "SDL_events.h"
 #include <libudev.h>
-#include "ltdos/sys/time.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/sys/types.h"
 
 /**
  *  \brief Device type

@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "client.h"
 

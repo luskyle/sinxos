@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdint.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdint.h"
 
 #include "chip.h"
 #include "arm.h"
 #include "arm_internal.h"
 
-#include <ltdos/board.h>
+#include <sinxos/board.h>
 
 /****************************************************************************
  * Private Types

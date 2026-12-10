@@ -49,7 +49,7 @@
 
 /* #define WMMSG_DEBUG */
 #ifdef WMMSG_DEBUG
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include "wmmsg.h"
 #endif
 

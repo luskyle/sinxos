@@ -18,8 +18,8 @@
 
 #include "libavutil/encryption_info.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/mem.h"

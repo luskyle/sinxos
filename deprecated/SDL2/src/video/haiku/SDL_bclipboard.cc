@@ -24,7 +24,7 @@
 
 /* BWindow based clipboard implementation */
 
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #include <TypeConstants.h>
 
 #include "SDL_BWin.h"

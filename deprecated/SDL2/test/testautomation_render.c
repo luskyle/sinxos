@@ -3,7 +3,7 @@
  * Extended and extensively updated by aschiffler at ferzkopp dot net
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include "SDL.h"
 #include "SDL_test.h"

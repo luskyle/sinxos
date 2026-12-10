@@ -19,7 +19,7 @@
 #ifndef AVCODEC_PACKET_INTERNAL_H
 #define AVCODEC_PACKET_INTERNAL_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "packet.h"
 

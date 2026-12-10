@@ -6,7 +6,7 @@
 #include "SDL_test.h"
 
 #ifdef HAVE_STDINT_H
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #endif
 
 /* ================= Test Case Implementation ================== */

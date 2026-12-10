@@ -30,7 +30,7 @@
  * file to be played with ffplay.
  */
 
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>

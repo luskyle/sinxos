@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
 #include "arch/irq.h"
 #include <arch/chip/chip.h>
@@ -40,7 +40,7 @@
 #include "chip.h"
 #include "fvp_boot.h"
 
-#include <ltdos/serial/uart_pl011.h>
+#include <sinxos/serial/uart_pl011.h>
 
 /****************************************************************************
  * Private Data

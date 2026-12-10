@@ -25,7 +25,7 @@
  * @author Michael Niedermayer <michaelni@gmx.at>
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/avassert.h"
 #include "avcodec.h"
@@ -34,7 +34,7 @@
 #include "golomb.h"
 #include "mpegutils.h"
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
 static void pic_as_field(H264Ref *pic, const int parity)
 {

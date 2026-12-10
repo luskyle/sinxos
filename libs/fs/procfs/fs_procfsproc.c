@@ -24,48 +24,48 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/string.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/malloc.h"
-#include "ltdos/execinfo.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/string.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/malloc.h"
+#include "sinxos/execinfo.h"
 
 #ifdef CONFIG_SCHED_CRITMONITOR
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 #endif
 
-#include "ltdos/arch/arch.h"
-#include "ltdos-conf.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/tls.h"
-#include "ltdos/sched.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/environ.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fs/procfs.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/tls.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/environ.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fs/procfs.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/lib/lib.h"
 
 #include "../fs_heap.h"
 
 #if !defined(CONFIG_SCHED_CPULOAD_NONE) || defined(CONFIG_SCHED_CRITMONITOR)
-#include "ltdos/libs/clock.h"
+#include "sinxos/libs/clock.h"
 #endif
 
 #if !defined(CONFIG_DISABLE_MOUNTPOINT) && defined(CONFIG_FS_PROCFS)
@@ -640,7 +640,7 @@ static ssize_t proc_status(FAR struct proc_file_s *procfile,
       return totalsize;
     }
 
-  /* Show the signal mask. Note: sigset_t is uint32_t on ltdos. */
+  /* Show the signal mask. Note: sigset_t is uint32_t on sinxos. */
 
   linesize = procfs_snprintf(procfile->line, STATUS_LINELEN,
                              "%-12s" SIGSET_FMT "\n",

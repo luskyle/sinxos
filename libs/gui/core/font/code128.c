@@ -46,11 +46,11 @@
 
 #ifdef CONFIG_USE_BARCODE
 
-#include "ltdos/gui/core/font/code128.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
+#include "sinxos/gui/core/font/code128.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
 
 #define CODE128_MALLOC      malloc
 #define CODE128_REALLOC     realloc

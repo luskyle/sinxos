@@ -26,7 +26,7 @@
  * @see http://wiki.multimedia.cx/index.php?title=RL2
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/internal.h"
 #include "libavutil/intreadwrite.h"

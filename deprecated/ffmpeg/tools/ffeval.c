@@ -19,10 +19,10 @@
  */
 
 #include "config.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"             /* getopt */
+#include "sinxos/unistd.h"             /* getopt */
 #endif
 
 #include "libavutil/error.h"

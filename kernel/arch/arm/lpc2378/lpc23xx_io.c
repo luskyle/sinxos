@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: 2010 Rommel Marcelo. All rights reserved.
  * SPDX-FileCopyrightText: 2010 Gregory Nutt. All rights reserved.
  * SPDX-FileContributor: Rommel Marcelo
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -17,7 +17,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -41,7 +41,7 @@
  ****************************************************************************/
 
 #include "arm_internal.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 #include "lpc23xx_scb.h"
 #include "lpc23xx_pinsel.h"
 #include "lpc23xx_uart.h"

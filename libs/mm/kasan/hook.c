@@ -22,15 +22,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/mm/kasan.h"
-#include "ltdos/compiler.h"
-#include "ltdos/arch/irq.h"
+#include "sinxos/mm/kasan.h"
+#include "sinxos/compiler.h"
+#include "sinxos/arch/irq.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/execinfo.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/execinfo.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
 
 #ifdef CONFIG_MM_KASAN_GLOBAL
 #  include "global.c"

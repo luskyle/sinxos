@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/statfs.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fs/ioctl.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/statfs.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fs/ioctl.h"
 
 #include <unzip.h>
 

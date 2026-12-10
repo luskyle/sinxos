@@ -34,7 +34,7 @@
  ****************************************************************************/
 
 #include "rom_sym_def.h"
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 #include "bus_dev.h"
 #include "mcu.h"
 #include "gpio.h"
@@ -44,11 +44,11 @@
 #include "error.h"
 #include "jump_function.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/serial/serial.h"
-#include "ltdos/libs/circbuf.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/serial/serial.h"
+#include "sinxos/libs/circbuf.h"
 
 #define UART_TX_BUFFER_SIZE   64
 #define UART_RX_BUFFER_SIZE   64

@@ -35,7 +35,7 @@
 #include <psp2/kernel/sysmem.h>
 #include <psp2/kernel/clib.h>
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #define VITA_GXM_SCREEN_WIDTH  960
 #define VITA_GXM_SCREEN_HEIGHT 544

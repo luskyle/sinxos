@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/poll.h"
+#include "sinxos/unistd.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/poll.h"
 
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/fs/fs.h"
 
 #include "socket/socket.h"
 #include "local/local.h"

@@ -24,7 +24,7 @@
  * video padding filter
  */
 
-#include "ltdos/libs/lib/float.h"  /* DBL_MAX */
+#include "sinxos/libs/lib/float.h"  /* DBL_MAX */
 
 #include "avfilter.h"
 #include "filters.h"

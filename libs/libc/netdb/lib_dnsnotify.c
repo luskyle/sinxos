@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/net/dns.h"
-#include "ltdos/libs/queue.h"
+#include "sinxos/libs/net/dns.h"
+#include "sinxos/libs/queue.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 #include "netdb/lib_dns.h"
 
 #ifdef CONFIG_NETDB_DNSCLIENT

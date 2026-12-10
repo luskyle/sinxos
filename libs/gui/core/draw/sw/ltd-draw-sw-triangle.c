@@ -22,18 +22,18 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/draw/sw/ltd-draw-sw.h"
+#include "sinxos/gui/core/draw/sw/ltd-draw-sw.h"
 
 #ifdef CONFIG_USE_SW
 
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/misc/ltd-area.h"
-#include "ltdos/gui/core/misc/ltd-color.h"
-#include "ltdos/gui/core/draw/ltd-draw-triangle.h"
-#include "ltdos/gui/core/draw/sw/ltd-draw-sw-gradient.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/misc/ltd-area.h"
+#include "sinxos/gui/core/misc/ltd-color.h"
+#include "sinxos/gui/core/draw/ltd-draw-triangle.h"
+#include "sinxos/gui/core/draw/sw/ltd-draw-sw-gradient.h"
 
 void ltd_draw_sw_triangle(ltd_draw_unit_t * draw_unit, const ltd_draw_triangle_dsc_t * dsc)
 {

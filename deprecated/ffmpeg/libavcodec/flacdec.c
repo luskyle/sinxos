@@ -31,7 +31,7 @@
  * by data starting with the 0xFFF8 marker.
  */
 
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/crc.h"

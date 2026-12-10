@@ -20,7 +20,7 @@
 #define T1AFM_H_
 
 #include "t1objs.h"
-#include "ltdos/ft2/freetype/internal/t1types.h"
+#include "sinxos/ft2/freetype/internal/t1types.h"
 
 FT_BEGIN_HEADER
 

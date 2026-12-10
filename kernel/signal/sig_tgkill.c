@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/signal.h"
-#include "ltdos/errno.h"
+#include "sinxos/signal.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/libs/signal.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/signal.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/signal/signal.h"

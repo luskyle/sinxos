@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/mm/gran.h"
-#include "ltdos/libs/pgalloc.h"
+#include "sinxos/mm/gran.h"
+#include "sinxos/libs/pgalloc.h"
 
 #include "mm_gran.h"
 

@@ -24,7 +24,7 @@
 #ifndef AVCODEC_MPEGAUDIODEC_COMMON_TABLEGEN_H
 #define AVCODEC_MPEGAUDIODEC_COMMON_TABLEGEN_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define TABLE_4_3_SIZE ((8191 + 16)*4)
 
@@ -32,7 +32,7 @@
 #define mpegaudiodec_common_tableinit()
 #include "libavcodec/mpegaudiodec_common_tables.h"
 #else
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 #include "libavutil/attributes.h"
 
 int8_t   ff_table_4_3_exp  [TABLE_4_3_SIZE];

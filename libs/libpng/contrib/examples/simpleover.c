@@ -31,11 +31,11 @@
  * be regarded as being layered one on top of the other with the first (leftmost
  * on the command line) being at the bottom and the last on the top.
  */
-#include "ltdos/stddef.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/stdio.h"
-#include "ltdos/errno.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/errno.h"
 
 /* Normally use <png.h> here to get the installed libpng, but this is done to
  * ensure the code picks up the local libpng implementation, so long as this
@@ -56,8 +56,8 @@ struct sprite {
 };
 
 #if 0 /* div by 65535 test program */
-#include "ltdos/math/math.h"
-#include "ltdos/stdio.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdio.h"
 
 int main(void) {
    double err = 0;

@@ -23,12 +23,12 @@
 ********************************************************************************/
 
 
-#include "ltdos/stddef.h"
-#include "ltdos/gui/core/misc/ltd-bidi.h"
-#include "ltdos/gui/core/misc/ltd-misc-text.h"
-#include "ltdos/gui/core/draw/ltd-draw.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stddef.h"
+#include "sinxos/gui/core/misc/ltd-bidi.h"
+#include "sinxos/gui/core/misc/ltd-misc-text.h"
+#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 typedef struct {
     uint8_t char_offset;

@@ -24,22 +24,22 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/unistd.h"
-#include "ltdos/pthread.h"
-#include "ltdos/signal.h"
-#include "ltdos/time.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/unistd.h"
+#include "sinxos/pthread.h"
+#include "sinxos/signal.h"
+#include "sinxos/time.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/wdog.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/cancelpt.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/cancelpt.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/pthread/pthread.h"

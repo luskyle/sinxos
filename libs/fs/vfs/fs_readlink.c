@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/fs/fs.h"
 #include "../inode/inode.h"
 
 #ifdef CONFIG_PSEUDOFS_SOFTLINKS

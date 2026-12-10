@@ -21,7 +21,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/avstring.h"
 #include "libavutil/channel_layout.h"

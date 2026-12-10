@@ -26,7 +26,7 @@
 #ifndef AVCODEC_VP5DATA_H
 #define AVCODEC_VP5DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 static const uint8_t vp5_coeff_groups[] = {
     -1, 0, 1, 1, 2, 1, 1, 2,

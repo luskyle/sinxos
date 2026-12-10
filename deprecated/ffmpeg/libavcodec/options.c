@@ -33,7 +33,7 @@
 #include "libavutil/internal.h"
 #include "libavutil/mem.h"
 #include "libavutil/opt.h"
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 FF_DISABLE_DEPRECATION_WARNINGS
 #include "options_table.h"

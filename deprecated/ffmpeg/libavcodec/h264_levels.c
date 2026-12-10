@@ -16,7 +16,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 #include "libavutil/macros.h"
 #include "h264_levels.h"
 

@@ -35,7 +35,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 #include <zlib.h>
 
 #include "libavutil/intreadwrite.h"

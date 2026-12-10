@@ -25,9 +25,9 @@
  * Entropy Logarithmic-Scale binary arithmetic decoder
  */
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
 #include "libavutil/error.h"
 #include "libavutil/intreadwrite.h"

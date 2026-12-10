@@ -42,7 +42,7 @@
  *
  * Returned Value:
  *   This is an internal OS interface, not available to applications, and
- *   hence follows the ltdos internal error return policy:  Zero (OK) is
+ *   hence follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *
  ****************************************************************************/

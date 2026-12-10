@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/dlfcn.h"
-#include "ltdos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/dlfcn.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/lib/modlib.h"
-#include "ltdos/libs/symtab.h"
+#include "sinxos/libs/lib/modlib.h"
+#include "sinxos/libs/symtab.h"
 
 /****************************************************************************
  * Private Functions

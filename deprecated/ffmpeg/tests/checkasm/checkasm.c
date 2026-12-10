@@ -52,11 +52,11 @@
 # define _GNU_SOURCE // for syscall (performance monitoring API), strsignal()
 #endif
 
-#include "ltdos/signal.h"
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/signal.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 #include "checkasm.h"
 #include "libavutil/common.h"
 #include "libavutil/cpu.h"
@@ -67,7 +67,7 @@
 #include <io.h>
 #endif
 #if HAVE_PRCTL
-#include "ltdos/sys/prctl.h"
+#include "sinxos/sys/prctl.h"
 #endif
 
 #if defined(_WIN32) && !defined(SIGBUS)
@@ -87,7 +87,7 @@
 #endif
 
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 
 #if !HAVE_ISATTY

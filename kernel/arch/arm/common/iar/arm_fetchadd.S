@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 	MODULE	up_testset
 	SECTION	.text:CODE:NOROOT(2)

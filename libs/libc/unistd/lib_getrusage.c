@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/sys/resource.h"
+#include "sinxos/sys/resource.h"
 
 /****************************************************************************
  * Public Functions

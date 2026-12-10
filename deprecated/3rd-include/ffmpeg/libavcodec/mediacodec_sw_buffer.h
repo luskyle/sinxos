@@ -23,7 +23,7 @@
 #ifndef AVCODEC_MEDIACODEC_SW_BUFFER_H
 #define AVCODEC_MEDIACODEC_SW_BUFFER_H
 
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 
 #include "libavutil/frame.h"
 

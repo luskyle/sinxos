@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/stat.h"
 
-#include "ltdos/dirent.h"
-#include "ltdos/errno.h"
+#include "sinxos/dirent.h"
+#include "sinxos/errno.h"
 
 #ifdef CONFIG_FDSAN
-#include "ltdos/android/fdsan.h"
+#include "sinxos/android/fdsan.h"
 #endif
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * Private Functions

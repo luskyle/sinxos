@@ -21,7 +21,7 @@
 #ifndef AVUTIL_HMAC_H
 #define AVUTIL_HMAC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  * @defgroup lavu_hmac HMAC

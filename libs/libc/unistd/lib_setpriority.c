@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sched.h"
+#include "sinxos-conf.h"
+#include "sinxos/sched.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/unistd.h"
+#include "sinxos/errno.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/sched-private.h"
+#include "sinxos/sched-private.h"
 
-#include "ltdos/sys/resource.h"
+#include "sinxos/sys/resource.h"
 
 /****************************************************************************
  * Public Functions

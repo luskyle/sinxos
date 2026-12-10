@@ -23,8 +23,8 @@
 #ifndef AVCODEC_QDM2_TABLEGEN_H
 #define AVCODEC_QDM2_TABLEGEN_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdint.h"
+#include "sinxos/math/math.h"
 #include "libavutil/attributes.h"
 #include "qdm2data.h"
 

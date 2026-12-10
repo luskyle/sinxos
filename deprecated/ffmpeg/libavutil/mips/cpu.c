@@ -20,9 +20,9 @@
 #include "libavutil/cpu_internal.h"
 #include "config.h"
 #if defined __linux__ || defined __ANDROID__
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 #include <sys/auxv.h>
 #include "asmdefs.h"
 #include "libavutil/avstring.h"

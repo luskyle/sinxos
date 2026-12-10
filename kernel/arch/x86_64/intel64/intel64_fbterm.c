@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/libs/board.h>
-#include <ltdos/arch/x86_64/multiboot2.h>
+#include "sinxos/arch/arch.h"
+#include <sinxos/libs/board.h>
+#include <sinxos/arch/x86_64/multiboot2.h>
 
 #ifdef CONFIG_MULTBOOT2_FB_TERM
-#include "ltdos/libs/nx/nxfonts.h"
+#include "sinxos/libs/nx/nxfonts.h"
 #endif
 
-#include "ltdos/arch/x86_64/x86_64_internal.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
 
 /****************************************************************************
  * Private Types

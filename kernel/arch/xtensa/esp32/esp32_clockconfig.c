@@ -22,10 +22,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/stdint.h"
+#include "sinxos/sys/param.h"
 
 #include "xtensa.h"
 #include "xtensa_attr.h"

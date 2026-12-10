@@ -27,16 +27,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdbool.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/netinet/in.h"
+#include "sinxos/netinet/in.h"
 
-#include "ltdos/libs/hashtable.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/hashtable.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/netdev.h"
 
 #ifdef CONFIG_NET_NAT
 

@@ -42,8 +42,8 @@ extern "C" uint64_t __rdtsc();
 #endif
 
 #if !defined(BENCHMARK_OS_WINDOWS) || defined(BENCHMARK_OS_MINGW)
-#include "ltdos/sys/time.h"
-#include "ltdos/time.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/time.h"
 #endif
 
 #ifdef BENCHMARK_OS_EMSCRIPTEN

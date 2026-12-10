@@ -43,7 +43,7 @@ typedef HRESULT (WINAPI *PFN_CREATE_DXGI_FACTORY)(REFIID riid, void **ppFactory)
 #   endif
 #endif
 
-#include "ltdos/fcntl.h"
+#include "sinxos/fcntl.h"
 #if HAVE_UNISTD_H
 #   include <unistd.h>
 #endif

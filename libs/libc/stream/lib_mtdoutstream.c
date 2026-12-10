@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/libs/streams.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/mtd/mtd.h"
+#include "sinxos/unistd.h"
+#include "sinxos/libs/streams.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/mtd/mtd.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * Pre-processor Definitions

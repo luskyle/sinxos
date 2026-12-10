@@ -28,10 +28,10 @@
 #include <IOKit/hid/IOHIDManager.h>
 #include <IOKit/hid/IOHIDKeys.h>
 #include <CoreFoundation/CoreFoundation.h>
-#include "ltdos/wchar.h"
-#include "ltdos/pthread.h"
-#include "ltdos/sys/time.h"
-#include "ltdos/unistd.h"
+#include "sinxos/wchar.h"
+#include "sinxos/pthread.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/unistd.h"
 
 #include "../hidapi/hidapi.h"
 

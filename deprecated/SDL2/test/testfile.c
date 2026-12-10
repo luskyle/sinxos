@@ -17,10 +17,10 @@
 #define _CRT_NONSTDC_NO_WARNINGS
 #endif
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 #ifndef _MSC_VER
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 
 #include "SDL.h"

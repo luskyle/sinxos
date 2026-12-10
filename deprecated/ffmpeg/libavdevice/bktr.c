@@ -45,13 +45,13 @@
 #elif HAVE_DEV_IC_BT8XX_H
 # include <dev/ic/bt8xx.h>
 #endif
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/sys/mman.h"
-#include "ltdos/sys/time.h"
-#include "ltdos/signal.h"
-#include "ltdos/stdint.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/sys/mman.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/signal.h"
+#include "sinxos/stdint.h"
 #include "avdevice.h"
 
 typedef struct VideoData {

@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/wchar.h"
-#include "ltdos/errno.h"
+#include "sinxos/wchar.h"
+#include "sinxos/errno.h"
 
 /****************************************************************************
  * Public Functions

@@ -23,7 +23,7 @@
 #include "../SDL_systhread.h"
 #include "../SDL_thread_c.h"
 
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 
 #define INVALID_PTHREAD_KEY ((pthread_key_t)-1)
 

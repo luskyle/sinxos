@@ -29,8 +29,8 @@ THE SOFTWARE.
 #define PCF_H_
 
 
-#include "ltdos/ft2/freetype/internal/ftdrv.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/ftdrv.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
 
 
 FT_BEGIN_HEADER

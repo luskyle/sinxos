@@ -67,10 +67,10 @@
     }                   \
     while (0)
 
-#include "ltdos/limits.h"
-#include "ltdos/arch/setjmp.h"
-#include "ltdos/stddef.h"
-#include "ltdos/string.h"
+#include "sinxos/limits.h"
+#include "sinxos/arch/setjmp.h"
+#include "sinxos/stddef.h"
+#include "sinxos/string.h"
 #define SW_FT_UINT_MAX UINT_MAX
 #define SW_FT_INT_MAX INT_MAX
 #define SW_FT_ULONG_MAX ULONG_MAX

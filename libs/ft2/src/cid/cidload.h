@@ -20,7 +20,7 @@
 #define CIDLOAD_H_
 
 
-#include "ltdos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
 #include "cidparse.h"
 
 

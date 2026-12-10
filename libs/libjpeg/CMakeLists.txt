@@ -305,8 +305,8 @@ endif()
 
 # We have to generate these here, because if the build system tries and fails
 # to enable the SIMD extensions, the value of WITH_SIMD will have changed.
-configure_file(jconfig.h.in ${CMAKE_SOURCE_DIR}/ltdos/jpeg/jconfig.h)
-configure_file(jconfigint.h.in ${CMAKE_SOURCE_DIR}/ltdos/jpeg/jconfigint.h)
+configure_file(jconfig.h.in ${CMAKE_SOURCE_DIR}/sinxos/jpeg/jconfig.h)
+configure_file(jconfigint.h.in ${CMAKE_SOURCE_DIR}/sinxos/jpeg/jconfigint.h)
 
 if(WITH_SIMD)
   message(STATUS "SIMD extensions: ${CPU_TYPE} (WITH_SIMD = ${WITH_SIMD})")

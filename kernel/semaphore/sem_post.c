@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/limits.h"
-#include "ltdos/errno.h"
-#include "ltdos/sched.h"
+#include "sinxos/limits.h"
+#include "sinxos/errno.h"
+#include "sinxos/sched.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/semaphore/semaphore.h"
@@ -61,7 +61,7 @@
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *
  * Assumptions:
@@ -243,7 +243,7 @@ static int nxsem_post_slow(FAR sem_t *sem)
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *
  * Assumptions:

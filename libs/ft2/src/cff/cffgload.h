@@ -20,8 +20,8 @@
 #define CFFGLOAD_H_
 
 
-#include "ltdos/ft2/freetype/freetype.h"
-#include "ltdos/ft2/freetype/internal/cffotypes.h"
+#include "sinxos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/internal/cffotypes.h"
 
 
 FT_BEGIN_HEADER

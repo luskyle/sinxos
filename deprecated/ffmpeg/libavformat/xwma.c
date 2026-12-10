@@ -19,8 +19,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/mem.h"
 #include "avformat.h"

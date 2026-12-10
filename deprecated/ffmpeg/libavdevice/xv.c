@@ -30,7 +30,7 @@
 #include <X11/extensions/Xv.h>
 #include <X11/extensions/XShm.h>
 #include <X11/extensions/Xvlib.h>
-#include "ltdos/sys/shm.h"
+#include "sinxos/sys/shm.h"
 
 #include "libavutil/frame.h"
 #include "libavutil/mem.h"

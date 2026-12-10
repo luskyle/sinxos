@@ -16,7 +16,7 @@
  */
 
 
-#include "ltdos/ft2/ft2build.h"
+#include "sinxos/ft2/ft2build.h"
 #include FT_CONFIG_OPTIONS_H
 
 

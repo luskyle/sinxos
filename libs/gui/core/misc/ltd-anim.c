@@ -22,14 +22,14 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/misc/ltd-anim.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/assert.h"
+#include "sinxos/gui/core/misc/ltd-anim.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/assert.h"
 #include "kernel/core/ltd-dummy-tick.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/math/math.h"
 
 
 /**********************

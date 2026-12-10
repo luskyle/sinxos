@@ -30,7 +30,7 @@
 #ifndef AVCODEC_QDM2DATA_H
 #define AVCODEC_QDM2DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /** VLC TABLES **/
 

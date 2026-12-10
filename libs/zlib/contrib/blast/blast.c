@@ -29,8 +29,8 @@
  *                      - Enable the provision of initial input to blast()
  */
 
-#include "ltdos/stddef.h"             /* for NULL */
-#include "ltdos/arch/setjmp.h"             /* for setjmp(), longjmp(), and jmp_buf */
+#include "sinxos/stddef.h"             /* for NULL */
+#include "sinxos/arch/setjmp.h"             /* for setjmp(), longjmp(), and jmp_buf */
 #include "blast.h"              /* prototype for blast() */
 
 #define local static            /* for local function definitions */
@@ -424,8 +424,8 @@ int blast(blast_in infun, void *inhow, blast_out outfun, void *outhow,
 
 #ifdef TEST
 /* Example of how to use blast() */
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 #define CHUNK 16384
 

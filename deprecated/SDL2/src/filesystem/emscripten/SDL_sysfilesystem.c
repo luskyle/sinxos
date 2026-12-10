@@ -24,8 +24,8 @@
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 /* System dependent filesystem routines                                */
-#include "ltdos/errno.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/errno.h"
+#include "sinxos/sys/stat.h"
 
 #include "SDL_error.h"
 #include "SDL_filesystem.h"

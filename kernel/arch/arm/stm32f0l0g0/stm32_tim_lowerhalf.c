@@ -19,7 +19,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -42,19 +42,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/timers/timer.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/timers/timer.h"
 
 #include <arch/board/board.h>
 

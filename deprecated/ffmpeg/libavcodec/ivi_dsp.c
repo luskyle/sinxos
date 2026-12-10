@@ -26,7 +26,7 @@
  * for Indeo Video Interactive codecs.
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 #include "libavutil/common.h"
 #include "ivi.h"
 #include "ivi_dsp.h"

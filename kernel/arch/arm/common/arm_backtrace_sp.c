@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 
 #include "kernel/sched/sched.h"
 #include "arm_internal.h"

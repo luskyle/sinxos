@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/inttypes.h"
+#include "sinxos-conf.h"
+#include "sinxos/inttypes.h"
 
 /****************************************************************************
  * Public Functions

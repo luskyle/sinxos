@@ -7,7 +7,7 @@
  *
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include <zlib.h> /* for crc32 */
 
 void

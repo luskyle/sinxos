@@ -32,7 +32,7 @@
 #include "rectangle.h"
 #include "threadframe.h"
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
 static int get_scale_factor(const H264SliceContext *sl,
                             int poc, int poc1, int i)

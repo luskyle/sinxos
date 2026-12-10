@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if defined(CONFIG_NET) && defined(CONFIG_NET_UDP)
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/ip.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/ip.h"
 
 #include "netdev/netdev.h"
 #include "inet/inet.h"

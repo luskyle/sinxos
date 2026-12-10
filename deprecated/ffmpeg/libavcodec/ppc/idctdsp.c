@@ -32,8 +32,8 @@
 
 #include "config.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/cpu.h"

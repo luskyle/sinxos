@@ -27,14 +27,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/ipc.h"
-#include "ltdos/sys/shm.h"
-#include "ltdos/stdint.h"
+#include "sinxos/sys/ipc.h"
+#include "sinxos/sys/shm.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/libs/addrenv.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos/libs/addrenv.h"
+#include "sinxos/libs/mutex.h"
 
 /****************************************************************************
  * Pre-processor Definitions

@@ -19,8 +19,8 @@
 #ifndef AVCODEC_UTVIDEODSP_H
 #define AVCODEC_UTVIDEODSP_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 #include "libavutil/pixfmt.h"
 #include "config.h"
 

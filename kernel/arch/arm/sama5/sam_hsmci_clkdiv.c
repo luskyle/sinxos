@@ -28,9 +28,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include <arch/board/board.h>
 

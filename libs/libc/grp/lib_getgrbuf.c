@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/grp.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/grp.h"
 
 #include "lib_grp.h"
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * Private Data

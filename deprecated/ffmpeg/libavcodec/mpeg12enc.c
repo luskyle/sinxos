@@ -25,7 +25,7 @@
  * MPEG-1/2 encoder
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 #include "config_components.h"

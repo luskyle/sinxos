@@ -18,18 +18,18 @@
  * whole decompression library into a transcoder.
  */
 
-#include "ltdos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jinclude.h"
 #if BITS_IN_JSAMPLE != 16 || defined(D_LOSSLESS_SUPPORTED)
-#include "ltdos/jpeg/jdmainct.h"
-#include "ltdos/jpeg/jdcoefct.h"
+#include "sinxos/jpeg/jdmainct.h"
+#include "sinxos/jpeg/jdcoefct.h"
 #else
 #define JPEG_INTERNALS
-#include "ltdos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/jpeglib.h"
 #endif
-#include "ltdos/jpeg/jdmaster.h"
-#include "ltdos/jpeg/jdmerge.h"
-#include "ltdos/jpeg/jdsample.h"
-#include "ltdos/jpeg/jmemsys.h"
+#include "sinxos/jpeg/jdmaster.h"
+#include "sinxos/jpeg/jdmerge.h"
+#include "sinxos/jpeg/jdsample.h"
+#include "sinxos/jpeg/jmemsys.h"
 
 #if BITS_IN_JSAMPLE == 8
 

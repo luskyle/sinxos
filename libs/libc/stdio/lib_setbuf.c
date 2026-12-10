@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdio.h"
+#include "sinxos/assert.h"
 
 /****************************************************************************
  * Public Functions

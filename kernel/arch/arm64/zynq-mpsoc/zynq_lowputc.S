@@ -25,7 +25,7 @@
  *
  ***************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "arm64_macro.inc"
 

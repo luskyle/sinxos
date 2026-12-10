@@ -1,5 +1,5 @@
 #include "SDL.h"
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include EXPORT_HEADER
 

@@ -24,23 +24,23 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/unistd.h"
-#include "ltdos/time.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/unistd.h"
+#include "sinxos/time.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/can.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/can.h"
 
 #include "arm64_internal.h"
 #include "imx9_flexcan.h"
@@ -51,7 +51,7 @@
 
 #include <arch/board/board.h>
 
-#include "ltdos/sys/time.h"
+#include "sinxos/sys/time.h"
 
 #ifdef CONFIG_IMX9_FLEXCAN
 
@@ -538,7 +538,7 @@ static void imx9_txtimeout_work(void *arg);
 static void imx9_txtimeout_expiry(wdparm_t arg);
 #endif
 
-/* ltdos callback functions */
+/* sinxos callback functions */
 
 static int  imx9_ifup(struct net_driver_s *dev);
 static int  imx9_ifdown(struct net_driver_s *dev);
@@ -762,7 +762,7 @@ static int imx9_transmit(struct imx9_driver_s *priv)
  *   3. During normal TX polling
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   OK on success; a negated errno on failure
@@ -1418,11 +1418,11 @@ static volatile struct mb_s *flexcan_get_mb(struct imx9_driver_s *priv,
  * Function: imx9_ifup
  *
  * Description:
- *   ltdos Callback: Bring up the Ethernet interface when an IP address is
+ *   sinxos Callback: Bring up the Ethernet interface when an IP address is
  *   provided
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   OK or ERROR
@@ -1456,10 +1456,10 @@ static int imx9_ifup(struct net_driver_s *dev)
  * Function: imx9_ifdown
  *
  * Description:
- *   ltdos Callback: Stop the interface.
+ *   sinxos Callback: Stop the interface.
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1490,7 +1490,7 @@ static int imx9_ifdown(struct net_driver_s *dev)
  *   Perform an out-of-cycle poll on the worker thread.
  *
  * Input Parameters:
- *   arg - Reference to the ltdos driver state structure (cast to void*)
+ *   arg - Reference to the sinxos driver state structure (cast to void*)
  *
  * Returned Value:
  *   None
@@ -1535,7 +1535,7 @@ static void imx9_txavail_work(void *arg)
  *   latency.
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1571,7 +1571,7 @@ static int imx9_txavail(struct net_driver_s *dev)
  *   PHY ioctl command handler
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   cmd  - ioctl command
  *   arg  - Argument accompanying the command
  *

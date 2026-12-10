@@ -25,7 +25,7 @@
 #ifndef AVCODEC_G722_H
 #define AVCODEC_G722_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/log.h"
 #include "g722dsp.h"
 

@@ -64,9 +64,9 @@
 */
 
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #ifndef NOUNCRYPT
         #define NOUNCRYPT
@@ -76,7 +76,7 @@
 #include "unzip.h"
 
 #ifdef STDC
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 #endif
 #ifdef NO_ERRNO_H
     extern int errno;

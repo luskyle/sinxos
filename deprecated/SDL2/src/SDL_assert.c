@@ -37,8 +37,8 @@
 #define WS_OVERLAPPEDWINDOW 0
 #endif
 #else  /* fprintf, etc. */
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 #endif
 
 #if defined(__EMSCRIPTEN__)

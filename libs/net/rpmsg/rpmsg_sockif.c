@@ -24,26 +24,26 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/poll.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/sys/socket.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/poll.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/sys/socket.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/circbuf.h"
-#include "ltdos/libs/crc32.h"
-#include "ltdos/libs/rpmsg/rpmsg.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/fs/ioctl.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/circbuf.h"
+#include "sinxos/libs/crc32.h"
+#include "sinxos/libs/rpmsg/rpmsg.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/fs/ioctl.h"
 
-#include "ltdos/netinet/in.h"
-#include "ltdos/netpacket/rpmsg.h"
+#include "sinxos/netinet/in.h"
+#include "sinxos/netpacket/rpmsg.h"
 
 #include "socket/socket.h"
 

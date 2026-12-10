@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/mtd/mtd.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/mtd/mtd.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "nxffs.h"
 #include "../fs_heap.h"
@@ -74,7 +74,7 @@ int nxffs_opendir(FAR struct inode *mountpt, FAR const char *relpath,
 
   DEBUGASSERT(mountpt != NULL && mountpt->i_private != NULL);
 
-  /* Recover the file system state from the ltdos inode instance */
+  /* Recover the file system state from the sinxos inode instance */
 
   volume = mountpt->i_private;
   ndir = fs_heap_zalloc(sizeof(*ndir));
@@ -149,7 +149,7 @@ int nxffs_readdir(FAR struct inode *mountpt,
 
   DEBUGASSERT(mountpt != NULL && mountpt->i_private != NULL);
 
-  /* Recover the file system state from the ltdos inode instance */
+  /* Recover the file system state from the sinxos inode instance */
 
   volume = mountpt->i_private;
   ndir = (FAR struct nxffs_dir_s *)dir;
@@ -209,7 +209,7 @@ int nxffs_rewinddir(FAR struct inode *mountpt, FAR struct fs_dirent_s *dir)
 
   DEBUGASSERT(mountpt != NULL && mountpt->i_private != NULL);
 
-  /* Recover the file system state from the ltdos inode instance */
+  /* Recover the file system state from the sinxos inode instance */
 
   volume = mountpt->i_private;
   ret = nxmutex_lock(&volume->lock);

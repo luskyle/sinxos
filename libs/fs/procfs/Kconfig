@@ -2,7 +2,7 @@ config FS_PROCFS
 	bool "PROCFS 文件系统"
 	default n
 	---help---
-		PROCFS 文件系统允许通过 ltdos 文件系统访问任务状态和其他驱动器状态。
+		PROCFS 文件系统允许通过 sinxos 文件系统访问任务状态和其他驱动器状态。
 		例如，PROCFS 可以挂载在 /proc 上。 那么，所有当前活动任务和线程的信息将能够在 /proc 中获取。
 
 if FS_PROCFS

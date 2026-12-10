@@ -27,10 +27,10 @@
    */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/tttags.h"
-#include "ltdos/ft2/freetype/ftcolor.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/tttags.h"
+#include "sinxos/ft2/freetype/ftcolor.h"
 
 
 #ifdef TT_CONFIG_OPTION_COLOR_LAYERS

@@ -36,7 +36,7 @@
 #include "../../events/SDL_keysym_to_scancode_c.h"
 
 #ifdef X_HAVE_UTF8_STRING
-#include "ltdos/locale.h"
+#include "sinxos/locale.h"
 #endif
 
 static SDL_ScancodeTable scancode_set[] = {

@@ -45,7 +45,7 @@ Patches should be submitted to the ffmpeg-devel mailing list using
 `git format-patch` or `git send-email`. Github pull requests should be
 avoided because they are not part of our review process and will be ignored.
 
-## 在 Leetide 项目中编译 ffmpeg
+## 在 Sinxos 项目中编译 ffmpeg
 
 ```shell
 ./configure --disable-all --disable-autodetect --disable-podpages --disable-asm --enable-avcodec --enable-avformat --enable-decoders --enable-encoders --enable-demuxers --enable-parsers --enable-protocol='file' --enable-swscale --enable-zlib --disable-static --enable-shared --enable-small

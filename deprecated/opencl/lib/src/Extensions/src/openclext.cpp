@@ -60,7 +60,7 @@
 #include <CL/cl_va_api_media_sharing_intel.h>
 #endif
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 #include <vector>
 

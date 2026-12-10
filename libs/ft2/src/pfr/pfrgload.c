@@ -19,7 +19,7 @@
 #include "pfrgload.h"
 #include "pfrsbit.h"
 #include "pfrload.h"            /* for macro definitions */
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
 
 #include "pfrerror.h"
 

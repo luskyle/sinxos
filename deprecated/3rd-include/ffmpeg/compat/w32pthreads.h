@@ -37,7 +37,7 @@
 
 #include <windows.h>
 #include <process.h>
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/common.h"

@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/sched.h"
+#include "sinxos/sched.h"
 
 #ifdef CONFIG_LEGACY_PAGING
 
-#include <ltdos/page.h>
+#include <sinxos/page.h>
 
 #include "arm_internal.h"
 #include "pg_macros.h"
@@ -199,7 +199,7 @@ int up_allocpage(struct tcb_s *tcb, void **vpage)
 
       /* I do not believe that it is necessary to flush the I-Cache in this
        * case: The I-Cache uses a virtual address index and, hence, since the
-       * ltdos address space is flat, the cached instruction value should be
+       * sinxos address space is flat, the cached instruction value should be
        * correct even if the page mapping is no longer in place.
        */
     }

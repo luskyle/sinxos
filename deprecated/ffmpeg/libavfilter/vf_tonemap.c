@@ -23,8 +23,8 @@
  * tonemap algorithms
  */
 
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/stdio.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/stdio.h"
 
 #include "libavutil/csp.h"
 #include "libavutil/imgutils.h"

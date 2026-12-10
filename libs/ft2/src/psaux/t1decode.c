@@ -16,11 +16,11 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftcalc.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/pshints.h"
-#include "ltdos/ft2/freetype/internal/fthash.h"
-#include "ltdos/ft2/freetype/ftoutln.h"
+#include "sinxos/ft2/freetype/internal/ftcalc.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/pshints.h"
+#include "sinxos/ft2/freetype/internal/fthash.h"
+#include "sinxos/ft2/freetype/ftoutln.h"
 
 #include "t1decode.h"
 #include "psobjs.h"

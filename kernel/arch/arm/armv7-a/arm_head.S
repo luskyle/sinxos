@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "arch/irq.h"
 
@@ -146,7 +146,7 @@
  * the page is located at the beginning of RAM (i.e., the high vector case),
  * then the following macro can easily find the physical address of the
  * section that includes the first part of the text region:  Since the page
- * table is closely related to the ltdos base address in this case, we can
+ * table is closely related to the sinxos base address in this case, we can
  * convert the page table base address to the base address of the section
  * containing both.
  */
@@ -590,22 +590,22 @@ __cpu0_start:
 	 * 3) The MMU flags to use with the .text space mapping
 	 * 4) The number of 1MB sections in the .text region
 	 *
-	 * Values provided for LTDOS_TEXT_* must all be properly aligned to 1MB
+	 * Values provided for SINXOS_TEXT_* must all be properly aligned to 1MB
 	 * address boundaries
 	 */
 
 	.type	.LCtextinfo, %object
 .LCtextinfo:
 .LCptextbase:
-	.long	LTDOS_TEXT_PADDR			/* Physical base address */
-	.long	LTDOS_TEXT_VADDR			/* Virtual base address */
+	.long	SINXOS_TEXT_PADDR			/* Physical base address */
+	.long	SINXOS_TEXT_VADDR			/* Virtual base address */
 .LCtextflags:
 #ifdef CONFIG_BOOT_RUNFROMFLASH
 	.long	MMU_ROMFLAGS				/* MMU flags text section in FLASH/ROM */
 #else
 	.long	MMU_MEMFLAGS				/* MMU flags for text section in RAM */
 #endif
-	.long	(LTDOS_TEXT_SIZE >> 20)			/* Number of 1MB read-execute sections */
+	.long	(SINXOS_TEXT_SIZE >> 20)			/* Number of 1MB read-execute sections */
 	.size	.LCtextinfo, . -.LCtextinfo
 
 #ifdef CONFIG_BOOT_RUNFROMFLASH
@@ -617,16 +617,16 @@ __cpu0_start:
 	 * 3) The MMU flags to use with the primary RAM space mapping
 	 * 4) The number of 1MB sections in the primary RAM region
 	 *
-	 * Values provided for LTDOS_RAM_* must all be properly aligned to 1MB
+	 * Values provided for SINXOS_RAM_* must all be properly aligned to 1MB
 	 * address boundaries
 	 */
 
 	.type	.LCraminfo, %object
 .LCraminfo:
-	.long	LTDOS_RAM_PADDR				/* Physical base address */
-	.long	LTDOS_RAM_VADDR				/* Virtual base address */
+	.long	SINXOS_RAM_PADDR				/* Physical base address */
+	.long	SINXOS_RAM_VADDR				/* Virtual base address */
 	.long	MMU_MEMFLAGS				/* MMU flags for primary RAM section */
-	.long	(LTDOS_RAM_SIZE >> 20)			/* Number of 1MB read-execute sections */
+	.long	(SINXOS_RAM_SIZE >> 20)			/* Number of 1MB read-execute sections */
 	.size	.LCraminfo, . -.LCraminfo
 
 #endif /* CONFIG_BOOT_RUNFROMFLASH */

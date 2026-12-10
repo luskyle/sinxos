@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/time.h"
-#include "ltdos/stdint.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/stdint.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/can.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/can.h"
 
 #include "socket/socket.h"
 #include "utils/utils.h"
@@ -53,7 +53,7 @@
  *   'option' argument to the value pointed to by the 'value' argument for
  *   the socket specified by the 'psock' argument.
  *
- *   See <ltdos/can.h> for the a complete list of values of CAN protocol
+ *   See <sinxos/can.h> for the a complete list of values of CAN protocol
  *   options.
  *
  * Input Parameters:

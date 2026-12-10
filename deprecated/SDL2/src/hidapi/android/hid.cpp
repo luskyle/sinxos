@@ -72,9 +72,9 @@
 #define hid_get_indexed_string          PLATFORM_hid_get_indexed_string
 #define hid_error                       PLATFORM_hid_error
 
-#include "ltdos/pthread.h"
-#include "ltdos/errno.h"	// For ETIMEDOUT and ECONNRESET
-#include "ltdos/stdlib.h" // For malloc() and free()
+#include "sinxos/pthread.h"
+#include "sinxos/errno.h"	// For ETIMEDOUT and ECONNRESET
+#include "sinxos/stdlib.h" // For malloc() and free()
 
 #include "../hidapi/hidapi.h"
 

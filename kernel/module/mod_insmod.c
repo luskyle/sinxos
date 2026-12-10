@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/module.h"
-#include "ltdos/libs/lib/modlib.h"
+#include "sinxos/libs/module.h"
+#include "sinxos/libs/lib/modlib.h"
 
 #ifdef CONFIG_MODULE
 

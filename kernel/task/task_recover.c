@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/assert.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/wdog.h"
+#include "sinxos-conf.h"
+#include "sinxos/assert.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/wdog.h"
 #include "kernel/semaphore/semaphore.h"
 #include "kernel/wdog/wdog.h"
 #include "kernel/mqueue/mqueue.h"

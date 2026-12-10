@@ -24,7 +24,7 @@
 #define _SDL_aaudio_h
 
 #include "../SDL_sysaudio.h"
-#include "ltdos/stdbool.h"
+#include "sinxos/stdbool.h"
 #include <aaudio/AAudio.h>
 
 /* Hidden "this" pointer for the audio functions */

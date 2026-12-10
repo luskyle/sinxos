@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/arch.h"
-#include <ltdos/timers/watchdog.h>
-#include "ltdos/stdint.h"
-#include "ltdos/sys/types.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/arch.h"
+#include <sinxos/timers/watchdog.h>
+#include "sinxos/stdint.h"
+#include "sinxos/sys/types.h"
 #include "hal_wdt.h"
 #if defined(CONFIG_WATCHDOG)
 

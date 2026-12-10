@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/errno.h"
+#include "sinxos/sched.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/cancelpt.h"
+#include "sinxos/libs/cancelpt.h"
 
 /****************************************************************************
  * Public Functions

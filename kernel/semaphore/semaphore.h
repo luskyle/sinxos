@@ -27,14 +27,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/sched.h"
-#include "ltdos/sched-private.h"
-#include "ltdos/libs/atomic.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/sched.h"
+#include "sinxos/sched-private.h"
+#include "sinxos/libs/atomic.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
 
 /****************************************************************************
  * Pre-processor Definitions

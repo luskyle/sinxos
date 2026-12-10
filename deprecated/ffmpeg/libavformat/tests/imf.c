@@ -55,7 +55,7 @@
 #include "libavformat/imfdec.c"
 #include "libavformat/mxf.h"
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 const char *cpl_doc =
     "<CompositionPlaylist xmlns=\"http://www.smpte-ra.org/schemas/2067-3/2016\""

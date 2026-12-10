@@ -29,12 +29,12 @@
 #include <pspdisplay.h>
 #include <pspgu.h>
 #include <pspgum.h>
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/math/math.h"
 #include <pspge.h>
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/stdlib.h"
 #include <vram.h>
 
 /* PSP renderer implementation, based on the PGE  */

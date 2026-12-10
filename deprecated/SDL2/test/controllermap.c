@@ -13,9 +13,9 @@
 /* Game controller mapping generator */
 /* Gabriel Jacobo <gabomdq@gmail.com> */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #include "SDL.h"
 #include "testutils.h"

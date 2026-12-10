@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/libgen.h"
-#include "ltdos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/libgen.h"
+#include "sinxos/string.h"
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "../inode/inode.h"
 #include "../fs_heap.h"

@@ -59,8 +59,8 @@ dnl checks the results of esd-config to some extent
 dnl
       rm -f conf.esdtest
       AC_RUN_IFELSE([AC_LANG_SOURCE([[
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 #include <esd.h>
 
 int main (void)
@@ -118,7 +118,7 @@ dnl       echo "*** full path to esd-config."
           LIBS="$LIBS $ESD_LIBS"
           AC_LANG_PUSH([C])
           AC_LINK_IFELSE([AC_LANG_PROGRAM([[
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include <esd.h>
 ]], [[ return 0; ]])],
         [ echo "*** The test program compiled, but did not run. This usually means"

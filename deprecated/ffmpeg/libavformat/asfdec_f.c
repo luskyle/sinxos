@@ -19,7 +19,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/avassert.h"
@@ -132,7 +132,7 @@ static const AVClass asf_class = {
 };
 
 #undef NDEBUG
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
 #define ASF_MAX_STREAMS 127
 #define FRAME_HEADER_SIZE 6

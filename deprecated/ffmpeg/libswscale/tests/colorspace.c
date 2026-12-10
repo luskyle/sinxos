@@ -18,10 +18,10 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"              /* for memset() */
-#include "ltdos/stdlib.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"              /* for memset() */
+#include "sinxos/stdlib.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/mem.h"
 

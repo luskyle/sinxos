@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
 #include "kernel/tls/tls.h"
 

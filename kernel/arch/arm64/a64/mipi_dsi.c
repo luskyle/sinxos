@@ -25,7 +25,7 @@
  * "Understanding PinePhone's Display (MIPI DSI)"
  * https://lupyuen.github.io/articles/dsi
  *
- * "ltdos RTOS for PinePhone: Display Driver in Zig"
+ * "sinxos RTOS for PinePhone: Display Driver in Zig"
  * https://lupyuen.github.io/articles/dsi2
  */
 
@@ -33,12 +33,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/crc16.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/crc16.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 #include "mipi_dsi.h"
 
 /****************************************************************************

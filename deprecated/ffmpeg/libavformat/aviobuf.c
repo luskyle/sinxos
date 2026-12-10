@@ -31,7 +31,7 @@
 #include "avio.h"
 #include "avio_internal.h"
 #include "internal.h"
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/arch/stdarg.h"
 
 #define IO_BUFFER_SIZE 32768
 

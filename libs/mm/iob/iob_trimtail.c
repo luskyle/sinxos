@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/mm/iob.h"
+#include "sinxos/mm/iob.h"
 
 #include "iob.h"
 

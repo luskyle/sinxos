@@ -22,11 +22,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 #include <arch/esp32/memory_layout.h>
 
 #include "xtensa.h"

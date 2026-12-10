@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/sched.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/sched.h"
 #include "arch/irq.h"
 
 #include "arm_internal.h"
@@ -290,7 +290,7 @@ void arm_cpu_boot(int cpu)
 
   /* The next thing that we expect to happen is for logic running on CPU0
    * to call up_cpu_start() which generate an SGI and a context switch to
-   * the configured ltdos IDLE task.
+   * the configured sinxos IDLE task.
    */
 
   for (; ; )

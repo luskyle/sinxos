@@ -21,7 +21,7 @@
 #ifndef AVCODEC_DCADATA_H
 #define AVCODEC_DCADATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "dcahuff.h"
 

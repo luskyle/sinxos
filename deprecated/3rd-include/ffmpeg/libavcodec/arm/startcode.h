@@ -19,7 +19,7 @@
 #ifndef AVCODEC_ARM_STARTCODE_H
 #define AVCODEC_ARM_STARTCODE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 int ff_startcode_find_candidate_armv6(const uint8_t *buf, int size);
 

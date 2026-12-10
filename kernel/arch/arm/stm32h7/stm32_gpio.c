@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/irq.h"
 #include <arch/stm32h7/chip.h>
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/libs/spinlock.h"
 
 #include "arm_internal.h"
 #include "hardware/stm32_syscfg.h"

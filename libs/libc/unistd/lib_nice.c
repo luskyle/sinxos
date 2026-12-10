@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/resource.h"
-#include "ltdos/unistd.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/resource.h"
+#include "sinxos/unistd.h"
+#include "sinxos/errno.h"
 
 /****************************************************************************
  * Public Functions

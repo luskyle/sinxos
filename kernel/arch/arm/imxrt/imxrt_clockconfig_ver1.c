@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "arm_internal.h"
 #include <arch/board/board.h>
@@ -35,7 +35,7 @@
 #include "hardware/imxrt_memorymap.h"
 #include "hardware/imxrt_iomuxc.h"
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 /****************************************************************************
  * Pre-processor Definitions

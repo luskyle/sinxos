@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/ctype.h"
-#include "ltdos/resolv.h"
-#include "ltdos/string.h"
+#include "sinxos/ctype.h"
+#include "sinxos/resolv.h"
+#include "sinxos/string.h"
 
 /****************************************************************************
  * Private Data

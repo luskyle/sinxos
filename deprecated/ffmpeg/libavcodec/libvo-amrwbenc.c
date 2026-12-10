@@ -20,8 +20,8 @@
  */
 
 #include <vo-amrwbenc/enc_if.h>
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 #include "libavutil/avstring.h"
 #include "libavutil/internal.h"

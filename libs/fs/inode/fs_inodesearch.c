@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/limits.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/limits.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/fs/fs.h"
 #include "inode.h"
 #include "../fs_heap.h"
 

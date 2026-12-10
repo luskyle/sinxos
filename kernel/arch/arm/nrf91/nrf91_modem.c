@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/assert.h"
 
 #include "chip.h"
 

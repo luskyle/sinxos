@@ -100,11 +100,11 @@
 #  endif
 #endif
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/arch/setjmp.h"     /* for jmpbuf declaration in writepng.h */
-#include "ltdos/time.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/arch/setjmp.h"     /* for jmpbuf declaration in writepng.h */
+#include "sinxos/time.h"
 
 #ifdef DOS_OS2_W32
 #  include <io.h>       /* for isatty(), setmode() prototypes */

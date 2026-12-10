@@ -22,17 +22,17 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/core/draw/ltd-draw.h"
 
 #ifdef CONFIG_USE_SDL_DRAW
 
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
 
-#include "ltdos/gui/core/draw/sdl/ltd-draw-sdl.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
-#include "ltdos/gui/core/ltd-display-private.h"
-#include "ltdos/string.h"
+#include "sinxos/gui/core/draw/sdl/ltd-draw-sdl.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/gui/core/ltd-display-private.h"
+#include "sinxos/string.h"
 // #include "hal/screen/pc/ltd-screen-pc.h"
 
 #define DRAW_UNIT_ID_SDL     100

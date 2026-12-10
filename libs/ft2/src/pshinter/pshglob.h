@@ -20,8 +20,8 @@
 #define PSHGLOB_H_
 
 
-#include "ltdos/ft2/freetype/freetype.h"
-#include "ltdos/ft2/freetype/internal/pshints.h"
+#include "sinxos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/internal/pshints.h"
 
 
 FT_BEGIN_HEADER

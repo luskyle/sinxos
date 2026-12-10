@@ -27,7 +27,7 @@
 #ifndef AVUTIL_BPRINT_H
 #define AVUTIL_BPRINT_H
 
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/arch/stdarg.h"
 
 #include "attributes.h"
 #include "avstring.h"

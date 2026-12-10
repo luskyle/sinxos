@@ -24,10 +24,10 @@
  * Included Files
  ***************************************************************************/
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/timers/pl031.h>
-#include "ltdos/libs/timers/rtc.h"
-#include <ltdos/timers/arch_rtc.h>
+#include "sinxos/arch/arch.h"
+#include <sinxos/timers/pl031.h>
+#include "sinxos/libs/timers/rtc.h"
+#include <sinxos/timers/arch_rtc.h>
 
 /***************************************************************************
  * Public Functions

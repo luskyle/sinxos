@@ -16,10 +16,10 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/internal/services/svpfr.h"
-#include "ltdos/ft2/freetype/internal/services/svfntfmt.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/services/svpfr.h"
+#include "sinxos/ft2/freetype/internal/services/svfntfmt.h"
 #include "pfrdrivr.h"
 #include "pfrobjs.h"
 

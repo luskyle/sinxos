@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/mm/iob.h"
-#include "ltdos/libs/net/radiodev.h"
-#include "ltdos/libs/net/ieee802154.h"
+#include "sinxos/libs/mm/iob.h"
+#include "sinxos/libs/net/radiodev.h"
+#include "sinxos/libs/net/ieee802154.h"
 
 #include "devif/devif.h"
 #include "ieee802154/ieee802154.h"

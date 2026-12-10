@@ -20,11 +20,11 @@
 #include "avutil.h"
 #include "file_open.h"
 #include "mem.h"
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/stat.h"
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 #if HAVE_IO_H
 #include <io.h>
@@ -37,7 +37,7 @@
 #undef fstat
 #include <windows.h>
 #include <share.h>
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 #include "wchar_filename.h"
 
 static int win32_open(const char *filename_utf8, int oflag, int pmode)

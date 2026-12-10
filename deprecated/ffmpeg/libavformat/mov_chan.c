@@ -23,8 +23,8 @@
  * @author Justin Ruggles
  */
 
-#include "ltdos/assert.h"
-#include "ltdos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/channel_layout.h"

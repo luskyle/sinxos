@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 #include <CL/cl.h>
 

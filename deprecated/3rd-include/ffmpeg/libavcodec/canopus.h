@@ -22,7 +22,7 @@
 #ifndef AVCODEC_CANOPUS_H
 #define AVCODEC_CANOPUS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "avcodec.h"
 

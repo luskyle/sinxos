@@ -22,11 +22,11 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-flex.h"
-#include "ltdos/gui/controls/ltd-layout.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/assert.h"
-#include "ltdos/gui/core/ltd-obj.h"
+#include "sinxos/gui/controls/ltd-flex.h"
+#include "sinxos/gui/controls/ltd-layout.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/assert.h"
+#include "sinxos/gui/core/ltd-obj.h"
 
 #ifdef CONFIG_USE_FLEX
 

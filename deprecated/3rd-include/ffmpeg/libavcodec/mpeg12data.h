@@ -28,7 +28,7 @@
 #ifndef AVCODEC_MPEG12DATA_H
 #define AVCODEC_MPEG12DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/rational.h"
 
 extern const uint16_t ff_mpeg1_default_intra_matrix[];

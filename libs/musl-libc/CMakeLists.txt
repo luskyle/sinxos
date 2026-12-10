@@ -95,7 +95,7 @@ if(CONFIG_MUSL_LIBC OR CONFIG_MUSL)
 
   # Keep header mirror behavior used by this repository.
   file(GLOB MUSL_INCLUDE_FILES ${MUSL_SRC_DIR}/include/*)
-  file(COPY ${MUSL_INCLUDE_FILES} DESTINATION ${CMAKE_SOURCE_DIR}/ltdos/musl)
+  file(COPY ${MUSL_INCLUDE_FILES} DESTINATION ${CMAKE_SOURCE_DIR}/sinxos/musl)
 
   # Follow musl Makefile layout: base sources + arch sources, and when arch
   # overrides exist remove the corresponding generic source.

@@ -42,7 +42,7 @@
 #  include <config.h>
 #endif
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 /* Define the following to use this test against your installed libpng, rather
  * than the one being built here:
@@ -66,15 +66,15 @@
 #endif /* pre 1.7.0 */
 
 #if (defined(PNG_READ_PNG_SUPPORTED)) && (defined(PNG_WRITE_PNG_SUPPORTED))
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/limits.h"
-#include "ltdos/assert.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/limits.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/unistd.h"
+#include "sinxos/sys/stat.h"
 
 #include <zlib.h>
 
@@ -97,7 +97,7 @@
  * overhead.
  */
 #ifdef PNG_PNGCP_TIMING_SUPPORTED
-#include "ltdos/time.h"   /* clock_gettime and associated definitions */
+#include "sinxos/time.h"   /* clock_gettime and associated definitions */
 #  ifndef CLOCK_PROCESS_CPUTIME_ID
       /* Prevent inclusion of the spurious code: */
 #     undef PNG_PNGCP_TIMING_SUPPORTED

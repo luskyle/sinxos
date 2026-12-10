@@ -29,7 +29,7 @@
 #ifndef AVCODEC_VC1_VLC_DATA_H
 #define AVCODEC_VC1_VLC_DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "vc1data.h"
 

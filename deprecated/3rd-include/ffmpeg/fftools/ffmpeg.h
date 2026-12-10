@@ -22,9 +22,9 @@
 #include "config.h"
 
 #include <stdatomic.h>
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
-#include "ltdos/signal.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/signal.h"
 
 #include "cmdutils.h"
 #include "ffmpeg_sched.h"

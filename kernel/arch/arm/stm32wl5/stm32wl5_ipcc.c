@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include <ltdos/ipcc.h>
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos-conf.h"
+#include <sinxos/ipcc.h>
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include <arm_internal.h>
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
 #include <arch/stm32wl5/stm32wl5xxx_cpu1_irq.h>
 #include "hardware/stm32wl5_ipcc.h"

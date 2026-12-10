@@ -19,7 +19,7 @@
 #ifndef AVUTIL_ARM_BSWAP_H
 #define AVUTIL_ARM_BSWAP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "config.h"
 #include "libavutil/attributes.h"
 

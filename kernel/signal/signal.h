@@ -27,14 +27,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/compiler.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/sched.h"
-#include "ltdos/sched-private.h"
-#include "ltdos/signal.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/queue.h"
+#include "sinxos/compiler.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/sched.h"
+#include "sinxos/sched-private.h"
+#include "sinxos/signal.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/queue.h"
 
 /****************************************************************************
  * Pre-processor Definitions

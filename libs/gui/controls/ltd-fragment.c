@@ -22,8 +22,8 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-fragment.h"
-#include "ltdos/string.h"
+#include "sinxos/gui/controls/ltd-fragment.h"
+#include "sinxos/string.h"
 
 #ifdef CONFIG_USE_FRAGMENT
 

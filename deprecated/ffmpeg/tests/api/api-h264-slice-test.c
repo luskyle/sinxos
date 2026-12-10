@@ -24,19 +24,19 @@
 
 #include "config.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 #if HAVE_IO_H
 #include <io.h>
 #endif
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/fcntl.h"
 
 #include "libavcodec/avcodec.h"
 #include "libavutil/mem.h"

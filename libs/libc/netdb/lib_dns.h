@@ -27,15 +27,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdbool.h"
+#include "sinxos/stdbool.h"
 
-#include "ltdos/sys/socket.h"
-#include "ltdos/netinet/in.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/netinet/in.h"
 
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/dns.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/dns.h"
 
 /****************************************************************************
  * Pre-processor Definitions

@@ -24,30 +24,30 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/ltdos.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/sinxos.h"
 
 #ifdef CONFIG_ESPRESSIF_TEMP
-#include "ltdos/stdio.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/math/math.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdio.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/math/math.h"
+#include "sinxos/debug.h"
 
 #include <arch/board/board.h>
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/can/can.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/arch/arch.h"
-#include <ltdos/kthread.h>
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/can/can.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/arch/arch.h"
+#include <sinxos/kthread.h>
 #ifdef CONFIG_ESPRESSIF_TEMP_UORB
-#include "ltdos/libs/sensors/sensor.h"
+#include "sinxos/libs/sensors/sensor.h"
 #endif
 
 #include "xtensa.h"

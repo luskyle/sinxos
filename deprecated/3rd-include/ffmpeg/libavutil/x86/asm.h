@@ -21,7 +21,7 @@
 #ifndef AVUTIL_X86_ASM_H
 #define AVUTIL_X86_ASM_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "config.h"
 
 typedef struct xmm_reg { uint64_t a, b; } xmm_reg;

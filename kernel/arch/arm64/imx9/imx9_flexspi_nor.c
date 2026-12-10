@@ -24,24 +24,24 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdbool.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/mtd/mtd.h"
-#include "ltdos/libs/ltdos.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/drivers/drivers.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/mtd/mtd.h"
+#include "sinxos/libs/sinxos.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/drivers/drivers.h"
 #include <arch/board/board.h>
 
 #include "chip.h"

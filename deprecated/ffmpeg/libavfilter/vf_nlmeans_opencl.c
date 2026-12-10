@@ -15,7 +15,7 @@
  * License along with FFmpeg; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/common.h"

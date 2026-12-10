@@ -81,8 +81,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/sys/stat.h"
 #include "mnemofs.h"
 
 /****************************************************************************

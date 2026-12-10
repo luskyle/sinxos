@@ -21,7 +21,7 @@
 #ifndef AVFORMAT_AV1_H
 #define AVFORMAT_AV1_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "avio.h"
 

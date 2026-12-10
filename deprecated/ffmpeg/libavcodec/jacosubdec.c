@@ -24,7 +24,7 @@
  * @see http://unicorn.us.com/jacosub/jscripts.html
  */
 
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 #include "ass.h"
 #include "codec_internal.h"
 #include "jacosub.h"

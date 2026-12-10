@@ -19,7 +19,7 @@
 #ifndef FTCCACHE_H_
 #define FTCCACHE_H_
 
-#include "ltdos/ft2/freetype/internal/compiler-macros.h"
+#include "sinxos/ft2/freetype/internal/compiler-macros.h"
 #include "ftcmru.h"
 
 FT_BEGIN_HEADER

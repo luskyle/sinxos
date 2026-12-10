@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/mm/gran.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/mm/gran.h"
 
 #include "mm_gran.h"
 

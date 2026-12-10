@@ -45,11 +45,11 @@
  *   Software.
  */
 
-#include "ltdos/limits.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/gui/core/font/qrcodegen.h"
+#include "sinxos/limits.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/gui/core/font/qrcodegen.h"
 
 #ifndef QRCODEGEN_TEST
     #define testable static  // Keep functions private

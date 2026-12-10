@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/compiler.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
-#include "ltdos/fcntl.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/streams.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/streams.h"
 
 /****************************************************************************
  * Pre-processor Definitions

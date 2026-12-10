@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/arch/arch.h"
-#include "ltdos-conf.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
 #ifdef CONFIG_MM_PGALLOC
 

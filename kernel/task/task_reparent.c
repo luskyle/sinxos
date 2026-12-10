@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/arch/irq.h"
+#include "sinxos-conf.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/arch/irq.h"
 #include "kernel/sched/sched.h"
 #include "kernel/group/group.h"
 #include "kernel/task/task.h"

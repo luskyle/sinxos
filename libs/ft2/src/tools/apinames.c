@@ -16,10 +16,10 @@
  *
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/ctype.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/ctype.h"
 
 #define  PROGRAM_NAME     "apinames"
 #define  PROGRAM_VERSION  "0.4"

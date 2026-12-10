@@ -24,7 +24,7 @@
 #ifndef AVUTIL_PPC_UTIL_ALTIVEC_H
 #define AVUTIL_PPC_UTIL_ALTIVEC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 

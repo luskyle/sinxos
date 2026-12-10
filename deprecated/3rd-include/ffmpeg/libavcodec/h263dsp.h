@@ -19,7 +19,7 @@
 #ifndef AVCODEC_H263DSP_H
 #define AVCODEC_H263DSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 extern const uint8_t ff_h263_loop_filter_strength[32];
 

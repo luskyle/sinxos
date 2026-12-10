@@ -22,14 +22,14 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/misc/ltd-lru.h"
-#include "ltdos/assert.h"
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
-#include "ltdos/log/ltd-log.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/stdint.h"
+#include "sinxos/gui/core/misc/ltd-lru.h"
+#include "sinxos/assert.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
+#include "sinxos/log/ltd-log.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/stdint.h"
 
 
 struct _ltd_lru_item_t {

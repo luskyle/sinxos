@@ -22,7 +22,7 @@
 #ifndef AVCODEC_FITS_H
 #define AVCODEC_FITS_H
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/dict.h"
 

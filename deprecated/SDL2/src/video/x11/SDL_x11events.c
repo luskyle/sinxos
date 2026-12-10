@@ -22,11 +22,11 @@
 
 #ifdef SDL_VIDEO_DRIVER_X11
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/time.h"
-#include "ltdos/signal.h"
-#include "ltdos/unistd.h"
-#include "ltdos/limits.h" /* For INT_MAX */
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/signal.h"
+#include "sinxos/unistd.h"
+#include "sinxos/limits.h" /* For INT_MAX */
 
 #include "SDL_x11video.h"
 #include "SDL_x11touch.h"
@@ -42,7 +42,7 @@
 #include "SDL_timer.h"
 #include "SDL_syswm.h"
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 /*#define DEBUG_XEVENTS*/
 

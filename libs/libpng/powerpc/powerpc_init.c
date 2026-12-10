@@ -15,7 +15,7 @@
  */
 #define _POSIX_SOURCE 1
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include "../pngpriv.h"
 
 #ifdef PNG_READ_SUPPORTED
@@ -42,7 +42,7 @@
 
 #ifdef PNG_POWERPC_VSX_FILE
 
-#include "ltdos/signal.h" /* for sig_atomic_t */
+#include "sinxos/signal.h" /* for sig_atomic_t */
 static int png_have_vsx(png_structp png_ptr);
 #include PNG_POWERPC_VSX_FILE
 

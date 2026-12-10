@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "hardware/stm32_rcc.h"
 #include "hardware/stm32_hsem.h"

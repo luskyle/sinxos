@@ -33,7 +33,7 @@
  * Supports: BGR0, BGR24, RGB555
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include <zlib.h>
 
 #include "libavutil/imgutils.h"

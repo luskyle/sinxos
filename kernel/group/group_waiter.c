@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/group/group.h"

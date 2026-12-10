@@ -39,8 +39,8 @@
 
 #include "config_components.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 #include "libavutil/mem.h"
 #include "libavutil/pixdesc.h"

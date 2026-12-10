@@ -24,7 +24,7 @@
 #ifndef COMPAT_ATOMICS_DUMMY_STDATOMIC_H
 #define COMPAT_ATOMICS_DUMMY_STDATOMIC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define ATOMIC_FLAG_INIT 0
 

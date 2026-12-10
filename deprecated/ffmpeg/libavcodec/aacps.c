@@ -22,7 +22,7 @@
  *
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/common.h"
 #include "libavutil/mathematics.h"
 #include "libavutil/mem_internal.h"

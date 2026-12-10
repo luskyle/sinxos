@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/errno.h"
-#include "ltdos/sys/mount.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/mtd/mtd.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos-conf.h"
+#include "sinxos/errno.h"
+#include "sinxos/sys/mount.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/mtd/mtd.h"
+#include "sinxos/libs/kmalloc.h"
 #include "driver.h"
 #include "../inode/inode.h"
 #include "../fs_heap.h"

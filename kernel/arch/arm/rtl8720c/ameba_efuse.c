@@ -28,7 +28,7 @@
 #include "hal_efuse.h"
 #include "hal_efuse_nsc.h"
 #include "platform_conf.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /****************************************************************************
  * Pre-processor Definitions

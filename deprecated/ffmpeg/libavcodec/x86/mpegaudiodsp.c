@@ -19,7 +19,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "config.h"
 #include "libavutil/attributes.h"

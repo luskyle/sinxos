@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/x86_64/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/x86_64/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/spinlock.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/init/init.h"
 
-#include "ltdos/arch/x86_64/intel64/intel64_lowsetup.h"
-#include "ltdos/arch/x86_64/intel64/intel64_cpu.h"
+#include "sinxos/arch/x86_64/intel64/intel64_lowsetup.h"
+#include "sinxos/arch/x86_64/intel64/intel64_cpu.h"
 
 /****************************************************************************
  * Private Types

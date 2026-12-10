@@ -29,7 +29,7 @@
 #include <arch/chip/core-isa.h>
 #include <arch/xtensa/xtensa_abi.h>
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 #ifdef LIBC_BUILD_STRLEN
 

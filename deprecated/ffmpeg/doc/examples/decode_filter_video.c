@@ -28,9 +28,9 @@
  */
 
 #define _XOPEN_SOURCE 600 /* for usleep */
-#include "ltdos/unistd.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/unistd.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>

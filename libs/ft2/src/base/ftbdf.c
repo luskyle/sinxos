@@ -16,10 +16,10 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
 
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/services/svbdf.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/services/svbdf.h"
 
 
   /* documentation is in ftbdf.h */

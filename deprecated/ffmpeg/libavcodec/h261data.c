@@ -24,7 +24,7 @@
  * H.261 tables.
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "mpegutils.h"
 #include "rl.h"

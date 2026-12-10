@@ -23,7 +23,7 @@
 #ifndef AVCODEC_VC1_COMMON_H
 #define AVCODEC_VC1_COMMON_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes.h"
 #include "startcode.h"

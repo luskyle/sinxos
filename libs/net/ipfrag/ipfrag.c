@@ -24,27 +24,27 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if (defined(CONFIG_NET_IPv4) || defined(CONFIG_NET_IPv6)) &&   \
     defined(CONFIG_NET_IPFRAG)
 
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/debug.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/netinet/in.h"
-#include "ltdos/net/if.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/netinet/in.h"
+#include "sinxos/net/if.h"
 
-#include "ltdos/libs/ltdos.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/netstats.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/ipv6ext.h"
+#include "sinxos/libs/sinxos.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/netstats.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/ipv6ext.h"
 
 #include "netdev/netdev.h"
 #include "inet/inet.h"

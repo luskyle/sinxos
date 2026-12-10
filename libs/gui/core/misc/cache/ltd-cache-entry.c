@@ -22,14 +22,14 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/misc/cache/ltd-cache-entry-private.h"
-#include "ltdos/assert.h"
-#include "ltdos/gui/core/misc/cache/ltd-cache.h"
-#include "ltdos/gui/core/misc/cache/ltd-cache-private.h"
-#include "ltdos/gui/core/misc/cache/ltd-cache-entry.h"
-#include "ltdos/log/ltd-log.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/gui/core/misc/cache/ltd-cache-entry-private.h"
+#include "sinxos/assert.h"
+#include "sinxos/gui/core/misc/cache/ltd-cache.h"
+#include "sinxos/gui/core/misc/cache/ltd-cache-private.h"
+#include "sinxos/gui/core/misc/cache/ltd-cache-entry.h"
+#include "sinxos/log/ltd-log.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 struct _ltd_cache_entry_t {
     const ltd_cache_t * cache;

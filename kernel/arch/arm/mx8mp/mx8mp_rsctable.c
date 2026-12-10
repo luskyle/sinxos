@@ -25,7 +25,7 @@
  ****************************************************************************/
 
 #include "mx8mp_rsctable.h"
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 /****************************************************************************
  * Pre-processor Definitions

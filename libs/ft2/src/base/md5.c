@@ -37,7 +37,7 @@
 
 #ifndef HAVE_OPENSSL
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "md5.h"
 

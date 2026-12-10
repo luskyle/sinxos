@@ -1,6 +1,6 @@
 #
 # For a description of the syntax of this configuration file,
-# see the file kconfig-language.txt in the ltdos tools repository.
+# see the file kconfig-language.txt in the sinxos tools repository.
 #
 
 menu "ICMPv6 Networking Support"
@@ -121,7 +121,7 @@ config NET_ICMPv6_ROUTER
 	bool "Router Advertisement"
 	default n
 	---help---
-		In a router-less environment, ltdos can be configured to provide a
+		In a router-less environment, sinxos can be configured to provide a
 		response to Router Solicitation messages and, hence, providing
 		addressing to IPv6 nodes on the network.
 

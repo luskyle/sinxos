@@ -16,9 +16,9 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/assert.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
 #include "config.h"
 #include "libavutil/avassert.h"

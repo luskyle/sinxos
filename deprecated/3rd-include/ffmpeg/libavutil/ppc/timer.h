@@ -21,7 +21,7 @@
 #ifndef AVUTIL_PPC_TIMER_H
 #define AVUTIL_PPC_TIMER_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 

@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/signal.h"
-#include "ltdos/time.h"
-#include "ltdos/sched.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/unistd.h"
+#include "sinxos/signal.h"
+#include "sinxos/time.h"
+#include "sinxos/sched.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/wdog.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/signal.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/signal.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/signal/signal.h"
@@ -80,7 +80,7 @@
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *
  *     EINVAL - The 'how' argument is invalid.

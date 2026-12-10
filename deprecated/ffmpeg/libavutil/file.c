@@ -23,16 +23,16 @@
 #include "internal.h"
 #include "log.h"
 #include "mem.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/stat.h"
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 #if HAVE_IO_H
 #include <io.h>
 #endif
 #if HAVE_MMAP
-#include "ltdos/sys/mman.h"
+#include "sinxos/sys/mman.h"
 #elif HAVE_MAPVIEWOFFILE
 #include <windows.h>
 #endif

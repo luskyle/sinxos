@@ -7,7 +7,7 @@
 
 #include <SDL_stdinc.h>
 #include <SDL_test.h>
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 #include "SDL_visualtest_action_configparser.h"
 #include "SDL_visualtest_rwhelper.h"
 #include "SDL_visualtest_parsehelper.h"

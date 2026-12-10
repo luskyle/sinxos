@@ -28,8 +28,8 @@
 #include "gxvalid.h"
 #include "gxvcommn.h"
 
-#include "ltdos/ft2/freetype/ftsnames.h"
-#include "ltdos/ft2/freetype/internal/services/svgxval.h"
+#include "sinxos/ft2/freetype/ftsnames.h"
+#include "sinxos/ft2/freetype/internal/services/svgxval.h"
 
 
   /**************************************************************************

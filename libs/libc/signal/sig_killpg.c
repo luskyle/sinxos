@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
-#include "ltdos/signal.h"
+#include "sinxos/errno.h"
+#include "sinxos/signal.h"
 
 /****************************************************************************
  * Public Functions
@@ -65,7 +65,7 @@ int killpg(pid_t pgrp, int signo)
       return ERROR;
     }
 
-  /* ltdos do not support process group, we use kill process instead */
+  /* sinxos do not support process group, we use kill process instead */
 
   return kill(pgrp, signo);
 }

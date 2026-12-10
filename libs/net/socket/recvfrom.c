@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/string.h"
 
-#include "ltdos/libs/cancelpt.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/net/net.h"
+#include "sinxos/libs/cancelpt.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/net/net.h"
 
 #include "socket/socket.h"
 
@@ -57,7 +57,7 @@
  *     task-specific socket descriptor.
  *
  * Input Parameters:
- *   psock     A pointer to a ltdos-specific, internal socket structure
+ *   psock     A pointer to a sinxos-specific, internal socket structure
  *   buf       Buffer to receive data
  *   len       Length of buffer
  *   flags     Receive flags

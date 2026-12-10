@@ -31,14 +31,14 @@ function(ltd_add_module target)
       POST_BUILD
       COMMAND
         ${CMAKE_C_ELF_COMPILER}
-        $<TARGET_PROPERTY:ltdos,LTD_ELF_MODULE_LINK_OPTIONS>
+        $<TARGET_PROPERTY:sinxos,LTD_ELF_MODULE_LINK_OPTIONS>
         $<TARGET_FILE:${target}> -o ${target}
       COMMAND_EXPAND_LISTS)
   else()
     add_executable(${target} ${ARGN})
     target_link_options(
       ${target} PRIVATE
-      $<GENEX_EVAL:$<TARGET_PROPERTY:ltdos,LTD_ELF_MODULE_LINK_OPTIONS>>)
+      $<GENEX_EVAL:$<TARGET_PROPERTY:sinxos,LTD_ELF_MODULE_LINK_OPTIONS>>)
   endif()
 
   set_property(TARGET ${target} PROPERTY ELF_BINARY
@@ -49,11 +49,11 @@ function(ltd_add_module target)
   target_compile_options(
     ${target}
     PRIVATE
-      $<GENEX_EVAL:$<TARGET_PROPERTY:ltdos,LTD_ELF_MODULE_COMPILE_OPTIONS>>)
+      $<GENEX_EVAL:$<TARGET_PROPERTY:sinxos,LTD_ELF_MODULE_COMPILE_OPTIONS>>)
   target_compile_definitions(
     ${target}
-    PRIVATE $<GENEX_EVAL:$<TARGET_PROPERTY:ltdos,LTD_ELF_MODULE_DEFINITIONS>>
-            $<GENEX_EVAL:$<TARGET_PROPERTY:ltdos,LTD_KERNEL_DEFINITIONS>>)
+    PRIVATE $<GENEX_EVAL:$<TARGET_PROPERTY:sinxos,LTD_ELF_MODULE_DEFINITIONS>>
+            $<GENEX_EVAL:$<TARGET_PROPERTY:sinxos,LTD_KERNEL_DEFINITIONS>>)
 
   install(TARGETS ${target})
 endfunction()

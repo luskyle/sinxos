@@ -24,15 +24,15 @@
 
 /* Allow access to a raw mixing buffer */
 
-#include "ltdos/stdio.h"  /* For perror() */
-#include "ltdos/string.h" /* For strerror() */
-#include "ltdos/errno.h"
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/signal.h"
-#include "ltdos/sys/time.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/stdio.h"  /* For perror() */
+#include "sinxos/string.h" /* For strerror() */
+#include "sinxos/errno.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/signal.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/sys/stat.h"
 
 #include <sys/soundcard.h>
 

@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/stddef.h"
-#include "ltdos/syslog.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/stddef.h"
+#include "sinxos/syslog.h"
 
-#include "ltdos/libs/streams.h"
+#include "sinxos/libs/streams.h"
 
 /****************************************************************************
  * Private Functions

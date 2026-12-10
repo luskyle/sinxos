@@ -24,7 +24,7 @@
  * See also https://en.wikipedia.org/wiki/EIA-608
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/internal.h"
 #include "libavutil/mem.h"

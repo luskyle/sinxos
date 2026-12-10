@@ -22,7 +22,7 @@
 #ifndef AVCODEC_TRUESPEECH_DATA_H
 #define AVCODEC_TRUESPEECH_DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /* codebooks fo expanding input filter */
 static const int16_t ts_cb_0[32] = {

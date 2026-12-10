@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  * SPDX-FileCopyrightText: 2016 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: 2006-2015 Cadence Design Systems Inc.
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -53,7 +53,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "arch/irq.h"
 #include <arch/chip/core-isa.h>
@@ -239,11 +239,11 @@ _xtensa_level1_handler:
  *   Medium priority interrupts are by definition those with priority greater
  *   than 1 and not greater than XCHAL_EXCM_LEVEL. These are disabled
  *   by setting PS.EXCM and therefore can easily support a C environment for
- *   handlers in C, and interact safely with ltdos.
+ *   handlers in C, and interact safely with sinxos.
  *
  *   Each vector goes at a predetermined location according to the Xtensa
  *   hardware configuration, which is ensured by its placement in a special
- *   section known to the ltdos linker script.  The vector logic performs
+ *   section known to the sinxos linker script.  The vector logic performs
  *   the minimum necessary operations before jumping to the handler via
  *   a CALL0 instruction.  See "NOTES on the use of call0 ..." above.
  *
@@ -574,8 +574,8 @@ _xtensa_kernel_handler:
  *
  * High priority interrupts are by definition those with priorities greater
  * than XCHAL_EXCM_LEVEL. This includes non-maskable (NMI). High priority
- * interrupts cannot interact with ltdos, that is they must save all regs
- * they use and not call any ltdos function.
+ * interrupts cannot interact with sinxos, that is they must save all regs
+ * they use and not call any sinxos function.
  *
  * A further restriction imposed by the Xtensa windowed architecture is that
  * high priority interrupts must not modify the stack area even logically

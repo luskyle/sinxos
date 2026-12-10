@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/zoneinfo.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/zoneinfo.h"
 #include "romfs_zoneinfo.h"
 
 /****************************************************************************

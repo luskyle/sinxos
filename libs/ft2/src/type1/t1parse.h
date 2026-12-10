@@ -20,8 +20,8 @@
 #define T1PARSE_H_
 
 
-#include "ltdos/ft2/freetype/internal/t1types.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/t1types.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
 
 
 FT_BEGIN_HEADER

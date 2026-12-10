@@ -1,5 +1,5 @@
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 #include <windows.h>
 
 #include "zlib.h"

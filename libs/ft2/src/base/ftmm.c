@@ -16,11 +16,11 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/ftmm.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/services/svmm.h"
-#include "ltdos/ft2/freetype/internal/services/svmetric.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/ftmm.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/services/svmm.h"
+#include "sinxos/ft2/freetype/internal/services/svmetric.h"
 
 
   /**************************************************************************

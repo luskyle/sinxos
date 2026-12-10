@@ -26,7 +26,7 @@
 #ifndef AVCODEC_DCA_H
 #define AVCODEC_DCA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/common.h"
 #include "libavutil/intreadwrite.h"

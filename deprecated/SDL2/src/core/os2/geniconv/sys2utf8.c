@@ -24,7 +24,7 @@
 #ifndef GENICONV_STANDALONE
 #include "../../../SDL_internal.h"
 #else
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 #define SDL_malloc malloc
 #define SDL_realloc realloc
 #define SDL_free free

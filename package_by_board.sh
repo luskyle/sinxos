@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 BUILD_DIR="${ROOT_DIR}/_build"
 OUT_ROOT="${ROOT_DIR}/dist"
 FORMATS="bin,hex,srec"
-TARGET_NAME="ltdos-init"
+TARGET_NAME="sinxos-init"
 BOARD_NAME=""
 SKIP_BUILD=0
 CLEAN_OUT=0
@@ -22,7 +22,7 @@ Options:
   --out-dir <path>       Output root directory (default: dist)
   --formats <list>       Output formats, comma-separated: bin,hex,srec
                          (default: bin,hex,srec)
-  --target <name>        ELF target file name in build dir (default: ltdos-init)
+  --target <name>        ELF target file name in build dir (default: sinxos-init)
   --skip-build           Skip cmake configure/build step
   --rebuild              Force clean reconfigure and rebuild before packaging
   --clean                Remove board output directory before packaging
@@ -135,10 +135,10 @@ fi
 
 ELF_PATH="${BUILD_DIR}/${TARGET_NAME}"
 if [[ ! -f "${ELF_PATH}" ]]; then
-  if [[ -f "${BUILD_DIR}/ltdos-init" ]]; then
-    ELF_PATH="${BUILD_DIR}/ltdos-init"
-  elif [[ -f "${BUILD_DIR}/ltdos" ]]; then
-    ELF_PATH="${BUILD_DIR}/ltdos"
+  if [[ -f "${BUILD_DIR}/sinxos-init" ]]; then
+    ELF_PATH="${BUILD_DIR}/sinxos-init"
+  elif [[ -f "${BUILD_DIR}/sinxos" ]]; then
+    ELF_PATH="${BUILD_DIR}/sinxos"
   else
     echo "Cannot find ELF target in ${BUILD_DIR}." >&2
     echo "Try --target <file> to specify the target file name." >&2
@@ -169,11 +169,11 @@ fi
 
 mkdir -p "${PKG_DIR}"
 
-BASE_NAME="ltdos-${BOARD_NAME}"
+BASE_NAME="sinxos-${BOARD_NAME}"
 cp -f "${ELF_PATH}" "${PKG_DIR}/${BASE_NAME}.elf"
 
-if [[ -f "${BUILD_DIR}/ltdos.map" ]]; then
-  cp -f "${BUILD_DIR}/ltdos.map" "${PKG_DIR}/${BASE_NAME}.map"
+if [[ -f "${BUILD_DIR}/sinxos.map" ]]; then
+  cp -f "${BUILD_DIR}/sinxos.map" "${PKG_DIR}/${BASE_NAME}.map"
 fi
 
 IFS=',' read -r -a FORMAT_ARRAY <<< "${FORMATS}"

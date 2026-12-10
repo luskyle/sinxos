@@ -20,7 +20,7 @@
 
 #include "config.h"
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"             /* getopt */
+#include "sinxos/unistd.h"             /* getopt */
 #endif
 
 #include "libavformat/avformat.h"

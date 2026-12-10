@@ -29,13 +29,13 @@
 
 #define JPEG_INTERNALS
 #define AM_MEMORY_MANAGER       /* we define jvirt_Xarray_control structs */
-#include "ltdos/jpeg/jinclude.h"
-#include "ltdos/jpeg/jpeglib.h"
-#include "ltdos/jpeg/jmemsys.h"            /* import the system-dependent declarations */
+#include "sinxos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/jmemsys.h"            /* import the system-dependent declarations */
 #if !defined(_MSC_VER) || _MSC_VER > 1600
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #endif
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 
 
 LOCAL(size_t)

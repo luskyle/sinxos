@@ -39,12 +39,12 @@
 #include "t42drivr.h"
 #include "t42objs.h"
 #include "t42error.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
 
-#include "ltdos/ft2/freetype/internal/services/svfntfmt.h"
-#include "ltdos/ft2/freetype/internal/services/svgldict.h"
-#include "ltdos/ft2/freetype/internal/services/svpostnm.h"
-#include "ltdos/ft2/freetype/internal/services/svpsinfo.h"
+#include "sinxos/ft2/freetype/internal/services/svfntfmt.h"
+#include "sinxos/ft2/freetype/internal/services/svgldict.h"
+#include "sinxos/ft2/freetype/internal/services/svpostnm.h"
+#include "sinxos/ft2/freetype/internal/services/svpsinfo.h"
 
 #undef  FT_COMPONENT
 #define FT_COMPONENT  t42

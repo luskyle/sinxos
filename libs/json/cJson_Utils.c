@@ -34,14 +34,14 @@
 #pragma warning (disable : 4001)
 #endif
 
-#include "ltdos/ctype.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/limits.h"
-#include "ltdos/math/math.h"
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/math/math.h"
+#include "sinxos/ctype.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/limits.h"
+#include "sinxos/math/math.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/math/math.h"
 
 #if defined(_MSC_VER)
 #pragma warning (pop)

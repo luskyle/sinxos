@@ -25,10 +25,10 @@
 
 #include "config.h"
 #include "config_components.h"
-#include "ltdos/math/math.h"
-#include "ltdos/limits.h"
-#include "ltdos/signal.h"
-#include "ltdos/stdint.h"
+#include "sinxos/math/math.h"
+#include "sinxos/limits.h"
+#include "sinxos/signal.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/avstring.h"
 #include "libavutil/channel_layout.h"

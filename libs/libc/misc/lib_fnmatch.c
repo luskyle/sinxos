@@ -35,8 +35,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/fnmatch.h"
-#include "ltdos/string.h"
+#include "sinxos/fnmatch.h"
+#include "sinxos/string.h"
 
 /****************************************************************************
  * Private Functions

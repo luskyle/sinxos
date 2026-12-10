@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/pthread.h"
-#include "ltdos/sched.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/unistd.h"
+#include "sinxos/pthread.h"
+#include "sinxos/sched.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/cancelpt.h"
+#include "sinxos/libs/cancelpt.h"
 
 #include "kernel/pthread/pthread.h"
 

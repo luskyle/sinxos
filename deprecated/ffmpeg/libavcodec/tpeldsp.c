@@ -23,7 +23,7 @@
  * thirdpel DSP functions
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes.h"
 #include "tpeldsp.h"

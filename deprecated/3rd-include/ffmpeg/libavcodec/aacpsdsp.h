@@ -21,7 +21,7 @@
 #ifndef AVCODEC_AACPSDSP_H
 #define AVCODEC_AACPSDSP_H
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "aac_defines.h"
 

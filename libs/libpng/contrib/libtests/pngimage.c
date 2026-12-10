@@ -13,12 +13,12 @@
  * transforms.
  */
 
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/stdio.h"
-#include "ltdos/assert.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/assert.h"
 
 #if defined(HAVE_CONFIG_H) && !defined(PNG_NO_CONFIG_H)
 #  include <config.h>

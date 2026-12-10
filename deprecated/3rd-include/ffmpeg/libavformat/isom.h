@@ -24,8 +24,8 @@
 #ifndef AVFORMAT_ISOM_H
 #define AVFORMAT_ISOM_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/encryption_info.h"
 #include "libavutil/mastering_display_metadata.h"

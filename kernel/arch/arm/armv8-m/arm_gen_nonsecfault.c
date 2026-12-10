@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/syslog/syslog.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/syslog/syslog.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "arch/irq.h"
 
 #include "nvic.h"

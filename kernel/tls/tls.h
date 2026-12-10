@@ -27,9 +27,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/sched.h"
-#include "ltdos/libs/tls.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/tls.h"
 
 /****************************************************************************
  * Public Function Prototypes

@@ -19,7 +19,7 @@
 #include "config.h"
 
 #if !CONFIG_VULKAN
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 #include "pixfmt.h"
 
 typedef enum VkFormat VkFormat;

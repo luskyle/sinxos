@@ -19,7 +19,7 @@
 #ifndef AVCODEC_AACENCDSP_H
 #define AVCODEC_AACENCDSP_H
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 #include "config.h"
 

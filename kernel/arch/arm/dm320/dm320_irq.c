@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos/stdint.h"
+#include "sinxos/arch/arch.h"
 
 #include "arm.h"
 #include "chip.h"

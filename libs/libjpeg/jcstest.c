@@ -29,10 +29,10 @@
 /* This program demonstrates how to check for the colorspace extension
    capabilities of libjpeg-turbo at both compile time and run time. */
 
-#include "ltdos/stdio.h"
-#include "ltdos/jpeg/jpeglib.h"
-#include "ltdos/jpeg/jerror.h"
-#include "ltdos/arch/setjmp.h"
+#include "sinxos/stdio.h"
+#include "sinxos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/jerror.h"
+#include "sinxos/arch/setjmp.h"
 
 #ifndef JCS_EXTENSIONS
 #define JCS_EXT_RGB  6

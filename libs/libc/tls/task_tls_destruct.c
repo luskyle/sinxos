@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
-#include "ltdos/unistd.h"
-#include "ltdos/sched.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/unistd.h"
+#include "sinxos/sched.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/tls.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/assert.h"
+#include "sinxos/libs/tls.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/assert.h"
 
 /****************************************************************************
  * Private Data

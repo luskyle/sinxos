@@ -28,7 +28,7 @@
 #include "config_components.h"
 
 #define UNCHECKED_BITSTREAM_READER 1
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/emms.h"

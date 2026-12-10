@@ -24,22 +24,22 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
 
 #ifdef CONFIG_LEGACY_PAGING
-#include "ltdos/libs/page.h"
+#include "sinxos/libs/page.h"
 #endif
 
-#include "ltdos/arch/arm/a1x/chip.h"
-#include "ltdos/arch/arm/arm/arm.h"
+#include "sinxos/arch/arm/a1x/chip.h"
+#include "sinxos/arch/arm/arm/arm.h"
 
 #include "mmu.h"
-#include "ltdos/arch/arm/arm_internal.h"
-#include "ltdos/arch/arm/a1x/a1x_lowputc.h"
-#include "ltdos/arch/arm/a1x/a1x_boot.h"
+#include "sinxos/arch/arm/arm_internal.h"
+#include "sinxos/arch/arm/a1x/a1x_lowputc.h"
+#include "sinxos/arch/arm/a1x/a1x_boot.h"
 
 /****************************************************************************
  * Pre-processor Definitions

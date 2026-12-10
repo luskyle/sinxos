@@ -23,8 +23,8 @@
  * miscellaneous math routines and tables
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/limits.h"
+#include "sinxos/stdint.h"
+#include "sinxos/limits.h"
 
 #include "avutil.h"
 #include "mathematics.h"

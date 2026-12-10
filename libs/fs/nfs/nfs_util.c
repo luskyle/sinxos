@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/time.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/time.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/time.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
 #include "rpc.h"
 #include "nfs.h"
@@ -161,7 +161,7 @@ int nfs_request(FAR struct nfsmount *nmp, int procnum,
 
   if (replyh.nfs_status != 0)
     {
-      /* NFS_ERRORS are the same as ltdos errno values */
+      /* NFS_ERRORS are the same as sinxos errno values */
 
       return -fxdr_unsigned(uint32_t, replyh.nfs_status);
     }

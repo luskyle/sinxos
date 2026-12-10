@@ -1,6 +1,6 @@
 #
 # For a description of the syntax of this configuration file,
-# see the file kconfig-language.txt in the ltdos tools repository.
+# see the file kconfig-language.txt in the sinxos tools repository.
 #
 
 comment "非标准库支持"
@@ -21,24 +21,24 @@ config LIBC_KBDCODEC
 	bool "键盘编码器"
 	default n
 	---help---
-		在ltdos中，键盘/数字键盘驱动程序仅仅是一个字符驱动程序，
+		在sinxos中，键盘/数字键盘驱动程序仅仅是一个字符驱动程序，
 		可能具有用于对驱动返回数据进行（可选）编码/解码处理的层。
 		键盘可能返回简单的文本数据（字母、数字及标点）或控制字符（回车、Ctrl-C等）。
 		但大多数键盘还支持无法以文本表示的操作，如光标控制（主页、上箭头、下页等）、编辑操作（插入、删除等）、音量控制（静音、增音等）及其他特殊功能。
 		可能需要采用特殊编码来复用这两类数据。
-		此选项启用实现键盘数据编码与解码功能的接口，其原型定义在 include/ltdos/input/kbd_codec.h 中。
+		此选项启用实现键盘数据编码与解码功能的接口，其原型定义在 include/sinxos/input/kbd_codec.h 中。
 		虽然严格来说不属于C库，但在这里包含它是因为解码侧必须对终端用户程序开放。
 
 config LIBC_SLCDCODEC
 	bool "段式LCD编码器"
 	default n
 	---help---
-		在ltdos中，一个面向字符的段式LCD（SLCD）驱动程序仅仅是一个字符设备，
+		在sinxos中，一个面向字符的段式LCD（SLCD）驱动程序仅仅是一个字符设备，
 		可能具有对提供给SLCD驱动程序的数据进行（可选）编码/解码处理的层。
 		应用程序可以提供简单文本（字母、数字、标点）或控制字符（回车、Ctrl-C等），
 		但大多数SLCD还支持无法以文本表现的操作，例如光标控制（主页、上箭头、下页等）以及其他特殊功能（如闪烁）。
 		可能需要采用特殊编码来复用这两类数据。
-		此选项启用实现SLCD数据编码与解码功能的接口，其原型定义在 include/ltdos/lcd/slcd_codec.h 中。
+		此选项启用实现SLCD数据编码与解码功能的接口，其原型定义在 include/sinxos/lcd/slcd_codec.h 中。
 		虽然严格来说不属于C库，但在这里包含它是因为编码侧必须对终端用户程序开放。
 
 config LIBC_ENVPATH

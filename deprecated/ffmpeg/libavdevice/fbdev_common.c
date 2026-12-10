@@ -20,10 +20,10 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/stdlib.h"
 #include "fbdev_common.h"
 #include "libavutil/common.h"
 #include "libavutil/file_open.h"

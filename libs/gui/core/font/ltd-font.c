@@ -22,15 +22,15 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/font/ltd-font.h"
-#include "ltdos/gui/core/misc/ltd-misc-text.h"
-#include "ltdos/log/ltd-log.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
+#include "sinxos/gui/core/font/ltd-font.h"
+#include "sinxos/gui/core/misc/ltd-misc-text.h"
+#include "sinxos/log/ltd-log.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
 
 #ifdef CONFIG_USE_FREETYPE
 
-#include "ltdos/gui/core/font/ft2/ltd-ft2.h"
+#include "sinxos/gui/core/font/ft2/ltd-ft2.h"
 
 static ltd_font_t* ltd_font_msyh = NULL;
 

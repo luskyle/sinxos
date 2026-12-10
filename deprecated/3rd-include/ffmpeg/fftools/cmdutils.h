@@ -22,7 +22,7 @@
 #ifndef FFTOOLS_CMDUTILS_H
 #define FFTOOLS_CMDUTILS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 #include "libavcodec/avcodec.h"

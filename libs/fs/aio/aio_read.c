@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/unistd.h"
-#include "ltdos/sched.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos-conf.h"
+#include "sinxos/unistd.h"
+#include "sinxos/sched.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/fs/fs.h"
 #include "aio.h"
 
 #ifdef CONFIG_FS_AIO

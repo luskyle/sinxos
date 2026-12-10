@@ -22,7 +22,7 @@
 #ifndef AVCODEC_AC3TAB_H
 #define AVCODEC_AC3TAB_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "ac3defs.h"
 

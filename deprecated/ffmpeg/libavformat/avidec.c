@@ -21,7 +21,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/avstring.h"

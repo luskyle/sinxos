@@ -27,12 +27,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/netpacket/ieee802154.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/netpacket/ieee802154.h"
 
-#include "ltdos/libs/net/net.h"
+#include "sinxos/libs/net/net.h"
 
 #ifdef CONFIG_NET_IEEE802154
 
@@ -265,7 +265,7 @@ FAR struct ieee802154_conn_s *
  *
  ****************************************************************************/
 
-/* ieee802154_input() is prototyped in include/ltdos/net/ieee802154.h */
+/* ieee802154_input() is prototyped in include/sinxos/net/ieee802154.h */
 
 /****************************************************************************
  * Name: ieee802154_callback
@@ -302,7 +302,7 @@ uint16_t ieee802154_callback(FAR struct radio_driver_s *radio,
  *   there.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   msg      Buffer to receive the message
  *   flags    Receive flags
  *

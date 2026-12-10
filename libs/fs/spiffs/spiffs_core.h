@@ -6,7 +6,7 @@
  *
  * This is a port of version 0.3.7 of SPIFFS by Peter Andersion.  That
  * version was originally released under the MIT license but is here re-
- * released under the ltdos BSD license.
+ * released under the sinxos BSD license.
  *
  *   Copyright (c) 2013-2017 Peter Andersson (pelleplutt1976@gmail.com)
  *
@@ -20,7 +20,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -46,11 +46,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/sys/param.h"
 
 #include "spiffs.h"
 #include "spiffs_mtd.h"
@@ -399,7 +399,7 @@ begin_packed_struct struct spiffs_page_header_s
 begin_packed_struct struct spiffs_pgobj_ndxheader_s
 {
   struct spiffs_page_header_s phdr;     /* common page header */
-#ifndef CONFIG_SPIFFS_COMPAT_OLD_LTDOS
+#ifndef CONFIG_SPIFFS_COMPAT_OLD_SINXOS
   uint8_t _align[4 - ((sizeof(struct spiffs_page_header_s) & 3) ==
                  0 ? 4 : (sizeof(struct spiffs_page_header_s) & 3))];
 #endif

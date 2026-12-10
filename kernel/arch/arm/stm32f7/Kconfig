@@ -1771,7 +1771,7 @@ config STM32F7_USE_LEGACY_PINMAP
 		对 board.h 文件进行。
 
 		最终，STM32F7_USE_LEGACY_PINMAP 将被弃用，并且旧版
-		pinmap 将从 ltdos 中删除。添加的任何新板应设置
+		pinmap 将从 sinxos 中删除。添加的任何新板应设置
 		STM32F7_USE_LEGACY_PINMAP=n 并在 board.h 中完全定义引脚
 
 config STM32F7_SYSCFG_IOCOMPENSATION
@@ -2055,7 +2055,7 @@ config STM32F7_SERIAL_DISABLE_REORDERING
 	depends on STM32F7_USART1 || STM32F7_USART2 || STM32F7_USART3 || STM32F7_UART4 || STM32F7_UART5 || STM32F7_USART6 || STM32F7_UART7 || STM32F7_UART8
 	default n
 	---help---
-		ltdos 默认重新排序串行端口 (/dev/ttySx)，以便控制台始终位于 /dev/ttyS0 上。如果使用多个 UART，这
+		sinxos 默认重新排序串行端口 (/dev/ttySx)，以便控制台始终位于 /dev/ttyS0 上。如果使用多个 UART，这
 		可能会有副作用，即如果控制台移动到另一个 UART，则所有端口映射（硬件 USART1 -> /dev/ttyS0）都会更改。这在项目使用 USB 控制台的某些板中尤其相关
 		在其他板中使用串行控制台，但不希望在仅
 		将控制台从串行移动到 USB 时，所有串行端口名称都会更改。

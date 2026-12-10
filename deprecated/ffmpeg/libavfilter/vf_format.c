@@ -25,7 +25,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/internal.h"
 #include "libavutil/mem.h"

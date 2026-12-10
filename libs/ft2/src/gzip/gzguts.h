@@ -18,21 +18,21 @@
 #  define ZLIB_INTERNAL
 #endif
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include "zlib.h"
 #ifdef STDC
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/limits.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/limits.h"
 #endif
 
 #ifndef _POSIX_SOURCE
 #  define _POSIX_SOURCE
 #endif
-#include "ltdos/fcntl.h"
+#include "sinxos/fcntl.h"
 
 #ifdef _WIN32
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 #endif
 
 #if defined(__TURBOC__) || defined(_MSC_VER) || defined(_WIN32)

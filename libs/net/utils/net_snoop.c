@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/assert.h"
-#include "ltdos/endian.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
-#include "ltdos/sys/time.h"
-#include "ltdos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/endian.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/string.h"
 
-#include "ltdos/sys/param.h"
+#include "sinxos/sys/param.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/net/snoop.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/net/snoop.h"
 
 /****************************************************************************
  * Pre-processor Definitions

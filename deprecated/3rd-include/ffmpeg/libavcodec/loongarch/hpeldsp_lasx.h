@@ -22,8 +22,8 @@
 #ifndef AVCODEC_LOONGARCH_HPELDSP_LASX_H
 #define AVCODEC_LOONGARCH_HPELDSP_LASX_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 #include "libavutil/attributes.h"
 
 void ff_put_pixels8_8_lasx(uint8_t *block, const uint8_t *pixels,

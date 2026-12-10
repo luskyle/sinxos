@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #if defined(CONFIG_NET) && defined(CONFIG_NET_TCP) && \
     defined(CONFIG_NET_TCP_WRITE_BUFFERS)
@@ -36,25 +36,25 @@
 #  define CONFIG_DEBUG_NET 1
 #endif
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
 #include "arch/irq.h"
-#include "ltdos/libs/tls.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/mm/iob.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/tcp.h"
-#include "ltdos/libs/net/net.h"
+#include "sinxos/libs/tls.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/mm/iob.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/tcp.h"
+#include "sinxos/libs/net/net.h"
 
 #include "netdev/netdev.h"
 #include "devif/devif.h"

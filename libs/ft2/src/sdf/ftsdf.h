@@ -21,9 +21,9 @@
 #ifndef FTSDF_H_
 #define FTSDF_H_
 
-#include "ltdos/ft2/ft2build.h"
+#include "sinxos/ft2/ft2build.h"
 #include FT_CONFIG_CONFIG_H
-#include "ltdos/ft2/freetype/ftimage.h"
+#include "sinxos/ft2/freetype/ftimage.h"
 
 /* common properties and function */
 #include "ftsdfcommon.h"

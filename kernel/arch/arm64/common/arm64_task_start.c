@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/assert.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/arch/syscall.h"
+#include "sinxos/arch/syscall.h"
 
 #include "arm64_internal.h"
 

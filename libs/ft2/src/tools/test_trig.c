@@ -1,8 +1,8 @@
-#include "ltdos/ft2/freetype/freetype.h"
-#include "ltdos/ft2/freetype/fttrigon.h"
+#include "sinxos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/fttrigon.h"
 
-#include "ltdos/math/math.h"
-#include "ltdos/stdio.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdio.h"
 
 #define  PI   3.14159265358979323846
 #define  SPI  (PI/FT_ANGLE_PI)

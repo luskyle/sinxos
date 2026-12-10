@@ -19,7 +19,7 @@
 #ifndef AVCODEC_DVAUDIO_H
 #define AVCODEC_DVAUDIO_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 static inline int dv_get_audio_sample_count(const uint8_t *buffer, int dsf)
 {

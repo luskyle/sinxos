@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "hardware/stm32wb_memorymap.h"
 #include "stm32wb_uid.h"

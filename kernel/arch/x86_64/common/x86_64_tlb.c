@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/sched.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/sched.h"
 
 #include "kernel/sched/sched.h"
 
-#include "ltdos/arch/x86_64/x86_64_internal.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
 
 /****************************************************************************
  * Public Functions

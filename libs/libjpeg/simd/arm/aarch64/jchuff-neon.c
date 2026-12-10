@@ -35,7 +35,7 @@
 #include "../jchuff.h"
 #include "neon-compat.h"
 
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 
 #include <arm_neon.h>
 

@@ -46,7 +46,7 @@
 #include "avdevice.h"
 #include "timefilter.h"
 #include "v4l2-common.h"
-#include "ltdos/dirent.h"
+#include "sinxos/dirent.h"
 
 #if CONFIG_LIBV4L2
 #include <libv4l2.h>

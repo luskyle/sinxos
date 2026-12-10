@@ -234,7 +234,7 @@ char *SDL_getenv(const char *name)
 #endif
 
 #ifdef TEST_MAIN
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 int main(int argc, char *argv[])
 {

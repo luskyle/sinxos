@@ -22,8 +22,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/arch.h"
 
 #include "xtensa.h"
 #include "esp32_smp.h"

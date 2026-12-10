@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
 #include <arch/board/board.h>
-#include <ltdos/analog/opamp.h>
-#include <ltdos/analog/ioctl.h>
+#include <sinxos/analog/opamp.h>
+#include <sinxos/analog/ioctl.h>
 
 #include "chip.h"
 #include "stm32_gpio.h"

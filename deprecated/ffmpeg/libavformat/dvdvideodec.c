@@ -30,7 +30,7 @@
  * 7) Close the dvdnav VM, and free dvdread's IFO structures
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include <dvdnav/dvdnav.h>
 #include <dvdread/dvd_reader.h>

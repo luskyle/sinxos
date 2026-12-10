@@ -27,19 +27,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/mutex.h"
-#include "ltdos/sched.h"
-#include "ltdos/fs/procfs.h"
-#include "ltdos/libs/lib/math32.h"
-#include "ltdos/mm/mempool.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/sched.h"
+#include "sinxos/fs/procfs.h"
+#include "sinxos/libs/lib/math32.h"
+#include "sinxos/mm/mempool.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/unistd.h"
+#include "sinxos/assert.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/unistd.h"
 
 /****************************************************************************
  * Pre-processor Definitions

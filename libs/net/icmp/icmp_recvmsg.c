@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/icmp.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/icmp.h"
 
 #include "devif/devif.h"
 #include "socket/socket.h"
@@ -269,7 +269,7 @@ static inline ssize_t icmp_readahead(FAR struct icmp_conn_s *conn,
  *   there.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   msg      Buffer to receive the message
  *   flags    Receive flags
  *

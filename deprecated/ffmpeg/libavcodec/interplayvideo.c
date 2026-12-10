@@ -34,8 +34,8 @@
  * buffer before sending it through the stream to this decoder.
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include "libavutil/intreadwrite.h"
 

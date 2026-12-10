@@ -22,8 +22,8 @@
 #ifndef AVCODEC_VC2ENC_DWT_H
 #define AVCODEC_VC2ENC_DWT_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 typedef int32_t dwtcoef;
 

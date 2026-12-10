@@ -23,7 +23,7 @@
  * AAC LATM parser
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "parser.h"
 
 #define LATM_HEADER     0x56e000        // 0x2b7 (11 bits)

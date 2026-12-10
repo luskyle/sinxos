@@ -21,9 +21,9 @@
 /* A test for AV_CODEC_FLAG_RECON_FRAME
  * TODO: dump reconstructed frames to disk */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
 
 #include "decode_simple.h"
 

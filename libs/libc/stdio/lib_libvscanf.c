@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/streams.h"
+#include "sinxos/libs/streams.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/ctype.h"
+#include "sinxos/errno.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/ctype.h"
 
 /****************************************************************************
  * Pre-processor Definitions

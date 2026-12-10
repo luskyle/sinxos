@@ -27,14 +27,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
 
-#include "ltdos/libs/net/net.h"
+#include "sinxos/libs/net/net.h"
 
-#include "ltdos/libs/wireless/bluetooth/bt_hci.h"
+#include "sinxos/libs/wireless/bluetooth/bt_hci.h"
 
 #ifdef CONFIG_NET_BLUETOOTH
 
@@ -251,7 +251,7 @@ FAR struct bluetooth_conn_s *
  *
  ****************************************************************************/
 
-/* bluetooth_input() is prototyped in include/ltdos/net/bluetooth.h */
+/* bluetooth_input() is prototyped in include/sinxos/net/bluetooth.h */
 
 /****************************************************************************
  * Name: bluetooth_callback
@@ -288,7 +288,7 @@ uint16_t bluetooth_callback(FAR struct radio_driver_s *radio,
  *   there.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   msg      Buffer to receive data
  *   flags    Receive flags
  *
@@ -355,7 +355,7 @@ void bluetooth_poll(FAR struct net_driver_s *dev,
  *   error ENOTCONN is returned when the socket was not actually connected.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   msg      data to send
  *   flags    Send flags
  *

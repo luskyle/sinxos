@@ -19,7 +19,7 @@
 #ifndef AVFILTER_PRESERVE_COLOR_H
 #define AVFILTER_PRESERVE_COLOR_H
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/macros.h"
 

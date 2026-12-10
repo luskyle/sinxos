@@ -41,10 +41,10 @@
    */
 
 
-#include "ltdos/ft2/freetype/freetype.h"
-#include "ltdos/ft2/freetype/ftlogging.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/ftlogging.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
 
 
 #ifdef FT_DEBUG_LOGGING

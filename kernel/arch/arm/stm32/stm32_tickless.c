@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * SPDX-FileCopyrightText: 2016-2017 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: 2017 Ansync Labs. All rights reserved.
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  * SPDX-FileContributor: Konstantin Berezenko <kpberezenko@gmail.com>
  *
  * Redistribution and use in source and binary forms, with or without
@@ -17,7 +17,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -80,15 +80,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/debug.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/debug.h"
 
 #include "arm_internal.h"
 #include "stm32_tim.h"

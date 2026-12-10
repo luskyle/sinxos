@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #ifdef CONFIG_NET
 
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/icmp.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/icmp.h"
 
 #include "icmp/icmp.h"
 #include "utils/utils.h"

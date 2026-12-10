@@ -27,7 +27,7 @@
 #ifndef AVCODEC_INDEO5DATA_H
 #define AVCODEC_INDEO5DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  *  standard picture dimensions (width, height divided by 4)

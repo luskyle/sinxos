@@ -6566,7 +6566,7 @@ config AT32_SERIAL_DISABLE_REORDERING
 	bool "禁用 ttySx 设备的重新排序。"
 	default n
 	---help---
-		默认情况下，ltdos 会重新排序串行端口 (/dev/ttySx)，以便控制台始终位于 /dev/ttyS0 上。如果使用多个 UART，这
+		默认情况下，sinxos 会重新排序串行端口 (/dev/ttySx)，以便控制台始终位于 /dev/ttyS0 上。如果使用多个 UART，这
 		可能会导致所有端口映射（硬件 USART1 -> /dev/ttyS0）在控制台移动到另一个 UART 时更改。这在项目使用 USB 控制台
 		在某些板中使用串行控制台而在其他板中使用串行控制台时尤其相关，但不希望在控制台从串行移动到 USB 时所有串行端口名称都更改的副作用。
 

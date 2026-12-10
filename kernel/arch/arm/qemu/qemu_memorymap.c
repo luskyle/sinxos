@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/param.h"
+#include "sinxos/sys/param.h"
 
 #include "mmu.h"
 

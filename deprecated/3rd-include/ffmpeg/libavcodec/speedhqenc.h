@@ -29,7 +29,7 @@
 #ifndef AVCODEC_SPEEDHQENC_H
 #define AVCODEC_SPEEDHQENC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "mpegvideo.h"
 

@@ -19,7 +19,7 @@
 #ifndef FFTOOLS_FOPEN_UTF8_H
 #define FFTOOLS_FOPEN_UTF8_H
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 /* The fopen_utf8 function here is essentially equivalent to avpriv_fopen_utf8,
  * except that it doesn't set O_CLOEXEC, and that it isn't exported

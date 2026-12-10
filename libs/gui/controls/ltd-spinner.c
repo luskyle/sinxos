@@ -22,8 +22,8 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-spinner.h"
-#include "ltdos/gui/controls/ltd-arc.h"
+#include "sinxos/gui/controls/ltd-spinner.h"
+#include "sinxos/gui/controls/ltd-arc.h"
 
 #ifdef CONFIG_USE_SPINNER
 

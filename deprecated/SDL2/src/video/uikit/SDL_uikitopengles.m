@@ -32,7 +32,7 @@
 #include "../../events/SDL_mouse_c.h"
 #include "../../power/uikit/SDL_syspower.h"
 #include "SDL_loadso.h"
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 
 @interface SDLEAGLContext : EAGLContext
 

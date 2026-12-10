@@ -23,13 +23,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include <arch/board/board.h>
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/spinlock.h"
 
 #include "arm_internal.h"
 #include "chip.h"

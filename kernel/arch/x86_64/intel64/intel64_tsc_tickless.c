@@ -47,16 +47,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/time.h"
+#include "sinxos/debug.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/time.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/clock.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/clock.h"
 
 #ifdef CONFIG_SCHED_TICKLESS
 

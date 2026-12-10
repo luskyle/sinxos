@@ -24,24 +24,24 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/signal.h"
-#include "ltdos/time.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/sched.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/signal.h"
+#include "sinxos/time.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/sched.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/wdog.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/cancelpt.h"
-#include "ltdos/libs/queue.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/cancelpt.h"
+#include "sinxos/libs/queue.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/signal/signal.h"
@@ -382,7 +382,7 @@ int nxsig_clockwait(int clockid, int flags,
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *
  *   EAGAIN - No signal specified by set was generated within the specified

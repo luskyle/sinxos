@@ -22,7 +22,7 @@
 #ifndef AVCODEC_SP5X_H
 #define AVCODEC_SP5X_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 static const uint8_t sp5x_data_sof[] =
 {

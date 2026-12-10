@@ -9,13 +9,13 @@
 // Needed on windows so that we can use sprintf without warning.
 #define _CRT_SECURE_NO_WARNINGS
 
-#include "ltdos/ft2/dlg/output.h"
-#include "ltdos/ft2/dlg/dlg.h"
-#include "ltdos/wchar.h"
-#include "ltdos/time.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/ft2/dlg/output.h"
+#include "sinxos/ft2/dlg/dlg.h"
+#include "sinxos/wchar.h"
+#include "sinxos/time.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 const char* const dlg_reset_sequence = "\033[0m";
 const struct dlg_style dlg_default_output_styles[] = {
@@ -60,9 +60,9 @@ static struct dlg_data* dlg_create_data(void);
 // platform-specific
 #if defined(__unix__) || defined(__unix) || defined(__linux__) || defined(__APPLE__) || defined(__MACH__)
 	#define DLG_OS_UNIX
-	#include "ltdos/unistd.h"
-	#include "ltdos/pthread.h"
-	#include "ltdos/sys/time.h"
+	#include "sinxos/unistd.h"
+	#include "sinxos/pthread.h"
+	#include "sinxos/sys/time.h"
 
 	static pthread_key_t dlg_data_key;
 

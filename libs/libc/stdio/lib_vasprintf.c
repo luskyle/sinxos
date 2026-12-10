@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/streams.h"
+#include "sinxos/libs/streams.h"
 
 /****************************************************************************
  * Pre-processor Definitions

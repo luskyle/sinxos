@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/param.h"
 
-#include "ltdos/syslog.h"
-#include "ltdos/debug.h"
+#include "sinxos/syslog.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/coredump.h"
-#include "ltdos/libs/elf.h"
-#include "ltdos/sched.h"
+#include "sinxos/libs/coredump.h"
+#include "sinxos/libs/elf.h"
+#include "sinxos/sched.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/misc/coredump.h"

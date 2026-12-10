@@ -16,8 +16,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/math/math.h"
-#include "ltdos/stdint.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdint.h"
 
 /****************************************************************************
  * Pre-processor definitions

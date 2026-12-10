@@ -16,13 +16,13 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
 
 #include "sferrors.h"                      /* must come before `ftvalid.h' */
 
-#include "ltdos/ft2/freetype/internal/ftvalid.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/internal/services/svpscmap.h"
+#include "sinxos/ft2/freetype/internal/ftvalid.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/services/svpscmap.h"
 #include "ttload.h"
 #include "ttcmap.h"
 #include "ttpost.h"

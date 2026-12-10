@@ -13,15 +13,15 @@ config NET_USRSOCK
 		Enable or disable user-space networking stack support.
 
 		User-space networking stack API allows user-space daemon to
-		provide TCP/IP stack implementation for ltdos network.
+		provide TCP/IP stack implementation for sinxos network.
 
 		Main use for this is to allow use and integration of
-		HW-provided TCP/IP stacks for ltdos.
+		HW-provided TCP/IP stacks for sinxos.
 
 		For example, user-space daemon can translate /dev/usrsock API
 		requests to HW TCP/IP API requests while rest of the user-space
 		can access standard socket API, with socket descriptors that
-		can be used with ltdos system calls.
+		can be used with sinxos system calls.
 
 if NET_USRSOCK
 

@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if defined(CONFIG_NET) && defined(CONFIG_NET_SOCKOPTS)
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
-#include "ltdos/sys/time.h"
-#include "ltdos/debug.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/fs/fs.h"
+#include "sinxos/fs/fs.h"
 
 #include "socket/socket.h"
 #include "utils/utils.h"

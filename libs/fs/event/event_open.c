@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/stdio.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/waitevent.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/stdio.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/waitevent.h"
+#include "sinxos/fs/fs.h"
 #include "../inode/inode.h"
 #include "../notify/notify.h"
 #include "event.h"

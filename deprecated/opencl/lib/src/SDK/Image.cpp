@@ -15,7 +15,7 @@
 #include <algorithm>
 
 #if __cplusplus < 201703L
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 #else
 #include <filesystem>
 #endif

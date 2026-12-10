@@ -25,7 +25,7 @@
  * JPEG-LS common code.
  */
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 #include "libavutil/internal.h"
 #include "libavutil/intmath.h"
 #include "libavutil/log.h"

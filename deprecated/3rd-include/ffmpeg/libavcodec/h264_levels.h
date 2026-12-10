@@ -20,7 +20,7 @@
 #define AVCODEC_H264_LEVELS_H
 
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct H264LevelDescriptor {
     char        name[4];    // Large enough for all current levels like "4.1"

@@ -22,7 +22,7 @@
 #include "aferrors.h"
 #include "afmodule.h"
 
-#include "ltdos/ft2/freetype/internal/ftcalc.h"
+#include "sinxos/ft2/freetype/internal/ftcalc.h"
 
 
   /* Initialize glyph loader. */

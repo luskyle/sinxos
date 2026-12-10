@@ -23,12 +23,12 @@
 #define _DEFAULT_SOURCE
 #define _SVID_SOURCE // needed for MAP_ANONYMOUS
 #define _DARWIN_C_SOURCE // needed for MAP_ANON
-#include "ltdos/inttypes.h"
-#include "ltdos/math/math.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 #if HAVE_MMAP
-#include "ltdos/sys/mman.h"
+#include "sinxos/sys/mman.h"
 #if defined(MAP_ANON) && !defined(MAP_ANONYMOUS)
 #define MAP_ANONYMOUS MAP_ANON
 #endif

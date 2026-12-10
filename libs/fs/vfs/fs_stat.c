@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/stat.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/sched.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/sched.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
 #include "../inode/inode.h"
-#include "ltdos/libs/mtd/mtd.h"
-#include "ltdos/fs/ioctl.h"
+#include "sinxos/libs/mtd/mtd.h"
+#include "sinxos/fs/ioctl.h"
 
 /****************************************************************************
  * Pre-processor Definitions
@@ -154,7 +154,7 @@ errout_with_search:
  *   nx_stat() is similar to the standard 'stat' interface except that is
  *   not a cancellation point and it does not modify the errno variable.
  *
- *   nx_stat() is an internal ltdos interface and should not be called from
+ *   nx_stat() is an internal sinxos interface and should not be called from
  *   applications.
  *
  * Returned Value:

@@ -22,12 +22,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/param.h"
-#include <ltdos/efuse/efuse.h>
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/param.h"
+#include <sinxos/efuse/efuse.h>
 
 #include "xtensa.h"
 #include "esp32_efuse.h"

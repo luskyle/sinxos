@@ -22,7 +22,7 @@
 
 #ifdef SDL_VIDEO_DRIVER_PSP
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include "SDL_error.h"
 #include "SDL_mouse.h"

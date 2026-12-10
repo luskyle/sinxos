@@ -1258,7 +1258,7 @@ test_code(){
 check_cppflags(){
     log check_cppflags "$@"
     test_cpp "$@" <<EOF && append CPPFLAGS "$@"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 EOF
 }
 
@@ -1377,7 +1377,7 @@ check_mathfunc(){
     test $narg = 2 && args="f, g" || args="f"
     disable $func
     test_ld "cc" "$@" <<EOF && enable $func
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 float foo(float f, float g) { return $func($args); }
 int main(void){ return (int) foo; }
 EOF
@@ -1392,7 +1392,7 @@ check_func_headers(){
         for hdr in $headers; do
             print_include $hdr
         done
-        echo "#include "ltdos/stdint.h""
+        echo "#include "sinxos/stdint.h""
         for func in $funcs; do
             echo "long check_$func(void) { return (long) $func; }"
         done
@@ -1585,7 +1585,7 @@ check_exec_crash(){
     # is not defined by standard C so it is used conditionally.
 
     (test_exec "$@") >> $logfile 2>&1 <<EOF
-#include "ltdos/signal.h"
+#include "sinxos/signal.h"
 static void sighandler(int sig){
     raise(SIGTERM);
 }
@@ -1716,7 +1716,7 @@ test_host_cpp(){
 check_host_cppflags(){
     log check_host_cppflags "$@"
     test_host_cpp "$@" <<EOF && append host_cppflags "$@"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 EOF
 }
 
@@ -4071,7 +4071,7 @@ doc_deps_any="manpages htmlpages podpages txtpages"
 logfile="ffbuild/config.log"
 
 # installation paths
-prefix_default="/usr/local/leetide"
+prefix_default="/usr/local/sinxos"
 bindir_default='${prefix}/bin'
 datadir_default='${prefix}/share/ffmpeg'
 docdir_default='${prefix}/share/doc/ffmpeg'
@@ -5634,8 +5634,8 @@ check_cflags_cc -std=$stdc ctype.h "__STDC_VERSION__ >= 201112L" ||
     { check_cflags_cc -std=c11 ctype.h "__STDC_VERSION__ >= 201112L" && stdc="c11" || die "Compiler lacks C11 support"; }
 
 test_cc <<EOF || die "Compiler lacks support for C11 static assertions"
-#include "ltdos/assert.h"
-#include "ltdos/stddef.h"
+#include "sinxos/assert.h"
+#include "sinxos/stddef.h"
 struct Foo {
     int a;
     void *ptr;
@@ -6090,11 +6090,11 @@ EOF
         add_compat djgpp/math.o
     fi
     test_${pfx}cc <<EOF
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 void *v = localtime_r;
 EOF
 test "$?" != 0 && test_${pfx}cc -D_POSIX_C_SOURCE=200112 -D_XOPEN_SOURCE=600 <<EOF && add_${pfx}cppflags -D_POSIX_C_SOURCE=200112 -D_XOPEN_SOURCE=600
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 void *v = localtime_r;
 EOF
 

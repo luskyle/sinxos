@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libgen.h"
-#include "ltdos/dlfcn.h"
+#include "sinxos/libgen.h"
+#include "sinxos/dlfcn.h"
 
-#include "ltdos/libs/envpath.h"
-#include "ltdos/libs/lib/modlib.h"
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos/libs/envpath.h"
+#include "sinxos/libs/lib/modlib.h"
+#include "sinxos/libs/lib/lib.h"
 
 /****************************************************************************
  * Private Functions

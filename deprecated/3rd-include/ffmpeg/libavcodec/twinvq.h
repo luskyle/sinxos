@@ -22,8 +22,8 @@
 #ifndef AVCODEC_TWINVQ_H
 #define AVCODEC_TWINVQ_H
 
-#include "ltdos/math/math.h"
-#include "ltdos/stdint.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes_internal.h"
 #include "libavutil/tx.h"

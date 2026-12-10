@@ -16,8 +16,8 @@
  * supplies the equivalent of the main buffer in that case.
  */
 
-#include "ltdos/jpeg/jinclude.h"
-#include "ltdos/jpeg/jdmainct.h"
+#include "sinxos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jdmainct.h"
 
 
 #if BITS_IN_JSAMPLE != 16 || defined(D_LOSSLESS_SUPPORTED)

@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdint.h"
-#include "ltdos/errno.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdint.h"
+#include "sinxos/errno.h"
 #include "kernel/sched/sched.h"
 
 #ifdef CONFIG_PRIORITY_INHERITANCE

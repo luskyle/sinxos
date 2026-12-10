@@ -4,7 +4,7 @@
 * 
 * Copyright (C) 2024-2029 luzhanhui, BOE. All right reserved.
 *
-* leetide-ext-gui is free software: you can redistribute it and/or modify 
+* sinxos-ext-gui is free software: you can redistribute it and/or modify
 * it under the terms of the GNU Lesser General Public License as published by 
 * the Free Software Foundation, either version 3 of the License, or 
 * (at your option) any later version.
@@ -15,40 +15,40 @@
 * more details.
 *
 * You should have received a copy of the GNU Lesser General Public License along 
-* with leetide-ext-gui. If not, see <https://www.gnu.org/licenses/>.
+* with sinxos-ext-gui. If not, see <https://www.gnu.org/licenses/>.
 *
 *************************************************************************************/
 
-#include "ltdos/gui/core/misc/ltd-color.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/gui/styles/ltd-theme.h"
-#include "ltdos/gui/styles/ltd-style-parser.h"
-#include "ltdos/gui/controls/ltd-tablist.h"
-#include "ltdos/gui/controls/ltd-window.h"
-#include "ltdos/gui/controls/ltd-calendar.h"
-#include "ltdos/gui/controls/ltd-button.h"
-#include "ltdos/gui/controls/ltd-menu.h"
-#include "ltdos/gui/controls/ltd-line.h"
-#include "ltdos/gui/controls/ltd-buttonmatrix.h"
-#include "ltdos/gui/controls/ltd-bar.h"
-#include "ltdos/gui/controls/ltd-slider.h"
-#include "ltdos/gui/controls/ltd-table.h"
-#include "ltdos/gui/controls/ltd-checkbox.h"
-#include "ltdos/gui/controls/ltd-switch.h"
-#include "ltdos/gui/controls/ltd-chart.h"
-#include "ltdos/gui/controls/ltd-roller.h"
-#include "ltdos/gui/controls/ltd-dropdown.h"
-#include "ltdos/gui/controls/ltd-arc.h"
-#include "ltdos/gui/controls/ltd-spinner.h"
-#include "ltdos/gui/controls/ltd-input.h"
-#include "ltdos/gui/controls/ltd-calendar-header-dropdown.h"
-#include "ltdos/gui/controls/ltd-keyboard.h"
-#include "ltdos/gui/controls/ltd-list.h"
-#include "ltdos/gui/controls/ltd-text-action-row.h"
-#include "ltdos/gui/controls/ltd-msgbox.h"
-#include "ltdos/gui/controls/ltd-spinbox.h"
-#include "ltdos/gui/controls/ltd-tileview.h"
-#include "ltdos/gui/controls/ltd-scale.h"
+#include "sinxos/gui/core/misc/ltd-color.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/styles/ltd-theme.h"
+#include "sinxos/gui/styles/ltd-style-parser.h"
+#include "sinxos/gui/controls/ltd-tablist.h"
+#include "sinxos/gui/controls/ltd-window.h"
+#include "sinxos/gui/controls/ltd-calendar.h"
+#include "sinxos/gui/controls/ltd-button.h"
+#include "sinxos/gui/controls/ltd-menu.h"
+#include "sinxos/gui/controls/ltd-line.h"
+#include "sinxos/gui/controls/ltd-buttonmatrix.h"
+#include "sinxos/gui/controls/ltd-bar.h"
+#include "sinxos/gui/controls/ltd-slider.h"
+#include "sinxos/gui/controls/ltd-table.h"
+#include "sinxos/gui/controls/ltd-checkbox.h"
+#include "sinxos/gui/controls/ltd-switch.h"
+#include "sinxos/gui/controls/ltd-chart.h"
+#include "sinxos/gui/controls/ltd-roller.h"
+#include "sinxos/gui/controls/ltd-dropdown.h"
+#include "sinxos/gui/controls/ltd-arc.h"
+#include "sinxos/gui/controls/ltd-spinner.h"
+#include "sinxos/gui/controls/ltd-input.h"
+#include "sinxos/gui/controls/ltd-calendar-header-dropdown.h"
+#include "sinxos/gui/controls/ltd-keyboard.h"
+#include "sinxos/gui/controls/ltd-list.h"
+#include "sinxos/gui/controls/ltd-text-action-row.h"
+#include "sinxos/gui/controls/ltd-msgbox.h"
+#include "sinxos/gui/controls/ltd-spinbox.h"
+#include "sinxos/gui/controls/ltd-tileview.h"
+#include "sinxos/gui/controls/ltd-scale.h"
 
 
 static void apply_theme(ltd_theme_t * th, ltd_obj_t * obj);
@@ -764,7 +764,7 @@ ltd_theme_t * ltd_theme_default_init(ltd_display_t * disp, ltd_color_t color_pri
                                    const ltd_font_t * font)
 {
     /*This trick is required only to avoid the garbage collection of
-     *styles' data if ltdos is used in a binding (e.g. Micropython)
+     *styles' data if sinxos is used in a binding (e.g. Micropython)
      *In a general case styles could be in a simple `static ltd_style_t my_style...` variables*/
 
     if(!ltd_theme_default_is_inited()) {

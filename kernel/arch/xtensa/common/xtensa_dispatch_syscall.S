@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/syscall.h"
+#include "sinxos/arch/syscall.h"
 #include <arch/xtensa/xtensa_abi.h>
 
 #ifdef CONFIG_LIB_SYSCALL

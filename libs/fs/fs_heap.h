@@ -27,13 +27,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/compiler.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/compiler.h"
+#include "sinxos/libs/kmalloc.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 /****************************************************************************
  * Public Function Prototypes

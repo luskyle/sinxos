@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
-#include "ltdos/arch/irq.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/arch/irq.h"
 #include "kernel/sched/sched.h"
 
 /****************************************************************************

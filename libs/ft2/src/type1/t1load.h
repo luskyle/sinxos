@@ -20,9 +20,9 @@
 #define T1LOAD_H_
 
 
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/internal/psaux.h"
-#include "ltdos/ft2/freetype/ftmm.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/psaux.h"
+#include "sinxos/ft2/freetype/ftmm.h"
 
 #include "t1parse.h"
 

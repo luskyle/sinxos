@@ -353,8 +353,8 @@ dnl Check for defines
 dnl Checks for library functions.
     AC_CHECK_FUNC(mprotect,
         AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
-          #include "ltdos/sys/types.h"
-          #include "ltdos/sys/mman.h"
+          #include "sinxos/sys/types.h"
+          #include "sinxos/sys/mman.h"
         ]],[])], [
         AC_DEFINE(HAVE_MPROTECT, 1, [ ])
         ],[]),
@@ -368,8 +368,8 @@ dnl Checks for library functions.
         AC_MSG_CHECKING(for iconv in libc)
         AC_LINK_IFELSE([AC_LANG_PROGRAM([[
          #define LIBICONV_PLUG 1 /* in case libiconv header is in include path */
-         #include "ltdos/stddef.h"
-         #include "ltdos/iconv.h"
+         #include "sinxos/stddef.h"
+         #include "sinxos/iconv.h"
         ]],[[
          iconv_open(NULL,NULL);
         ]])], [have_libc_iconv=yes],[have_libc_iconv=no])
@@ -379,8 +379,8 @@ dnl Checks for library functions.
         save_LIBS="$LIBS"
         LIBS="$LIBS -liconv"
         AC_LINK_IFELSE([AC_LANG_PROGRAM([[
-         #include "ltdos/stddef.h"
-         #include "ltdos/iconv.h"
+         #include "sinxos/stddef.h"
+         #include "sinxos/iconv.h"
         ]],[[
          iconv_open(NULL,NULL);
         ]])], [have_libiconv=yes],[have_libiconv=no])
@@ -407,7 +407,7 @@ dnl Checks for library functions.
         fi
     fi
 
-    AC_CHECK_MEMBER(struct sigaction.sa_sigaction,[AC_DEFINE([HAVE_SA_SIGACTION], 1, [ ])], ,[#include "ltdos/signal.h"])
+    AC_CHECK_MEMBER(struct sigaction.sa_sigaction,[AC_DEFINE([HAVE_SA_SIGACTION], 1, [ ])], ,[#include "sinxos/signal.h"])
 
 dnl Check for additional non-standard headers
     AC_CHECK_HEADERS(libunwind.h)
@@ -2800,7 +2800,7 @@ CheckInputKD()
     AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
       #include <linux/kd.h>
       #include <linux/keyboard.h>
-      #include "ltdos/sys/ioctl.h"
+      #include "sinxos/sys/ioctl.h"
     ]], [[
         struct kbentry kbe;
         kbe.kb_table = KG_CTRL;
@@ -2820,7 +2820,7 @@ CheckInputKBIO()
     use_input_kbio=no
     AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
       #include <sys/kbio.h>
-      #include "ltdos/sys/ioctl.h"
+      #include "sinxos/sys/ioctl.h"
     ]], [[
         accentmap_t accTable;
         ioctl(0, KDENABIO, 1);
@@ -2838,11 +2838,11 @@ CheckInputWSCONS()
     AC_MSG_CHECKING(for OpenBSD wscons)
     use_input_wscons=no
     AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
-     #include "ltdos/sys/time.h"
+     #include "sinxos/sys/time.h"
      #include <dev/wscons/wsconsio.h>
      #include <dev/wscons/wsksymdef.h>
      #include <dev/wscons/wsksymvar.h>
-     #include "ltdos/sys/ioctl.h"
+     #include "sinxos/sys/ioctl.h"
     ]], [[
      struct wskbd_map_data data;
      ioctl(0, WSKBDIO_GETMAP, &data);
@@ -3146,7 +3146,7 @@ dnl This is used on Linux for glibc binary compatibility (Doh!)
         AC_MSG_CHECKING(for pthreads)
         use_pthreads=no
         AC_LINK_IFELSE([AC_LANG_PROGRAM([[
-         #include "ltdos/pthread.h"
+         #include "sinxos/pthread.h"
         ]], [[
          pthread_attr_t type;
          pthread_attr_init(&type);
@@ -3173,7 +3173,7 @@ dnl This is used on Linux for glibc binary compatibility (Doh!)
             if test x$has_recursive_mutexes = xno; then
                 AC_LINK_IFELSE([AC_LANG_PROGRAM([[
                   #define _GNU_SOURCE 1
-                  #include "ltdos/pthread.h"
+                  #include "sinxos/pthread.h"
                 ]], [[
                   pthread_mutexattr_t attr;
                   pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
@@ -3185,7 +3185,7 @@ dnl This is used on Linux for glibc binary compatibility (Doh!)
             if test x$has_recursive_mutexes = xno; then
                 AC_LINK_IFELSE([AC_LANG_PROGRAM([[
                   #define _GNU_SOURCE 1
-                  #include "ltdos/pthread.h"
+                  #include "sinxos/pthread.h"
                 ]], [[
                   pthread_mutexattr_t attr;
                   pthread_mutexattr_setkind_np(&attr, PTHREAD_MUTEX_RECURSIVE_NP);
@@ -3201,8 +3201,8 @@ dnl This is used on Linux for glibc binary compatibility (Doh!)
                 AC_MSG_CHECKING(for pthread semaphores)
                 have_pthread_sem=no
                 AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
-                  #include "ltdos/pthread.h"
-                  #include "ltdos/semaphore.h"
+                  #include "sinxos/pthread.h"
+                  #include "sinxos/semaphore.h"
                 ]],[])], [have_pthread_sem=yes],[])
                 AC_MSG_RESULT($have_pthread_sem)
             fi
@@ -3210,8 +3210,8 @@ dnl This is used on Linux for glibc binary compatibility (Doh!)
                 AC_MSG_CHECKING(for sem_timedwait)
                 have_sem_timedwait=no
                 AC_LINK_IFELSE([AC_LANG_PROGRAM([[
-                  #include "ltdos/pthread.h"
-                  #include "ltdos/semaphore.h"
+                  #include "sinxos/pthread.h"
+                  #include "sinxos/semaphore.h"
                 ]], [[
                   sem_timedwait(NULL, NULL);
                 ]])], [
@@ -3221,7 +3221,7 @@ dnl This is used on Linux for glibc binary compatibility (Doh!)
                 AC_MSG_RESULT($have_sem_timedwait)
             fi
 
-            AC_CHECK_HEADER(pthread_np.h, have_pthread_np_h=yes, have_pthread_np_h=no, [ #include "ltdos/pthread.h" ])
+            AC_CHECK_HEADER(pthread_np.h, have_pthread_np_h=yes, have_pthread_np_h=no, [ #include "sinxos/pthread.h" ])
             if test x$have_pthread_np_h = xyes; then
                 AC_DEFINE(HAVE_PTHREAD_NP_H, 1, [ ])
             fi
@@ -3442,7 +3442,7 @@ CheckO_CLOEXEC()
 {
     AC_MSG_CHECKING(for O_CLOEXEC)
     AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
-#include "ltdos/fcntl.h"
+#include "sinxos/fcntl.h"
 int flag = O_CLOEXEC;
         ]],[])], [have_o_cloexec=yes],[have_o_cloexec=no])
     AC_MSG_RESULT($have_o_cloexec)
@@ -3474,7 +3474,7 @@ CheckUSBHID()
                 AC_MSG_CHECKING(for usbhid)
                 have_usbhid=no
                 AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
-                  #include "ltdos/sys/types.h"
+                  #include "sinxos/sys/types.h"
                   #if defined(HAVE_USB_H)
                   #include <usb.h>
                   #endif
@@ -3503,7 +3503,7 @@ CheckUSBHID()
                     AC_MSG_CHECKING(for ucr_data member of usb_ctl_report)
                     have_usbhid_ucr_data=no
                     AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
-                      #include "ltdos/sys/types.h"
+                      #include "sinxos/sys/types.h"
                       #if defined(HAVE_USB_H)
                       #include <usb.h>
                       #endif
@@ -3533,7 +3533,7 @@ CheckUSBHID()
                     AC_MSG_CHECKING(for new usbhid API)
                     have_usbhid_new=no
                     AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
-                      #include "ltdos/sys/types.h"
+                      #include "sinxos/sys/types.h"
                       #if defined(HAVE_USB_H)
                       #include <usb.h>
                       #endif

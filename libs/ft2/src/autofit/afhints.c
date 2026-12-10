@@ -18,8 +18,8 @@
 
 #include "afhints.h"
 #include "aferrors.h"
-#include "ltdos/ft2/freetype/internal/ftcalc.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftcalc.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
 
 
   /**************************************************************************

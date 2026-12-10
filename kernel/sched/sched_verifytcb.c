@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdbool.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdbool.h"
 #include "kernel/sched/sched.h"
 
 /****************************************************************************

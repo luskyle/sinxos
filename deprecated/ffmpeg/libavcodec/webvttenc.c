@@ -20,7 +20,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/arch/stdarg.h"
 #include "avcodec.h"
 #include "libavutil/bprint.h"
 #include "ass_split.h"

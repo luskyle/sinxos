@@ -20,7 +20,7 @@
 
 #include "config.h"
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include "cmdutils.h"
 #include "opt_common.h"

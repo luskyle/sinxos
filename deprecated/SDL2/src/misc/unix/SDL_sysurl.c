@@ -21,12 +21,12 @@
 
 #include "../SDL_sysurl.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/unistd.h"
-#include "ltdos/sys/wait.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/unistd.h"
+#include "sinxos/sys/wait.h"
+#include "sinxos/errno.h"
 
 int SDL_SYS_OpenURL(const char *url)
 {

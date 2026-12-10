@@ -25,7 +25,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/poll.h"
+#include "sinxos/poll.h"
 #include <libraw1394/raw1394.h>
 #include <libavc1394/avc1394.h>
 #include <libavc1394/rom1394.h>
@@ -40,7 +40,7 @@
 #define THREADS HAVE_PTHREADS
 
 #if THREADS
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 #endif
 
 #define MOTDCT_SPEC_ID      0x00005068

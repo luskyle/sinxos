@@ -20,10 +20,10 @@
 #define CIDOBJS_H_
 
 
-#include "ltdos/ft2/ft2build.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/ft2build.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
 #include FT_CONFIG_CONFIG_H
-#include "ltdos/ft2/freetype/internal/t1types.h"
+#include "sinxos/ft2/freetype/internal/t1types.h"
 
 
 FT_BEGIN_HEADER

@@ -22,7 +22,7 @@
 #ifndef AVCODEC_RTJPEG_H
 #define AVCODEC_RTJPEG_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/frame.h"
 #include "libavutil/mem_internal.h"

@@ -22,15 +22,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/semaphore.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/semaphore.h"
 
-#include "ltdos/libs/mutex.h"
-#include <ltdos/crypto/crypto.h>
+#include "sinxos/libs/mutex.h"
+#include <sinxos/crypto/crypto.h>
 
 #include "xtensa.h"
 #include "esp32s3_aes.h"

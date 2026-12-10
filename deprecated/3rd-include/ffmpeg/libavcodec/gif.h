@@ -29,7 +29,7 @@
 #ifndef AVCODEC_GIF_H
 #define AVCODEC_GIF_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 static const uint8_t gif87a_sig[6] = "GIF87a";
 static const uint8_t gif89a_sig[6] = "GIF89a";

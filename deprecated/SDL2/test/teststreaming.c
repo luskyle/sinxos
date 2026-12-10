@@ -15,8 +15,8 @@
  *                                                                              *
  ********************************************************************************/
 
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>

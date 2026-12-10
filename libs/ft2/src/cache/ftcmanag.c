@@ -16,10 +16,10 @@
  */
 
 
-#include "ltdos/ft2/freetype/ftcache.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/ftsizes.h"
+#include "sinxos/ft2/freetype/ftcache.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/ftsizes.h"
 
 #include "ftcmanag.h"
 #include "ftccback.h"

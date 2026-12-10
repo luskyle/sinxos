@@ -23,9 +23,9 @@
  */
 
 #include <frei0r.h>
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
 #include "config.h"
 #include "compat/w32dlfcn.h"
 #include "libavutil/avstring.h"

@@ -25,7 +25,7 @@
  ****************************************************************************/
 
 #include "kernel/instrument/instrument.h"
-#include "ltdos/libs/instrument.h"
+#include "sinxos/libs/instrument.h"
 
 /****************************************************************************
  * External Definitions

@@ -21,7 +21,7 @@
 #ifndef AVUTIL_X86_TIMER_H
 #define AVUTIL_X86_TIMER_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #if HAVE_INLINE_ASM
 

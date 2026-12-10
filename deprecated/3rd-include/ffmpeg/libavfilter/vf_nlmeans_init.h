@@ -21,8 +21,8 @@
 #ifndef AVFILTER_NLMEANS_INIT_H
 #define AVFILTER_NLMEANS_INIT_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 #include "libavutil/avassert.h"

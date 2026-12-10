@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/assert.h"
-#include "ltdos/libs/queue.h"
+#include "sinxos-conf.h"
+#include "sinxos/assert.h"
+#include "sinxos/libs/queue.h"
 #include "kernel/sched/sched.h"
 
 /****************************************************************************

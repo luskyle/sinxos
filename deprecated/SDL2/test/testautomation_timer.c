@@ -2,7 +2,7 @@
  * Timer test suite
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include "SDL.h"
 #include "SDL_test.h"

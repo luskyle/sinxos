@@ -28,7 +28,7 @@
  * ratecontrol header.
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct Predictor{
     double coeff;

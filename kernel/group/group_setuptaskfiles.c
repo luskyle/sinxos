@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/assert.h"
+#include "sinxos/sched.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/spawn.h"
-#include "ltdos/libs/trace.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/spawn.h"
+#include "sinxos/libs/trace.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/group/group.h"

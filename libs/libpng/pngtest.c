@@ -33,9 +33,9 @@
 
 #define _POSIX_SOURCE 1
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #ifdef PNG_ZLIB_HEADER
 #  include PNG_ZLIB_HEADER /* defined by pnglibconf.h from 1.7 */
@@ -43,7 +43,7 @@
 #  include "zlib.h"
 #endif
 
-#include "ltdos/libpng/png.h"
+#include "sinxos/libpng/png.h"
 
 /* This hack was introduced for historical reasons, and we are
  * still keeping it in libpng-1.6.x for compatibility reasons.
@@ -134,7 +134,7 @@ typedef FILE * png_FILE_p;
 
 #ifdef PNGTEST_TIMING
 static float t_start, t_stop, t_decode, t_encode, t_misc;
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 #endif
 
 #ifdef PNG_TIME_RFC1123_SUPPORTED

@@ -22,7 +22,7 @@
 #include "libavutil/mem.h"
 #include "dshow_capture.h"
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 #define imemoffset offsetof(DShowPin, imemvtbl)
 
 DECLARE_QUERYINTERFACE(pin, DShowPin,

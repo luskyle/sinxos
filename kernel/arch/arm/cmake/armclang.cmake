@@ -39,7 +39,7 @@ set(CMAKE_NM llvm-nm)
 set(CMAKE_RANLIB llvm-ranlib)
 
 # Since the no_builtin attribute is not fully supported on Clang disable the
-# built-in functions, refer: https://github.com/apache/ltdos/pull/5971
+# built-in functions, refer: https://github.com/apache/sinxos/pull/5971
 
 add_compile_options(-fno-builtin --target=arm-arm-none-eabi)
 

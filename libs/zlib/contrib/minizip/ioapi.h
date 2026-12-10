@@ -41,8 +41,8 @@
 
 #endif
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 #include "zlib.h"
 
 #if defined(USE_FILE32API)
@@ -72,7 +72,7 @@
   #ifdef _WIN32
                 #define ZPOS64_T fpos_t
   #else
-    #include "ltdos/stdint.h"
+    #include "sinxos/stdint.h"
     #define ZPOS64_T uint64_t
   #endif
 #endif

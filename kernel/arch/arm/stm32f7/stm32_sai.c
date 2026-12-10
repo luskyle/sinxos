@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: 2019 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: 2016 Motorola Mobility LLC. All rights reserved.
  * SPDX-FileCopyrightText: 2013-2014 Gregory Nutt. All rights reserved.
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -17,7 +17,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -40,26 +40,26 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
 #include <arch/board/board.h>
 
-#include "ltdos/libs/wdog.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/audio/audio.h"
-#include <ltdos/audio/i2s.h>
+#include "sinxos/libs/wdog.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/audio/audio.h"
+#include <sinxos/audio/i2s.h>
 
 #include "chip.h"
 #include "arm_internal.h"

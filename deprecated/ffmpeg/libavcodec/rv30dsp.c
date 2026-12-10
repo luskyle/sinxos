@@ -24,8 +24,8 @@
  * RV30 decoder motion compensation functions
  */
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 #include "libavutil/attributes.h"
 #include "h264chroma.h"
 #include "h264qpel.h"

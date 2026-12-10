@@ -30,13 +30,13 @@
 #include "os_support.h"
 
 #if CONFIG_NETWORK
-#include "ltdos/fcntl.h"
+#include "sinxos/fcntl.h"
 #if !HAVE_POLL_H
 #if HAVE_SYS_TIME_H
-#include "ltdos/sys/time.h"
+#include "sinxos/sys/time.h"
 #endif /* HAVE_SYS_TIME_H */
 #if HAVE_SYS_SELECT_H
-#include "ltdos/sys/select.h"
+#include "sinxos/sys/select.h"
 #endif /* HAVE_SYS_SELECT_H */
 #endif /* !HAVE_POLL_H */
 
@@ -44,7 +44,7 @@
 
 #if !HAVE_GETADDRINFO
 #if !HAVE_INET_ATON
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 static int inet_aton(const char *str, struct in_addr *add)
 {

@@ -140,9 +140,9 @@ if(CONFIG_NRF53_SOFTDEVICE_CONTROLLER)
     endif()
   endif()
 
-  set(NRFXLIB_DIR "${LTDOS_CHIP_ABS_DIR}/sdk-nrfxlib")
+  set(NRFXLIB_DIR "${SINXOS_CHIP_ABS_DIR}/sdk-nrfxlib")
 
-  target_include_directories(arch PRIVATE ${LTDOS_CHIP_ABS_DIR}/sdc)
+  target_include_directories(arch PRIVATE ${SINXOS_CHIP_ABS_DIR}/sdc)
   target_include_directories(arch PRIVATE ${NRFXLIB_DIR}/mpsl/include)
   target_include_directories(
     arch PRIVATE ${NRFXLIB_DIR}/softdevice_controller/include)

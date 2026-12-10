@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/pthread.h"
+#include "sinxos/libs/pthread.h"
 
 /****************************************************************************
  * Private Functions

@@ -19,8 +19,8 @@
 #ifndef AVFILTER_LIMITER_H
 #define AVFILTER_LIMITER_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 typedef struct LimiterDSPContext {
     void (*limiter)(const uint8_t *src, uint8_t *dst,

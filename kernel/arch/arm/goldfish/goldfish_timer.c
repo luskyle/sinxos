@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include <ltdos/timers/arch_alarm.h>
-#include <ltdos/timers/goldfish_timer.h>
-#include <ltdos/fdt.h>
+#include <sinxos/timers/arch_alarm.h>
+#include <sinxos/timers/goldfish_timer.h>
+#include <sinxos/fdt.h>
 
 #include "arm_timer.h"
 #include "chip.h"

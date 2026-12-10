@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdint.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdint.h"
 #include "stm32wl5_waste.h"
 
 /****************************************************************************

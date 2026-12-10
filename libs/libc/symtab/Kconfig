@@ -1,6 +1,6 @@
 #
 # For a description of the syntax of this configuration file,
-# see the file kconfig-language.txt in the ltdos tools repository.
+# see the file kconfig-language.txt in the sinxos tools repository.
 #
 
 config ALLSYMS
@@ -8,9 +8,9 @@ config ALLSYMS
 	select LIBC_PRINT_EXTENSION
 	default n
 	---help---
-		Say Y here to let the ltdos print out symbolic crash information and
-		symbolic stack backtraces. This increases the size of the ltdos
-		somewhat, as all symbols have to be loaded into the ltdos image.
+		Say Y here to let the sinxos print out symbolic crash information and
+		symbolic stack backtraces. This increases the size of the sinxos
+		somewhat, as all symbols have to be loaded into the sinxos image.
 
 config SYMTAB_ORDEREDBYNAME
 	bool "Symbol Tables Ordered by Name"

@@ -22,7 +22,7 @@
 #ifndef AVCODEC_DCAENC_H
 #define AVCODEC_DCAENC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "dcamath.h"
 

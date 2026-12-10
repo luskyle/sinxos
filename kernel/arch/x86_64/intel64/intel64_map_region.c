@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/arch/irq.h"
-#include <ltdos/libs/pgalloc.h>
+#include "sinxos/debug.h"
+#include "sinxos/arch/irq.h"
+#include <sinxos/libs/pgalloc.h>
 
-#include "ltdos/arch/x86_64/x86_64_internal.h"
-#include "ltdos/arch/x86_64/x86_64_mmu.h"
-#include "ltdos/arch/x86_64/pgalloc.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
+#include "sinxos/arch/x86_64/x86_64_mmu.h"
+#include "sinxos/arch/x86_64/pgalloc.h"
 
 /****************************************************************************
  * Private Functions

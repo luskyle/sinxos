@@ -4,7 +4,7 @@
 * 
 * Copyright (C) 2024-2029 luzhanhui, BOE. All right reserved.
 *
-* leetide-ext-gui is free software: you can redistribute it and/or modify 
+* sinxos-ext-gui is free software: you can redistribute it and/or modify
 * it under the terms of the GNU Lesser General Public License as published by 
 * the Free Software Foundation, either version 3 of the License, or 
 * (at your option) any later version.
@@ -15,28 +15,28 @@
 * more details.
 *
 * You should have received a copy of the GNU Lesser General Public License along 
-* with leetide-ext-gui. If not, see <https://www.gnu.org/licenses/>.
+* with sinxos-ext-gui. If not, see <https://www.gnu.org/licenses/>.
 *
 *************************************************************************************/
 
-#include "ltdos/gui/ltd-gui.h"
-#include "ltdos/gui/controls/ltd-textarea-private.h"
-#include "ltdos/gui/core/draw/ltd-draw.h"
-#include "ltdos/gui/core/ltd-display-private.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/assert.h"
-#include "ltdos/ltd-ll.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
-#include "ltdos/gui/core/font/ft2/ltd-ft2.h"
-#include "ltdos/gui/controls/image-decoder/ltd-bin-decoder.h"
-#include "ltdos/gui/controls/image-decoder/ltd-bmp-decoder.h"
-#include "ltdos/gui/controls/image-decoder/ltd-gif-decoder.h"
-#include "ltdos/gui/controls/image-decoder/ltd-jpeg-decoder.h"
-#include "ltdos/gui/controls/image-decoder/ltd-png-decoder.h"
-#include "ltdos/gui/styles/ltd-theme.h"
+#include "sinxos/gui/ltd-gui.h"
+#include "sinxos/gui/controls/ltd-textarea-private.h"
+#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/core/ltd-display-private.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/assert.h"
+#include "sinxos/ltd-ll.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/gui/core/font/ft2/ltd-ft2.h"
+#include "sinxos/gui/controls/image-decoder/ltd-bin-decoder.h"
+#include "sinxos/gui/controls/image-decoder/ltd-bmp-decoder.h"
+#include "sinxos/gui/controls/image-decoder/ltd-gif-decoder.h"
+#include "sinxos/gui/controls/image-decoder/ltd-jpeg-decoder.h"
+#include "sinxos/gui/controls/image-decoder/ltd-png-decoder.h"
+#include "sinxos/gui/styles/ltd-theme.h"
 
 #ifdef CONFIG_USE_SDL_DRAW
-    #include "ltdos/gui/core/draw/sdl/ltd-draw-sdl.h"
+    #include "sinxos/gui/core/draw/sdl/ltd-draw-sdl.h"
 #endif
 
 
@@ -167,11 +167,11 @@ void ltd_gui_init(void)
     bool big_endian = endianness_test_p[0] == 0x11;
 
 #ifdef CONFIG_USE_ASSERT_MEM_INTEGRITY
-    LTD_LOG_WARN("Memory integrity checks are enabled via CONFIG_USE_ASSERT_MEM_INTEGRITY which makes ltdos much slower");
+    LTD_LOG_WARN("Memory integrity checks are enabled via CONFIG_USE_ASSERT_MEM_INTEGRITY which makes sinxos much slower");
 #endif
 
 #ifdef CONFIG_USE_ASSERT_OBJ
-    LTD_LOG_WARN("Object sanity checks are enabled via CONFIG_USE_ASSERT_OBJ which makes ltdos much slower");
+    LTD_LOG_WARN("Object sanity checks are enabled via CONFIG_USE_ASSERT_OBJ which makes sinxos much slower");
 #endif
 
 #ifdef CONFIG_USE_ASSERT_STYLE

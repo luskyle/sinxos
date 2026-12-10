@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/signal.h"
-#include "ltdos/debug.h"
-#include "ltdos/sched.h"
-#include "ltdos/errno.h"
+#include "sinxos/signal.h"
+#include "sinxos/debug.h"
+#include "sinxos/sched.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/signal.h"
+#include "sinxos/libs/signal.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/signal/signal.h"
@@ -65,7 +65,7 @@
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *
  *    EGAIN  - The limit of signals which may be queued has been reached.

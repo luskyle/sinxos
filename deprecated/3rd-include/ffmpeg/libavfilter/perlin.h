@@ -26,7 +26,7 @@
 #ifndef AVFILTER_PERLIN_H
 #define AVFILTER_PERLIN_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 enum FFPerlinRandomMode {
     FF_PERLIN_RANDOM_MODE_RANDOM,

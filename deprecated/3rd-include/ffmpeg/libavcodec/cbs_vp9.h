@@ -19,8 +19,8 @@
 #ifndef AVCODEC_CBS_VP9_H
 #define AVCODEC_CBS_VP9_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "cbs.h"
 

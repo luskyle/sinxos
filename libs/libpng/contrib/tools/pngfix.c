@@ -10,13 +10,13 @@
  * See the usage message for more information.
  */
 
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/ctype.h"
-#include "ltdos/limits.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/ctype.h"
+#include "sinxos/limits.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
 
 #define implies(x,y) assert(!(x) || (y))
 
@@ -36,7 +36,7 @@
 #endif
 
 #ifdef PNG_SETJMP_SUPPORTED
-#include "ltdos/arch/setjmp.h"
+#include "sinxos/arch/setjmp.h"
 
 #if defined(PNG_READ_SUPPORTED) && defined(PNG_EASY_ACCESS_SUPPORTED) &&\
    (defined(PNG_READ_DEINTERLACE_SUPPORTED) ||\

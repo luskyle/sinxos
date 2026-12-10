@@ -26,8 +26,8 @@
  * @author Denes Balatoni  ( dbalatoni programozo hu )
  */
 
-#include "ltdos/inttypes.h"
-#include "ltdos/math/math.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/float_dsp.h"

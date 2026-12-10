@@ -24,24 +24,24 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/stat.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/module.h"
-#include "ltdos/libs/lib/modlib.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fs/procfs.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/module.h"
+#include "sinxos/libs/lib/modlib.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fs/procfs.h"
 
 #if !defined(CONFIG_DISABLE_MOUNTPOINT) && defined(CONFIG_FS_PROCFS) && \
     !defined(CONFIG_FS_PROCFS_EXCLUDE_MODULE)

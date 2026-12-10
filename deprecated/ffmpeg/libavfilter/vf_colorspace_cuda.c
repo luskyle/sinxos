@@ -20,7 +20,7 @@
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/common.h"
 #include "libavutil/cuda_check.h"

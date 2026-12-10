@@ -16,16 +16,16 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/tttags.h"
-#include "ltdos/ft2/freetype/t1tables.h"
-#include "ltdos/ft2/freetype/internal/psaux.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/tttags.h"
+#include "sinxos/ft2/freetype/t1tables.h"
+#include "sinxos/ft2/freetype/internal/psaux.h"
 
 #ifdef TT_CONFIG_OPTION_GX_VAR_SUPPORT
-#include "ltdos/ft2/freetype/ftmm.h"
-#include "ltdos/ft2/freetype/internal/services/svmm.h"
+#include "sinxos/ft2/freetype/ftmm.h"
+#include "sinxos/ft2/freetype/internal/services/svmm.h"
 #endif
 
 #include "cffload.h"

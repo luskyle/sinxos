@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/nx/nx.h"
-#include "ltdos/libs/nx/nxbe.h"
-#include "ltdos/libs/nx/nxmu.h"
+#include "sinxos/libs/nx/nx.h"
+#include "sinxos/libs/nx/nxbe.h"
+#include "sinxos/libs/nx/nxmu.h"
 
 /****************************************************************************
  * Public Functions

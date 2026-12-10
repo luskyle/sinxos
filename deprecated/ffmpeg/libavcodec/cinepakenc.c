@@ -34,7 +34,7 @@
  *   (use quadtree splitting? a simple fixed-granularity grid?)
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/intreadwrite.h"

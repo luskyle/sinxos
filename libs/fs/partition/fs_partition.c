@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/mount.h"
+#include "sinxos/sys/mount.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/stdio.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdio.h"
 
 #include "../driver/driver.h"
 #include "partition.h"

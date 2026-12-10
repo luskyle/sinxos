@@ -19,8 +19,8 @@
 #ifndef T1CMAP_H_
 #define T1CMAP_H_
 
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/t1types.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/t1types.h"
 
 FT_BEGIN_HEADER
 

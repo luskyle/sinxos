@@ -11,7 +11,7 @@
 */
 /* Simple test of filesystem functions. */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include "SDL.h"
 
 int main(int argc, char *argv[])

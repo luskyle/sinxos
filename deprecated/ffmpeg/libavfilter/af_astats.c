@@ -19,8 +19,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/math/math.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/mem.h"
 #include "libavutil/opt.h"

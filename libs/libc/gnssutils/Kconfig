@@ -1,6 +1,6 @@
 #
 # For a description of the syntax of this configuration file,
-# see the file kconfig-language.txt in the ltdos tools repository.
+# see the file kconfig-language.txt in the sinxos tools repository.
 #
 
 config GNSSUTILS_MINMEA_LIB
@@ -10,5 +10,5 @@ config GNSSUTILS_MINMEA_LIB
 		Enable support for the MINMEA NMEA library.
 
 		NOTE: This library depends on having some version of math.h
-		at include/ltdos.  There are some different ways to accomplish
-		this.  See the discussion in the top-level ltdos/README.txt file.
+		at include/sinxos.  There are some different ways to accomplish
+		this.  See the discussion in the top-level sinxos/README.txt file.

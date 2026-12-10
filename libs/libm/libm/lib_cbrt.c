@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/math/math.h"
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/math/math.h"
+#include "sinxos/libs/lib/float.h"
 
 #ifdef CONFIG_HAVE_DOUBLE
 

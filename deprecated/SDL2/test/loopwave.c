@@ -17,8 +17,8 @@
 */
 #include "SDL_config.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>

@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/ctype.h"
+#include "sinxos/ctype.h"
 
 /****************************************************************************
  * Macro Definitions
@@ -33,7 +33,7 @@
 #ifndef CONFIG_LIBCXXTOOLCHAIN
 
 /* MSVC seems to conflict with theses macro if defined in the public area.
- * As such, they are defined in the private section to let ltdos build
+ * As such, they are defined in the private section to let sinxos build
  */
 
 #define _U  01

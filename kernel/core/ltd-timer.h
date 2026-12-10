@@ -6,9 +6,9 @@ extern "C" {
 
 
 #include "ltd-dummy-tick.h"
-#include "ltdos/ltd-ll.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
+#include "sinxos/ltd-ll.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
 
 
 #define ltd_NO_TIMER_READY 0xFFFFFFFF

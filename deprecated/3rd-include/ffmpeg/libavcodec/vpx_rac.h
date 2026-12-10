@@ -26,7 +26,7 @@
 #ifndef AVCODEC_VPX_RAC_H
 #define AVCODEC_VPX_RAC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 #include "libavutil/attributes.h"

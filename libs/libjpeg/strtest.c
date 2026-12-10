@@ -26,8 +26,8 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "ltdos/jpeg/jinclude.h"
-#include "ltdos/errno.h"
+#include "sinxos/jpeg/jinclude.h"
+#include "sinxos/errno.h"
 
 
 #define CHECK_VALUE(actual, expected, desc) \

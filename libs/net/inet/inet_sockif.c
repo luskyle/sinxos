@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/tcp.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/tcp.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "tcp/tcp.h"
 #include "udp/udp.h"
@@ -1836,7 +1836,7 @@ static ssize_t inet_send(FAR struct socket *psock, FAR const void *buf,
  *   AF_INET6 sockets.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   buf      Data to send
  *   len      Length of data to send
  *   flags    Send flags
@@ -2256,7 +2256,7 @@ static ssize_t inet_sendfile(FAR struct socket *psock,
  *   there.
  *
  * Input Parameters:
- *   psock   - A pointer to a ltdos-specific, internal socket structure
+ *   psock   - A pointer to a sinxos-specific, internal socket structure
  *   msg     - Buffer to receive the message
  *   flags   - Receive flags
  *

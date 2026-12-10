@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/string.h"
 
-#include "ltdos/libs/net/netfilter/nf_nat.h"
+#include "sinxos/libs/net/netfilter/nf_nat.h"
 
 #include "nat/nat.h"
 #include "netdev/netdev.h"

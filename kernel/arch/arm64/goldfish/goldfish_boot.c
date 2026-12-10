@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/cache.h"
+#include "sinxos/libs/cache.h"
 #ifdef CONFIG_LEGACY_PAGING
-#  include <ltdos/page.h>
+#  include <sinxos/page.h>
 #endif
 
 #include <arch/chip/chip.h>
@@ -48,7 +48,7 @@
 #include "goldfish_serial.h"
 
 #ifdef CONFIG_DEVICE_TREE
-#  include <ltdos/fdt.h>
+#  include <sinxos/fdt.h>
 #endif
 
 /****************************************************************************

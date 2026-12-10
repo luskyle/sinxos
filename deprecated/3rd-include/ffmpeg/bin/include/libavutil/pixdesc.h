@@ -22,7 +22,7 @@
 #ifndef AVUTIL_PIXDESC_H
 #define AVUTIL_PIXDESC_H
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "attributes.h"
 #include "pixfmt.h"

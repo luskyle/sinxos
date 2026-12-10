@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
 #include "xtensa.h"
 #include "esp_attr.h"

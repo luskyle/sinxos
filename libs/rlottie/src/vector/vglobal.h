@@ -24,11 +24,11 @@
 #define VGLOBAL_H
 
 #if CONFIG_UCLIBCXX
-#include "ltdos/cxx/uclibcxx/cmath"
-#include "ltdos/cxx/cstdint"
-#include "ltdos/cxx/uclibcxx/iostream"
-#include "ltdos/cxx/uclibcxx/type_traits"
-#include "ltdos/cxx/uclibcxx/utility"
+#include "sinxos/cxx/uclibcxx/cmath"
+#include "sinxos/cxx/cstdint"
+#include "sinxos/cxx/uclibcxx/iostream"
+#include "sinxos/cxx/uclibcxx/type_traits"
+#include "sinxos/cxx/uclibcxx/utility"
 #endif
 
 

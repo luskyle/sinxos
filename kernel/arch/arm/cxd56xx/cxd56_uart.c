@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/libs/spinlock.h"
 #include <arch/board/board.h>
 
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 
 #include "arm_internal.h"
 #include "chip.h"

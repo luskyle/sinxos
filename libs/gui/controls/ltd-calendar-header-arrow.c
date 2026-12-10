@@ -22,12 +22,12 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-calendar-header-arrow.h"
-#include "ltdos/gui/controls/ltd-calendar.h"
-#include "ltdos/gui/controls/ltd-button.h"
-#include "ltdos/gui/controls/ltd-text.h"
-#include "ltdos/gui/controls/ltd-flex.h"
-#include "ltdos/gui/controls/ltd-text-private.h"
+#include "sinxos/gui/controls/ltd-calendar-header-arrow.h"
+#include "sinxos/gui/controls/ltd-calendar.h"
+#include "sinxos/gui/controls/ltd-button.h"
+#include "sinxos/gui/controls/ltd-text.h"
+#include "sinxos/gui/controls/ltd-flex.h"
+#include "sinxos/gui/controls/ltd-text-private.h"
 
 #if defined(CONFIG_USE_CALENDAR) && defined(CONFIG_USE_CALENDAR_HEADER_ARROW)
 

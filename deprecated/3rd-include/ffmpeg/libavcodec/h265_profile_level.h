@@ -19,7 +19,7 @@
 #ifndef AVCODEC_H265_PROFILE_LEVEL_H
 #define AVCODEC_H265_PROFILE_LEVEL_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "cbs_h265.h"
 

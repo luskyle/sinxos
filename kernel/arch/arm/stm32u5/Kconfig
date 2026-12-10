@@ -2945,7 +2945,7 @@ config STM32U5_SERIAL_DISABLE_REORDERING
 	depends on STM32U5_USART1 || STM32U5_USART2 || STM32U5_USART3 || STM32U5_UART4 || STM32U5_UART5
 	default n
 	---help---
-		ltdos 默认重新排序串行端口（/dev/ttySx），以便控制台始终位于 /dev/ttyS0 上。
+		sinxos 默认重新排序串行端口（/dev/ttySx），以便控制台始终位于 /dev/ttyS0 上。
 		但是，如果使用多个 UART，则当控制台移动到另一个 UART 时，所有端口映射（硬件 USART1 -> /dev/ttyS0）可能会更改。
 		如果项目在某些板上使用 USB 控制台，而在其他板上使用串行控制台，但不希望在仅将控制台从串行移动到 USB 时发生所有串行端口名称更改的副作用，这尤其相关。
 

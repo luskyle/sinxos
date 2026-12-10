@@ -19,7 +19,7 @@
 #ifndef AVUTIL_PARSEUTILS_H
 #define AVUTIL_PARSEUTILS_H
 
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 
 #include "rational.h"
 

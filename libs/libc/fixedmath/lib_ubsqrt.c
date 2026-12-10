@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/fixedmath.h"
+#include "sinxos-conf.h"
+#include "sinxos/fixedmath.h"
 
 /****************************************************************************
  * Public Functions

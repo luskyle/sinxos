@@ -22,7 +22,7 @@
 #ifndef AVFORMAT_IAMF_WRITER_H
 #define AVFORMAT_IAMF_WRITER_H
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "libavcodec/packet.h"
 #include "avformat.h"

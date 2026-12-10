@@ -29,9 +29,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/wchar.h"
-#include "ltdos/errno.h"
-#include "ltdos/string.h"
+#include "sinxos/wchar.h"
+#include "sinxos/errno.h"
+#include "sinxos/string.h"
 
 #ifdef CONFIG_FILE_STREAM
 

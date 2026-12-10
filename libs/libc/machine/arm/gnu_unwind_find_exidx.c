@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/elf.h"
+#include "sinxos/libs/elf.h"
 #include <unwind.h>
 
 /****************************************************************************
@@ -53,15 +53,15 @@ static __EIT_entry *__exidx_end_elf;
  *     1. The section to be searched is chosen by the address of the calling
  *        site: if we are in a runtime loaded ELF, the code will be executed
  *        in ram ( > 0x20000000 ) otherwise we will  be executing code  from
- *        flash (0x08000000) (running ltdos from ram will break this logic)
+ *        flash (0x08000000) (running sinxos from ram will break this logic)
  *
- *     2. __exidx_start  and  __exidx_end refers to main ltdos elf image and
+ *     2. __exidx_start  and  __exidx_end refers to main sinxos elf image and
  *        are defined in its linker script.
  *
  *     2. __exidx_start_elf  and  __exidx_end_elf refers  to the elf module
  *        loaded by the elf binary loader, and are initialized at run-time.
  *
- *     3. TODO: if ltdos itself is running from ram, this logic will not work
+ *     3. TODO: if sinxos itself is running from ram, this logic will not work
  *
  *     4. TODO: in order to support multiple elf modules running at the same
  *        time, this error logic needs to be extended to store multiple

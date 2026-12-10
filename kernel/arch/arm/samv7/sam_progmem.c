@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/errno.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/mutex.h"
 #include <arch/samv7/chip.h>
 
 #include "arm_internal.h"

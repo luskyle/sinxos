@@ -22,16 +22,16 @@
 *
 ********************************************************************************/
 
-#include "ltdos/math/math.h"
-#include "ltdos/assert.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/ltd-obj.h"
-#include "ltdos/gui/core/misc/ltd-bidi.h"
-#include "ltdos/gui/events/ltd-obj-event.h"
-#include "ltdos/gui/core/draw/ltd-draw-label.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/math/math.h"
+#include "sinxos/assert.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/core/misc/ltd-bidi.h"
+#include "sinxos/gui/events/ltd-obj-event.h"
+#include "sinxos/gui/core/draw/ltd-draw-label.h"
+#include "sinxos/stdlib.h"
 
 
 #define LABEL_RECOLOR_PAR_LENGTH 6

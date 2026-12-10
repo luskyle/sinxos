@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/arch/arch.h"
-#include <ltdos/board.h>
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/arch/arch.h"
+#include <sinxos/board.h>
 #include <arch/board/board.h>
 
 #include "chip.h"
@@ -81,9 +81,9 @@ void arm_addregion(void)
    */
 
 #if !defined(CONFIG_BOOT_RUNFROMFLASH) && !defined(CONFIG_BOOT_COPYTORAM)
-#if (CONFIG_RAM_LTDOSENTRY & 0xffff0000) != CONFIG_RAM_VSTART
+#if (CONFIG_RAM_SINXOSENTRY & 0xffff0000) != CONFIG_RAM_VSTART
   uint32_t start = CONFIG_RAM_VSTART + 0x1000;
-  uint32_t end   = (CONFIG_RAM_LTDOSENTRY & 0xffff0000);
+  uint32_t end   = (CONFIG_RAM_SINXOSENTRY & 0xffff0000);
 
   kmm_addregion((void *)start, end - start);
 #endif

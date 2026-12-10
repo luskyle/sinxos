@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdbool.h"
-#include "ltdos/stdio.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdio.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/fs/fs.h"
+#include "sinxos/fs/fs.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * Public Functions

@@ -28,13 +28,13 @@
 
 /* This logic is adapted from drivers/tty/vt/keyboard.c in the Linux kernel source, slightly modified to work with FreeBSD */
 
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/ioctl.h"
 #include <sys/kbio.h>
 #include <sys/consio.h>
 
-#include "ltdos/signal.h"
+#include "sinxos/signal.h"
 
 #include "../../events/SDL_events_c.h"
 #include "SDL_evdev_kbd_default_keyaccmap.h"

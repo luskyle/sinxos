@@ -37,8 +37,8 @@
 #include "hb-ot-color-sbix-table.hh"
 #include "hb-ot-color-svg-table.hh"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 
 /**

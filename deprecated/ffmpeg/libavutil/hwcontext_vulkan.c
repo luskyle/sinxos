@@ -26,8 +26,8 @@
 #include <versionhelpers.h>
 #include "compat/w32dlfcn.h"
 #else
-#include "ltdos/dlfcn.h"
-#include "ltdos/unistd.h"
+#include "sinxos/dlfcn.h"
+#include "sinxos/unistd.h"
 #endif
 
 #include "thread.h"
@@ -55,14 +55,14 @@
 #ifdef __linux__
 #include <sys/sysmacros.h>
 #endif
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/stat.h"
 #include <xf86drm.h>
 #include <drm_fourcc.h>
 #include "hwcontext_drm.h"
 #endif
 
 #if HAVE_LINUX_DMA_BUF_H
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/sys/ioctl.h"
 #include <linux/dma-buf.h>
 #endif
 

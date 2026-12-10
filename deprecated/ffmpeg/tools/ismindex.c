@@ -44,8 +44,8 @@
  * (The directory itself isn't created if it doesn't already exist.)
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include "libavformat/avformat.h"
 #include "libavformat/isom.h"

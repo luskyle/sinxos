@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/eventfd.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/unistd.h"
+#include "sinxos/sys/eventfd.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/unistd.h"
 
 /****************************************************************************
  * Public Functions

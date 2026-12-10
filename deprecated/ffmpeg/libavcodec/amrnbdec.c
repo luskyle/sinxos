@@ -40,8 +40,8 @@
  */
 
 
-#include "ltdos/string.h"
-#include "ltdos/math/math.h"
+#include "sinxos/string.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/channel_layout.h"
 #include "avcodec.h"

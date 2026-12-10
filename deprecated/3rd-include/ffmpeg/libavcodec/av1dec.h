@@ -21,7 +21,7 @@
 #ifndef AVCODEC_AV1DEC_H
 #define AVCODEC_AV1DEC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/buffer.h"
 #include "libavutil/fifo.h"

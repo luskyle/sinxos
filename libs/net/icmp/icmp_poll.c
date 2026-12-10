@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if defined(CONFIG_NET) && defined(CONFIG_NET_ICMP) && \
     defined(CONFIG_NET_ICMP_SOCKET)
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/icmp.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/icmp.h"
 
 #include "devif/devif.h"
 #include "icmp/icmp.h"

@@ -5,9 +5,9 @@
  *
  *   Copyright (C) 2007-2009, 2012, 2014-2015, 2017, 2019 Gregory Nutt. All
  *     rights reserved.
- *   Author: Gregory Nutt <gnutt@ltdos.org>
+ *   Author: Gregory Nutt <gnutt@sinxos.org>
  *
- * Adapted for ltdos from logic in uIP which also has a BSD-like license:
+ * Adapted for sinxos from logic in uIP which also has a BSD-like license:
  *
  *   Original author Adam Dunkels <adam@dunkels.com>
  *   Copyright () 2001-2003, Adam Dunkels.
@@ -44,21 +44,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #ifdef CONFIG_NET
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
-#include "ltdos/sys/time.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/sys/time.h"
 
-#include "ltdos/net/if.h"
-#include "ltdos/arpa/inet.h"
+#include "sinxos/net/if.h"
+#include "sinxos/arpa/inet.h"
 
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/netstats.h"
-#include "ltdos/libs/net/ip.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/netstats.h"
+#include "sinxos/libs/net/ip.h"
 
 #include "devif/devif.h"
 #include "icmp/icmp.h"

@@ -16,7 +16,7 @@
 // For all methods, width and height should be even, if not, the last row/column of the result image won't be affected.
 // For sse methods, if the width if not divisable by 32, the last (width%32) pixels of each line won't be affected.
 
-/*#include "ltdos/stdint.h"*/
+/*#include "sinxos/stdint.h"*/
 #include "yuv_rgb_common.h"
 
 #include "SDL_stdinc.h"

@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include <ltdos/timers/arch_timer.h>
+#include "sinxos-conf.h"
+#include <sinxos/timers/arch_timer.h>
 #include "systick.h"
 #include "hal_syson.h"
 #include "hal_wdt.h"

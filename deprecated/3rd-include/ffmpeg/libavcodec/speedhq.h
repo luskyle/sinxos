@@ -21,7 +21,7 @@
 #ifndef AVCODEC_SPEEDHQ_H
 #define AVCODEC_SPEEDHQ_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/attributes_internal.h"
 
 #define SPEEDHQ_RL_NB_ELEMS 121

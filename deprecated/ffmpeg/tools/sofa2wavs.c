@@ -18,10 +18,10 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/unistd.h"
-#include "ltdos/stdio.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/unistd.h"
+#include "sinxos/stdio.h"
 #include <mysofa.h>
 
 int main(int argc, char **argv)

@@ -23,7 +23,7 @@
 
 #include "checkasm.h"
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 #define EPS 0.0005
 

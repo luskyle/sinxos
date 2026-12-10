@@ -22,11 +22,11 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/ltd-gui.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/draw/ltd-draw-buf.h"
-#include "ltdos/gui/core/misc/ltd-gui-types.h"
-#include "ltdos/gui/ltd-gui-global.h"
+#include "sinxos/gui/ltd-gui.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/draw/ltd-draw-buf.h"
+#include "sinxos/gui/core/misc/ltd-gui-types.h"
+#include "sinxos/gui/ltd-gui-global.h"
 
 
 #define handlers LTD_GLOBAL_DEFAULT()->draw_buf_handlers
@@ -179,7 +179,7 @@ ltd_draw_buf_t * ltd_draw_buf_create(uint32_t w, uint32_t h, ltd_color_format_t 
     uint32_t size = _calculate_draw_buf_size(w, h, cf, stride);
 
     void * buf = draw_buf_malloc(size, cf);
-    /*Do not assert here as ltdos or the app might just want to try creating a draw_buf*/
+    /*Do not assert here as sinxos or the app might just want to try creating a draw_buf*/
     if(buf == NULL) {
         LTD_LOG_WARN("No memory: %"PRIu32"x%"PRIu32", cf: %d, stride: %"PRIu32", %"PRIu32"Byte, ",
                     w, h, cf, stride, size);

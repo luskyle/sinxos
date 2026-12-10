@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
-#include "ltdos/arpa/inet.h"
-#include "ltdos/libs/net/loopback.h"
-#include "ltdos/netpacket/rpmsg.h"
-#include "ltdos/netpacket/vm_sockets.h"
-#include "ltdos/netdb.h"
-#include "ltdos/sys/un.h"
+#include "sinxos/arpa/inet.h"
+#include "sinxos/libs/net/loopback.h"
+#include "sinxos/netpacket/rpmsg.h"
+#include "sinxos/netpacket/vm_sockets.h"
+#include "sinxos/netdb.h"
+#include "sinxos/sys/un.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 #include "lib_netdb.h"
 
 /****************************************************************************

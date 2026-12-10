@@ -24,23 +24,23 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/assert.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/init.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/sched_note.h"
+#include "sinxos/libs/init.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/sched_note.h"
 
 #if CONFIG_ARCH_X86_64
-#include "ltdos/arch/x86_64/include/irq.h"
+#include "sinxos/arch/x86_64/include/irq.h"
 #elif CONFIG_ARCH_X86
-#include "ltdos/arch/x86/include/irq.h"
+#include "sinxos/arch/x86/include/irq.h"
 #elif CONFIG_ARCH_ARM64
-#include "ltdos/arch/arm64/include/irq.h"
+#include "sinxos/arch/arm64/include/irq.h"
 #elif CONFIG_ARCH_ARM
-#include "ltdos/arch/arm/include/irq.h"
+#include "sinxos/arch/arm/include/irq.h"
 #endif
 
 #include "kernel/sched/sched.h"

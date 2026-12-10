@@ -27,20 +27,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
 
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/udp.h"
-#include "ltdos/libs/mm/iob.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/udp.h"
+#include "sinxos/libs/mm/iob.h"
 
 #ifdef CONFIG_NET_UDP_NOTIFIER
-#include "ltdos/libs/wqueue.h"
+#include "sinxos/libs/wqueue.h"
 #endif
 
 #ifdef NET_UDP_HAVE_STACK
@@ -776,7 +776,7 @@ ssize_t psock_udp_recvfrom(FAR struct socket *psock, FAR struct msghdr *msg,
  *   sendto() socket operation.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   buf      Data to send
  *   len      Length of data to send
  *   flags    Send flags

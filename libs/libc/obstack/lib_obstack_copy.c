@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/obstack.h"
-#include "ltdos/string.h"
+#include "sinxos/obstack.h"
+#include "sinxos/string.h"
 
 /****************************************************************************
  * Public Functions

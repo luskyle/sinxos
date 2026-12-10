@@ -22,7 +22,7 @@
 #ifndef AVCODEC_VC1ACDATA_H
 #define AVCODEC_VC1ACDATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "vc1data.h"
 

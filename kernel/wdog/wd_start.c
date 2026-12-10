@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/unistd.h"
-#include "ltdos/sched.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/unistd.h"
+#include "sinxos/sched.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/wdog.h"
-#include "ltdos/sched_note.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/sched_note.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/wdog/wdog.h"

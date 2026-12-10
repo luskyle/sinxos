@@ -25,12 +25,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
 #include "hardware/imx9_pinmux.h"
 #include "hardware/imx9_lpuart.h"

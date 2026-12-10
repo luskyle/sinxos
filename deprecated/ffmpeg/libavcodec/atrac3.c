@@ -32,8 +32,8 @@
  * bytes provided in the containers above.
  */
 
-#include "ltdos/math/math.h"
-#include "ltdos/stddef.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stddef.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/float_dsp.h"

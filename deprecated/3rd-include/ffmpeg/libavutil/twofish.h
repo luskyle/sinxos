@@ -22,7 +22,7 @@
 #ifndef AVUTIL_TWOFISH_H
 #define AVUTIL_TWOFISH_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 
 /**

@@ -24,7 +24,7 @@
 #ifndef AVFILTER_VOLUME_H
 #define AVFILTER_VOLUME_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/eval.h"
 #include "libavutil/float_dsp.h"
 #include "libavutil/log.h"

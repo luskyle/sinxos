@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #include <arch/board/board.h>
 
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 
 #include "arm_internal.h"
 #include "hardware/s32k1xx_port.h"

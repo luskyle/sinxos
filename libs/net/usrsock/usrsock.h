@@ -27,14 +27,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #ifdef CONFIG_NET_USRSOCK
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/uio.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/uio.h"
 
-#include "ltdos/libs/semaphore.h"
+#include "sinxos/libs/semaphore.h"
 
 #include "devif/devif.h"
 #include "socket/socket.h"
@@ -511,7 +511,7 @@ ssize_t usrsock_sendmsg(FAR struct socket *psock, FAR struct msghdr *msg,
  *   on return to indicate the actual size of the address stored there.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   msg      Buffer to receive the message
  *   flags    Receive flags (ignored)
  *

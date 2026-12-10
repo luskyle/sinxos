@@ -22,13 +22,13 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/input/mouse/ltd-sdl-mouse.h"
+#include "sinxos/gui/input/mouse/ltd-sdl-mouse.h"
 
 #ifdef CONFIG_USE_SDL
 
-#include "ltdos/gui/core/ltd-group.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/input/ltd-indev.h"
+#include "sinxos/gui/core/ltd-group.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/input/ltd-indev.h"
 #include <SDL2/SDL.h>
 
 #ifndef KEYBOARD_BUFFER_SIZE

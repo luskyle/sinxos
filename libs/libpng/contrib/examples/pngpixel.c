@@ -18,9 +18,9 @@
  * png_set_interlace_handling() is not called and, instead, the code handles the
  * interlace passes directly looking for the required pixel.
  */
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/arch/setjmp.h" /* required for error handling */
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/arch/setjmp.h" /* required for error handling */
 
 /* Normally use <png.h> here to get the installed libpng, but this is done to
  * ensure the code picks up the local libpng implementation:

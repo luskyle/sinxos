@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/signal.h"
+#include "sinxos/unistd.h"
+#include "sinxos/signal.h"
 
-#include "ltdos/libs/clock.h"
-#include "ltdos/arch/irq.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/arch/irq.h"
 
 /****************************************************************************
  * Public Functions

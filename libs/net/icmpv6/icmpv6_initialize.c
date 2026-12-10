@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/net/ethernet.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/net/ethernet.h"
+#include "sinxos/libs/net/netdev.h"
 
 #include "icmpv6/icmpv6.h"
 

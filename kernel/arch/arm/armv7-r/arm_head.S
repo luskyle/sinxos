@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "arch/irq.h"
 
@@ -360,7 +360,7 @@ __cpu0_start:
 	 * NOTE:          The ARMv7-A/R Architecture reference many lists the bits
 	 *                bits of the ACTLR as "implementation defined"
 	 *
-	 * REVISIT: I do not think this is needed because the ltdos vectors do not
+	 * REVISIT: I do not think this is needed because the sinxos vectors do not
 	 * begin with an LDM instruction.
 	 */
 

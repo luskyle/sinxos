@@ -1,5 +1,5 @@
 #include "SDL.h"
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 int main(int argc, char *argv[]) {
     SDL_Window *window = NULL;

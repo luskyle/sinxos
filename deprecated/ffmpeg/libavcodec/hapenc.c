@@ -29,7 +29,7 @@
  * https://github.com/Vidvox/hap/blob/master/documentation/HapVideoDRAFT.md
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "snappy-c.h"
 
 #include "libavutil/frame.h"

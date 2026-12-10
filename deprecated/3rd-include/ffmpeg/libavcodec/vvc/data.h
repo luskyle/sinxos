@@ -21,7 +21,7 @@
 #ifndef AVCODEC_VVC_DATA_H
 #define AVCODEC_VVC_DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 extern const uint8_t ff_vvc_diag_scan_x[5][5][16 * 16];
 extern const uint8_t ff_vvc_diag_scan_y[5][5][16 * 16];

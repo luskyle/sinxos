@@ -29,7 +29,7 @@
 #include "SDL_gesture_c.h"
 
 /*
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 */
 
 /* TODO: Replace with SDL_malloc */

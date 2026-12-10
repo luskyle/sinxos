@@ -57,19 +57,19 @@
 #include "../core/linux/SDL_udev.h"
 #ifdef SDL_USE_LIBUDEV
 #include "../core/linux/SDL_sandbox.h"
-#include "ltdos/poll.h"
+#include "sinxos/poll.h"
 #endif
 
 #ifdef HAVE_INOTIFY
-#include "ltdos/errno.h" /* errno, strerror */
-#include "ltdos/fcntl.h"
-#include "ltdos/limits.h" /* For the definition of NAME_MAX */
-#include "ltdos/sys/inotify.h"
-#include "ltdos/unistd.h" /* just in case we didn't use that SDL_USE_LIBUDEV block... */
+#include "sinxos/errno.h" /* errno, strerror */
+#include "sinxos/fcntl.h"
+#include "sinxos/limits.h" /* For the definition of NAME_MAX */
+#include "sinxos/sys/inotify.h"
+#include "sinxos/unistd.h" /* just in case we didn't use that SDL_USE_LIBUDEV block... */
 #endif
 
 #if defined(SDL_USE_LIBUDEV) || defined(HAVE_INOTIFY)
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 
 #if defined(SDL_USE_LIBUDEV)

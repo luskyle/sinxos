@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/mqueue.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/mqueue.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/mqueue.h"
-#include "ltdos/libs/nx/nx.h"
-#include "ltdos/libs/nx/nxbe.h"
-#include "ltdos/libs/nx/nxmu.h"
+#include "sinxos/libs/mqueue.h"
+#include "sinxos/libs/nx/nx.h"
+#include "sinxos/libs/nx/nxbe.h"
+#include "sinxos/libs/nx/nxmu.h"
 
 /****************************************************************************
  * Private Functions

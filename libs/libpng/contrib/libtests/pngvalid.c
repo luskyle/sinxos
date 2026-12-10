@@ -24,8 +24,8 @@
 #define _BSD_SOURCE 1 /* For the floating point exception extension */
 #define _DEFAULT_SOURCE 1 /* For the floating point exception extension */
 
-#include "ltdos/signal.h"
-#include "ltdos/stdio.h"
+#include "sinxos/signal.h"
+#include "sinxos/stdio.h"
 
 #if defined(HAVE_CONFIG_H) && !defined(PNG_NO_CONFIG_H)
 #  include <config.h>
@@ -130,10 +130,10 @@ typedef png_byte *png_const_bytep;
 #   define debugonly(something) something
 #endif /* !RELEASE_BUILD */
 
-#include "ltdos/libs/lib/float.h"  /* For floating point constants */
-#include "ltdos/stdlib.h" /* For malloc */
-#include "ltdos/string.h" /* For memcpy, memset */
-#include "ltdos/math/math.h"   /* For floor */
+#include "sinxos/libs/lib/float.h"  /* For floating point constants */
+#include "sinxos/stdlib.h" /* For malloc */
+#include "sinxos/string.h" /* For memcpy, memset */
+#include "sinxos/math/math.h"   /* For floor */
 
 /* Convenience macros. */
 #define CHUNK(a,b,c,d) (((a)<<24)+((b)<<16)+((c)<<8)+(d))

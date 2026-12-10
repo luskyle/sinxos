@@ -31,7 +31,7 @@
 
 #include "avcodec.h"
 #include "get_bits.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  *  Indeo 4 frame types.

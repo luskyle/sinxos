@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/pthread.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/pthread.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/tls.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/tls.h"
 
 #if defined(CONFIG_TLS_NELEM) && CONFIG_TLS_NELEM > 0
 

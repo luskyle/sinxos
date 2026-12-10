@@ -24,8 +24,8 @@
 #ifndef AVCODEC_VVC_DSP_H
 #define AVCODEC_VVC_DSP_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 
 enum VVCTxType {
     VVC_DCT2,

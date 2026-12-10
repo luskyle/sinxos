@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/power/pm.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/power/pm.h"
 
 #include "arm_internal.h"
 #include "stm32_pm.h"
@@ -56,7 +56,7 @@
 
 void arm_pminitialize(void)
 {
-  /* Initialize the ltdos power management subsystem proper */
+  /* Initialize the sinxos power management subsystem proper */
 
   pm_initialize();
 }

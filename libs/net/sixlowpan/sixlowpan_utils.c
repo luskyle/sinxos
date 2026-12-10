@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  *
  *   Copyright (C) 2017 Gregory Nutt. All rights reserved.
- *   Author: Gregory Nutt <gnutt@ltdos.org>
+ *   Author: Gregory Nutt <gnutt@sinxos.org>
  *
  * Derives from logic in Contiki:
  *
@@ -48,18 +48,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/radiodev.h"
-#include "ltdos/libs/net/sixlowpan.h"
-#include "ltdos/libs/wireless/pktradio.h"
-#include "ltdos/libs/wireless/ieee802154/ieee802154_mac.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/radiodev.h"
+#include "sinxos/libs/net/sixlowpan.h"
+#include "sinxos/libs/wireless/pktradio.h"
+#include "sinxos/libs/wireless/ieee802154/ieee802154_mac.h"
 
 #include "route/route.h"
 #include "inet/inet.h"

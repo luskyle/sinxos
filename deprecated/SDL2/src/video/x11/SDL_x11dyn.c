@@ -27,7 +27,7 @@
 #include "SDL_x11dyn.h"
 
 #if DEBUG_DYNAMIC_X11
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #endif
 
 #ifdef SDL_VIDEO_DRIVER_X11_DYNAMIC

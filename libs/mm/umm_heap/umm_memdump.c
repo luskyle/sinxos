@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #include "umm_heap.h"
 

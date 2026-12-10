@@ -16,10 +16,10 @@
  */
 
 
-#include "ltdos/ft2/freetype/freetype.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftserv.h"
-#include "ltdos/ft2/freetype/internal/services/svcfftl.h"
+#include "sinxos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftserv.h"
+#include "sinxos/ft2/freetype/internal/services/svcfftl.h"
 
 #include "cffdecode.h"
 #include "psobjs.h"

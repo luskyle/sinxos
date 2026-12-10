@@ -31,8 +31,8 @@
  * @author Jordi Ortiz
  */
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/pixfmt.h"
 #include "libavutil/rational.h"

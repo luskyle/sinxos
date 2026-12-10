@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: 2012-2018 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: 2012 Jose Pablo Rojas Vargas. All rights reserved.
  * SPDX-FileContributor: Jose Pablo Rojas Vargas <jrojas@nx-engineering.com>
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  *
  * Leveraged from OpenBSD:
  *
@@ -79,14 +79,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/socket.h"
-#include "ltdos/sys/time.h"
-#include "ltdos/netinet/in.h"
-#include "ltdos/arpa/inet.h"
-#include "ltdos/errno.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/netinet/in.h"
+#include "sinxos/arpa/inet.h"
+#include "sinxos/errno.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
 
 #include "xdr_subs.h"
 #include "nfs_proto.h"
@@ -132,7 +132,7 @@ static uint32_t rpc_vers;
 static uint32_t rpc_auth_null;
 static uint32_t rpc_auth_unix;
 
-/* Global statics for all client instances.  Cleared by ltdos on boot-up. */
+/* Global statics for all client instances.  Cleared by sinxos on boot-up. */
 
 #ifdef CONFIG_NFS_STATISTICS
 static struct rpcstats rpcstats;

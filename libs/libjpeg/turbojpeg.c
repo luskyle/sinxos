@@ -30,22 +30,22 @@
 /* TurboJPEG/LJT:  this implements the TurboJPEG API using libjpeg or
    libjpeg-turbo */
 
-#include "ltdos/ctype.h"
-#include "ltdos/limits.h"
+#include "sinxos/ctype.h"
+#include "sinxos/limits.h"
 #if !defined(_MSC_VER) || _MSC_VER > 1600
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #endif
-#include "ltdos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jinclude.h"
 #define JPEG_INTERNALS
-#include "ltdos/jpeg/jpeglib.h"
-#include "ltdos/jpeg/jerror.h"
-#include "ltdos/arch/setjmp.h"
-#include "ltdos/errno.h"
-#include "ltdos/jpeg/turbojpeg.h"
-#include "ltdos/jpeg/tjutil.h"
-#include "ltdos/jpeg/transupp.h"
-#include "ltdos/jpeg/jpegapicomp.h"
-#include "ltdos/jpeg/cdjpeg.h"
+#include "sinxos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/jerror.h"
+#include "sinxos/arch/setjmp.h"
+#include "sinxos/errno.h"
+#include "sinxos/jpeg/turbojpeg.h"
+#include "sinxos/jpeg/tjutil.h"
+#include "sinxos/jpeg/transupp.h"
+#include "sinxos/jpeg/jpegapicomp.h"
+#include "sinxos/jpeg/cdjpeg.h"
 
 extern void jpeg_mem_dest_tj(j_compress_ptr, unsigned char **, size_t *,
                              boolean);
@@ -69,7 +69,7 @@ typedef struct my_error_mgr *my_error_ptr;
 
 // #define JMESSAGE(code, string)  string,
 static const char *turbojpeg_message_table[] = {
-#include "ltdos/jpeg/cderror.h"
+#include "sinxos/jpeg/cderror.h"
   NULL
 };
 

@@ -27,8 +27,8 @@
  * @author Kevin Wheatley <kevin.j.wheatley@gmail.com>
  */
 
-#include "ltdos/stdlib.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/math/math.h"
 
 #include "attributes.h"
 #include "csp.h"

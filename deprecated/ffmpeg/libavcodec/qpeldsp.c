@@ -25,8 +25,8 @@
  * quarterpel DSP functions
  */
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 #include "config_components.h"

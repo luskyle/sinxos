@@ -17,9 +17,9 @@
  * however use <stdio.h> and it assumes that /proc/cpuinfo is never localized.
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
 #include "png.h"
 
 #ifndef MAXLINE

@@ -22,15 +22,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 #include <gcov.h>
-#include "ltdos/string.h"
-#include "ltdos/syslog.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/syslog.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos/libs/lib/lib.h"
 
 /****************************************************************************
  * Pre-processor Definitions

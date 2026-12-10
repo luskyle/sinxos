@@ -27,14 +27,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/idr.h"
-#include "ltdos/libs/list.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos/libs/idr.h"
+#include "sinxos/libs/list.h"
+#include "sinxos/libs/mutex.h"
 
-#include "ltdos/dirent.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/statfs.h"
-#include "ltdos/sys/uio.h"
+#include "sinxos/dirent.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/statfs.h"
+#include "sinxos/sys/uio.h"
 
 /****************************************************************************
  * Type Definitions

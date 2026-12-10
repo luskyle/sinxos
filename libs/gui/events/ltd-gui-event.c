@@ -23,19 +23,19 @@
 ********************************************************************************/
 
 
-#include "ltdos/gui/events/ltd-base-event.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/stddef.h"
+#include "sinxos/gui/events/ltd-base-event.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/stddef.h"
 
 #ifdef CONFIG_USE_SDL
 #include <SDL2/SDL.h>
-#include "ltdos/gui/events/ltd-sdl-event.h"
+#include "sinxos/gui/events/ltd-sdl-event.h"
 #endif
 
-#include "ltdos/gui/events/ltd-base-event.h"
+#include "sinxos/gui/events/ltd-base-event.h"
 
 
 #define event_head LTD_GLOBAL_DEFAULT()->event_header

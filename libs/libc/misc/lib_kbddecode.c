@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/streams.h"
-#include "ltdos/libs/ascii.h"
-#include "ltdos/libs/input/kbd_codec.h"
+#include "sinxos/libs/streams.h"
+#include "sinxos/libs/ascii.h"
+#include "sinxos/libs/input/kbd_codec.h"
 
 /****************************************************************************
  * Pre-processor Definitions

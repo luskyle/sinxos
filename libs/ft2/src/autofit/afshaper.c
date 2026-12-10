@@ -16,8 +16,8 @@
  */
 
 
-#include "ltdos/ft2/freetype/freetype.h"
-#include "ltdos/ft2/freetype/ftadvanc.h"
+#include "sinxos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/ftadvanc.h"
 #include "afglobal.h"
 #include "aftypes.h"
 #include "afshaper.h"

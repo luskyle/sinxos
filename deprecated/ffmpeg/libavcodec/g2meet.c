@@ -25,7 +25,7 @@
  * Go2Webinar / Go2Meeting decoder
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 #include <zlib.h>
 
 #include "libavutil/imgutils.h"

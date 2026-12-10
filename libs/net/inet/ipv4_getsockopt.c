@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/net/net.h"
+#include "sinxos/libs/net/net.h"
 
-#include "ltdos/netinet/in.h"
+#include "sinxos/netinet/in.h"
 
 #include "netfilter/iptables.h"
 

@@ -521,7 +521,7 @@ DEFAULT_MMAP_THRESHOLD       default: 256K
 #endif  /* DARWIN */
 
 #ifndef LACKS_SYS_TYPES_H
-#include "ltdos/sys/types.h"  /* For size_t */
+#include "sinxos/sys/types.h"  /* For size_t */
 #endif  /* LACKS_SYS_TYPES_H */
 
 /* The maximum possible size_t value has all bits set */
@@ -1205,46 +1205,46 @@ int mspace_mallopt(int, int);
 #endif /* _MSC_VER */
 
 #ifndef LACKS_STDIO_H
-#include "ltdos/stdio.h"       /* for printing in malloc_stats */
+#include "sinxos/stdio.h"       /* for printing in malloc_stats */
 #endif
 
 #ifndef LACKS_ERRNO_H
-#include "ltdos/errno.h"       /* for MALLOC_FAILURE_ACTION */
+#include "sinxos/errno.h"       /* for MALLOC_FAILURE_ACTION */
 #endif /* LACKS_ERRNO_H */
 #if FOOTERS
-#include "ltdos/time.h"        /* for magic initialization */
+#include "sinxos/time.h"        /* for magic initialization */
 #endif /* FOOTERS */
 #ifndef LACKS_STDLIB_H
-#include "ltdos/stdlib.h"      /* for abort() */
+#include "sinxos/stdlib.h"      /* for abort() */
 #endif /* LACKS_STDLIB_H */
 #ifdef DEBUG
 #if ABORT_ON_ASSERT_FAILURE
 #define assert(x) if(!(x)) ABORT
 #else /* ABORT_ON_ASSERT_FAILURE */
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 #endif /* ABORT_ON_ASSERT_FAILURE */
 #else  /* DEBUG */
 #define assert(x)
 #endif /* DEBUG */
 #ifndef LACKS_STRING_H
-#include "ltdos/string.h"      /* for memset etc */
+#include "sinxos/string.h"      /* for memset etc */
 #endif  /* LACKS_STRING_H */
 #if USE_BUILTIN_FFS
 #ifndef LACKS_STRINGS_H
-#include "ltdos/strings.h"     /* for ffs */
+#include "sinxos/strings.h"     /* for ffs */
 #endif /* LACKS_STRINGS_H */
 #endif /* USE_BUILTIN_FFS */
 #if HAVE_MMAP
 #ifndef LACKS_SYS_MMAN_H
-#include "ltdos/sys/mman.h"    /* for mmap */
+#include "sinxos/sys/mman.h"    /* for mmap */
 #endif /* LACKS_SYS_MMAN_H */
 #ifndef LACKS_FCNTL_H
-#include "ltdos/fcntl.h"
+#include "sinxos/fcntl.h"
 #endif /* LACKS_FCNTL_H */
 #endif /* HAVE_MMAP */
 #if HAVE_MORECORE
 #ifndef LACKS_UNISTD_H
-#include "ltdos/unistd.h"     /* for sbrk */
+#include "sinxos/unistd.h"     /* for sbrk */
 #else /* LACKS_UNISTD_H */
 #if !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__) && !defined(__DragonFly__)
 extern void*     sbrk(ptrdiff_t);
@@ -1487,7 +1487,7 @@ static int win32munmap(void* ptr, size_t size) {
 
 #if !defined(WIN32) && !defined(__OS2__)
 /* By default use posix locks */
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 #define MLOCK_T pthread_mutex_t
 #define INITIAL_LOCK(l)      pthread_mutex_init(l, NULL)
 #define ACQUIRE_LOCK(l)      pthread_mutex_lock(l)

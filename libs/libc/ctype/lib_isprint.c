@@ -21,7 +21,7 @@
  ****************************************************************************/
 
 
-#include "ltdos/ctype.h"
+#include "sinxos/ctype.h"
 
 
 int isprint(int c)

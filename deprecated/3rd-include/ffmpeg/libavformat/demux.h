@@ -21,7 +21,7 @@
 #ifndef AVFORMAT_DEMUX_H
 #define AVFORMAT_DEMUX_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/rational.h"
 #include "libavcodec/packet.h"
 #include "avformat.h"

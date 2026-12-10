@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/kthread.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/kthread.h"
+#include "sinxos/fs/fs.h"
 #include "kernel/sched/sched.h"
 #include "kernel/group/group.h"
 #include "kernel/task/task.h"

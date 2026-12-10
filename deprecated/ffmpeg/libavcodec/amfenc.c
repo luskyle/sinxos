@@ -95,7 +95,7 @@ static int amf_save_hdr_metadata(AVCodecContext *avctx, const AVFrame *frame, AM
 #ifdef _WIN32
 #include "compat/w32dlfcn.h"
 #else
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 #endif
 
 #define FFMPEG_AMF_WRITER_ID L"ffmpeg_amf"

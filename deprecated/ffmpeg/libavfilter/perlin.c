@@ -25,7 +25,7 @@
  * http://mrl.nyu.edu/~perlin/paper445.pdf
  */
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/lfg.h"
 #include "libavutil/random_seed.h"

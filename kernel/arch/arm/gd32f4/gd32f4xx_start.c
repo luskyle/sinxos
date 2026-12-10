@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/init.h"
+#include "sinxos/libs/init.h"
 
 #include "arm_internal.h"
 #include "nvic.h"
@@ -279,7 +279,7 @@ void __start(void)
   gd32_boardinitialize();
   showprogress('D');
 
-  /* Then start ltdos */
+  /* Then start sinxos */
 
   showprogress('\r');
   showprogress('\n');

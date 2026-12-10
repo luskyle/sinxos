@@ -24,20 +24,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/mqueue.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/mqueue.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/fcntl.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/cancelpt.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/cancelpt.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/arch/irq.h"
 
 #include "kernel/mqueue/mqueue.h"
 
@@ -257,7 +257,7 @@ static void nxmq_add_queue(FAR struct mqueue_inode_s *msgq,
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *   (see mq_timedsend() for the list list valid return values).
  *
@@ -401,7 +401,7 @@ out:
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *   (see mq_timedsend() for the list list valid return values).
  *
@@ -451,7 +451,7 @@ int file_mq_timedsend(FAR struct file *mq, FAR const char *msg,
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *   (see mq_timedsend() for the list list valid return values).
  *
@@ -499,7 +499,7 @@ int file_mq_ticksend(FAR struct file *mq, FAR const char *msg,
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *   (see mq_timedsend() for the list list valid return values).
  *
@@ -625,7 +625,7 @@ int mq_timedsend(mqd_t mqdes, FAR const char *msg, size_t msglen,
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *   (see mq_send() for the list list valid return values).
  *
@@ -659,7 +659,7 @@ int file_mq_send(FAR struct file *mq, FAR const char *msg, size_t msglen,
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *   (see mq_send() for the list list valid return values).
  *

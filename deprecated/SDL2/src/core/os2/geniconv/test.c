@@ -19,9 +19,9 @@
   3. This notice may not be removed or altered from any source distribution.
 */
 
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 #include "geniconv.h"
 
 int main(void)

@@ -26,7 +26,7 @@
 #include "SDL_hints.h"
 
 #include <kernel.h>
-#include "ltdos/malloc.h"
+#include "sinxos/malloc.h"
 #include <gsKit.h>
 #include <dmaKit.h>
 #include <gsToolkit.h>

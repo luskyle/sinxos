@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 
 /****************************************************************************
  * Public Functions

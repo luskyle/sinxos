@@ -23,7 +23,7 @@
 #ifndef AVCODEC_FMTCONVERT_H
 #define AVCODEC_FMTCONVERT_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct FmtConvertContext {
     /**

@@ -19,7 +19,7 @@
 #ifndef AVCODEC_H264DATA_H
 #define AVCODEC_H264DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/rational.h"
 #include "h264.h"

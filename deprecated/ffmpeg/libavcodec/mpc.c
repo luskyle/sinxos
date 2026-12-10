@@ -26,7 +26,7 @@
  * divided into 32 subbands.
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 #include "libavutil/common.h"
 #include "mpegaudiodsp.h"
 

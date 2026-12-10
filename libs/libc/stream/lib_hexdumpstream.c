@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
-#include "ltdos/libs/streams.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
+#include "sinxos/libs/streams.h"
 
 /****************************************************************************
  * Private Functions

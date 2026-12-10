@@ -1,14 +1,14 @@
 From f003d671f816b319ad0f8d017022c93b438b78b3 Mon Sep 17 00:00:00 2001
 From: Yongrong Wang <wangyongrong@xiaomi.com>
 Date: Mon, 9 Sep 2024 19:46:37 +0800
-Subject: [PATCH 4/5] lib/system/ltdos: fix unused parameter compile error
+Subject: [PATCH 4/5] lib/system/sinxos: fix unused parameter compile error
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
-/home/wyr/work/code/project/cardev/ltdos/openamp/libmetal/lib/system/ltdos/device.c:16:22: error: 'io' undeclared (first use in this function)
+/home/wyr/work/code/project/cardev/sinxos/openamp/libmetal/lib/system/sinxos/device.c:16:22: error: 'io' undeclared (first use in this function)
    16 |         metal_unused(io);
-/home/wyr/work/code/project/cardev/ltdos/openamp/libmetal/lib/system/ltdos/device.c:14:53: error: unused parameter 'dev' [-Werror=unused-parameter]
+/home/wyr/work/code/project/cardev/sinxos/openamp/libmetal/lib/system/sinxos/device.c:14:53: error: unused parameter 'dev' [-Werror=unused-parameter]
    14 | int metal_generic_dev_sys_open(struct metal_device *dev)
 
 error: unused parameter ‘addr’ [-Werror=unused-parameter]
@@ -20,23 +20,23 @@ error: unused parameter ‘len’ [-Werror=unused-parameter]
 
 Signed-off-by: Yongrong Wang <wangyongrong@xiaomi.com>
 ---
- lib/system/ltdos/cache.h  | 5 +++++
- lib/system/ltdos/device.c | 1 +
- lib/system/ltdos/init.c   | 1 +
- lib/system/ltdos/io.c     | 6 ++++++
- lib/system/ltdos/io.h     | 3 +++
+ lib/system/sinxos/cache.h  | 5 +++++
+ lib/system/sinxos/device.c | 1 +
+ lib/system/sinxos/init.c   | 1 +
+ lib/system/sinxos/io.c     | 6 ++++++
+ lib/system/sinxos/io.h     | 3 +++
  5 files changed, 16 insertions(+)
 
-diff --git a/lib/system/ltdos/cache.h libmetal/lib/system/ltdos/cache.h
+diff --git a/lib/system/sinxos/cache.h libmetal/lib/system/sinxos/cache.h
 index e3b6052..22b94b4 100644
---- a/lib/system/ltdos/cache.h
-+++ libmetal/lib/system/ltdos/cache.h
+--- a/lib/system/sinxos/cache.h
++++ libmetal/lib/system/sinxos/cache.h
 @@ -16,6 +16,7 @@
- #ifndef __METAL_LTDOS_CACHE__H__
- #define __METAL_LTDOS_CACHE__H__
+ #ifndef __METAL_SINXOS_CACHE__H__
+ #define __METAL_SINXOS_CACHE__H__
  
 +#include <metal/utilities.h>
- #include "ltdos/arch/arch.h"
+ #include "sinxos/arch/arch.h"
  
  #ifdef __cplusplus
 @@ -24,11 +25,15 @@ extern "C" {
@@ -55,10 +55,10 @@ index e3b6052..22b94b4 100644
  	up_invalidate_dcache((uintptr_t)addr, (uintptr_t)addr + len);
  }
  
-diff --git a/lib/system/ltdos/device.c libmetal/lib/system/ltdos/device.c
+diff --git a/lib/system/sinxos/device.c libmetal/lib/system/sinxos/device.c
 index 7e66ab3..2c828ab 100644
---- a/lib/system/ltdos/device.c
-+++ libmetal/lib/system/ltdos/device.c
+--- a/lib/system/sinxos/device.c
++++ libmetal/lib/system/sinxos/device.c
 @@ -13,5 +13,6 @@
  
  int metal_generic_dev_sys_open(struct metal_device *dev)
@@ -66,10 +66,10 @@ index 7e66ab3..2c828ab 100644
 +	metal_unused(dev);
  	return 0;
  }
-diff --git a/lib/system/ltdos/init.c libmetal/lib/system/ltdos/init.c
+diff --git a/lib/system/sinxos/init.c libmetal/lib/system/sinxos/init.c
 index 8d59784..2519dc6 100644
---- a/lib/system/ltdos/init.c
-+++ libmetal/lib/system/ltdos/init.c
+--- a/lib/system/sinxos/init.c
++++ libmetal/lib/system/sinxos/init.c
 @@ -19,6 +19,7 @@ int metal_sys_init(const struct metal_init_params *params)
  {
  	int ret = metal_cntr_irq_init();
@@ -78,10 +78,10 @@ index 8d59784..2519dc6 100644
  	if (ret >= 0)
  		ret = metal_bus_register(&metal_generic_bus);
  	return ret;
-diff --git a/lib/system/ltdos/io.c libmetal/lib/system/ltdos/io.c
+diff --git a/lib/system/sinxos/io.c libmetal/lib/system/sinxos/io.c
 index ab9bc6a..41697a7 100644
---- a/lib/system/ltdos/io.c
-+++ libmetal/lib/system/ltdos/io.c
+--- a/lib/system/sinxos/io.c
++++ libmetal/lib/system/sinxos/io.c
 @@ -15,6 +15,7 @@ static uint64_t metal_io_read_(struct metal_io_region *io,
  {
  	uint64_t value = 0;
@@ -129,13 +129,13 @@ index ab9bc6a..41697a7 100644
  }
  
  static metal_phys_addr_t metal_io_offset_to_phys_(struct metal_io_region *io,
-diff --git a/lib/system/ltdos/io.h libmetal/lib/system/ltdos/io.h
+diff --git a/lib/system/sinxos/io.h libmetal/lib/system/sinxos/io.h
 index 7f6508d..743b7b1 100644
---- a/lib/system/ltdos/io.h
-+++ libmetal/lib/system/ltdos/io.h
+--- a/lib/system/sinxos/io.h
++++ libmetal/lib/system/sinxos/io.h
 @@ -16,6 +16,8 @@
- #ifndef __METAL_LTDOS_IO__H__
- #define __METAL_LTDOS_IO__H__
+ #ifndef __METAL_SINXOS_IO__H__
+ #define __METAL_SINXOS_IO__H__
  
 +#include <metal/utilities.h>
 +

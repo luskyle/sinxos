@@ -24,7 +24,7 @@
 #ifndef AVCODEC_V210DEC_INIT_H
 #define AVCODEC_V210DEC_INIT_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 #include "libavutil/attributes.h"

@@ -23,7 +23,7 @@
 #ifndef AVCODEC_AMR_H
 #define AVCODEC_AMR_H
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "avcodec.h"
 

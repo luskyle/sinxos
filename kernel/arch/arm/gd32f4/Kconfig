@@ -1927,7 +1927,7 @@ config GD32F4_SERIAL_DISABLE_REORDERING
 	bool "禁用 ttySx 设备的重新排序。"
 	default n
 	---help---
-		ltdos 默认重新排序串行端口 (/dev/ttySx)，以便控制台始终位于 /dev/ttyS0。
+		sinxos 默认重新排序串行端口 (/dev/ttySx)，以便控制台始终位于 /dev/ttyS0。
 		如果使用多个 UART，这可能会产生副作用，即当控制台移动到另一个
 		USART 时，所有端口映射（硬件 USART0 -> /dev/ttyS0）都会更改。
 		这对于在某些板子上使用 USB 控制台而在其他板子上使用串行控制台的项目特别相关，

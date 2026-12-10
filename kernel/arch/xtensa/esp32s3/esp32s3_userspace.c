@@ -22,15 +22,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
 
-#include "ltdos/libs/ltdos.h"
-#include "ltdos/libs/userspace.h"
+#include "sinxos/libs/sinxos.h"
+#include "sinxos/libs/userspace.h"
 
 #include <arch/board/board_memorymap.h>
 

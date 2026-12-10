@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/wait.h"
-#include "ltdos/spawn.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/kthread.h"
-#include "ltdos/libs/spawn.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/wait.h"
+#include "sinxos/spawn.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/kthread.h"
+#include "sinxos/libs/spawn.h"
 #include "kernel/sched/sched.h"
 #include "kernel/group/group.h"
 #include "kernel/task/spawn.h"
@@ -265,20 +265,20 @@ static int nxtask_spawn_exec(FAR pid_t *pidp, FAR const char *name,
  *     attributes will be set according to the spawn flags.  The
  *     posix_spawnattr_t spawn attributes object type is defined in spawn.h.
  *     It will contains these attributes, not all of which are supported by
- *     ltdos:
+ *     sinxos:
  *
  *     - POSIX_SPAWN_SETPGROUP:  Setting of the new task's process group is
- *       not supported.  ltdos does not support process groups.
+ *       not supported.  sinxos does not support process groups.
  *     - POSIX_SPAWN_SETSCHEDPARAM: Set new tasks priority to the sched_param
  *       value.
  *     - POSIX_SPAWN_SETSCHEDULER: Set the new task's scheduler policy to
  *       the sched_policy value.
  *     - POSIX_SPAWN_RESETIDS: Resetting of the effective user ID of the
- *       child process is not supported.  ltdos does not support effective
+ *       child process is not supported.  sinxos does not support effective
  *       user IDs.
  *     - POSIX_SPAWN_SETSIGMASK: Set the new task's signal mask.
  *     - POSIX_SPAWN_SETSIGDEF:  Resetting signal default actions is not
- *       supported.  ltdos does not support default signal actions.
+ *       supported.  sinxos does not support default signal actions.
  *
  *     And the non-standard:
  *

@@ -26,7 +26,7 @@
 #ifndef FNTERRS_H_
 #define FNTERRS_H_
 
-#include "ltdos/ft2/freetype/ftmoderr.h"
+#include "sinxos/ft2/freetype/ftmoderr.h"
 
 #undef FTERRORS_H_
 
@@ -34,7 +34,7 @@
 #define FT_ERR_PREFIX  FNT_Err_
 #define FT_ERR_BASE    FT_Mod_Err_Winfonts
 
-#include "ltdos/ft2/freetype/fterrors.h"
+#include "sinxos/ft2/freetype/fterrors.h"
 
 #endif /* FNTERRS_H_ */
 

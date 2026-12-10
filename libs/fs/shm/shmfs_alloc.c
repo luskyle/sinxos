@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdbool.h"
+#include "sinxos/stdbool.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/cache.h"
-#include "ltdos-conf.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/pgalloc.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/cache.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/pgalloc.h"
 
 #include "shmfs.h"
 #include "../fs_heap.h"

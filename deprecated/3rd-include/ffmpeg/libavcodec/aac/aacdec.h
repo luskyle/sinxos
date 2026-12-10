@@ -30,7 +30,7 @@
 #ifndef AVCODEC_AAC_AACDEC_H
 #define AVCODEC_AAC_AACDEC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/float_dsp.h"

@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sched.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sched.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/signal.h"
+#include "sinxos/libs/signal.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/signal/signal.h"
@@ -52,7 +52,7 @@
  *   errno variable.
  *
  *   Limitation: Sending of signals to 'process groups' is not
- *   supported in ltdos
+ *   supported in sinxos
  *
  * Input Parameters:
  *   pid - The id of the task to receive the signal.  The POSIX nxsig_kill
@@ -64,7 +64,7 @@
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *
  *    EINVAL An invalid signal was specified.
@@ -120,7 +120,7 @@ int nxsig_kill(pid_t pid, int signo)
  *   group.
  *
  *   Limitation: Sending of signals to 'process groups' is not
- *   supported in ltdos
+ *   supported in sinxos
  *
  * Input Parameters:
  *   pid - The id of the task to receive the signal.  The POSIX kill

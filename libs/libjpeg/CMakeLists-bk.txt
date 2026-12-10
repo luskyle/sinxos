@@ -468,8 +468,8 @@ if(UNIX)
   else()
     include(CheckCSourceRuns)
     check_c_source_runs("
-      #include "ltdos/stdio.h"
-      #include "ltdos/stdlib.h"
+      #include "sinxos/stdio.h"
+      #include "sinxos/stdlib.h"
       static int is_shifting_signed (long arg) {
         long res = arg >> 4;
         if (res == -0x7F7E80CL)

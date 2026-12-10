@@ -23,7 +23,7 @@
 #ifndef AVCODEC_AAC_AC3_PARSER_H
 #define AVCODEC_AAC_AC3_PARSER_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/crc.h"
 #include "avcodec.h"
 #include "parser.h"

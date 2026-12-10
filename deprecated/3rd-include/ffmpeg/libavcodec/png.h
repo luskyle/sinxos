@@ -22,7 +22,7 @@
 #ifndef AVCODEC_PNG_H
 #define AVCODEC_PNG_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "pngdsp.h"
 

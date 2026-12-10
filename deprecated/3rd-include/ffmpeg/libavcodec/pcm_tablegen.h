@@ -23,7 +23,7 @@
 #ifndef AVCODEC_PCM_TABLEGEN_H
 #define AVCODEC_PCM_TABLEGEN_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/attributes.h"
 
 /* from g711.c by SUN microsystems (unrestricted use) */

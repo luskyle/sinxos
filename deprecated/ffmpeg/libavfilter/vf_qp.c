@@ -18,7 +18,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 #include "libavutil/eval.h"
 #include "libavutil/opt.h"
 #include "libavutil/video_enc_params.h"

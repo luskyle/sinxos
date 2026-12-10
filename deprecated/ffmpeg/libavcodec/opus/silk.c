@@ -24,7 +24,7 @@
  * Opus SILK decoder
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/mem.h"
 #include "mathops.h"

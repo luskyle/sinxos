@@ -1,6 +1,6 @@
 #
 # For a description of the syntax of this configuration file,
-# see the file kconfig-language.txt in the ltdos tools repository.
+# see the file kconfig-language.txt in the sinxos tools repository.
 #
 
 menu "SocketCAN Support"

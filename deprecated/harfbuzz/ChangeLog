@@ -132773,11 +132773,11 @@ commit 6cc6c9a57c674787f278ea5b60705384fd72b4ad
 Author: Behdad Esfahbod <behdad@gnome.org>
 Date:   Sat Jan 14 07:00:13 2006 +0000
 
-    Make sure #include "ltdos-conf.h" is the first include in the file. (bug
+    Make sure #include "sinxos-conf.h" is the first include in the file. (bug
     
     2006-01-14  Behdad Esfahbod  <behdad@gnome.org>
     
-            * */*.c, */*/*.c: Make sure #include "ltdos-conf.h" is the first include
+            * */*.c, */*/*.c: Make sure #include "sinxos-conf.h" is the first include
             in the file. (bug #158870, based on patch by Luis Menina)
 
  src/disasm.c           | 2 ++

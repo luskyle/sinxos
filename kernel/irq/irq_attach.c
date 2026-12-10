@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/irq.h"
 
 #include "kernel/irq/irq.h"
 
@@ -50,7 +50,7 @@ static int g_irqmap_count = 1;
  * architecture specific logic if CONFIG_ARCH_MINIMAL_VECTORTABLE is define
  * in the configuration.
  *
- * REVISIT: This should be declared in include/ltdos/irq.h.  The declaration
+ * REVISIT: This should be declared in include/sinxos/irq.h.  The declaration
  * at that location, however, introduces a circular include dependency so the
  * declaration is here for the time being.
  */

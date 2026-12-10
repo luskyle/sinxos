@@ -20,9 +20,9 @@
 
 #include "avlanguage.h"
 #include "libavutil/macros.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
 typedef struct LangEntry {
     const char str[4];

@@ -27,7 +27,7 @@
 #ifndef AVCODEC_RL_H
 #define AVCODEC_RL_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "vlc.h"
 

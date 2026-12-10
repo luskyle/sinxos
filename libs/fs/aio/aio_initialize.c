@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/sched.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/queue.h"
+#include "sinxos-conf.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/queue.h"
 #include "aio.h"
 
 #ifdef CONFIG_FS_AIO

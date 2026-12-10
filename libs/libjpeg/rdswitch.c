@@ -21,8 +21,8 @@
 #define _CRT_SECURE_NO_DEPRECATE
 #endif
 
-#include "ltdos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
-#include "ltdos/ctype.h"              /* to declare isdigit(), isspace() */
+#include "sinxos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
+#include "sinxos/ctype.h"              /* to declare isdigit(), isspace() */
 
 
 LOCAL(int)

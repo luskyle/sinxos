@@ -23,7 +23,7 @@
 #ifndef AVCODEC_LOSSLESS_AUDIODSP_H
 #define AVCODEC_LOSSLESS_AUDIODSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct LLAudDSPContext {
     /**

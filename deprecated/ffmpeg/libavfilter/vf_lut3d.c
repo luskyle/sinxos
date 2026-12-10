@@ -24,7 +24,7 @@
  * 3D Lookup table filter
  */
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "config_components.h"
 

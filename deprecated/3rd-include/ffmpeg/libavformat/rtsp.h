@@ -21,7 +21,7 @@
 #ifndef AVFORMAT_RTSP_H
 #define AVFORMAT_RTSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "avformat.h"
 #include "rtspcodes.h"
 #include "rtpdec.h"

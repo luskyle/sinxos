@@ -1,8 +1,8 @@
 #pragma once
 
 #include "kernel/core/ltd-timer.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 typedef struct _ltd_device_t
 {

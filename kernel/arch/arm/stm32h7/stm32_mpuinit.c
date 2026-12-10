@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/assert.h"
+#include "sinxos/sys/param.h"
 
 #ifdef CONFIG_BUILD_PROTECTED
-#  include <ltdos/userspace.h>
+#  include <sinxos/userspace.h>
 #endif
 
 #include "mpu.h"

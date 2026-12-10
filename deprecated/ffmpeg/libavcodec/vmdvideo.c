@@ -33,7 +33,7 @@
  * information record from the VMD file.
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/common.h"
 #include "libavutil/intreadwrite.h"

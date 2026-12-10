@@ -16,12 +16,12 @@
  */
 
 
-#include "ltdos/ft2/freetype/ftstroke.h"
-#include "ltdos/ft2/freetype/fttrigon.h"
-#include "ltdos/ft2/freetype/ftoutln.h"
-#include "ltdos/ft2/freetype/internal/ftmemory.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/ftstroke.h"
+#include "sinxos/ft2/freetype/fttrigon.h"
+#include "sinxos/ft2/freetype/ftoutln.h"
+#include "sinxos/ft2/freetype/internal/ftmemory.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
 
 
   /* declare an extern to access `ft_outline_glyph_class' globally */

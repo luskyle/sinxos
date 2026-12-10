@@ -66,7 +66,7 @@ typedef unsigned __int64 uint64_t;
 #elif defined (__KERNEL__)
 #  include <linux/types.h>
 #else
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #endif
 
 #if defined(__GNUC__) && ((__GNUC__ > 3) || (__GNUC__ == 3 && __GNUC_MINOR__ >= 1))

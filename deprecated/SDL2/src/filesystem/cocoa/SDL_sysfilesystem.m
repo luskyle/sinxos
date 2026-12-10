@@ -26,8 +26,8 @@
 /* System dependent filesystem routines                                */
 
 #include <Foundation/Foundation.h>
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/types.h"
 
 #include "SDL_error.h"
 #include "SDL_stdinc.h"

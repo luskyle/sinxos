@@ -19,7 +19,7 @@
 #ifndef AVCODEC_VAAPI_ENCODE_H
 #define AVCODEC_VAAPI_ENCODE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include <va/va.h>
 

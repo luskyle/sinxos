@@ -28,7 +28,7 @@
  *              TODOs:
  * add sane pulse detection
  ***********************************/
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/libm.h"

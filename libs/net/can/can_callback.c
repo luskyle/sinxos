@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if defined(CONFIG_NET) && defined(CONFIG_NET_CAN)
 
-#include "ltdos/stdint.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/mm/iob.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/mm/iob.h"
 
 #include "devif/devif.h"
 #include "can/can.h"
 
 #ifdef CONFIG_NET_TIMESTAMP
-#include "ltdos/sys/time.h"
+#include "sinxos/sys/time.h"
 #endif
 
 /****************************************************************************

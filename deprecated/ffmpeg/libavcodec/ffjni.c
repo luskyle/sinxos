@@ -21,8 +21,8 @@
  */
 
 #include <jni.h>
-#include "ltdos/pthread.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/pthread.h"
+#include "sinxos/stdlib.h"
 
 #include "libavutil/bprint.h"
 #include "libavutil/error.h"

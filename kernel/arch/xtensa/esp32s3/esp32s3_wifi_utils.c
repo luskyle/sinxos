@@ -22,15 +22,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/netinet/arp.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/netinet/arp.h"
+#include "sinxos/sys/param.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/wireless/wireless.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/wireless/wireless.h"
 
 #include "esp32s3_wifi_adapter.h"
 #include "esp32s3_wifi_utils.h"

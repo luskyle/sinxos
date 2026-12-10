@@ -8,9 +8,9 @@
 #define _CRT_SECURE_NO_WARNINGS
 #endif
 
-#include "ltdos/math/math.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include "SDL.h"
 #include "SDL_test.h"

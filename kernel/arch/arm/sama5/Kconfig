@@ -1085,8 +1085,8 @@ config SAMA5_DBGU_NOCONFIG
 	default n
 	depends on SAMA5_BOOT_SDRAM && SAMA5_DBGU_CONSOLE
 	---help---
-		引导加载程序通常使用 DBGU 提供引导加载程序接口。 如果 DBGU 也用作 ltdos 控制台，
-		那么最好避免重新配置 DBGU，以便用户体验从引导加载程序到 ltdos 控制台的无缝过渡。
+		引导加载程序通常使用 DBGU 提供引导加载程序接口。 如果 DBGU 也用作 sinxos 控制台，
+		那么最好避免重新配置 DBGU，以便用户体验从引导加载程序到 sinxos 控制台的无缝过渡。
 
 if !SAMA5_DBGU_NOCONFIG
 
@@ -5826,7 +5826,7 @@ config SAMA5_PMECC_EMBEDDEDALGO
 		SAMA5D3 ROM 代码嵌入了用于 ECC
 		检测/校正过程的软件：函数 pmecc_correctionalgo()。 如果
 		选择此选项，将使用 ROM 代码。 如果没有，那么一个
-		实现 pmecc_correctionalgo() 将内置到 ltdos
+		实现 pmecc_correctionalgo() 将内置到 sinxos
 		图像中。
 
 config SAMA5_PMECC_EMBEDDEDALGO_ADDR
@@ -5867,7 +5867,7 @@ config SAMA5_PMECC_GALOIS_CUSTOM
 	default n
 	---help---
 		内置支持以动态构建伽罗瓦表。 没有当前使用
-		任何 ltdos 逻辑。
+		任何 sinxos 逻辑。
 
 endif # SAMA5_HAVE_PMECC
 

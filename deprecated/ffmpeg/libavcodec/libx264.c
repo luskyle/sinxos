@@ -42,11 +42,11 @@
 #include "golomb.h"
 
 #include <x264.h>
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/math/math.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 // from x264.h, for quant_offsets, Macroblocks are 16x16
 // blocks of pixels (with respect to the luma plane)

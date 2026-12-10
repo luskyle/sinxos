@@ -23,14 +23,14 @@
 ********************************************************************************/
 
 
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/gui/core/misc/ltd-misc-text.h"
-#include "ltdos/assert.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/math/math.h"
-#include "ltdos/log/ltd-log.h"
-#include "ltdos/string.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/gui/core/misc/ltd-misc-text.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/math/math.h"
+#include "sinxos/log/ltd-log.h"
+#include "sinxos/string.h"
 
 
 #define NO_BREAK_FOUND UINT32_MAX

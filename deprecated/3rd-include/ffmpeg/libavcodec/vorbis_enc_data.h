@@ -21,7 +21,7 @@
 #ifndef AVCODEC_VORBIS_ENC_DATA_H
 #define AVCODEC_VORBIS_ENC_DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 static const uint8_t codebooks[] = {
     /* Codebook  0 -  16 elements */

@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/arch/x86_64/irq.h"
-#include "ltdos/arch/x86_64/io.h"
-#include "ltdos/arch/x86_64/acpi.h"
-#include "ltdos/stddef.h"
-#include "ltdos/assert.h"
-#include "ltdos/arch/x86_64/intel64/intel64_cpu.h"
-#include "ltdos/arch/x86_64/x86_64_internal.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/arch/x86_64/irq.h"
+#include "sinxos/arch/x86_64/io.h"
+#include "sinxos/arch/x86_64/acpi.h"
+#include "sinxos/stddef.h"
+#include "sinxos/assert.h"
+#include "sinxos/arch/x86_64/intel64/intel64_cpu.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
 
 /****************************************************************************
  * Pre-processor Definitions

@@ -25,7 +25,7 @@
  ****************************************************************************/
 
 #include <arch/board/board.h>
-#include <ltdos/timers/arch_timer.h>
+#include <sinxos/timers/arch_timer.h>
 
 #include "arm_internal.h"
 #include "systick.h"

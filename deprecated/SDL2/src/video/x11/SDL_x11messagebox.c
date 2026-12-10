@@ -29,16 +29,16 @@
 #include "SDL_x11messagebox.h"
 
 #include <X11/keysym.h>
-#include "ltdos/locale.h"
+#include "sinxos/locale.h"
 
 #define SDL_FORK_MESSAGEBOX 1
 #define SDL_SET_LOCALE      1
 
 #if SDL_FORK_MESSAGEBOX
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/wait.h"
-#include "ltdos/unistd.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/wait.h"
+#include "sinxos/unistd.h"
+#include "sinxos/errno.h"
 #endif
 
 #define MAX_BUTTONS       8   /* Maximum number of buttons supported */

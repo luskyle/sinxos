@@ -19,7 +19,7 @@
 /----------------------------------------------------------------------------*/
 
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 #include "ff.h"			/* Declarations of FatFs API */
 #include "diskio.h"		/* Declarations of device I/O functions */
 
@@ -6569,7 +6569,7 @@ TCHAR* f_gets (
 
 
 #if !FF_FS_READONLY
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/arch/stdarg.h"
 #define SZ_PUTC_BUF	64
 #define SZ_NUM_BUF	32
 
@@ -6788,7 +6788,7 @@ int f_puts (
 /* Put a Formatted String to the File (with sub-functions)               */
 /*-----------------------------------------------------------------------*/
 #if FF_PRINT_FLOAT && FF_INTDEF == 2
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 static int ilog10 (double n)	/* Calculate log10(n) in integer output */
 {

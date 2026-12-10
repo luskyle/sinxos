@@ -30,7 +30,7 @@
 #ifndef AVCODEC_PUT_GOLOMB_H
 #define AVCODEC_PUT_GOLOMB_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "put_bits.h"
 
 extern const uint8_t ff_ue_golomb_len[256];

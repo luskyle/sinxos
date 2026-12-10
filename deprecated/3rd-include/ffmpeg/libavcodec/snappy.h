@@ -33,7 +33,7 @@
 #ifndef AVCODEC_SNAPPY_H
 #define AVCODEC_SNAPPY_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "bytestream.h"
 

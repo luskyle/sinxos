@@ -59,7 +59,7 @@ const char *postproc_license(void);
 
 #define PP_QUALITY_MAX 6
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 typedef void pp_context;
 typedef void pp_mode;

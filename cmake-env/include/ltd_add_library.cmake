@@ -32,24 +32,24 @@ function(ltd_add_library_internal target)
   target_include_directories(
     ${target}
     PRIVATE
-      $<$<COMPILE_LANGUAGE:CXX>:$<GENEX_EVAL:$<TARGET_PROPERTY:ltdos,LTD_CXX_INCLUDE_DIRECTORIES>>>
+      $<$<COMPILE_LANGUAGE:CXX>:$<GENEX_EVAL:$<TARGET_PROPERTY:sinxos,LTD_CXX_INCLUDE_DIRECTORIES>>>
   )
 
   # add main include directories
   target_include_directories(
     ${target} PRIVATE  ${CMAKE_SOURCE_DIR}
-                              # ${CMAKE_SOURCE_DIR}/ltdos
+                              # ${CMAKE_SOURCE_DIR}/sinxos
                               ${CMAKE_BINARY_DIR}
-                              # ${CMAKE_BINARY_DIR}/ltdos
+                              # ${CMAKE_BINARY_DIR}/sinxos
                               )
 
-  # Set global compile options & definitions We use the "ltdos" target to hold
+  # Set global compile options & definitions We use the "sinxos" target to hold
   # these properties so that libraries added after this property is set can read
   # the final value at build time. The GENEX_EVAL allows the property to hold
   # generator expression itself
   target_compile_options(
     ${target}
-    PRIVATE $<GENEX_EVAL:$<TARGET_PROPERTY:${LTDOS_NAME},LTD_COMPILE_OPTIONS>>)
+    PRIVATE $<GENEX_EVAL:$<TARGET_PROPERTY:${SINXOS_NAME},LTD_COMPILE_OPTIONS>>)
 
   # Ensure static libraries keep rich debug info and avoid optimizer folding
   # that makes stepping/variable inspection difficult.
@@ -58,10 +58,10 @@ function(ltd_add_library_internal target)
   endif()
 
   target_compile_definitions(
-    ${target} PRIVATE $<GENEX_EVAL:$<TARGET_PROPERTY:${LTDOS_NAME},LTD_DEFINITIONS>>)
+    ${target} PRIVATE $<GENEX_EVAL:$<TARGET_PROPERTY:${SINXOS_NAME},LTD_DEFINITIONS>>)
   target_include_directories(
     ${target}
-    PRIVATE $<GENEX_EVAL:$<TARGET_PROPERTY:${LTDOS_NAME},LTD_INCLUDE_DIRECTORIES>>)
+    PRIVATE $<GENEX_EVAL:$<TARGET_PROPERTY:${SINXOS_NAME},LTD_INCLUDE_DIRECTORIES>>)
 
   # Set install config for all library
   install(TARGETS ${target})
@@ -113,21 +113,21 @@ function(ltd_add_system_library target)
   # add library to build
   ltd_add_library_internal(${target} ${ARGN})
 
-  # add to list of libraries to link to final ltdos binary
+  # add to list of libraries to link to final sinxos binary
   set_property(GLOBAL APPEND PROPERTY LTD_SYSTEM_LIBRARIES ${target})
 endfunction()
 
 define_property(
   GLOBAL
   PROPERTY LTD_LIBRARIES
-  BRIEF_DOCS "leetide libs"
-  FULL_DOCS "List of all leetide libraries")
+  BRIEF_DOCS "sinxos libs"
+  FULL_DOCS "List of all sinxos libraries")
 
 # =============================================================================
 #
 # ltd_add_library
 #
-# Wrapper of cmake add_library but with ltdos platform dependencies
+# Wrapper of cmake add_library but with sinxos platform dependencies
 #
 function(ltd_add_library target)
   add_library(${target} ${ARGN})
@@ -173,7 +173,7 @@ endfunction()
 # the target library of add_library has been called in external CMakeLists.txt
 # so that they can be added to the final link
 #
-# Usually used with leetide to include an external system that already supports
+# Usually used with sinxos to include an external system that already supports
 # CMake compilation
 function(ltd_add_external_library target)
   cmake_parse_arguments(ARGS "" MODE "" ${ARGN})

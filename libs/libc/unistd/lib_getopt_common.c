@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
 
 #include "unistd.h"
 

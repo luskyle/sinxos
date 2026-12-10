@@ -1055,7 +1055,7 @@ config KINETIS_SDHC_ABSFREQ
 	default n
 	---help---
 		选择对应于各种操作模式的 SDCLK 频率。
-		这些值可以在 ltdos 配置文件或 board.h 文件中提供
+		这些值可以在 sinxos 配置文件或 board.h 文件中提供
 
 		注意：这些设置当前未使用。由于只有四个频率，
 		因此更合理的方法是直接使用固定频率的预分频器和分频器值。

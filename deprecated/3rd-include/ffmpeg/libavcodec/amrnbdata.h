@@ -29,7 +29,7 @@
 #ifndef AVCODEC_AMRNBDATA_H
 #define AVCODEC_AMRNBDATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/common.h"      /* offsetof */
 

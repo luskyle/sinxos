@@ -24,7 +24,7 @@
 #ifndef AVCODEC_VDPAU_INTERNAL_H
 #define AVCODEC_VDPAU_INTERNAL_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include <vdpau/vdpau.h>
 
 #include "libavutil/frame.h"

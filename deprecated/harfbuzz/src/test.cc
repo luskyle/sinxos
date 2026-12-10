@@ -28,7 +28,7 @@
 
 #include "hb.h"
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #ifdef HAVE_FREETYPE
 #include "hb-ft.h"

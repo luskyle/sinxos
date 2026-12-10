@@ -26,8 +26,8 @@
 #ifndef AVCODEC_HQXDSP_H
 #define AVCODEC_HQXDSP_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 typedef struct HQXDSPContext {
     void (*idct_put)(uint16_t *dst, ptrdiff_t stride,

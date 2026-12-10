@@ -22,12 +22,12 @@
 *
 ********************************************************************************/
 
-#include "ltdos/ltd-ll.h"
-#include "ltdos/assert.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/draw/ltd-draw-image.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/gui/core/draw/ltd-image-decoder.h"
+#include "sinxos/ltd-ll.h"
+#include "sinxos/assert.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/draw/ltd-draw-image.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/core/draw/ltd-image-decoder.h"
 
 
 #define img_decoder_ll_p &(LTD_GLOBAL_DEFAULT()->img_decoder_ll)

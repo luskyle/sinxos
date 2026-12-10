@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/random.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/unistd.h"
+#include "sinxos/sys/random.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/fs/fs.h"
+#include "sinxos/fs/fs.h"
 
 /****************************************************************************
  * Public Functions

@@ -24,9 +24,9 @@
  *   1. "Atmel SAM D20J / SAM D20G / SAM D20E ARM-Based Microcontroller
  *      Datasheet", 42129J-SAM-12/2013
  *   2. Atmel sample code.  This code has an ASF license with is compatible
- *      with the ltdos BSD license, but includes the provision that this
+ *      with the sinxos BSD license, but includes the provision that this
  *      code not be used in non-Atmel products.  That sample code was used
- *      only as a reference so I believe that only the ltdos BSD license
+ *      only as a reference so I believe that only the sinxos BSD license
  *      applies.
  */
 
@@ -34,13 +34,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/irq.h"
 
 #include "arm_internal.h"
 #include "sam_config.h"

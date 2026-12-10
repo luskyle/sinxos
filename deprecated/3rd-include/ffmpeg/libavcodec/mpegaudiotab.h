@@ -30,7 +30,7 @@
 #ifndef AVCODEC_MPEGAUDIOTAB_H
 #define AVCODEC_MPEGAUDIOTAB_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "mpegaudio.h"
 
 static const int costab32[30] = {

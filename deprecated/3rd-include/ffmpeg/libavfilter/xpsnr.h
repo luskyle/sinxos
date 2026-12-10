@@ -30,8 +30,8 @@
 #ifndef AVFILTER_XPSNR_H
 #define AVFILTER_XPSNR_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 #include "libavutil/x86/cpu.h"
 
 /* public XPSNR DSP structure definition */

@@ -19,7 +19,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "gsmdec_data.h"
 
 const uint16_t ff_gsm_long_term_gain_tab[4] = {

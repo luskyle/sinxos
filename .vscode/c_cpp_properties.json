@@ -3,7 +3,7 @@
         {
             "name": "Linux",
             "includePath": [
-                "/usr/local/leetide/include",
+                "/usr/local/sinxos/include",
                 "/usr/local/include",
                 "${workspaceFolder}/**"
             ],
@@ -13,7 +13,7 @@
             "intelliSenseMode": "linux-gcc-x64",
             "browse": {
                 "path": [
-                    "/usr/local/leetide/include",
+                    "/usr/local/sinxos/include",
                     "/usr/local/include",
                     "/home/luskyle/Tools/esp/esp-idf/"
                 ],
@@ -26,7 +26,7 @@
                 "${workspaceFolder}/**",
                 "C:/Program Files (x86)/Windows Kits/10/Include/10.0.19041.0",
                 "C:/Program Files (x86)/Microsoft Visual Studio/2019/Enterprise/VC/Tools/MSVC/14.29.30133/include",
-                "C:/Program Files (x86)/leetide/include"
+                "C:/Program Files (x86)/sinxos/include"
             ],
             "compilerArgs": ["/source-charset:utf-8"],
             "defines": [],

@@ -20,11 +20,11 @@
 #define FTRASTER_H_
 
 
-#include "ltdos/ft2/ft2build.h"
+#include "sinxos/ft2/ft2build.h"
 #include FT_CONFIG_CONFIG_H
-#include "ltdos/ft2/freetype/ftimage.h"
+#include "sinxos/ft2/freetype/ftimage.h"
 
-#include "ltdos/ft2/freetype/internal/compiler-macros.h"
+#include "sinxos/ft2/freetype/internal/compiler-macros.h"
 
 FT_BEGIN_HEADER
 

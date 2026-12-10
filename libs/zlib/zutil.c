@@ -5,9 +5,9 @@
 
 /* @(#) $Id$ */
 
-#include "ltdos/zlib/zutil.h"
+#include "sinxos/zlib/zutil.h"
 #ifndef Z_SOLO
-#  include "ltdos/zlib/gzguts.h"
+#  include "sinxos/zlib/gzguts.h"
 #endif
 
 z_const char * const z_errmsg[10] = {
@@ -113,7 +113,7 @@ uLong ZEXPORT zlibCompileFlags(void) {
 }
 
 #ifdef ZLIB_DEBUG
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 #  ifndef verbose
 #    define verbose 0
 #  endif

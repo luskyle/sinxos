@@ -18,7 +18,7 @@
 
 #define CL_USE_DEPRECATED_OPENCL_1_2_APIS
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "config.h"
 
@@ -32,7 +32,7 @@
 #include "pixdesc.h"
 
 #if HAVE_OPENCL_VAAPI_BEIGNET
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #include <va/va.h>
 #include <va/va_drmcommon.h>
 #include <CL/cl_intel.h>
@@ -40,7 +40,7 @@
 #endif
 
 #if HAVE_OPENCL_DRM_BEIGNET
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #include <CL/cl_intel.h>
 #include "hwcontext_drm.h"
 #endif

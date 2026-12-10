@@ -27,15 +27,15 @@
    */
 
 
-#include "ltdos/ft2/freetype/internal/ftcalc.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/tttags.h"
-#include "ltdos/ft2/freetype/ftcolor.h"
-#include "ltdos/ft2/freetype/config/integer-types.h"
+#include "sinxos/ft2/freetype/internal/ftcalc.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/tttags.h"
+#include "sinxos/ft2/freetype/ftcolor.h"
+#include "sinxos/ft2/freetype/config/integer-types.h"
 
 #ifdef TT_CONFIG_OPTION_GX_VAR_SUPPORT
-#include "ltdos/ft2/freetype/internal/services/svmm.h"
+#include "sinxos/ft2/freetype/internal/services/svmm.h"
 #endif
 
 #ifdef TT_CONFIG_OPTION_COLOR_LAYERS

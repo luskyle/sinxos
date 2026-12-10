@@ -1,5 +1,5 @@
 
-set(OUT_LIB_NAME ${LEETIDE_GUI_NAME}_windows)
+set(OUT_LIB_NAME ${SINXOS_GUI_NAME}_windows)
 
 file(GLOB_RECURSE CORE_SOURCES
     ${CMAKE_SOURCE_DIR}/core/display/*.c
@@ -87,57 +87,57 @@ target_include_directories(${OUT_LIB_NAME} SYSTEM PUBLIC
                             ${CMAKE_SOURCE_DIR}
                             ${CMAKE_SOURCE_DIR}/3rd
 
-                            ${WINDOWS_INSTALL_X86}/leetide/include
-                            ${WINDOWS_INSTALL_X86}/leetide/include/SDL2
-                            ${WINDOWS_INSTALL_X86}/leetide/include/freetype2
+                            ${WINDOWS_INSTALL_X86}/sinxos/include
+                            ${WINDOWS_INSTALL_X86}/sinxos/include/SDL2
+                            ${WINDOWS_INSTALL_X86}/sinxos/include/freetype2
 
                             # ffmpeg library include
-                            ${WINDOWS_INSTALL_X86}/leetide/include/ffmpeg
-                            ${WINDOWS_INSTALL_X86}/leetide/include/ffmpeg/libavcodec
-                            ${WINDOWS_INSTALL_X86}/leetide/include/ffmpeg/libavformat
-                            ${WINDOWS_INSTALL_X86}/leetide/include/ffmpeg/libavutil
-                            ${WINDOWS_INSTALL_X86}/leetide/include/ffmpeg/libswscale
+                            ${WINDOWS_INSTALL_X86}/sinxos/include/ffmpeg
+                            ${WINDOWS_INSTALL_X86}/sinxos/include/ffmpeg/libavcodec
+                            ${WINDOWS_INSTALL_X86}/sinxos/include/ffmpeg/libavformat
+                            ${WINDOWS_INSTALL_X86}/sinxos/include/ffmpeg/libavutil
+                            ${WINDOWS_INSTALL_X86}/sinxos/include/ffmpeg/libswscale
 
-                            ${WINDOWS_INSTALL_X86}/leetide/include/libpng16
-                            ${WINDOWS_INSTALL_X86}/leetide/include/rlottie
-                            ${WINDOWS_INSTALL_X86}/leetide/include/libjpeg
+                            ${WINDOWS_INSTALL_X86}/sinxos/include/libpng16
+                            ${WINDOWS_INSTALL_X86}/sinxos/include/rlottie
+                            ${WINDOWS_INSTALL_X86}/sinxos/include/libjpeg
 
-                            ${WINDOWS_INSTALL_X86}/leetide/include/opencl
+                            ${WINDOWS_INSTALL_X86}/sinxos/include/opencl
                             )
 
-find_library(FREETYPE NAMES freetype.lib PATHS ${WINDOWS_INSTALL_X86}/leetide/lib/freetype2/x64 NO_DEFAULT_PATH)
+find_library(FREETYPE NAMES freetype.lib PATHS ${WINDOWS_INSTALL_X86}/sinxos/lib/freetype2/x64 NO_DEFAULT_PATH)
 message(${GREEN} FREETYPE=${FREETYPE} ${RESET})
 
-find_library(RLOTTIE NAMES rlottie.lib PATHS ${WINDOWS_INSTALL_X86}/leetide/lib/rlottie NO_DEFAULT_PATH)
+find_library(RLOTTIE NAMES rlottie.lib PATHS ${WINDOWS_INSTALL_X86}/sinxos/lib/rlottie NO_DEFAULT_PATH)
 message(${GREEN} RLOTTIE=${RLOTTIE} ${RESET})
 
-find_library(FFMPEG_AVCODEC NAMES avcodec.lib PATHS ${WINDOWS_INSTALL_X86}/leetide/lib/ffmpeg NO_DEFAULT_PATH)
+find_library(FFMPEG_AVCODEC NAMES avcodec.lib PATHS ${WINDOWS_INSTALL_X86}/sinxos/lib/ffmpeg NO_DEFAULT_PATH)
 message(${GREEN} FFMPEG_AVCODEC=${FFMPEG_AVCODEC} ${RESET})
 
-find_library(FFMPEG_AVFORMAT NAMES avformat.lib PATHS ${WINDOWS_INSTALL_X86}/leetide/lib/ffmpeg NO_DEFAULT_PATH)
+find_library(FFMPEG_AVFORMAT NAMES avformat.lib PATHS ${WINDOWS_INSTALL_X86}/sinxos/lib/ffmpeg NO_DEFAULT_PATH)
 message(${GREEN} FFMPEG_AVFORMAT=${FFMPEG_AVFORMAT} ${RESET})
 
-find_library(FFMPEG_AVUTIL NAMES avutil.lib PATHS ${WINDOWS_INSTALL_X86}/leetide/lib/ffmpeg NO_DEFAULT_PATH)
+find_library(FFMPEG_AVUTIL NAMES avutil.lib PATHS ${WINDOWS_INSTALL_X86}/sinxos/lib/ffmpeg NO_DEFAULT_PATH)
 message(${GREEN} FFMPEG_AVUTIL=${FFMPEG_AVUTIL} ${RESET})
 
-find_library(FFMPEG_SWSCALE NAMES swscale.lib PATHS ${WINDOWS_INSTALL_X86}/leetide/lib/ffmpeg NO_DEFAULT_PATH)
+find_library(FFMPEG_SWSCALE NAMES swscale.lib PATHS ${WINDOWS_INSTALL_X86}/sinxos/lib/ffmpeg NO_DEFAULT_PATH)
 message(${GREEN} FFMPEG_SWSCALE=${FFMPEG_SWSCALE} ${RESET})
 
-find_library(JPEG NAMES jpeg.lib PATHS ${WINDOWS_INSTALL_X86}/leetide/lib/libjpeg NO_DEFAULT_PATH)
+find_library(JPEG NAMES jpeg.lib PATHS ${WINDOWS_INSTALL_X86}/sinxos/lib/libjpeg NO_DEFAULT_PATH)
 message(${GREEN} JPEG=${JPEG} ${RESET})
 
-find_library(SDL2 NAMES SDL2.lib PATHS ${WINDOWS_INSTALL_X86}/leetide/lib/SDL2/x64 NO_DEFAULT_PATH)
+find_library(SDL2 NAMES SDL2.lib PATHS ${WINDOWS_INSTALL_X86}/sinxos/lib/SDL2/x64 NO_DEFAULT_PATH)
 message(${GREEN} SDL2=${SDL2} ${RESET})
 
-find_library(PNG NAMES libpng16.lib PATHS ${WINDOWS_INSTALL_X86}/leetide/lib/libpng16 NO_DEFAULT_PATH)
+find_library(PNG NAMES libpng16.lib PATHS ${WINDOWS_INSTALL_X86}/sinxos/lib/libpng16 NO_DEFAULT_PATH)
 message(${GREEN} PNG=${PNG} ${RESET})
 
 if(CONFIG_USE_SDL_DRAW)
-    find_library(SDL2_IMAGE NAMES libSDL2_image.so PATHS /usr/local/leetide/lib NO_DEFAULT_PATH)
+    find_library(SDL2_IMAGE NAMES libSDL2_image.so PATHS /usr/local/sinxos/lib NO_DEFAULT_PATH)
     message(${GREEN} SDL2_IMAGE=${SDL2_IMAGE} ${RESET})
 endif()
 
-find_library(OPENCL NAMES OpenCL.lib PATHS ${WINDOWS_INSTALL_X86}/leetide/lib/opencl NO_DEFAULT_PATH)
+find_library(OPENCL NAMES OpenCL.lib PATHS ${WINDOWS_INSTALL_X86}/sinxos/lib/opencl NO_DEFAULT_PATH)
 message(${GREEN} OPENCL=${OPENCL} ${RESET})
 
 target_link_libraries(${OUT_LIB_NAME}

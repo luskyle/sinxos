@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/fixedmath.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/fixedmath.h"
+#include "sinxos/assert.h"
 
 #include "hardware/imxrt_iomuxc.h"
 #include "hardware/imxrt_pinmux.h"

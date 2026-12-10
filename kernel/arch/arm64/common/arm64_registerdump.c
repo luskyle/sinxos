@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdint.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdint.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
 
 #include "kernel/sched/sched.h"
 #include "arm64_arch.h"

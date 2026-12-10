@@ -23,11 +23,11 @@
 #ifndef AVUTIL_ARM_NEONTEST_H
 #define AVUTIL_ARM_NEONTEST_H
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/string.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/string.h"
 
 #include "libavutil/bswap.h"
 

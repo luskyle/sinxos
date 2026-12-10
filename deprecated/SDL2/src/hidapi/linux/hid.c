@@ -29,20 +29,20 @@
 #endif
 
 /* C */
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/locale.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/locale.h"
+#include "sinxos/errno.h"
 
 /* Unix */
-#include "ltdos/unistd.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/sys/utsname.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/poll.h"
+#include "sinxos/unistd.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/sys/utsname.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/poll.h"
 
 /* Linux */
 #include <linux/hidraw.h>

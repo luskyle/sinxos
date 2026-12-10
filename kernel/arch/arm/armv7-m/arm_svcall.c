@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 #include <syscall.h>
 
 #include "arch/irq.h"
-#include "ltdos/libs/macro.h"
-#include "ltdos/sched.h"
-#include "ltdos/libs/userspace.h"
+#include "sinxos/libs/macro.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/userspace.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/signal/signal.h"
@@ -368,7 +368,7 @@ int arm_svcall(int irq, void *context, void *arg)
         break;
 #endif
 
-      /* This is not an architecture-specific system call.  If ltdos is built
+      /* This is not an architecture-specific system call.  If sinxos is built
        * as a standalone kernel with a system call interface, then all of the
        * additional system calls must be handled as in the default case.
        */

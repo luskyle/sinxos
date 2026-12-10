@@ -24,7 +24,7 @@
  * The external functions, gd32_spi0/1/2/3/4/5select and gd32_spi0/1/2/3/4/5
  * status must be provided by board-specific logic.  They are implementations
  * of the select and status methods of the SPI interface defined by
- * struct spi_ops_s (see include/ltdos/spi/spi.h).
+ * struct spi_ops_s (see include/sinxos/spi/spi.h).
  * All other methods (including gd32_spibus_initialize())  are provided by
  * common GD32F4 logic.  To use this common SPI logic on your board:
  *
@@ -47,21 +47,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/spi/spi.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/spi/spi.h"
 
 #include "arch/irq.h"
 #include <arch/board/board.h>

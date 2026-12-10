@@ -22,15 +22,15 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/draw/sw/ltd-draw-sw.h"
+#include "sinxos/gui/core/draw/sw/ltd-draw-sw.h"
 
 #ifdef CONFIG_USE_SW
 
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/gui/core/misc/ltd-area.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
-#include "ltdos/gui/core/misc/ltd-color.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/gui/core/misc/ltd-area.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/gui/core/misc/ltd-color.h"
 
 typedef struct {
     int32_t x_in;
@@ -152,7 +152,7 @@ void ltd_draw_sw_transform(ltd_draw_unit_t * draw_unit, const ltd_area_t * dest_
      *When the step is calculated below it will think that stepping
      *1/3 pixels on the original image will result in 300% zoom.
      *However this way the last pixel will be on the 99.67 coordinate.
-     *As it's larger than 99.5 ltdos will start to mix the next coordinate
+     *As it's larger than 99.5 sinxos will start to mix the next coordinate
      *which is out of the image, so will make the pixel more transparent.
      *To avoid it in case of scale only limit the coordinates to the 0..297 range,
      *that is to 0..(src_w-1)*zoom */

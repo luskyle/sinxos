@@ -26,8 +26,8 @@
  * @todo implement start/stop/reset through filter command injection
  */
 
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/math/math.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/channel_layout.h"

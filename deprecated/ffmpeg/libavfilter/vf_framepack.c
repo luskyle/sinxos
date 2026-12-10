@@ -23,7 +23,7 @@
  * Generate a frame packed video, by combining two views in a single surface.
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/common.h"
 #include "libavutil/imgutils.h"

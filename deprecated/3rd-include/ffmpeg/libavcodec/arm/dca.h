@@ -21,7 +21,7 @@
 #ifndef AVCODEC_ARM_DCA_H
 #define AVCODEC_ARM_DCA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 #include "libavcodec/mathops.h"

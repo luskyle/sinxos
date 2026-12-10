@@ -22,7 +22,7 @@
 #ifndef AVCODEC_INDEO3DATA_H
 #define AVCODEC_INDEO3DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 

@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/unistd.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/unistd.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
 #include "kernel/sched/sched.h"
 #include "kernel/clock/clock.h"
 

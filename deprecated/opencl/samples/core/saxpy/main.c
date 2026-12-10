@@ -20,10 +20,10 @@
 #include <CL/SDK/Random.h>
 
 // STL includes
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/math/math.h"
 
 // Sample-specific option
 struct options_Saxpy

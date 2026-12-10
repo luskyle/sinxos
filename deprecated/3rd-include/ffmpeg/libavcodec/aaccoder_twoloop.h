@@ -40,7 +40,7 @@
 #ifndef AVCODEC_AACCODER_TWOLOOP_H
 #define AVCODEC_AACCODER_TWOLOOP_H
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 #include "libavutil/mathematics.h"
 #include "mathops.h"
 #include "avcodec.h"

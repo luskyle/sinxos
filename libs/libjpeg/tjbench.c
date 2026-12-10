@@ -30,19 +30,19 @@
 #define _CRT_SECURE_NO_DEPRECATE
 #endif
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/ctype.h"
-#include "ltdos/math/math.h"
-#include "ltdos/errno.h"
-#include "ltdos/limits.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/ctype.h"
+#include "sinxos/math/math.h"
+#include "sinxos/errno.h"
+#include "sinxos/limits.h"
 #if !defined(_MSC_VER) || _MSC_VER > 1600
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #endif
-#include "ltdos/jpeg/cdjpeg.h"
-#include "ltdos/jpeg/tjutil.h"
-#include "ltdos/jpeg/turbojpeg.h"
+#include "sinxos/jpeg/cdjpeg.h"
+#include "sinxos/jpeg/tjutil.h"
+#include "sinxos/jpeg/turbojpeg.h"
 
 
 #define THROW(op, err) { \

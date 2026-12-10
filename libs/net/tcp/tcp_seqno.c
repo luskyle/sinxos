@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  *
  *   Copyright (C) 2007-2009 Gregory Nutt. All rights reserved.
- *   Author: Gregory Nutt <gnutt@ltdos.org>
+ *   Author: Gregory Nutt <gnutt@sinxos.org>
  *
  * Large parts of this file were leveraged from uIP logic:
  *
@@ -42,17 +42,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if defined(CONFIG_NET) && defined(CONFIG_NET_TCP)
 
-#include "ltdos/crypto/md5.h"
-#include "ltdos/debug.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/crypto/md5.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
 
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/netdev.h"
 
 #include "devif/devif.h"
 #include "tcp/tcp.h"

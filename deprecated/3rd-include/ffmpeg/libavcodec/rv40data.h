@@ -27,7 +27,7 @@
 #ifndef AVCODEC_RV40DATA_H
 #define AVCODEC_RV40DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  * standard widths and heights coded in RV40

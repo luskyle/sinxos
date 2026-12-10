@@ -25,9 +25,9 @@
 
 #include "config_components.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/limits.h"
-#include "ltdos/stdint.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/limits.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/bprint.h"

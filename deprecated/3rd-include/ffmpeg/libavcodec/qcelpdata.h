@@ -30,8 +30,8 @@
  * @remark Development mentored by Benjamin Larson
  */
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 #include "libavutil/common.h"
 
 /**

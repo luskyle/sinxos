@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/netstats.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/icmpv6.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/netstats.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/icmpv6.h"
 
 #include "netdev/netdev.h"
 #include "utils/utils.h"

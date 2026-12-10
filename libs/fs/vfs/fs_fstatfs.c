@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/statfs.h"
-#include "ltdos/string.h"
-#include "ltdos/limits.h"
-#include "ltdos/sched.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/statfs.h"
+#include "sinxos/string.h"
+#include "sinxos/limits.h"
+#include "sinxos/sched.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
 #include "../inode/inode.h"
 

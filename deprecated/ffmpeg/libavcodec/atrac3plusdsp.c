@@ -25,7 +25,7 @@
  *  DSP functions for ATRAC3+ decoder.
  */
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/float_dsp.h"
 #include "libavutil/libm.h"

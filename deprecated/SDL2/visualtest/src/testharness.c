@@ -5,7 +5,7 @@
  *  Source file for the test harness.
  */
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 #include <SDL_test.h>
 #include <SDL.h>
 #include <SDL_assert.h>
@@ -18,11 +18,11 @@
 #if defined(__WIN32__) && !defined(__CYGWIN__)
 #include <direct.h>
 #elif defined(__WIN32__) && defined(__CYGWIN__)
-#include "ltdos/signal.h"
+#include "sinxos/signal.h"
 #elif defined(__LINUX__)
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/signal.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/signal.h"
 #else
 #error "Unsupported platform"
 #endif

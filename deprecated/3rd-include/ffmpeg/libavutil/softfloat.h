@@ -21,7 +21,7 @@
 #ifndef AVUTIL_SOFTFLOAT_H
 #define AVUTIL_SOFTFLOAT_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "common.h"
 
 #include "avassert.h"

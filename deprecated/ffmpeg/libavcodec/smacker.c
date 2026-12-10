@@ -28,7 +28,7 @@
  * Based on http://wiki.multimedia.cx/index.php?title=Smacker
  */
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/mem.h"

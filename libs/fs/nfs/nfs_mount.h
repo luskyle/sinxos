@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: 2012 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: 2012 Jose Pablo Rojas Vargas. All rights reserved.
  * SPDX-FileContributor: Jose Pablo Rojas Vargas <jrojas@nx-engineering.com>
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  *
  * Leveraged from OpenBSD:
  *
@@ -49,8 +49,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/socket.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/libs/mutex.h"
 #include "rpc.h"
 
 /****************************************************************************
@@ -105,7 +105,7 @@ struct nfsmount
    * for all reply messages EXCEPT for the WRITE RPC. In that case it is used
    * for the WRITE call message that contains the data to be written.  This
    * buffer must be dynamically sized based on the characteristics of the
-   * server and upon the configuration of the ltdos network.  It must be
+   * server and upon the configuration of the sinxos network.  It must be
    * sized to hold the largest possible WRITE call message or READ response
    * message.
    */

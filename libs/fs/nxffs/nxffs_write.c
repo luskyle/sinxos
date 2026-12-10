@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/crc32.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/mtd/mtd.h"
+#include "sinxos/libs/crc32.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/mtd/mtd.h"
 
 #include "nxffs.h"
 
@@ -502,7 +502,7 @@ static inline ssize_t nxffs_zappend(FAR struct nxffs_volume_s *volume,
  * Name: nxffs_write
  *
  * Description:
- *   This is an implementation of the ltdos standard file system write
+ *   This is an implementation of the sinxos standard file system write
  *   method.
  *
  ****************************************************************************/

@@ -17,11 +17,11 @@
  */
 
 
-#include "ltdos/ft2/freetype/ftdriver.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/psaux.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/ftpsprop.h"
+#include "sinxos/ft2/freetype/ftdriver.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/psaux.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftpsprop.h"
 
 
   /**************************************************************************

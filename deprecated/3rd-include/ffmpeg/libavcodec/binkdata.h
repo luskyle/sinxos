@@ -22,7 +22,7 @@
 #ifndef AVCODEC_BINKDATA_H
 #define AVCODEC_BINKDATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /** Bink DCT and residue 8x8 block scan order */
 static const uint8_t bink_scan[64] = {

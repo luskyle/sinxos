@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "arm_internal.h"
 #include <arch/board/board.h>
@@ -37,7 +37,7 @@
 #include "hardware/rt117x/imxrt117x_dcdc.h"
 #include "hardware/rt117x/imxrt117x_snvs.h"
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 /****************************************************************************
  * Pre-processor Definitions

@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/strings.h"
-#include "ltdos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/strings.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/bits.h"
-#include "ltdos/mm/gran.h"
+#include "sinxos/libs/bits.h"
+#include "sinxos/mm/gran.h"
 
 #include "mm_gran.h"
 #include "mm_grantable.h"

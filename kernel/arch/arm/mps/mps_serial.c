@@ -24,7 +24,7 @@
  * Included Files
  ***************************************************************************/
 
-#include <ltdos/serial/uart_cmsdk.h>
+#include <sinxos/serial/uart_cmsdk.h>
 
 #include "arm_internal.h"
 

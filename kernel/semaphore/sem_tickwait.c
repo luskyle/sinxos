@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/unistd.h"
-#include "ltdos/time.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/unistd.h"
+#include "sinxos/time.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/wdog.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/wdog.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/semaphore/semaphore.h"
@@ -60,7 +60,7 @@
  *
  * Returned Value:
  *   This is an internal OS interface, not available to applications, and
- *   hence follows the ltdos internal error return policy:  Zero (OK) is
+ *   hence follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *   -ETIMEDOUT is returned on the timeout condition.
  *
@@ -140,7 +140,7 @@ out:
  *
  * Returned Value:
  *   This is an internal OS interface, not available to applications, and
- *   hence follows the ltdos internal error return policy:  Zero (OK) is
+ *   hence follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure:
  *
  *     -ETIMEDOUT is returned on the timeout condition.

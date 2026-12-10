@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/time.h"
-#include "ltdos/libs/clock.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/libs/clock.h"
 
 #include "icmp/icmp.h"
 #include "utils/utils.h"

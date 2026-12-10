@@ -27,7 +27,7 @@
  * @author Andreas Unterweger (dustsigns@gmail.com)
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include <libavutil/mem.h>
 #include <libavformat/avformat.h>

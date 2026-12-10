@@ -22,11 +22,11 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/misc/cache/ltd-cache-lru-rb.h"
-#include "ltdos/string.h"
-#include "ltdos/ltd-ll.h"
-#include "ltdos/gui/core/misc/ltd-rb.h"
-#include "ltdos/log/ltd-log.h"
+#include "sinxos/gui/core/misc/cache/ltd-cache-lru-rb.h"
+#include "sinxos/string.h"
+#include "sinxos/ltd-ll.h"
+#include "sinxos/gui/core/misc/ltd-rb.h"
+#include "sinxos/log/ltd-log.h"
 
 typedef uint32_t (get_data_size_cb_t)(const void * data);
 

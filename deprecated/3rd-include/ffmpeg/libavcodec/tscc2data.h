@@ -22,7 +22,7 @@
 #ifndef AVCODEC_TSCC2DATA_H
 #define AVCODEC_TSCC2DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define NUM_VLC_SETS 13
 

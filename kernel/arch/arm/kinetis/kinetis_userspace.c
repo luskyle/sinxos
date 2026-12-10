@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/userspace.h"
+#include "sinxos/libs/userspace.h"
 
 #include "kinetis_mpuinit.h"
 #include "kinetis_userspace.h"

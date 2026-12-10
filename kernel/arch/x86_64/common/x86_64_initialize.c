@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/libs/board.h>
-#include <ltdos/libs/board.h>
+#include "sinxos/arch/arch.h"
+#include <sinxos/libs/board.h>
+#include <sinxos/libs/board.h>
 
 #ifdef CONFIG_DEV_SIMPLE_ADDRENV
-#  include <ltdos/drivers/addrenv.h>
+#  include <sinxos/drivers/addrenv.h>
 #endif
 
-#include "ltdos/arch/x86_64/acpi.h"
+#include "sinxos/arch/x86_64/acpi.h"
 
-#include "ltdos/arch/x86_64/x86_64_internal.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
 
 /****************************************************************************
  * Private Data

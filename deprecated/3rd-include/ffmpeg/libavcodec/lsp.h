@@ -23,7 +23,7 @@
 #ifndef AVCODEC_LSP_H
 #define AVCODEC_LSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
   (I.F) means fixed-point value with F fractional and I integer bits

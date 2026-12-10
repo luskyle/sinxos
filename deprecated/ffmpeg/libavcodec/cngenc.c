@@ -19,7 +19,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/common.h"

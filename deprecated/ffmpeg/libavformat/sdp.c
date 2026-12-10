@@ -20,7 +20,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 #include "libavutil/avstring.h"
 #include "libavutil/base64.h"
 #include "libavutil/dict.h"

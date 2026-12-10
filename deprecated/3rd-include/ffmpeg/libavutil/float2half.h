@@ -19,7 +19,7 @@
 #ifndef AVUTIL_FLOAT2HALF_H
 #define AVUTIL_FLOAT2HALF_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "intfloat.h"
 
 #include "config.h"

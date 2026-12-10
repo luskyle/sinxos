@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: 2012 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: 2012 Jose Pablo Rojas Vargas. All rights reserved.
  * SPDX-FileContributor: Jose Pablo Rojas Vargas <jrojas@nx-engineering.com>
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  *
  * Leveraged from OpenBSD:
  *

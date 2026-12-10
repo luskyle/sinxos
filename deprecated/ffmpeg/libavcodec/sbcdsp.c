@@ -30,9 +30,9 @@
  * SBC basic "building bricks"
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/limits.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/limits.h"
+#include "sinxos/string.h"
 #include "libavutil/common.h"
 #include "libavutil/intmath.h"
 #include "libavutil/intreadwrite.h"

@@ -44,8 +44,8 @@
 
 
 #include "gxvalid.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/ftsnames.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/ftsnames.h"
 
 
 FT_BEGIN_HEADER

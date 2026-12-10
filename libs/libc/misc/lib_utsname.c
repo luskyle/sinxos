@@ -15,7 +15,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -38,14 +38,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/utsname.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/sys/utsname.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
-#include "ltdos/version.h"
-#include "ltdos/unistd.h"
+#include "sinxos/version.h"
+#include "sinxos/unistd.h"
 
 /****************************************************************************
  * Private Data
@@ -53,9 +53,9 @@
 
 #if defined(__DATE__) && defined(__TIME__) && \
     !defined(CONFIG_LIBC_UNAME_DISABLE_TIMESTAMP)
-static char g_version[] = LTDOS_VERSION_BUILD " " __DATE__ " " __TIME__;
+static char g_version[] = SINXOS_VERSION_BUILD " " __DATE__ " " __TIME__;
 #else
-static char g_version[] = LTDOS_VERSION_BUILD;
+static char g_version[] = SINXOS_VERSION_BUILD;
 #endif
 
 /****************************************************************************
@@ -96,14 +96,14 @@ int uname(FAR struct utsname *name)
 
   /* Copy the strings.  Assure that each is NUL terminated. */
 
-  strlcpy(name->sysname, "ltdos", sizeof(name->sysname));
+  strlcpy(name->sysname, "sinxos", sizeof(name->sysname));
 
   /* Get the hostname */
 
   ret = gethostname(name->nodename, HOST_NAME_MAX);
   name->nodename[HOST_NAME_MAX - 1] = '\0';
 
-  strlcpy(name->release,  LTDOS_VERSION_STRING, sizeof(name->release));
+  strlcpy(name->release,  SINXOS_VERSION_STRING, sizeof(name->release));
 
   strlcpy(name->version,  g_version, sizeof(name->version));
 

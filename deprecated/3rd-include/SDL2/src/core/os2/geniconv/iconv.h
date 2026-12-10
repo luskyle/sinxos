@@ -1,8 +1,8 @@
 #ifndef ICONV_H_ /* minimal iconv.h header based on public knowledge */
 #define ICONV_H_
 
-#include "ltdos/stddef.h" /* size_t */
-#include "ltdos/errno.h"
+#include "sinxos/stddef.h" /* size_t */
+#include "sinxos/errno.h"
 
 typedef void *iconv_t;
 

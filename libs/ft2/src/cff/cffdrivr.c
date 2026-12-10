@@ -16,17 +16,17 @@
  */
 
 
-#include "ltdos/ft2/freetype/freetype.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/internal/sfnt.h"
-#include "ltdos/ft2/freetype/internal/psaux.h"
-#include "ltdos/ft2/freetype/internal/ftpsprop.h"
-#include "ltdos/ft2/freetype/internal/services/svcid.h"
-#include "ltdos/ft2/freetype/internal/services/svpsinfo.h"
-#include "ltdos/ft2/freetype/internal/services/svpostnm.h"
-#include "ltdos/ft2/freetype/internal/services/svttcmap.h"
-#include "ltdos/ft2/freetype/internal/services/svcfftl.h"
+#include "sinxos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/sfnt.h"
+#include "sinxos/ft2/freetype/internal/psaux.h"
+#include "sinxos/ft2/freetype/internal/ftpsprop.h"
+#include "sinxos/ft2/freetype/internal/services/svcid.h"
+#include "sinxos/ft2/freetype/internal/services/svpsinfo.h"
+#include "sinxos/ft2/freetype/internal/services/svpostnm.h"
+#include "sinxos/ft2/freetype/internal/services/svttcmap.h"
+#include "sinxos/ft2/freetype/internal/services/svcfftl.h"
 
 #include "cffdrivr.h"
 #include "cffgload.h"
@@ -36,16 +36,16 @@
 #include "cffobjs.h"
 
 #ifdef TT_CONFIG_OPTION_GX_VAR_SUPPORT
-#include "ltdos/ft2/freetype/internal/services/svmm.h"
-#include "ltdos/ft2/freetype/internal/services/svmetric.h"
+#include "sinxos/ft2/freetype/internal/services/svmm.h"
+#include "sinxos/ft2/freetype/internal/services/svmetric.h"
 #endif
 
 #include "cfferrs.h"
 
-#include "ltdos/ft2/freetype/internal/services/svfntfmt.h"
-#include "ltdos/ft2/freetype/internal/services/svgldict.h"
-#include "ltdos/ft2/freetype/internal/services/svprop.h"
-#include "ltdos/ft2/freetype/ftdriver.h"
+#include "sinxos/ft2/freetype/internal/services/svfntfmt.h"
+#include "sinxos/ft2/freetype/internal/services/svgldict.h"
+#include "sinxos/ft2/freetype/internal/services/svprop.h"
+#include "sinxos/ft2/freetype/ftdriver.h"
 
 
   /**************************************************************************

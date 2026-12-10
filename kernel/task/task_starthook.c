@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/assert.h"
+#include "sinxos-conf.h"
+#include "sinxos/assert.h"
 #include "kernel/sched/sched.h"
 #include "kernel/task/task.h"
 

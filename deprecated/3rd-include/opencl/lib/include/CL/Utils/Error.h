@@ -7,7 +7,7 @@
 #include <CL/Utils/ErrorCodes.h>
 
 // STL includes
-#include "ltdos/stdio.h" // fprintf
+#include "sinxos/stdio.h" // fprintf
 
 // OpenCL includes
 #include <CL/cl.h>

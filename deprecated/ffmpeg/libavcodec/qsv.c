@@ -22,8 +22,8 @@
 #include <mfxjpeg.h>
 #include <mfxvp8.h>
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include "libavutil/avstring.h"
 #include "libavutil/common.h"

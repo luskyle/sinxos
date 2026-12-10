@@ -194,7 +194,7 @@ config STM32L5_USE_LEGACY_PINMAP
 		可以通过运行 tools/stm32_pinmap_tool.py 来帮助完成这项工作。
 		该工具将获取 board.h 文件和旧版引脚映射，并输出需要对 board.h 文件进行的更改。
 
-		最终，CONFIG_STM32L5_USE_LEGACY_PINMAP 将被弃用，旧版引脚映射将从 ltdos 中删除。
+		最终，CONFIG_STM32L5_USE_LEGACY_PINMAP 将被弃用，旧版引脚映射将从 sinxos 中删除。
 		添加的任何新板应设置 CONFIG_STM32L5_USE_LEGACY_PINMAP=n 并在 board.h 中完全定义引脚。
 
 comment "STM32L5 外设"
@@ -2694,7 +2694,7 @@ config STM32L5_SERIAL_DISABLE_REORDERING
 	depends on STM32L5_USART1 || STM32L5_USART2 || STM32L5_USART3 || STM32L5_UART4 || STM32L5_UART5
 	default n
 	---help---
-		ltdos 默认重新排序串行端口（/dev/ttySx），以便控制台始终位于 /dev/ttyS0 上。
+		sinxos 默认重新排序串行端口（/dev/ttySx），以便控制台始终位于 /dev/ttyS0 上。
 		但是，如果使用多个 UART，则当控制台移动到另一个 UART 时，所有端口映射（硬件 USART1 -> /dev/ttyS0）可能会更改。
 		这在项目在某些板上使用 USB 控制台而在其他板上使用串行控制台时尤其相关，但不希望在仅将控制台从串行移动到 USB 时所有串行端口名称都更改的副作用。
 

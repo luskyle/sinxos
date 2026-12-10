@@ -22,13 +22,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/assert.h"
 
 #include "esp32s2_gpio.h"
 #include "esp32s2_psram.h"

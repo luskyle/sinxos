@@ -25,7 +25,7 @@
 /* General quit handling code for SDL */
 
 #ifdef HAVE_SIGNAL_H
-#include "ltdos/signal.h"
+#include "sinxos/signal.h"
 #endif
 
 #include "SDL_events.h"

@@ -20,7 +20,7 @@
  */
 
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "libavutil/avassert.h"
 #include "bit_depth_template.c"

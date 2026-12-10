@@ -27,7 +27,7 @@
  * Show metadata from an input file.
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include <libavformat/avformat.h>
 #include <libavutil/dict.h>

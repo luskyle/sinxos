@@ -23,14 +23,14 @@
 get_directory_property(TOOLCHAIN_DIR_FLAGS DIRECTORY ${CMAKE_SOURCE_DIR}
                                                      COMPILE_OPTIONS)
 
-set(LTDOS_EXTRA_FLAGS "")
+set(SINXOS_EXTRA_FLAGS "")
 foreach(FLAG ${TOOLCHAIN_DIR_FLAGS})
   if(NOT FLAG MATCHES "^\\$<.*>$")
-    list(APPEND LTDOS_EXTRA_FLAGS ${FLAG})
+    list(APPEND SINXOS_EXTRA_FLAGS ${FLAG})
   else()
     string(REGEX MATCH "\\$<\\$<COMPILE_LANGUAGE:C>:(.*)>" matched ${FLAG})
     if(matched)
-      list(APPEND LTDOS_EXTRA_FLAGS ${CMAKE_MATCH_1})
+      list(APPEND SINXOS_EXTRA_FLAGS ${CMAKE_MATCH_1})
     endif()
   endif()
 endforeach()
@@ -38,7 +38,7 @@ endforeach()
 separate_arguments(CMAKE_C_FLAG_ARGS NATIVE_COMMAND ${CMAKE_C_FLAGS})
 
 execute_process(
-  COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${LTDOS_EXTRA_FLAGS}
+  COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${SINXOS_EXTRA_FLAGS}
           --print-libgcc-file-name
   OUTPUT_STRIP_TRAILING_WHITESPACE
   OUTPUT_VARIABLE extra_library)
@@ -47,7 +47,7 @@ list(APPEND EXTRA_LIB ${extra_library})
 
 if(CONFIG_LIBM_TOOLCHAIN)
   execute_process(
-    COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${LTDOS_EXTRA_FLAGS}
+    COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${SINXOS_EXTRA_FLAGS}
             --print-file-name=libm.a
     OUTPUT_STRIP_TRAILING_WHITESPACE
     OUTPUT_VARIABLE extra_library)
@@ -56,7 +56,7 @@ endif()
 
 if(CONFIG_LIBSUPCXX_TOOLCHAIN)
   execute_process(
-    COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${LTDOS_EXTRA_FLAGS}
+    COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${SINXOS_EXTRA_FLAGS}
             --print-file-name=libsupc++.a
     OUTPUT_STRIP_TRAILING_WHITESPACE
     OUTPUT_VARIABLE extra_library)
@@ -65,7 +65,7 @@ endif()
 
 if(CONFIG_COVERAGE_TOOLCHAIN)
   execute_process(
-    COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${LTDOS_EXTRA_FLAGS}
+    COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${SINXOS_EXTRA_FLAGS}
             --print-file-name=libgcov.a
     OUTPUT_STRIP_TRAILING_WHITESPACE
     OUTPUT_VARIABLE extra_library)
@@ -74,13 +74,13 @@ endif()
 
 if(CONFIG_CXX_EXCEPTION)
   execute_process(
-    COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${LTDOS_EXTRA_FLAGS}
+    COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${SINXOS_EXTRA_FLAGS}
             --print-file-name=libgcc_eh.a
     OUTPUT_STRIP_TRAILING_WHITESPACE
     OUTPUT_VARIABLE extra_library)
   list(APPEND EXTRA_LIB ${extra_library})
 endif()
 
-ltdos_add_extra_library(${EXTRA_LIB})
+sinxos_add_extra_library(${EXTRA_LIB})
 
 set(PREPROCESS ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} -E -P -x c)

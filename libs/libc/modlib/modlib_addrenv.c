@@ -22,16 +22,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/kmalloc.h"
 
-#include "ltdos/sys/mman.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/sys/mman.h"
+#include "sinxos/sys/param.h"
 
 #include "modlib.h"
 

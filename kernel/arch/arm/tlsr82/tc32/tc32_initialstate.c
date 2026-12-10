@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
-#include "ltdos/execinfo.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/execinfo.h"
 
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 
 #include "tc32.h"
 #include "arm_internal.h"
@@ -119,7 +119,7 @@ void up_initial_state(struct tcb_s *tcb)
     }
 #endif
 
-  /* Set supervisor- or user-mode, depending on how ltdos is configured and
+  /* Set supervisor- or user-mode, depending on how sinxos is configured and
    * what kind of thread is being started.  Disable FIQs in any event
    */
 

@@ -19,10 +19,10 @@
 
 #ifndef BENCHMARK_OS_WINDOWS
 #ifndef BENCHMARK_OS_FUCHSIA
-#include "ltdos/sys/resource.h"
+#include "sinxos/sys/resource.h"
 #endif
-#include "ltdos/sys/time.h"
-#include "ltdos/unistd.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/unistd.h"
 #endif
 
 #include <algorithm>

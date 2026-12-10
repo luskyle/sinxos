@@ -29,9 +29,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/limits.h"
-#include "ltdos/stdio.h"
-#include "ltdos/wchar.h"
+#include "sinxos/limits.h"
+#include "sinxos/stdio.h"
+#include "sinxos/wchar.h"
 
 /****************************************************************************
  * Public Functions

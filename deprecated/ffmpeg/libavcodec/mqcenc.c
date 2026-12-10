@@ -25,7 +25,7 @@
  * @author Kamil Nowosad
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/avassert.h"
 #include "mqc.h"

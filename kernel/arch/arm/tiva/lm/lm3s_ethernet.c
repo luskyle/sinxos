@@ -24,29 +24,29 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if defined(CONFIG_NET) && defined(CONFIG_TIVA_ETHERNET)
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/time.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/time.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arpa/inet.h"
+#include "sinxos/arpa/inet.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/wdog.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/netdev.h"
 
 #ifdef CONFIG_NET_PKT
-#include "ltdos/libs/net/pkt.h"
+#include "sinxos/libs/net/pkt.h"
 #endif
 
 #include <arch/board/board.h>
@@ -192,7 +192,7 @@ struct tiva_driver_s
   struct work_s ld_irqwork;    /* For deferring interrupt work to the work queue */
   struct work_s ld_pollwork;   /* For deferring poll work to the work queue */
 
-  /* This holds the information visible to the ltdos network */
+  /* This holds the information visible to the sinxos network */
 
   struct net_driver_s ld_dev;  /* Interface understood by the network */
 };
@@ -252,7 +252,7 @@ static int  tiva_interrupt(int irq, void *context, void *arg);
 static void tiva_txtimeout_work(void *arg);
 static void tiva_txtimeout_expiry(wdparm_t arg);
 
-/* ltdos callback functions */
+/* sinxos callback functions */
 
 static int  tiva_ifup(struct net_driver_s *dev);
 static int  tiva_ifdown(struct net_driver_s *dev);
@@ -599,7 +599,7 @@ static int tiva_transmit(struct tiva_driver_s *priv)
  *   3. During normal TX polling
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   OK on success; a negated errno on failure
@@ -1111,11 +1111,11 @@ static void tiva_txtimeout_expiry(wdparm_t arg)
  * Function: tiva_ifup
  *
  * Description:
- *   ltdos Callback: Bring up the Ethernet interface when an IP address is
+ *   sinxos Callback: Bring up the Ethernet interface when an IP address is
  *   provided
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1267,11 +1267,11 @@ static int tiva_ifup(struct net_driver_s *dev)
  * Function: tiva_ifdown
  *
  * Description:
- *   ltdos Callback: Stop the interface.  The only way to restore normal
+ *   sinxos Callback: Stop the interface.  The only way to restore normal
  *   behavior is to call tiva_ifup().
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1352,7 +1352,7 @@ static int tiva_ifdown(struct net_driver_s *dev)
  *   Perform an out-of-cycle poll on the worker thread.
  *
  * Input Parameters:
- *   arg - Reference to the ltdos driver state structure (cast to void*)
+ *   arg - Reference to the sinxos driver state structure (cast to void*)
  *
  * Returned Value:
  *   None
@@ -1397,7 +1397,7 @@ static void tiva_txavail_work(void *arg)
  *   latency.
  *
  * Input Parameters:
- *   dev - Reference to the ltdos driver state structure
+ *   dev - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1430,11 +1430,11 @@ static int tiva_txavail(struct net_driver_s *dev)
  * Function: tiva_addmac
  *
  * Description:
- *   ltdos Callback: Add the specified MAC address to the hardware multicast
+ *   sinxos Callback: Add the specified MAC address to the hardware multicast
  *   address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be added
  *
  * Returned Value:
@@ -1460,11 +1460,11 @@ static int tiva_addmac(struct net_driver_s *dev, const uint8_t *mac)
  * Function: tiva_rmmac
  *
  * Description:
- *   ltdos Callback: Remove the specified MAC address from the hardware
+ *   sinxos Callback: Remove the specified MAC address from the hardware
  *   multicast address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be removed
  *
  * Returned Value:

@@ -25,7 +25,7 @@
  * "Understanding PinePhone's Display (MIPI DSI)"
  * https://lupyuen.github.io/articles/dsi
  *
- * "ltdos RTOS for PinePhone: Display Driver in Zig"
+ * "sinxos RTOS for PinePhone: Display Driver in Zig"
  * https://lupyuen.github.io/articles/dsi2
  *
  * "A64 Page" refers to Allwinner A64 User Manual
@@ -36,13 +36,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 #include "arm64_arch.h"
 #include "a64_mipi_dphy.h"
 

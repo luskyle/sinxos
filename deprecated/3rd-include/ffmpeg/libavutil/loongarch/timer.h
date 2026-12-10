@@ -22,7 +22,7 @@
 #ifndef AVUTIL_LOONGARCH_TIMER_H
 #define AVUTIL_LOONGARCH_TIMER_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "config.h"
 
 #if HAVE_INLINE_ASM

@@ -22,13 +22,13 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-buttonmatrix.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/ltd-group.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
-#include "ltdos/gui/core/draw/ltd-draw.h"
-#include "ltdos/gui/core/misc/ltd-misc-text.h"
-#include "ltdos/gui/input/ltd-indev.h"
+#include "sinxos/gui/controls/ltd-buttonmatrix.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/ltd-group.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/core/misc/ltd-misc-text.h"
+#include "sinxos/gui/input/ltd-indev.h"
 
 #ifdef CONFIG_USE_BUTTONMATRIX
 

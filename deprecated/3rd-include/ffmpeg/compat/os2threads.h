@@ -31,8 +31,8 @@
 #include <os2.h>
 
 #undef __STRICT_ANSI__          /* for _beginthread() */
-#include "ltdos/stdlib.h"
-#include "ltdos/time.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/time.h"
 
 #include <sys/builtin.h>
 #include <sys/fmutex.h>

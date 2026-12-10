@@ -23,7 +23,7 @@
  * ReplayGain scanner
  */
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/channel_layout.h"

@@ -27,8 +27,8 @@
  * MSMPEG4 encoder backend
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/avutil.h"

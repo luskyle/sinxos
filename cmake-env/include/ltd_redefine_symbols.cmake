@@ -20,8 +20,8 @@
 #
 # ##############################################################################
 
-set(REDEFINE_INPUT_FILE ${LTD_DIR}/arch/sim/src/ltdos-names.in)
-set(REDEFINE_OUTPUT_FILE ${CMAKE_BINARY_DIR}/ltdos-names.dat)
+set(REDEFINE_INPUT_FILE ${LTD_DIR}/arch/sim/src/sinxos-names.in)
+set(REDEFINE_OUTPUT_FILE ${CMAKE_BINARY_DIR}/sinxos-names.dat)
 
 add_custom_command(
   OUTPUT ${REDEFINE_OUTPUT_FILE}

@@ -52,16 +52,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/pthread.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/sched.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/pthread.h"
+#include "sinxos/stdlib.h"
 
-#include "ltdos/libs/cancelpt.h"
-#include "ltdos/libs/tls.h"
+#include "sinxos/libs/cancelpt.h"
+#include "sinxos/libs/tls.h"
 
 #ifdef CONFIG_CANCELLATION_POINTS
 

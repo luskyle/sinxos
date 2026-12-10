@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/errno.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/errno.h"
 
 /****************************************************************************
  * Public Functions

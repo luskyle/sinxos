@@ -26,7 +26,7 @@
 #  define __ASSEMBLY__ 1
 #endif
 
-#include <ltdos/arch/setjmp.h>
+#include <sinxos/arch/setjmp.h>
 
 /**************************************************************************
  * Pre-processor Definitions

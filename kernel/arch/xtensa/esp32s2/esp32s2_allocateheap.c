@@ -22,15 +22,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include <ltdos/board.h>
+#include "sinxos/arch/arch.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include <sinxos/board.h>
 #include <arch/board/board.h>
 
 #include "xtensa.h"

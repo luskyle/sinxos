@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #ifdef CONFIG_NET
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/errno.h"
 
 #include "socket/socket.h"
 

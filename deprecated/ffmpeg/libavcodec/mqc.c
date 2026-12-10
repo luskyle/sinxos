@@ -25,8 +25,8 @@
  * @author Kamil Nowosad
  */
 
-#include "ltdos/string.h"
-#include "ltdos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/stdint.h"
 
 #include "mqc.h"
 

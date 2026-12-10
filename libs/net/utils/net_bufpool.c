@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/semaphore.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/semaphore.h"
 
 #include "utils/utils.h"
 

@@ -23,7 +23,7 @@
 #if defined(SDL_VIDEO_DRIVER_WINDOWS) && !defined(__XBOXONE__) && !defined(__XBOXSERIES__)
 
 #ifdef HAVE_LIMITS_H
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 #endif
 #ifndef SIZE_MAX
 #define SIZE_MAX ((size_t)-1)

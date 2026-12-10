@@ -53,8 +53,8 @@
  * Reference: libavcodec/ac3dsp.c
  */
 
-#include "ltdos/stddef.h"
-#include "ltdos/string.h"
+#include "sinxos/stddef.h"
+#include "sinxos/string.h"
 
 #include "config.h"
 #include "libavcodec/ac3dsp.h"

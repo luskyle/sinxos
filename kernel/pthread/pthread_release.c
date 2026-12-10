@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sched.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "kernel/pthread/pthread.h"
 

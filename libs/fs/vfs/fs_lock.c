@@ -24,22 +24,22 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/fcntl.h"
-#include "ltdos/errno.h"
-#include "ltdos/search.h"
-#include "ltdos/unistd.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/errno.h"
+#include "sinxos/search.h"
+#include "sinxos/unistd.h"
+#include "sinxos/sys/stat.h"
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/lib/lib.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/list.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/lib/lib.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/list.h"
 
 #include "lock.h"
-#include "ltdos/sched.h"
+#include "sinxos/sched.h"
 #include "../fs_heap.h"
 
 /****************************************************************************

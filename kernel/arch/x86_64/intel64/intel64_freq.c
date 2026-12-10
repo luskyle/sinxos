@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/time.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/time.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/clock.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/clock.h"
 
-#include <ltdos/libs/board.h>
-#include <ltdos/libs/board.h>
+#include <sinxos/libs/board.h>
+#include <sinxos/libs/board.h>
 
 /****************************************************************************
  * Public Data

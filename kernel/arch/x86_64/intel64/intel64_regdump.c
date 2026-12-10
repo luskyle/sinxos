@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/debug.h"
-#include "ltdos/arch/irq.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/debug.h"
+#include "sinxos/arch/irq.h"
 
-#include "ltdos/arch/x86_64/x86_64_internal.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
 
 /****************************************************************************
  * Public Functions

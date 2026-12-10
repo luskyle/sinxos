@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/nx/nx.h"
-#include "ltdos/libs/nx/nxmu.h"
+#include "sinxos/libs/nx/nx.h"
+#include "sinxos/libs/nx/nxmu.h"
 
 #ifdef CONFIG_NX_KBD
 

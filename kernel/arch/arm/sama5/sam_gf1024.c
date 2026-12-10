@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * SPDX-FileCopyrightText: 2013 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: 2012 Atmel Corporation
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.orgr>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.orgr>
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -16,7 +16,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the names ltdos nor Atmel nor the names of its contributors
+ * 3. Neither the names sinxos nor Atmel nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -39,10 +39,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/mtd/nand_config.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/mtd/nand_config.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "sam_pmecc.h"
 

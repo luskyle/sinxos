@@ -24,7 +24,7 @@
  * Magic Lantern Video (MLV) demuxer
  */
 
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 
 #include "libavutil/imgutils.h"
 #include "libavutil/intreadwrite.h"

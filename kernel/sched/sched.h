@@ -27,16 +27,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/sched.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/sched.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/spinlock.h"
 
 /****************************************************************************
  * Pre-processor Definitions

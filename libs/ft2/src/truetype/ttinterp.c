@@ -20,12 +20,12 @@
 /* issues; many thanks!                                                */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftcalc.h"
-#include "ltdos/ft2/freetype/fttrigon.h"
-#include "ltdos/ft2/freetype/ftsystem.h"
-#include "ltdos/ft2/freetype/ftdriver.h"
-#include "ltdos/ft2/freetype/ftmm.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftcalc.h"
+#include "sinxos/ft2/freetype/fttrigon.h"
+#include "sinxos/ft2/freetype/ftsystem.h"
+#include "sinxos/ft2/freetype/ftdriver.h"
+#include "sinxos/ft2/freetype/ftmm.h"
 
 #include "ttinterp.h"
 #include "tterrors.h"

@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 
-#include "ltdos/libs/addrenv.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/compiler.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/mm/gran.h"
-#include "ltdos/mm/map.h"
-#include "ltdos/libs/pgalloc.h"
-#include "ltdos/sched.h"
+#include "sinxos/libs/addrenv.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/compiler.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/mm/gran.h"
+#include "sinxos/mm/map.h"
+#include "sinxos/libs/pgalloc.h"
+#include "sinxos/sched.h"
 
-#include "ltdos/sys/mman.h"
+#include "sinxos/sys/mman.h"
 
 #include "kernel/sched/sched.h"
 

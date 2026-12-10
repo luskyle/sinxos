@@ -33,16 +33,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/regex.h"
-#include "ltdos/limits.h"
-#include "ltdos/stdint.h"
-#include "ltdos/ctype.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/regex.h"
+#include "sinxos/limits.h"
+#include "sinxos/stdint.h"
+#include "sinxos/ctype.h"
 
 #include "tre.h"
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
 /* from tre-compile.h
  */

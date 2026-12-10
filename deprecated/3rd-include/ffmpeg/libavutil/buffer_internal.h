@@ -20,7 +20,7 @@
 #define AVUTIL_BUFFER_INTERNAL_H
 
 #include <stdatomic.h>
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "buffer.h"
 #include "thread.h"

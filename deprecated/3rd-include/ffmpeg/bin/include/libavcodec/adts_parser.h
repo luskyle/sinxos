@@ -19,8 +19,8 @@
 #ifndef AVCODEC_ADTS_PARSER_H
 #define AVCODEC_ADTS_PARSER_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #define AV_AAC_ADTS_HEADER_SIZE 7
 

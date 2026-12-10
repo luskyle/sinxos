@@ -2,9 +2,9 @@
 #include <CL/SDK/Random.h>
 
 // Standard C includes
-#include "ltdos/stdint.h" // uint64_t, uint32_t
-#include "ltdos/stdbool.h" // bool
-#include "ltdos/math/math.h" // ldexpf
+#include "sinxos/stdint.h" // uint64_t, uint32_t
+#include "sinxos/stdbool.h" // bool
+#include "sinxos/math/math.h" // ldexpf
 
 // pcg32_random()
 // pcg32_random_r(rng)

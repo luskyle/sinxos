@@ -602,7 +602,7 @@ ac_hostname=`(hostname || uname -n) 2>/dev/null | sed 1q`
 #
 # Initializations.
 #
-ac_default_prefix=/usr/local/leetide
+ac_default_prefix=/usr/local/sinxos
 ac_clean_files=
 ac_config_libobj_dir=.
 LIBOBJS=
@@ -622,7 +622,7 @@ PACKAGE_URL=''
 ac_unique_file="pngget.c"
 # Factoring default headers for most tests.
 ac_includes_default="\
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 #ifdef HAVE_STDIO_H
 # include <stdio.h>
 #endif
@@ -1884,7 +1884,7 @@ else case e in #(
 /* System header to define __stub macros and hopefully few prototypes,
    which can conflict with char $2 (void); below.  */
 
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 #undef $2
 
 /* Override any GCC internal prototype to avoid an error.
@@ -2230,8 +2230,8 @@ ac_c_conftest_c89_globals='
 # error "Compiler does not advertise C89 conformance"
 #endif
 
-#include "ltdos/stddef.h"
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/stddef.h"
+#include "sinxos/arch/stdarg.h"
 struct stat;
 /* Most of the following tests are stolen from RCS 5.7 src/conf.sh.  */
 struct buf { int x; };
@@ -2299,7 +2299,7 @@ ac_c_conftest_c99_globals='
 
 // See if C++-style comments work.
 
-#include "ltdos/stdbool.h"
+#include "sinxos/stdbool.h"
 extern int puts (const char *);
 extern int printf (const char *, ...);
 extern int dprintf (int, const char *, ...);
@@ -4170,7 +4170,7 @@ EXEEXT=$ac_cv_exeext
 ac_exeext=$EXEEXT
 cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 int
 main (void)
 {
@@ -5566,7 +5566,7 @@ do
   # not just through cpp. "Syntax error" is here to catch this case.
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 		     Syntax error
 _ACEOF
 if ac_fn_c_try_cpp "$LINENO"
@@ -5625,7 +5625,7 @@ do
   # not just through cpp. "Syntax error" is here to catch this case.
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 		     Syntax error
 _ACEOF
 if ac_fn_c_try_cpp "$LINENO"
@@ -13445,10 +13445,10 @@ else
 #include "confdefs.h"
 
 #if HAVE_DLFCN_H
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 #endif
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #ifdef RTLD_GLOBAL
 #  define LT_DLGLOBAL		RTLD_GLOBAL
@@ -13553,10 +13553,10 @@ else
 #include "confdefs.h"
 
 #if HAVE_DLFCN_H
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 #endif
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #ifdef RTLD_GLOBAL
 #  define LT_DLGLOBAL		RTLD_GLOBAL
@@ -13914,7 +13914,7 @@ cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
 
       #define _POSIX_SOURCE 1
-      #include "ltdos/stdio.h"
+      #include "sinxos/stdio.h"
 
 int
 main (void)
@@ -13950,8 +13950,8 @@ then :
 else case e in #(
   e) cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/sys/types.h"
-#include "ltdos/time.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/time.h"
 
 int
 main (void)

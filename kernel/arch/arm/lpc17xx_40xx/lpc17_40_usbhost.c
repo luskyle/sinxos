@@ -24,29 +24,29 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/unistd.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/usb/usb.h"
-#include <ltdos/usb/ohci.h>
-#include <ltdos/usb/usbhost.h>
-#include "ltdos/libs/usb/usbhost_devaddr.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/usb/usb.h"
+#include <sinxos/usb/ohci.h>
+#include <sinxos/usb/usbhost.h>
+#include "sinxos/libs/usb/usbhost_devaddr.h"
 
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/irq.h"
 
 #include <arch/board/board.h> /* May redefine GPIO settings */
 

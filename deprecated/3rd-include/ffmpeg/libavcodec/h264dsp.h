@@ -27,8 +27,8 @@
 #ifndef AVCODEC_H264DSP_H
 #define AVCODEC_H264DSP_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 
 typedef void (*h264_weight_func)(uint8_t *block, ptrdiff_t stride, int height,
                                  int log2_denom, int weight, int offset);

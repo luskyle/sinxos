@@ -12,10 +12,10 @@
 
 /* Print out all the scancodes we have, just to verify them */
 
-#include "ltdos/stdio.h"
-#include "ltdos/ctype.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/ctype.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #include "SDL.h"
 

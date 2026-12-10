@@ -25,7 +25,7 @@
  * @author Thilo Borgmann <thilo.borgmann _at_ mail.de>
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "avcodec.h"
 #include "get_bits.h"
@@ -43,7 +43,7 @@
 #include "libavutil/softfloat_ieee754.h"
 #include "libavutil/intreadwrite.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /** Rice parameters and corresponding index offsets for decoding the
  *  indices of scaled PARCOR values. The table chosen is set globally

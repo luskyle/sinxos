@@ -21,7 +21,7 @@
 #ifndef AVCODEC_HEVC_PS_H
 #define AVCODEC_HEVC_PS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/pixfmt.h"
 #include "libavutil/rational.h"

@@ -22,30 +22,30 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #ifdef CONFIG_ESP32S2_I2S
 
-#include "ltdos/debug.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/time.h"
-#include "ltdos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/time.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/mqueue.h"
-#include "ltdos/libs/circbuf.h"
-#include "ltdos/libs/ltdos.h"
-#include "ltdos/libs/audio/audio.h"
-#include <ltdos/audio/i2s.h>
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/mqueue.h"
+#include "sinxos/libs/circbuf.h"
+#include "sinxos/libs/sinxos.h"
+#include "sinxos/libs/audio/audio.h"
+#include <sinxos/audio/i2s.h>
 
 #include <arch/board/board.h>
 

@@ -38,8 +38,8 @@ gcc -o genfilter build-scripts/gen_audio_resampler_filter.c -lm && ./genfilter >
    hardware.
 */
 
-#include "ltdos/stdio.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdio.h"
+#include "sinxos/math/math.h"
 
 #define RESAMPLER_ZERO_CROSSINGS 5
 #define RESAMPLER_BITS_PER_SAMPLE 16

@@ -23,12 +23,12 @@
 ********************************************************************************/
 
 
-#include "ltdos/gui/core/ltd-observer.h"
-#include "ltdos/gui/controls/ltd-text.h"
-#include "ltdos/gui/controls/ltd-dropdown.h"
-#include "ltdos/gui/controls/ltd-roller.h"
-#include "ltdos/gui/controls/ltd-arc.h"
-#include "ltdos/gui/controls/ltd-slider.h"
+#include "sinxos/gui/core/ltd-observer.h"
+#include "sinxos/gui/controls/ltd-text.h"
+#include "sinxos/gui/controls/ltd-dropdown.h"
+#include "sinxos/gui/controls/ltd-roller.h"
+#include "sinxos/gui/controls/ltd-arc.h"
+#include "sinxos/gui/controls/ltd-slider.h"
 
 #ifdef CONFIG_USE_OBSERVER
 

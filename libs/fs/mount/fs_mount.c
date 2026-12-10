@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/mount.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/mount.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/fs/fs.h"
 #include "../driver/driver.h"
 #include "../inode/inode.h"
 #include "../notify/notify.h"
@@ -272,7 +272,7 @@ mount_findfs(FAR const struct fsmap_t *fstab, FAR const char *filesystemtype)
  *   nx_mount() is similar to the standard 'mount' interface except that is
  *   not a cancellation point and it does not modify the errno variable.
  *
- *   nx_mount() is an internal ltdos interface and should not be called from
+ *   nx_mount() is an internal sinxos interface and should not be called from
  *   applications.
  *
  * Returned Value:

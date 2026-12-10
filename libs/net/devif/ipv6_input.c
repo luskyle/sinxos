@@ -24,22 +24,22 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #ifdef CONFIG_NET_IPv6
 
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/debug.h"
-#include "ltdos/string.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/debug.h"
+#include "sinxos/string.h"
 
-#include "ltdos/net/if.h"
+#include "sinxos/net/if.h"
 
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/netstats.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/ipv6ext.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/netstats.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/ipv6ext.h"
 
 #include "neighbor/neighbor.h"
 #include "tcp/tcp.h"

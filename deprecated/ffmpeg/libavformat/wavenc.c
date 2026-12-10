@@ -30,9 +30,9 @@
 
 #include "config_components.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/time.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/time.h"
 
 #include "libavutil/avstring.h"
 #include "libavutil/dict.h"

@@ -24,33 +24,33 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if defined(CONFIG_NET) && defined(CONFIG_LPC17_40_ETHERNET)
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/sys/ioctl.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/time.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/time.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arpa/inet.h"
+#include "sinxos/arpa/inet.h"
 
-#include "ltdos/libs/wdog.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/net/mii.h"
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/net/mii.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/netdev.h"
 
 #ifdef CONFIG_NET_PKT
-#include "ltdos/libs/net/pkt.h"
+#include "sinxos/libs/net/pkt.h"
 #endif
 
 #include "arm_internal.h"
@@ -299,7 +299,7 @@ struct lpc17_40_driver_s
   struct work_s lp_pollwork;    /* Poll work continuation */
   uint32_t status;
 
-  /* This holds the information visible to the ltdos networking layer */
+  /* This holds the information visible to the sinxos networking layer */
 
   struct net_driver_s lp_dev;  /* Interface understood by the network layer */
 };
@@ -366,7 +366,7 @@ static int  lpc17_40_interrupt(int irq, void *context, void *arg);
 static void lpc17_40_txtimeout_work(void *arg);
 static void lpc17_40_txtimeout_expiry(wdparm_t arg);
 
-/* ltdos callback functions */
+/* sinxos callback functions */
 
 static int lpc17_40_ifup(struct net_driver_s *dev);
 static int lpc17_40_ifdown(struct net_driver_s *dev);
@@ -695,7 +695,7 @@ static int lpc17_40_transmit(struct lpc17_40_driver_s *priv)
  *   3. During normal TX polling
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   OK on success; a negated errno on failure
@@ -1361,11 +1361,11 @@ static void lpc17_40_txtimeout_expiry(wdparm_t arg)
  * Function: lpc17_40_ifup
  *
  * Description:
- *   ltdos Callback: Bring up the Ethernet interface when an IP address is
+ *   sinxos Callback: Bring up the Ethernet interface when an IP address is
  *   provided
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1514,10 +1514,10 @@ static int lpc17_40_ifup(struct net_driver_s *dev)
  * Function: lpc17_40_ifdown
  *
  * Description:
- *   ltdos Callback: Stop the interface.
+ *   sinxos Callback: Stop the interface.
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1556,7 +1556,7 @@ static int lpc17_40_ifdown(struct net_driver_s *dev)
  *   Perform an out-of-cycle poll on the worker thread.
  *
  * Input Parameters:
- *   arg - Reference to the ltdos driver state structure (cast to void*)
+ *   arg - Reference to the sinxos driver state structure (cast to void*)
  *
  * Returned Value:
  *   None
@@ -1597,7 +1597,7 @@ static void lpc17_40_txavail_work(void *arg)
  *   latency.
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1726,11 +1726,11 @@ static uint32_t lpc17_40_calcethcrc(const uint8_t *data, size_t length)
  * Function: lpc17_40_addmac
  *
  * Description:
- *   ltdos Callback: Add the specified MAC address to the hardware multicast
+ *   sinxos Callback: Add the specified MAC address to the hardware multicast
  *   address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be added
  *
  * Returned Value:
@@ -1801,11 +1801,11 @@ static int lpc17_40_addmac(struct net_driver_s *dev, const uint8_t *mac)
  * Function: lpc17_40_rmmac
  *
  * Description:
- *   ltdos Callback: Remove the specified MAC address from the hardware
+ *   sinxos Callback: Remove the specified MAC address from the hardware
  *   multicast address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be removed
  *
  * Returned Value:
@@ -1886,7 +1886,7 @@ static int lpc17_40_rmmac(struct net_driver_s *dev, const uint8_t *mac)
  *   Handle network IOCTL commands directed to this device.
  *
  * Input Parameters:
- *   dev - Reference to the ltdos driver state structure
+ *   dev - Reference to the sinxos driver state structure
  *   cmd - The IOCTL command
  *   arg - The argument for the IOCTL command
  *

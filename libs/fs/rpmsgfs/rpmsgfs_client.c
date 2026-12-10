@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/stdio.h"
-#include "ltdos/sys/uio.h"
-#include "ltdos/termios.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/sys/uio.h"
+#include "sinxos/termios.h"
+#include "sinxos/fcntl.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/rpmsg/rpmsg.h"
-#include "ltdos/libs/semaphore.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/rpmsg/rpmsg.h"
+#include "sinxos/libs/semaphore.h"
 
 #include "rpmsgfs.h"
 #include "../fs_heap.h"

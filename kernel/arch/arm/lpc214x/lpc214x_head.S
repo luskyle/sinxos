@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include <arch/board/board.h>
 
@@ -38,7 +38,7 @@
  * Pre-processor Definitions
  ****************************************************************************/
 
-/* This file holds the ltdos start logic that runs when the LPC2148
+/* This file holds the sinxos start logic that runs when the LPC2148
  * is reset.  This logic must be located at address 0x0000:0000 in
  * flash but may be linked to run at different locations based on
  * the selected mode:
@@ -486,7 +486,7 @@ _vector_table:
  * Description:
  *   Reset entry point.  This is the first function to execute when
  *   the processor is reset.  It initializes hardware and then gives
- *   control to ltdos.
+ *   control to sinxos.
  *
  ****************************************************************************/
 

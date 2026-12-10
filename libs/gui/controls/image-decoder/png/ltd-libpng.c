@@ -22,13 +22,13 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/image-decoder/ltd-png-decoder.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/gui/core/draw/ltd-image-decoder.h"
-#include "ltdos/png/png.h"
-#include "ltdos/gui/core/draw/ltd-draw-buf.h"
-#include "ltdos/gui/core/draw/ltd-draw-image.h"
+#include "sinxos/gui/controls/image-decoder/ltd-png-decoder.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/gui/core/draw/ltd-image-decoder.h"
+#include "sinxos/png/png.h"
+#include "sinxos/gui/core/draw/ltd-draw-buf.h"
+#include "sinxos/gui/core/draw/ltd-draw-image.h"
 
 #if defined CONFIG_USE_LIBPNG
 
@@ -41,7 +41,7 @@ static void png_decoder_cache_free_cb(ltd_image_cache_data_t * cached_data, void
 
 
 /**
- * Register the PNG decoder functions in ltdos
+ * Register the PNG decoder functions in sinxos
  */
 void ltd_libpng_init(void)
 {

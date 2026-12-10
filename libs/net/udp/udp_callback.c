@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if defined(CONFIG_NET) && defined(CONFIG_NET_UDP)
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
-#include "ltdos/sys/time.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/sys/time.h"
 
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/netstats.h"
-#include "ltdos/libs/net/udp.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/netstats.h"
+#include "sinxos/libs/net/udp.h"
 
 #include "devif/devif.h"
 #include "udp/udp.h"

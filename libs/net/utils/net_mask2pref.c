@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "utils/utils.h"
 
@@ -124,7 +124,7 @@ static inline uint8_t net_msbits16(uint16_t hword)
  * Name: net_ipv4_mask2pref
  *
  * Description:
- *   Convert a 32-bit netmask to a prefix length.  The ltdos IPv4
+ *   Convert a 32-bit netmask to a prefix length.  The sinxos IPv4
  *   networking uses 32-bit network masks internally.  This function
  *   converts the IPv4 netmask to a prefix length.
  *
@@ -164,7 +164,7 @@ uint8_t net_ipv4_mask2pref(in_addr_t mask)
  * Name: net_ipv6_mask2pref
  *
  * Description:
- *   Convert a 128-bit netmask to a prefix length.  The ltdos IPv6
+ *   Convert a 128-bit netmask to a prefix length.  The sinxos IPv6
  *   networking uses 128-bit network masks internally.  This function
  *   converts the IPv6 netmask to a prefix length.
  *

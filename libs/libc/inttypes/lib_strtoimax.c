@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdbool.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /* Current implementation depends on strtoull() and, hence, is only
  * available if long long types are supported.

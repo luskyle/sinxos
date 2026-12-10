@@ -45,10 +45,10 @@
 #include <android/configuration.h>
 #include <android/asset_manager_jni.h>
 #include <sys/system_properties.h>
-#include "ltdos/pthread.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/unistd.h"
-#include "ltdos/dlfcn.h"
+#include "sinxos/pthread.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/unistd.h"
+#include "sinxos/dlfcn.h"
 
 #define SDL_JAVA_PREFIX                               org_libsdl_app
 #define CONCAT1(prefix, class, function)              CONCAT2(prefix, class, function)

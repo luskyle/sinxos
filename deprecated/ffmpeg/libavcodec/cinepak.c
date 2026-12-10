@@ -33,8 +33,8 @@
  * @author Cinepak colorspace, Rl, Aetey Global Technologies AB
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include "libavutil/common.h"
 #include "libavutil/intreadwrite.h"

@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/grp.h"
+#include "sinxos/grp.h"
 
 /****************************************************************************
  * Public Functions
@@ -53,7 +53,7 @@
 
 int initgroups(FAR const char *user, gid_t group)
 {
-  /* There currently is no support for supplementary group IDs in ltdos.
+  /* There currently is no support for supplementary group IDs in sinxos.
    * Thus, just ignore this request silently and report success.
    */
 

@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/serial/serial.h"
-#include "ltdos/libs/net/netdev.h"
-#include <ltdos/net/netdev/netdev.h>
+#include "sinxos-conf.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/serial/serial.h"
+#include "sinxos/libs/net/netdev.h"
+#include <sinxos/net/netdev/netdev.h>
 #include "amebaz_hci_board.h"
 
 /****************************************************************************

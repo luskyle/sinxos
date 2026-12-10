@@ -22,9 +22,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/debug.h"
-#include "ltdos/sys/param.h"
+#include "sinxos-conf.h"
+#include "sinxos/debug.h"
+#include "sinxos/sys/param.h"
 
 #include "xtensa.h"
 #include "esp32s3_gpio.h"

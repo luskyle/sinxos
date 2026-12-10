@@ -28,7 +28,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 	.file	"i486_utils.S"
 

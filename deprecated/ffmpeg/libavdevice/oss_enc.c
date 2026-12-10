@@ -22,10 +22,10 @@
 #include "config.h"
 
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/ioctl.h"
 #include <sys/soundcard.h>
 
 #include "libavutil/internal.h"

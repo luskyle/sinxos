@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/symtab.h"
-#include "ltdos/libs/lib/modlib.h"
+#include "sinxos/libs/symtab.h"
+#include "sinxos/libs/lib/modlib.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 #include "modlib/modlib.h"
 
 /****************************************************************************
@@ -351,7 +351,7 @@ int modlib_symvalue(FAR struct module_s *modp,
     {
     case SHN_COMMON:
       {
-        /* ltdos ELF modules should be compiled with -fno-common. */
+        /* sinxos ELF modules should be compiled with -fno-common. */
 
         berr("ERROR: SHN_COMMON: Re-compile with -fno-common\n");
         return -ENOSYS;

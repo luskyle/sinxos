@@ -23,7 +23,7 @@
 #ifndef AVFORMAT_HLSPLAYLIST_H
 #define AVFORMAT_HLSPLAYLIST_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "avformat.h"
 #include "avio.h"

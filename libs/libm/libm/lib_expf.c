@@ -28,8 +28,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdbool.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/math/math.h"
 
 #include "libm.h"
 

@@ -5,8 +5,8 @@
  * Source file for the parser for SUT config files.
  */
 
-#include "ltdos/limits.h"
-#include "ltdos/string.h"
+#include "sinxos/limits.h"
+#include "sinxos/string.h"
 #include <SDL_test.h>
 #include <SDL_rwops.h>
 #include "SDL_visualtest_sut_configparser.h"

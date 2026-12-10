@@ -26,12 +26,12 @@
 
 #include "rp23xx_wdt.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
 #include <arch/chip/watchdog.h>
 
@@ -40,9 +40,9 @@
 
 #include <arch/rp23xx/watchdog.h>
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/clock.h"
-#include <ltdos/timers/watchdog.h>
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/clock.h"
+#include <sinxos/timers/watchdog.h>
 
 /****************************************************************************
  * Pre-processor Definitions

@@ -5,7 +5,7 @@
 */
 
 #include "SDL.h"
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 #include "common.h"
 
 void

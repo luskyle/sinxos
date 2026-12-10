@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/init.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/init.h"
 
-#include "ltdos/libs/cache.h"
-#include "ltdos/libs/init.h"
+#include "sinxos/libs/cache.h"
+#include "sinxos/libs/init.h"
 #include <arch/board/board.h>
 
 #include "arm_internal.h"
@@ -190,7 +190,7 @@ void __start(void)
   up_enable_icache();
   up_enable_dcache();
 
-  /* Then start ltdos */
+  /* Then start sinxos */
 
   nx_start();
 

@@ -372,7 +372,7 @@ config STM32WB_USE_LEGACY_PINMAP
 		可以通过运行 tools/stm32_pinmap_tool.py 来帮助完成这项工作。
 		该工具将获取 board.h 文件和旧版引脚映射，并输出需要对 board.h 文件进行的更改。
 
-		最终，CONFIG_STM32WB_USE_LEGACY_PINMAP 将被弃用，旧版引脚映射将从 ltdos 中删除。
+		最终，CONFIG_STM32WB_USE_LEGACY_PINMAP 将被弃用，旧版引脚映射将从 sinxos 中删除。
 		添加的任何新板子应设置 CONFIG_STM32WB_USE_LEGACY_PINMAP=n 并在 board.h 中完全定义引脚。
 
 comment "STM32WB 外设"
@@ -829,7 +829,7 @@ config STM32WB_SERIAL_DISABLE_REORDERING
 	depends on STM32WB_USART1
 	default n
 	---help---
-		ltdos 默认重新排序串行端口（/dev/ttySx），以便控制台始终位于 /dev/ttyS0。
+		sinxos 默认重新排序串行端口（/dev/ttySx），以便控制台始终位于 /dev/ttyS0。
 		但是，如果使用多个 UART，则当控制台移动到另一个 UART 时，所有端口映射（硬件 USART1 -> /dev/ttyS0）可能会更改。
 		这在项目使用 USB 控制台和串行控制台的板子中尤其相关，但不希望在控制台从串行移动到 USB 时所有串行端口名称都更改。
 

@@ -7,7 +7,7 @@ menu "time"
 		---help---
 			支持 本地时间 API 调用
 			当前逻辑依赖于文件系统支持，至少需要在 zoneinfo 目录中有以下文件：GMT 和 posixrules。对于任何额外的本地时区，需要一个额外的时区文件，并且在调用 tzset() 时，环境变量 TZ 必须设置为该时区文件的名称。
-			请参阅 Time Zone Database。另请参阅 libs/libc/zoneinfo，它提供了一个框架，用于将时区数据库纳入 ltdos 构建中。
+			请参阅 Time Zone Database。另请参阅 libs/libc/zoneinfo，它提供了一个框架，用于将时区数据库纳入 sinxos 构建中。
 
 	if LIBC_LOCALTIME
 

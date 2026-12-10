@@ -25,7 +25,7 @@
  * Core Audio Format demuxer
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "avformat.h"
 #include "demux.h"

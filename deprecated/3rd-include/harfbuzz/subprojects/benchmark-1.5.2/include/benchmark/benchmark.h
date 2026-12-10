@@ -167,7 +167,7 @@ BENCHMARK(BM_test)->Unit(benchmark::kMillisecond);
 #define BENCHMARK_HAS_CXX11
 #endif
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include <algorithm>
 #include <cassert>

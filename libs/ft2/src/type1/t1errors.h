@@ -25,7 +25,7 @@
 #ifndef T1ERRORS_H_
 #define T1ERRORS_H_
 
-#include "ltdos/ft2/freetype/ftmoderr.h"
+#include "sinxos/ft2/freetype/ftmoderr.h"
 
 #undef FTERRORS_H_
 
@@ -33,7 +33,7 @@
 #define FT_ERR_PREFIX  T1_Err_
 #define FT_ERR_BASE    FT_Mod_Err_Type1
 
-#include "ltdos/ft2/freetype/fterrors.h"
+#include "sinxos/ft2/freetype/fterrors.h"
 
 #endif /* T1ERRORS_H_ */
 

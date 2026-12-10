@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/streams.h"
+#include "sinxos/libs/streams.h"
 
-#include "ltdos/string.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdlib.h"
 
 /****************************************************************************
  * Public Functions

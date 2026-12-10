@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: BSD-3-Clause
  *
  *   Copyright (C) 2010, 2014, 2020 Gregory Nutt. All rights reserved.
- *   Author: Gregory Nutt <gnutt@ltdos.org>
+ *   Author: Gregory Nutt <gnutt@sinxos.org>
  *
- * The ltdos implementation of IGMP was inspired by the IGMP add-on for the
+ * The sinxos implementation of IGMP was inspired by the IGMP add-on for the
  * lwIP TCP/IP stack by Steve Reynolds:
  *
  *   Copyright (c) 2002 CITEL Technologies Ltd.
@@ -43,18 +43,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/libs/wdog.h"
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/netstats.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/igmp.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/netstats.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/igmp.h"
 
 #include "devif/devif.h"
 #include "igmp/igmp.h"

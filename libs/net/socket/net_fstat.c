@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/stat.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/netdev.h"
 
 #include "tcp/tcp.h"
 #include "udp/udp.h"

@@ -34,7 +34,7 @@
 
 #include "hb-coretext.h"
 #include "hb-aat-layout.hh"
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 
 /**

@@ -27,17 +27,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/mm/iob.h"
-#include "ltdos/libs/net/icmp.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/mm/iob.h"
+#include "sinxos/libs/net/icmp.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/netdev.h"
 
 #if defined(CONFIG_NET_ICMP) && !defined(CONFIG_NET_ICMP_NO_STACK)
 
@@ -300,7 +300,7 @@ void icmp_poll(FAR struct net_driver_s *dev, FAR struct icmp_conn_s *conn);
  *   and the following payload.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   msg      Message to send
  *   flags    Send flags
  *
@@ -331,7 +331,7 @@ ssize_t icmp_sendmsg(FAR struct socket *psock, FAR struct msghdr *msg,
  *   there.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   msg      Buffer to receive the message
  *   flags    Receive flags
  *

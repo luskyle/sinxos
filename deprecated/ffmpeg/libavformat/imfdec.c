@@ -72,7 +72,7 @@
 #include "libavutil/intreadwrite.h"
 #include "libavutil/mem.h"
 #include "libavutil/opt.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 #include <libxml/parser.h>
 
 #define AVRATIONAL_FORMAT "%d/%d"

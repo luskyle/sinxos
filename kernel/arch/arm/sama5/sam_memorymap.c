@@ -26,7 +26,7 @@
 
 /* chip.h holds the characteristics of the configured chip */
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #include <arch/sama5/chip.h>
 
 /* Include the correct logic for the configured chip */

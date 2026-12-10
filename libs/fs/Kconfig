@@ -20,7 +20,7 @@ config FS_AUTOMOUNTER
 	depends on !DISABLE_MOUNTPOINT
 	select SCHED_LPWORK
 	---help---
-		自动挂载器提供了一个操作系统内部机制，用于在可移动媒体插入和移除时自动挂载和卸载。详见 include/ltdos/fs/automout.h 以获取接口详情.
+		自动挂载器提供了一个操作系统内部机制，用于在可移动媒体插入和移除时自动挂载和卸载。详见 include/sinxos/fs/automout.h 以获取接口详情.
 
 config FS_AUTOMOUNTER_DEBUG
 	bool "自动挂载器调试"
@@ -71,7 +71,7 @@ config PSEUDOFS_SOFTLINKS
 	default n
 	depends on !DISABLE_PSEUDOFS_OPERATIONS
 	---help---
-		启用伪文件系统中的软链接支持。任何 ltdos 文件系统都不支持在挂载卷内使用软链接。但是，如果选择此选项，则可在伪文件系统中添加软链接。这可能对将伪文件系统中的某个目录（例如 /bin）链接到挂载卷中的目录（例如 /mnt/sdcard/bin）有用.
+		启用伪文件系统中的软链接支持。任何 sinxos 文件系统都不支持在挂载卷内使用软链接。但是，如果选择此选项，则可在伪文件系统中添加软链接。这可能对将伪文件系统中的某个目录（例如 /bin）链接到挂载卷中的目录（例如 /mnt/sdcard/bin）有用.
 
 config PSEUDOFS_FILE
 	bool "伪文件支持"

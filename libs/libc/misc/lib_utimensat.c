@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/errno.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/fcntl.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * Public Functions

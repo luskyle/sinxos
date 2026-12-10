@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/string.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos-conf.h"
+#include "sinxos/string.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "amebaz_netdev.h"
 

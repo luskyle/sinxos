@@ -23,7 +23,7 @@
  * Codebook Generator using the ELBG algorithm
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/common.h"

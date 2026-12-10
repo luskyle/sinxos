@@ -28,7 +28,7 @@
     DEALINGS IN THE SOFTWARE.
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include "libavutil/avassert.h"
 #include "libavutil/intreadwrite.h"
 #include "libavutil/mem.h"

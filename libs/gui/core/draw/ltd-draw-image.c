@@ -22,14 +22,14 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/draw/ltd-draw-image.h"
-#include "ltdos/math/math.h"
-#include "ltdos/log/ltd-log.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/ltd-display.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/gui/core/draw/ltd-draw-image.h"
+#include "sinxos/math/math.h"
+#include "sinxos/log/ltd-log.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/ltd-display.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
 
 
 static void img_decode_and_draw(ltd_draw_unit_t * draw_unit, const ltd_draw_image_dsc_t * draw_dsc,

@@ -24,20 +24,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/select.h"
-#include "ltdos/sys/time.h"
+#include "sinxos/sys/select.h"
+#include "sinxos/sys/time.h"
 
-#include "ltdos/string.h"
-#include "ltdos/poll.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/poll.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/cancelpt.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/cancelpt.h"
+#include "sinxos/fs/fs.h"
 
 #include "../inode/inode.h"
 #include "../fs_heap.h"
@@ -67,7 +67,7 @@
  *   operation (e.g., read(2)) without blocking.
  *
  *   NOTE: poll() is the fundamental API for performing such monitoring
- *   operation under ltdos.  select() is provided for compatibility and
+ *   operation under sinxos.  select() is provided for compatibility and
  *   is simply a layer of added logic on top of poll().  As such, select()
  *   is more wasteful of resources and poll() is the recommended API to be
  *   used.

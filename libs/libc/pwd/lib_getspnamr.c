@@ -22,11 +22,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/shadow.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/shadow.h"
 
 /****************************************************************************
  * Pre-processor Definitions

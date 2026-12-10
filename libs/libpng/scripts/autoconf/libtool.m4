@@ -1845,10 +1845,10 @@ else
 #include "confdefs.h"
 
 #if HAVE_DLFCN_H
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 #endif
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #ifdef RTLD_GLOBAL
 #  define LT_DLGLOBAL		RTLD_GLOBAL

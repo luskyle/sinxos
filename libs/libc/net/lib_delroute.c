@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/sys/socket.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/net/route.h"
+#include "sinxos/errno.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/net/route.h"
 
 /****************************************************************************
  * Public Functions

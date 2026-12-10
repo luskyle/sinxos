@@ -26,14 +26,14 @@
 
 #include <rp2040_ws2812.h>
 
-#include "ltdos/stdlib.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/signal.h"
-#include <ltdos/leds/ws2812.h>
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/signal.h"
+#include <sinxos/leds/ws2812.h>
 
 #include <rp2040_pio.h>
 

@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/pthread.h"
-#include "ltdos/sched.h"
-#include "ltdos/stdint.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/pthread.h"
+#include "sinxos/sched.h"
+#include "sinxos/stdint.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/libs/signal.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/signal.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/group/group.h"

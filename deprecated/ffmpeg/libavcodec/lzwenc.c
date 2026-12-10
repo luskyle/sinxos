@@ -25,7 +25,7 @@
  * @author Bartlomiej Wolowiec
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/avassert.h"
 #include "libavutil/macros.h"
 #include "lzw.h"

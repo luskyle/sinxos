@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 
 #include "sam_memories.h"
 #include "sam_pio.h"

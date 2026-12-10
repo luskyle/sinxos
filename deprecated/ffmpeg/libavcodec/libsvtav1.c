@@ -20,7 +20,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include <EbSvtAv1ErrorCodes.h>
 #include <EbSvtAv1Enc.h>
 #include <EbSvtAv1Metadata.h>

@@ -6,10 +6,10 @@
  *  distribution and use, see the LICENSE file part of this package.
  */
 
-#include "ltdos/limits.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/limits.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/fcntl.h"
 
 #ifndef BOOL
 #define BOOL unsigned char

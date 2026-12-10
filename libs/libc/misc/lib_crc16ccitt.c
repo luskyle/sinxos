@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/libs/crc16.h"
+#include "sinxos/libs/crc16.h"
 
 /****************************************************************************
  * Private Data

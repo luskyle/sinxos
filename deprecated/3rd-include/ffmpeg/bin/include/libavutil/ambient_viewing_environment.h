@@ -21,7 +21,7 @@
 #ifndef AVUTIL_AMBIENT_VIEWING_ENVIRONMENT_H
 #define AVUTIL_AMBIENT_VIEWING_ENVIRONMENT_H
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 #include "frame.h"
 #include "rational.h"
 

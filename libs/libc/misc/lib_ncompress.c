@@ -21,7 +21,7 @@
  ****************************************************************************/
 
 /* This is the file compress24.c extracted from the ncompress-4.2.4 release
- * and adapted for ltdos.  The original code was released into the public
+ * and adapted for sinxos.  The original code was released into the public
  * domain. The original authors are listed below:
  *
  *   Spencer W. Thomas   (decvax!harpo!utah-cs!utah-gr!thomas)
@@ -39,18 +39,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/dirent.h"
-#include "ltdos/ctype.h"
-#include "ltdos/signal.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/dirent.h"
+#include "sinxos/ctype.h"
+#include "sinxos/signal.h"
+#include "sinxos/errno.h"
 
 /****************************************************************************
  * Pre-processor Definitions

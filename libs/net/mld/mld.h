@@ -90,15 +90,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/wdog.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/wdog.h"
 
 #include "devif/devif.h"
 #include "socket/socket.h"

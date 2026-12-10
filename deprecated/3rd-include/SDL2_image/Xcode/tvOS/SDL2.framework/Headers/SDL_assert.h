@@ -60,7 +60,7 @@ assert can have unique static variables associated with it.
 #elif defined(__386__) && defined(__WATCOMC__)
     #define SDL_TriggerBreakpoint() { _asm { int 0x03 } }
 #elif defined(HAVE_SIGNAL_H) && !defined(__WATCOMC__)
-    #include "ltdos/signal.h"
+    #include "sinxos/signal.h"
     #define SDL_TriggerBreakpoint() raise(SIGTRAP)
 #else
     /* How do we trigger breakpoints on this platform? */

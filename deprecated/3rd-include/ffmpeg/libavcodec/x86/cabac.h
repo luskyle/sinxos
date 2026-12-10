@@ -21,7 +21,7 @@
 #ifndef AVCODEC_X86_CABAC_H
 #define AVCODEC_X86_CABAC_H
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "libavcodec/cabac.h"
 #include "libavutil/attributes.h"

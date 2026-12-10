@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/param.h"
+#include "sinxos/sys/param.h"
 #include "kernel/instrument/instrument.h"
 #include "kernel/sched/sched.h"
-#include "ltdos/libs/instrument.h"
+#include "sinxos/libs/instrument.h"
 
 
 /****************************************************************************

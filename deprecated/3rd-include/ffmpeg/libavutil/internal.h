@@ -33,11 +33,11 @@
 // This can be enabled to allow detection of additional integer overflows with ubsan
 //#define CHECKED
 
-#include "ltdos/limits.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
-#include "ltdos/assert.h"
-#include "ltdos/stdio.h"
+#include "sinxos/limits.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdio.h"
 #include "config.h"
 #include "attributes.h"
 #include "libm.h"

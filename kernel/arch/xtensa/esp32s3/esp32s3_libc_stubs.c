@@ -22,19 +22,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/assert.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/sys/time.h"
-#include "ltdos/sys/times.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/unistd.h"
+#include "sinxos/assert.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/sys/times.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/lib/lib.h"
 
 #include "rom/esp32s3_libc_stubs.h"
 

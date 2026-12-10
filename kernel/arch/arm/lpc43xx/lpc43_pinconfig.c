@@ -25,10 +25,10 @@
  ****************************************************************************/
 
 #include <arch/board/board.h>
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/errno.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/errno.h"
 
 #include "arm_internal.h"
 #include "lpc43_pinconfig.h"

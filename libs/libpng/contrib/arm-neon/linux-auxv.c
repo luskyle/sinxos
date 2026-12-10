@@ -22,13 +22,13 @@
  * looking at each element for one that records NEON capabilities.
  */
 
-#include "ltdos/unistd.h" /* for POSIX 1003.1 */
-#include "ltdos/errno.h"  /* for EINTR */
+#include "sinxos/unistd.h" /* for POSIX 1003.1 */
+#include "sinxos/errno.h"  /* for EINTR */
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/elf.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/elf.h"
 #include <asm/hwcap.h>
 
 /* A read call may be interrupted, in which case it returns -1 and sets errno to

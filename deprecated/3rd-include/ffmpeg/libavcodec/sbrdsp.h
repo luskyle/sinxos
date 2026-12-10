@@ -21,7 +21,7 @@
 #ifndef AVCODEC_SBRDSP_H
 #define AVCODEC_SBRDSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "aac_defines.h"
 
 typedef struct SBRDSPContext {

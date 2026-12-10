@@ -28,8 +28,8 @@
 
 #include "config_components.h"
 
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/math/math.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/mem.h"
 #include "libavutil/tx.h"

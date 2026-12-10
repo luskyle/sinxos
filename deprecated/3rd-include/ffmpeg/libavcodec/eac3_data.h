@@ -22,7 +22,7 @@
 #ifndef AVCODEC_EAC3_DATA_H
 #define AVCODEC_EAC3_DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 extern const uint8_t ff_eac3_bits_vs_hebap[20];
 extern const int16_t ff_eac3_gaq_remap_1[12];

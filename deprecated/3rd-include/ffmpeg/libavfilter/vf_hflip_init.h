@@ -22,7 +22,7 @@
 #ifndef AVFILTER_HFLIP_INIT_H
 #define AVFILTER_HFLIP_INIT_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 #include "libavutil/attributes.h"

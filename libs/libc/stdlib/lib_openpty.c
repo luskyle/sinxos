@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/fcntl.h"
-#include "ltdos/pty.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/unistd.h"
-#include "ltdos/limits.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/pty.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/unistd.h"
+#include "sinxos/limits.h"
 
-#include "ltdos/libs/serial/pty.h"
+#include "sinxos/libs/serial/pty.h"
 
 /****************************************************************************
  * Public Functions

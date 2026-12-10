@@ -27,9 +27,9 @@
  * Generate a synthetic audio signal and encode it to an output MP2 file.
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 #include <libavcodec/avcodec.h>
 

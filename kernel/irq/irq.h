@@ -27,15 +27,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdbool.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdbool.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/spinlock.h"
 
 /****************************************************************************
  * Pre-processor Definitions
@@ -102,7 +102,7 @@ extern struct irq_info_s g_irqvector[NR_IRQS];
  * architecture specific logic if CONFIG_ARCH_MINIMAL_VECTORTABLE is define
  * in the configuration.
  *
- * REVISIT: This should be declared in include/ltdos/irq.h.  The declaration
+ * REVISIT: This should be declared in include/sinxos/irq.h.  The declaration
  * at that location, however, introduces a circular include dependency so the
  * declaration is here for the time being.
  */

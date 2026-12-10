@@ -54,7 +54,7 @@
   ---------------------------------------------------------------------------*/
 
 
-#include "ltdos/stdlib.h"     /* for exit() prototype */
+#include "sinxos/stdlib.h"     /* for exit() prototype */
 #include <zlib.h>
 
 #include "png.h"        /* libpng header, includes setjmp.h */

@@ -27,10 +27,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/netdb.h"
-#include "ltdos/stdio.h"
+#include "sinxos/netdb.h"
+#include "sinxos/stdio.h"
 
 #ifdef CONFIG_LIBC_NETDB
 

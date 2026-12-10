@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/mtd/mtd.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/mtd/mtd.h"
 
 #include "arm_internal.h"
 #include "chip.h"

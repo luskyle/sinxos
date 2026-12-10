@@ -23,7 +23,7 @@
 #ifndef AVCODEC_ACELP_PITCH_DELAY_H
 #define AVCODEC_ACELP_PITCH_DELAY_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "audiodsp.h"
 

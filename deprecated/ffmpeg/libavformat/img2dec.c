@@ -24,7 +24,7 @@
 
 #define _DEFAULT_SOURCE
 #define _BSD_SOURCE
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/stat.h"
 #include "libavutil/avassert.h"
 #include "libavutil/avstring.h"
 #include "libavutil/log.h"

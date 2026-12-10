@@ -32,8 +32,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/string.h"
-#include "ltdos/wchar.h"
+#include "sinxos/string.h"
+#include "sinxos/wchar.h"
 
 /****************************************************************************
  * Public Functions

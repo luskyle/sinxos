@@ -26,9 +26,9 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "ltdos/limits.h"
-#include "ltdos/jpeg/turbojpeg.h"
-#include "ltdos/jpeg/jinclude.h"
+#include "sinxos/limits.h"
+#include "sinxos/jpeg/turbojpeg.h"
+#include "sinxos/jpeg/jinclude.h"
 #include <jni.h>
 #include "java/org_libjpegturbo_turbojpeg_TJCompressor.h"
 #include "java/org_libjpegturbo_turbojpeg_TJDecompressor.h"

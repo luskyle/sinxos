@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/clock.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/clock.h"
 
-#include "ltdos/arch/x86_64/x86_64_internal.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
 
 #ifdef CONFIG_ARCH_PERF_EVENTS
 

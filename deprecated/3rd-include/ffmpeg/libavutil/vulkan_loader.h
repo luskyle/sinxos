@@ -19,7 +19,7 @@
 #ifndef AVUTIL_VULKAN_LOADER_H
 #define AVUTIL_VULKAN_LOADER_H
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include "avassert.h"
 #include "vulkan_functions.h"

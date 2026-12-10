@@ -22,7 +22,7 @@
 #ifndef AVUTIL_CAST5_H
 #define AVUTIL_CAST5_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 
 /**

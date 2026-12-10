@@ -28,7 +28,7 @@
  * http://wiki.multimedia.cx/index.php?title=IFF
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/channel_layout.h"

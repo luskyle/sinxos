@@ -53,9 +53,9 @@
   /* to do all of its work.                                                */
 #define FT_RENDER_POOL_SIZE  16384L
 
-#define FT_CONFIG_STANDARD_LIBRARY_H  "ltdos/stdlib.h"
+#define FT_CONFIG_STANDARD_LIBRARY_H  "sinxos/stdlib.h"
 
-#include "ltdos/string.h"           /* for memset */
+#include "sinxos/string.h"           /* for memset */
 
 #include "ftmisc.h"
 #include "ftimage.h"
@@ -63,8 +63,8 @@
 #else /* !STANDALONE_ */
 
 #include "ftraster.h"
-#include "ltdos/ft2/freetype/internal/ftcalc.h" /* for FT_MulDiv and FT_MulDiv_No_Round */
-#include "ltdos/ft2/freetype/ftoutln.h"         /* for FT_Outline_Get_CBox              */
+#include "sinxos/ft2/freetype/internal/ftcalc.h" /* for FT_MulDiv and FT_MulDiv_No_Round */
+#include "sinxos/ft2/freetype/ftoutln.h"         /* for FT_Outline_Get_CBox              */
 
 #endif /* !STANDALONE_ */
 
@@ -223,8 +223,8 @@
 #else /* !STANDALONE_ */
 
 
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h" /* for FT_TRACE, FT_ERROR, and FT_THROW */
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h" /* for FT_TRACE, FT_ERROR, and FT_THROW */
 
 #include "rasterrs.h"
 

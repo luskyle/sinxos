@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/netpacket/netlink.h"
+#include "sinxos/netpacket/netlink.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/icmp.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/netlink.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/icmp.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/netlink.h"
 
 #include "inet/inet.h"
 #include "nat/nat.h"

@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 #include <arch/board/board.h>
 
 #include "arm_internal.h"
@@ -212,7 +212,7 @@ void lpc17_40_clockconfig(void)
 
   /* Disable power to all peripherals (except GPIO and left EMC intact).
    * EMC is switched off after reset but if there is boot-loader,
-   * it can left it on and if SDRAM is used for ltdos execution then
+   * it can left it on and if SDRAM is used for sinxos execution then
    * disabling blocks system. Other peripherals must be re-powered
    * one at a time by each device driver when the driver is initialized.
    */

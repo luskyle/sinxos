@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <app target="watch" />
 
-<window name="window" width="800" height="600" title="LEETIDE UI">
+<window name="window" width="800" height="600" title="SINXOS UI">
     <button 
         name="btn_blue" 
         width="200" 

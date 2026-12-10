@@ -27,7 +27,7 @@
 #ifndef HIDAPI_H__
 #define HIDAPI_H__
 
-#include "ltdos/wchar.h"
+#include "sinxos/wchar.h"
 
 #ifdef SDL_hidapi_h_
 #define SDL_HIDAPI_IMPLEMENTATION

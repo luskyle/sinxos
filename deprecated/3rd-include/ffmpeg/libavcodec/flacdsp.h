@@ -19,7 +19,7 @@
 #ifndef AVCODEC_FLACDSP_H
 #define AVCODEC_FLACDSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/samplefmt.h"
 

@@ -27,9 +27,9 @@
  * Usage: vaapi_encode 1920 1080 input.yuv output.h264
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
 
 #include <libavcodec/avcodec.h>
 #include <libavutil/pixdesc.h>

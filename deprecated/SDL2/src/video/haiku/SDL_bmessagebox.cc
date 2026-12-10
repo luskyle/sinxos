@@ -34,7 +34,7 @@
 #include <Button.h>
 #include <Font.h>
 #include <Layout.h>
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 #include <TextView.h>
 #include <View.h>
 #include <Window.h>

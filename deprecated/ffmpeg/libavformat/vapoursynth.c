@@ -23,7 +23,7 @@
 * Synthesizes vapour (?)
 */
 
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 
 #include <vapoursynth/VSScript4.h>
 
@@ -47,7 +47,7 @@
   #undef EXTERN_C
   #define VSSCRIPT_LIB "VSScript.dll"
 #else
-  #include "ltdos/dlfcn.h"
+  #include "sinxos/dlfcn.h"
   #define VSSCRIPT_NAME "libvapoursynth-script"
   #define VSSCRIPT_LIB VSSCRIPT_NAME SLIBSUF
 #endif

@@ -22,15 +22,15 @@
 *
 ********************************************************************************/
 
-#include "ltdos/stddef.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/draw/ltd-image-buf.h"
-#include "ltdos/gui/core/draw/ltd-draw-image.h"
-#include "ltdos/math/math.h"
-#include "ltdos/log/ltd-log.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stddef.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/draw/ltd-image-buf.h"
+#include "sinxos/gui/core/draw/ltd-draw-image.h"
+#include "sinxos/math/math.h"
+#include "sinxos/log/ltd-log.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 
 void ltd_image_buf_set_palette(ltd_image_dsc_t * dsc, uint8_t id, ltd_color32_t c)

@@ -22,7 +22,7 @@
  */
 
 #include <linux/videodev2.h>
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/sys/ioctl.h"
 #include "libavutil/pixfmt.h"
 #include "libavutil/pixdesc.h"
 #include "libavutil/opt.h"

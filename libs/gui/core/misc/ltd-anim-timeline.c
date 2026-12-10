@@ -22,11 +22,11 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/misc/ltd-anim-timeline.h"
-#include "ltdos/assert.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/math/math.h"
+#include "sinxos/gui/core/misc/ltd-anim-timeline.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/math/math.h"
 
 
 /*Data of anim_timeline_dsc*/

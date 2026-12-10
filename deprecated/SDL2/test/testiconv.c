@@ -15,7 +15,7 @@
 #define _CRT_SECURE_NO_WARNINGS
 #endif
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include "SDL.h"
 #include "testutils.h"

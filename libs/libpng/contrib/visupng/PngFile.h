@@ -8,9 +8,9 @@
 /* For conditions of distribution and use, see the disclaimer*/
 /* and license in png.h*/
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 #include <windows.h>
 
 void PngFileInitialize (HWND hwnd) ;

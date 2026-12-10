@@ -28,12 +28,12 @@
 #ifndef GXVALID_H_
 #define GXVALID_H_
 
-#include "ltdos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/freetype.h"
 
 #include "gxverror.h"                     /* must come before `ftvalid.h' */
 
-#include "ltdos/ft2/freetype/internal/ftvalid.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/ftvalid.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
 
 
 FT_BEGIN_HEADER

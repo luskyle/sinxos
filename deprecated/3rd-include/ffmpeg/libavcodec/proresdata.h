@@ -23,7 +23,7 @@
 #ifndef AVCODEC_PRORESDATA_H
 #define AVCODEC_PRORESDATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define FRAME_ID MKBETAG('i', 'c', 'p', 'f')
 

@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sched.h"
-#include "ltdos/mqueue.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/mqueue.h"
+#include "sinxos-conf.h"
+#include "sinxos/sched.h"
+#include "sinxos/mqueue.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/mqueue.h"
 #include "../inode/inode.h"
 #include "mqueue.h"
 
@@ -56,7 +56,7 @@
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success. A negated errno value is returned on failure.
  *
  ****************************************************************************/
@@ -84,7 +84,7 @@ int file_mq_close(FAR struct file *mq)
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success. A negated errno value is returned on failure.
  *
  ****************************************************************************/

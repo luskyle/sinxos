@@ -26,8 +26,8 @@
  * RTMP Diffie-Hellmann utilities
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
 #include "config.h"
 

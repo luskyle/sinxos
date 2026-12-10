@@ -27,11 +27,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/netfilter/ip_tables.h"
-#include "ltdos/libs/net/netfilter/ip6_tables.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/netfilter/ip_tables.h"
+#include "sinxos/libs/net/netfilter/ip6_tables.h"
 
 #ifdef CONFIG_NET_IPTABLES
 

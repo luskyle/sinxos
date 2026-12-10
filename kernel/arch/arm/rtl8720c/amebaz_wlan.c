@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/string.h"
-#include "ltdos/syslog.h"
+#include "sinxos/string.h"
+#include "sinxos/syslog.h"
 #include "amebaz_netdev.h"
 
 enum _WIFI_EVENT_INDICATE

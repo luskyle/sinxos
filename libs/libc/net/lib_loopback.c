@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/net/loopback.h"
+#include "sinxos/libs/net/loopback.h"
 
 #ifdef CONFIG_NET_LOOPBACK
 

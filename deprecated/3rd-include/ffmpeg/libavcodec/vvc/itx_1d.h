@@ -23,8 +23,8 @@
 #ifndef AVCODEC_VVC_ITX_1D_H
 #define AVCODEC_VVC_ITX_1D_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 
 #define vvc_itx_1d_fn(name) \
     void (name)(int *coeffs, ptrdiff_t stride, size_t nz)

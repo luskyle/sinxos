@@ -113,8 +113,8 @@ dnl checks the results of sdl2-config to some extent
 dnl
       rm -f conf.sdltest
       AC_RUN_IFELSE([AC_LANG_SOURCE([[
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 #include "SDL.h"
 
 int main (int argc, char *argv[])
@@ -179,7 +179,7 @@ int main (int argc, char *argv[])
           CXXFLAGS="$CXXFLAGS $SDL_CFLAGS"
           LIBS="$LIBS $SDL_LIBS"
           AC_LINK_IFELSE([AC_LANG_PROGRAM([[
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include "SDL.h"
 
 int main(int argc, char *argv[])

@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
-#include "ltdos/signal.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/signal.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 /****************************************************************************
  * Pre-processor Definitions

@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/endian.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/endian.h"
 
-#include "ltdos/compiler.h"
-#include "ltdos/libs/bits.h"
-#include "ltdos/libs/elf.h"
-// #include "ltdos/libs/mm/kasan.h"
+#include "sinxos/compiler.h"
+#include "sinxos/libs/bits.h"
+#include "sinxos/libs/elf.h"
+// #include "sinxos/libs/mm/kasan.h"
 
 /****************************************************************************
  * Pre-processor Definitions

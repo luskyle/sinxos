@@ -16,10 +16,10 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftgloadr.h"
-#include "ltdos/ft2/freetype/internal/ftmemory.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftgloadr.h"
+#include "sinxos/ft2/freetype/internal/ftmemory.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
 
 #undef  FT_COMPONENT
 #define FT_COMPONENT  gloader

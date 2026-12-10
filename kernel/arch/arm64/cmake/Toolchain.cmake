@@ -188,7 +188,7 @@ if(CONFIG_DEBUG_OPT_UNUSED_SECTIONS)
 endif()
 
 if(CONFIG_DEBUG_LINK_MAP)
-  add_link_options(-Wl,-cref,-Map=ltdos.map)
+  add_link_options(-Wl,-cref,-Map=sinxos.map)
 endif()
 
 if(CONFIG_DEBUG_SYMBOLS)

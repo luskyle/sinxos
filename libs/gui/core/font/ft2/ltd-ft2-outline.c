@@ -22,13 +22,13 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/font/ft2/ltd-ft2.h"
-#include "ltdos/gui/core/font/ft2/ltd-ft2-private.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/assert.h"
-#include "ltdos/log/ltd-log.h"
-#include "ltdos/gui/events/ltd-base-event.h"
+#include "sinxos/gui/core/font/ft2/ltd-ft2.h"
+#include "sinxos/gui/core/font/ft2/ltd-ft2-private.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/assert.h"
+#include "sinxos/log/ltd-log.h"
+#include "sinxos/gui/events/ltd-base-event.h"
 
 #ifdef CONFIG_USE_FREETYPE
 

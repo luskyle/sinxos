@@ -23,7 +23,7 @@
  * copy an alpha component from another video's luma
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/imgutils.h"
 #include "libavutil/opt.h"

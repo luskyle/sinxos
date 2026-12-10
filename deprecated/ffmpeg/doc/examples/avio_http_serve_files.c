@@ -30,7 +30,7 @@
 
 #include <libavformat/avformat.h>
 #include <libavutil/opt.h>
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 
 static void process_client(AVIOContext *client, const char *in_uri)
 {

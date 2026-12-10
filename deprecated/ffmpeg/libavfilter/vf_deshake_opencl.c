@@ -45,7 +45,7 @@
  * the use of this software, even if advised of the possibility of such damage.
  */
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 #include <libavutil/lfg.h>
 #include "libavutil/opt.h"
 #include "libavutil/mem.h"

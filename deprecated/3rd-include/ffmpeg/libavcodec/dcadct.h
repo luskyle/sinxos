@@ -21,7 +21,7 @@
 #ifndef AVCODEC_DCADCT_H
 #define AVCODEC_DCADCT_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/attributes.h"
 
 typedef struct DCADCTContext {

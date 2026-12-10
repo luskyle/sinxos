@@ -28,7 +28,7 @@
 #ifndef AVCODEC_MPEGVIDEOENC_H
 #define AVCODEC_MPEGVIDEOENC_H
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "libavutil/opt.h"
 #include "mpegvideo.h"

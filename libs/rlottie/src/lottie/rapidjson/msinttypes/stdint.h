@@ -47,7 +47,7 @@
 
 // miloyip: Originally Visual Studio 2010 uses its own stdint.h. However it generates warning with INT64_C(), so change to use this file for vs2010.
 #if _MSC_VER >= 1600 // [
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #if !defined(__cplusplus) || defined(__STDC_CONSTANT_MACROS) // [   See footnote 224 at page 260
 
@@ -86,7 +86,7 @@
 
 #else // ] _MSC_VER >= 1700 [
 
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 
 // For Visual Studio 6 in C++ mode and for many Visual Studio versions when
 // compiling for ARM we have to wrap <wchar.h> include with 'extern "C++" {}'

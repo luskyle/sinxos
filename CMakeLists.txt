@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22.1)
 
 # fixed the problem 'the target platform does not support dynamic linking'
 # https://stackoverflow.com/questions/12264299/cmake-on-linux-target-platform-does-not-support-dynamic-linking
-set(LTDOS_NAME ltdos)
+set(SINXOS_NAME sinxos)
 
 
 if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.13.0")
@@ -62,7 +62,7 @@ message(${GREEN} CMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE} ${RESET})
 include(${CMAKE_TOOLCHAIN_FILE})
 
 
-project(${LTDOS_NAME} LANGUAGES C CXX ASM)
+project(${SINXOS_NAME} LANGUAGES C CXX ASM)
 
 
 
@@ -96,10 +96,10 @@ endif()
 # set(LIB_SOVERSION 1)
 
 
-add_custom_target(${LTDOS_NAME} ALL
-    COMMENT ${YELLOW}"Build ${LTDOS_NAME}..."${RESET}
-    # COMMAND cp -r ${CMAKE_SOURCE_DIR}/ltdos ${CMAKE_BINARY_DIR}
-    COMMAND ${CMAKE_COMMAND} -E echo "Build ${LTDOS_NAME} done!"
+add_custom_target(${SINXOS_NAME} ALL
+    COMMENT ${YELLOW}"Build ${SINXOS_NAME}..."${RESET}
+    # COMMAND cp -r ${CMAKE_SOURCE_DIR}/sinxos ${CMAKE_BINARY_DIR}
+    COMMAND ${CMAKE_COMMAND} -E echo "Build ${SINXOS_NAME} done!"
     # WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
 )
 
@@ -115,32 +115,32 @@ add_subdirectory(${CMAKE_SOURCE_DIR}/libs)
 #   生成可调试初始化可执行程序
 ################################################################
 
-set(LTDOS_INIT_EXECUTABLE ${LTDOS_NAME}-init)
+set(SINXOS_INIT_EXECUTABLE ${SINXOS_NAME}-init)
 
-add_executable(${LTDOS_INIT_EXECUTABLE}
-    ${CMAKE_SOURCE_DIR}/ltdos-init.c
+add_executable(${SINXOS_INIT_EXECUTABLE}
+    ${CMAKE_SOURCE_DIR}/sinxos-init.c
 )
 
-target_include_directories(${LTDOS_INIT_EXECUTABLE}
+target_include_directories(${SINXOS_INIT_EXECUTABLE}
     PRIVATE
         ${CMAKE_SOURCE_DIR}
         ${CMAKE_BINARY_DIR}
-        $<GENEX_EVAL:$<TARGET_PROPERTY:${LTDOS_NAME},LTD_INCLUDE_DIRECTORIES>>
+        $<GENEX_EVAL:$<TARGET_PROPERTY:${SINXOS_NAME},LTD_INCLUDE_DIRECTORIES>>
 )
 
-target_compile_options(${LTDOS_INIT_EXECUTABLE}
+target_compile_options(${SINXOS_INIT_EXECUTABLE}
     PRIVATE
-        $<GENEX_EVAL:$<TARGET_PROPERTY:${LTDOS_NAME},LTD_COMPILE_OPTIONS>>
+        $<GENEX_EVAL:$<TARGET_PROPERTY:${SINXOS_NAME},LTD_COMPILE_OPTIONS>>
         -O0
         -g3
 )
 
-target_compile_definitions(${LTDOS_INIT_EXECUTABLE}
+target_compile_definitions(${SINXOS_INIT_EXECUTABLE}
     PRIVATE
-        $<GENEX_EVAL:$<TARGET_PROPERTY:${LTDOS_NAME},LTD_DEFINITIONS>>
+        $<GENEX_EVAL:$<TARGET_PROPERTY:${SINXOS_NAME},LTD_DEFINITIONS>>
 )
 
-target_link_libraries(${LTDOS_INIT_EXECUTABLE}
+target_link_libraries(${SINXOS_INIT_EXECUTABLE}
     PRIVATE
         -Wl,--start-group
         kernel
@@ -151,7 +151,7 @@ target_link_libraries(${LTDOS_INIT_EXECUTABLE}
         -Wl,--end-group
 )
 
-target_link_options(${LTDOS_INIT_EXECUTABLE}
+target_link_options(${SINXOS_INIT_EXECUTABLE}
     PRIVATE
     $<$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>:-Wl,--entry=nx_start>
     $<$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>:-Wl,--undefined=nx_start>
@@ -162,9 +162,9 @@ target_link_options(${LTDOS_INIT_EXECUTABLE}
     $<$<NOT:$<BOOL:${LTD_TRUE_KERNEL_DEBUG}>>:-Wl,--unresolved-symbols=ignore-all>
 )
 
-add_custom_command(TARGET ${LTDOS_INIT_EXECUTABLE} POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${LTDOS_INIT_EXECUTABLE}> ${CMAKE_BINARY_DIR}/ltdos-init
-    COMMENT "Create compatibility binary ltdos-init"
+add_custom_command(TARGET ${SINXOS_INIT_EXECUTABLE} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${SINXOS_INIT_EXECUTABLE}> ${CMAKE_BINARY_DIR}/sinxos-init
+    COMMENT "Create compatibility binary sinxos-init"
 )
 
-add_dependencies(${LTDOS_NAME} ${LTDOS_INIT_EXECUTABLE})
+add_dependencies(${SINXOS_NAME} ${SINXOS_INIT_EXECUTABLE})

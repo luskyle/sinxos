@@ -36,7 +36,7 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftcalc.h"
+#include "sinxos/ft2/freetype/internal/ftcalc.h"
 
 #include "psft.h"
 

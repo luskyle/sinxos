@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #ifdef CONFIG_ARCH_CHIP_AMEBAZ_D_CUT
 const unsigned char rtl_vendor_command[] =

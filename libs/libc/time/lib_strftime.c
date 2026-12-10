@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/types.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/stdbool.h"
-#include "ltdos/stdio.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdio.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/clock.h"
+#include "sinxos/libs/clock.h"
 
 /****************************************************************************
  * Pre-processor Definitions

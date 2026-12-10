@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/stat.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/libgen.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/libgen.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/lib/lib.h"
 
 #include "../notify/notify.h"
 #include "../inode/inode.h"

@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/unistd.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/unistd.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/fs/fs.h"
 
 #include "kernel/task/task.h"
 #include "kernel/group/group.h"

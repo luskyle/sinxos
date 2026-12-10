@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/allsyms.h"
-#include "ltdos/libs/symtab.h"
+#include "sinxos/libs/allsyms.h"
+#include "sinxos/libs/symtab.h"
 
 /****************************************************************************
  * Public Data

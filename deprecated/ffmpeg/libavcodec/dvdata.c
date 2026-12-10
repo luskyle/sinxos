@@ -24,7 +24,7 @@
  * Constants for DV codec.
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "dvdata.h"
 

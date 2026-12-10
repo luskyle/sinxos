@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/nx/nxglib.h"
-#include "ltdos/libs/nx/nx.h"
+#include "sinxos/libs/nx/nxglib.h"
+#include "sinxos/libs/nx/nx.h"
 
 /****************************************************************************
  * Public Functions

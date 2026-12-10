@@ -20,9 +20,9 @@
 
 /* this is not a core library module, so it doesn't define JPEG_INTERNALS */
 #define JPEG_INTERNALS
-#include "ltdos/jpeg/jinclude.h"
-#include "ltdos/jpeg/jpeglib.h"
-#include "ltdos/jpeg/jerror.h"
+#include "sinxos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/jerror.h"
 
 void jpeg_mem_dest_tj(j_compress_ptr cinfo, unsigned char **outbuffer,
                       size_t *outsize, boolean alloc);

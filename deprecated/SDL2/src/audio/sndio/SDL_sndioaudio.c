@@ -26,15 +26,15 @@
 /* OpenBSD sndio target */
 
 #ifdef HAVE_STDIO_H
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #endif
 
 #ifdef HAVE_SIGNAL_H
-#include "ltdos/signal.h"
+#include "sinxos/signal.h"
 #endif
 
-#include "ltdos/poll.h"
-#include "ltdos/unistd.h"
+#include "sinxos/poll.h"
+#include "sinxos/unistd.h"
 
 #include "SDL_audio.h"
 #include "../SDL_audio_c.h"

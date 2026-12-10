@@ -26,12 +26,12 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "ltdos/jpeg/turbojpeg.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/unistd.h"
+#include "sinxos/jpeg/turbojpeg.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/unistd.h"
 
 
 #define NUMTESTS  6

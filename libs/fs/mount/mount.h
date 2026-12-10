@@ -27,7 +27,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #ifndef CONFIG_DISABLE_MOUNTPOINT
 

@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/termios.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/termios.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
 /****************************************************************************
  * Pre-processor Definitions
@@ -106,7 +106,7 @@ static const struct speed_s g_baud_table[] =
  *   There is no effect on the baud set in the hardware until a subsequent
  *   successful call to tcsetattr() on the same termios structure.
  *
- *   NOTE 1: ltdos does not control input/output baud independently.  Both
+ *   NOTE 1: sinxos does not control input/output baud independently.  Both
  *   must be the same.  The POSIX standard interfaces, cfisetispeed() and
  *   cfisetospeed() are defined to be cfsetspeed() in termios.h.
  *
@@ -118,7 +118,7 @@ static const struct speed_s g_baud_table[] =
  *   the input baud rate given to the hardware will be the same as the output
  *   baud rate stored in the termios structure."
  *
- *   NOTE 2. In ltdos, the speed_t is defined to be unsigned int and the baud
+ *   NOTE 2. In sinxos, the speed_t is defined to be unsigned int and the baud
  *   encodings of termios.h are baud value mask. And their corresponding
  *   values are in array g_baud_table. However, if you do so, your code will
  *   *NOT* be portable to other environments where speed_t is smaller and
@@ -185,10 +185,10 @@ int cfsetspeed(FAR struct termios *termiosp, speed_t speed)
  *   This function will return exactly the value in the termios data
  *   structure, without interpretation.
  *
- *   NOTE 1: ltdos does not control input/output baud independently.  Both
+ *   NOTE 1: sinxos does not control input/output baud independently.  Both
  *   must be the same.  The POSIX standard interfaces, cfisetispeed() and
  *   cfisetospeed() are defined to be cfgetspeed() in termios.h.
- *   NOTE 2.  In ltdos, the speed_t is defined to be uint32_t and the baud
+ *   NOTE 2.  In sinxos, the speed_t is defined to be uint32_t and the baud
  *   encodings of termios.h are the actual baud values themselves. Therefore,
  *   any baud value may be returned here... not just those enumerated in
  *   termios.h

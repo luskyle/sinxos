@@ -175,15 +175,15 @@
 #include "hb-aat.h"
 #define HB_AAT_H_IN
 
-#include "ltdos/limits.h"
-#include "ltdos/math/math.h"
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/stddef.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/stdio.h"
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/limits.h"
+#include "sinxos/math/math.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stddef.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdio.h"
+#include "sinxos/arch/stdarg.h"
 
 #if (defined(_MSC_VER) && _MSC_VER >= 1500) || defined(__MINGW32__)
 #ifdef __MINGW32_VERSION
@@ -394,7 +394,7 @@ extern "C" void  hb_free_impl(void *ptr);
 #endif
 
 #ifndef HB_NO_ERRNO
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 #else
 static int HB_UNUSED _hb_errno = 0;
 #  undef errno

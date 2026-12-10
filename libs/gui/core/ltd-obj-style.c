@@ -23,14 +23,14 @@
 ********************************************************************************/
 
 
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/ltd-display.h"
-#include "ltdos/gui/core/ltd-display-private.h"
-#include "ltdos/gui/core/misc/ltd-color.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/gui/core/misc/ltd-style.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/ltd-display.h"
+#include "sinxos/gui/core/ltd-display-private.h"
+#include "sinxos/gui/core/misc/ltd-color.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/core/misc/ltd-style.h"
 
 /*********************
  *      DEFINES

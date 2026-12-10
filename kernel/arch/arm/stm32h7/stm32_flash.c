@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #if defined(CONFIG_STM32H7_STM32H7X3XX)
 #  include "stm32h743xx_flash.c"

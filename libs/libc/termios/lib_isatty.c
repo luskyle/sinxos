@@ -29,8 +29,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/unistd.h"
-#include "ltdos/termios.h"
+#include "sinxos/unistd.h"
+#include "sinxos/termios.h"
 
 /****************************************************************************
  * Public Functions
@@ -43,11 +43,11 @@
  *   Return a non-zero (true) value if the file descriptor, fd, corresponds
  *   to a TTYY.
  *
- *   NOTE: ltdos, of course, does not have true TTYs in the sense that this
+ *   NOTE: sinxos, of course, does not have true TTYs in the sense that this
  *   function is intended.  In this implementation, the function simply
  *   returns true if the file descriptor is associated with a driver that
  *   responds wo tcgetattr() without an error -- that it, the driver supports
- *   the ltdos TCGETS ioctl command.
+ *   the sinxos TCGETS ioctl command.
  *
  ****************************************************************************/
 

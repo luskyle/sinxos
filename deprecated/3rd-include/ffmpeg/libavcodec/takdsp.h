@@ -19,7 +19,7 @@
 #ifndef AVCODEC_TAKDSP_H
 #define AVCODEC_TAKDSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct TAKDSPContext {
     void (*decorrelate_ls)(const int32_t *p1, int32_t *p2, int length);

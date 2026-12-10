@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/atomic.h"
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/atomic.h"
+#include "sinxos/libs/lib/lib.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 /****************************************************************************
  * Pre-processor definitions

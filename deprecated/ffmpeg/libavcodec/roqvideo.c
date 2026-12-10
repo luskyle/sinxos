@@ -24,8 +24,8 @@
  * id RoQ Video common functions based on work by Dr. Tim Ferguson
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 #include "roqvideo.h"
 
 static inline void block_copy(unsigned char *out, unsigned char *in,

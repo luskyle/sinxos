@@ -22,17 +22,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/param.h"
-#include "ltdos-conf.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/param.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/spinlock.h"
 
 #include "xtensa.h"
 #include "esp_attr.h"

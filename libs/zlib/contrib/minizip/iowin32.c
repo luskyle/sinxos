@@ -11,7 +11,7 @@
 
 */
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 #include "zlib.h"
 #include "ioapi.h"

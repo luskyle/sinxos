@@ -27,15 +27,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/sched.h"
-#include "ltdos/sched-private.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/sched.h"
+#include "sinxos/sched-private.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/sched.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/sched.h"
 
 /****************************************************************************
  * Public Type Definitions

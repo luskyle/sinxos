@@ -26,7 +26,7 @@
 #ifndef AVCODEC_VP89_RAC_H
 #define AVCODEC_VP89_RAC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes.h"
 

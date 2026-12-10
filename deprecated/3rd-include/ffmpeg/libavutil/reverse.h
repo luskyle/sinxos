@@ -21,7 +21,7 @@
 #ifndef AVUTIL_REVERSE_H
 #define AVUTIL_REVERSE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 extern const uint8_t ff_reverse[256];
 

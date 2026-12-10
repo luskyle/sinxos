@@ -117,7 +117,7 @@ uLong ZEXPORT zlibCompileFlags()
 }
 
 #ifdef ZLIB_DEBUG
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 #  ifndef verbose
 #    define verbose 0
 #  endif

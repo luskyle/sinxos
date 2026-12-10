@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdio.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdio.h"
 
-#include "ltdos/net/ethernet.h"
-#include "ltdos/netinet/ether.h"
+#include "sinxos/net/ethernet.h"
+#include "sinxos/netinet/ether.h"
 
 /****************************************************************************
  * Public Functions

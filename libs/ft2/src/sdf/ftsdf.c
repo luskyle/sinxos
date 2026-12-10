@@ -18,11 +18,11 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/ftoutln.h"
-#include "ltdos/ft2/freetype/fttrigon.h"
-#include "ltdos/ft2/freetype/ftbitmap.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/ftoutln.h"
+#include "sinxos/ft2/freetype/fttrigon.h"
+#include "sinxos/ft2/freetype/ftbitmap.h"
 #include "ftsdf.h"
 
 #include "ftsdferrs.h"

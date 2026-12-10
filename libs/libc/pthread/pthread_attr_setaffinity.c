@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/pthread.h"
-#include "ltdos/debug.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/pthread.h"
+#include "sinxos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
 /****************************************************************************
  * Public Functions

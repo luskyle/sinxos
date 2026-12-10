@@ -25,7 +25,7 @@
  * Opus CELT decoder
  */
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "libavutil/mem.h"
 #include "celt.h"

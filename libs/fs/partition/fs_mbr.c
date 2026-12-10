@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/debug.h"
-#include "ltdos/endian.h"
-#include "ltdos/string.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/debug.h"
+#include "sinxos/endian.h"
+#include "sinxos/string.h"
+#include "sinxos/inttypes.h"
 
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "partition.h"
 #include "../fs_heap.h"

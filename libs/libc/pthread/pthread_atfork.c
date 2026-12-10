@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/tls.h"
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos/libs/tls.h"
+#include "sinxos/libs/lib/lib.h"
 
-#include "ltdos/pthread.h"
-#include "ltdos/errno.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/pthread.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdlib.h"
 
 /****************************************************************************
  * Public Functions

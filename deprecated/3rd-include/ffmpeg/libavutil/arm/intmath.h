@@ -21,7 +21,7 @@
 #ifndef AVUTIL_ARM_INTMATH_H
 #define AVUTIL_ARM_INTMATH_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 #include "libavutil/attributes.h"

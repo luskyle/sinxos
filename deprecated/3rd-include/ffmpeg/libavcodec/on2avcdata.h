@@ -23,7 +23,7 @@
 #ifndef AVCODEC_ON2AVCDATA_H
 #define AVCODEC_ON2AVCDATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define ON2AVC_MAX_BANDS 112
 #define ON2AVC_ESC_CB     15

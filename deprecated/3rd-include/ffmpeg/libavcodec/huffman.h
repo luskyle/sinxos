@@ -26,7 +26,7 @@
 #ifndef AVCODEC_HUFFMAN_H
 #define AVCODEC_HUFFMAN_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "vlc.h"
 

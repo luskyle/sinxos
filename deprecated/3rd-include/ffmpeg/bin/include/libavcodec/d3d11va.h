@@ -35,7 +35,7 @@
 #define _WIN32_WINNT 0x0602
 #endif
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include <d3d11.h>
 
 /**

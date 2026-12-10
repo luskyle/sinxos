@@ -18,14 +18,14 @@
  *
  ****************************************************************************/
 
-#ifndef __INCLUDE_SCHED_SCHED_LTDOS_QUEUE_H
-#define __INCLUDE_SCHED_SCHED_LTDOS_QUEUE_H
+#ifndef __INCLUDE_SCHED_SCHED_SINXOS_QUEUE_H
+#define __INCLUDE_SCHED_SCHED_SINXOS_QUEUE_H
 
 /****************************************************************************
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/queue.h"
+#include "sinxos/libs/queue.h"
 
 /****************************************************************************
  * Pre-processor Definitions
@@ -73,4 +73,4 @@
     } \
   while (0)
 
-#endif /* __INCLUDE_LTDOS_QUEUE_H_ */
+#endif /* __INCLUDE_SINXOS_QUEUE_H_ */

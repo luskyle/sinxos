@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/time.h"
-#include "ltdos/string.h"
-#include "ltdos/time.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/string.h"
+#include "sinxos/time.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
 #include "netdb/lib_dns.h"
 #include "netdb/lib_netdb.h"

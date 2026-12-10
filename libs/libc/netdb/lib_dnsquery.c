@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * SPDX-License-Identifier: 2007, 2009, 2012, 2014-2018 Gregory Nutt.
  * SPDX-License-Identifier:  2002-2003, Adam Dunkels. All rights reserved.
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  * SPDX-FileContributor: Adam Dunkels <adam@dunkels.com>
  *
  * Redistribution and use in source and binary forms, with or without
@@ -38,21 +38,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/time.h"
-#include "ltdos/unistd.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/assert.h"
+#include "sinxos/string.h"
+#include "sinxos/time.h"
+#include "sinxos/unistd.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/arpa/inet.h"
+#include "sinxos/arpa/inet.h"
 
-#include "ltdos/libs/lib/lib.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/dns.h"
+#include "sinxos/libs/lib/lib.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/dns.h"
 
 #include "netdb/lib_dns.h"
 

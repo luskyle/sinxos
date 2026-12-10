@@ -23,10 +23,10 @@
 #ifndef AVCODEC_MEDIACODECDEC_COMMON_H
 #define AVCODEC_MEDIACODECDEC_COMMON_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include <stdatomic.h>
-#include "ltdos/stdbool.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/sys/types.h"
 
 #include "libavutil/frame.h"
 #include "libavutil/pixfmt.h"

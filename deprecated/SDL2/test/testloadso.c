@@ -13,9 +13,9 @@
 /* Test program to test dynamic loading with the loadso subsystem.
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #include "SDL.h"
 

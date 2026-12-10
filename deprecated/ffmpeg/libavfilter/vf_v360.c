@@ -33,7 +33,7 @@
  * 5) Remap input frame to output frame using precalculated data
  */
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/mem.h"

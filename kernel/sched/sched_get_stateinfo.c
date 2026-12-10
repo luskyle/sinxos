@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/string.h"
-#include "ltdos/stdio.h"
-#include "ltdos/semaphore.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/arch/irq.h"
+#include "sinxos-conf.h"
+#include "sinxos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/semaphore.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/arch/irq.h"
 #include "kernel/sched/sched.h"
 
 /****************************************************************************

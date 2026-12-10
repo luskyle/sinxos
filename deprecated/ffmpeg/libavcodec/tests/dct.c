@@ -27,13 +27,13 @@
 
 #include "config.h"
 #include "config_components.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/cpu.h"
 #include "libavutil/common.h"

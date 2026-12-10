@@ -26,7 +26,7 @@
  * Indeo5 decoders.
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/imgutils.h"

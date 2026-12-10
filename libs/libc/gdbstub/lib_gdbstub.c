@@ -24,20 +24,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/ctype.h"
-#include "ltdos/elf.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/stdio.h"
-#include "ltdos/syslog.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/ctype.h"
+#include "sinxos/elf.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/syslog.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/libs/ltdos.h"
-#include "ltdos/sched.h"
-#include "ltdos/libs/ascii.h"
-#include "ltdos/libs/gdbstub.h"
-#include "ltdos/libs/memoryregion.h"
+#include "sinxos/libs/sinxos.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/ascii.h"
+#include "sinxos/libs/gdbstub.h"
+#include "sinxos/libs/memoryregion.h"
 
 /****************************************************************************
  * Pre-processor Definitions

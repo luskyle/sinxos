@@ -22,7 +22,7 @@
 #define AVCODEC_MIPS_VP3DSP_MIPS_H
 
 #include "libavcodec/vp3dsp.h"
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 void ff_vp3_idct_add_msa(uint8_t *dest, ptrdiff_t line_size, int16_t *block);
 void ff_vp3_idct_put_msa(uint8_t *dest, ptrdiff_t line_size, int16_t *block);

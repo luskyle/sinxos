@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/spinlock.h"
-#include <ltdos/timers/watchdog.h>
+#include "sinxos/libs/spinlock.h"
+#include <sinxos/timers/watchdog.h>
 
 #include "arm_internal.h"
 #include "hardware/imxrt_wdog.h"

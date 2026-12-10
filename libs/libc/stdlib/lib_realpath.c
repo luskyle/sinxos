@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/stat.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/limits.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/unistd.h"
+#include "sinxos/errno.h"
+#include "sinxos/limits.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * Public Functions

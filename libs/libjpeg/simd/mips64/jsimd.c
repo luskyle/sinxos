@@ -24,7 +24,7 @@
 #include "../../jsimddct.h"
 #include "../jsimd.h"
 
-#include "ltdos/ctype.h"
+#include "sinxos/ctype.h"
 
 static THREAD_LOCAL unsigned int simd_support = ~0;
 

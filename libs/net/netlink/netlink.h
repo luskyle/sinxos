@@ -27,17 +27,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/poll.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/poll.h"
 
-#include "ltdos/netpacket/netlink.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/net/icmpv6.h"
-#include "ltdos/libs/net/netlink.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/wqueue.h"
+#include "sinxos/netpacket/netlink.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/net/icmpv6.h"
+#include "sinxos/libs/net/netlink.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/wqueue.h"
 
 #include "devif/devif.h"
 #include "socket/socket.h"

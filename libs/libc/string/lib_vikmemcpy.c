@@ -30,14 +30,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 #if !defined(CONFIG_LIBC_ARCH_MEMCPY) && defined(LIBC_BUILD_MEMCPY)
 

@@ -21,9 +21,9 @@
 #ifndef AVCODEC_MPEGPICTURE_H
 #define AVCODEC_MPEGPICTURE_H
 
-#include "ltdos/limits.h"
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/limits.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "avcodec.h"
 #include "threadprogress.h"

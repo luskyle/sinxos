@@ -44,8 +44,8 @@
 #define FTCMRU_H_
 
 
-#include "ltdos/ft2/freetype/freetype.h"
-#include "ltdos/ft2/freetype/internal/compiler-macros.h"
+#include "sinxos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/internal/compiler-macros.h"
 
 #ifdef FREETYPE_H
 #error "freetype.h of FreeType 1 has been loaded!"

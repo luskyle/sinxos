@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/err.h"
-#include "ltdos/errno.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
+#include "sinxos/err.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/libs/streams.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/streams.h"
 
 /****************************************************************************
  * Pre-processor Definitions

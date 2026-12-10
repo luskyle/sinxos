@@ -23,7 +23,7 @@
  * Cineform HD video encoder
  */
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "libavutil/mem.h"
 #include "libavutil/opt.h"

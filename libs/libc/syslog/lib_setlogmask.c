@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/syslog.h"
+#include "sinxos/stdint.h"
+#include "sinxos/syslog.h"
 
 #include "syslog/syslog.h"
 
@@ -63,7 +63,7 @@ uint8_t g_syslog_mask = CONFIG_SYSLOG_DEFAULT_MASK;
  *   use of setlogmask() will have undefined behavior.
  *
  *   REVISIT: Per POSIX the syslog mask should be a per-process value but in
- *   ltdos, the scope of the mask is dependent on the nature of the build:
+ *   sinxos, the scope of the mask is dependent on the nature of the build:
  *
  *   Flat Build:  There is one, global SYSLOG mask that controls all output.
  *   Protected Build:  There are two SYSLOG masks.  One within the kernel

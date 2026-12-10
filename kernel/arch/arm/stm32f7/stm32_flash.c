@@ -17,7 +17,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -37,7 +37,7 @@
  ****************************************************************************/
 
 /* Provides standard flash access functions, to be used by the  flash mtd
- * driver.  The interface is defined in the include/ltdos/progmem.h
+ * driver.  The interface is defined in the include/sinxos/progmem.h
  *
  * Requirements during write/erase operations on FLASH:
  *  - HSI must be ON.
@@ -48,13 +48,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/mutex.h"
 
-#include "ltdos/stdbool.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
 #include "barriers.h"
 

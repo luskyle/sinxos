@@ -2,8 +2,8 @@
  * Keyboard test suite
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/limits.h"
+#include "sinxos/stdio.h"
+#include "sinxos/limits.h"
 
 #include "SDL_config.h"
 #include "SDL.h"

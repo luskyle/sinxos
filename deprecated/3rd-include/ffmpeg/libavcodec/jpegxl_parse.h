@@ -22,7 +22,7 @@
 #ifndef AVCODEC_JPEGXL_PARSE_H
 #define AVCODEC_JPEGXL_PARSE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/rational.h"
 

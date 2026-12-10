@@ -21,7 +21,7 @@
 #ifndef AVCODEC_CODEC_PAR_H
 #define AVCODEC_CODEC_PAR_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/avutil.h"
 #include "libavutil/channel_layout.h"

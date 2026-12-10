@@ -37,10 +37,10 @@
  * see contrib/examples/pngtopng.c
  */
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/stdio.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/stdio.h"
 #include <png.h>
 #include <zlib.h>
 

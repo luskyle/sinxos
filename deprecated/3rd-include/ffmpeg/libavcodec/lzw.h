@@ -30,7 +30,7 @@
 #ifndef AVCODEC_LZW_H
 #define AVCODEC_LZW_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 struct PutBitContext;
 

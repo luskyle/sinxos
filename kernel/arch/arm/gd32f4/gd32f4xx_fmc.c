@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/mutex.h"
 
-#include "ltdos/stdbool.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
 #include "gd32f4xx_fmc.h"
 #include "gd32f4xx.h"

@@ -22,7 +22,7 @@
 
 #ifdef SDL_VIDEO_DRIVER_X11
 
-#include "ltdos/limits.h" /* For INT_MAX */
+#include "sinxos/limits.h" /* For INT_MAX */
 
 #include "SDL_events.h"
 #include "SDL_x11video.h"

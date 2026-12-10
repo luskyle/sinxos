@@ -39,8 +39,8 @@
    */
 
 
-#include "ltdos/ft2/freetype/internal/fthash.h"
-#include "ltdos/ft2/freetype/internal/ftmemory.h"
+#include "sinxos/ft2/freetype/internal/fthash.h"
+#include "sinxos/ft2/freetype/internal/ftmemory.h"
 
 
 #define INITIAL_HT_SIZE  241

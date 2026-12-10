@@ -9,10 +9,10 @@
   including commercial applications, and to alter it and redistribute it
   freely.
 */
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/math/math.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>

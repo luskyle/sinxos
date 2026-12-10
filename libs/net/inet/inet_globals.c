@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arpa/inet.h"
+#include "sinxos/arpa/inet.h"
 
-#include "ltdos/libs/net/ip.h"
+#include "sinxos/libs/net/ip.h"
 
 #ifdef CONFIG_NET_ETHERNET
-#include "ltdos/net/ethernet.h"
+#include "sinxos/net/ethernet.h"
 #endif
 
 #include "inet/inet.h"

@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/uuid.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/uuid.h"
 
 /****************************************************************************
  * Public Functions

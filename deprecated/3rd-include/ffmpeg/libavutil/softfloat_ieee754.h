@@ -21,7 +21,7 @@
 #ifndef AVUTIL_SOFTFLOAT_IEEE754_H
 #define AVUTIL_SOFTFLOAT_IEEE754_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define EXP_BIAS 127
 #define MANT_BITS 23

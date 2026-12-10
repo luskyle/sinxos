@@ -18,8 +18,8 @@
 
 #include "config.h"
 
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/stdint.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/stdint.h"
 
 #include "libavfilter/af_afirdsp.h"
 #include "libavutil/internal.h"

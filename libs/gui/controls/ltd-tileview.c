@@ -22,7 +22,7 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-tileview.h"
+#include "sinxos/gui/controls/ltd-tileview.h"
 
 #ifdef CONFIG_USE_TILEVIEW
 

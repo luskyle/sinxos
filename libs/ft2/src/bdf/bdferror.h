@@ -29,7 +29,7 @@
 #ifndef BDFERROR_H_
 #define BDFERROR_H_
 
-#include "ltdos/ft2/freetype/ftmoderr.h"
+#include "sinxos/ft2/freetype/ftmoderr.h"
 
 #undef FTERRORS_H_
 
@@ -37,7 +37,7 @@
 #define FT_ERR_PREFIX  BDF_Err_
 #define FT_ERR_BASE    FT_Mod_Err_BDF
 
-#include "ltdos/ft2/freetype/fterrors.h"
+#include "sinxos/ft2/freetype/fterrors.h"
 
 #endif /* BDFERROR_H_ */
 

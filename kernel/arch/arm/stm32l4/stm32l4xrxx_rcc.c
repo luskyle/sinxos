@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #include <arch/stm32l4/chip.h>
 
 #include "stm32l4_pwr.h"

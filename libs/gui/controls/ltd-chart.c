@@ -22,9 +22,9 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-chart.h"
-#include "ltdos/math/math.h"
-#include "ltdos/ltd-ll.h"
+#include "sinxos/gui/controls/ltd-chart.h"
+#include "sinxos/math/math.h"
+#include "sinxos/ltd-ll.h"
 
 #ifdef CONFIG_USE_CHART
 

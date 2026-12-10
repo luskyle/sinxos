@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/trace.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/trace.h"
 
 #include "kernel/semaphore/semaphore.h"
 

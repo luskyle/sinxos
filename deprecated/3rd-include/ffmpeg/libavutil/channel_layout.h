@@ -22,8 +22,8 @@
 #ifndef AVUTIL_CHANNEL_LAYOUT_H
 #define AVUTIL_CHANNEL_LAYOUT_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
 
 #include "version.h"
 #include "attributes.h"

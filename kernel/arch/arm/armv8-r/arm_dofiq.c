@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include <ltdos/board.h>
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include <sinxos/board.h>
 #include <arch/board/board.h>
 
 /****************************************************************************

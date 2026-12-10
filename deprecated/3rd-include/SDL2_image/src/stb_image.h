@@ -366,7 +366,7 @@ RECENT REVISION HISTORY:
 //    very big.
 
 #ifndef STBI_NO_STDIO
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #endif // STBI_NO_STDIO
 
 #define STBI_VERSION 1
@@ -382,7 +382,7 @@ enum
 };
 
 #if 0 /* SDL_image change */
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 typedef unsigned char stbi_uc;
 typedef unsigned short stbi_us;
 #else
@@ -615,14 +615,14 @@ STBIDEF int   stbi_zlib_decode_noheader_buffer(char *obuffer, int olen, const ch
 
 
 #if 0 /* SDL_image change */
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/stddef.h" // ptrdiff_t on osx
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/limits.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/stddef.h" // ptrdiff_t on osx
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/limits.h"
 
 #if !defined(STBI_NO_LINEAR) || !defined(STBI_NO_HDR)
-#include "ltdos/math/math.h"  // ldexp, pow
+#include "sinxos/math/math.h"  // ldexp, pow
 #endif
 #else /* SDL_image change */
 #ifndef UINT_MAX
@@ -643,11 +643,11 @@ STBIDEF int   stbi_zlib_decode_noheader_buffer(char *obuffer, int olen, const ch
 #endif
 
 #ifndef STBI_NO_STDIO
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #endif
 
 #ifndef STBI_ASSERT
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 #define STBI_ASSERT(x) assert(x)
 #endif
 
@@ -693,7 +693,7 @@ typedef   signed short stbi__int16;
 typedef unsigned int   stbi__uint32;
 typedef   signed int   stbi__int32;
 #else
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 typedef uint16_t stbi__uint16;
 typedef int16_t  stbi__int16;
 typedef uint32_t stbi__uint32;

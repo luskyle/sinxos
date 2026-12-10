@@ -25,7 +25,7 @@
  * by Robin Kay (komadori at gekkou.co.uk)
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/intreadwrite.h"
 #include "libavutil/opt.h"

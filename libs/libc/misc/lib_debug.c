@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/debug.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 #ifndef CONFIG_CPP_HAVE_VARARGS
 

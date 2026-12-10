@@ -23,7 +23,7 @@
  * An arbitrary audio FIR filter
  */
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/cpu.h"

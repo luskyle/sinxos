@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"		/* ltdos configuration settings */
+#include "sinxos-conf.h"		/* sinxos configuration settings */
 
 #include "arm.h"			/* ARM-specific settings */
 #include "chip.h"			/* Chip-specific settings */
@@ -33,7 +33,7 @@
  * Pre-processor Definitions
  ****************************************************************************/
 
-/* This file holds the ltdos start logic that runs when the STR711
+/* This file holds the sinxos start logic that runs when the STR711
  * is reset.  This logic must be located at address 0x4000:0000 in
  * flash.  It will also be mapped to address zero when the STR711 is
  * reset.
@@ -54,7 +54,7 @@
 #ifdef CONFIG_DEBUG_FEATURES
 	.globl	arm_lowputc				/* Low-level debug output */
 #endif
-	.globl	nx_start				/* ltdos entry point */
+	.globl	nx_start				/* sinxos entry point */
 
 /****************************************************************************
  * Macros
@@ -242,19 +242,19 @@
  * Name: eicinit
  *
  * Description:
- *   The EIC is initialized for use with ltdos.  This initialization does not
+ *   The EIC is initialized for use with sinxos.  This initialization does not
  *   take advantage of the high performance capabilities of the EIC.  Instead,
- *   The EIC is only used to provide ltdos IRQ numbers.  Here is what is
+ *   The EIC is only used to provide sinxos IRQ numbers.  Here is what is
  *   done:
  *
  *     IRQs and FIQs are disabled
  *     IVR set to zero
  *     All channels are disabled
  *     Channels set to priority 0
- *     All SIR[n] registers contain the ltdos IRQ number in the MS 16-bits
+ *     All SIR[n] registers contain the sinxos IRQ number in the MS 16-bits
  *
  *   At the time of IRQ processing, the IVR will contain the decoded IRQ
- *   number needed by ltdos.
+ *   number needed by sinxos.
  *
  ****************************************************************************/
 
@@ -451,7 +451,7 @@ _vector_table:
  * Description:
  *   Reset entry point.  This is the first function to execute when
  *   the processor is reset.  It initializes hardware and then gives
- *   control to ltdos.
+ *   control to sinxos.
  *
  ****************************************************************************/
 

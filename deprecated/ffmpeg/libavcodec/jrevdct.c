@@ -62,8 +62,8 @@
  * Independent JPEG Group's LLM idct.
  */
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/intreadwrite.h"
 

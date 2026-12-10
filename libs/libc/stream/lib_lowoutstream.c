@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #ifdef CONFIG_ARCH_LOWPUTC
 
-#include "ltdos/stdio.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos/stdio.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/arch/arch.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * Private Functions Prototypes

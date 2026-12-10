@@ -24,26 +24,26 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/pci/pci.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/x86_64/irq.h"
-#include <ltdos/arch/x86_64/io.h>
-#include <ltdos/libs/board.h>
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/pci/pci.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/x86_64/irq.h"
+#include <sinxos/arch/x86_64/io.h>
+#include <sinxos/libs/board.h>
 
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/libs/spinlock.h"
 
-#include "ltdos/arch/x86_64/x86_64_internal.h"
-#include "ltdos/arch/x86_64/intel64/intel64_cpu.h"
-#include "ltdos/arch/x86_64/intel64/intel64.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
+#include "sinxos/arch/x86_64/intel64/intel64_cpu.h"
+#include "sinxos/arch/x86_64/intel64/intel64.h"
 
 /****************************************************************************
  * Pre-processor Definitions

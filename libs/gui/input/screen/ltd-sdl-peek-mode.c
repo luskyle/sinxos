@@ -4,7 +4,7 @@
 * 
 * Copyright (C) 2024-2029 luzhanhui, BOE. All right reserved.
 *
-* leetide-ext-gui is free software: you can redistribute it and/or modify 
+* sinxos-ext-gui is free software: you can redistribute it and/or modify
 * it under the terms of the GNU Lesser General Public License as published by 
 * the Free Software Foundation, either version 3 of the License, or 
 * (at your option) any later version.
@@ -15,18 +15,18 @@
 * more details.
 *
 * You should have received a copy of the GNU Lesser General Public License along 
-* with leetide-ext-gui. If not, see <https://www.gnu.org/licenses/>.
+* with sinxos-ext-gui. If not, see <https://www.gnu.org/licenses/>.
 *
 *************************************************************************************/
 
-#include "ltdos/gui/input/screen/ltd-sdl-screen.h"
+#include "sinxos/gui/input/screen/ltd-sdl-screen.h"
 
 #ifdef CONFIG_USE_SDL
 
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
-#include "ltdos/gui/ltd-gui-global.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/gui/ltd-gui-global.h"
 
 #define SDL_MAIN_HANDLED /*To fix SDL's "undefined reference to WinMain" issue*/
 #include <SDL2/SDL.h>
@@ -268,7 +268,7 @@ static void sdl_event_handler(ltd_timer_t * t)
         }
         else if(event.type == GUI_EVENT_TYPE_ANY)
         {
-            printf("leetide event any type\n");
+            printf("sinxos event any type\n");
         }
 
         if(event.type == SDL_QUIT) {

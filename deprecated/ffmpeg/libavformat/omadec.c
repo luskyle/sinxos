@@ -40,7 +40,7 @@
  * Supported decoders: ATRAC3, ATRAC3+, MP3, LPCM
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/mem.h"

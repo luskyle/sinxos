@@ -32,7 +32,7 @@
 #include "avio_internal.h"
 #include "internal.h"
 #include "mux.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define AUD_CHUNK_SIGNATURE 0x0000DEAF
 

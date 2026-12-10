@@ -11,7 +11,7 @@
 #include <windows.h>
 #include <shlwapi.h>
 #elif defined(__LINUX__)
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #else
 #error "Unsupported platform."
 #endif

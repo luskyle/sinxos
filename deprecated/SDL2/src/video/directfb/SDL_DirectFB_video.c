@@ -35,9 +35,9 @@
 /* DirectFB video driver implementation.
 */
 
-#include "ltdos/fcntl.h"
-#include "ltdos/unistd.h"
-#include "ltdos/sys/mman.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/unistd.h"
+#include "sinxos/sys/mman.h"
 
 #include <directfb.h>
 #include <directfb_version.h>

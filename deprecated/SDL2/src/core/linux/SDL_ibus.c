@@ -33,9 +33,9 @@
     #include "../../video/x11/SDL_x11video.h"
 #endif
 
-#include "ltdos/sys/inotify.h"
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/sys/inotify.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
 
 static const char IBUS_PATH[] = "/org/freedesktop/IBus";
 

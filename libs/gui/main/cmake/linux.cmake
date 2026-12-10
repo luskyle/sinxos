@@ -2,11 +2,11 @@
 message(${GREEN} ${CMAKE_CURRENT_SOURCE_DIR} ${RESET})
 
 target_include_directories(${EXE_NAME} SYSTEM PUBLIC
-                            ${LINUX_INSTALL_LOCAL}/leetide/include
-                            ${LINUX_INSTALL_LOCAL}/leetide/include/rlottie
-                            ${LINUX_INSTALL_LOCAL}/leetide/include/opencl
-                            ${LINUX_INSTALL_LOCAL}/leetide/include/gui
-                            ${LINUX_INSTALL_LOCAL}/leetide/include/freetype2
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include/rlottie
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include/opencl
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include/gui
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include/freetype2
 )
 
 add_compile_definitions(
@@ -14,12 +14,12 @@ add_compile_definitions(
 )
 
 
-find_library(LEETIDE_GUI NAMES libleetide_ext_gui_linux.so PATHS ${LINUX_INSTALL_LOCAL}/leetide/lib)
-message(${LEETIDE_GUI})
+find_library(SINXOS_GUI NAMES libsinxos_ext_gui_linux.so PATHS ${LINUX_INSTALL_LOCAL}/sinxos/lib)
+message(${SINXOS_GUI})
 
 
 target_link_libraries(${EXE_NAME} 
-                    ${LEETIDE_GUI}
+                    ${SINXOS_GUI}
 )
 
 set(DESTINATION_DIR Debug)

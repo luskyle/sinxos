@@ -25,14 +25,14 @@ THE SOFTWARE.
 */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/ftbdf.h"
-#include "ltdos/ft2/freetype/ttnameid.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/ftbdf.h"
+#include "sinxos/ft2/freetype/ttnameid.h"
 
-#include "ltdos/ft2/freetype/internal/services/svbdf.h"
-#include "ltdos/ft2/freetype/internal/services/svfntfmt.h"
+#include "sinxos/ft2/freetype/internal/services/svbdf.h"
+#include "sinxos/ft2/freetype/internal/services/svfntfmt.h"
 
 #include "bdf.h"
 #include "bdfdrivr.h"

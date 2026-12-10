@@ -22,7 +22,7 @@
 #ifndef AVCODEC_AACPS_H
 #define AVCODEC_AACPS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/mem_internal.h"
 

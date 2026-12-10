@@ -21,7 +21,7 @@
 #ifndef AVFILTER_BBOX_H
 #define AVFILTER_BBOX_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct FFBoundingBox {
     int x1, x2, y1, y2;

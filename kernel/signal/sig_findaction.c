@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/spinlock.h"
 
 #include "kernel/signal/signal.h"
 

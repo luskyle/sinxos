@@ -33,13 +33,13 @@
 #include "libavutil/hwcontext_videotoolbox.h"
 #include "codec_internal.h"
 #include "internal.h"
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 #include "atsc_a53.h"
 #include "encode.h"
 #include "h264.h"
 #include "h264_sei.h"
 #include "hwconfig.h"
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 
 #if !HAVE_KCMVIDEOCODECTYPE_HEVC
 enum { kCMVideoCodecType_HEVC = 'hvc1' };

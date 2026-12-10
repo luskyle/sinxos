@@ -9,9 +9,9 @@
   including commercial applications, and to alter it and redistribute it
   freely.
 */
-#include "ltdos/stdlib.h"
-#include "ltdos/math/math.h"
-#include "ltdos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdio.h"
 #include "SDL.h"
 #include "SDL_shape.h"
 

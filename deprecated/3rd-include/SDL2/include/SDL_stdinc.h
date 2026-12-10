@@ -31,10 +31,10 @@
 #include "SDL_config.h"
 
 #ifdef HAVE_SYS_TYPES_H
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 #endif
 #ifdef HAVE_STDIO_H
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #endif
 #if defined(STDC_HEADERS)
 # include <stdlib.h>
@@ -42,12 +42,12 @@
 # include <stdarg.h>
 #else
 # if defined(HAVE_STDLIB_H)
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 # elif defined(HAVE_MALLOC_H)
 #  include <malloc.h>
 # endif
 # if defined(HAVE_STDDEF_H)
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 # endif
 # if defined(HAVE_STDARG_H)
 #  include <stdarg.h>
@@ -101,7 +101,7 @@
 # elif defined(__BORLANDC__)
 #  include <malloc.h>
 # elif defined(__DMC__)
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 # elif defined(__AIX__)
 #pragma alloca
 # elif defined(__MRC__)
@@ -735,9 +735,9 @@ size_t wcslcat(wchar_t *dst, const wchar_t *src, size_t size);
 
 /* Starting LLVM 16, the analyser errors out if these functions do not have
    their prototype defined (clang-diagnostic-implicit-function-declaration) */
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/stdio.h"
 
 #define SDL_malloc malloc
 #define SDL_calloc calloc

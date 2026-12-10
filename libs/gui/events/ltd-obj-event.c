@@ -22,8 +22,8 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/ltd-obj.h"
-#include "ltdos/gui/events/ltd-sdl-event.h"
+#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/events/ltd-sdl-event.h"
 
 
 #define MY_CLASS &ltd_obj_class

@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/dlfcn.h"
-#include "ltdos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/dlfcn.h"
+#include "sinxos/string.h"
 
 /****************************************************************************
  * Public Functions

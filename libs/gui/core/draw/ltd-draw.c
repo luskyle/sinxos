@@ -22,12 +22,12 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/draw/ltd-draw.h"
-#include "ltdos/gui/core/draw/sw/ltd-draw-sw.h"
-#include "ltdos/gui/core/ltd-display-private.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
-#include "ltdos/string.h"
+#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/core/draw/sw/ltd-draw-sw.h"
+#include "sinxos/gui/core/ltd-display-private.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/string.h"
 
 
 #define _draw_info LTD_GLOBAL_DEFAULT()->draw_info

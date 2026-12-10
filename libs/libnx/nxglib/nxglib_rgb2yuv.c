@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/debug.h"
-#include "ltdos/fixedmath.h"
+#include "sinxos/stdint.h"
+#include "sinxos/debug.h"
+#include "sinxos/fixedmath.h"
 
-#include "ltdos/libs/nx/nxglib.h"
+#include "sinxos/libs/nx/nxglib.h"
 
 /****************************************************************************
  * Pre-Processor Definitions

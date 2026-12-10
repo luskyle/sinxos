@@ -21,7 +21,7 @@
  * Perlin noise generator
  */
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "perlin.h"
 #include "libavutil/lfg.h"

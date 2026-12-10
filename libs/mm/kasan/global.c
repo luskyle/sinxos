@@ -22,11 +22,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/mm/kasan.h"
+#include "sinxos-conf.h"
+#include "sinxos/mm/kasan.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdint.h"
 
 /****************************************************************************
  * Pre-processor Definitions

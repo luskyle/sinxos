@@ -22,7 +22,7 @@
 
 #if SDL_VIDEO_RENDER_SW
 
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 
 #include "SDL_surface.h"
 #include "SDL_triangle.h"

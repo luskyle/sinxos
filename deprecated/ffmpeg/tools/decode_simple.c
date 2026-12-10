@@ -18,8 +18,8 @@
 
 /* shared code for simple demux/decode tools */
 
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #include "decode_simple.h"
 

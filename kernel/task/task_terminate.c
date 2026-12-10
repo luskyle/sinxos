@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/sched_note.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/sched_note.h"
 #include "kernel/sched/sched.h"
 #include "kernel/signal/signal.h"
 #include "kernel/task/task.h"

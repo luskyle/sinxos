@@ -18,8 +18,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/stddef.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/stddef.h"
+#include "sinxos/inttypes.h"
 #include "libavutil/log.h"
 #include "libavcodec/av1_levels.h"
 

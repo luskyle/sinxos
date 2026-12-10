@@ -1,8 +1,8 @@
 #include "benchmark/benchmark.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/math/math.h"
-#include "ltdos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdint.h"
 
 #include <chrono>
 #include <cstdlib>

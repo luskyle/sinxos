@@ -39,7 +39,7 @@
 #ifndef PSSTACK_H_
 #define PSSTACK_H_
 
-#include "ltdos/ft2/freetype/internal/compiler-macros.h"
+#include "sinxos/ft2/freetype/internal/compiler-macros.h"
 
 FT_BEGIN_HEADER
 

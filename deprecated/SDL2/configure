@@ -606,7 +606,7 @@ ac_hostname=`(hostname || uname -n) 2>/dev/null | sed 1q`
 #
 # Initializations.
 #
-ac_default_prefix=/usr/local/leetide
+ac_default_prefix=/usr/local/sinxos
 ac_clean_files=
 ac_config_libobj_dir=.
 LIBOBJS=
@@ -626,7 +626,7 @@ PACKAGE_URL=''
 ac_unique_file="src/SDL.c"
 # Factoring default headers for most tests.
 ac_includes_default="\
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 #ifdef HAVE_STDIO_H
 # include <stdio.h>
 #endif
@@ -2088,7 +2088,7 @@ else $as_nop
 /* System header to define __stub macros and hopefully few prototypes,
    which can conflict with char $2 (); below.  */
 
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 #undef $2
 
 /* Override any GCC internal prototype to avoid an error.

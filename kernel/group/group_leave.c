@@ -24,22 +24,22 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sched.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/sched.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/spinlock.h"
 
 #ifdef CONFIG_BINFMT_LOADABLE
-#include "ltdos/libs/binfmt/binfmt.h"
+#include "sinxos/libs/binfmt/binfmt.h"
 #endif
 
 #include "kernel/environ/environ.h"

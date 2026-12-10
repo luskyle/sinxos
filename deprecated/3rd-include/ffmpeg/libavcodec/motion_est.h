@@ -21,7 +21,7 @@
 #ifndef AVCODEC_MOTION_EST_H
 #define AVCODEC_MOTION_EST_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "avcodec.h"
 #include "hpeldsp.h"

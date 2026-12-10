@@ -33,11 +33,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "spifi/inc/spifilib_dev.h"
 #include "spifi/inc/private/spifilib_chiphw.h"
-#include <ltdos/board.h>
+#include <sinxos/board.h>
 #include <arch/board/board.h>
 
 /****************************************************************************

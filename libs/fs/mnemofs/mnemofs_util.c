@@ -55,8 +55,8 @@
  ****************************************************************************/
 
 #include "mnemofs.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/stdio.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/stdio.h"
 
 /****************************************************************************
  * Pre-processor Definitions

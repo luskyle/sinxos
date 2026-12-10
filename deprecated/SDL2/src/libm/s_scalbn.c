@@ -18,7 +18,7 @@
 
 #include "math_libm.h"
 #include "math_private.h"
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 
 #ifdef __WATCOMC__ /* Watcom defines huge=__huge */
 #undef huge

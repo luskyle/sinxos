@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/obstack.h"
-#include "ltdos/assert.h"
-#include "ltdos/libs/streams.h"
+#include "sinxos/obstack.h"
+#include "sinxos/assert.h"
+#include "sinxos/libs/streams.h"
 
 /****************************************************************************
  * Private Types

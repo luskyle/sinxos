@@ -20,7 +20,7 @@
 #ifndef AVCODEC_HCA_DATA_H
 #define AVCODEC_HCA_DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 static const uint8_t max_bits_table[] = {
     0, 2, 3, 3, 4, 4, 4, 4, 5, 6, 7, 8, 9, 10, 11, 12,

@@ -35,7 +35,7 @@
  * @{
  */
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/avutil.h"

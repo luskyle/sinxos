@@ -33,7 +33,7 @@
 #define FT_CONFIG_MODULES_H  "ftmodule.h"
 #define FT_CONFIG_OPTIONS_H  "ftoption.h"
 
-#include "ltdos/ft2/freetype/config/ftheader.h"
+#include "sinxos/ft2/freetype/config/ftheader.h"
 
 #endif /* FT2BUILD_H_ */
 

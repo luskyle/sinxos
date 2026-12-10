@@ -29,7 +29,7 @@
  *
  ****************************************************************************/
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 #ifdef LIBC_BUILD_STRCHRNUL
 

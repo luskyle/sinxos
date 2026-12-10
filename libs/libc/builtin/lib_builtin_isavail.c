@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/limits.h"
-#include "ltdos/errno.h"
+#include "sinxos/string.h"
+#include "sinxos/limits.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/lib/builtin.h"
+#include "sinxos/libs/lib/builtin.h"
 
 /****************************************************************************
  * Public Functions
@@ -48,7 +48,7 @@
  *   filename - Name of the linked-in binary to be started.
  *
  * Returned Value:
- *   This is an internal function, used by by the ltdos binfmt logic and
+ *   This is an internal function, used by by the sinxos binfmt logic and
  *   by the application built-in logic.  It returns a non-negative index to
  *   the application entry in the table of built-in applications on success
  *   or a negated errno value in the event of a failure.

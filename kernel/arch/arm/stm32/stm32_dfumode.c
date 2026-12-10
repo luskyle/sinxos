@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/debug.h"
+#include "sinxos/unistd.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/signal.h"
+#include "sinxos/libs/signal.h"
 
 #include "stm32_dfumode.h"
 

@@ -21,7 +21,7 @@
 #ifndef AVUTIL_PPC_INTREADWRITE_H
 #define AVUTIL_PPC_INTREADWRITE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "config.h"
 
 #if HAVE_XFORM_ASM

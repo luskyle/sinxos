@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/dirent.h"
-#include "ltdos/errno.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/dirent.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdlib.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /* The scandir() function is not appropriate for use within the kernel in its
  * current form because it uses user space memory allocators and modifies

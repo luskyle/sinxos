@@ -22,15 +22,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/time.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/time.h"
 
 #include <arch/board/board.h>
 #include "arch/irq.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 
 #include "chip.h"
 #include "esp32s3_irq.h"

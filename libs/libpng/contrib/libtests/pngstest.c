@@ -14,13 +14,13 @@
 #define _ISOC90_SOURCE 1
 #define MALLOC_CHECK_ 2 /*glibc facility: turn on debugging*/
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/stdio.h"
-#include "ltdos/errno.h"
-#include "ltdos/ctype.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/errno.h"
+#include "sinxos/ctype.h"
+#include "sinxos/math/math.h"
 
 #if defined(HAVE_CONFIG_H) && !defined(PNG_NO_CONFIG_H)
 #  include <config.h>

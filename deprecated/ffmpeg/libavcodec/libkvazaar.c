@@ -21,8 +21,8 @@
  */
 
 #include <kvazaar.h>
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/avassert.h"

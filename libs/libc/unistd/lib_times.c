@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/times.h"
-#include "ltdos/time.h"
+#include "sinxos/errno.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/times.h"
+#include "sinxos/time.h"
 
 /****************************************************************************
  * Public Functions

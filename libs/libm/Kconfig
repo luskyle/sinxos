@@ -4,18 +4,18 @@ choice
 	default LIBM_TOOLCHAIN if !DEFAULT_SMALL
 
 config LIBM
-	bool "来自 ltdos 的数学库"
+	bool "来自 sinxos 的数学库"
 	depends on !ARCH_MATH_H
 	select ARCH_FLOAT_H
 	---help---
-		默认情况下，ltdos 不会提供任何数学库。
+		默认情况下，sinxos 不会提供任何数学库。
 		在这种情况下，假定 (1) 不需要数学库，或 (2) 您将使用工具链提供的 math.h 和 float.h 头文件以及 libm 库。
 		这可能是一个非常好的选择，因为您的工具链可能拥有高度优化的 libm 版本。
 		另一种可能是您拥有定制的、针对特定架构的数学库，
 		并且相应的 math.h 文件位于 arch/<architecture>/include/math.h。
 		该选项通过 CONFIG_ARCH_MATH_H 进行选择。
-		如果选择了 ARCH_MATH_H，则 include/ltdos/libmath.h 头文件将被复制到 include/math.h 中供应用程序使用。
-		如果未定义 ARCH_MATH_H，则可以选择此选项以构建内置于 ltdos 中的通用数学库。
+		如果选择了 ARCH_MATH_H，则 include/sinxos/libmath.h 头文件将被复制到 include/math.h 中供应用程序使用。
+		如果未定义 ARCH_MATH_H，则可以选择此选项以构建内置于 sinxos 中的通用数学库。
 		此数学库来自 Rhombus OS，由 Nick Johnson 编写。
 		Rhombus OS 数学库的移植由 Darcy Gong 贡献。
 

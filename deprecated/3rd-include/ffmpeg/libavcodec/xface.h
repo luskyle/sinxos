@@ -27,7 +27,7 @@
 #ifndef AVCODEC_XFACE_H
 #define AVCODEC_XFACE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /* define the face size - 48x48x1 */
 #define XFACE_WIDTH  48

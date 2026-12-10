@@ -24,13 +24,13 @@
 
 /* Allow access to a raw mixing buffer */
 
-#include "ltdos/errno.h"
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/time.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/errno.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
 
 #include "SDL_timer.h"
 #include "SDL_audio.h"

@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #ifndef CONFIG_DISABLE_ENVIRON
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sched.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sched.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/environ/environ.h"

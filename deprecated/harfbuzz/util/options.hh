@@ -30,17 +30,17 @@
 #include "hb.hh"
 #include "hb-subset.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/stddef.h"
-#include "ltdos/string.h"
-#include "ltdos/stdio.h"
-#include "ltdos/assert.h"
-#include "ltdos/math/math.h"
-#include "ltdos/locale.h"
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stddef.h"
+#include "sinxos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/assert.h"
+#include "sinxos/math/math.h"
+#include "sinxos/locale.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
 #ifdef HAVE_UNISTD_H
-#include "ltdos/unistd.h" /* for isatty() */
+#include "sinxos/unistd.h" /* for isatty() */
 #endif
 #if defined(_WIN32) || defined(__CYGWIN__)
 #include <io.h> /* for setmode() under Windows */

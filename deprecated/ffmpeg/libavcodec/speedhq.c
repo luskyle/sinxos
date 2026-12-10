@@ -19,7 +19,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "speedhq.h"
 
 /* AC codes: Very similar but not identical to MPEG-2. */

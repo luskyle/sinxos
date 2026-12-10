@@ -21,7 +21,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "avcodec.h"
 #include "ass.h"

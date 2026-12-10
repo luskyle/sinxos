@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/cache.h"
-#include "ltdos/libs/init.h"
+#include "sinxos/libs/cache.h"
+#include "sinxos/libs/init.h"
 #include <arch/board/board.h>
 #include "arch/irq.h"
 
@@ -266,7 +266,7 @@ void s32k3xx_start(void)
 
   s32k3xx_board_initialize();
 
-  /* Then start ltdos */
+  /* Then start sinxos */
 
   showprogress('\r');
   showprogress('\n');

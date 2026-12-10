@@ -41,7 +41,7 @@
  * Caculate the SSIM between two input 360 videos.
  */
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/avstring.h"
 #include "libavutil/file_open.h"

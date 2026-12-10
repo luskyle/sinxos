@@ -22,11 +22,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/pwd.h"
-#include "ltdos/shadow.h"
-#include "ltdos/string.h"
+#include "sinxos/pwd.h"
+#include "sinxos/shadow.h"
+#include "sinxos/string.h"
 
 #include "lib_pwd.h"
 

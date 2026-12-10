@@ -20,8 +20,8 @@
  */
 
 #include <stdatomic.h>
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "libavformat/internal.h"
 #include "avformat.h"

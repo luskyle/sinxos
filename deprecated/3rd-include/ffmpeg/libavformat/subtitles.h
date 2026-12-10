@@ -21,8 +21,8 @@
 #ifndef AVFORMAT_SUBTITLES_H
 #define AVFORMAT_SUBTITLES_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 #include "avformat.h"
 #include "libavutil/bprint.h"
 #include "avio_internal.h"

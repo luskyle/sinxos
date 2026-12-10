@@ -28,7 +28,7 @@
 #ifndef AVCODEC_AACSBRDATA_H
 #define AVCODEC_AACSBRDATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/mem_internal.h"
 #include "aac_defines.h"
 

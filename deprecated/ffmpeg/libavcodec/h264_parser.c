@@ -27,7 +27,7 @@
 
 #define UNCHECKED_BITSTREAM_READER 1
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/avutil.h"
 #include "libavutil/error.h"

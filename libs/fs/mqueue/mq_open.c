@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/stdio.h"
-#include "ltdos/sched.h"
-#include "ltdos/mqueue.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/libs/mqueue.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/stdio.h"
+#include "sinxos/sched.h"
+#include "sinxos/mqueue.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/libs/mqueue.h"
+#include "sinxos/fs/fs.h"
 #include "../inode/inode.h"
 #include "../mqueue/mqueue.h"
 #include "../notify/notify.h"
@@ -401,7 +401,7 @@ static mqd_t nxmq_vopen(FAR const char *mq_name, int oflags, va_list ap)
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success, instance pointed by mq is also initialized.
  *   A negated errno value is returned on failure.
  *
@@ -448,7 +448,7 @@ int file_mq_open(FAR struct file *mq,
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success, mqdes point to the new message queue descriptor.
  *   A negated errno value is returned on failure.
  *

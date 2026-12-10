@@ -25,8 +25,8 @@
 /* This is the PSP implementation of the SDL joystick API */
 #include <pspctrl.h>
 
-#include "ltdos/stdio.h" /* For the definition of NULL */
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h" /* For the definition of NULL */
+#include "sinxos/stdlib.h"
 
 #include "../SDL_sysjoystick.h"
 #include "../SDL_joystick_c.h"

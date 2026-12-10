@@ -24,24 +24,24 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/unistd.h"
-#include "ltdos/time.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/unistd.h"
+#include "sinxos/time.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/can.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/can.h"
 
 #include "arm_internal.h"
 #include "chip.h"
@@ -55,7 +55,7 @@
 
 #include <arch/board/board.h>
 
-#include "ltdos/sys/time.h"
+#include "sinxos/sys/time.h"
 
 #ifdef CONFIG_IMXRT_FLEXCAN
 
@@ -279,7 +279,7 @@ struct imxrt_driver_s
   struct can_frame *txdesc;         /* A pointer to the list of TX descriptor */
   struct can_frame *rxdesc;         /* A pointer to the list of RX descriptors */
 
-  /* This holds the information visible to the ltdos network */
+  /* This holds the information visible to the sinxos network */
 
   struct net_driver_s dev;      /* Interface understood by the network */
 
@@ -494,7 +494,7 @@ static void imxrt_txtimeout_work(void *arg);
 static void imxrt_txtimeout_expiry(wdparm_t arg);
 #endif
 
-/* ltdos callback functions */
+/* sinxos callback functions */
 
 static int  imxrt_ifup(struct net_driver_s *dev);
 static int  imxrt_ifdown(struct net_driver_s *dev);
@@ -756,7 +756,7 @@ static int imxrt_transmit(struct imxrt_driver_s *priv)
  *   3. During normal TX polling
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   OK on success; a negated errno on failure
@@ -1329,11 +1329,11 @@ static struct mb_s *flexcan_get_mb(struct imxrt_driver_s *priv,
  * Function: imxrt_ifup
  *
  * Description:
- *   ltdos Callback: Bring up the Ethernet interface when an IP address is
+ *   sinxos Callback: Bring up the Ethernet interface when an IP address is
  *   provided
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1378,10 +1378,10 @@ static int imxrt_ifup(struct net_driver_s *dev)
  * Function: imxrt_ifdown
  *
  * Description:
- *   ltdos Callback: Stop the interface.
+ *   sinxos Callback: Stop the interface.
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1408,7 +1408,7 @@ static int imxrt_ifdown(struct net_driver_s *dev)
  *   Perform an out-of-cycle poll on the worker thread.
  *
  * Input Parameters:
- *   arg - Reference to the ltdos driver state structure (cast to void*)
+ *   arg - Reference to the sinxos driver state structure (cast to void*)
  *
  * Returned Value:
  *   None
@@ -1453,7 +1453,7 @@ static void imxrt_txavail_work(void *arg)
  *   latency.
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1490,7 +1490,7 @@ static int imxrt_txavail(struct net_driver_s *dev)
  *   PHY ioctl command handler
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   cmd  - ioctl command
  *   arg  - Argument accompanying the command
  *

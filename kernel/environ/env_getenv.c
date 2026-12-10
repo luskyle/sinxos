@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #ifndef CONFIG_DISABLE_ENVIRON
 
-#include "ltdos/sched.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/errno.h"
+#include "sinxos/sched.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/errno.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/environ/environ.h"

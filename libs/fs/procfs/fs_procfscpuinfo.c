@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fs/procfs.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fs/procfs.h"
 
 #include "../fs_heap.h"
 

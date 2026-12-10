@@ -28,7 +28,7 @@ THE SOFTWARE.
 #ifndef BDFDRIVR_H_
 #define BDFDRIVR_H_
 
-#include "ltdos/ft2/freetype/internal/ftdrv.h"
+#include "sinxos/ft2/freetype/internal/ftdrv.h"
 
 #include "bdf.h"
 

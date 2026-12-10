@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/assert.h"
+#include "sinxos/sched.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/irq.h"
 
 #include "kernel/semaphore/semaphore.h"
 
@@ -52,7 +52,7 @@
  *
  * Returned Value:
  *   This is an internal OS interface, not available to applications, and
- *   hence follows the ltdos internal error return policy:  Zero (OK) is
+ *   hence follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *
  ****************************************************************************/

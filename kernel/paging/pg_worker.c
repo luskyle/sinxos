@@ -24,22 +24,22 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/unistd.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/unistd.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/queue.h"
-#include "ltdos/sched.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/page.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/signal.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/sched.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/page.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/signal.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/paging/paging.h"

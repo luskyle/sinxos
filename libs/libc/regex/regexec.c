@@ -33,17 +33,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/wchar.h"
-#include "ltdos/wctype.h"
-#include "ltdos/limits.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/wchar.h"
+#include "sinxos/wctype.h"
+#include "sinxos/limits.h"
 
-#include "ltdos/regex.h"
+#include "sinxos/regex.h"
 
 #include "tre.h"
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
 /****************************************************************************
  * Private Functions

@@ -25,8 +25,8 @@
 #ifndef AVCODEC_TRUEMOTION1DATA_H
 #define AVCODEC_TRUEMOTION1DATA_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
 
 /* Y delta tables, skinny and fat */
 static const int16_t ydt1[8] = { 0, -2, 2, -6, 6, -12, 12, -12 };

@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
 
 #ifndef CONFIG_DISABLE_MOUNTPOINT
 

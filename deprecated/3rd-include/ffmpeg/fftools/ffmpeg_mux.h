@@ -22,7 +22,7 @@
 #define FFTOOLS_FFMPEG_MUX_H
 
 #include <stdatomic.h>
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "ffmpeg_sched.h"
 

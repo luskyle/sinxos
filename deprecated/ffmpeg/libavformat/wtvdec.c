@@ -25,8 +25,8 @@
  * @author Peter Ross <pross@xvid.org>
  */
 
-#include "ltdos/inttypes.h"
-#include "ltdos/time.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/time.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/intreadwrite.h"

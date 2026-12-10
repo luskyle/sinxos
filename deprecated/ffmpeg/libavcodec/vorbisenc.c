@@ -24,7 +24,7 @@
  * @author Oded Shimon <ods15@ods15.dyndns.org>
  */
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 #include "libavutil/float_dsp.h"
 #include "libavutil/mem.h"
 #include "libavutil/tx.h"
@@ -44,7 +44,7 @@
 #include "put_bits.h"
 
 #undef NDEBUG
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
 typedef struct vorbis_enc_codebook {
     int nentries;

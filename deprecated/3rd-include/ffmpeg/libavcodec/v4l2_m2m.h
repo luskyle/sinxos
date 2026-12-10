@@ -24,9 +24,9 @@
 #ifndef AVCODEC_V4L2_M2M_H
 #define AVCODEC_V4L2_M2M_H
 
-#include "ltdos/semaphore.h"
-#include "ltdos/unistd.h"
-#include "ltdos/dirent.h"
+#include "sinxos/semaphore.h"
+#include "sinxos/unistd.h"
+#include "sinxos/dirent.h"
 #include <linux/videodev2.h>
 
 #include "libavcodec/avcodec.h"

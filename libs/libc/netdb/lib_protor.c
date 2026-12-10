@@ -29,11 +29,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/netdb.h"
-#include "ltdos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/netdb.h"
+#include "sinxos/string.h"
 
 /****************************************************************************
  * Private Data

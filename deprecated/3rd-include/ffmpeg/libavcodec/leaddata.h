@@ -21,7 +21,7 @@
 #ifndef AVCODEC_LEADDATA_H
 #define AVCODEC_LEADDATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 static const uint8_t luma_dc_len[]={
     2, 3, 3, 3, 3, 3, 4, 5, 6, 7, 8, 9

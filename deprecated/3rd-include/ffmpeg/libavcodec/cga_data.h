@@ -27,7 +27,7 @@
 #ifndef AVCODEC_CGA_DATA_H
 #define AVCODEC_CGA_DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 extern const uint32_t ff_cga_palette[16];
 extern const uint32_t ff_ega_palette[64];

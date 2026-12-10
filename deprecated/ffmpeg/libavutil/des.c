@@ -21,7 +21,7 @@
 
 #include "config.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "attributes.h"
 #include "error.h"

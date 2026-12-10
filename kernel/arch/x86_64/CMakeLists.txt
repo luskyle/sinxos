@@ -22,7 +22,7 @@
 
 add_subdirectory(${ARCH_SUBDIR})
 
-set(_ltd_chip_dir "${LTDOS_CHIP_ABS_DIR}")
+set(_ltd_chip_dir "${SINXOS_CHIP_ABS_DIR}")
 if(_ltd_chip_dir)
   if(IS_ABSOLUTE "${_ltd_chip_dir}")
     set(_ltd_chip_dir_abs "${_ltd_chip_dir}")
@@ -39,10 +39,10 @@ add_subdirectory(common)
 
 # Include directories (before system ones) as PUBLIC so that it can be exposed
 # to libboard
-target_include_directories(arch BEFORE PUBLIC ${LTDOS_CHIP_ABS_DIR} common
+target_include_directories(arch BEFORE PUBLIC ${SINXOS_CHIP_ABS_DIR} common
                                               ${ARCH_SUBDIR})
 
 if(NOT CONFIG_BUILD_FLAT)
-  target_include_directories(arch_interface BEFORE PUBLIC ${LTDOS_CHIP_ABS_DIR}
+  target_include_directories(arch_interface BEFORE PUBLIC ${SINXOS_CHIP_ABS_DIR}
                                                           common ${ARCH_SUBDIR})
 endif()

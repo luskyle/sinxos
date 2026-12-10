@@ -22,8 +22,8 @@
 #ifndef AVCODEC_WAVPACK_H
 #define AVCODEC_WAVPACK_H
 
-#include "ltdos/limits.h"
-#include "ltdos/stdint.h"
+#include "sinxos/limits.h"
+#include "sinxos/stdint.h"
 #include "libavutil/attributes.h"
 #include "libavutil/intmath.h"
 

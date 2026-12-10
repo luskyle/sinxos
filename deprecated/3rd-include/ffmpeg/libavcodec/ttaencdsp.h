@@ -19,7 +19,7 @@
 #ifndef AVCODEC_TTAENCDSP_H
 #define AVCODEC_TTAENCDSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct TTAEncDSPContext {
     void (*filter_process)(int32_t *qm, int32_t *dx, int32_t *dl,

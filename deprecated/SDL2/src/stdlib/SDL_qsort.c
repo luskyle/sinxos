@@ -157,10 +157,10 @@ benefit!
 
 /* BEGIN SDL CHANGE ... commented this out with an #if 0 block. --ryan. */
 #if 0
-#include "ltdos/assert.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #undef DEBUG_QSORT
 
@@ -307,7 +307,7 @@ typedef struct { char * first; char * last; } stack_entry;
   }
 
 #ifdef DEBUG_QSORT
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #endif
 
 /* and so is the partitioning logic: */

@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/init.h"
+#include "sinxos/libs/init.h"
 
-#include <ltdos/libs/board.h>
-#include <ltdos/arch/x86_64/multiboot2.h>
+#include <sinxos/libs/board.h>
+#include <sinxos/arch/x86_64/multiboot2.h>
 
-#include <ltdos/arch/x86_64/acpi.h>
+#include <sinxos/arch/x86_64/acpi.h>
 
-#include "ltdos/arch/x86_64/x86_64_internal.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
 
-#include "ltdos/arch/x86_64/intel64/intel64_cpu.h"
-#include "ltdos/arch/x86_64/intel64/intel64_lowsetup.h"
+#include "sinxos/arch/x86_64/intel64/intel64_cpu.h"
+#include "sinxos/arch/x86_64/intel64/intel64_lowsetup.h"
 
 /****************************************************************************
  * Public Data
@@ -204,7 +204,7 @@ void __nxstart(void)
 
   x86_64_cpu_priv_set(0);
 
-  /* Start ltdos */
+  /* Start sinxos */
 
   nx_start();
 

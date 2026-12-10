@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/libs/nx/nxfonts.h"
+#include "sinxos/stdint.h"
+#include "sinxos/libs/nx/nxfonts.h"
 
 #include "nxfonts.h"
 

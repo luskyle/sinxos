@@ -28,7 +28,7 @@
 #ifndef AVCODEC_EXIF_H
 #define AVCODEC_EXIF_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/dict.h"
 #include "bytestream.h"
 

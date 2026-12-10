@@ -19,10 +19,10 @@
  * Also, the input side (only) is used when reading a file for transcoding.
  */
 
-#include "ltdos/jpeg/jinclude.h"
-#include "ltdos/jpeg/jdcoefct.h"
-#include "ltdos/jpeg/jpegapicomp.h"
-#include "ltdos/jpeg/jsamplecomp.h"
+#include "sinxos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jdcoefct.h"
+#include "sinxos/jpeg/jpegapicomp.h"
+#include "sinxos/jpeg/jsamplecomp.h"
 
 
 /* Forward declarations */

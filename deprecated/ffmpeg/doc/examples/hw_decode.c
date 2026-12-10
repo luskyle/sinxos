@@ -31,7 +31,7 @@
  * surfaces.
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>

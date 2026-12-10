@@ -24,7 +24,7 @@
 #ifndef AVCODEC_V4L2_CONTEXT_H
 #define AVCODEC_V4L2_CONTEXT_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include <linux/videodev2.h>
 
 #include "libavutil/pixfmt.h"

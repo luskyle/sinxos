@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/uuid.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/uuid.h"
 
 /****************************************************************************
  * Public Functions

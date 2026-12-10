@@ -32,20 +32,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/ctype.h"
-#include "ltdos/stdint.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/hex2bin.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/ctype.h"
+#include "sinxos/stdint.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/hex2bin.h"
 
-#include "ltdos/libs/streams.h"
+#include "sinxos/libs/streams.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 #ifdef CONFIG_LIBC_HEX2BIN
 

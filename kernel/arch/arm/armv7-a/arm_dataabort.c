@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/irq.h"
 
 #include "kernel/sched/sched.h"
 #include "arm_internal.h"
 
 #ifdef CONFIG_LEGACY_PAGING
-#  include <ltdos/page.h>
+#  include <sinxos/page.h>
 #  include "arm.h"
 #endif
 
@@ -50,7 +50,7 @@
  * Input Parameters:
  *   regs - The standard, ARM register save array.
  *
- * If CONFIG_LEGACY_PAGING is selected in the ltdos configuration file, then
+ * If CONFIG_LEGACY_PAGING is selected in the sinxos configuration file, then
  * these additional input values are expected:
  *
  *   dfar - Fault address register.  On a data abort, the ARM MMU places the
@@ -78,7 +78,7 @@ uint32_t *arm_dataabort(uint32_t *regs, uint32_t dfar, uint32_t dfsr)
   tcb->xcp.regs = regs;
   up_set_interrupt_context(true);
 
-  /* In the ltdos on-demand paging implementation, only the read-only, .text
+  /* In the sinxos on-demand paging implementation, only the read-only, .text
    * section is paged.  However, the ARM compiler generated PC-relative data
    * fetches from within the .text sections.  Also, it is customary to locate
    * read-only data (.rodata) within the same section as .text so that it

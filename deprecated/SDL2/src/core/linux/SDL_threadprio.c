@@ -27,10 +27,10 @@
 #include "SDL_thread.h"
 
 #ifndef SDL_THREADS_DISABLED
-#include "ltdos/sys/time.h"
-#include "ltdos/sys/resource.h"
-#include "ltdos/pthread.h"
-#include "ltdos/unistd.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/sys/resource.h"
+#include "sinxos/pthread.h"
+#include "sinxos/unistd.h"
 #include "SDL_system.h"
 
 /* RLIMIT_RTTIME requires kernel >= 2.6.25 and is in glibc >= 2.14 */
@@ -45,7 +45,7 @@
 #include "SDL_dbus.h"
 
 #ifdef SDL_USE_LIBDBUS
-#include "ltdos/sched.h"
+#include "sinxos/sched.h"
 
 /* d-bus queries to org.freedesktop.RealtimeKit1. */
 #define RTKIT_DBUS_NODE      "org.freedesktop.RealtimeKit1"

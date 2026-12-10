@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sched-private.h"
-#include "ltdos/arch/x86_64/irq.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/sched-private.h"
+#include "sinxos/arch/x86_64/irq.h"
+#include "sinxos/sys/param.h"
 
 /****************************************************************************
  * Private Data

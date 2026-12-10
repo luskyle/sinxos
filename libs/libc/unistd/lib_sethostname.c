@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: 2015 Stavros Polymenis. All rights reserved.
  * SPDX-FileCopyrightText: 2015, 2016 Gregory Nutt. All rights reserved.
  * SPDX-FileContributor: Stavros Polymenis <sp@orbitalfox.com>
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -17,7 +17,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -40,13 +40,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/irq.h"
 
 /* Further, in the protected and kernel build modes where kernel and
  * application code are separated, the hostname is a common system property

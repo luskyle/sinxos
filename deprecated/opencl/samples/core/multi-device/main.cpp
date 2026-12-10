@@ -35,7 +35,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 #include <memory>
 #include <random>
 #include <stdexcept>

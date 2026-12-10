@@ -27,10 +27,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdint.h"
 
 #undef HAVE_FWDALLOC
 #ifdef CONFIG_NET_IPFORWARD

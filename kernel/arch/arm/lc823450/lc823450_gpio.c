@@ -25,21 +25,21 @@
  ****************************************************************************/
 
 #include <arch/board/board.h>
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/spinlock.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
 #include "arm_internal.h"
 #include "lc823450_gpio.h"
 #include "lc823450_syscontrol.h"
 
 #ifdef CONFIG_IOEX
-#  include <ltdos/ioex.h>
+#  include <sinxos/ioex.h>
 #endif
 
 /****************************************************************************

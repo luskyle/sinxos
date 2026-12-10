@@ -25,7 +25,7 @@
 #include <openssl/opensslv.h>
 #endif
 
-#include "ltdos/fcntl.h"
+#include "sinxos/fcntl.h"
 #include "network.h"
 #include "tls.h"
 #include "url.h"

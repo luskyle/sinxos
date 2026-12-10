@@ -21,8 +21,8 @@
  */
 
 #include "config.h"
-#include "ltdos/stdint.h"
-#include "ltdos/time.h"
+#include "sinxos/stdint.h"
+#include "sinxos/time.h"
 
 #include "libavutil/time_internal.h"
 

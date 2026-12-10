@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/syslog.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/syslog.h"
 
-#include "ltdos/libs/syslog/syslog.h"
+#include "sinxos/libs/syslog/syslog.h"
 
 #include "syslog/syslog.h"
 
@@ -60,7 +60,7 @@ void vsyslog(int priority, FAR const IPTR char *fmt, va_list ap)
        *
        * NOTE:  The va_list parameter is passed by reference.  That is
        * because the va_list is a structure in some compilers and passing
-       * of structures in the ltdos syscalls does not work.
+       * of structures in the sinxos syscalls does not work.
        */
 
 #ifdef va_copy
@@ -84,7 +84,7 @@ void vsyslog(int priority, FAR const IPTR char *fmt, va_list ap)
  *   remaining arguments are a format, as in printf and any arguments to the
  *   format.
  *
- *   The ltdos implementation does not support any special formatting
+ *   The sinxos implementation does not support any special formatting
  *   characters beyond those supported by printf.
  *
  * Returned Value:

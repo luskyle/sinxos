@@ -25,7 +25,7 @@
 /* Allow access to the audio stream on Haiku */
 
 #include <SoundPlayer.h>
-#include "ltdos/signal.h"
+#include "sinxos/signal.h"
 
 #include "../../main/haiku/SDL_BeApp.h"
 

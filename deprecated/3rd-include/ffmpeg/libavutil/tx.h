@@ -19,8 +19,8 @@
 #ifndef AVUTIL_TX_H
 #define AVUTIL_TX_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 
 typedef struct AVTXContext AVTXContext;
 

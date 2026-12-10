@@ -2,8 +2,8 @@
 #include "ltd-timer.h"
 #include "basic/ltd-mm.h"
 #include "ltd-dummy-tick.h"
-#include "ltdos-conf.h"
-#include "ltdos/stdio.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdio.h"
 
 
 #define IDLE_MEAS_PERIOD 500 /*[ms]*/

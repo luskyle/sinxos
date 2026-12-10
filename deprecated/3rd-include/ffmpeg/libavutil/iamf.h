@@ -27,8 +27,8 @@
  * @see <a href="https://aomediacodec.github.io/iamf/">Immersive Audio Model and Formats</a>
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 
 #include "attributes.h"
 #include "avassert.h"

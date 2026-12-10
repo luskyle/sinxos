@@ -20,7 +20,7 @@
 */
 #include "../../SDL_internal.h"
 
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 
 #include "SDL_fcitx.h"
 #include "SDL_keycode.h"

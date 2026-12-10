@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/stdio.h"
-#include "ltdos/wchar.h"
-#include "ltdos/libc.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/stdio.h"
+#include "sinxos/wchar.h"
+#include "sinxos/libc.h"
 
-#include "ltdos/libs/streams.h"
+#include "sinxos/libs/streams.h"
 
 /****************************************************************************
  * Public Functions

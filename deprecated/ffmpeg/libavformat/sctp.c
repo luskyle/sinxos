@@ -37,13 +37,13 @@
  */
 
 
-#include "ltdos/netinet/in.h"
+#include "sinxos/netinet/in.h"
 #include <netinet/sctp.h>
 
 #include "config.h"
 
 #if HAVE_POLL_H
-#include "ltdos/poll.h"
+#include "sinxos/poll.h"
 #endif
 
 #include "libavutil/intreadwrite.h"

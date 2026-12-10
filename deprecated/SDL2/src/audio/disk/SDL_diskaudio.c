@@ -25,7 +25,7 @@
 /* Output raw audio data to a file. */
 
 #ifdef HAVE_STDIO_H
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #endif
 
 #include "SDL_rwops.h"

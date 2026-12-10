@@ -64,7 +64,7 @@ endmacro()
 
 macro(CheckO_CLOEXEC)
   check_c_source_compiles("
-    #include "ltdos/fcntl.h"
+    #include "sinxos/fcntl.h"
     int flag = O_CLOEXEC;
     int main(int argc, char **argv) { return 0; }" HAVE_O_CLOEXEC)
 endmacro()
@@ -990,7 +990,7 @@ macro(CheckPTHREAD)
     set(ORIG_CMAKE_REQUIRED_FLAGS "${CMAKE_REQUIRED_FLAGS}")
     set(CMAKE_REQUIRED_FLAGS "${CMAKE_REQUIRED_FLAGS} ${PTHREAD_CFLAGS} ${PTHREAD_LDFLAGS}")
     check_c_source_compiles("
-      #include "ltdos/pthread.h"
+      #include "sinxos/pthread.h"
       int main(int argc, char** argv) {
         pthread_attr_t type;
         pthread_attr_init(&type);
@@ -1003,7 +1003,7 @@ macro(CheckPTHREAD)
       list(APPEND SDL_CFLAGS ${PTHREAD_CFLAGS})
 
       check_c_source_compiles("
-        #include "ltdos/pthread.h"
+        #include "sinxos/pthread.h"
         int main(int argc, char **argv) {
           pthread_mutexattr_t attr;
           pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
@@ -1013,7 +1013,7 @@ macro(CheckPTHREAD)
         set(SDL_THREAD_PTHREAD_RECURSIVE_MUTEX 1)
       else()
         check_c_source_compiles("
-            #include "ltdos/pthread.h"
+            #include "sinxos/pthread.h"
             int main(int argc, char **argv) {
               pthread_mutexattr_t attr;
               pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE_NP);
@@ -1025,13 +1025,13 @@ macro(CheckPTHREAD)
       endif()
 
       if(SDL_PTHREADS_SEM)
-        check_c_source_compiles("#include "ltdos/pthread.h"
-                                 #include "ltdos/semaphore.h"
+        check_c_source_compiles("#include "sinxos/pthread.h"
+                                 #include "sinxos/semaphore.h"
                                  int main(int argc, char **argv) { return 0; }" HAVE_PTHREADS_SEM)
         if(HAVE_PTHREADS_SEM)
           check_c_source_compiles("
-              #include "ltdos/pthread.h"
-              #include "ltdos/semaphore.h"
+              #include "sinxos/pthread.h"
+              #include "sinxos/semaphore.h"
               int main(int argc, char **argv) {
                   sem_timedwait(NULL, NULL);
                   return 0;
@@ -1043,7 +1043,7 @@ macro(CheckPTHREAD)
       check_include_files("pthread_np.h" HAVE_PTHREAD_NP_H)
       if (HAVE_PTHREAD_H)
         check_c_source_compiles("
-            #include "ltdos/pthread.h"
+            #include "sinxos/pthread.h"
             int main(int argc, char **argv) {
               #ifdef __APPLE__
               pthread_setname_np(\"\");
@@ -1114,7 +1114,7 @@ macro(CheckUSBHID)
   set(CMAKE_REQUIRED_FLAGS "${CMAKE_REQUIRED_FLAGS} ${USB_CFLAGS}")
   set(CMAKE_REQUIRED_LIBRARIES "${USB_LIBS}")
   check_c_source_compiles("
-       #include "ltdos/sys/types.h"
+       #include "sinxos/sys/types.h"
         #if defined(HAVE_USB_H)
         #include <usb.h>
         #endif
@@ -1140,7 +1140,7 @@ macro(CheckUSBHID)
         }" HAVE_USBHID)
   if(HAVE_USBHID)
     check_c_source_compiles("
-          #include "ltdos/sys/types.h"
+          #include "sinxos/sys/types.h"
           #if defined(HAVE_USB_H)
           #include <usb.h>
           #endif
@@ -1168,7 +1168,7 @@ macro(CheckUSBHID)
     endif()
 
     check_c_source_compiles("
-          #include "ltdos/sys/types.h"
+          #include "sinxos/sys/types.h"
           #if defined(HAVE_USB_H)
           #include <usb.h>
           #endif

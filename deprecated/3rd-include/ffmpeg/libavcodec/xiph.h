@@ -21,7 +21,7 @@
 #ifndef AVCODEC_XIPH_H
 #define AVCODEC_XIPH_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  * Split a single extradata buffer into the three headers that most

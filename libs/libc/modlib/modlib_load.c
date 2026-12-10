@@ -24,25 +24,25 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/param.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/unistd.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/unistd.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/lib/modlib.h"
-#include "ltdos/fs/ioctl.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/lib/modlib.h"
+#include "sinxos/fs/ioctl.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 #include "modlib/modlib.h"
 
 /****************************************************************************

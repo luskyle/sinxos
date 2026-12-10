@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdio.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
 #include "../inode/inode.h"
 #include "../notify/notify.h"

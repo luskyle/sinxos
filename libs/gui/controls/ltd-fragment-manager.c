@@ -22,12 +22,12 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-fragment.h"
+#include "sinxos/gui/controls/ltd-fragment.h"
 
 #ifdef CONFIG_USE_FRAGMENT
 
-#include "ltdos/ltd-ll.h"
-#include "ltdos/string.h"
+#include "sinxos/ltd-ll.h"
+#include "sinxos/string.h"
 
 typedef struct _ltd_fragment_stack_item_t {
     ltd_fragment_managed_states_t * states;

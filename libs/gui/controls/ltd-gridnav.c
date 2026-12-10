@@ -22,9 +22,9 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-gridnav.h"
-#include "ltdos/assert.h"
-#include "ltdos/math/math.h"
+#include "sinxos/gui/controls/ltd-gridnav.h"
+#include "sinxos/assert.h"
+#include "sinxos/math/math.h"
 
 #ifdef CONFIG_USE_GRIDNAV
 

@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/cache.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/sys/param.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/cache.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/sys/param.h"
 
 #include "cp15_cacheops.h"
 #include "barriers.h"

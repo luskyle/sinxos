@@ -22,13 +22,13 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/image-decoder/ltd-bin-decoder.h"
-#include "ltdos/gui/core/draw/ltd-draw-buf.h"
-#include "ltdos/string.h"
-#include "ltdos/lz4/lz4.h"
-#include "ltdos/arch/inttypes.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/gui/controls/image-decoder/ltd-bin-decoder.h"
+#include "sinxos/gui/core/draw/ltd-draw-buf.h"
+#include "sinxos/string.h"
+#include "sinxos/lz4/lz4.h"
+#include "sinxos/arch/inttypes.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fcntl.h"
 
 
 #ifdef CONFIG_USE_LIBPNG
@@ -82,7 +82,7 @@ static bool decompress_image(ltd_image_decoder_dsc_t * dsc, const ltd_image_comp
 static void bin_decoder_cache_free_cb(ltd_image_cache_data_t * cached_data, void * user_data);
 
 /**
- * Initialize the ltdos binary image decoder module
+ * Initialize the sinxos binary image decoder module
  */
 void ltd_bin_decoder_init(void)
 {

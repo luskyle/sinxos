@@ -18,7 +18,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include "libavutil/avstring.h"
 #include "libavutil/file.h"

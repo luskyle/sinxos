@@ -24,20 +24,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/spi/spi.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/spi/spi.h"
 
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/irq.h"
 #include <arch/board/board.h>
 
 #include "arm_internal.h"
@@ -1062,7 +1062,7 @@ static uint8_t spi_status(struct spi_dev_s *dev, uint32_t devid)
  *
  *   This "latches" the CMD/DATA state.  It does not have to be called before
  *   every word is transferred; only when the CMD/DATA state changes.  This
- *   method is required if CONFIG_SPI_CMDDATA is selected in the ltdos
+ *   method is required if CONFIG_SPI_CMDDATA is selected in the sinxos
  *   configuration
  *
  * Input Parameters:

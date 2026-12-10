@@ -23,8 +23,8 @@
 #ifndef AVFILTER_HQDN3D_H
 #define AVFILTER_HQDN3D_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/opt.h"
 

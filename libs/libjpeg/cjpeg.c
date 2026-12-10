@@ -36,7 +36,7 @@
 #ifdef CJPEG_FUZZER
 #define JPEG_INTERNALS
 #endif
-#include "ltdos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
+#include "sinxos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
 #include "jversion.h"           /* for version message */
 #include "jconfigint.h"
 
@@ -46,7 +46,7 @@
 #define JMESSAGE(code, string)  string,
 
 static const char * const cdjpeg_message_table[] = {
-#include "ltdos/jpeg/cderror.h"
+#include "sinxos/jpeg/cderror.h"
   NULL
 };
 
@@ -163,7 +163,7 @@ static boolean strict;          /* for -strict switch */
 
 #ifdef CJPEG_FUZZER
 
-#include "ltdos/arch/setjmp.h"
+#include "sinxos/arch/setjmp.h"
 
 struct my_error_mgr {
   struct jpeg_error_mgr pub;

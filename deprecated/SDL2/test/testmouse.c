@@ -16,7 +16,7 @@
 #include <emscripten/emscripten.h>
 #endif
 
-#include "ltdos/stdlib.h" /* exit() */
+#include "sinxos/stdlib.h" /* exit() */
 
 #ifdef __IPHONEOS__
 #define SCREEN_WIDTH    320

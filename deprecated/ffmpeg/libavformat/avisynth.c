@@ -40,7 +40,7 @@
   #undef EXTERN_C
   #define AVISYNTH_LIB "avisynth"
 #else
-  #include "ltdos/dlfcn.h"
+  #include "sinxos/dlfcn.h"
   #define AVISYNTH_NAME "libavisynth"
   #define AVISYNTH_LIB AVISYNTH_NAME SLIBSUF
 #endif

@@ -22,8 +22,8 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/draw/sw/ltd-draw-sw.h"
-#include "ltdos/gui/core/draw/sw/ltd-draw-sw-blend.h"
+#include "sinxos/gui/core/draw/sw/ltd-draw-sw.h"
+#include "sinxos/gui/core/draw/sw/ltd-draw-sw-blend.h"
 
 #ifdef CONFIG_USE_SW
 

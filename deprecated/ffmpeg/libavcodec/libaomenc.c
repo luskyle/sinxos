@@ -23,7 +23,7 @@
  * AV1 encoder support via libaom
  */
 
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 
 #define AOM_DISABLE_CTRL_TYPECHECKS 1
 #include <aom/aom_encoder.h>

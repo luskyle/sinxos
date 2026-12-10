@@ -6,34 +6,34 @@ file(GLOB SDL2_INCLUDE
 
 install(FILES
         ${SDL2_INCLUDE}
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/include/SDL2
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/include/SDL2
 )
 
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/3rd/SDL2/release/lib/x64
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/include/SDL2
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/include/SDL2
 )
 
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/3rd/SDL2/release/lib/x86
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/include/SDL2
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/include/SDL2
 )
 
 message(${YELLOW} "install freetype2..." ${RESET})
 
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/3rd/freetype/release/include/freetype
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/include/freetype2
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/include/freetype2
 )
 
 install(FILES
         ${CMAKE_SOURCE_DIR}/3rd/freetype/release/include/ft2build.h
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/include/freetype2
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/include/freetype2
 )
 
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/3rd/freetype/release/dll/x86
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/lib/freetype2
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/lib/freetype2
 )
 
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/3rd/freetype/release/dll/x64
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/lib/freetype2
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/lib/freetype2
 )
 
 message(${YELLOW} "install zlib..." ${RESET})
@@ -43,13 +43,13 @@ install(FILES
         ${CMAKE_SOURCE_DIR}/3rd/zlib/Release/zlib.exp
         ${CMAKE_SOURCE_DIR}/3rd/zlib/Release/zlib.lib
         ${CMAKE_SOURCE_DIR}/3rd/zlib/Release/zlibstatic.lib
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/lib/zlib/x64
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/lib/zlib/x64
 )
 
 install(FILES
         ${CMAKE_SOURCE_DIR}/3rd/zlib/zlib.h
         ${CMAKE_SOURCE_DIR}/3rd/zlib/zconf.h
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/include/zlib
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/include/zlib
 )
 
 message(${YELLOW} "install ffmpeg..." ${RESET})
@@ -64,7 +64,7 @@ file(GLOB FFMPEG_LIBS
 
 install(FILES
         ${FFMPEG_LIBS}
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/lib/ffmpeg
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/lib/ffmpeg
 )
 
 install(DIRECTORY 
@@ -75,7 +75,7 @@ install(DIRECTORY
         ${CMAKE_SOURCE_DIR}/3rd/ffmpeg/bin/include/libavutil
         ${CMAKE_SOURCE_DIR}/3rd/ffmpeg/bin/include/libswresample
         ${CMAKE_SOURCE_DIR}/3rd/ffmpeg/bin/include/libswscale
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/include/ffmpeg
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/include/ffmpeg
 )
 
 message(${YELLOW} "install libpng..." ${RESET})
@@ -86,7 +86,7 @@ install(FILES
         ${CMAKE_SOURCE_DIR}/3rd/libpng/pnglibconf.h
         ${CMAKE_SOURCE_DIR}/3rd/libpng/zlib.h
         ${CMAKE_SOURCE_DIR}/3rd/libpng/zconf.h
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/include/libpng16
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/include/libpng16
 )
 
 install(FILES
@@ -94,7 +94,7 @@ install(FILES
         ${CMAKE_SOURCE_DIR}/3rd/libpng/Release/libpng16.dll
         ${CMAKE_SOURCE_DIR}/3rd/libpng/Release/libpng16.exp
         ${CMAKE_SOURCE_DIR}/3rd/libpng/Release/libpng16.lib
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/lib/libpng16
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/lib/libpng16
 )
 
 message(${YELLOW} "install libjpeg..." ${RESET})
@@ -107,7 +107,7 @@ file(GLOB JPEG_LIBS
 
 install(FILES
         ${JPEG_LIBS}
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/lib/libjpeg
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/lib/libjpeg
 )
 
 install(FILES
@@ -115,7 +115,7 @@ install(FILES
         ${CMAKE_SOURCE_DIR}/3rd/libjpeg-turbo/jerror.h
         ${CMAKE_SOURCE_DIR}/3rd/libjpeg-turbo/jmorecfg.h
         ${CMAKE_SOURCE_DIR}/3rd/libjpeg-turbo/jpeglib.h
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/include/libjpeg
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/include/libjpeg
 )
 
 message(${YELLOW} "install rlottie..." ${RESET})
@@ -124,21 +124,21 @@ install(FILES
         ${CMAKE_SOURCE_DIR}/3rd/rlottie/Release/rlottie.lib
         ${CMAKE_SOURCE_DIR}/3rd/rlottie/Release/rlottie.exp
         ${CMAKE_SOURCE_DIR}/3rd/rlottie/Release/rlottie.dll
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/lib/rlottie
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/lib/rlottie
 )
 
 install(FILES
         ${CMAKE_SOURCE_DIR}/3rd/rlottie/inc/rlottie.h
         ${CMAKE_SOURCE_DIR}/3rd/rlottie/inc/rlottie_capi.h
         ${CMAKE_SOURCE_DIR}/3rd/rlottie/inc/rlottiecommon.h
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/include/rlottie
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/include/rlottie
 )
 
 message(${YELLOW} "install opencl..." ${RESET})
 
 install(DIRECTORY 
         ${CMAKE_SOURCE_DIR}/3rd/opencl/release/win64/include/CL
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/include/opencl
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/include/opencl
 )
 
 file(GLOB OPENCL_LIBS
@@ -147,10 +147,10 @@ file(GLOB OPENCL_LIBS
 
 install(FILES 
         ${OPENCL_LIBS}
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/lib/opencl
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/lib/opencl
 )
 
 install(FILES
         ${CMAKE_SOURCE_DIR}/3rd/opencl/release/win64/bin/OpenCL.dll
-        DESTINATION ${WINDOWS_INSTALL_X86}/leetide/lib/opencl
+        DESTINATION ${WINDOWS_INSTALL_X86}/sinxos/lib/opencl
 )

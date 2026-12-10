@@ -27,8 +27,8 @@
 #ifndef AVCODEC_AMRWBDATA_H
 #define AVCODEC_AMRWBDATA_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 
 #define LP_ORDER            16                ///< linear predictive coding filter order
 #define LP_ORDER_16k        20                ///< lpc filter order at 16kHz

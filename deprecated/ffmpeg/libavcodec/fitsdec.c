@@ -33,7 +33,7 @@
 #include "avcodec.h"
 #include "codec_internal.h"
 #include "decode.h"
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 #include "libavutil/intreadwrite.h"
 #include "libavutil/intfloat.h"
 #include "libavutil/dict.h"

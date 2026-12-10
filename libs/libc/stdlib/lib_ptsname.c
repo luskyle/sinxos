@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 #ifdef CONFIG_PSEUDOTERM
 

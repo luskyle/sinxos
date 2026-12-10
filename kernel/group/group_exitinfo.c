@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/binfmt/binfmt.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/binfmt/binfmt.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/group/group.h"
@@ -57,7 +57,7 @@
  *             the module from memory.
  *
  * Returned Value:
- *   This is a ltdos internal function so it follows the convention that
+ *   This is a sinxos internal function so it follows the convention that
  *   0 (OK) is returned on success and a negated errno is returned on
  *   failure.
  *

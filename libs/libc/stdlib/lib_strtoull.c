@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 #ifdef CONFIG_HAVE_LONG_LONG
 

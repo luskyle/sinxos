@@ -16,7 +16,7 @@ index 491efa418..6f85c27ab 100644
 @@ -4,8 +4,19 @@
  #include "fdlibm.h"
 -#include <errno.h>
-+#include "ltdos/errno.h"
++#include "sinxos/errno.h"
  
 +/* Disable sincos optimization for all functions in this file,
 + * otherwise gcc would generate infinite calls.
@@ -51,7 +51,7 @@ index 69eb922c9..2e9b5ca62 100644
 + */
 +
 -#include <errno.h>
-+#include "ltdos/errno.h"
++#include "sinxos/errno.h"
  
 +#ifdef __GNUC__
 +__attribute__((optimize("O0")))

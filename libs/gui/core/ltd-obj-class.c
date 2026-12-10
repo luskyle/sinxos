@@ -23,12 +23,12 @@
 ********************************************************************************/
 
 
-#include "ltdos/gui/styles/ltd-theme.h"
-#include "ltdos/gui/core/ltd-display.h"
-#include "ltdos/gui/core/ltd-display-private.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/gui/styles/ltd-theme.h"
+#include "sinxos/gui/core/ltd-display.h"
+#include "sinxos/gui/core/ltd-display-private.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 
 #define MY_CLASS &ltd_obj_class

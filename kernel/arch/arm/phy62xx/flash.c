@@ -33,7 +33,7 @@
  ****************************************************************************/
 
 #include "rom_sym_def.h"
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 #include "types.h"
 #include "flash.h"
 #include "log.h"

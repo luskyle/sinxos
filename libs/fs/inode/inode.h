@@ -27,16 +27,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/dirent.h"
-#include "ltdos/sched.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/dirent.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/lib/lib.h"
 #include "../fs_heap.h"
 
 /****************************************************************************

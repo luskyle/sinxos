@@ -30,7 +30,7 @@
 #include "../video/android/SDL_androidvideo.h"
 #endif
 #ifdef SDL_VIDEO_DRIVER_RPI
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 
 #include "SDL_sysvideo.h"

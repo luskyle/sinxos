@@ -25,7 +25,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "libavutil/common.h"
 #include "libavutil/eval.h"

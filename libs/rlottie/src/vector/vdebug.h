@@ -23,7 +23,7 @@
 #ifndef VDEBUG_H
 #define VDEBUG_H
 
-#include "ltdos/lottie/config.h"
+#include "sinxos/lottie/config.h"
 
 #ifdef LOTTIE_LOGGING_SUPPORT
 

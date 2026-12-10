@@ -21,14 +21,14 @@
  ****************************************************************************/
 
 /* Provides standard flash access functions, to be used by the  flash mtd
- * driver.  The interface is defined in the include/ltdos/progmem.h
+ * driver.  The interface is defined in the include/sinxos/progmem.h
  */
 
 /****************************************************************************
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 /* Include the correct FLASH implementation for the selection STM32 part */
 

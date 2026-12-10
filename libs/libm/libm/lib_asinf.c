@@ -28,8 +28,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/math/math.h"
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/math/math.h"
+#include "sinxos/libs/lib/float.h"
 
 /****************************************************************************
  * Private Functions

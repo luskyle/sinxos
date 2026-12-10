@@ -35,7 +35,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #ifdef __cplusplus
 #  include <cstdint>
@@ -44,13 +44,13 @@
 #  include <cerrno>
 using namespace std;
 #else
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/limits.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/limits.h"
+#include "sinxos/errno.h"
 #endif
 
-#include "ltdos/lzf.h"
+#include "sinxos/lzf.h"
 
 /****************************************************************************
  * Pre-processor Definitions

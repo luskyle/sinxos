@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/net/if.h"
+#include "sinxos/net/if.h"
 
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/mm/iob.h"
-#include "ltdos/libs/net/net.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/mm/iob.h"
+#include "sinxos/libs/net/net.h"
 
 #include "icmpv6/icmpv6.h"
 

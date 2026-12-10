@@ -23,10 +23,10 @@
 // Included Files
 //***************************************************************************
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
-#include "ltdos/cxx/cstddef"
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
+#include "sinxos/cxx/cstddef"
+#include "sinxos/libs/lib/lib.h"
 
 #ifdef CONFIG_HAVE_CXX14
 

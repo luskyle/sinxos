@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
-#include "ltdos/unistd.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/unistd.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/net/net.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/net/net.h"
 
 #include "socket/socket.h"
 #include "local/local.h"
@@ -240,7 +240,7 @@ static ssize_t local_send(FAR struct socket *psock,
  *   standard sendto() socket operation.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   buf      Data to send
  *   len      Length of data to send
  *   flags    Send flags
@@ -417,7 +417,7 @@ errout_with_lock:
  *   Implements the sendmsg() operation for the case of the local Unix socket
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   msg      msg to send
  *   flags    Send flags
  *

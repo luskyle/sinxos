@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/x86_64/intel64/irq.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/x86_64/intel64/irq.h"
 
 	.file "intel64_vectors.S"
 

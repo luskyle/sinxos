@@ -25,7 +25,7 @@
  * "Rendering PinePhone's Display (DE and TCON0)"
  * https://lupyuen.github.io/articles/de
  *
- * "ltdos RTOS for PinePhone: Render Graphics in Zig"
+ * "sinxos RTOS for PinePhone: Render Graphics in Zig"
  * https://lupyuen.github.io/articles/de2
  *
  * "A64 Page" refers to Allwinner A64 User Manual
@@ -36,13 +36,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 #include "hardware/a64_memorymap.h"
 #include "arm64_arch.h"
 #include "a64_tcon0.h"

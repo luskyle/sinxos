@@ -29,7 +29,7 @@
 #ifndef AVCODEC_SBR_H
 #define AVCODEC_SBR_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/mem_internal.h"
 #include "libavutil/tx.h"

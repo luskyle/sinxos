@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/debug.h"
+#include "sinxos-conf.h"
+#include "sinxos/debug.h"
 
 #include "mpu.h"
 

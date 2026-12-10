@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/cache.h"
-#include "ltdos/stdint.h"
-#include "ltdos/arch/x86_64/x86_64_internal.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/cache.h"
+#include "sinxos/stdint.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
 
 /****************************************************************************
  * Pre-processor Definitions

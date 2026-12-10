@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/mm/iob.h"
-#include "ltdos/libs/net/tcp.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/mm/iob.h"
+#include "sinxos/libs/net/tcp.h"
 
 #include "tcp/tcp.h"
 

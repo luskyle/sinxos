@@ -24,26 +24,26 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #ifdef CONFIG_CLOCK_ADJTIME
 
-#include "ltdos/sys/time.h"
-#include "ltdos/stdint.h"
-#include "ltdos/time.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/stdint.h"
+#include "sinxos/time.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/irq.h"
 
 #if CONFIG_ARCH_X86_64
-#include "ltdos/arch/x86_64/include/arch.h"
+#include "sinxos/arch/x86_64/include/arch.h"
 #elif CONFIG_ARCH_X86
-#include "ltdos/arch/x86/include/arch.h"
+#include "sinxos/arch/x86/include/arch.h"
 #elif CONFIG_ARCH_ARM64
-#include "ltdos/arch/arm64/include/arch.h"
+#include "sinxos/arch/arm64/include/arch.h"
 #elif CONFIG_ARCH_ARM
-#include "ltdos/arch/arm/include/arch.h"
+#include "sinxos/arch/arm/include/arch.h"
 #endif
 
 #include "kernel/clock/clock.h"

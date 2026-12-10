@@ -1,10 +1,10 @@
 
 #include "ltd-task.h"
 #include "ltd-task-private.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 
 ltd_ll_t* ltd_task_list_init()

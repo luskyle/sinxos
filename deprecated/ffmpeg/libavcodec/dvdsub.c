@@ -20,7 +20,7 @@
  */
 
 #include "libavutil/avstring.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 #include "dvdsub.h"
 

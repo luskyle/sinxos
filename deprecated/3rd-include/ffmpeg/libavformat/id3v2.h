@@ -22,7 +22,7 @@
 #ifndef AVFORMAT_ID3V2_H
 #define AVFORMAT_ID3V2_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "avformat.h"
 #include "internal.h"
 #include "metadata.h"

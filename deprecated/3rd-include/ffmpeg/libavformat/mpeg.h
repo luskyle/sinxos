@@ -22,7 +22,7 @@
 #ifndef AVFORMAT_MPEG_H
 #define AVFORMAT_MPEG_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/intreadwrite.h"
 
 #define PACK_START_CODE             ((unsigned int)0x000001ba)

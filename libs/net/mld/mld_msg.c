@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/mld.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/mld.h"
 
 #include "devif/devif.h"
 #include "netdev/netdev.h"

@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/arch/arch.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "cxd56_clock.h"
 

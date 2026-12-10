@@ -19,7 +19,7 @@
 #ifndef AVCODEC_HUFFYUVDSP_H
 #define AVCODEC_HUFFYUVDSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/pixfmt.h"
 
 typedef struct HuffYUVDSPContext {

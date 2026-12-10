@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/notifier.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/notifier.h"
 
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/libs/panic_notifier.h"
+#include "sinxos/libs/panic_notifier.h"
 
 /****************************************************************************
  * Private Data

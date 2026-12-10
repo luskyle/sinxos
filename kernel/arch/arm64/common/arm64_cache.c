@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/cache.h"
-#include "ltdos/arch/irq.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/cache.h"
+#include "sinxos/arch/irq.h"
 
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 #include "arch/irq.h"
 #include <arch/chip/chip.h>
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/assert.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/assert.h"
 
 #include "arm64_arch.h"
 #include "arm64_internal.h"

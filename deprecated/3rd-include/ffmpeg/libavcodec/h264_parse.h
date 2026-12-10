@@ -26,7 +26,7 @@
 
 #include "config.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes.h"
 

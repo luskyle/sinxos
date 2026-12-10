@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 /* This file is only a thin shell that includes the correct clock
  * configuration logic for the selected LPC17xx/LPC40xx family.  The correct

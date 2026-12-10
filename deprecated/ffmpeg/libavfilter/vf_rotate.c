@@ -36,7 +36,7 @@
 #include "filters.h"
 #include "video.h"
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 static const char * const var_names[] = {
     "in_w" , "iw",  ///< width of the input video

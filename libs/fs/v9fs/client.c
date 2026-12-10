@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/param.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/fcntl.h"
 
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/lib/lib.h"
 
 #include "client.h"
 #include "../fs_heap.h"

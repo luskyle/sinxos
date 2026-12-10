@@ -20,7 +20,7 @@
 #define FTREND1_H_
 
 
-#include "ltdos/ft2/freetype/ftrender.h"
+#include "sinxos/ft2/freetype/ftrender.h"
 
 
 FT_BEGIN_HEADER

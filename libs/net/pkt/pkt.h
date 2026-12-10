@@ -27,11 +27,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/libs/net/net.h"
+#include "sinxos/libs/net/net.h"
 
 #ifdef CONFIG_NET_PKT
 
@@ -200,7 +200,7 @@ uint16_t pkt_callback(FAR struct net_driver_s *dev,
  *
  ****************************************************************************/
 
-/* pkt_input() is prototyped in include/ltdos/net/pkt.h */
+/* pkt_input() is prototyped in include/sinxos/net/pkt.h */
 
 /****************************************************************************
  * Name: pkt_recvmsg
@@ -218,7 +218,7 @@ uint16_t pkt_callback(FAR struct net_driver_s *dev,
  *   address stored there.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   msg      Buffer to receive the message
  *   flags    Receive flags
  *

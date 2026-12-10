@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/uio.h"
-#include "ltdos/unistd.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/uio.h"
+#include "sinxos/unistd.h"
+#include "sinxos/errno.h"
 
 /****************************************************************************
  * Public Functions

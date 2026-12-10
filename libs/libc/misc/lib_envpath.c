@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/envpath.h"
+#include "sinxos/libs/envpath.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 #if defined(CONFIG_LIBC_ENVPATH)
 

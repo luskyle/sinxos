@@ -22,20 +22,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/drivers/drivers.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/drivers/drivers.h"
 
 #include <arch/xtensa/core_macros.h>
 

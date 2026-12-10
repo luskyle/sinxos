@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stddef.h"
-#include "ltdos/stdio.h"
-#include "ltdos/libs/addrenv.h"
-#include "ltdos/libs/tls.h"
+#include "sinxos-conf.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdio.h"
+#include "sinxos/libs/addrenv.h"
+#include "sinxos/libs/tls.h"
 #include "kernel/sched/sched.h"
 
 /****************************************************************************

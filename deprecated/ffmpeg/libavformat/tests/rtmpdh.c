@@ -19,7 +19,7 @@
 #include "libavformat/avformat.h"
 #include "libavformat/rtmpdh.c"
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 static int test_random_shared_secret(void)
 {

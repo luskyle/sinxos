@@ -32,11 +32,11 @@ extern "C"
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/param.h"
+#include "sinxos/sys/param.h"
 
-#include "ltdos/libs/mtd/mtd.h"
+#include "sinxos/libs/mtd/mtd.h"
 
 /****************************************************************************
  * Pre-processor Definitions

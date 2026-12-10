@@ -27,7 +27,7 @@
  * if you know you will never encounter such huge iTXt chunks).
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include "../../zlib.h"
 
 #define MAX_LENGTH 500000

@@ -24,8 +24,8 @@
 
 /* PS2 thread management routines for SDL */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 #include "SDL_error.h"
 #include "SDL_thread.h"

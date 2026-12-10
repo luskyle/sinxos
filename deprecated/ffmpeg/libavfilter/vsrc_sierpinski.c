@@ -31,8 +31,8 @@
 #include "libavutil/opt.h"
 #include "libavutil/lfg.h"
 #include "libavutil/random_seed.h"
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/math/math.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/math/math.h"
 
 typedef struct SierpinskiContext {
     const AVClass *class;

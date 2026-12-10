@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 
 #include "arm_internal.h"
 #include "lpc31_cgudrvr.h"
@@ -318,7 +318,7 @@ void lpc31_lowsetup(void)
             UART_FCR_RXFIFORST | UART_FCR_FIFOENABLE),
            LPC31_UART_FCR);
 
-  /* The ltdos serial driver waits for the first THRE interrupt before
+  /* The sinxos serial driver waits for the first THRE interrupt before
    * sending serial data... However, it appears that the lpc313x hardware
    * does not generate that interrupt until a transition from not-empty
    * to empty.  So, the current kludge here is to send one NULL at

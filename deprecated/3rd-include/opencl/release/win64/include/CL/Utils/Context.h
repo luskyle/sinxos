@@ -7,7 +7,7 @@
 #include <CL/cl.h>
 
 // STL includes
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 
 UTILS_EXPORT
 cl_context cl_util_get_context(const cl_uint plat_id, const cl_uint dev_id,

@@ -40,7 +40,7 @@
 #else
 // do not use libavutil/libm.h since this is compiled both
 // for the host and the target and config.h is only valid for the target
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 #include "libavutil/attributes.h"
 
 #define SINETABLE_CONST

@@ -27,14 +27,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/mqueue.h"
-#include "ltdos/sys/msg.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/mqueue.h"
+#include "sinxos/sys/msg.h"
 
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 
 #if defined(CONFIG_MQ_MAXMSGSIZE) && CONFIG_MQ_MAXMSGSIZE > 0
 

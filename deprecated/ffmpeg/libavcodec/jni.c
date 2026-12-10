@@ -22,14 +22,14 @@
 
 #include "config.h"
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 #include "libavutil/error.h"
 #include "jni.h"
 
 #if CONFIG_JNI
 #include <jni.h>
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 
 #include "libavutil/log.h"
 #include "ffjni.h"

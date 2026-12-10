@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/limits.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/limits.h"
 
 #include <arch/chip/chip.h>
 #include <arch/board/board.h>
-#include <ltdos/progmem.h>
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/mutex.h"
+#include <sinxos/progmem.h>
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/mutex.h"
 
 #include "gd32f4xx_progmem.h"
 #include "gd32f4xx_fmc.h"

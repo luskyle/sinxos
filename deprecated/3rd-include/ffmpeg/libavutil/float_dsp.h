@@ -19,7 +19,7 @@
 #ifndef AVUTIL_FLOAT_DSP_H
 #define AVUTIL_FLOAT_DSP_H
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 typedef struct AVFloatDSPContext {
     /**

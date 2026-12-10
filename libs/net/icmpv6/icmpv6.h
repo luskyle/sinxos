@@ -27,18 +27,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/netinet/icmp6.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/netinet/icmp6.h"
 
-#include "ltdos/libs/mm/iob.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/semaphore.h"
+#include "sinxos/libs/mm/iob.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/semaphore.h"
 
 #if defined(CONFIG_NET_ICMPv6) && !defined(CONFIG_NET_ICMPv6_NO_STACK)
 
@@ -662,7 +662,7 @@ int icmpv6_foreach(icmpv6_callback_t callback, FAR void *arg);
  *   header and the following payload.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   msg      Message to send
  *   flags    Send flags
  *
@@ -693,7 +693,7 @@ ssize_t icmpv6_sendmsg(FAR struct socket *psock, FAR struct msghdr *msg,
  *   there.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   msg      Buffer to receive the message
  *   flags    Receive flags
  *

@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/dirent.h"
-#include "ltdos/errno.h"
-#include "ltdos/fnmatch.h"
-#include "ltdos/glob.h"
-#include "ltdos/limits.h"
-#include "ltdos/pwd.h"
-#include "ltdos/stddef.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/unistd.h"
+#include "sinxos/dirent.h"
+#include "sinxos/errno.h"
+#include "sinxos/fnmatch.h"
+#include "sinxos/glob.h"
+#include "sinxos/limits.h"
+#include "sinxos/pwd.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * Private Type Declarations

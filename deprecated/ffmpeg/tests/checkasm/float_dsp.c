@@ -16,8 +16,8 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/stdint.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/float_dsp.h"
 #include "libavutil/internal.h"

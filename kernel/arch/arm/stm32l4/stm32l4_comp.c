@@ -15,7 +15,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -38,12 +38,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/string.h"
+#include "sinxos-conf.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/string.h"
 
-#include <ltdos/analog/comp.h>
+#include <sinxos/analog/comp.h>
 
 #include "chip.h"
 #include "stm32l4_comp.h"
@@ -51,7 +51,7 @@
 #include "stm32l4_gpio.h"
 #include "arm_internal.h"
 
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 
 #if !(defined(CONFIG_STM32L4_STM32L4X3) || defined(CONFIG_STM32L4_STM32L4X5) || \
       defined(CONFIG_STM32L4_STM32L4X6) || defined(CONFIG_STM32L4_STM32L4XR))

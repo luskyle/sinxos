@@ -21,7 +21,7 @@
 #ifndef AVCODEC_AV1_LEVELS_H
 #define AVCODEC_AV1_LEVELS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct AV1LevelDescriptor {
     char     name[4];

@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/rwsem.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/rwsem.h"
 #include "inode.h"
 
 /****************************************************************************

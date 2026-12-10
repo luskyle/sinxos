@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/mm/map.h"
-#include "ltdos/libs/pgalloc.h"
-#include "ltdos/libs/addrenv.h"
-#include "ltdos/libs/lib/lib.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stddef.h"
+#include "sinxos/mm/map.h"
+#include "sinxos/libs/pgalloc.h"
+#include "sinxos/libs/addrenv.h"
+#include "sinxos/libs/lib/lib.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stddef.h"
 #include "kernel/sched/sched.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
 #if defined(CONFIG_BUILD_FLAT) || defined(__KERNEL__)
 

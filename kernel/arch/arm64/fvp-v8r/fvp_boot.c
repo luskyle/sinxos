@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
 #include <arch/chip/chip.h>
 
@@ -42,7 +42,7 @@
 #include "chip.h"
 #include "fvp_boot.h"
 
-#include <ltdos/serial/uart_pl011.h>
+#include <sinxos/serial/uart_pl011.h>
 
 /****************************************************************************
  * Private Data
@@ -50,21 +50,21 @@
 
 static const struct arm64_mpu_region g_mpu_regions[] =
 {
-  /* Region 0 ltdos text */
+  /* Region 0 sinxos text */
 
   MPU_REGION_ENTRY("nx_code",
      (uint64_t)_stext,
      (uint64_t)_etext,
      REGION_RAM_TEXT_ATTR),
 
-  /* Region 1 ltdos rodata */
+  /* Region 1 sinxos rodata */
 
   MPU_REGION_ENTRY("nx_rodata",
      (uint64_t)_srodata,
      (uint64_t)_erodata,
      REGION_RAM_RO_ATTR),
 
-  /* Region 2 ltdos data */
+  /* Region 2 sinxos data */
 
   MPU_REGION_ENTRY("nx_data",
      (uint64_t)_sdata,

@@ -31,7 +31,7 @@
  * has partial support is contrib/arm-neon/linux.c - a generic Linux
  * implementation which reads /proc/cpufino.
  */
-#include "ltdos/signal.h" /* for sig_atomic_t */
+#include "sinxos/signal.h" /* for sig_atomic_t */
 
 #ifndef PNG_ARM_NEON_FILE
 #  if defined(__aarch64__) || defined(_M_ARM64)

@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/iconv.h"
-#include "ltdos/errno.h"
-#include "ltdos/wchar.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/limits.h"
-#include "ltdos/stdint.h"
-#include "ltdos/locale.h"
+#include "sinxos/iconv.h"
+#include "sinxos/errno.h"
+#include "sinxos/wchar.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/limits.h"
+#include "sinxos/stdint.h"
+#include "sinxos/locale.h"
 
 /****************************************************************************
  * Pre-processor Definitions

@@ -34,8 +34,8 @@
  * for their precious technical help!
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/float_dsp.h"

@@ -21,7 +21,7 @@
 #ifndef AVUTIL_MIPS_INTREADWRITE_H
 #define AVUTIL_MIPS_INTREADWRITE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "config.h"
 
 #if ARCH_MIPS64 && HAVE_INLINE_ASM && !HAVE_MIPS64R6

@@ -24,34 +24,34 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/unistd.h"
-#include "ltdos/time.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/unistd.h"
+#include "sinxos/time.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/sys/param.h"
+#include "sinxos/sys/param.h"
 
-#include "ltdos/arpa/inet.h"
+#include "sinxos/arpa/inet.h"
 
-#include "ltdos/libs/wdog.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/net/mii.h"
-#include <ltdos/net/phy.h>
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/net/mii.h"
+#include <sinxos/net/phy.h>
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/netdev.h"
 
 #ifdef CONFIG_NET_PKT
-#include "ltdos/libs/net/pkt.h"
+#include "sinxos/libs/net/pkt.h"
 #endif
 
 #include "arm_internal.h"
@@ -237,9 +237,9 @@
  *
  * 1. BOARD_PHY_NAME: A PHY name string (for debug output),
  * 2. BOARD_PHYID1 and BOARD_PHYID2: The PHYID1 and PHYID2 values (from
- *    include/ltdos/net/mii.h)
+ *    include/sinxos/net/mii.h)
  * 3. BOARD_PHY_STATUS:  The address of the status register to use when
- *    querying link status (from include/ltdos/net/mii.h)
+ *    querying link status (from include/sinxos/net/mii.h)
  * 4. BOARD_PHY_ADDRThe PHY broadcast address of 0 is selected.  This
  *    should be fine as long as there is only a single PHY.
  * 5. BOARD_PHY_10BASET:  A macro that can convert the status register
@@ -343,7 +343,7 @@ struct s32k3xx_driver_s
   struct work_s irqwork;       /* For deferring interrupt work to the work queue */
   struct work_s pollwork;      /* For deferring poll work to the work queue */
 
-  /* This holds the information visible to the ltdos network */
+  /* This holds the information visible to the sinxos network */
 
   struct net_driver_s dev;     /* Interface understood by the network */
 
@@ -420,7 +420,7 @@ static int  s32k3xx_enet_interrupt(int irq, void *context, void *arg);
 static void s32k3xx_txtimeout_work(void *arg);
 static void s32k3xx_txtimeout_expiry(wdparm_t arg);
 
-/* ltdos callback functions */
+/* sinxos callback functions */
 
 static int  s32k3xx_ifup(struct net_driver_s *dev);
 static int  s32k3xx_ifdown(struct net_driver_s *dev);
@@ -870,7 +870,7 @@ static int s32k3xx_transmit(struct s32k3xx_driver_s *priv)
  *   3. During normal TX polling
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   OK on success; a negated errno on failure
@@ -1929,7 +1929,7 @@ static void s32k3xx_txtimeout_expiry(wdparm_t arg)
  *   optional.
  *
  * Input Parameters:
- *   dev      - Reference to the ltdos driver state structure
+ *   dev      - Reference to the sinxos driver state structure
  *   resetphy - Flag indicating if Phy is to be reset. If not then the
  *              phy configuration is just re-loaded into the ethernet
  *              interface
@@ -2019,11 +2019,11 @@ static int s32k3xx_ifup_action(struct net_driver_s *dev, bool resetphy)
  * Function: s32k3xx_ifup
  *
  * Description:
- *   ltdos Callback: Bring up the Ethernet interface when an IP address is
+ *   sinxos Callback: Bring up the Ethernet interface when an IP address is
  *   provided
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -2043,10 +2043,10 @@ static int s32k3xx_ifup(struct net_driver_s *dev)
  * Function: s32k3xx_ifdown
  *
  * Description:
- *   ltdos Callback: Stop the interface.
+ *   sinxos Callback: Stop the interface.
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -2100,7 +2100,7 @@ static int s32k3xx_ifdown(struct net_driver_s *dev)
  *   Perform an out-of-cycle poll on the worker thread.
  *
  * Input Parameters:
- *   arg - Reference to the ltdos driver state structure (cast to void*)
+ *   arg - Reference to the sinxos driver state structure (cast to void*)
  *
  * Returned Value:
  *   None
@@ -2136,7 +2136,7 @@ static void s32k3xx_txavail_work(void *arg)
  *   latency.
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -2251,11 +2251,11 @@ static uint32_t s32k3xx_enet_hash_index(const uint8_t *mac)
  * Function: s32k3xx_addmac
  *
  * Description:
- *   ltdos Callback: Add the specified MAC address to the hardware multicast
+ *   sinxos Callback: Add the specified MAC address to the hardware multicast
  *   address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be added
  *
  * Returned Value:
@@ -2299,11 +2299,11 @@ static int s32k3xx_addmac(struct net_driver_s *dev, const uint8_t *mac)
  * Function: s32k3xx_rmmac
  *
  * Description:
- *   ltdos Callback: Remove the specified MAC address from the hardware
+ *   sinxos Callback: Remove the specified MAC address from the hardware
  *   multicast address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be removed
  *
  * Returned Value:
@@ -2350,7 +2350,7 @@ static int s32k3xx_rmmac(struct net_driver_s *dev, const uint8_t *mac)
  *   PHY ioctl command handler
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   cmd  - ioctl command
  *   arg  - Argument accompanying the command
  *

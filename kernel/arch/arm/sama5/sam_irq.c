@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
 #include "arch/irq.h"
 
 #include "arm_internal.h"
@@ -477,7 +477,7 @@ void up_irqinitialize(void)
    * have already provided this mapping for us.
    *
    * This is done late in the boot sequence.  Any exceptions taken before
-   * this point in time will be handled by the ROM code, not by the ltdos
+   * this point in time will be handled by the ROM code, not by the sinxos
    * interrupt since which was, up to this point, uninitialized.
    *
    *   Boot state:    ROM is seen at address 0x00000000

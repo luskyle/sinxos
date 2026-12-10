@@ -19,7 +19,7 @@
 #ifndef AVCODEC_BSWAPDSP_H
 #define AVCODEC_BSWAPDSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct BswapDSPContext {
     void (*bswap_buf)(uint32_t *dst, const uint32_t *src, int w);

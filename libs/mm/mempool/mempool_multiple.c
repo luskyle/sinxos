@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/assert.h"
-#include "ltdos/strings.h"
-#include "ltdos/syslog.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/assert.h"
+#include "sinxos/strings.h"
+#include "sinxos/syslog.h"
+#include "sinxos/sys/param.h"
 
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/mm/mempool.h"
-#include "ltdos/mm/kasan.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/mm/mempool.h"
+#include "sinxos/mm/kasan.h"
 
 /****************************************************************************
  * Private Types

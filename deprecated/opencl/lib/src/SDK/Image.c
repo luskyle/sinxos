@@ -5,8 +5,8 @@
 #include <CL/Utils/Utils.h>
 
 // STL includes
-#include "ltdos/stdio.h" // fprintf
-#include "ltdos/ctype.h" // tolower
+#include "sinxos/stdio.h" // fprintf
+#include "sinxos/ctype.h" // tolower
 
 // stb includes
 #define STB_IMAGE_IMPLEMENTATION

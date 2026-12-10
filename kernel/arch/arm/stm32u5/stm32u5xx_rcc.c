@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #include <arch/stm32u5/chip.h>
 #include <arch/board/board.h>
 

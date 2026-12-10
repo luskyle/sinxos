@@ -23,9 +23,9 @@
 #if defined(__WIN32__) || defined(__GDK__)
 #include "core/windows/SDL_windows.h"
 #elif defined(__OS2__)
-#include "ltdos/stdlib.h" /* _exit() */
+#include "sinxos/stdlib.h" /* _exit() */
 #elif !defined(__WINRT__)
-#include "ltdos/unistd.h" /* _exit(), etc. */
+#include "sinxos/unistd.h" /* _exit(), etc. */
 #endif
 #if defined(__OS2__)
 #include "core/os2/SDL_os2.h"

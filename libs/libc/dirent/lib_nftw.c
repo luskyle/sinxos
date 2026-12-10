@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/ftw.h"
-#include "ltdos/dirent.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/errno.h"
-#include "ltdos/unistd.h"
-#include "ltdos/string.h"
-#include "ltdos/limits.h"
+#include "sinxos/ftw.h"
+#include "sinxos/dirent.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/errno.h"
+#include "sinxos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/limits.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * Private Functions

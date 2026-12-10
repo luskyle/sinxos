@@ -38,7 +38,7 @@
  * @{
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define Picture QuickdrawPicture
 #include <VideoToolbox/VideoToolbox.h>

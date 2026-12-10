@@ -15,7 +15,7 @@
  * License along with FFmpeg; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/opt.h"
 #include "libavutil/pixdesc.h"

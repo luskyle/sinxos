@@ -25,7 +25,7 @@
 #define AVCODEC_V4L2_BUFFERS_H
 
 #include <stdatomic.h>
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 #include <linux/videodev2.h>
 
 #include "libavutil/frame.h"

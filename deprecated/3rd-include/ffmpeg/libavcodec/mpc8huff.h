@@ -22,7 +22,7 @@
 #ifndef AVCODEC_MPC8HUFF_H
 #define AVCODEC_MPC8HUFF_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define MPC8_MAX_VLC_SIZE 256
 

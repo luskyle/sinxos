@@ -27,9 +27,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/grp.h"
+#include "sinxos/grp.h"
 
 /****************************************************************************
  * Pre-processor Definitions

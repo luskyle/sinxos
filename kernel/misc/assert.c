@@ -24,35 +24,35 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/board.h"
-#include "ltdos/libs/cache.h"
-#include "ltdos/libs/coredump.h"
-#include "ltdos/compiler.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/init.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/tls.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/sched.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/board.h"
+#include "sinxos/libs/cache.h"
+#include "sinxos/libs/coredump.h"
+#include "sinxos/compiler.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/init.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/tls.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/sched.h"
 #ifdef CONFIG_ARCH_LEDS
 #  include <arch/board/board.h>
 #endif
-#include "ltdos/libs/panic_notifier.h"
-#include "ltdos/libs/reboot_notifier.h"
-#include "ltdos/libs/syslog/syslog.h"
-#include "ltdos/libs/usb/usbdev_trace.h"
+#include "sinxos/libs/panic_notifier.h"
+#include "sinxos/libs/reboot_notifier.h"
+#include "sinxos/libs/syslog/syslog.h"
+#include "sinxos/libs/usb/usbdev_trace.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/execinfo.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/utsname.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/execinfo.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/utsname.h"
 
 #include "kernel/irq/irq.h"
 #include "kernel/sched/sched.h"
@@ -60,7 +60,7 @@
 #include "kernel/misc/coredump.h"
 
 #ifdef CONFIG_ARCH_SETJMP_H
-#include "ltdos/arch/setjmp.h"
+#include "sinxos/arch/setjmp.h"
 #endif
 
 /****************************************************************************

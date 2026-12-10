@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  * SPDX-FileCopyrightText: 2016 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: 1999-2010 Tensilica Inc.
- * SPDX-FileContributor:Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor:Gregory Nutt <gnutt@sinxos.org>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the

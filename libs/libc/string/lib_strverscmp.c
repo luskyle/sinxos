@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/ctype.h"
-#include "ltdos/string.h"
+#include "sinxos/ctype.h"
+#include "sinxos/string.h"
 
 /****************************************************************************
  * Public Functions

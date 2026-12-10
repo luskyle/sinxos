@@ -26,7 +26,7 @@
 #ifndef AVFORMAT_VVC_H
 #define AVFORMAT_VVC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "avio.h"
 
 /**

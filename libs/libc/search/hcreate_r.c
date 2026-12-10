@@ -42,15 +42,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/queue.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/queue.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/search.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/search.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * Pre-processor Definitions

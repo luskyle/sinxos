@@ -31,7 +31,7 @@
 #ifdef SDL_USE_LIBUDEV
 
 #include <linux/input.h>
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/stat.h"
 
 #include "SDL_assert.h"
 #include "SDL_evdev_capabilities.h"

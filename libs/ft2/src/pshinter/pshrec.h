@@ -32,7 +32,7 @@
 #define PSHREC_H_
 
 
-#include "ltdos/ft2/freetype/internal/pshints.h"
+#include "sinxos/ft2/freetype/internal/pshints.h"
 #include "pshglob.h"
 
 

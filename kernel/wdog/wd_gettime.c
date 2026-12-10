@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/wdog.h"
-#include "ltdos/arch/irq.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/arch/irq.h"
 
 #include "kernel/wdog/wdog.h"
 

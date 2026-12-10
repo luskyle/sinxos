@@ -22,7 +22,7 @@
 #ifndef AVFORMAT_RTMPCRYPT_H
 #define AVFORMAT_RTMPCRYPT_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "url.h"
 

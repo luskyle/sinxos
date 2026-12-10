@@ -24,7 +24,7 @@
  * different IIR filters implementation
  */
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 #include "config.h"
 

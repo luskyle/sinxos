@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/ctype.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/string.h"
-#include "ltdos/stdio.h"
+#include "sinxos/ctype.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/string.h"
+#include "sinxos/stdio.h"
 
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "partition.h"
 #include "../fs_heap.h"

@@ -27,9 +27,9 @@
  * Motion estimation.
  */
 
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/limits.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/limits.h"
 
 #include "avcodec.h"
 #include "mathops.h"

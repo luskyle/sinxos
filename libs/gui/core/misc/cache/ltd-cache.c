@@ -22,12 +22,12 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/misc/cache/ltd-cache.h"
-#include "ltdos/assert.h"
-#include "ltdos/gui/core/misc/cache/ltd-cache-entry-private.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/log/ltd-log.h"
+#include "sinxos/gui/core/misc/cache/ltd-cache.h"
+#include "sinxos/assert.h"
+#include "sinxos/gui/core/misc/cache/ltd-cache-entry-private.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/log/ltd-log.h"
 
 static void cache_drop_internal_no_lock(ltd_cache_t * cache, const void * key, void * user_data);
 

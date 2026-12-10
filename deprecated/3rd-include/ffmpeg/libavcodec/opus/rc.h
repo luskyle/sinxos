@@ -23,7 +23,7 @@
 #ifndef AVCODEC_OPUS_RC_H
 #define AVCODEC_OPUS_RC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavcodec/get_bits.h"
 

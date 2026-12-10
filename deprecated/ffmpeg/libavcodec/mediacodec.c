@@ -119,7 +119,7 @@ int av_mediacodec_render_buffer_at_time(AVMediaCodecBuffer *buffer, int64_t time
 
 #else
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 AVMediaCodecContext *av_mediacodec_alloc_context(void)
 {

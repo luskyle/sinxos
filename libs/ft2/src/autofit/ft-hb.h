@@ -29,8 +29,8 @@
 
 #include <hb.h>
 
-#include "ltdos/ft2/freetype/internal/compiler-macros.h"
-#include "ltdos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/internal/compiler-macros.h"
+#include "sinxos/ft2/freetype/freetype.h"
 
 
 FT_BEGIN_HEADER

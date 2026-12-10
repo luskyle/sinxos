@@ -25,9 +25,9 @@
  * @author Michael Niedermayer <michaelni@gmx.at>
  */
 
-#include "ltdos/limits.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/limits.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 #include "libavutil/error.h"
 #include "libavutil/log.h"
 #include "libavutil/macros.h"

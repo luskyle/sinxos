@@ -24,8 +24,8 @@
  * G.723.1 compatible encoder
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/common.h"

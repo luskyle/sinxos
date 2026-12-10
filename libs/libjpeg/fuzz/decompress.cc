@@ -26,9 +26,9 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "ltdos/jpeg/turbojpeg.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/stdint.h"
+#include "sinxos/jpeg/turbojpeg.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdint.h"
 
 
 #define NUMPF  4

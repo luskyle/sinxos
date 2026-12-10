@@ -22,7 +22,7 @@
 #ifndef AVFORMAT_FLACENC_H
 #define AVFORMAT_FLACENC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "avio.h"
 
 int ff_flac_write_header(AVIOContext *pb, const uint8_t *extradata,

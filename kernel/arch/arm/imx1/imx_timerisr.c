@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos/stdint.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/arch/arch.h"
 #include <arch/board/board.h>
 
 #include "chip.h"

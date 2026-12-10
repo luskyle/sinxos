@@ -23,7 +23,7 @@
  * Audio silence detector
  */
 
-#include "ltdos/libs/lib/float.h" /* DBL_MAX */
+#include "sinxos/libs/lib/float.h" /* DBL_MAX */
 
 #include "libavutil/mem.h"
 #include "libavutil/opt.h"

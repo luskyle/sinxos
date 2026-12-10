@@ -18,7 +18,7 @@
 #ifndef FTCCBACK_H_
 #define FTCCBACK_H_
 
-#include "ltdos/ft2/freetype/ftcache.h"
+#include "sinxos/ft2/freetype/ftcache.h"
 #include "ftcmru.h"
 #include "ftcimage.h"
 #include "ftcmanag.h"

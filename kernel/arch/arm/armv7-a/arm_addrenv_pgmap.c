@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/compiler.h"
-#include <ltdos/pgalloc.h>
+#include "sinxos/arch/arch.h"
+#include "sinxos/compiler.h"
+#include <sinxos/pgalloc.h>
 
 #include "pgalloc.h"
 

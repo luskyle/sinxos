@@ -20,8 +20,8 @@
 #define PSOBJS_H_
 
 
-#include "ltdos/ft2/freetype/internal/psaux.h"
-#include "ltdos/ft2/freetype/internal/cffotypes.h"
+#include "sinxos/ft2/freetype/internal/psaux.h"
+#include "sinxos/ft2/freetype/internal/cffotypes.h"
 
 
 FT_BEGIN_HEADER

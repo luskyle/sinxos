@@ -24,7 +24,7 @@
  * horizontal flip filter
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "avfilter.h"
 #include "filters.h"

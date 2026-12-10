@@ -26,7 +26,7 @@
  * @see http://www.oldskool.org/pc/8088_Corruption
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "avcodec.h"
 #include "codec_internal.h"

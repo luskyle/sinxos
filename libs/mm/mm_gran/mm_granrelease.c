@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/mm/gran.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/mm/gran.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "mm_gran.h"
 

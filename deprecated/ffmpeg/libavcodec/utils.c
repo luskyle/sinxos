@@ -46,8 +46,8 @@
 #include "internal.h"
 #include "put_bits.h"
 #include "startcode.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/limits.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/limits.h"
 
 void av_fast_padded_malloc(void *ptr, unsigned int *size, size_t min_size)
 {

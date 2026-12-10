@@ -21,8 +21,8 @@
 
 #include "config.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 #include <xcb/xcb.h>
 
 #if CONFIG_LIBXCB_XFIXES
@@ -30,7 +30,7 @@
 #endif
 
 #if CONFIG_LIBXCB_SHM
-#include "ltdos/sys/shm.h"
+#include "sinxos/sys/shm.h"
 #include <xcb/shm.h>
 #endif
 

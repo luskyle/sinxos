@@ -24,7 +24,7 @@
 #ifndef AVCODEC_AANDCTTAB_H
 #define AVCODEC_AANDCTTAB_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 extern const uint16_t ff_aanscales[64];
 extern const uint16_t ff_inv_aanscales[64];

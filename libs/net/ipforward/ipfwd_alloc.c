@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/net/tcp.h"
-#include "ltdos/libs/net/udp.h"
-#include "ltdos/libs/net/icmp.h"
-#include "ltdos/libs/net/icmpv6.h"
+#include "sinxos/libs/net/tcp.h"
+#include "sinxos/libs/net/udp.h"
+#include "sinxos/libs/net/icmp.h"
+#include "sinxos/libs/net/icmpv6.h"
 
 #include "ipforward/ipforward.h"
 #include "utils/utils.h"

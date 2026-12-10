@@ -24,13 +24,13 @@
    *
    */
 
-#include "ltdos/ft2/ft2build.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/tttags.h"
-#include "ltdos/ft2/freetype/ftgzip.h"
-#include "ltdos/ft2/freetype/otsvg.h"
+#include "sinxos/ft2/ft2build.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/tttags.h"
+#include "sinxos/ft2/freetype/ftgzip.h"
+#include "sinxos/ft2/freetype/otsvg.h"
 
 
 #ifdef FT_CONFIG_OPTION_SVG

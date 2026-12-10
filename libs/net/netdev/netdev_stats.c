@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/syslog.h"
+#include "sinxos/syslog.h"
 
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/netstats.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/netstats.h"
 
 /****************************************************************************
  * Pre-processor Definitions

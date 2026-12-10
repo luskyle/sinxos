@@ -25,7 +25,7 @@
  * imxrt_lpspi1/2/3/4status must be provided by board-specific logic.
  * They are implementations of the select and status methods of the SPI
  * interface defined by struct imxrt_lpspi_ops_s (see
- * include/ltdos/spi/spi.h). All other methods (including
+ * include/sinxos/spi/spi.h). All other methods (including
  * imxrt_lpspibus_initialize()) are provided by common IMXRT logic.
  * To use this common SPI logic on your board:
  *
@@ -48,21 +48,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stddef.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stddef.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/spi/spi.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/spi/spi.h"
 
 #include <arch/board/board.h>
 

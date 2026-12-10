@@ -27,7 +27,7 @@
 #ifndef AVCODEC_INDEO4DATA_H
 #define AVCODEC_INDEO4DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "ivi.h"
 

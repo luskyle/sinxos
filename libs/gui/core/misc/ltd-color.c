@@ -22,8 +22,8 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/misc/ltd-color.h"
-#include "ltdos/log/ltd-log.h"
+#include "sinxos/gui/core/misc/ltd-color.h"
+#include "sinxos/log/ltd-log.h"
 
 
 static ltd_color_t ltd_color_filter_shade_cb(const ltd_color_filter_dsc_t * dsc, ltd_color_t c, ltd_opa_t opa);

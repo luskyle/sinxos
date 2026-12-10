@@ -17,10 +17,10 @@
  */
 
 #define JPEG_INTERNALS
-#include "ltdos/jpeg/jinclude.h"
-#include "ltdos/jpeg/jpeglib.h"
-#include "ltdos/jpeg/jdct.h"               /* Private declarations for DCT subsystem */
-#include "ltdos/jpeg/jsimddct.h"
+#include "sinxos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/jdct.h"               /* Private declarations for DCT subsystem */
+#include "sinxos/jpeg/jsimddct.h"
 
 
 /* Private subobject for this module */

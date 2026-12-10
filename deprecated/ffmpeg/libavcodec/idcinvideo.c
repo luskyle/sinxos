@@ -44,8 +44,8 @@
  * decoding algorithm and it worked fine on much lower spec machines.
  */
 
-#include "ltdos/stddef.h"
-#include "ltdos/string.h"
+#include "sinxos/stddef.h"
+#include "sinxos/string.h"
 
 #include "avcodec.h"
 #include "codec_internal.h"

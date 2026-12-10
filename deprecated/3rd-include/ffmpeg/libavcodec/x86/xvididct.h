@@ -26,8 +26,8 @@
 #ifndef AVCODEC_X86_XVIDIDCT_H
 #define AVCODEC_X86_XVIDIDCT_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 void ff_xvid_idct_sse2(short *block);
 void ff_xvid_idct_put_sse2(uint8_t *dest, ptrdiff_t line_size, short *block);

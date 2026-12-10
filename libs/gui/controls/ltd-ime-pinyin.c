@@ -22,12 +22,12 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-ime-pinyin.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/gui/controls/ltd-buttonmatrix.h"
-#include "ltdos/gui/controls/ltd-keyboard.h"
-#include "ltdos/gui/controls/ltd-input.h"
-#include "ltdos/stdio.h"
+#include "sinxos/gui/controls/ltd-ime-pinyin.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/controls/ltd-buttonmatrix.h"
+#include "sinxos/gui/controls/ltd-keyboard.h"
+#include "sinxos/gui/controls/ltd-input.h"
+#include "sinxos/stdio.h"
 
 #ifdef CONFIG_USE_IME_PINYIN
 

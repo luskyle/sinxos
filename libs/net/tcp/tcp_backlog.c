@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/net/netconfig.h"
+#include "sinxos/libs/net/netconfig.h"
 #if defined(CONFIG_NET) && defined(CONFIG_NET_TCP) && defined(CONFIG_NET_TCPBACKLOG)
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/net/net.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/net/net.h"
 
 #include "devif/devif.h"
 #include "tcp/tcp.h"

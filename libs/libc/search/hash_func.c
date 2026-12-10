@@ -37,9 +37,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /****************************************************************************
  * Pre-processor Definitions

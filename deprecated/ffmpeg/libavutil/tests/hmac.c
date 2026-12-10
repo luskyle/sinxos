@@ -18,8 +18,8 @@
 
 #include "libavutil/hmac.c"
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 static void test(AVHMAC *hmac, const uint8_t *key, int keylen,
                  const uint8_t *data, int datalen)

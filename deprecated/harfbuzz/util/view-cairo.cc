@@ -26,7 +26,7 @@
 
 #include "view-cairo.hh"
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
 
 void

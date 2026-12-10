@@ -27,7 +27,7 @@
 #ifndef AVCODEC_SVQ1ENC_CB_H
 #define AVCODEC_SVQ1ENC_CB_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 static const int8_t svq1_inter_codebook_sum[4][16*6] = {
     { -1,  1, -2,  0,  1, -1, -1, -1, -2, -1,  1, -1, -1,  0, -1, -1,

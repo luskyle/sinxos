@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/errno.h"
 
 #include "arm_internal.h"
 #include "hardware/am335x_scm.h"

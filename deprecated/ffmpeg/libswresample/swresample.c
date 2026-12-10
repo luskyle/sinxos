@@ -26,7 +26,7 @@
 #include "libavutil/channel_layout.h"
 #include "libavutil/internal.h"
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #define ALIGN 32
 

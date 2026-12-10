@@ -18,8 +18,8 @@
 #define _CRT_SECURE_NO_DEPRECATE
 #endif
 
-#include "ltdos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
-#include "ltdos/jpeg/transupp.h"           /* Support routines for jpegtran */
+#include "sinxos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
+#include "sinxos/jpeg/transupp.h"           /* Support routines for jpegtran */
 #include "jversion.h"           /* for version message */
 #include "jconfigint.h"
 

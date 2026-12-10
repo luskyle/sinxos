@@ -18,8 +18,8 @@
 #ifndef TTSVG_H_
 #define TTSVG_H_
 
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/internal/tttypes.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/tttypes.h"
 
 
 FT_BEGIN_HEADER

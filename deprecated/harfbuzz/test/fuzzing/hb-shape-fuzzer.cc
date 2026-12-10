@@ -1,9 +1,9 @@
 #include "hb-fuzzer.hh"
 
 #include <hb-ot.h>
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 #define TEST_OT_FACE_NO_MAIN 1
 #include "../api/test-ot-face.c"

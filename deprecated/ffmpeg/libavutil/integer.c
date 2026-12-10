@@ -25,7 +25,7 @@
  * @author Michael Niedermayer <michaelni@gmx.at>
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "integer.h"
 #include "avassert.h"

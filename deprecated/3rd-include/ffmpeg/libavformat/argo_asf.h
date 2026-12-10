@@ -23,7 +23,7 @@
 #ifndef AVFORMAT_ARGO_ASF_H
 #define AVFORMAT_ARGO_ASF_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/macros.h"
 
 #include "avformat.h"

@@ -20,9 +20,9 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 #include <jni.h>
-#include "ltdos/stdbool.h"
+#include "sinxos/stdbool.h"
 #include <media/NdkMediaFormat.h>
 #include <media/NdkMediaCodec.h>
 #include <android/native_window_jni.h>

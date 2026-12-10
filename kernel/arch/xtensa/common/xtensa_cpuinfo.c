@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/arch/arch.h"
-#include "ltdos-conf.h"
-#include "ltdos/fs/procfs.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos-conf.h"
+#include "sinxos/fs/procfs.h"
 
 #include <arch/xtensa/xtensa_specregs.h>
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 
 #if defined(CONFIG_FS_PROCFS) && !defined(CONFIG_FS_PROCFS_EXCLUDE_CPUINFO)
 

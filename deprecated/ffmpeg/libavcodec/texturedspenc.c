@@ -23,8 +23,8 @@
  * IN THE SOFTWARE.
  */
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/common.h"

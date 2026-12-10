@@ -16,7 +16,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 #define FUN(name, type, op) \
 type name(type x, type y) \

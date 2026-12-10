@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/virtio/virtio.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/virtio/virtio.h"
 
 #include "client.h"
 #include "../fs_heap.h"

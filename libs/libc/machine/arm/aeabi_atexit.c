@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/compiler.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/libs/atexit.h"
+#include "sinxos/libs/atexit.h"
 
 /****************************************************************************
  * Public Functions

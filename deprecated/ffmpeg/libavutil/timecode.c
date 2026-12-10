@@ -26,7 +26,7 @@
  * @see http://www.dropframetimecode.org
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include "common.h"
 #include "timecode.h"
 #include "log.h"

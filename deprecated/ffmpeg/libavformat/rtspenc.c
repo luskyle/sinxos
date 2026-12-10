@@ -22,7 +22,7 @@
 #include "avformat.h"
 
 #if HAVE_POLL_H
-#include "ltdos/poll.h"
+#include "sinxos/poll.h"
 #endif
 #include "mux.h"
 #include "network.h"

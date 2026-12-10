@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdio.h"
-#include "ltdos/poll.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdio.h"
+#include "sinxos/poll.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/wdog.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/libs/mutex.h"
 
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/sys/timerfd.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/sys/timerfd.h"
 
 #include "kernel/clock/clock.h"
 #include "../inode/inode.h"

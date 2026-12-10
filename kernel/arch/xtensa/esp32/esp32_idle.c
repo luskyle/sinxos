@@ -22,17 +22,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/stdint.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/debug.h"
 
-#include <ltdos/board.h>
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/power/pm.h"
+#include <sinxos/board.h>
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/power/pm.h"
 #include <arch/board/board.h>
 
 #include "esp32_pm.h"

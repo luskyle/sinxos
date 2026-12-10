@@ -23,10 +23,10 @@
 #ifndef AVCODEC_SINEWIN_TABLEGEN_H
 #define AVCODEC_SINEWIN_TABLEGEN_H
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 // do not use libavutil/libm.h since this is compiled both
 // for the host and the target and config.h is only valid for the target
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 #include "libavutil/attributes.h"
 #include "libavutil/common.h"
 

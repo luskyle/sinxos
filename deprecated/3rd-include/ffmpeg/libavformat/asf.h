@@ -21,7 +21,7 @@
 #ifndef AVFORMAT_ASF_H
 #define AVFORMAT_ASF_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "avformat.h"
 #include "metadata.h"
 #include "riff.h"

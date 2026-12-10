@@ -27,7 +27,7 @@
 #ifndef HB_SUBSET_TEST_H
 #define HB_SUBSET_TEST_H
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include "hb-test.h"
 #include "hb-subset.h"

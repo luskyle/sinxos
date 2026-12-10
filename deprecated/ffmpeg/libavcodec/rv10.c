@@ -25,7 +25,7 @@
  * RV10/RV20 decoder
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/imgutils.h"
 #include "libavutil/thread.h"

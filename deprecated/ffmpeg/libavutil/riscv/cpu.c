@@ -33,8 +33,8 @@
 #include <sys/hwprobe.h>
 #elif HAVE_ASM_HWPROBE_H
 #include <asm/hwprobe.h>
-#include "ltdos/sys/syscall.h"
-#include "ltdos/unistd.h"
+#include "sinxos/sys/syscall.h"
+#include "sinxos/unistd.h"
 
 static int __riscv_hwprobe(struct riscv_hwprobe *pairs, size_t pair_count,
                            size_t cpu_count, unsigned long *cpus,

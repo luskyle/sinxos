@@ -23,7 +23,7 @@
  * H.263 tables.
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "h263data.h"
 #include "rl.h"

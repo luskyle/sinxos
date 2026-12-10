@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/nx/nx.h"
+#include "sinxos/libs/nx/nx.h"
 #include "nxtk.h"
 
 /****************************************************************************

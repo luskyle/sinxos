@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/signal.h"
-#include "ltdos/aio.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/unistd.h"
+#include "sinxos/signal.h"
+#include "sinxos/aio.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/signal.h"
-#include "ltdos/sched.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/sched.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 #ifdef CONFIG_FS_AIO
 
@@ -133,7 +133,7 @@ static int lio_checkio(FAR struct aiocb * const *list, int nent)
  * Input Parameters:
  *   signo   - The number of the signal that we caught (SIGPOLL)
  *   info    - Information accompanying the signal
- *   context - Not used in ltdos
+ *   context - Not used in sinxos
  *
  * Returned Value:
  *  None

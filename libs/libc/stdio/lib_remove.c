@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/stat.h"
-#include "ltdos/unistd.h"
-#include "ltdos/stdio.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/unistd.h"
+#include "sinxos/stdio.h"
 
 /****************************************************************************
  * Public Functions

@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos-conf.h"
-#include "ltdos/libs/trace.h"
+#include "sinxos/stdint.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/trace.h"
 
 #include "kernel/mqueue/mqueue.h"
 #include "kernel/mqueue/msg.h"

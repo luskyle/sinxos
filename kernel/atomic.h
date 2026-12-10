@@ -1,5 +1,5 @@
 /****************************************************************************
- * include/ltdos/atomic.h
+ * include/sinxos/atomic.h
  *
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -20,14 +20,14 @@
  *
  ****************************************************************************/
 
-#ifndef __INCLUDE_LTDOS_ATOMIC_H
-#define __INCLUDE_LTDOS_ATOMIC_H
+#ifndef __INCLUDE_SINXOS_ATOMIC_H
+#define __INCLUDE_SINXOS_ATOMIC_H
 
 /****************************************************************************
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdbool.h"
+#include "sinxos/stdbool.h"
 
 #if defined(__has_include) && !defined(CONFIG_LIBC_ARCH_ATOMIC)
 #  if __has_include(<atomic>) && defined(__cplusplus)
@@ -243,4 +243,4 @@ int64_t nx_atomic_fetch_xor_8(FAR volatile void *ptr, int64_t value,
 }
 #endif
 
-#endif /* __INCLUDE_LTDOS_ATOMIC_H */
+#endif /* __INCLUDE_SINXOS_ATOMIC_H */

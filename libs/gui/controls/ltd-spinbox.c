@@ -22,11 +22,11 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-spinbox.h"
-#include "ltdos/assert.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/math/math.h"
+#include "sinxos/gui/controls/ltd-spinbox.h"
+#include "sinxos/assert.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/math/math.h"
 
 #ifdef CONFIG_USE_SPINBOX
 

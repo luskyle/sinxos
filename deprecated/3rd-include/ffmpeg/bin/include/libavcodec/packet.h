@@ -21,8 +21,8 @@
 #ifndef AVCODEC_PACKET_H
 #define AVCODEC_PACKET_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/buffer.h"

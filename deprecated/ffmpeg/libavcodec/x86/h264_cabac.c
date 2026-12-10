@@ -26,7 +26,7 @@
  * @author Michael Niedermayer <michaelni@gmx.at>
  */
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "libavcodec/cabac.h"
 #include "cabac.h"

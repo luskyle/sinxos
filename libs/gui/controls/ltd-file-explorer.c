@@ -22,13 +22,13 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-file-explorer.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/gui/controls/ltd-list.h"
-#include "ltdos/gui/controls/ltd-table.h"
-#include "ltdos/gui/controls/ltd-flex.h"
-#include "ltdos/gui/controls/ltd-layout.h"
-#include "ltdos/dirent.h"
+#include "sinxos/gui/controls/ltd-file-explorer.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/controls/ltd-list.h"
+#include "sinxos/gui/controls/ltd-table.h"
+#include "sinxos/gui/controls/ltd-flex.h"
+#include "sinxos/gui/controls/ltd-layout.h"
+#include "sinxos/dirent.h"
 
 #ifdef CONFIG_USE_FILE_EXPLORER
 

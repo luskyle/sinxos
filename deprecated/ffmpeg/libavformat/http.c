@@ -22,7 +22,7 @@
 #include "config.h"
 #include "config_components.h"
 
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 #if CONFIG_ZLIB
 #include <zlib.h>
 #endif /* CONFIG_ZLIB */

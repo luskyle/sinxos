@@ -37,8 +37,8 @@
  * SMPTE RP224: Registry of SMPTE Universal Labels
  */
 
-#include "ltdos/inttypes.h"
-#include "ltdos/time.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/time.h"
 
 #include "libavutil/mem.h"
 #include "libavutil/opt.h"

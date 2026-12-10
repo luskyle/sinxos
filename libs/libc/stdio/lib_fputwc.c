@@ -29,12 +29,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/wchar.h"
-#include "ltdos/limits.h"
-#include "ltdos/ctype.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos/wchar.h"
+#include "sinxos/limits.h"
+#include "sinxos/ctype.h"
+#include "sinxos/fs/fs.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 #ifdef CONFIG_FILE_STREAM
 

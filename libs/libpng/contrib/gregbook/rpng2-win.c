@@ -90,21 +90,21 @@
 #define LONGNAME  "Progressive PNG Viewer for Windows"
 #define VERSION   "2.02 of 16 March 2008"
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/arch/setjmp.h"    /* for jmpbuf declaration in readpng2.h */
-#include "ltdos/time.h"
-#include "ltdos/math/math.h"      /* only for PvdM background code */
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/arch/setjmp.h"    /* for jmpbuf declaration in readpng2.h */
+#include "sinxos/time.h"
+#include "sinxos/math/math.h"      /* only for PvdM background code */
 #include <windows.h>
 #ifdef __CYGWIN__
 /* getch replacement. Turns out, we don't really need this,
  * but leave it here if we ever enable any of the uses of
  * _getch in the main code
  */
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #include <termio.h>
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/sys/ioctl.h"
 int repl_getch( void )
 {
   char ch;

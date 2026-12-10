@@ -32,10 +32,10 @@
 #include "SDL_evdev.h"
 #include "SDL_evdev_kbd.h"
 
-#include "ltdos/sys/stat.h"
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/ioctl.h"
 #include <linux/input.h>
 
 #include "SDL.h"

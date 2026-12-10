@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/pthread.h"
+#include "sinxos/assert.h"
+#include "sinxos/pthread.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/syscall.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/syscall.h"
 
 #if !defined(CONFIG_BUILD_FLAT) && defined(__KERNEL__) && \
     !defined(CONFIG_DISABLE_PTHREAD)

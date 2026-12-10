@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/ltdos.h"
-#include <ltdos/kthread.h>
-#include "ltdos/libs/rptun/rptun.h"
-#include "ltdos/libs/signal.h"
+#include "sinxos/libs/sinxos.h"
+#include <sinxos/kthread.h>
+#include "sinxos/libs/rptun/rptun.h"
+#include "sinxos/libs/signal.h"
 
-#include "ltdos/libs/semaphore.h"
+#include "sinxos/libs/semaphore.h"
 
 #include "arm_internal.h"
 

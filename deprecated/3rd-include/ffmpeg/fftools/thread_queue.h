@@ -19,7 +19,7 @@
 #ifndef FFTOOLS_THREAD_QUEUE_H
 #define FFTOOLS_THREAD_QUEUE_H
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "objpool.h"
 

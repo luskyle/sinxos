@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/group/group.h"

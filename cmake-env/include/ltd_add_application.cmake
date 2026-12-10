@@ -23,14 +23,14 @@
 define_property(
   GLOBAL
   PROPERTY LTD_APPS_LIBRARIES
-  BRIEF_DOCS "leetide application libs"
-  FULL_DOCS "List of all leetide application libraries")
+  BRIEF_DOCS "sinxos application libs"
+  FULL_DOCS "List of all sinxos application libraries")
 
 # ~~~
 # ltd_add_application
 #
 # Description:
-#   Declares a leetide application as a static library. The corresponding target
+#   Declares a sinxos application as a static library. The corresponding target
 #   will be named apps_<NAME>. The first entry into the source list is assumed
 #   to be the one containing main() and will thus receive a -Dmain=app_main
 #   definition during build.
@@ -116,14 +116,14 @@ function(ltd_add_application)
           POST_BUILD
           COMMAND
             ${CMAKE_C_COMPILER}
-            $<GENEX_EVAL:$<TARGET_PROPERTY:ltdos,LTD_ELF_APP_LINK_OPTIONS>>
+            $<GENEX_EVAL:$<TARGET_PROPERTY:sinxos,LTD_ELF_APP_LINK_OPTIONS>>
             $<TARGET_FILE:${TARGET}> -o ${TARGET}
           COMMAND_EXPAND_LISTS)
       else()
         add_executable(${TARGET} ${SRCS})
         target_link_options(
           ${TARGET} PRIVATE
-          $<GENEX_EVAL:$<TARGET_PROPERTY:ltdos,LTD_ELF_APP_LINK_OPTIONS>>)
+          $<GENEX_EVAL:$<TARGET_PROPERTY:sinxos,LTD_ELF_APP_LINK_OPTIONS>>)
       endif()
 
       # easy access to final ELF, regardless of how it was created
@@ -138,13 +138,13 @@ function(ltd_add_application)
         target_compile_options(
           ${TARGET}
           PRIVATE
-            $<GENEX_EVAL:$<TARGET_PROPERTY:ltdos,LTD_ELF_APP_COMPILE_OPTIONS>>
+            $<GENEX_EVAL:$<TARGET_PROPERTY:sinxos,LTD_ELF_APP_COMPILE_OPTIONS>>
         )
       endif()
 
       install(TARGETS ${TARGET})
       set_property(
-        TARGET ltdos
+        TARGET sinxos
         APPEND
         PROPERTY LTD_LOADABLE_APPS ${TARGET})
     else()

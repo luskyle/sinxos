@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 
 /****************************************************************************
  * Public Functions

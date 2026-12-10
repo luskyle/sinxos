@@ -24,25 +24,25 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/statfs.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/statfs.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/unistd.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/debug.h"
-#include "ltdos/limits.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/debug.h"
+#include "sinxos/limits.h"
 
-#include "ltdos/libs/lib/lib.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/signal.h"
+#include "sinxos/libs/lib/lib.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/signal.h"
 
 #include "rpmsgfs.h"
 #include "../fs_heap.h"
@@ -199,7 +199,7 @@ const struct mountpt_operations g_rpmsgfs_operations =
 /****************************************************************************
  * Name: rpmsgfs_mkpath
  *
- * Description: Build absolute host path from relative ltdos path.
+ * Description: Build absolute host path from relative sinxos path.
  *
  ****************************************************************************/
 

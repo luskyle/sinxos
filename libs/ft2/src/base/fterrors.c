@@ -16,8 +16,8 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/fterrors.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/fterrors.h"
 
 
   /* documentation is in fterrors.h */

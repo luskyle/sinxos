@@ -30,7 +30,7 @@
 #ifndef AVCODEC_LAGARITHRAC_H
 #define AVCODEC_LAGARITHRAC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/intreadwrite.h"
 #include "get_bits.h"
 

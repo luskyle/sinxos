@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/unistd.h"
-#include "ltdos/signal.h"
-#include "ltdos/sched.h"
+#include "sinxos/unistd.h"
+#include "sinxos/signal.h"
+#include "sinxos/sched.h"
 
 /****************************************************************************
  * Public Functions

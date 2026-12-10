@@ -65,7 +65,7 @@ config ESP32_SECURE_BOOT_APP_SIGNING_KEY
 	string "应用程序私有签名密钥"
 	default "app_signing_key.pem"
 	---help---
-		用于签署 ltdos 应用程序映像的密钥文件路径。
+		用于签署 sinxos 应用程序映像的密钥文件路径。
 
 		密钥文件为 PEM 格式，其类型应由“应用程序映像签名方案”中定义的配置指定。
 

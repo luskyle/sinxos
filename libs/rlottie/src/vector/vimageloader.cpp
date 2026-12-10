@@ -1,5 +1,5 @@
 #include "vimageloader.h"
-#include "ltdos/lottie/config.h"
+#include "sinxos/lottie/config.h"
 #include "vdebug.h"
 #include <cstring>
 

@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/libs/random.h"
-#include "ltdos/sched_note.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/libs/random.h"
+#include "sinxos/sched_note.h"
 
 #include "kernel/irq/irq.h"
 #include "kernel/clock/clock.h"

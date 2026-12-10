@@ -16,11 +16,11 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
 
-#include "ltdos/ft2/freetype/ftbitmap.h"
-#include "ltdos/ft2/freetype/ftimage.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/ftbitmap.h"
+#include "sinxos/ft2/freetype/ftimage.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
 
 
   /**************************************************************************

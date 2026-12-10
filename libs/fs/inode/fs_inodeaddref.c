@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/errno.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos-conf.h"
+#include "sinxos/errno.h"
+#include "sinxos/fs/fs.h"
 #include "inode.h"
 
 /****************************************************************************

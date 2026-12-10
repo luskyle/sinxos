@@ -17,9 +17,9 @@
 #ifndef _MATH_PRIVATE_H_
 #define _MATH_PRIVATE_H_
 
-/* #include "ltdos/endian.h" */
+/* #include "sinxos/endian.h" */
 #include "SDL_endian.h"
-/* #include "ltdos/sys/types.h" */
+/* #include "sinxos/sys/types.h" */
 
 #define _IEEE_LIBM
 #define attribute_hidden

@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "arm_internal.h"
 #include "hardware/imx_ccm.h"
@@ -55,7 +55,7 @@ void imx_clockconfig(void)
    * Clocking will be configured at 792 MHz initially when started via
    * U-Boot.  The Linux kernel will uses the CPU frequency scaling code
    * which will switch the processor frequency between 400 MHz and 1GHz based
-   * on load and temperature.  For now, ltdos simply leaves the clocking at
+   * on load and temperature.  For now, sinxos simply leaves the clocking at
    * 792MHz.
    */
 

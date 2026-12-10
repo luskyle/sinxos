@@ -28,16 +28,16 @@
 
 /* This is the Linux implementation of the SDL joystick API */
 
-#include "ltdos/sys/stat.h"
-#include "ltdos/errno.h" /* errno, strerror */
-#include "ltdos/fcntl.h"
-#include "ltdos/limits.h" /* For the definition of PATH_MAX */
+#include "sinxos/sys/stat.h"
+#include "sinxos/errno.h" /* errno, strerror */
+#include "sinxos/fcntl.h"
+#include "sinxos/limits.h" /* For the definition of PATH_MAX */
 #ifdef HAVE_INOTIFY
-#include "ltdos/sys/inotify.h"
+#include "sinxos/sys/inotify.h"
 #endif
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/unistd.h"
-#include "ltdos/dirent.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/unistd.h"
+#include "sinxos/dirent.h"
 #include <linux/joystick.h>
 
 #include "SDL_hints.h"

@@ -22,7 +22,7 @@
 #ifndef AVCODEC_MLP_H
 #define AVCODEC_MLP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/channel_layout.h"
 

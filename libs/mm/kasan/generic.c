@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/mm/kasan.h"
-#include "ltdos/compiler.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/mm/kasan.h"
+#include "sinxos/compiler.h"
+#include "sinxos/libs/spinlock.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdint.h"
 
 /****************************************************************************
  * Pre-processor Definitions

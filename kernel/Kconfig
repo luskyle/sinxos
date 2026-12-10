@@ -1,5 +1,5 @@
 menuconfig DISABLE_OS_API
-	bool "Disable ltdos interfaces"
+	bool "Disable sinxos interfaces"
 	default y
 	---help---
 		以下内容可用于禁用操作系统支持的API类别。如果编译器支持弱函数，那么除非您想限制这些API的使用，否则通常没有必要禁用这些函数。
@@ -54,7 +54,7 @@ config SCHED_TICKLESS
 	depends on ARCH_HAVE_TICKLESS
 	---help---
 		默认情况下，系统时间是由周期性定时器中断驱动的。另一种配置是无滴答（tick-less）配置，在这种配置中不存在周期性定时器中断。
-		相反，使用一个间隔定时器来安排下一个操作系统时间事件。此选项选择无滴答操作系统选项。如果选择了无滴答操作系统，则必须提供一些额外的平台特定接口，这些接口已在`include/ltdos/arch.h`中定义。
+		相反，使用一个间隔定时器来安排下一个操作系统时间事件。此选项选择无滴答操作系统选项。如果选择了无滴答操作系统，则必须提供一些额外的平台特定接口，这些接口已在`include/sinxos/arch.h`中定义。
 
 if SCHED_TICKLESS
 
@@ -97,7 +97,7 @@ config USEC_PER_TICK
 	default 10000 if !SCHED_TICKLESS
 	default 100 if SCHED_TICKLESS
 	---help---
-		在系统时间由周期性定时器中断提供的“正常”配置中，期望默认的系统定时器运行频率为100Hz，即`USEC_PER_TICK=10000`（每滴答10000微秒）。必须定义这个设置，以便告知`ltdos`处理器硬件向操作系统提供系统定时器中断的时间间隔。
+		在系统时间由周期性定时器中断提供的“正常”配置中，期望默认的系统定时器运行频率为100Hz，即`USEC_PER_TICK=10000`（每滴答10000微秒）。必须定义这个设置，以便告知`sinxos`处理器硬件向操作系统提供系统定时器中断的时间间隔。
 
 		如果选择了`SCHED_TICKLESS`（无滴答调度），则不存在系统定时器中断。在这种情况下，`USEC_PER_TICK`并不控制任何定时器的速率。相反，它仅决定了`clock_systime_ticks()`报告的时间的分辨率，以及可以设置的某些延迟（包括看门狗定时器和延迟工作）的时间分辨率。
 		在这种情况下存在一个权衡：为了获得更高的时间分辨率，最好将`USEC_PER_TICK`设置得尽可能低。然而，时间目前在某些系统上是以`unsigned int`类型存储的，这可能是16位，但在大多数现代系统上是32位。在这两种情况下，较小的`USEC_PER_TICK`值会减少可以表示的延迟范围。因此，这是一个范围与分辨率之间的权衡（如果你真的想要两者兼顾，也可以修改代码以使用64位值）。
@@ -123,7 +123,7 @@ config SYSTEMTICK_HOOK
 
 		void board_timerhook(void);
 
-		（其函数原型定义在`include/ltdos/board.h`中）。
+		（其函数原型定义在`include/sinxos/board.h`中）。
 
 endif # !SCHED_TICKLESS
 
@@ -193,7 +193,7 @@ config START_YEAR
 	default 2018
 	range 1970 2106
 	---help---
-		ltdos 使用了一个 unsigned 32 位 integer 的 time_t 结构来表示 1970-2106 这个时间范围
+		sinxos 使用了一个 unsigned 32 位 integer 的 time_t 结构来表示 1970-2106 这个时间范围
 
 config START_MONTH
 	int "开始月"
@@ -822,13 +822,13 @@ config SCHED_CPULOAD_SYSCLK
 	---help---
 		如果启用此选项，系统时钟将默认用于 CPU 负载测量。
 
-		如果使用系统时钟进行测量，准确性存在严重问题。ltdos 线程通常在系统定时器到期时启动。如果启用了轮转时间片调度，其他线程可能会在系统定时器到期时停止。这种线程行为与系统定时器同步，因此不是随机采样的。因此，与系统定时器同步运行的这些线程的 CPU 负载可能会严重错误。
+		如果使用系统时钟进行测量，准确性存在严重问题。sinxos 线程通常在系统定时器到期时启动。如果启用了轮转时间片调度，其他线程可能会在系统定时器到期时停止。这种线程行为与系统定时器同步，因此不是随机采样的。因此，与系统定时器同步运行的这些线程的 CPU 负载可能会严重错误。
 		CPU 负载测量通过在定时器到期时定期采样活动任务来确定。如果启用了无滴答模式，不应使用 SYSCLK。其误差将非常大，使用它进行分析将导致错误的结论。
 
 config SCHED_CPULOAD_EXTCLK
 	bool "使用外部时钟"
 	---help---
-		如果使用系统时钟进行测量，准确性存在严重问题。ltdos 线程通常在系统定时器到期时启动。如果启用了轮转时间片调度，其他线程可能会在系统定时器到期时停止。这种线程行为与系统定时器同步，因此不是随机采样的。因此，与系统定时器同步运行的这些线程的 CPU 负载可能会严重错误。
+		如果使用系统时钟进行测量，准确性存在严重问题。sinxos 线程通常在系统定时器到期时启动。如果启用了轮转时间片调度，其他线程可能会在系统定时器到期时停止。这种线程行为与系统定时器同步，因此不是随机采样的。因此，与系统定时器同步运行的这些线程的 CPU 负载可能会严重错误。
 
 		解决方案是使用以不同速率运行且与系统定时器异步的其他时钟。这样可以实现真正准确的负载测量。此选项启用使用此类“外部”时钟。平台特定逻辑必须提供时钟的实现；该平台特定逻辑必须在每次定时器到期时调用系统函数 nxsched_process_cpuload_ticks()，并禁用中断。
 
@@ -860,7 +860,7 @@ config CPULOAD_ONESHOT
 
 			void nxsched_oneshot_extclk(FAR struct oneshot_lowerhalf_s *lower);
 
-		以启动 CPU 负载测量。请参阅 include/ltdos/clock.h
+		以启动 CPU 负载测量。请参阅 include/sinxos/clock.h
 
 		注意，在此配置中，CONFIG_SCHED_CPULOAD_TICKSPERSEC 是通过重复编程单次定时器实现的采样率。如果还选择了 CPULOAD_ONESHOT_ENTROPY，则驱动单次定时器的底层频率必须显著快于 CONFIG_SCHED_CPULOAD_TICKSPERSE，以允许精确调制采样周期。
 
@@ -871,7 +871,7 @@ config CPULOAD_PERIOD
 
 			void nxsched_period_extclk(FAR struct timer_lowerhalf_s *lower);
 
-		以启动 CPU 负载测量。请参阅 include/ltdos/clock.h
+		以启动 CPU 负载测量。请参阅 include/sinxos/clock.h
 
 		注意，在此配置中，CONFIG_SCHED_CPULOAD_TICKSPERSEC 是通过编程周期定时器实现的采样率。
 
@@ -940,7 +940,7 @@ config SCHED_INSTRUMENTATION_FILTER
 	default n
 	---help---
 		启用监控的过滤逻辑。如果启用，则传递给 sched_note_add() 的监控数据可以通过系统调用和 IRQ 编号进行过滤。
-		可以通过 include/ltdos/sched_note.h 中定义的 sched_note_filter API 配置过滤逻辑。
+		可以通过 include/sinxos/sched_note.h 中定义的 sched_note_filter API 配置过滤逻辑。
 
 config SCHED_INSTRUMENTATION_FILTER_DEFAULT_MODE
 	hex "默认监控过滤器模式"
@@ -1436,7 +1436,7 @@ config SCHED_LPWORKPRIORITY
 
 		低优先级工作线程旨在支持应用程序导向的功能。低优先级工作队列以较低优先级运行，但具有优先级继承的优点（如果还选择了 PRIORITY_INHERITANCE）：低优先级工作线程的优先级可以调整为匹配最高优先级客户端。默认值：100
 
-		注意：此优先级继承功能不是自动的。除非实现调用 lpwork_boostpriority() 的逻辑以提高低优先级工作线程的优先级（通常在调度工作之前调用），然后在工作完成时调用匹配的 lpwork_restorepriority()（通常在工作处理程序中调用），否则低优先级工作线程将始终具有固定优先级。目前，只有 ltdos 异步 I/O 逻辑使用此动态优先级调整功能。
+		注意：此优先级继承功能不是自动的。除非实现调用 lpwork_boostpriority() 的逻辑以提高低优先级工作线程的优先级（通常在调度工作之前调用），然后在工作完成时调用匹配的 lpwork_restorepriority()（通常在工作处理程序中调用），否则低优先级工作线程将始终具有固定优先级。目前，只有 sinxos 异步 I/O 逻辑使用此动态优先级调整功能。
 
 		高优先级工作线程旨在作为设备驱动程序的“底部”半部分。因此，它必须以非常高的固定优先级运行。通常，它应该是系统中优先级最高的线程。
 
@@ -1494,7 +1494,7 @@ config SCHED_BACKTRACE
 	bool "堆栈回溯"
 	default "n"
 	---help---
-		此选项启用 ltdos 中的堆栈回溯支持，使用编译器自动生成的信息或选择 ARCH_HAVE_BACKTRACE 时的架构特定方法。
+		此选项启用 sinxos 中的堆栈回溯支持，使用编译器自动生成的信息或选择 ARCH_HAVE_BACKTRACE 时的架构特定方法。
 
 config GROUP_KILL_CHILDREN_TIMEOUT_MS
 	int "组杀死子任务超时"

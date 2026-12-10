@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "arm64_mmu.h"
 #include "arm64_internal.h"

@@ -11,7 +11,7 @@
 */
 #include "SDL.h"
 
-#include "ltdos/stdio.h" /* for fflush() and stdout */
+#include "sinxos/stdio.h" /* for fflush() and stdout */
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>

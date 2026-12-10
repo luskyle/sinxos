@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/stdint.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/hashtable.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/ltdos.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/hashtable.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/sinxos.h"
 
 #include "inet/inet.h"
 #include "nat/nat.h"

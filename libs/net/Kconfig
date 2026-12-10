@@ -1,6 +1,6 @@
 #
 # For a description of the syntax of this configuration file,
-# see the file kconfig-language.txt in the ltdos tools repository.
+# see the file kconfig-language.txt in the sinxos tools repository.
 #
 
 config ARCH_HAVE_NET
@@ -241,7 +241,7 @@ menuconfig NET_SLIP
 
 		SLIP supports point-to-point IP communications over a serial port.
 		The default link layer for network layer is Ethernet. If NET_SLIP
-		is defined in the ltdos configuration file, then SLIP will be
+		is defined in the sinxos configuration file, then SLIP will be
 		supported.  The basic differences between the SLIP and Ethernet
 		configurations is that when SLIP is selected:
 

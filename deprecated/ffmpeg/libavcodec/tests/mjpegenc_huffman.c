@@ -24,7 +24,7 @@
  */
 
 #include "libavcodec/avcodec.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 #include "libavcodec/mjpegenc.h"
 #include "libavcodec/mjpegenc_huffman.h"
 #include "libavcodec/mjpegenc_common.h"

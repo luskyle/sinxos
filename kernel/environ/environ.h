@@ -27,9 +27,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sched.h"
-#include "ltdos/sched-private.h"
+#include "sinxos-conf.h"
+#include "sinxos/sched.h"
+#include "sinxos/sched-private.h"
 
 /****************************************************************************
  * Pre-processor Definitions

@@ -26,7 +26,7 @@
  * https://msdn.microsoft.com/en-us/library/bb943982%28v=vs.85%29.aspx
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/libm.h"
 #include "libavutil/imgutils.h"

@@ -22,8 +22,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
 
 #include "InstrProfiling.h"
 #include "InstrProfilingInternal.h"

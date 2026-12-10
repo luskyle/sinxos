@@ -3493,7 +3493,7 @@ config STM32_USE_LEGACY_PINMAP
 		to make to a board.h file.
 
 		Eventually, STM32_USE_LEGACY_PINMAP will be deprecated and the legacy
-		pinmaps removed from ltdos. Any new boards added should set
+		pinmaps removed from sinxos. Any new boards added should set
 		STM32_USE_LEGACY_PINMAP=n and fully define the pins in board.h
 
 config STM32_SYSCFG_IOCOMPENSATION
@@ -10328,7 +10328,7 @@ config STM32_SERIAL_DISABLE_REORDERING
 	bool "Disable reordering of ttySx devices."
 	default n
 	---help---
-		ltdos per default reorders the serial ports (/dev/ttySx) so that the
+		sinxos per default reorders the serial ports (/dev/ttySx) so that the
 		console is always on /dev/ttyS0. If more than one UART is in use this
 		can, however, have the side-effect that all port mappings
 		(hardware USART1 -> /dev/ttyS0) change if the console is moved to another

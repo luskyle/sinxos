@@ -5489,9 +5489,9 @@ def main():
         write("  0\n};\n")
 
         write("""
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 int
 main( void )

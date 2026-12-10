@@ -191,7 +191,7 @@ is subject to change.
 #define CEXCEPT_H
 
 
-#include "ltdos/arch/setjmp.h"
+#include "sinxos/arch/setjmp.h"
 
 #define define_exception_type(etype) \
 struct exception_context { \

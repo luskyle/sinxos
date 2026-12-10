@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
 #include "arch/irq.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/mm/iob.h"
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/wireless/ieee802154/ieee802154_mac.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/mm/iob.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/wireless/ieee802154/ieee802154_mac.h"
 
 #include "devif/devif.h"
 #include "ieee802154/ieee802154.h"

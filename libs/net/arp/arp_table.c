@@ -5,7 +5,7 @@
  *
  *   Copyright (C) 2007-2009, 2011, 2014, 2018 Gregory Nutt. All rights
  *     reserved.
- *   Author: Gregory Nutt <gnutt@ltdos.org>
+ *   Author: Gregory Nutt <gnutt@sinxos.org>
  *
  * Based originally on uIP which also has a BSD style license:
  *
@@ -44,22 +44,22 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #ifdef CONFIG_NET
 
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/netinet/in.h"
-#include "ltdos/net/ethernet.h"
+#include "sinxos/netinet/in.h"
+#include "sinxos/net/ethernet.h"
 
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/ip.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/ip.h"
 
 #include "netdev/netdev.h"
 #include "netlink/netlink.h"

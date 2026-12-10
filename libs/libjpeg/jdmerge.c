@@ -38,10 +38,10 @@
  */
 
 #define JPEG_INTERNALS
-#include "ltdos/jpeg/jinclude.h"
-#include "ltdos/jpeg/jpeglib.h"
-#include "ltdos/jpeg/jdmerge.h"
-#include "ltdos/jpeg/jsimd.h"
+#include "sinxos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/jdmerge.h"
+#include "sinxos/jpeg/jsimd.h"
 
 #ifdef UPSAMPLE_MERGING_SUPPORTED
 

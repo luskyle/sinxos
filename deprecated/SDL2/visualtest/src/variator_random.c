@@ -6,7 +6,7 @@
  * input parameters.
  */
 
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 #include <SDL_test.h>
 #include "SDL_visualtest_random_variator.h"
 

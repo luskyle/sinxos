@@ -22,9 +22,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 /****************************************************************************
  * Public Functions prototypes

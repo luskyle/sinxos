@@ -27,7 +27,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 /****************************************************************************
  * Public Function Prototypes
@@ -39,7 +39,7 @@
  * Description:
  *   This function is called to initialize the operating system and to spawn
  *   the user initialization thread of execution.  This is the initial entry
- *   point into ltdos
+ *   point into sinxos
  *
  * Input Parameters:
  *   None

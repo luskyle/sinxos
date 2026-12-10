@@ -24,7 +24,7 @@
  * TechSmith Screen Codec 2 decoder
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/mem.h"
 #include "libavutil/thread.h"

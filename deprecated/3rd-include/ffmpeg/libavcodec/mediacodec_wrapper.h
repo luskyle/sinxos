@@ -23,8 +23,8 @@
 #ifndef AVCODEC_MEDIACODEC_WRAPPER_H
 #define AVCODEC_MEDIACODEC_WRAPPER_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/sys/types.h"
 
 #include "avcodec.h"
 #include "mediacodec_surface.h"

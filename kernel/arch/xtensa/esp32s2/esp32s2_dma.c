@@ -22,13 +22,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/assert.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/libs/ltdos.h"
+#include "sinxos/libs/sinxos.h"
 
 #include "hardware/esp32s2_dma.h"
 #include "esp32s2_dma.h"

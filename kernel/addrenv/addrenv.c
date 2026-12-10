@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/libs/addrenv.h"
-#include "ltdos/libs/atomic.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/wqueue.h"
+#include "sinxos-conf.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/libs/addrenv.h"
+#include "sinxos/libs/atomic.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/wqueue.h"
 #include "kernel/sched/sched.h"
 
 /****************************************************************************
@@ -231,7 +231,7 @@ FAR struct addrenv_s *addrenv_allocate(void)
  *   addrenv - The address environment that is attached.
  *
  * Returned Value:
- *   This is a ltdos internal function so it follows the convention that
+ *   This is a sinxos internal function so it follows the convention that
  *   0 (OK) is returned on success and a negated errno is returned on
  *   failure.
  *
@@ -258,7 +258,7 @@ int addrenv_attach(FAR struct tcb_s *tcb, FAR struct addrenv_s *addrenv)
  *   tcb  - The tcb of the child process
  *
  * Returned Value:
- *   This is a ltdos internal function so it follows the convention that
+ *   This is a sinxos internal function so it follows the convention that
  *   0 (OK) is returned on success and a negated errno is returned on
  *   failure.
  *
@@ -297,7 +297,7 @@ int addrenv_join(FAR struct tcb_s *ptcb, FAR struct tcb_s *tcb)
  *   tcb  - The tcb of the process
  *
  * Returned Value:
- *   This is a ltdos internal function so it follows the convention that
+ *   This is a sinxos internal function so it follows the convention that
  *   0 (OK) is returned on success and a negated errno is returned on
  *   failure.
  *
@@ -331,7 +331,7 @@ int addrenv_leave(FAR struct tcb_s *tcb)
  *   oldenv  - The old active address environment is placed here.
  *
  * Returned Value:
- *   This is a ltdos internal function so it follows the convention that
+ *   This is a sinxos internal function so it follows the convention that
  *   0 (OK) is returned on success and a negated errno is returned on
  *   failure.
  *
@@ -357,7 +357,7 @@ int addrenv_select(FAR struct addrenv_s *addrenv,
  *   addrenv - The address environment to restore.
  *
  * Returned Value:
- *   This is a ltdos internal function so it follows the convention that
+ *   This is a sinxos internal function so it follows the convention that
  *   0 (OK) is returned on success and a negated errno is returned on
  *   failure.
  *

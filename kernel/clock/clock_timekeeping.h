@@ -27,10 +27,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
-#include "ltdos/stdint.h"
-#include "ltdos/libs/clock.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
+#include "sinxos/stdint.h"
+#include "sinxos/libs/clock.h"
 
 /****************************************************************************
  * Public Function Prototypes

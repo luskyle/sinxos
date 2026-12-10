@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/mutex.h"
-#include "ltdos/sched.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/sched.h"
 
 /****************************************************************************
  * Pre-processor Definitions

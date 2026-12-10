@@ -16,9 +16,9 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/ftcache.h"
-#include "ltdos/ft2/freetype/fterrors.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/ftcache.h"
+#include "sinxos/ft2/freetype/fterrors.h"
 
 #include "ftcglyph.h"
 #include "ftccback.h"

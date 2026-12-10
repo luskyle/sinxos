@@ -33,9 +33,9 @@
 
 #if defined __linux__ || defined __ANDROID__
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 #include "libavutil/avstring.h"
 
 #if HAVE_GETAUXVAL

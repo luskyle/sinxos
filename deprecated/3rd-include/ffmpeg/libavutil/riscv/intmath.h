@@ -21,8 +21,8 @@
 #ifndef AVUTIL_RISCV_INTMATH_H
 #define AVUTIL_RISCV_INTMATH_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdint.h"
+#include "sinxos/math/math.h"
 
 #include "config.h"
 #include "libavutil/attributes.h"

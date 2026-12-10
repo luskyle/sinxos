@@ -27,7 +27,7 @@
  * external API header
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/avutil.h"
 #include "libavutil/frame.h"

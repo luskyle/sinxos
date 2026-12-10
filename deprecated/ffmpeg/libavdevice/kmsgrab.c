@@ -18,8 +18,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/fcntl.h"
-#include "ltdos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/unistd.h"
 
 #include <drm.h>
 #include <drm_fourcc.h>

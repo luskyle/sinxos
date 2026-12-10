@@ -21,7 +21,7 @@
 #include "config.h"
 
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 #if HAVE_IO_H
 #include <io.h>
@@ -35,10 +35,10 @@
 #elif CONFIG_OPENSSL
 #include <openssl/rand.h>
 #endif
-#include "ltdos/fcntl.h"
-#include "ltdos/math/math.h"
-#include "ltdos/time.h"
-#include "ltdos/string.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/math/math.h"
+#include "sinxos/time.h"
+#include "sinxos/string.h"
 #include "avassert.h"
 #include "file_open.h"
 #include "internal.h"

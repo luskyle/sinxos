@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if defined(CONFIG_NET) && defined(CONFIG_NET_PKT)
 
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/net/netdev.h"
 
 #include "netdev/netdev.h"
 #include "pkt/pkt.h"

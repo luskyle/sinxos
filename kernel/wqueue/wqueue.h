@@ -26,15 +26,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/semaphore.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/stdbool.h"
+#include "sinxos/semaphore.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdbool.h"
 
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/wqueue.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/wqueue.h"
 
 #ifdef CONFIG_SCHED_WORKQUEUE
 

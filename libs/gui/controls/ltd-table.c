@@ -22,11 +22,11 @@
 *
 ********************************************************************************/
 
-#include "ltdos/string.h"
-#include "ltdos/math/math.h"
-#include "ltdos/gui/core/misc/ltd-misc-text.h"
-#include "ltdos/gui/core/draw/ltd-draw.h"
-#include "ltdos/gui/controls/ltd-table.h"
+#include "sinxos/string.h"
+#include "sinxos/math/math.h"
+#include "sinxos/gui/core/misc/ltd-misc-text.h"
+#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/controls/ltd-table.h"
 
 #ifdef CONFIG_USE_TABLE
 

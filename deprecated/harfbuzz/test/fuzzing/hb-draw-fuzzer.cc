@@ -1,5 +1,5 @@
-#include "ltdos/assert.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdlib.h"
 
 #include <hb-ot.h>
 

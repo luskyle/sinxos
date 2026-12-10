@@ -22,12 +22,12 @@
 *
 ********************************************************************************/
 
-#include "ltdos/string.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/gui/core/misc/ltd-gui-types.h"
-#include "ltdos/gui/core/draw/ltd-image-buf.h"
-#include "ltdos/gui/core/draw/ltd-image-decoder.h"
+#include "sinxos/string.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/gui/core/misc/ltd-gui-types.h"
+#include "sinxos/gui/core/draw/ltd-image-buf.h"
+#include "sinxos/gui/core/draw/ltd-image-decoder.h"
 
 
 #ifdef CONFIG_USE_BMP

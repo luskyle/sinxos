@@ -21,7 +21,7 @@
  * misc parsing utilities
  */
 
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 
 #include "avstring.h"
 #include "avutil.h"

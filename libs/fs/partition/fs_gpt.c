@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/ctype.h"
-#include "ltdos/debug.h"
-#include "ltdos/endian.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/ctype.h"
+#include "sinxos/debug.h"
+#include "sinxos/endian.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/sys/param.h"
 
-#include "ltdos/libs/crc32.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/libs/crc32.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "partition.h"
 #include "../fs_heap.h"

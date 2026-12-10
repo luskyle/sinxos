@@ -18,11 +18,11 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/arch/stdarg.h"
 
 #undef HAVE_AV_CONFIG_H
 #include "libavutil/cpu.h"

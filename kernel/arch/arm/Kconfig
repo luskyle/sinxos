@@ -1281,7 +1281,7 @@ config ARM_MPU_RESET
 	---help---
 		配置 MPU 初始化序列，以在配置 MPU 之前禁用 MPU。
 
-		这可能在具有引导加载程序的系统中需要，该引导加载程序在运行 ltdos 之前已配置 MPU。如果之前的 MPU 配置允许系统执行 MPU 初始化代码，这可能是允许引导所需的全部内容。如果没有，请使用 ARM_MPU_EARLY_RESET。
+		这可能在具有引导加载程序的系统中需要，该引导加载程序在运行 sinxos 之前已配置 MPU。如果之前的 MPU 配置允许系统执行 MPU 初始化代码，这可能是允许引导所需的全部内容。如果没有，请使用 ARM_MPU_EARLY_RESET。
 
 config ARM_MPU_EARLY_RESET
 	bool "MPU 早期复位"
@@ -1290,7 +1290,7 @@ config ARM_MPU_EARLY_RESET
 	---help---
 		配置早期系统初始化序列，以禁用 MPU。
 
-		这可能在具有引导加载程序的系统中需要，该引导加载程序在运行 ltdos 之前已配置 MPU。如果系统在 bbs 或数据初始化期间或在调用 stm32_mpuinitialize 之前发生故障，这将很有用。
+		这可能在具有引导加载程序的系统中需要，该引导加载程序在运行 sinxos 之前已配置 MPU。如果系统在 bbs 或数据初始化期间或在调用 stm32_mpuinitialize 之前发生故障，这将很有用。
 
 		注意：这可以在未启用 MPU 支持的情况下使用。
 
@@ -1410,25 +1410,25 @@ choice
 	prompt "选择 ARM 展开器"
 	default UNWINDER_ARM
 	---help---
-		这决定了将使用哪种方法来展开 ltdos 堆栈跟踪以进行调试。
+		这决定了将使用哪种方法来展开 sinxos 堆栈跟踪以进行调试。
 
 config UNWINDER_FRAME_POINTER
 	bool "帧指针展开器"
 	select FRAME_POINTER
 	---help---
-		此选项启用帧指针展开器以展开 ltdos 堆栈跟踪。
+		此选项启用帧指针展开器以展开 sinxos 堆栈跟踪。
 
 config UNWINDER_STACK_POINTER
 	bool "堆栈指针展开器"
 	---help---
-		此选项启用堆栈指针展开器以展开 ltdos 堆栈跟踪。
+		此选项启用堆栈指针展开器以展开 sinxos 堆栈跟踪。
 
 config UNWINDER_ARM
 	bool "ARM EHABI 堆栈展开器"
 	select FRAME_POINTER
 	---help---
-		此选项启用 ltdos 中的堆栈展开支持，使用编译器自动生成的信息。
-		生成的 ltdos 映像稍大，但性能不受影响。目前，此功能仅适用于 EABI 编译器。
+		此选项启用 sinxos 中的堆栈展开支持，使用编译器自动生成的信息。
+		生成的 sinxos 映像稍大，但性能不受影响。目前，此功能仅适用于 EABI 编译器。
 
 endchoice # 选择 ARM 堆栈展开器
 

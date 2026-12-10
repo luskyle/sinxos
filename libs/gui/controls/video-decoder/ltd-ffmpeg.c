@@ -22,7 +22,7 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/video-decoder/ltd-ffmpeg.h"
+#include "sinxos/gui/controls/video-decoder/ltd-ffmpeg.h"
 
 #ifdef CONFIG_USE_FFMPEG
 #include <libavcodec/avcodec.h>

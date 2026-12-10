@@ -22,12 +22,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/spinlock.h"
 
 #include "kernel/clock/clock.h"
 

@@ -25,7 +25,7 @@
  * @author Nathan Caldwell
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/thread.h"
 

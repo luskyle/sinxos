@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/time.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/time.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 #include "kernel/clock/clock.h"
 
 /****************************************************************************

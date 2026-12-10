@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/arch.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdlib.h"
 
 /****************************************************************************
  * Public Functions

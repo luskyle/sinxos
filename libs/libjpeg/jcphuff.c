@@ -21,14 +21,14 @@
  */
 
 #define JPEG_INTERNALS
-#include "ltdos/jpeg/jinclude.h"
-#include "ltdos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jpeglib.h"
 #ifdef WITH_SIMD
-#include "ltdos/jpeg/jsimd.h"
+#include "sinxos/jpeg/jsimd.h"
 #else
-#include "ltdos/jpeg/jchuff.h"             /* Declarations shared with jc*huff.c */
+#include "sinxos/jpeg/jchuff.h"             /* Declarations shared with jc*huff.c */
 #endif
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 
 #ifdef HAVE_INTRIN_H
 #include <intrin.h>
@@ -44,7 +44,7 @@
 
 #ifdef C_PROGRESSIVE_SUPPORTED
 
-#include "ltdos/jpeg/jpeg_nbits.h"
+#include "sinxos/jpeg/jpeg_nbits.h"
 
 
 /* Expanded entropy encoder object for progressive Huffman encoding. */

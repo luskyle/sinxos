@@ -22,12 +22,12 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-line.h"
-#include "ltdos/gui/core/draw/ltd-draw.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/math/math.h"
+#include "sinxos/gui/controls/ltd-line.h"
+#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/math/math.h"
 
 #ifdef CONFIG_USE_LINE
 

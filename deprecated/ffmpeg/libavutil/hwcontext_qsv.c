@@ -17,15 +17,15 @@
  */
 
 #include <stdatomic.h>
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
 #include <mfxvideo.h>
 
 #include "config.h"
 
 #if HAVE_PTHREADS
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 #endif
 
 #define COBJMACROS

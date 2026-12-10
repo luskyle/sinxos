@@ -59,7 +59,7 @@ extern "C"
 #endif
 
 #if !defined(VK_NO_STDDEF_H)
-    #include "ltdos/stddef.h"
+    #include "sinxos/stddef.h"
 #endif // !defined(VK_NO_STDDEF_H)
 
 #if !defined(VK_NO_STDINT_H)
@@ -73,7 +73,7 @@ extern "C"
         typedef signed   __int64 int64_t;
         typedef unsigned __int64 uint64_t;
     #else
-        #include "ltdos/stdint.h"
+        #include "sinxos/stdint.h"
     #endif
 #endif // !defined(VK_NO_STDINT_H)
 

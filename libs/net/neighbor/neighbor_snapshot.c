@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/net/ip.h"
+#include "sinxos/libs/net/ip.h"
 
 #include "inet/inet.h"
 #include "neighbor/neighbor.h"

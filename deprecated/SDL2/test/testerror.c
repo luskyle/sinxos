@@ -12,8 +12,8 @@
 
 /* Simple test of the SDL threading code and error handling */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 #include "SDL.h"
 

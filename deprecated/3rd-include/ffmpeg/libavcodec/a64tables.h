@@ -27,7 +27,7 @@
 #ifndef AVCODEC_A64TABLES_H
 #define AVCODEC_A64TABLES_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  * dither patterns used vor rendering the multicolor charset

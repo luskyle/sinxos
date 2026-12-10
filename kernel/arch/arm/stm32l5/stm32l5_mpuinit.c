@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/assert.h"
+#include "sinxos/sys/param.h"
 
-#include "ltdos/libs/userspace.h"
+#include "sinxos/libs/userspace.h"
 
 #include "mpu.h"
 #include "stm32l5_mpuinit.h"

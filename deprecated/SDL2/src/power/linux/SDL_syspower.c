@@ -23,13 +23,13 @@
 #ifndef SDL_POWER_DISABLED
 #ifdef SDL_POWER_LINUX
 
-#include "ltdos/stdio.h"
-#include "ltdos/unistd.h"
+#include "sinxos/stdio.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/dirent.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/dirent.h"
+#include "sinxos/fcntl.h"
 
 #include "SDL_power.h"
 #include "../SDL_syspower.h"

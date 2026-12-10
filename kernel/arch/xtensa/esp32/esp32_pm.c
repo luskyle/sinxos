@@ -22,20 +22,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/power/pm.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/power/pm.h"
 
 #ifdef CONFIG_PM
 
 #include <arch/chip/chip.h>
-#include "ltdos/stdbool.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/sys/time.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/sys/time.h"
 #include "hardware/esp32_rtccntl.h"
 #include "hardware/esp32_uart.h"
 #include "hardware/esp32_dport.h"

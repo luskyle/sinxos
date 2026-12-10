@@ -24,7 +24,7 @@
  * @note fonts are in libavutil/xga_font_data.[ch]
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "cga_data.h"
 
 const uint32_t ff_cga_palette[16] = {

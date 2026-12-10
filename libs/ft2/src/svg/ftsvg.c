@@ -15,12 +15,12 @@
  *
  */
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftserv.h"
-#include "ltdos/ft2/freetype/internal/services/svprop.h"
-#include "ltdos/ft2/freetype/otsvg.h"
-#include "ltdos/ft2/freetype/internal/svginterface.h"
-#include "ltdos/ft2/freetype/ftbbox.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftserv.h"
+#include "sinxos/ft2/freetype/internal/services/svprop.h"
+#include "sinxos/ft2/freetype/otsvg.h"
+#include "sinxos/ft2/freetype/internal/svginterface.h"
+#include "sinxos/ft2/freetype/ftbbox.h"
 
 #include "ftsvg.h"
 #include "svgtypes.h"

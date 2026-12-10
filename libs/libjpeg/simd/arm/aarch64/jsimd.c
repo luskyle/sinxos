@@ -24,7 +24,7 @@
 #include "../../../jsimddct.h"
 #include "../../jsimd.h"
 
-#include "ltdos/ctype.h"
+#include "sinxos/ctype.h"
 
 #define JSIMD_FASTLD3  1
 #define JSIMD_FASTST3  2

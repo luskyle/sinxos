@@ -32,9 +32,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/string.h"
-#include "ltdos/wchar.h"
+#include "sinxos-conf.h"
+#include "sinxos/string.h"
+#include "sinxos/wchar.h"
 
 #ifdef CONFIG_LIBC_LOCALE
 

@@ -25,7 +25,7 @@
 #endif
 
 #include <x265.h>
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/buffer.h"

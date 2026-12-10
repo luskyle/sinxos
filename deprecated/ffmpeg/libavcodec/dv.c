@@ -38,7 +38,7 @@
  * DV codec.
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/pixfmt.h"
 

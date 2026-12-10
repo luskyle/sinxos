@@ -19,7 +19,7 @@
 #ifndef PFRTYPES_H_
 #define PFRTYPES_H_
 
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
 
 FT_BEGIN_HEADER
 

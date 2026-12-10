@@ -16,16 +16,16 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
 
 #include "cidgload.h"
 #include "cidload.h"
 
-#include "ltdos/ft2/freetype/internal/services/svpscmap.h"
-#include "ltdos/ft2/freetype/internal/psaux.h"
-#include "ltdos/ft2/freetype/internal/pshints.h"
-#include "ltdos/ft2/freetype/ftdriver.h"
+#include "sinxos/ft2/freetype/internal/services/svpscmap.h"
+#include "sinxos/ft2/freetype/internal/psaux.h"
+#include "sinxos/ft2/freetype/internal/pshints.h"
+#include "sinxos/ft2/freetype/ftdriver.h"
 
 #include "ciderrs.h"
 

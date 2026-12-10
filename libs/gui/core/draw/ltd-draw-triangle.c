@@ -22,12 +22,12 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/draw/ltd-draw-triangle.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/ltd-obj.h"
+#include "sinxos/gui/core/draw/ltd-draw-triangle.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/ltd-obj.h"
 
 
 void ltd_draw_triangle_dsc_init(ltd_draw_triangle_dsc_t * dsc)

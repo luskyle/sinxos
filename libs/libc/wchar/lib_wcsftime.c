@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/time.h"
-#include "ltdos/wchar.h"
+#include "sinxos/time.h"
+#include "sinxos/wchar.h"
 
 /****************************************************************************
  * Public Functions

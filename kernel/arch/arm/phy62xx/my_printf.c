@@ -26,8 +26,8 @@
 
 #include "rom_sym_def.h"
 #include "types.h"
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/string.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/string.h"
 #include "uart.h"
 #include "log.h"
 

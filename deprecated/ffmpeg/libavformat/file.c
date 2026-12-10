@@ -28,17 +28,17 @@
 #include "libavutil/opt.h"
 #include "avio.h"
 #if HAVE_DIRENT_H
-#include "ltdos/dirent.h"
+#include "sinxos/dirent.h"
 #endif
-#include "ltdos/fcntl.h"
+#include "sinxos/fcntl.h"
 #if HAVE_IO_H
 #include <io.h>
 #endif
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
-#include "ltdos/sys/stat.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/stdlib.h"
 #include "os_support.h"
 #include "url.h"
 

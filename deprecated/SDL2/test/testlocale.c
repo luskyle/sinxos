@@ -9,7 +9,7 @@
   including commercial applications, and to alter it and redistribute it
   freely.
 */
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include "SDL.h"
 
 /* !!! FIXME: move this to the test framework */

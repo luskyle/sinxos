@@ -22,19 +22,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/spinlock.h"
-#include <ltdos/timers/watchdog.h>
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/spinlock.h"
+#include <sinxos/timers/watchdog.h>
 
 #include "xtensa.h"
 #include "esp32s3_wdt.h"

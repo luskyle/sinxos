@@ -28,8 +28,8 @@
 #ifdef __WIN32__
 #include "../core/windows/SDL_windows.h"
 #else
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
 #endif
 
 #define SDL_HINT_STEAM_VIRTUAL_GAMEPAD_INFO_FILE    "SteamVirtualGamepadInfo"

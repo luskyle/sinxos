@@ -22,7 +22,7 @@
 #ifndef AVCODEC_PNGDSP_H
 #define AVCODEC_PNGDSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct PNGDSPContext {
     void (*add_bytes_l2)(uint8_t *dst,

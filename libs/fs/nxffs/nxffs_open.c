@@ -24,20 +24,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/time.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/time.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/crc32.h"
-#include "ltdos/libs/lib/lib.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/mtd/mtd.h"
+#include "sinxos/libs/crc32.h"
+#include "sinxos/libs/lib/lib.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/mtd/mtd.h"
 
 #include "nxffs.h"
 #include "../fs_heap.h"
@@ -999,7 +999,7 @@ int nxffs_open(FAR struct file *filep, FAR const char *relpath,
 
   DEBUGASSERT(filep->f_priv == NULL);
 
-  /* Get the mountpoint private data from the ltdos inode reference in the
+  /* Get the mountpoint private data from the sinxos inode reference in the
    * file structure
    */
 
@@ -1065,7 +1065,7 @@ int nxffs_dup(FAR const struct file *oldp, FAR struct file *newp)
 #ifdef CONFIG_DEBUG_ASSERTIONS
   DEBUGASSERT(oldp->f_priv == NULL && oldp->f_inode != NULL);
 
-  /* Get the mountpoint private data from the ltdos inode reference in the
+  /* Get the mountpoint private data from the sinxos inode reference in the
    * file structure
    */
 

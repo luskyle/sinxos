@@ -40,7 +40,7 @@
 #define PSFONT_H_
 
 
-#include "ltdos/ft2/freetype/internal/services/svcfftl.h"
+#include "sinxos/ft2/freetype/internal/services/svcfftl.h"
 
 #include "psft.h"
 #include "psblues.h"

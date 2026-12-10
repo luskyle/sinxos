@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fs/fat.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fs/fat.h"
 #include "../inode/inode.h"
 #include "fs_fat32.h"
 

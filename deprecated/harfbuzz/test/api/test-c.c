@@ -28,7 +28,7 @@
 
 
 #ifdef HAVE_CONFIG_H
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #endif
 
 #include <hb.h>

@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/sys/ioctl.h"
 
-#include "ltdos/termios.h"
-#include "ltdos/errno.h"
+#include "sinxos/termios.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/serial/tioctl.h"
+#include "sinxos/libs/serial/tioctl.h"
 
 /****************************************************************************
  * Public Functions
@@ -66,12 +66,12 @@
  *   project, the man page for tcsendbreak(3) as found in FreeBSD 13.1 and
  *   OpenBSD 7.2, and some StackOverflow search results.
  *
- *   In ltdos, we combine the above treatments of duration: Zero or negative
+ *   In sinxos, we combine the above treatments of duration: Zero or negative
  *   values will give a Break of 0.4 seconds; positive values will be
  *   treated as a duration in milliseconds. We hope this combination will
  *   work well for programs that are ported from any of the above families.
  *
- *   ltdos-specific implementation details: tcsendbreak() calls IOCTL
+ *   sinxos-specific implementation details: tcsendbreak() calls IOCTL
  *   TCSBRK. This is handled in the upper half serial driver (see
  *   drivers/serial/serial.c), which treats its argument like 'duration'
  *   described here, except unsigned, supporting only 0 or positive values;

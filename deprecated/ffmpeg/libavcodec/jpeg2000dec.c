@@ -25,8 +25,8 @@
  * JPEG 2000 image decoder
  */
 
-#include "ltdos/inttypes.h"
-#include "ltdos/math/math.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/avassert.h"

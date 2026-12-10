@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/execinfo.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/syslog.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/execinfo.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/syslog.h"
+#include "sinxos/sys/param.h"
 
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/libs/spinlock.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * Pre-processor Definitions

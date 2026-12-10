@@ -24,7 +24,7 @@
  * Included Files
  ********************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "arm.h"
 
@@ -36,7 +36,7 @@
  * Assembly Macros
  ********************************************************************/
 
-/* Since the page table is closely related to the ltdos base
+/* Since the page table is closely related to the sinxos base
  * address, we can convert the page table base address to the
  * base address of the section containing both.
  */
@@ -101,7 +101,7 @@ up_phyrestart:
 #if 1
 	ldr	pc, .LCbtldrentry		/* Restart bootloader */
 #else
-	b	__start				/* Restart ltdos */
+	b	__start				/* Restart sinxos */
 #endif
 
 	.type	.LCphysrestart, %object

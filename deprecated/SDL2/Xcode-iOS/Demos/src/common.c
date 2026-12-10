@@ -6,7 +6,7 @@
 
 #include "common.h"
 #include "SDL.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 /*
     Produces a random int x, min <= x <= max

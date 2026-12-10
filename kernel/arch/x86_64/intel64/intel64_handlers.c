@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/libs/addrenv.h"
-#include "ltdos/arch/arch.h"
-#include <ltdos/libs/board.h>
-#include "ltdos/libs/signal.h"
-#include <ltdos/arch/x86_64/io.h>
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/libs/addrenv.h"
+#include "sinxos/arch/arch.h"
+#include <sinxos/libs/board.h>
+#include "sinxos/libs/signal.h"
+#include <sinxos/arch/x86_64/io.h>
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/inttypes.h"
 #include <syscall.h>
-#include <ltdos/libs/board.h>
+#include <sinxos/libs/board.h>
 
-#include "ltdos/arch/x86_64/x86_64_internal.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
 #include "kernel/sched/sched.h"
 
 /****************************************************************************

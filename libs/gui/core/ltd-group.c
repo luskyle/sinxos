@@ -22,12 +22,12 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/ltd-group.h"
-#include "ltdos/stddef.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/ltd-obj.h"
-#include "ltdos/gui/ltd-gui-global.h"
+#include "sinxos/gui/core/ltd-group.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/ltd-gui-global.h"
 
 
 #define default_group LTD_GLOBAL_DEFAULT()->group_default

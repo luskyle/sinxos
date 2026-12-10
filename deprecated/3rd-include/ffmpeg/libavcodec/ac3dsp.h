@@ -22,8 +22,8 @@
 #ifndef AVCODEC_AC3DSP_H
 #define AVCODEC_AC3DSP_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 /**
  * Number of mantissa bits written for each bap value.

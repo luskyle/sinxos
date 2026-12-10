@@ -27,9 +27,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
+#include "sinxos/fs/fs.h"
 #include "../inode/inode.h"
 
 /****************************************************************************

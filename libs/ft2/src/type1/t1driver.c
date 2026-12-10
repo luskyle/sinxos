@@ -26,20 +26,20 @@
 #include "t1afm.h"
 #endif
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/internal/fthash.h"
-#include "ltdos/ft2/freetype/internal/ftpsprop.h"
-#include "ltdos/ft2/freetype/ftdriver.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/fthash.h"
+#include "sinxos/ft2/freetype/internal/ftpsprop.h"
+#include "sinxos/ft2/freetype/ftdriver.h"
 
-#include "ltdos/ft2/freetype/internal/services/svmm.h"
-#include "ltdos/ft2/freetype/internal/services/svgldict.h"
-#include "ltdos/ft2/freetype/internal/services/svfntfmt.h"
-#include "ltdos/ft2/freetype/internal/services/svpostnm.h"
-#include "ltdos/ft2/freetype/internal/services/svpscmap.h"
-#include "ltdos/ft2/freetype/internal/services/svpsinfo.h"
-#include "ltdos/ft2/freetype/internal/services/svprop.h"
-#include "ltdos/ft2/freetype/internal/services/svkern.h"
+#include "sinxos/ft2/freetype/internal/services/svmm.h"
+#include "sinxos/ft2/freetype/internal/services/svgldict.h"
+#include "sinxos/ft2/freetype/internal/services/svfntfmt.h"
+#include "sinxos/ft2/freetype/internal/services/svpostnm.h"
+#include "sinxos/ft2/freetype/internal/services/svpscmap.h"
+#include "sinxos/ft2/freetype/internal/services/svpsinfo.h"
+#include "sinxos/ft2/freetype/internal/services/svprop.h"
+#include "sinxos/ft2/freetype/internal/services/svkern.h"
 
 
   /**************************************************************************

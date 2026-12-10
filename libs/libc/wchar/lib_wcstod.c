@@ -32,8 +32,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdlib.h"
-#include "ltdos/wchar.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/wchar.h"
 
 /****************************************************************************
  * Public Functions

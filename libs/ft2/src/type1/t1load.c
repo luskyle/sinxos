@@ -60,13 +60,13 @@
    */
 
 
-#include "ltdos/ft2/ft2build.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/ft2build.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
 #include FT_CONFIG_CONFIG_H
-#include "ltdos/ft2/freetype/ftmm.h"
-#include "ltdos/ft2/freetype/internal/t1types.h"
-#include "ltdos/ft2/freetype/internal/ftcalc.h"
-#include "ltdos/ft2/freetype/internal/fthash.h"
+#include "sinxos/ft2/freetype/ftmm.h"
+#include "sinxos/ft2/freetype/internal/t1types.h"
+#include "sinxos/ft2/freetype/internal/ftcalc.h"
+#include "sinxos/ft2/freetype/internal/fthash.h"
 
 #include "t1load.h"
 #include "t1errors.h"

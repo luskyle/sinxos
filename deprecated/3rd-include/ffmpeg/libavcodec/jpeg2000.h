@@ -29,7 +29,7 @@
  * to encoder and decoder
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "avcodec.h"
 #include "mqc.h"

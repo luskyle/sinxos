@@ -21,7 +21,7 @@
 #ifndef AVCODEC_ALAC_DATA_H
 #define AVCODEC_ALAC_DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/channel_layout.h"
 

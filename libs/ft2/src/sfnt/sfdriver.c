@@ -16,10 +16,10 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/sfnt.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/ttnameid.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/sfnt.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/ttnameid.h"
 
 #include "sfdriver.h"
 #include "ttload.h"
@@ -46,21 +46,21 @@
 
 #ifdef TT_CONFIG_OPTION_BDF
 #include "ttbdf.h"
-#include "ltdos/ft2/freetype/internal/services/svbdf.h"
+#include "sinxos/ft2/freetype/internal/services/svbdf.h"
 #endif
 
 #include "ttcmap.h"
 #include "ttkern.h"
 #include "ttmtx.h"
 
-#include "ltdos/ft2/freetype/internal/services/svgldict.h"
-#include "ltdos/ft2/freetype/internal/services/svpostnm.h"
-#include "ltdos/ft2/freetype/internal/services/svsfnt.h"
-#include "ltdos/ft2/freetype/internal/services/svttcmap.h"
+#include "sinxos/ft2/freetype/internal/services/svgldict.h"
+#include "sinxos/ft2/freetype/internal/services/svpostnm.h"
+#include "sinxos/ft2/freetype/internal/services/svsfnt.h"
+#include "sinxos/ft2/freetype/internal/services/svttcmap.h"
 
 #ifdef TT_CONFIG_OPTION_GX_VAR_SUPPORT
-#include "ltdos/ft2/freetype/ftmm.h"
-#include "ltdos/ft2/freetype/internal/services/svmm.h"
+#include "sinxos/ft2/freetype/ftmm.h"
+#include "sinxos/ft2/freetype/internal/services/svmm.h"
 #endif
 
 

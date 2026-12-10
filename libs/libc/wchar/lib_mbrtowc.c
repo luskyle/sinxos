@@ -32,8 +32,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
-#include "ltdos/wchar.h"
+#include "sinxos/errno.h"
+#include "sinxos/wchar.h"
 
 /****************************************************************************
  * Pre-processor Definitions

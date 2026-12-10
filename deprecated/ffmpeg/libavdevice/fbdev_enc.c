@@ -18,10 +18,10 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/sys/mman.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/sys/mman.h"
 #include <linux/fb.h>
 #include "libavutil/file_open.h"
 #include "libavutil/pixdesc.h"

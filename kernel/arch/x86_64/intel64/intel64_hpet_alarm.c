@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include <ltdos/timers/arch_alarm.h>
+#include <sinxos/timers/arch_alarm.h>
 
 #include "intel64_oneshot.h"
 

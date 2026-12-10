@@ -24,22 +24,22 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/semaphore.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/semaphore.h"
 
-#include "ltdos/sys/param.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdlib.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/mutex.h"
 
 #include "arm_internal.h"
 #include "lc823450_dma.h"

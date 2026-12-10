@@ -24,7 +24,7 @@
  * H.264 / AVC / MPEG-4 part10 macroblock decoding
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 

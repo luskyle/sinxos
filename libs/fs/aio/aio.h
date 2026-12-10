@@ -25,11 +25,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/string.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/wqueue.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/string.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/wqueue.h"
 
 #ifdef CONFIG_FS_AIO
 

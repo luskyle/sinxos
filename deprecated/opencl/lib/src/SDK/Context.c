@@ -5,8 +5,8 @@
 #include <CL/Utils/Context.h>
 
 // STL includes
-#include "ltdos/stdlib.h" // malloc, free
-#include "ltdos/stdio.h" // printf
+#include "sinxos/stdlib.h" // malloc, free
+#include "sinxos/stdio.h" // printf
 
 cl_context cl_sdk_get_context_by_triplet(
     const struct cl_sdk_options_DeviceTriplet* const triplet,

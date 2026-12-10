@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/string.h"
-#include "ltdos/stdint.h"
-#include "ltdos/debug.h"
-#include "ltdos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdio.h"
 
 /****************************************************************************
  * Pre-processor definitions

@@ -21,7 +21,7 @@
 
 #ifdef __APPLE__
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #ifndef SDL_rwopsbundlesupport_h
 #define SDL_rwopsbundlesupport_h

@@ -20,10 +20,10 @@
 
 #include "config.h"
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"             /* getopt */
+#include "sinxos/unistd.h"             /* getopt */
 #endif
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/mem.h"

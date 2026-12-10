@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/assert.h"
-#include "ltdos/libs/queue.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/assert.h"
+#include "sinxos/libs/queue.h"
 
 #ifdef CONFIG_SMP
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/libs/spinlock.h"
 #endif
 
 #include "kernel/irq/irq.h"

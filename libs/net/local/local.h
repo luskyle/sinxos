@@ -27,20 +27,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/un.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdint.h"
-#include "ltdos/poll.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/un.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdint.h"
+#include "sinxos/poll.h"
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/semaphore.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/semaphore.h"
 
 #ifdef CONFIG_NET_LOCAL
 
@@ -429,7 +429,7 @@ int local_accept(FAR struct socket *psock, FAR struct sockaddr *addr,
  *   Implements the sendmsg() operation for the case of the local Unix socket
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   msg      msg to send
  *   flags    Send flags
  *
@@ -500,7 +500,7 @@ int local_send_packet(FAR struct file *filep, FAR const struct iovec *buf,
  *   on return to indicate the actual size of the address stored there.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   msg      Buffer to receive the message
  *   flags    Receive flags (ignored for now)
  *

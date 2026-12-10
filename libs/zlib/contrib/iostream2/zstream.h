@@ -25,8 +25,8 @@
  */
 
 #include <strstream.h>
-#include "ltdos/string.h"
-#include "ltdos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/stdio.h"
 #include "zlib.h"
 
 #if defined(_WIN32)

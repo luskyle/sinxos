@@ -22,14 +22,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/strings.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos-conf.h"
-#include "ltdos/libs/signal.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/strings.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/signal.h"
 
 #include "xtensa.h"
 #include "xtensa_attr.h"

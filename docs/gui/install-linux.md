@@ -21,7 +21,7 @@ sudo make install
 ### compile freetype2
 
 ```bash
-meson . _b --prefix=/usr/local/leetide
+meson . _b --prefix=/usr/local/sinxos
 ninja -C _b/
 ninja -C _b/ install
 ```
@@ -54,7 +54,7 @@ sudo make install
 ### compile libjpeg-turbo
 
 ```
-cmake -G Ninja . -DCMAKE_INSTALL_PREFIX=/usr/local/leetide
+cmake -G Ninja . -DCMAKE_INSTALL_PREFIX=/usr/local/sinxos
 ninja
 sudo ninja install
 ```

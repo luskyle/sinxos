@@ -5,8 +5,8 @@ extern "C" {
 #endif
 
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
 
 
 // CPU clock freqency (unit: MHz)

@@ -22,7 +22,7 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/ltd-gui-global.h"
+#include "sinxos/gui/ltd-gui-global.h"
 
 
 typedef struct _class_info_t {

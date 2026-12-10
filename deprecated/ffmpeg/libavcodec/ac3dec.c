@@ -26,10 +26,10 @@
 
 #include "config_components.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/stddef.h"
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stddef.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/crc.h"

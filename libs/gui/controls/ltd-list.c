@@ -4,7 +4,7 @@
 * 
 * Copyright (C) 2024-2029 luzhanhui, BOE. All right reserved.
 *
-* leetide-ext-gui is free software: you can redistribute it and/or modify 
+* sinxos-ext-gui is free software: you can redistribute it and/or modify
 * it under the terms of the GNU Lesser General Public License as published by 
 * the Free Software Foundation, either version 3 of the License, or 
 * (at your option) any later version.
@@ -15,21 +15,21 @@
 * more details.
 *
 * You should have received a copy of the GNU Lesser General Public License along 
-* with leetide-ext-gui. If not, see <https://www.gnu.org/licenses/>.
+* with sinxos-ext-gui. If not, see <https://www.gnu.org/licenses/>.
 *
 *************************************************************************************/
 
-#include "ltdos/gui/controls/ltd-list.h"
-#include "ltdos/gui/core/ltd-display.h"
-#include "ltdos/gui/controls/ltd-flex.h"
-#include "ltdos/gui/controls/ltd-text.h"
-#include "ltdos/gui/controls/ltd-text-private.h"
-#include "ltdos/gui/controls/ltd-image.h"
-#include "ltdos/gui/controls/ltd-button.h"
-#include "ltdos/log/ltd-log.h"
-#include "ltdos/assert.h"
-#include "ltdos/gui/controls/image-decoder/ltd-gif-decoder.h"
-#include "ltdos/gui/controls/ltd-lottie.h"
+#include "sinxos/gui/controls/ltd-list.h"
+#include "sinxos/gui/core/ltd-display.h"
+#include "sinxos/gui/controls/ltd-flex.h"
+#include "sinxos/gui/controls/ltd-text.h"
+#include "sinxos/gui/controls/ltd-text-private.h"
+#include "sinxos/gui/controls/ltd-image.h"
+#include "sinxos/gui/controls/ltd-button.h"
+#include "sinxos/log/ltd-log.h"
+#include "sinxos/assert.h"
+#include "sinxos/gui/controls/image-decoder/ltd-gif-decoder.h"
+#include "sinxos/gui/controls/ltd-lottie.h"
 
 #ifdef CONFIG_USE_LIST
 

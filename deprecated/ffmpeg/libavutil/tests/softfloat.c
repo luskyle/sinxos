@@ -20,13 +20,13 @@
 
 #include "libavutil/timer.h"
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/softfloat.h"
 #include "libavutil/common.h"
 #include "libavutil/log.h"
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 static const SoftFloat FLOAT_0_017776489257 = {0x1234, 12};
 static const SoftFloat FLOAT_1374_40625 = {0xabcd, 25};

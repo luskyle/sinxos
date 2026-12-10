@@ -24,23 +24,23 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/ctype.h"
-#include "ltdos/endian.h"
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/libintl.h"
-#include "ltdos/locale.h"
-#include "ltdos/strings.h"
-#include "ltdos/sys/mman.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/unistd.h"
+#include "sinxos/ctype.h"
+#include "sinxos/endian.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/libintl.h"
+#include "sinxos/locale.h"
+#include "sinxos/strings.h"
+#include "sinxos/sys/mman.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/tls.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/tls.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 #ifdef CONFIG_LIBC_LOCALE_GETTEXT
 

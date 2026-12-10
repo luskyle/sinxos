@@ -27,7 +27,7 @@
 #ifndef AVCODEC_RV34DATA_H
 #define AVCODEC_RV34DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  * number of ones in nibble minus one

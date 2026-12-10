@@ -19,7 +19,7 @@
 #ifndef AVCODEC_CONTAINER_FIFO_H
 #define AVCODEC_CONTAINER_FIFO_H
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 /**
  * ContainerFifo is a FIFO for "containers" - dynamically allocated reusable

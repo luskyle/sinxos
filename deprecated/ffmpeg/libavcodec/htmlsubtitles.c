@@ -24,7 +24,7 @@
 #include "libavutil/common.h"
 #include "libavutil/parseutils.h"
 #include "htmlsubtitles.h"
-#include "ltdos/ctype.h"
+#include "sinxos/ctype.h"
 
 static int html_color_parse(void *log_ctx, const char *str)
 {

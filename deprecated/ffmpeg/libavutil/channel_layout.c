@@ -23,9 +23,9 @@
  * audio channel layout utility functions
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #include "avassert.h"
 #include "channel_layout.h"

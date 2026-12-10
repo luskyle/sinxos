@@ -21,7 +21,7 @@
 #ifndef AVFILTER_AFIRDSP_H
 #define AVFILTER_AFIRDSP_H
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "config.h"
 #include "libavutil/attributes.h"

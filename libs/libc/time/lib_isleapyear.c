@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/clock.h"
+#include "sinxos/libs/clock.h"
 
 /****************************************************************************
  * Pre-processor Definitions

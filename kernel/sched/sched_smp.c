@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/assert.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos-conf.h"
+#include "sinxos/assert.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/spinlock.h"
 #include "kernel/sched/sched.h"
 
 /****************************************************************************

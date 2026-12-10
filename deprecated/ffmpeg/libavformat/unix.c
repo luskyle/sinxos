@@ -29,7 +29,7 @@
 #include "libavutil/opt.h"
 #include "os_support.h"
 #include "network.h"
-#include "ltdos/sys/un.h"
+#include "sinxos/sys/un.h"
 #include "url.h"
 
 typedef struct UnixContext {

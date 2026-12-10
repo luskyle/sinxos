@@ -22,10 +22,10 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/font/ft2/ltd-ft2-private.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/gui/core/draw/ltd-draw-buf.h"
-#include "ltdos/gui/core/misc/ltd-color.h"
+#include "sinxos/gui/core/font/ft2/ltd-ft2-private.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/gui/core/draw/ltd-draw-buf.h"
+#include "sinxos/gui/core/misc/ltd-color.h"
 
 #ifdef CONFIG_USE_FREETYPE
 

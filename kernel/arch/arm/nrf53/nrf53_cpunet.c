@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdbool.h"
+#include "sinxos/stdbool.h"
 
 #include "arm_internal.h"
 #include "hardware/nrf53_reset.h"

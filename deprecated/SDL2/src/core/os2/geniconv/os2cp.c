@@ -28,8 +28,8 @@
 #ifndef GENICONV_STANDALONE
 #include "../../../SDL_internal.h"
 #else
-#include "ltdos/string.h"
-#include "ltdos/ctype.h"
+#include "sinxos/string.h"
+#include "sinxos/ctype.h"
 #define SDL_isspace isspace
 #define SDL_strchr strchr
 #define SDL_memcpy memcpy

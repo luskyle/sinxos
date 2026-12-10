@@ -30,14 +30,14 @@
 #error missing -D__STDC_CONSTANT_MACROS / #define __STDC_CONSTANT_MACROS
 #endif
 
-#include "ltdos/errno.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/limits.h"
-#include "ltdos/math/math.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/limits.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #include "attributes.h"
 #include "error.h"

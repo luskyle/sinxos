@@ -22,10 +22,10 @@
 
 #ifdef SDL_AUDIO_DRIVER_VITA
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/malloc.h" /* aligned_alloc() */
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/malloc.h" /* aligned_alloc() */
 
 #include "SDL_audio.h"
 #include "SDL_error.h"

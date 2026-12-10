@@ -24,8 +24,8 @@
 #ifndef AVCODEC_VP9DEC_H
 #define AVCODEC_VP9DEC_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 #include <stdatomic.h>
 
 #include "libavutil/mem_internal.h"

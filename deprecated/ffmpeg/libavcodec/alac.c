@@ -45,7 +45,7 @@
  * 32 bits  samplerate
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/mem.h"

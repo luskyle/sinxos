@@ -39,7 +39,7 @@ set(CMAKE_NM llvm-nm)
 set(CMAKE_RANLIB llvm-ranlib)
 
 # Since the no_builtin attribute is not fully supported on Clang disable the
-# built-in functions, refer: https://github.com/apache/incubator-ltdos/pull/5971
+# built-in functions, refer: https://github.com/apache/incubator-sinxos/pull/5971
 
 add_compile_options(-fno-builtin)
 
@@ -203,7 +203,7 @@ endif()
 # Debug link map
 
 if(CONFIG_DEBUG_LINK_MAP)
-  add_link_options(-Wl,--cref -Wl,-Map=ltdos.map)
+  add_link_options(-Wl,--cref -Wl,-Map=sinxos.map)
 endif()
 
 if(CONFIG_DEBUG_SYMBOLS)
@@ -235,45 +235,45 @@ endif()
 
 set(PREPROCESS ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} -E -P -x c)
 
-# override ltdos_find_toolchain_lib
+# override sinxos_find_toolchain_lib
 
-set(LTDOS_FIND_TOOLCHAIN_LIB_DEFINED true)
+set(SINXOS_FIND_TOOLCHAIN_LIB_DEFINED true)
 
 if(CONFIG_BUILTIN_TOOLCHAIN)
   if(ARGN)
-    function(ltdos_find_toolchain_lib)
+    function(sinxos_find_toolchain_lib)
       execute_process(
-        COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${LTDOS_EXTRA_FLAGS}
+        COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${SINXOS_EXTRA_FLAGS}
                 --print-file-name=${ARGN}
         OUTPUT_STRIP_TRAILING_WHITESPACE
         OUTPUT_VARIABLE extra_lib_path)
-      ltdos_add_extra_library(${extra_lib_path})
+      sinxos_add_extra_library(${extra_lib_path})
     endfunction()
   else()
-    function(ltdos_find_toolchain_lib)
+    function(sinxos_find_toolchain_lib)
       execute_process(
-        COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${LTDOS_EXTRA_FLAGS}
+        COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${SINXOS_EXTRA_FLAGS}
                 --print-libgcc-file-name
         OUTPUT_STRIP_TRAILING_WHITESPACE
         OUTPUT_VARIABLE libgcc_path)
       get_filename_component(libgcc_name ${libgcc_path} NAME)
       execute_process(
-        COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${LTDOS_EXTRA_FLAGS}
+        COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${SINXOS_EXTRA_FLAGS}
                 --print-file-name=${libgcc_name}
         OUTPUT_STRIP_TRAILING_WHITESPACE
         OUTPUT_VARIABLE libgcc)
-      ltdos_add_extra_library(${libgcc})
+      sinxos_add_extra_library(${libgcc})
     endfunction()
   endif()
 else()
-  function(ltdos_find_toolchain_lib)
+  function(sinxos_find_toolchain_lib)
     if(ARGN)
       execute_process(
-        COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${LTDOS_EXTRA_FLAGS}
+        COMMAND ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} ${SINXOS_EXTRA_FLAGS}
                 --print-file-name=${ARGN}
         OUTPUT_STRIP_TRAILING_WHITESPACE
         OUTPUT_VARIABLE extra_lib_path)
     endif()
-    ltdos_add_extra_library(${extra_lib_path})
+    sinxos_add_extra_library(${extra_lib_path})
   endfunction()
 endif()

@@ -19,7 +19,7 @@
  * however use <stdio.h> and it assumes that /proc/cpuinfo is never localized.
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 static int
 png_have_neon(png_structp png_ptr)

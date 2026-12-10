@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/mount.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/mount.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/fs/fs.h"
 #include "../inode/inode.h"
 #include "../notify/notify.h"
 
@@ -44,7 +44,7 @@
  *   nx_umount2() is similar to the standard 'umount2' interface except that
  *   is not a cancellation point and it does not modify the errno variable.
  *
- *   nx_umount2() is an internal ltdos interface and should not be called
+ *   nx_umount2() is an internal sinxos interface and should not be called
  *   from applications.
  *
  * Returned Value:

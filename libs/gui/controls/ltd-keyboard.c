@@ -22,11 +22,11 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-keyboard.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/controls/ltd-input.h"
-#include "ltdos/assert.h"
+#include "sinxos/gui/controls/ltd-keyboard.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/controls/ltd-input.h"
+#include "sinxos/assert.h"
 
 #ifdef CONFIG_USE_KEYBOARD
 

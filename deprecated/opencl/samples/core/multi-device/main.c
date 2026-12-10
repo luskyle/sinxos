@@ -26,10 +26,10 @@
 #include <CL/Utils/Utils.h>
 
 // Standard header includes.
-#include "ltdos/math/math.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 // Sample-specific options.
 struct convolution_options

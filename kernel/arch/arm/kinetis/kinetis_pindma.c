@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
 #include <arch/board/board.h>
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 #include "arm_internal.h"
 #include "kinetis_config.h"
 #include "chip.h"

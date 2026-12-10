@@ -16,9 +16,9 @@
  */
 
 
-#include "ltdos/ft2/freetype/ftcid.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/services/svcid.h"
+#include "sinxos/ft2/freetype/ftcid.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/services/svcid.h"
 
 
   /* documentation is in ftcid.h */

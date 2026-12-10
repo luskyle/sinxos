@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
 
-#include <ltdos/arch/x86_64/io.h>
-#include <ltdos/arch/x86_64/hpet.h>
+#include <sinxos/arch/x86_64/io.h>
+#include <sinxos/arch/x86_64/hpet.h>
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdint.h"
 
 #include "intel64_hpet.h"
 

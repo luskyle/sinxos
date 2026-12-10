@@ -26,9 +26,9 @@
 #include "SDL_timer.h"
 #include "SDL_error.h"
 #include "../SDL_timer_c.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/time.h"
-#include "ltdos/sys/time.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/time.h"
+#include "sinxos/sys/time.h"
 #include <pspthreadman.h>
 
 static struct timeval start;

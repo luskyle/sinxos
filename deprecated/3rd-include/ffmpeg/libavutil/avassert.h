@@ -27,7 +27,7 @@
 #ifndef AVUTIL_AVASSERT_H
 #define AVUTIL_AVASSERT_H
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 #ifdef HAVE_AV_CONFIG_H
 #   include "config.h"
 #endif

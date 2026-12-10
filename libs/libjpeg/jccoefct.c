@@ -14,9 +14,9 @@
  */
 
 #define JPEG_INTERNALS
-#include "ltdos/jpeg/jinclude.h"
-#include "ltdos/jpeg/jpeglib.h"
-#include "ltdos/jpeg/jsamplecomp.h"
+#include "sinxos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/jsamplecomp.h"
 
 
 /* We use a full-image coefficient buffer when doing Huffman optimization,

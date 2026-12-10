@@ -27,8 +27,8 @@
 #include <psp2/ctrl.h>
 #include <psp2/kernel/threadmgr.h>
 
-#include "ltdos/stdio.h" /* For the definition of NULL */
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h" /* For the definition of NULL */
+#include "sinxos/stdlib.h"
 
 #include "../SDL_sysjoystick.h"
 #include "../SDL_joystick_c.h"

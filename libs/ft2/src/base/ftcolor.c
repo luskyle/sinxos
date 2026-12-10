@@ -16,10 +16,10 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/sfnt.h"
-#include "ltdos/ft2/freetype/internal/tttypes.h"
-#include "ltdos/ft2/freetype/ftcolor.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/sfnt.h"
+#include "sinxos/ft2/freetype/internal/tttypes.h"
+#include "sinxos/ft2/freetype/ftcolor.h"
 
 
 #ifdef TT_CONFIG_OPTION_COLOR_LAYERS

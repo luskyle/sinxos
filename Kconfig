@@ -1850,10 +1850,10 @@ config DEBUG_SYMBOLS_LEVEL
 		此字符串表示在启用 DEBUG_SYMBOLS 时使用的自定义符号级别。
 
 config FRAME_POINTER
-	bool "使用帧指针编译 ltdos"
+	bool "使用帧指针编译 sinxos"
 	default n
 	---help---
-		如果选择 Y，生成的 ltdos 镜像将稍大且稍慢，但在出现错误时会提供非常有用的调试信息。
+		如果选择 Y，生成的 sinxos 镜像将稍大且稍慢，但在出现错误时会提供非常有用的调试信息。
 
 endmenu # Debug Options
 
@@ -1951,7 +1951,7 @@ config WINDOWS_MKLINK
 	default n
 	depends on WINDOWS_NATIVE
 	---help---
-		使用 mklink 命令在配置 ltdos 时设置符号链接。否则，将复制配置目录以建立配置。
+		使用 mklink 命令在配置 sinxos 时设置符号链接。否则，将复制配置目录以建立配置。
 
 		如果目录被复制，则可能会导致混淆（“我修改了哪个版本的文件？”）。在这种情况下，建议使用 'make clean_context all' 重新构建。
 		这将导致在每次构建时重新复制配置目录。
@@ -1965,12 +1965,12 @@ config APPS_DIR
 	default "../apps" if !WINDOWS_NATIVE
 	default "..\apps" if WINDOWS_NATIVE
 	---help---
-		标识与 ltdos 链接的应用程序的构建目录。默认值：../apps
-		此符号必须分配给相对于 ltdos 顶级构建目录的应用程序构建目录的路径。
-		如果您有一个应用程序目录和一个 ltdos 目录分别位于不同的目录树中，如下所示：
+		标识与 sinxos 链接的应用程序的构建目录。默认值：../apps
+		此符号必须分配给相对于 sinxos 顶级构建目录的应用程序构建目录的路径。
+		如果您有一个应用程序目录和一个 sinxos 目录分别位于不同的目录树中，如下所示：
 
 			build
-			|-ltdos
+			|-sinxos
 			|  |
 			|  `- Makefile
 			`-application
@@ -1986,7 +1986,7 @@ config APPS_DIR
 		2)clean。执行适当的操作以清理应用程序目录以进行全新构建。
 
 		3)distclean。清理所有内容——自动生成的文件、符号链接等——使目录内容与配置管理系统中的内容相同。
-		仅在更改 ltdos 配置时执行此操作。
+		仅在更改 sinxos 配置时执行此操作。
 
 		4)depend。生成或更新应用程序构建依赖项。
 
@@ -1994,7 +1994,7 @@ config APPS_DIR
 
 		$(MAKE) -C $(CONFIG_APPS_DIR) TOPDIR="$(TOPDIR)" <target>
 
-		TOPDIR 是 ltdos 目录的完整路径。例如，可以使用它来包含 makefile 片段（例如 .config 或 Make.defs）或设置包含文件路径。
+		TOPDIR 是 sinxos 目录的完整路径。例如，可以使用它来包含 makefile 片段（例如 .config 或 Make.defs）或设置包含文件路径。
 
 config BASE_DEFCONFIG
 	string "基本配置"
@@ -2018,37 +2018,37 @@ choice
 config BUILD_FLAT
 	bool "平面地址空间"
 	---help---
-		将 ltdos 构建为一个大的可执行“blob”。blob 中的所有代码都可以与 blob 中的其他代码交互。
+		将 sinxos 构建为一个大的可执行“blob”。blob 中的所有代码都可以与 blob 中的其他代码交互。
 		没有特殊的权限、保护或限制。
 
 config BUILD_PROTECTED
-	bool "ltdos 受保护构建"
+	bool "sinxos 受保护构建"
 	depends on ARCH_USE_MPU
 	select LIB_SYSCALL
 	select BUILD_2PASS
 	---help---
-		将 ltdos 和选定的应用程序构建为两个“blob”：一个受保护的特权内核 blob 和一个单独的非特权用户 blob。
+		将 sinxos 和选定的应用程序构建为两个“blob”：一个受保护的特权内核 blob 和一个单独的非特权用户 blob。
 		这需要使用两次构建，每次构建一个 blob。
 
 		注意：此构建配置要求平台支持内存保护单元 (MPU)。然而，并非所有平台都实现了支持。
 
 config BUILD_KERNEL
-	bool "ltdos 内核构建"
+	bool "sinxos 内核构建"
 	depends on ARCH_USE_MMU && ARCH_ADDRENV
 	select LIB_SYSCALL
 	select MODULES
 	---help---
-		将 ltdos 构建为单独编译的内核。不构建任何应用程序。所有用户应用程序必须驻留在文件系统中，以便可以将它们加载到内存中执行。
+		将 sinxos 构建为单独编译的内核。不构建任何应用程序。所有用户应用程序必须驻留在文件系统中，以便可以将它们加载到内存中执行。
 
 		注意：此构建配置要求平台支持内存管理单元 (MMU) 和地址环境。然而，并非所有平台都实现了支持。
 
 endchoice # Build configuration
 
 config BUILD_PIC
-	bool "ltdos PIC 构建"
+	bool "sinxos PIC 构建"
 	default n
 	---help---
-		将 ltdos 构建为位置无关代码 (PIC)。这将允许将 ltdos 加载到内存中的任何地址并运行。
+		将 sinxos 构建为位置无关代码 (PIC)。这将允许将 sinxos 加载到内存中的任何地址并运行。
 
 config BUILD_2PASS
 	bool "两次构建"
@@ -2072,7 +2072,7 @@ config PASS1_BUILDIR
 	string "第一次构建目录"
 	default "build"
 	---help---
-		相对于 ltdos 顶级构建目录的路径，包含构建第一次对象的 Makefile 的目录。
+		相对于 sinxos 顶级构建目录的路径，包含构建第一次对象的 Makefile 的目录。
 		Makefile 必须支持以下目标：特殊目标 PASS1_TARGET（如果已定义）以及通常的 depend、clean 和 distclean 目标。
 
 config PASS1_OBJECT
@@ -2082,13 +2082,13 @@ config PASS1_OBJECT
 		可以用于将额外的 pass1 对象包含到最终链接中。这可能是从 PASS1_TARGET 生成的对象。
 		它可能在链接时位于 arch/<architecture>/src 目录中。
 
-config ltdos_USERSPACE
+config sinxos_USERSPACE
 	hex "用户空间 blob 的起始地址"
 	default 0x0
 	depends on BUILD_PROTECTED
 	---help---
-		在内核构建中，ltdos 内核和用户空间 blob 是分别构建的链接对象。
-		ltdos_USERSPACE 提供了将用户空间 blob 加载到内存中的地址。ltdos 将期望在此位置找到 struct userspace_s 的实例。
+		在内核构建中，sinxos 内核和用户空间 blob 是分别构建的链接对象。
+		sinxos_USERSPACE 提供了将用户空间 blob 加载到内存中的地址。sinxos 将期望在此位置找到 struct userspace_s 的实例。
 
 endif # Build 2-pass
 endmenu # Build Setup
@@ -2099,28 +2099,28 @@ config INTELHEX_BINARY
 	bool "Intel HEX 二进制格式"
 	default n
 	---help---
-		创建 Intel HEX 二进制格式的 ltdos.hex，该格式用于许多不同的加载程序。
+		创建 Intel HEX 二进制格式的 sinxos.hex，该格式用于许多不同的加载程序。
 		此选项将使用 GNU objcopy 程序，如果您不使用 GNU 工具链，则不应选择此选项。
 
 config MOTOROLA_SREC
 	bool "Motorola S-Record 二进制格式"
 	default n
 	---help---
-		创建 Motorola S-Record 二进制格式的 ltdos.srec，该格式用于许多不同的加载程序。
+		创建 Motorola S-Record 二进制格式的 sinxos.srec，该格式用于许多不同的加载程序。
 		此选项将使用 GNU objcopy 程序，如果您不使用 GNU 工具链，则不应选择此选项。
 
 config RAW_BINARY
 	bool "原始二进制格式"
 	default n
 	---help---
-		使用 GNU objcopy 程序创建原始二进制格式的 ltdos.bin，该格式用于许多不同的加载程序。
+		使用 GNU objcopy 程序创建原始二进制格式的 sinxos.bin，该格式用于许多不同的加载程序。
 		如果您不使用 GNU 工具链，则不应选择此选项。
 
 config RAW_DISASSEMBLY
 	bool "创建反汇编文件"
 	default n
 	---help---
-		使用 objdump 程序创建反汇编格式的 ltdos.asm。
+		使用 objdump 程序创建反汇编格式的 sinxos.asm。
 
 menuconfig UBOOT_UIMAGE
 	bool "U-Boot uImage"
@@ -2184,7 +2184,7 @@ config ARCH_STDINT_H
 	default n
 	depends on ARCH_HAVE_STDINT_H
 	---help---
-		stdint.h 头文件可以在 ltdos/include/stdint.h 中找到。
+		stdint.h 头文件可以在 sinxos/include/stdint.h 中找到。
 		但是，该头文件包含重定向包含架构特定头文件的逻辑，如下所示：
 
 			#ifdef CONFIG_ARCH_STDINT_H
@@ -2193,7 +2193,7 @@ config ARCH_STDINT_H
 			...
 			#endif
 
-		请记住，包含路径 include/arch 是一个符号链接，将引用 ltdos/arch/<architecture>/include/stdint.h 中的 stdint.h 版本。
+		请记住，包含路径 include/arch 是一个符号链接，将引用 sinxos/arch/<architecture>/include/stdint.h 中的 stdint.h 版本。
 
 config ARCH_HAVE_STDBOOL_H
 	bool
@@ -2206,7 +2206,7 @@ config ARCH_STDBOOL_H
 	default n
 	depends on ARCH_HAVE_STDBOOL_H
 	---help---
-		stdbool.h 头文件可以在 ltdos/include/stdbool.h 中找到。
+		stdbool.h 头文件可以在 sinxos/include/stdbool.h 中找到。
 		但是，该头文件包含重定向包含架构特定头文件的逻辑，如下所示：
 
 			#ifdef CONFIG_ARCH_STDBOOL_H
@@ -2215,7 +2215,7 @@ config ARCH_STDBOOL_H
 			...
 			#endif
 
-		请记住，包含路径 include/arch 是一个符号链接，将引用 ltdos/arch/<architecture>/include/stdbool.h 中的 stdbool.h 版本。
+		请记住，包含路径 include/arch 是一个符号链接，将引用 sinxos/arch/<architecture>/include/stdbool.h 中的 stdbool.h 版本。
 
 config ARCH_HAVE_MATH_H
 	bool
@@ -2228,16 +2228,16 @@ config ARCH_MATH_H
 	depends on ARCH_HAVE_MATH_H
 	default n
 	---help---
-		源代码树中还有一个重定向版本的 math.h。然而，它位于 include/ltdos/lib/math.h 中，因为它与系统 math.h 冲突太频繁。
-		如果定义了 ARCH_MATH_H=y，则顶级 makefile 将从 include/ltdos/lib/math.h 复制重定向 math.h 头文件到 include/math.h。
-		math.h 然后将包含您必须在 ltdos/arch/<architecture>/include/math.h 中提供的架构特定版本的 math.h。
+		源代码树中还有一个重定向版本的 math.h。然而，它位于 include/sinxos/lib/math.h 中，因为它与系统 math.h 冲突太频繁。
+		如果定义了 ARCH_MATH_H=y，则顶级 makefile 将从 include/sinxos/lib/math.h 复制重定向 math.h 头文件到 include/math.h。
+		math.h 然后将包含您必须在 sinxos/arch/<architecture>/include/math.h 中提供的架构特定版本的 math.h。
 
 			#ifdef CONFIG_ARCH_MATH_H
 			#  include <arch/math.h>
 			#endif
 
 		因此，对于定义了 ARCH_MATH_H=y 的架构，include/math.h 将是重定向 math.h 头文件；
-		对于未选择 ARCH_MATH_H 的架构，重定向 math.h 头文件将保留在 include/ltdos/ 中。
+		对于未选择 ARCH_MATH_H 的架构，重定向 math.h 头文件将保留在 include/sinxos/ 中。
 
 config ARCH_FLOAT_H
 	bool "float.h"
@@ -2263,13 +2263,13 @@ config ARCH_STDARG_H
 	depends on ARCH_HAVE_STDARG_H
 	default n
 	---help---
-		源代码树中有一个重定向版本的 stdarg.h。它位于 include/ltdos/lib/stdarg.h 中。
+		源代码树中有一个重定向版本的 stdarg.h。它位于 include/sinxos/lib/stdarg.h 中。
 		这是因为您通常应该使用工具链的 stdarg.h 文件。但有时，工具链的 stdarg.h 文件可能具有其他头文件依赖项，
-		因此在 ltdos 构建环境中可能无法使用。在这些情况下，您可能需要在 ltdos/arch/<architecture>/include/stdarg.h 中创建架构特定的 stdarg.h 头文件。
+		因此在 sinxos 构建环境中可能无法使用。在这些情况下，您可能需要在 sinxos/arch/<architecture>/include/stdarg.h 中创建架构特定的 stdarg.h 头文件。
 
-		如果定义了 ARCH_STDARG_H=y，则顶级 makefile 将从 include/ltdos/lib/stdarg.h 复制重定向 stdarg.h 头文件到 include/stdarg.h。
+		如果定义了 ARCH_STDARG_H=y，则顶级 makefile 将从 include/sinxos/lib/stdarg.h 复制重定向 stdarg.h 头文件到 include/stdarg.h。
 		因此，对于无法使用工具链的 stdarg.h 文件的架构，可以通过定义 ARCH_STDARG_H=y 并提供来使用此替代方案。
-		如果未定义 ARCH_STDARG_H，则 stdarg.h 头文件将保留在 include/ltdos/ 中。
+		如果未定义 ARCH_STDARG_H，则 stdarg.h 头文件将保留在 include/sinxos/ 中。
 
 config ARCH_HAVE_SETJMP
 	bool
@@ -2280,12 +2280,12 @@ config ARCH_SETJMP_H
 	default n
 	depends on ARCH_HAVE_SETJMP
 	---help---
-		源代码树中有一个重定向版本的 setjmp.h。它位于 ltdos/arch/setjmp.h 中。
+		源代码树中有一个重定向版本的 setjmp.h。它位于 sinxos/arch/setjmp.h 中。
 		这是因为您通常应该使用工具链的 setjmp.h 文件。但有时，工具链的 setjmp.h 文件可能具有其他头文件依赖项，
-		因此在 ltdos 构建环境中可能无法使用。在这些情况下，您可能需要在 ltdos/arch/<architecture>/include/setjmp.h 中创建架构特定的 setjmp.h 头文件。
+		因此在 sinxos 构建环境中可能无法使用。在这些情况下，您可能需要在 sinxos/arch/<architecture>/include/setjmp.h 中创建架构特定的 setjmp.h 头文件。
 
 		对于无法使用工具链的 setjmp.h 文件的架构，可以通过定义 ARCH_SETJMP_H=y 并提供来使用此替代方案。
-		如果未定义 ARCH_SETJMP_H，则 setjmp.h 头文件将保留在 include/ltdos/ 中。
+		如果未定义 ARCH_SETJMP_H，则 setjmp.h 头文件将保留在 include/sinxos/ 中。
 
 choice
 	prompt "debug.h 选择"
@@ -2485,13 +2485,13 @@ config DEBUG_LINK_WHOLE_ARCHIVE
 	default n
 	depends on DEBUG_OPT_UNUSED_SECTIONS
 	---help---
-		选择此选项将在链接 ltdos ELF 时传递 "--whole-archive" 给 ld。
+		选择此选项将在链接 sinxos ELF 时传递 "--whole-archive" 给 ld。
 
 config DEBUG_LINK_MAP
 	bool "生成链接映射文件"
 	default y
 	---help---
-		选择此选项将在链接 ltdos ELF 时传递 "-Map=$(TOPDIR)$(DELIM)ltdos.map" 给 ld。
+		选择此选项将在链接 sinxos ELF 时传递 "-Map=$(TOPDIR)$(DELIM)sinxos.map" 给 ld。
 		该文件对于验证和调试魔术部分游戏以及查看哪些代码片段被 DEBUG_OPT_UNUSED_SECTIONS 消除非常有用。
 
 config CCACHE
@@ -2573,7 +2573,7 @@ endmenu # Build Setup
 # source "$APPSBINDIR/Kconfig"
 # endmenu
 
-# # 支持将外部代码可选地包含到操作系统构建中。EXTERNALDIR 将用于指向 'ltdos/external' 或 'ltdos/dummy'，如果 'ltdos/external' 不包含 Kconfig 文件
+# # 支持将外部代码可选地包含到操作系统构建中。EXTERNALDIR 将用于指向 'sinxos/external' 或 'sinxos/dummy'，如果 'sinxos/external' 不包含 Kconfig 文件
 
 # config EXTERNALDIR
 # 	string

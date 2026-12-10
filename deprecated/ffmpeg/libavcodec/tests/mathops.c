@@ -18,7 +18,7 @@
 
 #include "libavcodec/mathops.h"
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 int main(void)
 {

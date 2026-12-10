@@ -12,10 +12,10 @@
  * programs (cjpeg, djpeg, jpegtran).
  */
 
-#include "ltdos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
-#include "ltdos/ctype.h"              /* to declare isupper(), tolower() */
+#include "sinxos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
+#include "sinxos/ctype.h"              /* to declare isupper(), tolower() */
 #ifdef USE_SETMODE
-#include "ltdos/fcntl.h"              /* to declare setmode()'s parameter macros */
+#include "sinxos/fcntl.h"              /* to declare setmode()'s parameter macros */
 /* If you have setmode() but not <io.h>, just delete this line: */
 #include <io.h>                 /* to declare setmode() */
 #endif

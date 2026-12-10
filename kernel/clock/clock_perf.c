@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/wdog.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/wdog.h"
 
 #if defined(CONFIG_PERF_OVERFLOW_CORRECTION) && ULONG_MAX != UINT64_MAX
 

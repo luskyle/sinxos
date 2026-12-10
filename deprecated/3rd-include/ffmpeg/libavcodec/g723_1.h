@@ -28,7 +28,7 @@
 #ifndef AVCODEC_G723_1_H
 #define AVCODEC_G723_1_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/log.h"
 

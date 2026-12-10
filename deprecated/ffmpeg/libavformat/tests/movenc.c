@@ -28,7 +28,7 @@
 #include "libavformat/avformat.h"
 
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 
 #if !HAVE_GETOPT

@@ -30,15 +30,15 @@
 
 #include "ansi-print.hh"
 
-#include "ltdos/assert.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/stddef.h"
-#include "ltdos/string.h"
-#include "ltdos/stdio.h"
-#include "ltdos/math/math.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stddef.h"
+#include "sinxos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/math/math.h"
+#include "sinxos/fcntl.h"
 #ifdef HAVE_UNISTD_H
-#include "ltdos/unistd.h" /* for isatty() */
+#include "sinxos/unistd.h" /* for isatty() */
 #endif
 
 #if defined (_MSC_VER) && (_MSC_VER < 1800)

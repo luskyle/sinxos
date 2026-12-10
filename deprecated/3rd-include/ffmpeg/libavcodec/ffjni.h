@@ -24,7 +24,7 @@
 #define AVCODEC_FFJNI_H
 
 #include <jni.h>
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 /*
  * Attach permanently a JNI environment to the current thread and retrieve it.

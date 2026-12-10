@@ -22,11 +22,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
-#include "ltdos/unistd.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/wdog.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/errno.h"
+#include "sinxos/unistd.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/libs/spinlock.h"
 #include "kernel/sched/sched.h"
 
 /****************************************************************************

@@ -1,8 +1,8 @@
 #pragma once
 
 
-#include "ltdos/stdint.h"
-#include "ltdos/ltd-ll.h"
+#include "sinxos/stdint.h"
+#include "sinxos/ltd-ll.h"
 #include "ltd-timer.h"
 
 typedef enum _ltd_task_status

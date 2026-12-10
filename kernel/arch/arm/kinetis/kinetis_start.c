@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/init.h"
+#include "sinxos/libs/init.h"
 
 #include "arm_internal.h"
 #include "kinetis.h"
@@ -201,7 +201,7 @@ void __start(void)
   _warn("Reset status: %02x:%02x\n",
         getreg8(KINETIS_SMC_SRSH), getreg8(KINETIS_SMC_SRSL));
 
-  /* Then start ltdos */
+  /* Then start sinxos */
 
   nx_start();
 

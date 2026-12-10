@@ -25,11 +25,11 @@
  ****************************************************************************/
 
 #include "lib_obstack_malloc.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/libs/lib/lib.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/obstack.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/libs/lib/lib.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/obstack.h"
 
 /****************************************************************************
  * Private Function Prototypes

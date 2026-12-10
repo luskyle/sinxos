@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/nx/nxglib.h"
-#include "ltdos/libs/nx/nxtypes.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/nx/nxglib.h"
+#include "sinxos/libs/nx/nxtypes.h"
 
 /****************************************************************************
  * Public Functions

@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/syslog.h"
-#include "ltdos/stdint.h"
-#include "ltdos/errno.h"
+#include "sinxos/syslog.h"
+#include "sinxos/stdint.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/mm/gran.h"
+#include "sinxos/libs/mm/gran.h"
 
 #include <chip.h>
 

@@ -22,11 +22,11 @@
  */
 
 #include <linux/videodev2.h>
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/sys/mman.h"
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/poll.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/sys/mman.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/poll.h"
 #include "libavcodec/avcodec.h"
 #include "libavutil/pixdesc.h"
 #include "refstruct.h"

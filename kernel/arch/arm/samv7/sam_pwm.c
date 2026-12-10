@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/unistd.h"
-#include "ltdos/time.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/unistd.h"
+#include "sinxos/time.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/timers/pwm.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/timers/pwm.h"
 
 #include "arm_internal.h"
 #include "chip.h"
@@ -50,7 +50,7 @@
 
 #include <arch/board/board.h>
 
-#include "ltdos/sys/time.h"
+#include "sinxos/sys/time.h"
 
 #ifdef CONFIG_SAMV7_PWM
 

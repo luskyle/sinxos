@@ -26,7 +26,7 @@
  * libmpcodecs/vf_hqdn3d.c.
  */
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "config.h"
 #include "libavutil/attributes.h"

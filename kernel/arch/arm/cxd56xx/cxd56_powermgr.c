@@ -24,20 +24,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdlib.h"
-#include "ltdos/unistd.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/mqueue.h"
-#include "ltdos/libs/queue.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/mqueue.h"
+#include "sinxos/libs/queue.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/sched.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/sched.h"
+#include "sinxos/fcntl.h"
 
 #include <arch/chip/pm.h>
 

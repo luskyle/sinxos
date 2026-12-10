@@ -27,7 +27,7 @@
 #ifndef AVUTIL_STEREO3D_H
 #define AVUTIL_STEREO3D_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "frame.h"
 

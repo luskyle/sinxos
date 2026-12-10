@@ -26,8 +26,8 @@
  * This code contributed by James Arthur Boucher.
  */
 
-#include "ltdos/jpeg/cmyk.h"
-#include "ltdos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
+#include "sinxos/jpeg/cmyk.h"
+#include "sinxos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
 
 #ifdef BMP_SUPPORTED
 

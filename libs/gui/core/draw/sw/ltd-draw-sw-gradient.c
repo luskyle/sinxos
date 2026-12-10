@@ -22,9 +22,9 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/ltd-gui.h"
-#include "ltdos/gui/core/misc/ltd-gui-types.h"
-#include "ltdos/gui/core/draw/sw/ltd-draw-sw-gradient.h"
+#include "sinxos/gui/ltd-gui.h"
+#include "sinxos/gui/core/misc/ltd-gui-types.h"
+#include "sinxos/gui/core/draw/sw/ltd-draw-sw-gradient.h"
 
 #ifdef CONFIG_USE_SW
 

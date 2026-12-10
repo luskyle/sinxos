@@ -29,7 +29,7 @@
 #ifdef _WIN32
 
 #include <windows.h>
-#include "ltdos/jpeg/tjutil.h"
+#include "sinxos/jpeg/tjutil.h"
 
 static double getFreq(void)
 {
@@ -55,9 +55,9 @@ double getTime(void)
 
 #else
 
-#include "ltdos/stdlib.h"
-#include "ltdos/sys/time.h"
-#include "ltdos/jpeg/tjutil.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/jpeg/tjutil.h"
 
 double getTime(void)
 {

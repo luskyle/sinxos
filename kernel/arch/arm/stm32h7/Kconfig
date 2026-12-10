@@ -1115,7 +1115,7 @@ config STM32H7_USE_LEGACY_PINMAP
 
 		提供STM32H7_USE_LEGACY_PINMAP，以允许懒惰地迁移到不使用速度的引脚映射。完成此工作的工具可以通过运行tools/stm32_pinmap_tool.py来帮助。该工具将获取board.h文件和旧版引脚映射，并输出需要对board.h文件进行的更改。
 
-		最终，STM32H7_USE_LEGACY_PINMAP将被弃用，旧版引脚映射将从ltdos中删除。添加的任何新板应设置STM32H7_USE_LEGACY_PINMAP=n，并在board.h中完全定义引脚。
+		最终，STM32H7_USE_LEGACY_PINMAP将被弃用，旧版引脚映射将从sinxos中删除。添加的任何新板应设置STM32H7_USE_LEGACY_PINMAP=n，并在board.h中完全定义引脚。
 
 config STM32H7_SYSCFG_IOCOMPENSATION
 	bool "SYSCFG I/O补偿"
@@ -1678,7 +1678,7 @@ config STM32H7_SERIAL_DISABLE_REORDERING
 	bool "禁用ttySx设备的重新排序。"
 	default n
 	---help---
-		默认情况下，ltdos会重新排序串行端口（/dev/ttySx），以便控制台始终位于/dev/ttyS0上。如果使用多个UART，这可能会导致所有端口映射（硬件USART1 -> /dev/ttyS0）在控制台移动到另一个UART时发生变化。这在项目使用USB控制台在某些板上使用串行控制台而在其他板上使用串行控制台时尤为重要，但不希望在控制台从串行移动到USB时所有串行端口名称发生变化。
+		默认情况下，sinxos会重新排序串行端口（/dev/ttySx），以便控制台始终位于/dev/ttyS0上。如果使用多个UART，这可能会导致所有端口映射（硬件USART1 -> /dev/ttyS0）在控制台移动到另一个UART时发生变化。这在项目使用USB控制台在某些板上使用串行控制台而在其他板上使用串行控制台时尤为重要，但不希望在控制台从串行移动到USB时所有串行端口名称发生变化。
 
 config STM32H7_FLOWCONTROL_BROKEN
 	bool "使用软件UART RTS流控制"

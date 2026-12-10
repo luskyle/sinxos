@@ -34,7 +34,7 @@
  * in which the header is only 12 bytes.
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/intreadwrite.h"
 #include "avcodec.h"

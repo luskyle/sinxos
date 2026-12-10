@@ -1,7 +1,7 @@
 #define SDL_MAIN_HANDLED
 #include "SDL.h"
 #include "SDL_image.h"
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 int main(int argc, char *argv[]) {
     SDL_SetMainReady();

@@ -28,7 +28,7 @@
 #include "SDL_ps2audio.h"
 
 #include <kernel.h>
-#include "ltdos/malloc.h"
+#include "sinxos/malloc.h"
 #include <audsrv.h>
 #include <ps2_audio_driver.h>
 

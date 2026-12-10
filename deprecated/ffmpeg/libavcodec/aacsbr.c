@@ -39,9 +39,9 @@
 #include "libavutil/avassert.h"
 #include "libavutil/mem_internal.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdint.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/math/math.h"
 
 /**
  * 2^(x) for integer x

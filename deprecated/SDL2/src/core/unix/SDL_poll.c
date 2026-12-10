@@ -24,13 +24,13 @@
 #include "SDL_poll.h"
 
 #ifdef HAVE_POLL
-#include "ltdos/poll.h"
+#include "sinxos/poll.h"
 #else
-#include "ltdos/sys/time.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/unistd.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/unistd.h"
 #endif
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 
 int SDL_IOReady(int fd, int flags, int timeoutMS)
 {

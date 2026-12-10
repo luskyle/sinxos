@@ -26,15 +26,15 @@ THE SOFTWARE.
 
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/ftgzip.h"
-#include "ltdos/ft2/freetype/ftlzw.h"
-#include "ltdos/ft2/freetype/ftbzip2.h"
-#include "ltdos/ft2/freetype/fterrors.h"
-#include "ltdos/ft2/freetype/ftbdf.h"
-#include "ltdos/ft2/freetype/ttnameid.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/ftgzip.h"
+#include "sinxos/ft2/freetype/ftlzw.h"
+#include "sinxos/ft2/freetype/ftbzip2.h"
+#include "sinxos/ft2/freetype/fterrors.h"
+#include "sinxos/ft2/freetype/ftbdf.h"
+#include "sinxos/ft2/freetype/ttnameid.h"
 
 #include "pcf.h"
 #include "pcfdrivr.h"
@@ -46,10 +46,10 @@ THE SOFTWARE.
 #undef  FT_COMPONENT
 #define FT_COMPONENT  pcfread
 
-#include "ltdos/ft2/freetype/internal/services/svbdf.h"
-#include "ltdos/ft2/freetype/internal/services/svfntfmt.h"
-#include "ltdos/ft2/freetype/internal/services/svprop.h"
-#include "ltdos/ft2/freetype/ftdriver.h"
+#include "sinxos/ft2/freetype/internal/services/svbdf.h"
+#include "sinxos/ft2/freetype/internal/services/svfntfmt.h"
+#include "sinxos/ft2/freetype/internal/services/svprop.h"
+#include "sinxos/ft2/freetype/ftdriver.h"
 
 
   /**************************************************************************

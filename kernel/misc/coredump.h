@@ -25,7 +25,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/coredump.h"
+#include "sinxos/libs/coredump.h"
 
 /****************************************************************************
  * Public Function Prototypes

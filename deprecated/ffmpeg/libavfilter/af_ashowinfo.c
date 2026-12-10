@@ -23,7 +23,7 @@
  * filter for showing textual audio frame information
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/adler32.h"
 #include "libavutil/attributes.h"

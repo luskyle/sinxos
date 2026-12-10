@@ -63,7 +63,7 @@
 #define FTCMANAG_H_
 
 
-#include "ltdos/ft2/freetype/ftcache.h"
+#include "sinxos/ft2/freetype/ftcache.h"
 #include "ftcmru.h"
 #include "ftccache.h"
 

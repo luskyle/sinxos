@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/x86_64/intel64/irq.h"
-#include <ltdos/arch/x86_64/multiboot2.h>
+#include "sinxos-conf.h"
+#include "sinxos/arch/x86_64/intel64/irq.h"
+#include <sinxos/arch/x86_64/multiboot2.h>
 
 	.file "intel64_head.S"
 
@@ -785,12 +785,12 @@ g_pt_low:
 
 #ifdef CONFIG_ARCH_PVHBOOT
 	/* PVH Header with pvh_start_addr = start32 */
-	.pushsection .note.ltdos, "a", @note
+	.pushsection .note.sinxos, "a", @note
 	.align 4
 	.long 2f - 1f
 	.long 4f - 3f
 	.long 18
-	1:.asciz "ltdos"
+	1:.asciz "sinxos"
 	2:.align 4
 	3:.long start32
 	4:.align 4

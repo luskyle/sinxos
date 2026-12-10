@@ -20,7 +20,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 #define CONFIG_HARDCODED_TABLES 0
 #define MAX_NEG_CROP 0
 #define ff_crop_tab ((uint8_t *)NULL)

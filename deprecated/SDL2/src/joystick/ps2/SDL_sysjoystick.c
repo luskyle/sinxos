@@ -27,9 +27,9 @@
 #include <libpad.h>
 #include <ps2_joystick_driver.h>
 
-#include "ltdos/stdio.h" /* For the definition of NULL */
-#include "ltdos/stdlib.h"
-#include "ltdos/stdbool.h"
+#include "sinxos/stdio.h" /* For the definition of NULL */
+#include "sinxos/stdlib.h"
+#include "sinxos/stdbool.h"
 
 #include "../SDL_sysjoystick.h"
 #include "../SDL_joystick_c.h"

@@ -21,8 +21,8 @@
 #ifndef AVFILTER_W3FDIF_H
 #define AVFILTER_W3FDIF_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 typedef struct W3FDIFDSPContext {
     void (*filter_simple_low)(int32_t *work_line,

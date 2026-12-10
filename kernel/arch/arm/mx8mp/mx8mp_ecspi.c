@@ -24,15 +24,15 @@
  * Included Files
  ******************************************************************************/
 
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/spi/spi.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/spi/spi.h"
 
 #include "mx8mp_ecspi.h"
 #include "mx8mp_ccm.h"
 #include "hardware/mx8mp_memorymap.h"
 #include "hardware/mx8mp_ecspi.h"
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 #include "arm_internal.h"
 
 /******************************************************************************

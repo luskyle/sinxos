@@ -43,9 +43,9 @@
 
 #include "ebur128.h"
 
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/limits.h"
-#include "ltdos/math/math.h"               /* You may have to define _USE_MATH_DEFINES if you use MSVC */
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/limits.h"
+#include "sinxos/math/math.h"               /* You may have to define _USE_MATH_DEFINES if you use MSVC */
 
 #include "libavutil/error.h"
 #include "libavutil/macros.h"

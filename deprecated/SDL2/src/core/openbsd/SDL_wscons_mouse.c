@@ -21,12 +21,12 @@
 
 #include "../../SDL_internal.h"
 #include "SDL_events.h"
-#include "ltdos/sys/time.h"
+#include "sinxos/sys/time.h"
 #include <dev/wscons/wsconsio.h>
-#include "ltdos/unistd.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/unistd.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/fcntl.h"
 
 #include "../../events/SDL_mouse_c.h"
 

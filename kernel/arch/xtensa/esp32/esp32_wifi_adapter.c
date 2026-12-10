@@ -22,36 +22,36 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stddef.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/pthread.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/unistd.h"
-#include "ltdos/math/math.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/pthread.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/unistd.h"
+#include "sinxos/math/math.h"
 #include <clock/clock.h>
-#include "ltdos/sys/param.h"
-#include "ltdos/sys/time.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
 #include <irq/irq.h>
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/mqueue.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/mutex.h"
-#include <ltdos/kthread.h>
-#include "ltdos/libs/wdog.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/sched.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/wireless/wireless.h"
-#include "ltdos/libs/tls.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/mqueue.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/mutex.h"
+#include <sinxos/kthread.h>
+#include "sinxos/libs/wdog.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/wireless/wireless.h"
+#include "sinxos/libs/tls.h"
 
 #include "xtensa.h"
 #include "xtensa_attr.h"
@@ -580,10 +580,10 @@ ESP_EVENT_DEFINE_BASE(WIFI_EVENT);
  * Name: osi_errno_trans
  *
  * Description:
- *   Transform from ltdos Os error code to Wi-Fi adapter error code
+ *   Transform from sinxos Os error code to Wi-Fi adapter error code
  *
  * Input Parameters:
- *   ret - ltdos error code
+ *   ret - sinxos error code
  *
  * Returned Value:
  *   Wi-Fi adapter error code
@@ -606,13 +606,13 @@ static inline int32_t osi_errno_trans(int ret)
  * Name: wifi_errno_trans
  *
  * Description:
- *   Transform from ESP Wi-Fi error code to ltdos error code
+ *   Transform from ESP Wi-Fi error code to sinxos error code
  *
  * Input Parameters:
  *   ret - ESP Wi-Fi error code
  *
  * Returned Value:
- *   ltdos error code
+ *   sinxos error code
  *
  ****************************************************************************/
 
@@ -995,7 +995,7 @@ static void IRAM_ATTR esp_wifi_int_restore(void *wifi_int_mux, uint32_t tmp)
  * Name: esp_task_yield_from_isr
  *
  * Description:
- *   Perform a solicited context switch on FreeRTOS. Do nothing in ltdos.
+ *   Perform a solicited context switch on FreeRTOS. Do nothing in sinxos.
  *
  * Input Parameters:
  *   None

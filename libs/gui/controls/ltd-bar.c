@@ -22,15 +22,15 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-bar.h"
+#include "sinxos/gui/controls/ltd-bar.h"
 
 #ifdef CONFIG_USE_BAR
 
-#include "ltdos/gui/core/ltd-obj.h"
-#include "ltdos/math/math.h"
-#include "ltdos/gui/core/draw/ltd-draw.h"
-#include "ltdos/gui/core/misc/ltd-anim.h"
-#include "ltdos/gui/core/draw/ltd-draw-mask.h"
+#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/math/math.h"
+#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/core/misc/ltd-anim.h"
+#include "sinxos/gui/core/draw/ltd-draw-mask.h"
 
 
 #define MY_CLASS &ltd_bar_class

@@ -16,12 +16,12 @@
  *
  */
 
-#include "ltdos/ft2/freetype/freetype.h"
-#include "ltdos/ft2/freetype/tttags.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/internal/services/svsfnt.h"
-#include "ltdos/ft2/freetype/internal/services/svttglyf.h"
+#include "sinxos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/tttags.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/services/svsfnt.h"
+#include "sinxos/ft2/freetype/internal/services/svttglyf.h"
 
 
   /* documentation is in freetype.h */

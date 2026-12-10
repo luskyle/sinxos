@@ -17,8 +17,8 @@
  */
 
 #include <nppi.h>
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include "libavutil/common.h"
 #include "libavutil/hwcontext.h"

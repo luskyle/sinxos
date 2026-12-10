@@ -22,9 +22,9 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/misc/ltd-rb.h"
-#include "ltdos/string.h"
-#include "ltdos/log/ltd-log.h"
+#include "sinxos/gui/core/misc/ltd-rb.h"
+#include "sinxos/string.h"
+#include "sinxos/log/ltd-log.h"
 
 static ltd_rb_node_t * rb_create_node(ltd_rb_t * tree);
 static ltd_rb_node_t * rb_find_leaf_parent(ltd_rb_t * tree, ltd_rb_node_t * node);

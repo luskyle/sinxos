@@ -19,8 +19,8 @@
 #ifndef AVUTIL_ENCRYPTION_INFO_H
 #define AVUTIL_ENCRYPTION_INFO_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 typedef struct AVSubsampleEncryptionInfo {
     /** The number of bytes that are clear. */

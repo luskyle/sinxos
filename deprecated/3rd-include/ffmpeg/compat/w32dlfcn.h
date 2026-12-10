@@ -20,7 +20,7 @@
 #define COMPAT_W32DLFCN_H
 
 #ifdef _WIN32
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include <windows.h>
 
@@ -145,7 +145,7 @@ exit:
 #define dlclose FreeLibrary
 #define dlsym GetProcAddress
 #else
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 #endif
 
 #endif /* COMPAT_W32DLFCN_H */

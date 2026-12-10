@@ -19,7 +19,7 @@
 #ifndef AVCODEC_REFSTRUCT_H
 #define AVCODEC_REFSTRUCT_H
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 /**
  * RefStruct is an API for creating reference-counted objects

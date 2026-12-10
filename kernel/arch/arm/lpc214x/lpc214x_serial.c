@@ -24,20 +24,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/unistd.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/serial/serial.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/serial/serial.h"
 
 #include "chip.h"
 #include "arm_internal.h"
@@ -354,7 +354,7 @@ static int up_setup(struct uart_dev_s *dev)
                (LPC214X_FCR_FIFO_TRIG8 | LPC214X_FCR_TX_FIFO_RESET |
                 LPC214X_FCR_RX_FIFO_RESET | LPC214X_FCR_FIFO_ENABLE));
 
-  /* The ltdos serial driver waits for the first THRE interrupt before
+  /* The sinxos serial driver waits for the first THRE interrupt before
    * sending serial data... However, it appears that the lpc214x hardware
    * does not generate that interrupt until a transition from not-empty
    * to empty.  So, the current kludge here is to send one NULL at

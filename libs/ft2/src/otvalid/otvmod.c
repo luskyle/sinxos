@@ -16,11 +16,11 @@
  */
 
 
-#include "ltdos/ft2/freetype/tttables.h"
-#include "ltdos/ft2/freetype/tttags.h"
-#include "ltdos/ft2/freetype/ftotval.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/services/svotval.h"
+#include "sinxos/ft2/freetype/tttables.h"
+#include "sinxos/ft2/freetype/tttags.h"
+#include "sinxos/ft2/freetype/ftotval.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/services/svotval.h"
 
 #include "otvmod.h"
 #include "otvalid.h"

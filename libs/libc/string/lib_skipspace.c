@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/ctype.h"
-#include "ltdos/libc.h"
+#include "sinxos/string.h"
+#include "sinxos/ctype.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * Private Functions

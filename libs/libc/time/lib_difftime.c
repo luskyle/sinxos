@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/time.h"
+#include "sinxos/stdint.h"
+#include "sinxos/time.h"
 
 /****************************************************************************
  * Public Functions

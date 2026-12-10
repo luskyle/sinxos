@@ -35,8 +35,8 @@
 /* Define LIBICONV_PLUG to use iconv from the base instead of ports and avoid linker errors. */
 #define LIBICONV_PLUG 1
 #endif
-#include "ltdos/iconv.h"
-#include "ltdos/errno.h"
+#include "sinxos/iconv.h"
+#include "sinxos/errno.h"
 
 SDL_COMPILE_TIME_ASSERT(iconv_t, sizeof(iconv_t) <= sizeof(SDL_iconv_t));
 

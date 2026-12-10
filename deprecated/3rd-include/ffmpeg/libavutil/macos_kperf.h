@@ -19,7 +19,7 @@
 #ifndef AVUTIL_MACOS_KPERF_H
 #define AVUTIL_MACOS_KPERF_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 void ff_kperf_init(void);
 uint64_t ff_kperf_cycles(void);

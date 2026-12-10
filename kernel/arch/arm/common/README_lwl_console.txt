@@ -13,7 +13,7 @@ some hope of maintaining real time semantics.  To be clear, for output only
 use you'd be better off with SWO if you've got it available!
 
 There is a terminal program in python(*) for the host side in
-tools/ocdconsole.py for use with openocd...the ltdos side functionality is
+tools/ocdconsole.py for use with openocd...the sinxos side functionality is
 not dependent on a specific debugger, the only requirement on it being that
 the debugger can watch and modify a memory location on the target while it is executing.
 

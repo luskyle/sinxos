@@ -25,8 +25,8 @@
  * @see ISO/IEC 18181-1 and 18181-2
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
 #include "libavcodec/jpegxl.h"
 #include "libavcodec/jpegxl_parse.h"

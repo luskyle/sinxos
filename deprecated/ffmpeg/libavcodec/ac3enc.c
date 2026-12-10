@@ -26,7 +26,7 @@
  * The simplest AC-3 encoder.
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/avassert.h"

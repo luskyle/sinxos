@@ -24,7 +24,7 @@
 #undef printf
 #define N 256
 #define F 2
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 typedef uint32_t (*random_seed_ptr_t)(void);
 

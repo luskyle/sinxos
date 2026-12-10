@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/arpa/inet.h"
+#include "sinxos/stdint.h"
+#include "sinxos/arpa/inet.h"
 
 /****************************************************************************
  * Public Functions

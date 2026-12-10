@@ -22,12 +22,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/board.h>
+#include "sinxos/arch/arch.h"
+#include <sinxos/board.h>
 
 #include "xtensa.h"
 #include "hardware/esp32_rtccntl.h"

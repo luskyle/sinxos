@@ -31,8 +31,8 @@
 #ifndef AVCODEC_SVQ1_CB_H
 #define AVCODEC_SVQ1_CB_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
 
 #include "libavutil/mem_internal.h"
 

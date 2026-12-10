@@ -24,8 +24,8 @@
  * Google Author(s): Behdad Esfahbod
  */
 
-#include "ltdos/ft2/freetype/freetype.h"
-#include "ltdos/ft2/freetype/tttables.h"
+#include "sinxos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/tttables.h"
 
 #ifdef FT_CONFIG_OPTION_USE_HARFBUZZ
 

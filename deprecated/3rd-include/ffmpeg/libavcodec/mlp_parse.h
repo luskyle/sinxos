@@ -21,7 +21,7 @@
 #ifndef AVCODEC_MLP_PARSE_H
 #define AVCODEC_MLP_PARSE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/channel_layout.h"
 

@@ -24,7 +24,7 @@
 
 #include "SDL_bopengl.h"
 
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #include <KernelKit.h>
 #include <OpenGLKit.h>
 #include "SDL_BWin.h"

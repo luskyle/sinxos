@@ -19,14 +19,14 @@
 #ifndef T42OBJS_H_
 #define T42OBJS_H_
 
-#include "ltdos/ft2/freetype/freetype.h"
-#include "ltdos/ft2/freetype/t1tables.h"
-#include "ltdos/ft2/freetype/internal/t1types.h"
+#include "sinxos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/t1tables.h"
+#include "sinxos/ft2/freetype/internal/t1types.h"
 #include "t42types.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/ftdrv.h"
-#include "ltdos/ft2/freetype/internal/services/svpscmap.h"
-#include "ltdos/ft2/freetype/internal/pshints.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftdrv.h"
+#include "sinxos/ft2/freetype/internal/services/svpscmap.h"
+#include "sinxos/ft2/freetype/internal/pshints.h"
 
 
 FT_BEGIN_HEADER

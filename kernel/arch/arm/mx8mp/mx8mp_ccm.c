@@ -27,7 +27,7 @@
 #include "mx8mp_ccm.h"
 #include "hardware/mx8mp_rdc.h"
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 #include "arm_internal.h"
 
 /****************************************************************************

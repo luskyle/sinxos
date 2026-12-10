@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: 2012-2018 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: 2012 Jose Pablo Rojas Vargas. All rights reserved.
  * SPDX-FileContributor: Jose Pablo Rojas Vargas <jrojas@nx-engineering.com>
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  *
  * Leveraged from OpenBSD:
  *
@@ -46,32 +46,32 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
-#include "ltdos/sys/statfs.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/sys/statfs.h"
+#include "sinxos/sys/stat.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/time.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/time.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fs/nfs.h"
-#include "ltdos/libs/net/netconfig.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fs/nfs.h"
+#include "sinxos/libs/net/netconfig.h"
 
-#include "ltdos/net/if.h"
-#include "ltdos/netinet/in.h"
-#include "ltdos/arpa/inet.h"
+#include "sinxos/net/if.h"
+#include "sinxos/netinet/in.h"
+#include "sinxos/arpa/inet.h"
 
 #include "../fs_heap.h"
 
@@ -89,7 +89,7 @@
 #define DIRENT_NFS_MAXHANDLE    64 /* Maximum length of an NFSv3 file handle */
 #define DIRENT_NFS_VERFLEN      8  /* Length of the copy verifier */
 
-/* include/ltdos/fs/dirent.h has its own version of these lengths.  They must
+/* include/sinxos/fs/dirent.h has its own version of these lengths.  They must
  * match the NFS versions.
  */
 
@@ -295,7 +295,7 @@ static int nfs_filecreate(FAR struct nfsmount *nmp, FAR struct nfsnode *np,
   *ptr++  = HTONL(NFSV3CREATE_GUARDED);
   reqlen += sizeof(uint32_t);
 
-  /* Set the mode.  NOTE: Here we depend on the fact that the ltdos and NFS
+  /* Set the mode.  NOTE: Here we depend on the fact that the sinxos and NFS
    * bit settings are the same (at least for the bits of interest).
    */
 
@@ -2591,7 +2591,7 @@ static int nfs_mkdir(FAR struct inode *mountpt, FAR const char *relpath,
   ptr    += uint32_increment(namelen);
   reqlen += uint32_alignup(namelen);
 
-  /* Set the mode.  NOTE: Here we depend on the fact that the ltdos and NFS
+  /* Set the mode.  NOTE: Here we depend on the fact that the sinxos and NFS
    * bit settings are the same (at least for the bits of interest).
    */
 
@@ -2844,16 +2844,16 @@ errout_with_lock:
  * Name: nfs_stat_mode
  *
  * Description:
- *   Convert NFSv3's type and mode to ltdos's mode
+ *   Convert NFSv3's type and mode to sinxos's mode
  *
  * Returned Value:
- *   Return ltdos's mode
+ *   Return sinxos's mode
  *
  ****************************************************************************/
 
 static mode_t nfs_stat_mode(unsigned int mode, unsigned int type)
 {
-  /* Here we exploit the fact all mode bits are the same in ltdos
+  /* Here we exploit the fact all mode bits are the same in sinxos
    * as in the NFSv3 spec.
    */
 

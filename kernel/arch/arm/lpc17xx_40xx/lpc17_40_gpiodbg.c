@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 /* Output debug info even if debug output is not selected. */
 
 #undef  CONFIG_DEBUG_INFO
 #define CONFIG_DEBUG_INFO 1
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/debug.h"
-#include "ltdos/arch/irq.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/debug.h"
+#include "sinxos/arch/irq.h"
 
 #include "arm_internal.h"
 #include "chip.h"

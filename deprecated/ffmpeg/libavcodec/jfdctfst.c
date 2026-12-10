@@ -66,7 +66,7 @@
  * Independent JPEG Group's fast AAN dct.
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/attributes.h"
 #include "fdctdsp.h"
 

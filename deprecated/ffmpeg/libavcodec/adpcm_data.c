@@ -23,7 +23,7 @@
  * ADPCM tables
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /* ff_adpcm_step_table[] and ff_adpcm_index_table[] are from the ADPCM
    reference source */

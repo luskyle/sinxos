@@ -22,18 +22,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/video/fb.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/video/fb.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include <arch/board/board.h>
 

@@ -22,15 +22,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/init.h"
-#include "ltdos/arch/irq.h"
+#include "sinxos/libs/init.h"
+#include "sinxos/arch/irq.h"
 
 #include "xtensa.h"
 #include "xtensa_attr.h"
@@ -202,7 +202,7 @@ static noreturn_function void __esp32_start(void)
 
   /* The 2nd stage bootloader enables RTC WDT to check on startup sequence
    * related issues in application. Hence disable that as we are about to
-   * start the ltdos environment.
+   * start the sinxos environment.
    */
 
   esp32_wdt_early_deinit();
@@ -232,12 +232,12 @@ static noreturn_function void __esp32_start(void)
   if (chip_rev < 300)
     {
 #ifndef ESP32_IGNORE_CHIP_REVISION_CHECK
-      ets_printf("ERROR: ltdos supports ESP32 chip revision >= v3.0"
+      ets_printf("ERROR: sinxos supports ESP32 chip revision >= v3.0"
                  " (chip revision is v%d.%01d)\n",
                  chip_rev / 100, chip_rev % 100);
       PANIC();
 #endif
-      ets_printf("WARNING: ltdos supports ESP32 chip revision >= v3.0"
+      ets_printf("WARNING: sinxos supports ESP32 chip revision >= v3.0"
                  " (chip is v%d.%01d).\n"
                  "Ignoring this error and continuing because "
                  "`ESP32_IGNORE_CHIP_REVISION_CHECK` is set...\n"
@@ -288,7 +288,7 @@ static noreturn_function void __esp32_start(void)
   showprogress('C');
 #endif
 
-  /* Bring up ltdos */
+  /* Bring up sinxos */
 
   nx_start();
   for (; ; ); /* Should not return */

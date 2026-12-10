@@ -28,13 +28,13 @@
 
 #include "config.h"
 
-#include "ltdos/limits.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/limits.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
 #include <stdatomic.h>
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 #if HAVE_MALLOC_H
-#include "ltdos/malloc.h"
+#include "sinxos/malloc.h"
 #endif
 
 #include "attributes.h"

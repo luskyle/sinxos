@@ -28,8 +28,8 @@
 #ifndef AVCODEC_ELSDEC_H
 #define AVCODEC_ELSDEC_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/sys/types.h"
 
 #define ELS_EXPGOLOMB_LEN   10
 

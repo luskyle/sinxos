@@ -50,7 +50,7 @@ config IMX9_HAVE_ATF_FIRMWARE
 	default y
 	select ARM64_HAVE_PSCI
 	---help---
-		如果使用不实现 EL3 服务的 ltdos 引导加载程序，请将此配置为 n，
+		如果使用不实现 EL3 服务的 sinxos 引导加载程序，请将此配置为 n，
 		默认情况下，当使用 uboot 作为引导加载程序时，此配置为 y。
 
 config IMX9_BOOTLOADER
@@ -59,7 +59,7 @@ config IMX9_BOOTLOADER
 	select IMX9_DDR_TRAINING
 	default n
 	---help---
-		将 ltdos 配置为引导加载程序。ltdos 将被编译到 OCRAM 中。
+		将 sinxos 配置为引导加载程序。sinxos 将被编译到 OCRAM 中。
 		它将在 EL3 安全状态下运行。
 
 config BOOTLOADER_SYS_CLOCK

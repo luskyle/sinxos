@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/time.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/time.h"
 
 /****************************************************************************
  * Public Functions

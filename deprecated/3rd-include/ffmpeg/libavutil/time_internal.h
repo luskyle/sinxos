@@ -19,7 +19,7 @@
 #ifndef AVUTIL_TIME_INTERNAL_H
 #define AVUTIL_TIME_INTERNAL_H
 
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 #include "config.h"
 
 #if !HAVE_GMTIME_R && !defined(gmtime_r)

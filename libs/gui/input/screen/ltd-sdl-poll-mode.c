@@ -22,18 +22,18 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/input/screen/ltd-sdl-screen.h"
+#include "sinxos/gui/input/screen/ltd-sdl-screen.h"
 
 #ifdef CONFIG_USE_SDL
 
 #ifdef CONFIG_POLL_MODE
 
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/gui/core/ltd-display-private.h"
-#include "ltdos/gui/styles/ltd-theme.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/core/ltd-display-private.h"
+#include "sinxos/gui/styles/ltd-theme.h"
 
 #define SDL_MAIN_HANDLED /*To fix SDL's "undefined reference to WinMain" issue*/
 #include <SDL2/SDL.h>

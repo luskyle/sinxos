@@ -21,7 +21,7 @@
 #ifndef AVUTIL_AES_H
 #define AVUTIL_AES_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "attributes.h"
 

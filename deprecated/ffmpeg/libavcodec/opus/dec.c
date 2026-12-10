@@ -33,7 +33,7 @@
  * http://git.xiph.org/?p=opus-tools.git
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/audio_fifo.h"

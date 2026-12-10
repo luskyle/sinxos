@@ -266,7 +266,7 @@ config CXD56_GAUGE
 	select BATTERY_GAUGE
 	---help---
 		Enable battery gauge driver.
-		This is not a lower half of power driver, but compatible with ltdos gauge driver.
+		This is not a lower half of power driver, but compatible with sinxos gauge driver.
 
 config CXD56_CHARGER
 	bool "CXD5247 battery charger"
@@ -274,7 +274,7 @@ config CXD56_CHARGER
 	select BATTERY_CHARGER
 	---help---
 		Enable battery charger driver.
-		This is not a lower half of power driver, but compatible with ltdos charger driver.
+		This is not a lower half of power driver, but compatible with sinxos charger driver.
 
 if CXD56_CHARGER
 
@@ -288,7 +288,7 @@ config CXD56_CHARGER_TEMP_PRECISE
 
 endif # CXD56_CHARGER
 
-comment "ltdos style Audio Driver Support"
+comment "sinxos style Audio Driver Support"
 
 menu "NX Audio Driver Support"
 

@@ -4,7 +4,7 @@
 * 
 * Copyright (C) 2024-2029 luzhanhui, BOE. All right reserved.
 *
-* leetide-ext-gui is free software: you can redistribute it and/or modify 
+* sinxos-ext-gui is free software: you can redistribute it and/or modify
 * it under the terms of the GNU Lesser General Public License as published by 
 * the Free Software Foundation, either version 3 of the License, or 
 * (at your option) any later version.
@@ -15,15 +15,15 @@
 * more details.
 *
 * You should have received a copy of the GNU Lesser General Public License along 
-* with leetide-ext-gui. If not, see <https://www.gnu.org/licenses/>.
+* with sinxos-ext-gui. If not, see <https://www.gnu.org/licenses/>.
 *
 *************************************************************************************/
 
-#include "ltdos/gui/ltd-gui-xml-binding.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/xml/ltd-xml.h"
-#include "ltdos/string.h"
+#include "sinxos/gui/ltd-gui-xml-binding.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/xml/ltd-xml.h"
+#include "sinxos/string.h"
 
 /********************
  * list methods

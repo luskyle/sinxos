@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stddef.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stddef.h"
+#include "sinxos/assert.h"
 
-#include <ltdos/usb/usbhost_trace.h>
+#include <sinxos/usb/usbhost_trace.h>
 
 #include "sam_usbhost.h"
 

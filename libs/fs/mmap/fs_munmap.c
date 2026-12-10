@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/mm/map.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/mman.h"
-#include "ltdos/stdint.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos-conf.h"
+#include "sinxos/mm/map.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/mman.h"
+#include "sinxos/stdint.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 #include "kernel/sched/sched.h"
-#include "ltdos/sched-private.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/sched-private.h"
+#include "sinxos/libs/kmalloc.h"
 #include "../inode/inode.h"
 #include "fs_rammap.h"
 
@@ -112,7 +112,7 @@ int file_munmap(FAR void *start, size_t length)
  *   All memory starting with 'start' and continuing for a length of 'length'
  *   bytes are removed.
  *
- *   ltdos operates in a flat open address space.  Therefore, it generally
+ *   sinxos operates in a flat open address space.  Therefore, it generally
  *   does not require mmap() and, hence, munmap functionality.  There are
  *   two exceptions where mmap() is available:
  *

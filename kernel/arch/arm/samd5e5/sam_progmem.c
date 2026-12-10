@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/semaphore.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/string.h"
+#include "sinxos/semaphore.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/mutex.h"
 #include <arch/samd5e5/chip.h>
 
 #include "arm_internal.h"

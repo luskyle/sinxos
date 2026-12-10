@@ -26,7 +26,7 @@
 #ifndef AVCODEC_VP4DATA_H
 #define AVCODEC_VP4DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 static const uint8_t vp4_generic_dequant[64] = {
     16, 17, 18, 20, 22, 24, 26, 28,

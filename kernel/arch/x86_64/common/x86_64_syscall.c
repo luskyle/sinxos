@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/arch/x86_64/syscall.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/arch/x86_64/syscall.h"
 
-#include "ltdos/libs/addrenv.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/sched.h"
-#include "ltdos/libs/addrenv.h"
+#include "sinxos/libs/addrenv.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/addrenv.h"
 
-#include "ltdos/arch/x86_64/x86_64_internal.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
 
 /****************************************************************************
  * Private Types
@@ -286,7 +286,7 @@ uint64_t *x86_64_syscall(uint64_t *regs)
         }
 #endif  /* CONFIG_BUILD_KERNEL */
 
-      /* This is not an architecture-specific system call.  If ltdos is
+      /* This is not an architecture-specific system call.  If sinxos is
        * built as a standalone kernel with a system call interface, then
        * all of the additional system calls must be handled as in the
        * default case.

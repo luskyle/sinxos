@@ -25,15 +25,15 @@
  ****************************************************************************/
 
 #include <arch/board/board.h>
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/board.h>
-#include "ltdos/libs/power/pm.h"
+#include "sinxos/arch/arch.h"
+#include <sinxos/board.h>
+#include "sinxos/libs/power/pm.h"
 
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/irq.h"
 
 #include "arm_internal.h"
 

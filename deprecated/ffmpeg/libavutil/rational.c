@@ -26,7 +26,7 @@
  */
 
 #include "avassert.h"
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 
 #include "common.h"
 #include "mathematics.h"

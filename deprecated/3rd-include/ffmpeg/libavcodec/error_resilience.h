@@ -19,7 +19,7 @@
 #ifndef AVCODEC_ERROR_RESILIENCE_H
 #define AVCODEC_ERROR_RESILIENCE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include <stdatomic.h>
 
 #include "avcodec.h"

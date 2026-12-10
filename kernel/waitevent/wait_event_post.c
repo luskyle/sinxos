@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sched.h"
+#include "sinxos/sched.h"
 #include "kernel/waitevent/waitevent.h"
 
 /****************************************************************************
@@ -73,7 +73,7 @@ static inline_function int nxevent_sem_post(FAR sem_t *sem)
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *
  * Assumptions:

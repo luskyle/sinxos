@@ -37,16 +37,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/netinet/arp.h"
-#include "ltdos/netinet/in.h"
+#include "sinxos/netinet/arp.h"
+#include "sinxos/netinet/in.h"
 
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/semaphore.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/semaphore.h"
 
 #include "devif/devif.h"
 

@@ -21,8 +21,8 @@
 #ifndef AVCODEC_AARCH64_H26X_DSP_H
 #define AVCODEC_AARCH64_H26X_DSP_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 void ff_h26x_sao_band_filter_8x8_8_neon(uint8_t *_dst, const uint8_t *_src,
                                         ptrdiff_t stride_dst, ptrdiff_t stride_src,

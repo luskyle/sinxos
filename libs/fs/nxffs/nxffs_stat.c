@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/statfs.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/statfs.h"
 
-#include "ltdos/string.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/mtd/mtd.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/mtd/mtd.h"
 
 #include "nxffs.h"
 
@@ -62,7 +62,7 @@ int nxffs_statfs(FAR struct inode *mountpt, FAR struct statfs *buf)
 
   DEBUGASSERT(mountpt && mountpt->i_private);
 
-  /* Get the mountpoint private data from the ltdos inode structure */
+  /* Get the mountpoint private data from the sinxos inode structure */
 
   volume = mountpt->i_private;
   ret = nxmutex_lock(&volume->lock);
@@ -109,7 +109,7 @@ int nxffs_stat(FAR struct inode *mountpt, FAR const char *relpath,
 
   DEBUGASSERT(mountpt && mountpt->i_private && buf);
 
-  /* Get the mountpoint private data from the ltdos inode structure */
+  /* Get the mountpoint private data from the sinxos inode structure */
 
   volume = mountpt->i_private;
   ret = nxmutex_lock(&volume->lock);

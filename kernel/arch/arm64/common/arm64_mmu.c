@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdint.h"
-#include "ltdos/debug.h"
-#include "ltdos/assert.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdint.h"
+#include "sinxos/debug.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 #include "arch/irq.h"
 #include <arch/chip/chip.h>
 
@@ -177,7 +177,7 @@ aligned_data(BASE_XLAT_TABLE_ALIGN);
 static uint64_t xlat_tables[CONFIG_MAX_XLAT_TABLES][XLAT_TABLE_ENTRIES]
 aligned_data(XLAT_TABLE_ENTRIES * sizeof(uint64_t));
 
-/* ltdos RTOS execution regions with appropriate attributes */
+/* sinxos RTOS execution regions with appropriate attributes */
 
 static const struct arm_mmu_region g_mmu_nxrt_regions[] =
 {

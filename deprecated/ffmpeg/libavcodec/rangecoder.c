@@ -30,7 +30,7 @@
  *     IBM UK Scientific Center         held in Southampton July 24-27 1979."
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/avassert.h"

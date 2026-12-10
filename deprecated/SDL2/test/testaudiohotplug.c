@@ -14,11 +14,11 @@
 
 #include "SDL_config.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 #ifdef HAVE_SIGNAL_H
-#include "ltdos/signal.h"
+#include "sinxos/signal.h"
 #endif
 
 #ifdef __EMSCRIPTEN__

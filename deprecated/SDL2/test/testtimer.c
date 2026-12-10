@@ -14,8 +14,8 @@
    platform
 */
 
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
 
 #include "SDL.h"
 #include "SDL_test.h"

@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdbool.h"
+#include "sinxos/stdbool.h"
 
 #include "nvic.h"
 #include "stm32wb_pwr.h"

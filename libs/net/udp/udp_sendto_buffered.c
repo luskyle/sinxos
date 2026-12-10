@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #if defined(CONFIG_NET) && defined(CONFIG_NET_UDP) && \
     defined(CONFIG_NET_UDP_WRITE_BUFFERS)
@@ -36,22 +36,22 @@
 #  define CONFIG_DEBUG_NET 1
 #endif
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
 #include "arch/irq.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/mm/iob.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/udp.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/mm/iob.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/udp.h"
 
 #include "netdev/netdev.h"
 #include "socket/socket.h"
@@ -525,7 +525,7 @@ static unsigned int udp_send_gettimeout(clock_t start, unsigned int timeout)
  *   sendto() socket operation.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   buf      Data to send
  *   len      Length of data to send
  *   flags    Send flags

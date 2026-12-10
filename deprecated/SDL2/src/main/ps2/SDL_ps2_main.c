@@ -9,9 +9,9 @@
 #include "SDL_main.h"
 #include "SDL_error.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/unistd.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/unistd.h"
 
 #include <kernel.h>
 #include <sifrpc.h>

@@ -29,12 +29,12 @@
  * Maintainer: <vedge at csoft.org>
  */
 
-#include "ltdos/sys/param.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/sys/stat.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/errno.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/errno.h"
 
 #ifndef __FreeBSD_kernel_version
 #define __FreeBSD_kernel_version __FreeBSD_version

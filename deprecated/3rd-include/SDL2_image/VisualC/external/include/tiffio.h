@@ -253,8 +253,8 @@ typedef struct {
 	TIFFInitMethod init;
 } TIFFCodec;
 
-#include "ltdos/stdio.h"
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/stdio.h"
+#include "sinxos/arch/stdarg.h"
 
 /* share internal LogLuv conversion routines? */
 #ifndef LOGLUV_PUBLIC

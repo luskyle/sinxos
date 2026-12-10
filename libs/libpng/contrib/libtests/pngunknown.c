@@ -16,10 +16,10 @@
  *   currently just a minimal validation for the built-in libpng facilities.
  */
 
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/stdio.h"
-#include "ltdos/arch/setjmp.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/arch/setjmp.h"
 
 /* Define the following to use this test against your installed libpng, rather
  * than the one being built here:

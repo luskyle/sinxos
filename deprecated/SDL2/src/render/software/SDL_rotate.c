@@ -36,8 +36,8 @@ Andreas Schiffler -- aschiffler at ferzkopp dot net
 #include "../../core/windows/SDL_windows.h"
 #endif
 
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #include "SDL.h"
 #include "SDL_rotate.h"

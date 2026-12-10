@@ -22,7 +22,7 @@
 #ifndef AVCODEC_MPC7DATA_H
 #define AVCODEC_MPC7DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 static const int8_t mpc7_idx30[] = { -1, 0, 1,-1, 0, 1,-1, 0, 1,-1, 0, 1,-1, 0, 1,-1, 0, 1,-1, 0, 1,-1, 0, 1,-1, 0, 1};
 static const int8_t mpc7_idx31[] = { -1,-1,-1, 0, 0, 0, 1, 1, 1,-1,-1,-1, 0, 0, 0, 1, 1, 1,-1,-1,-1, 0, 0, 0, 1, 1, 1};

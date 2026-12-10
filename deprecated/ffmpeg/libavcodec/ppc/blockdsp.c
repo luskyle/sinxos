@@ -22,7 +22,7 @@
 
 #include "config.h"
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/cpu.h"

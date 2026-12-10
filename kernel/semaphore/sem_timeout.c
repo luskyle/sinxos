@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/libs/wdog.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/wdog.h"
 
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/irq.h"
 
 #include "kernel/semaphore/semaphore.h"
 

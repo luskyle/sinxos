@@ -29,7 +29,7 @@
  ****************************************************************************/
 
 #include "machine/ieeefp.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #ifdef __cplusplus
 extern "C"

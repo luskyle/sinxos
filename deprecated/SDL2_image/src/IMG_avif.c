@@ -26,7 +26,7 @@
 #ifdef LOAD_AVIF
 
 #include <avif/avif.h>
-#include "ltdos/limits.h" /* for INT_MAX */
+#include "sinxos/limits.h" /* for INT_MAX */
 
 
 static struct {

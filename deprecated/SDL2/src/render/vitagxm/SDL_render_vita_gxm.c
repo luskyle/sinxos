@@ -26,11 +26,11 @@
 #include "../SDL_sysrender.h"
 #include "SDL_log.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/math/math.h"
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/math/math.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/stdlib.h"
 
 #include "SDL_render_vita_gxm_types.h"
 #include "SDL_render_vita_gxm_tools.h"

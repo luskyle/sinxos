@@ -22,7 +22,7 @@
 #ifndef AVCODEC_DNXHDDATA_H
 #define AVCODEC_DNXHDDATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "avcodec.h"
 #include "libavutil/attributes.h"
 #include "libavutil/intreadwrite.h"

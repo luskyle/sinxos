@@ -26,10 +26,10 @@
 #include "SDL_timer.h"
 #include "SDL_error.h"
 #include "../SDL_timer_c.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/time.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/time.h"
 #include <timer.h>
-#include "ltdos/sys/time.h"
+#include "sinxos/sys/time.h"
 
 static uint64_t start;
 static SDL_bool ticks_started = SDL_FALSE;

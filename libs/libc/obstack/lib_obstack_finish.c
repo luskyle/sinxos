@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/obstack.h"
-#include "ltdos/assert.h"
+#include "sinxos/obstack.h"
+#include "sinxos/assert.h"
 #include "lib_obstack_malloc.h"
 
 /****************************************************************************

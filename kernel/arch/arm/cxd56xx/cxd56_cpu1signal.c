@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/errno.h"
-#include "ltdos/sched.h"
-#include "ltdos/sched.h"
-#include <ltdos/kthread.h>
-#include "ltdos/debug.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/errno.h"
+#include "sinxos/sched.h"
+#include "sinxos/sched.h"
+#include <sinxos/kthread.h>
+#include "sinxos/debug.h"
 
 #include "cxd56_icc.h"
 #include "cxd56_cpu1signal.h"

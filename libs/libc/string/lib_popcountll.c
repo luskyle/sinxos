@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/compiler.h"
-#include "ltdos/strings.h"
+#include "sinxos/compiler.h"
+#include "sinxos/strings.h"
 
 /****************************************************************************
  * Public Functions

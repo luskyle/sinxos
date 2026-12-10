@@ -11,7 +11,7 @@
 */
 #include "SDL.h"
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>

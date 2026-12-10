@@ -40,17 +40,17 @@
 #define PSFT_H_
 
 
-#include "ltdos/ft2/freetype/internal/compiler-macros.h"
+#include "sinxos/ft2/freetype/internal/compiler-macros.h"
 #include "pstypes.h"
 
   /* TODO: disable asserts for now */
 #define CF2_NDEBUG
 
 
-#include "ltdos/ft2/freetype/ftsystem.h"
+#include "sinxos/ft2/freetype/ftsystem.h"
 
 #include "psglue.h"
-#include "ltdos/ft2/freetype/internal/psaux.h"    /* for PS_Decoder */
+#include "sinxos/ft2/freetype/internal/psaux.h"    /* for PS_Decoder */
 
 
 FT_BEGIN_HEADER

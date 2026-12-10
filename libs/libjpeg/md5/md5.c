@@ -43,7 +43,7 @@
  * ----------------------------------------------------------------------------
  */
 
-#include "ltdos/string.h"             /* for memcpy() */
+#include "sinxos/string.h"             /* for memcpy() */
 #include "md5.h"
 
 #if (BYTE_ORDER == LITTLE_ENDIAN)

@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/statfs.h"
-#include "ltdos/sys/statvfs.h"
+#include "sinxos/sys/statfs.h"
+#include "sinxos/sys/statvfs.h"
 
 /****************************************************************************
  * Public Functions

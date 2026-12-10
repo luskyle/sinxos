@@ -22,8 +22,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/compiler.h"
-#include "ltdos/stddef.h"
+#include "sinxos/compiler.h"
+#include "sinxos/stddef.h"
 
 /****************************************************************************
  * Private Type Declarations

@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/signal.h"
-#include "ltdos/errno.h"
+#include "sinxos/unistd.h"
+#include "sinxos/signal.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/cancelpt.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/cancelpt.h"
 
 /****************************************************************************
  * Public Functions

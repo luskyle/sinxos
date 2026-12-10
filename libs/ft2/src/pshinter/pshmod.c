@@ -16,7 +16,7 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
 #include "pshrec.h"
 #include "pshalgo.h"
 #include "pshmod.h"

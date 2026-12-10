@@ -186,15 +186,15 @@ config LIBC_PREVENT_MEMCHR_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 libc memchr 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。
+		阻止在内核中构建和链接任何 libc memchr 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。
 		应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc memchr（例如访问某些驱动资源）时，但用户空间
-		禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_MEMCHR_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 libc memchr 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。
+		阻止在用户空间中构建和链接任何 libc memchr 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。
 		链接器可能会将 ROM 定义的 libc memchr 版本链接到用户空间。
 
 config LIBC_PREVENT_MEMCMP
@@ -207,15 +207,15 @@ config LIBC_PREVENT_MEMCMP_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 libc memcmp 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。
+		阻止在内核中构建和链接任何 libc memcmp 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。
 		当需要内核使用 ROM 定义的 libc memcmp（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
-		在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_MEMCMP_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 libc memcmp 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的
+		阻止在用户空间中构建和链接任何 libc memcmp 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的
 		libc memcmp 版本链接到用户空间。
 
 config LIBC_PREVENT_MEMCPY
@@ -228,14 +228,14 @@ config LIBC_PREVENT_MEMCPY_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 libc memcpy 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用
-		ROM 定义的 libc memcpy（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 libc memcpy 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用
+		ROM 定义的 libc memcpy（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_MEMCPY_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 libc memcpy 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc memcpy 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 libc memcpy 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc memcpy 版本链接到用户空间。
 
 config LIBC_PREVENT_MEMMOVE
 	bool
@@ -247,14 +247,14 @@ config LIBC_PREVENT_MEMMOVE_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 libc memmove 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc memmove（例如访问某些驱动资源）时，
-		但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 libc memmove 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc memmove（例如访问某些驱动资源）时，
+		但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_MEMMOVE_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 libc memmove 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc memmove 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 libc memmove 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc memmove 版本链接到用户空间。
 
 config LIBC_PREVENT_MEMSET
 	bool
@@ -266,14 +266,14 @@ config LIBC_PREVENT_MEMSET_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 libc memset 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc memset（例如访问某些驱动资源）时，但用户空间禁止使用相同的
-		ROM 定义版本，此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 libc memset 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc memset（例如访问某些驱动资源）时，但用户空间禁止使用相同的
+		ROM 定义版本，此选项特别有用。在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_MEMSET_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 libc memset 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc memset 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 libc memset 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc memset 版本链接到用户空间。
 
 config LIBC_PREVENT_STRCAT
 	bool
@@ -285,14 +285,14 @@ config LIBC_PREVENT_STRCAT_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 libc strcat 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc strcat
-		（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 libc strcat 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc strcat
+		（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_STRCAT_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 libc strcat 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strcat 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 libc strcat 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strcat 版本链接到用户空间。
 
 config LIBC_PREVENT_STRCASECMP
 	bool
@@ -304,14 +304,14 @@ config LIBC_PREVENT_STRCASECMP_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 libc strcasecmp 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的
-		libc strcasecmp（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 libc strcasecmp 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的
+		libc strcasecmp（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_STRCASECMP_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 libc strcasecmp 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strcasecmp 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 libc strcasecmp 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strcasecmp 版本链接到用户空间。
 
 config LIBC_PREVENT_STRCHR
 	bool
@@ -323,14 +323,14 @@ config LIBC_PREVENT_STRCHR_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 libc strchr 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc strchr（例如访问某些驱动资源）时，
-		但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 libc strchr 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc strchr（例如访问某些驱动资源）时，
+		但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_STRCHR_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 libc strchr 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strchr 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 libc strchr 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strchr 版本链接到用户空间。
 
 config LIBC_PREVENT_STRCHRNUL
 	bool
@@ -342,14 +342,14 @@ config LIBC_PREVENT_STRCHRNUL_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 libc strchrnul 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc strchrnul（例如访问某些驱动资源）时，
-		但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 libc strchrnul 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc strchrnul（例如访问某些驱动资源）时，
+		但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_STRCHRNUL_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 libc strchrnul 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strchrnul 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 libc strchrnul 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strchrnul 版本链接到用户空间。
 
 config LIBC_PREVENT_STRCMP
 	bool
@@ -361,14 +361,14 @@ config LIBC_PREVENT_STRCMP_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 libc strcmp 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc strcmp（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
-		此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 libc strcmp 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc strcmp（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
+		此选项特别有用。在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_STRCMP_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 libc strcmp 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strcmp 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 libc strcmp 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strcmp 版本链接到用户空间。
 
 config LIBC_PREVENT_STRCPY
 	bool
@@ -380,14 +380,14 @@ config LIBC_PREVENT_STRCPY_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 libc strcpy 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc strcpy（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
-		此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 libc strcpy 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 libc strcpy（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
+		此选项特别有用。在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_STRCPY_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 libc strcpy 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strcpy 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 libc strcpy 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 libc strcpy 版本链接到用户空间。
 
 config LIBC_PREVENT_STRLCAT
 	bool
@@ -399,14 +399,14 @@ config LIBC_PREVENT_STRLCAT_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 `libc strlcat` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strlcat`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
-		此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 `libc strlcat` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strlcat`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
+		此选项特别有用。在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_STRLCAT_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 `libc strlcat` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strlcat` 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 `libc strlcat` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strlcat` 版本链接到用户空间。
 
 config LIBC_PREVENT_STRLEN
 	bool
@@ -418,14 +418,14 @@ config LIBC_PREVENT_STRLEN_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 `libc strlen` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strlen`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
-		此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 `libc strlen` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strlen`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
+		此选项特别有用。在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_STRLEN_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 `libc strlen` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strlen` 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 `libc strlen` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strlen` 版本链接到用户空间。
 
 config LIBC_PREVENT_STRLCPY
 	bool
@@ -437,14 +437,14 @@ config LIBC_PREVENT_STRLCPY_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 `libc strlcpy` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strlcpy`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
-		此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 `libc strlcpy` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strlcpy`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
+		此选项特别有用。在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_STRLCPY_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 `libc strlcpy` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strlcpy` 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 `libc strlcpy` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strlcpy` 版本链接到用户空间。
 
 config LIBC_PREVENT_STRNCASECMP
 	bool
@@ -456,14 +456,14 @@ config LIBC_PREVENT_STRNCASECMP_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 `libc strncasecmp` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strncasecmp`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
-		此选项特别有用。在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 `libc strncasecmp` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strncasecmp`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，
+		此选项特别有用。在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_STRNCASECMP_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 `libc strncasecmp` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strncasecmp` 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 `libc strncasecmp` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strncasecmp` 版本链接到用户空间。
 
 config LIBC_PREVENT_STRNCAT
 	bool
@@ -475,14 +475,14 @@ config LIBC_PREVENT_STRNCAT_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 `libc strncat` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strncat`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
-		在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 `libc strncat` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strncat`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
+		在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_STRNCAT_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 `libc strncat` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strncat` 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 `libc strncat` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strncat` 版本链接到用户空间。
 
 config LIBC_PREVENT_STRNLEN
 	bool
@@ -494,14 +494,14 @@ config LIBC_PREVENT_STRNLEN_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 `libc strnlen` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strnlen`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
-		在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 `libc strnlen` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strnlen`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
+		在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_STRNLEN_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 `libc strnlen` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strnlen` 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 `libc strnlen` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strnlen` 版本链接到用户空间。
 
 
 config LIBC_PREVENT_STRNCMP
@@ -514,15 +514,15 @@ config LIBC_PREVENT_STRNCMP_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 `libc strncmp` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
-		在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 `libc strncmp` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
+		在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 
 config LIBC_PREVENT_STRNCMP_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 `libc strncmp` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strncmp` 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 `libc strncmp` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strncmp` 版本链接到用户空间。
 
 config LIBC_PREVENT_STRNCPY
 	bool
@@ -534,14 +534,14 @@ config LIBC_PREVENT_STRNCPY_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 `libc strncpy` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strncpy`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
-		在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 `libc strncpy` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strncpy`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
+		在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_STRNCPY_USER
 	bool
 	default n
 	---help---
-		阻止在用户空间中构建和链接任何 `libc strncpy` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strncpy` 版本链接到用户空间。
+		阻止在用户空间中构建和链接任何 `libc strncpy` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strncpy` 版本链接到用户空间。
 
 config LIBC_PREVENT_STRRCHR
 	bool
@@ -553,14 +553,14 @@ config LIBC_PREVENT_STRRCHR_KERNEL
 	bool
 	default n
 	---help---
-		阻止在内核中构建和链接任何 `libc strrchr` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strrchr`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
-		在这种情况下，将构建 leetide 的软件定义版本或特定于架构的汇编版本。
+		阻止在内核中构建和链接任何 `libc strrchr` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。应链接 ROM 定义的版本。当需要内核使用 ROM 定义的 `libc strrchr`（例如访问某些驱动资源）时，但用户空间禁止使用相同的 ROM 定义版本，此选项特别有用。
+		在这种情况下，将构建 sinxos 的软件定义版本或特定于架构的汇编版本。
 
 config LIBC_PREVENT_STRRCHR_USER
 	bool
 	default n
 	---help---
-	阻止在用户空间中构建和链接任何 `libc strrchr` 的实现，包括 leetide 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strrchr` 版本链接到用户空间。
+	阻止在用户空间中构建和链接任何 `libc strrchr` 的实现，包括 sinxos 的软件定义版本或其他特定于架构的版本。链接器可能会将 ROM 定义的 `libc strrchr` 版本链接到用户空间。
 
 # One or more the of above may be selected by architecture specific logic
 

@@ -42,9 +42,9 @@
 #ifndef GENICONV_STANDALONE
 #include "../../../SDL_internal.h"
 #else
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 #if !defined(min)
 #define min(a, b) (((a) < (b)) ? (a) : (b))
 #endif

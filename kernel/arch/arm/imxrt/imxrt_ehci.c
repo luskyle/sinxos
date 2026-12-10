@@ -24,27 +24,27 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/usb/usb.h"
-#include <ltdos/usb/usbhost.h>
-#include <ltdos/usb/ehci.h>
-#include "ltdos/libs/usb/usbhost_devaddr.h"
-#include <ltdos/usb/usbhost_trace.h>
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/usb/usb.h"
+#include <sinxos/usb/usbhost.h>
+#include <sinxos/usb/ehci.h>
+#include "sinxos/libs/usb/usbhost_devaddr.h"
+#include <sinxos/usb/usbhost_trace.h>
 
 #include "arm_internal.h"
 #include "chip.h"
@@ -108,7 +108,7 @@
 #define CONFIG_USBHOST_ISOC_DISABLE 1
 
 /* Registers ****************************************************************
- * Traditionally, ltdos specifies register locations using individual
+ * Traditionally, sinxos specifies register locations using individual
  * register offsets from a base address.  That tradition is broken here and,
  * instead, register blocks are represented as structures.  This is done here
  * because, in principle, EHCI operational register address may not be known

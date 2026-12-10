@@ -27,13 +27,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/netdev.h"
 
 /****************************************************************************
  * Pre-processor Definitions
@@ -242,7 +242,7 @@ unsigned int net_timeval2dsec(FAR struct timeval *tv,
  * Name: net_ipv4_mask2pref
  *
  * Description:
- *   Convert a 32-bit netmask to a prefix length.  The ltdos IPv4
+ *   Convert a 32-bit netmask to a prefix length.  The sinxos IPv4
  *   networking uses 32-bit network masks internally.  This function
  *   converts the IPv4 netmask to a prefix length.
  *
@@ -289,7 +289,7 @@ uint8_t net_ipv6_common_pref(FAR const uint16_t *a1, FAR const uint16_t *a2);
  * Name: net_ipv6_mask2pref
  *
  * Description:
- *   Convert a 128-bit netmask to a prefix length.  The ltdos IPv6
+ *   Convert a 128-bit netmask to a prefix length.  The sinxos IPv6
  *   networking uses 128-bit network masks internally.  This function
  *   converts the IPv6 netmask to a prefix length.
  *

@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/board.h>
+#include "sinxos/arch/arch.h"
+#include <sinxos/board.h>
 #include <arch/io.h>
 #include "kernel/sched/sched.h"
 

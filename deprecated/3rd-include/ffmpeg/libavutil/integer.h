@@ -28,7 +28,7 @@
 #ifndef AVUTIL_INTEGER_H
 #define AVUTIL_INTEGER_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "attributes.h"
 
 #define AV_INTEGER_SIZE 8

@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdlib.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/signal.h"
-#include <ltdos/leds/ws2812.h>
-#include "ltdos/libs/rmt/rmt.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/signal.h"
+#include <sinxos/leds/ws2812.h>
+#include "sinxos/libs/rmt/rmt.h"
 
 #include "hal/rmt_types.h"
 #include "soc/soc.h"

@@ -21,7 +21,7 @@
 #ifndef AVFORMAT_NAL_H
 #define AVFORMAT_NAL_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "avio.h"
 
 typedef struct NALU {

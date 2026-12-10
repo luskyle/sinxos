@@ -7,8 +7,8 @@
 
 #include <SDL.h>
 #include <SDL_test.h>
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
 
 #include "SDL_visualtest_process.h"
 

@@ -22,8 +22,8 @@
 #define AVUTIL_RISCV_CPU_H
 
 #include "config.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stddef.h"
 #include "libavutil/attributes_internal.h"
 #include "libavutil/cpu.h"
 

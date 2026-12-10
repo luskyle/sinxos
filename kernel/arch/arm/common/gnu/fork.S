@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/arm/arm_fork.h"
+#include "sinxos/arch/arm/arm_fork.h"
 
 	.file	"fork.S"
 

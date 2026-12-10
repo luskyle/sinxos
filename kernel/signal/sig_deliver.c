@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/signal.h"
-#include "ltdos/unistd.h"
-#include "ltdos/sched.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/signal.h"
+#include "sinxos/unistd.h"
+#include "sinxos/sched.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/signal.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/signal.h"
 
 #include "kernel/signal/signal.h"
 

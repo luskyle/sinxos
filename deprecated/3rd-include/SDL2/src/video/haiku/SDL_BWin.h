@@ -35,7 +35,7 @@ extern "C" {
 }
 #endif
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include <AppKit.h>
 #include <Cursor.h>
 #include <InterfaceKit.h>

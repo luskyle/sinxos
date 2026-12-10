@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/mqueue.h"
-#include "ltdos/assert.h"
+#include "sinxos/mqueue.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/sched.h"
-#include "ltdos/libs/mqueue.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/mqueue.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/mqueue/mqueue.h"

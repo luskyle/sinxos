@@ -23,7 +23,7 @@
  * ASUS V1/V2 encoder/decoder common data
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes.h"
 

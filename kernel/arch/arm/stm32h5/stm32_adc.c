@@ -26,24 +26,24 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/ioctl.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/string.h"
 
 #include <arch/board/board.h>
-#include "ltdos/libs/ltdos.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/fs/ioctl.h"
-#include <ltdos/analog/adc.h>
-#include <ltdos/analog/ioctl.h>
-#include "ltdos/libs/power/pm.h"
+#include "sinxos/libs/sinxos.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/fs/ioctl.h"
+#include <sinxos/analog/adc.h>
+#include <sinxos/analog/ioctl.h>
+#include "sinxos/libs/power/pm.h"
 
 #include "chip.h"
 #include "stm32_adc.h"

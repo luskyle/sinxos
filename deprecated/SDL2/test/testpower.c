@@ -11,7 +11,7 @@
 */
 /* Simple test of power subsystem. */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include "SDL.h"
 
 static void

@@ -24,24 +24,24 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
 #include "arch/irq.h"
 
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/mm/iob.h"
-#include "ltdos/libs/net/radiodev.h"
-#include "ltdos/libs/net/net.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/mm/iob.h"
+#include "sinxos/libs/net/radiodev.h"
+#include "sinxos/libs/net/net.h"
 
 #include "utils/utils.h"
 #include "netdev/netdev.h"
@@ -399,7 +399,7 @@ errout:
  *   returned when the socket was not actually connected.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   buf      Data to send
  *   len      Length of data to send
  *   flags    Send flags

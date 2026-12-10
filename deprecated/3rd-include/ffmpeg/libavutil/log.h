@@ -21,7 +21,7 @@
 #ifndef AVUTIL_LOG_H
 #define AVUTIL_LOG_H
 
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/arch/stdarg.h"
 #include "attributes.h"
 #include "version.h"
 

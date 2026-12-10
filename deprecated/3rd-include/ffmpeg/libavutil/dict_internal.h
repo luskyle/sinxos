@@ -19,7 +19,7 @@
 #ifndef AVUTIL_DICT_INTERNAL_H
 #define AVUTIL_DICT_INTERNAL_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "dict.h"
 

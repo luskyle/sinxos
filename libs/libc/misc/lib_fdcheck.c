@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/fdcheck.h"
-#include "ltdos/libs/lib/math32.h"
-#include "ltdos/sched.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/libs/fdcheck.h"
+#include "sinxos/libs/lib/math32.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/sys/ioctl.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/stdio.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdio.h"
 
 #ifdef CONFIG_FDCHECK
 

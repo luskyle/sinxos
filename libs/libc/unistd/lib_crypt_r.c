@@ -22,12 +22,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/crypto/cryptodev.h"
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/unistd.h"
+#include "sinxos/crypto/cryptodev.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/unistd.h"
 
 /****************************************************************************
  * Pre-processor Definitions

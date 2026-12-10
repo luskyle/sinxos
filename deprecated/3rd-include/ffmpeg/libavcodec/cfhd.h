@@ -21,7 +21,7 @@
 #ifndef AVCODEC_CFHD_H
 #define AVCODEC_CFHD_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "avcodec.h"
 #include "bytestream.h"

@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/uio.h"
-#include "ltdos/unistd.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/uio.h"
+#include "sinxos/unistd.h"
 
 /****************************************************************************
  * Public Functions

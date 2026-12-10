@@ -33,7 +33,7 @@
  * Supports: BGR24
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include <zlib.h>
 
 #include "libavutil/imgutils.h"

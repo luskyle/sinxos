@@ -21,8 +21,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/string.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/types.h"
 #include <mfxvideo.h>
 
 #include "libavutil/avassert.h"

@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/mm/mempool.h"
-#include "ltdos/fs/procfs.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/mm/mempool.h"
+#include "sinxos/fs/procfs.h"
 
 /****************************************************************************
  * Pre-processor Definitions

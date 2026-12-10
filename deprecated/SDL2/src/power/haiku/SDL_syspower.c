@@ -26,11 +26,11 @@
 #ifndef SDL_POWER_DISABLED
 #ifdef SDL_POWER_HAIKU
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/ctype.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/ctype.h"
 #include <drivers/Drivers.h>
 
 /* These values are from apm.h ... */

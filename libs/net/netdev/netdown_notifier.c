@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/assert.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/mm/iob.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/mm/iob.h"
+#include "sinxos/libs/net/netdev.h"
 
 #include "netdev/netdev.h"
 

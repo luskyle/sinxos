@@ -43,7 +43,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "arm_internal.h"
 #include "hardware/xmc4_scu.h"

@@ -22,7 +22,7 @@
 #ifndef AVCODEC_DV_INTERNAL_H
 #define AVCODEC_DV_INTERNAL_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "dv.h"
 #include "dv_profile.h"

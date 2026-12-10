@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/mm/map.h"
-#include "ltdos/mm/gran.h"
-#include "ltdos/libs/pgalloc.h"
-#include "ltdos/debug.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/mm/map.h"
+#include "sinxos/mm/gran.h"
+#include "sinxos/libs/pgalloc.h"
+#include "sinxos/debug.h"
 
 /****************************************************************************
  * Public Functions

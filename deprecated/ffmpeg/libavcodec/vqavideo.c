@@ -69,8 +69,8 @@
  * codebook is always updated as a whole without splitting it into pieces.
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include "libavutil/intreadwrite.h"
 #include "libavutil/mem.h"

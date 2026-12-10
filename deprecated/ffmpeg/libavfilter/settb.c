@@ -25,8 +25,8 @@
 
 #include "config_components.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdio.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdio.h"
 
 #include "libavutil/avstring.h"
 #include "libavutil/eval.h"

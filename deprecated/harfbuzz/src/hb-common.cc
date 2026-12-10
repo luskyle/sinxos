@@ -29,7 +29,7 @@
 #include "hb.hh"
 #include "hb-machinery.hh"
 
-#include "ltdos/locale.h"
+#include "sinxos/locale.h"
 
 #ifdef HB_NO_SETLOCALE
 #define setlocale(Category, Locale) "C"

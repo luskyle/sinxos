@@ -23,7 +23,7 @@
 #ifndef AVCODEC_JPEG2000DSP_H
 #define AVCODEC_JPEG2000DSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "jpeg2000dwt.h"
 
 typedef struct Jpeg2000DSPContext {

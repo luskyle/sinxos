@@ -3,7 +3,7 @@
  * For conditions of distribution and use, see copyright notice in zlib.h
  */
 
-#include "ltdos/zlib/gzguts.h"
+#include "sinxos/zlib/gzguts.h"
 
 /* Initialize state for writing a gzip file.  Mark initialization by setting
    state->size to non-zero.  Return -1 on a memory allocation failure, or 0 on
@@ -353,7 +353,7 @@ int ZEXPORT gzputs(gzFile file, const char *s) {
 }
 
 #if defined(STDC) || defined(Z_HAVE_STDARG_H)
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/arch/stdarg.h"
 
 /* -- see zlib.h -- */
 int ZEXPORTVA gzvprintf(gzFile file, const char *format, va_list va) {

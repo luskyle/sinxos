@@ -22,15 +22,15 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/core/draw/ltd-draw.h"
 
 #ifdef CONFIG_USE_SW
 
-#include "ltdos/string.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
-#include "ltdos/gui/core/draw/sw/ltd-draw-sw.h"
-#include "ltdos/gui/core/ltd-display-private.h"
-#include "ltdos/gui/ltd-gui-global.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/gui/core/draw/sw/ltd-draw-sw.h"
+#include "sinxos/gui/core/ltd-display-private.h"
+#include "sinxos/gui/ltd-gui-global.h"
 
 #define DRAW_UNIT_ID_SW     1
 

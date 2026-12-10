@@ -21,7 +21,7 @@
 #ifndef AVFORMAT_WV_H
 #define AVFORMAT_WV_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define WV_HEADER_SIZE 32
 

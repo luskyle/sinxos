@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
 #include "fs_heap.h"
 

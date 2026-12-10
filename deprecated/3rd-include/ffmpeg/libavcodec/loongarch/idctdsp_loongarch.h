@@ -22,7 +22,7 @@
 #ifndef AVCODEC_LOONGARCH_IDCTDSP_LOONGARCH_H
 #define AVCODEC_LOONGARCH_IDCTDSP_LOONGARCH_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavcodec/mpegvideo.h"
 
 void ff_simple_idct_lasx(int16_t *block);

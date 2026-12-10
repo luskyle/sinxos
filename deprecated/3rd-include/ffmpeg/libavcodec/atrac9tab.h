@@ -22,7 +22,7 @@
 #ifndef AVCODEC_ATRAC9TAB_H
 #define AVCODEC_ATRAC9TAB_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/channel_layout.h"
 

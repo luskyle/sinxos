@@ -27,11 +27,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/list.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/list.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
 
 #include "../inode/inode.h"
 
@@ -92,7 +92,7 @@
 #define IS_EXECUTABLE(rfn) (((rfn) & RFNEXT_EXEC) != 0)
 
 /* RFNEXT_SOFTLINK, RFNEXT_BLOCKDEV, RFNEXT_CHARDEV, RFNEXT_SOCKET, and
- * RFNEXT_FIFO are not presently supported in ltdos.
+ * RFNEXT_FIFO are not presently supported in sinxos.
  */
 
 /* Alignment macros */

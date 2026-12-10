@@ -27,9 +27,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/fs/partition.h"
-#include "ltdos/libs/mtd/mtd.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fs/partition.h"
+#include "sinxos/libs/mtd/mtd.h"
 
 #ifndef CONFIG_DISABLE_MOUNTPOINT
 

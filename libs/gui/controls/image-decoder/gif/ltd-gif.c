@@ -22,10 +22,10 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/ltd-obj.h"
-#include "ltdos/gui/controls/image-decoder/ltd-gif-decoder.h"
-#include "ltdos/gui/controls/image-decoder/gif/gifdec.h"
-#include "ltdos/gui/controls/ltd-image-private.h"
+#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/controls/image-decoder/ltd-gif-decoder.h"
+#include "sinxos/gui/controls/image-decoder/gif/gifdec.h"
+#include "sinxos/gui/controls/ltd-image-private.h"
 
 #ifdef CONFIG_USE_GIF
 

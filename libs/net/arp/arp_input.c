@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  *
  *   Copyright (C) 2007-2011, 2014 Gregory Nutt. All rights reserved.
- *   Author: Gregory Nutt <gnutt@ltdos.org>
+ *   Author: Gregory Nutt <gnutt@sinxos.org>
  *
  * Based on uIP which also has a BSD style license:
  *
@@ -43,14 +43,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/netinet/in.h"
+#include "sinxos/netinet/in.h"
 
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/net/netdev.h"
 
 #include "arp/arp.h"
 #include "devif/devif.h"

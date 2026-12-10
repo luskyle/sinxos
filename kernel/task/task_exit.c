@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/debug.h"
-#include "ltdos/sched_note.h"
+#include "sinxos-conf.h"
+#include "sinxos/debug.h"
+#include "sinxos/sched_note.h"
 #include "kernel/sched/sched.h"
 
 #ifdef CONFIG_SMP

@@ -20,12 +20,12 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/errno.h"
-#include "ltdos/pthread.h"
+#include "sinxos/errno.h"
+#include "sinxos/pthread.h"
 #include <stdatomic.h>
-#include "ltdos/stdbool.h"
-#include "ltdos/stdint.h"
-#include "ltdos/unistd.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdint.h"
+#include "sinxos/unistd.h"
 
 #include <camera/NdkCameraDevice.h>
 #include <camera/NdkCameraManager.h>

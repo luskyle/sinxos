@@ -20,10 +20,10 @@
  */
 
 #define JPEG_INTERNALS
-#include "ltdos/jpeg/jinclude.h"
-#include "ltdos/jpeg/jpeglib.h"
-#include "ltdos/jpeg/jlossls.h"            /* Private declarations for lossless codec */
-#include "ltdos/jpeg/jdhuff.h"             /* Declarations shared with jd*huff.c */
+#include "sinxos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/jlossls.h"            /* Private declarations for lossless codec */
+#include "sinxos/jpeg/jdhuff.h"             /* Declarations shared with jd*huff.c */
 
 
 #ifdef D_LOSSLESS_SUPPORTED

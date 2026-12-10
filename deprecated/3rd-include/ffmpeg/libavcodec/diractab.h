@@ -22,7 +22,7 @@
 #ifndef AVCODEC_DIRACTAB_H
 #define AVCODEC_DIRACTAB_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /* Tables here are shared between the Dirac/VC-2 decoder and the VC-2 encoder */
 

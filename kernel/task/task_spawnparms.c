@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/spawn.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/spawn.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos-conf.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/spawn.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/spawn.h"
+#include "sinxos/fs/fs.h"
 #include "kernel/task/spawn.h"
 #include "kernel/task/task.h"
 

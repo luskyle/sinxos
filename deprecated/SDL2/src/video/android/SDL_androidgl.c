@@ -34,7 +34,7 @@
 
 #include <android/log.h>
 
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 
 int Android_GLES_MakeCurrent(_THIS, SDL_Window *window, SDL_GLContext context)
 {

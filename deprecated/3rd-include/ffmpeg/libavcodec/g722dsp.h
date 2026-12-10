@@ -21,7 +21,7 @@
 #ifndef AVCODEC_G722DSP_H
 #define AVCODEC_G722DSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct G722DSPContext {
     void (*apply_qmf)(const int16_t *prev_samples, int xout[2]);

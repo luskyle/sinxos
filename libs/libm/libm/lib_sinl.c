@@ -28,11 +28,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/math/math.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/math/math.h"
 
 #ifdef CONFIG_HAVE_LONG_DOUBLE
 

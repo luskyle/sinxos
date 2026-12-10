@@ -24,7 +24,7 @@
 #ifndef AVCODEC_EVC_PS_H
 #define AVCODEC_EVC_PS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "evc.h"
 #include "get_bits.h"

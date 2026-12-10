@@ -39,16 +39,16 @@
    */
 
 
-#include "ltdos/ft2/ft2build.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/ft2build.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
 #include FT_CONFIG_CONFIG_H
-#include "ltdos/ft2/freetype/internal/ftcalc.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/internal/sfnt.h"
-#include "ltdos/ft2/freetype/tttags.h"
-#include "ltdos/ft2/freetype/ttnameid.h"
-#include "ltdos/ft2/freetype/ftmm.h"
-#include "ltdos/ft2/freetype/ftlist.h"
+#include "sinxos/ft2/freetype/internal/ftcalc.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/sfnt.h"
+#include "sinxos/ft2/freetype/tttags.h"
+#include "sinxos/ft2/freetype/ttnameid.h"
+#include "sinxos/ft2/freetype/ftmm.h"
+#include "sinxos/ft2/freetype/ftlist.h"
 
 #include "ttpload.h"
 #include "ttgxvar.h"

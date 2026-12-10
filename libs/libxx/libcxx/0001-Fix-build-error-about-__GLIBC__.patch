@@ -5,7 +5,7 @@ diff --git libcxx/src/locale.cpp libcxx/src/locale.cpp
  #include "include/atomic_support.h"
  #include "include/sso_allocator.h"
 
-+#if defined(__LTDOS__) && defined(__GLIBC__)
++#if defined(__SINXOS__) && defined(__GLIBC__)
 +#   undef __GLIBC__
 +#endif
 +

@@ -22,9 +22,9 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-calendar.h"
-#include "ltdos/stdio.h"
-#include "ltdos/gui/styles/ltd-theme.h"
+#include "sinxos/gui/controls/ltd-calendar.h"
+#include "sinxos/stdio.h"
+#include "sinxos/gui/styles/ltd-theme.h"
 
 #ifdef CONFIG_USE_CALENDAR
 

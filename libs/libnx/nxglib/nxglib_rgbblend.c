@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdint.h"
-#include "ltdos/fixedmath.h"
-#include "ltdos/libs/video/rgbcolors.h"
+#include "sinxos/stdint.h"
+#include "sinxos/fixedmath.h"
+#include "sinxos/libs/video/rgbcolors.h"
 
 /****************************************************************************
  * Private Functions

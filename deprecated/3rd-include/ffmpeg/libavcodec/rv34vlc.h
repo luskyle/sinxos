@@ -27,7 +27,7 @@
 #ifndef AVCODEC_RV34VLC_H
 #define AVCODEC_RV34VLC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define NUM_INTRA_TABLES 5
 #define NUM_INTER_TABLES 7

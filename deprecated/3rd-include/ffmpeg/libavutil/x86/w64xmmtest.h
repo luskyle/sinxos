@@ -22,11 +22,11 @@
 #ifndef AVUTIL_X86_W64XMMTEST_H
 #define AVUTIL_X86_W64XMMTEST_H
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/string.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/string.h"
 
 #include "libavutil/bswap.h"
 

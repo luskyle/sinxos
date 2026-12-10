@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/assert.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/assert.h"
 
 #ifdef CONFIG_PSEUDOTERM
 

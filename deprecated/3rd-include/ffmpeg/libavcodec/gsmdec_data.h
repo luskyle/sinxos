@@ -22,7 +22,7 @@
 #ifndef AVCODEC_GSMDEC_DATA_H
 #define AVCODEC_GSMDEC_DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct GSMContext {
     // Contains first 120 elements from the previous frame

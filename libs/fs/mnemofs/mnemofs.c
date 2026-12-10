@@ -88,14 +88,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/fcntl.h"
-#include "ltdos/math/math.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/stdio.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/statfs.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/math/math.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/stdio.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/statfs.h"
 #include "mnemofs.h"
 #include "../fs_heap.h"
 

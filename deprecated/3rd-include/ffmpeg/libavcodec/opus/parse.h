@@ -23,7 +23,7 @@
 #ifndef AVCODEC_OPUS_PARSE_H
 #define AVCODEC_OPUS_PARSE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavcodec/avcodec.h"
 #include "opus.h"

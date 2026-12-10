@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/libs/serial/uart_16550.h>
-#include <ltdos/libs/serial/uart_pci_16550.h>
+#include "sinxos/arch/arch.h"
+#include <sinxos/libs/serial/uart_16550.h>
+#include <sinxos/libs/serial/uart_pci_16550.h>
 
-#include <ltdos/arch/x86_64/io.h>
+#include <sinxos/arch/x86_64/io.h>
 
-#include "ltdos/arch/x86_64/intel64/chip.h"
-#include "ltdos/arch/x86_64/x86_64_internal.h"
+#include "sinxos/arch/x86_64/intel64/chip.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
 
 /* This is a "stub" file to suppport up_putc if no real serial driver is
  * configured.  Normally, drivers/serial/uart_16550.c provides the serial

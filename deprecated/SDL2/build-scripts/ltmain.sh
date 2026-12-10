@@ -5532,8 +5532,8 @@ EOF
 #ifdef _MSC_VER
 # define _CRT_SECURE_NO_DEPRECATE 1
 #endif
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 #ifdef _MSC_VER
 # include <direct.h>
 # include <process.h>
@@ -5545,14 +5545,14 @@ EOF
 #  include <io.h>
 # endif
 #endif
-#include "ltdos/malloc.h"
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/assert.h"
-#include "ltdos/string.h"
-#include "ltdos/ctype.h"
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/malloc.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/assert.h"
+#include "sinxos/string.h"
+#include "sinxos/ctype.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/stat.h"
 
 #define STREQ(s1, s2) (strcmp ((s1), (s2)) == 0)
 

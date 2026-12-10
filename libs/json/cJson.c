@@ -37,16 +37,16 @@
 #pragma warning (disable : 4001)
 #endif
 
-#include "ltdos/string.h"
-#include "ltdos/stdio.h"
-#include "ltdos/math/math.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/limits.h"
-#include "ltdos/ctype.h"
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/limits.h"
+#include "sinxos/ctype.h"
+#include "sinxos/libs/lib/float.h"
 
 #ifdef ENABLE_LOCALES
-#include "ltdos/locale.h"
+#include "sinxos/locale.h"
 #endif
 
 #if defined(_MSC_VER)

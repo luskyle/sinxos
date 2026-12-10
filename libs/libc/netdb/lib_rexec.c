@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/netinet/in.h"
+#include "sinxos/netinet/in.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/netdb.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/unistd.h"
+#include "sinxos/errno.h"
+#include "sinxos/netdb.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos/libs/lib/lib.h"
 
 /****************************************************************************
  * Public Functions

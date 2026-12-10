@@ -22,7 +22,7 @@
 #ifndef AVUTIL_DES_H
 #define AVUTIL_DES_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  * @defgroup lavu_des DES

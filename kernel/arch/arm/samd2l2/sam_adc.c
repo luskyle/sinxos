@@ -24,23 +24,23 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/unistd.h"
-#include "ltdos/string.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/fs/fs.h"
-#include <ltdos/analog/adc.h>
-#include <ltdos/analog/ioctl.h>
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/fs/fs.h"
+#include <sinxos/analog/adc.h>
+#include <sinxos/analog/ioctl.h>
+#include "sinxos/libs/kmalloc.h"
 
 #include <arch/chip/sam_adc.h>
 

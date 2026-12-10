@@ -14,9 +14,9 @@
    Also exercises the system's signal/thread interaction
 */
 
-#include "ltdos/signal.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h" /* for atexit() */
+#include "sinxos/signal.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h" /* for atexit() */
 
 #include "SDL.h"
 

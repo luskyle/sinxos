@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/net/ip.h"
+#include "sinxos/libs/net/ip.h"
 
 #include "utils/utils.h"
 

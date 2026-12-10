@@ -11,8 +11,8 @@
 #include <e32svr.h>
 #include <e32base.h>
 #include <estlib.h>
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
 #include <w32std.h>
 #include <apgtask.h>
 

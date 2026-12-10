@@ -22,11 +22,11 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-switch.h"
-#include "ltdos/assert.h"
-#include "ltdos/gui/core/misc/ltd-anim.h"
-#include "ltdos/gui/core/ltd-display.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/gui/controls/ltd-switch.h"
+#include "sinxos/assert.h"
+#include "sinxos/gui/core/misc/ltd-anim.h"
+#include "sinxos/gui/core/ltd-display.h"
+#include "sinxos/stdlib.h"
 
 #ifdef CONFIG_USE_SWITCH
 

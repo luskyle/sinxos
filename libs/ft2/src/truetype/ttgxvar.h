@@ -20,7 +20,7 @@
 #define TTGXVAR_H_
 
 
-#include "ltdos/ft2/freetype/internal/ftmmtypes.h"
+#include "sinxos/ft2/freetype/internal/ftmmtypes.h"
 #include "ttobjs.h"
 
 

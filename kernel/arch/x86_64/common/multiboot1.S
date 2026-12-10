@@ -20,18 +20,18 @@
  *
  ****************************************************************************/
 
-/* Multiboot1 ltdos Naive Loader */
+/* Multiboot1 sinxos Naive Loader */
 
 .balign 16
 .code32
 
 .globl _start
 
-/* ltdos binary with multiboot1 header */
+/* sinxos binary with multiboot1 header */
 
 .section                ".bin" , "ax"
 bin_start:
-    .incbin             "../../../ltdos.bin"
+    .incbin             "../../../sinxos.bin"
 
 multiboot_info_struct:
     .long               0
@@ -73,11 +73,11 @@ copy_loop:
     jmp                 *%ecx
 
 
-/* ltdos realmode section */
+/* sinxos realmode section */
 
 .section                ".realmode", "ax"
 realmode_start:
-    .incbin             "../../../ltdos_realmode.bin"
+    .incbin             "../../../sinxos_realmode.bin"
 
 .align 8
 realmode_size:

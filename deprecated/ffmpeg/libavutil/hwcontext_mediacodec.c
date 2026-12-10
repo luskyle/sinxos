@@ -19,7 +19,7 @@
 #include "config.h"
 
 #include <android/native_window.h>
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 #include <media/NdkMediaCodec.h>
 
 #include "buffer.h"

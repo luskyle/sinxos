@@ -26,10 +26,10 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "ltdos/jpeg/turbojpeg.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/jpeg/turbojpeg.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)

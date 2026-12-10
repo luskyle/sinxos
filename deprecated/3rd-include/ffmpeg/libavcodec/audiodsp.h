@@ -19,7 +19,7 @@
 #ifndef AVCODEC_AUDIODSP_H
 #define AVCODEC_AUDIODSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct AudioDSPContext {
     /**

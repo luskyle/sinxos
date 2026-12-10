@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/unistd.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/libs/binfmt/binfmt.h"
-#include "ltdos/libs/binfmt/symtab.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/unistd.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/libs/binfmt/binfmt.h"
+#include "sinxos/libs/binfmt/symtab.h"
 
 #ifdef CONFIG_LIBC_EXECFUNCS
 
@@ -56,10 +56,10 @@
  *   be no return from a successful exec, because the calling process image
  *   is overlaid by the new process image.
  *
- *   Simplified 'execl()' and 'execv()' functions are provided by ltdos for
- *   compatibility.  ltdos is a tiny embedded RTOS that does not support
+ *   Simplified 'execl()' and 'execv()' functions are provided by sinxos for
+ *   compatibility.  sinxos is a tiny embedded RTOS that does not support
  *   processes and hence the concept of overlaying a tasks process image with
- *   a new process image does not make any sense.  In ltdos, these functions
+ *   a new process image does not make any sense.  In sinxos, these functions
  *   are wrapper functions that:
  *
  *     1. Call the non-standard binfmt function 'exec', and then
@@ -75,7 +75,7 @@
  *   The non-standard binfmt function 'exec()' needs to have (1) a symbol
  *   table that provides the list of symbols exported by the base code, and
  *   (2) the number of symbols in that table.  This information is currently
- *   provided to 'exec()' from 'exec[l|v]()' via ltdos configuration
+ *   provided to 'exec()' from 'exec[l|v]()' via sinxos configuration
  *   settings:
  *
  *     CONFIG_LIBC_EXECFUNCS          : Enable exec[l|v] support
@@ -87,7 +87,7 @@
  *
  *   As a result of the above, the current implementations of 'execl()' and
  *   'execv()' suffer from some incompatibilities that may or may not be
- *   addressed in a future version of ltdos.  Other than just being an
+ *   addressed in a future version of sinxos.  Other than just being an
  *   inefficient use of MCU resource, the most serious of these is that
  *   the exec'ed task will not have the same task ID as the vfork'ed
  *   function.  So the parent function cannot know the ID of the exec'ed

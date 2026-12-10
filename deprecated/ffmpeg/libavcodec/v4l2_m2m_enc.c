@@ -22,8 +22,8 @@
  */
 
 #include <linux/videodev2.h>
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/search.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/search.h"
 #include "encode.h"
 #include "libavcodec/avcodec.h"
 #include "libavutil/pixdesc.h"

@@ -22,12 +22,12 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-scale.h"
-#include "ltdos/assert.h"
-#include "ltdos/math/math.h"
-#include "ltdos/gui/core/ltd-group.h"
-#include "ltdos/gui/core/draw/ltd-draw-arc.h"
-#include "ltdos/gui/controls/ltd-image-private.h"
+#include "sinxos/gui/controls/ltd-scale.h"
+#include "sinxos/assert.h"
+#include "sinxos/math/math.h"
+#include "sinxos/gui/core/ltd-group.h"
+#include "sinxos/gui/core/draw/ltd-draw-arc.h"
+#include "sinxos/gui/controls/ltd-image-private.h"
 
 #ifdef CONFIG_USE_SCALE
 

@@ -548,7 +548,7 @@ menuconfig SAMD5E5_PROGMEM
 	default n
 	select ARCH_HAVE_PROGMEM
 	---help---
-		启用 FLASH 接口支持，如 include/ltdos/progmem.h 中定义。
+		启用 FLASH 接口支持，如 include/sinxos/progmem.h 中定义。
 
 if SAMD5E5_PROGMEM
 
@@ -558,7 +558,7 @@ config SAMD5E5_PROGMEM_NSECTORS
 	range 1 32
 	---help---
 		这是程序闪存末尾保留用于接口的 32KB FLASH 扇区数量，
-		接口原型定义在 include/ltdos/progmem.h 中。
+		接口原型定义在 include/sinxos/progmem.h 中。
 
 endif # SAMD5E5_PROGMEM
 

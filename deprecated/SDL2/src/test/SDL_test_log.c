@@ -32,10 +32,10 @@
 
 #include "SDL_config.h"
 
-#include "ltdos/arch/stdarg.h" /* va_list */
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/time.h"
+#include "sinxos/arch/stdarg.h" /* va_list */
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/time.h"
 
 #include "SDL.h"
 

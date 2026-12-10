@@ -24,7 +24,7 @@
  * Zip Motion Blocks Video encoder
  */
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "libavutil/intreadwrite.h"
 #include "libavutil/mem.h"

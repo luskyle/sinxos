@@ -23,12 +23,12 @@
 #ifndef TESTS_CHECKASM_CHECKASM_H
 #define TESTS_CHECKASM_CHECKASM_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "config.h"
 
 #if CONFIG_LINUX_PERF
-#include "ltdos/unistd.h" // read(3)
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/unistd.h" // read(3)
+#include "sinxos/sys/ioctl.h"
 #include <asm/unistd.h>
 #include <linux/perf_event.h>
 #elif CONFIG_MACOS_KPERF
@@ -45,7 +45,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #if ARCH_X86_32
-#include "ltdos/arch/setjmp.h"
+#include "sinxos/arch/setjmp.h"
 typedef jmp_buf checkasm_context;
 #define checkasm_save_context() checkasm_handle_signal(setjmp(checkasm_context_buf))
 #define checkasm_load_context(s) longjmp(checkasm_context_buf, s)
@@ -67,7 +67,7 @@ typedef struct { CONTEXT c; int status; } checkasm_context;
 #define checkasm_load_context() do {} while (0)
 #endif
 #else
-#include "ltdos/arch/setjmp.h"
+#include "sinxos/arch/setjmp.h"
 typedef sigjmp_buf checkasm_context;
 #define checkasm_save_context() checkasm_handle_signal(sigsetjmp(checkasm_context_buf, 1))
 #define checkasm_load_context(s) siglongjmp(checkasm_context_buf, s)

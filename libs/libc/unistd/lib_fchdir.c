@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/limits.h"
-#include "ltdos/unistd.h"
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/limits.h"
+#include "sinxos/unistd.h"
+#include "sinxos/libs/lib/lib.h"
 
 /****************************************************************************
  * Private Functions

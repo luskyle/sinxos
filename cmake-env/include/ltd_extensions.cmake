@@ -20,7 +20,7 @@
 #
 # ##############################################################################
 
-# This is leetide's enhancement of various native CMake operations.
+# This is sinxos's enhancement of various native CMake operations.
 
 
 # "ltd_apps_interface" is a source-less target that encapsulates all the apps

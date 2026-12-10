@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/execinfo.h"
+#include "sinxos/stdio.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/execinfo.h"
 
-#include "ltdos/mm/mm.h"
+#include "sinxos/mm/mm.h"
 
 #include "mm_heap.h"
 

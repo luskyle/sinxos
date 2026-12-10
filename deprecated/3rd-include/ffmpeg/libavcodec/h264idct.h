@@ -19,7 +19,7 @@
 #ifndef AVCODEC_H264IDCT_H
 #define AVCODEC_H264IDCT_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define H264_IDCT(depth) \
 void ff_h264_idct8_add_ ## depth ## _c(uint8_t *dst, int16_t *block, int stride);\

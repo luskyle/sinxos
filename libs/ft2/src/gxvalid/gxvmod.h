@@ -29,7 +29,7 @@
 #ifndef GXVMOD_H_
 #define GXVMOD_H_
 
-#include "ltdos/ft2/freetype/ftmodapi.h"
+#include "sinxos/ft2/freetype/ftmodapi.h"
 
 
 FT_BEGIN_HEADER

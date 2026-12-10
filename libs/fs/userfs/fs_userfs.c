@@ -24,30 +24,30 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/statfs.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/socket.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/statfs.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/socket.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arpa/inet.h"
-#include "ltdos/netinet/in.h"
+#include "sinxos/arpa/inet.h"
+#include "sinxos/netinet/in.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fs/userfs.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fs/userfs.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/mutex.h"
 
 #include "../fs_heap.h"
 

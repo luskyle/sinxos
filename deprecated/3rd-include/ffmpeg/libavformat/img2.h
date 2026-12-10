@@ -22,12 +22,12 @@
 #ifndef AVFORMAT_IMG2_H
 #define AVFORMAT_IMG2_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "avformat.h"
 #include "libavutil/opt.h"
 
 #if HAVE_GLOB
-#include "ltdos/glob.h"
+#include "sinxos/glob.h"
 #endif
 
 enum PatternType {

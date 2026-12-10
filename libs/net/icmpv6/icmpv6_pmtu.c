@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/clock.h"
+#include "sinxos/libs/clock.h"
 
 #include "icmpv6/icmpv6.h"
 

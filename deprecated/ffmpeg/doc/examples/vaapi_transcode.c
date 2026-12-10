@@ -28,8 +28,8 @@
  *      - vaapi_transcode input.mp4 vp9_vaapi output_vp9.ivf
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/errno.h"
 
 #include <libavutil/hwcontext.h>
 #include <libavcodec/avcodec.h>

@@ -16,11 +16,11 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftcalc.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/ttnameid.h"
-#include "ltdos/ft2/freetype/ftdriver.h"
+#include "sinxos/ft2/freetype/internal/ftcalc.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/ttnameid.h"
+#include "sinxos/ft2/freetype/ftdriver.h"
 
 #include "t1gload.h"
 #include "t1load.h"
@@ -31,8 +31,8 @@
 #include "t1afm.h"
 #endif
 
-#include "ltdos/ft2/freetype/internal/services/svpscmap.h"
-#include "ltdos/ft2/freetype/internal/psaux.h"
+#include "sinxos/ft2/freetype/internal/services/svpscmap.h"
+#include "sinxos/ft2/freetype/internal/psaux.h"
 
 
   /**************************************************************************

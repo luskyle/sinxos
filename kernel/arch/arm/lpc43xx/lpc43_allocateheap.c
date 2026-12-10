@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/board.h>
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/userspace.h"
+#include "sinxos/arch/arch.h"
+#include <sinxos/board.h>
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/userspace.h"
 
 #include <arch/board/board.h>
 
@@ -81,7 +81,7 @@
  * --------------------- -------- ------- ------- ------- ------- -------
  *
  * NOTE 1: The 64Kb of AHB of SRAM on the LPC4350/30/20 span all AHB SRAM
- * banks but are treated as two banks of 48 an 16Kb by the ltdos memory
+ * banks but are treated as two banks of 48 an 16Kb by the sinxos memory
  * manager.  This gives some symmetry to all of the members of the family.
  *
  * ----------------------------------------------------------------------

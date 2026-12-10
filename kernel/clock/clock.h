@@ -27,10 +27,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdint.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdint.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/compiler.h"
 
 /****************************************************************************
  * Pre-processor Definitions
@@ -56,7 +56,7 @@
 
 #if !defined(__HAVE_KERNEL_GLOBALS)
   /* The system clock exists (CONFIG_SCHED_TICKLESS), but it not prototyped
-   * globally in include/ltdos/clock.h.
+   * globally in include/sinxos/clock.h.
    */
 
 extern volatile clock_t g_system_ticks;

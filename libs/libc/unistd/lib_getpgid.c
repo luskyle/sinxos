@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sched.h"
-#include "ltdos/libs/signal.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/signal.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/errno.h"
+#include "sinxos/unistd.h"
+#include "sinxos/errno.h"
 
 /****************************************************************************
  * Public Functions
@@ -38,7 +38,7 @@
  * Name: getpgid
  *
  * Description:
- *   Get the Process Group ID of the required process id. But since ltdos do
+ *   Get the Process Group ID of the required process id. But since sinxos do
  *   not support process group, so the process group id are same as process
  *   id, so this method will return the pid that transferred in directly,
  *   which is same as getpgrp() method

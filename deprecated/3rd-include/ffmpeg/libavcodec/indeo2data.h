@@ -22,7 +22,7 @@
 #ifndef AVCODEC_INDEO2DATA_H
 #define AVCODEC_INDEO2DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define IR2_CODES 143
 static const uint8_t ir2_tab[IR2_CODES][2] = {

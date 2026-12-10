@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/assert.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/i2c/i2c_slave.h>
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/arch/arch.h"
+#include <sinxos/i2c/i2c_slave.h>
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include <arch/chip/i2c_slave.h>
 #include <arch/board/board.h>

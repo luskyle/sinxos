@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
-#include "ltdos/time.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/libs/ltdos.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/time.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/libs/sinxos.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/spinlock.h"
 #include <arch/board/board.h>
 
 #include "nvic.h"

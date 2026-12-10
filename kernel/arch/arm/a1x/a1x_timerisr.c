@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/time.h"
-#include "ltdos/assert.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arm/arm_internal.h"
-#include "ltdos/arch/arm/include/a1x/hardware/a1x_timer.h"
+#include "sinxos/stdint.h"
+#include "sinxos/time.h"
+#include "sinxos/assert.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arm/arm_internal.h"
+#include "sinxos/arch/arm/include/a1x/hardware/a1x_timer.h"
 
 /****************************************************************************
  * Pre-processor Definitions

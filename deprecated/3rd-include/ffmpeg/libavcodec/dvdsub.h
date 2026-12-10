@@ -19,7 +19,7 @@
 #ifndef AVCODEC_DVDSUB_H
 #define AVCODEC_DVDSUB_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 void ff_dvdsub_parse_palette(uint32_t *palette, const char *p);
 

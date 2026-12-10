@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/netdb.h"
-#include "ltdos/string.h"
-#include "ltdos/ctype.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/netdb.h"
+#include "sinxos/string.h"
+#include "sinxos/ctype.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arpa/inet.h"
+#include "sinxos/arpa/inet.h"
 
 #include "lib_netdb.h"
 

@@ -22,7 +22,7 @@
 #ifndef COMPAT_VA_COPY_H
 #define COMPAT_VA_COPY_H
 
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/arch/stdarg.h"
 
 #if !defined(va_copy) && defined(_MSC_VER)
 #define va_copy(dst, src) ((dst) = (src))

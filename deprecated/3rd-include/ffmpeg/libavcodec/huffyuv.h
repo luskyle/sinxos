@@ -29,7 +29,7 @@
 #ifndef AVCODEC_HUFFYUV_H
 #define AVCODEC_HUFFYUV_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 

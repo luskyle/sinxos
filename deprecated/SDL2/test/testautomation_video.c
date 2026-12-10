@@ -2,8 +2,8 @@
  * Video test suite
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 /* Visual Studio 2008 doesn't have stdint.h */
 #if defined(_MSC_VER) && _MSC_VER <= 1500
@@ -12,7 +12,7 @@
 #define UINT32_MAX  ~(Uint32)0
 #define UINT64_MAX  ~(Uint64)0
 #else
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #endif
 
 #include "SDL.h"

@@ -19,7 +19,7 @@
 #ifndef AVUTIL_GETENV_UTF8_H
 #define AVUTIL_GETENV_UTF8_H
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 #include "config.h"
 #include "mem.h"

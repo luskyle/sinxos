@@ -24,24 +24,24 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/time.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/time.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/x86_64/irq.h"
-#include <ltdos/arch/x86_64/io.h>
-#include <ltdos/libs/board.h>
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/x86_64/irq.h"
+#include <sinxos/arch/x86_64/io.h>
+#include <sinxos/libs/board.h>
 
 #include "kernel/clock/clock.h"
-#include "ltdos/arch/x86_64/x86_64_internal.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
-#include "ltdos/arch/x86_64/intel64/chip.h"
-#include "ltdos/arch/x86_64/intel64/intel64.h"
+#include "sinxos/arch/x86_64/intel64/chip.h"
+#include "sinxos/arch/x86_64/intel64/intel64.h"
 
 /****************************************************************************
  * Pre-processor Definitions

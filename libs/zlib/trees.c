@@ -34,10 +34,10 @@
 
 /* #define GEN_TREES_H */
 
-#include "ltdos/zlib/deflate.h"
+#include "sinxos/zlib/deflate.h"
 
 #ifdef ZLIB_DEBUG
-#  include "ltdos/ctype.h"
+#  include "sinxos/ctype.h"
 #endif
 
 /* ===========================================================================
@@ -611,7 +611,7 @@ local void gen_bitlen(deflate_state *s, tree_desc *desc) {
 }
 
 #ifdef DUMP_BL_TREE
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #endif
 
 /* ===========================================================================

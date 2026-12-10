@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdint.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdint.h"
+#include "sinxos/arch/arch.h"
 
 #include "arm_internal.h"
 #include "hardware/rp23xx_sio.h"

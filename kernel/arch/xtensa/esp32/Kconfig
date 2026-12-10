@@ -197,7 +197,7 @@ config ESP32_RUN_IRAM
 	bool "从 IRAM 运行"
 	default n
 	---help---
-		这会将 ltdos 全部加载到 IRAM 中。用于测试可以完全放入 IRAM 的较小图像。
+		这会将 sinxos 全部加载到 IRAM 中。用于测试可以完全放入 IRAM 的较小图像。
 
 config ESP32_EXCEPTION_ENABLE_CACHE
 	bool

@@ -24,7 +24,7 @@
  * RTMP protocol digest
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/error.h"
 #include "libavutil/hmac.h"

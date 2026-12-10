@@ -24,7 +24,7 @@
  * Apple MJPEG-B decoder.
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "avcodec.h"
 #include "codec_internal.h"

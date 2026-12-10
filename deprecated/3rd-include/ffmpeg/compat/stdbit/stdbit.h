@@ -19,8 +19,8 @@
 #ifndef __STDC_VERSION_STDBIT_H__
 #define __STDC_VERSION_STDBIT_H__ 202311L
 
-#include "ltdos/stdbool.h"
-#include "ltdos/limits.h" /* CHAR_BIT */
+#include "sinxos/stdbool.h"
+#include "sinxos/limits.h" /* CHAR_BIT */
 
 #define __STDC_ENDIAN_LITTLE__ 1234
 #define __STDC_ENDIAN_BIG__    4321

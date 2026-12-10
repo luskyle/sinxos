@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdlib.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdlib.h"
 
 /****************************************************************************
  * Public Functions

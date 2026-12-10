@@ -28,7 +28,7 @@
  * The SMC decoder outputs PAL8 colorspace data.
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "avcodec.h"
 #include "bytestream.h"

@@ -32,7 +32,7 @@
     - LZ4 source repository : https://github.com/lz4/lz4
 */
 
-#include "ltdos/lz4/lz4.h"
+#include "sinxos/lz4/lz4.h"
 
 /*-************************************
 *  Tuning parameters
@@ -230,7 +230,7 @@ void  LZ4_free(void* p);
 #endif
 
 #if ! LZ4_FREESTANDING
-#include "ltdos/string.h"   /* memset, memcpy */
+#include "sinxos/string.h"   /* memset, memcpy */
 #endif
 #if !defined(LZ4_memset)
 #  define LZ4_memset(p,v,s) memset((p),(v),(s))
@@ -279,7 +279,7 @@ static const int LZ4_minLength = (MFLIMIT+1);
 #define LZ4_STATIC_ASSERT(c)   { enum { LZ4_static_assert = 1/(int)(!!(c)) }; }   /* use after variable declarations */
 
 #if defined(LZ4_DEBUG) && (LZ4_DEBUG>=2)
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
    static int g_debuglog_enable = 1;
 #  define DEBUGLOG(l, ...) {                          \
         if ((g_debuglog_enable) && (l<=LZ4_DEBUG)) {  \
@@ -300,9 +300,9 @@ static int LZ4_isAligned(const void* ptr, size_t alignment)
 /*-************************************
 *  Types
 **************************************/
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 #if defined(__cplusplus) || (defined (__STDC_VERSION__) && (__STDC_VERSION__ >= 199901L) /* C99 */)
-# include "ltdos/stdint.h"
+# include "sinxos/stdint.h"
   typedef  uint8_t BYTE;
   typedef uint16_t U16;
   typedef uint32_t U32;

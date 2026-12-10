@@ -44,8 +44,8 @@
  * Only tracks with associated descriptors will be decoded. "Highly Desirable" SMPTE 377M D.1
  */
 
-#include "ltdos/inttypes.h"
-#include "ltdos/time.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/time.h"
 
 #include "libavutil/aes.h"
 #include "libavutil/avstring.h"

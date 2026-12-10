@@ -5,9 +5,9 @@
  *
  *   Copyright (C) 2010, 2013-2014, 2016, 2018 Gregory Nutt.
  *   All rights reserved.
- *   Author: Gregory Nutt <gnutt@ltdos.org>
+ *   Author: Gregory Nutt <gnutt@sinxos.org>
  *
- * The ltdos implementation of IGMP was inspired by the IGMP add-on for the
+ * The sinxos implementation of IGMP was inspired by the IGMP add-on for the
  * lwIP TCP/IP stack by Steve Reynolds:
  *
  *   Copyright (c) 2002 CITEL Technologies Ltd.
@@ -44,26 +44,26 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
 #include "arch/irq.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/wdog.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/igmp.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/igmp.h"
 
 #include "devif/devif.h"
 #include "igmp/igmp.h"

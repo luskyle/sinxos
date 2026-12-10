@@ -38,9 +38,9 @@
 # include <linux/perf_event.h>
 #endif
 
-#include "ltdos/stdlib.h"
-#include "ltdos/stdint.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdint.h"
+#include "sinxos/inttypes.h"
 
 #if CONFIG_MACOS_KPERF
 #include "macos_kperf.h"
@@ -49,7 +49,7 @@
 #if HAVE_MACH_ABSOLUTE_TIME
 #include <mach/mach_time.h>
 #elif HAVE_CLOCK_GETTIME
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 #endif
 
 #include "common.h"

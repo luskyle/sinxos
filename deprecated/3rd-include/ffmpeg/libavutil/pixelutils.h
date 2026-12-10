@@ -19,8 +19,8 @@
 #ifndef AVUTIL_PIXELUTILS_H
 #define AVUTIL_PIXELUTILS_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 /**
  * Sum of abs(src1[x] - src2[x])

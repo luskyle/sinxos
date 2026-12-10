@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "sixlowpan/sixlowpan.h"
 #include "sixlowpan/sixlowpan_internal.h"

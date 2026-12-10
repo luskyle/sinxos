@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/spawn.h"
-#include "ltdos/assert.h"
+#include "sinxos/spawn.h"
+#include "sinxos/assert.h"
 
 /****************************************************************************
  * Public Functions

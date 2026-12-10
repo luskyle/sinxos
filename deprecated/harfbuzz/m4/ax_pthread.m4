@@ -367,7 +367,7 @@ for ax_pthread_try_flag in $ax_pthread_flags; do
         # functions on Solaris that doesn't have a non-functional libc stub.
         # We try pthread_create on general principles.
 
-        AC_LINK_IFELSE([AC_LANG_PROGRAM([#include "ltdos/pthread.h"
+        AC_LINK_IFELSE([AC_LANG_PROGRAM([#include "sinxos/pthread.h"
 #                       if $ax_pthread_check_cond
 #                        error "$ax_pthread_check_macro must be defined"
 #                       endif
@@ -405,7 +405,7 @@ if test "x$ax_pthread_ok" = "xyes"; then
             [ax_cv_PTHREAD_JOINABLE_ATTR],
             [ax_cv_PTHREAD_JOINABLE_ATTR=unknown
              for ax_pthread_attr in PTHREAD_CREATE_JOINABLE PTHREAD_CREATE_UNDETACHED; do
-                 AC_LINK_IFELSE([AC_LANG_PROGRAM([#include "ltdos/pthread.h"],
+                 AC_LINK_IFELSE([AC_LANG_PROGRAM([#include "sinxos/pthread.h"],
                                                  [int attr = $ax_pthread_attr; return attr /* ; */])],
                                 [ax_cv_PTHREAD_JOINABLE_ATTR=$ax_pthread_attr; break],
                                 [])
@@ -437,7 +437,7 @@ if test "x$ax_pthread_ok" = "xyes"; then
 
         AC_CACHE_CHECK([for PTHREAD_PRIO_INHERIT],
             [ax_cv_PTHREAD_PRIO_INHERIT],
-            [AC_LINK_IFELSE([AC_LANG_PROGRAM([[#include "ltdos/pthread.h"]],
+            [AC_LINK_IFELSE([AC_LANG_PROGRAM([[#include "sinxos/pthread.h"]],
                                              [[int i = PTHREAD_PRIO_INHERIT;]])],
                             [ax_cv_PTHREAD_PRIO_INHERIT=yes],
                             [ax_cv_PTHREAD_PRIO_INHERIT=no])

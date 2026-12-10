@@ -30,7 +30,7 @@
  * AVHWFramesContext.pool must contain AVBufferRefs whose
  * data pointer points to an AVD3D12VAFrame struct.
  */
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include <initguid.h>
 #include <d3d12.h>
 #include <d3d12sdklayers.h>

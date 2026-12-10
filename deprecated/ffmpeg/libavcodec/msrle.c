@@ -28,7 +28,7 @@
  * The MS RLE decoder outputs PAL8 colorspace data.
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "avcodec.h"
 #include "codec_internal.h"

@@ -22,7 +22,7 @@
 #ifndef AVFORMAT_RDT_H
 #define AVFORMAT_RDT_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "avformat.h"
 #include "rtpdec.h"
 

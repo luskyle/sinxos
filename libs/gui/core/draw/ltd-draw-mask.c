@@ -22,11 +22,11 @@
 *
 ********************************************************************************/
 
-#include "ltdos/stdbool.h"
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/draw/ltd-draw-mask.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/draw/ltd-draw-mask.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
 
 
 void ltd_draw_mask_rect_dsc_init(ltd_draw_mask_rect_dsc_t * dsc)

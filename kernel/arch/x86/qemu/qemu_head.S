@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 	.file	"qemu_head.S"
 
@@ -99,16 +99,16 @@ __start:
 	push	%eax						/* Multiboot magic number */
 	push	%ebx						/* Multiboot data structure */
 
-	/* Initialize and start ltdos */
+	/* Initialize and start sinxos */
 
 	call	up_lowsetup					/* Low-level, pre-OS initialization */
-	call	nx_start					/* Start ltdos */
+	call	nx_start					/* Start sinxos */
 
-	/* ltdos will not return */
+	/* sinxos will not return */
 
 	cli
 hang:
-	hlt									/* Halt machine should ltdos return */
+	hlt									/* Halt machine should sinxos return */
 	jmp	hang
 	.size	__start, . - __start
 

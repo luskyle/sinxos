@@ -21,9 +21,9 @@
  * replaygain tags parsing
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #include "libavutil/avstring.h"
 #include "libavutil/dict.h"

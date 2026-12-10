@@ -20,11 +20,11 @@
  */
 
 #include <drm_fourcc.h>
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 #include <rockchip/mpp_buffer.h>
 #include <rockchip/rk_mpi.h>
-#include "ltdos/time.h"
-#include "ltdos/unistd.h"
+#include "sinxos/time.h"
+#include "sinxos/unistd.h"
 
 #include "avcodec.h"
 #include "codec_internal.h"

@@ -49,7 +49,7 @@
 
 // miloyip: VC supports inttypes.h since VC2013
 #if _MSC_VER >= 1800
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 #else
 
 // 7.8 Format conversion of integer types

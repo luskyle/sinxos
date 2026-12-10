@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/libgen.h"
+#include "sinxos/string.h"
+#include "sinxos/libgen.h"
 
 /****************************************************************************
  * Public Functions

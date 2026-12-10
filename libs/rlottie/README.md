@@ -45,7 +45,7 @@ install [meson](http://mesonbuild.com/Getting-meson.html) and [ninja](https://ni
 Run meson to configure rlottie
 
 ```
-meson . _b --prefix=/usr/local/leetide
+meson . _b --prefix=/usr/local/sinxos
 ```
 
 Run ninja to build rlottie
@@ -72,7 +72,7 @@ Run cmake command inside `build` directory to configure rlottie.
 cd build
 cmake ..
 
-cmake -DCMAKE_INSTALL_PREFIX=/usr/local/leetide
+cmake -DCMAKE_INSTALL_PREFIX=/usr/local/sinxos
 
 # static build
 cmake -DBUILD_SHARED_LIBS=OFF ..

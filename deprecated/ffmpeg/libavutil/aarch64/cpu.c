@@ -21,7 +21,7 @@
 #include "config.h"
 
 #if HAVE_GETAUXVAL || HAVE_ELF_AUX_INFO
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include <sys/auxv.h>
 
 #define HWCAP_AARCH64_ASIMDDP (1 << 20)
@@ -68,7 +68,7 @@ static int detect_flags(void)
 #elif defined(__OpenBSD__)
 #include <machine/armreg.h>
 #include <machine/cpu.h>
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 #include <sys/sysctl.h>
 
 static int detect_flags(void)

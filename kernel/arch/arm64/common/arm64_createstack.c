@@ -23,16 +23,16 @@
 /****************************************************************************
  * Included Files
  ****************************************************************************/
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/sched.h"
-#include "ltdos/debug.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/tls.h"
-#include <ltdos/board.h>
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/sched.h"
+#include "sinxos/debug.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/tls.h"
+#include <sinxos/board.h>
 #include "arch/irq.h"
 #include "arm64_internal.h"
 #include "arm64_fatal.h"
@@ -73,7 +73,7 @@
  *   - stack_size:  The requested stack size.  At least this much
  *     must be allocated.
  *   - ttype:  The thread type.  This may be one of following (defined in
- *     include/ltdos/sched.h):
+ *     include/sinxos/sched.h):
  *
  *       TCB_FLAG_TTYPE_TASK     Normal user task
  *       TCB_FLAG_TTYPE_PTHREAD  User pthread

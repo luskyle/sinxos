@@ -58,10 +58,10 @@
 #endif
 
 #ifdef __LINUX__
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/unistd.h"
-#include "ltdos/dlfcn.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/unistd.h"
+#include "sinxos/dlfcn.h"
 #endif
 
 /* Available video drivers */

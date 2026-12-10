@@ -29,7 +29,7 @@
 #ifndef AVCODEC_H263DATA_H
 #define AVCODEC_H263DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/rational.h"
 

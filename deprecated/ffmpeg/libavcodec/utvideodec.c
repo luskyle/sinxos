@@ -24,8 +24,8 @@
  * Ut Video decoder
  */
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdlib.h"
 
 #define CACHED_BITSTREAM_READER !ARCH_X86_32
 #define UNCHECKED_BITSTREAM_READER 1

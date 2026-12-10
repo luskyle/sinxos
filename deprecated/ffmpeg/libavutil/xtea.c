@@ -28,7 +28,7 @@
  * @ingroup lavu_xtea
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 #include "config.h"
 #include "intreadwrite.h"
 #include "mem.h"

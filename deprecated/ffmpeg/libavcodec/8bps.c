@@ -30,7 +30,7 @@
  *         : GBRAP (RGB 32bpp, 4th plane is alpha)
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/intreadwrite.h"
 #include "libavutil/internal.h"

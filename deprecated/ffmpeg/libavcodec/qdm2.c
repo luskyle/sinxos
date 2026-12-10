@@ -31,8 +31,8 @@
  * especially on files encoded with 16 or 8 subbands.
  */
 
-#include "ltdos/math/math.h"
-#include "ltdos/stddef.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stddef.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/mem_internal.h"

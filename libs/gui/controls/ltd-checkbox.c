@@ -22,10 +22,10 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-checkbox.h"
-#include "ltdos/gui/core/ltd-group.h"
-#include "ltdos/gui/core/draw/ltd-draw.h"
-#include "ltdos/string.h"
+#include "sinxos/gui/controls/ltd-checkbox.h"
+#include "sinxos/gui/core/ltd-group.h"
+#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/string.h"
 
 #ifdef CONFIG_USE_CHECKBOX
 

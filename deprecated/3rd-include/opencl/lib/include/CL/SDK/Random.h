@@ -4,8 +4,8 @@
 #include "OpenCLSDK_Export.h"
 
 // Standard C includes
-#include "ltdos/stddef.h" // size_t
-#include "ltdos/stdint.h" // uint64_t
+#include "sinxos/stddef.h" // size_t
+#include "sinxos/stdint.h" // uint64_t
 
 // OpenCL includes
 #include <CL/cl.h> // cl_int, cl_float

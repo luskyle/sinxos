@@ -26,8 +26,8 @@
  * Buffered I/O operations
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/dict.h"

@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/langinfo.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/langinfo.h"
 
 #ifdef CONFIG_LIBC_LOCALE
 
@@ -39,7 +39,7 @@
  * Name: nl_langinfo
  *
  * Description:
- *   locales are not supported by ltdos
+ *   locales are not supported by sinxos
  *
  ****************************************************************************/
 

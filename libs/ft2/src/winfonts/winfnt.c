@@ -18,16 +18,16 @@
  */
 
 
-#include "ltdos/ft2/freetype/ftwinfnt.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/ttnameid.h"
+#include "sinxos/ft2/freetype/ftwinfnt.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/ttnameid.h"
 
 #include "winfnt.h"
 #include "fnterrs.h"
-#include "ltdos/ft2/freetype/internal/services/svwinfnt.h"
-#include "ltdos/ft2/freetype/internal/services/svfntfmt.h"
+#include "sinxos/ft2/freetype/internal/services/svwinfnt.h"
+#include "sinxos/ft2/freetype/internal/services/svfntfmt.h"
 
   /**************************************************************************
    *

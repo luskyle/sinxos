@@ -83,8 +83,8 @@ extern "C" {
 
 #include "../hidapi/hidapi.h"
 
-/*#include "ltdos/stdio.h"*/
-/*#include "ltdos/stdlib.h"*/
+/*#include "sinxos/stdio.h"*/
+/*#include "sinxos/stdlib.h"*/
 
 /* SDL C runtime functions */
 #include "SDL_stdinc.h"

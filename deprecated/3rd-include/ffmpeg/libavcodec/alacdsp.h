@@ -19,7 +19,7 @@
 #ifndef AVCODEC_ALACDSP_H
 #define AVCODEC_ALACDSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct ALACDSPContext {
     void (*decorrelate_stereo)(int32_t *buffer[2], int nb_samples,

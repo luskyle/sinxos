@@ -16,7 +16,7 @@
 /***************************************************************************/
 
 #include "v_ft_math.h"
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 //form https://github.com/chromium/chromium/blob/59afd8336009c9d97c22854c52e0382b62b3aa5e/third_party/abseil-cpp/absl/base/internal/bits.h
 

@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/power/pm.h"
-#include "ltdos/stdbool.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/power/pm.h"
+#include "sinxos/stdbool.h"
 
 /****************************************************************************
  * Public Functions

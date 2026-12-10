@@ -24,7 +24,7 @@
 #ifndef AVCODEC_JPEGTABS_H
 #define AVCODEC_JPEGTABS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "jpegtables.h"
 
 /* Set up the standard Huffman tables (cf. JPEG standard section K.3) */

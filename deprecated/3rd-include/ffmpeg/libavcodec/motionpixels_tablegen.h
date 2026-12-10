@@ -23,7 +23,7 @@
 #ifndef AVCODEC_MOTIONPIXELS_TABLEGEN_H
 #define AVCODEC_MOTIONPIXELS_TABLEGEN_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/attributes.h"
 
 typedef struct YuvPixel {

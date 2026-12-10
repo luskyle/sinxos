@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/string.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/tls.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/tls.h"
 #include "kernel/group/group.h"
 #include "kernel/sched/sched.h"
 #include "kernel/signal/signal.h"

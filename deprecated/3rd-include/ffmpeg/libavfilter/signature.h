@@ -26,7 +26,7 @@
 #ifndef AVFILTER_SIGNATURE_H
 #define AVFILTER_SIGNATURE_H
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 #include "libavutil/common.h"
 #include "libavutil/opt.h"
 #include "libavutil/timestamp.h"

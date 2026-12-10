@@ -44,7 +44,7 @@
  *      dependent from data-type (spaces between packets are filled by zeros)
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "avformat.h"
 #include "avio_internal.h"

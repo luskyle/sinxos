@@ -22,7 +22,7 @@
 #ifndef AVCODEC_MPEG12ENC_H
 #define AVCODEC_MPEG12ENC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "mpegvideo.h"
 

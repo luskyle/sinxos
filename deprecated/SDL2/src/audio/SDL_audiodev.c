@@ -24,10 +24,10 @@
 
 #if defined(SDL_AUDIO_DRIVER_NETBSD) || defined(SDL_AUDIO_DRIVER_OSS) || defined(SDL_AUDIO_DRIVER_SUNAUDIO)
 
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/unistd.h" /* For close() */
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/unistd.h" /* For close() */
 
 #include "SDL_stdinc.h"
 #include "SDL_audiodev_c.h"

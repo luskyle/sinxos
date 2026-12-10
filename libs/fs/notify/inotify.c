@@ -24,22 +24,22 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/list.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/list.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/lib/lib.h"
 
-#include "ltdos/sys/inotify.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/inotify.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/sys/stat.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/poll.h"
-#include "ltdos/string.h"
-#include "ltdos/search.h"
-#include "ltdos/libgen.h"
+#include "sinxos/debug.h"
+#include "sinxos/poll.h"
+#include "sinxos/string.h"
+#include "sinxos/search.h"
+#include "sinxos/libgen.h"
 
 #include "kernel/sched/sched.h"
 

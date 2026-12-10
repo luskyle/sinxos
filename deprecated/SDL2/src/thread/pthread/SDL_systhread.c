@@ -23,26 +23,26 @@
 #include "SDL_system.h"
 #include "SDL_hints.h"
 
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 
 #ifdef HAVE_PTHREAD_NP_H
 #include <pthread_np.h>
 #endif
 
-#include "ltdos/signal.h"
-#include "ltdos/errno.h"
+#include "sinxos/signal.h"
+#include "sinxos/errno.h"
 
 #ifdef __LINUX__
-#include "ltdos/sys/time.h"
-#include "ltdos/sys/resource.h"
-#include "ltdos/sys/syscall.h"
-#include "ltdos/unistd.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/sys/resource.h"
+#include "sinxos/sys/syscall.h"
+#include "sinxos/unistd.h"
 
 #include "../../core/linux/SDL_dbus.h"
 #endif /* __LINUX__ */
 
 #if (defined(__LINUX__) || defined(__MACOSX__) || defined(__IPHONEOS__)) && defined(HAVE_DLOPEN)
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 #ifndef RTLD_DEFAULT
 #define RTLD_DEFAULT NULL
 #endif

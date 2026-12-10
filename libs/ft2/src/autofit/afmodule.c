@@ -53,10 +53,10 @@
   void*  af_debug_hints_ = af_debug_hints_rec_;
 #endif
 
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/ftdriver.h"
-#include "ltdos/ft2/freetype/internal/services/svprop.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/ftdriver.h"
+#include "sinxos/ft2/freetype/internal/services/svprop.h"
 
 
   /**************************************************************************

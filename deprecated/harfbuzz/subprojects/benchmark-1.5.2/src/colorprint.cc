@@ -28,7 +28,7 @@
 #include <windows.h>
 #include <io.h>
 #else
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif  // BENCHMARK_OS_WINDOWS
 
 namespace benchmark {

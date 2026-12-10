@@ -27,11 +27,11 @@
  * overlapped 8x8 block sums, rather than the original gaussian weights.
  */
 
-#include "ltdos/inttypes.h"
-#include "ltdos/limits.h"
-#include "ltdos/math/math.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/limits.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 #define FFSWAP(type,a,b) do{type SWAP_tmp= b; b= a; a= SWAP_tmp;}while(0)
 #define FFMIN(a,b) ((a) > (b) ? (b) : (a))

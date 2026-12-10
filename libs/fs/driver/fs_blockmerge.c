@@ -22,18 +22,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/mount.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/debug.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fs/partition.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/mount.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/debug.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fs/partition.h"
 
 /****************************************************************************
  * Private Types

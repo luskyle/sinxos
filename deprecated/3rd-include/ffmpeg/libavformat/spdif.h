@@ -22,7 +22,7 @@
 #ifndef AVFORMAT_SPDIF_H
 #define AVFORMAT_SPDIF_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "avformat.h"
 
 #define SYNCWORD1 0xF872

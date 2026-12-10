@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/sched-private.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/semaphore.h"
+#include "sinxos/sched-private.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/semaphore.h"
 
 /****************************************************************************
  * Pre-processor Definitions
@@ -106,7 +106,7 @@ static void nxmutex_add_backtrace(FAR mutex_t *mutex)
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *
  ****************************************************************************/
@@ -143,7 +143,7 @@ int nxmutex_init(FAR mutex_t *mutex)
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *
  ****************************************************************************/
@@ -235,7 +235,7 @@ bool nxmutex_is_locked(FAR mutex_t *mutex)
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *   Possible returned errors:
  *
@@ -278,7 +278,7 @@ int nxmutex_lock(FAR mutex_t *mutex)
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *   Possible returned errors:
  *
@@ -407,7 +407,7 @@ int nxmutex_timedlock(FAR mutex_t *mutex, unsigned int timeout)
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *   Possible returned errors:
  *
@@ -470,7 +470,7 @@ void nxmutex_reset(FAR mutex_t *mutex)
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *   Possible returned errors:
  *
@@ -505,7 +505,7 @@ int nxmutex_breaklock(FAR mutex_t *mutex, FAR unsigned int *locked)
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure
  *
  ****************************************************************************/
@@ -527,7 +527,7 @@ int nxmutex_restorelock(FAR mutex_t *mutex, unsigned int locked)
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure
  *
  ****************************************************************************/
@@ -549,7 +549,7 @@ int nxmutex_set_protocol(FAR mutex_t *mutex, int protocol)
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure
  *
  ****************************************************************************/
@@ -574,7 +574,7 @@ int nxmutex_getprioceiling(FAR const mutex_t *mutex, FAR int *prioceiling)
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure
  *
  ****************************************************************************/
@@ -602,7 +602,7 @@ int nxmutex_setprioceiling(FAR mutex_t *mutex, int prioceiling,
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *
  ****************************************************************************/
@@ -624,7 +624,7 @@ int nxrmutex_init(FAR rmutex_t *rmutex)
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *
  ****************************************************************************/
@@ -729,7 +729,7 @@ bool nxrmutex_is_locked(FAR rmutex_t *rmutex)
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *   Possible returned errors:
  *
@@ -767,7 +767,7 @@ int nxrmutex_lock(FAR rmutex_t *rmutex)
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *   Possible returned errors:
  *
@@ -893,7 +893,7 @@ int nxrmutex_timedlock(FAR rmutex_t *rmutex, unsigned int timeout)
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *   Possible returned errors:
  *
@@ -950,7 +950,7 @@ void nxrmutex_reset(FAR rmutex_t *rmutex)
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *   Possible returned errors:
  *
@@ -986,7 +986,7 @@ int nxrmutex_breaklock(FAR rmutex_t *rmutex, FAR unsigned int *count)
  *
  * Return Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *   Possible returned errors:
  *

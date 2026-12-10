@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/ctype.h"
+#include "sinxos/ctype.h"
 
 
 int isspace(int c)

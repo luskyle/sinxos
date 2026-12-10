@@ -19,7 +19,7 @@
 #ifndef CFFCMAP_H_
 #define CFFCMAP_H_
 
-#include "ltdos/ft2/freetype/internal/cffotypes.h"
+#include "sinxos/ft2/freetype/internal/cffotypes.h"
 
 FT_BEGIN_HEADER
 

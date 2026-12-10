@@ -25,7 +25,7 @@
 #ifndef AVUTIL_LIBM_H
 #define AVUTIL_LIBM_H
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 #include "config.h"
 #include "attributes.h"
 #include "intfloat.h"

@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/wdog.h"
+#include "sinxos-conf.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/wdog.h"
 #include "kernel/sched/sched.h"
 
 /****************************************************************************

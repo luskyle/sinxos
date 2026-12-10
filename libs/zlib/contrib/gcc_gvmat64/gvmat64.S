@@ -113,8 +113,8 @@ longest_match:
 
 /* you can check the structure offset by running
 
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
 #include "deflate.h"
 
 void print_depl()

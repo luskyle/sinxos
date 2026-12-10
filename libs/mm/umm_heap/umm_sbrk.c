@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/unistd.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/libs/addrenv.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/pgalloc.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/libs/addrenv.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/pgalloc.h"
 
 #include "umm_heap.h"
 

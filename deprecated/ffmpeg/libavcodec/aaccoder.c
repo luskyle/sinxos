@@ -32,7 +32,7 @@
 
 #include "libavutil/libm.h" // brought forward to work around cygwin header breakage
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "libavutil/mathematics.h"
 #include "mathops.h"

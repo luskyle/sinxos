@@ -37,8 +37,8 @@
 
 
 #include "psft.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/services/svcfftl.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/services/svcfftl.h"
 
 #include "psglue.h"
 #include "psfont.h"

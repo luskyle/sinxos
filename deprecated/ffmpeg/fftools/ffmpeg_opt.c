@@ -20,11 +20,11 @@
 
 #include "config.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #if HAVE_SYS_RESOURCE_H
-#include "ltdos/sys/time.h"
-#include "ltdos/sys/resource.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/sys/resource.h"
 #endif
 
 #include "ffmpeg.h"

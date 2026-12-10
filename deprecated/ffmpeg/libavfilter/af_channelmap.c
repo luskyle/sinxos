@@ -23,7 +23,7 @@
  * audio channel mapping filter
  */
 
-#include "ltdos/ctype.h"
+#include "sinxos/ctype.h"
 
 #include "libavutil/avstring.h"
 #include "libavutil/channel_layout.h"

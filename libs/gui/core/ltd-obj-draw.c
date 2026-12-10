@@ -22,13 +22,13 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/ltd-obj-draw.h"
-#include "ltdos/gui/core/ltd-display.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/gui/core/ltd-obj.h"
+#include "sinxos/gui/core/ltd-obj-draw.h"
+#include "sinxos/gui/core/ltd-display.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/gui/core/ltd-obj.h"
 
 
 #define MY_CLASS &ltd_obj_class

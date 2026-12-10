@@ -22,11 +22,11 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-roller.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/ltd-group.h"
-#include "ltdos/gui/core/draw/ltd-draw.h"
-#include "ltdos/gui/controls/ltd-text-private.h"
+#include "sinxos/gui/controls/ltd-roller.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/ltd-group.h"
+#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/controls/ltd-text-private.h"
 
 #ifdef CONFIG_USE_ROLLER
 

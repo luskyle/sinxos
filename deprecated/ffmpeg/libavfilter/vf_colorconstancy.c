@@ -36,7 +36,7 @@
 #include "filters.h"
 #include "video.h"
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 #define GREY_EDGE "greyedge"
 

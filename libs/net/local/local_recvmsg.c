@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/param.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/unistd.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/unistd.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/fcntl.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/net/net.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/net/net.h"
 
 #include "socket/socket.h"
 #include "local/local.h"
@@ -209,7 +209,7 @@ out:
  *   psock_stream_recvfrom() receives messages from a local stream socket.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   buf      Buffer to receive data
  *   len      Length of buffer
  *   flags    Receive flags
@@ -298,7 +298,7 @@ psock_stream_recvfrom(FAR struct socket *psock, FAR void *buf, size_t len,
  *   psock_fifo_discard() discard buffer from a local socket.
  *
  * Input Parameters:
- *   psock      A pointer to a ltdos-specific, internal socket structure
+ *   psock      A pointer to a sinxos-specific, internal socket structure
  *   len        Remaining length of buffer
  *   flags      Receive flags
  *
@@ -348,7 +348,7 @@ static int psock_fifo_discard(FAR struct socket *psock, size_t len,
  *   psock_dgram_recvfrom() receives messages from a local datagram socket.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   buf      Buffer to receive data
  *   len      Length of buffer
  *   flags    Receive flags
@@ -524,7 +524,7 @@ errout_with_halfduplex:
  *   on return to indicate the actual size of the address stored there.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   msg      Buffer to receive the message
  *   flags    Receive flags (ignored for now)
  *

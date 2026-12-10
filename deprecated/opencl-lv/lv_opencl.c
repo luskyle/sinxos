@@ -4,7 +4,7 @@
 * 
 * Copyright (C) 2024-2029 luzhanhui, BOE. All right reserved.
 *
-* leetide-ext-gui is free software: you can redistribute it and/or modify 
+* sinxos-ext-gui is free software: you can redistribute it and/or modify
 * it under the terms of the GNU Lesser General Public License as published by 
 * the Free Software Foundation, either version 3 of the License, or 
 * (at your option) any later version.
@@ -15,7 +15,7 @@
 * more details.
 *
 * You should have received a copy of the GNU Lesser General Public License along 
-* with leetide-ext-gui. If not, see <https://www.gnu.org/licenses/>.
+* with sinxos-ext-gui. If not, see <https://www.gnu.org/licenses/>.
 *
 *************************************************************************************/
 
@@ -167,7 +167,7 @@ lv_cl_sysinfo* ltd_opencl_init()
     g_queue = clCreateCommandQueue(g_context, g_device_id, 0, &err);
 
     // 编译OpenCL程序
-    char* source = lv_load_cl_code("D:/Personal/Project/leetide/leetide-ext-gui/core/draw/sw/blend/opencl_rgb565.cl");
+    char* source = lv_load_cl_code("D:/Personal/Project/sinxos/sinxos-ext-gui/core/draw/sw/blend/opencl_rgb565.cl");
     cl_program program = clCreateProgramWithSource(g_context, 1, &source, NULL, &err);
     lv_program_build(program);
     kernel_process_image_row = clCreateKernel(program, "process_image_row", &err);

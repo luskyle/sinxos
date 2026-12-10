@@ -24,29 +24,29 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #if defined(CONFIG_FS_AUTOMOUNTER_DEBUG) && !defined(CONFIG_DEBUG_FS)
 #  define CONFIG_DEBUG_FS 1
 #endif
 
-#include "ltdos/sys/mount.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/libs/wdog.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/fs/automount.h"
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos/sys/mount.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/fs/automount.h"
+#include "sinxos/libs/lib/lib.h"
 
 #ifdef CONFIG_FS_AUTOMOUNTER_DRIVER
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
-#include "ltdos/libs/signal.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fs/ioctl.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fs/ioctl.h"
 #endif /* CONFIG_FS_AUTOMOUNTER_DRIVER */
 
 #include "../inode/inode.h"

@@ -27,12 +27,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/compiler.h"
-#include "ltdos/libs/net/ip.h"
+#include "sinxos/compiler.h"
+#include "sinxos/libs/net/ip.h"
 
 #ifdef CONFIG_NET_IPFILTER
 

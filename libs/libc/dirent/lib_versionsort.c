@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/string.h"
-#include "ltdos/dirent.h"
+#include "sinxos/string.h"
+#include "sinxos/dirent.h"
 
 /****************************************************************************
  * Public Functions

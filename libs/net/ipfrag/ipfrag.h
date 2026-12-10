@@ -27,18 +27,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/mm/iob.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/mm/iob.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/netdev.h"
 
 #include "devif/devif.h"
 

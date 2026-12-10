@@ -1,6 +1,6 @@
 #include "zstream.h"
-#include "ltdos/math/math.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdlib.h"
 #include <iomanip.h>
 
 void main() {

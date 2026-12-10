@@ -25,8 +25,8 @@
 #define USE_tomcrypt         0x04    /* LibTomCrypt */
 #define USE_mbedcrypto       0x08    /* mbed TLS */
 
-#include "ltdos/stdlib.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/avutil.h"
 #include "libavutil/avstring.h"
@@ -40,7 +40,7 @@
 #endif
 
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h" /* for getopt */
+#include "sinxos/unistd.h" /* for getopt */
 #endif
 #if !HAVE_GETOPT
 #include "compat/getopt.c"

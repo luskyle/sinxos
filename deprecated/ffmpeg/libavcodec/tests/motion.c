@@ -23,9 +23,9 @@
  * motion test.
  */
 
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include "config.h"
 #include "libavcodec/me_cmp.h"

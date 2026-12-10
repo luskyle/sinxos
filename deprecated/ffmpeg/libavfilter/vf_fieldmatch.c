@@ -30,7 +30,7 @@
  * @see http://www.vapoursynth.com/about/
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/imgutils.h"

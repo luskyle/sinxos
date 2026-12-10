@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/addrenv.h"
-#include "ltdos/arch/arch.h"
-#include <ltdos/pgalloc.h>
+#include "sinxos/libs/addrenv.h"
+#include "sinxos/arch/arch.h"
+#include <sinxos/pgalloc.h>
 
-#include "ltdos/sys/mman.h"
+#include "sinxos/sys/mman.h"
 
 #include "barriers.h"
 #include "pgalloc.h"

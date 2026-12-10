@@ -22,12 +22,12 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/misc/ltd-style.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/assert.h"
-#include "ltdos/gui/core/misc/ltd-gui-types.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/gui/core/misc/ltd-style.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/assert.h"
+#include "sinxos/gui/core/misc/ltd-gui-types.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 
 #define _ltd_style_custom_prop_flag_lookup_table_size LTD_GLOBAL_DEFAULT()->style_custom_table_size

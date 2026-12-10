@@ -3,10 +3,10 @@
  * For conditions of distribution and use, see copyright notice in zlib.h
  */
 
-#include "ltdos/zlib/zutil.h"
-#include "ltdos/zlib/inftrees.h"
-#include "ltdos/zlib/inflate.h"
-#include "ltdos/zlib/inffast.h"
+#include "sinxos/zlib/zutil.h"
+#include "sinxos/zlib/inftrees.h"
+#include "sinxos/zlib/inflate.h"
+#include "sinxos/zlib/inffast.h"
 
 #ifdef ASMINF
 #  pragma message("Assembler code may have bugs -- use at your own risk")

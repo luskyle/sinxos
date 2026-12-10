@@ -9,7 +9,7 @@
   including commercial applications, and to alter it and redistribute it
   freely.
 */
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>

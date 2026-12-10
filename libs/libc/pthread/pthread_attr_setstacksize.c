@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/pthread.h"
-#include "ltdos/errno.h"
+#include "sinxos/pthread.h"
+#include "sinxos/errno.h"
 
 /****************************************************************************
  * Public Functions

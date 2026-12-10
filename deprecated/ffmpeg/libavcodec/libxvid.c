@@ -25,8 +25,8 @@
  * @author Adam Thayer (krevnik@comcast.net)
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 #include <xvid.h>
 
 #include "libavutil/avassert.h"
@@ -44,7 +44,7 @@
 #include "packet_internal.h"
 
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 
 #if HAVE_IO_H

@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/cache.h"
-#include <ltdos/fs/hostfs.h>
+#include "sinxos-conf.h"
+#include "sinxos/libs/cache.h"
+#include <sinxos/fs/hostfs.h>
 
 #include <arch/simcall.h>
 
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/string.h"
 #include <syscall.h>
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 
 /****************************************************************************
  * Pre-processor Definitions

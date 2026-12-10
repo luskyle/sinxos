@@ -25,7 +25,7 @@
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 /* System dependent filesystem routines                                */
 
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 
 #include "SDL_error.h"
 #include "SDL_filesystem.h"

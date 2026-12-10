@@ -1,4 +1,4 @@
-# leetide-ext-gui
+# sinxos-ext-gui
 
 立潮 OS 界面扩展，对所支持的开发版进行 UI 呈现支持。
 

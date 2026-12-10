@@ -19,12 +19,12 @@ process_sim_ld_script.sh
 
 _build
 
-ltdos/jpeg/jconfig.h
-ltdos/jpeg/jconfigint.h
+sinxos/jpeg/jconfig.h
+sinxos/jpeg/jconfigint.h
 
-ltdos/lottie/config.h
+sinxos/lottie/config.h
 
-ltdos/cxx/libcxx
+sinxos/cxx/libcxx
 
 
 

@@ -22,11 +22,11 @@
 #ifndef _GNU_SOURCE
 # define _GNU_SOURCE
 #endif
-#include "ltdos/sched.h"
+#include "sinxos/sched.h"
 #endif
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 #include <stdatomic.h>
 
 #include "attributes.h"
@@ -40,13 +40,13 @@
 #endif
 #if HAVE_SYSCTL
 #if HAVE_SYS_PARAM_H
-#include "ltdos/sys/param.h"
+#include "sinxos/sys/param.h"
 #endif
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 #include <sys/sysctl.h>
 #endif
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 
 #if HAVE_GETAUXVAL || HAVE_ELF_AUX_INFO

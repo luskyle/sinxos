@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/nx/nxglib.h"
+#include "sinxos/libs/nx/nxglib.h"
 
 /****************************************************************************
  * Private Types

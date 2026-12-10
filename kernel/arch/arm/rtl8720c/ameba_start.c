@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/init.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/init.h"
 #include "arm_internal.h"
 #include "rtl8710c_irq.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 extern void ram_start(void);
 extern void ameba_lto(void);

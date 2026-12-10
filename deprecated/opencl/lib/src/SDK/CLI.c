@@ -2,9 +2,9 @@
 #include <CL/SDK/CLI.h>
 
 // Standard C includes
-#include "ltdos/stdlib.h" // realloc
-#include "ltdos/stdbool.h" // bool
-#include "ltdos/string.h" // memcpy, strcmp, strtoul
+#include "sinxos/stdlib.h" // realloc
+#include "sinxos/stdbool.h" // bool
+#include "sinxos/string.h" // memcpy, strcmp, strtoul
 
 SDK_EXPORT cag_option *add_CLI_options(cag_option *opts, size_t *const num_opts,
                                        cag_option *add_opts,

@@ -24,18 +24,18 @@
 
 
 #include "kernel/core/ltd-dummy-tick.h"
-#include "ltdos/gui/core/ltd-obj.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
-#include "ltdos/gui/core/ltd-group.h"
-#include "ltdos/gui/core/ltd-display.h"
-#include "ltdos/gui/core/ltd-display-private.h"
-#include "ltdos/gui/styles/ltd-theme.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/log/ltd-log.h"
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
+#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/gui/core/ltd-group.h"
+#include "sinxos/gui/core/ltd-display.h"
+#include "sinxos/gui/core/ltd-display-private.h"
+#include "sinxos/gui/styles/ltd-theme.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/log/ltd-log.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
 
 
 #define MY_CLASS &ltd_obj_class

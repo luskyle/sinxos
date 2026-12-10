@@ -41,12 +41,12 @@
 
 
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/time.h"
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/time.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
 
 #ifdef _WIN32
 # include <direct.h>

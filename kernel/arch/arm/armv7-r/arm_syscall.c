@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 #include <syscall.h>
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/macro.h"
-#include "ltdos/sched.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/macro.h"
+#include "sinxos/sched.h"
 
 #include "arm.h"
 #include "arm_internal.h"
@@ -473,7 +473,7 @@ uint32_t *arm_syscall(uint32_t *regs)
         break;
 #endif
 
-      /* This is not an architecture-specific system call.  If ltdos is built
+      /* This is not an architecture-specific system call.  If sinxos is built
        * as a standalone kernel with a system call interface, then all of the
        * additional system calls must be handled as in the default case.
        */

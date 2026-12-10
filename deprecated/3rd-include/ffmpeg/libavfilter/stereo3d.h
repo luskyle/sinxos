@@ -21,8 +21,8 @@
 #ifndef AVFILTER_STEREO3D_H
 #define AVFILTER_STEREO3D_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 typedef struct Stereo3DDSPContext {
     void (*anaglyph)(uint8_t *dst, uint8_t *lsrc, uint8_t *rsrc,

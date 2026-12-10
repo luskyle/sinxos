@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/clock.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/clock.h"
 #include <arch/board/board.h>
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "arm_internal.h"
 #include "lc823450_clockconfig.h"

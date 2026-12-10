@@ -24,7 +24,7 @@
 #include "SDL_config.h"
 #include "SDL_test.h"
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 static const char *video_usage[] = {
     "[--video driver]", "[--renderer driver]", "[--gldebug]",

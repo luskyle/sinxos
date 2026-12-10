@@ -19,9 +19,9 @@
 #include "t42objs.h"
 #include "t42parse.h"
 #include "t42error.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/ftlist.h"
-#include "ltdos/ft2/freetype/ttnameid.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/ftlist.h"
+#include "sinxos/ft2/freetype/ttnameid.h"
 
 
 #undef  FT_COMPONENT

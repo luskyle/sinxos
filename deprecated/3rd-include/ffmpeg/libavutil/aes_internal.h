@@ -22,7 +22,7 @@
 #define AVUTIL_AES_INTERNAL_H
 
 #include "mem_internal.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef union {
     uint64_t u64[2];

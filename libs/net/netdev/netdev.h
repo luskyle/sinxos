@@ -27,16 +27,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdbool.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdbool.h"
 
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/netdev.h"
 
 #ifdef CONFIG_NETDOWN_NOTIFIER
-#include "ltdos/libs/wqueue.h"
+#include "sinxos/libs/wqueue.h"
 #endif
 
 /****************************************************************************

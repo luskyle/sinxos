@@ -12,9 +12,9 @@
 
 /* Simple test of the SDL semaphore code */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/signal.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/signal.h"
 
 #include "SDL.h"
 

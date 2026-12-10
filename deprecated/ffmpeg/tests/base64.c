@@ -20,7 +20,7 @@
  * Based on libavutil/base64.c
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 int main(void)
 {

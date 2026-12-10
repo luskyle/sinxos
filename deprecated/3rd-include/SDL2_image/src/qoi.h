@@ -319,8 +319,8 @@ void *qoi_decode(const void *data, int size, qoi_desc *desc, int channels);
 Implementation */
 
 #ifdef QOI_IMPLEMENTATION
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #ifndef QOI_MALLOC
 	#define QOI_MALLOC(sz) malloc(sz)
@@ -610,7 +610,7 @@ void *qoi_decode(const void *data, int size, qoi_desc *desc, int channels) {
 }
 
 #ifndef QOI_NO_STDIO
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 int qoi_write(const char *filename, const void *data, const qoi_desc *desc) {
 	FILE *f = fopen(filename, "wb");

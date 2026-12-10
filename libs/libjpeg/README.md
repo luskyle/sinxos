@@ -343,10 +343,10 @@ to `cmake` when configuring the build or by setting the environment variable
 `JSIMD_FORCENONE` to `1` at run time, when testing libjpeg-turbo with Valgrind,
 MSan, or other memory debuggers.
 
-## 在 leetide-gui 中编译
+## 在 sinxos-gui 中编译
 
 ```shell
-cmake -G Ninja . -DCMAKE_INSTALL_PREFIX=/usr/local/leetide
+cmake -G Ninja . -DCMAKE_INSTALL_PREFIX=/usr/local/sinxos
 ninja
 sudo ninja install
 ```

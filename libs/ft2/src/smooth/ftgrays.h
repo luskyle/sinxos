@@ -27,8 +27,8 @@
 #ifdef STANDALONE_
 #include "ftimage.h"
 #else
-#include "ltdos/ft2/ft2build.h"
-#include "ltdos/ft2/freetype/ftimage.h"
+#include "sinxos/ft2/ft2build.h"
+#include "sinxos/ft2/freetype/ftimage.h"
 #endif
 
 

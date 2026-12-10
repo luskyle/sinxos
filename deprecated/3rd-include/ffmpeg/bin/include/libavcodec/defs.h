@@ -26,8 +26,8 @@
  * Misc types and constants that do not belong anywhere else.
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
 
 /**
  * @ingroup lavc_decoding

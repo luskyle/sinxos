@@ -29,17 +29,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdint.h"
-#include "ltdos/ctype.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/errno.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdint.h"
+#include "sinxos/ctype.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/errno.h"
+#include "sinxos/math/math.h"
 
 /****************************************************************************
  * Pre-processor definitions
@@ -47,7 +47,7 @@
 
 /* These are predefined with GCC, but could be issues for other compilers. If
  * not defined, an arbitrary big number is put in for now.  These should be
- * added to ltdos/compiler for your compiler.
+ * added to sinxos/compiler for your compiler.
  */
 
 #ifdef CONFIG_HAVE_LONG_DOUBLE

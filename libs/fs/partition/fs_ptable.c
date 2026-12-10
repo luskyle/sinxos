@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "partition.h"
 #include "../fs_heap.h"

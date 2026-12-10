@@ -1,12 +1,12 @@
-# leetide-os GUI 模块使用说明（详细版）
+# sinxos-os GUI 模块使用说明（详细版）
 
-本文档面向在 leetide-os 中开发图形界面的工程师，覆盖 GUI 模块的架构、初始化流程、XML 布局加载、页面切换、事件处理、输入/显示设备接入与常见排障。
+本文档面向在 sinxos-os 中开发图形界面的工程师，覆盖 GUI 模块的架构、初始化流程、XML 布局加载、页面切换、事件处理、输入/显示设备接入与常见排障。
 
 ## 1. 模块定位
 
-`libs/gui` 与 `ltdos/gui` 共同构成 GUI 子系统：
+`libs/gui` 与 `sinxos/gui` 共同构成 GUI 子系统：
 
-- `ltdos/gui`：对外头文件与核心类型/API（display、obj、event、input、controls、xml binding 等）。
+- `sinxos/gui`：对外头文件与核心类型/API（display、obj、event、input、controls、xml binding 等）。
 - `libs/gui`：实现层（初始化、主题、解码器、demo、平台适配等）。
 - `docs/gui`：安装与使用文档。
 
@@ -18,21 +18,21 @@
 
 定义位置见：
 
-- `ltdos/gui/ltd-gui.h`
+- `sinxos/gui/ltd-gui.h`
 
 ## 2. 相关目录与关键文件
 
 - GUI 初始化实现：`libs/gui/ltd-gui-init.c`
-- GUI 对外总头：`ltdos/gui/ltd-gui.h`
-- XML 布局绑定：`ltdos/gui/ltd-gui-xml-binding.h`
-- 页面控制：`ltdos/gui/controls/ltd-page.h`
-- 窗口展示：`ltdos/gui/controls/ltd-window.h`
-- 显示设备接口：`ltdos/gui/core/ltd-display.h`
-- 事件系统：`ltdos/gui/events/ltd-base-event.h`、`ltdos/gui/events/ltd-obj-event.h`
-- SDL 屏幕接口：`ltdos/gui/input/screen/ltd-sdl-screen.h`
+- GUI 对外总头：`sinxos/gui/ltd-gui.h`
+- XML 布局绑定：`sinxos/gui/ltd-gui-xml-binding.h`
+- 页面控制：`sinxos/gui/controls/ltd-page.h`
+- 窗口展示：`sinxos/gui/controls/ltd-window.h`
+- 显示设备接口：`sinxos/gui/core/ltd-display.h`
+- 事件系统：`sinxos/gui/events/ltd-base-event.h`、`sinxos/gui/events/ltd-obj-event.h`
+- SDL 屏幕接口：`sinxos/gui/input/screen/ltd-sdl-screen.h`
 - SDL 键盘/鼠标接口：
-  - `ltdos/gui/input/keyboard/ltd-sdl-keyboard.h`
-  - `ltdos/gui/input/mouse/ltd-sdl-mouse.h`
+  - `sinxos/gui/input/keyboard/ltd-sdl-keyboard.h`
+  - `sinxos/gui/input/mouse/ltd-sdl-mouse.h`
 - 参考示例：`libs/gui/main/main.c`
 - Linux 依赖安装：`docs/gui/install-linux.md`
 
@@ -84,9 +84,9 @@
 以下流程与 `libs/gui/main/main.c` 一致：
 
 ```c
-#include "ltdos/gui/ltd-gui.h"
-#include "ltdos/gui/ltd-gui-xml-binding.h"
-#include "ltdos/gui/controls/ltd-window.h"
+#include "sinxos/gui/ltd-gui.h"
+#include "sinxos/gui/ltd-gui-xml-binding.h"
+#include "sinxos/gui/controls/ltd-window.h"
 
 int main(void)
 {
@@ -107,7 +107,7 @@ int main(void)
 如果是多页面切换场景，可使用：
 
 ```c
-#include "ltdos/gui/controls/ltd-page.h"
+#include "sinxos/gui/controls/ltd-page.h"
 
 ui_tree* page = ltd_page_load("ui/main_page.xml", "fade in", 0);
 (void)page;
@@ -115,7 +115,7 @@ ui_tree* page = ltd_page_load("ui/main_page.xml", "fade in", 0);
 
 ## 6. XML 布局系统
 
-GUI 提供 XML 到对象树的绑定能力，核心接口位于 `ltdos/gui/ltd-gui-xml-binding.h`：
+GUI 提供 XML 到对象树的绑定能力，核心接口位于 `sinxos/gui/ltd-gui-xml-binding.h`：
 
 - `ui_tree* ltd_load_ui_layout(char* xmlpath);`
 - `ui_tree_node* ltd_find_node_by_name(ui_tree* tree, char* name);`
@@ -136,13 +136,13 @@ GUI 提供 XML 到对象树的绑定能力，核心接口位于 `ltdos/gui/ltd-g
 
 ## 7. 页面与窗口管理
 
-页面 API（`ltdos/gui/controls/ltd-page.h`）：
+页面 API（`sinxos/gui/controls/ltd-page.h`）：
 
 - `ltd_obj_t* ltd_page_create(ltd_obj_t* parent, int width, int height);`
 - `ui_tree* ltd_page_load(char* uifile, char* animation_type, int period_ms);`
 - `void ltd_page_clean_active(void);`
 
-窗口 API（`ltdos/gui/controls/ltd-window.h`）：
+窗口 API（`sinxos/gui/controls/ltd-window.h`）：
 
 - `ltd_obj_t* ltd_empty_window_create(int width, int height);`
 - `void ltd_empty_window_set_title(ltd_display_t* disp, char* title);`
@@ -156,14 +156,14 @@ GUI 提供 XML 到对象树的绑定能力，核心接口位于 `ltdos/gui/ltd-g
 
 ## 8. 事件系统
 
-事件枚举定义见 `ltdos/gui/events/ltd-base-event.h`，常用事件包括：
+事件枚举定义见 `sinxos/gui/events/ltd-base-event.h`，常用事件包括：
 
 - 输入事件：`GUI_EVENT_PRESSED`、`GUI_EVENT_CLICKED`、`GUI_EVENT_KEY`
 - 绘制事件：`GUI_EVENT_DRAW_MAIN`、`GUI_EVENT_DRAW_POST`
 - 生命周期事件：`GUI_EVENT_CREATE`、`GUI_EVENT_DELETE`
 - 页面事件：`GUI_EVENT_SCREEN_LOAD_START`、`GUI_EVENT_SCREEN_LOADED`
 
-对象事件注册（`ltdos/gui/events/ltd-obj-event.h`）：
+对象事件注册（`sinxos/gui/events/ltd-obj-event.h`）：
 
 - `void ltd_obj_add_event_cb(ltd_obj_t* obj, ltd_event_cb_t event_cb, ltd_gui_event_code_t filter, void* user_data);`
 - `bool ltd_obj_send_event(ltd_obj_t* obj, ltd_gui_event_code_t event_code, void* param);`
@@ -186,7 +186,7 @@ static void on_click(ltd_event_t* e)
 
 ### 9.1 Display 接口
 
-`ltdos/gui/core/ltd-display.h` 提供 display 生命周期与配置：
+`sinxos/gui/core/ltd-display.h` 提供 display 生命周期与配置：
 
 - 创建/销毁：`ltd_display_create`、`ltd_display_delete`
 - 默认 display：`ltd_display_set_default`、`ltd_display_get_default`
@@ -196,7 +196,7 @@ static void on_click(ltd_event_t* e)
 
 ### 9.2 SDL 屏幕
 
-当启用 `CONFIG_USE_SDL` 时，可用 `ltdos/gui/input/screen/ltd-sdl-screen.h`：
+当启用 `CONFIG_USE_SDL` 时，可用 `sinxos/gui/input/screen/ltd-sdl-screen.h`：
 
 - `ltd_display_t* ltd_sdl_screen_create(int32_t hor_res, int32_t ver_res);`
 - `void ltd_sdl_screen_show(ltd_display_t* disp);`
@@ -271,6 +271,6 @@ static void on_click(ltd_event_t* e)
 - 模块说明：`libs/gui/README.md`
 - Linux 安装：`docs/gui/install-linux.md`
 - Demo 入口：`libs/gui/main/main.c`
-- 核心头：`ltdos/gui/ltd-gui.h`
-- XML 绑定：`ltdos/gui/ltd-gui-xml-binding.h`
-- 事件定义：`ltdos/gui/events/ltd-base-event.h`
+- 核心头：`sinxos/gui/ltd-gui.h`
+- XML 绑定：`sinxos/gui/ltd-gui-xml-binding.h`
+- 事件定义：`sinxos/gui/events/ltd-base-event.h`

@@ -27,8 +27,8 @@
  * @{
  */
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 #include "pixdesc.h"
 #include "pixfmt.h"
 #include "rational.h"

@@ -24,9 +24,9 @@
  * Included Files
  **************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/x86_64/intel64/irq.h"
-#include "ltdos/arch/x86_64/x86_64_internal.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/x86_64/intel64/irq.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
 
 	.file "intel64_saveusercontext.S"
 

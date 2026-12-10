@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: 2017 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: 2016 Freescale Semiconductor Inc.
  * SPDX-FileCopyrightText: 2016 - 2017, NXP
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -18,7 +18,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -57,31 +57,31 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/time.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/time.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arpa/inet.h"
+#include "sinxos/arpa/inet.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/wdog.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/net/mii.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/net/mii.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/netdev.h"
 
 #ifdef CONFIG_NET_PKT
-#include "ltdos/libs/net/pkt.h"
+#include "sinxos/libs/net/pkt.h"
 #endif
 
 #include "arm_internal.h"
@@ -303,7 +303,7 @@ struct lpc54_ethdriver_s
   struct lpc54_txring_s eth_txring[LPC54_NRINGS];
   struct lpc54_rxring_s eth_rxring[LPC54_NRINGS];
 
-  /* This holds the information visible to the ltdos network */
+  /* This holds the information visible to the sinxos network */
 
   struct net_driver_s eth_dev;   /* Interface understood by the network */
 };
@@ -404,7 +404,7 @@ static void lpc54_eth_dopoll(struct lpc54_ethdriver_s *priv);
 static void lpc54_eth_txtimeout_work(void *arg);
 static void lpc54_eth_txtimeout_expiry(wdparm_t arg);
 
-/* ltdos callback functions */
+/* sinxos callback functions */
 
 static int  lpc54_eth_ifup(struct net_driver_s *dev);
 static int  lpc54_eth_ifdown(struct net_driver_s *dev);
@@ -737,7 +737,7 @@ static unsigned int lpc54_eth_getring(struct lpc54_ethdriver_s *priv)
  *   3. During normal TX polling
  *
  * Input Parameters:
- *   dev - Reference to the ltdos driver state structure
+ *   dev - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   OK on success; a negated errno on failure
@@ -1695,11 +1695,11 @@ static void lpc54_eth_dopoll(struct lpc54_ethdriver_s *priv)
  * Name: lpc54_eth_ifup
  *
  * Description:
- *   ltdos Callback: Bring up the Ethernet interface when an IP address is
+ *   sinxos Callback: Bring up the Ethernet interface when an IP address is
  *   provided
  *
  * Input Parameters:
- *   dev - Reference to the ltdos driver state structure
+ *   dev - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1978,10 +1978,10 @@ static int lpc54_eth_ifup(struct net_driver_s *dev)
  * Name: lpc54_eth_ifdown
  *
  * Description:
- *   ltdos Callback: Stop the interface.
+ *   sinxos Callback: Stop the interface.
  *
  * Input Parameters:
- *   dev - Reference to the ltdos driver state structure
+ *   dev - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -2058,7 +2058,7 @@ static int lpc54_eth_ifdown(struct net_driver_s *dev)
  *   Perform an out-of-cycle poll on the worker thread.
  *
  * Input Parameters:
- *   arg - Reference to the ltdos driver state structure (cast to void*)
+ *   arg - Reference to the sinxos driver state structure (cast to void*)
  *
  * Returned Value:
  *   None
@@ -2101,7 +2101,7 @@ static void lpc54_eth_txavail_work(void *arg)
  *   latency.
  *
  * Input Parameters:
- *   dev - Reference to the ltdos driver state structure
+ *   dev - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -2136,11 +2136,11 @@ static int lpc54_eth_txavail(struct net_driver_s *dev)
  * Name: lpc54_eth_addmac
  *
  * Description:
- *   ltdos Callback: Add the specified MAC address to the hardware multicast
+ *   sinxos Callback: Add the specified MAC address to the hardware multicast
  *   address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be added
  *
  * Returned Value:
@@ -2164,11 +2164,11 @@ static int lpc54_eth_addmac(struct net_driver_s *dev, const uint8_t *mac)
  * Name: lpc54_eth_rmmac
  *
  * Description:
- *   ltdos Callback: Remove the specified MAC address from the hardware
+ *   sinxos Callback: Remove the specified MAC address from the hardware
  *   multicast address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be removed
  *
  * Returned Value:
@@ -2195,7 +2195,7 @@ static int lpc54_eth_rmmac(struct net_driver_s *dev, const uint8_t *mac)
  *   Handle network IOCTL commands directed to this device.
  *
  * Input Parameters:
- *   dev - Reference to the ltdos driver state structure
+ *   dev - Reference to the sinxos driver state structure
  *   cmd - The IOCTL command
  *   arg - The argument for the IOCTL command
  *

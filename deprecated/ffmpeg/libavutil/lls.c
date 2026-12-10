@@ -25,8 +25,8 @@
  * linear least squares model
  */
 
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
 
 #include "config.h"
 #include "attributes.h"

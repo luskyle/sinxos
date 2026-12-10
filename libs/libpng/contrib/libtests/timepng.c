@@ -15,13 +15,13 @@
  */
 #define _POSIX_C_SOURCE 199309L /* for clock_gettime */
 
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/limits.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/limits.h"
 
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 
 #if defined(HAVE_CONFIG_H) && !defined(PNG_NO_CONFIG_H)
 #  include <config.h>

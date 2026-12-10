@@ -20,7 +20,7 @@
 
 #include "config.h"
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "libavutil/mem.h"
 

@@ -30,7 +30,7 @@
 #ifndef AVUTIL_DICT_H
 #define AVUTIL_DICT_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  * @addtogroup lavu_dict AVDictionary

@@ -16,8 +16,8 @@
  */
 
 
-#include "ltdos/ft2/freetype/ftgasp.h"
-#include "ltdos/ft2/freetype/internal/tttypes.h"
+#include "sinxos/ft2/freetype/ftgasp.h"
+#include "sinxos/ft2/freetype/internal/tttypes.h"
 
 
   FT_EXPORT_DEF( FT_Int )

@@ -26,8 +26,8 @@
 
 #include "../SDL_sysvideo.h"
 
-#include "ltdos/fcntl.h"
-#include "ltdos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/unistd.h"
 #include <xf86drm.h>
 #include <xf86drmMode.h>
 #include <gbm.h>

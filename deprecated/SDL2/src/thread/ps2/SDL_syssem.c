@@ -24,8 +24,8 @@
 
 /* Semaphore functions for the PS2. */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 #include <kernel_util.h>
 
 #include "SDL_error.h"

@@ -35,12 +35,12 @@
 #endif
 
 #ifdef HAVE_STDIO_H
-#include "ltdos/stdio.h"
-#include "ltdos/errno.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/stdio.h"
+#include "sinxos/errno.h"
+#include "sinxos/sys/stat.h"
 #endif
 #ifdef HAVE_LIMITS_H
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 #endif
 
 /* This file provides a general interface for SDL to read and write

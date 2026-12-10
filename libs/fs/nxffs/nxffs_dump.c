@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/crc32.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/mtd/mtd.h"
+#include "sinxos/libs/crc32.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/mtd/mtd.h"
 
 #include "nxffs.h"
 #include "../fs_heap.h"

@@ -26,8 +26,8 @@
  * a filter enforcing given constant framerate
  */
 
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/stdint.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/eval.h"

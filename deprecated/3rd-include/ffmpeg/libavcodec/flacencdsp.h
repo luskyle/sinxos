@@ -19,7 +19,7 @@
 #ifndef AVCODEC_FLACENCDSP_H
 #define AVCODEC_FLACENCDSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct FLACEncDSPContext {
     void (*lpc16_encode)(int32_t *res, const int32_t *smp, int len, int order,

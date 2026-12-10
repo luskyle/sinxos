@@ -19,9 +19,9 @@
 
 #include "hidapi.h"
 #include "mac_support.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/limits.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/limits.h"
 
 #ifdef _WIN32
 	// Thanks Microsoft, but I know how to use strncpy().

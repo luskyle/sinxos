@@ -16,7 +16,7 @@
  */
 
 
-#include "ltdos/ft2/freetype/tttags.h"
+#include "sinxos/ft2/freetype/tttags.h"
 
 #ifdef FT_CONFIG_OPTION_USE_BROTLI
 

@@ -22,9 +22,9 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-barcode.h"
-#include "ltdos/gui/core/font/code128.h"
-#include "ltdos/gui/controls/ltd-image-private.h"
+#include "sinxos/gui/controls/ltd-barcode.h"
+#include "sinxos/gui/core/font/code128.h"
+#include "sinxos/gui/controls/ltd-image-private.h"
 
 #ifdef CONFIG_USE_BARCODE
 

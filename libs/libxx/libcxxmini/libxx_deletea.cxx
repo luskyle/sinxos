@@ -21,9 +21,9 @@
 // Included Files
 //***************************************************************************
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos/libs/lib/lib.h"
 
 //***************************************************************************
 // Operators

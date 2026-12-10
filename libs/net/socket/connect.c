@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/cancelpt.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/net/net.h"
+#include "sinxos/libs/cancelpt.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/net/net.h"
 
 #include "socket/socket.h"
 

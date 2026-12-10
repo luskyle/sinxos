@@ -18,8 +18,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/string.h"
-#include "ltdos/time.h"
+#include "sinxos/string.h"
+#include "sinxos/time.h"
 
 #include "libavutil/avstring.h"
 #include "libavutil/internal.h"

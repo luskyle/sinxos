@@ -27,8 +27,8 @@
 #ifndef AVUTIL_DOVI_META_H
 #define AVUTIL_DOVI_META_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 
 #include "rational.h"
 #include "csp.h"

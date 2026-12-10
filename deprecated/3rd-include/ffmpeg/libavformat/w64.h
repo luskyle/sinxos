@@ -19,7 +19,7 @@
 #ifndef AVFORMAT_W64_H
 #define AVFORMAT_W64_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 extern const uint8_t ff_w64_guid_riff[16];
 extern const uint8_t ff_w64_guid_wave[16];

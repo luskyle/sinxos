@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/serial/uart_16550.h>
+#include "sinxos/arch/arch.h"
+#include <sinxos/serial/uart_16550.h>
 
 #include <arch/io.h>
 

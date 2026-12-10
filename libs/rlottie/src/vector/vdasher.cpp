@@ -22,7 +22,7 @@
 #include "vbezier.h"
 
 #if CONFIG_UCLIBCXX
-#include "ltdos/cxx/uclibcxx/cmath"
+#include "sinxos/cxx/uclibcxx/cmath"
 #endif
 
 #include "vdasher.h"

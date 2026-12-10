@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/time.h"
+#include "sinxos-conf.h"
+#include "sinxos/time.h"
 #include "kernel/clock/clock.h"
 
 /****************************************************************************
@@ -45,7 +45,7 @@
  *   <time.h>.
  *
  *   NOTE:  The current implementation does NOT return the processor time
- *   used by the process.  ltdos currently does not keep any record of
+ *   used by the process.  sinxos currently does not keep any record of
  *   processing time.  Instead the elapsed time since power up is returned.
  *
  * Input Parameters:

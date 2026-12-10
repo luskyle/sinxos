@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/time.h"
-#include "ltdos/debug.h"
+#include "sinxos/time.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/clock.h"
+#include "sinxos/libs/clock.h"
 
 /****************************************************************************
  * Pre-processor Definitions

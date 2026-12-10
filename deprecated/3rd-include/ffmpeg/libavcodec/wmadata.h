@@ -27,7 +27,7 @@
 #ifndef AVCODEC_WMADATA_H
 #define AVCODEC_WMADATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "wma.h"
 

@@ -16,9 +16,9 @@
  */
 
 
-#include "ltdos/ft2/freetype/ftfntfmt.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/services/svfntfmt.h"
+#include "sinxos/ft2/freetype/ftfntfmt.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/services/svfntfmt.h"
 
 
   /* documentation is in ftfntfmt.h */

@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
-#include "ltdos/sys/socket.h"
-#include "ltdos/assert.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/assert.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
 #include "../inode/inode.h"
 #include "../fs_heap.h"

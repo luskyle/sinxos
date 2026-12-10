@@ -23,8 +23,8 @@
 #include "libavutil/lfg.h"
 
 #undef printf
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 int main(void){
     PCA *pca;

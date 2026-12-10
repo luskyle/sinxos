@@ -24,7 +24,7 @@
  * Zip Motion Blocks Video decoder
  */
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "libavutil/common.h"
 #include "libavutil/imgutils.h"

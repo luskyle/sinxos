@@ -25,7 +25,7 @@
  * @author Ronald S. Bultje <rsbultje@gmail.com>
  */
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/float_dsp.h"

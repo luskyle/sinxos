@@ -111,8 +111,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/dsp.h"
-#include "ltdos/string.h"
+#include "sinxos/dsp.h"
+#include "sinxos/string.h"
 
 /****************************************************************************
  * Public Functions

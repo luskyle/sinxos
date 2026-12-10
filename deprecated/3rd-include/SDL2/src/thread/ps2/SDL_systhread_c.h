@@ -19,6 +19,6 @@
   3. This notice may not be removed or altered from any source distribution.
 */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef int32_t SYS_ThreadHandle;

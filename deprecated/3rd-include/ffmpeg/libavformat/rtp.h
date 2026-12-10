@@ -21,7 +21,7 @@
 #ifndef AVFORMAT_RTP_H
 #define AVFORMAT_RTP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/avutil.h"
 #include "libavcodec/codec_id.h"
 #include "libavcodec/codec_par.h"

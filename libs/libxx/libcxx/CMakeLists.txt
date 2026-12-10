@@ -69,17 +69,17 @@ if(NOT EXISTS ${CMAKE_CURRENT_LIST_DIR}/llvmorg)
     )
   
   add_custom_command(
-    OUTPUT ${CMAKE_SOURCE_DIR}/ltdos/cxx/libcxx
-    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_SOURCE_DIR}/ltdos/cxx/libcxx
+    OUTPUT ${CMAKE_SOURCE_DIR}/sinxos/cxx/libcxx
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_SOURCE_DIR}/sinxos/cxx/libcxx
     DEPENDS ${LIBCXX_INCLUDE_FILES}
     COMMENT "Creating directory for libcxx headers"
   )
   file(COPY ${LIBCXX_INCLUDE_FILES}
-        DESTINATION ${CMAKE_SOURCE_DIR}/ltdos/cxx/libcxx
+        DESTINATION ${CMAKE_SOURCE_DIR}/sinxos/cxx/libcxx
       )
 
   configure_file(${CMAKE_CURRENT_LIST_DIR}/../__config_site
-                  ${CMAKE_SOURCE_DIR}/ltdos/cxx/libcxx/__config_site COPYONLY)
+                  ${CMAKE_SOURCE_DIR}/sinxos/cxx/libcxx/__config_site COPYONLY)
 
   add_compile_definitions(_LIBCPP_BUILDING_LIBRARY)
   if(CONFIG_LIBSUPCXX_TOOLCHAIN)
@@ -129,5 +129,5 @@ if(NOT EXISTS ${CMAKE_CURRENT_LIST_DIR}/llvmorg)
   target_sources(cxx PRIVATE ${SRCS})
   target_compile_options(cxx PRIVATE ${FLAGS})
   target_include_directories(cxx BEFORE PRIVATE ${CMAKE_CURRENT_LIST_DIR}/llvmorg/libcxx/src)
-  target_include_directories(cxx BEFORE PRIVATE ${CMAKE_SOURCE_DIR}/ltdos/cxx/libcxx)
+  target_include_directories(cxx BEFORE PRIVATE ${CMAKE_SOURCE_DIR}/sinxos/cxx/libcxx)
 endif()

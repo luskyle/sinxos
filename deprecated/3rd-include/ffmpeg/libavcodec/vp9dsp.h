@@ -24,8 +24,8 @@
 #ifndef AVCODEC_VP9DSP_H
 #define AVCODEC_VP9DSP_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "libavcodec/vp9.h"
 #include "libavutil/attributes_internal.h"

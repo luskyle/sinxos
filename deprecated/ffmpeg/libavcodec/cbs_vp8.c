@@ -22,7 +22,7 @@
 #include "cbs_internal.h"
 #include "cbs_vp8.h"
 
-#include "ltdos/stdbool.h"
+#include "sinxos/stdbool.h"
 
 #define DEFAULT_PROB 0x80
 

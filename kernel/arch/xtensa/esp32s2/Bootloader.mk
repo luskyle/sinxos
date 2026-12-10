@@ -27,9 +27,9 @@ CHIPDIR            = $(TOPDIR)/arch/xtensa/src/chip
 HALDIR             = $(CHIPDIR)/esp-hal-3rdparty
 
 BOOTLOADER_DIR     = $(CHIPDIR)/bootloader
-BOOTLOADER_SRCDIR  = $(BOOTLOADER_DIR)/esp-ltdos-bootloader
+BOOTLOADER_SRCDIR  = $(BOOTLOADER_DIR)/esp-sinxos-bootloader
 BOOTLOADER_VERSION = main
-BOOTLOADER_URL     = https://github.com/espressif/esp-ltdos-bootloader
+BOOTLOADER_URL     = https://github.com/espressif/esp-sinxos-bootloader
 BOOTLOADER_OUTDIR  = out
 BOOTLOADER_CONFIG  = $(BOOTLOADER_DIR)/bootloader.conf
 
@@ -109,7 +109,7 @@ endif
 
 ifeq ($(CONFIG_ESPRESSIF_SIMPLE_BOOT),y)
 bootloader:
-	$(Q) echo "Using direct bootloader to boot ltdos."
+	$(Q) echo "Using direct bootloader to boot sinxos."
 
 else
 # CONFIG_ESP32S2_APP_FORMAT_MCUBOOT

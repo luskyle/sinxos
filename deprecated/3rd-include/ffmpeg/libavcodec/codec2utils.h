@@ -22,7 +22,7 @@
 #ifndef AVCODEC_CODEC2UTILS_H
 #define AVCODEC_CODEC2UTILS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 //Highest mode we're willing to use.
 //Don't want to let users accidentally produce files that can't be decoded in the future.

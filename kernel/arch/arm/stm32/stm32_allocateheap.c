@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/board.h>
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/userspace.h"
+#include "sinxos/arch/arch.h"
+#include <sinxos/board.h>
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/userspace.h"
 
 #include <arch/board/board.h>
 
@@ -64,7 +64,7 @@
  *
  * In addition to internal SRAM, external RAM may also be available through
  * the FMC/FSMC. To use external RAM, the following things need to be present
- * in the ltdos configuration file:
+ * in the sinxos configuration file:
  *
  * CONFIG_STM32_FSMC=y         : Enables the FSMC
  * CONFIG_STM32_FMC=y          : Enables the FMC

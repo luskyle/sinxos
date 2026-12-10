@@ -20,7 +20,7 @@
  *
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #include <arch/chip/irq.h>
 
 #define SRAM_SIZE_32K_EN				0 /* defaut sram size=64k */

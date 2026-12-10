@@ -27,7 +27,7 @@
 #ifndef AVCODEC_MPEGAUDIODECHEADER_H
 #define AVCODEC_MPEGAUDIODECHEADER_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "codec_id.h"
 
 #define MP3_MASK 0xFFFE0CCF

@@ -22,19 +22,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #ifdef CONFIG_ESP32_SPIRAM
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/param.h"
-#include "ltdos-conf.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/init.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/param.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/init.h"
 
 #include "esp32_spiram.h"
 #include "esp32_spicache.h"

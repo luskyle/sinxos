@@ -43,7 +43,7 @@
 #elif defined(HAVE_GNU_POSIX_REGEX)
   #include <gnuregex.h>
 #elif defined(HAVE_POSIX_REGEX)
-  #include "ltdos/regex.h"
+  #include "sinxos/regex.h"
 #else
 #error No regular expression backend was found!
 #endif

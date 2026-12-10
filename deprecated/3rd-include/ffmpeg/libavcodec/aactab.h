@@ -32,7 +32,7 @@
 
 #include "libavutil/mem_internal.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /* NOTE:
  * Tables in this file are shared by the AAC decoders and encoder

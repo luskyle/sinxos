@@ -22,7 +22,7 @@
 #ifndef AVFORMAT_IAMF_READER_H
 #define AVFORMAT_IAMF_READER_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavcodec/packet.h"
 #include "avformat.h"

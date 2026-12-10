@@ -19,7 +19,7 @@
 #ifndef AVDEVICE_OSS_H
 #define AVDEVICE_OSS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/log.h"
 #include "libavcodec/codec_id.h"
 #include "libavformat/avformat.h"

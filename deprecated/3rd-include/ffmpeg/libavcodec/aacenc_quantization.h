@@ -28,7 +28,7 @@
 #ifndef AVCODEC_AACENC_QUANTIZATION_H
 #define AVCODEC_AACENC_QUANTIZATION_H
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "aacenc.h"
 #include "put_bits.h"

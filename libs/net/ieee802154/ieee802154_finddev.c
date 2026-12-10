@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/radiodev.h"
-#include "ltdos/libs/net/ieee802154.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/radiodev.h"
+#include "sinxos/libs/net/ieee802154.h"
 
 #include "netdev/netdev.h"
 #include "ieee802154/ieee802154.h"

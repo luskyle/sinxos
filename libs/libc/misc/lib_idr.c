@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/lib/lib.h"
-#include "ltdos/libs/idr.h"
-#include "ltdos/sys/tree.h"
+#include "sinxos/libs/lib/lib.h"
+#include "sinxos/libs/idr.h"
+#include "sinxos/sys/tree.h"
 
 /****************************************************************************
  * Private Types

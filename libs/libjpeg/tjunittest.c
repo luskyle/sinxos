@@ -35,22 +35,22 @@
 #define _CRT_SECURE_NO_DEPRECATE
 #endif
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/limits.h"
-#include "ltdos/errno.h"
-#include "ltdos/jpeg/tjutil.h"
-#include "ltdos/jpeg/turbojpeg.h"
-#include "ltdos/jpeg/md5/md5.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/limits.h"
+#include "sinxos/errno.h"
+#include "sinxos/jpeg/tjutil.h"
+#include "sinxos/jpeg/turbojpeg.h"
+#include "sinxos/jpeg/md5/md5.h"
 #include "jconfigint.h"
 #ifdef _WIN32
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 #include <process.h>
 #define random()  rand()
 #define getpid()  _getpid()
 #else
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 
 

@@ -28,7 +28,7 @@
 #ifndef AVCODEC_AC3ENC_H
 #define AVCODEC_AC3ENC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/mem_internal.h"
 #include "libavutil/opt.h"

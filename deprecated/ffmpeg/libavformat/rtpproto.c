@@ -34,12 +34,12 @@
 #include "url.h"
 #include "ip.h"
 
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/arch/stdarg.h"
 #include "network.h"
 #include "os_support.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/fcntl.h"
 #if HAVE_POLL_H
-#include "ltdos/poll.h"
+#include "sinxos/poll.h"
 #endif
 
 typedef struct RTPContext {

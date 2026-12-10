@@ -28,13 +28,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/mm/iob.h"
-#include "ltdos/libs/net/radiodev.h"
-#include "ltdos/libs/net/bluetooth.h"
+#include "sinxos/libs/mm/iob.h"
+#include "sinxos/libs/net/radiodev.h"
+#include "sinxos/libs/net/bluetooth.h"
 
 #include "devif/devif.h"
 #include "bluetooth/bluetooth.h"

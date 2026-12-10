@@ -29,7 +29,7 @@
 #ifndef AVCODEC_FAANDCT_H
 #define AVCODEC_FAANDCT_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 void ff_faandct(int16_t *data);
 void ff_faandct248(int16_t *data);

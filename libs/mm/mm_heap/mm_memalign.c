@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/mm/kasan.h"
-#include "ltdos/sched_note.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/mm/kasan.h"
+#include "sinxos/sched_note.h"
 
 #include "mm_heap.h"
 

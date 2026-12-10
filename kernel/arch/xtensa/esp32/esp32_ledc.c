@@ -22,14 +22,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
 #include "esp32_clockconfig.h"
 #include "esp32_gpio.h"

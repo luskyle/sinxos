@@ -22,7 +22,7 @@
 #ifndef AVCODEC_MPC8DATA_H
 #define AVCODEC_MPC8DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 static const int8_t mpc8_idx50[125] = {
     -2, -1, 0, 1, 2, -2, -1, 0, 1, 2, -2, -1, 0, 1, 2, -2, -1, 0, 1, 2, -2, -1, 0, 1, 2,

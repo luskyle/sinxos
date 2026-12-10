@@ -21,13 +21,13 @@
 #include <windows.h>
 #include <codecvt>
 #else
-#include "ltdos/fcntl.h"
+#include "sinxos/fcntl.h"
 #ifndef BENCHMARK_OS_FUCHSIA
-#include "ltdos/sys/resource.h"
+#include "sinxos/sys/resource.h"
 #endif
-#include "ltdos/sys/time.h"
-#include "ltdos/sys/types.h"  // this header must be included before 'sys/sysctl.h' to avoid compilation error on FreeBSD
-#include "ltdos/unistd.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/sys/types.h"  // this header must be included before 'sys/sysctl.h' to avoid compilation error on FreeBSD
+#include "sinxos/unistd.h"
 #if defined BENCHMARK_OS_FREEBSD || defined BENCHMARK_OS_MACOSX || \
     defined BENCHMARK_OS_NETBSD || defined BENCHMARK_OS_OPENBSD
 #define BENCHMARK_HAS_SYSCTL

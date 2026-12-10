@@ -22,7 +22,7 @@
 
 /* Provides standard flash access functions, to be used by the
  * flash mtd driver.
- * The interface is defined in the include/ltdos/progmem.h
+ * The interface is defined in the include/sinxos/progmem.h
  *
  * Requirements during write/erase operations on FLASH:
  *  - HSI must be ON.
@@ -33,15 +33,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/mutex.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
 #include "stm32_flash.h"
 #include "stm32_rcc.h"

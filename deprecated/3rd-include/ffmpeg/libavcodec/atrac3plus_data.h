@@ -23,8 +23,8 @@
 #ifndef AVCODEC_ATRAC3PLUS_DATA_H
 #define AVCODEC_ATRAC3PLUS_DATA_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 /** VLC tables for wordlen */
 static const uint8_t atrac3p_wl_cbs[][12] = {

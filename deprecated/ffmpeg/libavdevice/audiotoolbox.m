@@ -26,7 +26,7 @@
  */
 
 #import <AudioToolbox/AudioToolbox.h>
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 
 #include "libavutil/mem.h"
 #include "libavutil/opt.h"

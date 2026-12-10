@@ -22,8 +22,8 @@
 #ifndef COMPAT_MSVCRT_SNPRINTF_H
 #define COMPAT_MSVCRT_SNPRINTF_H
 
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/stdio.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/stdio.h"
 
 int avpriv_snprintf(char *s, size_t n, const char *fmt, ...);
 int avpriv_vsnprintf(char *s, size_t n, const char *fmt, va_list ap);

@@ -22,10 +22,10 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/font/tiny_ttf/ltd-tiny-ttf.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/gui/core/font/tiny_ttf/ltd-tiny-ttf.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fcntl.h"
 
 #ifdef CONFIG_USE_TINY_TTF
 

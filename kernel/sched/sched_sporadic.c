@@ -24,26 +24,26 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/wdog.h"
-#include "ltdos/libs/clock.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/libs/clock.h"
 
 #if CONFIG_ARCH_X86_64
-#include "ltdos/arch/x86_64/include/irq.h"
+#include "sinxos/arch/x86_64/include/irq.h"
 #elif CONFIG_ARCH_X86
-#include "ltdos/arch/x86/include/irq.h"
+#include "sinxos/arch/x86/include/irq.h"
 #elif CONFIG_ARCH_ARM64
-#include "ltdos/arch/arm64/include/irq.h"
+#include "sinxos/arch/arm64/include/irq.h"
 #elif CONFIG_ARCH_ARM
-#include "ltdos/arch/arm/include/irq.h"
+#include "sinxos/arch/arm/include/irq.h"
 #endif
 
 #include "kernel/clock/clock.h"

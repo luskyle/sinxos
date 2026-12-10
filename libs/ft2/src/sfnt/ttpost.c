@@ -25,9 +25,9 @@
    */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/tttags.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/tttags.h"
 
 
 #ifdef TT_CONFIG_OPTION_POSTSCRIPT_NAMES
@@ -53,7 +53,7 @@
 #ifdef FT_CONFIG_OPTION_POSTSCRIPT_NAMES
 
 
-#include "ltdos/ft2/freetype/internal/services/svpscmap.h"
+#include "sinxos/ft2/freetype/internal/services/svpscmap.h"
 
 #define MAC_NAME( x )  (FT_String*)psnames->macintosh_name( (FT_UInt)(x) )
 

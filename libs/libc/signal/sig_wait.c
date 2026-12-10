@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/signal.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/signal.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
 /****************************************************************************
  * Public Functions

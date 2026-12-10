@@ -22,8 +22,8 @@
 #ifndef AVCODEC_LOONGARCH_H264QPEL_LOONGARCH_H
 #define AVCODEC_LOONGARCH_H264QPEL_LOONGARCH_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 #include "libavcodec/h264.h"
 #include "config.h"
 

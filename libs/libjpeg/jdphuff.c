@@ -23,10 +23,10 @@
  */
 
 #define JPEG_INTERNALS
-#include "ltdos/jpeg/jinclude.h"
-#include "ltdos/jpeg/jpeglib.h"
-#include "ltdos/jpeg/jdhuff.h"             /* Declarations shared with jd*huff.c */
-#include "ltdos/limits.h"
+#include "sinxos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/jdhuff.h"             /* Declarations shared with jd*huff.c */
+#include "sinxos/limits.h"
 
 
 #ifdef D_PROGRESSIVE_SUPPORTED

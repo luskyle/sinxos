@@ -21,8 +21,8 @@
 
 #ifdef _WIN32
 
-#include "ltdos/errno.h"
-#include "ltdos/stddef.h"
+#include "sinxos/errno.h"
+#include "sinxos/stddef.h"
 #include <windows.h>
 #include "mem.h"
 

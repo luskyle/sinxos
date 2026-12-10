@@ -127,12 +127,12 @@ config SPIFFS_COPYBUF_STACK
 	---help---
 		复制数据时在栈上分配的缓冲区大小。 较低的值将导致更多读写操作。 超过逻辑页面大小则无实际意义。
 
-config SPIFFS_COMPAT_OLD_LTDOS
-	bool "与旧版 ltdos SPIFFS 的兼容性"
+config SPIFFS_COMPAT_OLD_SINXOS
+	bool "与旧版 sinxos SPIFFS 的兼容性"
 	default n
 	---help---
-		启用与旧版 ltdos 的兼容性。（早于 ltdos 11.0.0，即引入此选项之前的版本。）
-		注意：为了更好的兼容性，您可能需要禁用 CONFIG_SPIFFS_LEADING_SLASH，因为那些版本的 ltdos 没有此选项。
+		启用与旧版 sinxos 的兼容性。（早于 sinxos 11.0.0，即引入此选项之前的版本。）
+		注意：为了更好的兼容性，您可能需要禁用 CONFIG_SPIFFS_LEADING_SLASH，因为那些版本的 sinxos 没有此选项。
 		注意：此配置影响闪存上的结构。
 
 config SPIFFS_LEADING_SLASH

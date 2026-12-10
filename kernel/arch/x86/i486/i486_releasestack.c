@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/debug.h"
+#include "sinxos/sched.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "x86_internal.h"
 
@@ -56,7 +56,7 @@
  * Input Parameters:
  *   - dtcb:  The TCB containing information about the stack to be released
  *   - ttype:  The thread type.  This may be one of following (defined in
- *     include/ltdos/sched.h):
+ *     include/sinxos/sched.h):
  *
  *       TCB_FLAG_TTYPE_TASK     Normal user task
  *       TCB_FLAG_TTYPE_PTHREAD  User pthread

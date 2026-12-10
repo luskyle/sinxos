@@ -23,8 +23,8 @@
 #ifndef AVCODEC_HEVC_PRED_H
 #define AVCODEC_HEVC_PRED_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 struct HEVCLocalContext;
 struct HEVCPPS;

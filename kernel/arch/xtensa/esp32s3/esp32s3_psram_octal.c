@@ -22,10 +22,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
 #include "xtensa.h"
 

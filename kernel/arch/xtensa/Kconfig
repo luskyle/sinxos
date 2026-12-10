@@ -193,7 +193,7 @@ config XTENSA_CP_LAZY
 	default n
 	depends on EXPERIMENTAL
 	---help---
-		ltdos 逻辑在每次上下文切换时保存和恢复协处理器启用 (CPENABLE) 寄存器。
+		sinxos 逻辑在每次上下文切换时保存和恢复协处理器启用 (CPENABLE) 寄存器。
 		这有一些缺点：(1) 即使协处理器从未使用过，协处理器上下文也会被保存和恢复，
 		(2) 任务必须显式启用和禁用协处理器。
 

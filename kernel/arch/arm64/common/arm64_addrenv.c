@@ -56,17 +56,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/addrenv.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/compiler.h"
-#include "ltdos/arch/irq.h"
-#include <ltdos/pgalloc.h>
+#include "sinxos/libs/addrenv.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/compiler.h"
+#include "sinxos/arch/irq.h"
+#include <sinxos/pgalloc.h>
 
 #include "addrenv.h"
 #include "barriers.h"

@@ -11,7 +11,7 @@
 /* Allocate/Free a Memory Block                                           */
 /*------------------------------------------------------------------------*/
 
-#include "ltdos/stdlib.h"		/* with POSIX API */
+#include "sinxos/stdlib.h"		/* with POSIX API */
 
 
 void* ff_memalloc (	/* Returns pointer to the allocated memory block (null if not enough core) */

@@ -29,7 +29,7 @@
 #include "os_support.h"
 #include "url.h"
 #if HAVE_POLL_H
-#include "ltdos/poll.h"
+#include "sinxos/poll.h"
 #endif
 
 typedef struct TCPContext {

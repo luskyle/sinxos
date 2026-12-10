@@ -36,9 +36,9 @@
 #ifndef _REGEX_TRE_H
 #define _REGEX_TRE_H
 
-#include "ltdos/regex.h"
-#include "ltdos/wchar.h"
-#include "ltdos/wctype.h"
+#include "sinxos/regex.h"
+#include "sinxos/wchar.h"
+#include "sinxos/wctype.h"
 
 #undef  TRE_MBSTATE
 

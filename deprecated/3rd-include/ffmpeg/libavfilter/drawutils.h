@@ -24,7 +24,7 @@
  * misc drawing utilities
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "avfilter.h"
 #include "libavutil/pixfmt.h"
 

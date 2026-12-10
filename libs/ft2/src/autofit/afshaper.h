@@ -20,7 +20,7 @@
 #define AFSHAPER_H_
 
 
-#include "ltdos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/freetype.h"
 
 
 #ifdef FT_CONFIG_OPTION_USE_HARFBUZZ

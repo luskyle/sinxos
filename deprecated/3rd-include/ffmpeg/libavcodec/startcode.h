@@ -25,7 +25,7 @@
 #ifndef AVCODEC_STARTCODE_H
 #define AVCODEC_STARTCODE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 const uint8_t *avpriv_find_start_code(const uint8_t *p,
                                       const uint8_t *end,

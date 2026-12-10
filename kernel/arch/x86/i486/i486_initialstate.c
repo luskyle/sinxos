@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 
 #include "x86_internal.h"
 
@@ -104,7 +104,7 @@ void up_initial_state(struct tcb_s *tcb)
   xcp->regs[REG_CS]     = up_getcs();
   xcp->regs[REG_SS]     = up_getss();
 
-  /* Set supervisor- or user-mode, depending on how ltdos is configured and
+  /* Set supervisor- or user-mode, depending on how sinxos is configured and
    * what kind of thread is being started.  Disable FIQs in any event
    *
    * If the kernel build is not selected, then all threads run in

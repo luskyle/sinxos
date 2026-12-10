@@ -31,7 +31,7 @@
  * data. 24-bit data is RGB24 and 32-bit data is RGB32.
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "avcodec.h"
 #include "decode.h"

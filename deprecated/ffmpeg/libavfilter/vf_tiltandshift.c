@@ -23,7 +23,7 @@
  * Simple time and space inverter.
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/imgutils.h"
 #include "libavutil/mem.h"

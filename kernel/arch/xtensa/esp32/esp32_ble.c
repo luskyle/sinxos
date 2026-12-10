@@ -22,23 +22,23 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/sys/socket.h"
+#include "sinxos/sys/socket.h"
 
-#include "ltdos/stdbool.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/unistd.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/unistd.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/ltdos.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/net/bluetooth.h"
-#include "ltdos/libs/wireless/bluetooth/bt_driver.h"
-#include "ltdos/libs/wireless/bluetooth/bt_uart.h"
+#include "sinxos/libs/sinxos.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/net/bluetooth.h"
+#include "sinxos/libs/wireless/bluetooth/bt_driver.h"
+#include "sinxos/libs/wireless/bluetooth/bt_uart.h"
 
 #include "esp32_ble_adapter.h"
 
@@ -56,7 +56,7 @@
 
 struct esp32_ble_priv_s
 {
-  struct bt_driver_s drv;         /* ltdos BT/BLE driver data */
+  struct bt_driver_s drv;         /* sinxos BT/BLE driver data */
 };
 
 /****************************************************************************

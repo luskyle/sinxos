@@ -14,8 +14,8 @@
    version of SDL
 */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 #include "SDL.h"
 #include "SDL_revision.h"

@@ -24,23 +24,23 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/arch/limits.h"
+#include "sinxos/debug.h"
+#include "sinxos/arch/limits.h"
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/board.h>
-#include "ltdos/libs/drivers/drivers.h"
-#include <ltdos/fs/loop.h>
-#include "ltdos/libs/net/loopback.h"
-#include <ltdos/net/tun.h>
-#include <ltdos/net/telnet.h>
-#include "ltdos/libs/note/note_driver.h"
-#include <ltdos/syslog/syslog_console.h>
-#include "ltdos/libs/serial/pty.h"
-#include <ltdos/crypto/crypto.h>
-#include "ltdos/libs/power/pm.h"
+#include "sinxos/arch/arch.h"
+#include <sinxos/board.h>
+#include "sinxos/libs/drivers/drivers.h"
+#include <sinxos/fs/loop.h>
+#include "sinxos/libs/net/loopback.h"
+#include <sinxos/net/tun.h>
+#include <sinxos/net/telnet.h>
+#include "sinxos/libs/note/note_driver.h"
+#include <sinxos/syslog/syslog_console.h>
+#include "sinxos/libs/serial/pty.h"
+#include <sinxos/crypto/crypto.h>
+#include "sinxos/libs/power/pm.h"
 #include <arch/chip/chip.h>
 
 #include "addrenv.h"

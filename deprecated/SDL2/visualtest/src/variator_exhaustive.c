@@ -6,7 +6,7 @@
  * variations of input parameters that are valid.
  */
 
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 #include <SDL_test.h>
 #include "SDL_visualtest_sut_configparser.h"
 #include "SDL_visualtest_exhaustive_variator.h"

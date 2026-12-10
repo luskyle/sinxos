@@ -21,9 +21,9 @@
 #define TTPOST_H_
 
 
-#include "ltdos/ft2/ft2build.h"
+#include "sinxos/ft2/ft2build.h"
 #include FT_CONFIG_CONFIG_H
-#include "ltdos/ft2/freetype/internal/tttypes.h"
+#include "sinxos/ft2/freetype/internal/tttypes.h"
 
 
 FT_BEGIN_HEADER

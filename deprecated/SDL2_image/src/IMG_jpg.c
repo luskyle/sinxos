@@ -23,8 +23,8 @@
 
 #include "SDL_image.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/arch/setjmp.h"
+#include "sinxos/stdio.h"
+#include "sinxos/arch/setjmp.h"
 
 
 /* We'll have JPG save support by default */
@@ -50,7 +50,7 @@
 
 #define USE_JPEGLIB
 
-#include "ltdos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/jpeglib.h"
 
 #ifdef JPEG_TRUE  /* MinGW version of jpeg-8.x renamed TRUE to JPEG_TRUE etc. */
     typedef JPEG_boolean boolean;

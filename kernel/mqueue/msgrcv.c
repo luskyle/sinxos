@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/cancelpt.h"
+#include "sinxos/libs/cancelpt.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/mqueue/msg.h"

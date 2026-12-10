@@ -24,12 +24,12 @@
 #ifdef SDL_VIDEO_DRIVER_WAYLAND
 
 #include "SDL.h"
-#include "ltdos/stdlib.h" /* fgets */
-#include "ltdos/stdio.h" /* FILE, STDOUT_FILENO, fdopen, fclose */
-#include "ltdos/unistd.h" /* pid_t, pipe, fork, close, dup2, execvp, _exit */
-#include "ltdos/sys/wait.h" /* waitpid, WIFEXITED, WEXITSTATUS */
-#include "ltdos/string.h"   /* strerr */
-#include "ltdos/errno.h"
+#include "sinxos/stdlib.h" /* fgets */
+#include "sinxos/stdio.h" /* FILE, STDOUT_FILENO, fdopen, fclose */
+#include "sinxos/unistd.h" /* pid_t, pipe, fork, close, dup2, execvp, _exit */
+#include "sinxos/sys/wait.h" /* waitpid, WIFEXITED, WEXITSTATUS */
+#include "sinxos/string.h"   /* strerr */
+#include "sinxos/errno.h"
 
 #include "SDL_waylandmessagebox.h"
 

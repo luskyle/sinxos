@@ -19,12 +19,12 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/math/math.h"
-#include "ltdos/stdint.h"
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdint.h"
+#include "sinxos/libs/lib/float.h"
 #include <xavs.h>
 #include "avcodec.h"
 #include "codec_internal.h"

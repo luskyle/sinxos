@@ -24,20 +24,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/fcntl.h"
 #include "kernel/sched/sched.h"
-#include "ltdos/sched-private.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/sched-private.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/arch/stdarg.h"
 
-#include "ltdos/libs/cancelpt.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos/libs/cancelpt.h"
+#include "sinxos/fs/fs.h"
 
 #include "../inode/inode.h"
 #include "../driver/driver.h"
@@ -53,7 +53,7 @@
  * Description:
  *   Check if the access described by 'oflags' is supported on 'inode'
  *
- *   inode_checkflags() is an internal ltdos interface and should not be
+ *   inode_checkflags() is an internal sinxos interface and should not be
  *   called from applications.
  *
  * Input Parameters:
@@ -292,7 +292,7 @@ errout_with_search:
  *   nx_vopen() is similar to the standard 'open' interface except that it
  *   is not a cancellation point and it does not modify the errno variable.
  *
- *   nx_open() is an internal ltdos interface and should not be called from
+ *   nx_open() is an internal sinxos interface and should not be called from
  *   applications.
  *
  * Input Parameters:
@@ -385,7 +385,7 @@ int file_open(FAR struct file *filep, FAR const char *path, int oflags, ...)
  *   that it is not a cancellation point and it does not modify the errno
  *   variable.
  *
- *   nx_open_from_tcb() is an internal ltdos interface and should not be
+ *   nx_open_from_tcb() is an internal sinxos interface and should not be
  *   called from applications.
  *
  * Input Parameters:
@@ -422,7 +422,7 @@ int nx_open_from_tcb(FAR struct tcb_s *tcb,
  *   nx_open() is similar to the standard 'open' interface except that it is
  *   not a cancellation point and it does not modify the errno variable.
  *
- *   nx_open() is an internal ltdos interface and should not be called from
+ *   nx_open() is an internal sinxos interface and should not be called from
  *   applications.
  *
  * Input Parameters:

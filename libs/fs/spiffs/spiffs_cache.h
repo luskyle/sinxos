@@ -32,10 +32,10 @@ extern "C"
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/stdint.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdint.h"
 
 /****************************************************************************
  * Pre-processor Definitions

@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/list.h"
+#include "sinxos/libs/list.h"
 
 #include "kernel/wdog/wdog.h"
 

@@ -21,12 +21,12 @@
 /****************************************************************************
  * Included Files
  ****************************************************************************/
-#include "ltdos-conf.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 #include "xtensa.h"
 #include "hardware/esp32_tim.h"
 #include "hardware/esp32_rtccntl.h"

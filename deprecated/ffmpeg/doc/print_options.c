@@ -22,10 +22,10 @@
  * generate texinfo manpages for avoptions
  */
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/libs/lib/float.h"
 
 // print_options is build for the host, os_support.h isn't needed and is setup
 // for the target. without this build breaks on mingw

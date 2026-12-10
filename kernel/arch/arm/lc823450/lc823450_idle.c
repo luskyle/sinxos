@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/clock.h"
-#include <ltdos/board.h>
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/clock.h"
+#include <sinxos/board.h>
 #include <arch/board/board.h>
 
 #include "nvic.h"

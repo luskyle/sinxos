@@ -21,8 +21,8 @@
 #include "../../SDL_internal.h"
 
 #if defined(SDL_VIDEO_DRIVER_VITA) && defined(SDL_VIDEO_VITA_PIB)
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #include "SDL_error.h"
 #include "SDL_log.h"

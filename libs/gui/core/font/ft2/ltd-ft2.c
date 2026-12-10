@@ -22,13 +22,13 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/font/ft2/ltd-ft2.h"
+#include "sinxos/gui/core/font/ft2/ltd-ft2.h"
 
 #ifdef CONFIG_USE_FREETYPE
 
-#include "ltdos/gui/core/font/ft2/ltd-ft2-private.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/assert.h"
+#include "sinxos/gui/core/font/ft2/ltd-ft2-private.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/assert.h"
 
 
 #define ft_ctx LTD_GLOBAL_DEFAULT()->ft_context

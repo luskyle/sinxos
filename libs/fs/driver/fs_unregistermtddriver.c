@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/mtd/mtd.h"
+#include "sinxos-conf.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/mtd/mtd.h"
 #include "../inode/inode.h"
 #include "../notify/notify.h"
 

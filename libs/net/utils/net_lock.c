@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/sched.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/time.h"
+#include "sinxos/unistd.h"
+#include "sinxos/sched.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/time.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/sched.h"
-#include "ltdos/libs/mm/iob.h"
-#include "ltdos/libs/net/net.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/mm/iob.h"
+#include "sinxos/libs/net/net.h"
 
 #include "utils/utils.h"
 

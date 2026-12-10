@@ -26,7 +26,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "avcodec.h"
 #include "libavutil/internal.h"

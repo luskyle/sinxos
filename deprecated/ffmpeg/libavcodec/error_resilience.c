@@ -25,7 +25,7 @@
  * Error resilience / concealment.
  */
 
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 
 #include "libavutil/mem.h"
 #include "avcodec.h"

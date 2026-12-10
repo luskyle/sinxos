@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
-#include "ltdos/strings.h"
+#include "sinxos/errno.h"
+#include "sinxos/strings.h"
 
-#include "ltdos/libs/bits.h"
+#include "sinxos/libs/bits.h"
 
 /****************************************************************************
  * Public Functions

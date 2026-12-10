@@ -6,7 +6,7 @@
  *
  * This is a port of version 0.3.7 of SPIFFS by Peter Andersion.  That
  * version was originally released under the MIT license but is here re-
- * released under the ltdos BSD license.
+ * released under the sinxos BSD license.
  *
  *   Copyright (c) 2013-2017 Peter Andersson (pelleplutt1976@gmail.com)
  *
@@ -20,7 +20,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -43,15 +43,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/stat.h"
-#include "ltdos/string.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/assert.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/string.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "../fs_heap.h"
 #include "spiffs.h"

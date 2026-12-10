@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
-#include "ltdos/libs/atexit.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/tls.h"
+#include "sinxos/libs/atexit.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/tls.h"
 
 #if CONFIG_LIBC_MAX_EXITFUNS > 0
 

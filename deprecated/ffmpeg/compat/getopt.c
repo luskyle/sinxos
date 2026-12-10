@@ -30,8 +30,8 @@
  * in the public domain.
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 static int opterr = 1;
 static int optind = 1;

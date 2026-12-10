@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/netinet/in.h"
+#include "sinxos/netinet/in.h"
 
-#include "ltdos/libs/net/ip.h"
+#include "sinxos/libs/net/ip.h"
 
 #include "devif/devif.h"
 #include "route/cacheroute.h"

@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/compiler.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 /* Disable sincos optimization for all functions in this file,
  * otherwise gcc would generate infinite calls.

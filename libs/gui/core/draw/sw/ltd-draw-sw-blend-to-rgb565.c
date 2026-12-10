@@ -22,19 +22,19 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/draw/sw/ltd-draw-sw-blend.h"
+#include "sinxos/gui/core/draw/sw/ltd-draw-sw-blend.h"
 
 #ifdef CONFIG_USE_SW
 
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/ltd-display.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
-#include "ltdos/gui/core/misc/ltd-color.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/ltd-display.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/gui/core/misc/ltd-color.h"
 
 
 #ifdef CONFIG_USE_OPENCL
-#include "ltdos/gui/core/libs/opencl/ltd-opencl.h"
+#include "sinxos/gui/core/libs/opencl/ltd-opencl.h"
 #endif
 
 

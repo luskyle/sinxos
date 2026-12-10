@@ -18,10 +18,10 @@
  */
 
 #define JPEG_INTERNALS
-#include "ltdos/jpeg/jinclude.h"
-#include "ltdos/jpeg/jpeglib.h"
-#include "ltdos/jpeg/jpegapicomp.h"
-#include "ltdos/jpeg/jcmaster.h"
+#include "sinxos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/jpegapicomp.h"
+#include "sinxos/jpeg/jcmaster.h"
 
 
 /*

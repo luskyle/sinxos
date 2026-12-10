@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/obstack.h"
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/obstack.h"
+#include "sinxos/arch/stdarg.h"
 
 /****************************************************************************
  * Public Functions

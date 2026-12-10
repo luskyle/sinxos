@@ -19,7 +19,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -42,22 +42,22 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/statfs.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/statfs.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/inttypes.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fs/ioctl.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fs/ioctl.h"
 
 #include "../fs_heap.h"
 #include "spiffs.h"

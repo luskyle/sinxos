@@ -2,8 +2,8 @@
  * Math test suite
  */
 
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/math/math.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/math/math.h"
 
 #include "SDL.h"
 #include "SDL_test.h"

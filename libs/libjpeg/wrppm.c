@@ -19,8 +19,8 @@
  * an ordinary stdio stream.
  */
 
-#include "ltdos/jpeg/cmyk.h"
-#include "ltdos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
+#include "sinxos/jpeg/cmyk.h"
+#include "sinxos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
 
 #if defined(PPM_SUPPORTED) && \
     (BITS_IN_JSAMPLE != 16 || defined(D_LOSSLESS_SUPPORTED))

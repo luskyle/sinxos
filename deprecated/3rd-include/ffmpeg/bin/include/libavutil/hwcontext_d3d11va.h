@@ -37,7 +37,7 @@
  */
 
 #include <d3d11.h>
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  * This struct is allocated as AVHWDeviceContext.hwctx

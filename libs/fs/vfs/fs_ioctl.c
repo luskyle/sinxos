@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/sched.h"
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/assert.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/sched.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/assert.h"
 
 #include "../inode/inode.h"
 #include "lock.h"

@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/string.h"
-#include "ltdos/locale.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/string.h"
+#include "sinxos/locale.h"
 
 #ifdef CONFIG_LIBC_LOCALE
 
@@ -40,7 +40,7 @@
  * Name: setlocale
  *
  * Description:
- *   locales are not supported by ltdos
+ *   locales are not supported by sinxos
  *
  * Input Parameters:
  *   category and locale - Select the appropriate piece of the program's

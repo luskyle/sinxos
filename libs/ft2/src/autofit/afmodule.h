@@ -19,8 +19,8 @@
 #ifndef AFMODULE_H_
 #define AFMODULE_H_
 
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/ftmodapi.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/ftmodapi.h"
 
 
 FT_BEGIN_HEADER

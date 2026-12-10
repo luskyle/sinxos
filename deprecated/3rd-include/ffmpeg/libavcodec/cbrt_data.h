@@ -21,7 +21,7 @@
 #ifndef AVCODEC_CBRT_DATA_H
 #define AVCODEC_CBRT_DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 

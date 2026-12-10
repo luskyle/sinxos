@@ -12,9 +12,9 @@
 
 /* Simple program:  Test relative mouse motion */
 
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/time.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/time.h"
 
 #include "SDL_test_common.h"
 

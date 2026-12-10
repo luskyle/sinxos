@@ -43,7 +43,7 @@
 #include "mpeg.h"
 #include "isom.h"
 #if CONFIG_ICONV
-#include "ltdos/iconv.h"
+#include "sinxos/iconv.h"
 #endif
 
 /* maximum size in which we look for synchronization if

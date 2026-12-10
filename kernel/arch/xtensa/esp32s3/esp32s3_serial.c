@@ -22,24 +22,24 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/types.h"
 #ifdef CONFIG_SERIAL_TERMIOS
-#include "ltdos/termios.h"
+#include "sinxos/termios.h"
 #endif
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/serial/serial.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/serial/serial.h"
 
 #include "xtensa.h"
 #include "esp32s3_config.h"
@@ -1025,7 +1025,7 @@ static int esp32s3_ioctl(struct file *filep, int cmd, unsigned long arg)
 
             /* Effect the changes immediately - note that we do not
              * implement TCSADRAIN or TCSAFLUSH, only TCSANOW option.
-             * See ltdos/libs/libc/termios/lib_tcsetattr.c
+             * See sinxos/libs/libc/termios/lib_tcsetattr.c
              */
 
             esp32s3_lowputc_disable_all_uart_int(priv, &current_int_sts);

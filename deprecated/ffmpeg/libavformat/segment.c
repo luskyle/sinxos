@@ -26,7 +26,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 
 #include "avformat.h"
 #include "internal.h"

@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/sched.h"
-#include "ltdos/pthread.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/sched.h"
+#include "sinxos/pthread.h"
 
-#include "ltdos/sched.h"
+#include "sinxos/sched.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/group/group.h"

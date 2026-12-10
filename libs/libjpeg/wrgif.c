@@ -30,8 +30,8 @@
  *    implied warranty.
  */
 
-#include "ltdos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
-#include "ltdos/jpeg/jsamplecomp.h"
+#include "sinxos/jpeg/cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
+#include "sinxos/jpeg/jsamplecomp.h"
 
 #if defined(GIF_SUPPORTED) && BITS_IN_JSAMPLE != 16
 

@@ -20,9 +20,9 @@
 #include "macos_kperf.h"
 #include "thread.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/dlfcn.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/dlfcn.h"
 
 #define KPERF_LIST                                             \
     F(int, kpc_get_counting, void)                             \

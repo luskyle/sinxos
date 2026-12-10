@@ -120,7 +120,7 @@
  * swr_free().
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/channel_layout.h"
 #include "libavutil/frame.h"
 #include "libavutil/samplefmt.h"

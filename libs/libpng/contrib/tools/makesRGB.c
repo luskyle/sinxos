@@ -14,9 +14,9 @@
  */
 
 #define _C99_SOURCE 1
-#include "ltdos/stdio.h"
-#include "ltdos/math/math.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdlib.h"
 
 /* pngpriv.h includes the definition of 'PNG_sRGB_FROM_LINEAR' which is required
  * to verify the actual code.

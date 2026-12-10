@@ -21,7 +21,7 @@
  ** Hardware accelerated common filters based on Intel Quick Sync Video VPP
  **/
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "config_components.h"
 

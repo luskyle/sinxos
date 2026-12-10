@@ -25,7 +25,7 @@
  * Based on MPlayer libmpcodecs/vf_rotate.c.
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/imgutils.h"

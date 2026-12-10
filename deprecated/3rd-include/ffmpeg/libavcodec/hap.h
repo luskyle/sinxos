@@ -23,8 +23,8 @@
 #ifndef AVCODEC_HAP_H
 #define AVCODEC_HAP_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "bytestream.h"
 #include "texturedsp.h"

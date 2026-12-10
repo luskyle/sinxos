@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/nx/nx.h"
-#include "ltdos/libs/nx/nxbe.h"
+#include "sinxos/libs/nx/nx.h"
+#include "sinxos/libs/nx/nxbe.h"
 
 /****************************************************************************
  * Public Functions

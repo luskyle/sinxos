@@ -29,10 +29,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdio.h"
-#include "ltdos/wchar.h"
+#include "sinxos/stdio.h"
+#include "sinxos/wchar.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 #ifdef CONFIG_FILE_STREAM
 

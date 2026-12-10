@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/symtab.h"
-#include "ltdos/libs/lib/modlib.h"
-#include "ltdos/libs/symtab.h"
+#include "sinxos/libs/symtab.h"
+#include "sinxos/libs/lib/modlib.h"
+#include "sinxos/libs/symtab.h"
 
 /****************************************************************************
  * Pre-processor Definitions

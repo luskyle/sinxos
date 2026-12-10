@@ -22,12 +22,12 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-msgbox.h"
-#include "ltdos/gui/controls/ltd-text.h"
-#include "ltdos/gui/controls/ltd-button.h"
-#include "ltdos/gui/controls/ltd-image.h"
-#include "ltdos/gui/controls/ltd-flex.h"
-#include "ltdos/string.h"
+#include "sinxos/gui/controls/ltd-msgbox.h"
+#include "sinxos/gui/controls/ltd-text.h"
+#include "sinxos/gui/controls/ltd-button.h"
+#include "sinxos/gui/controls/ltd-image.h"
+#include "sinxos/gui/controls/ltd-flex.h"
+#include "sinxos/string.h"
 
 #ifdef CONFIG_USE_MSGBOX
 

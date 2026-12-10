@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/unistd.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/unistd.h"
+#include "sinxos/errno.h"
 
 /****************************************************************************
  * Public Functions
@@ -52,7 +52,7 @@
 
 int setegid(gid_t gid)
 {
-  /* ltdos only supports the group identity 'root' with a gid value of 0. */
+  /* sinxos only supports the group identity 'root' with a gid value of 0. */
 
   if (gid == 0)
     {

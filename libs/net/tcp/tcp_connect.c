@@ -24,24 +24,24 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
 #include "arch/irq.h"
 
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/tls.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/udp.h"
-#include "ltdos/libs/net/tcp.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/tls.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/udp.h"
+#include "sinxos/libs/net/tcp.h"
 
 #include "devif/devif.h"
 #include "netdev/netdev.h"

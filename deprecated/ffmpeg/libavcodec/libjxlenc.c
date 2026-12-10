@@ -24,7 +24,7 @@
  * JPEG XL encoder using libjxl
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/avutil.h"
 #include "libavutil/csp.h"

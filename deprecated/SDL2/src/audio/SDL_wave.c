@@ -21,7 +21,7 @@
 #include "../SDL_internal.h"
 
 #ifdef HAVE_LIMITS_H
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 #endif
 #ifndef INT_MAX
 /* Make a lucky guess. */

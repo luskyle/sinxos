@@ -36,8 +36,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdlib.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/assert.h"
 
 /****************************************************************************
  * Public Functions

@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/radiodev.h"
-#include "ltdos/libs/net/netstats.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/radiodev.h"
+#include "sinxos/libs/net/netstats.h"
 
 #include "netdev/netdev.h"
 #include "devif/devif.h"

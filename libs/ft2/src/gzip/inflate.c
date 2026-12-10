@@ -328,7 +328,7 @@ local void fixedtables(
 }
 
 #ifdef MAKEFIXED
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 /*
    Write out the inffixed.h that is #include'd above.  Defining MAKEFIXED also

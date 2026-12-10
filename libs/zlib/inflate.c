@@ -80,10 +80,10 @@
  * The history for versions after 1.2.0 are in ChangeLog in zlib distribution.
  */
 
-#include "ltdos/zlib/zutil.h"
-#include "ltdos/zlib/inftrees.h"
-#include "ltdos/zlib/inflate.h"
-#include "ltdos/zlib/inffast.h"
+#include "sinxos/zlib/zutil.h"
+#include "sinxos/zlib/inftrees.h"
+#include "sinxos/zlib/inflate.h"
+#include "sinxos/zlib/inffast.h"
 
 #ifdef MAKEFIXED
 #  ifndef BUILDFIXED
@@ -291,7 +291,7 @@ local void fixedtables(struct inflate_state FAR *state) {
 }
 
 #ifdef MAKEFIXED
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 /*
    Write out the inffixed.h that is #include'd above.  Defining MAKEFIXED also

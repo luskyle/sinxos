@@ -26,7 +26,7 @@
 #include "avfilter.h"
 #include "filters.h"
 #include "video.h"
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 typedef struct RealtimeContext {
     const AVClass *class;

@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "hardware/stm32l5_memorymap.h"
 #include "stm32l5_uid.h"

@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/errno.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/trace.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/errno.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/trace.h"
 #include "kernel/timer/timer.h"
 
 #ifndef CONFIG_DISABLE_POSIX_TIMERS

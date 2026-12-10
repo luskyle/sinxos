@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/mqueue.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/mqueue.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/mqueue.h"
-#include "ltdos/libs/nx/nxmu.h"
+#include "sinxos/libs/mqueue.h"
+#include "sinxos/libs/nx/nxmu.h"
 
 /****************************************************************************
  * Public Functions

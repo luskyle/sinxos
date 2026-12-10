@@ -18,9 +18,9 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/math/math.h"
 
 #include "display.h"
 #include "libm.h"

@@ -57,13 +57,13 @@ _m_prefetch(void *__P)
 
 #ifndef SDL_BYTEORDER           /* Not defined in SDL_config.h? */
 #ifdef __linux__
-#include "ltdos/endian.h"
+#include "sinxos/endian.h"
 #define SDL_BYTEORDER  __BYTE_ORDER
 #elif defined(__OpenBSD__)
-#include "ltdos/endian.h"
+#include "sinxos/endian.h"
 #define SDL_BYTEORDER  BYTE_ORDER
 #elif defined(__FreeBSD__) || defined(__NetBSD__)
-#include "ltdos/sys/endian.h"
+#include "sinxos/sys/endian.h"
 #define SDL_BYTEORDER  BYTE_ORDER
 /* predefs from newer gcc and clang versions: */
 #elif defined(__ORDER_LITTLE_ENDIAN__) && defined(__ORDER_BIG_ENDIAN__) && defined(__BYTE_ORDER__)

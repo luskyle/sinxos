@@ -20,8 +20,8 @@
 */
 #include "../../SDL_internal.h"
 
-#include "ltdos/sys/stat.h"
-#include "ltdos/unistd.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/unistd.h"
 
 #if defined(SDL_FILESYSTEM_PS2)
 

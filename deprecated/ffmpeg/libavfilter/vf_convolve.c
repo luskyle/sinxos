@@ -20,7 +20,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "libavutil/mem.h"
 #include "libavutil/opt.h"

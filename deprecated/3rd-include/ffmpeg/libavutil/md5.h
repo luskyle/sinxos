@@ -27,8 +27,8 @@
 #ifndef AVUTIL_MD5_H
 #define AVUTIL_MD5_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "attributes.h"
 

@@ -24,22 +24,22 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/poll.h"
-#include "ltdos/sched.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/poll.h"
+#include "sinxos/sched.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/net/net.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/net/net.h"
 
 #include "can/can.h"
 #include "netdev/netdev.h"

@@ -29,7 +29,7 @@
 
 #include "config.h"
 
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/stat.h"
 
 #ifdef _WIN32
 #if HAVE_DIRECT_H
@@ -42,7 +42,7 @@
 
 #ifdef _WIN32
 #  include <fcntl.h>
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #  ifdef lseek
 #   undef lseek
 #  endif
@@ -119,7 +119,7 @@ static inline int is_dos_path(const char *path)
 #define SHUT_WR SD_SEND
 #define SHUT_RDWR SD_BOTH
 #else
-#include "ltdos/sys/socket.h"
+#include "sinxos/sys/socket.h"
 #if !defined(SHUT_RD) /* OS/2, DJGPP */
 #define SHUT_RD 0
 #define SHUT_WR 1
@@ -171,7 +171,7 @@ int ff_poll(struct pollfd *fds, nfds_t numfds, int timeout);
 #endif /* CONFIG_NETWORK */
 
 #ifdef _WIN32
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include <windows.h>
 #include "libavutil/mem.h"
 #include "libavutil/wchar_filename.h"

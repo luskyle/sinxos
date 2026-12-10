@@ -16,10 +16,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/math/math.h"
-#include "ltdos/stdint.h"
-#include "ltdos/endian.h"
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdint.h"
+#include "sinxos/endian.h"
+#include "sinxos/libs/lib/float.h"
 
 /****************************************************************************
  * Pre-processor definitions

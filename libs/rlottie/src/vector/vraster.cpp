@@ -23,7 +23,7 @@
 #include <climits>
 #include <cstring>
 #include <memory>
-#include "ltdos/lottie/config.h"
+#include "sinxos/lottie/config.h"
 #include "v_ft_raster.h"
 #include "v_ft_stroker.h"
 #include "vdebug.h"

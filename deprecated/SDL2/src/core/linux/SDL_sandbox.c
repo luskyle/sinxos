@@ -23,7 +23,7 @@
 
 #include "SDL_sandbox.h"
 
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 
 SDL_Sandbox SDL_DetectSandbox(void)
 {

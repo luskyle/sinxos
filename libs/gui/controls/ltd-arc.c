@@ -22,11 +22,11 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-arc.h"
-#include "ltdos/gui/core/ltd-group.h"
-#include "ltdos/gui/core/draw/ltd-draw-arc.h"
-#include "ltdos/math/math.h"
-#include "ltdos/gui/input/ltd-indev.h"
+#include "sinxos/gui/controls/ltd-arc.h"
+#include "sinxos/gui/core/ltd-group.h"
+#include "sinxos/gui/core/draw/ltd-draw-arc.h"
+#include "sinxos/math/math.h"
+#include "sinxos/gui/input/ltd-indev.h"
 
 #ifdef CONFIG_USE_ARC
 

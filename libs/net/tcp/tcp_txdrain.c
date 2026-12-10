@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sched.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sched.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/semaphore.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/semaphore.h"
 
 #include "utils/utils.h"
 #include "tcp/tcp.h"

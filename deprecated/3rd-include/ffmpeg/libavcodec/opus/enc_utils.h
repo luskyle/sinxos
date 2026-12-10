@@ -22,8 +22,8 @@
 #ifndef AVCODEC_OPUS_ENC_UTILS_H
 #define AVCODEC_OPUS_ENC_UTILS_H
 
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
 
 #include "opus.h"
 

@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/pwd.h"
+#include "sinxos/pwd.h"
 
 #include "lib_pwd.h"
 

@@ -30,12 +30,12 @@
 #include "../../core/linux/SDL_evdev_capabilities.h"
 #include "../../core/linux/SDL_udev.h"
 
-#include "ltdos/unistd.h"      /* close */
+#include "sinxos/unistd.h"      /* close */
 #include <linux/input.h> /* Force feedback linux stuff. */
-#include "ltdos/fcntl.h"       /* O_RDWR */
-#include "ltdos/limits.h"      /* INT_MAX */
-#include "ltdos/errno.h"       /* errno, strerror */
-#include "ltdos/sys/stat.h"    /* stat */
+#include "sinxos/fcntl.h"       /* O_RDWR */
+#include "sinxos/limits.h"      /* INT_MAX */
+#include "sinxos/errno.h"       /* errno, strerror */
+#include "sinxos/sys/stat.h"    /* stat */
 
 /* Just in case. */
 #ifndef M_PI

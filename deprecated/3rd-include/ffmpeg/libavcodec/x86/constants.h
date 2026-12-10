@@ -21,7 +21,7 @@
 #ifndef AVCODEC_X86_CONSTANTS_H
 #define AVCODEC_X86_CONSTANTS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/x86/asm.h"
 

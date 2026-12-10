@@ -45,12 +45,12 @@
 #include "SDL_kmsdrmmouse.h"
 #include "SDL_kmsdrmdyn.h"
 #include "SDL_kmsdrmvulkan.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/sys/utsname.h"
-#include "ltdos/dirent.h"
-#include "ltdos/poll.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/sys/utsname.h"
+#include "sinxos/dirent.h"
+#include "sinxos/poll.h"
+#include "sinxos/errno.h"
 
 #ifdef __OpenBSD__
 static SDL_bool moderndri = SDL_FALSE;

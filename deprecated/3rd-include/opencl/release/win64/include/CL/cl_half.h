@@ -31,7 +31,7 @@
 
 #include <CL/cl_platform.h>
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #ifdef __cplusplus
 extern "C" {

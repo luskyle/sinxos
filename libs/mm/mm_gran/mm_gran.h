@@ -27,14 +27,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/arch/types.h"
-#include "ltdos/mm/gran.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/arch/types.h"
+#include "sinxos/mm/gran.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/spinlock.h"
 
 /****************************************************************************
  * Pre-processor Definitions

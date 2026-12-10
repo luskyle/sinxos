@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sched.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 #ifndef CONFIG_BUILD_KERNEL
 

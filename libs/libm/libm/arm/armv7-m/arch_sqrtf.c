@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/math/math.h"
+#include "sinxos-conf.h"
+#include "sinxos/math/math.h"
 
 /****************************************************************************
  * Public Functions

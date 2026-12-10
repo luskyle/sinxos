@@ -24,24 +24,24 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/epoll.h"
+#include "sinxos/sys/epoll.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/poll.h"
-#include "ltdos/errno.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/poll.h"
+#include "sinxos/errno.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/list.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/signal.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/list.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/signal.h"
 
 #include "../inode/inode.h"
 #include "../fs_heap.h"

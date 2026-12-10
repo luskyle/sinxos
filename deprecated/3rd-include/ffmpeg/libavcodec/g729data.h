@@ -22,7 +22,7 @@
 #ifndef AVCODEC_G729DATA_H
 #define AVCODEC_G729DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define MA_NP                4  ///< Moving Average (MA) prediction order
 

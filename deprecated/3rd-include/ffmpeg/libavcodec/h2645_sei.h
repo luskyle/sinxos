@@ -19,7 +19,7 @@
 #ifndef AVCODEC_H2645_SEI_H
 #define AVCODEC_H2645_SEI_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/buffer.h"
 #include "libavutil/frame.h"

@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/signal.h"
+#include "sinxos/signal.h"
 
 /****************************************************************************
  * Public Functions

@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/spawn.h"
+#include "sinxos/spawn.h"
 
-#include "ltdos/libs/spawn.h"
+#include "sinxos/libs/spawn.h"
 
 /****************************************************************************
  * Public Functions

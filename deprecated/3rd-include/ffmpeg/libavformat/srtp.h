@@ -22,7 +22,7 @@
 #ifndef AVFORMAT_SRTP_H
 #define AVFORMAT_SRTP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 struct AVAES;
 struct AVHMAC;

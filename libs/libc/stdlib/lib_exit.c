@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/atexit.h"
-#include "ltdos/compiler.h"
+#include "sinxos/libs/atexit.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/unistd.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/libs/tls.h"
-#include "ltdos/libs/pthread.h"
+#include "sinxos/libs/tls.h"
+#include "sinxos/libs/pthread.h"
 
 #if defined(CONFIG_BUILD_FLAT) || !defined(__KERNEL__)
 

@@ -20,7 +20,7 @@
 */
 #include "../../SDL_internal.h"
 
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 
 typedef pthread_t SYS_ThreadHandle;
 

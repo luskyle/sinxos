@@ -48,7 +48,7 @@ struct SDL_GLDriverData
 
 #define OPENGL_REQUIRS_DLOPEN
 #if defined(OPENGL_REQUIRS_DLOPEN) && defined(HAVE_DLOPEN)
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 #define GL_LoadObject(X)    dlopen(X, (RTLD_NOW|RTLD_GLOBAL))
 #define GL_LoadFunction     dlsym
 #define GL_UnloadObject     dlclose

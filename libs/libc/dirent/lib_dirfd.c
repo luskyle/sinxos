@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/dirent.h"
-#include "ltdos/errno.h"
+#include "sinxos/dirent.h"
+#include "sinxos/errno.h"
 
 /****************************************************************************
  * Private Functions

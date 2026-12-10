@@ -19,7 +19,7 @@
 #ifndef AVCODEC_VORBIS_DATA_H
 #define AVCODEC_VORBIS_DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes_internal.h"
 #include "libavutil/channel_layout.h"

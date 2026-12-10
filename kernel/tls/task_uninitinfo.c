@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/list.h"
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/list.h"
+#include "sinxos/libs/lib/lib.h"
 
 #include "kernel/tls/tls.h"
 

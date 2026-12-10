@@ -20,7 +20,7 @@
  * Note: Rounding-to-nearest used unless otherwise stated
  *
  */
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 #include "libavutil/attributes.h"

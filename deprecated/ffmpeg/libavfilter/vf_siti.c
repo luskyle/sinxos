@@ -24,7 +24,7 @@
  * Calculate Spatial Info (SI) and Temporal Info (TI) scores
  */
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/imgutils.h"
 #include "libavutil/internal.h"

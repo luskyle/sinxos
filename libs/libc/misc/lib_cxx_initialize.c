@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/arch.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/sched.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/sched.h"
+#include "sinxos/stdlib.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * External References
@@ -56,7 +56,7 @@ extern void macho_call_saved_init_funcs(void);
  *
  *   This function should then be called in the application-specific
  *   user_start logic in order to perform the C++ initialization.  NOTE
- *   that no component of the core ltdos RTOS logic is involved; this
+ *   that no component of the core sinxos RTOS logic is involved; this
  *   function definition only provides the 'contract' between application
  *   specific C++ code and platform-specific toolchain support.
  *

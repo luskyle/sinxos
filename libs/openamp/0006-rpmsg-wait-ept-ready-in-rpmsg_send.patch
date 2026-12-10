@@ -22,8 +22,8 @@ index bb1c160..cb1a648 100644
  #include <metal/list.h>
 +#include <metal/sleep.h>
  #include <metal/utilities.h>
- #include "ltdos/string.h"
- #include "ltdos/stdbool.h"
+ #include "sinxos/string.h"
+ #include "sinxos/stdbool.h"
 @@ -32,6 +33,12 @@ extern "C" {
  #define RPMSG_RESERVED_ADDRESSES	(1024)
  #define RPMSG_ADDR_ANY			0xFFFFFFFF
@@ -133,8 +133,8 @@ index db3392e..e6a4969 100644
  #include <metal/alloc.h>
 -#include <metal/sleep.h>
  #include <metal/utilities.h>
- #include "ltdos/openamp/rpmsg_virtio.h"
- #include "ltdos/openamp/remoteproc.h"
+ #include "sinxos/openamp/rpmsg_virtio.h"
+ #include "sinxos/openamp/remoteproc.h"
 @@ -19,12 +18,6 @@
  
  #define RPMSG_NUM_VRINGS                        2

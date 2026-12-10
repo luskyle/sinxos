@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/stat.h"
-#include "ltdos/libs/tls.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/libs/tls.h"
 
 /****************************************************************************
  * Private Data

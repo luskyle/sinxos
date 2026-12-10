@@ -48,7 +48,7 @@
 #ifndef AVUTIL_FIXED_DSP_H
 #define AVUTIL_FIXED_DSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "attributes.h"
 #include "libavcodec/mathops.h"
 

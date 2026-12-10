@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/netdb.h"
+#include "sinxos/netdb.h"
 
 /****************************************************************************
  * Public Functions
@@ -47,7 +47,7 @@
  *   returned hostent structure.
  *
  *   gethostname_r() is *not* POSIX but is similar to a Glibc extension and
- *   is used internally by ltdos to implement the POSIX gethostname().
+ *   is used internally by sinxos to implement the POSIX gethostname().
  *
  * Input Parameters:
  *   name - The name of the host to find.

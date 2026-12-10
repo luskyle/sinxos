@@ -21,7 +21,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/crc.h"
 #include "libavutil/mathematics.h"

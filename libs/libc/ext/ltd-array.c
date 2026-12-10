@@ -22,12 +22,12 @@
 *
 ********************************************************************************/
 
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/ltd-array.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/ltd-array.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 
 void ltd_array_init(ltd_array_t * array, uint32_t capacity, uint32_t element_size)

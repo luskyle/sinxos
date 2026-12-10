@@ -22,13 +22,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdlib.h"
-#include "ltdos/debug.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/debug.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/kmalloc.h"
-#include <ltdos/efuse/efuse.h>
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/kmalloc.h"
+#include <sinxos/efuse/efuse.h>
 
 #include "hardware/esp32_soc.h"
 #include "esp32_efuse.h"

@@ -22,18 +22,18 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/core/draw/ltd-draw.h"
 
 #ifdef CONFIG_SW_COMPLEX
-#include "ltdos/math/math.h"
-#include "ltdos/log/ltd-log.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/gui/core/draw/sw/ltd-draw-sw-mask.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/math/math.h"
+#include "sinxos/log/ltd-log.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/core/draw/sw/ltd-draw-sw-mask.h"
+#include "sinxos/stdlib.h"
 
 
 #define CIRCLE_CACHE_LIFE_MAX           1000

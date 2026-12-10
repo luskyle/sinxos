@@ -24,7 +24,7 @@
  * LADSPA wrapper
  */
 
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 #include <ladspa.h>
 #include "libavutil/avassert.h"
 #include "libavutil/avstring.h"

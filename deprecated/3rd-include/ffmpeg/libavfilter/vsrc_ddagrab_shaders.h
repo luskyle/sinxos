@@ -19,7 +19,7 @@
 #ifndef AVFILTER_VSRC_DDAGRAB_SHADERS_H
 #define AVFILTER_VSRC_DDAGRAB_SHADERS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #if 0
 

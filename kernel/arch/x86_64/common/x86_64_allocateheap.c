@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/libs/board.h>
-#include <ltdos/libs/board.h>
+#include "sinxos/arch/arch.h"
+#include <sinxos/libs/board.h>
+#include <sinxos/libs/board.h>
 
-#include "ltdos/arch/x86_64/x86_64_internal.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
 
 /****************************************************************************
  * Pre-processor Definitions

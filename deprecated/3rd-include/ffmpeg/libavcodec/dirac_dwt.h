@@ -21,7 +21,7 @@
 #ifndef AVCODEC_DIRAC_DWT_H
 #define AVCODEC_DIRAC_DWT_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef int DWTELEM;
 typedef short IDWTELEM;

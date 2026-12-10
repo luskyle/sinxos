@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/mm/iob.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/netstats.h"
+#include "sinxos/libs/mm/iob.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/netstats.h"
 
 #include "ipforward/ipforward.h"
 

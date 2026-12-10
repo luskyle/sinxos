@@ -27,8 +27,8 @@
 #ifndef AVCODEC_AC3_H
 #define AVCODEC_AC3_H
 
-#include "ltdos/math/math.h"
-#include "ltdos/stdint.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdint.h"
 
 #include "ac3tab.h"
 

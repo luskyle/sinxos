@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/shm.h"
-#include "ltdos/sys/ipc.h"
-#include "ltdos/unistd.h"
-#include "ltdos/string.h"
-#include "ltdos/time.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/shm.h"
+#include "sinxos/sys/ipc.h"
+#include "sinxos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/time.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/libs/pgalloc.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/pgalloc.h"
 
 #include "shm.h"
 

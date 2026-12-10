@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdlib.h"
 
-#include "ltdos/libs/net/bluetooth.h"
-#include "ltdos/libs/wireless/bluetooth/bt_hci.h"
-#include "ltdos/libs/wireless/bluetooth/bt_driver.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos/libs/net/bluetooth.h"
+#include "sinxos/libs/wireless/bluetooth/bt_hci.h"
+#include "sinxos/libs/wireless/bluetooth/bt_driver.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/mutex.h"
 #include <arch/armv7-m/nvicpri.h>
 #include <arch/nrf52/nrf52_irq.h>
-#include "ltdos/libs/wqueue.h"
+#include "sinxos/libs/wqueue.h"
 
 #include "arm_internal.h"
 #include "ram_vectors.h"

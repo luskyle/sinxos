@@ -24,23 +24,23 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/timers/rtc.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/timers/rtc.h"
 
 #ifdef CONFIG_RTC_ALARM
-#  include <ltdos/alarm.h>
+#  include <sinxos/alarm.h>
 #endif
 
-#include "ltdos/libs/power/pm.h"
+#include "sinxos/libs/power/pm.h"
 
-#include "ltdos/time.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/string.h"
+#include "sinxos/time.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/string.h"
 
 #include "lc823450_syscontrol.h"
 #include "arm_internal.h"

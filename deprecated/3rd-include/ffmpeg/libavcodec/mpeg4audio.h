@@ -22,7 +22,7 @@
 #ifndef AVCODEC_MPEG4AUDIO_H
 #define AVCODEC_MPEG4AUDIO_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "get_bits.h"
 

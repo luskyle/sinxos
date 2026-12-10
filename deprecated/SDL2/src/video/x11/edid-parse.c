@@ -25,10 +25,10 @@
 #include "SDL_stdinc.h"
 
 #include "edid.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/math/math.h"
-#include "ltdos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdio.h"
 
 #define TRUE 1
 #define FALSE 0

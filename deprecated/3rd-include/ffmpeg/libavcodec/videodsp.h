@@ -26,8 +26,8 @@
 #ifndef AVCODEC_VIDEODSP_H
 #define AVCODEC_VIDEODSP_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #define EMULATED_EDGE(depth) \
 void ff_emulated_edge_mc_ ## depth(uint8_t *dst, const uint8_t *src, \

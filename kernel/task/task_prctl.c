@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/prctl.h"
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/prctl.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 #include "kernel/sched/sched.h"
 #include "kernel/task/task.h"
 

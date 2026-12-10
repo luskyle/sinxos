@@ -22,8 +22,8 @@
 #ifndef AVCODEC_TWINVQ_DATA_H
 #define AVCODEC_TWINVQ_DATA_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 /*
  * The bark_tab_* tables are constructed so that

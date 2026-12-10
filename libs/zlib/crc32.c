@@ -21,13 +21,13 @@
  */
 
 #ifdef MAKECRCH
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #  ifndef DYNAMIC_CRC_TABLE
 #    define DYNAMIC_CRC_TABLE
 #  endif /* !DYNAMIC_CRC_TABLE */
 #endif /* MAKECRCH */
 
-#include "ltdos/zlib/zutil.h"      /* for Z_U4, Z_U8, z_crc_t, and FAR definitions */
+#include "sinxos/zlib/zutil.h"      /* for Z_U4, Z_U8, z_crc_t, and FAR definitions */
 
  /*
   A CRC of a message is computed on N braids of words in the message, where
@@ -142,7 +142,7 @@ local z_word_t byte_swap(z_word_t word) {
  * Tables for byte-wise and braided CRC-32 calculations, and a table of powers
  * of x for combining CRC-32s, all made by make_crc_table().
  */
-#  include "ltdos/zlib/crc32.h"
+#  include "sinxos/zlib/crc32.h"
 #endif
 
 /* CRC polynomial. */

@@ -22,7 +22,7 @@
 #ifndef AVFILTER_TRANSFORM_H
 #define AVFILTER_TRANSFORM_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  * @file

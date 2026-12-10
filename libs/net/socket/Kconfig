@@ -1,6 +1,6 @@
 #
 # For a description of the syntax of this configuration file,
-# see the file kconfig-language.txt in the ltdos tools repository.
+# see the file kconfig-language.txt in the sinxos tools repository.
 #
 
 menu "Socket Support"
@@ -85,7 +85,7 @@ config NET_BINDTODEVICE
 	select NETDEV_IFINDEX
 	---help---
 		Enable support for the NET_BINDTODEVICE socket option.
-		Linux has SO_BINDTODEVICE but in ltdos this option is instead
+		Linux has SO_BINDTODEVICE but in sinxos this option is instead
 		specific to the UDP protocol.
 
 endif # NET_SOCKOPTS

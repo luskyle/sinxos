@@ -21,7 +21,7 @@
 
 
 #include "t42objs.h"
-#include "ltdos/ft2/freetype/internal/psaux.h"
+#include "sinxos/ft2/freetype/internal/psaux.h"
 
 
 FT_BEGIN_HEADER

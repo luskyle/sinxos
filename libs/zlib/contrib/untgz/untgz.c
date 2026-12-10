@@ -22,11 +22,11 @@
  * 3. This notice may not be removed or altered from any source distribution.
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/time.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/time.h"
+#include "sinxos/errno.h"
 
 #include "zlib.h"
 

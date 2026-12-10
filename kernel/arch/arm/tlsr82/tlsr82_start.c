@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/init.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/init.h"
 
-#include "ltdos/syslog.h"
+#include "sinxos/syslog.h"
 
 #include "arm_internal.h"
 

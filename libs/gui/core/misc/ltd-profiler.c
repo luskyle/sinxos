@@ -22,8 +22,8 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/misc/ltd-profiler.h"
-#include "ltdos/gui/ltd-gui-global.h"
+#include "sinxos/gui/core/misc/ltd-profiler.h"
+#include "sinxos/gui/ltd-gui-global.h"
 
 
 #ifdef CONFIG_USE_PROFILER
@@ -119,7 +119,7 @@ void ltd_profiler_builtin_flush(void)
         uint32_t sec = item->tick / tick_per_sec;
         uint32_t usec = (item->tick % tick_per_sec) * (LTD_PROFILER_TICK_PER_SEC_MAX / tick_per_sec);
         snprintf(buf, sizeof(buf),
-                    "   ltdos-1 [0] %" PRIu32 ".%06" PRIu32 ": tracing_mark_write: %c|1|%s\n",
+                    "   sinxos-1 [0] %" PRIu32 ".%06" PRIu32 ": tracing_mark_write: %c|1|%s\n",
                     sec,
                     usec,
                     item->tag,

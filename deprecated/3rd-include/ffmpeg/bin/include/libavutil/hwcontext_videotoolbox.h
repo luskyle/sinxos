@@ -19,7 +19,7 @@
 #ifndef AVUTIL_HWCONTEXT_VIDEOTOOLBOX_H
 #define AVUTIL_HWCONTEXT_VIDEOTOOLBOX_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include <VideoToolbox/VideoToolbox.h>
 

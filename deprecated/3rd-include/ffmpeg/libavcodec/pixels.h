@@ -19,8 +19,8 @@
 #ifndef AVCODEC_PIXELS_H
 #define AVCODEC_PIXELS_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 /* pixel operations */
 #define CALL_2X_PIXELS_MACRO(STATIC, a, b, n)        \

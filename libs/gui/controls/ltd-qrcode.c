@@ -22,9 +22,9 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-qrcode.h"
-#include "ltdos/assert.h"
-#include "ltdos/gui/core/font/qrcodegen.h"
+#include "sinxos/gui/controls/ltd-qrcode.h"
+#include "sinxos/assert.h"
+#include "sinxos/gui/core/font/qrcodegen.h"
 
 #ifdef CONFIG_USE_QRCODE
 

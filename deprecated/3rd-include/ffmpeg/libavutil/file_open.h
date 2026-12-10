@@ -19,7 +19,7 @@
 #ifndef AVUTIL_FILE_OPEN_H
 #define AVUTIL_FILE_OPEN_H
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include "config.h"
 #include "attributes.h"

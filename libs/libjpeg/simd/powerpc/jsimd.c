@@ -27,13 +27,13 @@
 #include "../../jsimddct.h"
 #include "../jsimd.h"
 
-#include "ltdos/ctype.h"
+#include "sinxos/ctype.h"
 
 #if defined(__APPLE__)
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 #include <sys/sysctl.h>
 #elif defined(__OpenBSD__)
-#include "ltdos/sys/param.h"
+#include "sinxos/sys/param.h"
 #include <sys/sysctl.h>
 #include <machine/cpu.h>
 #elif defined(__FreeBSD__)

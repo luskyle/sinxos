@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/assert.h"
-#include "ltdos/execinfo.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdio.h"
-#include "ltdos/syslog.h"
+#include "sinxos/assert.h"
+#include "sinxos/execinfo.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdio.h"
+#include "sinxos/syslog.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/mm/kasan.h"
-#include "ltdos/mm/mempool.h"
-#include "ltdos/sched.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/mm/kasan.h"
+#include "sinxos/mm/mempool.h"
+#include "sinxos/sched.h"
 
 /****************************************************************************
  * Pre-processor Definitions

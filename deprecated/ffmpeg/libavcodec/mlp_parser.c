@@ -24,7 +24,7 @@
  * MLP parser
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/internal.h"
 #include "get_bits.h"

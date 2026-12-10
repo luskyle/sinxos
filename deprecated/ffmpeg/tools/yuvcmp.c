@@ -3,15 +3,15 @@
  * some changes by Alexander Strange
  */
 
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/stdio.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdio.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/fcntl.h"
 
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 
 int

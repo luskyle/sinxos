@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if defined(CONFIG_NET) && defined(CONFIG_NET_PKT)
 
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/mm/iob.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/pkt.h"
+#include "sinxos/libs/mm/iob.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/pkt.h"
 
 #include "devif/devif.h"
 #include "pkt/pkt.h"

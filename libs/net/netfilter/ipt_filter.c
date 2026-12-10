@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/net/netfilter/ip_tables.h"
-#include "ltdos/libs/net/netfilter/x_tables.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/net/netfilter/ip_tables.h"
+#include "sinxos/libs/net/netfilter/x_tables.h"
 
 #include "ipfilter/ipfilter.h"
 #include "netdev/netdev.h"

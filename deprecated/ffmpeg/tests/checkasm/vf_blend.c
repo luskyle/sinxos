@@ -18,7 +18,7 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 #include "checkasm.h"
 #include "libavfilter/vf_blend_init.h"
 #include "libavutil/common.h"

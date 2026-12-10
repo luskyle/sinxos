@@ -21,7 +21,7 @@
 #ifndef AVCODEC_DOLBY_E_H
 #define AVCODEC_DOLBY_E_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "get_bits.h"
 
 #define FRAME_SAMPLES   1792

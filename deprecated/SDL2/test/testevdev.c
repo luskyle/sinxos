@@ -13,14 +13,14 @@
 
 #include "../src/SDL_internal.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 static int run_test(void);
 
 #if defined(HAVE_LIBUDEV_H) || defined(SDL_JOYSTICK_LINUX)
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "SDL_stdinc.h"
 #include "SDL_endian.h"

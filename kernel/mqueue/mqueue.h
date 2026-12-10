@@ -27,17 +27,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/limits.h"
-#include "ltdos/mqueue.h"
-#include "ltdos/sched.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/limits.h"
+#include "sinxos/mqueue.h"
+#include "sinxos/sched.h"
 
-#include "ltdos/libs/mqueue.h"
+#include "sinxos/libs/mqueue.h"
 
 #if defined(CONFIG_MQ_MAXMSGSIZE) && CONFIG_MQ_MAXMSGSIZE > 0
 

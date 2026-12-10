@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdint.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdint.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
 #include "kernel/clock/clock.h"
 
 /****************************************************************************
  * Pre-processor Definitions
  ****************************************************************************/
 
-/* See ltdos/clock.h */
+/* See sinxos/clock.h */
 
 #undef clock_systime_ticks
 

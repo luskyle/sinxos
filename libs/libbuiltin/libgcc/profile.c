@@ -22,20 +22,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/debug.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/unistd.h"
-#include "ltdos/sys/gmon.h"
+#include "sinxos/debug.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/unistd.h"
+#include "sinxos/sys/gmon.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/init.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/init.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/spinlock.h"
 
 /****************************************************************************
  * Pre-processor Definitions

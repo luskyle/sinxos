@@ -52,7 +52,7 @@ class LvFont extends Font {
 
     return `
 #if (CONFIG_USE_LARGE_FONT == 0)
-#  error "Too large font or glyphs in ${this.font_name.toUpperCase()}. Enable CONFIG_USE_LARGE_FONT in leetide-gui-conf.h")
+#  error "Too large font or glyphs in ${this.font_name.toUpperCase()}. Enable CONFIG_USE_LARGE_FONT in sinxos-gui-conf.h")
 #endif
 `.trimLeft();
   }

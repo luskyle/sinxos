@@ -19,7 +19,7 @@
 #ifndef AVCODEC_ME_CMP_H
 #define AVCODEC_ME_CMP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes_internal.h"
 

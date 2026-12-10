@@ -19,7 +19,7 @@
 #ifndef FFTOOLS_SYNC_QUEUE_H
 #define FFTOOLS_SYNC_QUEUE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavcodec/packet.h"
 

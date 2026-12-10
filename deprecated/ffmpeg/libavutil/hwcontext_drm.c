@@ -18,16 +18,16 @@
 
 #include "config.h"
 
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/mman.h"
-#include "ltdos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/mman.h"
+#include "sinxos/unistd.h"
 
 /* This was introduced in version 4.6. And may not exist all without an
  * optional package. So to prevent a hard dependency on needing the Linux
  * kernel headers to compile, make this optional. */
 #if HAVE_LINUX_DMA_BUF_H
 #include <linux/dma-buf.h>
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/sys/ioctl.h"
 #endif
 
 #include <drm.h>

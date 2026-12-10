@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/mm/iob.h"
+#include "sinxos-conf.h"
+#include "sinxos/mm/iob.h"
 
 #include "iob.h"
 

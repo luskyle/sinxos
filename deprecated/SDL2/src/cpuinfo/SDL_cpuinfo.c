@@ -42,24 +42,24 @@
 #include "SDL_assert.h"
 
 #ifdef HAVE_SYSCONF
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 #ifdef HAVE_SYSCTLBYNAME
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 #include <sys/sysctl.h>
 #endif
 #if defined(__MACOSX__) && (defined(__ppc__) || defined(__ppc64__))
 #include <sys/sysctl.h>         /* For AltiVec check */
 #elif defined(__OpenBSD__) && defined(__powerpc__)
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 #include <sys/sysctl.h> /* For AltiVec check */
 #include <machine/cpu.h>
 #elif defined(__FreeBSD__) && defined(__powerpc__)
 #include <machine/cpu.h>
 #include <sys/auxv.h>
 #elif defined(SDL_ALTIVEC_BLITTERS) && defined(HAVE_SETJMP)
-#include "ltdos/signal.h"
-#include "ltdos/arch/setjmp.h"
+#include "sinxos/signal.h"
+#include "sinxos/arch/setjmp.h"
 #endif
 
 #if defined(__QNXNTO__)
@@ -67,11 +67,11 @@
 #endif
 
 #if (defined(__LINUX__) || defined(__ANDROID__)) && defined(__arm__)
-#include "ltdos/unistd.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/elf.h"
+#include "sinxos/unistd.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/elf.h"
 
 /*#include <asm/hwcap.h>*/
 #ifndef AT_HWCAP
@@ -1237,7 +1237,7 @@ void SDL_SIMDFree(void *ptr)
 
 #ifdef TEST_MAIN
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 int main(void)
 {

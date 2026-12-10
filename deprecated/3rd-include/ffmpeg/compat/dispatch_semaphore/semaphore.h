@@ -20,7 +20,7 @@
 #define COMPAT_DISPATCH_SEMAPHORE_SEMAPHORE_H
 
 #include <dispatch/dispatch.h>
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 
 #define sem_t dispatch_semaphore_t
 #define sem_post(psem)              dispatch_semaphore_signal(*psem)

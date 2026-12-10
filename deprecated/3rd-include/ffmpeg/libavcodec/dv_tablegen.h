@@ -23,7 +23,7 @@
 #ifndef AVCODEC_DV_TABLEGEN_H
 #define AVCODEC_DV_TABLEGEN_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/attributes.h"
 
 #include "dvdata.h"

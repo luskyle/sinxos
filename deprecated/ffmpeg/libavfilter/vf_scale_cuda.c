@@ -20,8 +20,8 @@
 * DEALINGS IN THE SOFTWARE.
 */
 
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/stdio.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/stdio.h"
 
 #include "libavutil/common.h"
 #include "libavutil/hwcontext.h"

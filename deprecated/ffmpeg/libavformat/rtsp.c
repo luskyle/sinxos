@@ -39,7 +39,7 @@
 #include "demux.h"
 
 #if HAVE_POLL_H
-#include "ltdos/poll.h"
+#include "sinxos/poll.h"
 #endif
 #include "internal.h"
 #include "network.h"

@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/errno.h"
+#include "sinxos/unistd.h"
+#include "sinxos/errno.h"
 
 /****************************************************************************
  * Public Functions
@@ -52,7 +52,7 @@
 
 int setuid(uid_t uid)
 {
-  /* ltdos only supports the user identity 'root' with a uid value of 0. */
+  /* sinxos only supports the user identity 'root' with a uid value of 0. */
 
   if (uid == 0)
     {

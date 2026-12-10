@@ -18,8 +18,8 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
 
 #include "config_components.h"
 #include "libavcodec/vp8dsp.h"

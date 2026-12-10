@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/locale.h"
-#include "ltdos/string.h"
+#include "sinxos/locale.h"
+#include "sinxos/string.h"
 
 #ifdef CONFIG_LIBC_LOCALE
 
@@ -39,7 +39,7 @@
  * Name: newlocale
  *
  * Description:
- *   locales are not supported by ltdos
+ *   locales are not supported by sinxos
  *
  ****************************************************************************/
 

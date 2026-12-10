@@ -28,7 +28,7 @@
 #include <arch/chip/core-isa.h>
 #include <arch/xtensa/xtensa_abi.h>
 
-#include "ltdos/arch/syscall.h"
+#include "sinxos/arch/syscall.h"
 
 /****************************************************************************
  * Public Functions

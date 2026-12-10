@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 
-#include "ltdos/arch/syscall.h"
+#include "sinxos/arch/syscall.h"
 
 #if !defined(CONFIG_BUILD_FLAT) && defined(__KERNEL__)
 

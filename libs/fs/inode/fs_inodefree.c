@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos-conf.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/fs/fs.h"
 #include "inode.h"
 #include "../fs_heap.h"
 

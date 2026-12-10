@@ -27,12 +27,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/sched.h"
-#include "ltdos/sched-private.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/sched.h"
+#include "sinxos/sched-private.h"
 
 /****************************************************************************
  * Public Function Prototypes

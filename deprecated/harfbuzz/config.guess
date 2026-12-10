@@ -485,7 +485,7 @@ case "$UNAME_MACHINE:$UNAME_SYSTEM:$UNAME_RELEASE:$UNAME_VERSION" in
 	eval "$set_cc_for_build"
 	sed 's/^	//' << EOF > "$dummy.c"
 #ifdef __cplusplus
-#include "ltdos/stdio.h"  /* for printf() prototype */
+#include "sinxos/stdio.h"  /* for printf() prototype */
 	int main (int argc, char *argv[]) {
 #else
 	int main (argc, argv) int argc; char *argv[]; {
@@ -664,8 +664,8 @@ EOF
 		    sed 's/^		//' << EOF > "$dummy.c"
 
 		#define _HPUX_SOURCE
-		#include "ltdos/stdlib.h"
-		#include "ltdos/unistd.h"
+		#include "sinxos/stdlib.h"
+		#include "sinxos/unistd.h"
 
 		int main ()
 		{
@@ -728,7 +728,7 @@ EOF
     3050*:HI-UX:*:*)
 	eval "$set_cc_for_build"
 	sed 's/^	//' << EOF > "$dummy.c"
-	#include "ltdos/unistd.h"
+	#include "sinxos/unistd.h"
 	int
 	main ()
 	{

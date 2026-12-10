@@ -3,7 +3,7 @@ config FS_SMARTFS
 	default n
 	depends on !DISABLE_MOUNTPOINT
 	---help---
-		启用 ltdos SMART 闪存文件系统（SMARTFS）支持.
+		启用 sinxos SMART 闪存文件系统（SMARTFS）支持.
 
 if FS_SMARTFS
 config SMARTFS_ERASEDSTATE

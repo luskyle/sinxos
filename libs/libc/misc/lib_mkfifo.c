@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
 
-#include "ltdos/fs/fs.h"
+#include "sinxos/fs/fs.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 #if defined(CONFIG_PIPES) && CONFIG_DEV_FIFO_SIZE > 0
 
@@ -45,7 +45,7 @@
  *
  * Description:
  *   mkfifo() makes a FIFO device driver file with name 'pathname.'  Unlike
- *   Linux, a ltdos FIFO is not a special file type but simply a device
+ *   Linux, a sinxos FIFO is not a special file type but simply a device
  *   driver instance.  'mode' specifies the FIFO's permissions.
  *
  *   Once the FIFO has been created by mkfifo(), any thread can open it for

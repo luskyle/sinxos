@@ -22,21 +22,21 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/draw/sw/ltd-draw-sw.h"
+#include "sinxos/gui/core/draw/sw/ltd-draw-sw.h"
 
 
 #ifdef CONFIG_USE_SW
 
-#include "ltdos/math/math.h"
-#include "ltdos/log/ltd-log.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/ltd-display.h"
-#include "ltdos/gui/core/ltd-display-private.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
-#include "ltdos/gui/core/misc/ltd-color.h"
-#include "ltdos/gui/ltd-gui-global.h"
+#include "sinxos/math/math.h"
+#include "sinxos/log/ltd-log.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/ltd-display.h"
+#include "sinxos/gui/core/ltd-display-private.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/gui/core/misc/ltd-color.h"
+#include "sinxos/gui/ltd-gui-global.h"
 
 #define MAX_BUF_SIZE (uint32_t) (4 * ltd_display_get_horizontal_resolution(ltd_refresh_get_display()) * ltd_color_format_get_size(ltd_display_get_color_format(ltd_refresh_get_display())))
 

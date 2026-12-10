@@ -151,7 +151,7 @@ if(CONFIG_LIBM_NEWLIB)
   target_compile_options(m PRIVATE ${CFLAGS})
 
   set_property(
-    TARGET ltdos
+    TARGET sinxos
     APPEND
     PROPERTY LTD_INCLUDE_DIRECTORIES ${CMAKE_CURRENT_LIST_DIR}/include)
 

@@ -21,15 +21,15 @@
  * SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-#include "ltdos/errno.h"
-#include "ltdos/limits.h"
-#include "ltdos/math/math.h"
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/errno.h"
+#include "sinxos/limits.h"
+#include "sinxos/math/math.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "avstring.h"
 #include "libm.h"

@@ -21,7 +21,7 @@
  * AAN (Arai, Agui and Nakajima) (I)DCT tables
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 const uint16_t ff_aanscales[64] = {
     /* precomputed values scaled up by 14 bits */

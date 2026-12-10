@@ -27,8 +27,8 @@
 #ifndef AVUTIL_HASH_H
 #define AVUTIL_HASH_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 /**
  * @defgroup lavu_hash Hash Functions

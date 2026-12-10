@@ -20,7 +20,7 @@
 #include "afranges.h"
 #include "afshaper.h"
 #include "afws-decl.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
 
 
   /**************************************************************************

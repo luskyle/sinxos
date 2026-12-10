@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/time.h"
-#include "ltdos/signal.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/time.h"
+#include "sinxos/signal.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/clock.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/cancelpt.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/cancelpt.h"
 
 #include "kernel/clock/clock.h"
 

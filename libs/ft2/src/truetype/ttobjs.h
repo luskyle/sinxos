@@ -20,8 +20,8 @@
 #define TTOBJS_H_
 
 
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/tttypes.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/tttypes.h"
 
 
 FT_BEGIN_HEADER

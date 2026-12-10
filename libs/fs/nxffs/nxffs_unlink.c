@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/mtd/mtd.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/mtd/mtd.h"
 
 #include "nxffs.h"
 
@@ -140,7 +140,7 @@ int nxffs_unlink(FAR struct inode *mountpt, FAR const char *relpath)
 
   DEBUGASSERT(mountpt && mountpt->i_private);
 
-  /* Get the mountpoint private data from the ltdos inode structure */
+  /* Get the mountpoint private data from the sinxos inode structure */
 
   volume = mountpt->i_private;
   ret = nxmutex_lock(&volume->lock);

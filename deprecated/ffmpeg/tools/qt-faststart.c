@@ -24,11 +24,11 @@
  * presently only operates on uncompressed moov atoms.
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/string.h"
-#include "ltdos/limits.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/string.h"
+#include "sinxos/limits.h"
 
 #ifdef __MINGW32__
 #undef fseeko

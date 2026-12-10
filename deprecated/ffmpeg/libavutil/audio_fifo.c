@@ -24,8 +24,8 @@
  * Audio FIFO
  */
 
-#include "ltdos/limits.h"
-#include "ltdos/stddef.h"
+#include "sinxos/limits.h"
+#include "sinxos/stddef.h"
 
 #include "audio_fifo.h"
 #include "error.h"

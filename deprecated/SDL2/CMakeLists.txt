@@ -1065,8 +1065,8 @@ if(SDL_LIBC)
     check_include_files("${STDC_HEADER_NAMES}" STDC_HEADERS)
     check_symbol_exists(M_PI math.h HAVE_M_PI)
     # TODO: refine the mprotect check
-    check_c_source_compiles("#include "ltdos/sys/types.h"
-                             #include "ltdos/sys/mman.h"
+    check_c_source_compiles("#include "sinxos/sys/types.h"
+                             #include "sinxos/sys/mman.h"
                              int main(void) { return 0; }" HAVE_MPROTECT)
     foreach(_FN
             strtod malloc calloc realloc free getenv setenv putenv unsetenv
@@ -1117,8 +1117,8 @@ if(SDL_LIBC)
     if(SDL_SYSTEM_ICONV)
       check_c_source_compiles("
         #define LIBICONV_PLUG 1 /* in case libiconv header is in include path */
-        #include "ltdos/stddef.h"
-        #include "ltdos/iconv.h"
+        #include "sinxos/stddef.h"
+        #include "sinxos/iconv.h"
         int main(int argc, char **argv) {
             return !iconv_open(NULL,NULL);
         }" ICONV_IN_LIBC)
@@ -1126,8 +1126,8 @@ if(SDL_LIBC)
       cmake_push_check_state()
       list(APPEND CMAKE_REQUIRED_LIBRARIES iconv)
       check_c_source_compiles("
-        #include "ltdos/stddef.h"
-        #include "ltdos/iconv.h"
+        #include "sinxos/stddef.h"
+        #include "sinxos/iconv.h"
         int main(int argc, char **argv) {
             return !iconv_open(NULL,NULL);
         }" ICONV_IN_LIBICONV)
@@ -1524,7 +1524,7 @@ elseif(UNIX AND NOT APPLE AND NOT RISCOS AND NOT HAIKU)
       check_c_source_compiles("
           #include <linux/kd.h>
           #include <linux/keyboard.h>
-          #include "ltdos/sys/ioctl.h"
+          #include "sinxos/sys/ioctl.h"
           int main(int argc, char **argv) {
               struct kbentry kbe;
               kbe.kb_table = KG_CTRL;
@@ -1534,7 +1534,7 @@ elseif(UNIX AND NOT APPLE AND NOT RISCOS AND NOT HAIKU)
     elseif(FREEBSD)
       check_c_source_compiles("
           #include <sys/kbio.h>
-          #include "ltdos/sys/ioctl.h"
+          #include "sinxos/sys/ioctl.h"
           int main(int argc, char **argv) {
               accentmap_t accTable;
               ioctl(0, KDENABIO, 1);
@@ -1542,11 +1542,11 @@ elseif(UNIX AND NOT APPLE AND NOT RISCOS AND NOT HAIKU)
           }" HAVE_INPUT_KBIO)
     elseif(OPENBSD OR NETBSD)
       check_c_source_compiles("
-          #include "ltdos/sys/time.h"
+          #include "sinxos/sys/time.h"
           #include <dev/wscons/wsconsio.h>
           #include <dev/wscons/wsksymdef.h>
           #include <dev/wscons/wsksymvar.h>
-          #include "ltdos/sys/ioctl.h"
+          #include "sinxos/sys/ioctl.h"
           int main(int argc, char **argv) {
               struct wskbd_map_data data;
               ioctl(0, WSKBDIO_GETMAP, &data);

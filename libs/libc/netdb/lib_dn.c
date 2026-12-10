@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/string.h"
-#include "ltdos/resolv.h"
+#include "sinxos/string.h"
+#include "sinxos/resolv.h"
 
 /* RFC 1035 message compression */
 

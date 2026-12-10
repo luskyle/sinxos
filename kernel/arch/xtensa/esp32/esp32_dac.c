@@ -23,11 +23,11 @@
  ****************************************************************************/
 
 #include "xtensa.h"
-#include "ltdos-conf.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/spinlock.h"
-#include <ltdos/analog/dac.h>
-#include "ltdos/debug.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/spinlock.h"
+#include <sinxos/analog/dac.h>
+#include "sinxos/debug.h"
 #include "esp32_dac.h"
 #include "esp32_rtc_gpio.h"
 #include "hardware/esp32_rtc_io.h"

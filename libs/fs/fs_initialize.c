@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/reboot_notifier.h"
-#include "ltdos/libs/trace.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/reboot_notifier.h"
+#include "sinxos/libs/trace.h"
 
 #include "notify/notify.h"
 #include "rpmsgfs/rpmsgfs.h"

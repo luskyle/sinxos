@@ -22,11 +22,11 @@
 /* Obtain a copy of the code to be tested (plus other things), disabling
  * stuff that is not required.
  */
-#include "ltdos/math/math.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/ctype.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/ctype.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
 
 #include "../../pngpriv.h"
 

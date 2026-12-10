@@ -26,10 +26,10 @@
  * http://standards.iso.org/ittf/PubliclyAvailableStandards/c065274_ISO_IEC_23009-1_2014.zip
  */
 
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/time.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/time.h"
 
 #include "avformat.h"
 #include "matroska.h"

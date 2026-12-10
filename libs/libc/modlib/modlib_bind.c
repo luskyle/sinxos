@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/cache.h"
-#include "ltdos/libs/elf.h"
-#include "ltdos/libs/lib/modlib.h"
+#include "sinxos/libs/cache.h"
+#include "sinxos/libs/elf.h"
+#include "sinxos/libs/lib/modlib.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 #include "modlib/modlib.h"
 
 /****************************************************************************
@@ -60,7 +60,7 @@
  * Private Types
  ****************************************************************************/
 
-/* REVISIT:  This naming breaks the ltdos coding standard, but is consistent
+/* REVISIT:  This naming breaks the sinxos coding standard, but is consistent
  * with legacy naming of other ELF types.
  */
 

@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/mqueue.h"
+#include "sinxos/errno.h"
+#include "sinxos/mqueue.h"
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/mqueue.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/mqueue.h"
 
 /****************************************************************************
  * Public Functions
@@ -49,7 +49,7 @@
  *
  * Returned Value:
  *   This is an internal OS interface and should not be used by applications.
- *   It follows the ltdos internal error return policy:  Zero (OK) is
+ *   It follows the sinxos internal error return policy:  Zero (OK) is
  *   returned on success.  A negated errno value is returned on failure.
  *
  * Assumptions:

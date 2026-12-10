@@ -19,8 +19,8 @@
 #ifndef AVCODEC_CBS_SEI_H
 #define AVCODEC_CBS_SEI_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "cbs.h"
 #include "sei.h"

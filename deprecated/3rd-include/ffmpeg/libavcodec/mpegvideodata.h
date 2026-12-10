@@ -19,7 +19,7 @@
 #ifndef AVCODEC_MPEGVIDEODATA_H
 #define AVCODEC_MPEGVIDEODATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes_internal.h"
 

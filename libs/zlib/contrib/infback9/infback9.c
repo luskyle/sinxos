@@ -45,7 +45,7 @@ int ZEXPORT inflateBack9Init_(z_stream FAR *strm, unsigned char FAR *window,
    decoding.
  */
 #ifdef MAKEFIXED
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 void makefixed9(void) {
     unsigned sym, bits, low, size;

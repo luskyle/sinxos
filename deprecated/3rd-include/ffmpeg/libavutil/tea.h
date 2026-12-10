@@ -22,7 +22,7 @@
 #ifndef AVUTIL_TEA_H
 #define AVUTIL_TEA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  * @file

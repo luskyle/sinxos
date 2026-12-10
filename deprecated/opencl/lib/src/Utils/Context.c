@@ -3,8 +3,8 @@
 #include <CL/Utils/Error.h>
 
 // STL includes
-#include "ltdos/stdlib.h" // malloc, free
-#include "ltdos/stdio.h" // printf
+#include "sinxos/stdlib.h" // malloc, free
+#include "sinxos/stdio.h" // printf
 
 UTILS_EXPORT
 cl_context cl_util_get_context(const cl_uint plat_id, const cl_uint dev_id,

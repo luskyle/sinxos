@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/shm.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/shm.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/sched.h"
-#include "ltdos/libs/pgalloc.h"
-#include "ltdos/mm/map.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/pgalloc.h"
+#include "sinxos/mm/map.h"
 
 #include "kernel/sched/sched.h"
 #include "shm.h"

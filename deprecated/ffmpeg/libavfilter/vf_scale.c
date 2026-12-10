@@ -23,9 +23,9 @@
  * scale video filter
  */
 
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include "avfilter.h"
 #include "filters.h"

@@ -21,7 +21,7 @@
 #ifndef AVCODEC_G729POSTFILTER_H
 #define AVCODEC_G729POSTFILTER_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "acelp_pitch_delay.h"
 #include "audiodsp.h"
 

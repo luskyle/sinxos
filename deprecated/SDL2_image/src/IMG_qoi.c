@@ -24,7 +24,7 @@
  */
 
 #include "SDL_image.h"
-#include "ltdos/limits.h" /* for INT_MAX */
+#include "sinxos/limits.h" /* for INT_MAX */
 
 #ifdef LOAD_QOI
 

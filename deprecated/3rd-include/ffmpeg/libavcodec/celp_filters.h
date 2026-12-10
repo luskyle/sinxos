@@ -23,7 +23,7 @@
 #ifndef AVCODEC_CELP_FILTERS_H
 #define AVCODEC_CELP_FILTERS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct CELPFContext {
     /**

@@ -31,7 +31,7 @@
  * implementors. The original code is available from http://code.google.com/p/nelly2pcm/
  */
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 #include "libavutil/intmath.h"
 #include "libavutil/common.h"

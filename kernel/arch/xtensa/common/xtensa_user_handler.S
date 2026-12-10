@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  * SPDX-FileCopyrightText: 2016 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: 2006-2015 Cadence Design Systems Inc.
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -54,7 +54,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "arch/irq.h"
 #include <arch/xtensa/core.h>
@@ -323,8 +323,8 @@ _xtensa_syscall_handler:
  *   the exception handler may then enable the co-processor on behalf of
  *   the thread.
  *
- *   ltdos does not currently implement this lazy co-process enable.  Rather,
- *   ltdos follows the model:
+ *   sinxos does not currently implement this lazy co-process enable.  Rather,
+ *   sinxos follows the model:
  *
  *   1. A set of co-processors may be enable when each thread starts as
  *      determined by CONFIG_XTENSA_CP_INITSET.

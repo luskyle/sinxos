@@ -22,14 +22,14 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/draw/ltd-draw-vector.h"
+#include "sinxos/gui/core/draw/ltd-draw-vector.h"
 
 #ifdef CONFIG_USE_VECTOR_GRAPHIC
 
-#include "ltdos/ltd-ll.h"
-#include "ltdos/string.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/math/math.h"
+#include "sinxos/ltd-ll.h"
+#include "sinxos/string.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/math/math.h"
 
 
 #ifndef M_PI

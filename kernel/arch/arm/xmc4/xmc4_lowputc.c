@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/lib/math32.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/lib/math32.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/errno.h"
 
 #include "arch/irq.h"
 #include <arch/board/board.h>
 
 #include "arm_internal.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
 #include "xmc4_config.h"
 #include "hardware/xmc4_usic.h"

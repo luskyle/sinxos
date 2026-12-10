@@ -25,19 +25,19 @@
 
 #include "kernel/core/ltd-dummy-tick.h"
 #include "kernel/core/ltd-timer.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/gui/core/ltd-display.h"
-#include "ltdos/gui/core/ltd-display-private.h"
-#include "ltdos/gui/core/misc/ltd-profiler.h"
-#include "ltdos/gui/core/draw/ltd-draw.h"
-#include "ltdos/gui/core/font/ltd-font-fmt-txt.h"
-#include "ltdos/stddef.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/draw/ltd-draw-mask.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/core/ltd-display.h"
+#include "sinxos/gui/core/ltd-display-private.h"
+#include "sinxos/gui/core/misc/ltd-profiler.h"
+#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/core/font/ltd-font-fmt-txt.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/draw/ltd-draw-mask.h"
 
 
 /*Display being refreshed*/
@@ -475,7 +475,7 @@ static void refr_sync_areas(void)
     wait_for_flushing(disp_refr);
 
     /*The buffers are already swapped.
-     *So the active buffer is the off screen buffer where ltdos will render*/
+     *So the active buffer is the off screen buffer where sinxos will render*/
     ltd_draw_buf_t * off_screen = disp_refr->buf_act;
     ltd_draw_buf_t * on_screen = disp_refr->buf_act == disp_refr->buf_1 ? disp_refr->buf_2 : disp_refr->buf_1;
 

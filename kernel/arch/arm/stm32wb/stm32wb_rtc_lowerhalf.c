@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/timers/rtc.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/timers/rtc.h"
 
 #include "chip.h"
 #include "stm32wb_rtc.h"
@@ -686,7 +686,7 @@ static int stm32wb_cancelperiodic(struct rtc_lowerhalf_s *lower, int id)
  * Description:
  *   Instantiate the RTC lower half driver for the STM32.  General usage:
  *
- *     #include "ltdos/libs/timers/rtc.h"
+ *     #include "sinxos/libs/timers/rtc.h"
  *     #include "stm32wb_rtc.h>
  *
  *     struct rtc_lowerhalf_s *lower;

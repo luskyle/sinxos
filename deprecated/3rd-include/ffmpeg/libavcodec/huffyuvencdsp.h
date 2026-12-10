@@ -19,7 +19,7 @@
 #ifndef AVCODEC_HUFFYUVENCDSP_H
 #define AVCODEC_HUFFYUVENCDSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/pixfmt.h"
 

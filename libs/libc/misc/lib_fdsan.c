@@ -32,13 +32,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/android/fdsan.h"
+#include "sinxos/android/fdsan.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/pthread.h"
-#include "ltdos/stdio.h"
-#include "ltdos/arch/setjmp.h"
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/debug.h"
+#include "sinxos/pthread.h"
+#include "sinxos/stdio.h"
+#include "sinxos/arch/setjmp.h"
+#include "sinxos/sys/ioctl.h"
 
 /****************************************************************************
  * Private Functions

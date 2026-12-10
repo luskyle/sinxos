@@ -19,7 +19,7 @@
 #ifndef AVCODEC_X86_FDCT_H
 #define AVCODEC_X86_FDCT_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 void ff_fdct_sse2(int16_t *block);
 

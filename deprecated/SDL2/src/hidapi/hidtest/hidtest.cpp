@@ -14,17 +14,17 @@
  which use HIDAPI.
 ********************************************************/
 
-#include "ltdos/stdio.h"
-#include "ltdos/wchar.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/wchar.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
 #include "hidapi.h"
 
 // Headers needed for sleeping.
 #ifdef _WIN32
 	#include <windows.h>
 #else
-	#include "ltdos/unistd.h"
+	#include "sinxos/unistd.h"
 #endif
 
 int main(int argc, char* argv[])

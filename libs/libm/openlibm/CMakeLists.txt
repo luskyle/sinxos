@@ -49,7 +49,7 @@ if(CONFIG_LIBM_OPENLIBM)
         && patch -p2 -d ${CMAKE_BINARY_DIR}/libs/libm/openlibm <
         ${CMAKE_CURRENT_LIST_DIR}/0002-add-math.h-and-complex.h-to-openlibm.patch
         && patch -p2 -d ${CMAKE_BINARY_DIR}/libs/libm/openlibm <
-        ${CMAKE_CURRENT_LIST_DIR}/0003-ltdos-openlibm-Fix-openlibm-M_PI-undeclared-error.patch
+        ${CMAKE_CURRENT_LIST_DIR}/0003-sinxos-openlibm-Fix-openlibm-M_PI-undeclared-error.patch
     )
 
     FetchContent_GetProperties(openlibm_fetch)
@@ -248,7 +248,7 @@ if(CONFIG_LIBM_OPENLIBM)
   target_include_directories(m PRIVATE ${INCDIR})
 
   set_property(
-    TARGET ltdos
+    TARGET sinxos
     APPEND
     PROPERTY LTD_INCLUDE_DIRECTORIES ${OPENLIBM_DIR}/include)
 

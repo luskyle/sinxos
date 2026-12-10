@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/lib/xorshift128.h"
-#include "ltdos/libs/power/pm.h"
-#include "ltdos/libs/timers/timer.h"
+#include "sinxos-conf.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/lib/xorshift128.h"
+#include "sinxos/libs/power/pm.h"
+#include "sinxos/libs/timers/timer.h"
 
 #ifdef CONFIG_CPULOAD_PERIOD
 
@@ -230,12 +230,12 @@ static void nxsched_period_pmnotify(FAR struct pm_callback_s *cb, int domain,
  *
  * Description:
  *   Configure to use a period timer as described in
- *   include/ltdos/timers/timer.h to provide external clocking to assess
+ *   include/sinxos/timers/timer.h to provide external clocking to assess
  *   the CPU load.
  *
  * Input Parameters:
  *   lower - An instance of the period timer interface as defined in
- *           include/ltdos/timers/timer.h
+ *           include/sinxos/timers/timer.h
  *
  * Returned Value:
  *   None

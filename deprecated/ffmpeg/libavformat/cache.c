@@ -34,15 +34,15 @@
 #include "libavutil/opt.h"
 #include "libavutil/tree.h"
 #include "avio.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/fcntl.h"
 #if HAVE_IO_H
 #include <io.h>
 #endif
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
-#include "ltdos/sys/stat.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/stdlib.h"
 #include "os_support.h"
 #include "url.h"
 

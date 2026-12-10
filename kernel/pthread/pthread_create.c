@@ -24,23 +24,23 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/pthread.h"
-#include "ltdos/sched.h"
-#include "ltdos/debug.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/pthread.h"
+#include "sinxos/sched.h"
+#include "sinxos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/queue.h"
-#include "ltdos/sched.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/pthread.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/sched.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/pthread.h"
 
 #include "kernel/task/task.h"
 #include "kernel/sched/sched.h"
@@ -53,7 +53,7 @@
  * Public Data
  ****************************************************************************/
 
-/* Default pthread attributes (see include/ltdos/pthread.h).  When configured
+/* Default pthread attributes (see include/sinxos/pthread.h).  When configured
  * to build separate kernel- and user-address spaces, this global is
  * duplicated in each address spaced.  This copy can only be shared within
  * the kernel address space.

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  * SPDX-FileCopyrightText: 2016 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: 2006-2015 Cadence Design Systems Inc.
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -32,7 +32,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "arch/irq.h"
 #include <arch/chip/core-isa.h>
@@ -53,7 +53,7 @@
  *   Xtensa medium/nigh priority interrupt vectors.  Each vector goes at a
  *   predetermined location according to the Xtensa hardware configuration,
  *   which is ensured by its placement in a special section known to the
- *   ltdos linker script.  The vector logic performs the minimum necessary
+ *   sinxos linker script.  The vector logic performs the minimum necessary
  *   operations before jumping to the handler.
  *
  ****************************************************************************/
@@ -163,7 +163,7 @@ _xtensa_level6_vector:
  * The corresponding handler goes in the normal .text section. It sets up
  * the appropriate stack frame, saves a few vector-specific registers and
  * calls _xtensa_panic() to save the rest of the interrupted context
- * and enter the ltdos panic handler
+ * and enter the sinxos panic handler
  *
  ****************************************************************************/
 

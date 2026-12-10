@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdbool.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/net/net.h"
-#include "ltdos/net/radiodev.h"
-#include "ltdos/wireless/ieee802154/ieee802154_mac.h"
+#include "sinxos/net/net.h"
+#include "sinxos/net/radiodev.h"
+#include "sinxos/wireless/ieee802154/ieee802154_mac.h"
 
 #include "sixlowpan/sixlowpan_internal.h"
 

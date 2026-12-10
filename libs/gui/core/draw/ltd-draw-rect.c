@@ -22,11 +22,11 @@
 *
 ********************************************************************************/
 
-#include "ltdos/assert.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/ltd-obj.h"
-#include "ltdos/gui/events/ltd-obj-event.h"
-#include "ltdos/gui/core/draw/ltd-draw-rect.h"
+#include "sinxos/assert.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/events/ltd-obj-event.h"
+#include "sinxos/gui/core/draw/ltd-draw-rect.h"
 
 
 void ltd_draw_rect_dsc_init(ltd_draw_rect_dsc_t * dsc)

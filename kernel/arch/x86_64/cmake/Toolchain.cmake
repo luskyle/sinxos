@@ -110,7 +110,7 @@ add_compile_options(
   -U__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__)
 
 if(CONFIG_DEBUG_LINK_MAP)
-  add_link_options(-Wl,--cref -Wl,-Map=ltdos.map)
+  add_link_options(-Wl,--cref -Wl,-Map=sinxos.map)
 endif()
 
 add_compile_options(

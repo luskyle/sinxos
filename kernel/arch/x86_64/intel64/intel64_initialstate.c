@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 
 #ifdef CONFIG_SCHED_THREAD_LOCAL
-#  include <ltdos/tls.h>
+#  include <sinxos/tls.h>
 #endif
 
-#include "ltdos/arch/x86_64/x86_64_internal.h"
+#include "sinxos/arch/x86_64/x86_64_internal.h"
 #include "kernel/sched/sched.h"
 
 /****************************************************************************

@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/init.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/init.h"
 #include "esp_spiflash.h"
 #include "esp_attr.h"
 #include "memspi_host_driver.h"

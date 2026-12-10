@@ -22,10 +22,10 @@
  */
 
 /* this is not a core library module, so it doesn't define JPEG_INTERNALS */
-#include "ltdos/jpeg/jinclude.h"
-#include "ltdos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jpeglib.h"
 #include "jversion.h"
-#include "ltdos/jpeg/jerror.h"
+#include "sinxos/jpeg/jerror.h"
 
 #ifdef USE_WINDOWS_MESSAGEBOX
 #include <windows.h>
@@ -45,7 +45,7 @@
 #define JMESSAGE(code, string)  string,
 
 static const char * const jpeg_std_message_table[] = {
-#include "ltdos/jpeg/jerror.h"
+#include "sinxos/jpeg/jerror.h"
   NULL
 };
 

@@ -24,20 +24,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/arch/limits.h"
+#include "sinxos/debug.h"
+#include "sinxos/arch/limits.h"
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/board.h>
-#include "ltdos/libs/drivers/drivers.h"
-#include <ltdos/fs/loop.h>
-#include "ltdos/libs/net/loopback.h"
-#include <ltdos/net/tun.h>
-#include <ltdos/net/telnet.h>
-#include <ltdos/panic_notifier.h>
-#include "ltdos/libs/power/pm.h"
+#include "sinxos/arch/arch.h"
+#include <sinxos/board.h>
+#include "sinxos/libs/drivers/drivers.h"
+#include <sinxos/fs/loop.h>
+#include "sinxos/libs/net/loopback.h"
+#include <sinxos/net/tun.h>
+#include <sinxos/net/telnet.h>
+#include <sinxos/panic_notifier.h>
+#include "sinxos/libs/power/pm.h"
 #include <arch/chip/chip.h>
 
 #include "arm64_arch.h"

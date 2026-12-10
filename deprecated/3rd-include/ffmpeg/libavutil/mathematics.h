@@ -27,8 +27,8 @@
 #ifndef AVUTIL_MATHEMATICS_H
 #define AVUTIL_MATHEMATICS_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdint.h"
+#include "sinxos/math/math.h"
 #include "attributes.h"
 #include "rational.h"
 #include "intfloat.h"

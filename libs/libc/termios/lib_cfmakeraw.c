@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/termios.h"
-#include "ltdos/assert.h"
+#include "sinxos/termios.h"
+#include "sinxos/assert.h"
 
 /****************************************************************************
  * Public Functions

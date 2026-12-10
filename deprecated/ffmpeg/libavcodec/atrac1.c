@@ -28,7 +28,7 @@
 
 /* Many thanks to Tim Craig for all the help! */
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 #include "libavutil/float_dsp.h"
 #include "libavutil/mem.h"

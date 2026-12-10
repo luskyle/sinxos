@@ -24,8 +24,8 @@
  * mpeg audio layer decoder tables.
  */
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/libm.h"

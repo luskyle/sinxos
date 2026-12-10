@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/endian.h"
-#include "ltdos/string.h"
-#include "ltdos/uuid.h"
+#include "sinxos/endian.h"
+#include "sinxos/string.h"
+#include "sinxos/uuid.h"
 
 /****************************************************************************
  * Public Functions

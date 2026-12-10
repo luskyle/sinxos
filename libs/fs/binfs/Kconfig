@@ -1,6 +1,6 @@
 #
 # For a description of the syntax of this configuration file,
-# see the file kconfig-language.txt in the ltdos tools repository.
+# see the file kconfig-language.txt in the sinxos tools repository.
 #
 
 config FS_BINFS
@@ -9,7 +9,7 @@ config FS_BINFS
 	depends on BUILTIN
 	---help---
 		The BINFS file system is provides access to builtin applications through
-		the ltdos file system.  The BINFS may, for example, be mount at /bin.
+		the sinxos file system.  The BINFS may, for example, be mount at /bin.
 		Then all of the built-in applications will appear as executable files in
 		/bin.  Then, for example, you list them from NSH like:
 

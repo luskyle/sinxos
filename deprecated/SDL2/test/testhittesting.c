@@ -1,4 +1,4 @@
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include "SDL.h"
 
 /* !!! FIXME: rewrite this to be wired in to test framework. */

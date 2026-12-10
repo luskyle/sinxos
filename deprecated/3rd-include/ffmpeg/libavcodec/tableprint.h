@@ -23,8 +23,8 @@
 #ifndef AVCODEC_TABLEPRINT_H
 #define AVCODEC_TABLEPRINT_H
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdio.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdio.h"
 
 #include "libavutil/common.h"
 
@@ -128,7 +128,7 @@ WRITE_2D_FUNC(float)
 static inline void write_fileheader(void)
 {
     printf("/* This file was automatically generated. */\n");
-    printf("#include "ltdos/stdint.h"\n");
+    printf("#include "sinxos/stdint.h"\n");
 }
 
 #endif /* AVCODEC_TABLEPRINT_H */

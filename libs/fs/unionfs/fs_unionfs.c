@@ -24,28 +24,28 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/param.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/statfs.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/mount.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/statfs.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/mount.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/fixedmath.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/fixedmath.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/lib/lib.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos/libs/lib/lib.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/mutex.h"
 
 #include "../inode/inode.h"
 #include "../fs_heap.h"
@@ -773,7 +773,7 @@ static int unionfs_unbind_child(FAR struct unionfs_mountpt_s *um)
 
   /* Unbind the block driver from the file system (destroying any fs
    * private data).  This logic is essentially the same as the logic in
-   * ltdos/libs/fs/mount/fs_umount2.c.
+   * sinxos/libs/fs/mount/fs_umount2.c.
    */
 
   if (!mpinode->u.i_mops->unbind)

@@ -27,7 +27,7 @@
 #ifndef AVUTIL_DISPLAY_H
 #define AVUTIL_DISPLAY_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  * @defgroup lavu_video_display Display transformation matrix functions

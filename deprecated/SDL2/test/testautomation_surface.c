@@ -11,17 +11,17 @@
 #define _CRT_NONSTDC_NO_DEPRECATE
 #endif
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #ifndef _MSC_VER
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/stat.h"
 
 #include "SDL.h"
 #include "SDL_test.h"
 
 #ifdef __MACOSX__
-#include "ltdos/unistd.h" /* For unlink() */
+#include "sinxos/unistd.h" /* For unlink() */
 #endif
 
 /* ================= Test Case Implementation ================== */

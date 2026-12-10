@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: 2011 Li Zhuoyi. All rights reserved.
  * SPDX-FileCopyrightText: 2008-2009 Gregory Nutt. All rights reserved.
  * SPDX-FileContributor: Li Zhuoyi <lzyy.cn@gmail.com>
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -17,7 +17,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -40,19 +40,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/unistd.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/lcd/lcd.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/lcd/lcd.h"
+#include "sinxos/fs/fs.h"
 
 #include <arch/io.h>
 
@@ -212,7 +212,7 @@ static uint8_t *g_pscreen = (uint8_t *)(0xa0000);
 
 static off_t g_curpos;
 
-/* This is the standard, ltdos LCD driver object */
+/* This is the standard, sinxos LCD driver object */
 
 static struct lcd_dev_s g_lcddev =
 {

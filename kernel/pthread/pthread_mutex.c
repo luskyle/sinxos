@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdbool.h"
-#include "ltdos/sched.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/sched.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/sched.h"
-#include "ltdos/libs/semaphore.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/semaphore.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/pthread/pthread.h"

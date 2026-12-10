@@ -18,7 +18,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 #include "libavutil/error.h"
 #include "libavutil/intreadwrite.h"
 #include "xiph.h"

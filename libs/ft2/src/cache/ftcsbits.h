@@ -20,7 +20,7 @@
 #define FTCSBITS_H_
 
 
-#include "ltdos/ft2/freetype/ftcache.h"
+#include "sinxos/ft2/freetype/ftcache.h"
 #include "ftcglyph.h"
 
 

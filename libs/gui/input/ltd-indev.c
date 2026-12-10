@@ -24,17 +24,17 @@
 
 #include "kernel/core/ltd-dummy-tick.h"
 #include "kernel/core/ltd-timer.h"
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/ltd-display-private.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/gui/core/ltd-obj.h"
-#include "ltdos/gui/core/ltd-group.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
-#include "ltdos/gui/core/misc/ltd-profiler.h"
-#include "ltdos/gui/input/ltd-indev.h"
-#include "ltdos/gui/input/ltd-indev-scroll.h"
-#include "ltdos/gui/ltd-gui.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/ltd-display-private.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/core/ltd-group.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/gui/core/misc/ltd-profiler.h"
+#include "sinxos/gui/input/ltd-indev.h"
+#include "sinxos/gui/input/ltd-indev-scroll.h"
+#include "sinxos/gui/ltd-gui.h"
 
 /*********************
  *      DEFINES

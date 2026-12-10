@@ -25,7 +25,7 @@
  * Google Author(s): Garret Rieger, Rod Sheeter
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include "main-font-text.hh"
 #include "hb-subset.h"

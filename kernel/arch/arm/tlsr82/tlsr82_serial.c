@@ -24,23 +24,23 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
-#include "ltdos-conf.h"
+#include "sinxos/errno.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/compiler.h"
-#include <ltdos/board.h>
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/serial/serial.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/compiler.h"
+#include <sinxos/board.h>
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/serial/serial.h"
 #include <arch/board/board.h>
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/semaphore.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/semaphore.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #include "arm_internal.h"
 

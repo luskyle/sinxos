@@ -10,7 +10,7 @@
 #include <SDL_test.h>
 
 #if defined(__CYGWIN__)
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/stat.h"
 #endif
 
 #if defined(__WIN32__)

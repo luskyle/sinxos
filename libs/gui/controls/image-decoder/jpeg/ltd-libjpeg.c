@@ -22,16 +22,16 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/image-decoder/ltd-jpeg-decoder.h"
-#include "ltdos/stdio.h"
-#include "ltdos/jpeg/jpeglib.h"
-#include "ltdos/arch/setjmp.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/gui/core/misc/ltd-gui-types.h"
-#include "ltdos/gui/core/draw/ltd-image-buf.h"
-#include "ltdos/gui/core/draw/ltd-image-decoder.h"
-#include "ltdos/gui/core/draw/ltd-draw-image.h"
+#include "sinxos/gui/controls/image-decoder/ltd-jpeg-decoder.h"
+#include "sinxos/stdio.h"
+#include "sinxos/jpeg/jpeglib.h"
+#include "sinxos/arch/setjmp.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/gui/core/misc/ltd-gui-types.h"
+#include "sinxos/gui/core/draw/ltd-image-buf.h"
+#include "sinxos/gui/core/draw/ltd-image-decoder.h"
+#include "sinxos/gui/core/draw/ltd-draw-image.h"
 
 
 #ifdef CONFIG_USE_LIBJPEG
@@ -57,7 +57,7 @@ static void jpeg_decoder_cache_free_cb(ltd_image_cache_data_t * cached_data, voi
 
 
 /**
- * Register the JPEG decoder functions in ltdos
+ * Register the JPEG decoder functions in sinxos
  */
 void ltd_libjpeg_init(void)
 {

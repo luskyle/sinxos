@@ -28,7 +28,7 @@ THE SOFTWARE.
 #ifndef PCFDRIVR_H_
 #define PCFDRIVR_H_
 
-#include "ltdos/ft2/freetype/internal/ftdrv.h"
+#include "sinxos/ft2/freetype/internal/ftdrv.h"
 
 
 FT_BEGIN_HEADER

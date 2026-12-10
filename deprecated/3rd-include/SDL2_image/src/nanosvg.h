@@ -196,9 +196,9 @@ NSVG_EXPORT void nsvgDelete(NSVGimage* image);
 #ifdef NANOSVG_IMPLEMENTATION
 
 /*
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/math/math.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/math/math.h"
 */
 
 #define NSVG_PI (3.14159265358979323846264338327f)

@@ -22,9 +22,9 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-layout.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/assert.h"
+#include "sinxos/gui/controls/ltd-layout.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/assert.h"
 
 #ifdef CONFIG_USE_LAYOUT
 

@@ -30,13 +30,13 @@
 
 #ifdef HAVE_SYS_MMAN_H
 #ifdef HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif /* HAVE_UNISTD_H */
-#include "ltdos/sys/mman.h"
+#include "sinxos/sys/mman.h"
 #endif /* HAVE_SYS_MMAN_H */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 
 /**

@@ -1,5 +1,5 @@
 
-set(OUT_LIB_NAME ${LEETIDE_GUI_NAME}_linux)
+set(OUT_LIB_NAME ${SINXOS_GUI_NAME}_linux)
 
 file(GLOB_RECURSE CORE_SOURCES
     ${CMAKE_SOURCE_DIR}/core/display/*.c
@@ -61,56 +61,56 @@ target_include_directories(${OUT_LIB_NAME} SYSTEM PUBLIC
                             ${CMAKE_SOURCE_DIR}
                             ${CMAKE_SOURCE_DIR}/3rd
 
-                            ${LINUX_INSTALL_LOCAL}/leetide/include
-                            ${LINUX_INSTALL_LOCAL}/leetide/include/SDL2
-                            ${LINUX_INSTALL_LOCAL}/leetide/include/freetype2
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include/SDL2
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include/freetype2
 
                             # ffmpeg library include
-                            ${LINUX_INSTALL_LOCAL}/leetide/include/ffmpeg
-                            ${LINUX_INSTALL_LOCAL}/leetide/include/ffmpeg/libavcodec
-                            ${LINUX_INSTALL_LOCAL}/leetide/include/ffmpeg/libavformat
-                            ${LINUX_INSTALL_LOCAL}/leetide/include/ffmpeg/libavutil
-                            ${LINUX_INSTALL_LOCAL}/leetide/include/ffmpeg/libswscale
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include/ffmpeg
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include/ffmpeg/libavcodec
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include/ffmpeg/libavformat
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include/ffmpeg/libavutil
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include/ffmpeg/libswscale
 
-                            ${LINUX_INSTALL_LOCAL}/leetide/include/libpng16
-                            ${LINUX_INSTALL_LOCAL}/leetide/include/rlottie
-                            ${LINUX_INSTALL_LOCAL}/leetide/include/libjpeg
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include/libpng16
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include/rlottie
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include/libjpeg
 
-                            ${LINUX_INSTALL_LOCAL}/leetide/include/opencl
+                            ${LINUX_INSTALL_LOCAL}/sinxos/include/opencl
                             )
 
 find_library(libm_LIBRARY NAMES libm.so PATHS /lib/x86_64-linux-gnu/ NO_DEFAULT_PATH)
 message(${GREEN} ${libm_LIBRARY} ${RESET})
 
-find_library(FREETYPE NAMES libfreetype.so PATHS ${LINUX_INSTALL_LOCAL}/leetide/lib/x86_64-linux-gnu NO_DEFAULT_PATH)
+find_library(FREETYPE NAMES libfreetype.so PATHS ${LINUX_INSTALL_LOCAL}/sinxos/lib/x86_64-linux-gnu NO_DEFAULT_PATH)
 message(${GREEN} FREETYPE=${FREETYPE} ${RESET})
 
-find_library(RLOTTIE NAMES librlottie.so PATHS ${LINUX_INSTALL_LOCAL}/leetide/lib NO_DEFAULT_PATH)
+find_library(RLOTTIE NAMES librlottie.so PATHS ${LINUX_INSTALL_LOCAL}/sinxos/lib NO_DEFAULT_PATH)
 message(${GREEN} RLOTTIE=${RLOTTIE} ${RESET})
 
-find_library(FFMPEG_AVCODEC NAMES libavcodec.so PATHS ${LINUX_INSTALL_LOCAL}/leetide/lib NO_DEFAULT_PATH)
+find_library(FFMPEG_AVCODEC NAMES libavcodec.so PATHS ${LINUX_INSTALL_LOCAL}/sinxos/lib NO_DEFAULT_PATH)
 message(${GREEN} FFMPEG_AVCODEC=${FFMPEG_AVCODEC} ${RESET})
 
-find_library(FFMPEG_AVFORMAT NAMES libavformat.so PATHS ${LINUX_INSTALL_LOCAL}/leetide/lib NO_DEFAULT_PATH)
+find_library(FFMPEG_AVFORMAT NAMES libavformat.so PATHS ${LINUX_INSTALL_LOCAL}/sinxos/lib NO_DEFAULT_PATH)
 message(${GREEN} FFMPEG_AVFORMAT=${FFMPEG_AVFORMAT} ${RESET})
 
-find_library(FFMPEG_AVUTIL NAMES libavutil.so PATHS ${LINUX_INSTALL_LOCAL}/leetide/lib NO_DEFAULT_PATH)
+find_library(FFMPEG_AVUTIL NAMES libavutil.so PATHS ${LINUX_INSTALL_LOCAL}/sinxos/lib NO_DEFAULT_PATH)
 message(${GREEN} FFMPEG_AVUTIL=${FFMPEG_AVUTIL} ${RESET})
 
-find_library(FFMPEG_SWSCALE NAMES libswscale.so PATHS ${LINUX_INSTALL_LOCAL}/leetide/lib NO_DEFAULT_PATH)
+find_library(FFMPEG_SWSCALE NAMES libswscale.so PATHS ${LINUX_INSTALL_LOCAL}/sinxos/lib NO_DEFAULT_PATH)
 message(${GREEN} FFMPEG_SWSCALE=${FFMPEG_SWSCALE} ${RESET})
 
-find_library(JPEG NAMES libjpeg.so PATHS ${LINUX_INSTALL_LOCAL}/leetide/lib NO_DEFAULT_PATH)
+find_library(JPEG NAMES libjpeg.so PATHS ${LINUX_INSTALL_LOCAL}/sinxos/lib NO_DEFAULT_PATH)
 message(${GREEN} JPEG=${JPEG} ${RESET})
 
-find_library(SDL2 NAMES libSDL2.so PATHS ${LINUX_INSTALL_LOCAL}/leetide/lib NO_DEFAULT_PATH)
+find_library(SDL2 NAMES libSDL2.so PATHS ${LINUX_INSTALL_LOCAL}/sinxos/lib NO_DEFAULT_PATH)
 message(${GREEN} SDL2=${SDL2} ${RESET})
 
-find_library(PNG NAMES libpng.so PATHS ${LINUX_INSTALL_LOCAL}/leetide/lib NO_DEFAULT_PATH)
+find_library(PNG NAMES libpng.so PATHS ${LINUX_INSTALL_LOCAL}/sinxos/lib NO_DEFAULT_PATH)
 message(${GREEN} PNG=${PNG} ${RESET})
 
 if(CONFIG_USE_SDL_DRAW)
-    find_library(SDL2_IMAGE NAMES libSDL2_image.so PATHS ${LINUX_INSTALL_LOCAL}/leetide/lib NO_DEFAULT_PATH)
+    find_library(SDL2_IMAGE NAMES libSDL2_image.so PATHS ${LINUX_INSTALL_LOCAL}/sinxos/lib NO_DEFAULT_PATH)
     message(${GREEN} SDL2_IMAGE=${SDL2_IMAGE} ${RESET})
 endif()
 

@@ -11,7 +11,7 @@ config FAT_COMPUTE_FSINFO
 	bool "FAT 在挂载时计算 FSINFO 中的剩余空间"
 	default n
 	---help---
-		启用在挂载时计算可用簇数的功能，按照 FAT 白皮书建议执行。默认行为是信任存储值，仅在需要时重新计算。如果文件系统从不挂载到其他操作系统，或者 SD 卡在 Windows 上修改内容后再次插入到 ltdos 时可能会显示错误空间，建议在系统间切换 SD 卡时激活此设置。
+		启用在挂载时计算可用簇数的功能，按照 FAT 白皮书建议执行。默认行为是信任存储值，仅在需要时重新计算。如果文件系统从不挂载到其他操作系统，或者 SD 卡在 Windows 上修改内容后再次插入到 sinxos 时可能会显示错误空间，建议在系统间切换 SD 卡时激活此设置。
 
 config FAT_LCNAMES
 	bool "FAT 大小写混合名称"
@@ -54,7 +54,7 @@ config FAT_LFN_ALIAS_TRAILCHARS
 	depends on FAT_LFN
 	default 0
 	---help---
-		传统的长文件名 8.3 别名格式取长文件名的前 6 个字符。如果此选项设置为 N > 0，则 ltdos 将采用前 6-N 个字符和后 N 个字符生成短文件名。这对于类似 "datafile12.txt" 的文件名非常有用，因为前面的字符总是保持不变。
+		传统的长文件名 8.3 别名格式取长文件名的前 6 个字符。如果此选项设置为 N > 0，则 sinxos 将采用前 6-N 个字符和后 N 个字符生成短文件名。这对于类似 "datafile12.txt" 的文件名非常有用，因为前面的字符总是保持不变。
 
 config FS_FATTIME
 	bool "FAT 时间戳"

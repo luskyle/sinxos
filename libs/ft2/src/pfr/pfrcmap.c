@@ -16,7 +16,7 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
 #include "pfrcmap.h"
 #include "pfrobjs.h"
 #include "pfrerror.h"

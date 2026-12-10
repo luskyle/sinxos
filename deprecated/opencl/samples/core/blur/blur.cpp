@@ -28,7 +28,7 @@
 #include <string>
 
 // C header includes
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 // TCLAP includes
 #include <tclap/CmdLine.h>

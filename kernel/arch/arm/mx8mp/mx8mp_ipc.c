@@ -26,11 +26,11 @@
 
 #include "mx8mp_ipc.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos-conf.h"
-#include "ltdos/stdint.h"
+#include "sinxos/debug.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdint.h"
 
 #include "arm_internal.h"
 #include "hardware/mx8mp_mu.h"

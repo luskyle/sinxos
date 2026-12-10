@@ -24,32 +24,32 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if defined(CONFIG_NET) && defined(CONFIG_KINETIS_ENET)
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/unistd.h"
-#include "ltdos/time.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/unistd.h"
+#include "sinxos/time.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arpa/inet.h"
+#include "sinxos/arpa/inet.h"
 
-#include "ltdos/libs/wdog.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/net/mii.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/net/mii.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/netdev.h"
 
 #ifdef CONFIG_NET_PKT
-#include "ltdos/libs/net/pkt.h"
+#include "sinxos/libs/net/pkt.h"
 #endif
 
 #include "arm_internal.h"
@@ -120,9 +120,9 @@
  *
  * 1. BOARD_PHY_NAME: A PHY name string (for debug output),
  * 2. BOARD_PHYID1 and BOARD_PHYID2: The PHYID1 and PHYID2 values (from
- *    include/ltdos/net/mii.h)
+ *    include/sinxos/net/mii.h)
  * 3. BOARD_PHY_STATUS:  The address of the status register to use when
- *    querying link status (from include/ltdos/net/mii.h)
+ *    querying link status (from include/sinxos/net/mii.h)
  * 4. BOARD_PHY_ISDUPLEX:  A macro that can convert the status register
  *    value into a boolean: true=duplex mode, false=half-duplex mode
  * 5. BOARD_PHY_10BASET:  A macro that can convert the status register
@@ -226,7 +226,7 @@ struct kinetis_driver_s
   struct enet_desc_s *txdesc;  /* A pointer to the list of TX descriptor */
   struct enet_desc_s *rxdesc;  /* A pointer to the list of RX descriptors */
 
-  /* This holds the information visible to the ltdos network */
+  /* This holds the information visible to the sinxos network */
 
   struct net_driver_s dev;     /* Interface understood by the network */
 
@@ -289,7 +289,7 @@ static int  kinetis_interrupt(int irq, void *context, void *arg);
 static void kinetis_txtimeout_work(void *arg);
 static void kinetis_txtimeout_expiry(wdparm_t arg);
 
-/* ltdos callback functions */
+/* sinxos callback functions */
 
 static int  kinetis_ifup(struct net_driver_s *dev);
 static int  kinetis_ifdown(struct net_driver_s *dev);
@@ -516,7 +516,7 @@ static int kinetis_transmit(struct kinetis_driver_s *priv)
  *   3. During normal TX polling
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   OK on success; a negated errno on failure
@@ -977,11 +977,11 @@ static void kinetis_txtimeout_expiry(wdparm_t arg)
  * Function: kinetis_ifup
  *
  * Description:
- *   ltdos Callback: Bring up the Ethernet interface when an IP address is
+ *   sinxos Callback: Bring up the Ethernet interface when an IP address is
  *   provided
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1113,10 +1113,10 @@ static int kinetis_ifup(struct net_driver_s *dev)
  * Function: kinetis_ifdown
  *
  * Description:
- *   ltdos Callback: Stop the interface.
+ *   sinxos Callback: Stop the interface.
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1172,7 +1172,7 @@ static int kinetis_ifdown(struct net_driver_s *dev)
  *   Perform an out-of-cycle poll on the worker thread.
  *
  * Input Parameters:
- *   arg - Reference to the ltdos driver state structure (cast to void*)
+ *   arg - Reference to the sinxos driver state structure (cast to void*)
  *
  * Returned Value:
  *   None
@@ -1217,7 +1217,7 @@ static void kinetis_txavail_work(void *arg)
  *   latency.
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1251,11 +1251,11 @@ static int kinetis_txavail(struct net_driver_s *dev)
  * Function: kinetis_addmac
  *
  * Description:
- *   ltdos Callback: Add the specified MAC address to the hardware multicast
+ *   sinxos Callback: Add the specified MAC address to the hardware multicast
  *   address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be added
  *
  * Returned Value:
@@ -1281,11 +1281,11 @@ static int kinetis_addmac(struct net_driver_s *dev, const uint8_t *mac)
  * Function: kinetis_rmmac
  *
  * Description:
- *   ltdos Callback: Remove the specified MAC address from the hardware
+ *   sinxos Callback: Remove the specified MAC address from the hardware
  *   multicast address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be removed
  *
  * Returned Value:
@@ -1315,7 +1315,7 @@ static int kinetis_rmmac(struct net_driver_s *dev, const uint8_t *mac)
  *   PHY ioctl command handler
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   cmd  - ioctl command
  *   arg  - Argument accompanying the command
  *

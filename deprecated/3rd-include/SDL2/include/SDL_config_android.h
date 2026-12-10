@@ -31,7 +31,7 @@
  *  This is a configuration that can be used to build SDL for Android
  */
 
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/arch/stdarg.h"
 
 #define HAVE_GCC_ATOMICS    1
 

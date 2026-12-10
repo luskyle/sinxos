@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include <ltdos/kthread.h>
+#include <sinxos/kthread.h>
 
-#include "ltdos/debug.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/time.h"
+#include "sinxos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/time.h"
 
-#include <ltdos/sensors/gnss.h>
-#include "ltdos/libs/sensors/sensor.h"
+#include <sinxos/sensors/gnss.h>
+#include "sinxos/libs/sensors/sensor.h"
 
 #include "nrf_modem.h"
 #include "nrf_modem_gnss.h"

@@ -22,16 +22,16 @@
 */
 
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/stdint.h"
-#include "ltdos/time.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/time.h"
 #include "zlib.h"
 #include "zip.h"
 
 #ifdef STDC
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 #endif
 #ifdef NO_ERRNO_H
     extern int errno;

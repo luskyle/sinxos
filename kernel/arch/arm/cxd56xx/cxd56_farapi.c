@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/sched.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/sched.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
 #include <arch/chip/pm.h>
 

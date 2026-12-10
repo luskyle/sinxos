@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * SPDX-FileCopyrightText: 2013-2019 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: 2012 Atmel Corporation
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.orgr>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.orgr>
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -16,7 +16,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the names ltdos nor Atmel nor the names of its contributors
+ * 3. Neither the names sinxos nor Atmel nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -44,31 +44,31 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/time.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/time.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arpa/inet.h"
+#include "sinxos/arpa/inet.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/wdog.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/wqueue.h"
-#include <ltdos/net/gmii.h>
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/netdev.h"
-#include <ltdos/net/phy.h>
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/wqueue.h"
+#include <sinxos/net/gmii.h>
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/netdev.h"
+#include <sinxos/net/phy.h>
 
 #ifdef CONFIG_NET_PKT
-#include "ltdos/libs/net/pkt.h"
+#include "sinxos/libs/net/pkt.h"
 #endif
 
 #include "arm_internal.h"
@@ -123,7 +123,7 @@
 #undef CONFIG_SAMA5_GMAC_NBC
 
 #ifndef CONFIG_SAMA5_GMAC_PHYADDR
-#  error "CONFIG_SAMA5_GMAC_PHYADDR must be defined in the ltdos configuration"
+#  error "CONFIG_SAMA5_GMAC_PHYADDR must be defined in the sinxos configuration"
 #endif
 
 /* PHY definitions */
@@ -196,7 +196,7 @@ struct sam_gmac_s
   struct work_s         irqwork;     /* For deferring interrupt work to the work queue */
   struct work_s         pollwork;    /* For deferring poll work to the work queue */
 
-  /* This holds the information visible to the ltdos network */
+  /* This holds the information visible to the sinxos network */
 
   struct net_driver_s   dev;         /* Interface understood by the network */
 
@@ -314,7 +314,7 @@ static int  sam_gmac_interrupt(int irq, void *context, void *arg);
 static void sam_txtimeout_work(void *arg);
 static void sam_txtimeout_expiry(wdparm_t arg);
 
-/* ltdos callback functions */
+/* sinxos callback functions */
 
 static int  sam_ifup(struct net_driver_s *dev);
 static int  sam_ifdown(struct net_driver_s *dev);
@@ -786,7 +786,7 @@ static int sam_transmit(struct sam_gmac_s *priv)
  *   3. During normal TX polling
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   OK on success; a negated errno on failure
@@ -1698,11 +1698,11 @@ static void sam_txtimeout_expiry(wdparm_t arg)
  * Function: sam_ifup
  *
  * Description:
- *   ltdos Callback: Bring up the GMAC interface when an IP address is
+ *   sinxos Callback: Bring up the GMAC interface when an IP address is
  *   provided
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1768,10 +1768,10 @@ static int sam_ifup(struct net_driver_s *dev)
  * Function: sam_ifdown
  *
  * Description:
- *   ltdos Callback: Stop the interface.
+ *   sinxos Callback: Stop the interface.
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1817,7 +1817,7 @@ static int sam_ifdown(struct net_driver_s *dev)
  *   Perform an out-of-cycle poll on the worker thread.
  *
  * Input Parameters:
- *   arg - Reference to the ltdos driver state structure (cast to void*)
+ *   arg - Reference to the sinxos driver state structure (cast to void*)
  *
  * Returned Value:
  *   None
@@ -1855,7 +1855,7 @@ static void sam_txavail_work(void *arg)
  *   latency.
  *
  * Input Parameters:
- *   dev - Reference to the ltdos driver state structure
+ *   dev - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -2018,11 +2018,11 @@ static unsigned int sam_hashindx(const uint8_t *mac)
  * Function: sam_addmac
  *
  * Description:
- *   ltdos Callback: Add the specified MAC address to the hardware multicast
+ *   sinxos Callback: Add the specified MAC address to the hardware multicast
  *   address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be added
  *
  * Returned Value:
@@ -2091,11 +2091,11 @@ static int sam_addmac(struct net_driver_s *dev, const uint8_t *mac)
  * Function: sam_rmmac
  *
  * Description:
- *   ltdos Callback: Remove the specified MAC address from the hardware
+ *   sinxos Callback: Remove the specified MAC address from the hardware
  *   multicast address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be removed
  *
  * Returned Value:

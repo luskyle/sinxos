@@ -27,14 +27,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
 
-#include "ltdos/libs/mtd/mtd.h"
-#include "ltdos/fs/smart.h"
+#include "sinxos/libs/mtd/mtd.h"
+#include "sinxos/fs/smart.h"
 
 /****************************************************************************
  * Pre-processor Definitions

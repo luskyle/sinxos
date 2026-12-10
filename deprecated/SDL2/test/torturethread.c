@@ -12,10 +12,10 @@
 
 /* Simple test of the SDL threading code */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/signal.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/signal.h"
+#include "sinxos/string.h"
 
 #include "SDL.h"
 

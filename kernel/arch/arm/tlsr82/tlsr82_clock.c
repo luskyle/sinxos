@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
 #include "tlsr82_clock.h"
 #include "tlsr82_analog.h"

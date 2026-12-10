@@ -18,7 +18,7 @@
 
 #include "t1cmap.h"
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
 
 #include "psauxerr.h"
 

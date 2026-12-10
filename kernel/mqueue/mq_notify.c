@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/mqueue.h"
-#include "ltdos/sched.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
+#include "sinxos/mqueue.h"
+#include "sinxos/sched.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/sched.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/sched.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/mqueue/mqueue.h"

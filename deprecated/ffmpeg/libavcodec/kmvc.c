@@ -24,7 +24,7 @@
  * Karl Morton's Video Codec decoder
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include "avcodec.h"
 #include "bytestream.h"

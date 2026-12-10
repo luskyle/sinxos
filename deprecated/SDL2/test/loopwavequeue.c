@@ -12,8 +12,8 @@
 
 /* Program to load a wave file and loop playing it using SDL sound queueing */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>
@@ -22,7 +22,7 @@
 #include "SDL.h"
 
 #ifdef HAVE_SIGNAL_H
-#include "ltdos/signal.h"
+#include "sinxos/signal.h"
 #endif
 
 #include "testutils.h"

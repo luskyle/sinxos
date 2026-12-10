@@ -23,9 +23,9 @@
 
 #include "config_components.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/types.h"
 
 #include <mfxvideo.h>
 

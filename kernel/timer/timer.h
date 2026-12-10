@@ -27,13 +27,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/time.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/compiler.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/wdog.h"
+#include "sinxos-conf.h"
+#include "sinxos/time.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/compiler.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/wdog.h"
 
 #ifndef CONFIG_DISABLE_POSIX_TIMERS
 

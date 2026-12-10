@@ -23,8 +23,8 @@
 
 #include "config_components.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/inttypes.h"
 
 #include "movenc.h"
 #include "avformat.h"

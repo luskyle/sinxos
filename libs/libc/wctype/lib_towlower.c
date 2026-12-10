@@ -37,8 +37,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/ctype.h"
-#include "ltdos/wctype.h"
+#include "sinxos/ctype.h"
+#include "sinxos/wctype.h"
 
 /****************************************************************************
  * Public Functions

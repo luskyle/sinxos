@@ -24,7 +24,7 @@
  * Paris 2010 Adrian Daerr, public domain
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/error.h"
 #include "libavutil/intreadwrite.h"

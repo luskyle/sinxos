@@ -2,8 +2,8 @@
  * New/updated tests: aschiffler at ferzkopp dot net
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include "SDL.h"
 #include "SDL_test.h"

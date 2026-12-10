@@ -1029,7 +1029,7 @@ config STM32L4_USE_LEGACY_PINMAP
 		对 board.h 文件进行。
 
 		最终，STM32L4_USE_LEGACY_PINMAP 将被弃用并且旧版
-		从 ltdos 中删除引脚映射。添加的任何新板都应设置
+		从 sinxos 中删除引脚映射。添加的任何新板都应设置
 		STM32L4_USE_LEGACY_PINMAP=n 并在 board.h 中完全定义引脚
 
 comment "STM32L4 外设"
@@ -5908,7 +5908,7 @@ config STM32L4_SERIAL_DISABLE_REORDERING
 	depends on STM32L4_USART1 || STM32L4_USART2 || STM32L4_USART3 || STM32L4_UART4 || STM32L4_UART5
 	default n
 	---help---
-		ltdos 默认情况下会重新排序串行端口（/dev/ttySx），以便
+		sinxos 默认情况下会重新排序串行端口（/dev/ttySx），以便
 		控制台始终位于 /dev/ttyS0 上。如果使用多个 UART，这
 		但是，可能会产生所有端口映射的副作用
 		（硬件 USART1 -> /dev/ttyS0）如果控制台移动到另一个

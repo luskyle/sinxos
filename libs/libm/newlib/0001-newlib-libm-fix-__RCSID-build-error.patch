@@ -40,7 +40,7 @@ index e71c77353..93308b29f 100644
 -
  #include <complex.h>
 -#include <math.h>
-+#include "ltdos/math/math.h"
++#include "sinxos/math/math.h"
  
 diff --git a/newlib/newlib/newlib/libm/complex/csqrtl.c newlib/newlib/newlib/libm/complex/csqrtl.c
 index c10a1264a..96c177c03 100644
@@ -60,9 +60,9 @@ index c10a1264a..96c177c03 100644
 -
  #include <complex.h>
 -#include <float.h>
-+#include "ltdos/libs/lib/float.h"
++#include "sinxos/libs/lib/float.h"
 -#include <math.h>
-+#include "ltdos/math/math.h"
++#include "sinxos/math/math.h"
  #include <stdbool.h>
 
 diff --git a/newlib/newlib/newlib/libm/machine/sparc/fenv.c newlib/newlib/newlib/libm/machine/sparc/fenv.c
@@ -79,7 +79,7 @@ index 127898021..b2bcdc1e4 100644
 -
 -
 -#include <assert.h>
-+#include "ltdos/assert.h"
++#include "sinxos/assert.h"
  #include <fenv.h>
 
 -- 

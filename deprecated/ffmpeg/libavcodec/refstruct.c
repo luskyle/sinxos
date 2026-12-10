@@ -17,8 +17,8 @@
  */
 
 #include <stdatomic.h>
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
 #include "refstruct.h"
 

@@ -5,9 +5,9 @@
  *
  *   Copyright (C) 2007-2009, 2013-2015, 2018-2019 Gregory Nutt. All rights
  *     reserved.
- *   Author: Gregory Nutt <gnutt@ltdos.org>
+ *   Author: Gregory Nutt <gnutt@sinxos.org>
  *
- * Adapted for ltdos from logic in uIP which also has a BSD-like license:
+ * Adapted for sinxos from logic in uIP which also has a BSD-like license:
  *
  * uIP is an implementation of the TCP/IP protocol stack intended for
  * small 8-bit and 16-bit microcontrollers.
@@ -79,21 +79,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #ifdef CONFIG_NET_IPv4
 
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/stdint.h"
-#include "ltdos/debug.h"
-#include "ltdos/string.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/stdint.h"
+#include "sinxos/debug.h"
+#include "sinxos/string.h"
 
-#include "ltdos/netinet/in.h"
-#include "ltdos/net/if.h"
+#include "sinxos/netinet/in.h"
+#include "sinxos/net/if.h"
 
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/netstats.h"
-#include "ltdos/libs/net/ip.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/netstats.h"
+#include "sinxos/libs/net/ip.h"
 
 #include "arp/arp.h"
 #include "inet/inet.h"

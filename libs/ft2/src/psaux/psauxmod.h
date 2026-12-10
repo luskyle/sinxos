@@ -20,8 +20,8 @@
 #define PSAUXMOD_H_
 
 
-#include "ltdos/ft2/freetype/ftmodapi.h"
-#include "ltdos/ft2/freetype/internal/psaux.h"
+#include "sinxos/ft2/freetype/ftmodapi.h"
+#include "sinxos/ft2/freetype/internal/psaux.h"
 
 
 FT_BEGIN_HEADER

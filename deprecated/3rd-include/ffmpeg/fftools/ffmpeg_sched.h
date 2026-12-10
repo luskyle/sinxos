@@ -22,8 +22,8 @@
 #ifndef FFTOOLS_FFMPEG_SCHED_H
 #define FFTOOLS_FFMPEG_SCHED_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "ffmpeg_utils.h"
 

@@ -38,7 +38,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #ifdef CONFIG_ARMV8M_STACKCHECK
 
@@ -48,9 +48,9 @@
  * stack overflows.
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/libs/instrument.h"
+#include "sinxos/libs/instrument.h"
 #include "arm_internal.h"
 #include "nvic.h"
 

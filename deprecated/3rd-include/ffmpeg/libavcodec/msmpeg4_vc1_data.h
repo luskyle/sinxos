@@ -25,7 +25,7 @@
 #ifndef AVCODEC_MSMPEG4_VC1_DATA_H
 #define AVCODEC_MSMPEG4_VC1_DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "vlc.h"
 #include "libavutil/attributes_internal.h"

@@ -32,7 +32,7 @@
 #ifndef AVCODEC_SBCDEC_DATA_H
 #define AVCODEC_SBCDEC_DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 extern const int32_t ff_sbc_proto_4_40m0[];
 extern const int32_t ff_sbc_proto_4_40m1[];

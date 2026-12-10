@@ -22,7 +22,7 @@
 #ifndef AVUTIL_CAMELLIA_H
 #define AVUTIL_CAMELLIA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 
 /**

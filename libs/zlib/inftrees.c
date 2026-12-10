@@ -3,8 +3,8 @@
  * For conditions of distribution and use, see copyright notice in zlib.h
  */
 
-#include "ltdos/zlib/zutil.h"
-#include "ltdos/zlib/inftrees.h"
+#include "sinxos/zlib/zutil.h"
+#include "sinxos/zlib/inftrees.h"
 
 #define MAXBITS 15
 

@@ -15,10 +15,10 @@
  *
  */
 
-#include "ltdos/ft2/freetype/t1tables.h"
-#include "ltdos/ft2/freetype/tttables.h"
-#include "ltdos/ft2/freetype/internal/ftserv.h"
-#include "ltdos/ft2/freetype/internal/services/svpsinfo.h"
+#include "sinxos/ft2/freetype/t1tables.h"
+#include "sinxos/ft2/freetype/tttables.h"
+#include "sinxos/ft2/freetype/internal/ftserv.h"
+#include "sinxos/ft2/freetype/internal/services/svpsinfo.h"
 
 
   /* documentation is in freetype.h */

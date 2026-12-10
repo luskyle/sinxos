@@ -30,13 +30,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdlib.h"
-#include "ltdos/langinfo.h"
-#include "ltdos/time.h"
-#include "ltdos/ctype.h"
-#include "ltdos/stddef.h"
-#include "ltdos/string.h"
-#include "ltdos/strings.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/langinfo.h"
+#include "sinxos/time.h"
+#include "sinxos/ctype.h"
+#include "sinxos/stddef.h"
+#include "sinxos/string.h"
+#include "sinxos/strings.h"
 
 /****************************************************************************
  * Public Functions

@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include <ltdos/timers/arch_alarm.h>
+#include <sinxos/timers/arch_alarm.h>
 
 #include "arm_timer.h"
 

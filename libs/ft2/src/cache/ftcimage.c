@@ -16,9 +16,9 @@
  */
 
 
-#include "ltdos/ft2/freetype/ftcache.h"
-#include "ltdos/ft2/freetype/internal/ftmemory.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/ftcache.h"
+#include "sinxos/ft2/freetype/internal/ftmemory.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
 
 #include "ftcimage.h"
 #include "ftccback.h"

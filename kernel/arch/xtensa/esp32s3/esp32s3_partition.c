@@ -22,14 +22,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
-#include "ltdos/stdio.h"
-#include "ltdos/errno.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdio.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "esp32s3_spiflash_mtd.h"
 #include "esp32s3_partition.h"

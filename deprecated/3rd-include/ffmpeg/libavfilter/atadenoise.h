@@ -21,8 +21,8 @@
 #ifndef AVFILTER_ATADENOISE_H
 #define AVFILTER_ATADENOISE_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 enum ATAAlgorithm {
     PARALLEL,

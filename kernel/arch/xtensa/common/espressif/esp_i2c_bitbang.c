@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #ifdef CONFIG_ESPRESSIF_I2C_BITBANG
-#include "ltdos/assert.h"
-#include "ltdos/libs/i2c/i2c_master.h"
-#include <ltdos/i2c/i2c_bitbang.h>
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/assert.h"
+#include "sinxos/libs/i2c/i2c_master.h"
+#include <sinxos/i2c/i2c_bitbang.h>
+#include "sinxos/libs/kmalloc.h"
 
 #include "espressif/esp_i2c_bitbang.h"
 

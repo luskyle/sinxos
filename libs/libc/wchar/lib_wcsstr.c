@@ -29,8 +29,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/wchar.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/wchar.h"
+#include "sinxos/sys/param.h"
 
 /****************************************************************************
  * Private Functions

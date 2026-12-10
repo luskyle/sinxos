@@ -28,8 +28,8 @@
 #ifndef AVCODEC_HPELDSP_H
 #define AVCODEC_HPELDSP_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 
 /* add and put pixel (decoding) */
 // blocksizes for hpel_pixels_func are 8x4,8x8 16x8 16x16

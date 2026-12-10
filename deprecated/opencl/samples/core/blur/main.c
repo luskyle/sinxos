@@ -21,11 +21,11 @@
 #include <CL/Utils/Event.h>
 
 // STL includes
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
 
 // Default image
 #include "default_image.h"

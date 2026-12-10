@@ -36,15 +36,15 @@
 #define _CRT_SECURE_NO_DEPRECATE
 #endif
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/limits.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/limits.h"
 #if !defined(_MSC_VER) || _MSC_VER > 1600
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #endif
-#include "ltdos/jpeg/turbojpeg.h"
+#include "sinxos/jpeg/turbojpeg.h"
 
 
 #ifdef _WIN32

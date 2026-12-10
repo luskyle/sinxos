@@ -21,7 +21,7 @@
 #ifndef AVCODEC_RLE_H
 #define AVCODEC_RLE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  * Count up to 127 consecutive pixels which are either all the same or

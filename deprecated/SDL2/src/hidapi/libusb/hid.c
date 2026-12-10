@@ -80,7 +80,7 @@ static wchar_t *_dupwcs(const wchar_t *src)
 #include <libusb.h>
 #ifndef _WIN32
 #define HAVE_SETLOCALE
-#include "ltdos/locale.h" /* setlocale */
+#include "sinxos/locale.h" /* setlocale */
 #endif
 
 #include "../hidapi/hidapi.h"

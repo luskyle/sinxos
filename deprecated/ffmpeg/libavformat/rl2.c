@@ -32,7 +32,7 @@
  * optional background_frame
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/intreadwrite.h"
 #include "libavutil/mathematics.h"

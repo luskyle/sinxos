@@ -23,17 +23,17 @@
 /****************************************************************************
  * Included Files
  ****************************************************************************/
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/unistd.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/libs/net/ethernet.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/semaphore.h"
+#include "sinxos/libs/net/ethernet.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/semaphore.h"
 
 #include "arp/arp.h"
 #include "netlink/netlink.h"

@@ -28,12 +28,12 @@
 #elif defined(__linux__)
 #include <asm/cputable.h>
 #include <linux/auxvec.h>
-#include "ltdos/fcntl.h"
+#include "sinxos/fcntl.h"
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 #elif defined(__NetBSD__) || defined(__OpenBSD__)
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 #include <sys/sysctl.h>
 #include <machine/cpu.h>
 #elif defined(__AMIGAOS4__)

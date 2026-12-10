@@ -26,7 +26,7 @@
 #ifndef AVUTIL_XGA_FONT_DATA_H
 #define AVUTIL_XGA_FONT_DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "internal.h"
 
 extern av_export_avutil const uint8_t avpriv_cga_font[2048];

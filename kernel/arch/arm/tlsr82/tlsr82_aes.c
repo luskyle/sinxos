@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/arch/irq.h"
-#include <ltdos/crypto/crypto.h>
-#include "ltdos/libs/mutex.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/semaphore.h"
+#include "sinxos/arch/irq.h"
+#include <sinxos/crypto/crypto.h>
+#include "sinxos/libs/mutex.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/semaphore.h"
 
 #include "hardware/tlsr82_aes.h"
 

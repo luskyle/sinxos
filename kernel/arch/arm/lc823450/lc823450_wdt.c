@@ -24,22 +24,22 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/arch.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include <ltdos/timers/watchdog.h>
+#include <sinxos/timers/watchdog.h>
 
 #ifdef CONFIG_SCHED_HPWORK
-#include "ltdos/libs/wqueue.h"
+#include "sinxos/libs/wqueue.h"
 #endif
 
-#include "ltdos/libs/clock.h"
+#include "sinxos/libs/clock.h"
 #include <arch/board/board.h>
 
 #include "arm_internal.h"

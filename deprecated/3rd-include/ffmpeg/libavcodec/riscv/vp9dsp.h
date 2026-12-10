@@ -21,8 +21,8 @@
 #ifndef AVCODEC_RISCV_VP9DSP_H
 #define AVCODEC_RISCV_VP9DSP_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 void ff_dc_32x32_rvv(uint8_t *dst, ptrdiff_t stride, const uint8_t *l,
                      const uint8_t *a);

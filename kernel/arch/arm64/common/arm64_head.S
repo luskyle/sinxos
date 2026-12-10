@@ -20,7 +20,7 @@
  *
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include <arch/chip/chip.h>
 #include "arm64_arch.h"
@@ -81,7 +81,7 @@ label:  .asciz msg;                             \
      * The requirements are:
      *   MMU = off, D-cache = off, I-cache = on or off,
      *   x0 = physical address to the FDT blob.
-     *       it will be used when ltdos support device tree in the future
+     *       it will be used when sinxos support device tree in the future
      *
      * This must be the very first address in the loaded image.
      * It should be loaded at any 4K-aligned address.
@@ -123,7 +123,7 @@ real_start:
 
     /* The global variable cpu_boot_params is not safety to
      * access in some case. eg. Some debugger will reboot
-     * the ltdos but not reload the whole image, so it will
+     * the sinxos but not reload the whole image, so it will
      * be not predicable for the initial value of the global
      * value in that case
      *
@@ -131,7 +131,7 @@ real_start:
      * not change in any case, so the code will judge in a
      * very simple method:
      *  -- Primary core will go on until it want to boot the
-     *     other core. For ltdos OS usage case, we can consider
+     *     other core. For sinxos OS usage case, we can consider
      *     the CPU id (the affinity of mpidr_el1) of primary
      *     core is always 0.
      *  -- The other cores will waiting until the primary

@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/lib/builtin.h"
+#include "sinxos/libs/lib/builtin.h"
 
 /****************************************************************************
  * Public Functions
@@ -37,7 +37,7 @@
  *
  * Description:
  *   Returns the builtin_s structure for the selected built-in.
- *   If support for built-in functions is enabled in the ltdos
+ *   If support for built-in functions is enabled in the sinxos
  *   configuration, then this function must be provided by the application
  *   code.
  *

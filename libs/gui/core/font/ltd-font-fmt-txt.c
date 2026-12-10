@@ -22,16 +22,16 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/ltd-gui.h"
-#include "ltdos/gui/core/font/ltd-font.h"
-#include "ltdos/gui/core/font/ltd-font-fmt-txt.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/gui/core/misc/ltd-gui-types.h"
-#include "ltdos/assert.h"
-#include "ltdos/stdint.h"
-#include "ltdos/log/ltd-log.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/gui/ltd-gui.h"
+#include "sinxos/gui/core/font/ltd-font.h"
+#include "sinxos/gui/core/font/ltd-font-fmt-txt.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/core/misc/ltd-gui-types.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/log/ltd-log.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 
 #ifdef CONFIG_USE_FONT_COMPRESSED

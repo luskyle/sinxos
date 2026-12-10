@@ -22,10 +22,10 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/draw/ltd-draw-arc.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/ltd-obj.h"
-#include "ltdos/gui/events/ltd-obj-event.h"
+#include "sinxos/gui/core/draw/ltd-draw-arc.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/events/ltd-obj-event.h"
 
 void ltd_draw_arc_dsc_init(ltd_draw_arc_dsc_t * dsc)
 {

@@ -18,18 +18,18 @@
 
 #include "cidriver.h"
 #include "cidgload.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftpsprop.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftpsprop.h"
 
 #include "ciderrs.h"
 
-#include "ltdos/ft2/freetype/internal/services/svpostnm.h"
-#include "ltdos/ft2/freetype/internal/services/svfntfmt.h"
-#include "ltdos/ft2/freetype/internal/services/svpsinfo.h"
-#include "ltdos/ft2/freetype/internal/services/svcid.h"
-#include "ltdos/ft2/freetype/internal/services/svprop.h"
-#include "ltdos/ft2/freetype/ftdriver.h"
-#include "ltdos/ft2/freetype/internal/psaux.h"
+#include "sinxos/ft2/freetype/internal/services/svpostnm.h"
+#include "sinxos/ft2/freetype/internal/services/svfntfmt.h"
+#include "sinxos/ft2/freetype/internal/services/svpsinfo.h"
+#include "sinxos/ft2/freetype/internal/services/svcid.h"
+#include "sinxos/ft2/freetype/internal/services/svprop.h"
+#include "sinxos/ft2/freetype/ftdriver.h"
+#include "sinxos/ft2/freetype/internal/psaux.h"
 
 
   /**************************************************************************

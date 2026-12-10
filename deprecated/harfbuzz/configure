@@ -578,7 +578,7 @@ ac_hostname=`(hostname || uname -n) 2>/dev/null | sed 1q`
 #
 # Initializations.
 #
-ac_default_prefix=/usr/local/leetide
+ac_default_prefix=/usr/local/sinxos
 ac_clean_files=
 ac_config_libobj_dir=.
 LIBOBJS=
@@ -598,7 +598,7 @@ PACKAGE_URL='http://harfbuzz.org/'
 ac_unique_file="src/harfbuzz.pc.in"
 # Factoring default headers for most tests.
 ac_includes_default="\
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #ifdef HAVE_SYS_TYPES_H
 # include <sys/types.h>
 #endif
@@ -610,7 +610,7 @@ ac_includes_default="\
 # include <stddef.h>
 #else
 # ifdef HAVE_STDLIB_H
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 # endif
 #endif
 #ifdef HAVE_STRING_H
@@ -2376,8 +2376,8 @@ esac
 $4
 static long int longval () { return $2; }
 static unsigned long int ulongval () { return $2; }
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 int
 main ()
 {
@@ -4652,7 +4652,7 @@ EXEEXT=$ac_cv_exeext
 ac_exeext=$EXEEXT
 cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 int
 main ()
 {
@@ -4884,8 +4884,8 @@ else
 ac_save_CC=$CC
 cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/stdio.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/stdio.h"
 struct stat;
 /* Most of the following tests are stolen from RCS 5.7's src/conf.sh.  */
 struct buf { int x; };
@@ -8961,10 +8961,10 @@ if ${ac_cv_header_stdc+:} false; then :
 else
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/stdlib.h"
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/string.h"
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/string.h"
+#include "sinxos/libs/lib/float.h"
 
 int
 main ()
@@ -8985,7 +8985,7 @@ if test $ac_cv_header_stdc = yes; then
   # SunOS 4.x string.h does not declare mem*, contrary to ANSI.
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 _ACEOF
 if (eval "$ac_cpp conftest.$ac_ext") 2>&5 |
@@ -9002,7 +9002,7 @@ if test $ac_cv_header_stdc = yes; then
   # ISC 2.0.2 stdlib.h does not declare free, contrary to ANSI.
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 _ACEOF
 if (eval "$ac_cpp conftest.$ac_ext") 2>&5 |
@@ -9022,8 +9022,8 @@ if test $ac_cv_header_stdc = yes; then
 else
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/ctype.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/ctype.h"
+#include "sinxos/stdlib.h"
 #if ((' ' & 0x0FF) == 0x020)
 # define ISLOWER(c) ('a' <= (c) && (c) <= 'z')
 # define TOUPPER(c) (ISLOWER(c) ? 'A' + ((c) - 'a') : (c))
@@ -13072,10 +13072,10 @@ else
 #include "confdefs.h"
 
 #if HAVE_DLFCN_H
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 #endif
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #ifdef RTLD_GLOBAL
 #  define LT_DLGLOBAL		RTLD_GLOBAL
@@ -13178,10 +13178,10 @@ else
 #include "confdefs.h"
 
 #if HAVE_DLFCN_H
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 #endif
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #ifdef RTLD_GLOBAL
 #  define LT_DLGLOBAL		RTLD_GLOBAL
@@ -13871,8 +13871,8 @@ else
 ac_save_CC=$CC
 cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/stdio.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/stdio.h"
 struct stat;
 /* Most of the following tests are stolen from RCS 5.7's src/conf.sh.  */
 struct buf { int x; };
@@ -14154,11 +14154,11 @@ else
 ac_save_CC=$CC
 cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/wchar.h"
-#include "ltdos/stdio.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/wchar.h"
+#include "sinxos/stdio.h"
 
 // Check varargs macros.  These examples are taken from C99 6.10.3.5.
 #define debug(...) fprintf (stderr, __VA_ARGS__)
@@ -19043,7 +19043,7 @@ else
 	 # so use the C compiler's -n32 option if that helps.
 	 cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
  /* Check that off_t can represent 2**63 - 1 correctly.
     We can't simply define LARGE_OFF_T to be 9223372036854775807,
     since some C++ compilers masquerading as C compilers
@@ -19089,7 +19089,7 @@ else
   while :; do
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
  /* Check that off_t can represent 2**63 - 1 correctly.
     We can't simply define LARGE_OFF_T to be 9223372036854775807,
     since some C++ compilers masquerading as C compilers
@@ -19113,7 +19113,7 @@ rm -f core conftest.err conftest.$ac_objext conftest.$ac_ext
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
 #define _FILE_OFFSET_BITS 64
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
  /* Check that off_t can represent 2**63 - 1 correctly.
     We can't simply define LARGE_OFF_T to be 9223372036854775807,
     since some C++ compilers masquerading as C compilers
@@ -19158,7 +19158,7 @@ else
   while :; do
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
  /* Check that off_t can represent 2**63 - 1 correctly.
     We can't simply define LARGE_OFF_T to be 9223372036854775807,
     since some C++ compilers masquerading as C compilers
@@ -19182,7 +19182,7 @@ rm -f core conftest.err conftest.$ac_objext conftest.$ac_ext
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
 #define _LARGE_FILES 1
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
  /* Check that off_t can represent 2**63 - 1 correctly.
     We can't simply define LARGE_OFF_T to be 9223372036854775807,
     since some C++ compilers masquerading as C compilers
@@ -20330,7 +20330,7 @@ $as_echo_n "checking for the pthreads library -l$ax_pthread_try_flag... " >&6; }
 
         cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 #                       if $ax_pthread_check_cond
 #                        error "$ax_pthread_check_macro must be defined"
 #                       endif
@@ -20386,7 +20386,7 @@ else
              for ax_pthread_attr in PTHREAD_CREATE_JOINABLE PTHREAD_CREATE_UNDETACHED; do
                  cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 int
 main ()
 {
@@ -20445,7 +20445,7 @@ if ${ax_cv_PTHREAD_PRIO_INHERIT+:} false; then :
 else
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 int
 main ()
 {

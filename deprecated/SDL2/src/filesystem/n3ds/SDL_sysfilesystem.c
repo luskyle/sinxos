@@ -26,8 +26,8 @@
 /* System dependent filesystem routines                                */
 
 #include <3ds.h>
-#include "ltdos/dirent.h"
-#include "ltdos/errno.h"
+#include "sinxos/dirent.h"
+#include "sinxos/errno.h"
 
 #include "SDL_error.h"
 #include "SDL_filesystem.h"

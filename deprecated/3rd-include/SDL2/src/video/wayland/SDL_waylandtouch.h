@@ -27,8 +27,8 @@
 #ifdef SDL_VIDEO_DRIVER_WAYLAND_QT_TOUCH
 
 #include "SDL_waylandvideo.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 #include "wayland-util.h"
 
 void Wayland_touch_create(SDL_VideoData *data, uint32_t id);

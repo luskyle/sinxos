@@ -19,10 +19,10 @@
  * BUG REPORTS: png-mng-implement@sourceforge.net
  */
 
-#include "ltdos/elf.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/unistd.h"
+#include "sinxos/elf.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/unistd.h"
 
 static int
 png_have_msa(png_structp png_ptr)

@@ -23,7 +23,7 @@
 // Included Files
 //***************************************************************************
 
-#include "ltdos/cxx/cassert"
+#include "sinxos/cxx/cassert"
 
 //***************************************************************************
 // Pre-processor Definitions

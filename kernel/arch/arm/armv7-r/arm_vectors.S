@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/irq.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/irq.h"
 
 #include "arm.h"
 

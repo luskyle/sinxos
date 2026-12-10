@@ -26,7 +26,7 @@
  * @see http://wiki.multimedia.cx/index.php?title=Sorenson_Video_3#Packetization
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 #include "libavutil/intreadwrite.h"
 #include "avio_internal.h"
 #include "internal.h"

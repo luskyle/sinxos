@@ -21,8 +21,8 @@
  * av_get_cpu_flags() has data races.
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include "libavutil/cpu.h"
 #include "libavutil/thread.h"

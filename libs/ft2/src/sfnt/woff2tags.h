@@ -20,8 +20,8 @@
 #define WOFF2TAGS_H
 
 
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/compiler-macros.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/compiler-macros.h"
 
 
 FT_BEGIN_HEADER

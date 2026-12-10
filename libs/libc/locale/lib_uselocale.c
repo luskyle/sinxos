@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/locale.h"
+#include "sinxos/locale.h"
 
 #ifdef CONFIG_LIBC_LOCALE
 
@@ -38,7 +38,7 @@
  * Name: uselocale
  *
  * Description:
- *   locales are not supported by ltdos
+ *   locales are not supported by sinxos
  *
  ****************************************************************************/
 

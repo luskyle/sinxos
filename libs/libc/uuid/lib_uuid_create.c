@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/uuid.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/uuid.h"
 
 /****************************************************************************
  * Public Functions

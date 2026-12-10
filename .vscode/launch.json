@@ -5,10 +5,10 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Debug leetide-init(linux)",
+            "name": "Debug sinxos-init(linux)",
             "type": "cppdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/_build/ltdos-init",
+            "program": "${workspaceFolder}/_build/sinxos-init",
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}/_build",
@@ -47,7 +47,7 @@
             "type": "cppdbg",
             "request": "launch",
             "preLaunchTask": "qemu: start gdbstub",
-            "program": "${workspaceFolder}/_build/ltdos-init",
+            "program": "${workspaceFolder}/_build/sinxos-init",
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",

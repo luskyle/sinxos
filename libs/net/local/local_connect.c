@@ -24,20 +24,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/unistd.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/unistd.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/net/net.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/net/net.h"
 
 #include "arch/irq.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/param.h"
 
 #include "utils/utils.h"
 #include "socket/socket.h"

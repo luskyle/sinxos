@@ -143,7 +143,7 @@ AC_MSG_CHECKING([if we need to force back C standard to C89])
 AC_COMPILE_IFELSE(
    [AC_LANG_PROGRAM([
       [#define _POSIX_SOURCE 1]
-      [#include "ltdos/stdio.h"]
+      [#include "sinxos/stdio.h"]
    ])],
    AC_MSG_RESULT(no),[
       if test "x$GCC" != "xyes"; then

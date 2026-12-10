@@ -22,25 +22,25 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #if defined(CONFIG_ESP32S3_SPI) && defined(CONFIG_SPI_SLAVE)
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdlib.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/spi/spi.h"
-#include "ltdos/libs/spi/slave.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/spi/spi.h"
+#include "sinxos/libs/spi/slave.h"
 
 #include <arch/board/board.h>
 

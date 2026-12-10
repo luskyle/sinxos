@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/signal.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/signal.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/spinlock.h"
 
 #include "kernel/sched/sched.h"
 #include "kernel/group/group.h"
@@ -318,7 +318,7 @@ int nxsig_action(int signo, FAR const struct sigaction_s *act, FAR struct sigact
    * if signo == SIGCHLD and sa_flags == SA_NOCLDWAIT.
    *
    * POSIX.1 leaves it unspecified whether a SIGCHLD signal is generated
-   * when a child process terminates.  In ltdos, a SIGCHLD signal is
+   * when a child process terminates.  In sinxos, a SIGCHLD signal is
    * generated in this case; but in some other implementations, it may not
    * be.
    */

@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/dirent.h"
-#include "ltdos/errno.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos/string.h"
+#include "sinxos/dirent.h"
+#include "sinxos/errno.h"
+#include "sinxos/fs/fs.h"
 
 
 /****************************************************************************

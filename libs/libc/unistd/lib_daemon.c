@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/stdio.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
 
 /* Not appropriate for use within the OS */
 
@@ -48,22 +48,22 @@
  *   NOTE: daemon() is a non-standard GNU C library interface (based on a
  *   BSD interface of the same name which behaves slightly differently).
  *   The interfaces defined at OpenGroup.org are the interfaces that govern
- *   ltdos.  daemon() is only described in the Linux man pages like:
+ *   sinxos.  daemon() is only described in the Linux man pages like:
  *   http://man7.org/linux/man-pages/man3/daemon.3.html
  *
  * Limitations:
- *   ltdos does not implement controlling terminals so the primary purpose
+ *   sinxos does not implement controlling terminals so the primary purpose
  *   of this interface cannot be supported.  Additional operations controlled
  *   by input parameters are supported, however.
  *
  *   It is not possible to support a true Linux daemon() helper function
  *   because it is designed to work only in the Linux environment and cannot
- *   be translated to ltdos.  The above mentioned web page states:
+ *   be translated to sinxos.  The above mentioned web page states:
  *
  *     (This function forks, and if the fork(2) succeeds, the parent calls
  *     _exit(2), so that further errors are seen by the child only.)
  *
- *   So the basic operation of the ltdos daemon() is different.  The GNU C
+ *   So the basic operation of the sinxos daemon() is different.  The GNU C
  *   library daemon() begins will logic like:
  *
  *     switch (fork())

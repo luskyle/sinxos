@@ -21,8 +21,8 @@
 #ifndef AVFILTER_THRESHOLD_INIT_H
 #define AVFILTER_THRESHOLD_INIT_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 
 #include "config.h"
 #include "libavutil/attributes.h"

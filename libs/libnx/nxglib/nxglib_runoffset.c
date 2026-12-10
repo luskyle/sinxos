@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/fixedmath.h"
-#include "ltdos/libs/nx/nxglib.h"
+#include "sinxos/fixedmath.h"
+#include "sinxos/libs/nx/nxglib.h"
 
 /****************************************************************************
  * Public Functions

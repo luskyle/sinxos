@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/ipv6ext.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/ipv6ext.h"
 
 #ifdef CONFIG_NET_IPv6
 

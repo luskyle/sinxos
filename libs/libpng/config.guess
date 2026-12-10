@@ -168,7 +168,7 @@ Linux|GNU|GNU/*)
 	#elif defined(__LLVM_LIBC__)
 	LIBC=llvm
 	#else
-	#include "ltdos/arch/stdarg.h"
+	#include "sinxos/arch/stdarg.h"
 	/* First heuristic to detect musl libc.  */
 	#ifdef __DEFINED_va_list
 	LIBC=musl
@@ -535,7 +535,7 @@ case $UNAME_MACHINE:$UNAME_SYSTEM:$UNAME_RELEASE:$UNAME_VERSION in
 	set_cc_for_build
 	sed 's/^	//' << EOF > "$dummy.c"
 #ifdef __cplusplus
-#include "ltdos/stdio.h"  /* for printf() prototype */
+#include "sinxos/stdio.h"  /* for printf() prototype */
 	int main (int argc, char *argv[]) {
 #else
 	int main (argc, argv) int argc; char *argv[]; {
@@ -715,8 +715,8 @@ EOF
 		    sed 's/^		//' << EOF > "$dummy.c"
 
 		#define _HPUX_SOURCE
-		#include "ltdos/stdlib.h"
-		#include "ltdos/unistd.h"
+		#include "sinxos/stdlib.h"
+		#include "sinxos/unistd.h"
 
 		int main ()
 		{
@@ -779,7 +779,7 @@ EOF
     3050*:HI-UX:*:*)
 	set_cc_for_build
 	sed 's/^	//' << EOF > "$dummy.c"
-	#include "ltdos/unistd.h"
+	#include "sinxos/unistd.h"
 	int
 	main ()
 	{
@@ -1610,14 +1610,14 @@ fi
 set_cc_for_build
 cat > "$dummy.c" <<EOF
 #ifdef _SEQUENT_
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/utsname.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/utsname.h"
 #endif
 #if defined(ultrix) || defined(_ultrix) || defined(__ultrix) || defined(__ultrix__)
 #if defined (vax) || defined (__vax) || defined (__vax__) || defined(mips) || defined(__mips) || defined(__mips__) || defined(MIPS) || defined(__MIPS__)
-#include "ltdos/signal.h"
+#include "sinxos/signal.h"
 #if defined(_SIZE_T_) || defined(SIGLOST)
-#include "ltdos/sys/utsname.h"
+#include "sinxos/sys/utsname.h"
 #endif
 #endif
 #endif
@@ -1629,7 +1629,7 @@ main ()
      I don't know....  */
   printf ("mips-sony-bsd\n"); exit (0);
 #else
-#include "ltdos/sys/param.h"
+#include "sinxos/sys/param.h"
   printf ("m68k-sony-newsos%s\n",
 #ifdef NEWSOS4
   "4"
@@ -1693,7 +1693,7 @@ main ()
 
 #if defined (vax)
 #if !defined (ultrix)
-#include "ltdos/sys/param.h"
+#include "sinxos/sys/param.h"
 #if defined (BSD)
 #if BSD == 43
   printf ("vax-dec-bsd4.3\n"); exit (0);

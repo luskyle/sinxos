@@ -20,8 +20,8 @@
 #define CFFLOAD_H_
 
 
-#include "ltdos/ft2/freetype/internal/cfftypes.h"
-#include "ltdos/ft2/freetype/internal/cffotypes.h"  /* for CFF_Face */
+#include "sinxos/ft2/freetype/internal/cfftypes.h"
+#include "sinxos/ft2/freetype/internal/cffotypes.h"  /* for CFF_Face */
 #include "cffparse.h"
 
 

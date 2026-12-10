@@ -9,9 +9,9 @@
  * and license in png.h
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 #include <sys/auxv.h>
 
 /*

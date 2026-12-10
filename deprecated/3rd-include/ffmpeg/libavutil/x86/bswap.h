@@ -24,9 +24,9 @@
 #ifndef AVUTIL_X86_BSWAP_H
 #define AVUTIL_X86_BSWAP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #if defined(_MSC_VER)
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 #include <intrin.h>
 #endif
 #include "config.h"

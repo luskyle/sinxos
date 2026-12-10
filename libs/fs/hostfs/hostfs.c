@@ -24,23 +24,23 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/statfs.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/unistd.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/libs/lib/lib.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fs/fat.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/fs/hostfs.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/statfs.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/libs/lib/lib.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fs/fat.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/fs/hostfs.h"
 #include "../inode/inode.h"
 #include "../fs_heap.h"
 #include "hostfs.h"
@@ -178,7 +178,7 @@ const struct mountpt_operations g_hostfs_operations =
 /****************************************************************************
  * Name: hostfs_mkpath
  *
- * Description: Build absolute host path from relative ltdos path.
+ * Description: Build absolute host path from relative sinxos path.
  *
  ****************************************************************************/
 

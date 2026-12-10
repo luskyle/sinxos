@@ -27,11 +27,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/net/if.h"
+#include "sinxos/net/if.h"
 
-#include "ltdos/libs/net/ip.h"
+#include "sinxos/libs/net/ip.h"
 
 #ifdef CONFIG_NET_ROUTE
 

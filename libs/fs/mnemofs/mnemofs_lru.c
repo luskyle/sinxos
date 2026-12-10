@@ -70,9 +70,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/list.h"
-#include "ltdos/sys/param.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/list.h"
+#include "sinxos/sys/param.h"
 #include "mnemofs.h"
 #include "../fs_heap.h"
 

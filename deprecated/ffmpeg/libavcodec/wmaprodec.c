@@ -86,7 +86,7 @@
  * subframe in order to reconstruct the output samples.
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/audio_fifo.h"
 #include "libavutil/mem.h"

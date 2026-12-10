@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
 
 #include "arm_internal.h"
 #include "hardware/s32k1xx_sim.h"

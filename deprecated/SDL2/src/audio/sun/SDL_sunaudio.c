@@ -24,19 +24,19 @@
 
 /* Allow access to a raw mixing buffer */
 
-#include "ltdos/fcntl.h"
-#include "ltdos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/errno.h"
 #ifdef __NETBSD__
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/sys/ioctl.h"
 #include <sys/audioio.h>
 #endif
 #ifdef __SVR4
 #include <sys/audioio.h>
 #else
-#include "ltdos/sys/time.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/sys/types.h"
 #endif
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 
 #include "SDL_timer.h"
 #include "SDL_audio.h"

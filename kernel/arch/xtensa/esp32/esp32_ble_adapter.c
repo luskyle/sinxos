@@ -22,31 +22,31 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stddef.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/pthread.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/unistd.h"
+#include "sinxos-conf.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/pthread.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/unistd.h"
 #include <clock/clock.h>
-#include "ltdos/sys/time.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/mqueue.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/semaphore.h"
-#include <ltdos/kthread.h>
-#include "ltdos/libs/wdog.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/sched.h"
-#include "ltdos/libs/signal.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/mqueue.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/semaphore.h"
+#include <sinxos/kthread.h>
+#include "sinxos/libs/wdog.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/sched.h"
+#include "sinxos/libs/signal.h"
 #include <irq/irq.h>
 
 #include "hardware/esp32_dport.h"
@@ -709,11 +709,11 @@ static uint8_t g_esp_queuecache_buffer[BLE_TASK_EVENT_QUEUE_ITEM_SIZE];
  * Name: esp_errno_trans
  *
  * Description:
- *   Transform ltdos error code to a boolean value. Returns true if the
+ *   Transform sinxos error code to a boolean value. Returns true if the
  *   input error code is 0 (no error), and false otherwise.
  *
  * Input Parameters:
- *   ret - ltdos error code
+ *   ret - sinxos error code
  *
  * Returned Value:
  *   Boolean value indicating the absence (true) or presence (false) of an
@@ -955,7 +955,7 @@ static void IRAM_ATTR interrupt_restore(void)
  * Name: task_yield_from_isr
  *
  * Description:
- *   Do nothing in ltdos
+ *   Do nothing in sinxos
  *
  * Input Parameters:
  *   None

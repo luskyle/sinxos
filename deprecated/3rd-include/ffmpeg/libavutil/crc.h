@@ -27,8 +27,8 @@
 #ifndef AVUTIL_CRC_H
 #define AVUTIL_CRC_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 #include "attributes.h"
 
 /**

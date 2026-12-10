@@ -21,7 +21,7 @@
 
 #include <amqp.h>
 #include <amqp_tcp_socket.h>
-#include "ltdos/sys/time.h"
+#include "sinxos/sys/time.h"
 #include "avformat.h"
 #include "libavutil/mem.h"
 #include "libavutil/opt.h"

@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: BSD-3-Clause
  *
  *   Copyright (C) 2007-2009, 2011, 2015 Gregory Nutt. All rights reserved.
- *   Author: Gregory Nutt <gnutt@ltdos.org>
+ *   Author: Gregory Nutt <gnutt@sinxos.org>
  *
- * Adapted for ltdos from logic in uIP which also has a BSD-like license:
+ * Adapted for sinxos from logic in uIP which also has a BSD-like license:
  *
  *   Original author Adam Dunkels <adam@dunkels.com>
  *   Copyright () 2001-2003, Adam Dunkels.
@@ -43,20 +43,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if defined(CONFIG_NET) && defined(CONFIG_NET_UDP)
 
-#include "ltdos/string.h"
-#include "ltdos/debug.h"
-#include "ltdos/assert.h"
+#include "sinxos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/arpa/inet.h"
+#include "sinxos/arpa/inet.h"
 
-#include "ltdos/libs/net/netconfig.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/netstats.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/udp.h"
+#include "sinxos/libs/net/netconfig.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/netstats.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/udp.h"
 
 #include "devif/devif.h"
 #include "inet/inet.h"

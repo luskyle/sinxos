@@ -143,7 +143,7 @@ extern "C" {
 /* intptr_t is used in cl.h and provided by stddef.h in Visual C++, but not in clang */
 /* stdint.h was missing before Visual Studio 2010, include it for later versions and for clang */
 #if defined(__clang__) || _MSC_VER >= 1600
-    #include "ltdos/stdint.h"
+    #include "sinxos/stdint.h"
 #endif
 
 /* scalar types  */
@@ -250,7 +250,7 @@ typedef double                  cl_double;
 
 #else
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /* scalar types  */
 typedef int8_t          cl_char;
@@ -359,7 +359,7 @@ typedef double          cl_double;
 
 #endif
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 /*
  * Vector types

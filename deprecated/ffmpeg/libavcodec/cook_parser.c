@@ -25,7 +25,7 @@
  * Determines subpacket duration from extradata.
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/intreadwrite.h"
 #include "parser.h"

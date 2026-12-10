@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/signal.h"
-#include "ltdos/time.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/sched.h"
+#include "sinxos/unistd.h"
+#include "sinxos/signal.h"
+#include "sinxos/time.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/sched.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/wdog.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "kernel/signal/signal.h"
 

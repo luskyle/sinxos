@@ -22,8 +22,8 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/font/ft2/ltd-ft2-private.h"
-#include "ltdos/stdbool.h"
+#include "sinxos/gui/core/font/ft2/ltd-ft2-private.h"
+#include "sinxos/stdbool.h"
 
 #ifdef CONFIG_USE_FREETYPE
 

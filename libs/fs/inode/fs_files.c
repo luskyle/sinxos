@@ -24,33 +24,33 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/execinfo.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/execinfo.h"
 #include "kernel/sched/sched.h"
-#include "ltdos/sched-private.h"
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/debug.h"
-#include "ltdos/stdio.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/cancelpt.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/spawn.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos/sched-private.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdio.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/cancelpt.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/spawn.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/lib/lib.h"
 
 #ifdef CONFIG_FDSAN
-#include "ltdos/android/fdsan.h"
+#include "sinxos/android/fdsan.h"
 #endif
 
 #ifdef CONFIG_FDCHECK
-#include "ltdos/libs/fdcheck.h"
+#include "sinxos/libs/fdcheck.h"
 #endif
 
 #include "inode.h"
@@ -241,7 +241,7 @@ static void task_fssync(FAR struct tcb_s *tcb, FAR void *arg)
  *   except that is not a cancellation point and it does not modify the
  *   errno variable.
  *
- *   nx_dup3_from_tcb() is an internal ltdos interface and should not be
+ *   nx_dup3_from_tcb() is an internal sinxos interface and should not be
  *   called from applications.
  *
  *   Clone a file descriptor to a specific descriptor number and
@@ -889,7 +889,7 @@ int fs_putfilep(FAR struct file *filep)
  *   except that is not a cancellation point and it does not modify the
  *   errno variable.
  *
- *   nx_dup2_from_tcb() is an internal ltdos interface and should not be
+ *   nx_dup2_from_tcb() is an internal sinxos interface and should not be
  *   called from applications.
  *
  *   Clone a file descriptor to a specific descriptor number.
@@ -912,7 +912,7 @@ int nx_dup2_from_tcb(FAR struct tcb_s *tcb, int fd1, int fd2)
  *   nx_dup2() is similar to the standard 'dup2' interface except that is
  *   not a cancellation point and it does not modify the errno variable.
  *
- *   nx_dup2() is an internal ltdos interface and should not be called from
+ *   nx_dup2() is an internal sinxos interface and should not be called from
  *   applications.
  *
  *   Clone a file descriptor to a specific descriptor number.
@@ -982,7 +982,7 @@ int dup3(int fd1, int fd2, int flags)
  *   except that is not a cancellation point and it does not modify the
  *   errno variable.
  *
- *   nx_close_from_tcb() is an internal ltdos interface and should not
+ *   nx_close_from_tcb() is an internal sinxos interface and should not
  *   be called from applications.
  *
  *   Close an inode (if open)
@@ -1047,7 +1047,7 @@ int nx_close_from_tcb(FAR struct tcb_s *tcb, int fd)
  *   nx_close() is similar to the standard 'close' interface except that is
  *   not a cancellation point and it does not modify the errno variable.
  *
- *   nx_close() is an internal ltdos interface and should not be called from
+ *   nx_close() is an internal sinxos interface and should not be called from
  *   applications.
  *
  *   Close an inode (if open)

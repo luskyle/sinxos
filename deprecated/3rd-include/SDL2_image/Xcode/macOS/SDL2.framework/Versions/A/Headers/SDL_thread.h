@@ -42,7 +42,7 @@
 #ifndef __EMX__
 #include <process.h>
 #else
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 #endif
 #endif
 

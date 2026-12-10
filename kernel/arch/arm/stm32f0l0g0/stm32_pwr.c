@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #include "chip.h"
 
 /* This file is only a thin shell that includes the proper PWR implementation

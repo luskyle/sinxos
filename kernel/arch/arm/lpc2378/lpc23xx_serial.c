@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2010 Gregory Nutt. All rights reserved.
  * SPDX-FileCopyrightText: 2012-2013 Gregory Nutt. All rights reserved.
  * SPDX-FileContributor: Rommel Marcelo
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -18,7 +18,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -41,20 +41,20 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/unistd.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/serial/serial.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/serial/serial.h"
 
 #include "chip.h"
 #include "arm_internal.h"
@@ -486,7 +486,7 @@ static int up_setup(struct uart_dev_s *dev)
                (FCR_FIFO_TRIG8 | FCR_TX_FIFO_RESET |
                 FCR_RX_FIFO_RESET | FCR_FIFO_ENABLE));
 
-  /* The ltdos serial driver waits for the first THRE interrupt before
+  /* The sinxos serial driver waits for the first THRE interrupt before
    * sending serial data... However, it appears that the LPC2378 hardware
    * too does not generate that interrupt until a transition from not-empty
    * to empty.  So, the current kludge here is to send one NULL at startup

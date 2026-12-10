@@ -4,7 +4,7 @@
 * 
 * Copyright (C) 2024-2029 luzhanhui, BOE. All right reserved.
 *
-* leetide-ext-gui is free software: you can redistribute it and/or modify 
+* sinxos-ext-gui is free software: you can redistribute it and/or modify
 * it under the terms of the GNU Lesser General Public License as published by 
 * the Free Software Foundation, either version 3 of the License, or 
 * (at your option) any later version.
@@ -15,25 +15,25 @@
 * more details.
 *
 * You should have received a copy of the GNU Lesser General Public License along 
-* with leetide-ext-gui. If not, see <https://www.gnu.org/licenses/>.
+* with sinxos-ext-gui. If not, see <https://www.gnu.org/licenses/>.
 *
 *************************************************************************************/
 
-#include "ltdos/gui/controls/ltd-window.h"
+#include "sinxos/gui/controls/ltd-window.h"
 
 #ifdef CONFIG_USE_SDL
-#include "ltdos/gui/input/screen/ltd-sdl-screen.h"
-#include "ltdos/gui/input/keyboard/ltd-sdl-keyboard.h"
-#include "ltdos/gui/input/mouse/ltd-sdl-mouse.h"
-#include "ltdos/unistd.h"
-#include "ltdos/assert.h"
+#include "sinxos/gui/input/screen/ltd-sdl-screen.h"
+#include "sinxos/gui/input/keyboard/ltd-sdl-keyboard.h"
+#include "sinxos/gui/input/mouse/ltd-sdl-mouse.h"
+#include "sinxos/unistd.h"
+#include "sinxos/assert.h"
 
 static ltd_indev_t* mouse;
 static ltd_indev_t* keyboard;
 static ltd_indev_t* mousewheel;
 static ltd_display_t* display;
 
-static char* g_title = "LEETIDE WINDOW";
+static char* g_title = "SINXOS WINDOW";
 static int g_width = 800;
 static int g_height = 600;
 

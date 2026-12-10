@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/serial/serial.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/serial/serial.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/semaphore.h"
-#include "ltdos/string.h"
+#include "sinxos/debug.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/semaphore.h"
+#include "sinxos/string.h"
 
 #include "nrf91_modem_at.h"
 

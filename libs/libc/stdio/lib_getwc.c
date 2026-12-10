@@ -29,7 +29,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/wchar.h"
+#include "sinxos/wchar.h"
 
 #ifdef CONFIG_FILE_STREAM
 

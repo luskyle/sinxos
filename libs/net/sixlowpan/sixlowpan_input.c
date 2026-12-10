@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  *
  *   Copyright (C) 2017, Gregory Nutt, all rights reserved
- *   Author: Gregory Nutt <gnutt@ltdos.org>
+ *   Author: Gregory Nutt <gnutt@sinxos.org>
  *
  * Derives in large part from Contiki:
  *
@@ -48,23 +48,23 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/mm/iob.h"
-#include "ltdos/net/netdev.h"
-#include "ltdos/net/radiodev.h"
-#include "ltdos/net/ip.h"
-#include "ltdos/net/icmpv6.h"
-#include "ltdos/net/sixlowpan.h"
-#include "ltdos/wireless/ieee802154/ieee802154_mac.h"
+#include "sinxos/mm/iob.h"
+#include "sinxos/net/netdev.h"
+#include "sinxos/net/radiodev.h"
+#include "sinxos/net/ip.h"
+#include "sinxos/net/icmpv6.h"
+#include "sinxos/net/sixlowpan.h"
+#include "sinxos/wireless/ieee802154/ieee802154_mac.h"
 
 #ifdef CONFIG_NET_PKT
-#include "ltdos/libs/net/pkt.h"
+#include "sinxos/libs/net/pkt.h"
 #  include "pkt/pkt.h"
 #endif
 

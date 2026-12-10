@@ -20,11 +20,11 @@
  */
 #define JPEG_INTERNALS
 
-#include "ltdos/jpeg/jinclude.h"
-#include "ltdos/jpeg/jpeglib.h"
-#include "ltdos/jpeg/transupp.h"           /* My own external interface */
-#include "ltdos/jpeg/jpegapicomp.h"
-#include "ltdos/ctype.h"              /* to declare isdigit() */
+#include "sinxos/jpeg/jinclude.h"
+#include "sinxos/jpeg/jpeglib.h"
+#include "sinxos/jpeg/transupp.h"           /* My own external interface */
+#include "sinxos/jpeg/jpegapicomp.h"
+#include "sinxos/ctype.h"              /* to declare isdigit() */
 
 
 #if JPEG_LIB_VERSION >= 70

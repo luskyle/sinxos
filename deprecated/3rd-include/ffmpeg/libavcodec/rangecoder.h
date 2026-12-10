@@ -27,7 +27,7 @@
 #ifndef AVCODEC_RANGECODER_H
 #define AVCODEC_RANGECODER_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/avassert.h"
 #include "libavutil/intmath.h"

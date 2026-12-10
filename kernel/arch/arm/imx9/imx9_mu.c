@@ -29,9 +29,9 @@
 #include "arm_internal.h"
 #include "hardware/imx95/imx95_memorymap.h"
 #include "hardware/imx9_mu.h"
-#include "ltdos/debug.h"
-#include "ltdos-conf.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/debug.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/types.h"
 
 /****************************************************************************
  * Pre-processor Definitions

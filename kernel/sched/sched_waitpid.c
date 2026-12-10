@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/wait.h"
-#include "ltdos/signal.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/cancelpt.h"
-#include "ltdos/libs/semaphore.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/wait.h"
+#include "sinxos/signal.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/cancelpt.h"
+#include "sinxos/libs/semaphore.h"
 #include "kernel/sched/sched.h"
 #include "kernel/group/group.h"
 
@@ -200,7 +200,7 @@ errout:
  * signal.  It can also handle the pid == INVALID_PROCESS_ID argument.  This
  * is slightly more spec-compliant.
  *
- * But then I have to be concerned about the fact that ltdos does not queue
+ * But then I have to be concerned about the fact that sinxos does not queue
  * signals.  This means that a flurry of signals can cause signals to be
  * lost (or to have the data in the struct siginfo to be overwritten by
  * the next signal).
@@ -306,7 +306,7 @@ pid_t nxsched_waitpid(pid_t pid, int *stat_loc, int options)
     {
 #ifdef CONFIG_SCHED_CHILD_STATUS
       /* Check if the task has already died. Signals are not queued in
-       * ltdos.  So a possibility is that the child has died and we
+       * sinxos.  So a possibility is that the child has died and we
        * missed the death of child signal (we got some other signal
        * instead).
        */
@@ -397,7 +397,7 @@ pid_t nxsched_waitpid(pid_t pid, int *stat_loc, int options)
 #else  /* CONFIG_SCHED_CHILD_STATUS */
 
       /* Check if the task has already died. Signals are not queued in
-       * ltdos.  So a possibility is that the child has died and we
+       * sinxos.  So a possibility is that the child has died and we
        * missed the death of child signal (we got some other signal
        * instead).
        */

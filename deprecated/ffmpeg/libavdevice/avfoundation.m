@@ -26,7 +26,7 @@
  */
 
 #import <AVFoundation/AVFoundation.h>
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/mem.h"

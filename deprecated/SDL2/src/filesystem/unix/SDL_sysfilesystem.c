@@ -25,14 +25,14 @@
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 /* System dependent filesystem routines                                */
 
-#include "ltdos/errno.h"
-#include "ltdos/stdio.h"
-#include "ltdos/unistd.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/limits.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/unistd.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/limits.h"
+#include "sinxos/fcntl.h"
 
 #if defined(__FREEBSD__) || defined(__OPENBSD__)
 #include <sys/sysctl.h>

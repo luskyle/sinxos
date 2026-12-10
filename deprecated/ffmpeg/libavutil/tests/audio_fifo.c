@@ -17,9 +17,9 @@
  */
 #include "config.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/inttypes.h"
 #include "libavutil/mem.h"
 #include "libavutil/audio_fifo.c"
 

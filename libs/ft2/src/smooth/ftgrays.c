@@ -136,14 +136,14 @@
 
 
 #ifdef FT_DEBUG_LEVEL_TRACE
-#include "ltdos/stdio.h"
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/stdio.h"
+#include "sinxos/arch/stdarg.h"
 #endif
 
-#include "ltdos/stddef.h"
-#include "ltdos/string.h"
-#include "ltdos/arch/setjmp.h"
-#include "ltdos/limits.h"
+#include "sinxos/stddef.h"
+#include "sinxos/string.h"
+#include "sinxos/arch/setjmp.h"
+#include "sinxos/limits.h"
 #define FT_CHAR_BIT   CHAR_BIT
 #define FT_UINT_MAX   UINT_MAX
 #define FT_INT_MAX    INT_MAX
@@ -278,13 +278,13 @@ typedef ptrdiff_t  FT_PtrDist;
 #else /* !STANDALONE_ */
 
 
-#include "ltdos/ft2/ft2build.h"
+#include "sinxos/ft2/ft2build.h"
 #include FT_CONFIG_CONFIG_H
 #include "ftgrays.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftcalc.h"
-#include "ltdos/ft2/freetype/ftoutln.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftcalc.h"
+#include "sinxos/ft2/freetype/ftoutln.h"
 
 #include "ftsmerrs.h"
 

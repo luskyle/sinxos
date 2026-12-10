@@ -28,14 +28,14 @@
 #define HB_TEST_H
 
 #ifdef HAVE_CONFIG_H
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #endif
 
 #include <hb-glib.h>
 
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/stdio.h"
 
 HB_BEGIN_DECLS
 

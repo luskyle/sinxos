@@ -26,21 +26,21 @@
  *   2. "Atmel SAM D21E / SAM D21G / SAM D21J SMART ARM-Based Microcontroller
  *      Datasheet", Atmel-42181E-SAM-D21_Datasheet-02/2015
  *   3. Atmel sample code for the SAMD20.  This code has an ASF license
- *      with is compatible with the ltdos BSD license, but includes the
+ *      with is compatible with the sinxos BSD license, but includes the
  *      provision that this code not be used in non-Atmel products.  That
  *      sample code was used only as a reference so I believe that only the
- *      ltdos BSD license applies.
+ *      sinxos BSD license applies.
  */
 
 /****************************************************************************
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/assert.h"
 
 #include "arm_internal.h"
 #include "hardware/samd_pm.h"

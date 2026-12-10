@@ -28,7 +28,7 @@
        - Modified example2 to help test the MZ_ZIP_FLAG_DO_NOT_SORT_CENTRAL_DIRECTORY flag more.
        - In r3: Bugfix to mz_zip_writer_add_file() found during merge: Fix possible src file fclose() leak if alignment bytes+local header file write faiiled
        - In r4: Minor bugfix to mz_zip_writer_add_from_zip_reader(): Was pushing the wrong central dir header offset, appears harmless in this release, but it became a problem in the zip64 branch
-     5/20/12 v1.14 - MinGW32/64 GCC 4.6.1 compiler fixes: added MZ_FORCEINLINE, #include "ltdos/time.h" (thanks fermtect).
+     5/20/12 v1.14 - MinGW32/64 GCC 4.6.1 compiler fixes: added MZ_FORCEINLINE, #include "sinxos/time.h" (thanks fermtect).
      5/19/12 v1.13 - From jason@cornsyrup.org and kelwert@mtu.edu - Fix mz_crc32() so it doesn't compute the wrong CRC-32's when mz_ulong is 64-bit.
        - Temporarily/locally slammed in "typedef unsigned long mz_ulong" and re-ran a randomized regression test on ~500k files.
        - Eliminated a bunch of warnings when compiling with GCC 32-bit/64.
@@ -159,7 +159,7 @@
 #ifndef MINIZ_HEADER_INCLUDED
 #define MINIZ_HEADER_INCLUDED
 
-/*#include "ltdos/stdlib.h"*/
+/*#include "sinxos/stdlib.h"*/
 
 // Defines to completely disable specific portions of miniz.c:
 // If all macros here are defined the only functionality remaining will be CRC-32, adler-32, tinfl, and tdefl.
@@ -215,7 +215,7 @@
 #endif
 
 #if !defined(MINIZ_NO_TIME) && !defined(MINIZ_NO_ARCHIVE_APIS)
-  #include "ltdos/time.h"
+  #include "sinxos/time.h"
 #endif
 
 #if defined(_M_IX86) || defined(_M_X64) || defined(__i386__) || defined(__i386) || defined(__i486__) || defined(__i486) || defined(i386) || defined(__ia64__) || defined(__x86_64__)
@@ -998,10 +998,10 @@ typedef unsigned char mz_validate_uint16[sizeof(mz_uint16)==2 ? 1 : -1];
 typedef unsigned char mz_validate_uint32[sizeof(mz_uint32)==4 ? 1 : -1];
 typedef unsigned char mz_validate_uint64[sizeof(mz_uint64)==8 ? 1 : -1];
 
-/*#include "ltdos/string.h"*/
+/*#include "sinxos/string.h"*/
 
 #ifndef MZ_ASSERT
-#include "ltdos/assert.h"
+#include "sinxos/assert.h"
 #define MZ_ASSERT(x) assert(x)
 #endif
 
@@ -2975,8 +2975,8 @@ MINIZ_STATIC void *tdefl_write_image_to_png_file_in_memory(const void *pImage, i
 #ifdef MINIZ_NO_STDIO
   #define MZ_FILE void *
 #else
-  #include "ltdos/stdio.h"
-  #include "ltdos/sys/stat.h"
+  #include "sinxos/stdio.h"
+  #include "sinxos/sys/stat.h"
 
   #if defined(_MSC_VER) || defined(__MINGW64__)
     static FILE *mz_fopen(const char *pFilename, const char *pMode)
@@ -3041,7 +3041,7 @@ MINIZ_STATIC void *tdefl_write_image_to_png_file_in_memory(const void *pImage, i
     #define MZ_DELETE_FILE remove
   #elif defined(__GNUC__) && _LARGEFILE64_SOURCE
     #ifndef MINIZ_NO_TIME
-      #include "ltdos/utime.h"
+      #include "sinxos/utime.h"
     #endif
     #define MZ_FILE FILE
     #define MZ_FOPEN(f, m) fopen64(f, m)
@@ -3057,7 +3057,7 @@ MINIZ_STATIC void *tdefl_write_image_to_png_file_in_memory(const void *pImage, i
     #define MZ_DELETE_FILE remove
   #else
     #ifndef MINIZ_NO_TIME
-      #include "ltdos/utime.h"
+      #include "sinxos/utime.h"
     #endif
     #define MZ_FILE FILE
     #define MZ_FOPEN(f, m) fopen(f, m)

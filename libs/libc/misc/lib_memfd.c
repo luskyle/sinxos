@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/mman.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/stdio.h"
-#include "ltdos/unistd.h"
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos/sys/mman.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/stdio.h"
+#include "sinxos/unistd.h"
+#include "sinxos/libs/lib/lib.h"
 
 #if defined(CONFIG_LIBC_MEMFD_TMPFS) || defined(CONFIG_LIBC_MEMFD_SHMFS)
 /****************************************************************************

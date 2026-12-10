@@ -27,18 +27,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/mm/iob.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/tcp.h"
-#include "ltdos/libs/wqueue.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/mm/iob.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/tcp.h"
+#include "sinxos/libs/wqueue.h"
 
 #ifdef NET_TCP_HAVE_STACK
 

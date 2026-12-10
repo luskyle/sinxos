@@ -11,9 +11,9 @@
 */
 /* Simple program:  Create a native window and attach an SDL renderer */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h" /* for srand() */
-#include "ltdos/time.h"   /* for time() */
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h" /* for srand() */
+#include "sinxos/time.h"   /* for time() */
 
 #include "testnative.h"
 #include "testutils.h"

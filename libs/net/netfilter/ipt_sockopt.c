@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/strings.h"
+#include "sinxos/errno.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/strings.h"
 
-#include "ltdos/sys/param.h"
+#include "sinxos/sys/param.h"
 
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/libs/kmalloc.h"
 
 #include "netfilter/iptables.h"
 

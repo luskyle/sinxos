@@ -25,7 +25,7 @@
  * @author Francesco Lavra <francescolavra@interfree.it>
  */
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "libavutil/channel_layout.h"
 #include "avcodec.h"

@@ -21,7 +21,7 @@
 #ifndef AVCODEC_SVQ1ENCDSP_H
 #define AVCODEC_SVQ1ENCDSP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "config.h"
 

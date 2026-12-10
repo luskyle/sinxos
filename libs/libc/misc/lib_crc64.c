@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/libs/crc64.h"
+#include "sinxos/libs/crc64.h"
 
 #ifdef CONFIG_HAVE_LONG_LONG
 
@@ -40,9 +40,9 @@
 /****************************************************************************
  * CRC64 table generated with:
  *
- *   #include "ltdos/inttypes.h"
- *   #include "ltdos/stdint.h"
- *   #include "ltdos/stdio.h"
+ *   #include "sinxos/inttypes.h"
+ *   #include "sinxos/stdint.h"
+ *   #include "sinxos/stdio.h"
  *
  *   #define CRC64_POLY   ((uint64_t)0x42f0e1eba9ea3693)
  *   #define CRC64_TABLEN ((size_t)256)

@@ -34,8 +34,8 @@
  * Supports: PAL8, BGRA, BGR24, RGB555
  */
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 #include <zlib.h>
 
 #include "libavutil/imgutils.h"

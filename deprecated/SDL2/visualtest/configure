@@ -2437,7 +2437,7 @@ EXEEXT=$ac_cv_exeext
 ac_exeext=$EXEEXT
 cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 int
 main ()
 {
@@ -2669,8 +2669,8 @@ else
 ac_save_CC=$CC
 cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/arch/stdarg.h"
-#include "ltdos/stdio.h"
+#include "sinxos/arch/stdarg.h"
+#include "sinxos/stdio.h"
 struct stat;
 /* Most of the following tests are stolen from RCS 5.7's src/conf.sh.  */
 struct buf { int x; };
@@ -3082,8 +3082,8 @@ else
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 #include "SDL.h"
 
 int main (int argc, char *argv[])
@@ -3159,7 +3159,7 @@ $as_echo "no" >&6; }
           cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include "SDL.h"
 
 int main(int argc, char *argv[])

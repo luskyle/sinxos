@@ -4,8 +4,8 @@
 #ifndef AVIF_AVIF_H
 #define AVIF_AVIF_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #ifdef __cplusplus
 extern "C" {

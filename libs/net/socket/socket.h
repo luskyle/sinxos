@@ -27,16 +27,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #ifdef CONFIG_NET
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/time.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/time.h"
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/net/net.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/net/net.h"
 
 /****************************************************************************
  * Pre-processor Definitions

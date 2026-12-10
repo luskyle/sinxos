@@ -22,7 +22,7 @@
 #ifndef AVDEVICE_SNDIO_H
 #define AVDEVICE_SNDIO_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include <sndio.h>
 
 #include "libavutil/log.h"

@@ -22,8 +22,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/power/pm.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/power/pm.h"
 
 #include "xtensa.h"
 #include "esp32_pm.h"
@@ -44,7 +44,7 @@
 
 void xtensa_pminitialize(void)
 {
-  /* Initialize the ltdos power management subsystem proper */
+  /* Initialize the sinxos power management subsystem proper */
 
   pm_initialize();
 

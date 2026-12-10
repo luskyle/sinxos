@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/wdog.h"
-#include <ltdos/ioexpander/gpio.h>
+#include "sinxos-conf.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/wdog.h"
+#include <sinxos/ioexpander/gpio.h>
 #include <arch/board/board.h>
 #include "gpio.h"
 #include "chip.h"

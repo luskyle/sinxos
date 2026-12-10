@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: 2007, 2009, 2011 Gregory Nutt.
  * SPDX-FileCopyrightText: 1993 The Regents of the University of California.
  * SPDX-FileCopyrightText: 1990 The Regents of the University of California.
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -39,11 +39,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/stdlib.h"
 
 /****************************************************************************
  * Pre-processor Definitions

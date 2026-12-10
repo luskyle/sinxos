@@ -23,8 +23,8 @@
 #ifndef AVCODEC_CBRT_TABLEGEN_H
 #define AVCODEC_CBRT_TABLEGEN_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdint.h"
+#include "sinxos/math/math.h"
 #include "libavutil/attributes.h"
 #include "libavutil/intfloat.h"
 #include "libavcodec/aac_defines.h"

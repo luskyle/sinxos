@@ -25,7 +25,7 @@
 
 #include "compat/cuda/dynlink_loader.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/buffer.h"
 #include "libavutil/frame.h"

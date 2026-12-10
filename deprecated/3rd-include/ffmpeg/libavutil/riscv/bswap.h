@@ -19,7 +19,7 @@
 #ifndef AVUTIL_RISCV_BSWAP_H
 #define AVUTIL_RISCV_BSWAP_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "config.h"
 #include "libavutil/attributes.h"
 #include "libavutil/riscv/cpu.h"

@@ -21,7 +21,7 @@
 #ifndef AVCODEC_HEVC_DATA_H
 #define AVCODEC_HEVC_DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 extern const uint8_t ff_hevc_diag_scan4x4_x[16];
 extern const uint8_t ff_hevc_diag_scan4x4_y[16];

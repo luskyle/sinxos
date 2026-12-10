@@ -32,21 +32,21 @@
 #define _XOPEN_SOURCE 600 /* for `kill', `strdup', `random', and `srandom' */
 
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/strings.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/sys/wait.h"
-#include "ltdos/unistd.h"
-#include "ltdos/dirent.h"
-#include "ltdos/signal.h"
-#include "ltdos/time.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/strings.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/sys/wait.h"
+#include "sinxos/unistd.h"
+#include "sinxos/dirent.h"
+#include "sinxos/signal.h"
+#include "sinxos/time.h"
 
-#include "ltdos/ft2/ft2build.h"
-#include "ltdos/ft2/freetype/freetype.h"
-#include "ltdos/ft2/freetype/ftoutln.h"
+#include "sinxos/ft2/ft2build.h"
+#include "sinxos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/ftoutln.h"
 
 #define true     1
 #define false    0

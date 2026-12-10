@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/fs/fs.h"
+#include "sinxos/fs/fs.h"
 
 #ifdef CONFIG_FILE_STREAM
 

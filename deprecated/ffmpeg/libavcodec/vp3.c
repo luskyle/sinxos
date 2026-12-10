@@ -32,8 +32,8 @@
 
 #include "config_components.h"
 
-#include "ltdos/stddef.h"
-#include "ltdos/string.h"
+#include "sinxos/stddef.h"
+#include "sinxos/string.h"
 
 #include "libavutil/emms.h"
 #include "libavutil/imgutils.h"

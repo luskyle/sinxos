@@ -22,13 +22,13 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-menu.h"
-#include "ltdos/gui/controls/ltd-layout.h"
-#include "ltdos/gui/controls/ltd-text.h"
-#include "ltdos/gui/controls/ltd-button.h"
-#include "ltdos/gui/controls/ltd-image.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
+#include "sinxos/gui/controls/ltd-menu.h"
+#include "sinxos/gui/controls/ltd-layout.h"
+#include "sinxos/gui/controls/ltd-text.h"
+#include "sinxos/gui/controls/ltd-button.h"
+#include "sinxos/gui/controls/ltd-image.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
 
 #ifdef CONFIG_USE_MENU
 

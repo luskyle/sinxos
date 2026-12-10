@@ -30,11 +30,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/string.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/arpa/inet.h"
+#include "sinxos/string.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/arpa/inet.h"
 
 /****************************************************************************
  * Pre-processor Definitions

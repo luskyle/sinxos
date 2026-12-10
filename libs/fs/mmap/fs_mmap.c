@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/mman.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/stdint.h"
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/debug.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/mman.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/stdint.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/debug.h"
+#include "sinxos/libs/kmalloc.h"
 #include "../inode/inode.h"
 #include "fs_rammap.h"
 #include "fs_anonmap.h"
@@ -199,7 +199,7 @@ int file_mmap(FAR struct file *filep, FAR void *start, size_t length,
  * Name: mmap
  *
  * Description:
- *   ltdos operates in a flat open address space.  Therefore, it generally
+ *   sinxos operates in a flat open address space.  Therefore, it generally
  *   does not require mmap() functionality.  There are two exceptions:
  *
  *   1. mmap() is the API that is used to support direct access to random

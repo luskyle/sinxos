@@ -29,7 +29,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/thread.h"

@@ -24,7 +24,7 @@
  * huffman tree builder and VLC generator
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/error.h"
 #include "libavutil/log.h"

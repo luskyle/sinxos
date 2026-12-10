@@ -22,15 +22,15 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-slider.h"
-#include "ltdos/assert.h"
-#include "ltdos/string.h"
-#include "ltdos/math/math.h"
-#include "ltdos/gui/core/ltd-group.h"
-#include "ltdos/gui/core/ltd-display.h"
-#include "ltdos/gui/core/draw/ltd-draw.h"
-#include "ltdos/gui/controls/ltd-image.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/gui/controls/ltd-slider.h"
+#include "sinxos/assert.h"
+#include "sinxos/string.h"
+#include "sinxos/math/math.h"
+#include "sinxos/gui/core/ltd-group.h"
+#include "sinxos/gui/core/ltd-display.h"
+#include "sinxos/gui/core/draw/ltd-draw.h"
+#include "sinxos/gui/controls/ltd-image.h"
+#include "sinxos/stdlib.h"
 
 #ifdef CONFIG_USE_SLIDER
 

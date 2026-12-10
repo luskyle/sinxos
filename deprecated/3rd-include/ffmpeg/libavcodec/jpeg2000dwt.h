@@ -27,7 +27,7 @@
  * Discrete wavelet transform
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define FF_DWT_MAX_DECLVLS 32 ///< max number of decomposition levels
 #define F_LFTG_K      1.230174104914001f

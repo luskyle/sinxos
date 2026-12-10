@@ -21,9 +21,9 @@
 #ifndef AVUTIL_MIPS_GENERIC_MACROS_MSA_H
 #define AVUTIL_MIPS_GENERIC_MACROS_MSA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include <msa.h>
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #define ALIGNMENT           16
 #define ALLOC_ALIGNED(align) __attribute__ ((aligned((align) << 1)))

@@ -71,7 +71,7 @@ endfunction()
 #
 #   In the original GNU Make build, we use `Make.defs` to add the global include path,
 #   and the private include path of the application library is written in the `Makefile`
-#   In leetide CMake build, we achieve similar global functionality through this function.
+#   In sinxos CMake build, we achieve similar global functionality through this function.
 #
 # Usage:
 #   ltd_export_header(TARGET <string> INCLUDE_DIRECTORIES <list>)

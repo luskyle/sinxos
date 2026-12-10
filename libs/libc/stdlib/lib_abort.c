@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/pthread.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/pthread.h"
 
 /****************************************************************************
  * Public Functions
@@ -60,7 +60,7 @@
 
 void abort(void)
 {
-  /* ltdos does not support standard signal functionality (like the
+  /* sinxos does not support standard signal functionality (like the
    * behavior of the SIGABRT signal).  So no attempt is made to provide
    * a conformant version of abort() at this time.  This version does not
    * signal the calling thread all.

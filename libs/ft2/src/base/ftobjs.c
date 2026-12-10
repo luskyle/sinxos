@@ -16,33 +16,33 @@
  */
 
 
-#include "ltdos/ft2/freetype/ftlist.h"
-#include "ltdos/ft2/freetype/ftoutln.h"
-#include "ltdos/ft2/freetype/ftfntfmt.h"
-#include "ltdos/ft2/freetype/otsvg.h"
+#include "sinxos/ft2/freetype/ftlist.h"
+#include "sinxos/ft2/freetype/ftoutln.h"
+#include "sinxos/ft2/freetype/ftfntfmt.h"
+#include "sinxos/ft2/freetype/otsvg.h"
 
-#include "ltdos/ft2/freetype/internal/ftvalid.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftrfork.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
-#include "ltdos/ft2/freetype/internal/sfnt.h"          /* for SFNT_Load_Table_Func */
-#include "ltdos/ft2/freetype/internal/psaux.h"         /* for PS_Driver            */
-#include "ltdos/ft2/freetype/internal/svginterface.h"
+#include "sinxos/ft2/freetype/internal/ftvalid.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftrfork.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/sfnt.h"          /* for SFNT_Load_Table_Func */
+#include "sinxos/ft2/freetype/internal/psaux.h"         /* for PS_Driver            */
+#include "sinxos/ft2/freetype/internal/svginterface.h"
 
-#include "ltdos/ft2/freetype/tttables.h"
-#include "ltdos/ft2/freetype/tttags.h"
-#include "ltdos/ft2/freetype/ttnameid.h"
+#include "sinxos/ft2/freetype/tttables.h"
+#include "sinxos/ft2/freetype/tttags.h"
+#include "sinxos/ft2/freetype/ttnameid.h"
 
-#include "ltdos/ft2/freetype/internal/services/svprop.h"
-#include "ltdos/ft2/freetype/internal/services/svsfnt.h"
-#include "ltdos/ft2/freetype/internal/services/svpostnm.h"
-#include "ltdos/ft2/freetype/internal/services/svgldict.h"
-#include "ltdos/ft2/freetype/internal/services/svttcmap.h"
-#include "ltdos/ft2/freetype/internal/services/svkern.h"
-#include "ltdos/ft2/freetype/internal/services/svtteng.h"
+#include "sinxos/ft2/freetype/internal/services/svprop.h"
+#include "sinxos/ft2/freetype/internal/services/svsfnt.h"
+#include "sinxos/ft2/freetype/internal/services/svpostnm.h"
+#include "sinxos/ft2/freetype/internal/services/svgldict.h"
+#include "sinxos/ft2/freetype/internal/services/svttcmap.h"
+#include "sinxos/ft2/freetype/internal/services/svkern.h"
+#include "sinxos/ft2/freetype/internal/services/svtteng.h"
 
-#include "ltdos/ft2/freetype/ftdriver.h"
+#include "sinxos/ft2/freetype/ftdriver.h"
 
 #ifdef FT_CONFIG_OPTION_MAC_FONTS
 #include "ftbase.h"
@@ -51,7 +51,7 @@
 
 #ifdef FT_DEBUG_LEVEL_TRACE
 
-#include "ltdos/ft2/freetype/ftbitmap.h"
+#include "sinxos/ft2/freetype/ftbitmap.h"
 
 #if defined( _MSC_VER )      /* Visual C++ (and Intel C++)   */
   /* We disable the warning `conversion from XXX to YYY,     */

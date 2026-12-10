@@ -18,8 +18,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/stdio.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/stdio.h"
 
 #include "libavutil/common.h"
 #include "libavutil/hwcontext.h"

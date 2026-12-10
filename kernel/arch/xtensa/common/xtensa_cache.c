@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/cache.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/cache.h"
 
 #include <arch/chip/core-isa.h>
 #include <arch/xtensa/xtensa_corebits.h>

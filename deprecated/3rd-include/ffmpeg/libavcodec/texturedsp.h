@@ -36,8 +36,8 @@
 #ifndef AVCODEC_TEXTUREDSP_H
 #define AVCODEC_TEXTUREDSP_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #define TEXTURE_BLOCK_W 4
 #define TEXTURE_BLOCK_H 4

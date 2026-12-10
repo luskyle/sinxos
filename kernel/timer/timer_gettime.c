@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/errno.h"
+#include "sinxos-conf.h"
+#include "sinxos/errno.h"
 #include "kernel/clock/clock.h"
 #include "kernel/timer/timer.h"
 

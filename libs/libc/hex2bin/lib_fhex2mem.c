@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdio.h"
-#include "ltdos/assert.h"
-#include "ltdos/hex2bin.h"
+#include "sinxos/stdio.h"
+#include "sinxos/assert.h"
+#include "sinxos/hex2bin.h"
 
-#include "ltdos/libs/streams.h"
+#include "sinxos/libs/streams.h"
 
 #ifdef CONFIG_LIBC_HEX2BIN
 

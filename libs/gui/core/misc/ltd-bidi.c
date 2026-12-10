@@ -22,11 +22,11 @@
 *
 ********************************************************************************/
 
-#include "ltdos/stddef.h"
-#include "ltdos/gui/core/misc/ltd-bidi.h"
-#include "ltdos/gui/core/misc/ltd-misc-text.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stddef.h"
+#include "sinxos/gui/core/misc/ltd-bidi.h"
+#include "sinxos/gui/core/misc/ltd-misc-text.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #ifdef CONFIG_USE_BIDI
 

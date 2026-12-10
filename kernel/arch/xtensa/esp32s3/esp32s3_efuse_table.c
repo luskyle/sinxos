@@ -22,9 +22,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
-#include <ltdos/efuse/efuse.h>
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
+#include <sinxos/efuse/efuse.h>
 #include "esp32s3_efuse.h"
 
 /****************************************************************************

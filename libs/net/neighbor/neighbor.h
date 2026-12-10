@@ -27,14 +27,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/net/ethernet.h"
+#include "sinxos/net/ethernet.h"
 
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/sixlowpan.h"
-#include "ltdos/libs/net/neighbor.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/sixlowpan.h"
+#include "sinxos/libs/net/neighbor.h"
 
 #ifdef CONFIG_NET_IPv6
 

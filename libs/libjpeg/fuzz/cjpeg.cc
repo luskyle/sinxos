@@ -37,8 +37,8 @@ extern "C" {
 #undef main
 #undef CJPEG_FUZZER
 
-#include "ltdos/stdint.h"
-#include "ltdos/unistd.h"
+#include "sinxos/stdint.h"
+#include "sinxos/unistd.h"
 
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)

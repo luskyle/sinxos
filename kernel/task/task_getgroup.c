@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #include "kernel/sched/sched.h"
 #include "kernel/group/group.h"
 #include "kernel/task/task.h"

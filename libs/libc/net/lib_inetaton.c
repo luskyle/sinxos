@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdint.h"
-#include "ltdos/arpa/inet.h"
+#include "sinxos/stdint.h"
+#include "sinxos/arpa/inet.h"
 
 /****************************************************************************
  * Public Functions

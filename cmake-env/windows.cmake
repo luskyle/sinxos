@@ -2,7 +2,7 @@
 if (MSVC)
     add_definitions(-D_CRT_NONSTDC_NO_DEPRECATE)
     add_definitions(-D_CRT_SECURE_NO_DEPRECATE)
-    target_compile_options(${LTDOS_NAME} PRIVATE
+    target_compile_options(${SINXOS_NAME} PRIVATE
         "/std:c++17"
         "/std:c17"
         "/utf-8"
@@ -25,14 +25,14 @@ if (MSVC)
     )
 endif()
 
-target_include_directories(${LTDOS_NAME} SYSTEM PUBLIC
+target_include_directories(${SINXOS_NAME} SYSTEM PUBLIC
                             ${CMAKE_SOURCE_DIR}
 )
 
 
 set_target_properties(
-    ${LTDOS_NAME}
-    PROPERTIES OUTPUT_NAME ${LTDOS_NAME}
+    ${SINXOS_NAME}
+    PROPERTIES OUTPUT_NAME ${SINXOS_NAME}
     ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"

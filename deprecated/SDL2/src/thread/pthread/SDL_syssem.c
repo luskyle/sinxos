@@ -20,11 +20,11 @@
 */
 #include "../../SDL_internal.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/pthread.h"
-#include "ltdos/semaphore.h"
-#include "ltdos/sys/time.h"
-#include "ltdos/time.h"
+#include "sinxos/errno.h"
+#include "sinxos/pthread.h"
+#include "sinxos/semaphore.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/time.h"
 
 #include "SDL_thread.h"
 #include "SDL_timer.h"

@@ -61,14 +61,14 @@
 
 #include <rp23xx_adc.h>
 
-#include "ltdos/stdlib.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
 
-#include <ltdos/analog/adc.h>
-#include "ltdos/libs/kmalloc.h"
+#include <sinxos/analog/adc.h>
+#include "sinxos/libs/kmalloc.h"
 
 #include <rp23xx_gpio.h>
 

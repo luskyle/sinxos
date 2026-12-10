@@ -22,17 +22,17 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/draw/sw/ltd-draw-sw.h"
+#include "sinxos/gui/core/draw/sw/ltd-draw-sw.h"
 
 #ifdef CONFIG_USE_SW
 #ifdef CONFIG_SW_COMPLEX
 
-#include "ltdos/math/math.h"
-#include "ltdos/log/ltd-log.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/draw/ltd-draw.h"
+#include "sinxos/math/math.h"
+#include "sinxos/log/ltd-log.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/draw/ltd-draw.h"
 
 static void add_circle(const ltd_opa_t * circle_mask, const ltd_area_t * blend_area, const ltd_area_t * circle_area, ltd_opa_t * mask_buf,  int32_t width);
 

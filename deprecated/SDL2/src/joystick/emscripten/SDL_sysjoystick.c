@@ -23,7 +23,7 @@
 
 #ifdef SDL_JOYSTICK_EMSCRIPTEN
 
-#include "ltdos/stdio.h"              /* For the definition of NULL */
+#include "sinxos/stdio.h"              /* For the definition of NULL */
 #include "SDL_error.h"
 #include "SDL_events.h"
 

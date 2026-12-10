@@ -1,5 +1,5 @@
 # ##############################################################################
-# cmake/ltdos_add_subdirectory.cmake
+# cmake/sinxos_add_subdirectory.cmake
 #
 # SPDX-License-Identifier: Apache-2.0
 #

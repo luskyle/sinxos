@@ -27,5 +27,5 @@
 #undef LFS_CONFIG
 #undef LFS_UTIL_H
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 #include "littlefs/lfs_util.h"

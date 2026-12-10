@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/board.h>
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos/arch/arch.h"
+#include <sinxos/board.h>
+#include "sinxos/libs/kmalloc.h"
 #include <arch/board/board.h>
 
 #include "arm.h"
@@ -40,7 +40,7 @@
 #include "lpc31_memorymap.h"
 
 #ifdef CONFIG_LEGACY_PAGING
-#  include <ltdos/page.h>
+#  include <sinxos/page.h>
 #  include "pg_macros.h"
 #endif
 

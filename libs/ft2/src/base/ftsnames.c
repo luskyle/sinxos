@@ -19,10 +19,10 @@
  */
 
 
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/ftsnames.h"
-#include "ltdos/ft2/freetype/internal/tttypes.h"
-#include "ltdos/ft2/freetype/internal/ftstream.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/ftsnames.h"
+#include "sinxos/ft2/freetype/internal/tttypes.h"
+#include "sinxos/ft2/freetype/internal/ftstream.h"
 
 
 #ifdef TT_CONFIG_OPTION_SFNT_NAMES

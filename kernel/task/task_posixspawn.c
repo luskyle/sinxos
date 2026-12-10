@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/wait.h"
-#include "ltdos/spawn.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/libs/kthread.h"
-#include "ltdos/libs/binfmt/binfmt.h"
-#include "ltdos/libs/binfmt/symtab.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/wait.h"
+#include "sinxos/spawn.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/libs/kthread.h"
+#include "sinxos/libs/binfmt/binfmt.h"
+#include "sinxos/libs/binfmt/symtab.h"
 #include "kernel/sched/sched.h"
 #include "kernel/group/group.h"
 #include "kernel/task/spawn.h"
@@ -146,7 +146,7 @@ static int nxposix_spawn_exec(FAR pid_t *pidp, FAR const char *path,
  *     the path prefix for the file will be obtained by a search of the
  *     directories passed as the environment variable PATH.
  *
- *     NOTE: ltdos provides only one implementation:  If
+ *     NOTE: sinxos provides only one implementation:  If
  *     CONFIG_LIBC_ENVPATH is defined, then only posix_spawnp() behavior
  *     is supported; otherwise, only posix_spawn behavior is supported.
  *
@@ -162,20 +162,20 @@ static int nxposix_spawn_exec(FAR pid_t *pidp, FAR const char *path,
  *     attributes will be set according to the spawn flags.  The
  *     posix_spawnattr_t spawn attributes object type is defined in spawn.h.
  *     It will contains these attributes, not all of which are supported by
- *     ltdos:
+ *     sinxos:
  *
  *     - POSIX_SPAWN_SETPGROUP:  Setting of the new task's process group is
- *       not supported.  ltdos does not support process groups.
+ *       not supported.  sinxos does not support process groups.
  *     - POSIX_SPAWN_SETSCHEDPARAM: Set new tasks priority to the sched_param
  *       value.
  *     - POSIX_SPAWN_SETSCHEDULER: Set the new task's scheduler policy to
  *       the sched_policy value.
  *     - POSIX_SPAWN_RESETIDS: Resetting of the effective user ID of the
- *       child process is not supported.  ltdos does not support effective
+ *       child process is not supported.  sinxos does not support effective
  *       user IDs.
  *     - POSIX_SPAWN_SETSIGMASK: Set the new task's signal mask.
  *     - POSIX_SPAWN_SETSIGDEF:  Resetting signal default actions is not
- *       supported.  ltdos does not support default signal actions.
+ *       supported.  sinxos does not support default signal actions.
  *
  *   argv - argv[] is the argument list for the new task.  argv[] is an
  *     array of pointers to null-terminated strings. The list is terminated
@@ -194,19 +194,19 @@ static int nxposix_spawn_exec(FAR pid_t *pidp, FAR const char *path,
  *     had been called.
  *
  * Assumptions/Limitations:
- *   - ltdos provides only posix_spawn() or posix_spawnp() behavior
+ *   - sinxos provides only posix_spawn() or posix_spawnp() behavior
  *     depending upon the setting of CONFIG_LIBC_ENVPATH: If
  *     CONFIG_LIBC_ENVPATH is defined, then only posix_spawnp() behavior
  *     is supported; otherwise, only posix_spawn behavior is supported.
  *   - Process groups are not supported (POSIX_SPAWN_SETPGROUP).
  *   - Effective user IDs are not supported (POSIX_SPAWN_RESETIDS).
  *   - Signal default actions cannot be modified in the newly task executed
- *     because ltdos does not support default signal actions
+ *     because sinxos does not support default signal actions
  *     (POSIX_SPAWN_SETSIGDEF).
  *
  * POSIX Compatibility
  *   - The value of the argv[0] received by the child task is assigned by
- *     ltdos.  For the caller of posix_spawn(), the provided argv[0] will
+ *     sinxos.  For the caller of posix_spawn(), the provided argv[0] will
  *     correspond to argv[1] received by the new task.
  *
  ****************************************************************************/

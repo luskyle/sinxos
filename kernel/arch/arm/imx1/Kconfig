@@ -31,10 +31,10 @@ config IMX1_SPI2
 
 endmenu # iMX 外设选择
 
-config RAM_LTDOSENTRY
-	hex "ltdos 入口点"
+config RAM_SINXOSENTRY
+	hex "sinxos 入口点"
 	default 0x01004000
 	---help---
-		ltdos 入口点的虚拟地址
+		sinxos 入口点的虚拟地址
 
 endif # ARCH_CHIP_IMX1

@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/tls.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/tls.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/stdio.h"
-#include "ltdos/sys/wait.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/unistd.h"
+#include "sinxos/stdio.h"
+#include "sinxos/sys/wait.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
 #if defined(CONFIG_ARCH_HAVE_FORK)
 

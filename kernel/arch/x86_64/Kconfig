@@ -49,13 +49,13 @@ choice
 	prompt "选择 x86_64 栈回溯器"
 	default X86_64_UNWINDER_FRAME_POINTER
 	---help---
-		这决定了用于调试 ltdos 栈回溯的方式。
+		这决定了用于调试 sinxos 栈回溯的方式。
 
 config X86_64_UNWINDER_FRAME_POINTER
 	bool "帧指针栈回溯器"
 	select FRAME_POINTER
 	---help---
-		此选项启用帧指针栈回溯器，用于执行 ltdos 栈回溯。
+		此选项启用帧指针栈回溯器，用于执行 sinxos 栈回溯。
 
 endchoice # 选择 x86_64 栈回溯器
 endif
@@ -121,7 +121,7 @@ config ARCH_MULTIBOOT1
 	bool "启用 ELF32/Multiboot1"
 	default n
 	---help---
-		启用生成 `ltdos32` 并允许在 multiboot1 协议下通过 x86 QEMU `-kernel` 启动。
+		启用生成 `sinxos32` 并允许在 multiboot1 协议下通过 x86 QEMU `-kernel` 启动。
 
 config ARCH_MULTIBOOT2
 	bool "附加 multiboot2 头"

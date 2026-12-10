@@ -27,8 +27,8 @@
  * Ported from MPlayer libmpcodecs/vf_blackframe.c.
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/stdio.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/internal.h"
 #include "libavutil/opt.h"

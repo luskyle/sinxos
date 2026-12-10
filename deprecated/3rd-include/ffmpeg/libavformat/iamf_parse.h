@@ -22,7 +22,7 @@
 #ifndef AVFORMAT_IAMF_PARSE_H
 #define AVFORMAT_IAMF_PARSE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "avio.h"
 #include "iamf.h"

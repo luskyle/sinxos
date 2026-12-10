@@ -30,14 +30,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/elf.h"
+#include "sinxos/libs/elf.h"
 
 /****************************************************************************
  * Pre-processor Definitions

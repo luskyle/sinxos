@@ -27,13 +27,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/list.h"
-#include "ltdos/libs/semaphore.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/list.h"
+#include "sinxos/libs/semaphore.h"
 
-#include "ltdos/libs/waitevent.h"
+#include "sinxos/libs/waitevent.h"
 
 /****************************************************************************
  * Public Type Definitions

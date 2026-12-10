@@ -19,8 +19,8 @@
 #define TEST
 #include "libavutil/parseutils.c"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stdio.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdio.h"
 
 #include "libavutil/common.h"
 #include "libavutil/log.h"

@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sched.h"
+#include "sinxos/sched.h"
 #include "kernel/waitevent/waitevent.h"
 
 /****************************************************************************

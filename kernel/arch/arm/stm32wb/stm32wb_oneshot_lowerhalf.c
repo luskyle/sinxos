@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/time.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/time.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/timers/oneshot.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/timers/oneshot.h"
 
 #include "stm32wb_oneshot.h"
 

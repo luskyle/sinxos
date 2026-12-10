@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdint.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdint.h"
 
 /****************************************************************************
  * Public Functions
  ****************************************************************************/
 
 /* The following functions is needed by libmath that introduced by default
- * in the Greenhills toolchain, in ltdos we do not really need these
+ * in the Greenhills toolchain, in sinxos we do not really need these
  * function, so add dummy implementation here to avoid the link error
  */
 

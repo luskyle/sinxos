@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/i2c/i2c_master.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/i2c/i2c_master.h"
 
 #include "mx8mp_i2c.h"
 #include "mx8mp_ccm.h"
 #include "hardware/mx8mp_memorymap.h"
 #include "hardware/mx8mp_i2c.h"
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 #include "arm_internal.h"
 
 /****************************************************************************

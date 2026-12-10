@@ -19,8 +19,8 @@
 #ifndef AVCODEC_CFHDENCDSP_H
 #define AVCODEC_CFHDENCDSP_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 typedef struct CFHDEncDSPContext {
     void (*horiz_filter)(const int16_t *input, int16_t *low, int16_t *high,

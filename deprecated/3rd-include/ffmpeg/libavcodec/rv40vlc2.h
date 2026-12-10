@@ -27,7 +27,7 @@
 #ifndef AVCODEC_RV40VLC2_H
 #define AVCODEC_RV40VLC2_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  * codes used for the first four block types

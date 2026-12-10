@@ -36,7 +36,7 @@
 #include "SDL_uikitmetalview.h"
 #include "SDL_syswm.h"
 
-#include "ltdos/dlfcn.h"
+#include "sinxos/dlfcn.h"
 
 const char* defaultPaths[] = {
     "libvulkan.dylib",

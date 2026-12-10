@@ -24,7 +24,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/opt.h"

@@ -188,7 +188,7 @@ config ESP32S2_RUN_IRAM
 	bool "从 IRAM 运行"
 	default n
 	---help---
-		将 ltdos 的所有内容加载到 IRAM 中。用于测试可以完全适合 IRAM 的较小镜像。
+		将 sinxos 的所有内容加载到 IRAM 中。用于测试可以完全适合 IRAM 的较小镜像。
 
 menu "ESP32-S2 外设选择"
 

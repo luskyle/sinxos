@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/time.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/time.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
 #ifdef CONFIG_RTC
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/irq.h"
 #endif
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/trace.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/trace.h"
 
 #include "kernel/clock/clock.h"
 #ifdef CONFIG_CLOCK_TIMEKEEPING

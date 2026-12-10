@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/net/icmpv6.h"
-#include "ltdos/libs/net/netdev.h"
-#include "ltdos/libs/net/udp.h"
-#include "ltdos/libs/queue.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/net/icmpv6.h"
+#include "sinxos/libs/net/netdev.h"
+#include "sinxos/libs/net/udp.h"
+#include "sinxos/libs/queue.h"
 
 #include "icmp/icmp.h"
 #include "icmpv6/icmpv6.h"

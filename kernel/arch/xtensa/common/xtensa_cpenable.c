@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/sched.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/sched.h"
 
 #include <arch/xtensa/xtensa_coproc.h>
 #include <arch/chip/core-isa.h>

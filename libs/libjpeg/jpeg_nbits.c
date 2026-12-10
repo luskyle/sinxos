@@ -5,8 +5,8 @@
  * file.
  */
 
-#include "ltdos/jpeg/jpeg_nbits.h"
-#include "ltdos/jpeg/jconfigint.h"
+#include "sinxos/jpeg/jpeg_nbits.h"
+#include "sinxos/jpeg/jconfigint.h"
 
 
 #ifndef USE_CLZ_INTRINSIC

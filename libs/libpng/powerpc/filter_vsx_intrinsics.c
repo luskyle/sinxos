@@ -9,8 +9,8 @@
  * and license in png.h
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdint.h"
 #include "../pngpriv.h"
 
 #ifdef PNG_READ_SUPPORTED

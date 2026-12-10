@@ -23,7 +23,7 @@
  * AVCodecParameters functions for libavcodec.
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 #include "libavutil/mem.h"
 #include "avcodec.h"
 #include "codec_par.h"

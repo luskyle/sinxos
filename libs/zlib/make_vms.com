@@ -154,7 +154,7 @@ $ACONF_EXIT:
 $ write aconf ""
 $ write aconf "/* VMS specifics added by make_vms.com: */"
 $ write aconf "#define VMS 1"
-$ write aconf "#include "ltdos/unistd.h""
+$ write aconf "#include "sinxos/unistd.h""
 $ write aconf "#include <unixio.h>"
 $ write aconf "#ifdef _LARGEFILE"
 $ write aconf "# define off64_t __off64_t"
@@ -576,7 +576,7 @@ $   copy sys$input: 'tc'
 $   deck
 #include "tconfig"
 #define _LARGEFILE
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 int main(){
 FILE *fp;

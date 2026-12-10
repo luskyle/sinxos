@@ -29,9 +29,9 @@
  * outputs RGB555 (or RGB565) data. 24-bit TM1 data is not supported yet.
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #include "avcodec.h"
 #include "codec_internal.h"

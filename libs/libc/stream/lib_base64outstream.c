@@ -22,11 +22,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
-#include "ltdos/libs/streams.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
+#include "sinxos/libs/streams.h"
 
-#include "ltdos/resolv.h"
+#include "sinxos/resolv.h"
 
 /* Limit the output stream buffer size to multiple of 4 bytes. */
 

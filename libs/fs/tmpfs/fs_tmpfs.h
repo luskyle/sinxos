@@ -27,12 +27,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/mutex.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/mutex.h"
 
 /****************************************************************************
  * Pre-processor Definitions

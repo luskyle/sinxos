@@ -5,7 +5,7 @@
  */
 
 #include "SDL.h"
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 #include "common.h"
 
 #define DAMPING 0.5f;           /* after bouncing off a wall, damping coefficient determines final speed */

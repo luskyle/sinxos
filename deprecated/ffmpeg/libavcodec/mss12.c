@@ -23,7 +23,7 @@
  * Common functions for Microsoft Screen 1 and 2
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/intfloat.h"
 #include "libavutil/intreadwrite.h"

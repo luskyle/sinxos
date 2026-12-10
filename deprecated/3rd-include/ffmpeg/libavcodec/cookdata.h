@@ -28,7 +28,7 @@
 #ifndef AVCODEC_COOKDATA_H
 #define AVCODEC_COOKDATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /* various data tables */
 

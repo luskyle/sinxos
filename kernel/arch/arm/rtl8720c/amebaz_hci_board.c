@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include <hal_api.h>
 #include <hal_efuse.h>
 #include <hal_sys_ctrl.h>
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #include "amebaz_hci_board.h"
 #include "ameba_efuse.h"
 

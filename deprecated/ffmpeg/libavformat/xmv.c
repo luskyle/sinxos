@@ -25,7 +25,7 @@
  * Microsoft XMV demuxer
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/intreadwrite.h"
 #include "libavutil/mem.h"

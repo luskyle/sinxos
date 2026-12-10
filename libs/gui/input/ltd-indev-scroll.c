@@ -22,8 +22,8 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/input/ltd-indev.h"
-#include "ltdos/gui/input/ltd-indev-scroll.h"
+#include "sinxos/gui/input/ltd-indev.h"
+#include "sinxos/gui/input/ltd-indev-scroll.h"
 
 
 #define ELASTIC_SLOWNESS_FACTOR 4   /*Scrolling on elastic parts are slower by this factor*/

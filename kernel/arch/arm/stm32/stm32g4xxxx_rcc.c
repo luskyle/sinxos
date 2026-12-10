@@ -89,7 +89,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #include "hardware/stm32g4xxxx_pwr.h"
 

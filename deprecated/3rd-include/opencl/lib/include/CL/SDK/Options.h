@@ -1,7 +1,7 @@
 #pragma once
 
 // STL includes
-#include "ltdos/stdbool.h"
+#include "sinxos/stdbool.h"
 
 // OpenCL includes
 #include <CL/cl.h>

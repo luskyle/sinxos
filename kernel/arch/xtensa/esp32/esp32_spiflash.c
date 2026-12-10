@@ -22,24 +22,24 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #ifdef CONFIG_ESP32_SPIFLASH
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/init.h"
-#include <ltdos/kthread.h>
-#include "ltdos/libs/mutex.h"
-#include "ltdos/libs/mtd/mtd.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/init.h"
+#include <sinxos/kthread.h>
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/mtd/mtd.h"
 
 #include "kernel/sched/sched.h"
 

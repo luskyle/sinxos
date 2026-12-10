@@ -33,9 +33,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/string.h"
-#include "ltdos/regex.h"
-#include "ltdos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/regex.h"
+#include "sinxos/stdio.h"
 
 /* Error message strings for error codes listed in `regex.h'.  This list
  * needs to be in sync with the codes listed there, naturally.

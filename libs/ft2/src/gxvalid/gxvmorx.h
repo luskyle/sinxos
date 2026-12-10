@@ -33,7 +33,7 @@
 #include "gxvcommn.h"
 #include "gxvmort.h"
 
-#include "ltdos/ft2/freetype/ftsnames.h"
+#include "sinxos/ft2/freetype/ftsnames.h"
 
 
 FT_BEGIN_HEADER

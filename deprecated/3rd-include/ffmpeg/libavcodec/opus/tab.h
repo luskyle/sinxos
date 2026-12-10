@@ -23,7 +23,7 @@
 #ifndef AVCODEC_OPUS_TAB_H
 #define AVCODEC_OPUS_TAB_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/attributes_internal.h"
 

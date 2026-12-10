@@ -19,10 +19,10 @@
  * extracted to a similarly named file with the extension replaced by 'icc',
  * which will be overwritten without warning.
  */
-#include "ltdos/stdlib.h"
-#include "ltdos/arch/setjmp.h"
-#include "ltdos/string.h"
-#include "ltdos/stdio.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/arch/setjmp.h"
+#include "sinxos/string.h"
+#include "sinxos/stdio.h"
 
 #include <png.h>
 

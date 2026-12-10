@@ -21,7 +21,7 @@
 #ifndef AVUTIL_INTFLOAT_H
 #define AVUTIL_INTFLOAT_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "attributes.h"
 
 union av_intfloat32 {

@@ -27,7 +27,7 @@
 #ifndef AVCODEC_RV30DATA_H
 #define AVCODEC_RV30DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /** DC quantizer mapping for RV30 */
 static const uint8_t rv30_luma_dc_quant[32] = {

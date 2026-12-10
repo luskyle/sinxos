@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/netinet/if_ether.h"
-#include "ltdos/libs/net/netdev_lowerhalf.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/netinet/if_ether.h"
+#include "sinxos/libs/net/netdev_lowerhalf.h"
 
 #include <chip.h>
 
@@ -157,7 +157,7 @@ static_assert(sizeof(openeth_rx_desc_t) == 8,
  * Private Function Prototypes
  ****************************************************************************/
 
-/* ltdos callback functions */
+/* sinxos callback functions */
 
 static int openeth_ifup(struct netdev_lowerhalf_s *dev);
 static int openeth_ifdown(struct netdev_lowerhalf_s *dev);
@@ -308,11 +308,11 @@ err:
  * Name: openeth_ifup
  *
  * Description:
- *   ltdos Callback: Bring up the Ethernet interface when an IP address is
+ *   sinxos Callback: Bring up the Ethernet interface when an IP address is
  *   provided
  *
  * Input Parameters:
- *   dev - Reference to the ltdos driver state structure
+ *   dev - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -344,10 +344,10 @@ static int openeth_ifup(struct netdev_lowerhalf_s *dev)
  * Name: openeth_ifdown
  *
  * Description:
- *   ltdos Callback: Stop the interface.
+ *   sinxos Callback: Stop the interface.
  *
  * Input Parameters:
- *   dev - Reference to the ltdos driver state structure
+ *   dev - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None

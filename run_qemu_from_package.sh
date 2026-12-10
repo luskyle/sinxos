@@ -9,7 +9,7 @@
 # 默认行为：
 #   1) 从 .config 自动识别板型（优先 CONFIG_ARCH_BOARD，回退 ARCH-CHIP）。
 #   2) 在 dist/<board>/<timestamp>/ 下选择最新时间戳目录。
-#   3) 优先选择 ltdos-<board>.bin；若不存在则回退为该目录任意 *.bin。
+#   3) 优先选择 sinxos-<board>.bin；若不存在则回退为该目录任意 *.bin。
 #   4) 按板型关键字自动选择 QEMU 可执行文件
 #      （如 x86_64 -> qemu-system-x86_64，arm -> qemu-system-arm）。
 #   5) 默认按内核加载模式拼接并执行命令：
@@ -23,7 +23,7 @@
 #   - 仅预览命令（不实际执行）：
 #       ./run_qemu_from_package.sh --dry-run
 #   - 指定某个打包 bin 启动：
-#       ./run_qemu_from_package.sh --bin dist/.../ltdos-xxx.bin
+#       ./run_qemu_from_package.sh --bin dist/.../sinxos-xxx.bin
 #   - 强制使用软件模拟：
 #       ./run_qemu_from_package.sh --accel tcg
 #   - 透传额外 QEMU 参数（放在 "--" 之后）：
@@ -88,7 +88,7 @@ Notes:
 Examples:
   ./run_qemu_from_package.sh
   ./run_qemu_from_package.sh --board x86_64-intel64
-  ./run_qemu_from_package.sh --bin dist/x86_64-intel64/20260508-093921/ltdos-x86_64-intel64.bin
+  ./run_qemu_from_package.sh --bin dist/x86_64-intel64/20260508-093921/sinxos-x86_64-intel64.bin
   ./run_qemu_from_package.sh --gdb 1234 --wait-gdb --daemonize
   ./run_qemu_from_package.sh --accel tcg -- --d guest_errors
 EOF
@@ -180,7 +180,7 @@ find_latest_bin() {
     exit 2
   fi
 
-  picked="$(find "${latest_dir}" -maxdepth 1 -type f -name "ltdos-${board}.bin" | head -n1 || true)"
+  picked="$(find "${latest_dir}" -maxdepth 1 -type f -name "sinxos-${board}.bin" | head -n1 || true)"
   if [[ -z "${picked}" ]]; then
     picked="$(find "${latest_dir}" -maxdepth 1 -type f -name "*.bin" | sort | head -n1 || true)"
   fi
@@ -202,10 +202,10 @@ find_elf_for_bin() {
 
   dir="$(dirname "${bin_path}")"
   base="$(basename "${bin_path}")"
-  board="${base#ltdos-}"
+  board="${base#sinxos-}"
   board="${board%.bin}"
 
-  picked="${dir}/ltdos-${board}.elf"
+  picked="${dir}/sinxos-${board}.elf"
   if [[ -f "${picked}" ]]; then
     printf '%s' "${picked}"
     return 0

@@ -27,21 +27,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/poll.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/poll.h"
 
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/can.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/can.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/netdev.h"
 
 #include "devif/devif.h"
 #include "socket/socket.h"
 
 #ifdef CONFIG_NET_CAN_NOTIFIER
-#include "ltdos/libs/wqueue.h"
+#include "sinxos/libs/wqueue.h"
 #endif
 
 #ifdef CONFIG_NET_CAN
@@ -254,7 +254,7 @@ uint16_t can_datahandler(FAR struct net_driver_s *dev,
  *   on return to indicate the actual size of the address stored there.
  *
  * Input Parameters:
- *   psock    A pointer to a ltdos-specific, internal socket structure
+ *   psock    A pointer to a sinxos-specific, internal socket structure
  *   msg      Buffer to receive the message
  *   flags    Receive flags (ignored)
  *
@@ -364,7 +364,7 @@ void can_readahead_signal(FAR struct can_conn_s *conn);
  *   'option' argument to the value pointed to by the 'value' argument for
  *   the socket specified by the 'psock' argument.
  *
- *   See <ltdos/can.h> for the a complete list of values of CAN protocol
+ *   See <sinxos/can.h> for the a complete list of values of CAN protocol
  *   options.
  *
  * Input Parameters:
@@ -399,7 +399,7 @@ int can_setsockopt(FAR struct socket *psock, int level, int option,
  *
  *   See <sys/socket.h> a complete list of values for the socket-level
  *   'option' argument.  Protocol-specific options are are protocol specific
- *   header files (such as ltdos/can.h for the case of the CAN protocol).
+ *   header files (such as sinxos/can.h for the case of the CAN protocol).
  *
  * Input Parameters:
  *   psock     Socket structure of the socket to query

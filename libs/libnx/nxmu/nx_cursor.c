@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/nx/nx.h"
-#include "ltdos/libs/nx/nxmu.h"
-#include "ltdos/libs/nx/nxcursor.h"
+#include "sinxos/libs/nx/nx.h"
+#include "sinxos/libs/nx/nxmu.h"
+#include "sinxos/libs/nx/nxcursor.h"
 
 #if defined(CONFIG_NX_SWCURSOR) || defined(CONFIG_NX_HWCURSOR)
 
@@ -214,4 +214,4 @@ int nxcursor_get_position(NXHANDLE hnd, FAR struct nxgl_point_s *pos)
   return ERROR;
 }
 
-#endif /* __INCLUDE_LTDOS_NX_NXCURSOR_H */
+#endif /* __INCLUDE_SINXOS_NX_NXCURSOR_H */

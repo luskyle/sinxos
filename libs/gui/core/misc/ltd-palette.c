@@ -22,7 +22,7 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/misc/ltd-palette.h"
+#include "sinxos/gui/core/misc/ltd-palette.h"
 
 
 ltd_color_t ltd_palette_main(ltd_palette_t p)

@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include <ltdos/page.h>
+#include "sinxos-conf.h"
+#include <sinxos/page.h>
 
 #include "arch/irq.h"
 
@@ -153,10 +153,10 @@
  ****************************************************************************/
 
 /* WR_NSECTIONS determines the number of 1Mb sections to map for the
- * Write/Read/eXecute address region.  This is based on LTDOS_TEXT_SIZE.
+ * Write/Read/eXecute address region.  This is based on SINXOS_TEXT_SIZE.
  */
 
-#define WR_NSECTIONS ((LTDOS_RAM_SIZE+0x000fffff) >> 20)
+#define WR_NSECTIONS ((SINXOS_RAM_SIZE+0x000fffff) >> 20)
 
 /****************************************************************************
  * Assembly Macros
@@ -173,7 +173,7 @@
  * the page is located at the beginning of RAM (i.e., the high vector case),
  * then the following macro can easily find the physical address of the
  * section that includes the first part of the text region:  Since the page
- * table is closely related to the ltdos base address in this case, we can
+ * table is closely related to the sinxos base address in this case, we can
  * convert the page table base address to the base address of the section
  * containing both.
  */
@@ -523,14 +523,14 @@ __start:
 
 	.type	.LCptextbase, %object
 .LCptextbase:
-	.long	LTDOS_TEXT_PADDR & 0xfff00000
+	.long	SINXOS_TEXT_PADDR & 0xfff00000
 	.size	.LCptextbase, . -.LCptextbase
 
 	/* The aligned, virtual base address of the .text section */
 
 	.type	.LCvtextbase, %object
 .LCvtextbase:
-	.long	LTDOS_TEXT_VADDR & 0xfff00000
+	.long	SINXOS_TEXT_VADDR & 0xfff00000
 	.size	.LCvtextbase, . -.LCvtextbase
 
 	/* The MMU flags used with the .text mapping */
@@ -634,15 +634,15 @@ __start:
 #ifdef CONFIG_BOOT_RUNFROMFLASH
 	/* Get R3 = Value of RAM L1 page table entry */
 
-	ldr		r3, .LCprambase			/* r3=Aligned ltdos RAM address (physical) */
+	ldr		r3, .LCprambase			/* r3=Aligned sinxos RAM address (physical) */
 	ldr		r1, .LCramflags			/* R1=.bss/.data section MMU flags */
 	add		r3, r3, r1			/* r3=flags + base */
 
 	/* Now setup the page tables for our normal mapped RAM region.
-	 * We round LTDOS_RAM_VADDR down to the nearest megabyte boundary.
+	 * We round SINXOS_RAM_VADDR down to the nearest megabyte boundary.
 	 */
 
-	add		r0, r4, #(LTDOS_RAM_VADDR & 0xfff00000) >> 18
+	add		r0, r4, #(SINXOS_RAM_VADDR & 0xfff00000) >> 18
 	str		r3, [r0], #4
 
 	/* Now map the remaining WR_NSECTIONS-1 sections of the RAM memory

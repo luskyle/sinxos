@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/rwsem.h"
-#include "ltdos/sched.h"
-#include "ltdos/sched-private.h"
-#include "ltdos/assert.h"
+#include "sinxos/libs/rwsem.h"
+#include "sinxos/sched.h"
+#include "sinxos/sched-private.h"
+#include "sinxos/assert.h"
 
 /****************************************************************************
  * Private Functions
@@ -297,7 +297,7 @@ void up_write(FAR rw_semaphore_t *rwsem)
  *   rwsem  - Pointer to the read-write-lock descriptor.
  *
  * Returned Value:
- *   It follows the ltdos internal error return policy: Zero (OK) is
+ *   It follows the sinxos internal error return policy: Zero (OK) is
  *   returned on success. A negated errno value is returned on failure.
  *
  ****************************************************************************/

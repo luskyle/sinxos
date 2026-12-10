@@ -37,7 +37,7 @@
 #define SDL_WAYLAND_INTERFACE(iface)
 #endif
 
-#include "ltdos/stdbool.h"
+#include "sinxos/stdbool.h"
 
 SDL_WAYLAND_MODULE(WAYLAND_CLIENT)
 SDL_WAYLAND_SYM(void, wl_proxy_marshal, (struct wl_proxy *, uint32_t, ...))

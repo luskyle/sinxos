@@ -22,10 +22,10 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/controls/ltd-calendar-header-dropdown.h"
-#include "ltdos/gui/controls/ltd-calendar.h"
-#include "ltdos/gui/controls/ltd-dropdown.h"
-#include "ltdos/gui/controls/ltd-flex.h"
+#include "sinxos/gui/controls/ltd-calendar-header-dropdown.h"
+#include "sinxos/gui/controls/ltd-calendar.h"
+#include "sinxos/gui/controls/ltd-dropdown.h"
+#include "sinxos/gui/controls/ltd-flex.h"
 
 #if defined(CONFIG_USE_CALENDAR) && defined(CONFIG_USE_CALENDAR_HEADER_DROPDOWN)
 

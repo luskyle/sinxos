@@ -22,30 +22,30 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #ifdef CONFIG_ESP32_WIFI
 
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/arpa/inet.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/arpa/inet.h"
 
-#include "ltdos/libs/ltdos.h"
-#include "ltdos/libs/crc64.h"
-#include "ltdos/libs/ltdos.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/wdog.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/net/ip.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/sinxos.h"
+#include "sinxos/libs/crc64.h"
+#include "sinxos/libs/sinxos.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/net/ip.h"
+#include "sinxos/libs/net/netdev.h"
 
 #if defined(CONFIG_NET_PKT)
-#include "ltdos/libs/net/pkt.h"
+#include "sinxos/libs/net/pkt.h"
 #endif
 
 #include "esp32_wlan.h"
@@ -166,7 +166,7 @@ struct wlan_priv_s
 
   const struct wlan_ops *ops;   /* WLAN operations */
 
-  /* This holds the information visible to the ltdos network */
+  /* This holds the information visible to the sinxos network */
 
   struct net_driver_s dev;
 
@@ -267,7 +267,7 @@ static void wlan_dopoll(struct wlan_priv_s *priv);
 static void wlan_txtimeout_work(void *arg);
 static void wlan_txtimeout_expiry(wdparm_t arg);
 
-/* ltdos callback functions */
+/* sinxos callback functions */
 
 static int wlan_ifup(struct net_driver_s *dev);
 static int wlan_ifdown(struct net_driver_s *dev);
@@ -918,7 +918,7 @@ static void wlan_rxpoll(void *arg)
  *   2. During normal TX polling
  *
  * Input Parameters:
- *   dev - Reference to the ltdos driver state structure
+ *   dev - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   OK on success; a negated errno on failure
@@ -1077,7 +1077,7 @@ static void wlan_txtimeout_expiry(wdparm_t arg)
  *   Perform an out-of-cycle poll on the worker thread.
  *
  * Input Parameters:
- *   arg - Reference to the ltdos driver state structure (cast to void*)
+ *   arg - Reference to the sinxos driver state structure (cast to void*)
  *
  * Returned Value:
  *   None
@@ -1119,11 +1119,11 @@ static void wlan_txavail_work(void *arg)
  * Name: wlan_ifup
  *
  * Description:
- *   ltdos Callback: Bring up the Ethernet interface when an IP address is
+ *   sinxos Callback: Bring up the Ethernet interface when an IP address is
  *   provided
  *
  * Input Parameters:
- *   dev - Reference to the ltdos driver state structure
+ *   dev - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1191,10 +1191,10 @@ static int wlan_ifup(struct net_driver_s *dev)
  * Name: wlan_ifdown
  *
  * Description:
- *   ltdos Callback: Stop the interface.
+ *   sinxos Callback: Stop the interface.
  *
  * Input Parameters:
- *   dev - Reference to the ltdos driver state structure
+ *   dev - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1252,7 +1252,7 @@ static int wlan_ifdown(struct net_driver_s *dev)
  *   latency.
  *
  * Input Parameters:
- *   dev - Reference to the ltdos driver state structure
+ *   dev - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1280,11 +1280,11 @@ static int wlan_txavail(struct net_driver_s *dev)
  * Name: wlan_addmac
  *
  * Description:
- *   ltdos Callback: Add the specified MAC address to the hardware multicast
+ *   sinxos Callback: Add the specified MAC address to the hardware multicast
  *   address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be added
  *
  * Returned Value:
@@ -1307,11 +1307,11 @@ static int wlan_addmac(struct net_driver_s *dev, const uint8_t *mac)
  * Name: wlan_rmmac
  *
  * Description:
- *   ltdos Callback: Remove the specified MAC address from the
+ *   sinxos Callback: Remove the specified MAC address from the
  *   hardware multicast address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be removed
  *
  * Returned Value:
@@ -1337,7 +1337,7 @@ static int wlan_rmmac(struct net_driver_s *dev, const uint8_t *mac)
  *   Handle network IOCTL commands directed to this device.
  *
  * Input Parameters:
- *   dev - Reference to the ltdos driver state structure
+ *   dev - Reference to the sinxos driver state structure
  *   cmd - The IOCTL command
  *   arg - The argument for the IOCTL command
  *

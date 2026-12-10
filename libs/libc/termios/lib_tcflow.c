@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/ioctl.h"
+#include "sinxos/sys/ioctl.h"
 
-#include "ltdos/termios.h"
-#include "ltdos/errno.h"
+#include "sinxos/termios.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/serial/tioctl.h"
+#include "sinxos/libs/serial/tioctl.h"
 
 /****************************************************************************
  * Public Functions

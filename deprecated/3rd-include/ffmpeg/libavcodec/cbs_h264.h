@@ -19,8 +19,8 @@
 #ifndef AVCODEC_CBS_H264_H
 #define AVCODEC_CBS_H264_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "cbs.h"
 #include "cbs_h2645.h"

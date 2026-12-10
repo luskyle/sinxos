@@ -23,7 +23,7 @@
  * VP5 compatible video decoder
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "avcodec.h"
 #include "codec_internal.h"

@@ -57,10 +57,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/debug.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/list.h"
-#include "ltdos/libs/mtd/mtd.h"
+#include "sinxos/debug.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/list.h"
+#include "sinxos/libs/mtd/mtd.h"
 
 /****************************************************************************
  * Pre-processor Definitions

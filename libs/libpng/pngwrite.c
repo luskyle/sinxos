@@ -13,7 +13,7 @@
 
 #include "pngpriv.h"
 #ifdef PNG_SIMPLIFIED_WRITE_STDIO_SUPPORTED
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 #endif /* SIMPLIFIED_WRITE_STDIO */
 
 #ifdef PNG_WRITE_SUPPORTED

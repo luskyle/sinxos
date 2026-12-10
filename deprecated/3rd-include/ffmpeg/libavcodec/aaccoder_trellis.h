@@ -37,7 +37,7 @@
 #ifndef AVCODEC_AACCODER_TRELLIS_H
 #define AVCODEC_AACCODER_TRELLIS_H
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 #include "libavutil/mathematics.h"
 #include "avcodec.h"
 #include "put_bits.h"

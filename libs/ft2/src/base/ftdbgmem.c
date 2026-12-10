@@ -16,13 +16,13 @@
  */
 
 
-#include "ltdos/ft2/ft2build.h"
+#include "sinxos/ft2/ft2build.h"
 #include FT_CONFIG_CONFIG_H
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftmemory.h"
-#include "ltdos/ft2/freetype/ftsystem.h"
-#include "ltdos/ft2/freetype/fterrors.h"
-#include "ltdos/ft2/freetype/fttypes.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftmemory.h"
+#include "sinxos/ft2/freetype/ftsystem.h"
+#include "sinxos/ft2/freetype/fterrors.h"
+#include "sinxos/ft2/freetype/fttypes.h"
 
 
 #ifdef FT_DEBUG_MEMORY

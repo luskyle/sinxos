@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: 2010 Rommel Marcelo. All rights reserved.
  * SPDX-FileCopyrightText: 2010 Gregory Nutt. All rights reserved.
  * SPDX-FileContributor: Rommel Marcelo
- * SPDX-FileContributor: Gregory Nutt <gnutt@ltdos.org>
+ * SPDX-FileContributor: Gregory Nutt <gnutt@sinxos.org>
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -17,7 +17,7 @@
  *    notice, this list of conditions and the following disclaimer in
  *    the documentation and/or other materials provided with the
  *    distribution.
- * 3. Neither the name ltdos nor the names of its contributors may be
+ * 3. Neither the name sinxos nor the names of its contributors may be
  *    used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -40,12 +40,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos/stdint.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
+#include "sinxos/arch/arch.h"
 
 #include "arm.h"
 #include "chip.h"

@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/arch/arch.h"
-#include "ltdos-conf.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #include "arm_internal.h"
 

@@ -81,10 +81,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/math/math.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/math/math.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdlib.h"
 #include "../fs_heap.h"
 #include "mnemofs.h"
 

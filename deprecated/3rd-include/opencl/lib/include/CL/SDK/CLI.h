@@ -5,7 +5,7 @@
 #include <CL/SDK/Options.h>
 
 // ISO C includes
-#include "ltdos/stddef.h" // size_t
+#include "sinxos/stddef.h" // size_t
 
 // cargs includes
 #include <cargs.h>

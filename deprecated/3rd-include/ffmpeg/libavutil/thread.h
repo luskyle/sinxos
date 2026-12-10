@@ -25,7 +25,7 @@
 #include "config.h"
 
 #if HAVE_PRCTL
-#include "ltdos/sys/prctl.h"
+#include "sinxos/sys/prctl.h"
 #elif (HAVE_PTHREAD_SETNAME_NP || HAVE_PTHREAD_SET_NAME_NP) && HAVE_PTHREAD_NP_H
 #include <pthread_np.h>
 #endif
@@ -35,11 +35,11 @@
 #if HAVE_PTHREADS || HAVE_W32THREADS || HAVE_OS2THREADS
 
 #if HAVE_PTHREADS
-#include "ltdos/pthread.h"
+#include "sinxos/pthread.h"
 
 #if defined(ASSERT_LEVEL) && ASSERT_LEVEL > 1
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 #include "log.h"
 #include "macros.h"

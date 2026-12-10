@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdint.h"
 
 #include <arch/xtensa/xtensa_specregs.h>
-#include "ltdos/arch/arch.h"
-#include "ltdos/sys/syscall.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/sys/syscall.h"
 
 #include "kernel/sched/sched.h"
 #include "chip.h"
@@ -318,7 +318,7 @@ int xtensa_swint(int irq, void *context, void *arg)
         break;
 #endif
 
-      /* This is not an architecture-specific system call. If ltdos is built
+      /* This is not an architecture-specific system call. If sinxos is built
        * as a standalone kernel with a system call interface, then all of the
        * additional system calls must be handled as in the default case.
        */

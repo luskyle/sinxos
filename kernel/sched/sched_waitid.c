@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/wait.h"
-#include "ltdos/signal.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/cancelpt.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/wait.h"
+#include "sinxos/signal.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/cancelpt.h"
 #include "kernel/sched/sched.h"
 #include "kernel/group/group.h"
 
@@ -280,7 +280,7 @@ int waitid(idtype_t idtype, id_t id, FAR siginfo_t *info, int options)
     {
 #ifdef CONFIG_SCHED_CHILD_STATUS
       /* Check if the task has already died. Signals are not queued in
-       * ltdos.  So a possibility is that the child has died and we
+       * sinxos.  So a possibility is that the child has died and we
        * missed the death of child signal (we got some other signal
        * instead).
        */
@@ -346,7 +346,7 @@ int waitid(idtype_t idtype, id_t id, FAR siginfo_t *info, int options)
         }
 #else
       /* Check if the task has already died. Signals are not queued in
-       * ltdos.  So a possibility is that the child has died and we
+       * sinxos.  So a possibility is that the child has died and we
        * missed the death of child signal (we got some other signal
        * instead).
        */

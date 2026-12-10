@@ -21,7 +21,7 @@
 #ifndef AVFORMAT_MUX_H
 #define AVFORMAT_MUX_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavcodec/packet.h"
 #include "avformat.h"
 

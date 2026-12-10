@@ -63,8 +63,8 @@ index 820227e..94c4b95 100644
 @@ -12,6 +12,7 @@
  #include <metal/sleep.h>
  #include <metal/utilities.h>
- #include "ltdos/openamp/rpmsg_virtio.h"
-+#include "ltdos/openamp/remoteproc.h"
+ #include "sinxos/openamp/rpmsg_virtio.h"
++#include "sinxos/openamp/remoteproc.h"
  #include <openamp/virtqueue.h>
  
  #include "rpmsg_internal.h"

@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/endian.h"
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/nl_types.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/mman.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/unistd.h"
+#include "sinxos/endian.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/nl_types.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/mman.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/libs/lib/lib.h"
+#include "sinxos/libs/lib/lib.h"
 
 #ifdef CONFIG_LIBC_LOCALE_CATALOG
 

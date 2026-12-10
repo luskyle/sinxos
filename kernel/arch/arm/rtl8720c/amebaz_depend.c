@@ -25,10 +25,10 @@
  ****************************************************************************/
 
 #include "amebaz_depend.h"
-#include "ltdos/libs/mqueue.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/syslog/syslog.h"
+#include "sinxos/libs/mqueue.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/syslog/syslog.h"
 
 /****************************************************************************
  * Private Data
@@ -599,7 +599,7 @@ int rtw_get_random_bytes(void *dst, uint32_t size)
 
 /* Thread Wrapper Start */
 
-static int ltdos_task_hook(int argc, char *argv[])
+static int sinxos_task_hook(int argc, char *argv[])
 {
   struct task_struct *task;
   struct nthread_wrapper *wrap;
@@ -649,7 +649,7 @@ int rtw_create_task(struct task_struct *task, const char *name,
   pid = kthread_create(name,
                        SCHED_PRIORITY_DEFAULT + priority,
                        stack_size * sizeof(int),
-                       ltdos_task_hook, argv);
+                       sinxos_task_hook, argv);
   if (pid < 0)
     {
       free(wrap);

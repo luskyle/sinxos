@@ -21,7 +21,7 @@
 #ifndef AVCODEC_H2645_PARSE_H
 #define AVCODEC_H2645_PARSE_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/buffer.h"
 #include "libavutil/error.h"

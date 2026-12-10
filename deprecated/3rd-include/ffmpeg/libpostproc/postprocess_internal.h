@@ -26,7 +26,7 @@
 #ifndef POSTPROC_POSTPROCESS_INTERNAL_H
 #define POSTPROC_POSTPROCESS_INTERNAL_H
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 #include "libavutil/avutil.h"
 #include "libavutil/intmath.h"
 #include "libavutil/log.h"

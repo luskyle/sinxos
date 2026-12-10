@@ -64,7 +64,7 @@
  * @author Kamil Nowosad
  */
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 #include "avcodec.h"
 #include "codec_internal.h"
 #include "encode.h"

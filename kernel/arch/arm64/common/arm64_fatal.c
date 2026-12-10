@@ -24,21 +24,21 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
 
 #include "arch/irq.h"
-#include "ltdos/debug.h"
-#include "ltdos/assert.h"
-#include "ltdos/sched.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/tls.h"
-#include <ltdos/board.h>
+#include "sinxos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/sched.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/tls.h"
+#include <sinxos/board.h>
 #include <arch/chip/chip.h>
-#include "ltdos/libs/syslog/syslog.h"
+#include "sinxos/libs/syslog/syslog.h"
 #include "kernel/sched/sched.h"
 #include "kernel/irq/irq.h"
 

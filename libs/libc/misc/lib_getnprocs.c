@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/sysinfo.h"
-#include "ltdos/sys/types.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/sysinfo.h"
+#include "sinxos/sys/types.h"
 
 /****************************************************************************
  * Public Functions

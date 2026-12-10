@@ -33,7 +33,7 @@
 
 #include "config_components.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/emms.h"
 #include "libavutil/internal.h"
@@ -76,7 +76,7 @@
 #include "rv10enc.h"
 #include "packet_internal.h"
 #include "refstruct.h"
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 #include "sp5x.h"
 
 #define QUANT_BIAS_SHIFT 8

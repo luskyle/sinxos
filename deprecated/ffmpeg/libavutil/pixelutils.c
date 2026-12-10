@@ -16,14 +16,14 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 #include "config.h"
 #include "pixelutils.h"
 
 #if CONFIG_PIXELUTILS
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 #include "attributes.h"
 #include "macros.h"

@@ -27,8 +27,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
 
 /****************************************************************************
  * Public Types
@@ -41,8 +41,8 @@
  *
  * REVISIT: What about small memory systems where the size_t is only 16-bits?
  *
- * Similarly, the ltdos mode_t is only 16-bits so uint16_t is explicitly used
- * for ltdos file modes.
+ * Similarly, the sinxos mode_t is only 16-bits so uint16_t is explicitly used
+ * for sinxos file modes.
  */
 
 /* This structure describes the CROMFS volume.  It provides most of the

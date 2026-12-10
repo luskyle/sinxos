@@ -25,14 +25,14 @@
  ****************************************************************************/
 
 #include <arch/board/board.h>
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
 
 #include "arm_internal.h"
 #include "kinetis.h"
@@ -48,7 +48,7 @@
 
 /* The Kinetis port interrupt logic is very flexible and will program
  * interrupts on most all pin events.  In order to keep the memory usage to
- * a minimum, the ltdos port supports enabling interrupts on a per-port
+ * a minimum, the sinxos port supports enabling interrupts on a per-port
  * basis.
  */
 

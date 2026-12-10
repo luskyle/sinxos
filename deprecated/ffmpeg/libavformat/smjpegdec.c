@@ -24,7 +24,7 @@
  * This is a demuxer for Loki SDL Motion JPEG files
  */
 
-#include "ltdos/inttypes.h"
+#include "sinxos/inttypes.h"
 
 #include "libavutil/mem.h"
 #include "avformat.h"

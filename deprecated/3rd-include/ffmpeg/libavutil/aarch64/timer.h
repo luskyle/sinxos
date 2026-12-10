@@ -21,7 +21,7 @@
 #ifndef AVUTIL_AARCH64_TIMER_H
 #define AVUTIL_AARCH64_TIMER_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "config.h"
 
 #if HAVE_INLINE_ASM

@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/stdint.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/libs/clock.h"
+#include "sinxos/libs/clock.h"
 
 #include <arch/board/board.h>
 #include "arm_internal.h"

@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
+#include "sinxos/debug.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 
 #include "arm_internal.h"
 #include "nrf53_ipc.h"

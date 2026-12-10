@@ -27,7 +27,7 @@
 #include "libswresample/swresample.h"
 
 #undef time
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 #undef fprintf
 
 #define SAMPLES 1000

@@ -155,7 +155,7 @@ endif()
 # Debug link map
 
 if(CONFIG_DEBUG_LINK_MAP)
-  add_link_options(-map=ltdos.map)
+  add_link_options(-map=sinxos.map)
 endif()
 
 if(CONFIG_DEBUG_SYMBOLS)
@@ -196,17 +196,17 @@ endif()
 
 set(PREPROCESS ${CMAKE_C_COMPILER} ${CMAKE_C_FLAG_ARGS} -E -P)
 
-# override ltdos_generate_preprocess_target
+# override sinxos_generate_preprocess_target
 
-set(LTDOS_TOOLCHAIN_PREPROCESS_DEFINED true)
+set(SINXOS_TOOLCHAIN_PREPROCESS_DEFINED true)
 
-function(ltdos_generate_preprocess_target)
+function(sinxos_generate_preprocess_target)
 
   # parse arguments into variables
 
-  ltdos_parse_function_args(
+  sinxos_parse_function_args(
     FUNC
-    ltdos_generate_preprocess_target
+    sinxos_generate_preprocess_target
     ONE_VALUE
     SOURCE_FILE
     TARGET_FILE
@@ -226,34 +226,34 @@ function(ltdos_generate_preprocess_target)
 
 endfunction()
 
-# override ltdos_find_toolchain_lib
+# override sinxos_find_toolchain_lib
 
-set(LTDOS_FIND_TOOLCHAIN_LIB_DEFINED true)
+set(SINXOS_FIND_TOOLCHAIN_LIB_DEFINED true)
 
-function(ltdos_find_toolchain_lib)
+function(sinxos_find_toolchain_lib)
   execute_process(
     COMMAND bash -c "which ${CMAKE_C_COMPILER} | awk -F '/[^/]*$' '{print $1}'"
     OUTPUT_VARIABLE GHS_ROOT_PATH)
   string(STRIP "${GHS_ROOT_PATH}" GHS_ROOT_PATH)
   if(NOT ARGN)
-    ltdos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libarch.a)
+    sinxos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libarch.a)
     if(CONFIG_ARCH_FPU)
       if(CONFIG_ARM_FPU_ABI_SOFT)
-        ltdos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libind_sf.a)
-        ltdos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libmath_sf.a)
+        sinxos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libind_sf.a)
+        sinxos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libmath_sf.a)
       elseif(CONFIG_ARCH_DPFPU)
-        ltdos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libind_fp.a)
-        ltdos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libmath_fp.a)
+        sinxos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libind_fp.a)
+        sinxos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libmath_fp.a)
       else()
-        ltdos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libind_sd.a)
-        ltdos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libmath_sd.a)
+        sinxos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libind_sd.a)
+        sinxos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libmath_sd.a)
       endif()
     else()
-      ltdos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libind_sf.a)
-      ltdos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libmath_sf.a)
+      sinxos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libind_sf.a)
+      sinxos_add_extra_library(${GHS_ROOT_PATH}/lib/thumb2/libmath_sf.a)
     endif()
   endif()
 endfunction()
 
-# disable ltdos cmake link group otption
+# disable sinxos cmake link group otption
 set(DISABLE_LINK_GROUP true)

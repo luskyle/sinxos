@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/stdio.h"
-#include "ltdos/poll.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
+#include "sinxos-conf.h"
+#include "sinxos/stdio.h"
+#include "sinxos/poll.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/sys/eventfd.h"
+#include "sinxos/debug.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/sys/eventfd.h"
 
 #include "../inode/inode.h"
 #include "../fs_heap.h"

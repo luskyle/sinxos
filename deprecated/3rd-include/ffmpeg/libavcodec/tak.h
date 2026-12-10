@@ -27,7 +27,7 @@
 #ifndef AVCODEC_TAK_H
 #define AVCODEC_TAK_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "get_bits.h"
 

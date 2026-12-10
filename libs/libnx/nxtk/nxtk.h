@@ -27,10 +27,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/nx/nxbe.h"
-#include "ltdos/libs/nx/nxtk.h"
+#include "sinxos/libs/nx/nxbe.h"
+#include "sinxos/libs/nx/nxtk.h"
 
 /****************************************************************************
  * Pre-processor definitions

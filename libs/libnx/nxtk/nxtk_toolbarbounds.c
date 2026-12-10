@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/assert.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/nx/nx.h"
-#include "ltdos/libs/nx/nxtk.h"
+#include "sinxos/libs/nx/nx.h"
+#include "sinxos/libs/nx/nxtk.h"
 
 #include "nxtk.h"
 

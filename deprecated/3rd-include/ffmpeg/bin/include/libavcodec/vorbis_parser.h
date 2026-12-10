@@ -26,7 +26,7 @@
 #ifndef AVCODEC_VORBIS_PARSER_H
 #define AVCODEC_VORBIS_PARSER_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct AVVorbisParseContext AVVorbisParseContext;
 

@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/sys/random.h"
-#include "ltdos/time.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/sys/random.h"
+#include "sinxos/time.h"
 
-#include "ltdos/libs/hashtable.h"
+#include "sinxos/libs/hashtable.h"
 
 /****************************************************************************
  * Private Functions

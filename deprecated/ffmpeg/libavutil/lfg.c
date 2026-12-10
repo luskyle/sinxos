@@ -19,9 +19,9 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/inttypes.h"
-#include "ltdos/limits.h"
-#include "ltdos/math/math.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/limits.h"
+#include "sinxos/math/math.h"
 #include "lfg.h"
 #include "crc.h"
 #include "md5.h"

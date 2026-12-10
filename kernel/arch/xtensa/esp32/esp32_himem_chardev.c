@@ -22,16 +22,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/unistd.h"
-#include "ltdos/debug.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/libs/list.h"
-#include "ltdos/libs/kmalloc.h"
-#include <ltdos/himem/himem.h>
-#include "ltdos/libs/mutex.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/unistd.h"
+#include "sinxos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/libs/list.h"
+#include "sinxos/libs/kmalloc.h"
+#include <sinxos/himem/himem.h>
+#include "sinxos/libs/mutex.h"
+#include "sinxos/fs/fs.h"
 #include <arch/esp32/esp32_himem_chardev.h>
 #include "esp32_himem.h"
 

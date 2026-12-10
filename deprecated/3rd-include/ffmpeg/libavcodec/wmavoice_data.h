@@ -28,7 +28,7 @@
 #ifndef AVCODEC_WMAVOICE_DATA_H
 #define AVCODEC_WMAVOICE_DATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 static const uint8_t wmavoice_dq_lsp10i[0xf00] = {
     125, 109,  84,  55,  34,  51, 109, 112, 118, 132,

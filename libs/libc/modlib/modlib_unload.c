@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdlib.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/lib/modlib.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/lib/modlib.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 #include "modlib/modlib.h"
 
 /****************************************************************************

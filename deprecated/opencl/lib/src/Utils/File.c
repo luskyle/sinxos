@@ -2,9 +2,9 @@
 #include <CL/Utils/Utils.h>
 
 // STL includes
-#include "ltdos/stdlib.h" // realloc, free
-#include "ltdos/stdio.h" // fopen, ferror, fread, fclose
-#include "ltdos/string.h" // memset
+#include "sinxos/stdlib.h" // realloc, free
+#include "sinxos/stdio.h" // fopen, ferror, fread, fclose
+#include "sinxos/string.h" // memset
 
 // whereami includes
 #include <whereami.h>

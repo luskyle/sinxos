@@ -23,7 +23,7 @@
  * video crop filter
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 
 #include "avfilter.h"
 #include "filters.h"

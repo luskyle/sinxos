@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/errno.h"
-#include "ltdos/sys/time.h"
+#include "sinxos-conf.h"
+#include "sinxos/errno.h"
+#include "sinxos/sys/time.h"
 #include "kernel/sched/sched.h"
 
 #ifndef CONFIG_DISABLE_POSIX_TIMERS

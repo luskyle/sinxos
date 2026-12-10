@@ -23,12 +23,12 @@
 
 #ifdef SDL_VIDEO_DRIVER_WAYLAND
 
-#include "ltdos/sys/mman.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/unistd.h"
-#include "ltdos/limits.h"
-#include "ltdos/signal.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/mman.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/unistd.h"
+#include "sinxos/limits.h"
+#include "sinxos/signal.h"
+#include "sinxos/errno.h"
 
 #include "../SDL_sysvideo.h"
 

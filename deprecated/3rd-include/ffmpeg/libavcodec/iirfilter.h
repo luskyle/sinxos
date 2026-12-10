@@ -27,7 +27,7 @@
 #ifndef AVCODEC_IIRFILTER_H
 #define AVCODEC_IIRFILTER_H
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 struct FFIIRFilterCoeffs;
 struct FFIIRFilterState;

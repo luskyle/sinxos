@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #include "chip.h"
 
 #if defined(CONFIG_STM32F0L0G0_HAVE_IP_USART_V1)

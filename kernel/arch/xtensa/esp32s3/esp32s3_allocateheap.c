@@ -22,17 +22,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/debug.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/arch/arch.h"
-#include <ltdos/board.h>
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/libs/ltdos.h"
-#include "ltdos/libs/userspace.h"
+#include "sinxos/arch/arch.h"
+#include <sinxos/board.h>
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/libs/sinxos.h"
+#include "sinxos/libs/userspace.h"
 #include <arch/board/board.h>
 #ifdef CONFIG_MM_KERNEL_HEAP
 #include <arch/board/board_memorymap.h>

@@ -22,7 +22,7 @@
 #ifndef FTZOPEN_H_
 #define FTZOPEN_H_
 
-#include "ltdos/ft2/freetype/freetype.h"
+#include "sinxos/ft2/freetype/freetype.h"
 
 FT_BEGIN_HEADER
 

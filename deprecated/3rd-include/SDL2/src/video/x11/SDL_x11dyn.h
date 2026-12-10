@@ -41,8 +41,8 @@
 #include <X11/extensions/Xext.h>
 
 #ifndef NO_SHARED_MEMORY
-#include "ltdos/sys/ipc.h"
-#include "ltdos/sys/shm.h"
+#include "sinxos/sys/ipc.h"
+#include "sinxos/sys/shm.h"
 #include <X11/extensions/XShm.h>
 #endif
 

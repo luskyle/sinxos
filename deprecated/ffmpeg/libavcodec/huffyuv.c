@@ -28,8 +28,8 @@
  * huffyuv codec for libavcodec.
  */
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/error.h"
 #include "libavutil/log.h"

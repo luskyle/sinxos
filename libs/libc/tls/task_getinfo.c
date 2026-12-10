@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/tls.h"
+#include "sinxos/libs/tls.h"
 
 /****************************************************************************
  * Public Functions

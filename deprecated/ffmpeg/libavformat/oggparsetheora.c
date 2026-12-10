@@ -22,7 +22,7 @@
  *    DEALINGS IN THE SOFTWARE.
  **/
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 #include "libavutil/mem.h"
 #include "libavcodec/get_bits.h"
 #include "avformat.h"

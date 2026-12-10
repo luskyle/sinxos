@@ -26,7 +26,7 @@
  *   http://www.pcisys.net/~melanson/codecs/
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavutil/internal.h"
 #include "libavutil/intreadwrite.h"

@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/clock.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/clock.h"
 
 #include "utils/utils.h"
 

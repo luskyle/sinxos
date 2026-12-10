@@ -21,14 +21,14 @@
 
 #undef __STRICT_ANSI__ //workaround due to broken kernel headers
 #include "config.h"
-#include "ltdos/stdint.h"
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/sys/mman.h"
-#include "ltdos/sys/time.h"
+#include "sinxos/stdint.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/sys/mman.h"
+#include "sinxos/sys/time.h"
 #if HAVE_SYS_VIDEOIO_H
-#include "ltdos/sys/videoio.h"
+#include "sinxos/sys/videoio.h"
 #else
 #if HAVE_ASM_TYPES_H
 #include <asm/types.h>

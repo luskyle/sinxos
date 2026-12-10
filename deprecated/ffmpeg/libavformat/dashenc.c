@@ -22,9 +22,9 @@
 
 #include "config.h"
 #include "config_components.h"
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 
 #include "libavutil/avassert.h"

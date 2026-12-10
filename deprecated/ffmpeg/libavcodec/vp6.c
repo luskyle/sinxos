@@ -27,7 +27,7 @@
  *  - lower 4 bits: difference between encoded height and visible height
  */
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 #include "avcodec.h"
 #include "codec_internal.h"

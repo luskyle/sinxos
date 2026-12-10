@@ -24,7 +24,7 @@
 #define VBRUSH_H
 
 #if CONFIG_UCLIBCXX
-#include "ltdos/cxx/uclibcxx/vector"
+#include "sinxos/cxx/uclibcxx/vector"
 #endif
 
 #include "vglobal.h"

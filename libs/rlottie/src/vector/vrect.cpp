@@ -22,7 +22,7 @@
 
 #include "vrect.h"
 #if CONFIG_UCLIBCXX
-#include "ltdos/cxx/uclibcxx/algorithm"
+#include "sinxos/cxx/uclibcxx/algorithm"
 #endif
 
 VRect VRect::operator&(const VRect &r) const

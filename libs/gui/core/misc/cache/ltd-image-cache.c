@@ -22,9 +22,9 @@
 *
 ********************************************************************************/
 
-#include "ltdos/assert.h"
-#include "ltdos/gui/core/misc/cache/ltd-image-cache.h"
-#include "ltdos/gui/ltd-gui-global.h"
+#include "sinxos/assert.h"
+#include "sinxos/gui/core/misc/cache/ltd-image-cache.h"
+#include "sinxos/gui/ltd-gui-global.h"
 
 
 #define img_cache_p (LTD_GLOBAL_DEFAULT()->img_cache)

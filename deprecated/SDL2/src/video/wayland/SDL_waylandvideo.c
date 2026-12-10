@@ -40,9 +40,9 @@
 #include "SDL_waylandmessagebox.h"
 #include "SDL_hints.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
 #include <xkbcommon/xkbcommon.h>
 
 #include <wayland-util.h>

@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/cache.h"
+#include "sinxos/libs/cache.h"
 #ifdef CONFIG_LEGACY_PAGING
-#  include <ltdos/page.h>
+#  include <sinxos/page.h>
 #endif
 
 #include <arch/chip/chip.h>
@@ -173,8 +173,8 @@ void arm64_chip_boot(void)
 
 #if defined(CONFIG_ARM64_PSCI)
 
-  /* Default exception level is EL1 for the ltdos OS. However, if we debug
-   * ltdos by JTAG, The XSCT of Vivado SDK will set the Zynq MPSoC
+  /* Default exception level is EL1 for the sinxos OS. However, if we debug
+   * sinxos by JTAG, The XSCT of Vivado SDK will set the Zynq MPSoC
    * to EL3. Other levels are not supported at the moment. And in this
    * operating conditon, we can't use SMC for there's no ATF support.
    */

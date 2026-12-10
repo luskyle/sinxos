@@ -1768,7 +1768,7 @@ menuconfig SAMV7_PROGMEM
 	select ARCH_HAVE_PROGMEM
 	select SAMV7_EEFC
 	---help---
-		启用对 include/ltdos/progmem.h 中定义的 FLASH 接口的支持
+		启用对 include/sinxos/progmem.h 中定义的 FLASH 接口的支持
 
 if SAMV7_PROGMEM
 
@@ -1779,7 +1779,7 @@ config SAMV7_PROGMEM_NSECTORS
 	default 16 if SAMV7_MEM_FLASH_2048
 	range 1 16
 	---help---
-		这是程序闪存末尾保留用于 include/ltdos/progmem.h 中接口的 128KB 闪存扇区的数量
+		这是程序闪存末尾保留用于 include/sinxos/progmem.h 中接口的 128KB 闪存扇区的数量
 
 endif # SAMV7_PROGMEM
 

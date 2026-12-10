@@ -22,14 +22,14 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/draw/ltd-image-decoder.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/gui/core/draw/ltd-image-decoder.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fcntl.h"
 
 #if defined CONFIG_USE_LODEPNG
 
-#include "ltdos/gui/controls/image-decoder/png/lodepng.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/gui/controls/image-decoder/png/lodepng.h"
+#include "sinxos/stdlib.h"
 
 static bool decoder_info(ltd_image_decoder_t * decoder, const void * src, ltd_image_header_t * header);
 static bool decoder_open(ltd_image_decoder_t * decoder, ltd_image_decoder_dsc_t * dsc);
@@ -40,7 +40,7 @@ static void lodepng_decoder_cache_free_cb(ltd_image_cache_data_t * cached_data, 
 
 
 /**
- * Register the PNG decoder functions in ltdos
+ * Register the PNG decoder functions in sinxos
  */
 void ltd_lodepng_init(void)
 {

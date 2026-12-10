@@ -30,13 +30,13 @@
 #include "config.h"
 
 #if HAVE_SYS_TIME_H
-#include "ltdos/sys/time.h"
+#include "sinxos/sys/time.h"
 #endif
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/time.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/time.h"
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 #include <fenv.h>
 

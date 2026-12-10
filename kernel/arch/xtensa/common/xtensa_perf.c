@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/clock.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/clock.h"
 
 #include "xtensa_counter.h"
 #include "xtensa.h"

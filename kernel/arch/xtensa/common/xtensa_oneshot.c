@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/timers/oneshot.h"
+#include "sinxos/assert.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/timers/oneshot.h"
 
 #include "xtensa_counter.h"
 #include "xtensa.h"

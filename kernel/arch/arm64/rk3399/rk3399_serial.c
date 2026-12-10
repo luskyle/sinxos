@@ -22,7 +22,7 @@
 
 /* Reference:
  *
- * "ltdos RTOS for PinePhone: UART Driver"
+ * "sinxos RTOS for PinePhone: UART Driver"
  * https://lupyuen.github.io/articles/serial
  *
  * "A64 Page" refers to Allwinner A64 User Manual
@@ -33,27 +33,27 @@
  * Included Files
  ***************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/unistd.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos-conf.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
 #ifdef CONFIG_SERIAL_TERMIOS
-#include "ltdos/termios.h"
+#include "sinxos/termios.h"
 #endif
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/init.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/semaphore.h"
-#include "ltdos/libs/serial/serial.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/init.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/semaphore.h"
+#include "sinxos/libs/serial/serial.h"
 
 #include "arm64_arch.h"
 #include "arm64_internal.h"

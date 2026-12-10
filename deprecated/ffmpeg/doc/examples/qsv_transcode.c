@@ -34,8 +34,8 @@
  *          frames)
  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/errno.h"
 
 #include <libavutil/hwcontext.h>
 #include <libavutil/mem.h>

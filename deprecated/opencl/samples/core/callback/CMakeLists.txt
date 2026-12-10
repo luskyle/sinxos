@@ -16,7 +16,7 @@ find_package(Threads)
 
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/threads.c"
 "#include <threads.h>
-#include "ltdos/time.h"
+#include "sinxos/time.h"
 int main(void) { thrd_sleep(&(struct timespec){.tv_nsec=1}, NULL); }
 ")
 

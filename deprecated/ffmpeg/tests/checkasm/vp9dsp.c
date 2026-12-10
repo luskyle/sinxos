@@ -18,8 +18,8 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
 #include "checkasm.h"
 #include "libavcodec/vp9data.h"
 #include "libavcodec/vp9.h"

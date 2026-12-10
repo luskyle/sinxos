@@ -307,7 +307,7 @@
  * @}
  */
 
-#include "ltdos/stdio.h"  /* FILE */
+#include "sinxos/stdio.h"  /* FILE */
 
 #include "libavcodec/codec_par.h"
 #include "libavcodec/defs.h"

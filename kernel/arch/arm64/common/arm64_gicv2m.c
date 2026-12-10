@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/bits.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/bits.h"
+#include "sinxos/libs/spinlock.h"
 
 #include "arm64_internal.h"
 #include "arm64_gic.h"

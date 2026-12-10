@@ -10,7 +10,7 @@
  * and license in png.h
  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include "../pngpriv.h"
 
 #ifdef PNG_READ_SUPPORTED
@@ -19,7 +19,7 @@
 #if PNG_MIPS_MSA_IMPLEMENTATION == 1 /* intrinsics code from pngpriv.h */
 
 #include <msa.h>
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /* libpng row pointers are not necessarily aligned to any particular boundary,
  * however this code will only work with appropriate alignment. mips/mips_init.c

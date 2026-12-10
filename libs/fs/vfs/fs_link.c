@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 
 /****************************************************************************
  * Pre-processor Definitions

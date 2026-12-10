@@ -18,9 +18,9 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "ltdos/limits.h"
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/limits.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 #include "avassert.h"
 #include "error.h"

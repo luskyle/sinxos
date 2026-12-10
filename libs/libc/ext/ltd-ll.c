@@ -1,8 +1,8 @@
 
-#include "ltdos-conf.h"
-#include "ltdos/ltd-ll.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
+#include "sinxos-conf.h"
+#include "sinxos/ltd-ll.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
 
 
 #define LL_NODE_META_SIZE (sizeof(ltd_ll_node_t *) + sizeof(ltd_ll_node_t *))

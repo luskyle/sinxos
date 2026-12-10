@@ -22,10 +22,10 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/ltd-display.h"
-#include "ltdos/gui/core/ltd-obj-scroll.h"
-#include "ltdos/gui/core/ltd-obj.h"
-#include "ltdos/gui/input/ltd-indev-scroll.h"
+#include "sinxos/gui/core/ltd-display.h"
+#include "sinxos/gui/core/ltd-obj-scroll.h"
+#include "sinxos/gui/core/ltd-obj.h"
+#include "sinxos/gui/input/ltd-indev-scroll.h"
 
 
 #define MY_CLASS &ltd_obj_class

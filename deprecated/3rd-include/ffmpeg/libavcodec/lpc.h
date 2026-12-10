@@ -22,8 +22,8 @@
 #ifndef AVCODEC_LPC_H
 #define AVCODEC_LPC_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
 #include "libavutil/lls.h"
 
 #define ORDER_METHOD_EST     0

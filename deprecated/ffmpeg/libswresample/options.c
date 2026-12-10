@@ -23,7 +23,7 @@
 #include "libavutil/opt.h"
 #include "swresample_internal.h"
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #define  C30DB  M_SQRT2
 #define  C15DB  1.189207115

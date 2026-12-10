@@ -28,7 +28,7 @@
  * @author Kamil Nowosad
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define MQC_CX_UNI 17
 #define MQC_CX_RL  18

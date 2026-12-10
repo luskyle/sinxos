@@ -33,9 +33,9 @@
 
 /* Allow access to a raw mixing buffer */
 
-#include "ltdos/sys/types.h"
-#include "ltdos/signal.h" /* For kill() */
-#include "ltdos/string.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/signal.h" /* For kill() */
+#include "sinxos/string.h"
 
 #include "SDL_timer.h"
 #include "SDL_audio.h"

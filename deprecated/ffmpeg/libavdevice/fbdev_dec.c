@@ -27,11 +27,11 @@
  * @see http://linux-fbdev.sourceforge.net/
  */
 
-#include "ltdos/unistd.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/sys/mman.h"
-#include "ltdos/time.h"
+#include "sinxos/unistd.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/sys/mman.h"
+#include "sinxos/time.h"
 #include <linux/fb.h>
 
 #include "libavutil/file_open.h"

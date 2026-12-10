@@ -21,7 +21,7 @@
 #ifndef AVFORMAT_RMSIPR_H
 #define AVFORMAT_RMSIPR_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 extern const unsigned char ff_sipr_subpk_size[4];
 

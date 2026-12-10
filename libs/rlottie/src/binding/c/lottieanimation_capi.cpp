@@ -27,8 +27,8 @@
 using namespace rlottie;
 
 extern "C" {
-#include "ltdos/string.h"
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/string.h"
+#include "sinxos/arch/stdarg.h"
 
 struct Lottie_Animation_S
 {

@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #ifndef CONFIG_ARCH_HAVE_BACKTRACE
 
-#include "ltdos/sys/types.h"
-#include "ltdos/unistd.h"
-#include "ltdos/execinfo.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/unistd.h"
+#include "sinxos/execinfo.h"
 #include <unwind.h>
 
-#include "ltdos/sched-private.h"
+#include "sinxos/sched-private.h"
 
 /****************************************************************************
  * Private Data Types

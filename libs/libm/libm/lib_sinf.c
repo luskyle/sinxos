@@ -28,8 +28,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
-#include "ltdos/math/math.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/math/math.h"
 
 /****************************************************************************
  * Private Data

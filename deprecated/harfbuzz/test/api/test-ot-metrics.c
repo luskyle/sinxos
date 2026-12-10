@@ -26,7 +26,7 @@
 
 #include <hb-ot.h>
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 /* Unit tests for hb-ot-metrics.h */
 

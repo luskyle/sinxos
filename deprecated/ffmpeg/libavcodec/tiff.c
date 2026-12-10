@@ -33,7 +33,7 @@
 #include <lzma.h>
 #endif
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/avstring.h"

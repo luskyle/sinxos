@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/lib/builtin.h"
+#include "sinxos/libs/lib/builtin.h"
 
 /****************************************************************************
  * Public Functions

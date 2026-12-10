@@ -79,7 +79,7 @@ NSVG_EXPORT void nsvgDeleteRasterizer(NSVGrasterizer*);
 #ifdef NANOSVGRAST_IMPLEMENTATION
 
 /*
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 */
 
 #define NSVG__SUBSAMPLES	5

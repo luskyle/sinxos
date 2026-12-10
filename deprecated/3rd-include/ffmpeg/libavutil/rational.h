@@ -29,8 +29,8 @@
 #ifndef AVUTIL_RATIONAL_H
 #define AVUTIL_RATIONAL_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/limits.h"
+#include "sinxos/stdint.h"
+#include "sinxos/limits.h"
 #include "attributes.h"
 
 /**

@@ -20,7 +20,7 @@
 
 #include "config.h"
 
-#include "ltdos/stdbool.h"
+#include "sinxos/stdbool.h"
 
 #include "mem.h"
 #include "thread.h"

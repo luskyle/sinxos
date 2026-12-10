@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/unistd.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/unistd.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/cancelpt.h"
-#include "ltdos/fs/fs.h"
+#include "sinxos/libs/cancelpt.h"
+#include "sinxos/fs/fs.h"
 
 /****************************************************************************
  * Public Functions
@@ -120,7 +120,7 @@ ssize_t file_pwrite(FAR struct file *filep, FAR const void *buf,
  *
  * Assumptions/Limitations:
  *   POSIX requires that opening a file with the O_APPEND flag should have no
- *   effect on the location at which pwrite() writes data.  However, on ltdos
+ *   effect on the location at which pwrite() writes data.  However, on sinxos
  *   like on Linux, if a file is opened with O_APPEND, pwrite() appends data
  *   to the end of the file, regardless of the value of offset.
  *

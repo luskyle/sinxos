@@ -24,19 +24,19 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
-#include "ltdos/poll.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/poll.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/stat.h"
 
-#include "ltdos/fs/procfs.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos-conf.h"
-#include "ltdos/libs/queue.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/fs/procfs.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/queue.h"
+#include "sinxos/libs/spinlock.h"
 
 #include "../fs_heap.h"
 

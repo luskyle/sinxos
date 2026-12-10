@@ -18,9 +18,9 @@
 
 #include "libavutil/timer.h"
 
-#include "ltdos/math/math.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include "libavutil/libm.h"
 #include "libavutil/eval.h"

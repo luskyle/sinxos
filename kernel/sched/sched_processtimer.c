@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
-#include "ltdos/time.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
+#include "sinxos/time.h"
 
 #if CONFIG_RR_INTERVAL > 0
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 #endif
 
 #ifdef CONFIG_SYSTEMTICK_HOOK
-#include "ltdos/libs/board.h"
+#include "sinxos/libs/board.h"
 #endif
 
 #ifdef CONFIG_CLOCK_TIMEKEEPING

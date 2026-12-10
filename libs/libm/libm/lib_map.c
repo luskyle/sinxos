@@ -1,7 +1,7 @@
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 
 float ltd_map(float x, float min_in, float max_in, float min_out, float max_out)
 {

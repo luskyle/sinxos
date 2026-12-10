@@ -66,9 +66,9 @@
 #include "libavutil/libm.h"
 #include "libavutil/avassert.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdint.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/math/math.h"
 
 static void aacsbr_func_ptr_init(AACSBRContext *c);
 static const int CONST_LN2       = Q31(0.6931471806/256);  // ln(2)/256

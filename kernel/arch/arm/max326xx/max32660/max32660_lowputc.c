@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdbool.h"
-#include "ltdos/fixedmath.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/fixedmath.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/libs/spinlock.h"
 
 #include "arm_internal.h"
 #include "hardware/max326_memorymap.h"

@@ -33,7 +33,7 @@
 #include "SDL_log_c.h"
 
 #ifdef HAVE_STDIO_H
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #endif
 
 #if defined(__ANDROID__)

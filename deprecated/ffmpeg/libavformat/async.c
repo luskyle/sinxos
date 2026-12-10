@@ -35,10 +35,10 @@
 #include "libavutil/opt.h"
 #include "libavutil/thread.h"
 #include "url.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 
 #define BUFFER_CAPACITY         (4 * 1024 * 1024)

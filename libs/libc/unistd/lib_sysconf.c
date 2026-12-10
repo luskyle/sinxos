@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/libs/atexit.h"
+#include "sinxos/libs/atexit.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/sched.h"
-#include "ltdos/errno.h"
+#include "sinxos/unistd.h"
+#include "sinxos/sched.h"
+#include "sinxos/errno.h"
 
 #ifdef CONFIG_MM_PGSIZE
 #  define DEFAULT_MM_PGSIZE CONFIG_MM_PGSIZE

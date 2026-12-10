@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/init.h"
+#include "sinxos/libs/init.h"
 #include <arch/board/board.h>
 #include "arch/irq.h"
 
@@ -282,7 +282,7 @@ void __start(void)
   nrf53_board_initialize();
   showprogress('G');
 
-  /* Then start ltdos */
+  /* Then start sinxos */
 
   showprogress('\r');
   showprogress('\n');

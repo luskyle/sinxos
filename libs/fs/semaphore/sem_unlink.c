@@ -24,16 +24,16 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdbool.h"
-#include "ltdos/stdio.h"
-#include "ltdos/sched.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stdio.h"
+#include "sinxos/sched.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/semaphore.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/semaphore.h"
 
 #include "../inode/inode.h"
 #include "../notify/notify.h"

@@ -169,8 +169,8 @@
 #include "msinttypes/inttypes.h"
 #else
 // Other compilers should have this.
-#include "ltdos/stdint.h"
-#include "ltdos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/inttypes.h"
 #endif
 //!@endcond
 #ifdef RAPIDJSON_DOXYGEN_RUNNING

@@ -24,8 +24,8 @@
 
 /* Allow access to a raw mixing buffer */
 
-#include "ltdos/signal.h"
-#include "ltdos/unistd.h"
+#include "sinxos/signal.h"
+#include "sinxos/unistd.h"
 
 #include "SDL_timer.h"
 #include "SDL_audio.h"

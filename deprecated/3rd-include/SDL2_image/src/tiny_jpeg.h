@@ -186,11 +186,11 @@ int tje_encode_with_func(tje_write_func* func,
 
 #if 0 /* SDL_image change */
 // C std lib
-#include "ltdos/assert.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/math/math.h"   // floorf, ceilf
-#include "ltdos/stdio.h"  // FILE, puts
-#include "ltdos/string.h" // memcpy
+#include "sinxos/assert.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/math/math.h"   // floorf, ceilf
+#include "sinxos/stdio.h"  // FILE, puts
+#include "sinxos/string.h" // memcpy
 #endif
 
 

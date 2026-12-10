@@ -22,18 +22,18 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/core/draw/sw/ltd-draw-sw.h"
+#include "sinxos/gui/core/draw/sw/ltd-draw-sw.h"
 
 #ifdef CONFIG_USE_SW
 
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/gui/core/ltd-display.h"
-#include "ltdos/gui/core/misc/ltd-area.h"
-#include "ltdos/gui/core/misc/ltd-style.h"
-#include "ltdos/gui/core/font/ltd-font.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/gui/core/ltd-display.h"
+#include "sinxos/gui/core/misc/ltd-area.h"
+#include "sinxos/gui/core/misc/ltd-style.h"
+#include "sinxos/gui/core/font/ltd-font.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
 
 
 static void draw_letter_cb(ltd_draw_unit_t * draw_unit, ltd_draw_glyph_dsc_t * glyph_draw_dsc, ltd_draw_fill_dsc_t * fill_draw_dsc, const ltd_area_t * fill_area);

@@ -22,7 +22,7 @@
 
 #ifdef SDL_VIDEO_DRIVER_X11
 
-#include "ltdos/unistd.h" /* For getpid() and readlink() */
+#include "sinxos/unistd.h" /* For getpid() and readlink() */
 
 #include "SDL_video.h"
 #include "SDL_mouse.h"

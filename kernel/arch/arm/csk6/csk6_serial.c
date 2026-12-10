@@ -23,8 +23,8 @@
 /***************************************************************************
  * Included Files
  ***************************************************************************/
-#include "ltdos/stdint.h"
-#include <ltdos/serial/uart_16550.h>
+#include "sinxos/stdint.h"
+#include <sinxos/serial/uart_16550.h>
 
 #include <arm_internal.h>
 

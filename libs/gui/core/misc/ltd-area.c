@@ -22,10 +22,10 @@
 *
 ********************************************************************************/
 
-#include "ltdos/gui/ltd-gui.h"
-#include "ltdos/gui/ltd-gui-global.h"
-#include "ltdos/gui/core/misc/ltd-area.h"
-#include "ltdos/math/math.h"
+#include "sinxos/gui/ltd-gui.h"
+#include "sinxos/gui/ltd-gui-global.h"
+#include "sinxos/gui/core/misc/ltd-area.h"
+#include "sinxos/math/math.h"
 
 #define trans_cache LTD_GLOBAL_DEFAULT()->area_trans_cache
 

@@ -23,7 +23,7 @@
 #ifndef AVCODEC_ACELP_VECTORS_H
 #define AVCODEC_ACELP_VECTORS_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 typedef struct ACELPVContext {
     /**

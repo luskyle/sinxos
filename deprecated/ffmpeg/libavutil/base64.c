@@ -24,8 +24,8 @@
  * @author Ryan Martell <rdm4@martellventures.com> (with lots of Michael)
  */
 
-#include "ltdos/limits.h"
-#include "ltdos/stddef.h"
+#include "sinxos/limits.h"
+#include "sinxos/stddef.h"
 
 #include "base64.h"
 #include "error.h"

@@ -22,7 +22,7 @@
 #ifndef AVCODEC_AC3_CHANNEL_LAYOUT_TAB_H
 #define AVCODEC_AC3_CHANNEL_LAYOUT_TAB_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "libavutil/channel_layout.h"
 
 /**

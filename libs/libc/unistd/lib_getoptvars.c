@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/assert.h"
+#include "sinxos-conf.h"
+#include "sinxos/assert.h"
 
 #include "unistd.h"
 

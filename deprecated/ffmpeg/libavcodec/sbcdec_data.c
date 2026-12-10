@@ -29,7 +29,7 @@
  * SBC decoder tables
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "sbcdec_data.h"
 #include "sbc.h"
 

@@ -33,8 +33,8 @@
 #ifndef AVUTIL_UUID_H
 #define AVUTIL_UUID_H
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
 #define AV_PRI_UUID                          \
     "%02hhx%02hhx%02hhx%02hhx-%02hhx%02hhx-" \

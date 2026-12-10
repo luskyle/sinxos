@@ -24,18 +24,18 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/netdb.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/netdb.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arpa/inet.h"
-#include "ltdos/libs/net/loopback.h"
+#include "sinxos/arpa/inet.h"
+#include "sinxos/libs/net/loopback.h"
 
 #include "netdb/lib_netdb.h"
 
@@ -349,7 +349,7 @@ errorout_with_herrnocode:
  *   a struct in_addr *  for address type AF_INET.
  *
  *   gethostbyaddr_r() is *not* POSIX but is similar to a Glibc extension and
- *   is used internally by ltdos to implement the POSIX gethostbyaddr().
+ *   is used internally by sinxos to implement the POSIX gethostbyaddr().
  *
  * Input Parameters:
  *   addr - The address of the host to find.

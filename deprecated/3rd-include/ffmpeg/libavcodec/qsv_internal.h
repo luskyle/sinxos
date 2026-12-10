@@ -28,12 +28,12 @@
 #endif //CONFIG_VAAPI && !defined(_WIN32)
 
 #ifdef AVCODEC_QSV_LINUX_SESSION_HANDLE
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
-#include "ltdos/fcntl.h"
+#include "sinxos/fcntl.h"
 #include <va/va.h>
 #include "libavutil/hwcontext_vaapi.h"
 #endif

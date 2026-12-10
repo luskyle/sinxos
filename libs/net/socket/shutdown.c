@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/sys/socket.h"
+#include "sinxos/errno.h"
+#include "sinxos/sys/socket.h"
 
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/net/net.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/net/net.h"
 
 #include "socket/socket.h"
 

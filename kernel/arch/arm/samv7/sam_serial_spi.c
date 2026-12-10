@@ -24,23 +24,23 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/unistd.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/spi/spi.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/spi/spi.h"
 
 #include <arch/board/board.h>
 
@@ -539,7 +539,7 @@ static void serial_spi_setbits(struct spi_dev_s *dev, int nbits)
  *   devid - Identifies the (logical) device
  *
  * Returned Value:
- *   Bit-encoded SPI status (see include/ltdos/spi/spi.h.
+ *   Bit-encoded SPI status (see include/sinxos/spi/spi.h.
  *
  ****************************************************************************/
 

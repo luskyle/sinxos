@@ -29,9 +29,9 @@
    *
    */
 
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/ftcalc.h"
-#include "ltdos/ft2/freetype/fttrigon.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftcalc.h"
+#include "sinxos/ft2/freetype/fttrigon.h"
 
 
   /* the Cordic shrink factor 0.858785336480436 * 2^32 */

@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/time.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/clock.h"
+#include "sinxos/libs/clock.h"
 
 /****************************************************************************
  * Public Functions
@@ -45,7 +45,7 @@
  *   POSIX.1-2008 marks gettimeofday() as obsolete, recommending the use of
  *   clock_gettime(2) instead.
  *
- *   ltdos implements gettimeofday() as a thin layer around clock_gettime();
+ *   sinxos implements gettimeofday() as a thin layer around clock_gettime();
  *
  * Input Parameters:
  *   tv - The location to return the current time

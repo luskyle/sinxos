@@ -34,9 +34,9 @@
 
 #ifdef HAVE_SYS_MMAN_H
 #ifdef HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif /* HAVE_UNISTD_H */
-#include "ltdos/sys/mman.h"
+#include "sinxos/sys/mman.h"
 #endif /* HAVE_SYS_MMAN_H */
 
 #endif
@@ -139,7 +139,7 @@ free_up_munmap (fixture_t *fixture)
 }
 #endif
 
-#include "ltdos/errno.h"
+#include "sinxos/errno.h"
 static void
 fixture_init (fixture_t *fixture, gconstpointer user_data)
 {

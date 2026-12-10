@@ -24,9 +24,9 @@
 
 #include "config_components.h"
 
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/limits.h"
-#include "ltdos/stdint.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/limits.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/opt.h"
 #include "avcodec.h"

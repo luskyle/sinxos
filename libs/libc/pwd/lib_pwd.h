@@ -27,10 +27,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/pwd.h"
-#include "ltdos/shadow.h"
+#include "sinxos/pwd.h"
+#include "sinxos/shadow.h"
 
 /****************************************************************************
  * Pre-processor Definitions

@@ -25,14 +25,14 @@
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 /* System dependent filesystem routines                                */
 
-#include "ltdos/errno.h"
-#include "ltdos/stdio.h"
-#include "ltdos/unistd.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/unistd.h"
+#include "sinxos/stdlib.h"
 #include <psp2/io/stat.h>
-#include "ltdos/sys/types.h"
-#include "ltdos/limits.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/limits.h"
+#include "sinxos/fcntl.h"
 
 #include "SDL_error.h"
 #include "SDL_stdinc.h"

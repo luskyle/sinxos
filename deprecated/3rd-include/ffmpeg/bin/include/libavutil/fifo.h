@@ -25,7 +25,7 @@
 #ifndef AVUTIL_FIFO_H
 #define AVUTIL_FIFO_H
 
-#include "ltdos/stddef.h"
+#include "sinxos/stddef.h"
 
 /**
  * @defgroup lavu_fifo AVFifo

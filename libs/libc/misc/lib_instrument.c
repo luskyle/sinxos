@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/libs/instrument.h"
+#include "sinxos/libs/instrument.h"
 
 /****************************************************************************
  * Pre-processor Definitions

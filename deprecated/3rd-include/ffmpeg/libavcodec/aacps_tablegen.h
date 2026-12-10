@@ -23,8 +23,8 @@
 #ifndef AVCODEC_AACPS_TABLEGEN_H
 #define AVCODEC_AACPS_TABLEGEN_H
 
-#include "ltdos/math/math.h"
-#include "ltdos/stdint.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stdint.h"
 
 #if CONFIG_HARDCODED_TABLES
 #define ps_tableinit()

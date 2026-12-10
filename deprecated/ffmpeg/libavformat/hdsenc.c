@@ -21,7 +21,7 @@
 
 #include "config.h"
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 
 #include "avformat.h"

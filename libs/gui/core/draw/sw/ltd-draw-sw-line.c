@@ -22,15 +22,15 @@
 *
 ********************************************************************************/
 
-#include "ltdos/stdbool.h"
-#include "ltdos/gui/core/draw/sw/ltd-draw-sw.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/gui/core/draw/sw/ltd-draw-sw.h"
 
 #ifdef CONFIG_USE_SW
 
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
-#include "ltdos/gui/core/ltd-gui-refresh.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
+#include "sinxos/gui/core/ltd-gui-refresh.h"
+#include "sinxos/stdlib.h"
 
 static void draw_line_skew(ltd_draw_unit_t * draw_unit, const ltd_draw_line_dsc_t * dsc);
 static void draw_line_hor(ltd_draw_unit_t * draw_unit, const ltd_draw_line_dsc_t * dsc);

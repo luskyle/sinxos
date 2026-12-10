@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/types.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/debug.h"
-#include "ltdos/assert.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/debug.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/clock.h"
-#include <ltdos/timers/watchdog.h>
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/clock.h"
+#include <sinxos/timers/watchdog.h>
 #include <arch/board/board.h>
 
 #include "phyplus_wdt.h"

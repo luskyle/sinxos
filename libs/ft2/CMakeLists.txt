@@ -1,59 +1,59 @@
 
 file(GLOB PUBLIC_HEADERS 
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/freetype.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftadvanc.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftbbox.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftbdf.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftbitmap.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftbzip2.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftcache.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftchapters.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftcid.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftcolor.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftdriver.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/fterrdef.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/fterrors.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftfntfmt.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftgasp.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftglyph.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftgxval.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftgzip.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftimage.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftincrem.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftlcdfil.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftlist.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftlzw.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftmac.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftmm.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftmodapi.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftmoderr.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftotval.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftoutln.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftparams.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftpfr.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftrender.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftsizes.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftsnames.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftstroke.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftsynth.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftsystem.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/fttrigon.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/fttypes.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ftwinfnt.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/otsvg.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/t1tables.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/ttnameid.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/tttables.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/tttags.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/freetype.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftadvanc.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftbbox.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftbdf.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftbitmap.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftbzip2.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftcache.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftchapters.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftcid.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftcolor.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftdriver.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/fterrdef.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/fterrors.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftfntfmt.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftgasp.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftglyph.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftgxval.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftgzip.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftimage.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftincrem.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftlcdfil.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftlist.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftlzw.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftmac.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftmm.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftmodapi.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftmoderr.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftotval.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftoutln.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftparams.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftpfr.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftrender.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftsizes.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftsnames.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftstroke.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftsynth.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftsystem.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/fttrigon.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/fttypes.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ftwinfnt.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/otsvg.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/t1tables.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/ttnameid.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/tttables.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/tttags.h
 )
 
 file(GLOB PUBLIC_CONFIG_HEADERS
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/config/ftconfig.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/config/ftheader.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/config/ftstdlib.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/config/integer-types.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/config/mac-support.h
-  ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/config/public-macros.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/config/ftconfig.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/config/ftheader.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/config/ftstdlib.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/config/integer-types.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/config/mac-support.h
+  ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/config/public-macros.h
 )
 
 target_compile_definitions(ft2 PUBLIC -DFT2_BUILD_LIBRARY=1)
@@ -103,7 +103,7 @@ set(BASE_SRCS
 
 list(APPEND BASE_SRCS src/base/ftsystem.c)
 list(APPEND BASE_SRCS src/base/ftdebug.c)
-list(APPEND BASE_SRCS ${CMAKE_SOURCE_DIR}/ltdos/ft2/freetype/config/ftoption.h)
+list(APPEND BASE_SRCS ${CMAKE_SOURCE_DIR}/sinxos/ft2/freetype/config/ftoption.h)
 
 target_sources(ft2 PUBLIC
   ${PUBLIC_HEADERS}
@@ -111,7 +111,7 @@ target_sources(ft2 PUBLIC
   ${BASE_SRCS}
 )
 
-target_include_directories(ft2 PUBLIC ${${CMAKE_SOURCE_DIR}}/ltdos/ft2)
+target_include_directories(ft2 PUBLIC ${${CMAKE_SOURCE_DIR}}/sinxos/ft2)
 
 # set_target_properties(
 #   ft2 PROPERTIES

@@ -1927,8 +1927,8 @@ ac_c_conftest_c89_globals='
 # error "Compiler does not advertise C89 conformance"
 #endif
 
-#include "ltdos/stddef.h"
-#include "ltdos/arch/stdarg.h"
+#include "sinxos/stddef.h"
+#include "sinxos/arch/stdarg.h"
 struct stat;
 /* Most of the following tests are stolen from RCS 5.7 src/conf.sh.  */
 struct buf { int x; };
@@ -1981,7 +1981,7 @@ ac_c_conftest_c99_globals='
 # error "Compiler does not advertise C99 conformance"
 #endif
 
-#include "ltdos/stdbool.h"
+#include "sinxos/stdbool.h"
 extern int puts (const char *);
 extern int printf (const char *, ...);
 extern int dprintf (int, const char *, ...);
@@ -3089,7 +3089,7 @@ EXEEXT=$ac_cv_exeext
 ac_exeext=$EXEEXT
 cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 int
 main (void)
 {
@@ -4050,8 +4050,8 @@ else $as_nop
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
 
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 #include "SDL.h"
 
 int main (int argc, char *argv[])
@@ -4128,7 +4128,7 @@ printf "%s\n" "no" >&6; }
           cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
 
-#include "ltdos/stdio.h"
+#include "sinxos/stdio.h"
 #include "SDL.h"
 
 int main(int argc, char *argv[])
@@ -4208,7 +4208,7 @@ do
   # not just through cpp. "Syntax error" is here to catch this case.
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 		     Syntax error
 _ACEOF
 if ac_fn_c_try_cpp "$LINENO"
@@ -4264,7 +4264,7 @@ do
   # not just through cpp. "Syntax error" is here to catch this case.
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-#include "ltdos/limits.h"
+#include "sinxos/limits.h"
 		     Syntax error
 _ACEOF
 if ac_fn_c_try_cpp "$LINENO"

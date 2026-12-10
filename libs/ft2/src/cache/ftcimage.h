@@ -36,7 +36,7 @@
 #define FTCIMAGE_H_
 
 
-#include "ltdos/ft2/freetype/ftcache.h"
+#include "sinxos/ft2/freetype/ftcache.h"
 #include "ftcglyph.h"
 
 FT_BEGIN_HEADER

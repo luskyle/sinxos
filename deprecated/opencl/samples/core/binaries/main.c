@@ -20,10 +20,10 @@
 #include <CL/Utils/Event.h>
 
 // STL includes
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/limits.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/limits.h"
 
 // Sample-specific option
 struct options_Binaries

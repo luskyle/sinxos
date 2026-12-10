@@ -24,8 +24,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/init.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/init.h"
 #include "kernel/sched/sched.h"
 
 #ifdef CONFIG_ARCH_HAVE_BACKTRACE

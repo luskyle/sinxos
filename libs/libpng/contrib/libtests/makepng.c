@@ -121,15 +121,15 @@
 #define IMAGE_LICENSING "Dedicated to the public domain per Creative Commons "\
     "license \"CC0 1.0\"; https://creativecommons.org/publicdomain/zero/1.0/"
 
-#include "ltdos/stddef.h" /* for offsetof */
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/ctype.h"
-#include "ltdos/math/math.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h" /* for offsetof */
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/ctype.h"
+#include "sinxos/math/math.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/stdint.h"
 
 #if defined(HAVE_CONFIG_H) && !defined(PNG_NO_CONFIG_H)
 #  include <config.h>

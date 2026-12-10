@@ -28,11 +28,11 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/compiler.h"
+#include "sinxos-conf.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/math/math.h"
-#include "ltdos/errno.h"
+#include "sinxos/math/math.h"
+#include "sinxos/errno.h"
 
 #include "libm.h"
 

@@ -27,8 +27,8 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/net/net.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/net/net.h"
 
 #ifdef CONFIG_NET_RPMSG
 

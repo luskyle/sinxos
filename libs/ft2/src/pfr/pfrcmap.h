@@ -19,7 +19,7 @@
 #ifndef PFRCMAP_H_
 #define PFRCMAP_H_
 
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
 #include "pfrtypes.h"
 
 

@@ -32,11 +32,11 @@
    */
 
 
-#include "ltdos/ft2/freetype/ftglyph.h"
-#include "ltdos/ft2/freetype/fttrigon.h"
-#include "ltdos/ft2/freetype/internal/ftcalc.h"
-#include "ltdos/ft2/freetype/internal/ftdebug.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/ftglyph.h"
+#include "sinxos/ft2/freetype/fttrigon.h"
+#include "sinxos/ft2/freetype/internal/ftcalc.h"
+#include "sinxos/ft2/freetype/internal/ftdebug.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
 
 
 #ifdef FT_MULFIX_ASSEMBLER

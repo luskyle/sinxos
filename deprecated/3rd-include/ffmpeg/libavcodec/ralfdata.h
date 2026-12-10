@@ -23,7 +23,7 @@
 #ifndef AVCODEC_RALFDATA_H
 #define AVCODEC_RALFDATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #define FILTERPARAM_ELEMENTS   643
 #define BIAS_ELEMENTS          255

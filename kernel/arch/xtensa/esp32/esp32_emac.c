@@ -22,36 +22,36 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 #if defined(CONFIG_ESP32_EMAC)
 
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/param.h"
-#include "ltdos/errno.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/param.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/arpa/inet.h"
-#include "ltdos/net/if.h"
+#include "sinxos/arpa/inet.h"
+#include "sinxos/net/if.h"
 
-#include "ltdos/libs/crc8.h"
-#include "ltdos/libs/wdog.h"
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/signal.h"
-#include "ltdos/libs/list.h"
-#include "ltdos/libs/spinlock.h"
-#include "ltdos/libs/net/ioctl.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/libs/net/mii.h"
-#include "ltdos/libs/net/netdev.h"
+#include "sinxos/libs/crc8.h"
+#include "sinxos/libs/wdog.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/signal.h"
+#include "sinxos/libs/list.h"
+#include "sinxos/libs/spinlock.h"
+#include "sinxos/libs/net/ioctl.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/libs/net/mii.h"
+#include "sinxos/libs/net/netdev.h"
 
 #ifdef CONFIG_NET_PKT
-#include "ltdos/libs/net/pkt.h"
+#include "sinxos/libs/net/pkt.h"
 #endif
 
 #include "xtensa.h"
@@ -183,7 +183,7 @@
 
 struct esp32_emac_s
 {
-  /* This holds the information visible to the ltdos network */
+  /* This holds the information visible to the sinxos network */
 
   struct net_driver_s   dev;         /* Interface understood by the network */
 
@@ -1552,7 +1552,7 @@ static int emac_interrupt(int irq, void *context, void *arg)
  *   3. During normal TX polling
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   0 on success; a negated errno on failure
@@ -1664,7 +1664,7 @@ static void emac_dopoll(struct esp32_emac_s *priv)
  *   Perform an out-of-cycle poll on the worker thread.
  *
  * Input Parameters:
- *   arg  - Reference to the ltdos driver state structure (cast to void*)
+ *   arg  - Reference to the sinxos driver state structure (cast to void*)
  *
  * Returned Value:
  *   None
@@ -1697,11 +1697,11 @@ static void emac_txavail_work(void *arg)
  * Function: emac_ifup
  *
  * Description:
- *   ltdos Callback: Bring up the Ethernet interface when an IP address is
+ *   sinxos Callback: Bring up the Ethernet interface when an IP address is
  *   provided
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   0 is returned on success.  Otherwise, a negated errno value is
@@ -1767,10 +1767,10 @@ static int emac_ifup(struct net_driver_s *dev)
  * Function: emac_ifdown
  *
  * Description:
- *   ltdos Callback: Stop the interface.
+ *   sinxos Callback: Stop the interface.
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   Returns zero on success; a negated errno value is returned on any
@@ -1830,7 +1830,7 @@ static int emac_ifdown(struct net_driver_s *dev)
  *   latency.
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *
  * Returned Value:
  *   None
@@ -1863,11 +1863,11 @@ static int emac_txavail(struct net_driver_s *dev)
  * Function: emac_addmac
  *
  * Description:
- *   ltdos Callback: Add the specified MAC address to the hardware multicast
+ *   sinxos Callback: Add the specified MAC address to the hardware multicast
  *   address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be added
  *
  * Returned Value:
@@ -1892,11 +1892,11 @@ static int emac_addmac(struct net_driver_s *dev, const uint8_t *mac)
  * Function: emac_rmmac
  *
  * Description:
- *   ltdos Callback: Remove the specified MAC address from the hardware
+ *   sinxos Callback: Remove the specified MAC address from the hardware
  *   multicast address filtering
  *
  * Input Parameters:
- *   dev  - Reference to the ltdos driver state structure
+ *   dev  - Reference to the sinxos driver state structure
  *   mac  - The MAC address to be removed
  *
  * Returned Value:

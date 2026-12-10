@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/unistd.h"
+#include "sinxos/errno.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/libc.h"
+#include "sinxos/libc.h"
 
 /****************************************************************************
  * Pre-processor Definitions
@@ -64,7 +64,7 @@
  *   to by the path argument for accessibility according to the bit pattern
  *   contained in amode, using the real user ID in place of the effective
  *   user ID and the real group ID in place of the effective group ID.
- *   As there are no users in ltdos, the function always succeeds.
+ *   As there are no users in sinxos, the function always succeeds.
  *
  * Input Parameters:
  *   path - a pointer to the path

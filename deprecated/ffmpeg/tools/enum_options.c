@@ -22,7 +22,7 @@
  * enumerate avoptions and format them in texinfo format
  */
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 #include "libavformat/avformat.h"
 #include "libavcodec/avcodec.h"

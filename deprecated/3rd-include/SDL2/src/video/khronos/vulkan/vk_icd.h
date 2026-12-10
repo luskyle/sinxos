@@ -8,7 +8,7 @@
 #pragma once
 
 #include "vulkan.h"
-#include "ltdos/stdbool.h"
+#include "sinxos/stdbool.h"
 
 // Loader-ICD version negotiation API.  Versions add the following features:
 //   Version 0 - Initial.  Doesn't support vk_icdGetInstanceProcAddr

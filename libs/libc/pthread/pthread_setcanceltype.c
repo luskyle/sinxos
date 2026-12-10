@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/pthread.h"
-#include "ltdos/sched.h"
-#include "ltdos/errno.h"
+#include "sinxos/pthread.h"
+#include "sinxos/sched.h"
+#include "sinxos/errno.h"
 
 /****************************************************************************
  * Pre-processor Definitions

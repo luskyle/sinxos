@@ -22,7 +22,7 @@
 #ifndef AVFORMAT_EVC_H
 #define AVFORMAT_EVC_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 #include "libavutil/intreadwrite.h"
 #include "libavutil/rational.h"

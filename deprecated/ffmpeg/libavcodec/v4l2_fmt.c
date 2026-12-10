@@ -22,7 +22,7 @@
  */
 
 #include <linux/videodev2.h>
-#include "ltdos/search.h"
+#include "sinxos/search.h"
 #include "v4l2_fmt.h"
 
 #define V4L2_FMT(x) V4L2_PIX_FMT_##x

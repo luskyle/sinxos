@@ -23,7 +23,7 @@
  * audio to video multimedia aphasemeter filter
  */
 
-#include "ltdos/libs/lib/float.h"
+#include "sinxos/libs/lib/float.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/intreadwrite.h"

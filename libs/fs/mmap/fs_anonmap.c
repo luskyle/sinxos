@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/kmalloc.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/kmalloc.h"
 #include "kernel/sched/sched.h"
-#include "ltdos/sched-private.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sched-private.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 #include "fs_anonmap.h"
 #include "../fs_heap.h"
 

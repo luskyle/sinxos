@@ -24,25 +24,25 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sched.h"
-#include "ltdos/stdlib.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sched.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/libs/board.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/init.h"
-#include "ltdos/libs/macro.h"
-#include "ltdos/libs/symtab.h"
-#include "ltdos/libs/trace.h"
-#include "ltdos/libs/wqueue.h"
-#include "ltdos/libs/kthread.h"
-#include "ltdos/libs/userspace.h"
-#include "ltdos/libs/binfmt/binfmt.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/libs/board.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/init.h"
+#include "sinxos/libs/macro.h"
+#include "sinxos/libs/symtab.h"
+#include "sinxos/libs/trace.h"
+#include "sinxos/libs/wqueue.h"
+#include "sinxos/libs/kthread.h"
+#include "sinxos/libs/userspace.h"
+#include "sinxos/libs/binfmt/binfmt.h"
 
 #ifdef CONFIG_LEGACY_PAGING
 #  include "kernel/paging/paging.h"
@@ -54,8 +54,8 @@
 #include "kernel/misc/coredump.h"
 
 #ifdef CONFIG_ETC_ROMFS
-#include "ltdos/libs/drivers/ramdisk.h"
-#include "ltdos/sys/mount.h"
+#include "sinxos/libs/drivers/ramdisk.h"
+#include "sinxos/sys/mount.h"
 #endif
 
 /****************************************************************************

@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
-#include "ltdos/stddef.h"
-#include "ltdos/debug.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/libs/nx/nxglib.h"
-#include "ltdos/libs/nx/nxfonts.h"
+#include "sinxos/libs/nx/nxglib.h"
+#include "sinxos/libs/nx/nxfonts.h"
 
 #include "nxfonts.h"
 

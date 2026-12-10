@@ -21,7 +21,7 @@
  */
 
 #include "config.h"
-#include "ltdos/semaphore.h"
+#include "sinxos/semaphore.h"
 #include <jack/jack.h>
 
 #include "libavutil/internal.h"

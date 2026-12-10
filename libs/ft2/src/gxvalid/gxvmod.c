@@ -25,11 +25,11 @@
  */
 
 
-#include "ltdos/ft2/freetype/tttables.h"
-#include "ltdos/ft2/freetype/tttags.h"
-#include "ltdos/ft2/freetype/ftgxval.h"
-#include "ltdos/ft2/freetype/internal/ftobjs.h"
-#include "ltdos/ft2/freetype/internal/services/svgxval.h"
+#include "sinxos/ft2/freetype/tttables.h"
+#include "sinxos/ft2/freetype/tttags.h"
+#include "sinxos/ft2/freetype/ftgxval.h"
+#include "sinxos/ft2/freetype/internal/ftobjs.h"
+#include "sinxos/ft2/freetype/internal/services/svgxval.h"
 
 #include "gxvmod.h"
 #include "gxvalid.h"

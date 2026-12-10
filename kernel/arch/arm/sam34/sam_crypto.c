@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/errno.h"
-#include "ltdos/stdint.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/crypto/cryptodev.h"
-#include "ltdos/crypto/xform.h"
-#include <ltdos/crypto/crypto.h>
+#include "sinxos/crypto/cryptodev.h"
+#include "sinxos/crypto/xform.h"
+#include <sinxos/crypto/crypto.h>
 
 /****************************************************************************
  * Private Data

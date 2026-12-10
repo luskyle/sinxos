@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/uio.h"
-#include "ltdos/sys/types.h"
+#include "sinxos/sys/uio.h"
+#include "sinxos/sys/types.h"
 
-#include "ltdos/fs/fs.h"
+#include "sinxos/fs/fs.h"
 
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
 
 /****************************************************************************
  * Public Functions

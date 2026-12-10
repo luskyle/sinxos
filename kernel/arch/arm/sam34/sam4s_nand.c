@@ -24,25 +24,25 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/libs/mtd/nand_config.h"
+#include "sinxos-conf.h"
+#include "sinxos/libs/mtd/nand_config.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/string.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/string.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/mtd/mtd.h"
-#include "ltdos/libs/mtd/nand.h"
-#include "ltdos/libs/mtd/nand_raw.h"
-#include "ltdos/libs/mtd/nand_model.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/mtd/mtd.h"
+#include "sinxos/libs/mtd/nand.h"
+#include "sinxos/libs/mtd/nand_raw.h"
+#include "sinxos/libs/mtd/nand_model.h"
 
-#include "ltdos/arch/irq.h"
+#include "sinxos/arch/irq.h"
 #include <arch/board/board.h>
 #include "hardware/sam4s_pinmap.h"
 #include "arm_internal.h"

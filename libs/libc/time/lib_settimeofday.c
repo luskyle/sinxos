@@ -24,12 +24,12 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/time.h"
-#include "ltdos/errno.h"
+#include "sinxos/sys/time.h"
+#include "sinxos/errno.h"
 
-#include "ltdos/libs/clock.h"
+#include "sinxos/libs/clock.h"
 
 /****************************************************************************
  * Public Functions
@@ -44,7 +44,7 @@
  *   Conforming to SVr4, 4.3BSD. POSIX.1-2001 describes gettimeofday() but
  *   not settimeofday().
  *
- *   ltdos implements settimeofday() as a thin layer around clock_settime();
+ *   sinxos implements settimeofday() as a thin layer around clock_settime();
  *
  * Input Parameters:
  *   tv - The net to time to be set

@@ -39,9 +39,9 @@
 #define _CRT_SECURE_NO_DEPRECATE
 #endif
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/stat.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/stat.h"
+#include "sinxos/fcntl.h"
 #ifdef _WIN32
 #include <io.h>
 #define close  _close
@@ -50,12 +50,12 @@
 #define read  _read
 #define stat  _stat
 #else
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 
-#include "ltdos/errno.h"
-#include "ltdos/stdio.h"
-#include "ltdos/stdlib.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/stdlib.h"
 
 #define LENGTH  16
 

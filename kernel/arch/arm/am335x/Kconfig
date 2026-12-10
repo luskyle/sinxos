@@ -212,7 +212,7 @@ config AM335X_DDR_MAPOFFSET
 
 			RAM_START 和 RAM_VSTART 分别给出了可用内存的物理和虚拟地址（从 .text 开始）。
 			注意：这可能不一定是映射 SDRAM 区域的实际起始地址。
-			如果 ltdos 从映射 SDRAM 的起始偏移量开始（这是正常情况），它将更大。
+			如果 sinxos 从映射 SDRAM 的起始偏移量开始（这是正常情况），它将更大。
 
 			RAM_SIZE 给出了 .text、.data 和 .bss 部分的大小加上可用堆的大小。
 			注意：RAM_SIZE 可能不包括 SDRAM 的所有部分，直到映射区域的末尾。
@@ -230,7 +230,7 @@ config AM335X_DDR_MAPSIZE
 
 			RAM_START 和 RAM_VSTART 分别给出了可用内存的物理和虚拟地址（从 .text 开始）。
 			注意：这可能不一定是映射 SDRAM 区域的实际起始地址。
-			如果 ltdos 从映射 SDRAM 的起始偏移量开始（这是正常情况），它将更大。
+			如果 sinxos 从映射 SDRAM 的起始偏移量开始（这是正常情况），它将更大。
 
 			RAM_SIZE 给出了 .text、.data 和 .bss 部分的大小加上可用堆的大小。
 			注意：RAM_SIZE 可能不包括 SDRAM 的所有部分，直到映射区域的末尾。

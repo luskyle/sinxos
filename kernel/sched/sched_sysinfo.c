@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/sys/sysinfo.h"
-#include "ltdos/sys/types.h"
-#include "ltdos/errno.h"
-#include "ltdos/string.h"
-#include "ltdos/libs/clock.h"
-#include "ltdos/libs/kmalloc.h"
-#include "ltdos/libs/pgalloc.h"
+#include "sinxos/sys/sysinfo.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/errno.h"
+#include "sinxos/string.h"
+#include "sinxos/libs/clock.h"
+#include "sinxos/libs/kmalloc.h"
+#include "sinxos/libs/pgalloc.h"
 
 /****************************************************************************
  * Public Functions

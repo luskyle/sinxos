@@ -25,17 +25,17 @@
 #include "libavutil/error.h"
 #include "libavutil/hash.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/fcntl.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/sys/stat.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/sys/stat.h"
 
 #if HAVE_IO_H
 #include <io.h>
 #endif
 #if HAVE_UNISTD_H
-#include "ltdos/unistd.h"
+#include "sinxos/unistd.h"
 #endif
 
 #define SIZE 65536

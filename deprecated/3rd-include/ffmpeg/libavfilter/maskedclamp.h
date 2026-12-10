@@ -21,8 +21,8 @@
 #ifndef AVFILTER_MASKEDCLAMP_H
 #define AVFILTER_MASKEDCLAMP_H
 
-#include "ltdos/stddef.h"
-#include "ltdos/stdint.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
 
 typedef struct MaskedClampDSPContext {
     void (*maskedclamp)(const uint8_t *bsrc, uint8_t *dst,

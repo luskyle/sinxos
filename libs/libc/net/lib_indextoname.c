@@ -24,13 +24,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/net/if.h"
-#include "ltdos/sys/ioctl.h"
-#include "ltdos/string.h"
-#include "ltdos/unistd.h"
+#include "sinxos/net/if.h"
+#include "sinxos/sys/ioctl.h"
+#include "sinxos/string.h"
+#include "sinxos/unistd.h"
 
-#include "ltdos/netinet/in.h"
-#include "ltdos/libs/net/netconfig.h"
+#include "sinxos/netinet/in.h"
+#include "sinxos/libs/net/netconfig.h"
 
 /****************************************************************************
  * Public Functions

@@ -31,8 +31,8 @@
 
 #include "config_components.h"
 
-#include "ltdos/math/math.h"
-#include "ltdos/stddef.h"
+#include "sinxos/math/math.h"
+#include "sinxos/stddef.h"
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/ffmath.h"

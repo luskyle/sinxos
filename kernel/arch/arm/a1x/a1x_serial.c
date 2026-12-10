@@ -24,34 +24,34 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/inttypes.h"
-#include "ltdos/stdint.h"
-#include "ltdos/stdbool.h"
-#include "ltdos/unistd.h"
-#include "ltdos/string.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/unistd.h"
+#include "sinxos/string.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 #ifdef CONFIG_SERIAL_TERMIOS
-#include "ltdos/termios.h"
+#include "sinxos/termios.h"
 #endif
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/fs/ioctl.h"
-#include "ltdos/libs/serial/serial.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/fs/ioctl.h"
+#include "sinxos/libs/serial/serial.h"
 
 #include <arch/board/board.h>
 
-#include "ltdos/arch/arm/arm_internal.h"
-#include "ltdos/arch/arm/include/a1x/chip.h"
-#include "ltdos/arch/arm/include/a1x/hardware/a1x_uart.h"
-#include "ltdos/arch/arm/include/a1x/a1x_config.h"
-#include "ltdos/arch/arm/include/a1x/a1x_pio.h"
-#include "ltdos/arch/arm/include/a1x/a1x_serial.h"
+#include "sinxos/arch/arm/arm_internal.h"
+#include "sinxos/arch/arm/include/a1x/chip.h"
+#include "sinxos/arch/arm/include/a1x/hardware/a1x_uart.h"
+#include "sinxos/arch/arm/include/a1x/a1x_config.h"
+#include "sinxos/arch/arm/include/a1x/a1x_pio.h"
+#include "sinxos/arch/arm/include/a1x/a1x_serial.h"
 
 /****************************************************************************
  * Pre-processor definitions

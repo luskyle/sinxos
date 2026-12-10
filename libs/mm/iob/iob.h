@@ -27,13 +27,13 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/debug.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/mm/iob.h"
-#include "ltdos/semaphore.h"
-#include "ltdos/libs/spinlock.h"
+#include "sinxos/mm/iob.h"
+#include "sinxos/semaphore.h"
+#include "sinxos/libs/spinlock.h"
 
 #ifdef CONFIG_MM_IOB
 

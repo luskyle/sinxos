@@ -126,6 +126,6 @@ if(CONFIG_LIBCXXABI)
 
   target_sources(libcxxabi PRIVATE ${TARGET_SRCS})
   target_include_directories(
-    libcxxabi BEFORE PRIVATE ${LTDOS_DIR}/libs/libxx/libcxx/libcxx/src
+    libcxxabi BEFORE PRIVATE ${SINXOS_DIR}/libs/libxx/libcxx/libcxx/src
                              ${CMAKE_CURRENT_LIST_DIR}/libcxxabi/include)
 endif()

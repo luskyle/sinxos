@@ -19,7 +19,7 @@
 #ifndef AVUTIL_REPLAYGAIN_H
 #define AVUTIL_REPLAYGAIN_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 /**
  * ReplayGain information (see

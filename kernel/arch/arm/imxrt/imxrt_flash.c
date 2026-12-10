@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
 #if defined(CONFIG_ARCH_FAMILY_IMXRT106x)
 #  include "imxrt106x_flash.c"

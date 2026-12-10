@@ -25,8 +25,8 @@
  * @file
  */
 
-#include "ltdos/math/math.h"
-#include "ltdos/string.h"
+#include "sinxos/math/math.h"
+#include "sinxos/string.h"
 
 #include "libavutil/attributes.h"
 #include "libavutil/thread.h"

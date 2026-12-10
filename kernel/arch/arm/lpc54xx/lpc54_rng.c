@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/mutex.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/libs/drivers/drivers.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/drivers/drivers.h"
 
 #include "hardware/lpc54_rom.h"
 

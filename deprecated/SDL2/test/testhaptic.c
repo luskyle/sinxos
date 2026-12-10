@@ -16,7 +16,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
  */
 #include "SDL.h"
 
-#include "ltdos/stdlib.h"
+#include "sinxos/stdlib.h"
 
 #ifndef SDL_HAPTIC_DISABLED
 

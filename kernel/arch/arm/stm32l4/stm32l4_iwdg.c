@@ -24,17 +24,17 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
-#include "ltdos/arch/arch.h"
+#include "sinxos-conf.h"
+#include "sinxos/arch/arch.h"
 
-#include "ltdos/inttypes.h"
-#include "ltdos/assert.h"
-#include "ltdos/errno.h"
-#include "ltdos/debug.h"
+#include "sinxos/inttypes.h"
+#include "sinxos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/irq.h"
-#include "ltdos/libs/clock.h"
-#include <ltdos/timers/watchdog.h>
+#include "sinxos/arch/irq.h"
+#include "sinxos/libs/clock.h"
+#include <sinxos/timers/watchdog.h>
 #include <arch/board/board.h>
 
 #include "arm_internal.h"

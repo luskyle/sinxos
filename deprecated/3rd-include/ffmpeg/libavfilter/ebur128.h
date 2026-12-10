@@ -30,7 +30,7 @@
  *         the EBU R128 standard.
  */
 
-#include "ltdos/stddef.h"             /* for size_t */
+#include "sinxos/stddef.h"             /* for size_t */
 
 /** \enum channel
  *  Use these values when setting the channel map with ebur128_set_channel().

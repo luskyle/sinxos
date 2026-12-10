@@ -28,10 +28,10 @@
  * any supported libavformat format. The default codecs are used.
  */
 
-#include "ltdos/stdlib.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
-#include "ltdos/math/math.h"
+#include "sinxos/stdlib.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+#include "sinxos/math/math.h"
 
 #include <libavutil/avassert.h>
 #include <libavutil/channel_layout.h>

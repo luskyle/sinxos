@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos/compiler.h"
+#include "sinxos/compiler.h"
 
-#include "ltdos/debug.h"
-#include "ltdos/stdio.h"
+#include "sinxos/debug.h"
+#include "sinxos/stdio.h"
 
 #include "ubsan.h"
 

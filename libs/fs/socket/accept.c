@@ -24,23 +24,23 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/sys/types.h"
-#include "ltdos/sys/socket.h"
+#include "sinxos/sys/types.h"
+#include "sinxos/sys/socket.h"
 
-#include "ltdos/unistd.h"
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
-#include "ltdos/debug.h"
-#include "ltdos/fcntl.h"
+#include "sinxos/unistd.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
+#include "sinxos/debug.h"
+#include "sinxos/fcntl.h"
 
-#include "ltdos/libs/cancelpt.h"
-#include "ltdos/libs/net/net.h"
-#include "ltdos/fs/fs.h"
-#include "ltdos/mm/map.h"
+#include "sinxos/libs/cancelpt.h"
+#include "sinxos/libs/net/net.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/mm/map.h"
 
-#include "ltdos/arch/arch.h"
+#include "sinxos/arch/arch.h"
 
 #include "kernel/sched/sched.h"
 #include "fs_heap.h"

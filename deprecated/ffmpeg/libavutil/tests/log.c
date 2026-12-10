@@ -21,7 +21,7 @@
 
 #include "libavutil/log.c"
 
-#include "ltdos/string.h"
+#include "sinxos/string.h"
 
 static int call_log_format_line2(const char *fmt, char *buffer, int buffer_size, ...)
 {

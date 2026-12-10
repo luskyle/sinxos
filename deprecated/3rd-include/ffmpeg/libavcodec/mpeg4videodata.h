@@ -23,7 +23,7 @@
 #ifndef AVCODEC_MPEG4VIDEODATA_H
 #define AVCODEC_MPEG4VIDEODATA_H
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include "rl.h"
 
 /* dc encoding for MPEG-4 */

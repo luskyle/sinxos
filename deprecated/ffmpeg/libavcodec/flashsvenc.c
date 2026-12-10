@@ -44,7 +44,7 @@
  * Speed up. Make the difference check faster.
  */
 
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 #include <zlib.h>
 
 #include "libavutil/buffer.h"

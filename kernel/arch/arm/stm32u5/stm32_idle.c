@@ -25,13 +25,13 @@
  ****************************************************************************/
 
 #include <arch/board/board.h>
-#include "ltdos-conf.h"
-#include "ltdos/debug.h"
+#include "sinxos-conf.h"
+#include "sinxos/debug.h"
 
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/irq.h"
-#include <ltdos/board.h>
-#include "ltdos/libs/power/pm.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
+#include <sinxos/board.h>
+#include "sinxos/libs/power/pm.h"
 
 #include "chip.h"
 #include "stm32_rcc.h"

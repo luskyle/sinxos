@@ -24,7 +24,7 @@
 
 #ifndef AVCODEC_DCA_SAMPLE_RATE_TAB_H
 #define AVCODEC_DCA_SAMPLE_RATE_TAB_H
-#include "ltdos/stdint.h"
+#include "sinxos/stdint.h"
 
 const uint32_t ff_dca_sample_rates[16] = {
     0, 8000, 16000, 32000, 0, 0, 11025, 22050, 44100, 0, 0,

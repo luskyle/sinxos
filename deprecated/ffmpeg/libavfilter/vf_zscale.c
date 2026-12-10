@@ -24,9 +24,9 @@
  * zscale video filter using z.lib library
  */
 
-#include "ltdos/libs/lib/float.h"
-#include "ltdos/stdio.h"
-#include "ltdos/string.h"
+#include "sinxos/libs/lib/float.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
 
 #include <zimg.h>
 

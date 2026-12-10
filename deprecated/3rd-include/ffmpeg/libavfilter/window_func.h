@@ -22,7 +22,7 @@
 #ifndef AVFILTER_WINDOW_FUNC_H
 #define AVFILTER_WINDOW_FUNC_H
 
-#include "ltdos/math/math.h"
+#include "sinxos/math/math.h"
 #include "libavutil/avassert.h"
 #include "libavutil/common.h"
 

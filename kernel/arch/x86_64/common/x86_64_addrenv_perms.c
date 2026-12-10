@@ -24,14 +24,14 @@
  * Included Files
  ****************************************************************************/
 
-#include "ltdos-conf.h"
+#include "sinxos-conf.h"
 
-#include "ltdos/errno.h"
-#include "ltdos/assert.h"
+#include "sinxos/errno.h"
+#include "sinxos/assert.h"
 
-#include "ltdos/libs/addrenv.h"
-#include "ltdos/arch/arch.h"
-#include "ltdos/arch/x86_64/pgalloc.h"
+#include "sinxos/libs/addrenv.h"
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/x86_64/pgalloc.h"
 
 /****************************************************************************
  * Pre-processor Definitions
