@@ -6,6 +6,7 @@ menu "Qemu Virt 芯片选择"
 choice
 	prompt "Qemu 核心配置"
 	default ARCH_CHIP_QEMU_A53
+	default ARCH_CHIP_QEMU_RASPI4B if ARCH_BOARD_QEMU_RASPI4B
 
 config ARCH_CHIP_QEMU_A53
 	bool "Qemu 虚拟处理器 (cortex-a53)"
@@ -27,6 +28,11 @@ config ARCH_CHIP_QEMU_A72
 	select ARMV8A_HAVE_GICv3
 	select ARM64_HAVE_PSCI
 	select ARCH_CORTEX_A72
+
+config ARCH_CHIP_QEMU_RASPI4B
+	bool "QEMU Raspberry Pi 4B (Cortex-A72, GICv2)"
+	select ARCH_CORTEX_A72
+	select ARMV8A_HAVE_GICv2
 
 config ARCH_CHIP_QEMU_UNKNOWN
 	bool "Qemu 虚拟处理器 (未知 CPU)"

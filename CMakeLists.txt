@@ -88,7 +88,7 @@ endif()
 
 find_program(KCONFIGLIB menuconfig)
 message(KCONFIGLIB=${KCONFIGLIB})
-if(NOT KCONFIGLIB)
+if(NOT KCONFIGLIB AND NOT EXISTS "${CMAKE_SOURCE_DIR}/.config")
     message(FATAL_ERROR "menuconfig 依赖于 python kconfiglib 库，请使用如下命令安装: apt install python3-kconfiglib")
 endif()
 
@@ -107,6 +107,16 @@ add_custom_target(${SINXOS_NAME} ALL
 ################################################################
 #   编译 libs
 ################################################################
+
+if(CONFIG_ARCH_BOARD_QEMU_RASPI4B)
+    if(NOT SINXOS_TRUE_KERNEL_DEBUG)
+        message(FATAL_ERROR "The Raspberry Pi 4B target requires SINXOS_TRUE_KERNEL_DEBUG=ON")
+    endif()
+
+    set(SINXOS_CHIP_ABS_DIR "${CMAKE_SOURCE_DIR}/kernel/arch/arm64/qemu")
+    add_subdirectory("${CMAKE_SOURCE_DIR}/bsp/arm64/qemu/raspi4b"
+                     "${CMAKE_BINARY_DIR}/bsp/raspi4b")
+endif()
 
 add_subdirectory(${CMAKE_SOURCE_DIR}/kernel)
 add_subdirectory(${CMAKE_SOURCE_DIR}/libs)
@@ -161,6 +171,12 @@ target_link_options(${SINXOS_INIT_EXECUTABLE}
     $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,--no-gc-sections>
     $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,--unresolved-symbols=ignore-all>
 )
+
+if(CONFIG_ARCH_BOARD_QEMU_RASPI4B)
+    get_property(SINXOS_LINKER_SCRIPT GLOBAL PROPERTY LD_SCRIPT)
+    target_link_options(${SINXOS_INIT_EXECUTABLE}
+                        PRIVATE "-Wl,-e,__start" "-T${SINXOS_LINKER_SCRIPT}")
+endif()
 
 add_custom_command(TARGET ${SINXOS_INIT_EXECUTABLE} POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${SINXOS_INIT_EXECUTABLE}> ${CMAKE_BINARY_DIR}/sinxos-init

@@ -6,6 +6,20 @@ menu "内核"
     source "kernel/Kconfig"
 endmenu
 
+config ARCH_BOARD_QEMU_RASPI4B
+	bool "QEMU Raspberry Pi 4B"
+	depends on ARCH_CHIP_QEMU
+	---help---
+		Build the ARM64 Cortex-A72 target for QEMU's Raspberry Pi 4B machine.
+
+config ARCH_BOARD
+	string
+	default "raspi4b" if ARCH_BOARD_QEMU_RASPI4B
+
+if ARCH_BOARD_QEMU_RASPI4B
+source "bsp/arm64/qemu/raspi4b/Kconfig"
+endif
+
 menu "库"
 	choice
 		prompt "libc"
@@ -58,12 +72,6 @@ endmenu
 menu "文件系统"
     source  "libs/fs/Kconfig"
 endmenu
-
-menu "GUI"
-	source "libs/gui/Kconfig"
-endmenu
-
-
 
 menu "调试"
 

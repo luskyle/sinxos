@@ -105,7 +105,11 @@ __start:
 
     add     x13, x18, #0x16      /* the magic "MZ" signature */
     b       real_start           /* branch to kernel start */
+#ifdef CONFIG_ARCH_CHIP_QEMU_RASPI4B
+    .quad   0x80000               /* QEMU Raspberry Pi 4B kernel load offset */
+#else
     .quad   0x480000              /* Image load offset from start of RAM */
+#endif
     .quad   _e_initstack - __start         /* Effective size of kernel image, little-endian */
     .quad   __HEAD_FLAGS         /* Informative flags, little-endian */
     .quad   0                    /* reserved */

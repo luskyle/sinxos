@@ -66,6 +66,7 @@ static const struct arm_mmu_region g_mmu_regions[] =
                         CONFIG_RAMBANK1_ADDR, CONFIG_RAMBANK1_SIZE,
                         MT_NORMAL | MT_RW | MT_SECURE),
 
+#ifndef CONFIG_ARCH_CHIP_QEMU_RASPI4B
   MMU_REGION_FLAT_ENTRY("PCI_CFG",
                         CONFIG_PCI_CFG_BASEADDR, CONFIG_PCI_CFG_SIZE,
                         MT_NORMAL | MT_RW | MT_SECURE),
@@ -77,6 +78,7 @@ static const struct arm_mmu_region g_mmu_regions[] =
   MMU_REGION_FLAT_ENTRY("PCI_IO",
                         CONFIG_PCI_IO_BASEADDR, CONFIG_PCI_IO_SIZE,
                         MT_NORMAL | MT_RW | MT_SECURE),
+#endif
 };
 
 const struct arm_mmu_config g_mmu_config =

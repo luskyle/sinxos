@@ -1079,6 +1079,13 @@ config DEV_CONSOLE
 
 		如果控制台设备稍后才启动，并且在应用程序启动之前尚未准备好，则不得选择 DEV_CONSOLE。目前，唯一表现出这种行为的控制台设备是 USB 串行控制台。当应用程序首次启动时，USB 可能尚未连接，/dev/console 将在主机连接到 USB 控制台后创建。
 
+config DEV_NO_STDIO
+	bool "不打开标准文件描述符"
+	depends on !DEV_CONSOLE
+	default n
+	---help---
+		仅当初始化应用程序不使用 stdin、stdout 或 stderr 时启用。
+
 config FDCLONE_DISABLE
 	bool "禁用文件描述符的克隆"
 	default n

@@ -45,6 +45,21 @@
 
 #if defined(CONFIG_ARCH_CHIP_QEMU)
 
+#if defined(CONFIG_ARCH_CHIP_QEMU_RASPI4B)
+
+#define CONFIG_GICD_BASE           0xff841000
+#define CONFIG_GICR_BASE           0xff842000
+
+#define CONFIG_RAMBANK1_ADDR       0x00000000
+#define CONFIG_RAMBANK1_SIZE       GB(2)
+
+#define CONFIG_DEVICEIO_BASEADDR   0xfe000000
+#define CONFIG_DEVICEIO_SIZE       MB(32)
+
+#define CONFIG_LOAD_BASE           0x00080000
+
+#else
+
 #if CONFIG_ARM64_GIC_VERSION == 2
 
 #define CONFIG_GICD_BASE           0x8000000
@@ -78,6 +93,8 @@
 #define CONFIG_PCI_IO_SIZE         KB(64)
 
 #define CONFIG_LOAD_BASE           0x40280000
+
+#endif /* CONFIG_ARCH_CHIP_QEMU_RASPI4B */
 
 #define MPID_TO_CLUSTER_ID(mpid)   ((mpid) & ~0xff)
 

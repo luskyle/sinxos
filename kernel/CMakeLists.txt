@@ -32,3 +32,7 @@ if(SINXOS_TRUE_KERNEL_DEBUG)
 	add_subdirectory(arch/${CONFIG_ARCH})
 	target_link_libraries(kernel PUBLIC arch)
 endif()
+
+if(TARGET board)
+	target_link_libraries(kernel PUBLIC board)
+endif()
