@@ -1,13 +1,13 @@
-config FS_NXFFS
+config SINXOS_FS_NXFFS
 	bool "NXFFS 文件系统"
 	default n
 	depends on !DISABLE_MOUNTPOINT
 	---help---
 		启用 sinxos FLASH 文件系统 (NXFF) 支持。
 
-if FS_NXFFS
+if SINXOS_FS_NXFFS
 
-config NXFFS_SCAN_VOLUME
+config SINXOS_NXFFS_SCAN_VOLUME
 	bool "扫描卷"
 	default n
 	---help---
@@ -17,7 +17,7 @@ config NXFFS_SCAN_VOLUME
 
 		缺点是扫描卷可能会对启动时间产生不利影响。在这种情况下，可以选择直接擦除 FLASH 并重新启动，该操作可通过 MDIOC_BULKERASE IOCTL 命令完成。
 
-config NXFFS_NAND
+config SINXOS_NXFFS_NAND
 	bool "启用 NAND 支持"
 	default n
 	depends on EXPERIMENTAL
@@ -30,21 +30,21 @@ config NXFFS_NAND
 
 		这可能会禁止 NXFFS 在 NAND 上使用。
 
-config NXFFS_REFORMAT_THRESH
+config SINXOS_NXFFS_REFORMAT_THRESH
 	int "重新格式化百分比"
 	default 20
 	range 0 100
-	depends on NXFFS_SCAN_VOLUME
+	depends on SINXOS_NXFFS_SCAN_VOLUME
 	---help---
 		该选项定义了重新格式化的阈值。如果检测到的好块比例低于此百分比，则卷将被重新格式化。
 
-config NXFFS_PREALLOCATED
+config SINXOS_NXFFS_PREALLOCATED
 	bool "单一预分配卷"
 	default y
 	---help---
-		如果定义了 CONFIG_NXFSS_PREALLOCATED，则该选项表示唯一的预分配 NXFFS 卷实例。目前需要此选项，因为尚不支持 NXFFS 卷的完全动态分配。
+		如果定义了 CONFIG_SINXOS_NXFFS_PREALLOCATED，则该选项表示唯一的预分配 NXFFS 卷实例。目前需要此选项，因为尚不支持 NXFFS 卷的完全动态分配。
 
-config NXFFS_ERASEDSTATE
+config SINXOS_NXFFS_ERASEDSTATE
 	hex "FLASH 擦除状态"
 	default 0xff
 	---help---
@@ -52,21 +52,21 @@ config NXFFS_ERASEDSTATE
 		必须为 0xff 或 0x00 之一。
 		默认: 0xff。
 
-config NXFFS_PACKTHRESHOLD
+config SINXOS_NXFFS_PACKTHRESHOLD
 	int "重新打包阈值"
 	default 32
 	---help---
 		在打包 FLASH 文件数据时，不处理小于此字节数的数据块。
 		默认: 32。
 
-config NXFFS_MAXNAMLEN
+config SINXOS_NXFFS_MAXNAMLEN
 	int "最大文件名长度"
 	default 255
 	---help---
 		NXFFS 文件名的最大长度。
 		默认: 255。
 
-config NXFFS_TAILTHRESHOLD
+config SINXOS_NXFFS_TAILTHRESHOLD
 	int "尾部阈值"
 	default 8192
 	---help---

@@ -20,6 +20,7 @@
 #
 # ##############################################################################
 
-set_property(GLOBAL PROPERTY LD_SCRIPT "${NUTTX_BOARD_DIR}/scripts/dramboot.ld")
+set_property(GLOBAL PROPERTY LD_SCRIPT
+             "${CMAKE_CURRENT_LIST_DIR}/scripts/dramboot.ld")
 
 add_subdirectory(src)

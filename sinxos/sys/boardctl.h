@@ -40,7 +40,7 @@
 #include "sinxos/libs/nx/nx.h"
 #endif
 
-#ifdef CONFIG_NXTERM
+#ifdef CONFIG_SINXOS_NXTERM
 #include "sinxos/libs/nx/nxterm.h"
 #endif
 
@@ -152,7 +152,7 @@
  * CMD:           BOARDIOC_NX_START
  * DESCRIPTION:   Start the NX server
  * ARG:           Integer display number to be served by this NXMU instance.
- * CONFIGURATION: CONFIG_NX
+ * CONFIGURATION: CONFIG_SINXOS_NX
  * DEPENDENCIES:  Base graphics logic provides nxmu_start()
  *
  * CMD:           BOARDIOC_VNC_START
@@ -166,7 +166,7 @@
  * DESCRIPTION:   Create an NX terminal device
  * ARG:           A reference readable/writable instance of struct
  *                boardioc_nxterm_create_s
- * CONFIGURATION: CONFIG_NXTERM
+ * CONFIGURATION: CONFIG_SINXOS_NXTERM
  * DEPENDENCIES:  Base NX terminal logic provides nx_register() and
  *                nxtk_register()
  *
@@ -176,7 +176,7 @@
  *                the depend on the task holding an open file descriptor
  * ARG:           A reference readable/writable instance of struct
  *                boardioc_nxterm_ioctl_s
- * CONFIGURATION: CONFIG_NXTERM
+ * CONFIGURATION: CONFIG_SINXOS_NXTERM
  * DEPENDENCIES:  Base NX terminal logic provides nxterm_ioctl_tap()
  *
  * CMD:           BOARDIOC_SPINLOCK
@@ -399,7 +399,7 @@ struct boardioc_vncstart_s
 };
 #endif
 
-#ifdef CONFIG_NXTERM
+#ifdef CONFIG_SINXOS_NXTERM
 /* Arguments passed with the BOARDIOC_NXTERM command */
 
 enum boardioc_termtype_e
@@ -424,7 +424,7 @@ struct boardioc_nxterm_ioctl_s
   int cmd;                         /* IOCTL command */
   uintptr_t arg;                   /* IOCTL argument */
 };
-#endif /* CONFIG_NXTERM */
+#endif /* CONFIG_SINXOS_NXTERM */
 
 #ifdef CONFIG_BOARDCTL_BOOT_IMAGE
 

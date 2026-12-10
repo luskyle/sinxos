@@ -122,7 +122,7 @@ static int nxffs_badblocks(FAR struct nxffs_volume_s *volume)
   FAR uint8_t *blkptr;   /* Pointer to next block data */
   off_t eblock;          /* Erase block number */
   off_t lblock;          /* Logical block number of the erase block */
-#ifdef CONFIG_NXFFS_NAND
+#ifdef CONFIG_SINXOS_NXFFS_NAND
   off_t block;           /* Working block number */
 #endif
   ssize_t nxfrd;         /* Number of blocks transferred */
@@ -138,7 +138,7 @@ static int nxffs_badblocks(FAR struct nxffs_volume_s *volume)
 
       lblock = eblock * volume->blkper;
 
-#ifndef CONFIG_NXFFS_NAND
+#ifndef CONFIG_SINXOS_NXFFS_NAND
       /* Read the entire erase block */
 
       nxfrd  = MTD_BREAD(volume->mtd, lblock, volume->blkper, volume->pack);
@@ -156,7 +156,7 @@ static int nxffs_badblocks(FAR struct nxffs_volume_s *volume)
 
       /* Process each logical block */
 
-#ifndef CONFIG_NXFFS_NAND
+#ifndef CONFIG_SINXOS_NXFFS_NAND
       for (blkptr = volume->pack, i = 0;
            i < volume->blkper;
            blkptr += volume->geo.blocksize, i++)
@@ -173,7 +173,7 @@ static int nxffs_badblocks(FAR struct nxffs_volume_s *volume)
 
           good = true;
 
-#ifdef CONFIG_NXFFS_NAND
+#ifdef CONFIG_SINXOS_NXFFS_NAND
           /* Read the next block in the erase block */
 
           nxfrd = MTD_BREAD(volume->mtd, block, 1, blkptr);
@@ -314,7 +314,7 @@ void nxffs_blkinit(FAR struct nxffs_volume_s *volume, FAR uint8_t *blkptr,
 {
   FAR struct nxffs_block_s *blkhdr = (FAR struct nxffs_block_s *)blkptr;
 
-  memset(blkptr, CONFIG_NXFFS_ERASEDSTATE, volume->geo.blocksize);
+  memset(blkptr, CONFIG_SINXOS_NXFFS_ERASEDSTATE, volume->geo.blocksize);
   memcpy(blkhdr->magic, g_blockmagic, NXFFS_MAGICSIZE);
   blkhdr->state = state;
 }

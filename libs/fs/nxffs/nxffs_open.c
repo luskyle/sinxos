@@ -50,7 +50,7 @@
  * to pre-allocate the write state structure.
  */
 
-#ifdef CONFIG_NXFFS_PREALLOCATED
+#ifdef CONFIG_SINXOS_NXFFS_PREALLOCATED
 static struct nxffs_wrfile_s g_wrfile;
 #endif
 
@@ -476,7 +476,7 @@ static inline int nxffs_wropen(FAR struct nxffs_volume_s *volume,
   /* Make sure that the length of the file name will fit in a uint8_t */
 
   namlen = strlen(name);
-  if (namlen > CONFIG_NXFFS_MAXNAMLEN)
+  if (namlen > CONFIG_SINXOS_NXFFS_MAXNAMLEN)
     {
       ferr("ERROR: Name is too long: %d\n", namlen);
       ret = -EINVAL;
@@ -488,7 +488,7 @@ static inline int nxffs_wropen(FAR struct nxffs_volume_s *volume,
    * that includes additional information to support the write operation.
    */
 
-#ifdef CONFIG_NXFFS_PREALLOCATED
+#ifdef CONFIG_SINXOS_NXFFS_PREALLOCATED
   wrfile = &g_wrfile;
   memset(wrfile, 0, sizeof(struct nxffs_wrfile_s));
 #else
@@ -659,7 +659,7 @@ static inline int nxffs_wropen(FAR struct nxffs_volume_s *volume,
 errout_with_name:
   fs_heap_free(wrfile->ofile.entry.name);
 errout_with_ofile:
-#ifndef CONFIG_NXFFS_PREALLOCATED
+#ifndef CONFIG_SINXOS_NXFFS_PREALLOCATED
   fs_heap_free(wrfile);
 #endif
 
@@ -831,7 +831,7 @@ static inline void nxffs_freeofile(FAR struct nxffs_volume_s *volume,
    * write-only open file container)
    */
 
-#ifdef CONFIG_NXFFS_PREALLOCATED
+#ifdef CONFIG_SINXOS_NXFFS_PREALLOCATED
   if ((FAR struct nxffs_wrfile_s *)ofile != &g_wrfile)
 #endif
     {
@@ -971,7 +971,7 @@ FAR struct nxffs_wrfile_s *nxffs_findwriter(
    * name attached.
    */
 
-#ifdef CONFIG_NXFFS_PREALLOCATED
+#ifdef CONFIG_SINXOS_NXFFS_PREALLOCATED
   return g_wrfile.ofile.entry.name != NULL ? &g_wrfile : NULL;
 #else
 #  error "Missing implementation"
@@ -1225,14 +1225,14 @@ int nxffs_wrinode(FAR struct nxffs_volume_s *volume,
   /* Get the length of the inode name */
 
   namlen = strlen(entry->name);
-  DEBUGASSERT(namlen < CONFIG_NXFFS_MAXNAMLEN); /* This was verified earlier */
+  DEBUGASSERT(namlen < CONFIG_SINXOS_NXFFS_MAXNAMLEN); /* This was verified earlier */
 
   /* Initialize the inode header */
 
   inode = (FAR struct nxffs_inode_s *)&volume->cache[volume->iooffset];
   memcpy(inode->magic, g_inodemagic, NXFFS_MAGICSIZE);
 
-  inode->state  = CONFIG_NXFFS_ERASEDSTATE;
+  inode->state  = CONFIG_SINXOS_NXFFS_ERASEDSTATE;
   inode->namlen = namlen;
 
   nxffs_wrle32(inode->noffs,  entry->noffset);

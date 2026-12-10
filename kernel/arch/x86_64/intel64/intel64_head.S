@@ -87,7 +87,7 @@
 	.global    x86_64_syscall
 #endif
 	.global    __nxstart                       /* __nxstart is defined elsewhere */
-	.global    nx_start                        /* nx_start is defined elsewhere */
+	.global    sinxos_start                        /* sinxos_start is defined elsewhere */
 	.global    x86_64_ap_boot                  /* x86_64_ap_boot is defined elsewhere */
 	.global    g_idle_topstack                 /* The end of the idle stack, the start of the heap */
 	.global    g_mb_info_struct

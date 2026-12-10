@@ -33,7 +33,7 @@
 # = $(TOPDIR)$(DELIM)configs$(DELIM)dummy$(DELIM)dummy_kconfig endif
 
 file(WRITE ${CMAKE_BINARY_DIR}/dummy.c "")
-nuttx_add_kernel_library(board ${CMAKE_BINARY_DIR}/dummy.c)
+sinxos_add_library(board ${CMAKE_BINARY_DIR}/dummy.c)
 
 # boardctl support
 
@@ -48,20 +48,20 @@ target_include_directories(board
 # add contents of <arch>, <soc> and <board> directories, adding common/ subdirs
 # if found at each arch and soc level
 
-if(EXISTS ${NUTTX_BOARD_ABS_DIR}/../common/CMakeLists.txt)
-  add_subdirectory("${NUTTX_BOARD_ABS_DIR}/../common" EXCLUDE_FROM_ALL
+if(EXISTS ${SINXOS_BOARD_ABS_DIR}/../common/CMakeLists.txt)
+  add_subdirectory("${SINXOS_BOARD_ABS_DIR}/../common" EXCLUDE_FROM_ALL
                    exclude_common)
 
   # Create link ARCH_SRC_BOARD_BOARD_SYMLINK
 
   file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/arch/${CONFIG_ARCH}/src/board)
-  nuttx_create_symlink(${NUTTX_BOARD_ABS_DIR}/src
-                       ${CMAKE_BINARY_DIR}/arch/${CONFIG_ARCH}/src/board/board)
+  sinxos_create_symlink(${SINXOS_BOARD_ABS_DIR}/src
+                        ${CMAKE_BINARY_DIR}/arch/${CONFIG_ARCH}/src/board/board)
 endif()
 
-if(EXISTS ${NUTTX_BOARD_ABS_DIR}/../drivers/CMakeLists.txt)
-  add_subdirectory("${NUTTX_BOARD_ABS_DIR}/../drivers" EXCLUDE_FROM_ALL
+if(EXISTS ${SINXOS_BOARD_ABS_DIR}/../drivers/CMakeLists.txt)
+  add_subdirectory("${SINXOS_BOARD_ABS_DIR}/../drivers" EXCLUDE_FROM_ALL
                    exclude_drivers)
 endif()
 
-add_subdirectory(${NUTTX_BOARD_ABS_DIR} EXCLUDE_FROM_ALL exclude_board)
+add_subdirectory(${SINXOS_BOARD_ABS_DIR} EXCLUDE_FROM_ALL exclude_board)

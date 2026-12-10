@@ -3,10 +3,6 @@
 # sinxos_add_library(rt.buitlins)
 # sinxos_add_subdirectory_recursive_for_target(rt.buitlins libbuitin)
 
-# sinxos_add_library(nx)
-# sinxos_add_subdirectory_recursive_for_target(nx libnx)
-
-
 # sinxos_add_library(m)
 # sinxos_add_subdirectory_for_target(m libm/libm)
 # sinxos_add_subdirectory_for_target(m libm/libmcs)
@@ -50,13 +46,3 @@ sinxos_add_subdirectory_for_target(mm mm/umm_heap)
 sinxos_add_library(fs)
 add_subdirectory(fs)
 target_include_directories(fs PUBLIC ${CMAKE_CURRENT_LIST_DIR}/fs)
-
-# sinxos_add_library(ft2)
-# sinxos_add_subdirectory_for_target(ft2 ft2)
-
-# sinxos_add_subdirectory(libjpeg)
-
-# sinxos_add_subdirectory(rlottie)
-
-# sinxos_add_library(gui)
-# sinxos_add_subdirectory_for_target(gui gui)

@@ -51,10 +51,8 @@
  * sets of interfaces are:  The internal OS interfaces (1) do not cause
  * cancellation points and (2) they do not modify the errno variable.
  *
- * This is only important when compiling libraries (libc or libnx) that are
- * used both by the OS (libkc.a and libknx.a) or by the applications
- * (libc.a and libnx.a).  In that case, the correct interface must be
- * used for the build context.
+ * This matters when compiling libraries shared between the kernel and
+ * applications. The interface must match the build context.
  *
  * REVISIT:  In the flat build, the same functions must be used both by
  * the OS and by applications.  We have to use the normal user functions

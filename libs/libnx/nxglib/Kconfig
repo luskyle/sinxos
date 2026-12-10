@@ -1,4 +1,0 @@
-
-config NXGLIB
-	bool
-	default n

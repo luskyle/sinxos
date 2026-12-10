@@ -37,10 +37,10 @@ add_compile_options(-Wno-unused-label)
 # set(CMAKE_C_COMPILER "/usr/bin/gcc")
 # message(${YELLOW} CMAKE_C_COMPILER=${CMAKE_C_COMPILER} ${RESET})
 
-include(${CMAKE_SOURCE_DIR}/cmake-env/include/sinxos_set_console_color.cmake)
+include(${CMAKE_SOURCE_DIR}/cmake-env/sinxos_set_console_color.cmake)
 
 # 先 read config
-include(${CMAKE_SOURCE_DIR}/cmake-env/include/sinxos_read_config.cmake)
+include(${CMAKE_SOURCE_DIR}/cmake-env/sinxos_read_config.cmake)
 sinxos_read_config()
 
 if(CONFIG_ARCH_ARM64)
@@ -70,11 +70,11 @@ project(${SINXOS_NAME} LANGUAGES C CXX ASM)
 
 
 
-file(GLOB_RECURSE CMAKE_FILES ${CMAKE_SOURCE_DIR}/cmake-env/include/*.cmake)
+file(GLOB_RECURSE CMAKE_FILES ${CMAKE_SOURCE_DIR}/cmake-env/*.cmake)
 
 file(GLOB_RECURSE GLOBAL_CMAKE_FILES
-    ${CMAKE_SOURCE_DIR}/cmake-env/include/sinxos_read_config.cmake
-    ${CMAKE_SOURCE_DIR}/cmake-env/include/sinxos_set_console_color.cmake
+    ${CMAKE_SOURCE_DIR}/cmake-env/sinxos_read_config.cmake
+    ${CMAKE_SOURCE_DIR}/cmake-env/sinxos_set_console_color.cmake
 )
 
 # 再加载其他 cmake，以使 config 生效
@@ -140,7 +140,7 @@ if(CONFIG_ARCH_BOARD_QEMU_RASPI4B)
         )
     endif()
     include_directories(BEFORE "${SINXOS_ARCH_INCLUDE_ROOT}")
-    add_subdirectory("${CMAKE_SOURCE_DIR}/bsp/arm64/qemu/raspi4b"
+    add_subdirectory("${CMAKE_SOURCE_DIR}/bsp/arm64/raspi4b"
                      "${CMAKE_BINARY_DIR}/bsp/raspi4b")
 endif()
 
@@ -190,11 +190,11 @@ target_link_libraries(${SINXOS_INIT_EXECUTABLE}
 
 target_link_options(${SINXOS_INIT_EXECUTABLE}
     PRIVATE
-    $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:-Wl,--entry=nx_start>
-    $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:-Wl,--undefined=nx_start>
+    $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:-Wl,--entry=sinxos_start>
+    $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:-Wl,--undefined=sinxos_start>
     $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:-Wl,--no-gc-sections>
     $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,-e,main>
-    $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,--undefined=nx_start>
+    $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,--undefined=sinxos_start>
     $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,--no-gc-sections>
     $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,--unresolved-symbols=ignore-all>
 )

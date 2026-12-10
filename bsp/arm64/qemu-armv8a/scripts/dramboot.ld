@@ -20,7 +20,7 @@
  *
  ****************************************************************************/
 
-#include <nuttx/config.h>
+#include "sinxos-conf.h"
 
 OUTPUT_ARCH(aarch64)
 

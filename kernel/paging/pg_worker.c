@@ -51,7 +51,7 @@
  ****************************************************************************/
 
 /* This is the task ID of the page fill worker thread.  This value was set in
- * nx_start when the page fill worker thread was started.
+ * sinxos_start when the page fill worker thread was started.
  */
 
 pid_t g_pgworker;

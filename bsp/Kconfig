@@ -47,7 +47,7 @@ config ARCH_BOARD_ARTY_A7
 	bool "DIGILENT ARTY_A7 board"
 	depends on ARCH_CHIP_LITEX
 	---help---
-		This is the board configuration for the port of NuttX to the Digilent ARTY A7
+		This is the board configuration for the port of SinxOS to the Digilent ARTY A7
 		board.  This board features the RISC-V litex vexriscv softcore
 
 config ARCH_BOARD_AVR32DEV1
@@ -57,7 +57,7 @@ config ARCH_BOARD_AVR32DEV1
 #	select ARCH_HAVE_BUTTONS
 #	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This is a port of NuttX to the Atmel AVR32DEV1 board.  That board is
+		This is a port of SinxOS to the Atmel AVR32DEV1 board.  That board is
 		based on the Atmel AT32UC3B0256 MCU and uses a specially patched
 		version of the GNU toolchain:  The patches provide support for the
 		AVR32 family.  That patched GNU toolchain is available only from the
@@ -78,7 +78,7 @@ config ARCH_BOARD_BL602EVB
 	bool "BouffaloLab BL602EVB Board"
 	depends on ARCH_CHIP_BL602
 	---help---
-		This is the board configuration for the port of NuttX to the BouffaloLab BL602EVB
+		This is the board configuration for the port of SinxOS to the BouffaloLab BL602EVB
 		board.  This board features the RISC-V rv32imfc core
 
 config ARCH_BOARD_C5471EVM
@@ -89,7 +89,7 @@ config ARCH_BOARD_C5471EVM
 		This is a port to the Spectrum Digital C5471 evaluation board.  The
 		TMS320C5471 is a dual core processor from TI with an ARM7TDMI general
 		purpose processor and a c54 DSP.  It is also known as TMS320DA180 or just DA180.
-		NuttX runs on the ARM core and is built with a GNU arm-nuttx-elf toolchain*.
+		SinxOS runs on the ARM core and is built with a GNU arm-nuttx-elf toolchain*.
 		This port is complete and verified.
 
 config ARCH_BOARD_CIRCUIT_EXPRESS
@@ -713,7 +713,7 @@ config ARCH_BOARD_HIFIVE1_REVB
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This is the board configuration for the port of NuttX to the SiFive HiFive1
+		This is the board configuration for the port of SinxOS to the SiFive HiFive1
 		Rev B board.  This board features the RISC-V FE310-G002
 
 config ARCH_BOARD_HYMINI_STM32V
@@ -734,7 +734,7 @@ config ARCH_BOARD_IMXRT1020_EVK
 	select ARCH_HAVE_IRQBUTTONS
 	select ARCH_PHY_INTERRUPT
 	---help---
-		This is the board configuration for the port of NuttX to the NXP i.MXRT
+		This is the board configuration for the port of SinxOS to the NXP i.MXRT
 		evaluation kit, MIMXRT1020-EVKB.  This board features the MIMXRT1021DAG5A MCU.
 
 config ARCH_BOARD_IMXRT1050_EVK
@@ -745,7 +745,7 @@ config ARCH_BOARD_IMXRT1050_EVK
 	select ARCH_HAVE_IRQBUTTONS
 	select ARCH_PHY_INTERRUPT
 	---help---
-		This is the board configuration for the port of NuttX to the NXP i.MXRT
+		This is the board configuration for the port of SinxOS to the NXP i.MXRT
 		evaluation kit, MIMXRT1050-EVKB.  This board features the MIMXRT1052DVL6A MCU.
 
 config ARCH_BOARD_IMXRT1060_EVK
@@ -756,7 +756,7 @@ config ARCH_BOARD_IMXRT1060_EVK
 	select ARCH_HAVE_IRQBUTTONS
 	select ARCH_PHY_INTERRUPT
 	---help---
-		This is the board configuration for the port of NuttX to the NXP i.MXRT
+		This is the board configuration for the port of SinxOS to the NXP i.MXRT
 		evaluation kit, MIMXRT1060-EVK.  This board features the MIMXRT1062DVL6A MCU.
 
 config ARCH_BOARD_IMXRT1064_EVK
@@ -767,7 +767,7 @@ config ARCH_BOARD_IMXRT1064_EVK
 	select ARCH_HAVE_IRQBUTTONS
 	select ARCH_PHY_INTERRUPT
 	---help---
-		This is the board configuration for the port of NuttX to the NXP i.MXRT
+		This is the board configuration for the port of SinxOS to the NXP i.MXRT
 		evaluation kit, MIMXRT1064-EVK.  This board features the MIMXRT1064DVL6A MCU.
 
 config ARCH_BOARD_IMXRT1170_EVK
@@ -777,7 +777,7 @@ config ARCH_BOARD_IMXRT1170_EVK
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This is the board configuration for the port of NuttX to the NXP i.MXRT
+		This is the board configuration for the port of SinxOS to the NXP i.MXRT
 		evaluation kit, MIMXRT1170-EVK.  This board features the MIMXRT1176DVMAA MCU.
 
 config ARCH_BOARD_IMX95_EVK
@@ -787,7 +787,7 @@ config ARCH_BOARD_IMX95_EVK
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This is the board configuration for the port of NuttX to the NXP i.MXRT
+		This is the board configuration for the port of SinxOS to the NXP i.MXRT
 		evaluation kit, IMX95-EVK.  This board features the IMX95 MCU.
 
 config ARCH_BOARD_LC823450_XGEVK
@@ -987,7 +987,7 @@ config ARCH_BOARD_MAIX_BIT
 	depends on ARCH_CHIP_K210
 	select ARCH_HAVE_LEDS if !K210_WITH_QEMU
 	---help---
-		This is the board configuration for the port of NuttX to the
+		This is the board configuration for the port of SinxOS to the
 		Sipeed Maix Bit board. This board features the RISC-V K210
 
 config ARCH_BOARD_SMARTL_C906
@@ -995,7 +995,7 @@ config ARCH_BOARD_SMARTL_C906
 	depends on ARCH_CHIP_C906
 	select ARCH_HAVE_LEDS if !C906_WITH_QEMU
 	---help---
-		This is the board configuration for the port of NuttX to the
+		This is the board configuration for the port of SinxOS to the
 		THEAD smartl-c906 board. This board features the RISC-V C906.
 
 config ARCH_BOARD_ICICLE_MPFS
@@ -1003,7 +1003,7 @@ config ARCH_BOARD_ICICLE_MPFS
 	depends on ARCH_CHIP_MPFS
 	select ARCH_HAVE_LEDS if !MPFS_WITH_QEMU
 	---help---
-		This is the board configuration for the port of NuttX to the
+		This is the board configuration for the port of SinxOS to the
 		MicroChip icicle-mpfs board. This board features the RISC-V MPFS.
 
 config ARCH_BOARD_M100PFSEVP_MPFS
@@ -1011,7 +1011,7 @@ config ARCH_BOARD_M100PFSEVP_MPFS
 	depends on ARCH_CHIP_MPFS
 	select MPFS_EMMCSD_MUX_GPIO if !MPFS_WITH_QEMU
 	---help---
-		This is the board configuration for the port of NuttX to the
+		This is the board configuration for the port of SinxOS to the
 		MicroChip m100pfsevp-mpfs board. This board features the RISC-V MPFS.
 
 config ARCH_BOARD_MAX32660_EVSYS
@@ -1084,7 +1084,7 @@ config ARCH_BOARD_METRO_M4
 	depends on ARCH_CHIP_SAMD51J19
 	select ARCH_HAVE_LEDS
 	---help---
-		This configuration is the port of NuttX to the Adafruit Metro M4.
+		This configuration is the port of SinxOS to the Adafruit Metro M4.
 		The Metro M4 uses a Arduino form factor and and pinout.  It's powered
 		with an ATSAMD51J19
 
@@ -1108,21 +1108,21 @@ config ARCH_BOARD_MISOC_QEMU
 	bool "Qemu LM32 demo"
 	depends on ARCH_CHIP_LM32
 	---help---
-		This configuration is port to NuttX running on a Qemu LM32 system.
+		This configuration is port to SinxOS running on a Qemu LM32 system.
 		You can find the Qemu setup at https://bitbucket.org/key2/qemu
 
 config ARCH_BOARD_MISOC_VERILATOR
 	bool "Verilator Misoc demo"
 	depends on ARCH_CHIP_LM32 || ARCH_CHIP_MINERVA
 	---help---
-		This configuration is port to NuttX running on Verilator.
+		This configuration is port to SinxOS running on Verilator.
 
 config ARCH_BOARD_MIZAR32A
 	bool "Mizar32-A"
 	depends on ARCH_CHIP_AT32UC3A0512
 	select ARCH_HAVE_LEDS
 	---help---
-		This is a port of NuttX for the Mizar32-A board designed by SimpleMachines,
+		This is a port of SinxOS for the Mizar32-A board designed by SimpleMachines,
 		Italy. The board is based on the AT32UC3A0512 MCU and uses avr32-gcc
 		version 4.4.7 for its build on GNU/Linux.
 
@@ -1167,7 +1167,7 @@ config ARCH_BOARD_NTOSD_DM320
 
 		http://wiki.neurostechnology.com/index.php/OSD_Developer_Board_v1
 
-		NuttX operates on the ARM9EJS of this dual core processor.
+		SinxOS operates on the ARM9EJS of this dual core processor.
 		STATUS: This port is code complete, verified, and included in the
 		NuttX 0.2.1 release.
 
@@ -1475,7 +1475,7 @@ config ARCH_BOARD_PCDUINO_A10
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This is the port of NuttX to the Allwinner A10-based pcDuino v1
+		This is the port of SinxOS to the Allwinner A10-based pcDuino v1
 		board.  See http://www.pcduino.com/ for information about pcDuino Lite, v1,
 		and v2.  I have not compared these boards in detail, but I believe that
 		the differences are cosmetic.  This port was developed on the v1 board,
@@ -1488,14 +1488,14 @@ config ARCH_BOARD_BEAGLEBONE_BLACK
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This is the port of NuttX to the TI Beaglebone Black board.
+		This is the port of SinxOS to the TI Beaglebone Black board.
 
 config ARCH_BOARD_PIC32MX_STARTERKIT
 	bool "Microchip PIC32MX Ethernet Starter Kit (DM320004)"
 	depends on ARCH_CHIP_PIC32MX795F512L
 	select ARCH_HAVE_LEDS
 	---help---
-		This is the port of NuttX to the Microchip PIC32 Ethernet Starter Kit
+		This is the port of SinxOS to the Microchip PIC32 Ethernet Starter Kit
 		(DM320004) with the Multimedia Expansion Board (MEB, DM320005).
 		See www.microchip.com for further information.
 
@@ -1504,7 +1504,7 @@ config ARCH_BOARD_PIC32MX7MMB
 	depends on ARCH_CHIP_PIC32MX795F512L
 	select ARCH_HAVE_LEDS
 	---help---
-		This is the port NuttX to the Mikroelektronika PIC32MX7 Multimedia Board
+		This is the port SinxOS to the Mikroelektronika PIC32MX7 Multimedia Board
 		(MMB).  See http://www.mikroe.com/ for further information.
 
 config ARCH_BOARD_PIC32MZ_STARTERKIT
@@ -1514,7 +1514,7 @@ config ARCH_BOARD_PIC32MZ_STARTERKIT
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS if PIC32MZ_GPIOIRQ_PORTB
 	---help---
-		This is the port of NuttX to the Microchip PIC32MZ Embedded
+		This is the port of SinxOS to the Microchip PIC32MZ Embedded
 		Connectivity (EC) Starter Kit.  There are two configurations of the
 		starter kit:
 
@@ -1679,7 +1679,7 @@ config ARCH_BOARD_NUCLEO_F401RE
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
 		This is a minimal configuration that supports low-level test of the
-		Nucleo F401RE in the NuttX source tree.
+		Nucleo F401RE in the SinxOS source tree.
 
 config ARCH_BOARD_STM32F401RC_RS485
 	bool "STM32F401RC-RS485 Board"
@@ -1689,7 +1689,7 @@ config ARCH_BOARD_STM32F401RC_RS485
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
 		This is a minimal configuration that supports low-level test of the
-		STM32F401RC-RS485 in the NuttX source tree.
+		STM32F401RC-RS485 in the SinxOS source tree.
 
 config ARCH_BOARD_NUCLEO_F410RB
 	bool "STM32F410 Nucleo F410RB"
@@ -1699,7 +1699,7 @@ config ARCH_BOARD_NUCLEO_F410RB
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
 		This is a minimal configuration that supports low-level test of the
-		Nucleo F410RB in the NuttX source tree.
+		Nucleo F410RB in the SinxOS source tree.
 
 config ARCH_BOARD_NUCLEO_F411RE
 	bool "STM32F411 Nucleo F411RE"
@@ -1709,7 +1709,7 @@ config ARCH_BOARD_NUCLEO_F411RE
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
 		This is a minimal configuration that supports low-level test of the
-		Nucleo F411RE in the NuttX source tree.
+		Nucleo F411RE in the SinxOS source tree.
 
 config ARCH_BOARD_NUCLEO_F412ZG
 	bool "STM32F412 Nucleo F412ZG"
@@ -1717,7 +1717,7 @@ config ARCH_BOARD_NUCLEO_F412ZG
 	select ARCH_HAVE_LEDS
 	---help---
 		This is a minimal configuration that supports low-level test of the
-		Nucleo F412ZG in the NuttX source tree.
+		Nucleo F412ZG in the SinxOS source tree.
 
 config ARCH_BOARD_NUCLEO_F446RE
 	bool "STM32F446 Nucleo F446RE"
@@ -1727,7 +1727,7 @@ config ARCH_BOARD_NUCLEO_F446RE
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
 		This is a minimal configuration that supports low-level test of the
-		Nucleo F446RE in the NuttX source tree.
+		Nucleo F446RE in the SinxOS source tree.
 
 
 config ARCH_BOARD_STM32G071B_DISCO
@@ -1745,7 +1745,7 @@ config ARCH_BOARD_NUCLEO_G070RB
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
 		This is a minimal configuration that supports low-level test of the
-		Nucleo G070RB in the NuttX source tree.
+		Nucleo G070RB in the SinxOS source tree.
 
 config ARCH_BOARD_NUCLEO_G071RB
 	bool "STM32G071 Nucleo G071RB"
@@ -1755,7 +1755,7 @@ config ARCH_BOARD_NUCLEO_G071RB
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
 		This is a minimal configuration that supports low-level test of the
-		Nucleo G071RB in the NuttX source tree.
+		Nucleo G071RB in the SinxOS source tree.
 
 config ARCH_BOARD_WEACT_STM32H743
 	bool "WeAct Studio STM32H743"
@@ -1898,14 +1898,14 @@ config ARCH_BOARD_QEMU_I486
 	bool "Qemu i486 Mode"
 	depends on ARCH_CHIP_QEMU_I486
 	---help---
-		Port of NuttX to QEMU in i486 mode.  This port will also run on real i486
+		Port of SinxOS to QEMU in i486 mode.  This port will also run on real i486
 		hardware (Google the Bifferboard).
 
 config ARCH_BOARD_INTEL64_QEMU
 	bool "Intel64 for Qemu simulator"
 	depends on ARCH_CHIP_INTEL64_QEMU
 	---help---
-		Port of NuttX to QEMU in intel64 mode.  This port will also run on real
+		Port of SinxOS to QEMU in intel64 mode.  This port will also run on real
 		generic Intel64 hardware.
 
 config ARCH_BOARD_RASPBERRYPI_PICO
@@ -2043,7 +2043,7 @@ config ARCH_BOARD_RV32M1_VEGA
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This is the board configuration for the port of NuttX to the
+		This is the board configuration for the port of SinxOS to the
 		RV32M1 VEGA board. This board features the RV32M1 RISC-V Core(s).
 
 config ARCH_BOARD_QEMU_RV_VIRT
@@ -2051,35 +2051,35 @@ config ARCH_BOARD_QEMU_RV_VIRT
 	depends on ARCH_CHIP_QEMU_RV
 	select ARCH_HAVE_LEDS
 	---help---
-		This is the board configuration for the port of NuttX to the
+		This is the board configuration for the port of SinxOS to the
 		QEMU RV32 Virt board. This board features the QEMU RV32 CPU.
 
 config ARCH_BOARD_JH7110_STAR64
 	bool "PINE64 Star64"
 	depends on ARCH_CHIP_JH7110
 	---help---
-		This options selects support for NuttX on PINE64 Star64 based
+		This options selects support for SinxOS on PINE64 Star64 based
 		on StarFive JH7110 SoC.
 
 config ARCH_BOARD_K230_CANMV
 	bool "CanMV K230"
 	depends on ARCH_CHIP_K230
 	---help---
-		This selects NuttX on CanMV-K230 board with Kendryte K230 SoC.
+		This selects SinxOS on CanMV-K230 board with Kendryte K230 SoC.
 
 config ARCH_BOARD_BL808_OX64
 	bool "PINE64 Ox64"
 	depends on ARCH_CHIP_BL808
 	select ARCH_HAVE_LEDS
 	---help---
-		This options selects support for NuttX on PINE64 Ox64 based
+		This options selects support for SinxOS on PINE64 Ox64 based
 		on Bouffalo Lab BL808 SoC.
 
 config ARCH_BOARD_SG2000_MILKV_DUOS
 	bool "Milk-V Duo S"
 	depends on ARCH_CHIP_SG2000
 	---help---
-		This options selects support for NuttX on Milk-V Duo S based
+		This options selects support for SinxOS on Milk-V Duo S based
 		on SOPHGO SG2000 SoC.
 
 config ARCH_BOARD_S32K118EVB
@@ -2089,7 +2089,7 @@ config ARCH_BOARD_S32K118EVB
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the NXP S32K118EVB board
+		This options selects support for SinxOS on the NXP S32K118EVB board
 		featuring the S32K118 Cortex-M0+.
 
 config ARCH_BOARD_S32K144EVB
@@ -2099,7 +2099,7 @@ config ARCH_BOARD_S32K144EVB
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the NXP S32K144EVB board
+		This options selects support for SinxOS on the NXP S32K144EVB board
 		featuring the S32K144 Cortex-M4F.
 
 config ARCH_BOARD_RDDRONE_BMS772
@@ -2107,7 +2107,7 @@ config ARCH_BOARD_RDDRONE_BMS772
 	depends on ARCH_CHIP_S32K144
 	select ARCH_HAVE_LEDS
 	---help---
-		This options selects support for NuttX on the NXP RDDRONE-BMS772
+		This options selects support for SinxOS on the NXP RDDRONE-BMS772
 		board featuring the S32K144 Cortex-M4F.
 
 config ARCH_BOARD_S32K146EVB
@@ -2117,7 +2117,7 @@ config ARCH_BOARD_S32K146EVB
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the NXP S32K146EVB board
+		This options selects support for SinxOS on the NXP S32K146EVB board
 		featuring the S32K146 Cortex-M4F.
 
 config ARCH_BOARD_UCANS32K146
@@ -2127,7 +2127,7 @@ config ARCH_BOARD_UCANS32K146
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the NXP UCANS32K1 board
+		This options selects support for SinxOS on the NXP UCANS32K1 board
 		featuring the S32K146 Cortex-M4F.
 
 config ARCH_BOARD_S32K148EVB
@@ -2137,7 +2137,7 @@ config ARCH_BOARD_S32K148EVB
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the NXP S32K148EVB board
+		This options selects support for SinxOS on the NXP S32K148EVB board
 		featuring the S32K148 Cortex-M4F.
 
 config ARCH_BOARD_S32K344EVB
@@ -2147,7 +2147,7 @@ config ARCH_BOARD_S32K344EVB
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the NXP S32K344EVB board
+		This options selects support for SinxOS on the NXP S32K344EVB board
 		featuring the S32K344 Cortex-M7.
 
 config ARCH_BOARD_MR_CANHUBK3
@@ -2157,7 +2157,7 @@ config ARCH_BOARD_MR_CANHUBK3
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the NXP MR-CANHUBK3 board
+		This options selects support for SinxOS on the NXP MR-CANHUBK3 board
 		featuring the S32K344 Cortex-M7.
 
 config ARCH_BOARD_MPS2_AN500
@@ -2165,7 +2165,7 @@ config ARCH_BOARD_MPS2_AN500
 	depends on ARCH_CHIP_MPS2_AN500
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the MPS2 AN500
+		This options selects support for SinxOS on the MPS2 AN500
 		board featuring the Cortex-M7.
 
 config ARCH_BOARD_MPS2_AN521
@@ -2173,7 +2173,7 @@ config ARCH_BOARD_MPS2_AN521
 	depends on ARCH_CHIP_MPS2_AN521
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the MPS2 AN521
+		This options selects support for SinxOS on the MPS2 AN521
 		board featuring the Cortex-M33.
 
 config ARCH_BOARD_MPS3_AN547
@@ -2181,7 +2181,7 @@ config ARCH_BOARD_MPS3_AN547
 	depends on ARCH_CHIP_MPS3_AN547
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the MPS3 AN547
+		This options selects support for SinxOS on the MPS3 AN547
 		board featuring the Cortex-M55.
 
 config ARCH_BOARD_SABRE_6QUAD
@@ -2191,13 +2191,13 @@ config ARCH_BOARD_SABRE_6QUAD
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the NXP/Freescale Sabre
+		This options selects support for SinxOS on the NXP/Freescale Sabre
 		board featuring the iMX 6Quad CPU.
 
 config ARCH_BOARD_TC397
 	bool "Infineon's AURIX TC397 board: KIT_A2G_TC397_5V_TFT"
 	---help---
-		This options selects support for NuttX on the Infineon's AURIX board
+		This options selects support for SinxOS on the Infineon's AURIX board
 		board featuring the TC397 6Quad CPU.
 
 config ARCH_BOARD_QEMU_ARMV7A
@@ -2205,7 +2205,7 @@ config ARCH_BOARD_QEMU_ARMV7A
 	depends on ARCH_CHIP_QEMU_ARM
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the QEMU ARMv7a + virt
+		This options selects support for SinxOS on the QEMU ARMv7a + virt
 		board featuring the qemu ARMv7a CPUs.
 
 config ARCH_BOARD_QEMU_ARMV8A
@@ -2213,7 +2213,7 @@ config ARCH_BOARD_QEMU_ARMV8A
 	depends on ARCH_CHIP_QEMU
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the QEMU ARMv8a + virt
+		This options selects support for SinxOS on the QEMU ARMv8a + virt
 		board featuring the qemu ARMv8a CPUs.
 
 config ARCH_BOARD_PINEPHONE
@@ -2222,7 +2222,7 @@ config ARCH_BOARD_PINEPHONE
 	select ARCH_HAVE_LEDS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on PINE64 PinePhone based
+		This options selects support for SinxOS on PINE64 PinePhone based
 		on Allwinner A64 SoC with ARM Cortex-A53.
 
 config ARCH_BOARD_PINEPHONE_PRO
@@ -2231,7 +2231,7 @@ config ARCH_BOARD_PINEPHONE_PRO
 	select ARCH_HAVE_LEDS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on PINE64 PinePhone based
+		This options selects support for SinxOS on PINE64 PinePhone based
 		on Rockchip RK3399 SoC with ARM Cortex-A53
 
 config ARCH_BOARD_NANOPI_M4
@@ -2240,7 +2240,7 @@ config ARCH_BOARD_NANOPI_M4
 	select ARCH_HAVE_LEDS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on FriendlyElec NanoPi M4
+		This options selects support for SinxOS on FriendlyElec NanoPi M4
 		based on Rockchip RK3399 SoC with ARM Cortex-A53
 
 config ARCH_BOARD_FVP_ARMV8R
@@ -2248,7 +2248,7 @@ config ARCH_BOARD_FVP_ARMV8R
 	depends on ARCH_CHIP_FVP_ARMV8R
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the Armv8-R AEM FVP
+		This options selects support for SinxOS on the Armv8-R AEM FVP
 		configure board with ARM Cortex-R82.
 
 config ARCH_BOARD_FVP_ARMV8R_AARCH32
@@ -2256,7 +2256,7 @@ config ARCH_BOARD_FVP_ARMV8R_AARCH32
 	depends on ARCH_CHIP_FVP_ARMV8R_AARCH32
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the Armv8-R AEM FVP
+		This options selects support for SinxOS on the Armv8-R AEM FVP
 		configure board with ARM Cortex-R52.
 
 config ARCH_BOARD_IMX8QM_MEK
@@ -2264,7 +2264,7 @@ config ARCH_BOARD_IMX8QM_MEK
 	depends on ARCH_CHIP_IMX8_QUADMAX
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the NXP i.MX8 QuadMax CPUs MEK
+		This options selects support for SinxOS on the NXP i.MX8 QuadMax CPUs MEK
 		configure board with ARM Cortex-A53.
 
 config ARCH_BOARD_IMX93_EVK
@@ -2272,7 +2272,7 @@ config ARCH_BOARD_IMX93_EVK
 	depends on ARCH_CHIP_IMX93
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on the NXP i.MX93 CPUs EVK
+		This options selects support for SinxOS on the NXP i.MX93 CPUs EVK
 		board with ARM Cortex-A55.
 
 config ARCH_BOARD_ZCU111
@@ -2281,7 +2281,7 @@ config ARCH_BOARD_ZCU111
 	select ARCH_HAVE_LEDS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		This options selects support for NuttX on XilinX ZCU111 board
+		This options selects support for SinxOS on XilinX ZCU111 board
 		based on XCZU28DR SoC with ARM Cortex-A53
 
 config ARCH_BOARD_SAMA5D2_XULT
@@ -2291,14 +2291,14 @@ config ARCH_BOARD_SAMA5D2_XULT
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		The port of NuttX to the Atmel SAMA5D2-XULT development board
+		The port of SinxOS to the Atmel SAMA5D2-XULT development board
 
 config ARCH_BOARD_GIANT_BOARD
 	bool "Groboards Giant Board (SAMA5D27C-D1G)"
 	depends on ARCH_CHIP_ATSAMA5D27
 	select ARCH_HAVE_LEDS
 	---help---
-		This options selects support for NuttX on the Groboards Giant Board,
+		This options selects support for SinxOS on the Groboards Giant Board,
 		featuring the SAMA5D27C-D1G SIP with 128MB DDR2 RAM.
 
 config ARCH_BOARD_JUPITER_NANO
@@ -2307,7 +2307,7 @@ config ARCH_BOARD_JUPITER_NANO
 	select SAMA5D27_JUPITER_NANO_498MHZ
 	select ARCH_HAVE_LEDS
 	---help---
-		This options selects support for NuttX on the Starcat Jupiter Nano
+		This options selects support for SinxOS on the Starcat Jupiter Nano
 		featuring the SAMA5D27C-LD1G SIP with 128MB LPDDR2 RAM.
 
 config ARCH_BOARD_SAMA5D3X_EK
@@ -2318,7 +2318,7 @@ config ARCH_BOARD_SAMA5D3X_EK
 	select ARCH_HAVE_IRQBUTTONS
 	select ARCH_PHY_INTERRUPT
 	---help---
-		The port of NuttX to the Atmel SAMA5D3x-EK development board (where x=1,3,4, or 5).
+		The port of SinxOS to the Atmel SAMA5D3x-EK development board (where x=1,3,4, or 5).
 
 config ARCH_BOARD_SAMA5D3_XPLAINED
 	bool "Atmel SAMA5D3 Xplained development board"
@@ -2328,7 +2328,7 @@ config ARCH_BOARD_SAMA5D3_XPLAINED
 	select ARCH_HAVE_IRQBUTTONS
 	select ARCH_PHY_INTERRUPT if SAMA5_EMACA || SAMA5_EMAC0 || SAMA5_EMAC1 || SAMA5_GMAC
 	---help---
-		The port of NuttX to the Atmel SAMA5D3 Xplained development board.
+		The port of SinxOS to the Atmel SAMA5D3 Xplained development board.
 
 config ARCH_BOARD_SAMA5D4_EK
 	bool "Atmel SAMA5D4-EK development board"
@@ -2338,7 +2338,7 @@ config ARCH_BOARD_SAMA5D4_EK
 	select ARCH_HAVE_IRQBUTTONS
 	select ARCH_PHY_INTERRUPT
 	---help---
-		The port of NuttX to the Atmel SAMA5D4-EK development board
+		The port of SinxOS to the Atmel SAMA5D4-EK development board
 
 config ARCH_BOARD_SAMD20_XPLAINED
 	bool "Atmel SAMD20-Xplained Pro development board"
@@ -2347,7 +2347,7 @@ config ARCH_BOARD_SAMD20_XPLAINED
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		The port of NuttX to the Atmel SAMD20-Xplained Pro development board.
+		The port of SinxOS to the Atmel SAMD20-Xplained Pro development board.
 		This board features the ATSAMD20J18A MCU (Cortex-M0+ with 256KB of FLASH
 		and 32KB of SRAM).
 
@@ -2358,7 +2358,7 @@ config ARCH_BOARD_SAMD21_XPLAINED
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		The port of NuttX to the Atmel SAMD21-Xplained Pro development board.
+		The port of SinxOS to the Atmel SAMD21-Xplained Pro development board.
 		This board features the ATSAMD21J18A MCU (Cortex-M0+ with 256KB of FLASH
 		and 32KB of SRAM).
 
@@ -2367,7 +2367,7 @@ config ARCH_BOARD_XIAO_SEEEDUINO
 	depends on ARCH_CHIP_SAMD21J18A
 	select ARCH_HAVE_LEDS
 	---help---
-		The port of NuttX to the Seeed Studio XIAO SAMD21 board.
+		The port of SinxOS to the Seeed Studio XIAO SAMD21 board.
 		This board features the ATSAMD21J18A MCU (Cortex-M0+ with 256KB of FLASH
 		and 32KB of SRAM) in a tiny footprint.
 
@@ -2378,7 +2378,7 @@ config ARCH_BOARD_SAME54_XPLAINED_PRO
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		The port of NuttX to the Atmel SAME54-Xplained Pro development board.
+		The port of SinxOS to the Atmel SAME54-Xplained Pro development board.
 
 config ARCH_BOARD_SAML21_XPLAINED
 	bool "Atmel SAML21-Xplained Pro development board"
@@ -2387,7 +2387,7 @@ config ARCH_BOARD_SAML21_XPLAINED
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		The port of NuttX to the Atmel SAML21-Xplained Pro development board.
+		The port of SinxOS to the Atmel SAML21-Xplained Pro development board.
 		This board features the ATSAML21J18A MCU (Cortex-M0+ with 256KB of FLASH
 		and 32KB of SRAM).
 
@@ -2398,13 +2398,13 @@ config ARCH_BOARD_SAM3UEK
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		The port of NuttX to the Atmel SAM3U-EK development board.
+		The port of SinxOS to the Atmel SAM3U-EK development board.
 
 config ARCH_BOARD_SAM4CMP_DB
 	bool "Atmel SAM4CMP-DB development board"
 	depends on ARCH_CHIP_ATSAM4CMP16B
 	---help---
-		The port of NuttX to the Atmel SAM4CMP-DB development board.
+		The port of SinxOS to the Atmel SAM4CMP-DB development board.
 
 config ARCH_BOARD_SAM4EEK
 	bool "Atmel SAM4E-EK development board"
@@ -2414,7 +2414,7 @@ config ARCH_BOARD_SAM4EEK
 	select ARCH_HAVE_IRQBUTTONS
 	select ARCH_PHY_INTERRUPT
 	---help---
-		The port of NuttX to the Atmel SAM4E-EK development board.  This
+		The port of SinxOS to the Atmel SAM4E-EK development board.  This
 		board features the SAM4E16 MCU running at up to 120MHz.
 
 config ARCH_BOARD_SAM4L_XPLAINED
@@ -2424,7 +2424,7 @@ config ARCH_BOARD_SAM4L_XPLAINED
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		The port of NuttX to the Atmel SAM4L-Xplained Pro development board.
+		The port of SinxOS to the Atmel SAM4L-Xplained Pro development board.
 
 config ARCH_BOARD_SAM4S_XPLAINED
 	bool "Atmel SAM4S-Xplained development board"
@@ -2433,7 +2433,7 @@ config ARCH_BOARD_SAM4S_XPLAINED
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		The port of NuttX to the Atmel SAM4S-Xplained development board.
+		The port of SinxOS to the Atmel SAM4S-Xplained development board.
 
 config ARCH_BOARD_SAM4S_XPLAINED_PRO
 	bool "Atmel SAM4S-Xplained Pro development board"
@@ -2442,7 +2442,7 @@ config ARCH_BOARD_SAM4S_XPLAINED_PRO
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		The port of NuttX to the Atmel SAM4S-Xplained Pro development board.
+		The port of SinxOS to the Atmel SAM4S-Xplained Pro development board.
 
 config ARCH_BOARD_SAME70_QMTECH
 	bool "Atmel SAME70 evaluation board from QMTECH"
@@ -2451,7 +2451,7 @@ config ARCH_BOARD_SAME70_QMTECH
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	---help---
-		The port of NuttX to the Atmel SAME70 evaluation board from QMTECH.
+		The port of SinxOS to the Atmel SAME70 evaluation board from QMTECH.
 
 config ARCH_BOARD_SAME70_XPLAINED
 	bool "Atmel SAME70 Xplained evaluation board"
@@ -2461,7 +2461,7 @@ config ARCH_BOARD_SAME70_XPLAINED
 	select ARCH_HAVE_IRQBUTTONS
 	select ARCH_PHY_INTERRUPT
 	---help---
-		The port of NuttX to the Atmel SAME70 Xplained evaluation board.
+		The port of SinxOS to the Atmel SAME70 Xplained evaluation board.
 
 config ARCH_BOARD_SAMV71_XULT
 	bool "Atmel SAMV71 Xplained Ultra evaluation board"
@@ -2471,7 +2471,7 @@ config ARCH_BOARD_SAMV71_XULT
 	select ARCH_HAVE_IRQBUTTONS
 	select ARCH_PHY_INTERRUPT
 	---help---
-		The port of NuttX to the Atmel SAMV71 Xplained Ultra evaluation board.
+		The port of SinxOS to the Atmel SAMV71 Xplained Ultra evaluation board.
 
 config ARCH_BOARD_SHENZHOU
 	bool "Shenzhou STM32F107 board"
@@ -2879,7 +2879,7 @@ config ARCH_BOARD_MIKROE_STM32F4
 	bool "MikroElektronika Mikromedia for STM32F4 board"
 	depends on ARCH_CHIP_STM32F407VG
 	---help---
-		This is the port NuttX to the Mikroelektronika Mikromedia for STM32F4 Multimedia Board
+		This is the port SinxOS to the Mikroelektronika Mikromedia for STM32F4 Multimedia Board
 		(MMB).  See http://www.mikroe.com/ for further information.
 
 config ARCH_BOARD_SUREPIC32MX
@@ -2899,7 +2899,7 @@ config ARCH_BOARD_TEENSY_20
 	depends on ARCH_CHIP_AT90USB1286
 	select ARCH_HAVE_LEDS
 	---help---
-		This is the port of NuttX to the PJRC Teensy++ 2.0 board.  This board is
+		This is the port of SinxOS to the PJRC Teensy++ 2.0 board.  This board is
 		developed by http://pjrc.com/teensy/.  The Teensy++ 2.0 is based
 		on an Atmel AT90USB1286 MCU.
 
@@ -2908,11 +2908,11 @@ config ARCH_BOARD_TEENSY_3X
 	depends on ARCH_CHIP_MK20DX256VLH7 || ARCH_CHIP_MK20DX128VLH5
 	select ARCH_HAVE_LEDS
 	---help---
-		This is the port of NuttX to the PJRC Teensy++ 2.0 board.  This board is
+		This is the port of SinxOS to the PJRC Teensy++ 2.0 board.  This board is
 		developed by http://pjrc.com/teensy/.  The Teensy++ 2.0 is based
 		on an Atmel AT90USB1286 MCU.
 
-		This is the port of NuttX to the Teensy-3.1 from PJRC
+		This is the port of SinxOS to the Teensy-3.1 from PJRC
 		(https://www.pjrc.com/).  The Teensy-3.1 features the Freescale
 		MK30DX256VLH7 chip (now NXP).  The MK30DX256VLH7 is a 64-pin Cortex-M4
 		running at 72MHz.  It has 256KiB of program FLASH memory and 64KiB of
@@ -2931,7 +2931,7 @@ config ARCH_BOARD_TEENSY_4X
 	depends on ARCH_CHIP_MIMXRT1062DVL6A
 	select ARCH_HAVE_LEDS
 	---help---
-		This is the port of NuttX to the PJRC Teensy++ 4.x board.  This board is
+		This is the port of SinxOS to the PJRC Teensy++ 4.x board.  This board is
 		developed by http://pjrc.com/teensy/.  The Teensy++ 4.x is based
 		on an NXP MIMXRT1062DVL6A MCU. The port can support both Teensy 4.0 and
 		Teensy 4.1 boards.
@@ -3184,14 +3184,14 @@ config ARCH_BOARD_HPM6360EVK
 	depends on ARCH_CHIP_HPM6360IPA
 	select ARCH_HAVE_LEDS
 	---help---
-		This is the board configuration for the port of NuttX to the Hpmicro hpm6750evk2
+		This is the board configuration for the port of SinxOS to the Hpmicro hpm6750evk2
 		board.  This board features the RISC-V hpm6340.
 
 config ARCH_BOARD_HPM6750EVK2
 	bool "Hpmicro hpm6750evk2"
 	depends on ARCH_CHIP_HPM6750
 	---help---
-		This is the board configuration for the port of NuttX to the Hpmicro hpm6750evk2
+		This is the board configuration for the port of SinxOS to the Hpmicro hpm6750evk2
 		board.  This board features the RISC-V hpm6750.
 
 config ARCH_BOARD_SIM
@@ -3200,7 +3200,7 @@ config ARCH_BOARD_SIM
 	select ARCH_HAVE_IRQBUTTONS
 	depends on ARCH_SIM
 	---help---
-		A user-mode port of NuttX to the x86 Linux/Cygwin platform is available.
+		A user-mode port of SinxOS to the x86 Linux/Cygwin platform is available.
 		The purpose of this port is primarily to support OS feature development.
 		This port does not support interrupts or a real timer (and hence no
 		round robin scheduler)  Otherwise, it is complete.
@@ -3241,15 +3241,15 @@ config ARCH_BOARD_CUSTOM_DIR
 		for the custom board.
 
 		In this case, the board directory is assumed to lie outside the
-		NuttX directory.  The provided path must then be a full, absolute
-		path to some location outside of the NuttX source tree (like
+		SinxOS directory.  The provided path must then be a full, absolute
+		path to some location outside of the SinxOS source tree (like
 		"~/projects/myboard").
 
 config ARCH_BOARD_CUSTOM_DIR_RELPATH
 	bool "Relative custom board directory"
 	default y
 	---help---
-		Specifies that the board directory is relative to the NuttX directory.
+		Specifies that the board directory is relative to the SinxOS directory.
 
 config BOARD_CUSTOM_LEDS
 	bool "Custom board LEDs"
@@ -3630,7 +3630,7 @@ config ARCH_LEDS
 	default y
 	depends on ARCH_HAVE_LEDS
 	---help---
-		Use board LEDs to show NuttX execution status state. Unique to boards that have LEDs
+		Use board LEDs to show SinxOS execution status state. Unique to boards that have LEDs
 
 if ARCH_LEDS
 config ARCH_LEDS_CPU_ACTIVITY
@@ -4799,7 +4799,7 @@ config BOARD_INITRNGSEED
 		If enabled, entropy pool random number generator will call
 		board_init_rndseed() upon initialization. This function
 		can then provide early entropy seed to the pool through
-		entropy injection APIs provided at 'nuttx/random.h'.
+		entropy injection APIs provided at 'sinxos/libs/random.h'.
 
 config BOARDCTL
 	bool "Enable boardctl() interface"

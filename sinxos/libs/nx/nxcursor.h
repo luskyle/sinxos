@@ -35,7 +35,7 @@
 #include "sinxos/libs/nx/nx.h"
 #include "sinxos/libs/nx/nxtypes.h"
 
-#if defined(CONFIG_NX_SWCURSOR) || defined(CONFIG_NX_HWCURSOR)
+#if defined(CONFIG_SINXOS_NX_SWCURSOR) || defined(CONFIG_SINXOS_NX_HWCURSOR)
 
 #undef EXTERN
 #if defined(__cplusplus)
@@ -67,13 +67,13 @@ extern "C"
  *    image into a kernel internal buffer.  Neither of those are implemented.
  */
 
-#if (defined(CONFIG_NX_SWCURSOR) && \
-    (defined(CONFIG_NX_LCDDRIVER) || !defined(CONFIG_NX_DISABLE_1BPP) || \
-    !defined(CONFIG_NX_DISABLE_2BPP) || !defined(CONFIG_NX_DISABLE_4BPP) || \
+#if (defined(CONFIG_SINXOS_NX_SWCURSOR) && \
+    (defined(CONFIG_SINXOS_NX_LCDDRIVER) || !defined(CONFIG_SINXOS_NX_DISABLE_1BPP) || \
+    !defined(CONFIG_SINXOS_NX_DISABLE_2BPP) || !defined(CONFIG_SINXOS_NX_DISABLE_4BPP) || \
      defined(CONFIG_BUILD_KERNEL)))
-#  undef CONFIG_NX_NOCURSOR
-#  undef CONFIG_NX_SWCURSOR
-#  define CONFIG_NX_NOCURSOR 1
+#  undef CONFIG_SINXOS_NX_NOCURSOR
+#  undef CONFIG_SINXOS_NX_SWCURSOR
+#  define CONFIG_SINXOS_NX_NOCURSOR 1
 #endif
 
 /* For cursor controllers that support custem cursor images, this structure
@@ -91,9 +91,9 @@ extern "C"
 struct nx_cursorimage_s
 {
   struct nxgl_size_s size;                  /* The size of the cursor image */
-  nxgl_mxpixel_t color1[CONFIG_NX_NPLANES]; /* Color1 is main color of the cursor */
-  nxgl_mxpixel_t color2[CONFIG_NX_NPLANES]; /* Color2 is color of any border */
-  nxgl_mxpixel_t color3[CONFIG_NX_NPLANES]; /* Color3 is the blended color */
+  nxgl_mxpixel_t color1[CONFIG_SINXOS_NX_NPLANES]; /* Color1 is main color of the cursor */
+  nxgl_mxpixel_t color2[CONFIG_SINXOS_NX_NPLANES]; /* Color2 is color of any border */
+  nxgl_mxpixel_t color3[CONFIG_SINXOS_NX_NPLANES]; /* Color3 is the blended color */
   FAR const uint8_t *image;                 /* Pointer to bitmap image data */
 };
 
@@ -141,7 +141,7 @@ int nxcursor_enable(NXHANDLE hnd, bool enable);
  *
  ****************************************************************************/
 
-#if defined(CONFIG_NX_HWCURSORIMAGE) || defined(CONFIG_NX_SWCURSOR)
+#if defined(CONFIG_SINXOS_NX_HWCURSORIMAGE) || defined(CONFIG_SINXOS_NX_SWCURSOR)
 int nxcursor_setimage(NXHANDLE hnd,
                       FAR const struct nx_cursorimage_s *image);
 #endif
@@ -190,5 +190,5 @@ int nxcursor_get_position(NXHANDLE hnd, FAR struct nxgl_point_s *pos);
 }
 #endif
 
-#endif /* CONFIG_NX_SWCURSOR || CONFIG_NX_HWCURSOR */
+#endif /* CONFIG_SINXOS_NX_SWCURSOR || CONFIG_SINXOS_NX_HWCURSOR */
 #endif /* __INCLUDE_SINXOS_NX_NXCURSOR_H */

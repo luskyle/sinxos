@@ -41,7 +41,7 @@ config DISABLE_IDLE_LOOP
 	bool "禁用空闲循环"
 	default n
 	---help---
-		此选项允许 nx_start 返回而不是进入空闲循环
+		此选项允许 sinxos_start 返回而不是进入空闲循环
 
 menu "时钟与定时器"
 

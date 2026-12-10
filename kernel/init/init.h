@@ -34,7 +34,7 @@
  ****************************************************************************/
 
 /****************************************************************************
- * Name: nx_start
+ * Name: sinxos_start
  *
  * Description:
  *   This function is called to initialize the operating system and to spawn
@@ -49,10 +49,10 @@
  *
  ****************************************************************************/
 
-void nx_start(void);
+void sinxos_start(void);
 
 /****************************************************************************
- * Name: nx_smp_start
+ * Name: sinxos_smp_start
  *
  * Description:
  *   In an SMP configution, only one CPU is initially active (CPU 0). System
@@ -69,15 +69,15 @@ void nx_start(void);
  ****************************************************************************/
 
 #ifdef CONFIG_SMP
-int nx_smp_start(void);
+int sinxos_smp_start(void);
 #endif
 
 /****************************************************************************
- * Name: nx_idle_trampoline
+ * Name: sinxos_idle_trampoline
  *
  * Description:
  *   This is the common IDLE task for CPUs 1 through (CONFIG_SMP_NCPUS-1).
- *   It is equivalent to the CPU 0 IDLE logic in nx_start.c
+ *   It is equivalent to the CPU 0 IDLE logic in sinxos_start.c
  *
  * Input Parameters:
  *   Standard task arguments.
@@ -88,11 +88,11 @@ int nx_smp_start(void);
  ****************************************************************************/
 
 #ifdef CONFIG_SMP
-void nx_idle_trampoline(void);
+void sinxos_idle_trampoline(void);
 #endif
 
 /****************************************************************************
- * Name: nx_bringup
+ * Name: sinxos_bringup
  *
  * Description:
  *   Start all initial system tasks.  This does the "system bring-up" after
@@ -119,6 +119,6 @@ void nx_idle_trampoline(void);
  *
  ****************************************************************************/
 
-int nx_bringup(void);
+int sinxos_bringup(void);
 
 #endif /* __SCHED_INIT_INIT_H */

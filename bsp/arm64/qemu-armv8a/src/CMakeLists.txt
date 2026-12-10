@@ -27,7 +27,8 @@ endif()
 
 if(CONFIG_LIBC_FDT)
   target_include_directories(board
-                             PRIVATE ${NUTTX_DIR}/libs/libc/fdt/dtc/libfdt)
+                             PRIVATE
+                               ${CMAKE_SOURCE_DIR}/libs/libc/fdt/dtc/libfdt)
 endif()
 
 target_sources(board PRIVATE ${SRCS})

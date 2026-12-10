@@ -132,7 +132,7 @@ static void arm64_smp_init_top(void)
   write_sysreg(0, tpidrro_el0);
   UNUSED(tcb);
 
-  nx_idle_trampoline();
+  sinxos_idle_trampoline();
 }
 
 static void arm64_start_cpu(int cpu_num)

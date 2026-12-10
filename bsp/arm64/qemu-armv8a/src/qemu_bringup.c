@@ -24,15 +24,15 @@
  * Included Files
  ****************************************************************************/
 
-#include <nuttx/config.h>
+#include "sinxos-conf.h"
 
 #include <sys/types.h>
 #include <syslog.h>
 
-#include <nuttx/fs/fs.h>
-#include <nuttx/virtio/virtio-mmio.h>
-#include <nuttx/fdt.h>
-#include <nuttx/pci/pci_ecam.h>
+#include <sinxos/fs/fs.h>
+#include <sinxos/libs/virtio/virtio-mmio.h>
+#include <sinxos/libs/fdt.h>
+#include <sinxos/libs/pci/pci_ecam.h>
 
 #ifdef CONFIG_LIBC_FDT
 #  include <libfdt.h>

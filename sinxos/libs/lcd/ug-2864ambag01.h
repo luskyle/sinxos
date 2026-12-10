@@ -128,7 +128,7 @@
 
 /* Color is 1bpp monochrome with leftmost column contained in bits 0  */
 
-#ifdef CONFIG_NX_DISABLE_1BPP
+#ifdef CONFIG_SINXOS_NX_DISABLE_1BPP
 #  warning "1 bit-per-pixel support needed"
 #endif
 

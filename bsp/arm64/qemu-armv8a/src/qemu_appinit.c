@@ -24,11 +24,11 @@
  * Included Files
  ****************************************************************************/
 
-#include <nuttx/config.h>
+#include "sinxos-conf.h"
 
 #include <sys/types.h>
 
-#include <nuttx/board.h>
+#include <sinxos/libs/board.h>
 
 #include "qemu-armv8a.h"
 
@@ -49,7 +49,7 @@
  * Input Parameters:
  *   arg - The boardctl() argument is passed to the board_app_initialize()
  *         implementation without modification.  The argument has no
- *         meaning to NuttX; the meaning of the argument is a contract
+ *         meaning to SinxOS; the meaning of the argument is a contract
  *         between the board-specific initialization logic and the
  *         matching application logic.  The value could be such things as a
  *         mode enumeration value, a set of DIP switch switch settings, a

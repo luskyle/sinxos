@@ -54,7 +54,7 @@
 #ifdef CONFIG_DEBUG_FEATURES
 	.globl	arm_lowputc				/* Low-level debug output */
 #endif
-	.globl	nx_start				/* sinxos entry point */
+	.globl	sinxos_start				/* sinxos entry point */
 
 /****************************************************************************
  * Macros
@@ -561,7 +561,7 @@ ctor_end:
 
 	/* Then jump to OS entry */
 
-	b		nx_start
+	b		sinxos_start
 
 	/* Call destructors  -- never get here */
 

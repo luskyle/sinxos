@@ -179,7 +179,7 @@ static inline ssize_t nxffs_analyzeinode(FAR struct nxffs_blkinfo_s *blkinfo,
   /* Calculate the CRC */
 
   state       = inode.state;
-  inode.state = CONFIG_NXFFS_ERASEDSTATE;
+  inode.state = CONFIG_SINXOS_NXFFS_ERASEDSTATE;
   nxffs_wrle32(inode.crc, 0);
 
   crc = crc32((FAR const uint8_t *)&inode, SIZEOF_NXFFS_INODE_HDR);
@@ -469,7 +469,7 @@ int nxffs_dump(FAR struct mtd_dev_s *mtd, bool verbose)
       ret = MTD_BREAD(mtd, blkinfo.block, 1, blkinfo.buffer);
       if (ret < 0)
         {
-#ifndef CONFIG_NXFFS_NAND
+#ifndef CONFIG_SINXOS_NXFFS_NAND
           /* Read errors are fatal */
 
           ferr("ERROR: Failed to read block %d\n", blkinfo.block);

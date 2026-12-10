@@ -93,15 +93,15 @@
  * POSIX Deviations:
  *     - IPC_SET.  Does not set the shm_perm.uid or shm_perm.gid
  *       members of the shmid_ds data structure associated with shmid
- *       because user and group IDs are not yet supported by NuttX
+ *       because user and group IDs are not yet supported by SinxOS
  *     - IPC_SET.  Does not restrict the operation to processes with
  *       appropriate privileges or matching user IDs in shmid_ds data
  *       structure associated with shmid.  Again because user IDs and
- *       user/group privileges are are not yet supported by NuttX
+ *       user/group privileges are are not yet supported by SinxOS
  *     - IPC_RMID.  Does not restrict the operation to processes with
  *       appropriate privileges or matching user IDs in shmid_ds data
  *       structure associated with shmid.  Again because user IDs and
- *       user/group privileges are are not yet supported by NuttX
+ *       user/group privileges are are not yet supported by SinxOS
  *
  ****************************************************************************/
 

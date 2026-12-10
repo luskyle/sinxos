@@ -1,9 +1,0 @@
-md5/Release
-
-!/release
-!release/*
-# release/*.lib
-# release/*.dll
-# release/*.exp
-win/*.rc
-win/*.cmake

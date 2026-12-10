@@ -284,7 +284,7 @@ int nxffs_nextblock(FAR struct nxffs_volume_s *volume, off_t offset,
 
       /* Check for another erased byte */
 
-      else if (ch == CONFIG_NXFFS_ERASEDSTATE)
+      else if (ch == CONFIG_SINXOS_NXFFS_ERASEDSTATE)
         {
           /* If we have encountered NXFFS_NERASED number of consecutive
            * erased bytes, then presume we have reached the end of valid

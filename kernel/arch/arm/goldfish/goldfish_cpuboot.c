@@ -122,5 +122,5 @@ void arm_cpu_boot(int cpu)
    * Transfer control to the IDLE task.
    */
 
-  nx_idle_trampoline();
+  sinxos_idle_trampoline();
 }

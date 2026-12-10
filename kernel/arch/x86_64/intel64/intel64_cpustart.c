@@ -194,7 +194,7 @@ void x86_64_ap_boot(void)
 
   /* Then transfer control to the IDLE task */
 
-  nx_idle_trampoline();
+  sinxos_idle_trampoline();
 }
 
 /****************************************************************************

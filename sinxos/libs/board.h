@@ -482,7 +482,7 @@ uint16_t board_usbdev_vid(void);
  *
  ****************************************************************************/
 
-#if defined(CONFIG_NX_LCDDRIVER) || defined(CONFIG_LCD_FRAMEBUFFER)
+#if defined(CONFIG_SINXOS_NX_LCDDRIVER) || defined(CONFIG_LCD_FRAMEBUFFER)
 struct lcd_dev_s;
 FAR struct lcd_dev_s *board_graphics_setup(unsigned int devno);
 #else

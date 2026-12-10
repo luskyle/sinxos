@@ -24,9 +24,9 @@
  * Included Files
  ****************************************************************************/
 
-#include <nuttx/config.h>
+#include "sinxos-conf.h"
 #include <stdint.h>
-#include <nuttx/board.h>
+#include <sinxos/libs/board.h>
 #include "qemu-armv8a.h"
 
 /****************************************************************************

@@ -143,8 +143,8 @@
  * burning bits from the erased to non-erased state.
  */
 
-#define INODE_STATE_FILE          (CONFIG_NXFFS_ERASEDSTATE ^ 0x22)
-#define INODE_STATE_DELETED       (CONFIG_NXFFS_ERASEDSTATE ^ 0xaa)
+#define INODE_STATE_FILE          (CONFIG_SINXOS_NXFFS_ERASEDSTATE ^ 0x22)
+#define INODE_STATE_DELETED       (CONFIG_SINXOS_NXFFS_ERASEDSTATE ^ 0xaa)
 
 /* Directory entry flag definitions */
 

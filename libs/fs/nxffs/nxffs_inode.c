@@ -103,7 +103,7 @@ static int nxffs_rdentry(FAR struct nxffs_volume_s *volume, off_t offset,
   /* Modify the packed header and perform the (partial) CRC calculation */
 
   ecrc           = nxffs_rdle32(inode.crc);
-  inode.state    = CONFIG_NXFFS_ERASEDSTATE;
+  inode.state    = CONFIG_SINXOS_NXFFS_ERASEDSTATE;
   memset(inode.crc, 0, 4);
   crc            = crc32((FAR const uint8_t *)&inode,
                          SIZEOF_NXFFS_INODE_HDR);
@@ -267,7 +267,7 @@ int nxffs_nextentry(FAR struct nxffs_volume_s *volume, off_t offset,
 
       /* Check for another erased byte */
 
-      else if (ch == CONFIG_NXFFS_ERASEDSTATE)
+      else if (ch == CONFIG_SINXOS_NXFFS_ERASEDSTATE)
         {
           /* If we have encountered NXFFS_NERASED number of consecutive
            * erased bytes, then presume we have reached the end of valid

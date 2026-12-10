@@ -112,6 +112,6 @@ void arm_cpu_boot(int cpu)
 
   /* Then transfer control to the IDLE task */
 
-  nx_idle_trampoline();
+  sinxos_idle_trampoline();
 }
 #endif /* CONFIG_SMP */

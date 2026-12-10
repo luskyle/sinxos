@@ -24,10 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include <nuttx/config.h>
+#include "sinxos-conf.h"
 
-#include <nuttx/arch.h>
-#include <nuttx/board.h>
+#include <sinxos/arch/arch.h>
+#include <sinxos/libs/board.h>
 
 /****************************************************************************
  * Public Functions

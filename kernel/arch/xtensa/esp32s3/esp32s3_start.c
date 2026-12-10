@@ -435,7 +435,7 @@ noinstrument_function void noreturn_function IRAM_ATTR __esp32s3_start(void)
 
   /* Bring up sinxos */
 
-  nx_start();
+  sinxos_start();
   for (; ; ); /* Should not return */
 }
 

@@ -24,7 +24,7 @@
  * Included Files
  ****************************************************************************/
 
-#include <nuttx/config.h>
+#include "sinxos-conf.h"
 
 #include <sys/types.h>
 #include <sys/boardctl.h>
@@ -32,32 +32,32 @@
 #include <errno.h>
 #include <assert.h>
 
-#include <nuttx/arch.h>
-#include <nuttx/board.h>
-#include <nuttx/cache.h>
-#include <nuttx/lib/modlib.h>
-#include <nuttx/binfmt/symtab.h>
-#include <nuttx/drivers/ramdisk.h>
-#include <nuttx/reboot_notifier.h>
+#include <sinxos/arch/arch.h>
+#include <sinxos/libs/board.h>
+#include <sinxos/libs/cache.h>
+#include <sinxos/libs/lib/modlib.h>
+#include <sinxos/libs/binfmt/symtab.h>
+#include <sinxos/libs/drivers/ramdisk.h>
+#include <sinxos/libs/reboot_notifier.h>
 
-#ifdef CONFIG_NX
-#  include <nuttx/nx/nxmu.h>
+#ifdef CONFIG_SINXOS_NX
+#  include <sinxos/libs/nx/nxmu.h>
 #endif
 
 #ifdef CONFIG_VNCSERVER
-#  include <nuttx/video/vnc.h>
+#  include <sinxos/libs/video/vnc.h>
 #endif
 
 #ifdef CONFIG_BOARDCTL_USBDEVCTRL
-#  include <nuttx/usb/adb.h>
-#  include <nuttx/usb/cdcacm.h>
-#  include <nuttx/usb/pl2303.h>
-#  include <nuttx/usb/usbmsc.h>
-#  include <nuttx/usb/composite.h>
+#  include <sinxos/libs/usb/adb.h>
+#  include <sinxos/libs/usb/cdcacm.h>
+#  include <sinxos/libs/usb/pl2303.h>
+#  include <sinxos/libs/usb/usbmsc.h>
+#  include <sinxos/libs/usb/composite.h>
 #endif
 
 #if defined(CONFIG_BUILD_PROTECTED) && defined(CONFIG_BUILTIN)
-#  include <nuttx/lib/builtin.h>
+#  include <sinxos/libs/lib/builtin.h>
 #endif
 
 #ifdef CONFIG_BOARDCTL
@@ -351,7 +351,7 @@ int boardctl(unsigned int cmd, uintptr_t arg)
        * DESCRIPTION:   Perform one-time application initialization.
        * ARG:           The boardctl() argument is passed to the
        *                board_app_initialize() implementation without
-       *                modification.  The argument has no meaning to NuttX;
+       *                modification.  The argument has no meaning to SinxOS;
        *                the meaning of the argument is a contract between
        *                the board-specific initialization logic and the
        *                matching application logic.  The value cold be such
@@ -666,12 +666,12 @@ int boardctl(unsigned int cmd, uintptr_t arg)
         break;
 #endif
 
-#ifdef CONFIG_NX
+#ifdef CONFIG_SINXOS_NX
       /* CMD:           BOARDIOC_NX_START
        * DESCRIPTION:   Start the NX server
        * ARG:           Integer display number to be served by this NXMU
        *                instance.
-       * CONFIGURATION: CONFIG_NX
+       * CONFIGURATION: CONFIG_SINXOS_NX
        * DEPENDENCIES:  Base graphics logic provides nxmu_start()
        */
 
@@ -715,12 +715,12 @@ int boardctl(unsigned int cmd, uintptr_t arg)
         break;
 #endif
 
-#ifdef CONFIG_NXTERM
+#ifdef CONFIG_SINXOS_NXTERM
       /* CMD:           BOARDIOC_NXTERM
        * DESCRIPTION:   Create an NX terminal device
        * ARG:           A reference readable/writable instance of struct
        *                boardioc_nxterm_create_s
-       * CONFIGURATION: CONFIG_NXTERM
+       * CONFIGURATION: CONFIG_SINXOS_NXTERM
        * DEPENDENCIES:  Base NX terminal logic provides nx_register() and
        *                nxtk_register()
        */
@@ -772,7 +772,7 @@ int boardctl(unsigned int cmd, uintptr_t arg)
        *                open file descriptor
        * ARG:           A reference readable/writable instance of struct
        *                boardioc_nxterm_ioctl_s
-       * CONFIGURATION: CONFIG_NXTERM
+       * CONFIGURATION: CONFIG_SINXOS_NXTERM
        * DEPENDENCIES:  Base NX terminal logic provides nxterm_ioctl_tap()
        */
 
@@ -785,7 +785,7 @@ int boardctl(unsigned int cmd, uintptr_t arg)
         }
         break;
 
-#endif /* CONFIG_NXTERM */
+#endif /* CONFIG_SINXOS_NXTERM */
 
 #ifdef CONFIG_BOARDCTL_SPINLOCK
       /* CMD:           BOARDIOC_SPINLOCK

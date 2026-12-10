@@ -37,43 +37,43 @@
 
 /* Configuration ************************************************************/
 
-#ifndef CONFIG_NXTK_BORDERWIDTH
-#  define CONFIG_NXTK_BORDERWIDTH 4
+#ifndef CONFIG_SINXOS_NXTK_BORDERWIDTH
+#  define CONFIG_SINXOS_NXTK_BORDERWIDTH 4
 #endif
 
-#ifndef CONFIG_NXTK_BORDERCOLOR1
-#  if !defined(CONFIG_NX_DISABLE_32BPP) || !defined(CONFIG_NX_DISABLE_24BPP)
-#    define CONFIG_NXTK_BORDERCOLOR1 0x00a9a9a9
-#  elif !defined(CONFIG_NX_DISABLE_16BPP)
-#    define CONFIG_NXTK_BORDERCOLOR1 0xad55
-#  elif !defined(CONFIG_NX_DISABLE_4BPP)
-#    define CONFIG_NXTK_BORDERCOLOR1 6
+#ifndef CONFIG_SINXOS_NXTK_BORDERCOLOR1
+#  if !defined(CONFIG_SINXOS_NX_DISABLE_32BPP) || !defined(CONFIG_SINXOS_NX_DISABLE_24BPP)
+#    define CONFIG_SINXOS_NXTK_BORDERCOLOR1 0x00a9a9a9
+#  elif !defined(CONFIG_SINXOS_NX_DISABLE_16BPP)
+#    define CONFIG_SINXOS_NXTK_BORDERCOLOR1 0xad55
+#  elif !defined(CONFIG_SINXOS_NX_DISABLE_4BPP)
+#    define CONFIG_SINXOS_NXTK_BORDERCOLOR1 6
 #  else
-#    define CONFIG_NXTK_BORDERCOLOR1 'B'
+#    define CONFIG_SINXOS_NXTK_BORDERCOLOR1 'B'
 #  endif
 #endif
 
-#ifndef CONFIG_NXTK_BORDERCOLOR2
-#  if !defined(CONFIG_NX_DISABLE_32BPP) || !defined(CONFIG_NX_DISABLE_24BPP)
-#    define CONFIG_NXTK_BORDERCOLOR2 0x00696969
-#  elif !defined(CONFIG_NX_DISABLE_16BPP)
-#    define CONFIG_NXTK_BORDERCOLOR2 0x6b4d
-#  elif !defined(CONFIG_NX_DISABLE_4BPP)
-#    define CONFIG_NXTK_BORDERCOLOR2 4
+#ifndef CONFIG_SINXOS_NXTK_BORDERCOLOR2
+#  if !defined(CONFIG_SINXOS_NX_DISABLE_32BPP) || !defined(CONFIG_SINXOS_NX_DISABLE_24BPP)
+#    define CONFIG_SINXOS_NXTK_BORDERCOLOR2 0x00696969
+#  elif !defined(CONFIG_SINXOS_NX_DISABLE_16BPP)
+#    define CONFIG_SINXOS_NXTK_BORDERCOLOR2 0x6b4d
+#  elif !defined(CONFIG_SINXOS_NX_DISABLE_4BPP)
+#    define CONFIG_SINXOS_NXTK_BORDERCOLOR2 4
 #  else
-#    define CONFIG_NXTK_BORDERCOLOR2 'b'
+#    define CONFIG_SINXOS_NXTK_BORDERCOLOR2 'b'
 #  endif
 #endif
 
-#ifndef CONFIG_NXTK_BORDERCOLOR3
-#  if !defined(CONFIG_NX_DISABLE_32BPP) || !defined(CONFIG_NX_DISABLE_24BPP)
-#    define CONFIG_NXTK_BORDERCOLOR3 0x00d9d9d9
-#  elif !defined(CONFIG_NX_DISABLE_16BPP)
-#    define CONFIG_NXTK_BORDERCOLOR3 0xdedb
-#  elif !defined(CONFIG_NX_DISABLE_4BPP)
-#    define CONFIG_NXTK_BORDERCOLOR3 8
+#ifndef CONFIG_SINXOS_NXTK_BORDERCOLOR3
+#  if !defined(CONFIG_SINXOS_NX_DISABLE_32BPP) || !defined(CONFIG_SINXOS_NX_DISABLE_24BPP)
+#    define CONFIG_SINXOS_NXTK_BORDERCOLOR3 0x00d9d9d9
+#  elif !defined(CONFIG_SINXOS_NX_DISABLE_16BPP)
+#    define CONFIG_SINXOS_NXTK_BORDERCOLOR3 0xdedb
+#  elif !defined(CONFIG_SINXOS_NX_DISABLE_4BPP)
+#    define CONFIG_SINXOS_NXTK_BORDERCOLOR3 8
 #  else
-#    define CONFIG_NXTK_BORDERCOLOR3 'S'
+#    define CONFIG_SINXOS_NXTK_BORDERCOLOR3 'S'
 #  endif
 #endif
 
@@ -112,7 +112,7 @@ extern "C"
  *   handle - The handle returned by nx_connect
  *   flags  - Optional flags.  These include:
  *            NXBE_WINDOW_RAMBACKED:  Creates a RAM backed window.  This
- *              option is only valid if CONFIG_NX_RAMBACKED is enabled.
+ *              option is only valid if CONFIG_SINXOS_NX_RAMBACKED is enabled.
  *            NXBE_WINDOW_HIDDEN:  The window is create in the HIDDEN state
  *             and can be made visible later with nxtk_setvisibility().
  *   cb     - Callbacks used to process window events
@@ -395,7 +395,7 @@ bool nxtk_ishidden(NXTKWINDOW hfwnd);
  ****************************************************************************/
 
 int nxtk_fillwindow(NXTKWINDOW hfwnd, FAR const struct nxgl_rect_s *rect,
-                    nxgl_mxpixel_t color[CONFIG_NX_NPLANES]);
+                    nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]);
 
 /****************************************************************************
  * Name: nxtk_getwindow
@@ -441,7 +441,7 @@ int nxtk_getwindow(NXTKWINDOW hfwnd, FAR const struct nxgl_rect_s *rect,
 
 int nxtk_filltrapwindow(NXTKWINDOW hfwnd,
                         FAR const struct nxgl_trapezoid_s *trap,
-                        nxgl_mxpixel_t color[CONFIG_NX_NPLANES]);
+                        nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]);
 
 /****************************************************************************
  * Name: nxtk_drawlinewindow
@@ -467,7 +467,7 @@ int nxtk_filltrapwindow(NXTKWINDOW hfwnd,
 int nxtk_drawlinewindow(NXTKWINDOW hfwnd,
                         FAR struct nxgl_vector_s *vector,
                         nxgl_coord_t width,
-                        nxgl_mxpixel_t color[CONFIG_NX_NPLANES],
+                        nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES],
                                              uint8_t caps);
 
 /****************************************************************************
@@ -491,7 +491,7 @@ int nxtk_drawlinewindow(NXTKWINDOW hfwnd,
 int nxtk_drawcirclewindow(NXTKWINDOW hfwnd,
                           FAR const struct nxgl_point_s *center,
                           nxgl_coord_t radius, nxgl_coord_t width,
-                          nxgl_mxpixel_t color[CONFIG_NX_NPLANES]);
+                          nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]);
 
 /****************************************************************************
  * Name: nxtk_fillcirclewindow
@@ -513,7 +513,7 @@ int nxtk_drawcirclewindow(NXTKWINDOW hfwnd,
 int nxtk_fillcirclewindow(NXWINDOW hfwnd,
                           FAR const struct nxgl_point_s *center,
                           nxgl_coord_t radius,
-                          nxgl_mxpixel_t color[CONFIG_NX_NPLANES]);
+                          nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]);
 
 /****************************************************************************
  * Name: nxtk_movewindow
@@ -550,7 +550,7 @@ int nxtk_movewindow(NXTKWINDOW hfwnd, FAR const struct nxgl_rect_s *rect,
  *   dest   - Describes the rectangular region on in the client sub-window
  *            will receive the bit map.
  *   src    - The start of the source image(s). This is an array source
- *            images of size CONFIG_NX_NPLANES.
+ *            images of size CONFIG_SINXOS_NX_NPLANES.
  *   origin - The origin of the upper, left-most corner of the full bitmap.
  *            Both dest and origin are in sub-window coordinates, however,
  *             the origin may lie outside of the sub-window display.
@@ -644,7 +644,7 @@ int nxtk_toolbarbounds(NXTKWINDOW hfwnd, FAR struct nxgl_rect_s *bounds);
  ****************************************************************************/
 
 int nxtk_filltoolbar(NXTKWINDOW hfwnd, FAR const struct nxgl_rect_s *rect,
-                     nxgl_mxpixel_t color[CONFIG_NX_NPLANES]);
+                     nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]);
 
 /****************************************************************************
  * Name: nxtk_gettoolbar
@@ -690,7 +690,7 @@ int nxtk_gettoolbar(NXTKWINDOW hfwnd, FAR const struct nxgl_rect_s *rect,
 
 int nxtk_filltraptoolbar(NXTKWINDOW hfwnd,
                          FAR const struct nxgl_trapezoid_s *trap,
-                         nxgl_mxpixel_t color[CONFIG_NX_NPLANES]);
+                         nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]);
 
 /****************************************************************************
  * Name: nxtk_drawlinetoolbar
@@ -717,7 +717,7 @@ int nxtk_filltraptoolbar(NXTKWINDOW hfwnd,
 int nxtk_drawlinetoolbar(NXTKWINDOW hfwnd,
                          FAR struct nxgl_vector_s *vector,
                          nxgl_coord_t width,
-                         nxgl_mxpixel_t color[CONFIG_NX_NPLANES],
+                         nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES],
                                               uint8_t caps);
 
 /****************************************************************************
@@ -741,7 +741,7 @@ int nxtk_drawlinetoolbar(NXTKWINDOW hfwnd,
 int nxtk_drawcircletoolbar(NXTKWINDOW hfwnd,
                            FAR const struct nxgl_point_s *center,
                            nxgl_coord_t radius, nxgl_coord_t width,
-                           nxgl_mxpixel_t color[CONFIG_NX_NPLANES]);
+                           nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]);
 
 /****************************************************************************
  * Name: nxtk_fillcircletoolbar
@@ -763,7 +763,7 @@ int nxtk_drawcircletoolbar(NXTKWINDOW hfwnd,
 int nxtk_fillcircletoolbar(NXWINDOW hfwnd,
                            FAR const struct nxgl_point_s *center,
                            nxgl_coord_t radius,
-                           nxgl_mxpixel_t color[CONFIG_NX_NPLANES]);
+                           nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]);
 
 /****************************************************************************
  * Name: nxtk_movetoolbar
@@ -812,7 +812,7 @@ int nxtk_movetoolbar(NXTKWINDOW hfwnd, FAR const struct nxgl_rect_s *rect,
  ****************************************************************************/
 
 int nxtk_bitmaptoolbar(NXTKWINDOW hfwnd, FAR const struct nxgl_rect_s *dest,
-                       FAR const void *src[CONFIG_NX_NPLANES],
+                       FAR const void *src[CONFIG_SINXOS_NX_NPLANES],
                        FAR const struct nxgl_point_s *origin,
                        unsigned int stride);
 

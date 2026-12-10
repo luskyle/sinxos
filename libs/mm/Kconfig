@@ -10,7 +10,7 @@ choice
 config MM_DEFAULT_MANAGER
 	bool "Default heap manager"
 	---help---
-		NuttX original memory manager strategy.
+		SinxOS original memory manager strategy.
 
 config MM_TLSF_MANAGER
 	bool "TLSF heap manager"
@@ -38,7 +38,7 @@ config MM_KERNEL_HEAP
 
 		As for Protected and Kernel builds, this feature partitions heap memory
 		into two parts:
-		(1) a protected, kernel-mode heap accessible only by the NuttX kernel,
+		(1) a protected, kernel-mode heap accessible only by the SinxOS kernel,
 		and (2) an unprotected user-mode heap for use by applications.
 		If you are only interested in protecting the kernel from read access,
 		then this option is not necessary. If you wish to secure the kernel data

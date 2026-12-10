@@ -44,9 +44,9 @@
  * the smallest common pixel representation:
  */
 
-#if !defined(CONFIG_NX_DISABLE_32BPP) || !defined(CONFIG_NX_DISABLE_24BPP)
+#if !defined(CONFIG_SINXOS_NX_DISABLE_32BPP) || !defined(CONFIG_SINXOS_NX_DISABLE_24BPP)
 typedef uint32_t nxgl_mxpixel_t;
-#elif !defined(CONFIG_NX_DISABLE_16BPP)
+#elif !defined(CONFIG_SINXOS_NX_DISABLE_16BPP)
 typedef uint16_t nxgl_mxpixel_t;
 #else
 typedef uint8_t  nxgl_mxpixel_t;

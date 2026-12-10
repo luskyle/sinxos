@@ -117,7 +117,7 @@ void __tc32_start(void)
 
   tlsr82_earlyserialinit();
 
-  nx_start();
+  sinxos_start();
 
   /* Never reach here */
 

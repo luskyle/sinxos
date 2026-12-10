@@ -215,7 +215,7 @@ void c_start(void)
   phy62xx_ble_init();
 #endif
   jump_table_base[0] = 0;
-  nx_start();
+  sinxos_start();
 
   /* Shouldn't get here */
 

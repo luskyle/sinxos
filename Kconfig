@@ -17,7 +17,7 @@ config ARCH_BOARD
 	default "raspi4b" if ARCH_BOARD_QEMU_RASPI4B
 
 if ARCH_BOARD_QEMU_RASPI4B
-source "bsp/arm64/qemu/raspi4b/Kconfig"
+source "bsp/arm64/raspi4b/Kconfig"
 endif
 
 menu "库"

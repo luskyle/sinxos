@@ -33,7 +33,7 @@
 #include "sinxos/libs/nx/nx.h"
 #include "sinxos/libs/nx/nxtk.h"
 
-#ifdef CONFIG_NXTERM
+#ifdef CONFIG_SINXOS_NXTERM
 
 /****************************************************************************
  * Pre-processor definitions
@@ -43,30 +43,30 @@
 
 /* Nx Console prerequistes */
 
-#ifndef CONFIG_NX
-#  warning "NX is not enabled (CONFIG_NX)
+#ifndef CONFIG_SINXOS_NX
+#  warning "NX is not enabled (CONFIG_SINXOS_NX)
 #endif
 
 /* Nx Console configuration options:
  *
- * CONFIG_NXTERM
+ * CONFIG_SINXOS_NXTERM
  *   Enables building of the NxTerm driver.
  *
  * Output text/graphics options:
  *
- * CONFIG_NXTERM_BPP
+ * CONFIG_SINXOS_NXTERM_BPP
  *   Currently, NxTerm supports only a single pixel depth.
  *   This configuration setting must be provided to support that single
  *   pixel depth.
- *   Default: The smallest enabled pixel depth. (see CONFIG_NX_DISABLE_*BPP)
- * CONFIG_NXTERM_CURSORCHAR
+ *   Default: The smallest enabled pixel depth. (see CONFIG_SINXOS_NX_DISABLE_*BPP)
+ * CONFIG_SINXOS_NXTERM_CURSORCHAR
  *   The bitmap code to use as the cursor.  Default '_'
- * CONFIG_NXTERM_MXCHARS
+ * CONFIG_SINXOS_NXTERM_MXCHARS
  *   NxTerm needs to remember every character written to the console so
  *   that it can redraw the window. This setting determines the size of some
  *   internal memory allocations used to hold the character data.
  *   Default: 128.
- * CONFIG_NXTERM_CACHESIZE
+ * CONFIG_SINXOS_NXTERM_CACHESIZE
  *   NxTerm supports caching of rendered fonts. This font caching is required
  *   for two reasons: (1) First, it improves text performance, but more
  *   importantly (2) it preserves the font memory. Since the NX server runs
@@ -74,83 +74,83 @@
  *   persist until the server has a chance to render the font. (NOTE: There
  *   is still inherently a race condition in this!). Unfortunately, the font
  *   cache would be quite large if all fonts were saved.
- *   The CONFIG_NXTERM_CACHESIZE setting will control the size of the font
+ *   The CONFIG_SINXOS_NXTERM_CACHESIZE setting will control the size of the font
  *   cache (in number of glyphs). Only that number of the most recently
  *   used glyphs will be retained. Default: 16.
- * CONFIG_NXTERM_LINESEPARATION
+ * CONFIG_SINXOS_NXTERM_LINESEPARATION
  *   This the space (in rows) between each row of test.  Default: 0
- * CONFIG_NXTERM_NOWRAP
+ * CONFIG_SINXOS_NXTERM_NOWRAP
  *   By default, lines will wrap when the test reaches the right hand side
  *   of the window. This setting can be defining to change this behavior so
  *   that the text is simply truncated until a new line is  encountered.
  *
  * Input options:
  *
- * CONFIG_NXTERM_NXKBDIN
+ * CONFIG_SINXOS_NXTERM_NXKBDIN
  *   Take input from the NX keyboard input callback.  By default, keyboard
  *   input is taken from stdin (/dev/console).  If this option is set, then
  *   the interface nxterm_kbdin() is enabled.  That interface may be driven
  *   by window callback functions so that keyboard input *only* goes to the
  *   top window.
- * CONFIG_NXTERM_KBDBUFSIZE
- *   If CONFIG_NXTERM_NXKBDIN is enabled, then this value may be used to
+ * CONFIG_SINXOS_NXTERM_KBDBUFSIZE
+ *   If CONFIG_SINXOS_NXTERM_NXKBDIN is enabled, then this value may be used to
  *   define the size of the per-window keyboard input buffer.  Default: 16
- * CONFIG_NXTERM_NPOLLWAITERS
+ * CONFIG_SINXOS_NXTERM_NPOLLWAITERS
  *   The number of threads that can be waiting for read data available.
  *   Default: 4
  */
 
 /* Cursor character */
 
-#ifndef CONFIG_NXTERM_CURSORCHAR
-#  define CONFIG_NXTERM_CURSORCHAR '_'
+#ifndef CONFIG_SINXOS_NXTERM_CURSORCHAR
+#  define CONFIG_SINXOS_NXTERM_CURSORCHAR '_'
 #endif
 
 /* The maximum number of characters that can be remembered */
 
-#ifndef CONFIG_NXTERM_MXCHARS
-#  define CONFIG_NXTERM_MXCHARS 128
+#ifndef CONFIG_SINXOS_NXTERM_MXCHARS
+#  define CONFIG_SINXOS_NXTERM_MXCHARS 128
 #endif
 
 /* Font cache -- this is the number or pre-rendered font glyphs that can be
  * remembered.
  */
 
-#ifndef CONFIG_NXTERM_CACHESIZE
-#  define CONFIG_NXTERM_CACHESIZE 16
+#ifndef CONFIG_SINXOS_NXTERM_CACHESIZE
+#  define CONFIG_SINXOS_NXTERM_CACHESIZE 16
 #endif
 
 /* Pixel depth */
 
-#if defined(CONFIG_NXTERM_BPP) && \
-    CONFIG_NXTERM_BPP != 1 && \
-    CONFIG_NXTERM_BPP != 2 && \
-    CONFIG_NXTERM_BPP != 4 && \
-    CONFIG_NXTERM_BPP != 8 && \
-    CONFIG_NXTERM_BPP != 16 && \
-    CONFIG_NXTERM_BPP != 32
-#  error Invalid selection for CONFIG_NXTERM_BPP
-#  undef CONFIG_NXTERM_BPP
+#if defined(CONFIG_SINXOS_NXTERM_BPP) && \
+    CONFIG_SINXOS_NXTERM_BPP != 1 && \
+    CONFIG_SINXOS_NXTERM_BPP != 2 && \
+    CONFIG_SINXOS_NXTERM_BPP != 4 && \
+    CONFIG_SINXOS_NXTERM_BPP != 8 && \
+    CONFIG_SINXOS_NXTERM_BPP != 16 && \
+    CONFIG_SINXOS_NXTERM_BPP != 32
+#  error Invalid selection for CONFIG_SINXOS_NXTERM_BPP
+#  undef CONFIG_SINXOS_NXTERM_BPP
 #endif
 
-#ifndef CONFIG_NXTERM_BPP
-#  if !defined(CONFIG_NX_DISABLE_1BPP)
-#    define CONFIG_NXTERM_BPP 1
-#  elif !defined(CONFIG_NX_DISABLE_2BPP)
-#    define CONFIG_NXTERM_BPP 2
-#  elif !defined(CONFIG_NX_DISABLE_4BPP)
-#    define CONFIG_NXTERM_BPP 4
-#  elif !defined(CONFIG_NX_DISABLE_8BPP)
-#    define CONFIG_NXTERM_BPP 8
-#  elif !defined(CONFIG_NX_DISABLE_16BPP)
-#    define CONFIG_NXTERM_BPP 16
+#ifndef CONFIG_SINXOS_NXTERM_BPP
+#  if !defined(CONFIG_SINXOS_NX_DISABLE_1BPP)
+#    define CONFIG_SINXOS_NXTERM_BPP 1
+#  elif !defined(CONFIG_SINXOS_NX_DISABLE_2BPP)
+#    define CONFIG_SINXOS_NXTERM_BPP 2
+#  elif !defined(CONFIG_SINXOS_NX_DISABLE_4BPP)
+#    define CONFIG_SINXOS_NXTERM_BPP 4
+#  elif !defined(CONFIG_SINXOS_NX_DISABLE_8BPP)
+#    define CONFIG_SINXOS_NXTERM_BPP 8
+#  elif !defined(CONFIG_SINXOS_NX_DISABLE_16BPP)
+#    define CONFIG_SINXOS_NXTERM_BPP 16
 
-/* #elif !defined(CONFIG_NX_DISABLE_24BPP)
- * #    define CONFIG_NXTERM_BPP 24
+/* #elif !defined(CONFIG_SINXOS_NX_DISABLE_24BPP)
+ * #    define CONFIG_SINXOS_NXTERM_BPP 24
  */
 
-#  elif !defined(CONFIG_NX_DISABLE_32BPP)
-#    define CONFIG_NXTERM_BPP 32
+#  elif !defined(CONFIG_SINXOS_NX_DISABLE_32BPP)
+#    define CONFIG_SINXOS_NXTERM_BPP 32
 #  else
 #    error "No pixel depth provided"
 #  endif
@@ -158,32 +158,32 @@
 
 /* Space (in rows) between lines */
 
-#ifndef CONFIG_NXTERM_LINESEPARATION
-#  define CONFIG_NXTERM_LINESEPARATION 0
+#ifndef CONFIG_SINXOS_NXTERM_LINESEPARATION
+#  define CONFIG_SINXOS_NXTERM_LINESEPARATION 0
 #endif
 
 /* Input options */
 
-#ifndef CONFIG_NX_KBD
-#  undef CONFIG_NXTERM_NXKBDIN
+#ifndef CONFIG_SINXOS_NX_KBD
+#  undef CONFIG_SINXOS_NXTERM_NXKBDIN
 #endif
 
-#ifdef CONFIG_NXTERM_NXKBDIN
+#ifdef CONFIG_SINXOS_NXTERM_NXKBDIN
 
-#  ifndef CONFIG_NXTERM_KBDBUFSIZE
-#    define CONFIG_NXTERM_KBDBUFSIZE 16
-#  elif (CONFIG_NXTERM_KBDBUFSIZE < 1) || (CONFIG_NXTERM_KBDBUFSIZE > 255)
-#    error "CONFIG_NXTERM_KBDBUFSIZE is out of range (1-255)"
+#  ifndef CONFIG_SINXOS_NXTERM_KBDBUFSIZE
+#    define CONFIG_SINXOS_NXTERM_KBDBUFSIZE 16
+#  elif (CONFIG_SINXOS_NXTERM_KBDBUFSIZE < 1) || (CONFIG_SINXOS_NXTERM_KBDBUFSIZE > 255)
+#    error "CONFIG_SINXOS_NXTERM_KBDBUFSIZE is out of range (1-255)"
 #  endif
 
-#  ifndef CONFIG_NXTERM_NPOLLWAITERS
-#    define CONFIG_NXTERM_NPOLLWAITERS 4
+#  ifndef CONFIG_SINXOS_NXTERM_NPOLLWAITERS
+#    define CONFIG_SINXOS_NXTERM_NPOLLWAITERS 4
 #  endif
 
 #else
-#  undef CONFIG_NXTERM_KBDBUFSIZE
-#  define CONFIG_NXTERM_KBDBUFSIZE 0
-#  define CONFIG_NXTERM_NPOLLWAITERS 0
+#  undef CONFIG_SINXOS_NXTERM_KBDBUFSIZE
+#  define CONFIG_SINXOS_NXTERM_KBDBUFSIZE 0
+#  define CONFIG_SINXOS_NXTERM_NPOLLWAITERS 0
 #endif
 
 /* IOCTL commands ***********************************************************/
@@ -194,18 +194,18 @@
  *                logic.
  * ARG:           A reference readable instance of struct
  *                nxtermioc_redraw_s
- * CONFIGURATION: CONFIG_NXTERM
+ * CONFIGURATION: CONFIG_SINXOS_NXTERM
  *
  * CMD:           NXTERMIOC_NXTERM_KBDIN
  * DESCRIPTION:   Provide NxTerm keyboard input to NX.
  * ARG:           A reference readable instance of struct nxtermioc_kbdin_s
- * CONFIGURATION: CONFIG_NXTERM_NXKBDIN
+ * CONFIGURATION: CONFIG_SINXOS_NXTERM_NXKBDIN
  *
  * CMD:           NXTERMIOC_NXTERM_RESIZE
  * DESCRIPTION:   Inform NxTerm keyboard the the size of the window has
  *                changed
  * ARG:           A reference readable instance of struct nxtermioc_resize_s
- * CONFIGURATION: CONFIG_NXTERM
+ * CONFIGURATION: CONFIG_SINXOS_NXTERM
  */
 
 #define _NXTERMIOC(nr)    _IOC(_NXTERMBASE,nr)
@@ -228,8 +228,8 @@ typedef FAR void *NXTERM;
 
 struct nxterm_window_s
 {
-  nxgl_mxpixel_t wcolor[CONFIG_NX_NPLANES]; /* Window background color */
-  nxgl_mxpixel_t fcolor[CONFIG_NX_NPLANES]; /* Font color */
+  nxgl_mxpixel_t wcolor[CONFIG_SINXOS_NX_NPLANES]; /* Window background color */
+  nxgl_mxpixel_t fcolor[CONFIG_SINXOS_NX_NPLANES]; /* Font color */
   struct nxgl_size_s wsize;                 /* Window/Sub-window size */
   int fontid;                               /* The ID of the font to use */
 };
@@ -243,7 +243,7 @@ struct nxtermioc_redraw_s
   bool more;                                /* True: More redraw commands follow */
 };
 
-#ifdef CONFIG_NXTERM_NXKBDIN
+#ifdef CONFIG_SINXOS_NXTERM_NXKBDIN
 /* Arguments passed with the NXTERMIOC_NXTERM_KBDIN command */
 
 struct nxtermioc_kbdin_s
@@ -385,5 +385,5 @@ int nxterm_ioctl_tap(int cmd, uintptr_t arg);
 }
 #endif
 
-#endif /* CONFIG_NXTERM */
+#endif /* CONFIG_SINXOS_NXTERM */
 #endif /* __INCLUDE_SINXOS_NX_NXTERM_H */

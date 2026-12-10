@@ -252,7 +252,7 @@ void __start(void)
 
   /* Then start sinxos */
 
-  nx_start();
+  sinxos_start();
 
   /* Shouldn't get here */
 

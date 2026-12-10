@@ -356,8 +356,8 @@ static int shm_create(key_t key, size_t size, int shmflg)
  *     - The values of shm_perm.cuid, shm_perm.uid, shm_perm.cgid, and
  *       shm_perm.gid should be set equal to the effective user ID and
  *       effective group ID, respectively, of the calling process.
- *       The NuttX ipc_perm structure, however, does not support these
- *       fields because user and group IDs are not yet supported by NuttX.
+ *       The SinxOS ipc_perm structure, however, does not support these
+ *       fields because user and group IDs are not yet supported by SinxOS.
  *
  ****************************************************************************/
 

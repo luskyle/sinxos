@@ -191,7 +191,7 @@ int main(int argc, char **argv)
  * Name: my_assert
  *
  * Description:
- *   A stand-in for the NuttX assertion routine.
+ *   A stand-in for the SinxOS assertion routine.
  *
  ****************************************************************************/
 

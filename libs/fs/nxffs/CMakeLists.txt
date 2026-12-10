@@ -20,7 +20,7 @@
 #
 # ##############################################################################
 
-if(CONFIG_FS_NXFFS)
+if(CONFIG_SINXOS_FS_NXFFS)
 
   target_sources(
     fs

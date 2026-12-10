@@ -132,7 +132,7 @@ static void x86_64_mb2_config(void)
  * Name: __nxstart
  *
  * Description:
- *   Do low-level initialization and call nx_start.
+ *   Do low-level initialization and call sinxos_start.
  *
  ****************************************************************************/
 
@@ -206,7 +206,7 @@ void __nxstart(void)
 
   /* Start sinxos */
 
-  nx_start();
+  sinxos_start();
 
   /* Shouldn't get here */
 
