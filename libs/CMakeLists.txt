@@ -15,19 +15,8 @@ sinxos_add_subdirectory_recursive_for_target(c libc)
 # sinxos_add_library(mulsc)
 # sinxos_add_subdirectory_for_target(mulsc musl-libc)
 
-# sinxos_add_library(cxx)
-
-# if(CONFIG_UCLIBCXX)
-#     sinxos_add_subdirectory_for_target(cxx libxx/uClibc++)
-# elseif(CONFIG_LLVM_CXX)
-#     sinxos_add_subdirectory_for_target(cxx libxx/libcxx)
-# endif()
-
-
 # sinxos_add_library(dsp)
 # sinxos_add_subdirectory_for_target(dsp libdsp)
-
-# sinxos_add_specific_subdirectory_recursive(libxx)
 
 sinxos_add_library(mm)
 sinxos_add_subdirectory_for_target(mm mm/iob)
