@@ -52,10 +52,18 @@ The build helper temporarily installs the shell defconfig as the source-tree
 ./scripts/run_rpi4b_cli.sh
 ```
 
+To explicitly select a device tree blob:
+
+```sh
+./scripts/run_rpi4b_cli.sh \
+  --dtb _build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb
+```
+
 Run the bounded, non-interactive shell check with:
 
 ```sh
-./scripts/run_rpi4b_cli.sh --smoke
+./scripts/run_rpi4b_cli.sh --smoke \
+  --dtb _build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb
 ```
 
 Required tools are CMake, Ninja, the `aarch64-none-elf` GCC toolchain, and a
@@ -63,8 +71,15 @@ QEMU build that includes `qemu-system-aarch64 -machine raspi4b`.
 
 The starter profile intentionally uses one Cortex-A72 CPU, the BCM2711
 GIC-400/GICv2, the PL011 UART at `0xfe201000`, and the QEMU Pi 4B RAM layout.
-Device-tree discovery and SMP are deferred until the single-core CLI milestone
-is stable.
+The ARM64 entry point registers and validates the FDT address passed in `x0`
+on hardware. QEMU's `raspi4b` machine accepts a DTB for machine setup but
+starts the kernel with `x0` set to zero, so the run script also loads the blob
+into guest RAM at `0x3ff00000`; the board config uses that address as its QEMU
+fallback. The script uses `_build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb`
+when available; another blob can be selected with `--dtb <path>`. SinxOS
+validates and copies the DTB into kernel memory before enabling the MMU, and
+the shell reports whether registration succeeded and the blob size.
+Device-node enumeration and SMP remain deferred.
 
 ## Raspberry Pi 4B SD card
 

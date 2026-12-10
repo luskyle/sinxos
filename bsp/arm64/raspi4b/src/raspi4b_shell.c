@@ -7,6 +7,10 @@
 #include "sinxos-conf.h"
 
 #include "sinxos/libs/shell.h"
+#ifdef CONFIG_DEVICE_TREE
+#  include "sinxos/libs/fdt.h"
+#  include "sinxos/stdio.h"
+#endif
 
 #define PL011_DATA       0
 #define PL011_FLAG       6
@@ -69,5 +73,29 @@ int sinxos_shell_main(int argc, char *argv[])
   (void)argv;
 
   raspi4b_shell_write(NULL, ready, sizeof(ready) - 1);
+#ifdef CONFIG_DEVICE_TREE
+  if (fdt_get() != NULL)
+    {
+      char fdt_status[80];
+      int length = snprintf(fdt_status, sizeof(fdt_status),
+                            "DTB: registered (%u bytes)\n",
+                            fdt_get_size());
+      if (length > 0)
+        {
+          raspi4b_shell_write(NULL, fdt_status, (size_t)length);
+        }
+    }
+  else
+    {
+      char fdt_status[80];
+      int length = snprintf(fdt_status, sizeof(fdt_status),
+                            "DTB: unavailable\n");
+      if (length > 0)
+        {
+          raspi4b_shell_write(NULL, fdt_status, (size_t)length);
+        }
+    }
+#endif
+
   return sinxos_shell_run(&io);
 }

@@ -213,6 +213,14 @@ primary_core:
     ldr    x24, =(g_idle_stack + CONFIG_IDLETHREAD_STACKSIZE)
 #endif /* CONFIG_SMP */
 
+#ifdef CONFIG_DEVICE_TREE
+    /* Preserve the FDT address passed in x0 by the bootloader.  x20 is
+     * callee-saved across the C and assembly routines below.
+     */
+
+    mov    x20, x0
+#endif
+
     /* Initialize percpu reg tpidr_el1 */
 
     msr    tpidr_el1, xzr
@@ -298,6 +306,9 @@ el3_boot:
 
 jump_to_c_entry:
     PRINT(jump_to_c_entry, "- Boot to C runtime for OS Initialize\r\n")
+#ifdef CONFIG_DEVICE_TREE
+    mov    x0, x20
+#endif
     ret x25
 
 /* Fail-stop */

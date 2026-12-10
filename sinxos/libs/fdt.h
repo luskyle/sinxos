@@ -98,6 +98,17 @@ int fdt_register(FAR const char *fdt_base);
 FAR const char *fdt_get(void);
 
 /****************************************************************************
+ * Name: fdt_get_size
+ *
+ * Description:
+ *   Return the size of the registered flattened device tree, or zero if no
+ *   FDT has been registered.
+ *
+ ****************************************************************************/
+
+uint32_t fdt_get_size(void);
+
+/****************************************************************************
  * Name: fdt_get_irq
  *
  * Description:

@@ -3,17 +3,24 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 KERNEL="${ROOT_DIR}/_build/raspi4b-cli/sinxos-init"
+DEFAULT_DTB="${ROOT_DIR}/_build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb"
+DTB=""
+if [[ -f "${DEFAULT_DTB}" ]]; then
+  DTB="${DEFAULT_DTB}"
+fi
 QEMU_BIN="${QEMU_BIN:-qemu-system-aarch64}"
 SMOKE=0
 TIMEOUT_SECONDS=35
+DTB_LOAD_ADDRESS=0x3ff00000
 
 usage() {
   cat <<'EOF'
 Usage:
-  ./scripts/run_rpi4b_cli.sh [--kernel <ELF>] [--qemu <path>] [--smoke]
+  ./scripts/run_rpi4b_cli.sh [--kernel <ELF>] [--dtb <file>] [--qemu <path>] [--smoke]
 
 Options:
   --kernel <path>    ARM64 kernel ELF (default: _build/raspi4b-cli/sinxos-init)
+  --dtb <path>       Device tree blob (defaults to the local Pi 4B DTB if present)
   --qemu <path>      QEMU executable (default: qemu-system-aarch64)
   --smoke            Run to the CLI prompt and exit successfully when observed
   --timeout <secs>   Smoke-test timeout (default: 35)
@@ -24,6 +31,7 @@ EOF
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --kernel) KERNEL="$2"; shift 2 ;;
+    --dtb) DTB="$2"; shift 2 ;;
     --qemu) QEMU_BIN="$2"; shift 2 ;;
     --smoke) SMOKE=1; shift ;;
     --timeout) TIMEOUT_SECONDS="$2"; shift 2 ;;
@@ -37,6 +45,11 @@ if [[ ! -f "${KERNEL}" ]]; then
   exit 2
 fi
 
+if [[ -n "${DTB}" && ! -f "${DTB}" ]]; then
+  printf 'Device tree blob not found: %s\n' "${DTB}" >&2
+  exit 2
+fi
+
 if ! command -v "${QEMU_BIN}" >/dev/null 2>&1; then
   printf 'QEMU executable not found: %s\n' "${QEMU_BIN}" >&2
   exit 127
@@ -47,8 +60,14 @@ if ! "${QEMU_BIN}" -machine help 2>&1 | grep -q 'raspi4b'; then
   exit 2
 fi
 
+MACHINE="raspi4b"
+if [[ -n "${DTB}" ]]; then
+  DTB="$(cd "$(dirname "${DTB}")" && pwd)/$(basename "${DTB}")"
+  MACHINE="raspi4b,dtb=${DTB}"
+fi
+
 QEMU_ARGS=(
-  -machine raspi4b
+  -machine "${MACHINE}"
   -kernel "${KERNEL}"
   -smp 4
   -display none
@@ -56,6 +75,9 @@ QEMU_ARGS=(
   -monitor none
   -no-reboot
 )
+if [[ -n "${DTB}" ]]; then
+  QEMU_ARGS+=(-device "loader,file=${DTB},addr=${DTB_LOAD_ADDRESS}")
+fi
 
 if [[ "${SMOKE}" -eq 0 ]]; then
   exec "${QEMU_BIN}" "${QEMU_ARGS[@]}"
@@ -203,6 +225,11 @@ do
     exit 1
   fi
 done
+
+if [[ -n "${DTB}" ]] && ! grep -Fq 'DTB: registered (' "${LOG_FILE}"; then
+  printf '\nQEMU smoke test did not observe a registered DTB.\n' >&2
+  exit 1
+fi
 
 for unexpected in \
   'touch:' \

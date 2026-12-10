@@ -28,6 +28,11 @@
 
 #include "sinxos/arch/arch.h"
 #include "sinxos/libs/init.h"
+#include "sinxos/stdint.h"
+#ifdef CONFIG_DEVICE_TREE
+#  include "sinxos/debug.h"
+#  include "sinxos/libs/fdt.h"
+#endif
 
 #include "arm64_internal.h"
 #include "arm64_arch.h"
@@ -212,8 +217,34 @@ void arm64_boot_el1_init(void)
   ARM64_ISB();
 }
 
-void arm64_boot_primary_c_routine(void)
+void arm64_boot_primary_c_routine(uintptr_t fdt_base)
 {
+#ifdef CONFIG_DEVICE_TREE
+  int ret;
+
+#ifdef CONFIG_ARCH_CHIP_QEMU_RASPI4B
+  if (fdt_base == 0)
+    {
+      fdt_base = CONFIG_RASPI4B_QEMU_DTB_ADDRESS;
+    }
+#endif
+
+  if (fdt_base != 0)
+    {
+      ret = fdt_register((const char *)fdt_base);
+      if (ret < 0)
+        {
+          ferr("ERROR: Invalid boot FDT: %d\n", ret);
+        }
+    }
+  else
+    {
+      ferr("ERROR: Bootloader did not provide an FDT\n");
+    }
+#else
+  (void)fdt_base;
+#endif
+
   arm64_chip_boot();
   sinxos_start();
 }

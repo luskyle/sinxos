@@ -4,4 +4,8 @@ config UART1_BASE
 	hex
 	default 0xfe201000
 
+config RASPI4B_QEMU_DTB_ADDRESS
+	hex "QEMU DTB load address"
+	default 0x3ff00000
+
 endif
