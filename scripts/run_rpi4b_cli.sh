@@ -150,6 +150,18 @@ set +e
   sleep 0.2
   printf '\033[A\033[B\r'
   sleep 0.2
+  printf 'echo ac\033[Db\r'
+  sleep 0.2
+  printf 'echo abXy\033[D\033[D\033[3~\r'
+  sleep 0.2
+  printf 'echo abZq\033[D\177\r'
+  sleep 0.2
+  printf 'echo ab\033[D\033[Cc\r'
+  sleep 0.2
+  printf 'echo a\033[H\033[Fe\r'
+  sleep 0.2
+  printf 'echo b\001\005c\r'
+  sleep 0.2
 } | timeout "${TIMEOUT_SECONDS}s" "${QEMU_BIN}" "${QEMU_ARGS[@]}" \
   >"${LOG_FILE}" 2>&1
 QEMU_STATUS=$?
@@ -233,6 +245,13 @@ if ! grep -Fq $'\r\nhistory-draft\r\n' "${LOG_FILE}"; then
   printf '\nShell smoke test did not restore the edited command-line draft.\n' >&2
   exit 1
 fi
+for edited_output in abc aby abq ae bc; do
+  if ! grep -Fq $'\r\n'"${edited_output}"$'\r\n' "${LOG_FILE}"; then
+    printf '\nShell smoke test did not observe line editing output: %s\n' \
+      "${edited_output}" >&2
+    exit 1
+  fi
+done
 
 mapfile -t UPTIME_VALUES < <(
   grep -Eo 'Uptime: [0-9]+ ms' "${LOG_FILE}" | grep -Eo '[0-9]+'

@@ -19,8 +19,10 @@ internal exit handler remains available to the program, but `exit` is not
 exposed through command dispatch so serial input cannot terminate the shell.
 The line editor keeps the 50 most recent non-empty commands in volatile
 session history. Use the up/down arrow keys to browse; moving down past the
-newest command restores the draft currently being edited. Consecutive
-duplicate commands are not stored twice.
+newest command restores the draft currently being edited. Left/right, Home/End,
+Backspace, and Delete edit at the cursor; Ctrl+A and Ctrl+E move to the start
+and end of the line. Consecutive duplicate history commands are not stored
+twice.
 
 ## POSIX utility coverage
 

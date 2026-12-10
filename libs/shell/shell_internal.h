@@ -24,6 +24,14 @@ struct shell_history_s
   int browsing;
 };
 
+struct shell_line_editor_s
+{
+  char *buffer;
+  size_t capacity;
+  size_t length;
+  size_t cursor;
+};
+
 struct shell_command_s
 {
   const char *name;
@@ -41,15 +49,34 @@ void shell_put_uint(struct shell_context_s *context,
                     unsigned long long value);
 void shell_error(struct shell_context_s *context, const char *command,
                  const char *path, int error);
+void shell_line_editor_init(struct shell_line_editor_s *editor, char *buffer,
+                            size_t capacity);
+void shell_line_editor_replace(struct shell_context_s *context,
+                               struct shell_line_editor_s *editor,
+                               const char *replacement);
+void shell_line_editor_left(struct shell_context_s *context,
+                            struct shell_line_editor_s *editor);
+void shell_line_editor_right(struct shell_context_s *context,
+                             struct shell_line_editor_s *editor);
+void shell_line_editor_home(struct shell_context_s *context,
+                            struct shell_line_editor_s *editor);
+void shell_line_editor_end(struct shell_context_s *context,
+                           struct shell_line_editor_s *editor);
+int shell_line_editor_insert(struct shell_context_s *context,
+                             struct shell_line_editor_s *editor, char ch);
+void shell_line_editor_backspace(struct shell_context_s *context,
+                                 struct shell_line_editor_s *editor);
+void shell_line_editor_delete(struct shell_context_s *context,
+                              struct shell_line_editor_s *editor);
 int shell_history_init(struct shell_history_s *history);
 void shell_history_destroy(struct shell_history_s *history);
 void shell_history_add(struct shell_history_s *history, const char *line);
 void shell_history_up(struct shell_context_s *context,
-                      struct shell_history_s *history, char *line,
-                      size_t *length, size_t capacity);
+                      struct shell_history_s *history,
+                      struct shell_line_editor_s *editor);
 void shell_history_down(struct shell_context_s *context,
-                        struct shell_history_s *history, char *line,
-                        size_t *length, size_t capacity);
+                        struct shell_history_s *history,
+                        struct shell_line_editor_s *editor);
 void shell_print_commands(struct shell_context_s *context);
 int shell_print_command_help(struct shell_context_s *context,
                              const char *name);

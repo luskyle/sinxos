@@ -14,12 +14,13 @@
 static int shell_readline(struct shell_context_s *context, char *line,
                           size_t capacity, struct shell_history_s *history)
 {
-  size_t length = 0;
+  struct shell_line_editor_s editor;
   int escape_state = 0;
+  int escape_parameter = -1;
   int previous_cr = 0;
   int overflow = 0;
 
-  line[0] = '\0';
+  shell_line_editor_init(&editor, line, capacity);
 
   for (;;)
     {
@@ -41,7 +42,6 @@ static int shell_readline(struct shell_context_s *context, char *line,
       if (ch == '\r' || ch == '\n')
         {
           shell_puts(context, "\n");
-          line[length] = '\0';
           shell_history_add(history, line);
           history->browsing = 0;
           history->offset = 0;
@@ -53,6 +53,12 @@ static int shell_readline(struct shell_context_s *context, char *line,
           if (ch == '[')
             {
               escape_state = 2;
+              escape_parameter = -1;
+              continue;
+            }
+          else if (ch == 'O')
+            {
+              escape_state = 3;
               continue;
             }
 
@@ -66,19 +72,68 @@ static int shell_readline(struct shell_context_s *context, char *line,
             {
               escape_state = 1;
             }
+          else if (code >= '0' && code <= '9')
+            {
+              if (escape_parameter < 0)
+                {
+                  escape_parameter = 0;
+                }
+
+              if (escape_parameter < 1000)
+                {
+                  escape_parameter = escape_parameter * 10 + code - '0';
+                }
+            }
           else if (code >= 0x40 && code <= 0x7e)
             {
               escape_state = 0;
               if (ch == 'A')
                 {
-                  shell_history_up(context, history, line, &length,
-                                   capacity);
+                  shell_history_up(context, history, &editor);
                 }
               else if (ch == 'B')
                 {
-                  shell_history_down(context, history, line, &length,
-                                     capacity);
+                  shell_history_down(context, history, &editor);
                 }
+              else if (ch == 'C')
+                {
+                  shell_line_editor_right(context, &editor);
+                }
+              else if (ch == 'D')
+                {
+                  shell_line_editor_left(context, &editor);
+                }
+              else if (ch == 'H' ||
+                       (ch == '~' &&
+                        (escape_parameter == 1 || escape_parameter == 7)))
+                {
+                  shell_line_editor_home(context, &editor);
+                }
+              else if (ch == 'F' ||
+                       (ch == '~' &&
+                        (escape_parameter == 4 || escape_parameter == 8)))
+                {
+                  shell_line_editor_end(context, &editor);
+                }
+              else if (ch == '~' && escape_parameter == 3)
+                {
+                  shell_line_editor_delete(context, &editor);
+                  overflow = 0;
+                }
+            }
+
+          continue;
+        }
+      else if (escape_state == 3)
+        {
+          escape_state = 0;
+          if (ch == 'H')
+            {
+              shell_line_editor_home(context, &editor);
+            }
+          else if (ch == 'F')
+            {
+              shell_line_editor_end(context, &editor);
             }
 
           continue;
@@ -92,14 +147,20 @@ static int shell_readline(struct shell_context_s *context, char *line,
 
       if (ch == '\b' || ch == 0x7f)
         {
-          if (length > 0)
-            {
-              length--;
-              line[length] = '\0';
-              shell_puts(context, "\b \b");
-            }
-
+          shell_line_editor_backspace(context, &editor);
           overflow = 0;
+          continue;
+        }
+
+      if (ch == 0x01)
+        {
+          shell_line_editor_home(context, &editor);
+          continue;
+        }
+
+      if (ch == 0x05)
+        {
+          shell_line_editor_end(context, &editor);
           continue;
         }
 
@@ -108,11 +169,9 @@ static int shell_readline(struct shell_context_s *context, char *line,
           continue;
         }
 
-      if (length < capacity - 1)
+      if (shell_line_editor_insert(context, &editor, ch))
         {
-          line[length++] = ch;
-          line[length] = '\0';
-          shell_putc(context, ch);
+          overflow = 0;
         }
       else if (!overflow)
         {

@@ -11,18 +11,6 @@
 
 #include "shell_internal.h"
 
-static size_t shell_line_length(const char *line)
-{
-  size_t length = 0;
-
-  while (line[length] != '\0')
-    {
-      length++;
-    }
-
-  return length;
-}
-
 static void shell_copy_line(char *destination, size_t capacity,
                             const char *source)
 {
@@ -55,34 +43,6 @@ static const char *shell_history_get(const struct shell_history_s *history,
                  SHELL_HISTORY_SIZE;
 
   return history->entries[index];
-}
-
-static void shell_replace_line(struct shell_context_s *context, char *line,
-                               size_t *length, size_t capacity,
-                               const char *replacement)
-{
-  size_t old_length = *length;
-  size_t new_length;
-  size_t i;
-
-  shell_copy_line(line, capacity, replacement);
-  new_length = shell_line_length(line);
-
-  shell_putc(context, '\r');
-  shell_puts(context, context->io->prompt);
-  shell_write(context, line, new_length);
-
-  for (i = new_length; i < old_length; i++)
-    {
-      shell_putc(context, ' ');
-    }
-
-  for (i = new_length; i < old_length; i++)
-    {
-      shell_putc(context, '\b');
-    }
-
-  *length = new_length;
 }
 
 int shell_history_init(struct shell_history_s *history)
@@ -134,8 +94,8 @@ void shell_history_add(struct shell_history_s *history, const char *line)
 }
 
 void shell_history_up(struct shell_context_s *context,
-                      struct shell_history_s *history, char *line,
-                      size_t *length, size_t capacity)
+                      struct shell_history_s *history,
+                      struct shell_line_editor_s *editor)
 {
   if (history->count == 0)
     {
@@ -144,7 +104,8 @@ void shell_history_up(struct shell_context_s *context,
 
   if (!history->browsing)
     {
-      shell_copy_line(history->draft, capacity, line);
+      shell_copy_line(history->draft, sizeof(history->draft),
+                      editor->buffer);
       history->offset = 0;
       history->browsing = 1;
     }
@@ -153,13 +114,13 @@ void shell_history_up(struct shell_context_s *context,
       history->offset++;
     }
 
-  shell_replace_line(context, line, length, capacity,
-                     shell_history_get(history, history->offset));
+  shell_line_editor_replace(context, editor,
+                            shell_history_get(history, history->offset));
 }
 
 void shell_history_down(struct shell_context_s *context,
-                        struct shell_history_s *history, char *line,
-                        size_t *length, size_t capacity)
+                        struct shell_history_s *history,
+                        struct shell_line_editor_s *editor)
 {
   if (!history->browsing)
     {
@@ -169,12 +130,12 @@ void shell_history_down(struct shell_context_s *context,
   if (history->offset == 0)
     {
       history->browsing = 0;
-      shell_replace_line(context, line, length, capacity, history->draft);
+      shell_line_editor_replace(context, editor, history->draft);
     }
   else
     {
       history->offset--;
-      shell_replace_line(context, line, length, capacity,
-                         shell_history_get(history, history->offset));
+      shell_line_editor_replace(context, editor,
+                                shell_history_get(history, history->offset));
     }
 }
