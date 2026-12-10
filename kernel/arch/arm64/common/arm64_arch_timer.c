@@ -342,9 +342,81 @@ static const struct oneshot_operations_s g_oneshot_ops =
   .tick_cancel    = arm64_tick_cancel,
 };
 
+static uint64_t g_tick_cycles;
+static uint64_t g_tick_compare;
+static bool g_tick_initialized;
+
+static int arm64_arch_timer_tick_isr(int irq, void *regs, void *arg)
+{
+  uint64_t now;
+  uint64_t ticks = 1;
+  uint64_t next;
+
+  (void)irq;
+  (void)regs;
+  (void)arg;
+
+  now = arm64_arch_timer_count();
+  next = g_tick_compare;
+  if (now >= next)
+    {
+      ticks = (now - next) / g_tick_cycles + 1;
+      next += ticks * g_tick_cycles;
+    }
+  else
+    {
+      next = now + g_tick_cycles;
+    }
+
+  g_tick_compare = next;
+  arm64_arch_timer_set_compare(next);
+
+  while (ticks-- > 0)
+    {
+      nxsched_process_timer();
+    }
+
+  return OK;
+}
+
 /****************************************************************************
  * Public Functions
  ****************************************************************************/
+
+void arm64_arch_timer_tick_initialize(void)
+{
+  uint64_t frequency;
+  int ret;
+
+  if (g_tick_initialized)
+    {
+      return;
+    }
+
+  frequency = arm64_arch_timer_get_cntfrq();
+  g_tick_cycles = frequency / TICK_PER_SEC;
+  if (g_tick_cycles == 0)
+    {
+      tmrerr("ERROR: Invalid ARM generic timer frequency %" PRIu64 "\n",
+             frequency);
+      return;
+    }
+
+  ret = irq_attach(ARM_ARCH_TIMER_IRQ, arm64_arch_timer_tick_isr, NULL);
+  if (ret < 0)
+    {
+      tmrerr("ERROR: Failed to attach ARM generic timer IRQ: %d\n", ret);
+      g_tick_cycles = 0;
+      return;
+    }
+
+  g_tick_compare = arm64_arch_timer_count() + g_tick_cycles;
+  arm64_arch_timer_set_compare(g_tick_compare);
+  up_enable_irq(ARM_ARCH_TIMER_IRQ);
+  arm64_arch_timer_enable(true);
+  arm64_arch_timer_set_irq_mask(false);
+  g_tick_initialized = true;
+}
 
 /****************************************************************************
  * Name: oneshot_initialize

@@ -64,17 +64,54 @@ fi
 LOG_FILE="$(mktemp)"
 trap 'rm -f "${LOG_FILE}"' EXIT
 set +e
-timeout "${TIMEOUT_SECONDS}s" "${QEMU_BIN}" "${QEMU_ARGS[@]}" \
-  </dev/null >"${LOG_FILE}" 2>&1
+{
+  sleep 2
+  printf 'uptime\r'
+  sleep 1
+  printf 'uptime\r'
+  sleep 0.2
+  printf 'help\r'
+  sleep 0.2
+  printf 'version\r'
+  sleep 0.2
+  printf 'uname\r'
+  sleep 0.2
+  printf 'meminfo\r'
+  sleep 0.2
+  printf 'echo "shell smoke"\r'
+  sleep 0.2
+  printf 'exit\r'
+} | timeout "${TIMEOUT_SECONDS}s" "${QEMU_BIN}" "${QEMU_ARGS[@]}" \
+  >"${LOG_FILE}" 2>&1
 QEMU_STATUS=$?
 set -e
 
 cat "${LOG_FILE}"
-if grep -Fq 'sinxos-rpi4b>' "${LOG_FILE}"; then
-  printf '\nCLI prompt observed; Raspberry Pi 4B QEMU smoke test passed.\n'
-  exit 0
+for expected in \
+  'sinxos-rpi4b>' \
+  'Available commands:' \
+  'SinxOS Raspberry Pi 4B shell' \
+  'System:  sinxos' \
+  'Uptime: ' \
+  'Heap total: ' \
+  'shell smoke' \
+  'Shell stopped.'
+do
+  if ! grep -Fq "${expected}" "${LOG_FILE}"; then
+    printf '\nShell smoke test did not observe expected output: %s\n' \
+      "${expected}" >&2
+    printf 'QEMU exit status: %s\n' "${QEMU_STATUS}" >&2
+    exit 1
+  fi
+done
+
+mapfile -t UPTIME_VALUES < <(
+  grep -Eo 'Uptime: [0-9]+ ms' "${LOG_FILE}" | grep -Eo '[0-9]+'
+)
+if [[ "${#UPTIME_VALUES[@]}" -lt 2 ]] ||
+   (( UPTIME_VALUES[1] <= UPTIME_VALUES[0] )); then
+  printf '\nUptime did not advance between readings.\n' >&2
+  exit 1
 fi
 
-printf '\nCLI prompt was not observed (QEMU exit status: %s).\n' \
-  "${QEMU_STATUS}" >&2
-exit 1
+printf '\nRaspberry Pi 4B QEMU shell smoke test passed.\n'

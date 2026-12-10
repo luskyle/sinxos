@@ -1,15 +1,21 @@
-# Raspberry Pi 4B QEMU CLI target
+# Raspberry Pi 4B QEMU shell
 
-The initial kernel-refactor target is QEMU's `raspi4b` machine. A successful
-smoke test means the `sinxos-rpi4b>` bring-up CLI prompt appears on the serial
-console; compilation or early boot output alone does not count. The current CLI
-is a small board-local shell with `help`, `version`, `echo`, and `exit`
-commands, polled directly through the PL011 UART while the serial driver is
-being brought up.
+The initial kernel-refactor target is QEMU's `raspi4b` machine. The shell is
+started as the configured init entry and currently supports `help`, `version`,
+`echo`, `uname`, `uptime`, `meminfo`, `clear`, and `exit`. The QEMU ARM64
+Generic Timer drives the periodic system tick, and `uptime` reports elapsed
+monotonic time in milliseconds. It uses a small
+command table and quoted argument parsing, with input/output polled directly
+through the PL011 UART while the serial driver is being brought up. It does not
+yet execute external programs or provide filesystem/network commands.
+
+The smoke test boots the image, sends shell commands over the serial console,
+verifies the prompt and system information output, and checks that uptime
+increases between two readings.
 
 ## Build and run
 
-The build helper temporarily installs the CLI defconfig as the source-tree
+The build helper temporarily installs the shell defconfig as the source-tree
 `.config`, then restores the previous file (or removes the temporary one).
 
 ```sh
@@ -17,7 +23,7 @@ The build helper temporarily installs the CLI defconfig as the source-tree
 ./scripts/run_rpi4b_cli.sh
 ```
 
-Run the bounded, non-interactive acceptance check with:
+Run the bounded, non-interactive shell check with:
 
 ```sh
 ./scripts/run_rpi4b_cli.sh --smoke
@@ -44,7 +50,7 @@ format with:
 
 For a physical Pi 4B, the SD card needs Raspberry Pi 4 boot firmware and a
 FAT32 boot partition. Its `config.txt` must select the raw image and enable
-64-bit boot, the GIC, and UART. The current CLI writes only to the PL011 UART;
+64-bit boot, the GIC, and UART. The current shell writes only to the PL011 UART;
 it does not provide HDMI or Ethernet console output. Connect a 3.3 V USB-UART
 adapter to GPIO14/TXD (physical pin 8), GPIO15/RXD (pin 10), and ground (pin 6)
 at 115200 baud. Do not connect the adapter's 5 V pin.
