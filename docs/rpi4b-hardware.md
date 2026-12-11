@@ -27,7 +27,7 @@
 | 启动 EEPROM 和板级控制       | 尚未验证。                                                                                                                                                   | 首先确认固件接口和安全的只读诊断方式；任何固件更新都需要单独的恢复方案和授权。                                                        |
 | PL011 控制台                 | **真机部分验证**：轮询串口双向交互、DTB 地址转换和 `/dev/console` 列表可用。节点选择目前固定，时钟和引脚由固件配置；无效配置拒绝情况仅在 QEMU 测试。 | 进一步验证实际引脚复用、串口路由和时钟。中断和缓冲模式需另行实现与验证。                                                              |
 | GPIO 和引脚控制              | 尚未验证。当前提供的 DTB 描述了 BCM2711 GPIO。                                                                                                               | 时钟、电源、引脚复用和电气限制。在真机上配置安全的引脚，并使用合适的外部测量方式验证输入和输出。                                      |
-| 时钟、复位和电源             | 尚未验证为通用的设备树驱动服务。                                                                                                                             | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
+| 时钟、复位和电源             | BCM2711 看门狗整机复位已在真机部分验证；尚未实现通用的设备树时钟、复位和电源服务。                                                                        | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | CLI 使用 TMPFS；持久化存储尚未验证。                                                                                                                         | SD 控制器、时钟与复位、中断、DMA 与缓存一致性、块设备层及文件系统集成。先使用可丢弃的镜像，再使用经授权的测试卡验证读写和重启持久性。 |
 | PCIe                         | 尚未验证。当前提供的 DTB 描述了树莓派 4B PCIe 主控制器。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
 | USB 2/3                      | 尚未验证。QEMU 模型和真实树莓派拓扑必须分别核实。                                                                                                            | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。                            |
@@ -39,7 +39,7 @@
 | HDMI 和显示                  | 尚未验证。                                                                                                                                                   | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
-| 温度传感器、RNG 和看门狗     | 尚未验证。                                                                                                                                                   | 相应的时钟、寄存器及中断或固件接口。检查合理的温度读数、随机数生成器运行及看门狗复位后的恢复。                                        |
+| 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗用于 `reboot` 后重新进入 U-Boot 和网络启动；温度传感器与 RNG 尚未验证。                                                          | 相应的时钟、寄存器及中断或固件接口。检查合理的温度读数、随机数生成器运行及看门狗复位后的恢复。                                        |
 | 状态指示灯、USB-C 和可选 PoE | 尚未验证。实际存在的功能取决于具体板卡和连接的配件。                                                                                                         | 在制定并执行安全测试前，先确认指示灯和电源控制器归属、USB-C 数据与角色能力，以及可选 PoE 硬件。                                       |
 
 ### QEMU 覆盖范围
@@ -101,13 +101,13 @@ QEMU 版本及测试结果：
 
 ## U-Boot 网络加载
 
-以下流程对应上述已验证的测试环境，镜像只加载到内存，不覆盖 SD 卡。先保留可恢复的 SD 卡启动配置，不要使用 `saveenv` 覆盖已有环境。
+以下手动流程对应上述已验证的测试环境，镜像只加载到内存，不覆盖 SD 卡。先保留可恢复的 SD 卡启动配置；不要在未备份和确认恢复方法的情况下使用 `saveenv` 覆盖已有环境。
 
 新版 shell 提供 `reboot` 命令，通过 DTB 中的 BCM2711 电源管理/看门狗节点请求复位；复位后由现有启动链再次进入 U-Boot。该命令不会同步文件系统，未保存数据会丢失；当前使用 TMPFS，不应将它视为持久化存储安全重启方案。若 DTB 缺少该节点、节点禁用或地址不匹配，命令会报告错误而不会写入看门狗寄存器。
 
 当前真机启动 DTB 未声明 PSCI；这不足以证明固件内部完全没有 PSCI 实现，但不能据此安全使用 PSCI 复位。本实现没有尝试未声明的 SMC/HVC 调用。首次部署带 `reboot` 的镜像时，旧内核没有该命令，仍需先进入 U-Boot；若复位未成功，也需要人工恢复。
 
-已在上述 Raspberry Pi 4B 真机验证：镜像 SHA-256 为 `ef53941f56fd41f0da7a696ed7693d82343775e619a43bf2e62ab50a591e7419`，TFTP 传输 1445888 字节，CRC32 为 `cb4ca903`。`reboot extra` 被拒绝；执行 `reboot` 后，无需断电即可重新经过固件并进入可交互的 U-Boot，随后通过 TFTP 再次启动了同一镜像。当前 U-Boot 尚未配置自动网络启动，每次复位后仍需设置临时网络参数并手动加载镜像；复位不会将新镜像写入 SD 卡。
+已在上述 Raspberry Pi 4B 真机验证：镜像 SHA-256 为 `ef53941f56fd41f0da7a696ed7693d82343775e619a43bf2e62ab50a591e7419`，TFTP 传输 1445888 字节，CRC32 为 `cb4ca903`。`reboot extra` 被拒绝；执行 `reboot` 后，无需断电即可重新经过固件并通过 TFTP 再次启动同一镜像。该测试卡现已配置下述自动网络启动；复位不会将新镜像写入 SD 卡。
 
 主机网卡示例为 `eno1`、地址 `192.168.1.2/24`，板卡使用 `192.168.1.3/24`；根据实际网络修改，避免与其他设备冲突。构建后在主机上准备当前镜像并启动只读 TFTP 服务，服务绑定指定接口，仅允许该客户端地址访问对应目录：
 
@@ -154,9 +154,55 @@ booti 0x00080000 - ${fdt_addr_r}
 
 新构建后需重新复制镜像到 TFTP 目录。停止测试时在运行 `dnsmasq` 的终端按 Ctrl+C，并删除刚创建的临时目录；不要删除或覆盖 SD 卡上的原始启动文件。
 
+### 可恢复的自动网络启动
+
+以下配置只适用于上面的已验证板卡、U-Boot 和网络地址。它把预期镜像长度和 CRC32 固定在 U-Boot 环境中；每次更换镜像必须同步更新这两个值。TFTP 和 CRC32 **不提供认证**，只能在可信的隔离网络使用。U-Boot 的 `tftpboot` 在接收时没有强制长度上限，后续检查不能防止不可信服务器发送过大文件覆盖内存。
+
+首次安装前确认 `fatls mmc 0:1` 没有 `uboot.env`，保存完整的 `printenv` 输出并备份测试卡。若已有环境文件或 `sx_*` 变量，先评估并备份，不要覆盖。确认既有 TFTP 目录中的镜像是预期版本；不要修改他人的服务或目录。确保串口可用、已知原启动配置和恢复卡可用。以下命令修改临时环境；应先运行 `run sx_boot` 测试，成功后重启并重新输入配置，再运行 `saveenv` 将环境写入 FAT 分区。
+
+```text
+setenv sx_original "${bootcmd}"
+setenv sx_ip 192.168.1.3
+setenv sx_server 192.168.1.2
+setenv sx_netmask 255.255.255.0
+setenv sx_file sinxos-rpi4b.img
+setenv sx_size 0x161000
+setenv sx_crc 0xcb4ca903
+setenv sx_check 'if itest ${sx_size} -gt 0 && itest ${sx_size} -le 0x2580000; then if tftpboot 0x80000 ${sx_file}; then if itest ${filesize} == ${sx_size}; then crc32 0x80000 ${filesize} 0x3000000; if itest.l *0x3000000 == ${sx_crc}; then true; else echo SINXOS_CRC_ERROR; false; fi; else echo SINXOS_SIZE_ERROR; false; fi; else echo SINXOS_TFTP_ERROR; false; fi; else echo SINXOS_IMAGE_BOUND_ERROR; false; fi'
+setenv sx_boot 'setenv ipaddr ${sx_ip}; setenv serverip ${sx_server}; setenv netmask ${sx_netmask}; setenv netretry no; setenv tftptimeout 1000; setenv tftptimeoutcountmax 3; if run sx_check; then if fdt move ${fdt_addr} 0x02600000 0x20000; then if fdt header; then booti 0x80000 - 0x02600000; fi; fi; fi; echo SINXOS_BOOT_FAILED; false'
+setenv bootcmd 'run sx_boot; echo SINXOS_FALLBACK; run sx_original'
+setenv bootdelay 5
+```
+
+不要在已安装自动启动后再次执行 `setenv sx_original "${bootcmd}"`，否则会丢失原启动命令并产生循环。上述 `sx_size` 和 `sx_crc` 只适用于记录中的镜像。更新镜像前，对**即将提供给 TFTP 的同一文件**计算值：
+
+```sh
+image=_build/raspi4b-cli/sinxos-rpi4b.img
+printf 'setenv sx_size 0x%x\n' "$(stat -c %s "$image")"
+printf 'setenv sx_crc 0x%s\n' "$(python3 -c 'import sys,zlib; print("%08x" % zlib.crc32(open(sys.argv[1],"rb").read()))' "$image")"
+```
+
+检查镜像和目标 TFTP 文件的哈希一致后，在倒计时按键进入 U-Boot，输入生成的两条命令，运行 `run sx_check` 验证；通过后执行 `saveenv`，再执行 `run bootcmd`。检查失败时不要保存，也不要启动；恢复原镜像或重新核对配置。新镜像大小不能超过 `0x2580000` 字节，以免与 `0x02600000` 的 DTB 副本重叠。此检查不保护传输过程。
+
+倒计时五秒内按任意键可中断自动启动。网络或校验失败时会运行保存的原 `bootcmd`；本测试卡原命令尝试不存在的 `mmc 0:2`，所以最终停在 `U-Boot>`，不会自动恢复到另一份可用内核。要恢复原启动行为，在 U-Boot 输入 `setenv bootcmd "${sx_original}"`、`setenv bootdelay 2`，核对 `printenv bootcmd bootdelay` 后运行 `saveenv`；这不会删除 `uboot.env` 或其他变量。需要完整恢复原卡状态时使用事先备份或恢复卡。
+
+本次安装前确认环境文件不存在并保存了原环境；安装后 `uboot.env` 为 16384 字节。真机验证了重置后自动进入 shell、shell 的 `reboot` 后再次自动进入 shell、倒计时中断以及手动恢复启动。还验证了不存在的文件、网络不可达、长度和 CRC 错误均拒绝启动；缺失文件时原启动命令被调用。已运行的 TFTP 服务及其目录未修改。当前运行的镜像仍是上述固定哈希版本，不自动代表之后构建的版本。
+
+### U-Boot FDT 保留区告警排查
+
+执行 `booti` 前的 `bdinfo` 已显示 `0x0..0xfff` 为 `no-overwrite`，`0x3f13a260..0x3f13a341` 为 `no-map`；固件 FDT 的 reservation map 和 `/reserved-memory/nvram@0` 分别描述了相同区域。启动时两条错误的地址、长度和标志与之相符。
+
+对板上 U-Boot 副本（SHA-256 `aefdcb10b0246409cc02e13d305b5f7f97d04baf523b1dbc5afe1379dd510ac1`）反汇编后，FDT 保留错误打印路径调用的 LMB 保留函数先检查已有区域；重复范围发生重叠且请求标志非零时直接返回失败，未进入后续 EFI 通知路径。结合 `booti` 前 `bdinfo` 中上述区域已按相同范围和标志保留，可以将这两条日志定位为重复保留报告，而非这些区域未被 LMB 保留。
+
+这一行为与上游记录的问题一致：[LMB 重复保留处理](https://github.com/u-boot/u-boot/commit/8b8b35a4f5edc8c3579ff82500b32655f94ec4c8)和 [FDT 启动处理](https://github.com/u-boot/u-boot/commit/5a6aa7d59133)共同区分已保留区域并避免误报。当前板卡的准确源码和配置仍未找到，尚未编译或部署修复版 U-Boot；升级或回移补丁前应核对具体版本，并测试真正冲突的保留区仍被拒绝。不要删除 DTB 保留项或仅隐藏告警。上述诊断只针对这两条日志，并不证明其他保留区处理完全安全；SinxOS 自身的动态保留区和内核与保留区冲突检查也仍未完成。
+
 ## 实施顺序
 
 1. 完成真机启动基线，并根据实际板卡、DTB 和可用外设完善本清单。
 2. 围绕真实驱动扩展设备发现和资源处理：兼容字符串匹配、中断、时钟、复位、引脚和安全映射；区分 CPU 地址与 DMA 地址，并保留早期诊断能力。
 3. 验证 CPU、中断与定时器、GPIO 和串口功能，再实现 SD/MMC 和持久化存储。
 4. 添加 PCIe/USB 和网络协议栈，再推进 Wi-Fi、蓝牙和多媒体。承诺功能覆盖范围前，先调研固件、文档、模型和许可证；能使用 QEMU 的部分先做模拟测试，所有声明支持的硬件功能都需要真机测试。
+
+当前设备树访问层提供节点及所有祖先的状态检查，PL011 控制台和看门狗复位共用该检查；任一节点禁用或状态无效时拒绝使用。现有 `ranges` 转换得到的是 CPU 物理地址，不处理 `dma-ranges`，不能作为 DMA 地址。通用中断、时钟、复位和引脚资源仍待实现。
+
+此修改的真机镜像 SHA-256 为 `e136d8ead8fc9cf49aa82bccd12c99d445b444b1bf70c906f29b28893b2c3468`。通过 YMODEM 仅加载到 RAM，长度 1445888 字节、CRC32 `47f20491` 均已核对；真机进入 shell，`echo` 和 `reboot` 可用，随后自动网络启动回到原固定哈希的镜像。父节点禁用和无效状态通过主机 DTB 测试，未在真机修改设备树制造这两种情况。

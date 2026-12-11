@@ -118,6 +118,26 @@ int dtb_node_available(const void *blob, int node)
   return strcmp(status, "ok") == 0 || strcmp(status, "okay") == 0;
 }
 
+int dtb_node_available_recursive(const void *blob, int node)
+{
+  int ret;
+
+  for (;;)
+    {
+      ret = dtb_node_available(blob, node);
+      if (ret <= 0 || node == 0)
+        {
+          return ret;
+        }
+
+      node = dtb_parent(blob, node);
+      if (node < 0)
+        {
+          return node;
+        }
+    }
+}
+
 const char *dtb_node_name(const void *blob, int node)
 {
   return fdt_get_name(blob, node, NULL);

@@ -36,7 +36,6 @@ int raspi4b_reset(void)
   volatile uint32_t *pm;
   uint32_t control;
   int node;
-  int current;
   int ret;
 
   if (fdt == NULL)
@@ -56,22 +55,13 @@ int raspi4b_reset(void)
       return -ENODEV;
     }
 
-  for (current = node; current >= 0; current = dtb_parent(fdt, current))
+  ret = dtb_node_available_recursive(fdt, node);
+  if (ret <= 0)
     {
-      ret = dtb_node_available(fdt, current);
-      if (ret <= 0)
-        {
-          return ret == 0 ? -ENODEV : -EINVAL;
-        }
-
-      if (current == 0)
-        {
-          break;
-        }
+      return ret == 0 ? -ENODEV : -EINVAL;
     }
 
-  if (current != 0 ||
-      dtb_translate_reg(fdt, node, 0, &address, &size) < 0 ||
+  if (dtb_translate_reg(fdt, node, 0, &address, &size) < 0 ||
       address != RASPI4B_PM_BASE || size < PM_WDOG + sizeof(uint32_t) ||
       size > CONFIG_DEVICEIO_SIZE - (address - CONFIG_DEVICEIO_BASEADDR))
     {

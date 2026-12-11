@@ -61,7 +61,6 @@ static int raspi4b_console_dtb(const void *fdt, uintptr_t *base)
   unsigned long long address;
   unsigned long long size;
   int node;
-  int current;
   int match = -1;
   int ret;
 
@@ -92,26 +91,12 @@ static int raspi4b_console_dtb(const void *fdt, uintptr_t *base)
       return -ENODEV;
     }
 
-  for (current = node; current >= 0; current = dtb_parent(fdt, current))
+  ret = dtb_node_available_recursive(fdt, node);
+  if (ret <= 0)
     {
-      ret = dtb_node_available(fdt, current);
-      if (ret <= 0)
-        {
-          raspi4b_early_message(ret == 0 ? "console: DTB node disabled\r\n" :
-                                          "console: invalid DTB status\r\n");
-          return -ENODEV;
-        }
-
-      if (current == 0)
-        {
-          break;
-        }
-    }
-
-  if (current != 0)
-    {
-      raspi4b_early_message("console: invalid DTB parent\r\n");
-      return -EINVAL;
+      raspi4b_early_message(ret == 0 ? "console: DTB node disabled\r\n" :
+                                      "console: invalid DTB status or parent\r\n");
+      return ret == 0 ? -ENODEV : -EINVAL;
     }
 
   ret = dtb_translate_reg(fdt, node, 0, &address, &size);

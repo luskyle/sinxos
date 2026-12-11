@@ -86,6 +86,10 @@ static void test_queries(const void *blob, size_t size)
   assert(dtb_node_available(blob, cpu) == 0);
   assert(dtb_node_available(blob, memory) == 1);
   assert(dtb_node_available(blob, -1) < 0);
+  assert(dtb_node_available_recursive(blob, node) == 1);
+  assert(dtb_node_available_recursive(blob, cpu) == 0);
+  assert(dtb_node_available_recursive(blob, 0) == 1);
+  assert(dtb_node_available_recursive(blob, -1) < 0);
   assert(dtb_reg(blob, node, 0, &address, &length) == 0);
   assert(address == 0x1000 && length == 0x100);
   assert(dtb_reg(blob, node, 1, &address, &length) == DTB_ERR_NOTFOUND);
@@ -110,6 +114,14 @@ static void test_queries(const void *blob, size_t size)
                            &address, &length) == DTB_ERR_NOTFOUND);
   assert(address == 123 && length == 456);
 
+  assert(fdt_open_into(blob, copy, (int)size + 4096) == 0);
+  assert(fdt_setprop_string(copy, find_node(copy, "/soc"), "status",
+                            "disabled") == 0);
+  assert(dtb_node_available(copy, find_node(copy, serial)) == 1);
+  assert(dtb_node_available_recursive(copy, find_node(copy, serial)) == 0);
+  assert(fdt_setprop(copy, find_node(copy, "/soc"), "status", "bad", 3) == 0);
+  assert(dtb_node_available_recursive(copy, find_node(copy, serial)) ==
+         DTB_ERR_BADVALUE);
   assert(fdt_open_into(blob, copy, (int)size + 4096) == 0);
   assert(fdt_setprop(copy, find_node(copy, serial), "compatible",
                      "example,uart\0bad", 16) == 0);

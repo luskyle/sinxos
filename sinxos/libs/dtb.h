@@ -31,6 +31,9 @@ int dtb_next_compatible(const void *blob, int previous,
  */
 
 int dtb_node_available(const void *blob, int node);
+/* Also checks every ancestor through the root; errors remain negative. */
+
+int dtb_node_available_recursive(const void *blob, int node);
 const char *dtb_node_name(const void *blob, int node);
 const void *dtb_property(const void *blob, int node, const char *name,
                          int *length);
