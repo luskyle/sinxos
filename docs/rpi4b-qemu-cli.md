@@ -136,6 +136,52 @@ busy task on wakeup, using the architectural counter to bound the delay.
 The diagnostic image is not the normal boot image; the QEMU build must not
 be used on hardware. Passing in QEMU does not replace hardware testing.
 
+GPIO and read-only eMMC2 discovery also use separate diagnostic builds:
+
+```sh
+./scripts/build_rpi4b_cli.sh --qemu --gpio-test
+./scripts/test_rpi4b_gpio.sh
+./scripts/build_rpi4b_cli.sh --qemu --storage-test
+./scripts/test_rpi4b_emmc2.sh
+```
+
+The GPIO test changes a simulated pin only. The eMMC2 test attaches a
+disposable SD image, reads controller state without sending card commands,
+and verifies that the image was not modified. It does not test sector I/O or
+filesystem persistence.
+
+For experimental read-only SD block I/O, build the opt-in image and a
+separate diagnostic image, then run the QEMU tests:
+
+```sh
+./scripts/build_rpi4b_cli.sh --qemu --sd-readonly
+./scripts/build_rpi4b_cli.sh --qemu --sd-read-test
+./scripts/test_rpi4b_sd_read.sh
+```
+
+The opt-in image initializes `/dev/mmcsd0` at shell startup. The diagnostic
+checks SDSC and SDHC sector data, boundaries, no-card timeout and disabled
+DTB resources using disposable images. This configuration is read-only and
+uses volatile TMPFS. The default CLI image does not enable the driver.
+
+Experimental write and isolated FAT tests use disposable images only:
+
+```sh
+./scripts/build_rpi4b_cli.sh --qemu --sd-write-test
+./scripts/test_rpi4b_sd_write.sh
+./scripts/build_rpi4b_cli.sh --qemu --sd-fat
+./scripts/test_rpi4b_sd_fat.sh
+```
+
+`--sd-fat` mounts only a validated second MBR FAT32 partition labelled
+`SINXOSDATA` and restricts raw block writes to that partition. The tests
+check rejection of invalid layouts, partition boundaries, write protection,
+system partition integrity and persistence across a normal reboot. `--sd-write`
+without `--sd-fat` permits unrestricted whole-card writes. Neither mode has
+been validated for real-card writes, hotplug or power-loss recovery. These
+QEMU-only builds must not be used on hardware; see the hardware guide for
+the current physical-card layout and backup prerequisites.
+
 复位测试检查无效看门狗配置不会触发复位，并验证有效配置下 QEMU
 重新启动并再次进入 shell。真机复位行为须单独验证。
 

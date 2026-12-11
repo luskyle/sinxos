@@ -102,6 +102,9 @@ int shell_cmd_tree(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_cat(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_mkdir(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_touch(int argc, char *argv[], struct shell_context_s *context);
+#ifdef CONFIG_FS_FAT
+int shell_cmd_writefile(int argc, char *argv[], struct shell_context_s *context);
+#endif
 int shell_cmd_cp(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_mv(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_rm(int argc, char *argv[], struct shell_context_s *context);

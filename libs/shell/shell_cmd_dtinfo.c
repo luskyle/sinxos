@@ -217,6 +217,62 @@ static int dtinfo_children(struct shell_context_s *context,
   return child == DTB_ERR_NOTFOUND ? 0 : child;
 }
 
+static int dtinfo_emmc2(struct shell_context_s *context, const void *fdt)
+{
+  unsigned long long address;
+  unsigned long long size;
+  unsigned int irq;
+  unsigned int flags;
+  int node = dtb_next_compatible(fdt, -1, "brcm,bcm2711-emmc2");
+  int ret;
+
+  if (node == DTB_ERR_NOTFOUND)
+    {
+      return 0;
+    }
+
+  if (node < 0)
+    {
+      return node;
+    }
+
+  shell_puts(context, "eMMC2: ");
+  ret = dtb_node_available_recursive(fdt, node);
+  if (ret == 0)
+    {
+      shell_puts(context, "disabled\n");
+      return 0;
+    }
+
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  ret = dtb_translate_reg(fdt, node, 0, &address, &size);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  ret = dtb_gicv2_interrupt(fdt, node, 0, &irq, &flags);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  shell_puts(context, "CPU address=");
+  dtinfo_hex(context, address, 16);
+  shell_puts(context, " size=");
+  dtinfo_hex(context, size, 16);
+  shell_puts(context, " GIC ID ");
+  shell_put_uint(context, irq);
+  shell_puts(context, " flags=");
+  dtinfo_hex(context, flags, 8);
+  shell_putc(context, '\n');
+  return 0;
+}
+
 static int dtinfo_summary(struct shell_context_s *context, const void *fdt)
 {
   unsigned int irq;
@@ -307,6 +363,12 @@ static int dtinfo_summary(struct shell_context_s *context, const void *fdt)
   else if (node != DTB_ERR_NOTFOUND)
     {
       return node;
+    }
+
+  ret = dtinfo_emmc2(context, fdt);
+  if (ret < 0)
+    {
+      return ret;
     }
 
   shell_puts(context, "Use dtinfo /PATH to inspect a node; reg values are raw bus addresses.\n");

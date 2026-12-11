@@ -5,6 +5,16 @@
 #include "sinxos/sys/stat.h"
 
 #include "raspi4b_console.h"
+#ifdef CONFIG_RASPI4B_SD_FAT
+#  include "raspi4b_sd.h"
+
+static int g_sd_fat_status = -ENODEV;
+
+int raspi4b_sd_fat_status(void)
+{
+  return g_sd_fat_status;
+}
+#endif
 
 void qemu_memory_initialize(void)
 {
@@ -18,7 +28,24 @@ void board_late_initialize(void)
 {
   int ret;
 
-#ifdef CONFIG_FS_TMPFS
+#ifdef CONFIG_RASPI4B_SD_FAT
+  ret = raspi4b_sd_register();
+  if (ret == 0)
+    {
+      ret = raspi4b_sd_register_data_partition();
+    }
+
+  if (ret == 0)
+    {
+      ret = nx_mount("/dev/mmcsd0p2", "/", "vfat", 0, NULL);
+    }
+
+  g_sd_fat_status = ret;
+  if (ret < 0)
+    {
+      raspi4b_console_error("initialize SD FAT root", ret);
+    }
+#elif defined(CONFIG_FS_TMPFS)
   ret = nx_mount(NULL, "/", "tmpfs", 0, NULL);
   if (ret < 0)
     {

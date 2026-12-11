@@ -9,6 +9,7 @@
 #include "sinxos/dirent.h"
 #include "sinxos/errno.h"
 #include "sinxos/fcntl.h"
+#include "sinxos/string.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/sys/stat.h"
 #include "sinxos/unistd.h"
@@ -258,3 +259,91 @@ int shell_cmd_touch(int argc, char *argv[], struct shell_context_s *context)
 
   return ret;
 }
+
+#ifdef CONFIG_FS_FAT
+static int shell_write_all(int fd, const char *data, size_t length)
+{
+  while (length > 0)
+    {
+      ssize_t written = write(fd, data, length);
+      if (written < 0 && errno == EINTR)
+        {
+          continue;
+        }
+
+      if (written <= 0)
+        {
+          return written < 0 ? errno : EIO;
+        }
+
+      data += written;
+      length -= written;
+    }
+
+  return 0;
+}
+
+int shell_cmd_writefile(int argc, char *argv[], struct shell_context_s *context)
+{
+  int fd;
+  int error = 0;
+  int first = 1;
+  int flags = O_WRONLY | O_CREAT | O_TRUNC;
+  int i;
+
+  if (argc > 1 && strcmp(argv[1], "--append") == 0)
+    {
+      first++;
+      flags = O_WRONLY | O_CREAT | O_APPEND;
+    }
+
+  if (argc < first + 2)
+    {
+      shell_puts(context, "Usage: writefile [--append] file text...\n");
+      return -1;
+    }
+
+  fd = open(argv[first], flags, 0666);
+  if (fd < 0)
+    {
+      shell_error(context, "writefile", argv[first], errno);
+      return -1;
+    }
+
+  for (i = first + 1; i < argc && error == 0; i++)
+    {
+      if (i > first + 1)
+        {
+          error = shell_write_all(fd, " ", 1);
+        }
+
+      if (error == 0)
+        {
+          error = shell_write_all(fd, argv[i], strlen(argv[i]));
+        }
+    }
+
+  if (error == 0)
+    {
+      error = shell_write_all(fd, "\n", 1);
+    }
+
+  if (error == 0 && fsync(fd) < 0)
+    {
+      error = errno;
+    }
+
+  if (close(fd) < 0 && error == 0)
+    {
+      error = errno;
+    }
+
+  if (error != 0)
+    {
+      shell_error(context, "writefile", argv[first], error);
+      return -1;
+    }
+
+  return 0;
+}
+#endif

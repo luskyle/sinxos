@@ -22,4 +22,58 @@ config RASPI4B_TIMER_SELFTEST
 	  Run a blocking timer and preemption test before starting the shell.
 	  Intended for dedicated test images, not normal boot images.
 
+config RASPI4B_GPIO_SELFTEST
+	bool "Run the Raspberry Pi 4B GPIO self-test"
+	default n
+	help
+	  Read pin state on hardware; test output only in the QEMU-only build.
+	  Intended for dedicated test images, not normal boot images.
+
+config RASPI4B_EMMC2_SELFTEST
+	bool "Run the Raspberry Pi 4B eMMC2 read-only probe"
+	default n
+	help
+	  Validate the DTB and read controller state without issuing card commands.
+	  Intended for dedicated test images, not normal boot images.
+
+config RASPI4B_SD_READONLY
+	bool "Build the experimental Raspberry Pi 4B read-only SD driver"
+	depends on DEVICE_TREE && LIBC_FDT && !DISABLE_MOUNTPOINT
+	default n
+	help
+	  Initialize a polling, single-bit PIO SD driver at shell startup.
+	  The /dev/mmcsd0 block device is read-only unless SD writes are
+	  separately enabled. Hotplug is not supported.
+
+config RASPI4B_SD_WRITE
+	bool "Enable experimental SD block writes"
+	depends on RASPI4B_SD_READONLY
+	default n
+	help
+	  Permit block writes to the selected SD card. This can destroy data;
+	  use a dedicated test card and preserve the existing boot medium.
+
+config RASPI4B_SD_FAT
+	bool "Mount the SD FAT filesystem as root"
+	depends on RASPI4B_SD_WRITE && FS_FAT
+	default n
+	help
+	  Mount the validated second MBR FAT32 partition labelled SINXOSDATA
+	  as root. Block writes are restricted to that partition. No writable
+	  TMPFS fallback is used if initialization fails. Experimental only.
+
+config RASPI4B_SD_READ_SELFTEST
+	bool "Run the Raspberry Pi 4B SD read-only self-test"
+	depends on RASPI4B_SD_READONLY
+	default n
+	help
+	  Initialize the SD card and read sectors in a diagnostic image only.
+
+config RASPI4B_SD_WRITE_SELFTEST
+	bool "Run destructive SD writes in QEMU only"
+	depends on RASPI4B_SD_WRITE && RASPI4B_QEMU_UNVERIFIED_HEAP
+	default n
+	help
+	  Overwrite sectors on a disposable QEMU SD image. Never use on hardware.
+
 endif

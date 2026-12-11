@@ -145,9 +145,10 @@ static ssize_t part_read(FAR struct inode *inode, FAR unsigned char *buffer,
   FAR struct part_struct_s *dev = inode->i_private;
   FAR struct inode *parent = dev->parent;
 
-  if (start_sector + nsectors > dev->nsectors)
+  if ((uint64_t)start_sector > (uint64_t)dev->nsectors ||
+      (uint64_t)nsectors > (uint64_t)dev->nsectors - start_sector)
     {
-      nsectors = dev->nsectors - start_sector;
+      return -EINVAL;
     }
 
   start_sector += dev->firstsector;
@@ -169,9 +170,15 @@ static ssize_t part_write(FAR struct inode *inode,
   FAR struct part_struct_s *dev = inode->i_private;
   FAR struct inode *parent = dev->parent;
 
-  if (start_sector + nsectors > dev->nsectors)
+  if ((uint64_t)start_sector > (uint64_t)dev->nsectors ||
+      (uint64_t)nsectors > (uint64_t)dev->nsectors - start_sector)
     {
-      nsectors = dev->nsectors - start_sector;
+      return -EINVAL;
+    }
+
+  if (parent->u.i_bops->write == NULL)
+    {
+      return -EROFS;
     }
 
   start_sector += dev->firstsector;
@@ -325,7 +332,7 @@ int register_partition_with_inode(FAR const char *partition,
   struct geometry geo;
   int ret;
 
-  if (parent == NULL)
+  if (parent == NULL || firstsector < 0 || nsectors <= 0)
     {
       return -EINVAL;
     }
@@ -348,6 +355,13 @@ int register_partition_with_inode(FAR const char *partition,
   ret = parent->u.i_bops->geometry(parent, &geo);
   if (ret < 0)
     {
+      goto errout_free;
+    }
+
+  if ((uint64_t)firstsector > (uint64_t)geo.geo_nsectors ||
+      (uint64_t)nsectors > (uint64_t)geo.geo_nsectors - firstsector)
+    {
+      ret = -EINVAL;
       goto errout_free;
     }
 

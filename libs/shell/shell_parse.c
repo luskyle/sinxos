@@ -154,6 +154,17 @@ static const struct shell_command_s g_shell_commands[] =
     "current TMPFS does not support timestamp updates.",
     shell_cmd_touch
   },
+#ifdef CONFIG_FS_FAT
+  {
+    "writefile",
+    "Write text to a file",
+    "writefile [--append] FILE TEXT...",
+    "Replace FILE, or append with --append, using text arguments separated "
+    "by spaces and a newline. Sync and close it; failure may leave partial "
+    "contents.",
+    shell_cmd_writefile
+  },
+#endif
   {
     "cp",
     "Copy a file",
