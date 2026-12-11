@@ -87,7 +87,7 @@ FAR const char *fs_gettype(FAR struct statfs *statbuf)
         break;
 #endif
 
-#ifdef CONFIG_FS_NXFFS
+#ifdef CONFIG_SINXOS_FS_NXFFS
       case NXFFS_MAGIC:
         fstype = "nxffs";
         break;

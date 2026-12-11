@@ -60,7 +60,7 @@
 int nxffs_blockstats(FAR struct nxffs_volume_s *volume,
                      FAR struct nxffs_blkstats_s *stats)
 {
-#ifndef CONFIG_NXFFS_NAND
+#ifndef CONFIG_SINXOS_NXFFS_NAND
   FAR uint8_t *bptr;     /* Pointer to next block data */
   int lblock;            /* Logical block index */
 #endif
@@ -71,7 +71,7 @@ int nxffs_blockstats(FAR struct nxffs_volume_s *volume,
 
   memset(stats, 0, sizeof(struct nxffs_blkstats_s));
 
-#ifndef CONFIG_NXFFS_NAND
+#ifndef CONFIG_SINXOS_NXFFS_NAND
   for (ioblock = 0; ioblock < volume->nblocks; ioblock += volume->blkper)
     {
       /* Read the full erase block */

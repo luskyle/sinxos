@@ -43,6 +43,7 @@
  * Private Types
  ****************************************************************************/
 
+#ifdef CONFIG_SYSLOG
 struct mm_memdump_priv_s
 {
   FAR const struct mm_memdump_s *dump;
@@ -312,3 +313,11 @@ void mm_memdump(FAR struct mm_heap_s *heap,
   syslog(LOG_INFO, "%12s%12s\n", "Total Blks", "Total Size");
   syslog(LOG_INFO, "%12d%12d\n", priv.info.aordblks, priv.info.uordblks);
 }
+#else
+void mm_memdump(FAR struct mm_heap_s *heap,
+                FAR const struct mm_memdump_s *dump)
+{
+  (void)heap;
+  (void)dump;
+}
+#endif

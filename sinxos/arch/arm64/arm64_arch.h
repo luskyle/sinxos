@@ -28,14 +28,15 @@
  ****************************************************************************/
 
 #include "sinxos-conf.h"
+#ifndef __ASSEMBLY__
 #include "sinxos/arch/arch.h"
+#endif
 
 /* Unsigned integer with bit position n set (signed in
  * assembly language).
  */
 #ifndef __ASSEMBLY__
   #include "sinxos/stdint.h"
-  #include "sinxos/libs/sinxos.h"
 #endif
 
 #include "sinxos/sys/param.h"

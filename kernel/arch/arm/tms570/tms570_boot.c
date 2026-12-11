@@ -218,7 +218,7 @@ static void tms570_memory_initialize(uint32_t ramset)
  *       things, must initialize SDRAM memory.  After initializatino of the
  *       memories, this function will call arm_data_initialize() to
  *       initialize the memory resources
- *   4.  This function will then branch to nx_start() to start the operating
+ *   4.  This function will then branch to sinxos_start() to start the operating
  *       system.
  *
  ****************************************************************************/
@@ -404,5 +404,5 @@ void arm_boot(void)
 
   /* Then start sinxos */
 
-  nx_start();
+  sinxos_start();
 }

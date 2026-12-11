@@ -882,7 +882,7 @@ int nxffs_wrverify(FAR struct nxffs_volume_s *volume, size_t size)
             {
               /* Is this byte erased? */
 
-              if (volume->cache[i] == CONFIG_NXFFS_ERASEDSTATE)
+              if (volume->cache[i] == CONFIG_SINXOS_NXFFS_ERASEDSTATE)
                 {
                   /* Yes.. increment the count of contiguous, erased bytes */
 

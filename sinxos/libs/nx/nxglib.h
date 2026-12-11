@@ -33,7 +33,7 @@
 #include "sinxos/stdbool.h"
 #include "sinxos/fixedmath.h"
 
-#ifdef CONFIG_NX_LCDDRIVER
+#ifdef CONFIG_SINXOS_NX_LCDDRIVER
 #include "sinxos/libs/lcd/lcd.h"
 #else
 #include "sinxos/libs/video/fb.h"
@@ -47,8 +47,8 @@
 
 /* Configuration ************************************************************/
 
-#ifndef CONFIG_NX_NPLANES
-#  define CONFIG_NX_NPLANES  0  /* Max number of color planes supported */
+#ifndef CONFIG_SINXOS_NX_NPLANES
+#  define CONFIG_SINXOS_NX_NPLANES  0  /* Max number of color planes supported */
 #endif
 
 /* Driver Selection *********************************************************/
@@ -59,7 +59,7 @@
  * mismatches.
  */
 
-#ifdef CONFIG_NX_LCDDRIVER
+#ifdef CONFIG_SINXOS_NX_LCDDRIVER
 #  define NX_DRIVERTYPE    struct lcd_dev_s
 #  define NX_PLANEINFOTYPE struct lcd_planeinfo_s
 #else
@@ -367,11 +367,11 @@ void nxgl_trapcopy(FAR struct nxgl_trapezoid_s *dest,
  *
  ****************************************************************************/
 
-#if CONFIG_NX_NPLANES == 1
+#if CONFIG_SINXOS_NX_NPLANES == 1
 #  define nxgl_colorcopy(d,s) do { (d)[0] = s[0]; } while (0)
 #else
-void nxgl_colorcopy(nxgl_mxpixel_t dest[CONFIG_NX_NPLANES],
-                    const nxgl_mxpixel_t src[CONFIG_NX_NPLANES]);
+void nxgl_colorcopy(nxgl_mxpixel_t dest[CONFIG_SINXOS_NX_NPLANES],
+                    const nxgl_mxpixel_t src[CONFIG_SINXOS_NX_NPLANES]);
 #endif
 
 /****************************************************************************
@@ -384,11 +384,11 @@ void nxgl_colorcopy(nxgl_mxpixel_t dest[CONFIG_NX_NPLANES],
  *
  ****************************************************************************/
 
-#if CONFIG_NX_NPLANES == 1
+#if CONFIG_SINXOS_NX_NPLANES == 1
 #  define nxgl_colorcmp(d,s) ((d)[0] == s[0])
 #else
-bool nxgl_colorcmp(const nxgl_mxpixel_t color1[CONFIG_NX_NPLANES],
-                   const nxgl_mxpixel_t color2[CONFIG_NX_NPLANES]);
+bool nxgl_colorcmp(const nxgl_mxpixel_t color1[CONFIG_SINXOS_NX_NPLANES],
+                   const nxgl_mxpixel_t color2[CONFIG_SINXOS_NX_NPLANES]);
 #endif
 
 /****************************************************************************

@@ -49,4 +49,6 @@
 
 struct oneshot_lowerhalf_s *arm64_oneshot_initialize(void);
 
+void arm64_arch_timer_tick_initialize(void);
+
 #endif /* __ARCH_ARM64_SRC_COMMON_ARM64_ARCH_TIMER_H */

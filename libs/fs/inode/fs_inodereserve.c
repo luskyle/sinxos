@@ -170,8 +170,9 @@ void inode_root_reserve(void)
  *
  ****************************************************************************/
 
-int inode_reserve(FAR const char *path,
-                  mode_t mode, FAR struct inode **inode)
+static int inode_reserve_internal(FAR const char *path,
+                                  mode_t mode, FAR struct inode **inode,
+                                  bool reserve_dev)
 {
   struct inode_search_s desc;
   FAR struct inode *left;
@@ -192,6 +193,11 @@ int inode_reserve(FAR const char *path,
   /* Find the location to insert the new subtree */
 
   SETUP_SEARCH(&desc, path, false);
+#ifdef CONFIG_FS_PSEUDOFS_DEV_OVERLAY
+  desc.reserve_dev = reserve_dev;
+#else
+  UNUSED(reserve_dev);
+#endif
 
   ret = inode_search(&desc);
   if (ret >= 0)
@@ -259,3 +265,17 @@ errout_with_search:
   RELEASE_SEARCH(&desc);
   return ret;
 }
+
+int inode_reserve(FAR const char *path,
+                  mode_t mode, FAR struct inode **inode)
+{
+  return inode_reserve_internal(path, mode, inode, false);
+}
+
+#ifdef CONFIG_FS_PSEUDOFS_DEV_OVERLAY
+int inode_reserve_dev(FAR const char *path,
+                      mode_t mode, FAR struct inode **inode)
+{
+  return inode_reserve_internal(path, mode, inode, true);
+}
+#endif

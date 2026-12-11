@@ -64,7 +64,7 @@
 
 /* These file systems do not require block or MTD drivers */
 
-#if defined(CONFIG_FS_NXFFS) || defined(CONFIG_FS_BINFS) || \
+#if defined(CONFIG_SINXOS_FS_NXFFS) || defined(CONFIG_FS_BINFS) || \
     defined(CONFIG_FS_PROCFS) || defined(CONFIG_NFS) || \
     defined(CONFIG_FS_TMPFS) || defined(CONFIG_FS_USERFS) || \
     defined(CONFIG_FS_CROMFS) || defined(CONFIG_FS_UNIONFS) || \
@@ -152,7 +152,7 @@ static const struct fsmap_t g_mdfsmap[] =
 #ifdef NODFS_SUPPORT
 /* File systems that require neither block nor MTD drivers */
 
-#ifdef CONFIG_FS_NXFFS
+#ifdef CONFIG_SINXOS_FS_NXFFS
 extern const struct mountpt_operations g_nxffs_operations;
 #endif
 #ifdef CONFIG_FS_TMPFS
@@ -191,7 +191,7 @@ extern const struct mountpt_operations g_v9fs_operations;
 
 static const struct fsmap_t g_nonbdfsmap[] =
 {
-#ifdef CONFIG_FS_NXFFS
+#ifdef CONFIG_SINXOS_FS_NXFFS
     { "nxffs", &g_nxffs_operations },
 #endif
 #ifdef CONFIG_FS_TMPFS

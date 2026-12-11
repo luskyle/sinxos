@@ -576,7 +576,7 @@
 
 /* Indicate that a local variable is not used */
 
-#  define UNUSED(a)
+#  define UNUSED(a) ((void)sizeof(a))
 
 #  if defined(__clang__)
 #    define no_builtin(n) __attribute__((no_builtin(n)))

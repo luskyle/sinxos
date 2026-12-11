@@ -420,7 +420,7 @@ static void noreturn_function IRAM_ATTR __esp32s2_start(void)
 
   /* Bring up sinxos */
 
-  nx_start();
+  sinxos_start();
   for (; ; ); /* Should not return */
 }
 

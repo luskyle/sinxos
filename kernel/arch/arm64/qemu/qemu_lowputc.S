@@ -41,7 +41,7 @@
 
  /* 32-bit register definition for qemu pl011 uart */
 
- #define UART1_BASE_ADDRESS 0x9000000
+ #define UART1_BASE_ADDRESS CONFIG_UART1_BASE
  #define EARLY_UART_PL011_BAUD_RATE  115200
 
 /****************************************************************************

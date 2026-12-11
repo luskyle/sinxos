@@ -139,7 +139,7 @@ size_t nxffs_erased(FAR const uint8_t *buffer, size_t buflen)
 
   for (; nerased < buflen; nerased++)
     {
-      if (*buffer != CONFIG_NXFFS_ERASEDSTATE)
+      if (*buffer != CONFIG_SINXOS_NXFFS_ERASEDSTATE)
         {
           break;
         }

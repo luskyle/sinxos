@@ -313,7 +313,7 @@ void __start(void)
   stm32h7_start_cm4();
 #endif
 
-  nx_start();
+  sinxos_start();
 
   /* Shouldn't get here */
 

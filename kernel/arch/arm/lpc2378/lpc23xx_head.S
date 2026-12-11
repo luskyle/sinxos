@@ -196,7 +196,7 @@ __start:
 
 	/* Then jump to OS entry */
 
-	b	nx_start
+	b	sinxos_start
 
 	/* Variables:
 	 * _sbss is the start of the BSS region (see ld.script)

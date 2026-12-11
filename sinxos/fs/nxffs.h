@@ -41,24 +41,24 @@
  * configuration should be provided.
  */
 
-#ifndef CONFIG_NXFFS_ERASEDSTATE
-#  define CONFIG_NXFFS_ERASEDSTATE 0xff
+#ifndef CONFIG_SINXOS_NXFFS_ERASEDSTATE
+#  define CONFIG_SINXOS_NXFFS_ERASEDSTATE 0xff
 #endif
 
-#if CONFIG_NXFFS_ERASEDSTATE != 0xff && CONFIG_NXFFS_ERASEDSTATE != 0x00
-#  error "CONFIG_NXFFS_ERASEDSTATE must be either 0x00 or 0xff"
+#if CONFIG_SINXOS_NXFFS_ERASEDSTATE != 0xff && CONFIG_SINXOS_NXFFS_ERASEDSTATE != 0x00
+#  error "CONFIG_SINXOS_NXFFS_ERASEDSTATE must be either 0x00 or 0xff"
 #endif
 
 /* Don't bother trying to pack things closer together than this. */
 
-#ifndef CONFIG_NXFFS_PACKTHRESHOLD
-#  define CONFIG_NXFFS_PACKTHRESHOLD 32
+#ifndef CONFIG_SINXOS_NXFFS_PACKTHRESHOLD
+#  define CONFIG_SINXOS_NXFFS_PACKTHRESHOLD 32
 #endif
 
 /* This is how big an inode name is permitted to be. */
 
-#ifndef CONFIG_NXFFS_MAXNAMLEN
-#  define CONFIG_NXFFS_MAXNAMLEN 255
+#ifndef CONFIG_SINXOS_NXFFS_MAXNAMLEN
+#  define CONFIG_SINXOS_NXFFS_MAXNAMLEN 255
 #endif
 
 /* Clean-up can either mean packing files together toward the end of the file
@@ -71,8 +71,8 @@
  * and making it available for re-use (and possible over-wear).
  */
 
-#ifndef CONFIG_NXFFS_TAILTHRESHOLD
-#  define CONFIG_NXFFS_TAILTHRESHOLD (8*1024)
+#ifndef CONFIG_SINXOS_NXFFS_TAILTHRESHOLD
+#  define CONFIG_SINXOS_NXFFS_TAILTHRESHOLD (8*1024)
 #endif
 
 /* At present, only a single pre-allocated NXFFS volume is supported.  This
@@ -81,19 +81,19 @@
  * block driver) and bypass all of the normal mount operations.
  */
 
-#undef CONFIG_NXFSS_PREALLOCATED
-#define CONFIG_NXFSS_PREALLOCATED 1
+#undef CONFIG_SINXOS_NXFFS_PREALLOCATED
+#define CONFIG_SINXOS_NXFFS_PREALLOCATED 1
 
 /* If we were asked to scan the volume, then a re-formatting threshold must
  * also be provided.
  */
 
-#ifdef CONFIG_NXFFS_SCAN_VOLUME
-#  ifndef CONFIG_NXFFS_REFORMAT_THRESH
-#    define CONFIG_NXFFS_REFORMAT_THRESH 20
+#ifdef CONFIG_SINXOS_NXFFS_SCAN_VOLUME
+#  ifndef CONFIG_SINXOS_NXFFS_REFORMAT_THRESH
+#    define CONFIG_SINXOS_NXFFS_REFORMAT_THRESH 20
 #  endif
-#  if CONFIG_NXFFS_REFORMAT_THRESH < 0 || CONFIG_NXFFS_REFORMAT_THRESH > 100
-#    error CONFIG_NXFFS_REFORMAT_THRESH is not a valid percentage
+#  if CONFIG_SINXOS_NXFFS_REFORMAT_THRESH < 0 || CONFIG_SINXOS_NXFFS_REFORMAT_THRESH > 100
+#    error CONFIG_SINXOS_NXFFS_REFORMAT_THRESH is not a valid percentage
 #  endif
 #endif
 

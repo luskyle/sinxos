@@ -21,6 +21,7 @@
 # ##############################################################################
 
 sinxos_add_library(kernel)
+target_compile_definitions(kernel PRIVATE __KERNEL__)
 sinxos_add_subdirectory_recursive_for_target(kernel ../kernel)
 target_include_directories(kernel INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -28,7 +29,12 @@ target_include_directories(kernel INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
 if(SINXOS_TRUE_KERNEL_DEBUG)
 	sinxos_add_library(arch STATIC)
 	target_include_directories(arch PRIVATE ${CMAKE_SOURCE_DIR}/sinxos)
-	target_compile_definitions(arch PRIVATE $<$<COMPILE_LANGUAGE:ASM>:__ASSEMBLY__>)
+	target_compile_definitions(arch PRIVATE __KERNEL__
+		$<$<COMPILE_LANGUAGE:ASM>:__ASSEMBLY__>)
 	add_subdirectory(arch/${CONFIG_ARCH})
 	target_link_libraries(kernel PUBLIC arch)
+endif()
+
+if(TARGET board)
+	target_link_libraries(kernel PUBLIC board)
 endif()

@@ -49,12 +49,12 @@ _Unwind_Backtrace(_Unwind_Trace_Fn trace, void *trace_parameter)
     return _URC_END_OF_STACK;
 }
 
-extern void nx_start(void) __attribute__((weak));
+extern void sinxos_start(void) __attribute__((weak));
 
 int main(int argc, FAR char *argv[])
 {
     (void)argc;
     (void)argv;
 
-    nx_start();
+    sinxos_start();
 }

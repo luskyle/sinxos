@@ -139,8 +139,8 @@
  * bits from the erased to non-erased state.
  */
 
-#define BLOCK_STATE_GOOD          (CONFIG_NXFFS_ERASEDSTATE ^ 0x44)
-#define BLOCK_STATE_BAD           (CONFIG_NXFFS_ERASEDSTATE ^ 0x55)
+#define BLOCK_STATE_GOOD          (CONFIG_SINXOS_NXFFS_ERASEDSTATE ^ 0x44)
+#define BLOCK_STATE_BAD           (CONFIG_SINXOS_NXFFS_ERASEDSTATE ^ 0x55)
 
 /* Values for NXFFS inode state.  Similar there are 2 (maybe 3) inode states:
  *
@@ -152,8 +152,8 @@
  * burning bits from the erased to non-erased state.
  */
 
-#define INODE_STATE_FILE          (CONFIG_NXFFS_ERASEDSTATE ^ 0x22)
-#define INODE_STATE_DELETED       (CONFIG_NXFFS_ERASEDSTATE ^ 0xaa)
+#define INODE_STATE_FILE          (CONFIG_SINXOS_NXFFS_ERASEDSTATE ^ 0x22)
+#define INODE_STATE_DELETED       (CONFIG_SINXOS_NXFFS_ERASEDSTATE ^ 0xaa)
 
 /* Number of bytes in an the NXFFS magic sequences */
 
@@ -315,11 +315,11 @@ extern const uint8_t g_inodemagic[NXFFS_MAGICSIZE];
 
 extern const uint8_t g_datamagic[NXFFS_MAGICSIZE];
 
-/* If CONFIG_NXFFS_PREALLOCATED is defined, then this is the single, pre-
+/* If CONFIG_SINXOS_NXFFS_PREALLOCATED is defined, then this is the single, pre-
  * allocated NXFFS volume instance.
  */
 
-#ifdef CONFIG_NXFFS_PREALLOCATED
+#ifdef CONFIG_SINXOS_NXFFS_PREALLOCATED
 extern struct nxffs_volume_s g_volume;
 #endif
 

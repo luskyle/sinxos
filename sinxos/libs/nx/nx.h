@@ -41,14 +41,14 @@
 
 /* Configuration ************************************************************/
 
-#ifndef CONFIG_NX_NPLANES
-#  define CONFIG_NX_NPLANES   1  /* Max number of color planes supported */
+#ifndef CONFIG_SINXOS_NX_NPLANES
+#  define CONFIG_SINXOS_NX_NPLANES   1  /* Max number of color planes supported */
 #endif
 
 /* Check if the underlying graphic device supports read operations */
 
-#if !defined(CONFIG_NX_WRITEONLY) && defined(CONFIG_NX_LCDDRIVER) && defined(CONFIG_LCD_NOGETRUN)
-#  define CONFIG_NX_WRITEONLY 1
+#if !defined(CONFIG_SINXOS_NX_WRITEONLY) && defined(CONFIG_SINXOS_NX_LCDDRIVER) && defined(CONFIG_LCD_NOGETRUN)
+#  define CONFIG_SINXOS_NX_WRITEONLY 1
 #endif
 
 /* Default server MQ name used by nx_run() macro */
@@ -168,7 +168,7 @@ struct nx_callback_s
    *
    **************************************************************************/
 
-#ifdef CONFIG_NX_XYINPUT
+#ifdef CONFIG_SINXOS_NX_XYINPUT
   void (*mousein)(NXWINDOW hwnd, FAR const struct nxgl_point_s *pos,
                   uint8_t buttons, FAR void *arg);
 #endif
@@ -191,7 +191,7 @@ struct nx_callback_s
    *
    **************************************************************************/
 
-#ifdef CONFIG_NX_KBD
+#ifdef CONFIG_SINXOS_NX_KBD
   void (*kbdin)(NXWINDOW hwnd, uint8_t nch,
                 FAR const uint8_t *ch, FAR void *arg);
 #endif
@@ -282,17 +282,17 @@ extern "C"
 
 /* int nx_vnc_fbinitialize(int display, NXHANDLE handle); */
 
-#if defined(CONFIG_NX_KBD) && defined(CONFIG_NX_XYINPUT)
+#if defined(CONFIG_SINXOS_NX_KBD) && defined(CONFIG_SINXOS_NX_XYINPUT)
 
 #  define nx_vnc_fbinitialize(d,h) \
   vnc_fbinitialize((d), nx_kbdin, nx_mousein, (FAR void *)(h))
 
-#elif defined(CONFIG_NX_KBD)
+#elif defined(CONFIG_SINXOS_NX_KBD)
 
 #  define nx_vnc_fbinitialize(d,h) \
   vnc_fbinitialize((d), nx_kbdin, NULL, (FAR void *)(h))
 
-#elif defined(CONFIG_NX_XYINPUT)
+#elif defined(CONFIG_SINXOS_NX_XYINPUT)
 
 #  define nx_vnc_fbinitialize(d,h) \
   vnc_fbinitialize((d), NULL, nx_mousein, (FAR void *)(h))
@@ -381,10 +381,10 @@ void nx_disconnect(NXHANDLE handle);
  *
  * Description:
  *   The client code must call this function periodically to process
- *   incoming messages from the server.  If CONFIG_NX_BLOCKING is defined,
+ *   incoming messages from the server.  If CONFIG_SINXOS_NX_BLOCKING is defined,
  *   then this function not return until a server message is received.
  *
- *   When CONFIG_NX_BLOCKING is not defined, the client must exercise
+ *   When CONFIG_SINXOS_NX_BLOCKING is not defined, the client must exercise
  *   caution in the looping to assure that it does not eat up all of
  *   the CPU bandwidth calling nx_eventhandler repeatedly.  nx_eventnotify
  *   may be called to get a signal event whenever a new incoming server
@@ -394,7 +394,7 @@ void nx_disconnect(NXHANDLE handle);
  *   handle - the handle returned by nx_connect
  *
  * Returned Value:
- *     OK: No errors occurred.  If CONFIG_NX_BLOCKING is defined, then
+ *     OK: No errors occurred.  If CONFIG_SINXOS_NX_BLOCKING is defined, then
  *         one or more server messages were processed.
  *  ERROR: An error occurred and errno has been set appropriately.  Of
  *         particular interest, it will return errno == EHOSTDOWN when the
@@ -437,7 +437,7 @@ int nx_eventnotify(NXHANDLE handle, int signo);
  *   handle - The handle returned by nx_connect()
  *   flags  - Optional flags.  These include:
  *            NXBE_WINDOW_RAMBACKED:  Creates a RAM backed window.  This
- *              option is only valid if CONFIG_NX_RAMBACKED is enabled.
+ *              option is only valid if CONFIG_SINXOS_NX_RAMBACKED is enabled.
  *            NXBE_WINDOW_HIDDEN:  The window is create in the HIDDEN state
  *             and can be made visible later with nx_setvisibility().
  *   cb     - Callbacks used to process window events
@@ -770,7 +770,7 @@ bool nx_ishidden(NXWINDOW hwnd);
  ****************************************************************************/
 
 int nx_setpixel(NXWINDOW hwnd, FAR const struct nxgl_point_s *pos,
-                nxgl_mxpixel_t color[CONFIG_NX_NPLANES]);
+                nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]);
 
 /****************************************************************************
  * Name: nx_fill
@@ -789,7 +789,7 @@ int nx_setpixel(NXWINDOW hwnd, FAR const struct nxgl_point_s *pos,
  ****************************************************************************/
 
 int nx_fill(NXWINDOW hwnd, FAR const struct nxgl_rect_s *rect,
-            nxgl_mxpixel_t color[CONFIG_NX_NPLANES]);
+            nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]);
 
 /****************************************************************************
  * Name: nx_getrectangle
@@ -841,7 +841,7 @@ int nx_getrectangle(NXWINDOW hwnd, FAR const struct nxgl_rect_s *rect,
 
 int nx_filltrapezoid(NXWINDOW hwnd, FAR const struct nxgl_rect_s *clip,
                      FAR const struct nxgl_trapezoid_s *trap,
-                     nxgl_mxpixel_t color[CONFIG_NX_NPLANES]);
+                     nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]);
 
 /****************************************************************************
  * Name: nx_drawline
@@ -865,7 +865,7 @@ int nx_filltrapezoid(NXWINDOW hwnd, FAR const struct nxgl_rect_s *clip,
  ****************************************************************************/
 
 int nx_drawline(NXWINDOW hwnd, FAR struct nxgl_vector_s *vector,
-                nxgl_coord_t width, nxgl_mxpixel_t color[CONFIG_NX_NPLANES],
+                nxgl_coord_t width, nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES],
                 uint8_t caps);
 
 /****************************************************************************
@@ -888,7 +888,7 @@ int nx_drawline(NXWINDOW hwnd, FAR struct nxgl_vector_s *vector,
 
 int nx_drawcircle(NXWINDOW hwnd, FAR const struct nxgl_point_s *center,
                   nxgl_coord_t radius, nxgl_coord_t width,
-                  nxgl_mxpixel_t color[CONFIG_NX_NPLANES]);
+                  nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]);
 
 /****************************************************************************
  * Name: nx_fillcircle
@@ -909,7 +909,7 @@ int nx_drawcircle(NXWINDOW hwnd, FAR const struct nxgl_point_s *center,
 
 int nx_fillcircle(NXWINDOW hwnd, FAR const struct nxgl_point_s *center,
                   nxgl_coord_t radius,
-                  nxgl_mxpixel_t color[CONFIG_NX_NPLANES]);
+                  nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]);
 
 /****************************************************************************
  * Name: nx_setbgcolor
@@ -926,7 +926,7 @@ int nx_fillcircle(NXWINDOW hwnd, FAR const struct nxgl_point_s *center,
  *
  ****************************************************************************/
 
-int nx_setbgcolor(NXHANDLE handle, nxgl_mxpixel_t color[CONFIG_NX_NPLANES]);
+int nx_setbgcolor(NXHANDLE handle, nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]);
 
 /****************************************************************************
  * Name: nx_move
@@ -960,7 +960,7 @@ int nx_move(NXWINDOW hwnd, FAR const struct nxgl_rect_s *rect,
  *   dest   - Describes the rectangular region on the display that will
  *            receive the bit map.
  *   src    - The start of the source image.  This is an array source
- *            images of size CONFIG_NX_NPLANES.
+ *            images of size CONFIG_SINXOS_NX_NPLANES.
  *   origin - The origin of the upper, left-most corner of the full bitmap.
  *            Both dest and origin are in window coordinates, however, origin
  *            may lie outside of the display.
@@ -972,7 +972,7 @@ int nx_move(NXWINDOW hwnd, FAR const struct nxgl_rect_s *rect,
  ****************************************************************************/
 
 int nx_bitmap(NXWINDOW hwnd, FAR const struct nxgl_rect_s *dest,
-              FAR const void *src[CONFIG_NX_NPLANES],
+              FAR const void *src[CONFIG_SINXOS_NX_NPLANES],
               FAR const struct nxgl_point_s *origin, unsigned int stride);
 
 /****************************************************************************
@@ -985,7 +985,7 @@ int nx_bitmap(NXWINDOW hwnd, FAR const struct nxgl_rect_s *dest,
  *
  ****************************************************************************/
 
-#ifdef CONFIG_NX_KBD
+#ifdef CONFIG_SINXOS_NX_KBD
 int nx_kbdchin(NXHANDLE handle, uint8_t ch);
 int nx_kbdin(NXHANDLE handle, uint8_t nch, FAR const uint8_t *ch);
 #endif
@@ -1000,7 +1000,7 @@ int nx_kbdin(NXHANDLE handle, uint8_t nch, FAR const uint8_t *ch);
  *
  ****************************************************************************/
 
-#ifdef CONFIG_NX_XYINPUT
+#ifdef CONFIG_SINXOS_NX_XYINPUT
 int nx_mousein(NXHANDLE handle, nxgl_coord_t x,
                nxgl_coord_t y, uint8_t buttons);
 #endif
@@ -1051,7 +1051,7 @@ void nx_redrawreq(NXWINDOW hwnd, FAR const struct nxgl_rect_s *rect);
  * Input Parameters:
  *   handle - The handle returned by nx_connect
  *   hwnd   - The pre-allocated window structure.
- *   flags  - Optional flags.  Must be zero unless CONFIG_NX_RAMBACKED is
+ *   flags  - Optional flags.  Must be zero unless CONFIG_SINXOS_NX_RAMBACKED is
  *            enabled.  In that case, it may be zero or
  *            NXBE_WINDOW_RAMBACKED
  *   cb     - Callbacks used to process window events

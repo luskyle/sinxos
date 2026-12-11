@@ -36,7 +36,7 @@
 #include "kernel/sched/sched.h"
 #include "arm64_arch.h"
 #include "arm64_internal.h"
-#include "chip.h"
+#include <arch/chip/chip.h>
 
 #ifdef CONFIG_ARCH_FPU
 #include "arm64_fpu.h"

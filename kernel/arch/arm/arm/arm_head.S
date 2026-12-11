@@ -602,7 +602,7 @@ __start:
 	/* Finally branch to the OS entry point */
 
 	mov		lr, #0				/* LR = return address (none) */
-	b		nx_start			/* Branch to nx_start */
+	b		sinxos_start			/* Branch to sinxos_start */
 
 /***************************************************************************
  * Text-section constants

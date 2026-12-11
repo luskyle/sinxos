@@ -106,7 +106,10 @@ extern "C"
 #ifdef CONFIG_CANCELLATION_POINTS
 bool enter_cancellation_point(void);
 #else
-#  define enter_cancellation_point() false
+static inline bool enter_cancellation_point(void)
+{
+  return false;
+}
 #endif
 
 /****************************************************************************

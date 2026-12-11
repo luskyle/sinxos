@@ -31,7 +31,7 @@
 #include "sinxos/debug.h"
 
 #include "sinxos/libs/cache.h"
-#include <sinxos/syslog/syslog_rpmsg.h>
+#include "sinxos/libs/syslog/syslog_rpmsg.h"
 #ifdef CONFIG_LEGACY_PAGING
 #  include <sinxos/page.h>
 #endif
@@ -48,10 +48,6 @@
 #include "qemu_boot.h"
 #include "qemu_serial.h"
 
-#ifdef CONFIG_DEVICE_TREE
-#  include <sinxos/fdt.h>
-#endif
-
 /****************************************************************************
  * Private Data
  ****************************************************************************/
@@ -66,6 +62,7 @@ static const struct arm_mmu_region g_mmu_regions[] =
                         CONFIG_RAMBANK1_ADDR, CONFIG_RAMBANK1_SIZE,
                         MT_NORMAL | MT_RW | MT_SECURE),
 
+#ifndef CONFIG_ARCH_CHIP_QEMU_RASPI4B
   MMU_REGION_FLAT_ENTRY("PCI_CFG",
                         CONFIG_PCI_CFG_BASEADDR, CONFIG_PCI_CFG_SIZE,
                         MT_NORMAL | MT_RW | MT_SECURE),
@@ -77,6 +74,7 @@ static const struct arm_mmu_region g_mmu_regions[] =
   MMU_REGION_FLAT_ENTRY("PCI_IO",
                         CONFIG_PCI_IO_BASEADDR, CONFIG_PCI_IO_SIZE,
                         MT_NORMAL | MT_RW | MT_SECURE),
+#endif
 };
 
 const struct arm_mmu_config g_mmu_config =
@@ -162,10 +160,6 @@ void arm64_chip_boot(void)
   arm64_mmu_init(true);
 
   arm64_enable_mte();
-
-#ifdef CONFIG_DEVICE_TREE
-  fdt_register((const char *)0x40000000);
-#endif
 
 #if defined(CONFIG_ARCH_CHIP_QEMU_WITH_HV) && defined(CONFIG_ARM64_PSCI)
   arm64_psci_init("hvc");

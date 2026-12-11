@@ -53,8 +53,15 @@
       (d)->relpath  = NULL; \
       (d)->buffer   = NULL; \
       (d)->nofollow = (n); \
+      INODE_SEARCH_INIT_OVERLAY(d); \
     } \
   while (0)
+
+#ifdef CONFIG_FS_PSEUDOFS_DEV_OVERLAY
+#  define INODE_SEARCH_INIT_OVERLAY(d) (d)->reserve_dev = false
+#else
+#  define INODE_SEARCH_INIT_OVERLAY(d) do { } while (0)
+#endif
 
 #define RELEASE_SEARCH(d) \
   do \
@@ -127,6 +134,9 @@ struct inode_search_s
   FAR const char *relpath;   /* Relative path into the mountpoint */
   FAR char *buffer;          /* Path expansion buffer */
   bool nofollow;             /* true: Don't follow terminal soft link */
+#ifdef CONFIG_FS_PSEUDOFS_DEV_OVERLAY
+  bool reserve_dev;          /* Reserve /dev in the pseudo namespace */
+#endif
 };
 
 /* Callback used by foreach_inode to traverse all inodes in the pseudo-
@@ -367,6 +377,10 @@ void inode_root_reserve(void);
 
 int inode_reserve(FAR const char *path,
                   mode_t mode, FAR struct inode **inode);
+#ifdef CONFIG_FS_PSEUDOFS_DEV_OVERLAY
+int inode_reserve_dev(FAR const char *path,
+                      mode_t mode, FAR struct inode **inode);
+#endif
 
 /****************************************************************************
  * Name: inode_remove

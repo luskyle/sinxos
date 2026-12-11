@@ -1,0 +1,162 @@
+# Raspberry Pi 4B QEMU shell
+
+The initial kernel-refactor target is QEMU's `raspi4b` machine. The shell is
+started as the configured init entry and currently supports builtins such as
+`help`, `version`, `echo`, `uname`, `uptime`, `meminfo`, and `clear`,
+alongside filesystem utilities `cd`, `pwd`, `ls`, `cat`, `mkdir`, and `touch`.
+The reusable shell engine uses an I/O callback interface; its input loop,
+parser, I/O helpers, system commands, and filesystem commands are kept in
+separate source files. The Pi 4B registers its polled PL011 driver as
+`/dev/console`; the shell opens it through VFS for input and output. The
+driver transfers raw bytes, while the shell converts output newlines to CRLF.
+This is not yet an interrupt-driven UART or a full TTY implementation, and
+standard input/output descriptors are not automatically connected to it.
+QEMU mounts a RAM-backed TMPFS root, so file changes are volatile and disappear
+on reboot. This profile enables a VFS `/dev` pseudo-device overlay; the TMPFS
+root has a `/dev` directory for root listings, while lookups under `/dev` use
+the registered pseudo-device namespace instead of the underlying directory.
+Utility options, stdin for `cat`, pipelines, redirection, and external program
+execution are not implemented yet.
+The current TMPFS implementation does not update timestamps, so `touch` only
+ensures that files exist.
+Every built-in provides detailed help through `help COMMAND`, `COMMAND -h`,
+or `COMMAND --help`. The command list aligns command names and descriptions;
+detailed help wraps at 78 columns with aligned continuation lines. The
+internal exit handler remains available to the program, but `exit` is not
+exposed through command dispatch so serial input cannot terminate the shell.
+The line editor keeps the 50 most recent non-empty commands in volatile
+session history. Use the up/down arrow keys to browse; moving down past the
+newest command restores the draft currently being edited. Left/right, Home/End,
+Backspace, and Delete edit at the cursor; Ctrl+A and Ctrl+E move to the start
+and end of the line. Consecutive duplicate history commands are not stored
+twice.
+
+## Device tree inspection
+
+`dtinfo` reads the DTB saved at boot and prints the complete tree in the DTS
+format produced by `dtc -I dtb -O dts`, including memory reservations.
+Use `--summary` for the board model, CPUs, memory ranges and root children,
+or pass an absolute path to print a node and all its descendants:
+
+```text
+dtinfo
+dtinfo --summary
+dtinfo /cpus
+dtinfo /soc/serial@7e201000
+```
+
+The DTS formatter uses dtc's value-encoding conventions for strings, cells,
+and byte arrays. The full output is compared byte-for-byte against `dtc`
+(tested with version 1.6.1 and the C locale); a subtree keeps its indentation
+from the full tree. The `reg` values remain in the parent bus's address
+space; `ranges` translation, interrupt decoding, and driver binding are not
+implemented. Missing or malformed DTBs are reported. The parser uses libfdt
+with structural bounds validation;
+`sinxos/libs/dtb.h` provides read-only node and property access.
+
+The output describes the supplied DTB, not hardware discovered at runtime,
+the number of CPUs currently enabled by SinxOS, or necessarily usable RAM.
+To compare with `dtc`, use the exact DTB the kernel received; firmware may
+modify a DTB before boot, and the QEMU run script loads the selected file
+into guest memory.
+For example, the unmodified Pi 4B DTB used by the QEMU script can contain a
+zero-sized memory node before firmware patches it. The UART driver still uses
+the configured address, not the DTB.
+
+This command currently requires ARM64's registered-DTB backend and
+`CONFIG_LIBC_FDT`; the Pi 4B CLI profile enables both. The existing libfdt
+build integration downloads its configured upstream version on the first
+build when it is not already present.
+
+Run the focused parser and QEMU fixture checks after building with:
+
+```sh
+./scripts/test_rpi4b_dtinfo.sh
+```
+
+These checks require `dtc`, `fdtput`, host GCC with address/undefined-behavior
+sanitizers, and QEMU. They compare the fixture's full tree and subtree with
+`dtc`, and, if present, compare the Pi 4B DTB's full tree. They also test
+malformed blobs, memory ranges, node properties, and invalid paths. The
+regular QEMU smoke test checks the summary with and without a DTB.
+
+## POSIX utility coverage
+
+The Open Group POSIX.1-2024 publishes separate [Utilities](https://pubs.opengroup.org/onlinepubs/9799919799/idx/utilities.html)
+and [System Interfaces](https://pubs.opengroup.org/onlinepubs/9799919799/idx/functions.html)
+indexes. SinxOS is implementing a staged subset of the utility commands, not
+claiming full POSIX conformance. The shell also supports `cp`, `mv`, `rm`,
+`rmdir`, `basename`, and `dirname`.
+
+The initial implementations are intentionally limited: `cp` copies one file
+to one file, `mv` uses the filesystem's rename operation and cannot replace an
+existing destination on TMPFS, `rm` does not recurse into directories, and
+`rmdir` only removes empty directories. Options, pipelines, redirection,
+standard-input utilities, and external utility execution remain future work.
+
+The smoke test boots the image, sends shell commands over the serial console,
+checks `/dev/console` visibility and a separate open/read, checks file and
+working-directory commands, exercises history navigation, and verifies that
+uptime increases between two readings.
+
+## Build and run
+
+The build helper temporarily installs the shell defconfig as the source-tree
+`.config`, then restores the previous file (or removes the temporary one).
+
+```sh
+./scripts/build_rpi4b_cli.sh
+./scripts/run_rpi4b_cli.sh
+```
+
+To explicitly select a device tree blob:
+
+```sh
+./scripts/run_rpi4b_cli.sh \
+  --dtb _build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb
+```
+
+Run the bounded, non-interactive shell check with:
+
+```sh
+./scripts/run_rpi4b_cli.sh --smoke \
+  --dtb _build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb
+```
+
+Required tools are CMake, Ninja, the `aarch64-none-elf` GCC toolchain, and a
+QEMU build that includes `qemu-system-aarch64 -machine raspi4b`.
+
+The starter profile intentionally uses one Cortex-A72 CPU, the BCM2711
+GIC-400/GICv2, the PL011 UART at `0xfe201000`, and the QEMU Pi 4B RAM layout.
+The UART address still comes from the board configuration, not the DTB.
+The ARM64 entry point registers and validates the FDT address passed in `x0`
+on hardware. QEMU's `raspi4b` machine accepts a DTB for machine setup but
+starts the kernel with `x0` set to zero, so the run script also loads the blob
+into guest RAM at `0x3ff00000`; the board config uses that address as its QEMU
+fallback. The script uses `_build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb`
+when available; another blob can be selected with `--dtb <path>`. SinxOS
+validates and copies the DTB into kernel memory before enabling the MMU, and
+the shell reports whether registration succeeded and the blob size.
+DTB-based driver enumeration and SMP remain deferred.
+
+## Raspberry Pi 4B SD card
+
+The build helper also creates `_build/raspi4b-cli/sinxos-rpi4b.img`, a raw
+AArch64 boot image linked at `0x80000`. The QEMU smoke check can validate this
+format with:
+
+```sh
+./scripts/run_rpi4b_cli.sh \
+  --kernel _build/raspi4b-cli/sinxos-rpi4b.img --smoke
+```
+
+For a physical Pi 4B, the SD card needs Raspberry Pi 4 boot firmware and a
+FAT32 boot partition. Its `config.txt` must select the raw image and enable
+64-bit boot, the GIC, and UART. The current shell writes only to the PL011 UART;
+it does not provide HDMI or Ethernet console output. Connect a 3.3 V USB-UART
+adapter to GPIO14/TXD (physical pin 8), GPIO15/RXD (pin 10), and ground (pin 6)
+at 115200 baud. Do not connect the adapter's 5 V pin.
+
+The QEMU smoke test does not certify physical-board boot. Keep a backup of the
+boot configuration so the previous OS can be restored if the board does not
+start SinxOS.

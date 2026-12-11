@@ -52,7 +52,7 @@
  *     application logic) or there may be separate (although unprotected)
  *     kernel and user heaps.
  *
- *     In this configuration, this function is called early in nx_start()
+ *     In this configuration, this function is called early in sinxos_start()
  *     to initialize the common heap.
  *
  *   CONFIG_BUILD_PROTECTED
@@ -63,7 +63,7 @@
  *     Or there may be separate protected/kernel and unprotected/user
  *     heaps.
  *
- *     In either case, this function is still called early in nx_start()
+ *     In either case, this function is still called early in sinxos_start()
  *     to initialize the user heap.
  *
  *   CONFIG_BUILD_KERNEL

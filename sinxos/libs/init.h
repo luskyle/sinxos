@@ -102,7 +102,7 @@ EXTERN volatile uint8_t g_nx_initstate;  /* See enum nx_initstate_e */
 
 /* OS entry point called by boot logic */
 
-void nx_start(void);
+void sinxos_start(void);
 
 #undef EXTERN
 #ifdef __cplusplus

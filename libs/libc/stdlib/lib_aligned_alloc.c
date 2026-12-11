@@ -35,5 +35,9 @@
 #undef aligned_alloc /* See mm/README.txt */
 FAR void *aligned_alloc(size_t align, size_t size)
 {
+#ifdef CONFIG_MM_KERNEL_HEAP
   return lib_memalign(align, size);
+#else
+  return memalign(align, size);
+#endif
 }

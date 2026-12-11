@@ -855,7 +855,7 @@ int coredump_add_memory_region(FAR const void *ptr, size_t size,
  *
  * Description:
  *   Initialize the coredump facility.  Called once and only from
- *   nx_start_application.
+ *   sinxos_start_application.
  *
  ****************************************************************************/
 

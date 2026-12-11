@@ -27,6 +27,7 @@
 #include "sinxos-conf.h"
 #include "sinxos/sys/types.h"
 #include "sinxos/errno.h"
+#include "sinxos/string.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/sched_note.h"
 #include "../notify/notify.h"
@@ -73,7 +74,16 @@ int register_driver(FAR const char *path,
    */
 
   inode_lock();
-  ret = inode_reserve(path, mode, &node);
+#ifdef CONFIG_FS_PSEUDOFS_DEV_OVERLAY
+  if (strncmp(path, "/dev/", 5) == 0)
+    {
+      ret = inode_reserve_dev(path, mode, &node);
+    }
+  else
+#endif
+    {
+      ret = inode_reserve(path, mode, &node);
+    }
   if (ret >= 0)
     {
       /* We have it, now populate it with driver specific information.

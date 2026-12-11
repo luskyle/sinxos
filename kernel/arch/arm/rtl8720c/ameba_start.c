@@ -94,7 +94,7 @@ void app_start(void)
   mbedtls_platform_set_calloc_free(calloc, free);
   chip_platform_set_malloc_free(calloc, free);
 #endif
-  nx_start();
+  sinxos_start();
   ameba_lto();
 }
 

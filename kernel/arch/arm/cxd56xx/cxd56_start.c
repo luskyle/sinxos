@@ -215,7 +215,7 @@ void __start(void)
   showprogress('\r');
   showprogress('\n');
 
-  nx_start();
+  sinxos_start();
 
   /* Shouldn't get here */
 

@@ -79,7 +79,7 @@
  *                               (if using 4-wire SPI)
  *
  * NX settings that must be undefined:
- * CONFIG_NX_DISABLE_16BPP     - disables 16 bpp support
+ * CONFIG_SINXOS_NX_DISABLE_16BPP     - disables 16 bpp support
  */
 
 /****************************************************************************

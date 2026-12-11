@@ -21,13 +21,13 @@
 # ##############################################################################
 
 set(SRCS
-  nx_start.c
-  nx_bringup.c
+  sinxos_start.c
+  sinxos_bringup.c
   ${CMAKE_SOURCE_DIR}/libs/drivers_initialize.c
 )
 
 if(CONFIG_SMP)
-  list(APPEND SRCS nx_smpstart.c)
+  list(APPEND SRCS sinxos_smpstart.c)
 endif()
 
 target_sources(kernel PRIVATE ${SRCS})

@@ -24,8 +24,10 @@
  * Included Files
  ****************************************************************************/
 
-#include <sinxos/timers/arch_alarm.h>
+#include "sinxos/libs/timers/arch_alarm.h"
+#include "sinxos/arch/arch.h"
 
+#include "arm64_arch.h"
 #include "arm64_arch_timer.h"
 
 /****************************************************************************
@@ -34,5 +36,31 @@
 
 void up_timer_initialize(void)
 {
+#if defined(CONFIG_SCHED_TICKLESS) || defined(CONFIG_ALARM_ARCH)
   up_alarm_set_lowerhalf(arm64_oneshot_initialize());
+#else
+  arm64_arch_timer_tick_initialize();
+#endif
+}
+
+static void qemu_delay_us(uint64_t microseconds)
+{
+  uint64_t frequency = read_sysreg(cntfrq_el0);
+  uint64_t ticks = (microseconds * frequency + 999999) / 1000000;
+  uint64_t start = read_sysreg(cntpct_el0);
+
+  while (read_sysreg(cntpct_el0) - start < ticks)
+    {
+      __asm__ volatile ("yield");
+    }
+}
+
+void up_udelay(unsigned int microseconds)
+{
+  qemu_delay_us(microseconds);
+}
+
+void up_mdelay(unsigned int milliseconds)
+{
+  qemu_delay_us((uint64_t)milliseconds * 1000);
 }

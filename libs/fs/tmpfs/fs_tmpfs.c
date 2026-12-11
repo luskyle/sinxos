@@ -36,6 +36,7 @@
 #include "sinxos/debug.h"
 
 #include "sinxos/sched.h"
+#include "sinxos/sched-private.h"
 #include "sinxos/libs/kmalloc.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/fs/ioctl.h"

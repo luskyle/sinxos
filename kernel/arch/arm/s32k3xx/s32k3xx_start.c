@@ -270,7 +270,7 @@ void s32k3xx_start(void)
 
   showprogress('\r');
   showprogress('\n');
-  nx_start();
+  sinxos_start();
 
   /* Shouldn't get here */
 

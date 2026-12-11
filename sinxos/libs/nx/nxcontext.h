@@ -1,5 +1,5 @@
 /****************************************************************************
- * libs/libnx/nxcontext.h
+ * sinxos/libs/nx/nxcontext.h
  *
  * SPDX-License-Identifier: Apache-2.0
  *

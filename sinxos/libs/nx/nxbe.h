@@ -41,12 +41,12 @@
 
 /* Configuration ************************************************************/
 
-#ifndef CONFIG_NX_NPLANES
-#  define CONFIG_NX_NPLANES      1  /* Max number of color planes supported */
+#ifndef CONFIG_SINXOS_NX_NPLANES
+#  define CONFIG_SINXOS_NX_NPLANES      1  /* Max number of color planes supported */
 #endif
 
-#ifndef CONFIG_NX_NCOLORS
-#  define CONFIG_NX_NCOLORS 256
+#ifndef CONFIG_SINXOS_NX_NCOLORS
+#  define CONFIG_SINXOS_NX_NCOLORS 256
 #endif
 
 /* NXBE Definitions *********************************************************/
@@ -77,7 +77,7 @@
  * setting from the point of view of lower layers.
  */
 
-#ifdef CONFIG_NX_RAMBACKED
+#ifdef CONFIG_SINXOS_NX_RAMBACKED
 #  define NX_WINDOW_USER      (NXBE_WINDOW_RAMBACKED | NXBE_WINDOW_HIDDEN)
 #else
 #  define NX_WINDOW_USER      NXBE_WINDOW_HIDDEN
@@ -165,7 +165,7 @@ struct nxbe_window_s
 
   uint8_t flags;
 
-#ifdef CONFIG_NX_RAMBACKED
+#ifdef CONFIG_SINXOS_NX_RAMBACKED
   /* Per-window framebuffer support */
 
 #ifdef CONFIG_BUILD_KERNEL

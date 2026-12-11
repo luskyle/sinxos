@@ -277,7 +277,7 @@ static inline int nxffs_startpos(FAR struct nxffs_volume_s *volume,
 
       DEBUGASSERT(pack->src.entry.hoffset >= offset);
       wasted = pack->src.entry.hoffset - offset;
-      if (wasted > CONFIG_NXFFS_PACKTHRESHOLD)
+      if (wasted > CONFIG_SINXOS_NXFFS_PACKTHRESHOLD)
         {
           /* This is where we must begin packing.  Describe the destination
            * inode header (only non-zero entries need to be initialized).
@@ -473,7 +473,7 @@ static int nxffs_destsetup(FAR struct nxffs_volume_s *volume,
        * until it has already been written to FLASH.
        */
 
-      memset(&pack->iobuffer[pack->iooffset], CONFIG_NXFFS_ERASEDSTATE,
+      memset(&pack->iobuffer[pack->iooffset], CONFIG_SINXOS_NXFFS_ERASEDSTATE,
              SIZEOF_NXFFS_INODE_HDR);
 
       /* Then set the new FLASH offset */
@@ -673,9 +673,9 @@ static int nxffs_wrinodehdr(FAR struct nxffs_volume_s *volume,
       /* Get the length of the inode name */
 
       namlen = strlen(pack->dest.entry.name);
-      DEBUGASSERT(namlen < CONFIG_NXFFS_MAXNAMLEN);
+      DEBUGASSERT(namlen < CONFIG_SINXOS_NXFFS_MAXNAMLEN);
 
-      inode->state  = CONFIG_NXFFS_ERASEDSTATE;
+      inode->state  = CONFIG_SINXOS_NXFFS_ERASEDSTATE;
       inode->namlen = namlen;
 
       /* Calculate the CRC */
@@ -1357,7 +1357,7 @@ int nxffs_pack(FAR struct nxffs_volume_s *volume)
            * blocks).
            */
 
-          if (iooffset + CONFIG_NXFFS_TAILTHRESHOLD < volume->froffset)
+          if (iooffset + CONFIG_SINXOS_NXFFS_TAILTHRESHOLD < volume->froffset)
             {
               /* Setting 'packed' to true will suppress normal inode packing
                * operation.
@@ -1412,7 +1412,7 @@ start_pack:
 
       pack.block0 = eblock * volume->blkper;
 
-#ifndef CONFIG_NXFFS_NAND
+#ifndef CONFIG_SINXOS_NXFFS_NAND
       /* Read the erase block into the pack buffer.  We need to do this even
        * if we are overwriting the entire block so that we skip over
        * previously marked bad blocks.
@@ -1572,7 +1572,7 @@ start_pack:
               if (pack.iooffset < volume->geo.blocksize)
                 {
                   memset(&pack.iobuffer[pack.iooffset],
-                         CONFIG_NXFFS_ERASEDSTATE,
+                         CONFIG_SINXOS_NXFFS_ERASEDSTATE,
                          volume->geo.blocksize - pack.iooffset);
                 }
 

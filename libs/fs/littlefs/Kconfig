@@ -110,7 +110,7 @@ config FS_LITTLEFS_ATTR_MAX
 		Note: To mount a LITTLEFS filesystem, this configuration should
 		equal to or larger than the corresponding on-disk parameter.
 
-		Note: because NuttX's LITTLEFS driver does never use custom attributes,
+		Note: because SinxOS's LITTLEFS driver does never use custom attributes,
 		the value of this configuration doesn't matter much. The default value
 		here is chosen to be compatible with filesystems created by external
 		tools. Unlike LFS_NAME_MAX, a large LFS_ATTR_MAX value doesn't
@@ -125,7 +125,7 @@ config FS_LITTLEFS_LOCAL_PATCHES
 	depends on FS_LITTLEFS_VERSION = "v2.5.1"
 	default y
 	---help---
-		For the internal use to control the application of NuttX local
+		For the internal use to control the application of SinxOS local
 		patches for LITTLEFS.
 		This is NOT expected to be tweaked directly by users.
 
@@ -137,7 +137,7 @@ config FS_LITTLEFS_ATTR_UPDATE
 	---help---
 		Enable support for attributes when create a file.
 
-		CAVEAT: This feature is implemented with NuttX specific
+		CAVEAT: This feature is implemented with SinxOS-specific
 		modifications to LITTLEFS v2.5.1. The modifications might
 		not be compatible with other versions of LITTLEFS.
 
@@ -148,7 +148,7 @@ config FS_LITTLEFS_GETPATH
 	---help---
 		FIOC_FILEPATH ioctl support for LITTLEFS file system.
 
-		CAVEAT: This feature is implemented with NuttX specific
+		CAVEAT: This feature is implemented with SinxOS-specific
 		modifications to LITTLEFS v2.5.1. The modifications might
 		not be compatible with other versions of LITTLEFS.
 

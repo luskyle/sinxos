@@ -1,0 +1,6 @@
+#ifndef __BOARDS_ARM64_QEMU_RASPI4B_INCLUDE_BOARD_H
+#define __BOARDS_ARM64_QEMU_RASPI4B_INCLUDE_BOARD_H
+
+#include "sinxos-conf.h"
+
+#endif

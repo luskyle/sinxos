@@ -43,12 +43,12 @@
 
 /* Configuration ************************************************************/
 
-#ifndef CONFIG_NX_MXSERVERMSGS
-#  define CONFIG_NX_MXSERVERMSGS 32 /* Number of pending messages in server MQ */
+#ifndef CONFIG_SINXOS_NX_MXSERVERMSGS
+#  define CONFIG_SINXOS_NX_MXSERVERMSGS 32 /* Number of pending messages in server MQ */
 #endif
 
-#ifndef CONFIG_NX_MXCLIENTMSGS
-#  define CONFIG_NX_MXCLIENTMSGS 16 /* Number of pending messages in each client MQ */
+#ifndef CONFIG_SINXOS_NX_MXCLIENTMSGS
+#  define CONFIG_SINXOS_NX_MXCLIENTMSGS 16 /* Number of pending messages in each client MQ */
 #endif
 
 /* Used to create unique client MQ name */
@@ -198,7 +198,7 @@ struct nxclimsg_newposition_s
 
 /* This message reports a new mouse event to a particular window */
 
-#ifdef CONFIG_NX_XYINPUT
+#ifdef CONFIG_SINXOS_NX_XYINPUT
 struct nxclimsg_mousein_s
 {
   uint32_t msgid;                /* NX_SVRMSG_MOUSEIN */
@@ -210,7 +210,7 @@ struct nxclimsg_mousein_s
 
 /* This message reports a new keypad event to a particular window */
 
-#ifdef CONFIG_NX_KBD
+#ifdef CONFIG_SINXOS_NX_KBD
 struct nxclimsg_kbdin_s
 {
   uint32_t msgid;                /* NX_CLIMSG_KBDIN */
@@ -285,7 +285,7 @@ struct nxsvrmsg_synch_s
   FAR void *arg;                 /* User argument */
 };
 
-#if defined(CONFIG_NX_SWCURSOR) || defined(CONFIG_NX_HWCURSOR)
+#if defined(CONFIG_SINXOS_NX_SWCURSOR) || defined(CONFIG_SINXOS_NX_HWCURSOR)
 /* Enable/disable cursor */
 
 struct nxsvrmsg_curenable_s
@@ -294,7 +294,7 @@ struct nxsvrmsg_curenable_s
   bool enable;                   /* True: show the cursor, false: hide the cursor */
 };
 
-#if defined(CONFIG_NX_HWCURSORIMAGE) || defined(CONFIG_NX_SWCURSOR)
+#if defined(CONFIG_SINXOS_NX_HWCURSORIMAGE) || defined(CONFIG_SINXOS_NX_SWCURSOR)
 /* Set cursor image. */
 
 struct nxsvrmsg_curimage_s
@@ -413,7 +413,7 @@ struct nxsvrmsg_setpixel_s
   FAR struct nxbe_window_s *wnd;   /* The window to fill  */
   struct nxgl_point_s pos;         /* The position of the pixel in the window */
 
-  nxgl_mxpixel_t color[CONFIG_NX_NPLANES]; /* Color to use in the fill */
+  nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]; /* Color to use in the fill */
 };
 
 /* Fill a rectangle in the window with a color */
@@ -424,7 +424,7 @@ struct nxsvrmsg_fill_s
   FAR struct nxbe_window_s *wnd;   /* The window to fill  */
   struct nxgl_rect_s rect;         /* The rectangle in the window to fill */
 
-  nxgl_mxpixel_t color[CONFIG_NX_NPLANES]; /* Color to use in the fill */
+  nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]; /* Color to use in the fill */
 };
 
 /* Get a rectangular region from the window */
@@ -449,7 +449,7 @@ struct nxsvrmsg_filltrapezoid_s
   struct nxgl_rect_s clip;         /* The clipping window */
   struct nxgl_trapezoid_s trap;    /* The trapezoidal region in the window to fill */
 
-  nxgl_mxpixel_t color[CONFIG_NX_NPLANES]; /* Color to use in the fill */
+  nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]; /* Color to use in the fill */
 };
 
 /* Move a rectangular region within the window */
@@ -470,7 +470,7 @@ struct nxsvrmsg_bitmap_s
   FAR struct nxbe_window_s *wnd;  /* The window with will receive the bitmap image  */
   struct nxgl_rect_s dest;        /* Destination location of the bitmap in the window */
 
-  FAR const void *src[CONFIG_NX_NPLANES]; /* The start of the source image. */
+  FAR const void *src[CONFIG_SINXOS_NX_NPLANES]; /* The start of the source image. */
 
   struct nxgl_point_s origin;     /* Offset into the source image data */
   unsigned int stride;            /* The width of the full source image in pixels. */
@@ -482,7 +482,7 @@ struct nxsvrmsg_bitmap_s
 struct nxsvrmsg_setbgcolor_s
 {
   uint32_t msgid;                          /* NX_SVRMSG_SETBGCOLOR */
-  nxgl_mxpixel_t color[CONFIG_NX_NPLANES]; /* Color to use in the background */
+  nxgl_mxpixel_t color[CONFIG_SINXOS_NX_NPLANES]; /* Color to use in the background */
 };
 
 /* This message reports a new mouse event from a hardware controller
@@ -490,7 +490,7 @@ struct nxsvrmsg_setbgcolor_s
  * even been sent from an interrupt handler).
  */
 
-#ifdef CONFIG_NX_XYINPUT
+#ifdef CONFIG_SINXOS_NX_XYINPUT
 struct nxsvrmsg_mousein_s
 {
   uint32_t msgid;                  /* NX_SVRMSG_MOUSEIN */
@@ -504,7 +504,7 @@ struct nxsvrmsg_mousein_s
  * from an interrupt handler).
  */
 
-#ifdef CONFIG_NX_KBD
+#ifdef CONFIG_SINXOS_NX_KBD
 struct nxsvrmsg_kbdin_s
 {
   uint32_t msgid;                  /* NX_SVRMSG_KBDIN */

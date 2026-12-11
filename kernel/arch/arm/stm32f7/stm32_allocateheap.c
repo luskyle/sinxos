@@ -337,7 +337,7 @@ void up_allocate_heap(void **heap_start, size_t *heap_size)
 #if defined(CONFIG_BUILD_PROTECTED) && defined(CONFIG_MM_KERNEL_HEAP)
 void up_allocate_kheap(void **heap_start, size_t *heap_size)
 {
-  /* User heap was just initialized, with proper MPU alignment, in nx_start,
+  /* User heap was just initialized, with proper MPU alignment, in sinxos_start,
    * store the user heap start address
    */
 

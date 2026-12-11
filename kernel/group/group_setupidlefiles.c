@@ -112,7 +112,9 @@ int group_setupidlefiles(void)
    * It's a common practice to keep 0-2 always open even if they are
    * /dev/null to avoid that kind of problems. Thus the following warning.
    */
-#  warning file descriptors 0-2 are not opened
+#  if !defined(CONFIG_DEV_NO_STDIO)
+#    warning file descriptors 0-2 are not opened
+#  endif
 #endif /* defined(CONFIG_DEV_CONSOLE) || defined(CONFIG_DEV_NULL) */
 
   sched_trace_end();

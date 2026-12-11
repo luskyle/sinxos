@@ -222,7 +222,7 @@ int nxffs_getc(FAR struct nxffs_volume_s *volume, uint16_t reserve)
       ret = nxffs_verifyblock(volume, volume->ioblock);
       if (ret < 0 && ret != -ENOENT)
         {
-#ifndef CONFIG_NXFFS_NAND
+#ifndef CONFIG_SINXOS_NXFFS_NAND
           /* Read errors are fatal */
 
           ferr("ERROR: Failed to read valid data into cache: %d\n", ret);

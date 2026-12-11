@@ -2,8 +2,10 @@
 
 
 #include "sinxos-conf.h"
+#ifndef __ASSEMBLY__
 #include "sinxos/stdint.h"
 #include "sinxos/stdbool.h"
+#endif
 
 
 #if CONFIG_ARCH_X86_64

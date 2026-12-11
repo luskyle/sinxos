@@ -31,6 +31,7 @@
 
 #include "sinxos/limits.h"
 #include "sinxos/stdio.h"
+#include "sinxos/unistd.h"
 #include "sinxos/wchar.h"
 
 /****************************************************************************

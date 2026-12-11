@@ -34,7 +34,7 @@
 #include "sinxos/errno.h"
 #include "sinxos/debug.h"
 
-#include <sinxos/serial/uart_pl011.h>
+#include "sinxos/libs/serial/uart_pl011.h"
 #include "arm64_internal.h"
 
 #ifdef USE_SERIALDRIVER

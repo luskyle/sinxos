@@ -37,11 +37,15 @@ add_compile_options(-Wno-unused-label)
 # set(CMAKE_C_COMPILER "/usr/bin/gcc")
 # message(${YELLOW} CMAKE_C_COMPILER=${CMAKE_C_COMPILER} ${RESET})
 
-include(${CMAKE_SOURCE_DIR}/cmake-env/include/sinxos_set_console_color.cmake)
+include(${CMAKE_SOURCE_DIR}/cmake-env/sinxos_set_console_color.cmake)
 
 # 先 read config
-include(${CMAKE_SOURCE_DIR}/cmake-env/include/sinxos_read_config.cmake)
+include(${CMAKE_SOURCE_DIR}/cmake-env/sinxos_read_config.cmake)
 sinxos_read_config()
+
+if(CONFIG_ARCH_ARM64)
+    add_compile_definitions(CONFIG_ARCH_X86=0 CONFIG_ARCH_X86_64=0)
+endif()
 
 
 # 添加指定 toolchain 的配置
@@ -66,11 +70,11 @@ project(${SINXOS_NAME} LANGUAGES C CXX ASM)
 
 
 
-file(GLOB_RECURSE CMAKE_FILES ${CMAKE_SOURCE_DIR}/cmake-env/include/*.cmake)
+file(GLOB_RECURSE CMAKE_FILES ${CMAKE_SOURCE_DIR}/cmake-env/*.cmake)
 
 file(GLOB_RECURSE GLOBAL_CMAKE_FILES
-    ${CMAKE_SOURCE_DIR}/cmake-env/include/sinxos_read_config.cmake
-    ${CMAKE_SOURCE_DIR}/cmake-env/include/sinxos_set_console_color.cmake
+    ${CMAKE_SOURCE_DIR}/cmake-env/sinxos_read_config.cmake
+    ${CMAKE_SOURCE_DIR}/cmake-env/sinxos_set_console_color.cmake
 )
 
 # 再加载其他 cmake，以使 config 生效
@@ -88,7 +92,7 @@ endif()
 
 find_program(KCONFIGLIB menuconfig)
 message(KCONFIGLIB=${KCONFIGLIB})
-if(NOT KCONFIGLIB)
+if(NOT KCONFIGLIB AND NOT EXISTS "${CMAKE_SOURCE_DIR}/.config")
     message(FATAL_ERROR "menuconfig 依赖于 python kconfiglib 库，请使用如下命令安装: apt install python3-kconfiglib")
 endif()
 
@@ -107,6 +111,38 @@ add_custom_target(${SINXOS_NAME} ALL
 ################################################################
 #   编译 libs
 ################################################################
+
+if(CONFIG_ARCH_BOARD_QEMU_RASPI4B)
+    if(NOT SINXOS_TRUE_KERNEL_DEBUG)
+        message(FATAL_ERROR "The Raspberry Pi 4B target requires SINXOS_TRUE_KERNEL_DEBUG=ON")
+    endif()
+
+    set(SINXOS_CHIP_ABS_DIR "${CMAKE_SOURCE_DIR}/kernel/arch/arm64/qemu")
+    set(SINXOS_ARCH_INCLUDE_ROOT "${CMAKE_BINARY_DIR}/sinxos-arch-include")
+    file(MAKE_DIRECTORY "${SINXOS_ARCH_INCLUDE_ROOT}/arch")
+    file(MAKE_DIRECTORY "${SINXOS_ARCH_INCLUDE_ROOT}/sinxos")
+    if(NOT EXISTS "${SINXOS_ARCH_INCLUDE_ROOT}/arch/chip")
+        sinxos_create_symlink(
+            "${CMAKE_SOURCE_DIR}/sinxos/arch/arm64/qemu"
+            "${SINXOS_ARCH_INCLUDE_ROOT}/arch/chip"
+        )
+    endif()
+    if(NOT EXISTS "${SINXOS_ARCH_INCLUDE_ROOT}/arch/syscall.h")
+        sinxos_create_symlink(
+            "${CMAKE_SOURCE_DIR}/sinxos/arch/arm64/syscall.h"
+            "${SINXOS_ARCH_INCLUDE_ROOT}/arch/syscall.h"
+        )
+    endif()
+    if(NOT EXISTS "${SINXOS_ARCH_INCLUDE_ROOT}/sinxos/board.h")
+        sinxos_create_symlink(
+            "${CMAKE_SOURCE_DIR}/sinxos/libs/board.h"
+            "${SINXOS_ARCH_INCLUDE_ROOT}/sinxos/board.h"
+        )
+    endif()
+    include_directories(BEFORE "${SINXOS_ARCH_INCLUDE_ROOT}")
+    add_subdirectory("${CMAKE_SOURCE_DIR}/bsp/arm64/raspi4b"
+                     "${CMAKE_BINARY_DIR}/bsp/raspi4b")
+endif()
 
 add_subdirectory(${CMAKE_SOURCE_DIR}/kernel)
 add_subdirectory(${CMAKE_SOURCE_DIR}/libs)
@@ -140,27 +176,41 @@ target_compile_definitions(${SINXOS_INIT_EXECUTABLE}
         $<GENEX_EVAL:$<TARGET_PROPERTY:${SINXOS_NAME},SINXOS_DEFINITIONS>>
 )
 
+set(SINXOS_INIT_LIBRARIES kernel fs mm c)
+if(SINXOS_TRUE_KERNEL_DEBUG)
+    list(APPEND SINXOS_INIT_LIBRARIES arch)
+endif()
+if(TARGET board)
+    list(APPEND SINXOS_INIT_LIBRARIES board)
+endif()
+if(TARGET shell)
+    list(APPEND SINXOS_INIT_LIBRARIES shell)
+endif()
+
 target_link_libraries(${SINXOS_INIT_EXECUTABLE}
     PRIVATE
         -Wl,--start-group
-        kernel
-        fs
-        mm
-        c
-    $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:arch>
+        ${SINXOS_INIT_LIBRARIES}
         -Wl,--end-group
+        gcc
 )
 
 target_link_options(${SINXOS_INIT_EXECUTABLE}
     PRIVATE
-    $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:-Wl,--entry=nx_start>
-    $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:-Wl,--undefined=nx_start>
+    $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:-Wl,--entry=sinxos_start>
+    $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:-Wl,--undefined=sinxos_start>
     $<$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>:-Wl,--no-gc-sections>
     $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,-e,main>
-    $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,--undefined=nx_start>
+    $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,--undefined=sinxos_start>
     $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,--no-gc-sections>
     $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,--unresolved-symbols=ignore-all>
 )
+
+if(CONFIG_ARCH_BOARD_QEMU_RASPI4B)
+    get_property(SINXOS_LINKER_SCRIPT GLOBAL PROPERTY LD_SCRIPT)
+    target_link_options(${SINXOS_INIT_EXECUTABLE}
+                        PRIVATE "-Wl,-e,__start" "-T${SINXOS_LINKER_SCRIPT}")
+endif()
 
 add_custom_command(TARGET ${SINXOS_INIT_EXECUTABLE} POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${SINXOS_INIT_EXECUTABLE}> ${CMAKE_BINARY_DIR}/sinxos-init

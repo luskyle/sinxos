@@ -36,7 +36,7 @@
  *
  * Description:
  *   Initialize the coredump facility.  Called once and only from
- *   nx_start_application.
+ *   sinxos_start_application.
  *
  ****************************************************************************/
 

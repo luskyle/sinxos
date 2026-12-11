@@ -118,11 +118,11 @@ const uint8_t g_datamagic[NXFFS_MAGICSIZE] =
   'D', 'a', 't', 'a'
 };
 
-/* If CONFIG_NXFFS_PREALLOCATED is defined, then this is the single, pre-
+/* If CONFIG_SINXOS_NXFFS_PREALLOCATED is defined, then this is the single, pre-
  * allocated NXFFS volume instance.
  */
 
-#ifdef CONFIG_NXFFS_PREALLOCATED
+#ifdef CONFIG_SINXOS_NXFFS_PREALLOCATED
 struct nxffs_volume_s g_volume;
 #endif
 
@@ -148,17 +148,17 @@ struct nxffs_volume_s g_volume;
 int nxffs_initialize(FAR struct mtd_dev_s *mtd)
 {
   FAR struct nxffs_volume_s *volume;
-#ifdef CONFIG_NXFFS_SCAN_VOLUME
+#ifdef CONFIG_SINXOS_NXFFS_SCAN_VOLUME
   struct nxffs_blkstats_s stats;
   off_t threshold;
 #endif
   int ret;
 
-  /* If CONFIG_NXFFS_PREALLOCATED is defined, then this is the single, pre-
+  /* If CONFIG_SINXOS_NXFFS_PREALLOCATED is defined, then this is the single, pre-
    * allocated NXFFS volume instance.
    */
 
-#ifdef CONFIG_NXFFS_PREALLOCATED
+#ifdef CONFIG_SINXOS_NXFFS_PREALLOCATED
 
   volume = &g_volume;
   memset(volume, 0, sizeof(struct nxffs_volume_s));
@@ -226,7 +226,7 @@ int nxffs_initialize(FAR struct mtd_dev_s *mtd)
   DEBUGASSERT((off_t)volume->blkper * volume->geo.blocksize ==
               volume->geo.erasesize);
 
-#ifdef CONFIG_NXFFS_SCAN_VOLUME
+#ifdef CONFIG_SINXOS_NXFFS_SCAN_VOLUME
   /* Check if there is a valid NXFFS file system on the flash */
 
   ret = nxffs_blockstats(volume, &stats);
@@ -240,7 +240,7 @@ int nxffs_initialize(FAR struct mtd_dev_s *mtd)
    * blocks is high, then reformat the FLASH.
    */
 
-  threshold = (stats.nblocks * CONFIG_NXFFS_REFORMAT_THRESH) / 100;
+  threshold = (stats.nblocks * CONFIG_SINXOS_NXFFS_REFORMAT_THRESH) / 100;
   if (stats.ngood < threshold || stats.nunformat > threshold)
     {
       /* Reformat the volume */
@@ -263,7 +263,7 @@ int nxffs_initialize(FAR struct mtd_dev_s *mtd)
         }
 #endif
     }
-#endif /* CONFIG_NXFFS_SCAN_VOLUME */
+#endif /* CONFIG_SINXOS_NXFFS_SCAN_VOLUME */
 
   /* Get the file system limits */
 
@@ -285,7 +285,7 @@ int nxffs_initialize(FAR struct mtd_dev_s *mtd)
 
   /* Get statistics on the re-formatted volume */
 
-#if defined(CONFIG_NXFFS_SCAN_VOLUME) && defined(CONFIG_DEBUG_FEATURES) && defined(CONFIG_DEBUG_FS)
+#if defined(CONFIG_SINXOS_NXFFS_SCAN_VOLUME) && defined(CONFIG_DEBUG_FEATURES) && defined(CONFIG_DEBUG_FS)
   ret = nxffs_blockstats(volume, &stats);
   if (ret < 0)
     {
@@ -313,7 +313,7 @@ errout_with_cache:
 errout_with_volume:
   nxmutex_destroy(&volume->lock);
   nxsem_destroy(&volume->wrsem);
-#ifndef CONFIG_NXFFS_PREALLOCATED
+#ifndef CONFIG_SINXOS_NXFFS_PREALLOCATED
   fs_heap_free(volume);
 #endif
   return ret;
@@ -462,7 +462,7 @@ int nxffs_limits(FAR struct nxffs_volume_s *volume)
 
       /* Check for another erased byte */
 
-      else if (ch == CONFIG_NXFFS_ERASEDSTATE)
+      else if (ch == CONFIG_SINXOS_NXFFS_ERASEDSTATE)
         {
           /* If we have encountered NXFFS_NERASED number of consecutive
            * erased bytes, then presume we have reached the end of valid
@@ -532,11 +532,11 @@ int nxffs_limits(FAR struct nxffs_volume_s *volume)
 int nxffs_bind(FAR struct inode *blkdriver, FAR const void *data,
                FAR void **handle)
 {
-#ifndef CONFIG_NXFFS_PREALLOCATED
+#ifndef CONFIG_SINXOS_NXFFS_PREALLOCATED
 #  error "No design to support dynamic allocation of volumes"
 #else
 
-  /* If CONFIG_NXFFS_PREALLOCATED is defined, then this is the single, pre-
+  /* If CONFIG_SINXOS_NXFFS_PREALLOCATED is defined, then this is the single, pre-
    * allocated NXFFS volume instance.
    */
 
@@ -557,7 +557,7 @@ int nxffs_bind(FAR struct inode *blkdriver, FAR const void *data,
 int nxffs_unbind(FAR void *handle, FAR struct inode **blkdriver,
                  unsigned int flags)
 {
-#ifndef CONFIG_NXFFS_PREALLOCATED
+#ifndef CONFIG_SINXOS_NXFFS_PREALLOCATED
 #  error "No design to support dynamic allocation of volumes"
 #else
   /* This implementation currently only supports unmounting if there are no

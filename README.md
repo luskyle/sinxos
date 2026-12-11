@@ -12,13 +12,12 @@
 8. 系统 bringup：分页 worker、workqueue
 9. 板级 late 初始化
 10. 启动 init 线程/程序（用户态入口）
-* 主启动入口在 [nx_start.c](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html)，并在其中调用 bringup [nx_start.c](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html)
-* 内存初始化（kumm/kmm/pgalloc）在 [nx_start.c](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html)
-* fs 初始化在 [nx_start.c](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html)，具体 fs 内容在 [fs_initialize.c](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html)
-* up_initialize 和 board_early_initialize 在 [nx_start.c](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html)
-* bringup 入口在 [nx_bringup.c](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html)
-* bringup 中先启动 pgworker/workqueue，再创建 init 线程在 [nx_bringup.c](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html)
-* board_late_initialize 与 init 入口启动在 [nx_bringup.c](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html)
+* 主启动入口是 [sinxos_start.c](kernel/init/sinxos_start.c)，并在其中调用 bringup。
+* 内存初始化（kumm/kmm/pgalloc）在 [sinxos_start.c](kernel/init/sinxos_start.c)。
+* 文件系统初始化在 [sinxos_start.c](kernel/init/sinxos_start.c)，具体流程在 [fs_initialize.c](libs/fs/fs_initialize.c)。
+* `up_initialize` 和 `board_early_initialize` 在 [sinxos_start.c](kernel/init/sinxos_start.c) 中调用。
+* bringup 入口及 pgworker/workqueue、init 线程启动在 [sinxos_bringup.c](kernel/init/sinxos_bringup.c)。
+* `board_late_initialize` 与 init 入口启动在 [sinxos_bringup.c](kernel/init/sinxos_bringup.c)。
 
 针对 kernel 与 libs 的“模块级规划”建议：
 
@@ -38,7 +37,7 @@
 
    * c：无强制 init，随链接可用（见 [CMakeLists.txt](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html)）
    * fs：由内核阶段统一 fs_initialize，不建议应用重复初始化
-   * mm：内核已有 mm 初始化链路；你自定义的 sinxos_mm_init 仅适合作为“独立运行/测试模式”初始化，不建议在完整 nx_start 之后再调一次（见 [sinxos-mm.c**:33**](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html) 与 [sinxos-init.c](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html)）
+   * mm：完整系统启动时由内核阶段负责初始化，不要在 `sinxos_start()` 之后重复调用独立测试初始化。启动入口见 [sinxos-init.c](sinxos-init.c)。
 
    ## 按板型自动出包
 

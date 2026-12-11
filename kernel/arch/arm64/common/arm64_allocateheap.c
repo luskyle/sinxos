@@ -33,6 +33,7 @@
 #include "sinxos/debug.h"
 #include "sinxos/arch/arch.h"
 #include <sinxos/board.h>
+#include <arch/chip/chip.h>
 #include "sinxos/libs/userspace.h"
 
 #include "arm64_internal.h"
