@@ -3,29 +3,33 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 LIBFDT_DIR="${ROOT_DIR}/libs/libc/fdt/dtc/libfdt"
-KERNEL="${ROOT_DIR}/_build/raspi4b-cli/sinxos-init"
+KERNEL="${ROOT_DIR}/_build/raspi4b-qemu-cli/sinxos-init"
+HARDWARE_KERNEL="${ROOT_DIR}/_build/raspi4b-cli/sinxos-init"
 REAL_DTB="${ROOT_DIR}/_build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb"
 QEMU_BIN="${QEMU_BIN:-qemu-system-aarch64}"
 
-for tool in dtc fdtput gcc timeout "${QEMU_BIN}"; do
+for tool in dtc fdtput gcc timeout aarch64-none-elf-nm "${QEMU_BIN}"; do
   if ! command -v "${tool}" >/dev/null 2>&1; then
     printf 'Missing test tool: %s\n' "${tool}" >&2
     exit 127
   fi
 done
 
-if [[ ! -f "${KERNEL}" || ! -f "${LIBFDT_DIR}/libfdt.h" ]]; then
-  printf 'Build the Pi 4B image first: ./scripts/build_rpi4b_cli.sh\n' >&2
+if [[ ! -f "${KERNEL}" || ! -f "${HARDWARE_KERNEL}" ||
+      ! -f "${LIBFDT_DIR}/libfdt.h" ]]; then
+  printf 'Build both images first: ./scripts/build_rpi4b_cli.sh and ./scripts/build_rpi4b_cli.sh --qemu\n' >&2
   exit 2
 fi
 
 FIXTURE="$(mktemp)"
 REORDERED="$(mktemp)"
 TEST_BINARY="$(mktemp)"
+HEAP_TEST_BINARY="$(mktemp)"
+HEAP_FIXTURE="$(mktemp)"
 LOG_FILE="$(mktemp)"
 EXPECTED="$(mktemp)"
 ACTUAL="$(mktemp)"
-trap 'rm -f -- "${FIXTURE}" "${REORDERED}" "${TEST_BINARY}" "${LOG_FILE}" "${EXPECTED}" "${ACTUAL}"' EXIT
+trap 'rm -f -- "${FIXTURE}" "${REORDERED}" "${TEST_BINARY}" "${HEAP_TEST_BINARY}" "${HEAP_FIXTURE}" "${LOG_FILE}" "${EXPECTED}" "${ACTUAL}"' EXIT
 
 dtc -I dts -O dtb -o "${FIXTURE}" \
   "${ROOT_DIR}/tests/dtinfo/fixture.dts"
@@ -45,6 +49,106 @@ if [[ -f "${REAL_DTB}" ]]; then
   TEST_ARGS+=("${REAL_DTB}")
 fi
 "${TEST_BINARY}" "${TEST_ARGS[@]}"
+
+gcc -std=c11 -D_POSIX_C_SOURCE=200809L -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${ROOT_DIR}" -I"${LIBFDT_DIR}" \
+  "${ROOT_DIR}/tests/dtinfo/test_raspi4b_memory.c" \
+  "${ROOT_DIR}/kernel/arch/arm64/qemu/qemu_raspi4b_memory.c" \
+  "${ROOT_DIR}/libs/libc/fdt/dt_access.c" \
+  "${LIBFDT_DIR}/fdt.c" "${LIBFDT_DIR}/fdt_ro.c" \
+  "${LIBFDT_DIR}/fdt_wip.c" "${LIBFDT_DIR}/fdt_sw.c" \
+  "${LIBFDT_DIR}/fdt_rw.c" "${LIBFDT_DIR}/fdt_strerror.c" \
+  "${LIBFDT_DIR}/fdt_empty_tree.c" "${LIBFDT_DIR}/fdt_addresses.c" \
+  "${LIBFDT_DIR}/fdt_overlay.c" "${LIBFDT_DIR}/fdt_check.c" \
+  -o "${HEAP_TEST_BINARY}"
+"${HEAP_TEST_BINARY}"
+
+cp "${FIXTURE}" "${HEAP_FIXTURE}"
+fdtput -c "${HEAP_FIXTURE}" /memory@0
+fdtput -t s "${HEAP_FIXTURE}" /memory@0 device_type memory
+fdtput -t x "${HEAP_FIXTURE}" /memory@0 reg 0 0 0 2000000
+fdtput -c "${HEAP_FIXTURE}" /reserved-memory
+fdtput -t x "${HEAP_FIXTURE}" /reserved-memory '#address-cells' 2
+fdtput -t x "${HEAP_FIXTURE}" /reserved-memory '#size-cells' 2
+fdtput -t x "${HEAP_FIXTURE}" /reserved-memory ranges
+fdtput -c "${HEAP_FIXTURE}" /reserved-memory/buffer@1000000
+fdtput -t x "${HEAP_FIXTURE}" /reserved-memory/buffer@1000000 \
+  reg 0 1000000 0 1000
+HEAP_SYMBOL="$(aarch64-none-elf-nm -n "${KERNEL}" |
+  awk '$3 == "g_idle_topstack" { print $1 }')"
+if [[ -z "${HEAP_SYMBOL}" ]]; then
+  printf 'Cannot find the Pi 4B heap start symbol.\n' >&2
+  exit 1
+fi
+HEAP_EXPECTED=$((0x1000000 - 16#${HEAP_SYMBOL}))
+set +e
+{
+  sleep 2
+  printf 'meminfo\r'
+  sleep 1
+} | timeout 6s "${QEMU_BIN}" -machine raspi4b -kernel "${KERNEL}" \
+  -smp 4 -display none -serial stdio -monitor none -no-reboot \
+  -device "loader,file=${HEAP_FIXTURE},addr=0x3ff00000" >"${LOG_FILE}" 2>&1
+STATUS=$?
+set -e
+if [[ "${STATUS}" -ne 124 ]] ||
+   ! grep -Fq "Heap total: ${HEAP_EXPECTED} bytes" "${LOG_FILE}" ||
+   grep -Fq 'heap: QEMU compatibility fallback' "${LOG_FILE}"; then
+  cat "${LOG_FILE}"
+  printf 'QEMU heap was not limited to the DTB reservation.\n' >&2
+  exit 1
+fi
+
+fdtput -t x "${HEAP_FIXTURE}" /reserved-memory/buffer@1000000 \
+  reg 0 0 0 400000
+set +e
+timeout 5s "${QEMU_BIN}" -machine raspi4b -kernel "${KERNEL}" \
+  -smp 4 -display none -serial stdio -monitor none -no-reboot \
+  -device "loader,file=${HEAP_FIXTURE},addr=0x3ff00000" \
+  </dev/null >"${LOG_FILE}" 2>&1
+STATUS=$?
+set -e
+if [[ "${STATUS}" -ne 124 ]] ||
+   ! grep -Fq 'heap: unsafe or invalid DTB memory layout' "${LOG_FILE}" ||
+   grep -Fq 'sinxos-rpi4b>' "${LOG_FILE}"; then
+  cat "${LOG_FILE}"
+  printf 'QEMU did not reject a reservation covering the heap start.\n' >&2
+  exit 1
+fi
+
+printf -v HEAP_SMALL_END '%x' "$((16#${HEAP_SYMBOL} + 0x8000))"
+fdtput -t x "${HEAP_FIXTURE}" /reserved-memory/buffer@1000000 \
+  reg 0 "${HEAP_SMALL_END}" 0 1000
+set +e
+timeout 5s "${QEMU_BIN}" -machine raspi4b -kernel "${KERNEL}" \
+  -smp 4 -display none -serial stdio -monitor none -no-reboot \
+  -device "loader,file=${HEAP_FIXTURE},addr=0x3ff00000" \
+  </dev/null >"${LOG_FILE}" 2>&1
+STATUS=$?
+set -e
+if [[ "${STATUS}" -ne 124 ]] ||
+   ! grep -Fq 'heap: unsafe or invalid DTB memory layout' "${LOG_FILE}" ||
+   grep -Fq 'sinxos-rpi4b>' "${LOG_FILE}"; then
+  cat "${LOG_FILE}"
+  printf 'QEMU did not reject a heap smaller than 64 KiB.\n' >&2
+  exit 1
+fi
+
+set +e
+timeout 5s "${QEMU_BIN}" -machine raspi4b -kernel "${HARDWARE_KERNEL}" \
+  -smp 4 -display none -serial stdio -monitor none -no-reboot \
+  -device "loader,file=${FIXTURE},addr=0x3ff00000" \
+  </dev/null >"${LOG_FILE}" 2>&1
+STATUS=$?
+set -e
+if [[ "${STATUS}" -ne 124 ]] ||
+   ! grep -Fq 'heap: unsafe or invalid DTB memory layout' "${LOG_FILE}" ||
+   grep -Fq 'sinxos-rpi4b>' "${LOG_FILE}"; then
+  cat "${LOG_FILE}"
+  printf 'Hardware image did not reject a missing bootloader DTB.\n' >&2
+  exit 1
+fi
 
 set +e
 {
@@ -148,7 +252,7 @@ fdtput -t x "${FIXTURE}" /soc ranges 1000 fe201000 1000 3000 fd000000 100 7e2010
 fdtput -t x "${FIXTURE}" /memory@100000000 reg 80000000 20000000
 fdtput -c "${FIXTURE}" /memory@0
 fdtput -t s "${FIXTURE}" /memory@0 device_type memory
-fdtput -t x "${FIXTURE}" /memory@0 reg 1000 2000 3000
+fdtput -t x "${FIXTURE}" /memory@0 reg 0 30000000
 fdtput -t bx "${FIXTURE}" / model 41 42
 
 set +e
@@ -173,7 +277,6 @@ fi
 for expected in \
   'Model: (invalid string property)' \
   'base=0x80000000 size=0x20000000' \
-  'reg: invalid length' \
   'dtinfo-invalid-test-done'
 do
   if ! grep -Fq "${expected}" "${LOG_FILE}"; then
@@ -182,6 +285,22 @@ do
     exit 1
   fi
 done
+
+fdtput -t x "${FIXTURE}" /memory@0 reg 1000 2000 3000
+set +e
+timeout 5s "${QEMU_BIN}" -machine raspi4b -kernel "${KERNEL}" \
+  -smp 4 -display none -serial stdio -monitor none -no-reboot \
+  -device "loader,file=${FIXTURE},addr=0x3ff00000" \
+  </dev/null >"${LOG_FILE}" 2>&1
+STATUS=$?
+set -e
+if [[ "${STATUS}" -ne 124 ]] ||
+   ! grep -Fq 'heap: unsafe or invalid DTB memory layout' "${LOG_FILE}" ||
+   grep -Fq 'sinxos-rpi4b>' "${LOG_FILE}"; then
+  cat "${LOG_FILE}"
+  printf 'Malformed DTB memory range was not rejected.\n' >&2
+  exit 1
+fi
 
 read -r b1 b2 b3 b4 < <(od -An -tu1 -j 8 -N 4 "${FIXTURE}")
 STRUCT_OFFSET=$((b1 * 16777216 + b2 * 65536 + b3 * 256 + b4))
@@ -202,7 +321,7 @@ STATUS=$?
 set -e
 
 if [[ "${STATUS}" -ne 124 ]] ||
-   ! grep -Fq 'console: invalid DTB' "${LOG_FILE}" ||
+   ! grep -Fq 'heap: unsafe or invalid DTB memory layout' "${LOG_FILE}" ||
    grep -Fq 'sinxos-rpi4b>' "${LOG_FILE}"; then
   cat "${LOG_FILE}"
   printf 'Corrupt boot DTB was not rejected cleanly (QEMU status: %s).\n' \

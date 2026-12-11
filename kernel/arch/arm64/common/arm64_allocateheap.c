@@ -38,6 +38,29 @@
 
 #include "arm64_internal.h"
 
+#if defined(CONFIG_ARCH_CHIP_QEMU_RASPI4B) && defined(CONFIG_DEVICE_TREE) && \
+    defined(CONFIG_LIBC_FDT) && defined(CONFIG_BUILD_FLAT)
+#  include "sinxos/libs/dtb.h"
+#  include "sinxos/libs/fdt.h"
+#  include "../qemu/qemu_raspi4b_memory.h"
+
+extern bool g_raspi4b_qemu_dtb_fallback;
+
+#  define RASPI4B_MIN_HEAP_SIZE (64 * 1024)
+
+static void raspi4b_heap_message(const char *text)
+{
+#  ifdef CONFIG_ARCH_EARLY_PRINT
+  while (*text != '\0')
+    {
+      arm64_lowputc(*text++);
+    }
+#  else
+  ferr("%s", text);
+#  endif
+}
+#endif
+
 /****************************************************************************
  * Pre-processor Definitions
  ****************************************************************************/
@@ -130,6 +153,45 @@ void up_allocate_heap(void **heap_start, size_t *heap_size)
 
   *heap_start = g_idle_topstack;
   *heap_size  = CONFIG_RAM_END - (size_t)g_idle_topstack;
+#if defined(CONFIG_ARCH_CHIP_QEMU_RASPI4B) && defined(CONFIG_DEVICE_TREE) && \
+    defined(CONFIG_LIBC_FDT) && defined(CONFIG_BUILD_FLAT)
+  {
+    uintptr_t end;
+    uintptr_t start = (uintptr_t)g_idle_topstack;
+    bool unverified;
+    bool dynamic_reserved;
+    int ret = raspi4b_heap_limit(fdt_get(), fdt_get_size(), start,
+                                 CONFIG_RAM_END, g_raspi4b_qemu_dtb_fallback,
+                                 &end, &unverified, &dynamic_reserved);
+
+    if (ret < 0 || end - start < RASPI4B_MIN_HEAP_SIZE)
+      {
+        raspi4b_heap_message("heap: unsafe or invalid DTB memory layout");
+        if (ret < 0)
+          {
+            raspi4b_heap_message(": ");
+            raspi4b_heap_message(dtb_error(ret));
+          }
+
+        raspi4b_heap_message("\r\n");
+        PANIC();
+      }
+
+    if (unverified)
+      {
+        raspi4b_heap_message(
+          "heap: QEMU compatibility fallback; RAM is unverified\r\n");
+      }
+
+    if (dynamic_reserved)
+      {
+        raspi4b_heap_message(
+          "heap: dynamic DTB reservations are not allocated\r\n");
+      }
+
+    *heap_size = end - start;
+  }
+#endif
   sinfo("heap_start=0x%p, heap_size=0x%"PRIx64"\n", *heap_start, *heap_size);
 #endif
 }

@@ -8,4 +8,11 @@ config RASPI4B_QEMU_DTB_ADDRESS
 	hex "QEMU DTB load address"
 	default 0x3ff00000
 
+config RASPI4B_QEMU_UNVERIFIED_HEAP
+	bool "Allow unverified RAM in a QEMU-only image"
+	default n
+	help
+	  Enable the fixed-address DTB fallback and allow a static heap when
+	  QEMU does not provide usable memory ranges. Never use on real hardware.
+
 endif

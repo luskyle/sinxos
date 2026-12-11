@@ -21,6 +21,10 @@
 # ##############################################################################
 set(SRCS qemu_boot.c qemu_serial.c qemu_timer.c)
 
+if(CONFIG_ARCH_CHIP_QEMU_RASPI4B AND CONFIG_DEVICE_TREE AND CONFIG_LIBC_FDT)
+  list(APPEND SRCS qemu_raspi4b_memory.c)
+endif()
+
 if(CONFIG_ARCH_EARLY_PRINT)
   list(APPEND SRCS qemu_lowputc.S)
 endif()

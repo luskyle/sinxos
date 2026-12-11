@@ -43,6 +43,11 @@
 
 extern void *_vector_table[];
 
+#if defined(CONFIG_ARCH_CHIP_QEMU_RASPI4B) && defined(CONFIG_DEVICE_TREE) && \
+    defined(CONFIG_LIBC_FDT)
+bool g_raspi4b_qemu_dtb_fallback;
+#endif
+
 /****************************************************************************
  * Private Data
  ****************************************************************************/
@@ -222,9 +227,13 @@ void arm64_boot_primary_c_routine(uintptr_t fdt_base)
 #ifdef CONFIG_DEVICE_TREE
   int ret;
 
-#ifdef CONFIG_ARCH_CHIP_QEMU_RASPI4B
+#if defined(CONFIG_ARCH_CHIP_QEMU_RASPI4B) && \
+    defined(CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP)
   if (fdt_base == 0)
     {
+#if defined(CONFIG_LIBC_FDT)
+      g_raspi4b_qemu_dtb_fallback = true;
+#endif
       fdt_base = CONFIG_RASPI4B_QEMU_DTB_ADDRESS;
     }
 #endif

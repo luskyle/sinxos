@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-KERNEL="${ROOT_DIR}/_build/raspi4b-cli/sinxos-init"
+KERNEL="${ROOT_DIR}/_build/raspi4b-qemu-cli/sinxos-init"
 QEMU_BIN="${QEMU_BIN:-qemu-system-aarch64}"
 FIXTURE="$(mktemp)"
 TEST_DTB="$(mktemp)"
@@ -17,7 +17,7 @@ for tool in dtc fdtput timeout "${QEMU_BIN}"; do
 done
 
 if [[ ! -f "${KERNEL}" ]]; then
-  printf 'Build the Pi 4B image first: ./scripts/build_rpi4b_cli.sh\n' >&2
+  printf 'Build the QEMU image first: ./scripts/build_rpi4b_cli.sh --qemu\n' >&2
   exit 2
 fi
 

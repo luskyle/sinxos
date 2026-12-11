@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-KERNEL="${ROOT_DIR}/_build/raspi4b-cli/sinxos-init"
+KERNEL="${ROOT_DIR}/_build/raspi4b-qemu-cli/sinxos-init"
 DEFAULT_DTB="${ROOT_DIR}/_build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb"
 DTB=""
 if [[ -f "${DEFAULT_DTB}" ]]; then
@@ -19,7 +19,7 @@ Usage:
   ./scripts/run_rpi4b_cli.sh [--kernel <ELF>] [--dtb <file>] [--qemu <path>] [--smoke]
 
 Options:
-  --kernel <path>    ARM64 kernel ELF (default: _build/raspi4b-cli/sinxos-init)
+  --kernel <path>    ARM64 kernel ELF (default: _build/raspi4b-qemu-cli/sinxos-init)
   --dtb <path>       Device tree blob (defaults to the local Pi 4B DTB if present)
   --qemu <path>      QEMU executable (default: qemu-system-aarch64)
   --smoke            Run to the CLI prompt and exit successfully when observed
@@ -41,7 +41,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ ! -f "${KERNEL}" ]]; then
-  printf 'Kernel ELF not found: %s\nRun ./scripts/build_rpi4b_cli.sh first.\n' "${KERNEL}" >&2
+  printf 'Kernel ELF not found: %s\nRun ./scripts/build_rpi4b_cli.sh --qemu first.\n' "${KERNEL}" >&2
   exit 2
 fi
 

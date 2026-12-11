@@ -115,6 +115,8 @@ build when it is not already present.
 Run the focused parser and QEMU fixture checks after building with:
 
 ```sh
+./scripts/build_rpi4b_cli.sh
+./scripts/build_rpi4b_cli.sh --qemu
 ./scripts/test_rpi4b_dtinfo.sh
 ./scripts/test_rpi4b_console_dtb.sh
 ```
@@ -150,9 +152,13 @@ The build helper temporarily installs the shell defconfig as the source-tree
 `.config`, then restores the previous file (or removes the temporary one).
 
 ```sh
-./scripts/build_rpi4b_cli.sh
+./scripts/build_rpi4b_cli.sh --qemu
 ./scripts/run_rpi4b_cli.sh
 ```
+
+`--qemu` 将模拟器专用镜像放在 `_build/raspi4b-qemu-cli/`。该镜像允许
+QEMU 的固定地址设备树和未验证内存回退，**不得用于真机**。不带 `--qemu`
+的构建输出位于 `_build/raspi4b-cli/`，要求启动加载器传入有效 DTB。
 
 To explicitly select a device tree blob:
 
@@ -192,7 +198,7 @@ format with:
 
 ```sh
 ./scripts/run_rpi4b_cli.sh \
-  --kernel _build/raspi4b-cli/sinxos-rpi4b.img --smoke
+  --kernel _build/raspi4b-qemu-cli/sinxos-rpi4b.img --smoke
 ```
 
 For a physical Pi 4B, the SD card needs Raspberry Pi 4 boot firmware and a
