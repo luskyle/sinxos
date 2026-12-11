@@ -5,10 +5,14 @@
  ****************************************************************************/
 
 #include <libfdt.h>
+#include <string.h>
 
 #include "sinxos/libs/dtb.h"
 
 _Static_assert(DTB_ERR_NOTFOUND == -FDT_ERR_NOTFOUND,
+               "DTB and libfdt error codes must agree");
+_Static_assert(DTB_ERR_BADNCELLS == -FDT_ERR_BADNCELLS &&
+               DTB_ERR_BADVALUE == -FDT_ERR_BADVALUE,
                "DTB and libfdt error codes must agree");
 
 int dtb_check(const void *blob, unsigned int size)
@@ -45,6 +49,73 @@ const char *dtb_error(int error)
 int dtb_path_offset(const void *blob, const char *path)
 {
   return fdt_path_offset(blob, path);
+}
+
+int dtb_parent(const void *blob, int node)
+{
+  return fdt_parent_offset(blob, node);
+}
+
+int dtb_next_compatible(const void *blob, int previous,
+                        const char *compatible)
+{
+  int node;
+
+  if (compatible == NULL || compatible[0] == '\0')
+    {
+      return -FDT_ERR_BADVALUE;
+    }
+
+  for (node = fdt_next_node(blob, previous, NULL); node >= 0;
+       node = fdt_next_node(blob, node, NULL))
+    {
+      int count = fdt_stringlist_count(blob, node, "compatible");
+      int match;
+
+      if (count == -FDT_ERR_NOTFOUND)
+        {
+          continue;
+        }
+
+      if (count <= 0)
+        {
+          return count < 0 ? count : -FDT_ERR_BADVALUE;
+        }
+
+      match = fdt_stringlist_search(blob, node, "compatible", compatible);
+      if (match >= 0)
+        {
+          return node;
+        }
+
+      if (match != -FDT_ERR_NOTFOUND)
+        {
+          return match;
+        }
+    }
+
+  return node;
+}
+
+int dtb_node_available(const void *blob, int node)
+{
+  const char *status;
+  const char *end;
+  int length;
+
+  status = fdt_getprop(blob, node, "status", &length);
+  if (status == NULL)
+    {
+      return length == -FDT_ERR_NOTFOUND ? 1 : length;
+    }
+
+  end = memchr(status, '\0', (size_t)length);
+  if (end == NULL || end != status + length - 1)
+    {
+      return -FDT_ERR_BADVALUE;
+    }
+
+  return strcmp(status, "ok") == 0 || strcmp(status, "okay") == 0;
 }
 
 const char *dtb_node_name(const void *blob, int node)
@@ -181,4 +252,238 @@ int dtb_address_cells(const void *blob, int node)
 int dtb_size_cells(const void *blob, int node)
 {
   return fdt_size_cells(blob, node);
+}
+
+static int dtb_bus_cells(const void *blob, int node, int *address_cells,
+                         int *size_cells)
+{
+  int address = fdt_address_cells(blob, node);
+  int size = fdt_size_cells(blob, node);
+
+  if (address < 0)
+    {
+      return address;
+    }
+
+  if (size < 0)
+    {
+      return size;
+    }
+
+  if (address > 2 || size > 2)
+    {
+      return -FDT_ERR_BADNCELLS;
+    }
+
+  *address_cells = address;
+  *size_cells = size;
+  return 0;
+}
+
+static uint64_t dtb_read_cells(const unsigned char *data, int cells)
+{
+  uint64_t value = 0;
+  int i;
+
+  for (i = 0; i < cells * 4; i++)
+    {
+      value = (value << 8) | data[i];
+    }
+
+  return value;
+}
+
+static int dtb_range_fits(uint64_t address, uint64_t size, int cells)
+{
+  uint64_t max = cells == 1 ? UINT32_MAX : UINT64_MAX;
+
+  return address <= max && (size == 0 || size - 1 <= max - address);
+}
+
+int dtb_reg(const void *blob, int node, unsigned int index,
+            unsigned long long *address, unsigned long long *size)
+{
+  const unsigned char *reg;
+  uint64_t start;
+  uint64_t length_value;
+  int parent;
+  int address_cells;
+  int size_cells;
+  int length;
+  int stride;
+  int ret;
+
+  if (address == NULL || size == NULL)
+    {
+      return -FDT_ERR_BADVALUE;
+    }
+
+  parent = fdt_parent_offset(blob, node);
+  if (parent < 0)
+    {
+      return parent;
+    }
+
+  ret = dtb_bus_cells(blob, parent, &address_cells, &size_cells);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  reg = fdt_getprop(blob, node, "reg", &length);
+  if (reg == NULL)
+    {
+      return length;
+    }
+
+  stride = (address_cells + size_cells) * 4;
+  if (length == 0 || length % stride != 0)
+    {
+      return -FDT_ERR_BADVALUE;
+    }
+
+  if (index >= (unsigned int)(length / stride))
+    {
+      return -FDT_ERR_NOTFOUND;
+    }
+
+  reg += index * (unsigned int)stride;
+  start = dtb_read_cells(reg, address_cells);
+  length_value = dtb_read_cells(reg + address_cells * 4, size_cells);
+  if (!dtb_range_fits(start, length_value, address_cells))
+    {
+      return -FDT_ERR_BADVALUE;
+    }
+
+  *address = start;
+  *size = length_value;
+  return 0;
+}
+
+int dtb_translate_reg(const void *blob, int node, unsigned int index,
+                      unsigned long long *address, unsigned long long *size)
+{
+  unsigned long long start;
+  unsigned long long length_value;
+  int bus;
+  int ret;
+
+  if (address == NULL || size == NULL)
+    {
+      return -FDT_ERR_BADVALUE;
+    }
+
+  ret = dtb_reg(blob, node, index, &start, &length_value);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  bus = fdt_parent_offset(blob, node);
+  while (bus != 0)
+    {
+      const unsigned char *ranges;
+      int parent = fdt_parent_offset(blob, bus);
+      int child_cells;
+      int size_cells;
+      int parent_cells;
+      int length;
+      int stride;
+      int offset;
+      int matched = 0;
+
+      if (parent < 0)
+        {
+          return parent;
+        }
+
+      ret = dtb_bus_cells(blob, bus, &child_cells, &size_cells);
+      if (ret < 0)
+        {
+          return ret;
+        }
+
+      parent_cells = fdt_address_cells(blob, parent);
+      if (parent_cells < 0)
+        {
+          return parent_cells;
+        }
+
+      if (parent_cells > 2)
+        {
+          return -FDT_ERR_BADNCELLS;
+        }
+
+      ranges = fdt_getprop(blob, bus, "ranges", &length);
+      if (ranges == NULL)
+        {
+          return length;
+        }
+
+      if (length == 0)
+        {
+          if (!dtb_range_fits(start, length_value, parent_cells))
+            {
+              return -FDT_ERR_BADVALUE;
+            }
+
+          bus = parent;
+          continue;
+        }
+
+      if (size_cells == 0)
+        {
+          return -FDT_ERR_BADNCELLS;
+        }
+
+      stride = (child_cells + parent_cells + size_cells) * 4;
+      if (length % stride != 0)
+        {
+          return -FDT_ERR_BADVALUE;
+        }
+
+      for (offset = 0; offset < length; offset += stride)
+        {
+          const unsigned char *entry = ranges + offset;
+          uint64_t child = dtb_read_cells(entry, child_cells);
+          uint64_t base = dtb_read_cells(entry + child_cells * 4,
+                                         parent_cells);
+          uint64_t span = dtb_read_cells(entry +
+                                         (child_cells + parent_cells) * 4,
+                                         size_cells);
+          uint64_t delta;
+
+          if (!dtb_range_fits(child, span, child_cells) ||
+              !dtb_range_fits(base, span, parent_cells))
+            {
+              return -FDT_ERR_BADVALUE;
+            }
+
+          if (start < child)
+            {
+              continue;
+            }
+
+          delta = start - child;
+          if (delta >= span || length_value > span - delta)
+            {
+              continue;
+            }
+
+          start = base + delta;
+          matched = 1;
+          break;
+        }
+
+      if (!matched)
+        {
+          return -FDT_ERR_NOTFOUND;
+        }
+
+      bus = parent;
+    }
+
+  *address = start;
+  *size = length_value;
+  return 0;
 }

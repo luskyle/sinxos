@@ -15,10 +15,22 @@
  */
 
 #define DTB_ERR_NOTFOUND (-1)
+#define DTB_ERR_BADNCELLS (-14)
+#define DTB_ERR_BADVALUE (-15)
 
 int dtb_check(const void *blob, unsigned int size);
 const char *dtb_error(int error);
 int dtb_path_offset(const void *blob, const char *path);
+int dtb_parent(const void *blob, int node);
+/* Start with -1; pass the previous result to find the next matching node. */
+
+int dtb_next_compatible(const void *blob, int previous,
+                        const char *compatible);
+/* Returns 1 for absent/"ok"/"okay" status, 0 for other valid status
+ * strings, or a negative error. This checks only the specified node.
+ */
+
+int dtb_node_available(const void *blob, int node);
 const char *dtb_node_name(const void *blob, int node);
 const void *dtb_property(const void *blob, int node, const char *name,
                          int *length);
@@ -37,5 +49,24 @@ const void *dtb_property_by_offset(const void *blob, int property,
                                    const char **name, int *length);
 int dtb_address_cells(const void *blob, int node);
 int dtb_size_cells(const void *blob, int node);
+
+/* Read an indexed reg tuple in the parent bus's address space, or translate
+ * the entire tuple through each ancestor's ranges to a root physical address.
+ * The blob must be validated and unchanged, and output pointers must be
+ * non-NULL and distinct. Outputs are modified only on success.
+ *
+ * Simple numeric addresses use 1 or 2 address cells and 0, 1 or 2 size
+ * cells. Callers must ensure each bus uses numeric addresses; bus-specific
+ * encodings (such as ISA or PCI) are unsupported and may not be detected.
+ * An empty ranges is identity; a missing ranges or unmatched window is
+ * NOTFOUND.
+ * Malformed properties, out-of-range values and unsupported cell counts
+ * produce negative libfdt errors. dma-ranges is not used.
+ */
+
+int dtb_reg(const void *blob, int node, unsigned int index,
+            unsigned long long *address, unsigned long long *size);
+int dtb_translate_reg(const void *blob, int node, unsigned int index,
+                      unsigned long long *address, unsigned long long *size);
 
 #endif

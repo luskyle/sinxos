@@ -3,7 +3,8 @@
 The initial kernel-refactor target is QEMU's `raspi4b` machine. The shell is
 started as the configured init entry and currently supports builtins such as
 `help`, `version`, `echo`, `uname`, `uptime`, `meminfo`, and `clear`,
-alongside filesystem utilities `cd`, `pwd`, `ls`, `cat`, `mkdir`, and `touch`.
+alongside filesystem utilities `cd`, `pwd`, `ls`, `tree`, `cat`, `mkdir`, and
+`touch`.
 The reusable shell engine uses an I/O callback interface; its input loop,
 parser, I/O helpers, system commands, and filesystem commands are kept in
 separate source files. The Pi 4B registers its polled PL011 driver as
@@ -31,6 +32,13 @@ Backspace, and Delete edit at the cursor; Ctrl+A and Ctrl+E move to the start
 and end of the line. Consecutive duplicate history commands are not stored
 twice.
 
+`tree [DIRECTORY]` displays the directory hierarchy with ASCII branches and
+counts its descendants; the default directory is `.`. Like `ls`, it omits
+hidden entries and uses filesystem order. Descendant symbolic links are shown
+but not followed; an explicitly supplied directory path is resolved normally.
+Sorting and options other than the shell's standard help are not implemented.
+Failed operations are reported and mark the count as incomplete.
+
 ## Device tree inspection
 
 `dtinfo` reads the DTB saved at boot and prints the complete tree in the DTS
@@ -48,11 +56,29 @@ dtinfo /soc/serial@7e201000
 The DTS formatter uses dtc's value-encoding conventions for strings, cells,
 and byte arrays. The full output is compared byte-for-byte against `dtc`
 (tested with version 1.6.1 and the C locale); a subtree keeps its indentation
-from the full tree. The `reg` values remain in the parent bus's address
-space; `ranges` translation, interrupt decoding, and driver binding are not
-implemented. Missing or malformed DTBs are reported. The parser uses libfdt
+from the full tree. The displayed `reg` values remain in the parent bus's
+address space; interrupt decoding and driver binding are not implemented.
+Missing or malformed DTBs are reported. The parser uses libfdt
 with structural bounds validation;
 `sinxos/libs/dtb.h` provides read-only node and property access.
+
+For kernel code, `dtb_parent()` and `dtb_next_compatible()` support node
+lookup, and `dtb_node_available()` checks that node's `status` property.
+`dtb_reg()` reads an indexed register address and size in the parent bus
+address space. `dtb_translate_reg()` translates the entire register interval
+through each ancestor's `ranges` into a root physical address. For example,
+the supplied Pi 4B DTB maps UART `0x7e201000` to `0xfe201000`.
+
+Validate the blob with `dtb_check()` first and keep it unchanged while using
+the returned offsets and property pointers. Query/translation functions
+report negative libfdt errors, which can be described with `dtb_error()`.
+An empty `ranges` means identity; a missing `ranges` or an unmatched interval
+returns `DTB_ERR_NOTFOUND`. Numeric addresses support one or two cells and
+sizes support zero, one or two cells. Callers must ensure that each bus uses
+simple numeric addresses: bus-specific encodings such as ISA or PCI are
+unsupported and may not be detected (PCI's usual three address cells are
+rejected). Translation does not use `dma-ranges`, map memory, bind drivers,
+or inspect ancestor status.
 
 The output describes the supplied DTB, not hardware discovered at runtime,
 the number of CPUs currently enabled by SinxOS, or necessarily usable RAM.

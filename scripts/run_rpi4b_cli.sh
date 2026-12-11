@@ -106,9 +106,41 @@ set +e
   sleep 0.2
   printf 'ls /device\r'
   sleep 0.2
+  printf 'mkdir /treetest\r'
+  sleep 0.2
+  printf 'touch /treetest/top\r'
+  sleep 0.2
+  printf 'mkdir /treetest/empty\r'
+  sleep 0.2
+  printf 'mkdir /treetest/branch\r'
+  sleep 0.2
+  printf 'touch /treetest/branch/leaf\r'
+  sleep 0.2
+  printf 'mkdir /treetest/branch/subdir\r'
+  sleep 0.2
+  printf 'touch /treetest/.hidden\r'
+  sleep 0.2
+  printf 'tree /treetest\r'
+  sleep 0.2
+  printf 'tree /treetest/\r'
+  sleep 0.2
+  printf 'tree /treetest/empty\r'
+  sleep 0.2
+  printf 'tree /dev\r'
+  sleep 0.2
+  printf 'tree /missing-tree\r'
+  sleep 0.2
+  printf 'tree /treetest/top\r'
+  sleep 0.2
+  printf 'tree /treetest extra\r'
+  sleep 0.2
+  printf 'help tree\r'
+  sleep 0.2
   printf 'mkdir /work\r'
   sleep 0.2
   printf 'cd /work\r'
+  sleep 0.2
+  printf 'tree\r'
   sleep 0.2
   printf 'pwd\r'
   sleep 0.2
@@ -297,6 +329,26 @@ if ! grep -Fq $'\r\nnote.txt\r\n' "${LOG_FILE}"; then
   printf '\nShell smoke test did not list the created file.\n' >&2
   exit 1
 fi
+tree_contents=$'|-- branch\r\n|   |-- subdir\r\n|   `-- leaf\r\n|-- empty\r\n`-- top\r\n\r\n3 directories, 2 files\r\n'
+if ! grep -Fq $'tree /treetest\r\n/treetest\r\n'"${tree_contents}" "${LOG_FILE}" ||
+   ! grep -Fq $'tree /treetest/\r\n/treetest/\r\n'"${tree_contents}" "${LOG_FILE}" ||
+   ! grep -Fq $'tree /treetest/empty\r\n/treetest/empty\r\n\r\n0 directories, 0 files\r\n' "${LOG_FILE}" ||
+   ! grep -Fq $'tree /dev\r\n/dev\r\n`-- console\r\n\r\n0 directories, 1 file\r\n' "${LOG_FILE}" ||
+   ! grep -Fq $'tree\r\n.\r\n\r\n0 directories, 0 files\r\n' "${LOG_FILE}"; then
+  printf '\nShell tree test did not produce the expected directory hierarchy.\n' >&2
+  exit 1
+fi
+for expected in \
+  'tree: /missing-tree: No such file or directory' \
+  'tree: /treetest/top: Not a directory' \
+  'Usage: tree [DIRECTORY]' \
+  'Command: tree'
+do
+  if ! grep -Fq "${expected}" "${LOG_FILE}"; then
+    printf '\nShell tree test did not observe: %s\n' "${expected}" >&2
+    exit 1
+  fi
+done
 if ! grep -Fq $'\r\ndev\r\n' "${LOG_FILE}" ||
    ! grep -Fq $'\r\nconsole\r\n' "${LOG_FILE}" ||
    ! grep -Fq $'\r\nfile\r\n' "${LOG_FILE}"; then

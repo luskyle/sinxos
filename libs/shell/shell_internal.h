@@ -97,6 +97,7 @@ int shell_cmd_exit(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_pwd(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_cd(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_ls(int argc, char *argv[], struct shell_context_s *context);
+int shell_cmd_tree(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_cat(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_mkdir(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_touch(int argc, char *argv[], struct shell_context_s *context);

@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 LIBFDT_DIR="${ROOT_DIR}/libs/libc/fdt/dtc/libfdt"
 KERNEL="${ROOT_DIR}/_build/raspi4b-cli/sinxos-init"
+REAL_DTB="${ROOT_DIR}/_build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb"
 QEMU_BIN="${QEMU_BIN:-qemu-system-aarch64}"
 
 for tool in dtc fdtput gcc timeout "${QEMU_BIN}"; do
@@ -39,7 +40,11 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -g \
   "${LIBFDT_DIR}/fdt_empty_tree.c" "${LIBFDT_DIR}/fdt_addresses.c" \
   "${LIBFDT_DIR}/fdt_overlay.c" "${LIBFDT_DIR}/fdt_check.c" \
   -o "${TEST_BINARY}"
-"${TEST_BINARY}" "${FIXTURE}" "${REORDERED}"
+TEST_ARGS=("${FIXTURE}" "${REORDERED}")
+if [[ -f "${REAL_DTB}" ]]; then
+  TEST_ARGS+=("${REAL_DTB}")
+fi
+"${TEST_BINARY}" "${TEST_ARGS[@]}"
 
 set +e
 {
@@ -110,7 +115,6 @@ if [[ ! -s "${ACTUAL}" ]] || ! cmp -s "${ACTUAL}" "${EXPECTED}"; then
   exit 1
 fi
 
-REAL_DTB="${ROOT_DIR}/_build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb"
 if [[ -f "${REAL_DTB}" ]]; then
   LC_ALL=C dtc -I dtb -O dts "${REAL_DTB}" >"${EXPECTED}" 2>/dev/null
   set +e

@@ -112,6 +112,16 @@ static const struct shell_command_s g_shell_commands[] =
     shell_cmd_ls
   },
   {
+    "tree",
+    "Show a directory tree",
+    "tree [DIRECTORY]",
+    "Display DIRECTORY and its descendants using ASCII branches; default to "
+    "the current directory. Hidden entries are omitted, descendant symbolic "
+    "links are not followed, and entries appear in filesystem order. Options and "
+    "sorting are not implemented.",
+    shell_cmd_tree
+  },
+  {
     "cat",
     "Write file contents to the terminal",
     "cat FILE...",

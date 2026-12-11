@@ -33,12 +33,46 @@
 	soc {
 		#address-cells = <1>;
 		#size-cells = <1>;
+		ranges = <0x1000 0 0xfe201000 0x1000>,
+			 <0x3000 0 0xfd000000 0x100>;
 		serial@1000 {
 			compatible = "example,uart", "ns16550a";
 			reg = <0x1000 0x100>;
 			status = "okay";
 			clock-names = "uart", "bus";
 			test-flag;
+		};
+
+		bridge@1800 {
+			#address-cells = <1>;
+			#size-cells = <1>;
+			reg = <0x1800 0x100>;
+			ranges = <0 0x1800 0x100>;
+
+			device@10 {
+				reg = <0x10 0x20>;
+			};
+		};
+
+		identity@1900 {
+			#address-cells = <1>;
+			#size-cells = <1>;
+			reg = <0x1900 0x100>;
+			ranges;
+
+			device@1900 {
+				reg = <0x1900 0x10>;
+			};
+		};
+
+		unmapped@1a00 {
+			#address-cells = <1>;
+			#size-cells = <1>;
+			reg = <0x1a00 0x100>;
+
+			device@10 {
+				reg = <0x10 0x10>;
+			};
 		};
 	};
 };
