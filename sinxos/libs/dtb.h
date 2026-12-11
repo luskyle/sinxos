@@ -53,6 +53,17 @@ const void *dtb_property_by_offset(const void *blob, int property,
 int dtb_address_cells(const void *blob, int node);
 int dtb_size_cells(const void *blob, int node);
 
+/* Resolve a direct arm,gic-400 or arm,cortex-a15-gic interrupt using
+ * interrupts and an inherited interrupt-parent. Returns the GIC interrupt
+ * ID and the original binding flags, not a platform-specific software IRQ.
+ * Interrupt nexuses and interrupts-extended are not supported. Disabled
+ * nodes, unsupported bindings and malformed properties return errors;
+ * outputs are modified only on success.
+ */
+
+int dtb_gicv2_interrupt(const void *blob, int node, unsigned int index,
+                        unsigned int *id, unsigned int *flags);
+
 /* Read an indexed reg tuple in the parent bus's address space, or translate
  * the entire tuple through each ancestor's ranges to a root physical address.
  * The blob must be validated and unchanged, and output pointers must be

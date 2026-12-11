@@ -138,6 +138,178 @@ int dtb_node_available_recursive(const void *blob, int node)
     }
 }
 
+int dtb_gicv2_interrupt(const void *blob, int node, unsigned int index,
+                        unsigned int *id, unsigned int *flags)
+{
+  const fdt32_t *value;
+  const fdt32_t *interrupts;
+  uint32_t type;
+  uint32_t number;
+  uint32_t irqflags;
+  uint32_t phandle;
+  uint32_t trigger;
+  int parent = node;
+  int controller;
+  int next;
+  int count;
+  int length;
+  int ret;
+
+  if (id == NULL || flags == NULL || id == flags)
+    {
+      return -FDT_ERR_BADVALUE;
+    }
+
+  ret = dtb_node_available_recursive(blob, node);
+  if (ret <= 0)
+    {
+      return ret < 0 ? ret : -FDT_ERR_BADVALUE;
+    }
+
+  value = fdt_getprop(blob, node, "interrupts-extended", &length);
+  if (value != NULL)
+    {
+      return -FDT_ERR_BADVALUE;
+    }
+  if (length != -FDT_ERR_NOTFOUND)
+    {
+      return length;
+    }
+
+  for (;;)
+    {
+      value = fdt_getprop(blob, parent, "interrupt-map", &length);
+      if (value != NULL)
+        {
+          return -FDT_ERR_BADVALUE;
+        }
+      if (length != -FDT_ERR_NOTFOUND)
+        {
+          return length;
+        }
+
+      value = fdt_getprop(blob, parent, "interrupt-parent", &length);
+      if (value != NULL)
+        {
+          if (length != sizeof(*value))
+            {
+              return -FDT_ERR_BADVALUE;
+            }
+          phandle = fdt32_to_cpu(*value);
+          controller = fdt_node_offset_by_phandle(blob, phandle);
+          break;
+        }
+      if (length != -FDT_ERR_NOTFOUND)
+        {
+          return length;
+        }
+      if (parent == 0)
+        {
+          return -FDT_ERR_NOTFOUND;
+        }
+      parent = fdt_parent_offset(blob, parent);
+      if (parent < 0)
+        {
+          return parent;
+        }
+    }
+
+  if (controller < 0)
+    {
+      return controller;
+    }
+  for (next = fdt_next_node(blob, controller, NULL); next >= 0;
+       next = fdt_next_node(blob, next, NULL))
+    {
+      if (fdt_get_phandle(blob, next) == phandle)
+        {
+          return -FDT_ERR_BADPHANDLE;
+        }
+    }
+  if (next != -FDT_ERR_NOTFOUND)
+    {
+      return next;
+    }
+  ret = dtb_node_available_recursive(blob, controller);
+  if (ret <= 0)
+    {
+      return ret < 0 ? ret : -FDT_ERR_BADVALUE;
+    }
+  value = fdt_getprop(blob, controller, "interrupt-map", &length);
+  if (value != NULL)
+    {
+      return -FDT_ERR_BADVALUE;
+    }
+  if (length != -FDT_ERR_NOTFOUND)
+    {
+      return length;
+    }
+  count = fdt_stringlist_count(blob, controller, "compatible");
+  if (count <= 0)
+    {
+      return count < 0 ? count : -FDT_ERR_BADVALUE;
+    }
+  ret = fdt_node_check_compatible(blob, controller, "arm,gic-400");
+  if (ret == 1)
+    {
+      ret = fdt_node_check_compatible(blob, controller, "arm,cortex-a15-gic");
+    }
+  if (ret != 0)
+    {
+      return ret < 0 ? ret : -FDT_ERR_BADVALUE;
+    }
+
+  value = fdt_getprop(blob, controller, "interrupt-controller", &length);
+  if (value == NULL)
+    {
+      return length;
+    }
+  if (length != 0)
+    {
+      return -FDT_ERR_BADVALUE;
+    }
+  value = fdt_getprop(blob, controller, "#interrupt-cells", &length);
+  if (value == NULL)
+    {
+      return length;
+    }
+  if (length != sizeof(*value) || fdt32_to_cpu(*value) != 3)
+    {
+      return -FDT_ERR_BADNCELLS;
+    }
+
+  interrupts = fdt_getprop(blob, node, "interrupts", &length);
+  if (interrupts == NULL)
+    {
+      return length;
+    }
+  if (length == 0 || length % (3 * sizeof(*interrupts)) != 0)
+    {
+      return -FDT_ERR_BADVALUE;
+    }
+  if (index >= (unsigned int)length / (3 * sizeof(*interrupts)))
+    {
+      return -FDT_ERR_NOTFOUND;
+    }
+
+  interrupts += index * 3;
+  type = fdt32_to_cpu(interrupts[0]);
+  number = fdt32_to_cpu(interrupts[1]);
+  irqflags = fdt32_to_cpu(interrupts[2]);
+  trigger = irqflags & 15;
+  if ((irqflags & ~0xff0fU) != 0 ||
+      (trigger != 1 && trigger != 2 && trigger != 4 && trigger != 8) ||
+      (type == 0 && (number > 987 || (irqflags & 0xff00U) != 0)) ||
+      (type == 1 && number > 15) || type > 1)
+    {
+      return -FDT_ERR_BADVALUE;
+    }
+
+  *id = number + (type == 0 ? 32 : 16);
+  *flags = irqflags;
+  return 0;
+}
+
 const char *dtb_node_name(const void *blob, int node)
 {
   return fdt_get_name(blob, node, NULL);

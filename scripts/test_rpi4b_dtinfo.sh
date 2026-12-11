@@ -182,6 +182,7 @@ for expected in \
   'Compatible: "sinxos,dt-test", "example,board"' \
   'cpu@0 compatible="example,cpu" status="disabled"' \
   'CPU nodes: 1' \
+  'Timer virtual interrupt: GIC ID 27 flags=0x00000f08' \
   'base=0x0000000100000000 size=0x0000000040000000' \
   'base=0x0000000200000000 size=0x0000000010000000' \
   'serial@1000 {' \
@@ -326,6 +327,28 @@ if [[ "${STATUS}" -ne 124 ]] ||
   cat "${LOG_FILE}"
   printf 'Corrupt boot DTB was not rejected cleanly (QEMU status: %s).\n' \
     "${STATUS}" >&2
+  exit 1
+fi
+
+fdtput -t x "${REORDERED}" /interrupt-controller '#interrupt-cells' 2
+set +e
+{
+  sleep 2
+  printf 'dtinfo --summary\r'
+  sleep 0.4
+  printf 'echo irq-error-test-done\r'
+  sleep 0.4
+} | timeout 6s "${QEMU_BIN}" -machine raspi4b -kernel "${KERNEL}" \
+  -smp 4 -display none -serial stdio -monitor none -no-reboot \
+  -device "loader,file=${REORDERED},addr=0x3ff00000" >"${LOG_FILE}" 2>&1
+STATUS=$?
+set -e
+
+if [[ "${STATUS}" -ne 124 ]] ||
+   ! grep -Fq 'dtinfo: FDT_ERR_BADNCELLS' "${LOG_FILE}" ||
+   ! grep -Fq 'irq-error-test-done' "${LOG_FILE}"; then
+  cat "${LOG_FILE}"
+  printf 'Invalid timer interrupt cells were not reported.\n' >&2
   exit 1
 fi
 

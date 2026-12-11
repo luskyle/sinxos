@@ -60,7 +60,7 @@
 ### 已记录的真机测试
 
 - 板卡：Raspberry Pi 4 Model B Rev 1.4，板卡修订号 `0xd03114`，按[官方修订号表](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#raspberry-pi-revision-codes)是 8 GiB 型号。固件启动日志显示 `MEM GPU: 76 ARM: 948 TOTAL: 1024`；这里的 1024 MiB 不是整板 RAM 容量。
-- 启动链：SD 卡上的 `start4x.elf`、`fixup4x.dat`、`bcm2711-rpi-4-b.dtb` 和 `disable-bt` 覆盖层，经 U-Boot `2025.01-rc3-00063-g5d2c997b22ec` 通过有线 TFTP 载入。固件版本和最终 DTB 的哈希未记录。
+- 启动链：SD 卡上的 `start4x.elf`、`fixup4x.dat`、`bcm2711-rpi-4-b.dtb` 和 `disable-bt` 覆盖层，经 U-Boot `2025.01-rc3-00063-g5d2c997b22ec` 通过有线 TFTP 载入。此次固件版本和最终 DTB 的哈希未记录；后续资产标识见下文。
 - 镜像：`raspi4b-cli` 配置，SHA-256 `5e2e932d9672d173c1e3429875a7b6e0f3c15df9d568d91c87b2aff772e39a9a`；具体源码提交和编译器版本未记录。
 - 外设：以太网连接主机，CP2102N USB-UART 转接器，115200 8N1；电源型号未记录。
 - 结果：TFTP 传输 1441792 字节，内存中 CRC32 为 `c5776241`，与主机镜像一致。独立 DTB 副本交接后，控制台报告 PL011 地址 `0xfe201000`、DTB 已注册并进入 shell；`help`、`version`、`uptime`、`dtinfo --summary` 和 `ls /dev` 有响应，后者列出 `console`。
@@ -85,6 +85,14 @@ QEMU 使用独立构建的模拟器专用镜像：因 QEMU 不通过 `x0` 传递
 - 内核报告动态 DTB 保留区未分配，并进入 shell。`meminfo` 报告堆大小 803336192 字节，等于本镜像的堆起点 `0x001e1000` 到静态映射上界 `0x30000000` 的距离。`dtinfo --summary` 显示低地址 RAM 覆盖此范围；`dtinfo /reserved-memory` 显示 `linux,cma` 为动态请求、固定 `nvram@0` 位于堆外。
 - `uptime` 从 22139 ms 增至 24145 ms，`echo` 与 `ls /dev` 正常。固定保留区截断和错误布局拒绝启动已在 QEMU 测试，但未在真机制造此类布局；尚未进行内存压力测试。
 - U-Boot 再次报告两条 FDT 内存区域保留失败消息，原因尚未确认。启动成功不能消除此风险；动态保留区分配、内核自身与保留区的冲突检查及高地址内存支持仍待完成。
+
+#### 启动资产与重复复位记录
+
+- 在同一块板上通过 U-Boot 读取 SD 卡启动文件，计算 CRC32：`start4x.elf` 为 `5cb4262d`，`fixup4x.dat` 为 `8bf557aa`，`bcm2711-rpi-4-b.dtb` 为 `6fea1247`，`disable-bt.dtbo` 为 `0cf82752`，`u-boot.bin` 为 `95c867ac`。这些值与工作区提供的对应副本一致；CRC32 不提供加密级身份验证。
+- 固件实际交给 U-Boot 的 DTB 长度为 57355 字节，串口导出后 CRC32 `8b21b124` 与板上计算一致，SHA-256 为 `2b7b85b0fb98368a10381885f9d31c3be28aef8424e7a8d37a079871b3890c0d`。该值指本次启动的内存副本，不等同于 SD 卡原始 DTB。
+- 既有 TFTP 镜像 CRC32 `cb4ca903` 连续三次执行 `reboot`，每次均重新载入保存的 U-Boot 环境、校验镜像、进入 shell 并完成 `echo`。这只验证短时间重复复位，不等于长期稳定性测试。
+- 新增 TFTP 镜像 `sinxos-rpi4b-8634c5919e79.img`，SHA-256 `8634c5919e7925630915e37b203c7f256931d9e3171834e719c5efa25b2ed49d`，长度 1449984 字节，CRC32 `26226c66`；原 `sinxos-rpi4b.img` 保留不变。
+- U-Boot 已保存新镜像自动启动及旧 TFTP 镜像回退配置。故意令主镜像文件不存在时，已验证加载旧镜像并进入 shell；随后连续三次通过 `reboot` 加载保存的环境、新镜像并校验长度及 CRC，均进入 shell 且 `echo` 正常。新镜像的 `dtinfo --summary` 显示定时器 GIC ID 27、标志 `0x00000f08`，`uptime` 递增。倒计时中断后也已恢复自动启动。这是短时间验证，不代表长期稳定。
 
 后续真机测试按以下模板记录：
 
@@ -156,7 +164,7 @@ booti 0x00080000 - ${fdt_addr_r}
 
 ### 可恢复的自动网络启动
 
-以下配置只适用于上面的已验证板卡、U-Boot 和网络地址。它把预期镜像长度和 CRC32 固定在 U-Boot 环境中；每次更换镜像必须同步更新这两个值。TFTP 和 CRC32 **不提供认证**，只能在可信的隔离网络使用。U-Boot 的 `tftpboot` 在接收时没有强制长度上限，后续检查不能防止不可信服务器发送过大文件覆盖内存。
+以下首次安装示例只适用于上面的已验证板卡、U-Boot 和网络地址；它只回退到原 `bootcmd`，不包含本测试卡后来新增的旧 TFTP 镜像回退。它把预期镜像长度和 CRC32 固定在 U-Boot 环境中；每次更换镜像必须同步更新这两个值。TFTP 和 CRC32 **不提供认证**，只能在可信的隔离网络使用。U-Boot 的 `tftpboot` 在接收时没有强制长度上限，后续检查不能防止不可信服务器发送过大文件覆盖内存。
 
 首次安装前确认 `fatls mmc 0:1` 没有 `uboot.env`，保存完整的 `printenv` 输出并备份测试卡。若已有环境文件或 `sx_*` 变量，先评估并备份，不要覆盖。确认既有 TFTP 目录中的镜像是预期版本；不要修改他人的服务或目录。确保串口可用、已知原启动配置和恢复卡可用。以下命令修改临时环境；应先运行 `run sx_boot` 测试，成功后重启并重新输入配置，再运行 `saveenv` 将环境写入 FAT 分区。
 
@@ -182,11 +190,13 @@ printf 'setenv sx_size 0x%x\n' "$(stat -c %s "$image")"
 printf 'setenv sx_crc 0x%s\n' "$(python3 -c 'import sys,zlib; print("%08x" % zlib.crc32(open(sys.argv[1],"rb").read()))' "$image")"
 ```
 
-检查镜像和目标 TFTP 文件的哈希一致后，在倒计时按键进入 U-Boot，输入生成的两条命令，运行 `run sx_check` 验证；通过后执行 `saveenv`，再执行 `run bootcmd`。检查失败时不要保存，也不要启动；恢复原镜像或重新核对配置。新镜像大小不能超过 `0x2580000` 字节，以免与 `0x02600000` 的 DTB 副本重叠。此检查不保护传输过程。
+检查镜像和目标 TFTP 文件的哈希一致后，在倒计时按键进入 U-Boot；使用新文件名时还需更新 `sx_file`。输入生成的两条命令，运行 `run sx_check` 验证；通过后执行 `saveenv`，再执行 `run bootcmd`。检查失败时不要保存，也不要启动；恢复原镜像或重新核对配置。新镜像大小不能超过 `0x2580000` 字节，以免与 `0x02600000` 的 DTB 副本重叠。此检查不保护传输过程。
 
-倒计时五秒内按任意键可中断自动启动。网络或校验失败时会运行保存的原 `bootcmd`；本测试卡原命令尝试不存在的 `mmc 0:2`，所以最终停在 `U-Boot>`，不会自动恢复到另一份可用内核。要恢复原启动行为，在 U-Boot 输入 `setenv bootcmd "${sx_original}"`、`setenv bootdelay 2`，核对 `printenv bootcmd bootdelay` 后运行 `saveenv`；这不会删除 `uboot.env` 或其他变量。需要完整恢复原卡状态时使用事先备份或恢复卡。
+倒计时五秒内按任意键可中断自动启动。首次安装示例在网络或校验失败时运行保存的原 `bootcmd`；本测试卡原命令尝试不存在的 `mmc 0:2`，最终停在 `U-Boot>`。要恢复原启动行为，在 U-Boot 输入 `setenv bootcmd "${sx_original}"`、`setenv bootdelay 2`，核对 `printenv bootcmd bootdelay` 后运行 `saveenv`；这不会删除 `uboot.env` 或其他变量。需要完整恢复原卡状态时使用事先备份或恢复卡。
 
-本次安装前确认环境文件不存在并保存了原环境；安装后 `uboot.env` 为 16384 字节。真机验证了重置后自动进入 shell、shell 的 `reboot` 后再次自动进入 shell、倒计时中断以及手动恢复启动。还验证了不存在的文件、网络不可达、长度和 CRC 错误均拒绝启动；缺失文件时原启动命令被调用。已运行的 TFTP 服务及其目录未修改。当前运行的镜像仍是上述固定哈希版本，不自动代表之后构建的版本。
+本次安装前确认环境文件不存在并保存了原环境；安装后 `uboot.env` 为 16384 字节。首次配置验证了重置后自动进入 shell、倒计时中断，以及文件不存在、网络不可达、长度和 CRC 错误时拒绝启动。
+
+本测试卡目前保存的 `bootcmd` 是 `run sx_boot; echo SINXOS_PRIMARY_FAILED; run sinxos_recovery_boot; echo SINXOS_FALLBACK; run sx_original`。主镜像使用上述新文件；`sinxos_recovery_*` 保留旧文件名、长度和 CRC，主镜像加载或校验失败时先尝试旧 TFTP 镜像，再尝试原启动命令。旧镜像仍依赖同一 TFTP 服务和网络，不能在服务或网络整体不可用时保证恢复。既有服务未停止，旧文件未覆盖；新文件位于现有服务目录的客户端子目录中。该目录位于 `/tmp`，主机重启或清理后可能丢失，需重新提供并核对这两个文件，否则板卡可能停在 U-Boot。新构建不会自动发布或更新 U-Boot 参数。
 
 ### U-Boot FDT 保留区告警排查
 
@@ -203,6 +213,8 @@ printf 'setenv sx_crc 0x%s\n' "$(python3 -c 'import sys,zlib; print("%08x" % zli
 3. 验证 CPU、中断与定时器、GPIO 和串口功能，再实现 SD/MMC 和持久化存储。
 4. 添加 PCIe/USB 和网络协议栈，再推进 Wi-Fi、蓝牙和多媒体。承诺功能覆盖范围前，先调研固件、文档、模型和许可证；能使用 QEMU 的部分先做模拟测试，所有声明支持的硬件功能都需要真机测试。
 
-当前设备树访问层提供节点及所有祖先的状态检查，PL011 控制台和看门狗复位共用该检查；任一节点禁用或状态无效时拒绝使用。现有 `ranges` 转换得到的是 CPU 物理地址，不处理 `dma-ranges`，不能作为 DMA 地址。通用中断、时钟、复位和引脚资源仍待实现。
+当前设备树访问层提供节点及所有祖先的状态检查，PL011 控制台和看门狗复位共用该检查；任一节点禁用或状态无效时拒绝使用。还支持通过继承的 `interrupt-parent` 解析直接连接 GICv2 的 `interrupts`：`dtinfo --summary` 可显示 ARM 虚拟定时器的 GIC ID 和原始标志。实际启动 DTB 的虚拟定时器为 PPI 11，即 GIC ID 27；现有定时器驱动仍使用固定配置，解析结果目前只用于诊断，不代表定时器已由 DTB 配置。`interrupts-extended`、中断桥接和其他控制器尚不支持，不能将 GIC ID 等同于所有平台的软件 IRQ。现有 `ranges` 转换得到的是 CPU 物理地址，不处理 `dma-ranges`，不能作为 DMA 地址。通用时钟、复位和引脚资源仍待实现。
+
+包含该诊断的最终测试镜像 SHA-256 `8634c5919e7925630915e37b203c7f256931d9e3171834e719c5efa25b2ed49d`，长度 1449984 字节、CRC32 `26226c66`。该镜像先通过串口加载到真机 RAM 验证，随后通过上述持久化网络启动配置重复验证；`dtinfo --summary` 报告 GIC ID 27、标志 `0x00000f08`，`uptime` 递增。这不证明中断屏蔽、频率精度或 SMP 正确。
 
 此修改的真机镜像 SHA-256 为 `e136d8ead8fc9cf49aa82bccd12c99d445b444b1bf70c906f29b28893b2c3468`。通过 YMODEM 仅加载到 RAM，长度 1445888 字节、CRC32 `47f20491` 均已核对；真机进入 shell，`echo` 和 `reboot` 可用，随后自动网络启动回到原固定哈希的镜像。父节点禁用和无效状态通过主机 DTB 测试，未在真机修改设备树制造这两种情况。

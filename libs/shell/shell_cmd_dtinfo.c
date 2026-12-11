@@ -219,8 +219,11 @@ static int dtinfo_children(struct shell_context_s *context,
 
 static int dtinfo_summary(struct shell_context_s *context, const void *fdt)
 {
+  unsigned int irq;
+  unsigned int flags;
   int cpus;
   int node;
+  int ret;
   int count = 0;
 
   shell_puts(context, "Device tree (describes supplied DTB, not detected hardware)\n");
@@ -283,6 +286,27 @@ static int dtinfo_summary(struct shell_context_s *context, const void *fdt)
   if (count == 0)
     {
       shell_puts(context, "  (no memory nodes)\n");
+    }
+
+  node = dtb_next_compatible(fdt, -1, "arm,armv8-timer");
+  if (node >= 0)
+    {
+      ret = dtb_gicv2_interrupt(fdt, node, 2, &irq, &flags);
+      if (ret < 0)
+        {
+          shell_puts(context, "Timer virtual interrupt: ");
+          return ret;
+        }
+
+      shell_puts(context, "Timer virtual interrupt: GIC ID ");
+      shell_put_uint(context, irq);
+      shell_puts(context, " flags=");
+      dtinfo_hex(context, flags, 8);
+      shell_putc(context, '\n');
+    }
+  else if (node != DTB_ERR_NOTFOUND)
+    {
+      return node;
     }
 
   shell_puts(context, "Use dtinfo /PATH to inspect a node; reg values are raw bus addresses.\n");

@@ -52,6 +52,107 @@ static void set_cells(void *blob, const char *path, const char *property,
                      count * (int)sizeof(cells[0])) == 0);
 }
 
+static void test_interrupts(const void *blob, size_t size)
+{
+  const char *timer = "/timer";
+  const char *gic = "/interrupt-controller";
+  const char *serial = "/soc/serial@1000";
+  unsigned int irq = 123;
+  unsigned int flags = 456;
+  void *copy = malloc(size + 4096);
+  int node = find_node(blob, timer);
+
+  assert(copy != NULL);
+  assert(dtb_gicv2_interrupt(blob, node, 2, &irq, &flags) == 0);
+  assert(irq == 27 && flags == 0xf08);
+  irq = 123;
+  flags = 456;
+  assert(dtb_gicv2_interrupt(blob, node, 4, &irq, &flags) ==
+         DTB_ERR_NOTFOUND);
+  assert(irq == 123 && flags == 456);
+  assert(dtb_gicv2_interrupt(blob, node, 0, NULL, &flags) ==
+         DTB_ERR_BADVALUE);
+  assert(dtb_gicv2_interrupt(blob, node, 0, &irq, &irq) ==
+         DTB_ERR_BADVALUE);
+
+  assert(fdt_open_into(blob, copy, (int)size + 4096) == 0);
+  set_cells(copy, serial, "interrupts", (const uint32_t[]){0, 17, 4}, 3);
+  node = find_node(copy, serial);
+  assert(dtb_gicv2_interrupt(copy, node, 0, &irq, &flags) == 0);
+  assert(irq == 49 && flags == 4);
+  set_cells(copy, "/soc", "interrupt-parent",
+            (const uint32_t[]){fdt_get_phandle(copy, find_node(copy, gic))}, 1);
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, serial), 0,
+                             &irq, &flags) == 0);
+  assert(irq == 49 && flags == 4);
+  assert(fdt_setprop_string(copy, find_node(copy, gic), "compatible",
+                            "arm,cortex-a15-gic") == 0);
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, serial), 0,
+                             &irq, &flags) == 0);
+  assert(irq == 49 && flags == 4);
+
+  assert(fdt_open_into(blob, copy, (int)size + 4096) == 0);
+  assert(fdt_setprop(copy, find_node(copy, timer), "interrupts",
+                     "bad", 3) == 0);
+  irq = 123;
+  flags = 456;
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 0,
+                             &irq, &flags) == DTB_ERR_BADVALUE);
+  assert(irq == 123 && flags == 456);
+  set_cells(copy, timer, "interrupts", (const uint32_t[]){1, 16, 8}, 3);
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 0,
+                             &irq, &flags) == DTB_ERR_BADVALUE);
+  set_cells(copy, timer, "interrupts", (const uint32_t[]){0, 988, 4}, 3);
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 0,
+                             &irq, &flags) == DTB_ERR_BADVALUE);
+  set_cells(copy, timer, "interrupts", (const uint32_t[]){1, 11, 0xf00}, 3);
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 0,
+                             &irq, &flags) == DTB_ERR_BADVALUE);
+  set_cells(copy, timer, "interrupts", (const uint32_t[]){0, 1, 0xf04}, 3);
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 0,
+                             &irq, &flags) == DTB_ERR_BADVALUE);
+
+  assert(fdt_open_into(blob, copy, (int)size + 4096) == 0);
+  assert(fdt_setprop(copy, find_node(copy, timer), "interrupts-extended",
+                     NULL, 0) == 0);
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 2,
+                             &irq, &flags) == DTB_ERR_BADVALUE);
+  assert(fdt_open_into(blob, copy, (int)size + 4096) == 0);
+  assert(fdt_setprop(copy, 0, "interrupt-parent", "bad", 3) == 0);
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 2,
+                             &irq, &flags) == DTB_ERR_BADVALUE);
+  set_cells(copy, "/", "interrupt-parent", (const uint32_t[]){0xdeadbeef}, 1);
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 2, &irq, &flags) < 0);
+  assert(fdt_open_into(blob, copy, (int)size + 4096) == 0);
+  set_cells(copy, gic, "#interrupt-cells", (const uint32_t[]){2}, 1);
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 2,
+                             &irq, &flags) == DTB_ERR_BADNCELLS);
+  assert(fdt_open_into(blob, copy, (int)size + 4096) == 0);
+  assert(fdt_setprop_string(copy, find_node(copy, gic),
+                            "status", "disabled") == 0);
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 2,
+                             &irq, &flags) == DTB_ERR_BADVALUE);
+  assert(fdt_open_into(blob, copy, (int)size + 4096) == 0);
+  assert(fdt_setprop(copy, 0, "interrupt-map", NULL, 0) == 0);
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 2,
+                             &irq, &flags) == DTB_ERR_BADVALUE);
+  assert(fdt_open_into(blob, copy, (int)size + 4096) == 0);
+  assert(fdt_setprop(copy, find_node(copy, gic), "interrupt-map", NULL, 0)
+         == 0);
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 2,
+                             &irq, &flags) == DTB_ERR_BADVALUE);
+  assert(fdt_open_into(blob, copy, (int)size + 4096) == 0);
+  assert(fdt_setprop(copy, find_node(copy, gic), "compatible",
+                     "arm,gic-400\0bad", 15) == 0);
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 2,
+                             &irq, &flags) == DTB_ERR_BADVALUE);
+  assert(fdt_open_into(blob, copy, (int)size + 4096) == 0);
+  set_cells(copy, timer, "phandle",
+            (const uint32_t[]){fdt_get_phandle(copy, find_node(copy, gic))}, 1);
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 2, &irq, &flags) < 0);
+  free(copy);
+}
+
 static void test_queries(const void *blob, size_t size)
 {
   const char *serial = "/soc/serial@1000";
@@ -194,6 +295,8 @@ static void test_pi4b(const char *path)
 {
   unsigned long long address;
   unsigned long long size;
+  unsigned int irq;
+  unsigned int flags;
   FILE *input = fopen(path, "rb");
   void *blob;
   long length;
@@ -214,6 +317,9 @@ static void test_pi4b(const char *path)
   assert(address == 0x7e201000 && size == 0x200);
   assert(dtb_translate_reg(blob, node, 0, &address, &size) == 0);
   assert(address == 0xfe201000 && size == 0x200);
+  node = find_node(blob, "/timer");
+  assert(dtb_gicv2_interrupt(blob, node, 2, &irq, &flags) == 0);
+  assert(irq == 27 && flags == 0xf08);
   free(blob);
   puts("Pi 4B UART address translation passed.");
 }
@@ -250,6 +356,7 @@ int main(int argc, char **argv)
 
   assert(dtb_check(data, (unsigned int)size) == 0);
   test_queries(data, (size_t)size);
+  test_interrupts(data, (size_t)size);
   if (argc == 4)
     {
       test_pi4b(argv[3]);
