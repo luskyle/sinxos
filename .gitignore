@@ -29,6 +29,6 @@ sinxos/cxx/libcxx
 
 
 log.xml
-log
+*.log
 
 dist
