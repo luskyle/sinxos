@@ -198,6 +198,18 @@ printf 'setenv sx_crc 0x%s\n' "$(python3 -c 'import sys,zlib; print("%08x" % zli
 
 本测试卡目前保存的 `bootcmd` 是 `run sx_boot; echo SINXOS_PRIMARY_FAILED; run sinxos_recovery_boot; echo SINXOS_FALLBACK; run sx_original`。主镜像使用上述新文件；`sinxos_recovery_*` 保留旧文件名、长度和 CRC，主镜像加载或校验失败时先尝试旧 TFTP 镜像，再尝试原启动命令。旧镜像仍依赖同一 TFTP 服务和网络，不能在服务或网络整体不可用时保证恢复。既有服务未停止，旧文件未覆盖；新文件位于现有服务目录的客户端子目录中。该目录位于 `/tmp`，主机重启或清理后可能丢失，需重新提供并核对这两个文件，否则板卡可能停在 U-Boot。新构建不会自动发布或更新 U-Boot 参数。
 
+已将两个文件另存到主机持久目录 `$HOME/.local/share/sinxos/tftp/192.168.1.3/`，并核对 SHA-256 分别为上述 `8634c591...` 和 `ef53941f...`。当前运行的服务仍使用 `/tmp`，持久副本不会自动使服务在主机重启后恢复。服务停止后，在相同网络接口和地址可用的情况下，可以从该目录手动启动等价的只读服务：
+
+```sh
+sudo dnsmasq --no-daemon --conf-file=/dev/null --port=0 --no-resolv --no-hosts \
+  --interface=eno1 --listen-address=192.168.1.2 --bind-interfaces \
+  --enable-tftp=eno1 --tftp-root="$HOME/.local/share/sinxos/tftp" \
+  --tftp-unique-root=ip --tftp-secure --user="$(id -un)" \
+  --group="$(id -gn)" --log-facility=-
+```
+
+不要与现有监听相同地址和端口的服务同时启动。该命令需要主机管理员权限；仅在可信隔离网络使用，并在重新部署后再次验证实际 TFTP 启动。当前没有安装主机自启动服务。
+
 ### U-Boot FDT 保留区告警排查
 
 执行 `booti` 前的 `bdinfo` 已显示 `0x0..0xfff` 为 `no-overwrite`，`0x3f13a260..0x3f13a341` 为 `no-map`；固件 FDT 的 reservation map 和 `/reserved-memory/nvram@0` 分别描述了相同区域。启动时两条错误的地址、长度和标志与之相符。
@@ -216,5 +228,15 @@ printf 'setenv sx_crc 0x%s\n' "$(python3 -c 'import sys,zlib; print("%08x" % zli
 当前设备树访问层提供节点及所有祖先的状态检查，PL011 控制台和看门狗复位共用该检查；任一节点禁用或状态无效时拒绝使用。还支持通过继承的 `interrupt-parent` 解析直接连接 GICv2 的 `interrupts`：`dtinfo --summary` 可显示 ARM 虚拟定时器的 GIC ID 和原始标志。实际启动 DTB 的虚拟定时器为 PPI 11，即 GIC ID 27；现有定时器驱动仍使用固定配置，解析结果目前只用于诊断，不代表定时器已由 DTB 配置。`interrupts-extended`、中断桥接和其他控制器尚不支持，不能将 GIC ID 等同于所有平台的软件 IRQ。现有 `ranges` 转换得到的是 CPU 物理地址，不处理 `dma-ranges`，不能作为 DMA 地址。通用时钟、复位和引脚资源仍待实现。
 
 包含该诊断的最终测试镜像 SHA-256 `8634c5919e7925630915e37b203c7f256931d9e3171834e719c5efa25b2ed49d`，长度 1449984 字节、CRC32 `26226c66`。该镜像先通过串口加载到真机 RAM 验证，随后通过上述持久化网络启动配置重复验证；`dtinfo --summary` 报告 GIC ID 27、标志 `0x00000f08`，`uptime` 递增。这不证明中断屏蔽、频率精度或 SMP 正确。
+
+#### 定时器中断与调度验证
+
+当前单核 CLI 使用非 tickless 周期定时器：驱动将 ARM 虚拟定时器固定为 PPI 11，即 GIC ID 27，与实际启动 DTB 的 ID 一致；中断处理函数调用 `nxsched_process_timer()`，后者更新系统 tick 并处理任务调度与看门狗。驱动尚未使用 DTB 配置中断或校验触发标志。
+
+通过 `./scripts/build_rpi4b_cli.sh --qemu --timer-test` 和 `./scripts/test_rpi4b_timer.sh` 构建并验证了独立 QEMU 诊断镜像。该测试让高优先级任务睡眠 300 ms，同时低优先级任务忙循环；只有睡眠任务被定时器唤醒并抢占忙任务后才会通过，并以 ARM 虚拟计数器检查耗时为 250–1500 ms。QEMU 的一次结果为 301061 微秒。
+
+真机诊断镜像通过 `./scripts/build_rpi4b_cli.sh --timer-test` 单独构建，SHA-256 `7b328de0da9d03046374da7aa4e3a2c1ef37e9434669121f74637dd3b1cf37ec`，长度 1454080 字节，CRC32 `3aa593c8`。临时经 TFTP 加载到 RAM 并核对长度和 CRC 后，测试结果为 `TIMERTEST PASS elapsed_us=300343 error=0`，`dtinfo --summary` 显示 GIC ID 27、标志 `0x00000f08`。随后 `reboot` 已恢复保存的正常网络镜像；没有将诊断镜像设置为自动启动镜像。
+
+这验证了当前单核配置下的周期 tick、阻塞唤醒及对忙任务的抢占；未验证 SMP、中断屏蔽与嵌套、长时间精度或独立时钟源。计数器与定时器共享架构时钟，因此耗时检查不构成对绝对频率精度的证明。
 
 此修改的真机镜像 SHA-256 为 `e136d8ead8fc9cf49aa82bccd12c99d445b444b1bf70c906f29b28893b2c3468`。通过 YMODEM 仅加载到 RAM，长度 1445888 字节、CRC32 `47f20491` 均已核对；真机进入 shell，`echo` 和 `reboot` 可用，随后自动网络启动回到原固定哈希的镜像。父节点禁用和无效状态通过主机 DTB 测试，未在真机修改设备树制造这两种情况。

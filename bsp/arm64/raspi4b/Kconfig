@@ -15,4 +15,11 @@ config RASPI4B_QEMU_UNVERIFIED_HEAP
 	  Enable the fixed-address DTB fallback and allow a static heap when
 	  QEMU does not provide usable memory ranges. Never use on real hardware.
 
+config RASPI4B_TIMER_SELFTEST
+	bool "Run the Raspberry Pi 4B timer and scheduler self-test"
+	default n
+	help
+	  Run a blocking timer and preemption test before starting the shell.
+	  Intended for dedicated test images, not normal boot images.
+
 endif

@@ -10,13 +10,19 @@
 #include "sinxos/fcntl.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/libs/shell.h"
+#if defined(CONFIG_DEVICE_TREE) || defined(CONFIG_RASPI4B_TIMER_SELFTEST)
+#  include "sinxos/stdio.h"
+#endif
 #ifdef CONFIG_DEVICE_TREE
 #  include "sinxos/libs/fdt.h"
-#  include "sinxos/stdio.h"
 #endif
 
 #include "raspi4b_console.h"
 #include "raspi4b_reset.h"
+
+#ifdef CONFIG_RASPI4B_TIMER_SELFTEST
+int raspi4b_timer_selftest(unsigned long long *elapsed_us);
+#endif
 
 struct raspi4b_shell_console_s
 {
@@ -133,6 +139,25 @@ int sinxos_shell_main(int argc, char *argv[])
     }
 
   raspi4b_shell_write(&console, ready, sizeof(ready) - 1);
+#ifdef CONFIG_RASPI4B_TIMER_SELFTEST
+  {
+    char result[96];
+    unsigned long long elapsed_us = 0;
+    int test_ret = raspi4b_timer_selftest(&elapsed_us);
+    int length = snprintf(result, sizeof(result),
+                          "TIMERTEST %s elapsed_us=%llu error=%d\n",
+                          test_ret == 0 ? "PASS" : "FAIL",
+                          elapsed_us, test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format timer self-test result", -EIO);
+      }
+  }
+#endif
 #ifdef CONFIG_DEVICE_TREE
   if (fdt_get() != NULL)
     {

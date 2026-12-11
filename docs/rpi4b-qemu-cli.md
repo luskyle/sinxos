@@ -76,13 +76,14 @@ The DTS formatter uses dtc's value-encoding conventions for strings, cells,
 and byte arrays. The full output is compared byte-for-byte against `dtc`
 (tested with version 1.6.1 and the C locale); a subtree keeps its indentation
 from the full tree. The displayed `reg` values remain in the parent bus's
-address space; interrupt decoding and driver binding are not implemented.
+address space; the summary also decodes directly connected GICv2 timer
+interrupts, but does not bind or configure drivers.
 Missing or malformed DTBs are reported. The parser uses libfdt
 with structural bounds validation;
 `sinxos/libs/dtb.h` provides read-only node and property access.
 
 For kernel code, `dtb_parent()` and `dtb_next_compatible()` support node
-lookup, and `dtb_node_available()` checks that node's `status` property.
+lookup, and `dtb_node_available()` checks the node and its ancestors.
 `dtb_reg()` reads an indexed register address and size in the parent bus
 address space. `dtb_translate_reg()` translates the entire register interval
 through each ancestor's `ranges` into a root physical address. For example,
@@ -121,6 +122,19 @@ Run the focused parser and QEMU fixture checks after building with:
 ./scripts/test_rpi4b_console_dtb.sh
 ./scripts/test_rpi4b_reboot.sh
 ```
+
+For the periodic timer and scheduler wakeup test, build and run the separate
+diagnostic image:
+
+```sh
+./scripts/build_rpi4b_cli.sh --qemu --timer-test
+./scripts/test_rpi4b_timer.sh
+```
+
+The test checks that a higher-priority task sleeping for 300 ms preempts a
+busy task on wakeup, using the architectural counter to bound the delay.
+The diagnostic image is not the normal boot image; the QEMU build must not
+be used on hardware. Passing in QEMU does not replace hardware testing.
 
 复位测试检查无效看门狗配置不会触发复位，并验证有效配置下 QEMU
 重新启动并再次进入 shell。真机复位行为须单独验证。

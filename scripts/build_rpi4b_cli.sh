@@ -12,16 +12,19 @@ BACKUP_FILE=""
 HAD_CONFIG=0
 
 usage() {
-  printf 'Usage: %s [--qemu] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--timer-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
+  printf 'Use --timer-test for a separate diagnostic image that tests timer wakeup.\n'
 }
 
 CLEAN=0
 QEMU_ONLY=0
+TIMER_TEST=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --clean) CLEAN=1; shift ;;
     --qemu) QEMU_ONLY=1; shift ;;
+    --timer-test) TIMER_TEST=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
   esac
@@ -56,6 +59,10 @@ if [[ "${QEMU_ONLY}" -eq 1 ]]; then
   BUILD_DIR="${ROOT_DIR}/_build/raspi4b-qemu-cli"
   printf '\nCONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP=y\n' >>"${CONFIG_FILE}"
 fi
+if [[ "${TIMER_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-timer-test"
+  printf '\nCONFIG_RASPI4B_TIMER_SELFTEST=y\n' >>"${CONFIG_FILE}"
+fi
 if [[ "${CLEAN}" -eq 1 ]]; then
   cmake -E rm -rf "${BUILD_DIR}"
 fi
@@ -71,4 +78,7 @@ printf 'Raspberry Pi boot image: %s/sinxos-rpi4b.img\n' "${BUILD_DIR}"
 if [[ "${QEMU_ONLY}" -eq 1 ]]; then
   printf 'QEMU-only image: do not use this build on real hardware.\n'
   printf 'Run ./scripts/run_rpi4b_cli.sh to boot it in QEMU.\n'
+fi
+if [[ "${TIMER_TEST}" -eq 1 ]]; then
+  printf 'Timer self-test image: not intended for normal boot.\n'
 fi
