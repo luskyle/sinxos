@@ -34,13 +34,20 @@
 		#address-cells = <1>;
 		#size-cells = <1>;
 		ranges = <0x1000 0 0xfe201000 0x1000>,
-			 <0x3000 0 0xfd000000 0x100>;
+			 <0x3000 0 0xfd000000 0x100>,
+			 <0x7e201000 0 0xfe201000 0x200>;
 		serial@1000 {
 			compatible = "example,uart", "ns16550a";
 			reg = <0x1000 0x100>;
 			status = "okay";
 			clock-names = "uart", "bus";
 			test-flag;
+		};
+
+		serial@7e201000 {
+			compatible = "arm,pl011", "arm,primecell";
+			reg = <0x7e201000 0x200>;
+			status = "okay";
 		};
 
 		bridge@1800 {

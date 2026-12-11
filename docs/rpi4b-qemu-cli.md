@@ -12,6 +12,25 @@ separate source files. The Pi 4B registers its polled PL011 driver as
 driver transfers raw bytes, while the shell converts output newlines to CRLF.
 This is not yet an interrupt-driven UART or a full TTY implementation, and
 standard input/output descriptors are not automatically connected to it.
+The early diagnostic output uses `CONFIG_UART1_BASE`. When a DTB is
+registered, the board selects `/soc/serial@7e201000`, verifies `arm,pl011`
+and the status of the node and every ancestor, translates its first `reg`,
+and checks that the full register range is within the existing flat-mapped
+device region before registering `/dev/console`. The selected address is
+reported on the early console. If no DTB was registered, the board explicitly
+reports and uses the configured UART as a compatibility fallback. A registered
+but invalid DTB, disabled node, failed translation, or invalid address
+prevents console registration rather than silently using the configured UART.
+The early boot DTB registration itself can reject a bad header before a DTB
+is registered; this is reported during early boot and uses the same fallback.
+
+This is a board-specific selection, not general driver binding: the supplied
+Pi 4B DTB's `stdout-path` selects `serial0` (Mini UART), not the `serial1`
+PL011 used here. The driver assumes firmware has configured the PL011, clocks
+and pins; it does not initialize them from the DTB. Early diagnostics still
+depend on the configured UART working. The polled console has also been
+exercised on a physical Pi 4B; see the hardware support matrix for the
+specific test and remaining limitations.
 QEMU mounts a RAM-backed TMPFS root, so file changes are volatile and disappear
 on reboot. This profile enables a VFS `/dev` pseudo-device overlay; the TMPFS
 root has a `/dev` directory for root listings, while lookups under `/dev` use
@@ -86,8 +105,7 @@ To compare with `dtc`, use the exact DTB the kernel received; firmware may
 modify a DTB before boot, and the QEMU run script loads the selected file
 into guest memory.
 For example, the unmodified Pi 4B DTB used by the QEMU script can contain a
-zero-sized memory node before firmware patches it. The UART driver still uses
-the configured address, not the DTB.
+zero-sized memory node before firmware patches it.
 
 This command currently requires ARM64's registered-DTB backend and
 `CONFIG_LIBC_FDT`; the Pi 4B CLI profile enables both. The existing libfdt
@@ -98,6 +116,7 @@ Run the focused parser and QEMU fixture checks after building with:
 
 ```sh
 ./scripts/test_rpi4b_dtinfo.sh
+./scripts/test_rpi4b_console_dtb.sh
 ```
 
 These checks require `dtc`, `fdtput`, host GCC with address/undefined-behavior
@@ -154,7 +173,7 @@ QEMU build that includes `qemu-system-aarch64 -machine raspi4b`.
 
 The starter profile intentionally uses one Cortex-A72 CPU, the BCM2711
 GIC-400/GICv2, the PL011 UART at `0xfe201000`, and the QEMU Pi 4B RAM layout.
-The UART address still comes from the board configuration, not the DTB.
+The configured UART address is used for early output and the no-DTB fallback.
 The ARM64 entry point registers and validates the FDT address passed in `x0`
 on hardware. QEMU's `raspi4b` machine accepts a DTB for machine setup but
 starts the kernel with `x0` set to zero, so the run script also loads the blob
@@ -186,3 +205,6 @@ at 115200 baud. Do not connect the adapter's 5 V pin.
 The QEMU smoke test does not certify physical-board boot. Keep a backup of the
 boot configuration so the previous OS can be restored if the board does not
 start SinxOS.
+
+See the [hardware support matrix and safe board baseline](./rpi4b-hardware.md)
+for the longer-term hardware roadmap and physical-test requirements.

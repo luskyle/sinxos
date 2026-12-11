@@ -285,6 +285,10 @@ if [[ -n "${DTB}" ]] && ! grep -Fq 'DTB: registered (' "${LOG_FILE}"; then
   exit 1
 fi
 if [[ -n "${DTB}" ]]; then
+  if ! grep -Fq 'console: PL011 DTB address ' "${LOG_FILE}"; then
+    printf '\nQEMU smoke test did not observe DTB console selection.\n' >&2
+    exit 1
+  fi
   for expected in \
     'Device tree (describes supplied DTB, not detected hardware)' \
     'CPU nodes: ' \

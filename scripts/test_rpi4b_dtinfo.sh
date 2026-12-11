@@ -144,6 +144,7 @@ fi
 
 fdtput -t x "${FIXTURE}" / '#address-cells' 1
 fdtput -t x "${FIXTURE}" / '#size-cells' 1
+fdtput -t x "${FIXTURE}" /soc ranges 1000 fe201000 1000 3000 fd000000 100 7e201000 fe201000 200
 fdtput -t x "${FIXTURE}" /memory@100000000 reg 80000000 20000000
 fdtput -c "${FIXTURE}" /memory@0
 fdtput -t s "${FIXTURE}" /memory@0 device_type memory
@@ -201,10 +202,10 @@ STATUS=$?
 set -e
 
 if [[ "${STATUS}" -ne 124 ]] ||
-   ! grep -Fq 'dtinfo: FDT_ERR_BADOFFSET' "${LOG_FILE}" ||
-   ! grep -Fq 'dtinfo-corrupt-test-done' "${LOG_FILE}"; then
+   ! grep -Fq 'console: invalid DTB' "${LOG_FILE}" ||
+   grep -Fq 'sinxos-rpi4b>' "${LOG_FILE}"; then
   cat "${LOG_FILE}"
-  printf 'Corrupt DTB was not rejected cleanly (QEMU status: %s).\n' \
+  printf 'Corrupt boot DTB was not rejected cleanly (QEMU status: %s).\n' \
     "${STATUS}" >&2
   exit 1
 fi
