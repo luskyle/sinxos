@@ -65,6 +65,14 @@ static const struct shell_command_s g_shell_commands[] =
     "This command accepts no operands.",
     shell_cmd_meminfo
   },
+  {
+    "reboot",
+    "Restart the system",
+    "reboot",
+    "Restart the system using the board's reset mechanism. Unsaved data "
+    "will be lost. This command accepts no operands.",
+    shell_cmd_reboot
+  },
 #if defined(CONFIG_ARCH_ARM64) && defined(CONFIG_DEVICE_TREE) && \
     defined(CONFIG_LIBC_FDT)
   {

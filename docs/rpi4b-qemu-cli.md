@@ -119,7 +119,11 @@ Run the focused parser and QEMU fixture checks after building with:
 ./scripts/build_rpi4b_cli.sh --qemu
 ./scripts/test_rpi4b_dtinfo.sh
 ./scripts/test_rpi4b_console_dtb.sh
+./scripts/test_rpi4b_reboot.sh
 ```
+
+复位测试检查无效看门狗配置不会触发复位，并验证有效配置下 QEMU
+重新启动并再次进入 shell。真机复位行为须单独验证。
 
 These checks require `dtc`, `fdtput`, host GCC with address/undefined-behavior
 sanitizers, and QEMU. They compare the fixture's full tree and subtree with

@@ -16,6 +16,7 @@
 #endif
 
 #include "raspi4b_console.h"
+#include "raspi4b_reset.h"
 
 struct raspi4b_shell_console_s
 {
@@ -100,6 +101,12 @@ static void raspi4b_shell_write(void *arg, const char *data, size_t length)
     }
 }
 
+static int raspi4b_shell_reboot(void *arg)
+{
+  (void)arg;
+  return raspi4b_reset();
+}
+
 int sinxos_shell_main(int argc, char *argv[])
 {
   struct raspi4b_shell_console_s console = { 0 };
@@ -109,6 +116,7 @@ int sinxos_shell_main(int argc, char *argv[])
     .read_char = raspi4b_shell_read_char,
     .write     = raspi4b_shell_write,
     .prompt    = "sinxos-rpi4b> ",
+    .reboot    = raspi4b_shell_reboot,
   };
   static const char ready[] = "SinxOS Raspberry Pi 4B shell ready\n";
   int ret;

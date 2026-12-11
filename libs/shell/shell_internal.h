@@ -88,6 +88,7 @@ int shell_cmd_echo(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_uname(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_uptime(int argc, char *argv[], struct shell_context_s *context);
 int shell_cmd_meminfo(int argc, char *argv[], struct shell_context_s *context);
+int shell_cmd_reboot(int argc, char *argv[], struct shell_context_s *context);
 #if defined(CONFIG_ARCH_ARM64) && defined(CONFIG_DEVICE_TREE) && \
     defined(CONFIG_LIBC_FDT)
 int shell_cmd_dtinfo(int argc, char *argv[], struct shell_context_s *context);

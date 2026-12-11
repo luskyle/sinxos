@@ -62,6 +62,8 @@ static const char *shell_error_text(int error)
         return "File exists";
       case EINVAL:
         return "Invalid argument";
+      case ENODEV:
+        return "No such device";
       case EIO:
         return "I/O error";
       case EISDIR:

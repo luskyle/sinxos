@@ -134,6 +134,29 @@ int shell_cmd_meminfo(int argc, char *argv[],
   return 0;
 }
 
+int shell_cmd_reboot(int argc, char *argv[], struct shell_context_s *context)
+{
+  int ret;
+
+  (void)argv;
+  if (argc != 1)
+    {
+      shell_puts(context, "Usage: reboot\n");
+      return -1;
+    }
+
+  if (context->io->reboot == NULL)
+    {
+      shell_error(context, "reboot", NULL, ENOSYS);
+      return -1;
+    }
+
+  shell_puts(context, "Attempting reboot; unsaved data will be lost.\n");
+  ret = context->io->reboot(context->io->arg);
+  shell_error(context, "reboot", NULL, ret < 0 ? -ret : EIO);
+  return -1;
+}
+
 int shell_cmd_clear(int argc, char *argv[], struct shell_context_s *context)
 {
   (void)argc;

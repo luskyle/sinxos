@@ -15,6 +15,8 @@ struct sinxos_shell_io_s
   int (*read_char)(void *arg, char *ch);
   void (*write)(void *arg, const char *data, size_t length);
   const char *prompt;
+  /* Return a negative errno if the reset cannot be completed. */
+  int (*reboot)(void *arg);
 };
 
 int sinxos_shell_run(const struct sinxos_shell_io_s *io);
