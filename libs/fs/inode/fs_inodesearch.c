@@ -278,6 +278,32 @@ static int _inode_search(FAR struct inode_search_s *desc)
            */
 
           name = inode_nextname(name);
+#ifdef CONFIG_FS_PSEUDOFS_DEV_OVERLAY
+          /* A registered pseudo /dev takes precedence over the mounted
+           * root.  Other names continue to be handled by the filesystem.
+           */
+
+          if (inode == g_root_inode && INODE_IS_MOUNTPT(inode) &&
+              strncmp(name, "dev", 3) == 0 &&
+              (name[3] == '\0' || name[3] == '/'))
+            {
+              FAR struct inode *child = inode->i_child;
+
+              while (child != NULL && _inode_compare(name, child) > 0)
+                {
+                  child = child->i_peer;
+                }
+
+              if (desc->reserve_dev ||
+                  (child != NULL && _inode_compare(name, child) == 0))
+                {
+                  above = inode;
+                  left = NULL;
+                  inode = inode->i_child;
+                  continue;
+                }
+            }
+#endif
           if (*name == '\0' || INODE_IS_MOUNTPT(inode))
             {
               /* Either (1) we are at the end of the path, so this must be

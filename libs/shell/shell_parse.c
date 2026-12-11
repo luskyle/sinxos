@@ -65,6 +65,19 @@ static const struct shell_command_s g_shell_commands[] =
     "This command accepts no operands.",
     shell_cmd_meminfo
   },
+#if defined(CONFIG_ARCH_ARM64) && defined(CONFIG_DEVICE_TREE) && \
+    defined(CONFIG_LIBC_FDT)
+  {
+    "dtinfo",
+    "Show device tree hardware descriptions",
+    "dtinfo [--summary | ABSOLUTE-PATH]",
+    "Without arguments, print the full DTB as DTS, like dtc -I dtb -O dts. "
+    "Use --summary for board, CPU and memory information, or provide an "
+    "absolute path to print a node and its descendants. Values describe "
+    "the supplied DTB, not detected hardware.",
+    shell_cmd_dtinfo
+  },
+#endif
   {
     "clear",
     "Clear the terminal",

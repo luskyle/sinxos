@@ -80,6 +80,15 @@ config PSEUDOFS_FILE
 	---help---
 		支持在伪文件系统上创建文件.
 
+config FS_PSEUDOFS_DEV_OVERLAY
+	bool "Expose pseudo device nodes over a mounted root"
+	default n
+	depends on !DISABLE_MOUNTPOINT && !DISABLE_PSEUDOFS_OPERATIONS
+	---help---
+		Allow character drivers registered under /dev to remain accessible
+		when a filesystem is mounted at /.  The mounted root must provide
+		a /dev directory for root directory listings.
+
 config SENDFILE_BUFSIZE
 	int "sendfile() 缓冲区大小"
 	default 512

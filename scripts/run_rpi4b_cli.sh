@@ -96,6 +96,16 @@ set +e
   sleep 0.2
   printf 'ls\r'
   sleep 0.2
+  printf 'ls /dev\r'
+  sleep 0.2
+  printf 'cat /dev/missing\r'
+  sleep 0.2
+  printf 'mkdir /device\r'
+  sleep 0.2
+  printf 'touch /device/file\r'
+  sleep 0.2
+  printf 'ls /device\r'
+  sleep 0.2
   printf 'mkdir /work\r'
   sleep 0.2
   printf 'cd /work\r'
@@ -152,6 +162,12 @@ set +e
   sleep 0.2
   printf 'meminfo\r'
   sleep 0.2
+  printf 'dtinfo --summary\r'
+  sleep 1
+  printf 'dtinfo /no-such-node\r'
+  sleep 0.2
+  printf 'help dtinfo\r'
+  sleep 0.2
   printf 'echo "shell smoke"\r'
   sleep 0.2
   printf 'help cp\r'
@@ -184,6 +200,10 @@ set +e
   sleep 0.2
   printf 'echo b\001\005c\r'
   sleep 0.2
+  printf 'cat /dev/console\r'
+  sleep 0.2
+  printf 'console-vfs-read-ok'
+  sleep 0.2
 } | timeout "${TIMEOUT_SECONDS}s" "${QEMU_BIN}" "${QEMU_ARGS[@]}" \
   >"${LOG_FILE}" 2>&1
 QEMU_STATUS=$?
@@ -204,6 +224,7 @@ for expected in \
   'System:  sinxos' \
   'Uptime: ' \
   'note.txt' \
+  'cat: /dev/missing: No such file or directory' \
   'moved.txt' \
   'basename /work/moved.txt' \
   'dirname /work/moved.txt' \
@@ -212,6 +233,7 @@ for expected in \
   'cat: note.txt: No such file or directory' \
   'cat: /missing:' \
   'Heap total: ' \
+  'Command: dtinfo' \
   'shell smoke' \
   'Unknown command: exit.' \
   'shell-stays-active' \
@@ -228,6 +250,22 @@ done
 
 if [[ -n "${DTB}" ]] && ! grep -Fq 'DTB: registered (' "${LOG_FILE}"; then
   printf '\nQEMU smoke test did not observe a registered DTB.\n' >&2
+  exit 1
+fi
+if [[ -n "${DTB}" ]]; then
+  for expected in \
+    'Device tree (describes supplied DTB, not detected hardware)' \
+    'CPU nodes: ' \
+    'Memory (root address space):' \
+    'dtinfo: FDT_ERR_NOTFOUND'
+  do
+    if ! grep -Fq "${expected}" "${LOG_FILE}"; then
+      printf '\nDevice tree smoke test did not observe: %s\n' "${expected}" >&2
+      exit 1
+    fi
+  done
+elif ! grep -Fq 'dtinfo: no DTB registered' "${LOG_FILE}"; then
+  printf '\nDevice tree smoke test did not report the missing DTB.\n' >&2
   exit 1
 fi
 
@@ -257,6 +295,16 @@ fi
 
 if ! grep -Fq $'\r\nnote.txt\r\n' "${LOG_FILE}"; then
   printf '\nShell smoke test did not list the created file.\n' >&2
+  exit 1
+fi
+if ! grep -Fq $'\r\ndev\r\n' "${LOG_FILE}" ||
+   ! grep -Fq $'\r\nconsole\r\n' "${LOG_FILE}" ||
+   ! grep -Fq $'\r\nfile\r\n' "${LOG_FILE}"; then
+  printf '\nShell smoke test did not list /dev/console or the /device file.\n' >&2
+  exit 1
+fi
+if ! grep -Fq $'cat /dev/console\r\nconsole-vfs-read-ok' "${LOG_FILE}"; then
+  printf '\nShell smoke test did not read from a second console open.\n' >&2
   exit 1
 fi
 if ! grep -Fq $'\r\nmoved.txt\r\n' "${LOG_FILE}"; then

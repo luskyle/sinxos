@@ -49,7 +49,7 @@ if(CONFIG_LIBC_FDT)
       fdt_check.c)
   list(TRANSFORM SRCS PREPEND ${FDT_DIR}/libfdt/)
 
-  target_sources(c PRIVATE ${SRCS})
+  target_sources(c PRIVATE ${SRCS} dt_access.c)
 
   target_include_directories(c PRIVATE ${FDT_DIR}/libfdt)
 endif()

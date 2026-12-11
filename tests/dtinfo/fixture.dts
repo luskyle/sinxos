@@ -1,0 +1,44 @@
+/dts-v1/;
+
+/memreserve/ 0x1000 0x2000;
+/memreserve/ 0x100000000 0x3000;
+
+/ {
+	model = "DT test board";
+	compatible = "sinxos,dt-test", "example,board";
+	#address-cells = <2>;
+	#size-cells = <2>;
+	test-bytes = [00 ff 05];
+	test-cells = <0 0xff 0x100 0xffffffff>;
+	test-strings = "a\tb\n\"\\", "next";
+	test-zeroes = [00 00];
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu@0 {
+			device_type = "cpu";
+			compatible = "example,cpu";
+			reg = <0>;
+			status = "disabled";
+		};
+	};
+
+	memory@100000000 {
+		device_type = "memory";
+		reg = <1 0 0 0x40000000>, <2 0 0 0x10000000>;
+	};
+
+	soc {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		serial@1000 {
+			compatible = "example,uart", "ns16550a";
+			reg = <0x1000 0x100>;
+			status = "okay";
+			clock-names = "uart", "bus";
+			test-flag;
+		};
+	};
+};
