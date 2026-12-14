@@ -26,7 +26,7 @@ sinxos/lottie/config.h
 
 sinxos/cxx/libcxx
 
-
+.ruff_cache
 
 log.xml
 *.log

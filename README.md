@@ -1,98 +1,84 @@
-# sinxos
+# SinxOS
 
-## 内核启动流程
+SinxOS 是基于 NuttX 演进的实时操作系统项目，目前正以 Raspberry Pi 4B
+为目标重构内核和板级支持。当前阶段以 QEMU `raspi4b` 进入并使用串口
+CLI 为基础，同时逐步验证真实硬件；项目仍处于实验阶段。
 
-1. 架构与芯片早期初始化
-2. 内存子系统初始化（内核堆/用户堆/页分配）
-3. 任务与调度基础结构初始化
-4. 文件系统核心初始化（inode、file lock、AIO、notify）
-5. 中断/时钟/定时器/信号/消息队列
-6. 网络与二进制加载器
-7. 通用驱动初始化 + 板级 early 初始化
-8. 系统 bringup：分页 worker、workqueue
-9. 板级 late 初始化
-10. 启动 init 线程/程序（用户态入口）
-* 主启动入口是 [sinxos_start.c](kernel/init/sinxos_start.c)，并在其中调用 bringup。
-* 内存初始化（kumm/kmm/pgalloc）在 [sinxos_start.c](kernel/init/sinxos_start.c)。
-* 文件系统初始化在 [sinxos_start.c](kernel/init/sinxos_start.c)，具体流程在 [fs_initialize.c](libs/fs/fs_initialize.c)。
-* `up_initialize` 和 `board_early_initialize` 在 [sinxos_start.c](kernel/init/sinxos_start.c) 中调用。
-* bringup 入口及 pgworker/workqueue、init 线程启动在 [sinxos_bringup.c](kernel/init/sinxos_bringup.c)。
-* `board_late_initialize` 与 init 入口启动在 [sinxos_bringup.c](kernel/init/sinxos_bringup.c)。
+## 当前状态
 
-针对 kernel 与 libs 的“模块级规划”建议：
+- QEMU 和一块真实 Pi 4B 已能进入串口 shell。默认根文件系统为易失性
+  TMPFS，重启后文件不会保留。
+- QEMU 已覆盖设备树、定时器调度、GPIO、SD 块设备和 FAT 的部分场景。
+  真机已验证部分串口、GPIO 只读访问及 SD 扇区读取。
+- SinxOS 的 SD 写入、分区隔离和 FAT 重启持久性目前仅在 QEMU 验证；重新分区后的
+  实体启动卡启动和 SinxOS 真机写入仍待验证。QEMU 结果不能替代真机测试。
+- CLI 支持系统信息、设备树查看和基础文件操作；它不是完整的 POSIX
+  shell。具体功能与限制见 [QEMU CLI 指南](docs/rpi4b-qemu-cli.md)，
+  硬件验证范围见 [硬件指南](docs/rpi4b-hardware.md)。
 
-1. Kernel Core Phase
-   目标：让调度、内存、IRQ、时钟这些“地基”先稳定
-   模块：arch、mm、sched、irq、clock、timer、signal、mqueue、net、binfmt、drivers
+## 快速开始：QEMU
 
-2. Service Phase
-   目标：把依赖内核地基的后台服务拉起
-   模块：paging worker、hp/lp workqueue、可选 usrwork
+在 Linux 主机上准备 CMake、Ninja、`aarch64-none-elf` GCC 工具链和
+支持 `raspi4b` 的 `qemu-system-aarch64`。首次构建可能需要下载 libfdt。
 
-3. Board/App Phase
-   目标：做板级资源收敛并进入业务入口
-   模块：board_late_initialize、CONFIG_INIT_ENTRYPOINT 或 CONFIG_INIT_FILEPATH
+```sh
+./scripts/build_rpi4b_cli.sh --qemu
+./scripts/run_rpi4b_cli.sh
+```
 
-4. Libs 使用规则（你当前工程）
+串口中出现 `sinxos-rpi4b>` 即可使用 CLI，例如 `help`、`version`、
+`meminfo`、`dtinfo --summary` 和 `ls`。非交互冒烟测试：
 
-   * c：无强制 init，随链接可用（见 [CMakeLists.txt](vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html)）
-   * fs：由内核阶段统一 fs_initialize，不建议应用重复初始化
-   * mm：完整系统启动时由内核阶段负责初始化，不要在 `sinxos_start()` 之后重复调用独立测试初始化。启动入口见 [sinxos-init.c](sinxos-init.c)。
+```sh
+./scripts/run_rpi4b_cli.sh --smoke
+```
 
-   ## 按板型自动出包
+QEMU 构建输出位于 `_build/raspi4b-qemu-cli/`，采用模拟器专用配置，
+**不得用于真机**。不带 `--qemu` 的构建使用真机配置，启动路径及固件
+要求请先阅读 [硬件指南](docs/rpi4b-hardware.md)。
 
-   仓库提供一键出包脚本：`./package_by_board.sh`
+## SD 镜像
 
-   功能：
+构建产生的 `sinxos-rpi4b.img` 是裸内核，不是可直接作为完整 SD 卡使用的
+分区镜像。可用主机端工具将自行准备的 Pi 启动文件制作成新磁盘镜像：
 
-   - 自动读取 `.config` 中的板型/架构信息（也支持手工指定板型）
-   - 自动使用 CMake + Ninja 构建（可通过 `--skip-build` 跳过）
-   - 一次生成可烧录产物：`elf`、`bin`、`hex`、`srec`
-   - 自动输出 `SHA256SUMS` 和 `manifest.txt`
+```sh
+./scripts/build_rpi4b_cli.sh --sd-fat
+# 自行准备 boot-files/，包含固件、DTB、config.txt 和构建出的内核。
+./scripts/create_rpi4b_sd_image.py \
+  --boot-dir boot-files --output sinxos-disk.img --size 256MiB
+```
 
-   示例：
+该工具生成 MBR、FAT32 系统区和 `SINXOSDATA` 用户区，支持自动估算系统区
+或通过 `--boot-size` 手动指定。它不会直接写入实体卡，也不会验证启动
+文件是否能在真机启动。镜像写入工具会覆盖目标设备的数据；先备份并确认
+设备及容量。数据区不会自动扩展至比镜像更大的卡。依赖、分区规则和安全
+限制详见 [脚本说明](scripts/README.md#生成分区镜像)。
 
-   ```bash
-   # 默认：自动构建并输出 bin/hex/srec
-   ./package_by_board.sh
-   
-   # 指定板型名称与输出格式
-   ./package_by_board.sh --board qemu-intel64 --formats bin,hex
-   
-   # 仅打包，不重新编译
-   ./package_by_board.sh --skip-build
-   ```
+## 测试
 
-   输出目录：
+```sh
+python3 -m unittest discover -s tests -p test_rpi4b_sd_image.py -v
+./scripts/build_rpi4b_cli.sh --qemu --sd-fat
+./tests/test_rpi4b_sd_fat.sh
+```
 
-   - `dist/<board>/<timestamp>/`
+各测试脚本所需的构建配置、主机依赖、验证内容和限制见
+[测试说明](tests/README.md)。测试使用临时镜像，不需要实体 SD 卡。
 
-   例如：
+## 代码结构与启动
 
-   - `dist/x86_64-intel64/20260507-163956/`
+| 路径 | 用途 |
+| --- | --- |
+| [kernel/](kernel/) | 内核、架构支持、调度、内存、中断和时间管理 |
+| [libs/](libs/) | C 库、文件系统、驱动接口及 shell 等组件 |
+| [bsp/](bsp/) | 板级配置和树莓派 4B 板级实现 |
+| [sinxos/](sinxos/) | 项目头文件和公共接口 |
+| [scripts/](scripts/) | 构建、QEMU 运行和镜像生成工具 |
+| [tests/](tests/) | 主机端与 QEMU 测试、设备树测试样本 |
+| [docs/](docs/) | 使用指南和硬件验证记录 |
 
-   ## 使用打包 bin 启动 QEMU
-
-    根目录提供启动脚本：`./run_qemu_from_package.sh`
-
-    功能：
-
-   - 自动读取 `.config` 推断板型（也支持 `--board` 手动指定）
-   - 自动定位最新打包目录中的 `.bin`
-   - 默认使用 `qemu-system-x86_64` + `-kernel <bin>` 启动
-   - 支持切换为磁盘镜像加载模式 `--load-mode drive`
-
-    示例：
-
-   ```bash
-   # 自动读取板型并启动最新打包 bin
-   ./run_qemu_from_package.sh
-   
-   # 手工指定板型
-   ./run_qemu_from_package.sh --board x86_64-intel64
-   
-   # 手工指定某个 bin 包并使用 tcg
-   ./run_qemu_from_package.sh \
-      --bin dist/x86_64-intel64/20260508-093921/sinxos-x86_64-intel64.bin \
-      --accel tcg
-   ```
+内核从架构和板级早期初始化进入 [sinxos_start.c](kernel/init/sinxos_start.c)，
+初始化内存、调度、文件系统、中断和其他已配置子系统；随后由
+[sinxos_bringup.c](kernel/init/sinxos_bringup.c) 启动已配置的工作线程、
+板级后期初始化和 init 入口。实际启动组件取决于构建配置。

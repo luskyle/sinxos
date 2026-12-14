@@ -5,7 +5,8 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 KERNEL="${ROOT_DIR}/_build/raspi4b-qemu-cli-sd-write-fat/sinxos-init"
 QEMU_BIN="${QEMU_BIN:-qemu-system-aarch64}"
 
-for tool in dtc fdtput timeout sha256sum truncate python3 mkfs.fat fsck.fat "${QEMU_BIN}"; do
+for tool in dtc fdtput timeout sha256sum truncate python3 mkfs.fat fsck.fat \
+  mcopy mmd mtype "${QEMU_BIN}"; do
   if ! command -v "${tool}" >/dev/null 2>&1; then
     printf 'Missing test tool: %s\n' "${tool}" >&2
     exit 127
@@ -20,35 +21,24 @@ fi
 DTB="$(mktemp)"
 IMAGE="$(mktemp)"
 EMPTY="$(mktemp)"
-SYSTEM="$(mktemp)"
-DATA="$(mktemp)"
+PADDED="$(mktemp)"
 PARTITION="$(mktemp)"
-trap 'rm -f -- "${DTB}" "${IMAGE}" "${EMPTY}" "${SYSTEM}" "${DATA}" "${PARTITION}"' EXIT
-truncate -s 256M "${IMAGE}" "${EMPTY}"
-truncate -s 64M "${SYSTEM}" "${DATA}"
-mkfs.fat -F 32 -n SINXOSSYS -h 2048 "${SYSTEM}" >/dev/null
-mkfs.fat -F 32 -n SINXOSDATA -h 133120 "${DATA}" >/dev/null
-python3 - "${SYSTEM}" "${DATA}" "${IMAGE}" <<'PY'
-import shutil
-import struct
+BOOT_DIR="$(mktemp -d)"
+trap 'rm -f -- "${DTB}" "${IMAGE}" "${EMPTY}" "${PADDED}" "${PARTITION}" "${BOOT_DIR}/config.txt"; rmdir -- "${BOOT_DIR}"' EXIT
+truncate -s 256M "${EMPTY}"
+printf 'test boot files\n' >"${BOOT_DIR}/config.txt"
+rm -f -- "${IMAGE}"
+python3 "${ROOT_DIR}/scripts/create_rpi4b_sd_image.py" \
+  --boot-dir "${BOOT_DIR}" --output "${IMAGE}" --size 256MiB --boot-size 64MiB
+python3 - "${IMAGE}" <<'PY'
 import sys
 
-with open(sys.argv[3], "r+b") as disk:
-    mbr = bytearray(512)
-    mbr[:19] = b"SINXOS SYSTEM GUARD"
-    mbr[446 + 4] = 0x0c
-    struct.pack_into("<II", mbr, 446 + 8, 2048, 131072)
-    mbr[462 + 4] = 0x0c
-    struct.pack_into("<II", mbr, 462 + 8, 133120, 131072)
-    mbr[510:512] = b"\x55\xaa"
-    disk.write(mbr)
-    for path, start in ((sys.argv[1], 2048), (sys.argv[2], 133120)):
-        disk.seek(start * 512)
-        with open(path, "rb") as source:
-            shutil.copyfileobj(source, disk)
+with open(sys.argv[1], "r+b") as disk:
     disk.seek((2048 + 120000) * 512)
     disk.write(b"unchanged system partition sentinel")
 PY
+cp --sparse=always "${IMAGE}" "${PADDED}"
+truncate -s 512M "${PADDED}"
 ORIGINAL_HASH="$(sha256sum "${IMAGE}" | cut -d ' ' -f 1)"
 EMPTY_HASH="$(sha256sum "${EMPTY}" | cut -d ' ' -f 1)"
 SYSTEM_HASH="$(dd if="${IMAGE}" bs=1M count=65 status=none | sha256sum | cut -d ' ' -f 1)"
@@ -68,7 +58,7 @@ fdtput -t s "${DTB}" /emmc2bus/mmc@7e340000 compatible brcm,bcm2711-emmc2
 fdtput -t x "${DTB}" /emmc2bus/mmc@7e340000 reg 0 7e340000 100
 fdtput -t x "${DTB}" /emmc2bus/mmc@7e340000 interrupts 0 7e 4
 
-python3 - "${QEMU_BIN}" "${KERNEL}" "${DTB}" "${IMAGE}" "${EMPTY}" <<'PY'
+python3 - "${QEMU_BIN}" "${KERNEL}" "${DTB}" "${IMAGE}" "${EMPTY}" "${PADDED}" <<'PY'
 import hashlib
 import os
 import select
@@ -77,7 +67,7 @@ import subprocess
 import sys
 import time
 
-qemu, kernel, dtb, image, empty = sys.argv[1:]
+qemu, kernel, dtb, image, empty, padded = sys.argv[1:]
 prompt = b"sinxos-rpi4b> "
 
 
@@ -221,6 +211,14 @@ try:
     guest.stop()
     require(digest(image) == before, "write-protected disk was modified")
 
+    before = digest(padded)
+    guest = Guest(padded)
+    boot = guest.until(prompt)
+    require(b"SD: FAT root mounted read-write" in boot and b"SDPARTTEST PASS" in boot,
+            "partition with trailing free space failed")
+    guest.stop()
+    require(digest(padded) == before, "trailing free space test modified the disk")
+
     for disk in (image,):
         guest = Guest(disk)
         boot = guest.until(prompt)
@@ -279,6 +277,6 @@ if [[ "$(dd if="${IMAGE}" bs=1M count=65 status=none | sha256sum | cut -d ' ' -f
 fi
 dd if="${IMAGE}" of="${PARTITION}" bs=1M skip=1 count=64 status=none
 fsck.fat -n "${PARTITION}"
-dd if="${IMAGE}" of="${PARTITION}" bs=1M skip=65 count=64 status=none
+dd if="${IMAGE}" of="${PARTITION}" bs=1M skip=65 count=191 status=none
 fsck.fat -n "${PARTITION}"
 printf 'Raspberry Pi 4B QEMU SD FAT persistence tests passed.\n'

@@ -118,9 +118,9 @@ Run the focused parser and QEMU fixture checks after building with:
 ```sh
 ./scripts/build_rpi4b_cli.sh
 ./scripts/build_rpi4b_cli.sh --qemu
-./scripts/test_rpi4b_dtinfo.sh
-./scripts/test_rpi4b_console_dtb.sh
-./scripts/test_rpi4b_reboot.sh
+./tests/test_rpi4b_dtinfo.sh
+./tests/test_rpi4b_console_dtb.sh
+./tests/test_rpi4b_reboot.sh
 ```
 
 For the periodic timer and scheduler wakeup test, build and run the separate
@@ -128,7 +128,7 @@ diagnostic image:
 
 ```sh
 ./scripts/build_rpi4b_cli.sh --qemu --timer-test
-./scripts/test_rpi4b_timer.sh
+./tests/test_rpi4b_timer.sh
 ```
 
 The test checks that a higher-priority task sleeping for 300 ms preempts a
@@ -140,9 +140,9 @@ GPIO and read-only eMMC2 discovery also use separate diagnostic builds:
 
 ```sh
 ./scripts/build_rpi4b_cli.sh --qemu --gpio-test
-./scripts/test_rpi4b_gpio.sh
+./tests/test_rpi4b_gpio.sh
 ./scripts/build_rpi4b_cli.sh --qemu --storage-test
-./scripts/test_rpi4b_emmc2.sh
+./tests/test_rpi4b_emmc2.sh
 ```
 
 The GPIO test changes a simulated pin only. The eMMC2 test attaches a
@@ -156,7 +156,7 @@ separate diagnostic image, then run the QEMU tests:
 ```sh
 ./scripts/build_rpi4b_cli.sh --qemu --sd-readonly
 ./scripts/build_rpi4b_cli.sh --qemu --sd-read-test
-./scripts/test_rpi4b_sd_read.sh
+./tests/test_rpi4b_sd_read.sh
 ```
 
 The opt-in image initializes `/dev/mmcsd0` at shell startup. The diagnostic
@@ -168,9 +168,9 @@ Experimental write and isolated FAT tests use disposable images only:
 
 ```sh
 ./scripts/build_rpi4b_cli.sh --qemu --sd-write-test
-./scripts/test_rpi4b_sd_write.sh
+./tests/test_rpi4b_sd_write.sh
 ./scripts/build_rpi4b_cli.sh --qemu --sd-fat
-./scripts/test_rpi4b_sd_fat.sh
+./tests/test_rpi4b_sd_fat.sh
 ```
 
 `--sd-fat` mounts only a validated second MBR FAT32 partition labelled
@@ -263,6 +263,52 @@ format with:
 ```sh
 ./scripts/run_rpi4b_cli.sh \
   --kernel _build/raspi4b-qemu-cli/sinxos-rpi4b.img --smoke
+```
+
+### Creating a partitioned disk image
+
+The raw kernel image above is **not** an SD card image. On Linux, use the
+image CLI to create a new MBR disk image containing a FAT32 boot partition
+and a FAT32 `SINXOSDATA` user partition:
+
+```sh
+./scripts/build_rpi4b_cli.sh --sd-fat
+# Prepare boot-files/ with the Pi firmware, config.txt, DTB, and the kernel.
+python3 scripts/create_rpi4b_sd_image.py \
+  --boot-dir boot-files --output sinxos-disk.img --size 256MiB
+```
+
+Provide the boot files, their licenses, and a configuration appropriate to
+the board yourself; the tool copies the directory as supplied and does not
+verify that the firmware configuration boots. For the `--sd-fat` build, the
+kernel image is `_build/raspi4b-cli-sd-write-fat/sinxos-rpi4b.img`.
+Python 3, `dosfstools` (`mkfs.fat`, `fsck.fat`) and `mtools`
+(`mcopy`, `mmd`, `mtype`) are required.
+
+The system partition is sized automatically from the files with a minimum
+48 MiB and additional free space. Override it with `--boot-size 50MB`;
+the size is rounded up to a whole MiB and must then be at least 48 MiB.
+The data partition uses the rest of the specified image, with at least 64 MiB. `--size` is the
+**total image size**, not the advertised capacity of a card; use `B`, `KiB`,
+`MiB`, `GiB`, `KB`, `MB`, or `GB`, and choose a size no greater than the
+actual device size.
+The image size must be divisible by 512 bytes. For example, a device with
+31914983424 bytes can use `--size 31914983424B`.
+
+The CLI only creates a new regular file, refuses existing destinations and
+does not partition or write a device. Symbolic links and incompatible or
+case-colliding FAT names in the source are rejected. The generated user
+partition does **not** automatically grow when written to a larger card.
+Writing the resulting whole-disk image with an image writer overwrites the
+target's partition table and can destroy existing data; back up the target
+and confirm its identity and capacity first.
+
+Run the focused CLI and QEMU checks with:
+
+```sh
+python3 -m unittest discover -s tests -p test_rpi4b_sd_image.py -v
+./scripts/build_rpi4b_cli.sh --qemu --sd-fat
+./tests/test_rpi4b_sd_fat.sh
 ```
 
 For a physical Pi 4B, the SD card needs Raspberry Pi 4 boot firmware and a

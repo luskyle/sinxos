@@ -816,6 +816,7 @@ int raspi4b_sd_partition_selftest(void)
   unsigned char buffer[SD_BLOCK_SIZE * 2] = { 0 };
   struct inode *partition;
   blkcnt_t count = (blkcnt_t)(g_sd.write_end - g_sd.write_start);
+  int end_error = g_sd.write_end == g_sd.sectors ? -EINVAL : -EACCES;
   int ret;
   int close_ret;
 
@@ -828,8 +829,8 @@ int raspi4b_sd_partition_selftest(void)
   ret = 0;
   if (sd_block_write(NULL, buffer, 0, 1) != -EACCES ||
       sd_block_write(NULL, buffer, g_sd.write_start - 1, 2) != -EACCES ||
-      sd_block_write(NULL, buffer, g_sd.write_end - 1, 2) != -EACCES ||
-      sd_block_write(NULL, buffer, g_sd.write_end, 1) != -EACCES ||
+      sd_block_write(NULL, buffer, g_sd.write_end - 1, 2) != end_error ||
+      sd_block_write(NULL, buffer, g_sd.write_end, 1) != end_error ||
       partition->u.i_bops->write(partition, buffer, count, 1) != -EINVAL ||
       partition->u.i_bops->write(partition, buffer, count - 1, 2) != -EINVAL ||
       partition->u.i_bops->write(partition, buffer, (blkcnt_t)-1, 2) != -EINVAL ||

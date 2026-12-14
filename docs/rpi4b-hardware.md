@@ -51,9 +51,9 @@
 ### GPIO 与 eMMC2 初步验证
 
 - 真机 DTB 的 `/soc/gpio@7e200000` 为 `brcm,bcm2711-gpio`，经 `ranges` 转换到 CPU 地址 `0xfe200000`。GPIO 寄存器依据 [BCM2711 ARM Peripherals 手册](https://datasheets.raspberrypi.com/bcm2711/bcm2711-peripherals.pdf)第 5 章。板级 GPIO 接口目前只接受 40 针排针中的 BCM 编号 2–27，检查节点状态、兼容字符串、GPIO 单元数和映射范围；不自动更改任何引脚。调用者必须自行确认引脚归属和外部接线，即使引脚当前是输入，也不一定可以安全驱动。已有复用功能不会被该接口覆盖；该接口尚未注册为用户可用的 GPIO 设备，也没有实现中断、上下拉或引脚所有权管理。
-- 使用 `./scripts/build_rpi4b_cli.sh --qemu --gpio-test` 和 `./scripts/test_rpi4b_gpio.sh` 验证模拟 GPIO17 的输入、输出高低、复用保护和无效 DTB 拒绝。QEMU GPIO 模型不能代替实际电平或电气连接测试。
+- 使用 `./scripts/build_rpi4b_cli.sh --qemu --gpio-test` 和 `./tests/test_rpi4b_gpio.sh` 验证模拟 GPIO17 的输入、输出高低、复用保护和无效 DTB 拒绝。QEMU GPIO 模型不能代替实际电平或电气连接测试。
 - 真机启动 DTB 启用 `/emmc2bus/mmc@7e340000`，兼容串为 `brcm,bcm2711-emmc2`；CPU 地址 `0xfe340000`，GIC ID 158，标志 `0x00000004`。`/soc/mmc@7e300000` 在该 DTB 中被禁用。`emmc2bus` 的 `dma-ranges` 与 CPU 地址转换不同，尚不能用于 DMA。
-- `./scripts/build_rpi4b_cli.sh --qemu --storage-test` 和 `./scripts/test_rpi4b_emmc2.sh` 验证 eMMC2 的只读寄存器探测、模拟 SD 卡有无和无效资源拒绝；可丢弃的虚拟 SD 镜像在测试前后 SHA-256 一致。QEMU 11.1.4 的 eMMC2 模型可通过 `bus=/generic-sdhci/sd-bus` 单独连接测试镜像；此连接方式依赖当前模型，不能代替真机验证。
+- `./scripts/build_rpi4b_cli.sh --qemu --storage-test` 和 `./tests/test_rpi4b_emmc2.sh` 验证 eMMC2 的只读寄存器探测、模拟 SD 卡有无和无效资源拒绝；可丢弃的虚拟 SD 镜像在测试前后 SHA-256 一致。QEMU 11.1.4 的 eMMC2 模型可通过 `bus=/generic-sdhci/sd-bus` 单独连接测试镜像；此连接方式依赖当前模型，不能代替真机验证。
 - 真机组合诊断镜像通过 `./scripts/build_rpi4b_cli.sh --gpio-test --storage-test` 构建，SHA-256 `d6a96d2bf73b6e2ea12a5a205867a6a2d786f745ced37ac55713d6d8592de284`，CRC32 `57236f4a`；只加载到 RAM，GPIO 只读检查通过，eMMC2 状态为 `0x1fff0000`、能力为 `0x45ee6432`。状态寄存器报告 `present=1`，但 DTB 标注 `broken-cd`，不能据此认定插拔检测可靠。测试没有配置 GPIO 输出或向 SD 卡发送命令，之后已恢复正常网络镜像。
 - 上述探测自身不发送 SD 命令。下述独立的实验性驱动还支持只读扇区访问；写入和 FAT 模式另行显式启用，真机写入尚未验证。
 
@@ -68,6 +68,7 @@
 
 ### 实验性 FAT 用户分区
 
+- 可使用 [磁盘镜像 CLI](./rpi4b-qemu-cli.md#creating-a-partitioned-disk-image) 生成包含两个 FAT32 分区的新镜像；它不会直接修改实体卡。生成的镜像尚未经过真机启动验证。
 - `--sd-fat` 将经过检查的第二个 MBR 主分区 `/dev/mmcsd0p2` 挂载为可写根文件系统；系统启动分区不是根文件系统。卡必须有有效 MBR、第一和第二 FAT32 主分区（类型 `0x0b` 或 `0x0c`），第一分区位于第二分区之前；分区范围必须在卡内，第二分区不能与其他分区重叠。不支持 GPT 和扩展分区。第二分区须是卷标 `SINXOSDATA` 的 FAT32，BPB 的隐藏扇区数必须等于其起始扇区；起始和长度目前均不超过 `INT32_MAX` 扇区。
 - FAT 模式下，即使通过整卡设备 `/dev/mmcsd0` 写入，也只允许访问已验证的第二分区。校验或挂载失败时报告错误，不回退到可写 TMPFS。仅 `--sd-write` 而未启用 `--sd-fat` 时，整卡写入**不受此分区限制**，只能用于可丢弃的测试介质，不能用于启动卡。
 - QEMU 的双分区镜像测试覆盖文件创建、覆盖、追加、复制、正常重启后读取、越界写入拒绝、错误布局拒绝和只读介质；同时验证 MBR 与整个系统分区不变，并对两个分区运行 `fsck.fat -n`。`writefile [--append] FILE TEXT...` 在写入后调用 `fsync` 并报告错误；`reboot` 不执行全局文件系统同步，正常重启通过不代表突然断电安全。QEMU 的结果也不能证明真实介质故障处理正确。
@@ -260,7 +261,7 @@ sudo dnsmasq --no-daemon --conf-file=/dev/null --port=0 --no-resolv --no-hosts \
 
 当前单核 CLI 使用非 tickless 周期定时器：驱动将 ARM 虚拟定时器固定为 PPI 11，即 GIC ID 27，与实际启动 DTB 的 ID 一致；中断处理函数调用 `nxsched_process_timer()`，后者更新系统 tick 并处理任务调度与看门狗。驱动尚未使用 DTB 配置中断或校验触发标志。
 
-通过 `./scripts/build_rpi4b_cli.sh --qemu --timer-test` 和 `./scripts/test_rpi4b_timer.sh` 构建并验证了独立 QEMU 诊断镜像。该测试让高优先级任务睡眠 300 ms，同时低优先级任务忙循环；只有睡眠任务被定时器唤醒并抢占忙任务后才会通过，并以 ARM 虚拟计数器检查耗时为 250–1500 ms。QEMU 的一次结果为 301061 微秒。
+通过 `./scripts/build_rpi4b_cli.sh --qemu --timer-test` 和 `./tests/test_rpi4b_timer.sh` 构建并验证了独立 QEMU 诊断镜像。该测试让高优先级任务睡眠 300 ms，同时低优先级任务忙循环；只有睡眠任务被定时器唤醒并抢占忙任务后才会通过，并以 ARM 虚拟计数器检查耗时为 250–1500 ms。QEMU 的一次结果为 301061 微秒。
 
 真机诊断镜像通过 `./scripts/build_rpi4b_cli.sh --timer-test` 单独构建，SHA-256 `7b328de0da9d03046374da7aa4e3a2c1ef37e9434669121f74637dd3b1cf37ec`，长度 1454080 字节，CRC32 `3aa593c8`。临时经 TFTP 加载到 RAM 并核对长度和 CRC 后，测试结果为 `TIMERTEST PASS elapsed_us=300343 error=0`，`dtinfo --summary` 显示 GIC ID 27、标志 `0x00000f08`。随后 `reboot` 已恢复保存的正常网络镜像；没有将诊断镜像设置为自动启动镜像。
 
