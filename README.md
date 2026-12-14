@@ -64,7 +64,9 @@ python3 -m unittest discover -s tests -p test_rpi4b_sd_image.py -v
 ```
 
 各测试脚本所需的构建配置、主机依赖、验证内容和限制见
-[测试说明](tests/README.md)。测试使用临时镜像，不需要实体 SD 卡。
+[测试说明](tests/README.md)，各功能的测试步骤和预期见
+[回归测试用例清单](tests/regression-test-cases.md)。
+测试使用临时镜像，不需要实体 SD 卡。
 
 ## 代码结构与启动
 
@@ -98,3 +100,5 @@ python3 -m unittest discover -s tests -p test_rpi4b_sd_image.py -v
 
 SinxOS 将逐步替换继承实现并建立独立架构；阶段、验收标准和当前状态见
 [NuttX 解耦路线](docs/nuttx-independence-roadmap.md)。
+
+当前实现、机制与验证不足的分析见[项目现状与问题分析](docs/project-assessment.md)。
