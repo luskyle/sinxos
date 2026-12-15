@@ -15,11 +15,38 @@ config RASPI4B_QEMU_UNVERIFIED_HEAP
 	  Enable the fixed-address DTB fallback and allow a static heap when
 	  QEMU does not provide usable memory ranges. Never use on real hardware.
 
+config RASPI4B_QEMU_UART_IRQ_RX
+	bool "Experimental interrupt-driven UART receive in QEMU"
+	depends on RASPI4B_QEMU_UNVERIFIED_HEAP && DEVICE_TREE && LIBC_FDT
+	depends on !SMP && !SUPPRESS_INTERRUPTS && !DEV_CONSOLE && !STANDARD_SERIAL
+	default n
+	help
+	  Use a bounded receive buffer and block the console reader when empty.
+	  This experimental path is only for the single-core QEMU image.
+
+config RASPI4B_QEMU_UART_SELFTEST
+	bool "Test console receive scheduling in QEMU"
+	depends on RASPI4B_QEMU_UNVERIFIED_HEAP && SCHED_CPULOAD_SYSCLK && !SMP
+	default n
+	help
+	  Start a low-priority task before the shell reads from the console.
+	  A higher-priority task samples idle accounting over one second.
+	  Intended for dedicated test images, not normal boot images.
+
+config RASPI4B_QEMU_UART_OVERRUN_SELFTEST
+	bool "Test UART receive overflow in QEMU"
+	depends on RASPI4B_QEMU_UART_IRQ_RX
+	default n
+	help
+	  Delay the first read so a host can overflow the receive buffer.
+	  Intended for a dedicated QEMU test image only.
+
 config RASPI4B_TIMER_SELFTEST
 	bool "Run the Raspberry Pi 4B timer and scheduler self-test"
 	default n
 	help
-	  Run a blocking timer and preemption test before starting the shell.
+	  Run timer, preemption, watchdog and scheduler queue tests before
+	  starting the shell. The FIFO test requires CONFIG_RR_INTERVAL=0.
 	  Intended for dedicated test images, not normal boot images.
 
 config RASPI4B_GPIO_SELFTEST

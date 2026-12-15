@@ -27,6 +27,7 @@
 #include "sinxos-conf.h"
 
 #include "sinxos/sys/types.h"
+#include "sinxos/errno.h"
 #include "sinxos/stdint.h"
 #include "sinxos/sched.h"
 #include "sinxos/debug.h"
@@ -80,10 +81,34 @@
  *   always be set to provide the task type to up_use_stack() if it needs
  *   that information.
  *
+ * Returned Value:
+ *   OK on success; -EINVAL for a NULL stack or an empty aligned range,
+ *   or -EOVERFLOW if the address range wraps. Invalid ranges leave the
+ *   existing stack unchanged.
+ *
  ****************************************************************************/
 
 int up_use_stack(struct tcb_s *tcb, void *stack, size_t stack_size)
 {
+  uintptr_t base = (uintptr_t)stack;
+  uintptr_t top;
+
+  if (stack == NULL || stack_size == 0)
+    {
+      return -EINVAL;
+    }
+
+  if (stack_size > UINTPTR_MAX - base)
+    {
+      return -EOVERFLOW;
+    }
+
+  top = STACK_ALIGN_DOWN(base + stack_size);
+  if (top <= base)
+    {
+      return -EINVAL;
+    }
+
 #ifdef CONFIG_TLS_ALIGNED
   /* Make certain that the user provided stack is properly aligned */
 
@@ -116,8 +141,7 @@ int up_use_stack(struct tcb_s *tcb, void *stack, size_t stack_size)
 
   tcb->stack_alloc_ptr = stack;
   tcb->stack_base_ptr  = tcb->stack_alloc_ptr;
-  tcb->adj_stack_size  =
-         STACK_ALIGN_DOWN((uintptr_t)stack + stack_size) - (uintptr_t)stack;
+  tcb->adj_stack_size = top - base;
 
 #ifdef CONFIG_STACK_COLORATION
   /* If stack debug is enabled, then fill the stack with a

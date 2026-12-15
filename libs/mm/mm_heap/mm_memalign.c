@@ -72,7 +72,7 @@ FAR void *mm_memalign(FAR struct mm_heap_s *heap, size_t alignment,
 
   /* Make sure that alignment is a power of 2 */
 
-  if ((alignment & -alignment) != alignment)
+  if (alignment == 0 || (alignment & -alignment) != alignment)
     {
       return NULL;
     }

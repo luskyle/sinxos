@@ -16,10 +16,10 @@ DTB_LOAD_ADDRESS=0x3ff00000
 usage() {
   cat <<'EOF'
 Usage:
-  ./scripts/run_rpi4b_cli.sh [--kernel <ELF>] [--dtb <file>] [--qemu <path>] [--smoke]
+  ./scripts/run_rpi4b_cli.sh [--kernel <image>] [--dtb <file>] [--qemu <path>] [--smoke]
 
 Options:
-  --kernel <path>    ARM64 kernel ELF (default: _build/raspi4b-qemu-cli/sinxos-init)
+  --kernel <path>    ARM64 ELF or raw kernel image (default: _build/raspi4b-qemu-cli/sinxos-init)
   --dtb <path>       Device tree blob (defaults to the local Pi 4B DTB if present)
   --qemu <path>      QEMU executable (default: qemu-system-aarch64)
   --smoke            Run to the CLI prompt and exit successfully when observed
@@ -41,7 +41,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ ! -f "${KERNEL}" ]]; then
-  printf 'Kernel ELF not found: %s\nRun ./scripts/build_rpi4b_cli.sh --qemu first.\n' "${KERNEL}" >&2
+  printf 'Kernel image not found: %s\nRun ./scripts/build_rpi4b_cli.sh --qemu first.\n' "${KERNEL}" >&2
   exit 2
 fi
 
@@ -242,6 +242,12 @@ QEMU_STATUS=$?
 set -e
 
 cat "${LOG_FILE}"
+if [[ "${QEMU_STATUS}" -ne 124 ]]; then
+  printf '\nQEMU smoke test exited unexpectedly with status %s.\n' \
+    "${QEMU_STATUS}" >&2
+  exit 1
+fi
+
 for expected in \
   'sinxos-rpi4b>' \
   'Available commands:' \
@@ -279,6 +285,12 @@ do
     exit 1
   fi
 done
+
+SMOKE_OUTPUT="$(<"${LOG_FILE}")"
+if [[ "${SMOKE_OUTPUT}" != *$'sinxos-rpi4b> tree\r\n.\r\n\r\n0 directories, 0 files\r\nsinxos-rpi4b> pwd\r\n/work\r\n'* ]]; then
+  printf '\nShell smoke test did not verify tree in the working directory.\n' >&2
+  exit 1
+fi
 
 if [[ -n "${DTB}" ]] && ! grep -Fq 'DTB: registered (' "${LOG_FILE}"; then
   printf '\nQEMU smoke test did not observe a registered DTB.\n' >&2
@@ -329,16 +341,16 @@ if [[ "${mkdir_error_count}" -ne 1 ]] ||
   exit 1
 fi
 
-if ! grep -Fq $'\r\nnote.txt\r\n' "${LOG_FILE}"; then
+if [[ "${SMOKE_OUTPUT}" != *$'\r\nnote.txt\r\n'* ]]; then
   printf '\nShell smoke test did not list the created file.\n' >&2
   exit 1
 fi
 tree_contents=$'|-- branch\r\n|   |-- subdir\r\n|   `-- leaf\r\n|-- empty\r\n`-- top\r\n\r\n3 directories, 2 files\r\n'
-if ! grep -Fq $'tree /treetest\r\n/treetest\r\n'"${tree_contents}" "${LOG_FILE}" ||
-   ! grep -Fq $'tree /treetest/\r\n/treetest/\r\n'"${tree_contents}" "${LOG_FILE}" ||
-   ! grep -Fq $'tree /treetest/empty\r\n/treetest/empty\r\n\r\n0 directories, 0 files\r\n' "${LOG_FILE}" ||
-   ! grep -Fq $'tree /dev\r\n/dev\r\n`-- console\r\n\r\n0 directories, 1 file\r\n' "${LOG_FILE}" ||
-   ! grep -Fq $'tree\r\n.\r\n\r\n0 directories, 0 files\r\n' "${LOG_FILE}"; then
+if [[ "${SMOKE_OUTPUT}" != *$'tree /treetest\r\n/treetest\r\n'"${tree_contents}"* ]] ||
+   [[ "${SMOKE_OUTPUT}" != *$'tree /treetest/\r\n/treetest/\r\n'"${tree_contents}"* ]] ||
+   [[ "${SMOKE_OUTPUT}" != *$'tree /treetest/empty\r\n/treetest/empty\r\n\r\n0 directories, 0 files\r\n'* ]] ||
+   [[ "${SMOKE_OUTPUT}" != *$'tree /dev\r\n/dev\r\n`-- console\r\n\r\n0 directories, 1 file\r\n'* ]] ||
+   [[ "${SMOKE_OUTPUT}" != *$'tree\r\n.\r\n\r\n0 directories, 0 files\r\n'* ]]; then
   printf '\nShell tree test did not produce the expected directory hierarchy.\n' >&2
   exit 1
 fi
@@ -353,31 +365,34 @@ do
     exit 1
   fi
 done
-if ! grep -Fq $'\r\ndev\r\n' "${LOG_FILE}" ||
-   ! grep -Fq $'\r\nconsole\r\n' "${LOG_FILE}" ||
-   ! grep -Fq $'\r\nfile\r\n' "${LOG_FILE}"; then
+if [[ "${SMOKE_OUTPUT}" != *$'\r\ndev\r\n'* ]] ||
+   [[ "${SMOKE_OUTPUT}" != *$'\r\nconsole\r\n'* ]] ||
+   [[ "${SMOKE_OUTPUT}" != *$'\r\nfile\r\n'* ]]; then
   printf '\nShell smoke test did not list /dev/console or the /device file.\n' >&2
   exit 1
 fi
-if ! grep -Fq $'cat /dev/console\r\nconsole-vfs-read-ok' "${LOG_FILE}"; then
+if [[ "${SMOKE_OUTPUT}" != *$'cat /dev/console\r\nconsole-vfs-read-ok'* ]]; then
   printf '\nShell smoke test did not read from a second console open.\n' >&2
   exit 1
 fi
-if ! grep -Fq $'\r\nmoved.txt\r\n' "${LOG_FILE}"; then
+if [[ "${SMOKE_OUTPUT}" != *$'\r\nmoved.txt\r\n'* ]]; then
   printf '\nShell smoke test did not list the renamed file.\n' >&2
   exit 1
 fi
-if ! grep -Fq $'\r\nwork\r\n' "${LOG_FILE}" ||
-   ! grep -Fq $'\r\n.\r\n' "${LOG_FILE}"; then
+if [[ "${SMOKE_OUTPUT}" != *$'sinxos-rpi4b> basename /work/moved.txt\r\nmoved.txt\r\n'* ]] ||
+   [[ "${SMOKE_OUTPUT}" != *$'sinxos-rpi4b> basename /work/moved.txt .txt\r\nmoved\r\n'* ]] ||
+   [[ "${SMOKE_OUTPUT}" != *$'sinxos-rpi4b> basename /\r\n/\r\n'* ]] ||
+   [[ "${SMOKE_OUTPUT}" != *$'sinxos-rpi4b> dirname /work/moved.txt\r\n/work\r\n'* ]] ||
+   [[ "${SMOKE_OUTPUT}" != *$'sinxos-rpi4b> dirname file\r\n.\r\n'* ]]; then
   printf '\nShell smoke test did not validate path utility output.\n' >&2
   exit 1
 fi
-if ! grep -Fq $'\r\nhistory-draft\r\n' "${LOG_FILE}"; then
+if [[ "${SMOKE_OUTPUT}" != *$'\r\nhistory-draft\r\n'* ]]; then
   printf '\nShell smoke test did not restore the edited command-line draft.\n' >&2
   exit 1
 fi
 for edited_output in abc aby abq ae bc; do
-  if ! grep -Fq $'\r\n'"${edited_output}"$'\r\n' "${LOG_FILE}"; then
+  if [[ "${SMOKE_OUTPUT}" != *$'\r\n'"${edited_output}"$'\r\n'* ]]; then
     printf '\nShell smoke test did not observe line editing output: %s\n' \
       "${edited_output}" >&2
     exit 1
@@ -393,8 +408,8 @@ if [[ "${#UPTIME_VALUES[@]}" -lt 2 ]] ||
   exit 1
 fi
 
-if ! grep -Fq $'\r\n/\r\n' "${LOG_FILE}" ||
-   ! grep -Fq $'\r\n/work\r\n' "${LOG_FILE}"; then
+if [[ "${SMOKE_OUTPUT}" != *$'\r\n/\r\n'* ]] ||
+   [[ "${SMOKE_OUTPUT}" != *$'\r\n/work\r\n'* ]]; then
   printf '\nShell pwd/cd smoke test did not report /work.\n' >&2
   exit 1
 fi

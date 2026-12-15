@@ -448,18 +448,35 @@ static inline_function bool nxsched_add_prioritized(FAR struct tcb_s *tcb,
 
   DEBUGASSERT(sched_priority >= SCHED_PRIORITY_MIN);
 
-  /* Search the list to find the location to insert the new Tcb.
-   * Each is list is maintained in descending sched_priority order.
+  /* Each list is maintained in descending priority order.  Check the
+   * tail first for the common cases of appending or inserting just before
+   * the idle task, preserving FIFO order among equal priorities.
    */
 
-  for (next = (FAR struct tcb_s *)list->head;
-       (next && sched_priority <= next->sched_priority);
-       next = next->flink);
+  next = (FAR struct tcb_s *)list->head;
+  if (next != NULL && sched_priority <= next->sched_priority)
+    {
+      prev = (FAR struct tcb_s *)list->tail;
+      if (sched_priority <= prev->sched_priority)
+        {
+          next = NULL;
+        }
+      else if (prev->blink != NULL &&
+               sched_priority <= prev->blink->sched_priority)
+        {
+          next = prev;
+        }
+      else
+        {
+          do
+            {
+              next = next->flink;
+            }
+          while (next != NULL && sched_priority <= next->sched_priority);
+        }
+    }
 
-  /* Add the tcb to the spot found in the list.  Check if the tcb
-   * goes at the end of the list. NOTE:  This could only happen if list
-   * is the g_pendingtasks list!
-   */
+  /* Add the tcb to the spot found in the list. */
 
   if (next == NULL)
     {

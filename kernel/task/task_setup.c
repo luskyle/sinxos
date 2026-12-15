@@ -553,7 +553,6 @@ int nxtask_setup_stackargs(FAR struct task_tcb_s *tcb,
            */
 
           strtablen += (strlen(argv[argc]) + 1);
-          DEBUGASSERT(strtablen < tcb->cmn.adj_stack_size);
           if (strtablen >= tcb->cmn.adj_stack_size)
             {
               return -ENAMETOOLONG;
@@ -581,7 +580,6 @@ int nxtask_setup_stackargs(FAR struct task_tcb_s *tcb,
   argvlen   = (argc + 2) * sizeof(FAR char *);
   stackargv = (FAR char **)up_stack_frame(&tcb->cmn, argvlen + strtablen);
 
-  DEBUGASSERT(stackargv != NULL);
   if (stackargv == NULL)
     {
       return -ENOMEM;

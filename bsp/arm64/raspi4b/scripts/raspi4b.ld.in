@@ -45,7 +45,7 @@ SECTIONS
   _etext = .;
   _sztext = _etext - _stext;
   _sload = .;
-  . += 1048576;
+  . += @RASPI4B_TEXT_HEAP_SIZE@;
   _eload = .;
   _szload = _eload - _sload;
 

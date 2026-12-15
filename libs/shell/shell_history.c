@@ -106,6 +106,7 @@ void shell_history_up(struct shell_context_s *context,
     {
       shell_copy_line(history->draft, sizeof(history->draft),
                       editor->buffer);
+      history->draft_overflow = editor->overflow;
       history->offset = 0;
       history->browsing = 1;
     }
@@ -131,6 +132,7 @@ void shell_history_down(struct shell_context_s *context,
     {
       history->browsing = 0;
       shell_line_editor_replace(context, editor, history->draft);
+      editor->overflow = history->draft_overflow;
     }
   else
     {

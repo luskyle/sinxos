@@ -47,7 +47,9 @@ run_case() {
   fi
 
   if [[ "${shell}" == yes ]]; then
-    if ! grep -Fq $'\r\nconsole-dtb-test-ok\r\n' "${LOG_FILE}"; then
+    local output
+    output="$(<"${LOG_FILE}")"
+    if [[ "${output}" != *$'\r\nconsole-dtb-test-ok\r\n'* ]]; then
       cat "${LOG_FILE}"
       printf 'Console test did not reach an interactive shell: %s\n' "${name}" >&2
       exit 1

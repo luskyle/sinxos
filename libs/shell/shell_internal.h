@@ -12,6 +12,7 @@ struct shell_context_s
 {
   const struct sinxos_shell_io_s *io;
   int running;
+  int skip_lf;
 };
 
 struct shell_history_s
@@ -22,6 +23,7 @@ struct shell_history_s
   char draft[SHELL_LINE_SIZE];
   size_t offset;
   int browsing;
+  int draft_overflow;
 };
 
 struct shell_line_editor_s
@@ -30,6 +32,7 @@ struct shell_line_editor_s
   size_t capacity;
   size_t length;
   size_t cursor;
+  int overflow;
 };
 
 struct shell_command_s

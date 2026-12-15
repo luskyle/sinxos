@@ -1,5 +1,10 @@
+set(RASPI4B_TEXT_HEAP_SIZE 0)
+if(CONFIG_ARCH_USE_TEXT_HEAP)
+  set(RASPI4B_TEXT_HEAP_SIZE 1048576)
+endif()
+configure_file(scripts/raspi4b.ld.in "${CMAKE_CURRENT_BINARY_DIR}/raspi4b.ld" @ONLY)
 set_property(GLOBAL PROPERTY LD_SCRIPT
-             "${CMAKE_CURRENT_LIST_DIR}/scripts/raspi4b.ld")
+             "${CMAKE_CURRENT_BINARY_DIR}/raspi4b.ld")
 
 sinxos_add_library(board)
 target_sources(board PRIVATE src/raspi4b_boardinit.c)

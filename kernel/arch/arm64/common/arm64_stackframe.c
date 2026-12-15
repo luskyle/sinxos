@@ -79,6 +79,11 @@ void *up_stack_frame(struct tcb_s *tcb, size_t frame_size)
 
   /* Align the frame_size */
 
+  if (frame_size > SIZE_MAX - STACK_ALIGN_MASK)
+    {
+      return NULL;
+    }
+
   frame_size = STACK_ALIGN_UP(frame_size);
 
   /* Is there already a stack allocated? Is it big enough? */

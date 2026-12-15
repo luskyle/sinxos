@@ -36,9 +36,10 @@ set +e
     -device "loader,file=${DTB},addr=0x3ff00000" >"${LOG}" 2>&1
 STATUS=$?
 set -e
+OUTPUT="$(<"${LOG}")"
 if [[ "${STATUS}" -ne 124 ]] ||
    ! grep -Fq 'reboot: No such device (19)' "${LOG}" ||
-   ! grep -Fq $'\r\nreset-refused\r\n' "${LOG}"; then
+   [[ "${OUTPUT}" != *$'\r\nreset-refused\r\n'* ]]; then
   cat "${LOG}"
   printf 'Disabled watchdog was not rejected.\n' >&2
   exit 1
@@ -53,9 +54,10 @@ set +e
     -device "loader,file=${DTB},addr=0x3ff00000" >"${LOG}" 2>&1
 STATUS=$?
 set -e
+OUTPUT="$(<"${LOG}")"
 if [[ "${STATUS}" -ne 124 ]] ||
    ! grep -Fq 'reboot: Invalid argument (22)' "${LOG}" ||
-   ! grep -Fq $'\r\nbad-address-refused\r\n' "${LOG}"; then
+   [[ "${OUTPUT}" != *$'\r\nbad-address-refused\r\n'* ]]; then
   cat "${LOG}"
   printf 'Invalid watchdog address was not rejected.\n' >&2
   exit 1
@@ -76,11 +78,12 @@ set +e
     -device "loader,file=${DTB},addr=0x3ff00000" >"${LOG}" 2>&1
 STATUS=$?
 set -e
+OUTPUT="$(<"${LOG}")"
 if [[ "${STATUS}" -ne 124 ]] ||
    ! grep -Fq 'Usage: reboot' "${LOG}" ||
    ! grep -Fq 'Attempting reboot' "${LOG}" ||
    [[ "$(grep -Fc 'SinxOS Raspberry Pi 4B shell ready' "${LOG}")" -ne 2 ]] ||
-   ! grep -Fq $'\r\nreset-complete\r\n' "${LOG}" ||
+   [[ "${OUTPUT}" != *$'\r\nreset-complete\r\n'* ]] ||
    grep -Fq 'reboot: No such device' "${LOG}"; then
   cat "${LOG}"
   printf 'QEMU reboot test failed.\n' >&2

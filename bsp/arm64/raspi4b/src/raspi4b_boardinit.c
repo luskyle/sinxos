@@ -1,5 +1,6 @@
 #include "sinxos-conf.h"
 
+#include "sinxos/assert.h"
 #include "sinxos/errno.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/sys/stat.h"
@@ -50,13 +51,13 @@ void board_late_initialize(void)
   if (ret < 0)
     {
       raspi4b_console_error("mount /", ret);
-      return;
+      PANIC();
     }
 
   if (mkdir("/dev", 0777) < 0)
     {
       raspi4b_console_error("create /dev", -errno);
-      return;
+      PANIC();
     }
 #endif
 
@@ -64,5 +65,6 @@ void board_late_initialize(void)
   if (ret < 0)
     {
       raspi4b_console_error("register /dev/console", ret);
+      PANIC();
     }
 }

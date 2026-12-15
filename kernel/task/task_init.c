@@ -72,11 +72,12 @@
  *                parameters are required, argv may be NULL.
  *
  * Returned Value:
- *   OK on success; negative error value on failure appropriately.  (See
- *   nxtask_setup_scheduler() for possible failure conditions).  On failure,
- *   the caller is responsible for freeing the stack memory and for calling
- *   nxsched_release_tcb() to free the TCB (which could be in most any
- *   state).
+ *   OK on success; a negative error value on failure, including -EINVAL
+ *   for priorities outside SCHED_PRIORITY_MIN through SCHED_PRIORITY_MAX.
+ *   On failure, internally allocated stack and group resources are
+ *   released, and
+ *   the TCB is not published in the scheduler. The caller retains
+ *   ownership of the TCB and any caller-provided stack memory.
  *
  ****************************************************************************/
 
@@ -88,6 +89,11 @@ int nxtask_init(FAR struct task_tcb_s *tcb, const char *name, int priority,
 {
   uint8_t ttype = tcb->cmn.flags & TCB_FLAG_TTYPE_MASK;
   int ret;
+
+  if (priority < SCHED_PRIORITY_MIN || priority > SCHED_PRIORITY_MAX)
+    {
+      return -EINVAL;
+    }
 
   sched_trace_begin();
 
@@ -167,18 +173,18 @@ int nxtask_init(FAR struct task_tcb_s *tcb, const char *name, int priority,
       goto errout_with_group;
     }
 
-  /* Initialize the task control block */
+  /* Prepare arguments before publishing the TCB in scheduler lists. */
 
-  ret = nxtask_setup_scheduler(tcb, priority, nxtask_start,
-                               entry, ttype);
+  ret = nxtask_setup_stackargs(tcb, name, argv);
   if (ret < OK)
     {
       goto errout_with_group;
     }
 
-  /* Setup to pass parameters to the new task */
+  /* Initialize the task control block */
 
-  ret = nxtask_setup_stackargs(tcb, name, argv);
+  ret = nxtask_setup_scheduler(tcb, priority, nxtask_start,
+                               entry, ttype);
   if (ret < OK)
     {
       goto errout_with_group;

@@ -26,6 +26,7 @@
 #include "sinxos-conf.h"
 
 #include "sinxos/sys/types.h"
+#include "sinxos/errno.h"
 #include "sinxos/stdint.h"
 #include "sinxos/sched.h"
 #include "sinxos/debug.h"
@@ -89,10 +90,19 @@
  *     kernel memory.  Stacks for user tasks and threads must come from
  *     memory that is accessible to user code.
  *
+ * Returned Value:
+ *   OK on success; -EOVERFLOW if alignment would overflow, or -ENOMEM
+ *   if the stack allocation fails.
+ *
  ****************************************************************************/
 
 int up_create_stack(struct tcb_s *tcb, size_t stack_size, uint8_t ttype)
 {
+  if (stack_size > SIZE_MAX - STACK_ALIGN_MASK)
+    {
+      return -EOVERFLOW;
+    }
+
   stack_size = STACK_ALIGN_UP(stack_size);
 
 #ifdef CONFIG_TLS_ALIGNED
@@ -203,5 +213,5 @@ int up_create_stack(struct tcb_s *tcb, size_t stack_size, uint8_t ttype)
       return OK;
     }
 
-  return ERROR;
+  return -ENOMEM;
 }

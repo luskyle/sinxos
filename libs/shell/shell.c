@@ -17,8 +17,6 @@ static int shell_readline(struct shell_context_s *context, char *line,
   struct shell_line_editor_s editor;
   int escape_state = 0;
   int escape_parameter = -1;
-  int previous_cr = 0;
-  int overflow = 0;
 
   shell_line_editor_init(&editor, line, capacity);
 
@@ -32,20 +30,29 @@ static int shell_readline(struct shell_context_s *context, char *line,
           return ret;
         }
 
-      if (previous_cr && ch == '\n')
+      if (context->skip_lf && ch == '\n')
         {
-          previous_cr = 0;
+          context->skip_lf = 0;
           continue;
         }
 
-      previous_cr = ch == '\r';
+      context->skip_lf = 0;
       if (ch == '\r' || ch == '\n')
         {
+          context->skip_lf = ch == '\r';
           shell_puts(context, "\n");
-          shell_history_add(history, line);
+          if (editor.overflow)
+            {
+              shell_puts(context, "shell: input line too long\n");
+            }
+          else
+            {
+              shell_history_add(history, line);
+            }
+
           history->browsing = 0;
           history->offset = 0;
-          return 0;
+          return editor.overflow ? 1 : 0;
         }
 
       if (escape_state == 1)
@@ -118,7 +125,6 @@ static int shell_readline(struct shell_context_s *context, char *line,
               else if (ch == '~' && escape_parameter == 3)
                 {
                   shell_line_editor_delete(context, &editor);
-                  overflow = 0;
                 }
             }
 
@@ -148,7 +154,6 @@ static int shell_readline(struct shell_context_s *context, char *line,
       if (ch == '\b' || ch == 0x7f)
         {
           shell_line_editor_backspace(context, &editor);
-          overflow = 0;
           continue;
         }
 
@@ -169,22 +174,22 @@ static int shell_readline(struct shell_context_s *context, char *line,
           continue;
         }
 
-      if (shell_line_editor_insert(context, &editor, ch))
-        {
-          overflow = 0;
-        }
-      else if (!overflow)
-        {
-          shell_putc(context, '\a');
-          overflow = 1;
-        }
+      {
+        int was_overflow = editor.overflow;
+
+        if (!shell_line_editor_insert(context, &editor, ch) &&
+            !was_overflow)
+          {
+            shell_putc(context, '\a');
+          }
+      }
     }
 }
 
 int sinxos_shell_run(const struct sinxos_shell_io_s *io)
 {
   char line[SHELL_LINE_SIZE];
-  struct shell_context_s context = { io, 1 };
+  struct shell_context_s context = { io, 1, 0 };
   struct shell_history_s history = { 0 };
   int ret;
 
@@ -219,7 +224,10 @@ int sinxos_shell_run(const struct sinxos_shell_io_s *io)
           return ret;
         }
 
-      shell_execute_line(line, &context);
+      if (ret == 0)
+        {
+          shell_execute_line(line, &context);
+        }
     }
 
   shell_history_destroy(&history);

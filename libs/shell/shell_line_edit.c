@@ -29,6 +29,7 @@ void shell_line_editor_init(struct shell_line_editor_s *editor, char *buffer,
   editor->capacity = capacity;
   editor->length = 0;
   editor->cursor = 0;
+  editor->overflow = 0;
   buffer[0] = '\0';
 }
 
@@ -61,6 +62,7 @@ void shell_line_editor_replace(struct shell_context_s *context,
     }
 
   editor->cursor = editor->length;
+  editor->overflow = 0;
 }
 
 void shell_line_editor_left(struct shell_context_s *context,
@@ -108,6 +110,7 @@ int shell_line_editor_insert(struct shell_context_s *context,
 
   if (editor->length >= editor->capacity - 1)
     {
+      editor->overflow = 1;
       return 0;
     }
 
@@ -148,6 +151,7 @@ void shell_line_editor_backspace(struct shell_context_s *context,
     }
 
   editor->length--;
+  editor->overflow = 0;
   shell_putc(context, '\b');
   shell_write(context, editor->buffer + editor->cursor,
               editor->length - editor->cursor);
@@ -174,6 +178,7 @@ void shell_line_editor_delete(struct shell_context_s *context,
     }
 
   editor->length--;
+  editor->overflow = 0;
   shell_write(context, editor->buffer + editor->cursor,
               editor->length - editor->cursor);
   shell_putc(context, ' ');

@@ -40,6 +40,7 @@ set(SRCS
     fs_read.c
     fs_rename.c
     fs_rmdir.c
+    fs_samefile.c
     fs_select.c
     fs_stat.c
     fs_sendfile.c

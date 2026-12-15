@@ -25,7 +25,7 @@ endif()
 set(FETCHCONTENT_QUIET OFF)
 include(FetchContent)
 
-option(SINXOS_DEBUG_LIBS "Enable debug compile flags (-O0 -g3) for sinxos libraries" ON)
+option(SINXOS_DEBUG_LIBS "Enable debug compile flags (-O0 -g3) for sinxos targets" ON)
 option(SINXOS_DEBUG_KERNEL "Keep kernel symbols and enter via main for gdb kernel stepping" ON)
 option(SINXOS_TRUE_KERNEL_DEBUG "Use real kernel entry (__pmode_entry) with strict symbol resolution" OFF)
 
@@ -40,6 +40,8 @@ add_compile_options(-Wno-unused-label)
 include(${CMAKE_SOURCE_DIR}/cmake-env/sinxos_set_console_color.cmake)
 
 # 先 read config
+set(SINXOS_CONFIG_FILE "${CMAKE_SOURCE_DIR}/.config" CACHE FILEPATH
+    "SinxOS configuration file")
 include(${CMAKE_SOURCE_DIR}/cmake-env/sinxos_read_config.cmake)
 sinxos_read_config()
 
@@ -70,7 +72,8 @@ project(${SINXOS_NAME} LANGUAGES C CXX ASM)
 
 
 
-file(GLOB_RECURSE CMAKE_FILES ${CMAKE_SOURCE_DIR}/cmake-env/*.cmake)
+file(GLOB_RECURSE CMAKE_FILES CONFIGURE_DEPENDS
+    ${CMAKE_SOURCE_DIR}/cmake-env/*.cmake)
 
 file(GLOB_RECURSE GLOBAL_CMAKE_FILES
     ${CMAKE_SOURCE_DIR}/cmake-env/sinxos_read_config.cmake
@@ -92,7 +95,7 @@ endif()
 
 find_program(KCONFIGLIB menuconfig)
 message(KCONFIGLIB=${KCONFIGLIB})
-if(NOT KCONFIGLIB AND NOT EXISTS "${CMAKE_SOURCE_DIR}/.config")
+if(NOT KCONFIGLIB AND NOT EXISTS "${SINXOS_CONFIG_FILE}")
     message(FATAL_ERROR "menuconfig 依赖于 python kconfiglib 库，请使用如下命令安装: apt install python3-kconfiglib")
 endif()
 
@@ -167,8 +170,8 @@ target_include_directories(${SINXOS_INIT_EXECUTABLE}
 target_compile_options(${SINXOS_INIT_EXECUTABLE}
     PRIVATE
         $<GENEX_EVAL:$<TARGET_PROPERTY:${SINXOS_NAME},SINXOS_COMPILE_OPTIONS>>
-        -O0
-        -g3
+        $<$<BOOL:${SINXOS_DEBUG_LIBS}>:-O0>
+        $<$<BOOL:${SINXOS_DEBUG_LIBS}>:-g3>
 )
 
 target_compile_definitions(${SINXOS_INIT_EXECUTABLE}
@@ -210,6 +213,8 @@ if(CONFIG_ARCH_BOARD_QEMU_RASPI4B)
     get_property(SINXOS_LINKER_SCRIPT GLOBAL PROPERTY LD_SCRIPT)
     target_link_options(${SINXOS_INIT_EXECUTABLE}
                         PRIVATE "-Wl,-e,__start" "-T${SINXOS_LINKER_SCRIPT}")
+    set_property(TARGET ${SINXOS_INIT_EXECUTABLE} APPEND PROPERTY
+                 LINK_DEPENDS "${SINXOS_LINKER_SCRIPT}")
 endif()
 
 add_custom_command(TARGET ${SINXOS_INIT_EXECUTABLE} POST_BUILD

@@ -8,6 +8,7 @@
 
 #include "sinxos/errno.h"
 #include "sinxos/fcntl.h"
+#include "sinxos/fs/fs.h"
 #include "sinxos/stdio.h"
 #include "sinxos/string.h"
 #include "sinxos/sys/stat.h"
@@ -24,41 +25,10 @@ static int shell_copy_file(const char *source, const char *destination,
   int source_fd = -1;
   int destination_fd = -1;
   int result = -1;
+  int samefile;
+  bool created;
 
   *error = 0;
-  if (stat(source, &source_info) < 0)
-    {
-      *error = errno;
-      return -1;
-    }
-
-  if (S_ISDIR(source_info.st_mode))
-    {
-      *error = EISDIR;
-      return -1;
-    }
-
-  if (stat(destination, &destination_info) == 0)
-    {
-      if (S_ISDIR(destination_info.st_mode))
-        {
-          *error = EISDIR;
-          return -1;
-        }
-
-      if (source_info.st_dev == destination_info.st_dev &&
-          source_info.st_ino == destination_info.st_ino)
-        {
-          *error = EINVAL;
-          return -1;
-        }
-    }
-  else if (errno != ENOENT)
-    {
-      *error = errno;
-      return -1;
-    }
-
   source_fd = open(source, O_RDONLY);
   if (source_fd < 0)
     {
@@ -66,8 +36,54 @@ static int shell_copy_file(const char *source, const char *destination,
       return -1;
     }
 
-  destination_fd = open(destination, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+  if (fstat(source_fd, &source_info) < 0)
+    {
+      *error = errno;
+      goto out;
+    }
+
+  if (S_ISDIR(source_info.st_mode))
+    {
+      *error = EISDIR;
+      goto out;
+    }
+
+  destination_fd = open(destination, O_WRONLY | O_CREAT | O_EXCL, 0666);
+  created = destination_fd >= 0;
+  if (destination_fd < 0 && errno == EEXIST)
+    {
+      destination_fd = open(destination, O_WRONLY);
+    }
+
   if (destination_fd < 0)
+    {
+      *error = errno;
+      goto out;
+    }
+
+  if (fstat(destination_fd, &destination_info) < 0)
+    {
+      *error = errno;
+      goto out;
+    }
+
+  if (S_ISDIR(destination_info.st_mode))
+    {
+      *error = EISDIR;
+      goto out;
+    }
+
+  if (!created)
+    {
+      samefile = fs_samefile(source_fd, destination_fd);
+      if (samefile != 0)
+        {
+          *error = samefile < 0 ? -samefile : EINVAL;
+          goto out;
+        }
+    }
+
+  if (S_ISREG(destination_info.st_mode) && ftruncate(destination_fd, 0) < 0)
     {
       *error = errno;
       goto out;
@@ -198,11 +214,6 @@ int shell_cmd_rm(int argc, char *argv[], struct shell_context_s *context)
     {
       if (strcmp(argv[first], "-f") != 0)
         {
-          if (force)
-            {
-              return 0;
-            }
-
           shell_puts(context, "Usage: rm [-f] [--] file...\n");
           return -1;
         }

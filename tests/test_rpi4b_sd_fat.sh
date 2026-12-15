@@ -167,6 +167,42 @@ def overlap_third(mbr, boot):
     mbr[482] = 0x83
     struct.pack_into("<II", mbr, 486, 133121, 1024)
 
+def set_partition(mbr, index, start, size):
+    offset = 446 + index * 16
+    mbr[offset:offset + 16] = bytes(16)
+    mbr[offset + 4] = 0x83
+    struct.pack_into("<II", mbr, offset + 8, start, size)
+
+def overlap_optional_partitions(mbr, boot):
+    set_partition(mbr, 2, 100, 1000)
+    set_partition(mbr, 3, 500, 100)
+
+def duplicate_optional_partitions(mbr, boot):
+    set_partition(mbr, 2, 100, 100)
+    set_partition(mbr, 3, 100, 100)
+
+def accepted_padded_layout(name, change):
+    global guest
+    with open(padded, "r+b") as disk:
+        original_mbr = disk.read(512)
+        mbr = bytearray(original_mbr)
+        change(mbr)
+        disk.seek(0)
+        disk.write(mbr)
+    before = digest(padded)
+    try:
+        guest = Guest(padded)
+        boot = guest.until(prompt)
+        require(b"SD: FAT root mounted read-write" in boot and
+                b"SDPARTTEST PASS" in boot, name + " was rejected")
+        guest.stop()
+        require(digest(padded) == before, name + " modified the disk")
+    finally:
+        if guest is not None:
+            guest.stop()
+        with open(padded, "r+b") as disk:
+            disk.write(original_mbr)
+
 
 guest = None
 try:
@@ -195,6 +231,21 @@ try:
     rejected_layout("wrong partition type", lambda m, b: m.__setitem__(466, 0x83))
     rejected_layout("extended partition", lambda m, b: m.__setitem__(450, 0x0f))
     rejected_layout("overlapping third partition", overlap_third)
+    for index in (2, 3):
+        rejected_layout(f"partition {index + 1} duplicates system partition",
+                        lambda m, b: set_partition(m, index, 2048, 131072))
+        rejected_layout(f"partition {index + 1} partially overlaps system",
+                        lambda m, b: set_partition(m, index, 2040, 16))
+        rejected_layout(f"partition {index + 1} duplicates data partition",
+                        lambda m, b: set_partition(m, index, 133120, 391168))
+        rejected_layout(f"partition {index + 1} exceeds card",
+                        lambda m, b: set_partition(m, index, 524280, 16))
+    rejected_layout("fourth partition overlaps data",
+                    lambda m, b: set_partition(m, 3, 133121, 1024))
+    rejected_layout("third and fourth partitions overlap",
+                    overlap_optional_partitions)
+    rejected_layout("third and fourth partitions duplicate",
+                    duplicate_optional_partitions)
     rejected_layout("protective GPT entry", lambda m, b: m.__setitem__(450, 0xee))
     rejected_layout("wrong volume label",
                     lambda m, b: b.__setitem__(slice(71, 82), b"NOTUSER    "))
@@ -218,6 +269,14 @@ try:
             "partition with trailing free space failed")
     guest.stop()
     require(digest(padded) == before, "trailing free space test modified the disk")
+    accepted_padded_layout(
+        "partitions adjacent to system and data",
+        lambda m: (set_partition(m, 2, 1, 2047),
+                   set_partition(m, 3, 524288, 10)))
+    accepted_padded_layout(
+        "adjacent optional partitions",
+        lambda m: (set_partition(m, 2, 1, 100),
+                   set_partition(m, 3, 101, 100)))
 
     for disk in (image,):
         guest = Guest(disk)
@@ -234,6 +293,42 @@ try:
         require(b"hello persistent world\r\n" in output, "first read mismatch")
         output = guest.command("cp /HELLO.TXT /COPY.TXT")
         require(b"cp:" not in output, "copy failed")
+        require(b"writefile:" not in guest.command(
+                    "writefile /COPY.TXT a much longer old destination value"),
+                "existing copy destination setup failed")
+        require(b"cp:" not in guest.command("cp /HELLO.TXT /COPY.TXT"),
+                "copy to an existing file failed")
+        require(b"\r\nhello persistent world\r\nsinxos-rpi4b> "
+                in guest.command("cat /COPY.TXT"),
+                "existing destination was not replaced and truncated")
+        for alias in ("/HELLO.TXT", "/hello.txt"):
+            require(b"Invalid argument (22)" in guest.command(
+                        "cp /HELLO.TXT " + alias),
+                    "same-file copy was not rejected: " + alias)
+            require(b"\r\nhello persistent world\r\nsinxos-rpi4b> "
+                    in guest.command("cat /HELLO.TXT"),
+                    "same-file copy damaged source: " + alias)
+        require(b"touch:" not in guest.command("touch /EMPTY1.TXT /EMPTY2.TXT"),
+                "empty copy fixtures failed")
+        require(b"cp:" not in guest.command("cp /EMPTY1.TXT /EMPTY2.TXT"),
+                "distinct empty files were confused with the same cluster")
+        require(b"Invalid argument (22)" in guest.command(
+                    "cp /EMPTY1.TXT /empty1.txt"),
+                "same empty file alias was not rejected")
+        require(b"mkdir:" not in guest.command("mkdir /TREE"),
+                "tree fixture directory creation failed")
+        require(b"writefile:" not in guest.command("writefile /TREE/LEAF.TXT test"),
+                "tree fixture file creation failed")
+        require(b"cd:" not in guest.command("cd /TREE"),
+                "tree fixture directory change failed")
+        output = guest.command("tree")
+        require(b"tree\r\n.\r\n`-- LEAF.TXT\r\n\r\n0 directories, 1 file\r\n"
+                in output, "tree current directory failed on FAT")
+        require(b"cd:" not in guest.command("cd /"),
+                "return to FAT root failed")
+        output = guest.command("tree ./TREE")
+        require(b"tree ./TREE\r\n./TREE\r\n`-- LEAF.TXT\r\n\r\n0 directories, 1 file\r\n"
+                in output, "tree relative directory failed on FAT")
         line = "0123456789" * 8
         for i in range(14):
             option = "" if i == 0 else "--append "

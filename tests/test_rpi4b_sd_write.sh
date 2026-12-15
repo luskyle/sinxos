@@ -41,9 +41,11 @@ run_case() {
       -device "loader,file=${DTB},addr=0x3ff00000" "$@" >"${LOG}" 2>&1
   local status=$?
   set -e
+  local output
+  output="$(<"${LOG}")"
   if [[ "${status}" -ne 124 ]] ||
      ! grep -Fq "${expected}" "${LOG}" ||
-     ! grep -Fq $'\r\nsd-write-test-ready\r\n' "${LOG}"; then
+     [[ "${output}" != *$'\r\nsd-write-test-ready\r\n'* ]]; then
     cat "${LOG}"
     printf 'SD write test failed: expected %s\n' "${expected}" >&2
     exit 1

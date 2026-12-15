@@ -134,6 +134,7 @@ static char *tree_child_path(const char *parent, const char *name)
 int shell_cmd_tree(int argc, char *argv[], struct shell_context_s *context)
 {
   const char *root;
+  char *resolved;
   struct tree_frame_s *frame;
   unsigned long long directories = 0;
   unsigned long long files = 0;
@@ -147,7 +148,15 @@ int shell_cmd_tree(int argc, char *argv[], struct shell_context_s *context)
     }
 
   root = argc == 2 ? argv[1] : ".";
-  frame = tree_open(context, NULL, root);
+  resolved = realpath(root, NULL);
+  if (resolved == NULL)
+    {
+      shell_error(context, "tree", root, errno);
+      return -1;
+    }
+
+  frame = tree_open(context, NULL, resolved);
+  free(resolved);
   if (frame == NULL)
     {
       return -1;

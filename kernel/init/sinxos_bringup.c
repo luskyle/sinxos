@@ -31,6 +31,8 @@
 #include "sinxos/string.h"
 #include "sinxos/assert.h"
 #include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/stdio.h"
 
 #include "sinxos/arch/arch.h"
 #include "sinxos/libs/board.h"
@@ -282,6 +284,25 @@ static inline void nx_romfsetc(void)
 
 #endif /* CONFIG_ETC_ROMFS */
 
+static void noreturn_function sinxos_start_failure(FAR const char *stage,
+                                                  int error)
+{
+  char message[80];
+  int length = snprintf(message, sizeof(message),
+                        "bringup: %s failed: %d\n", stage, error);
+
+  if (length > 0 && (size_t)length < sizeof(message))
+    {
+      up_nputs(message, (size_t)length);
+    }
+  else
+    {
+      up_puts("bringup: fatal startup error; diagnostic formatting failed\n");
+    }
+
+  PANIC();
+}
+
 /****************************************************************************
  * Name: sinxos_start_application
  *
@@ -380,7 +401,10 @@ static inline void sinxos_start_application(void)
                    CONFIG_INIT_SYMTAB, CONFIG_INIT_NEXPORTS, NULL, &attr);
 #endif
   posix_spawnattr_destroy(&attr);
-  DEBUGASSERT(ret > 0);
+  if (ret <= 0)
+    {
+      sinxos_start_failure("init-task", ret < 0 ? ret : -EIO);
+    }
 }
 
 /****************************************************************************
@@ -439,8 +463,10 @@ static inline void nx_create_initthread(void)
                         CONFIG_BOARD_INITTHREAD_PRIORITY,
                         NULL, CONFIG_BOARD_INITTHREAD_STACKSIZE,
                         sinxos_start_task, NULL, environ);
-  DEBUGASSERT(pid > 0);
-  UNUSED(pid);
+  if (pid <= 0)
+    {
+      sinxos_start_failure("app-thread", pid < 0 ? pid : -EIO);
+    }
 #else
   /* Do the board/application initialization on this thread of execution. */
 

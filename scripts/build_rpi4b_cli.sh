@@ -7,13 +7,15 @@ unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH OBJC_INCLUDE_PATH
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 CONFIG_SOURCE="${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig"
 BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"
-CONFIG_FILE="${ROOT_DIR}/.config"
-BACKUP_FILE=""
-HAD_CONFIG=0
+CONFIG_LINES=()
 
 usage() {
-  printf 'Usage: %s [--qemu] [--timer-test] [--gpio-test] [--storage-test] [--sd-readonly] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--release] [--uart-irq] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--storage-test] [--sd-readonly] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
+  printf 'Use --release for a separate size-optimized MinSizeRel image.\n'
+  printf 'Use --qemu --uart-irq for experimental interrupt-driven UART receive.\n'
+  printf 'Use --qemu --uart-test for a separate receive scheduling diagnostic.\n'
+  printf 'Use --qemu --uart-irq --uart-overrun-test for a buffer overflow diagnostic.\n'
   printf 'Use --timer-test for a separate diagnostic image that tests timer wakeup.\n'
   printf 'Use --gpio-test for a separate GPIO diagnostic image.\n'
   printf 'Use --storage-test for a separate read-only eMMC2 diagnostic image.\n'
@@ -25,6 +27,10 @@ usage() {
 
 CLEAN=0
 QEMU_ONLY=0
+RELEASE=0
+UART_IRQ=0
+UART_TEST=0
+UART_OVERRUN_TEST=0
 TIMER_TEST=0
 GPIO_TEST=0
 STORAGE_TEST=0
@@ -37,6 +43,10 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --clean) CLEAN=1; shift ;;
     --qemu) QEMU_ONLY=1; shift ;;
+    --release) RELEASE=1; shift ;;
+    --uart-irq) UART_IRQ=1; shift ;;
+    --uart-test) UART_TEST=1; shift ;;
+    --uart-overrun-test) UART_OVERRUN_TEST=1; shift ;;
     --timer-test) TIMER_TEST=1; shift ;;
     --gpio-test) GPIO_TEST=1; shift ;;
     --storage-test) STORAGE_TEST=1; shift ;;
@@ -50,6 +60,14 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ "${QEMU_ONLY}" -ne 1 && ( "${UART_IRQ}" -eq 1 || "${UART_TEST}" -eq 1 || "${UART_OVERRUN_TEST}" -eq 1 ) ]]; then
+  printf '%s\n' 'UART diagnostic options require --qemu.' >&2
+  exit 2
+fi
+if [[ "${UART_OVERRUN_TEST}" -eq 1 && ( "${UART_IRQ}" -ne 1 || "${UART_TEST}" -eq 1 ) ]]; then
+  printf '%s\n' '--uart-overrun-test requires --uart-irq and cannot be combined with --uart-test.' >&2
+  exit 2
+fi
 if [[ "${SD_READ_TEST}" -eq 1 && "${SD_WRITE}" -eq 1 ]]; then
   printf '%s\n' '--sd-read-test cannot be combined with write-enabled builds.' >&2
   exit 2
@@ -59,7 +77,7 @@ if [[ "${SD_WRITE_TEST}" -eq 1 && ( "${QEMU_ONLY}" -ne 1 || "${SD_FAT}" -eq 1 ) 
   exit 2
 fi
 
-for tool in cmake ninja aarch64-none-elf-gcc aarch64-none-elf-g++ \
+for tool in cmake ninja flock aarch64-none-elf-gcc aarch64-none-elf-g++ \
   aarch64-none-elf-objcopy; do
   if ! command -v "${tool}" >/dev/null 2>&1; then
     printf 'Missing required build tool: %s\n' "${tool}" >&2
@@ -67,80 +85,109 @@ for tool in cmake ninja aarch64-none-elf-gcc aarch64-none-elf-g++ \
   fi
 done
 
-if [[ -f "${CONFIG_FILE}" ]]; then
-  BACKUP_FILE="$(mktemp)"
-  cp "${CONFIG_FILE}" "${BACKUP_FILE}"
-  HAD_CONFIG=1
-fi
-
-restore_config() {
-  if [[ "${HAD_CONFIG}" -eq 1 ]]; then
-    cp "${BACKUP_FILE}" "${CONFIG_FILE}"
-    rm -f "${BACKUP_FILE}"
-  else
-    rm -f "${CONFIG_FILE}"
-  fi
-}
-trap restore_config EXIT
-
-cp "${CONFIG_SOURCE}" "${CONFIG_FILE}"
 if [[ "${QEMU_ONLY}" -eq 1 ]]; then
   BUILD_DIR="${ROOT_DIR}/_build/raspi4b-qemu-cli"
-  printf '\nCONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP=y\n' >>"${CONFIG_FILE}"
+  CONFIG_LINES+=("CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP=y")
+fi
+if [[ "${UART_IRQ}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-uart-irq"
+  CONFIG_LINES+=("CONFIG_RASPI4B_QEMU_UART_IRQ_RX=y")
+fi
+if [[ "${UART_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-uart-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_QEMU_UART_SELFTEST=y"
+                 "CONFIG_SCHED_CPULOAD_SYSCLK=y"
+                 "CONFIG_SCHED_CPULOAD_TICKSPERSEC=100")
+fi
+if [[ "${UART_OVERRUN_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-uart-overrun-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_QEMU_UART_OVERRUN_SELFTEST=y")
 fi
 if [[ "${TIMER_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-timer-test"
-  printf '\nCONFIG_RASPI4B_TIMER_SELFTEST=y\n' >>"${CONFIG_FILE}"
+  CONFIG_LINES+=("CONFIG_RASPI4B_TIMER_SELFTEST=y")
 fi
 if [[ "${GPIO_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-gpio-test"
-  printf '\nCONFIG_RASPI4B_GPIO_SELFTEST=y\n' >>"${CONFIG_FILE}"
+  CONFIG_LINES+=("CONFIG_RASPI4B_GPIO_SELFTEST=y")
 fi
 if [[ "${STORAGE_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-storage-test"
-  printf '\nCONFIG_RASPI4B_EMMC2_SELFTEST=y\n' >>"${CONFIG_FILE}"
+  CONFIG_LINES+=("CONFIG_RASPI4B_EMMC2_SELFTEST=y")
 fi
 if [[ "${SD_READONLY}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-sd-readonly"
-  printf '\nCONFIG_RASPI4B_SD_READONLY=y\n' >>"${CONFIG_FILE}"
+  CONFIG_LINES+=("CONFIG_RASPI4B_SD_READONLY=y")
 fi
 if [[ "${SD_WRITE}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-sd-write"
   if [[ "${SD_READONLY}" -eq 0 ]]; then
-    printf '\nCONFIG_RASPI4B_SD_READONLY=y\n' >>"${CONFIG_FILE}"
+    CONFIG_LINES+=("CONFIG_RASPI4B_SD_READONLY=y")
   fi
-  printf '\nCONFIG_RASPI4B_SD_WRITE=y\n' >>"${CONFIG_FILE}"
+  CONFIG_LINES+=("CONFIG_RASPI4B_SD_WRITE=y")
 fi
 if [[ "${SD_FAT}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-fat"
-  printf '\nCONFIG_FS_FAT=y\nCONFIG_RASPI4B_SD_FAT=y\n' >>"${CONFIG_FILE}"
+  CONFIG_LINES+=("CONFIG_FS_FAT=y" "CONFIG_RASPI4B_SD_FAT=y")
 fi
 if [[ "${SD_WRITE_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"
-  printf '\nCONFIG_RASPI4B_SD_WRITE_SELFTEST=y\n' >>"${CONFIG_FILE}"
+  CONFIG_LINES+=("CONFIG_RASPI4B_SD_WRITE_SELFTEST=y")
 fi
 if [[ "${SD_READ_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-sd-read-test"
   if [[ "${SD_READONLY}" -eq 0 ]]; then
-    printf '\nCONFIG_RASPI4B_SD_READONLY=y\n' >>"${CONFIG_FILE}"
+    CONFIG_LINES+=("CONFIG_RASPI4B_SD_READONLY=y")
   fi
-  printf '\nCONFIG_RASPI4B_SD_READ_SELFTEST=y\n' >>"${CONFIG_FILE}"
+  CONFIG_LINES+=("CONFIG_RASPI4B_SD_READ_SELFTEST=y")
 fi
+
+CMAKE_PROFILE=(-DCMAKE_BUILD_TYPE= -DSINXOS_DEBUG_LIBS=ON)
+if [[ "${RELEASE}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-release"
+  CMAKE_PROFILE=(-DCMAKE_BUILD_TYPE=MinSizeRel -DSINXOS_DEBUG_LIBS=OFF)
+fi
+
+mkdir -p "${ROOT_DIR}/_build/.locks"
+exec 9>"${ROOT_DIR}/_build/.locks/$(basename "${BUILD_DIR}").lock"
+if ! flock -n 9; then
+  printf 'Another build is using %s\n' "${BUILD_DIR}" >&2
+  exit 1
+fi
+
 if [[ "${CLEAN}" -eq 1 ]]; then
   cmake -E rm -rf "${BUILD_DIR}"
 fi
+mkdir -p "${BUILD_DIR}"
+CONFIG_FILE="${BUILD_DIR}/sinxos.config"
+CONFIG_TMP="$(mktemp "${BUILD_DIR}/.sinxos.config.XXXXXX")"
+trap 'rm -f -- "${CONFIG_TMP}"' EXIT
+if [[ "${UART_TEST}" -eq 1 ]]; then
+  sed '/^CONFIG_SCHED_CPULOAD_NONE=y$/d' "${CONFIG_SOURCE}" >"${CONFIG_TMP}"
+else
+  cp "${CONFIG_SOURCE}" "${CONFIG_TMP}"
+fi
+if [[ "${#CONFIG_LINES[@]}" -gt 0 ]]; then
+  printf '\n%s\n' "${CONFIG_LINES[@]}" >>"${CONFIG_TMP}"
+fi
+mv -f -- "${CONFIG_TMP}" "${CONFIG_FILE}"
 
 cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" -G Ninja \
-  -DSINXOS_TRUE_KERNEL_DEBUG=ON
+  -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${CONFIG_FILE}" \
+  "${CMAKE_PROFILE[@]}"
 cmake --build "${BUILD_DIR}" --target sinxos-init
 aarch64-none-elf-objcopy -O binary \
   "${BUILD_DIR}/sinxos-init" "${BUILD_DIR}/sinxos-rpi4b.img"
 
 printf '\nBuild complete: %s/sinxos-init\n' "${BUILD_DIR}"
 printf 'Raspberry Pi boot image: %s/sinxos-rpi4b.img\n' "${BUILD_DIR}"
+if [[ "${RELEASE}" -eq 1 ]]; then
+  printf 'Size-optimized build: MinSizeRel (-Os), debug stepping is limited.\n'
+fi
 if [[ "${QEMU_ONLY}" -eq 1 ]]; then
   printf 'QEMU-only image: do not use this build on real hardware.\n'
-  printf 'Run ./scripts/run_rpi4b_cli.sh to boot it in QEMU.\n'
+  printf 'Run ./scripts/run_rpi4b_cli.sh --kernel %q to boot it in QEMU.\n' \
+    "${BUILD_DIR}/sinxos-init"
 fi
 if [[ "${TIMER_TEST}" -eq 1 ]]; then
   printf 'Timer self-test image: not intended for normal boot.\n'

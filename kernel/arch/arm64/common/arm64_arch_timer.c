@@ -399,7 +399,8 @@ void arm64_arch_timer_tick_initialize(void)
     {
       tmrerr("ERROR: Invalid ARM generic timer frequency %" PRIu64 "\n",
              frequency);
-      return;
+      up_puts("timer: invalid tick frequency\n");
+      PANIC();
     }
 
   ret = irq_attach(ARM_ARCH_TIMER_IRQ, arm64_arch_timer_tick_isr, NULL);
@@ -407,7 +408,8 @@ void arm64_arch_timer_tick_initialize(void)
     {
       tmrerr("ERROR: Failed to attach ARM generic timer IRQ: %d\n", ret);
       g_tick_cycles = 0;
-      return;
+      up_puts("timer: tick IRQ attach failed\n");
+      PANIC();
     }
 
   g_tick_compare = arm64_arch_timer_count() + g_tick_cycles;

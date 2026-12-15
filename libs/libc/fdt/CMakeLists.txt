@@ -22,18 +22,19 @@
 if(CONFIG_LIBC_FDT)
 
   set(FDT_DIR ${CMAKE_CURRENT_LIST_DIR}/dtc)
-  if(NOT EXISTS ${FDT_DIR})
+  if(NOT EXISTS "${FDT_DIR}/libfdt/fdt.c")
     set(VERSION ${CONFIG_LIBC_FDT_DTC_VERSION})
 
     FetchContent_Declare(
       dtc
       URL https://github.com/dgibson/dtc/archive/v${VERSION}.zip SOURCE_DIR
-          ${CMAKE_CURRENT_LIST_DIR}/dtc BINARY_DIR
+          ${CMAKE_BINARY_DIR}/_deps/dtc-src BINARY_DIR
           ${CMAKE_BINARY_DIR}/libs/libc/fdt/dtc)
     FetchContent_GetProperties(dtc)
     if(NOT dtc_POPULATED)
       FetchContent_Populate(dtc)
     endif()
+    set(FDT_DIR ${dtc_SOURCE_DIR})
   endif()
 
   set(SRCS

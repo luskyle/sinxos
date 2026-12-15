@@ -700,6 +700,7 @@ int raspi4b_sd_register_data_partition(void)
   uint64_t start[4];
   uint64_t size[4];
   unsigned int i;
+  unsigned int j;
   int ret;
 
   ret = nxmutex_lock(&g_sd_lock);
@@ -760,12 +761,16 @@ int raspi4b_sd_register_data_partition(void)
       goto out;
     }
 
-  for (i = 2; i < 4; i++)
+  for (i = 0; i < 4; i++)
     {
-      if (size[i] != 0 && start[i] < start[1] + size[1] &&
-          start[1] < start[i] + size[i])
+      for (j = i + 1; j < 4; j++)
         {
-          goto out;
+          if (size[i] != 0 && size[j] != 0 &&
+              start[i] < start[j] + size[j] &&
+              start[j] < start[i] + size[i])
+            {
+              goto out;
+            }
         }
     }
 

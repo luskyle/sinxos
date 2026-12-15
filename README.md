@@ -37,6 +37,18 @@ QEMU 构建输出位于 `_build/raspi4b-qemu-cli/`，采用模拟器专用配置
 **不得用于真机**。不带 `--qemu` 的构建使用真机配置，启动路径及固件
 要求请先阅读 [硬件指南](docs/rpi4b-hardware.md)。
 
+可选的精简构建使用独立目录，不覆盖默认调试镜像：
+
+```sh
+./scripts/build_rpi4b_cli.sh --qemu --release
+./tests/test_rpi4b_release.sh
+```
+
+`--release` 使用 CMake `MinSizeRel`，目前 QEMU 裸镜像约为 308 KiB；
+默认调试裸镜像约为 392 KiB，大小随配置和工具链变化。未启用代码堆时
+不再固定预留 1 MiB；启用后仍保留原空间。具体优化、测试及限制见
+[脚本说明](scripts/README.md#精简构建)。
+
 ## SD 镜像
 
 构建产生的 `sinxos-rpi4b.img` 是裸内核，不是可直接作为完整 SD 卡使用的

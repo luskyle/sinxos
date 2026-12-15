@@ -322,6 +322,11 @@ struct mountpt_operations
   CODE int (*stat)(FAR struct inode *mountpt, FAR const char *relpath, FAR struct stat *buf);
   CODE int (*chstat)(FAR struct inode *mountpt, FAR const char *relpath, FAR const struct stat *buf, int flags);
   CODE int (*syncfs)(FAR struct inode *mountpt);
+
+  /* Compare live files on this mount: 1 same, 0 different, negated errno. */
+
+  CODE int (*samefile)(FAR const struct file *left,
+                       FAR const struct file *right);
 };
 #endif /* CONFIG_DISABLE_MOUNTPOINT */
 
@@ -1684,6 +1689,15 @@ extern "C"
    ****************************************************************************/
 
   int file_fstat(FAR struct file *filep, FAR struct stat *buf);
+
+  /* Compare open file identities without relying on optional stat IDs.
+   * Return 1 for the same object, 0 for distinct objects, or negated errno.
+   * Unsupported mounted filesystems return -ENOSYS; errno is not modified.
+   */
+
+  int file_samefile(FAR const struct file *left,
+                    FAR const struct file *right);
+  int fs_samefile(int leftfd, int rightfd);
 
   /****************************************************************************
    * Name: nx_fstat

@@ -212,8 +212,9 @@ uptime increases between two readings.
 
 ## Build and run
 
-The build helper temporarily installs the shell defconfig as the source-tree
-`.config`, then restores the previous file (or removes the temporary one).
+The build helper writes the selected configuration to `sinxos.config` in each
+build directory; it does not change the source-tree `.config`. Builds targeting
+the same directory are locked against one another.
 
 ```sh
 ./scripts/build_rpi4b_cli.sh --qemu

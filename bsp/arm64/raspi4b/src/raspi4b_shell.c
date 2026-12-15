@@ -10,6 +10,18 @@
 #include "sinxos/fcntl.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/libs/shell.h"
+#ifdef CONFIG_RASPI4B_QEMU_UART_SELFTEST
+#  include "sinxos/libs/clock.h"
+#  include "sinxos/sched.h"
+#  include "sinxos/stdio.h"
+#  include "sinxos/time.h"
+#  if !defined(CONFIG_SCHED_CPULOAD_SYSCLK) || defined(CONFIG_SCHED_CPULOAD_NONE)
+#    error "UART scheduling diagnostic requires system-clock CPU load sampling"
+#  endif
+#endif
+#ifdef CONFIG_RASPI4B_QEMU_UART_OVERRUN_SELFTEST
+#  include "sinxos/arch/arch.h"
+#endif
 #if defined(CONFIG_DEVICE_TREE) || defined(CONFIG_RASPI4B_TIMER_SELFTEST) || \
     defined(CONFIG_RASPI4B_GPIO_SELFTEST) || defined(CONFIG_RASPI4B_EMMC2_SELFTEST) || \
     defined(CONFIG_RASPI4B_SD_READONLY)
@@ -24,6 +36,23 @@
 
 #ifdef CONFIG_RASPI4B_TIMER_SELFTEST
 int raspi4b_timer_selftest(unsigned long long *elapsed_us);
+int raspi4b_timer_catchup_selftest(unsigned long long *elapsed_ticks,
+                                  unsigned long long *wake_ticks);
+int raspi4b_sched_queue_selftest(unsigned long long *elapsed_ticks);
+int raspi4b_sched_fifo_selftest(void);
+int raspi4b_task_lifecycle_selftest(int *used_before, int *used_after);
+#  if defined(CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP) && defined(CONFIG_BUILD_FLAT)
+int raspi4b_heap_alignment_selftest(void);
+int raspi4b_task_stack_overflow_selftest(int *stack_result,
+                                         unsigned long long *stack_size);
+int raspi4b_user_stack_selftest(int *stack_result,
+                                unsigned long long *stack_size);
+int raspi4b_task_alloc_failure_selftest(int *observed_errno,
+                                        int *used_before, int *used_after);
+int raspi4b_task_args_failure_selftest(int *observed_errno,
+                                       int *used_before, int *used_after);
+int raspi4b_task_input_selftest(void);
+#  endif
 #endif
 #ifdef CONFIG_RASPI4B_GPIO_SELFTEST
 int raspi4b_gpio_selftest(void);
@@ -125,6 +154,166 @@ static int raspi4b_shell_reboot(void *arg)
   return raspi4b_reset();
 }
 
+#ifdef CONFIG_RASPI4B_QEMU_UART_SELFTEST
+static int raspi4b_uart_load_worker(int argc, char *argv[])
+{
+  const struct timespec settle = {0, 100000000};
+  const struct timespec sample = {1, 0};
+  struct cpuload_s before;
+  struct cpuload_s after;
+  struct file file;
+  char message[112];
+  clock_t idle;
+  clock_t total;
+  ssize_t written;
+  int length;
+  int ret;
+
+  (void)argc;
+  (void)argv;
+  if (nanosleep(&settle, NULL) < 0)
+    {
+      ret = -errno;
+      raspi4b_console_error("UART load settle", ret);
+      return ret;
+    }
+
+  ret = clock_cpuload(0, &before);
+  if (ret < 0)
+    {
+      raspi4b_console_error("UART load sample", ret);
+      return ret;
+    }
+
+  if (nanosleep(&sample, NULL) < 0)
+    {
+      ret = -errno;
+      raspi4b_console_error("UART load wait", ret);
+      return ret;
+    }
+
+  ret = clock_cpuload(0, &after);
+  if (ret < 0)
+    {
+      raspi4b_console_error("UART load sample", ret);
+      return ret;
+    }
+
+  if (after.total < before.total || after.active < before.active)
+    {
+      raspi4b_console_error("UART load counter rescaled", -ERANGE);
+      return -ERANGE;
+    }
+
+  total = after.total - before.total;
+  idle = after.active - before.active;
+  if (total == 0 || idle > total)
+    {
+      raspi4b_console_error("UART load counters", -ERANGE);
+      return -ERANGE;
+    }
+
+  length = snprintf(message, sizeof(message),
+                    "\r\nUARTLOADTEST idle=%llu total=%llu\r\n",
+                    (unsigned long long)idle, (unsigned long long)total);
+  if (length <= 0 || (size_t)length >= sizeof(message))
+    {
+      raspi4b_console_error("UART load format", -EIO);
+      return -EIO;
+    }
+
+  ret = file_open(&file, "/dev/console", O_WRONLY);
+  if (ret < 0)
+    {
+      raspi4b_console_error("UART load open", ret);
+      return ret;
+    }
+
+  written = file_write(&file, message, (size_t)length);
+  if (written != length)
+    {
+      ret = written < 0 ? (int)written : -EIO;
+      raspi4b_console_error("UART load write", ret);
+    }
+
+  {
+    int close_ret = file_close(&file);
+    if (close_ret < 0)
+      {
+        raspi4b_console_error("UART load close", close_ret);
+        ret = close_ret;
+      }
+  }
+
+  return ret;
+}
+
+static int raspi4b_uart_test_worker(int argc, char *argv[])
+{
+  static const char message[] = "UARTIDLETEST PASS\r\n";
+  struct file file;
+  ssize_t written;
+  int ret;
+
+  (void)argc;
+  (void)argv;
+  ret = file_open(&file, "/dev/console", O_WRONLY);
+  if (ret < 0)
+    {
+      raspi4b_console_error("UART test open", ret);
+      return ret;
+    }
+
+  written = file_write(&file, message, sizeof(message) - 1);
+  if (written != (ssize_t)(sizeof(message) - 1))
+    {
+      ret = written < 0 ? (int)written : -EIO;
+      raspi4b_console_error("UART test write", ret);
+    }
+
+  {
+    int close_ret = file_close(&file);
+    if (close_ret < 0)
+      {
+        raspi4b_console_error("UART test close", close_ret);
+        ret = close_ret;
+      }
+  }
+
+  return ret;
+}
+
+static int raspi4b_uart_test_start(void)
+{
+  struct sched_param param;
+
+  if (sched_getparam(0, &param) < 0)
+    {
+      return -errno;
+    }
+
+  if (param.sched_priority <= SCHED_PRIORITY_MIN ||
+      param.sched_priority >= SCHED_PRIORITY_MAX)
+    {
+      return -ERANGE;
+    }
+
+  if (task_create("uart-load-test", param.sched_priority + 1, 4096,
+                  raspi4b_uart_load_worker, NULL) < 0)
+    {
+      return -errno;
+    }
+
+  if (task_create("uart-idle-test", param.sched_priority - 1, 4096,
+                  raspi4b_uart_test_worker, NULL) < 0)
+    {
+      return -errno;
+    }
+
+  return 0;
+}
+#endif
+
 int sinxos_shell_main(int argc, char *argv[])
 {
   struct raspi4b_shell_console_s console = { 0 };
@@ -149,6 +338,44 @@ int sinxos_shell_main(int argc, char *argv[])
       raspi4b_console_error("open /dev/console", ret);
       return ret;
     }
+
+#ifdef CONFIG_RASPI4B_QEMU_UART_OVERRUN_SELFTEST
+  {
+    static const char test_ready[] = "UARTOVERRUNTEST READY\n";
+    static const char overflow[] = "UARTOVERRUNTEST OVERFLOW\n";
+    static const char byte[] = "UARTOVERRUNTEST BYTE x\n";
+    char ch;
+    ssize_t read_ret;
+
+    raspi4b_shell_write(&console, test_ready, sizeof(test_ready) - 1);
+    up_udelay(3000000);
+    read_ret = file_read(&console.file, &ch, 1);
+    if (read_ret == -EOVERFLOW)
+      {
+        raspi4b_shell_write(&console, overflow, sizeof(overflow) - 1);
+        ret = console.error;
+      }
+    else if (read_ret == 1 && ch == 'x')
+      {
+        raspi4b_shell_write(&console, byte, sizeof(byte) - 1);
+        ret = console.error;
+      }
+    else
+      {
+        ret = read_ret < 0 ? (int)read_ret : -EIO;
+        raspi4b_console_error("UART overflow test", ret);
+      }
+
+    close_ret = file_close(&console.file);
+    if (close_ret < 0)
+      {
+        raspi4b_console_error("UART overflow test close", close_ret);
+        return close_ret;
+      }
+
+    return ret;
+  }
+#endif
 
   raspi4b_shell_write(&console, ready, sizeof(ready) - 1);
 #ifdef CONFIG_RASPI4B_SD_FAT
@@ -311,6 +538,18 @@ int sinxos_shell_main(int argc, char *argv[])
   {
     char result[96];
     unsigned long long elapsed_us = 0;
+    unsigned long long catchup_ticks = 0;
+    unsigned long long wake_ticks = 0;
+    unsigned long long queue_ticks = 0;
+    int used_before = 0;
+    int used_after = 0;
+#  if defined(CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP) && defined(CONFIG_BUILD_FLAT)
+    int observed_errno = 0;
+    int stack_result = 0;
+    unsigned long long stack_size = 0;
+    int failure_before = 0;
+    int failure_after = 0;
+#  endif
     int test_ret = raspi4b_timer_selftest(&elapsed_us);
     int length = snprintf(result, sizeof(result),
                           "TIMERTEST %s elapsed_us=%llu error=%d\n",
@@ -324,6 +563,150 @@ int sinxos_shell_main(int argc, char *argv[])
       {
         raspi4b_console_error("format timer self-test result", -EIO);
       }
+
+    test_ret = raspi4b_timer_catchup_selftest(&catchup_ticks, &wake_ticks);
+    length = snprintf(result, sizeof(result),
+                      "CATCHUPTEST %s ticks=%llu wake_ticks=%llu error=%d\n",
+                      test_ret == 0 ? "PASS" : "FAIL",
+                      catchup_ticks, wake_ticks, test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format catch-up self-test result", -EIO);
+      }
+
+    test_ret = raspi4b_sched_queue_selftest(&queue_ticks);
+    length = snprintf(result, sizeof(result),
+                      "SCHEDQTEST %s counter_ticks=%llu error=%d\n",
+                      test_ret == 0 ? "PASS" : "FAIL",
+                      queue_ticks, test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format scheduler self-test result", -EIO);
+      }
+
+    test_ret = raspi4b_sched_fifo_selftest();
+    length = snprintf(result, sizeof(result),
+                      "FIFOTEST %s error=%d\n",
+                      test_ret == 0 ? "PASS" : "FAIL", test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format FIFO self-test result", -EIO);
+      }
+
+#  if defined(CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP) && defined(CONFIG_BUILD_FLAT)
+    test_ret = raspi4b_heap_alignment_selftest();
+    length = snprintf(result, sizeof(result),
+                      "HEAPALIGNTEST %s error=%d\n",
+                      test_ret == 0 ? "PASS" : "FAIL", test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format heap alignment self-test result", -EIO);
+      }
+
+    test_ret = raspi4b_task_input_selftest();
+    length = snprintf(result, sizeof(result),
+                      "TASKINPUTTEST %s error=%d\n",
+                      test_ret == 0 ? "PASS" : "FAIL", test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format task input self-test result", -EIO);
+      }
+
+    test_ret = raspi4b_user_stack_selftest(&stack_result, &stack_size);
+    length = snprintf(result, sizeof(result),
+                      "USERSTACKTEST %s result=%d size=%llu error=%d\n",
+                      test_ret == 0 ? "PASS" : "FAIL",
+                      stack_result, stack_size, test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format user stack self-test result", -EIO);
+      }
+
+    test_ret = raspi4b_task_stack_overflow_selftest(&stack_result, &stack_size);
+    length = snprintf(result, sizeof(result),
+                      "TASKSTACKTEST %s result=%d size=%llu error=%d\n",
+                      test_ret == 0 ? "PASS" : "FAIL",
+                      stack_result, stack_size, test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format task stack self-test result", -EIO);
+      }
+
+    test_ret = raspi4b_task_alloc_failure_selftest(&observed_errno,
+                                                   &failure_before,
+                                                   &failure_after);
+    length = snprintf(result, sizeof(result),
+                      "TASKFAILTEST %s errno=%d before=%d after=%d error=%d\n",
+                      test_ret == 0 ? "PASS" : "FAIL",
+                      observed_errno, failure_before, failure_after, test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format task failure self-test result", -EIO);
+      }
+#  endif
+
+    test_ret = raspi4b_task_lifecycle_selftest(&used_before, &used_after);
+    length = snprintf(result, sizeof(result),
+                      "TASKLIFETEST %s before=%d after=%d error=%d\n",
+                      test_ret == 0 ? "PASS" : "FAIL",
+                      used_before, used_after, test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format task lifecycle self-test result", -EIO);
+      }
+#  if defined(CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP) && defined(CONFIG_BUILD_FLAT)
+    test_ret = raspi4b_task_args_failure_selftest(&observed_errno,
+                                                  &failure_before,
+                                                  &failure_after);
+    length = snprintf(result, sizeof(result),
+                      "TASKARGTEST %s errno=%d before=%d after=%d error=%d\n",
+                      test_ret == 0 ? "PASS" : "FAIL",
+                      observed_errno, failure_before, failure_after, test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format task arguments self-test result", -EIO);
+      }
+#  endif
   }
 #endif
 #ifdef CONFIG_DEVICE_TREE
@@ -345,6 +728,13 @@ int sinxos_shell_main(int argc, char *argv[])
     }
 #endif
 
+#ifdef CONFIG_RASPI4B_QEMU_UART_SELFTEST
+  ret = raspi4b_uart_test_start();
+  if (ret < 0)
+    {
+      raspi4b_console_error("start UART scheduling test", ret);
+    }
+#endif
   ret = console.error < 0 ? console.error : sinxos_shell_run(&io);
   close_ret = file_close(&console.file);
   if (close_ret < 0)

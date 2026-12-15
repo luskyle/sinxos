@@ -175,6 +175,8 @@ static void tmpfs_stat_common(FAR struct tmpfs_object_s *to,
               FAR struct stat *buf);
 static int  tmpfs_stat(FAR struct inode *mountpt, FAR const char *relpath,
               FAR struct stat *buf);
+static int  tmpfs_samefile(FAR const struct file *left,
+                          FAR const struct file *right);
 
 /****************************************************************************
  * Public Data
@@ -213,7 +215,9 @@ const struct mountpt_operations g_tmpfs_operations =
   tmpfs_rmdir,      /* rmdir */
   tmpfs_rename,     /* rename */
   tmpfs_stat,       /* stat */
-  NULL              /* chstat */
+  NULL,             /* chstat */
+  NULL,             /* syncfs */
+  tmpfs_samefile    /* samefile */
 };
 
 /****************************************************************************
@@ -892,10 +896,15 @@ static int tmpfs_find_object(FAR struct tmpfs_s *fs,
 
       /* Skip any slash. */
 
-      while (*segment == '/')
+      while (len != 0 && *segment == '/')
         {
           segment++;
           len--;
+        }
+
+      if (len == 0)
+        {
+          break;
         }
 
       next_segment = memchr(segment, '/', len);
@@ -1857,6 +1866,12 @@ static int tmpfs_ioctl(FAR struct file *filep, int cmd, unsigned long arg)
 static int tmpfs_sync(FAR struct file *filep)
 {
   return 0;
+}
+
+static int tmpfs_samefile(FAR const struct file *left,
+                          FAR const struct file *right)
+{
+  return left->f_priv == right->f_priv;
 }
 
 /****************************************************************************

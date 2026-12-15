@@ -14,7 +14,7 @@
 
 ## 构建 CLI
 
-依赖 CMake、Ninja 和 ARM64 裸机交叉编译工具
+依赖 CMake、Ninja、`flock` 和 ARM64 裸机交叉编译工具
 `aarch64-none-elf-gcc`、`aarch64-none-elf-g++`、
 `aarch64-none-elf-objcopy`。首次构建时，libfdt 集成可能需要下载依赖。
 
@@ -26,14 +26,26 @@
 默认输出分别位于 `_build/raspi4b-cli/` 和
 `_build/raspi4b-qemu-cli/`；`sinxos-init` 是 ELF，
 `sinxos-rpi4b.img` 是裸内核镜像，**不是**分好区的 SD 整盘镜像。
-不同诊断配置使用带对应后缀的独立构建目录。脚本会临时替换仓库根目录的
-`.config` 并在退出时恢复；不要并发执行多个构建脚本。
+不同诊断配置使用带对应后缀的独立构建目录。脚本将配置写入对应目录的
+`sinxos.config`，不修改仓库根目录的 `.config`；不同目录可以并发构建。
+配置先写入临时文件再原子替换，写入失败不会留下半份正式配置。
+配置解析会忽略注释和 `CONFIG_选项=n`，重复赋值会报错；
+它不是完整的 Kconfig 解析器，不会自动展开 choice 默认值。
+同一输出目录由 `flock` 互斥，冲突时立即报错。直接调用 CMake 不参与
+该锁，不能与同目录的脚本构建并发。构建失败或被终止后不可假定目录中
+已有产物是新产物，应重新构建并检查退出状态。
+如果源码树中已有完整的 DTC 源码则继续复用；否则 FDT 构建在各自
+构建目录下载依赖，避免首次并发构建争用同一个源码目录。
 
 常用选项（完整列表可用 `--help` 查看）：
 
 | 选项 | 说明 |
 | --- | --- |
 | `--qemu` | 启用 QEMU 专用配置；生成物不能用于真机 |
+| `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
+| `--uart-irq` | 在 QEMU 专用镜像中试验有界缓冲和阻塞式 UART 接收；默认关闭 |
+| `--uart-test` | 在 QEMU 中运行低优先级串口等待诊断，覆盖默认的负载统计关闭选项并启用系统时钟采样 |
+| `--uart-overrun-test` | 配合 `--qemu --uart-irq` 验证接收缓冲溢出，不能与 `--uart-test` 同用 |
 | `--timer-test` | 启用定时器及调度自检 |
 | `--gpio-test` | 启用 GPIO 自检 |
 | `--storage-test` | 启用 eMMC2 只读探测自检 |
@@ -47,6 +59,35 @@
 真机写入、热插拔和断电恢复不能仅凭 QEMU 测试视为可靠，参见
 [硬件指南](../docs/rpi4b-hardware.md)。
 
+### 精简构建
+
+```sh
+./scripts/build_rpi4b_cli.sh --qemu --release
+./scripts/build_rpi4b_cli.sh --qemu --timer-test --release
+./scripts/build_rpi4b_cli.sh --release  # 仅构建真机配置，不部署
+```
+
+`--release` 可与其他构建选项组合，最后追加 `-release` 目录后缀，例如
+`_build/raspi4b-qemu-cli-release/` 和
+`_build/raspi4b-qemu-cli-timer-test-release/`。
+它使用 CMake `MinSizeRel`（`-Os -DNDEBUG`），关闭
+`SINXOS_DEBUG_LIBS` 对库及入口文件追加的 `-O0 -g3`；默认构建仍启用
+这些调试选项。源码级单步体验会受限，标准 `assert` 被禁用，但
+`CONFIG_DEBUG_ASSERTIONS` 与显式 `PANIC` 不因 `NDEBUG` 自动关闭。
+配置中的服务选择不变；这不是替换内核，也不代表所有优化构建已认证。
+
+链接脚本由板级模板生成。`CONFIG_ARCH_USE_TEXT_HEAP` 未启用时，
+不再预留原先固定的 1 MiB 动态代码堆；启用时仍预留原大小，不与
+普通堆共享所有权。生成的链接脚本参与重链接依赖。
+本轮同一功能配置的 QEMU 裸镜像实测：裁剪前 1,449,984 字节，
+默认调试构建裁剪后 401,408 字节，补充 VFS 文件身份比较后的
+MinSizeRel 为 315,392 字节；优化后代码段为 99,796 字节，
+调试构建为 192,920 字节。
+这些值包含具体链接布局、对齐和工具链影响，不是整盘镜像或真机性能指标。
+
+验证方法见[精简镜像测试](../tests/README.md#精简镜像与代码堆布局)。
+需要限制并行编译时可设置 `CMAKE_BUILD_PARALLEL_LEVEL=2`。
+
 ## 运行 QEMU
 
 需要支持 `raspi4b` 机型的 `qemu-system-aarch64`：
@@ -59,10 +100,17 @@
 
 默认使用 `_build/raspi4b-qemu-cli/sinxos-init`；若
 `_build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb` 存在则自动加载。
-可使用 `--kernel <ELF>`、`--dtb <文件>` 和 `--qemu <可执行文件>`
+可使用 `--kernel <ELF或裸镜像>`、`--dtb <文件>` 和 `--qemu <可执行文件>`
 覆盖默认值，也可用环境变量 `QEMU_BIN` 指定 QEMU。
 `--smoke` 自动发送命令并检查输出；`--timeout <秒>` 设置该模式的超时，
 默认为 35 秒。交互模式需自行退出 QEMU。
+QEMU 裸镜像启动应显式提供有效 DTB；其自动生成的设备树不一定满足
+当前内存布局检查。精简镜像回归会使用临时测试 DTB，不放宽堆安全检查；
+该 DTB 和 QEMU 专用镜像都不能作为真机配置使用。
+
+实验性串口镜像可用 `./scripts/build_rpi4b_cli.sh --qemu --uart-irq`
+构建，并通过 `--kernel _build/raspi4b-qemu-cli-uart-irq/sinxos-init`
+运行。该实现仅针对单核 QEMU，发送仍为轮询；默认及真机配置不变。
 
 ## 生成分区镜像
 

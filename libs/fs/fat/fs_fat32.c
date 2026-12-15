@@ -109,6 +109,8 @@ static int     fat_stat_root(FAR struct fat_mountpt_s *fs,
                  FAR struct stat *buf);
 static int     fat_stat(struct inode *mountpt, const char *relpath,
                  FAR struct stat *buf);
+static int     fat_samefile(FAR const struct file *left,
+                 FAR const struct file *right);
 
 /****************************************************************************
  * Public Data
@@ -152,7 +154,9 @@ const struct mountpt_operations g_fat_operations =
   fat_rmdir,         /* rmdir */
   fat_rename,        /* rename */
   fat_stat,          /* stat */
-  NULL               /* chstat */
+  NULL,              /* chstat */
+  NULL,              /* syncfs */
+  fat_samefile       /* samefile */
 };
 
 /****************************************************************************
@@ -1746,6 +1750,45 @@ static int fat_closedir(FAR struct inode *mountpt,
 }
 
 /****************************************************************************
+ * Name: fat_samefile
+ ****************************************************************************/
+
+static int fat_samefile(FAR const struct file *left,
+                        FAR const struct file *right)
+{
+  FAR struct fat_mountpt_s *fs = left->f_inode->i_private;
+  FAR const struct fat_file_s *leftfile = left->f_priv;
+  FAR const struct fat_file_s *rightfile = right->f_priv;
+  int ret;
+
+  ret = nxmutex_lock(&fs->fs_lock);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  ret = fat_checkmount(fs);
+  if (ret >= 0)
+    {
+      if (((leftfile->ff_bflags | rightfile->ff_bflags) & UMOUNT_FORCED) != 0)
+        {
+          ret = -EPIPE;
+        }
+      else
+        {
+          /* Empty files share cluster zero; compare their directory slots. */
+
+          ret = leftfile->ff_dirsector == rightfile->ff_dirsector &&
+                (leftfile->ff_dirindex & DIRSEC_NDXMASK(fs)) ==
+                (rightfile->ff_dirindex & DIRSEC_NDXMASK(fs));
+        }
+    }
+
+  nxmutex_unlock(&fs->fs_lock);
+  return ret;
+}
+
+/****************************************************************************
  * Name: fat_fstat
  *
  * Description:
@@ -1919,6 +1962,19 @@ static int fat_truncate(FAR struct file *filep, off_t length)
           /* Shrink to length == 0 */
 
           ret = fat_dirtruncate(fs, direntry);
+          if (ret >= 0)
+            {
+              /* The released chain and cached sectors must not be reused. */
+
+              ff->ff_startcluster = 0;
+              ff->ff_currentcluster = 0;
+              ff->ff_currentsector = 0;
+              ff->ff_cachesector = 0;
+              ff->ff_pos = 0;
+              ff->ff_sectorsincluster = fs->fs_fatsecperclus;
+              ff->ff_bflags &= ~(FFBUFF_VALID | FFBUFF_DIRTY);
+              ff->ff_bflags |= FFBUFF_MODIFIED;
+            }
         }
       else
         {
