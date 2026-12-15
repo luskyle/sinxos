@@ -2,8 +2,14 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-KERNEL="${ROOT_DIR}/_build/raspi4b-qemu-cli-sd-write-fat/sinxos-init"
+KERNEL="${SINXOS_SD_FAT_KERNEL-${ROOT_DIR}/_build/raspi4b-qemu-cli-sd-write-fat/sinxos-init}"
 QEMU_BIN="${QEMU_BIN:-qemu-system-aarch64}"
+
+printf 'QEMU SD FAT kernel: %s\n' "${KERNEL}"
+if [[ ! -f "${KERNEL}" ]]; then
+  printf 'SD FAT image not found: %s\n' "${KERNEL}" >&2
+  exit 2
+fi
 
 for tool in dtc fdtput timeout sha256sum truncate python3 mkfs.fat fsck.fat \
   mcopy mmd mtype "${QEMU_BIN}"; do
@@ -12,11 +18,6 @@ for tool in dtc fdtput timeout sha256sum truncate python3 mkfs.fat fsck.fat \
     exit 127
   fi
 done
-
-if [[ ! -f "${KERNEL}" ]]; then
-  printf 'Build first: ./scripts/build_rpi4b_cli.sh --qemu --sd-fat\n' >&2
-  exit 2
-fi
 
 DTB="$(mktemp)"
 IMAGE="$(mktemp)"

@@ -53,12 +53,22 @@ args_after=100
 if [[ "${GUARD_ARGS_GROWTH:-0}" == 1 ]]; then
   args_after=101
 fi
+irq_result='IRQSTATETEST PASS error=0'
+if [[ "${GUARD_IRQ_FAILURE:-0}" == 1 ]]; then
+  irq_result=$'IRQSTATETEST PASS error=0\r\nIRQSTATETEST FAIL error=-5'
+fi
+dispatch_result='IRQDISPATCHTEST PASS error=0'
+if [[ "${GUARD_DISPATCH_FAILURE:-0}" == 1 ]]; then
+  dispatch_result=$'IRQDISPATCHTEST PASS error=0\r\nIRQDISPATCHTEST FAIL error=-5'
+fi
 printf '%s\r\n' \
   'console: no registered DTB; using configured UART' \
   'reboot: No such device (19)' \
   'EMMC2TEST PASS present=0 ' \
   'SDREADTEST FAIL stage=cmd8 sectors=0 first=00000000 second=00000000 last=00000000 error=-110' \
   'SDWRITETEST FAIL stage=cmd8 sectors=0 error=-110' \
+  "${irq_result}" \
+  "${dispatch_result}" \
   'TIMERTEST PASS elapsed_us=300000 error=0' \
   "CATCHUPTEST PASS ticks=25 wake_ticks=${wake_ticks} error=0" \
   'SCHEDQTEST PASS counter_ticks=1000 error=0' \
@@ -112,6 +122,20 @@ if ! GUARD_TIMER_RESPONSE=1 QEMU_BIN="${WORK_DIR}/qemu" \
      "${ROOT_DIR}/tests/test_rpi4b_timer.sh" >"${WORK_DIR}/result.log" 2>&1; then
   cat "${WORK_DIR}/result.log"
   printf 'Timer guard positive control failed.\n' >&2
+  exit 1
+fi
+if GUARD_TIMER_RESPONSE=1 GUARD_IRQ_FAILURE=1 QEMU_BIN="${WORK_DIR}/qemu" \
+     "${ROOT_DIR}/tests/test_rpi4b_timer.sh" >"${WORK_DIR}/result.log" 2>&1 ||
+   ! grep -Fq 'QEMU timer and scheduling test failed.' "${WORK_DIR}/result.log"; then
+  cat "${WORK_DIR}/result.log"
+  printf 'Timer test accepted a failed IRQ state diagnostic.\n' >&2
+  exit 1
+fi
+if GUARD_TIMER_RESPONSE=1 GUARD_DISPATCH_FAILURE=1 QEMU_BIN="${WORK_DIR}/qemu" \
+     "${ROOT_DIR}/tests/test_rpi4b_timer.sh" >"${WORK_DIR}/result.log" 2>&1 ||
+   ! grep -Fq 'QEMU timer and scheduling test failed.' "${WORK_DIR}/result.log"; then
+  cat "${WORK_DIR}/result.log"
+  printf 'Timer test accepted a failed IRQ dispatch diagnostic.\n' >&2
   exit 1
 fi
 if GUARD_TIMER_RESPONSE=1 GUARD_LOW_WAKE=1 QEMU_BIN="${WORK_DIR}/qemu" \

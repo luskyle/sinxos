@@ -8,6 +8,7 @@
 
 #include "sinxos/errno.h"
 #include "sinxos/arch/arch.h"
+#include "sinxos/arch/arm64/arm64_arch.h"
 #include "sinxos/arch/irq.h"
 #include "sinxos/libs/clock.h"
 #include "sinxos/libs/kmalloc.h"
@@ -28,6 +29,9 @@
 
 static volatile int g_test_result;
 static volatile uint64_t g_elapsed_cycles;
+static volatile unsigned int g_irq_dispatch_count;
+static volatile int g_irq_dispatch_error;
+static int g_irq_dispatch_token;
 static struct tcb_s g_queue_nodes[66];
 static struct wdog_s g_catchup_wdogs[3];
 static volatile unsigned int g_catchup_count;
@@ -57,6 +61,156 @@ static uint64_t timer_frequency(void)
   uint64_t value;
   __asm__ volatile ("mrs %0, cntfrq_el0" : "=r" (value));
   return value;
+}
+
+static int irq_dispatch_test_handler(int irq, void *context, void *arg)
+{
+  if (irq != 7 || context == NULL || arg != &g_irq_dispatch_token ||
+      !up_interrupt_context())
+    {
+      g_irq_dispatch_error = -EIO;
+    }
+
+  g_irq_dispatch_count++;
+  return 0;
+}
+
+int raspi4b_irq_dispatch_selftest(void)
+{
+  uint64_t frequency = timer_frequency();
+  uint64_t start;
+  irqstate_t flags;
+  int ret;
+
+  if (frequency == 0 || irq_attach(-1, irq_dispatch_test_handler, NULL) !=
+                        -EINVAL ||
+      irq_attach(NR_IRQS, irq_dispatch_test_handler, NULL) != -EINVAL)
+    {
+      return -EINVAL;
+    }
+
+  g_irq_dispatch_count = 0;
+  g_irq_dispatch_error = 0;
+  ret = irq_attach(7, irq_dispatch_test_handler, &g_irq_dispatch_token);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  flags = up_irq_save();
+  up_trigger_irq(7, 0);
+  start = timer_counter();
+  while (timer_counter() - start < frequency / 1000)
+    {
+      __asm__ volatile ("yield");
+    }
+
+  if (g_irq_dispatch_count != 0)
+    {
+      g_irq_dispatch_error = -EIO;
+    }
+
+  up_irq_restore(flags);
+  start = timer_counter();
+  while (g_irq_dispatch_count == 0 && timer_counter() - start < frequency)
+    {
+      __asm__ volatile ("yield");
+    }
+
+  if (g_irq_dispatch_count == 0)
+    {
+      return -ETIMEDOUT;
+    }
+
+  ret = g_irq_dispatch_count == 1 ? g_irq_dispatch_error : -EIO;
+  if (irq_detach(7) < 0)
+    {
+      return -EIO;
+    }
+
+  return ret;
+}
+
+int raspi4b_irq_state_selftest(void)
+{
+  irqstate_t original;
+  irqstate_t masked;
+  irqstate_t inner;
+  irqstate_t after_inner;
+  irqstate_t after_outer;
+  uint64_t frequency = timer_frequency();
+  uint64_t start;
+  uint64_t wait_cycles;
+  clock_t before;
+  clock_t blocked;
+
+  if (frequency == 0 || frequency / TICK_PER_SEC == 0 ||
+      frequency / TICK_PER_SEC > UINT64_MAX / 3)
+    {
+      return -EINVAL;
+    }
+
+  wait_cycles = frequency / TICK_PER_SEC * 3;
+  original = up_irq_save();
+  masked = irqstate();
+  inner = up_irq_save();
+  before = clock_systime_ticks();
+  start = timer_counter();
+  while (timer_counter() - start < wait_cycles)
+    {
+      __asm__ volatile ("yield");
+    }
+
+  up_irq_restore(inner);
+  after_inner = irqstate();
+  start = timer_counter();
+  while (timer_counter() - start < wait_cycles)
+    {
+      __asm__ volatile ("yield");
+    }
+
+  blocked = clock_systime_ticks();
+  up_irq_restore(original);
+  after_outer = irqstate();
+
+  if ((original & DAIF_IRQ_BIT) != 0 ||
+      (masked & IRQ_SPSR_MASK) != IRQ_SPSR_MASK ||
+      inner != masked || after_inner != masked || after_outer != original ||
+      before != blocked)
+    {
+      return -EIO;
+    }
+
+  start = timer_counter();
+  while (clock_systime_ticks() == before &&
+         timer_counter() - start < frequency)
+    {
+      __asm__ volatile ("yield");
+    }
+
+  if (clock_systime_ticks() == before)
+    {
+      return -ETIMEDOUT;
+    }
+
+  original = up_irq_save();
+  masked = irqstate();
+  inner = up_irq_enable();
+  after_inner = irqstate();
+  up_irq_restore(original);
+  after_outer = irqstate();
+  if (inner != masked || after_inner != (original & ~IRQ_SPSR_MASK) ||
+      after_outer != original)
+    {
+      return -EIO;
+    }
+
+  inner = up_irq_enable();
+  after_inner = irqstate();
+  up_irq_restore(original);
+  after_outer = irqstate();
+  return inner == original && after_inner == (original & ~IRQ_SPSR_MASK) &&
+         after_outer == original ? 0 : -EIO;
 }
 
 static void catchup_callback(wdparm_t arg)

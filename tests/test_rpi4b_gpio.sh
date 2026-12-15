@@ -2,8 +2,14 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-KERNEL="${ROOT_DIR}/_build/raspi4b-qemu-cli-gpio-test/sinxos-init"
+KERNEL="${SINXOS_GPIO_KERNEL-${ROOT_DIR}/_build/raspi4b-qemu-cli-gpio-test/sinxos-init}"
 QEMU_BIN="${QEMU_BIN:-qemu-system-aarch64}"
+
+printf 'QEMU GPIO kernel: %s\n' "${KERNEL}"
+if [[ ! -f "${KERNEL}" ]]; then
+  printf 'GPIO image not found: %s\n' "${KERNEL}" >&2
+  exit 2
+fi
 
 for tool in dtc fdtput timeout "${QEMU_BIN}"; do
   if ! command -v "${tool}" >/dev/null 2>&1; then
@@ -11,11 +17,6 @@ for tool in dtc fdtput timeout "${QEMU_BIN}"; do
     exit 127
   fi
 done
-
-if [[ ! -f "${KERNEL}" ]]; then
-  printf 'Build first: ./scripts/build_rpi4b_cli.sh --qemu --gpio-test\n' >&2
-  exit 2
-fi
 
 DTB="$(mktemp)"
 LOG="$(mktemp)"

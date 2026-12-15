@@ -28,6 +28,25 @@ include(FetchContent)
 option(SINXOS_DEBUG_LIBS "Enable debug compile flags (-O0 -g3) for sinxos targets" ON)
 option(SINXOS_DEBUG_KERNEL "Keep kernel symbols and enter via main for gdb kernel stepping" ON)
 option(SINXOS_TRUE_KERNEL_DEBUG "Use real kernel entry (__pmode_entry) with strict symbol resolution" OFF)
+option(SINXOS_LINK_EVIDENCE "Generate a linker map for migration analysis" OFF)
+set(SINXOS_PERIODIC_TICKS "batched" CACHE STRING "Periodic tick path: batched or legacy")
+set_property(CACHE SINXOS_PERIODIC_TICKS PROPERTY STRINGS batched legacy)
+if(NOT SINXOS_PERIODIC_TICKS STREQUAL "batched" AND
+   NOT SINXOS_PERIODIC_TICKS STREQUAL "legacy")
+    message(FATAL_ERROR "SINXOS_PERIODIC_TICKS must be batched or legacy")
+endif()
+set(SINXOS_IRQ_STATE "legacy" CACHE STRING "ARM64 local IRQ state path: legacy or sinxos")
+set_property(CACHE SINXOS_IRQ_STATE PROPERTY STRINGS legacy sinxos)
+if(NOT SINXOS_IRQ_STATE STREQUAL "legacy" AND
+   NOT SINXOS_IRQ_STATE STREQUAL "sinxos")
+    message(FATAL_ERROR "SINXOS_IRQ_STATE must be legacy or sinxos")
+endif()
+set(SINXOS_IRQ_DISPATCH "legacy" CACHE STRING "IRQ dispatch path: legacy or sinxos")
+set_property(CACHE SINXOS_IRQ_DISPATCH PROPERTY STRINGS legacy sinxos)
+if(NOT SINXOS_IRQ_DISPATCH STREQUAL "legacy" AND
+   NOT SINXOS_IRQ_DISPATCH STREQUAL "sinxos")
+    message(FATAL_ERROR "SINXOS_IRQ_DISPATCH must be legacy or sinxos")
+endif()
 
 add_compile_options(-fno-builtin)
 add_compile_options(-Wno-unused-variable)
@@ -44,6 +63,23 @@ set(SINXOS_CONFIG_FILE "${CMAKE_SOURCE_DIR}/.config" CACHE FILEPATH
     "SinxOS configuration file")
 include(${CMAKE_SOURCE_DIR}/cmake-env/sinxos_read_config.cmake)
 sinxos_read_config()
+
+if(SINXOS_IRQ_STATE STREQUAL "sinxos")
+    if(NOT CONFIG_ARCH_BOARD_QEMU_RASPI4B OR CONFIG_SMP)
+        message(FATAL_ERROR "SinxOS local IRQ state requires single-core Raspberry Pi 4B")
+    endif()
+    add_compile_definitions(SINXOS_ARM64_LOCAL_IRQ=1)
+endif()
+
+if(SINXOS_IRQ_DISPATCH STREQUAL "sinxos")
+    if(NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_ARCH_BOARD_QEMU_RASPI4B OR
+       CONFIG_SMP OR CONFIG_ARCH_MINIMAL_VECTORTABLE OR
+       CONFIG_ARCH_MINIMAL_VECTORTABLE_DYNAMIC OR CONFIG_IRQCHAIN OR
+       CONFIG_SCHED_IRQMONITOR OR CONFIG_SCHED_INSTRUMENTATION_IRQHANDLER OR
+       CONFIG_CRYPTO_RANDOM_POOL_COLLECT_IRQ_RANDOMNESS OR CONFIG_DEBUG_MM)
+        message(FATAL_ERROR "SinxOS IRQ dispatch requires the supported single-core Pi 4B configuration without IRQ extensions")
+    endif()
+endif()
 
 if(CONFIG_ARCH_ARM64)
     add_compile_definitions(CONFIG_ARCH_X86=0 CONFIG_ARCH_X86_64=0)
@@ -150,6 +186,13 @@ endif()
 add_subdirectory(${CMAKE_SOURCE_DIR}/kernel)
 add_subdirectory(${CMAKE_SOURCE_DIR}/libs)
 
+if(SINXOS_PERIODIC_TICKS STREQUAL "legacy")
+    if(NOT CONFIG_ARCH_BOARD_QEMU_RASPI4B)
+        message(FATAL_ERROR "The legacy periodic tick selection is only supported on Raspberry Pi 4B")
+    endif()
+    target_compile_definitions(arch PRIVATE SINXOS_LEGACY_PERIODIC_TICKS=1)
+endif()
+
 ################################################################
 #   生成可调试初始化可执行程序
 ################################################################
@@ -208,6 +251,11 @@ target_link_options(${SINXOS_INIT_EXECUTABLE}
     $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,--no-gc-sections>
     $<$<NOT:$<BOOL:${SINXOS_TRUE_KERNEL_DEBUG}>>:-Wl,--unresolved-symbols=ignore-all>
 )
+
+if(SINXOS_LINK_EVIDENCE)
+    target_link_options(${SINXOS_INIT_EXECUTABLE}
+                        PRIVATE "-Wl,-Map=${CMAKE_BINARY_DIR}/sinxos-init.map")
+endif()
 
 if(CONFIG_ARCH_BOARD_QEMU_RASPI4B)
     get_property(SINXOS_LINKER_SCRIPT GLOBAL PROPERTY LD_SCRIPT)

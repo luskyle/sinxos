@@ -56,7 +56,7 @@ if(CONFIG_ARM64_GIC_VERSION EQUAL 3)
 endif()
 
 if(CONFIG_ARM64_GIC_VERSION EQUAL 2)
-  list(APPEND SRCS arm64_gicv2.c)
+  list(APPEND SRCS arm64_gicv2.c arm64_gicv2_decode.c)
   if(CONFIG_ARM64_GICV2M)
     list(APPEND SRCS arm64_gicv2m.c)
   endif()

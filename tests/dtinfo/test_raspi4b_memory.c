@@ -16,6 +16,7 @@
 #include "kernel/arch/arm64/qemu/qemu_raspi4b_memory.h"
 
 #define START 0x200000
+#define IMAGE_START 0x80000
 #define LIMIT 0x30000000
 
 static void set_reg(void *fdt, int node, uint64_t address, uint64_t size)
@@ -52,7 +53,16 @@ static int calculate(const void *fdt, bool fallback, uintptr_t *end,
                      bool *unverified, bool *dynamic)
 {
   return raspi4b_heap_limit(fdt, fdt == NULL ? 0 : fdt_totalsize(fdt),
-                            START, LIMIT, fallback, end, unverified, dynamic);
+                            IMAGE_START, START, LIMIT, fallback, end,
+                            unverified, dynamic);
+}
+
+static int check_nomap(const void *fdt, unsigned int fdt_size,
+                       uintptr_t ram_start, uintptr_t ram_end,
+                       bool fallback)
+{
+  return raspi4b_nomap_check(fdt, fdt_size, ram_start, ram_end,
+                             0xfe000000ULL, 0x100000000ULL, fallback);
 }
 
 int main(void)
@@ -73,6 +83,28 @@ int main(void)
   assert(calculate(fdt, false, &end, &unverified, &dynamic) == 0);
   assert(end == 0x20000000 && !unverified && !dynamic);
 
+  assert(fdt_add_mem_rsv(fdt, IMAGE_START, 0x1000) == 0);
+  assert(calculate(fdt, false, &end, &unverified, &dynamic) ==
+         DTB_ERR_BADVALUE);
+  make_tree(fdt, sizeof(buffer.data));
+  assert(fdt_add_mem_rsv(fdt, IMAGE_START + 0x1000, 0x1000) == 0);
+  assert(calculate(fdt, false, &end, &unverified, &dynamic) ==
+         DTB_ERR_BADVALUE);
+  make_tree(fdt, sizeof(buffer.data));
+  assert(fdt_add_mem_rsv(fdt, IMAGE_START - 0x1000, 0x2000) == 0);
+  assert(calculate(fdt, false, &end, &unverified, &dynamic) ==
+         DTB_ERR_BADVALUE);
+  make_tree(fdt, sizeof(buffer.data));
+  assert(fdt_add_mem_rsv(fdt, IMAGE_START - 0x1000, 0x1000) == 0);
+  assert(calculate(fdt, false, &end, &unverified, &dynamic) == 0);
+
+  make_tree(fdt, sizeof(buffer.data));
+  node = fdt_path_offset(fdt, "/memory@0");
+  set_reg(fdt, node, IMAGE_START + 0x1000, 0x10000000);
+  assert(calculate(fdt, false, &end, &unverified, &dynamic) ==
+         DTB_ERR_BADVALUE);
+
+  make_tree(fdt, sizeof(buffer.data));
   assert(fdt_add_mem_rsv(fdt, 0x1000000, 0x1000) == 0);
   assert(calculate(fdt, false, &end, &unverified, &dynamic) == 0);
   assert(end == 0x1000000);
@@ -104,6 +136,42 @@ int main(void)
   assert(end == 0x800000);
 
   node = fdt_path_offset(fdt, "/reserved-memory/buffer@800000");
+  assert(fdt_setprop(fdt, node, "no-map", NULL, 0) == 0);
+  assert(check_nomap(fdt, fdt_totalsize(fdt), 0, LIMIT, false) ==
+         DTB_ERR_BADVALUE);
+  set_reg(fdt, node, LIMIT, 0x1000);
+  assert(check_nomap(fdt, fdt_totalsize(fdt), 0, LIMIT, false) == 0);
+  set_reg(fdt, node, LIMIT - 0x1000, 0x2000);
+  assert(check_nomap(fdt, fdt_totalsize(fdt), 0, LIMIT, false) ==
+         DTB_ERR_BADVALUE);
+  assert(fdt_setprop_string(fdt, node, "status", "disabled") == 0);
+  assert(check_nomap(fdt, fdt_totalsize(fdt), 0, LIMIT, false) == 0);
+  assert(fdt_delprop(fdt, node, "status") == 0);
+  assert(fdt_delprop(fdt, node, "no-map") == 0);
+  assert(fdt_setprop_u32(fdt, node, "no-map", 1) == 0);
+  assert(check_nomap(fdt, fdt_totalsize(fdt), 0, LIMIT, false) ==
+         DTB_ERR_BADVALUE);
+  assert(fdt_delprop(fdt, node, "no-map") == 0);
+
+  assert(fdt_setprop(fdt, node, "no-map", NULL, 0) == 0);
+  set_reg(fdt, node, 0xfe000000ULL, 1);
+  assert(check_nomap(fdt, fdt_totalsize(fdt), 0, LIMIT, false) ==
+         DTB_ERR_BADVALUE);
+  set_reg(fdt, node, 0xfdffffffULL, 1);
+  assert(check_nomap(fdt, fdt_totalsize(fdt), 0, LIMIT, false) == 0);
+  set_reg(fdt, node, 0xfdffffffULL, 2);
+  assert(check_nomap(fdt, fdt_totalsize(fdt), 0, LIMIT, false) ==
+         DTB_ERR_BADVALUE);
+  set_reg(fdt, node, 0xffffffffULL, 1);
+  assert(check_nomap(fdt, fdt_totalsize(fdt), 0, LIMIT, false) ==
+         DTB_ERR_BADVALUE);
+  set_reg(fdt, node, 0x100000000ULL, 1);
+  assert(check_nomap(fdt, fdt_totalsize(fdt), 0, LIMIT, false) == 0);
+  assert(fdt_delprop(fdt, node, "no-map") == 0);
+
+  set_reg(fdt, node, IMAGE_START + 0x1000, 0x1000);
+  assert(calculate(fdt, false, &end, &unverified, &dynamic) ==
+         DTB_ERR_BADVALUE);
   set_reg(fdt, node, START, 0x1000);
   assert(calculate(fdt, false, &end, &unverified, &dynamic) ==
          DTB_ERR_BADVALUE);
@@ -114,6 +182,10 @@ int main(void)
   assert(fdt_setprop_u64(fdt, node, "size", 0x100000) == 0);
   assert(calculate(fdt, false, &end, &unverified, &dynamic) == 0);
   assert(end == 0x20000000 && dynamic);
+  assert(fdt_setprop(fdt, node, "no-map", NULL, 0) == 0);
+  assert(check_nomap(fdt, fdt_totalsize(fdt), 0, LIMIT, false) ==
+         DTB_ERR_BADVALUE);
+  assert(fdt_delprop(fdt, node, "no-map") == 0);
   parent = fdt_path_offset(fdt, "/reserved-memory");
   assert(fdt_delprop(fdt, parent, "ranges") == 0);
   assert(calculate(fdt, false, &end, &unverified, &dynamic) ==
@@ -138,8 +210,16 @@ int main(void)
          DTB_ERR_NOTFOUND);
   assert(calculate(NULL, true, &end, &unverified, &dynamic) == 0);
   assert(end == LIMIT && unverified);
-  assert(raspi4b_heap_limit(fdt, 16, START, LIMIT, false, &end,
+  assert(raspi4b_heap_limit(fdt, 16, IMAGE_START, START, LIMIT, false, &end,
                             &unverified, &dynamic) < 0);
+  assert(raspi4b_heap_limit(fdt, fdt_totalsize(fdt), START, START, LIMIT,
+                            false, &end, &unverified, &dynamic) ==
+         DTB_ERR_BADVALUE);
+  assert(check_nomap(NULL, 0, 0, LIMIT, false) ==
+         DTB_ERR_NOTFOUND);
+  assert(check_nomap(NULL, 0, 0, LIMIT, true) == 0);
+  assert(raspi4b_nomap_check(NULL, 0, 0, LIMIT, 1, 1, true) ==
+         DTB_ERR_BADVALUE);
   puts("Pi 4B DTB heap range tests passed.");
   return 0;
 }

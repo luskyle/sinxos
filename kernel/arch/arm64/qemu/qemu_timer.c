@@ -31,6 +31,24 @@
 #include "arm64_arch_timer.h"
 
 /****************************************************************************
+ * Private Functions
+ ****************************************************************************/
+
+#if !defined(CONFIG_SCHED_TICKLESS) && !defined(CONFIG_ALARM_ARCH)
+static void qemu_process_ticks(uint64_t ticks)
+{
+#ifdef SINXOS_LEGACY_PERIODIC_TICKS
+  while (ticks-- > 0)
+    {
+      nxsched_process_timer();
+    }
+#else
+  nxsched_process_ticks(ticks);
+#endif
+}
+#endif
+
+/****************************************************************************
  * Public Functions
  ****************************************************************************/
 
@@ -39,7 +57,7 @@ void up_timer_initialize(void)
 #if defined(CONFIG_SCHED_TICKLESS) || defined(CONFIG_ALARM_ARCH)
   up_alarm_set_lowerhalf(arm64_oneshot_initialize());
 #else
-  arm64_arch_timer_tick_initialize();
+  arm64_arch_timer_tick_initialize(qemu_process_ticks);
 #endif
 }
 

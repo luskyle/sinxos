@@ -17,4 +17,12 @@ config LIBC_FDT_DTC_VERSION
 	---help---
 		Version of DTC source code to download from github.
 
+config LIBC_FDT_DTC_SHA256
+	string "LIBC FDT DTC archive SHA-256"
+	default "248e2fb5ca10023001256170207475f0ebf10a2952b542e0f8d5f3a7ea6148dc" if LIBC_FDT_DTC_VERSION = "1.7.0"
+	---help---
+		SHA-256 of the selected DTC archive. A different version needs
+		its own verified digest. Existing local source trees are not
+		verified by this setting.
+
 endif # LIBC_FDT

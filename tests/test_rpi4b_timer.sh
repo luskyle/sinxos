@@ -2,8 +2,14 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-KERNEL="${SINXOS_TIMER_KERNEL:-${ROOT_DIR}/_build/raspi4b-qemu-cli-timer-test/sinxos-init}"
+KERNEL="${SINXOS_TIMER_KERNEL-${ROOT_DIR}/_build/raspi4b-qemu-cli-timer-test/sinxos-init}"
 QEMU_BIN="${QEMU_BIN:-qemu-system-aarch64}"
+
+printf 'QEMU timer kernel: %s\n' "${KERNEL}"
+if [[ ! -f "${KERNEL}" ]]; then
+  printf 'Timer image not found: %s\n' "${KERNEL}" >&2
+  exit 2
+fi
 
 for tool in dtc fdtput timeout "${QEMU_BIN}"; do
   if ! command -v "${tool}" >/dev/null 2>&1; then
@@ -11,11 +17,6 @@ for tool in dtc fdtput timeout "${QEMU_BIN}"; do
     exit 127
   fi
 done
-
-if [[ ! -f "${KERNEL}" ]]; then
-  printf 'Timer image not found: %s\n' "${KERNEL}" >&2
-  exit 2
-fi
 
 DTB="$(mktemp)"
 LOG="$(mktemp)"
@@ -38,6 +39,8 @@ set -e
 OUTPUT="$(<"${LOG}")"
 
 if [[ "${STATUS}" -ne 124 ]] ||
+   ! grep -Eq $'^IRQSTATETEST PASS error=0\r?$' "${LOG}" ||
+   ! grep -Eq $'^IRQDISPATCHTEST PASS error=0\r?$' "${LOG}" ||
    ! grep -Eq '^TIMERTEST PASS elapsed_us=[0-9]+ error=0' "${LOG}" ||
    ! grep -Eq '^CATCHUPTEST PASS ticks=[0-9]+ wake_ticks=[0-9]+ error=0' "${LOG}" ||
    ! awk '/^CATCHUPTEST PASS / {
@@ -67,11 +70,11 @@ if [[ "${STATUS}" -ne 124 ]] ||
    } END { exit !valid }' "${LOG}" ||
    ! grep -Fq 'Timer virtual interrupt: GIC ID 27 flags=0x00000f08' "${LOG}" ||
    [[ "${OUTPUT}" != *$'\r\ntimer-test-ready\r\n'* ]] ||
-   grep -Eq '^(TIMERTEST|CATCHUPTEST|SCHEDQTEST|FIFOTEST|TASKLIFETEST|TASKFAILTEST|TASKSTACKTEST|USERSTACKTEST|TASKARGTEST|TASKINPUTTEST|HEAPALIGNTEST) FAIL' "${LOG}"; then
+   grep -Eq '^(IRQSTATETEST|IRQDISPATCHTEST|TIMERTEST|CATCHUPTEST|SCHEDQTEST|FIFOTEST|TASKLIFETEST|TASKFAILTEST|TASKSTACKTEST|USERSTACKTEST|TASKARGTEST|TASKINPUTTEST|HEAPALIGNTEST) FAIL' "${LOG}"; then
   cat "${LOG}"
   printf 'QEMU timer and scheduling test failed.\n' >&2
   exit 1
 fi
 
-grep -E '^(TIMERTEST|CATCHUPTEST|SCHEDQTEST|FIFOTEST|TASKLIFETEST|TASKFAILTEST|TASKSTACKTEST|USERSTACKTEST|TASKARGTEST|TASKINPUTTEST|HEAPALIGNTEST) PASS ' "${LOG}"
+grep -E '^(IRQSTATETEST|IRQDISPATCHTEST|TIMERTEST|CATCHUPTEST|SCHEDQTEST|FIFOTEST|TASKLIFETEST|TASKFAILTEST|TASKSTACKTEST|USERSTACKTEST|TASKARGTEST|TASKINPUTTEST|HEAPALIGNTEST) PASS ' "${LOG}"
 printf 'Raspberry Pi 4B QEMU timer and scheduling test passed.\n'

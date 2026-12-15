@@ -26,6 +26,7 @@
 
 #include "sinxos-conf.h"
 #include "sinxos/compiler.h"
+#include "sinxos/limits.h"
 #include "sinxos/time.h"
 
 #if CONFIG_RR_INTERVAL > 0
@@ -202,4 +203,60 @@ void nxsched_process_timer(void)
 
   board_timerhook();
 #endif
+}
+
+void nxsched_process_ticks(uint64_t ticks)
+{
+  if (ticks == 1)
+    {
+      nxsched_process_timer();
+      return;
+    }
+
+  while (ticks > 0)
+    {
+#if !defined(CONFIG_SMP) && CONFIG_RR_INTERVAL == 0 && \
+    !defined(CONFIG_SCHED_SPORADIC) && \
+    !defined(CONFIG_CLOCK_TIMEKEEPING) && \
+    !defined(CONFIG_SYSTEMTICK_HOOK) && \
+    defined(CONFIG_SCHED_CPULOAD_NONE) && \
+    !defined(CONFIG_RTC_HIRES) && !defined(CONFIG_ALARM_ARCH) && \
+    !defined(CONFIG_TIMER_ARCH)
+      FAR struct wdog_s *wdog;
+      sclock_t delay;
+      uint64_t skip = ticks > INT32_MAX ? INT32_MAX : ticks;
+      irqstate_t flags;
+
+      flags = enter_critical_section();
+      if (!list_is_empty(&g_wdactivelist))
+        {
+          wdog = list_first_entry(&g_wdactivelist, struct wdog_s, node);
+          delay = (sclock_t)(wdog->expired - g_system_ticks);
+
+          /* Stop before the expiration tick so callbacks observe the same
+           * time, order and newly scheduled watchdogs as single-tick updates.
+           */
+
+          if (delay <= 0)
+            {
+              skip = 0;
+            }
+          else if (skip >= (uint64_t)delay)
+            {
+              skip = delay - 1;
+            }
+        }
+
+      g_system_ticks += (clock_t)skip;
+      leave_critical_section(flags);
+      ticks -= skip;
+      if (ticks == 0)
+        {
+          break;
+        }
+#endif
+
+      nxsched_process_timer();
+      ticks--;
+    }
 }

@@ -2,9 +2,18 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-KERNEL="${ROOT_DIR}/_build/raspi4b-qemu-cli-sd-read-test/sinxos-init"
-AUTO_KERNEL="${ROOT_DIR}/_build/raspi4b-qemu-cli-sd-readonly/sinxos-init"
+KERNEL="${SINXOS_SD_READ_KERNEL-${ROOT_DIR}/_build/raspi4b-qemu-cli-sd-read-test/sinxos-init}"
+AUTO_KERNEL="${SINXOS_SD_READ_AUTO_KERNEL-${ROOT_DIR}/_build/raspi4b-qemu-cli-sd-readonly/sinxos-init}"
 QEMU_BIN="${QEMU_BIN:-qemu-system-aarch64}"
+
+printf 'QEMU SD read kernel: %s\nQEMU SD read-only kernel: %s\n' \
+  "${KERNEL}" "${AUTO_KERNEL}"
+for kernel in "${KERNEL}" "${AUTO_KERNEL}"; do
+  if [[ ! -f "${kernel}" ]]; then
+    printf 'SD read image not found: %s\n' "${kernel}" >&2
+    exit 2
+  fi
+done
 
 for tool in dtc fdtput timeout sha256sum truncate python3 "${QEMU_BIN}"; do
   if ! command -v "${tool}" >/dev/null 2>&1; then
@@ -12,12 +21,6 @@ for tool in dtc fdtput timeout sha256sum truncate python3 "${QEMU_BIN}"; do
     exit 127
   fi
 done
-
-if [[ ! -f "${KERNEL}" || ! -f "${AUTO_KERNEL}" ]]; then
-  printf 'Build first: ./scripts/build_rpi4b_cli.sh --qemu --sd-read-test\n' >&2
-  printf '             ./scripts/build_rpi4b_cli.sh --qemu --sd-readonly\n' >&2
-  exit 2
-fi
 
 DTB="$(mktemp)"
 LOG="$(mktemp)"

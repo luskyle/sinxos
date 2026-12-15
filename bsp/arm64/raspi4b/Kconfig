@@ -43,10 +43,11 @@ config RASPI4B_QEMU_UART_OVERRUN_SELFTEST
 
 config RASPI4B_TIMER_SELFTEST
 	bool "Run the Raspberry Pi 4B timer and scheduler self-test"
+	select ARCH_HAVE_IRQTRIGGER
 	default n
 	help
-	  Run timer, preemption, watchdog and scheduler queue tests before
-	  starting the shell. The FIFO test requires CONFIG_RR_INTERVAL=0.
+	  Run IRQ, timer, preemption, watchdog and scheduler queue tests
+	  before starting the shell. The FIFO test requires CONFIG_RR_INTERVAL=0.
 	  Intended for dedicated test images, not normal boot images.
 
 config RASPI4B_GPIO_SELFTEST

@@ -2,8 +2,14 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-KERNEL="${ROOT_DIR}/_build/raspi4b-qemu-cli/sinxos-init"
+KERNEL="${SINXOS_G0_KERNEL-${ROOT_DIR}/_build/raspi4b-qemu-cli/sinxos-init}"
 QEMU_BIN="${QEMU_BIN:-qemu-system-aarch64}"
+
+printf 'QEMU kernel: %s\n' "${KERNEL}"
+if [[ ! -f "${KERNEL}" ]]; then
+  printf 'Selected QEMU kernel not found: %s\n' "${KERNEL}" >&2
+  exit 2
+fi
 
 for tool in timeout "${QEMU_BIN}"; do
   if ! command -v "${tool}" >/dev/null 2>&1; then
@@ -11,11 +17,6 @@ for tool in timeout "${QEMU_BIN}"; do
     exit 127
   fi
 done
-
-if [[ ! -f "${KERNEL}" ]]; then
-  printf 'Build the QEMU image first: ./scripts/build_rpi4b_cli.sh --qemu\n' >&2
-  exit 2
-fi
 
 LOG="$(mktemp)"
 trap 'rm -f -- "${LOG}"' EXIT

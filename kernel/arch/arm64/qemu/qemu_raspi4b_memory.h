@@ -11,8 +11,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
+int raspi4b_nomap_check(const void *fdt, unsigned int fdt_size,
+                        uintptr_t ram_start, uintptr_t ram_end,
+                        uintptr_t device_start, uintptr_t device_end,
+                        bool allow_unverified);
+
 int raspi4b_heap_limit(const void *fdt, unsigned int fdt_size,
-                       uintptr_t start, uintptr_t mapped_end,
+                       uintptr_t image_start, uintptr_t start,
+                       uintptr_t mapped_end,
                        bool allow_unverified, uintptr_t *heap_end,
                        bool *unverified, bool *dynamic_reserved);
 

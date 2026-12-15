@@ -345,6 +345,7 @@ static const struct oneshot_operations_s g_oneshot_ops =
 static uint64_t g_tick_cycles;
 static uint64_t g_tick_compare;
 static bool g_tick_initialized;
+static arm64_tick_callback_t g_tick_callback;
 
 static int arm64_arch_timer_tick_isr(int irq, void *regs, void *arg)
 {
@@ -371,10 +372,7 @@ static int arm64_arch_timer_tick_isr(int irq, void *regs, void *arg)
   g_tick_compare = next;
   arm64_arch_timer_set_compare(next);
 
-  while (ticks-- > 0)
-    {
-      nxsched_process_timer();
-    }
+  g_tick_callback(ticks);
 
   return OK;
 }
@@ -383,10 +381,16 @@ static int arm64_arch_timer_tick_isr(int irq, void *regs, void *arg)
  * Public Functions
  ****************************************************************************/
 
-void arm64_arch_timer_tick_initialize(void)
+void arm64_arch_timer_tick_initialize(arm64_tick_callback_t callback)
 {
   uint64_t frequency;
   int ret;
+
+  if (callback == NULL || (g_tick_initialized && callback != g_tick_callback))
+    {
+      up_puts("timer: invalid tick callback\n");
+      PANIC();
+    }
 
   if (g_tick_initialized)
     {
@@ -412,6 +416,7 @@ void arm64_arch_timer_tick_initialize(void)
       PANIC();
     }
 
+  g_tick_callback = callback;
   g_tick_compare = arm64_arch_timer_count() + g_tick_cycles;
   arm64_arch_timer_set_compare(g_tick_compare);
   up_enable_irq(ARM_ARCH_TIMER_IRQ);

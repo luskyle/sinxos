@@ -2,11 +2,35 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-LIBFDT_DIR="${ROOT_DIR}/libs/libc/fdt/dtc/libfdt"
-KERNEL="${ROOT_DIR}/_build/raspi4b-qemu-cli/sinxos-init"
-HARDWARE_KERNEL="${ROOT_DIR}/_build/raspi4b-cli/sinxos-init"
-REAL_DTB="${ROOT_DIR}/_build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb"
+KERNEL="${SINXOS_DTINFO_QEMU_KERNEL-${ROOT_DIR}/_build/raspi4b-qemu-cli/sinxos-init}"
+HARDWARE_KERNEL="${SINXOS_DTINFO_HARDWARE_KERNEL-${ROOT_DIR}/_build/raspi4b-cli/sinxos-init}"
+REAL_DTB="${SINXOS_DTINFO_REAL_DTB-${ROOT_DIR}/_build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb}"
 QEMU_BIN="${QEMU_BIN:-qemu-system-aarch64}"
+SOURCE_LIBFDT="${ROOT_DIR}/libs/libc/fdt/dtc/libfdt"
+if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
+  LIBFDT_DIR="${SINXOS_DTINFO_LIBFDT_DIR}"
+elif [[ -f "${SOURCE_LIBFDT}/fdt.c" ]]; then
+  LIBFDT_DIR="${SOURCE_LIBFDT}"
+else
+  LIBFDT_DIR="$(dirname "${KERNEL}")/_deps/dtc-src/libfdt"
+fi
+
+printf 'QEMU kernel: %s\nHardware kernel: %s\nReal-board DTB: %s\nlibfdt source: %s\n' \
+  "${KERNEL}" "${HARDWARE_KERNEL}" "${REAL_DTB}" "${LIBFDT_DIR}"
+for file in "${KERNEL}" "${HARDWARE_KERNEL}"; do
+  if [[ ! -f "${file}" ]]; then
+    printf 'Missing selected kernel: %s\n' "${file}" >&2
+    exit 2
+  fi
+done
+if [[ ${SINXOS_DTINFO_REAL_DTB+x} && ! -f "${REAL_DTB}" ]]; then
+  printf 'Missing selected real-board DTB: %s\n' "${REAL_DTB}" >&2
+  exit 2
+fi
+if [[ ! -f "${LIBFDT_DIR}/libfdt.h" || ! -f "${LIBFDT_DIR}/fdt.c" ]]; then
+  printf 'Missing libfdt sources or headers: %s\n' "${LIBFDT_DIR}" >&2
+  exit 2
+fi
 
 for tool in dtc fdtput gcc timeout aarch64-none-elf-nm "${QEMU_BIN}"; do
   if ! command -v "${tool}" >/dev/null 2>&1; then
@@ -14,12 +38,6 @@ for tool in dtc fdtput gcc timeout aarch64-none-elf-nm "${QEMU_BIN}"; do
     exit 127
   fi
 done
-
-if [[ ! -f "${KERNEL}" || ! -f "${HARDWARE_KERNEL}" ||
-      ! -f "${LIBFDT_DIR}/libfdt.h" ]]; then
-  printf 'Build both images first: ./scripts/build_rpi4b_cli.sh and ./scripts/build_rpi4b_cli.sh --qemu\n' >&2
-  exit 2
-fi
 
 FIXTURE="$(mktemp)"
 REORDERED="$(mktemp)"
@@ -100,6 +118,40 @@ if [[ "${STATUS}" -ne 124 ]] ||
   exit 1
 fi
 
+fdtput -t x "${HEAP_FIXTURE}" /reserved-memory/buffer@1000000 no-map
+set +e
+timeout 5s "${QEMU_BIN}" -machine raspi4b -kernel "${KERNEL}" \
+  -smp 4 -display none -serial stdio -monitor none -no-reboot \
+  -device "loader,file=${HEAP_FIXTURE},addr=0x3ff00000" \
+  </dev/null >"${LOG_FILE}" 2>&1
+STATUS=$?
+set -e
+if [[ "${STATUS}" -ne 124 ]] ||
+   ! grep -Fq 'MMU: invalid DTB or unsupported no-map mapping' "${LOG_FILE}" ||
+   grep -Fq 'sinxos-rpi4b>' "${LOG_FILE}"; then
+  cat "${LOG_FILE}"
+  printf 'QEMU did not reject no-map RAM before MMU setup.\n' >&2
+  exit 1
+fi
+
+fdtput -t x "${HEAP_FIXTURE}" /reserved-memory/buffer@1000000 \
+  reg 0 fe000000 0 1000
+set +e
+timeout 5s "${QEMU_BIN}" -machine raspi4b -kernel "${KERNEL}" \
+  -smp 4 -display none -serial stdio -monitor none -no-reboot \
+  -device "loader,file=${HEAP_FIXTURE},addr=0x3ff00000" \
+  </dev/null >"${LOG_FILE}" 2>&1
+STATUS=$?
+set -e
+if [[ "${STATUS}" -ne 124 ]] ||
+   ! grep -Fq 'MMU: invalid DTB or unsupported no-map mapping' "${LOG_FILE}" ||
+   grep -Fq 'sinxos-rpi4b>' "${LOG_FILE}"; then
+  cat "${LOG_FILE}"
+  printf 'QEMU did not reject no-map device memory before MMU setup.\n' >&2
+  exit 1
+fi
+fdtput -d "${HEAP_FIXTURE}" /reserved-memory/buffer@1000000 no-map
+
 fdtput -t x "${HEAP_FIXTURE}" /reserved-memory/buffer@1000000 \
   reg 0 0 0 400000
 set +e
@@ -143,7 +195,7 @@ timeout 5s "${QEMU_BIN}" -machine raspi4b -kernel "${HARDWARE_KERNEL}" \
 STATUS=$?
 set -e
 if [[ "${STATUS}" -ne 124 ]] ||
-   ! grep -Fq 'heap: unsafe or invalid DTB memory layout' "${LOG_FILE}" ||
+   ! grep -Fq 'MMU: invalid DTB or unsupported no-map mapping' "${LOG_FILE}" ||
    grep -Fq 'sinxos-rpi4b>' "${LOG_FILE}"; then
   cat "${LOG_FILE}"
   printf 'Hardware image did not reject a missing bootloader DTB.\n' >&2
@@ -322,7 +374,7 @@ STATUS=$?
 set -e
 
 if [[ "${STATUS}" -ne 124 ]] ||
-   ! grep -Fq 'heap: unsafe or invalid DTB memory layout' "${LOG_FILE}" ||
+   ! grep -Fq 'MMU: invalid DTB or unsupported no-map mapping' "${LOG_FILE}" ||
    grep -Fq 'sinxos-rpi4b>' "${LOG_FILE}"; then
   cat "${LOG_FILE}"
   printf 'Corrupt boot DTB was not rejected cleanly (QEMU status: %s).\n' \

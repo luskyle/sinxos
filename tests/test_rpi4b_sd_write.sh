@@ -2,8 +2,14 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-KERNEL="${ROOT_DIR}/_build/raspi4b-qemu-cli-sd-write-test/sinxos-init"
+KERNEL="${SINXOS_SD_WRITE_KERNEL-${ROOT_DIR}/_build/raspi4b-qemu-cli-sd-write-test/sinxos-init}"
 QEMU_BIN="${QEMU_BIN:-qemu-system-aarch64}"
+
+printf 'QEMU SD write kernel: %s\n' "${KERNEL}"
+if [[ ! -f "${KERNEL}" ]]; then
+  printf 'SD write image not found: %s\n' "${KERNEL}" >&2
+  exit 2
+fi
 
 for tool in dtc fdtput timeout truncate cmp python3 "${QEMU_BIN}"; do
   if ! command -v "${tool}" >/dev/null 2>&1; then
@@ -11,11 +17,6 @@ for tool in dtc fdtput timeout truncate cmp python3 "${QEMU_BIN}"; do
     exit 127
   fi
 done
-if [[ ! -f "${KERNEL}" ]]; then
-  printf 'Build first: ./scripts/build_rpi4b_cli.sh --qemu --sd-write-test\n' >&2
-  exit 2
-fi
-
 DTB="$(mktemp)"
 LOG="$(mktemp)"
 IMAGE="$(mktemp)"

@@ -36,6 +36,8 @@
 
 #ifdef CONFIG_RASPI4B_TIMER_SELFTEST
 int raspi4b_timer_selftest(unsigned long long *elapsed_us);
+int raspi4b_irq_state_selftest(void);
+int raspi4b_irq_dispatch_selftest(void);
 int raspi4b_timer_catchup_selftest(unsigned long long *elapsed_ticks,
                                   unsigned long long *wake_ticks);
 int raspi4b_sched_queue_selftest(unsigned long long *elapsed_ticks);
@@ -550,8 +552,33 @@ int sinxos_shell_main(int argc, char *argv[])
     int failure_before = 0;
     int failure_after = 0;
 #  endif
-    int test_ret = raspi4b_timer_selftest(&elapsed_us);
-    int length = snprintf(result, sizeof(result),
+    int test_ret = raspi4b_irq_state_selftest();
+    int length = snprintf(result, sizeof(result), "IRQSTATETEST %s error=%d\n",
+                          test_ret == 0 ? "PASS" : "FAIL", test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format IRQ state self-test result", -EIO);
+      }
+
+    test_ret = raspi4b_irq_dispatch_selftest();
+    length = snprintf(result, sizeof(result),
+                      "IRQDISPATCHTEST %s error=%d\n",
+                      test_ret == 0 ? "PASS" : "FAIL", test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format IRQ dispatch self-test result", -EIO);
+      }
+
+    test_ret = raspi4b_timer_selftest(&elapsed_us);
+    length = snprintf(result, sizeof(result),
                           "TIMERTEST %s elapsed_us=%llu error=%d\n",
                           test_ret == 0 ? "PASS" : "FAIL",
                           elapsed_us, test_ret);

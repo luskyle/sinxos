@@ -34,8 +34,15 @@
 同一输出目录由 `flock` 互斥，冲突时立即报错。直接调用 CMake 不参与
 该锁，不能与同目录的脚本构建并发。构建失败或被终止后不可假定目录中
 已有产物是新产物，应重新构建并检查退出状态。
+不同选项的独立构建目录会累积大量重复中间文件。日常迭代应复用已有
+配置，只有需要对照或链接证据时才创建额外配置；清理前须确认没有
+并发构建，并保留需要的 ELF、镜像、map、对象文件和回退材料。
+尤其不能把默认构建目录中的 `sd-root` 和 `sinxos-sd` 当作可丢弃缓存。
 如果源码树中已有完整的 DTC 源码则继续复用；否则 FDT 构建在各自
-构建目录下载依赖，避免首次并发构建争用同一个源码目录。
+构建目录下载依赖，避免首次并发构建争用同一个源码目录。下载时
+`CONFIG_LIBC_FDT_DTC_SHA256` 必须是选定版本归档的 64 个十六进制字符的
+SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败。现存源码
+树及已填充的 FetchContent 源码不由此摘要验证，须另行核验来源。
 
 常用选项（完整列表可用 `--help` 查看）：
 
@@ -43,6 +50,10 @@
 | --- | --- |
 | `--qemu` | 启用 QEMU 专用配置；生成物不能用于真机 |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
+| `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
+| `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
+| `--sinxos-dispatch` | 使用独立的 `-sinxos-dispatch` 目录，试验单核 IRQ 分发器，默认关闭 |
+| `--evidence` | 使用独立的 `-evidence` 目录，输出编译数据库和链接 map |
 | `--uart-irq` | 在 QEMU 专用镜像中试验有界缓冲和阻塞式 UART 接收；默认关闭 |
 | `--uart-test` | 在 QEMU 中运行低优先级串口等待诊断，覆盖默认的负载统计关闭选项并启用系统时钟采样 |
 | `--uart-overrun-test` | 配合 `--qemu --uart-irq` 验证接收缓冲溢出，不能与 `--uart-test` 同用 |
@@ -58,6 +69,45 @@
 
 真机写入、热插拔和断电恢复不能仅凭 QEMU 测试视为可靠，参见
 [硬件指南](../docs/rpi4b-hardware.md)。
+
+### 周期 tick 对照与构建证据
+
+```sh
+./scripts/build_rpi4b_cli.sh --sd-fat --timer-test --evidence
+./scripts/build_rpi4b_cli.sh --sd-fat --timer-test --legacy-ticks --evidence
+```
+
+默认 `SINXOS_PERIODIC_TICKS=batched` 保持既有批处理行为；
+`--legacy-ticks` 选择 `legacy` 逐 tick 处理。两者均使用继承调度器，
+不是新旧内核切换。CMake 拒绝其他取值；legacy 选择仅支持 Pi 4B
+配置。选项按 `-legacy-ticks-evidence` 的顺序追加目录后缀。
+`--evidence` 输出 `compile_commands.json` 和 `sinxos-init.map`；
+两者帮助审查编译和实际链接，但不能单独证明源码来源或内核独立。
+
+### 本地 IRQ 状态对照
+
+```sh
+./scripts/build_rpi4b_cli.sh --sd-fat --timer-test --evidence
+./scripts/build_rpi4b_cli.sh --sd-fat --timer-test --sinxos-irq --evidence
+./tests/test_arm64_irq_boundary.sh _build/raspi4b-cli-timer-test-sd-write-fat-evidence legacy
+./tests/test_arm64_irq_boundary.sh _build/raspi4b-cli-timer-test-sd-write-fat-sinxos-irq-evidence sinxos
+```
+
+`SINXOS_IRQ_STATE` 默认 `legacy`；`--sinxos-irq` 选择 `sinxos`，
+仅允许单核 Pi 4B 配置，可与 `--legacy-ticks` 组合。新原语保存
+DAIF 后屏蔽 IRQ（配置 FIQ 解码时也屏蔽 FIQ），恢复完整 DAIF；
+本地屏蔽不是跨核锁或抢占锁。兼容桥仍服务现有调用者，IRQ 注册、
+分发及调度器均未替换。状态语义参见 [Arm DAIF 寄存器说明](https://df.lth.se/~getz/ARM/SysReg/AArch64-daif.html)；
+锁的区别参见 [Linux 锁类型说明](https://www.kernel.org/doc/html/latest/locking/locktypes.html)。
+
+`--sinxos-dispatch` 可独立使用或与 `--sinxos-irq` 组合，切换
+`SINXOS_IRQ_DISPATCH=sinxos`。新路径拥有自己的 IRQ 表、初始化、
+注册、注销和分发，兼容原有入口；异常入口、中断控制器、意外中断
+处理和调度器仍是继承实现。默认仍用旧路径。
+只支持单核 Pi 4B，最小向量表、IRQ 链、监控、处理器插桩、中断
+随机数采集和 DEBUG_MM 配置被明确拒绝，避免丢失旧路径功能。
+证据构建可用 `tests/test_irq_dispatch_boundary.sh BUILD_DIR sinxos`
+检查实际链接；对应默认路径用 `legacy`。
 
 ### 精简构建
 

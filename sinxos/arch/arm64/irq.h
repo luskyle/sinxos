@@ -326,6 +326,39 @@ struct xcptcontext
 
 /* Return the current IRQ state */
 
+#ifdef SINXOS_ARM64_LOCAL_IRQ
+#include "sinxos/compiler.h"
+#include "sinxos/arch/arm64/local_irq.h"
+
+#if SINXOS_ARM64_LOCAL_IRQ_MASK != IRQ_DAIF_MASK
+#  error "Local IRQ mask differs from the compatibility interface"
+#endif
+
+static inline irqstate_t irqstate(void) always_inline_function;
+static inline irqstate_t up_irq_save(void) always_inline_function;
+static inline irqstate_t up_irq_enable(void) always_inline_function;
+static inline void up_irq_restore(irqstate_t flags) always_inline_function;
+
+static inline irqstate_t irqstate(void)
+{
+  return sinxos_arm64_irq_state();
+}
+
+static inline irqstate_t up_irq_save(void)
+{
+  return sinxos_arm64_irq_save();
+}
+
+static inline irqstate_t up_irq_enable(void)
+{
+  return sinxos_arm64_irq_enable();
+}
+
+static inline void up_irq_restore(irqstate_t flags)
+{
+  sinxos_arm64_irq_restore(flags);
+}
+#else
 static inline irqstate_t irqstate(void)
 {
   irqstate_t flags;
@@ -376,6 +409,7 @@ static inline void up_irq_restore(irqstate_t flags)
 {
   __asm__ __volatile__("msr daif, %0" :: "r" (flags): "memory");
 }
+#endif
 
 /****************************************************************************
  * Public Function Prototypes

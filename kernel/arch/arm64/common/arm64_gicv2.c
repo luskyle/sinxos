@@ -43,6 +43,7 @@
 #include "sinxos/arch/arch.h"
 #include "arch/irq.h"
 #include "sinxos/libs/pci/pci.h"
+#include "sinxos/libs/spinlock.h"
 
 #include "arm64_internal.h"
 #include "arm64_gic.h"
@@ -72,35 +73,35 @@
 #define GIC_INDEX2(n)              (n >> 1)                  /* 2 fields per word */
 #define GIC_OFFSET2(n)             (GIC_INDEX2(n) << 2)      /* 32-bit word offset */
 #define GIC_SHIFT2(n)              (((n) & 1) << 4)          /* Shift 16-bits per field */
-#define GIC_MASK2(n)               (0xffff << GIC_SHIFT2(n)) /* 16-bit mask */
+#define GIC_MASK2(n)               (0xffffu << GIC_SHIFT2(n)) /* 16-bit mask */
 
 /* 4x8 bit field per register */
 
 #define GIC_INDEX4(n)              (n >> 2)                  /* 4 fields per word */
 #define GIC_OFFSET4(n)             (GIC_INDEX4(n) << 2)      /* 32-bit word offset */
 #define GIC_SHIFT4(n)              (((n) & 3) << 3)          /* Shift 8-bits per field */
-#define GIC_MASK4(n)               (0xff << GIC_SHIFT4(n))   /* 8-bit mask */
+#define GIC_MASK4(n)               (0xffu << GIC_SHIFT4(n))   /* 8-bit mask */
 
 /* 8x4 bit field per register */
 
 #define GIC_INDEX8(n)              (n >> 3)                  /* 8 fields per word */
 #define GIC_OFFSET8(n)             (GIC_INDEX8(n) << 2)      /* 32-bit word offset */
 #define GIC_SHIFT8(n)              (((n) & 7) << 2)          /* Shift 4-bits per field */
-#define GIC_MASK8(n)               (15 << GIC_SHIFT8(n))     /* 4-bit mask */
+#define GIC_MASK8(n)               (15u << GIC_SHIFT8(n))     /* 4-bit mask */
 
 /* 16x2 bit field per register */
 
 #define GIC_INDEX16(n)             (n >> 4)                  /* 16 fields per word */
 #define GIC_OFFSET16(n)            (GIC_INDEX16(n) << 2)     /* 32-bit word offset */
 #define GIC_SHIFT16(n)             (((n) & 15) << 1)         /* Shift 2-bits per field */
-#define GIC_MASK16(n)              (3 << GIC_SHIFT16(n))     /* 2-bit mask */
+#define GIC_MASK16(n)              (3u << GIC_SHIFT16(n))     /* 2-bit mask */
 
 /* 32x1 bit field per register */
 
 #define GIC_INDEX32(n)             (n >> 5)                  /* 32 fields per word */
 #define GIC_OFFSET32(n)            (GIC_INDEX32(n) << 2)     /* 32-bit word offset */
 #define GIC_SHIFT32(n)             ((n) & 31)                /* Shift 1-bit per field */
-#define GIC_MASK32(n)              (1 << GIC_SHIFT32(n))     /* 1-bit mask */
+#define GIC_MASK32(n)              (1u << GIC_SHIFT32(n))     /* 1-bit mask */
 
 /* GIC Register Offsets *****************************************************/
 
@@ -109,8 +110,6 @@
 #define GIC_ICCICR_OFFSET          0x0000    /* CPU Interface Control Register */
 #define GIC_ICCPMR_OFFSET          0x0004    /* Interrupt Priority Mask Register */
 #define GIC_ICCBPR_OFFSET          0x0008    /* Binary point Register */
-#define GIC_ICCIAR_OFFSET          0x000c    /* Interrupt Acknowledge */
-#define GIC_ICCEOIR_OFFSET         0x0010    /* End of interrupt */
 #define GIC_ICCRPR_OFFSET          0x0014    /* Running interrupt */
 #define GIC_ICCHPIR_OFFSET         0x0018    /* Highest pending interrupt */
 #define GIC_ICCABPR_OFFSET         0x001c    /* Aliased Non-secure Binary Point Register */
@@ -129,7 +128,6 @@
 #define GIC_ICCNSAPR4_OFFSET       0x00ec    /* Non-secure Active Priorities Register 4 */
                                              /* 0x00ed-0x00f8: Reserved */
 #define GIC_ICCIDR_OFFSET          0x00fc    /* CPU Interface Implementer ID Register */
-#define GIC_ICCDIR_OFFSET          0x1000    /* Deactivate Interrupt Register */
 
 /* Distributor Registers */
 
@@ -238,8 +236,6 @@
 #define GIC_ICCICR                 (MPCORE_ICC_VBASE+GIC_ICCICR_OFFSET)
 #define GIC_ICCPMR                 (MPCORE_ICC_VBASE+GIC_ICCPMR_OFFSET)
 #define GIC_ICCBPR                 (MPCORE_ICC_VBASE+GIC_ICCBPR_OFFSET)
-#define GIC_ICCIAR                 (MPCORE_ICC_VBASE+GIC_ICCIAR_OFFSET)
-#define GIC_ICCEOIR                (MPCORE_ICC_VBASE+GIC_ICCEOIR_OFFSET)
 #define GIC_ICCRPR                 (MPCORE_ICC_VBASE+GIC_ICCRPR_OFFSET)
 #define GIC_ICCHPIR                (MPCORE_ICC_VBASE+GIC_ICCHPIR_OFFSET)
 #define GIC_ICCABPR                (MPCORE_ICC_VBASE+GIC_ICCABPR_OFFSET)
@@ -255,7 +251,6 @@
 #define GIC_ICCNSAPR3              (MPCORE_ICC_VBASE+GIC_ICCNSAPR3_OFFSET)
 #define GIC_ICCNSAPR4              (MPCORE_ICC_VBASE+GIC_ICCNSAPR4_OFFSET)
 #define GIC_ICCIDR                 (MPCORE_ICC_VBASE+GIC_ICCIDR_OFFSET)
-#define GIC_ICCDIR                 (MPCORE_ICC_VBASE+GIC_ICCDIR_OFFSET)
 
 /* Distributor Registers */
 
@@ -348,31 +343,6 @@
 
                                              /* Bits 3-31: Reserved */
 
-/* Interrupt Acknowledge Register */
-
-#define GIC_ICCIAR_INTID_SHIFT     (0)       /* Bits 0-9: Interrupt ID */
-#define GIC_ICCIAR_INTID_MASK      (0x3ff << GIC_ICCIAR_INTID_SHIFT)
-#  define GIC_ICCIAR_INTID(n)      ((uint32_t)(n) << GIC_ICCIAR_INTID_SHIFT)
-#define GIC_ICCIAR_CPUSRC_SHIFT    (10)      /* Bits 10-12: CPU source ID */
-#define GIC_ICCIAR_CPUSRC_MASK     (7 << GIC_ICCIAR_CPUSRC_SHIFT)
-#  define GIC_ICCIAR_CPUSRC(n)     ((uint32_t)(n) << GIC_ICCIAR_CPUSRC_SHIFT)
-
-                                             /* Bits 13-31: Reserved */
-
-/* End of Interrupt Register */
-
-#define GIC_ICCEOIR_SPURIOUSNS     (0x3fe)
-#define GIC_ICCEOIR_SPURIOUS       (0x3ff)
-
-#define GIC_ICCEOIR_INTID_SHIFT    (0)       /* Bits 0-9: Interrupt ID */
-#define GIC_ICCEOIR_INTID_MASK     (0x3ff << GIC_ICCEOIR_INTID_SHIFT)
-#  define GIC_ICCEOIR_INTID(n)     ((uint32_t)(n) << GIC_ICCEOIR_INTID_SHIFT)
-#define GIC_ICCEOIR_CPUSRC_SHIFT   (10)      /* Bits 10-12: CPU source ID */
-#define GIC_ICCEOIR_CPUSRC_MASK    (7 << GIC_ICCEOIR_CPUSRC_SHIFT)
-#  define GIC_ICCEOIR_CPUSRC(n)    ((uint32_t)(n) << GIC_ICCEOIR_CPUSRC_SHIFT)
-
-                                             /* Bits 13-31: Reserved */
-
 /* Running Interrupt Register */
 
 #define GIC_ICCRPR_PRIO_SHIFT      (0)       /* Bits 0-7: Priority mask */
@@ -401,7 +371,7 @@
 #define GIC_ICCIDR_ARCHNO_SHIFT    (16)      /* Bits 16-19: Architecture number */
 #define GIC_ICCIDR_ARCHNO_MASK     (15 << GIC_ICCIDR_ARCHNO_SHIFT)
 #define GIC_ICCIDR_PARTNO_SHIFT    (20)      /* Bits 20-31: Part number */
-#define GIC_ICCIDR_PARTNO_MASK     (0xfff << GIC_ICCIDR_PARTNO_SHIFT)
+#define GIC_ICCIDR_PARTNO_MASK     (0xfffu << GIC_ICCIDR_PARTNO_SHIFT)
 
 /* Deactivate Interrupt Register */
 
@@ -447,7 +417,7 @@
 #define GIC_ICDIIDR_VARIANT_MASK    (0xf << GIC_ICDIIDR_VARIANT_SHIFT)
                                              /* Bits 20-23: Reserved */
 #define GIC_ICDIIDR_PRODUCTID_SHIFT (24)     /* Bits 24-31: Product id */
-#define GIC_ICDIIDR_PRODUCTID_MASK  (0xff << GIC_ICDIIDR_PRODUCTID_SHIFT)
+#define GIC_ICDIIDR_PRODUCTID_MASK  (0xffu << GIC_ICDIIDR_PRODUCTID_SHIFT)
 
 /* Interrupt Security Registers: 0x0080-0x009c */
 
@@ -623,6 +593,8 @@
 
 #define GIC_IRQ_SPI              32 /* First SPI interrupt ID */
 
+static spinlock_t g_gicv2_config_lock = SP_UNLOCKED;
+
 /****************************************************************************
  * Public Functions
  ****************************************************************************/
@@ -666,6 +638,7 @@ static inline unsigned int arm_gic_nlines(void)
 void up_secure_irq(int irq, bool secure)
 {
   unsigned int val;
+  irqstate_t flags = spin_lock_irqsave(&g_gicv2_config_lock);
 
   if (secure)
     {
@@ -677,6 +650,7 @@ void up_secure_irq(int irq, bool secure)
     }
 
   putreg32(val, GIC_ICDISR(irq));
+  spin_unlock_irqrestore(&g_gicv2_config_lock, flags);
 }
 
 /****************************************************************************
@@ -691,6 +665,7 @@ void up_secure_irq_all(bool secure)
 {
   unsigned int nlines = arm_gic_nlines();
   unsigned int irq;
+  irqstate_t flags = spin_lock_irqsave(&g_gicv2_config_lock);
 
   for (irq = 0; irq < nlines; irq += 32)
     {
@@ -703,6 +678,8 @@ void up_secure_irq_all(bool secure)
           putreg32(0xffffffff, GIC_ICDISR(irq));   /* group 1 */
         }
     }
+
+  spin_unlock_irqrestore(&g_gicv2_config_lock, flags);
 }
 #endif
 
@@ -725,16 +702,25 @@ void up_secure_irq_all(bool secure)
  *   sgi    - The SGI interrupt ID (0-15)
  *   cpuset - The set of CPUs to receive the SGI
  *
- * Returned Value:
- *   OK is always returned at present.
- *
  ****************************************************************************/
 
-static inline void arm_cpu_sgi(int sgi, unsigned int cpuset)
+static inline void arm_cpu_sgi(unsigned int sgi, unsigned int cpuset)
 {
   uint32_t regval;
 
+  if (sgi > GIC_IRQ_SGI15)
+    {
+      ierr("GICv2: invalid SGI ID: %u\n", sgi);
+      return;
+    }
+
 #ifdef CONFIG_SMP
+  if ((cpuset & ~0xffu) != 0)
+    {
+      ierr("GICv2: invalid SGI target mask: %#x\n", cpuset);
+      return;
+    }
+
   regval = GIC_ICDSGIR_INTID(sgi) | GIC_ICDSGIR_CPUTARGET(cpuset) |
            GIC_ICDSGIR_TGTFILTER_LIST;
 #else
@@ -743,7 +729,7 @@ static inline void arm_cpu_sgi(int sgi, unsigned int cpuset)
 #endif
 
 #if defined(CONFIG_ARCH_TRUSTZONE_SECURE)
-  if (sgi >= GIC_IRQ_SGI0 && sgi <= GIC_IRQ_SGI7)
+  if (sgi <= GIC_IRQ_SGI7)
 #endif
     {
       /* Set NSATT be 1: forward the SGI specified in the SGIINTID field to a
@@ -1041,109 +1027,6 @@ static void arm_gic_initialize(void)
  ****************************************************************************/
 
 /****************************************************************************
- * Name: arm64_decodeirq
- *
- * Description:
- *   This function is called from the IRQ vector handler in arm_vectors.S.
- *   At this point, the interrupt has been taken and the registers have
- *   been saved on the stack.  This function simply needs to determine the
- *   the irq number of the interrupt and then to call arm_doirq to dispatch
- *   the interrupt.
- *
- *  Input Parameters:
- *   regs - A pointer to the register save area on the stack.
- *
- ****************************************************************************/
-
-uint64_t *arm64_decodeirq(uint64_t * regs)
-{
-  uint32_t regval;
-  int irq;
-
-  /* Read the interrupt acknowledge register and get the interrupt ID */
-
-  regval = getreg32(GIC_ICCIAR);
-  irq    = (regval & GIC_ICCIAR_INTID_MASK) >> GIC_ICCIAR_INTID_SHIFT;
-
-#ifdef CONFIG_ARM_GIC_EOIMODE
-  putreg32(regval, GIC_ICCEOIR);
-#endif
-
-  /* Ignore spurions IRQs.  ICCIAR will report 1023 if there is no pending
-   * interrupt.
-   */
-
-  DEBUGASSERT(irq < NR_IRQS || irq >= 1022);
-  if (irq < NR_IRQS)
-    {
-      /* Dispatch the interrupt */
-
-      regs = arm64_doirq(irq, regs);
-    }
-
-  /* Write to the end-of-interrupt register */
-
-#ifdef CONFIG_ARM_GIC_EOIMODE
-  putreg32(regval, GIC_ICCDIR);
-#else
-  putreg32(regval, GIC_ICCEOIR);
-#endif
-  return regs;
-}
-
-/****************************************************************************
- * Name: arm64_decodefiq
- *
- * Description:
- *   This function is called from the FIQ vector handler in arm_vectors.S.
- *   At this point, the interrupt has been taken and the registers have
- *   been saved on the stack.  This function simply needs to determine the
- *   the irq number of the interrupt and then to call arm_doirq to dispatch
- *   the interrupt.
- *
- *  Input Parameters:
- *   regs - A pointer to the register save area on the stack.
- *
- ****************************************************************************/
-
-uint64_t *arm64_decodefiq(uint64_t *regs)
-{
-  uint32_t regval;
-  int irq;
-
-  /* Read the interrupt acknowledge register and get the interrupt ID */
-
-  regval = getreg32(GIC_ICCIAR);
-  irq    = (regval & GIC_ICCIAR_INTID_MASK) >> GIC_ICCIAR_INTID_SHIFT;
-
-#ifdef CONFIG_ARM_GIC_EOIMODE
-  putreg32(regval, GIC_ICCEOIR);
-#endif
-
-  /* Ignore spurions IRQs.  ICCIAR will report 1023 if there is no pending
-   * interrupt.
-   */
-
-  DEBUGASSERT(irq < NR_IRQS || irq >= 1022);
-
-  if (irq < NR_IRQS)
-    {
-      /* Dispatch the interrupt */
-
-      regs = arm64_doirq(irq, regs);
-    }
-
-  /* Write to the end-of-interrupt register */
-
-#ifdef CONFIG_ARM_GIC_EOIMODE
-  putreg32(regval, GIC_ICCDIR);
-#else
-  putreg32(regval, GIC_ICCEOIR);
-#endif
-  return regs;
-}
-
-/****************************************************************************
  * Name: up_enable_irq
  *
  * Description:
@@ -1229,24 +1112,23 @@ void up_disable_irq(int irq)
 
 int up_prioritize_irq(int irq, int priority)
 {
-  DEBUGASSERT(irq >= 0 && irq < NR_IRQS && priority >= 0 && priority <= 255);
-
-  /* Ignore invalid interrupt IDs */
-
-  if (irq >= 0 && irq < NR_IRQS)
+  if (irq >= 0 && irq < NR_IRQS && priority >= 0 && priority <= 255)
     {
       uintptr_t regaddr;
       uint32_t regval;
+      irqstate_t flags;
 
       /* Write the new priority to the corresponding field in the in the
        * distributor Interrupt Priority Register (GIC_ICDIPR).
        */
 
       regaddr = GIC_ICDIPR(irq);
+      flags   = spin_lock_irqsave(&g_gicv2_config_lock);
       regval  = getreg32(regaddr);
       regval &= ~GIC_ICDIPR_ID_MASK(irq);
       regval |= GIC_ICDIPR_ID(irq, priority);
       putreg32(regval, regaddr);
+      spin_unlock_irqrestore(&g_gicv2_config_lock, flags);
 
       return OK;
     }
@@ -1268,16 +1150,25 @@ void up_affinity_irq(int irq, cpu_set_t cpuset)
     {
       uintptr_t regaddr;
       uint32_t regval;
+      irqstate_t flags;
+
+      if ((cpuset & ~0xffu) != 0)
+        {
+          ierr("GICv2: invalid CPU target mask: %#x\n", (unsigned int)cpuset);
+          return;
+        }
 
       /* Write the new cpuset to the corresponding field in the in the
        * distributor Interrupt Processor Target Register (GIC_ICDIPTR).
        */
 
       regaddr = GIC_ICDIPTR(irq);
+      flags   = spin_lock_irqsave(&g_gicv2_config_lock);
       regval  = getreg32(regaddr);
       regval &= ~GIC_ICDIPTR_ID_MASK(irq);
       regval |= GIC_ICDIPTR_ID(irq, cpuset);
       putreg32(regval, regaddr);
+      spin_unlock_irqrestore(&g_gicv2_config_lock, flags);
     }
 }
 
@@ -1340,6 +1231,7 @@ int arm64_gicv_irq_trigger(int irq, bool edge)
   uintptr_t regaddr;
   uint32_t regval;
   uint32_t intcfg;
+  irqstate_t flags;
 
   if (irq > GIC_IRQ_SGI15 && irq < NR_IRQS)
     {
@@ -1357,10 +1249,12 @@ int arm64_gicv_irq_trigger(int irq, bool edge)
        * Register.
        */
 
+      flags   = spin_lock_irqsave(&g_gicv2_config_lock);
       regval  = getreg32(regaddr);
       regval &= ~GIC_ICDICFR_ID_MASK(irq);
       regval |= GIC_ICDICFR_ID(irq, intcfg);
       putreg32(regval, regaddr);
+      spin_unlock_irqrestore(&g_gicv2_config_lock, flags);
 
       return OK;
     }
@@ -1391,6 +1285,12 @@ void arm64_gic_irq_set_priority(unsigned int intid, unsigned int prio,
                                 uint32_t flags)
 {
   int ret;
+
+  if (intid >= NR_IRQS || prio > 255)
+    {
+      ierr("GICv2: invalid IRQ %u or priority %u\n", intid, prio);
+      return;
+    }
 
   /* Disable the interrupt */
 

@@ -2,10 +2,20 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-POLL_KERNEL="${ROOT_DIR}/_build/raspi4b-qemu-cli-uart-test/sinxos-init"
-IRQ_KERNEL="${ROOT_DIR}/_build/raspi4b-qemu-cli-uart-irq-uart-test/sinxos-init"
-OVERRUN_KERNEL="${ROOT_DIR}/_build/raspi4b-qemu-cli-uart-irq-uart-overrun-test/sinxos-init"
+POLL_KERNEL="${SINXOS_UART_POLL_KERNEL-${ROOT_DIR}/_build/raspi4b-qemu-cli-uart-test/sinxos-init}"
+IRQ_KERNEL="${SINXOS_UART_IRQ_KERNEL-${ROOT_DIR}/_build/raspi4b-qemu-cli-uart-irq-uart-test/sinxos-init}"
+OVERRUN_KERNEL="${SINXOS_UART_OVERRUN_KERNEL-${ROOT_DIR}/_build/raspi4b-qemu-cli-uart-irq-uart-overrun-test/sinxos-init}"
 QEMU_BIN="${QEMU_BIN:-qemu-system-aarch64}"
+
+printf 'QEMU UART polling kernel: %s\nQEMU UART IRQ kernel: %s\nQEMU UART overrun kernel: %s\n' \
+  "${POLL_KERNEL}" "${IRQ_KERNEL}" "${OVERRUN_KERNEL}"
+for kernel in "${POLL_KERNEL}" "${IRQ_KERNEL}" "${OVERRUN_KERNEL}"; do
+  if [[ ! -f "${kernel}" ]]; then
+    printf 'UART diagnostic image not found: %s\n' "${kernel}" >&2
+    exit 2
+  fi
+done
+
 LOG_FILE="$(mktemp)"
 DTB="$(mktemp)"
 trap 'rm -f -- "${LOG_FILE}" "${DTB}"' EXIT
@@ -14,13 +24,6 @@ for tool in awk dtc fdtput timeout head tr "${QEMU_BIN}"; do
   if ! command -v "${tool}" >/dev/null 2>&1; then
     printf 'Missing test tool: %s\n' "${tool}" >&2
     exit 127
-  fi
-done
-
-for kernel in "${POLL_KERNEL}" "${IRQ_KERNEL}" "${OVERRUN_KERNEL}"; do
-  if [[ ! -f "${kernel}" ]]; then
-    printf 'Build the three QEMU UART diagnostic images first; see tests/README.md.\n' >&2
-    exit 2
   fi
 done
 

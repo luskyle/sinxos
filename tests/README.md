@@ -77,6 +77,8 @@ CRC32 是非密码学校验，不能称为 SHA-256 验证。成功后新 FAT CLI
 ./tests/test_rpi4b_file_commands.sh
 ./tests/test_rpi4b_tree.sh
 ./tests/test_rpi4b_smoke_guard.sh
+bash tests/test_rpi4b_g0_inputs.sh
+bash tests/test_rpi4b_dtinfo_inputs.sh
 ./tests/test_rpi4b_dtinfo.sh
 ./tests/test_rpi4b_console_dtb.sh
 ./tests/test_rpi4b_reboot.sh
@@ -84,9 +86,11 @@ CRC32 是非密码学校验，不能称为 SHA-256 验证。成功后新 FAT CLI
 
 | 脚本 | 检查内容 |
 | --- | --- |
-| `test_rpi4b_build_config.sh` | 在临时工作副本中验证不同配置并发、CPU 负载配置选择、根配置不变、同目录锁定及配置写入失败时保留旧配置；用主机编译器和空源码夹具检查缺少源码树 DTC 时的 FDT 路径，不编译真实内核。 |
+| `test_rpi4b_build_config.sh` | 在临时工作副本中验证不同配置并发、CPU 负载配置选择、根配置不变、同目录锁定及配置写入失败时保留旧配置；用主机编译器和空源码夹具检查缺少源码树 DTC 时的 FDT 路径，以及本地归档的正确、错误和无效 SHA-256；不编译真实内核。 |
 | `test_rpi4b_cmake_discovery.sh` | 在临时源码布局中检查新增和删除 CMake 模块时 Ninja 自动重新配置，并验证默认配置和缺失配置报错；另用主机编译夹具检查配置解析和重复选项报错，不编译真实内核。 |
 | `test_rpi4b_boot_failure.sh` | 在四个隔离目录构建关闭调试断言的镜像，运行八个 QEMU 场景：普通/包装健康对照、两种任务创建失败、周期 tick IRQ 注册失败、TMPFS 根挂载失败、`/dev` 创建失败、控制台注册失败。包装健康对照含前置非零初始化数据，覆盖早期 BSS 地址重定位。检查注入标记、错误原因及实际启动状态，退出清理夹具。不访问实体设备。 |
+| `irq/run_gicv2_decode_tests.sh` | 主机模拟 GICv2 寄存器，验证 IRQ/FIQ 对特殊 ID 1020–1023 不分发、不写 EOI/停用；普通 SGI 保留完整确认值和两种 EOI 模式顺序。不是物理特殊中断注入。 |
+| `irq/run_gicv2_dist_tests.sh` | 主机寄存器桩与 UBSan 测试真实 GICv2 分发器实现：检查优先级、SPI 亲和性及 SGI 边界，单核/SMP 与安全/非安全分支，最高位掩码及加锁；双线程模拟相邻优先级并发更新。 |
 | `shell/run_input_tests.sh` | 主机端输入层测试，检查 CR/LF/CRLF、行长边界、超长后的编辑与历史记录；命令执行器使用测试桩。 |
 | `fs/run_identity_tests.sh` | 使用真实 VFS 头和实现检查文件身份比较、无效描述符、后端错误透传、不支持时的 ENOSYS，以及失败/成功后的文件引用释放；覆盖有/无挂载点及有/无引用计数的构建。后端比较使用测试桩，真实 TMPFS/FAT 另由 QEMU 验证。 |
 | `fs/run_path_tests.sh` | 使用真实路径规范化、`inode_find` 和 `lib_realpath`，在有/无符号链接配置中验证相对及点路径、根钳制、目录链接父级、末尾链接不跟随、缺失/非目录前缀、长度与分配失败；检查失败不进入搜索、分配释放、`errno` 保持及目录检查不在 inode 锁内。目录和链接查询使用测试桩。 |
@@ -94,12 +98,42 @@ CRC32 是非密码学校验，不能称为 SHA-256 验证。成功后新 FAT CLI
 | `test_rpi4b_file_commands.sh` | 检查 `rm -f` 选项、TMPFS 连续斜杠及相对/点路径，含 `/dev/..` overlay 穿越、点父路径创建/删除/重命名和缺失/非目录前缀拒绝。末尾点目录不得被删除或移动；空文件复制验证不同目标成功、自身及别名拒绝。可用 `SINXOS_FILE_KERNEL` 指定其他 TMPFS 镜像；不覆盖任意挂载拓扑或完整符号链接语义。 |
 | `test_rpi4b_tree.sh` | 在 QEMU 中逐条核对 `tree` 的当前目录、点路径、父目录及非目录路径输出；此测试不代表通用 VFS 点路径已修复。 |
 | `test_rpi4b_smoke_guard.sh` | 运行一次真实冒烟，再重放并注入错误目录树和 QEMU 异常退出，验证冒烟脚本拒绝这两类失败。 |
-| `test_rpi4b_dtinfo.sh` | 主机端 FDT 访问与内存布局测试；QEMU 中设备树解析、堆边界、错误输入和 `dtinfo` 输出与 `dtc` 的比较。需要真机及 QEMU 两种构建；实际 Pi DTB 不存在时跳过该文件的比较并提示。 |
+| `test_rpi4b_g0_inputs.sh` | 检查四项 G0 测试及文件、定时器、GPIO、eMMC2 测试对空和不存在的显式镜像路径报错，不启动 QEMU。 |
+| `test_rpi4b_dtinfo.sh` | 主机端 FDT 访问与内存布局测试；QEMU 中设备树解析、堆边界、错误输入和 `dtinfo` 输出与 `dtc` 的比较。需要真机及 QEMU 两种构建；默认实际 Pi DTB 不存在时跳过该文件的比较并提示。 |
+| `test_rpi4b_dtinfo_inputs.sh` | 主机夹具分别检查显式 QEMU ELF、真机 ELF 和真实 DTB 缺失时打印所选路径并报错，不启动 QEMU。 |
 | `test_rpi4b_console_dtb.sh` | UART 地址转换、串口交互、缺失或无效设备树等场景。 |
 | `test_rpi4b_reboot.sh` | 无效看门狗配置的拒绝，以及 QEMU 重启后重新进入 shell。 |
 
 日常 shell 功能也可通过 `./scripts/run_rpi4b_cli.sh --smoke` 检查；
 这是运行工具的一个模式，不是单独的测试脚本。
+
+`test_rpi4b_dtinfo.sh` 分别使用 `SINXOS_DTINFO_QEMU_KERNEL`、
+`SINXOS_DTINFO_HARDWARE_KERNEL` 和 `SINXOS_DTINFO_REAL_DTB` 覆盖
+QEMU ELF、真机 ELF 和真实 DTB 的默认路径。脚本打印三个实际路径；
+显式指定的 DTB 不存在时失败，而默认 DTB 缺失仍报告跳过。
+两个内核路径缺失均报错。测试在 QEMU 中运行，不能代替真机验证。
+主机端 libfdt 源码默认优先使用源码树 `libs/libc/fdt/dtc/libfdt`，
+缺失时使用所选 QEMU 内核所在构建目录的 `_deps/dtc-src/libfdt`，
+也可通过 `SINXOS_DTINFO_LIBFDT_DIR` 显式指定；脚本打印选择并在
+缺少 `fdt.c` 或 `libfdt.h` 时失败。构建之后变更源文件仍须重新构建，
+该选择本身不证明依赖完整性或来源。
+`test_rpi4b_tree.sh`、`test_rpi4b_shell_input.sh`、
+`test_rpi4b_console_dtb.sh` 和 `test_rpi4b_reboot.sh` 可通过
+`SINXOS_G0_KERNEL` 选择同一个 QEMU ELF 或镜像，均输出实际路径；
+显式指定空值或不存在的文件会报错。未设置时保留原默认路径。
+文件命令与定时器测试分别使用已有的 `SINXOS_FILE_KERNEL` 和
+`SINXOS_TIMER_KERNEL`，同样打印所选路径并拒绝空值或缺失文件。
+GPIO 和 eMMC2 测试可分别通过 `SINXOS_GPIO_KERNEL` 和
+`SINXOS_EMMC2_KERNEL` 选择对应诊断镜像，规则相同。
+SD 测试分别使用 `SINXOS_SD_READ_KERNEL`、
+`SINXOS_SD_READ_AUTO_KERNEL`、`SINXOS_SD_WRITE_KERNEL` 和
+`SINXOS_SD_FAT_KERNEL`；只读测试的两个镜像独立指定并输出。
+`bash tests/test_rpi4b_storage_inputs.sh` 验证空值和缺失路径被拒绝。
+这些参数只选择 QEMU 内核，SD 测试仍只操作脚本创建的临时磁盘镜像，
+不能传入实体卡。
+UART 测试可通过 `SINXOS_UART_POLL_KERNEL`、`SINXOS_UART_IRQ_KERNEL`
+和 `SINXOS_UART_OVERRUN_KERNEL` 独立指定三种诊断镜像；
+`bash tests/test_rpi4b_uart_inputs.sh` 验证输入错误处理。
 
 `cp` 不再把挂载文件系统的零值 `st_dev/st_ino` 当作同文件证据：
 TMPFS 比较仍存活的文件对象，FAT 比较同一挂载内的目录扇区和目录项。
@@ -192,6 +226,64 @@ UART 硬件自身失效时的诊断送达不在保证范围内。
 构建不会因该诊断启用采样。
 
 ## 定时器、GPIO 和存储控制器
+
+ARM64 周期计时器对象边界可独立于 QEMU 检查：
+
+```sh
+./scripts/build_rpi4b_cli.sh --sd-fat --timer-test
+./tests/test_arm64_tick_boundary.sh _build/raspi4b-cli-timer-test-sd-write-fat
+./scripts/build_rpi4b_cli.sh --sd-fat --timer-test --legacy-ticks --evidence
+./tests/test_arm64_tick_boundary.sh _build/raspi4b-cli-timer-test-sd-write-fat-legacy-ticks-evidence legacy
+```
+
+边界脚本检查实际对象和链接产物：通用计时器不得直接引用继承
+调度器，平台适配器必须按第二参数引用批处理或逐 tick 入口且进入最终
+ELF；不传第二参数时检查默认 `batched`。构建配置测试还检查目录
+隔离、证据选项和无效 tick 选择的拒绝。它不执行中断，无法
+替代真机定时器诊断，也不验证 tickless 或所有工具链优化配置。
+缺少构建产物和旧版直接耦合对象均应被拒绝。
+
+```sh
+./tests/sched/run_tick_tests.sh
+```
+
+该主机入口使用真实 `sched_processtimer.c`、时钟和 watchdog 头，
+替换时钟步进、watchdog 执行及临界区为测试桩。验证普通单 tick、
+空区间、精确到期边界、回调重注册、过期超时、32/64 位回绕和超过
+32 位的补偿区间；逐 tick 钩子及启用 CPU 采样的配置不得走快路径。
+在无事件快路径下 1000 tick 不调用完整单 tick 处理；两个到期事件
+的 25 tick 区间只调用两次。它不替代真实中断和 watchdog 集成验证。
+
+定时器诊断还要求 `IRQSTATETEST PASS error=0`：保存并屏蔽 IRQ，
+再次保存、恢复内层状态后确认仍被屏蔽，两个各约三个 tick 的区间内
+系统 tick 不推进；恢复外层后状态与原值一致、tick 重新推进。
+初始 IRQ 被屏蔽、状态不符、tick 提前推进或恢复后不推进均失败。
+此外在屏蔽和已启用两种状态下调用 `up_irq_enable`，检查其返回的
+原状态、启用后状态及恢复后的 DAIF。
+仅覆盖当前单核 ARM64 周期模式，不验证 FIQ 投递、异常嵌套、SMP
+同步或中断延迟上界。该诊断可用于默认及实验性本地 IRQ 状态路径。
+
+`IRQDISPATCHTEST` 在专用单核诊断镜像中注册 GIC 软件中断 7，检查
+非法 IRQ 注册被拒绝、屏蔽时暂不投递、恢复后处理器收到正确 IRQ、
+参数和中断上下文，并在收到后注销。若等待超时则保留测试处理器，
+避免迟到的中断落入未注册处理器。测试不触发注销后的中断，也不
+覆盖外设 IRQ、共享 IRQ、异常嵌套或 SMP；使用的注册与分发仍为
+旧实现或实验性 IRQ 核心。诊断配置启用 `CONFIG_ARCH_HAVE_IRQTRIGGER`。
+
+`test_arm64_irq_boundary.sh BUILD_DIR legacy|sinxos` 检查调试构建中
+调度对象的保存/恢复调用、对应的最终 ELF 符号以及不存在另一套桥接
+包装函数；错误选择必须失败。它依赖未优化时的局部符号和直接调用，
+不适用于可能内联它们的优化构建，也不能替代运行时诊断。
+具体构建命令见[构建指南](../scripts/README.md#本地-irq-状态对照)。
+
+`tests/irq/run_dispatch_tests.sh` 以地址和未定义行为消毒器运行新
+核心：验证注册、注销、锁定和原屏蔽状态恢复，已注册及未注册
+处理器、负数和越界 IRQ、参数及上下文。
+`tests/test_irq_dispatch_boundary.sh BUILD_DIR legacy|sinxos` 检查
+证据 map、对象及 ELF，确认 ARM64 异常入口引用的实际实现；新路径
+不得链接旧 IRQ 表或旧注册初始化对象，错误路径必须失败。配置测试
+拒绝不支持的 IRQ 扩展和 SMP。
+这些检查不替代真机中断投递。
 
 ```sh
 ./scripts/build_rpi4b_cli.sh --qemu --timer-test

@@ -64,6 +64,60 @@ for tool in ninja aarch64-none-elf-gcc aarch64-none-elf-g++ aarch64-none-elf-obj
 done
 export PATH="${BIN}:${PATH}"
 
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/invalid-ticks" \
+     -DSINXOS_PERIODIC_TICKS=invalid >"${TMP_DIR}/invalid-ticks.log" 2>&1 ||
+   ! grep -Fq 'SINXOS_PERIODIC_TICKS must be batched or legacy' \
+     "${TMP_DIR}/invalid-ticks.log"; then
+  printf 'Invalid periodic tick selection was not rejected.\n' >&2
+  cat "${TMP_DIR}/invalid-ticks.log" >&2
+  exit 1
+fi
+
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/invalid-irq" \
+     -DSINXOS_IRQ_STATE=invalid >"${TMP_DIR}/invalid-irq.log" 2>&1 ||
+   ! grep -Fq 'SINXOS_IRQ_STATE must be legacy or sinxos' \
+     "${TMP_DIR}/invalid-irq.log"; then
+  printf 'Invalid IRQ state selection was not rejected.\n' >&2
+  cat "${TMP_DIR}/invalid-irq.log" >&2
+  exit 1
+fi
+
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/invalid-dispatch" \
+     -DSINXOS_IRQ_DISPATCH=invalid >"${TMP_DIR}/invalid-dispatch.log" 2>&1 ||
+   ! grep -Fq 'SINXOS_IRQ_DISPATCH must be legacy or sinxos' \
+     "${TMP_DIR}/invalid-dispatch.log"; then
+  printf 'Invalid IRQ dispatch selection was not rejected.\n' >&2
+  exit 1
+fi
+
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" "${TMP_DIR}/smp.config"
+printf '\nCONFIG_SMP=y\n' >>"${TMP_DIR}/smp.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/smp-irq" \
+     -DSINXOS_CONFIG_FILE="${TMP_DIR}/smp.config" -DSINXOS_IRQ_STATE=sinxos \
+     >"${TMP_DIR}/smp-irq.log" 2>&1 ||
+   ! grep -Fq 'SinxOS local IRQ state requires single-core Raspberry Pi 4B' \
+     "${TMP_DIR}/smp-irq.log"; then
+  printf 'SMP local IRQ selection was not rejected.\n' >&2
+  cat "${TMP_DIR}/smp-irq.log" >&2
+  exit 1
+fi
+
+for feature in SMP ARCH_MINIMAL_VECTORTABLE ARCH_MINIMAL_VECTORTABLE_DYNAMIC \
+  IRQCHAIN SCHED_IRQMONITOR SCHED_INSTRUMENTATION_IRQHANDLER \
+  CRYPTO_RANDOM_POOL_COLLECT_IRQ_RANDOMNESS DEBUG_MM; do
+  cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" "${TMP_DIR}/dispatch.config"
+  printf '\nCONFIG_%s=y\n' "${feature}" >>"${TMP_DIR}/dispatch.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/dispatch-${feature}" \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/dispatch.config" \
+       -DSINXOS_IRQ_DISPATCH=sinxos >"${TMP_DIR}/dispatch.log" 2>&1 ||
+     ! grep -Fq 'SinxOS IRQ dispatch requires the supported single-core' \
+       "${TMP_DIR}/dispatch.log"; then
+    printf 'Unsupported IRQ dispatch configuration was not rejected: %s\n' "${feature}" >&2
+    cat "${TMP_DIR}/dispatch.log" >&2
+    exit 1
+  fi
+done
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu >"${TMP_DIR}/qemu.log" 2>&1 &
 qemu_pid=$!
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --timer-test >"${TMP_DIR}/timer.log" 2>&1 &
@@ -83,6 +137,8 @@ if ! cmp -s "${TMP_DIR}/original-config" "${TEST_ROOT}/.config" ||
    ! grep -Fxq 'CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP=y' "${qemu_config}" ||
    grep -Fxq 'CONFIG_RASPI4B_TIMER_SELFTEST=y' "${qemu_config}" ||
    ! grep -Fxq 'CONFIG_RASPI4B_TIMER_SELFTEST=y' "${timer_config}" ||
+   grep -Fxq 'CONFIG_ARCH_HAVE_IRQTRIGGER=y' "${qemu_config}" ||
+   ! grep -Fxq 'CONFIG_ARCH_HAVE_IRQTRIGGER=y' "${timer_config}" ||
    ! grep -Fxq 'CONFIG_SCHED_CPULOAD_NONE=y' "${qemu_config}" ||
    ! grep -Fxq 'CONFIG_SCHED_CPULOAD_NONE=y' "${timer_config}"; then
   printf 'Build configurations were not isolated.\n' >&2
@@ -100,6 +156,46 @@ if ! cmp -s "${qemu_config}" "${release}/seen.config" ||
    ! grep -Fxq -- '-DSINXOS_DEBUG_LIBS=ON' \
      "${TEST_ROOT}/_build/raspi4b-qemu-cli/seen.cmake-options"; then
   printf 'Release profile did not preserve isolated debug defaults.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --legacy-ticks --evidence \
+  >"${TMP_DIR}/evidence.log" 2>&1
+evidence="${TEST_ROOT}/_build/raspi4b-qemu-cli-legacy-ticks-evidence"
+if ! cmp -s "${qemu_config}" "${evidence}/seen.config" ||
+   ! grep -Fxq -- '-DSINXOS_PERIODIC_TICKS=legacy' "${evidence}/seen.cmake-options" ||
+   ! grep -Fxq -- '-DSINXOS_LINK_EVIDENCE=1' "${evidence}/seen.cmake-options" ||
+   ! grep -Fxq -- '-DCMAKE_EXPORT_COMPILE_COMMANDS=1' "${evidence}/seen.cmake-options" ||
+   ! grep -Fxq -- '-DSINXOS_PERIODIC_TICKS=batched' \
+     "${TEST_ROOT}/_build/raspi4b-qemu-cli/seen.cmake-options" ||
+   ! grep -Fxq -- '-DSINXOS_LINK_EVIDENCE=0' \
+     "${TEST_ROOT}/_build/raspi4b-qemu-cli/seen.cmake-options" ||
+   ! cmp -s "${TMP_DIR}/original-config" "${TEST_ROOT}/.config"; then
+  printf 'Tick comparison or evidence build was not isolated.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --sinxos-irq --evidence \
+  >"${TMP_DIR}/irq-evidence.log" 2>&1
+irq_evidence="${TEST_ROOT}/_build/raspi4b-qemu-cli-sinxos-irq-evidence"
+if ! cmp -s "${qemu_config}" "${irq_evidence}/seen.config" ||
+   ! grep -Fxq -- '-DSINXOS_IRQ_STATE=sinxos' "${irq_evidence}/seen.cmake-options" ||
+   ! grep -Fxq -- '-DSINXOS_IRQ_STATE=legacy' \
+     "${TEST_ROOT}/_build/raspi4b-qemu-cli/seen.cmake-options" ||
+   ! cmp -s "${TMP_DIR}/original-config" "${TEST_ROOT}/.config"; then
+  printf 'IRQ state selection was not isolated.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --sinxos-irq --sinxos-dispatch \
+  >"${TMP_DIR}/dispatch-evidence.log" 2>&1
+dispatch="${TEST_ROOT}/_build/raspi4b-qemu-cli-sinxos-irq-sinxos-dispatch"
+if ! cmp -s "${qemu_config}" "${dispatch}/seen.config" ||
+   ! grep -Fxq -- '-DSINXOS_IRQ_DISPATCH=sinxos' "${dispatch}/seen.cmake-options" ||
+   ! grep -Fxq -- '-DSINXOS_IRQ_STATE=sinxos' "${dispatch}/seen.cmake-options" ||
+   ! grep -Fxq -- '-DSINXOS_IRQ_DISPATCH=legacy' \
+     "${TEST_ROOT}/_build/raspi4b-qemu-cli/seen.cmake-options"; then
+  printf 'IRQ dispatch selection was not isolated.\n' >&2
   exit 1
 fi
 
@@ -149,6 +245,9 @@ project(fdt_source_test C)
 include(FetchContent)
 set(CONFIG_LIBC_FDT 1)
 set(CONFIG_LIBC_FDT_DTC_VERSION "1.7.0")
+set(CONFIG_LIBC_FDT_DTC_SHA256
+    "248e2fb5ca10023001256170207475f0ebf10a2952b542e0f8d5f3a7ea6148dc"
+    CACHE STRING "DTC archive digest")
 add_library(c STATIC placeholder.c)
 add_subdirectory(fdt)
 get_target_property(sources c SOURCES)
@@ -165,6 +264,43 @@ for name in first second; do
      ! "${REAL_CMAKE}" --build "${build}" >>"${TMP_DIR}/fdt.log" 2>&1; then
     cat "${TMP_DIR}/fdt.log"
     printf 'Fetched FDT source was not isolated to the build directory.\n' >&2
+    exit 1
+  fi
+done
+
+(
+  cd "${TMP_DIR}"
+  "${REAL_CMAKE}" -E tar cf "${TMP_DIR}/dtc.zip" --format=zip fdt-source
+)
+fixture_hash="$(sha256sum "${TMP_DIR}/dtc.zip" | cut -d ' ' -f 1)"
+sed -i "s|https://codeload.github.com/dgibson/dtc/zip/refs/tags/v\${VERSION}|file://${TMP_DIR}/dtc.zip|" \
+  "${fixture}/fdt/CMakeLists.txt"
+if ! "${REAL_CMAKE}" -S "${fixture}" -B "${TMP_DIR}/fdt-verified" \
+     -DCONFIG_LIBC_FDT_DTC_SHA256="${fixture_hash}" \
+     >"${TMP_DIR}/fdt-verified.log" 2>&1 ||
+   ! "${REAL_CMAKE}" --build "${TMP_DIR}/fdt-verified" \
+     >>"${TMP_DIR}/fdt-verified.log" 2>&1; then
+  cat "${TMP_DIR}/fdt-verified.log"
+  printf 'DTC archive with correct SHA-256 was not accepted.\n' >&2
+  exit 1
+fi
+
+if "${REAL_CMAKE}" -S "${fixture}" -B "${TMP_DIR}/fdt-tampered" \
+     -DCONFIG_LIBC_FDT_DTC_SHA256=0000000000000000000000000000000000000000000000000000000000000000 \
+     >"${TMP_DIR}/fdt-tampered.log" 2>&1 ||
+   ! grep -Fq 'does not match expected value' "${TMP_DIR}/fdt-tampered.log"; then
+  cat "${TMP_DIR}/fdt-tampered.log"
+  printf 'DTC archive with incorrect SHA-256 was not rejected.\n' >&2
+  exit 1
+fi
+
+for invalid in "" "not-a-sha256"; do
+  if "${REAL_CMAKE}" -S "${fixture}" -B "${TMP_DIR}/fdt-invalid" \
+       -DCONFIG_LIBC_FDT_DTC_SHA256="${invalid}" \
+       >"${TMP_DIR}/fdt-invalid.log" 2>&1 ||
+     ! grep -Fq 'CONFIG_LIBC_FDT_DTC_SHA256 must be' "${TMP_DIR}/fdt-invalid.log"; then
+    cat "${TMP_DIR}/fdt-invalid.log"
+    printf 'Missing or malformed DTC archive digest was not rejected.\n' >&2
     exit 1
   fi
 done

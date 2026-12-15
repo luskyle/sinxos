@@ -160,8 +160,9 @@ void up_allocate_heap(void **heap_start, size_t *heap_size)
     uintptr_t start = (uintptr_t)g_idle_topstack;
     bool unverified;
     bool dynamic_reserved;
-    int ret = raspi4b_heap_limit(fdt_get(), fdt_get_size(), start,
-                                 CONFIG_RAM_END, g_raspi4b_qemu_dtb_fallback,
+    int ret = raspi4b_heap_limit(fdt_get(), fdt_get_size(),
+                                 (uintptr_t)_stext, start, CONFIG_RAM_END,
+                                 g_raspi4b_qemu_dtb_fallback,
                                  &end, &unverified, &dynamic_reserved);
 
     if (ret < 0 || end - start < RASPI4B_MIN_HEAP_SIZE)

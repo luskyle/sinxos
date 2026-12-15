@@ -10,9 +10,13 @@ BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"
 CONFIG_LINES=()
 
 usage() {
-  printf 'Usage: %s [--qemu] [--release] [--uart-irq] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--storage-test] [--sd-readonly] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--storage-test] [--sd-readonly] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
   printf 'Use --release for a separate size-optimized MinSizeRel image.\n'
+  printf 'Use --legacy-ticks for a separate per-tick scheduler comparison build.\n'
+  printf 'Use --sinxos-irq for the experimental local IRQ state implementation.\n'
+  printf 'Use --sinxos-dispatch for the experimental single-core IRQ dispatcher.\n'
+  printf 'Use --evidence for an isolated build with compile_commands.json and sinxos-init.map.\n'
   printf 'Use --qemu --uart-irq for experimental interrupt-driven UART receive.\n'
   printf 'Use --qemu --uart-test for a separate receive scheduling diagnostic.\n'
   printf 'Use --qemu --uart-irq --uart-overrun-test for a buffer overflow diagnostic.\n'
@@ -28,6 +32,10 @@ usage() {
 CLEAN=0
 QEMU_ONLY=0
 RELEASE=0
+LEGACY_TICKS=0
+SINXOS_IRQ=0
+SINXOS_DISPATCH=0
+EVIDENCE=0
 UART_IRQ=0
 UART_TEST=0
 UART_OVERRUN_TEST=0
@@ -44,6 +52,10 @@ while [[ $# -gt 0 ]]; do
     --clean) CLEAN=1; shift ;;
     --qemu) QEMU_ONLY=1; shift ;;
     --release) RELEASE=1; shift ;;
+    --legacy-ticks) LEGACY_TICKS=1; shift ;;
+    --sinxos-irq) SINXOS_IRQ=1; shift ;;
+    --sinxos-dispatch) SINXOS_DISPATCH=1; shift ;;
+    --evidence) EVIDENCE=1; shift ;;
     --uart-irq) UART_IRQ=1; shift ;;
     --uart-test) UART_TEST=1; shift ;;
     --uart-overrun-test) UART_OVERRUN_TEST=1; shift ;;
@@ -105,7 +117,8 @@ if [[ "${UART_OVERRUN_TEST}" -eq 1 ]]; then
 fi
 if [[ "${TIMER_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-timer-test"
-  CONFIG_LINES+=("CONFIG_RASPI4B_TIMER_SELFTEST=y")
+  CONFIG_LINES+=("CONFIG_RASPI4B_TIMER_SELFTEST=y"
+                 "CONFIG_ARCH_HAVE_IRQTRIGGER=y")
 fi
 if [[ "${GPIO_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-gpio-test"
@@ -147,6 +160,24 @@ if [[ "${RELEASE}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-release"
   CMAKE_PROFILE=(-DCMAKE_BUILD_TYPE=MinSizeRel -DSINXOS_DEBUG_LIBS=OFF)
 fi
+TICK_PATH=batched
+if [[ "${LEGACY_TICKS}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-legacy-ticks"
+  TICK_PATH=legacy
+fi
+IRQ_PATH=legacy
+if [[ "${SINXOS_IRQ}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-sinxos-irq"
+  IRQ_PATH=sinxos
+fi
+DISPATCH_PATH=legacy
+if [[ "${SINXOS_DISPATCH}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-sinxos-dispatch"
+  DISPATCH_PATH=sinxos
+fi
+if [[ "${EVIDENCE}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-evidence"
+fi
 
 mkdir -p "${ROOT_DIR}/_build/.locks"
 exec 9>"${ROOT_DIR}/_build/.locks/$(basename "${BUILD_DIR}").lock"
@@ -174,6 +205,11 @@ mv -f -- "${CONFIG_TMP}" "${CONFIG_FILE}"
 
 cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" -G Ninja \
   -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${CONFIG_FILE}" \
+  -DSINXOS_PERIODIC_TICKS="${TICK_PATH}" \
+  -DSINXOS_IRQ_STATE="${IRQ_PATH}" \
+  -DSINXOS_IRQ_DISPATCH="${DISPATCH_PATH}" \
+  -DSINXOS_LINK_EVIDENCE="${EVIDENCE}" \
+  -DCMAKE_EXPORT_COMPILE_COMMANDS="${EVIDENCE}" \
   "${CMAKE_PROFILE[@]}"
 cmake --build "${BUILD_DIR}" --target sinxos-init
 aarch64-none-elf-objcopy -O binary \
@@ -181,6 +217,13 @@ aarch64-none-elf-objcopy -O binary \
 
 printf '\nBuild complete: %s/sinxos-init\n' "${BUILD_DIR}"
 printf 'Raspberry Pi boot image: %s/sinxos-rpi4b.img\n' "${BUILD_DIR}"
+printf 'Periodic tick path: %s\n' "${TICK_PATH}"
+printf 'Local IRQ state path: %s\n' "${IRQ_PATH}"
+printf 'IRQ dispatch path: %s\n' "${DISPATCH_PATH}"
+if [[ "${EVIDENCE}" -eq 1 ]]; then
+  printf 'Build evidence: %s/compile_commands.json and %s/sinxos-init.map\n' \
+    "${BUILD_DIR}" "${BUILD_DIR}"
+fi
 if [[ "${RELEASE}" -eq 1 ]]; then
   printf 'Size-optimized build: MinSizeRel (-Os), debug stepping is limited.\n'
 fi

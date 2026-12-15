@@ -48,6 +48,14 @@
 #include "qemu_boot.h"
 #include "qemu_serial.h"
 
+#if defined(CONFIG_ARCH_CHIP_QEMU_RASPI4B) && defined(CONFIG_DEVICE_TREE) && \
+    defined(CONFIG_LIBC_FDT) && defined(CONFIG_BUILD_FLAT)
+#  include "sinxos/libs/fdt.h"
+#  include "qemu_raspi4b_memory.h"
+
+extern bool g_raspi4b_qemu_dtb_fallback;
+#endif
+
 /****************************************************************************
  * Private Data
  ****************************************************************************/
@@ -155,6 +163,33 @@ void arm64_el_init(void)
 
 void arm64_chip_boot(void)
 {
+#if defined(CONFIG_ARCH_CHIP_QEMU_RASPI4B) && defined(CONFIG_DEVICE_TREE) && \
+    defined(CONFIG_LIBC_FDT) && defined(CONFIG_BUILD_FLAT)
+  int ret = raspi4b_nomap_check(fdt_get(), fdt_get_size(),
+                                CONFIG_RAMBANK1_ADDR, CONFIG_RAM_END,
+                                CONFIG_DEVICEIO_BASEADDR,
+                                (uintptr_t)CONFIG_DEVICEIO_BASEADDR +
+                                CONFIG_DEVICEIO_SIZE,
+                                g_raspi4b_qemu_dtb_fallback);
+  if (ret < 0)
+    {
+#  ifdef CONFIG_ARCH_EARLY_PRINT
+      const char *message = "MMU: invalid DTB or unsupported no-map mapping\r\n";
+
+      while (*message != '\0')
+        {
+          arm64_lowputc(*message++);
+        }
+#  else
+      ferr("MMU: invalid DTB or unsupported no-map mapping: %d\n", ret);
+#  endif
+      for (;;)
+        {
+          __asm__ volatile ("wfe");
+        }
+    }
+#endif
+
   /* MAP IO and DRAM, enable MMU. */
 
   arm64_mmu_init(true);

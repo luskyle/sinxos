@@ -20,8 +20,12 @@
 #
 # ##############################################################################
 
-set(SRCS irq_initialize.c irq_attach.c irq_attach_thread.c irq_attach_wqueue.c
-         irq_dispatch.c irq_unexpectedisr.c)
+set(SRCS irq_attach_thread.c irq_attach_wqueue.c irq_unexpectedisr.c)
+if(SINXOS_IRQ_DISPATCH STREQUAL "sinxos")
+  list(APPEND SRCS sinxos_irq_dispatch.c)
+else()
+  list(APPEND SRCS irq_initialize.c irq_attach.c irq_dispatch.c)
+endif()
 
 if(CONFIG_SPINLOCK)
   list(APPEND SRCS irq_spinlock.c)

@@ -2372,6 +2372,12 @@ void up_ndelay(unsigned long nanoseconds);
 
 #ifndef CONFIG_SCHED_TICKLESS
 void nxsched_process_timer(void);
+
+/* Account for elapsed periodic ticks in interrupt context. Configurations
+ * without per-tick work may advance across intervals before the next timeout.
+ */
+
+void nxsched_process_ticks(uint64_t ticks);
 #endif
 
 /****************************************************************************

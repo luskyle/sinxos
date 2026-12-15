@@ -29,6 +29,7 @@
 
 #include "sinxos-conf.h"
 #include "sinxos/libs/timers/oneshot.h"
+#include "sinxos/stdint.h"
 
 /****************************************************************************
  * Public Function Prototypes
@@ -49,6 +50,13 @@
 
 struct oneshot_lowerhalf_s *arm64_oneshot_initialize(void);
 
-void arm64_arch_timer_tick_initialize(void);
+/* Called in interrupt context with a nonzero number of elapsed periodic
+ * ticks. The callback must account for every tick in order. Initialization
+ * requires a non-NULL callback; it cannot be replaced after initialization.
+ */
+
+typedef void (*arm64_tick_callback_t)(uint64_t ticks);
+
+void arm64_arch_timer_tick_initialize(arm64_tick_callback_t callback);
 
 #endif /* __ARCH_ARM64_SRC_COMMON_ARM64_ARCH_TIMER_H */

@@ -35,7 +35,7 @@
 
 | 阶段                | 交付结果                               | 前置条件 | 状态   |
 | ------------------- | -------------------------------------- | -------- | ------ |
-| 0. 基线与双路径     | 可重复构建、可选择实现、可比较链接产物 | 无       | 待开始 |
+| 0. 基线与双路径     | 可重复构建、可选择实现、可比较链接产物 | 无       | 进行中 |
 | 1. 平台与时间边界   | 新的单核 IRQ/时钟边界投入使用          | 0        | 待开始 |
 | 2. 内存管理         | 新堆承接目标配置的动态分配             | 0、1     | 待开始 |
 | 3. 任务、调度与同步 | 新内核独占任务状态并驱动 CLI           | 1、2     | 待开始 |
@@ -46,7 +46,7 @@
 
 阶段顺序是依赖顺序，不代表必须等整个大阶段完成后才能准备下一阶段
 的测试。**一个小步骤完成、验证、可回退后再进行下一个步骤。**
-以下各阶段描述的新增目录、配置和测试均为计划项，目前并不存在。
+以下各阶段尚未完成的新增目录、配置和测试均为计划项。
 
 ### 当前小步进展
 
@@ -124,6 +124,28 @@
   用例已有两轮回归，含正常重启、修改保护及系统区 CRC32 不变；
   真机 fsck、介质故障、断电和其他配置仍待验证，详见
   [硬件记录](./rpi4b-hardware.md#本轮真机-vfs-记录)。
+- ARM64 周期计时器通过启动时安装的 tick 数回调向平台层交接；当前
+  平台适配器将 tick 数交给内核，保持 watchdog 和
+  唤醒顺序。对象符号检查及 Pi 4B 定时器、25 tick 补偿、队列、
+  FIFO 和任务回收诊断已通过。该边界尚不是新调度器，也未限制 ISR
+  最坏耗时、验证 tickless 或声明调度性能改善。
+- 新增现有 ARM64 IRQ 保存/嵌套恢复诊断：屏蔽期间 tick 不推进，
+  内层恢复不提前开启，外层恢复原 DAIF 后 tick 恢复；Pi 4B 两条
+  计时路径均通过。此基线不是新 IRQ 分发器，不覆盖 FIQ 投递、
+  异常嵌套或 SMP。
+- 内核周期 tick 入口在单核、无逐 tick 调度策略/钩子、无墙钟更新和
+  CPU 采样等条件下跳过无事件区间；普通单 tick 仍直接走原处理。
+  每次停在 watchdog 到期 tick 前，回调及新注册超时保留原语义，
+  其他配置逐 tick 回退。32/64 位回绕、长区间、到期边界及回退主机
+  测试通过，最终镜像的真机诊断和 FAT 重启回归通过。减少空区间
+  重复处理不等于 ISR 上界、调度器替换或全面实时性验收。
+- 阶段 0 已增加 batched/legacy 周期 tick 对照构建、独立目录及可选
+  编译数据库和链接 map；对象检查和 Pi 4B 两条路径诊断通过。
+  默认仍为已验证的 batched；两条路径均使用继承调度器，不是完整
+  内核切换。`dtinfo` 回归的两个 ELF 和真实 DTB 可分别指定，
+  tree、shell 输入、console DTB、reboot 及 GPIO、eMMC2、SD、UART
+  诊断测试可分别选择 QEMU 镜像；默认和 legacy 对照均已回归。
+  迁移清单、依赖来源与其余测试路径参数化尚未完成。
 
 ## 3. 阶段 0：建立基线和可切换构建
 
@@ -158,6 +180,80 @@ ELF、QEMU ELF 和可选真实 DTB，三个输入应分别可指定或明确报�
 新实现、测试、旧依赖及状态。来源不明标为未知，不阻塞已知模块的
 行为测试，但阻塞对该模块作“来源独立”的结论。
 
+### 首批迁移清单：Pi 4B 周期计时路径
+
+证据范围为 `--sd-fat --timer-test --evidence` 和另加 `--legacy-ticks`
+的单核 flat 真机构建，工作区包含未提交改动。两份 map 的归档提取
+记录均显示 `clock_initialize.c.obj` 引入 `qemu_timer.c.obj`，后者
+引入 `arm64_arch_timer.c.obj`；batched 和 legacy 分别因
+`nxsched_process_ticks`、`nxsched_process_timer` 引入
+`sched_processtimer.c.obj`。符号和 map 仅证明这些配置下的链接，
+不能证明源码来源或其他构建的行为。具体真机镜像校验值与测试结果见
+[对照记录](./rpi4b-hardware.md#周期-tick-对照构建真机记录)。
+
+| 职责与现有提供者 | 调用关系及旧依赖 | 来源与许可核查 | 替换目标与状态 |
+| --- | --- | --- | --- |
+| 定时器启动：[clock_initialize.c](../kernel/clock/clock_initialize.c) | 时钟初始化调用 `up_timer_initialize`；仍拥有 `g_system_ticks` 和 `clock_timer`。 | 文件标识 Apache-2.0；具体上游版本待核实。 | 保留适配，待新时钟所有权设计；未替换。 |
+| 板级适配：[qemu_timer.c](../kernel/arch/arm64/qemu/qemu_timer.c) | 周期模式安装回调；默认调用批处理入口，legacy 逐 tick 调用继承入口；tickless 走不同分支。 | 文件标识 Apache-2.0；具体上游版本和本地修改边界待核实。 | 回调边界已建立，但仍连接继承调度器；未替换。 |
+| ARM Generic Timer：[arm64_arch_timer.c](../kernel/arch/arm64/common/arm64_arch_timer.c) | 硬件 ISR 计算到期数并调用回调，初始化依赖 `irq_attach` 和中断使能。 | 文件标识 Apache-2.0；具体上游版本及硬件代码来源待核实。 | 硬件/调度边界部分解耦；IRQ 所有权、tickless 和最坏耗时待验收。 |
+| 时间与超时：[sched_processtimer.c](../kernel/sched/sched_processtimer.c)、[wd_start.c](../kernel/wdog/wd_start.c) | 两种路径均使用继承的时钟、watchdog 和任务机制；批处理快路径直接依赖 `g_system_ticks` 及 `g_wdactivelist`。 | 文件标识和具体来源须逐文件继续核查；不能从符号名推断独立性。 | 新时钟、超时队列及调度器均未实现；待明确单一所有者并迁移所有调用者。 |
+| 本地 IRQ 状态：[local_irq.h](../sinxos/arch/arm64/local_irq.h) | 实验路径经兼容桥提供 DAIF 保存、屏蔽、启用和恢复；默认仍为旧路径。 | 自有实现使用 ARM 寄存器定义，语义参见 [DAIF](https://df.lth.se/~getz/ARM/SysReg/AArch64-daif.html)；继承桥及其来源仍须审计。 | 单核 Pi 4B 的新旧路径对照和嵌套保存诊断通过；FIQ、异常嵌套及 SMP 未验收。 |
+| 中断注册及分发：[sinxos_irq_dispatch.c](../kernel/irq/sinxos_irq_dispatch.c) | 实验路径自有表、初始化、注册、注销和分发；仍使用兼容接口、锁、GIC 与意外中断处理器，默认路径不变。 | 新核心与继承接口/处理器分别审计；旧路径 [irq_attach.c](../kernel/irq/irq_attach.c) 标识 Apache-2.0，具体上游版本待核实。 | 单核受限配置下主机及 Pi 4B SGI/定时器回归通过，链接检查未引入旧表或注册对象；IRQ 链、监控及 SMP 等明确拒绝，阶段 1 未完成。 |
+
+当前验证包括主机 tick 边界和回退测试、实际对象引用检查、两条路径
+的 Pi 4B 诊断及 FAT 回归。该表不是完整模块、许可证或依赖清单，
+也不构成阶段 0 或阶段 1 的验收。
+
+阶段 1 的继承 IRQ 注册与分发还建立了真实 GIC SGI 基线：检查屏蔽
+期间不投递、恢复后参数与中断上下文、注销及越界注册拒绝；
+新旧本地 IRQ 状态路径均在 Pi 4B 验证。此测试未替换分发器，也不
+覆盖设备 IRQ、注销后触发或 SMP，详见[硬件记录](./rpi4b-hardware.md#gic-软件中断分发基线)。
+
+### 当前构建依赖证据：libfdt
+
+- 上述 batched 诊断构建的编译数据库使用源码树中
+  `libs/libc/fdt/dtc/libfdt/` 的文件；map 显示 `dt_access.c.obj`
+  分别以 `fdt_next_tag`、`fdt_get_name` 引入 `fdt.c.obj` 和
+  `fdt_ro.c.obj`。这是实际链接证据，不代表所有编译文件均进入镜像。
+- 该 DTC 目录被 Git 忽略，没有独立 Git 元数据；其 Makefile 标示
+  1.7.0，构建配置也指定 1.7.0。现有目录会优先于下载使用，因此
+  版本号或配置的下载地址不能证明它的实际来源或完整性。缺少目录时
+  构建逻辑使用 `dgibson/dtc` 的对应版本 zip，并要求配置 SHA-256；
+  Pi 4B 默认 1.7.0 的归档摘要为
+  `248e2fb5ca10023001256170207475f0ebf10a2952b542e0f8d5f3a7ea6148dc`。
+  该标签当时指向提交 `039a99414e778332d8f9c04cbd3072e1dcc62798`。
+  摘要校验只覆盖 CMake 实际下载的归档，不覆盖现存源码树或手动指定
+  的已填充 FetchContent 目录，也不证明上游来源的可信性。
+- 构建后检查到的 `fdt.c` SHA-256 为
+  `3cbcd38b08f16025a81086dbf24fb920fb752435dcb9d852595d407b1d09dd9e`，
+  `libfdt.h` 为
+  `4667c976a8fab4c881dabcb0a279a3b1666e6d9b72e4a838bdf705a81e390d02`；
+  这只是两个文件的事后快照，不能证明编译时的完整依赖树。
+  二者的 SPDX 为 `GPL-2.0-or-later OR BSD-2-Clause`，发布前仍须核查
+  全部实际使用文件及相应许可义务。
+
+### G0 对照记录
+
+在提交 `24f84235c93575e76de3cf1e5f9c1eb5b7ac60dc` 的未提交工作区
+构建，交叉 GCC 15.2.1、CMake 3.22.1、Ninja 1.10.1。以下均为
+`--evidence` 独立构建，散列是本次 ELF 的 SHA-256，不能替代保存
+未提交差异；下次源码变化必须重新生成证据。
+
+| 配置 | ELF SHA-256 |
+| --- | --- |
+| 真机 batched | `e34d5dfed131408f84eb25d7e7743a19f19ba6286c9bea41acef3dc4e5016fe4` |
+| 真机 legacy | `2d8ca7ac2dbb94770caf8b94c51188423bc29690448b9aa3f6aa9c0709de1c5a` |
+| QEMU batched | `1ea3637ace064b1ce43192aa8f8ffde0753c1ab9327c69ca802fc0fb866523a9` |
+| QEMU legacy | `ca59d494a13149b32bcce771ed2aed279c526d4bb6080cb51a15ee12dc94e45e` |
+
+四种构建的实际适配器对象分别引用预期 tick 入口；两组分别选用
+对应 QEMU 与真机 ELF，`--smoke`、`dtinfo`、console DTB 和
+reboot 通过。dtinfo 的真实 DTB 比对也通过。此记录中的真机 ELF
+只参与 QEMU 的无 DTB 拒绝测试，不能作为它已在板上启动的证据；
+诊断/FAT 真机验证见[硬件指南](./rpi4b-hardware.md#irq-保存与嵌套恢复基线)。
+两个 tick 对照都仍为继承内核；G0 通过不表示阶段 0 的新内核切换、
+完整迁移清单或来源审计已经完成。
+
 ### 验收与回退
 
 - 旧路径执行下列 **G0** 命令全部通过；新路径选择目前旧实现时，
@@ -191,6 +287,21 @@ ELF、QEMU ELF 和可选真实 DTB，三个输入应分别可指定或明确报�
 1.4. 新增受控的 IRQ 嵌套、恢复原屏蔽状态、定时器启动与延迟 tick
 测试；对无效 DTB、串口和 GPIO 沿用现有测试。
 
+GICv2 解码已将 IRQ/FIQ 的确认和结束逻辑集中：特殊 ID 1020–1023
+直接返回，不写 EOI/停用寄存器；正常中断保留原始确认值和分离 EOI
+模式的顺序。主机寄存器桩覆盖两种 EOI 模式；Pi 4B 验证正常 SGI
+和定时器，不代表已在真机注入特殊 ID 或完成 GIC 自研替换。参考
+[Linux GICv2 处理路径](https://github.com/torvalds/linux/blob/master/drivers/irqchip/irq-gic.c)。
+GICv2 分发器对越界优先级返回错误，组合配置接口在任何寄存器操作前
+拒绝无效输入；寄存器字段掩码使用无符号移位；
+宿主桩和 UBSan 覆盖这些边界，不代表已验证所有中断配置。
+GICv2 优先级、目标、触发配置和安全组的读改写使用统一的 IRQ 保存
+锁，超出 8 位的 SPI 亲和性目标掩码报错而不写寄存器；宿主并发验证相邻
+优先级字段不丢失。单核真机通过不代表 SMP 或 TrustZone 已验收。
+GICv2 SGI 同样拒绝无效 ID 和 SMP 下超过 8 位的目标掩码，避免
+覆盖目标过滤字段；单核模式继续忽略目标掩码。边界只在宿主桩中
+覆盖，未在 SMP 真机注入。
+
 ### 验收与回退
 
 - 新 IRQ/时钟边界下 G0、G1 全通过；计时器诊断输出 `TIMERTEST PASS`。
@@ -211,6 +322,21 @@ ELF、QEMU ELF 和可选真实 DTB，三个输入应分别可指定或明确报�
 范围，排除内核、栈、DTB 和保留区；先不改变
 [`qemu_raspi4b_memory.c`](../kernel/arch/arm64/qemu/qemu_raspi4b_memory.c)
 的既有安全检查。
+
+调研边界：[Devicetree 规范 §3.5](https://devicetree-specification.readthedocs.io/en/latest/chapter3-devicenodes.html#reserved-memory-node)
+要求动态保留区按 `size` 及可选的 `alignment` / `alloc-ranges`
+分配；`no-map` 要求标准映射和推测访问均排除对应区域。当前内核只
+识别动态请求并警告，没有分配或发布该区域；当前固定 DRAM 映射也
+不因 `no-map` 调整。磁盘上的 Pi DTB 包含动态 `linux,cma` 请求，
+真机固件实际传入的 DTB 也包含该动态请求。堆初始化前 DTB 已
+复制到内核静态区；不得误把原启动缓冲区当成当前副本。现有 Pi 4B
+flat 路径已检查内核镜像、初始栈和堆起点与静态保留区的冲突，
+并要求包含它们的同一 RAM 区间；此检查在加载和开始执行之后，不能
+代替加载器的装载前保护。MMU 启用前现会拒绝与固定 RAM 映射相交
+或设备映射相交的 `no-map` 区及未定位的动态 `no-map`；这不是页表
+拆分，启动早期访问仍未解决。实施新分配器
+前须明确这些请求与驱动的所有权和失败策略，并先处理映射约束；
+不能仅截短堆就宣称完整支持。
 
 2.2. 在 `libs/mm/` 下新增独立堆后端（具体目录随实现确定），支持
 初始化、分配、释放、对齐、`calloc` 和 `realloc`；定义大小为零、
@@ -374,8 +500,9 @@ POSIX 能力不因接口名称相同而宣称支持。
 ## 11. 回归测试组
 
 以下是**当前已有命令**，均在仓库根目录执行。不同构建目录可以并发，
-相同目录不能并发；直接调用 CMake 不参与脚本锁。阶段 0 实现新路径选择前，这些命令只验证
-现有路径；新路径的选择参数和独立输出须在实现后补到这里。
+相同目录不能并发；直接调用 CMake 不参与脚本锁。目前只有周期 tick
+对照选择，详见[构建说明](../scripts/README.md#周期-tick-对照与构建证据)；
+以下命令默认验证现有路径，尚不能作为完整新内核路径的验收。
 
 ### G0：启动、CLI、DTB 和复位
 

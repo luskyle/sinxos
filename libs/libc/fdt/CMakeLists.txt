@@ -24,10 +24,19 @@ if(CONFIG_LIBC_FDT)
   set(FDT_DIR ${CMAKE_CURRENT_LIST_DIR}/dtc)
   if(NOT EXISTS "${FDT_DIR}/libfdt/fdt.c")
     set(VERSION ${CONFIG_LIBC_FDT_DTC_VERSION})
+    set(DTC_SHA256 "${CONFIG_LIBC_FDT_DTC_SHA256}")
+    string(LENGTH "${DTC_SHA256}" DTC_SHA256_LENGTH)
+    if(NOT DTC_SHA256_LENGTH EQUAL 64 OR
+       NOT DTC_SHA256 MATCHES "^[0-9a-fA-F]+$")
+      message(FATAL_ERROR
+              "CONFIG_LIBC_FDT_DTC_SHA256 must be the 64-digit SHA-256 of the DTC archive")
+    endif()
 
     FetchContent_Declare(
       dtc
-      URL https://github.com/dgibson/dtc/archive/v${VERSION}.zip SOURCE_DIR
+      URL https://codeload.github.com/dgibson/dtc/zip/refs/tags/v${VERSION}
+          URL_HASH SHA256=${DTC_SHA256}
+          SOURCE_DIR
           ${CMAKE_BINARY_DIR}/_deps/dtc-src BINARY_DIR
           ${CMAKE_BINARY_DIR}/libs/libc/fdt/dtc)
     FetchContent_GetProperties(dtc)

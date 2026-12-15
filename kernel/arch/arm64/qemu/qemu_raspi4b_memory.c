@@ -13,7 +13,8 @@
 
 static int limit_reservation(unsigned long long address,
                              unsigned long long size,
-                             uintptr_t start, uintptr_t *end)
+                             uintptr_t image_start, uintptr_t start,
+                             uintptr_t *end)
 {
   unsigned long long last;
 
@@ -28,7 +29,7 @@ static int limit_reservation(unsigned long long address,
     }
 
   last = address + size - 1;
-  if (address <= start && last >= start)
+  if (address <= start && last >= image_start)
     {
       return DTB_ERR_BADVALUE;
     }
@@ -41,8 +42,8 @@ static int limit_reservation(unsigned long long address,
   return 0;
 }
 
-static int find_memory(const void *fdt, uintptr_t start, uintptr_t *end,
-                       bool *found)
+static int find_memory(const void *fdt, uintptr_t image_start,
+                       uintptr_t start, uintptr_t *end, bool *found)
 {
   int node;
 
@@ -131,6 +132,11 @@ static int find_memory(const void *fdt, uintptr_t start, uintptr_t *end,
               return DTB_ERR_BADVALUE;
             }
 
+          if (address > image_start)
+            {
+              return DTB_ERR_BADVALUE;
+            }
+
           remaining = size - (start - address);
           if (remaining < *end - start)
             {
@@ -144,14 +150,146 @@ static int find_memory(const void *fdt, uintptr_t start, uintptr_t *end,
   return node == DTB_ERR_NOTFOUND ? 0 : node;
 }
 
-static int limit_reserved_nodes(const void *fdt, uintptr_t start,
-                                uintptr_t *end, bool *dynamic_reserved)
+static int reserved_memory_parent(const void *fdt)
 {
   int parent = dtb_path_offset(fdt, "/reserved-memory");
-  int node;
   int ret;
   int length;
   const void *ranges;
+
+  if (parent < 0)
+    {
+      return parent;
+    }
+
+  ret = dtb_node_available(fdt, parent);
+  if (ret <= 0)
+    {
+      return ret == 0 ? DTB_ERR_NOTFOUND : ret;
+    }
+
+  ranges = dtb_property(fdt, parent, "ranges", &length);
+  if (ranges == NULL || length != 0 ||
+      dtb_address_cells(fdt, parent) != dtb_address_cells(fdt, 0) ||
+      dtb_size_cells(fdt, parent) != dtb_size_cells(fdt, 0))
+    {
+      return DTB_ERR_BADVALUE;
+    }
+
+  return parent;
+}
+
+int raspi4b_nomap_check(const void *fdt, unsigned int fdt_size,
+                        uintptr_t ram_start, uintptr_t ram_end,
+                        uintptr_t device_start, uintptr_t device_end,
+                        bool allow_unverified)
+{
+  int parent;
+  int node;
+  int ret;
+
+  if (ram_start >= ram_end || device_start >= device_end)
+    {
+      return DTB_ERR_BADVALUE;
+    }
+
+  if (fdt == NULL)
+    {
+      return allow_unverified ? 0 : DTB_ERR_NOTFOUND;
+    }
+
+  ret = dtb_check(fdt, fdt_size);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  parent = reserved_memory_parent(fdt);
+  if (parent == DTB_ERR_NOTFOUND)
+    {
+      return 0;
+    }
+
+  if (parent < 0)
+    {
+      return parent;
+    }
+
+  for (node = dtb_first_child(fdt, parent); node >= 0;
+       node = dtb_next_child(fdt, node))
+    {
+      const void *nomap;
+      unsigned int index;
+      int length;
+
+      ret = dtb_node_available(fdt, node);
+      if (ret < 0)
+        {
+          return ret;
+        }
+
+      if (ret == 0)
+        {
+          continue;
+        }
+
+      nomap = dtb_property(fdt, node, "no-map", &length);
+      if (nomap == NULL && length == DTB_ERR_NOTFOUND)
+        {
+          continue;
+        }
+
+      if (nomap == NULL || length != 0)
+        {
+          return length < 0 ? length : DTB_ERR_BADVALUE;
+        }
+
+      for (index = 0; ; index++)
+        {
+          unsigned long long address;
+          unsigned long long size;
+          unsigned long long last;
+
+          ret = dtb_translate_reg(fdt, node, index, &address, &size);
+          if (ret == DTB_ERR_NOTFOUND && index > 0)
+            {
+              break;
+            }
+
+          if (ret < 0)
+            {
+              return ret == DTB_ERR_NOTFOUND ? DTB_ERR_BADVALUE : ret;
+            }
+
+          if (size == 0)
+            {
+              continue;
+            }
+
+          if (size - 1 > ULLONG_MAX - address)
+            {
+              return DTB_ERR_BADVALUE;
+            }
+
+          last = address + size - 1;
+          if ((address < ram_end && last >= ram_start) ||
+              (address < device_end && last >= device_start))
+            {
+              return DTB_ERR_BADVALUE;
+            }
+        }
+    }
+
+  return node == DTB_ERR_NOTFOUND ? 0 : node;
+}
+
+static int limit_reserved_nodes(const void *fdt, uintptr_t image_start,
+                                uintptr_t start, uintptr_t *end,
+                                bool *dynamic_reserved)
+{
+  int parent = reserved_memory_parent(fdt);
+  int node;
+  int ret;
 
   if (parent == DTB_ERR_NOTFOUND)
     {
@@ -163,25 +301,12 @@ static int limit_reserved_nodes(const void *fdt, uintptr_t start,
       return parent;
     }
 
-  ret = dtb_node_available(fdt, parent);
-  if (ret <= 0)
-    {
-      return ret;
-    }
-
-  ranges = dtb_property(fdt, parent, "ranges", &length);
-  if (ranges == NULL || length != 0 ||
-      dtb_address_cells(fdt, parent) != dtb_address_cells(fdt, 0) ||
-      dtb_size_cells(fdt, parent) != dtb_size_cells(fdt, 0))
-    {
-      return DTB_ERR_BADVALUE;
-    }
-
   for (node = dtb_first_child(fdt, parent); node >= 0;
        node = dtb_next_child(fdt, node))
     {
       unsigned int index;
       const void *reg;
+      int length;
 
       ret = dtb_node_available(fdt, node);
       if (ret <= 0)
@@ -228,7 +353,7 @@ static int limit_reserved_nodes(const void *fdt, uintptr_t start,
               return ret;
             }
 
-          ret = limit_reservation(address, size, start, end);
+          ret = limit_reservation(address, size, image_start, start, end);
           if (ret < 0)
             {
               return ret;
@@ -240,7 +365,8 @@ static int limit_reserved_nodes(const void *fdt, uintptr_t start,
 }
 
 int raspi4b_heap_limit(const void *fdt, unsigned int fdt_size,
-                       uintptr_t start, uintptr_t mapped_end,
+                       uintptr_t image_start, uintptr_t start,
+                       uintptr_t mapped_end,
                        bool allow_unverified, uintptr_t *heap_end,
                        bool *unverified, bool *dynamic_reserved)
 {
@@ -251,8 +377,8 @@ int raspi4b_heap_limit(const void *fdt, unsigned int fdt_size,
   int ret;
   int i;
 
-  if (start >= mapped_end || heap_end == NULL || unverified == NULL ||
-      dynamic_reserved == NULL)
+  if (image_start >= start || start >= mapped_end || heap_end == NULL ||
+      unverified == NULL || dynamic_reserved == NULL)
     {
       return DTB_ERR_BADVALUE;
     }
@@ -280,7 +406,7 @@ int raspi4b_heap_limit(const void *fdt, unsigned int fdt_size,
           return DTB_ERR_BADNCELLS;
         }
 
-      ret = find_memory(fdt, start, &end, &found);
+      ret = find_memory(fdt, image_start, start, &end, &found);
       if (ret < 0)
         {
           return ret;
@@ -308,14 +434,14 @@ int raspi4b_heap_limit(const void *fdt, unsigned int fdt_size,
               return ret;
             }
 
-          ret = limit_reservation(address, size, start, &end);
+          ret = limit_reservation(address, size, image_start, start, &end);
           if (ret < 0)
             {
               return ret;
             }
         }
 
-      ret = limit_reserved_nodes(fdt, start, &end, &dynamic);
+      ret = limit_reserved_nodes(fdt, image_start, start, &end, &dynamic);
       if (ret < 0)
         {
           return ret;
