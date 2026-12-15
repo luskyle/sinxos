@@ -136,13 +136,20 @@ int mkdir(const char *pathname, mode_t mode)
 
   else
     {
+      if (ret != -ENOENT || !desc.path_valid)
+        {
+          errcode = -ret;
+          goto errout_with_search;
+        }
+
       /* Create an inode in the pseudo-filesystem at this path.
        * NOTE that the new inode will be created with a reference
        * count of zero.
        */
 
       inode_lock();
-      ret = inode_reserve(pathname, mode, &inode);
+      ret = inode_reserve(desc.buffer != NULL ? desc.buffer : pathname,
+                          mode, &inode);
       inode_unlock();
 
       if (ret < 0)

@@ -24,6 +24,19 @@ set +e
   printf 'cp /copy-source /copy-target\rcat /copy-target\recho copy-test-done\r'
   printf 'cp /copy-source /copy-source\rcp /paths/dir/leaf /paths//dir///leaf\r'
   printf 'cp /copy-source /copy-created\rcat /copy-created\recho identity-test-done\r'
+  printf 'ls /paths/dir/.\rls /paths/dir/..\r'
+  printf 'touch /paths/dir/../parent-file\rcat /paths/parent-file\r'
+  printf 'ls /paths/missing/../dir\rls /paths/dir/leaf/../\r'
+  printf 'ls /dev/../paths/dir\rls /paths/../dev\recho dot-test-done\r'
+  printf 'mkdir /dot-empty\rrmdir /dot-empty/.\rrmdir /dot-empty/..\r'
+  printf 'rm /dot-empty/.\rmv /dot-empty/. /dot-moved\r'
+  printf 'mv /paths/parent-file /dot-empty/.\rcat /paths/parent-file\rls /dot-empty\r'
+  printf 'mkdir /paths/missing/../unexpected-dir\rtouch /paths/missing/../unexpected-file\r'
+  printf 'mkdir /paths/dir/../removable\rrmdir /paths/dir/../removable\r'
+  printf 'touch /paths/dir/../moving\rmv /paths/dir/../moving /paths/dir/../moved\r'
+  printf 'cat /paths/moved\rrm /paths/dir/../moved\rls /paths/moved\r'
+  printf 'ls /paths/dir/../parent-file/\rcd /paths/dir\rcat ../parent-file\rcd /\r'
+  printf 'echo dot-mutation-test-done\r'
   sleep 4
 } | timeout 6s "${QEMU_BIN}" -machine raspi4b -kernel "${KERNEL}" \
   -smp 4 -display none -serial stdio -monitor none -no-reboot >"${LOG}" 2>&1
@@ -74,6 +87,38 @@ if [[ "${output}" != *$'cp /copy-source /copy-source\r\ncp: /copy-source: Invali
    [[ "${output}" != *$'\r\nidentity-test-done\r\n'* ]]; then
   cat "${LOG}"
   printf 'Open file identity test failed.\n' >&2
+  exit 1
+fi
+
+if [[ "${output}" != *$'ls /paths/dir/.\r\nnew\r\nleaf\r\n'* ]] ||
+   [[ "${output}" != *$'ls /paths/dir/..\r\ndir\r\n'* ]] ||
+   [[ "${output}" != *$'touch /paths/dir/../parent-file\r\nsinxos-rpi4b> cat /paths/parent-file\r\nsinxos-rpi4b> '* ]] ||
+   [[ "${output}" != *$'ls: /paths/missing/../dir: No such file or directory (2)\r\n'* ]] ||
+   [[ "${output}" != *$'ls: /paths/dir/leaf/../: Not a directory (20)\r\n'* ]] ||
+   [[ "${output}" != *$'ls /dev/../paths/dir\r\nnew\r\nleaf\r\n'* ]] ||
+   [[ "${output}" != *$'ls /paths/../dev\r\nconsole\r\n'* ]] ||
+   [[ "${output}" != *$'\r\ndot-test-done\r\n'* ]]; then
+  cat "${LOG}"
+  printf 'VFS dot component and device overlay path test failed.\n' >&2
+  exit 1
+fi
+
+if [[ "${output}" != *$'rmdir: /dot-empty/.: Invalid argument (22)\r\n'* ]] ||
+   [[ "${output}" != *$'rmdir: /dot-empty/..: Directory not empty (39)\r\n'* ]] ||
+   [[ "${output}" != *$'rm: /dot-empty/.: Is a directory (21)\r\n'* ]] ||
+   [[ "${output}" != *$'mv: /dot-moved: Invalid argument (22)\r\n'* ]] ||
+   [[ "${output}" != *$'mv: /dot-empty/.: Invalid argument (22)\r\n'* ]] ||
+   [[ "${output}" != *$'cat /paths/parent-file\r\nsinxos-rpi4b> ls /dot-empty\r\nsinxos-rpi4b> '* ]] ||
+   [[ "${output}" != *$'mkdir: /paths/missing/../unexpected-dir: No such file or directory (2)\r\n'* ]] ||
+   [[ "${output}" != *$'touch: /paths/missing/../unexpected-file: No such file or directory (2)\r\n'* ]] ||
+   [[ "${output}" != *$'mkdir /paths/dir/../removable\r\nsinxos-rpi4b> rmdir /paths/dir/../removable\r\nsinxos-rpi4b> '* ]] ||
+   [[ "${output}" != *$'touch /paths/dir/../moving\r\nsinxos-rpi4b> mv /paths/dir/../moving /paths/dir/../moved\r\nsinxos-rpi4b> cat /paths/moved\r\nsinxos-rpi4b> '* ]] ||
+   [[ "${output}" != *$'ls: /paths/moved: No such file or directory (2)\r\n'* ]] ||
+   [[ "${output}" != *$'ls: /paths/dir/../parent-file/: Not a directory (20)\r\n'* ]] ||
+   [[ "${output}" != *$'cd /paths/dir\r\nsinxos-rpi4b> cat ../parent-file\r\nsinxos-rpi4b> cd /\r\n'* ]] ||
+   [[ "${output}" != *$'\r\ndot-mutation-test-done\r\n'* ]]; then
+  cat "${LOG}"
+  printf 'VFS dot mutation safety test failed.\n' >&2
   exit 1
 fi
 

@@ -86,6 +86,13 @@ int rmdir(FAR const char *pathname)
   inode = desc.node;
   DEBUGASSERT(inode != NULL);
 
+  ret = inode_path_dot(pathname);
+  if (ret != 0)
+    {
+      errcode = ret == 1 ? EINVAL : ENOTEMPTY;
+      goto errout_with_inode;
+    }
+
 #ifndef CONFIG_DISABLE_MOUNTPOINT
   /* Check if the inode is a valid mountpoint. */
 
@@ -137,7 +144,7 @@ int rmdir(FAR const char *pathname)
        */
 
       inode_lock();
-      ret = inode_remove(pathname);
+      ret = inode_remove(desc.buffer != NULL ? desc.buffer : pathname);
       inode_unlock();
 
       if (ret < 0 && ret != -EBUSY)

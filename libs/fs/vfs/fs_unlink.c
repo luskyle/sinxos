@@ -83,6 +83,12 @@ int nx_unlink(FAR const char *pathname)
   inode = desc.node;
   DEBUGASSERT(inode != NULL);
 
+  if (inode_path_dot(pathname) != 0)
+    {
+      ret = -EISDIR;
+      goto errout_with_inode;
+    }
+
 #ifndef CONFIG_DISABLE_MOUNTPOINT
   /* Check if the inode is a valid mountpoint. */
 
@@ -174,7 +180,7 @@ int nx_unlink(FAR const char *pathname)
        */
 
       inode_lock();
-      ret = inode_remove(pathname);
+      ret = inode_remove(desc.buffer != NULL ? desc.buffer : pathname);
       inode_unlock();
 
       if (ret < 0 && ret != -EBUSY)
@@ -193,10 +199,8 @@ int nx_unlink(FAR const char *pathname)
 #endif
   return OK;
 
-#if !defined(CONFIG_DISABLE_MOUNTPOINT) || !defined(CONFIG_DISABLE_PSEUDOFS_OPERATIONS)
 errout_with_inode:
   inode_release(inode);
-#endif
 
 errout_with_search:
   RELEASE_SEARCH(&desc);

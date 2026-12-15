@@ -30,6 +30,7 @@ target_sources(
           fs_inodefind.c
           fs_inodefree.c
           fs_inodegetpath.c
+          fs_inodepath.c
           fs_inoderelease.c
           fs_inoderemove.c
           fs_inodereserve.c

@@ -71,6 +71,7 @@ static int pseudorename(FAR const char *oldpath, FAR struct inode *oldinode,
   struct inode_search_s newdesc;
   FAR struct inode *newinode;
   FAR char *subdir = NULL;
+  FAR const char *resolved_newpath;
 #ifdef CONFIG_FS_NOTIFY
   bool isdir = INODE_IS_PSEUDODIR(oldinode);
 #endif
@@ -83,6 +84,12 @@ static int pseudorename(FAR const char *oldpath, FAR struct inode *oldinode,
 next_subdir:
   SETUP_SEARCH(&newdesc, newpath, true);
   ret = inode_find(&newdesc);
+  if (ret < 0 && (ret != -ENOENT || !newdesc.path_valid))
+    {
+      goto errout;
+    }
+
+  resolved_newpath = newdesc.buffer != NULL ? newdesc.buffer : newpath;
   if (ret >= 0)
     {
       /* We found it.  Get the search results */
@@ -166,7 +173,7 @@ next_subdir:
            * won't really be removed until we call inode_release();
            */
 
-          inode_remove(newpath);
+          inode_remove(resolved_newpath);
 #ifdef CONFIG_FS_NOTIFY
           notify_unlink(newpath);
 #endif
@@ -181,7 +188,7 @@ next_subdir:
    */
 
   inode_lock();
-  ret = inode_reserve(newpath, 0777, &newinode);
+  ret = inode_reserve(resolved_newpath, 0777, &newinode);
   if (ret < 0)
     {
       /* It is an error if a node at newpath already exists in the tree
@@ -234,7 +241,7 @@ next_subdir:
     {
       /* Remove the new node we just recreated */
 
-      inode_remove(newpath);
+      inode_remove(resolved_newpath);
       goto errout_with_lock;
     }
 
@@ -517,6 +524,12 @@ int rename(FAR const char *oldpath, FAR const char *newpath)
       goto errout;
     }
 
+  if (inode_path_dot(oldpath) != 0 || inode_path_dot(newpath) != 0)
+    {
+      ret = -EINVAL;
+      goto errout;
+    }
+
   /* Get an inode that includes the oldpath */
 
   SETUP_SEARCH(&olddesc, oldpath, true);
@@ -544,7 +557,8 @@ int rename(FAR const char *oldpath, FAR const char *newpath)
 #endif /* CONFIG_DISABLE_MOUNTPOINT */
 #ifndef CONFIG_DISABLE_PSEUDOFS_OPERATIONS
     {
-      ret = pseudorename(oldpath, oldinode, newpath);
+      ret = pseudorename(olddesc.buffer != NULL ? olddesc.buffer : oldpath,
+                         oldinode, newpath);
     }
 #else
     {

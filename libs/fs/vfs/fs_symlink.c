@@ -130,6 +130,12 @@ int symlink(FAR const char *path1, FAR const char *path2)
 
   else
     {
+      if (ret != -ENOENT || !desc.path_valid)
+        {
+          errcode = -ret;
+          goto errout_with_search;
+        }
+
       /* Copy path1 */
 
       FAR char *newpath2 = fs_heap_strdup(path1);
@@ -145,7 +151,8 @@ int symlink(FAR const char *path1, FAR const char *path2)
        */
 
       inode_lock();
-      ret = inode_reserve(path2, 0777, &inode);
+      ret = inode_reserve(desc.buffer != NULL ? desc.buffer : path2,
+                          0777, &inode);
       inode_unlock();
       if (ret < 0)
         {

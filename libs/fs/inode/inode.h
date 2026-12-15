@@ -53,6 +53,7 @@
       (d)->relpath  = NULL; \
       (d)->buffer   = NULL; \
       (d)->nofollow = (n); \
+      (d)->path_valid = false; \
       INODE_SEARCH_INIT_OVERLAY(d); \
     } \
   while (0)
@@ -134,6 +135,7 @@ struct inode_search_s
   FAR const char *relpath;   /* Relative path into the mountpoint */
   FAR char *buffer;          /* Path expansion buffer */
   bool nofollow;             /* true: Don't follow terminal soft link */
+  bool path_valid;           /* Path validation completed before lookup */
 #ifdef CONFIG_FS_PSEUDOFS_DEV_OVERLAY
   bool reserve_dev;          /* Reserve /dev in the pseudo namespace */
 #endif
@@ -341,6 +343,17 @@ void inode_free(FAR struct inode *inode);
  ****************************************************************************/
 
 const char *inode_nextname(FAR const char *name);
+
+/* Normalize dot components before taking the inode lock; preserve a final
+ * ordinary name and trailing-directory requirement. Returns negated errno
+ * on failure without modifying errno. Dot-free paths need no allocation.
+ */
+
+int inode_normalizepath(FAR struct inode_search_s *desc);
+
+/* Return 1/2 for a terminal dot/dotdot component, or 0 otherwise. */
+
+int inode_path_dot(FAR const char *path);
 
 /****************************************************************************
  * Name: inode_root_reserve

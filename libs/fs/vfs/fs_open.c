@@ -153,9 +153,11 @@ static int file_vopen(FAR struct file *filep, FAR const char *path,
   if (ret < 0)
     {
 #ifdef CONFIG_PSEUDOFS_FILE
-      if ((oflags & O_CREAT) != 0)
+      if ((oflags & O_CREAT) != 0 && ret == -ENOENT && desc.path_valid)
         {
-          ret = pseudofile_create(&desc.node, path, mode);
+          ret = pseudofile_create(&desc.node,
+                                  desc.buffer != NULL ? desc.buffer : path,
+                                  mode);
         }
 #endif
 

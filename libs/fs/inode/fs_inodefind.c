@@ -50,6 +50,15 @@ int inode_find(FAR struct inode_search_s *desc)
 {
   int ret;
 
+  desc->path_valid = false;
+  ret = inode_normalizepath(desc);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  desc->path_valid = true;
+
   /* Find the node matching the path.  If found, increment the count of
    * references on the node.
    */

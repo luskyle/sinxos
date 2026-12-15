@@ -1,9 +1,14 @@
 # 测试说明
 
-本目录包含 SinxOS 自有的树莓派 4B 主机测试和 QEMU 测试；构建和镜像工具见
+本目录包含 SinxOS 自有的树莓派 4B 主机、QEMU 及显式启用的真机测试；构建和镜像工具见
 [scripts/README.md](../scripts/README.md)。以下命令在仓库根目录运行。
-脚本创建临时文件并在退出时清理，不需要也不应传入实体 SD 卡。
+除下述真机入口外，脚本使用临时文件和一次性镜像，不应传入实体 SD 卡。
 QEMU 测试通过不代表真机行为、实际电气连接或断电恢复已经验证。
+
+当前项目采用真机优先的迭代流程：先做相关主机测试和真机配置构建，
+再在已确认且有备份的 Pi 4B 上验证，不要求每轮先运行 QEMU。
+下列 QEMU 脚本仍可用于可丢弃镜像及故障注入，不能改为操作实体卡。
+真机准备、串口和从 SD 加载镜像见[硬件指南](../docs/rpi4b-hardware.md)。
 
 按功能分类的用例、人工/自动化状态和验收要求见
 [功能回归测试用例清单](./regression-test-cases.md)。
@@ -29,6 +34,34 @@ CMake 不参与该锁。
 编译并运行。构建过程中获取的第三方 DTC 有自己的测试和相对路径依赖，
 保留在其依赖树中，不属于本目录维护的 SinxOS 测试入口。
 
+## 显式启用的真机 VFS 回归
+
+`test_rpi4b_hardware_vfs.py` 使用 Python 标准库，通过独占串口控制
+文档中已备份的 Pi 4B 测试卡，不需要 `pyserial`。先确认串口无人占用，
+且为 115200、8N1、raw、无回显；卡须已插入板卡，不能同时由主机挂载。
+它只支持已记录的第一分区 `2048+98304`、第二分区
+`100352+62232576` 布局，不是任意实体卡测试或烧录工具。
+
+```sh
+python3 tests/test_rpi4b_hardware_vfs.py \
+  --image _build/raspi4b-cli-sd-write-fat/sinxos-rpi4b.img \
+  --log "$HOME/sinxos-hardware-vfs.log" \
+  --scratch-dir /SXTEST01 --allow-write
+```
+
+SD 上须已有与 `--image` 同名、同内容的真机 FAT 镜像；日志文件必须
+尚不存在。默认从已有 SinxOS CLI 软件重启、中断 U-Boot 后测试；若已在
+U-Boot 提示符，加 `--at-uboot`。`--allow-write` 必须显式提供，测试目录
+须为不存在的大写 8.3 根目录名。发现已有目录时拒绝，不删除或复用。
+
+测试核验 U-Boot RAM 与保留区、实际分区、镜像长度/CRC32，再从 SD
+启动；验证时钟递增、点路径、错误前缀、末尾点目录保护、复制覆盖、
+大小写同文件拒绝及正常重启持久性。前后读取完整 512 字节 MBR 和
+48 MiB 系统分区计算 CRC32，清理后再重启检查系统区及目录删除。
+CRC32 是非密码学校验，不能称为 SHA-256 验证。成功后新 FAT CLI
+保持运行；失败保留日志和现场，不自动删目录、复位或修改 `saveenv`。
+真机 `fsck`、介质故障、突然断电和实时性压力不在此入口范围内。
+
 ## 基础启动与设备树
 
 ```sh
@@ -39,6 +72,7 @@ CMake 不参与该锁。
 ./tests/test_rpi4b_boot_failure.sh
 ./tests/shell/run_input_tests.sh
 ./tests/fs/run_identity_tests.sh
+./tests/fs/run_path_tests.sh
 ./tests/test_rpi4b_shell_input.sh
 ./tests/test_rpi4b_file_commands.sh
 ./tests/test_rpi4b_tree.sh
@@ -55,8 +89,9 @@ CMake 不参与该锁。
 | `test_rpi4b_boot_failure.sh` | 在四个隔离目录构建关闭调试断言的镜像，运行八个 QEMU 场景：普通/包装健康对照、两种任务创建失败、周期 tick IRQ 注册失败、TMPFS 根挂载失败、`/dev` 创建失败、控制台注册失败。包装健康对照含前置非零初始化数据，覆盖早期 BSS 地址重定位。检查注入标记、错误原因及实际启动状态，退出清理夹具。不访问实体设备。 |
 | `shell/run_input_tests.sh` | 主机端输入层测试，检查 CR/LF/CRLF、行长边界、超长后的编辑与历史记录；命令执行器使用测试桩。 |
 | `fs/run_identity_tests.sh` | 使用真实 VFS 头和实现检查文件身份比较、无效描述符、后端错误透传、不支持时的 ENOSYS，以及失败/成功后的文件引用释放；覆盖有/无挂载点及有/无引用计数的构建。后端比较使用测试桩，真实 TMPFS/FAT 另由 QEMU 验证。 |
+| `fs/run_path_tests.sh` | 使用真实路径规范化、`inode_find` 和 `lib_realpath`，在有/无符号链接配置中验证相对及点路径、根钳制、目录链接父级、末尾链接不跟随、缺失/非目录前缀、长度与分配失败；检查失败不进入搜索、分配释放、`errno` 保持及目录检查不在 inode 锁内。目录和链接查询使用测试桩。 |
 | `test_rpi4b_shell_input.sh` | 在 QEMU 中检查 CRLF、127 字节命令、128 字节命令拒绝、文件副作用及后续输入恢复。 |
-| `test_rpi4b_file_commands.sh` | 检查 `rm -f` 未知选项及 `--` 行为，TMPFS 连续斜杠和 ENOTDIR/ENOENT 边界；验证空文件复制到已有/新目标成功，复制自身及连续斜杠别名被拒绝。不覆盖通用点路径或跨挂载点语义。可用 `SINXOS_FILE_KERNEL` 指定其他 TMPFS 镜像。 |
+| `test_rpi4b_file_commands.sh` | 检查 `rm -f` 选项、TMPFS 连续斜杠及相对/点路径，含 `/dev/..` overlay 穿越、点父路径创建/删除/重命名和缺失/非目录前缀拒绝。末尾点目录不得被删除或移动；空文件复制验证不同目标成功、自身及别名拒绝。可用 `SINXOS_FILE_KERNEL` 指定其他 TMPFS 镜像；不覆盖任意挂载拓扑或完整符号链接语义。 |
 | `test_rpi4b_tree.sh` | 在 QEMU 中逐条核对 `tree` 的当前目录、点路径、父目录及非目录路径输出；此测试不代表通用 VFS 点路径已修复。 |
 | `test_rpi4b_smoke_guard.sh` | 运行一次真实冒烟，再重放并注入错误目录树和 QEMU 异常退出，验证冒烟脚本拒绝这两类失败。 |
 | `test_rpi4b_dtinfo.sh` | 主机端 FDT 访问与内存布局测试；QEMU 中设备树解析、堆边界、错误输入和 `dtinfo` 输出与 `dtc` 的比较。需要真机及 QEMU 两种构建；实际 Pi DTB 不存在时跳过该文件的比较并提示。 |
@@ -73,6 +108,13 @@ TMPFS 比较仍存活的文件对象，FAT 比较同一挂载内的目录扇区�
 猜测路径相同或依赖截断后的编号/指针哈希；新目标创建不需要该能力。
 这没有补全 POSIX `stat` 的 inode 标识，也不证明并发重命名、重复挂载、
 符号链接、所有文件系统或保护模式的语义。
+
+VFS 点路径在获取 inode 锁前，复用 `lib_realpath` 验证目录前缀：
+不能直接删除 `missing/..` 或 `regular/..`，也不能跟随普通末尾名字，
+因为该名字可能尚未创建或要求 nofollow。创建失败不再退回未验证路径；
+删除、重命名另行保护末尾 `.`/`..`，避免误操作规范化后的真实目录。
+不含点组件的路径保留快速路径。该方案仍有多次查询之间的竞争窗口，
+不是原子 path walk、新 VFS 替换或完整 POSIX 认证；真机用例另行验收。
 
 启动故障测试的两个健康对照要求进入 CLI 并处于 `OSINIT_IDLELOOP`，
 两种任务创建故障要求输出 `bringup: STAGE failed: -22`。其他故障通过
@@ -204,7 +246,7 @@ UART 硬件自身失效时的诊断送达不在保证范围内。
 | --- | --- |
 | `test_rpi4b_sd_read.sh` | 用临时 SDSC/SDHC 镜像检查首尾扇区、边界、无卡和禁用控制器，并比较镜像哈希；也验证只读设备自动初始化。 |
 | `test_rpi4b_sd_write.sh` | 在带测试标记的一次性镜像上检查块写入、无标记拒绝和写保护；逐字节比较预期结果。 |
-| `test_rpi4b_sd_fat.sh` | 用临时分区镜像验证 FAT 挂载、`tree`、分区与写保护；检查覆盖较长目标后的精确内容、同文件及大小写别名拒绝且源数据不变、不同空文件不误判。覆盖后再分配目录和文件、正常重启后比较内容并执行 `fsck.fat -n`，同时验证系统区完整性。 |
+| `test_rpi4b_sd_fat.sh` | 用临时分区镜像验证 FAT 挂载、`tree`、分区与写保护；检查覆盖内容、同文件及大小写别名拒绝、不同空文件不误判。增加点父路径写入/复制/重命名、末尾点目录保护、缺失/非目录前缀拒绝及 `/dev` overlay 穿越。正常重启后比较内容并执行 `fsck.fat -n`，同时验证系统区完整性。 |
 
 读写测试包含逻辑大小为 4 GiB 的临时稀疏镜像，并执行完整比较或哈希；
 请确保临时目录具备足够空间和文件系统支持。测试写入只针对临时镜像，

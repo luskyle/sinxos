@@ -319,6 +319,47 @@ try:
                 "tree fixture directory creation failed")
         require(b"writefile:" not in guest.command("writefile /TREE/LEAF.TXT test"),
                 "tree fixture file creation failed")
+        require(b"writefile:" not in guest.command(
+                    "writefile /TREE/../DOT.TXT dot persistent data"),
+                "FAT dot-parent file creation failed")
+        require(b"writefile:" not in guest.command(
+                    "writefile /DOTCOPY.TXT a longer value to replace"),
+                "FAT dot-copy fixture failed")
+        require(b"cp:" not in guest.command("cp /DOT.TXT /TREE/../DOTCOPY.TXT"),
+                "FAT dot-parent copy failed")
+        require(b"Invalid argument (22)" in guest.command(
+                    "cp /DOT.TXT /TREE/../DOT.TXT"),
+                "FAT dot-parent self-copy was not rejected")
+        require(b"\r\nLEAF.TXT\r\n" in guest.command("ls /TREE/."),
+                "FAT terminal dot directory lookup failed")
+        require(b"\r\nHELLO.TXT\r\n" in guest.command("ls /TREE/.."),
+                "FAT terminal dotdot directory lookup failed")
+        require(b"\r\nLEAF.TXT\r\n" in guest.command("ls /dev/../TREE"),
+                "FAT lookup failed after leaving pseudo-device overlay")
+        require(b"\r\nconsole\r\n" in guest.command("ls /TREE/../dev"),
+                "pseudo-device lookup failed after leaving FAT directory")
+        require(b"No such file or directory (2)" in guest.command(
+                    "writefile /TREE/missing/../BAD.TXT bad"),
+                "missing FAT prefix was silently discarded")
+        require(b"Not a directory (20)" in guest.command(
+                    "writefile /HELLO.TXT/../BAD2.TXT bad"),
+                "regular FAT prefix was silently discarded")
+        require(b"Invalid argument (22)" in guest.command("rmdir /TREE/."),
+                "FAT terminal dot removal was not rejected")
+        require(b"Directory not empty (39)" in guest.command("rmdir /TREE/.."),
+                "FAT terminal dotdot removal was not rejected")
+        require(b"Invalid argument (22)" in guest.command("mv /DOT.TXT /TREE/."),
+                "FAT rename to terminal dot was not rejected")
+        require(b"mkdir:" not in guest.command("mkdir /TREE/../TEMPDIR"),
+                "FAT dot-parent directory creation failed")
+        require(b"rmdir:" not in guest.command("rmdir /TREE/../TEMPDIR"),
+                "FAT dot-parent directory removal failed")
+        require(b"mv:" not in guest.command("mv /DOTCOPY.TXT /TREE/../MOVED.TXT"),
+                "FAT dot-parent rename failed")
+        for path in ("/DOT.TXT", "/MOVED.TXT"):
+            require(b"\r\ndot persistent data\r\nsinxos-rpi4b> "
+                    in guest.command("cat " + path),
+                    "FAT dot-path operations damaged data: " + path)
         require(b"cd:" not in guest.command("cd /TREE"),
                 "tree fixture directory change failed")
         output = guest.command("tree")
@@ -348,6 +389,10 @@ try:
         for path in ("/HELLO.TXT", "/COPY.TXT"):
             require(b"hello persistent world\r\n" in guest.command("cat " + path),
                     "file contents did not survive reboot: " + path)
+        for path in ("/DOT.TXT", "/MOVED.TXT"):
+            require(b"\r\ndot persistent data\r\nsinxos-rpi4b> "
+                    in guest.command("cat " + path),
+                    "dot-path file contents did not survive reboot: " + path)
         require((line.encode() + b"\r\n") * 14 in guest.command("cat /MULTI.TXT"),
                 "multi-sector content did not survive reboot")
         guest.stop()
