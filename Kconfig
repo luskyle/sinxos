@@ -2524,9 +2524,7 @@ endmenu # Build Setup
 # source "syscall/Kconfig"
 # endmenu
 
-# menu "设备驱动程序"
-# source "drivers/Kconfig"
-# endmenu
+source "drivers/Kconfig"
 
 # menu "网络支持"
 # source "net/Kconfig"

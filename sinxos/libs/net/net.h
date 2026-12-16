@@ -39,7 +39,7 @@
 #include "sinxos/libs/queue.h"
 #include "sinxos/libs/mutex.h"
 #ifdef CONFIG_MM_IOB
-#include "sinxos/libs/mm/iob.h"
+#include "sinxos/mm/iob.h"
 #endif
 
 /****************************************************************************

@@ -10,6 +10,16 @@
 #include "sinxos/fcntl.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/libs/shell.h"
+#ifdef CONFIG_RASPI4B_NET_SELFTEST
+#  include "sinxos/libs/net/net.h"
+#  include "sinxos/netinet/in.h"
+#  include "sinxos/stdio.h"
+#endif
+#ifdef CONFIG_RASPI4B_LOOPBACK_SELFTEST
+#  include "sinxos/libs/signal.h"
+#  include "sinxos/string.h"
+#  include "sinxos/sys/time.h"
+#endif
 #ifdef CONFIG_RASPI4B_QEMU_UART_SELFTEST
 #  include "sinxos/libs/clock.h"
 #  include "sinxos/sched.h"
@@ -24,7 +34,7 @@
 #endif
 #if defined(CONFIG_DEVICE_TREE) || defined(CONFIG_RASPI4B_TIMER_SELFTEST) || \
     defined(CONFIG_RASPI4B_GPIO_SELFTEST) || defined(CONFIG_RASPI4B_EMMC2_SELFTEST) || \
-    defined(CONFIG_RASPI4B_SD_READONLY)
+    defined(CONFIG_RASPI4B_GENET_SELFTEST) || defined(CONFIG_RASPI4B_SD_READONLY)
 #  include "sinxos/stdio.h"
 #endif
 #ifdef CONFIG_DEVICE_TREE
@@ -65,6 +75,158 @@ int raspi4b_emmc2_selftest(struct raspi4b_emmc2_info_s *info);
 #endif
 #ifdef CONFIG_RASPI4B_SD_READONLY
 #  include "raspi4b_sd.h"
+#endif
+#ifdef CONFIG_RASPI4B_GENET_SELFTEST
+#  include "raspi4b_genet.h"
+#endif
+
+#ifdef CONFIG_RASPI4B_NET_SELFTEST
+static int raspi4b_net_selftest(void)
+{
+  struct socket sockets[2] = { 0 };
+  struct sockaddr_in address = { 0 };
+  int opened = 0;
+  int ret;
+  int close_ret;
+
+  address.sin_family = AF_INET;
+  address.sin_port = HTONS(55555);
+  address.sin_addr.s_addr = INADDR_ANY;
+
+  for (opened = 0; opened < 2; opened++)
+    {
+      ret = psock_socket(PF_INET, SOCK_DGRAM, 0, &sockets[opened]);
+      if (ret < 0)
+        {
+          goto out;
+        }
+    }
+
+  ret = psock_bind(&sockets[0], (const struct sockaddr *)&address,
+                   sizeof(address));
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  ret = psock_bind(&sockets[1], (const struct sockaddr *)&address,
+                   sizeof(address));
+  if (ret != -EADDRINUSE)
+    {
+      ret = ret < 0 ? ret : -EIO;
+      goto out;
+    }
+
+  ret = psock_close(&sockets[0]);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  ret = psock_bind(&sockets[1], (const struct sockaddr *)&address,
+                   sizeof(address));
+
+out:
+  while (opened > 0)
+    {
+      opened--;
+      if (sockets[opened].s_conn != NULL)
+        {
+          close_ret = psock_close(&sockets[opened]);
+          if (ret == 0 && close_ret < 0)
+            {
+              ret = close_ret;
+            }
+        }
+    }
+
+  return ret;
+}
+#endif
+
+#ifdef CONFIG_RASPI4B_LOOPBACK_SELFTEST
+static int raspi4b_loopback_selftest(void)
+{
+  static const char payload[] = "sinxos-loopback";
+  struct socket sockets[2] = { 0 };
+  struct sockaddr_in address = { 0 };
+  struct timeval timeout = { .tv_sec = 2, .tv_usec = 0 };
+  char received[sizeof(payload)] = { 0 };
+  int opened = 0;
+  int ret;
+  int close_ret;
+  int i;
+  ssize_t transferred;
+
+  for (opened = 0; opened < 2; opened++)
+    {
+      ret = psock_socket(PF_INET, SOCK_DGRAM, 0, &sockets[opened]);
+      if (ret < 0)
+        {
+          goto out;
+        }
+    }
+
+  address.sin_family = AF_INET;
+  address.sin_port = HTONS(55556);
+  address.sin_addr.s_addr = HTONL(INADDR_LOOPBACK);
+  ret = psock_bind(&sockets[0], (const struct sockaddr *)&address,
+                   sizeof(address));
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  ret = psock_setsockopt(&sockets[1], SOL_SOCKET, SO_SNDTIMEO,
+                         &timeout, sizeof(timeout));
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  transferred = psock_sendto(&sockets[1], payload, sizeof(payload), 0,
+                             (const struct sockaddr *)&address,
+                             sizeof(address));
+  if (transferred != sizeof(payload))
+    {
+      ret = transferred < 0 ? (int)transferred : -EIO;
+      goto out;
+    }
+
+  ret = -ETIMEDOUT;
+  for (i = 0; i < 100; i++)
+    {
+      transferred = psock_recvfrom(&sockets[0], received, sizeof(received),
+                                   MSG_DONTWAIT, NULL, NULL);
+      if (transferred != -EAGAIN)
+        {
+          ret = transferred < 0 ? (int)transferred :
+                transferred == sizeof(payload) &&
+                memcmp(received, payload, sizeof(payload)) == 0 ? 0 : -EIO;
+          break;
+        }
+
+      close_ret = nxsig_usleep(20000);
+      if (close_ret < 0)
+        {
+          ret = close_ret;
+          break;
+        }
+    }
+
+out:
+  while (opened > 0)
+    {
+      opened--;
+      close_ret = psock_close(&sockets[opened]);
+      if (ret == 0 && close_ret < 0)
+        {
+          ret = close_ret;
+        }
+    }
+
+  return ret;
+}
 #endif
 
 struct raspi4b_shell_console_s
@@ -341,6 +503,43 @@ int sinxos_shell_main(int argc, char *argv[])
       return ret;
     }
 
+#ifdef CONFIG_RASPI4B_NET_SELFTEST
+  {
+    char result[96];
+    int test_ret = raspi4b_net_selftest();
+    int length;
+
+    length = snprintf(result, sizeof(result), "NETTEST %s error=%d\n",
+                      test_ret == 0 ? "PASS" : "FAIL", test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format network self-test result", -EIO);
+      }
+  }
+#endif
+
+#ifdef CONFIG_RASPI4B_LOOPBACK_SELFTEST
+  {
+    char result[96];
+    int test_ret = raspi4b_loopback_selftest();
+    int length = snprintf(result, sizeof(result), "LOOPBACKTEST %s error=%d\n",
+                          test_ret == 0 ? "PASS" : "FAIL", test_ret);
+
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format loopback self-test result", -EIO);
+      }
+  }
+#endif
+
 #ifdef CONFIG_RASPI4B_QEMU_UART_OVERRUN_SELFTEST
   {
     static const char test_ready[] = "UARTOVERRUNTEST READY\n";
@@ -454,7 +653,7 @@ int sinxos_shell_main(int argc, char *argv[])
 #endif
 #ifdef CONFIG_RASPI4B_SD_READ_SELFTEST
   {
-    char result[160];
+    char result[192];
     struct raspi4b_sd_test_result_s info = { 0 };
     int test_ret = raspi4b_sd_selftest(&info);
     int length = snprintf(result, sizeof(result),
@@ -491,6 +690,139 @@ int sinxos_shell_main(int argc, char *argv[])
       {
         raspi4b_console_error("format SD write self-test result", -EIO);
       }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_GENET_SELFTEST
+  {
+    char result[160];
+    struct raspi4b_genet_resources_s info = { 0 };
+    int test_ret = raspi4b_genet_discover(fdt_get(), fdt_get_size(), &info);
+    int length = snprintf(result, sizeof(result),
+                          "GENETTEST %s addr=0x%llx size=0x%llx mdio=0x%llx/0x%llx irq=%u,%u flags=0x%x,0x%x phy=%u error=%d\n",
+                          test_ret == 0 ? "PASS" : "FAIL", info.address,
+                          info.size, info.mdio_address, info.mdio_size,
+                          info.irq[0], info.irq[1],
+                          info.irq_flags[0], info.irq_flags[1],
+                          info.phy_address, test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format GENET resource result", -EIO);
+      }
+    {
+      unsigned long long dma = 0;
+      int dma_ret = raspi4b_genet_dma_translate(fdt_get(), fdt_get_size(),
+                                                0x1000, 0x1000, &dma);
+
+      length = snprintf(result, sizeof(result),
+                        "GENETDMATEST %s sample=0x1000/0x1000 dma=0x%llx error=%d\n",
+                        dma_ret == 0 ? "PASS" : "FAIL", dma, dma_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format GENET DMA result", -EIO);
+        }
+    }
+#ifdef CONFIG_RASPI4B_GENET_PHY_SELFTEST
+    {
+      struct raspi4b_genet_state_s state = { 0 };
+      int state_ret = test_ret;
+
+      if (state_ret == 0)
+        {
+          state_ret = raspi4b_genet_read_state(&info, &state);
+        }
+
+      length = snprintf(result, sizeof(result),
+                        "GENETREGTEST %s revision=0x%08x mac=0x%08x rx_dma=0x%08x tx_dma=0x%08x error=%d\n",
+                        state_ret == 0 ? "PASS" : "FAIL", state.revision,
+                        state.mac_command, state.rx_dma_control,
+                        state.tx_dma_control, state_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format GENET register result", -EIO);
+        }
+    }
+
+    {
+      unsigned int id1 = 0;
+      unsigned int id2 = 0;
+      unsigned int status = 0;
+      int phy_ret = test_ret;
+
+      if (phy_ret == 0)
+        {
+          phy_ret = raspi4b_genet_phy_read(&info, 2, &id1);
+        }
+
+      if (phy_ret == 0)
+        {
+          phy_ret = raspi4b_genet_phy_read(&info, 3, &id2);
+        }
+
+      if (phy_ret == 0 && ((id1 == 0 && id2 == 0) ||
+                           (id1 == 0xffff && id2 == 0xffff)))
+        {
+          phy_ret = -ENODEV;
+        }
+
+      if (phy_ret == 0)
+        {
+          phy_ret = raspi4b_genet_phy_read(&info, 1, &status);
+        }
+
+      if (phy_ret == 0)
+        {
+          phy_ret = raspi4b_genet_phy_read(&info, 1, &status);
+        }
+
+      length = snprintf(result, sizeof(result),
+                        "GENETPHYTEST %s id=0x%04x%04x status=0x%04x link=%u autoneg=%u error=%d\n",
+                        phy_ret == 0 ? "PASS" : "FAIL",
+                        id1, id2, status, (status >> 2) & 1u,
+                        (status >> 5) & 1u, phy_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format GENET PHY result", -EIO);
+        }
+    }
+    {
+      struct raspi4b_genet_link_s link = { 0 };
+      int link_ret = test_ret;
+
+      if (link_ret == 0)
+        {
+          link_ret = raspi4b_genet_negotiated_link(&info, &link);
+        }
+
+      length = snprintf(result, sizeof(result),
+                        "GENETLINKTEST %s speed=%u full=%u error=%d\n",
+                        link_ret == 0 ? "PASS" : "FAIL",
+                        link.speed_mbps, link.full_duplex, link_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format GENET link result", -EIO);
+        }
+    }
+#endif
   }
 #endif
 #ifdef CONFIG_RASPI4B_EMMC2_SELFTEST

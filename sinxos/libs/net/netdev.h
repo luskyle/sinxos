@@ -53,11 +53,10 @@
 #include "sinxos/net/ethernet.h"
 #include "sinxos/arpa/inet.h"
 
-#include "sinxos/libs/mm/iob.h"
+#include "sinxos/mm/iob.h"
 #include "sinxos/libs/net/netconfig.h"
 #include "sinxos/libs/net/net.h"
 #include "sinxos/libs/net/ip.h"
-#include "sinxos/libs/sinxos.h"
 
 #ifdef CONFIG_NET_IGMP
 #include "sinxos/libs/net/igmp.h"

@@ -185,6 +185,7 @@ endif()
 
 add_subdirectory(${CMAKE_SOURCE_DIR}/kernel)
 add_subdirectory(${CMAKE_SOURCE_DIR}/libs)
+add_subdirectory(${CMAKE_SOURCE_DIR}/drivers)
 
 if(SINXOS_PERIODIC_TICKS STREQUAL "legacy")
     if(NOT CONFIG_ARCH_BOARD_QEMU_RASPI4B)
@@ -231,6 +232,12 @@ if(TARGET board)
 endif()
 if(TARGET shell)
     list(APPEND SINXOS_INIT_LIBRARIES shell)
+endif()
+if(TARGET drivers)
+    list(APPEND SINXOS_INIT_LIBRARIES drivers)
+endif()
+if(TARGET net)
+    list(APPEND SINXOS_INIT_LIBRARIES net)
 endif()
 
 target_link_libraries(${SINXOS_INIT_EXECUTABLE}

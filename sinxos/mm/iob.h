@@ -29,8 +29,8 @@
 
 #include "sinxos-conf.h"
 
-#include <stdint.h>
-#include <stdbool.h>
+#include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
 
 #ifdef CONFIG_IOB_NOTIFIER
 #  include "sinxos/libs/wqueue.h"

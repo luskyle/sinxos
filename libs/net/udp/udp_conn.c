@@ -54,7 +54,7 @@
 
 #include "sinxos/netinet/in.h"
 
-#include "arch/irq.h"
+#include "sinxos/arch/irq.h"
 
 #include "sinxos/libs/clock.h"
 #include "sinxos/libs/kmalloc.h"

@@ -31,8 +31,52 @@ CMake 不参与该锁。
 
 测试数据位于 `dtinfo/`：`fixture.dts` 是设备树样本，
 `test_dt_access.c` 和 `test_raspi4b_memory.c` 由 `test_rpi4b_dtinfo.sh`
-编译并运行。构建过程中获取的第三方 DTC 有自己的测试和相对路径依赖，
+编译并运行。`./tests/dtinfo/run_genet_tests.sh [实际启动.dtb]` 单独运行
+GENET 设备树资源、DMA 地址窗口及错误路径主机测试；可选 DTB 须与
+本板记录一致。DMA 测试只解析地址窗口，不验证缓冲区或实际 DMA。
+`./tests/genet/run_mdio_tests.sh` 使用寄存器和锁桩验证 MDIO 读取、
+错误处理、MAC/DMA 状态快照及 PHY 自协商速率解析；不模拟实际 PHY、
+链路或 DMA。它同时验证 `drivers/net/mdio` 中的公共驱动与板级资源
+校验，以及 `drivers/net/phy` 中的通用只读链路解析与板级适配。
+真机诊断和安全边界见
+[硬件指南](../docs/rpi4b-hardware.md#genet-phy-诊断)。
+`./tests/test_rpi4b_build_config.sh` 同时检查网络自检配置隔离；
+`./scripts/build_rpi4b_cli.sh --net-test` 编译独立诊断镜像，启动后
+`NETTEST PASS error=0` 验证 UDP 套接字创建、绑定冲突及关闭后的
+端口复用，不证明收发。
+`./scripts/build_rpi4b_cli.sh --loopback-test` 在独立配置中启用软件
+回环，启动时验证 UDP 载荷并输出 `LOOPBACKTEST PASS error=0`；不测试
+GENET 或物理网络。
+`./tests/loopback/run_tests.sh` 用桩覆盖注册失败与重试、重复注册、
+工作队列及网络锁失败、接口关闭和待处理数据轮询；不模拟真实调度。
+构建过程中获取的第三方 DTC 有自己的测试和相对路径依赖，
 保留在其依赖树中，不属于本目录维护的 SinxOS 测试入口。
+
+## 显式启用的真机 RAM 诊断
+
+`test_rpi4b_hardware_ram.py` 通过独占串口进入 U-Boot，从指定的
+客户端 TFTP 目录加载临时镜像到 RAM，检查传输长度和 CRC、指定的
+诊断输出以及测试前后的 MBR 和系统分区 CRC，然后恢复 SD 自动启动。
+它只适用于已记录的测试卡布局和已配置的 TFTP 服务；运行时会重启板卡。
+脚本本身只读 SD，但不能保证任意诊断镜像不会写卡，必须先审查镜像。
+U-Boot ping 和 TFTP 各自使用有界重试（默认三次），每次失败会输出；
+重试不代表已修复网络故障。
+超时使串口状态未知时脚本不会盲目复位，需要人工检查并恢复。
+
+```sh
+python3 tests/test_rpi4b_hardware_ram.py \
+  --image _build/raspi4b-cli-genet-test-phy/sinxos-rpi4b.img \
+  --tftp-dir /path/to/client-tftp-directory \
+  --server 192.168.1.2 --client 192.168.1.3 \
+  --log /path/to/new-hardware.log --allow-reboot \
+  --expect 'GENETPHYTEST PASS' \
+  --restored-expect 'SD: FAT root mounted read-write'
+python3 -m unittest discover -s tests -p test_rpi4b_hardware_ram_unit.py
+```
+
+TFTP 失败但 U-Boot 提示符可用时默认最多尝试三次；可用
+`--attempts` 限制为 1 至 5 次。日志必须是新文件；TFTP 临时文件由
+脚本单独创建并清理，不改动服务器配置或保存 U-Boot 环境变量。
 
 ## 显式启用的真机 VFS 回归
 

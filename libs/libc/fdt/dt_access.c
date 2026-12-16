@@ -56,6 +56,49 @@ int dtb_parent(const void *blob, int node)
   return fdt_parent_offset(blob, node);
 }
 
+int dtb_property_node(const void *blob, int node, const char *property)
+{
+  const fdt32_t *value;
+  uint32_t phandle;
+  int length;
+  int target;
+  int next;
+
+  if (property == NULL || property[0] == '\0')
+    {
+      return -FDT_ERR_BADVALUE;
+    }
+
+  value = fdt_getprop(blob, node, property, &length);
+  if (value == NULL)
+    {
+      return length;
+    }
+
+  if (length != sizeof(*value))
+    {
+      return -FDT_ERR_BADVALUE;
+    }
+
+  phandle = fdt32_to_cpu(*value);
+  target = fdt_node_offset_by_phandle(blob, phandle);
+  if (target < 0)
+    {
+      return target;
+    }
+
+  for (next = fdt_next_node(blob, target, NULL); next >= 0;
+       next = fdt_next_node(blob, next, NULL))
+    {
+      if (fdt_get_phandle(blob, next) == phandle)
+        {
+          return -FDT_ERR_BADPHANDLE;
+        }
+    }
+
+  return next == -FDT_ERR_NOTFOUND ? target : next;
+}
+
 int dtb_next_compatible(const void *blob, int previous,
                         const char *compatible)
 {

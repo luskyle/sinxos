@@ -32,7 +32,7 @@
 #include "sinxos/errno.h"
 
 #include "sinxos/fs/fs.h"
-#include "sinxos/libs/mm/iob.h"
+#include "sinxos/mm/iob.h"
 #include "sinxos/libs/net/netdev.h"
 
 #ifdef CONFIG_MM_IOB

@@ -36,6 +36,10 @@ sinxos_add_library(fs)
 add_subdirectory(fs)
 target_include_directories(fs PUBLIC ${CMAKE_CURRENT_LIST_DIR}/fs)
 
+if(CONFIG_NET)
+  add_subdirectory(net)
+endif()
+
 if(CONFIG_ARCH_BOARD_QEMU_RASPI4B)
   sinxos_add_library(shell)
   add_subdirectory(shell)

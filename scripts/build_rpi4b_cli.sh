@@ -10,7 +10,7 @@ BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"
 CONFIG_LINES=()
 
 usage() {
-  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--storage-test] [--sd-readonly] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--storage-test] [--genet-test] [--genet-phy-test] [--net-test] [--loopback-test] [--sd-readonly] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
   printf 'Use --release for a separate size-optimized MinSizeRel image.\n'
   printf 'Use --legacy-ticks for a separate per-tick scheduler comparison build.\n'
@@ -23,6 +23,10 @@ usage() {
   printf 'Use --timer-test for a separate diagnostic image that tests timer wakeup.\n'
   printf 'Use --gpio-test for a separate GPIO diagnostic image.\n'
   printf 'Use --storage-test for a separate read-only eMMC2 diagnostic image.\n'
+  printf 'Use --genet-test for a device-tree-only Ethernet resource diagnostic.\n'
+  printf 'Use --genet-phy-test to read PHY identification and status over MDIO.\n'
+  printf 'Use --net-test to test IPv4 UDP socket binding without a network device.\n'
+  printf 'Use --loopback-test to test IPv4 UDP payload delivery over software loopback.\n'
   printf 'Use --sd-readonly to enable the experimental read-only SD block device.\n'
   printf 'Use --sd-write for unrestricted experimental writes, or --sd-fat for an isolated data partition.\n'
   printf 'Use --sd-read-test for a separate read-only SD card diagnostic image.\n'
@@ -42,6 +46,10 @@ UART_OVERRUN_TEST=0
 TIMER_TEST=0
 GPIO_TEST=0
 STORAGE_TEST=0
+GENET_TEST=0
+GENET_PHY_TEST=0
+NET_TEST=0
+LOOPBACK_TEST=0
 SD_READ_TEST=0
 SD_READONLY=0
 SD_WRITE=0
@@ -62,6 +70,10 @@ while [[ $# -gt 0 ]]; do
     --timer-test) TIMER_TEST=1; shift ;;
     --gpio-test) GPIO_TEST=1; shift ;;
     --storage-test) STORAGE_TEST=1; shift ;;
+    --genet-test) GENET_TEST=1; shift ;;
+    --genet-phy-test) GENET_TEST=1; GENET_PHY_TEST=1; shift ;;
+    --net-test) NET_TEST=1; shift ;;
+    --loopback-test) NET_TEST=1; LOOPBACK_TEST=1; shift ;;
     --sd-readonly) SD_READONLY=1; shift ;;
     --sd-write) SD_WRITE=1; shift ;;
     --sd-fat) SD_WRITE=1; SD_FAT=1; shift ;;
@@ -127,6 +139,48 @@ fi
 if [[ "${STORAGE_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-storage-test"
   CONFIG_LINES+=("CONFIG_RASPI4B_EMMC2_SELFTEST=y")
+fi
+if [[ "${GENET_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-genet-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_GENET_SELFTEST=y")
+fi
+if [[ "${GENET_PHY_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-phy"
+  CONFIG_LINES+=("CONFIG_RASPI4B_GENET_PHY_SELFTEST=y"
+                 "CONFIG_BCMGENET_MDIO=y"
+                 "CONFIG_MII_PHY_LINK=y")
+fi
+if [[ "${NET_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-net-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_NET_SELFTEST=y"
+                 "CONFIG_NET=y"
+                 "CONFIG_NETDEV_LATEINIT=y"
+                 "CONFIG_NET_ETHERNET=y"
+                 "CONFIG_NET_LL_GUARDSIZE=14"
+                 "CONFIG_NET_IPv4=y"
+                 "CONFIG_NET_UDP=y"
+                 "CONFIG_NET_RECV_BUFSIZE=0"
+                 "CONFIG_NET_UDP_NPOLLWAITERS=1"
+                 "CONFIG_NET_UDP_PREALLOC_CONNS=8"
+                 "CONFIG_NET_UDP_ALLOC_CONNS=0"
+                 "CONFIG_NET_DEFAULT_MIN_PORT=4096"
+                 "CONFIG_NET_DEFAULT_MAX_PORT=32000"
+                 "CONFIG_MM_IOB=y"
+                 "CONFIG_IOB_NBUFFERS=8"
+                 "CONFIG_IOB_BUFSIZE=196"
+                 "CONFIG_IOB_NCHAINS=0"
+                 "CONFIG_NET_PREALLOC_DEVIF_CALLBACKS=16"
+                 "CONFIG_NET_ALLOC_DEVIF_CALLBACKS=0")
+fi
+if [[ "${LOOPBACK_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-loopback"
+  CONFIG_LINES+=("CONFIG_RASPI4B_LOOPBACK_SELFTEST=y"
+                 "CONFIG_NET_LOOPBACK=y"
+                 "CONFIG_NET_LOOPBACK_PKTSIZE=1514"
+                 "CONFIG_NET_SOCKOPTS=y"
+                 "CONFIG_SCHED_WORKQUEUE=y"
+                 "CONFIG_SCHED_HPNTHREADS=1"
+                 "CONFIG_SCHED_HPWORKSTACKSIZE=8192")
 fi
 if [[ "${SD_READONLY}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-sd-readonly"
@@ -240,6 +294,11 @@ if [[ "${GPIO_TEST}" -eq 1 ]]; then
 fi
 if [[ "${STORAGE_TEST}" -eq 1 ]]; then
   printf 'eMMC2 self-test image: not intended for normal boot.\n'
+fi
+if [[ "${LOOPBACK_TEST}" -eq 1 ]]; then
+  printf 'Network self-test: software loopback only; physical networking is disabled.\n'
+elif [[ "${NET_TEST}" -eq 1 ]]; then
+  printf 'Network self-test: no network device or packet traffic is enabled.\n'
 fi
 if [[ "${SD_READ_TEST}" -eq 1 ]]; then
   printf 'SD read-only self-test image: not intended for normal boot.\n'

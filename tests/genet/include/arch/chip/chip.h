@@ -1,0 +1,4 @@
+#pragma once
+
+#define RASPI4B_GENET_MMIO_BASE 0xfd580000u
+#define RASPI4B_GENET_MMIO_SIZE 0x10000u

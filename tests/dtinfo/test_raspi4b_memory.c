@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <libfdt.h>
@@ -65,7 +66,7 @@ static int check_nomap(const void *fdt, unsigned int fdt_size,
                              0xfe000000ULL, 0x100000000ULL, fallback);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
   union
   {
@@ -167,6 +168,20 @@ int main(void)
          DTB_ERR_BADVALUE);
   set_reg(fdt, node, 0x100000000ULL, 1);
   assert(check_nomap(fdt, fdt_totalsize(fdt), 0, LIMIT, false) == 0);
+  set_reg(fdt, node, 0xfd580000ULL, 1);
+  assert(raspi4b_nomap_check(fdt, fdt_totalsize(fdt), 0, LIMIT,
+                             0xfd580000ULL, 0xfd590000ULL, false) ==
+         DTB_ERR_BADVALUE);
+  set_reg(fdt, node, 0xfd57ffffULL, 1);
+  assert(raspi4b_nomap_check(fdt, fdt_totalsize(fdt), 0, LIMIT,
+                             0xfd580000ULL, 0xfd590000ULL, false) == 0);
+  set_reg(fdt, node, 0xfd58ffffULL, 1);
+  assert(raspi4b_nomap_check(fdt, fdt_totalsize(fdt), 0, LIMIT,
+                             0xfd580000ULL, 0xfd590000ULL, false) ==
+         DTB_ERR_BADVALUE);
+  set_reg(fdt, node, 0xfd590000ULL, 1);
+  assert(raspi4b_nomap_check(fdt, fdt_totalsize(fdt), 0, LIMIT,
+                             0xfd580000ULL, 0xfd590000ULL, false) == 0);
   assert(fdt_delprop(fdt, node, "no-map") == 0);
 
   set_reg(fdt, node, IMAGE_START + 0x1000, 0x1000);
@@ -220,6 +235,30 @@ int main(void)
   assert(check_nomap(NULL, 0, 0, LIMIT, true) == 0);
   assert(raspi4b_nomap_check(NULL, 0, 0, LIMIT, 1, 1, true) ==
          DTB_ERR_BADVALUE);
+  if (argc == 2)
+    {
+      FILE *input = fopen(argv[1], "rb");
+      void *real_dtb;
+      long size;
+
+      assert(input != NULL && fseek(input, 0, SEEK_END) == 0);
+      size = ftell(input);
+      assert(size > 0);
+      rewind(input);
+      real_dtb = malloc((size_t)size);
+      assert(real_dtb != NULL);
+      assert(fread(real_dtb, 1, (size_t)size, input) == (size_t)size);
+      assert(fclose(input) == 0);
+      assert(raspi4b_nomap_check(real_dtb, (unsigned int)size, 0, LIMIT,
+                                 0xfd580000ULL, 0xfd590000ULL, false) == 0);
+      free(real_dtb);
+      puts("Pi 4B GENET mapping does not overlap DTB no-map ranges.");
+    }
+  else
+    {
+      assert(argc == 1);
+    }
+
   puts("Pi 4B DTB heap range tests passed.");
   return 0;
 }

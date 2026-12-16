@@ -64,6 +64,42 @@ config RASPI4B_EMMC2_SELFTEST
 	  Validate the DTB and read controller state without issuing card commands.
 	  Intended for dedicated test images, not normal boot images.
 
+config RASPI4B_GENET_SELFTEST
+	bool "Inspect Raspberry Pi 4B Ethernet resources"
+	depends on DEVICE_TREE && LIBC_FDT
+	default n
+	help
+	  Validate GENET and PHY resources in the supplied device tree.
+	  This does not access registers or enable network traffic.
+
+config RASPI4B_GENET_PHY_SELFTEST
+	bool "Read Raspberry Pi 4B Ethernet PHY identification and link status"
+	depends on RASPI4B_GENET_SELFTEST && BUILD_FLAT
+	select BCMGENET_MDIO
+	select MII_PHY_LINK
+	default n
+	help
+	  Map the GENET register window and read PHY identification and status
+	  using MDIO. No PHY configuration or Ethernet DMA is enabled.
+
+config RASPI4B_NET_SELFTEST
+	bool "Test network stack UDP socket initialization"
+	depends on NET && NET_IPv4 && NET_UDP && NETDEV_LATEINIT
+	default n
+	help
+	  Create IPv4 UDP sockets and test port conflict and reuse before
+	  starting the shell.
+	  This does not register a network device or transfer packets.
+
+config RASPI4B_LOOPBACK_SELFTEST
+	bool "Test IPv4 UDP delivery through software loopback"
+	depends on RASPI4B_NET_SELFTEST && NET_LOOPBACK && NET_SOCKOPTS
+	depends on SCHED_WORKQUEUE && SCHED_HPWORK && !SMP && !NET_MCASTGROUP
+	default n
+	help
+	  Send and receive a bounded UDP payload on the software loopback
+	  device before starting the shell. This does not test Ethernet.
+
 config RASPI4B_SD_READONLY
 	bool "Build the experimental Raspberry Pi 4B read-only SD driver"
 	depends on DEVICE_TREE && LIBC_FDT && !DISABLE_MOUNTPOINT

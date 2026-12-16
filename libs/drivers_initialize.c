@@ -57,6 +57,7 @@
 #include "sinxos/libs/vhost/vhost.h"
 #include "sinxos/libs/virtio/virtio.h"
 #include "sinxos/libs/drivers/optee.h"
+#include "sinxos/debug.h"
 
 /****************************************************************************
  * Pre-processor Definitions
@@ -221,7 +222,13 @@ void drivers_initialize(void)
 #ifdef CONFIG_NET_LOOPBACK
   /* Initialize the local loopback device */
 
-  localhost_initialize();
+  {
+    int ret = localhost_initialize();
+    if (ret < 0)
+      {
+        nerr("ERROR: Loopback registration failed: %d\n", ret);
+      }
+  }
 #endif
 
 #ifdef CONFIG_NET_TUN

@@ -22,6 +22,9 @@ int dtb_check(const void *blob, unsigned int size);
 const char *dtb_error(int error);
 int dtb_path_offset(const void *blob, const char *path);
 int dtb_parent(const void *blob, int node);
+/* Resolve a single phandle property; reject malformed or ambiguous targets. */
+
+int dtb_property_node(const void *blob, int node, const char *property);
 /* Start with -1; pass the previous result to find the next matching node. */
 
 int dtb_next_compatible(const void *blob, int previous,

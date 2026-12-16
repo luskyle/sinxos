@@ -51,7 +51,7 @@
 #include "sinxos/stdint.h"
 #include "sinxos/stdbool.h"
 #include "sinxos/errno.h"
-#include "arch/irq.h"
+#include "sinxos/arch/irq.h"
 
 #include "sinxos/libs/net/ip.h"
 #include "sinxos/libs/net/netdev.h"

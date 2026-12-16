@@ -288,6 +288,20 @@ pwd
 | DT-012 | A | G0 控制台 DTB 测试运行无已注册 DTB 场景 → 输出配置地址 fallback 提示；不得把 QEMU fallback 当作真机安全保证。 |
 | DT-013 | D | 对畸形 DTB 做可复现的边界/模糊输入测试，在主机 sanitizer 下运行 → 不越界、崩溃或无限循环，保留失败种子。 |
 | DT-014 | D | 单独破坏 DTB 头部字段及大小 → 返回错误，不越界读取；不把截断或结构损坏用例当成已覆盖所有头字段。 |
+| DT-015 | A | `tests/dtinfo/run_genet_tests.sh`：GENET、MDIO 和 PHY 有效资源及缺失、歧义、越界、错误模式/中断 → 返回对应资源或拒绝且不修改输出。 |
+| DT-016 | M | 真机 RAM 运行 `--genet-test` → 资源与实际 DTB 一致，诊断前后启动区不变并恢复 SD 启动；不将其视为网卡收发测试。 |
+| DT-017 | A | `./tests/genet/run_mdio_tests.sh` → PHY 读取成功、参数错误、忙超时、读取失败及锁错误均符合预期；不依赖真实硬件。 |
+| DT-018 | H | 在有恢复路径的真机 RAM 运行 `--genet-phy-test` → 资源有效，PHY ID 与状态读取成功；记录状态及镜像哈希，比较 MBR/系统分区并恢复 SD 启动。链路可能未连接，不能要求 `link=1`，亦不证明网络收发。 |
+| DT-019 | A | `./tests/dtinfo/run_genet_tests.sh [实际启动.dtb]` → 非空 DMA 区间正确转换；越界、跨窗口、重叠物理或设备地址、溢出、IOMMU 和畸形窗口被拒绝，失败不改输出。实际 DTB 的重叠物理窗口不得任意选择。 |
+| DT-020 | H | 有恢复路径时在真机 RAM 运行 `--genet-test` → `GENETDMATEST` 报告示例区间转换结果；核对实际 DTB、镜像哈希及启动区校验，恢复 SD 启动。地址示例不访问内存，不证明 DMA 或网络收发。 |
+| DT-021 | A | `./tests/genet/run_mdio_tests.sh` → 快照仅对预期 GENET 地址读取修订、MAC 命令及 RX/TX DMA 控制寄存器，不写寄存器；无效输入不读取。调用者负责映射。 |
+| DT-022 | H | 有恢复路径时在真机 RAM 运行 `--genet-phy-test` → 记录 `GENETREGTEST` 原始寄存器、启动方式和镜像哈希，比较启动区并恢复 SD 启动；启用位为零不证明 DMA 已排空。 |
+| DT-023 | A | `./tests/genet/run_mdio_tests.sh` → 按共同能力解析 10/100/1000 Mb/s 半双工和全双工；强制模式、未完成协商、未知选择器、主从故障、读取错误及采样期间链路断开返回错误且不改输出。 |
+| DT-024 | H | 真机连接已知对端，在 RAM 运行 `--genet-phy-test` → 记录 `GENETLINKTEST` 推算的速率和双工、对端配置及镜像哈希；比较启动区并恢复 SD 启动。断链或未协商时应报错，不代表数据收发通过。 |
+| NET-001 | H | 在有恢复路径的真机 RAM 运行 `--net-test` → 创建两个 UDP 套接字，验证重复绑定被拒绝及关闭后的端口复用，输出 `NETTEST PASS error=0` 并进入 CLI；比较启动区并恢复 SD 启动。不代表网卡或网络收发可用。 |
+| NET-002 | H | 在有恢复路径的真机 RAM 运行 `--loopback-test` → 输出 `NETTEST PASS` 和 `LOOPBACKTEST PASS`，校验 UDP 软件回环载荷，进入 CLI 并恢复 SD 启动；不代表 GENET 或物理网络可用。 |
+| NET-003 | M | `./tests/loopback/run_tests.sh` → 验证软件回环注册、重复注册及失败重试，工作队列和网络锁错误、接口关闭与轮询；不模拟真实调度。 |
+| HW-001 | A/H | `python3 -m unittest discover -s tests -p test_rpi4b_hardware_ram_unit.py` 覆盖 ping 和传输重试、校验失败、未知状态和恢复；按测试说明在专用测试卡上运行 `test_rpi4b_hardware_ram.py` 验证 RAM 启动及 SD 恢复。 |
 
 ## 9. 内存、中断、调度与计时
 

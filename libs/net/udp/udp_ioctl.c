@@ -35,7 +35,7 @@
 #include "sinxos/net/if.h"
 
 #include "sinxos/fs/ioctl.h"
-#include "sinxos/libs/mm/iob.h"
+#include "sinxos/mm/iob.h"
 #include "sinxos/libs/net/net.h"
 
 #include "udp/udp.h"

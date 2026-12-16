@@ -60,6 +60,10 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--timer-test` | 启用定时器及调度自检 |
 | `--gpio-test` | 启用 GPIO 自检 |
 | `--storage-test` | 启用 eMMC2 只读探测自检 |
+| `--genet-test` | 解析 GENET、MDIO、PHY 和示例 DMA 地址窗口，不访问硬件寄存器或启动 DMA |
+| `--genet-phy-test` | 额外映射 GENET，读取 MAC/DMA 控制状态、PHY 标识并推算自协商速率；仅供 flat 真机诊断，依赖固件配置，不提供网络收发 |
+| `--net-test` | 显式启用 IPv4 UDP 套接字创建、绑定冲突和端口复用自检；不注册网卡或收发数据，默认构建仍关闭网络 |
+| `--loopback-test` | 启用 `--net-test` 和独立软件回环驱动，验证有界 UDP 载荷收发；不验证物理网卡 |
 | `--sd-readonly` | 启用实验性 SD 只读块设备 |
 | `--sd-read-test` | 启用单独的 SD 读取自检，不可与写入配置组合 |
 | `--sd-write` | 启用实验性整卡写入，只用于专用测试卡 |

@@ -66,6 +66,13 @@ static const struct arm_mmu_region g_mmu_regions[] =
                         CONFIG_DEVICEIO_BASEADDR, CONFIG_DEVICEIO_SIZE,
                         MT_DEVICE_NGNRNE | MT_RW | MT_SECURE),
 
+#if defined(CONFIG_ARCH_CHIP_QEMU_RASPI4B) && \
+    defined(CONFIG_RASPI4B_GENET_PHY_SELFTEST)
+  MMU_REGION_FLAT_ENTRY("GENET_REGION",
+                        RASPI4B_GENET_MMIO_BASE, RASPI4B_GENET_MMIO_SIZE,
+                        MT_DEVICE_NGNRNE | MT_RW | MT_SECURE),
+#endif
+
   MMU_REGION_FLAT_ENTRY("DRAM0_S0",
                         CONFIG_RAMBANK1_ADDR, CONFIG_RAMBANK1_SIZE,
                         MT_NORMAL | MT_RW | MT_SECURE),
@@ -171,6 +178,17 @@ void arm64_chip_boot(void)
                                 (uintptr_t)CONFIG_DEVICEIO_BASEADDR +
                                 CONFIG_DEVICEIO_SIZE,
                                 g_raspi4b_qemu_dtb_fallback);
+#  ifdef CONFIG_RASPI4B_GENET_PHY_SELFTEST
+  if (ret == 0)
+    {
+      ret = raspi4b_nomap_check(fdt_get(), fdt_get_size(),
+                                CONFIG_RAMBANK1_ADDR, CONFIG_RAM_END,
+                                RASPI4B_GENET_MMIO_BASE,
+                                RASPI4B_GENET_MMIO_BASE +
+                                RASPI4B_GENET_MMIO_SIZE,
+                                false);
+    }
+#  endif
   if (ret < 0)
     {
 #  ifdef CONFIG_ARCH_EARLY_PRINT

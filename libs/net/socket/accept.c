@@ -38,7 +38,7 @@
 #include "sinxos/libs/cancelpt.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/libs/kmalloc.h"
-#include "arch/irq.h"
+#include "sinxos/arch/irq.h"
 
 #include "socket/socket.h"
 

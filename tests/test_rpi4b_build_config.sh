@@ -145,6 +145,45 @@ if ! cmp -s "${TMP_DIR}/original-config" "${TEST_ROOT}/.config" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --genet-phy-test \
+  >"${TMP_DIR}/genet-phy.log" 2>&1
+genet_config="${TEST_ROOT}/_build/raspi4b-cli-genet-test-phy/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_GENET_SELFTEST=y' "${genet_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_GENET_PHY_SELFTEST=y' "${genet_config}" ||
+   ! grep -Fxq 'CONFIG_BCMGENET_MDIO=y' "${genet_config}" ||
+   ! grep -Fxq 'CONFIG_MII_PHY_LINK=y' "${genet_config}" ||
+   grep -Fxq 'CONFIG_BCMGENET_MDIO=y' "${qemu_config}"; then
+  printf 'GENET PHY build did not isolate its common MDIO dependency.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --net-test \
+  >"${TMP_DIR}/net.log" 2>&1
+net_config="${TEST_ROOT}/_build/raspi4b-qemu-cli-net-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_NET_SELFTEST=y' "${net_config}" ||
+   ! grep -Fxq 'CONFIG_NET=y' "${net_config}" ||
+   ! grep -Fxq 'CONFIG_NETDEV_LATEINIT=y' "${net_config}" ||
+   ! grep -Fxq 'CONFIG_NET_IPv4=y' "${net_config}" ||
+   ! grep -Fxq 'CONFIG_NET_UDP=y' "${net_config}" ||
+   ! grep -Fxq 'CONFIG_MM_IOB=y' "${net_config}" ||
+   grep -Fxq 'CONFIG_NET=y' "${qemu_config}"; then
+  printf 'Network self-test configuration was not isolated.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --loopback-test \
+  >"${TMP_DIR}/loopback.log" 2>&1
+loopback_config="${TEST_ROOT}/_build/raspi4b-cli-net-test-loopback/seen.config"
+for option in CONFIG_NET_LOOPBACK=y CONFIG_RASPI4B_LOOPBACK_SELFTEST=y \
+              CONFIG_NET_SOCKOPTS=y CONFIG_SCHED_WORKQUEUE=y \
+              CONFIG_SCHED_HPNTHREADS=1 CONFIG_SCHED_HPWORKSTACKSIZE=8192; do
+  if ! grep -Fxq "${option}" "${loopback_config}" ||
+     grep -Fxq "${option}" "${net_config}"; then
+    printf 'Loopback self-test dependency not isolated: %s\n' "${option}" >&2
+    exit 1
+  fi
+done
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --release \
   >"${TMP_DIR}/release.log" 2>&1
 release="${TEST_ROOT}/_build/raspi4b-qemu-cli-release"

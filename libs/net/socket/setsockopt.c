@@ -33,7 +33,7 @@
 #include "sinxos/errno.h"
 #include "sinxos/debug.h"
 #include "sinxos/assert.h"
-#include "arch/irq.h"
+#include "sinxos/arch/irq.h"
 
 #include "sinxos/fs/fs.h"
 #include "sinxos/libs/net/net.h"

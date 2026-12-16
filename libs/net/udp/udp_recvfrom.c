@@ -35,7 +35,7 @@
 #include "sinxos/sys/time.h"
 #include "sinxos/libs/semaphore.h"
 #include "sinxos/libs/net/net.h"
-#include "sinxos/libs/mm/iob.h"
+#include "sinxos/mm/iob.h"
 #include "sinxos/libs/net/netdev.h"
 #include "sinxos/libs/net/ip.h"
 #include "sinxos/libs/net/udp.h"

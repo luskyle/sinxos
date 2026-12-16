@@ -89,6 +89,7 @@ python3 -m unittest discover -s tests -p test_rpi4b_sd_image.py -v
 | [kernel/](kernel/)   | 内核、架构支持、调度、内存、中断和时间管理 |
 | [libs/](libs/)       | C 库、文件系统、驱动接口及 shell 等组件    |
 | [bsp/](bsp/)         | 板级配置和树莓派 4B 板级实现               |
+| [drivers/](drivers/) | 可复用的设备驱动；板级资源发现和接线仍由 BSP 负责 |
 | [sinxos/](sinxos/)   | 项目头文件和公共接口                       |
 | [scripts/](scripts/) | 构建、QEMU 运行和镜像生成工具              |
 | [tests/](tests/)     | 主机端与 QEMU 测试、设备树测试样本         |

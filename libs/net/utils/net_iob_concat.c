@@ -28,7 +28,7 @@
 
 #include "sinxos/sys/types.h"
 
-#include "sinxos/libs/mm/iob.h"
+#include "sinxos/mm/iob.h"
 
 #ifdef CONFIG_MM_IOB
 

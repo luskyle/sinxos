@@ -37,7 +37,7 @@
 #include "sinxos/libs/clock.h"
 #include "sinxos/libs/semaphore.h"
 #include "sinxos/sched.h"
-#include "sinxos/libs/mm/iob.h"
+#include "sinxos/mm/iob.h"
 #include "sinxos/libs/net/net.h"
 
 #include "utils/utils.h"
