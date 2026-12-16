@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+binary="$(mktemp)"
+resource_binary="$(mktemp)"
+fixture="$(mktemp)"
+trap 'rm -f -- "${binary}" "${resource_binary}" "${fixture}"' EXIT
+gcc -std=c11 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -DCONFIG_ARCH_DCACHE -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/mailbox/test_mailbox.c" \
+  "${root}/drivers/mailbox/bcm2835_mailbox.c" -o "${binary}"
+for mode in 0 1 2 3 4 5 6 7 8 9 10 11 12; do
+  "${binary}" "${mode}"
+done
+if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
+  libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"
+elif [[ -f "${root}/libs/libc/fdt/dtc/libfdt/fdt.c" ]]; then
+  libfdt="${root}/libs/libc/fdt/dtc/libfdt"
+else
+  libfdt="${root}/_build/raspi4b-cli/_deps/dtc-src/libfdt"
+fi
+for file in "${libfdt}/libfdt.h" "${libfdt}/fdt.c"; do
+  if [[ ! -f "${file}" ]]; then
+    printf 'Missing libfdt source: %s\n' "${file}" >&2
+    exit 2
+  fi
+done
+dtc -I dts -O dtb -o "${fixture}" "${root}/tests/dtinfo/fixture.dts"
+gcc -std=c11 -D_POSIX_C_SOURCE=200809L -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -ffunction-sections -Wl,--gc-sections \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
+  "${root}/tests/mailbox/test_resources.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_mailbox.c" \
+  "${root}/libs/libc/fdt/dt_access.c" \
+  "${libfdt}/fdt.c" "${libfdt}/fdt_ro.c" "${libfdt}/fdt_wip.c" \
+  "${libfdt}/fdt_sw.c" "${libfdt}/fdt_rw.c" \
+  "${libfdt}/fdt_strerror.c" "${libfdt}/fdt_empty_tree.c" \
+  "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
+  "${libfdt}/fdt_check.c" -o "${resource_binary}"
+"${resource_binary}" "${fixture}" "$@"

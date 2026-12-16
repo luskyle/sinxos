@@ -23,6 +23,8 @@ struct raspi4b_genet_state_s
   unsigned int mac_command;
   unsigned int rx_dma_control;
   unsigned int tx_dma_control;
+  unsigned int rx_dma_status;
+  unsigned int tx_dma_status;
 };
 
 struct raspi4b_genet_link_s
@@ -34,8 +36,21 @@ struct raspi4b_genet_link_s
 int raspi4b_genet_discover(const void *fdt, unsigned int fdt_size,
                            struct raspi4b_genet_resources_s *resources);
 
+/* Prefer mac-address; use local-mac-address only when the former is absent.
+ * Reject invalid addresses and leave the output unchanged on error.
+ */
+
+int raspi4b_genet_mac_address(const void *fdt, unsigned int fdt_size,
+                              unsigned char address[6]);
+
 int raspi4b_genet_phy_read(const struct raspi4b_genet_resources_s *resources,
                            unsigned int reg, unsigned int *value);
+int raspi4b_genet_phy_id(const struct raspi4b_genet_resources_s *resources,
+                         unsigned long *id);
+int raspi4b_genet_phy_write(const struct raspi4b_genet_resources_s *resources,
+                            unsigned int reg, unsigned int value);
+int raspi4b_genet_restart_autoneg(
+  const struct raspi4b_genet_resources_s *resources);
 
 /* Best-effort Clause 22 copper autonegotiation snapshot, not an atomic link
  * state. Forced modes, unsupported selectors and incomplete links are errors.
@@ -46,8 +61,8 @@ int raspi4b_genet_negotiated_link(
   const struct raspi4b_genet_resources_s *resources,
   struct raspi4b_genet_link_s *link);
 
-/* Diagnostic snapshot only: disabled enable bits do not prove DMA has
- * drained or that buffers can be reused. No synchronization is provided.
+/* Diagnostic snapshot only: control and status values are not atomic and
+ * do not prove DMA has drained or that buffers can be reused.
  */
 
 int raspi4b_genet_read_state(const struct raspi4b_genet_resources_s *resources,

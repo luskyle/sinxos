@@ -10,24 +10,19 @@
 
 #include "sinxos/errno.h"
 #include "sinxos/stdint.h"
-#include "sinxos/libs/spinlock.h"
 #if defined(CONFIG_DEVICE_TREE) && defined(CONFIG_LIBC_FDT)
 #  include "sinxos/libs/dtb.h"
 #  include "sinxos/libs/fdt.h"
 #endif
 
 #include "raspi4b_gpio.h"
+#include "drivers/gpio/bcm2711_gpio.h"
 
 #define GPIO_BASE       (CONFIG_DEVICEIO_BASEADDR + 0x200000)
-#define GPIO_SET0       0x1c
-#define GPIO_CLEAR0     0x28
 #define GPIO_LEVEL0     0x34
 #define GPIO_MIN_SIZE   (GPIO_LEVEL0 + sizeof(uint32_t))
-#define GPIO_INPUT      0u
-#define GPIO_OUTPUT     1u
 
-static volatile uint32_t *g_gpio;
-static spinlock_t g_gpio_lock = SP_UNLOCKED;
+static struct bcm2711_gpio_s g_gpio;
 
 int raspi4b_gpio_initialize(void)
 {
@@ -41,7 +36,8 @@ int raspi4b_gpio_initialize(void)
   int length;
   int ret;
 
-  g_gpio = NULL;
+  g_gpio.base = NULL;
+  g_gpio.size = 0;
   if (fdt == NULL)
     {
       return -ENODEV;
@@ -97,7 +93,8 @@ int raspi4b_gpio_initialize(void)
       return -EINVAL;
     }
 
-  g_gpio = (volatile uint32_t *)(uintptr_t)address;
+  g_gpio.base = (volatile uint32_t *)(uintptr_t)address;
+  g_gpio.size = (size_t)size;
   return 0;
 #else
   return -ENOSYS;
@@ -111,17 +108,11 @@ static int gpio_check(unsigned int pin)
       return -EINVAL;
     }
 
-  return g_gpio == NULL ? -ENODEV : 0;
-}
-
-static unsigned int gpio_function(unsigned int pin)
-{
-  return (g_gpio[pin / 10] >> ((pin % 10) * 3)) & 7u;
+  return g_gpio.base == NULL ? -ENODEV : 0;
 }
 
 int raspi4b_gpio_function(unsigned int pin, unsigned int *function)
 {
-  irqstate_t flags;
   int ret = gpio_check(pin);
 
   if (ret < 0 || function == NULL)
@@ -129,10 +120,7 @@ int raspi4b_gpio_function(unsigned int pin, unsigned int *function)
       return ret < 0 ? ret : -EINVAL;
     }
 
-  flags = spin_lock_irqsave(&g_gpio_lock);
-  *function = gpio_function(pin);
-  spin_unlock_irqrestore(&g_gpio_lock, flags);
-  return 0;
+  return bcm2711_gpio_function(&g_gpio, pin, function);
 }
 
 int raspi4b_gpio_read(unsigned int pin, bool *value)
@@ -144,58 +132,23 @@ int raspi4b_gpio_read(unsigned int pin, bool *value)
       return ret < 0 ? ret : -EINVAL;
     }
 
-  *value = (g_gpio[GPIO_LEVEL0 / sizeof(uint32_t)] & (1u << pin)) != 0;
-  return 0;
-}
-
-static int gpio_direction(unsigned int pin, unsigned int direction,
-                          bool value)
-{
-  irqstate_t flags;
-  unsigned int shift;
-  uint32_t reg;
-  int ret = gpio_check(pin);
-
-  if (ret < 0)
-    {
-      return ret;
-    }
-
-  flags = spin_lock_irqsave(&g_gpio_lock);
-  if (gpio_function(pin) > GPIO_OUTPUT)
-    {
-      spin_unlock_irqrestore(&g_gpio_lock, flags);
-      return -EBUSY;
-    }
-
-  if (direction == GPIO_OUTPUT)
-    {
-      /* Preload the output latch before selecting output mode. */
-
-      g_gpio[(value ? GPIO_SET0 : GPIO_CLEAR0) / sizeof(uint32_t)] =
-        1u << pin;
-    }
-
-  shift = (pin % 10) * 3;
-  reg = g_gpio[pin / 10];
-  g_gpio[pin / 10] = (reg & ~(7u << shift)) | (direction << shift);
-  spin_unlock_irqrestore(&g_gpio_lock, flags);
-  return 0;
+  return bcm2711_gpio_read(&g_gpio, pin, value);
 }
 
 int raspi4b_gpio_input(unsigned int pin)
 {
-  return gpio_direction(pin, GPIO_INPUT, false);
+  int ret = gpio_check(pin);
+  return ret < 0 ? ret : bcm2711_gpio_input(&g_gpio, pin);
 }
 
 int raspi4b_gpio_output(unsigned int pin, bool value)
 {
-  return gpio_direction(pin, GPIO_OUTPUT, value);
+  int ret = gpio_check(pin);
+  return ret < 0 ? ret : bcm2711_gpio_output(&g_gpio, pin, value);
 }
 
 int raspi4b_gpio_write(unsigned int pin, bool value)
 {
-  irqstate_t flags;
   int ret = gpio_check(pin);
 
   if (ret < 0)
@@ -203,14 +156,5 @@ int raspi4b_gpio_write(unsigned int pin, bool value)
       return ret;
     }
 
-  flags = spin_lock_irqsave(&g_gpio_lock);
-  if (gpio_function(pin) != GPIO_OUTPUT)
-    {
-      spin_unlock_irqrestore(&g_gpio_lock, flags);
-      return -EPERM;
-    }
-
-  g_gpio[(value ? GPIO_SET0 : GPIO_CLEAR0) / sizeof(uint32_t)] = 1u << pin;
-  spin_unlock_irqrestore(&g_gpio_lock, flags);
-  return 0;
+  return bcm2711_gpio_write(&g_gpio, pin, value);
 }

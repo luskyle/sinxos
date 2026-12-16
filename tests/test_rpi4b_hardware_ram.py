@@ -15,7 +15,8 @@ from test_rpi4b_hardware_vfs import Guest, SHELL, UBOOT, require
 
 
 def run(guest: Guest, filename: str, image: bytes, server: str, client: str,
-        netmask: str, expected: list[str], restored: str, attempts: int) -> None:
+        netmask: str, expected: list[str], restored: str, attempts: int,
+        restore_marker: str | None = None) -> None:
     state = "unknown"
     before = None
 
@@ -76,8 +77,11 @@ def run(guest: Guest, filename: str, image: bytes, server: str, client: str,
         state = "unknown"
         guest.send("booti 0x80000 - 0x02600000")
         output = guest.until(SHELL, 120).replace("\r", "")
-        state = "diagnostic"
+        state = ("diagnostic" if restore_marker is None or
+                 restore_marker in output else "diagnostic-unsafe")
         print(output, flush=True)
+        require(state == "diagnostic",
+                "Restore refused: diagnostic safety marker missing; leave board powered on")
         for marker in expected:
             require(marker in output, f"Missing diagnostic output: {marker}")
         guest.ok("echo SINXOS_RAM_OK", "SINXOS_RAM_OK")
@@ -114,13 +118,16 @@ def main() -> None:
     parser.add_argument("--attempts", type=int, default=3,
                         help="maximum attempts each for ping and TFTP (1-5)")
     parser.add_argument("--allow-reboot", action="store_true")
+    parser.add_argument("--restore-only-after",
+                        help="do not warm reboot the diagnostic unless this marker appears")
     args = parser.parse_args()
 
     if not args.allow_reboot:
         parser.error("--allow-reboot is required for the documented test card")
     if not 1 <= args.attempts <= 5:
         parser.error("--attempts must be between 1 and 5")
-    if not args.restored_expect or any(not marker for marker in args.expect):
+    if (not args.restored_expect or any(not marker for marker in args.expect) or
+            args.restore_only_after == ""):
         parser.error("Expected output markers must not be empty")
     try:
         network = ipaddress.IPv4Network(f"{args.client}/{args.netmask}",
@@ -147,7 +154,7 @@ def main() -> None:
             try:
                 run(guest, temporary.name, image, str(args.server),
                     str(args.client), str(network.netmask), args.expect,
-                    args.restored_expect, args.attempts)
+                    args.restored_expect, args.attempts, args.restore_only_after)
             finally:
                 guest.close()
         finally:

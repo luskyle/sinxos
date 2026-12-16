@@ -76,8 +76,39 @@ int raspi4b_emmc2_selftest(struct raspi4b_emmc2_info_s *info);
 #ifdef CONFIG_RASPI4B_SD_READONLY
 #  include "raspi4b_sd.h"
 #endif
+#ifdef CONFIG_RASPI4B_MAILBOX_SELFTEST
+#  include "raspi4b_mailbox.h"
+#endif
+#ifdef CONFIG_RASPI4B_PCIE_SELFTEST
+#  include "raspi4b_pcie.h"
+#endif
 #ifdef CONFIG_RASPI4B_GENET_SELFTEST
 #  include "raspi4b_genet.h"
+#endif
+#ifdef CONFIG_RASPI4B_GENET_PHY_SELFTEST
+#  include <arch/chip/chip.h>
+extern char _sbss[];
+extern char _ebss[];
+int raspi4b_cache_selftest(unsigned int *line_size, uintptr_t *address,
+                           size_t *length);
+int raspi4b_cache_geometry_selftest(unsigned long *expected,
+                                    unsigned long *observed);
+#endif
+#ifdef CONFIG_RASPI4B_GENET_PHY_RESTART_SELFTEST
+int raspi4b_genet_restart_selftest(
+  const struct raspi4b_genet_resources_s *resources);
+#endif
+#ifdef CONFIG_RASPI4B_GENET_MAC_SELFTEST
+int raspi4b_genet_mac_selftest(
+  const struct raspi4b_genet_resources_s *resources,
+  const unsigned char address[6]);
+#endif
+#ifdef CONFIG_RASPI4B_GENET_DMA_STOP_SELFTEST
+int raspi4b_genet_dma_stop_selftest(
+  const struct raspi4b_genet_resources_s *resources);
+#endif
+#ifdef CONFIG_RASPI4B_RNG200_SELFTEST
+int raspi4b_rng200_selftest(void);
 #endif
 
 #ifdef CONFIG_RASPI4B_NET_SELFTEST
@@ -503,6 +534,24 @@ int sinxos_shell_main(int argc, char *argv[])
       return ret;
     }
 
+#ifdef CONFIG_RASPI4B_RNG200_SELFTEST
+  {
+    char result[96];
+    int test_ret = raspi4b_rng200_selftest();
+    int length = snprintf(result, sizeof(result), "RNG200TEST %s error=%d\n",
+                          test_ret == 0 ? "PASS" : "FAIL", test_ret);
+
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format RNG200 self-test result", -EIO);
+      }
+  }
+#endif
+
 #ifdef CONFIG_RASPI4B_NET_SELFTEST
   {
     char result[96];
@@ -692,6 +741,49 @@ int sinxos_shell_main(int argc, char *argv[])
       }
   }
 #endif
+#ifdef CONFIG_RASPI4B_MAILBOX_SELFTEST
+  {
+    char result[128];
+    uint32_t revision = 0;
+    uint32_t temperature = 0;
+    uint32_t uart_hz = 0;
+    int test_ret = raspi4b_mailbox_selftest(&revision, &temperature, &uart_hz);
+    int length = snprintf(result, sizeof(result),
+                          "MAILBOXTEST %s error=%d revision=0x%08x temp_mC=%u uart_hz=%u\n",
+                          test_ret == 0 ? "PASS" : "FAIL",
+                          test_ret, revision, temperature, uart_hz);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format mailbox self-test result", -EIO);
+      }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_PCIE_SELFTEST
+  {
+    char result[256];
+    struct raspi4b_pcie_resources_s info = { 0 };
+    int test_ret = raspi4b_pcie_resources(fdt_get(), fdt_get_size(), &info);
+    int length = snprintf(result, sizeof(result),
+                          "PCIETEST %s error=%d reg=0x%llx/0x%llx irq=%u,%u flags=0x%x,0x%x mem=0x%llx/0x%llx/0x%llx dma=0x%llx/0x%llx/0x%llx\n",
+                          test_ret == 0 ? "PASS" : "FAIL", test_ret,
+                          info.address, info.size, info.irq[0], info.irq[1],
+                          info.irq_flags[0], info.irq_flags[1], info.pci_address,
+                          info.cpu_address, info.window_size, info.dma_address,
+                          info.dma_cpu_address, info.dma_size);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format PCIe resource result", -EIO);
+      }
+  }
+#endif
 #ifdef CONFIG_RASPI4B_GENET_SELFTEST
   {
     char result[160];
@@ -731,6 +823,115 @@ int sinxos_shell_main(int argc, char *argv[])
     }
 #ifdef CONFIG_RASPI4B_GENET_PHY_SELFTEST
     {
+      unsigned char mac[6];
+      int mac_ret = raspi4b_genet_mac_address(fdt_get(), fdt_get_size(),
+                                               mac);
+
+      length = snprintf(result, sizeof(result),
+                        "GENETMACTEST %s error=%d\n",
+                        mac_ret == 0 ? "PASS" : "FAIL", mac_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format GENET MAC address result", -EIO);
+        }
+#ifdef CONFIG_RASPI4B_GENET_MAC_SELFTEST
+      if (mac_ret == 0)
+        {
+          mac_ret = raspi4b_genet_mac_selftest(&info, mac);
+        }
+
+      length = snprintf(result, sizeof(result),
+                        "GENETMACWRITETEST %s error=%d\n",
+                        mac_ret == 0 ? "PASS" : "FAIL", mac_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format GENET MAC write result", -EIO);
+        }
+#endif
+    }
+    {
+      unsigned long expected = 0;
+      unsigned long observed = 0;
+      int cache_ret = raspi4b_cache_geometry_selftest(&expected, &observed);
+
+      length = snprintf(result, sizeof(result),
+                        "GENETGEOMETRYTEST %s l1=%lu read=%lu error=%d\n",
+                        cache_ret == 0 ? "PASS" : "FAIL",
+                        expected, observed, cache_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format cache geometry result", -EIO);
+        }
+    }
+    {
+      unsigned int line_size = 0;
+      uintptr_t address = 0;
+      size_t buffer_length = 0;
+      unsigned long long dma_address = 0;
+      int cache_ret = raspi4b_cache_selftest(&line_size, &address,
+                                              &buffer_length);
+      int dma_ret = cache_ret;
+
+      length = snprintf(result, sizeof(result),
+                        "GENETCACHETEST %s line=%u error=%d\n",
+                        cache_ret == 0 ? "PASS" : "FAIL",
+                        line_size, cache_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format GENET cache result", -EIO);
+        }
+
+      if (dma_ret == 0)
+        {
+          /* The flat Pi 4B RAM mapping is identity mapped. */
+
+          if (address < (uintptr_t)_sbss || address >= (uintptr_t)_ebss ||
+              buffer_length > (uintptr_t)_ebss - address ||
+              address >= CONFIG_RAM_END ||
+              buffer_length > CONFIG_RAM_END - address)
+            {
+              dma_ret = -ERANGE;
+            }
+          else
+            {
+              dma_ret = raspi4b_genet_dma_translate(
+                fdt_get(), fdt_get_size(), address, buffer_length,
+                &dma_address);
+            }
+        }
+
+      length = snprintf(result, sizeof(result),
+                        "GENETDMABUFTEST %s addr=0x%llx size=%lu dma=0x%llx error=%d\n",
+                        dma_ret == 0 ? "PASS" : "FAIL",
+                        (unsigned long long)address,
+                        (unsigned long)buffer_length, dma_address, dma_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format GENET DMA buffer result", -EIO);
+        }
+    }
+
+    {
       struct raspi4b_genet_state_s state = { 0 };
       int state_ret = test_ret;
 
@@ -752,28 +953,51 @@ int sinxos_shell_main(int argc, char *argv[])
         {
           raspi4b_console_error("format GENET register result", -EIO);
         }
+
+      length = snprintf(result, sizeof(result),
+                        "GENETDMASTATUS %s rx=0x%08x tx=0x%08x error=%d\n",
+                        state_ret == 0 ? "PASS" : "FAIL",
+                        state.rx_dma_status, state.tx_dma_status, state_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format GENET DMA status result", -EIO);
+        }
+#ifdef CONFIG_RASPI4B_GENET_DMA_STOP_SELFTEST
+      {
+        int stop_ret = state_ret;
+
+        if (stop_ret == 0)
+          {
+            stop_ret = raspi4b_genet_dma_stop_selftest(&info);
+          }
+
+        length = snprintf(result, sizeof(result),
+                          "GENETDMASTOPTEST %s error=%d\n",
+                          stop_ret == 0 ? "PASS" : "FAIL", stop_ret);
+        if (length > 0 && (size_t)length < sizeof(result))
+          {
+            raspi4b_shell_write(&console, result, (size_t)length);
+          }
+        else
+          {
+            raspi4b_console_error("format GENET DMA stop result", -EIO);
+          }
+      }
+#endif
     }
 
     {
-      unsigned int id1 = 0;
-      unsigned int id2 = 0;
+      unsigned long id = 0;
       unsigned int status = 0;
       int phy_ret = test_ret;
 
       if (phy_ret == 0)
         {
-          phy_ret = raspi4b_genet_phy_read(&info, 2, &id1);
-        }
-
-      if (phy_ret == 0)
-        {
-          phy_ret = raspi4b_genet_phy_read(&info, 3, &id2);
-        }
-
-      if (phy_ret == 0 && ((id1 == 0 && id2 == 0) ||
-                           (id1 == 0xffff && id2 == 0xffff)))
-        {
-          phy_ret = -ENODEV;
+          phy_ret = raspi4b_genet_phy_id(&info, &id);
         }
 
       if (phy_ret == 0)
@@ -787,9 +1011,9 @@ int sinxos_shell_main(int argc, char *argv[])
         }
 
       length = snprintf(result, sizeof(result),
-                        "GENETPHYTEST %s id=0x%04x%04x status=0x%04x link=%u autoneg=%u error=%d\n",
+                        "GENETPHYTEST %s id=0x%08lx status=0x%04x link=%u autoneg=%u error=%d\n",
                         phy_ret == 0 ? "PASS" : "FAIL",
-                        id1, id2, status, (status >> 2) & 1u,
+                        id, status, (status >> 2) & 1u,
                         (status >> 5) & 1u, phy_ret);
       if (length > 0 && (size_t)length < sizeof(result))
         {
@@ -822,6 +1046,28 @@ int sinxos_shell_main(int argc, char *argv[])
           raspi4b_console_error("format GENET link result", -EIO);
         }
     }
+#ifdef CONFIG_RASPI4B_GENET_PHY_RESTART_SELFTEST
+    {
+      int restart_ret = test_ret;
+
+      if (restart_ret == 0)
+        {
+          restart_ret = raspi4b_genet_restart_selftest(&info);
+        }
+
+      length = snprintf(result, sizeof(result),
+                        "GENETRESTARTTEST %s error=%d\n",
+                        restart_ret == 0 ? "PASS" : "FAIL", restart_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format GENET restart result", -EIO);
+        }
+    }
+#endif
 #endif
   }
 #endif

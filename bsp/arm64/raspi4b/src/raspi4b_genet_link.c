@@ -16,6 +16,35 @@ static int raspi4b_genet_link_read(const void *context, unsigned int reg,
   return raspi4b_genet_phy_read(context, reg, value);
 }
 
+static int raspi4b_genet_link_write(const void *context, unsigned int reg,
+                                    unsigned int value)
+{
+  return raspi4b_genet_phy_write(context, reg, value);
+}
+
+int raspi4b_genet_restart_autoneg(
+  const struct raspi4b_genet_resources_s *resources)
+{
+  if (resources == NULL)
+    {
+      return -EINVAL;
+    }
+
+  return mii_restart_autoneg(raspi4b_genet_link_read,
+                             raspi4b_genet_link_write, resources);
+}
+
+int raspi4b_genet_phy_id(const struct raspi4b_genet_resources_s *resources,
+                         unsigned long *id)
+{
+  if (resources == NULL || id == NULL)
+    {
+      return -EINVAL;
+    }
+
+  return mii_phy_id(raspi4b_genet_link_read, resources, id);
+}
+
 int raspi4b_genet_negotiated_link(
   const struct raspi4b_genet_resources_s *resources,
   struct raspi4b_genet_link_s *link)

@@ -135,6 +135,10 @@ qemu_config="${TEST_ROOT}/_build/raspi4b-qemu-cli/seen.config"
 timer_config="${TEST_ROOT}/_build/raspi4b-qemu-cli-timer-test/seen.config"
 if ! cmp -s "${TMP_DIR}/original-config" "${TEST_ROOT}/.config" ||
    ! grep -Fxq 'CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP=y' "${qemu_config}" ||
+   ! grep -Fxq 'CONFIG_ARCH_DCACHE=y' "${qemu_config}" ||
+   ! grep -Fxq 'CONFIG_ARCH_DCACHE=y' "${timer_config}" ||
+   ! grep -Fxq 'CONFIG_ARCH_ICACHE=y' "${qemu_config}" ||
+   ! grep -Fxq 'CONFIG_ARCH_ICACHE=y' "${timer_config}" ||
    grep -Fxq 'CONFIG_RASPI4B_TIMER_SELFTEST=y' "${qemu_config}" ||
    ! grep -Fxq 'CONFIG_RASPI4B_TIMER_SELFTEST=y' "${timer_config}" ||
    grep -Fxq 'CONFIG_ARCH_HAVE_IRQTRIGGER=y' "${qemu_config}" ||
@@ -145,15 +149,97 @@ if ! cmp -s "${TMP_DIR}/original-config" "${TEST_ROOT}/.config" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --mailbox-test \
+  >"${TMP_DIR}/mailbox.log" 2>&1
+mailbox_config="${TEST_ROOT}/_build/raspi4b-cli-mailbox-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_MAILBOX_SELFTEST=y' "${mailbox_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2835_MAILBOX=y' "${mailbox_config}" ||
+   grep -Fxq 'CONFIG_BCM2835_MAILBOX=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --mailbox-test \
+     >"${TMP_DIR}/mailbox-qemu.log" 2>&1; then
+  printf 'Mailbox diagnostic was not isolated to its hardware build.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --pcie-test \
+  >"${TMP_DIR}/pcie.log" 2>&1
+pcie_config="${TEST_ROOT}/_build/raspi4b-cli-pcie-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_PCIE_SELFTEST=y' "${pcie_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_PCIE_SELFTEST=y' "${qemu_config}"; then
+  printf 'PCIe resource diagnostic configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --genet-phy-test \
   >"${TMP_DIR}/genet-phy.log" 2>&1
 genet_config="${TEST_ROOT}/_build/raspi4b-cli-genet-test-phy/seen.config"
 if ! grep -Fxq 'CONFIG_RASPI4B_GENET_SELFTEST=y' "${genet_config}" ||
    ! grep -Fxq 'CONFIG_RASPI4B_GENET_PHY_SELFTEST=y' "${genet_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_GENET_PHY_RESTART_SELFTEST=y' "${genet_config}" ||
    ! grep -Fxq 'CONFIG_BCMGENET_MDIO=y' "${genet_config}" ||
    ! grep -Fxq 'CONFIG_MII_PHY_LINK=y' "${genet_config}" ||
    grep -Fxq 'CONFIG_BCMGENET_MDIO=y' "${qemu_config}"; then
   printf 'GENET PHY build did not isolate its common MDIO dependency.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --genet-phy-restart-test \
+  >"${TMP_DIR}/genet-restart.log" 2>&1
+restart_config="${TEST_ROOT}/_build/raspi4b-cli-genet-test-phy-restart/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_GENET_PHY_RESTART_SELFTEST=y' "${restart_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_GENET_PHY_SELFTEST=y' "${restart_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --genet-phy-restart-test \
+     >"${TMP_DIR}/genet-restart-qemu.log" 2>&1; then
+  printf 'GENET PHY restart was not isolated to its hardware diagnostic.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --genet-mac-write-test \
+  >"${TMP_DIR}/genet-mac.log" 2>&1
+mac_config="${TEST_ROOT}/_build/raspi4b-cli-genet-test-phy-mac-write/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_GENET_MAC_SELFTEST=y' "${mac_config}" ||
+   ! grep -Fxq 'CONFIG_BCMGENET_MAC=y' "${mac_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_GENET_MAC_SELFTEST=y' "${genet_config}" ||
+   grep -Fxq 'CONFIG_BCMGENET_MAC=y' "${genet_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --genet-mac-write-test \
+     >"${TMP_DIR}/genet-mac-qemu.log" 2>&1; then
+  printf 'GENET MAC write was not isolated to its hardware diagnostic.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --genet-dma-stop-test \
+  >"${TMP_DIR}/genet-dma-stop.log" 2>&1
+dma_stop_config="${TEST_ROOT}/_build/raspi4b-cli-genet-test-phy-dma-stop/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_GENET_DMA_STOP_SELFTEST=y' "${dma_stop_config}" ||
+   ! grep -Fxq 'CONFIG_BCMGENET_DMA=y' "${dma_stop_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_GENET_DMA_STOP_SELFTEST=y' "${genet_config}" ||
+   grep -Fxq 'CONFIG_BCMGENET_DMA=y' "${genet_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --genet-dma-stop-test \
+     >"${TMP_DIR}/genet-dma-stop-qemu.log" 2>&1; then
+  printf 'GENET DMA stop was not isolated to its hardware diagnostic.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --rng200-test \
+  >"${TMP_DIR}/rng200.log" 2>&1
+rng_config="${TEST_ROOT}/_build/raspi4b-cli-rng200-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_RNG200_SELFTEST=y' "${rng_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_RNG200=y' "${rng_config}" ||
+   ! grep -Fxq 'CONFIG_BCM_RNG200=y' "${rng_config}" ||
+   grep -Fxq 'CONFIG_BCM_RNG200=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --rng200-test \
+     >"${TMP_DIR}/rng200-qemu.log" 2>&1; then
+  printf 'RNG200 diagnostic was not isolated to hardware builds.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --rng200 \
+  >"${TMP_DIR}/rng200-device.log" 2>&1
+rng_device_config="${TEST_ROOT}/_build/raspi4b-cli-rng200/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_RNG200=y' "${rng_device_config}" ||
+   ! grep -Fxq 'CONFIG_BCM_RNG200=y' "${rng_device_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_RNG200_SELFTEST=y' "${rng_device_config}"; then
+  printf 'RNG200 device configuration was not isolated from its self-test.\n' >&2
   exit 1
 fi
 

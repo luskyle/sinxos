@@ -60,8 +60,15 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--timer-test` | 启用定时器及调度自检 |
 | `--gpio-test` | 启用 GPIO 自检 |
 | `--storage-test` | 启用 eMMC2 只读探测自检 |
+| `--mailbox-test` | 在独立真机镜像查询固件版本、SoC 温度及 UART 配置时钟；超时后不能热重启，须完整断电 |
+| `--pcie-test` | 校验 PCIe 设备树资源及窗口转换，不访问控制器或枚举设备 |
 | `--genet-test` | 解析 GENET、MDIO、PHY 和示例 DMA 地址窗口，不访问硬件寄存器或启动 DMA |
 | `--genet-phy-test` | 额外映射 GENET，读取 MAC/DMA 控制状态、PHY 标识并推算自协商速率；仅供 flat 真机诊断，依赖固件配置，不提供网络收发 |
+| `--genet-phy-restart-test` | 在独立真机诊断镜像中重启 PHY 自协商并等待恢复；会短暂中断以太网链路，不启用 MAC/DMA |
+| `--genet-mac-write-test` | 在停止的 GENET 上暂时写入并恢复 MAC 地址；恢复失败可能留下更改，不启用 DMA |
+| `--genet-dma-stop-test` | 仅在 MAC 和 DMA 已禁用时运行停止流程；不启用 DMA 或测试在途传输 |
+| `--rng200` | 在真机启用只读原始数据设备 `/dev/hwrng0`；不接入密码学熵池 |
+| `--rng200-test` | 在 `--rng200` 基础上测试通过设备读取原始数据 |
 | `--net-test` | 显式启用 IPv4 UDP 套接字创建、绑定冲突和端口复用自检；不注册网卡或收发数据，默认构建仍关闭网络 |
 | `--loopback-test` | 启用 `--net-test` 和独立软件回环驱动，验证有界 UDP 载荷收发；不验证物理网卡 |
 | `--sd-readonly` | 启用实验性 SD 只读块设备 |

@@ -1,5 +1,7 @@
 # 树莓派 4B 硬件支持
 
+驱动集成顺序和当前状态见[驱动集成清单](rpi4b-driver-checklist.md)。
+
 ## 目标范围与验证依据
 
 长期目标是在真实 Raspberry Pi 4 Model B 上支持全部板载硬件和接口。外部接口使用明确指定的代表性外设进行验证，不承诺兼容所有 USB 设备、HAT、摄像头、显示器或协议。设备出现在 DTB 中，或 QEMU 提供了对应模型，并不等于 SinxOS 已支持该设备。允许使用合法可获得的专有固件，但使用前必须记录其许可证、版本、再分发条件和依赖关系。
@@ -39,7 +41,7 @@
 | HDMI 和显示                  | 尚未验证。                                                                                                                                                   | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
-| 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗用于 `reboot` 后重新进入 U-Boot 和网络启动；温度传感器与 RNG 尚未验证。                                                          | 相应的时钟、寄存器及中断或固件接口。检查合理的温度读数、随机数生成器运行及看门狗复位后的恢复。                                        |
+| 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗用于 `reboot` 后重新进入 U-Boot 和网络启动；RNG200 可在专用测试镜像读取原始字；温度传感器尚未验证。 | RNG 输出尚未接入熵池或完成熵质量评估；温度传感器需要可靠的固件接口。 |
 | 状态指示灯、USB-C 和可选 PoE | 尚未验证。实际存在的功能取决于具体板卡和连接的配件。                                                                                                         | 在制定并执行安全测试前，先确认指示灯和电源控制器归属、USB-C 数据与角色能力，以及可选 PoE 硬件。                                       |
 
 ### 官方资料与当前板卡设备树
@@ -107,14 +109,127 @@ RAM 启动并验证，更新 SD 前仍须保留配对的启动环境和镜像备
 时保留原版权、许可及来源，并检查其依赖与安全假设。以下是已核查的
 候选，各项移植和真机验收状态见下表：
 
+Linux 是硬件行为、设备树和依赖的重要参考，但 SinxOS 不是 Linux：
+Linux 的 `CONFIG_*` 不能直接启用 SinxOS 不具备的 Linux 驱动框架。
+例如 Linux v6.12 的 [`CONFIG_BCMGENET`](https://github.com/torvalds/linux/blob/v6.12/drivers/net/ethernet/broadcom/Kconfig)
+依赖 PHY、MDIO 和内核网络设施；[`CONFIG_BRCMFMAC_SDIO`](https://github.com/torvalds/linux/blob/v6.12/drivers/net/wireless/broadcom/brcm80211/brcmfmac/Kconfig)
+还依赖 MMC、无线栈和固件加载器，蓝牙需要
+[`BT_HCIUART_BCM`](https://github.com/torvalds/linux/blob/v6.12/drivers/bluetooth/Kconfig)
+等 UART/HCI 支持。Pi 4B 的无线设备通常需要对应的 brcmfmac 固件、
+板级 NVRAM 和蓝牙补丁；具体名称及许可须按实际芯片、板卡和驱动
+匹配，SinxOS 目前尚无这些固件的加载路径，不能直接使用 Linux 的
+固件安装说明。
+
+Linux 的 [Pi 4B USB 复位实现](https://github.com/torvalds/linux/blob/v6.12/drivers/reset/reset-raspberrypi.c)
+记录 VL805 固件可能由 EEPROM 或 VideoCore 加载；PCIe 和 xHCI 之外
+仍需处理适用的固件复位接口，不能假定任何启动环境都自动加载。
+Linux 驱动可能有 GPL 许可，直接复用须保留许可并审查整体组合及
+再分发义务；不得将其改标为 Apache-2.0。
+
 | 组件 | 上游候选 | 集成现状 |
 | --- | --- | --- |
-| GENET 网卡 | Zephyr 的 [GENET 驱动](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/ethernet/eth_bcmgenet.c)、[MDIO](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/ethernet/mdio/mdio_bcmgenet.c) 和[通用 PHY](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/ethernet/phy/phy_mii.c)，均标注 Apache-2.0；其 [BCM2711 设备树](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/dts/arm64/broadcom/bcm2711.dtsi)包含 GENET。 | MDIO 只读路径已移植到 `drivers/net/mdio`；MAC 和通用 PHY 尚未移植。它们依赖 Zephyr 的设备、网络包、PHY、线程和缓存接口；本项目 `libs/net` 仅验证了不接网卡的 UDP 初始化。其设备树兼容串也不同于本板实际启动 DTB。上游直接将缓冲区指针写入 DMA 描述符，移植时必须处理本板 `dma-ranges`、缓存、缓冲区生命周期和停止/错误路径，不能直接拷贝启用。 |
+| GENET 网卡 | Zephyr 的 [GENET 驱动](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/ethernet/eth_bcmgenet.c)、[MDIO](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/ethernet/mdio/mdio_bcmgenet.c) 和[通用 PHY](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/ethernet/phy/phy_mii.c)，均标注 Apache-2.0；其 [BCM2711 设备树](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/dts/arm64/broadcom/bcm2711.dtsi)包含 GENET。 | MDIO 读写及 PHY 协商重启路径已适配并部分真机验证；完整 MAC 和 Zephyr 通用 PHY 尚未移植。它们依赖 Zephyr 的设备、网络包、PHY、线程和缓存接口；本项目 `libs/net` 仅验证了不接网卡的 UDP 初始化。其设备树兼容串也不同于本板实际启动 DTB。上游直接将缓冲区指针写入 DMA 描述符，移植时必须处理本板 `dma-ranges`、缓存、缓冲区生命周期和停止/错误路径，不能直接拷贝启用。 |
 | GENET 另一候选 | RT-Thread 的 [BCM GENET 驱动](https://github.com/RT-Thread/rt-thread/blob/9ec9427767a06ceaf4baeb6fb7c536c607bcd73b/bsp/raspberry-pi/dm/ethernet/eth-bcmgenet.c)，标注 Apache-2.0。 | 依赖 RT-Thread 设备、DMA、PHY 与网络接口，可与 Zephyr 版本比较，但也不是即插即用。 |
 | GENET Linux/U-Boot | [Linux 驱动](https://github.com/torvalds/linux/blob/master/drivers/net/ethernet/broadcom/genet/bcmgenet.c)为 GPL-2.0-only；[U-Boot 驱动](https://github.com/u-boot/u-boot/blob/master/drivers/net/bcmgenet.c)为 GPL-2.0-or-later。 | 可用于核对接口；不能当作 Apache-2.0 代码直接移植并重新标注许可证。任何源码复用需先审查组合及再分发义务。U-Boot 中网络可用不等于 SinxOS 已有网络。 |
 | I2C、SPI、mailbox、PWM、SDIO 等 | NuttX 上游已有 [BCM2711 板级驱动目录](https://github.com/apache/nuttx/tree/5f6ac1eac1b062e39b8a1ac3855ceef975f5fa38/arch/arm64/src/bcm2711)，相关源码标注 Apache-2.0。 | 优先对照本项目已有继承接口与实际 DTB，逐项移植和真机验收；不得仅凭源码存在就开启禁用节点或声明支持。 |
-| PCIe | Zephyr 的 [BCM PCIe 控制器驱动](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/pcie/controller/pcie_brcmstb.c)标注 Apache-2.0。 | 需核对 Pi 4B 兼容性及 PCIe、中断和 DMA 框架依赖；尚未在 SinxOS 使用或验证。 |
-| RNG200 | U-Boot 的 [iProc RNG200 驱动](https://github.com/u-boot/u-boot/blob/v2025.10/drivers/rng/iproc_rng200.c)匹配 `brcm,bcm2711-rng200`，标注 GPL-2.0-or-later。Zephyr 的 [BCM2835 RNG 驱动](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/entropy/entropy_bcm2835_rng.c)明确不适用于 BCM2711 RNG200。 | 尚未移植；不得将前者重新标为 Apache-2.0，也不能把后者当作兼容驱动。启用前仍需审查许可、健康检测、熵来源和故障处理。 |
+| PCIe | Zephyr 的 [BCM PCIe 控制器驱动](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/pcie/controller/pcie_brcmstb.c)标注 Apache-2.0。 | 有 BCM2711 路径，但依赖 Zephyr 的 PCIe、MMIO 和设备框架，且使用不同兼容串及固定窗口布局；尚未在 SinxOS 使用或验证。 |
+| RNG200 | Broadcom 的 [OP-TEE RNG200 驱动](https://github.com/OP-TEE/optee_os/blob/bce2f88ab347b28f4149dacef2ad48ac67a500b6/core/drivers/bcm_hwrng.c)，BSD-2-Clause；[NetBSD RNG200 驱动](https://github.com/NetBSD/src/blob/dabee985462148ad41020de313e1139b621d1312/sys/dev/ic/rng200.c)用于核对健康状态位。 | 已移植公共原始字读取接口到 `drivers/random`，许可见 [BSD-2-Clause 通知](licenses/bcm-rng200.txt)。默认关闭，不向熵池记账，不声明密码学安全。 |
+
+离线检查此前捕获的 Rev 1.4 运行时 DTB：PCIe 节点及其祖先均未
+指定 `status`；`reg` 经父 `/scb` 的 `ranges` 转换为 CPU 地址
+`0xfd500000`、长度 `0x9310`，两个 GIC SPI 编号为 147、148，
+触发标志均为 4。节点声明一个 PCIe 内存输出窗口：PCI 总线起始
+`0x80000000`、父总线起始 `0x600000000`、长度 `0x80000000`；
+其 `dma-ranges` 另行描述 PCI 总线 `0x400000000` 到父总线 `0`
+的长度 `0xc0000000` 的窗口。这里是设备树原始资源，不证明映射、
+链路或设备可用，也不能替代运行时验证。
+
+`--pcie-test` 在运行时解析设备树，分别经 `/scb` 的 `ranges`
+及 `dma-ranges` 翻译窗口；仅接受一个 PCI 32 位内存窗口、
+一个 DMA 窗口，拒绝越界、重叠和 IOMMU 路径。PCIe 控制器本身
+的 `interrupt-map` 用于其子设备，不用于翻译控制器自身的两个
+中断；父级中断映射仍不支持。Rev 1.4 真机 RAM 镜像 SHA-256
+`ad4d339874c2c2512cbfd6b4afde1cd749a694f2109da9ec5b9d49e3a04bcf92`
+输出 `PCIETEST PASS`，CPU 寄存器地址 `0xfd500000`、GIC ID
+179/180，窗口数值与以上记录一致；启动区 CRC32 前后为
+`2d26bb8d` / `bff4c85f`，已恢复原 SD 启动。此诊断没有映射或
+读取 PCIe 寄存器，更没有枚举设备或启用 DMA。
+
+另一次仅供实验的 RAM 镜像
+`1087283c6253de5f25500cc5dc752c424cc06d8373982e0804bb8d1e5b9aa696`
+在成功输出 `PCIETEST PASS` 后，尝试读取控制器状态寄存器
+`0xfd504068`，未输出状态测试结果，随后报告 `Synchronous Abort`、
+`esr 0x02000000` 并复位。启动区 CRC32 前后仍为
+`2d26bb8d` / `bff4c85f`，原 SD 启动已恢复。实验访问代码已撤除；
+异常原因尚未确定，不能仅凭设备树、U-Boot 的链路状态或 no-map
+检查推断寄存器可安全访问。再次访问前必须先查明异常原因并验证
+供电、时钟、映射与异常恢复；不得试探下游配置空间。
+
+该 Zephyr 固定版本使用 `brcm,brcmstb-pcie` 兼容串，并假定两个
+输出窗口和第三个数组项用于 DMA；本板 DTB 的兼容串为
+`brcm,bcm2711-pcie`，只有一个输出窗口，DMA 单独位于
+`dma-ranges`。移植须正确解析两类窗口及父总线转换，验证完整地址
+范围和 PCIe 配置空间访问条件；不能直接启用其初始化：该路径会复位
+控制器和端点，并启用总线主控。DMA 所有权、故障恢复、固件复位及
+PCIe 中断仍需单独解决。
+
+本仓库保留 PCI 公共头文件，但尚无 `pci_register_controller`
+的公共实现和 xHCI 驱动。Apache-2.0 NuttX 上游提供
+[PCI 核心](https://github.com/apache/nuttx/blob/5f6ac1eac1b062e39b8a1ac3855ceef975f5fa38/drivers/pci/pci.c)
+及 [PCI xHCI 适配](https://github.com/apache/nuttx/blob/5f6ac1eac1b062e39b8a1ac3855ceef975f5fa38/drivers/usbhost/usbhost_xhci_pci.c)，
+但该版本的 xHCI PCI ID 表尚未包含 VL805，仍须适配设备匹配、主机
+控制器映射、中断、DMA 和固件复位；源码存在不等于已集成。
+
+`--mailbox-test` 是默认关闭的单核真机诊断，复用 Apache-2.0
+NuttX BCM2711 mailbox 的寄存器与 property 协议。它仅查询固件版本、
+SoC 温度和配置时钟频率；
+板级代码检查唯一设备、祖先状态、MMIO 和当前板卡的 `dma-ranges`，
+将内核 BSS 内的固定缓冲区转换为 VideoCore 总线地址。驱动串行化请求、
+同步数据缓存并有界等待；提交后超时、状态读取错误或响应地址不匹配
+时隔离缓冲区，不再发送请求。调用者必须独占 mailbox；不支持其他
+通道和并发客户端。动态保留区仍未分配，这不是通用 DMA 内存管理。
+
+Rev 1.4 真机从 RAM 启动 SHA-256
+`18501178594aeb7f55e9cf2e462fd2cbe32b93974d9c42eee1e212165d9221d3`
+的诊断镜像，输出 `MAILBOXTEST PASS error=0 revision=0x698cca87`。
+测试前后 MBR/系统分区 CRC32 为 `2d26bb8d` / `bff4c85f`，已恢复
+原 SD 启动，未更新 SD 镜像。主机桩覆盖超时及隔离；真机尚未注入
+固件超时或验证多通道。提交后的失败可能留下固件访问，不能热重启
+或重用缓冲区；仅在成功标记出现时自动恢复，失败须完整断电。
+包含温度查询的 RAM 镜像 SHA-256
+`4aae7f97d3a68d4cef5d3e2342e3e70c10fd412a219082abd86e36db4a4012ac`
+在同一板卡输出 `MAILBOXTEST PASS error=0 revision=0x698cca87 temp_mC=51085`，
+启动区 CRC32 不变并恢复 SD 启动；该结果仅为一次测量。
+最终版本镜像 SHA-256
+`76de059580b662e23b93b29e704ff77aa63957c643d7cc20dc9df5c088c8e97d`
+输出 `MAILBOXTEST PASS error=0 revision=0x698cca87 temp_mC=52546`，
+启动区 CRC32 不变并恢复 SD 启动。
+增加 UART 时钟查询后的 RAM 镜像 SHA-256
+`3b7a8c6ff1660a858b0e8225cbd3a2e44079ab87e3e7e238f82a8a81678af1c3`
+输出 `MAILBOXTEST PASS error=0 revision=0x698cca87 temp_mC=52059 uart_hz=48000000`，
+启动区 CRC32 不变并恢复 SD 启动。时钟结果是固件报告的配置频率，
+不表示已经实测或验证了其他时钟。
+
+固定版本的 [NuttX BCM2711 I2C 实现](https://github.com/apache/nuttx/blob/5f6ac1eac1b062e39b8a1ac3855ceef975f5fa38/arch/arm64/src/bcm2711/bcm2711_i2c.c)
+还不能直接启用：消息合并条件仅在方向、地址和频率全部不同时停止，
+循环向后移动消息指针时仍传入原始消息数，合并后的消息也未在外层循环
+跳过；接收路径等待中断没有超时。这些路径需要在移植时修复和测试，
+并正确处理重复起始、失败恢复、实际时钟与引脚归属。当前板卡 DTB 禁用
+该 I2C 节点，尚无指定的外接 I2C 设备，不能将代码存在当作真机验收。
+
+`./scripts/build_rpi4b_cli.sh --rng200` 在真机 flat 镜像中显式注册只读
+`/dev/hwrng0`：板级代码检查设备树节点、父节点状态、唯一性和地址；
+驱动串行读取、检查健康失败位并有界等待，不自动复位失败设备。每次
+读取最多返回 128 字节，调用者应处理短读；不支持 `O_NONBLOCK`。
+这是未经熵认证的原始数据接口，**不能替代 `/dev/random` 或用于加密**。
+`--rng200-test` 在启动时通过设备接口读取 32 字节而不打印样本。
+真机 Pi 4B Rev 1.4 通过 `RNG200TEST PASS error=0`，测试镜像 SHA-256
+`774396f82353da113fc7d91285a7899666c542b26a77e8afba0add05b7df65b7`。
+测试前后 MBR/系统分区 CRC32 为 `2d26bb8d` / `bff4c85f`，已恢复
+原 SD 启动，未更新 SD 镜像。样本不全相同仅证明有限的基本运行，
+不证明熵质量或适合加密；生产环境还需评估控制器所有权、持续健康
+监测、恢复策略和熵池集成。当前调用会使控制器保持启用状态；已启用
+时保留固件设置的其他控制位，不保证这些模式的熵质量。
 
 NuttX 的 [BCM2711 mailbox 驱动](https://github.com/apache/nuttx/blob/5f6ac1eac1b062e39b8a1ac3855ceef975f5fa38/arch/arm64/src/bcm2711/bcm2711_mailbox.c)
 提供温度及固件属性接口，标注 Apache-2.0，但尚不能直接启用：它把
@@ -128,9 +243,16 @@ VideoCore 可访问的地址转换、缓存和请求缓冲区生命周期，并�
 诊断，不能把它们误认为已完成网络收发。
 
 已将项目现有的 Clause 22 铜缆自协商只读解析提取到公共
-`drivers/net/phy/mii_link.c`，通过 MDIO 回调与板级资源校验解耦。
-这是原有诊断的提取，不是完整移植的 Zephyr PHY 驱动；不配置 PHY、
-不监控链路，也不提供 MAC 驱动。
+`drivers/net/phy/mii_link.c`，并适配 Zephyr PHY 的标识读取，通过
+MDIO 回调与板级资源校验解耦。标识读取在两个寄存器全部成功且值
+有效时才修改输出；还适配了显式自动协商重启。这不是完整的 PHY
+驱动，不提供完整 PHY 初始化或持续链路监控，也不提供 MAC 驱动。
+
+集成标识读取后的 Pi 4B Rev 1.4 RAM 诊断镜像 SHA-256
+`5c0cd7665adcda0b14e1237293634b38376225751a6c17727ef932015edee646`
+读出 `id=0x600d84a2`、1000 Mb/s 全双工，MBR/系统分区 CRC32 前后
+为 `2d26bb8d` / `bff4c85f`，已恢复原 SD 启动；未向 PHY 写入。
+U-Boot 首次 ping 失败，重试成功，原因尚未确定。
 
 ### 网络栈初始化诊断
 
@@ -210,6 +332,13 @@ CRC32 不变并恢复 SD 启动。首次 TFTP 传输超时，核验并恢复 SD 
   可用、属于系统 RAM、设备可达或缓存一致；没有启动 DMA。诊断前后
   MBR/系统分区 CRC32 为 `2d26bb8d` / `bff4c85f`，软件复位后恢复
   原 SD 自动启动。
+- PHY 诊断还对内核独占的对齐静态缓冲区进行转换，检查其位于 BSS 和
+  当前 flat 恒等映射的低地址 RAM 内。Rev 1.4 RAM 镜像 SHA-256
+  `cdd5b126fd787293a4e5f7297f131265b22799d2ee152d1d9fed5c0169e8369e`
+  输出 `GENETDMABUFTEST PASS addr=0xe3800 size=2048 dma=0xe3800 error=0`；
+  启动区校验无变化并恢复 SD 启动。这仅确认该镜像中缓冲区的地址
+  落入设备树窗口，不证明 GENET 实际可访问内存、DMA 一致性或停止
+  后的缓冲区生命周期；仍未启动 DMA。
 
 ### GENET PHY 诊断
 
@@ -219,19 +348,71 @@ CRC32 不变并恢复 SD 启动。首次 TFTP 传输超时，核验并恢复 SD 
   当前链路状态，读取可能清除 PHY 的锁存状态。诊断不写 PHY 配置，
   不初始化 MAC、不启用 DMA。该功能目前依赖固件或 U-Boot 已配置的
   时钟、引脚及 PHY，不能视为独立冷启动初始化。
-- `./tests/genet/run_mdio_tests.sh` 使用寄存器和锁桩检查读取、非法
+- 同一诊断读取并校验设备树中的以太网 MAC 地址，优先使用
+  `mac-address`，仅在其不存在时使用 `local-mac-address`；长度错误、
+  全零或组播地址均报错，不尝试生成地址或读取 NVMEM。Rev 1.4
+  RAM 镜像 SHA-256
+  `da28b021133a75f0a8619363bcedfd4b0a776e1fdd967261de7f28613de56a25`
+  输出 `GENETMACTEST PASS error=0`，未打印地址、未设置 MAC 寄存器，
+  启动区校验无变化并恢复 SD 启动。
+- 公共 `drivers/net/bcmgenet` 地址寄存器操作适配自 Zephyr，要求
+  调用者独占控制器；仅当 MAC 和 DMA 的启用位关闭、DMA 状态报告
+  禁用时允许写入，写后校验，失败尝试恢复原始寄存器，恢复失败返回
+  `-EUCLEAN`，不能假定地址未改变。独立单核真机选项
+  `--genet-mac-write-test` 暂时写入不同的本地地址并恢复，不能与
+  其他控制器使用者并发。Rev 1.4 RAM 镜像 SHA-256
+  `4ddf6d18a94108c6e01cfd19d53d8f52839892d78f5537017d20e0869516b404`
+  输出 `GENETMACWRITETEST PASS error=0`，PHY 链路正常；MBR/系统分区
+  CRC32 前后为 `2d26bb8d` / `bff4c85f`，已恢复原 SD 启动。
+  测试未启用 MAC 收发或 DMA，不验证排空、并发或断电恢复。
+- Pi 4B 构建配置显式启用 `CONFIG_ARCH_DCACHE` 和
+  `CONFIG_ARCH_ICACHE`，因为当前构建配置读取器不展开 Kconfig 的
+  Cortex-A72 `select`；否则 CPU 启用缓存时维护接口会被编译为空操作。
+  PHY 诊断还检查 SCTLR 数据缓存使能位，并对独占对齐的 RAM 缓冲区
+  执行 clean、invalidate、flush 和数据校验。Rev 1.4 真机 RAM 镜像
+  SHA-256 `ea639cf8d173f8a818ca0c35a6189692246ee75d7379f672fa1ce9b473e02f5a`
+  输出 `GENETCACHETEST PASS line=64 error=0`，PHY 链路也通过；
+  启动区校验无变化并恢复 SD 启动。此 CPU 侧测试不证明设备 DMA
+  可达性、缓存一致性、并发安全或缓冲区生命周期。
+- 真机复现并修复 ARM64 缓存几何读取沿用 `CSSELR_EL1` 层级的问题：
+  预选 L2 后，修复前 L1 数据缓存查询错误返回 `1048576` 字节，
+  正确值为 `32768`。读取现在在屏蔽本地中断时选择 L1、同步并
+  恢复原选择。修复后 Rev 1.4 RAM 镜像 SHA-256
+  `9c4e88b66c2d5fe908cdae252ffdf2687c90ebf282c83c477e8cf1ce8d98c072`
+  输出 `GENETGEOMETRYTEST PASS l1=32768 read=32768 error=0`，
+  缓存维护和 PHY 链路诊断也通过；启动区校验无变化并恢复 SD 启动。
+  后续增加选择寄存器恢复检查后，RAM 镜像 SHA-256
+  `1891bbe477e3a0c0bd8595e52d9e0960cf2fba6d98f1d74e8c74b4a47f28cfea`
+  再次通过几何、缓冲区转换和 PHY 诊断，并恢复 SD 启动。
+  非诊断默认构建的 RAM 镜像 SHA-256
+  `1777d73a1c51113aec7fec5ae47dfc284e12f20705a9b4f3f17b34de8437028c`
+  也在同一真机进入 shell，并恢复原 SD 启动。
+- `./tests/genet/run_mdio_tests.sh` 使用寄存器和锁桩检查读写、非法
   参数、忙超时、读取失败、锁错误及 MAC/DMA 控制寄存器快照。寄存器
   接口参考
   [Linux UniMAC MDIO 驱动](https://github.com/torvalds/linux/blob/master/drivers/net/mdio/mdio-bcm-unimac.c)
   和 [U-Boot GENET 驱动](https://github.com/u-boot/u-boot/blob/master/drivers/net/bcmgenet.c)；
   引用不代表已经解决后续代码复用的许可证问题。
-- 已从 Zephyr MDIO 适配只读传输路径至 `drivers/net/mdio`，保留上游
+- 已从 Zephyr MDIO 适配读写传输路径至 `drivers/net/mdio`，保留上游
   版权和 Apache-2.0 许可；板级代码负责 DTB 资源和映射校验。该适配
-  保留已有的锁、忙等待、超时与读取失败检查，不支持 PHY 写入，未
-  移植完整 MAC。Rev 1.4 真机 RAM 镜像 SHA-256
+  保留已有的锁、忙等待、超时与读取失败检查。写入提交后即使报错，
+  PHY 状态也可能已改变，不可盲目重试；默认诊断不写 PHY，也未
+  接入常规板级初始化或移植完整 MAC。
+  Rev 1.4 真机 RAM 镜像 SHA-256
   `c47ee6c0f8f7fd75626f94cf6c419de2d9c6ce6cc5944f7b79cc6ea548923766`
   读取 PHY ID 和 1000 Mb/s 全双工协商结果成功；MBR/系统分区 CRC32
   前后为 `2d26bb8d` / `bff4c85f`，软件复位后恢复 SD 自动启动。
+- 添加写接口后，Rev 1.4 真机 RAM 镜像 SHA-256
+  `c8abacda56abcba73f2adaf7c3a972bf24c8a402492114cd49f78cd8a0e715e5`
+  再次通过 PHY 和链路只读诊断，启动区 CRC32 不变并恢复 SD 启动；
+  此测试没有调用或验证写接口。
+- 独立真机选项 `--genet-phy-restart-test` 显式重启已启用的 PHY
+  自动协商，并有界等待观察到重启或断链及链路恢复；会短暂中断
+  以太网，不应在依赖该连接时运行。Rev 1.4 的 RAM 镜像 SHA-256
+  `7cf1523f001085c27cff1702719cb95ae5d65f5d9af33b425e88908f0f322e56`
+  输出 `GENETRESTARTTEST PASS error=0`，MBR/系统分区 CRC32 前后为
+  `2d26bb8d` / `bff4c85f`，已恢复原 SD 启动。只验证该板和当时
+  的链路协商，不代表 MAC 数据收发、异常链路恢复或所有 PHY 已支持。
 - Rev 1.4、8 GiB 真机使用 SHA-256
   `0621f63977ad967ee549411132459fb38d755e503e828a3f76f4357f650dc22a`
   的 RAM 镜像，输出 `id=0x600d84a2 status=0x796d link=1 autoneg=1`。
@@ -247,6 +428,27 @@ CRC32 不变并恢复 SD 启动。首次 TFTP 传输超时，核验并恢复 SD 
   缓冲区可以复用或复位已完成；不能仅凭该结果启用新的数据通路。
   MBR/系统分区 CRC32 前后为 `2d26bb8d` / `bff4c85f`，软件复位
   后恢复原 SD 自动启动。
+- 参考 Linux v6.12 的 GENET v3+ 寄存器布局，PHY 诊断还只读 RX/TX
+  DMA 状态寄存器。Rev 1.4 RAM 镜像 SHA-256
+  `3a6355dbe5ba0d65603a70a236cd9c41dde96adff651c2a8cd088de010c65ca1`
+  输出 `GENETDMASTATUS PASS rx=0x0001ffff tx=0x0001ffff error=0`；
+  启动区校验无变化并恢复 SD 启动。`PASS` 仅表示读取成功，状态
+  位为一次非同步快照，不能证明先前传输已排空或允许复用缓冲区。
+  Linux 的停机路径会检查 DMA 状态并等待排空。
+- 公共 `CONFIG_BCMGENET_DMA` 提供有界停止流程：关闭 MAC 接收、
+  关闭 TX DMA 并轮询状态、等待 10 ms、关闭 RX DMA 并轮询状态，
+  最后关闭 MAC 发送；调用者须独占控制器。超时或寄存器读回失败
+  可能留下部分停止状态，必须保留相关缓冲区。成功也不等于已建立
+  完整的缓冲区所有权或恢复契约。
+  `--genet-dma-stop-test` 只在 MAC 与 DMA 已禁用时执行；Rev 1.4
+  RAM 镜像 SHA-256
+  `90e32cc625d92be6296bc63ed3f37988881b31e0f55de388be1607263bc58d7d`
+  输出 `GENETDMASTOPTEST PASS error=0`，MBR/系统分区校验无变化并
+  恢复 SD 启动。真机尚未验证在途收发的停机、缓冲区回收和重新启动。
+- 共享寄存器定义调整后的 MAC 诊断 RAM 镜像 SHA-256
+  `40d61f90822cef00013054a2a5f9b0b9279f2ee5b64e47920ee9e02c235e7b2b`
+  输出 `GENETMACWRITETEST PASS error=0` 和 `GENETPHYTEST PASS`；
+  启动区校验无变化并恢复原 SD 启动。
 - PHY 诊断还读取 Clause 22 的本端及对端能力，按铜缆自协商共同
   能力推算速率和双工。强制模式、不支持的选择器或模式、未完成协商、
   读取失败及千兆主从协商错误均返回错误；中途再次检查链路和控制状态，
@@ -268,7 +470,10 @@ CRC32 不变并恢复 SD 启动。首次 TFTP 传输超时，核验并恢复 SD 
 
 ### GPIO 与 eMMC2 初步验证
 
+- BCM PM 的整机复位寄存器操作已从板级代码移入 `drivers/watchdog/bcm_pm_reset.c`；板级仍先验证运行时 DTB 与地址范围。这是现有重启路径的迁移，不是支持喂狗、超时配置或设备注册的通用看门狗驱动。主机桩验证寄存器顺序、屏障、无效范围和未复位时的停止与报错。
+- Pi 4B Rev 1.4 通过 RAM 启动 SHA-256 为 `d7f8de48c80b5dcdd36f15365fd845ec0d6ba7a812f151cabee4caaa62b4351c` 的诊断镜像，GPIO 只读自检通过，随后通过该镜像的 `reboot` 返回 U-Boot 并恢复原 SD 启动；MBR 和系统分区前后 CRC32 分别为 `2d26bb8d` 和 `bff4c85f`。未更新 SD 镜像，不能据此推断断电恢复或看门狗其他功能。
 - 真机 DTB 的 `/soc/gpio@7e200000` 为 `brcm,bcm2711-gpio`，经 `ranges` 转换到 CPU 地址 `0xfe200000`。GPIO 寄存器依据 [BCM2711 ARM Peripherals 手册](https://datasheets.raspberrypi.com/bcm2711/bcm2711-peripherals.pdf)第 5 章。板级 GPIO 接口目前只接受 40 针排针中的 BCM 编号 2–27，检查节点状态、兼容字符串、GPIO 单元数和映射范围；不自动更改任何引脚。调用者必须自行确认引脚归属和外部接线，即使引脚当前是输入，也不一定可以安全驱动。已有复用功能不会被该接口覆盖；该接口尚未注册为用户可用的 GPIO 设备，也没有实现中断、上下拉或引脚所有权管理。
+- 原板级寄存器操作已提取到 `drivers/gpio/bcm2711_gpio.c`，公共实现支持 BCM 0–57 两组寄存器，但不扩大板级接口的引脚范围；这是已有实现的迁移，不是完整的上游 GPIO 驱动。主机测试覆盖寄存器组边界、映射范围、复用保护及锁配对。提取后的 Pi 4B RAM 诊断镜像 SHA-256 为 `c2e179f3d0201586de09f3e6c991e215476eeb69d22ef9e6cbb7bbcaa85b9d07`，真机输出 `GPIOTEST PASS mode=hardware-readonly error=0`，随后恢复 SD 启动；这不验证实际输出电平或电气连接。
 - 使用 `./scripts/build_rpi4b_cli.sh --qemu --gpio-test` 和 `./tests/test_rpi4b_gpio.sh` 验证模拟 GPIO17 的输入、输出高低、复用保护和无效 DTB 拒绝。QEMU GPIO 模型不能代替实际电平或电气连接测试。
 - 真机启动 DTB 启用 `/emmc2bus/mmc@7e340000`，兼容串为 `brcm,bcm2711-emmc2`；CPU 地址 `0xfe340000`，GIC ID 158，标志 `0x00000004`。`/soc/mmc@7e300000` 在该 DTB 中被禁用。`emmc2bus` 的 `dma-ranges` 与 CPU 地址转换不同，尚不能用于 DMA。
 - `./scripts/build_rpi4b_cli.sh --qemu --storage-test` 和 `./tests/test_rpi4b_emmc2.sh` 验证 eMMC2 的只读寄存器探测、模拟 SD 卡有无和无效资源拒绝；可丢弃的虚拟 SD 镜像在测试前后 SHA-256 一致。QEMU 11.1.4 的 eMMC2 模型可通过 `bus=/generic-sdhci/sd-bus` 单独连接测试镜像；此连接方式依赖当前模型，不能代替真机验证。

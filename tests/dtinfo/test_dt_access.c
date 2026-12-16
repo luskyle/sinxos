@@ -133,6 +133,12 @@ static void test_interrupts(const void *blob, size_t size)
   assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 2,
                              &irq, &flags) == DTB_ERR_BADVALUE);
   assert(fdt_open_into(blob, copy, (int)size + 4096) == 0);
+  assert(fdt_setprop(copy, find_node(copy, timer), "interrupt-map", NULL, 0)
+         == 0);
+  assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 2,
+                             &irq, &flags) == 0);
+  assert(irq == 27 && flags == 0xf08);
+  assert(fdt_open_into(blob, copy, (int)size + 4096) == 0);
   assert(fdt_setprop(copy, 0, "interrupt-map", NULL, 0) == 0);
   assert(dtb_gicv2_interrupt(copy, find_node(copy, timer), 2,
                              &irq, &flags) == DTB_ERR_BADVALUE);

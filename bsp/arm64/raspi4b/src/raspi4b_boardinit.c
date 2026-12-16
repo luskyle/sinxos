@@ -6,6 +6,9 @@
 #include "sinxos/sys/stat.h"
 
 #include "raspi4b_console.h"
+#ifdef CONFIG_RASPI4B_RNG200
+int raspi4b_rng200_register(void);
+#endif
 #ifdef CONFIG_RASPI4B_SD_FAT
 #  include "raspi4b_sd.h"
 
@@ -67,4 +70,12 @@ void board_late_initialize(void)
       raspi4b_console_error("register /dev/console", ret);
       PANIC();
     }
+
+#ifdef CONFIG_RASPI4B_RNG200
+  ret = raspi4b_rng200_register();
+  if (ret < 0)
+    {
+      raspi4b_console_error("register /dev/hwrng0", ret);
+    }
+#endif
 }

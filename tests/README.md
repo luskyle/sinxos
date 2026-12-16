@@ -34,10 +34,11 @@ CMake 不参与该锁。
 编译并运行。`./tests/dtinfo/run_genet_tests.sh [实际启动.dtb]` 单独运行
 GENET 设备树资源、DMA 地址窗口及错误路径主机测试；可选 DTB 须与
 本板记录一致。DMA 测试只解析地址窗口，不验证缓冲区或实际 DMA。
-`./tests/genet/run_mdio_tests.sh` 使用寄存器和锁桩验证 MDIO 读取、
+`./tests/genet/run_mdio_tests.sh` 使用寄存器和锁桩验证 MDIO 读写、
 错误处理、MAC/DMA 状态快照及 PHY 自协商速率解析；不模拟实际 PHY、
-链路或 DMA。它同时验证 `drivers/net/mdio` 中的公共驱动与板级资源
-校验，以及 `drivers/net/phy` 中的通用只读链路解析与板级适配。
+链路或 DMA。它也覆盖 PHY 自协商重启和诊断的成功、失败与超时路径。
+它同时验证 `drivers/net/mdio` 中的公共驱动与板级资源
+校验，以及 `drivers/net/phy` 中的通用 PHY 标识和只读链路解析与板级适配。
 真机诊断和安全边界见
 [硬件指南](../docs/rpi4b-hardware.md#genet-phy-诊断)。
 `./tests/test_rpi4b_build_config.sh` 同时检查网络自检配置隔离；
@@ -49,6 +50,28 @@ GENET 设备树资源、DMA 地址窗口及错误路径主机测试；可选 DTB
 GENET 或物理网络。
 `./tests/loopback/run_tests.sh` 用桩覆盖注册失败与重试、重复注册、
 工作队列及网络锁失败、接口关闭和待处理数据轮询；不模拟真实调度。
+`./tests/rng200/run_tests.sh` 覆盖 RNG200 寄存器、超时、健康失败、
+锁错误、设备读写限制、短读及板级设备树拒绝路径；`--rng200-test` 真机启动输出
+`RNG200TEST PASS error=0`，不构成熵质量认证。
+`./tests/gpio/run_tests.sh` 使用寄存器和锁桩检查公共 BCM2711 GPIO
+两组寄存器、映射边界及复用保护，并以设备树夹具检查板级资源验证和
+BCM 2–27 接口边界；不验证真实电平或电气安全。
+`./tests/watchdog/run_tests.sh` 用桩检查 BCM PM 复位操作的寄存器、
+屏障顺序和未复位时的错误路径，不模拟真实重启。
+`./tests/genet/run_mdio_tests.sh` 还用桩检查缓存诊断的操作顺序、
+异常缓存行大小、数据损坏和缓存几何错误；真机缓存诊断不验证 DMA。
+同一测试检查 GENET 地址寄存器写入、停用条件、失败回滚和恢复失败；
+`--genet-mac-write-test` 才会在真机临时写入 MAC 地址并尝试恢复。
+同一测试还覆盖 DMA 停止顺序、状态轮询边界及超时；真机
+`--genet-dma-stop-test` 仅验证控制器已禁用时的路径。
+`./tests/mailbox/run_tests.sh [实际启动.dtb]` 测试固件版本、温度及时钟 mailbox 请求、
+设备树资源、缓存操作、故障及超时后的缓冲区隔离。真机诊断必须使用
+`test_rpi4b_hardware_ram.py --restore-only-after 'MAILBOXTEST PASS error=0'`；
+没有成功标记时不得热重启，应完整断电后再恢复，避免固件继续访问
+已复用的内存。
+`./tests/dtinfo/run_pcie_tests.sh [实际启动.dtb]` 测试 PCIe
+资源、两级窗口转换、溢出和重叠拒绝；`--pcie-test` 的真机输出只
+表示设备树解析成功，不代表控制器、PCIe 链路或 USB 设备可用。
 构建过程中获取的第三方 DTC 有自己的测试和相对路径依赖，
 保留在其依赖树中，不属于本目录维护的 SinxOS 测试入口。
 

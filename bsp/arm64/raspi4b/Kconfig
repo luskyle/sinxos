@@ -64,6 +64,24 @@ config RASPI4B_EMMC2_SELFTEST
 	  Validate the DTB and read controller state without issuing card commands.
 	  Intended for dedicated test images, not normal boot images.
 
+config RASPI4B_MAILBOX_SELFTEST
+	bool "Read firmware revision, temperature and UART clock via the mailbox"
+	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT && ARCH_DCACHE
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	select BCM2835_MAILBOX
+	default n
+	help
+	  Read firmware revision, temperature and UART clock in a hardware diagnostic.
+	  It requires exclusive mailbox ownership and uses a persistent buffer.
+
+config RASPI4B_PCIE_SELFTEST
+	bool "Inspect Raspberry Pi 4B PCIe resources"
+	depends on DEVICE_TREE && LIBC_FDT
+	default n
+	help
+	  Validate PCIe register, interrupt and address windows in the device
+	  tree without accessing registers or enumerating devices.
+
 config RASPI4B_GENET_SELFTEST
 	bool "Inspect Raspberry Pi 4B Ethernet resources"
 	depends on DEVICE_TREE && LIBC_FDT
@@ -80,7 +98,35 @@ config RASPI4B_GENET_PHY_SELFTEST
 	default n
 	help
 	  Map the GENET register window and read PHY identification and status
-	  using MDIO. No PHY configuration or Ethernet DMA is enabled.
+	  using MDIO, and test CPU cache maintenance and L1 cache selection.
+	  No PHY configuration or Ethernet DMA is enabled.
+
+config RASPI4B_GENET_PHY_RESTART_SELFTEST
+	bool "Restart and verify PHY autonegotiation on real hardware"
+	depends on RASPI4B_GENET_PHY_SELFTEST && !RASPI4B_QEMU_UNVERIFIED_HEAP
+	default n
+	help
+	  Restart PHY autonegotiation and wait for link recovery. This briefly
+	  interrupts the Ethernet link and is intended only for diagnostics.
+
+config RASPI4B_GENET_MAC_SELFTEST
+	bool "Temporarily program and restore the GENET MAC address"
+	depends on RASPI4B_GENET_PHY_SELFTEST && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	select BCMGENET_MAC
+	default n
+	help
+	  On real hardware, temporarily write and read back a local MAC address
+	  only while the controller is stopped, then restore its registers.
+	  A failed restore can leave the controller address changed.
+
+config RASPI4B_GENET_DMA_STOP_SELFTEST
+	bool "Test GENET DMA stop on an already stopped controller"
+	depends on RASPI4B_GENET_PHY_SELFTEST && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	select BCMGENET_DMA
+	default n
+	help
+	  Test the bounded stop sequence only after confirming that the MAC
+	  and DMA report disabled. This does not start DMA or test active stop.
 
 config RASPI4B_NET_SELFTEST
 	bool "Test network stack UDP socket initialization"
@@ -90,6 +136,23 @@ config RASPI4B_NET_SELFTEST
 	  Create IPv4 UDP sockets and test port conflict and reuse before
 	  starting the shell.
 	  This does not register a network device or transfer packets.
+
+config RASPI4B_RNG200
+	bool "Register the Raspberry Pi 4B raw RNG200 device"
+	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP
+	select BCM_RNG200
+	default n
+	help
+	  Register /dev/hwrng0 as a raw, bounded-blocking source. It is not
+	  connected to an entropy pool and is not certified for cryptography.
+
+config RASPI4B_RNG200_SELFTEST
+	bool "Test raw Raspberry Pi 4B RNG200 output"
+	depends on RASPI4B_RNG200
+	default n
+	help
+	  Read raw bytes from /dev/hwrng0 before starting the shell. This is
+	  not a cryptographic entropy or randomness certification.
 
 config RASPI4B_LOOPBACK_SELFTEST
 	bool "Test IPv4 UDP delivery through software loopback"

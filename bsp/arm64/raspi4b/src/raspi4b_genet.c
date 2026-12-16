@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "sinxos/libs/dtb.h"
+#include "drivers/net/bcmgenet/bcmgenet_address.h"
 #include "raspi4b_genet.h"
 
 int raspi4b_genet_discover(const void *fdt, unsigned int fdt_size,
@@ -93,6 +94,47 @@ int raspi4b_genet_discover(const void *fdt, unsigned int fdt_size,
   result.mdio_address = result.address + mdio_offset;
   result.phy_address = (unsigned int)phy_address;
   *resources = result;
+  return 0;
+}
+
+int raspi4b_genet_mac_address(const void *fdt, unsigned int fdt_size,
+                              unsigned char address[6])
+{
+  struct raspi4b_genet_resources_s resources;
+  const unsigned char *mac;
+  int node;
+  int length;
+  int ret;
+
+  if (address == NULL)
+    {
+      return -EINVAL;
+    }
+
+  ret = raspi4b_genet_discover(fdt, fdt_size, &resources);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  node = dtb_next_compatible(fdt, -1, "brcm,bcm2711-genet-v5");
+  mac = dtb_property(fdt, node, "mac-address", &length);
+  if (mac == NULL && length == DTB_ERR_NOTFOUND)
+    {
+      mac = dtb_property(fdt, node, "local-mac-address", &length);
+    }
+
+  if (mac == NULL)
+    {
+      return length == DTB_ERR_NOTFOUND ? -ENOENT : -EINVAL;
+    }
+
+  if (length != 6 || !bcmgenet_mac_valid(mac))
+    {
+      return -EINVAL;
+    }
+
+  memmove(address, mac, 6);
   return 0;
 }
 

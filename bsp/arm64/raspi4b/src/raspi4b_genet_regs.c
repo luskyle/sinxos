@@ -16,6 +16,9 @@
 #define GENET_MAC_CMD_OFFSET   0x0808u
 #define GENET_RX_DMA_OFFSET    0x3044u
 #define GENET_TX_DMA_OFFSET    0x5044u
+/* v3+ DMA status offsets, cross-checked against Linux v6.12 GENET. */
+#define GENET_RX_STATUS_OFFSET 0x3048u
+#define GENET_TX_STATUS_OFFSET 0x5048u
 
 int raspi4b_genet_read_state(const struct raspi4b_genet_resources_s *resources,
                              struct raspi4b_genet_state_s *state)
@@ -35,6 +38,8 @@ int raspi4b_genet_read_state(const struct raspi4b_genet_resources_s *resources,
   result.mac_command = getreg32(base + GENET_MAC_CMD_OFFSET);
   result.rx_dma_control = getreg32(base + GENET_RX_DMA_OFFSET);
   result.tx_dma_control = getreg32(base + GENET_TX_DMA_OFFSET);
+  result.rx_dma_status = getreg32(base + GENET_RX_STATUS_OFFSET);
+  result.tx_dma_status = getreg32(base + GENET_TX_STATUS_OFFSET);
   *state = result;
   return 0;
 }

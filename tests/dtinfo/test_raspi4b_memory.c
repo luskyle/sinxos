@@ -251,8 +251,10 @@ int main(int argc, char **argv)
       assert(fclose(input) == 0);
       assert(raspi4b_nomap_check(real_dtb, (unsigned int)size, 0, LIMIT,
                                  0xfd580000ULL, 0xfd590000ULL, false) == 0);
+      assert(raspi4b_nomap_check(real_dtb, (unsigned int)size, 0, LIMIT,
+                                 0xfd500000ULL, 0xfd505000ULL, false) == 0);
       free(real_dtb);
-      puts("Pi 4B GENET mapping does not overlap DTB no-map ranges.");
+      puts("Pi 4B GENET and PCIe mappings do not overlap DTB no-map ranges.");
     }
   else
     {

@@ -1,18 +1,53 @@
 menu "Common drivers"
 
+config BCM2835_MAILBOX
+	bool "Broadcom firmware property mailbox"
+	depends on ARCH_ARM64 && ARCH_DCACHE
+	default n
+	help
+	  Read the firmware revision, SoC temperature and configured clock rate
+	  through an exclusively owned mailbox.
+	  The board must validate the mapped registers and DMA buffer address.
+
 config BCMGENET_MDIO
 	bool "Broadcom GENET MDIO controller"
 	depends on ARCH_ARM64
 	default n
 	help
-	  Enable the polled Clause 22 GENET MDIO read interface. The board
-	  must provide a validated, mapped controller register address.
+	  Enable the polled Clause 22 GENET MDIO read and write interface.
+	  The board must provide a validated, mapped controller register.
 
-config MII_PHY_LINK
-	bool "Clause 22 copper PHY negotiated link reader"
+config BCMGENET_MAC
+	bool "Broadcom GENET MAC address configuration"
+	depends on ARCH_ARM64
 	default n
 	help
-	  Read an already negotiated PHY link through a board-provided MDIO
-	  callback. This does not reset or configure the PHY.
+	  Configure the MAC address while the caller exclusively owns a stopped
+	  controller. This does not initialize or enable Ethernet DMA.
+
+config BCMGENET_DMA
+	bool "Broadcom GENET DMA stop operations"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Disable MAC receive, stop TX and RX DMA with bounded status polling,
+	  then disable MAC transmit. The caller must exclusively own the device
+	  and retain DMA buffers until their ownership is resolved.
+
+config MII_PHY_LINK
+	bool "Clause 22 copper PHY identification and link control"
+	default n
+	help
+	  Read PHY identification and an already negotiated link, or restart
+	  enabled autonegotiation using caller-provided MDIO callbacks.
+
+config BCM_RNG200
+	bool "Broadcom RNG200 raw random word reader"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Read raw words with bounded polling and hardware health checks.
+	  A board must validate the mapped registers and controller ownership.
+	  This does not register or credit a cryptographic entropy source.
 
 endmenu

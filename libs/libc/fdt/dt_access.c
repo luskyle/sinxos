@@ -221,14 +221,17 @@ int dtb_gicv2_interrupt(const void *blob, int node, unsigned int index,
 
   for (;;)
     {
-      value = fdt_getprop(blob, parent, "interrupt-map", &length);
-      if (value != NULL)
+      if (parent != node)
         {
-          return -FDT_ERR_BADVALUE;
-        }
-      if (length != -FDT_ERR_NOTFOUND)
-        {
-          return length;
+          value = fdt_getprop(blob, parent, "interrupt-map", &length);
+          if (value != NULL)
+            {
+              return -FDT_ERR_BADVALUE;
+            }
+          if (length != -FDT_ERR_NOTFOUND)
+            {
+              return length;
+            }
         }
 
       value = fdt_getprop(blob, parent, "interrupt-parent", &length);

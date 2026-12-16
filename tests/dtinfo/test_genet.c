@@ -172,6 +172,45 @@ static void check_dma(void *fdt, unsigned int size)
   assert(dma == 0x100000000ULL);
 }
 
+static void check_mac(void *fdt, unsigned int size)
+{
+  static const unsigned char local[6] = { 0x02, 0x11, 0x22, 0x33, 0x44, 0x55 };
+  static const unsigned char assigned[6] = { 0x04, 0xaa, 0xbb, 0xcc, 0xdd, 0xee };
+  static const unsigned char zero[6] = { 0 };
+  static const unsigned char multicast[6] = { 0x01, 0, 0, 0, 0, 1 };
+  unsigned char result[6];
+  unsigned char original[6];
+
+  memset(result, 0x5a, sizeof(result));
+  memcpy(original, result, sizeof(result));
+  assert(raspi4b_genet_mac_address(fdt, size, NULL) == -EINVAL);
+  assert(raspi4b_genet_mac_address(fdt, size, result) == -ENOENT);
+  assert(memcmp(result, original, sizeof(result)) == 0);
+  assert(fdt_setprop(fdt, node(fdt, MAC), "local-mac-address",
+                     local, sizeof(local)) == 0);
+  assert(raspi4b_genet_mac_address(fdt, size, result) == 0);
+  assert(memcmp(result, local, sizeof(result)) == 0);
+  assert(fdt_setprop(fdt, node(fdt, MAC), "mac-address",
+                     assigned, sizeof(assigned)) == 0);
+  assert(raspi4b_genet_mac_address(fdt, size, result) == 0);
+  assert(memcmp(result, assigned, sizeof(result)) == 0);
+
+  memcpy(result, original, sizeof(result));
+  assert(fdt_setprop(fdt, node(fdt, MAC), "mac-address",
+                     assigned, sizeof(assigned) - 1) == 0);
+  assert(raspi4b_genet_mac_address(fdt, size, result) == -EINVAL);
+  assert(memcmp(result, original, sizeof(result)) == 0);
+  assert(fdt_setprop(fdt, node(fdt, MAC), "mac-address",
+                     zero, sizeof(zero)) == 0);
+  assert(raspi4b_genet_mac_address(fdt, size, result) == -EINVAL);
+  assert(fdt_setprop(fdt, node(fdt, MAC), "mac-address",
+                     multicast, sizeof(multicast)) == 0);
+  assert(raspi4b_genet_mac_address(fdt, size, result) == -EINVAL);
+  assert(memcmp(result, original, sizeof(result)) == 0);
+  assert(fdt_delprop(fdt, node(fdt, MAC), "mac-address") == 0);
+  assert(fdt_delprop(fdt, node(fdt, MAC), "local-mac-address") == 0);
+}
+
 int main(int argc, char **argv)
 {
   struct raspi4b_genet_resources_s info;
@@ -205,6 +244,7 @@ int main(int argc, char **argv)
   assert(raspi4b_genet_discover(fdt, capacity, NULL) == -EINVAL);
   expect_failure(fdt, 40);
   check_dma(fdt, (unsigned int)capacity);
+  check_mac(fdt, (unsigned int)capacity);
 
   cells(fdt, PHY, "reg", (uint32_t[]){32}, 1);
   expect_failure(fdt, capacity);

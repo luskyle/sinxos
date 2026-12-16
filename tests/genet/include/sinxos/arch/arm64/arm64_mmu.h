@@ -1,0 +1,7 @@
+#pragma once
+
+#define CCSIDR_EL1_SETS_SHIFT 13
+#define CCSIDR_EL1_SETS_MASK 0x7fff
+#define CCSIDR_EL1_WAYS_SHIFT 3
+#define CCSIDR_EL1_WAYS_MASK 0x3ff
+#define CCSIDR_EL1_LN_SZ_MASK 0x7

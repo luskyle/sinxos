@@ -39,6 +39,8 @@ uint32_t getreg32(unsigned long address)
           case 0xfd580808u: return 0x12345678;
           case 0xfd583044u: return 0x11223344;
           case 0xfd585044u: return 0x55667788;
+          case 0xfd583048u: return 0xaabbccdd;
+          case 0xfd585048u: return 0xeeff0011;
           default: assert(0);
         }
     }
@@ -152,9 +154,55 @@ int main(void)
   assert(value == 0xaaaa);
 
   reset();
+  reply = FAIL;
+  unlock_error = -EINTR;
+  assert(raspi4b_genet_phy_read(&resources, 2, &value) == -EIO);
+  assert(value == 0xaaaa);
+
+  reset();
   unlock_error = -EIO;
   assert(raspi4b_genet_phy_read(&resources, 2, &value) == -EIO);
   assert(value == 0xaaaa);
+
+  reset();
+  assert(bcmgenet_mdio_write(MDIO_ADDRESS, 1, 4, 0x1234) == 0);
+  assert(writes == 2 && waits == 2);
+  assert(commands[0] == 0x04241234 && commands[1] == (0x04241234 | BUSY));
+
+  reset();
+  reply = FAIL;
+  assert(bcmgenet_mdio_write(MDIO_ADDRESS, 1, 4, 0) == 0);
+
+  reset();
+  assert(bcmgenet_mdio_write(0, 1, 4, 0) == -EINVAL);
+  assert(bcmgenet_mdio_write(MDIO_ADDRESS + 1, 1, 4, 0) == -EINVAL);
+  assert(bcmgenet_mdio_write(MDIO_ADDRESS, 32, 4, 0) == -EINVAL);
+  assert(bcmgenet_mdio_write(MDIO_ADDRESS, 1, 32, 0) == -EINVAL);
+  assert(reads == 0 && writes == 0);
+  assert(raspi4b_genet_phy_write(NULL, 4, 0) == -EINVAL);
+  assert(raspi4b_genet_phy_write(&resources, 4, 0x10000) == -EINVAL);
+  resources.mdio_address++;
+  assert(raspi4b_genet_phy_write(&resources, 4, 0) == -EINVAL);
+  resources.mdio_address--;
+  assert(reads == 0 && writes == 0);
+  assert(raspi4b_genet_phy_write(&resources, 4, 0x1234) == 0);
+  assert(commands[0] == 0x04241234 && commands[1] == (0x04241234 | BUSY));
+
+  reset();
+  lock_error = -EINTR;
+  assert(bcmgenet_mdio_write(MDIO_ADDRESS, 1, 4, 0) == -EINTR);
+  assert(reads == 0 && writes == 0);
+  reset();
+  stuck_before = 1;
+  assert(bcmgenet_mdio_write(MDIO_ADDRESS, 1, 4, 0) == -ETIMEDOUT);
+  assert(writes == 0);
+  reset();
+  stuck_after = 1;
+  assert(bcmgenet_mdio_write(MDIO_ADDRESS, 1, 4, 0) == -ETIMEDOUT);
+  assert(writes == 2);
+  reset();
+  unlock_error = -EIO;
+  assert(bcmgenet_mdio_write(MDIO_ADDRESS, 1, 4, 0) == -EIO);
 
   reset();
   assert(raspi4b_genet_read_state(NULL, &state) == -EINVAL);
@@ -167,10 +215,12 @@ int main(void)
   resources.size++;
   assert(state_reads == 0 && state.revision == 0);
   assert(raspi4b_genet_read_state(&resources, &state) == 0);
-  assert(state_reads == 4 && writes == 0);
+  assert(state_reads == 6 && writes == 0);
   assert(state.revision == 0x06000000 && state.mac_command == 0x12345678);
   assert(state.rx_dma_control == 0x11223344);
   assert(state.tx_dma_control == 0x55667788);
+  assert(state.rx_dma_status == 0xaabbccdd);
+  assert(state.tx_dma_status == 0xeeff0011);
   puts("GENET MDIO and register snapshot tests passed.");
   return 0;
 }

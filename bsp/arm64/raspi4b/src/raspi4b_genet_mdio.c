@@ -14,10 +14,10 @@
 
 #define MDIO_OFFSET 0xe14u
 
-int raspi4b_genet_phy_read(const struct raspi4b_genet_resources_s *resources,
-                           unsigned int reg, unsigned int *value)
+static int raspi4b_genet_mdio_check(
+  const struct raspi4b_genet_resources_s *resources, unsigned int reg)
 {
-  if (resources == NULL || value == NULL || reg > 31 ||
+  if (resources == NULL || reg > 31 ||
       resources->phy_address > 31 ||
       resources->address != RASPI4B_GENET_MMIO_BASE ||
       resources->size != RASPI4B_GENET_MMIO_SIZE ||
@@ -27,6 +27,33 @@ int raspi4b_genet_phy_read(const struct raspi4b_genet_resources_s *resources,
       return -EINVAL;
     }
 
+  return 0;
+}
+
+int raspi4b_genet_phy_read(const struct raspi4b_genet_resources_s *resources,
+                           unsigned int reg, unsigned int *value)
+{
+  int ret = raspi4b_genet_mdio_check(resources, reg);
+
+  if (ret < 0 || value == NULL)
+    {
+      return ret < 0 ? ret : -EINVAL;
+    }
+
   return bcmgenet_mdio_read((uintptr_t)resources->mdio_address,
                            resources->phy_address, reg, value);
+}
+
+int raspi4b_genet_phy_write(const struct raspi4b_genet_resources_s *resources,
+                            unsigned int reg, unsigned int value)
+{
+  int ret = raspi4b_genet_mdio_check(resources, reg);
+
+  if (ret < 0 || value > 0xffffu)
+    {
+      return ret < 0 ? ret : -EINVAL;
+    }
+
+  return bcmgenet_mdio_write((uintptr_t)resources->mdio_address,
+                            resources->phy_address, reg, (uint16_t)value);
 }

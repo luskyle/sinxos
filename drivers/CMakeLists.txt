@@ -1,5 +1,37 @@
-if(CONFIG_BCMGENET_MDIO OR CONFIG_MII_PHY_LINK OR CONFIG_NET_LOOPBACK)
+if(CONFIG_BCM2835_MAILBOX OR CONFIG_BCMGENET_MDIO OR CONFIG_BCMGENET_MAC OR CONFIG_BCMGENET_DMA OR CONFIG_MII_PHY_LINK OR CONFIG_NET_LOOPBACK OR CONFIG_BCM_RNG200 OR CONFIG_ARCH_BOARD_QEMU_RASPI4B)
   sinxos_add_library(drivers)
+endif()
+
+if(CONFIG_BCM2835_MAILBOX)
+  if(NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_ARCH_DCACHE)
+    message(FATAL_ERROR "BCM2835_MAILBOX requires ARM64 data cache support")
+  endif()
+  target_sources(drivers PRIVATE mailbox/bcm2835_mailbox.c)
+endif()
+
+if(CONFIG_BCMGENET_DMA)
+  if(NOT CONFIG_ARCH_ARM64)
+    message(FATAL_ERROR "BCMGENET_DMA currently requires ARM64")
+  endif()
+  target_sources(drivers PRIVATE net/bcmgenet/bcmgenet_dma.c)
+endif()
+
+if(CONFIG_BCMGENET_MAC)
+  if(NOT CONFIG_ARCH_ARM64)
+    message(FATAL_ERROR "BCMGENET_MAC currently requires ARM64")
+  endif()
+  target_sources(drivers PRIVATE net/bcmgenet/bcmgenet_mac.c)
+endif()
+
+if(CONFIG_ARCH_BOARD_QEMU_RASPI4B)
+  target_sources(drivers PRIVATE gpio/bcm2711_gpio.c watchdog/bcm_pm_reset.c)
+endif()
+
+if(CONFIG_BCM_RNG200)
+  if(NOT CONFIG_ARCH_ARM64)
+    message(FATAL_ERROR "BCM_RNG200 currently requires ARM64")
+  endif()
+  target_sources(drivers PRIVATE random/bcm_rng200.c random/bcm_rng200_dev.c)
 endif()
 
 if(CONFIG_BCMGENET_MDIO)

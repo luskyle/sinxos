@@ -187,6 +187,7 @@ pwd
 | BOOT-004 | M | 比较真机与 `--qemu` 输出配置 → 真机不启用 QEMU 未验证堆回退；禁止将 QEMU ELF 或映像加载真机。 |
 | BOOT-005 | A | G0 运行 `test_rpi4b_reboot.sh` 的有效复位场景 → 复位后再次进入 shell。 |
 | BOOT-006 | A | G0 运行无效看门狗 DTB 场景 → 错误被报告，不应触发误复位。 |
+| BOOT-007 | A | `./tests/watchdog/run_tests.sh` 检查 BCM PM 复位寄存器和屏障顺序、非法资源拒绝及未复位时的停止和 EIO 返回；不模拟实际重启。 |
 | BOOT-007 | D | 注入板级初始化、init 任务创建失败 → 记录失败阶段和错误，不能输出虚假的正常就绪结果。启动工作线程、init 任务非法优先级及 TMPFS 必需服务故障已有自动验证，见 BOOT-011、BOOT-013；其他错误源仍待测。 |
 | BOOT-008 | D | 注入中断或定时器注册失败 → 明确报告错误及不可用状态，不把 CLI 可见等同于系统完整就绪。单核 QEMU 周期 tick 的 IRQ 注册失败已由 BOOT-012 自动覆盖，其他中断和 tickless 路径仍待测。 |
 | BOOT-009 | M | 默认配置检查 `ls /dev` → 不应声称默认启用了实验性 SD 块设备。 |
@@ -298,10 +299,18 @@ pwd
 | DT-022 | H | 有恢复路径时在真机 RAM 运行 `--genet-phy-test` → 记录 `GENETREGTEST` 原始寄存器、启动方式和镜像哈希，比较启动区并恢复 SD 启动；启用位为零不证明 DMA 已排空。 |
 | DT-023 | A | `./tests/genet/run_mdio_tests.sh` → 按共同能力解析 10/100/1000 Mb/s 半双工和全双工；强制模式、未完成协商、未知选择器、主从故障、读取错误及采样期间链路断开返回错误且不改输出。 |
 | DT-024 | H | 真机连接已知对端，在 RAM 运行 `--genet-phy-test` → 记录 `GENETLINKTEST` 推算的速率和双工、对端配置及镜像哈希；比较启动区并恢复 SD 启动。断链或未协商时应报错，不代表数据收发通过。 |
+| DT-025 | A/H | 主机桩测试重启协商的状态拒绝、MDIO 错误及超时；有恢复路径且允许短暂断链时，真机 RAM 运行 `--genet-phy-restart-test` → 观察协商重启或链路中断并恢复，核验启动区并恢复 SD 启动；不代表 MAC 收发通过。 |
 | NET-001 | H | 在有恢复路径的真机 RAM 运行 `--net-test` → 创建两个 UDP 套接字，验证重复绑定被拒绝及关闭后的端口复用，输出 `NETTEST PASS error=0` 并进入 CLI；比较启动区并恢复 SD 启动。不代表网卡或网络收发可用。 |
 | NET-002 | H | 在有恢复路径的真机 RAM 运行 `--loopback-test` → 输出 `NETTEST PASS` 和 `LOOPBACKTEST PASS`，校验 UDP 软件回环载荷，进入 CLI 并恢复 SD 启动；不代表 GENET 或物理网络可用。 |
 | NET-003 | M | `./tests/loopback/run_tests.sh` → 验证软件回环注册、重复注册及失败重试，工作队列和网络锁错误、接口关闭与轮询；不模拟真实调度。 |
+| RNG-001 | M/H | `./tests/rng200/run_tests.sh` 测试健康故障、超时、锁错误、设备短读及设备树资源拒绝；在真机 RAM 运行 `--rng200-test`，检查 `/dev/hwrng0` 读取、自检、CLI 和 SD 启动恢复。不是熵质量或密码学安全测试。 |
 | HW-001 | A/H | `python3 -m unittest discover -s tests -p test_rpi4b_hardware_ram_unit.py` 覆盖 ping 和传输重试、校验失败、未知状态和恢复；按测试说明在专用测试卡上运行 `test_rpi4b_hardware_ram.py` 验证 RAM 启动及 SD 恢复。 |
+| CACHE-001 | A/H | `./tests/test_rpi4b_build_config.sh` 与 `./tests/genet/run_mdio_tests.sh` 检查缓存配置和诊断异常；`--genet-phy-test` 真机 RAM 镜像需输出 `GENETCACHETEST PASS`、`GENETGEOMETRYTEST PASS` 和 `GENETDMABUFTEST PASS`，不视为 DMA 一致性验证。 |
+| GENET-MAC-001 | A/H | `./tests/dtinfo/run_genet_tests.sh` 检查 MAC 地址优先级及无效地址；`--genet-phy-test` 真机 RAM 镜像需输出 `GENETMACTEST PASS` 和 `GENETDMASTATUS PASS`，不配置 MAC 或 DMA。 |
+| GENET-MAC-002 | A/H | `./tests/genet/run_mdio_tests.sh` 检查 MAC 寄存器写入及失败恢复；`--genet-mac-write-test` 真机 RAM 镜像需输出 `GENETMACWRITETEST PASS`，并确认恢复原 SD 启动。 |
+| GENET-DMA-001 | A/H | `./tests/genet/run_mdio_tests.sh` 检查停止顺序、轮询边界及失败路径；`--genet-dma-stop-test` 真机 RAM 镜像需输出 `GENETDMASTOPTEST PASS`，只验证已停用状态。 |
+| MBOX-001 | A/H | `./tests/mailbox/run_tests.sh` 测试固件版本、温度及时钟请求、地址验证和超时隔离；真机 RAM 运行 `--mailbox-test` 并要求 `MAILBOXTEST PASS error=0` 才可热重启恢复，未收到成功标记须完整断电。 |
+| PCIE-001 | A/H | `./tests/dtinfo/run_pcie_tests.sh` 测试资源、窗口转换和错误拒绝；真机 RAM 运行 `--pcie-test` 验证设备树结果及 SD 恢复，不访问 PCIe 寄存器。 |
 
 ## 9. 内存、中断、调度与计时
 
@@ -367,6 +376,7 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | GPIO-005 | D | 节点缺失、父节点禁用、缺少 DTB 及非法地址转换分别测试 → 明确拒绝；不更改任何引脚。 |
 | GPIO-006 | H | 在经过确认的板卡与接线下只读查询引脚配置、电平 → 与已知硬件状态一致，不切换方向或电平。 |
 | GPIO-007 | D | 当实现引脚归属、上下拉或中断后，测试竞争、重复申请、边沿及释放 → 行为与新接口契约一致；当前不列为已支持。 |
+| GPIO-008 | A | `./tests/gpio/run_tests.sh` 使用寄存器和锁桩验证两个 bank、引脚及映射边界、复用保护和锁配对；设备树夹具覆盖板级引脚边界、禁用父节点、非法资源和失败后重新初始化；不模拟电气行为。 |
 | EMMC-001 | A | 分别运行无模拟卡及有模拟卡的只读探测 → 正确报告状态，镜像 SHA-256 不变。 |
 | EMMC-002 | A | 禁用控制器或提供无效资源 → 探测报告失败，不访问越界寄存器。 |
 | EMMC-003 | H | 在真机只读读取控制器资源/状态 → 记录 DTB 与寄存器结果，不仅凭 `broken-cd` 控制器状态认定插拔可用。 |

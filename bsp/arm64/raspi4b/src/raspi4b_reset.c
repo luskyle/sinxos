@@ -8,7 +8,6 @@
 
 #include <arch/chip/chip.h>
 
-#include "sinxos/arch/arch.h"
 #include "sinxos/errno.h"
 #include "sinxos/stdint.h"
 #if defined(CONFIG_DEVICE_TREE) && defined(CONFIG_LIBC_FDT)
@@ -17,15 +16,10 @@
 #endif
 
 #include "raspi4b_reset.h"
+#include "drivers/watchdog/bcm_pm_reset.h"
 
 #define RASPI4B_PM_BASE       (CONFIG_DEVICEIO_BASEADDR + 0x100000)
-#define PM_RSTC               0x1c
 #define PM_WDOG               0x24
-#define PM_PASSWORD           0x5a000000u
-#define PM_RESET_MODE_MASK    0x30u
-#define PM_RESET_MODE_FULL    0x20u
-#define PM_RESET_STOP         0x102u
-#define PM_REBOOT_TICKS       6554u
 
 int raspi4b_reset(void)
 {
@@ -33,8 +27,6 @@ int raspi4b_reset(void)
   const void *fdt = fdt_get();
   unsigned long long address;
   unsigned long long size;
-  volatile uint32_t *pm;
-  uint32_t control;
   int node;
   int ret;
 
@@ -68,17 +60,7 @@ int raspi4b_reset(void)
       return -EINVAL;
     }
 
-  pm = (volatile uint32_t *)(uintptr_t)address;
-  control = pm[PM_RSTC / sizeof(uint32_t)] & 0x00ffffffu;
-  pm[PM_WDOG / sizeof(uint32_t)] = PM_PASSWORD | PM_REBOOT_TICKS;
-  pm[PM_RSTC / sizeof(uint32_t)] =
-    PM_PASSWORD | (control & ~PM_RESET_MODE_MASK) | PM_RESET_MODE_FULL;
-  __asm__ volatile ("dsb sy" ::: "memory");
-
-  up_mdelay(500);
-  pm[PM_RSTC / sizeof(uint32_t)] = PM_PASSWORD | PM_RESET_STOP;
-  __asm__ volatile ("dsb sy" ::: "memory");
-  return -EIO;
+  return bcm_pm_reset((uintptr_t)address, (size_t)size);
 #else
   return -ENOSYS;
 #endif

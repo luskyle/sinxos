@@ -113,6 +113,22 @@ class RamBootTests(unittest.TestCase):
         self.assertEqual(self.guest.events.count("enter_uboot"), 2)
         self.assertIn("reset", self.guest.events)
 
+    def test_safety_marker_prevents_diagnostic_reboot(self) -> None:
+        self.guest.diagnostic = "MAILBOXTEST FAIL error=-110"
+        with self.assertRaisesRegex(RuntimeError, "Restore refused"):
+            run(self.guest, "unique.img", b"image", "192.168.1.2",
+                "192.168.1.3", "255.255.255.0", ["MAILBOXTEST PASS"],
+                "SD READY", 2, "MAILBOXTEST PASS error=0")
+        self.assertEqual(self.guest.events.count("enter_uboot"), 1)
+        self.assertNotIn("reset", self.guest.events)
+
+    def test_safety_marker_allows_recovery(self) -> None:
+        self.guest.diagnostic = "MAILBOXTEST PASS error=0 revision=0x1"
+        run(self.guest, "unique.img", b"image", "192.168.1.2",
+            "192.168.1.3", "255.255.255.0", ["MAILBOXTEST PASS"],
+            "SD READY", 2, "MAILBOXTEST PASS error=0")
+        self.assertIn("reset", self.guest.events)
+
     def test_unknown_uboot_state_is_not_reset(self) -> None:
         self.guest.transfers = ["timeout"]
         with self.assertRaises(TimeoutError):

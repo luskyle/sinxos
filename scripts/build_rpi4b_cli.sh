@@ -10,7 +10,7 @@ BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"
 CONFIG_LINES=()
 
 usage() {
-  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--storage-test] [--genet-test] [--genet-phy-test] [--net-test] [--loopback-test] [--sd-readonly] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--storage-test] [--mailbox-test] [--pcie-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-mac-write-test] [--genet-dma-stop-test] [--rng200] [--rng200-test] [--net-test] [--loopback-test] [--sd-readonly] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
   printf 'Use --release for a separate size-optimized MinSizeRel image.\n'
   printf 'Use --legacy-ticks for a separate per-tick scheduler comparison build.\n'
@@ -23,8 +23,15 @@ usage() {
   printf 'Use --timer-test for a separate diagnostic image that tests timer wakeup.\n'
   printf 'Use --gpio-test for a separate GPIO diagnostic image.\n'
   printf 'Use --storage-test for a separate read-only eMMC2 diagnostic image.\n'
+  printf 'Use --mailbox-test to read firmware revision, temperature and UART clock on real hardware.\n'
+  printf 'Use --pcie-test for a device-tree-only PCIe resource diagnostic.\n'
   printf 'Use --genet-test for a device-tree-only Ethernet resource diagnostic.\n'
   printf 'Use --genet-phy-test to read PHY identification and status over MDIO.\n'
+  printf 'Use --genet-phy-restart-test to restart autonegotiation on real hardware; this interrupts the link.\n'
+  printf 'Use --genet-mac-write-test to temporarily change and restore the stopped controller MAC address on real hardware.\n'
+  printf 'Use --genet-dma-stop-test to test the stop path only on an already stopped real controller.\n'
+  printf 'Use --rng200 to enable the raw /dev/hwrng0 device on real hardware.\n'
+  printf 'Use --rng200-test to also test the device during startup.\n'
   printf 'Use --net-test to test IPv4 UDP socket binding without a network device.\n'
   printf 'Use --loopback-test to test IPv4 UDP payload delivery over software loopback.\n'
   printf 'Use --sd-readonly to enable the experimental read-only SD block device.\n'
@@ -46,8 +53,15 @@ UART_OVERRUN_TEST=0
 TIMER_TEST=0
 GPIO_TEST=0
 STORAGE_TEST=0
+MAILBOX_TEST=0
+PCIE_TEST=0
 GENET_TEST=0
 GENET_PHY_TEST=0
+GENET_PHY_RESTART_TEST=0
+GENET_MAC_WRITE_TEST=0
+GENET_DMA_STOP_TEST=0
+RNG200_TEST=0
+RNG200=0
 NET_TEST=0
 LOOPBACK_TEST=0
 SD_READ_TEST=0
@@ -70,8 +84,15 @@ while [[ $# -gt 0 ]]; do
     --timer-test) TIMER_TEST=1; shift ;;
     --gpio-test) GPIO_TEST=1; shift ;;
     --storage-test) STORAGE_TEST=1; shift ;;
+    --mailbox-test) MAILBOX_TEST=1; shift ;;
+    --pcie-test) PCIE_TEST=1; shift ;;
     --genet-test) GENET_TEST=1; shift ;;
     --genet-phy-test) GENET_TEST=1; GENET_PHY_TEST=1; shift ;;
+    --genet-phy-restart-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_PHY_RESTART_TEST=1; shift ;;
+    --genet-mac-write-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_MAC_WRITE_TEST=1; shift ;;
+    --genet-dma-stop-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_DMA_STOP_TEST=1; shift ;;
+    --rng200) RNG200=1; shift ;;
+    --rng200-test) RNG200=1; RNG200_TEST=1; shift ;;
     --net-test) NET_TEST=1; shift ;;
     --loopback-test) NET_TEST=1; LOOPBACK_TEST=1; shift ;;
     --sd-readonly) SD_READONLY=1; shift ;;
@@ -86,6 +107,26 @@ done
 
 if [[ "${QEMU_ONLY}" -ne 1 && ( "${UART_IRQ}" -eq 1 || "${UART_TEST}" -eq 1 || "${UART_OVERRUN_TEST}" -eq 1 ) ]]; then
   printf '%s\n' 'UART diagnostic options require --qemu.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${RNG200}" -eq 1 ]]; then
+  printf '%s\n' '--rng200 and --rng200-test are only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${MAILBOX_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--mailbox-test is only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${GENET_PHY_RESTART_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--genet-phy-restart-test is only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${GENET_MAC_WRITE_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--genet-mac-write-test is only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${GENET_DMA_STOP_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--genet-dma-stop-test is only supported on real hardware.' >&2
   exit 2
 fi
 if [[ "${UART_OVERRUN_TEST}" -eq 1 && ( "${UART_IRQ}" -ne 1 || "${UART_TEST}" -eq 1 ) ]]; then
@@ -140,6 +181,15 @@ if [[ "${STORAGE_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-storage-test"
   CONFIG_LINES+=("CONFIG_RASPI4B_EMMC2_SELFTEST=y")
 fi
+if [[ "${MAILBOX_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-mailbox-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_MAILBOX_SELFTEST=y"
+                 "CONFIG_BCM2835_MAILBOX=y")
+fi
+if [[ "${PCIE_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-pcie-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_PCIE_SELFTEST=y")
+fi
 if [[ "${GENET_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-genet-test"
   CONFIG_LINES+=("CONFIG_RASPI4B_GENET_SELFTEST=y")
@@ -149,6 +199,28 @@ if [[ "${GENET_PHY_TEST}" -eq 1 ]]; then
   CONFIG_LINES+=("CONFIG_RASPI4B_GENET_PHY_SELFTEST=y"
                  "CONFIG_BCMGENET_MDIO=y"
                  "CONFIG_MII_PHY_LINK=y")
+fi
+if [[ "${GENET_PHY_RESTART_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-restart"
+  CONFIG_LINES+=("CONFIG_RASPI4B_GENET_PHY_RESTART_SELFTEST=y")
+fi
+if [[ "${GENET_MAC_WRITE_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-mac-write"
+  CONFIG_LINES+=("CONFIG_RASPI4B_GENET_MAC_SELFTEST=y"
+                 "CONFIG_BCMGENET_MAC=y")
+fi
+if [[ "${GENET_DMA_STOP_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-dma-stop"
+  CONFIG_LINES+=("CONFIG_RASPI4B_GENET_DMA_STOP_SELFTEST=y"
+                 "CONFIG_BCMGENET_DMA=y")
+fi
+if [[ "${RNG200}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-rng200"
+  CONFIG_LINES+=("CONFIG_RASPI4B_RNG200=y" "CONFIG_BCM_RNG200=y")
+fi
+if [[ "${RNG200_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_RNG200_SELFTEST=y")
 fi
 if [[ "${NET_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-net-test"

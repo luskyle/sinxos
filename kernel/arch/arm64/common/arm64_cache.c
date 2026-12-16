@@ -113,13 +113,16 @@ static inline void __ic_ialluis(void)
 static inline uint32_t arm64_cache_get_info(uint32_t *sets, uint32_t *ways,
                                             bool icache)
 {
+  irqstate_t flags;
   uint32_t csselr;
   uint32_t ccsidr;
 
+  /* CSSELR is CPU-local and CCSIDR depends on its selected cache level. */
+
+  flags = up_irq_save();
   csselr = read_sysreg(csselr_el1);
-  write_sysreg((csselr & ~CSSELR_EL1_IND_MASK) |
-               (icache << CSSELR_EL1_IND_SHIFT),
-               csselr_el1);
+  write_sysreg((uint32_t)icache << CSSELR_EL1_IND_SHIFT, csselr_el1);
+  ARM64_ISB();
 
   ccsidr = read_sysreg(ccsidr_el1);
 
@@ -134,6 +137,8 @@ static inline uint32_t arm64_cache_get_info(uint32_t *sets, uint32_t *ways,
     }
 
   write_sysreg(csselr, csselr_el1);
+  ARM64_ISB();
+  up_irq_restore(flags);
 
   return (1 << ((ccsidr & CCSIDR_EL1_LN_SZ_MASK) + 2)) * 4;
 }
