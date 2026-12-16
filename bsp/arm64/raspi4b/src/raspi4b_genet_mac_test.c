@@ -52,3 +52,75 @@ int raspi4b_genet_mac_selftest(
   return snapshot.first == first && (snapshot.last & 0xffffu) == last ?
          -EALREADY : 0;
 }
+
+int raspi4b_genet_mac_link_selftest(
+  const struct raspi4b_genet_resources_s *resources,
+  const struct raspi4b_genet_link_s *link)
+{
+  struct bcmgenet_mac_link_snapshot_s snapshot;
+  unsigned int speed;
+  unsigned int i;
+  int ret;
+
+  if (resources == NULL || link == NULL ||
+      resources->address != RASPI4B_GENET_MMIO_BASE ||
+      resources->size != RASPI4B_GENET_MMIO_SIZE)
+    {
+      return -EINVAL;
+    }
+
+  for (i = 0; i < 2; i++)
+    {
+      /* Exercise a different encoding as well as the negotiated mode. */
+
+      speed = i == 0 ? link->speed_mbps :
+                       (link->speed_mbps == 10 ? 100 : 10);
+      ret = bcmgenet_mac_link_set((uintptr_t)resources->address,
+                                   speed, link->full_duplex, &snapshot);
+      if (ret < 0)
+        {
+          return ret;
+        }
+
+      ret = bcmgenet_mac_link_restore((uintptr_t)resources->address, &snapshot);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+
+  return 0;
+}
+
+int raspi4b_genet_rgmii_selftest(
+  const struct raspi4b_genet_resources_s *resources,
+  uint32_t *original_port, uint32_t *original_oob)
+{
+  struct bcmgenet_rgmii_snapshot_s snapshot;
+  int ret;
+
+  if (resources == NULL || original_port == NULL || original_oob == NULL ||
+      resources->address != RASPI4B_GENET_MMIO_BASE ||
+      resources->size != RASPI4B_GENET_MMIO_SIZE)
+    {
+      return -EINVAL;
+    }
+
+  /* Discovery accepts only the board's rgmii-rxid mode. */
+
+  ret = bcmgenet_rgmii_rxid_set((uintptr_t)resources->address, &snapshot);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  ret = bcmgenet_rgmii_restore((uintptr_t)resources->address, &snapshot);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  *original_port = snapshot.port;
+  *original_oob = snapshot.oob;
+  return 0;
+}

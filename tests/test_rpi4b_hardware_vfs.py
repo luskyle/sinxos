@@ -57,10 +57,16 @@ class Guest:
             require(count > 0, "UART closed during write")
             data = data[count:]
 
-    def until(self, marker: bytes, timeout: float = 45) -> str:
+    def until(self, marker: bytes, timeout: float = 45,
+              abort_on: bytes | None = None) -> str:
         deadline = time.monotonic() + timeout
         while True:
             index = self.pending.find(marker)
+            abort_index = self.pending.find(abort_on) if abort_on else -1
+            require(abort_index < 0 or (index >= 0 and index < abort_index),
+                    f"Unexpected UART output {abort_on!r} while waiting for "
+                    f"{marker!r}: "
+                    f"{self.pending.decode('ascii', 'replace')[-2000:]}")
             if index >= 0:
                 end = index + len(marker)
                 result = bytes(self.pending[:end])

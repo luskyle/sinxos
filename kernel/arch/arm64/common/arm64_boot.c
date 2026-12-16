@@ -43,6 +43,15 @@
 
 extern void *_vector_table[];
 
+#ifdef CONFIG_RASPI4B_EL2_SELFTEST
+uint64_t g_raspi4b_el2_hcr;
+uint64_t g_raspi4b_el2_vbar;
+bool g_raspi4b_el2_seen;
+#  ifdef CONFIG_RASPI4B_EL2_AMO_SELFTEST
+uint64_t g_raspi4b_el2_hcr_before;
+#  endif
+#endif
+
 #if defined(CONFIG_ARCH_CHIP_QEMU_RASPI4B) && defined(CONFIG_DEVICE_TREE) && \
     defined(CONFIG_LIBC_FDT)
 bool g_raspi4b_qemu_dtb_fallback;
@@ -154,7 +163,18 @@ void arm64_boot_el2_init(void)
   reg |= HCR_ATA_BIT;
 #endif
 
+#ifdef CONFIG_RASPI4B_EL2_AMO_SELFTEST
+  g_raspi4b_el2_hcr_before = reg;
+  reg &= ~HCR_AMO_BIT;
+#endif
+
   write_sysreg(reg, hcr_el2);
+
+#ifdef CONFIG_RASPI4B_EL2_SELFTEST
+  g_raspi4b_el2_hcr = read_sysreg(hcr_el2);
+  g_raspi4b_el2_vbar = read_sysreg(vbar_el2);
+  g_raspi4b_el2_seen = true;
+#endif
 
   reg = 0U;                   /* RES0 */
   reg |= CPTR_EL2_RES1;       /* RES1 */

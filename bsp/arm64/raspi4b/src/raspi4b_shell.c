@@ -34,7 +34,8 @@
 #endif
 #if defined(CONFIG_DEVICE_TREE) || defined(CONFIG_RASPI4B_TIMER_SELFTEST) || \
     defined(CONFIG_RASPI4B_GPIO_SELFTEST) || defined(CONFIG_RASPI4B_EMMC2_SELFTEST) || \
-    defined(CONFIG_RASPI4B_GENET_SELFTEST) || defined(CONFIG_RASPI4B_SD_READONLY)
+    defined(CONFIG_RASPI4B_GENET_SELFTEST) || defined(CONFIG_RASPI4B_SD_READONLY) || \
+    defined(CONFIG_RASPI4B_EL2_SELFTEST) || defined(CONFIG_RASPI4B_EXCEPTION_SELFTEST)
 #  include "sinxos/stdio.h"
 #endif
 #ifdef CONFIG_DEVICE_TREE
@@ -53,6 +54,9 @@ int raspi4b_timer_catchup_selftest(unsigned long long *elapsed_ticks,
 int raspi4b_sched_queue_selftest(unsigned long long *elapsed_ticks);
 int raspi4b_sched_fifo_selftest(void);
 int raspi4b_task_lifecycle_selftest(int *used_before, int *used_after);
+#  ifdef CONFIG_BUILD_FLAT
+int raspi4b_signal_selftest(void);
+#  endif
 #  if defined(CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP) && defined(CONFIG_BUILD_FLAT)
 int raspi4b_heap_alignment_selftest(void);
 int raspi4b_task_stack_overflow_selftest(int *stack_result,
@@ -82,6 +86,18 @@ int raspi4b_emmc2_selftest(struct raspi4b_emmc2_info_s *info);
 #ifdef CONFIG_RASPI4B_PCIE_SELFTEST
 #  include "raspi4b_pcie.h"
 #endif
+#ifdef CONFIG_RASPI4B_EL2_SELFTEST
+extern uint64_t g_raspi4b_el2_hcr;
+extern uint64_t g_raspi4b_el2_vbar;
+extern bool g_raspi4b_el2_seen;
+#  ifdef CONFIG_RASPI4B_EL2_AMO_SELFTEST
+#    include "sinxos/arch/arm64/arm64_arch.h"
+extern uint64_t g_raspi4b_el2_hcr_before;
+#  endif
+#endif
+#ifdef CONFIG_RASPI4B_EXCEPTION_SELFTEST
+int raspi4b_exception_selftest(void);
+#endif
 #ifdef CONFIG_RASPI4B_GENET_SELFTEST
 #  include "raspi4b_genet.h"
 #endif
@@ -98,14 +114,33 @@ int raspi4b_cache_geometry_selftest(unsigned long *expected,
 int raspi4b_genet_restart_selftest(
   const struct raspi4b_genet_resources_s *resources);
 #endif
+#ifdef CONFIG_RASPI4B_GENET_PHY_INIT_SELFTEST
+int raspi4b_genet_phy_init_selftest(
+  const struct raspi4b_genet_resources_s *resources,
+  struct raspi4b_genet_phy_init_result_s *result);
+#endif
 #ifdef CONFIG_RASPI4B_GENET_MAC_SELFTEST
 int raspi4b_genet_mac_selftest(
   const struct raspi4b_genet_resources_s *resources,
   const unsigned char address[6]);
+int raspi4b_genet_mac_link_selftest(
+  const struct raspi4b_genet_resources_s *resources,
+  const struct raspi4b_genet_link_s *link);
+#endif
+#ifdef CONFIG_RASPI4B_GENET_RGMII_SELFTEST
+int raspi4b_genet_rgmii_selftest(
+  const struct raspi4b_genet_resources_s *resources,
+  uint32_t *original_port, uint32_t *original_oob);
 #endif
 #ifdef CONFIG_RASPI4B_GENET_DMA_STOP_SELFTEST
 int raspi4b_genet_dma_stop_selftest(
   const struct raspi4b_genet_resources_s *resources);
+#endif
+#ifdef CONFIG_RASPI4B_GENET_DMA_LOOPBACK_SELFTEST
+int raspi4b_genet_loopback_selftest(
+  const void *fdt, unsigned int fdt_size,
+  const struct raspi4b_genet_resources_s *resources,
+  struct raspi4b_genet_loopback_result_s *result);
 #endif
 #ifdef CONFIG_RASPI4B_RNG200_SELFTEST
 int raspi4b_rng200_selftest(void);
@@ -628,6 +663,70 @@ int sinxos_shell_main(int argc, char *argv[])
 #endif
 
   raspi4b_shell_write(&console, ready, sizeof(ready) - 1);
+
+#ifdef CONFIG_RASPI4B_EL2_SELFTEST
+  {
+    uint64_t vbar_el1;
+    char result[160];
+    int length;
+
+    __asm__ volatile ("mrs %0, vbar_el1" : "=r" (vbar_el1));
+    length = snprintf(result, sizeof(result),
+                      "EL2TEST %s hcr=0x%016llx vbar2=0x%016llx "
+                      "vbar1=0x%016llx\n",
+                      g_raspi4b_el2_seen ? "PASS" : "UNAVAILABLE",
+                      (unsigned long long)g_raspi4b_el2_hcr,
+                      (unsigned long long)g_raspi4b_el2_vbar,
+                      (unsigned long long)vbar_el1);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format EL2 diagnostic", -EIO);
+      }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_EL2_AMO_SELFTEST
+  {
+    char result[160];
+    bool ok = g_raspi4b_el2_seen &&
+              (g_raspi4b_el2_hcr & HCR_AMO_BIT) == 0 &&
+              ((g_raspi4b_el2_hcr ^ g_raspi4b_el2_hcr_before) &
+               ~((uint64_t)HCR_AMO_BIT)) == 0;
+    int length = snprintf(result, sizeof(result),
+                          "EL2AMOTEST %s before=0x%016llx after=0x%016llx\n",
+                          ok ? "PASS" : "FAIL",
+                          (unsigned long long)g_raspi4b_el2_hcr_before,
+                          (unsigned long long)g_raspi4b_el2_hcr);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format EL2 AMO diagnostic", -EIO);
+      }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_EXCEPTION_SELFTEST
+  {
+    char result[96];
+    int test_ret = raspi4b_exception_selftest();
+    int length = snprintf(result, sizeof(result),
+                          "BRKTEST %s error=%d\n",
+                          test_ret == 0 ? "PASS" : "FAIL", test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format breakpoint diagnostic", -EIO);
+      }
+  }
+#endif
 #ifdef CONFIG_RASPI4B_SD_FAT
   {
     char result[96];
@@ -1045,7 +1144,105 @@ int sinxos_shell_main(int argc, char *argv[])
         {
           raspi4b_console_error("format GENET link result", -EIO);
         }
+#ifdef CONFIG_RASPI4B_GENET_MAC_SELFTEST
+      if (link_ret == 0)
+        {
+          link_ret = raspi4b_genet_mac_link_selftest(&info, &link);
+        }
+
+      length = snprintf(result, sizeof(result),
+                        "GENETMACLINKTEST %s speed=%u full=%u error=%d\n",
+                        link_ret == 0 ? "PASS" : "FAIL",
+                        link.speed_mbps, link.full_duplex, link_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format GENET MAC link result", -EIO);
+        }
+#endif
     }
+#ifdef CONFIG_RASPI4B_GENET_RGMII_SELFTEST
+    {
+      uint32_t original_port = 0;
+      uint32_t original_oob = 0;
+      int rgmii_ret = test_ret;
+
+      if (rgmii_ret == 0)
+        {
+          rgmii_ret = raspi4b_genet_rgmii_selftest(&info, &original_port,
+                                                  &original_oob);
+        }
+
+      length = snprintf(result, sizeof(result),
+                        "GENETRGMIITEST %s mode=rgmii-rxid error=%d original=0x%08x/0x%08x\n",
+                        rgmii_ret == 0 ? "PASS" : "FAIL", rgmii_ret,
+                        original_port, original_oob);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format GENET RGMII result", -EIO);
+        }
+    }
+#endif
+#ifdef CONFIG_RASPI4B_GENET_DMA_LOOPBACK_SELFTEST
+    {
+      struct raspi4b_genet_loopback_result_s loopback = { 0 };
+      int loopback_ret = test_ret;
+
+      if (loopback_ret == 0)
+        {
+          loopback_ret = raspi4b_genet_loopback_selftest(
+            fdt_get(), fdt_get_size(), &info, &loopback);
+        }
+
+      length = snprintf(result, sizeof(result),
+                        "GENETLOOPBACKTEST %s tx=%u rx=%u speed=%u full=%u error=%d\n",
+                        loopback_ret == 0 ? "PASS" : "FAIL",
+                        loopback.tx_length, loopback.rx_length,
+                        loopback.speed_mbps, loopback.full_duplex,
+                        loopback_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format GENET loopback result", -EIO);
+        }
+    }
+#endif
+#ifdef CONFIG_RASPI4B_GENET_PHY_INIT_SELFTEST
+    {
+      struct raspi4b_genet_phy_init_result_s init = { 0 };
+      int init_ret = test_ret;
+
+      if (init_ret == 0)
+        {
+          init_ret = raspi4b_genet_phy_init_selftest(&info, &init);
+        }
+
+      length = snprintf(result, sizeof(result),
+                        "GENETPHYINITTEST %s original=0x%04x/0x%04x/0x%04x speed=%u full=%u error=%d\n",
+                        init_ret == 0 ? "PASS" : "FAIL",
+                        init.original_control, init.original_advertise,
+                        init.original_gig_control, init.speed_mbps,
+                        init.full_duplex, init_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format GENET PHY init result", -EIO);
+        }
+    }
+#endif
 #ifdef CONFIG_RASPI4B_GENET_PHY_RESTART_SELFTEST
     {
       int restart_ret = test_ret;
@@ -1279,6 +1476,21 @@ int sinxos_shell_main(int argc, char *argv[])
     else
       {
         raspi4b_console_error("format task failure self-test result", -EIO);
+      }
+#  endif
+
+#  ifdef CONFIG_BUILD_FLAT
+    test_ret = raspi4b_signal_selftest();
+    length = snprintf(result, sizeof(result),
+                      "SIGNALTEST %s error=%d\n",
+                      test_ret == 0 ? "PASS" : "FAIL", test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format signal self-test result", -EIO);
       }
 #  endif
 

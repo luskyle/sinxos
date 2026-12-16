@@ -195,7 +195,8 @@ reserved_syscall:
     mov    x0, sp
     adrp   x5, arm64_fatal_handler
     add    x5, x5, #:lo12:arm64_fatal_handler
-    br     x5
+    blr    x5
+    b      arm64_exit_exception
 
 /****************************************************************************
  * Name: arm64_irq_handler
@@ -242,7 +243,7 @@ SECTION_FUNC(text, arm64_serror_handler)
     mov    x0, sp
     adrp   x5, arm64_fatal_handler
     add    x5, x5, #:lo12:arm64_fatal_handler
-    br     x5
+    blr    x5
     /* Return here only in case of recoverable error */
 
     b      arm64_exit_exception
@@ -260,7 +261,7 @@ SECTION_FUNC(text, arm64_mode32_handler)
     mov    x0, sp
     adrp   x5, arm64_fatal_handler
     add    x5, x5, #:lo12:arm64_fatal_handler
-    br     x5
+    blr    x5
     /* Return here only in case of recoverable error */
 
     b      arm64_exit_exception
@@ -280,7 +281,7 @@ SECTION_FUNC(text, arm64_fiq_handler)
     mov    x0, sp
     adrp   x5, arm64_fatal_handler
     add    x5, x5, #:lo12:arm64_fatal_handler
-    br     x5
+    blr    x5
 
     /* Return here only in case of recoverable error */
 

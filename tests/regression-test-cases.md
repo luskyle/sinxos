@@ -304,13 +304,19 @@ pwd
 | NET-002 | H | 在有恢复路径的真机 RAM 运行 `--loopback-test` → 输出 `NETTEST PASS` 和 `LOOPBACKTEST PASS`，校验 UDP 软件回环载荷，进入 CLI 并恢复 SD 启动；不代表 GENET 或物理网络可用。 |
 | NET-003 | M | `./tests/loopback/run_tests.sh` → 验证软件回环注册、重复注册及失败重试，工作队列和网络锁错误、接口关闭与轮询；不模拟真实调度。 |
 | RNG-001 | M/H | `./tests/rng200/run_tests.sh` 测试健康故障、超时、锁错误、设备短读及设备树资源拒绝；在真机 RAM 运行 `--rng200-test`，检查 `/dev/hwrng0` 读取、自检、CLI 和 SD 启动恢复。不是熵质量或密码学安全测试。 |
-| HW-001 | A/H | `python3 -m unittest discover -s tests -p test_rpi4b_hardware_ram_unit.py` 覆盖 ping 和传输重试、校验失败、未知状态和恢复；按测试说明在专用测试卡上运行 `test_rpi4b_hardware_ram.py` 验证 RAM 启动及 SD 恢复。 |
+| HW-001 | A/H | `python3 -m unittest discover -s tests -p test_rpi4b_hardware_ram_unit.py` 覆盖 ping 和传输重试、校验失败、未知状态、意外重启检测和恢复；按测试说明在专用测试卡上运行 `test_rpi4b_hardware_ram.py` 验证 RAM 启动及 SD 恢复。 |
 | CACHE-001 | A/H | `./tests/test_rpi4b_build_config.sh` 与 `./tests/genet/run_mdio_tests.sh` 检查缓存配置和诊断异常；`--genet-phy-test` 真机 RAM 镜像需输出 `GENETCACHETEST PASS`、`GENETGEOMETRYTEST PASS` 和 `GENETDMABUFTEST PASS`，不视为 DMA 一致性验证。 |
 | GENET-MAC-001 | A/H | `./tests/dtinfo/run_genet_tests.sh` 检查 MAC 地址优先级及无效地址；`--genet-phy-test` 真机 RAM 镜像需输出 `GENETMACTEST PASS` 和 `GENETDMASTATUS PASS`，不配置 MAC 或 DMA。 |
 | GENET-MAC-002 | A/H | `./tests/genet/run_mdio_tests.sh` 检查 MAC 寄存器写入及失败恢复；`--genet-mac-write-test` 真机 RAM 镜像需输出 `GENETMACWRITETEST PASS`，并确认恢复原 SD 启动。 |
+| GENET-MAC-003 | A/H | 同一主机测试覆盖 10/100 Mbps 半/全双工及 1000 Mbps 全双工的 command 配置，拒绝无效输入、运行中或软件复位状态，验证其他位保留、写入故障回滚和恢复失败。`--genet-mac-write-test` 真机临时配置协商速率及另一速率，每次读回并恢复，输出 `GENETMACLINKTEST PASS` 且 SD 启动区 CRC 不变；不验证 RGMII、pause 协商或报文收发。 |
+| GENET-MAC-004 | A/H | `./tests/genet/run_mdio_tests.sh` 验证停止状态下 GENET v5 RGMII-RXID 的 port/OOB 配置、延迟禁用位清除、无关位保留、配置及恢复写入失败；`--genet-rgmii-test` 真机需输出 `GENETRGMIITEST PASS mode=rgmii-rxid error=0` 并恢复原 SD 启动，启动区 CRC 不变。不验证 PHY 初始化、电气时序或报文收发。 |
+| GENET-PHY-001 | A/H | `./tests/genet/run_mdio_tests.sh` 检查软复位及重启超时、能力缺失、写入/回读失败、回滚失败、恢复失败和链路等待边界；`--genet-phy-init-test` 真机 RAM 镜像需输出 `GENETPHYINITTEST PASS`，记录原 BMCR/ANAR/1000BASE-T 寄存器及协商链路，确认恢复原 SD 启动且启动区 CRC 不变。不验证冷启动时钟/引脚、快照外 PHY 配置、MAC/DMA 或报文收发。 |
 | GENET-DMA-001 | A/H | `./tests/genet/run_mdio_tests.sh` 检查停止顺序、轮询边界及失败路径；`--genet-dma-stop-test` 真机 RAM 镜像需输出 `GENETDMASTOPTEST PASS`，只验证已停用状态。 |
+| GENET-DMA-002 | A/H | `./tests/genet/run_mdio_tests.sh` 验证 UMAC 准备、ring-16 描述符与索引、缓存维护、启动/发送/接收/消费及超时错误路径，以及 MAC 环回快照和保护；`--genet-dma-loopback-test` 真机 RAM 镜像需输出 `GENETLOOPBACKTEST PASS tx=60 rx=60 speed=1000 full=1 error=0`，逐字节校验内部 MAC 环回 60 字节帧，恢复 MAC/链路/RGMII 和原 SD 启动且启动区 CRC 不变。不验证物理 RGMII/PHY 报文、中断、在途停机、缓冲区回收或网络栈。 |
 | MBOX-001 | A/H | `./tests/mailbox/run_tests.sh` 测试固件版本、温度及时钟请求、地址验证和超时隔离；真机 RAM 运行 `--mailbox-test` 并要求 `MAILBOXTEST PASS error=0` 才可热重启恢复，未收到成功标记须完整断电。 |
 | PCIE-001 | A/H | `./tests/dtinfo/run_pcie_tests.sh` 测试资源、窗口转换和错误拒绝；真机 RAM 运行 `--pcie-test` 验证设备树结果及 SD 恢复，不访问 PCIe 寄存器。 |
+| ARM64-EXC-001 | H | 真机 RAM 运行 `--exception-test --timer-test`：两次受控 BRK 均返回且异常深度为零，同时验证 IRQ、定时器及调度回归；不触发 SError。 |
+| ARM64-EXC-002 | H | 单核 flat `--timer-test` 中向休眠的另一任务发送捕获及忽略的信号 → 相对及绝对休眠正确报告 EINTR，忽略信号不提前唤醒；检查剩余时间、正常超时、处理器内嵌套休眠、屏蔽信号同步等待及异常深度，输出 `SIGNALTEST PASS error=0`。不覆盖取消、SMP、受保护构建或嵌套信号。 |
 
 ## 9. 内存、中断、调度与计时
 
@@ -334,7 +340,7 @@ pwd
 | IRQ-002 | D | 注册、触发、注销及错误 IRQ → 正确分发或报告错误，不把中断送给错误处理器。 |
 | IRQ-003 | D | 中断中测试禁止阻塞的操作 → 按接口约定拒绝或延后，不死锁。 |
 | IRQ-004 | A/H | 单核 Pi 4B 分别构建默认及 `--sinxos-irq` 调试镜像，运行 `test_arm64_irq_boundary.sh` → 调度对象实际调用各自保存/恢复原语、无另一套包装，最终 ELF 包含原语；路径参数选错失败。真机和 QEMU 分别运行 IRQ 状态、计时及任务诊断，验证从屏蔽和启用状态调用启用操作的返回值与恢复。对象检查不适用于优化构建，不证明 FIQ 投递或 SMP 安全。 |
-| IRQ-005 | A/H | 单核诊断镜像注册 SGI 7，拒绝负数和 `NR_IRQS` 越界注册；本地屏蔽后触发，检查屏蔽期间无投递，恢复后一次处理且 IRQ、参数、上下文正确，再注销。输出 `IRQDISPATCHTEST PASS error=0`；发生超时不得注销仍可能待处理的 SGI。真机和 QEMU 均验证，不覆盖注销后触发、外设 IRQ、共享 IRQ、异常嵌套或 SMP。 |
+| IRQ-005 | A/H | 单核诊断镜像注册 SGI 7，拒绝负数和 `NR_IRQS` 越界注册；本地屏蔽后触发，检查屏蔽期间无投递，恢复后一次处理且 IRQ、参数、上下文正确，处理器中异常深度为 1，返回后为 0，再注销。输出 `IRQDISPATCHTEST PASS error=0`；发生超时不得注销仍可能待处理的 SGI。异常深度断言已在真机验证，不覆盖注销后触发、外设 IRQ、共享 IRQ、异常嵌套或 SMP。 |
 | IRQ-006 | A/H | `--sinxos-dispatch` 主机测试验证注册、注销、锁定及恢复、未注册和越界分发；map/对象检查证明实际选中新核心且不链接旧表及注册对象。与默认路径分别运行真机 IRQ 诊断及新路径 FAT 重启持久性；SMP、IRQ 链、监控等不支持的配置必须拒绝。 |
 | IRQ-007 | A/H | GICv2 IRQ/FIQ 确认寄存器返回特殊 ID 1020–1023 → 不分发、不写 EOI 或停用；普通中断在合并/分离 EOI 模式下保持正确顺序和完整确认值。主机寄存器桩验证特殊 ID，真机仅验证 SGI、定时器及正常启动，不声称物理注入了特殊 ID。 |
 | IRQ-008 | A/H | GICv2 优先级为 0 或 255 时只更新目标字段；负数、256 及无效 IRQ → 返回 `-EINVAL`，不读写寄存器。组合配置入口遇到无效 IRQ 或优先级应报错且不禁用或改写中断。使能、禁用、触发和配置最高位时用 UBSan 检查无有符号移位溢出；物理诊断覆盖正常 SGI 和定时器，不等同于非法输入真机注入。 |

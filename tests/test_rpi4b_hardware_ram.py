@@ -76,7 +76,7 @@ def run(guest: Guest, filename: str, image: bytes, server: str, client: str,
                 "Invalid FDT header")
         state = "unknown"
         guest.send("booti 0x80000 - 0x02600000")
-        output = guest.until(SHELL, 120).replace("\r", "")
+        output = guest.until(SHELL, 120, abort_on=b"\nU-Boot ").replace("\r", "")
         state = ("diagnostic" if restore_marker is None or
                  restore_marker in output else "diagnostic-unsafe")
         print(output, flush=True)

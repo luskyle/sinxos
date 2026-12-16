@@ -37,6 +37,7 @@
 #include "sinxos/libs/cancelpt.h"
 
 #include "kernel/clock/clock.h"
+#include "kernel/signal/signal.h"
 
 /****************************************************************************
  * Public Functions
@@ -95,7 +96,7 @@ int nxsig_nanosleep(FAR const struct timespec *rqtp,
 {
   int ret;
 
-  ret = nxsig_clockwait(CLOCK_REALTIME, 0, rqtp, rmtp);
+  ret = nxsig_sleep_clockwait(CLOCK_REALTIME, 0, rqtp, rmtp);
 
   return ret == -EAGAIN ? 0 : ret;
 }
@@ -193,7 +194,7 @@ int clock_nanosleep(clockid_t clockid, int flags,
 
   /* Just a wrapper around nxsig_clockwait() */
 
-  ret = nxsig_clockwait(clockid, flags, rqtp, rmtp);
+  ret = nxsig_sleep_clockwait(clockid, flags, rqtp, rmtp);
 
   /* Check if nxsig_clockwait() succeeded */
 

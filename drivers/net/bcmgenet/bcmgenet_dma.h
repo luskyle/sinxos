@@ -15,3 +15,46 @@
  */
 
 int bcmgenet_dma_stop(uintptr_t base);
+
+struct bcmgenet_dma_ring16_s
+{
+  uintptr_t base;
+  uintptr_t rx_buffer;
+  unsigned long long rx_dma;
+  uintptr_t tx_buffer;
+  unsigned long long tx_dma;
+  unsigned int rx_index;
+  unsigned int tx_index;
+  unsigned int rx_cons;
+  unsigned int tx_prod;
+  unsigned int started;
+};
+
+/* Prepare the v5 UniMAC receive/transmit data path while DMA and MAC TX/RX
+ * are stopped. Masks interrupts, resets UMAC and MIB counters, configures
+ * maximum frame length and 2-byte RX alignment, and leaves the controller
+ * stopped. Does not preserve prior RBUF/MTU/MAC configuration.
+ */
+
+int bcmgenet_dma_prepare_umac(uintptr_t base);
+
+/* Set up the v5 ring-16 descriptors and registers using 256 RX buffers of
+ * 2048 bytes and one reusable TX buffer. Buffers and DMA addresses must be
+ * 64-byte aligned. Caller must keep buffers exclusive until DMA is stopped
+ * and restored; this does not enable DMA or MAC TX/RX.
+ */
+
+int bcmgenet_dma_ring16_setup(struct bcmgenet_dma_ring16_s *ring,
+                              uintptr_t base, uintptr_t rx_buffer,
+                              unsigned long long rx_dma,
+                              uintptr_t tx_buffer,
+                              unsigned long long tx_dma);
+int bcmgenet_dma_ring16_start(struct bcmgenet_dma_ring16_s *ring);
+int bcmgenet_dma_ring16_send(struct bcmgenet_dma_ring16_s *ring,
+                             const unsigned char *frame,
+                             unsigned int length, unsigned int timeout_us);
+int bcmgenet_dma_ring16_receive(struct bcmgenet_dma_ring16_s *ring,
+                                const unsigned char **frame,
+                                unsigned int *length,
+                                unsigned int timeout_us);
+int bcmgenet_dma_ring16_consume(struct bcmgenet_dma_ring16_s *ring);

@@ -82,14 +82,10 @@
 
     mrs    \xreg0, sp_el0
     mrs    \xreg1, tpidrro_el0
+    /* Saved frames include the exception being entered. */
+    add    \xreg1, \xreg1, #1
     stp    \xreg0, \xreg1,  [sp, #8 * REG_SP_EL0]
-
-    /* Increment exception depth */
-
-    mrs    \xreg0, tpidrro_el0
-    mov    \xreg1, #1
-    add    \xreg0, \xreg0, \xreg1
-    msr    tpidrro_el0, \xreg0
+    msr    tpidrro_el0, \xreg1
 
     /* Save the FPU registers */
 

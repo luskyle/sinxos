@@ -67,3 +67,53 @@ int raspi4b_genet_negotiated_link(
   link->full_duplex = result.full_duplex;
   return 0;
 }
+
+int raspi4b_genet_phy_initialize(
+  const struct raspi4b_genet_resources_s *resources,
+  struct mii_phy_config_s *snapshot)
+{
+  if (resources == NULL)
+    {
+      return -EINVAL;
+    }
+
+  return mii_phy_initialize(raspi4b_genet_link_read,
+                            raspi4b_genet_link_write, resources, snapshot);
+}
+
+int raspi4b_genet_phy_restore(
+  const struct raspi4b_genet_resources_s *resources,
+  const struct mii_phy_config_s *snapshot)
+{
+  if (resources == NULL)
+    {
+      return -EINVAL;
+    }
+
+  return mii_phy_restore(raspi4b_genet_link_read,
+                         raspi4b_genet_link_write, resources, snapshot);
+}
+
+int raspi4b_genet_wait_link(
+  const struct raspi4b_genet_resources_s *resources,
+  unsigned int timeout_ms, struct raspi4b_genet_link_s *link)
+{
+  struct mii_link_s result;
+  int ret;
+
+  if (resources == NULL || link == NULL)
+    {
+      return -EINVAL;
+    }
+
+  ret = mii_phy_wait_link(raspi4b_genet_link_read, resources,
+                          timeout_ms, &result);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  link->speed_mbps = result.speed_mbps;
+  link->full_duplex = result.full_duplex;
+  return 0;
+}

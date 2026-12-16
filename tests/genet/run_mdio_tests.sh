@@ -8,7 +8,8 @@ restart_binary="$(mktemp)"
 cache_binary="$(mktemp)"
 mac_binary="$(mktemp)"
 dma_binary="$(mktemp)"
-trap 'rm -f -- "${binary}" "${link_binary}" "${restart_binary}" "${cache_binary}" "${mac_binary}" "${dma_binary}"' EXIT
+ring_binary="$(mktemp)"
+trap 'rm -f -- "${binary}" "${link_binary}" "${restart_binary}" "${cache_binary}" "${mac_binary}" "${dma_binary}" "${ring_binary}"' EXIT
 gcc -std=c11 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/genet/test_mdio.c" \
@@ -50,3 +51,9 @@ gcc -std=c11 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
   "${root}/drivers/net/bcmgenet/bcmgenet_dma.c" \
   -o "${dma_binary}"
 "${dma_binary}"
+gcc -std=c11 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/genet/test_ring.c" \
+  "${root}/drivers/net/bcmgenet/bcmgenet_dma.c" \
+  -o "${ring_binary}"
+"${ring_binary}"

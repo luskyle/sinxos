@@ -107,7 +107,8 @@ static int sig_handler(FAR void *cookie)
  *
  ****************************************************************************/
 
-static int nxsig_queue_action(FAR struct tcb_s *stcb, siginfo_t *info)
+static int nxsig_queue_action(FAR struct tcb_s *stcb, siginfo_t *info,
+                              FAR bool *handled)
 {
   FAR sigactq_t *sigact;
   FAR sigq_t    *sigq;
@@ -115,6 +116,8 @@ static int nxsig_queue_action(FAR struct tcb_s *stcb, siginfo_t *info)
   int            ret = OK;
 
   DEBUGASSERT(stcb != NULL && stcb->group != NULL);
+
+  *handled = false;
 
   /* Find the group sigaction associated with this signal */
 
@@ -138,6 +141,8 @@ static int nxsig_queue_action(FAR struct tcb_s *stcb, siginfo_t *info)
         }
       else
         {
+          *handled = true;
+
           /* Populate the new signal queue element */
 
           sigq->action.sighandler = sigact->act.sa_u._sa_sigaction;
@@ -405,6 +410,7 @@ static void nxsig_add_pendingsignal(FAR struct tcb_s *stcb,
 int nxsig_tcbdispatch(FAR struct tcb_s *stcb, siginfo_t *info)
 {
   FAR struct tcb_s *rtcb = this_task();
+  bool handled = false;
   irqstate_t flags;
   int masked;
   int ret = OK;
@@ -532,7 +538,7 @@ int nxsig_tcbdispatch(FAR struct tcb_s *stcb, siginfo_t *info)
     {
       /* Queue any sigaction's requested by this task. */
 
-      ret = nxsig_queue_action(stcb, info);
+      ret = nxsig_queue_action(stcb, info, &handled);
 
       /* Deliver of the signal must be performed in a critical section */
 
@@ -543,7 +549,7 @@ int nxsig_tcbdispatch(FAR struct tcb_s *stcb, siginfo_t *info)
        * signals can be queued from the interrupt level.
        */
 
-      if (stcb->task_state == TSTATE_WAIT_SIG)
+      if (handled && stcb->task_state == TSTATE_WAIT_SIG)
         {
           if (stcb->sigunbinfo != NULL)
             {

@@ -33,7 +33,7 @@
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | 尚未验证。当前提供的 DTB 描述了树莓派 4B PCIe 主控制器。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
 | USB 2/3                      | 尚未验证。QEMU 模型和真实树莓派拓扑必须分别核实。                                                                                                            | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。                            |
-| 有线以太网                   | **真机部分验证**：已发现 GENET 资源并读取 PHY 标识和链路状态；尚无 SinxOS 网络收发。 | MAC/PHY 初始化、时钟、中断、DMA 和集成后的网络协议栈。在真实链路上验证连接、地址配置及双向流量。 |
+| 有线以太网                   | **真机部分验证**：已发现 GENET 资源，读取 PHY 标识/链路并完成单帧内部 MAC 环回 DMA 收发；尚无物理链路上的 SinxOS 网络收发或协议栈。 | MAC/PHY 初始化、时钟、中断、物理链路 DMA 收发和集成后的网络协议栈。在真实链路上验证连接、地址配置及双向流量。 |
 | Wi-Fi                        | 尚未验证。                                                                                                                                                   | 确认实际模块、SDIO 路径、固件及许可证、无线与网络协议栈。在指定网络中验证扫描、连接、地址配置和数据传输。                             |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
 | SPI 和 I2C                   | 尚未验证；当前提供的 DTB 中相关节点可能处于禁用状态。                                                                                                        | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
@@ -70,7 +70,7 @@ Rev 1.4，列出四个 CPU 节点；这不意味着四核已启用。该次 DTB 
 
 | 节点 | 观察到的属性 | 边界 |
 | --- | --- | --- |
-| `/scb/ethernet@7d580000` | `brcm,bcm2711-genet-v5`，`status = "okay"` | 仅描述 MAC，SinxOS 网络收发尚未验证。 |
+| `/scb/ethernet@7d580000` | `brcm,bcm2711-genet-v5`，`status = "okay"` | 仅描述 MAC；内部 MAC 环回单帧已验证，物理链路网络收发尚未验证。 |
 | `/scb/pcie@7d500000` | `brcm,bcm2711-pcie`，节点本身未指定 `status`，有 `dma-ranges` | 仍须检查祖先状态和正确转换；未枚举 PCIe。 |
 | `/soc/rng@7e104000` | `brcm,bcm2711-rng200`，`status = "okay"` | 不代表已初始化或可作为安全熵源。 |
 | `/soc/mailbox@7e00b880` | `brcm,bcm2835-mbox`，节点本身未指定 `status` | 不代表 SinxOS 已实现固件属性协议。 |
@@ -86,12 +86,13 @@ Rev 1.4，列出四个 CPU 节点；这不意味着四核已启用。该次 DTB 
 
 ### 后续可验收的小步
 
-1. **GENET 基础**：设备树资源发现和 PHY 状态读取已完成下述验证；
-   优先移植下列已有的 Apache-2.0 GENET/PHY 驱动，而非重新编写完整
-   驱动。仍需核实实际 PHY 型号和时钟、DMA 等资源。发现阶段不复位设备。
-2. **有线链路**：为受限 DMA 建立地址转换、缓冲区所有权、缓存同步和
-   越界保护，随后实现 MAC/MDIO、PHY 链路及收发；先在可回退的 RAM
-   测试镜像验证超时与错误，再接入网络栈。验收要求在指定对端验证
+1. **GENET 基础**：设备树资源发现、PHY 状态读取、MAC/RGMII 快照配置
+   和单帧内部 MAC 环回 DMA 收发已完成下述验证；优先移植许可证兼容的
+   GENET/PHY 驱动，而非重新编写完整驱动。仍需核实实际 PHY 型号和
+   时钟、独立冷启动及物理链路收发。
+2. **有线链路**：已为受限 DMA 建立地址转换、缓冲区所有权、缓存同步和
+   越界保护，并验证单帧内部 MAC 环回；仍需实现物理链路 MAC/PHY 收发、
+   中断、持续流量和失败恢复，再接入网络栈。验收要求在指定对端验证
    链路上下线、双向流量及重启恢复；U-Boot 的 TFTP 不算 SinxOS 网络。
 3. **PCIe 与 USB**：独立验证 PCIe 配置空间、窗口、DMA 与中断，枚举
    板载 VL805 后再实现 xHCI 和 USB 枚举；使用指定键盘和可丢弃存储
@@ -165,6 +166,67 @@ Linux 驱动可能有 GPL 许可，直接复用须保留许可并审查整体组
 检查推断寄存器可安全访问。再次访问前必须先查明异常原因并验证
 供电、时钟、映射与异常恢复；不得试探下游配置空间。
 
+异常报告的实际 ELR 为 `0x3b329580`，LR 为 `0x9c8d8`。
+对照本地保存的同版本 U-Boot 二进制，按报告的重定位差值换算后，
+ELR 落在偏移 `0x2580` 的常量池，日志中的指令字也与其重定位后的
+内容一致；因此该 ELR 不是 PCIe 的加载指令地址。这个对照不能证明
+跳转原因或首次异常的位置，需在安全条件下捕获原始异常级、ESR、
+FAR、ELR 和向量状态后才能继续判断。
+
+独立只读诊断 `--el2-test` 在另一次真机 RAM 启动报告
+`HCR_EL2=0x80000020`、`VBAR_EL2=0x3b329000`、
+`VBAR_EL1=0xad000`；EL1 向量地址与该镜像的链接符号一致。
+HCR 的 AMO 位为 1，存在将物理 SError 路由到 EL2 的可能。
+上次异常 ELR 恰好等于本次 VBAR_EL2 加 `0x580`，即低异常级
+AArch64 SError 向量入口；两次启动不等同于一次原始故障捕获，因此
+这只是异常跳转路径的线索，不能断定原始异常类型或 PCIe 根因。
+该诊断镜像 SHA-256
+`75717cc86d20caf453c54cfc9e12cdc285cf03a9312a5b5eea74d60710caf0ab`；
+MBR/系统分区 CRC32 前后分别为 `2d26bb8d` / `bff4c85f`，
+原 SD 启动已恢复；诊断不访问 PCIe 寄存器或更改异常路由。
+
+随后在 U-Boot 只读检查确认本次重定位基址 `0x3b327000`，地址
+`0x3b329580` 处前两个字为 `3b3e45a8 00000000`，与上次异常日志
+中的重定位后常量一致；该地址不是有效的 SError 入口指令。此检查
+未复现 PCIe 访问，也未捕获最初的异常。测试前后启动区 CRC32
+仍为 `2d26bb8d` / `bff4c85f`，已恢复原 SD 启动。当前启动路径
+保留固件的 EL2 向量和 HCR 路由；建立独立、可验证的 EL2 异常
+处理及恢复策略之前，不能依赖该入口处理来自 EL1 的 SError。
+作为独立佐证，[上游 U-Boot v2025.01 ARM64 向量表](https://github.com/u-boot/u-boot/blob/v2025.01/arch/arm/cpu/armv8/exceptions.S)
+只提供当前异常级的前八个入口；板上使用的构建是不同修订，不能仅凭
+该上游文件断定其二进制内容，以上真机内存读取才是本次证据。
+
+独立真机诊断 `--el2-amo-test` 在 EL2 启动时清除 HCR 的 AMO 位，
+不更改其他 HCR 位；默认及 `--el2-test` 均不启用该修改。镜像
+SHA-256 `a11937161d32254330956ae6e590b576cce8f49e9fbd02168af4238ef366c293`
+输出 `EL2AMOTEST PASS before=0x0000000080000020 after=0x0000000080000000`，
+MBR/系统分区 CRC32 前后为 `2d26bb8d` / `bff4c85f` 并恢复原 SD 启动。
+诊断仅验证寄存器读回和正常启动，没有产生或处理 SError；更高异常级
+路由、EL1 异常处理和恢复均未验证，不能据此重新访问 PCIe。
+
+异常入口检查还发现可恢复异常处理器返回时缺少回到异常恢复代码的
+链接，以及保存的异常深度与退出时减一不一致。现已改为可返回调用，
+并让保存帧包含当前异常深度；新任务的合成帧和已有信号合成帧均使用
+深度 1。单核真机 RAM 联合诊断镜像 SHA-256
+`3335a6c34ec540f4ef80949240de228631f4f993fe7de76f427475734aeff6a0`
+输出 `BRKTEST PASS error=0`：同一受控断点执行两次，返回后深度为零；
+IRQ、定时器、补偿 tick、调度队列、FIFO 和任务生命周期测试也通过。
+测试前后启动区 CRC32 为 `2d26bb8d` / `bff4c85f`，已恢复原 SD 启动。
+进一步检查 SGI 处理时深度为 1、返回后为 0，以及 132 个新建任务
+运行时深度为 0。真机镜像 SHA-256
+`beb6d57c1af967cb8d8c6117e00172072c5a76ffa9bd274b49b2559baf318311`
+通过上述诊断，启动区 CRC32 不变并恢复 SD 启动。后续镜像 SHA-256
+`bb7cbe78c253a8a6a3ea122fd73bd2a438c9585a67b687f1c7fc5c1639b74161`
+将信号发给正在休眠的另一个任务，验证处理器和恢复后的异常深度为 0，
+输出 `SIGNALTEST PASS error=0`，SD 启动及分区 CRC 不变。该测试发现
+信号中断休眠时 `nanosleep` 返回 0，且被忽略的信号会提前唤醒休眠。
+修复后真机镜像 SHA-256
+`908abc52467de3ee6d348f026d881c2267e8cf8a8c998de6de65d95b59b5b115`
+验证相对和绝对休眠的中断返回、相对休眠的剩余时间、忽略信号、正常
+超时、信号处理器内的嵌套休眠及同步等待被屏蔽的信号；启动区 CRC
+不变并恢复 SD 启动。这不验证 SMP、取消、受保护构建、嵌套信号、
+真实 SError、EL2 故障恢复、FPU 或 PCIe。
+
 该 Zephyr 固定版本使用 `brcm,brcmstb-pcie` 兼容串，并假定两个
 输出窗口和第三个数组项用于 DMA；本板 DTB 的兼容串为
 `brcm,bcm2711-pcie`，只有一个输出窗口，DMA 单独位于
@@ -216,6 +278,11 @@ Rev 1.4 真机从 RAM 启动 SHA-256
 跳过；接收路径等待中断没有超时。这些路径需要在移植时修复和测试，
 并正确处理重复起始、失败恢复、实际时钟与引脚归属。当前板卡 DTB 禁用
 该 I2C 节点，尚无指定的外接 I2C 设备，不能将代码存在当作真机验收。
+在当前 SD 启动的真机 shell 只读运行 `dtinfo /soc/i2c@7e804000`，
+确认节点仍为 `disabled`，兼容串包含 `brcm,bcm2711-i2c` 和
+`brcm,bcm2835-i2c`，原始 `reg` 为 `0x7e804000/0x1000`、
+GIC SPI 为 117、标志为 4，声明频率 100 kHz。以上仅是固件设备树
+声明，不表示控制器时钟或引脚已配置、总线可用，未启用节点或访问寄存器。
 
 `./scripts/build_rpi4b_cli.sh --rng200` 在真机 flat 镜像中显式注册只读
 `/dev/hwrng0`：板级代码检查设备树节点、父节点状态、唯一性和地址；
@@ -365,6 +432,44 @@ CRC32 不变并恢复 SD 启动。首次 TFTP 传输超时，核验并恢复 SD 
   输出 `GENETMACWRITETEST PASS error=0`，PHY 链路正常；MBR/系统分区
   CRC32 前后为 `2d26bb8d` / `bff4c85f`，已恢复原 SD 启动。
   测试未启用 MAC 收发或 DMA，不验证排空、并发或断电恢复。
+- `drivers/net/bcmgenet` 还适配同一 Zephyr 固定版本的 UMAC
+   速率/双工配置，支持 10/100 Mbps 半/全双工和 1000 Mbps 全双工。
+   仅允许在 MAC 和 DMA 停止、MAC 不在软件复位时设置，保留其余
+   command 位，读回校验并支持原值恢复。Rev 1.4 RAM 镜像 SHA-256
+   `a6da0fb161915324b04fa1b8a2ad2abd16f3420167b1b1528df51f9729a95c16`
+   输出 `GENETMACLINKTEST PASS speed=1000 full=1 error=0`：临时配置
+   协商的 1000 Mbps 全双工及另一编码 10 Mbps 全双工，每次读回并恢复。
+   MBR/系统分区 CRC32 前后为 `2d26bb8d` / `bff4c85f`，已恢复原 SD
+   启动。这不是 10 Mbps 物理链路测试，也未配置 RGMII、pause 策略、
+   PHY 初始化或启动收发/DMA；其他速率/双工组合目前仅通过主机测试。
+- 独立真机选项 `--genet-rgmii-test` 在停止状态配置 RGMII-RXID，
+  然后恢复原始 port/OOB。采用 Zephyr 的寄存器定义，但按 Linux v6.12
+  对 `rgmii-rxid` 的处理清除 `ID_MODE_DIS`，而不是照搬 Zephyr 示例
+  固定设置该位的策略。Rev 1.4 RAM 镜像 SHA-256
+  `9fded5f530df324436d3ca0bfbd3b5e7e718bcf669306e0fa27e6d4a35a57d82`
+  输出 `GENETRGMIITEST PASS mode=rgmii-rxid error=0`，记录并恢复的
+  原始 port/OOB 为 `0x00000003` / `0x00f10050`；配置时 OOB 读回为
+  `0x00f00050`，不强制 link-up。MBR/系统分区 CRC32 前后为
+  `2d26bb8d` / `bff4c85f`，已恢复原 SD 启动。最终镜像首次 ping
+  失败后有界重试成功；这不是网络故障已修复的证明。
+  测试不初始化 PHY 或启用 MAC/DMA，不证明 RGMII 电气时序正确，
+  也不能将 U-Boot 遗留的 PHY 协商结果当作 SinxOS 独立网络能力。
+- `drivers/net/phy` 的 `mii_phy_initialize` / `mii_phy_restore` 执行
+  有界 Clause 22 软复位、按 BMSR 和扩展状态设置 10/100/1000BASE-T
+  广告、重启自协商并校验三个控制寄存器的读回；`mii_phy_wait_link`
+  提供有界链路等待。独立单核真机选项 `--genet-phy-init-test` 验证
+  复位后重新协商并恢复链路，再恢复原 BMCR/ANAR/1000BASE-T 控制值。
+  Rev 1.4 RAM 镜像 SHA-256
+  `008dccf176b4f39e6f75467b2c95c53cc24b167431cd9aa8f92457608be3d756`
+  输出 `GENETPHYINITTEST PASS original=0x1140/0x01e1/0x0300 speed=1000 full=1 error=0`；
+  恢复后的链路仍为 1000 Mb/s 全双工。MBR/系统分区
+  CRC32 前后为 `2d26bb8d` / `bff4c85f`，已恢复原 SD 启动。
+- 该 PHY 初始化诊断仍运行在 U-Boot 已提供时钟、引脚和 PHY strap 的
+  RAM 镜像中，不能当作无 U-Boot 的独立冷启动。软复位可能清除快照外
+  的 BCM PHY 专属设置（如 EEE、LED 或 RGMII delay）；测试只恢复
+  BMCR、ANAR 和 1000BASE-T 控制寄存器并验证链路，不启用 MAC/DMA
+  或证明报文收发。PHY 型号仍只由 `0x600d84a2` ID 关联，未确认完整
+  型号和全部厂商寄存器。
 - Pi 4B 构建配置显式启用 `CONFIG_ARCH_DCACHE` 和
   `CONFIG_ARCH_ICACHE`，因为当前构建配置读取器不展开 Kconfig 的
   Cortex-A72 `select`；否则 CPU 启用缓存时维护接口会被编译为空操作。
@@ -445,6 +550,30 @@ CRC32 不变并恢复 SD 启动。首次 TFTP 传输超时，核验并恢复 SD 
   `90e32cc625d92be6296bc63ed3f37988881b31e0f55de388be1607263bc58d7d`
   输出 `GENETDMASTOPTEST PASS error=0`，MBR/系统分区校验无变化并
   恢复 SD 启动。真机尚未验证在途收发的停机、缓冲区回收和重新启动。
+- `drivers/net/bcmgenet` 新增 GENET v5 UMAC 数据通路和 ring-16 DMA
+  诊断接口：`bcmgenet_dma_prepare_umac` 在有界停止状态下 flush RBUF、
+  复位 UMAC/MIB、设置最大帧为 1536 字节、2 字节 RX 对齐并屏蔽中断；
+  `bcmgenet_dma_ring16_setup` 使用 64 字节对齐的 256 × 2048 字节 RX
+  缓冲区和 2048 字节 TX 缓冲区填写 MMIO 描述符，并按硬件现有索引
+  对齐 producer/consumer；`start`/`send`/`receive`/`consume` 提供有界
+  DMA 环操作、缓存 clean/invalidate 和描述符校验。
+  `bcmgenet_mac_loopback_start` / `stop` 提供 MAC 内部环回快照、启用、
+  读回和恢复。该实现参考 Zephyr 控制寄存器思路，并与 Linux v6.12、
+  U-Boot v2025.01 GENET 的寄存器顺序和行为交叉核对。
+- 独立单核真机选项 `--genet-dma-loopback-test` 从内核堆分配对齐
+  缓冲区，使用 DTB `dma-ranges` 转换其 DMA 地址；在 UMAC 复位后重新
+  写入 MAC 地址和速率/双工，配置 RGMII-RXID，设置并启动 ring-16，
+  经内部 MAC 环回发送一个 60 字节本地实验 EtherType 帧（`0x88b5`）并
+  逐字节校验接收结果。随后停止 DMA，恢复原 MAC 地址、command 和
+  RGMII 快照；回滚或恢复失败返回 `-EUCLEAN`。该诊断不恢复 RBUF、
+  MTU、MIB 或中断数据通路配置。
+  Rev 1.4 RAM 镜像 SHA-256
+  `47fc0919dfd329346ca4a032835a502f8a69cb2ef2e7498df249be5f62bf820b`
+  输出 `GENETLOOPBACKTEST PASS tx=60 rx=60 speed=1000 full=1 error=0`；
+  链路保持 1000 Mb/s 全双工，MBR/系统分区 CRC32 前后为 `2d26bb8d` /
+  `bff4c85f`，已恢复原 SD 启动。该结果验证了单帧内部 MAC 环回和
+  DMA 环收发路径，不证明物理 RGMII/PHY 线缆报文、中断、多帧背压、
+  在途停机、缓冲区回收、独立冷启动时钟/引脚或网络协议栈可用。
 - 共享寄存器定义调整后的 MAC 诊断 RAM 镜像 SHA-256
   `40d61f90822cef00013054a2a5f9b0b9279f2ee5b64e47920ee9e02c235e7b2b`
   输出 `GENETMACWRITETEST PASS error=0` 和 `GENETPHYTEST PASS`；

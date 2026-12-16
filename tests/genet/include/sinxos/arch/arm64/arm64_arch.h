@@ -9,6 +9,8 @@ void putreg32(uint32_t value, unsigned long address);
 #define read_sysreg(reg) test_read_##reg()
 #define write_sysreg(value, reg) test_write_##reg(value)
 #define ARM64_ISB() test_isb()
+#define ARM64_DSB() do { } while (0)
+#define ARM64_DMB() do { } while (0)
 uint64_t test_read_sctlr_el1(void);
 uint64_t test_read_csselr_el1(void);
 uint64_t test_read_ccsidr_el1(void);

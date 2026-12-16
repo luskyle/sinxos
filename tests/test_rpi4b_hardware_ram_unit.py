@@ -3,9 +3,11 @@
 
 import unittest
 import zlib
+from io import BytesIO
+from unittest.mock import patch
 
 from test_rpi4b_hardware_ram import run
-from test_rpi4b_hardware_vfs import UBOOT
+from test_rpi4b_hardware_vfs import Guest, SHELL, UBOOT
 
 
 class FakeGuest:
@@ -58,9 +60,13 @@ class FakeGuest:
     def send(self, command: str) -> None:
         self.events.append(command)
 
-    def until(self, marker: bytes, timeout: int) -> str:
+    def until(self, marker: bytes, timeout: int,
+              abort_on: bytes | None = None) -> str:
         assert marker and timeout > 0
-        return "SD READY" if self.events[-1] == "reset" else self.diagnostic
+        output = "SD READY" if self.events[-1] == "reset" else self.diagnostic
+        if abort_on and abort_on.decode() in output:
+            raise RuntimeError("Unexpected UART output")
+        return output
 
 
 class RamBootTests(unittest.TestCase):
@@ -129,6 +135,15 @@ class RamBootTests(unittest.TestCase):
             "SD READY", 2, "MAILBOXTEST PASS error=0")
         self.assertIn("reset", self.guest.events)
 
+    def test_unexpected_reboot_does_not_restore_again(self) -> None:
+        self.guest.diagnostic = (
+            "Synchronous Abort\nU-Boot 2025.01\nSD READY\nsinxos-rpi4b> ")
+        with self.assertRaisesRegex(RuntimeError, "Unexpected UART output"):
+            self.run_boot()
+        self.assertEqual(self.guest.events.count("enter_uboot"), 1)
+        self.assertNotIn("reset", self.guest.events)
+        self.assertNotIn("echo SINXOS_RAM_OK", self.guest.events)
+
     def test_unknown_uboot_state_is_not_reset(self) -> None:
         self.guest.transfers = ["timeout"]
         with self.assertRaises(TimeoutError):
@@ -147,6 +162,28 @@ class RamBootTests(unittest.TestCase):
             self.run_boot()
         self.assertNotIn("booti 0x80000 - 0x02600000", self.guest.events)
         self.assertIn("reset", self.guest.events)
+
+
+class UartAbortTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.guest = Guest.__new__(Guest)
+        self.guest.fd = 123
+        self.guest.log = BytesIO()
+        self.guest.pending = bytearray()
+
+    def test_reboot_banner_split_across_reads(self) -> None:
+        chunks = [b"exception\r\nU-Bo", b"ot 2025.01\r\n" + SHELL]
+        with patch("test_rpi4b_hardware_vfs.select.select",
+                   return_value=([123], [], [])), \
+             patch("test_rpi4b_hardware_vfs.os.read", side_effect=chunks):
+            with self.assertRaisesRegex(RuntimeError, "Unexpected UART output"):
+                self.guest.until(SHELL, 1, abort_on=b"\nU-Boot ")
+
+    def test_prompt_precedes_later_banner(self) -> None:
+        self.guest.pending.extend(SHELL + b"\r\nU-Boot 2025.01")
+        self.assertEqual(self.guest.until(SHELL, 1, abort_on=b"\nU-Boot "),
+                         SHELL.decode())
+        self.assertTrue(self.guest.pending.startswith(b"\r\nU-Boot "))
 
 
 if __name__ == "__main__":

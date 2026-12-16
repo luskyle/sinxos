@@ -33,6 +33,7 @@
 #include "sinxos/sched.h"
 #include "sinxos/sched-private.h"
 #include "sinxos/signal.h"
+#include "sinxos/time.h"
 #include "sinxos/libs/kmalloc.h"
 #include "sinxos/libs/queue.h"
 
@@ -174,6 +175,10 @@ void nxsig_cleanup(FAR struct tcb_s *stcb);
 void nxsig_release(FAR struct task_group_s *group);
 
 /* sig_timedwait.c */
+
+int nxsig_sleep_clockwait(int clockid, int flags,
+                          FAR const struct timespec *rqtp,
+                          FAR struct timespec *rmtp);
 
 #ifdef CONFIG_CANCELLATION_POINTS
 void nxsig_wait_irq(FAR struct tcb_s *wtcb, int errcode);

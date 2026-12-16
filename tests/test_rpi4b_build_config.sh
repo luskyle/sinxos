@@ -170,6 +170,89 @@ if ! grep -Fxq 'CONFIG_RASPI4B_PCIE_SELFTEST=y' "${pcie_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --el2-test \
+  >"${TMP_DIR}/el2.log" 2>&1
+el2_config="${TEST_ROOT}/_build/raspi4b-cli-el2-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_EL2_SELFTEST=y' "${el2_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_EL2_SELFTEST=y' "${qemu_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_EL2_AMO_SELFTEST=y' "${el2_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --el2-test \
+     >"${TMP_DIR}/el2-qemu.log" 2>&1; then
+  printf 'EL2 diagnostic configuration was not isolated to hardware.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --el2-amo-test \
+  >"${TMP_DIR}/el2-amo.log" 2>&1
+el2_amo_config="${TEST_ROOT}/_build/raspi4b-cli-el2-test-amo/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_EL2_SELFTEST=y' "${el2_amo_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_EL2_AMO_SELFTEST=y' "${el2_amo_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --el2-amo-test \
+     >"${TMP_DIR}/el2-amo-qemu.log" 2>&1; then
+  printf 'EL2 AMO diagnostic configuration was not isolated to hardware.\n' >&2
+  exit 1
+fi
+
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" "${TMP_DIR}/el2-amo-alone.config"
+printf '\nCONFIG_RASPI4B_EL2_AMO_SELFTEST=y\n' >>"${TMP_DIR}/el2-amo-alone.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/el2-amo-alone" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/el2-amo-alone.config" \
+     >"${TMP_DIR}/el2-amo-alone.log" 2>&1 ||
+   ! grep -Fq 'EL2 AMO diagnostic requires the EL2 diagnostic' "${TMP_DIR}/el2-amo-alone.log"; then
+  printf 'EL2 AMO diagnostic without EL2 state capture was not rejected.\n' >&2
+  cat "${TMP_DIR}/el2-amo-alone.log" >&2
+  exit 1
+fi
+
+for variant in SMP QEMU EL3 NONFLAT; do
+  sed -e '/^CONFIG_ARCH_ARM64_EXCEPTION_LEVEL=/d' -e '/^CONFIG_BUILD_FLAT=/d' \
+    "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" >"${TMP_DIR}/el2-invalid.config"
+  printf '\nCONFIG_RASPI4B_EL2_SELFTEST=y\n' >>"${TMP_DIR}/el2-invalid.config"
+  case "${variant}" in
+    SMP) printf 'CONFIG_SMP=y\n' >>"${TMP_DIR}/el2-invalid.config" ;;
+    QEMU) printf 'CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP=y\n' >>"${TMP_DIR}/el2-invalid.config" ;;
+  esac
+  if [[ "${variant}" == EL3 ]]; then
+    printf 'CONFIG_ARCH_ARM64_EXCEPTION_LEVEL=3\n' >>"${TMP_DIR}/el2-invalid.config"
+  else
+    printf 'CONFIG_ARCH_ARM64_EXCEPTION_LEVEL=1\n' >>"${TMP_DIR}/el2-invalid.config"
+  fi
+  if [[ "${variant}" != NONFLAT ]]; then
+    printf 'CONFIG_BUILD_FLAT=y\n' >>"${TMP_DIR}/el2-invalid.config"
+  fi
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/el2-invalid-${variant}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/el2-invalid.config" \
+       >"${TMP_DIR}/el2-invalid.log" 2>&1 ||
+     ! grep -Fq 'EL2 diagnostic requires single-core real-hardware flat build running at EL1' \
+       "${TMP_DIR}/el2-invalid.log"; then
+    printf 'Unsupported EL2 diagnostic configuration was not rejected: %s\n' "${variant}" >&2
+    cat "${TMP_DIR}/el2-invalid.log" >&2
+    exit 1
+  fi
+  sed 's/CONFIG_RASPI4B_EL2_SELFTEST/CONFIG_RASPI4B_EXCEPTION_SELFTEST/' \
+    "${TMP_DIR}/el2-invalid.config" >"${TMP_DIR}/exception-invalid.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/exception-invalid-${variant}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/exception-invalid.config" \
+       >"${TMP_DIR}/exception-invalid.log" 2>&1 ||
+     ! grep -Fq 'Exception diagnostic requires single-core real-hardware flat build running' \
+       "${TMP_DIR}/exception-invalid.log"; then
+    printf 'Unsupported exception diagnostic configuration was not rejected: %s\n' "${variant}" >&2
+    cat "${TMP_DIR}/exception-invalid.log" >&2
+    exit 1
+  fi
+done
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --exception-test \
+  >"${TMP_DIR}/exception.log" 2>&1
+exception_config="${TEST_ROOT}/_build/raspi4b-cli-exception-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_EXCEPTION_SELFTEST=y' "${exception_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_EXCEPTION_SELFTEST=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --exception-test \
+     >"${TMP_DIR}/exception-qemu.log" 2>&1; then
+  printf 'Exception diagnostic configuration was not isolated to hardware.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --genet-phy-test \
   >"${TMP_DIR}/genet-phy.log" 2>&1
 genet_config="${TEST_ROOT}/_build/raspi4b-cli-genet-test-phy/seen.config"
@@ -194,6 +277,19 @@ if ! grep -Fxq 'CONFIG_RASPI4B_GENET_PHY_RESTART_SELFTEST=y' "${restart_config}"
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --genet-phy-init-test \
+  >"${TMP_DIR}/genet-init.log" 2>&1
+genet_init_config="${TEST_ROOT}/_build/raspi4b-cli-genet-test-phy-init/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_GENET_PHY_INIT_SELFTEST=y' "${genet_init_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_GENET_PHY_SELFTEST=y' "${genet_init_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_GENET_PHY_RESTART_SELFTEST=y' "${genet_init_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_GENET_PHY_INIT_SELFTEST=y' "${genet_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --genet-phy-init-test \
+     >"${TMP_DIR}/genet-init-qemu.log" 2>&1; then
+  printf 'GENET PHY initialization was not isolated to its hardware diagnostic.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --genet-mac-write-test \
   >"${TMP_DIR}/genet-mac.log" 2>&1
 mac_config="${TEST_ROOT}/_build/raspi4b-cli-genet-test-phy-mac-write/seen.config"
@@ -207,6 +303,19 @@ if ! grep -Fxq 'CONFIG_RASPI4B_GENET_MAC_SELFTEST=y' "${mac_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --genet-rgmii-test \
+  >"${TMP_DIR}/genet-rgmii.log" 2>&1
+rgmii_config="${TEST_ROOT}/_build/raspi4b-cli-genet-test-phy-rgmii/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_GENET_RGMII_SELFTEST=y' "${rgmii_config}" ||
+   ! grep -Fxq 'CONFIG_BCMGENET_MAC=y' "${rgmii_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_GENET_RGMII_SELFTEST=y' "${genet_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_GENET_RGMII_SELFTEST=y' "${mac_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --genet-rgmii-test \
+     >"${TMP_DIR}/genet-rgmii-qemu.log" 2>&1; then
+  printf 'GENET RGMII was not isolated to its hardware diagnostic.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --genet-dma-stop-test \
   >"${TMP_DIR}/genet-dma-stop.log" 2>&1
 dma_stop_config="${TEST_ROOT}/_build/raspi4b-cli-genet-test-phy-dma-stop/seen.config"
@@ -217,6 +326,22 @@ if ! grep -Fxq 'CONFIG_RASPI4B_GENET_DMA_STOP_SELFTEST=y' "${dma_stop_config}" |
    "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --genet-dma-stop-test \
      >"${TMP_DIR}/genet-dma-stop-qemu.log" 2>&1; then
   printf 'GENET DMA stop was not isolated to its hardware diagnostic.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --genet-dma-loopback-test \
+  >"${TMP_DIR}/genet-dma-loopback.log" 2>&1
+dma_loopback_config="${TEST_ROOT}/_build/raspi4b-cli-genet-test-phy-loopback/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_GENET_DMA_LOOPBACK_SELFTEST=y' "${dma_loopback_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_GENET_PHY_SELFTEST=y' "${dma_loopback_config}" ||
+   ! grep -Fxq 'CONFIG_BCMGENET_DMA=y' "${dma_loopback_config}" ||
+   ! grep -Fxq 'CONFIG_BCMGENET_MAC=y' "${dma_loopback_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_GENET_DMA_LOOPBACK_SELFTEST=y' "${genet_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_GENET_DMA_LOOPBACK_SELFTEST=y' "${dma_stop_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_GENET_DMA_LOOPBACK_SELFTEST=y' "${mac_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --genet-dma-loopback-test \
+     >"${TMP_DIR}/genet-dma-loopback-qemu.log" 2>&1; then
+  printf 'GENET DMA loopback was not isolated to its hardware diagnostic.\n' >&2
   exit 1
 fi
 

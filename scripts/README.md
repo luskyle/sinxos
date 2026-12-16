@@ -62,11 +62,17 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--storage-test` | 启用 eMMC2 只读探测自检 |
 | `--mailbox-test` | 在独立真机镜像查询固件版本、SoC 温度及 UART 配置时钟；超时后不能热重启，须完整断电 |
 | `--pcie-test` | 校验 PCIe 设备树资源及窗口转换，不访问控制器或枚举设备 |
+| `--el2-test` | 单核真机只读记录启动时的 EL2 控制寄存器及异常向量地址，不访问 PCIe |
+| `--el2-amo-test` | 单核真机诊断中清除 HCR_EL2.AMO 并比较读回值；改变异常路由，不验证异常处理，默认关闭 |
+| `--exception-test` | 单核真机诊断中触发两次可恢复 BRK，检查异常返回及深度；断点钩子在该镜像中保持注册 |
 | `--genet-test` | 解析 GENET、MDIO、PHY 和示例 DMA 地址窗口，不访问硬件寄存器或启动 DMA |
 | `--genet-phy-test` | 额外映射 GENET，读取 MAC/DMA 控制状态、PHY 标识并推算自协商速率；仅供 flat 真机诊断，依赖固件配置，不提供网络收发 |
 | `--genet-phy-restart-test` | 在独立真机诊断镜像中重启 PHY 自协商并等待恢复；会短暂中断以太网链路，不启用 MAC/DMA |
-| `--genet-mac-write-test` | 在停止的 GENET 上暂时写入并恢复 MAC 地址；恢复失败可能留下更改，不启用 DMA |
+| `--genet-phy-init-test` | 独立真机诊断：软复位 PHY、配置 Clause 22 能力并重启自协商，验证链路后恢复原寄存器；会短暂中断链路，不启用 MAC/DMA |
+| `--genet-mac-write-test` | 在停止的 GENET 上暂时写入并恢复 MAC 地址及速率/双工；恢复失败可能留下更改，不初始化 RGMII 或启用 DMA |
+| `--genet-rgmii-test` | 独立真机诊断：在停止状态临时配置并恢复 RGMII-RXID 的 port/OOB，不初始化 PHY 或启用收发 |
 | `--genet-dma-stop-test` | 仅在 MAC 和 DMA 已禁用时运行停止流程；不启用 DMA 或测试在途传输 |
+| `--genet-dma-loopback-test` | 独立真机诊断：准备 UMAC 数据通路和 256 描述符 DMA 环，经内部 MAC 环回发送并校验 60 字节帧，然后恢复 MAC/链路/RGMII 快照；不恢复 RBUF/UMAC 数据通路，不接入网络栈 |
 | `--rng200` | 在真机启用只读原始数据设备 `/dev/hwrng0`；不接入密码学熵池 |
 | `--rng200-test` | 在 `--rng200` 基础上测试通过设备读取原始数据 |
 | `--net-test` | 显式启用 IPv4 UDP 套接字创建、绑定冲突和端口复用自检；不注册网卡或收发数据，默认构建仍关闭网络 |

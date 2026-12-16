@@ -15,6 +15,7 @@
 #include "sinxos/libs/wdog.h"
 #include "sinxos/limits.h"
 #include "sinxos/sched.h"
+#include "sinxos/signal.h"
 #include "sinxos/stdint.h"
 #include "sinxos/stdlib.h"
 #include "sinxos/time.h"
@@ -42,6 +43,11 @@ static volatile int g_catchup_worker_result;
 static volatile clock_t g_catchup_worker_tick;
 #ifdef CONFIG_BUILD_FLAT
 static volatile unsigned int g_lifecycle_count;
+static volatile int g_lifecycle_error;
+static volatile int g_signal_ready;
+static volatile int g_signal_done;
+static volatile int g_signal_count;
+static volatile int g_signal_error;
 #endif
 #if CONFIG_RR_INTERVAL == 0
 static volatile unsigned int g_fifo_count;
@@ -66,7 +72,7 @@ static uint64_t timer_frequency(void)
 static int irq_dispatch_test_handler(int irq, void *context, void *arg)
 {
   if (irq != 7 || context == NULL || arg != &g_irq_dispatch_token ||
-      !up_interrupt_context())
+      !up_interrupt_context() || arch_get_exception_depth() != 1)
     {
       g_irq_dispatch_error = -EIO;
     }
@@ -122,7 +128,8 @@ int raspi4b_irq_dispatch_selftest(void)
       return -ETIMEDOUT;
     }
 
-  ret = g_irq_dispatch_count == 1 ? g_irq_dispatch_error : -EIO;
+  ret = g_irq_dispatch_count == 1 && arch_get_exception_depth() == 0 ?
+        g_irq_dispatch_error : -EIO;
   if (irq_detach(7) < 0)
     {
       return -EIO;
@@ -607,10 +614,262 @@ int raspi4b_sched_fifo_selftest(void)
 }
 
 #ifdef CONFIG_BUILD_FLAT
+static void signal_test_handler(int signo)
+{
+  struct timespec delay = {0, 20000000};
+
+  if (signo != SIGUSR1)
+    {
+      g_signal_error = -EINVAL;
+    }
+  else if (arch_get_exception_depth() != 0)
+    {
+      g_signal_error = -ERANGE;
+    }
+
+  if (g_signal_count == 0 &&
+      (nanosleep(&delay, NULL) != 0 || arch_get_exception_depth() != 0))
+    {
+      g_signal_error = -EIO;
+    }
+
+  g_signal_count++;
+}
+
+static int signal_test_worker(int argc, char *argv[])
+{
+  struct sigaction_s action = {0};
+  struct timespec delay = {2, 0};
+  struct timespec deadline;
+  struct timespec remaining;
+  sigset_t waitset;
+  uint64_t start;
+  uint64_t frequency = timer_frequency();
+  int i;
+  int ret;
+
+  (void)argc;
+  (void)argv;
+  action.sa_handler = signal_test_handler;
+  if (sigemptyset(&action.sa_mask) < 0 ||
+      sigaction(SIGUSR1, &action, NULL) < 0)
+    {
+      g_signal_error = -errno;
+      g_signal_done = 1;
+      return 0;
+    }
+
+  action.sa_handler = SIG_IGN;
+  if (sigaction(SIGUSR2, &action, NULL) < 0)
+    {
+      g_signal_error = -errno;
+      g_signal_done = 1;
+      return 0;
+    }
+
+  for (i = 0; i < 3; i++)
+    {
+      if (i == 2)
+        {
+          if (clock_gettime(CLOCK_MONOTONIC, &deadline) < 0)
+            {
+              g_signal_error = -errno;
+              break;
+            }
+
+          deadline.tv_sec += 2;
+        }
+
+      g_signal_ready = i + 1;
+      start = timer_counter();
+      remaining.tv_sec = -1;
+      remaining.tv_nsec = -1;
+      if (i == 0)
+        {
+          ret = nanosleep(&delay, &remaining);
+          if (ret != -1 || errno != EINTR)
+            {
+              g_signal_error = -EIO;
+            }
+        }
+      else
+        {
+          ret = clock_nanosleep(CLOCK_MONOTONIC,
+                                i == 2 ? TIMER_ABSTIME : 0,
+                                i == 2 ? &deadline : &delay, &remaining);
+          if (ret != EINTR)
+            {
+              g_signal_error = -EIO;
+            }
+        }
+
+      if (g_signal_error != 0)
+        {
+          break;
+        }
+
+      if (g_signal_count != i + 1 ||
+          arch_get_exception_depth() != 0 ||
+          (i == 2 && (remaining.tv_sec != -1 || remaining.tv_nsec != -1)) ||
+          (i != 2 &&
+           (remaining.tv_sec < 0 || remaining.tv_nsec < 0 ||
+            remaining.tv_nsec >= 1000000000 ||
+            (remaining.tv_sec == 0 && remaining.tv_nsec == 0) ||
+            remaining.tv_sec > delay.tv_sec ||
+            (remaining.tv_sec == delay.tv_sec && remaining.tv_nsec != 0))) ||
+          timer_counter() - start >= frequency * 2)
+        {
+          g_signal_error = -EIO;
+          break;
+        }
+    }
+
+  if (g_signal_error == 0)
+    {
+      delay.tv_sec = 0;
+      delay.tv_nsec = 200000000;
+      g_signal_ready = 4;
+      start = timer_counter();
+      ret = nanosleep(&delay, NULL);
+      if (ret != 0 || g_signal_count != 3 ||
+          timer_counter() - start < frequency * 18 / 100)
+        {
+          g_signal_error = -EIO;
+        }
+    }
+
+  if (g_signal_error == 0)
+    {
+      delay.tv_sec = 2;
+      delay.tv_nsec = 0;
+      if (sigemptyset(&waitset) < 0 ||
+          sigaddset(&waitset, SIGUSR1) < 0 ||
+          sigprocmask(SIG_BLOCK, &waitset, NULL) < 0)
+        {
+          g_signal_error = -errno;
+        }
+      else
+        {
+          g_signal_ready = 5;
+          ret = sigtimedwait(&waitset, NULL, &delay);
+          if (ret != SIGUSR1 || g_signal_count != 3)
+            {
+              g_signal_error = -EIO;
+            }
+
+          if (sigprocmask(SIG_UNBLOCK, &waitset, NULL) < 0)
+            {
+              g_signal_error = -errno;
+            }
+        }
+    }
+
+  g_signal_done = 1;
+  return 0;
+}
+
+int raspi4b_signal_selftest(void)
+{
+  struct sched_param param;
+  struct timespec zero = {0, 0};
+  struct timespec delay = {0, 20000000};
+  struct timespec invalid = {0, 1000000000};
+  sigset_t empty;
+  uint64_t start;
+  uint64_t frequency = timer_frequency();
+  int i;
+  int pid;
+
+  if (frequency == 0 || sched_getparam(0, &param) < 0)
+    {
+      return -EIO;
+    }
+
+  if (param.sched_priority >= SCHED_PRIORITY_MAX)
+    {
+      return -ERANGE;
+    }
+
+  if (nanosleep(&invalid, NULL) != -1 || errno != EINVAL ||
+      clock_nanosleep(CLOCK_MONOTONIC, 0, &invalid, NULL) != EINVAL ||
+      nanosleep(&zero, NULL) != 0 ||
+      clock_nanosleep(CLOCK_MONOTONIC, 0, &delay, NULL) != 0 ||
+      sigemptyset(&empty) < 0 ||
+      sigtimedwait(&empty, NULL, &delay) != -1 || errno != EAGAIN)
+    {
+      return -EIO;
+    }
+
+  g_signal_ready = 0;
+  g_signal_done = 0;
+  g_signal_count = 0;
+  g_signal_error = 0;
+  pid = task_create("signal-test", param.sched_priority + 1, 8192,
+                    signal_test_worker, NULL);
+  if (pid < 0)
+    {
+      return -errno;
+    }
+
+  for (i = 0; i < 5; i++)
+    {
+      start = timer_counter();
+      while (g_signal_ready != i + 1 && !g_signal_done &&
+             timer_counter() - start < frequency * 3)
+        {
+          __asm__ volatile ("yield");
+        }
+
+      if (g_signal_ready != i + 1 || g_signal_done)
+        {
+          if (!g_signal_done && task_delete(pid) < 0)
+            {
+              return -errno;
+            }
+
+          return g_signal_error != 0 ? g_signal_error : -EIO;
+        }
+
+      if (kill(pid, i == 3 ? SIGUSR2 : SIGUSR1) < 0)
+        {
+          int error = -errno;
+          if (task_delete(pid) < 0)
+            {
+              return -errno;
+            }
+
+          return error;
+        }
+    }
+
+  start = timer_counter();
+  while (!g_signal_done && timer_counter() - start < frequency * 3)
+    {
+      __asm__ volatile ("yield");
+    }
+
+  if (!g_signal_done)
+    {
+      if (task_delete(pid) < 0)
+        {
+          return -errno;
+        }
+
+      return -ETIMEDOUT;
+    }
+
+  return g_signal_error;
+}
+
 static int lifecycle_test_worker(int argc, char *argv[])
 {
   (void)argc;
   (void)argv;
+  if (arch_get_exception_depth() != 0)
+    {
+      g_lifecycle_error = -EIO;
+    }
+
   g_lifecycle_count++;
   return 0;
 }
@@ -1065,6 +1324,7 @@ int raspi4b_task_lifecycle_selftest(int *used_before, int *used_after)
     }
 
   g_lifecycle_count = 0;
+  g_lifecycle_error = 0;
   for (i = 0; i < 132; i++)
     {
       if (task_create("lifecycle-test", param.sched_priority + 1, 4096,
@@ -1073,7 +1333,7 @@ int raspi4b_task_lifecycle_selftest(int *used_before, int *used_after)
           return -errno;
         }
 
-      if (g_lifecycle_count != i + 1)
+      if (g_lifecycle_count != i + 1 || g_lifecycle_error != 0)
         {
           return -EIO;
         }

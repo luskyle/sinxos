@@ -10,7 +10,7 @@ BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"
 CONFIG_LINES=()
 
 usage() {
-  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--storage-test] [--mailbox-test] [--pcie-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-mac-write-test] [--genet-dma-stop-test] [--rng200] [--rng200-test] [--net-test] [--loopback-test] [--sd-readonly] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--storage-test] [--mailbox-test] [--pcie-test] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--rng200] [--rng200-test] [--net-test] [--loopback-test] [--sd-readonly] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
   printf 'Use --release for a separate size-optimized MinSizeRel image.\n'
   printf 'Use --legacy-ticks for a separate per-tick scheduler comparison build.\n'
@@ -25,11 +25,17 @@ usage() {
   printf 'Use --storage-test for a separate read-only eMMC2 diagnostic image.\n'
   printf 'Use --mailbox-test to read firmware revision, temperature and UART clock on real hardware.\n'
   printf 'Use --pcie-test for a device-tree-only PCIe resource diagnostic.\n'
+  printf 'Use --el2-test to report boot exception-level control state on real hardware.\n'
+  printf 'Use --el2-amo-test to clear and compare HCR_EL2.AMO in a diagnostic image.\n'
+  printf 'Use --exception-test to run a recoverable BRK diagnostic on real hardware.\n'
   printf 'Use --genet-test for a device-tree-only Ethernet resource diagnostic.\n'
   printf 'Use --genet-phy-test to read PHY identification and status over MDIO.\n'
   printf 'Use --genet-phy-restart-test to restart autonegotiation on real hardware; this interrupts the link.\n'
-  printf 'Use --genet-mac-write-test to temporarily change and restore the stopped controller MAC address on real hardware.\n'
+  printf 'Use --genet-phy-init-test to reset, configure, verify and restore the PHY on real hardware; this interrupts the link.\n'
+  printf 'Use --genet-mac-write-test to temporarily configure and restore the stopped MAC address and speed/duplex on real hardware.\n'
   printf 'Use --genet-dma-stop-test to test the stop path only on an already stopped real controller.\n'
+  printf 'Use --genet-dma-loopback-test to send and receive a frame through internal MAC loopback on real hardware.\n'
+  printf 'Use --genet-rgmii-test to temporarily configure and restore stopped RGMII-RXID on real hardware.\n'
   printf 'Use --rng200 to enable the raw /dev/hwrng0 device on real hardware.\n'
   printf 'Use --rng200-test to also test the device during startup.\n'
   printf 'Use --net-test to test IPv4 UDP socket binding without a network device.\n'
@@ -55,11 +61,17 @@ GPIO_TEST=0
 STORAGE_TEST=0
 MAILBOX_TEST=0
 PCIE_TEST=0
+EL2_TEST=0
+EL2_AMO_TEST=0
+EXCEPTION_TEST=0
 GENET_TEST=0
 GENET_PHY_TEST=0
 GENET_PHY_RESTART_TEST=0
+GENET_PHY_INIT_TEST=0
 GENET_MAC_WRITE_TEST=0
+GENET_RGMII_TEST=0
 GENET_DMA_STOP_TEST=0
+GENET_DMA_LOOPBACK_TEST=0
 RNG200_TEST=0
 RNG200=0
 NET_TEST=0
@@ -86,11 +98,17 @@ while [[ $# -gt 0 ]]; do
     --storage-test) STORAGE_TEST=1; shift ;;
     --mailbox-test) MAILBOX_TEST=1; shift ;;
     --pcie-test) PCIE_TEST=1; shift ;;
+    --el2-test) EL2_TEST=1; shift ;;
+    --el2-amo-test) EL2_TEST=1; EL2_AMO_TEST=1; shift ;;
+    --exception-test) EXCEPTION_TEST=1; shift ;;
     --genet-test) GENET_TEST=1; shift ;;
     --genet-phy-test) GENET_TEST=1; GENET_PHY_TEST=1; shift ;;
     --genet-phy-restart-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_PHY_RESTART_TEST=1; shift ;;
+    --genet-phy-init-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_PHY_INIT_TEST=1; shift ;;
     --genet-mac-write-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_MAC_WRITE_TEST=1; shift ;;
+    --genet-rgmii-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_RGMII_TEST=1; shift ;;
     --genet-dma-stop-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_DMA_STOP_TEST=1; shift ;;
+    --genet-dma-loopback-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_DMA_LOOPBACK_TEST=1; shift ;;
     --rng200) RNG200=1; shift ;;
     --rng200-test) RNG200=1; RNG200_TEST=1; shift ;;
     --net-test) NET_TEST=1; shift ;;
@@ -117,8 +135,20 @@ if [[ "${QEMU_ONLY}" -eq 1 && "${MAILBOX_TEST}" -eq 1 ]]; then
   printf '%s\n' '--mailbox-test is only supported on real hardware.' >&2
   exit 2
 fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${EL2_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--el2-test is only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${EXCEPTION_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--exception-test is only supported on real hardware.' >&2
+  exit 2
+fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${GENET_PHY_RESTART_TEST}" -eq 1 ]]; then
   printf '%s\n' '--genet-phy-restart-test is only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${GENET_PHY_INIT_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--genet-phy-init-test is only supported on real hardware.' >&2
   exit 2
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${GENET_MAC_WRITE_TEST}" -eq 1 ]]; then
@@ -127,6 +157,14 @@ if [[ "${QEMU_ONLY}" -eq 1 && "${GENET_MAC_WRITE_TEST}" -eq 1 ]]; then
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${GENET_DMA_STOP_TEST}" -eq 1 ]]; then
   printf '%s\n' '--genet-dma-stop-test is only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${GENET_DMA_LOOPBACK_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--genet-dma-loopback-test is only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${GENET_RGMII_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--genet-rgmii-test is only supported on real hardware.' >&2
   exit 2
 fi
 if [[ "${UART_OVERRUN_TEST}" -eq 1 && ( "${UART_IRQ}" -ne 1 || "${UART_TEST}" -eq 1 ) ]]; then
@@ -190,6 +228,18 @@ if [[ "${PCIE_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-pcie-test"
   CONFIG_LINES+=("CONFIG_RASPI4B_PCIE_SELFTEST=y")
 fi
+if [[ "${EL2_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-el2-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_EL2_SELFTEST=y")
+fi
+if [[ "${EL2_AMO_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-amo"
+  CONFIG_LINES+=("CONFIG_RASPI4B_EL2_AMO_SELFTEST=y")
+fi
+if [[ "${EXCEPTION_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-exception-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_EXCEPTION_SELFTEST=y")
+fi
 if [[ "${GENET_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-genet-test"
   CONFIG_LINES+=("CONFIG_RASPI4B_GENET_SELFTEST=y")
@@ -204,15 +254,30 @@ if [[ "${GENET_PHY_RESTART_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-restart"
   CONFIG_LINES+=("CONFIG_RASPI4B_GENET_PHY_RESTART_SELFTEST=y")
 fi
+if [[ "${GENET_PHY_INIT_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-init"
+  CONFIG_LINES+=("CONFIG_RASPI4B_GENET_PHY_INIT_SELFTEST=y")
+fi
 if [[ "${GENET_MAC_WRITE_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-mac-write"
   CONFIG_LINES+=("CONFIG_RASPI4B_GENET_MAC_SELFTEST=y"
+                 "CONFIG_BCMGENET_MAC=y")
+fi
+if [[ "${GENET_RGMII_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-rgmii"
+  CONFIG_LINES+=("CONFIG_RASPI4B_GENET_RGMII_SELFTEST=y"
                  "CONFIG_BCMGENET_MAC=y")
 fi
 if [[ "${GENET_DMA_STOP_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-dma-stop"
   CONFIG_LINES+=("CONFIG_RASPI4B_GENET_DMA_STOP_SELFTEST=y"
                  "CONFIG_BCMGENET_DMA=y")
+fi
+if [[ "${GENET_DMA_LOOPBACK_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-loopback"
+  CONFIG_LINES+=("CONFIG_RASPI4B_GENET_DMA_LOOPBACK_SELFTEST=y"
+                 "CONFIG_BCMGENET_DMA=y"
+                 "CONFIG_BCMGENET_MAC=y")
 fi
 if [[ "${RNG200}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-rng200"

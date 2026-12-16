@@ -6,6 +6,8 @@
 
 #pragma once
 
+struct mii_phy_config_s;
+
 struct raspi4b_genet_resources_s
 {
   unsigned long long address;
@@ -29,6 +31,23 @@ struct raspi4b_genet_state_s
 
 struct raspi4b_genet_link_s
 {
+  unsigned int speed_mbps;
+  unsigned int full_duplex;
+};
+
+struct raspi4b_genet_phy_init_result_s
+{
+  unsigned int original_control;
+  unsigned int original_advertise;
+  unsigned int original_gig_control;
+  unsigned int speed_mbps;
+  unsigned int full_duplex;
+};
+
+struct raspi4b_genet_loopback_result_s
+{
+  unsigned int tx_length;
+  unsigned int rx_length;
   unsigned int speed_mbps;
   unsigned int full_duplex;
 };
@@ -60,6 +79,21 @@ int raspi4b_genet_restart_autoneg(
 int raspi4b_genet_negotiated_link(
   const struct raspi4b_genet_resources_s *resources,
   struct raspi4b_genet_link_s *link);
+
+int raspi4b_genet_phy_initialize(
+  const struct raspi4b_genet_resources_s *resources,
+  struct mii_phy_config_s *snapshot);
+int raspi4b_genet_phy_restore(
+  const struct raspi4b_genet_resources_s *resources,
+  const struct mii_phy_config_s *snapshot);
+int raspi4b_genet_wait_link(
+  const struct raspi4b_genet_resources_s *resources,
+  unsigned int timeout_ms, struct raspi4b_genet_link_s *link);
+
+int raspi4b_genet_loopback_selftest(
+  const void *fdt, unsigned int fdt_size,
+  const struct raspi4b_genet_resources_s *resources,
+  struct raspi4b_genet_loopback_result_s *result);
 
 /* Diagnostic snapshot only: control and status values are not atomic and
  * do not prove DMA has drained or that buffers can be reused.

@@ -82,6 +82,32 @@ config RASPI4B_PCIE_SELFTEST
 	  Validate PCIe register, interrupt and address windows in the device
 	  tree without accessing registers or enumerating devices.
 
+config RASPI4B_EL2_SELFTEST
+	bool "Report Raspberry Pi 4B boot exception-level state"
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	depends on ARCH_ARM64_EXCEPTION_LEVEL = 1
+	default n
+	help
+	  Record the EL2 hypervisor control and vector registers while booting
+	  and report them from the shell. No PCIe registers are accessed.
+
+config RASPI4B_EL2_AMO_SELFTEST
+	bool "Test clearing EL2 SError routing during boot"
+	depends on RASPI4B_EL2_SELFTEST
+	default n
+	help
+	  Clear HCR_EL2.AMO in a dedicated diagnostic image and compare the
+	  register before and after. This does not trigger or validate SError.
+
+config RASPI4B_EXCEPTION_SELFTEST
+	bool "Test recoverable ARM64 breakpoint"
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	depends on ARCH_ARM64_EXCEPTION_LEVEL = 1
+	default n
+	help
+	  Register a diagnostic breakpoint hook, execute two BRKs and check
+	  the restored exception depth. The hook remains installed in this image.
+
 config RASPI4B_GENET_SELFTEST
 	bool "Inspect Raspberry Pi 4B Ethernet resources"
 	depends on DEVICE_TREE && LIBC_FDT
@@ -109,15 +135,38 @@ config RASPI4B_GENET_PHY_RESTART_SELFTEST
 	  Restart PHY autonegotiation and wait for link recovery. This briefly
 	  interrupts the Ethernet link and is intended only for diagnostics.
 
+config RASPI4B_GENET_PHY_INIT_SELFTEST
+	bool "Reset, initialize and restore the Ethernet PHY on real hardware"
+	depends on RASPI4B_GENET_PHY_SELFTEST && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Soft-reset the PHY, configure its Clause 22 capabilities and restart
+	  autonegotiation, verify link recovery, then restore the original
+	  control and advertisement registers. This interrupts the link and
+	  may reset PHY-specific settings outside those registers.
+	  Intended only for a real-hardware diagnostic image.
+
 config RASPI4B_GENET_MAC_SELFTEST
-	bool "Temporarily program and restore the GENET MAC address"
+	bool "Temporarily program and restore GENET MAC address and link"
 	depends on RASPI4B_GENET_PHY_SELFTEST && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
 	select BCMGENET_MAC
 	default n
 	help
 	  On real hardware, temporarily write and read back a local MAC address
-	  only while the controller is stopped, then restore its registers.
-	  A failed restore can leave the controller address changed.
+	  and negotiated speed/duplex only while the controller is stopped,
+	  then restore its registers. No RGMII setup or traffic is enabled.
+	  A failed restore can leave the address or command register changed.
+
+config RASPI4B_GENET_RGMII_SELFTEST
+	bool "Temporarily configure and restore GENET RGMII-RXID"
+	depends on RASPI4B_GENET_PHY_SELFTEST && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	select BCMGENET_MAC
+	default n
+	help
+	  Configure external RGMII-RXID only while MAC and DMA are stopped,
+	  verify register readback and restore the original settings. No PHY
+	  initialization or traffic is enabled. A failed restore leaves the
+	  interface configuration unknown.
 
 config RASPI4B_GENET_DMA_STOP_SELFTEST
 	bool "Test GENET DMA stop on an already stopped controller"
@@ -127,6 +176,19 @@ config RASPI4B_GENET_DMA_STOP_SELFTEST
 	help
 	  Test the bounded stop sequence only after confirming that the MAC
 	  and DMA report disabled. This does not start DMA or test active stop.
+
+config RASPI4B_GENET_DMA_LOOPBACK_SELFTEST
+	bool "Transmit and receive a frame through GENET MAC loopback"
+	depends on RASPI4B_GENET_PHY_SELFTEST && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	select BCMGENET_DMA
+	select BCMGENET_MAC
+	default n
+	help
+	  On real hardware, prepare the UMAC data path, set up the ring-16 DMA
+	  descriptors, send one frame through internal MAC loopback, verify the
+	  received bytes and restore the saved MAC, link and RGMII settings.
+	  The UMAC data path and RBUF configuration are not restored.
+	  Intended only for a dedicated diagnostic image.
 
 config RASPI4B_NET_SELFTEST
 	bool "Test network stack UDP socket initialization"

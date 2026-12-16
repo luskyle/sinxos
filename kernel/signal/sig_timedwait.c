@@ -351,6 +351,46 @@ int nxsig_clockwait(int clockid, int flags,
   return 0;
 }
 
+int nxsig_sleep_clockwait(int clockid, int flags,
+                          FAR const struct timespec *rqtp,
+                          FAR struct timespec *rmtp)
+{
+  FAR struct tcb_s *rtcb = this_task();
+  FAR siginfo_t *saved_info;
+  siginfo_t info = {0};
+  irqstate_t iflags;
+  int ret;
+
+  iflags = enter_critical_section();
+
+  /* A signal handler can itself sleep before the interrupted wait resumes. */
+
+  saved_info = rtcb->sigunbinfo;
+  rtcb->sigunbinfo = &info;
+  ret = nxsig_clockwait(clockid, flags, rqtp, rmtp);
+  rtcb->sigunbinfo = saved_info;
+  leave_critical_section(iflags);
+
+  if (ret != 0)
+    {
+      return ret;
+    }
+
+  if (info.si_signo == SIG_WAIT_TIMEOUT)
+    {
+      return 0;
+    }
+
+#ifdef CONFIG_CANCELLATION_POINTS
+  if (info.si_signo == SIG_CANCEL_TIMEOUT)
+    {
+      return info.si_errno > 0 ? -info.si_errno : -EIO;
+    }
+#endif
+
+  return info.si_signo > 0 && GOOD_SIGNO(info.si_signo) ? -EINTR : -EIO;
+}
+
 /****************************************************************************
  * Name: nxsig_timedwait
  *

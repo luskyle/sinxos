@@ -80,6 +80,24 @@ void up_mdelay(unsigned int milliseconds)
   events[event_count++] = DRAIN_EVENT;
 }
 
+void up_clean_dcache(uintptr_t start, uintptr_t end)
+{
+  (void)start;
+  (void)end;
+}
+
+void up_invalidate_dcache(uintptr_t start, uintptr_t end)
+{
+  (void)start;
+  (void)end;
+}
+
+void up_flush_dcache(uintptr_t start, uintptr_t end)
+{
+  (void)start;
+  (void)end;
+}
+
 int raspi4b_genet_dma_stop_selftest(
   const struct raspi4b_genet_resources_s *resources);
 
