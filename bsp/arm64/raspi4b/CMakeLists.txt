@@ -109,6 +109,13 @@ if(CONFIG_RASPI4B_GENET_DMA_LOOPBACK_SELFTEST)
   endif()
   target_sources(board PRIVATE src/raspi4b_genet_dma_loopback_test.c)
 endif()
+if(CONFIG_RASPI4B_THERMAL)
+  if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR NOT CONFIG_BUILD_FLAT OR
+     NOT CONFIG_BCM2711_THERMAL OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP)
+    message(FATAL_ERROR "Thermal sensor requires flat build, device tree, BCM2711_THERMAL and real hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_thermal.c)
+endif()
 if(CONFIG_RASPI4B_RNG200)
   if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR NOT CONFIG_BUILD_FLAT OR
      NOT CONFIG_BCM_RNG200 OR

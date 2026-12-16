@@ -190,6 +190,24 @@ config RASPI4B_GENET_DMA_LOOPBACK_SELFTEST
 	  The UMAC data path and RBUF configuration are not restored.
 	  Intended only for a dedicated diagnostic image.
 
+config RASPI4B_THERMAL
+	bool "Register the Raspberry Pi 4B AVS read-only thermal sensor"
+	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP
+	select BCM2711_THERMAL
+	default n
+	help
+	  Validate the AVS monitor and cpu-thermal coefficients in the device
+	  tree and register /dev/thermal0 as a read-only sensor device.
+
+config RASPI4B_THERMAL_SELFTEST
+	bool "Test the Raspberry Pi 4B AVS thermal sensor"
+	depends on RASPI4B_THERMAL
+	default n
+	help
+	  Read the sensor directly and through /dev/thermal0 before starting
+	  the shell, verify a plausible millidegree Celsius value and check
+	  that both paths agree.
+
 config RASPI4B_NET_SELFTEST
 	bool "Test network stack UDP socket initialization"
 	depends on NET && NET_IPv4 && NET_UDP && NETDEV_LATEINIT

@@ -57,6 +57,11 @@ GENET 或物理网络。
 `./tests/rng200/run_tests.sh` 覆盖 RNG200 寄存器、超时、健康失败、
 锁错误、设备读写限制、短读及板级设备树拒绝路径；`--rng200-test` 真机启动输出
 `RNG200TEST PASS error=0`，不构成熵质量认证。
+`./tests/thermal/run_tests.sh` 检查 BCM2711 AVS 有效位、采样换算、
+溢出、只读设备文本/短读和 DTB 节点/thermal zone 系数拒绝路径；
+`--thermal` 注册 `/dev/thermal0`，`--thermal-test` 真机要求
+`THERMALTEST PASS error=0`，只验证单次只读采样，不验证持续监控或
+热管理策略。
 `./tests/gpio/run_tests.sh` 使用寄存器和锁桩检查公共 BCM2711 GPIO
 两组寄存器、映射边界及复用保护，并以设备树夹具检查板级资源验证和
 BCM 2–27 接口边界；不验证真实电平或电气安全。

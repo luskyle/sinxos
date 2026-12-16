@@ -9,6 +9,9 @@
 #ifdef CONFIG_RASPI4B_RNG200
 int raspi4b_rng200_register(void);
 #endif
+#ifdef CONFIG_RASPI4B_THERMAL
+int raspi4b_thermal_register(void);
+#endif
 #ifdef CONFIG_RASPI4B_SD_FAT
 #  include "raspi4b_sd.h"
 
@@ -76,6 +79,14 @@ void board_late_initialize(void)
   if (ret < 0)
     {
       raspi4b_console_error("register /dev/hwrng0", ret);
+    }
+#endif
+
+#ifdef CONFIG_RASPI4B_THERMAL
+  ret = raspi4b_thermal_register();
+  if (ret < 0)
+    {
+      raspi4b_console_error("register /dev/thermal0", ret);
     }
 #endif
 }

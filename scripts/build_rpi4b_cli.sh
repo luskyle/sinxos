@@ -10,7 +10,7 @@ BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"
 CONFIG_LINES=()
 
 usage() {
-  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--storage-test] [--mailbox-test] [--pcie-test] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--rng200] [--rng200-test] [--net-test] [--loopback-test] [--sd-readonly] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--storage-test] [--mailbox-test] [--pcie-test] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--net-test] [--loopback-test] [--sd-readonly] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
   printf 'Use --release for a separate size-optimized MinSizeRel image.\n'
   printf 'Use --legacy-ticks for a separate per-tick scheduler comparison build.\n'
@@ -38,6 +38,8 @@ usage() {
   printf 'Use --genet-rgmii-test to temporarily configure and restore stopped RGMII-RXID on real hardware.\n'
   printf 'Use --rng200 to enable the raw /dev/hwrng0 device on real hardware.\n'
   printf 'Use --rng200-test to also test the device during startup.\n'
+  printf 'Use --thermal to enable the read-only /dev/thermal0 AVS sensor on real hardware.\n'
+  printf 'Use --thermal-test to also test the sensor during startup.\n'
   printf 'Use --net-test to test IPv4 UDP socket binding without a network device.\n'
   printf 'Use --loopback-test to test IPv4 UDP payload delivery over software loopback.\n'
   printf 'Use --sd-readonly to enable the experimental read-only SD block device.\n'
@@ -74,6 +76,8 @@ GENET_DMA_STOP_TEST=0
 GENET_DMA_LOOPBACK_TEST=0
 RNG200_TEST=0
 RNG200=0
+THERMAL_TEST=0
+THERMAL=0
 NET_TEST=0
 LOOPBACK_TEST=0
 SD_READ_TEST=0
@@ -111,6 +115,8 @@ while [[ $# -gt 0 ]]; do
     --genet-dma-loopback-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_DMA_LOOPBACK_TEST=1; shift ;;
     --rng200) RNG200=1; shift ;;
     --rng200-test) RNG200=1; RNG200_TEST=1; shift ;;
+    --thermal) THERMAL=1; shift ;;
+    --thermal-test) THERMAL=1; THERMAL_TEST=1; shift ;;
     --net-test) NET_TEST=1; shift ;;
     --loopback-test) NET_TEST=1; LOOPBACK_TEST=1; shift ;;
     --sd-readonly) SD_READONLY=1; shift ;;
@@ -129,6 +135,10 @@ if [[ "${QEMU_ONLY}" -ne 1 && ( "${UART_IRQ}" -eq 1 || "${UART_TEST}" -eq 1 || "
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${RNG200}" -eq 1 ]]; then
   printf '%s\n' '--rng200 and --rng200-test are only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${THERMAL}" -eq 1 ]]; then
+  printf '%s\n' '--thermal and --thermal-test are only supported on real hardware.' >&2
   exit 2
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${MAILBOX_TEST}" -eq 1 ]]; then
@@ -286,6 +296,15 @@ fi
 if [[ "${RNG200_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"
   CONFIG_LINES+=("CONFIG_RASPI4B_RNG200_SELFTEST=y")
+fi
+if [[ "${THERMAL}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-thermal"
+  CONFIG_LINES+=("CONFIG_RASPI4B_THERMAL=y"
+                 "CONFIG_BCM2711_THERMAL=y")
+fi
+if [[ "${THERMAL_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_THERMAL_SELFTEST=y")
 fi
 if [[ "${NET_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-net-test"

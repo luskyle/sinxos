@@ -75,6 +75,8 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--genet-dma-loopback-test` | 独立真机诊断：准备 UMAC 数据通路和 256 描述符 DMA 环，经内部 MAC 环回发送并校验 60 字节帧，然后恢复 MAC/链路/RGMII 快照；不恢复 RBUF/UMAC 数据通路，不接入网络栈 |
 | `--rng200` | 在真机启用只读原始数据设备 `/dev/hwrng0`；不接入密码学熵池 |
 | `--rng200-test` | 在 `--rng200` 基础上测试通过设备读取原始数据 |
+| `--thermal` | 在真机启用只读 AVS 温度设备 `/dev/thermal0` |
+| `--thermal-test` | 在 `--thermal` 基础上直接和通过设备读取并核对温度 |
 | `--net-test` | 显式启用 IPv4 UDP 套接字创建、绑定冲突和端口复用自检；不注册网卡或收发数据，默认构建仍关闭网络 |
 | `--loopback-test` | 启用 `--net-test` 和独立软件回环驱动，验证有界 UDP 载荷收发；不验证物理网卡 |
 | `--sd-readonly` | 启用实验性 SD 只读块设备 |

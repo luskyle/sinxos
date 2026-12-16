@@ -50,4 +50,13 @@ config BCM_RNG200
 	  A board must validate the mapped registers and controller ownership.
 	  This does not register or credit a cryptographic entropy source.
 
+config BCM2711_THERMAL
+	bool "Broadcom BCM2711 AVS read-only thermal sensor"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Read and convert the BCM2711 AVS RO temperature status register using
+	  caller-provided device-tree coefficients. A board must validate and
+	  map the AVS syscon range and provide exclusive ownership.
+
 endmenu

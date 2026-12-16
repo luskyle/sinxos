@@ -10,6 +10,7 @@
 | [mailbox](mailbox/README.md) | BCM 固件版本、温度和时钟查询 |
 | [net](net/README.md) | 软件网络回环及 MDIO、PHY 驱动 |
 | [random](random/README.md) | RNG200 原始随机字读取 |
+| [thermal](thermal/README.md) | BCM2711 AVS 只读温度传感器 |
 | [watchdog](watchdog/README.md) | BCM PM 整机复位 |
 
 板级硬件状态和验收范围见[硬件指南](../docs/rpi4b-hardware.md)及

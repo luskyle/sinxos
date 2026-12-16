@@ -41,7 +41,7 @@
 | HDMI 和显示                  | 尚未验证。                                                                                                                                                   | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
-| 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗用于 `reboot` 后重新进入 U-Boot 和网络启动；RNG200 可在专用测试镜像读取原始字；温度传感器尚未验证。 | RNG 输出尚未接入熵池或完成熵质量评估；温度传感器需要可靠的固件接口。 |
+| 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗用于 `reboot` 后重新进入 U-Boot 和网络启动；RNG200 可在专用测试镜像读取原始字；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。 | RNG 输出尚未接入熵池或完成熵质量评估；thermal 尚无持续监控、告警/降频或通用 thermal 框架支持。 |
 | 状态指示灯、USB-C 和可选 PoE | 尚未验证。实际存在的功能取决于具体板卡和连接的配件。                                                                                                         | 在制定并执行安全测试前，先确认指示灯和电源控制器归属、USB-C 数据与角色能力，以及可选 PoE 硬件。                                       |
 
 ### 官方资料与当前板卡设备树
@@ -80,9 +80,10 @@ Rev 1.4，列出四个 CPU 节点；这不意味着四核已启用。该次 DTB 
 另行处理 `dma-ranges` 和缓存一致性。固件或配置变化可能改变这些
 结果，设备树内容不是外设实际工作的证明。
 默认 Pi 4B 固定设备映射是 `0xfe000000..0xffffffff`，不包括 GENET
-的 CPU 地址 `0xfd580000`。仅 PHY 诊断选项额外映射
-`0xfd580000..0xfd58ffff`，并在启用 MMU 前检查 DTB 的 `no-map`；
-资源发现本身不允许解引用该地址。
+的 CPU 地址 `0xfd580000` 或 AVS monitor 的 `0xfd5d2000`。仅 PHY
+诊断选项额外映射 `0xfd580000..0xfd58ffff`，仅 thermal 配置额外映射
+`0xfd5d2000..0xfd5d2fff`，并在启用 MMU 前分别检查 DTB 的 `no-map`；
+资源发现本身不允许解引用未映射地址。
 
 ### 后续可验收的小步
 
@@ -135,6 +136,7 @@ Linux 驱动可能有 GPL 许可，直接复用须保留许可并审查整体组
 | I2C、SPI、mailbox、PWM、SDIO 等 | NuttX 上游已有 [BCM2711 板级驱动目录](https://github.com/apache/nuttx/tree/5f6ac1eac1b062e39b8a1ac3855ceef975f5fa38/arch/arm64/src/bcm2711)，相关源码标注 Apache-2.0。 | 优先对照本项目已有继承接口与实际 DTB，逐项移植和真机验收；不得仅凭源码存在就开启禁用节点或声明支持。 |
 | PCIe | Zephyr 的 [BCM PCIe 控制器驱动](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/pcie/controller/pcie_brcmstb.c)标注 Apache-2.0。 | 有 BCM2711 路径，但依赖 Zephyr 的 PCIe、MMIO 和设备框架，且使用不同兼容串及固定窗口布局；尚未在 SinxOS 使用或验证。 |
 | RNG200 | Broadcom 的 [OP-TEE RNG200 驱动](https://github.com/OP-TEE/optee_os/blob/bce2f88ab347b28f4149dacef2ad48ac67a500b6/core/drivers/bcm_hwrng.c)，BSD-2-Clause；[NetBSD RNG200 驱动](https://github.com/NetBSD/src/blob/dabee985462148ad41020de313e1139b621d1312/sys/dev/ic/rng200.c)用于核对健康状态位。 | 已移植公共原始字读取接口到 `drivers/random`，许可见 [BSD-2-Clause 通知](licenses/bcm-rng200.txt)。默认关闭，不向熵池记账，不声明密码学安全。 |
+| Thermal 传感器 | [Linux v6.12 BCM2711 AVS RO thermal 驱动](https://github.com/torvalds/linux/blob/v6.12/drivers/thermal/broadcom/bcm2711_thermal.c)为 GPL-2.0+，仅用于核对寄存器、有效位和系数换算行为。 | 已独立实现 `drivers/thermal` Apache-2.0 驱动、只读 `/dev/thermal0` 与 DTB 校验；完成单次真机采样，尚无 thermal 框架、持续监控、告警或降频策略。 |
 
 离线检查此前捕获的 Rev 1.4 运行时 DTB：PCIe 节点及其祖先均未
 指定 `status`；`reg` 经父 `/scb` 的 `ranges` 转换为 CPU 地址
@@ -272,6 +274,25 @@ Rev 1.4 真机从 RAM 启动 SHA-256
 启动区 CRC32 不变并恢复 SD 启动。时钟结果是固件报告的配置频率，
 不表示已经实测或验证了其他时钟。
 
+`drivers/thermal` 新增 `brcm,bcm2711-thermal` 只读 AVS 传感器驱动，寄存器
+和换算行为参考 Linux v6.12 `bcm2711_thermal.c`（GPL-2.0+，独立实现）。
+`--thermal` 在真机 flat 镜像中映射 AVS monitor
+`0xfd5d2000..0xfd5d2fff` 并注册只读 `/dev/thermal0`；板级代码验证
+`/soc/avs-monitor@7d5d2000`、`/soc` `simple-bus`/`ranges`、thermal
+节点、`#thermal-sensor-cells = 0` 及唯一匹配 `cpu-thermal` 区域的
+`thermal-sensors` 和 `coefficients`。驱动读取偏移 `0x200` 的状态寄存器，
+检查 bit16/bit10 有效位，取低 10 位并按 DTB 系数换算毫摄氏度；读取
+输出保持为纯十进制温度加换行，较短缓冲区会截断该行。
+`--thermal-test` 在启动时直接读取并与 `/dev/thermal0` 交叉核对，限制
+合理温度范围后输出结果。Rev 1.4 RAM 诊断镜像 SHA-256
+`3ab5cd766974cff40e53e515d7da8f12a36942693fc812eb71d461ab7792f989`
+输出 `THERMALTEST PASS error=0 temp_mC=49660 raw=0x000106e4`（采样
+code 740，按系数 `-487`/`410040` 得到 49660 mC）；MBR/系统分区
+CRC32 前后为 `2d26bb8d` / `bff4c85f`，已恢复原 SD 启动。该结果只验证
+一次只读采样，不代表持续监控、超温中断/降频、热区告警或独立冷启动
+时钟配置；驱动当前未接入 NuttX thermal 框架，不能替代完整 thermal
+policy。
+
 固定版本的 [NuttX BCM2711 I2C 实现](https://github.com/apache/nuttx/blob/5f6ac1eac1b062e39b8a1ac3855ceef975f5fa38/arch/arm64/src/bcm2711/bcm2711_i2c.c)
 还不能直接启用：消息合并条件仅在方向、地址和频率全部不同时停止，
 循环向后移动消息指针时仍传入原始消息数，合并后的消息也未在外层循环
@@ -303,7 +324,8 @@ NuttX 的 [BCM2711 mailbox 驱动](https://github.com/apache/nuttx/blob/5f6ac1ea
 请求缓冲区指针截断为 32 位后提交固件，部分请求使用栈缓冲区，超时
 后未证明固件已停止访问；它还丢弃其他通道的响应。移植前须验证
 VideoCore 可访问的地址转换、缓存和请求缓冲区生命周期，并处理迟到
-响应及通道共享；当前没有通过 mailbox 读取温度。
+响应及通道共享；当前已有独占真机诊断通过 mailbox 查询温度，但尚不
+支持多通道和通用并发客户端。
 
 资源发现、MDIO 和链路诊断是当前实验代码，不是完整网络驱动；后续
 适配现成驱动时应尽量复用已有上游功能，并根据实际接口保留或替换这些

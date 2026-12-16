@@ -145,6 +145,9 @@ int raspi4b_genet_loopback_selftest(
 #ifdef CONFIG_RASPI4B_RNG200_SELFTEST
 int raspi4b_rng200_selftest(void);
 #endif
+#ifdef CONFIG_RASPI4B_THERMAL_SELFTEST
+int raspi4b_thermal_selftest(int *millidegrees, uint32_t *raw);
+#endif
 
 #ifdef CONFIG_RASPI4B_NET_SELFTEST
 static int raspi4b_net_selftest(void)
@@ -583,6 +586,28 @@ int sinxos_shell_main(int argc, char *argv[])
     else
       {
         raspi4b_console_error("format RNG200 self-test result", -EIO);
+      }
+  }
+#endif
+
+#ifdef CONFIG_RASPI4B_THERMAL_SELFTEST
+  {
+    char result[128];
+    int temperature = 0;
+    uint32_t raw = 0;
+    int test_ret = raspi4b_thermal_selftest(&temperature, &raw);
+    int length = snprintf(result, sizeof(result),
+                          "THERMALTEST %s error=%d temp_mC=%d raw=0x%08x\n",
+                          test_ret == 0 ? "PASS" : "FAIL", test_ret,
+                          temperature, (unsigned int)raw);
+
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format thermal self-test result", -EIO);
       }
   }
 #endif

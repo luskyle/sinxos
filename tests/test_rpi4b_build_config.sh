@@ -345,6 +345,31 @@ if ! grep -Fxq 'CONFIG_RASPI4B_GENET_DMA_LOOPBACK_SELFTEST=y' "${dma_loopback_co
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --thermal-test \
+  >"${TMP_DIR}/thermal.log" 2>&1
+thermal_config="${TEST_ROOT}/_build/raspi4b-cli-thermal-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_THERMAL_SELFTEST=y' "${thermal_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_THERMAL=y' "${thermal_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2711_THERMAL=y' "${thermal_config}" ||
+   grep -Fxq 'CONFIG_BCM2711_THERMAL=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --thermal-test \
+     >"${TMP_DIR}/thermal-qemu.log" 2>&1; then
+  printf 'Thermal diagnostic was not isolated to hardware builds.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --thermal \
+  >"${TMP_DIR}/thermal-device.log" 2>&1
+thermal_device_config="${TEST_ROOT}/_build/raspi4b-cli-thermal/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_THERMAL=y' "${thermal_device_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2711_THERMAL=y' "${thermal_device_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_THERMAL_SELFTEST=y' "${thermal_device_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --thermal \
+     >"${TMP_DIR}/thermal-device-qemu.log" 2>&1; then
+  printf 'Thermal device build was not isolated from its self-test or QEMU.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --rng200-test \
   >"${TMP_DIR}/rng200.log" 2>&1
 rng_config="${TEST_ROOT}/_build/raspi4b-cli-rng200-test/seen.config"

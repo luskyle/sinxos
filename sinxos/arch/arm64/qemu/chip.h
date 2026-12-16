@@ -61,6 +61,9 @@
 
 #define RASPI4B_GENET_MMIO_BASE    0xfd580000u
 #define RASPI4B_GENET_MMIO_SIZE    0x10000u
+#define RASPI4B_AVS_MMIO_BASE      0xfd5d2000u
+#define RASPI4B_AVS_MMIO_SIZE      0x1000u
+#define RASPI4B_AVS_REG_SIZE       0xf00u
 
 #define CONFIG_LOAD_BASE           0x00080000
 
