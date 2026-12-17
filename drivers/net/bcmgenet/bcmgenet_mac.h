@@ -76,3 +76,18 @@ int bcmgenet_mac_loopback_start(
   uintptr_t base, struct bcmgenet_mac_loopback_snapshot_s *snapshot);
 int bcmgenet_mac_loopback_stop(
   uintptr_t base, const struct bcmgenet_mac_loopback_snapshot_s *snapshot);
+
+struct bcmgenet_mac_traffic_snapshot_s
+{
+  uint32_t command;
+};
+
+/* Enable TX/RX on a stopped, non-reset MAC without local loopback. The
+ * caller configures speed/duplex first and may start DMA after success.
+ * Must stop DMA before traffic_stop restores the saved command.
+ */
+
+int bcmgenet_mac_traffic_start(
+  uintptr_t base, struct bcmgenet_mac_traffic_snapshot_s *snapshot);
+int bcmgenet_mac_traffic_stop(
+  uintptr_t base, const struct bcmgenet_mac_traffic_snapshot_s *snapshot);

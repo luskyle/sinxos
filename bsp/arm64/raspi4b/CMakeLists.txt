@@ -16,6 +16,16 @@ target_sources(board PRIVATE src/raspi4b_emmc2.c)
 if(CONFIG_RASPI4B_SD_READONLY)
   target_sources(board PRIVATE src/raspi4b_sd.c)
 endif()
+if(CONFIG_RASPI4B_SD_DMA_SELFTEST AND NOT CONFIG_RASPI4B_SD_DMA)
+  message(FATAL_ERROR "SD DMA self-test requires RASPI4B_SD_DMA")
+endif()
+if(CONFIG_RASPI4B_SD_DMA)
+  if(NOT CONFIG_RASPI4B_SD_READONLY OR NOT CONFIG_DEVICE_TREE OR
+     NOT CONFIG_LIBC_FDT OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR
+     CONFIG_SMP)
+    message(FATAL_ERROR "SD DMA read path requires single-core real-hardware read-only SD build")
+  endif()
+endif()
 if(CONFIG_RASPI4B_SD_READ_SELFTEST)
   target_sources(board PRIVATE src/raspi4b_sd_test.c)
 endif()
@@ -31,19 +41,87 @@ endif()
 if(CONFIG_RASPI4B_EMMC2_SELFTEST)
   target_sources(board PRIVATE src/raspi4b_emmc2_test.c)
 endif()
-if(CONFIG_RASPI4B_MAILBOX_SELFTEST)
+if(CONFIG_RASPI4B_MAILBOX_SELFTEST OR CONFIG_RASPI4B_FIRMWARE OR CONFIG_RASPI4B_PM OR CONFIG_RASPI4B_SDIO OR CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST)
   if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR NOT CONFIG_BUILD_FLAT OR
      NOT CONFIG_ARCH_DCACHE OR NOT CONFIG_BCM2835_MAILBOX OR
      CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
-    message(FATAL_ERROR "Mailbox diagnostic requires single-core real-hardware flat build, device tree and BCM2835_MAILBOX")
+    message(FATAL_ERROR "Mailbox/firmware support requires single-core real-hardware flat build, device tree and BCM2835_MAILBOX")
   endif()
   target_sources(board PRIVATE src/raspi4b_mailbox.c)
+endif()
+if(CONFIG_RASPI4B_PM_SELFTEST AND NOT CONFIG_RASPI4B_PM)
+  message(FATAL_ERROR "PM self-test requires RASPI4B_PM")
+endif()
+if(CONFIG_RASPI4B_PM)
+  if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR NOT CONFIG_BUILD_FLAT OR
+     NOT CONFIG_ARCH_DCACHE OR NOT CONFIG_BCM2835_MAILBOX OR
+     NOT CONFIG_BCM2835_PM_WDT OR NOT CONFIG_BCM2835_PM_WDT_DEV OR
+     NOT CONFIG_RASPI_FIRMWARE_POWER OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR
+     CONFIG_SMP)
+    message(FATAL_ERROR "PM watchdog/power requires single-core real-hardware flat build with mailbox, PM and firmware power drivers")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_pm.c)
+endif()
+if(CONFIG_RASPI4B_DMA_SELFTEST AND NOT CONFIG_RASPI4B_DMA)
+  message(FATAL_ERROR "DMA self-test requires RASPI4B_DMA")
+endif()
+if(CONFIG_RASPI4B_DMA)
+  if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR NOT CONFIG_BUILD_FLAT OR
+     NOT CONFIG_BCM2835_DMA OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP)
+    message(FATAL_ERROR "DMA discovery requires flat real-hardware build, device tree and BCM2835_DMA")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_dma.c)
+endif()
+if(CONFIG_RASPI4B_FIRMWARE_SELFTEST AND NOT CONFIG_RASPI4B_FIRMWARE)
+  message(FATAL_ERROR "Firmware self-test requires RASPI4B_FIRMWARE")
+endif()
+if(CONFIG_RASPI4B_FIRMWARE)
+  if(NOT CONFIG_BCM2835_FIRMWARE_GPIO OR NOT CONFIG_GPIO_LED OR
+     NOT CONFIG_REGULATOR_GPIO OR NOT CONFIG_FIRMWARE_CLOCK OR
+     NOT CONFIG_FIRMWARE_RESET OR NOT CONFIG_BCM2711_CPRMAN)
+    message(FATAL_ERROR "Firmware discovery requires all selected firmware, LED, regulator and clock drivers")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_firmware.c)
+endif()
+if(CONFIG_RASPI4B_FIRMWARE OR CONFIG_RASPI4B_SDIO)
+  target_sources(board PRIVATE src/raspi4b_clock.c)
+endif()
+if(CONFIG_RASPI4B_SDIO_SELFTEST AND NOT CONFIG_RASPI4B_SDIO)
+  message(FATAL_ERROR "SDIO self-test requires RASPI4B_SDIO")
+endif()
+if(CONFIG_RASPI4B_SDIO)
+  if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR NOT CONFIG_BUILD_FLAT OR
+     NOT CONFIG_ARCH_DCACHE OR NOT CONFIG_BCM2835_MAILBOX OR
+     NOT CONFIG_BCM2835_FIRMWARE_GPIO OR NOT CONFIG_FIRMWARE_CLOCK OR
+     NOT CONFIG_FIRMWARE_RESET OR NOT CONFIG_BCM2711_CPRMAN OR
+     NOT CONFIG_SDHCI_SDIO OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR
+     CONFIG_SMP)
+    message(FATAL_ERROR "SDIO discovery requires single-core real-hardware flat build with clock, mailbox, firmware GPIO and SDHCI SDIO drivers")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_sdio.c)
 endif()
 if(CONFIG_RASPI4B_PCIE_SELFTEST)
   if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT)
     message(FATAL_ERROR "PCIe resource diagnostic requires DEVICE_TREE and LIBC_FDT")
   endif()
   target_sources(board PRIVATE src/raspi4b_pcie.c)
+endif()
+if(CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST)
+  if(NOT CONFIG_RASPI4B_PCIE_SELFTEST OR NOT CONFIG_BUILD_FLAT OR
+     NOT CONFIG_ARCH_DCACHE OR NOT CONFIG_BCM2835_PM_WDT OR
+     NOT CONFIG_BCM2835_MAILBOX OR NOT CONFIG_FIRMWARE_RESET OR
+     NOT CONFIG_PCIE_BRCMSTB OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR
+     CONFIG_SMP)
+    message(FATAL_ERROR "PCIe bring-up diagnostic requires single-core real-hardware flat build with PCIe, PM watchdog, mailbox, firmware reset and PCIe controller drivers")
+  endif()
+endif()
+if(CONFIG_RASPI4B_XHCI_SELFTEST)
+  if(NOT CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST OR NOT CONFIG_XHCI OR
+     NOT CONFIG_BCM2835_PM_WDT OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR
+     NOT CONFIG_BUILD_FLAT OR NOT CONFIG_ARCH_DCACHE OR CONFIG_SMP)
+    message(FATAL_ERROR "xHCI diagnostic requires PCIe bring-up, XHCI driver and PM watchdog on single-core real hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_xhci.c)
 endif()
 if(CONFIG_RASPI4B_EL2_SELFTEST AND
    (NOT CONFIG_BUILD_FLAT OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP OR
@@ -100,6 +178,14 @@ if(CONFIG_RASPI4B_GENET_DMA_STOP_SELFTEST)
     message(FATAL_ERROR "GENET DMA stop diagnostic requires single-core real-hardware PHY diagnostic and BCMGENET_DMA")
   endif()
   target_sources(board PRIVATE src/raspi4b_genet_dma_test.c)
+endif()
+if(CONFIG_RASPI4B_GENET_PHYSICAL_SELFTEST)
+  if(NOT CONFIG_RASPI4B_GENET_PHY_SELFTEST OR NOT CONFIG_BCMGENET_DMA OR
+     NOT CONFIG_BCMGENET_MAC OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR
+     CONFIG_SMP)
+    message(FATAL_ERROR "GENET physical diagnostic requires single-core real-hardware PHY diagnostic, BCMGENET_DMA and BCMGENET_MAC")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_genet_physical_test.c)
 endif()
 if(CONFIG_RASPI4B_GENET_DMA_LOOPBACK_SELFTEST)
   if(NOT CONFIG_RASPI4B_GENET_PHY_SELFTEST OR NOT CONFIG_BCMGENET_DMA OR

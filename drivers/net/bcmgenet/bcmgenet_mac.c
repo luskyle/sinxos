@@ -248,11 +248,14 @@ int bcmgenet_rgmii_rxid_set(uintptr_t base,
   old.oob = getreg32(base + BCMGENET_RGMII_OOB_CTRL);
   configured.port = BCMGENET_PORT_EXT_GPHY;
 
-  /* Linux v6.12 bcmmii.c clears ID_MODE_DIS for RGMII-RXID. */
+  /* U-Boot v2025.01/Linux RGMII-RXID sets RGMII_LINK, mode enable and
+   * ID_MODE_DIS while clearing only OOB_DISABLE.
+   */
 
-  configured.oob = (old.oob & ~(BCMGENET_OOB_DISABLE |
-                               BCMGENET_ID_MODE_DISABLE)) |
-                   BCMGENET_RGMII_MODE_ENABLE;
+  configured.oob = (old.oob & ~BCMGENET_OOB_DISABLE) |
+                   BCMGENET_RGMII_LINK_ENABLE |
+                   BCMGENET_RGMII_MODE_ENABLE |
+                   BCMGENET_ID_MODE_DISABLE;
   putreg32(configured.port, base + BCMGENET_PORT_CTRL);
   putreg32(configured.oob, base + BCMGENET_RGMII_OOB_CTRL);
   ret = bcmgenet_rgmii_check(base, &configured);
@@ -337,6 +340,68 @@ int bcmgenet_mac_loopback_start(
 
 int bcmgenet_mac_loopback_stop(
   uintptr_t base, const struct bcmgenet_mac_loopback_snapshot_s *snapshot)
+{
+  int ret;
+
+  if (snapshot == NULL ||
+      (snapshot->command &
+       (BCMGENET_MAC_TX_ENABLE | BCMGENET_MAC_RX_ENABLE |
+        BCMGENET_MAC_SW_RESET | BCMGENET_MAC_LOCAL_LOOP)) != 0 ||
+      base == 0 || (base & 3u) != 0 ||
+      base > UINTPTR_MAX - BCMGENET_TX_DMA_STATUS)
+    {
+      return -EINVAL;
+    }
+
+  ret = bcmgenet_dma_off(base);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  putreg32(snapshot->command, base + BCMGENET_MAC_CMD);
+  return getreg32(base + BCMGENET_MAC_CMD) == snapshot->command ?
+         0 : -EUCLEAN;
+}
+
+int bcmgenet_mac_traffic_start(
+  uintptr_t base, struct bcmgenet_mac_traffic_snapshot_s *snapshot)
+{
+  uint32_t old;
+  uint32_t target;
+  int ret;
+
+  if (snapshot == NULL)
+    {
+      return -EINVAL;
+    }
+
+  ret = bcmgenet_mac_stopped(base);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  old = getreg32(base + BCMGENET_MAC_CMD);
+  if ((old & (BCMGENET_MAC_SW_RESET | BCMGENET_MAC_LOCAL_LOOP)) != 0)
+    {
+      return -EBUSY;
+    }
+
+  target = old | BCMGENET_MAC_TX_ENABLE | BCMGENET_MAC_RX_ENABLE;
+  putreg32(target, base + BCMGENET_MAC_CMD);
+  if (getreg32(base + BCMGENET_MAC_CMD) != target)
+    {
+      putreg32(old, base + BCMGENET_MAC_CMD);
+      return getreg32(base + BCMGENET_MAC_CMD) == old ? -EIO : -EUCLEAN;
+    }
+
+  snapshot->command = old;
+  return 0;
+}
+
+int bcmgenet_mac_traffic_stop(
+  uintptr_t base, const struct bcmgenet_mac_traffic_snapshot_s *snapshot)
 {
   int ret;
 

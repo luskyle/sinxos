@@ -1,0 +1,91 @@
+/****************************************************************************
+ * bsp/arm64/raspi4b/src/raspi4b_xhci.h
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#pragma once
+
+#include "sinxos/stdint.h"
+
+struct raspi4b_xhci_result_s
+{
+  int error;
+  unsigned int stage;
+  uint32_t caplength;
+  uint32_t version;
+  uint32_t max_slots;
+  uint32_t max_interrupters;
+  uint32_t max_ports;
+  uint32_t scratchpads;
+  uint32_t usbcmd;
+  uint32_t usbsts;
+  unsigned int slot_id;
+  unsigned int connected_port;
+  unsigned int connected_speed;
+  unsigned int ep0_max_packet;
+  uint32_t connected_mask;
+  uint32_t portsc[5];
+
+  uint32_t device_descriptor_length;
+  uint32_t device_descriptor_type;
+  uint32_t usb_version;
+  uint32_t device_class;
+  uint32_t device_subclass;
+  uint32_t device_protocol;
+  uint32_t max_packet_size0;
+  uint32_t vendor_id;
+  uint32_t product_id;
+  uint32_t num_configurations;
+
+  uint32_t config_total_length;
+  uint32_t config_value;
+  uint32_t config_num_interfaces;
+  uint32_t config_attributes;
+  uint32_t config_max_power;
+  uint32_t interface_class;
+  uint32_t interface_subclass;
+  uint32_t interface_protocol;
+
+  uint32_t debug_usbcmd;
+  uint32_t debug_usbsts;
+  uint32_t debug_crcr_lo;
+  uint32_t debug_crcr_hi;
+  uint32_t debug_erdp_lo;
+  uint32_t debug_dcbaap_lo;
+  uint32_t debug_cmd_control;
+  uint32_t debug_cmd_status;
+  uint32_t debug_event_control;
+  uint32_t debug_event_status;
+  uint32_t debug_dcbaa_slot_lo;
+  uint32_t debug_dcbaa_slot_hi;
+  uint32_t debug_input0;
+  uint32_t debug_input1;
+  uint32_t debug_slot0;
+  uint32_t debug_slot1;
+  uint32_t debug_ep0_info2;
+  uint32_t debug_ep0_deq_lo;
+  uint32_t debug_ep0_deq_hi;
+  uint32_t debug_event_index;
+  uint32_t debug_event_cycle;
+  uint32_t debug_event_next_control;
+  uint32_t debug_event_next_status;
+  uint32_t debug_cmd_param_lo;
+  uint32_t debug_cmd_param_hi;
+  uint32_t debug_input_bus_lo;
+  uint32_t debug_input_bus_hi;
+  uint32_t debug_event_bus_lo;
+  uint32_t debug_event_bus_hi;
+  uint32_t debug_command_bus_lo;
+  uint32_t debug_command_bus_hi;
+  int debug_probe_ret;
+  uint32_t debug_probe_slot;
+  uint32_t debug_last_event_type;
+  uint32_t debug_last_event_slot;
+  uint32_t debug_last_event_ep;
+  uint32_t debug_last_event_comp;
+  uint32_t debug_last_event_status;
+  uint32_t debug_last_event_control;
+};
+
+int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result);

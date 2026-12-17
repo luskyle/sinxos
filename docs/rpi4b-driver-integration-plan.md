@@ -81,7 +81,7 @@ DTB 中的 HDMI/显示/GPU/USB OTG/部分 MMC 和 UART2–5 节点均为禁用�
   `THERMALTEST PASS error=0 temp_mC=49660 raw=0x000106e4` 已通过；
   后续继续阶段 1 的 firmware GPIO/regulator、LED 和时钟基础。
 
-### 阶段 1：固件基础与板级低风险外设
+### 阶段 1：固件基础与板级低风险外设（已完成）
 
 - 扩展 mailbox 属性请求能力，接入 firmware GPIO、fixed/gpio regulator 和
   `gpio-leds`；先做只读或受控诊断，不驱动未知引脚。
@@ -89,8 +89,15 @@ DTB 中的 HDMI/显示/GPU/USB OTG/部分 MMC 和 UART2–5 节点均为禁用�
   逐步让控制台、SD 和 aux UART 使用 DTB 时钟。
 - 验收：每个驱动有主机测试、构建隔离测试、README 和真机 RAM 诊断；
   不破坏现有控制台、SD FAT 与 reboot。
+- 状态：**已完成**。新增通用 mailbox property、firmware GPIO、GPIO LED、
+  fixed/GPIO regulator、CPRMAN、firmware clock/reset 驱动及板级 DTB
+  发现；`--firmware-test` 真机输出 `FWFIRMTEST PASS` 和
+  `CLOCKTEST PASS`（Rev 1.4，镜像 SHA-256
+  `45531847c89553c72b2d98de6b0e72c5af5dc9080a087b508f60b0c4d03bf675`），SD 启动恢复且启动区 CRC32 不变。主机测试
+  `tests/firmware/run_tests.sh`、`tests/clock/run_tests.sh` 与构建隔离
+  测试通过。
 
-### 阶段 2：DMA、电源与存储基础
+### 阶段 2：DMA、电源与存储基础（已完成，阶段 3 进行中）
 
 - 接入 `bcm2835-dma`/`bcm2711-dma`，覆盖通道申请、描述符、DMA 地址转换、
   缓存维护、超时和复位恢复。
@@ -98,16 +105,33 @@ DTB 中的 HDMI/显示/GPU/USB OTG/部分 MMC 和 UART2–5 节点均为禁用�
   到中断/DMA 路径并验证错误恢复。
 - 验收：先主机故障注入，再在真机 RAM 镜像验证；DMA 缓冲区失败后不得
   被错误回收，SD 启动区保持不变。
+- 状态：**已完成**。新增公共 DMA、PM 看门狗/设备、固件电源域驱动及
+  板级 DTB 校验；eMMC2 ADMA2+IRQ 扇区读取已切换进 `sd_read_sector()`
+  并在真机与 PIO 结果比对。`--dma-test` 输出 `DMATEST PASS`，
+  `--pm-test` 输出 `PMTEST PASS`（固件 domain 标签 `0x00030030` 读取到
+  23 个域、4 个上电），`--sd-dma-test` 输出 `SDDMATEST PASS`；主机
+  `tests/dma`、`tests/watchdog`、`tests/power` 和构建隔离测试通过，
+  SD 启动区 CRC32 保持不变。限制：DMA 仅轮询内存拷贝接口，看门狗设备
+  ioctl 与电源域切换尚未在真机验证。
 
-### 阶段 3：SDIO、以太网与 USB
+### 阶段 3：SDIO、以太网与 USB（进行中）
 
 - 接入 `/soc/mmcnr@7e300000` 的 SDIO/SDHCI 主机驱动，之后单独评估
   BCM43455 固件、Wi-Fi 与蓝牙协议栈。
 - 完成 GENET 物理 RGMII/PHY 收发、中断、持续流量和停止/恢复。
+  已通过物理 ARP 请求/回复单帧诊断，待中断、持续流量和恢复测试。
 - 在解决 PCIe 寄存器访问异常/EL2/SError 安全恢复后，接入 PCIe 枚举，
   再推进 VL805/xHCI 和 USB 协议栈。
 - 验收：每个驱动分别有真机诊断、失败恢复和文档记录；不得用 U-Boot
   网络或 QEMU 结果替代 SinxOS 真机功能验收。
+- 当前状态：SDIO 板级发现与轮询识别驱动（`drivers/mmc/sdhci_sdio.*`、
+  `raspi4b_sdio.*`、`--sdio-test`）已实现，主机测试、构建隔离测试和
+  真机 RAM 诊断 `SDIOTEST PASS` 均通过（镜像 SHA-256
+  `5725e9227f40cf0e5c4323b58b243841387acee98179439f79fdfe0f1572ee05`），
+  SD 启动区 CRC32 不变并恢复原 SD 启动。PCIe 映射实验仍发生 SError，
+  清除 EL2 AMO 后异常进入 EL1 并使板卡无响应，详见硬件指南；后续
+  PCIe 诊断必须先准备可恢复异常处理或硬件看门狗，不得直接重复
+  未防护访问。
 
 ### 阶段 4：显示、GPU、视频和平台收尾
 

@@ -4,11 +4,20 @@
  * SPDX-License-Identifier: Apache-2.0
  ****************************************************************************/
 
+#include "sinxos/arch/arch.h"
 #include "sinxos/errno.h"
 #include "sinxos/libs/dtb.h"
 #include "sinxos/stddef.h"
 #include "sinxos/string.h"
 
+#include <arch/chip/chip.h>
+#include "sinxos/arch/arm64/arm64_arch.h"
+#include "sinxos/libs/fdt.h"
+#include "drivers/pci/pcie_brcmstb.h"
+#include "drivers/reset/firmware_reset.h"
+#include "drivers/watchdog/bcm2835_pm_wdt.h"
+
+#include "raspi4b_mailbox.h"
 #include "raspi4b_pcie.h"
 
 static unsigned long long pcie_read_cells(const unsigned char *data,
@@ -213,4 +222,487 @@ int raspi4b_pcie_resources(const void *fdt, unsigned int fdt_size,
 
   *resources = result;
   return 0;
+}
+
+
+#define PCIE_PM_BASE              (CONFIG_DEVICEIO_BASEADDR + 0x100000u)
+#define PCIE_PM_SIZE              0x114u
+#define PCIE_WDT_TIMEOUT_SECONDS  15u
+#define PCIE_BRIDGE_BUS           1u
+#define PCIE_BRIDGE_DEVFN         0u
+
+static uint32_t raspi4b_pcie_io_read32(void *arg, uintptr_t address)
+{
+  (void)arg;
+  return getreg32((unsigned long)address);
+}
+
+static void raspi4b_pcie_io_write32(void *arg, uintptr_t address,
+                                    uint32_t value)
+{
+  (void)arg;
+  putreg32(value, (unsigned long)address);
+}
+
+static void raspi4b_pcie_io_delay_us(void *arg, unsigned int microseconds)
+{
+  (void)arg;
+  up_udelay(microseconds);
+}
+
+static uint64_t raspi4b_pcie_walk_pte(uint64_t address)
+{
+  uint64_t table = read_sysreg(ttbr0_el1) & 0x0000fffffffff000ull;
+  unsigned int level;
+
+  for (level = 0; level <= 3u; level++)
+    {
+      unsigned int shift = 39u - level * 9u;
+      unsigned int index = (unsigned int)((address >> shift) & 0x1ffu);
+      uint64_t entry;
+
+      if (table == 0)
+        {
+          return 0;
+        }
+
+      entry = ((volatile uint64_t *)table)[index];
+      if (level == 3u || (entry & 3u) != 3u)
+        {
+          return entry;
+        }
+
+      table = entry & 0x0000fffffffff000ull;
+    }
+
+  return 0;
+}
+
+int raspi4b_pcie_bringup_selftest(
+  struct raspi4b_pcie_bringup_result_s *result)
+{
+  static const struct pcie_brcmstb_io_s io =
+  {
+    .read32 = raspi4b_pcie_io_read32,
+    .write32 = raspi4b_pcie_io_write32,
+    .delay_us = raspi4b_pcie_io_delay_us,
+    .arg = NULL,
+  };
+  struct raspi4b_pcie_resources_s resources;
+  struct raspi4b_pcie_bringup_result_s local;
+  struct pcie_brcmstb_s pcie;
+  struct bcm2835_pm_wdt_s wdt;
+  struct firmware_reset_s firmware_reset;
+  uintptr_t mailbox_base;
+  uint32_t mailbox_bus_address;
+  uint32_t value;
+  uint32_t bar0_before;
+  uint32_t bar1_before = 0;
+  uint32_t bar1_assigned;
+  unsigned int stage = 1;
+  unsigned int i;
+  int stop_ret;
+  bool wdt_started = false;
+  int ret;
+
+  if (result == NULL)
+    {
+      return -EINVAL;
+    }
+
+  memset(&local, 0, sizeof(local));
+  memset(&pcie, 0, sizeof(pcie));
+
+  ret = raspi4b_pcie_resources(fdt_get(), fdt_get_size(), &resources);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  if (resources.address != RASPI4B_PCIE_MMIO_BASE ||
+      resources.size > RASPI4B_PCIE_MMIO_SIZE ||
+      resources.cpu_address != RASPI4B_PCIE_CPU_WINDOW_BASE ||
+      resources.window_size < RASPI4B_PCIE_CPU_WINDOW_SIZE)
+    {
+      ret = -EINVAL;
+      goto out;
+    }
+
+  ret = bcm2835_pm_wdt_initialize(&wdt, PCIE_PM_BASE, PCIE_PM_SIZE);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  stage = 2;
+  ret = bcm2835_pm_wdt_start(&wdt, PCIE_WDT_TIMEOUT_SECONDS);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  wdt_started = true;
+  stage = 3;
+  ret = pcie_brcmstb_initialize(&pcie, (uintptr_t)resources.address,
+                                (size_t)resources.size, &io,
+                                resources.cpu_address, resources.pci_address,
+                                resources.window_size,
+                                resources.dma_cpu_address,
+                                resources.dma_address, resources.dma_size);
+  local.link_up = pcie_brcmstb_link_up(&pcie);
+  local.revision = pcie.revision;
+  local.status = pcie.status;
+  local.misc_ctrl = pcie.misc_ctrl;
+  local.sw_init = pcie.sw_init;
+  local.hard_debug = pcie.hard_debug;
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  {
+    int node = dtb_next_compatible(fdt_get(), -1, "brcm,bcm2711-pcie");
+    int length;
+    const unsigned char *ssc;
+
+    ssc = node >= 0 ?
+          dtb_property(fdt_get(), node, "brcm,enable-ssc", &length) :
+          NULL;
+    if (ssc != NULL)
+      {
+        ret = pcie_brcmstb_enable_ssc(&pcie);
+        if (ret < 0)
+          {
+            goto out;
+          }
+      }
+  }
+
+  stage = 4;
+  ret = raspi4b_mailbox_initialize(&mailbox_base, &mailbox_bus_address);
+  if (ret == 0)
+    {
+      ret = firmware_reset_initialize(&firmware_reset, mailbox_base,
+                                      mailbox_bus_address);
+    }
+
+  if (ret == 0)
+    {
+      ret = firmware_reset_assert(&firmware_reset, FIRMWARE_RESET_ID_USB);
+    }
+
+  local.reset_error = ret;
+  local.firmware_reset_done = ret == 0;
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  up_udelay(1000u);
+  ret = pcie_brcmstb_configure_bridge(&pcie, PCIE_BRIDGE_BUS,
+                                      PCIE_BRIDGE_BUS);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  ret = pcie_brcmstb_read_cfg32(&pcie, 0, 0, 0x18u, &value);
+  if (ret == 0)
+    {
+      local.bridge_bus = value;
+      ret = pcie_brcmstb_read_cfg32(&pcie, 0, 0, 0x20u, &value);
+    }
+
+  if (ret == 0)
+    {
+      local.bridge_mem = value;
+    }
+  else
+    {
+      goto out;
+    }
+
+  stage = 5;
+
+  ret = pcie_brcmstb_read_cfg32(&pcie, 0, 0, 0, &value);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  local.rc_id = value;
+  ret = pcie_brcmstb_read_cfg32(&pcie, 0, 0, 0x08u, &value);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  local.rc_class = value;
+
+  for (i = 0; i < 20u; i++)
+    {
+      ret = pcie_brcmstb_read_cfg32(&pcie, PCIE_BRIDGE_BUS,
+                                    PCIE_BRIDGE_DEVFN, 0, &value);
+      if (ret < 0)
+        {
+          goto out;
+        }
+
+      if ((value & 0xffffu) != 0xffffu)
+        {
+          break;
+        }
+
+      up_udelay(5000u);
+    }
+
+  local.dev_id = value;
+  if ((value & 0xffffu) == 0xffffu)
+    {
+      ret = -ENODEV;
+      goto out;
+    }
+
+  ret = pcie_brcmstb_read_cfg32(&pcie, PCIE_BRIDGE_BUS,
+                                PCIE_BRIDGE_DEVFN, 0x08u, &value);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  local.dev_class = value;
+  stage = 6;
+
+  ret = pcie_brcmstb_read_cfg32(&pcie, PCIE_BRIDGE_BUS,
+                                PCIE_BRIDGE_DEVFN, 0x10u, &value);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  local.dev_bar0_before = value;
+  bar0_before = value;
+  if ((bar0_before & 0x6u) == 0x4u)
+    {
+      ret = pcie_brcmstb_read_cfg32(&pcie, PCIE_BRIDGE_BUS,
+                                    PCIE_BRIDGE_DEVFN, 0x14u, &bar1_before);
+      if (ret < 0)
+        {
+          goto out;
+        }
+    }
+
+  ret = pcie_brcmstb_write_cfg32(&pcie, PCIE_BRIDGE_BUS,
+                                 PCIE_BRIDGE_DEVFN, 0x10u, 0xffffffffu);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  ret = pcie_brcmstb_read_cfg32(&pcie, PCIE_BRIDGE_BUS,
+                                PCIE_BRIDGE_DEVFN, 0x10u, &value);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  local.dev_bar0_mask = value;
+  ret = pcie_brcmstb_write_cfg32(&pcie, PCIE_BRIDGE_BUS,
+                                 PCIE_BRIDGE_DEVFN, 0x10u, bar0_before);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  if ((bar0_before & 0x1u) != 0 || value == 0xffffffffu)
+    {
+      ret = (bar0_before & 0x1u) != 0 ? -ENOTSUP : -EIO;
+      goto out;
+    }
+
+  local.dev_bar0_size = (~(value & ~0xfu)) + 1u;
+  if (local.dev_bar0_size == 0 ||
+      resources.pci_address != 0x80000000ull ||
+      local.dev_bar0_size > resources.window_size)
+    {
+      ret = -EINVAL;
+      goto out;
+    }
+
+  ret = pcie_brcmstb_write_cfg32(&pcie, PCIE_BRIDGE_BUS,
+                                 PCIE_BRIDGE_DEVFN, 0x10u, 0x80000000u);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  if ((bar0_before & 0x6u) == 0x4u)
+    {
+      ret = pcie_brcmstb_write_cfg32(&pcie, PCIE_BRIDGE_BUS,
+                                     PCIE_BRIDGE_DEVFN, 0x14u, 0);
+      if (ret < 0)
+        {
+          goto out;
+        }
+    }
+
+  ret = pcie_brcmstb_read_cfg32(&pcie, PCIE_BRIDGE_BUS,
+                                PCIE_BRIDGE_DEVFN, 0x10u, &value);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  local.dev_bar0_assigned = value;
+  if ((value & ~0xfu) != 0x80000000u ||
+      (value & 0x6u) != (bar0_before & 0x6u))
+    {
+      ret = -EIO;
+      goto out;
+    }
+
+  if ((bar0_before & 0x6u) == 0x4u)
+    {
+      ret = pcie_brcmstb_read_cfg32(&pcie, PCIE_BRIDGE_BUS,
+                                    PCIE_BRIDGE_DEVFN, 0x14u,
+                                    &bar1_assigned);
+      if (ret < 0 || bar1_assigned != 0)
+        {
+          ret = ret < 0 ? ret : -EIO;
+          goto out;
+        }
+    }
+
+  ret = pcie_brcmstb_read_cfg32(&pcie, PCIE_BRIDGE_BUS,
+                                PCIE_BRIDGE_DEVFN, 0x04u, &value);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  local.dev_command = value & 0xffffu;
+  value = (value & 0xffffu) | 0x0006u;
+  ret = pcie_brcmstb_write_cfg32(&pcie, PCIE_BRIDGE_BUS,
+                                 PCIE_BRIDGE_DEVFN, 0x04u, value);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  ret = pcie_brcmstb_read_cfg32(&pcie, PCIE_BRIDGE_BUS,
+                                PCIE_BRIDGE_DEVFN, 0x04u, &value);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  local.dev_command = value & 0xffffu;
+  if ((local.dev_command & 0x0006u) != 0x0006u)
+    {
+      ret = -EIO;
+      goto out;
+    }
+
+  stage = 7;
+  local.outbound_lo = pcie_brcmstb_read32(&pcie, 0x400cu);
+  local.outbound_hi = pcie_brcmstb_read32(&pcie, 0x4010u);
+  local.outbound_base_limit = pcie_brcmstb_read32(&pcie, 0x4070u);
+  local.outbound_base_hi = pcie_brcmstb_read32(&pcie, 0x4080u);
+  local.outbound_limit_hi = pcie_brcmstb_read32(&pcie, 0x4084u);
+  local.window_pte = raspi4b_pcie_walk_pte(resources.cpu_address);
+  ret = 0;
+
+out:
+  if (wdt_started)
+    {
+      stop_ret = bcm2835_pm_wdt_stop(&wdt);
+      if (ret == 0 && stop_ret < 0)
+        {
+          ret = stop_ret;
+        }
+    }
+
+  local.error = ret;
+  local.stage = stage;
+  *result = local;
+  return ret;
+}
+
+
+int raspi4b_pcie_xhci_selftest(
+  struct raspi4b_pcie_bringup_result_s *result)
+{
+  struct raspi4b_pcie_resources_s resources;
+  struct bcm2835_pm_wdt_s wdt;
+  struct raspi4b_pcie_bringup_result_s local;
+  volatile uint32_t *xhci;
+  uint32_t caplength;
+  bool wdt_started = false;
+  int stop_ret;
+  int ret;
+
+  if (result == NULL)
+    {
+      return -EINVAL;
+    }
+
+  memset(&local, 0, sizeof(local));
+  ret = raspi4b_pcie_resources(fdt_get(), fdt_get_size(), &resources);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  if (resources.cpu_address != RASPI4B_PCIE_CPU_WINDOW_BASE ||
+      resources.window_size < RASPI4B_PCIE_CPU_WINDOW_SIZE)
+    {
+      ret = -EINVAL;
+      goto out;
+    }
+
+  ret = bcm2835_pm_wdt_initialize(&wdt, PCIE_PM_BASE, PCIE_PM_SIZE);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  ret = bcm2835_pm_wdt_start(&wdt, PCIE_WDT_TIMEOUT_SECONDS);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  wdt_started = true;
+  xhci = (volatile uint32_t *)(uintptr_t)resources.cpu_address;
+  local.xhci_cap0 = xhci[0];
+  caplength = local.xhci_cap0 & 0xffu;
+  if (caplength < 0x20u || caplength > 0x100u ||
+      (caplength & 3u) != 0)
+    {
+      ret = -EIO;
+      goto out;
+    }
+
+  local.xhci_hcsparams1 = xhci[0x04u / 4u];
+  local.xhci_hccparams1 = xhci[0x10u / 4u];
+  local.xhci_dboff = xhci[0x14u / 4u];
+  local.xhci_rtsoff = xhci[0x18u / 4u];
+  local.xhci_hccparams2 = xhci[0x1cu / 4u];
+  local.xhci_usbcmd = xhci[caplength / 4u];
+  local.xhci_usbsts = xhci[caplength / 4u + 1u];
+  ret = 0;
+
+out:
+  if (wdt_started)
+    {
+      stop_ret = bcm2835_pm_wdt_stop(&wdt);
+      if (ret == 0 && stop_ret < 0)
+        {
+          ret = stop_ret;
+        }
+    }
+
+  local.error = ret;
+  *result = local;
+  return ret;
 }

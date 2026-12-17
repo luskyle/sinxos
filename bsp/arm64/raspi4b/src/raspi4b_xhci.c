@@ -1,0 +1,607 @@
+/****************************************************************************
+ * bsp/arm64/raspi4b/src/raspi4b_xhci.c
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#include "sinxos/arch/arch.h"
+#include "sinxos/errno.h"
+#include "sinxos/libs/cache.h"
+#include "sinxos/libs/fdt.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stddef.h"
+#include "sinxos/string.h"
+
+#include <arch/chip/chip.h>
+#include "sinxos/arch/arm64/arm64_arch.h"
+#include "drivers/usb/xhci.h"
+#include "drivers/watchdog/bcm2835_pm_wdt.h"
+
+#include "raspi4b_pcie.h"
+#include "raspi4b_xhci.h"
+
+#define XHCI_PM_BASE             (CONFIG_DEVICEIO_BASEADDR + 0x100000u)
+#define XHCI_PM_SIZE             0x114u
+#define XHCI_WDT_TIMEOUT_SECONDS 15u
+#define XHCI_MAX_RESULT_PORTS    5u
+#define XHCI_SCRATCHPAD_MAX      32u
+#define XHCI_TRANSFER_BUFFER_SIZE 256u
+
+static uint64_t g_xhci_dcbaa[XHCI_DCBA_ENTRIES]
+  __attribute__((aligned(64)));
+static uint64_t g_xhci_scratchpad_array[XHCI_SCRATCHPAD_MAX]
+  __attribute__((aligned(64)));
+static uint8_t g_xhci_scratchpad_pages[XHCI_SCRATCHPAD_MAX *
+                                       XHCI_DEFAULT_PAGE_SIZE]
+  __attribute__((aligned(XHCI_DEFAULT_PAGE_SIZE)));
+static struct xhci_trb_s g_xhci_command_ring[XHCI_DEFAULT_COMMAND_TRBS]
+  __attribute__((aligned(64)));
+static struct xhci_trb_s g_xhci_event_ring[XHCI_DEFAULT_EVENT_TRBS]
+  __attribute__((aligned(64)));
+static struct xhci_erst_entry_s g_xhci_erst[1]
+  __attribute__((aligned(64)));
+static uint32_t g_xhci_input_context[XHCI_INPUT_CONTEXT_SIZE / 4u]
+  __attribute__((aligned(64)));
+static uint32_t g_xhci_device_context[XHCI_DEVICE_CONTEXT_SIZE / 4u]
+  __attribute__((aligned(64)));
+static struct xhci_trb_s g_xhci_ep0_ring[XHCI_DEFAULT_EP0_TRBS]
+  __attribute__((aligned(64)));
+static uint8_t g_xhci_transfer_buffer[XHCI_TRANSFER_BUFFER_SIZE]
+  __attribute__((aligned(64)));
+
+static struct xhci_s g_xhci;
+
+static uint32_t raspi4b_xhci_io_read32(void *arg, uintptr_t address)
+{
+  (void)arg;
+  return getreg32((unsigned long)address);
+}
+
+static void raspi4b_xhci_io_write32(void *arg, uintptr_t address,
+                                    uint32_t value)
+{
+  (void)arg;
+  putreg32(value, (unsigned long)address);
+}
+
+static void raspi4b_xhci_io_delay_us(void *arg, unsigned int microseconds)
+{
+  (void)arg;
+  up_udelay(microseconds);
+}
+
+static void raspi4b_xhci_io_flush(void *arg, const void *address, size_t size)
+{
+  (void)arg;
+  up_flush_dcache((uintptr_t)address, (uintptr_t)address + size);
+}
+
+static void raspi4b_xhci_io_invalidate(void *arg, const void *address,
+                                       size_t size)
+{
+  (void)arg;
+  up_invalidate_dcache((uintptr_t)address, (uintptr_t)address + size);
+}
+
+static int raspi4b_xhci_bus_address(
+  const struct raspi4b_pcie_resources_s *resources,
+  const void *cpu, size_t size, uint64_t *bus)
+{
+  uint64_t address = (uint64_t)(uintptr_t)cpu;
+  uint64_t offset;
+  uint64_t end;
+
+  if (resources->dma_address < resources->dma_cpu_address ||
+      resources->dma_size == 0 ||
+      size - 1 > ~0ULL - address ||
+      size - 1 > ~0ULL - resources->dma_cpu_address ||
+      size - 1 > ~0ULL - resources->dma_address)
+    {
+      return -EINVAL;
+    }
+
+  end = address + size - 1;
+  if (address < resources->dma_cpu_address ||
+      end > resources->dma_cpu_address + resources->dma_size - 1)
+    {
+      return -ERANGE;
+    }
+
+  offset = resources->dma_address - resources->dma_cpu_address;
+  if (offset > ~0ULL - address)
+    {
+      return -EINVAL;
+    }
+
+  *bus = address + offset;
+  return 0;
+}
+
+static int raspi4b_xhci_setup_workspace(
+  const struct raspi4b_pcie_resources_s *resources,
+  struct xhci_workspace_s *workspace)
+{
+  int ret;
+
+  memset(workspace, 0, sizeof(*workspace));
+
+  workspace->dcbaa.cpu = g_xhci_dcbaa;
+  workspace->dcbaa.size = sizeof(g_xhci_dcbaa);
+  workspace->scratchpad_array.cpu = g_xhci_scratchpad_array;
+  workspace->scratchpad_array.size = sizeof(g_xhci_scratchpad_array);
+  workspace->scratchpad_pages.cpu = g_xhci_scratchpad_pages;
+  workspace->scratchpad_pages.size = sizeof(g_xhci_scratchpad_pages);
+  workspace->command_ring.cpu = g_xhci_command_ring;
+  workspace->command_ring.size = sizeof(g_xhci_command_ring);
+  workspace->event_ring.cpu = g_xhci_event_ring;
+  workspace->event_ring.size = sizeof(g_xhci_event_ring);
+  workspace->erst.cpu = g_xhci_erst;
+  workspace->erst.size = sizeof(g_xhci_erst);
+  workspace->input_context.cpu = g_xhci_input_context;
+  workspace->input_context.size = sizeof(g_xhci_input_context);
+  workspace->device_context.cpu = g_xhci_device_context;
+  workspace->device_context.size = sizeof(g_xhci_device_context);
+  workspace->ep0_ring.cpu = g_xhci_ep0_ring;
+  workspace->ep0_ring.size = sizeof(g_xhci_ep0_ring);
+
+  ret = raspi4b_xhci_bus_address(resources, workspace->dcbaa.cpu,
+                                 workspace->dcbaa.size,
+                                 &workspace->dcbaa.bus);
+  if (ret == 0)
+    {
+      ret = raspi4b_xhci_bus_address(resources,
+                                     workspace->scratchpad_array.cpu,
+                                     workspace->scratchpad_array.size,
+                                     &workspace->scratchpad_array.bus);
+    }
+
+  if (ret == 0)
+    {
+      ret = raspi4b_xhci_bus_address(resources,
+                                     workspace->scratchpad_pages.cpu,
+                                     workspace->scratchpad_pages.size,
+                                     &workspace->scratchpad_pages.bus);
+    }
+
+  if (ret == 0)
+    {
+      ret = raspi4b_xhci_bus_address(resources,
+                                     workspace->command_ring.cpu,
+                                     workspace->command_ring.size,
+                                     &workspace->command_ring.bus);
+    }
+
+  if (ret == 0)
+    {
+      ret = raspi4b_xhci_bus_address(resources, workspace->event_ring.cpu,
+                                     workspace->event_ring.size,
+                                     &workspace->event_ring.bus);
+    }
+
+  if (ret == 0)
+    {
+      ret = raspi4b_xhci_bus_address(resources, workspace->erst.cpu,
+                                     workspace->erst.size,
+                                     &workspace->erst.bus);
+    }
+
+  if (ret == 0)
+    {
+      ret = raspi4b_xhci_bus_address(resources,
+                                     workspace->input_context.cpu,
+                                     workspace->input_context.size,
+                                     &workspace->input_context.bus);
+    }
+
+  if (ret == 0)
+    {
+      ret = raspi4b_xhci_bus_address(resources,
+                                     workspace->device_context.cpu,
+                                     workspace->device_context.size,
+                                     &workspace->device_context.bus);
+    }
+
+  if (ret == 0)
+    {
+      ret = raspi4b_xhci_bus_address(resources, workspace->ep0_ring.cpu,
+                                     workspace->ep0_ring.size,
+                                     &workspace->ep0_ring.bus);
+    }
+
+  return ret;
+}
+
+static unsigned int raspi4b_xhci_ep0_packet(unsigned int speed)
+{
+  switch (speed)
+    {
+      case 2u:
+        return 8u;
+      case 1u:
+      case 3u:
+        return 64u;
+      case 4u:
+      case 5u:
+        return 512u;
+      default:
+        return 0u;
+    }
+}
+
+static void raspi4b_xhci_parse_interfaces(
+  const uint8_t *data, size_t length, struct raspi4b_xhci_result_s *result)
+{
+  size_t offset = 0;
+
+  while (offset + 2u <= length)
+    {
+      uint8_t descriptor_length = data[offset];
+      uint8_t descriptor_type = data[offset + 1u];
+
+      if (descriptor_length < 2u || offset + descriptor_length > length)
+        {
+          break;
+        }
+
+      if (descriptor_type == 4u && descriptor_length >= 9u &&
+          result->interface_class == 0)
+        {
+          result->interface_class = data[offset + 5u];
+          result->interface_subclass = data[offset + 6u];
+          result->interface_protocol = data[offset + 7u];
+        }
+
+      offset += descriptor_length;
+    }
+}
+
+int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
+{
+  static const struct xhci_io_s io =
+  {
+    .read32 = raspi4b_xhci_io_read32,
+    .write32 = raspi4b_xhci_io_write32,
+    .delay_us = raspi4b_xhci_io_delay_us,
+    .flush_dcache = raspi4b_xhci_io_flush,
+    .invalidate_dcache = raspi4b_xhci_io_invalidate,
+    .arg = NULL,
+  };
+  struct raspi4b_pcie_resources_s resources;
+  struct raspi4b_xhci_result_s local;
+  struct xhci_workspace_s workspace;
+  struct xhci_dma_buffer_s data;
+  struct xhci_setup_s setup;
+  struct bcm2835_pm_wdt_s wdt;
+  uint64_t dma_offset;
+  uint64_t transfer_bus;
+  size_t transferred;
+  uint32_t portsc;
+  uint32_t connected_mask = 0;
+  unsigned int connected_port = 0;
+  unsigned int connected_speed = 0;
+  unsigned int port;
+  unsigned int stage = 1;
+  bool wdt_started = false;
+  int stop_ret;
+  int ret;
+
+  if (result == NULL)
+    {
+      return -EINVAL;
+    }
+
+  memset(&local, 0, sizeof(local));
+  memset(&g_xhci, 0, sizeof(g_xhci));
+
+  ret = raspi4b_pcie_resources(fdt_get(), fdt_get_size(), &resources);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  if (resources.cpu_address != RASPI4B_PCIE_CPU_WINDOW_BASE ||
+      resources.window_size < RASPI4B_PCIE_CPU_WINDOW_SIZE ||
+      resources.dma_address < resources.dma_cpu_address ||
+      resources.dma_size == 0)
+    {
+      ret = -EINVAL;
+      goto out;
+    }
+
+  ret = raspi4b_xhci_setup_workspace(&resources, &workspace);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  ret = raspi4b_xhci_bus_address(&resources, g_xhci_transfer_buffer,
+                                 sizeof(g_xhci_transfer_buffer),
+                                 &transfer_bus);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  ret = bcm2835_pm_wdt_initialize(&wdt, XHCI_PM_BASE, XHCI_PM_SIZE);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  stage = 2;
+  ret = bcm2835_pm_wdt_start(&wdt, XHCI_WDT_TIMEOUT_SECONDS);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  wdt_started = true;
+  stage = 3;
+  dma_offset = resources.dma_address - resources.dma_cpu_address;
+  ret = xhci_initialize(&g_xhci, (uintptr_t)resources.cpu_address, &io,
+                        &workspace, dma_offset);
+  local.caplength = g_xhci.caplength;
+  local.version = g_xhci.version;
+  local.max_slots = g_xhci.max_slots;
+  local.max_interrupters = g_xhci.max_interrupters;
+  local.max_ports = g_xhci.max_ports;
+  local.scratchpads = g_xhci.scratchpad_count;
+  local.usbcmd = g_xhci.usbcmd;
+  local.usbsts = g_xhci.usbsts;
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  if (local.max_ports > XHCI_MAX_RESULT_PORTS)
+    {
+      ret = -ENOTSUP;
+      goto out;
+    }
+
+  stage = 4;
+  ret = xhci_power_ports(&g_xhci);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  for (port = 1; port <= g_xhci.max_ports; port++)
+    {
+      portsc = 0;
+      ret = xhci_port_read(&g_xhci, port, &portsc);
+      if (ret < 0)
+        {
+          goto out;
+        }
+
+      if ((portsc & 1u) != 0)
+        {
+          connected_mask |= 1u << (port - 1u);
+          ret = xhci_port_reset(&g_xhci, port, &portsc);
+          if (ret < 0)
+            {
+              local.portsc[port - 1u] = portsc;
+              goto out;
+            }
+
+          if (connected_port == 0)
+            {
+              connected_port = port;
+              connected_speed = (portsc >> 10) & 0xfu;
+            }
+        }
+
+      local.portsc[port - 1u] = portsc;
+    }
+
+  local.connected_mask = connected_mask;
+  local.connected_port = connected_port;
+  local.connected_speed = connected_speed;
+  if (connected_port == 0)
+    {
+      ret = -ENODEV;
+      goto out;
+    }
+
+  local.ep0_max_packet = raspi4b_xhci_ep0_packet(connected_speed);
+  if (local.ep0_max_packet == 0)
+    {
+      ret = -ENOTSUP;
+      goto out;
+    }
+
+  stage = 5;
+  ret = xhci_enable_slot(&g_xhci, &local.slot_id);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  {
+    unsigned int probe_slot = 0;
+    local.debug_probe_ret = xhci_enable_slot(&g_xhci, &probe_slot);
+    local.debug_probe_slot = probe_slot;
+    if (local.debug_probe_ret < 0)
+      {
+        ret = local.debug_probe_ret;
+        stage = 6;
+        goto out;
+      }
+  }
+
+  stage = 6;
+  ret = xhci_address_device(&g_xhci, local.slot_id, connected_port,
+                            connected_speed, local.ep0_max_packet);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  stage = 7;
+  memset(g_xhci_transfer_buffer, 0, sizeof(g_xhci_transfer_buffer));
+  memset(&setup, 0, sizeof(setup));
+  memset(&data, 0, sizeof(data));
+  setup.request_type = 0x80u;
+  setup.request = 6u;
+  setup.value = 0x0100u;
+  setup.index = 0;
+  setup.length = 18u;
+  data.cpu = g_xhci_transfer_buffer;
+  data.bus = transfer_bus;
+  data.size = sizeof(g_xhci_transfer_buffer);
+  transferred = 0;
+  ret = xhci_control_transfer(&g_xhci, local.slot_id, &setup, &data,
+                              &transferred);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  if (transferred < 18u || g_xhci_transfer_buffer[1] != 1u ||
+      g_xhci_transfer_buffer[0] < 18u)
+    {
+      ret = -EIO;
+      goto out;
+    }
+
+  local.device_descriptor_length = g_xhci_transfer_buffer[0];
+  local.device_descriptor_type = g_xhci_transfer_buffer[1];
+  local.usb_version = (uint32_t)g_xhci_transfer_buffer[2] |
+                      ((uint32_t)g_xhci_transfer_buffer[3] << 8);
+  local.device_class = g_xhci_transfer_buffer[4];
+  local.device_subclass = g_xhci_transfer_buffer[5];
+  local.device_protocol = g_xhci_transfer_buffer[6];
+  local.max_packet_size0 = g_xhci_transfer_buffer[7];
+  local.vendor_id = (uint32_t)g_xhci_transfer_buffer[8] |
+                    ((uint32_t)g_xhci_transfer_buffer[9] << 8);
+  local.product_id = (uint32_t)g_xhci_transfer_buffer[10] |
+                     ((uint32_t)g_xhci_transfer_buffer[11] << 8);
+  local.num_configurations = g_xhci_transfer_buffer[17];
+
+  stage = 8;
+  memset(g_xhci_transfer_buffer, 0, sizeof(g_xhci_transfer_buffer));
+  setup.value = 0x0200u;
+  setup.length = 9u;
+  transferred = 0;
+  ret = xhci_control_transfer(&g_xhci, local.slot_id, &setup, &data,
+                              &transferred);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  if (transferred < 9u || g_xhci_transfer_buffer[1] != 2u ||
+      g_xhci_transfer_buffer[0] < 9u)
+    {
+      ret = -EIO;
+      goto out;
+    }
+
+  local.config_total_length = (uint32_t)g_xhci_transfer_buffer[2] |
+                              ((uint32_t)g_xhci_transfer_buffer[3] << 8);
+  local.config_num_interfaces = g_xhci_transfer_buffer[4];
+  local.config_value = g_xhci_transfer_buffer[5];
+  local.config_attributes = g_xhci_transfer_buffer[7];
+  local.config_max_power = g_xhci_transfer_buffer[8];
+
+  if (local.config_total_length < 9u ||
+      local.config_total_length > sizeof(g_xhci_transfer_buffer))
+    {
+      ret = -EIO;
+      goto out;
+    }
+
+  stage = 9;
+  memset(g_xhci_transfer_buffer, 0, sizeof(g_xhci_transfer_buffer));
+  setup.length = (uint16_t)local.config_total_length;
+  transferred = 0;
+  ret = xhci_control_transfer(&g_xhci, local.slot_id, &setup, &data,
+                              &transferred);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  if (transferred < 9u || g_xhci_transfer_buffer[1] != 2u)
+    {
+      ret = -EIO;
+      goto out;
+    }
+
+  raspi4b_xhci_parse_interfaces(g_xhci_transfer_buffer, transferred,
+                                &local);
+
+  stage = 10;
+  ret = 0;
+
+out:
+  if (wdt_started)
+    {
+      stop_ret = bcm2835_pm_wdt_stop(&wdt);
+      if (ret == 0 && stop_ret < 0)
+        {
+          ret = stop_ret;
+        }
+    }
+
+  if (ret < 0 && g_xhci.op_base != 0)
+    {
+      uint32_t *raw = (uint32_t *)g_xhci.workspace.input_context.cpu;
+      uint32_t index = local.slot_id <= g_xhci.max_slots ? local.slot_id : 0;
+
+      local.debug_usbcmd = getreg32((unsigned long)g_xhci.op_base + 0x00u);
+      local.debug_usbsts = getreg32((unsigned long)g_xhci.op_base + 0x04u);
+      local.debug_crcr_lo = getreg32((unsigned long)g_xhci.op_base + 0x18u);
+      local.debug_crcr_hi = getreg32((unsigned long)g_xhci.op_base + 0x1cu);
+      local.debug_erdp_lo = getreg32((unsigned long)g_xhci.rt_base + 0x38u);
+      local.debug_dcbaap_lo = getreg32((unsigned long)g_xhci.op_base + 0x30u);
+      local.debug_cmd_control = g_xhci_command_ring[1].control;
+      local.debug_cmd_status = g_xhci_command_ring[1].status;
+      local.debug_event_control = g_xhci_event_ring[1].control;
+      local.debug_event_status = g_xhci_event_ring[1].status;
+      local.debug_dcbaa_slot_lo = (uint32_t)g_xhci_dcbaa[index];
+      local.debug_dcbaa_slot_hi = (uint32_t)(g_xhci_dcbaa[index] >> 32);
+      local.debug_input0 = raw[0];
+      local.debug_input1 = raw[1];
+      local.debug_slot0 = raw[8];
+      local.debug_slot1 = raw[9];
+      local.debug_ep0_info2 = raw[17];
+      local.debug_ep0_deq_lo = raw[18];
+      local.debug_ep0_deq_hi = raw[19];
+      local.debug_event_index = g_xhci.event_index;
+      local.debug_event_cycle = g_xhci.event_cycle;
+      if (g_xhci.event_index < XHCI_DEFAULT_EVENT_TRBS)
+        {
+          local.debug_event_next_control =
+            g_xhci_event_ring[g_xhci.event_index].control;
+          local.debug_event_next_status =
+            g_xhci_event_ring[g_xhci.event_index].status;
+        }
+
+      local.debug_cmd_param_lo = (uint32_t)g_xhci_command_ring[1].parameter;
+      local.debug_cmd_param_hi =
+        (uint32_t)(g_xhci_command_ring[1].parameter >> 32);
+      local.debug_input_bus_lo = (uint32_t)g_xhci.workspace.input_context.bus;
+      local.debug_input_bus_hi =
+        (uint32_t)(g_xhci.workspace.input_context.bus >> 32);
+      local.debug_event_bus_lo = (uint32_t)g_xhci.workspace.event_ring.bus;
+      local.debug_event_bus_hi =
+        (uint32_t)(g_xhci.workspace.event_ring.bus >> 32);
+      local.debug_command_bus_lo =
+        (uint32_t)g_xhci.workspace.command_ring.bus;
+      local.debug_command_bus_hi =
+        (uint32_t)(g_xhci.workspace.command_ring.bus >> 32);
+      local.debug_last_event_type = g_xhci.last_event_type;
+      local.debug_last_event_slot = g_xhci.last_event_slot_id;
+      local.debug_last_event_ep = g_xhci.last_event_endpoint_id;
+      local.debug_last_event_comp = g_xhci.last_event_completion_code;
+      local.debug_last_event_status = g_xhci.last_event_status;
+      local.debug_last_event_control = g_xhci.last_event_control;
+    }
+
+  local.error = ret;
+  local.stage = stage;
+  *result = local;
+  return ret;
+}

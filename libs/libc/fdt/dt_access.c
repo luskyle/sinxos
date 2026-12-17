@@ -99,6 +99,34 @@ int dtb_property_node(const void *blob, int node, const char *property)
   return next == -FDT_ERR_NOTFOUND ? target : next;
 }
 
+int dtb_phandle_node(const void *blob, unsigned int phandle)
+{
+  int target;
+  int next;
+
+  if (blob == NULL || phandle == 0)
+    {
+      return -FDT_ERR_BADPHANDLE;
+    }
+
+  target = fdt_node_offset_by_phandle(blob, phandle);
+  if (target < 0)
+    {
+      return target;
+    }
+
+  for (next = fdt_next_node(blob, target, NULL); next >= 0;
+       next = fdt_next_node(blob, next, NULL))
+    {
+      if (fdt_get_phandle(blob, next) == phandle)
+        {
+          return -FDT_ERR_BADPHANDLE;
+        }
+    }
+
+  return next == -FDT_ERR_NOTFOUND ? target : next;
+}
+
 int dtb_next_compatible(const void *blob, int previous,
                         const char *compatible)
 {

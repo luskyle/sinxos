@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+binary="$(mktemp)"
+trap 'rm -f -- "${binary}"' EXIT
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/pcie/test_brcmstb.c" \
+  "${root}/drivers/pci/pcie_brcmstb.c" -o "${binary}"
+"${binary}"

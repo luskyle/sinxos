@@ -77,6 +77,8 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--rng200-test` | 在 `--rng200` 基础上测试通过设备读取原始数据 |
 | `--thermal` | 在真机启用只读 AVS 温度设备 `/dev/thermal0` |
 | `--thermal-test` | 在 `--thermal` 基础上直接和通过设备读取并核对温度 |
+| `--firmware` | 真机启用 firmware GPIO/LED/regulator、CPRMAN、固件时钟/复位 DTB 发现与只读描述 |
+| `--firmware-test` | 在 `--firmware` 基础上运行 `FWFIRMTEST`（8 线 expgpio、LED、SD 稳压器）与 `CLOCKTEST`（CPRMAN/固件 UART、EMMC2 频率）真机诊断 |
 | `--net-test` | 显式启用 IPv4 UDP 套接字创建、绑定冲突和端口复用自检；不注册网卡或收发数据，默认构建仍关闭网络 |
 | `--loopback-test` | 启用 `--net-test` 和独立软件回环驱动，验证有界 UDP 载荷收发；不验证物理网卡 |
 | `--sd-readonly` | 启用实验性 SD 只读块设备 |
@@ -209,3 +211,7 @@ DTB、`config.txt` 及内核等文件的启动目录：
 设备身份和实际容量；镜像不能大于设备。数据区不会随更大的 SD 卡自动扩容。
 镜像 CLI 的输出仍需真机启动验证；更多示例与限制见
 [QEMU 和 SD 卡指南](../docs/rpi4b-qemu-cli.md)。
+
+- `--sdio-test`：真机探测 `mmcnr` SDHCI/SDIO，启用 EMMC 时钟并临时控制 WL_ON，输出 `SDIOTEST`。
+
+- `--genet-physical-test`：真机通过 GENET RGMII 发送 ARP 请求并验证单播回复，随后恢复 MAC/RGMII 快照。

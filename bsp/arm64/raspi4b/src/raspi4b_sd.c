@@ -17,6 +17,11 @@
 
 #include "raspi4b_emmc2.h"
 #include "raspi4b_sd.h"
+#ifdef CONFIG_RASPI4B_SD_DMA
+#  include "sinxos/arch/irq.h"
+#  include "sinxos/libs/cache.h"
+#  include "sinxos/libs/fdt.h"
+#endif
 
 #define SD_BASE              (CONFIG_DEVICEIO_BASEADDR + 0x340000)
 #define SD_BLOCK             0x04
@@ -31,6 +36,11 @@
 #define SD_STATUS_ENABLE     0x34
 #define SD_SIGNAL_ENABLE     0x38
 #define SD_VERSION           0xfc
+#ifdef CONFIG_RASPI4B_SD_DMA
+#  define SD_ADMA            0x58
+#  define SD_HOST_CTRL_DMA   0x10u
+#  define SD_ADMA2_TRAN      0x23u
+#endif
 
 #define SD_INT_COMMAND       (1u << 0)
 #define SD_INT_TRANSFER      (1u << 1)
@@ -70,6 +80,25 @@ struct raspi4b_sd_state_s
 static struct raspi4b_sd_state_s g_sd;
 static mutex_t g_sd_lock = NXMUTEX_INITIALIZER;
 static const char *g_sd_stage = "not-started";
+#ifdef CONFIG_RASPI4B_SD_DMA
+struct sd_adma_desc_s
+{
+  uint16_t attribute;
+  uint16_t length;
+  uint32_t address;
+} __attribute__((packed, aligned(8)));
+
+static struct sd_adma_desc_s g_sd_adma __attribute__((aligned(64)));
+static unsigned char g_sd_dma_buffer[SD_BLOCK_SIZE]
+  __attribute__((aligned(64)));
+static volatile uint32_t g_sd_irq_status;
+static volatile bool g_sd_irq_seen;
+static volatile unsigned int g_sd_irq_count;
+static volatile uint32_t g_sd_last_status;
+static volatile uint32_t g_sd_adma_error;
+static volatile uint32_t g_sd_present_state;
+static bool g_sd_irq_attached;
+#endif
 
 static uint32_t sd_read_reg(unsigned int offset)
 {
@@ -396,7 +425,195 @@ static int sd_card_initialize(void)
   return 0;
 }
 
-static int sd_read_sector(uint32_t sector, unsigned char *buffer)
+
+#ifdef CONFIG_RASPI4B_SD_DMA
+static int sd_irq_handler(int irq, void *context, void *arg)
+{
+  uint32_t status;
+
+  (void)irq;
+  (void)context;
+  (void)arg;
+  status = sd_read_reg(SD_STATUS);
+  if (status != 0 && status != UINT32_MAX)
+    {
+      sd_write_reg(SD_STATUS, status);
+      g_sd_irq_status |= status;
+      g_sd_last_status = status;
+      g_sd_irq_seen = true;
+      g_sd_irq_count++;
+    }
+
+  return 0;
+}
+
+static int sd_dma_irq_setup(void)
+{
+  int ret;
+
+  if (!g_sd_irq_attached)
+    {
+      ret = irq_attach(158, sd_irq_handler, NULL);
+      if (ret < 0)
+        {
+          return ret;
+        }
+
+      g_sd_irq_attached = true;
+      up_enable_irq(158);
+    }
+
+  return 0;
+}
+
+static int sd_dma_wait(unsigned int timeout_us)
+{
+  unsigned int elapsed;
+  uint32_t status;
+  uint32_t after;
+
+  for (elapsed = 0; elapsed < timeout_us; elapsed += SD_POLL_US)
+    {
+      if (g_sd_irq_seen)
+        {
+          status = g_sd_irq_status;
+          g_sd_irq_seen = false;
+          g_sd_irq_status = 0;
+          if ((status & (SD_INT_ERROR | 0xffff0000u)) != 0)
+            {
+              return (status & (SD_INT_CMD_TIMEOUT | SD_INT_DATA_TIMEOUT)) != 0 ?
+                     -ETIMEDOUT : -EIO;
+            }
+
+          if ((status & SD_INT_TRANSFER) != 0)
+            {
+              return 0;
+            }
+        }
+
+      status = sd_read_reg(SD_STATUS);
+      after = status;
+      g_sd_last_status = after;
+      if (after == UINT32_MAX)
+        {
+          return -EIO;
+        }
+
+      if (after != 0)
+        {
+          sd_write_reg(SD_STATUS, after);
+          if ((after & (SD_INT_ERROR | 0xffff0000u)) != 0)
+            {
+              return (after & (SD_INT_CMD_TIMEOUT | SD_INT_DATA_TIMEOUT)) != 0 ?
+                     -ETIMEDOUT : -EIO;
+            }
+
+          if ((after & SD_INT_TRANSFER) != 0)
+            {
+              return 0;
+            }
+        }
+
+      up_udelay(SD_POLL_US);
+    }
+
+  return -ETIMEDOUT;
+}
+
+static int sd_read_sector_dma(uint32_t sector, unsigned char *buffer)
+{
+  uint32_t argument = g_sd.high_capacity ? sector : sector * SD_BLOCK_SIZE;
+  uint32_t buf_dma;
+  uint32_t desc_dma;
+  uint32_t host_ctrl;
+  uint32_t response[4];
+  int ret;
+  int cleanup_ret;
+
+  if (buffer == NULL)
+    {
+      return -EINVAL;
+    }
+
+  ret = raspi4b_emmc2_dma_translate(fdt_get(), fdt_get_size(),
+                                    (uintptr_t)g_sd_dma_buffer,
+                                    SD_BLOCK_SIZE, &buf_dma);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  ret = raspi4b_emmc2_dma_translate(fdt_get(), fdt_get_size(),
+                                    (uintptr_t)&g_sd_adma,
+                                    sizeof(g_sd_adma), &desc_dma);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  ret = sd_dma_irq_setup();
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  g_sd_irq_status = 0;
+  g_sd_irq_seen = false;
+  g_sd_irq_count = 0;
+  g_sd_last_status = 0;
+  g_sd_adma_error = 0;
+  g_sd_present_state = 0;
+  host_ctrl = sd_read_reg(SD_CONTROL0);
+  g_sd_adma.address = buf_dma;
+  g_sd_adma.length = SD_BLOCK_SIZE;
+  g_sd_adma.attribute = SD_ADMA2_TRAN;
+  up_flush_dcache((uintptr_t)g_sd_dma_buffer,
+                  (uintptr_t)g_sd_dma_buffer + SD_BLOCK_SIZE);
+  up_flush_dcache((uintptr_t)&g_sd_adma,
+                  (uintptr_t)&g_sd_adma + sizeof(g_sd_adma));
+
+  sd_write_reg(SD_BLOCK, (1u << 16) | SD_BLOCK_SIZE);
+  sd_write_reg(SD_ADMA, desc_dma);
+  sd_write_reg(SD_CONTROL0, (host_ctrl & ~0x18u) | SD_HOST_CTRL_DMA);
+  sd_write_reg(SD_STATUS, 0xffffffffu);
+  sd_write_reg(SD_SIGNAL_ENABLE, 0x07ff0003u);
+  sd_write_reg(SD_ARG, argument);
+  sd_write_reg(SD_COMMAND, ((17u << 8) | SD_RESP_SHORT | SD_CMD_DATA) << 16 |
+               0x11u);
+
+  ret = sd_dma_wait(SD_TIMEOUT_US);
+  g_sd_adma_error = sd_read_reg(0x54u);
+  g_sd_present_state = sd_read_reg(SD_PRESENT);
+  sd_write_reg(SD_SIGNAL_ENABLE, 0);
+  sd_write_reg(SD_STATUS, 0xffffffffu);
+  cleanup_ret = 0;
+
+  if (ret == 0)
+    {
+      up_invalidate_dcache((uintptr_t)g_sd_dma_buffer,
+                           (uintptr_t)g_sd_dma_buffer + SD_BLOCK_SIZE);
+      memcpy(buffer, g_sd_dma_buffer, SD_BLOCK_SIZE);
+    }
+
+  sd_write_reg(SD_CONTROL0, host_ctrl);
+  if (ret < 0)
+    {
+      /* Reset CMD and DAT state machines after a failed DMA attempt. */
+
+      sd_write_reg(SD_CONTROL1, (sd_read_reg(SD_CONTROL1) & 0x00ffffffu) |
+                   (3u << 25));
+      cleanup_ret = sd_wait_reg(SD_CONTROL1, 3u << 25, 0);
+      if (cleanup_ret < 0)
+        {
+          return cleanup_ret;
+        }
+    }
+
+  return ret;
+}
+#endif
+
+static int sd_read_sector_pio(uint32_t sector, unsigned char *buffer)
 {
   uint32_t argument = g_sd.high_capacity ? sector : sector * SD_BLOCK_SIZE;
   unsigned int i;
@@ -426,6 +643,15 @@ static int sd_read_sector(uint32_t sector, unsigned char *buffer)
     }
 
   return sd_wait_interrupt(SD_INT_TRANSFER);
+}
+
+static int sd_read_sector(uint32_t sector, unsigned char *buffer)
+{
+#ifdef CONFIG_RASPI4B_SD_DMA
+  return sd_read_sector_dma(sector, buffer);
+#else
+  return sd_read_sector_pio(sector, buffer);
+#endif
 }
 
 static int sd_check_range(blkcnt_t start, unsigned int count)
@@ -854,3 +1080,52 @@ const char *raspi4b_sd_stage(void)
 {
   return g_sd_stage;
 }
+
+#ifdef CONFIG_RASPI4B_SD_DMA
+int raspi4b_sd_dma_selftest(struct raspi4b_sd_dma_result_s *result)
+{
+  unsigned char pio[SD_BLOCK_SIZE];
+  unsigned char dma[SD_BLOCK_SIZE];
+  int ret;
+  int pio_ret;
+
+  if (result == NULL)
+    {
+      return -EINVAL;
+    }
+
+  memset(result, 0, sizeof(*result));
+  pio_ret = sd_read_sector_pio(0, pio);
+  if (pio_ret < 0)
+    {
+      return pio_ret;
+    }
+
+  ret = sd_read_sector_dma(0, dma);
+  result->dma_ret = ret;
+  result->last_status = g_sd_last_status;
+  result->adma_error = g_sd_adma_error;
+  result->adma_address = sd_read_reg(SD_ADMA);
+  result->present_state = g_sd_present_state;
+  result->irq_attached = g_sd_irq_attached;
+  result->used_irq = g_sd_irq_count;
+  result->bytes = SD_BLOCK_SIZE;
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  result->compare = memcmp(pio, dma, sizeof(pio));
+  if (result->compare != 0)
+    {
+      return -EIO;
+    }
+
+  result->sector = 0;
+  result->first_word = (uint32_t)dma[0] |
+                       ((uint32_t)dma[1] << 8) |
+                       ((uint32_t)dma[2] << 16) |
+                       ((uint32_t)dma[3] << 24);
+  return g_sd_irq_count != 0 ? 0 : -EIO;
+}
+#endif

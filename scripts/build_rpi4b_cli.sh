@@ -10,7 +10,7 @@ BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"
 CONFIG_LINES=()
 
 usage() {
-  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--storage-test] [--mailbox-test] [--pcie-test] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--net-test] [--loopback-test] [--sd-readonly] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--sdio-test] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
   printf 'Use --release for a separate size-optimized MinSizeRel image.\n'
   printf 'Use --legacy-ticks for a separate per-tick scheduler comparison build.\n'
@@ -25,6 +25,8 @@ usage() {
   printf 'Use --storage-test for a separate read-only eMMC2 diagnostic image.\n'
   printf 'Use --mailbox-test to read firmware revision, temperature and UART clock on real hardware.\n'
   printf 'Use --pcie-test for a device-tree-only PCIe resource diagnostic.\n'
+  printf 'Use --pcie-bringup-test for a PM-watchdog-protected PCIe bring-up probe.\n'
+  printf 'Use --xhci-test to bring up PCIe and probe the VL805 xHCI controller.\n'
   printf 'Use --el2-test to report boot exception-level control state on real hardware.\n'
   printf 'Use --el2-amo-test to clear and compare HCR_EL2.AMO in a diagnostic image.\n'
   printf 'Use --exception-test to run a recoverable BRK diagnostic on real hardware.\n'
@@ -35,14 +37,22 @@ usage() {
   printf 'Use --genet-mac-write-test to temporarily configure and restore the stopped MAC address and speed/duplex on real hardware.\n'
   printf 'Use --genet-dma-stop-test to test the stop path only on an already stopped real controller.\n'
   printf 'Use --genet-dma-loopback-test to send and receive a frame through internal MAC loopback on real hardware.\n'
+  printf 'Use --genet-physical-test to exchange an ARP request/reply over physical RGMII on real hardware.\n'
   printf 'Use --genet-rgmii-test to temporarily configure and restore stopped RGMII-RXID on real hardware.\n'
   printf 'Use --rng200 to enable the raw /dev/hwrng0 device on real hardware.\n'
   printf 'Use --rng200-test to also test the device during startup.\n'
   printf 'Use --thermal to enable the read-only /dev/thermal0 AVS sensor on real hardware.\n'
   printf 'Use --thermal-test to also test the sensor during startup.\n'
+  printf 'Use --firmware to enable firmware GPIO/LED/regulator/clock discovery on real hardware.\n'
+  printf 'Use --firmware-test to also run the phase 1 firmware/clock diagnostic during startup.\n'
+  printf 'Use --dma-test to run the BCM2835/BCM2711 DMA diagnostic on real hardware.\n'
+  printf 'Use --pm to enable PM watchdog/power discovery on real hardware.\n'
+  printf 'Use --pm-test to also run the PM watchdog/firmware power diagnostic.\n'
+  printf 'Use --sdio-test to probe the mmcnr SDHCI SDIO host on real hardware.\n'
   printf 'Use --net-test to test IPv4 UDP socket binding without a network device.\n'
   printf 'Use --loopback-test to test IPv4 UDP payload delivery over software loopback.\n'
   printf 'Use --sd-readonly to enable the experimental read-only SD block device.\n'
+  printf 'Use --sd-dma-test for a real-hardware eMMC2 ADMA2/IRQ sector-read diagnostic.\n'
   printf 'Use --sd-write for unrestricted experimental writes, or --sd-fat for an isolated data partition.\n'
   printf 'Use --sd-read-test for a separate read-only SD card diagnostic image.\n'
   printf 'Use --qemu --sd-write-test for destructive tests on a disposable image only.\n'
@@ -63,6 +73,8 @@ GPIO_TEST=0
 STORAGE_TEST=0
 MAILBOX_TEST=0
 PCIE_TEST=0
+PCIE_BRINGUP_TEST=0
+XHCI_TEST=0
 EL2_TEST=0
 EL2_AMO_TEST=0
 EXCEPTION_TEST=0
@@ -74,13 +86,22 @@ GENET_MAC_WRITE_TEST=0
 GENET_RGMII_TEST=0
 GENET_DMA_STOP_TEST=0
 GENET_DMA_LOOPBACK_TEST=0
+GENET_PHYSICAL_TEST=0
 RNG200_TEST=0
 RNG200=0
 THERMAL_TEST=0
 THERMAL=0
+FIRMWARE_TEST=0
+FIRMWARE=0
+DMA_TEST=0
+DMA=0
+PM_TEST=0
+PM=0
+SDIO_TEST=0
 NET_TEST=0
 LOOPBACK_TEST=0
 SD_READ_TEST=0
+SD_DMA_TEST=0
 SD_READONLY=0
 SD_WRITE=0
 SD_FAT=0
@@ -102,6 +123,8 @@ while [[ $# -gt 0 ]]; do
     --storage-test) STORAGE_TEST=1; shift ;;
     --mailbox-test) MAILBOX_TEST=1; shift ;;
     --pcie-test) PCIE_TEST=1; shift ;;
+    --pcie-bringup-test) PCIE_TEST=1; PCIE_BRINGUP_TEST=1; shift ;;
+    --xhci-test) PCIE_TEST=1; PCIE_BRINGUP_TEST=1; XHCI_TEST=1; shift ;;
     --el2-test) EL2_TEST=1; shift ;;
     --el2-amo-test) EL2_TEST=1; EL2_AMO_TEST=1; shift ;;
     --exception-test) EXCEPTION_TEST=1; shift ;;
@@ -113,13 +136,22 @@ while [[ $# -gt 0 ]]; do
     --genet-rgmii-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_RGMII_TEST=1; shift ;;
     --genet-dma-stop-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_DMA_STOP_TEST=1; shift ;;
     --genet-dma-loopback-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_DMA_LOOPBACK_TEST=1; shift ;;
+    --genet-physical-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_PHYSICAL_TEST=1; shift ;;
     --rng200) RNG200=1; shift ;;
     --rng200-test) RNG200=1; RNG200_TEST=1; shift ;;
     --thermal) THERMAL=1; shift ;;
     --thermal-test) THERMAL=1; THERMAL_TEST=1; shift ;;
+    --firmware) FIRMWARE=1; shift ;;
+    --firmware-test) FIRMWARE=1; FIRMWARE_TEST=1; shift ;;
+    --dma) DMA=1; shift ;;
+    --dma-test) DMA=1; DMA_TEST=1; shift ;;
+    --pm) PM=1; shift ;;
+    --pm-test) PM=1; PM_TEST=1; shift ;;
+    --sdio-test) SDIO_TEST=1; shift ;;
     --net-test) NET_TEST=1; shift ;;
     --loopback-test) NET_TEST=1; LOOPBACK_TEST=1; shift ;;
     --sd-readonly) SD_READONLY=1; shift ;;
+    --sd-dma-test) SD_READONLY=1; SD_DMA_TEST=1; shift ;;
     --sd-write) SD_WRITE=1; shift ;;
     --sd-fat) SD_WRITE=1; SD_FAT=1; shift ;;
     --sd-write-test) SD_WRITE=1; SD_WRITE_TEST=1; shift ;;
@@ -141,8 +173,32 @@ if [[ "${QEMU_ONLY}" -eq 1 && "${THERMAL}" -eq 1 ]]; then
   printf '%s\n' '--thermal and --thermal-test are only supported on real hardware.' >&2
   exit 2
 fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${FIRMWARE}" -eq 1 ]]; then
+  printf '%s\n' '--firmware and --firmware-test are only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${DMA}" -eq 1 ]]; then
+  printf '%s\n' '--dma and --dma-test are only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${PM}" -eq 1 ]]; then
+  printf '%s\n' '--pm and --pm-test are only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${SDIO_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--sdio-test is only supported on real hardware.' >&2
+  exit 2
+fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${MAILBOX_TEST}" -eq 1 ]]; then
   printf '%s\n' '--mailbox-test is only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${PCIE_BRINGUP_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--pcie-bringup-test is only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${XHCI_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--xhci-test is only supported on real hardware.' >&2
   exit 2
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${EL2_TEST}" -eq 1 ]]; then
@@ -173,12 +229,20 @@ if [[ "${QEMU_ONLY}" -eq 1 && "${GENET_DMA_LOOPBACK_TEST}" -eq 1 ]]; then
   printf '%s\n' '--genet-dma-loopback-test is only supported on real hardware.' >&2
   exit 2
 fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${GENET_PHYSICAL_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--genet-physical-test is only supported on real hardware.' >&2
+  exit 2
+fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${GENET_RGMII_TEST}" -eq 1 ]]; then
   printf '%s\n' '--genet-rgmii-test is only supported on real hardware.' >&2
   exit 2
 fi
 if [[ "${UART_OVERRUN_TEST}" -eq 1 && ( "${UART_IRQ}" -ne 1 || "${UART_TEST}" -eq 1 ) ]]; then
   printf '%s\n' '--uart-overrun-test requires --uart-irq and cannot be combined with --uart-test.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${SD_DMA_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--sd-dma-test is only supported on real hardware.' >&2
   exit 2
 fi
 if [[ "${SD_READ_TEST}" -eq 1 && "${SD_WRITE}" -eq 1 ]]; then
@@ -238,6 +302,19 @@ if [[ "${PCIE_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-pcie-test"
   CONFIG_LINES+=("CONFIG_RASPI4B_PCIE_SELFTEST=y")
 fi
+if [[ "${PCIE_BRINGUP_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-bringup"
+  CONFIG_LINES+=("CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST=y"
+                 "CONFIG_PCIE_BRCMSTB=y"
+                 "CONFIG_BCM2835_PM_WDT=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_FIRMWARE_RESET=y")
+fi
+if [[ "${XHCI_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-xhci"
+  CONFIG_LINES+=("CONFIG_RASPI4B_XHCI_SELFTEST=y"
+                 "CONFIG_XHCI=y")
+fi
 if [[ "${EL2_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-el2-test"
   CONFIG_LINES+=("CONFIG_RASPI4B_EL2_SELFTEST=y")
@@ -289,6 +366,12 @@ if [[ "${GENET_DMA_LOOPBACK_TEST}" -eq 1 ]]; then
                  "CONFIG_BCMGENET_DMA=y"
                  "CONFIG_BCMGENET_MAC=y")
 fi
+if [[ "${GENET_PHYSICAL_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-physical"
+  CONFIG_LINES+=("CONFIG_RASPI4B_GENET_PHYSICAL_SELFTEST=y"
+                 "CONFIG_BCMGENET_DMA=y"
+                 "CONFIG_BCMGENET_MAC=y")
+fi
 if [[ "${RNG200}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-rng200"
   CONFIG_LINES+=("CONFIG_RASPI4B_RNG200=y" "CONFIG_BCM_RNG200=y")
@@ -305,6 +388,52 @@ fi
 if [[ "${THERMAL_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"
   CONFIG_LINES+=("CONFIG_RASPI4B_THERMAL_SELFTEST=y")
+fi
+if [[ "${FIRMWARE}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-firmware"
+  CONFIG_LINES+=("CONFIG_RASPI4B_FIRMWARE=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_GPIO_LED=y"
+                 "CONFIG_REGULATOR_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y")
+fi
+if [[ "${FIRMWARE_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_FIRMWARE_SELFTEST=y")
+fi
+if [[ "${DMA}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-dma"
+  CONFIG_LINES+=("CONFIG_RASPI4B_DMA=y" "CONFIG_BCM2835_DMA=y")
+fi
+if [[ "${DMA_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_DMA_SELFTEST=y")
+fi
+if [[ "${PM}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-pm"
+  CONFIG_LINES+=("CONFIG_RASPI4B_PM=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_PM_WDT=y"
+                 "CONFIG_BCM2835_PM_WDT_DEV=y"
+                 "CONFIG_RASPI_FIRMWARE_POWER=y")
+fi
+if [[ "${PM_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_PM_SELFTEST=y")
+fi
+if [[ "${SDIO_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-sdio-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_SDIO=y"
+                 "CONFIG_RASPI4B_SDIO_SELFTEST=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y"
+                 "CONFIG_SDHCI_SDIO=y")
 fi
 if [[ "${NET_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-net-test"
@@ -356,6 +485,11 @@ fi
 if [[ "${SD_WRITE_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"
   CONFIG_LINES+=("CONFIG_RASPI4B_SD_WRITE_SELFTEST=y")
+fi
+if [[ "${SD_DMA_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-sd-dma-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_SD_DMA=y"
+                 "CONFIG_RASPI4B_SD_DMA_SELFTEST=y")
 fi
 if [[ "${SD_READ_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-sd-read-test"
@@ -458,6 +592,12 @@ elif [[ "${NET_TEST}" -eq 1 ]]; then
 fi
 if [[ "${SD_READ_TEST}" -eq 1 ]]; then
   printf 'SD read-only self-test image: not intended for normal boot.\n'
+fi
+if [[ "${SD_DMA_TEST}" -eq 1 ]]; then
+  printf 'eMMC2 SD DMA self-test image: not intended for normal boot.\n'
+fi
+if [[ "${SDIO_TEST}" -eq 1 ]]; then
+  printf 'SDIO probe self-test image: not intended for normal boot.\n'
 fi
 if [[ "${SD_READONLY}" -eq 1 && "${SD_WRITE}" -eq 0 ]]; then
   printf 'Experimental read-only SD block device enabled.\n'

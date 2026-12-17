@@ -1,0 +1,4 @@
+#pragma once
+
+#define CONFIG_DEVICEIO_BASEADDR 0xfe000000u
+#define CONFIG_DEVICEIO_SIZE     0x02000000u

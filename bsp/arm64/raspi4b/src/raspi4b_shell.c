@@ -10,6 +10,7 @@
 #include "sinxos/fcntl.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/libs/shell.h"
+
 #ifdef CONFIG_RASPI4B_NET_SELFTEST
 #  include "sinxos/libs/net/net.h"
 #  include "sinxos/netinet/in.h"
@@ -44,6 +45,22 @@
 
 #include "raspi4b_console.h"
 #include "raspi4b_reset.h"
+#ifdef CONFIG_RASPI4B_FIRMWARE_SELFTEST
+#  include "raspi4b_clock.h"
+#  include "raspi4b_firmware.h"
+#endif
+#ifdef CONFIG_RASPI4B_DMA_SELFTEST
+#  include "raspi4b_dma.h"
+#endif
+#ifdef CONFIG_RASPI4B_PM_SELFTEST
+#  include "raspi4b_pm.h"
+#endif
+#ifdef CONFIG_RASPI4B_SD_DMA_SELFTEST
+#  include "raspi4b_sd.h"
+#endif
+#ifdef CONFIG_RASPI4B_SDIO_SELFTEST
+#  include "raspi4b_sdio.h"
+#endif
 
 #ifdef CONFIG_RASPI4B_TIMER_SELFTEST
 int raspi4b_timer_selftest(unsigned long long *elapsed_us);
@@ -86,6 +103,10 @@ int raspi4b_emmc2_selftest(struct raspi4b_emmc2_info_s *info);
 #ifdef CONFIG_RASPI4B_PCIE_SELFTEST
 #  include "raspi4b_pcie.h"
 #endif
+#ifdef CONFIG_RASPI4B_XHCI_SELFTEST
+#  include "raspi4b_xhci.h"
+#endif
+
 #ifdef CONFIG_RASPI4B_EL2_SELFTEST
 extern uint64_t g_raspi4b_el2_hcr;
 extern uint64_t g_raspi4b_el2_vbar;
@@ -142,11 +163,27 @@ int raspi4b_genet_loopback_selftest(
   const struct raspi4b_genet_resources_s *resources,
   struct raspi4b_genet_loopback_result_s *result);
 #endif
+#ifdef CONFIG_RASPI4B_GENET_PHYSICAL_SELFTEST
+int raspi4b_genet_physical_selftest(
+  const void *fdt, unsigned int fdt_size,
+  const struct raspi4b_genet_resources_s *resources,
+  struct raspi4b_genet_physical_result_s *result);
+#endif
 #ifdef CONFIG_RASPI4B_RNG200_SELFTEST
 int raspi4b_rng200_selftest(void);
 #endif
 #ifdef CONFIG_RASPI4B_THERMAL_SELFTEST
 int raspi4b_thermal_selftest(int *millidegrees, uint32_t *raw);
+#endif
+#ifdef CONFIG_RASPI4B_DMA_SELFTEST
+int raspi4b_dma_selftest(const void *fdt, unsigned int fdt_size,
+                         struct raspi4b_dma_test_result_s *result);
+#endif
+#ifdef CONFIG_RASPI4B_PM_SELFTEST
+int raspi4b_pm_selftest(struct raspi4b_pm_test_result_s *result);
+#endif
+#ifdef CONFIG_RASPI4B_SD_DMA_SELFTEST
+int raspi4b_sd_dma_selftest(struct raspi4b_sd_dma_result_s *result);
 #endif
 
 #ifdef CONFIG_RASPI4B_NET_SELFTEST
@@ -612,6 +649,203 @@ int sinxos_shell_main(int argc, char *argv[])
   }
 #endif
 
+#ifdef CONFIG_RASPI4B_FIRMWARE_SELFTEST
+  {
+    char result[256];
+    struct raspi4b_firmware_test_result_s firmware;
+    int test_ret = raspi4b_firmware_selftest(&firmware);
+    int length;
+
+    if (test_ret == 0)
+      {
+        length = snprintf(result, sizeof(result),
+                          "FWFIRMTEST PASS error=0 gpio_state=0x%02x gpio_out=0x%02x act=%d pwr=%d sd_io_uv=%u sd_vcc_uv=%u regs=%u\n",
+                          (unsigned int)firmware.gpio_state_mask,
+                          (unsigned int)firmware.gpio_config_mask,
+                          firmware.act_led_on ? 1 : 0,
+                          firmware.pwr_led_on ? 1 : 0,
+                          (unsigned int)firmware.sd_io_uv,
+                          (unsigned int)firmware.sd_vcc_uv,
+                          (unsigned int)firmware.regulators_checked);
+      }
+    else
+      {
+        length = snprintf(result, sizeof(result),
+                          "FWFIRMTEST FAIL error=%d\n", test_ret);
+      }
+
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format firmware self-test result", -EIO);
+      }
+  }
+  {
+    char result[256];
+    struct raspi4b_clock_test_result_s clock_result;
+    int test_ret = raspi4b_clock_selftest(&clock_result);
+    int length;
+
+    if (test_ret == 0)
+      {
+        length = snprintf(result, sizeof(result),
+                          "CLOCKTEST PASS error=0 osc_hz=%u cprman_uart_hz=%u fw_uart_hz=%u uart_src=%u cprman_emmc2_hz=%u fw_emmc2_hz=%u emmc2_src=%u uart_en=%d fw_uart_en=%d\n",
+                          (unsigned int)clock_result.oscillator_hz,
+                          (unsigned int)clock_result.cprman_uart_hz,
+                          (unsigned int)clock_result.firmware_uart_hz,
+                          clock_result.uart_source,
+                          (unsigned int)clock_result.cprman_emmc2_hz,
+                          (unsigned int)clock_result.firmware_emmc2_hz,
+                          clock_result.emmc2_source,
+                          clock_result.uart_enabled ? 1 : 0,
+                          clock_result.firmware_uart_enabled ? 1 : 0);
+      }
+    else
+      {
+        length = snprintf(result, sizeof(result),
+                          "CLOCKTEST FAIL error=%d\n", test_ret);
+      }
+
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format clock self-test result", -EIO);
+      }
+  }
+#endif
+
+
+#ifdef CONFIG_RASPI4B_DMA_SELFTEST
+  {
+    char result[512];
+    struct raspi4b_dma_test_result_s dma;
+    int test_ret = raspi4b_dma_selftest(fdt_get(), fdt_get_size(), &dma);
+    int length;
+
+    if (test_ret == 0)
+      {
+        length = snprintf(result, sizeof(result),
+                          "DMATEST PASS error=0 channel=%u lite=%d bytes=%u copies=%u src_dma=0x%08x dst_dma=0x%08x\n",
+                          dma.channel, dma.lite ? 1 : 0,
+                          (unsigned int)dma.bytes, dma.copies,
+                          (unsigned int)dma.source_dma,
+                          (unsigned int)dma.destination_dma);
+      }
+    else
+      {
+        length = snprintf(result, sizeof(result),
+                          "DMATEST FAIL error=%d stage=%u channel=%u cs=0x%08x addr=0x%08x debug=0x%08x src=0x%08x dst=0x%08x cb=0x%08x/%08x/%08x/%08x/%08x idx=%u got=%u want=%u en=0x%08x ints=0x%08x\n",
+                          test_ret, dma.stage, dma.channel,
+                          (unsigned int)dma.last_cs,
+                          (unsigned int)dma.last_addr,
+                          (unsigned int)dma.last_debug,
+                          (unsigned int)dma.source_dma,
+                          (unsigned int)dma.destination_dma,
+                          (unsigned int)dma.control_dma,
+                          (unsigned int)dma.cb_info,
+                          (unsigned int)dma.cb_source,
+                          (unsigned int)dma.cb_destination,
+                          (unsigned int)dma.cb_length,
+                          dma.mismatch_index,
+                          dma.mismatch_actual,
+                          dma.mismatch_expected,
+                          (unsigned int)dma.controller_enable,
+                          (unsigned int)dma.controller_int_status);
+      }
+
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format DMA self-test result", -EIO);
+      }
+  }
+#endif
+
+
+#ifdef CONFIG_RASPI4B_PM_SELFTEST
+  {
+    char result[256];
+    struct raspi4b_pm_test_result_s pm;
+    int test_ret = raspi4b_pm_selftest(&pm);
+    int length;
+
+    if (test_ret == 0)
+      {
+        length = snprintf(result, sizeof(result),
+                          "PMTEST PASS error=0 wdt=%d timeleft=%u timeout_rb=%u domains=%u on=%u exists=0x%06x onmask=0x%06x clocks=%u regs=%u\n",
+                          pm.watchdog_running ? 1 : 0,
+                          (unsigned int)pm.timeleft_ms,
+                          (unsigned int)pm.timeout_readback_ms,
+                          pm.power_domains, pm.power_on,
+                          (unsigned int)pm.power_exists_mask,
+                          (unsigned int)pm.power_on_mask,
+                          pm.clock_count, pm.reg_count);
+      }
+    else
+      {
+        length = snprintf(result, sizeof(result),
+                          "PMTEST FAIL error=%d\n", test_ret);
+      }
+
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format PM self-test result", -EIO);
+      }
+  }
+#endif
+
+
+#ifdef CONFIG_RASPI4B_SD_DMA_SELFTEST
+  {
+    char result[160];
+    struct raspi4b_sd_dma_result_s sd;
+    int test_ret = raspi4b_sd_dma_selftest(&sd);
+    int length;
+
+    if (test_ret == 0)
+      {
+        length = snprintf(result, sizeof(result),
+                          "SDDMATEST PASS error=0 sector=%u bytes=%u first_word=0x%08x irq=%u attached=%d\n",
+                          (unsigned int)sd.sector, (unsigned int)sd.bytes,
+                          (unsigned int)sd.first_word, sd.used_irq,
+                          sd.irq_attached ? 1 : 0);
+      }
+    else
+      {
+        length = snprintf(result, sizeof(result),
+                          "SDDMATEST FAIL error=%d stage=%s dma_ret=%d irq=%u attached=%d compare=%d status=0x%08x adma=0x%08x addr=0x%08x present=0x%08x\n",
+                          test_ret, raspi4b_sd_stage(), sd.dma_ret,
+                          sd.used_irq, sd.irq_attached ? 1 : 0,
+                          sd.compare, (unsigned int)sd.last_status,
+                          (unsigned int)sd.adma_error,
+                          (unsigned int)sd.adma_address,
+                          (unsigned int)sd.present_state);
+      }
+
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format SD DMA self-test result", -EIO);
+      }
+  }
+#endif
+
 #ifdef CONFIG_RASPI4B_NET_SELFTEST
   {
     char result[96];
@@ -791,7 +1025,8 @@ int sinxos_shell_main(int argc, char *argv[])
 #endif
 #elif defined(CONFIG_RASPI4B_SD_READONLY) && \
     !defined(CONFIG_RASPI4B_SD_READ_SELFTEST) && \
-    !defined(CONFIG_RASPI4B_SD_WRITE_SELFTEST)
+    !defined(CONFIG_RASPI4B_SD_WRITE_SELFTEST) && \
+    !defined(CONFIG_RASPI4B_SD_DMA_SELFTEST)
   {
     char result[96];
     int sd_ret = raspi4b_sd_register();
@@ -865,6 +1100,39 @@ int sinxos_shell_main(int argc, char *argv[])
       }
   }
 #endif
+#ifdef CONFIG_RASPI4B_SDIO_SELFTEST
+  {
+    char result[384];
+    struct raspi4b_sdio_test_result_s info = { 0 };
+    int test_ret = raspi4b_sdio_selftest(&info);
+    int length = snprintf(result, sizeof(result),
+                          "SDIOTEST %s error=%d stage=%u st=0x%08x rsp=0x%08x clk=%u/0x%08x:0x%08x->%u ver=0x%08x caps=0x%08x wl=%u/%u/%u ocr=0x%08x funcs=%u rca=%04x cccr=%02x%02x%02x%02x%02x%02x%02x%02x cis=%06x/%02x%02x%02x%02x%02x%02x%02x%02x fbr=%02x%02x%02x%02x\n",
+                          test_ret == 0 ? "PASS" : "FAIL", test_ret,
+                          info.stage, info.last_status, info.last_response,
+                          info.clock_was_enabled ? 1u : 0u,
+                          info.clock_ctl_before, info.clock_div_before,
+                          info.clock_rate_after, info.version,
+                          info.capabilities,
+                          info.wl_before ? 1u : 0u,
+                          info.wl_during ? 1u : 0u,
+                          info.wl_restored ? 1u : 0u,
+                          info.ocr, info.function_count, info.rca >> 16,
+                          info.cccr[0], info.cccr[1], info.cccr[2],
+                          info.cccr[3], info.cccr[4], info.cccr[5],
+                          info.cccr[6], info.cccr[7], info.cis_pointer,
+                          info.cis[0], info.cis[1], info.cis[2], info.cis[3],
+                          info.cis[4], info.cis[5], info.cis[6], info.cis[7],
+                          info.fbr[0], info.fbr[1], info.fbr[2], info.fbr[3]);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format SDIO test result", -EIO);
+      }
+  }
+#endif
 #ifdef CONFIG_RASPI4B_MAILBOX_SELFTEST
   {
     char result[128];
@@ -905,6 +1173,183 @@ int sinxos_shell_main(int argc, char *argv[])
     else
       {
         raspi4b_console_error("format PCIe resource result", -EIO);
+      }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST
+  {
+    char result[384];
+    struct raspi4b_pcie_bringup_result_s info = { 0 };
+    int test_ret;
+    int length;
+
+    length = snprintf(result, sizeof(result), "PCIEBRINGUP BEGIN\n");
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+
+    test_ret = raspi4b_pcie_bringup_selftest(&info);
+    length = snprintf(result, sizeof(result),
+                      "PCIEBRINGUP %s error=%d stage=%u link=%u rev=0x%08x status=0x%08x misc=0x%08x sw=0x%08x hd=0x%08x\n",
+                      test_ret == 0 ? "PASS" : "FAIL", test_ret,
+                      info.stage, info.link_up ? 1u : 0u,
+                      info.revision, info.status, info.misc_ctrl,
+                      info.sw_init, info.hard_debug);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+
+    length = snprintf(result, sizeof(result),
+                      "PCIEBRINGUP TOPO reset=%u/%d rc=0x%08x/0x%08x dev=0x%08x/0x%08x bar=0x%08x->0x%08x mask=0x%08x size=0x%08x cmd=0x%04x\n",
+                      info.firmware_reset_done ? 1u : 0u, info.reset_error,
+                      info.rc_id, info.rc_class, info.dev_id, info.dev_class,
+                      info.dev_bar0_before, info.dev_bar0_assigned,
+                      info.dev_bar0_mask, info.dev_bar0_size,
+                      info.dev_command);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+
+    length = snprintf(result, sizeof(result),
+                      "PCIEBRINGUP WIN lo=0x%08x hi=0x%08x bl=0x%08x bh=0x%08x lh=0x%08x pte=0x%llx bus=0x%08x mem=0x%08x\n",
+                      info.outbound_lo, info.outbound_hi,
+                      info.outbound_base_limit, info.outbound_base_hi,
+                      info.outbound_limit_hi,
+                      (unsigned long long)info.window_pte,
+                      info.bridge_bus, info.bridge_mem);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+
+    if (test_ret == 0)
+      {
+        length = snprintf(result, sizeof(result), "PCIEXHCI BEGIN\n");
+        if (length > 0 && (size_t)length < sizeof(result))
+          {
+            raspi4b_shell_write(&console, result, (size_t)length);
+          }
+
+        memset(&info, 0, sizeof(info));
+        test_ret = raspi4b_pcie_xhci_selftest(&info);
+        length = snprintf(result, sizeof(result),
+                          "PCIEXHCI %s error=%d caplen=0x%02x ver=0x%04x ports=%u hcc1=0x%08x db=0x%08x rt=0x%08x hcc2=0x%08x cmd=0x%08x sts=0x%08x\n",
+                          test_ret == 0 ? "PASS" : "FAIL", test_ret,
+                          info.xhci_cap0 & 0xffu,
+                          (info.xhci_cap0 >> 16) & 0xffffu,
+                          (info.xhci_hcsparams1 >> 24) & 0xffu,
+                          info.xhci_hccparams1, info.xhci_dboff,
+                          info.xhci_rtsoff, info.xhci_hccparams2,
+                          info.xhci_usbcmd, info.xhci_usbsts);
+        if (length > 0 && (size_t)length < sizeof(result))
+          {
+            raspi4b_shell_write(&console, result, (size_t)length);
+          }
+      }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_XHCI_SELFTEST
+  {
+    char result[768];
+    struct raspi4b_xhci_result_s info = { 0 };
+    int test_ret;
+    int length;
+
+    length = snprintf(result, sizeof(result), "XHCITEST BEGIN\n");
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+
+    test_ret = raspi4b_xhci_selftest(&info);
+    length = snprintf(result, sizeof(result),
+                      "XHCITEST %s error=%d stage=%u caplen=0x%02x ver=0x%04x slots=%u intr=%u ports=%u sp=%u cmd=0x%08x sts=0x%08x slot=%u conn=0x%02x p1=0x%08x p2=0x%08x p3=0x%08x p4=0x%08x p5=0x%08x\n",
+                      test_ret == 0 ? "PASS" : "FAIL", test_ret,
+                      info.stage, info.caplength, info.version,
+                      info.max_slots, info.max_interrupters,
+                      info.max_ports, info.scratchpads, info.usbcmd,
+                      info.usbsts, info.slot_id, info.connected_mask,
+                      info.portsc[0], info.portsc[1], info.portsc[2],
+                      info.portsc[3], info.portsc[4]);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+
+    length = snprintf(result, sizeof(result),
+                      "XHCITEST DEV port=%u speed=%u ep0=%u desc=%u/%u usb=0x%04x vid=0x%04x pid=0x%04x maxp0=%u class=%u/%u/%u configs=%u\n",
+                      info.connected_port, info.connected_speed,
+                      info.ep0_max_packet, info.device_descriptor_length,
+                      info.device_descriptor_type, info.usb_version,
+                      info.vendor_id, info.product_id,
+                      info.max_packet_size0, info.device_class,
+                      info.device_subclass, info.device_protocol,
+                      info.num_configurations);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+
+    length = snprintf(result, sizeof(result),
+                      "XHCITEST CFG total=%u value=%u ifaces=%u attr=0x%02x power=%u first_iface=%u/%u/%u\n",
+                      info.config_total_length, info.config_value,
+                      info.config_num_interfaces, info.config_attributes,
+                      info.config_max_power, info.interface_class,
+                      info.interface_subclass, info.interface_protocol);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+
+    if (test_ret != 0)
+      {
+        length = snprintf(result, sizeof(result),
+                          "XHCITEST DBG hc=0x%08x/0x%08x crcr=0x%08x/0x%08x erdp=0x%08x dcbaap=0x%08x cmd=%08x/%08x evt=%08x/%08x dcbaa=%08x/%08x in=%08x/%08x slot=%08x/%08x ep=%08x deq=%08x/%08x\n",
+                          info.debug_usbcmd, info.debug_usbsts,
+                          info.debug_crcr_lo, info.debug_crcr_hi,
+                          info.debug_erdp_lo, info.debug_dcbaap_lo,
+                          info.debug_cmd_control, info.debug_cmd_status,
+                          info.debug_event_control, info.debug_event_status,
+                          info.debug_dcbaa_slot_lo, info.debug_dcbaa_slot_hi,
+                          info.debug_input0, info.debug_input1,
+                          info.debug_slot0, info.debug_slot1,
+                          info.debug_ep0_info2, info.debug_ep0_deq_lo,
+                          info.debug_ep0_deq_hi);
+        if (length > 0 && (size_t)length < sizeof(result))
+          {
+            raspi4b_shell_write(&console, result, (size_t)length);
+          }
+
+        length = snprintf(result, sizeof(result),
+                          "XHCITEST DBG2 ev=%u/%u next=%08x/%08x cmdparam=%08x/%08x inbus=%08x/%08x evbus=%08x/%08x cmdbus=%08x/%08x\n",
+                          info.debug_event_index, info.debug_event_cycle,
+                          info.debug_event_next_control,
+                          info.debug_event_next_status,
+                          info.debug_cmd_param_lo, info.debug_cmd_param_hi,
+                          info.debug_input_bus_lo, info.debug_input_bus_hi,
+                          info.debug_event_bus_lo, info.debug_event_bus_hi,
+                          info.debug_command_bus_lo, info.debug_command_bus_hi);
+        if (length > 0 && (size_t)length < sizeof(result))
+          {
+            raspi4b_shell_write(&console, result, (size_t)length);
+          }
+
+        length = snprintf(result, sizeof(result),
+                          "XHCITEST DBG3 probe_ret=%d probe_slot=%u last=%u/%u/%u comp=%u sts=%08x ctl=%08x\n",
+                          info.debug_probe_ret, info.debug_probe_slot,
+                          info.debug_last_event_type,
+                          info.debug_last_event_slot,
+                          info.debug_last_event_ep,
+                          info.debug_last_event_comp,
+                          info.debug_last_event_status,
+                          info.debug_last_event_control);
+        if (length > 0 && (size_t)length < sizeof(result))
+          {
+            raspi4b_shell_write(&console, result, (size_t)length);
+          }
       }
   }
 #endif
@@ -1239,6 +1684,36 @@ int sinxos_shell_main(int argc, char *argv[])
       else
         {
           raspi4b_console_error("format GENET loopback result", -EIO);
+        }
+    }
+#endif
+#ifdef CONFIG_RASPI4B_GENET_PHYSICAL_SELFTEST
+    {
+      struct raspi4b_genet_physical_result_s physical = { 0 };
+      int physical_ret = test_ret;
+
+      if (physical_ret == 0)
+        {
+          physical_ret = raspi4b_genet_physical_selftest(
+            fdt_get(), fdt_get_size(), &info, &physical);
+        }
+
+      length = snprintf(result, sizeof(result),
+                        "GENETPHYSICALTEST %s tx=%u rx=%u frames=%u speed=%u full=%u peer=%02x:%02x:%02x:%02x:%02x:%02x stage=%u error=%d\n",
+                        physical_ret == 0 ? "PASS" : "FAIL",
+                        physical.tx_length, physical.rx_length,
+                        physical.rx_frames, physical.speed_mbps,
+                        physical.full_duplex, physical.peer_mac[0],
+                        physical.peer_mac[1], physical.peer_mac[2],
+                        physical.peer_mac[3], physical.peer_mac[4],
+                        physical.peer_mac[5], physical.stage, physical_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format GENET physical result", -EIO);
         }
     }
 #endif

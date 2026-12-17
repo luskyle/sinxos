@@ -1,0 +1,109 @@
+/dts-v1/;
+
+/ {
+	#address-cells = <2>;
+	#size-cells = <1>;
+	interrupt-parent = <&gic>;
+
+	gic: interrupt-controller@40041000 {
+		compatible = "arm,gic-400";
+		#interrupt-cells = <3>;
+		interrupt-controller;
+		reg = <0x0 0x40041000 0x1000>,
+		      <0x0 0x40042000 0x2000>;
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges = <0x7e000000 0x0 0xfe000000 0x1800000>;
+
+		mbox: mailbox@7e00b880 {
+			compatible = "brcm,bcm2835-mbox";
+			reg = <0x7e00b880 0x40>;
+			#mbox-cells = <0>;
+		};
+
+		firmware_node: firmware {
+			compatible = "raspberrypi,bcm2835-firmware", "simple-mfd";
+			mboxes = <&mbox>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			clocks {
+				compatible = "raspberrypi,firmware-clocks";
+				#clock-cells = <1>;
+			};
+
+			fw_gpio: gpio {
+				compatible = "raspberrypi,firmware-gpio";
+				gpio-controller;
+				#gpio-cells = <2>;
+				status = "okay";
+			};
+
+			reset {
+				compatible = "raspberrypi,firmware-reset";
+				#reset-cells = <1>;
+			};
+		};
+
+		dsi: dsi@7e209000 {
+			#clock-cells = <1>;
+			status = "disabled";
+		};
+
+		cprman: cprman@7e101000 {
+			compatible = "brcm,bcm2711-cprman";
+			#clock-cells = <1>;
+			reg = <0x7e101000 0x2000>;
+			clocks = <&osc &dsi 0 &dsi 1>;
+			firmware = <&firmware_node>;
+		};
+
+		pinctrl: pinctrl@7e200000 {
+			compatible = "brcm,bcm2711-pinctrl";
+
+			sdio_pins: sdio_pins {
+				brcm,pins = <34 35 36 37 38 39>;
+				brcm,function = <7>;
+				brcm,pull = <0 2 2 2 2 2>;
+			};
+		};
+
+		mmcnr: mmcnr@7e300000 {
+			compatible = "brcm,bcm2835-mmc", "brcm,bcm2835-sdhci";
+			reg = <0x7e300000 0x100>;
+			interrupts = <0 0x7e 4>;
+			clocks = <&cprman 28>;
+			dmas = <&dma 11>;
+			dma-names = "rx-tx";
+			non-removable;
+			bus-width = <4>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&sdio_pins>;
+			status = "okay";
+		};
+	};
+
+	scb: scb {
+		compatible = "simple-bus";
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		dma: dma@7e007b00 {
+			compatible = "brcm,bcm2711-dma";
+			reg = <0x0 0x7e007b00 0x0 0x400>;
+			#dma-cells = <1>;
+		};
+	};
+
+	osc: clk-osc {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <54000000>;
+		clock-output-names = "osc";
+	};
+};

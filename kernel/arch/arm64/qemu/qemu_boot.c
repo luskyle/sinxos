@@ -80,6 +80,17 @@ static const struct arm_mmu_region g_mmu_regions[] =
                         MT_DEVICE_NGNRNE | MT_RW | MT_SECURE),
 #endif
 
+#if defined(CONFIG_ARCH_CHIP_QEMU_RASPI4B) && \
+    defined(CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST)
+  MMU_REGION_FLAT_ENTRY("PCIE_REGION",
+                        RASPI4B_PCIE_MMIO_BASE, RASPI4B_PCIE_MMIO_SIZE,
+                        MT_DEVICE_NGNRNE | MT_RW | MT_SECURE),
+  MMU_REGION_FLAT_ENTRY("PCIE_CPU_WINDOW",
+                        RASPI4B_PCIE_CPU_WINDOW_BASE,
+                        RASPI4B_PCIE_CPU_WINDOW_SIZE,
+                        MT_DEVICE_NGNRNE | MT_RW | MT_SECURE),
+#endif
+
   MMU_REGION_FLAT_ENTRY("DRAM0_S0",
                         CONFIG_RAMBANK1_ADDR, CONFIG_RAMBANK1_SIZE,
                         MT_NORMAL | MT_RW | MT_SECURE),
@@ -204,6 +215,17 @@ void arm64_chip_boot(void)
                                 RASPI4B_AVS_MMIO_BASE,
                                 RASPI4B_AVS_MMIO_BASE +
                                 RASPI4B_AVS_MMIO_SIZE,
+                                false);
+    }
+#  endif
+#  ifdef CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST
+  if (ret == 0)
+    {
+      ret = raspi4b_nomap_check(fdt_get(), fdt_get_size(),
+                                CONFIG_RAMBANK1_ADDR, CONFIG_RAM_END,
+                                RASPI4B_PCIE_MMIO_BASE,
+                                RASPI4B_PCIE_MMIO_BASE +
+                                RASPI4B_PCIE_MMIO_SIZE,
                                 false);
     }
 #  endif

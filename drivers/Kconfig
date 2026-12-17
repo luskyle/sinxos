@@ -59,4 +59,109 @@ config BCM2711_THERMAL
 	  caller-provided device-tree coefficients. A board must validate and
 	  map the AVS syscon range and provide exclusive ownership.
 
+config BCM2835_FIRMWARE_GPIO
+	bool "Broadcom firmware GPIO expander"
+	depends on ARCH_ARM64 && BCM2835_MAILBOX
+	default n
+	help
+	  Read and write the eight VideoCore expgpio lines through mailbox
+	  property tags. The board owns the mailbox controller and validates
+	  each line before access.
+
+config GPIO_LED
+	bool "GPIO LED descriptor"
+	default n
+	help
+	  Map logical LED state to an active-high or active-low GPIO callback.
+
+config REGULATOR_GPIO
+	bool "Read-only fixed/GPIO regulator state"
+	default n
+	help
+	  Describe fixed and GPIO-selected regulator states from validated
+	  device-tree properties without changing hardware state.
+
+config FIRMWARE_CLOCK
+	bool "Raspberry Pi firmware clock queries"
+	depends on ARCH_ARM64 && BCM2835_MAILBOX
+	default n
+	help
+	  Read firmware clock rate and enable state through mailbox property
+	  tags. Rate changes are intentionally not exposed.
+
+config FIRMWARE_RESET
+	bool "Raspberry Pi firmware reset provider"
+	depends on ARCH_ARM64 && BCM2835_MAILBOX
+	default n
+	help
+	  Expose the documented firmware VL805/xHCI reset notification.
+
+config BCM2711_CPRMAN
+	bool "Broadcom BCM2711 CPRMAN read-only clock observer"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Read CPRMAN clock control and divider registers and calculate rates
+	  for a caller-validated register window and oscillator frequency.
+
+config BCM2835_DMA
+	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Support bounded polled memory-to-memory transfers through validated
+	  BCM2835/BCM2711 DMA channel register windows. Descriptor and buffer
+	  DMA addresses must be translated and owned by the board.
+
+config BCM2835_PM_WDT
+	bool "Broadcom BCM2835/BCM2711 PM watchdog"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Control the PM watchdog timeout, start/stop/keepalive state and
+	  bounded hardware reset/poweroff sequences on a validated PM window.
+
+config RASPI_FIRMWARE_POWER
+	bool "Raspberry Pi firmware power-domain state"
+	depends on ARCH_ARM64 && BCM2835_MAILBOX
+	default n
+	help
+	  Query and request VideoCore power-domain states through mailbox
+	  property tags with firmware-ID range validation.
+
+config BCM2835_PM_WDT_DEV
+	bool "BCM2835 PM watchdog character device"
+	depends on BCM2835_PM_WDT
+	default n
+	help
+	  Register /dev/watchdog0 with ioctl-only start, stop, keepalive,
+	  timeout and status operations.
+
+config XHCI
+	bool "Polled xHCI host controller core"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Initialize an xHCI controller, configure its command and event
+	  rings, control root ports and issue Enable Slot commands using
+	  caller-provided MMIO and DMA-workspace buffers.
+
+config PCIE_BRCMSTB
+	bool "Broadcom STB/BCM2711 PCIe root complex"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Program the Broadcom BCM2711 PCIe root complex through
+	  caller-provided MMIO callbacks, including link bring-up and
+	  configuration-space index/data access. The board must validate
+	  the device-tree register and address windows and retain ownership.
+
+config SDHCI_SDIO
+	bool "Polled SDHCI SDIO identification and CMD52 access"
+	default n
+	help
+	  Identify an SDIO card through an SDHCI host and perform polled CMD52
+	  byte reads/writes. The host must provide validated register access
+	  callbacks and exclusive ownership of the controller.
+
 endmenu

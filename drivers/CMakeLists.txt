@@ -1,4 +1,12 @@
-if(CONFIG_BCM2835_MAILBOX OR CONFIG_BCMGENET_MDIO OR CONFIG_BCMGENET_MAC OR CONFIG_BCMGENET_DMA OR CONFIG_MII_PHY_LINK OR CONFIG_NET_LOOPBACK OR CONFIG_BCM_RNG200 OR CONFIG_BCM2711_THERMAL OR CONFIG_ARCH_BOARD_QEMU_RASPI4B)
+if(CONFIG_BCM2835_MAILBOX OR CONFIG_BCM2835_FIRMWARE_GPIO OR
+   CONFIG_GPIO_LED OR CONFIG_REGULATOR_GPIO OR CONFIG_FIRMWARE_CLOCK OR
+   CONFIG_FIRMWARE_RESET OR CONFIG_BCM2711_CPRMAN OR CONFIG_BCMGENET_MDIO OR
+   CONFIG_BCMGENET_MAC OR CONFIG_BCMGENET_DMA OR CONFIG_MII_PHY_LINK OR
+   CONFIG_NET_LOOPBACK OR CONFIG_BCM_RNG200 OR CONFIG_BCM2711_THERMAL OR
+   CONFIG_BCM2835_DMA OR CONFIG_BCM2835_PM_WDT OR CONFIG_RASPI_FIRMWARE_POWER OR
+   CONFIG_BCM2835_PM_WDT_DEV OR CONFIG_SDHCI_SDIO OR CONFIG_PCIE_BRCMSTB OR
+   CONFIG_XHCI OR
+   CONFIG_ARCH_BOARD_QEMU_RASPI4B)
   sinxos_add_library(drivers)
 endif()
 
@@ -55,4 +63,86 @@ endif()
 
 if(CONFIG_NET_LOOPBACK)
   target_sources(drivers PRIVATE net/loopback.c)
+endif()
+
+if(CONFIG_BCM2835_FIRMWARE_GPIO)
+  if(NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BCM2835_MAILBOX)
+    message(FATAL_ERROR "BCM2835_FIRMWARE_GPIO requires ARM64 and BCM2835_MAILBOX")
+  endif()
+  target_sources(drivers PRIVATE gpio/bcm2835_firmware_gpio.c)
+endif()
+
+if(CONFIG_GPIO_LED)
+  target_sources(drivers PRIVATE leds/gpio_led.c)
+endif()
+
+if(CONFIG_REGULATOR_GPIO)
+  target_sources(drivers PRIVATE regulator/regulator_gpio.c)
+endif()
+
+if(CONFIG_FIRMWARE_CLOCK)
+  if(NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BCM2835_MAILBOX)
+    message(FATAL_ERROR "FIRMWARE_CLOCK requires ARM64 and BCM2835_MAILBOX")
+  endif()
+  target_sources(drivers PRIVATE clock/firmware_clock.c)
+endif()
+
+if(CONFIG_FIRMWARE_RESET)
+  if(NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BCM2835_MAILBOX)
+    message(FATAL_ERROR "FIRMWARE_RESET requires ARM64 and BCM2835_MAILBOX")
+  endif()
+  target_sources(drivers PRIVATE reset/firmware_reset.c)
+endif()
+
+if(CONFIG_BCM2711_CPRMAN)
+  if(NOT CONFIG_ARCH_ARM64)
+    message(FATAL_ERROR "BCM2711_CPRMAN requires ARM64")
+  endif()
+  target_sources(drivers PRIVATE clock/bcm2711_cprman.c)
+endif()
+
+if(CONFIG_BCM2835_DMA)
+  if(NOT CONFIG_ARCH_ARM64)
+    message(FATAL_ERROR "BCM2835_DMA requires ARM64")
+  endif()
+  target_sources(drivers PRIVATE dma/bcm2835_dma.c)
+endif()
+
+if(CONFIG_BCM2835_PM_WDT)
+  if(NOT CONFIG_ARCH_ARM64)
+    message(FATAL_ERROR "BCM2835_PM_WDT requires ARM64")
+  endif()
+  target_sources(drivers PRIVATE watchdog/bcm2835_pm_wdt.c)
+endif()
+
+if(CONFIG_BCM2835_PM_WDT_DEV)
+  if(NOT CONFIG_BCM2835_PM_WDT)
+    message(FATAL_ERROR "BCM2835_PM_WDT_DEV requires BCM2835_PM_WDT")
+  endif()
+  target_sources(drivers PRIVATE watchdog/bcm2835_pm_wdt_dev.c)
+endif()
+
+if(CONFIG_RASPI_FIRMWARE_POWER)
+  if(NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BCM2835_MAILBOX)
+    message(FATAL_ERROR "RASPI_FIRMWARE_POWER requires ARM64 and BCM2835_MAILBOX")
+  endif()
+  target_sources(drivers PRIVATE power/raspi_firmware_power.c)
+endif()
+
+if(CONFIG_SDHCI_SDIO)
+  target_sources(drivers PRIVATE mmc/sdhci_sdio.c)
+endif()
+
+if(CONFIG_PCIE_BRCMSTB)
+  if(NOT CONFIG_ARCH_ARM64)
+    message(FATAL_ERROR "PCIE_BRCMSTB requires ARM64")
+  endif()
+  target_sources(drivers PRIVATE pci/pcie_brcmstb.c)
+endif()
+
+if(CONFIG_XHCI)
+  if(NOT CONFIG_ARCH_ARM64)
+    message(FATAL_ERROR "XHCI requires ARM64")
+  endif()
+  target_sources(drivers PRIVATE usb/xhci.c)
 endif()

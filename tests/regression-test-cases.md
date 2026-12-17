@@ -305,6 +305,8 @@ pwd
 | NET-003 | M | `./tests/loopback/run_tests.sh` → 验证软件回环注册、重复注册及失败重试，工作队列和网络锁错误、接口关闭与轮询；不模拟真实调度。 |
 | RNG-001 | M/H | `./tests/rng200/run_tests.sh` 测试健康故障、超时、锁错误、设备短读及设备树资源拒绝；在真机 RAM 运行 `--rng200-test`，检查 `/dev/hwrng0` 读取、自检、CLI 和 SD 启动恢复。不是熵质量或密码学安全测试。 |
 | THERMAL-001 | M/H | `./tests/thermal/run_tests.sh` 测试有效位、10 位采样换算、溢出、只读 `/dev/thermal0` 文本和 DTB 节点/thermal zone 系数拒绝；真机 RAM 运行 `--thermal-test` 要求 `THERMALTEST PASS error=0`，核对直接与设备读数一致、合理范围、CLI 和 SD 启动恢复。不验证持续监控、告警/降频或 thermal 框架。 |
+| FWFIRM-001 | M/H | `./tests/firmware/run_tests.sh` 覆盖 firmware expgpio 请求/响应校验、LED/regulator 极性状态、DTB 发现与拒绝路径；真机 RAM `--firmware-test` 要求 `FWFIRMTEST PASS error=0`，核对 8 线 expgpio、ACT/PWR 只读状态、SD IO/SD VCC 电压与 5 个调节器节点，并恢复 SD 启动。不验证 GPIO/regulator 写入。 |
+| CLOCK-001 | M/H | `./tests/clock/run_tests.sh` 覆盖 CPRMAN PLL/分频/父源与固件 clock/reset 协议及 DTB 拒绝路径；真机 RAM `--firmware-test` 要求 `CLOCKTEST PASS error=0`，核对 54 MHz 振荡器、CPRMAN 与固件 UART/EMMC2 配置频率一致、只读访问并恢复 SD 启动；不验证改频/门控或 USB 复位执行。 |
 | HW-001 | A/H | `python3 -m unittest discover -s tests -p test_rpi4b_hardware_ram_unit.py` 覆盖 ping 和传输重试、校验失败、未知状态、意外重启检测和恢复；按测试说明在专用测试卡上运行 `test_rpi4b_hardware_ram.py` 验证 RAM 启动及 SD 恢复。 |
 | CACHE-001 | A/H | `./tests/test_rpi4b_build_config.sh` 与 `./tests/genet/run_mdio_tests.sh` 检查缓存配置和诊断异常；`--genet-phy-test` 真机 RAM 镜像需输出 `GENETCACHETEST PASS`、`GENETGEOMETRYTEST PASS` 和 `GENETDMABUFTEST PASS`，不视为 DMA 一致性验证。 |
 | GENET-MAC-001 | A/H | `./tests/dtinfo/run_genet_tests.sh` 检查 MAC 地址优先级及无效地址；`--genet-phy-test` 真机 RAM 镜像需输出 `GENETMACTEST PASS` 和 `GENETDMASTATUS PASS`，不配置 MAC 或 DMA。 |

@@ -103,18 +103,11 @@ int raspi4b_mailbox_resources(const void *fdt, unsigned int fdt_size,
   return 0;
 }
 
-int raspi4b_mailbox_selftest(uint32_t *revision, uint32_t *millidegrees,
-                             uint32_t *uart_hz)
+int raspi4b_mailbox_initialize(uintptr_t *base, uint32_t *bus_address)
 {
   uintptr_t buffer = bcm2835_mailbox_buffer_address();
-  uintptr_t base;
-  uint32_t bus_address;
-  uint32_t result_revision;
-  uint32_t result_temperature;
-  uint32_t result_uart_hz;
-  int ret;
 
-  if (revision == NULL || millidegrees == NULL || uart_hz == NULL ||
+  if (base == NULL || bus_address == NULL ||
       buffer < (uintptr_t)_sbss ||
       buffer > (uintptr_t)_ebss ||
       (uintptr_t)_ebss - buffer < BCM2835_MAILBOX_BUFFER_SIZE)
@@ -122,8 +115,26 @@ int raspi4b_mailbox_selftest(uint32_t *revision, uint32_t *millidegrees,
       return -EINVAL;
     }
 
-  ret = raspi4b_mailbox_resources(fdt_get(), fdt_get_size(), buffer,
-                                  &base, &bus_address);
+  return raspi4b_mailbox_resources(fdt_get(), fdt_get_size(), buffer,
+                                   base, bus_address);
+}
+
+int raspi4b_mailbox_selftest(uint32_t *revision, uint32_t *millidegrees,
+                             uint32_t *uart_hz)
+{
+  uintptr_t base;
+  uint32_t bus_address;
+  uint32_t result_revision;
+  uint32_t result_temperature;
+  uint32_t result_uart_hz;
+  int ret;
+
+  if (revision == NULL || millidegrees == NULL || uart_hz == NULL)
+    {
+      return -EINVAL;
+    }
+
+  ret = raspi4b_mailbox_initialize(&base, &bus_address);
   if (ret < 0)
     {
       return ret;

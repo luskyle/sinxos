@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "sinxos/stdbool.h"
 #include "sinxos/stdint.h"
 
 struct raspi4b_sd_test_result_s
@@ -23,3 +24,20 @@ const char *raspi4b_sd_stage(void);
 int raspi4b_sd_fat_status(void);
 int raspi4b_sd_selftest(struct raspi4b_sd_test_result_s *result);
 int raspi4b_sd_write_selftest(uint64_t *sectors);
+
+struct raspi4b_sd_dma_result_s
+{
+  uint32_t sector;
+  uint32_t first_word;
+  uint32_t bytes;
+  unsigned int used_irq;
+  bool irq_attached;
+  int dma_ret;
+  int compare;
+  uint32_t last_status;
+  uint32_t adma_error;
+  uint32_t adma_address;
+  uint32_t present_state;
+};
+
+int raspi4b_sd_dma_selftest(struct raspi4b_sd_dma_result_s *result);

@@ -44,6 +44,12 @@ MAC 地址寄存器写入参考 Zephyr
 `GENETLOOPBACKTEST PASS tx=60 rx=60 speed=1000 full=1 error=0`。
 该结果只证明单帧内部 MAC 与 DMA 环路径，不验证物理 PHY/RGMII 线缆
 报文、中断、多帧背压、在途停机、独立冷启动时钟/引脚或网络栈。
+独立物理诊断 `--genet-physical-test` 通过 EXT GPHY/RGMII-RXID 发送
+60 字节 ARP 请求（192.168.1.3 查询 192.168.1.2），轮询 RX DMA 环
+接收并校验单播 ARP 回复，随后停止 DMA 并恢复 MAC/RGMII 快照；真机
+输出 `GENETPHYSICALTEST PASS tx=60 rx=60 frames=1 speed=1000 full=1
+peer=54:bf:64:7c:12:01 stage=0 error=0`。仍不包含中断、持续流量、
+多帧背压、在途停机或网络协议栈接入。
 
 `bcmgenet_mac_link_set` / `bcmgenet_mac_link_restore` 复用同一固定
 Zephyr 版本的速率与双工字段，支持 10/100 Mbps 半/全双工及
@@ -61,11 +67,13 @@ pause 协商或不同速率的物理链路。
 
 `bcmgenet_rgmii_rxid_set` / `bcmgenet_rgmii_restore` 为 GENET v5
 配置外部 `rgmii-rxid` 接口并提供原始 port/OOB 寄存器的恢复。
-沿用上述 Zephyr 版本的寄存器定义；延迟模式语义对照 Linux v6.12
-[`bcmmii.c`](https://github.com/torvalds/linux/blob/v6.12/drivers/net/ethernet/broadcom/genet/bcmmii.c)：
-该模式清除 `ID_MODE_DIS`，不能照搬 Zephyr 示例固定设置该位的策略。
-设置外部 GPHY port、清除 OOB disable、开启 RGMII mode；不强制 link-up，
-保留 OOB 中的其他位。port 寄存器按上游配置为外部 GPHY，恢复时还原全值。
+寄存器定义和位语义对照 U-Boot v2025.01 GENET 与 Linux v6.12
+`bcmmii.c` 核对。实际 Pi 4B 运行时 OOB 原值为 `0x00f10050`；
+真机物理 ARP 诊断表明该板 RGMII-RXID 路径需要保留/设置
+`RGMII_LINK`、`RGMII_MODE_EN` 和 `ID_MODE_DIS`，只清除
+`OOB_DISABLE`。清掉 `ID_MODE_DIS` 时链路状态读取仍显示 1000M 全双工，
+但物理收发无 RX 帧；因此该诊断使用与 U-Boot 一致的位组合，并在
+硬件指南记录实测结果。port 寄存器配置为外部 GPHY，恢复时还原全值。
 
 调用者须确认硬件版本和 PHY 模式，独占控制器并保持 MAC/DMA 停止，
 MAC 不在软件复位中；该接口不操作 PHY 延迟或初始化 PHY。

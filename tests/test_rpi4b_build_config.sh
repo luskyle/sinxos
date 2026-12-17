@@ -170,6 +170,36 @@ if ! grep -Fxq 'CONFIG_RASPI4B_PCIE_SELFTEST=y' "${pcie_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --pcie-bringup-test \
+  >"${TMP_DIR}/pcie-bringup.log" 2>&1
+pcie_bringup_config="${TEST_ROOT}/_build/raspi4b-cli-pcie-test-bringup/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_PCIE_SELFTEST=y' "${pcie_bringup_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST=y' "${pcie_bringup_config}" ||
+   ! grep -Fxq 'CONFIG_PCIE_BRCMSTB=y' "${pcie_bringup_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2835_PM_WDT=y' "${pcie_bringup_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2835_MAILBOX=y' "${pcie_bringup_config}" ||
+   ! grep -Fxq 'CONFIG_FIRMWARE_RESET=y' "${pcie_bringup_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST=y' "${pcie_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --pcie-bringup-test \
+     >"${TMP_DIR}/pcie-bringup-qemu.log" 2>&1; then
+  printf 'PCIe bring-up diagnostic was not isolated to its hardware build.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --xhci-test \
+  >"${TMP_DIR}/xhci.log" 2>&1
+xhci_config="${TEST_ROOT}/_build/raspi4b-cli-pcie-test-bringup-xhci/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_PCIE_SELFTEST=y' "${xhci_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST=y' "${xhci_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_XHCI_SELFTEST=y' "${xhci_config}" ||
+   ! grep -Fxq 'CONFIG_XHCI=y' "${xhci_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_XHCI_SELFTEST=y' "${pcie_bringup_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --xhci-test \
+     >"${TMP_DIR}/xhci-qemu.log" 2>&1; then
+  printf 'xHCI diagnostic was not isolated to its hardware build.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --el2-test \
   >"${TMP_DIR}/el2.log" 2>&1
 el2_config="${TEST_ROOT}/_build/raspi4b-cli-el2-test/seen.config"
@@ -345,6 +375,21 @@ if ! grep -Fxq 'CONFIG_RASPI4B_GENET_DMA_LOOPBACK_SELFTEST=y' "${dma_loopback_co
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --genet-physical-test \
+  >"${TMP_DIR}/genet-physical.log" 2>&1
+physical_config="${TEST_ROOT}/_build/raspi4b-cli-genet-test-phy-physical/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_GENET_PHYSICAL_SELFTEST=y' "${physical_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_GENET_PHY_SELFTEST=y' "${physical_config}" ||
+   ! grep -Fxq 'CONFIG_BCMGENET_DMA=y' "${physical_config}" ||
+   ! grep -Fxq 'CONFIG_BCMGENET_MAC=y' "${physical_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_GENET_PHYSICAL_SELFTEST=y' "${genet_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_GENET_PHYSICAL_SELFTEST=y' "${dma_loopback_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --genet-physical-test \
+     >"${TMP_DIR}/genet-physical-qemu.log" 2>&1; then
+  printf 'GENET physical diagnostic was not isolated to its hardware diagnostic.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --thermal-test \
   >"${TMP_DIR}/thermal.log" 2>&1
 thermal_config="${TEST_ROOT}/_build/raspi4b-cli-thermal-test/seen.config"
@@ -367,6 +412,147 @@ if ! grep -Fxq 'CONFIG_RASPI4B_THERMAL=y' "${thermal_device_config}" ||
    "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --thermal \
      >"${TMP_DIR}/thermal-device-qemu.log" 2>&1; then
   printf 'Thermal device build was not isolated from its self-test or QEMU.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --firmware-test \
+  >"${TMP_DIR}/firmware.log" 2>&1
+firmware_config="${TEST_ROOT}/_build/raspi4b-cli-firmware-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_FIRMWARE=y' "${firmware_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_FIRMWARE_SELFTEST=y' "${firmware_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2835_MAILBOX=y' "${firmware_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2835_FIRMWARE_GPIO=y' "${firmware_config}" ||
+   ! grep -Fxq 'CONFIG_GPIO_LED=y' "${firmware_config}" ||
+   ! grep -Fxq 'CONFIG_REGULATOR_GPIO=y' "${firmware_config}" ||
+   ! grep -Fxq 'CONFIG_FIRMWARE_CLOCK=y' "${firmware_config}" ||
+   ! grep -Fxq 'CONFIG_FIRMWARE_RESET=y' "${firmware_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2711_CPRMAN=y' "${firmware_config}" ||
+   grep -Fxq 'CONFIG_BCM2835_MAILBOX=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --firmware-test \
+     >"${TMP_DIR}/firmware-qemu.log" 2>&1; then
+  printf 'Firmware diagnostic configuration was not isolated to hardware builds.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --firmware \
+  >"${TMP_DIR}/firmware-device.log" 2>&1
+firmware_device_config="${TEST_ROOT}/_build/raspi4b-cli-firmware/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_FIRMWARE=y' "${firmware_device_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_FIRMWARE_SELFTEST=y' "${firmware_device_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --firmware \
+     >"${TMP_DIR}/firmware-device-qemu.log" 2>&1; then
+  printf 'Firmware discovery build was not isolated from its self-test or QEMU.\n' >&2
+  exit 1
+fi
+
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" "${TMP_DIR}/firmware-alone.config"
+printf '\nCONFIG_RASPI4B_FIRMWARE_SELFTEST=y\n' >>"${TMP_DIR}/firmware-alone.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/firmware-alone" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/firmware-alone.config" \
+     >"${TMP_DIR}/firmware-alone.log" 2>&1 ||
+   ! grep -Fq 'Firmware self-test requires RASPI4B_FIRMWARE' \
+     "${TMP_DIR}/firmware-alone.log"; then
+  printf 'Firmware self-test without firmware discovery was not rejected.\n' >&2
+  cat "${TMP_DIR}/firmware-alone.log" >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --dma-test \
+  >"${TMP_DIR}/dma.log" 2>&1
+dma_config="${TEST_ROOT}/_build/raspi4b-cli-dma-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_DMA=y' "${dma_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_DMA_SELFTEST=y' "${dma_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2835_DMA=y' "${dma_config}" ||
+   grep -Fxq 'CONFIG_BCM2835_DMA=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --dma-test \
+     >"${TMP_DIR}/dma-qemu.log" 2>&1; then
+  printf 'DMA diagnostic was not isolated to hardware builds.\n' >&2
+  exit 1
+fi
+
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" "${TMP_DIR}/dma-alone.config"
+printf '\nCONFIG_RASPI4B_DMA_SELFTEST=y\n' >>"${TMP_DIR}/dma-alone.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/dma-alone" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/dma-alone.config" \
+     >"${TMP_DIR}/dma-alone.log" 2>&1 ||
+   ! grep -Fq 'DMA self-test requires RASPI4B_DMA' "${TMP_DIR}/dma-alone.log"; then
+  printf 'DMA self-test without DMA discovery was not rejected.\n' >&2
+  cat "${TMP_DIR}/dma-alone.log" >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --pm-test \
+  >"${TMP_DIR}/pm.log" 2>&1
+pm_config="${TEST_ROOT}/_build/raspi4b-cli-pm-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_PM=y' "${pm_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_PM_SELFTEST=y' "${pm_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2835_PM_WDT=y' "${pm_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2835_PM_WDT_DEV=y' "${pm_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI_FIRMWARE_POWER=y' "${pm_config}" ||
+   grep -Fxq 'CONFIG_BCM2835_PM_WDT=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --pm-test \
+     >"${TMP_DIR}/pm-qemu.log" 2>&1; then
+  printf 'PM diagnostic was not isolated to hardware builds.\n' >&2
+  exit 1
+fi
+
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" "${TMP_DIR}/pm-alone.config"
+printf '\nCONFIG_RASPI4B_PM_SELFTEST=y\n' >>"${TMP_DIR}/pm-alone.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/pm-alone" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/pm-alone.config" \
+     >"${TMP_DIR}/pm-alone.log" 2>&1 ||
+   ! grep -Fq 'PM self-test requires RASPI4B_PM' "${TMP_DIR}/pm-alone.log"; then
+  printf 'PM self-test without PM discovery was not rejected.\n' >&2
+  cat "${TMP_DIR}/pm-alone.log" >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --sdio-test \
+  >"${TMP_DIR}/sdio.log" 2>&1
+sdio_config="${TEST_ROOT}/_build/raspi4b-cli-sdio-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_SDIO=y' "${sdio_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_SDIO_SELFTEST=y' "${sdio_config}" ||
+   ! grep -Fxq 'CONFIG_SDHCI_SDIO=y' "${sdio_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2711_CPRMAN=y' "${sdio_config}" ||
+   grep -Fxq 'CONFIG_SDHCI_SDIO=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --sdio-test \
+     >"${TMP_DIR}/sdio-qemu.log" 2>&1; then
+  printf 'SDIO diagnostic was not isolated to hardware builds.\n' >&2
+  exit 1
+fi
+
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" "${TMP_DIR}/sdio-alone.config"
+printf '\nCONFIG_RASPI4B_SDIO_SELFTEST=y\n' >>"${TMP_DIR}/sdio-alone.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/sdio-alone" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/sdio-alone.config" \
+     >"${TMP_DIR}/sdio-alone.log" 2>&1 ||
+   ! grep -Fq 'SDIO self-test requires RASPI4B_SDIO' "${TMP_DIR}/sdio-alone.log"; then
+  printf 'SDIO self-test without SDIO discovery was not rejected.\n' >&2
+  cat "${TMP_DIR}/sdio-alone.log" >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --sd-dma-test \
+  >"${TMP_DIR}/sd-dma.log" 2>&1
+sd_dma_config="${TEST_ROOT}/_build/raspi4b-cli-sd-readonly-sd-dma-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_SD_READONLY=y' "${sd_dma_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_SD_DMA=y' "${sd_dma_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_SD_DMA_SELFTEST=y' "${sd_dma_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_SD_DMA=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --sd-dma-test \
+     >"${TMP_DIR}/sd-dma-qemu.log" 2>&1; then
+  printf 'eMMC2 SD DMA diagnostic was not isolated to hardware builds.\n' >&2
+  exit 1
+fi
+
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" "${TMP_DIR}/sd-dma-alone.config"
+printf '\nCONFIG_RASPI4B_SD_DMA_SELFTEST=y\n' >>"${TMP_DIR}/sd-dma-alone.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/sd-dma-alone" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/sd-dma-alone.config" \
+     >"${TMP_DIR}/sd-dma-alone.log" 2>&1 ||
+   ! grep -Fq 'SD DMA self-test requires RASPI4B_SD_DMA' "${TMP_DIR}/sd-dma-alone.log"; then
+  printf 'SD DMA self-test without SD DMA was not rejected.\n' >&2
+  cat "${TMP_DIR}/sd-dma-alone.log" >&2
   exit 1
 fi
 

@@ -6,12 +6,19 @@
 
 | 目录 | 内容 |
 | --- | --- |
-| [gpio](gpio/README.md) | BCM2711 GPIO 寄存器操作 |
-| [mailbox](mailbox/README.md) | BCM 固件版本、温度和时钟查询 |
+| [clock](clock/README.md) | CPRMAN 只读时钟计算与固件时钟查询 |
+| [dma](dma/README.md) | BCM2835/BCM2711 DMA 通道与缓存一致性拷贝 |
+| [gpio](gpio/README.md) | BCM2711 GPIO 与固件 expgpio |
+| [leds](leds/README.md) | GPIO LED 逻辑与极性 |
+| [mailbox](mailbox/README.md) | 固件通用 property、版本、温度和时钟查询 |
+| [mmc](mmc/README.md) | SDHCI 主机与轮询 SDIO 识别/CMD52 |
+| [power](power/README.md) | 固件电源域状态查询与请求 |
+| [regulator](regulator/README.md) | 固定/GPIO 稳压器只读状态 |
+| [reset](reset/README.md) | 固件 VL805/xHCI 复位通知 |
 | [net](net/README.md) | 软件网络回环及 MDIO、PHY 驱动 |
 | [random](random/README.md) | RNG200 原始随机字读取 |
 | [thermal](thermal/README.md) | BCM2711 AVS 只读温度传感器 |
-| [watchdog](watchdog/README.md) | BCM PM 整机复位 |
+| [watchdog](watchdog/README.md) | BCM PM 看门狗、整机复位与 `/dev/watchdog0` |
 
 板级硬件状态和验收范围见[硬件指南](../docs/rpi4b-hardware.md)及
 [驱动集成清单](../docs/rpi4b-driver-checklist.md)。

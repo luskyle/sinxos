@@ -52,6 +52,18 @@ struct raspi4b_genet_loopback_result_s
   unsigned int full_duplex;
 };
 
+struct raspi4b_genet_physical_result_s
+{
+  unsigned int tx_length;
+  unsigned int rx_length;
+  unsigned int rx_frames;
+  unsigned int speed_mbps;
+  unsigned int full_duplex;
+  unsigned int matched;
+  unsigned int stage;
+  unsigned char peer_mac[6];
+};
+
 int raspi4b_genet_discover(const void *fdt, unsigned int fdt_size,
                            struct raspi4b_genet_resources_s *resources);
 
@@ -94,6 +106,10 @@ int raspi4b_genet_loopback_selftest(
   const void *fdt, unsigned int fdt_size,
   const struct raspi4b_genet_resources_s *resources,
   struct raspi4b_genet_loopback_result_s *result);
+int raspi4b_genet_physical_selftest(
+  const void *fdt, unsigned int fdt_size,
+  const struct raspi4b_genet_resources_s *resources,
+  struct raspi4b_genet_physical_result_s *result);
 
 /* Diagnostic snapshot only: control and status values are not atomic and
  * do not prove DMA has drained or that buffers can be reused.

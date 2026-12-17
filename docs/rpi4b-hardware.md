@@ -42,6 +42,7 @@
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
 | 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗用于 `reboot` 后重新进入 U-Boot 和网络启动；RNG200 可在专用测试镜像读取原始字；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。 | RNG 输出尚未接入熵池或完成熵质量评估；thermal 尚无持续监控、告警/降频或通用 thermal 框架支持。 |
+| 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现。 | 不改变 GPIO 方向/输出、稳压器或时钟；尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
 | 状态指示灯、USB-C 和可选 PoE | 尚未验证。实际存在的功能取决于具体板卡和连接的配件。                                                                                                         | 在制定并执行安全测试前，先确认指示灯和电源控制器归属、USB-C 数据与角色能力，以及可选 PoE 硬件。                                       |
 
 ### 官方资料与当前板卡设备树
@@ -70,7 +71,7 @@ Rev 1.4，列出四个 CPU 节点；这不意味着四核已启用。该次 DTB 
 
 | 节点 | 观察到的属性 | 边界 |
 | --- | --- | --- |
-| `/scb/ethernet@7d580000` | `brcm,bcm2711-genet-v5`，`status = "okay"` | 仅描述 MAC；内部 MAC 环回单帧已验证，物理链路网络收发尚未验证。 |
+| `/scb/ethernet@7d580000` | `brcm,bcm2711-genet-v5`，`status = "okay"` | 内部 MAC 环回及物理 RGMII/PHY 单帧 ARP 收发已验证；尚未接入网络协议栈。 |
 | `/scb/pcie@7d500000` | `brcm,bcm2711-pcie`，节点本身未指定 `status`，有 `dma-ranges` | 仍须检查祖先状态和正确转换；未枚举 PCIe。 |
 | `/soc/rng@7e104000` | `brcm,bcm2711-rng200`，`status = "okay"` | 不代表已初始化或可作为安全熵源。 |
 | `/soc/mailbox@7e00b880` | `brcm,bcm2835-mbox`，节点本身未指定 `status` | 不代表 SinxOS 已实现固件属性协议。 |
@@ -292,6 +293,29 @@ CRC32 前后为 `2d26bb8d` / `bff4c85f`，已恢复原 SD 启动。该结果只�
 一次只读采样，不代表持续监控、超温中断/降频、热区告警或独立冷启动
 时钟配置；驱动当前未接入 NuttX thermal 框架，不能替代完整 thermal
 policy。
+
+阶段 1 固件基础驱动已接入：通用 `bcm2835_mailbox_property()` 支持最多
+26 个值字并校验响应长度，firmware expgpio、GPIO LED、fixed/GPIO
+regulator、CPRMAN 只读时钟及 firmware clock/reset 驱动位于 `drivers/`，
+各自 README 记录来源与限制。板级代码验证 `/soc/firmware` 的 mailbox
+引用、`dma-ranges`、clocks/gpio/reset 子节点、`/leds` 两个 LED、5 个
+调节器节点（SD IO/VCC、cam1、3v3、5v0）和 `/soc/cprman@7e101000` 及
+振荡器父时钟；`--firmware` 启用发现，`--firmware-test` 额外运行只读
+诊断。Rev 1.4 真机诊断镜像 SHA-256
+`45531847c89553c72b2d98de6b0e72c5af5dc9080a087b508f60b0c4d03bf675`
+输出：
+
+```text
+FWFIRMTEST PASS error=0 gpio_state=0x42 gpio_out=0x7f act=0 pwr=1 sd_io_uv=3300000 sd_vcc_uv=3300000 regs=5
+CLOCKTEST PASS error=0 osc_hz=54000000 cprman_uart_hz=48000001 fw_uart_hz=48000000 uart_src=6 cprman_emmc2_hz=100000002 fw_emmc2_hz=100000000 emmc2_src=6 uart_en=1 fw_uart_en=1
+```
+
+该输出只读观察现存固件配置，没有改变 ACT/PWR LED、SD 电源/IO 电压、
+GPIO 方向或时钟，也没有触发固件 USB 复位；MBR/系统分区 CRC32 前后为
+`2d26bb8d` / `bff4c85f`，已恢复原 SD 启动。CPRMAN 计算值因定点舍入比
+固件报告值高 1–2 Hz，在容差内；`uart_src=6`/`emmc2_src=6` 对应
+PLLD_PER。阶段 1 尚未让控制台或 SD 驱动实际切换到这些时钟，也不包含
+稳压器/时钟写接口、多通道 mailbox 或超时恢复后的重用。
 
 固定版本的 [NuttX BCM2711 I2C 实现](https://github.com/apache/nuttx/blob/5f6ac1eac1b062e39b8a1ac3855ceef975f5fa38/arch/arm64/src/bcm2711/bcm2711_i2c.c)
 还不能直接启用：消息合并条件仅在方向、地址和频率全部不同时停止，
@@ -1204,6 +1228,82 @@ sudo dnsmasq --no-daemon --conf-file=/dev/null --port=0 --no-resolv --no-hosts \
 对板上 U-Boot 副本（SHA-256 `aefdcb10b0246409cc02e13d305b5f7f97d04baf523b1dbc5afe1379dd510ac1`）反汇编后，FDT 保留错误打印路径调用的 LMB 保留函数先检查已有区域；重复范围发生重叠且请求标志非零时直接返回失败，未进入后续 EFI 通知路径。结合 `booti` 前 `bdinfo` 中上述区域已按相同范围和标志保留，可以将这两条日志定位为重复保留报告，而非这些区域未被 LMB 保留。
 
 这一行为与上游记录的问题一致：[LMB 重复保留处理](https://github.com/u-boot/u-boot/commit/8b8b35a4f5edc8c3579ff82500b32655f94ec4c8)和 [FDT 启动处理](https://github.com/u-boot/u-boot/commit/5a6aa7d59133)共同区分已保留区域并避免误报。当前板卡的准确源码和配置仍未找到，尚未编译或部署修复版 U-Boot；升级或回移补丁前应核对具体版本，并测试真正冲突的保留区仍被拒绝。不要删除 DTB 保留项或仅隐藏告警。上述诊断只针对这两条日志，并不证明其他保留区处理完全安全；SinxOS 自身的动态保留区分配也仍未完成。
+
+### 阶段 2 真机诊断结果
+
+Phase 2 公共驱动及真机 RAM 诊断结果：
+
+- DMA：`./scripts/build_rpi4b_cli.sh --dma-test`，镜像 SHA-256
+  `a0f005fb42ca1268d46f55f0d3dc29bdc088b4eb3265d541475d3dca81405f2e`，
+  真机输出 `DMATEST PASS error=0 channel=0 lite=0 bytes=1024 copies=2`；
+  覆盖源/目的缓存刷新与 DMA 地址转换，通道使用后复位。
+- PM：`./scripts/build_rpi4b_cli.sh --pm-test`，修正后镜像 SHA-256
+  `64fe7b6f8bf146a16225d3731558f2724ec214141e9f44564ae18894a78f0b6c`，真机输出
+  `PMTEST PASS error=0 wdt=0 timeleft=0 timeout_rb=5000 domains=23 on=4
+  exists=0x7fffff onmask=0x480048 clocks=4 regs=3`。固件电源域改用
+  Linux 对应的 `GET_DOMAIN_STATE`/`SET_DOMAIN_STATE`（`0x00030030`/
+  `0x00038030`，设备树索引 0–22），避免旧接口只支持少数域的问题。
+  诊断只读电源域，不启动看门狗。
+- eMMC2 DMA：`./scripts/build_rpi4b_cli.sh --sd-dma-test`，镜像 SHA-256
+  `df2d3d35ceb6a6e63a05bd8622e5257a279a95c7461ab0d6bcd999b9ddda988f`，
+  真机输出 `SDDMATEST PASS error=0 sector=0 bytes=512
+  first_word=0x1000b8fa irq=2 attached=1`；ADMA2 描述符顺序为
+  attribute/length/address，`sd_read_sector()` 在启用
+  `CONFIG_RASPI4B_SD_DMA` 时使用该路径。
+- 三次 RAM 测试后均恢复原 SD 启动，MBR/system CRC32 保持
+  `2d26bb8d` / `bff4c85f`。限制：DMA 尚无中断驱动通道调度；看门狗
+  设备 ioctl 未触发真机启动/超时复位；电源域仅查询未切换。
+
+### GENET 物理 RGMII 收发诊断
+
+新增 `--genet-physical-test`：在已协商 1000M 全双工的物理链路上，
+通过 `bcmgenet_mac_traffic_start()` 启用无环回 TX/RX，配置 ring-16
+DMA，发送 60 字节 ARP 请求（源 192.168.1.3、查询 192.168.1.2），
+轮询接收并校验来自对端的单播 ARP 回复，最后停止 DMA 并恢复
+MAC/链路/RGMII 快照。修正了 `bcmgenet_rgmii_rxid_set()` 的 OOB
+位组合：本板运行时 `EXT_RGMII_OOB_CTRL=0x00f10050`，需要保留
+`RGMII_LINK`/`RGMII_MODE_EN`/`ID_MODE_DIS` 并只清除 `OOB_DISABLE`；
+清除 `ID_MODE_DIS` 时链路仍显示 1000M 全双工但物理 RX 收不到帧。
+镜像 SHA-256
+`7b6e619136674d11a426e8873bc63f2539f3d0674982530a9b6f58c63f8c816e`
+真机输出：
+`GENETPHYSICALTEST PASS tx=60 rx=60 frames=1 speed=1000 full=1 peer=54:bf:64:7c:12:01 stage=0 error=0`，
+随后恢复原 SD 启动，MBR/系统分区 CRC32 保持 `2d26bb8d`/`bff4c85f`。
+限制：仍为单帧轮询，不包含 GENET 中断、持续流量/背压、在途停机、
+PHY 链路变化或网络协议栈。
+
+### 阶段 3 当前进展与阻塞
+
+- **SDIO 轮询识别已通过真机诊断**：新增 `drivers/mmc/sdhci_sdio.*`、
+  `bsp/arm64/raspi4b/src/raspi4b_sdio.*` 与 `--sdio-test`。诊断验证
+  `/soc/mmcnr@7e300000`、`brcm,bcm2835-mmc`/`sdhci`、SDIO 引脚组、
+  `clocks = <&cprman 28>`、DMA 通道 11 和 `non-removable`，启用 CPRMAN
+  EMMC 时钟并读取 WL_ON 后，使用 `bcm2835-sdhci` 缺失能力寄存器对应的
+  3.3 V/High-Speed/1024 字节块能力覆盖与 CPRMAN 250 MHz 基准时钟，
+  以轮询 SDHCI 发起 CMD5/CMD3/CMD7 和 CMD52，读取 CCCR、Common CIS
+  指针/开头及 Function 1 基本寄存器（FBR/CIS 通过 function 0 访问）。
+  镜像 SHA-256 `5725e9227f40cf0e5c4323b58b243841387acee98179439f79fdfe0f1572ee05`
+  真机输出：
+  `SDIOTEST PASS error=0 stage=8 st=0x00000001 rsp=0x00001000 clk=1/0x00000296:0x00003000->250000007 ver=0x99020000 caps=0x01210000 wl=1/1/1 ocr=0xb0ffff00 funcs=3 rca=0001 cccr=3202000000000040 cis=0010ac/2004d00200000000 fbr=00000000`，
+  SD 启动区 CRC32 前后保持 `2d26bb8d`/`bff4c85f` 并恢复原 SD 启动。
+  `tests/mmc/run_tests.sh`、`tests/sdio/run_tests.sh` 与构建隔离测试
+  通过；限制是仅轮询单字节 CMD52 识别，没有 CMD53/中断/4-bit 总线或
+  Wi-Fi 固件和协议栈。R5 响应解析按 Linux `R5_STATUS` 掩码 `0xcb00`
+  处理错误位，并忽略 `0x3000` 的 I/O current state 状态位。
+- **PCIe 访问实验**：在设备 MMU 中增加条件映射后，`--pcie-test`
+  仍只应输出 `PCIETEST PASS`，任何控制器寄存器读取都会触发 SError。
+  同一块板卡在 U-Boot 中使用 `md.l` 读取成功：
+  `0xfd504068 = 0x000000b0`（PHYLINKUP+DL_ACTIVE 均置位）、
+  `0xfd504008 = 0x88003000`、`0xfd509210 = 0x00000000`。
+  说明 PCIe 控制器已上电且链路活动，问题与 EL1/异常路由或映射属性
+  有关，而非设备树地址或链路未起。
+- **清除 HCR_EL2.AMO 的后果**：组合镜像 `--pcie-test --el2-amo-test`
+  启动后 `EL2TEST`/`EL2AMOTEST` 正常，访问 PCIe 时不再出现 U-Boot
+  的 EL2 SError 报告，但 CPU 随后无响应，串口不再输出且无法通过
+  串口复位恢复。该实验说明仅清除 AMO 不足；当前板卡需要一次物理
+  断电重启。后续诊断在访问 PCIe 前必须先具备可恢复的 EL1 SError
+  处理或启用的 PM 看门狗，不得再次无防护访问。对应的 PCIe 临时
+  映射与探测代码已撤除，未进入默认构建或诊断脚本。
 
 ## 实施顺序
 

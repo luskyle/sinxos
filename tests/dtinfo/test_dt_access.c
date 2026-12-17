@@ -194,6 +194,15 @@ static void test_queries(const void *blob, size_t size)
   assert(dtb_node_available(blob, memory) == 1);
   assert(dtb_node_available(blob, -1) < 0);
   assert(dtb_node_available_recursive(blob, node) == 1);
+  assert(dtb_phandle_node(blob, 0) < 0);
+  assert(dtb_phandle_node(blob, 0xdeadbeefu) < 0);
+  {
+    uint32_t phandle = (uint32_t)fdt_get_phandle(blob, node);
+    if (phandle != 0)
+      {
+        assert(dtb_phandle_node(blob, phandle) == node);
+      }
+  }
   assert(dtb_node_available_recursive(blob, cpu) == 0);
   assert(dtb_node_available_recursive(blob, 0) == 1);
   assert(dtb_node_available_recursive(blob, -1) < 0);

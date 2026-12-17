@@ -62,6 +62,15 @@ GENET 或物理网络。
 `--thermal` 注册 `/dev/thermal0`，`--thermal-test` 真机要求
 `THERMALTEST PASS error=0`，只验证单次只读采样，不验证持续监控或
 热管理策略。
+`./tests/firmware/run_tests.sh` 检查 firmware expgpio property 请求、
+响应长度/状态校验，GPIO LED 与 fixed/GPIO regulator 极性及状态映射，以及
+firmware/LED/regulator DTB 发现、重复节点和非法属性拒绝；`--firmware-test`
+真机要求 `FWFIRMTEST PASS`，只读检查 8 线 expgpio、ACT/PWR LED、SD IO
+1.8/3.3 V 选择、SD VCC 3.3 V 和 5 个调节器节点。
+`./tests/clock/run_tests.sh` 检查 CPRMAN PLL/定点分频与源选择、固件时钟/
+复位 property 响应，以及 CPRMAN/firmware-clock/reset DTB 发现拒绝路径；
+`--firmware-test` 还要求 `CLOCKTEST PASS`，只读比较 CPRMAN 与固件 UART/
+EMMC2 频率，不切换时钟或触发 USB 复位。
 `./tests/gpio/run_tests.sh` 使用寄存器和锁桩检查公共 BCM2711 GPIO
 两组寄存器、映射边界及复用保护，并以设备树夹具检查板级资源验证和
 BCM 2–27 接口边界；不验证真实电平或电气安全。
@@ -475,3 +484,25 @@ python3 -m unittest discover -s tests -p test_rpi4b_sd_image.py -v
 输入校验以及失败时不发布不完整镜像。使用临时目录，不修改实体卡。
 脚本与测试中出现的路径和依赖详见
 [镜像工具说明](../scripts/README.md#生成分区镜像)。
+
+
+## Phase 2 主机测试
+
+```sh
+./tests/dma/run_tests.sh
+./tests/watchdog/run_tests.sh
+./tests/power/run_tests.sh
+./tests/mmc/run_tests.sh
+./tests/sdio/run_tests.sh
+```
+
+`tests/dma` 覆盖 BCM2835 DMA 控制块布局、通道空闲/复位、缓存刷新、
+范围/重叠拒绝和超时复位。`tests/watchdog` 覆盖 PM watchdog 的超时、
+启停、喂狗、快照恢复和错误注入。`tests/power` 覆盖固件电源域新标签
+请求、状态解码、响应校验和超时错误。真机诊断选项：
+`--dma-test`、`--pm-test`、`--sd-dma-test`、`--sdio-test` 均仅支持真机
+并输出 `DMATEST`/`PMTEST`/`SDDMATEST`/`SDIOTEST`。`tests/mmc` 验证 SDHCI
+状态机、CMD5/CMD3/CMD7、CMD52 CCCR/CIS 读取；`tests/sdio` 验证 mmcnr
+设备树、引脚、时钟和 DMA 资源校验。
+
+GENET 物理链路诊断：`./scripts/build_rpi4b_cli.sh --genet-physical-test`，在 192.168.1.2/192.168.1.3 对端可达的物理链路上输出 `GENETPHYSICALTEST PASS`；不包含中断或网络协议栈。

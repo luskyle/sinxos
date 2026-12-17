@@ -17,3 +17,6 @@ struct raspi4b_emmc2_info_s
 };
 
 int raspi4b_emmc2_probe(struct raspi4b_emmc2_info_s *info);
+int raspi4b_emmc2_dma_translate(const void *fdt, unsigned int fdt_size,
+                                uintptr_t physical, size_t length,
+                                uint32_t *dma_address);

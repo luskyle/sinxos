@@ -12,8 +12,17 @@ int raspi4b_rng200_register(void);
 #ifdef CONFIG_RASPI4B_THERMAL
 int raspi4b_thermal_register(void);
 #endif
-#ifdef CONFIG_RASPI4B_SD_FAT
+#ifdef CONFIG_RASPI4B_FIRMWARE
+#  include "raspi4b_clock.h"
+#  include "raspi4b_firmware.h"
+#endif
+#ifdef CONFIG_RASPI4B_PM
+#  include "raspi4b_pm.h"
+#endif
+#if defined(CONFIG_RASPI4B_SD_FAT) || defined(CONFIG_RASPI4B_SD_DMA_SELFTEST)
 #  include "raspi4b_sd.h"
+#endif
+#ifdef CONFIG_RASPI4B_SD_FAT
 
 static int g_sd_fat_status = -ENODEV;
 
@@ -73,6 +82,36 @@ void board_late_initialize(void)
       raspi4b_console_error("register /dev/console", ret);
       PANIC();
     }
+
+#ifdef CONFIG_RASPI4B_FIRMWARE
+  ret = raspi4b_firmware_initialize();
+  if (ret < 0)
+    {
+      raspi4b_console_error("initialize firmware GPIO/LED/regulators", ret);
+    }
+
+  ret = raspi4b_clock_initialize();
+  if (ret < 0)
+    {
+      raspi4b_console_error("initialize firmware/CPRMAN clocks", ret);
+    }
+#endif
+
+#ifdef CONFIG_RASPI4B_PM
+  ret = raspi4b_pm_initialize();
+  if (ret < 0)
+    {
+      raspi4b_console_error("initialize PM watchdog/power", ret);
+    }
+#endif
+
+#ifdef CONFIG_RASPI4B_SD_DMA_SELFTEST
+  ret = raspi4b_sd_register();
+  if (ret < 0)
+    {
+      raspi4b_console_error("initialize SD DMA test", ret);
+    }
+#endif
 
 #ifdef CONFIG_RASPI4B_RNG200
   ret = raspi4b_rng200_register();

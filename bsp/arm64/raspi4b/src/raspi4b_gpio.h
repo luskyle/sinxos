@@ -16,6 +16,7 @@
 int raspi4b_gpio_initialize(void);
 int raspi4b_gpio_function(unsigned int pin, unsigned int *function);
 int raspi4b_gpio_read(unsigned int pin, bool *value);
+int raspi4b_gpio_read_line(unsigned int pin, bool *value);
 int raspi4b_gpio_input(unsigned int pin);
 int raspi4b_gpio_output(unsigned int pin, bool value);
 int raspi4b_gpio_write(unsigned int pin, bool value);

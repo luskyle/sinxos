@@ -7,6 +7,7 @@
 #ifndef __SINXOS_LIBS_DTB_H
 #define __SINXOS_LIBS_DTB_H
 
+
 /* Read-only access to an 8-byte-aligned FDT. Offsets and returned pointers
  * refer to the supplied blob, which must remain unchanged while in use.
  * Call dtb_check() with its actual buffer size before using the other
@@ -25,6 +26,9 @@ int dtb_parent(const void *blob, int node);
 /* Resolve a single phandle property; reject malformed or ambiguous targets. */
 
 int dtb_property_node(const void *blob, int node, const char *property);
+/* Resolve an explicit phandle and reject duplicate or invalid values. */
+
+int dtb_phandle_node(const void *blob, unsigned int phandle);
 /* Start with -1; pass the previous result to find the next matching node. */
 
 int dtb_next_compatible(const void *blob, int previous,

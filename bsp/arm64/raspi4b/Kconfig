@@ -82,6 +82,33 @@ config RASPI4B_PCIE_SELFTEST
 	  Validate PCIe register, interrupt and address windows in the device
 	  tree without accessing registers or enumerating devices.
 
+config RASPI4B_PCIE_BRINGUP_SELFTEST
+	bool "Bring up the PCIe root complex with PM watchdog protection"
+	depends on RASPI4B_PCIE_SELFTEST && !RASPI4B_QEMU_UNVERIFIED_HEAP
+	depends on BUILD_FLAT && ARCH_DCACHE && !SMP
+	select BCM2835_PM_WDT
+	select BCM2835_MAILBOX
+	select FIRMWARE_RESET
+	select PCIE_BRCMSTB
+	default n
+	help
+	  Map the PCIe controller window and address window, arm the PM
+	  watchdog for 15 seconds, reset the bridge, start the link, notify
+	  firmware to reload the VL805, and probe configuration space. If an
+	  access hangs or raises SError, the hardware watchdog resets the
+	  board back to SD boot. Intended only for a dedicated diagnostic.
+
+config RASPI4B_XHCI_SELFTEST
+	bool "Probe the VL805 xHCI controller"
+	depends on RASPI4B_PCIE_BRINGUP_SELFTEST && !RASPI4B_QEMU_UNVERIFIED_HEAP
+	depends on BUILD_FLAT && ARCH_DCACHE && !SMP
+	select XHCI
+	default n
+	help
+	  Bring up the PCIe root complex, reset and power the VL805 root
+	  ports, and issue an xHCI Enable Slot command under PM watchdog
+	  protection. Intended only for a dedicated diagnostic.
+
 config RASPI4B_EL2_SELFTEST
 	bool "Report Raspberry Pi 4B boot exception-level state"
 	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
@@ -107,6 +134,30 @@ config RASPI4B_EXCEPTION_SELFTEST
 	help
 	  Register a diagnostic breakpoint hook, execute two BRKs and check
 	  the restored exception depth. The hook remains installed in this image.
+
+config RASPI4B_SDIO
+	bool "Discover Raspberry Pi 4B SDIO/SDHCI host resources"
+	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT && ARCH_DCACHE
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	select BCM2835_MAILBOX
+	select BCM2835_FIRMWARE_GPIO
+	select FIRMWARE_CLOCK
+	select FIRMWARE_RESET
+	select BCM2711_CPRMAN
+	select SDHCI_SDIO
+	default n
+	help
+	  Validate the mmcnr SDHCI node, SDIO pinctrl, EMMC clock, DMA
+	  channel and WL_ON firmware GPIO, then enable the clock for probing.
+
+config RASPI4B_SDIO_SELFTEST
+	bool "Run the Raspberry Pi 4B polled SDIO diagnostic"
+	depends on RASPI4B_SDIO
+	default n
+	help
+	  Enable the CPRMAN EMMC clock, temporarily power WL_ON if needed,
+	  identify the SDIO card with CMD5/CMD3/CMD7 and read CCCR, CIS and
+	  function 1 basic registers using polled CMD52. Restores WL_ON.
 
 config RASPI4B_GENET_SELFTEST
 	bool "Inspect Raspberry Pi 4B Ethernet resources"
@@ -190,6 +241,18 @@ config RASPI4B_GENET_DMA_LOOPBACK_SELFTEST
 	  The UMAC data path and RBUF configuration are not restored.
 	  Intended only for a dedicated diagnostic image.
 
+config RASPI4B_GENET_PHYSICAL_SELFTEST
+	bool "Transmit an ARP request and receive the reply over GENET RGMII"
+	depends on RASPI4B_GENET_PHY_SELFTEST && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	select BCMGENET_DMA
+	select BCMGENET_MAC
+	default n
+	help
+	  On real hardware with a live Ethernet peer at 192.168.1.2, send an
+	  ARP request from 192.168.1.3 over the physical RGMII path and verify
+	  the unicast reply through the GENET RX DMA ring. Restores the saved
+	  MAC, link and RGMII settings. Intended for a dedicated diagnostic image.
+
 config RASPI4B_THERMAL
 	bool "Register the Raspberry Pi 4B AVS read-only thermal sensor"
 	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP
@@ -207,6 +270,76 @@ config RASPI4B_THERMAL_SELFTEST
 	  Read the sensor directly and through /dev/thermal0 before starting
 	  the shell, verify a plausible millidegree Celsius value and check
 	  that both paths agree.
+
+
+config RASPI4B_FIRMWARE
+	bool "Discover Raspberry Pi firmware GPIO, LEDs, regulators and clocks"
+	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT && ARCH_DCACHE
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	select BCM2835_MAILBOX
+	select BCM2835_FIRMWARE_GPIO
+	select GPIO_LED
+	select REGULATOR_GPIO
+	select FIRMWARE_CLOCK
+	select FIRMWARE_RESET
+	select BCM2711_CPRMAN
+	default n
+	help
+	  Validate the firmware mailbox tree, expgpio controller, gpio-leds,
+	  fixed/GPIO regulators and CPRMAN clocks, then initialize read-only
+	  descriptors for diagnostics and later consumers.
+
+config RASPI4B_FIRMWARE_SELFTEST
+	bool "Run the Raspberry Pi 4B firmware GPIO/regulator/clock diagnostic"
+	depends on RASPI4B_FIRMWARE
+	default n
+	help
+	  Read firmware GPIO states, LED states, SD regulator voltages, CPRMAN
+	  clock registers and firmware UART/EMMC2 clock rates before starting
+	  the shell. No GPIO or regulator output is changed.
+
+
+config RASPI4B_DMA
+	bool "Discover Raspberry Pi 4B BCM2835/BCM2711 DMA resources"
+	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP
+	select BCM2835_DMA
+	default n
+	help
+	  Validate both DMA controller nodes, channel masks, interrupts and
+	  the legacy 32-bit RAM DMA address window before use.
+
+config RASPI4B_DMA_SELFTEST
+	bool "Run a polled BCM2835 DMA memory copy diagnostic"
+	depends on RASPI4B_DMA
+	default n
+	help
+	  Select an idle controller channel, perform two cache-coherent
+	  memory copies through a control block, verify the bytes and reset
+	  the channel. Intended for a dedicated hardware diagnostic image.
+
+
+config RASPI4B_PM
+	bool "Discover and register the Raspberry Pi 4B PM watchdog/power"
+	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT && ARCH_DCACHE
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	select BCM2835_MAILBOX
+	select BCM2835_PM_WDT
+	select BCM2835_PM_WDT_DEV
+	select RASPI_FIRMWARE_POWER
+	default n
+	help
+	  Validate the BCM2711 PM node, PM/ASB/RPIVID windows, reset/power
+	  domain cells, CPRMAN clock references and firmware power node.
+	  Register /dev/watchdog0 with bounded timeout/status ioctl controls.
+
+config RASPI4B_PM_SELFTEST
+	bool "Run the Raspberry Pi 4B PM watchdog/firmware power diagnostic"
+	depends on RASPI4B_PM
+	default n
+	help
+	  Read watchdog state, temporarily write and restore the WDOG timeout
+	  only while the watchdog is stopped, and query firmware power-domain
+	  states. No power-domain state is changed.
 
 config RASPI4B_NET_SELFTEST
 	bool "Test network stack UDP socket initialization"
@@ -252,6 +385,25 @@ config RASPI4B_SD_READONLY
 	  The /dev/mmcsd0 block device is read-only unless SD writes are
 	  separately enabled. Hotplug is not supported.
 
+config RASPI4B_SD_DMA
+	bool "Use eMMC2 SDHCI ADMA2 interrupt-driven sector reads"
+	depends on RASPI4B_SD_READONLY && DEVICE_TREE && LIBC_FDT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Select the 32-bit ADMA2 DMA path with GIC interrupt completion for
+	  eMMC2 sector reads. Requires validated emmc2bus DMA ranges and the
+	  eMMC2 controller interrupt.
+
+config RASPI4B_SD_DMA_SELFTEST
+	bool "Run the eMMC2 ADMA2/IRQ read diagnostic"
+	depends on RASPI4B_SD_DMA
+	default n
+	help
+	  Register the SD card, read sector 0 through PIO and through
+	  ADMA2/IRQ, require equal contents and at least one controller
+	  interrupt.
+
 config RASPI4B_SD_WRITE
 	bool "Enable experimental SD block writes"
 	depends on RASPI4B_SD_READONLY
@@ -275,6 +427,25 @@ config RASPI4B_SD_READ_SELFTEST
 	default n
 	help
 	  Initialize the SD card and read sectors in a diagnostic image only.
+
+config RASPI4B_SD_DMA
+	bool "Use eMMC2 SDHCI ADMA2 interrupt-driven sector reads"
+	depends on RASPI4B_SD_READONLY && DEVICE_TREE && LIBC_FDT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Select the 32-bit ADMA2 DMA path with GIC interrupt completion for
+	  eMMC2 sector reads. Requires validated emmc2bus DMA ranges and the
+	  eMMC2 controller interrupt.
+
+config RASPI4B_SD_DMA_SELFTEST
+	bool "Run the eMMC2 ADMA2/IRQ read diagnostic"
+	depends on RASPI4B_SD_DMA
+	default n
+	help
+	  Register the SD card, read sector 0 through PIO and through
+	  ADMA2/IRQ, require equal contents and at least one controller
+	  interrupt.
 
 config RASPI4B_SD_WRITE_SELFTEST
 	bool "Run destructive SD writes in QEMU only"

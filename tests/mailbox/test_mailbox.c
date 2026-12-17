@@ -102,26 +102,38 @@ void putreg32(uint32_t value, unsigned long address)
 
   assert(address == BASE + 0x20 && value == BUS + 8);
   assert(flushed && !submitted);
-  if (mode >= 10)
+  if (mode == 13)
+    {
+      assert(buffer[0] == 32 && buffer[1] == 0 && buffer[2] == 0x30041 &&
+             buffer[3] == 8 && buffer[4] == 8 && buffer[5] == 130 &&
+             buffer[6] == 0 && buffer[8] == 0);
+    }
+  else if (mode >= 10)
     {
       assert(buffer[0] == 32 && buffer[1] == 0 && buffer[2] == 0x30002 &&
-             buffer[3] == 8 && buffer[4] == 0 && buffer[5] == 2 &&
+             buffer[3] == 8 && buffer[4] == 8 && buffer[5] == 2 &&
              buffer[7] == 0);
     }
   else if (mode == 8 || mode == 9)
     {
       assert(buffer[0] == 32 && buffer[1] == 0 && buffer[2] == 0x30006 &&
-             buffer[3] == 8 && buffer[4] == 0 && buffer[5] == 0 &&
+             buffer[3] == 8 && buffer[4] == 8 && buffer[5] == 0 &&
              buffer[7] == 0);
     }
   else
     {
       assert(buffer[0] == 28 && buffer[1] == 0 && buffer[2] == 1 &&
-             buffer[3] == 4 && buffer[4] == 0 && buffer[6] == 0);
+             buffer[3] == 4 && buffer[4] == 4 && buffer[6] == 0);
     }
   submitted++;
   buffer[1] = RESPONSE;
-  if (mode >= 10)
+  if (mode == 13)
+    {
+      buffer[4] = RESPONSE | 8;
+      buffer[5] = 0;
+      buffer[6] = 1;
+    }
+  else if (mode >= 10)
     {
       buffer[4] = RESPONSE | 8;
       buffer[5] = mode == 12 ? 3 : 2;
@@ -153,6 +165,21 @@ int main(int argc, char **argv)
   assert(bcm2835_mailbox_firmware_revision(BASE, BUS, NULL) == -EINVAL);
   assert(bcm2835_mailbox_clock_rate(BASE, BUS, 0, &revision) == -EINVAL);
   assert(bcm2835_mailbox_clock_rate(BASE, BUS, 2, NULL) == -EINVAL);
+  {
+    uint32_t words[2] = { 130, 0 };
+    unsigned int count = 0;
+    assert(bcm2835_mailbox_property(BASE, BUS, 0, words, 2, &count) ==
+           -EINVAL);
+    assert(bcm2835_mailbox_property(BASE, BUS, 0x30041u, NULL, 2, &count) ==
+           -EINVAL);
+    assert(bcm2835_mailbox_property(BASE, BUS, 0x30041u, words, 2, NULL) ==
+           -EINVAL);
+    assert(bcm2835_mailbox_property(BASE, BUS, 0x30041u, words, 0, &count) ==
+           -EINVAL);
+    assert(bcm2835_mailbox_property(BASE, BUS, 0x30041u, words,
+                                    BCM2835_MAILBOX_MAX_VALUE_WORDS + 1,
+                                    &count) == -EINVAL);
+  }
   cache_line = 256;
   assert(bcm2835_mailbox_firmware_revision(BASE, BUS, &revision) == -ENOTSUP);
   cache_line = 64;
@@ -161,7 +188,17 @@ int main(int argc, char **argv)
   lock_result = 0;
   unlock_result = mode == 7 ? -EIO : 0;
 
-  if (mode >= 10)
+  if (mode == 13)
+    {
+      uint32_t words[2] = { 130, 0 };
+      unsigned int count = 0;
+      ret = bcm2835_mailbox_property(BASE, BUS, 0x30041u, words, 2, &count);
+      if (ret == 0)
+        {
+          assert(count == 2 && words[0] == 0 && words[1] == 1);
+        }
+    }
+  else if (mode >= 10)
     {
       ret = bcm2835_mailbox_clock_rate(BASE, BUS, 2, &revision);
     }
@@ -211,6 +248,9 @@ int main(int argc, char **argv)
       break;
     case 10:
       assert(ret == 0 && revision == 48000000 && invalidated == 1);
+      break;
+    case 13:
+      assert(ret == 0 && flushed == 1 && invalidated == 1 && received == 1);
       break;
     case 11:
       assert(ret == -ENODEV && revision == 0xdeadbeef && invalidated == 1);

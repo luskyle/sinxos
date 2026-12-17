@@ -98,7 +98,7 @@ static void test_rgmii(void)
       registers[0x8c / 4] = old;
       assert(bcmgenet_rgmii_rxid_set(BASE, &saved) == 0);
       assert(registers[4 / 4] == 3);
-      assert(registers[0x8c / 4] == (0x80000041u | (i << 4)));
+      assert(registers[0x8c / 4] == 0x80010051u);
       assert(saved.port == 4 && saved.oob == old);
       assert(registers[0x808 / 4] == 8);
       assert(write_addresses[0] == BASE + 4);
@@ -245,6 +245,55 @@ static void test_loopback(void)
   drop = 1u << 2;
   assert(bcmgenet_mac_loopback_stop(BASE, &snapshot) == -EUCLEAN);
   assert(writes == 2 && registers[0x808 / 4] == 0x800b);
+}
+
+static void test_traffic(void)
+{
+  struct bcmgenet_mac_traffic_snapshot_s snapshot = { 0 };
+  struct bcmgenet_mac_traffic_snapshot_s invalid;
+
+  reset();
+  assert(bcmgenet_mac_traffic_start(BASE, NULL) == -EINVAL);
+  assert(bcmgenet_mac_traffic_start(0, &snapshot) == -EINVAL);
+  assert(bcmgenet_mac_traffic_start(BASE + 1, &snapshot) == -EINVAL);
+  assert(bcmgenet_mac_traffic_start(UINTPTR_MAX - 3, &snapshot) == -EINVAL);
+  assert(bcmgenet_mac_traffic_stop(BASE, NULL) == -EINVAL);
+  assert(writes == 0);
+
+  reset();
+  registers[0x808 / 4] |= 1;
+  assert(bcmgenet_mac_traffic_start(BASE, &snapshot) == -EBUSY);
+  registers[0x808 / 4] = 0x2008;
+  assert(bcmgenet_mac_traffic_start(BASE, &snapshot) == -EBUSY);
+  registers[0x808 / 4] = 0x8008;
+  assert(bcmgenet_mac_traffic_start(BASE, &snapshot) == -EBUSY);
+  assert(writes == 0);
+
+  reset();
+  assert(bcmgenet_mac_traffic_start(BASE, &snapshot) == 0);
+  assert(writes == 1 && registers[0x808 / 4] == 0xb);
+  assert(snapshot.command == 8);
+  invalid = snapshot;
+  invalid.command |= 1;
+  assert(bcmgenet_mac_traffic_stop(BASE, &invalid) == -EINVAL);
+  invalid.command = 0x2008;
+  assert(bcmgenet_mac_traffic_stop(BASE, &invalid) == -EINVAL);
+  registers[0x3044 / 4] = 1;
+  assert(bcmgenet_mac_traffic_stop(BASE, &snapshot) == -EBUSY);
+  registers[0x3044 / 4] = 0;
+  assert(bcmgenet_mac_traffic_stop(BASE, &snapshot) == 0);
+  assert(writes == 2 && registers[0x808 / 4] == 8);
+
+  reset();
+  drop = 1u << 1;
+  assert(bcmgenet_mac_traffic_start(BASE, &snapshot) == -EIO);
+  assert(writes == 2 && registers[0x808 / 4] == 8);
+
+  reset();
+  assert(bcmgenet_mac_traffic_start(BASE, &snapshot) == 0);
+  drop = 1u << 2;
+  assert(bcmgenet_mac_traffic_stop(BASE, &snapshot) == -EUCLEAN);
+  assert(writes == 2 && registers[0x808 / 4] == 0xb);
 }
 
 static void test_link(void)
@@ -453,6 +502,7 @@ int main(void)
   test_link();
   test_rgmii();
   test_loopback();
+  test_traffic();
   puts("GENET MAC configuration tests passed.");
   return 0;
 }

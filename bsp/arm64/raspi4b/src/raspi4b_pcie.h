@@ -6,6 +6,9 @@
 
 #pragma once
 
+#include "sinxos/stdbool.h"
+#include "sinxos/stdint.h"
+
 struct raspi4b_pcie_resources_s
 {
   unsigned long long address;
@@ -20,5 +23,48 @@ struct raspi4b_pcie_resources_s
   unsigned int irq_flags[2];
 };
 
+struct raspi4b_pcie_bringup_result_s
+{
+  int error;
+  unsigned int stage;
+  bool link_up;
+  bool firmware_reset_done;
+  int reset_error;
+  uint32_t revision;
+  uint32_t status;
+  uint32_t misc_ctrl;
+  uint32_t sw_init;
+  uint32_t hard_debug;
+  uint32_t rc_id;
+  uint32_t rc_class;
+  uint32_t dev_id;
+  uint32_t dev_class;
+  uint32_t dev_bar0_before;
+  uint32_t dev_bar0_mask;
+  uint32_t dev_bar0_size;
+  uint32_t dev_bar0_assigned;
+  uint32_t dev_command;
+  uint32_t xhci_cap0;
+  uint32_t xhci_hcsparams1;
+  uint32_t xhci_hccparams1;
+  uint32_t xhci_dboff;
+  uint32_t xhci_rtsoff;
+  uint32_t xhci_hccparams2;
+  uint32_t xhci_usbcmd;
+  uint32_t xhci_usbsts;
+  uint32_t outbound_lo;
+  uint32_t outbound_hi;
+  uint32_t outbound_base_limit;
+  uint32_t outbound_base_hi;
+  uint32_t outbound_limit_hi;
+  uint64_t window_pte;
+  uint32_t bridge_bus;
+  uint32_t bridge_mem;
+};
+
 int raspi4b_pcie_resources(const void *fdt, unsigned int fdt_size,
                             struct raspi4b_pcie_resources_s *resources);
+int raspi4b_pcie_bringup_selftest(
+  struct raspi4b_pcie_bringup_result_s *result);
+int raspi4b_pcie_xhci_selftest(
+  struct raspi4b_pcie_bringup_result_s *result);
