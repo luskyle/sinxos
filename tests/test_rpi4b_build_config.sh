@@ -243,7 +243,7 @@ for variant in NO_BASE NO_DRIVER SMP QEMU NONFLAT NO_CACHE; do
 done
 
 # OS input queues and the HID event bridge remain explicit, default-off helpers.
-for feature in INPUT_EVENT_DEV USB_HID_INPUT; do
+for feature in INPUT_EVENT_DEV USB_HID_INPUT USB_HID_INPUTDEV; do
   if grep -Fxq "CONFIG_${feature}=y" "${xhci_config}" "${qemu_config}"; then
     printf 'Input helper unexpectedly enabled by default: %s\n' "${feature}" >&2
     exit 1
@@ -273,6 +273,24 @@ for variant in SMP NONFLAT NO_PSEUDOFS NO_ARM64 NO_INPUT NO_XHCI; do
        "${TMP_DIR}/input-invalid.log"; then
     printf 'Invalid input helper configuration accepted: %s\n' "${variant}" >&2
     cat "${TMP_DIR}/input-invalid.log" >&2
+    exit 1
+  fi
+done
+
+# A resident input worker cannot silently compile without its adapter/queue.
+for missing in USB_HID_INPUT SCHED_WORKQUEUE; do
+  input_config="${TMP_DIR}/input-worker-${missing}.config"
+  cp "${xhci_config}" "${input_config}"
+  printf '\nCONFIG_INPUT_EVENT_DEV=y\nCONFIG_USB_HID_INPUT=y\nCONFIG_USB_HID_INPUTDEV=y\nCONFIG_SCHED_WORKQUEUE=y\n' >>"${input_config}"
+  sed -i "/^CONFIG_${missing}=/d" "${input_config}"
+  printf '\nCONFIG_%s=n\n' "${missing}" >>"${input_config}"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/input-worker-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${input_config}" \
+       >"${TMP_DIR}/input-worker-invalid.log" 2>&1 ||
+     ! grep -q 'USB_HID_INPUTDEV requires USB_HID_INPUT and SCHED_WORKQUEUE' \
+       "${TMP_DIR}/input-worker-invalid.log"; then
+    printf 'Invalid input worker configuration accepted: %s\n' "${missing}" >&2
+    cat "${TMP_DIR}/input-worker-invalid.log" >&2
     exit 1
   fi
 done

@@ -1128,3 +1128,21 @@ open内注销、发布/注销/close失败以及解锁失败在等待者运行前
 ELF无未定义符号，既有RWX告警保留。没有BSP实际输入调用、节点/worker、
 QEMU内核运行或新真机证据。legacy void投递无法返回背压，未来HID worker
 必须使用checked接口，并在队列满时只重试同一CPU事件的enqueue。
+
+随后加入 `USB_HID_INPUTDEV` 私有worker和retained查询API。相同入口现在
+另测两种ABI各200轮键鼠启停、42个隔离故障：快速stop/start代数、回调请求、
+CPU pending背压、close→旧输入排空→release→释放排空→retire、失败open也
+关闭、guard失败只调用一次、cleanup失败不重试/不喂狗、队列创建/重排/取消/
+释放、旧unlink文件和同名替换。16种行为变体在两种ABI均编译后被断言拒绝，
+前后基线通过；配置测试新增worker缺adapter/缺workqueue的两种拒绝。
+
+`bash tests/input/run_usb_composition.sh` 也由总入口运行，跨TU保留不同OS
+模型，组合实际worker/输入上层/转换/BSP helper/共享owner/HID class/xHCI，
+每种ABI覆盖18个LS/FS/HS root/最近或继承TT会话、4个wire失败、2个隔离
+close/Halt失败和1087次owner-free输入加锁检查；通过字符设备实际read
+核对X11数值、press/release及有符号鼠标位移。只有OS和硬件/USB设备侧与
+已寻址transport接入建模，不包含实际BSP端口/电源/watchdog启动绑定。
+两种ARM64正常库/ELF/镜像与独立19 API ELF、storage/键盘/鼠标三个实际
+指定端口诊断的ARM64库/ELF/镜像通过。主机模型和链接不替代实际内核/真机。
+下一依赖是USB raw PM watchdog与WLAN `/dev/watchdog0`的多客户端协调，
+再接实际常驻BSP入口；全部20类硬件及原SD恢复要求保持。

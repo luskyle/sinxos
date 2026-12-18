@@ -36,21 +36,33 @@ struct file_operations
  int (*unlink)(struct inode *);
 };
 extern _Thread_local bool test_irq;
-extern _Thread_local bool test_locked;
+extern _Thread_local bool test_locked, force_owned;
+extern _Thread_local mutex_t *held_mutexes[8];
+extern _Thread_local unsigned int held_mutex_count;
+extern _Thread_local unsigned int critical_depth;
+typedef unsigned long irqstate_t;
+static inline irqstate_t enter_critical_section(void) { return critical_depth++; }
+static inline void leave_critical_section(irqstate_t flags) { assert(critical_depth==flags+1);critical_depth=flags; }
 extern int lock_error, unlock_error, alloc_error, sem_error;
 extern _Thread_local int scheduler_depth;
 extern void (*release_observer)(void);
 extern unsigned int allocations;
 extern atomic_int blocked_waiters;
+extern void (*input_model_lock_observer)(void);
 static inline bool up_interrupt_context(void) { return test_irq; }
 static inline int nxmutex_lock(mutex_t *m)
-{ if (lock_error) return lock_error; assert(!test_locked); int r=pthread_mutex_lock(m); if(!r)test_locked=true; return -r; }
-static inline bool nxmutex_is_hold(mutex_t *m) { (void)m;return test_locked; }
+{ if(input_model_lock_observer)input_model_lock_observer();
+  if(lock_error){return lock_error;}assert(held_mutex_count<8);
+  for(unsigned int i=0;i<held_mutex_count;i++)assert(held_mutexes[i]!=m);
+  int r=pthread_mutex_lock(m);if(!r){held_mutexes[held_mutex_count++]=m;test_locked=true;}return -r; }
+static inline bool nxmutex_is_hold(mutex_t *m)
+{ if(force_owned)return true;for(unsigned int i=0;i<held_mutex_count;i++)if(held_mutexes[i]==m)return true;return false; }
 static inline int sched_lock(void) { assert(scheduler_depth==0);scheduler_depth++;return 0; }
 static inline int sched_unlock(void)
 { assert(scheduler_depth==1);scheduler_depth--;if(release_observer){void(*f)(void)=release_observer;release_observer=NULL;f();}return 0; }
 static inline int nxmutex_unlock(mutex_t *m)
-{ assert(test_locked&&scheduler_depth==1);test_locked=false;int ret=-pthread_mutex_unlock(m);return unlock_error?unlock_error:ret; }
+{ assert(test_locked&&scheduler_depth==1&&held_mutex_count&&held_mutexes[held_mutex_count-1]==m);
+  held_mutex_count--;test_locked=held_mutex_count!=0;int ret=-pthread_mutex_unlock(m);return unlock_error?unlock_error:ret; }
 static inline void *kmm_zalloc(size_t n)
 { if(alloc_error)return NULL; void *p=calloc(1,n); if(p)allocations++; return p; }
 static inline void kmm_free(void *p)

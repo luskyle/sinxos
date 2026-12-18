@@ -26,6 +26,13 @@ if(CONFIG_USB_HID_INPUT)
   target_sources(drivers PRIVATE input/usb_hid_input.c)
 endif()
 
+if(CONFIG_USB_HID_INPUTDEV)
+  if(NOT CONFIG_USB_HID_INPUT OR NOT CONFIG_SCHED_WORKQUEUE)
+    message(FATAL_ERROR "USB_HID_INPUTDEV requires USB_HID_INPUT and SCHED_WORKQUEUE")
+  endif()
+  target_sources(drivers PRIVATE input/usb_hid_inputdev.c)
+endif()
+
 if(CONFIG_BCM2711_BSC_MASTER)
   if(NOT CONFIG_BCM2711_BSC OR NOT CONFIG_ARCH_ARM64 OR
      NOT CONFIG_BUILD_FLAT OR CONFIG_SMP)

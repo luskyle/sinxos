@@ -20,6 +20,17 @@ config USB_HID_INPUT
 	  reports to relative OS input events using checked enqueue. Does not
 	  create a device, worker, layout/console, IRQ or hotplug service.
 
+config USB_HID_INPUTDEV
+	bool "Explicit USB boot HID input device and private worker"
+	depends on USB_HID_INPUT && SCHED_WORKQUEUE
+	default n
+	help
+	  Register one explicitly configured keyboard or mouse node and private
+	  work queue. Start/stop are asynchronous, CPU events survive queue
+	  backpressure and teardown drains old/synthetic input before retirement.
+	  A BSP transport must provide authorized target, owner and coordinated
+	  reset-guard lifecycles; this option does not probe or bind hardware.
+
 config BCM2711_BSC
 	bool "Broadcom BCM2711 bounded polled I2C core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

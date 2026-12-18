@@ -388,6 +388,21 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   start/poll/stop、CPU待投递事件与合成释放排空，再做物理恢复及指定键鼠
   验收。未引入布局/控制台、非boot/IRQ/热插拔支持。
 
+  2026-12-19 后续新增默认关闭的 `USB_HID_INPUTDEV`，显式配置一个键盘或
+  鼠标节点/私有worker，start/stop异步请求按代数先关闭旧会话；保留CPU
+  pending输入并在owner外投递，close→旧输入排空→release→释放排空→retire。
+  cleanup失败不重试/不再喂狗，失败guard也不再keepalive；旧unlink文件和
+  同名新设备分开管理。两种ABI各200轮启停、42隔离故障、16种双ABI反向
+  控制通过；实际worker/input upper/adapter/helper/owner/class/xHCI组合
+  各18个LS/FS/HS root/TT会话、4个wire失败、2个close/Halt隔离失败和
+  1087次owner-free输入加锁检查通过。两种ARM64正常库/ELF/镜像和全部
+  19 API独立ELF链接通过，既有USB/config回归通过。
+  指定端口引擎内部拆成open/close-hardware/finish，原诊断顺序保持。
+  **尚未接BSP常驻启动/端口/电源/guard回调**：USB raw PM watchdog与WLAN
+  `/dev/watchdog0`共用硬件，后者没有per-file lease；不能以一个布尔授权
+  或is_running快照代替协调。下一步先实现真实多客户端guard，再绑定常驻
+  入口和真机验收。完整20类范围及原物理恢复顺序保持。
+
 ### 阶段 4：显示、GPU、视频和平台收尾
 
 - 按 DTB overlay 实际启用情况推进 framebuffer、VC4 KMS/HDMI、V3D、

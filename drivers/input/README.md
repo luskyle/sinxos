@@ -2,7 +2,9 @@
 
 `INPUT_EVENT_DEV` 默认关闭，仅支持当前 single-core ARM64 flat、可注销
 pseudofs 节点的配置。`USB_HID_INPUT` 另要求前者与 XHCI，只构建转换接口。
-这些选项不会注册设备、启动 worker 或绑定物理端口，没有新增真机验收。
+这两个选项不会注册设备或启动 worker。另有默认关闭的 `USB_HID_INPUTDEV`，
+要求 `USB_HID_INPUT && SCHED_WORKQUEUE`，由调用者显式注册节点并启动私有
+worker；这些选项均不自动绑定物理端口，没有新增真机验收。
 
 ## 来源和许可证
 
@@ -52,6 +54,9 @@ USB owner 形成嵌套；worker 先把 HID 事件保存在 CPU，再释放 owner
 无法返回背压，调用者可能丢弃新事件；HID worker 必须使用 checked API。
 鼠标 padding 在上层清零，wheel配置分别保持原生ABI。新
 `mouse_unregister_checked` 返回错误；原 void 版本仍保留。
+`keyboard_event_retained` / `mouse_event_retained` 在输入锁内查询 lower
+是否仍被注册表或旧文件引用，返回1/0/负错误；不能以无锁读取 `priv`
+代替这个检查来重用 lower。
 
 `usb_hid_input_keysym` 将标准 US level-one 键盘 usage 转成未组合的 X11
 keysym，支持字母/数字/标点、控制/导航、F1..F24、keypad、左右modifier及
@@ -77,8 +82,51 @@ EINVAL，未知usage ENOTSUP，队列满 EAGAIN。只有相应设备参数需要
 17份编译成功行为反向控制均拒绝，前后未修改基线通过；ASan/UBSan、完整
 USB回归、默认关闭和六种非法构建配置拒绝通过。
 
-两种ARM64配置的正常库/ELF/镜像与独立保留全部12个API的ELF链接通过，
-未定义符号为空，既有RWX LOAD告警保留。正常BSP仍未调用这些输入API，
-没有输入节点绑定、常驻HID worker、布局/控制台、QEMU内核运行或真机证据。
-下一步接共享owner下的板级start/poll/stop、待投递事件持有、释放事件排空和
-节点注销顺序；需要指定物理目标与原启动恢复条件后才能做键鼠真机验收。
+两种ARM64配置的正常库/ELF/镜像与独立保留全部19个API（原12、retained2、
+worker5）的ELF链接通过，未定义符号为空，既有RWX LOAD告警保留。
+
+## 显式输入节点与私有 worker
+
+`usb_hid_inputdev.c/.h` 为本项目 Apache-2.0 实现，没有额外上游移植。
+`register(config)` 只注册一个 keyboard 或 mouse 节点并创建单任务私有
+workqueue；`start()` / `stop()` 异步改变请求，`statistics()` 提供状态与
+错误/输入/背压计数。1..100ms间隔至少一个tick，每轮最多32次CPU/USB
+动作；NAK、空报告和类队列ENOSPC都受预算限制。请求代数要求快速stop/start
+也先关闭旧会话；回调中的请求在worker结束交接时检查，不递归执行worker。
+
+调用者提供驻留context和open/submit/poll/read/close/release/retire/
+keepalive回调，每次返回前释放controller owner；输入上层加锁时不能仍
+持有owner。open只打开明确目标、不自动submit，失败也必须配对一次close。
+read返回一条旧事件或EAGAIN，未绑定的失败open也须报告空输入；板级helper
+在绑定前已保留DMA但尚无class时，read的ENODEV应转换为EAGAIN，release的
+ENODEV转换为无输入可释放。这个转换不允许跳过最终DMA/slot退役检查。
+
+队列满只重试同一CPU pending事件，不重放报告或提前读取下一条。停止顺序为
+close（证明硬件与逻辑电源已关闭/恢复）→排空旧输入→release→排空合成释放
+→retire（释放reset guard）。close/release/retire失败不重试；保留对象、
+guard及故障状态，不再调度/喂狗。keepalive失败只调用一次，仍尝试一次硬件
+关闭；慢读者排空期间不再喂失败guard。worker重排失败时也尽量关闭；无法
+排空则保留并报告cleanup_error。实际硬件恢复结果仍由调用者负责。
+内部等待/停止状态与负errno分离：submit的任何错误（包括EAGAIN）以及
+transport的ECANCELED都进入关闭，不被误当等待或控制请求；只有poll的
+EAGAIN/类ENOSPC和输入enqueue背压可以等待下一轮。
+
+外部unlink后旧文件仍持有lower时，保留CPU事件等待关闭；确认没有接收者后
+才丢弃并计数，再处理合成释放和退役。不删除新注册的同名设备。unregister
+仅允许closed且DOWN/FAULT，先同步取消再注销节点/释放私有队列，接受本树
+cancel返回1的“已等待回调结束”语义；旧文件全部关闭前拒绝重新注册。
+控制锁的解锁故障在解除调度锁前发布隔离，后续API拒绝。
+
+两种ABI各200轮键鼠启停、42个隔离故障、慢读者/代数/回调请求/有界空报告/
+unlink及同名替换/旧文件/guard失败通过。16种行为错误变体在两种ABI均
+编译后被拒绝，前后未修改基线通过。`run_usb_composition.sh` 另组合实际
+worker/input upper/adapter/BSP helper/owner/HID class/xHCI，两种ABI各18个
+LS/FS/HS root/TT会话、4个wire失败、2个隔离close/Halt失败及1087次
+owner-free输入加锁检查通过；只有OS、寄存器/USB设备侧与已寻址transport
+接入建模，**没有实际板级端口/电源/watchdog绑定**。
+
+正常BSP仍未调用这些输入API，没有板级输入节点、布局/控制台、QEMU内核
+运行或键鼠真机证据。下一依赖是共享PM watchdog协调：USB诊断使用raw PM
+接口，WLAN runtime使用`/dev/watchdog0`，后者当前没有per-file lease；
+不能并行启停同一硬件guard。先完成真实多客户端协调，再绑定显式板级
+start/poll/stop及原SD恢复和指定键鼠验收。非boot、IRQ/热插拔仍未实现。

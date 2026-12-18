@@ -15,10 +15,13 @@
 #include "sinxos/libs/input/virtio-input-event-codes.h"
 #include "drivers/input/usb_hid_input.h"
 
-_Thread_local bool test_irq, test_locked;
+_Thread_local bool test_irq, test_locked, force_owned;
+_Thread_local mutex_t *held_mutexes[8];
+_Thread_local unsigned int held_mutex_count, critical_depth;
 int lock_error, unlock_error, alloc_error, sem_error;
 _Thread_local int scheduler_depth;
 void (*release_observer)(void);
+void (*input_model_lock_observer)(void);
 unsigned int allocations;
 atomic_int blocked_waiters;
 static int publish_error, remove_error;
@@ -46,7 +49,6 @@ static struct model_node_s *named(const char *path)
 }
 int unregister_driver(const char *path)
 {
- assert(!test_locked);
  struct model_node_s *n=named(path);if(!n)return -ENOENT;
  if(remove_error)
   {
@@ -84,10 +86,13 @@ static void paths_and_errors(void)
   }
  assert(keyboard_unregister(&k,"/dev/k")==-ENODEV);
  assert(mouse_event_try(&m,&(struct mouse_report_s){0})==-ENODEV);
+ assert(keyboard_event_retained(NULL)==-EINVAL && mouse_event_retained(NULL)==-EINVAL);
+ assert(!keyboard_event_retained(&k) && !mouse_event_retained(&m));
  assert(keyboard_event_try(&k,0,0)==-EINVAL);
  assert(keyboard_event_try(&k,1,2)==-EINVAL);
  assert(mouse_event_try(&m,&(struct mouse_report_s){.buttons=8})==-EINVAL);
  assert(keyboard_register(&k,"/dev/k",2)==0);
+ assert(keyboard_event_retained(&k)==1);
  assert(keyboard_register(&k,"/dev/k2",2)==-EBUSY);
  assert(mouse_register(&m,"/dev/k",2)==-EEXIST&&!m.priv);
  assert(keyboard_unregister(&k,"/dev/wrong")==-EINVAL&&named("/dev/k"));
@@ -357,7 +362,7 @@ static void quarantine(void)
  struct model_node_s *failed_node=named("/dev/global-failure");
  failed_file=opened(failed_node,O_RDONLY|O_NONBLOCK);failed_poll.events=POLLIN;
  assert(failed_node->ops->poll(&failed_file,&failed_poll,true)==0);
- test_locked=true;assert(keyboard_event_try(&global_failure,XK_a,0)==-EDEADLK);test_locked=false;
+ force_owned=true;assert(keyboard_event_try(&global_failure,XK_a,0)==-EDEADLK);force_owned=false;
  release_observer=observe_quarantine;unlock_error=-EIO;
  assert(keyboard_event_try(&global_failure,XK_a,0)==-EUCLEAN);
  unlock_error=0;assert(!release_observer&&!test_locked&&!scheduler_depth);

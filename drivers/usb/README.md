@@ -657,3 +657,17 @@ Halt→retire 后才停 watchdog；失败保留资源/故障直到外部复位�
 重放USB报告或提前消费下一事件。两种wheel ABI、256数值映射、100轮双阻塞
 读者竞态、17份反向控制、完整USB/config回归和两种ARM64库/ELF/镜像及
 独立12 API ELF通过；正常BSP仍未调用/注册输入节点，没有worker或新真机。
+
+
+## OS 常驻输入 worker 的接入边界（2026-12-19）
+
+`drivers/input/usb_hid_inputdev` 现提供默认关闭、显式配置的keyboard或mouse
+节点/私有worker。两种ABI各18个LS/FS/HS root/TT实际helper/owner/class/xHCI
+组合、4个wire失败及2个close/Halt隔离失败通过，真实输入上层加锁时均已
+释放USB owner。队列满保留CPU事件，close后排空旧输入、生成并排空释放、
+最后retire；未绑定失败open的ENODEV按无class输入处理，DMA仍须独立退役。
+指定端口引擎现拆成内部open/close-hardware/finish，原诊断入口行为保留。
+这不是BSP常驻启动绑定；仍需PM watchdog多客户端协调，避免raw USB接口
+与WLAN的`/dev/watchdog0`互相停保护，然后才接实际端口/电源/guard回调。
+具体API和限制见[输入驱动说明](../input/README.md)。没有新增真机证据，
+完整USB3、USB-C/OTG、非boot/isochronous、IRQ/热插拔仍未完成。

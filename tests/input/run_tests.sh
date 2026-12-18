@@ -13,4 +13,13 @@ for wheel in 0 1; do
     "${root}/tests/input/test_input.c" "${root}/drivers/input/input_upper.c" \
     "${root}/drivers/input/usb_hid_input.c" -o "${binary}"
   "${binary}"
+  gcc -std=c11 -Wall -Wextra -Werror -g -pthread \
+    -fsanitize=address,undefined -fno-omit-frame-pointer "${options[@]}" \
+    -I"${root}/tests/input/include" -I"${root}/tests/genet/include" -I"${root}" \
+    "${root}/tests/input/test_usb_hid_inputdev.c" \
+    "${root}/drivers/input/usb_hid_inputdev.c" \
+    "${root}/drivers/input/input_upper.c" \
+    "${root}/drivers/input/usb_hid_input.c" -o "${binary}"
+  "${binary}"
 done
+bash "${root}/tests/input/run_usb_composition.sh"

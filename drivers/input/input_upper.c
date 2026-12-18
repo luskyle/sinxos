@@ -447,6 +447,18 @@ int mouse_unregister_checked(struct mouse_lowerhalf_s *lower, const char *path)
 void mouse_unregister(struct mouse_lowerhalf_s *lower, const char *path)
 { (void)mouse_unregister_checked(lower, path); }
 
+static int input_retained(void *lower, enum input_kind_e kind)
+{
+  if (lower == NULL) { return -EINVAL; }
+  int ret = input_lock();
+  if (ret != 0) { return ret; }
+  return input_unlock(input_find(lower, kind) != NULL ? 1 : 0);
+}
+int keyboard_event_retained(struct keyboard_lowerhalf_s *lower)
+{ return input_retained(lower, INPUT_KEYBOARD); }
+int mouse_event_retained(struct mouse_lowerhalf_s *lower)
+{ return input_retained(lower, INPUT_MOUSE); }
+
 int keyboard_event_try(struct keyboard_lowerhalf_s *lower, uint32_t keycode,
                          uint32_t type)
 {

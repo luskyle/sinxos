@@ -104,6 +104,7 @@ void mouse_event(FAR void *priv, FAR const struct mouse_report_s *sample);
  */
 int mouse_event_try(FAR struct mouse_lowerhalf_s *lower,
                     FAR const struct mouse_report_s *sample);
+int mouse_event_retained(FAR struct mouse_lowerhalf_s *lower);
 int mouse_unregister_checked(FAR struct mouse_lowerhalf_s *lower,
                              FAR const char *path);
 

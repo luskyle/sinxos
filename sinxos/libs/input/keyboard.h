@@ -90,6 +90,10 @@ void keyboard_event(FAR struct keyboard_lowerhalf_s *lower, uint32_t keycode,
  */
 int keyboard_event_try(FAR struct keyboard_lowerhalf_s *lower,
                        uint32_t keycode, uint32_t type);
+/* 1 while the upper retains this lower (including old unlinked files), 0
+ * after normal retirement, negative errno on invalid context/sync failure.
+ */
+int keyboard_event_retained(FAR struct keyboard_lowerhalf_s *lower);
 
 /****************************************************************************
  * Name: keyboard_register

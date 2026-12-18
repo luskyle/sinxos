@@ -10,6 +10,7 @@
 | [dma](dma/README.md) | BCM2835/BCM2711 DMA 通道与缓存一致性拷贝 |
 | [gpio](gpio/README.md) | BCM2711 GPIO 与固件 expgpio |
 | [i2c](i2c/README.md) | BCM2711 BSC 轮询/重复起始核心与 OS master、deadline 与恢复隔离；尚无板级总线及真机验收 |
+| [input](input/README.md) | 键鼠事件队列、USB boot HID→X11/相对鼠标和显式配置的私有 worker；未接板级启动及真机 |
 | [leds](leds/README.md) | GPIO LED 逻辑与极性 |
 | [mailbox](mailbox/README.md) | 固件通用 property、版本、温度和时钟查询 |
 | [mmc](mmc/README.md) | SDHCI 主机、轮询 SDIO 识别、CMD52 与 CMD53 数据路径 |

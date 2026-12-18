@@ -4108,3 +4108,80 @@ legacy virtio helper沿用kbd_codec枚举，不能把三种数值体系混用。
 板级start/poll/stop、待投递CPU事件与释放/节点注销顺序。原SD/CRC→WLAN
 两轮→只读pinctrl/core→指定USB RAM/独立CRC恢复条件及全部20类硬件范围
 继续保持，未把输入适配或部分诊断通过当成全硬件完成。
+
+### 2026-12-19：HID 私有输入 worker 与实际 USB/OS 组合（未接板级启动、未上板）
+
+新增 `drivers/input/usb_hid_inputdev.c/.h` 和默认关闭的 `USB_HID_INPUTDEV`，
+依赖 `USB_HID_INPUT && SCHED_WORKQUEUE`。显式register只创建一个keyboard或
+mouse节点和单任务私有队列，start/stop异步请求按代数处理旧会话；无自动
+探测/端口选择。每轮最多32次动作，1..100ms间隔至少一个tick，NAK/空报告/
+类ENOSPC均有预算。所有transport回调返回前释放共享owner，再checked
+enqueue；EAGAIN保留同一CPU事件，不重放报告或读取下一条。
+
+停止依次close硬件/恢复逻辑电源、排空旧输入、生成释放、排空释放、retire
+并释放guard。open失败也必须配对一次close。callback内stop/start不递归
+执行worker，结束交接原子核对请求，快速stop/start不会略过旧会话关闭。
+cleanup不确定时保留对象与guard，停止worker/喂狗，不重试close/release/
+retire；keepalive失败只调用一次，仍尝试一次硬件关闭。重排失败先尝试关闭，
+仍有慢读者pending时报告cleanup_error并保留现场。
+内部等待/停止用独立正状态，不与transport errno混淆；submit EAGAIN以及
+submit/poll/read ECANCELED均按失败关闭，不自动重试。
+
+新增在输入锁内查询的retained API。unlink后的旧文件仍持有lower时保留
+待投递事件，确认无接收者才明确计数丢弃；不删除新注册的同名设备。关闭
+后的unregister同步取消、注销节点、释放私有队列；cancel返回1为本树已等待
+回调结束的成功语义。旧文件关闭前拒绝复用lower。控制mutex解锁故障在解除
+调度锁前发布隔离，失败后不得继续请求。
+
+指定端口引擎内部拆为open/close-hardware/finish，原storage/HID诊断保持
+顺序和准入；没有新增runtime API。已完成以下非真机检查：
+
+- 两种wheel ABI各200轮键鼠启停、42个隔离故障；还覆盖CPU背压、快速代数/
+  callback请求、有界空报告/NAK/ENOSPC、guard失败期间慢读者、旧unlink
+  文件/同名替换、取消/队列释放及pending任务取消。ASan/UBSan通过。
+- 实际worker/input upper/adapter/BSP helper/共享owner/HID class/xHCI，
+  每种ABI各18个LS/FS/HS root/最近或继承TT会话、4个wire失败、2个隔离
+  close/Halt失败、1087次owner-free输入加锁检查；从真实字符设备read核对
+  X11 Shift_L/a与press/release及鼠标-127/127位移。只有OS与硬件/USB设备侧
+  和已寻址transport接入建模，不包含实际端口/电源/watchdog绑定。
+- 实际组合补验了绑定前open失败：helper可保留DMA但尚无class，read的
+  ENODEV转为空队列、release的ENODEV转为无输入可释放；最终retire仍要
+  独立确认slot/endpoint DMA已停止，不能凭空队列释放DMA。
+- 16种故意破坏行为的实现均在两种ABI编译后被断言拒绝，前后未修改基线
+  通过。完整USB suite回归（含202 HID和173 storage实际诊断场景）及配置
+  隔离通过；默认关闭保持，新增缺adapter/缺workqueue两种配置拒绝。
+- 两种ARM64配置正常库/ELF/镜像与独立保留19个API的ELF链接通过，
+  `nm -u`为空。三个指定端口storage/键盘/鼠标诊断正常ELF实际提取相应
+  BSP/helper入口。既有RWX LOAD告警保留，正常BSP仍无输入worker调用。
+
+| 构建 | 镜像 SHA-256 |
+| --- | --- |
+| 输入worker，无wheel | `3fcac15509bce1b15b2ad10c1d95f008f424884c3f375f93d6ed67e202d5ffdc` |
+| 输入worker，有wheel | `91ecfea80c73606c01d5d61f801a8f78b8a501ca94645154fa6e6bd0109c7d7d` |
+| 指定存储诊断 | `b226fa20dba3e6fa978a62f691ad10fe83307209d48fa749715e0af7d2def229` |
+| 指定键盘诊断 | `631c56460135bed50942ab16b3a66e7e08f2bd235540551978e4ae6b0ccfc52b` |
+| 指定鼠标诊断 | `3d5375105eff011edfa1ca31f3e983e7588154092fda03850c3f9bee083db4e4` |
+
+选择器身份1234:5678仍只是构建夹具，未获得物理目标/供电授权。证据保存在：
+
+- `/tmp/sinxos-hid-worker-input-tests-20261219.log`、
+  `/tmp/sinxos-hid-worker-composition-20261219.log`、
+  `/tmp/sinxos-hid-worker-usb-regression-20261219.log`。
+- `/tmp/sinxos-hid-worker-config-20261219.log`、
+  `/tmp/sinxos-hid-worker-mutations-20261219/`、
+  `/tmp/sinxos-hid-worker-arm64-20261219/`、
+  `/tmp/sinxos-hid-worker-target-arm64-20261219/`。
+- `/tmp/sinxos-hid-worker-manifest-20261219.json`、
+  `/tmp/sinxos-rpi4b-driver-checkpoint-20261219-hid-worker.md`。
+
+本轮只以115200被动读取`/dev/ttyUSB0`三秒，0字节、0写入；原始文件为
+`/tmp/sinxos-hid-worker-passive-uart-20261219.bin`。没有发送reset/load、
+覆盖SD、修改U-Boot环境或进行真机验收，原SD启动恢复仍未确认。
+
+**下一依赖是共享PM watchdog协调，而非直接启用常驻入口。** USB诊断
+调用raw PM接口，WLAN runtime使用`/dev/watchdog0`；该设备现在仅全局mutex，
+没有per-file lease，一个客户端STOP会停掉同一硬件guard。必须实现真实的
+多客户端准入/期限/失败隔离，不能用布尔授权或is_running快照伪造独占。
+随后接显式BSP端口/电源/guard回调与启动、物理恢复和指定键鼠验收。非boot
+解析、完整USB3/USB-C、IRQ/热插拔及其他19类缺项仍在清单中；完整20类目标、
+原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立CRC恢复顺序保持。
