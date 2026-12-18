@@ -32,7 +32,7 @@
 | 时钟、复位和电源             | BCM2711 看门狗整机复位已在真机部分验证；尚未实现通用的设备树时钟、复位和电源服务。                                                                        | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
-| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式恢复、配置选择、BOT、只读 SCSI/MSC、显式 block/VFS 及 LS/FS/HS interrupt submit/poll/健康取消已有模型和 ARM64 构建。BSP 共享 owner/显式存储 RAM 诊断已有全链模型/专用镜像；periodic 的 BSP/HID/错误恢复、块节点及下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
+| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式恢复、配置选择、BOT、只读 SCSI/MSC、显式 block/VFS 及 LS/FS/HS interrupt submit/poll/健康取消已有模型和 ARM64 构建。BSP 共享 owner/显式存储 RAM 诊断已有全链模型/专用镜像；实际BSP常驻HID端口/电源/guard/worker/input API已有组合模型，仍无CLI/boot入口；块节点及下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
@@ -4255,3 +4255,77 @@ watchdog_stopped的物理含义；peer仍在时可PASS且后者为0。
 真机证据。1234:5678仍为构建夹具。下一步接共享协调器之上的显式BSP
 常驻端口/电源/guard回调与输入节点生命周期；原SD/CRC→WLAN两轮→只读
 pinctrl/core→指定USB RAM/独立介质CRC恢复顺序及全部20类硬件范围保持。
+
+
+### 常驻 USB HID 板级生命周期绑定（2026-12-19，未上板）
+
+默认关闭的 `RASPI4B_USB_HID_RUNTIME` 现提供
+`raspi4b_hid_inputdev_register/start/stop/statistics/unregister`。register要求
+显式八字段selector、节点路径、队列长度和间隔，只创建CPU节点及私有队列，
+不触USB/PM MMIO。start异步由单worker在共享owner内执行两个PCIe门禁，
+打开唯一指定root/已识别Hub child，继承原目标/供电/私有DMA契约。供电额度
+必须来自调用者，不能由描述符需求推导授权。无默认目标、节点或供电。
+
+公共PCIe bringup/能力诊断已移到同一owner包装，实际硬件body要求已持owner；
+其准入拒绝运行、保留或正在排空输入的控制器。停止先恢复端口逻辑电源并确认
+Halt，再排空旧输入、生成并排空松键/松按钮、退役helper和释放本PM租约。
+即使Halt已完成，CPU背压期间仍保留controller reservation。OS输入上层
+始终在controller owner外调用；binding控制拒绝持owner、IRQ和重入。
+
+打开失败也配对close/read/release/retire；未绑定的ENODEV仅作为空输入，
+不能绕过DMA/slot退役。busy打开不得读/关/退役其他helper。guard启动写入
+失败可能并未武装硬件，保留软件故障不等于已获得硬件保护；STOP/guard/
+owner或清理不确定时不再自动重试和续期。健康peer不能覆盖失败USB租约的
+原期限。旧输入文件可在注销后排空，之后非零空读按既有契约返回ENODEV，
+最后reader关闭前拒绝复用lower。
+
+本阶段主机组合链接真实binding/worker/input upper/adapter/VFS、PCIe owner
+包装及准入、指定端口/Hub/helper/HID/config/xHCI与PM coordinator/raw。
+**仅PCIe硬件body、内核、MMIO/DMA及USB设备侧建模；不能据此宣称真实PCIe
+重建或键鼠已通过。** 两种wheel ABI各通过：
+
+- 24个root/Hub、LS/FS/HS、初始供电/键鼠会话和4次同板重复启停；实际字符
+  设备read核对Shift+a press/release、有符号鼠标位移及松按钮。
+- 29个独立故障/准入场景，覆盖PCIe门禁、打开/control/command、rollover/
+  STALL、Hub disable/power、失败Halt、到期peer、PM启动/STOP丢写、满16租约、
+  owner/binding解锁、其他helper占用、旧reader与持owner控制。
+- 成功会话874次owner-free输入加锁检查；Halt后CPU背压期间PCIe和USB公共
+  诊断无MMIO/PM写入，释放本guard后peer仍受保护。
+- 15种行为错误变体全部在两种ABI编译成功并被断言拒绝，前后未修改基线
+  通过；涵盖跳过PCIe门禁、注册触硬件、早撤预约、窃取peer输入、跳过close/
+  retire/guard及忽略owner/binding故障。完整input/USB、PCIe核心及配置隔离
+  回归通过。
+
+ARM64验证包含两种输入ABI的正常库/ELF/镜像及独立保留51 API的ELF，另有
+仅PCIe、原root/Hub、storage、键盘和鼠标六种兼容镜像。全部链接无未定义
+符号，既有RWX LOAD告警保留。runtime-only配置未启用HID_SELFTEST；正常ELF
+随xHCI对象包含runtime transport，但没有BSP输入binding或启动调用。独立
+API ELF才强制提取输入binding/worker，不能把这个链接证据写成正常启动
+已经注册输入节点。
+
+| 构建 | 镜像 SHA-256 |
+| --- | --- |
+| runtime-base（无启动调用） | `7176e53658c438a69be8814fc38ac944b335d7cd76130877e796c572327e2641` |
+| runtime-wheel（无启动调用） | `5bb0931c1f71e7c09235d579456902abea9ef2051a16b41824fc775b25f560a8` |
+| compat-pcie-only | `eb991c1daa1231ec31dc8c47fa5d18812a8b7cf27d920a0d5d86e61b095a9c0a` |
+| compat-root | `6aeede7ed5d1fd290a0685a0c1cb1fcdd46847ea6fcbbd11b10a1b7016847498` |
+| compat-hub | `6941d0a0e663a769ea81013d3c45b9788332185dcfb95f95be7dcd17f8273a5f` |
+| compat-storage | `82d1d6c98dfd44560a5c819564456a2da1bc5cc7da1d99b2e8d689f6dd01e664` |
+| compat-hid-key | `8cbd4c77b35c4d2bcd6848b2c93562f82bb7ea00d42a933d83999007d4d08d63` |
+| compat-hid-mouse | `7b48676a1f6c56511956133edfe73abe377dc372b1873f4affdb59808612dd0f` |
+
+证据位于 `/tmp/sinxos-hid-board-runtime-tests-20261219.log`、
+`/tmp/sinxos-hid-board-runtime-input-regression-20261219.log`、
+`/tmp/sinxos-hid-board-runtime-usb-20261219.log`、
+`/tmp/sinxos-hid-board-runtime-pcie-20261219.log`、
+`/tmp/sinxos-hid-board-runtime-config-20261219.log`、
+`/tmp/sinxos-hid-board-runtime-mutations-20261219/`、
+`/tmp/sinxos-hid-board-runtime-arm64-20261219/` 与
+`/tmp/sinxos-hid-board-runtime-compat-arm64-20261219/`，统一索引为
+`/tmp/sinxos-hid-board-runtime-manifest-20261219.json`。
+
+本阶段没有发送串口命令、加载镜像、写SD或修改U-Boot环境，没有新增真机
+证据。1234:5678仍只是构建/模型夹具。下一步接显式CLI/boot启动/控制入口
+及端到端验收，然后依次完成原SD/CRC→WLAN两轮启停→只读pinctrl/core→
+指定USB RAM/独立介质CRC，再验收指定键鼠；布局/控制台、非boot、IRQ、
+热插拔、完整USB3和其余20类范围内缺项继续保留，不把API绑定当作全硬件完成。

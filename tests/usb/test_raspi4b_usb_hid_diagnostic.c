@@ -62,6 +62,7 @@ static uint64_t pm_epoch;
 static uint64_t pm_expiry;
 static uint32_t pm_control, pm_ticks;
 static unsigned int pm_writes;
+static unsigned int pm_drop_write;
 
 static bool pm_read(uintptr_t address, uint32_t *value)
 {
@@ -86,6 +87,7 @@ static bool pm_write(uintptr_t address, uint32_t value)
     { return false; }
   assert((value >> 24) == 0x5a);
   pm_writes++;
+  if (pm_writes == pm_drop_write) { return true; }
   value &= 0xffffffu;
   switch (address - XHCI_PM_BASE)
     {
@@ -336,8 +338,12 @@ void putreg32(uint32_t value, unsigned long address)
         {
           assert(!parent && index == 9 && !val && bh.device->configuration == 1);
           static const unsigned int requests[] = { 11, 3, 10, 2 };
-          assert(bh.controls < 4u && req == requests[bh.controls]);
-          assert(type == (bh.controls & 1u ? 0xa1u : 0x21u) && len == (bh.controls & 1u));
+          unsigned int step = bh.controls;
+#ifdef TEST_HID_REPEAT_CONTROL
+          step %= bh_selector.protocol == 1u ? 4u : 2u;
+#endif
+          assert(step < 4u && req == requests[step]);
+          assert(type == (step & 1u ? 0xa1u : 0x21u) && len == (step & 1u));
           bh.controls++;
         }
       else { assert(0); }

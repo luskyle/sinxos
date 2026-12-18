@@ -413,6 +413,17 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   显式BSP入口和节点生命周期，再按既定顺序恢复原SD和验收指定键鼠。
   所有20类支持项保持原边界，未以协调器完成替代任何外设功能验收。
 
+  2026-12-19 常驻BSP绑定后续：默认关闭的 `RASPI4B_USB_HID_RUNTIME` 已把
+  实际worker/input节点API接到指定root/Hub端口、电源、DMA和独立PM租约。
+  注册CPU-only；异步start在owner内执行两个PCIe门禁。公共PCIe诊断也改为
+  同owner/同准入，Halt后CPU事件与松键排空期间仍禁止控制器重建。关闭/释放/
+  retire各最多一次，guard或owner不确定保留故障；busy打开不触其他helper。
+  两种ABI各24组合会话、4次同板启停、29隔离故障和874次owner-free输入
+  加锁检查通过，含PM丢写/到期peer/满租约/健康peer掩盖失败Halt的拒绝。
+  仍无CLI/boot启动入口、默认节点/目标/供电或新真机。下一步接显式入口与
+  端到端验收，再按原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/
+  独立介质CRC恢复与验收；全部20类硬件目标未缩减。
+
 ### 阶段 4：显示、GPU、视频和平台收尾
 
 - 按 DTB overlay 实际启用情况推进 framebuffer、VC4 KMS/HDMI、V3D、

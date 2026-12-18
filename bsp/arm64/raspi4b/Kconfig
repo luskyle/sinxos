@@ -200,6 +200,22 @@ config RASPI4B_USB_HID_SESSION
 	  release held keys/buttons before retirement. Only builds the helper:
 	  no boot entry, worker, input node, layout/console, IRQ or hotplug.
 
+config RASPI4B_USB_HID_RUNTIME
+	bool "Bind an explicitly selected USB boot HID to the input worker"
+	depends on RASPI4B_USB_HID_SESSION
+	select BCM2835_PM_WDT_GUARD
+	select INPUT_EVENT_DEV
+	select USB_HID_INPUT
+	select USB_HID_INPUTDEV
+	select SCHED_WORKQUEUE
+	default n
+	help
+	  Provide CPU-only registration and explicit asynchronous start/stop for
+	  one selected keyboard or mouse node. Verify PCIe before opening only
+	  that root/Hub child. Keep port/power/DMA and the shared watchdog lease
+	  through close, old input drain, synthetic releases and retirement.
+	  No default target, node, boot start, layout/console, IRQ or hotplug.
+
 config RASPI4B_USB_HID_SELFTEST
 	bool "Run an explicitly selected USB boot HID input diagnostic"
 	depends on RASPI4B_USB_HID_SESSION && !RASPI4B_XHCI_HUB_SELFTEST

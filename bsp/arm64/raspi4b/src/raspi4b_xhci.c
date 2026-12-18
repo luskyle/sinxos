@@ -31,6 +31,11 @@
 #ifdef CONFIG_RASPI4B_USB_HID_SESSION
 #include "raspi4b_usb_hid.h"
 #endif
+#ifdef CONFIG_RASPI4B_USB_HID_RUNTIME
+#include "raspi4b_pcie_internal.h"
+#include "raspi4b_usb_hid_runtime.h"
+static bool g_xhci_runtime_claimed;
+#endif
 
 #define XHCI_PM_BASE             (CONFIG_DEVICEIO_BASEADDR + 0x100000u)
 #define XHCI_PM_SIZE             0x114u
@@ -78,7 +83,8 @@ static struct xhci_s g_xhci;
 
 #if defined(CONFIG_RASPI4B_XHCI_HUB_SELFTEST) || \
     defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST) || \
-    defined(CONFIG_RASPI4B_USB_HID_SELFTEST)
+    defined(CONFIG_RASPI4B_USB_HID_SELFTEST) || \
+    defined(CONFIG_RASPI4B_USB_HID_RUNTIME)
 static struct xhci_device_s g_xhci_children[4];
 static uint32_t g_xhci_child_contexts[4][XHCI_DEVICE_CONTEXT_SIZE / 4u]
   __attribute__((aligned(64)));
@@ -94,7 +100,8 @@ struct raspi4b_xhci_hub_session_s
 #endif
 
 #if defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST) || \
-    defined(CONFIG_RASPI4B_USB_HID_SELFTEST)
+    defined(CONFIG_RASPI4B_USB_HID_SELFTEST) || \
+    defined(CONFIG_RASPI4B_USB_HID_RUNTIME)
 static bool g_xhci_target_fault;
 static struct bcm2835_pm_wdt_s g_xhci_target_wdt;
 #endif
@@ -108,6 +115,20 @@ static bool raspi4b_xhci_class_retained(void)
   if (raspi4b_usb_hid_retained()) { return true; }
 #endif
   return false;
+}
+
+int raspi4b_xhci_admit_pcie(void)
+{
+  if (!raspi4b_xhci_owner_held()) { return -EPERM; }
+#if defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST) || \
+    defined(CONFIG_RASPI4B_USB_HID_SELFTEST) || \
+    defined(CONFIG_RASPI4B_USB_HID_RUNTIME)
+  if (g_xhci_target_fault) { return -EUCLEAN; }
+#endif
+#ifdef CONFIG_RASPI4B_USB_HID_RUNTIME
+  if (g_xhci_runtime_claimed) { return -EBUSY; }
+#endif
+  return g_xhci.running || raspi4b_xhci_class_retained() ? -EBUSY : 0;
 }
 
 struct raspi4b_xhci_control_s
@@ -374,7 +395,8 @@ static int raspi4b_xhci_read_identity(
 
 #if defined(CONFIG_RASPI4B_XHCI_HUB_SELFTEST) || \
     defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST) || \
-    defined(CONFIG_RASPI4B_USB_HID_SELFTEST)
+    defined(CONFIG_RASPI4B_USB_HID_SELFTEST) || \
+    defined(CONFIG_RASPI4B_USB_HID_RUNTIME)
 static int raspi4b_xhci_time_ms(void *context, uint64_t *milliseconds)
 {
   uint64_t frequency = read_sysreg(cntfrq_el0);
@@ -624,8 +646,13 @@ static int raspi4b_xhci_selftest_locked(struct raspi4b_xhci_result_s *result)
     }
 
   memset(&local, 0, sizeof(local));
+#ifdef CONFIG_RASPI4B_USB_HID_RUNTIME
+  if (g_xhci_runtime_claimed)
+    { local.error = -EBUSY; *result = local; return -EBUSY; }
+#endif
 #if defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST) || \
-    defined(CONFIG_RASPI4B_USB_HID_SELFTEST)
+    defined(CONFIG_RASPI4B_USB_HID_SELFTEST) || \
+    defined(CONFIG_RASPI4B_USB_HID_RUNTIME)
   if (g_xhci_target_fault)
     {
       local.error = -EUCLEAN;
@@ -1156,7 +1183,8 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
 }
 
 #if defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST) || \
-    defined(CONFIG_RASPI4B_USB_HID_SELFTEST)
+    defined(CONFIG_RASPI4B_USB_HID_SELFTEST) || \
+    defined(CONFIG_RASPI4B_USB_HID_RUNTIME)
 /* The onboard single-TT Hub has one configuration/interface/alternate0.
  * Reject other layouts instead of guessing an alternate or external Hub.
  */
@@ -1255,8 +1283,8 @@ static int raspi4b_target_open_locked(
   uint8_t identity[18];
   uint32_t portsc;
   int ret;
-  if (g_xhci_target_fault) { ret = -EUCLEAN; goto out; }
-  if (g_xhci.running || raspi4b_xhci_class_retained()) { ret = -EBUSY; goto out; }
+  ret = raspi4b_xhci_admit_pcie();
+  if (ret != 0) { goto out; }
   session->admitted = true;
   session->root_port = root_port;
   session->hub_port = hub_port;
@@ -1488,6 +1516,8 @@ static int raspi4b_target_finish_locked(
   return result->error;
 }
 
+#if defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST) || \
+    defined(CONFIG_RASPI4B_USB_HID_SELFTEST)
 static int raspi4b_target_test_locked(
   unsigned int root_port, unsigned int hub_port, bool allow_low_speed,
   const struct raspi4b_xhci_target_ops_s *ops, void *context,
@@ -1503,8 +1533,211 @@ static int raspi4b_target_test_locked(
     { raspi4b_target_cleanup_error(result, ops->finish(context)); }
   return raspi4b_target_finish_locked(&session, result);
 }
+#endif
 
+#endif
 
+#ifdef CONFIG_RASPI4B_USB_HID_RUNTIME
+static struct
+{
+  struct raspi4b_xhci_target_session_s session;
+  struct raspi4b_usb_hid_runtime_status_s status;
+} g_hid_runtime;
+
+static int raspi4b_runtime_unlock(int ret)
+{
+  const struct scsi_block_owner_s *owner = raspi4b_xhci_owner();
+  if (owner->unlock(owner->context) != 0) { ret = -EUCLEAN; }
+  g_hid_runtime.status.host.owner_error = raspi4b_xhci_owner_error();
+  return ret > 0 ? -EIO : ret;
+}
+
+static int raspi4b_runtime_cleanup(int ret)
+{
+  if (ret != 0)
+    {
+      raspi4b_target_cleanup_error(&g_hid_runtime.status.host, ret);
+      g_hid_runtime.status.host.error = -EUCLEAN;
+      g_xhci_target_fault = true;
+    }
+  return ret > 0 ? -EIO : ret;
+}
+
+int raspi4b_usb_hid_runtime_open(
+  const struct raspi4b_usb_hid_selector_s *selector)
+{
+  const struct scsi_block_owner_s *owner = raspi4b_xhci_owner();
+  int ret = owner->lock(owner->context);
+  if (ret != 0) { return ret; }
+  if (g_xhci_runtime_claimed) { return raspi4b_runtime_unlock(-EBUSY); }
+  memset(&g_hid_runtime, 0, sizeof(g_hid_runtime));
+  struct raspi4b_usb_hid_runtime_status_s *s = &g_hid_runtime.status;
+  ret = raspi4b_usb_hid_validate_selector(selector);
+  if (ret == 0) { ret = raspi4b_xhci_admit_pcie(); }
+  if (ret == 0)
+    {
+      struct raspi4b_pcie_bringup_result_s bridge, capability;
+      ret = raspi4b_pcie_prepare_xhci(&bridge, &capability);
+      if (ret != 0)
+        {
+          /* A failed upstream reset/window probe has no proven recovery.
+           * Do not turn a fresh registration into an automatic reset retry.
+           */
+          g_xhci_runtime_claimed = true;
+          (void)raspi4b_runtime_cleanup(ret);
+        }
+      else
+        {
+          ret = raspi4b_target_open_locked(&g_hid_runtime.session,
+                  selector->root_port, selector->hub_port, true, &s->host);
+          g_xhci_runtime_claimed = g_hid_runtime.session.admitted;
+          if (ret == 0)
+            {
+              s->class_attempted = true;
+              ret = raspi4b_usb_hid_start(g_hid_runtime.session.target,
+                      &g_hid_runtime.session.resources, selector, &s->hid);
+            }
+        }
+    }
+  s->claimed = g_xhci_runtime_claimed;
+  s->host.operation_error = ret > 0 ? -EIO : ret;
+  s->host.error = s->host.cleanup_error ? -EUCLEAN : s->host.operation_error;
+  return raspi4b_runtime_unlock(s->host.error);
+}
+
+enum raspi4b_runtime_action_e
+{
+  RUNTIME_SUBMIT, RUNTIME_POLL, RUNTIME_READ, RUNTIME_CLOSE,
+  RUNTIME_RELEASE, RUNTIME_RETIRE, RUNTIME_KEEPALIVE
+};
+
+static int raspi4b_runtime_action(enum raspi4b_runtime_action_e action,
+                                  struct usb_hid_boot_event_s *event)
+{
+  const struct scsi_block_owner_s *owner = raspi4b_xhci_owner();
+  int ret = owner->lock(owner->context);
+  if (ret != 0) { return ret; }
+  struct raspi4b_usb_hid_runtime_status_s *s = &g_hid_runtime.status;
+  struct raspi4b_xhci_target_session_s *session = &g_hid_runtime.session;
+  bool retained = s->claimed && s->class_attempted &&
+                  raspi4b_usb_hid_retained();
+  switch (action)
+    {
+      case RUNTIME_SUBMIT:
+      case RUNTIME_POLL:
+        if (!s->claimed || !s->class_attempted || s->close_attempted ||
+            s->host.operation_error || s->host.cleanup_error || s->guard_failed)
+          { ret = -EUCLEAN; break; }
+        ret = action == RUNTIME_SUBMIT ? raspi4b_usb_hid_submit() :
+                                         raspi4b_usb_hid_poll();
+        if (ret != 0 && !(action == RUNTIME_POLL &&
+                         (ret == -EAGAIN || ret == -ENOSPC)))
+          { s->host.operation_error = ret > 0 ? -EIO : ret; }
+        break;
+
+      case RUNTIME_READ:
+        if (event == NULL) { ret = -EINVAL; break; }
+        ret = retained ? raspi4b_usb_hid_read(event) : -EAGAIN;
+        /* Pre-bind failures can retain DMA without a class input queue. */
+        if (ret == -ENODEV) { ret = -EAGAIN; }
+        break;
+
+      case RUNTIME_CLOSE:
+        if (!s->claimed) { ret = 0; break; } /* Failed busy/preflight open. */
+        if (!s->close_attempted)
+          {
+            s->close_attempted = true;
+            raspi4b_target_close_hardware_locked(session, &s->host);
+            if (session->controller_attempted && !s->host.stopped)
+              { (void)raspi4b_runtime_cleanup(-EUCLEAN); }
+          }
+        ret = s->host.cleanup_error;
+        if (ret != 0) { (void)raspi4b_runtime_cleanup(ret); }
+        break;
+
+      case RUNTIME_RELEASE:
+        if (!s->claimed) { ret = 0; break; }
+        if (!s->close_attempted || s->host.cleanup_error ||
+            !session->hardware_closed)
+          { ret = -EUCLEAN; break; }
+        if (s->released) { ret = 0; break; }
+        ret = retained ? raspi4b_usb_hid_release() : 0;
+        if (ret == -ENODEV) { ret = 0; }
+        if (ret == 0) { s->released = true; }
+        else { (void)raspi4b_runtime_cleanup(ret); }
+        break;
+
+      case RUNTIME_RETIRE:
+        if (!s->claimed) { ret = 0; break; }
+        if (!s->close_attempted || !s->released || s->host.cleanup_error ||
+            !session->hardware_closed || s->guard_failed)
+          { ret = -EUCLEAN; break; }
+        ret = retained ? raspi4b_usb_hid_retire() : 0;
+        if (ret == 0)
+          {
+            struct bcm2835_pm_guard_status_s guard;
+            ret = bcm2835_pm_guard_status(&g_xhci_target_wdt, &guard);
+            if (ret == 0 && (guard.fault || guard.terminal ||
+                (guard.retained && !session->watchdog_started)))
+              { ret = -EUCLEAN; }
+          }
+        if (ret == 0)
+          {
+            (void)raspi4b_target_finish_locked(session, &s->host);
+            ret = s->host.cleanup_error;
+          }
+        if (ret == 0)
+          {
+            s->retired = true;
+            s->claimed = g_xhci_runtime_claimed = false;
+          }
+        else { (void)raspi4b_runtime_cleanup(ret); }
+        break;
+
+      default: /* RUNTIME_KEEPALIVE */
+        if (!s->claimed) { ret = 0; break; }
+        if (s->host.cleanup_error || s->guard_failed)
+          { ret = -EUCLEAN; break; }
+        ret = session->watchdog_started ?
+          bcm2835_pm_wdt_keepalive(&g_xhci_target_wdt) : 0;
+        if (ret != 0)
+          {
+            s->guard_failed = true;
+            if (!s->host.operation_error)
+              { s->host.operation_error = ret > 0 ? -EIO : ret; }
+          }
+        break;
+    }
+  s->host.session_retained = s->claimed && s->class_attempted &&
+                            raspi4b_usb_hid_retained();
+  return raspi4b_runtime_unlock(ret);
+}
+
+int raspi4b_usb_hid_runtime_submit(void)
+{ return raspi4b_runtime_action(RUNTIME_SUBMIT, NULL); }
+int raspi4b_usb_hid_runtime_poll(void)
+{ return raspi4b_runtime_action(RUNTIME_POLL, NULL); }
+int raspi4b_usb_hid_runtime_read(struct usb_hid_boot_event_s *event)
+{ return raspi4b_runtime_action(RUNTIME_READ, event); }
+int raspi4b_usb_hid_runtime_close(void)
+{ return raspi4b_runtime_action(RUNTIME_CLOSE, NULL); }
+int raspi4b_usb_hid_runtime_release(void)
+{ return raspi4b_runtime_action(RUNTIME_RELEASE, NULL); }
+int raspi4b_usb_hid_runtime_retire(void)
+{ return raspi4b_runtime_action(RUNTIME_RETIRE, NULL); }
+int raspi4b_usb_hid_runtime_keepalive(void)
+{ return raspi4b_runtime_action(RUNTIME_KEEPALIVE, NULL); }
+
+int raspi4b_usb_hid_runtime_status(
+  struct raspi4b_usb_hid_runtime_status_s *status)
+{
+  if (status == NULL) { return -EINVAL; }
+  const struct scsi_block_owner_s *owner = raspi4b_xhci_owner();
+  int ret = owner->lock(owner->context);
+  if (ret != 0) { return ret; }
+  *status = g_hid_runtime.status;
+  return raspi4b_runtime_unlock(0);
+}
 #endif
 
 #ifdef CONFIG_RASPI4B_USB_STORAGE_SELFTEST

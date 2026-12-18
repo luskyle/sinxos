@@ -115,6 +115,13 @@ int inputdev_model_register(unsigned int protocol,unsigned int capacity,
   return usb_hid_inputdev_register(&c);
 }
 
+void inputdev_model_observe(void (*lock_observer)(void))
+{ input_model_lock_observer=lock_observer; }
+
+static void fail_outer_unlock(void) { unlock_error=-EIO; }
+void inputdev_model_fail_outer_unlock(void) { release_observer=fail_outer_unlock; }
+void inputdev_model_clear_unlock_error(void) { unlock_error=0; }
+
 struct inputdev_model_status_s inputdev_model_status(void)
 {
   struct usb_hid_inputdev_stats_s s;

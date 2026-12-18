@@ -366,6 +366,7 @@ pwd
 | WDT-001 | A/H | `./tests/watchdog/run_tests.sh` 检查标准 ioctl、超时取整与完整超时重装；真机 `--watchdog-test` 验证启动/喂狗/停止等待/重启，`--watchdog-reset-test` 配合 `--expect-reset-after` 验证故意超时返回 U-Boot 并恢复 SD，CRC 不变。 |
 | WDT-002 | A | 实际PM coordinator/raw/字符设备/reset/BSP watchdog诊断：1600租约周期、raw与两个FD混合、dup独立、19隔离故障、51逐寄存器故障边界、IRQ/重入/锁/未知reset mode/终止准入；失败STOP原期限重装、unlock前隔离、真实故意超时文件保留。14份错误实现编译后断言拒绝、前后基线通过；无新增真机。 |
 | USB-025 | A | 实际selected-port/owner/helper/Hub/HID/config/xHCI/PM协调器：24个root/Hub LS/FS/HS键鼠会话，USB释放自己的guard后peer继续受保护；Halt失败USB lease保留且健康peer不能覆盖原期限。shell四变体区分物理watchdog_stopped与guard_released；WLAN新旧transport模式回归通过。六种ARM64正常镜像和两个33 API ELF链接通过，不代表WLAN/USB真机并发、常驻BSP输入绑定或全硬件完成。 |
+| USB-026 | A | 实际BSP常驻HID binding/worker/input/PCIe owner包装及准入/selected-port/Hub/helper/HID/xHCI/PM组合：两种ABI各24会话、4次同板启停、29隔离故障和874次owner-free加锁检查。CPU-only显式注册、两项PCIe门禁、Halt后背压/旧输入/松键排空期间控制器预约、busy打开不盗取peer事件、到期peer/满租约/PM丢写、失败Halt不能被健康peer掩盖、owner/binding解锁隔离及旧reader ENODEV/复用拒绝通过。15种双ABI编译成功反向控制、完整input/USB/config/PCIe回归、八种ARM64镜像和两个51 API ELF通过。PCIe硬件body仍是桩；无CLI/boot入口、默认目标/节点/供电或新真机，不作为键鼠或全硬件完成。 |
 | ARM64-EXC-001 | H | 真机 RAM 运行 `--exception-test --timer-test`：两次受控 BRK 均返回且异常深度为零，同时验证 IRQ、定时器及调度回归；不触发 SError。 |
 | ARM64-EXC-002 | H | 单核 flat `--timer-test` 中向休眠的另一任务发送捕获及忽略的信号 → 相对及绝对休眠正确报告 EINTR，忽略信号不提前唤醒；检查剩余时间、正常超时、处理器内嵌套休眠、屏蔽信号同步等待及异常深度，输出 `SIGNALTEST PASS error=0`。不覆盖取消、SMP、受保护构建或嵌套信号。 |
 

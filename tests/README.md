@@ -1172,3 +1172,33 @@ WLAN transport分别编译新旧模式，物理ACTIVE peer在新模式可共存�
 ELF实际提取coordinator，既有RWX告警保留。没有加载或启动这些镜像；指定
 身份1234:5678仍只是夹具。常驻HID worker未接BSP启动回调，新协调器的期限、
 混合负载与失败恢复仍须真机验收。完整20类硬件与原SD恢复要求保持。
+
+
+Pi 4B 实际常驻HID绑定回归（2026-12-19）：
+
+`python3 tests/input/run_board_composition.py` 已由输入总入口调用。跨TU保留
+不同kernel模型，链接真实binding/worker/input upper/adapter/VFS、PCIe owner
+包装及准入、selected-port/Hub/helper/HID/config/xHCI、PM协调器/raw。只替代
+内核、PCIe硬件body、MMIO/DMA和USB设备侧，不把PCIe body桩当作硬件验证。
+两种wheel ABI各24个root/Hub、LS/FS/HS、初始供电/键鼠会话，以及同一模拟板
+4次会话启停；通过实际字符设备read核对Shift+a press/release、鼠标有符号
+位移和松按钮。每种ABI的成功流程共874次owner-free输入加锁检查。
+
+29个独立子进程覆盖两个PCIe门禁、资源/身份/配置/control/command打开失败、
+rollover/STALL、Hub disable/power读回、Halt、owner及binding解锁、到期peer、
+启动/STOP丢写、满16租约、旧reader和嵌套owner准入。外部helper已有输入时
+busy打开必须不读/不关闭/不退役它。正常停止在CPU背压期间保留controller
+reservation和租约，公共PCIe/广泛/指定诊断均拒绝且不写MMIO；成功释放本
+租约后peer仍受保护。失败Halt下peer反复续期也不能越过USB原期限。
+
+配置测试增加runtime缺session/worker/guard拒绝，默认仍关闭。没有CLI/boot
+调用、默认物理目标/节点/供电或新真机证据；旧inode断开后的非零空读按既有
+ENODEV契约，零长读取仍为0。模型和ARM64链接不代替实际内核运行、按恢复
+顺序验收的指定键鼠或其余硬件。
+
+15种错误变体在两种ABI均编译成功并被断言拒绝，前后未修改基线通过。
+完整input/USB、PCIe核心和配置隔离回归通过。ARM64有两种ABI正常库/ELF/
+镜像、两个独立51 API ELF及仅PCIe/root/Hub/storage/键盘/鼠标六种兼容
+镜像通过。正常ELF随xHCI对象包含runtime transport，没有BSP输入binding
+或启动调用；输入binding/worker由独立API ELF强制提取。既有RWX告警保留。
+镜像/库/compdb和证据哈希见 `/tmp/sinxos-hid-board-runtime-manifest-20261219.json`。

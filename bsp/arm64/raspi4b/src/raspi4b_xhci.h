@@ -126,9 +126,14 @@ struct raspi4b_xhci_result_s
 };
 
 int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result);
+/* Pure admission under the shared owner: no PCIe reset/probe may replace a
+ * running or retained USB controller, including closed-but-draining input.
+ */
+int raspi4b_xhci_admit_pcie(void);
 
 #if defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST) || \
-    defined(CONFIG_RASPI4B_USB_HID_SELFTEST)
+    defined(CONFIG_RASPI4B_USB_HID_SELFTEST) || \
+    defined(CONFIG_RASPI4B_USB_HID_RUNTIME)
 struct raspi4b_xhci_target_result_s
 {
   int error;

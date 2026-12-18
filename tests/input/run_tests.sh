@@ -23,3 +23,4 @@ for wheel in 0 1; do
   "${binary}"
 done
 bash "${root}/tests/input/run_usb_composition.sh"
+python3 "${root}/tests/input/run_board_composition.py"

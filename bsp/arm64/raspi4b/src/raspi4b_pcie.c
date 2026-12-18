@@ -19,6 +19,8 @@
 #include "drivers/pci/pcie_brcmstb.h"
 #include "drivers/reset/firmware_reset.h"
 #include "drivers/watchdog/bcm2835_pm_wdt.h"
+#include "raspi4b_pcie_internal.h"
+#include "raspi4b_xhci_owner.h"
 
 #include "raspi4b_mailbox.h"
 #endif
@@ -284,7 +286,7 @@ static uint64_t raspi4b_pcie_walk_pte(uint64_t address)
   return 0;
 }
 
-int raspi4b_pcie_bringup_selftest(
+int raspi4b_pcie_bringup_owned(
   struct raspi4b_pcie_bringup_result_s *result)
 {
   static const struct pcie_brcmstb_io_s io =
@@ -316,6 +318,7 @@ int raspi4b_pcie_bringup_selftest(
       return -EINVAL;
     }
 
+  if (!raspi4b_xhci_owner_held()) { return -EPERM; }
   memset(&local, 0, sizeof(local));
   memset(&pcie, 0, sizeof(pcie));
 
@@ -644,7 +647,7 @@ out:
 }
 
 
-int raspi4b_pcie_xhci_selftest(
+int raspi4b_pcie_xhci_owned(
   struct raspi4b_pcie_bringup_result_s *result)
 {
   struct raspi4b_pcie_resources_s resources;
@@ -661,6 +664,7 @@ int raspi4b_pcie_xhci_selftest(
       return -EINVAL;
     }
 
+  if (!raspi4b_xhci_owner_held()) { return -EPERM; }
   memset(&local, 0, sizeof(local));
   ret = raspi4b_pcie_resources(fdt_get(), fdt_get_size(), &resources);
   if (ret < 0)

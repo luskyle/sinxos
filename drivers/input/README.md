@@ -125,8 +125,27 @@ LS/FS/HS root/TT会话、4个wire失败、2个隔离close/Halt失败及1087次
 owner-free输入加锁检查通过；只有OS、寄存器/USB设备侧与已寻址transport
 接入建模，**没有实际板级端口/电源/watchdog绑定**。
 
-正常BSP仍未调用这些输入API，没有板级输入节点、布局/控制台、QEMU内核
-运行或键鼠真机证据。下一依赖是共享PM watchdog协调：USB诊断使用raw PM
-接口，WLAN runtime使用`/dev/watchdog0`，后者当前没有per-file lease；
-不能并行启停同一硬件guard。先完成真实多客户端协调，再绑定显式板级
-start/poll/stop及原SD恢复和指定键鼠验收。非boot、IRQ/热插拔仍未实现。
+上述helper组合的范围不包含BSP端口/电源/watchdog；后续已补共享PM多客户端
+协调及实际 `RASPI4B_USB_HID_RUNTIME` 绑定，详见下节。布局/控制台、QEMU内核
+运行及键鼠真机尚无新增证据；非boot、IRQ/热插拔仍未实现。
+
+## Pi 4B 显式板级绑定
+
+`raspi4b_hid_inputdev_*` 把真实worker回调连接到板级selected-port生命周期。
+注册必须显式提供selector、路径、队列容量及间隔，仅创建CPU节点和私有队列，
+不触USB/PM MMIO。start异步执行PCIe门禁和指定目标打开。close确认端口/电源
+恢复和Halt后仍保留控制器预约；旧输入与合成松键全部投递、helper退役和本租约
+释放后才允许PCIe重建。输入上层始终在controller owner外调用。
+
+binding控制也拒绝IRQ、重入和持controller owner的调用，unlock失败在唤醒前
+隔离；其fault后保留安全close/read/release路径，不再open/submit/poll/续期/
+retire。停止或guard状态不确定时保留对象，不能借另一个健康peer延长期限。
+注册失败busy的worker不能读取、关闭或退役其他helper。unregister后旧输入
+文件可排空，空队列非零读取返回ENODEV，最后reader关闭前拒绝新注册。
+
+`tests/input/run_board_composition.py` 跨TU组合真实板级binding/worker/input/
+PCIe owner包装/指定端口/helper/Hub/HID/xHCI/PM；PCIe硬件body、内核和设备侧
+建模。两种ABI各24会话、4次同板重复启停、29隔离故障和874次owner-free检查
+通过。默认配置不启用该选项，尚无CLI/boot调用、默认节点/物理目标/供电或
+键鼠真机验收；独立API ELF用于证明真实对象可完整链接，不证明正常启动已
+注册输入设备。原SD恢复及完整硬件范围继续按硬件指南推进。

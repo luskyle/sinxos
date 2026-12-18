@@ -244,7 +244,7 @@ for variant in NO_BASE NO_DRIVER SMP QEMU NONFLAT NO_CACHE; do
 done
 
 # OS input queues and the HID event bridge remain explicit, default-off helpers.
-for feature in INPUT_EVENT_DEV USB_HID_INPUT USB_HID_INPUTDEV; do
+for feature in INPUT_EVENT_DEV USB_HID_INPUT USB_HID_INPUTDEV RASPI4B_USB_HID_RUNTIME; do
   if grep -Fxq "CONFIG_${feature}=y" "${xhci_config}" "${qemu_config}"; then
     printf 'Input helper unexpectedly enabled by default: %s\n' "${feature}" >&2
     exit 1
@@ -292,6 +292,24 @@ for missing in USB_HID_INPUT SCHED_WORKQUEUE; do
        "${TMP_DIR}/input-worker-invalid.log"; then
     printf 'Invalid input worker configuration accepted: %s\n' "${missing}" >&2
     cat "${TMP_DIR}/input-worker-invalid.log" >&2
+    exit 1
+  fi
+done
+
+# Board registration cannot silently bypass its helper/worker/guard.
+for missing in RASPI4B_USB_HID_SESSION USB_HID_INPUTDEV BCM2835_PM_WDT_GUARD; do
+  input_config="${TMP_DIR}/board-input-${missing}.config"
+  cp "${xhci_config}" "${input_config}"
+  printf '\nCONFIG_RASPI4B_USB_HID_SESSION=y\nCONFIG_RASPI4B_USB_HID_RUNTIME=y\nCONFIG_INPUT_EVENT_DEV=y\nCONFIG_USB_HID_INPUT=y\nCONFIG_USB_HID_INPUTDEV=y\nCONFIG_SCHED_WORKQUEUE=y\n' >>"${input_config}"
+  sed -i "/^CONFIG_${missing}=/d" "${input_config}"
+  printf '\nCONFIG_%s=n\n' "${missing}" >>"${input_config}"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/board-input-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${input_config}" \
+       >"${TMP_DIR}/board-input-invalid.log" 2>&1 ||
+     ! grep -Eq 'USB HID runtime requires|PCIe bring-up diagnostic requires' \
+       "${TMP_DIR}/board-input-invalid.log"; then
+    printf 'Invalid board input configuration accepted: %s\n' "${missing}" >&2
+    cat "${TMP_DIR}/board-input-invalid.log" >&2
     exit 1
   fi
 done
