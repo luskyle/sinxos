@@ -105,8 +105,19 @@ struct xhci_device_s
   struct xhci_device_workspace_s workspace;
   /* A failed TD can still access this span until Disable Slot/Halted. */
   struct xhci_dma_buffer_s retained_data;
+  struct xhci_device_s *parent;
   unsigned int slot_id;
   unsigned int root_port;
+  unsigned int parent_port;
+  uint32_t route;
+  unsigned int depth;
+  unsigned int tt_slot;
+  unsigned int tt_port;
+  bool tt_multi;
+  bool hub_configured;
+  bool hub_multi;
+  unsigned int hub_ports;
+  unsigned int hub_think_time;
   unsigned int speed;
   unsigned int max_packet;
   uint32_t ep0_index;
@@ -188,7 +199,7 @@ int xhci_control_transfer(struct xhci_s *xhci, unsigned int slot_id,
                           const struct xhci_setup_s *setup,
                           const struct xhci_dma_buffer_s *data,
                           size_t *transferred);
-/* Direct root-port devices only. Prevalidate resources before Enable Slot.
+/* Prevalidate resources before Enable Slot.
  * On an Address failure, device remains bound and must not be discarded.
  * A command fault quarantines the controller until successful stop/reset.
  */
@@ -196,6 +207,22 @@ int xhci_device_open(struct xhci_s *xhci, struct xhci_device_s *device,
                       const struct xhci_device_workspace_s *workspace,
                       unsigned int port, unsigned int speed,
                       unsigned int ep0_max_packet);
+/* Configure the xHC's hub slot after the USB hub configuration is selected.
+ * think_time is the two-bit USB 2.0 descriptor encoding (8..32 FS bit times).
+ * A configured hub cannot change topology while its children are bound.
+ */
+int xhci_device_configure_hub(struct xhci_device_s *device,
+                               unsigned int ports, bool multi_tt,
+                               unsigned int think_time);
+/* Caller owns/debounces/resets the physical port before opening its child.
+ * Supports five route nibbles and inherited high-speed TT through FS hubs.
+ * Close descendants before the hub; controller stop retires the whole tree.
+ */
+int xhci_device_open_child(struct xhci_device_s *parent,
+                            struct xhci_device_s *device,
+                            const struct xhci_device_workspace_s *workspace,
+                            unsigned int port, unsigned int speed,
+                            unsigned int ep0_max_packet);
 int xhci_device_close(struct xhci_device_s *device);
 int xhci_device_control(struct xhci_device_s *device,
                          const struct xhci_setup_s *setup,

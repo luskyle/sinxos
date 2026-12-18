@@ -175,6 +175,18 @@ config RASPI4B_XHCI_SELFTEST
 	  onboard USB 2.0 hub status, exercise command/EP0/event rings and
 	  stop DMA under PM watchdog protection. Intended for diagnostics.
 
+config RASPI4B_XHCI_HUB_SELFTEST
+	bool "Enumerate USB 2.0 hub children in the xHCI diagnostic"
+	depends on RASPI4B_XHCI_SELFTEST
+	default n
+	help
+	  Select the default single-TT interface, configure the xHC hub slot,
+	  enable logical port power, debounce/reset connected ports and read
+	  child device descriptors through independent EP0 rings. Close child
+	  slots, disable the tested ports and restore logical PORT_POWER bits
+	  before closing the hub. Resets attached test devices; no device-class
+	  requests or storage writes. This is separate from the root probe.
+
 config RASPI4B_EL2_SELFTEST
 	bool "Report Raspberry Pi 4B boot exception-level state"
 	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP

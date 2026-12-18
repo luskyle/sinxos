@@ -10,7 +10,7 @@ BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"
 CONFIG_LINES=()
 
 usage() {
-  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--pinctrl] [--pinctrl-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--wifi-bus-test] [--wifi-firmware-test] [--wifi-control-test] [--wifi-clm-test] [--wifi-caps-test] [--wifi-scan-test] [--wifi-runtime-test] [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--pinctrl] [--pinctrl-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--xhci-hub-test] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--wifi-bus-test] [--wifi-firmware-test] [--wifi-control-test] [--wifi-clm-test] [--wifi-caps-test] [--wifi-scan-test] [--wifi-runtime-test] [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
   printf 'Wi-Fi firmware: %s --wifi-firmware-test [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE]\n' "$0"
   printf 'Use --wifi-control-test to also query firmware version and MAC via SDPCM/CDC.\n'
@@ -35,6 +35,7 @@ usage() {
   printf 'Use --pcie-test for a device-tree-only PCIe resource diagnostic.\n'
   printf 'Use --pcie-bringup-test for a PM-watchdog-protected PCIe bring-up probe.\n'
   printf 'Use --xhci-test to probe VL805, identify connected root devices and explicitly disable their slots.\n'
+  printf 'Use --xhci-hub-test to power/reset USB 2.0 hub test ports, identify children and verify cleanup.\n'
   printf 'Use --el2-test to report boot exception-level control state on real hardware.\n'
   printf 'Use --el2-amo-test to clear and compare HCR_EL2.AMO in a diagnostic image.\n'
   printf 'Use --exception-test to run a recoverable BRK diagnostic on real hardware.\n'
@@ -97,6 +98,7 @@ MAILBOX_TEST=0
 PCIE_TEST=0
 PCIE_BRINGUP_TEST=0
 XHCI_TEST=0
+XHCI_HUB_TEST=0
 EL2_TEST=0
 EL2_AMO_TEST=0
 EXCEPTION_TEST=0
@@ -169,6 +171,7 @@ while [[ $# -gt 0 ]]; do
     --pcie-test) PCIE_TEST=1; shift ;;
     --pcie-bringup-test) PCIE_TEST=1; PCIE_BRINGUP_TEST=1; shift ;;
     --xhci-test) PCIE_TEST=1; PCIE_BRINGUP_TEST=1; XHCI_TEST=1; shift ;;
+    --xhci-hub-test) PCIE_TEST=1; PCIE_BRINGUP_TEST=1; XHCI_TEST=1; XHCI_HUB_TEST=1; shift ;;
     --el2-test) EL2_TEST=1; shift ;;
     --el2-amo-test) EL2_TEST=1; EL2_AMO_TEST=1; shift ;;
     --exception-test) EXCEPTION_TEST=1; shift ;;
@@ -422,6 +425,10 @@ if [[ "${XHCI_TEST}" -eq 1 ]]; then
   CONFIG_LINES+=("CONFIG_RASPI4B_XHCI_SELFTEST=y"
                  "CONFIG_XHCI=y"
                  "CONFIG_USB_HUB=y")
+fi
+if [[ "${XHCI_HUB_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-hub"
+  CONFIG_LINES+=("CONFIG_RASPI4B_XHCI_HUB_SELFTEST=y")
 fi
 if [[ "${EL2_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-el2-test"

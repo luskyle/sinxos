@@ -589,6 +589,25 @@ Hub 描述符/状态。真机 `--xhci-test` 要求 `XHCITEST PASS` 及
 watchdog 和二次进入拒绝。十份错误实现反向控制均编译并被断言拒绝。
 这些是主机模型，五个根端口同时连接不是已完成的真机拓扑验证。
 
+新增 Hub 模型检查五级 route、最近/继承 TT、FS Hub MTT 位、父子关闭
+顺序、8 种 Configure Hub/child Address 故障和故障祖先分支隔离。
+`test_usb_hub_ports.c` 直接运行公共端口库，27 个状态/时间场景及
+92 个写前/写后错误、正返回/长度故障；包括旧 C_RESET 清除丢写、
+已经启用的端口复位丢写、单调时钟和超时。另直接编译真实 BSP 与
+Hub 库，用独立控制器/端口模型执行 23 个场景：混合速度、0/3/4
+子设备、protocol 2 默认 single-TT、上电写后失败、复位故障、短/
+变化描述符、EP0 DMA 保留、关闭/停机失败、恢复读回及二次进入隔离。
+13 份新增错误实现均编译成功并被断言拒绝；结果为模型证据。
+
+`./scripts/build_rpi4b_cli.sh --xhci-hub-test` 单独启用 Hub 端口操作，
+默认关闭，不能与 QEMU 组合。配置测试验证原根端口镜像隔离和真实
+CMake 对缺依赖/SMP/QEMU/non-flat/无 cache 的拒绝。新增
+`XHCITEST CHILD ...` 与 `CHILDREN ... cleanup=... cleanup_error=...`；
+真机须核对指定外设的 port/route/TT/VID/PID、`identified=closed`、
+`cleanup=1 cleanup_error=0`、`stopped=1` 及原 SD/CRC 恢复。
+Hub reset 会改变连接设备状态，应只连接已确定的测试外设。尚未
+执行本轮真机测试，也不代表键盘/存储类、USB 3 或热插拔可用。
+
 新版 `--xhci-test` 增加 `XHCITEST ROOT port=...` 和
 `XHCITEST SLOTS identified=N closed=N`，逐个识别其他已连接根端口的
 设备并显式 Disable Slot。新增设备只读取描述符；原主设备若为 USB 2.0

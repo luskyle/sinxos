@@ -19,7 +19,7 @@ flush，再发布 Address Device，避免未使用部分残留旧 cycle。
 `xhci_stop()` 只有观察到 Halted 才清除运行状态；停止失败时调用者必须
 保留 DMA 缓冲区。Pi 4B 诊断此时保持硬件看门狗运行。
 
-当前支持 32 字节 context、多台**直接连接根端口**设备的独立 EP0
+当前支持 32 字节 context、多台根端口及 Hub 子设备的独立 EP0
 workspace 和轮询模式。Device Context 按完整 32 个 context 分配
 1024 字节。controller、device 对象首次使用必须为零，管理和传输均由
 一个 owner 串行执行；没有内部并发调度或异步传输。
@@ -51,17 +51,42 @@ slot 或非成功完成码会隔离整个 command/input context，禁止继续�
 低速固定 8、高速 64、SuperSpeed 512；描述符的 SuperSpeed 指数字段只接受
 9。板级两次描述符读取必须长度和头部一致。
 
+`xhci_device_configure_hub` 用 Configure Endpoint 仅更新 Slot Context，
+保留 EP0；成功后才发布 Hub 属性。同配置调用幂等，改变配置须先关闭
+并重新打开设备。`xhci_device_open_child` 检查父 Hub 归属、速度组合、
+端口唯一性和五个 route nibble 上限；大于 15 的 USB 2.0 端口在 route
+中编码为 15，TT 保留真实端口。FS/LS 使用最近 HS Hub 的 TT，经过 FS
+Hub 时继承其上游 TT；FS Hub 自己的硬件 MTT 位清零，软件保留上游 TT
+模式供后代继承。必须先关闭后代 slot，才能关闭父 Hub；故障祖先分支
+拒绝继续传输或添加子设备。失败寻址仍保留父子归属和 DMA 对象。
+
 尚未接入通用 USB host 框架，没有 bulk/interrupt
-endpoint、USB 设备类、Hub 子设备路由/TT、热插拔、USB-C/OTG 或
+endpoint、USB 设备类、热插拔、USB-C/OTG 或
 完整的 USB 3 协议支持。不能由控制器枚举推断键盘或存储已可用。
 
 `CONFIG_USB_HUB` 使用独立 control callback，验证两段读取的 USB 2.0
-Hub 描述符（1–31 个端口及完整 bitmap），提供 hub/port GET_STATUS，
-不切换下游电源或复位下游端口。
+Hub 描述符（1–31 个端口及完整 bitmap），提供 hub/port GET_STATUS、
+逻辑 PORT_POWER、端口禁用和有界复位。复位要求独占已供电端口：
+100 ms 稳定连接、清除旧变化位并读回、发 RESET、确认新的 C_RESET
+和 ENABLE、清完成位、至少 10 ms recovery 后核对状态/速度。
+真实单调时钟预算包含 control 回调耗时，倒退/失败和冻结时钟均有界
+退出；失败不自动重发事务，结果只在成功发布。power ACK 不能证明
+VBUS；ganged Hub 也保留独立的每端口逻辑 POWER 位。
+
+`--xhci-hub-test` 是独立、默认关闭的板级诊断：配置主 USB 2.0 Hub
+的默认 alternate 0，按 single-TT 配置 xHC，再对最多四个测试端口
+上电/复位并读取子设备身份。protocol 2 只表示 multi-TT 能力，选择
+multi-TT 还需要 SET_INTERFACE；本诊断不切换 alternate。
+退出时逆序关闭子 slot、禁用测试端口、恢复并读回原逻辑 POWER 位，
+之后关闭根设备及控制器。请求前记录可能发生的 power/reset 改动；
+清理失败独立报告，不能由 DMA Halted 推断端口恢复成功。
+不配置子设备、不递归 child Hub，也不发存储写入或设备类请求。
+原 `--xhci-test` 仍不操作下游端口电源/复位。
 
 ```sh
 ./tests/usb/run_tests.sh
 ./scripts/build_rpi4b_cli.sh --xhci-test
+./scripts/build_rpi4b_cli.sh --xhci-hub-test
 ```
 
 主机模型独立跟踪硬件 consumer cycle，覆盖 257 条命令、200 次控制
@@ -74,6 +99,15 @@ workspace CPU/bus 别名拒绝及新设备资源拒绝模型。实际 BSP 编排
 按序关闭、停机失败后 watchdog 和对象保留。十份隔离错误实现均编译
 成功且被断言拒绝。ARM64 `--xhci-test` 镜像已重建，尚未上板。
 
+Hub 新增模型覆盖多层 route/最近和继承 TT/MTT/五跳边界/父先关拒绝、
+8 种 Configure Hub/child Address 命令故障、故障父分支隔离。
+端口库有 27 个状态/时间场景和 92 个事务故障注入；BSP 另有 23 个
+实际编排场景，覆盖混合速度、空/四子设备、默认 single-TT、
+电源写后失败、复位/描述符/EP0/关闭/停机异常、端口清理读回和失败
+DMA 保留。13 份新增错误实现编译成功且被断言拒绝。
+两种 ARM64 镜像均链接，无未定义符号；Hub 镜像包含实际新 API，
+原根端口镜像不包含子设备工作区。均未上板，USB 状态仍为部分支持。
+
 本次按 U-Boot v2025.01 commit
 `6d41f0a39d6423c8e57e92ebbe9f8c0333a63f72` 的 `xhci.c`、
 `xhci-mem.c` 和 `include/usb/xhci.h` 核对 slot 命令、输出 context
@@ -81,6 +115,13 @@ workspace CPU/bus 别名拒绝及新设备资源拒绝模型。实际 BSP 编排
 分别为 `c315fa490f3337856d299c21c969933d43460035feb92c62f80de0e81479afdb`、
 `7b8c61d799affcf25c38180d54ad4e21f8f6af2cd4ed68967ea15d71a92fd182`、
 `62bc82c2e1fdf4a081f45aac0cf6902c3ff94bfd007c289ef66ac1ed6e680736`。
+
+Hub 端口/等待语义另对照 USB-IF USB 2.0 规范第 7/9/11 章（本地 PDF
+SHA-256 `d39698a33486c399124af92bd02e4f978fd9a836b5cf4e52e6e4633eb1d89f61`）；
+single/multi-TT alternate 对照同一固定 U-Boot commit 的
+`common/usb_hub.c`（SHA-256
+`2cfe2d8cf3a6cec6c84bf3284ca07d9bf144710354aa6f61e848ebc672b645dd`）。
+仅核对协议，未复制 GPL 实现。
 
 2026-12-17 Rev 1.4 Pi 4B RAM 诊断通过：VL805 xHCI 1.0、31 个
 scratchpad，枚举并配置板载 VIA Hub `2109:3431`，读取四个下游端口

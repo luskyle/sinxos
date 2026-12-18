@@ -1612,11 +1612,39 @@ int sinxos_shell_main(int argc, char *argv[])
       }
     length = snprintf(result, sizeof(result),
                       "XHCITEST SLOTS identified=%u closed=%u\n",
-                      info.root_devices, info.slots_closed);
+                      info.root_devices + info.child_devices, info.slots_closed);
     if (length > 0 && (size_t)length < sizeof(result))
       {
         raspi4b_shell_write(&console, result, (size_t)length);
       }
+
+#ifdef CONFIG_RASPI4B_XHCI_HUB_SELFTEST
+    for (unsigned int port = 0; port < 4u; port++)
+      {
+        const struct raspi4b_xhci_identity_s *child = &info.child_identity[port];
+        if (child->slot == 0) { continue; }
+        length = snprintf(result, sizeof(result),
+                          "XHCITEST CHILD hub=%u port=%u slot=%u route=0x%05x speed=%u ep0=%u tt=%u/%u vid=0x%04x pid=0x%04x\n",
+                          child->parent_slot, child->parent_port, child->slot,
+                          child->route, child->speed, child->max_packet,
+                          child->tt_slot, child->tt_port,
+                          child->vendor, child->product);
+        if (length > 0 && (size_t)length < sizeof(result))
+          {
+            raspi4b_shell_write(&console, result, (size_t)length);
+          }
+      }
+    length = snprintf(result, sizeof(result),
+                      "XHCITEST CHILDREN count=%u power_before=0x%x power_added=0x%x reset=0x%x disabled=0x%x cleanup=%u cleanup_error=%d\n",
+                      info.child_devices, info.hub_power_before,
+                      info.hub_power_added, info.hub_reset_attempted,
+                      info.hub_ports_disabled, info.hub_cleanup_ok,
+                      info.hub_cleanup_error);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+#endif
 
     length = snprintf(result, sizeof(result),
                       "XHCITEST DEV port=%u speed=%u ep0=%u desc=%u/%u usb=0x%04x vid=0x%04x pid=0x%04x maxp0=%u class=%u/%u/%u configs=%u\n",

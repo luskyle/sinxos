@@ -95,6 +95,7 @@
 #define XHCI_TRB_LINK                              6u
 #define XHCI_TRB_ENABLE_SLOT                       9u
 #define XHCI_TRB_DISABLE_SLOT                      10u
+#define XHCI_TRB_CONFIGURE_ENDPOINT                12u
 #define XHCI_TRB_EVALUATE_CONTEXT                  13u
 #define XHCI_TRB_ADDRESS_DEVICE                    11u
 #define XHCI_TRB_NOOP_COMMAND                      23u
@@ -984,6 +985,24 @@ static bool xhci_device_owned(const struct xhci_device_s *device)
          xhci->slot_enabled[device->slot_id];
 }
 
+static bool xhci_device_path_ready(const struct xhci_device_s *device)
+{
+  unsigned int depth = 0;
+  const struct xhci_s *controller = device->controller;
+
+  while (device != NULL && depth++ <= 5u)
+    {
+      if (!xhci_device_owned(device) || device->controller != controller ||
+          !device->ep0_running ||
+          (device->parent != NULL && !device->parent->hub_configured))
+        {
+          return false;
+        }
+      device = device->parent;
+    }
+  return device == NULL;
+}
+
 int xhci_disable_slot(struct xhci_s *xhci, unsigned int slot_id)
 {
   struct xhci_event_s event;
@@ -1002,6 +1021,14 @@ int xhci_disable_slot(struct xhci_s *xhci, unsigned int slot_id)
   device = xhci->devices[slot_id];
   if (device != NULL)
     {
+      for (unsigned int slot = 1; slot <= xhci->max_slots; slot++)
+        {
+          if (xhci->devices[slot] != NULL &&
+              xhci->devices[slot]->parent == device)
+            {
+              return -EBUSY;
+            }
+        }
       device->ep0_running = false;
     }
   ret = xhci_command(xhci, 0, XHCI_TRB_DISABLE_SLOT, slot_id, false, &event);
@@ -1144,8 +1171,6 @@ static int xhci_device_validate(struct xhci_s *xhci,
                                  unsigned int port, unsigned int speed,
                                  unsigned int packet)
 {
-  unsigned int slot;
-
   if (xhci == NULL || device == NULL || w == NULL ||
       port == 0 || port > xhci->max_ports ||
       !xhci_ep0_packet_valid(speed, packet))
@@ -1183,10 +1208,79 @@ static int xhci_device_validate(struct xhci_s *xhci,
     {
       return -ENOTSUP;
     }
-  for (slot = 1; slot <= xhci->max_slots; slot++)
+  return 0;
+}
+
+struct xhci_attachment_s
+{
+  struct xhci_device_s *parent;
+  unsigned int port;
+  unsigned int root_port;
+  uint32_t route;
+  unsigned int depth;
+  unsigned int tt_slot;
+  unsigned int tt_port;
+  bool tt_multi;
+};
+
+static int xhci_attachment(struct xhci_s *xhci, struct xhci_device_s *parent,
+                            unsigned int port, unsigned int speed,
+                            struct xhci_attachment_s *attachment)
+{
+  memset(attachment, 0, sizeof(*attachment));
+  if (parent == NULL)
     {
-      if (xhci->devices[slot] != NULL &&
-          xhci->devices[slot]->root_port == port)
+      attachment->root_port = port;
+    }
+  else
+    {
+      if (!xhci_device_path_ready(parent) || !parent->hub_configured ||
+          parent->controller != xhci)
+        {
+          return -ENODEV;
+        }
+      if (port == 0 || port > parent->hub_ports)
+        {
+          return -EINVAL;
+        }
+      if (parent->depth >= 5u)
+        {
+          return -E2BIG;
+        }
+      if ((parent->speed == 1u && speed > 2u) ||
+          (parent->speed == 3u && speed > 3u) ||
+          (parent->speed >= 4u && (speed < 4u || speed > parent->speed)))
+        {
+          return -EINVAL;
+        }
+      attachment->parent = parent;
+      attachment->port = port;
+      attachment->root_port = parent->root_port;
+      attachment->depth = parent->depth + 1u;
+      attachment->route = parent->route |
+        ((uint32_t)(port > 15u ? 15u : port) << (parent->depth * 4u));
+      if (speed <= 2u)
+        {
+          if (parent->speed == 3u)
+            {
+              attachment->tt_slot = parent->slot_id;
+              attachment->tt_port = port;
+              attachment->tt_multi = parent->hub_multi;
+            }
+          else
+            {
+              attachment->tt_slot = parent->tt_slot;
+              attachment->tt_port = parent->tt_port;
+              attachment->tt_multi = parent->tt_multi;
+            }
+        }
+    }
+  for (unsigned int slot = 1; slot <= xhci->max_slots; slot++)
+    {
+      const struct xhci_device_s *existing = xhci->devices[slot];
+      if (existing != NULL && existing->parent == parent &&
+          (parent != NULL ? existing->parent_port == port :
+                            existing->root_port == port))
         {
           return -EBUSY;
         }
@@ -1198,7 +1292,8 @@ static int xhci_address_owned(struct xhci_s *xhci,
                                struct xhci_device_s *device,
                                const struct xhci_device_workspace_s *workspace,
                                unsigned int slot_id, unsigned int port,
-                               unsigned int speed, unsigned int ep0_max_packet)
+                               unsigned int speed, unsigned int ep0_max_packet,
+                               const struct xhci_attachment_s *attachment)
 {
   struct xhci_event_s event;
   uint64_t *dcbaa;
@@ -1211,6 +1306,13 @@ static int xhci_address_owned(struct xhci_s *xhci,
   device->workspace = *workspace;
   device->slot_id = slot_id;
   device->root_port = port;
+  device->parent = attachment->parent;
+  device->parent_port = attachment->port;
+  device->route = attachment->route;
+  device->depth = attachment->depth;
+  device->tt_slot = attachment->tt_slot;
+  device->tt_port = attachment->tt_port;
+  device->tt_multi = attachment->tt_multi;
   device->speed = speed;
   device->max_packet = ep0_max_packet;
   device->ep0_count = workspace->ep0_ring.size / XHCI_TRB_SIZE;
@@ -1240,8 +1342,10 @@ static int xhci_address_owned(struct xhci_s *xhci,
   raw[1] = 0x3u;
 
   slot = raw + (XHCI_CONTEXT_SIZE / sizeof(uint32_t));
-  slot[0] = ((speed & 0xfu) << 20) | (1u << 27);
+  slot[0] = ((speed & 0xfu) << 20) | (1u << 27) | device->route |
+            (device->tt_multi ? 1u << 25 : 0u);
   slot[1] = (port & 0xffu) << 16;
+  slot[2] = device->tt_slot | (device->tt_port << 8);
 
   ep0 = slot + (XHCI_CONTEXT_SIZE / sizeof(uint32_t));
   ep0[0] = 0;
@@ -1274,6 +1378,7 @@ int xhci_address_device(struct xhci_s *xhci, unsigned int slot_id,
                         unsigned int ep0_max_packet)
 {
   struct xhci_device_workspace_s workspace;
+  struct xhci_attachment_s attachment;
   int ret;
 
   if (xhci == NULL || slot_id == 0 || slot_id > xhci->max_slots)
@@ -1292,8 +1397,13 @@ int xhci_address_device(struct xhci_s *xhci, unsigned int slot_id,
     {
       return -ENODEV;
     }
+  ret = xhci_attachment(xhci, NULL, port, speed, &attachment);
+  if (ret < 0)
+    {
+      return ret;
+    }
   return xhci_address_owned(xhci, &xhci->default_device, &workspace,
-                             slot_id, port, speed, ep0_max_packet);
+                             slot_id, port, speed, ep0_max_packet, &attachment);
 }
 
 int xhci_device_open(struct xhci_s *xhci, struct xhci_device_s *device,
@@ -1301,6 +1411,7 @@ int xhci_device_open(struct xhci_s *xhci, struct xhci_device_s *device,
                       unsigned int port, unsigned int speed,
                       unsigned int ep0_max_packet)
 {
+  struct xhci_attachment_s attachment;
   unsigned int slot;
   int ret;
 
@@ -1314,13 +1425,123 @@ int xhci_device_open(struct xhci_s *xhci, struct xhci_device_s *device,
     {
       return ret;
     }
+  ret = xhci_attachment(xhci, NULL, port, speed, &attachment);
+  if (ret < 0)
+    {
+      return ret;
+    }
   ret = xhci_enable_slot(xhci, &slot);
   if (ret < 0)
     {
       return ret;
     }
   return xhci_address_owned(xhci, device, workspace, slot, port, speed,
-                             ep0_max_packet);
+                             ep0_max_packet, &attachment);
+}
+
+int xhci_device_open_child(struct xhci_device_s *parent,
+                            struct xhci_device_s *device,
+                            const struct xhci_device_workspace_s *workspace,
+                            unsigned int port, unsigned int speed,
+                            unsigned int ep0_max_packet)
+{
+  struct xhci_attachment_s attachment;
+  struct xhci_s *xhci;
+  unsigned int slot;
+  int ret;
+
+  if (parent == NULL || device == NULL)
+    {
+      return -EINVAL;
+    }
+  if (!xhci_device_owned(parent))
+    {
+      return -ENODEV;
+    }
+  xhci = parent->controller;
+  if (device == &xhci->default_device)
+    {
+      return -EINVAL;
+    }
+  ret = xhci_device_validate(xhci, device, workspace, parent->root_port,
+                               speed, ep0_max_packet);
+  if (ret == 0)
+    {
+      ret = xhci_attachment(xhci, parent, port, speed, &attachment);
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = xhci_enable_slot(xhci, &slot);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  return xhci_address_owned(xhci, device, workspace, slot, parent->root_port,
+                             speed, ep0_max_packet, &attachment);
+}
+
+int xhci_device_configure_hub(struct xhci_device_s *device,
+                               unsigned int ports, bool multi_tt,
+                               unsigned int think_time)
+{
+  struct xhci_event_s event;
+  struct xhci_s *xhci;
+  uint32_t *raw;
+  uint32_t *slot;
+  int ret;
+
+  if (device == NULL || ports == 0 || ports > 255u || think_time > 3u)
+    {
+      return -EINVAL;
+    }
+  if (!xhci_device_path_ready(device) || !device->controller->running)
+    {
+      return -ENODEV;
+    }
+  xhci = device->controller;
+  if (xhci->command_fault)
+    {
+      return -EIO;
+    }
+  if (device->speed == 2u ||
+      (device->speed != 3u && (multi_tt || think_time != 0)) ||
+      (device->speed >= 4u && ports > 15u))
+    {
+      return -EINVAL;
+    }
+  if (device->hub_configured)
+    {
+      return device->hub_ports == ports && device->hub_multi == multi_tt &&
+             device->hub_think_time == think_time ? 0 : -EBUSY;
+    }
+
+  xhci_invalidate(xhci, device->workspace.device_context.cpu,
+                     device->workspace.device_context.size);
+  memset(xhci->workspace.input_context.cpu, 0,
+             xhci->workspace.input_context.size);
+  raw = xhci->workspace.input_context.cpu;
+  raw[1] = 1u;
+  slot = raw + XHCI_CONTEXT_SIZE / sizeof(uint32_t);
+  memcpy(slot, device->workspace.device_context.cpu, XHCI_CONTEXT_SIZE);
+  slot[0] = (slot[0] & ~(1u << 25)) | (1u << 26) |
+            (multi_tt ? 1u << 25 : 0u);
+  slot[1] = (slot[1] & 0x00ffffffu) | (ports << 24);
+  slot[2] = (slot[2] & ~(3u << 16)) | (think_time << 16);
+  slot[3] = 0;
+  xhci_flush(xhci, raw, xhci->workspace.input_context.size);
+  ret = xhci_command(xhci, xhci->workspace.input_context.bus,
+                      XHCI_TRB_CONFIGURE_ENDPOINT, device->slot_id, false,
+                      &event);
+  if (ret == 0)
+    {
+      device->hub_configured = true;
+      device->hub_ports = ports;
+      device->hub_multi = multi_tt;
+      device->hub_think_time = think_time;
+    }
+  return ret;
 }
 
 int xhci_device_update_ep0_packet(struct xhci_device_s *device,
@@ -1336,7 +1557,7 @@ int xhci_device_update_ep0_packet(struct xhci_device_s *device,
     {
       return -EINVAL;
     }
-  if (!xhci_device_owned(device) || !device->ep0_running ||
+  if (!xhci_device_path_ready(device) ||
       !device->controller->running)
     {
       return -ENODEV;
@@ -1419,7 +1640,7 @@ int xhci_device_control(struct xhci_device_s *device,
     {
       return -EIO;
     }
-  if (!xhci->running || !device->ep0_running)
+  if (!xhci->running || !xhci_device_path_ready(device))
     {
       return -ENODEV;
     }

@@ -202,6 +202,46 @@ if ! grep -Fxq 'CONFIG_RASPI4B_PCIE_SELFTEST=y' "${xhci_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --xhci-hub-test \
+  >"${TMP_DIR}/xhci-hub.log" 2>&1
+xhci_hub_config="${TEST_ROOT}/_build/raspi4b-cli-pcie-test-bringup-xhci-hub/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_XHCI_HUB_SELFTEST=y' "${xhci_hub_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_XHCI_SELFTEST=y' "${xhci_hub_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_XHCI_HUB_SELFTEST=y' "${xhci_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_XHCI_HUB_SELFTEST=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --xhci-hub-test \
+     >"${TMP_DIR}/xhci-hub-qemu.log" 2>&1; then
+  printf 'Hub child diagnostic was not isolated to its hardware build.\n' >&2
+  exit 1
+fi
+
+for variant in NO_BASE NO_DRIVER SMP QEMU NONFLAT NO_CACHE; do
+  cp "${xhci_hub_config}" "${TMP_DIR}/hub-invalid.config"
+  case "${variant}" in
+    NO_BASE) setting=RASPI4B_XHCI_SELFTEST ;;
+    NO_DRIVER) setting=XHCI ;;
+    SMP) setting=SMP ;;
+    QEMU) setting=RASPI4B_QEMU_UNVERIFIED_HEAP ;;
+    NONFLAT) setting=BUILD_FLAT ;;
+    NO_CACHE) setting=ARCH_DCACHE ;;
+  esac
+  sed -i "/^CONFIG_${setting}=/d" "${TMP_DIR}/hub-invalid.config"
+  if [[ "${variant}" == SMP || "${variant}" == QEMU ]]; then
+    printf '\nCONFIG_%s=y\n' "${setting}" >>"${TMP_DIR}/hub-invalid.config"
+  else
+    printf '\nCONFIG_%s=n\n' "${setting}" >>"${TMP_DIR}/hub-invalid.config"
+  fi
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/hub-invalid-${variant}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/hub-invalid.config" \
+       >"${TMP_DIR}/hub-invalid.log" 2>&1 ||
+     ! grep -Eq 'Hub child diagnostic requires the xHCI diagnostic|xHCI diagnostic requires|PCIe bring-up diagnostic requires|Mailbox/firmware support requires single-core real-hardware flat build' \
+       "${TMP_DIR}/hub-invalid.log"; then
+    printf 'Unsupported Hub child diagnostic configuration was not rejected: %s\n' "${variant}" >&2
+    cat "${TMP_DIR}/hub-invalid.log" >&2
+    exit 1
+  fi
+done
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --el2-test \
   >"${TMP_DIR}/el2.log" 2>&1
 el2_config="${TEST_ROOT}/_build/raspi4b-cli-el2-test/seen.config"

@@ -226,8 +226,17 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   数据映射保留。三设备 1920 次交替控制、20 种命令故障/停机后重建、
   4 种 EP0 隔离、72 种初始 DMA 别名拒绝和 16 个 BSP 编排模型通过；
   十份反向控制被断言拒绝，ARM64 `--xhci-test` 镜像已构建但未上板。
-  这些 API 仅接受直接连接根端口的设备；Hub 子设备路由/TT、
-  endpoint/设备类和 IRQ/热插拔仍待实现，USB 支持状态不升级为完成。
+  此后新增 Hub Slot Context 配置、五级 route、最近/继承 TT 和父子
+  资源归属；USB 2.0 端口库提供上电、100 ms 去抖、有界复位、新
+  C_RESET 读回和 10 ms recovery。独立 `--xhci-hub-test` 读取下游
+  设备描述符，再按 child slot→port disable→原逻辑电源→root→Halt
+  关闭；端口清理失败单独报告，Halt 失败保留资源/watchdog。
+  拓扑/8 种命令故障、27 个端口状态/时间场景、92 个事务故障、
+  23 个 BSP 编排和 13 份新增反向控制通过；根/Hub 两种 ARM64
+  镜像已构建，尚未上板。先恢复原 SD/CRC、WLAN 两轮启停和只读
+  pinctrl/core，再做已知测试设备的 Hub 诊断。bulk/interrupt
+  endpoint、设备类、IRQ/热插拔、USB-C 和完整 USB 3 仍待实现，
+  USB 支持状态不升级为完成。
 
 ### 阶段 4：显示、GPU、视频和平台收尾
 

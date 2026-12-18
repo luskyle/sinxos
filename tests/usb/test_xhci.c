@@ -72,11 +72,12 @@ struct fake_controller_s
   unsigned int command_fail_type;
   unsigned int command_omit_type;
   bool wrong_command_slot;
+  unsigned int mismatch_command_type;
   unsigned int disable_commands;
   unsigned int evaluate_commands;
   unsigned int data_slot_override;
   unsigned int flush_sequence;
-  struct fake_ring_flush_s flushes[8];
+  struct fake_ring_flush_s flushes[16];
   unsigned int event_producer;
   unsigned int event_cycle;
   uint32_t scratchpad_count;
@@ -94,7 +95,7 @@ static uint64_t fake_bus(const void *cpu)
 
 static struct fake_ring_flush_s *ring_flush(const void *base)
 {
-  for (unsigned int i = 0; i < 8u; i++)
+  for (unsigned int i = 0; i < 16u; i++)
     {
       if (fake.flushes[i].base == base || fake.flushes[i].base == NULL)
         {
@@ -394,7 +395,7 @@ static void consume_command(void)
   unsigned int type = (trb->control >> 10) & 0x3fu;
   unsigned int slot = (trb->control >> 24) & 0xffu;
 
-  assert(type == 23u || type == 9u || type == 10u || type == 11u ||
+  assert(type == 23u || type == 9u || type == 10u || type == 11u || type == 12u ||
          type == 13u);
   if (type == 9u)
     {
@@ -453,6 +454,22 @@ static void consume_command(void)
           fake.devices[slot].output[9] = input[17];
         }
     }
+  else if (type == 12u)
+    {
+      uint32_t *input = (uint32_t *)(uintptr_t)
+        (trb->parameter - FAKE_BUS_OFFSET);
+      assert(slot <= 32u && fake.devices[slot].enabled);
+      assert(input[0] == 0 && input[1] == 1u);
+      assert(input[8] & (1u << 26));
+      for (unsigned int i = 16; i < XHCI_INPUT_CONTEXT_SIZE / 4u; i++)
+        {
+          assert(input[i] == 0); /* No endpoint context is being changed. */
+        }
+      if (fake.command_fail_type != type)
+        {
+          memcpy(fake.devices[slot].output, &input[8], 32u);
+        }
+    }
 
   if (fake.command_omit_type == type)
     {
@@ -460,8 +477,14 @@ static void consume_command(void)
     }
   {
     unsigned int index = fake.event_producer;
+    bool mismatch = fake.mismatch_command_type == 0 ||
+                    fake.mismatch_command_type == type;
+    bool bad = fake.bad_completion;
+    fake.bad_completion = bad && mismatch;
     emit_event(fake_bus(trb), 33u,
-                 fake.wrong_command_slot ? (type == 9u ? 33u : slot + 1u) : slot, 0);
+                 fake.wrong_command_slot && mismatch ?
+                   (type == 9u ? 33u : slot + 1u) : slot, 0);
+    fake.bad_completion = bad;
     if (fake.command_fail_type == type)
       {
         event_ring[index].status = 19u << 24; /* Context State Error. */
@@ -1037,14 +1060,14 @@ static void check_ring_lifetimes(void)
   assert(xhci_stop(&xhci) == 0);
 }
 
-static struct xhci_device_s devices[3];
-static uint32_t device_contexts[3][XHCI_DEVICE_CONTEXT_SIZE / 4u]
+static struct xhci_device_s devices[8];
+static uint32_t device_contexts[8][XHCI_DEVICE_CONTEXT_SIZE / 4u]
   __attribute__((aligned(64)));
 static struct test_ring_s
 {
   struct xhci_trb_s trbs[XHCI_DEFAULT_EP0_TRBS];
-} device_rings[3] __attribute__((aligned(65536)));
-static uint8_t device_data[3][64] __attribute__((aligned(64)));
+} device_rings[8] __attribute__((aligned(65536)));
+static uint8_t device_data[8][64] __attribute__((aligned(64)));
 
 static void init_device_workspace(unsigned int i,
                                    struct xhci_device_workspace_s *w)
@@ -1426,6 +1449,192 @@ static void check_device_fault_isolation(void)
     }
 }
 
+static struct xhci_device_s *open_child(unsigned int index,
+                                        struct xhci_device_s *parent,
+                                        unsigned int port, unsigned int speed)
+{
+  struct xhci_device_workspace_s w;
+  init_device_workspace(index, &w);
+  assert(xhci_device_open_child(parent, &devices[index], &w, port, speed,
+                                  speed == 4u ? 512u : speed == 3u ? 64u : 8u)
+           == 0);
+  return &devices[index];
+}
+
+static void open_root_hub(unsigned int speed, bool multi, unsigned int ports,
+                            unsigned int think)
+{
+  unsigned int slot;
+  start_devices();
+  assert(xhci_enable_slot(&xhci, &slot) == 0);
+  assert(xhci_address_device(&xhci, slot, 1u, speed,
+                               speed == 4u ? 512u : 64u) == 0);
+  assert(xhci_device_configure_hub(&xhci.default_device, ports, multi, think) == 0);
+}
+
+static void check_hub_topology(void)
+{
+  struct xhci_device_s *root = &xhci.default_device;
+  struct xhci_device_workspace_s w;
+  struct xhci_device_s copy;
+  uint32_t saved_ep0[8];
+  unsigned int writes;
+
+  open_root_hub(3u, true, 31u, 3u);
+  assert(device_context[0] == ((3u << 20) | (1u << 27) | (3u << 25)));
+  assert(device_context[1] == (31u << 24 | 1u << 16));
+  assert(device_context[2] == (3u << 16));
+  memcpy(saved_ep0, &device_context[8], sizeof(saved_ep0));
+  writes = fake.doorbell_writes;
+  assert(xhci_device_configure_hub(root, 31u, true, 3u) == 0);
+  assert(xhci_device_configure_hub(root, 4u, true, 3u) == -EBUSY);
+  assert(fake.doorbell_writes == writes);
+  assert(memcmp(saved_ep0, &device_context[8], sizeof(saved_ep0)) == 0);
+  open_child(0u, root, 17u, 1u);
+  assert(device_contexts[0][0] == (15u | 1u << 20 | 1u << 25 | 1u << 27));
+  assert(device_contexts[0][1] == 1u << 16);
+  assert(device_contexts[0][2] == (1u | 17u << 8));
+  assert(xhci_device_configure_hub(&devices[0], 4u, false, 0) == 0);
+  assert((device_contexts[0][0] & (1u << 25)) == 0);
+  assert(devices[0].tt_multi); /* FS hub's children still use the HS multi-TT. */
+  assert(device_contexts[0][2] == (1u | 17u << 8));
+  open_child(1u, &devices[0], 3u, 1u);
+  assert(device_contexts[1][0] == (0x3fu | 1u << 20 | 1u << 25 | 1u << 27));
+  assert(device_contexts[1][2] == (1u | 17u << 8));
+  assert(xhci_device_configure_hub(&devices[1], 4u, false, 0) == 0);
+  open_child(2u, &devices[1], 2u, 2u);
+  assert(device_contexts[2][0] == (0x23fu | 2u << 20 | 1u << 25 | 1u << 27));
+  assert(device_contexts[2][1] == 1u << 16);
+  assert(device_contexts[2][2] == (1u | 17u << 8));
+  open_child(3u, root, 2u, 3u);
+  assert(device_contexts[3][0] == (2u | 3u << 20 | 1u << 27));
+  assert(device_contexts[3][2] == 0);
+  transfer_device(&devices[2], 2u, 1u);
+  transfer_device(&devices[3], 3u, 2u);
+  transfer_device(root, 0u, 2u);
+
+  init_device_workspace(4u, &w);
+  writes = fake.doorbell_writes;
+  assert(xhci_device_open_child(root, &devices[4], &w, 17u, 3u, 64u) == -EBUSY);
+  assert(xhci_device_open_child(&devices[0], &devices[4], &w, 1u, 3u, 64u)
+           == -EINVAL);
+  assert(xhci_device_open_child(root, &devices[4], &w, 0u, 3u, 64u) == -EINVAL);
+  assert(xhci_device_open_child(root, &devices[4], &w, 32u, 3u, 64u) == -EINVAL);
+  assert(xhci_device_open_child(root, &devices[4], &w, 1u, 4u, 512u) == -EINVAL);
+  assert(xhci_device_open_child(&devices[3], &devices[4], &w, 1u, 3u, 64u)
+           == -ENODEV);
+  assert(xhci_device_configure_hub(&devices[2], 4u, false, 0) == -EINVAL);
+  copy = *root;
+  assert(xhci_device_open_child(&copy, &devices[4], &w, 1u, 3u, 64u) == -ENODEV);
+  assert(xhci_device_configure_hub(&copy, 31u, true, 3u) == -ENODEV);
+  assert(xhci_device_close(root) == -EBUSY);
+  assert(xhci_disable_slot(&xhci, root->slot_id) == -EBUSY);
+  assert(xhci_device_close(&devices[0]) == -EBUSY);
+  assert(fake.doorbell_writes == writes && root->ep0_running &&
+         devices[0].ep0_running);
+  for (int i = 2; i >= 0; i--) { assert(xhci_device_close(&devices[i]) == 0); }
+  assert(xhci_device_close(&devices[3]) == 0);
+  assert(xhci_device_close(root) == 0);
+  assert(xhci_stop(&xhci) == 0);
+
+  /* The closest HS hub supplies the TT, including its real downstream port
+   * even when it uses one shared translator rather than multi-TT.
+   */
+  open_root_hub(3u, true, 31u, 1u);
+  open_child(0u, root, 8u, 3u);
+  assert(xhci_device_configure_hub(&devices[0], 4u, false, 2u) == 0);
+  open_child(1u, &devices[0], 2u, 1u);
+  assert(device_contexts[1][0] == (0x28u | 1u << 20 | 1u << 27));
+  assert(device_contexts[1][2] == (2u | 2u << 8));
+  assert(devices[1].tt_slot == 2u && !devices[1].tt_multi);
+  assert(xhci_stop(&xhci) == 0);
+
+  open_root_hub(3u, false, 31u, 0);
+  for (unsigned int i = 0; i < 5u; i++)
+    {
+      open_child(i, i ? &devices[i - 1u] : root, i + 1u, 1u);
+      assert(xhci_device_configure_hub(&devices[i], 31u, false, 0) == 0);
+    }
+  assert(devices[4].route == 0x54321u && devices[4].depth == 5u);
+  assert(device_contexts[4][2] == (1u | 1u << 8));
+  init_device_workspace(5u, &w);
+  writes = fake.doorbell_writes;
+  assert(xhci_device_open_child(&devices[4], &devices[5], &w, 1u, 1u, 8u)
+           == -E2BIG);
+  assert(fake.doorbell_writes == writes);
+  for (int i = 4; i >= 0; i--) { assert(xhci_device_close(&devices[i]) == 0); }
+  assert(xhci_device_close(root) == 0);
+  assert(xhci_stop(&xhci) == 0);
+
+  open_root_hub(4u, false, 15u, 0);
+  open_child(0u, root, 3u, 4u);
+  assert(device_contexts[0][0] == (3u | 4u << 20 | 1u << 27));
+  assert(device_contexts[0][2] == 0);
+  init_device_workspace(1u, &w);
+  writes = fake.doorbell_writes;
+  assert(xhci_device_open_child(root, &devices[1], &w, 2u, 1u, 8u) == -EINVAL);
+  assert(xhci_device_configure_hub(root, 16u, false, 0) == -EINVAL);
+  assert(xhci_device_configure_hub(root, 15u, true, 0) == -EINVAL);
+  assert(fake.doorbell_writes == writes);
+  assert(xhci_stop(&xhci) == 0);
+}
+
+static void check_hub_faults(void)
+{
+  struct xhci_device_s *root = &xhci.default_device;
+  struct xhci_device_workspace_s w;
+  struct xhci_setup_s setup = { .request_type = 0x80u, .length = 18u };
+  struct xhci_dma_buffer_s data =
+    { device_data[0], fake_bus(device_data[0]), sizeof(device_data[0]) };
+  unsigned int slot;
+  size_t transferred;
+
+  for (unsigned int op = 0; op < 2u; op++)
+    {
+      for (unsigned int mode = 0; mode < 4u; mode++)
+        {
+          start_devices();
+          assert(xhci_enable_slot(&xhci, &slot) == 0);
+          assert(xhci_address_device(&xhci, slot, 1u, 3u, 64u) == 0);
+          if (op) { assert(xhci_device_configure_hub(root, 4u, false, 0) == 0); }
+          fake.mismatch_command_type = op ? 11u : 12u;
+          fake.bad_completion = mode == 0u;
+          fake.wrong_command_slot = mode == 1u;
+          fake.command_fail_type = mode == 2u ? (op ? 11u : 12u) : 0;
+          fake.command_omit_type = mode == 3u ? (op ? 11u : 12u) : 0;
+          int ret;
+          if (op)
+            {
+              init_device_workspace(0u, &w);
+              ret = xhci_device_open_child(root, &devices[0], &w, 1u, 1u, 8u);
+              assert(devices[0].parent == root && devices[0].controller == &xhci);
+              assert(xhci_device_close(root) == -EBUSY);
+            }
+          else
+            {
+              ret = xhci_device_configure_hub(root, 4u, true, 1u);
+              assert(!root->hub_configured);
+            }
+          assert(ret == (mode == 3u ? -ETIMEDOUT : -EIO));
+          assert(xhci.command_fault && root->controller == &xhci);
+          assert(xhci_stop(&xhci) == 0);
+        }
+    }
+  open_root_hub(3u, false, 4u, 0);
+  open_child(0u, root, 1u, 1u);
+  fake.transfer_stall = true;
+  assert(xhci_device_control(root, &setup, &data, &transferred) == -EPIPE);
+  fake.transfer_stall = false;
+  unsigned int writes = fake.doorbell_writes;
+  assert(xhci_device_control(&devices[0], &setup, &data, &transferred) == -ENODEV);
+  init_device_workspace(1u, &w);
+  assert(xhci_device_open_child(root, &devices[1], &w, 2u, 1u, 8u) == -ENODEV);
+  assert(fake.doorbell_writes == writes);
+  assert(xhci_device_close(&devices[0]) == 0);
+  assert(xhci_device_close(root) == 0);
+  assert(xhci_stop(&xhci) == 0);
+}
+
 int main(void)
 {
   check_initialize();
@@ -1441,9 +1650,13 @@ int main(void)
   check_workspace_aliases();
   check_command_quarantine();
   check_device_fault_isolation();
+  check_hub_topology();
+  check_hub_faults();
   puts("xHCI controller tests passed.");
   puts("xHCI multi-device tests passed: 1920 interleaved controls, "
        "slot reuse, 20 command faults/reinitializations, "
        "4 EP0 isolation scenarios.");
+  puts("xHCI hub topology passed: routes, inherited/nearest TT, MTT, "
+       "five hops, parent close ordering and faulted branches.");
   return 0;
 }

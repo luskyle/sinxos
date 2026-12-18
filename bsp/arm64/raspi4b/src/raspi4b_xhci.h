@@ -15,6 +15,11 @@ struct raspi4b_xhci_identity_s
   unsigned int max_packet;
   unsigned int vendor;
   unsigned int product;
+  unsigned int parent_slot;
+  unsigned int parent_port;
+  uint32_t route;
+  unsigned int tt_slot;
+  unsigned int tt_port;
 };
 
 struct raspi4b_xhci_result_s
@@ -67,6 +72,14 @@ struct raspi4b_xhci_result_s
   unsigned int root_devices;
   unsigned int slots_closed;
   struct raspi4b_xhci_identity_s root_identity[5];
+  unsigned int child_devices;
+  struct raspi4b_xhci_identity_s child_identity[4];
+  uint32_t hub_power_before;
+  uint32_t hub_power_added;
+  uint32_t hub_reset_attempted;
+  uint32_t hub_ports_disabled;
+  unsigned int hub_cleanup_ok;
+  int hub_cleanup_error;
   uint32_t stopped;
 
   uint32_t debug_usbcmd;

@@ -226,6 +226,9 @@ if(CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST)
     message(FATAL_ERROR "PCIe bring-up diagnostic requires single-core real-hardware flat build with PCIe, PM watchdog, mailbox, firmware reset and PCIe controller drivers")
   endif()
 endif()
+if(CONFIG_RASPI4B_XHCI_HUB_SELFTEST AND NOT CONFIG_RASPI4B_XHCI_SELFTEST)
+  message(FATAL_ERROR "Hub child diagnostic requires the xHCI diagnostic")
+endif()
 if(CONFIG_RASPI4B_XHCI_SELFTEST)
   if(NOT CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST OR NOT CONFIG_XHCI OR
      NOT CONFIG_USB_HUB OR

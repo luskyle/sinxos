@@ -28,7 +28,7 @@
 | `raspi4b_thermal` | 验证 AVS monitor/thermal zone DTB 资源并按配置注册只读 `/dev/thermal0` |
 | `raspi4b_mailbox` | 校验固定 DMA 地址窗口，供独占 mailbox 的固件版本、温度和 UART 时钟诊断使用 |
 | `raspi4b_pcie` | 解析 PCIe 资源；独立诊断在看门狗保护下初始化桥、窗口、VL805 BAR 与固件复位 |
-| `raspi4b_xhci` | 板载 Hub 已真机枚举；新增多根端口独立 EP0、全速包长更新和显式 slot 关闭的模型/ARM64 构建，真机待验收；停 DMA 失败保留资源及 watchdog |
+| `raspi4b_xhci` | 板载 Hub 已真机枚举；多根端口独立 EP0 与显式 slot 关闭已有模型/构建；新增独立 `--xhci-hub-test` 验证下游上电/复位/混合速度身份及关闭/逻辑电源恢复，23 个 BSP 模型和 ARM64 构建通过，真机待验收；停 DMA 失败保留资源及 watchdog，端口清理错误独立报告 |
 | `raspi4b_watchdog_test` | 通过 `/dev/watchdog0` 验证喂狗/停止/重启，可选故意超时复位 |
 | `raspi4b_exception_test` | 专用镜像中执行可恢复 BRK，检查异常返回和深度 |
 

@@ -32,7 +32,7 @@
 | 时钟、复位和电源             | BCM2711 看门狗整机复位已在真机部分验证；尚未实现通用的设备树时钟、复位和电源服务。                                                                        | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
-| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；尚无设备类和下游设备验收。                                                                                                            | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。                            |
+| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位/恢复的模型和 ARM64 构建，尚无设备类和下游设备真机验收。                                                                                                            | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。                            |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
@@ -2758,3 +2758,120 @@ pinctrl/core 核对，再安排 USB RAM 诊断。USB 真机要求原 Hub 标志�
 已知根设备身份、`identified=closed`、`stopped=1` 和原 SD/CRC 恢复。
 Hub 子设备路由/TT、bulk/interrupt endpoint、设备类、USB IRQ/热插拔、
 USB-C/OTG 和完整 USB 3 支持均未完成；20 类清单保持完整范围。
+
+### 2026-12-18：USB 2.0 Hub 子设备与端口恢复（未上板）
+
+在上一阶段独立设备资源之上新增 `xhci_device_configure_hub` 和
+`xhci_device_open_child`。Configure Endpoint 仅 Add Slot Context，
+保留输出 EP0 状态，成功后发布 Hub 属性；子设备具有独立 context/
+ring、父 Hub、真实端口、五个 route nibble 和最近 HS TT 信息。
+USB 2.0 端口大于 15 时 route nibble 饱和为 15，TT 保留真实端口；
+FS/LS 经 FS Hub 继承上游 TT。FS Hub 自己的硬件 MTT 清零，软件
+保留上游 TT 模式。重复绑定端口、非法父子速度/层级、复制对象及
+故障祖先分支被拒绝；后代未关闭时父 Hub close 返回 EBUSY。
+失败 Address 仍保留父子资源归属，确认 Halted 才可整体退休。
+这包括基础 SS 路由模型，不构成 USB 3 Hub 类协议支持。
+
+公共 `usb_hub_port_power/disable/reset` 使用 USB 2.0 类请求，
+要求独占测试端口。复位不自动上电：先要求已供电/连接健康，100 ms
+去抖，清旧变化位并读回，SET_PORT_RESET，等待新的 C_RESET、
+ENABLE 和 RESET=0，清完成位，再至少等待 10 ms recovery 并核对
+连接/速度。清旧 C_RESET 也必须读回，防止清除和 RESET 都丢写时
+把旧完成误判为新成功。不使用软件 CLEAR_PORT_RESET。
+时间预算包含 control 回调耗时，时钟失败/倒退/冻结均有界退出；
+失败不自动重试事务，输出只在成功发布。
+
+power 请求 ACK 只是逻辑请求结果，不能证明 VBUS 电气状态。ganged
+Hub 每端口仍有独立逻辑 PORT_POWER 位；本阶段逐端口保存/恢复这些
+位，不假设它们必须相同，也没有测量物理 VBUS。
+
+独立 `--xhci-hub-test` 默认关闭，依赖原 xHCI/PCIe/watchdog 诊断，
+与 QEMU/SMP/non-flat/无 cache 构建不兼容。原 `--xhci-test` 保持
+仅操作根设备和读取 Hub 状态的范围。新诊断：
+
+1. 配置主 USB 2.0 Hub 的默认 alternate 0，然后配置 xHC 的 Hub Slot。
+   即使 device protocol=2，也保持 single-TT；multi-TT 需要额外
+   SET_INTERFACE，本诊断不选择。
+2. 限最多四个 Hub 测试端口，完整采集原逻辑电源状态，再对原关闭
+   端口上电并等待 power-good + 100 ms。请求前记录 attempted，
+   包括“写已生效但返回失败”的恢复边界。
+3. 逐端口去抖/复位、打开独立子 slot，以 8 字节头→包长更新→
+   完整描述符识别 FS/LS/HS 设备。不 SET_CONFIGURATION 子设备、
+   不发设备类请求，也不递归子 Hub。
+4. 逆序关闭子 slot，禁用所有尝试复位的端口并读回，再恢复原逻辑
+   PORT_POWER 并核对电源/过流/启用/复位状态，然后关闭根 slot，
+   确认 Halted 并停止 watchdog。清理失败只报告一次，不盲目重试。
+
+端口清理错误单独记录 `hub_cleanup_error`，不会被 DMA 停止成功掩盖。
+子 slot 关闭失败时不继续 disable/power 操作。Halt 失败返回 EUCLEAN，
+保留所有必要对象、DMA、运行状态和 watchdog；二次诊断返回 EBUSY
+且不访问 MMIO 或抹掉恢复信息。新增输出：
+
+```text
+XHCITEST CHILD hub=... port=... slot=... route=... speed=... ep0=... tt=... vid=... pid=...
+XHCITEST CHILDREN count=... power_before=... power_added=... reset=... disabled=... cleanup=... cleanup_error=...
+XHCITEST SLOTS identified=N closed=N
+```
+
+验证及边界：
+
+- `./tests/usb/run_tests.sh`，ASan/UBSan、`-Wall -Wextra -Werror`。
+  沿用全部根设备/环/DMA 模型；新增多层 route/最近和继承 TT/MTT、
+  五跳上限、父先关拒绝、8 种 Configure Hub/child Address 命令
+  故障与故障父分支隔离。
+- 端口库 27 个状态/时间场景及完整正常流程 23 个 transfer 点的
+  4 类故障，共 92 个注入：写前/写后错误、正返回、错误长度。
+  包括旧完成清除丢写、已经启用的端口 RESET 丢写、断连、过流、
+  挂起、时钟/超时与 recovery。结果失败保持未发布。
+- 直接编译真实 BSP 和 Hub 库，控制器/端口为独立模型；23 场景
+  覆盖混合速度、0/3/4 子设备、默认 single-TT、上电写后失败、
+  复位丢写/卡住、Address、短/变化描述符、EP0 超时、slot close、
+  port disable、电源恢复/读回/最终过流、clock frequency=0、
+  Halt 双故障及二次进入不改对象。检查 child→disable→power→parent
+  顺序，失败 TD 的共享 buffer 在 child slot 关闭前不得复用。
+- 13 份隔离错误实现都先编译成功、再被断言拒绝：丢 route 层级、
+  丢继承 TT、FS Hub 保留硬件 MTT、父先关、忽略故障祖先、跳过去抖、
+  跳过旧完成清除/读回、缩短 recovery、默认误选 multi-TT、跳过
+  child Disable Slot、忘记失败 power 尝试、跳过最终电源读回。
+- 配置隔离和真实 CMake 缺依赖/受限模式拒绝测试通过。两种 ARM64
+  镜像均构建并链接，`nm -u` 为空；Hub ELF 含两个新 xHCI API、
+  三个 Hub port API 和独立子工作区，原根端口 ELF 没有子工作区。
+  仍有已有 RWX LOAD 段警告。
+
+构建：
+
+```sh
+./scripts/build_rpi4b_cli.sh --xhci-test
+./scripts/build_rpi4b_cli.sh --xhci-hub-test
+```
+
+候选 `_build/raspi4b-cli-pcie-test-bringup-xhci-hub/sinxos-rpi4b.img`
+SHA-256：
+`9495aeab3d2efd5cca78f4ec31fefe792610ef58037d230f1a81b1b85bb5affa`；
+对应 ELF：
+`52c192f0c639356e2e4ba57791e548869016e660a572a8f66a24c7fa801c8b91`。
+本轮根端口候选 IMG：
+`2fbbfbe756a62c45f6d9d996d3f99c7fdd939f29ae315b0de96e38c870d690fc`，
+ELF：
+`e1e8842c554b7e621a01c101dfe275c0c7b025321e3e414ff0f1771104dea1c8`。
+来源/许可及固定参考哈希见 `drivers/usb/README.md`。本地证据：
+
+- `/tmp/sinxos-usb-hub-children-tests-20261218.log`
+- `/tmp/sinxos-usb-hub-children-config-20261218.log`
+- `/tmp/sinxos-usb-hub-children-negative-controls-20261218/result.json`
+- `/tmp/sinxos-usb-hub-children-arm64-20261218.log`
+- `/tmp/sinxos-usb-hub-children-base-arm64-20261218.log`
+- `/tmp/sinxos-usb-hub-children-link-evidence-20261218.log`
+
+本轮没有发送串口字节、加载镜像、覆盖 SD 或更改 U-Boot 环境。尚无
+板卡已重新上电/恢复的确认，先验收原 SD/CRC、WLAN 两轮启停、只读
+pinctrl/core，再安排新 USB RAM 诊断。只连接已确定型号的测试外设，
+因为 Hub reset 会改变连接设备状态。真机应逐个核对连接端口、速度、
+route/TT 和 VID/PID；要求 `identified=closed`、
+`cleanup=1 cleanup_error=0`、`stopped=1`，再恢复原 SD 启动并比较
+CRC。没有这些证据不能升级清单状态。
+
+下游真实设备、bulk/interrupt endpoint、键盘/存储等设备类、IRQ、
+热插拔、USB-C/OTG 和完整 USB 3 仍待完成。下一步先补通用 endpoint
+和传输生命周期，再接指定键盘/存储类；其他 19 类硬件仍按原清单
+依赖推进，全硬件目标未完成。

@@ -65,6 +65,21 @@ static struct raspi4b_xhci_ring_s
 
 static struct xhci_s g_xhci;
 
+#ifdef CONFIG_RASPI4B_XHCI_HUB_SELFTEST
+static struct xhci_device_s g_xhci_children[4];
+static uint32_t g_xhci_child_contexts[4][XHCI_DEVICE_CONTEXT_SIZE / 4u]
+  __attribute__((aligned(64)));
+static struct raspi4b_xhci_ring_s g_xhci_child_rings[4];
+
+struct raspi4b_xhci_hub_session_s
+{
+  uint32_t original_power;
+  uint32_t power_attempted;
+  uint32_t reset_attempted;
+  bool snapshot;
+};
+#endif
+
 struct raspi4b_xhci_control_s
 {
   struct xhci_device_s *device;
@@ -347,6 +362,11 @@ static int raspi4b_xhci_read_identity(
   found.max_packet = device->max_packet;
   found.vendor = (unsigned int)full[8] | ((unsigned int)full[9] << 8);
   found.product = (unsigned int)full[10] | ((unsigned int)full[11] << 8);
+  found.parent_slot = device->parent != NULL ? device->parent->slot_id : 0;
+  found.parent_port = device->parent_port;
+  found.route = device->route;
+  found.tt_slot = device->tt_slot;
+  found.tt_port = device->tt_port;
   if (descriptor != NULL)
     {
       memcpy(descriptor, full, sizeof(full));
@@ -354,6 +374,181 @@ static int raspi4b_xhci_read_identity(
   *identity = found;
   return 0;
 }
+
+#ifdef CONFIG_RASPI4B_XHCI_HUB_SELFTEST
+static int raspi4b_xhci_time_ms(void *context, uint64_t *milliseconds)
+{
+  uint64_t frequency = read_sysreg(cntfrq_el0);
+  uint64_t count = read_sysreg(cntvct_el0);
+  (void)context;
+  if (frequency < 1000u || frequency > UINT32_MAX)
+    {
+      return -EIO;
+    }
+  *milliseconds = (count / frequency) * 1000u +
+                  (count % frequency) * 1000u / frequency;
+  return 0;
+}
+
+static void raspi4b_xhci_delay_ms(void *context, unsigned int milliseconds)
+{
+  (void)context;
+  while (milliseconds-- != 0) { up_udelay(1000u); }
+}
+
+static int raspi4b_xhci_enumerate_children(
+  const struct usb_hub_s *hub, const struct xhci_dma_buffer_s *data,
+  const struct raspi4b_pcie_resources_s *resources,
+  struct raspi4b_xhci_hub_session_s *session,
+  struct raspi4b_xhci_result_s *result)
+{
+  const struct usb_hub_timing_s timing =
+    { raspi4b_xhci_time_ms, raspi4b_xhci_delay_ms, NULL, 2000u };
+  struct usb_hub_status_s state;
+  struct xhci_device_s *parent = &g_xhci.default_device;
+  unsigned int port;
+  int ret;
+
+  if (hub->ports > 4u ||
+      (parent->speed == 3u && result->device_protocol != 1u &&
+       result->device_protocol != 2u) ||
+      (parent->speed == 1u && result->device_protocol != 0))
+    {
+      return -ENOTSUP;
+    }
+  /* Configuration selects alternate zero: a multi-TT-capable USB 2.0 hub
+   * still uses one TT until SET_INTERFACE selects its multi-TT alternate.
+   */
+  ret = xhci_device_configure_hub(parent, hub->ports, false,
+                    parent->speed == 3u ? (hub->characteristics >> 5) & 3u : 0);
+  if (ret < 0) { return ret; }
+  for (port = 1; port <= hub->ports; port++)
+    {
+      ret = usb_hub_read_port_status(hub, port, &state);
+      if (ret < 0) { return ret; }
+      if ((state.status & USB_HUB_PORT_OVERCURRENT) || (state.change & 8u))
+        {
+          return -EIO;
+        }
+      if (state.status & USB_HUB_PORT_POWER)
+        {
+          session->original_power |= 1u << (port - 1u);
+        }
+    }
+  session->snapshot = true;
+  result->hub_power_before = session->original_power;
+  for (port = 1; port <= hub->ports; port++)
+    {
+      if ((session->original_power & (1u << (port - 1u))) == 0)
+        {
+          session->power_attempted |= 1u << (port - 1u);
+          result->hub_power_added = session->power_attempted;
+          ret = usb_hub_port_power(hub, port, true);
+          if (ret < 0) { return ret; }
+        }
+    }
+  raspi4b_xhci_delay_ms(NULL, hub->power_good_ms + 100u);
+  for (port = 1; port <= hub->ports; port++)
+    {
+      struct usb_hub_port_result_s reset;
+      struct xhci_device_workspace_s workspace;
+      unsigned int i = port - 1u;
+      ret = usb_hub_read_port_status(hub, port, &state);
+      if (ret < 0) { return ret; }
+      if ((state.status & USB_HUB_PORT_POWER) == 0 ||
+          (state.status & USB_HUB_PORT_OVERCURRENT) || (state.change & 8u))
+        {
+          return -EIO;
+        }
+      if ((state.status & USB_HUB_PORT_CONNECTION) == 0) { continue; }
+      session->reset_attempted |= 1u << i;
+      result->hub_reset_attempted = session->reset_attempted;
+      ret = usb_hub_port_reset(hub, port, &timing, &reset);
+      if (ret < 0) { return ret; }
+      workspace.device_context.cpu = g_xhci_child_contexts[i];
+      workspace.device_context.size = sizeof(g_xhci_child_contexts[i]);
+      workspace.ep0_ring.cpu = g_xhci_child_rings[i].trbs;
+      workspace.ep0_ring.size = sizeof(g_xhci_child_rings[i].trbs);
+      ret = raspi4b_xhci_bus_address(resources, workspace.device_context.cpu,
+               workspace.device_context.size, &workspace.device_context.bus);
+      if (ret == 0)
+        {
+          ret = raspi4b_xhci_bus_address(resources, workspace.ep0_ring.cpu,
+                   workspace.ep0_ring.size, &workspace.ep0_ring.bus);
+        }
+      if (ret == 0)
+        {
+          ret = xhci_device_open_child(parent, &g_xhci_children[i], &workspace,
+                   port, reset.speed, raspi4b_xhci_ep0_packet(reset.speed));
+        }
+      if (ret == 0)
+        {
+          ret = raspi4b_xhci_read_identity(&g_xhci_children[i], data, NULL,
+                                         &result->child_identity[i]);
+        }
+      if (ret < 0) { return ret; }
+      result->child_devices++;
+    }
+  return 0;
+}
+
+static int raspi4b_xhci_close_children(
+  const struct usb_hub_s *hub, struct raspi4b_xhci_hub_session_s *session,
+  struct raspi4b_xhci_result_s *result)
+{
+  struct usb_hub_status_s state;
+  int ret;
+
+  for (int i = 3; i >= 0; i--)
+    {
+      if (g_xhci_children[i].controller != NULL)
+        {
+          ret = xhci_device_close(&g_xhci_children[i]);
+          if (ret < 0) { return ret; }
+          result->slots_closed++;
+        }
+    }
+  if (!session->snapshot) { return 0; }
+  for (unsigned int port = 1; port <= hub->ports; port++)
+    {
+      if (session->reset_attempted & (1u << (port - 1u)))
+        {
+          ret = usb_hub_port_disable(hub, port);
+          if (ret < 0) { return ret; }
+          result->hub_ports_disabled |= 1u << (port - 1u);
+        }
+    }
+  for (unsigned int port = 1; port <= hub->ports; port++)
+    {
+      if (session->power_attempted & (1u << (port - 1u)))
+        {
+          ret = usb_hub_port_power(hub, port, false);
+          if (ret < 0) { return ret; }
+        }
+    }
+  for (unsigned int port = 1; port <= hub->ports; port++)
+    {
+      ret = usb_hub_read_port_status(hub, port, &state);
+      if (ret < 0) { return ret; }
+      if ((state.status & USB_HUB_PORT_OVERCURRENT) || (state.change & 8u))
+        {
+          return -EIO;
+        }
+      if (((state.status & USB_HUB_PORT_POWER) != 0) !=
+            ((session->original_power & (1u << (port - 1u))) != 0))
+        {
+          return -EIO;
+        }
+      if ((session->reset_attempted & (1u << (port - 1u))) &&
+          (state.status & (USB_HUB_PORT_ENABLE | USB_HUB_PORT_RESET)))
+        {
+          return -EIO;
+        }
+    }
+  result->hub_cleanup_ok = 1u;
+  return 0;
+}
+#endif
 
 static void raspi4b_xhci_parse_interfaces(
   const uint8_t *data, size_t length, struct raspi4b_xhci_result_s *result)
@@ -398,6 +593,14 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
   struct xhci_workspace_s workspace;
   struct xhci_dma_buffer_s data;
   struct xhci_setup_s setup;
+  struct raspi4b_xhci_control_s transport;
+  struct usb_hub_control_s control;
+  struct usb_hub_s hub;
+#ifdef CONFIG_RASPI4B_XHCI_HUB_SELFTEST
+  struct raspi4b_xhci_hub_session_s hub_session = { 0 };
+  bool hub_ready = false;
+  bool hub_cleanup_attempted = false;
+#endif
   struct bcm2835_pm_wdt_s wdt;
   uint64_t dma_offset;
   uint64_t transfer_bus;
@@ -719,10 +922,7 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
   stage = 10;
   if (local.device_class == 9u || local.interface_class == 9u)
     {
-      struct raspi4b_xhci_control_s transport;
-      struct usb_hub_control_s control;
       struct usb_hub_status_s hub_status;
-      struct usb_hub_s hub;
 
       transport.device = &g_xhci.default_device;
       transport.buffer = data;
@@ -743,6 +943,9 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
 
       local.hub_ports = hub.ports;
       local.hub_characteristics = hub.characteristics;
+#ifdef CONFIG_RASPI4B_XHCI_HUB_SELFTEST
+      hub_ready = true;
+#endif
       ret = usb_hub_read_status(&hub, &hub_status);
       if (ret < 0)
         {
@@ -757,6 +960,12 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
           goto out;
         }
 
+#ifdef CONFIG_RASPI4B_XHCI_HUB_SELFTEST
+      stage = 15;
+      ret = raspi4b_xhci_enumerate_children(&hub, &data, &resources,
+                                           &hub_session, &local);
+      if (ret < 0) { goto out; }
+#endif
       stage = 11;
       for (attempt = 0; attempt < 32u; attempt++)
         {
@@ -786,6 +995,17 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
     }
 
   stage = 14;
+#ifdef CONFIG_RASPI4B_XHCI_HUB_SELFTEST
+  if (!hub_ready)
+    {
+      ret = -ENODEV;
+      goto out;
+    }
+  hub_cleanup_attempted = true;
+  ret = raspi4b_xhci_close_children(&hub, &hub_session, &local);
+  local.hub_cleanup_error = ret;
+  if (ret < 0) { goto out; }
+#endif
   for (attempt = 0; attempt < XHCI_MAX_RESULT_PORTS - 1u; attempt++)
     {
       if (g_xhci_root_devices[attempt].controller != NULL)
@@ -808,6 +1028,15 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
   ret = 0;
 
 out:
+#ifdef CONFIG_RASPI4B_XHCI_HUB_SELFTEST
+  if (hub_ready && !hub_cleanup_attempted)
+    {
+      hub_cleanup_attempted = true;
+      stop_ret = raspi4b_xhci_close_children(&hub, &hub_session, &local);
+      local.hub_cleanup_error = stop_ret;
+      if (ret == 0 && stop_ret < 0) { ret = stop_ret; }
+    }
+#endif
   if (ret < 0 && controller_attempted && g_xhci.op_base != 0)
     {
       uint32_t *raw = (uint32_t *)g_xhci.workspace.input_context.cpu;
