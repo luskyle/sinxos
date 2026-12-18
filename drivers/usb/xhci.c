@@ -98,6 +98,8 @@
 #define XHCI_TRB_CONFIGURE_ENDPOINT                12u
 #define XHCI_TRB_EVALUATE_CONTEXT                  13u
 #define XHCI_TRB_ADDRESS_DEVICE                    11u
+#define XHCI_TRB_RESET_ENDPOINT                    14u
+#define XHCI_TRB_STOP_ENDPOINT                     15u
 #define XHCI_TRB_NOOP_COMMAND                      23u
 #define XHCI_TRB_TRANSFER_EVENT                    32u
 #define XHCI_TRB_COMMAND_COMPLETION                33u
@@ -355,7 +357,8 @@ static void xhci_set_link_trb(const struct xhci_s *xhci)
 
 static int xhci_queue_command(struct xhci_s *xhci, uint64_t parameter,
                               uint32_t status, unsigned int type,
-                              unsigned int slot_id, uint64_t *trb_bus)
+                              unsigned int slot_id, unsigned int endpoint_id,
+                              uint64_t *trb_bus)
 {
   struct xhci_trb_s *ring = (struct xhci_trb_s *)xhci->workspace.command_ring.cpu;
   struct xhci_trb_s *trb;
@@ -379,6 +382,7 @@ static int xhci_queue_command(struct xhci_s *xhci, uint64_t parameter,
   trb->status = status;
   trb->control = XHCI_TRB_TYPE(type) |
                  ((slot_id & 0xffu) << XHCI_TRB_SLOT_SHIFT) |
+                 ((endpoint_id & 31u) << XHCI_TRB_ENDPOINT_SHIFT) |
                  (xhci->command_cycle & XHCI_TRB_CYCLE);
   xhci_flush(xhci, trb, sizeof(*trb));
 
@@ -470,9 +474,10 @@ static int xhci_wait_event(struct xhci_s *xhci, unsigned int expected_type,
  * A failed completion cannot establish slot ownership or input-context
  * retirement. Quarantine every command client until the controller halts.
  */
-static int xhci_command(struct xhci_s *xhci, uint64_t parameter,
-                         unsigned int type, unsigned int slot,
-                         bool allocate, struct xhci_event_s *event)
+static int xhci_command_target(struct xhci_s *xhci, uint64_t parameter,
+                                unsigned int type, unsigned int slot,
+                                unsigned int endpoint, bool allocate,
+                                struct xhci_event_s *event)
 {
   uint64_t command_bus;
   int ret;
@@ -481,7 +486,7 @@ static int xhci_command(struct xhci_s *xhci, uint64_t parameter,
     {
       return -EIO;
     }
-  ret = xhci_queue_command(xhci, parameter, 0, type, slot, &command_bus);
+  ret = xhci_queue_command(xhci, parameter, 0, type, slot, endpoint, &command_bus);
   if (ret == 0)
     {
       ret = xhci_wait_event(xhci, XHCI_TRB_COMMAND_COMPLETION,
@@ -502,6 +507,13 @@ static int xhci_command(struct xhci_s *xhci, uint64_t parameter,
       xhci->command_fault = true;
     }
   return ret;
+}
+
+static int xhci_command(struct xhci_s *xhci, uint64_t parameter,
+                         unsigned int type, unsigned int slot,
+                         bool allocate, struct xhci_event_s *event)
+{
+  return xhci_command_target(xhci, parameter, type, slot, 0, allocate, event);
 }
 
 int xhci_initialize(struct xhci_s *xhci, uintptr_t mmio,
@@ -1018,7 +1030,7 @@ static bool xhci_device_path_ready(const struct xhci_device_s *device)
   while (device != NULL && depth++ <= 5u)
     {
       if (!xhci_device_owned(device) || device->controller != controller ||
-          !device->ep0_running ||
+          !device->ep0_running || device->bulk_recovery_failed ||
           (device->parent != NULL && !device->parent->hub_configured))
         {
           return false;
@@ -1649,19 +1661,67 @@ static bool xhci_has_children(const struct xhci_device_s *device)
   return false;
 }
 
+static void xhci_bulk_initialize_ring(struct xhci_bulk_endpoint_s *endpoint)
+{
+  struct xhci_s *xhci = endpoint->device->controller;
+  struct xhci_trb_s *link;
+  endpoint->index = 0;
+  endpoint->cycle = 1u;
+  memset(endpoint->ring.cpu, 0, endpoint->ring.size);
+  link = &((struct xhci_trb_s *)endpoint->ring.cpu)[endpoint->count - 1u];
+  link->parameter = endpoint->ring.bus;
+  link->control = XHCI_TRB_TYPE(XHCI_TRB_LINK) | XHCI_TRB_TOGGLE_CYCLE | 1u;
+  xhci_flush(xhci, link, sizeof(*link));
+  xhci_flush(xhci, endpoint->ring.cpu, endpoint->ring.size);
+}
+
+static int xhci_bulk_configure(struct xhci_bulk_endpoint_s *endpoint, bool add)
+{
+  struct xhci_device_s *device = endpoint->device;
+  struct xhci_s *xhci = device->controller;
+  struct xhci_event_s event;
+  uint32_t *raw;
+  uint32_t *slot;
+  unsigned int last = 1u;
+
+  xhci_invalidate(xhci, device->workspace.device_context.cpu,
+                     device->workspace.device_context.size);
+  memset(xhci->workspace.input_context.cpu, 0,
+             xhci->workspace.input_context.size);
+  raw = xhci->workspace.input_context.cpu;
+  raw[0] = add ? 0 : 1u << endpoint->id;
+  raw[1] = 1u | (add ? 1u << endpoint->id : 0);
+  slot = raw + XHCI_CONTEXT_SIZE / sizeof(uint32_t);
+  memcpy(slot, device->workspace.device_context.cpu, XHCI_CONTEXT_SIZE);
+  for (unsigned int i = 2; i < 32u; i++)
+    {
+      if (device->bulk[i] != NULL && (add || i != endpoint->id)) { last = i; }
+    }
+  slot[0] = (slot[0] & ~(31u << 27)) | (last << 27);
+  slot[3] = 0;
+  if (add)
+    {
+      uint32_t *ep =
+        raw + (endpoint->id + 1u) * XHCI_CONTEXT_SIZE / sizeof(uint32_t);
+      ep[1] = XHCI_EP_MAX_PACKET(endpoint->max_packet) | XHCI_EP_ERROR_COUNT_3 |
+              (((endpoint->address & 0x80u) != 0 ? 6u : 2u) << 3);
+      ep[2] = (uint32_t)endpoint->ring.bus | 1u;
+      ep[3] = (uint32_t)(endpoint->ring.bus >> 32);
+      ep[4] = endpoint->max_packet;
+    }
+  xhci_flush(xhci, raw, xhci->workspace.input_context.size);
+  return xhci_command(xhci, xhci->workspace.input_context.bus,
+                       XHCI_TRB_CONFIGURE_ENDPOINT, device->slot_id, false,
+                       &event);
+}
+
 int xhci_bulk_open(struct xhci_device_s *device,
                     struct xhci_bulk_endpoint_s *endpoint,
                     const struct xhci_dma_buffer_s *ring,
                     unsigned int address, unsigned int max_packet)
 {
-  struct xhci_event_s event;
   struct xhci_s *xhci;
-  struct xhci_trb_s *link;
-  uint32_t *raw;
-  uint32_t *slot;
-  uint32_t *ep;
   unsigned int id;
-  unsigned int last;
   int ret;
 
   if (device == NULL || endpoint == NULL || ring == NULL ||
@@ -1711,40 +1771,12 @@ int xhci_bulk_open(struct xhci_device_s *device,
   endpoint->cycle = 1u;
   endpoint->count = ring->size / XHCI_TRB_SIZE;
   endpoint->running = false;
+  endpoint->recovering = false;
+  endpoint->recovery_failed = false;
   memset(&endpoint->retained_data, 0, sizeof(endpoint->retained_data));
   device->bulk[id] = endpoint;
-  memset(ring->cpu, 0, ring->size);
-  link = &((struct xhci_trb_s *)ring->cpu)[endpoint->count - 1u];
-  link->parameter = ring->bus;
-  link->control = XHCI_TRB_TYPE(XHCI_TRB_LINK) | XHCI_TRB_TOGGLE_CYCLE | 1u;
-  xhci_flush(xhci, link, sizeof(*link));
-  xhci_flush(xhci, ring->cpu, ring->size);
-
-  xhci_invalidate(xhci, device->workspace.device_context.cpu,
-                     device->workspace.device_context.size);
-  memset(xhci->workspace.input_context.cpu, 0,
-             xhci->workspace.input_context.size);
-  raw = xhci->workspace.input_context.cpu;
-  raw[1] = 1u | (1u << id);
-  slot = raw + XHCI_CONTEXT_SIZE / sizeof(uint32_t);
-  memcpy(slot, device->workspace.device_context.cpu, XHCI_CONTEXT_SIZE);
-  last = id;
-  for (unsigned int i = id + 1u; i < 32u; i++)
-    {
-      if (device->bulk[i] != NULL) { last = i; }
-    }
-  slot[0] = (slot[0] & ~(31u << 27)) | (last << 27);
-  slot[3] = 0;
-  ep = raw + (id + 1u) * XHCI_CONTEXT_SIZE / sizeof(uint32_t);
-  ep[1] = XHCI_EP_MAX_PACKET(max_packet) | XHCI_EP_ERROR_COUNT_3 |
-          (((address & 0x80u) != 0 ? 6u : 2u) << 3);
-  ep[2] = (uint32_t)ring->bus | 1u;
-  ep[3] = (uint32_t)(ring->bus >> 32);
-  ep[4] = max_packet; /* Average TRB Length; Max ESIT Payload stays zero. */
-  xhci_flush(xhci, raw, xhci->workspace.input_context.size);
-  ret = xhci_command(xhci, xhci->workspace.input_context.bus,
-                      XHCI_TRB_CONFIGURE_ENDPOINT, device->slot_id, false,
-                      &event);
+  xhci_bulk_initialize_ring(endpoint);
+  ret = xhci_bulk_configure(endpoint, true);
   if (ret == 0) { endpoint->running = true; }
   return ret;
 }
@@ -1861,6 +1893,169 @@ int xhci_bulk_transfer(struct xhci_bulk_endpoint_s *endpoint,
   return ret;
 }
 
+static unsigned int xhci_bulk_state(struct xhci_bulk_endpoint_s *endpoint)
+{
+  struct xhci_device_s *device = endpoint->device;
+  uint32_t *output = device->workspace.device_context.cpu;
+  xhci_invalidate(device->controller, output,
+                     device->workspace.device_context.size);
+  return output[endpoint->id * XHCI_CONTEXT_SIZE / sizeof(uint32_t)] & 7u;
+}
+
+static int xhci_bulk_expect_state(struct xhci_bulk_endpoint_s *endpoint,
+                                   unsigned int expected)
+{
+  if (xhci_bulk_state(endpoint) != expected)
+    {
+      /* Completion and output context disagree: do not issue more
+       * commands using a controller state that cannot be established.
+       */
+      endpoint->device->controller->command_fault = true;
+      return -EIO;
+    }
+  return 0;
+}
+
+int xhci_bulk_reset(struct xhci_bulk_endpoint_s *endpoint,
+                     const struct xhci_dma_buffer_s *scratch)
+{
+  struct xhci_device_s *device;
+  struct xhci_device_s *tt = NULL;
+  struct xhci_s *xhci;
+  struct xhci_dma_buffer_s span;
+  struct xhci_setup_s tt_setup = { 0 };
+  struct xhci_setup_s setup = { 0 };
+  struct xhci_event_s event;
+  unsigned int state;
+  size_t transferred;
+  int ret;
+
+  if (endpoint == NULL || scratch == NULL || scratch->size < 2u)
+    {
+      return -EINVAL;
+    }
+  device = endpoint->device;
+  if (device == NULL || !xhci_device_owned(device) || endpoint->id < 2u ||
+      endpoint->id >= 32u || device->bulk[endpoint->id] != endpoint)
+    {
+      return -ENODEV;
+    }
+  xhci = device->controller;
+  if (xhci->command_fault) { return -EIO; }
+  if (endpoint->recovering) { return -EBUSY; }
+  if (endpoint->recovery_failed || device->bulk_recovery_failed)
+    {
+      return -EUCLEAN;
+    }
+  if (!xhci->running || !xhci_device_path_ready(device) ||
+      device->configuration == 0)
+    {
+      return -ENODEV;
+    }
+  span = *scratch;
+  span.size = 2u;
+  if (xhci_validate_buffer(&span, 2u, 1u) < 0 ||
+      xhci_dma_conflict(xhci, &span, false))
+    {
+      return -EINVAL;
+    }
+  if ((span.bus & 0xffffu) + 2u > 65536u ||
+      ((xhci->hccparams1 & 1u) == 0 && !xhci_buffer_32bit(&span)))
+    {
+      return -ENOTSUP;
+    }
+  if (device->tt_slot != 0)
+    {
+      uint32_t *output = device->workspace.device_context.cpu;
+      unsigned int address;
+      if (device->tt_slot > xhci->max_slots) { return -ENODEV; }
+      tt = xhci->devices[device->tt_slot];
+      if (tt == NULL || !xhci_device_path_ready(tt) || tt->speed != 3u ||
+          !tt->hub_configured || tt->configuration == 0 ||
+          device->tt_port == 0 || device->tt_port > tt->hub_ports ||
+          device->tt_multi != tt->hub_multi)
+        {
+          return -ENODEV;
+        }
+      xhci_invalidate(xhci, output, device->workspace.device_context.size);
+      address = output[3] & 0xffu;
+      if (address == 0 || address > 127u) { return -EPROTO; }
+      tt_setup.request_type = 0x23u;
+      tt_setup.request = 8u; /* CLEAR_TT_BUFFER, not CLEAR_FEATURE. */
+      tt_setup.value = (endpoint->address & 15u) | (address << 4) |
+                       (2u << 11) |
+                       ((endpoint->address & 0x80u) != 0 ? 0x8000u : 0);
+      tt_setup.index = device->tt_multi ? device->tt_port : 1u;
+    }
+  state = xhci_bulk_state(endpoint);
+  if (state != 1u && state != 2u && state != 3u)
+    {
+      endpoint->running = false;
+      endpoint->recovery_failed = true;
+      device->bulk_recovery_failed = true;
+      return state == 0 ? -ENODEV : -ENOTSUP;
+    }
+
+  endpoint->running = false;
+  endpoint->recovering = true;
+  endpoint->recovery_failed = true;
+  if (state == 1u || state == 2u)
+    {
+      ret = xhci_command_target(xhci, 0,
+                  state == 1u ? XHCI_TRB_STOP_ENDPOINT : XHCI_TRB_RESET_ENDPOINT,
+                  device->slot_id, endpoint->id, false, &event);
+      if (ret < 0) { goto out; }
+      ret = xhci_bulk_expect_state(endpoint, 3u);
+      if (ret < 0) { goto out; }
+    }
+  /* A stopped TD may still be cached and partially executed. Drop first:
+   * only successful retirement permits overwriting its old ring memory.
+   * Re-adding initializes the host DATA0 toggle even for a non-halted pipe.
+   */
+  ret = xhci_bulk_configure(endpoint, false);
+  if (ret < 0) { goto out; }
+  ret = xhci_bulk_expect_state(endpoint, 0);
+  if (ret < 0) { goto out; }
+  if (tt != NULL)
+    {
+      ret = xhci_device_control(tt, &tt_setup, NULL, &transferred);
+      if (ret < 0) { goto out; }
+    }
+  setup.request_type = 2u;
+  setup.request = 1u; /* CLEAR_FEATURE(ENDPOINT_HALT). */
+  setup.index = endpoint->address;
+  ret = xhci_device_control(device, &setup, NULL, &transferred);
+  if (ret < 0) { goto out; }
+  setup.request_type = 0x82u;
+  setup.request = 0;
+  setup.length = 2u;
+  ret = xhci_device_control(device, &setup, scratch, &transferred);
+  if (ret < 0) { goto out; }
+  if (transferred != 2u)
+    {
+      ret = -EPROTO;
+      goto out;
+    }
+  if (((uint8_t *)scratch->cpu)[0] != 0 || ((uint8_t *)scratch->cpu)[1] != 0)
+    {
+      ret = -EIO;
+      goto out;
+    }
+  xhci_bulk_initialize_ring(endpoint);
+  ret = xhci_bulk_configure(endpoint, true);
+  if (ret < 0) { goto out; }
+  ret = xhci_bulk_expect_state(endpoint, 1u);
+  if (ret < 0) { goto out; }
+  memset(&endpoint->retained_data, 0, sizeof(endpoint->retained_data));
+  endpoint->recovery_failed = false;
+  endpoint->running = true;
+
+out:
+  endpoint->recovering = false;
+  if (ret < 0) { device->bulk_recovery_failed = true; }
+  return ret;
+}
+
 int xhci_device_control(struct xhci_device_s *device,
                           const struct xhci_setup_s *setup,
                           const struct xhci_dma_buffer_s *data,
@@ -1934,10 +2129,13 @@ int xhci_device_control(struct xhci_device_s *device,
       device->bulk[2u * (setup->index & 15u) +
                    ((setup->index & 0x80u) != 0)] != NULL)
     {
-      /* Clearing endpoint halt also resets the USB data toggle. An xHC
-       * Reset Endpoint/Set Dequeue recovery API is required to pair it.
-       */
-      return -EBUSY;
+      struct xhci_bulk_endpoint_s *ep =
+        device->bulk[2u * (setup->index & 15u) +
+                       ((setup->index & 0x80u) != 0)];
+      if (!ep->recovering || setup->request != 1u || setup->length != 0)
+        {
+          return -EBUSY;
+        }
     }
 
   length = setup->length;

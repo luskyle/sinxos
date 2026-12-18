@@ -240,6 +240,13 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   slot/Halt。1028 次四 endpoint 交替传输、10 类传输/8 类 xHC
   配置/4 类 USB 配置故障和 13 份 bulk 反向控制通过，两种 ARM64
   镜像重建；未接 BSP bulk 路径和设备类，未上板。
+  为类恢复先补显式 `xhci_bulk_reset`：Stop/Reset→Drop 并核对
+  Disabled→最近 HS TT 清理（实际 USB 地址、single-TT index=1）→
+  USB clear halt/GET_STATUS→重建 ring→Add/Running，配对 DATA0。
+  失败保留对象/DMA，隔离设备及后代；命令状态不可信隔离 controller。
+  24 次成功恢复、4680 次恢复后 TD、191 个阶段故障、24 个拒绝及
+  22 份反向控制通过，两种 ARM64 链接通过；无 BSP reset 调用、
+  类协议重置或真机证据。该依赖不能替代 BOT/SCSI 本身。
   接下来需可靠的配置/接口选择、指定存储类只读验收和 interrupt
   endpoint/键盘，再补 IRQ/热插拔、USB-C 和完整 USB 3，
   USB 支持状态不升级为完成。

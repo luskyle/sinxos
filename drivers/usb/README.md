@@ -72,15 +72,33 @@ flush 后才交给 xHC，配置命令失败也保留对象/ring。
 SET_CONFIGURATION(nonzero) → `xhci_bulk_transfer`。未配置禁止数据
 传输；现有 bulk endpoint 禁止再次改配置/alternate 或独立 clear halt。
 有已绑定子设备的 Hub 也禁止改配置/alternate。设备关闭或 Halted 后
-才能整体归还这些 endpoint；尚无单 endpoint drop、reset、toggle/
-dequeue 恢复或并发调度，不能用 CLEAR_FEATURE 假装已恢复 xHC。
+才能整体归还这些 endpoint；尚无独立 endpoint close 或并发调度。
+端点恢复必须使用下面的配对接口，不能只发 CLEAR_FEATURE。
 
 每次 bulk 使用一个 Normal TRB，长度 0..65536 且不跨 64 KiB bus
 边界，显式零长度 TD 不自动追加到 OUT。IN short packet 返回实际
 计数，OUT short、错误 TRB/slot/DCI、Event Data 标志、残余长度/
 完成码错误、STALL 和超时均拒绝并隔离该 endpoint。失败 DMA span
-不能被其他 endpoint、EP0 或新工作区覆盖；Disable Slot 完成或确认
-Halted 后才清除 caller endpoint 和映射。
+不能被其他 endpoint、EP0 或新工作区覆盖；成功 pipe reset 可归还失败
+数据 span，Disable Slot 完成或确认 Halted 后才清除 caller endpoint。
+
+`xhci_bulk_reset(endpoint, scratch)` 显式恢复 FS/HS bulk pipe，不自动
+重试失败 TD。独立 EP0 scratch 至少 2 字节，预检 CPU/bus 别名、
+32 位地址及 64 KiB 边界。读取硬件 EP State：Running 先 Stop，
+Halted 先 Reset（TSP=0），Stopped 可直接继续；其他状态隔离设备。
+验证 Stopped 后用 Configure Endpoint Drop-only，确认 Disabled 后
+才允许覆盖旧 ring。经 TT 时向最近 HS Hub 发 CLEAR_TT_BUFFER，
+使用输出 Slot Context 中的实际 USB 地址；multi-TT 用真实端口，
+single-TT 固定 index=1。随后设备 CLEAR_FEATURE(ENDPOINT_HALT)，
+GET_STATUS 必须完整返回两个零字节，才清零/flush ring 并 Add-only，
+验证 Running 后释放失败数据。Drop/Add 同时将 host DATA0 与设备
+clear halt 的 DATA0 配对；保留其他 endpoint、Slot、route 和 TT。
+
+恢复阶段失败保留对象/ring/数据并隔离该设备及后代，禁止再次 reset
+或传输，直到成功关闭 slot 或确认 Halted。命令完成或输出状态不可信
+时隔离整个 command context；USB 请求失败仍允许其他根设备用独立
+buffer 工作。scratch 若遇 EP0 故障也必须保留。类驱动还需协调自身
+协议重置；pipe reset 不等于存储 BOT reset recovery。
 LS、SS/streams、bulk 大请求拆分、interrupt/isochronous endpoint、
 通用 USB host 框架、设备类、热插拔及 USB-C/OTG 仍待实现。
 不能由控制器枚举或 bulk 模型推断键盘/存储已可用。
@@ -137,6 +155,15 @@ bulk 新增 FS/HS 两设备四个 endpoint 共 1028 次交替传输，含 0/1/
 实现编译成功并被断言拒绝。两种 ARM64 镜像重新构建、符号存在且
 无未定义符号；BSP 尚未调用 bulk API，未新增真机传输证据。
 
+显式 pipe reset 模型新增 24 次成功恢复、4680 次恢复后 TD、
+191 个转换阶段故障及 24 个预检/状态/TT 拒绝。覆盖健康 Running、
+未完成 Running、Halted、Stopped，FS/HS、IN/OUT、single/multi-TT
+和经 FS Hub 继承 TT；使用不同于 slot 的硬件 USB 地址验证 TT 请求。
+同设备另一 endpoint 的 context/ring/对象及其他根设备保持独立；
+每个故障再验证 Disable Slot/Halt 失败不释放。22 份错误实现编译后
+被断言拒绝。两种 ARM64 镜像链接 `xhci_bulk_reset`，仍无 BSP 调用、
+设备类或新增真机证据。
+
 本次按 U-Boot v2025.01 commit
 `6d41f0a39d6423c8e57e92ebbe9f8c0333a63f72` 的 `xhci.c`、
 `xhci-mem.c` 和 `include/usb/xhci.h` 核对 slot 命令、输出 context
@@ -157,6 +184,9 @@ xHCI Requirements Specification Revision 1.2（May 2019）的
 4.3.5、4.6.6、6.2.2/6.2.3、6.4.1/6.4.2，仍使用 xHCI 1.0 已有字段，
 不表示支持所有 1.2 特性。PDF SHA-256：
 `9257ca24f34bff08e6020623f707c788ca0f0df657aa713309ff489a68b1731e`。
+pipe reset 另核对同一规范 4.6.6/4.6.8/4.6.9 的 Drop/Reset/Stop
+状态与退役规则，以及 USB 2.0 11.24.2.3 的 CLEAR_TT_BUFFER
+请求编码。仅核对协议，独立实现；未将规范支持范围扩大为实测范围。
 
 2026-12-17 Rev 1.4 Pi 4B RAM 诊断通过：VL805 xHCI 1.0、31 个
 scratchpad，枚举并配置板载 VIA Hub `2109:3431`，读取四个下游端口

@@ -620,6 +620,18 @@ Hub 有子设备时改配置被拒绝。13 份 bulk 错误实现编译后被断�
 拒绝。两种 ARM64 镜像已重建，无未定义符号；无 BSP bulk 调用或
 真实 bulk 测试，不能算设备类支持。
 
+`test_xhci_bulk_reset.c` 复用独立硬件模型，验证显式 pipe reset：
+24 次成功恢复及 4680 次恢复后 TD；191 个转换阶段故障和 24 个
+预检/状态/TT 拒绝。Running→Stop、Halted→Reset、Stopped→Drop，
+读回 Disabled 后才可覆盖旧 ring；最近 HS TT 的实际 USB 地址、
+single-TT index=1/multi-TT 真实端口、USB clear halt/两字节零状态、
+Add 后 Running 及 host/device DATA0 均有独立断言。相邻 endpoint
+和其他根设备不被改写；恢复故障隔离整个设备/后代，命令故障隔离
+controller，每次故障再验证 Disable Slot/Halt 失败保留对象和 DMA。
+22 份错误实现均先编译成功、再被断言拒绝。根/Hub ARM64 镜像
+链接新 API 且无未定义符号；尚无 BSP reset 调用、BOT 协议恢复或
+真机 bulk 证据。
+
 新版 `--xhci-test` 增加 `XHCITEST ROOT port=...` 和
 `XHCITEST SLOTS identified=N closed=N`，逐个识别其他已连接根端口的
 设备并显式 Disable Slot。新增设备只读取描述符；原主设备若为 USB 2.0

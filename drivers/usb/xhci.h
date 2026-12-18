@@ -89,8 +89,8 @@ struct xhci_s;
 struct xhci_device_s;
 
 /* Original caller-owned object/ring must survive until Disable Slot/Halted.
- * A failed bulk TD retains its data mapping too; there is no endpoint reset
- * or independent endpoint close in this initial synchronous implementation.
+ * A failed bulk TD retains its data mapping too. An explicit successful
+ * reset can retire it; independent endpoint close is not implemented.
  */
 struct xhci_bulk_endpoint_s
 {
@@ -104,6 +104,8 @@ struct xhci_bulk_endpoint_s
   unsigned int cycle;
   unsigned int count;
   bool running;
+  bool recovering;
+  bool recovery_failed;
 };
 
 struct xhci_device_workspace_s
@@ -127,6 +129,7 @@ struct xhci_device_s
   struct xhci_device_s *parent;
   struct xhci_bulk_endpoint_s *bulk[32];
   unsigned int configuration;
+  bool bulk_recovery_failed;
   unsigned int slot_id;
   unsigned int root_port;
   unsigned int parent_port;
@@ -266,8 +269,18 @@ int xhci_bulk_open(struct xhci_device_s *device,
                     unsigned int address, unsigned int max_packet);
 /* One Normal TRB per TD, at most 64 KiB without crossing a 64-KiB bus
  * boundary. A short IN packet succeeds with its actual count; other errors
- * quarantine this endpoint and its DMA span until slot/Halt.
+ * quarantine this endpoint and its DMA span until reset succeeds or slot/Halt.
  */
 int xhci_bulk_transfer(struct xhci_bulk_endpoint_s *endpoint,
                         const struct xhci_dma_buffer_s *data, size_t length,
                         size_t *transferred);
+/* Explicit pipe reset, including host/device DATA0 synchronization:
+ * Stop/Reset Endpoint -> Drop -> optional Clear TT -> USB CLEAR_HALT and
+ * GET_STATUS -> initialize ring -> Add. No failed TD or class request retry.
+ * scratch is an independent caller-owned EP0 DMA buffer (at least 2 bytes).
+ * Any failure after recovery starts quarantines this device/descendants
+ * until successful slot close/Halted; keep every object and DMA mapping.
+ * The class driver must separately coordinate its own protocol reset.
+ */
+int xhci_bulk_reset(struct xhci_bulk_endpoint_s *endpoint,
+                     const struct xhci_dma_buffer_s *scratch);

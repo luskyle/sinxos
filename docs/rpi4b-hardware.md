@@ -32,7 +32,7 @@
 | 时钟、复位和电源             | BCM2711 看门狗整机复位已在真机部分验证；尚未实现通用的设备树时钟、复位和电源服务。                                                                        | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
-| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位/恢复的模型和 ARM64 构建，尚无设备类和下游设备真机验收。                                                                                                            | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。                            |
+| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位、FS/HS bulk 与显式 pipe reset 的模型和 ARM64 构建，尚无设备类和下游设备真机验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
@@ -2954,3 +2954,75 @@ Normal TRB 规则，使用既有 xHCI 1.0 字段；来源哈希见 USB README。
 只读事务与故障恢复、专用 BSP 测试及指定设备真机验收；键盘还需
 interrupt endpoint 和 HID。bulk 公共核心、模型和符号存在均不能算
 存储或键盘已支持，USB/全硬件目标均未完成。
+
+### 2026-12-18：FS/HS bulk pipe 显式恢复（仅公共核心，未上板）
+
+存储类的错误恢复需要同时同步 host/device DATA0、处理 TT 以及退役
+失败 TD。新增 `xhci_bulk_reset(endpoint, scratch)`，由单一 owner
+显式调用，不自动重试传输或类请求，尚未接入 BSP 或存储设备类。
+独立 EP0 scratch 至少两字节，拒绝与控制器/任意设备工作区及失败
+DMA span 的 CPU/bus 别名、地址溢出、无 AC64 时的高地址及跨 64 KiB。
+
+恢复严格按硬件状态推进：
+
+1. Running 发 Stop Endpoint，Halted 发 Reset Endpoint（TSP=0），
+   Stopped 可继续；Disabled/Error/非法状态不发恢复命令并隔离设备。
+2. 核对 Stopped，Configure Endpoint Drop-only，再读回 Disabled。
+   旧 ring 在确认 Drop 成功之前不改写；保留 Slot/route/TT 和其他
+   endpoint，Context Entries 取剩余最高 DCI。
+3. 经 TT 的设备先向最近 HS Hub 发 CLEAR_TT_BUFFER，使用硬件输出
+   Slot Context 的真实 USB 地址，不能用 slot ID 替代。multi-TT
+   使用真实端口，single-TT 固定 index=1；经 FS Hub 仍指向上游 HS TT。
+4. 设备 CLEAR_FEATURE(ENDPOINT_HALT)，GET_STATUS 必须返回完整的
+   两个零字节，短读、仍 halt 或保留位非零均失败。
+5. 此时才清零并完整 flush ring、初始化 producer cycle，再 Add-only，
+   核对 Running 后才释放失败数据 span。Drop/Add 重置 host DATA0，
+   与 USB clear halt 的 device DATA0 配对；不直接重放失败 TD。
+
+恢复阶段失败保留 ring、对象及数据，隔离该设备及后代路径，后续 reset
+和传输均拒绝，直到成功关闭 slot 或确认控制器 Halted。命令完成地址、
+slot、完成码或输出状态无法确认时隔离整个 command context；USB 请求
+失败不阻止独立根设备使用其他 DMA buffer。GET_STATUS 的 EP0 失败还
+保留 scratch，Disable Slot/Halt 失败不释放。pipe reset 不构成 MSC
+BOT reset recovery，类协议仍需单独协调。
+
+验证结果：
+
+- 完整 USB suite 在 ASan/UBSan 和编译警告视为错误下通过。24 次成功
+  恢复、4680 次恢复后 TD（每条 ring 两次回绕），覆盖 FS/HS、IN/OUT、
+  健康/未完成 Running、Halted、Stopped，single/multi-TT、直接及经
+  FS Hub 继承 TT。同设备另一 endpoint 的 context/ring/对象及其他
+  根设备保持不变。模型故意使 USB 地址不同于 slot，避免错误实现蒙混通过。
+- 191 个恢复阶段故障，包括命令/控制请求错误、超时、错误地址/slot、
+  成功完成但状态未更新、clear 丢写、status 保留位和短读；24 个
+  预检/状态/TT 拒绝。每个阶段故障后再注入 Disable Slot 和 Halt 失败，
+  保留所有对象/DMA，确认 Halted 后才释放。
+- 22 份隔离错误实现均先编译成功、再被断言拒绝，含跳过 Stop/Reset、
+  错 DCI、Drop 前覆写、缺 Drop、TT 用 slot/错端口/错父 Hub/缺清理、
+  缺 USB clear/完整 status、提前释放、缺失败隔离和错误 Context Entries。
+- 根/Hub 两种 ARM64 镜像重新构建，ELF 均含 `xhci_bulk_reset`，
+  `nm -u` 为空。既有 RWX LOAD 链接告警仍在，不据此宣称已解决。
+
+证据位于：
+
+- `/tmp/sinxos-usb-bulk-reset-tests-20261218.log`
+- `/tmp/sinxos-usb-bulk-reset-negative-controls-20261218/result.json`
+- 同目录 `source-sha256.json`、各变体源码及编译/运行日志
+- `/tmp/sinxos-usb-bulk-reset-base-arm64-20261218.log`
+- `/tmp/sinxos-usb-bulk-reset-hub-arm64-20261218.log`
+- `/tmp/sinxos-usb-bulk-reset-link-evidence-20261218.log`
+
+根镜像 638976 字节、SHA-256
+`970726519f7a5638bfd56455f9cde629bebb769f85b7afe17120ae72274bf67e`、
+CRC32 `b6145155`；Hub 镜像 671744 字节、SHA-256
+`a36fd24469e3b776a21a1bad3b18ae92cf44adf9f3bc8e806f06927211501124`、
+CRC32 `67af2f6c`。它们只运行既有诊断，不会调用新 bulk/reset API。
+规范依据为同一 Intel xHCI Revision 1.2 的 4.6.6/4.6.8/4.6.9，以及
+USB 2.0 11.24.2.3；来源/哈希见 USB README，独立 Apache 实现。
+
+本轮没有串口、TFTP、镜像加载或 SD 操作；WLAN 失败后的原 SD/CRC
+恢复仍无新增确认。恢复后仍按原 SD/CRC→WLAN 两轮启停→只读
+pinctrl/core→USB RAM 诊断顺序。下一步推进严格配置/接口选择及
+BOT/SCSI 只读事务和类层恢复，再增加显式 BSP 诊断。设备类、bulk
+真机、interrupt/isochronous、IRQ/热插拔、USB-C/OTG、完整 USB 3
+和其余板载硬件仍未完成，20 类清单保持完整目标。

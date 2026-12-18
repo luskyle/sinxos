@@ -34,6 +34,10 @@ struct fake_bulk_s
   struct xhci_trb_s *ring;
   unsigned int consumer;
   unsigned int cycle;
+  unsigned int host_toggle;
+  unsigned int device_toggle;
+  bool halted;
+  bool tt_dirty;
 };
 
 struct fake_device_s
@@ -90,6 +94,20 @@ struct fake_controller_s
   bool bulk_event_data;
   unsigned int payload_flushes;
   unsigned int payload_invalidates;
+  struct xhci_bulk_endpoint_s *recovery_target;
+  size_t recovery_retained;
+  unsigned int recovery_steps;
+  unsigned int recovery_fail_at;
+  unsigned int recovery_fail_mode;
+  unsigned int stop_endpoint_commands;
+  unsigned int reset_endpoint_commands;
+  unsigned int drop_endpoint_commands;
+  unsigned int readd_endpoint_commands;
+  unsigned int clear_halt_requests;
+  unsigned int endpoint_status_requests;
+  unsigned int clear_tt_requests;
+  bool recovery_ring_initialized;
+  struct xhci_trb_s recovery_ring_before[XHCI_DEFAULT_EP0_TRBS];
   unsigned int flush_sequence;
   struct fake_ring_flush_s flushes[16];
   unsigned int event_producer;
@@ -128,6 +146,17 @@ static void fake_flush(void *arg, const void *address, size_t size)
   assert(arg == &fake);
   if (address == bulk_payload[0] || address == bulk_payload[1])
     { fake.payload_flushes++; }
+  if (fake.recovery_target && fake.recovery_target->recovering &&
+      address == fake.recovery_target->ring.cpu &&
+      size == fake.recovery_target->ring.size)
+    {
+      struct xhci_bulk_endpoint_s *ep = fake.recovery_target;
+      assert((fake.devices[ep->device->slot_id].output[ep->id * 8u] & 7u) == 0);
+      assert(fake.drop_endpoint_commands);
+      assert(ep->retained_data.size == fake.recovery_retained);
+      assert(!fake.recovery_ring_initialized);
+      fake.recovery_ring_initialized = true;
+    }
   fake.flush_sequence++;
   if (size == XHCI_DEFAULT_EP0_TRBS * XHCI_TRB_SIZE)
     {
@@ -148,6 +177,8 @@ static void fake_flush(void *arg, const void *address, size_t size)
 static void fake_invalidate(void *arg, const void *address, size_t size)
 {
   assert(arg == &fake && size != 0);
+  if (fake.recovery_target && fake.recovery_target->recovering)
+    { assert(fake.recovery_target->retained_data.size == fake.recovery_retained); }
   if (address == bulk_payload[0] || address == bulk_payload[1])
     { fake.payload_invalidates++; }
 }
@@ -414,6 +445,23 @@ static void emit_event(uint64_t parameter, unsigned int type,
     }
 }
 
+static bool recovery_point(void)
+{
+  if (fake.recovery_target && fake.recovery_target->recovering)
+    {
+      fake.recovery_steps++;
+      assert(!fake.recovery_target->running);
+      assert(fake.recovery_target->retained_data.size == fake.recovery_retained);
+      if (!fake.recovery_ring_initialized)
+        {
+          assert(!memcmp(fake.recovery_ring_before, fake.recovery_target->ring.cpu,
+                         sizeof(fake.recovery_ring_before)));
+        }
+      return fake.recovery_fail_at == fake.recovery_steps;
+    }
+  return false;
+}
+
 static void consume_command(void)
 {
   struct xhci_trb_s *trb =
@@ -421,9 +469,14 @@ static void consume_command(void)
                   &fake.command_consumer, &fake.command_cycle);
   unsigned int type = (trb->control >> 10) & 0x3fu;
   unsigned int slot = (trb->control >> 24) & 0xffu;
+  unsigned int endpoint = (trb->control >> 16) & 31u;
+  bool forced = recovery_point();
+  bool failed = fake.command_fail_type == type ||
+                (forced && fake.recovery_fail_mode == 0);
 
   assert(type == 23u || type == 9u || type == 10u || type == 11u || type == 12u ||
-         type == 13u);
+         type == 13u || type == 14u || type == 15u);
+  assert((type == 14u || type == 15u) ? endpoint >= 2u : endpoint == 0);
   if (type == 9u)
     {
       for (slot = 1; slot <= 32u && fake.devices[slot].enabled; slot++)
@@ -449,6 +502,7 @@ static void consume_command(void)
       fake.devices[slot].output = (uint32_t *)(uintptr_t)
         (dcbaa[slot] - FAKE_BUS_OFFSET);
       memcpy(fake.devices[slot].output, &input[8], 64u);
+      fake.devices[slot].output[3] = (slot + 16u) | (2u << 27);
     }
   else if (type == 10u)
     {
@@ -460,7 +514,7 @@ static void consume_command(void)
           assert(xhci.devices[slot]->controller == &xhci);
         }
       fake.disable_commands++;
-      if (fake.command_fail_type != type)
+      if (!failed)
         {
           fake.devices[slot].enabled = false;
         }
@@ -476,7 +530,7 @@ static void consume_command(void)
           assert(input[i] == 0); /* Slot was not added to Evaluate. */
         }
       fake.evaluate_commands++;
-      if (fake.command_fail_type != type)
+      if (!failed)
         {
           fake.devices[slot].output[9] = input[17];
         }
@@ -486,15 +540,37 @@ static void consume_command(void)
       uint32_t *input = (uint32_t *)(uintptr_t)
         (trb->parameter - FAKE_BUS_OFFSET);
       assert(slot <= 32u && fake.devices[slot].enabled);
-      assert(input[0] == 0 && (input[1] & 1u) != 0 && !(input[1] & 2u));
-      if (input[1] == 1u)
+      assert((input[1] & 1u) != 0 && !(input[1] & 2u));
+      unsigned int last = 1u;
+      for (unsigned int id = 2; id < 32u; id++)
+        {
+          if ((input[1] & (1u << id)) ||
+              (fake.devices[slot].bulk[id].ring && !(input[0] & (1u << id))))
+            { last = id; }
+        }
+      assert((input[8] >> 27) == last);
+      if (input[1] == 1u && input[0] == 0)
         {
           assert(input[8] & (1u << 26));
         }
       for (unsigned int id = 1; id < 32u; id++)
         {
           uint32_t *ep = &input[(id + 1u) * 8u];
-          if (input[1] & (1u << id))
+          if (input[0] & (1u << id))
+            {
+              assert(input[0] == (1u << id) && input[1] == 1u);
+              assert(fake.recovery_target && fake.recovery_target->id == id);
+              assert((fake.devices[slot].output[id * 8u] & 7u) == 3u);
+              fake.drop_endpoint_commands++;
+              if (!failed)
+                {
+                  fake.devices[slot].bulk[id].ring = NULL;
+                  fake.devices[slot].output[id * 8u] =
+                    forced && fake.recovery_fail_mode == 4u ? 3u : 0;
+                }
+              for (unsigned int i = 0; i < 8u; i++) { assert(ep[i] == 0); }
+            }
+          else if (input[1] & (1u << id))
             {
               struct fake_bulk_s *b = &fake.devices[slot].bulk[id];
               uint64_t dequeue = (uint64_t)ep[2] | ((uint64_t)ep[3] << 32);
@@ -505,21 +581,55 @@ static void consume_command(void)
               struct fake_ring_flush_s *f = ring_flush(b->ring);
               assert(f->link && f->full > f->link);
               b->cycle = dequeue & 1u; b->consumer = 0;
-              if (fake.command_fail_type != type)
-                { memcpy(&fake.devices[slot].output[id * 8u], ep, 32u); }
+              if (fake.recovery_target && fake.recovery_target->recovering)
+                {
+                  fake.readd_endpoint_commands++;
+                  assert(fake.clear_halt_requests && fake.endpoint_status_requests);
+                  assert(!b->halted && b->device_toggle == 0 && !b->tt_dirty);
+                  assert(fake.recovery_target->index == 0 && fake.recovery_target->cycle == 1u);
+                }
+              if (!failed)
+                {
+                  memcpy(&fake.devices[slot].output[id * 8u], ep, 32u);
+                  fake.devices[slot].output[id * 8u] =
+                    forced && fake.recovery_fail_mode == 4u ? 0 : 1u;
+                  b->host_toggle = 0;
+                }
             }
           else
             {
               for (unsigned int i = 0; i < 8u; i++) { assert(ep[i] == 0); }
             }
         }
-      if (fake.command_fail_type != type)
+      if (!failed)
         {
-          memcpy(fake.devices[slot].output, &input[8], 32u);
+          memcpy(fake.devices[slot].output, &input[8], 12u);
+        }
+    }
+  else if (type == 14u || type == 15u)
+    {
+      uint32_t *output = fake.devices[slot].output;
+      assert(fake.recovery_target && fake.recovery_target->id == endpoint);
+      assert(trb->parameter == 0 && trb->status == 0);
+      assert((trb->control & ((1u << 9) | (1u << 23))) == 0); /* TSP/SP=0. */
+      assert((output[endpoint * 8u] & 7u) == (type == 14u ? 2u : 1u));
+      if (type == 14u) { fake.reset_endpoint_commands++; }
+      else { fake.stop_endpoint_commands++; }
+      if (!failed)
+        {
+          output[endpoint * 8u] = forced && fake.recovery_fail_mode == 4u ? 2u : 3u;
+          if (type == 14u) { fake.devices[slot].bulk[endpoint].host_toggle = 0; }
+          else
+            {
+              /* Stop produces a transfer event before its command event. */
+              unsigned int index = fake.event_producer;
+              emit_event(fake_bus(fake.devices[slot].bulk[endpoint].ring), 32u, slot, endpoint);
+              event_ring[index].status = 27u << 24;
+            }
         }
     }
 
-  if (fake.command_omit_type == type)
+  if (fake.command_omit_type == type || (forced && fake.recovery_fail_mode == 3u))
     {
       return;
     }
@@ -528,12 +638,14 @@ static void consume_command(void)
     bool mismatch = fake.mismatch_command_type == 0 ||
                     fake.mismatch_command_type == type;
     bool bad = fake.bad_completion;
-    fake.bad_completion = bad && mismatch;
+    fake.bad_completion = (bad && mismatch) ||
+                          (forced && fake.recovery_fail_mode == 1u);
     emit_event(fake_bus(trb), 33u,
-                 fake.wrong_command_slot && mismatch ?
+                 (fake.wrong_command_slot && mismatch) ||
+                 (forced && fake.recovery_fail_mode == 2u) ?
                    (type == 9u ? 33u : slot + 1u) : slot, 0);
     fake.bad_completion = bad;
-    if (fake.command_fail_type == type)
+    if (failed)
       {
         event_ring[index].status = 19u << 24; /* Context State Error. */
       }
@@ -544,6 +656,8 @@ static void consume_bulk(unsigned int slot, unsigned int id)
 {
   struct fake_bulk_s *b = &fake.devices[slot].bulk[id];
   assert(fake.devices[slot].enabled && id >= 2u && id < 32u && b->ring);
+  assert(!b->tt_dirty && b->host_toggle == b->device_toggle);
+  assert((fake.devices[slot].output[id * 8u] & 7u) == 1u);
   struct xhci_trb_s *trb = consume_trb(b->ring, XHCI_DEFAULT_EP0_TRBS,
                                      &b->consumer, &b->cycle);
   unsigned int length = trb->status & 0x1ffffu;
@@ -561,12 +675,28 @@ static void consume_bulk(unsigned int slot, unsigned int id)
         }
     }
   else { assert(trb->parameter == 0); }
+  unsigned int completion = fake.bulk_completion ? fake.bulk_completion :
+                            b->halted ? 6u : 1u;
+  if (completion == 6u || completion == 19u)
+    {
+      fake.devices[slot].output[id * 8u] = 2u;
+      b->halted = completion == 6u;
+      b->tt_dirty = xhci.devices[slot]->tt_slot != 0;
+    }
+  else
+    {
+      unsigned int packet = fake.devices[slot].output[id * 8u + 1u] >> 16;
+      size_t actual = fake.bulk_residual <= length ? length - fake.bulk_residual : 0;
+      unsigned int packets = actual == 0 ? 1u : (actual + packet - 1u) / packet;
+      b->host_toggle ^= packets & 1u;
+      b->device_toggle ^= packets & 1u;
+    }
   if (!fake.omit_control_status)
     {
       unsigned int index = fake.event_producer;
       emit_event(fake_bus(trb), 32u, fake.data_slot_override ? fake.data_slot_override : slot,
                  fake.data_endpoint_override ? fake.data_endpoint_override : id);
-      event_ring[index].status = ((fake.bulk_completion ? fake.bulk_completion : 1u) << 24) |
+      event_ring[index].status = (completion << 24) |
                                  fake.bulk_residual;
       if (fake.bulk_event_data) { event_ring[index].control |= 4u; }
     }
@@ -580,8 +710,50 @@ static void consume_control(unsigned int slot)
                   &device->consumer, &device->cycle);
   unsigned int length = (unsigned int)(trb->parameter >> 48);
   bool in = (trb->parameter & 0x80u) != 0;
+  unsigned int type = trb->parameter & 0xffu;
+  unsigned int request = (trb->parameter >> 8) & 0xffu;
+  unsigned int value = (trb->parameter >> 16) & 0xffffu;
+  unsigned int target_index = (trb->parameter >> 32) & 0xffffu;
+  bool forced = recovery_point();
+  struct xhci_bulk_endpoint_s *target =
+    fake.recovery_target && fake.recovery_target->recovering ?
+      fake.recovery_target : NULL;
+  bool endpoint_status = target && type == 0x82u && request == 0;
+  if (target)
+    {
+      struct fake_device_s *child = &fake.devices[target->device->slot_id];
+      struct fake_bulk_s *b = &child->bulk[target->id];
+      assert((child->output[target->id * 8u] & 7u) == 0);
+      if (type == 0x23u && request == 8u)
+        {
+          assert(slot == target->device->tt_slot && length == 0);
+          assert(target_index == (target->device->tt_multi ? target->device->tt_port : 1u));
+          assert(value == ((target->address & 15u) |
+                   ((child->output[3] & 0xffu) << 4) | 0x1000u |
+                   ((target->address & 128u) ? 0x8000u : 0)));
+          assert(xhci.devices[slot]->configuration != 0);
+          fake.clear_tt_requests++;
+          if (!(forced && fake.recovery_fail_mode == 0)) { b->tt_dirty = false; }
+        }
+      else if (type == 2u && request == 1u)
+        {
+          assert(slot == target->device->slot_id && length == 0 &&
+                 value == 0 && target_index == target->address);
+          assert(target->device->tt_slot == 0 || !b->tt_dirty);
+          fake.clear_halt_requests++;
+          if (!(forced && (fake.recovery_fail_mode == 0 || fake.recovery_fail_mode == 4u)))
+            { b->halted = false; b->device_toggle = 0; }
+        }
+      else
+        {
+          assert(endpoint_status && slot == target->device->slot_id &&
+                 length == 2u && value == 0 && target_index == target->address);
+          fake.endpoint_status_requests++;
+        }
+    }
   unsigned int event_slot = fake.data_slot_override ?
                             fake.data_slot_override : slot;
+  if (forced && fake.recovery_fail_mode == 2u) { event_slot = slot + 1u; }
 
   assert(device->enabled);
   assert(((trb->control >> 10) & 0x3fu) == 2u);
@@ -597,8 +769,12 @@ static void consume_control(unsigned int slot)
             (trb->parameter - FAKE_BUS_OFFSET);
           for (unsigned int i = 0; i < length; i++)
             {
-              bytes[i] = (uint8_t)(slot ^ i);
+              bytes[i] = endpoint_status ?
+                (i == 0 ? fake.devices[slot].bulk[target->id].halted : 0) :
+                (uint8_t)(slot ^ i);
             }
+          if (endpoint_status && forced && fake.recovery_fail_mode == 4u)
+            { bytes[1] = 1u; }
         }
       if (fake.short_transfer)
         {
@@ -608,16 +784,25 @@ static void consume_control(unsigned int slot)
           emit_event(fake_bus(trb), 32u, event_slot, 1u);
           event_ring[event_index].status = (13u << 24) | 4u;
         }
+      if (endpoint_status && forced && fake.recovery_fail_mode == 5u)
+        {
+          unsigned int index = fake.event_producer;
+          emit_event(fake_bus(trb), 32u, slot, 1u);
+          event_ring[index].status = (13u << 24) | 1u;
+        }
     }
 
   trb = consume_trb(device->ring, XHCI_DEFAULT_EP0_TRBS,
                      &device->consumer, &device->cycle);
   assert(((trb->control >> 10) & 0x3fu) == 4u);
-  if (!fake.omit_control_status)
+  if (!fake.omit_control_status && !(forced && fake.recovery_fail_mode == 3u))
     {
       unsigned int index = fake.event_producer;
+      bool bad = fake.bad_completion;
+      fake.bad_completion = bad || (forced && fake.recovery_fail_mode == 1u);
       emit_event(fake_bus(trb), 32u, event_slot, 1u);
-      if (fake.transfer_stall)
+      fake.bad_completion = bad;
+      if (fake.transfer_stall || (forced && fake.recovery_fail_mode == 0))
         {
           event_ring[index].status = 6u << 24;
         }
