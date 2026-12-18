@@ -63,6 +63,9 @@ static bool hold_normal(unsigned int slot, unsigned int id,
           assert(!p->held && e->pending && !e->completed);
           assert(e->pending_trb == fake_bus(trb));
           assert(e->ring_state.retained_data.size == (trb->status & 0x1ffffu));
+          fake.devices[slot].output[id * 8u] =
+            (fake.devices[slot].output[id * 8u] & ~7u) | 1u;
+          fake.devices[slot].bulk[id].stopped = false;
           p->held = trb;
           submissions++;
           return true;
@@ -620,7 +623,7 @@ static void check_bounds_and_retirement(void)
     }
 }
 
-int main(void)
+void xhci_interrupt_basic_tests(void)
 {
   check_speeds_intervals();
   check_interleaved();
@@ -628,9 +631,16 @@ int main(void)
   check_multiple_slots();
   check_faults();
   check_bounds_and_retirement();
+}
+
+#ifndef XHCI_INTERRUPT_NO_MAIN
+int main(void)
+{
+  xhci_interrupt_basic_tests();
   printf("xHCI interrupt passed: %u sessions, %u contexts, %u submitted TDs/"
          "%u reports, %u faults, %u rejections; NAK leases, bounded poll/waits, "
          "interleaved event routing and failed-close/Halt retention verified.\n",
          sessions, configurations, submissions, reports, faults, rejections);
   return 0;
 }
+#endif

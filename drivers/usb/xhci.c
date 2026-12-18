@@ -116,6 +116,9 @@
 
 #define XHCI_COMPLETION_SUCCESS                    1u
 #define XHCI_COMPLETION_STALL                      6u
+#define XHCI_COMPLETION_STOPPED                    26u
+#define XHCI_COMPLETION_STOPPED_LENGTH_INVALID     27u
+#define XHCI_COMPLETION_STOPPED_SHORT              28u
 #define XHCI_COMPLETION_SHORT_PACKET               13u
 
 #define XHCI_HALT_TIMEOUT_US                       100000u
@@ -430,6 +433,9 @@ static void xhci_interrupt_bad_event(struct xhci_s *xhci)
         {
           struct xhci_bulk_endpoint_s *base = device->bulk[id];
           if (base != NULL && base->interrupt != NULL &&
+              base->interrupt->stopping)
+            { base->interrupt->stop_error = -EIO; }
+          if (base != NULL && base->interrupt != NULL &&
               base->interrupt->pending)
             {
               base->interrupt->completion_error = -EIO;
@@ -438,6 +444,42 @@ static void xhci_interrupt_bad_event(struct xhci_s *xhci)
             }
         }
     }
+}
+
+static int xhci_interrupt_stop_event(struct xhci_interrupt_endpoint_s *endpoint,
+                                       const struct xhci_event_s *event)
+{
+  struct xhci_bulk_endpoint_s *base = &endpoint->ring_state;
+  size_t length = base->retained_data.size;
+  unsigned int code = event->completion_code;
+  if ((event->control & (1u << 2)) != 0) { return -EIO; }
+  if (code == XHCI_COMPLETION_STOPPED_LENGTH_INVALID)
+    {
+      /* Empty/between-TD FSE may point at the just-completed TD, the next
+       * invalid-cycle TRB, or either side of the final Link. Do not interpret
+       * the undefined Length field as a residual or publish any prefix.
+       */
+      uint64_t next = base->ring.bus + base->index * XHCI_TRB_SIZE;
+      if (event->parameter != next &&
+          !(base->index != 0 &&
+            event->parameter == endpoint->pending_trb) &&
+          !(base->index == base->count - 1u &&
+            event->parameter == base->ring.bus))
+        { return -EIO; }
+      if (endpoint->pending && !endpoint->completed &&
+          event->parameter != endpoint->pending_trb)
+        { return -EIO; }
+      return 0;
+    }
+  if (!endpoint->pending || endpoint->completed ||
+      event->parameter != endpoint->pending_trb ||
+      (event->status & 0x00ffffffu) > length)
+    { return -EIO; }
+  if (code == XHCI_COMPLETION_STOPPED_SHORT &&
+      (!(base->address & 128u) || length == 0 ||
+       !(base->device->controller->hccparams1 & (1u << 9))))
+    { return -EIO; }
+  return 0;
 }
 
 static bool xhci_route_interrupt_event(struct xhci_s *xhci,
@@ -451,6 +493,23 @@ static bool xhci_route_interrupt_event(struct xhci_s *xhci,
   struct xhci_bulk_endpoint_s *base = device->bulk[event->endpoint_id];
   if (base == NULL || base->interrupt == NULL) { return false; }
   struct xhci_interrupt_endpoint_s *endpoint = base->interrupt;
+  if (endpoint->stopping)
+    {
+      if (event->completion_code >= XHCI_COMPLETION_STOPPED &&
+          event->completion_code <= XHCI_COMPLETION_STOPPED_SHORT)
+        {
+          if (endpoint->stop_seen ||
+              xhci_interrupt_stop_event(endpoint, event) < 0)
+            { endpoint->stop_error = -EIO; }
+          endpoint->stop_seen = true;
+          endpoint->stop_event = *event;
+          return true;
+        }
+      /* A normal completion may race BEFORE the forced stopped event.
+       * Nothing for this endpoint may complete after that event.
+       */
+      if (endpoint->stop_seen) { endpoint->stop_error = -EIO; }
+    }
   int ret = -EIO;
   if (endpoint->pending && !endpoint->completed)
     {
@@ -1914,6 +1973,9 @@ static int xhci_endpoint_open(struct xhci_device_s *device,
       interrupt->pending = interrupt->completed = false;
       interrupt->completion_error = 0;
       memset(&interrupt->completion, 0, sizeof(interrupt->completion));
+      memset(&interrupt->stop_event, 0, sizeof(interrupt->stop_event));
+      interrupt->stop_error = 0;
+      interrupt->stopping = interrupt->stop_seen = interrupt->stopped = false;
     }
   memset(&endpoint->retained_data, 0, sizeof(endpoint->retained_data));
   device->bulk[id] = endpoint;
@@ -2054,6 +2116,7 @@ static int xhci_endpoint_submit(struct xhci_bulk_endpoint_s *endpoint,
       endpoint->interrupt->completion_error = 0;
       endpoint->interrupt->completed = false;
       endpoint->interrupt->pending = true;
+      endpoint->interrupt->stopped = false;
     }
   *submitted_trb = trb_bus;
   trb->control ^= XHCI_TRB_CYCLE;
@@ -2115,6 +2178,8 @@ int xhci_interrupt_poll(struct xhci_interrupt_endpoint_s *endpoint,
   struct xhci_s *xhci = device->controller;
   if (xhci->command_fault) { return -EIO; }
   if (!xhci->running || !xhci_device_path_ready(device)) { return -ENODEV; }
+  if (base->recovering) { return -EBUSY; }
+  if (base->recovery_failed) { return -EUCLEAN; }
   if (!endpoint->pending) { return base->running ? -EINVAL : -EUCLEAN; }
   /* Drain a bounded batch even for a cached completion, so a duplicate in
    * the same batch cannot silently release an unverified data mapping.
@@ -2170,6 +2235,117 @@ static int xhci_bulk_expect_state(struct xhci_bulk_endpoint_s *endpoint,
       return -EIO;
     }
   return 0;
+}
+
+static int xhci_interrupt_expect_stopped(
+                 struct xhci_interrupt_endpoint_s *endpoint, bool reset_dequeue)
+{
+  struct xhci_bulk_endpoint_s *base = &endpoint->ring_state;
+  struct xhci_device_s *device = base->device;
+  uint32_t *output = device->workspace.device_context.cpu;
+  struct xhci_s *xhci = device->controller;
+  xhci_invalidate(xhci, output, device->workspace.device_context.size);
+  uint32_t *ep = output + base->id * XHCI_CONTEXT_SIZE / sizeof(uint32_t);
+  uint64_t dequeue = (uint64_t)ep[2] | ((uint64_t)ep[3] << 32);
+  uint64_t expected = base->ring.bus | 1u;
+  if (!reset_dequeue)
+    {
+      expected = endpoint->stop_event.parameter | base->cycle;
+      if (base->index == base->count - 1u &&
+          endpoint->stop_event.parameter == base->ring.bus)
+        { expected = base->ring.bus | (base->cycle ^ 1u); }
+    }
+  if ((ep[0] & 7u) != 3u || dequeue != expected)
+    {
+      xhci->command_fault = true;
+      return -EIO;
+    }
+  return 0;
+}
+
+int xhci_interrupt_cancel(struct xhci_interrupt_endpoint_s *endpoint)
+{
+  struct xhci_event_s event;
+  if (endpoint == NULL) { return -EINVAL; }
+  struct xhci_bulk_endpoint_s *base = &endpoint->ring_state;
+  struct xhci_device_s *device = base->device;
+  if (base->interrupt != endpoint || !xhci_device_owned(device) ||
+      base->id < 2u || base->id >= 32u || device->bulk[base->id] != base)
+    { return -ENODEV; }
+  struct xhci_s *xhci = device->controller;
+  if (xhci->command_fault) { return -EIO; }
+  if (base->recovering) { return -EBUSY; }
+  if (!base->running || base->recovery_failed) { return -EUCLEAN; }
+  if (!xhci->running || !xhci_device_path_ready(device) ||
+      device->configuration == 0)
+    { return -ENODEV; }
+
+  bool already_stopped = endpoint->stopped && !endpoint->pending &&
+                         !endpoint->completed;
+  /* EP State in the output context may lag a doorbell (xHCI 4.8.3).
+   * Track successful commands/our submissions, then let Stop's completion
+   * establish state; do not reject a valid pending TD from a stale read.
+   */
+  base->running = false;
+  base->recovering = base->recovery_failed = true;
+  endpoint->stopping = true;
+  endpoint->stop_seen = already_stopped;
+  endpoint->stop_error = 0;
+  int ret;
+  if (already_stopped)
+    { ret = xhci_interrupt_expect_stopped(endpoint, true); }
+  else
+    {
+      ret = xhci_command_target(xhci, 0, XHCI_TRB_STOP_ENDPOINT,
+                                  device->slot_id, base->id, false, &event);
+      if (ret == 0 &&
+          (!endpoint->stop_seen || endpoint->stop_error != 0 ||
+           (endpoint->completed && endpoint->completion_error != 0)))
+        {
+          xhci->command_fault = true;
+          ret = -EIO;
+        }
+      if (ret == 0) { ret = xhci_interrupt_expect_stopped(endpoint, false); }
+    }
+  if (ret == 0)
+    {
+      /* Stop alone leaves opaque partial-TD state. Set Dequeue retires it
+       * without changing the paired USB2 data toggles or periodic bandwidth.
+       * Do not overwrite any old TRB until this command and readback agree.
+       */
+      ret = xhci_command_target(xhci, base->ring.bus | 1u,
+                                  XHCI_TRB_SET_TR_DEQUEUE,
+                                  device->slot_id, base->id, false, &event);
+      if (ret == 0 &&
+          (endpoint->stop_error != 0 ||
+           (endpoint->completed && endpoint->completion_error != 0)))
+        {
+          xhci->command_fault = true;
+          ret = -EIO;
+        }
+      if (ret == 0) { ret = xhci_interrupt_expect_stopped(endpoint, true); }
+    }
+  if (ret == 0)
+    {
+      xhci_bulk_initialize_ring(base);
+      if (base->retained_data.size != 0 && (base->address & 128u))
+        {
+          xhci_invalidate(xhci, base->retained_data.cpu,
+                            base->retained_data.size);
+        }
+      memset(&base->retained_data, 0, sizeof(base->retained_data));
+      memset(&endpoint->completion, 0, sizeof(endpoint->completion));
+      memset(&endpoint->stop_event, 0, sizeof(endpoint->stop_event));
+      endpoint->completion_error = endpoint->stop_error = 0;
+      endpoint->pending_trb = 0;
+      endpoint->pending = endpoint->completed = endpoint->stop_seen = false;
+      endpoint->stopped = true;
+      base->recovery_failed = false;
+      base->running = true;
+    }
+  endpoint->stopping = false;
+  base->recovering = false;
+  return ret;
 }
 
 static int xhci_prepare_tt_clear(struct xhci_device_s *device,

@@ -676,6 +676,20 @@ USB测试脚本清理主机SDK的include环境变量；共用主机头文件桩
 避免VFS/IRQ桩先包含系统头后再遇到生产bool宏重定义。USB、
 storage及GENET模型均用该一致定义回归。
 
+`test_xhci_interrupt_cancel.c` 组合实际 `xhci_interrupt_cancel` 与
+独立 Stop/FSE/Set Dequeue 模型：394成功会话、25090个取消后的新TD、
+312个阶段故障通过ASan/UBSan。模型保留opaque部分TD，Set Dequeue
+验证前任何ring覆写/lease释放都会失败；两个USB2 DATA toggle持续
+配对，取消不Drop/Add/Reset/USB clear halt或重放。覆盖LS/FS/HS/
+高带宽、根及三种TT拓扑、IN/OUT、两producer cycle、next/Link两侧、
+NAK/部分/ZLP/短包、已缓存或抢先的正常完成、重复取消，以及输出
+EP State全部八种滞后读值。其他端点事件仍缓存持有、接口配置保持。
+停止事件ED/slot/DCI/指针/长度/重复/缺失/顺序、Stop/Set命令和完整
+输出64位指针/DCS/保留位/状态逐项注错，失败close/Halt不归还DMA；
+健康取消也不能清除已隔离endpoint。29份错误实现全部编译成功后
+被断言拒绝；完整USB suite、四种ARM64镜像及两个独立保留四API的
+ELF链接通过。仍无periodic的BSP/HID调用、错误恢复或新真机验收。
+
 `test_xhci_bulk_quiesce.c` 验证独立的 host 停止阶段：289 个配对会话、
 37570 个恢复后 TD、467 个阶段故障、19 个拒绝及 19 份编译成功的
 反向控制通过。FS/HS、四种 TT 拓扑、两管各四种状态的组合、两种

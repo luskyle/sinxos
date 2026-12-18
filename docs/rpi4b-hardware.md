@@ -32,7 +32,7 @@
 | 时钟、复位和电源             | BCM2711 看门狗整机复位已在真机部分验证；尚未实现通用的设备树时钟、复位和电源服务。                                                                        | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
-| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式恢复、配置选择、BOT、只读 SCSI/MSC、显式 block/VFS 及新增 LS/FS/HS interrupt submit/poll 已有模型和 ARM64 构建。BSP 共享 owner/显式存储 RAM 诊断已有全链模型/专用镜像；periodic 的 BSP/HID/取消恢复、块节点及下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
+| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式恢复、配置选择、BOT、只读 SCSI/MSC、显式 block/VFS 及 LS/FS/HS interrupt submit/poll/健康取消已有模型和 ARM64 构建。BSP 共享 owner/显式存储 RAM 诊断已有全链模型/专用镜像；periodic 的 BSP/HID/错误恢复、块节点及下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
@@ -3689,3 +3689,62 @@ command context，保留所有潜在 DMA。同步等待始终累计超时，
 的USB RAM恢复/验收。随后继续periodic取消/停止、HID配置/协议/
 报告解析、输入队列和BSP生命周期；键盘、存储节点、isochronous、
 IRQ、热插拔、USB-C/完整USB3及全部20类硬件目标均未标为完成。
+
+### 2026-12-18：USB2 interrupt 健康取消（模型/链接，未上板）
+
+新增 `xhci_interrupt_cancel`，按 xHCI Revision1.2 §4.6.9、§4.6.10、
+§4.8.3 独立编写。处理健康的持续NAK/部分TD、已缓存成功完成和
+空队列；不借此清除已有STALL或未知错误。先 Stop Endpoint，核对
+强制停止事件先于命令完成、输出Stopped和完整dequeue/DCS，再
+Set TR Dequeue 到原ring起点/DCS1并核对完整输出，才清零ring、
+invalidate IN数据并归还数据映射。不发布部分或已取消的成功报告。
+保留周期带宽、配置、原对象/ring和配对的USB2 DATA toggle，保持
+硬件Stopped直到明确提交新TD；没有Drop/Add、Reset Endpoint、
+USB clear halt/TT请求、endpoint doorbell或自动重放。
+
+空队列仍产生FSE。Stopped的长度为残余，Stopped Short在SPC支持的
+IN中为已传输数，Length Invalid不解释长度字段。接受已完成TRB、
+next invalid-cycle及Link两侧的合法停止位置，同时核对所属TD、
+顺序、cycle和输出；错误/重复/缺失停止事件均隔离。输出EP State
+可能落后于doorbell，因此取消前跟踪自身已验证命令/提交，不把一次
+输出读值当作真实运行状态；Stop完成后再核对规定必须更新的输出。
+已成功取消的空队列重复调用只核对已知Stopped并Set Dequeue。
+其他端点事件继续缓存并持有其DMA；失败不重新开放poll/submit/
+cancel，整个旧ring和数据保留到成功slotclose/Halt。
+
+证据：
+
+- 实际xHCI与独立Stop/FSE/Set Dequeue模型通过394成功会话，
+  25090个取消后的新TD及312阶段故障。根、single/multi/继承TT，
+  IN/OUT、LS/FS/HS/HS高带宽、两种producer cycle、next/Link两侧、
+  持续NAK、部分TD、ZLP、短包、正常完成在原TRB或next前抢先、
+  缓存成功完成、空队列/重复取消和输出状态滞后均覆盖。
+- 模型保留opaque部分TD和成对DATA toggle，Set Dequeue验证前
+  任何覆写/释放都会失败；检查无USB请求/Reset/Drop/Add、其他
+  context保持、其他endpoint lease不提前释放、成功IN invalidate，
+  失败Stop/Set/close/Halt全部保持资源。错误事件包含ED、slot/DCI、
+  单独错误指针及与输出一致的错TD、长度、重复/缺失/顺序；命令
+  地址/slot和完整64位输出的低/高位、DCS、保留位、Stopped逐项注错。
+- 29份有行为差异的错误实现均编译成功并被断言拒绝（`-6`），
+  两个未修改基线退出0。包括跳过Stop/Set、提前覆写/释放、错误
+  reset切换位、丢失正常完成竞态、错误FSE/SPC/长度/输出验证、
+  错误cycle、相信滞后EP State和遗漏IN cache invalidate。
+- 完整USB ASan/UBSan suite通过，原173个BSP/wire存储诊断、
+  280条SCSI命令及启动/端口/owner/block等模型仍通过。root/Hub/
+  存储CRC/重复读取四种ARM64镜像重建及两个独立保留四API的ELF
+  链接通过，均无未定义符号；保留既有RWX LOAD告警。
+  正常BSP仍无periodic调用，存储夹具身份`1234:5678`仍不能作为
+  已确认的物理目标加载。
+
+日志 `/tmp/sinxos-usb-interrupt-cancel-suite-final-20261218.log`；
+反向控制脚本 `/tmp/sinxos-usb-interrupt-cancel-mutations-20261218.py`，
+结果位于同名前缀目录的 `result.json`，只计最终编译成功的29份。
+构建脚本 `/tmp/sinxos-usb-interrupt-cancel-arm64-build-20261218.py`，
+四种配置/ELF/镜像/符号及两个独立四API ELF位于
+`/tmp/sinxos-usb-interrupt-cancel-arm64-20261218/`。
+
+本阶段没有串口发送、镜像加载、TFTP、SD或U-Boot环境操作，也无
+新增真机验收。继续periodic错误恢复、HID配置/boot协议/报告解析、
+输入队列及BSP生命周期。物理恢复顺序仍为原SD/CRC→WLAN两轮启停→
+只读pinctrl/core→明确目标和独立CRC的USB RAM；全部20类目标保持
+未完成，不能以健康取消或模型/链接代替键盘、USB IRQ或真机验收。

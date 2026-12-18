@@ -128,6 +128,11 @@ struct xhci_interrupt_endpoint_s
   int completion_error;
   bool pending;
   bool completed;
+  struct xhci_event_s stop_event;
+  int stop_error;
+  bool stopping;
+  bool stop_seen;
+  bool stopped;
 };
 
 struct xhci_device_workspace_s
@@ -139,7 +144,7 @@ struct xhci_device_workspace_s
 /* Zero-initialize before first use. Keep the original object and its DMA
  * mappings resident until close succeeds or the controller is Halted.
  * Copies are not handles. All controller/device calls must be serialized
- * by one owner; these synchronous APIs do not support concurrent transfers.
+ * by one owner; interrupt TDs may remain pending between serialized calls.
  */
 
 struct xhci_device_s
@@ -376,3 +381,15 @@ int xhci_interrupt_submit(struct xhci_interrupt_endpoint_s *endpoint,
  */
 int xhci_interrupt_poll(struct xhci_interrupt_endpoint_s *endpoint,
                          size_t *transferred);
+/* Explicitly cancel a healthy endpoint's current TD (or discard an unpolled
+ * successful completion). Stop/FSE/Stopped then Set TR Dequeue retire opaque
+ * partial-TD state before ring/data reuse. No partial payload is published.
+ * IN data is invalidated before return; success retires its data lease, keeps
+ * the endpoint/ring owned, and leaves hardware Stopped until a new submit.
+ * Does not Drop/Add, clear USB halt, reset toggles or replay the old request.
+ * Also accepts idle endpoints and repeated successful cancellation.
+ * Cannot recover a quarantined endpoint. Any failure after preflight retains
+ * ring/data and prohibits further poll/submit/cancel until slot close/Halt.
+ * Same external controller owner must serialize the complete operation.
+ */
+int xhci_interrupt_cancel(struct xhci_interrupt_endpoint_s *endpoint);

@@ -327,6 +327,15 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   NAK 当失败，不自动重放未知TD，不用bulk恢复接口操作periodic。
   物理恢复及指定存储验收仍需继续，全部20类目标保持未完成。
 
+  此后已补健康 interrupt 的显式取消：Stop/FSE/Stopped→Set Dequeue
+  并核对完整64位输出与DCS后才释放旧TD，保持USB2 toggle及周期带宽。
+  空队列/缓存成功完成/部分TD/正常完成竞态、输出状态滞后和环边界
+  均建模；394成功会话、25090个新TD、312故障和29份编译成功
+  反向控制通过。完整USB suite、四种ARM64镜像和两个独立四API
+  ELF链接通过，无BSP/新真机证据。继续显式错误恢复及HID配置/
+  boot协议/报告/输入队列/板级生命周期，不能将健康取消当STALL
+  恢复、设备类完成或xHC IRQ接入。
+
 ### 阶段 4：显示、GPU、视频和平台收尾
 
 - 按 DTB overlay 实际启用情况推进 framebuffer、VC4 KMS/HDMI、V3D、

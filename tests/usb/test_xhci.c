@@ -37,6 +37,7 @@ struct fake_bulk_s
   unsigned int host_toggle;
   unsigned int device_toggle;
   bool halted;
+  bool stopped;
   bool tt_dirty;
   struct xhci_trb_s *pending;
   unsigned int pending_remaining;
@@ -107,6 +108,9 @@ struct fake_controller_s
                                   const uint32_t *ep);
   bool (*normal_trb_hook)(unsigned int slot, unsigned int id,
                             struct xhci_trb_s *trb);
+  bool (*endpoint_command_hook)(unsigned int type, unsigned int slot,
+                                  unsigned int id, const struct xhci_trb_s *trb,
+                                  bool failed);
   void (*bulk_payload_hook)(unsigned int slot, unsigned int id,
                               struct xhci_trb_s *trb);
   unsigned int late_bulk_bytes;
@@ -722,6 +726,12 @@ static void consume_command(void)
           memcpy(fake.devices[slot].output, &input[8], 12u);
         }
     }
+  else if (fake.endpoint_command_hook && endpoint >= 2u &&
+           (type == 14u || type == 15u || type == 16u) &&
+           fake.endpoint_command_hook(type, slot, endpoint, trb, failed))
+    {
+      /* An independent periodic model handles Stop/Set Dequeue. */
+    }
   else if (type == 14u && endpoint == 1u)
     {
       struct fake_device_s *device = &fake.devices[slot];
@@ -814,13 +824,16 @@ static void consume_bulk(unsigned int slot, unsigned int id)
   assert(fake.devices[slot].enabled && id >= 2u && id < 32u && b->ring);
   assert(!b->pending);
   assert(!b->tt_dirty && b->host_toggle == b->device_toggle);
-  assert((fake.devices[slot].output[id * 8u] & 7u) == 1u);
+  assert((fake.devices[slot].output[id * 8u] & 7u) == 1u ||
+         (fake.normal_trb_hook &&
+          (fake.devices[slot].output[id * 8u] & 7u) == 3u));
   struct xhci_trb_s *trb = consume_trb(b->ring, XHCI_DEFAULT_EP0_TRBS,
                                      &b->consumer, &b->cycle);
   unsigned int length = trb->status & 0x1ffffu;
   assert((trb->control & ~1u) == ((1u << 10) | (1u << 5) | (id & 1u ? 4u : 0)));
   assert((trb->status & ~0x1ffffu) == 0 && length <= 65536u);
   if (fake.normal_trb_hook && fake.normal_trb_hook(slot, id, trb)) { return; }
+  assert((fake.devices[slot].output[id * 8u] & 7u) == 1u);
   if (length)
     {
       uint8_t *bytes = (uint8_t *)(uintptr_t)(trb->parameter - FAKE_BUS_OFFSET);
