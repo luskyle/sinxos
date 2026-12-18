@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH OBJC_INCLUDE_PATH
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+binary="$(mktemp)"
+trap 'rm -f -- "${binary}"' EXIT
+for wheel in 0 1; do
+  options=()
+  if [[ "${wheel}" == 1 ]]; then options+=(-DCONFIG_INPUT_MOUSE_WHEEL); fi
+  gcc -std=c11 -Wall -Wextra -Werror -g -pthread \
+    -fsanitize=address,undefined -fno-omit-frame-pointer "${options[@]}" \
+    -I"${root}/tests/input/include" -I"${root}/tests/genet/include" -I"${root}" \
+    "${root}/tests/input/test_input.c" "${root}/drivers/input/input_upper.c" \
+    "${root}/drivers/input/usb_hid_input.c" -o "${binary}"
+  "${binary}"
+done

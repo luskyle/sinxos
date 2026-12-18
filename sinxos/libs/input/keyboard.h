@@ -28,6 +28,9 @@
  ****************************************************************************/
 
 #include "sinxos-conf.h"
+#include "sinxos/compiler.h"
+#include "sinxos/stdint.h"
+#include "sinxos/sys/types.h"
 
 #include "sinxos/libs/input/x11_keysym.h"
 #include "sinxos/libs/input/x11_xf86keysym.h"
@@ -74,8 +77,19 @@ extern "C"
  * Name: keyboard_event
  ****************************************************************************/
 
+/* Raw code namespace belongs to the lower-half contract. The USB adapter
+ * uses unshifted X11 keysyms; keyboard_translate_virtio_code() instead returns
+ * legacy kbd_codec commands. These values are not interchangeable HID usages.
+ */
 void keyboard_event(FAR struct keyboard_lowerhalf_s *lower, uint32_t keycode,
                     uint32_t type);
+
+/* Task-only, whole-event broadcast. EAGAIN leaves every reader unchanged.
+ * The producer retains this event until enqueue succeeds; it must not replay
+ * the hardware report. No open readers is a successful discard.
+ */
+int keyboard_event_try(FAR struct keyboard_lowerhalf_s *lower,
+                       uint32_t keycode, uint32_t type);
 
 /****************************************************************************
  * Name: keyboard_register

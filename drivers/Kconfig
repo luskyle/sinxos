@@ -1,5 +1,25 @@
 menu "Common drivers"
 
+config INPUT_EVENT_DEV
+	bool "Task-driven keyboard and mouse event devices"
+	depends on ARCH_ARM64 && BUILD_FLAT && !SMP
+	depends on !DISABLE_PSEUDOFS_OPERATIONS
+	default n
+	help
+	  Read/poll keyboard and mouse character devices with per-open whole-event
+	  queues. Checked enqueue provides atomic backpressure for all readers.
+	  Unlink wakes readers and retains lower objects through old open files.
+	  Producers and lower callbacks run in task context; no IRQ enqueue.
+
+config USB_HID_INPUT
+	bool "USB boot HID to OS keyboard/mouse event adapter"
+	depends on INPUT_EVENT_DEV && XHCI
+	default n
+	help
+	  Convert boot keyboard usages to unshifted US X11 keysyms and mouse
+	  reports to relative OS input events using checked enqueue. Does not
+	  create a device, worker, layout/console, IRQ or hotplug service.
+
 config BCM2711_BSC
 	bool "Broadcom BCM2711 bounded polled I2C core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

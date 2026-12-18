@@ -375,9 +375,18 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   场景、54个实际启动门禁、25份编译成功反向控制、完整USB/config suite及
   五种ARM64正常库/ELF/镜像通过；HID正常ELF已实际提取启动/helper/类。
   没有新增真机验收，下一依赖是项目实际input上层、键码映射与worker，再
-  接指定键鼠的RAM验收；不能直接把HID usage传给要求X11 keysym的keyboard
-  API。原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立CRC的物理
+  接指定键鼠的RAM验收；键盘原始code命名空间由lower约定，USB适配明确采用X11，不能与HID
+  usage或legacy kbd_codec混用。原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立CRC的物理
   恢复顺序及全部20类硬件清单保持。
+
+  随后已补默认关闭的OS keyboard/mouse上层与USB→US level-one X11/相对
+  鼠标转换，checked enqueue对所有读者全有/全无，队列满保留待投递事件，
+  不重放USB；注销清inode private并按旧句柄保留lower，故障保持隔离。
+  两种wheel ABI各256映射/100轮实际阻塞pthread竞态、17反向控制、USB/
+  config回归和两个ARM64配置的正常库/ELF/镜像、全部12 API独立ELF通过。
+  仍无实际BSP输入调用/节点/worker和新真机；下一步接共享owner下常驻
+  start/poll/stop、CPU待投递事件与合成释放排空，再做物理恢复及指定键鼠
+  验收。未引入布局/控制台、非boot/IRQ/热插拔支持。
 
 ### 阶段 4：显示、GPU、视频和平台收尾
 

@@ -242,6 +242,41 @@ for variant in NO_BASE NO_DRIVER SMP QEMU NONFLAT NO_CACHE; do
   fi
 done
 
+# OS input queues and the HID event bridge remain explicit, default-off helpers.
+for feature in INPUT_EVENT_DEV USB_HID_INPUT; do
+  if grep -Fxq "CONFIG_${feature}=y" "${xhci_config}" "${qemu_config}"; then
+    printf 'Input helper unexpectedly enabled by default: %s\n' "${feature}" >&2
+    exit 1
+  fi
+done
+for variant in SMP NONFLAT NO_PSEUDOFS NO_ARM64 NO_INPUT NO_XHCI; do
+  input_config="${TMP_DIR}/input-${variant}.config"
+  cp "${xhci_config}" "${input_config}"
+  printf '\nCONFIG_INPUT_EVENT_DEV=y\nCONFIG_USB_HID_INPUT=y\n' >>"${input_config}"
+  value=n
+  case "${variant}" in
+    SMP) setting=SMP; value=y ;;
+    NONFLAT) setting=BUILD_FLAT ;;
+    NO_PSEUDOFS) setting=DISABLE_PSEUDOFS_OPERATIONS; value=y ;;
+    NO_ARM64) setting=ARCH_ARM64 ;;
+    NO_INPUT) setting=INPUT_EVENT_DEV ;;
+    NO_XHCI) setting=XHCI
+      sed -i '/^CONFIG_RASPI4B_XHCI_SELFTEST=/d' "${input_config}"
+      printf '\nCONFIG_RASPI4B_XHCI_SELFTEST=n\n' >>"${input_config}" ;;
+  esac
+  sed -i "/^CONFIG_${setting}=/d" "${input_config}"
+  printf '\nCONFIG_%s=%s\n' "${setting}" "${value}" >>"${input_config}"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/input-${variant}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${input_config}" \
+       >"${TMP_DIR}/input-invalid.log" 2>&1 ||
+     ! grep -Eq 'INPUT_EVENT_DEV requires|USB_HID_INPUT requires|Mailbox/firmware support requires|PCIe bring-up diagnostic requires' \
+       "${TMP_DIR}/input-invalid.log"; then
+    printf 'Invalid input helper configuration accepted: %s\n' "${variant}" >&2
+    cat "${TMP_DIR}/input-invalid.log" >&2
+    exit 1
+  fi
+done
+
 # Resident class helpers must not bypass hardware gates or become defaults.
 for helper in STORAGE HID; do
   if grep -Fxq "CONFIG_RASPI4B_USB_${helper}_SESSION=y" "${xhci_config}" "${qemu_config}"; then

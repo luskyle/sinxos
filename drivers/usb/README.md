@@ -649,3 +649,11 @@ Halt→retire 后才停 watchdog；失败保留资源/故障直到外部复位�
 还须真机 bulk/介质校验与恢复；interrupt 的 BSP/设备类集成及其他
 错误处理、isochronous、键盘、IRQ、热插拔、USB-C 和完整 USB 3 等
 支持继续未完成。
+
+后续OS输入依赖已补至 [drivers/input](../input/README.md)：默认关闭的
+`INPUT_EVENT_DEV` / `USB_HID_INPUT` 提供标准keyboard/mouse字符事件上层和
+显式US level-one X11/相对鼠标转换。checked enqueue在任一读者队列满时
+不发布任何一份，worker应持有当前CPU事件、释放USB owner后再投递；不能
+重放USB报告或提前消费下一事件。两种wheel ABI、256数值映射、100轮双阻塞
+读者竞态、17份反向控制、完整USB/config回归和两种ARM64库/ELF/镜像及
+独立12 API ELF通过；正常BSP仍未调用/注册输入节点，没有worker或新真机。

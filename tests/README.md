@@ -1112,3 +1112,19 @@ FIFO/掩码/DOWN 失败和回调重入。这个 API 尚无 BSP 真机关联测�
 `42618460bf9225b702625eddf7f518a8ec276499ccd0873083f99175a1b250de`
 再次通过同样的扫描/清理/SD 恢复断言，runner 正常退出。此镜像尚无
 station join 调用，不能用于声称实际 WPA2 握手或联网已经通过。
+
+## OS keyboard/mouse 输入上层与 HID 事件适配
+
+运行 `bash tests/input/run_tests.sh`，实际编译 `drivers/input/input_upper.c`
+和 `usb_hid_input.c`，仅OS同步/heap/poll/VFS建模；真实公共输入头、X11定义、
+legacy kbd_codec枚举与USB事件结构参与编译。无wheel/有wheel两种ABI各覆盖
+256个独立数值映射、100轮两个实际进入semaphore等待的pthread读者竞态、
+1000轮广播回绕、16读者/16设备/255容量边界、全读者原子背压、完整记录、
+鼠标padding、poll绑定/断开/排空、pending open旧inode指针、lower回调重入/
+open内注销、发布/注销/close失败以及解锁失败在等待者运行前的隔离。17份
+行为错误实现全部编译后被拒绝（16断言、1 ASan），前后未修改基线通过。
+`tests/test_rpi4b_build_config.sh` 另检查默认关闭和六种非法依赖拒绝。
+完整USB回归通过。两种ARM64配置正常库/ELF/镜像与两个独立保留12 API的
+ELF无未定义符号，既有RWX告警保留。没有BSP实际输入调用、节点/worker、
+QEMU内核运行或新真机证据。legacy void投递无法返回背压，未来HID worker
+必须使用checked接口，并在队列满时只重试同一CPU事件的enqueue。

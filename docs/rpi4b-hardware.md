@@ -4040,3 +4040,71 @@ TFTP/镜像加载、SD/U-Boot环境操作或新增真机验收。
 X11 keysym，不能直接传HID usage。下一步补输入上层/键码转换和常驻worker，
 再做指定键鼠RAM实测。布局/控制台、IRQ/热插拔/非boot/USB3及全部20类硬件
 剩余项仍未完成，诊断构建与模型通过不算键鼠或全硬件支持完成。
+
+### 2026-12-19：OS 输入上层与 USB HID 键码/鼠标适配（未接 worker、未上板）
+
+项目原有 `sinxos/libs/input/keyboard.h` / `mouse.h` 只有接口，现新增
+`drivers/input/input_upper.c`，参考/移植Apache NuttX `nuttx-12.8.0`
+的keyboard/mouse上层设计与legacy virtio转换函数。来源、SHA-256、完整
+Apache-2.0文本及本地变化见 `drivers/input/README.md` / `LICENSE`。
+`INPUT_EVENT_DEV` 与 `USB_HID_INPUT` 均默认关闭，限定当前single-core
+ARM64 flat并要求可注销pseudofs；后者另需XHCI。尚无BSP注册或worker。
+
+显式注册/dev下单层节点，每open容量1..255条完整事件，最多16设备、
+每设备16打开句柄。read支持阻塞/非阻塞、完整记录与poll；鼠标padding
+清零，wheel配置保持原生ABI。新增 `keyboard_event_try` / `mouse_event_try`
+在所有读者均有空间时才广播，否则EAGAIN且所有队列不变；无读者视为成功
+丢弃。生产者保留待投递CPU事件，只重试enqueue，不能重放USB报告或继续
+读下一事件。legacy void投递仍保留签名但不能反馈背压，不供worker使用。
+
+lifecycle lock保护inode private取出/清空、读者列表与队列。unlink先清
+inode private，唤醒HUP；旧句柄排空后ENODEV，最后close才清lower->priv。
+正在进入open、持有旧inode的路径同样受保护。lower回调在锁外调用，允许
+事件重入；open中注销后配对close。发布失败、错误路径/重复注册、失败
+close和没有确认unlink回调的namespace错误分别处理；故障保留对象，不重试
+可能已属于别人的路径。解锁失败在解除单核调度锁前发布全局故障并通知
+读者，等待者不能先进入队列；之后拒绝API，保留lower和队列。调用仅任务
+上下文，拒绝IRQ/同锁重入。worker以后必须先释放USB owner再投递。
+
+新增 `usb_hid_input_keysym/event`：明确选择US level-one未组合X11 keysym，
+与modifier/lock原始事件分开；支持标准字母/数字/标点、控制/导航、F1..F24、
+keypad、左右modifier及Menu/Power。0x32/0x64、international/language和
+其他未映射usage返回ENOTSUP，不修改输出。HID value1/0转换为项目
+PRESS0/RELEASE1，鼠标保留有符号相对位移和三按钮，wheel置0；HID ERROR
+返回EPROTO、非法字段EINVAL。该层不碰USB/class/DMA。进一步核对上游后
+明确：键盘原始code接口本身没有强制统一命名空间，本USB适配采用X11；
+legacy virtio helper沿用kbd_codec枚举，不能把三种数值体系混用。
+
+验证证据：
+
+- `tests/input/run_tests.sh` 实际上层/转换配OS/VFS模型，两种wheel ABI
+  各256个独立数值键码预期、100轮两个确实进入semaphore等待的pthread
+  到达/断开竞态、1000轮环回绕、16读者/设备/255容量、全读者原子背压、
+  完整记录/padding、poll关联/HUP/排空、旧inode/pending open、回调重入/
+  open内注销、发布/注销/close失败及解锁前故障隔离通过ASan/UBSan。
+- 17份行为错误实现全部编译后被拒绝：16断言、1 ASan；前后未修改基线
+  退出0。覆盖覆盖式/部分广播、部分记录、旧inode/UAF、过早释放lower、
+  IRQ、错误路径注销、清除quarantine、丢HUP、padding、按下/松开反转、
+  HID usage误当keysym、鼠标符号错误、调度保护/全局故障和HID ERROR。
+- 默认关闭及六种非法依赖拒绝、完整构建配置隔离脚本和完整USB suite
+  通过，原202个HID编排及173个storage诊断均回归。
+- base/wheel两种ARM64正常库、ELF和镜像构建通过，两个独立ELF保留全部
+  12个上层/转换API并链接真实OS/VFS/同步实现，未定义符号为空。正常BSP
+  仍未提取/调用输入API。既有RWX LOAD告警保留，镜像未加载板卡。
+
+本机证据（`/tmp`不是永久发布物）：
+
+- `/tmp/sinxos-input-upper-test-20261219.log`
+- `/tmp/sinxos-input-mutations-20261219.py`、同名目录内结果/编译/运行日志。
+- `/tmp/sinxos-input-build-config-20261219.log`
+- `/tmp/sinxos-input-usb-regression-20261219.log`
+- `/tmp/sinxos-input-arm64-build-20261219.py`、
+  `/tmp/sinxos-input-arm64-20261219/result.json`及两组构建/API ELF证据。
+- `/tmp/sinxos-input-manifest-20261219.json`、
+  `/tmp/sinxos-rpi4b-driver-checkpoint-20261219-input-upper.md`。
+
+仍无实际BSP输入调用/节点绑定、常驻HID worker、布局/控制台、QEMU内核运行
+或新键鼠真机验收；主机OS/VFS模型不替代实际内核/真机运行。下一步接显式
+板级start/poll/stop、待投递CPU事件与释放/节点注销顺序。原SD/CRC→WLAN
+两轮→只读pinctrl/core→指定USB RAM/独立CRC恢复条件及全部20类硬件范围
+继续保持，未把输入适配或部分诊断通过当成全硬件完成。

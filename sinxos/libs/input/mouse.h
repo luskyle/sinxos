@@ -37,6 +37,9 @@
  ****************************************************************************/
 
 #include "sinxos-conf.h"
+#include "sinxos/compiler.h"
+#include "sinxos/stdint.h"
+#include "sinxos/sys/types.h"
 
 /****************************************************************************
  * Pre-processor Definitions
@@ -94,6 +97,15 @@ struct mouse_lowerhalf_s
  ****************************************************************************/
 
 void mouse_event(FAR void *priv, FAR const struct mouse_report_s *sample);
+
+/* Task-only checked forms for workers. EAGAIN publishes to no readers.
+ * Stop the producer before unregistering; keep lower resident until priv is
+ * cleared, including any old open files after removal from the namespace.
+ */
+int mouse_event_try(FAR struct mouse_lowerhalf_s *lower,
+                    FAR const struct mouse_report_s *sample);
+int mouse_unregister_checked(FAR struct mouse_lowerhalf_s *lower,
+                             FAR const char *path);
 
 /****************************************************************************
  * Name: mouse_register
