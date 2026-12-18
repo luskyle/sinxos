@@ -1594,6 +1594,30 @@ int sinxos_shell_main(int argc, char *argv[])
         raspi4b_shell_write(&console, result, (size_t)length);
       }
 
+    for (unsigned int port = 0; port < 5u; port++)
+      {
+        const struct raspi4b_xhci_identity_s *root = &info.root_identity[port];
+        if (root->slot == 0)
+          {
+            continue;
+          }
+        length = snprintf(result, sizeof(result),
+                          "XHCITEST ROOT port=%u slot=%u speed=%u ep0=%u vid=0x%04x pid=0x%04x\n",
+                          port + 1u, root->slot, root->speed, root->max_packet,
+                          root->vendor, root->product);
+        if (length > 0 && (size_t)length < sizeof(result))
+          {
+            raspi4b_shell_write(&console, result, (size_t)length);
+          }
+      }
+    length = snprintf(result, sizeof(result),
+                      "XHCITEST SLOTS identified=%u closed=%u\n",
+                      info.root_devices, info.slots_closed);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+
     length = snprintf(result, sizeof(result),
                       "XHCITEST DEV port=%u speed=%u ep0=%u desc=%u/%u usb=0x%04x vid=0x%04x pid=0x%04x maxp0=%u class=%u/%u/%u configs=%u\n",
                       info.connected_port, info.connected_speed,

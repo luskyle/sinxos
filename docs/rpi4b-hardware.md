@@ -2668,3 +2668,93 @@ owner 先确认排他条件。
 可写 BSP policy、启动/字符入口及指定外设的线电平、Sr/STOP、
 收发/clock-stretch/恢复真机验收；原板 SD/CRC 与 WLAN 两轮启停
 的恢复顺序和未验收状态保持不变。
+
+### 2026-12-18：USB 多根端口 EP0 资源与显式 slot 关闭（未上板）
+
+I²C 仍缺实际持续父时钟、电气/接线及可写 pin policy。没有把 firmware
+广告 max 或瞬时 CPRMAN 采样升级为 platform lease，也没有启用总线。
+本阶段继续推进已有活动 VL805 路径，为多设备及后续 Hub 子设备接入
+补齐独立设备资源和关闭语义。
+
+公共 `drivers/usb/xhci.*` 新增 caller 持有的
+`xhci_device_open/close/control/update_ep0_packet`。每台直接连接根端口的
+设备独占完整 1024 字节 Device Context 和 EP0 ring/index/cycle；同步
+命令共享 controller input context。旧接口使用 controller 的
+`default_device`，可与其他设备交替传输。所有调用由同一 owner 串行化，
+不支持并发/异步请求；复制对象不能取得原 slot 归属。
+
+新建和复用的整个 ring 先清零并 flush，再发布 Address Device，
+保证未使用区域的旧 cycle 不会被硬件预取。初始化和打开设备前检查
+CPU/bus DMA 区间重叠、64 KiB 环边界和完整地址宽度；数据不得覆盖
+controller/其他设备 workspace 或失败 TD 保留的 DMA 区间。caller 仍
+负责有效映射、未声明虚拟别名和缓存回调涉及的完整 cache line 归属。
+
+关闭顺序是 Disable Slot 完成地址/slot/成功码核对 → 清除 DCBAA →
+解除归属并清空 device 对象。失败或不完整 TD 保留数据 DMA span，
+同一设备 EP0 停止复用，其他设备只有使用独立缓冲才可继续；成功关闭
+该 slot 或确认控制器 Halted 后才能复用数据。命令超时、错误地址、
+slot 或完成码隔离整个 command/input context，不能再次排队或继续
+control。普通 close 不重发这些命令；只有成功停机后才允许重新初始化。
+停机失败保留 controller、device、DMA 和运行状态。
+
+新增 Evaluate Context 仅更新 EP0 包长，复制并保留输出 endpoint
+context 的其余字段。全速设备初始包长由原先 64 改为 8，先取设备描述符
+前 8 字节，核对合法 `bMaxPacketSize0`，更新后再取完整 18 字节且核对
+相同头部；低速/高速/SS 的包长及 SS 指数字段分别严格检查。
+
+板级 `--xhci-test` 保留主设备，再识别其他已连接根端口的描述符。新增
+设备不发 SET_CONFIGURATION 或设备类请求，也不操作 Hub 子端口的电源/
+复位；原主设备若为 USB 2.0 Hub，仍执行原有配置和 128 次状态读取。
+之后逐一关闭额外 slot，再关闭主设备，最后停止 DMA/看门狗。新增输出：
+
+```text
+XHCITEST ROOT port=... slot=... speed=... ep0=... vid=... pid=...
+XHCITEST SLOTS identified=N closed=N
+```
+
+进入诊断前若上次 controller 仍可能运行，直接返回 EBUSY，保持原对象
+和 watchdog，不再清空全局状态。早期 DTB/resource 失败也不会借用
+上次保存的 op_base 做调试 MMIO 或停机。
+
+验证：
+
+- `./tests/usb/run_tests.sh`，ASan/UBSan 与 `-Wall -Wextra -Werror`：
+  原环回绕/Hub 模型通过；三个设备 1920 次交替控制传输，含不同
+  数据长度、短包/status 与各环回绕；slot 关闭/复用和全速更新通过。
+- 20 种命令故障，覆盖 Enable/Address/Evaluate/Disable/No-op 各自的
+  完成地址错误、slot 错误、失败完成码及无完成。均保留必要状态、
+  禁止再用 command ring、拒绝运行中 initialize；先验证停机失败
+  保留，再确认 Halted、重新初始化并实际完成一轮 open/control/close。
+  这是模拟控制器复位验证，不是真机故障恢复。
+- 4 种 EP0 故障隔离及失败数据保留；另有 72 种初始 workspace
+  CPU/bus 别名拒绝、新设备资源/地址宽度/重复端口/复制对象拒绝、
+  初始化 ring 完整 flush 在 Address 前的回调顺序检查。
+- 实际 BSP 源码直接编译，控制器 API 使用独立模型；16 个场景覆盖
+  五个根端口、全速头部→更新→完整描述符、异常/变化/短描述符、
+  close/stop 失败、watchdog 保留与二次进入拒绝。五根端口同时连接
+  只属模型场景，不证明当前 Pi 4B 实际布线或连接情况。
+- 十份隔离错误实现均编译成功且被断言拒绝：共用 EP0 ring、Disable
+  完成前清 DCBAA、故障命令复用、忽略 DMA 别名、跳过 Evaluate、
+  运行中重新初始化、丢弃失败数据、跳过完整 ring flush、抹掉 BSP
+  恢复 guard、全速初始 64。
+- 配置隔离测试通过；ARM64 `--xhci-test` 完整构建/链接，六个 BSP/
+  新设备/关闭符号均存在，`nm -u` 为空。仍有已有 RWX LOAD 段警告。
+
+候选 `_build/raspi4b-cli-pcie-test-bringup-xhci/sinxos-rpi4b.img` SHA-256：
+`105f64ca6f98845084f6398b7e6165889a2675f5f63e1607be598ad61c648349`。
+对应 ELF SHA-256：
+`938aad60b2c0a60d3be7c5203fe86eabdb47e0c66aa7358398f4e2610a0f3de2`。
+参考来源/固定 commit 和哈希见 `drivers/usb/README.md`。日志：
+
+- `/tmp/sinxos-xhci-multidevice-model-20261218.log`
+- `/tmp/sinxos-xhci-multidevice-config-20261218.log`
+- `/tmp/sinxos-xhci-multidevice-negative-controls-20261218/result.json`
+- `/tmp/sinxos-xhci-multidevice-arm64-20261218.log`
+- `/tmp/sinxos-xhci-multidevice-link-evidence-20261218.log`
+
+本阶段未发送串口命令、加载镜像或访问 SD 启动文件，没有新增真机恢复/
+枚举证据。仍先待确认恢复原 SD 启动及 CRC、WLAN 两轮启停和只读
+pinctrl/core 核对，再安排 USB RAM 诊断。USB 真机要求原 Hub 标志、
+已知根设备身份、`identified=closed`、`stopped=1` 和原 SD/CRC 恢复。
+Hub 子设备路由/TT、bulk/interrupt endpoint、设备类、USB IRQ/热插拔、
+USB-C/OTG 和完整 USB 3 支持均未完成；20 类清单保持完整范围。

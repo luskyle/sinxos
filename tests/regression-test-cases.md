@@ -340,6 +340,7 @@ pwd
 | PCIE-001 | A/H | `./tests/dtinfo/run_pcie_tests.sh` 测试资源、窗口转换和错误拒绝；真机 RAM 运行 `--pcie-test` 验证设备树结果及 SD 恢复，不访问 PCIe 寄存器。 |
 | PCIE-002 | A/H | `./tests/pcie/run_tests.sh` 覆盖复位/窗口/配置空间；真机 `--pcie-bringup-test` 在 watchdog 保护下要求 `PCIEBRINGUP PASS`、VL805 ID/BAR 与 `PCIEXHCI PASS`，恢复 SD 并保持 CRC。尚无 INTx/MSI 或通用 PCI 框架。 |
 | USB-001 | A/H | `./tests/usb/run_tests.sh` 检查环回绕、短包 status、完成地址、DMA 边界及停机失败；真机 `--xhci-test` 枚举 VIA Hub 并要求 `reads=128 noop=128 stopped=1`。不验证下游设备类/热插拔。 |
+| USB-002 | A/H | 多根端口独立 EP0/context、slot 关闭复用、三设备 1920 次交替传输、20 种命令错误隔离/停机后重新初始化、4 种 EP0 故障及数据保留、72 种初始 DMA 别名拒绝通过；BSP 五根端口/描述符/Evaluate Context/关闭/停机失败的 16 个编排模型通过，十份反向实现被断言拒绝。新版 ARM64 `--xhci-test` 已构建，真机待验收：已知根设备身份、`SLOTS identified=N closed=N`、旧 Hub 标志、`stopped=1` 和原 SD/CRC 恢复。没有 Hub 子设备路由/TT、设备类、IRQ 或热插拔支持。 |
 | WDT-001 | A/H | `./tests/watchdog/run_tests.sh` 检查标准 ioctl、超时取整与完整超时重装；真机 `--watchdog-test` 验证启动/喂狗/停止等待/重启，`--watchdog-reset-test` 配合 `--expect-reset-after` 验证故意超时返回 U-Boot 并恢复 SD，CRC 不变。 |
 | ARM64-EXC-001 | H | 真机 RAM 运行 `--exception-test --timer-test`：两次受控 BRK 均返回且异常深度为零，同时验证 IRQ、定时器及调度回归；不触发 SError。 |
 | ARM64-EXC-002 | H | 单核 flat `--timer-test` 中向休眠的另一任务发送捕获及忽略的信号 → 相对及绝对休眠正确报告 EINTR，忽略信号不提前唤醒；检查剩余时间、正常超时、处理器内嵌套休眠、屏蔽信号同步等待及异常深度，输出 `SIGNALTEST PASS error=0`。不覆盖取消、SMP、受保护构建或嵌套信号。 |

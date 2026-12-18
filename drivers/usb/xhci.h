@@ -16,7 +16,7 @@
 #define XHCI_DEFAULT_EP0_TRBS      32u
 #define XHCI_CONTEXT_SIZE          32u
 #define XHCI_INPUT_CONTEXT_SIZE    (33u * XHCI_CONTEXT_SIZE)
-#define XHCI_DEVICE_CONTEXT_SIZE   (2u * XHCI_CONTEXT_SIZE)
+#define XHCI_DEVICE_CONTEXT_SIZE   (32u * XHCI_CONTEXT_SIZE)
 #define XHCI_DEFAULT_PAGE_SIZE     4096u
 #define XHCI_TRB_SIZE              16u
 #define XHCI_ERST_ENTRY_SIZE       16u
@@ -85,6 +85,36 @@ struct xhci_setup_s
   uint16_t length;
 } __attribute__((packed));
 
+struct xhci_s;
+
+struct xhci_device_workspace_s
+{
+  struct xhci_dma_buffer_s device_context;
+  struct xhci_dma_buffer_s ep0_ring;
+};
+
+/* Zero-initialize before first use. Keep the original object and its DMA
+ * mappings resident until close succeeds or the controller is Halted.
+ * Copies are not handles. All controller/device calls must be serialized
+ * by one owner; these synchronous APIs do not support concurrent transfers.
+ */
+
+struct xhci_device_s
+{
+  struct xhci_s *controller;
+  struct xhci_device_workspace_s workspace;
+  /* A failed TD can still access this span until Disable Slot/Halted. */
+  struct xhci_dma_buffer_s retained_data;
+  unsigned int slot_id;
+  unsigned int root_port;
+  unsigned int speed;
+  unsigned int max_packet;
+  uint32_t ep0_index;
+  uint32_t ep0_cycle;
+  unsigned int ep0_count;
+  bool ep0_running;
+};
+
 struct xhci_s
 {
   uintptr_t mmio;
@@ -129,13 +159,15 @@ struct xhci_s
   uint32_t last_event_status;
   uint32_t last_event_control;
 
-  uint32_t ep0_index;
-  uint32_t ep0_cycle;
-  unsigned int ep0_count;
-  unsigned int ep0_slot_id;
-  bool ep0_running;
+  bool command_fault;
+  bool slot_enabled[XHCI_DCBA_ENTRIES];
+  struct xhci_device_s *devices[XHCI_DCBA_ENTRIES];
+  struct xhci_device_s default_device;
 };
 
+/* Controller objects must also start zeroed. Reinitializing a controller
+ * with potentially active DMA is rejected; stop must first observe Halted.
+ */
 int xhci_initialize(struct xhci_s *xhci, uintptr_t mmio,
                     const struct xhci_io_s *io,
                     const struct xhci_workspace_s *workspace,
@@ -148,6 +180,7 @@ int xhci_noop(struct xhci_s *xhci);
 int xhci_port_reset(const struct xhci_s *xhci, unsigned int port,
                     uint32_t *portsc_after);
 int xhci_enable_slot(struct xhci_s *xhci, unsigned int *slot_id);
+int xhci_disable_slot(struct xhci_s *xhci, unsigned int slot_id);
 int xhci_address_device(struct xhci_s *xhci, unsigned int slot_id,
                         unsigned int port, unsigned int speed,
                         unsigned int ep0_max_packet);
@@ -155,3 +188,21 @@ int xhci_control_transfer(struct xhci_s *xhci, unsigned int slot_id,
                           const struct xhci_setup_s *setup,
                           const struct xhci_dma_buffer_s *data,
                           size_t *transferred);
+/* Direct root-port devices only. Prevalidate resources before Enable Slot.
+ * On an Address failure, device remains bound and must not be discarded.
+ * A command fault quarantines the controller until successful stop/reset.
+ */
+int xhci_device_open(struct xhci_s *xhci, struct xhci_device_s *device,
+                      const struct xhci_device_workspace_s *workspace,
+                      unsigned int port, unsigned int speed,
+                      unsigned int ep0_max_packet);
+int xhci_device_close(struct xhci_device_s *device);
+int xhci_device_control(struct xhci_device_s *device,
+                         const struct xhci_setup_s *setup,
+                         const struct xhci_dma_buffer_s *data,
+                         size_t *transferred);
+/* After the first eight device-descriptor bytes, update a full-speed EP0
+ * using Evaluate Context before fetching the rest of the descriptor.
+ */
+int xhci_device_update_ep0_packet(struct xhci_device_s *device,
+                                  unsigned int max_packet);

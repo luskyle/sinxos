@@ -50,11 +50,24 @@ static struct xhci_trb_s g_xhci_ep0_ring[XHCI_DEFAULT_EP0_TRBS]
 static uint8_t g_xhci_transfer_buffer[XHCI_TRANSFER_BUFFER_SIZE]
   __attribute__((aligned(64)));
 
+/* Each additional root device retains its own DMA context and EP0 ring.
+ * The controller input context and data buffer are used synchronously.
+ */
+static struct xhci_device_s g_xhci_root_devices[XHCI_MAX_RESULT_PORTS - 1u];
+static uint32_t g_xhci_root_contexts[XHCI_MAX_RESULT_PORTS - 1u]
+                                    [XHCI_DEVICE_CONTEXT_SIZE / 4u]
+  __attribute__((aligned(64)));
+static struct raspi4b_xhci_ring_s
+{
+  struct xhci_trb_s trbs[XHCI_DEFAULT_EP0_TRBS];
+} __attribute__((aligned(4096)))
+  g_xhci_root_rings[XHCI_MAX_RESULT_PORTS - 1u];
+
 static struct xhci_s g_xhci;
 
 struct raspi4b_xhci_control_s
 {
-  unsigned int slot_id;
+  struct xhci_device_s *device;
   struct xhci_dma_buffer_s buffer;
 };
 
@@ -89,8 +102,7 @@ static int raspi4b_xhci_control(void *context, uint8_t request_type,
         }
     }
 
-  ret = xhci_control_transfer(&g_xhci, control->slot_id, &setup, data,
-                              transferred);
+  ret = xhci_device_control(control->device, &setup, data, transferred);
   if (ret == 0 && length != 0 && (request_type & 0x80u) != 0)
     {
       if (*transferred > length)
@@ -269,8 +281,8 @@ static unsigned int raspi4b_xhci_ep0_packet(unsigned int speed)
   switch (speed)
     {
       case 2u:
-        return 8u;
       case 1u:
+        return 8u;
       case 3u:
         return 64u;
       case 4u:
@@ -279,6 +291,68 @@ static unsigned int raspi4b_xhci_ep0_packet(unsigned int speed)
       default:
         return 0u;
     }
+}
+
+static int raspi4b_xhci_read_identity(
+  struct xhci_device_s *device, const struct xhci_dma_buffer_s *buffer,
+  uint8_t *descriptor, struct raspi4b_xhci_identity_s *identity)
+{
+  struct raspi4b_xhci_control_s transport;
+  struct raspi4b_xhci_identity_s found;
+  uint8_t header[8];
+  uint8_t full[18];
+  size_t transferred;
+  unsigned int packet;
+  int ret;
+
+  transport.device = device;
+  transport.buffer = *buffer;
+  ret = raspi4b_xhci_control(&transport, 0x80u, 6u, 0x0100u, 0,
+                               header, sizeof(header), &transferred);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (transferred != sizeof(header) || header[0] != sizeof(full) ||
+      header[1] != 1u)
+    {
+      return -EPROTO;
+    }
+  packet = header[7];
+  if (device->speed >= 4u)
+    {
+      if (packet != 9u)
+        {
+          return -EPROTO;
+        }
+      packet = 512u;
+    }
+  ret = xhci_device_update_ep0_packet(device, packet);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = raspi4b_xhci_control(&transport, 0x80u, 6u, 0x0100u, 0,
+                               full, sizeof(full), &transferred);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (transferred != sizeof(full) || memcmp(full, header, sizeof(header)) != 0)
+    {
+      return -EPROTO;
+    }
+  found.slot = device->slot_id;
+  found.speed = device->speed;
+  found.max_packet = device->max_packet;
+  found.vendor = (unsigned int)full[8] | ((unsigned int)full[9] << 8);
+  found.product = (unsigned int)full[10] | ((unsigned int)full[11] << 8);
+  if (descriptor != NULL)
+    {
+      memcpy(descriptor, full, sizeof(full));
+    }
+  *identity = found;
+  return 0;
 }
 
 static void raspi4b_xhci_parse_interfaces(
@@ -336,6 +410,7 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
   unsigned int attempt;
   unsigned int stage = 1;
   bool wdt_started = false;
+  bool controller_attempted = false;
   int stop_ret;
   int ret;
 
@@ -345,7 +420,15 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
     }
 
   memset(&local, 0, sizeof(local));
-  memset(&g_xhci, 0, sizeof(g_xhci));
+  if (g_xhci.running)
+    {
+      /* Preserve all DMA objects and the existing watchdog after a failed
+       * stop. Do not silently erase the recovery state on another test.
+       */
+      local.error = -EBUSY;
+      *result = local;
+      return -EBUSY;
+    }
 
   ret = raspi4b_pcie_resources(fdt_get(), fdt_get_size(), &resources);
   if (ret < 0)
@@ -392,6 +475,7 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
   wdt_started = true;
   stage = 3;
   dma_offset = resources.dma_address - resources.dma_cpu_address;
+  controller_attempted = true;
   ret = xhci_initialize(&g_xhci, (uintptr_t)resources.cpu_address, &io,
                         &workspace, dma_offset);
   local.caplength = g_xhci.caplength;
@@ -503,21 +587,16 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
   data.cpu = g_xhci_transfer_buffer;
   data.bus = transfer_bus;
   data.size = sizeof(g_xhci_transfer_buffer);
-  transferred = 0;
-  ret = xhci_control_transfer(&g_xhci, local.slot_id, &setup, &data,
-                              &transferred);
+  ret = raspi4b_xhci_read_identity(&g_xhci.default_device, &data,
+               g_xhci_transfer_buffer,
+               &local.root_identity[connected_port - 1u]);
   if (ret < 0)
     {
       goto out;
     }
 
-  if (transferred < 18u || g_xhci_transfer_buffer[1] != 1u ||
-      g_xhci_transfer_buffer[0] < 18u)
-    {
-      ret = -EIO;
-      goto out;
-    }
-
+  local.root_devices = 1u;
+  local.ep0_max_packet = g_xhci.default_device.max_packet;
   local.device_descriptor_length = g_xhci_transfer_buffer[0];
   local.device_descriptor_type = g_xhci_transfer_buffer[1];
   local.usb_version = (uint32_t)g_xhci_transfer_buffer[2] |
@@ -585,6 +664,58 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
   raspi4b_xhci_parse_interfaces(g_xhci_transfer_buffer, transferred,
                                 &local);
 
+  /* Enumerate other directly attached root devices while retaining the
+   * primary device. No SET_CONFIGURATION, class request or Hub child
+   * reset is issued to these additional devices.
+   */
+  stage = 13;
+  for (port = 1; port <= g_xhci.max_ports; port++)
+    {
+      struct xhci_device_workspace_s root_workspace;
+      struct xhci_device_s *device;
+      unsigned int index;
+      unsigned int speed;
+
+      if (port == connected_port ||
+          (connected_mask & (1u << (port - 1u))) == 0)
+        {
+          continue;
+        }
+      index = local.root_devices - 1u;
+      device = &g_xhci_root_devices[index];
+      root_workspace.device_context.cpu = g_xhci_root_contexts[index];
+      root_workspace.device_context.size =
+        sizeof(g_xhci_root_contexts[index]);
+      root_workspace.ep0_ring.cpu = g_xhci_root_rings[index].trbs;
+      root_workspace.ep0_ring.size = sizeof(g_xhci_root_rings[index].trbs);
+      ret = raspi4b_xhci_bus_address(&resources,
+               root_workspace.device_context.cpu,
+               root_workspace.device_context.size,
+               &root_workspace.device_context.bus);
+      if (ret == 0)
+        {
+          ret = raspi4b_xhci_bus_address(&resources, root_workspace.ep0_ring.cpu,
+                   root_workspace.ep0_ring.size, &root_workspace.ep0_ring.bus);
+        }
+      if (ret < 0)
+        {
+          goto out;
+        }
+      speed = (local.portsc[port - 1u] >> 10) & 0xfu;
+      ret = xhci_device_open(&g_xhci, device, &root_workspace, port, speed,
+                               raspi4b_xhci_ep0_packet(speed));
+      if (ret == 0)
+        {
+          ret = raspi4b_xhci_read_identity(device, &data, NULL,
+                                         &local.root_identity[port - 1u]);
+        }
+      if (ret < 0)
+        {
+          goto out;
+        }
+      local.root_devices++;
+    }
+
   stage = 10;
   if (local.device_class == 9u || local.interface_class == 9u)
     {
@@ -593,7 +724,7 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
       struct usb_hub_status_s hub_status;
       struct usb_hub_s hub;
 
-      transport.slot_id = local.slot_id;
+      transport.device = &g_xhci.default_device;
       transport.buffer = data;
       control.transfer = raspi4b_xhci_control;
       control.context = &transport;
@@ -654,11 +785,30 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
         }
     }
 
+  stage = 14;
+  for (attempt = 0; attempt < XHCI_MAX_RESULT_PORTS - 1u; attempt++)
+    {
+      if (g_xhci_root_devices[attempt].controller != NULL)
+        {
+          ret = xhci_device_close(&g_xhci_root_devices[attempt]);
+          if (ret < 0)
+            {
+              goto out;
+            }
+          local.slots_closed++;
+        }
+    }
+  ret = xhci_device_close(&g_xhci.default_device);
+  if (ret < 0)
+    {
+      goto out;
+    }
+  local.slots_closed++;
   stage = 12;
   ret = 0;
 
 out:
-  if (ret < 0 && g_xhci.op_base != 0)
+  if (ret < 0 && controller_attempted && g_xhci.op_base != 0)
     {
       uint32_t *raw = (uint32_t *)g_xhci.workspace.input_context.cpu;
       uint32_t index = local.slot_id <= g_xhci.max_slots ? local.slot_id : 0;
@@ -713,7 +863,7 @@ out:
       local.debug_last_event_control = g_xhci.last_event_control;
     }
 
-  if (g_xhci.running)
+  if (controller_attempted && g_xhci.running)
     {
       stop_ret = xhci_stop(&g_xhci);
       if (stop_ret < 0)

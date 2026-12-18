@@ -34,7 +34,7 @@ usage() {
   printf 'Use --mailbox-test to read firmware revision, temperature and UART clock on real hardware.\n'
   printf 'Use --pcie-test for a device-tree-only PCIe resource diagnostic.\n'
   printf 'Use --pcie-bringup-test for a PM-watchdog-protected PCIe bring-up probe.\n'
-  printf 'Use --xhci-test to bring up PCIe and probe the VL805 xHCI controller.\n'
+  printf 'Use --xhci-test to probe VL805, identify connected root devices and explicitly disable their slots.\n'
   printf 'Use --el2-test to report boot exception-level control state on real hardware.\n'
   printf 'Use --el2-amo-test to clear and compare HCR_EL2.AMO in a diagnostic image.\n'
   printf 'Use --exception-test to run a recoverable BRK diagnostic on real hardware.\n'

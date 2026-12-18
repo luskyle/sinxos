@@ -581,6 +581,20 @@ SDIO DMA/function IRQ 和无线固件仍待验证。
 event 环回绕、短包 status、错误完成地址、停机超时、DMA 地址范围和
 Hub 描述符/状态。真机 `--xhci-test` 要求 `XHCITEST PASS` 及
 `reads=128 noop=128 stopped=1`，不验证下游 USB 设备类。
+新增多根端口 EP0 模型：三设备 1920 次交替控制传输、关闭后 slot 复用、
+20 种命令错误隔离及 Halted 后重新初始化、4 种单设备传输错误和 DMA
+数据保留、72 种初始 workspace CPU/bus 别名拒绝。另直接编译 BSP
+编排，以独立控制器 API 模型覆盖 16 个场景，包括五个根端口、全速
+8 字节头→Evaluate Context→完整描述符、关闭顺序、停机失败保留
+watchdog 和二次进入拒绝。十份错误实现反向控制均编译并被断言拒绝。
+这些是主机模型，五个根端口同时连接不是已完成的真机拓扑验证。
+
+新版 `--xhci-test` 增加 `XHCITEST ROOT port=...` 和
+`XHCITEST SLOTS identified=N closed=N`，逐个识别其他已连接根端口的
+设备并显式 Disable Slot。新增设备只读取描述符；原主设备若为 USB 2.0
+Hub，仍执行原有配置和 128 次状态读取。真机除上述旧标志外还应核对
+已知根端口设备的身份、`identified=closed`、`stopped=1` 及 SD/CRC
+恢复；USB 2.0 Hub 下游设备、键盘/存储类和热插拔仍未实现。
 
 `tests/watchdog` 还直接编译设备 ioctl，实现 mutex/设备注册桩，验证
 标准状态结构、错误参数、超时取整、停止后保留设定和 keepalive 重装

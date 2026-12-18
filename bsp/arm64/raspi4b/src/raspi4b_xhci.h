@@ -8,6 +8,15 @@
 
 #include "sinxos/stdint.h"
 
+struct raspi4b_xhci_identity_s
+{
+  unsigned int slot;
+  unsigned int speed;
+  unsigned int max_packet;
+  unsigned int vendor;
+  unsigned int product;
+};
+
 struct raspi4b_xhci_result_s
 {
   int error;
@@ -55,6 +64,9 @@ struct raspi4b_xhci_result_s
   uint32_t hub_status_reads;
   uint32_t hub_port_status[31];
   uint32_t hub_port_change[31];
+  unsigned int root_devices;
+  unsigned int slots_closed;
+  struct raspi4b_xhci_identity_s root_identity[5];
   uint32_t stopped;
 
   uint32_t debug_usbcmd;

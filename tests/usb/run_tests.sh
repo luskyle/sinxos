@@ -4,7 +4,8 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 binary="$(mktemp)"
 hub_binary="$(mktemp)"
-trap 'rm -f -- "${binary}" "${hub_binary}"' EXIT
+board_binary="$(mktemp)"
+trap 'rm -f -- "${binary}" "${hub_binary}" "${board_binary}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -18,3 +19,13 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/usb/test_usb_hub.c" \
   "${root}/drivers/usb/usb_hub.c" -o "${hub_binary}"
 "${hub_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -DCONFIG_DEVICEIO_BASEADDR=0xfe000000u \
+  -DRASPI4B_PCIE_CPU_WINDOW_BASE=0x600000000ull \
+  -DRASPI4B_PCIE_CPU_WINDOW_SIZE=0x10000u \
+  -I"${root}/tests/thermal/include" -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/usb/test_raspi4b_xhci.c" \
+  "${root}/drivers/usb/usb_hub.c" -o "${board_binary}"
+"${board_binary}"
