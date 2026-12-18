@@ -142,6 +142,7 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/usb/test_raspi4b_xhci.c" \
   "${root}/tests/usb/owner_fixture.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_xhci_owner.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_xhci_dma.c" \
   "${root}/drivers/usb/usb_hub.c" -o "${board_binary}"
 "${board_binary}"
 
@@ -154,5 +155,30 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/usb/test_raspi4b_xhci_hub.c" \
   "${root}/tests/usb/owner_fixture.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_xhci_owner.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_xhci_dma.c" \
   "${root}/drivers/usb/usb_hub.c" -o "${child_binary}"
 "${child_binary}"
+
+# Pure BSP DMA aperture arithmetic, then the actual resident storage session
+# through production SCSI/MSC/BOT/xHCI and the production BSP owner.
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/usb/test_raspi4b_xhci_dma.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_xhci_dma.c" -o "${owner_binary}"
+"${owner_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/usb/include" -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/usb/test_raspi4b_usb_storage.c" \
+  "${root}/tests/usb/owner_fixture.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_xhci_owner.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_xhci_dma.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_usb_storage.c" \
+  "${root}/drivers/usb/xhci.c" \
+  "${root}/drivers/usb/usb_config.c" \
+  "${root}/drivers/usb/usb_bot.c" \
+  "${root}/drivers/usb/usb_msc.c" \
+  "${root}/drivers/storage/scsi.c" -o "${owner_binary}"
+"${owner_binary}"

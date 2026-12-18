@@ -137,4 +137,8 @@ block/SCSI 验证两个 ABI 的读、退役和全 controller 隔离。该 owner
 仅用于当前单核 task context；unlock 不确定时先禁止调度，再隔离，
 最后恢复调度。270 个锁模型和 12 份编译成功的反向控制通过，
 两种正常 ARM64 ELF 实际提取 owner API；尚无 BSP 存储 RAM
-诊断、块节点绑定或新增真机验收。下一步接显式只读 RAM 诊断。
+诊断入口、块节点绑定或新增真机验收。随后新增默认关闭的
+`raspi4b_usb_storage` BSP 会话 helper，已组合实际配置/BOT/MSC/SCSI/
+xHCI，在 RAM 比较首末块并可核对外部 CRC；144 个组合会话/750 条
+命令通过。它不负责端口/看门狗/控制器生命周期，尚未接启动或 shell；
+下一步把 helper 接入显式 BSP 诊断，成功关闭 slot/Halt 后才退役。

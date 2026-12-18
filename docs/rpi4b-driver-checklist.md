@@ -63,10 +63,15 @@ SCSI/MSC/BOT 对象。随后增加默认关闭的只读 block/VFS 适配，
 链接通过。实际 BSP 常驻 controller owner 已接入根/Hub 诊断，
 270 个锁场景、两个 ABI 的实际 owner/block/SCSI 组合和 12 份编译
 成功的反向控制通过；两种正常 ARM64 ELF 实际链接 owner。存储
-RAM 诊断及节点绑定尚未实现；
+诊断入口及节点绑定尚未实现；
 offline、EBUSY 已 unlink 和旧 inode tombstone 已建模，不代表
 热插拔可用。BSP/新增真机验收仍未完成，USB 存储可用性未宣称通过，
-完整 20 类范围保持。
+完整 20 类范围保持。随后增加默认关闭的 BSP 只读存储会话 helper，
+显式目标及供电额度、私有 RAM 首末块重复比较/独立 CRC 和 slot/Halt
+后退役；144个实际组合会话/750命令、4242个 DMA 边界、18份编译成功
+反向控制及六种非法配置拒绝通过。ARM64 库/正常 ELF 和独立保留 helper
+API 的 ELF 链接通过；正常 ELF 未提取 helper，未生成专用镜像、未上板。
+仍需诊断入口、端口/watchdog 编排、节点和真机验收。
 
 该清单覆盖板载功能及接口类别，不承诺兼容所有外接 USB 设备、HAT、
 摄像头或显示器。每个新驱动必须记录上游版本和许可、默认配置、

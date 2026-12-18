@@ -236,7 +236,16 @@ if(CONFIG_RASPI4B_XHCI_SELFTEST)
      NOT CONFIG_BUILD_FLAT OR NOT CONFIG_ARCH_DCACHE OR CONFIG_SMP)
     message(FATAL_ERROR "xHCI diagnostic requires PCIe bring-up, XHCI driver and PM watchdog on single-core real hardware")
   endif()
-  target_sources(board PRIVATE src/raspi4b_xhci.c src/raspi4b_xhci_owner.c)
+  target_sources(board PRIVATE src/raspi4b_xhci.c src/raspi4b_xhci_owner.c
+                               src/raspi4b_xhci_dma.c)
+endif()
+if(CONFIG_RASPI4B_USB_STORAGE_SESSION)
+  if(NOT CONFIG_RASPI4B_XHCI_SELFTEST OR NOT CONFIG_XHCI OR
+     NOT CONFIG_BUILD_FLAT OR NOT CONFIG_ARCH_DCACHE OR
+     CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "USB storage session requires the real-hardware single-core xHCI diagnostic")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_usb_storage.c)
 endif()
 if(CONFIG_RASPI4B_EL2_SELFTEST AND
    (NOT CONFIG_BUILD_FLAT OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP OR

@@ -242,6 +242,36 @@ for variant in NO_BASE NO_DRIVER SMP QEMU NONFLAT NO_CACHE; do
   fi
 done
 
+# The storage helper is build-only until an explicit BSP diagnostic caller
+# owns ports/watchdog/retirement. It must not bypass the hardware gates.
+for variant in NO_BASE NO_DRIVER SMP QEMU NONFLAT NO_CACHE; do
+  cp "${xhci_config}" "${TMP_DIR}/usb-storage-invalid.config"
+  printf '\nCONFIG_RASPI4B_USB_STORAGE_SESSION=y\n' >>"${TMP_DIR}/usb-storage-invalid.config"
+  case "${variant}" in
+    NO_BASE) setting=RASPI4B_XHCI_SELFTEST ;;
+    NO_DRIVER) setting=XHCI ;;
+    SMP) setting=SMP ;;
+    QEMU) setting=RASPI4B_QEMU_UNVERIFIED_HEAP ;;
+    NONFLAT) setting=BUILD_FLAT ;;
+    NO_CACHE) setting=ARCH_DCACHE ;;
+  esac
+  sed -i "/^CONFIG_${setting}=/d" "${TMP_DIR}/usb-storage-invalid.config"
+  if [[ "${variant}" == SMP || "${variant}" == QEMU ]]; then
+    printf '\nCONFIG_%s=y\n' "${setting}" >>"${TMP_DIR}/usb-storage-invalid.config"
+  else
+    printf '\nCONFIG_%s=n\n' "${setting}" >>"${TMP_DIR}/usb-storage-invalid.config"
+  fi
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/usb-storage-invalid-${variant}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/usb-storage-invalid.config" \
+       >"${TMP_DIR}/usb-storage-invalid.log" 2>&1 ||
+     ! grep -Eq 'USB storage session requires|xHCI diagnostic requires|PCIe bring-up diagnostic requires|Mailbox/firmware support requires single-core real-hardware flat build' \
+       "${TMP_DIR}/usb-storage-invalid.log"; then
+    printf 'Unsupported USB storage session configuration was not rejected: %s\n' "${variant}" >&2
+    cat "${TMP_DIR}/usb-storage-invalid.log" >&2
+    exit 1
+  fi
+done
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --el2-test \
   >"${TMP_DIR}/el2.log" 2>&1
 el2_config="${TEST_ROOT}/_build/raspi4b-cli-el2-test/seen.config"

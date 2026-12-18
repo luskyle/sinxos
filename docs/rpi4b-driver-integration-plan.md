@@ -292,8 +292,14 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   独立 11 API ELF 链接通过。此后新增实际常驻 BSP controller owner，
   根/Hub 自测及控制传输已统一串行。270 个锁场景、实际 owner/block/
   SCSI 两 ABI 组合及 12 份编译成功的反向控制通过；两种正常 ARM64
-  ELF 已实际链接 owner。尚未注册存储节点，接下来仍需显式只读 RAM
-  诊断、存储生命周期绑定和指定设备真机验收。
+  ELF 已实际链接 owner。随后新增默认关闭的 BSP 只读存储会话 helper，
+  显式选择/上游供电额度、首末块重复比较/独立 CRC、slot/Halt 后退役；
+  144 个实际 helper/owner/SCSI/MSC/BOT/xHCI 会话及750条命令通过，
+  共用 DMA 窗口4242个边界、18份反向控制、六种配置拒绝通过。
+  ARM64 库/正常 ELF、独立显式保留 helper API 的 ELF 链接通过；正常
+  ELF 未提取 helper，无专用镜像生成或上板。尚未注册存储节点，接下来
+  将 helper 接到显式 BSP RAM 入口、端口/watchdog 生命周期和成功停机
+  后退役，再做指定设备真机验收。
 
 ### 阶段 4：显示、GPU、视频和平台收尾
 

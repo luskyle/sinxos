@@ -187,6 +187,19 @@ config RASPI4B_XHCI_HUB_SELFTEST
 	  before closing the hub. Resets attached test devices; no device-class
 	  requests or storage writes. This is separate from the root probe.
 
+config RASPI4B_USB_STORAGE_SESSION
+	bool "Build the explicit read-only USB storage session helper"
+	depends on RASPI4B_XHCI_SELFTEST && !RASPI4B_QEMU_UNVERIFIED_HEAP
+	depends on BUILD_FLAT && ARCH_DCACHE && !SMP
+	default n
+	help
+	  Provide a resident, owner-serialized BOT/MSC/SCSI session helper for
+	  one explicitly selected FS/HS target. Read and compare first/final
+	  logical blocks in private RAM; no writes, mounts or block registration.
+	  This only builds the helper: the diagnostic entry and port/watchdog
+	  lifecycle still need an explicit caller. Retain all DMA and objects
+	  until the original slot closes or the controller is confirmed Halted.
+
 config RASPI4B_EL2_SELFTEST
 	bool "Report Raspberry Pi 4B boot exception-level state"
 	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP

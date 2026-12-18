@@ -718,6 +718,16 @@ lock/IRQ/重入/unlock 故障验证；均通过 ASan/UBSan。12 份编译
 根/Hub 正常 ARM64 ELF 实际提取 owner API，无未定义符号，仍有
 原 RWX LOAD 告警；未新增真机验收、存储 RAM 路径或块节点。
 
+`test_raspi4b_usb_storage.c` 现组合生产 BSP 会话/owner 与配置/SCSI/
+MSC/BOT/xHCI，144个会话、750条 wire 命令通过 ASan/UBSan；模型
+独立检查明确目标、descriptor index/value/interface分离、供电额度、
+每个真实payload的cache维护、首末块完整读取/重复比较/独立zlib CRC、
+协议错误和失败close/Halt后的保留。共用 DMA 窗口4242个边界场景、
+18份编译成功反向控制及六种非法配置拒绝通过。默认关闭的 helper
+没有启动/shell/端口/watchdog编排或节点；ARM64库/正常ELF与独立
+显式保留helper API的ELF链接通过，正常ELF未提取helper，无专用
+镜像生成或上板。原root/Hub镜像重建通过，仍有RWX LOAD告警。
+
 新版 `--xhci-test` 增加 `XHCITEST ROOT port=...` 和
 `XHCITEST SLOTS identified=N closed=N`，逐个识别其他已连接根端口的
 设备并显式 Disable Slot。新增设备只读取描述符；原主设备若为 USB 2.0

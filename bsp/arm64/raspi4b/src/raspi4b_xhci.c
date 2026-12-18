@@ -21,6 +21,7 @@
 #include "raspi4b_pcie.h"
 #include "raspi4b_xhci.h"
 #include "raspi4b_xhci_owner.h"
+#include "raspi4b_xhci_dma.h"
 
 #define XHCI_PM_BASE             (CONFIG_DEVICEIO_BASEADDR + 0x100000u)
 #define XHCI_PM_SIZE             0x114u
@@ -165,40 +166,6 @@ static void raspi4b_xhci_io_invalidate(void *arg, const void *address,
   up_invalidate_dcache((uintptr_t)address, (uintptr_t)address + size);
 }
 
-static int raspi4b_xhci_bus_address(
-  const struct raspi4b_pcie_resources_s *resources,
-  const void *cpu, size_t size, uint64_t *bus)
-{
-  uint64_t address = (uint64_t)(uintptr_t)cpu;
-  uint64_t offset;
-  uint64_t end;
-
-  if (resources->dma_address < resources->dma_cpu_address ||
-      resources->dma_size == 0 ||
-      size - 1 > ~0ULL - address ||
-      size - 1 > ~0ULL - resources->dma_cpu_address ||
-      size - 1 > ~0ULL - resources->dma_address)
-    {
-      return -EINVAL;
-    }
-
-  end = address + size - 1;
-  if (address < resources->dma_cpu_address ||
-      end > resources->dma_cpu_address + resources->dma_size - 1)
-    {
-      return -ERANGE;
-    }
-
-  offset = resources->dma_address - resources->dma_cpu_address;
-  if (offset > ~0ULL - address)
-    {
-      return -EINVAL;
-    }
-
-  *bus = address + offset;
-  return 0;
-}
-
 static int raspi4b_xhci_setup_workspace(
   const struct raspi4b_pcie_resources_s *resources,
   struct xhci_workspace_s *workspace)
@@ -226,12 +193,12 @@ static int raspi4b_xhci_setup_workspace(
   workspace->ep0_ring.cpu = g_xhci_ep0_ring;
   workspace->ep0_ring.size = sizeof(g_xhci_ep0_ring);
 
-  ret = raspi4b_xhci_bus_address(resources, workspace->dcbaa.cpu,
+  ret = raspi4b_xhci_dma_address(resources, workspace->dcbaa.cpu,
                                  workspace->dcbaa.size,
                                  &workspace->dcbaa.bus);
   if (ret == 0)
     {
-      ret = raspi4b_xhci_bus_address(resources,
+      ret = raspi4b_xhci_dma_address(resources,
                                      workspace->scratchpad_array.cpu,
                                      workspace->scratchpad_array.size,
                                      &workspace->scratchpad_array.bus);
@@ -239,7 +206,7 @@ static int raspi4b_xhci_setup_workspace(
 
   if (ret == 0)
     {
-      ret = raspi4b_xhci_bus_address(resources,
+      ret = raspi4b_xhci_dma_address(resources,
                                      workspace->scratchpad_pages.cpu,
                                      workspace->scratchpad_pages.size,
                                      &workspace->scratchpad_pages.bus);
@@ -247,7 +214,7 @@ static int raspi4b_xhci_setup_workspace(
 
   if (ret == 0)
     {
-      ret = raspi4b_xhci_bus_address(resources,
+      ret = raspi4b_xhci_dma_address(resources,
                                      workspace->command_ring.cpu,
                                      workspace->command_ring.size,
                                      &workspace->command_ring.bus);
@@ -255,21 +222,21 @@ static int raspi4b_xhci_setup_workspace(
 
   if (ret == 0)
     {
-      ret = raspi4b_xhci_bus_address(resources, workspace->event_ring.cpu,
+      ret = raspi4b_xhci_dma_address(resources, workspace->event_ring.cpu,
                                      workspace->event_ring.size,
                                      &workspace->event_ring.bus);
     }
 
   if (ret == 0)
     {
-      ret = raspi4b_xhci_bus_address(resources, workspace->erst.cpu,
+      ret = raspi4b_xhci_dma_address(resources, workspace->erst.cpu,
                                      workspace->erst.size,
                                      &workspace->erst.bus);
     }
 
   if (ret == 0)
     {
-      ret = raspi4b_xhci_bus_address(resources,
+      ret = raspi4b_xhci_dma_address(resources,
                                      workspace->input_context.cpu,
                                      workspace->input_context.size,
                                      &workspace->input_context.bus);
@@ -277,7 +244,7 @@ static int raspi4b_xhci_setup_workspace(
 
   if (ret == 0)
     {
-      ret = raspi4b_xhci_bus_address(resources,
+      ret = raspi4b_xhci_dma_address(resources,
                                      workspace->device_context.cpu,
                                      workspace->device_context.size,
                                      &workspace->device_context.bus);
@@ -285,7 +252,7 @@ static int raspi4b_xhci_setup_workspace(
 
   if (ret == 0)
     {
-      ret = raspi4b_xhci_bus_address(resources, workspace->ep0_ring.cpu,
+      ret = raspi4b_xhci_dma_address(resources, workspace->ep0_ring.cpu,
                                      workspace->ep0_ring.size,
                                      &workspace->ep0_ring.bus);
     }
@@ -471,11 +438,11 @@ static int raspi4b_xhci_enumerate_children(
       workspace.device_context.size = sizeof(g_xhci_child_contexts[i]);
       workspace.ep0_ring.cpu = g_xhci_child_rings[i].trbs;
       workspace.ep0_ring.size = sizeof(g_xhci_child_rings[i].trbs);
-      ret = raspi4b_xhci_bus_address(resources, workspace.device_context.cpu,
+      ret = raspi4b_xhci_dma_address(resources, workspace.device_context.cpu,
                workspace.device_context.size, &workspace.device_context.bus);
       if (ret == 0)
         {
-          ret = raspi4b_xhci_bus_address(resources, workspace.ep0_ring.cpu,
+          ret = raspi4b_xhci_dma_address(resources, workspace.ep0_ring.cpu,
                    workspace.ep0_ring.size, &workspace.ep0_ring.bus);
         }
       if (ret == 0)
@@ -656,7 +623,7 @@ static int raspi4b_xhci_selftest_locked(struct raspi4b_xhci_result_s *result)
       goto out;
     }
 
-  ret = raspi4b_xhci_bus_address(&resources, g_xhci_transfer_buffer,
+  ret = raspi4b_xhci_dma_address(&resources, g_xhci_transfer_buffer,
                                  sizeof(g_xhci_transfer_buffer),
                                  &transfer_bus);
   if (ret < 0)
@@ -893,13 +860,13 @@ static int raspi4b_xhci_selftest_locked(struct raspi4b_xhci_result_s *result)
         sizeof(g_xhci_root_contexts[index]);
       root_workspace.ep0_ring.cpu = g_xhci_root_rings[index].trbs;
       root_workspace.ep0_ring.size = sizeof(g_xhci_root_rings[index].trbs);
-      ret = raspi4b_xhci_bus_address(&resources,
+      ret = raspi4b_xhci_dma_address(&resources,
                root_workspace.device_context.cpu,
                root_workspace.device_context.size,
                &root_workspace.device_context.bus);
       if (ret == 0)
         {
-          ret = raspi4b_xhci_bus_address(&resources, root_workspace.ep0_ring.cpu,
+          ret = raspi4b_xhci_dma_address(&resources, root_workspace.ep0_ring.cpu,
                    root_workspace.ep0_ring.size, &root_workspace.ep0_ring.bus);
         }
       if (ret < 0)

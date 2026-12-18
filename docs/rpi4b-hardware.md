@@ -32,7 +32,7 @@
 | 时钟、复位和电源             | BCM2711 看门狗整机复位已在真机部分验证；尚未实现通用的设备树时钟、复位和电源服务。                                                                        | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
-| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式 pipe reset、配置选择、EP0 STALL/双 bulk 停止、BOT、只读 SCSI/MSC 和显式 block/VFS 的模型及 ARM64 构建；实际 BSP controller owner 已统一根/Hub 诊断，存储 RAM 路径/节点与下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
+| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式 pipe reset、配置选择、EP0 STALL/双 bulk 停止、BOT、只读 SCSI/MSC 和显式 block/VFS 的模型及 ARM64 构建；实际 BSP controller owner 已统一根/Hub 诊断，存储会话已有组合模型，诊断入口/节点与下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
@@ -3471,3 +3471,72 @@ BSP 注册任何存储块节点。
 新的真机恢复证据。先恢复原 SD/CRC、WLAN 两轮启停、只读 pinctrl/core，
 再做指定存储设备的 USB 只读 RAM 诊断。存储类 BSP 数据路径、节点、
 USB 3/IRQ/热插拔及其余20类范围仍未完成。
+
+
+### 2026-12-18：显式 BSP 只读存储会话与共用 DMA 换算（无启动调用、未上板）
+
+新增默认关闭 `CONFIG_RASPI4B_USB_STORAGE_SESSION`，构建
+`raspi4b_usb_storage.c/.h`。这是供后续诊断编排调用的常驻 helper，
+尚无启动/shell/端口/watchdog 调用，不注册块节点。要求实际 BSP owner
+已持有，原 controller/device 对象一直存活，FS/HS 已寻址且 EP0 包长
+已确定，设备未配置且无其他 bulk pipe。目标显式指定 root port、直接
+root Hub child port（或0表示根设备）、VID/PID、descriptor index、
+interface、LUN 和调用方已取得的上游供电额度；不自动选择设备/接口。
+
+首次 USB 请求前换算和校验全部独立映射：4 KiB control DMA 与 CPU
+完整配置缓存、两条 bulk ring、CBW/CSW/data/scratch DMA，以及分离的
+CPU SCSI staging/read/reference。64 KiB DMA 按 CPU 对齐后仍检查总线
+64 KiB 边界；DTB offset 必须与已初始化 controller 一致。无大栈缓冲。
+重读18字节设备身份并核对 VID/PID/config index，再经生产配置解析器
+校验完整配置及选中的08/06/50接口，供电需求不超过显式额度才准备
+IN/OUT 两管，然后 SET_CONFIGURATION、BOT bind、MSC initialize、
+SCSI probe。descriptor index=4、配置值=17、接口号=9在模型中故意不同。
+
+probe 后读 LBA0 两次，再读最后 LBA 两次，每次一个完整逻辑块；包括
+READ16 高地址和1/512/520/4096/65536字节块。重复内容逐字节比较，
+输出标准 CRC32；repeat_equal 只表示重复一致，独立期望首末块 CRC
+都显式提供且匹配才置 expected_crc_match。任何失败不自动 reset、重放、
+挂载、写或取消配置。首次 EP0 提交起保留全部对象/DMA，成功也一样；
+调用者必须原 slot 成功关闭或确认 Halt，再显式 retire。EP0-only 失败
+即使两条 bulk 指针为空，也不能提前清零/复用；失败 close/Halt 保留。
+
+原 `raspi4b_xhci` 的 DMA 换算已提取到共用 `raspi4b_xhci_dma`，补上
+零长度、CPU span、完整 CPU/bus aperture 的溢出检查，保持非负 offset
+约束；输出只在完整成功后发布。不映射物理内存或授予 DMA 所有权。
+
+验证与证据：
+
+- ASan/UBSan 组合实际 BSP helper/owner/config/SCSI/MSC/BOT/xHCI，
+  144个会话、750条 wire 命令通过。目标/OS调度为模型；CBW/CDB/
+  数据/CSW和每个私有 payload 的实际 cache maintenance 独立检查。
+  FS/HS根设备、直接 single/multi-TT child、最大LUN/合法STALL回退、
+  精确容量/高地址、独立Python zlib CRC、身份/配置/供电拒绝、两次
+  endpoint配置故障、EP0/CBW超时、短读、sense、无隐式重放、重复末
+  字节变化、两个期望CRC分别错误和失败退役均覆盖。
+- DMA 换算4242个精确边界、零长度、溢出及输出不变场景通过。完整
+  USB suite 和配置隔离脚本通过；新增六个非法 helper 配置拒绝。
+  日志 `/tmp/sinxos-usb-storage-session-{usb-final,config}-20261218.log`。
+- 18份有行为差异的错误实现均先编译成功再被断言拒绝（`-6`），含
+  缺 owner/保留/身份/端口/配置界限/供电检查、index误作配置值、
+  截断最后LBA、只比较首字节、分别漏掉首末CRC、仅按bulk指针退役、
+  offset不一致、负offset、bus窗口/CPU span溢出和aperture末尾越界。
+  脚本 `/tmp/sinxos-usb-storage-session-negative-controls.py`，结果
+  `/tmp/sinxos-usb-storage-session-negative-controls-20261218/result.json`。
+- `_build/raspi4b-cli-usb-storage-session` 完整 ARM64 库/正常 ELF 构建
+  成功；初次被主机 Flutter `C_INCLUDE_PATH` 干扰，清除环境后成功，
+  日志 `...-arm64-clean-env-20261218.log` 和 `...-arm64-final-20261218.log`。
+  **正常 ELF 没有提取 helper**，另存显式保留3个 helper API 的实际
+  ELF，包含配置/SCSI/MSC/BOT调用，二者 `nm -u` 为空，仍有既有 RWX
+  LOAD 告警。独立 ELF SHA-256
+  `392589ed0d135e42369e3470f872fb2263d2be5fc2dde8301adf8d5c8d55fecc`。
+  证据 `/tmp/sinxos-usb-storage-session-arm64-linkprobe-20261218/`。
+  使用实际编译参数加 `-fstack-usage` 得 helper 主函数416字节静态栈帧，
+  不是完整调用链栈上限证明。专用构建目录无 `.img`，没有上板。
+- 原 root/Hub 两种 ARM64 镜像重新构建通过，覆盖新的共用 DMA 调用，
+  日志 `/tmp/sinxos-usb-storage-session-{root,hub}-arm64-20261218.log`。
+
+本阶段没有串口发送、TFTP、镜像加载、SD/U-Boot环境操作或新增真机
+恢复证据。下一步接入显式 BSP 诊断入口，绑定端口、watchdog、成功
+close/Halt 后退役和失败保持；再按原 SD/CRC→WLAN两轮启停→只读
+pinctrl/core→USB RAM 的顺序真机验收。USB存储可用性及完整20类
+板载硬件目标继续保持未完成。

@@ -395,3 +395,20 @@ Pi 4B 根/Hub 诊断现由常驻 `raspi4b_xhci_owner` 统一串行，控制
 两个 ABI 组合、12 份编译成功的反向控制通过；正常根/Hub ARM64
 ELF 已实际链接 owner，未新增存储 BSP 或真机路径。unlock 失败
 先在禁止调度期间隔离，再唤醒等待者，故障后不猜测重试释放。
+
+后续默认关闭的 `CONFIG_RASPI4B_USB_STORAGE_SESSION` 提供独立 BSP
+只读会话 helper，显式端口、VID/PID、configuration descriptor index、
+interface、LUN 和上游供电额度；额度不足不会准备 endpoint 或选择配置。
+私有 4 KiB control DMA/CPU 描述符、两条独立 bulk ring、CBW/CSW/
+64 KiB data/scratch DMA、独立 CPU SCSI staging/read/reference 均常驻。
+先核对身份/完整配置，准备两管，再 SET_CONFIGURATION，绑定 BOT/MSC，
+probe 后将首末逻辑块各读两次，逐字节比较并输出 CRC32。仅显式提供
+独立期望 CRC 才报告 expected_crc_match，重复一致不能证明介质内容正确。
+
+144 个实际 helper/owner/config/SCSI/MSC/BOT/xHCI 组合会话、750 条
+wire 命令及共用 DMA 换算4242个边界模型通过 ASan/UBSan。失败后不
+自动 reset、重放或取消配置，EP0 首次提交起即保留全部会话，须原 slot
+成功关闭或 Halt 后显式 retire，失败不能只凭 bulk 指针为空就复用。
+目前没有启动/shell 调用、端口/watchdog 编排或块节点；正常 ELF 尚未
+提取 helper，独立显式保留 API 的 ARM64 ELF 实际链接且无未定义符号。
+这仍不代表 USB 存储在真机可用。
