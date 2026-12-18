@@ -102,6 +102,11 @@ struct fake_controller_s
   bool bulk_event_data;
   bool defer_bulk;
   bool has_pending_bulk;
+  /* Optional independent model checks for non-bulk Normal-TRB endpoints. */
+  void (*endpoint_context_hook)(unsigned int slot, unsigned int id,
+                                  const uint32_t *ep);
+  bool (*normal_trb_hook)(unsigned int slot, unsigned int id,
+                            struct xhci_trb_s *trb);
   void (*bulk_payload_hook)(unsigned int slot, unsigned int id,
                               struct xhci_trb_s *trb);
   unsigned int late_bulk_bytes;
@@ -679,9 +684,15 @@ static void consume_command(void)
             {
               struct fake_bulk_s *b = &fake.devices[slot].bulk[id];
               uint64_t dequeue = (uint64_t)ep[2] | ((uint64_t)ep[3] << 32);
-              assert(!b->ring && (id & 1u ? 6u : 2u) == ((ep[1] >> 3) & 7u));
-              assert(ep[0] == 0 && (ep[1] & 0xffffu) == ((id & 1u ? 6u : 2u) << 3 | 6u));
-              assert(ep[4] == ep[1] >> 16 && ep[5] == 0 && ep[6] == 0 && ep[7] == 0);
+              assert(!b->ring);
+              if (fake.endpoint_context_hook)
+                { fake.endpoint_context_hook(slot, id, ep); }
+              else
+                {
+                  assert((id & 1u ? 6u : 2u) == ((ep[1] >> 3) & 7u));
+                  assert(ep[0] == 0 && (ep[1] & 0xffffu) == ((id & 1u ? 6u : 2u) << 3 | 6u));
+                  assert(ep[4] == ep[1] >> 16 && ep[5] == 0 && ep[6] == 0 && ep[7] == 0);
+                }
               b->ring = (struct xhci_trb_s *)(uintptr_t)((dequeue & ~15ull) - FAKE_BUS_OFFSET);
               struct fake_ring_flush_s *f = ring_flush(b->ring);
               assert(f->link && f->full > f->link);
@@ -809,6 +820,7 @@ static void consume_bulk(unsigned int slot, unsigned int id)
   unsigned int length = trb->status & 0x1ffffu;
   assert((trb->control & ~1u) == ((1u << 10) | (1u << 5) | (id & 1u ? 4u : 0)));
   assert((trb->status & ~0x1ffffu) == 0 && length <= 65536u);
+  if (fake.normal_trb_hook && fake.normal_trb_hook(slot, id, trb)) { return; }
   if (length)
     {
       uint8_t *bytes = (uint8_t *)(uintptr_t)(trb->parameter - FAKE_BUS_OFFSET);

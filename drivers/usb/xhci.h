@@ -87,6 +87,7 @@ struct xhci_setup_s
 
 struct xhci_s;
 struct xhci_device_s;
+struct xhci_interrupt_endpoint_s;
 
 /* Original caller-owned object/ring must survive until Disable Slot/Halted.
  * A failed bulk TD retains its data mapping too. An explicit successful
@@ -106,6 +107,27 @@ struct xhci_bulk_endpoint_s
   bool running;
   bool recovering;
   bool recovery_failed;
+  /* Non-NULL only for the embedded ring state of an interrupt endpoint. */
+  struct xhci_interrupt_endpoint_s *interrupt;
+};
+
+/* Private ring state is embedded first to share the non-control DCI registry,
+ * alias checks, configuration and slot/Halt retirement with existing bulk.
+ * Never pass ring_state to bulk transfer/reset/quiesce; those reject it.
+ * Zero-initialize before first open. Keep the original entire object and
+ * ring resident until slot/Halt, including a failed configuration.
+ */
+struct xhci_interrupt_endpoint_s
+{
+  struct xhci_bulk_endpoint_s ring_state;
+  unsigned int interval;       /* xHC exponent in 125 us units. */
+  unsigned int burst;          /* USB2 additional transactions, 0..2. */
+  unsigned int max_payload;    /* Reserved bytes per ESIT. */
+  uint64_t pending_trb;
+  struct xhci_event_s completion;
+  int completion_error;
+  bool pending;
+  bool completed;
 };
 
 struct xhci_device_workspace_s
@@ -127,6 +149,7 @@ struct xhci_device_s
   /* Retained until explicit successful STALL recovery or slot/Halted. */
   struct xhci_dma_buffer_s retained_data;
   struct xhci_device_s *parent;
+  /* All non-control ring states, including embedded interrupt ring_state. */
   struct xhci_bulk_endpoint_s *bulk[32];
   unsigned int configuration;
   bool bulk_recovery_failed;
@@ -322,3 +345,34 @@ int xhci_bulk_quiesce(struct xhci_bulk_endpoint_s *endpoint);
  */
 int xhci_bulk_reset(struct xhci_bulk_endpoint_s *endpoint,
                      const struct xhci_dma_buffer_s *scratch);
+
+/* Prepare an explicitly selected USB2 LS/FS/HS interrupt IN or OUT endpoint
+ * before SET_CONFIGURATION. wmax_packet is the full descriptor field,
+ * including HS transactions bits12:11; binterval is descriptor bInterval.
+ * Reserves periodic bandwidth through Configure Endpoint. HS high bandwidth
+ * requires bInterval=1 and packet>=513/683 for 2/3 transactions respectively.
+ * SS/isochronous/streams are not implemented here.
+ * A failed configuration still retains the object/ring until slot/Halt.
+ */
+int xhci_interrupt_open(struct xhci_device_s *device,
+                         struct xhci_interrupt_endpoint_s *endpoint,
+                         const struct xhci_dma_buffer_s *ring,
+                         unsigned int address, unsigned int wmax_packet,
+                         unsigned int binterval);
+/* One outstanding Normal TD per endpoint; different endpoints may be pending
+ * together and coexist with serialized synchronous control/bulk/commands.
+ * No blocking wait or retry. At most 64 KiB, no 64 KiB bus-boundary crossing.
+ * A successful submit leases the data mapping to hardware, even while NAKing.
+ */
+int xhci_interrupt_submit(struct xhci_interrupt_endpoint_s *endpoint,
+                           const struct xhci_dma_buffer_s *data, size_t length);
+/* Nonblocking, bounded event-ring processing. EAGAIN means still pending,
+ * including ordinary NAK/no report; do not touch/reuse the data. Success
+ * publishes actual count and retires its data lease, including valid IN short.
+ * All other completion errors quarantine the endpoint and RETAIN data/ring
+ * until successful slot close/Halt. There is no implicit cancel/reset/replay.
+ * Completion events for other pending endpoints are cached in their original
+ * objects. Same external controller owner must serialize every API.
+ */
+int xhci_interrupt_poll(struct xhci_interrupt_endpoint_s *endpoint,
+                         size_t *transferred);

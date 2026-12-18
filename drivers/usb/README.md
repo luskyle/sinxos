@@ -29,7 +29,8 @@ flush，再发布 Address Device，避免未使用部分残留旧 cycle。
 当前支持 32 字节 context、多台根端口及 Hub 子设备的独立 EP0
 workspace 和轮询模式。Device Context 按完整 32 个 context 分配
 1024 字节。controller、device 对象首次使用必须为零，管理和传输均由
-一个 owner 串行执行；没有内部并发调度或异步传输。
+一个 owner 串行执行所有 API；没有内部并发调度。新增 interrupt
+submit/poll 允许多个 endpoint 同时保留异步 TD，见下述周期传输约定。
 环段不得跨 64 KiB 边界，单次 data TRB 也不得跨该边界；不满足条件的
 请求被拒绝。无 AC64 能力时检查全部 workspace 和数据缓冲区的完整
 32 位地址范围。初始化和打开设备前拒绝 workspace 的 CPU/bus 区间重叠，
@@ -140,10 +141,50 @@ clear halt 的 DATA0 配对；保留其他 endpoint、Slot、route 和 TT。
 时隔离整个 command context；USB 请求失败仍允许其他根设备用独立
 buffer 工作。scratch 若遇 EP0 故障也必须保留。类驱动还需协调自身
 协议重置；pipe reset 不等于存储 BOT reset recovery。
-LS、SS/streams、bulk 大请求拆分、interrupt/isochronous endpoint、
-通用 USB host 框架、块设备及其他设备类、热插拔和 USB-C/OTG
+LS bulk、SS/streams、bulk 大请求拆分、isochronous endpoint、
+通用 USB host 框架、BSP 块节点及 HID 等其他设备类、热插拔和 USB-C/OTG
 仍待实现。
 不能由控制器枚举或 bulk 模型推断键盘/存储已可用。
+
+`xhci_interrupt_open/submit/poll` 新增 USB 2.0 LS/FS/HS interrupt
+IN/OUT 基础，仍使用轮询 event ring。按 USB 2.0 §5.7/§5.9、
+§9.6.6 Tables9-13/9-14 和 xHCI Revision1.2 §4.14/§6.2.3 独立实现，
+没有引用新增 GPL 源码。LS/FS 的 bInterval1..255 向下取可调度的
+2幂间隔；HS1..16 转为指数0..15。HS 两次/三次事务只接受
+bInterval=1 且包长至少513/683，Max ESIT Payload=包长×事务数。
+Configure Endpoint 使用 interrupt Type3/7、CErr3、Interval、
+USB2 MaxBurst 与 Max ESIT Payload；Mult=0。准备全部 endpoint 后
+才允许 SET_CONFIGURATION，禁止在已登记 endpoint 时改变配置/
+alternate 或绕过类型驱动独立 clear halt。
+
+caller 必须先清零整个 `xhci_interrupt_endpoint_s`，并保留原始对象、
+ring 和 controller。内部复用历史 `device->bulk[]` 非控制 DCI 表，
+统一 DMA 别名检测、配置门禁和 slot/Halt 退役。复制对象拒绝，旧
+bulk transfer/reset/quiesce 明确拒绝 interrupt 的内嵌 ring state。
+每 endpoint 最多一个 Normal TD（0..65536字节、不跨64KiB bus边界），
+长 TD 可跨多个 ESIT；不同 endpoint/slot 可以同时 pending。submit
+只发布请求，poll 不等待、不重试，每次最多消费一圈 event ring。
+没有报告/持续 NAK 返回 `-EAGAIN`，保留数据 DMA，不能将缓冲区交回
+caller 或套用同步 bulk 的等待超时。IN short（包括实际0字节）返回
+真实长度；成功 poll 才完成 IN invalidate 并归还该数据映射。
+
+同一 owner 下的同步 command/control/bulk 等待也分发 interrupt
+事件到原始对象，cached completion 在其 owner poll 前继续持有 DMA。
+检查 slot/DCI、当前 TRB、Event Data=0、完成码和残余；重复/无请求/
+错指针等事件隔离对应 endpoint，无法归属的 transfer 隔离所有 pending
+interrupt。未知非 transfer/port-status 事件隔离 command context，
+同步等待不能因连续 interrupt 事件跳过计时。poll 同一批中的重复
+完成会在数据发布前被拒绝。错误保留数据/ring 到 slot/Halt，没有
+独立 interrupt cancel/reset 或自动重放。port-status 当前只消费通知，
+没有热插拔处理；这里的 interrupt endpoint 不代表 xHC IRQ 已接入。
+
+实际 xHCI 模型覆盖85会话、132个 context、5135次TD提交/5116份报告、
+52个故障及38个预检拒绝：NAK 无写入、两种方向、低/全/高速、HS带宽
+下限、64KiB/short/ZLP、多slot同DCI、single/multi/继承TT、事件交错、
+有界poll/同步等待和失败close/Halt保留。完整USB suite及26份编译成功
+反向控制通过；四种ARM64镜像重建和两个独立保留三个API的ELF链接
+通过。正常BSP仍无periodic调用、HID协议/报告解析/输入节点或指定
+键盘真机验收，不将此阶段记为键盘或USB全功能完成。
 
 `usb_config_read_bulk` 对 caller 选定的配置 descriptor index 先读
 9 字节头，再读完整集合，要求准确长度且头部逐字节一致。只发
@@ -435,5 +476,6 @@ Halt→retire 后才停 watchdog；失败保留资源/故障直到外部复位�
 280条 SCSI wire 命令，54个实际启动入口场景及18份编译成功反向
 控制通过。CRC/仅重复读取两种专用 ARM64 ELF 已实际链接这些对象，
 无未定义符号，原 root/Hub 镜像重建通过，既有 RWX 告警仍在。
-还须真机 bulk/介质校验与恢复；interrupt/isochronous endpoint、
-键盘、IRQ、热插拔、USB-C 和完整 USB 3 等支持继续未完成。
+还须真机 bulk/介质校验与恢复；interrupt 的 BSP/设备类集成及独立
+取消恢复、isochronous、键盘、IRQ、热插拔、USB-C 和完整 USB 3 等
+支持继续未完成。

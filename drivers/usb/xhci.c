@@ -7,6 +7,8 @@
  * ring basics independently written from the xHCI 1.0 register interface
  * and cross-checked against U-Boot v2025.01 drivers/usb/host/xhci*.c
  * (GPL-2.0+) and Linux v6.12 drivers/usb/host/xhci*.c (GPL-2.0).
+ * USB2 interrupt scheduling/event routing is independently implemented from
+ * xHCI Revision 1.2 sections 4.14/6.2.3 and USB2 sections 5.7/5.9/9.6.6.
  ****************************************************************************/
 
 #include "sinxos/errno.h"
@@ -106,6 +108,7 @@
 #define XHCI_TRB_NOOP_COMMAND                      23u
 #define XHCI_TRB_TRANSFER_EVENT                    32u
 #define XHCI_TRB_COMMAND_COMPLETION                33u
+#define XHCI_TRB_PORT_STATUS_CHANGE                34u
 
 #define XHCI_EP_TYPE_CONTROL                       4u
 #define XHCI_EP_ERROR_COUNT_3                      (3u << 1)
@@ -400,6 +403,68 @@ static int xhci_queue_command(struct xhci_s *xhci, uint64_t parameter,
   return 0;
 }
 
+static int xhci_td_result(const struct xhci_event_s *event, uint64_t trb_bus,
+                            size_t length, bool in)
+{
+  uint32_t residual = event->status & 0x00ffffffu;
+  if (event->parameter != trb_bus || (event->control & (1u << 2)))
+    { return -EIO; }
+  if (event->completion_code == XHCI_COMPLETION_STALL) { return -EPIPE; }
+  if ((event->completion_code != XHCI_COMPLETION_SUCCESS || residual != 0) &&
+      !(event->completion_code == XHCI_COMPLETION_SHORT_PACKET &&
+        in && length != 0 && residual <= length))
+    { return -EIO; }
+  return 0;
+}
+
+static void xhci_interrupt_bad_event(struct xhci_s *xhci)
+{
+  /* An unclaimed transfer cannot be assigned by guessing which pending
+   * interrupt it belonged to. Retain every potentially affected mapping.
+   */
+  for (unsigned int slot = 1; slot <= xhci->max_slots; slot++)
+    {
+      struct xhci_device_s *device = xhci->devices[slot];
+      if (device == NULL) { continue; }
+      for (unsigned int id = 2; id < 32u; id++)
+        {
+          struct xhci_bulk_endpoint_s *base = device->bulk[id];
+          if (base != NULL && base->interrupt != NULL &&
+              base->interrupt->pending)
+            {
+              base->interrupt->completion_error = -EIO;
+              base->interrupt->completed = true;
+              base->running = false;
+            }
+        }
+    }
+}
+
+static bool xhci_route_interrupt_event(struct xhci_s *xhci,
+                                         const struct xhci_event_s *event)
+{
+  if (event->type != XHCI_TRB_TRANSFER_EVENT || event->slot_id == 0 ||
+      event->slot_id > xhci->max_slots || event->endpoint_id < 2u)
+    { return false; }
+  struct xhci_device_s *device = xhci->devices[event->slot_id];
+  if (device == NULL) { return false; }
+  struct xhci_bulk_endpoint_s *base = device->bulk[event->endpoint_id];
+  if (base == NULL || base->interrupt == NULL) { return false; }
+  struct xhci_interrupt_endpoint_s *endpoint = base->interrupt;
+  int ret = -EIO;
+  if (endpoint->pending && !endpoint->completed)
+    {
+      ret = xhci_td_result(event, endpoint->pending_trb,
+                            base->retained_data.size,
+                            (base->address & 128u) != 0);
+    }
+  endpoint->completion = *event;
+  endpoint->completion_error = ret;
+  endpoint->completed = true;
+  if (ret != 0) { base->running = false; }
+  return true;
+}
+
 static int xhci_take_event(struct xhci_s *xhci, struct xhci_event_s *event)
 {
   struct xhci_trb_s *ring = (struct xhci_trb_s *)xhci->workspace.event_ring.cpu;
@@ -456,11 +521,21 @@ static int xhci_wait_event(struct xhci_s *xhci, unsigned int expected_type,
     {
       if (xhci_take_event(xhci, event))
         {
-          if (expected_type == 0 || event->type == expected_type)
+          if (!xhci_route_interrupt_event(xhci, event))
             {
-              return 0;
+              if (expected_type == 0 || event->type == expected_type)
+                {
+                  return 0;
+                }
+              if (event->type == XHCI_TRB_TRANSFER_EVENT)
+                { xhci_interrupt_bad_event(xhci); }
+              else if (event->type != XHCI_TRB_PORT_STATUS_CHANGE)
+                {
+                  xhci->command_fault = true;
+                  xhci_interrupt_bad_event(xhci);
+                  return -EIO;
+                }
             }
-
         }
 
       if (elapsed >= timeout_us)
@@ -812,7 +887,10 @@ static void xhci_release_device(struct xhci_device_s *device)
     {
       if (device->bulk[id] != NULL)
         {
-          memset(device->bulk[id], 0, sizeof(*device->bulk[id]));
+          struct xhci_bulk_endpoint_s *base = device->bulk[id];
+          if (base->interrupt != NULL)
+            { memset(base->interrupt, 0, sizeof(*base->interrupt)); }
+          else { memset(base, 0, sizeof(*base)); }
         }
     }
   memset(device, 0, sizeof(*device));
@@ -1198,12 +1276,22 @@ static int xhci_wait_transfer_event(struct xhci_s *xhci,
     {
       if (xhci_take_event(xhci, event))
         {
-          if (event->type == XHCI_TRB_TRANSFER_EVENT &&
-              event->slot_id == slot_id && event->endpoint_id == endpoint_id)
+          if (!xhci_route_interrupt_event(xhci, event))
             {
-              return 0;
+              if (event->type == XHCI_TRB_TRANSFER_EVENT &&
+                  event->slot_id == slot_id && event->endpoint_id == endpoint_id)
+                {
+                  return 0;
+                }
+              if (event->type == XHCI_TRB_TRANSFER_EVENT)
+                { xhci_interrupt_bad_event(xhci); }
+              else if (event->type != XHCI_TRB_PORT_STATUS_CHANGE)
+                {
+                  xhci->command_fault = true;
+                  xhci_interrupt_bad_event(xhci);
+                  return -EIO;
+                }
             }
-
         }
 
       if (elapsed >= XHCI_TRANSFER_TIMEOUT_US)
@@ -1734,11 +1822,19 @@ static int xhci_bulk_configure(struct xhci_bulk_endpoint_s *endpoint, bool add)
     {
       uint32_t *ep =
         raw + (endpoint->id + 1u) * XHCI_CONTEXT_SIZE / sizeof(uint32_t);
+      const struct xhci_interrupt_endpoint_s *interrupt = endpoint->interrupt;
+      unsigned int type = interrupt != NULL ? 3u : 2u;
+      if (interrupt != NULL) { ep[0] = interrupt->interval << 16; }
       ep[1] = XHCI_EP_MAX_PACKET(endpoint->max_packet) | XHCI_EP_ERROR_COUNT_3 |
-              (((endpoint->address & 0x80u) != 0 ? 6u : 2u) << 3);
+              ((type | ((endpoint->address & 128u) ? 4u : 0)) << 3) |
+              (interrupt != NULL ? interrupt->burst << 8 : 0);
       ep[2] = (uint32_t)endpoint->ring.bus | 1u;
       ep[3] = (uint32_t)(endpoint->ring.bus >> 32);
       ep[4] = endpoint->max_packet;
+      if (interrupt != NULL)
+        {
+          ep[4] = (interrupt->max_payload << 16) | interrupt->max_payload;
+        }
     }
   xhci_flush(xhci, raw, xhci->workspace.input_context.size);
   return xhci_command(xhci, xhci->workspace.input_context.bus,
@@ -1746,10 +1842,12 @@ static int xhci_bulk_configure(struct xhci_bulk_endpoint_s *endpoint, bool add)
                        &event);
 }
 
-int xhci_bulk_open(struct xhci_device_s *device,
-                    struct xhci_bulk_endpoint_s *endpoint,
-                    const struct xhci_dma_buffer_s *ring,
-                    unsigned int address, unsigned int max_packet)
+static int xhci_endpoint_open(struct xhci_device_s *device,
+                               struct xhci_bulk_endpoint_s *endpoint,
+                               const struct xhci_dma_buffer_s *ring,
+                               unsigned int address, unsigned int max_packet,
+                               struct xhci_interrupt_endpoint_s *interrupt,
+                               unsigned int interval, unsigned int burst)
 {
   struct xhci_s *xhci;
   unsigned int id;
@@ -1766,10 +1864,12 @@ int xhci_bulk_open(struct xhci_device_s *device,
     }
   xhci = device->controller;
   if (xhci->command_fault) { return -EIO; }
-  if (device->speed != 1u && device->speed != 3u) { return -ENOTSUP; }
-  if ((device->speed == 3u && max_packet != 512u) ||
-      (device->speed == 1u && max_packet != 8u && max_packet != 16u &&
-       max_packet != 32u && max_packet != 64u))
+  if (interrupt == NULL &&
+      device->speed != 1u && device->speed != 3u) { return -ENOTSUP; }
+  if (interrupt == NULL &&
+      ((device->speed == 3u && max_packet != 512u) ||
+       (device->speed == 1u && max_packet != 8u && max_packet != 16u &&
+        max_packet != 32u && max_packet != 64u)))
     {
       return -EINVAL;
     }
@@ -1804,6 +1904,17 @@ int xhci_bulk_open(struct xhci_device_s *device,
   endpoint->running = false;
   endpoint->recovering = false;
   endpoint->recovery_failed = false;
+  endpoint->interrupt = interrupt;
+  if (interrupt != NULL)
+    {
+      interrupt->interval = interval;
+      interrupt->burst = burst;
+      interrupt->max_payload = max_packet * (burst + 1u);
+      interrupt->pending_trb = 0;
+      interrupt->pending = interrupt->completed = false;
+      interrupt->completion_error = 0;
+      memset(&interrupt->completion, 0, sizeof(interrupt->completion));
+    }
   memset(&endpoint->retained_data, 0, sizeof(endpoint->retained_data));
   device->bulk[id] = endpoint;
   xhci_bulk_initialize_ring(endpoint);
@@ -1812,22 +1923,62 @@ int xhci_bulk_open(struct xhci_device_s *device,
   return ret;
 }
 
-int xhci_bulk_transfer(struct xhci_bulk_endpoint_s *endpoint,
-                        const struct xhci_dma_buffer_s *data, size_t length,
-                        size_t *transferred)
+int xhci_bulk_open(struct xhci_device_s *device,
+                    struct xhci_bulk_endpoint_s *endpoint,
+                    const struct xhci_dma_buffer_s *ring,
+                    unsigned int address, unsigned int max_packet)
+{
+  return xhci_endpoint_open(device, endpoint, ring, address, max_packet,
+                             NULL, 0, 0);
+}
+
+int xhci_interrupt_open(struct xhci_device_s *device,
+                         struct xhci_interrupt_endpoint_s *endpoint,
+                         const struct xhci_dma_buffer_s *ring,
+                         unsigned int address, unsigned int wmax_packet,
+                         unsigned int binterval)
+{
+  unsigned int packet = wmax_packet & 0x7ffu;
+  unsigned int burst = (wmax_packet >> 11) & 3u;
+  unsigned int interval;
+  if (device == NULL || endpoint == NULL || (wmax_packet & ~0x1fffu) ||
+      packet == 0 || binterval == 0)
+    { return -EINVAL; }
+  if (device->speed != 1u && device->speed != 2u && device->speed != 3u)
+    { return -ENOTSUP; }
+  if (device->speed == 3u)
+    {
+      if (packet > 1024u || burst == 3u || binterval > 16u ||
+          (burst != 0 && binterval != 1u) ||
+          (burst == 1u && packet < 513u) ||
+          (burst == 2u && packet < 683u))
+        { return -EINVAL; }
+      interval = binterval - 1u;
+    }
+  else
+    {
+      if (burst != 0 || packet > (device->speed == 2u ? 8u : 64u) ||
+          binterval > 255u)
+        { return -EINVAL; }
+      interval = 3u;
+      while (binterval >= 2u) { binterval >>= 1; interval++; }
+    }
+  return xhci_endpoint_open(device, &endpoint->ring_state, ring, address,
+                             packet, endpoint, interval, burst);
+}
+
+static int xhci_endpoint_submit(struct xhci_bulk_endpoint_s *endpoint,
+                                 const struct xhci_dma_buffer_s *data,
+                                 size_t length, uint64_t *submitted_trb)
 {
   struct xhci_device_s *device;
   struct xhci_s *xhci;
-  struct xhci_event_s event;
   struct xhci_trb_s *trb;
   struct xhci_trb_s *ring;
   uint64_t trb_bus;
-  uint32_t residual;
   bool in;
-  int ret;
 
-  if (endpoint == NULL || transferred == NULL) { return -EINVAL; }
-  *transferred = 0;
+  if (endpoint == NULL) { return -EINVAL; }
   device = endpoint->device;
   if (device == NULL || !xhci_device_owned(device) ||
       endpoint->id < 2u || endpoint->id >= 32u ||
@@ -1842,6 +1993,8 @@ int xhci_bulk_transfer(struct xhci_bulk_endpoint_s *endpoint,
     {
       return -ENODEV;
     }
+  if (endpoint->interrupt != NULL && endpoint->interrupt->pending)
+    { return -EBUSY; }
   if (length > 65536u) { return -ENOTSUP; }
   if (length != 0)
     {
@@ -1895,33 +2048,105 @@ int xhci_bulk_transfer(struct xhci_bulk_endpoint_s *endpoint,
       endpoint->retained_data.size = length;
     }
   endpoint->index++;
+  if (endpoint->interrupt != NULL)
+    {
+      endpoint->interrupt->pending_trb = trb_bus;
+      endpoint->interrupt->completion_error = 0;
+      endpoint->interrupt->completed = false;
+      endpoint->interrupt->pending = true;
+    }
+  *submitted_trb = trb_bus;
   trb->control ^= XHCI_TRB_CYCLE;
   xhci_flush(xhci, trb, sizeof(*trb));
   xhci_write32(xhci, xhci->db_base,
                  device->slot_id * sizeof(uint32_t), endpoint->id);
+  return 0;
+}
+
+int xhci_bulk_transfer(struct xhci_bulk_endpoint_s *endpoint,
+                        const struct xhci_dma_buffer_s *data, size_t length,
+                        size_t *transferred)
+{
+  uint64_t trb_bus;
+  struct xhci_event_s event;
+  if (endpoint == NULL || transferred == NULL) { return -EINVAL; }
+  *transferred = 0;
+  if (endpoint->interrupt != NULL) { return -EINVAL; }
+  int ret = xhci_endpoint_submit(endpoint, data, length, &trb_bus);
+  if (ret != 0) { return ret; }
+  struct xhci_device_s *device = endpoint->device;
+  struct xhci_s *xhci = device->controller;
+  bool in = (endpoint->address & 128u) != 0;
   ret = xhci_wait_transfer_event(xhci, device->slot_id, endpoint->id, &event);
   if (ret == 0)
     {
-      residual = event.status & 0x00ffffffu;
-      if (event.parameter != trb_bus || (event.control & (1u << 2)) != 0)
-        { ret = -EIO; }
-      else if (event.completion_code == XHCI_COMPLETION_STALL)
-        { ret = -EPIPE; }
-      else if ((event.completion_code != XHCI_COMPLETION_SUCCESS ||
-                residual != 0) &&
-               !(event.completion_code == XHCI_COMPLETION_SHORT_PACKET &&
-                 in && length != 0 && residual <= length))
-        { ret = -EIO; }
-      else
+      ret = xhci_td_result(&event, trb_bus, length, in);
+      if (ret == 0)
         {
           if (length != 0 && in) { xhci_invalidate(xhci, data->cpu, length); }
-          *transferred = length - residual;
+          *transferred = length - (event.status & 0x00ffffffu);
           memset(&endpoint->retained_data, 0, sizeof(endpoint->retained_data));
           return 0;
         }
     }
   endpoint->running = false;
   return ret;
+}
+
+int xhci_interrupt_submit(struct xhci_interrupt_endpoint_s *endpoint,
+                           const struct xhci_dma_buffer_s *data, size_t length)
+{
+  uint64_t submitted_trb;
+  if (endpoint == NULL) { return -EINVAL; }
+  if (endpoint->ring_state.interrupt != endpoint) { return -ENODEV; }
+  return xhci_endpoint_submit(&endpoint->ring_state, data, length, &submitted_trb);
+}
+
+int xhci_interrupt_poll(struct xhci_interrupt_endpoint_s *endpoint,
+                         size_t *transferred)
+{
+  if (endpoint == NULL || transferred == NULL) { return -EINVAL; }
+  *transferred = 0;
+  struct xhci_bulk_endpoint_s *base = &endpoint->ring_state;
+  struct xhci_device_s *device = base->device;
+  if (base->interrupt != endpoint || !xhci_device_owned(device) ||
+      base->id < 2u || base->id >= 32u || device->bulk[base->id] != base)
+    { return -ENODEV; }
+  struct xhci_s *xhci = device->controller;
+  if (xhci->command_fault) { return -EIO; }
+  if (!xhci->running || !xhci_device_path_ready(device)) { return -ENODEV; }
+  if (!endpoint->pending) { return base->running ? -EINVAL : -EUCLEAN; }
+  /* Drain a bounded batch even for a cached completion, so a duplicate in
+   * the same batch cannot silently release an unverified data mapping.
+   */
+  for (unsigned int n = 0; n < xhci->event_count; n++)
+    {
+      struct xhci_event_s event;
+      if (!xhci_take_event(xhci, &event)) { break; }
+      if (!xhci_route_interrupt_event(xhci, &event))
+        {
+          /* A port-status notification needs separate hotplug handling.
+           * No synchronous command/TD can be outstanding during this call.
+           */
+          if (event.type != XHCI_TRB_PORT_STATUS_CHANGE)
+            {
+              if (event.type != XHCI_TRB_TRANSFER_EVENT)
+                { xhci->command_fault = true; }
+              xhci_interrupt_bad_event(xhci);
+            }
+        }
+    }
+  if (!endpoint->completed) { return -EAGAIN; }
+  endpoint->pending = false;
+  endpoint->completed = false;
+  int ret = endpoint->completion_error;
+  if (ret != 0) { return ret; }
+  size_t length = base->retained_data.size;
+  if (length != 0 && (base->address & 128u))
+    { xhci_invalidate(xhci, base->retained_data.cpu, length); }
+  *transferred = length - (endpoint->completion.status & 0x00ffffffu);
+  memset(&base->retained_data, 0, sizeof(base->retained_data));
+  return 0;
 }
 
 static unsigned int xhci_bulk_state(struct xhci_bulk_endpoint_s *endpoint)
@@ -2016,7 +2241,7 @@ int xhci_bulk_quiesce(struct xhci_bulk_endpoint_s *endpoint)
   unsigned int state;
   int ret = 0;
 
-  if (endpoint == NULL) { return -EINVAL; }
+  if (endpoint == NULL || endpoint->interrupt != NULL) { return -EINVAL; }
   device = endpoint->device;
   if (device == NULL || !xhci_device_owned(device) || endpoint->id < 2u ||
       endpoint->id >= 32u || device->bulk[endpoint->id] != endpoint)
@@ -2076,7 +2301,8 @@ int xhci_bulk_reset(struct xhci_bulk_endpoint_s *endpoint,
   size_t transferred;
   int ret;
 
-  if (endpoint == NULL || scratch == NULL || scratch->size < 2u)
+  if (endpoint == NULL || endpoint->interrupt != NULL ||
+      scratch == NULL || scratch->size < 2u)
     {
       return -EINVAL;
     }

@@ -316,6 +316,17 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   目标及独立期望 CRC 做 USB RAM 真机验收。保持全部20类硬件范围，
   不以模型、链接或重复读取一致把 USB/全硬件标完成。
 
+  为键盘补齐下一依赖：公共 xHCI 已有 USB2 LS/FS/HS interrupt
+  IN/OUT 的 submit/poll，HS 带宽/周期、独立 DMA lease、跨slot/
+  endpoint pending、同步等待期间完成分发和有界处理已建模。
+  85会话/5135次TD、52故障、38预检拒绝、26份编译成功反向控制及
+  完整USB/storage/GENET回归通过；四种ARM64镜像重建、两个独立
+  三API ELF链接通过。没有BSP periodic调用或新增真机证据。
+  接下来需补显式取消/停止与错误恢复约定、HID配置选择/boot协议/
+  报告解析、输入队列及BSP生命周期，再做指定键盘真机验收；不将
+  NAK 当失败，不自动重放未知TD，不用bulk恢复接口操作periodic。
+  物理恢复及指定存储验收仍需继续，全部20类目标保持未完成。
+
 ### 阶段 4：显示、GPU、视频和平台收尾
 
 - 按 DTB overlay 实际启用情况推进 framebuffer、VC4 KMS/HDMI、V3D、

@@ -656,6 +656,26 @@ Stopped 读回独立注入错误；不提前覆写 ring、释放失败 DMA 或�
 每次故障再验证 Disable Slot/Halt 失败不释放。26 份错误实现编译
 后被断言拒绝，两种 ARM64 镜像链接新 API，无新增 BSP/类/真机证据。
 
+`test_xhci_interrupt.c` 使用真实 xHCI 与独立 periodic context/
+Normal TD 模型，85会话、132个context、5135次TD提交/5116份报告、
+52故障、38预检拒绝通过。覆盖LS/FS/HS、IN/OUT、间隔向下取2幂、
+HS两次/三次事务的最小包长、64KiB/long/short/ZLP、环回绕、
+single/multi/继承TT、多slot同DCI、NAK期间无DMA写入与持续持有、
+poll/command/control/bulk交错消费后的正确对象/缓冲区发布。
+cached完成仍参与CPU/bus别名拒绝；复制对象、未配置、错误TRB、
+slot/DCI、Event Data、完成码/残余、重复和Host Controller Event
+均验证。连续事件证明poll每次最多一圈、同步等待仍累计超时。
+失败Configure/Disable Slot/Halt保留整个对象/ring/data，成功
+close/Halt清除整个interrupt对象；旧bulk transfer/reset/quiesce
+拒绝内嵌ring state。26份错误实现编译后被断言拒绝，四种ARM64
+镜像重建与两个独立三API ELF链接通过。该API仍无BSP/HID调用或
+键盘真机证据，不代表xHC IRQ、热插拔或键盘已支持。
+
+USB测试脚本清理主机SDK的include环境变量；共用主机头文件桩
+`tests/genet/include/sinxos/stdbool.h` 统一使用系统`<stdbool.h>`，
+避免VFS/IRQ桩先包含系统头后再遇到生产bool宏重定义。USB、
+storage及GENET模型均用该一致定义回归。
+
 `test_xhci_bulk_quiesce.c` 验证独立的 host 停止阶段：289 个配对会话、
 37570 个恢复后 TD、467 个阶段故障、19 个拒绝及 19 份编译成功的
 反向控制通过。FS/HS、四种 TT 拓扑、两管各四种状态的组合、两种
