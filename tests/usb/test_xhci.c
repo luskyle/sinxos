@@ -38,6 +38,8 @@ struct fake_bulk_s
   unsigned int device_toggle;
   bool halted;
   bool tt_dirty;
+  struct xhci_trb_s *pending;
+  unsigned int pending_remaining;
 };
 
 struct fake_device_s
@@ -98,6 +100,12 @@ struct fake_controller_s
   unsigned int bulk_completion;
   unsigned int bulk_residual;
   bool bulk_event_data;
+  bool defer_bulk;
+  bool has_pending_bulk;
+  unsigned int late_bulk_bytes;
+  struct xhci_device_s *bot_target;
+  unsigned int class_reset_requests;
+  unsigned int class_clear_requests;
   unsigned int payload_flushes;
   unsigned int payload_invalidates;
   struct xhci_bulk_endpoint_s *recovery_target;
@@ -441,6 +449,29 @@ static void fake_delay_us(void *arg, unsigned int microseconds)
 {
   assert(arg == &fake);
   fake.elapsed_us += microseconds;
+  /* A partially executed TD may progress without another doorbell. Stopping
+   * it preserves that cached state; only Drop (or slot/Halt) retires it.
+   */
+  if (fake.running && fake.has_pending_bulk && !fake.defer_bulk)
+    for (unsigned int slot = 1u; slot <= 32u; slot++)
+      for (unsigned int id = 2u; id < 32u; id++)
+        {
+          struct fake_device_s *d = &fake.devices[slot];
+          struct fake_bulk_s *b = &d->bulk[id];
+          if (!d->enabled || !b->pending || !b->pending_remaining ||
+              (d->output[id * 8u] & 7u) != 1u)
+            { continue; }
+          unsigned int length = b->pending->status & 0x1ffffu;
+          uint8_t *bytes = (uint8_t *)(uintptr_t)
+            (b->pending->parameter - FAKE_BUS_OFFSET);
+          for (unsigned int i = length - b->pending_remaining; i < length; i++)
+            {
+              if (id & 1u) { bytes[i] = (uint8_t)(slot ^ id ^ i); }
+              else { assert(bytes[i] == (uint8_t)(slot ^ id ^ i)); }
+            }
+          fake.late_bulk_bytes += b->pending_remaining;
+          b->pending_remaining = 0;
+        }
 }
 
 static uint64_t dcbaa[XHCI_DCBA_ENTRIES] __attribute__((aligned(64)));
@@ -634,6 +665,8 @@ static void consume_command(void)
               if (!failed)
                 {
                   fake.devices[slot].bulk[id].ring = NULL;
+                  fake.devices[slot].bulk[id].pending = NULL;
+                  fake.devices[slot].bulk[id].pending_remaining = 0;
                   fake.devices[slot].output[id * 8u] =
                     forced && fake.recovery_fail_mode == 4u ? 3u : 0;
                 }
@@ -724,7 +757,9 @@ static void consume_command(void)
       else { fake.stop_endpoint_commands++; }
       if (!failed)
         {
-          output[endpoint * 8u] = forced && fake.recovery_fail_mode == 4u ? 2u : 3u;
+          static const unsigned int bad_states[] = { 2u, 1u, 0, 4u, 5u, 6u, 7u };
+          output[endpoint * 8u] = forced && fake.recovery_fail_mode >= 4u ?
+                                   bad_states[fake.recovery_fail_mode - 4u] : 3u;
           if (type == 14u) { fake.devices[slot].bulk[endpoint].host_toggle = 0; }
           else
             {
@@ -763,6 +798,7 @@ static void consume_bulk(unsigned int slot, unsigned int id)
 {
   struct fake_bulk_s *b = &fake.devices[slot].bulk[id];
   assert(fake.devices[slot].enabled && id >= 2u && id < 32u && b->ring);
+  assert(!b->pending);
   assert(!b->tt_dirty && b->host_toggle == b->device_toggle);
   assert((fake.devices[slot].output[id * 8u] & 7u) == 1u);
   struct xhci_trb_s *trb = consume_trb(b->ring, XHCI_DEFAULT_EP0_TRBS,
@@ -775,13 +811,21 @@ static void consume_bulk(unsigned int slot, unsigned int id)
       uint8_t *bytes = (uint8_t *)(uintptr_t)(trb->parameter - FAKE_BUS_OFFSET);
       assert((trb->parameter & 65535u) + length <= 65536u);
       assert(id & 1u ? fake.payload_invalidates != 0 : fake.payload_flushes != 0);
-      for (unsigned int i = 0; i < length; i++)
+      for (unsigned int i = 0; i < (fake.defer_bulk ? length / 2u : length); i++)
         {
           if (id & 1u) { bytes[i] = (uint8_t)(slot ^ id ^ i); }
           else { assert(bytes[i] == (uint8_t)(slot ^ id ^ i)); }
         }
     }
   else { assert(trb->parameter == 0); }
+  if (fake.defer_bulk)
+    {
+      assert(length >= 2u);
+      b->pending = trb;
+      b->pending_remaining = length - length / 2u;
+      fake.has_pending_bulk = true;
+      return;
+    }
   unsigned int completion = fake.bulk_completion ? fake.bulk_completion :
                             b->halted ? 6u : 1u;
   if (completion == 6u || completion == 19u)
@@ -841,6 +885,19 @@ static void consume_control(unsigned int slot)
   unsigned int request = (trb->parameter >> 8) & 0xffu;
   unsigned int value = (trb->parameter >> 16) & 0xffffu;
   unsigned int target_index = (trb->parameter >> 32) & 0xffffu;
+  if (fake.bot_target && type == 0x21u && request == 0xffu)
+    {
+      assert(slot == fake.bot_target->slot_id && value == 0 &&
+             target_index == 9u && length == 0 &&
+             fake.class_clear_requests == 2u * fake.class_reset_requests);
+      for (unsigned int id = 2u; id < 32u; id++)
+        if (fake.bot_target->bulk[id])
+          {
+            assert((device->output[id * 8u] & 7u) == 3u);
+            assert(!fake.bot_target->bulk[id]->running);
+          }
+      fake.class_reset_requests++;
+    }
   bool forced = recovery_point();
   bool ep0_forced = ep0_recovery_point();
   if (ep0_forced) { forced = true; }
@@ -870,6 +927,15 @@ static void consume_control(unsigned int slot)
           assert(slot == target->device->slot_id && length == 0 &&
                  value == 0 && target_index == target->address);
           assert(target->device->tt_slot == 0 || !b->tt_dirty);
+          if (fake.bot_target)
+            {
+              assert(fake.bot_target == target->device &&
+                     fake.class_reset_requests != 0 &&
+                     fake.class_clear_requests < 2u * fake.class_reset_requests);
+              assert((target->address & 128u) ==
+                       (fake.class_clear_requests % 2u == 0 ? 128u : 0));
+              fake.class_clear_requests++;
+            }
           fake.clear_halt_requests++;
           if (!(forced && (fake.recovery_fail_mode == 0 || fake.recovery_fail_mode == 4u)))
             { b->halted = false; b->device_toggle = 0; }

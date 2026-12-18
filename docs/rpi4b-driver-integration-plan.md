@@ -265,6 +265,13 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   两种 ARM64 链接通过，仍无 BSP/类/真机调用。类层 reset recovery
   还需先停止旧 host bulk TD，再协调 class reset→IN clear→OUT clear，
   不把 EP0 恢复等同于存储已支持。
+  host 停止阶段现已由独立 `xhci_bulk_quiesce` 提供：Running→Stop、
+  Halted→Reset、Stopped 不发命令；成功不归还 DMA、不重建 ring，
+  不允许新 transfer。289 个配对会话、37570 个恢复后 TD、467 个
+  阶段故障、19 个拒绝及 19 份反向控制和两种 ARM64 链接通过；
+  延迟 DMA、两管停止后的实际 class reset→IN clear→OUT clear、
+  根/继承 TT 连续恢复模型通过。生产 BOT/MSC/SCSI、BSP 和真机
+  接入仍未实现，下一步可在这些 host 原语上实现类层协调。
 
 ### 阶段 4：显示、GPU、视频和平台收尾
 

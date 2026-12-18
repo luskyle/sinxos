@@ -3154,3 +3154,55 @@ BOT 前须先停止两条 host bulk pipe，防止旧 TD 在 class reset 后
 执行，再按 class reset→IN clear halt→OUT clear halt 协调恢复；
 当前捆绑 Stop/Drop/USB clear/Add 的单 pipe reset 不足以完成该
 协议。USB 存储、bulk 真机及全部 20 类目标继续保留未完成项。
+
+### 2026-12-18：类 reset 前独立停止 host bulk（未接 BSP、未上板）
+
+新增 `xhci_bulk_quiesce`。Running pipe 先 Stop，Halted 先 Reset
+（TSP=0），命令成功后核对 Stopped；原已 Stopped 时不发命令。
+成功仍保持 `running=false`，不发 USB 请求、不改 dequeue、ring
+或 index/cycle，不 Drop、不归还失败 DMA。Stopped 保留内部
+partial-TD 状态，不能再 doorbell 旧 ring。开始后的失败隔离设备/
+后代；命令或读回不可信隔离 controller；保留全部对象/DMA 至
+slot/Halt。原 `xhci_bulk_reset` 可从该 Stopped 状态显式继续。
+
+这提供 BOT 的 host 依赖：owner 先成功停止 IN、OUT 两管，再发
+class reset，随后按 IN→OUT 显式 pipe reset；整个序列成功前不能
+提交新 CBW。没有生产 BOT/MSC/SCSI 驱动调用，也没有自动重放未知
+请求或释放失败 span。协议依据为同一 xHCI Revision 1.2 4.6.9
+及 BOT Revision 1.0 5.3.4，独立 Apache 实现。
+
+验证：
+
+- ASan/UBSan 完整 USB suite 通过。289 个配对会话，恢复后完成
+  37570 个 bulk TD；覆盖 FS/HS、最近/继承 single/multi-TT、两管
+  各四种状态（健康/部分执行超时/Halted/Stopped）及两种停止顺序。
+  延迟模型的正向控制证实超时 TD 可无新 doorbell 继续 DMA；
+  两管停止后 class reset 期间没有旧 DMA，Drop 才退役 cached TD。
+  31 个 ring 起点及根/继承 multi-TT 各 33 轮连续恢复跨越多个
+  command/event/EP0/bulk ring，实际类请求与 pipe reset 组合通过。
+- 467 个阶段故障覆盖两次停止的命令/全部错误状态、类 reset、
+  任一 pipe 后续 Drop/TT/clear/status/Add。19 个预检/状态拒绝、
+  保留其他根设备/context、失败 Disable Slot/Halt 不释放均通过。
+  19 份错误实现先成功编译、再被断言拒绝。
+- 根/Hub ARM64 镜像均含 `xhci_bulk_quiesce`、`xhci_bulk_reset`
+  和 EP0 恢复 API，`nm -u` 为空。既有 RWX LOAD 告警仍在。
+  这些 API 仍没有 BSP 调用；链接成功不是已上板运行的证据。
+
+证据：
+
+- `/tmp/sinxos-usb-bulk-quiesce-tests-20261218.log`
+- `/tmp/sinxos-usb-bulk-quiesce-negative-controls-20261218/result.json`
+- 同目录 `source-sha256.json`、变体源码与编译/运行日志
+- `/tmp/sinxos-usb-bulk-quiesce-base-arm64-20261218.log`
+- `/tmp/sinxos-usb-bulk-quiesce-hub-arm64-20261218.log`
+- `/tmp/sinxos-usb-bulk-quiesce-link-evidence-20261218.log`
+
+根镜像 643072 字节、SHA-256
+`1d26726c80b2dda32176f0ba790b1f27a024b4cb90ca4b59a0ff49ff5e54af88`、
+CRC32 `2aa40949`；Hub 镜像 671744 字节、SHA-256
+`edb92f78a615ec1aaeea2372d47dcd6c17af9d7f940dd386271f5fca3faaefd8`、
+CRC32 `e87e6b4a`。仅构建，未加载。本阶段仍没有串口、TFTP 或 SD
+操作，WLAN 故障后的物理恢复没有新增确认。按原 SD/CRC→WLAN
+两轮启停→只读 pinctrl/core→USB RAM 诊断的顺序待验收。接下来
+实现生产类层 BOT 事务/恢复、SCSI 只读命令与显式 BSP 接入；USB
+存储、下游设备真机及其余 20 类硬件未完成范围保持不变。

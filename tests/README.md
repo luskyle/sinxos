@@ -656,6 +656,18 @@ Stopped 读回独立注入错误；不提前覆写 ring、释放失败 DMA 或�
 每次故障再验证 Disable Slot/Halt 失败不释放。26 份错误实现编译
 后被断言拒绝，两种 ARM64 镜像链接新 API，无新增 BSP/类/真机证据。
 
+`test_xhci_bulk_quiesce.c` 验证独立的 host 停止阶段：289 个配对会话、
+37570 个恢复后 TD、467 个阶段故障、19 个拒绝及 19 份编译成功的
+反向控制通过。FS/HS、四种 TT 拓扑、两管各四种状态的组合、两种
+停止顺序、31 个 ring 起点及根/继承 multi-TT 各 33 轮连续恢复。
+延迟 DMA 正向控制先证明超时并未停止 TD；随后验证两管 Stopped
+期间的 class reset 不触发旧 DMA，ring/失败 span 至 Drop 后才
+退役，类请求顺序为 class reset→IN clear→OUT clear。覆盖 Stop/
+Reset 完成或读回失败、类请求失败和任一 pipe 恢复失败，以及失败
+关闭/Halt 的持有语义。quiesce 不发 USB 请求，不初始化 ring、不
+改 index/cycle 或允许 transfer；两种 ARM64 镜像链接通过。模型
+中的明确类请求序列不代表生产 BOT 驱动已经实现，BSP/真机待接入。
+
 新版 `--xhci-test` 增加 `XHCITEST ROOT port=...` 和
 `XHCITEST SLOTS identified=N closed=N`，逐个识别其他已连接根端口的
 设备并显式 Disable Slot。新增设备只读取描述符；原主设备若为 USB 2.0

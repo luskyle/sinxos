@@ -104,6 +104,21 @@ SET_CONFIGURATION(nonzero) → `xhci_bulk_transfer`。未配置禁止数据
 不能被其他 endpoint、EP0 或新工作区覆盖；成功 pipe reset 可归还失败
 数据 span，Disable Slot 完成或确认 Halted 后才清除 caller endpoint。
 
+`xhci_bulk_quiesce(endpoint)` 为类 reset 提供独立的 host 停止阶段。
+它只按硬件状态执行 Running→Stop、Halted→Reset（TSP=0），确认
+Stopped；已 Stopped 时不发命令。成功后仍禁止该 endpoint 传输，
+保留原 ring、index/cycle、失败 DMA 和内部 partial-TD 状态，不发
+USB 请求、不改 dequeue、不 Drop、不初始化 ring 或归还数据。
+不得用 doorbell 重新启动被停止的旧 TD。预检拒绝不修改对象；
+未知硬件状态或开始后的失败隔离设备/后代，命令/输出不可信时
+隔离 controller；只能 slot/Halt 收尾。
+
+BOT owner 必须先分别成功 quiesce **两条** bulk pipe，然后才向
+设备发 class reset，再依次对 IN、OUT 调用下面的 pipe reset。
+前一个 pipe 恢复成功也不能开始新 CBW，须等待整个类恢复完成。
+这只是 host 原语，类驱动仍负责请求顺序、失败关闭及不重放未知
+CBW/数据。不能把 quiesce 成功视为旧 TD 或 DMA mapping 已退役。
+
 `xhci_bulk_reset(endpoint, scratch)` 显式恢复 FS/HS bulk pipe，不自动
 重试失败 TD。独立 EP0 scratch 至少 2 字节，预检 CPU/bus 别名、
 32 位地址及 64 KiB 边界。读取硬件 EP State：Running 先 Stop，
@@ -265,6 +280,22 @@ EP0 恢复另核对 Intel 同一规范 4.6.8、4.6.10、4.10.2.1.2
 3.2。bulk 与 EP0 复用同一 TT 请求编码/预检，原 bulk 故障模型继续
 通过。类 reset recovery 仍需先保证旧 host bulk TD 已停止，再按
 BOT 的 class reset→IN clear halt→OUT clear halt 顺序协调。
+这一 host 停止依赖现已由 `xhci_bulk_quiesce` 提供，核对同一 xHCI
+4.6.9：Stop 保留 opaque TD 状态，部分 split transaction 在命令
+完成前须停止；不能把它当作 Set Dequeue 或 Drop 的退役语义。
+BOT 顺序依据同一 BOT Revision 1.0 5.3.4，尚无生产类驱动调用。
+
+`test_xhci_bulk_quiesce.c` 的实际核心/独立模型通过 289 个配对会话、
+37570 个恢复后 TD、467 个阶段故障、19 个拒绝及 19 份编译成功的
+反向控制。覆盖 FS/HS、最近/继承 single/multi-TT、两管分别为健康/
+部分执行超时/Halted/Stopped 的所有组合和两种停止顺序。延迟模型
+的正向控制证实旧 TD 可在无新 doorbell 时继续 DMA；两管停止后，
+class reset 期间没有旧 DMA，直到 Drop 才退役 cached TD。31 个
+ring 起点、根/继承 multi-TT 各 33 轮连续恢复跨越 command/event/
+EP0/bulk ring，实际 class reset→IN clear→OUT clear 与管道 reset
+组合通过。故障覆盖两次停止、类 reset 和任一 pipe 的后续阶段；
+失败不重放、保留 DMA 并验证 Disable Slot/Halt 失败不释放。两种
+ARM64 镜像链接新 API，仍无 BSP/设备类/真机调用。
 
 2026-12-17 Rev 1.4 Pi 4B RAM 诊断通过：VL805 xHCI 1.0、31 个
 scratchpad，枚举并配置板载 VIA Hub `2109:3431`，读取四个下游端口

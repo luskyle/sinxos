@@ -287,6 +287,17 @@ int xhci_bulk_open(struct xhci_device_s *device,
 int xhci_bulk_transfer(struct xhci_bulk_endpoint_s *endpoint,
                         const struct xhci_dma_buffer_s *data, size_t length,
                         size_t *transferred);
+/* Stop host activity before a class reset: Running -> Stop Endpoint,
+ * Halted -> Reset Endpoint, Stopped -> no command; verify Stopped.
+ * No USB request, ring/dequeue edit, DMA retirement or automatic resume.
+ * Success keeps running=false and retains opaque partial-TD state/data.
+ * Call this for BOTH class pipes before sending a BOT class reset, then
+ * explicitly reset the IN and OUT pipes in that order. Only reset or
+ * successful slot/Halt may retire the retained mappings; do not doorbell
+ * a quiesced ring or replay the interrupted class operation.
+ * Any transition failure requires slot/Halt, retaining all objects/DMA.
+ */
+int xhci_bulk_quiesce(struct xhci_bulk_endpoint_s *endpoint);
 /* Explicit pipe reset, including host/device DATA0 synchronization:
  * Stop/Reset Endpoint -> Drop -> optional Clear TT -> USB CLEAR_HALT and
  * GET_STATUS -> initialize ring -> Add. No failed TD or class request retry.

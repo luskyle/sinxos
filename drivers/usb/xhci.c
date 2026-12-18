@@ -1954,6 +1954,60 @@ static int xhci_prepare_tt_clear(struct xhci_device_s *device,
   return 0;
 }
 
+int xhci_bulk_quiesce(struct xhci_bulk_endpoint_s *endpoint)
+{
+  struct xhci_device_s *device;
+  struct xhci_s *xhci;
+  struct xhci_event_s event;
+  unsigned int state;
+  int ret = 0;
+
+  if (endpoint == NULL) { return -EINVAL; }
+  device = endpoint->device;
+  if (device == NULL || !xhci_device_owned(device) || endpoint->id < 2u ||
+      endpoint->id >= 32u || device->bulk[endpoint->id] != endpoint)
+    {
+      return -ENODEV;
+    }
+  xhci = device->controller;
+  if (xhci->command_fault) { return -EIO; }
+  if (endpoint->recovering) { return -EBUSY; }
+  if (endpoint->recovery_failed || device->bulk_recovery_failed)
+    {
+      return -EUCLEAN;
+    }
+  if (!xhci->running || !xhci_device_path_ready(device) ||
+      device->configuration == 0)
+    {
+      return -ENODEV;
+    }
+  state = xhci_bulk_state(endpoint);
+  endpoint->running = false;
+  if (state != 1u && state != 2u && state != 3u)
+    {
+      endpoint->recovery_failed = true;
+      device->bulk_recovery_failed = true;
+      return state == 0 ? -ENODEV : -ENOTSUP;
+    }
+  endpoint->recovering = true;
+  endpoint->recovery_failed = true;
+  if (state != 3u)
+    {
+      ret = xhci_command_target(xhci, 0,
+                  state == 1u ? XHCI_TRB_STOP_ENDPOINT : XHCI_TRB_RESET_ENDPOINT,
+                  device->slot_id, endpoint->id, false, &event);
+      if (ret == 0) { ret = xhci_bulk_expect_state(endpoint, 3u); }
+    }
+  /* Stopped still owns cached/partially executed TD state. Keep the old
+   * ring and mappings resident; only explicit pipe reset (or slot/Halt)
+   * may retire them. In particular, do not ring the endpoint doorbell.
+   */
+  endpoint->recovering = false;
+  endpoint->recovery_failed = ret < 0;
+  if (ret < 0) { device->bulk_recovery_failed = true; }
+  return ret;
+}
+
 int xhci_bulk_reset(struct xhci_bulk_endpoint_s *endpoint,
                      const struct xhci_dma_buffer_s *scratch)
 {

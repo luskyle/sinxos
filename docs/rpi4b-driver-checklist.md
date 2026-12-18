@@ -39,9 +39,13 @@ Reset/Stopped→最近 HS TT 双向清理→Set TR Dequeue→完整地址/DCS/
 Stopped 校验后才重建 ring 和归还失败 span；119 次成功会话、
 15470 次恢复后 control/10010 个 bulk TD、336 个阶段故障、27 个
 拒绝及 26 份反向控制通过，两种 ARM64 镜像链接通过。没有新增
-BSP 调用、类驱动或真机证据。BOT reset recovery 前仍须增加
-两条 host bulk pipe 的停止阶段，防止旧 TD 在类 reset 后继续执行；
-EP0 恢复成功不能替代类层的协调与 GET_MAX_LUN fallback。
+BSP 调用、类驱动或真机证据。BOT reset recovery 所需的 host
+停止阶段现已增加 `xhci_bulk_quiesce`：只确认停止、保留原 ring/
+失败 span，禁止新 transfer。289 个配对会话、37570 个恢复后 TD、
+467 个阶段故障、19 个拒绝、19 份反向控制与两种 ARM64 链接通过；
+延迟 DMA 及两管停止→class reset→IN clear→OUT clear 组合模型
+通过。EP0/host 恢复原语不能替代生产类层的协调与 GET_MAX_LUN
+fallback，BOT/MSC/SCSI、BSP 和新增真机验收仍未完成。
 
 该清单覆盖板载功能及接口类别，不承诺兼容所有外接 USB 设备、HAT、
 摄像头或显示器。每个新驱动必须记录上游版本和许可、默认配置、
