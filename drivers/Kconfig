@@ -1,5 +1,16 @@
 menu "Common drivers"
 
+config BCM2711_SPI
+	bool "Broadcom BCM2711 bounded normal SPI controller core"
+	depends on ARCH_ARM64 && BUILD_FLAT && !SMP
+	default n
+	help
+	  Explicit eight-bit mode 0..3 active-low CS0/1 polled transactions,
+	  bounded waits, configuration restoration and failure quarantine.
+	  A board must validate enabled normal SPI resources (not AUX/SLAVE),
+	  exclusive ownership, fixed parent clock, pins and external wiring.
+	  Does not register a bus, enable DTB nodes or bind any peripheral.
+
 config INPUT_EVENT_DEV
 	bool "Task-driven keyboard and mouse event devices"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

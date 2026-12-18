@@ -444,6 +444,7 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | I2C-003 | A/H | 纯 DTB 板级资源解析覆盖直接 BSC0/1/3/4/5/6、状态/祖先、MMIO/IRQ/CPRMAN、旧/新 pin 编码及合法组合、pinctrl/直接 GPIO/hog 冲突、错误输出不变和 DTB 不变；57 个独立用例，带基准基础 DTB 为 75 个并核对 15 个 pin group。基础禁用节点及未修补串口占位值拒绝，正向变体仅在主机内存，GPIO `0xb4` 范围不扩大。三种 pull/引脚/MMIO 反向控制均编译成功且被拒绝，配置隔离与完整 ARM64 链接通过；无 MMIO、无实际 lease 或总线注册。 |
 | I2C-004 | A/H | 条件性父频率上界模式覆盖 30 组 parent/request（含 UINT32_MAX）、不可表示无 MMIO、向上报告及 core/OS Sr；报告 actual=0，上界标志独立。把上界当固定值、声称非零 actual 或向下取整的三种反向控制被拒绝；两种 OS ABI 和强制纳入两入口的 ARM64 ELF 链接通过。调用方仍须提供整个操作/失败/恢复期间的持续上界保证，并验证 DEL/电气时序；尚无 BSP 准入或实际总线验收。 |
 | I2C-005 | A/H | 板级生命周期直接链接实际 DTB/core/master/pinctrl，两种 ABI 各 676 个跨资源故障用例：platform 部分获取、fixed/ceiling、精确原 pin、apply/反向清理、BSC 停机→pin 核对/恢复/释放→platform 释放及显式恢复关闭。每种 ABI 106 个 mutex 故障仅验证隔离，需丢弃模拟 OS/设备，不能视为软件恢复完成。覆盖 disabled DTB、初始 ENABLE/TA、只读 pin provider、未指定 pull、外部 mux 变化、正返回值及重新初始化拒绝。五种反向控制被断言拒绝，配置依赖/QEMU/SMP 拒绝和完整 ARM64 链接通过；无实际 clock provider、自动总线注册或真机收发验收。 |
+| SPI-001 | A/H | `bash tests/spi/run_tests.sh` 直接链接normal SPI核心及独立64字节FIFO/移位模型，494场景覆盖mode0..3/CS0..1、1..65535长度、TX/RX满载、原地/dummy/discard、分频/零编码、19请求/25准入拒绝、37处MMIO两种故障效果、初始化读失败、绝对期限/冻结/倒退/晚字节、额外RX/丢写、重入及FAULT保留/显式恢复；16种错误源码全部编译且被断言拒绝，前后基线通过。默认关闭及3种非法平台配置拒绝通过；两个ARM64库和独立四API ELF链接通过，正常ELF无SPI调用。没有BSP/OS入口或真机收发，AUX/IRQ/DMA及实际clock/pin/指定外设验收仍未完成。 |
 | EMMC-001 | A | 分别运行无模拟卡及有模拟卡的只读探测 → 正确报告状态，镜像 SHA-256 不变。 |
 | EMMC-002 | A | 禁用控制器或提供无效资源 → 探测报告失败，不访问越界寄存器。 |
 | EMMC-003 | H | 在真机只读读取控制器资源/状态 → 记录 DTB 与寄存器结果，不仅凭 `broken-cd` 控制器状态认定插拔可用。 |

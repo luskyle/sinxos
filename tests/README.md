@@ -43,6 +43,18 @@ GPIO DTB 模型验证绑定 pinctrl/存在占用时重新初始化不清掉活�
 `PINCTRLTEST PASS mode=hardware-readonly pins=26 error=0` 只证明该次
 快照读取成功，不验证复用/上下拉/输出写入或实际电气行为。
 
+`bash tests/spi/run_tests.sh` 直接链接真实normal SPI公共核心和独立设备侧
+FIFO/移位模型，ASan/UBSan共494场景：四模式/两片选、1..65535长度、64字节
+TX/RX满载、原地/dummy/discard、分频及65536零编码、非法参数/只读准入、
+37处MMIO两种写入故障、初始化读失败、有限冻结时钟/倒退/超时/晚字节、
+额外RX/丢写、失败资源保留与显式恢复。测试不使用真实MMIO或外部接线。
+16种错误变体全部编译并被断言拒绝，整体前后未修改基线通过；操作预算故障由
+独立模型的有限操作上限捕获。配置回归检查默认关闭和3种非法平台拒绝。
+两个ARM64配置的实际SPI库/正常镜像和独立四API ELF链接通过、无未定义符号；
+正常ELF没有SPI对象/调用，既有RWX告警保留。证据索引为
+`/tmp/sinxos-spi-core-manifest-20261219.json`。尚无BSP资源/clock/pin provider、
+OS master或真机收发，模型不等于SPI接口验收。
+
 `./tests/i2c/run_tests.sh` 直接链接实际 BCM2711 BSC 核心，运行 691 个
 单消息及 1556 个 Sr ASAN/UBSAN MMIO 故障用例，以及 FIFO/地址/频率
 边界、16 消息链、deadline、停滞时钟预算、STOP 竞态、NACK/CLKT、

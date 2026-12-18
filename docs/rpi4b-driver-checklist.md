@@ -19,7 +19,7 @@
 | 4 | USB 主机和设备类 | 真机部分验证：板载 VIA Hub 枚举、128 次状态读取/命令及 DMA 停机已有证据。多根 EP0、Hub route/TT、FS/HS bulk、显式恢复、BOT/MSC/SCSI、只读 block/VFS、共享 owner 与指定存储 RAM 入口已有模型和 ARM64 链接。USB2 interrupt submit/poll、健康取消及匹配 STALL 恢复已实现。boot HID 键盘/鼠标公共类与32项原子输入队列已有222组合会话/1579报告及49份反向控制。新增默认关闭的 BSP 常驻 HID 会话，显式目标/供电、私有DMA、共享owner及排空/松键/退役：132组合会话、71故障、25预检、18份反向控制及ARM64链接通过。新增默认关闭的显式HID启动/指定端口/watchdog验收入口，202个BSP/wire场景、54个实际启动场景和五种ARM64镜像通过；独立事件数量/CRC/绝对期限与关闭后松键分别核对。OS输入上层和HID→X11/相对鼠标适配已补齐默认关闭的两种ABI模型/链接，256键码、100轮阻塞竞态及17份反向控制通过；默认关闭的私有输入worker已实现，两种ABI各200轮启停、42个隔离故障和实际helper/owner/class/xHCI组合通过；USB/WLAN共享PM watchdog协调已通过模型与ARM64链接。默认关闭的实际BSP输入绑定现已连接指定端口/电源/guard和真实worker/input节点API，两种ABI各24组合会话、4次同板启停及29个隔离故障通过；PCIe公共诊断也受共享owner及控制器保留准入保护。显式usbhid注册/启停/状态/有界读取/注销已接入实际shell，runtime模式不在启动时操作USB；仍无键鼠真机验收。仍需物理恢复、指定介质 bulk/CRC、块节点绑定、HID输入/布局集成、非boot解析、isochronous、IRQ/热插拔、USB-C和完整USB3。阶段证据见表后。 | PCIe、DMA、中断、USB 栈 |
 | 5 | GPIO 和引脚控制 | 真机部分验证：BCM GPIO 只读及 firmware expgpio 8 线状态/配置读取已通过 `--firmware-test`；LED 与固定/GPIO 稳压器只读描述通过真机检查。公共 pinctrl 引脚组占用、mux/pull 与恢复的 383 个 MMIO 故障模型、只读 BSP/DTB 模型、配置隔离与 ARM64 编译通过。已实现保留原始 `0xb4` 长度、完整范围/冲突校验后显式允许 BCM2711 pull 跨度至 `0xf4` 的 BSP 策略；带基础 DTB 的 48 个窗口/准备用例及三种反向控制通过，`--pinctrl-test` 已重建但快照尚待真机验收。板级写入仍拒绝，需最终运行时 DTB、peripheral 归属/接线、输出/复用电气验证及 GPIO IRQ。 | 明确接线及电气条件 |
 | 6 | I²C | 进行中：BSC 轮询/重复起始核心及 OS master 已实现；691 个单消息、1556 个 Sr MMIO 故障模型及 OS 适配测试通过。直接 BSC0/1/3/4/5/6 的纯 DTB 资源/clock/pin/GPIO/hog 冲突校验，57 个独立用例、含基准基础 DTB 的 75 个用例及完整 ARM64 链接通过。只读 pinctrl 的 GPIO pull 窗口策略已实现，I²C 结果仍保留原始描述。条件性父频率上界 API 的 30 组模型、两种 ABI 的 Sr 及三种反向控制通过，actual=0；持续上界保证仍未取得。新增默认关闭的 resources/master/pinctrl 生命周期组合，两种 ABI 各 676 个跨资源故障用例、五种反向控制及 ARM64 链接通过，按 BSC→pin→platform 关闭并保留未恢复故障。尚无实际 platform provider、可写 BSP policy、总线注册或真实收发。OS 客户端、IRQ/DMA、指定外设 Sr 波形/恢复仍待完成，禁用节点未启用。 | 时钟、引脚控制、外设 |
-| 7 | SPI | 未开始：验证模式、片选、收发及错误恢复，连接指定外设测试。 | 时钟、引脚控制、外设 |
+| 7 | SPI | 进行中：默认关闭的 normal SPI0/3/4/5/6 公共轮询核心已实现，支持8位mode0..3、active-low CS0/1、连续片选、dummy/discard/原地收发、有界期限及停机/配置恢复。494个独立FIFO/移位模型场景、37处MMIO两种写入故障、16份编译成功反向控制、配置拒绝和ARM64库/独立四API ELF链接通过；正常ELF没有SPI调用。尚无BSP资源/稳定clock/pin provider、OS master/设备入口或真机收发；AUX、IRQ/DMA及其他片选/位宽仍待实现。 | 时钟、引脚控制、外设 |
 | 8 | SD/MMC 和存储 | 真机部分验证：指定 SD 卡的 PIO 读写及 FAT 正常重启；eMMC2 ADMA2+IRQ 读取已切换为块读取路径并通过真机诊断。仍需介质故障、热插拔、其他卡和写路径 DMA 验证。 | DMA、介质与恢复方案 |
 | 9 | 固件 mailbox | 真机部分验证：通用 property 接口、固件版本/温度/时钟、firmware GPIO/LED/regulator、固件时钟与 CPRMAN 只读诊断通过；共享缓冲串行化并保持超时隔离。仍需多通道及超时后完整恢复。 | DMA 地址与缓存、固件协议 |
 | 10 | 时钟、电源及温度 | 真机部分验证：CPRMAN 只读时钟计算与固件 UART/EMMC2 时钟交叉验证、AVS thermal `/dev/thermal0`、固件复位提供者、PM watchdog 寄存器读写恢复及固件 power-domain 状态读取已通过。VPU ungated/通用写入拒绝及 PLL channel 零分频修正，30 组模型、边界、三种反向控制和 ARM64 链接通过，尚待 VPU 真机核对。gate 密码/读回/有界 BUSY/失败恢复，124 个故障/时钟用例及四种反向控制通过，WLAN 74 个冷时钟故障边界及沿用 250 MHz 模型通过。新增五查询固件范围与前后 VPU 只读观测，29+24 个模型及两种反向控制通过，`CORECLOCKINFO ... lease=none` 已构建；未取得 BSC 持续固定频率或上界保证。实际 ARM64 镜像已重建但未上板。仍需通用时钟占用/成功会话归还、实际电源域切换、控制台/SD/aux UART 时钟切换、持续热管理。 | 固件接口及板级资源 |
@@ -234,3 +234,14 @@ shell回归及六种ARM64正常镜像通过，QEMU仅验证普通shell输入。�
 两种ABI各1738次owner-free输入加锁检查；没有新增真机证据。下一步恢复原
 SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立介质CRC，再验收指定
 键鼠与重复启停/失败恢复。全部20类硬件缺项仍保留。
+
+随后推进SPI公共核心（2026-12-19）：从固定Apache NuttX来源适配字节FIFO，
+以官方第9章校验模式、TA、64字节FIFO、DONE及分频编码，去掉固定150 MHz和
+无界等待。只读接纳静默控制器，显式传输前核对原配置，先确认TA清零才清理/
+恢复；失败保留资源，不重试事务。16种错误变体均编译后被断言拒绝，494模型
+场景和两个正常ARM64库/ELF/镜像、两个强制四API ELF通过，既有RWX告警保留。
+这只是公共核心，没有BSP或真机入口；不启用当前禁用节点或改变排针。5秒被动
+串口仍0字节/0写入，物理恢复未确认。下一依赖是normal/AUX资源归属、稳定
+时钟和实际pin生命周期、OS master，以及指定外设电气/波形/收发/失败恢复。
+原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立CRC→指定键鼠的
+验收顺序，以及全部20类范围内缺项继续保持。

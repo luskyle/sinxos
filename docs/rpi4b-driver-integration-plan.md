@@ -109,6 +109,16 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
 实际 platform provider、可写 BSP policy、启动/字符入口及真机
 外设条件仍未完成，不启用节点或将模型资源 lease 当作真机接纳。
 
+2026-12-19 SPI公共核心后续：默认关闭的 `BCM2711_SPI` 从固定Apache NuttX
+字节FIFO路径适配为有界轮询，normal控制器与AUX/slave分开。8位mode0..3、
+active-low native CS0/1、连续片选、收发/dummy/discard/原地交换、向上偶数
+分频、绝对期限和停机读回/完整配置恢复已实现。494个独立设备侧模型场景、
+37处MMIO两种失败写入结果、16种编译后被拒绝的错误变体、配置隔离以及两个
+ARM64库/独立四API ELF通过。正常ELF没有SPI调用；尚无资源解析/映射、
+实际fixed clock/pin provider、OS master、设备入口或真机收发，不启用禁用
+节点。下一步须先明确normal/AUX资源与引脚/持续时钟归属，再做指定外设
+CS连续性、模式/速率、收发和失败恢复，不以公共核心模型完成替代SPI验收。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

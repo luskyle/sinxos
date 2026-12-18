@@ -36,7 +36,7 @@
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
-| SPI 和 I2C                   | 尚未验证；当前提供的 DTB 中相关节点可能处于禁用状态。                                                                                                        | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
+| SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，尚无SPI板级/OS入口。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | 尚未验证。                                                                                                                                                   | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | 尚未验证。                                                                                                                                                   | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
@@ -4421,3 +4421,65 @@ keepalive失败后尝试一次硬件关闭、旧输入读取和释放，不再�
 顺序验收重复启停、输入及失败恢复。GENET千兆CRC、GPIO写入/IRQ、I²C实际
 platform、SPI/PWM、WLAN关联、蓝牙、显示/音频/GPU、CSI/DSI、OTP/SMP等
 全部20类范围的缺项继续保留；显式CLI或正常ELF通过不代表全硬件支持完成。
+
+### 2026-12-19：normal SPI 公共轮询核心（未接BSP/OS、未上板）
+
+`drivers/spi/bcm2711_spi.c/.h` 在默认关闭的 `BCM2711_SPI` 下提供真实控制器
+核心，来源、固定上游版本/源码SHA-256、许可及接口契约见
+[SPI README](../drivers/spi/README.md)。适配Apache NuttX的FIFO字节路径，
+另按官方BCM2711手册第9章核对寄存器、64字节FIFO、TA、DONE和分频编码。
+模型不沿用上游header的16字节常量，生产路径仅根据TXD/RXD推进。
+
+覆盖normal SPI0/3/4/5/6的共同寄存器协议，不等于AUX SPI1/2或slave。
+支持8位MSB first、mode0..3、native active-low CS0/1、一次1..65535字节的
+连续片选；NULL tx发送0xff，NULL rx仍排空接收，可原地收发，拒绝部分重叠/
+指针范围溢出。调用者必须保证控制器、映射、整组pin、外部接线及持续固定
+父时钟归属，包括故障时；没有固定150 MHz或瞬时clock snapshot假设。
+
+initialize和uninitialize只读CS/CLK/DLEN/LTOH/DC。初始DMA/IRQ/TA/LoSSI/
+双向模式、极性或RX队列等未知状态拒绝，不清理其他owner。寄存器只表示
+TX有空间，不能证明没有其他owner的待处理TX，BSP仍须确认静默/排他。
+transfer先核对完整原配置，漂移则不写硬件并隔离；分频向上取偶数，65536
+编码为0，记录向下计算的actual与向上计算的ceiling。板级还须保证APB和指定
+外设的频率及电气条件。TA/配置核对后才写FIFO，收齐输入、没有多余RX且
+DONE后才成功；中间TX耗尽的DONE不提前结束请求。
+
+总期限1..1000000微秒，每次MMIO前后核对同一期限、时间倒退和有限操作预算，
+冻结时钟有界，超过期限才读回的字节不发布。每次尝试改动后，用独立10 ms/
+操作预算清理：先清TA并读回，才清FIFO/恢复其余寄存器，最后核对完整原状态。
+丢失停止写入或读回失败时不继续改配置；不确定恢复返回EUCLEAN并保留FAULT/
+board资源。显式recover只停机/恢复，不重放传输。传输错误与cleanup_error/
+restored分开记录，FIFO计数和已发布RX前缀不证明外设状态或电气恢复。
+
+本阶段ASan/UBSan的独立设备侧FIFO/移位模型共494场景：四模式/两片选，
+长度1/2/15/16/63/64/65/129/65535，64字节TX/RX满载，原地/dummy/discard，
+19个请求拒绝、25个只读准入拒绝，37处MMIO故障各覆盖失败写未生效/已生效，
+5个初始化读失败，以及超时/时钟冻结/倒退/晚FIFO字节/额外RX/丢写。检查
+重入拒绝、不重放、先停机再恢复、FAULT期间无新MMIO和显式恢复后的可解除。
+16种错误变体全部编译并被断言拒绝，修改前后基线通过，冻结预算变体由独立
+模型操作上限捕获。配置回归确认默认关闭，SMP/nonflat/非ARM64明确拒绝。
+
+两个ARM64配置（QEMU普通shell、真实板runtime输入shell）均构建实际SPI
+驱动库、正常ELF/镜像和独立强制四API ELF，全部`nm -u`为空。正常ELF没有
+提取SPI对象或启动调用；四API只在独立ELF显式保留，不能当作板级接入完成。
+既有RWX LOAD告警保留。
+
+| 配置 | 正常镜像 SHA-256 | 独立四API ELF SHA-256 |
+| --- | --- | --- |
+| QEMU普通shell + SPI库 | `c18b416309af296812e0261286f30c2a710aaf9472de45e7d54949f9343928b9` | `d3b2c24b9824fc1afa9af5127a7ddf02b2d6ca431be20fa3eec303f8e761d1d6` |
+| HID runtime + SPI库 | `1bdb10ae98717c1769a156ada810ea632b1c539085a383c14f3e59254e5046e2` | `8d39e56eb7c46f58e89157c492bdf0f9fed893bac2fbe44ae73a5e2e32e5b57e` |
+
+日志为`/tmp/sinxos-spi-core-{tests,config,mutations,arm64}-20261219.log`，
+源码参考、反向控制和构建产物分别在`/tmp/sinxos-spi-sources-20261219/`、
+`/tmp/sinxos-spi-core-mutations-20261219/`和
+`/tmp/sinxos-spi-core-arm64-20261219/`；统一哈希索引为
+`/tmp/sinxos-spi-core-manifest-20261219.json`。
+
+本阶段只对CP2102N串口做115200/8N1、5秒被动读取，0字节、0写入，未观察到
+可靠prompt；原始结果为
+`/tmp/sinxos-rpi4b-passive-uart-post-hid-command-20261219.bin/.json`。
+没有加载镜像、SD写入或U-Boot环境修改。原SD恢复仍未确认；既定恢复顺序及
+全部20类硬件缺项保持。SPI还缺BSP DTB资源/映射、稳定clock及实际pin
+provider、OS master和设备入口、指定外设与逻辑分析仪验收；AUX、IRQ/DMA、
+多段跨调用片选、GPIO/active-high片选、LSB first、非8位、3-wire、LoSSI和
+slave仍待实现或验收。公共轮询核心通过不代表SPI或全硬件支持完成。

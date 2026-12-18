@@ -243,6 +243,32 @@ for variant in NO_BASE NO_DRIVER SMP QEMU NONFLAT NO_CACHE; do
   fi
 done
 
+# Normal SPI core remains a default-off library, with no board side effects.
+for config in "${xhci_config}" "${qemu_config}"; do
+  if grep -Fxq 'CONFIG_BCM2711_SPI=y' "${config}"; then
+    printf 'SPI core unexpectedly enabled by default.\n' >&2; exit 1
+  fi
+done
+for variant in SMP NONFLAT NO_ARM64; do
+  spi_config="${TMP_DIR}/spi-${variant}.config"
+  cp "${qemu_config}" "${spi_config}"
+  setting=BUILD_FLAT; value=n
+  case "${variant}" in
+    SMP) setting=SMP; value=y ;;
+    NO_ARM64) setting=ARCH_ARM64 ;;
+  esac
+  sed -i "/^CONFIG_${setting}=/d" "${spi_config}"
+  printf '\nCONFIG_BCM2711_SPI=y\nCONFIG_%s=%s\n' "${setting}" "${value}" >>"${spi_config}"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/spi-${variant}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${spi_config}" \
+       >"${TMP_DIR}/spi-invalid.log" 2>&1 ||
+     ! grep -Fq 'BCM2711_SPI requires single-core ARM64 flat build' \
+       "${TMP_DIR}/spi-invalid.log"; then
+    printf 'Unsupported SPI configuration accepted: %s\n' "${variant}" >&2
+    cat "${TMP_DIR}/spi-invalid.log" >&2; exit 1
+  fi
+done
+
 # OS input queues and the HID event bridge remain explicit, default-off helpers.
 for feature in INPUT_EVENT_DEV USB_HID_INPUT USB_HID_INPUTDEV RASPI4B_USB_HID_RUNTIME; do
   if grep -Fxq "CONFIG_${feature}=y" "${xhci_config}" "${qemu_config}"; then
