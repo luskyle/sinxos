@@ -13,6 +13,7 @@ child_binary="$(mktemp)"
 reset_binary="$(mktemp)"
 interrupt_binary="$(mktemp)"
 interrupt_cancel_binary="$(mktemp)"
+interrupt_stall_binary="$(mktemp)"
 config_binary="$(mktemp)"
 config_xhci_binary="$(mktemp)"
 ep0_binary="$(mktemp)"
@@ -21,7 +22,7 @@ bot_binary="$(mktemp)"
 msc_binary="$(mktemp)"
 block_binary="$(mktemp)"
 owner_binary="$(mktemp)"
-trap 'rm -f -- "${binary}" "${hub_binary}" "${board_binary}" "${port_binary}" "${child_binary}" "${reset_binary}" "${interrupt_binary}" "${interrupt_cancel_binary}" "${config_binary}" "${config_xhci_binary}" "${ep0_binary}" "${quiesce_binary}" "${bot_binary}" "${msc_binary}" "${block_binary}" "${owner_binary}"' EXIT
+trap 'rm -f -- "${binary}" "${hub_binary}" "${board_binary}" "${port_binary}" "${child_binary}" "${reset_binary}" "${interrupt_binary}" "${interrupt_cancel_binary}" "${interrupt_stall_binary}" "${config_binary}" "${config_xhci_binary}" "${ep0_binary}" "${quiesce_binary}" "${bot_binary}" "${msc_binary}" "${block_binary}" "${owner_binary}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -42,6 +43,13 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/usb/test_xhci_interrupt_cancel.c" \
   "${root}/drivers/usb/xhci.c" -o "${interrupt_cancel_binary}"
 "${interrupt_cancel_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/usb/test_xhci_interrupt_stall.c" \
+  "${root}/drivers/usb/xhci.c" -o "${interrupt_stall_binary}"
+"${interrupt_stall_binary}"
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \

@@ -690,6 +690,23 @@ EP State全部八种滞后读值。其他端点事件仍缓存持有、接口配
 被断言拒绝；完整USB suite、四种ARM64镜像及两个独立保留四API的
 ELF链接通过。仍无periodic的BSP/HID调用、错误恢复或新真机验收。
 
+`test_xhci_interrupt_stall.c` 直接运行实际恢复API，以原始命令TRB、
+USB Setup/IN数据、输出context和独立设备toggle验证
+Reset(TSP0)→CLEAR_HALT→两零字节GET_STATUS→Set Dequeue。
+84会话及84次同对象再次恢复、5544个新TD、576阶段故障和26预检拒绝
+通过 ASan/UBSan。覆盖LS/FS/HS/HS高带宽、根及三种TT拓扑、IN/OUT、
+部分/ZLP、两cycle和环边界、cached/已poll的STALL、同设备及其他slot
+在途完成与各自lease。Set Dequeue/完整64位指针/DCS/保留位/Stopped
+确认前任何ring覆写/lease归还都会失败；成功后DATA0配对、无旧报告
+发布或自动重放，周期配置和带宽保持，未发TT clear或Drop/Add。
+注入Reset/Set的命令错误、超时、指针/slot/输出状态和dequeue损坏，
+两种USB请求的STALL/超时/错配/ED、0/1字节GET_STATUS、halt/保留位、
+重复/Host Controller事件，逐项核对失败隔离和close/Halt失败保持。
+scratch别名/边界、事件归属、健康/未知错误/重复失败恢复和重入均验证。
+36份错误实现全部编译成功后被断言拒绝，前后未修改基线退出0；
+完整USB suite、四种ARM64镜像及两个独立五API ELF链接通过。
+尚无HID协议/报告解析/输入队列、BSP调用或新增真机验收。
+
 `test_xhci_bulk_quiesce.c` 验证独立的 host 停止阶段：289 个配对会话、
 37570 个恢复后 TD、467 个阶段故障、19 个拒绝及 19 份编译成功的
 反向控制通过。FS/HS、四种 TT 拓扑、两管各四种状态的组合、两种

@@ -2409,6 +2409,115 @@ int xhci_device_check_dma(struct xhci_device_s *device,
   return 0;
 }
 
+static int xhci_interrupt_stall_evidence(
+                 struct xhci_interrupt_endpoint_s *endpoint)
+{
+  struct xhci_s *xhci = endpoint->ring_state.device->controller;
+  if (endpoint->completion_error != -EPIPE || xhci->command_fault)
+    {
+      xhci->command_fault = true;
+      return -EIO;
+    }
+  return 0;
+}
+
+int xhci_interrupt_clear_stall(struct xhci_interrupt_endpoint_s *endpoint,
+                               const struct xhci_dma_buffer_s *scratch)
+{
+  struct xhci_event_s event;
+  struct xhci_setup_s setup = { 0 };
+  size_t transferred;
+  if (endpoint == NULL || scratch == NULL || scratch->size < 2u)
+    { return -EINVAL; }
+  struct xhci_bulk_endpoint_s *base = &endpoint->ring_state;
+  struct xhci_device_s *device = base->device;
+  if (base->interrupt != endpoint || !xhci_device_owned(device) ||
+      base->id < 2u || base->id >= 32u || device->bulk[base->id] != base)
+    { return -ENODEV; }
+  struct xhci_s *xhci = device->controller;
+  if (xhci->command_fault) { return -EIO; }
+  if (base->recovering) { return -EBUSY; }
+  if (base->recovery_failed) { return -EUCLEAN; }
+  if (!xhci->running || !xhci_device_path_ready(device) ||
+      device->configuration == 0)
+    { return -ENODEV; }
+  /* Do not infer a recoverable USB STALL from an output state or an errno
+   * alone. poll preserves the exact event and TD pointer on error.
+   * The output EP State may lag normal submissions; the verified STALL
+   * establishes Halted, and Reset's completion must establish Stopped.
+   */
+  if (base->running || endpoint->stopped || endpoint->stopping ||
+      base->index == 0 || endpoint->completion_error != -EPIPE ||
+      endpoint->completion.type != XHCI_TRB_TRANSFER_EVENT ||
+      endpoint->completion.completion_code != XHCI_COMPLETION_STALL ||
+      endpoint->completion.slot_id != device->slot_id ||
+      endpoint->completion.endpoint_id != base->id ||
+      endpoint->completion.parameter != endpoint->pending_trb ||
+      (endpoint->completion.control & (1u << 2)))
+    { return -EINVAL; }
+  int ret = xhci_device_check_dma(device, scratch, 2u);
+  if (ret < 0) { return ret; }
+
+  base->recovering = base->recovery_failed = true;
+  ret = xhci_command_target(xhci, 0, XHCI_TRB_RESET_ENDPOINT,
+                              device->slot_id, base->id, false, &event);
+  if (ret == 0) { ret = xhci_interrupt_stall_evidence(endpoint); }
+  if (ret == 0) { ret = xhci_bulk_expect_state(base, 3u); }
+  if (ret == 0)
+    {
+      /* xHCI 4.6.8: periodic pipes must not clear a TT buffer. Reset alone
+       * preserves the old packet offset, even with TSP=0. Keep old TRBs and
+       * DMA leased until both USB DATA0 and Set Dequeue are verified.
+       */
+      setup.request_type = 2u;
+      setup.request = 1u;
+      setup.index = base->address;
+      ret = xhci_device_control(device, &setup, NULL, &transferred);
+      if (ret == 0) { ret = xhci_interrupt_stall_evidence(endpoint); }
+    }
+  if (ret == 0)
+    {
+      setup.request_type = 0x82u;
+      setup.request = 0;
+      setup.length = 2u;
+      ret = xhci_device_control(device, &setup, scratch, &transferred);
+      if (ret == 0) { ret = xhci_interrupt_stall_evidence(endpoint); }
+      if (ret == 0 && transferred != 2u) { ret = -EPROTO; }
+      if (ret == 0 &&
+          (((uint8_t *)scratch->cpu)[0] != 0 ||
+           ((uint8_t *)scratch->cpu)[1] != 0))
+        { ret = -EIO; }
+    }
+  if (ret == 0)
+    {
+      ret = xhci_command_target(xhci, base->ring.bus | 1u,
+                                  XHCI_TRB_SET_TR_DEQUEUE,
+                                  device->slot_id, base->id, false, &event);
+      if (ret == 0) { ret = xhci_interrupt_stall_evidence(endpoint); }
+      if (ret == 0) { ret = xhci_interrupt_expect_stopped(endpoint, true); }
+    }
+  if (ret == 0)
+    {
+      xhci_bulk_initialize_ring(base);
+      if (base->retained_data.size != 0 && (base->address & 128u))
+        {
+          xhci_invalidate(xhci, base->retained_data.cpu,
+                            base->retained_data.size);
+        }
+      memset(&base->retained_data, 0, sizeof(base->retained_data));
+      memset(&endpoint->completion, 0, sizeof(endpoint->completion));
+      memset(&endpoint->stop_event, 0, sizeof(endpoint->stop_event));
+      endpoint->completion_error = endpoint->stop_error = 0;
+      endpoint->pending_trb = 0;
+      endpoint->pending = endpoint->completed = endpoint->stop_seen = false;
+      endpoint->stopped = true;
+      base->recovery_failed = false;
+      base->running = true;
+    }
+  base->recovering = false;
+  return ret;
+}
+
 int xhci_bulk_quiesce(struct xhci_bulk_endpoint_s *endpoint)
 {
   struct xhci_device_s *device;

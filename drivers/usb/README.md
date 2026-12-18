@@ -174,8 +174,9 @@ caller 或套用同步 bulk 的等待超时。IN short（包括实际0字节）�
 错指针等事件隔离对应 endpoint，无法归属的 transfer 隔离所有 pending
 interrupt。未知非 transfer/port-status 事件隔离 command context，
 同步等待不能因连续 interrupt 事件跳过计时。poll 同一批中的重复
-完成会在数据发布前被拒绝。错误保留数据/ring 到 slot/Halt；新增的
-healthy cancel 见下文，尚无 interrupt 错误恢复或自动重放。
+完成会在数据发布前被拒绝。错误保留数据/ring 到成功的匹配 STALL
+显式恢复或 slot/Halt；healthy cancel 与 STALL 恢复见下文，
+没有自动重放，其他错误仍须 slot/Halt。
 port-status 当前只消费通知，
 没有热插拔处理；这里的 interrupt endpoint 不代表 xHC IRQ 已接入。
 
@@ -221,7 +222,40 @@ cached完成、空队列/重复取消及输出EP State滞后；复制/未配置�
 Stop/Set读回、错误事件和失败close/Halt保持映射。29份有行为差异
 的错误实现均编译后被断言拒绝，完整USB suite、四种ARM64镜像和
 两个独立保留四API的ELF链接通过。没有BSP调用或新增真机证据；
-错误恢复、HID协议/报告/输入队列及板级生命周期仍需实现。
+该取消阶段未实现错误恢复；后续 STALL 恢复见下文，HID协议/报告/
+输入队列及板级生命周期仍需实现。
+
+`xhci_interrupt_clear_stall` 只接受当前 TD 的匹配 STALL 事件：必须
+同时核对原始 endpoint 归属、slot/DCI、TRB、Event Data=0、完成码
+和已记录的 `-EPIPE`，允许 cached 或已由 poll 返回的错误。未知错误、
+健康 endpoint、失败取消或失败恢复均不能借此解隔离。独立实现依据
+xHCI Revision1.2 §4.6.8/§4.6.10 及 USB2.0 §9.4.1/§9.4.5，
+没有引入外部驱动代码或新增许可依赖。
+
+顺序为 Reset Endpoint(TSP=0)→核对 Stopped→设备
+CLEAR_FEATURE(ENDPOINT_HALT)→GET_STATUS（恰好两字节且全部为0）→
+Set TR Dequeue 到原 ring 起点/DCS1→核对完整64位输出指针/DCS/
+保留位及 Stopped，最后才清 ring、invalidate 保留的 IN 数据并归还
+数据映射。Reset 本身仍保留旧包/部分 TD 的执行位置，不能提前复用
+ring/data 或 doorbell。成功同步 USB2 DATA0，保留周期带宽、配置、
+原始对象和 ring；硬件保持 Stopped，等待显式新 submit，失败/部分
+报告不发布、不自动重放。periodic 不发 CLEAR_TT_BUFFER，不 Drop/Add。
+
+scratch 至少2字节，提交任何命令前完成 CPU/bus 范围、64KiB边界、
+32位控制器限制与所有常驻映射别名校验。恢复由同一 controller owner
+串行调用，拒绝重入。期间任何新的目标 transfer 事件都使原 STALL
+证据失效。各步骤失败保留旧 ring/data 并禁止再次恢复、poll/submit/
+cancel；若 EP0 也失败，其数据映射同样保留到成功 slot close/Halt。
+
+`test_xhci_interrupt_stall.c` 使用实际驱动和独立 USB/xHC 模型：
+84个会话及84次同对象再次恢复、5544个恢复后新TD、576个阶段故障、
+26个预检拒绝通过 ASan/UBSan。覆盖根及single/multi/继承TT、
+LS/FS/HS/HS高带宽、IN/OUT/部分/ZLP、两producer cycle和环边界、
+cached/已poll错误、同设备及其他slot的在途完成、DATA1→DATA0、
+0/1字节短状态、重复/未知事件、完整dequeue读回和失败close/Halt保留。
+36份有行为差异的错误实现均编译成功后被断言拒绝，前后未修改基线
+退出0。完整USB suite、四种ARM64镜像和两个独立保留五API的ELF链接
+通过。无BSP/HID调用或新增真机证据；不把此阶段记为键盘或全USB支持。
 
 `usb_config_read_bulk` 对 caller 选定的配置 descriptor index 先读
 9 字节头，再读完整集合，要求准确长度且头部逐字节一致。只发
@@ -513,6 +547,6 @@ Halt→retire 后才停 watchdog；失败保留资源/故障直到外部复位�
 280条 SCSI wire 命令，54个实际启动入口场景及18份编译成功反向
 控制通过。CRC/仅重复读取两种专用 ARM64 ELF 已实际链接这些对象，
 无未定义符号，原 root/Hub 镜像重建通过，既有 RWX 告警仍在。
-还须真机 bulk/介质校验与恢复；interrupt 的 BSP/设备类集成及错误
-恢复、isochronous、键盘、IRQ、热插拔、USB-C 和完整 USB 3 等
+还须真机 bulk/介质校验与恢复；interrupt 的 BSP/设备类集成及其他
+错误处理、isochronous、键盘、IRQ、热插拔、USB-C 和完整 USB 3 等
 支持继续未完成。

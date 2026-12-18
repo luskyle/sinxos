@@ -3748,3 +3748,63 @@ cancel，整个旧ring和数据保留到成功slotclose/Halt。
 输入队列及BSP生命周期。物理恢复顺序仍为原SD/CRC→WLAN两轮启停→
 只读pinctrl/core→明确目标和独立CRC的USB RAM；全部20类目标保持
 未完成，不能以健康取消或模型/链接代替键盘、USB IRQ或真机验收。
+
+### 2026-12-18：USB2 interrupt 匹配 STALL 显式恢复（模型/链接，未上板）
+
+公共 `xhci_interrupt_clear_stall(endpoint, scratch)` 根据 xHCI Revision1.2
+§4.6.8/§4.6.10、USB2.0 §9.4.1/§9.4.5 独立实现。只接受最近TD的
+匹配STALL：原始endpoint仍登记在相同slot/DCI，保留的事件是transfer、
+Event Data=0、TRB指针/完成码/`-EPIPE`均匹配，允许cached或已poll返回。
+健康endpoint、其他错误、失败cancel或恢复不能借此解隔离。恢复前检查
+独立scratch的两字节CPU/bus范围、64KiB边界、32位限制及全部DMA别名；
+同一controller owner串行执行，所有重入拒绝。
+
+顺序为Reset Endpoint(TSP=0)→核对Stopped→设备
+CLEAR_FEATURE(ENDPOINT_HALT)→GET_STATUS（恰好两字节且全部为0）→
+Set TR Dequeue到原ring起点/DCS1→核对完整64位输出指针、DCS、保留位
+和Stopped。Reset仍保留旧包/部分TD的执行位置；直到最后的命令完成及
+读回验证成功，旧ring/data都不复用。成功后清ring、invalidate保留IN
+数据并归还数据映射，清旧事件；硬件保持Stopped等待明确的新submit。
+保留周期带宽、配置、原对象及ring，同步USB2 DATA0，不发TT clear或
+Drop/Add，不发布失败前缀/报告、不自动重放。恢复期间任何额外目标
+transfer事件都会使原STALL证据失效。各步骤失败均保持endpoint隔离，
+对象/ring/data及可能失败的EP0 lease保留到成功slotclose/Halt。
+
+验证证据：
+
+- 实际生产xHCI、独立命令/USB设备模型通过ASan/UBSan：84个会话、
+  84次同对象再次STALL恢复、5544个新TD，576个阶段故障、26个预检拒绝。
+  覆盖根、single/multi/继承TT，LS/FS/HS/HS高带宽、IN/OUT、部分/ZLP、
+  两producer cycle及环边界，cached/已poll的错误，以及同设备/其他slot
+  的在途完成与各自仍保留的lease。模型检查DATA1→DATA0、原context/
+  周期字段保持、无旧数据发布/重放，Set Dequeue前改写旧ring/归还数据
+  会被断言拒绝。
+- Reset/Set注入命令失败/超时/指针/slot/输出状态，Set完整高低地址、
+  DCS/保留位损坏；两条USB请求注入STALL/超时/错配/ED，GET_STATUS
+  包含0/1字节短读、halt及保留位错误；重复transfer/Host Controller事件、
+  scratch范围/别名和错误归属拒绝。每个失败再验证close和Halt失败仍持有，
+  成功Halt才清对象。恢复后的同一对象再次STALL也走完整新证据链。
+- 36份有行为差异的错误实现均编译成功后被断言拒绝，退出-6；前后两份
+  未修改基线退出0。包含跳过Reset/CLEAR_HALT/GET_STATUS/Set、提前
+  覆写ring/归还DMA、忽略短状态/新事件/读回/失败隔离和接受错配事件等。
+- 完整USB suite通过，包含健康取消、异步提交、控制/BOT/MSC/SCSI、
+  owner/block、173个实际BSP/wire存储诊断场景/280条SCSI命令等既有回归。
+  未更改共用bool桩，无需将本阶段记为新的standalone storage/GENET运行。
+- 根/Hub/存储CRC/存储重复比较四种ARM64 ELF/镜像重建，`nm -u`为空；
+  两个独立ELF显式保留open/submit/poll/cancel/clear_stall五API并逐项核对
+  符号。正常BSP仍没有periodic调用；既有RWX LOAD告警保留。构建用存储
+  目标1234:5678仍是模型夹具，不是物理目标授权。
+
+本机可复核证据（`/tmp`不是永久发布物）：
+
+- `/tmp/sinxos-usb-interrupt-stall-suite-final-20261218.log`
+- `/tmp/sinxos-usb-interrupt-stall-mutations-20261218.py` 和同名目录内
+  `result.json`、逐份compile/run日志。
+- `/tmp/sinxos-usb-interrupt-stall-arm64-build-20261218.py`，构建配置、
+  ELF/镜像、符号与日志位于 `/tmp/sinxos-usb-interrupt-stall-arm64-20261218/`。
+
+本阶段没有串口发送、TFTP/镜像加载、SD/U-Boot环境操作或新增真机验收。
+原SD/CRC→WLAN两轮启停→只读pinctrl/core→显式选择USB RAM及独立期望
+CRC的恢复顺序继续保持。下一依赖是HID配置选择、boot协议/报告解析、
+输入队列与共享owner下的BSP生命周期。尚无键盘/输入节点、xHC IRQ、
+热插拔或其他新增USB硬件证据，全部20类硬件范围及各项缺口继续保留。

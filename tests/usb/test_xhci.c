@@ -111,6 +111,8 @@ struct fake_controller_s
   bool (*endpoint_command_hook)(unsigned int type, unsigned int slot,
                                   unsigned int id, const struct xhci_trb_s *trb,
                                   bool failed);
+  void (*control_setup_hook)(unsigned int slot, const struct xhci_trb_s *trb);
+  bool (*control_in_hook)(unsigned int slot, const struct xhci_trb_s *trb);
   void (*bulk_payload_hook)(unsigned int slot, unsigned int id,
                               struct xhci_trb_s *trb);
   unsigned int late_bulk_bytes;
@@ -909,6 +911,7 @@ static void consume_control(unsigned int slot)
   struct xhci_trb_s *trb =
     consume_trb(device->ring, XHCI_DEFAULT_EP0_TRBS,
                   &device->consumer, &device->cycle);
+  if (fake.control_setup_hook) { fake.control_setup_hook(slot, trb); }
   unsigned int length = (unsigned int)(trb->parameter >> 48);
   bool in = (trb->parameter & 0x80u) != 0;
   unsigned int type = trb->parameter & 0xffu;
@@ -1017,7 +1020,11 @@ static void consume_control(unsigned int slot)
         {
           uint8_t *bytes = (uint8_t *)(uintptr_t)
             (trb->parameter - FAKE_BUS_OFFSET);
-          if (fake.configuration && type == 0x80u && request == 6u &&
+          if (fake.control_in_hook && fake.control_in_hook(slot, trb))
+            {
+              /* An independent device model supplied the IN data. */
+            }
+          else if (fake.configuration && type == 0x80u && request == 6u &&
               (value >> 8) == 2u)
             {
               assert(target_index == 0 &&

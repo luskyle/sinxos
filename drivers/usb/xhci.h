@@ -375,7 +375,8 @@ int xhci_interrupt_submit(struct xhci_interrupt_endpoint_s *endpoint,
  * including ordinary NAK/no report; do not touch/reuse the data. Success
  * publishes actual count and retires its data lease, including valid IN short.
  * All other completion errors quarantine the endpoint and RETAIN data/ring
- * until successful slot close/Halt. There is no implicit cancel/reset/replay.
+ * until successful explicit STALL recovery or slot close/Halt.
+ * There is no implicit cancel/reset/replay.
  * Completion events for other pending endpoints are cached in their original
  * objects. Same external controller owner must serialize every API.
  */
@@ -393,3 +394,17 @@ int xhci_interrupt_poll(struct xhci_interrupt_endpoint_s *endpoint,
  * Same external controller owner must serialize the complete operation.
  */
 int xhci_interrupt_cancel(struct xhci_interrupt_endpoint_s *endpoint);
+/* Recover only a verified STALL from this endpoint's most recent TD, whether
+ * cached or already returned by poll. Reset Endpoint(TSP=0) -> USB CLEAR_HALT
+ * and GET_STATUS -> Set TR Dequeue/full readback retire the failed TD.
+ * Keeps periodic bandwidth/configuration; no Drop/Add or Clear TT Buffer.
+ * scratch is an independent caller-owned EP0 DMA buffer (at least 2 bytes).
+ * Success invalidates retained IN data without publishing it, synchronizes
+ * USB2 DATA0, and leaves hardware Stopped awaiting an explicit new submit.
+ * Never replays the failed report. Other errors and failed cancel/recovery
+ * require slot close/Halt; every failure after recovery begins retains all
+ * endpoint/ring/data mappings (plus any EP0 lease) until that succeeds.
+ * Same external controller owner must serialize the complete operation.
+ */
+int xhci_interrupt_clear_stall(struct xhci_interrupt_endpoint_s *endpoint,
+                               const struct xhci_dma_buffer_s *scratch);

@@ -336,6 +336,16 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   boot协议/报告/输入队列/板级生命周期，不能将健康取消当STALL
   恢复、设备类完成或xHC IRQ接入。
 
+  现已新增仅接受匹配当前TD STALL的显式恢复：
+  Reset(TSP0)/Stopped→USB CLEAR_HALT→两零字节GET_STATUS→Set Dequeue/
+  完整64位指针/DCS/Stopped读回后才退役旧ring/data。保留周期带宽，
+  不发TT clear/Drop/Add，不发布失败前缀或重放。84会话及84次同对象
+  再次恢复、5544个新TD、576阶段故障、26预检拒绝、36份编译成功
+  反向控制及完整USB suite通过；四种ARM64镜像和两个独立五API ELF
+  链接通过。仍无BSP/HID或新增真机证据。下一依赖是HID配置选择、
+  boot协议/报告、输入队列及共享owner下的板级生命周期；物理恢复、
+  指定介质bulk/CRC和全部20类硬件目标继续保持。
+
 ### 阶段 4：显示、GPU、视频和平台收尾
 
 - 按 DTB overlay 实际启用情况推进 framebuffer、VC4 KMS/HDMI、V3D、
