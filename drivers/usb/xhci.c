@@ -1954,6 +1954,31 @@ static int xhci_prepare_tt_clear(struct xhci_device_s *device,
   return 0;
 }
 
+int xhci_device_check_dma(struct xhci_device_s *device,
+                           const struct xhci_dma_buffer_s *data, size_t length)
+{
+  struct xhci_dma_buffer_s span;
+  struct xhci_s *xhci;
+  if (data == NULL || length == 0 || data->size < length) { return -EINVAL; }
+  if (!xhci_device_owned(device)) { return -ENODEV; }
+  xhci = device->controller;
+  if (xhci->command_fault) { return -EIO; }
+  if (!xhci->running || !xhci_device_path_ready(device)) { return -ENODEV; }
+  span = *data;
+  span.size = length;
+  if (xhci_validate_buffer(&span, length, 1u) < 0 ||
+      xhci_dma_conflict(xhci, &span, false))
+    {
+      return -EINVAL;
+    }
+  if (length > 65536u || (span.bus & 0xffffu) + length > 65536u ||
+      ((xhci->hccparams1 & 1u) == 0 && !xhci_buffer_32bit(&span)))
+    {
+      return -ENOTSUP;
+    }
+  return 0;
+}
+
 int xhci_bulk_quiesce(struct xhci_bulk_endpoint_s *endpoint)
 {
   struct xhci_device_s *device;

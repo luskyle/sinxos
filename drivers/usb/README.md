@@ -6,6 +6,8 @@
 `usb_hub.c/.h` 为 Apache-2.0 独立的 USB 2.0 Hub 描述符/状态客户端。
 `usb_config.c/.h` 为独立 USB 2.0 配置读取/两条 bulk pipe 选择器，
 当前随 `CONFIG_XHCI` 编译，尚未由 BSP 调用。
+`usb_bot.c/.h` 为同样随 `CONFIG_XHCI` 编译的独立 BOT 同步传输类，
+直接调用实际 xHCI；目前只有主机组合模型，没有 SCSI/块设备/BSP 绑定。
 
 `CONFIG_XHCI` 提供控制器复位、scratchpad/DCBAA、单段 command/event/EP0
 环、root port power/reset、Enable Slot、Address Device、No-op 与
@@ -64,8 +66,8 @@ Setup 才清 USB 协议 STALL，不向 EP0 发 CLEAR_HALT，也不重发旧
 请求或替类驱动决定 fallback。恢复阶段失败保持 EP0 和后代隔离，
 重复恢复拒绝，直到 slot/Halt；命令完成/输出不可信时隔离整个
 command context。USB TT 请求失败仍允许其他根设备用独立 buffer
-工作。BOT GET_MAX_LUN 的合法 STALL 可由后续类驱动使用此接口处理，
-但目前没有 BOT/SCSI 或板级恢复调用。
+工作。BOT GET_MAX_LUN 的合法 STALL 现由 `usb_bot_bind` 使用此接口
+处理；SCSI 和板级恢复调用仍未接入。
 
 `update_ep0_packet` 通过 Evaluate Context 只更新 EP0；从硬件输出 context
 保留其他字段，不重新 Address 或重置传输环。全速设备先以 8 字节包读取
@@ -82,8 +84,8 @@ Hub 时继承其上游 TT；FS Hub 自己的硬件 MTT 位清零，软件保留�
 模式供后代继承。必须先关闭后代 slot，才能关闭父 Hub；故障祖先分支
 拒绝继续传输或添加子设备。失败寻址仍保留父子归属和 DMA 对象。
 
-`xhci_bulk_open/transfer` 提供 FS/HS 同步 bulk 基础，尚无设备类或
-板级 bulk 诊断。每个 endpoint 由 caller 保留独立 ring/producer cycle
+`xhci_bulk_open/transfer` 提供 FS/HS 同步 bulk 基础，上层 BOT 传输类
+已实现，板级 bulk 诊断尚未接入。每个 endpoint 由 caller 保留独立 ring/producer cycle
 及失败数据 span，通过 DCI 登记原始对象；复制对象和重复 endpoint
 拒绝。Configure Endpoint 只 Add Slot + 该 endpoint，保留 EP0 和
 Hub/route/TT，Context Entries 保持最高有效 DCI。整个 ring 清零并
@@ -137,7 +139,8 @@ clear halt 的 DATA0 配对；保留其他 endpoint、Slot、route 和 TT。
 buffer 工作。scratch 若遇 EP0 故障也必须保留。类驱动还需协调自身
 协议重置；pipe reset 不等于存储 BOT reset recovery。
 LS、SS/streams、bulk 大请求拆分、interrupt/isochronous endpoint、
-通用 USB host 框架、设备类、热插拔及 USB-C/OTG 仍待实现。
+通用 USB host 框架、MSC/SCSI/块设备及其他设备类、热插拔和 USB-C/OTG
+仍待实现。
 不能由控制器枚举或 bulk 模型推断键盘/存储已可用。
 
 `usb_config_read_bulk` 对 caller 选定的配置 descriptor index 先读
@@ -164,6 +167,42 @@ number 后重新解析；不跨 alternate 拼接 endpoint，不返回有效前�
 和声明的耗电量；耗电量不是供电许可，成功选择也不表示完成设备配置、
 类协议、块设备注册或真实收发。更大配置、非默认 alternate、其他
 endpoint 布局和速度仍需后续扩展。
+
+`usb_bot_bind` 重新解析完整配置，只接受 class08/subclass06/protocol50、
+alternate 0，核对已配置的 FS/HS 原始 IN/OUT 对象、配置值、地址和
+包长。它不负责开 endpoint、SET_CONFIGURATION 或供电决定。独立
+CBW/CSW/data bounce/EP0 scratch 四个 workspace 必须通过 CPU/bus
+别名、溢出、64 KiB 边界与控制器地址位宽预检，再发 GET_MAX_LUN。
+只接受完整一字节且最大值 15；合法 STALL 只有在实际 EP0 显式恢复
+成功后才回退 LUN0。其他失败不回退或重试，保持 FAILED 至 slot/Halt。
+`xhci_device_check_dma` 为这类未来传输提供只读预检，不预留资源；
+调用者必须和所有 controller 操作串行，工作区保持独立映射和归属。
+
+`usb_bot_command` 单次发送 31 字节小端 CBW、可选一个 data TD、
+13 字节 CSW，data 至多为 bounce 容量（1..65536 字节）。CDB 1..16
+字节、LUN 范围、保留位/填充零和非零 tag 都明确编码；普通 CPU
+data 与 result 独立于对象/workspace，不提交给 DMA。成功传输后
+仍须检查 `result.status`（0 成功、1 命令失败）及 relevant 长度；
+不自动发送 REQUEST SENSE。IN 只在 CSW 长度/签名/tag/status/residue
+校验后复制 relevant 前缀，忽略设备填充，不能宣称未收到的字节有效。
+Phase Error 无论 residue 为何都要求显式 reset；错误结果不发布。
+
+data STALL 后配对 reset 对应 pipe，继续取 CSW；首次 CSW STALL
+清 IN 后只重取一次 CSW。第二次失败、传输超时或无效 CSW 保持
+NEEDS_RESET，不再接受 CBW，结果和 CPU 数据保持不变。现有 xHCI
+在 STALL 时不报告已传前缀；当 IN STALL 的有效 CSW 声明非零 relevant
+数据时返回 ENODATA，发布该 CSW 结果、保持 CPU 数据不变并 READY，
+由上层明确处理数据不可用，不能暴露未知前缀。OUT 的 processed
+长度来自 CSW，绝不重放未知数据。pipe 恢复失败保持 FAILED。
+
+`usb_bot_reset` 从 READY/NEEDS_RESET 显式执行：真实
+`xhci_bulk_quiesce(IN)`→`quiesce(OUT)`→class reset→
+`xhci_bulk_reset(IN)`→`reset(OUT)`。所有阶段成功前保持 BUSY，
+保留 tag/LUN；失败后 FAILED，禁止再次 reset/command 至 slot/Halt。
+它只预检独立 scratch，允许旧 CBW/data/CSW span 仍被 xHCI 持有；
+数据在 pipe Drop/恢复或 slot/Halt 前均不得重用。预检拒绝没有副作用。
+不自动重试 CBW/数据、不挂载磁盘；尚无 SCSI CDB 构造/解析、块设备
+注册、BSP 入口或真机证据，不能称为 USB 存储可用。
 
 `CONFIG_USB_HUB` 使用独立 control callback，验证两段读取的 USB 2.0
 Hub 描述符（1–31 个端口及完整 bitmap），提供 hub/port GET_STATUS、
@@ -274,7 +313,8 @@ pipe reset 另核对同一规范 4.6.6/4.6.8/4.6.9 的 Drop/Reset/Stop
 存储协议参考 USB-IF Mass Storage Class Bulk-Only Transport
 Revision 1.0（本地 PDF SHA-256
 `9137e8eefaf366ba32c7f081719a75a403c48004d47f4252ec36d711dda84a23`），
-本阶段只为接口选择准备依赖，没有实现其 CBW/CSW 或类层恢复。
+配置选择阶段只准备接口依赖；之后新增的 BOT CBW/CSW 与显式恢复
+实现和边界见上文，仍没有 SCSI/BSP/真机接入。
 EP0 恢复另核对 Intel 同一规范 4.6.8、4.6.10、4.10.2.1.2
 及 USB 2.0 5.5.5/11.24.2.3；合法 GET_MAX_LUN STALL 依据 BOT
 3.2。bulk 与 EP0 复用同一 TT 请求编码/预检，原 bulk 故障模型继续
@@ -283,7 +323,8 @@ BOT 的 class reset→IN clear halt→OUT clear halt 顺序协调。
 这一 host 停止依赖现已由 `xhci_bulk_quiesce` 提供，核对同一 xHCI
 4.6.9：Stop 保留 opaque TD 状态，部分 split transaction 在命令
 完成前须停止；不能把它当作 Set Dequeue 或 Drop 的退役语义。
-BOT 顺序依据同一 BOT Revision 1.0 5.3.4，尚无生产类驱动调用。
+BOT 顺序依据同一 BOT Revision 1.0 5.3.4，现由 `usb_bot_reset` 调用，
+尚未接入 BSP。
 
 `test_xhci_bulk_quiesce.c` 的实际核心/独立模型通过 289 个配对会话、
 37570 个恢复后 TD、467 个阶段故障、19 个拒绝及 19 份编译成功的
@@ -295,7 +336,21 @@ ring 起点、根/继承 multi-TT 各 33 轮连续恢复跨越 command/event/
 EP0/bulk ring，实际 class reset→IN clear→OUT clear 与管道 reset
 组合通过。故障覆盖两次停止、类 reset 和任一 pipe 的后续阶段；
 失败不重放、保留 DMA 并验证 Disable Slot/Halt 失败不释放。两种
-ARM64 镜像链接新 API，仍无 BSP/设备类/真机调用。
+ARM64 镜像链接新 API；后续 BOT 已实际引用 quiesce，BSP/真机
+调用仍未接入。
+
+BOT/xHCI 组合模型通过 1035 个正常/十三种关系场景、532 个故障、
+61 个拒绝，以及 29 份先编译再被断言拒绝的错误实现。840 条正常
+命令覆盖 FS/HS、四种最近/继承 TT 拓扑、全部合法 LUN/CDB 长度、
+零数据/512/65536、短包与填充、命令失败及 CSW 一次 STALL；另
+195 个十三种关系/变体逐项核对。实际 xHCI ring 上编码/解码报文，
+直接驱动 EP0、quiesce、pipe reset；没有用虚构回调替代 host 操作。
+故障含 CBW/data/两次 CSW 的错配/ED/超时/残余、部分 TD、无效 CSW、
+GET_MAX_LUN 和任一恢复阶段；显式恢复不重放，失败 Disable Slot/
+Halt 保留对象。工作区/CPU 输出别名、配置/class/归属、复制对象、
+BUSY 重入和 tag 回绕也有断言。两种 ARM64 库/正常镜像构建通过；
+正常 ELF 尚未提取 BOT 对象，另存显式保留三个 BOT API 的独立 ELF，
+实际链接无未定义符号，没有替换正常镜像或上板。
 
 2026-12-17 Rev 1.4 Pi 4B RAM 诊断通过：VL805 xHCI 1.0、31 个
 scratchpad，枚举并配置板载 VIA Hub `2109:3431`，读取四个下游端口

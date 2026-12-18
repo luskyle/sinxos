@@ -668,6 +668,21 @@ Reset 完成或读回失败、类请求失败和任一 pipe 恢复失败，以�
 改 index/cycle 或允许 transfer；两种 ARM64 镜像链接通过。模型
 中的明确类请求序列不代表生产 BOT 驱动已经实现，BSP/真机待接入。
 
+`test_usb_bot.c` 此后直接组合生产 `usb_bot`、配置选择器和 xHCI，
+独立 wire 模型核对真实 transfer ring 中的 CBW/data/CSW；不使用
+假 quiesce/reset callback。1035 个正常/十三种关系场景、532 个
+故障、61 个拒绝及 29 份编译成功的反向控制通过。840 条正常命令
+含 FS/HS/最近或继承 TT、合法 LUN/CDB 长度、零数据/512/65536、
+短包/填充/命令失败与一次 CSW STALL；195 个十三种关系/变体另列。
+GET_MAX_LUN STALL 实际调用 EP0 恢复，data STALL 配对 pipe reset，
+完整 reset 先停止两管再发 class reset、IN/OUT reset。对未知 IN
+STALL 前缀返回 ENODATA 而不复制 CPU 数据；Phase Error 忽略 residue
+但强制显式 reset。覆盖报文/超时/ED/错配/partial TD、类请求及
+任一恢复阶段、重复调用和失败关闭/Halt 的持有语义，以及预检/
+workspace CPU/bus 别名、对象复制、BUSY 重入与 tag 回绕。两种 ARM64
+库和正常镜像构建、独立显式保留 BOT API 的 ELF 链接通过；正常
+BSP 没有提取 BOT 对象，尚无 SCSI/块设备/真机接入。
+
 新版 `--xhci-test` 增加 `XHCITEST ROOT port=...` 和
 `XHCITEST SLOTS identified=N closed=N`，逐个识别其他已连接根端口的
 设备并显式 Disable Slot。新增设备只读取描述符；原主设备若为 USB 2.0

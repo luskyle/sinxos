@@ -255,6 +255,13 @@ int xhci_device_control(struct xhci_device_s *device,
                          const struct xhci_setup_s *setup,
                          const struct xhci_dma_buffer_s *data,
                          size_t *transferred);
+/* Read-only preflight for a future nonzero synchronous transfer buffer:
+ * canonical/live device, CPU/bus overflow, registered DMA aliases,
+ * at most 64 KiB without crossing a 64-KiB bus boundary, 32-bit capability.
+ * Does not reserve the span. One owner must serialize validation and use.
+ */
+int xhci_device_check_dma(struct xhci_device_s *device,
+                           const struct xhci_dma_buffer_s *data, size_t length);
 /* Recover only a matching, non-Event-Data EP0 STALL observed by control().
  * Reset Endpoint -> optional nearest-HS TT clear (both directions) ->
  * Set TR Dequeue -> verify Stopped/new pointer -> initialize the ring.

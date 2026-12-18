@@ -102,6 +102,8 @@ struct fake_controller_s
   bool bulk_event_data;
   bool defer_bulk;
   bool has_pending_bulk;
+  void (*bulk_payload_hook)(unsigned int slot, unsigned int id,
+                              struct xhci_trb_s *trb);
   unsigned int late_bulk_bytes;
   struct xhci_device_s *bot_target;
   unsigned int class_reset_requests;
@@ -467,7 +469,8 @@ static void fake_delay_us(void *arg, unsigned int microseconds)
           for (unsigned int i = length - b->pending_remaining; i < length; i++)
             {
               if (id & 1u) { bytes[i] = (uint8_t)(slot ^ id ^ i); }
-              else { assert(bytes[i] == (uint8_t)(slot ^ id ^ i)); }
+              else if (!fake.bulk_payload_hook)
+                { assert(bytes[i] == (uint8_t)(slot ^ id ^ i)); }
             }
           fake.late_bulk_bytes += b->pending_remaining;
           b->pending_remaining = 0;
@@ -811,11 +814,13 @@ static void consume_bulk(unsigned int slot, unsigned int id)
       uint8_t *bytes = (uint8_t *)(uintptr_t)(trb->parameter - FAKE_BUS_OFFSET);
       assert((trb->parameter & 65535u) + length <= 65536u);
       assert(id & 1u ? fake.payload_invalidates != 0 : fake.payload_flushes != 0);
-      for (unsigned int i = 0; i < (fake.defer_bulk ? length / 2u : length); i++)
-        {
-          if (id & 1u) { bytes[i] = (uint8_t)(slot ^ id ^ i); }
-          else { assert(bytes[i] == (uint8_t)(slot ^ id ^ i)); }
-        }
+      if (fake.bulk_payload_hook) { fake.bulk_payload_hook(slot, id, trb); }
+      else
+        for (unsigned int i = 0; i < (fake.defer_bulk ? length / 2u : length); i++)
+          {
+            if (id & 1u) { bytes[i] = (uint8_t)(slot ^ id ^ i); }
+            else { assert(bytes[i] == (uint8_t)(slot ^ id ^ i)); }
+          }
     }
   else { assert(trb->parameter == 0); }
   if (fake.defer_bulk)
@@ -1008,9 +1013,9 @@ static void consume_control(unsigned int slot)
         {
           unsigned int event_index = fake.event_producer;
 
-          assert(length >= 4u);
+          unsigned int residual = length >= 4u ? 4u : length;
           emit_event(fake_bus(trb), 32u, event_slot, 1u);
-          event_ring[event_index].status = (13u << 24) | 4u;
+          event_ring[event_index].status = (13u << 24) | residual;
         }
       if (endpoint_status && forced && fake.recovery_fail_mode == 5u)
         {

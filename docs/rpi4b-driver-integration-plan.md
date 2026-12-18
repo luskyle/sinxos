@@ -270,8 +270,16 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   不允许新 transfer。289 个配对会话、37570 个恢复后 TD、467 个
   阶段故障、19 个拒绝及 19 份反向控制和两种 ARM64 链接通过；
   延迟 DMA、两管停止后的实际 class reset→IN clear→OUT clear、
-  根/继承 TT 连续恢复模型通过。生产 BOT/MSC/SCSI、BSP 和真机
-  接入仍未实现，下一步可在这些 host 原语上实现类层协调。
+  根/继承 TT 连续恢复模型通过。这些 host 原语本身不代表存储类
+  已支持；之后新增的 BOT 层及其剩余边界如下。
+  此后新增生产 `usb_bot`，直接组合配置选择和 xHCI API：GET_MAX_LUN
+  及匹配 EP0 STALL 回退、CBW/data/CSW、data STALL/一次 CSW 重取、
+  显式双 quiesce→class reset→IN/OUT reset，不重放 CBW/data。
+  CPU/bus 工作区预检、CSW relevant 边界及未知 IN STALL 前缀
+  ENODATA 保守处理已实现。1035 个正常/十三种关系场景、532 个故障、
+  61 个拒绝和 29 份反向控制通过；两种 ARM64 库与正常镜像、独立
+  保留 BOT API 的 ELF 链接通过。正常 BSP 尚未提取 BOT 对象，
+  接下来仍需 SCSI 只读命令/块设备、显式 BSP 诊断和真机验收。
 
 ### 阶段 4：显示、GPU、视频和平台收尾
 

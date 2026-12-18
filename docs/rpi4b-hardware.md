@@ -32,7 +32,7 @@
 | 时钟、复位和电源             | BCM2711 看门狗整机复位已在真机部分验证；尚未实现通用的设备树时钟、复位和电源服务。                                                                        | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
-| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式 pipe reset、配置选择及 EP0 STALL 恢复的模型和 ARM64 构建，尚无设备类和下游设备真机验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
+| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式 pipe reset、配置选择、EP0 STALL/双 bulk 停止及 BOT 传输类的模型和 ARM64 构建；SCSI/块设备及下游设备真机未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
@@ -3206,3 +3206,78 @@ CRC32 `e87e6b4a`。仅构建，未加载。本阶段仍没有串口、TFTP 或 S
 两轮启停→只读 pinctrl/core→USB RAM 诊断的顺序待验收。接下来
 实现生产类层 BOT 事务/恢复、SCSI 只读命令与显式 BSP 接入；USB
 存储、下游设备真机及其余 20 类硬件未完成范围保持不变。
+
+### 2026-12-18：生产 BOT 传输类及显式类恢复（未接 SCSI/BSP、未上板）
+
+新增 `usb_bot.c/.h`，随 `CONFIG_XHCI` 编译，直接组合实际配置解析器
+和 xHCI，不使用抽象 callback 假设主机已经停止。绑定时完整匹配
+class08/subclass06/protocol50、alternate 0，并核对已配置 pair 的
+归属/地址/包长/配置值；不负责自动配置、供电或 endpoint 开关。
+`xhci_device_check_dma` 为四个独立 CBW/CSW/data bounce/scratch
+工作区提供只读别名/溢出/位宽/64 KiB 预检，不预留资源。所有操作
+须由同一 owner 串行，精确对象和 DMA 映射必须跨失败保持。
+
+`usb_bot_bind` 发 GET_MAX_LUN；只接受完整一字节、值 0..15，匹配
+STALL 须经真实 EP0 恢复成功后才回退 LUN0。`usb_bot_command` 发
+31 字节小端 CBW、可选一个 data TD、13 字节 CSW；tag 非零并逐次
+消耗，CDB 为 1..16 字节。普通 CPU data 不直接参与 DMA，IN 只在
+CSW 长度/签名/tag/status/residue/已收到长度核对后复制 relevant
+前缀，不复制填充或未收到字节。成功返回仍须检查 status=0/1；
+不自动发送 SCSI sense，也不重试 CBW/数据。Phase Error 忽略其
+residue 值，但强制显式 reset；错误结果和 CPU 数据保持不变。
+
+data STALL 后实际 reset 对应 pipe，继续取 CSW；首个 CSW STALL
+实际 reset IN 后只重取一次 CSW。第二次失败、超时或无效 CSW
+保持 NEEDS_RESET，不接受新 CBW。xHCI 在 STALL 时没有已传前缀
+计数，因此当 IN STALL 的有效 CSW 声明非零 relevant 时返回
+ENODATA，发布 CSW 结果、CPU data 不变，协议回到 READY。上层
+仍须处理数据不可用，不能把未知前缀当作有效读取。
+
+`usb_bot_reset` 从 READY/NEEDS_RESET 先实际 quiesce IN、OUT，
+再 class reset、IN pipe reset、OUT pipe reset；整个序列前后
+不重放 CBW/data，不重置 tag/LUN。任何阶段失败后 FAILED，保留
+对象/DMA 至 slot/Halt；成功后才接受下一条命令。它只预检独立
+scratch，允许旧失败 CBW/data/CSW span 仍处于 xHCI 持有状态。
+
+验证：
+
+- ASan/UBSan 完整 USB suite 通过。BOT 组合的 1035 个正常/十三种
+  关系场景包含 840 条正常命令与 195 个关系/变体；FS/HS、四种最近/
+  继承 TT 拓扑、合法 LUN/CDB 长度、零数据/512/65536、短包/填充、
+  命令失败与一次 CSW STALL 均有真实 ring 报文核对。
+- 532 个故障包含 CBW/data/两次 CSW 的错配、ED、超时、部分 TD、
+  残余/签名/tag/长度/status、GET_MAX_LUN、类 reset 与任一 pipe
+  恢复阶段。显式恢复前后检查不重放、CPU 输出不提前发布，失败
+  Disable Slot/Halt 保留对象；61 个拒绝组覆盖 DMA/CPU 别名、
+  配置/归属、复制对象、BUSY 重入与 tag 回绕。29 份错误实现先
+  成功编译、再被断言拒绝，保留源码哈希和每个变体的完整日志。
+- 根/Hub 两种 ARM64 库和正常镜像构建通过。**正常 ELF 尚未提取
+  BOT 对象，因为 BSP 没有调用它。**另外保留当前全部链接输入，
+  显式保留三个 BOT API 另存独立 ELF，两种均实际链接且无未定义
+  符号。没有替换正常 ELF/镜像；既有 RWX LOAD 告警仍在。
+
+证据：
+
+- `/tmp/sinxos-usb-bot-tests-20261218.log`
+- `/tmp/sinxos-usb-bot-negative-controls-20261218/result.json`
+- 同目录 `source-sha256.json`、变体源码与编译/运行日志
+- `/tmp/sinxos-usb-bot-base-arm64-20261218.log`
+- `/tmp/sinxos-usb-bot-hub-arm64-20261218.log`
+- `/tmp/sinxos-usb-bot-link-evidence-20261218.log`
+- `/tmp/sinxos-usb-bot-arm64-linkprobe-20261218/`：独立 ELF 和精确链接
+  命令，没有生成用于上板的新 probe 镜像。
+
+正常根镜像 643072 字节、SHA-256
+`61088f65b04d69d0f6aaf9e885efce450a41b8759dfe979d5247bdd10b4bc1ad`、
+CRC32 `3502a4b9`；正常 Hub 镜像 675840 字节、SHA-256
+`29b12cda93fcd5b8f275289c52d356ba9d454a6c72b48c1e6a859f35063a5861`、
+CRC32 `dbf39d3e`。协议核对 USB-IF BOT Revision 1.0 3/5/6，
+同一官方全文 SHA-256
+`9137e8eefaf366ba32c7f081719a75a403c48004d47f4252ec36d711dda84a23`；
+独立 Apache 实现，没有复制其他驱动源码。
+
+本阶段仍无串口、TFTP、镜像加载或 SD 操作，WLAN 故障后的物理恢复
+没有新增确认。恢复后仍按原 SD/CRC→WLAN 两轮启停→只读 pinctrl/core→
+USB RAM 诊断的顺序验收。下一步推进 SCSI 只读命令/解析、块设备及
+显式 BSP 诊断，再用指定 USB 存储设备上板验证；BOT 传输类通过模型
+和链接不等于磁盘可用，USB 其余接口及完整 20 类硬件目标继续保留。
