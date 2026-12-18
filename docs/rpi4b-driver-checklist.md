@@ -50,8 +50,14 @@ GET_MAX_LUN/匹配 EP0 恢复后回退、CBW/data/CSW、data STALL 清管、
 正常/十三种关系场景、532 个故障、61 个拒绝及 29 份反向控制通过；
 两种 ARM64 库/正常镜像与独立保留 BOT API 的 ELF 链接通过。未知
 IN STALL 前缀返回 ENODATA，不暴露未知数据、不重放 CBW/data。
-正常 BSP 仍未提取 BOT 对象，SCSI/块设备、BSP 和新增真机验收
-仍未完成，USB 存储可用性未宣称通过。
+后续增加公共只读 SCSI 及实际 MSC/BOT 适配：INQUIRY/TUR/
+CAPACITY10/16、READ10/16、有界 CPU staging、一次 REQUEST SENSE，
+整请求预检、完整 chunk 发布、ready/generation 与显式 reprobe。
+通用模型 1426 个场景、实际 SCSI/MSC/BOT/xHCI 的 117 个场景和
+719 条命令链、24 份编译成功的反向控制通过。完整 USB suite、
+两种 ARM64 库/镜像及独立 API ELF 链接通过。正常 BSP 仍未提取
+SCSI/MSC/BOT 对象，block/VFS、BSP 和新增真机验收仍未完成，
+USB 存储可用性未宣称通过，完整 20 类范围保持。
 
 该清单覆盖板载功能及接口类别，不承诺兼容所有外接 USB 设备、HAT、
 摄像头或显示器。每个新驱动必须记录上游版本和许可、默认配置、

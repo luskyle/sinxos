@@ -21,8 +21,9 @@
 | [net](net/README.md) | 软件回环、MDIO、PHY、GENET DMA/IRQ 与 IPv4 网卡适配 |
 | [random](random/README.md) | RNG200 原始随机字读取 |
 | [serial](serial/README.md) | PL011 有界中断接收核心 |
+| [storage](storage/README.md) | 只读 SCSI 探测、容量/sense 校验和有界块读取；未接 block/VFS/BSP |
 | [thermal](thermal/README.md) | BCM2711 AVS 只读温度传感器 |
-| [usb](usb/README.md) | 轮询 xHCI、单设备 EP0 与 USB 2.0 Hub 描述符/状态 |
+| [usb](usb/README.md) | 轮询 xHCI、多设备 EP0/Hub、FS/HS bulk、BOT 恢复与只读 MSC/SCSI 适配 |
 | [watchdog](watchdog/README.md) | BCM PM 看门狗、整机复位与 `/dev/watchdog0` |
 | [wireless](wireless/README.md) | Broadcom 背板/固件/SDPCM/CLM、扫描与 station 控制、独立 worker IPv4/ARP WLAN 网卡；常驻 BSP 重复启停修正待真机重验 |
 

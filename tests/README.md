@@ -681,7 +681,21 @@ STALL 前缀返回 ENODATA 而不复制 CPU 数据；Phase Error 忽略 residue
 任一恢复阶段、重复调用和失败关闭/Halt 的持有语义，以及预检/
 workspace CPU/bus 别名、对象复制、BUSY 重入与 tag 回绕。两种 ARM64
 库和正常镜像构建、独立显式保留 BOT API 的 ELF 链接通过；正常
-BSP 没有提取 BOT 对象，尚无 SCSI/块设备/真机接入。
+BSP 没有提取 BOT 对象；后续只读 SCSI/MSC 如下，块设备/真机仍待接入。
+
+`./tests/storage/run_tests.sh` 的独立 CDB 脚本覆盖只读 SCSI 核心，
+ASan/UBSan 下 1426 个场景通过：INQUIRY/TUR/CAPACITY10/16、
+1/512/520/4096/65536 块长、uint64 容量、READ10 65535 限制和
+32 位地址边界转 READ16、完整 chunk 才发布、准确 completed、
+fixed/descriptor sense 声明长度/类型唯一性/错误映射、一次 sense
+而不递归/重放、ready/generation/显式 reprobe、对象/别名/溢出/重入。
+前置拒绝保持 `*completed`，通过预检后从零开始计数。
+USB suite 中 `test_usb_msc.c` 实际连接 SCSI/MSC/BOT/xHCI，117 个
+场景、719 条命令链，覆盖 FS/HS 根设备和四种 TT 拓扑，独立预先脚本
+核对 DMA ring 上的 CDB，含 IN STALL/status1 的 sense、status0
+ENODATA、短读及 CBW 超时后显式 reset/reprobe。24 份编译成功的反向
+控制均被断言拒绝。两种 ARM64 库/正常镜像及独立保留新 API 的 ELF
+链接通过；正常 ELF 没有提取这些对象，尚无 block/VFS/BSP 或真机调用。
 
 新版 `--xhci-test` 增加 `XHCITEST ROOT port=...` 和
 `XHCITEST SLOTS identified=N closed=N`，逐个识别其他已连接根端口的

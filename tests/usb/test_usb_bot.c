@@ -704,7 +704,11 @@ static void check_inconsistent_data(unsigned int topology)
   faulted++;
 }
 
-int main(void)
+#ifndef USB_BOT_TEST_MAIN
+#define USB_BOT_TEST_MAIN main
+#endif
+
+int USB_BOT_TEST_MAIN(void)
 {
   for (unsigned int topology = 0; topology <= 4u; topology++)
     for (unsigned int fs = 0; fs < (topology ? 1u : 2u); fs++)

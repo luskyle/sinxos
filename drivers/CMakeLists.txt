@@ -221,7 +221,8 @@ if(CONFIG_XHCI)
   if(NOT CONFIG_ARCH_ARM64)
     message(FATAL_ERROR "XHCI requires ARM64")
   endif()
-  target_sources(drivers PRIVATE usb/xhci.c usb/usb_config.c usb/usb_bot.c)
+  target_sources(drivers PRIVATE usb/xhci.c usb/usb_config.c usb/usb_bot.c
+    usb/usb_msc.c storage/scsi.c)
 endif()
 
 if(CONFIG_USB_HUB)

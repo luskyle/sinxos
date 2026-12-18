@@ -32,7 +32,7 @@
 | 时钟、复位和电源             | BCM2711 看门狗整机复位已在真机部分验证；尚未实现通用的设备树时钟、复位和电源服务。                                                                        | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
-| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式 pipe reset、配置选择、EP0 STALL/双 bulk 停止及 BOT 传输类的模型和 ARM64 构建；SCSI/块设备及下游设备真机未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
+| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式 pipe reset、配置选择、EP0 STALL/双 bulk 停止、BOT 及只读 SCSI/MSC 的模型和 ARM64 构建；block/VFS/BSP 存储接入及下游设备真机未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
@@ -3281,3 +3281,72 @@ CRC32 `dbf39d3e`。协议核对 USB-IF BOT Revision 1.0 3/5/6，
 USB RAM 诊断的顺序验收。下一步推进 SCSI 只读命令/解析、块设备及
 显式 BSP 诊断，再用指定 USB 存储设备上板验证；BOT 传输类通过模型
 和链接不等于磁盘可用，USB 其余接口及完整 20 类硬件目标继续保留。
+
+### 2026-12-18：只读 SCSI 与实际 MSC/BOT 适配（未接 block/VFS/BSP、未上板）
+
+新增公共 `drivers/storage/scsi.c/.h` 和 `drivers/usb/usb_msc.c/.h`，随
+`CONFIG_XHCI` 编译。MSC 直接调用生产 BOT/xHCI；没有虚构 host 操作
+或自动配置设备。零初始化精确对象，owner 串行化同一 controller，
+独立常驻 CPU staging 与四个 BOT DMA workspace 分离；初始化不发 I/O。
+
+SCSI 按 INQUIRY36→TEST UNIT READY→CAPACITY10→必要的 CAPACITY16
+探测 connected direct-access PDT0；检查完整长度、设备类型、块长与
+容量一致性、RC_BASIS/P_TYPE，拒绝零块长和 last LBA=UINT64_MAX。
+仅完整成功才发布 uint64 块数、ready 和非零 generation，不计算溢出的
+总字节数。RC_BASIS0 仅使用初始连续范围，RDPROTECT0 只读 user data，
+不宣称完整 zoned、PI 或 legacy SCSI 支持。
+
+读取先验证整请求范围、字节数/CPU 溢出和别名。预检拒绝保持输出和
+`*completed`；通过预检后从零计数。按 transport 上限分块，READ10
+不超过 65535 块、不跨 32 位地址边界，高地址使用 READ16。每块完整
+成功才从独立 staging 复制，失败 chunk 不发布，已验证前缀及 completed
+保留。零块不发 READ；I/O/协议失败使 ready 失效，必须显式重新 probe。
+无写、START/STOP、锁盘、模式切换、挂载或隐式重放。
+
+只有已知 status1 发一次 REQUEST SENSE252，不递归；transport 错误
+不发 sense。fixed70/71、descriptor72/73 校验声明总长、完整 descriptor
+边界及类型唯一性，畸形数据不发布。NOT READY/无介质/UNIT ATTENTION/
+ILLEGAL REQUEST/DATA PROTECT 分别映射并保留原 opcode 和 sense 错误。
+实际 BOT 对 IN STALL 的未知前缀可返回 ENODATA：仅有效 status1 转到
+一次 sense，status0 仍保留错误且不暴露数据。超时后需 owner 显式
+BOT reset，再 probe；不自动重放未知命令。
+
+验证：
+
+- ASan/UBSan 通用 SCSI 目标 1426 个场景通过；独立预先脚本检查 CDB、
+  大端、容量/块长、READ10/16 边界与 chunk、sense、publication、
+  completed、ready/generation/reprobe、别名/溢出/重入。
+- 真实 SCSI→MSC→BOT→xHCI 组合 117 个场景、719 条命令链通过，覆盖
+  FS/HS 根设备及四种最近/继承 single/multi-TT 拓扑；wire 在真实 DMA
+  ring 检查预先脚本 CDB，含短包、IN STALL、一次 CSW STALL、CBW 超时、
+  显式恢复和重新探测。没有从实际 CDB 反向生成 expected。
+- 完整 USB suite 回归通过，24 份先编译成功的反向控制均被断言拒绝，
+  最终源文件哈希已记录；不是把编译失败计为测试拒绝。
+- 两种 ARM64 库/正常镜像构建通过，既有 RWX LOAD 告警仍在。
+  **正常 ELF 没有提取 SCSI/MSC/BOT 对象**；另存显式保留 API 的独立
+  ELF 实际链接且无未定义符号，没有替换正常镜像或上板。
+
+证据：
+
+- `/tmp/sinxos-usb-msc-storage-20261218.log`
+- `/tmp/sinxos-usb-msc-usb-20261218.log`
+- `/tmp/sinxos-usb-msc-negative-controls-20261218/result.json`
+- `/tmp/sinxos-usb-msc-negative-controls-20261218/source-sha256.json`
+- `/tmp/sinxos-usb-msc-negative-controls.py`
+- `/tmp/sinxos-usb-msc-base-arm64-20261218.log`
+- `/tmp/sinxos-usb-msc-hub-arm64-20261218.log`
+- `/tmp/sinxos-usb-msc-link-evidence-20261218.log`
+- `/tmp/sinxos-usb-msc-arm64-linkprobe-20261218/`
+
+正常根镜像 643072 字节，SHA-256
+`61088f65b04d69d0f6aaf9e885efce450a41b8759dfe979d5247bdd10b4bc1ad`，
+CRC32 `3502a4b9`；正常 Hub 镜像 675840 字节，SHA-256
+`c5abd07c4ed37749e82e5b64814c31dd4d2b2c38e2e21d6547fa368642bbeab2`，
+CRC32 `94b8757b`。命令/参数独立实现依据 Seagate SCSI Commands
+Reference Manual Rev. M，章节及 PDF 哈希见公共 storage README。
+
+本阶段没有串口、TFTP、镜像加载或 SD 操作，未获得物理恢复确认。
+仍先恢复原 SD 启动/CRC，再验收 WLAN 两轮启停、只读 pinctrl/core，
+最后 USB RAM 诊断。下一步为只读 block/VFS、controller 统一串行与
+生命周期和显式 BSP 接入。模型/链接不能证明 USB 存储可用，完整 20 类
+硬件清单及其未完成范围保持。

@@ -7,7 +7,8 @@
 `usb_config.c/.h` 为独立 USB 2.0 配置读取/两条 bulk pipe 选择器，
 当前随 `CONFIG_XHCI` 编译，尚未由 BSP 调用。
 `usb_bot.c/.h` 为同样随 `CONFIG_XHCI` 编译的独立 BOT 同步传输类，
-直接调用实际 xHCI；目前只有主机组合模型，没有 SCSI/块设备/BSP 绑定。
+直接调用实际 xHCI。新增 `usb_msc.c/.h` 连接只读 SCSI 公共核心；
+目前只有主机组合模型，没有块设备/VFS/BSP 绑定。
 
 `CONFIG_XHCI` 提供控制器复位、scratchpad/DCBAA、单段 command/event/EP0
 环、root port power/reset、Enable Slot、Address Device、No-op 与
@@ -67,7 +68,7 @@ Setup 才清 USB 协议 STALL，不向 EP0 发 CLEAR_HALT，也不重发旧
 重复恢复拒绝，直到 slot/Halt；命令完成/输出不可信时隔离整个
 command context。USB TT 请求失败仍允许其他根设备用独立 buffer
 工作。BOT GET_MAX_LUN 的合法 STALL 现由 `usb_bot_bind` 使用此接口
-处理；SCSI 和板级恢复调用仍未接入。
+处理；SCSI 现经 MSC/BOT 间接使用，板级恢复调用仍未接入。
 
 `update_ep0_packet` 通过 Evaluate Context 只更新 EP0；从硬件输出 context
 保留其他字段，不重新 Address 或重置传输环。全速设备先以 8 字节包读取
@@ -139,7 +140,7 @@ clear halt 的 DATA0 配对；保留其他 endpoint、Slot、route 和 TT。
 buffer 工作。scratch 若遇 EP0 故障也必须保留。类驱动还需协调自身
 协议重置；pipe reset 不等于存储 BOT reset recovery。
 LS、SS/streams、bulk 大请求拆分、interrupt/isochronous endpoint、
-通用 USB host 框架、MSC/SCSI/块设备及其他设备类、热插拔和 USB-C/OTG
+通用 USB host 框架、块设备及其他设备类、热插拔和 USB-C/OTG
 仍待实现。
 不能由控制器枚举或 bulk 模型推断键盘/存储已可用。
 
@@ -201,8 +202,18 @@ NEEDS_RESET，不再接受 CBW，结果和 CPU 数据保持不变。现有 xHCI
 保留 tag/LUN；失败后 FAILED，禁止再次 reset/command 至 slot/Halt。
 它只预检独立 scratch，允许旧 CBW/data/CSW span 仍被 xHCI 持有；
 数据在 pipe Drop/恢复或 slot/Halt 前均不得重用。预检拒绝没有副作用。
-不自动重试 CBW/数据、不挂载磁盘；尚无 SCSI CDB 构造/解析、块设备
-注册、BSP 入口或真机证据，不能称为 USB 存储可用。
+不自动重试 CBW/数据、不挂载磁盘。SCSI CDB 构造/解析已在公共
+storage 层实现，仍无块设备注册、BSP 入口或真机证据。
+
+`usb_msc_initialize` 将选定 LUN 的只读 SCSI 核心接到实际
+`usb_bot_command`，初始化不发 I/O、不自动 probe/reset/注册。验证
+BOT READY、合法 LUN，CPU staging 与对象及四个 DMA workspace 不重叠；
+单次上限为 BOT bounce 与 CPU staging 的较小值。所有对象/内存常驻，
+与同一 xHCI owner 串行；MSC 局部 `busy` 不能替代 controller 锁。
+仅 BOT 返回有效 status1/ENODATA 时，允许 SCSI 发一次 REQUEST SENSE；
+status0 的未知 IN 前缀仍作为错误且不发布。完整的容量、分块读取、
+sense 和 publication 契约见 [storage README](../storage/README.md)。
+尚无 VFS、热插拔或常驻存储 owner，不能称为 USB 磁盘可用。
 
 `CONFIG_USB_HUB` 使用独立 control callback，验证两段读取的 USB 2.0
 Hub 描述符（1–31 个端口及完整 bitmap），提供 hub/port GET_STATUS、
@@ -225,6 +236,7 @@ multi-TT 还需要 SET_INTERFACE；本诊断不切换 alternate。
 
 ```sh
 ./tests/usb/run_tests.sh
+./tests/storage/run_tests.sh
 ./scripts/build_rpi4b_cli.sh --xhci-test
 ./scripts/build_rpi4b_cli.sh --xhci-hub-test
 ```
@@ -314,7 +326,7 @@ pipe reset 另核对同一规范 4.6.6/4.6.8/4.6.9 的 Drop/Reset/Stop
 Revision 1.0（本地 PDF SHA-256
 `9137e8eefaf366ba32c7f081719a75a403c48004d47f4252ec36d711dda84a23`），
 配置选择阶段只准备接口依赖；之后新增的 BOT CBW/CSW 与显式恢复
-实现和边界见上文，仍没有 SCSI/BSP/真机接入。
+实现和边界见上文，后续已增加只读 SCSI/MSC，仍没有 BSP/真机接入。
 EP0 恢复另核对 Intel 同一规范 4.6.8、4.6.10、4.10.2.1.2
 及 USB 2.0 5.5.5/11.24.2.3；合法 GET_MAX_LUN STALL 依据 BOT
 3.2。bulk 与 EP0 复用同一 TT 请求编码/预检，原 bulk 故障模型继续
@@ -351,6 +363,13 @@ Halt 保留对象。工作区/CPU 输出别名、配置/class/归属、复制对
 BUSY 重入和 tag 回绕也有断言。两种 ARM64 库/正常镜像构建通过；
 正常 ELF 尚未提取 BOT 对象，另存显式保留三个 BOT API 的独立 ELF，
 实际链接无未定义符号，没有替换正常镜像或上板。
+
+此后只读 SCSI 公共模型 1426 个场景和实际 SCSI/MSC/BOT/xHCI
+组合 117 个场景、719 条命令链通过 ASan/UBSan；24 份编译成功的
+反向控制均被断言拒绝。覆盖 1/512/520/4096/65536 字节块、CAPACITY16、
+READ10/16 地址/计数边界、CPU staging、sense 和显式恢复后的重新探测。
+完整 USB 回归及两种 ARM64 库/镜像通过。独立保留 MSC/SCSI/BOT
+API 的 ELF 链接无未定义符号，正常 BSP 仍未提取这些对象。
 
 2026-12-17 Rev 1.4 Pi 4B RAM 诊断通过：VL805 xHCI 1.0、31 个
 scratchpad，枚举并配置板载 VIA Hub `2109:3431`，读取四个下游端口

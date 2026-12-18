@@ -279,7 +279,14 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   ENODATA 保守处理已实现。1035 个正常/十三种关系场景、532 个故障、
   61 个拒绝和 29 份反向控制通过；两种 ARM64 库与正常镜像、独立
   保留 BOT API 的 ELF 链接通过。正常 BSP 尚未提取 BOT 对象，
-  接下来仍需 SCSI 只读命令/块设备、显式 BSP 诊断和真机验收。
+  随后新增只读公共 SCSI/MSC：INQUIRY/TUR/CAPACITY10/16、
+  READ10/16 和一次 REQUEST SENSE；CPU staging 隔离完整 chunk，
+  失败不发布该 chunk、不重放，需显式恢复/reprobe。1426 个通用场景、
+  117 个实际 SCSI/MSC/BOT/xHCI 组合场景（719 条命令链）及 24 份
+  编译成功的反向控制通过；完整 USB suite、两种 ARM64 库/正常
+  镜像和独立保留新 API 的 ELF 链接通过。正常 BSP 尚未提取新对象。
+  接下来仍需只读 block/VFS、controller 统一串行与生命周期、
+  显式 BSP RAM 诊断和指定存储设备真机验收。
 
 ### 阶段 4：显示、GPU、视频和平台收尾
 
