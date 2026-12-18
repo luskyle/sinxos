@@ -247,7 +247,14 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   24 次成功恢复、4680 次恢复后 TD、191 个阶段故障、24 个拒绝及
   22 份反向控制通过，两种 ARM64 链接通过；无 BSP reset 调用、
   类协议重置或真机证据。该依赖不能替代 BOT/SCSI 本身。
-  接下来需可靠的配置/接口选择、指定存储类只读验收和 interrupt
+  现已新增完整 USB 2.0 配置读取及 FS/HS alternate 0 的唯一两
+  bulk pipe 选择，最多 4096 字节；完整结构、interface/alternate、
+  endpoint 数/归属及 header/full 一致性校验，失败不发布结果。
+  68 个有效配置、101 个拒绝、57 个读取故障、40000 个畸形输入和
+  22 份反向控制通过；6 个组合模型经 EP0 读取后完成 792 个 bulk TD。
+  两种 ARM64 库与正常镜像构建、独立显式保留 API 的 ELF 链接通过，
+  正常 BSP 仍未引用该对象。接下来需配置选择的 BSP/类绑定、
+  BOT/SCSI 事务及类层恢复、指定存储类只读验收和 interrupt
   endpoint/键盘，再补 IRQ/热插拔、USB-C 和完整 USB 3，
   USB 支持状态不升级为完成。
 

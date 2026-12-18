@@ -632,6 +632,19 @@ controller，每次故障再验证 Disable Slot/Halt 失败保留对象和 DMA�
 链接新 API 且无未定义符号；尚无 BSP reset 调用、BOT 协议恢复或
 真机 bulk 证据。
 
+`test_usb_config.c` 覆盖 FS/HS 完整配置读取和两 pipe 接口选择：
+68 个有效配置、101 个结构/支持范围拒绝、57 个读取故障场景。
+检验 header/full 精确长度和九字节头稳定性、无请求重试、输出只在
+成功发布；稀疏 interface、交错 alternate、默认 0、重复/跨 interface
+endpoint、control direction、包长、4 KiB 界限、畸形后缀和多个
+候选拒绝均有断言。40000 份确定性畸形输入用实际长度的 ASan 分配
+验证边界和输入不变。22 份错误实现编译后被断言拒绝。
+`test_xhci_bulk_config.c` 组合实际解析器和 xHCI 核心：6 个拓扑/速度
+会话，12 次真实 EP0 环读取、792 个 bulk TD，明确区分 descriptor
+index=4、配置值=17、接口号=9。两种 ARM64 库编译和正常镜像构建
+通过；正常 BSP 未引用新库对象，另有显式保留 API 的独立链接检查，
+无未定义符号。无 BSP/设备类/真机接入。
+
 新版 `--xhci-test` 增加 `XHCITEST ROOT port=...` 和
 `XHCITEST SLOTS identified=N closed=N`，逐个识别其他已连接根端口的
 设备并显式 Disable Slot。新增设备只读取描述符；原主设备若为 USB 2.0

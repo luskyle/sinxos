@@ -108,6 +108,9 @@ struct fake_controller_s
   unsigned int clear_tt_requests;
   bool recovery_ring_initialized;
   struct xhci_trb_s recovery_ring_before[XHCI_DEFAULT_EP0_TRBS];
+  const uint8_t *configuration;
+  size_t configuration_length;
+  unsigned int configuration_index;
   unsigned int flush_sequence;
   struct fake_ring_flush_s flushes[16];
   unsigned int event_producer;
@@ -767,7 +770,15 @@ static void consume_control(unsigned int slot)
         {
           uint8_t *bytes = (uint8_t *)(uintptr_t)
             (trb->parameter - FAKE_BUS_OFFSET);
-          for (unsigned int i = 0; i < length; i++)
+          if (fake.configuration && type == 0x80u && request == 6u &&
+              (value >> 8) == 2u)
+            {
+              assert(target_index == 0 &&
+                     (value & 0xffu) == fake.configuration_index &&
+                     length <= fake.configuration_length);
+              memcpy(bytes, fake.configuration, length);
+            }
+          else for (unsigned int i = 0; i < length; i++)
             {
               bytes[i] = endpoint_status ?
                 (i == 0 ? fake.devices[slot].bulk[target->id].halted : 0) :

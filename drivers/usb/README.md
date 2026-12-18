@@ -4,6 +4,8 @@
 并对照 U-Boot v2025.01 `drivers/usb/host/xhci*.c`（GPL-2.0+）
 和 Linux v6.12 xHCI（GPL-2.0）核对，不包含其源码。
 `usb_hub.c/.h` 为 Apache-2.0 独立的 USB 2.0 Hub 描述符/状态客户端。
+`usb_config.c/.h` 为独立 USB 2.0 配置读取/两条 bulk pipe 选择器，
+当前随 `CONFIG_XHCI` 编译，尚未由 BSP 调用。
 
 `CONFIG_XHCI` 提供控制器复位、scratchpad/DCBAA、单段 command/event/EP0
 环、root port power/reset、Enable Slot、Address Device、No-op 与
@@ -103,6 +105,31 @@ LS、SS/streams、bulk 大请求拆分、interrupt/isochronous endpoint、
 通用 USB host 框架、设备类、热插拔及 USB-C/OTG 仍待实现。
 不能由控制器枚举或 bulk 模型推断键盘/存储已可用。
 
+`usb_config_read_bulk` 对 caller 选定的配置 descriptor index 先读
+9 字节头，再读完整集合，要求准确长度且头部逐字节一致。只发
+GET_DESCRIPTOR，不自动尝试下一个配置或重试；callback 自行处理
+DMA/CPU 拷贝，不能假设库的栈内存可 DMA。caller 应先验证设备
+`bNumConfigurations`，descriptor index 与 `bConfigurationValue`
+不同。也可对完整、不可变的内存集合调用 `usb_config_select_bulk`。
+
+配置支持范围限制为 FS/HS、总长最多 4096 字节、alternate 0、
+指定 class/subclass/protocol 且恰好一条 bulk IN 和一条 bulk OUT。
+校验完整 descriptor walk、标准描述符最小长度、配置头、interface
+计数/每个 interface 的 default 0、重复 (interface, alternate)、
+每个 alternate 的 endpoint 数/重复地址和跨 interface 地址归属；
+同 interface 的不同 alternate 可复用地址，非零 control endpoint
+按忽略 direction 处理。允许稀疏 interface number、交错 alternate、
+class/vendor 描述符和标准描述符扩展，endpoint 属性的保留位忽略；
+bulk 包长按实际 FS/HS 校验，不接受 high-bandwidth 位。
+不解释其他 class 或 periodic endpoint 的私有内容/调度语义。
+
+选择必须唯一，多个候选返回 `-EEXIST`，可由 caller 明确 interface
+number 后重新解析；不跨 alternate 拼接 endpoint，不返回有效前缀
+掩盖畸形后缀。失败不发布选择结果。返回配置值、接口号、地址/包长
+和声明的耗电量；耗电量不是供电许可，成功选择也不表示完成设备配置、
+类协议、块设备注册或真实收发。更大配置、非默认 alternate、其他
+endpoint 布局和速度仍需后续扩展。
+
 `CONFIG_USB_HUB` 使用独立 control callback，验证两段读取的 USB 2.0
 Hub 描述符（1–31 个端口及完整 bitmap），提供 hub/port GET_STATUS、
 逻辑 PORT_POWER、端口禁用和有界复位。复位要求独占已供电端口：
@@ -164,6 +191,16 @@ bulk 新增 FS/HS 两设备四个 endpoint 共 1028 次交替传输，含 0/1/
 被断言拒绝。两种 ARM64 镜像链接 `xhci_bulk_reset`，仍无 BSP 调用、
 设备类或新增真机证据。
 
+配置选择测试通过 68 个有效配置、101 个结构/支持范围拒绝、57 个
+读取故障及 40000 份确定性畸形输入（按实际输入长度分配 ASan 缓冲）。
+6 个组合模型经真正的 xHCI EP0 环读取配置、准备两个 endpoint，
+再成功设置配置并完成 792 个 bulk TD，覆盖 FS/HS、single/multi-TT
+和经 FS Hub 继承 TT；descriptor index=4、配置值=17、接口号=9
+分别校验。22 份错误实现编译后被断言拒绝。两种 ARM64 正常镜像
+构建通过，库包含新接口，但正常 ELF 因 BSP 未引用而未提取该对象；
+另用相同链接输入、显式保留两个 API 的独立 ELF 验证链接且无未定义
+符号。未将这个链接检查当作板级接入或真机证据。
+
 本次按 U-Boot v2025.01 commit
 `6d41f0a39d6423c8e57e92ebbe9f8c0333a63f72` 的 `xhci.c`、
 `xhci-mem.c` 和 `include/usb/xhci.h` 核对 slot 命令、输出 context
@@ -187,6 +224,11 @@ xHCI Requirements Specification Revision 1.2（May 2019）的
 pipe reset 另核对同一规范 4.6.6/4.6.8/4.6.9 的 Drop/Reset/Stop
 状态与退役规则，以及 USB 2.0 11.24.2.3 的 CLEAR_TT_BUFFER
 请求编码。仅核对协议，独立实现；未将规范支持范围扩大为实测范围。
+配置规则核对同一 USB 2.0 9.4.3、9.6.3、9.6.5、9.6.6。后续
+存储协议参考 USB-IF Mass Storage Class Bulk-Only Transport
+Revision 1.0（本地 PDF SHA-256
+`9137e8eefaf366ba32c7f081719a75a403c48004d47f4252ec36d711dda84a23`），
+本阶段只为接口选择准备依赖，没有实现其 CBW/CSW 或类层恢复。
 
 2026-12-17 Rev 1.4 Pi 4B RAM 诊断通过：VL805 xHCI 1.0、31 个
 scratchpad，枚举并配置板载 VIA Hub `2109:3431`，读取四个下游端口

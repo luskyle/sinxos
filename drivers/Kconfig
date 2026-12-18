@@ -203,6 +203,8 @@ config XHCI
 	  Initialize an xHCI controller, configure its command and event
 	  rings, control root ports and issue Enable Slot commands using
 	  caller-provided MMIO and DMA-workspace buffers.
+	  Includes bounded USB 2.0 configuration parsing and explicit
+	  alternate-zero bulk interface selection; no automatic class binding.
 
 config USB_HUB
 	bool "USB 2.0 hub descriptor and status queries"

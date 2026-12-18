@@ -32,7 +32,7 @@
 | 时钟、复位和电源             | BCM2711 看门狗整机复位已在真机部分验证；尚未实现通用的设备树时钟、复位和电源服务。                                                                        | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
-| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位、FS/HS bulk 与显式 pipe reset 的模型和 ARM64 构建，尚无设备类和下游设备真机验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
+| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式 pipe reset 与配置选择的模型和 ARM64 构建，尚无设备类和下游设备真机验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
@@ -3026,3 +3026,76 @@ pinctrl/core→USB RAM 诊断顺序。下一步推进严格配置/接口选择�
 BOT/SCSI 只读事务和类层恢复，再增加显式 BSP 诊断。设备类、bulk
 真机、interrupt/isochronous、IRQ/热插拔、USB-C/OTG、完整 USB 3
 和其余板载硬件仍未完成，20 类清单保持完整目标。
+
+### 2026-12-18：USB 完整配置读取与两 bulk pipe 选择（未接 BSP、未上板）
+
+新增公共 `usb_config.c/.h`，随 `CONFIG_XHCI` 编译；不依赖具体
+controller 对象。`usb_config_read_bulk` 对 caller 选定的 descriptor
+index 先读 9 字节配置头，再按 wTotalLength 读取完整集合，要求准确
+长度和头部逐字节一致，只发 GET_DESCRIPTOR、不重试或自动遍历配置。
+caller 先从已验证设备描述符确认 bNumConfigurations；callback 负责
+DMA buffer 与 CPU 结果的拷贝，不能把库栈内存直接当 DMA。已有完整
+不可变集合可调用 `usb_config_select_bulk`，结果只在成功时发布。
+
+当前选择范围：FS/HS，最多 4096 字节，指定 class/subclass/protocol，
+alternate 0 且恰好一条 bulk IN 和一条 bulk OUT。支持稀疏 interface
+number、交错 alternate、同 interface 跨 alternate 地址复用、未知
+class/vendor 描述符及标准描述符扩展。完整 walk 校验每段长度、配置
+头/interface 数、每个 interface 的 default 0、重复的接口/alternate、
+各 alternate 的 endpoint 数/重复地址、跨 interface endpoint 归属，
+control direction 按 USB 忽略。bulk 包长按 FS/HS 校验；不解释未选
+class 的私有内容或 periodic endpoint 调度。多个合法候选返回 EEXIST，
+可由 owner 明确 interface 后重新解析；不跨 alternate 拼接，也不能
+用有效前缀掩盖畸形后缀。结果给出配置值、接口号、地址/包长及声明
+耗电量，后者不是供电许可。更大配置、非默认 alternate 或不同 endpoint
+布局仍待扩展；此阶段没有自动绑定、配置外设或实现 BOT/SCSI。
+
+测试结果：
+
+- ASan/UBSan 完整 USB suite 通过。选择器 68 个有效配置、101 个
+  结构/支持范围拒绝、57 个读取故障和 40000 份确定性畸形输入通过。
+  畸形输入按实际长度分配 ASan 缓冲，检查无越界、输入不变及失败
+  不发布结果；精确 4096 字节集合可解析，超过上限显式拒绝。
+- 6 个组合会话使用实际配置解析器和实际 xHCI 核心，由 EP0 transfer
+  ring 读取配置（12 次），准备两个 endpoint，成功 SET_CONFIGURATION
+  后完成 792 个真实非零 bulk TD。覆盖 FS/HS、single/multi-TT、经
+  FS Hub 继承 TT。descriptor index=4、bConfigurationValue=17、
+  bInterfaceNumber=9 独立检查，未配 USB 配置时数据仍拒绝。
+- 22 份错误实现先编译成功、再被断言拒绝，覆盖忽略总长/短读/头变化、
+  正返回错误、缺 endpoint/interface/default/重复检查、跨接口共享、
+  control direction、坏包长、错 alternate/protocol/显式接口、歧义
+  选择、同向 pair、混淆配置值、提前接受前缀、失败改输出及错误处理
+  endpoint 属性保留位。
+- 根/Hub 两种 ARM64 正常镜像构建成功，`libdrivers.a` 含新接口。
+  **正常 ELF 没有提取配置对象，因为 BSP 还未引用它。**另外保留
+  原链接输入，仅对两个配置 API 增加 undefined 保留参数并另存独立
+  ELF，确认新对象可实际链接且无未定义符号。这只是链接检查，没有
+  替换正常 ELF/镜像，更没有运行新接口的真机证据。
+
+证据：
+
+- `/tmp/sinxos-usb-config-tests-20261218.log`
+- `/tmp/sinxos-usb-config-negative-controls-20261218/result.json`
+- 同目录 `source-sha256.json`、变体源码与编译/运行日志
+- `/tmp/sinxos-usb-config-base-arm64-20261218.log`
+- `/tmp/sinxos-usb-config-hub-arm64-20261218.log`
+- `/tmp/sinxos-usb-config-build-isolation-20261218.log`：构建配置隔离通过。
+- `/tmp/sinxos-usb-config-link-evidence-20261218.log`
+- `/tmp/sinxos-usb-config-arm64-linkprobe-20261218/`：独立 ELF、原链接
+  命令及输出；未生成上板镜像。
+
+正常根镜像 638976 字节、SHA-256
+`a337b7a143b470a4735148c4c259ca2ed80b9af7bc4ab71dd240e451734066b0`、
+CRC32 `1fe643e2`；正常 Hub 镜像 671744 字节、SHA-256
+`355bbd7220aac7bc65e2c6e2d72659b84051d2841833780209aa53520064e036`、
+CRC32 `1fafaeb4`。两者不调用配置选择或 bulk/reset；既有 RWX LOAD
+告警仍在。配置规则核对 USB 2.0 9.4.3/9.6.3/9.6.5/9.6.6。已取得
+USB-IF BOT Revision 1.0 全文，PDF SHA-256
+`9137e8eefaf366ba32c7f081719a75a403c48004d47f4252ec36d711dda84a23`，
+只用于后续协议核对，没有复制其他实现源码。
+
+本轮没有串口、TFTP、镜像加载或 SD 操作。原 SD/CRC、WLAN 两轮启停、
+只读 pinctrl/core 及新 USB RAM 诊断仍按之前顺序待验收。下一步推进
+BOT CBW/data/CSW、只读 SCSI 和类层 reset recovery，再接显式 BSP
+诊断；配置解析、bulk 模型和独立链接检查不能算存储已可用。其余
+USB 功能和全部 20 类板载硬件目标继续保持未完成项。

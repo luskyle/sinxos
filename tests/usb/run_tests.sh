@@ -8,7 +8,9 @@ board_binary="$(mktemp)"
 port_binary="$(mktemp)"
 child_binary="$(mktemp)"
 reset_binary="$(mktemp)"
-trap 'rm -f -- "${binary}" "${hub_binary}" "${board_binary}" "${port_binary}" "${child_binary}" "${reset_binary}"' EXIT
+config_binary="$(mktemp)"
+config_xhci_binary="$(mktemp)"
+trap 'rm -f -- "${binary}" "${hub_binary}" "${board_binary}" "${port_binary}" "${child_binary}" "${reset_binary}" "${config_binary}" "${config_xhci_binary}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -22,6 +24,21 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/usb/test_xhci_bulk_reset.c" \
   "${root}/drivers/usb/xhci.c" -o "${reset_binary}"
 "${reset_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/usb/test_usb_config.c" \
+  "${root}/drivers/usb/usb_config.c" -o "${config_binary}"
+"${config_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/usb/test_xhci_bulk_config.c" \
+  "${root}/drivers/usb/xhci.c" \
+  "${root}/drivers/usb/usb_config.c" -o "${config_xhci_binary}"
+"${config_xhci_binary}"
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
