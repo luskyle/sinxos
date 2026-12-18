@@ -86,6 +86,25 @@ struct xhci_setup_s
 } __attribute__((packed));
 
 struct xhci_s;
+struct xhci_device_s;
+
+/* Original caller-owned object/ring must survive until Disable Slot/Halted.
+ * A failed bulk TD retains its data mapping too; there is no endpoint reset
+ * or independent endpoint close in this initial synchronous implementation.
+ */
+struct xhci_bulk_endpoint_s
+{
+  struct xhci_device_s *device;
+  struct xhci_dma_buffer_s ring;
+  struct xhci_dma_buffer_s retained_data;
+  unsigned int id;
+  unsigned int address;
+  unsigned int max_packet;
+  unsigned int index;
+  unsigned int cycle;
+  unsigned int count;
+  bool running;
+};
 
 struct xhci_device_workspace_s
 {
@@ -106,6 +125,8 @@ struct xhci_device_s
   /* A failed TD can still access this span until Disable Slot/Halted. */
   struct xhci_dma_buffer_s retained_data;
   struct xhci_device_s *parent;
+  struct xhci_bulk_endpoint_s *bulk[32];
+  unsigned int configuration;
   unsigned int slot_id;
   unsigned int root_port;
   unsigned int parent_port;
@@ -233,3 +254,20 @@ int xhci_device_control(struct xhci_device_s *device,
  */
 int xhci_device_update_ep0_packet(struct xhci_device_s *device,
                                   unsigned int max_packet);
+/* Prepare FS/HS bulk endpoints before a successful standard
+ * SET_CONFIGURATION(nonzero) on EP0. No data may be submitted until that
+ * request succeeds. Prepared endpoints prohibit SET_INTERFACE or another
+ * configuration until their device is closed; SS/LS/streams are unsupported.
+ * Configure failure retains the endpoint object and ring until slot/Halt.
+ */
+int xhci_bulk_open(struct xhci_device_s *device,
+                    struct xhci_bulk_endpoint_s *endpoint,
+                    const struct xhci_dma_buffer_s *ring,
+                    unsigned int address, unsigned int max_packet);
+/* One Normal TRB per TD, at most 64 KiB without crossing a 64-KiB bus
+ * boundary. A short IN packet succeeds with its actual count; other errors
+ * quarantine this endpoint and its DMA span until slot/Halt.
+ */
+int xhci_bulk_transfer(struct xhci_bulk_endpoint_s *endpoint,
+                        const struct xhci_dma_buffer_s *data, size_t length,
+                        size_t *transferred);

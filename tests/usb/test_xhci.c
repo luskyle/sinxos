@@ -29,6 +29,13 @@
 #define FAKE_ERDP_OFFSET (FAKE_RT_OFFSET + 0x38u)
 #define FAKE_DB0_OFFSET FAKE_DB_OFFSET
 
+struct fake_bulk_s
+{
+  struct xhci_trb_s *ring;
+  unsigned int consumer;
+  unsigned int cycle;
+};
+
 struct fake_device_s
 {
   bool enabled;
@@ -36,6 +43,7 @@ struct fake_device_s
   struct xhci_trb_s *ring;
   unsigned int consumer;
   unsigned int cycle;
+  struct fake_bulk_s bulk[32];
 };
 
 struct fake_ring_flush_s
@@ -76,6 +84,12 @@ struct fake_controller_s
   unsigned int disable_commands;
   unsigned int evaluate_commands;
   unsigned int data_slot_override;
+  unsigned int data_endpoint_override;
+  unsigned int bulk_completion;
+  unsigned int bulk_residual;
+  bool bulk_event_data;
+  unsigned int payload_flushes;
+  unsigned int payload_invalidates;
   unsigned int flush_sequence;
   struct fake_ring_flush_s flushes[16];
   unsigned int event_producer;
@@ -85,8 +99,10 @@ struct fake_controller_s
 
 static struct fake_controller_s fake;
 static struct xhci_s xhci;
+static uint8_t bulk_payload[2][65536] __attribute__((aligned(65536)));
 static void consume_command(void);
 static void consume_control(unsigned int slot);
+static void consume_bulk(unsigned int slot, unsigned int id);
 
 static uint64_t fake_bus(const void *cpu)
 {
@@ -110,6 +126,8 @@ static struct fake_ring_flush_s *ring_flush(const void *base)
 static void fake_flush(void *arg, const void *address, size_t size)
 {
   assert(arg == &fake);
+  if (address == bulk_payload[0] || address == bulk_payload[1])
+    { fake.payload_flushes++; }
   fake.flush_sequence++;
   if (size == XHCI_DEFAULT_EP0_TRBS * XHCI_TRB_SIZE)
     {
@@ -125,6 +143,13 @@ static void fake_flush(void *arg, const void *address, size_t size)
           ring_flush(base)->link = fake.flush_sequence;
         }
     }
+}
+
+static void fake_invalidate(void *arg, const void *address, size_t size)
+{
+  assert(arg == &fake && size != 0);
+  if (address == bulk_payload[0] || address == bulk_payload[1])
+    { fake.payload_invalidates++; }
 }
 
 static uint32_t fake_read_reg(unsigned int offset)
@@ -299,7 +324,9 @@ static void fake_write32(void *arg, uintptr_t address, uint32_t value)
             }
           else
             {
-              consume_control((offset - FAKE_DB_OFFSET) / 4u);
+              if (value == 1u)
+                { consume_control((offset - FAKE_DB_OFFSET) / 4u); }
+              else { consume_bulk((offset - FAKE_DB_OFFSET) / 4u, value); }
             }
         }
 
@@ -459,11 +486,32 @@ static void consume_command(void)
       uint32_t *input = (uint32_t *)(uintptr_t)
         (trb->parameter - FAKE_BUS_OFFSET);
       assert(slot <= 32u && fake.devices[slot].enabled);
-      assert(input[0] == 0 && input[1] == 1u);
-      assert(input[8] & (1u << 26));
-      for (unsigned int i = 16; i < XHCI_INPUT_CONTEXT_SIZE / 4u; i++)
+      assert(input[0] == 0 && (input[1] & 1u) != 0 && !(input[1] & 2u));
+      if (input[1] == 1u)
         {
-          assert(input[i] == 0); /* No endpoint context is being changed. */
+          assert(input[8] & (1u << 26));
+        }
+      for (unsigned int id = 1; id < 32u; id++)
+        {
+          uint32_t *ep = &input[(id + 1u) * 8u];
+          if (input[1] & (1u << id))
+            {
+              struct fake_bulk_s *b = &fake.devices[slot].bulk[id];
+              uint64_t dequeue = (uint64_t)ep[2] | ((uint64_t)ep[3] << 32);
+              assert(!b->ring && (id & 1u ? 6u : 2u) == ((ep[1] >> 3) & 7u));
+              assert(ep[0] == 0 && (ep[1] & 0xffffu) == ((id & 1u ? 6u : 2u) << 3 | 6u));
+              assert(ep[4] == ep[1] >> 16 && ep[5] == 0 && ep[6] == 0 && ep[7] == 0);
+              b->ring = (struct xhci_trb_s *)(uintptr_t)((dequeue & ~15ull) - FAKE_BUS_OFFSET);
+              struct fake_ring_flush_s *f = ring_flush(b->ring);
+              assert(f->link && f->full > f->link);
+              b->cycle = dequeue & 1u; b->consumer = 0;
+              if (fake.command_fail_type != type)
+                { memcpy(&fake.devices[slot].output[id * 8u], ep, 32u); }
+            }
+          else
+            {
+              for (unsigned int i = 0; i < 8u; i++) { assert(ep[i] == 0); }
+            }
         }
       if (fake.command_fail_type != type)
         {
@@ -490,6 +538,38 @@ static void consume_command(void)
         event_ring[index].status = 19u << 24; /* Context State Error. */
       }
   }
+}
+
+static void consume_bulk(unsigned int slot, unsigned int id)
+{
+  struct fake_bulk_s *b = &fake.devices[slot].bulk[id];
+  assert(fake.devices[slot].enabled && id >= 2u && id < 32u && b->ring);
+  struct xhci_trb_s *trb = consume_trb(b->ring, XHCI_DEFAULT_EP0_TRBS,
+                                     &b->consumer, &b->cycle);
+  unsigned int length = trb->status & 0x1ffffu;
+  assert((trb->control & ~1u) == ((1u << 10) | (1u << 5) | (id & 1u ? 4u : 0)));
+  assert((trb->status & ~0x1ffffu) == 0 && length <= 65536u);
+  if (length)
+    {
+      uint8_t *bytes = (uint8_t *)(uintptr_t)(trb->parameter - FAKE_BUS_OFFSET);
+      assert((trb->parameter & 65535u) + length <= 65536u);
+      assert(id & 1u ? fake.payload_invalidates != 0 : fake.payload_flushes != 0);
+      for (unsigned int i = 0; i < length; i++)
+        {
+          if (id & 1u) { bytes[i] = (uint8_t)(slot ^ id ^ i); }
+          else { assert(bytes[i] == (uint8_t)(slot ^ id ^ i)); }
+        }
+    }
+  else { assert(trb->parameter == 0); }
+  if (!fake.omit_control_status)
+    {
+      unsigned int index = fake.event_producer;
+      emit_event(fake_bus(trb), 32u, fake.data_slot_override ? fake.data_slot_override : slot,
+                 fake.data_endpoint_override ? fake.data_endpoint_override : id);
+      event_ring[index].status = ((fake.bulk_completion ? fake.bulk_completion : 1u) << 24) |
+                                 fake.bulk_residual;
+      if (fake.bulk_event_data) { event_ring[index].control |= 4u; }
+    }
 }
 
 static void consume_control(unsigned int slot)
@@ -603,7 +683,7 @@ static const struct xhci_io_s test_io =
   .write32 = fake_write32,
   .delay_us = fake_delay_us,
   .flush_dcache = fake_flush,
-  .invalidate_dcache = NULL,
+  .invalidate_dcache = fake_invalidate,
   .arg = &fake,
 };
 
@@ -1635,6 +1715,319 @@ static void check_hub_faults(void)
   assert(xhci_stop(&xhci) == 0);
 }
 
+static struct xhci_bulk_endpoint_s bulk_endpoints[4];
+static struct bulk_test_ring_s
+{
+  struct xhci_trb_s trbs[XHCI_DEFAULT_EP0_TRBS];
+} __attribute__((aligned(4096))) bulk_rings[4];
+
+static struct xhci_dma_buffer_s bulk_ring(unsigned int i)
+{
+  struct xhci_dma_buffer_s r =
+    { bulk_rings[i].trbs, fake_bus(bulk_rings[i].trbs), sizeof(bulk_rings[i].trbs) };
+  return r;
+}
+
+static void select_configuration(struct xhci_device_s *device)
+{
+  struct xhci_setup_s setup = { .request = 9u, .value = 1u };
+  size_t done = 99u;
+  assert(xhci_device_control(device, &setup, NULL, &done) == 0 && done == 0);
+  assert(device->configuration == 1u);
+}
+
+static void start_bulk_root(unsigned int speed)
+{
+  unsigned int slot;
+  start_devices();
+  memset(bulk_endpoints, 0, sizeof(bulk_endpoints));
+  memset(bulk_rings, 0xa5, sizeof(bulk_rings));
+  assert(xhci_enable_slot(&xhci, &slot) == 0);
+  assert(xhci_address_device(&xhci, slot, 1u, speed,
+                             speed >= 4u ? 512u : speed == 2u ? 8u : 64u) == 0);
+}
+
+static void open_bulk(unsigned int i, struct xhci_device_s *device,
+                       unsigned int address)
+{
+  struct xhci_dma_buffer_s r = bulk_ring(i);
+  unsigned int packet = device->speed == 3u ? 512u : 64u;
+  assert(xhci_bulk_open(device, &bulk_endpoints[i], &r, address, packet) == 0);
+  assert(bulk_endpoints[i].device == device && bulk_endpoints[i].running);
+}
+
+static void bulk_round(struct xhci_bulk_endpoint_s *ep, unsigned int row,
+                         size_t length, bool short_in)
+{
+  struct xhci_dma_buffer_s data =
+    { bulk_payload[row], fake_bus(bulk_payload[row]), sizeof(bulk_payload[row]) };
+  bool in = (ep->address & 128u) != 0;
+  size_t done = 99u;
+  unsigned int invalidates = fake.payload_invalidates;
+  unsigned int flushes = fake.payload_flushes;
+  for (size_t i = 0; i < length; i++)
+    {
+      bulk_payload[row][i] = in ? 0xccu : (uint8_t)(ep->device->slot_id ^ ep->id ^ i);
+    }
+  fake.bulk_completion = short_in ? 13u : 0;
+  fake.bulk_residual = short_in ? 4u : 0;
+  assert(xhci_bulk_transfer(ep, length ? &data : NULL, length, &done) == 0);
+  assert(done == length - (short_in ? 4u : 0));
+  assert(ep->retained_data.size == 0 && ep->running);
+  if (length)
+    {
+      assert(in ? fake.payload_invalidates == invalidates + 2u :
+                  fake.payload_flushes == flushes + 1u);
+      for (size_t i = 0; i < done; i++)
+        { assert(bulk_payload[row][i] == (uint8_t)(ep->device->slot_id ^ ep->id ^ i)); }
+    }
+  fake.bulk_completion = fake.bulk_residual = 0;
+}
+
+static void check_bulk_devices(void)
+{
+  struct xhci_device_workspace_s w;
+  struct xhci_device_s *root = &xhci.default_device;
+  struct xhci_setup_s setup = { .request = 9u, .value = 1u };
+  size_t done;
+  static const size_t lengths[] = { 0, 1, 63, 512, 65536 };
+  start_bulk_root(3u);
+  init_device_workspace(0u, &w);
+  assert(xhci_device_open(&xhci, &devices[0], &w, 2u, 1u, 8u) == 0);
+  open_bulk(0u, root, 0x8fu); /* DCI 31, then lower DCI must retain entries=31. */
+  open_bulk(1u, root, 1u);
+  open_bulk(2u, &devices[0], 0x81u);
+  open_bulk(3u, &devices[0], 1u);
+  assert((device_context[0] >> 27) == 31u);
+  assert((device_contexts[0][0] >> 27) == 3u);
+  assert(device_context[8] == 0 && (device_context[9] >> 16) == 64u);
+  unsigned int writes = fake.doorbell_writes;
+  assert(xhci_bulk_transfer(&bulk_endpoints[0], NULL, 0, &done) == -ENODEV);
+  assert(fake.doorbell_writes == writes);
+  select_configuration(root);
+  select_configuration(&devices[0]);
+  assert(xhci_device_control(root, &setup, NULL, &done) == -EBUSY);
+  setup.value = 0;
+  assert(xhci_device_control(root, &setup, NULL, &done) == -EBUSY);
+  setup.request_type = 1u; setup.request = 11u;
+  assert(xhci_device_control(root, &setup, NULL, &done) == -EBUSY);
+  setup = (struct xhci_setup_s){ .request_type = 2u, .request = 1u, .index = 0x8fu };
+  assert(xhci_device_control(root, &setup, NULL, &done) == -EBUSY);
+  struct xhci_bulk_endpoint_s copy = bulk_endpoints[0];
+  assert(xhci_bulk_transfer(&copy, NULL, 0, &done) == -ENODEV);
+  for (unsigned int round = 0; round < 257u; round++)
+    {
+      for (unsigned int i = 0; i < 4u; i++)
+        {
+          size_t length = lengths[round % 5u];
+          bulk_round(&bulk_endpoints[i], i & 1u, length,
+                       !(i & 1u) && length >= 4u && round % 7u == 0);
+        }
+    }
+  assert(xhci_device_close(&devices[0]) == 0);
+  assert(!bulk_endpoints[2].device && !bulk_endpoints[3].device);
+  assert(bulk_endpoints[0].device == root && bulk_endpoints[1].device == root);
+  assert(xhci_device_close(root) == 0);
+  for (unsigned int i = 0; i < 4u; i++) { assert(!bulk_endpoints[i].device); }
+  assert(xhci_stop(&xhci) == 0);
+
+  open_root_hub(3u, true, 4u, 2u);
+  select_configuration(root);
+  memset(bulk_endpoints, 0, sizeof(bulk_endpoints));
+  struct xhci_device_s *child = open_child(0u, root, 2u, 1u);
+  open_bulk(0u, child, 0x81u);
+  assert(device_contexts[0][0] == (2u | 1u << 20 | 1u << 25 | 3u << 27));
+  assert(device_contexts[0][2] == (1u | 2u << 8));
+  select_configuration(child);
+  setup = (struct xhci_setup_s){ .request = 9u, .value = 0 };
+  assert(xhci_device_control(root, &setup, NULL, &done) == -EBUSY);
+  setup = (struct xhci_setup_s){ .request_type = 1u, .request = 11u };
+  assert(xhci_device_control(root, &setup, NULL, &done) == -EBUSY);
+  bulk_round(&bulk_endpoints[0], 0, 63u, true);
+  assert(xhci_device_close(root) == -EBUSY);
+  fake.transfer_stall = true;
+  setup = (struct xhci_setup_s){ .request_type = 0x80u, .request = 6u };
+  assert(xhci_device_control(root, &setup, NULL, &done) == -EPIPE);
+  fake.transfer_stall = false;
+  assert(xhci_bulk_transfer(&bulk_endpoints[0], NULL, 0, &done) == -ENODEV);
+  assert(xhci_stop(&xhci) == 0 && !bulk_endpoints[0].device);
+}
+
+static void check_bulk_rejections(void)
+{
+  struct xhci_device_s *root = &xhci.default_device;
+  struct xhci_dma_buffer_s ring;
+  struct xhci_dma_buffer_s data =
+    { bulk_payload[0], fake_bus(bulk_payload[0]), sizeof(bulk_payload[0]) };
+  struct xhci_dma_buffer_s bad;
+  size_t done;
+  start_bulk_root(3u);
+  ring = bulk_ring(0u);
+  unsigned int writes = fake.doorbell_writes;
+  static const unsigned int bad_addresses[] = { 0, 0x80u, 0x10u, 0x90u, 0x101u };
+  for (unsigned int i = 0; i < sizeof(bad_addresses) / sizeof(bad_addresses[0]); i++)
+    { assert(xhci_bulk_open(root, &bulk_endpoints[0], &ring, bad_addresses[i], 512u) == -EINVAL); }
+  assert(xhci_bulk_open(root, &bulk_endpoints[0], &ring, 0x81u, 64u) == -EINVAL);
+  bad = ring; bad.bus++;
+  assert(xhci_bulk_open(root, &bulk_endpoints[0], &bad, 0x81u, 512u) == -EINVAL);
+  bad = ring; bad.bus = 0xffc0u;
+  assert(xhci_bulk_open(root, &bulk_endpoints[0], &bad, 0x81u, 512u) == -EINVAL);
+  bad = ring; bad.cpu = ep0_ring;
+  assert(xhci_bulk_open(root, &bulk_endpoints[0], &bad, 0x81u, 512u) == -EINVAL);
+  bad = ring; bad.bus = fake_bus(device_context);
+  assert(xhci_bulk_open(root, &bulk_endpoints[0], &bad, 0x81u, 512u) == -EINVAL);
+  xhci.hccparams1 &= ~1u;
+  assert(xhci_bulk_open(root, &bulk_endpoints[0], &ring, 0x81u, 512u) == -ENOTSUP);
+  xhci.hccparams1 |= 1u;
+  assert(fake.doorbell_writes == writes && !bulk_endpoints[0].device);
+  open_bulk(0u, root, 0x81u);
+  writes = fake.doorbell_writes;
+  bad = bulk_ring(1u);
+  assert(xhci_bulk_open(root, &bulk_endpoints[1], &bad, 0x81u, 512u) == -EBUSY);
+  assert(xhci_bulk_open(root, &bulk_endpoints[1], &ring, 2u, 512u) == -EINVAL);
+  for (unsigned int alias = 0; alias < 2u; alias++)
+    {
+      struct xhci_device_workspace_s w;
+      init_device_workspace(0u, &w);
+      if (alias) { w.ep0_ring.bus = ring.bus; }
+      else { w.ep0_ring.cpu = ring.cpu; }
+      assert(xhci_device_open(&xhci, &devices[0], &w, 2u, 1u, 8u) == -EINVAL);
+      assert(!devices[0].controller);
+    }
+  select_configuration(root);
+  writes++;
+  assert(xhci_bulk_open(root, &bulk_endpoints[1], &bad, 2u, 512u) == -EBUSY);
+  assert(xhci_bulk_transfer(&bulk_endpoints[0], &data, 65537u, &done) == -ENOTSUP);
+  bad = data; bad.bus += 1u;
+  assert(xhci_bulk_transfer(&bulk_endpoints[0], &bad, 65536u, &done) == -ENOTSUP);
+  bad = data; bad.bus = UINT64_MAX - 3u;
+  assert(xhci_bulk_transfer(&bulk_endpoints[0], &bad, 8u, &done) == -ENOTSUP);
+  bad = data; bad.cpu = (void *)(UINTPTR_MAX - 3u);
+  assert(xhci_bulk_transfer(&bulk_endpoints[0], &bad, 8u, &done) == -ENOTSUP);
+  bad = data; bad.size = 3u;
+  assert(xhci_bulk_transfer(&bulk_endpoints[0], &bad, 8u, &done) == -EINVAL);
+  assert(xhci_bulk_transfer(&bulk_endpoints[0], &ring, 32u, &done) == -EINVAL);
+  assert(xhci_bulk_transfer(&bulk_endpoints[0], &data, 0, &done) == -EINVAL);
+  xhci.hccparams1 &= ~1u;
+  assert(xhci_bulk_transfer(&bulk_endpoints[0], &data, 8u, &done) == -ENOTSUP);
+  xhci.hccparams1 |= 1u;
+  assert(fake.doorbell_writes == writes && bulk_endpoints[0].running);
+  assert(xhci_stop(&xhci) == 0);
+  for (unsigned int speed = 2u; speed <= 4u; speed += 2u)
+    {
+      start_bulk_root(speed);
+      ring = bulk_ring(0u);
+      assert(xhci_bulk_open(root, &bulk_endpoints[0], &ring, 0x81u, 512u) == -ENOTSUP);
+      assert(xhci_stop(&xhci) == 0);
+    }
+  for (unsigned int packet = 8u; packet <= 64u; packet *= 2u)
+    {
+      start_bulk_root(1u);
+      ring = bulk_ring(0u);
+      assert(xhci_bulk_open(root, &bulk_endpoints[0], &ring, 1u, packet) == 0);
+      assert(xhci_stop(&xhci) == 0);
+    }
+}
+
+static void check_bulk_faults(void)
+{
+  struct xhci_device_s *root = &xhci.default_device;
+  struct xhci_dma_buffer_s data =
+    { bulk_payload[0], fake_bus(bulk_payload[0]), sizeof(bulk_payload[0]) };
+  size_t done;
+  for (unsigned int mode = 0; mode < 10u; mode++)
+    {
+      start_bulk_root(3u);
+      open_bulk(0u, root, mode == 6u ? 1u : 0x81u);
+      open_bulk(1u, root, 0x82u);
+      struct xhci_device_workspace_s w;
+      init_device_workspace(0u, &w);
+      assert(xhci_device_open(&xhci, &devices[0], &w, 2u, 1u, 8u) == 0);
+      select_configuration(root);
+      fake.bad_completion = mode == 0u;
+      fake.data_slot_override = mode == 1u ? 2u : 0;
+      fake.data_endpoint_override = mode == 2u ? 9u : 0;
+      fake.bulk_completion = mode == 3u ? 6u : mode == 4u ? 19u :
+                             mode == 6u || mode == 7u ? 13u : 0;
+      fake.bulk_residual = mode == 5u ? 1u : mode == 6u ? 4u : mode == 7u ? 65u : 0;
+      fake.omit_control_status = mode == 8u;
+      fake.bulk_event_data = mode == 9u;
+      for (unsigned int i = 0; i < 64u; i++) { bulk_payload[0][i] = 1u ^ 2u ^ i; }
+      int expected = mode == 1u || mode == 2u || mode == 8u ? -ETIMEDOUT :
+                     mode == 3u ? -EPIPE : -EIO;
+      assert(xhci_bulk_transfer(&bulk_endpoints[0], &data, 64u, &done) == expected);
+      assert(done == 0 && !bulk_endpoints[0].running && bulk_endpoints[0].retained_data.size == 64u);
+      fake.bad_completion = fake.omit_control_status = fake.bulk_event_data = false;
+      fake.data_slot_override = fake.data_endpoint_override = 0;
+      fake.bulk_completion = fake.bulk_residual = 0;
+      unsigned int writes = fake.doorbell_writes;
+      assert(xhci_bulk_transfer(&bulk_endpoints[0], NULL, 0, &done) == -ENODEV);
+      assert(xhci_bulk_transfer(&bulk_endpoints[1], &data, 64u, &done) == -EINVAL);
+      struct xhci_setup_s setup = { .request_type = 0x80u, .request = 6u, .length = 8u };
+      assert(xhci_device_control(root, &setup, &data, &done) == -EINVAL);
+      for (unsigned int alias = 0; alias < 2u; alias++)
+        {
+          struct xhci_dma_buffer_s bad = bulk_ring(2u);
+          if (alias) { bad.bus = data.bus; }
+          else { bad.cpu = data.cpu; }
+          assert(xhci_bulk_open(&devices[0], &bulk_endpoints[2], &bad, 0x81u, 64u) == -EINVAL);
+          assert(!bulk_endpoints[2].device);
+        }
+      assert(fake.doorbell_writes == writes);
+      bulk_round(&bulk_endpoints[1], 1u, 512u, true);
+      /* Even Disable Slot failure must retain the caller-owned endpoint. */
+      struct xhci_bulk_endpoint_s saved = bulk_endpoints[0];
+      fake.command_fail_type = 10u;
+      assert(xhci_device_close(root) == -EIO);
+      assert(!memcmp(&saved, &bulk_endpoints[0], sizeof(saved)));
+      fake.halt_stuck = true;
+      assert(xhci_stop(&xhci) == -ETIMEDOUT);
+      assert(!memcmp(&saved, &bulk_endpoints[0], sizeof(saved)));
+      fake.halt_stuck = false;
+      assert(xhci_stop(&xhci) == 0 && !bulk_endpoints[0].device && !bulk_endpoints[1].device);
+    }
+  for (unsigned int phase = 0; phase < 2u; phase++)
+    {
+      for (unsigned int mode = 0; mode < 4u; mode++)
+        {
+          start_bulk_root(3u);
+          if (phase) { open_bulk(0u, root, 1u); }
+          fake.mismatch_command_type = 12u;
+          fake.bad_completion = mode == 0u; fake.wrong_command_slot = mode == 1u;
+          fake.command_fail_type = mode == 2u ? 12u : 0;
+          fake.command_omit_type = mode == 3u ? 12u : 0;
+          struct xhci_dma_buffer_s r = bulk_ring(phase);
+          assert(xhci_bulk_open(root, &bulk_endpoints[phase], &r, 0x81u, 512u) ==
+                 (mode == 3u ? -ETIMEDOUT : -EIO));
+          assert(xhci.command_fault && bulk_endpoints[phase].device == root &&
+                 !bulk_endpoints[phase].running);
+          struct xhci_bulk_endpoint_s saved = bulk_endpoints[phase];
+          assert(xhci_bulk_transfer(&bulk_endpoints[phase], NULL, 0, &done) == -EIO);
+          fake.halt_stuck = true;
+          assert(xhci_stop(&xhci) == -ETIMEDOUT);
+          assert(!memcmp(&saved, &bulk_endpoints[phase], sizeof(saved)));
+          fake.halt_stuck = false;
+          assert(xhci_stop(&xhci) == 0 && !bulk_endpoints[phase].device);
+        }
+    }
+  for (unsigned int mode = 0; mode < 4u; mode++)
+    {
+      start_bulk_root(3u);
+      open_bulk(0u, root, 0x81u);
+      fake.bad_completion = mode == 0u; fake.transfer_stall = mode == 1u;
+      fake.omit_control_status = mode == 2u;
+      fake.data_slot_override = mode == 3u ? 2u : 0;
+      struct xhci_setup_s setup = { .request = 9u, .value = 1u };
+      assert(xhci_device_control(root, &setup, NULL, &done) ==
+               (mode == 0u ? -EIO : mode == 1u ? -EPIPE : -ETIMEDOUT));
+      assert(root->configuration == 0 && !root->ep0_running);
+      unsigned int writes = fake.doorbell_writes;
+      assert(xhci_bulk_transfer(&bulk_endpoints[0], NULL, 0, &done) == -ENODEV);
+      assert(writes == fake.doorbell_writes);
+      assert(xhci_stop(&xhci) == 0 && !bulk_endpoints[0].device);
+    }
+}
+
 int main(void)
 {
   check_initialize();
@@ -1652,11 +2045,16 @@ int main(void)
   check_device_fault_isolation();
   check_hub_topology();
   check_hub_faults();
+  check_bulk_devices();
+  check_bulk_rejections();
+  check_bulk_faults();
   puts("xHCI controller tests passed.");
   puts("xHCI multi-device tests passed: 1920 interleaved controls, "
        "slot reuse, 20 command faults/reinitializations, "
        "4 EP0 isolation scenarios.");
   puts("xHCI hub topology passed: routes, inherited/nearest TT, MTT, "
        "five hops, parent close ordering and faulted branches.");
+  puts("xHCI bulk passed: 1028 interleaved FS/HS transfers, 64-KiB/short/zero TDs, "
+       "Hub child, 10 transfer/8 xHC configure/4 USB configure faults and DMA quarantine.");
   return 0;
 }

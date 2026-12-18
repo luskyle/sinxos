@@ -2875,3 +2875,82 @@ CRC。没有这些证据不能升级清单状态。
 热插拔、USB-C/OTG 和完整 USB 3 仍待完成。下一步先补通用 endpoint
 和传输生命周期，再接指定键盘/存储类；其他 19 类硬件仍按原清单
 依赖推进，全硬件目标未完成。
+
+### 2026-12-18：FS/HS bulk endpoint 生命周期（仅公共核心，未上板）
+
+Hub 阶段之后继续补齐存储类所需的传输基础。新增
+`xhci_bulk_open/transfer`，当前只支持 FS/HS、单 owner 同步调用、
+无 streams；未添加板级 bulk 诊断或设备类。每个 endpoint 由 caller
+持有独立传输环、索引/cycle、DCI、设备归属和失败数据 span。DCI
+按真实 endpoint 地址/方向计算，重复或复制对象不能取得原归属。
+FS bulk 包长限 8/16/32/64，HS 限 512；拒绝 LS 和 SS。
+
+打开时先验证 DMA 环完整范围/地址宽度/64 KiB 边界及所有已登记工作区
+和保留数据的 CPU/bus 别名，然后绑定对象，清零并完整 flush ring，
+最后用 Configure Endpoint Add Slot + 该 DCI。保留 EP0 和原 Slot
+Context 的 Hub/route/TT，Context Entries 保持最高有效 DCI；命令
+失败保留 endpoint/ring，整个 command context 隔离到成功停机。
+
+bulk endpoint 必须在 USB SET_CONFIGURATION 之前准备；只有标准
+SET_CONFIGURATION(nonzero) 的完整 EP0 status 成功后才记为已配置、
+开放 bulk 数据。失败时不能假设设备已配置，也不能用 prepared ring
+传数据。有 bulk endpoint 时不允许再次配置、SET_INTERFACE 或独立
+CLEAR/SET_FEATURE(ENDPOINT_HALT)，因为这些请求会改变设备 endpoint/
+toggle，而本阶段尚无配套 xHC reset/dequeue/drop 生命周期。有已绑定
+子设备的 Hub 也禁止改配置/alternate。
+
+每次一个 Normal TRB，长度 0..65536，不跨 64 KiB bus 边界；不自动
+拆大请求或追加 OUT ZLP，调用者按设备协议显式提交。IN short packet
+返回实际计数；OUT short、错误 TRB/slot/DCI、Event Data 标志、残余
+长度或完成码错误、STALL 和超时均使该 endpoint 停止复用并保留数据
+映射。同设备其他 endpoint 可继续使用独立 buffer；所有新 endpoint/
+device 工作区和 EP0 也不能覆盖失败 span。只有成功 Disable Slot 或
+确认 Halted 才清空 caller endpoint 并归还映射，失败 close/stop 保留。
+暂不支持独立 endpoint 关闭或恢复；不是通过重发失败 TD 模拟恢复。
+
+验证：
+
+- 原全部 USB/Hub 模型通过，ASan/UBSan 和编译警告视为错误。
+- 两台 FS/HS 根设备、四个 endpoint 共 1028 次交替传输；0/1/63/
+  512/65536 字节、IN short、环回绕、DCI 31 与低 DCI 的 Context
+  Entries、cache 回调及完整 ring flush。另验证 HS multi-TT Hub
+  后 FS child 的 route/TT 保留和故障父分支拒绝。
+- 10 类 transfer 故障：错误地址/slot/DCI、STALL、错误完成码、
+  SUCCESS 带残余、OUT short、残余超长、无完成、Event Data 标志。
+  全部隔离失败 endpoint，检查其他 endpoint 继续且不能复用失败
+  数据，EP0 和新工作区 CPU/bus 别名也被拒绝。
+- 8 类 xHC Configure Endpoint 故障：首/第二 endpoint 各自注入错误
+  地址/slot/完成码/无完成。4 类 USB SET_CONFIGURATION EP0 故障
+  不发布已配置状态。Disable Slot 与 Halt 失败均保持 caller endpoint；
+  之后确认 Halted 才统一清空对象。
+- 地址/FS/HS 包长/复制对象、未配置提交、64 KiB/溢出/32 位范围、
+  工作区别名、重复 endpoint，以及未配对配置/alternate/clear halt
+  请求拒绝。13 份错误实现全部编译成功并被断言拒绝。
+- 根/Hub 两种 ARM64 镜像重新构建、`xhci_bulk_open/transfer` 符号
+  已链接、无未定义符号。BSP 仍未调用 bulk API；已有 RWX LOAD
+  警告保留。配置脚本未变，沿用前一阶段已通过的隔离测试。
+
+核对 Intel xHCI Revision 1.2（May 2019）的配置/Slot/Endpoint/
+Normal TRB 规则，使用既有 xHCI 1.0 字段；来源哈希见 USB README。
+本地日志：
+
+- `/tmp/sinxos-usb-bulk-tests-20261218.log`
+- `/tmp/sinxos-usb-bulk-negative-controls-20261218/result.json`
+- `/tmp/sinxos-usb-bulk-base-arm64-20261218.log`
+- `/tmp/sinxos-usb-bulk-hub-arm64-20261218.log`
+- `/tmp/sinxos-usb-bulk-link-evidence-20261218.log`
+
+最新根端口候选 IMG/ELF SHA-256：
+`cfd3c27dbc66818d432c527806c5cc3a0f26f66b6405cd2b8d1245164b2a3a51` /
+`506bd5a0f122f617c3ee6ca9c0d99e6f73c37557e67e224f303facace9e16e1c`。
+最新 Hub 候选 IMG/ELF：
+`058bf4be6d924f97f29da1bb6172de03a62365a0d68e0f3dce970d0cff5fa99d` /
+`edccf91bc6145f4c55834cb234bcf1d8620e4e34ea941a9659da310a33b2327a`。
+这些镜像仍只运行各自已有诊断，不会自动选择外设配置或发送 bulk。
+本轮未发送串口字节、加载镜像或访问 SD 启动文件；真机恢复前置及
+20 类清单保持不变。
+
+接下来需要严格的配置/接口/endpoint 描述符选择、存储类 BOT/SCSI
+只读事务与故障恢复、专用 BSP 测试及指定设备真机验收；键盘还需
+interrupt endpoint 和 HID。bulk 公共核心、模型和符号存在均不能算
+存储或键盘已支持，USB/全硬件目标均未完成。

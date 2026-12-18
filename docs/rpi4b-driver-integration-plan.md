@@ -234,8 +234,14 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   拓扑/8 种命令故障、27 个端口状态/时间场景、92 个事务故障、
   23 个 BSP 编排和 13 份新增反向控制通过；根/Hub 两种 ARM64
   镜像已构建，尚未上板。先恢复原 SD/CRC、WLAN 两轮启停和只读
-  pinctrl/core，再做已知测试设备的 Hub 诊断。bulk/interrupt
-  endpoint、设备类、IRQ/热插拔、USB-C 和完整 USB 3 仍待实现，
+  pinctrl/core，再做已知测试设备的 Hub 诊断。
+  后续已新增 FS/HS bulk endpoint 准备/同步传输：独立 ring/DCI、
+  先 xHC 配置再成功 SET_CONFIGURATION 才开放数据，失败数据保留到
+  slot/Halt。1028 次四 endpoint 交替传输、10 类传输/8 类 xHC
+  配置/4 类 USB 配置故障和 13 份 bulk 反向控制通过，两种 ARM64
+  镜像重建；未接 BSP bulk 路径和设备类，未上板。
+  接下来需可靠的配置/接口选择、指定存储类只读验收和 interrupt
+  endpoint/键盘，再补 IRQ/热插拔、USB-C 和完整 USB 3，
   USB 支持状态不升级为完成。
 
 ### 阶段 4：显示、GPU、视频和平台收尾

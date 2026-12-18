@@ -60,9 +60,30 @@ Hub 时继承其上游 TT；FS Hub 自己的硬件 MTT 位清零，软件保留�
 模式供后代继承。必须先关闭后代 slot，才能关闭父 Hub；故障祖先分支
 拒绝继续传输或添加子设备。失败寻址仍保留父子归属和 DMA 对象。
 
-尚未接入通用 USB host 框架，没有 bulk/interrupt
-endpoint、USB 设备类、热插拔、USB-C/OTG 或
-完整的 USB 3 协议支持。不能由控制器枚举推断键盘或存储已可用。
+`xhci_bulk_open/transfer` 提供 FS/HS 同步 bulk 基础，尚无设备类或
+板级 bulk 诊断。每个 endpoint 由 caller 保留独立 ring/producer cycle
+及失败数据 span，通过 DCI 登记原始对象；复制对象和重复 endpoint
+拒绝。Configure Endpoint 只 Add Slot + 该 endpoint，保留 EP0 和
+Hub/route/TT，Context Entries 保持最高有效 DCI。整个 ring 清零并
+flush 后才交给 xHC，配置命令失败也保留对象/ring。
+
+调用顺序：从已验证配置的描述符选择 FS/HS bulk 地址和包长 →
+`xhci_bulk_open` 准备全部选中 endpoint → EP0 成功执行标准
+SET_CONFIGURATION(nonzero) → `xhci_bulk_transfer`。未配置禁止数据
+传输；现有 bulk endpoint 禁止再次改配置/alternate 或独立 clear halt。
+有已绑定子设备的 Hub 也禁止改配置/alternate。设备关闭或 Halted 后
+才能整体归还这些 endpoint；尚无单 endpoint drop、reset、toggle/
+dequeue 恢复或并发调度，不能用 CLEAR_FEATURE 假装已恢复 xHC。
+
+每次 bulk 使用一个 Normal TRB，长度 0..65536 且不跨 64 KiB bus
+边界，显式零长度 TD 不自动追加到 OUT。IN short packet 返回实际
+计数，OUT short、错误 TRB/slot/DCI、Event Data 标志、残余长度/
+完成码错误、STALL 和超时均拒绝并隔离该 endpoint。失败 DMA span
+不能被其他 endpoint、EP0 或新工作区覆盖；Disable Slot 完成或确认
+Halted 后才清除 caller endpoint 和映射。
+LS、SS/streams、bulk 大请求拆分、interrupt/isochronous endpoint、
+通用 USB host 框架、设备类、热插拔及 USB-C/OTG 仍待实现。
+不能由控制器枚举或 bulk 模型推断键盘/存储已可用。
 
 `CONFIG_USB_HUB` 使用独立 control callback，验证两段读取的 USB 2.0
 Hub 描述符（1–31 个端口及完整 bitmap），提供 hub/port GET_STATUS、
@@ -108,6 +129,14 @@ DMA 保留。13 份新增错误实现编译成功且被断言拒绝。
 两种 ARM64 镜像均链接，无未定义符号；Hub 镜像包含实际新 API，
 原根端口镜像不包含子设备工作区。均未上板，USB 状态仍为部分支持。
 
+bulk 新增 FS/HS 两设备四个 endpoint 共 1028 次交替传输，含 0/1/
+63/512/65536 字节、短包、环回绕和 HS Hub 后 FS child 的 route/TT；
+10 类传输故障、8 类 xHC endpoint 配置故障、4 类 USB 配置故障、
+复制/地址/包长/资源别名/越界拒绝、失败数据 CPU/bus 别名隔离，
+以及 Disable Slot/Halt 失败保留 caller endpoint。13 份 bulk 错误
+实现编译成功并被断言拒绝。两种 ARM64 镜像重新构建、符号存在且
+无未定义符号；BSP 尚未调用 bulk API，未新增真机传输证据。
+
 本次按 U-Boot v2025.01 commit
 `6d41f0a39d6423c8e57e92ebbe9f8c0333a63f72` 的 `xhci.c`、
 `xhci-mem.c` 和 `include/usb/xhci.h` 核对 slot 命令、输出 context
@@ -122,6 +151,12 @@ single/multi-TT alternate 对照同一固定 U-Boot commit 的
 `common/usb_hub.c`（SHA-256
 `2cfe2d8cf3a6cec6c84bf3284ca07d9bf144710354aa6f61e848ebc672b645dd`）。
 仅核对协议，未复制 GPL 实现。
+
+bulk 的 endpoint 配置、USB 配置顺序和 Normal TRB 另核对 Intel
+xHCI Requirements Specification Revision 1.2（May 2019）的
+4.3.5、4.6.6、6.2.2/6.2.3、6.4.1/6.4.2，仍使用 xHCI 1.0 已有字段，
+不表示支持所有 1.2 特性。PDF SHA-256：
+`9257ca24f34bff08e6020623f707c788ca0f0df657aa713309ff489a68b1731e`。
 
 2026-12-17 Rev 1.4 Pi 4B RAM 诊断通过：VL805 xHCI 1.0、31 个
 scratchpad，枚举并配置板载 VIA Hub `2109:3431`，读取四个下游端口

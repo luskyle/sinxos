@@ -608,6 +608,18 @@ CMake 对缺依赖/SMP/QEMU/non-flat/无 cache 的拒绝。新增
 Hub reset 会改变连接设备状态，应只连接已确定的测试外设。尚未
 执行本轮真机测试，也不代表键盘/存储类、USB 3 或热插拔可用。
 
+bulk 核心模型：两台 FS/HS 根设备、四个独立 endpoint 共 1028 次
+交替传输，另检查 HS Hub 后 FS child 的 route/TT 保留。覆盖
+0/1/63/512/65536 字节、IN short、完整 ring flush、DCI 31 与低
+DCI 混合、包长/地址/CPU 和 bus 别名/64 KiB 边界拒绝。10 类传输
+错误、8 类 xHC Configure Endpoint 错误、4 类 SET_CONFIGURATION
+错误均保持数据或 endpoint 归属，Disable Slot/Halt 失败不释放；
+同设备其他 endpoint 可用独立 buffer 继续。未成功 USB 配置禁止
+传输，复制 endpoint、bulk 活动时改配置/alternate/clear halt、
+Hub 有子设备时改配置被拒绝。13 份 bulk 错误实现编译后被断言
+拒绝。两种 ARM64 镜像已重建，无未定义符号；无 BSP bulk 调用或
+真实 bulk 测试，不能算设备类支持。
+
 新版 `--xhci-test` 增加 `XHCITEST ROOT port=...` 和
 `XHCITEST SLOTS identified=N closed=N`，逐个识别其他已连接根端口的
 设备并显式 Disable Slot。新增设备只读取描述符；原主设备若为 USB 2.0
