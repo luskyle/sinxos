@@ -32,7 +32,7 @@
 | 时钟、复位和电源             | BCM2711 看门狗整机复位已在真机部分验证；尚未实现通用的设备树时钟、复位和电源服务。                                                                        | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
-| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式 pipe reset 与配置选择的模型和 ARM64 构建，尚无设备类和下游设备真机验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
+| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式 pipe reset、配置选择及 EP0 STALL 恢复的模型和 ARM64 构建，尚无设备类和下游设备真机验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
@@ -3099,3 +3099,58 @@ USB-IF BOT Revision 1.0 全文，PDF SHA-256
 BOT CBW/data/CSW、只读 SCSI 和类层 reset recovery，再接显式 BSP
 诊断；配置解析、bulk 模型和独立链接检查不能算存储已可用。其余
 USB 功能和全部 20 类板载硬件目标继续保持未完成项。
+
+### 2026-12-18：匹配 EP0 STALL 的显式恢复（未接 BSP、未上板）
+
+新增 `xhci_device_clear_ep0_stall`。只有 `control` 在当前 Setup/Data/
+Status TRB 地址、slot/DCI 匹配且 Event Data=0 的事件中观察到 STALL，
+才允许恢复；健康 pipe、超时或错配事件不能借此复用。预检设备归属、
+父路径和最近 HS TT 后，要求硬件 EP0 Halted，执行 Reset Endpoint
+（DCI=1、TSP=0），确认 Stopped；经 TT 时向最近 HS Hub 清除两方向
+control buffer，再 Set TR Dequeue 到原 ring 起点/DCS=1。核对完整
+64 位 dequeue、DCS 和 Stopped 后才清零并完整 flush ring、归还失败
+DMA span。下一次由 caller 提供的新 Setup 清除协议 STALL；不会向
+EP0 发 USB CLEAR_HALT、自动重试、选择 LUN 或改配置。
+
+恢复开始后失败保留对象/ring/DMA，隔离设备和后代至 slot/Halt；
+命令或输出不可信时隔离整个 controller。其他 endpoint/context
+保持原值。此 API 仅补 BOT GET_MAX_LUN 合法 STALL 的主机依赖，
+尚无类层 fallback。
+
+验证结果：
+
+- ASan/UBSan 完整 USB suite 通过；新增 119 次成功会话、15470 次
+  恢复后 control/10010 个 bulk TD、336 个阶段故障、27 个拒绝。
+  覆盖 Setup/Data/Status、零数据、31 个 Setup 起点和 Link 跨越、
+  现有五种速度参数、最近/继承 single/multi-TT 及父子隔离；速度
+  参数模型不能代表完整 USB 3 支持。
+- 模型保留 Reset 后未消费的旧阶段，只有成功 Set Dequeue 才退役；
+  各阶段检查旧 ring 字节和失败 span，注入错误/无命令完成、错误
+  EPState、低/高 dequeue 地址与 DCS。每个故障再验证 Disable Slot/
+  Halt 失败不能释放 DMA。26 份错误实现先成功编译、再被断言拒绝。
+- 根/Hub 两种 ARM64 镜像链接新 API，`nm -u` 为空；既有 RWX LOAD
+  告警仍在。BSP 尚无新 API 调用，链接包含它不能当作运行证据。
+
+证据：
+
+- `/tmp/sinxos-usb-ep0-stall-tests-20261218.log`
+- `/tmp/sinxos-usb-ep0-stall-negative-controls-20261218/result.json`
+- 同目录 `source-sha256.json`、变体源码与编译/运行日志
+- `/tmp/sinxos-usb-ep0-stall-base-arm64-20261218.log`
+- `/tmp/sinxos-usb-ep0-stall-hub-arm64-20261218.log`
+- `/tmp/sinxos-usb-ep0-stall-link-evidence-20261218.log`
+
+根镜像 643072 字节、SHA-256
+`6bed2bacb51567946cc42f08564dc4dd1036ec80579de2ce27d84e58fbeb0cba`、
+CRC32 `e50a1b94`；Hub 镜像 671744 字节、SHA-256
+`d16b8b1dcfd1d614948bb6a40ae21cb079fb6c8c51aa165d75f57ac687fa1835`、
+CRC32 `852b2224`。规范依据为 Intel xHCI Revision 1.2
+4.6.8/4.6.10/4.10.2.1.2、USB 2.0 5.5.5/11.24.2.3 及 BOT
+Revision 1.0 3.2；来源/哈希见 USB README，独立 Apache 实现。
+
+本阶段没有串口、TFTP、镜像加载或 SD 操作。原 SD/CRC、WLAN 两轮
+启停、只读 pinctrl/core 及 USB RAM 诊断仍按之前顺序待验收。继续
+BOT 前须先停止两条 host bulk pipe，防止旧 TD 在 class reset 后
+执行，再按 class reset→IN clear halt→OUT clear halt 协调恢复；
+当前捆绑 Stop/Drop/USB clear/Add 的单 pipe reset 不足以完成该
+协议。USB 存储、bulk 真机及全部 20 类目标继续保留未完成项。

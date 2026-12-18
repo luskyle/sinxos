@@ -15,8 +15,9 @@
 环固定使用末尾 Link TRB、consumer cycle 和跨环 TD 的 CH 位；完整 TD
 写好后才发布 Setup TRB。命令完成事件校验命令地址，传输完成事件校验
 当前 TD 的 TRB 地址。IN 短包必须继续等待 status stage；超时、STALL
-或不匹配事件后禁用该设备的 EP0 复用，调用者须成功关闭 slot 或停止
-控制器，才能归还其 DMA 资源。新建/复用设备的整个 EP0 ring 先清零并
+或不匹配事件后禁用该设备的 EP0 复用。匹配的 STALL 可通过下面的
+显式恢复接口退役失败数据；其他错误须成功关闭 slot 或停止控制器。
+新建/复用设备的整个 EP0 ring 先清零并
 flush，再发布 Address Device，避免未使用部分残留旧 cycle。
 `xhci_stop()` 只有观察到 Halted 才清除运行状态；停止失败时调用者必须
 保留 DMA 缓冲区。Pi 4B 诊断此时保持硬件看门狗运行。
@@ -42,10 +43,29 @@ index/cycle 和 slot 归属；共享 input context 只用于同步命令。相�
 
 close 只有验证 Disable Slot 的完成地址、slot 和成功码之后，才清除
 DCBAA、归属和 caller 对象。EP0 TD 失败保留数据 DMA span，禁止其他设备
-复用，直至该 slot 成功关闭或控制器确认 Halted。命令超时、错误地址、
+复用，直至显式 STALL 恢复成功、slot 成功关闭或控制器确认 Halted。
+命令超时、错误地址、
 slot 或非成功完成码会隔离整个 command/input context，禁止继续发命令和
 控制传输；成功停机后才允许重新初始化。停机失败保留所有设备、数据映射
 和运行标记，不能通过重新 initialize 清掉错误。
+
+`xhci_device_clear_ep0_stall` 只接受 `control()` 已验证当前 TD 的
+TRB 地址、slot/DCI、Event Data=0 后观察到的 STALL；不会从超时、
+错配事件或单独一个硬件 Halted 状态推断可恢复。再次读取硬件必须
+为 Halted，再 Reset Endpoint（DCI=1、TSP=0），核对 Stopped。
+经 TT 时向最近 HS Hub 清控制 endpoint 0 的 OUT/IN 两个方向，
+使用实际 USB 地址，single-TT index=1/multi-TT 真实端口。
+随后 Set TR Dequeue 指向原 ring 起点/DCS=1，完成地址、slot、状态
+与完整 64 位输出 dequeue/DCS 均验证后，才清零并 flush ring，
+释放失败数据。保留 Slot、配置和其他 endpoint，不 Drop EP0。
+
+恢复后硬件仍为 Stopped，等待 caller 明确提交的新 Setup；接受这个
+Setup 才清 USB 协议 STALL，不向 EP0 发 CLEAR_HALT，也不重发旧
+请求或替类驱动决定 fallback。恢复阶段失败保持 EP0 和后代隔离，
+重复恢复拒绝，直到 slot/Halt；命令完成/输出不可信时隔离整个
+command context。USB TT 请求失败仍允许其他根设备用独立 buffer
+工作。BOT GET_MAX_LUN 的合法 STALL 可由后续类驱动使用此接口处理，
+但目前没有 BOT/SCSI 或板级恢复调用。
 
 `update_ep0_packet` 通过 Evaluate Context 只更新 EP0；从硬件输出 context
 保留其他字段，不重新 Address 或重置传输环。全速设备先以 8 字节包读取
@@ -191,6 +211,17 @@ bulk 新增 FS/HS 两设备四个 endpoint 共 1028 次交替传输，含 0/1/
 被断言拒绝。两种 ARM64 镜像链接 `xhci_bulk_reset`，仍无 BSP 调用、
 设备类或新增真机证据。
 
+EP0 STALL 恢复新增 119 次成功会话，恢复后 15470 次控制传输和
+10010 个 bulk TD；覆盖现有五种速度参数、Setup/Data/Status STALL、
+31 个可能的 Setup 起点、Link 跨越、无 Data 阶段、最近/继承
+single/multi-TT 与父子路径。336 个阶段故障包含成功完成但状态、
+dequeue 地址低/高位或 DCS 错误；27 个预检/错配事件拒绝。Reset
+单独保留旧请求的部分执行状态，只有 Set Dequeue 退役后才允许
+覆写 ring；恢复不发新 Setup，不改其他 endpoint。每个故障均验证
+Disable Slot/Halt 失败保留映射。26 份错误实现编译后被断言拒绝；
+两种 ARM64 镜像链接新 API 且无未定义符号。速度参数模型不代表
+完整 USB 3 或其他设备类已支持；本阶段仍未上板。
+
 配置选择测试通过 68 个有效配置、101 个结构/支持范围拒绝、57 个
 读取故障及 40000 份确定性畸形输入（按实际输入长度分配 ASan 缓冲）。
 6 个组合模型经真正的 xHCI EP0 环读取配置、准备两个 endpoint，
@@ -229,6 +260,11 @@ pipe reset 另核对同一规范 4.6.6/4.6.8/4.6.9 的 Drop/Reset/Stop
 Revision 1.0（本地 PDF SHA-256
 `9137e8eefaf366ba32c7f081719a75a403c48004d47f4252ec36d711dda84a23`），
 本阶段只为接口选择准备依赖，没有实现其 CBW/CSW 或类层恢复。
+EP0 恢复另核对 Intel 同一规范 4.6.8、4.6.10、4.10.2.1.2
+及 USB 2.0 5.5.5/11.24.2.3；合法 GET_MAX_LUN STALL 依据 BOT
+3.2。bulk 与 EP0 复用同一 TT 请求编码/预检，原 bulk 故障模型继续
+通过。类 reset recovery 仍需先保证旧 host bulk TD 已停止，再按
+BOT 的 class reset→IN clear halt→OUT clear halt 顺序协调。
 
 2026-12-17 Rev 1.4 Pi 4B RAM 诊断通过：VL805 xHCI 1.0、31 个
 scratchpad，枚举并配置板载 VIA Hub `2109:3431`，读取四个下游端口

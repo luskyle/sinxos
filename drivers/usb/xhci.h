@@ -124,7 +124,7 @@ struct xhci_device_s
 {
   struct xhci_s *controller;
   struct xhci_device_workspace_s workspace;
-  /* A failed TD can still access this span until Disable Slot/Halted. */
+  /* Retained until explicit successful STALL recovery or slot/Halted. */
   struct xhci_dma_buffer_s retained_data;
   struct xhci_device_s *parent;
   struct xhci_bulk_endpoint_s *bulk[32];
@@ -148,6 +148,9 @@ struct xhci_device_s
   uint32_t ep0_cycle;
   unsigned int ep0_count;
   bool ep0_running;
+  bool ep0_stalled;
+  bool ep0_recovering;
+  bool ep0_recovery_failed;
 };
 
 struct xhci_s
@@ -252,6 +255,16 @@ int xhci_device_control(struct xhci_device_s *device,
                          const struct xhci_setup_s *setup,
                          const struct xhci_dma_buffer_s *data,
                          size_t *transferred);
+/* Recover only a matching, non-Event-Data EP0 STALL observed by control().
+ * Reset Endpoint -> optional nearest-HS TT clear (both directions) ->
+ * Set TR Dequeue -> verify Stopped/new pointer -> initialize the ring.
+ * Retire the failed span only after successful command/state verification.
+ * The next caller-supplied Setup clears the USB protocol stall; no USB
+ * CLEAR_HALT, request retry, class fallback or configuration change is made.
+ * A recovery failure requires slot/Halt, retaining every object/DMA span.
+ * Other transfer errors still require slot/Halt rather than this API.
+ */
+int xhci_device_clear_ep0_stall(struct xhci_device_s *device);
 /* After the first eight device-descriptor bytes, update a full-speed EP0
  * using Evaluate Context before fetching the rest of the descriptor.
  */

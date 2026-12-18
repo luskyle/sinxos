@@ -257,6 +257,14 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   BOT/SCSI 事务及类层恢复、指定存储类只读验收和 interrupt
   endpoint/键盘，再补 IRQ/热插拔、USB-C 和完整 USB 3，
   USB 支持状态不升级为完成。
+  此后已补 BOT GET_MAX_LUN 合法 STALL 所需的显式 EP0 恢复：
+  匹配 STALL→Reset/Stopped→最近 HS TT 双方向清理→Set TR Dequeue→
+  地址/DCS/Stopped 核对→重建 ring，才释放失败 span；不自动提交
+  新 Setup 或类 fallback。119 次成功会话、15470 次恢复后 control/
+  10010 个 bulk TD、336 个阶段故障、27 个拒绝和 26 份反向控制、
+  两种 ARM64 链接通过，仍无 BSP/类/真机调用。类层 reset recovery
+  还需先停止旧 host bulk TD，再协调 class reset→IN clear→OUT clear，
+  不把 EP0 恢复等同于存储已支持。
 
 ### 阶段 4：显示、GPU、视频和平台收尾
 

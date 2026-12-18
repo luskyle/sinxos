@@ -34,6 +34,15 @@
 | 19 | 状态灯、EEPROM、USB-C 电源与可选 PoE | 进行中：ACT/PWR LED 和 SD 稳压器的只读 DTB 描述与真机状态检查通过；未开放写灯/改压，EEPROM/OTP、电源和 PoE 尚未实现。 | 板卡修订、配件、固件接口 |
 | 20 | 多核、MMU、GIC 和定时器 | 真机部分验证：当前为单核 CLI；扩展并验证多核、内存压力及中断时序。 | 启动协议、内存布局 |
 
+USB 后续依赖补充：已实现仅针对匹配事件的 EP0 STALL 显式恢复，
+Reset/Stopped→最近 HS TT 双向清理→Set TR Dequeue→完整地址/DCS/
+Stopped 校验后才重建 ring 和归还失败 span；119 次成功会话、
+15470 次恢复后 control/10010 个 bulk TD、336 个阶段故障、27 个
+拒绝及 26 份反向控制通过，两种 ARM64 镜像链接通过。没有新增
+BSP 调用、类驱动或真机证据。BOT reset recovery 前仍须增加
+两条 host bulk pipe 的停止阶段，防止旧 TD 在类 reset 后继续执行；
+EP0 恢复成功不能替代类层的协调与 GET_MAX_LUN fallback。
+
 该清单覆盖板载功能及接口类别，不承诺兼容所有外接 USB 设备、HAT、
 摄像头或显示器。每个新驱动必须记录上游版本和许可、默认配置、
 资源边界、错误处理、真机环境和验收结果。

@@ -645,6 +645,17 @@ index=4、配置值=17、接口号=9。两种 ARM64 库编译和正常镜像构�
 通过；正常 BSP 未引用新库对象，另有显式保留 API 的独立链接检查，
 无未定义符号。无 BSP/设备类/真机接入。
 
+`test_xhci_ep0_stall.c` 直接使用实际 xHCI 核心，独立模型保留 Reset
+后的部分 control TD 状态，Set TR Dequeue 才能退役。119 次成功会话、
+恢复后 15470 次 control/10010 个 bulk TD、336 个阶段故障、27 个
+拒绝场景通过。覆盖 Setup/Data/Status STALL、31 个 Setup 起点、
+零数据、各速度参数、single/multi-TT/继承 TT、两个 TT 方向、父子
+隔离和未动其他 endpoint。Set Dequeue 的输出地址低/高位、DCS、
+Stopped 读回独立注入错误；不提前覆写 ring、释放失败 DMA 或发送
+新 Setup。错配/ED/超时不能变成可恢复 STALL，恢复失败不重试，
+每次故障再验证 Disable Slot/Halt 失败不释放。26 份错误实现编译
+后被断言拒绝，两种 ARM64 镜像链接新 API，无新增 BSP/类/真机证据。
+
 新版 `--xhci-test` 增加 `XHCITEST ROOT port=...` 和
 `XHCITEST SLOTS identified=N closed=N`，逐个识别其他已连接根端口的
 设备并显式 Disable Slot。新增设备只读取描述符；原主设备若为 USB 2.0
