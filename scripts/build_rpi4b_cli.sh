@@ -10,8 +10,14 @@ BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"
 CONFIG_LINES=()
 
 usage() {
-  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--pinctrl] [--pinctrl-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--wifi-bus-test] [--wifi-firmware-test] [--wifi-control-test] [--wifi-clm-test] [--wifi-caps-test] [--wifi-scan-test] [--wifi-runtime-test] [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
+  printf 'Wi-Fi firmware: %s --wifi-firmware-test [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE]\n' "$0"
+  printf 'Use --wifi-control-test to also query firmware version and MAC via SDPCM/CDC.\n'
+  printf 'Use --wifi-clm-test to also download external CLM and query its status/version.\n'
+  printf 'Use --wifi-caps-test to query raw CDC capabilities and verify event-mask restoration.\n'
+  printf 'Use --wifi-scan-test for a passive scan with completion-event and radio/mask recovery checks.\n'
+  printf 'Use --wifi-runtime-test for two resident WLAN sessions without association (real hardware only).\n'
   printf 'Use --release for a separate size-optimized MinSizeRel image.\n'
   printf 'Use --legacy-ticks for a separate per-tick scheduler comparison build.\n'
   printf 'Use --sinxos-irq for the experimental local IRQ state implementation.\n'
@@ -23,6 +29,7 @@ usage() {
   printf 'Use --qemu --uart-irq --uart-overrun-test for a buffer overflow diagnostic.\n'
   printf 'Use --timer-test for a separate diagnostic image that tests timer wakeup.\n'
   printf 'Use --gpio-test for a separate GPIO diagnostic image.\n'
+  printf 'Use --pinctrl for read-only GPIO2-27 mux/pull access, or --pinctrl-test for a snapshot image.\n'
   printf 'Use --storage-test for a separate read-only eMMC2 diagnostic image.\n'
   printf 'Use --mailbox-test to read firmware revision, temperature and UART clock on real hardware.\n'
   printf 'Use --pcie-test for a device-tree-only PCIe resource diagnostic.\n'
@@ -58,6 +65,9 @@ usage() {
   printf 'Use --sdio-cmd53-test to also verify a read-only CMD53 CCCR transfer on real hardware.\n'
   printf 'Use --sdio-data-test to verify CMD53 block reads, rejected-write recovery and 4-bit transfers.\n'
   printf 'Use --sdio-irq-test to repeat read-only CMD53 transfers using IRQ158 and bounded semaphore waits.\n'
+  printf 'Use --wifi-bus-test to test BCM43455 RAM writes in 1/4-bit mode and restore RAM and inactive CR4 state.\n'
+  printf 'Use --wifi-firmware-test to upload external firmware/NVRAM, verify it and test Function 2 startup.\n'
+  printf 'External input overrides: --wifi-fw FILE --wifi-nvram FILE --wifi-clm FILE --wifi-license FILE.\n'
   printf 'Use --net-test to test IPv4 UDP socket binding without a network device.\n'
   printf 'Use --loopback-test to test IPv4 UDP payload delivery over software loopback.\n'
   printf 'Use --sd-readonly to enable the experimental read-only SD block device.\n'
@@ -80,6 +90,8 @@ UART_TEST=0
 UART_OVERRUN_TEST=0
 TIMER_TEST=0
 GPIO_TEST=0
+PINCTRL=0
+PINCTRL_TEST=0
 STORAGE_TEST=0
 MAILBOX_TEST=0
 PCIE_TEST=0
@@ -116,6 +128,17 @@ SDIO_TEST=0
 SDIO_CMD53_TEST=0
 SDIO_DATA_TEST=0
 SDIO_IRQ_TEST=0
+WIFI_BUS_TEST=0
+WIFI_FW_TEST=0
+WIFI_CONTROL_TEST=0
+WIFI_CLM_TEST=0
+WIFI_CAPS_TEST=0
+WIFI_SCAN_TEST=0
+WIFI_RUNTIME_TEST=0
+WIFI_FW_PATH="${SINXOS_WIFI_FW:-/lib/firmware/brcm/brcmfmac43455-sdio.bin}"
+WIFI_NVRAM_PATH="${SINXOS_WIFI_NVRAM:-/lib/firmware/brcm/brcmfmac43455-sdio.raspberrypi,4-model-b.txt}"
+WIFI_CLM_PATH="${SINXOS_WIFI_CLM:-/lib/firmware/brcm/brcmfmac43455-sdio.clm_blob}"
+WIFI_LICENSE_PATH="${SINXOS_WIFI_LICENSE:-/usr/share/doc/linux-firmware/licenses/LICENCE.cypress.gz}"
 NET_TEST=0
 LOOPBACK_TEST=0
 SD_READ_TEST=0
@@ -139,6 +162,8 @@ while [[ $# -gt 0 ]]; do
     --uart-overrun-test) UART_OVERRUN_TEST=1; shift ;;
     --timer-test) TIMER_TEST=1; shift ;;
     --gpio-test) GPIO_TEST=1; shift ;;
+    --pinctrl) PINCTRL=1; shift ;;
+    --pinctrl-test) PINCTRL=1; PINCTRL_TEST=1; shift ;;
     --storage-test) STORAGE_TEST=1; shift ;;
     --mailbox-test) MAILBOX_TEST=1; shift ;;
     --pcie-test) PCIE_TEST=1; shift ;;
@@ -175,6 +200,24 @@ while [[ $# -gt 0 ]]; do
     --sdio-cmd53-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; shift ;;
     --sdio-data-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; SDIO_DATA_TEST=1; shift ;;
     --sdio-irq-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; SDIO_DATA_TEST=1; SDIO_IRQ_TEST=1; PM=1; shift ;;
+    --wifi-bus-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; SDIO_DATA_TEST=1; SDIO_IRQ_TEST=1; WIFI_BUS_TEST=1; PM=1; shift ;;
+    --wifi-firmware-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; SDIO_DATA_TEST=1; SDIO_IRQ_TEST=1; WIFI_BUS_TEST=1; WIFI_FW_TEST=1; PM=1; shift ;;
+    --wifi-control-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; SDIO_DATA_TEST=1; SDIO_IRQ_TEST=1; WIFI_BUS_TEST=1; WIFI_FW_TEST=1; WIFI_CONTROL_TEST=1; PM=1; shift ;;
+    --wifi-clm-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; SDIO_DATA_TEST=1; SDIO_IRQ_TEST=1; WIFI_BUS_TEST=1; WIFI_FW_TEST=1; WIFI_CONTROL_TEST=1; WIFI_CLM_TEST=1; PM=1; shift ;;
+    --wifi-caps-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; SDIO_DATA_TEST=1; SDIO_IRQ_TEST=1; WIFI_BUS_TEST=1; WIFI_FW_TEST=1; WIFI_CONTROL_TEST=1; WIFI_CLM_TEST=1; WIFI_CAPS_TEST=1; PM=1; shift ;;
+    --wifi-scan-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; SDIO_DATA_TEST=1; SDIO_IRQ_TEST=1; WIFI_BUS_TEST=1; WIFI_FW_TEST=1; WIFI_CONTROL_TEST=1; WIFI_CLM_TEST=1; WIFI_CAPS_TEST=1; WIFI_SCAN_TEST=1; PM=1; shift ;;
+    --wifi-runtime-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; SDIO_DATA_TEST=1; SDIO_IRQ_TEST=1; WIFI_BUS_TEST=1; WIFI_FW_TEST=1; WIFI_CONTROL_TEST=1; WIFI_CLM_TEST=1; WIFI_RUNTIME_TEST=1; PM=1; shift ;;
+    --wifi-fw|--wifi-nvram|--wifi-clm|--wifi-license)
+      if [[ $# -lt 2 ]]; then
+        printf 'Missing external input path for %s\n' "$1" >&2; exit 2
+      fi
+      case "$1" in
+        --wifi-fw) WIFI_FW_PATH="$2" ;;
+        --wifi-nvram) WIFI_NVRAM_PATH="$2" ;;
+        --wifi-clm) WIFI_CLM_PATH="$2" ;;
+        --wifi-license) WIFI_LICENSE_PATH="$2" ;;
+      esac
+      shift 2 ;;
     --net-test) NET_TEST=1; shift ;;
     --loopback-test) NET_TEST=1; LOOPBACK_TEST=1; shift ;;
     --sd-readonly) SD_READONLY=1; shift ;;
@@ -201,6 +244,10 @@ if [[ "${QEMU_ONLY}" -ne 1 && ( "${UART_TEST}" -eq 1 || "${UART_OVERRUN_TEST}" -
   printf '%s\n' 'UART diagnostic options require --qemu.' >&2
   exit 2
 fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${PINCTRL}" -eq 1 ]]; then
+  printf '%s\n' '--pinctrl and --pinctrl-test are only supported on real hardware.' >&2
+  exit 2
+fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${RNG200}" -eq 1 ]]; then
   printf '%s\n' '--rng200 and --rng200-test are only supported on real hardware.' >&2
   exit 2
@@ -219,6 +266,14 @@ if [[ "${QEMU_ONLY}" -eq 1 && "${DMA}" -eq 1 ]]; then
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${PM}" -eq 1 ]]; then
   printf '%s\n' '--pm and --pm-test are only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${WIFI_RUNTIME_TEST}" -eq 1 && "${WIFI_SCAN_TEST}" -eq 1 ]]; then
+  printf '%s\n' 'WLAN runtime and passive scan tests require separate images.' >&2
+  exit 2
+fi
+if [[ "${WIFI_RUNTIME_TEST}" -eq 1 && "${NET_TEST}" -eq 1 ]]; then
+  printf '%s\n' 'WLAN runtime and other network tests require separate images.' >&2
   exit 2
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${SDIO_TEST}" -eq 1 ]]; then
@@ -332,6 +387,14 @@ fi
 if [[ "${GPIO_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-gpio-test"
   CONFIG_LINES+=("CONFIG_RASPI4B_GPIO_SELFTEST=y")
+fi
+if [[ "${PINCTRL}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-pinctrl"
+  CONFIG_LINES+=("CONFIG_RASPI4B_PINCTRL=y" "CONFIG_BCM2711_PINCTRL=y")
+fi
+if [[ "${PINCTRL_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_PINCTRL_SELFTEST=y")
 fi
 if [[ "${STORAGE_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-storage-test"
@@ -482,7 +545,21 @@ if [[ "${WATCHDOG_RESET_TEST}" -eq 1 ]]; then
   CONFIG_LINES+=("CONFIG_RASPI4B_WATCHDOG_RESET_SELFTEST=y")
 fi
 if [[ "${SDIO_TEST}" -eq 1 ]]; then
-  if [[ "${SDIO_IRQ_TEST}" -eq 1 ]]; then
+  if [[ "${WIFI_RUNTIME_TEST}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-wifi-runtime-test"
+  elif [[ "${WIFI_SCAN_TEST}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-wifi-scan-test"
+  elif [[ "${WIFI_CAPS_TEST}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-wifi-caps-test"
+  elif [[ "${WIFI_CLM_TEST}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-wifi-clm-test"
+  elif [[ "${WIFI_CONTROL_TEST}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-wifi-control-test"
+  elif [[ "${WIFI_FW_TEST}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-wifi-firmware-test"
+  elif [[ "${WIFI_BUS_TEST}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-wifi-bus-test"
+  elif [[ "${SDIO_IRQ_TEST}" -eq 1 ]]; then
     BUILD_DIR="${BUILD_DIR}-sdio-irq-test"
   elif [[ "${SDIO_DATA_TEST}" -eq 1 ]]; then
     BUILD_DIR="${BUILD_DIR}-sdio-data-test"
@@ -510,24 +587,68 @@ if [[ "${SDIO_TEST}" -eq 1 ]]; then
   if [[ "${SDIO_IRQ_TEST}" -eq 1 ]]; then
     CONFIG_LINES+=("CONFIG_RASPI4B_SDIO_IRQ_SELFTEST=y")
   fi
+  if [[ "${WIFI_BUS_TEST}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_WIFI_BUS_SELFTEST=y"
+                   "CONFIG_BCMF_SDIO_BUS=y")
+  fi
+  if [[ "${WIFI_FW_TEST}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_WIFI_FIRMWARE_SELFTEST=y"
+                   "CONFIG_BCMF43455_FIRMWARE=y")
+  fi
+  if [[ "${WIFI_CONTROL_TEST}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_WIFI_CONTROL_SELFTEST=y"
+                   "CONFIG_BCMF_SDPCM=y")
+  fi
+  if [[ "${WIFI_CLM_TEST}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_WIFI_CLM_SELFTEST=y")
+  fi
+  if [[ "${WIFI_CAPS_TEST}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_WIFI_CAPS_SELFTEST=y")
+  fi
+  if [[ "${WIFI_SCAN_TEST}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_WIFI_SCAN_SELFTEST=y")
+  fi
+  if [[ "${WIFI_RUNTIME_TEST}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_WIFI_RUNTIME=y"
+                   "CONFIG_RASPI4B_WIFI_NETDEV=y"
+                   "CONFIG_RASPI4B_WIFI_RUNTIME_SELFTEST=y"
+                   "CONFIG_BCMF_NETDEV=y"
+                   "CONFIG_DRIVERS_IEEE80211=y"
+                   "CONFIG_NET_ARP=y"
+                   "CONFIG_NET_ETH_PKTSIZE=1514"
+                   "CONFIG_NET_IPV4_CHECKSUMS=y"
+                   "CONFIG_NET_UDP_CHECKSUMS=y"
+                   "CONFIG_NET_ARP_SEND=y"
+                   "CONFIG_NET_ARPTAB_SIZE=16"
+                   "CONFIG_NET_ARP_MAXAGE=120"
+                   "CONFIG_ARP_SEND_MAXTRIES=5"
+                   "CONFIG_ARP_SEND_DELAYMSEC=20"
+                   "CONFIG_NET_SOCKOPTS=y"
+                   "CONFIG_NET_MAX_RECV_BUFSIZE=8192"
+                   "CONFIG_SCHED_WORKQUEUE=y"
+                   "CONFIG_SCHED_HPNTHREADS=1"
+                   "CONFIG_SCHED_HPWORKSTACKSIZE=16384")
+  fi
 fi
-if [[ "${NET_TEST}" -eq 1 ]]; then
-  BUILD_DIR="${BUILD_DIR}-net-test"
-  CONFIG_LINES+=("CONFIG_RASPI4B_NET_SELFTEST=y"
-                 "CONFIG_NET=y"
+if [[ "${NET_TEST}" -eq 1 || "${WIFI_RUNTIME_TEST}" -eq 1 ]]; then
+  if [[ "${NET_TEST}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-net-test"
+    CONFIG_LINES+=("CONFIG_RASPI4B_NET_SELFTEST=y")
+  fi
+  CONFIG_LINES+=("CONFIG_NET=y"
                  "CONFIG_NETDEV_LATEINIT=y"
                  "CONFIG_NET_ETHERNET=y"
                  "CONFIG_NET_LL_GUARDSIZE=14"
                  "CONFIG_NET_IPv4=y"
                  "CONFIG_NET_UDP=y"
-                 "CONFIG_NET_RECV_BUFSIZE=$((GENET_NET_TEST == 1 ? 8192 : 0))"
+                 "CONFIG_NET_RECV_BUFSIZE=$((GENET_NET_TEST == 1 || WIFI_RUNTIME_TEST == 1 ? 8192 : 0))"
                  "CONFIG_NET_UDP_NPOLLWAITERS=1"
                  "CONFIG_NET_UDP_PREALLOC_CONNS=8"
                  "CONFIG_NET_UDP_ALLOC_CONNS=0"
                  "CONFIG_NET_DEFAULT_MIN_PORT=4096"
                  "CONFIG_NET_DEFAULT_MAX_PORT=32000"
                  "CONFIG_MM_IOB=y"
-                 "CONFIG_IOB_NBUFFERS=$((GENET_NET_TEST == 1 ? 64 : 8))"
+                 "CONFIG_IOB_NBUFFERS=$((GENET_NET_TEST == 1 || WIFI_RUNTIME_TEST == 1 ? 64 : 8))"
                  "CONFIG_IOB_BUFSIZE=196"
                  "CONFIG_IOB_NCHAINS=0"
                  "CONFIG_NET_PREALLOC_DEVIF_CALLBACKS=16"
@@ -636,6 +757,14 @@ if [[ "${CLEAN}" -eq 1 ]]; then
   cmake -E rm -rf "${BUILD_DIR}"
 fi
 mkdir -p "${BUILD_DIR}"
+WIFI_CMAKE_ARGS=()
+if [[ "${WIFI_FW_TEST}" -eq 1 ]]; then
+  python3 "${ROOT_DIR}/scripts/prepare_bcm43455_resources.py" \
+    --firmware "${WIFI_FW_PATH}" --nvram "${WIFI_NVRAM_PATH}" \
+    --clm "${WIFI_CLM_PATH}" --license "${WIFI_LICENSE_PATH}" \
+    --output "${BUILD_DIR}/wifi-resources"
+  WIFI_CMAKE_ARGS+=("-DSINXOS_WIFI_RESOURCE_SOURCE=${BUILD_DIR}/wifi-resources/resources.c")
+fi
 CONFIG_FILE="${BUILD_DIR}/sinxos.config"
 CONFIG_TMP="$(mktemp "${BUILD_DIR}/.sinxos.config.XXXXXX")"
 trap 'rm -f -- "${CONFIG_TMP}"' EXIT
@@ -656,7 +785,7 @@ cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" -G Ninja \
   -DSINXOS_IRQ_DISPATCH="${DISPATCH_PATH}" \
   -DSINXOS_LINK_EVIDENCE="${EVIDENCE}" \
   -DCMAKE_EXPORT_COMPILE_COMMANDS="${EVIDENCE}" \
-  "${CMAKE_PROFILE[@]}"
+  "${CMAKE_PROFILE[@]}" "${WIFI_CMAKE_ARGS[@]}"
 cmake --build "${BUILD_DIR}" --target sinxos-init
 aarch64-none-elf-objcopy -O binary \
   "${BUILD_DIR}/sinxos-init" "${BUILD_DIR}/sinxos-rpi4b.img"
@@ -683,6 +812,9 @@ if [[ "${TIMER_TEST}" -eq 1 ]]; then
 fi
 if [[ "${GPIO_TEST}" -eq 1 ]]; then
   printf 'GPIO self-test image: not intended for normal boot.\n'
+fi
+if [[ "${PINCTRL_TEST}" -eq 1 ]]; then
+  printf 'Pinctrl diagnostic image: reads GPIO2-27 mux/pull only; no pin claims or writes.\n'
 fi
 if [[ "${STORAGE_TEST}" -eq 1 ]]; then
   printf 'eMMC2 self-test image: not intended for normal boot.\n'

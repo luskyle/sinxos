@@ -1,5 +1,37 @@
 menu "Common drivers"
 
+config BCM2711_BSC
+	bool "Broadcom BCM2711 bounded polled I2C core"
+	depends on ARCH_ARM64 && BUILD_FLAT && !SMP
+	default n
+	help
+	  A 7-bit BSC transfer core with bounded waits, repeated START,
+	  configuration restoration and failure quarantine. This does not
+	  register a bus, claim pins, enable DTB nodes or scan addresses.
+	  Only the final message in a repeated-START group may be a read.
+	  The BSP must supply nonblocking IRQ/preemption exclusion callbacks.
+
+config BCM2711_BSC_MASTER
+	bool "Broadcom BCM2711 OS I2C master adapter"
+	depends on ARCH_ARM64 && BUILD_FLAT && !SMP
+	select BCM2711_BSC
+	default n
+	help
+	  Expose the common I2C master operations with timed serialization,
+	  STOP/NOSTOP/NOSTART handling, preflight and partial read scattering.
+	  Does not register a device node or admit any board bus resources.
+	  Generic I2C_RESET remains unsupported without board bus-clear.
+
+config BCM2711_PINCTRL
+	bool "Broadcom BCM2711 pin ownership and mux/pull control"
+	depends on ARCH_ARM64 && ARCH_BOARD_QEMU_RASPI4B && BUILD_FLAT && !SMP
+	default n
+	help
+	  Validate and claim pin groups, change mux/pull under the shared GPIO
+	  lock, and retain ownership if restoring the original state fails.
+	  A board must validate resources, electrical conditions and ownership.
+	  Output changes require an explicitly known original output latch.
+
 config PL011_RX
 	bool "PL011 bounded interrupt receive core"
 	depends on ARCH_ARM64
@@ -120,12 +152,15 @@ config FIRMWARE_RESET
 	  Expose the documented firmware VL805/xHCI reset notification.
 
 config BCM2711_CPRMAN
-	bool "Broadcom BCM2711 CPRMAN read-only clock observer"
+	bool "Broadcom BCM2711 CPRMAN observation and gate transactions"
 	depends on ARCH_ARM64
 	default n
 	help
 	  Read CPRMAN clock control and divider registers and calculate rates
 	  for a caller-validated register window and oscillator frequency.
+	  A caller owning a stopped consumer may enable an idle peripheral
+	  gate with bounded polling/readback and failed-transaction recovery.
+	  Does not acquire parent clock ownership or permit VPU writes.
 
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
@@ -186,6 +221,60 @@ config PCIE_BRCMSTB
 	  caller-provided MMIO callbacks, including link bring-up and
 	  configuration-space index/data access. The board must validate
 	  the device-tree register and address windows and retain ownership.
+
+config DRIVERS_IEEE80211
+	bool
+	default n
+	help
+	  Enable the inherited WLAN link type and wireless network ioctls.
+
+config BCMF_NETDEV
+	bool "Broadcom firmware WLAN IPv4 network device"
+	depends on ARCH_ARM64 && BUILD_FLAT && BCMF_SDPCM
+	depends on NET && NET_ETHERNET && NET_IPv4 && NET_ARP
+	depends on !SMP && !NET_IPv6 && !NET_MCASTGROUP
+	depends on NET_ETH_PKTSIZE <= 1518
+	select SCHED_WORKQUEUE
+	select DRIVERS_IEEE80211
+	default n
+	help
+	  Register one WLAN device with a dedicated serialized worker,
+	  station control, bounded RX/TX queues and SDPCM credit backpressure.
+	  The BSP supplies verified firmware/CLM/country preparation and
+	  reset-protected teardown. Interface requests are asynchronous;
+	  status distinguishes connected from requested and closed from down.
+
+config BCMF_SDPCM
+	bool "Broadcom SDPCM v4 FIFO and CDC control queries"
+	depends on BCMF43455_FIRMWARE
+	default n
+	help
+	  Provide bounded polling Function 2 FIFO framing, sequence/credit
+	  checks, raw CDC commands/iovars, acknowledged CLM downloading,
+	  BDC data/event framing, passive scanning and station control.
+	  Station control requires explicit caller network configuration;
+	  no network device is registered. Caller owns reset recovery.
+
+config BCMF43455_FIRMWARE
+	bool "BCM43455 verified firmware download and Function 2 startup"
+	depends on BCMF_SDIO_BUS
+	default n
+	help
+	  Upload external firmware and NVRAM with per-chunk readback,
+	  validate RAM layout and length token, start CR4, request HT and
+	  negotiate SDPCM version 4 via the Function 2 device mailbox.
+	  Caller owns the chip, reset guard and Function 2 teardown.
+
+config BCMF_SDIO_BUS
+	bool "Broadcom FullMAC SDIO backplane and BCM43455 download preparation"
+	depends on SDHCI_SDIO
+	default n
+	help
+	  Provide serialized Function 1 memory/register access with 32 KiB
+	  window splitting, selector recovery and saved-window cleanup.
+	  BCM43455 preparation halts the CR4 and validates its RAM geometry.
+	  The caller must own the chip and provide power/reset recovery.
+	  No firmware, Function 2 transport or network device is enabled.
 
 config SDHCI_SDIO
 	bool "SDHCI SDIO identification, CMD52 and CMD53 access"

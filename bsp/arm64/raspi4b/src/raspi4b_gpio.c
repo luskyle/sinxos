@@ -10,6 +10,9 @@
 
 #include "sinxos/errno.h"
 #include "sinxos/stdint.h"
+#ifdef CONFIG_RASPI4B_PINCTRL
+#  include "sinxos/string.h"
+#endif
 #if defined(CONFIG_DEVICE_TREE) && defined(CONFIG_LIBC_FDT)
 #  include "sinxos/libs/dtb.h"
 #  include "sinxos/libs/fdt.h"
@@ -23,9 +26,20 @@
 #define GPIO_MIN_SIZE   (GPIO_LEVEL0 + sizeof(uint32_t))
 
 static struct bcm2711_gpio_s g_gpio;
+#ifdef CONFIG_RASPI4B_PINCTRL
+static struct raspi4b_gpio_window_s g_pin_window;
+#endif
 
 int raspi4b_gpio_initialize(void)
 {
+  /* Registration is serialized by the BSP. Never invalidate the mapping
+   * while a pin controller or a client still owns it, even with a bad DTB.
+   */
+  if (g_gpio.pinctrl != NULL || g_gpio.claimed != 0 || g_gpio.reserved != 0)
+    {
+      return -EBUSY;
+    }
+
 #if defined(CONFIG_DEVICE_TREE) && defined(CONFIG_LIBC_FDT)
   const void *fdt = fdt_get();
   const unsigned char *cells;
@@ -38,6 +52,9 @@ int raspi4b_gpio_initialize(void)
 
   g_gpio.base = NULL;
   g_gpio.size = 0;
+#ifdef CONFIG_RASPI4B_PINCTRL
+  memset(&g_pin_window, 0, sizeof(g_pin_window));
+#endif
   if (fdt == NULL)
     {
       return -ENODEV;
@@ -100,6 +117,59 @@ int raspi4b_gpio_initialize(void)
   return -ENOSYS;
 #endif
 }
+
+struct bcm2711_gpio_s *raspi4b_gpio_controller(void)
+{
+  return g_gpio.base == NULL ? NULL : &g_gpio;
+}
+
+#ifdef CONFIG_RASPI4B_PINCTRL
+int raspi4b_gpio_pinctrl_prepare(struct raspi4b_gpio_window_s *window)
+{
+  struct raspi4b_gpio_window_s result;
+  int ret;
+  if (window == NULL)
+    {
+      return -EINVAL;
+    }
+  if (g_gpio.pinctrl != NULL || g_gpio.claimed != 0 || g_gpio.reserved != 0)
+    {
+      return -EBUSY;
+    }
+  if (g_gpio.base == NULL)
+    {
+      ret = raspi4b_gpio_initialize();
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  ret = raspi4b_gpio_window(fdt_get(), fdt_get_size(), &result);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if ((uintptr_t)g_gpio.base != result.base ||
+      g_gpio.size != (g_pin_window.base == 0 ? result.declared_size :
+                                               g_pin_window.access_size))
+    {
+      return -EUCLEAN;
+    }
+  if (g_pin_window.base != 0 &&
+      (g_pin_window.base != result.base ||
+       g_pin_window.declared_size != result.declared_size ||
+       g_pin_window.access_size != result.access_size ||
+       g_pin_window.bcm2711_pull_tail != result.bcm2711_pull_tail ||
+       g_pin_window.gpiomem_alias != result.gpiomem_alias))
+    {
+      return -EUCLEAN;
+    }
+  g_gpio.size = result.access_size;
+  g_pin_window = result;
+  *window = result;
+  return 0;
+}
+#endif
 
 static int gpio_check(unsigned int pin)
 {

@@ -9,10 +9,17 @@
 | `raspi4b_console` | PL011 控制台，真机可选 RX IRQ/缓冲/阻塞读取，TX 轮询 |
 | `raspi4b_uart_irq_test` | 看门狗保护下接收 32×128 字节串口挑战，验证 RX IRQ 后进入交互 shell |
 | `raspi4b_gpio` | 检查 GPIO 设备树及排针范围，调用公共 GPIO 驱动 |
+| `raspi4b_clock` | CPRMAN/firmware 时钟发现与只读诊断；VPU/core 前后采样及五查询固件范围观测，不授予 BSC lease；保留失败 gate 事务及映射，重新发现不清故障；SDIO 只在 gate 关闭时调用有界启用，已有时钟沿用 |
+| `raspi4b_gpio_window` | 只读 pinctrl 的纯窗口策略，保留原始长度；仅对精确 `0xb4` legacy 长度按已核对 BCM2711 布局、完整 ranges/映射和冲突检查允许访问到 `0xf4` |
+| `raspi4b_i2c_resources` | 默认关闭的纯 DTB 校验：直接 BSC0/1/3/4/5/6、MMIO/IRQ/CPRMAN、合法 pin 对及 pinctrl/GPIO/hog 冲突；无 MMIO、无总线注册，不授予时钟/引脚归属 |
+| `raspi4b_pinctrl` | 共用已验证 GPIO 映射，只读 GPIO2–27 raw mux/pull；写回调固定拒绝，绑定后禁止 GPIO 重初始化清除映射；`--pinctrl-test` 真机快照待验收 |
 | `raspi4b_reset` | 检查 PM 设备树资源，调用公共复位驱动 |
 | `raspi4b_emmc2`、`raspi4b_sd` | eMMC2 资源诊断和实验性 SD PIO 块设备 |
 | `raspi4b_mmc_irq` | 单核 eMMC2/mmcnr 共用 IRQ158 的注册/分发/解除；一方移除后保留另一方 |
-| `raspi4b_sdio` | 校验 mmcnr 资源；诊断 CMD52/CMD53、错误恢复、1/4 位总线及可选 IRQ158/阻塞完成，额外 192 次读取真机通过 |
+| `raspi4b_sdio` | 校验 mmcnr 资源；诊断 CMD52/CMD53、错误恢复、1/4 位总线及可选 IRQ158/阻塞完成；可选 `--wifi-bus-test` 验证 BCM43455 背板 RAM 写读与核心/卡端状态恢复 |
+| `raspi4b_wifi_resources` | 外部固件/NVRAM/CLM 的构建输入接口；`--wifi-firmware-test` 验证下载/启动，`--wifi-control-test` 增加 SDPCM/CDC 身份查询，`--wifi-clm-test` 加载 CLM，`--wifi-caps-test` 验证能力及掩码恢复，`--wifi-scan-test` 执行被动扫描/事件/结果/清理验收；均由 `raspi4b_sdio` 负责 watchdog 和清理 |
+| `raspi4b_wifi` | 可选 WLAN 网卡注册入口，显式 SSID/认证/地区核对；常驻 SDIO 资源由 `raspi4b_wifi_transport` 与共享 HAL 独占维护，`--wifi-runtime-test` 执行无关联启停，二次枚举超时的修正待真机重验 |
+| `raspi4b_wifi_transport` / `raspi4b_sdio_hal` | 常驻 WLAN host/bus/chip/session 与诊断共享的资源/IRQ HAL；直接故障模型覆盖首次/复用初始化、关闭隔离及看门狗重启；真机复验仍待重新上电 |
 | `raspi4b_genet*` | GENET 资源、MDIO/PHY/MAC/RGMII 适配、DMA 与 IRQ 诊断；`bcmgenet_netdev` 接入单核 IPv4/ARP 网络栈 |
 | `raspi4b_genet_net_test` | 标准 UDP socket 的 529 次往返、两轮启停及可选 PHY 限速恢复；100 Mbps 已真机通过，千兆 CRC/丢包未解决 |
 | `raspi4b_cache_test` | PHY 诊断镜像中检查 CPU 数据缓存维护；不验证设备 DMA |
@@ -27,3 +34,11 @@
 相关诊断、构建选项、许可来源、主机测试和真机验收限制见
 [硬件指南](../../../../docs/rpi4b-hardware.md)及
 [驱动集成清单](../../../../docs/rpi4b-driver-checklist.md)。
+
+基础 DTB 的 GPIO `reg` 只有 `0xb4` 字节，pull 访问需要 `0xf4`。
+只读 pinctrl 先验证完整窗口，再由唯一 GPIO 对象显式发布 access
+跨度；原始长度保留，`PINCTRLWINDOW` 诊断报告来源和 gpiomem 别名。
+其他短范围、尾部歧义和未知重叠拒绝，不改 DTB、不开放板级写入。
+带基础 DTB 的 48 个窗口/准备模型通过，真机快照待验收。
+I²C 资源结果仍仅保留原始 GPIO 描述，不执行该策略或取得资源；
+真实固件最终 DTB、稳定时钟和后续 pin lease 仍需核对。

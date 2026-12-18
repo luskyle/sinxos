@@ -10,6 +10,7 @@ TEST_ROOT="${TMP_DIR}/repo"
 BIN="${TMP_DIR}/bin"
 mkdir -p "${TEST_ROOT}/scripts" "${TEST_ROOT}/bsp/arm64/raspi4b/configs/cli" "${BIN}"
 cp "${ROOT_DIR}/scripts/build_rpi4b_cli.sh" "${TEST_ROOT}/scripts/"
+cp "${ROOT_DIR}/scripts/prepare_bcm43455_resources.py" "${TEST_ROOT}/scripts/"
 cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
   "${TEST_ROOT}/bsp/arm64/raspi4b/configs/cli/defconfig"
 printf 'original configuration\n' >"${TEST_ROOT}/.config"
@@ -728,6 +729,260 @@ if ! grep -Fxq 'CONFIG_RASPI4B_SDIO_IRQ_SELFTEST=y' "${sdio_shared_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --wifi-bus-test --sd-dma-test \
+  >"${TMP_DIR}/wifi-bus.log" 2>&1
+wifi_bus_config="${TEST_ROOT}/_build/raspi4b-cli-pm-wifi-bus-test-sd-readonly-sd-dma-test/seen.config"
+for line in CONFIG_RASPI4B_WIFI_BUS_SELFTEST=y CONFIG_BCMF_SDIO_BUS=y \
+  CONFIG_RASPI4B_SDIO_IRQ_SELFTEST=y CONFIG_RASPI4B_SDIO_DATA_SELFTEST=y \
+  CONFIG_BCM2835_PM_WDT_DEV=y CONFIG_RASPI4B_SD_DMA=y; do
+  if ! grep -Fxq "${line}" "${wifi_bus_config}"; then
+    printf 'Wi-Fi bus diagnostic dependency missing: %s\n' "${line}" >&2
+    exit 1
+  fi
+done
+if grep -Fxq 'CONFIG_BCMF_SDIO_BUS=y' "${sdio_irq_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --wifi-bus-test \
+     >"${TMP_DIR}/wifi-bus-qemu.log" 2>&1; then
+  printf 'Wi-Fi bus diagnostic was not isolated to its hardware build.\n' >&2
+  exit 1
+fi
+for missing in RASPI4B_SDIO_IRQ_SELFTEST BCMF_SDIO_BUS; do
+  sed "/^CONFIG_${missing}=y$/d" "${wifi_bus_config}" \
+    >"${TMP_DIR}/wifi-bus-missing.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/wifi-bus-missing-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/wifi-bus-missing.config" \
+       >"${TMP_DIR}/wifi-bus-missing.log" 2>&1 ||
+     ! grep -Fq 'Wi-Fi bus self-test requires' "${TMP_DIR}/wifi-bus-missing.log"; then
+    printf 'Wi-Fi bus missing dependency was not rejected: %s\n' "${missing}" >&2
+    cat "${TMP_DIR}/wifi-bus-missing.log" >&2
+    exit 1
+  fi
+done
+
+mkdir -p "${TMP_DIR}/wifi-inputs"
+printf '\230\361\076\270test firmware' >"${TMP_DIR}/wifi-inputs/fw.bin"
+printf '# test notice\nboardtype=0x6e4\ndevid=0x43ab\nsromrev=11\n' \
+  >"${TMP_DIR}/wifi-inputs/nvram.txt"
+printf 'test clm' >"${TMP_DIR}/wifi-inputs/clm"
+printf 'test license' >"${TMP_DIR}/wifi-inputs/license"
+wifi_inputs=(--wifi-fw "${TMP_DIR}/wifi-inputs/fw.bin"
+             --wifi-nvram "${TMP_DIR}/wifi-inputs/nvram.txt"
+             --wifi-clm "${TMP_DIR}/wifi-inputs/clm"
+             --wifi-license "${TMP_DIR}/wifi-inputs/license")
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --wifi-firmware-test --sd-dma-test \
+  "${wifi_inputs[@]}" >"${TMP_DIR}/wifi-firmware.log" 2>&1
+wifi_fw_build="${TEST_ROOT}/_build/raspi4b-cli-pm-wifi-firmware-test-sd-readonly-sd-dma-test"
+wifi_fw_config="${wifi_fw_build}/seen.config"
+for line in CONFIG_RASPI4B_WIFI_FIRMWARE_SELFTEST=y \
+  CONFIG_BCMF43455_FIRMWARE=y CONFIG_RASPI4B_WIFI_BUS_SELFTEST=y \
+  CONFIG_BCMF_SDIO_BUS=y CONFIG_RASPI4B_SDIO_IRQ_SELFTEST=y \
+  CONFIG_BCM2835_PM_WDT_DEV=y CONFIG_RASPI4B_SD_DMA=y; do
+  if ! grep -Fxq "${line}" "${wifi_fw_config}"; then
+    printf 'Wi-Fi firmware diagnostic dependency missing: %s\n' "${line}" >&2
+    exit 1
+  fi
+done
+if ! grep -Fxq -- "-DSINXOS_WIFI_RESOURCE_SOURCE=${wifi_fw_build}/wifi-resources/resources.c" \
+     "${wifi_fw_build}/seen.cmake-options" ||
+   [[ ! -s "${wifi_fw_build}/wifi-resources/manifest.json" ]] ||
+   ! cmp -s "${TMP_DIR}/wifi-inputs/fw.bin" \
+     "${wifi_fw_build}/wifi-resources/firmware.bin" ||
+   ! cmp -s "${TMP_DIR}/wifi-inputs/license" \
+     "${wifi_fw_build}/wifi-resources/firmware-license.txt" ||
+   grep -Fxq 'CONFIG_BCMF43455_FIRMWARE=y' "${wifi_bus_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --wifi-firmware-test \
+     "${wifi_inputs[@]}" >"${TMP_DIR}/wifi-firmware-qemu.log" 2>&1; then
+  printf 'Wi-Fi external resources were not isolated to the hardware build.\n' >&2
+  exit 1
+fi
+for missing in RASPI4B_WIFI_BUS_SELFTEST BCMF43455_FIRMWARE; do
+  sed "/^CONFIG_${missing}=y$/d" "${wifi_fw_config}" \
+    >"${TMP_DIR}/wifi-firmware-missing.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/wifi-fw-missing-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/wifi-firmware-missing.config" \
+       "-DSINXOS_WIFI_RESOURCE_SOURCE=${wifi_fw_build}/wifi-resources/resources.c" \
+       >"${TMP_DIR}/wifi-firmware-missing.log" 2>&1 ||
+     ! grep -Fq 'Wi-Fi firmware self-test requires' \
+       "${TMP_DIR}/wifi-firmware-missing.log"; then
+    printf 'Wi-Fi firmware missing dependency was not rejected: %s\n' "${missing}" >&2
+    cat "${TMP_DIR}/wifi-firmware-missing.log" >&2
+    exit 1
+  fi
+done
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/wifi-fw-no-resources" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${wifi_fw_config}" \
+     >"${TMP_DIR}/wifi-fw-no-resources.log" 2>&1 ||
+   ! grep -Fq 'Wi-Fi firmware self-test requires' "${TMP_DIR}/wifi-fw-no-resources.log"; then
+  printf 'Wi-Fi firmware without external resources was not rejected.\n' >&2
+  exit 1
+fi
+if "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --wifi-firmware-test \
+     "${wifi_inputs[@]}" --wifi-fw "${TMP_DIR}/absent.bin" \
+     >"${TMP_DIR}/wifi-fw-absent.log" 2>&1; then
+  printf 'Missing Wi-Fi resource was not rejected.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --wifi-control-test --sd-dma-test \
+  "${wifi_inputs[@]}" >"${TMP_DIR}/wifi-control.log" 2>&1
+wifi_control_build="${TEST_ROOT}/_build/raspi4b-cli-pm-wifi-control-test-sd-readonly-sd-dma-test"
+wifi_control_config="${wifi_control_build}/seen.config"
+for line in CONFIG_RASPI4B_WIFI_CONTROL_SELFTEST=y CONFIG_BCMF_SDPCM=y \
+  CONFIG_RASPI4B_WIFI_FIRMWARE_SELFTEST=y CONFIG_BCMF43455_FIRMWARE=y; do
+  if ! grep -Fxq "${line}" "${wifi_control_config}"; then
+    printf 'Wi-Fi control dependency missing: %s\n' "${line}" >&2
+    exit 1
+  fi
+done
+if grep -Fxq 'CONFIG_BCMF_SDPCM=y' "${wifi_fw_config}" ||
+   [[ ! -s "${wifi_control_build}/wifi-resources/resources.c" ]] ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --wifi-control-test \
+     "${wifi_inputs[@]}" >"${TMP_DIR}/wifi-control-qemu.log" 2>&1; then
+  printf 'Wi-Fi control diagnostic was not isolated.\n' >&2
+  exit 1
+fi
+for missing in RASPI4B_WIFI_FIRMWARE_SELFTEST BCMF_SDPCM; do
+  sed "/^CONFIG_${missing}=y$/d" "${wifi_control_config}" \
+    >"${TMP_DIR}/wifi-control-missing.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/wifi-control-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/wifi-control-missing.config" \
+       "-DSINXOS_WIFI_RESOURCE_SOURCE=${wifi_control_build}/wifi-resources/resources.c" \
+       >"${TMP_DIR}/wifi-control-missing.log" 2>&1 ||
+     ! grep -Fq 'Wi-Fi control self-test requires' "${TMP_DIR}/wifi-control-missing.log"; then
+    printf 'Wi-Fi control missing dependency was not rejected: %s\n' "${missing}" >&2
+    exit 1
+  fi
+done
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --wifi-clm-test --sd-dma-test \
+  "${wifi_inputs[@]}" >"${TMP_DIR}/wifi-clm.log" 2>&1
+wifi_clm_config="${TEST_ROOT}/_build/raspi4b-cli-pm-wifi-clm-test-sd-readonly-sd-dma-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_WIFI_CLM_SELFTEST=y' "${wifi_clm_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_WIFI_CONTROL_SELFTEST=y' "${wifi_clm_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_WIFI_CLM_SELFTEST=y' "${wifi_control_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --wifi-clm-test \
+     "${wifi_inputs[@]}" >"${TMP_DIR}/wifi-clm-qemu.log" 2>&1; then
+  printf 'Wi-Fi CLM diagnostic was not isolated.\n' >&2
+  exit 1
+fi
+sed '/^CONFIG_RASPI4B_WIFI_CONTROL_SELFTEST=y$/d' "${wifi_clm_config}" \
+  >"${TMP_DIR}/wifi-clm-missing.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/wifi-clm-missing" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+     -DSINXOS_CONFIG_FILE="${TMP_DIR}/wifi-clm-missing.config" \
+     "-DSINXOS_WIFI_RESOURCE_SOURCE=${wifi_control_build}/wifi-resources/resources.c" \
+     >"${TMP_DIR}/wifi-clm-missing.log" 2>&1 ||
+   ! grep -Fq 'Wi-Fi CLM self-test requires control self-test' \
+     "${TMP_DIR}/wifi-clm-missing.log"; then
+  printf 'Wi-Fi CLM missing control test was not rejected.\n' >&2
+  exit 1
+fi
+
+previous_wifi_config="${wifi_clm_config}"
+for diagnostic in caps scan; do
+  "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" "--wifi-${diagnostic}-test" \
+    --sd-dma-test "${wifi_inputs[@]}" \
+    >"${TMP_DIR}/wifi-${diagnostic}.log" 2>&1
+  wifi_build="${TEST_ROOT}/_build/raspi4b-cli-pm-wifi-${diagnostic}-test-sd-readonly-sd-dma-test"
+  wifi_config="${wifi_build}/seen.config"
+  if [[ "${diagnostic}" == caps ]]; then
+    option=RASPI4B_WIFI_CAPS_SELFTEST
+    dependency=RASPI4B_WIFI_CLM_SELFTEST
+    error='Wi-Fi capabilities self-test requires CLM self-test'
+  else
+    option=RASPI4B_WIFI_SCAN_SELFTEST
+    dependency=RASPI4B_WIFI_CAPS_SELFTEST
+    error='Wi-Fi scan self-test requires capabilities self-test'
+  fi
+  if ! grep -Fxq "CONFIG_${option}=y" "${wifi_config}" ||
+     ! grep -Fxq "CONFIG_${dependency}=y" "${wifi_config}" ||
+     grep -Fxq "CONFIG_${option}=y" "${previous_wifi_config}" ||
+     [[ ! -s "${wifi_build}/wifi-resources/resources.c" ]] ||
+     "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu "--wifi-${diagnostic}-test" \
+       "${wifi_inputs[@]}" >"${TMP_DIR}/wifi-${diagnostic}-qemu.log" 2>&1; then
+    printf 'Wi-Fi %s diagnostic was not isolated.\n' "${diagnostic}" >&2
+    exit 1
+  fi
+  sed "/^CONFIG_${dependency}=y$/d" "${wifi_config}" \
+    >"${TMP_DIR}/wifi-${diagnostic}-missing.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/wifi-${diagnostic}-missing" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/wifi-${diagnostic}-missing.config" \
+       "-DSINXOS_WIFI_RESOURCE_SOURCE=${wifi_build}/wifi-resources/resources.c" \
+       >"${TMP_DIR}/wifi-${diagnostic}-missing.log" 2>&1 ||
+     ! grep -Fq "${error}" "${TMP_DIR}/wifi-${diagnostic}-missing.log"; then
+    printf 'Wi-Fi %s missing dependency was not rejected.\n' "${diagnostic}" >&2
+    exit 1
+  fi
+  previous_wifi_config="${wifi_config}"
+done
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --wifi-runtime-test --sd-dma-test \
+  "${wifi_inputs[@]}" >"${TMP_DIR}/wifi-runtime.log" 2>&1
+wifi_runtime_build="${TEST_ROOT}/_build/raspi4b-cli-pm-wifi-runtime-test-sd-readonly-sd-dma-test"
+wifi_runtime_config="${wifi_runtime_build}/seen.config"
+for feature in RASPI4B_WIFI_RUNTIME RASPI4B_WIFI_NETDEV \
+  RASPI4B_WIFI_RUNTIME_SELFTEST BCMF_NETDEV DRIVERS_IEEE80211 \
+  RASPI4B_WIFI_CLM_SELFTEST NET_ARP MM_IOB SCHED_WORKQUEUE; do
+  if ! grep -Fxq "CONFIG_${feature}=y" "${wifi_runtime_config}" ||
+     grep -Fxq "CONFIG_${feature}=y" "${wifi_clm_config}"; then
+    if ! grep -Fxq "CONFIG_${feature}=y" "${wifi_runtime_config}" ||
+       [[ "${feature}" != RASPI4B_WIFI_CLM_SELFTEST ]]; then
+        printf 'WLAN runtime feature was not isolated: %s\n' "${feature}" >&2
+        exit 1
+    fi
+  fi
+done
+if grep -Fxq 'CONFIG_RASPI4B_WIFI_SCAN_SELFTEST=y' "${wifi_runtime_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_NET_SELFTEST=y' "${wifi_runtime_config}" ||
+   ! grep -Fxq 'CONFIG_NET_RECV_BUFSIZE=8192' "${wifi_runtime_config}" ||
+   ! grep -Fxq 'CONFIG_IOB_NBUFFERS=64' "${wifi_runtime_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --wifi-runtime-test \
+     "${wifi_inputs[@]}" >"${TMP_DIR}/wifi-runtime-qemu.log" 2>&1 ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --wifi-runtime-test --wifi-scan-test \
+     "${wifi_inputs[@]}" >"${TMP_DIR}/wifi-runtime-scan.log" 2>&1 ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --wifi-runtime-test --net-test \
+     "${wifi_inputs[@]}" >"${TMP_DIR}/wifi-runtime-net.log" 2>&1; then
+  printf 'WLAN runtime dependencies or incompatible profiles were not isolated.\n' >&2
+  exit 1
+fi
+for missing in RASPI4B_WIFI_RUNTIME BCMF_NETDEV NET_IPv4 NET_ARP \
+  SCHED_WORKQUEUE DRIVERS_IEEE80211; do
+  sed "/^CONFIG_${missing}=y$/d" "${wifi_runtime_config}" \
+    >"${TMP_DIR}/wifi-runtime-missing.config"
+  if [[ "${missing}" == RASPI4B_WIFI_RUNTIME || "${missing}" == BCMF_NETDEV ]]; then
+    expected='WLAN board adapter requires runtime and BCMF_NETDEV'
+  else
+    expected='BCMF_NETDEV requires ARM64'
+  fi
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/wifi-runtime-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/wifi-runtime-missing.config" \
+       "-DSINXOS_WIFI_RESOURCE_SOURCE=${wifi_runtime_build}/wifi-resources/resources.c" \
+       >"${TMP_DIR}/wifi-runtime-missing.log" 2>&1 ||
+     ! grep -Fq "${expected}" "${TMP_DIR}/wifi-runtime-missing.log"; then
+    printf 'WLAN runtime missing dependency was not rejected: %s\n' "${missing}" >&2
+    cat "${TMP_DIR}/wifi-runtime-missing.log" >&2
+    exit 1
+  fi
+done
+
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/bcmf-bus-alone.config"
+printf '\nCONFIG_BCMF_SDIO_BUS=y\n' >>"${TMP_DIR}/bcmf-bus-alone.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/bcmf-bus-alone" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+     -DSINXOS_CONFIG_FILE="${TMP_DIR}/bcmf-bus-alone.config" \
+     >"${TMP_DIR}/bcmf-bus-alone.log" 2>&1 ||
+   ! grep -Fq 'BCMF_SDIO_BUS requires SDHCI_SDIO' "${TMP_DIR}/bcmf-bus-alone.log"; then
+  printf 'BCMF bus without an SDIO host was not rejected.\n' >&2
+  cat "${TMP_DIR}/bcmf-bus-alone.log" >&2
+  exit 1
+fi
+
 for conflict in SUPPRESS_INTERRUPTS; do
   cp "${sdio_irq_config}" "${TMP_DIR}/sdio-irq-conflict.config"
   printf '\nCONFIG_%s=y\n' "${conflict}" >>"${TMP_DIR}/sdio-irq-conflict.config"
@@ -818,6 +1073,141 @@ if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/sd-dma-alone" \
    ! grep -Fq 'SD DMA self-test requires RASPI4B_SD_DMA' "${TMP_DIR}/sd-dma-alone.log"; then
   printf 'SD DMA self-test without SD DMA was not rejected.\n' >&2
   cat "${TMP_DIR}/sd-dma-alone.log" >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --pinctrl-test \
+  >"${TMP_DIR}/pinctrl.log" 2>&1
+pinctrl_config="${TEST_ROOT}/_build/raspi4b-cli-pinctrl-test/seen.config"
+for feature in RASPI4B_PINCTRL BCM2711_PINCTRL RASPI4B_PINCTRL_SELFTEST; do
+  if ! grep -Fxq "CONFIG_${feature}=y" "${pinctrl_config}" ||
+     grep -Fxq "CONFIG_${feature}=y" "${qemu_config}"; then
+    printf 'Pinctrl diagnostic configuration was not isolated: %s\n' "${feature}" >&2
+    exit 1
+  fi
+done
+for option in --pinctrl --pinctrl-test; do
+  if "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu "${option}" \
+       >"${TMP_DIR}/pinctrl-qemu.log" 2>&1; then
+    printf 'Pinctrl hardware option was admitted in QEMU: %s\n' "${option}" >&2
+    exit 1
+  fi
+done
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --pinctrl \
+  >"${TMP_DIR}/pinctrl-device.log" 2>&1
+if ! grep -Fxq 'CONFIG_RASPI4B_PINCTRL=y' \
+     "${TEST_ROOT}/_build/raspi4b-cli-pinctrl/seen.config" ||
+   grep -Fxq 'CONFIG_RASPI4B_PINCTRL_SELFTEST=y' \
+     "${TEST_ROOT}/_build/raspi4b-cli-pinctrl/seen.config"; then
+  printf 'Pinctrl device configuration enabled its startup diagnostic.\n' >&2
+  exit 1
+fi
+
+for missing in DEVICE_TREE LIBC_FDT BCM2711_PINCTRL RASPI4B_PINCTRL; do
+  sed "/^CONFIG_${missing}=y$/d" "${pinctrl_config}" \
+    >"${TMP_DIR}/pinctrl-missing.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/pinctrl-missing-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/pinctrl-missing.config" \
+       >"${TMP_DIR}/pinctrl-missing.log" 2>&1 ||
+     ! grep -Fq 'Pinctrl' "${TMP_DIR}/pinctrl-missing.log"; then
+    printf 'Pinctrl missing dependency was not rejected: %s\n' "${missing}" >&2
+    cat "${TMP_DIR}/pinctrl-missing.log" >&2
+    exit 1
+  fi
+done
+for conflict in SMP RASPI4B_QEMU_UNVERIFIED_HEAP; do
+  cp "${pinctrl_config}" "${TMP_DIR}/pinctrl-conflict.config"
+  printf '\nCONFIG_%s=y\n' "${conflict}" >>"${TMP_DIR}/pinctrl-conflict.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/pinctrl-conflict-${conflict}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/pinctrl-conflict.config" \
+       >"${TMP_DIR}/pinctrl-conflict.log" 2>&1 ||
+     ! grep -Fq 'Pinctrl' "${TMP_DIR}/pinctrl-conflict.log"; then
+    printf 'Pinctrl conflict was not rejected: %s\n' "${conflict}" >&2
+    cat "${TMP_DIR}/pinctrl-conflict.log" >&2
+    exit 1
+  fi
+done
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/pinctrl-common-smp.config"
+printf '\nCONFIG_BCM2711_PINCTRL=y\nCONFIG_SMP=y\n' \
+  >>"${TMP_DIR}/pinctrl-common-smp.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/pinctrl-common-smp" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+     -DSINXOS_CONFIG_FILE="${TMP_DIR}/pinctrl-common-smp.config" \
+     >"${TMP_DIR}/pinctrl-common-smp.log" 2>&1 ||
+   ! grep -Fq 'BCM2711_PINCTRL requires' "${TMP_DIR}/pinctrl-common-smp.log"; then
+  printf 'Common pinctrl unsupported SMP configuration was not rejected.\n' >&2
+  cat "${TMP_DIR}/pinctrl-common-smp.log" >&2
+  exit 1
+fi
+
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/bsc-common-smp.config"
+printf '\nCONFIG_BCM2711_BSC=y\nCONFIG_SMP=y\n' \
+  >>"${TMP_DIR}/bsc-common-smp.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/bsc-common-smp" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+     -DSINXOS_CONFIG_FILE="${TMP_DIR}/bsc-common-smp.config" \
+     >"${TMP_DIR}/bsc-common-smp.log" 2>&1 ||
+   ! grep -Fq 'BCM2711_BSC requires' "${TMP_DIR}/bsc-common-smp.log"; then
+  printf 'Common BSC unsupported SMP configuration was not rejected.\n' >&2
+  cat "${TMP_DIR}/bsc-common-smp.log" >&2
+  exit 1
+fi
+for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES; do
+  if grep -Fxq "CONFIG_${feature}=y" "${pinctrl_config}" ||
+     grep -Fxq "CONFIG_${feature}=y" "${qemu_config}"; then
+    printf 'BSC driver was enabled by an unrelated build option.\n' >&2
+    exit 1
+  fi
+done
+for missing in DEVICE_TREE LIBC_FDT; do
+  sed "/^CONFIG_${missing}=y$/d" \
+    "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+    >"${TMP_DIR}/i2c-resources-missing.config"
+  printf '\nCONFIG_RASPI4B_I2C_RESOURCES=y\n' \
+    >>"${TMP_DIR}/i2c-resources-missing.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/i2c-resources-missing-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/i2c-resources-missing.config" \
+       >"${TMP_DIR}/i2c-resources-missing.log" 2>&1 ||
+     ! grep -Fq 'I2C resource validation requires' "${TMP_DIR}/i2c-resources-missing.log"; then
+    printf 'I2C resource validation missing dependency %s was not rejected.\n' "${missing}" >&2
+    cat "${TMP_DIR}/i2c-resources-missing.log" >&2
+    exit 1
+  fi
+done
+for missing in BCM2711_BSC ARCH_ARM64 BUILD_FLAT; do
+  sed "/^CONFIG_${missing}=y$/d" \
+    "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+    >"${TMP_DIR}/bsc-master-missing.config"
+  printf '\nCONFIG_BCM2711_BSC_MASTER=y\n' >>"${TMP_DIR}/bsc-master-missing.config"
+  if [[ "${missing}" != BCM2711_BSC ]]; then
+    printf 'CONFIG_BCM2711_BSC=y\n' >>"${TMP_DIR}/bsc-master-missing.config"
+  fi
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/bsc-master-missing-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/bsc-master-missing.config" \
+       >"${TMP_DIR}/bsc-master-missing.log" 2>&1 ||
+     ! grep -Fq 'BCM2711_BSC_MASTER requires' "${TMP_DIR}/bsc-master-missing.log"; then
+    printf 'BSC master missing dependency %s was not rejected.\n' "${missing}" >&2
+    cat "${TMP_DIR}/bsc-master-missing.log" >&2
+    exit 1
+  fi
+done
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/bsc-master-smp.config"
+printf '\nCONFIG_BCM2711_BSC=y\nCONFIG_BCM2711_BSC_MASTER=y\nCONFIG_SMP=y\n' \
+  >>"${TMP_DIR}/bsc-master-smp.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/bsc-master-smp" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+     -DSINXOS_CONFIG_FILE="${TMP_DIR}/bsc-master-smp.config" \
+     >"${TMP_DIR}/bsc-master-smp.log" 2>&1 ||
+   ! grep -Fq 'BCM2711_BSC_MASTER requires' "${TMP_DIR}/bsc-master-smp.log"; then
+  printf 'BSC master unsupported SMP configuration was not rejected.\n' >&2
+  cat "${TMP_DIR}/bsc-master-smp.log" >&2
   exit 1
 fi
 

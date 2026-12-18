@@ -6,13 +6,15 @@
 
 | 目录 | 内容 |
 | --- | --- |
-| [clock](clock/README.md) | CPRMAN 只读时钟计算与固件时钟查询 |
+| [clock](clock/README.md) | CPRMAN 时钟观测、有界 gate 启用/失败恢复及固件时钟查询 |
 | [dma](dma/README.md) | BCM2835/BCM2711 DMA 通道与缓存一致性拷贝 |
 | [gpio](gpio/README.md) | BCM2711 GPIO 与固件 expgpio |
+| [i2c](i2c/README.md) | BCM2711 BSC 轮询/重复起始核心与 OS master、deadline 与恢复隔离；尚无板级总线及真机验收 |
 | [leds](leds/README.md) | GPIO LED 逻辑与极性 |
 | [mailbox](mailbox/README.md) | 固件通用 property、版本、温度和时钟查询 |
 | [mmc](mmc/README.md) | SDHCI 主机、轮询 SDIO 识别、CMD52 与 CMD53 数据路径 |
 | [pci](pci/README.md) | BCM2711 PCIe root complex、窗口及受限配置空间访问 |
+| [pinctrl](pinctrl/README.md) | BCM2711 引脚组占用、复用/上下拉与失败恢复；BSP 仅只读，待真机验收 |
 | [power](power/README.md) | 固件电源域状态查询与请求 |
 | [regulator](regulator/README.md) | 固定/GPIO 稳压器只读状态 |
 | [reset](reset/README.md) | 固件 VL805/xHCI 复位通知 |
@@ -22,6 +24,7 @@
 | [thermal](thermal/README.md) | BCM2711 AVS 只读温度传感器 |
 | [usb](usb/README.md) | 轮询 xHCI、单设备 EP0 与 USB 2.0 Hub 描述符/状态 |
 | [watchdog](watchdog/README.md) | BCM PM 看门狗、整机复位与 `/dev/watchdog0` |
+| [wireless](wireless/README.md) | Broadcom 背板/固件/SDPCM/CLM、扫描与 station 控制、独立 worker IPv4/ARP WLAN 网卡；常驻 BSP 重复启停修正待真机重验 |
 
 板级硬件状态和验收范围见[硬件指南](../docs/rpi4b-hardware.md)及
 [驱动集成清单](../docs/rpi4b-driver-checklist.md)。

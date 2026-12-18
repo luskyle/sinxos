@@ -174,3 +174,51 @@ int firmware_clock_get_min_rate(struct firmware_clock_s *clock,
 
   return ret;
 }
+
+int firmware_clock_get_limits(struct firmware_clock_s *clock,
+                               unsigned int clock_id,
+                               struct firmware_clock_limits_s *limits)
+{
+  struct firmware_clock_limits_s result;
+  uint32_t minimum;
+  uint32_t maximum;
+  int ret = firmware_clock_check(clock, clock_id);
+  if (ret < 0 || limits == NULL)
+    {
+      return ret < 0 ? ret : -EINVAL;
+    }
+  ret = firmware_clock_get_max_rate(clock, clock_id, &result.maximum_hz);
+  if (ret == 0)
+    {
+      ret = firmware_clock_get_min_rate(clock, clock_id, &result.minimum_hz);
+    }
+  if (ret == 0)
+    {
+      ret = firmware_clock_get_rate(clock, clock_id, &result.configured_hz);
+    }
+  if (ret == 0)
+    {
+      ret = firmware_clock_get_min_rate(clock, clock_id, &minimum);
+    }
+  if (ret == 0)
+    {
+      ret = firmware_clock_get_max_rate(clock, clock_id, &maximum);
+    }
+  if (ret == 0 &&
+      (minimum != result.minimum_hz || maximum != result.maximum_hz))
+    {
+      return -EAGAIN;
+    }
+  if (ret == 0 &&
+      (result.minimum_hz > result.maximum_hz ||
+       result.configured_hz < result.minimum_hz ||
+       result.configured_hz > result.maximum_hz))
+    {
+      return -ERANGE;
+    }
+  if (ret == 0)
+    {
+      *limits = result;
+    }
+  return ret;
+}

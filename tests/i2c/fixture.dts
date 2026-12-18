@@ -1,0 +1,150 @@
+/dts-v1/;
+
+/ {
+	compatible = "raspberrypi,4-model-b", "brcm,bcm2711";
+	#address-cells = <2>;
+	#size-cells = <1>;
+	interrupt-parent = <&gic>;
+
+	gic: interrupt-controller {
+		compatible = "arm,gic-400";
+		interrupt-controller;
+		#interrupt-cells = <3>;
+		#address-cells = <0>;
+	};
+
+	test-owner {};
+	aliases {
+		gpio = &gpio;
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges = <0x7e000000 0 0xfe000000 0x01800000>;
+
+		gpio: gpio@7e200000 {
+			compatible = "brcm,bcm2711-gpio";
+			reg = <0x7e200000 0xb4>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			phandle = <0x100>;
+
+			p0: i2c0 {
+				brcm,pins = <0 1>;
+				brcm,function = <4>;
+			};
+			p1: i2c1 {
+				brcm,pins = <2 3>;
+				brcm,function = <4>;
+				brcm,pull = <2>;
+			};
+			p3: i2c3 {
+				brcm,pins = <4 5>;
+				brcm,function = <2 2>;
+				brcm,pull = <1 0>;
+			};
+			p4: i2c4 {
+				/* Deliberately reverse child order. */
+				pin-scl {
+					pins = "gpio9";
+					function = "alt5";
+					bias-disable;
+				};
+				pin-sda {
+					pins = "gpio8";
+					function = "alt5";
+					bias-pull-up;
+				};
+			};
+			p5: i2c5 {
+				pins = "gpio12", "gpio13";
+				function = "alt5";
+				bias-pull-down;
+			};
+			p6: i2c6 {
+				brcm,pins = <22 23>;
+				brcm,function = <2>;
+			};
+		};
+
+		cprman: cprman@7e101000 {
+			compatible = "brcm,bcm2711-cprman";
+			reg = <0x7e101000 0x2000>;
+			#clock-cells = <1>;
+		};
+
+		i2c@7e205000 {
+			compatible = "brcm,bcm2711-i2c", "brcm,bcm2835-i2c";
+			reg = <0x7e205000 0x200>;
+			interrupts = <0 117 4>;
+			clocks = <&cprman 20>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&p0>;
+			status = "disabled";
+		};
+
+		i2c@7e804000 {
+			compatible = "brcm,bcm2711-i2c", "brcm,bcm2835-i2c";
+			reg = <0x7e804000 0x1000>;
+			interrupts = <0 117 4>;
+			clocks = <&cprman 20>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&p1>;
+			clock-frequency = <400000>;
+		};
+
+		i2c@7e205600 {
+			compatible = "brcm,bcm2711-i2c", "brcm,bcm2835-i2c";
+			reg = <0x7e205600 0x200>;
+			interrupts = <0 117 4>;
+			clocks = <&cprman 20>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&p3>;
+			status = "disabled";
+		};
+
+		i2c@7e205800 {
+			compatible = "brcm,bcm2711-i2c", "brcm,bcm2835-i2c";
+			reg = <0x7e205800 0x200>;
+			interrupts = <0 117 4>;
+			clocks = <&cprman 20>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&p4>;
+			status = "disabled";
+		};
+
+		i2c@7e205a00 {
+			compatible = "brcm,bcm2711-i2c", "brcm,bcm2835-i2c";
+			reg = <0x7e205a00 0x200>;
+			interrupts = <0 117 4>;
+			clocks = <&cprman 20>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&p5>;
+			status = "disabled";
+		};
+
+		i2c@7e205c00 {
+			compatible = "brcm,bcm2711-i2c", "brcm,bcm2835-i2c";
+			reg = <0x7e205c00 0x200>;
+			interrupts = <0 117 4>;
+			clocks = <&cprman 20>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&p6>;
+			status = "disabled";
+		};
+	};
+};

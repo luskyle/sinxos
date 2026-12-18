@@ -1,0 +1,26 @@
+/dts-v1/;
+
+/ {
+	compatible = "raspberrypi,4-model-b", "brcm,bcm2711";
+	#address-cells = <2>;
+	#size-cells = <1>;
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges = <0x7e000000 0 0xfe000000 0x01800000>;
+
+		gpio@7e200000 {
+			compatible = "brcm,bcm2711-gpio";
+			reg = <0x7e200000 0xb4>;
+			gpio-controller;
+			#gpio-cells = <2>;
+		};
+
+		gpiomem {
+			compatible = "brcm,bcm2835-gpiomem";
+			reg = <0x7e200000 0x1000>;
+		};
+	};
+};

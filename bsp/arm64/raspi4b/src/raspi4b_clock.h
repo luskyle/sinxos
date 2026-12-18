@@ -8,6 +8,7 @@
 
 #include "sinxos/stdbool.h"
 #include "sinxos/stdint.h"
+#include "drivers/clock/firmware_clock.h"
 
 struct raspi4b_clock_test_result_s
 {
@@ -24,9 +25,21 @@ struct raspi4b_clock_test_result_s
 
 struct bcm2711_cprman_s;
 
+struct raspi4b_bsc_clock_observation_s
+{
+  struct firmware_clock_limits_s limits;
+  uint32_t observed_before_hz;
+  uint32_t observed_after_hz;
+};
+
 int raspi4b_clock_discover(const void *fdt, unsigned int fdt_size,
                            uintptr_t mailbox_base,
                            uint32_t mailbox_bus_address);
 int raspi4b_clock_initialize(void);
 int raspi4b_clock_selftest(struct raspi4b_clock_test_result_s *result);
 int raspi4b_clock_cprman(struct bcm2711_cprman_s **cprman);
+/* Observe VPU/core and its advertised firmware range. No MMIO clock writes
+ * or pin/bus admission. A successful result grants no lease and does not
+ * promise that the observed range remains valid for a future transfer.
+ */
+int raspi4b_clock_bsc_observe(struct raspi4b_bsc_clock_observation_s *result);

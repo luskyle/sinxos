@@ -35,6 +35,13 @@ struct firmware_clock_s
   uint32_t mailbox_bus_address;
 };
 
+struct firmware_clock_limits_s
+{
+  uint32_t minimum_hz;
+  uint32_t configured_hz; /* Configured value, not a measurement. */
+  uint32_t maximum_hz;
+};
+
 int firmware_clock_initialize(struct firmware_clock_s *clock,
                               uintptr_t mailbox_base,
                               uint32_t mailbox_bus_address);
@@ -46,3 +53,11 @@ int firmware_clock_get_max_rate(struct firmware_clock_s *clock,
                                 unsigned int clock_id, uint32_t *rate_hz);
 int firmware_clock_get_min_rate(struct firmware_clock_s *clock,
                                 unsigned int clock_id, uint32_t *rate_hz);
+/* Read max/min, configured rate, then min/max again. Reject changing or
+ * inconsistent ranges; publish only on success. Five bounded queries,
+ * no clock writes. This is observation of advertised limits, NOT a lease,
+ * proof of continuous clock stability, or protection against ABA changes.
+ */
+int firmware_clock_get_limits(struct firmware_clock_s *clock,
+                               unsigned int clock_id,
+                               struct firmware_clock_limits_s *limits);

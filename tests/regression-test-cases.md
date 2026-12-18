@@ -307,6 +307,9 @@ pwd
 | THERMAL-001 | M/H | `./tests/thermal/run_tests.sh` 测试有效位、10 位采样换算、溢出、只读 `/dev/thermal0` 文本和 DTB 节点/thermal zone 系数拒绝；真机 RAM 运行 `--thermal-test` 要求 `THERMALTEST PASS error=0`，核对直接与设备读数一致、合理范围、CLI 和 SD 启动恢复。不验证持续监控、告警/降频或 thermal 框架。 |
 | FWFIRM-001 | M/H | `./tests/firmware/run_tests.sh` 覆盖 firmware expgpio 请求/响应校验、LED/regulator 极性状态、DTB 发现与拒绝路径；真机 RAM `--firmware-test` 要求 `FWFIRMTEST PASS error=0`，核对 8 线 expgpio、ACT/PWR 只读状态、SD IO/SD VCC 电压与 5 个调节器节点，并恢复 SD 启动。不验证 GPIO/regulator 写入。 |
 | CLOCK-001 | M/H | `./tests/clock/run_tests.sh` 覆盖 CPRMAN PLL/分频/父源与固件 clock/reset 协议及 DTB 拒绝路径；真机 RAM `--firmware-test` 要求 `CLOCKTEST PASS error=0`，核对 54 MHz 振荡器、CPRMAN 与固件 UART/EMMC2 配置频率一致、只读访问并恢复 SD 启动；不验证改频/门控或 USB 复位执行。 |
+| CLOCK-002 | A/H | VPU 没有普通 ENABLE 位，30 个 mux/PLL channel/gate 组合及 oscillator/未知源/CM 零分频边界核对读取语义；PLL channel 零编码为 256，CM 零编码仍未知，通用 enable 对 VPU 固定拒绝且寄存器不变。三种隔离反向源码编译成功且被断言拒绝，ARM64 实际链接通过；尚无 VPU 真机动态采样或稳定时钟 lease，不能以旧 UART/EMMC2 PASS 替代。 |
+| CLOCK-003 | A/H | gate 设备模型 124 个故障/时钟用例核对密码、读回、屏障、分频范围、MASH、BUSY 不起/不落、部分写/丢写、外部字段变化、停止后恢复 DIV/CTL、FAULT 保留及显式恢复；BSP 重新发现不得丢失故障快照。四种反向控制均编译成功并被断言拒绝。WLAN 模型覆盖 74 个冷时钟失败边界及沿用 250 MHz 时钟，ARM64 runtime 链接通过；无新增真机 gate/时钟归还/父源 lease 或 BSC 波形验收。 |
+| CLOCK-004 | A/H | 固件 limits 29 个用例验证 max/min/current/min/max 五查询及变化/范围/响应/逐步失败；板级 VPU 前后观测 24 个用例验证动态范围、64 位越界、早/迟 fault 和失败输出不变。两种忽略范围检查的反向控制被断言拒绝。真机只新增 `CORECLOCKINFO ... lease=none` 信息行，尚待上板；观测不授予持续上界保证，不构成 I²C 准入。 |
 | SDIO-001 | A/H | `./tests/mmc/run_tests.sh` 覆盖 CMD5/52/53、字节/块模式、R5 错误和复位及总线宽度回滚；`--sdio-cmd53-test` 校验核心 ID，`--sdio-data-test` 要求 `block=1 rejected=1 recovery=1 wide=1 restored=1`。真机验证单/多块读取、范围错误后的通信恢复与 4 位读取；仍不验证成功数据写入、DMA/中断或无线固件。 |
 | HW-001 | A/H | `python3 -m unittest discover -s tests -p test_rpi4b_hardware_ram_unit.py` 覆盖 ping 和传输重试、校验失败、未知状态、意外重启检测和恢复；按测试说明在专用测试卡上运行 `test_rpi4b_hardware_ram.py` 验证 RAM 启动及 SD 恢复。 |
 | CACHE-001 | A/H | `./tests/test_rpi4b_build_config.sh` 与 `./tests/genet/run_mdio_tests.sh` 检查缓存配置和诊断异常；`--genet-phy-test` 真机 RAM 镜像需输出 `GENETCACHETEST PASS`、`GENETGEOMETRYTEST PASS` 和 `GENETDMABUFTEST PASS`，不视为 DMA 一致性验证。 |
@@ -324,6 +327,15 @@ pwd
 | SDIO-HOST-IRQ-001 | A/H | `./tests/mmc/run_tests.sh` 检查提前/合并完成、2048 次快速命令 token 合并、多块 PIO、虚假唤醒/计数器回绕及超时/数据/通知/等待错误；`--sdio-irq-test` 真机额外 192 次 1/4 位 CMD53 读取、680 次 IRQ/等待、拒绝写恢复及解绑通过。SD CRC 不变并恢复，DMA/function IRQ 未覆盖。 |
 | MMC-SHARED-IRQ-001 | A/H | 同一主机测试覆盖双回调注册顺序、错误后继续分发、身份校验、单方退出保留另一方、最后退出及 attach/detach 故障；组合 `--sdio-irq-test --sd-dma-test` 真机 `SDDMATEST PASS`、`SDIOIRQTEST PASS`、`sd_reads=10 sd_after=1`，证明 SDIO 测试期间及回调移除后 SD ADMA2/PIO 一致并观察到 IRQ。SD CRC 不变并恢复；同时在途压力及 SMP 未覆盖。 |
 | RAM-LOADER-001 | A/H | runner 的 `--serial-load` 使用 U-Boot loadx/sx，长度与 CRC 匹配后才启动，跳过网络；单元测试拒绝长度/CRC 错误并在已知 U-Boot 状态恢复，未知 loader 状态不发 reset。SDIO IRQ 镜像 XMODEM 真机加载及 SD 恢复通过；高端口 TFTP 尝试失败记录保留。 |
+| WIFI-BUS-001 | A/H | `./tests/wireless/run_tests.sh` 用 ASAN/UBSAN 覆盖跨窗口、FBR 块传输与字节尾段、地址回绕、部分选择器失败、R5/传输错误、完成分段统计及清理重试；`--wifi-bus-test --sd-dma-test` 真机 `WIFIBUSTEST PASS`，800 KiB TCM 核对、1/4 位模式共 4096 字节块写读、四次比较、原 RAM/已停止核心恢复，以及共享 IRQ 的 192 次 SDIO 读取和 10 次 SD DMA/PIO 比较均通过，SD CRC 不变并恢复启动。 |
+| WIFI-FW-001 | A/H | 资源准备单测覆盖 NVRAM boardtype/devid/sromrev、重复键、双 NUL/补齐、布局和 notices；固件模型覆盖逐段上传/读回/token 与启动失败。`--wifi-firmware-test --sd-dma-test` 已真机 `uploaded=645379 verified=645379 loaded=1 running=1 protocol=1 stopped=1`，共享 IRQ 和 SD 恢复通过。首轮 NVRAM 字节模式拒绝与 watchdog 恢复记录保留；不验证冷切换、CLM 或联网。 |
+| WIFI-CDC-001 | A/H | SDPCM/CDC 模型覆盖 FIFO 地址、帧长/填充、序号/额度回绕、过期回复、事件穿插、失败后输出不变、R5/超时/截断/超大回复及 FIFO 终止；`--wifi-control-test` 必须真机获得有效版本和 MAC 并恢复。具体真机进度见硬件指南；不包含无线扫描、关联或网络设备。 |
+| WIFI-CLM-001 | A/H | 模型覆盖 SET ACK、CLM downloader flags/type、逐段确认、完整/单段/整段边界、中途失败、状态失败/短回复和非法输入；`--wifi-clm-test` 真机要求完整 4733 字节七段确认、零状态、有效 CLM 版本及 SD 恢复。进度见硬件指南，不证明 country/扫描/关联或无线数据收发。 |
+| WIFI-BDC-001 | A | BDC v2 的 interface/priority/padding、Ethernet 长度和事件 OUI/subtype/大端 datalen/版本边界；坏 body 消费后下一 SDPCM 帧仍可处理，回调重入返回 EBUSY。data TX 遵守 credit/priority，成功只代表 FIFO 提交。 |
+| WIFI-CAPS-001 | A/H | 原始 CDC GET 输入、无参数 SET、8 KiB 回复与 1518 字节发送长度分离，1502/1503 字节真实输入边界；`--wifi-caps-test` 已真机核对 ioctl v2、合法信道/双频/country 与事件掩码写入/读回/恢复，保持 country 不变。 |
+| WIFI-SCAN-001 | A/H | 被动 D11AC 参数、整组 BSS/SSID/IE 原子边界、UP/SCAN/事件/结果/喂狗/超时/FIFO/清理失败、迟到事件和首事件锁存；`--wifi-scan-test --sd-dma-test` 已两轮真机通过事件26状态零、16条2.4 GHz BSS、DOWN/掩码/核心/共享 IRQ/SD 恢复，5 GHz 实际发现仍待指定 AP 验收。 |
+| WIFI-STA-001 | A | 显式开放/WPA2 关联的 LINK/握手/SSID/BSSID 条件、连接前和断链后的 data 抑制、其他 BSSCFG、PMK 主机缓冲清除、配置/UP/join/身份/FIFO/掩码/DOWN 错误和回调重入；主机模型与 ARM64 构建通过，尚未接入 BSP 或真实 AP 握手。 |
+| WIFI-CORE-001 | A/H | 同一模型检查未知芯片不写核心、CR4 IOCTL/RESET 读回、TCM 布局错误、bank index 恢复失败及原 inactive 核心恢复。真机诊断要求蓝牙禁用、原 Function 1/2 未占用、WL_ON 已上电和 CR4 已停止/复位；失败保留 watchdog。当前没有固件启动、扫描/关联、Function 2、function IRQ、DMA 或蓝牙验收。 |
 | MBOX-001 | A/H | `./tests/mailbox/run_tests.sh` 测试固件版本、温度及时钟请求、地址验证和超时隔离；真机 RAM 运行 `--mailbox-test` 并要求 `MAILBOXTEST PASS error=0` 才可热重启恢复，未收到成功标记须完整断电。 |
 | PCIE-001 | A/H | `./tests/dtinfo/run_pcie_tests.sh` 测试资源、窗口转换和错误拒绝；真机 RAM 运行 `--pcie-test` 验证设备树结果及 SD 恢复，不访问 PCIe 寄存器。 |
 | PCIE-002 | A/H | `./tests/pcie/run_tests.sh` 覆盖复位/窗口/配置空间；真机 `--pcie-bringup-test` 在 watchdog 保护下要求 `PCIEBRINGUP PASS`、VL805 ID/BAR 与 `PCIEXHCI PASS`，恢复 SD 并保持 CRC。尚无 INTx/MSI 或通用 PCI 框架。 |
@@ -395,8 +407,14 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | GPIO-004 | D | 调用 GPIO API 验证 BCM 2、27 及 1、28 → 合法边界按接口工作，越界返回错误且不更改寄存器。 |
 | GPIO-005 | D | 节点缺失、父节点禁用、缺少 DTB 及非法地址转换分别测试 → 明确拒绝；不更改任何引脚。 |
 | GPIO-006 | H | 在经过确认的板卡与接线下只读查询引脚配置、电平 → 与已知硬件状态一致，不切换方向或电平。 |
-| GPIO-007 | D | 当实现引脚归属、上下拉或中断后，测试竞争、重复申请、边沿及释放 → 行为与新接口契约一致；当前不列为已支持。 |
+| GPIO-007 | A/H | 公共 pinctrl 模型覆盖引脚组占用、重复/保留/冲突申请、复制 lease 拒绝、mux/pull、自动回滚、FAULT 保留和显式恢复；383 个 MMIO 故障用例通过。真机写入、电气行为和 GPIO IRQ 仍未验收。 |
 | GPIO-008 | A | `./tests/gpio/run_tests.sh` 使用寄存器和锁桩验证两个 bank、引脚及映射边界、复用保护和锁配对；设备树夹具覆盖板级引脚边界、禁用父节点、非法资源和失败后重新初始化；不模拟电气行为。 |
+| GPIO-009 | A/H | `--pinctrl-test` 的 BSP 模型验证只读 GPIO2–27 快照及写回调固定拒绝、绑定后重新初始化不清活动映射；ARM64 编译、配置隔离及依赖拒绝通过。真机须输出 26 行 pin 状态及 `PINCTRLTEST PASS mode=hardware-readonly pins=26 error=0`，核对已知引脚并恢复 SD/CRC；当前待验收。 |
+| GPIO-010 | A/H | `./tests/gpio/run_tests.sh [基础.dtb]` 的窗口/prepare 模型带基准基础 DTB 共 48 个用例，保留原始长度，仅在精确 `0xb4` legacy 长度且完整 `0xf4` 范围/映射/冲突校验后发布 BCM2711 pull 跨度；其他短长度、尾部歧义、未知重叠及来源变更拒绝，DTB/错误输出不变。三种隔离反向源码均编译成功并被断言拒绝。ARM64 实际链接通过；真机须核对 `PINCTRLWINDOW` 来源及只读快照，仍待验收。 |
+| I2C-001 | A/H | `./tests/i2c/run_tests.sh` 覆盖公共 BSC 核心 691 个单消息、1556 个 Sr MMIO 故障用例、FIFO 长度/频率/地址边界、16 消息链、软件及 CLKT 超时、停滞时钟预算、STOP 竞态、NACK、短读/超额数据、读 abort、自动恢复与失败隔离；ARM64 驱动库编译通过。板级总线、指定外设电气/真实 Sr 波形/收发待实现与验收。 |
+| I2C-002 | A/H | OS master 直接链接真实 core/MMIO，I2C_RESET 开/关 ABI 均覆盖 STOP/NOSTOP/NOSTART、跨组全部预检、共用 deadline、gather/部分 scatter、申请失败及 mutex init/lock/unlock/destroy 失败、硬件 FAULT 和显式恢复；通用 RESET 拒绝且无 MMIO。四种 Sr/预检/超时/回填反向源码均编译成功并被测试拒绝。无 BSP 客户端或设备节点，不能代替真机验收。 |
+| I2C-003 | A/H | 纯 DTB 板级资源解析覆盖直接 BSC0/1/3/4/5/6、状态/祖先、MMIO/IRQ/CPRMAN、旧/新 pin 编码及合法组合、pinctrl/直接 GPIO/hog 冲突、错误输出不变和 DTB 不变；57 个独立用例，带基准基础 DTB 为 75 个并核对 15 个 pin group。基础禁用节点及未修补串口占位值拒绝，正向变体仅在主机内存，GPIO `0xb4` 范围不扩大。三种 pull/引脚/MMIO 反向控制均编译成功且被拒绝，配置隔离与完整 ARM64 链接通过；无 MMIO、无实际 lease 或总线注册。 |
+| I2C-004 | A/H | 条件性父频率上界模式覆盖 30 组 parent/request（含 UINT32_MAX）、不可表示无 MMIO、向上报告及 core/OS Sr；报告 actual=0，上界标志独立。把上界当固定值、声称非零 actual 或向下取整的三种反向控制被拒绝；两种 OS ABI 和强制纳入两入口的 ARM64 ELF 链接通过。调用方仍须提供整个操作/失败/恢复期间的持续上界保证，并验证 DEL/电气时序；尚无 BSP 准入或实际总线验收。 |
 | EMMC-001 | A | 分别运行无模拟卡及有模拟卡的只读探测 → 正确报告状态，镜像 SHA-256 不变。 |
 | EMMC-002 | A | 禁用控制器或提供无效资源 → 探测报告失败，不访问越界寄存器。 |
 | EMMC-003 | H | 在真机只读读取控制器资源/状态 → 记录 DTB 与寄存器结果，不仅凭 `broken-cd` 控制器状态认定插拔可用。 |
@@ -539,6 +557,11 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
   执行前不能记 PASS。HW-013 已在 Rev 1.4/8 GiB、已备份的 32 GB
   双分区卡上通过两轮功能回归；真机 fsck、介质故障、其他卡及断电
   仍未形成完整验收证据，不由此宣称 HW-008 的全部验证完成。
+- **WLAN runtime**：2026-12-18 无关联常驻会话首轮关闭成功，第二轮
+  stage2 枚举超时；旧诊断关闭成功后退出 shell，runner 未能恢复原 SD
+  启动。枚举前 I/O reset 和安全关闭后保留 shell 的修正已经构建，
+  仍需真机两轮重验、共享 SD/所有权测试以及失败恢复。WLAN worker/
+  station/BSP 的主机模型及 ARM64 链接不能代替实际 AP 关联和联网。
 
 详细原因和代码证据见[项目现状与问题分析](../docs/project-assessment.md)；
 内核重构期间的新旧路径验证要求见

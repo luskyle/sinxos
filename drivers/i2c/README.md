@@ -1,0 +1,176 @@
+# BCM2711 BSC / I²C
+
+`bcm2711_bsc.c` 是从 Apache NuttX FIFO 读写辅助逻辑适配的有界轮询核心，
+保留原 ASF Apache-2.0 许可声明。固定参考版本：
+[`6aa0d42834fc9ef61278eb396ad535ab3d4a67ea`](https://github.com/apache/nuttx/commit/6aa0d42834fc9ef61278eb396ad535ab3d4a67ea)，
+来源文件：
+
+- [`arch/arm64/src/bcm2711/bcm2711_i2c.c`](https://github.com/apache/nuttx/blob/6aa0d42834fc9ef61278eb396ad535ab3d4a67ea/arch/arm64/src/bcm2711/bcm2711_i2c.c)，
+  SHA-256 `dc16dfa51ac31f24a2af446797b8d15d07d80148853373e4a343f5468d35f6ab`。
+- [`hardware/bcm2711_bsc.h`](https://github.com/apache/nuttx/blob/6aa0d42834fc9ef61278eb396ad535ab3d4a67ea/arch/arm64/src/bcm2711/hardware/bcm2711_bsc.h)，
+  SHA-256 `46c81d51651eb8a6c0f5681693b699cdf6ade00e7c1e3f0d8b254b820e038e33`。
+
+寄存器、偶数时钟分频、DEL 约束及读传输 abort 行为还核对
+[Linux v6.12 `i2c-bcm2835.c`](https://github.com/torvalds/linux/blob/v6.12/drivers/i2c/busses/i2c-bcm2835.c)
+（GPL v2），仅作协议参考，未复制 Linux 实现。
+
+适配范围与契约：
+
+- `CONFIG_BCM2711_BSC` 默认关闭，目前限制 ARM64、flat、单核。
+  只编译公共核心；`CONFIG_BCM2711_BSC_MASTER` 可另选 OS master 适配。
+  两者均不注册 `/dev/i2c*`，不启用节点、不改 mux/时钟或扫描地址。
+  **尚无板级可写总线适配或真机验收**。
+- 零初始化、常驻且不能复制控制器对象。所有调用由 owner 串行化，MMIO/
+  时钟/relax callbacks 须有界且不重入。BSP 先核对活动 DTB、唯一至少
+  `0x20` 字节的映射、引脚归属与接线、固定父时钟或持续有效的频率上界
+  契约及外设停机条件。
+  即使 FAULT 也必须保留映射、时钟、对象和 pin lease。
+- `initialize` 只读：仅接纳 C=0、TA=0、FIFO 空且没有 DONE/ERR/CLKT
+  的已停控制器。不会清掉其他 owner 的待处理状态，也不固定假设 150 MHz。
+- `transfer` 接受 1–16 条 7 位、非保留地址、每条长度 1–65535、同一
+  频率且最高 400 kHz 的消息，最后一条可读或写，之前必须全为写。
+  多条间使用 repeated START，最后发 STOP；单条仍为 STOP 读写。
+  请求的总 deadline 为 1–1000000 微秒，
+  同时有有限轮询预算，时钟停滞也不会无界等待。长请求必须能在 deadline
+  内完成，否则按超时处理。分频向上取偶数，范围 4–65534，实际频率
+  不超过请求值；非零 DEL 严格小于 DIV/2，因此拒绝 DIV=2。
+- 重复起始必须提供成对 `enter_transition/leave_transition`，只在最后
+  最多 16 字节 FIFO 及下一阶段寄存器入队时屏蔽本地 IRQ/抢占，期间
+  回调不能阻塞，也不调用 relax。其余长消息的 FIFO 处理保留中断。
+  每个写阶段先等待 TA+TXW；不能用仅表示 FIFO 空间的 TXD 判断进入
+  下一阶段。活动 DLEN 读值是剩余字节数，不按固定配置比较。
+  前后检查 TA/DONE；错过 Sr 或无法区分的过快完成按错误处理，
+  不把实际 STOP 分割后的事务报告为 Sr 成功。
+- 16 字节 FIFO 助手有界，检查 NACK、CLKT、DONE/TA 不一致、短读及超额
+  数据，DONE 后仍读取有效尾部。`result.bytes` 是 FIFO 拷贝量，**不是
+  从设备 ACK 或事务原子性的证明**；错误前可能已经发出 START 或数据。
+  `prefix_bytes` 是所有非最终写消息的 FIFO 拷贝量，`bytes` 只计最后消息。
+- 成功或失败都尝试恢复原 C/DLEN/A/DIV/DEL/CLKT。对活动读，先在 ENABLE
+  保持时 CLEAR 并等待 TA 清零，再停控制器、精确 W1C 和恢复配置；
+  不在无法确认停机时重写活动配置。恢复另有 deadline 和轮询预算。
+  `result.status/error` 保留清理前证据，`cleanup_error/restored` 单独记录。
+- 恢复不确定返回 `-EUCLEAN` 并保留 FAULT，拒绝继续传输和解除对象。
+  owner 核实排他条件后才能显式 `recover`，不自动重试外部事务，也不
+  通过未知 GPIO 产生 bus-clear 脉冲。寄存器恢复不证明实际线电平、
+  STOP 波形或从设备内部状态已经恢复。
+
+读消息后接 Sr、组内频率变化、10 位地址、零长度探测明确拒绝；不能用
+两条带 STOP 的操作替代 repeated START。BSC 不等于 HDMI DDC 控制器；
+不能据此访问 firmware、显示或 camera 私有总线。
+
+`bcm2711_bsc_master.c` 使用本树 `sinxos/libs/i2c/i2c_master.h`，提供
+transfer/setup/shutdown 和显式控制器恢复。默认两个消息间有 STOP；
+`I2C_M_NOSTOP` 才请求 Sr，下一条的 `I2C_M_NOSTART` 隐含上一条不发
+STOP，并合并同地址/方向/频率片段。最后一条 NOSTOP 拒绝，不跨 API
+调用保留活动总线。一次最多 16 个输入描述符；长度为有符号 `ssize_t`，
+负值、空 buffer、合并后超过 65535 字节及未知 flags 均预先拒绝。
+
+全部 STOP 分组、核心时钟/协议预检及合并片段的内存申请在首次 MMIO
+之前完成；中途申请失败会释放已申请内存。只为合并片段申请暂存，写
+gather、读 scatter，出错只回填实际收到的字节。普通单片段直接使用
+调用者 buffer。全部分组在同一 mutex 内，传输共用一次总 deadline，
+清理仍有独立有限预算；mutex 等待另设 1–1000 ms 限额。
+`completed_messages` 只统计完整成功的组，`last` 保留最后核心结果。
+这些诊断字段仅在 clients 静默后读取。
+
+对象须常驻且零初始化，BSP 在 clients 全部静默后注册/解除，并持续
+持有映射、时钟、pin lease。mutex 初始化失败不发布对象；destroy
+失败保留对象，初始化失败但 identity 非空时也须显式解除后才可复用。
+unlock 失败将整个对象隔离，拒绝继续传输、恢复或解除，需外部 OS
+恢复，不能让另一 task 重试不确定的 unlock。控制器 FAULT 则保留
+mutex 可用，owner 核实资源后才能显式 `bcm2711_bsc_master_recover`。
+通用 `I2C_RESET` 返回 `-ENOTSUP`：寄存器恢复尚不能实现其物理总线
+复位契约。该适配尚无 BSP 调用、设备节点或实际客户端。
+
+板级已增加默认关闭的 `CONFIG_RASPI4B_I2C_RESOURCES`，对应
+`bsp/arm64/raspi4b/src/raspi4b_i2c_resources.c`。纯函数
+`raspi4b_i2c_resources(fdt, size, bus, result)` 在不访问 MMIO 的前提下
+校验直接 BSC0/1/3/4/5/6 的 DTB 描述：板型、全部祖先状态、固定地址/
+有限范围和直接 `/soc` 同级窗口冲突、GIC IRQ149/level-high、
+唯一 CPRMAN VPU clock20、GPIO provider、默认 pinctrl、合法 SDA/SCL
+组合及已启用节点的各 pinctrl 状态、GPIO consumer 和 hog 冲突。
+归一化旧式 `brcm,pull` 与 generic bias 编码，保留未指定 pull；
+未知电气配置不静默丢弃。输出仅在全部成功后发布，DTB 始终不修改。
+DTB aliases/symbols/overlay 元数据不会当作 GPIO consumer。
+
+资源结果只是描述，**不是 MMIO/clock/pin lease**，不注册总线、不发
+IRQ、不启用节点或扫描地址；GPIO0/1 及非排针 pin 的描述也不授予
+firmware/camera 总线归属。`frequency` 是请求总线速率，未由 DTB
+推导或声称稳定父时钟。muxed i2c0mux 和 HDMI DDC 仍需各自接入。
+GPIO 的 DTB 原始范围单独保留：当前基础 DTB 仅给出 `0xb4`。BSP
+只读 pinctrl 已增加独立窗口策略，在固定板型/地址、完整范围和冲突
+检查后显式允许 BCM2711 pull 跨度到 `0xf4`，同时保留原始长度并报告
+来源；详见 [pinctrl README](../pinctrl/README.md)。该策略不在 I²C
+资源解析时自动执行，也不授予 I²C pin lease，真机仍待核对。
+基础串口还有待固件修补的 pinctrl
+占位值，启用 I²C 前必须检查固件最终的运行时 DTB。
+
+后续须补实际稳定时钟占用和 pin lease、OS 客户端/字符入口、
+共享 IRQ/DMA，以及指定外设的线电平、Sr/STOP 波形、clock-stretch、
+收发及错误恢复验收。
+
+## 可变父频率的上界模式
+
+固定父频率入口保留，新增 `bcm2711_bsc_initialize_ceiling` 及
+`bcm2711_bsc_master_initialize_ceiling`。后者将已有 config 的
+`parent_hz` 解释为调用方保证的上界。调用方必须保证整个对象使用、
+失败和恢复期间始终满足 `0 < parent <= ceiling`；单次 CPRMAN
+采样或固件 max 查询不能替代此保证。这些入口不写父时钟，也不取得
+clock/pin lease，当前没有 BSP 运行调用。
+
+分频按上界向上取偶数，`frequency_ceiling` 向上取整报告频率上界；
+`frequency_is_ceiling=true` 时 `actual_frequency=0`，避免把上界
+报告为实际频率。固定模式保留旧 `actual_frequency` 语义，同时填写
+向上取整的上界。父频率下降可能使操作变慢，独立时源的总 deadline
+仍生效；DEL 和完整频率范围内的电气时序仍须单独论证和真机验收。
+
+协议参考固定 Raspberry Pi 下游提交
+[`fefecb86ee4660ce19924b2d36c61c8e5a9e883e`](https://github.com/raspberrypi/linux/commit/fefecb86ee4660ce19924b2d36c61c8e5a9e883e)：
+[`clk-bcm2835.c`](https://github.com/raspberrypi/linux/blob/fefecb86ee4660ce19924b2d36c61c8e5a9e883e/drivers/clk/bcm/clk-bcm2835.c)
+的 VPU 路径读取 firmware CORE 最大频率；
+[`i2c-bcm2835.c`](https://github.com/raspberrypi/linux/blob/fefecb86ee4660ce19924b2d36c61c8e5a9e883e/drivers/i2c/busses/i2c-bcm2835.c)
+核对偶数分频及向上报告频率。两份文件 SHA-256 分别为
+`7d2b27217d095ce025af4313213423706c30ab847e58fa6f573baecdafa27fa9`、
+`c3c075971d3a12407ff1a69cc6b4ec66772c4141f482f1661f8753673a2907a3`。
+仅核对协议/布局，未复制 GPL 实现，也未把该下游策略当成本板固件
+已提供连续上界保证的证明。
+
+验证：
+
+```sh
+./tests/i2c/run_tests.sh
+```
+
+ASAN/UBSAN 模型直接链接实际核心，覆盖 691 个单消息和 1556 个 Sr
+MMIO 故障用例，含部分生效/持续错误/静默丢写、FIFO 边界、16 消息链、
+再次调用、地址/实际阶段/数据/guard 核对、两处 STOP 竞态、NACK/CLKT、
+短读/超额数据、活动读 abort、deadline、停滞时钟预算及恢复隔离。
+Sr 模型按每 4 次 status read 推进一步字节，还可强制 STOP 竞态；
+**该模型假设不能证明真机可满足时序**，不模拟真实电气或从设备。
+上界模式另覆盖 30 组 parent/request（含 `UINT32_MAX`）、不可表示时
+无 MMIO、以乘积不等式检查向上报告、三消息 Sr 及恢复。两种 OS ABI
+也覆盖上界 constructor、两消息 Sr 和失败清理。三份隔离源码把上界
+当固定频率、声称非零 actual 或向下报告上界，均编译成功且被断言拒绝。
+
+OS adapter 测试复用同一 MMIO 模型和真实 core，分别编译 I2C_RESET
+开/关两种 ABI，检查 STOP/NOSTOP/NOSTART、跨组全部预检、共用 deadline、
+部分读回填、两处申请失败、mutex init/lock/unlock/destroy 失败及控制器
+FAULT/显式恢复。原两份清理/abort 反向控制仍保留历史证据；新增四份
+隔离源码分别误用 TXD、延迟分组预检、为每组刷新 deadline、错误时回填
+全部数据，均编译成功并被断言拒绝。ARM64 驱动库编译及 `nm` 核对通过
+（`_build/raspi4b-i2c-core/drivers/libdrivers.a`）；配置拒绝缺依赖/SMP。
+另以链接参数 `--undefined=bcm2711_bsc_master_initialize` 及
+`--undefined=bcm2711_bsc_master_initialize_ceiling` 强制纳入两种 adapter 入口，
+完整 ARM64 ELF 链接通过，`nm -u` 无未解析符号；该 CLI 基线 ELF 仅作
+链接证据，不用于真机加载。
+尚无 BSP 运行调用和真实总线验收，不能称为 I²C 硬件支持完成。
+
+板级资源测试也由 `run_tests.sh` 运行：57 个独立 fixture 用例；可选
+传入当前基准板的基础 DTB 路径后为 75 个用例，额外核对 15 个真实
+pin group 描述。传入基础 DTB 时先确认禁用总线被拒绝，再验证启用
+总线但保留未修补串口占位值仍被拒绝；其余合法绑定测试只在内存副本
+中排除该串口 owner、选择 bus/pin group，**从未保存或应用到测试板**，
+不能据此声称真实运行时 DTB 已接纳。三种移除 pull 转换、引脚冲突
+检查和 MMIO 冲突检查的隔离源码均编译成功并被断言拒绝。
+默认关闭/缺 DTB 依赖拒绝及强制链接板级解析器的完整 ARM64 ELF 均通过；
+该 ELF 仍只作链接证据。

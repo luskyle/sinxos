@@ -25,7 +25,8 @@
   虚假唤醒共用绝对超时，通知失败保持故障直至 disable/enable。
 
 未实现：DMA、SDIO function/card IRQ、高速/低速时序协商、读等待、热插拔和
-卡移除恢复。CMD53 成功写入目前只有主机寄存器测试证据；真机已验证
+卡移除恢复。CMD53 成功块写入后续通过 BCM43455 背板 RAM 真机诊断；
+原 SDIO 诊断已验证
 Function 1 的字节/块模式读取、拒绝写入后的恢复和 4 位总线读取。
 `raspi4b_sdio.c` 负责验证 `mmcnr@7e300000` 的设备树资源、SDIO 引脚、
 CPRMAN EMMC 时钟和 WL_ON 固件 GPIO。基础诊断使用轮询模式，不占用共享
@@ -116,3 +117,14 @@ MBR/system CRC32 保持 `2d26bb8d` / `bff4c85f`。本次是主机完成中断，
 SDIO 回调注册后、1/4 位读取期间以及回调移除后的 10 次 SD ADMA2 读取
 均与 PIO 一致且每次观察到 SD IRQ。两方同时注册，分发器只在最后一方
 退出时停用 GIC。SD CRC 不变并恢复启动；同时在途传输压力仍未验收。
+
+2026-12-18 后续 `--wifi-bus-test --sd-dma-test` 验证真正成功的 CMD53
+背板块写入：BCM43455 的 800 KiB TCM 核对后，在 1/4 位模式完成 4096
+字节跨窗口写读、四次比较及原 RAM/停止核心恢复。共享 IRQ 回归继续有
+192 次 SDIO 读取、10 次 SD DMA/PIO 比较及解绑后的 SD IRQ，最终
+`WIFIBUSTEST PASS`、`count=3801 waits=3801`，SD CRC 不变并恢复原启动。
+镜像 SHA-256
+`06e10acb07fac628574ba14768333719d88b35895440e9f2cf6327151134b9bc`。
+公共背板接口及限制见 `../wireless/README.md`。卡端 DMA/function IRQ
+和 Wi-Fi 固件/网络仍未实现；512 字节字节模式被此卡拒绝，完整内存
+传输使用 FBR 块模式。

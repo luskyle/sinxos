@@ -76,6 +76,38 @@ config RASPI4B_GPIO_SELFTEST
 	  Read pin state on hardware; test output only in the QEMU-only build.
 	  Intended for dedicated test images, not normal boot images.
 
+config RASPI4B_I2C_RESOURCES
+	bool "Validate Raspberry Pi 4B I2C DTB resources without hardware access"
+	depends on DEVICE_TREE && LIBC_FDT
+	default n
+	help
+	  Validate enabled direct BSC nodes, MMIO/IRQ/CPRMAN clock bindings,
+	  legal pin pairs and declared pin/GPIO conflicts. No MMIO is issued.
+	  Does not register a bus, enable nodes, acquire clocks or drive pins.
+	  Resource descriptions do not replace runtime ownership and wiring.
+
+config RASPI4B_PINCTRL
+	bool "Read Raspberry Pi 4B header mux and pull configuration"
+	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	select BCM2711_PINCTRL
+	default n
+	help
+	  Validate the BCM2711 GPIO mapping and read GPIO2-27 mux/pull.
+	  Preserve the DTB length. An exact legacy 0xb4 range may use the
+	  BCM2711 pull tail through 0xf4 after complete range/conflict checks.
+	  Report this policy in the snapshot without modifying the DTB.
+	  All board pinctrl writes remain disabled until peripheral ownership
+	  and wiring have been validated by a future writable board adapter.
+
+config RASPI4B_PINCTRL_SELFTEST
+	bool "Read all Raspberry Pi 4B header mux and pull configuration"
+	depends on RASPI4B_PINCTRL
+	default n
+	help
+	  Emit a read-only GPIO2-27 snapshot before starting the shell.
+	  Does not claim pins, change mux/pull, preload latches or drive outputs.
+
 config RASPI4B_EMMC2_SELFTEST
 	bool "Run the Raspberry Pi 4B eMMC2 read-only probe"
 	default n
@@ -219,6 +251,99 @@ config RASPI4B_SDIO_IRQ_SELFTEST
 	  A PM watchdog protects failures. eMMC2 SD DMA and mmcnr share
 	  IRQ158 through a board dispatcher with separate controller status.
 	  Does not implement DMA or the SDIO function interrupt.
+
+config RASPI4B_WIFI_BUS_SELFTEST
+	bool "Test BCM43455 backplane RAM writes under watchdog protection"
+	depends on RASPI4B_SDIO_IRQ_SELFTEST
+	select BCMF_SDIO_BUS
+	default n
+	help
+	  Require disabled Bluetooth, powered WL_ON and an inactive CR4. Identify
+	  BCM43455, halt/reset its CR4 and validate the 800 KiB TCM geometry.
+	  Save a 1024-byte RAM region crossing a 32 KiB window boundary,
+	  write/read two patterns in 1-bit and 4-bit mode, restore and verify
+	  RAM, verify CR4 reset, restore its original inactive control state,
+	  and verify WL_ON. No firmware
+	  or network communication is tested. Intended only for RAM images.
+
+config RASPI4B_WIFI_FIRMWARE_SELFTEST
+	bool "Test BCM43455 firmware upload and Function 2 startup"
+	depends on RASPI4B_WIFI_BUS_SELFTEST
+	select BCMF43455_FIRMWARE
+	default n
+	help
+	  After the RAM diagnostic, upload external firmware/NVRAM with
+	  readback verification, write the length token, start CR4 and
+	  negotiate SDPCM via Function 2. Disable Function 2 and restore
+	  the original inactive core/control state under watchdog protection.
+	  Firmware contents remain in chip RAM. No radio traffic or CLM
+	  application is tested. Requires generated external resource data.
+
+config RASPI4B_WIFI_CONTROL_SELFTEST
+	bool "Test BCM43455 SDPCM/CDC firmware identity queries"
+	depends on RASPI4B_WIFI_FIRMWARE_SELFTEST
+	select BCMF_SDPCM
+	default n
+	help
+	  After verified firmware startup, query ver and cur_etheraddr
+	  over Function 2. Requires valid replies and verified teardown.
+	  Does not scan, associate, load CLM or transmit wireless data.
+
+config RASPI4B_WIFI_CLM_SELFTEST
+	bool "Test BCM43455 CLM download and version"
+	depends on RASPI4B_WIFI_CONTROL_SELFTEST
+	default n
+	help
+	  Download the external CLM in acknowledged chunks, require zero
+	  clmload_status and a valid clmver string, then restore the chip.
+	  Does not set a country, scan, associate or transmit wireless data.
+
+config RASPI4B_WIFI_CAPS_SELFTEST
+	bool "Test BCM43455 raw CDC capabilities and event mask"
+	depends on RASPI4B_WIFI_CLM_SELFTEST
+	default n
+	help
+	  Query ioctl version, valid channels, bands and country. Save,
+	  modify, verify and restore the event mask; install BDC/event
+	  receive callbacks. No radio up, scan or association is performed.
+
+config RASPI4B_WIFI_RUNTIME
+	bool "Resident experimental WLAN resource owner"
+	depends on RASPI4B_WIFI_CLM_SELFTEST
+	default n
+	help
+	  Reuse the guarded SDIO/Firmware/CLM preparation and recovery HAL
+	  with permanently resident host, bus, chip and SDPCM objects.
+	  Serializes diagnostic ownership and retains resources after failed
+	  close. No RF operation or automatic network registration.
+
+config RASPI4B_WIFI_NETDEV
+	bool "Experimental WLAN board adapter"
+	depends on RASPI4B_WIFI_RUNTIME && BCMF_NETDEV
+	default n
+	help
+	  Provide registration with explicit station/country configuration
+	  and verify country before association. Currently refuses regulatory
+	  mismatches; requires board reset after uncertain close.
+
+config RASPI4B_WIFI_RUNTIME_SELFTEST
+	bool "Test two resident WLAN sessions without association"
+	depends on RASPI4B_WIFI_NETDEV
+	default n
+	help
+	  Test two guarded firmware/CLM open/close cycles without UP, scan or
+	  association. Compile and link the real WLAN adapter. Does not prove
+	  network traffic, regulatory changes or WPA2 handshakes.
+
+config RASPI4B_WIFI_SCAN_SELFTEST
+	bool "Test BCM43455 passive scan and recovery"
+	depends on RASPI4B_WIFI_CAPS_SELFTEST
+	default n
+	help
+	  Scan only the firmware's valid channels without probe requests.
+	  Require the scan completion event and bounded v109 BSS results,
+	  then verify radio DOWN and event-mask restoration. Leaves the
+	  current country unchanged; no association or data TX is tested.
 
 config RASPI4B_GENET_SELFTEST
 	bool "Inspect Raspberry Pi 4B Ethernet resources"

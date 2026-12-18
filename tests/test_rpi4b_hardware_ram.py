@@ -38,7 +38,8 @@ def load_xmodem(guest: Guest, image: Path) -> tuple[int, int]:
         try:
             result = subprocess.run(
                 ["sx", "-k", "-b", str(image)], stdin=guest.fd,
-                stdout=guest.fd, stderr=guest.log, timeout=300)
+                stdout=guest.fd, stderr=guest.log,
+                timeout=serial_load_timeout(image.stat().st_size))
             code = result.returncode
         except subprocess.TimeoutExpired:
             # CAN is an XMODEM cancellation, issued only in the known loader.
@@ -51,6 +52,12 @@ def load_xmodem(guest: Guest, image: Path) -> tuple[int, int]:
     match = re.search(r"Total Size\s*=\s*0x([0-9a-fA-F]+)", output)
     print(output, flush=True)
     return code, int(match.group(1), 16) if match is not None else -1
+
+
+def serial_load_timeout(size: int) -> int:
+    """Bound the loader using a conservative 2 KiB/s plus startup margin."""
+    require(size > 0, "Empty serial image")
+    return min(900, max(300, (size + 2047) // 2048 + 60))
 
 
 def run(guest: Guest, filename: str, image: bytes, server: str, client: str,

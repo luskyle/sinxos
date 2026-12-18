@@ -31,10 +31,29 @@
 #include "drivers/clock/bcm2711_cprman.h"
 #include "drivers/gpio/bcm2835_firmware_gpio.h"
 #include "drivers/mmc/sdhci_sdio.h"
+#ifdef CONFIG_RASPI4B_WIFI_BUS_SELFTEST
+#  include "drivers/wireless/bcmf_sdio_bus.h"
+#endif
+#ifdef CONFIG_RASPI4B_WIFI_FIRMWARE_SELFTEST
+#  include "raspi4b_wifi_resources.h"
+#endif
+#ifdef CONFIG_RASPI4B_WIFI_CONTROL_SELFTEST
+#  include "drivers/wireless/bcmf_sdpcm.h"
+#endif
+#ifdef CONFIG_RASPI4B_WIFI_CLM_SELFTEST
+#  include "drivers/wireless/bcmf_clm.h"
+#endif
+#ifdef CONFIG_RASPI4B_WIFI_SCAN_SELFTEST
+#  include "drivers/wireless/bcmf_scan.h"
+#endif
+#ifdef CONFIG_RASPI4B_WIFI_RUNTIME
+#  include "drivers/wireless/bcmf_clm.h"
+#endif
 
 #include "raspi4b_clock.h"
 #include "raspi4b_mailbox.h"
 #include "raspi4b_sdio.h"
+#include "raspi4b_sdio_hal.h"
 
 #define SDIO_MMIO_BASE     (CONFIG_DEVICEIO_BASEADDR + 0x300000u)
 #define SDIO_MMIO_SIZE     0x100u
@@ -54,6 +73,29 @@ static sem_t g_sdio_event;
 static bool g_sdio_event_initialized;
 static bool g_sdio_irq_attached;
 static struct file g_sdio_guard;
+#ifdef CONFIG_RASPI4B_WIFI_RUNTIME
+static bool g_sdio_owned;
+static bool g_sdio_diag_unsafe;
+
+int raspi4b_sdio_claim(void)
+{
+  irqstate_t flags = enter_critical_section();
+  int ret = g_sdio_owned ? -EBUSY : 0;
+  if (ret == 0)
+    {
+      g_sdio_owned = true;
+    }
+  leave_critical_section(flags);
+  return ret;
+}
+
+void raspi4b_sdio_release(void)
+{
+  irqstate_t flags = enter_critical_section();
+  g_sdio_owned = false;
+  leave_critical_section(flags);
+}
+#endif
 
 static unsigned long sdio_irq_lock(void *context)
 {
@@ -99,7 +141,7 @@ static int sdio_irq_handler(int irq, void *context, void *arg)
   return sdhci_sdio_interrupt(arg);
 }
 
-static int sdio_irq_setup(struct sdhci_sdio_host_s *host, unsigned int irq)
+int raspi4b_sdio_irq_setup(struct sdhci_sdio_host_s *host, unsigned int irq)
 {
   struct sdhci_sdio_event_ops_s event =
     {
@@ -152,6 +194,22 @@ static int sdio_irq_setup(struct sdhci_sdio_host_s *host, unsigned int irq)
         }
     }
 
+  return ret;
+}
+
+int raspi4b_sdio_irq_release(struct sdhci_sdio_host_s *host)
+{
+  int ret = 0;
+  if (g_sdio_irq_attached)
+    {
+      sdhci_sdio_disable_irq(host);
+      ret = raspi4b_mmc_irq_unregister(RASPI4B_MMC_IRQ_SDIO,
+                                       sdio_irq_handler, host);
+      if (ret == 0)
+        {
+          g_sdio_irq_attached = false;
+        }
+    }
   return ret;
 }
 
@@ -396,24 +454,24 @@ int raspi4b_sdio_discover(const void *fdt, unsigned int fdt_size,
   return 0;
 }
 
-static uint32_t sdio_reg_read(void *context, unsigned int offset)
+uint32_t raspi4b_sdio_reg_read(void *context, unsigned int offset)
 {
   return *(volatile uint32_t *)((uintptr_t)context + offset);
 }
 
-static void sdio_reg_write(void *context, unsigned int offset, uint32_t value)
+void raspi4b_sdio_reg_write(void *context, unsigned int offset, uint32_t value)
 {
   *(volatile uint32_t *)((uintptr_t)context + offset) = value;
   up_udelay(20);
 }
 
-static void sdio_delay(void *context, unsigned int microseconds)
+void raspi4b_sdio_delay(void *context, unsigned int microseconds)
 {
   (void)context;
   up_udelay(microseconds);
 }
 
-static int sdio_io_reset(struct sdhci_sdio_host_s *host)
+int raspi4b_sdio_io_reset(struct sdhci_sdio_host_s *host)
 {
   uint8_t abort = 0x08u;
   uint8_t flags = 0;
@@ -437,7 +495,7 @@ static int sdio_io_reset(struct sdhci_sdio_host_s *host)
   return 0;
 }
 
-static int sdio_function1_enable(struct sdhci_sdio_host_s *host,
+int raspi4b_sdio_function1_enable(struct sdhci_sdio_host_s *host,
                                  bool *changed, bool *was_enabled)
 {
   uint8_t io_ex;
@@ -551,6 +609,711 @@ static int sdio_cmd53_blocks(struct sdhci_sdio_host_s *host,
   return 0;
 }
 
+#ifdef CONFIG_RASPI4B_WIFI_BUS_SELFTEST
+static int sdio_wifi_ram_test(struct sdhci_sdio_host_s *host,
+                               struct raspi4b_sdio_test_result_s *result)
+{
+  static uint8_t saved[1024];
+  static uint8_t pattern[1024];
+  static uint8_t actual[1024];
+  struct bcmf_sdio_bus_s bus = { 0 };
+  struct bcmf43455_chip_s chip = { 0 };
+  uint32_t address = 0;
+  uint8_t enabled;
+  uint8_t flags;
+  bool saved_valid = false;
+  bool ram_touched = false;
+  unsigned int mode;
+  unsigned int round;
+  unsigned int i;
+  int node;
+  int cleanup;
+  int ret;
+
+  result->wifi_stage = 1;
+  node = dtb_path_offset(fdt_get(), "/soc/serial@7e201000/bluetooth");
+  if (node < 0 || dtb_node_available_recursive(fdt_get(), node) != 0 ||
+      result->function1_was_enabled)
+    {
+      return -EBUSY;
+    }
+
+  ret = sdhci_sdio_read_byte(host, 0, 2, &enabled, &flags);
+  if (ret < 0 || flags != 0 || enabled != 2u)
+    {
+      return ret < 0 ? ret : -EBUSY;
+    }
+
+  ret = bcmf_sdio_bus_begin(&bus, host);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  result->wifi_stage = 2;
+  ret = bcmf43455_probe(&bus, &chip);
+  if (ret == 0 && chip.reset_before == 0 &&
+      (chip.ioctl_before & 0x20u) == 0)
+    {
+      /* Only exercise an already inactive CR4. A running firmware session
+       * cannot be restored by putting the old control bits back.
+       */
+
+      ret = -EBUSY;
+    }
+
+  if (ret == 0)
+    {
+      result->wifi_stage = 3;
+      ret = bcmf43455_prepare(&bus, &chip);
+    }
+
+  result->wifi_chip_id = chip.id;
+  result->wifi_ram_base = chip.ram_base;
+  result->wifi_ram_size = chip.ram_size;
+  result->wifi_ioctl_before = chip.ioctl_before;
+  result->wifi_reset_before = chip.reset_before;
+  result->wifi_touched = chip.touched;
+  if (ret == 0)
+    {
+      /* This region is within the validated TCM and straddles 0x1a0000.
+       * It excludes the firmware entry point and the NVRAM length token.
+       */
+
+      result->wifi_stage = 4;
+      address = chip.ram_base + 0x8000u - sizeof(saved) / 2u;
+      ret = bcmf_sdio_read_memory(&bus, address, saved, sizeof(saved));
+      saved_valid = ret == 0;
+    }
+
+  for (mode = 0; ret == 0 && mode < 2; mode++)
+    {
+      result->wifi_stage = 5 + mode;
+      ret = sdhci_sdio_set_bus_width(host, mode == 0 ? 1u : 4u);
+      for (round = 0; ret == 0 && round < 2; round++)
+        {
+          for (i = 0; i < sizeof(pattern); i++)
+            {
+              pattern[i] = (uint8_t)((i * 37u + round * 101u +
+                                      mode * 53u + 13u) ^ (i >> 8));
+            }
+
+          ram_touched = true;
+          ret = bcmf_sdio_write_memory(&bus, address, pattern,
+                                       sizeof(pattern));
+          result->wifi_bytes_written += (unsigned int)bus.bytes_done;
+          if (ret == 0)
+            {
+              ret = bcmf_sdio_read_memory(&bus, address, actual,
+                                          sizeof(actual));
+            }
+
+          if (ret == 0 && memcmp(pattern, actual, sizeof(actual)) != 0)
+            {
+              ret = -EILSEQ;
+            }
+
+          if (ret == 0)
+            {
+              result->wifi_checks++;
+              ret = file_ioctl(&g_sdio_guard, WDIOC_KEEPALIVE, 0);
+            }
+        }
+    }
+
+  result->wifi_error = ret;
+  result->wifi_flags = bus.last_flags;
+  result->wifi_status = host->last_status;
+  result->wifi_response = host->last_response;
+  if (saved_valid && ram_touched)
+    {
+      cleanup = bcmf_sdio_write_memory(&bus, address, saved, sizeof(saved));
+      if (cleanup == 0)
+        {
+          cleanup = bcmf_sdio_read_memory(&bus, address, actual,
+                                           sizeof(actual));
+        }
+
+      result->wifi_ram_restored =
+        cleanup == 0 && memcmp(saved, actual, sizeof(saved)) == 0;
+      if (!result->wifi_ram_restored)
+        {
+          result->wifi_stage = 7;
+          ret = -EUCLEAN;
+        }
+    }
+
+  if (chip.touched)
+    {
+      cleanup = bcmf43455_hold_reset(&bus, &chip);
+      result->wifi_core_reset = cleanup == 0;
+      if (cleanup < 0)
+        {
+          result->wifi_stage = 8;
+          ret = -EUCLEAN;
+        }
+      else
+        {
+          cleanup = bcmf43455_restore(&bus, &chip);
+          result->wifi_core_restored = cleanup == 0;
+          if (cleanup < 0)
+            {
+              result->wifi_stage = 8;
+              ret = -EUCLEAN;
+            }
+        }
+    }
+
+  cleanup = bcmf_sdio_bus_end(&bus);
+  if (cleanup < 0)
+    {
+      result->wifi_stage = 9;
+      ret = -EUCLEAN;
+    }
+
+  if (ret == 0)
+    {
+      result->wifi_stage = 10;
+    }
+
+  return ret;
+}
+#endif
+
+#ifdef CONFIG_RASPI4B_WIFI_FIRMWARE_SELFTEST
+static int sdio_wifi_firmware_feed(void *context)
+{
+  (void)context;
+  return file_ioctl(&g_sdio_guard, WDIOC_KEEPALIVE, 0);
+}
+
+#ifdef CONFIG_RASPI4B_WIFI_CONTROL_SELFTEST
+static bool sdio_wifi_version_valid(char *version, size_t length)
+{
+  size_t n;
+
+  for (n = 0; n < length && version[n] != '\0'; n++)
+    {
+      /* Remove shell control characters; firmware versions contain LF. */
+      if ((unsigned char)version[n] < 32u ||
+          (unsigned char)version[n] > 126u)
+        {
+          version[n] = ' ';
+        }
+    }
+
+  return n > 0 && n < length;
+}
+#endif
+
+#ifdef CONFIG_RASPI4B_WIFI_CAPS_SELFTEST
+static uint32_t sdio_wifi_little32(const uint8_t *p)
+{
+  return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+         ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static int sdio_wifi_event(void *context, const struct bcmf_event_s *event)
+{
+  struct raspi4b_sdio_test_result_s *result = context;
+
+  result->wifi_events_delivered++;
+  result->wifi_last_event = event->code;
+  return 0;
+}
+
+static int sdio_wifi_caps_test(struct bcmf_sdpcm_s *session,
+                                struct raspi4b_sdio_test_result_s *result)
+{
+  uint8_t output[260];
+  uint8_t count[4] = { 64, 0, 0, 0 };
+  uint8_t original[16];
+  uint8_t modified[16];
+  size_t length;
+  bool changed = false;
+  unsigned int i;
+  int ret;
+
+  result->wifi_caps_stage = 1;
+  ret = bcmf_cdc_ioctl(session, 1, false, NULL, 0, output, 4, &length);
+  if (ret == 0)
+    {
+      result->wifi_ioctl_version = length == 4 ?
+        sdio_wifi_little32(output) : 0;
+      ret = result->wifi_ioctl_version == 2 ? 0 : -EPROTO;
+    }
+
+  if (ret == 0)
+    {
+      result->wifi_caps_stage = 2;
+      ret = bcmf_cdc_ioctl(session, 217, false, count, sizeof(count),
+                           output, sizeof(output), &length);
+    }
+
+  if (ret == 0)
+    {
+      unsigned int n = length >= 4 ? sdio_wifi_little32(output) : 0;
+
+      if (n == 0 || n > 64 || length < 4u + n * 4u)
+        {
+          ret = -EPROTO;
+        }
+      else
+        {
+          result->wifi_channel_count = n;
+          for (i = 0; i < n && ret == 0; i++)
+            {
+              uint32_t channel = sdio_wifi_little32(output + 4u + i * 4u);
+              unsigned int j;
+
+              if (channel == 0 || channel > 196u)
+                {
+                  ret = -EPROTO;
+                  break;
+                }
+
+              for (j = 0; j < i; j++)
+                {
+                  if (channel == sdio_wifi_little32(output + 4u + j * 4u))
+                    {
+                      ret = -EPROTO;
+                    }
+                }
+
+              result->wifi_channels_2g += channel <= 14u;
+              result->wifi_channels_5g += channel > 14u;
+              result->wifi_channels[i] = (uint16_t)channel;
+            }
+        }
+    }
+
+  if (ret == 0)
+    {
+      result->wifi_caps_stage = 3;
+      ret = bcmf_cdc_ioctl(session, 140, false, NULL, 0, output, 12, &length);
+    }
+
+  if (ret == 0)
+    {
+      unsigned int n = length >= 4 ? sdio_wifi_little32(output) : 0;
+
+      if (n != 2 || length < 12)
+        {
+          ret = -EPROTO;
+        }
+      else
+        {
+          for (i = 0; i < n; i++)
+            {
+              uint32_t band = sdio_wifi_little32(output + 4u + i * 4u);
+
+              if (band != 1u && band != 2u)
+                {
+                  ret = -EPROTO;
+                }
+              else
+                {
+                  result->wifi_band_mask |= 1u << band;
+                }
+            }
+
+          if (result->wifi_band_mask != 6u ||
+              result->wifi_channels_2g == 0 || result->wifi_channels_5g == 0)
+            {
+              ret = -EPROTO;
+            }
+        }
+    }
+
+  if (ret == 0)
+    {
+      result->wifi_caps_stage = 4;
+      ret = bcmf_cdc_getvar(session, "country", output, 32, &length);
+      if (ret == 0 && length < 12u)
+        {
+          ret = -EPROTO;
+        }
+
+      if (ret == 0)
+        {
+          result->wifi_country_revision = sdio_wifi_little32(output + 4);
+          for (i = 0; i < 4; i++)
+            {
+              uint8_t c = output[8u + i];
+
+              result->wifi_country[i] = c == 0 || (c >= 'A' && c <= 'Z') ?
+                                        (char)c : '?';
+            }
+        }
+    }
+
+  if (ret == 0)
+    {
+      result->wifi_caps_stage = 5;
+      ret = bcmf_cdc_getvar(session, "event_msgs", output, 32, &length);
+      if (ret == 0 && length < sizeof(original))
+        {
+          ret = -EPROTO;
+        }
+
+      if (ret == 0)
+        {
+          memcpy(original, output, sizeof(original));
+          memcpy(modified, original, sizeof(modified));
+          modified[16u / 8u] |= 1u << (16u % 8u);
+          modified[26u / 8u] |= 1u << (26u % 8u);
+          changed = true;
+          ret = bcmf_cdc_setvar(session, "event_msgs", modified,
+                                sizeof(modified));
+        }
+
+      if (ret == 0)
+        {
+          ret = bcmf_cdc_getvar(session, "event_msgs", output, 32, &length);
+          if (ret == 0)
+            {
+              result->wifi_event_mask_verified =
+                length >= sizeof(modified) &&
+                memcmp(output, modified, sizeof(modified)) == 0;
+              ret = result->wifi_event_mask_verified ? 0 : -EPROTO;
+            }
+        }
+    }
+
+  if (changed)
+    {
+      int cleanup = bcmf_cdc_setvar(session, "event_msgs", original,
+                                    sizeof(original));
+
+      if (cleanup == 0)
+        {
+          cleanup = bcmf_cdc_getvar(session, "event_msgs", output, 32, &length);
+        }
+
+      result->wifi_event_mask_restored = cleanup == 0 &&
+        length >= sizeof(original) &&
+        memcmp(output, original, sizeof(original)) == 0;
+      if (!result->wifi_event_mask_restored)
+        {
+          ret = -EUCLEAN;
+        }
+    }
+
+  if (ret == 0)
+    {
+      result->wifi_caps_stage = 6;
+    }
+
+  return ret;
+}
+#endif
+
+static int sdio_wifi_firmware_test(struct sdhci_sdio_host_s *host,
+                                    struct raspi4b_sdio_test_result_s *result)
+{
+  static const unsigned int fbr[4] = { 0x110, 0x111, 0x210, 0x211 };
+  static const uint8_t blocksize[4] = { 64, 0, 0, 2 };
+  struct bcmf_sdio_bus_s bus = { 0 };
+  struct bcmf43455_chip_s chip = { 0 };
+  struct bcmf_firmware_result_s firmware = { 0 };
+  struct bcmf_firmware_ops_s ops = { .keepalive = sdio_wifi_firmware_feed };
+  uint8_t saved[4];
+  uint8_t flags;
+  uint8_t enabled;
+  bool changed = false;
+  bool stopped = true;
+  unsigned int i;
+  int cleanup;
+  int ret = 0;
+
+  result->wifi_fw_size = g_raspi4b_wifi_resources.firmware_size;
+  result->wifi_nvram_size = g_raspi4b_wifi_resources.nvram_size;
+  for (i = 0; i < 4; i++)
+    {
+      flags = 0;
+      ret = sdhci_sdio_read_byte(host, 0, fbr[i], &saved[i], &flags);
+      if (ret < 0 || flags != 0)
+        {
+          return ret < 0 ? ret : -EIO;
+        }
+    }
+
+  for (i = 0; i < 4; i++)
+    {
+      uint8_t actual = 0;
+
+      flags = 0;
+      changed = true;
+      ret = sdhci_sdio_write_byte(host, 0, fbr[i], blocksize[i], &flags);
+      if (ret == 0 && flags == 0)
+        {
+          ret = sdhci_sdio_read_byte(host, 0, fbr[i], &actual, &flags);
+        }
+
+      if (ret < 0 || flags != 0 || actual != blocksize[i])
+        {
+          ret = ret < 0 ? ret : -EIO;
+          break;
+        }
+    }
+
+  if (ret == 0)
+    {
+      ret = bcmf_sdio_bus_begin(&bus, host);
+    }
+
+  if (ret == 0)
+    {
+      ret = bcmf43455_probe(&bus, &chip);
+    }
+
+  if (ret == 0 && chip.reset_before == 0 &&
+      (chip.ioctl_before & 0x20u) == 0)
+    {
+      ret = -EBUSY;
+    }
+
+  if (ret == 0)
+    {
+      ret = bcmf43455_prepare(&bus, &chip);
+    }
+
+  if (ret == 0)
+    {
+      ret = bcmf_firmware_load(&bus, &chip, &g_raspi4b_wifi_resources,
+                               &ops, &firmware);
+    }
+
+  if (ret == 0)
+    {
+      ret = bcmf_firmware_start(&bus, &chip, &g_raspi4b_wifi_resources,
+                                &ops, &firmware);
+    }
+
+#ifdef CONFIG_RASPI4B_WIFI_CONTROL_SELFTEST
+  if (ret == 0)
+    {
+      static struct bcmf_sdpcm_s session;
+      uint8_t mac_reply[32] = { 0 };
+      size_t length = 0;
+
+      ret = bcmf_sdpcm_initialize(&session, &bus, &ops);
+      if (ret == 0)
+        {
+          ret = bcmf_cdc_getvar(&session, "ver", result->wifi_version,
+                                sizeof(result->wifi_version), &length);
+        }
+
+      if (ret == 0)
+        {
+          result->wifi_version_valid =
+            sdio_wifi_version_valid(result->wifi_version, length);
+          if (!result->wifi_version_valid)
+            {
+              ret = -EPROTO;
+            }
+        }
+
+      if (ret == 0)
+        {
+          /* An iovar reply can retain the output buffer length, including
+           * space needed for its name. Decode the six-byte MAC field from
+           * a bounded reply buffer large enough to hold the request name.
+           */
+          ret = bcmf_cdc_getvar(&session, "cur_etheraddr", mac_reply,
+                                sizeof(mac_reply), &length);
+        }
+
+      if (ret == 0)
+        {
+          static const uint8_t zero[6] = { 0 };
+
+          result->wifi_mac_reply_length = length;
+          if (length >= sizeof(result->wifi_mac))
+            {
+              memcpy(result->wifi_mac, mac_reply, sizeof(result->wifi_mac));
+            }
+
+          result->wifi_mac_valid = length >= sizeof(result->wifi_mac) &&
+            (result->wifi_mac[0] & 1u) == 0 &&
+            memcmp(result->wifi_mac, zero, sizeof(zero)) != 0;
+          if (!result->wifi_mac_valid)
+            {
+              ret = -EPROTO;
+            }
+        }
+
+#ifdef CONFIG_RASPI4B_WIFI_CLM_SELFTEST
+      result->wifi_clm_size = g_raspi4b_wifi_resources.clm_size;
+      if (ret == 0)
+        {
+          struct bcmf_clm_result_s clm;
+
+          ret = bcmf_clm_load(&session, g_raspi4b_wifi_resources.clm,
+                              g_raspi4b_wifi_resources.clm_size, &clm);
+          result->wifi_clm_acknowledged = clm.acknowledged;
+          result->wifi_clm_chunks = clm.chunks;
+          result->wifi_clm_stage = clm.stage;
+          result->wifi_clm_status = clm.status;
+          result->wifi_clm_complete = clm.complete;
+        }
+
+      if (ret == 0)
+        {
+          ret = bcmf_cdc_getvar(&session, "clmver", result->wifi_clm_version,
+                                sizeof(result->wifi_clm_version), &length);
+          if (ret == 0)
+            {
+              result->wifi_clm_version_valid =
+                sdio_wifi_version_valid(result->wifi_clm_version, length);
+              if (!result->wifi_clm_version_valid)
+                {
+                  ret = -EPROTO;
+                }
+            }
+        }
+#endif
+
+#ifdef CONFIG_RASPI4B_WIFI_CAPS_SELFTEST
+      if (ret == 0)
+        {
+          struct bcmf_sdpcm_rx_ops_s receive = {
+            .event = sdio_wifi_event, .context = result };
+
+          ret = bcmf_sdpcm_set_receive(&session, &receive);
+          if (ret == 0)
+            {
+              ret = sdio_wifi_caps_test(&session, result);
+            }
+        }
+#endif
+
+#ifdef CONFIG_RASPI4B_WIFI_SCAN_SELFTEST
+      if (ret == 0)
+        {
+          /* The CDC session and these large buffers must stay off the task
+           * stack. Only one diagnostic owns the chip at a time.
+           */
+
+          static uint8_t scratch[8192];
+          static struct bcmf_scan_bss_s records[64];
+          struct bcmf_scan_result_s scan;
+
+          ret = bcmf_scan_passive(&session, result->wifi_channels,
+                                  result->wifi_channel_count,
+                                  scratch, sizeof(scratch),
+                                  records, 64, &scan);
+          result->wifi_scan_stage = scan.stage;
+          result->wifi_scan_polls = scan.polls;
+          result->wifi_scan_count = scan.count;
+          result->wifi_scan_event = scan.event_received;
+          result->wifi_scan_event_late = scan.event_late;
+          result->wifi_scan_status = scan.event_status;
+          result->wifi_scan_reason = scan.event_reason;
+          result->wifi_scan_up = scan.radio_started;
+          result->wifi_scan_down = scan.radio_stopped;
+          result->wifi_scan_mask_restored = scan.mask_restored;
+          result->wifi_scan_complete = scan.complete;
+          if (scan.complete)
+            {
+              for (i = 0; i < scan.count; i++)
+                {
+                  result->wifi_scan_2g += records[i].channel <= 14u;
+                  result->wifi_scan_5g += records[i].channel > 14u;
+                }
+            }
+        }
+#endif
+
+      result->wifi_control_stage = session.stage;
+      result->wifi_control_tx = session.tx_frames;
+      result->wifi_control_rx = session.rx_frames;
+      result->wifi_control_events = session.event_frames;
+      result->wifi_control_stale = session.stale_frames;
+      result->wifi_control_status = session.firmware_status;
+      result->wifi_control_reply_size = session.reply_size;
+      result->wifi_control_reply_command = session.reply_command;
+      result->wifi_control_reply_flags = session.reply_flags;
+      result->wifi_control_reply_payload = session.reply_payload;
+    }
+#endif
+
+  result->wifi_fw_stage = firmware.stage;
+  result->wifi_fw_uploaded = firmware.uploaded;
+  result->wifi_fw_verified = firmware.verified;
+  result->wifi_nvram_address = firmware.nvram_address;
+  result->wifi_nvram_token = firmware.token;
+  result->wifi_mailbox = firmware.mailbox;
+  result->wifi_ht_clock = firmware.clock;
+  result->wifi_f2_ready = firmware.ready;
+  result->wifi_fw_loaded = firmware.loaded;
+  result->wifi_fw_running = firmware.running;
+  result->wifi_protocol_ready = firmware.protocol_ready;
+  result->wifi_error = ret;
+  result->wifi_flags = bus.last_flags;
+  result->wifi_status = host->last_status;
+  result->wifi_response = host->last_response;
+  result->wifi_touched |= chip.touched;
+
+  if (chip.touched)
+    {
+      /* Stop Function 2 before restoring the originally inactive CR4.
+       * Firmware remains in RAM; this does not restore the old RAM image.
+       */
+
+      cleanup = bcmf_sdio_write32(&bus, 0x18004024u, 0);
+      stopped &= cleanup == 0;
+      flags = 0;
+      cleanup = sdhci_sdio_read_byte(host, 0, 2, &enabled, &flags);
+      if (cleanup == 0 && flags == 0)
+        {
+          cleanup = sdhci_sdio_write_byte(host, 0, 2, enabled & ~4u, &flags);
+        }
+
+      if (cleanup == 0 && flags == 0)
+        {
+          cleanup = sdhci_sdio_read_byte(host, 0, 2, &enabled, &flags);
+        }
+
+      stopped &= cleanup == 0 && flags == 0 && (enabled & 4u) == 0;
+      cleanup = bcmf43455_restore(&bus, &chip);
+      stopped &= cleanup == 0;
+    }
+
+  if (bus.active)
+    {
+      cleanup = bcmf_sdio_bus_end(&bus);
+      stopped &= cleanup == 0;
+    }
+
+  if (changed)
+    {
+      for (i = 0; i < 4; i++)
+        {
+          uint8_t actual = 0;
+
+          flags = 0;
+          cleanup = sdhci_sdio_write_byte(host, 0, fbr[i], saved[i], &flags);
+          if (cleanup == 0 && flags == 0)
+            {
+              cleanup = sdhci_sdio_read_byte(host, 0, fbr[i], &actual,
+                                             &flags);
+            }
+
+          stopped &= cleanup == 0 && flags == 0 && actual == saved[i];
+        }
+    }
+
+  result->wifi_fw_stopped = stopped;
+  if (!stopped)
+    {
+      ret = -EUCLEAN;
+    }
+
+  return ret;
+}
+#endif
+
 static int sdio_cmd53_read_function1(struct sdhci_sdio_host_s *host,
                                      struct raspi4b_sdio_test_result_s *result,
                                      bool data_test)
@@ -628,7 +1391,7 @@ static int sdio_cmd53_read_function1(struct sdhci_sdio_host_s *host,
   if (ret == 0)
     {
       stage = 2;
-      ret = sdio_function1_enable(host, &changed, &was_enabled);
+      ret = raspi4b_sdio_function1_enable(host, &changed, &was_enabled);
       result->function1_was_enabled = was_enabled;
     }
 
@@ -939,6 +1702,25 @@ static int sdio_cmd53_read_function1(struct sdhci_sdio_host_s *host,
       failed_stage = stage;
     }
 
+#ifdef CONFIG_RASPI4B_WIFI_BUS_SELFTEST
+  if (ret == 0 && data_test && host->irq_enabled)
+    {
+      stage = 13;
+      ret = sdio_wifi_ram_test(host, result);
+#ifdef CONFIG_RASPI4B_WIFI_FIRMWARE_SELFTEST
+      if (ret == 0)
+        {
+          stage = 14;
+          ret = sdio_wifi_firmware_test(host, result);
+        }
+#endif
+      if (ret < 0)
+        {
+          failed_stage = stage;
+        }
+    }
+#endif
+
   if (width_changed)
     {
       restore = sdhci_sdio_set_bus_width(host, 1u);
@@ -1027,7 +1809,7 @@ static int sdio_cmd53_read_function1(struct sdhci_sdio_host_s *host,
   restore = sdio_function1_disable(host, changed);
   if (restore < 0)
     {
-      (void)sdio_io_reset(host);
+      (void)raspi4b_sdio_io_reset(host);
       result->cmd53_stage = 8;
       return ret == 0 ? restore : -EUCLEAN;
     }
@@ -1035,7 +1817,8 @@ static int sdio_cmd53_read_function1(struct sdhci_sdio_host_s *host,
   return ret;
 }
 
-static int raspi4b_sdio_run_selftest(bool extended, bool data_test,
+
+static int raspi4b_sdio_run_unowned_selftest(bool extended, bool data_test,
                                      bool irq_test,
                                      struct raspi4b_sdio_test_result_s *result)
 {
@@ -1075,6 +1858,19 @@ static int raspi4b_sdio_run_selftest(bool extended, bool data_test,
       return ret;
     }
 
+#ifdef CONFIG_RASPI4B_WIFI_BUS_SELFTEST
+  {
+    int bluetooth = dtb_path_offset(fdt_get(),
+                                     "/soc/serial@7e201000/bluetooth");
+
+    if (bluetooth < 0 ||
+        dtb_node_available_recursive(fdt_get(), bluetooth) != 0)
+      {
+        return -EBUSY;
+      }
+  }
+#endif
+
   ret = raspi4b_clock_initialize();
   if (ret < 0)
     {
@@ -1096,8 +1892,11 @@ static int raspi4b_sdio_run_selftest(bool extended, bool data_test,
   local.clock_ctl_before = clock.ctl;
   local.clock_div_before = clock.div;
   local.clock_was_enabled = clock.enabled;
-  ret = bcm2711_cprman_enable_clock(cprman, resources.clock_id,
-                                    SDIO_MAX_CLOCK_HZ);
+  if (!clock.enabled)
+    {
+      ret = bcm2711_cprman_enable_clock(cprman, resources.clock_id,
+                                        SDIO_MAX_CLOCK_HZ);
+    }
   if (ret < 0)
     {
       return ret;
@@ -1113,7 +1912,8 @@ static int raspi4b_sdio_run_selftest(bool extended, bool data_test,
   local.clock_enabled = clock.enabled;
   local.clock_rate_after = clock.rate_hz > UINT32_MAX ?
                            UINT32_MAX : (uint32_t)clock.rate_hz;
-  if (!local.clock_enabled)
+  if (!local.clock_enabled || clock.rate_hz == 0 ||
+      clock.rate_hz > UINT32_MAX)
     {
       return -EIO;
     }
@@ -1140,6 +1940,13 @@ static int raspi4b_sdio_run_selftest(bool extended, bool data_test,
 
   local.wl_before = wl_before;
   local.wl_during = wl_before;
+#ifdef CONFIG_RASPI4B_WIFI_BUS_SELFTEST
+  if (!wl_before)
+    {
+      *result = local;
+      return -ENODEV;
+    }
+#endif
   if (!wl_before)
     {
       wl_changed = true;
@@ -1165,9 +1972,9 @@ static int raspi4b_sdio_run_selftest(bool extended, bool data_test,
 
   up_udelay(10000);
   memset(&ops, 0, sizeof(ops));
-  ops.read = sdio_reg_read;
-  ops.write = sdio_reg_write;
-  ops.delay_us = sdio_delay;
+  ops.read = raspi4b_sdio_reg_read;
+  ops.write = raspi4b_sdio_reg_write;
+  ops.delay_us = raspi4b_sdio_delay;
   ops.context = (void *)(uintptr_t)resources.address;
   memset(&config, 0, sizeof(config));
 
@@ -1179,6 +1986,12 @@ static int raspi4b_sdio_run_selftest(bool extended, bool data_test,
   config.capabilities = (1u << 24) | (1u << 21) | (1u << 16);
   config.base_clock_hz = local.clock_rate_after;
   ret = sdhci_sdio_initialize(&host, &ops, &config, &info);
+#ifdef CONFIG_RASPI4B_WIFI_BUS_SELFTEST
+  if (ret == 0 && info.cccr[2] != 0)
+    {
+      ret = -EBUSY;
+    }
+#endif
   if (ret == 0 && extended)
     {
       /* Reset the card's I/O portion through CCCR.ABORT and perform a full
@@ -1186,7 +1999,7 @@ static int raspi4b_sdio_run_selftest(bool extended, bool data_test,
        * an earlier interrupted diagnostic before testing CMD53.
        */
 
-      ret = sdio_io_reset(&host);
+      ret = raspi4b_sdio_io_reset(&host);
       if (ret == 0)
         {
           ret = sdhci_sdio_initialize(&host, &ops, &config, &info);
@@ -1234,7 +2047,7 @@ static int raspi4b_sdio_run_selftest(bool extended, bool data_test,
 
           if (ret == 0)
             {
-              ret = sdio_irq_setup(&host, resources.irq);
+              ret = raspi4b_sdio_irq_setup(&host, resources.irq);
             }
 #  ifdef CONFIG_RASPI4B_SD_DMA
           if (ret == 0)
@@ -1263,7 +2076,10 @@ static int raspi4b_sdio_run_selftest(bool extended, bool data_test,
         {
           detached = raspi4b_mmc_irq_unregister(RASPI4B_MMC_IRQ_SDIO,
                                                 sdio_irq_handler, &host);
-          g_sdio_irq_attached = false;
+          if (detached == 0)
+            {
+              g_sdio_irq_attached = false;
+            }
         }
 
       local.irq_count = host.irq_count;
@@ -1294,6 +2110,20 @@ static int raspi4b_sdio_run_selftest(bool extended, bool data_test,
 #endif
 
 restore_wl:
+#ifdef CONFIG_RASPI4B_WIFI_BUS_SELFTEST
+  if (local.wifi_touched)
+    {
+      bool state = false;
+      int power = bcm2835_firmware_gpio_get_state(&gpio, SDIO_WL_ON_LINE,
+                                                  &state);
+
+      local.wifi_power_restored = power == 0 && state == wl_before;
+      if (!local.wifi_power_restored)
+        {
+          ret = -EUCLEAN;
+        }
+    }
+#endif
   if (wl_changed)
     {
       int restore = bcm2835_firmware_gpio_set_state(&gpio,
@@ -1331,13 +2161,45 @@ restore_wl:
       ret = -EUCLEAN;
     }
 
+#ifdef CONFIG_RASPI4B_WIFI_RUNTIME
+  g_sdio_diag_unsafe = guarded && ret < 0;
+  if (guard_opened && !g_sdio_diag_unsafe &&
+      file_close(&g_sdio_guard) < 0)
+#else
   if (guard_opened && file_close(&g_sdio_guard) < 0)
+#endif
     {
       ret = -EUCLEAN;
     }
+#ifdef CONFIG_RASPI4B_WIFI_RUNTIME
+  g_sdio_diag_unsafe |= guard_opened && ret < 0;
+#endif
 #endif
 
   *result = local;
+  return ret;
+}
+
+static int raspi4b_sdio_run_selftest(bool extended, bool data_test,
+                                     bool irq_test,
+                                     struct raspi4b_sdio_test_result_s *result)
+{
+  int ret;
+#ifdef CONFIG_RASPI4B_WIFI_RUNTIME
+  ret = raspi4b_sdio_claim();
+  if (ret < 0)
+    {
+      return ret;
+    }
+  raspi4b_sdio_wifi_invalidate_host();
+#endif
+  ret = raspi4b_sdio_run_unowned_selftest(extended, data_test, irq_test, result);
+#ifdef CONFIG_RASPI4B_WIFI_RUNTIME
+  if (!g_sdio_diag_unsafe)
+    {
+      raspi4b_sdio_release();
+    }
+#endif
   return ret;
 }
 

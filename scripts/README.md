@@ -60,6 +60,8 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--uart-overrun-test` | 配合 `--qemu --uart-irq` 验证接收缓冲溢出，不能与 `--uart-test` 同用 |
 | `--timer-test` | 启用定时器及调度自检 |
 | `--gpio-test` | 启用 GPIO 自检 |
+| `--pinctrl` | 真机只读 GPIO2–27 mux/pull 入口，写回调固定拒绝；输出目录 `raspi4b-cli-pinctrl` |
+| `--pinctrl-test` | 另外启动时输出 26 个 pin 的 raw function/pull 及 `PINCTRLTEST`；独立目录 `raspi4b-cli-pinctrl-test`，拒绝 QEMU，待真机验收 |
 | `--storage-test` | 启用 eMMC2 只读探测自检 |
 | `--mailbox-test` | 在独立真机镜像查询固件版本、SoC 温度及 UART 配置时钟；超时后不能热重启，须完整断电 |
 | `--pcie-test` | 校验 PCIe 设备树资源及窗口转换，不访问控制器或枚举设备 |
@@ -68,6 +70,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--watchdog-test` | 通过 `/dev/watchdog0` 验证超时取整、启动、完整超时喂狗、停止及重启 |
 | `--watchdog-reset-test` | 进一步故意不喂狗复位；测试工具须使用 `--expect-reset-after` 自动拦截并恢复 SD |
 | `--sdio-irq-test` | 看门狗保护下使用 IRQ158 和有界 semaphore 等待命令/PIO/传输完成；额外 192 次 1/4 位 CMD53 读取并解除自己的 IRQ 回调；可加 `--sd-dma-test` 验证 IRQ158 共用 |
+| `--wifi-runtime-test` | 独立真机镜像，编译并链接 WLAN 网卡/BSP，执行两轮无关联的常驻固件/CLM open/close、所有权拒绝和共享 SD 读取；重复启停修正仍待真机重验 |
 | `--el2-test` | 单核真机只读记录启动时的 EL2 控制寄存器及异常向量地址，不访问 PCIe |
 | `--el2-amo-test` | 单核真机诊断中清除 HCR_EL2.AMO 并比较读回值；改变异常路由，不验证异常处理，默认关闭 |
 | `--exception-test` | 单核真机诊断中触发两次可恢复 BRK，检查异常返回及深度；断点钩子在该镜像中保持注册 |
@@ -224,5 +227,30 @@ DTB、`config.txt` 及内核等文件的启动目录：
 - `--sdio-test`：真机探测 `mmcnr` SDHCI/SDIO，启用 EMMC 时钟并临时控制 WL_ON，输出 `SDIOTEST`。
 - `--sdio-cmd53-test`：真机完成 SDIO I/O Reset 与重新初始化，临时设置并恢复 Function 1 的 FBR/时钟/背板窗口，用 CMD53 只读 ChipCommon 核心 ID 并输出 `SDIOCMD53TEST`；不加载 Wi-Fi/蓝牙固件。
 - `--sdio-data-test`：独立 `-sdio-data-test` 目录，验证单/多块读取、CMD53 拒绝写后的通信恢复、4 位读取及恢复 1 位；不将拒绝请求算作成功数据写入。
+- `--wifi-bus-test`：独立 `-pm-wifi-bus-test` 目录，继承 SDIO IRQ/data
+  诊断并运行 BCM43455 芯片/RAM 布局核对和跨背板窗口的 4096 字节写读；
+  恢复 RAM、原 inactive CR4、FBR/窗口/总线宽度/IOEx，读回 WL_ON。
+  要求蓝牙禁用、芯片已上电且无无线客户端，失败保留 watchdog。
+  可与 `--sd-dma-test` 组合回归 IRQ158；不加载无线固件。
+
+- `--wifi-firmware-test`：独立 `-pm-wifi-firmware-test` 目录，继承 RAM
+  诊断，上传外部固件/NVRAM、逐段读回、写长度 token、启动 CR4/HT/
+  Function 2 并协商 SDPCM v4，结束恢复原 inactive 核心与控制资源；
+  固件内容留在芯片 RAM，不恢复整个旧 RAM。此子项已真机通过。
+- `--wifi-control-test`：独立 `-pm-wifi-control-test` 目录，在固件启动
+  后通过 SDPCM/CDC 查询 `ver` 与 `cur_etheraddr`；不扫描或关联。
+  两者均通过 `--wifi-fw FILE --wifi-nvram FILE --wifi-clm FILE
+  --wifi-license FILE` 指定输入，或使用 `SINXOS_WIFI_FW/NVRAM/CLM/LICENSE`。
+  默认取主机 linux-firmware 文件；准备脚本保留原输入/许可并输出 manifest，
+  资源不纳入源码。真机验收须使用 RAM runner 和恢复检查。
+- `--wifi-clm-test`：独立 `-pm-wifi-clm-test` 目录，在身份查询后分段下载
+  外部 CLM，要求全部确认、`clmload_status=0` 和有效 `clmver`；不扫描、
+  关联或改变 country。其他诊断仅保留 CLM 输入。
+- `--wifi-caps-test`：独立 `-pm-wifi-caps-test` 目录，继承 CLM，查询原始
+  ioctl version、合法信道、双频和 country；验证事件掩码写入和恢复，
+  安装 BDC/事件回调。已真机通过，没有 radio UP。
+- `--wifi-scan-test`：独立 `-pm-wifi-scan-test` 目录，继承 caps，
+  在固件合法信道执行被动扫描，要求事件、v109 结果解析、radio DOWN 和
+  掩码恢复均成功。保持 country；不关联、不发送无线数据帧。
 
 - `--genet-physical-test`：真机通过 GENET RGMII 发送 ARP 请求并验证单播回复，随后恢复 MAC/RGMII 快照。

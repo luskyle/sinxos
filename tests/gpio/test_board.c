@@ -137,8 +137,29 @@ int main(int argc, char **argv)
   assert(raspi4b_gpio_read(2, NULL) == -EINVAL);
   assert(calls == 5);
 
+  {
+    struct bcm2711_gpio_s *controller = raspi4b_gpio_controller();
+    assert(controller != NULL);
+    controller->claimed = UINT64_C(1) << 27;
+    set_reg(0x7e200004, 0x37);
+    assert(raspi4b_gpio_initialize() == -EBUSY);
+    assert((uintptr_t)controller->base == 0xfe200000u &&
+           controller->size == 0x100u);
+    controller->claimed = 0;
+    controller->reserved = UINT64_C(1) << 57;
+    assert(raspi4b_gpio_initialize() == -EBUSY);
+    controller->reserved = 0;
+    /* No dereference is required to reject a registered pin controller. */
+    controller->pinctrl = (struct bcm2711_pinctrl_s *)controller;
+    assert(raspi4b_gpio_initialize() == -EBUSY);
+    assert(raspi4b_gpio_controller() == controller &&
+           (uintptr_t)controller->base == 0xfe200000u);
+    controller->pinctrl = NULL;
+  }
+
   set_reg(0x7e200000, 0x37);
   assert(raspi4b_gpio_initialize() == -EINVAL);
+  assert(raspi4b_gpio_controller() == NULL);
   assert(raspi4b_gpio_read(2, &value) == -ENODEV && calls == 5);
   set_reg(0x7e200004, 0x100);
   assert(raspi4b_gpio_initialize() == -EINVAL);

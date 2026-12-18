@@ -3,10 +3,12 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cprman_binary="$(mktemp)"
+gate_binary="$(mktemp)"
 firmware_binary="$(mktemp)"
 board_binary="$(mktemp)"
+observe_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${cprman_binary}" "${firmware_binary}" "${board_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${cprman_binary}" "${gate_binary}" "${firmware_binary}" "${board_binary}" "${observe_binary}" "${fixture}"' EXIT
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
@@ -14,6 +16,13 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/clock/test_cprman.c" \
   "${root}/drivers/clock/bcm2711_cprman.c" -o "${cprman_binary}"
 "${cprman_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/clock/test_cprman_gate.c" \
+  "${root}/drivers/clock/bcm2711_cprman.c" -o "${gate_binary}"
+"${gate_binary}"
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
@@ -53,3 +62,19 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
   "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
   "${libfdt}/fdt_check.c" -o "${board_binary}"
 "${board_binary}" "${fixture}"
+
+gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/clock/include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${libfdt}" \
+  "${root}/tests/clock/test_bsc_observe.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_clock.c" \
+  "${root}/drivers/clock/firmware_clock.c" \
+  "${root}/drivers/reset/firmware_reset.c" \
+  "${root}/libs/libc/fdt/dt_access.c" \
+  "${libfdt}/fdt.c" "${libfdt}/fdt_ro.c" "${libfdt}/fdt_wip.c" \
+  "${libfdt}/fdt_sw.c" "${libfdt}/fdt_rw.c" \
+  "${libfdt}/fdt_strerror.c" "${libfdt}/fdt_empty_tree.c" \
+  "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
+  "${libfdt}/fdt_check.c" -o "${observe_binary}"
+"${observe_binary}" "${fixture}"

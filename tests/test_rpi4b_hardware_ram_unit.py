@@ -7,7 +7,7 @@ from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
-from test_rpi4b_hardware_ram import run
+from test_rpi4b_hardware_ram import run, serial_load_timeout
 from test_rpi4b_hardware_vfs import Guest, SHELL, UBOOT
 
 
@@ -76,6 +76,16 @@ class FakeGuest:
 class RamBootTests(unittest.TestCase):
     def setUp(self) -> None:
         self.guest = FakeGuest()
+
+    def test_serial_timeout_scales_and_remains_bounded(self) -> None:
+        self.assertEqual(serial_load_timeout(1), 300)
+        self.assertEqual(serial_load_timeout(240 * 2048), 300)
+        self.assertEqual(serial_load_timeout(240 * 2048 + 1), 301)
+        self.assertEqual(serial_load_timeout(1130496), 612)
+        self.assertEqual(serial_load_timeout(100 * 1024 * 1024), 900)
+        for size in (0, -1):
+            with self.assertRaisesRegex(RuntimeError, "Empty serial image"):
+                serial_load_timeout(size)
 
     def run_boot(self) -> None:
         run(self.guest, "unique.img", b"image", "192.168.1.2",
@@ -206,6 +216,34 @@ class RamBootTests(unittest.TestCase):
             "192.168.1.3", "255.255.255.0", ["MAILBOXTEST PASS"],
             "SD READY", 2, "MAILBOXTEST PASS error=0")
         self.assertIn("reset", self.guest.events)
+
+    def test_runtime_failed_with_closed_marker_still_restores(self) -> None:
+        self.guest.diagnostic = (
+            "WIFIRUNTIMETEST FAIL error=-110 rounds=1 closed=1 cleanup=0")
+        with self.assertRaisesRegex(RuntimeError, "Missing diagnostic output"):
+            run(self.guest, "unique.img", b"image", "192.168.1.2",
+                "192.168.1.3", "255.255.255.0", ["WIFIRUNTIMETEST PASS"],
+                "SD READY", 2, restore_marker="closed=1 cleanup=0")
+        self.assertIn("reset", self.guest.events)
+        self.assertIn("SINXOS_SD_RESTORED", self.guest.events[-1])
+
+    def test_runtime_uncertain_close_does_not_reboot(self) -> None:
+        self.guest.diagnostic = (
+            "WIFIRUNTIMETEST FAIL error=-117 closed=0 cleanup=-117")
+        with self.assertRaisesRegex(RuntimeError, "Restore refused"):
+            run(self.guest, "unique.img", b"image", "192.168.1.2",
+                "192.168.1.3", "255.255.255.0", ["WIFIRUNTIMETEST PASS"],
+                "SD READY", 2, restore_marker="closed=1 cleanup=0")
+        self.assertNotIn("reset", self.guest.events)
+
+    def test_runtime_missing_prompt_does_not_assume_recovery(self) -> None:
+        with patch.object(self.guest, "until",
+                          side_effect=RuntimeError("UART prompt timeout")):
+            with self.assertRaisesRegex(RuntimeError, "UART prompt timeout"):
+                run(self.guest, "unique.img", b"image", "192.168.1.2",
+                    "192.168.1.3", "255.255.255.0", ["WIFIRUNTIMETEST PASS"],
+                    "SD READY", 2, restore_marker="closed=1 cleanup=0")
+        self.assertNotIn("reset", self.guest.events)
 
     def test_unexpected_reboot_does_not_restore_again(self) -> None:
         self.guest.diagnostic = (

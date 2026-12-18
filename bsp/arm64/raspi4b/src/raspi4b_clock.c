@@ -188,6 +188,13 @@ int raspi4b_clock_discover(const void *fdt, unsigned int fdt_size,
   int length;
   int ret;
 
+  /* Do not erase an unresolved gate transaction, even for an invalid DTB.
+   * Its mapping and original register state are needed for explicit recovery.
+   */
+  if (g_clock.cprman.fault)
+    {
+      return -EBUSY;
+    }
   memset(&g_clock, 0, sizeof(g_clock));
 
   if (fdt == NULL || mailbox_base == 0 || (mailbox_base & 3u) != 0 ||
@@ -311,6 +318,10 @@ int raspi4b_clock_initialize(void)
   uint32_t mailbox_bus_address;
   int ret;
 
+  if (g_clock.cprman.fault)
+    {
+      return -EBUSY;
+    }
   ret = raspi4b_mailbox_initialize(&mailbox_base, &mailbox_bus_address);
   if (ret < 0)
     {
@@ -422,4 +433,57 @@ int raspi4b_clock_cprman(struct bcm2711_cprman_s **cprman)
 
   *cprman = &g_clock.cprman;
   return 0;
+}
+
+int raspi4b_clock_bsc_observe(struct raspi4b_bsc_clock_observation_s *result)
+{
+  struct raspi4b_bsc_clock_observation_s local;
+  struct bcm2711_cprman_clock_info_s before;
+  struct bcm2711_cprman_clock_info_s after;
+  int ret;
+  if (result == NULL || !g_clock.ready)
+    {
+      return result == NULL ? -EINVAL : -ENODEV;
+    }
+  if (g_clock.cprman.fault)
+    {
+      return -EUCLEAN;
+    }
+  ret = bcm2711_cprman_get_clock(&g_clock.cprman,
+                                 BCM2711_CPRMAN_CLOCK_VPU, &before);
+  if (ret == 0)
+    {
+      ret = firmware_clock_get_limits(&g_clock.firmware_clock,
+                                       FIRMWARE_CLOCK_CORE, &local.limits);
+    }
+  if (ret == 0)
+    {
+      ret = bcm2711_cprman_get_clock(&g_clock.cprman,
+                                     BCM2711_CPRMAN_CLOCK_VPU, &after);
+    }
+  if (ret == 0 && (!before.enabled || !after.enabled ||
+                  before.parent_hz == 0 || after.parent_hz == 0 ||
+                  before.rate_hz == 0 || after.rate_hz == 0))
+    {
+      ret = -ENODEV;
+    }
+  if (ret == 0 &&
+      (before.rate_hz < local.limits.minimum_hz ||
+       before.rate_hz > local.limits.maximum_hz ||
+       after.rate_hz < local.limits.minimum_hz ||
+       after.rate_hz > local.limits.maximum_hz))
+    {
+      ret = -ERANGE;
+    }
+  if (ret == 0 && g_clock.cprman.fault)
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret == 0)
+    {
+      local.observed_before_hz = before.rate_hz;
+      local.observed_after_hz = after.rate_hz;
+      *result = local;
+    }
+  return ret;
 }

@@ -15,10 +15,17 @@
 #include <libfdt.h>
 
 #include "bsp/arm64/raspi4b/src/raspi4b_clock.h"
+#include "drivers/clock/bcm2711_cprman.h"
 #include "drivers/mailbox/bcm2835_mailbox.h"
 
 static unsigned char *fixture;
 static unsigned char buffer[16384] __attribute__((aligned(8)));
+
+void up_udelay(unsigned int us)
+{
+  (void)us;
+  assert(0 && "DTB tests must not access a physical gate");
+}
 
 int bcm2835_mailbox_property(uintptr_t base, uint32_t bus_address,
                              uint32_t tag, uint32_t *value,
@@ -97,6 +104,19 @@ int main(int argc, char **argv)
   reset_blob();
   assert(raspi4b_clock_discover(buffer, sizeof(buffer),
                                 0xfe00b880u, 0xc0100000u) == 0);
+  {
+    struct bcm2711_cprman_s *provider;
+    assert(raspi4b_clock_cprman(&provider) == 0);
+    provider->fault = true;
+    provider->fault_clock = BCM2711_CPRMAN_CLOCK_EMMC;
+    provider->saved_ctl = 6;
+    provider->saved_div = 0x1000;
+    assert(raspi4b_clock_discover(NULL, 0, 0, 0) == -EBUSY);
+    assert(raspi4b_clock_initialize() == -EBUSY);
+    assert(provider->fault && provider->saved_ctl == 6 &&
+           provider->saved_div == 0x1000);
+    provider->fault = false; /* Synthetic marker only, no hardware touched. */
+  }
   assert(raspi4b_clock_discover(NULL, sizeof(buffer),
                                 0xfe00b880u, 0xc0100000u) == -EINVAL);
   assert(raspi4b_clock_discover(buffer, sizeof(buffer), 0,

@@ -32,7 +32,7 @@
 
 | 节点 / 功能 | 当前实现 | 本次计划后续工作 |
 | --- | --- | --- |
-| `/soc/gpio@7e200000` `brcm,bcm2711-gpio` | GPIO 2–27 基础读取/功能检查；输出仅 QEMU 验证 | 引脚归属、复用、上下拉、中断及用户 GPIO 设备 |
+| `/soc/gpio@7e200000` `brcm,bcm2711-gpio` | GPIO2–27 基础读取/功能检查；公共 pinctrl 占用、mux/pull、回滚模型通过，BSP 只读快照已构建；真机写入未验收 | `--pinctrl-test` 真机核对、peripheral 归属/接线、复用/上下拉/输出电气验收、中断及用户 GPIO 设备 |
 | `/soc/serial@7e201000` `arm,pl011` | `/dev/console` 轮询 TX、可选 RX IRQ/缓冲/阻塞读取，4096 字节真机通过 | 通用 UART/termios、流控、其他 UART、按运行时 DTB 的 `stdout-path` 选择 |
 | `/soc/mailbox@7e00b880` `brcm,bcm2835-mbox` | 固件版本、温度、UART 时钟查询 | 多客户端、通道隔离、恢复语义，及固件 clock/reset/GPIO/power 客户端 |
 | `/soc/rng@7e104000` `brcm,bcm2711-rng200` | 原始 `/dev/hwrng0`，有界读取 | 可选熵池接入；不改变原始读取语义 |
@@ -62,8 +62,43 @@
 
 SPI（含 aux SPI）、I²C（含 `i2c0mux`）、PWM、I²S/音频、CSI、DSI、基础
 DTB 中的 HDMI/显示/GPU/USB OTG/部分 MMC 和 UART2–5 节点均为禁用状态。
-这些节点只在明确的外设需求、overlay 和引脚/电气确认后才立项；不得为了
-增加驱动数量而修改设备树状态。
+这些节点的板级启用和真机访问须先明确外设、overlay 和引脚/电气条件；
+公共驱动及故障模型可独立开发，不得为了增加驱动数量而修改设备树状态。
+2026-12-18 已先补 GPIO/pinctrl 共用占用与失败恢复基础，当前 BSP 写入
+固定拒绝。I²C/SPI/PWM 后续仍需运行时 DTB 与指定外设验收。
+随后新增基于固定 Apache NuttX 来源的 BSC 轮询/重复起始核心，691 个
+单消息和 1556 个 Sr MMIO 故障用例通过。OS I²C master 已实现本树
+STOP/NOSTOP/NOSTART 语义、跨组全部预检、部分接收回填、共用 deadline
+和 mutex/硬件故障隔离，I2C_RESET 开/关 ABI 模型及 ARM64 驱动库编译
+通过。新增 `raspi4b_i2c_resources` 纯 DTB 校验，覆盖直接
+BSC0/1/3/4/5/6、CPRMAN/IRQ/MMIO、合法 pin 对及声明的 pin/GPIO/hog
+冲突；57 个独立用例、含基准基础 DTB 的 75 个用例和 ARM64 链接通过。
+基础 DTB 的 GPIO 范围 `0xb4` 现由只读 pinctrl 的独立 BSP 策略
+处理：保留原始长度，完整范围/映射/冲突校验后才显式允许 BCM2711
+pull 跨度至 `0xf4`。带基础 DTB 的 48 个窗口/准备模型及三种反向
+控制通过，新只读镜像已构建，真机快照仍待验收。I²C 资源解析本身
+不执行该策略或授予 lease。基础串口仍有待固件修补的 pinctrl 占位
+值，不能以基础 DTB 代替最终运行时 DTB。未启用节点或注册板级
+总线；接下来补稳定时钟/实际 pin lease、OS 客户端/字符入口和指定
+外设 Sr 波形/收发/恢复验收。
+时钟依赖检查已修正 VPU/core 没有普通 ENABLE 位的读取语义，通用
+enable 接口拒绝写 VPU；另修正 PLL channel 零编码为 256。30 个
+mux/channel/gate 组合、边界及三种反向控制通过，ARM64 实际链接
+通过。该修正只保证已覆盖的读取/拒绝语义，尚未取得 firmware
+稳定频率契约，不能直接把观察值当 BSC 的稳定父时钟。
+随后补齐 gate 的带密码写入、读回/屏障、有界 BUSY 等待、分频范围
+拒绝和失败恢复；124 个 MMIO 故障/时钟用例（含 19 种描述）及四种
+反向控制通过。BSP 重新发现保留未恢复故障，SDIO/WLAN 沿用已有
+运行时钟、只对关闭 gate 调用启用；74 个冷时钟故障边界和 250 MHz
+沿用模型通过。ARM64 WLAN runtime 及只读候选均已重建，尚未上板。
+成功 gate 的完整归还、parent/firmware lease 与 BSC 时序契约仍未完成。
+现已增加 BSC core/OS master 的条件性 parent-ceiling 入口，30 组频率
+模型及两种 OS ABI 的 Sr 用例通过；上界模式明确报告 actual=0，
+不以瞬时频率作固定值。固件 max/min/current/min/max 五查询和
+CPRMAN 前后采样已形成只读观测，29+24 个用例及五种反向控制通过，
+`--firmware-test` 可输出 `CORECLOCKINFO ... lease=none`。
+这些入口没有提供持续频率上界保证或 pin lease，实际 BSP 准入仍缺
+可验证契约；不得直接把广告 max 或本次采样用于注册总线。
 
 ## 3. 分阶段执行顺序
 
@@ -141,7 +176,36 @@ DTB 中的 HDMI/显示/GPU/USB OTG/部分 MMC 和 UART2–5 节点均为禁用�
   写入后的恢复、4-bit 读取及恢复 1-bit；`--sdio-irq-test` 后续通过主机
   command/PIO/transfer IRQ、额外 192 次读取、680 次 IRQ/等待及解绑。
   与 eMMC2 通过共享 IRQ 分发器完成交替读取和 SDIO 解绑后的 SD DMA 读取。
-  成功数据写入、DMA、SDIO function IRQ、并发压力和无线固件/协议栈仍待验证。PCIe 在当前桥/窗口/固件复位顺序及 PM
+  后续 `--wifi-bus-test --sd-dma-test` 已真机核对 BCM43455 800 KiB TCM，
+  通过 1/4 位总线共 4096 字节的跨窗口块写读、四次比较、原 RAM 和
+  已停止 CR4 状态恢复；共享 IRQ 回归仍有 192 次 SDIO 读取和 10 次
+  SD DMA/PIO 比较。公共 `drivers/wireless/bcmf_sdio_bus.*` 为下一步
+  固件/NVRAM 上传提供背板分段、核心下载准备及清理接口。
+  `--wifi-firmware-test --sd-dma-test` 已真机验证外部固件/NVRAM 共
+  645379 字节上传/读回、长度 token、CR4/HT/Function 2 与 SDPCM v4
+  mailbox 就绪及 inactive 核心/控制资源恢复。首轮 NVRAM 起址错误退回
+  字节模式导致 R5 拒绝，修复四字节对齐块传输后通过；失败恢复记录保留。
+  `--wifi-control-test` 已真机通过 SDPCM/CDC 版本/MAC 查询及恢复；
+  `--wifi-clm-test` 已真机通过 CLM 4733 字节七段下载、零状态和版本检查，
+  `--wifi-caps-test` 已真机通过 ioctl v2、合法信道/双频/country 查询与
+  事件掩码读回恢复；`--wifi-scan-test` 已真机收到事件26并解析16条2.4 GHz
+  BSS，DOWN/掩码/核心/SD 恢复通过，5 GHz 实际发现仍待已知 AP 验收。
+  显式开放/WPA2 关联控制、独立 worker WLAN 网卡和常驻 BSP 入口
+  已有主机故障模型及 ARM64 链接；实际握手仍待指定 AP 验收。
+  无关联 runtime 真机首轮完成关闭，二次 SDIO 枚举超时；修正已构建，
+  两轮启停和原 SD 启动恢复尚需重验。详细验收及失败恢复见硬件指南。
+  DMA、SDIO function IRQ、并发压力和无线联网仍待验证。
+  station 已接入常驻网络设备：串行维护 SDPCM session，RX 回调中
+  不重入 TX/CDC，credit 背压时保留待发数据，断链立即停止交付。
+  先解决并重验 runtime 的重复枚举和失败后 shell/复位恢复；
+  常驻传输已拆到独立 BSP 模块，直接模型覆盖首次/复用初始化及关闭
+  边界，补上看门狗文件关闭失败后的重启保护；模型不代替真机重验。
+  随后使用指定测试 AP 验证双频发现、开放/WPA2 关联、实际 ARP/IPv4/UDP、
+  重复启停、错误凭据和在途断链恢复；每轮保持 watchdog 与原 SD 恢复。
+  测试 SSID/认证/部署地区需显式配置，不依据扫描结果选择网络或改 country。
+  WL_ON 写请求未获有效 firmware 响应，当前诊断要求芯片已上电，
+  只恢复原停止核心状态并读回电源；输出控制不得算作通过。
+  PCIe 在当前桥/窗口/固件复位顺序及 PM
   看门狗保护下已通过 `PCIEBRINGUP` 和 `PCIEXHCI`，历史 SError 根因
   未完全隔离，不得移除保护。`--xhci-test` 枚举并配置板载 VIA Hub，
   128 次状态读取与 128 条命令通过，结束时确认 DMA 已停；仍无 USB

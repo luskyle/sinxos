@@ -29,6 +29,42 @@ QEMU 脚本默认从 `PATH` 查找 `qemu-system-aarch64`，可设置
 构建脚本隔离不同目录的配置；相同目录的脚本构建会互斥，直接调用
 CMake 不参与该锁。
 
+`./tests/gpio/run_tests.sh` 直接链接实际 GPIO、公共 pinctrl、BSP 只读快照及
+GPIO DTB 校验代码，使用 ASAN/UBSAN。pinctrl 包含 383 个 MMIO 故障用例、
+跨寄存器/bank 边界、共享字段、已占用/保留 pin、复制 lease 拒绝、未知
+latch 禁写、已知 latent latch 恢复、自动回滚和恢复失败后的占用保留；
+BSP 模型还核对最小映射、pull 保留编码、部分快照及固定拒绝写回调。
+GPIO DTB 模型验证绑定 pinctrl/存在占用时重新初始化不清掉活动映射。
+同一脚本可传基础 DTB，窗口/prepare 部分共 48 个用例，核对精确
+`0xb4` legacy 策略与完整 `0xf4` 尾部范围、gpiomem 别名、未知冲突、
+来源一致性、DTB/失败输出不变和真实 BSP 共享绑定；不访问物理 MMIO。
+`./scripts/build_rpi4b_cli.sh --pinctrl-test` 编译独立真机只读镜像；
+先输出 `PINCTRLWINDOW` 的原始/访问长度和来源，
+`PINCTRLTEST PASS mode=hardware-readonly pins=26 error=0` 只证明该次
+快照读取成功，不验证复用/上下拉/输出写入或实际电气行为。
+
+`./tests/i2c/run_tests.sh` 直接链接实际 BCM2711 BSC 核心，运行 691 个
+单消息及 1556 个 Sr ASAN/UBSAN MMIO 故障用例，以及 FIFO/地址/频率
+边界、16 消息链、deadline、停滞时钟预算、STOP 竞态、NACK/CLKT、
+短读/超额数据、读 abort 和恢复失败隔离。OS master 测试复用真实
+core/MMIO，覆盖本树 STOP/NOSTOP/NOSTART 语义、跨组全部预检、共用
+deadline、部分接收回填、申请失败及 mutex/硬件隔离恢复；
+I2C_RESET 开/关 ABI 均运行，通用 reset 不冒充物理 bus-clear。
+另覆盖条件性父频率上界模式的 30 组 parent/request、向上报告及
+不可表示时无 MMIO；core 三消息和 OS 两消息 Sr 都检查
+`frequency_is_ceiling=true`、`actual_frequency=0`。三份误用固定
+频率/非零 actual/向下报告的隔离源码均编译成功且被断言拒绝。
+同一脚本还运行 `raspi4b_i2c_resources` 纯 DTB 的 57 个用例；可选参数
+`_build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb` 扩展为 75 个，核对
+六个直接 BSC 控制器、15 组真实 pin 描述、CPRMAN/IRQ/MMIO、状态、
+旧/新 pin 编码、GPIO/hog/pinctrl 冲突及错误时输出不变。基础 DTB
+中的禁用总线和未解决串口占位值必须拒绝；正向变体只修改内存副本，
+不会保存/应用到测试板。I²C 结果保留原始 GPIO `0xb4` 范围；
+只读 pinctrl 的独立窗口策略已实现并通过上述模型，真机仍待核对。
+该结果不授予实际资源归属或证明父时钟稳定。
+当前公共核心/OS adapter 默认关闭且 ARM64 驱动库编译通过，未注册板级总线，
+无实际从设备/波形验收；详细限制见 [I²C README](../drivers/i2c/README.md)。
+
 测试数据位于 `dtinfo/`：`fixture.dts` 是设备树样本，
 `test_dt_access.c` 和 `test_raspi4b_memory.c` 由 `test_rpi4b_dtinfo.sh`
 编译并运行。`./tests/dtinfo/run_genet_tests.sh [实际启动.dtb]` 单独运行
@@ -69,8 +105,20 @@ firmware/LED/regulator DTB 发现、重复节点和非法属性拒绝；`--firmw
 1.8/3.3 V 选择、SD VCC 3.3 V 和 5 个调节器节点。
 `./tests/clock/run_tests.sh` 检查 CPRMAN PLL/定点分频与源选择、固件时钟/
 复位 property 响应，以及 CPRMAN/firmware-clock/reset DTB 发现拒绝路径；
+另含 30 个 VPU mux/PLL channel/gate 组合及零分频/未知源边界，VPU
+无 ENABLE 位时按 ungated 报告且通用写入拒绝；结果不授予稳定时钟。
+gate 设备模型另有 124 个 MMIO 故障/时钟用例（含 19 种描述），核对
+密码、BUSY、分频上限、写入屏障/读回、回滚隔离及显式恢复；BSP 重新
+发现不得清掉 fault。WLAN 模型另验冷时钟故障和沿用 250 MHz 时钟，
+不重新配置已启用时钟。它们均不替代真机 gate 或 BSC 波形验收。
 `--firmware-test` 还要求 `CLOCKTEST PASS`，只读比较 CPRMAN 与固件 UART/
 EMMC2 频率，不切换时钟或触发 USB 复位。
+固件范围新增 29 个模型用例，按 max/min/current/min/max 五查询，
+拒绝变化、倒置、越界、零值和逐步协议错误；板级观测另有 24 个用例，
+核对前后 VPU 动态采样、范围、64 位越界、早/迟 fault 及失败输出不变。
+两份忽略变化/范围的反向控制均编译成功且被拒绝。
+`--firmware-test` 新增 `CORECLOCKINFO ... lease=none` 只读信息行，
+没有新增 PASS；范围观测不能授予 I²C 实际 clock lease。
 `./tests/gpio/run_tests.sh` 使用寄存器和锁桩检查公共 BCM2711 GPIO
 两组寄存器、映射边界及复用保护，并以设备树夹具检查板级资源验证和
 BCM 2–27 接口边界；不验证真实电平或电气安全。
@@ -632,3 +680,142 @@ python3 tests/test_rpi4b_hardware_ram.py \
 网络 RAM 加载也可用 `--tftp-port` 指定临时目的端口（默认 69），但
 需要 U-Boot 编译启用端口覆盖支持及主机网络放行；当前测试板的高端口
 尝试失败，不能据脚本设置成功认定固件支持该功能。临时设置不保存环境。
+
+BCM43455 背板 RAM 诊断：
+
+```sh
+./tests/wireless/run_tests.sh
+./scripts/build_rpi4b_cli.sh --wifi-bus-test --sd-dma-test
+python3 tests/test_rpi4b_hardware_ram.py \
+  --image _build/raspi4b-cli-pm-wifi-bus-test-sd-readonly-sd-dma-test/sinxos-rpi4b.img \
+  --serial-load --server 192.168.1.2 --client 192.168.1.3 \
+  --log /tmp/sinxos-wifi-bus.log \
+  --expect 'WIFIBUSTEST PASS' \
+  --expect 'written=4096 checks=4 restored=1 held_reset=1 core_restored=1 power=1' \
+  --expect 'reads=192 detached=1 sd_reads=10 sd_after=1' \
+  --expect 'SDDMATEST PASS' \
+  --expect 'SDIODATATEST DATA block=1 rejected=1 recovery=1 wide=1 restored=1' \
+  --restored-expect 'SD: FAT root mounted read-write' \
+  --recover-on-reset --allow-reboot
+```
+
+公共 ASAN/UBSAN 模型覆盖分段/地址回绕、FBR 块模式与字节尾段、
+选择器失败/缓存失效、R5/传输错误、完成字节统计、清理重试、未知芯片、
+CR4 控制读回、TCM 布局与 bank index 恢复错误。真机诊断保存 1024 字节
+RAM，在 1/4 位模式分别写读两个模式，然后恢复原 RAM 和已停止的 CR4；
+不允许运行中的无线固件或蓝牙客户端。该 RAM 诊断不包含无线扫描、关联或数据收发；后续独立扫描验收见下文。
+
+BCM43455 外部固件启动与身份查询诊断：
+
+```sh
+python3 -m unittest discover -s tests -p 'test_bcm43455_resources_unit.py'
+python3 -m unittest discover -s tests -p 'test_rpi4b_hardware_ram_unit.py'
+./tests/wireless/run_tests.sh
+./tests/test_rpi4b_build_config.sh
+./scripts/build_rpi4b_cli.sh --wifi-control-test --sd-dma-test
+python3 tests/test_rpi4b_hardware_ram.py \
+  --image _build/raspi4b-cli-pm-wifi-control-test-sd-readonly-sd-dma-test/sinxos-rpi4b.img \
+  --serial-load --server 192.168.1.2 --client 192.168.1.3 \
+  --log /tmp/sinxos-wifi-control.log \
+  --expect 'WIFICTRLTEST PASS' \
+  --expect 'uploaded=645379 verified=645379' \
+  --expect 'protocol=1 stopped=1' \
+  --expect 'CDC stage=4 tx=2' --expect 'ver=1 mac=1' \
+  --expect 'reads=192 detached=1 sd_reads=10 sd_after=1' \
+  --expect 'SDDMATEST PASS' \
+  --restored-expect 'SD: FAT root mounted read-write' \
+  --recover-on-reset --allow-reboot
+```
+
+固件启动单项用 `--wifi-firmware-test` 和对应独立目录，期待
+`WIFIFWTEST PASS`，不期待 CDC 行。上述字节计数对应硬件指南记录的外部
+资源；改变输入时必须重新核对 manifest，不能沿用旧计数。输入用
+`--wifi-fw/--wifi-nvram/--wifi-clm/--wifi-license` 指定，默认取主机
+linux-firmware。CLM 仅保留，未应用。镜像不写 SD，只覆盖无线芯片 RAM；
+诊断先验证原 RAM 恢复，再下载固件，结束恢复原 inactive CR4 和卡端控制
+状态。串口加载按镜像大小设置 300–900 秒超时，长度和 CRC 匹配才启动。
+
+主机模型另覆盖逐段补齐/读回、布局/token、HT/Function 2/mailbox 失败，
+以及 FIFO fixed addressing、帧校验、序号/额度回绕、过期 CDC 回复、
+事件穿插、超大/截断回复、喂狗失败、R5/传输错误和终止恢复。
+真机通过的子项和未通过的项目以硬件指南为准，不能由构建或模型通过推断。
+
+CLM 诊断使用 `--wifi-clm-test --sd-dma-test` 与独立目录
+`_build/raspi4b-cli-pm-wifi-clm-test-sd-readonly-sd-dma-test/`；沿用 RAM
+runner，改期待 `WIFICLMTEST PASS`、`CDC stage=4 tx=11`、
+`size=4733 acknowledged=4733 chunks=7 status=00000000 complete=1 version=1`
+以及前述 FW/SD/恢复标志。计数对应硬件指南的 4733 字节 CLM 输入。
+模型另覆盖 SET ACK 回显、段确认/首尾标志、下载失败、状态错误和短回复。
+CLM 诊断不设 country、不扫描、不关联或发无线数据帧。
+
+能力诊断 `--wifi-caps-test --sd-dma-test` 独立构建，真机期待
+`WIFICAPSTEST PASS`、`CDC stage=4 tx=20` 和
+`ioctl=2 channels=20 2g=11 5g=9 bands=6 country=US/0 mask_verified=1 mask_restored=1`。
+信道和 country 是本轮固件的观测值；测试不主动设置 country。
+构建隔离测试覆盖 caps/scan 依赖缺失拒绝、QEMU 拒绝及默认关闭。
+
+被动扫描诊断：
+
+```sh
+./scripts/build_rpi4b_cli.sh --wifi-scan-test --sd-dma-test
+python3 tests/test_rpi4b_hardware_ram.py \
+  --image _build/raspi4b-cli-pm-wifi-scan-test-sd-readonly-sd-dma-test/sinxos-rpi4b.img \
+  --serial-load --server 192.168.1.2 --client 192.168.1.3 \
+  --log /tmp/sinxos-wifi-scan.log \
+  --expect 'WIFISCANTEST PASS' \
+  --expect 'uploaded=645379 verified=645379' \
+  --expect 'protocol=1 stopped=1' \
+  --expect 'event=1 late=0 status=0 reason=0 up=1 down=1 mask_restored=1 complete=1' \
+  --expect 'reads=192 detached=1 sd_reads=10 sd_after=1' \
+  --expect 'SDDMATEST PASS' \
+  --restored-expect 'SD: FAT root mounted read-write' \
+  --recover-on-reset --allow-reboot
+```
+
+WLAN 常驻会话使用独立的 `--wifi-runtime-test --sd-dma-test` 镜像：
+`_build/raspi4b-cli-pm-wifi-runtime-test-sd-readonly-sd-dma-test/sinxos-rpi4b.img`。
+编译/链接真实 `BCMF_NETDEV`、station 和 BSP 入口，不配置虚构 AP、不调用
+ifup/UP/scan/join。两轮固件/CLM open/close 中检查排他所有权拒绝，
+并在活跃会话及关闭后读取 SD，期望 `rounds=2 conflicts=2 sd_reads=4`、
+非零 IRQ/waits、上传量等于读回量和 `closed=1 cleanup=0`。
+runner 使用 `--restore-only-after 'closed=1 cleanup=0'`；PASS 与安全
+关闭分别判断，失败但关闭成功也须恢复 SD，不能跳过失败判定。
+
+2026-12-18 首轮 runtime 真机只完成第一轮关闭，第二轮在 stage2
+超时，旧镜像退出 shell，runner 因缺少提示符而停止，未确认 SD 启动恢复。
+已加入枚举前 I/O reset、init/status/response 输出和关闭成功后保留
+shell 的修正，尚需断电重启真机后重新验收，不能把这次记作 PASS。
+细节和日志见硬件指南。主机 ASAN/UBSAN 另覆盖 WLAN worker 的额度/
+帧队列/取消/断链/关闭隔离，以及 BSP country 与部分所有权失败。
+后续拆出真实 `raspi4b_wifi_transport.c`，直接模型覆盖 49 个首次 open、
+50 个复用 host 的 open 和 24 个 close 边界。关闭失败保留原对象，
+成功关闭后重建会话，诊断取得所有权后旧 host 失效；共享 SD 失败
+不能记 PASS，失败但硬件关闭成功须保留安全恢复条件。看门狗文件
+关闭失败后重新启动看门狗，重启失败仍隔离。ASAN/UBSAN 通过，
+移除 I/O reset 或关闭后的看门狗重启，两种反向模型均失败；
+这些是模型验证，真机二次枚举修正与 SD 恢复仍未验收。
+
+扫描结果可为空，不以 AP 数量作为稳定的环境条件；必须收到事件26成功、
+完整解析结果并确认清理。模型覆盖被动参数、D11AC 信道、整组 BSS/IE/SSID
+边界、UP/SCAN/事件/结果/喂狗/timeout/FIFO 失败及 DOWN/掩码/回调恢复。
+芯片清理失败不算通过，runner 仍要求原 SD CRC 和 FAT 启动恢复。
+扫描结束后 DOWN 触发的迟到事件会标记 `late=1`，不能补算等待期完成；
+第一次事件结果不会被清理期事件覆盖。失败时也在返回前输出完整 SCAN 行。
+CDC 大回复模型同时要求 8192 字节回复和 1518 字节控制发送上限，
+真实输入的 1502/1503 字节边界不允许静默截断。
+
+2026-12-18 第三轮真机 `WIFISCANTEST PASS`，`CDC tx=29 rx=32 events=2`，
+SCAN `stage=5 count=16 2g=16 5g=0 polls=112 event=1 late=0 status=0 reason=0
+up=1 down=1 mask_restored=1 complete=1`；原 SD CRC 和 FAT 启动恢复。
+数量和频段分布仅是本轮环境观测，不能写成固定环境断言。
+
+`test_station.c` 测试开放/WPA2 显式关联控制：LINK 加 WPA2 状态6才进入
+身份验证，SSID/BSSID 回复必须匹配，连接前数据不交付，断链后停止交付。
+覆盖 ACK 后缺事件、只有 LINK 无握手、supplicant timeout、SSID 失败、
+查询期间断链、错误身份、其他 BSSCFG、PMK 缓冲清除，以及配置/UP/join/
+FIFO/掩码/DOWN 失败和回调重入。这个 API 尚无 BSP 真机关联测试；
+必须先指定测试 AP、认证方式和部署地区，不能以扫描成功代替关联。
+最终 `-d` 镜像 SHA-256
+`42618460bf9225b702625eddf7f518a8ec276499ccd0873083f99175a1b250de`
+再次通过同样的扫描/清理/SD 恢复断言，runner 正常退出。此镜像尚无
+station join 调用，不能用于声称实际 WPA2 握手或联网已经通过。

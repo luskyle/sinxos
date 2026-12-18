@@ -45,6 +45,9 @@
 
 #include "raspi4b_console.h"
 #include "raspi4b_reset.h"
+#ifdef CONFIG_RASPI4B_PINCTRL_SELFTEST
+#  include "raspi4b_pinctrl.h"
+#endif
 #ifdef CONFIG_RASPI4B_FIRMWARE_SELFTEST
 #  include "raspi4b_clock.h"
 #  include "raspi4b_firmware.h"
@@ -61,8 +64,11 @@
 #ifdef CONFIG_RASPI4B_SD_DMA_SELFTEST
 #  include "raspi4b_sd.h"
 #endif
-#ifdef CONFIG_RASPI4B_SDIO_SELFTEST
+#if defined(CONFIG_RASPI4B_SDIO_SELFTEST)
 #  include "raspi4b_sdio.h"
+#endif
+#ifdef CONFIG_RASPI4B_WIFI_RUNTIME_SELFTEST
+#  include "raspi4b_wifi.h"
 #endif
 
 #ifdef CONFIG_RASPI4B_TIMER_SELFTEST
@@ -721,6 +727,34 @@ int sinxos_shell_main(int argc, char *argv[])
         raspi4b_console_error("format clock self-test result", -EIO);
       }
   }
+  {
+    char result[192];
+    struct raspi4b_bsc_clock_observation_s core;
+    int test_ret = raspi4b_clock_bsc_observe(&core);
+    int length;
+    if (test_ret == 0)
+      {
+        length = snprintf(result, sizeof(result),
+                          "CORECLOCKINFO error=0 min_hz=%u max_hz=%u "
+                          "configured_hz=%u before_hz=%u after_hz=%u lease=none\n",
+                          core.limits.minimum_hz, core.limits.maximum_hz,
+                          core.limits.configured_hz, core.observed_before_hz,
+                          core.observed_after_hz);
+      }
+    else
+      {
+        length = snprintf(result, sizeof(result),
+                          "CORECLOCKINFO error=%d lease=none\n", test_ret);
+      }
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format core clock observation", -EIO);
+      }
+  }
 #endif
 
 
@@ -1159,11 +1193,50 @@ int sinxos_shell_main(int argc, char *argv[])
       }
   }
 #endif
-#ifdef CONFIG_RASPI4B_SDIO_SELFTEST
+#ifdef CONFIG_RASPI4B_WIFI_RUNTIME_SELFTEST
+  {
+    struct raspi4b_wifi_runtime_result_s info = { 0 };
+    char result[320];
+    int test_ret = raspi4b_wifi_runtime_selftest(&info);
+    int length = snprintf(result, sizeof(result),
+      "WIFIRUNTIMETEST %s error=%d stage=%u rounds=%u uploaded=%u verified=%u irq=%u waits=%u closed=%u cleanup=%d conflicts=%u sd_reads=%u init=%u status=%08x response=%08x\n",
+      test_ret == 0 ? "PASS" : "FAIL", test_ret, info.stage, info.rounds,
+      info.uploaded, info.verified, info.irq_count, info.irq_waits,
+      info.closed ? 1u : 0u, info.cleanup_error, info.conflicts, info.sd_reads,
+      info.init_stage, info.host_status, info.host_response);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    if (test_ret < 0 && !info.closed)
+      {
+        (void)file_close(&console.file);
+        return test_ret;
+      }
+  }
+#elif defined(CONFIG_RASPI4B_SDIO_SELFTEST)
   {
     char result[512];
     struct raspi4b_sdio_test_result_s info = { 0 };
-#ifdef CONFIG_RASPI4B_SDIO_IRQ_SELFTEST
+#ifdef CONFIG_RASPI4B_WIFI_SCAN_SELFTEST
+    const char *name = "WIFISCANTEST";
+    int test_ret = raspi4b_sdio_irq_selftest(&info);
+#elif defined(CONFIG_RASPI4B_WIFI_CAPS_SELFTEST)
+    const char *name = "WIFICAPSTEST";
+    int test_ret = raspi4b_sdio_irq_selftest(&info);
+#elif defined(CONFIG_RASPI4B_WIFI_CLM_SELFTEST)
+    const char *name = "WIFICLMTEST";
+    int test_ret = raspi4b_sdio_irq_selftest(&info);
+#elif defined(CONFIG_RASPI4B_WIFI_CONTROL_SELFTEST)
+    const char *name = "WIFICTRLTEST";
+    int test_ret = raspi4b_sdio_irq_selftest(&info);
+#elif defined(CONFIG_RASPI4B_WIFI_FIRMWARE_SELFTEST)
+    const char *name = "WIFIFWTEST";
+    int test_ret = raspi4b_sdio_irq_selftest(&info);
+#elif defined(CONFIG_RASPI4B_WIFI_BUS_SELFTEST)
+    const char *name = "WIFIBUSTEST";
+    int test_ret = raspi4b_sdio_irq_selftest(&info);
+#elif defined(CONFIG_RASPI4B_SDIO_IRQ_SELFTEST)
     const char *name = "SDIOIRQTEST";
     int test_ret = raspi4b_sdio_irq_selftest(&info);
 #elif defined(CONFIG_RASPI4B_SDIO_DATA_SELFTEST)
@@ -1238,6 +1311,133 @@ int sinxos_shell_main(int argc, char *argv[])
         raspi4b_shell_write(&console, result, (size_t)length);
       }
 
+#ifdef CONFIG_RASPI4B_WIFI_BUS_SELFTEST
+    length = snprintf(result, sizeof(result),
+                      "WIFIBUSTEST RAM chip=%08x base=%08x size=%u ioctl=%08x reset=%08x stage=%u written=%u checks=%u restored=%u held_reset=%u core_restored=%u power=%u\n",
+                      info.wifi_chip_id, info.wifi_ram_base, info.wifi_ram_size,
+                      info.wifi_ioctl_before, info.wifi_reset_before,
+                      info.wifi_stage, info.wifi_bytes_written, info.wifi_checks,
+                      info.wifi_ram_restored ? 1u : 0u,
+                      info.wifi_core_reset ? 1u : 0u,
+                      info.wifi_core_restored ? 1u : 0u,
+                      info.wifi_power_restored ? 1u : 0u);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    length = snprintf(result, sizeof(result),
+                      "WIFIBUSTEST DETAIL error=%d flags=%02x st=%08x rsp=%08x\n",
+                      info.wifi_error, info.wifi_flags, info.wifi_status,
+                      info.wifi_response);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+#endif
+
+#ifdef CONFIG_RASPI4B_WIFI_FIRMWARE_SELFTEST
+    length = snprintf(result, sizeof(result),
+                      "WIFIFWTEST FW stage=%u size=%u nvram=%u uploaded=%u verified=%u addr=%08x token=%08x loaded=%u running=%u ht=%02x ready=%02x mailbox=%08x protocol=%u stopped=%u\n",
+                      info.wifi_fw_stage, info.wifi_fw_size,
+                      info.wifi_nvram_size, info.wifi_fw_uploaded,
+                      info.wifi_fw_verified, info.wifi_nvram_address,
+                      info.wifi_nvram_token, info.wifi_fw_loaded ? 1u : 0u,
+                      info.wifi_fw_running ? 1u : 0u, info.wifi_ht_clock,
+                      info.wifi_f2_ready, info.wifi_mailbox,
+                      info.wifi_protocol_ready ? 1u : 0u,
+                      info.wifi_fw_stopped ? 1u : 0u);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+#endif
+
+#ifdef CONFIG_RASPI4B_WIFI_CONTROL_SELFTEST
+    length = snprintf(result, sizeof(result),
+                      "WIFICTRLTEST CDC stage=%u tx=%u rx=%u events=%u stale=%u status=%08x ver=%u mac=%u addr=%02x:%02x:%02x:%02x:%02x:%02x len=%u raw=%08x payload=%u cmd=%u flags=%08x\n",
+                      info.wifi_control_stage, info.wifi_control_tx,
+                      info.wifi_control_rx, info.wifi_control_events,
+                      info.wifi_control_stale, info.wifi_control_status,
+                      info.wifi_version_valid ? 1u : 0u,
+                      info.wifi_mac_valid ? 1u : 0u,
+                      info.wifi_mac[0], info.wifi_mac[1], info.wifi_mac[2],
+                      info.wifi_mac[3], info.wifi_mac[4], info.wifi_mac[5],
+                      info.wifi_mac_reply_length, info.wifi_control_reply_size,
+                      info.wifi_control_reply_payload,
+                      info.wifi_control_reply_command,
+                      info.wifi_control_reply_flags);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+
+    if (info.wifi_version_valid)
+      {
+        length = snprintf(result, sizeof(result), "WIFICTRLTEST VERSION %s\n",
+                          info.wifi_version);
+        if (length > 0 && (size_t)length < sizeof(result))
+          {
+            raspi4b_shell_write(&console, result, (size_t)length);
+          }
+      }
+#endif
+
+#ifdef CONFIG_RASPI4B_WIFI_CLM_SELFTEST
+    length = snprintf(result, sizeof(result),
+                      "WIFICLMTEST CLM stage=%u size=%u acknowledged=%u chunks=%u status=%08x complete=%u version=%u\n",
+                      info.wifi_clm_stage, info.wifi_clm_size,
+                      info.wifi_clm_acknowledged, info.wifi_clm_chunks,
+                      info.wifi_clm_status, info.wifi_clm_complete ? 1u : 0u,
+                      info.wifi_clm_version_valid ? 1u : 0u);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+
+    if (info.wifi_clm_version_valid)
+      {
+        length = snprintf(result, sizeof(result), "WIFICLMTEST VERSION %s\n",
+                          info.wifi_clm_version);
+        if (length > 0 && (size_t)length < sizeof(result))
+          {
+            raspi4b_shell_write(&console, result, (size_t)length);
+          }
+      }
+#endif
+
+#ifdef CONFIG_RASPI4B_WIFI_CAPS_SELFTEST
+    length = snprintf(result, sizeof(result),
+                      "WIFICAPSTEST CAPS stage=%u ioctl=%u channels=%u 2g=%u 5g=%u bands=%u country=%s/%u mask_verified=%u mask_restored=%u events=%u last=%u\n",
+                      info.wifi_caps_stage, info.wifi_ioctl_version,
+                      info.wifi_channel_count, info.wifi_channels_2g,
+                      info.wifi_channels_5g, info.wifi_band_mask,
+                      info.wifi_country, info.wifi_country_revision,
+                      info.wifi_event_mask_verified ? 1u : 0u,
+                      info.wifi_event_mask_restored ? 1u : 0u,
+                      info.wifi_events_delivered, info.wifi_last_event);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+#endif
+
+#ifdef CONFIG_RASPI4B_WIFI_SCAN_SELFTEST
+    length = snprintf(result, sizeof(result),
+                      "WIFISCANTEST SCAN stage=%u count=%u 2g=%u 5g=%u polls=%u event=%u late=%u status=%u reason=%u up=%u down=%u mask_restored=%u complete=%u\n",
+                      info.wifi_scan_stage, info.wifi_scan_count,
+                      info.wifi_scan_2g, info.wifi_scan_5g,
+                      info.wifi_scan_polls, info.wifi_scan_event ? 1u : 0u,
+                      info.wifi_scan_event_late ? 1u : 0u,
+                      info.wifi_scan_status, info.wifi_scan_reason,
+                      info.wifi_scan_up ? 1u : 0u,
+                      info.wifi_scan_down ? 1u : 0u,
+                      info.wifi_scan_mask_restored ? 1u : 0u,
+                      info.wifi_scan_complete ? 1u : 0u);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+#endif
     if (test_ret < 0)
       {
         /* Retain the reset guard after a failed IRQ diagnostic. */
@@ -2014,6 +2214,56 @@ int sinxos_shell_main(int argc, char *argv[])
     else
       {
         raspi4b_console_error("format GPIO self-test result", -EIO);
+      }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_PINCTRL_SELFTEST
+  {
+    struct raspi4b_pinctrl_snapshot_s snapshot;
+    char result[96];
+    unsigned int i;
+    int test_ret = raspi4b_pinctrl_snapshot(&snapshot);
+    int length;
+    if (snapshot.window.base != 0)
+      {
+        length = snprintf(result, sizeof(result),
+                          "PINCTRLWINDOW base=0x%llx dtb=0x%lx access=0x%lx "
+                          "source=%s alias=%u\n",
+                          (unsigned long long)snapshot.window.base,
+                          (unsigned long)snapshot.window.declared_size,
+                          (unsigned long)snapshot.window.access_size,
+                          snapshot.window.bcm2711_pull_tail ? "bcm2711" : "dtb",
+                          snapshot.window.gpiomem_alias ? 1u : 0u);
+        if (length > 0 && (size_t)length < sizeof(result))
+          {
+            raspi4b_shell_write(&console, result, (size_t)length);
+          }
+        else
+          {
+            test_ret = -EIO;
+          }
+      }
+    for (i = 0; i < snapshot.count; i++)
+      {
+        length = snprintf(result, sizeof(result),
+                          "PINCTRL pin=%u function=%u pull=%u latch=unknown\n",
+                          RASPI4B_PIN_FIRST + i, snapshot.pins[i].function,
+                          snapshot.pins[i].pull);
+        if (length > 0 && (size_t)length < sizeof(result))
+          {
+            raspi4b_shell_write(&console, result, (size_t)length);
+          }
+      }
+    length = snprintf(result, sizeof(result),
+                      "PINCTRLTEST %s mode=hardware-readonly pins=%u error=%d\n",
+                      test_ret == 0 ? "PASS" : "FAIL", snapshot.count, test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format pinctrl self-test result", -EIO);
       }
   }
 #endif

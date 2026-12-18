@@ -4,14 +4,35 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 binary="$(mktemp)"
 board_binary="$(mktemp)"
+pinctrl_binary="$(mktemp)"
+pinctrl_board_binary="$(mktemp)"
+window_binary="$(mktemp)"
+window_fixture="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${board_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${board_binary}" "${pinctrl_binary}" "${pinctrl_board_binary}" "${window_binary}" "${window_fixture}" "${fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/gpio/include" -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/gpio/test_bcm2711.c" \
   "${root}/drivers/gpio/bcm2711_gpio.c" -o "${binary}"
 "${binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/gpio/include" -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/gpio/test_pinctrl.c" \
+  "${root}/drivers/gpio/bcm2711_gpio.c" \
+  "${root}/drivers/pinctrl/bcm2711_pinctrl.c" -o "${pinctrl_binary}"
+"${pinctrl_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/gpio/include" -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/gpio/test_pinctrl_board.c" \
+  "${root}/drivers/gpio/bcm2711_gpio.c" \
+  "${root}/drivers/pinctrl/bcm2711_pinctrl.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_pinctrl.c" -o "${pinctrl_board_binary}"
+"${pinctrl_board_binary}"
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"
@@ -42,3 +63,24 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -g \
   "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
   "${libfdt}/fdt_check.c" -o "${board_binary}"
 "${board_binary}" "${fixture}"
+
+dtc -Wno-unit_address_vs_reg -Wno-unit_address_format -Wno-unique_unit_address \
+  -I dts -O dtb -o "${window_fixture}" "${root}/tests/gpio/window-fixture.dts"
+gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
+  -DCONFIG_DEVICE_TREE -DCONFIG_LIBC_FDT -DCONFIG_RASPI4B_PINCTRL \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/gpio/include" -I"${root}/tests/clock/include" \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
+  "${root}/tests/gpio/test_gpio_window.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_gpio_window.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_gpio.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_pinctrl.c" \
+  "${root}/drivers/gpio/bcm2711_gpio.c" \
+  "${root}/drivers/pinctrl/bcm2711_pinctrl.c" \
+  "${root}/libs/libc/fdt/dt_access.c" \
+  "${libfdt}/fdt.c" "${libfdt}/fdt_ro.c" "${libfdt}/fdt_wip.c" \
+  "${libfdt}/fdt_sw.c" "${libfdt}/fdt_rw.c" \
+  "${libfdt}/fdt_strerror.c" "${libfdt}/fdt_empty_tree.c" \
+  "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
+  "${libfdt}/fdt_check.c" -o "${window_binary}"
+"${window_binary}" "${window_fixture}" "$@"
