@@ -512,6 +512,50 @@ static unsigned int faults(void)
   return total;
 }
 
+static void read_only_check(void)
+{
+  struct fixture_s f;
+  struct bcm2711_pin_lease_s copy;
+  unsigned int n;
+  unsigned int i;
+  setup(&f);
+  acquire(&f);
+  copy = f.lease;
+  n = f.model.operations;
+  assert(bcm2711_pinctrl_check(NULL) == -ENOENT);
+  assert(bcm2711_pinctrl_check(&copy) == -ENOENT);
+  assert(f.model.operations == n);
+  assert(bcm2711_pinctrl_check(&f.lease) == 0 && f.model.writes == 0);
+  n = f.model.operations - n;
+  assert(n == COUNT * 2 + 1);
+  for (i = 1; i <= n; i++)
+    {
+      /* Every read in a complete group check, including the output level. */
+      f.model.operations = 0;
+      f.model.fail_at = i;
+      assert(bcm2711_pinctrl_check(&f.lease) == -EIO);
+      assert(!f.lease.fault && f.lease.active && f.model.writes == 0);
+    }
+  f.model.fail_at = 0;
+  configure(&f.model, f.original[1].pin, BCM2711_PIN_ALT5, 0);
+  assert(bcm2711_pinctrl_check(&f.lease) == -EUCLEAN);
+  assert(f.lease.active && f.lease.fault && f.model.writes == 0);
+  assert(bcm2711_pinctrl_check(&f.lease) == -EUCLEAN);
+  assert(bcm2711_pinctrl_restore(&f.lease) == 0);
+  restored(&f);
+  finish(&f);
+
+  setup(&f);
+  acquire(&f);
+  f.model.latch ^= UINT64_C(1) << f.original[2].pin;
+  assert(bcm2711_pinctrl_check(&f.lease) == -EUCLEAN && f.lease.fault);
+  assert(bcm2711_pinctrl_restore(&f.lease) == 0);
+  restored(&f);
+  finish(&f);
+  puts("Pinctrl lease checks: read errors, identity, external mux/output "
+       "changes, retained ownership and explicit restoration passed.");
+}
+
 int main(void)
 {
   unsigned int boundaries;
@@ -520,6 +564,7 @@ int main(void)
   disjoint();
   latent_latch();
   neighbor_change();
+  read_only_check();
   boundaries = faults();
   assert(locks == unlocks && !locked);
   printf("BCM2711 pinctrl: %u MMIO fault cases, ownership, bank boundaries, "

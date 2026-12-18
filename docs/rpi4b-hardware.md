@@ -2586,3 +2586,85 @@ register/unregister/runtime_selftest。已有 RWX LOAD 段警告保留。
 pinctrl/core 观测。后续实际 I²C 依赖仍为可验证的持续频率契约、
 可写 pin lease、OS 总线/客户端和外设收发、Sr/STOP、电气与恢复验收。
 20 类清单仍有大量未完成项，不把本轮模型/构建通过当作全硬件支持。
+
+### 2026-12-18：I²C 资源生命周期、关闭顺序与故障保留
+
+新增默认关闭的 `CONFIG_RASPI4B_I2C_BUS`，将实际
+`raspi4b_i2c_resources`、BSC OS master 和公共 pinctrl 接在同一常驻、
+不可复制的 session 中。platform acquire/release 是强制外部契约：
+须提供控制器/firmware 的排他归属、已核实的接线与范围内电气/DEL
+时序，以及整个操作、失败、恢复期间持续有效的非零父频率范围。
+**本轮没有实现实际 platform clock provider，也没有启动调用**；
+不得把固件范围观察包装成已取得连续时钟 lease。
+
+初始化先做纯 DTB/MMIO/原始 pin/参数检查，再 acquire platform。
+只读确认 BSC 已停并保存状态，核对请求分频可表示后才整组 claim pin、
+按 DTB apply mux/pull，全部成功才发布 master facade。固定范围选择
+fixed、可变范围选择 ceiling，未指定 pull 时保留显式原状态。
+初始化不发送 I²C 事务，客户端频率不得超过 DTB 上限。
+现有 BSP 只读写回调保持 EPERM；若固件已经设置正确的 mux/pull，
+在明确归属后可以零写入接纳。需要修改配置时仍需实际可写 BSP policy。
+
+关闭由 BSP 在所有客户端静默后执行，顺序为确认 BSC 停机并解除
+master → 只读检查当前 pin 组 → 恢复/释放 pin → 释放 platform。
+acquire 部分失败也进入反向清理。检测到外部 pin 变化、恢复失败、
+mutex 解锁不确定或 provider release 失败时保留必要对象/映射/
+lease 和 fault，阻止重新初始化与客户端继续使用。
+owner 确认归属和故障原因后才能 `recover_close`，它只恢复关闭，
+不重发事务或恢复客户端；mutex unlock 故障仍需外部 OS 恢复。
+release 失败的 provider 必须维持仍在使用的资源保证，不能边失败
+边撤销 clock/controller lease。非规范正返回值也按错误处理。
+
+facade 的 I2C_SHUTDOWN 返回 EPERM，防止普通客户端单独解除底层
+master 而绕过完整资源生命周期；I2C_RESET 仍返回 ENOTSUP，不冒充
+物理 bus-clear。未注册 `/dev/i2c*`，未扫描地址或启用 DTB 节点。
+
+公共 pinctrl 新增 `bcm2711_pinctrl_check`：共用 GPIO 锁下核对整组
+当前 mux/pull 与已知输出状态对应电平，只读、错误保留占用，外部
+状态不一致标记 FAULT。该采样不读取/推断隐藏 latch，也不替代持续
+排他归属。正常 close 用它避免静默覆盖未知外部更改；显式恢复仍须
+owner 先确认排他条件。
+
+验证：
+
+- `./tests/i2c/run_tests.sh _build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb`：
+  原 691 个单消息、1556 个 Sr 故障及 75 个 DTB 资源用例通过。
+  新生命周期直接链接实际 DTB/core/master/pinctrl，两种 I2C_RESET
+  ABI 各通过 676 个跨资源故障用例，覆盖部分写、丢写、持续错误、
+  mutex/provider 失败、初始化反向清理、关闭顺序、原寄存器/相邻
+  pin 恢复、故障保留及重新初始化拒绝。
+- 每种 ABI 的 106 个 mutex 隔离场景，先验证显式恢复拒绝且不释放
+  必要资源，再丢弃整个独立模拟 OS/设备。这是无法软件解除的边界
+  验证，不是自动复位实现或真机恢复证据。
+- 另覆盖 disabled DTB、错误映射/原状态、未知输出 latch 拒绝、
+  初始 ENABLE/TA 保持不动、固定/上界模式、DTB 未指定 pull、
+  只读 provider 的拒绝/零写接纳、明确已知输出 latch 的恢复、
+  外部 mux 更改、非规范 provider 正返回值及接口频率上限。
+- GPIO suite 的原 383 个 pinctrl 故障和 48 个窗口/准备模型通过；
+  新组检查覆盖 11 处读错、复制 lease、外部 mux/已知输出电平变化、
+  保留占用和显式恢复。
+- 五份隔离源码提前释放 platform、忽略 pin 变化、忽略 MMIO 绑定、
+  忽略 BSC 关闭失败、强制 fixed 模式，均编译成功且被断言拒绝。
+- 配置隔离、默认关闭、五种缺依赖及 QEMU/SMP 拒绝通过。
+  新 adapter 三个公开入口强制纳入完整 ARM64 ELF，连同 DTB、
+  fixed/ceiling master 及 pinctrl check/apply/release 均有实际符号，
+  `nm -u` 为空。保留已有 RWX LOAD 段警告。
+
+只作链接证据的 `_build/raspi4b-i2c-bus/sinxos-init` SHA-256：
+`7c0409c99d22e80f9b9fa6d21692afb310c17636df81476cb7baddce1a73cc00`。
+没有从该目录生成或加载真机镜像。日志：
+
+- `/tmp/sinxos-i2c-lifecycle-model-20261218.log`
+- `/tmp/sinxos-i2c-lifecycle-gpio-20261218.log`
+- `/tmp/sinxos-i2c-lifecycle-config-20261218.log`
+- `/tmp/sinxos-i2c-lifecycle-negative-controls-20261218/result.log`
+- `/tmp/sinxos-i2c-lifecycle-arm64-20261218.log`
+- `/tmp/sinxos-i2c-lifecycle-link-evidence-20261218.log`
+
+同步修正集成计划中阶段 1/2 的旧“完成”表述为“真机部分验证”：
+只读固件诊断、DMA 内存拷贝和 SD DMA 读路径不能代替完整时钟/
+电源控制、DMA 调度/分散聚集、SD 写 DMA 和在途故障恢复。
+20 类硬件清单保持原范围。I²C 仍缺实际 clock/provider 契约、
+可写 BSP policy、启动/字符入口及指定外设的线电平、Sr/STOP、
+收发/clock-stretch/恢复真机验收；原板 SD/CRC 与 WLAN 两轮启停
+的恢复顺序和未验收状态保持不变。

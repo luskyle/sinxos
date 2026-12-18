@@ -385,6 +385,21 @@ int bcm2711_pinctrl_apply(struct bcm2711_pin_lease_s *lease,
   return ret;
 }
 
+int bcm2711_pinctrl_check(struct bcm2711_pin_lease_s *lease)
+{
+  irqstate_t flags = spin_lock_irqsave(&g_bcm2711_gpio_lock);
+  unsigned int i;
+  int ret = !member(lease) ? -ENOENT : lease->fault ? -EUCLEAN : 0;
+  for (i = 0; ret == 0 && i < lease->count; i++)
+    {
+      ret = verify(lease->controller, lease->original[i].pin,
+                     &lease->current[i]);
+      lease->fault |= ret == -EUCLEAN;
+    }
+  spin_unlock_irqrestore(&g_bcm2711_gpio_lock, flags);
+  return ret;
+}
+
 int bcm2711_pinctrl_restore(struct bcm2711_pin_lease_s *lease)
 {
   irqstate_t flags = spin_lock_irqsave(&g_bcm2711_gpio_lock);

@@ -99,6 +99,15 @@ CPRMAN 前后采样已形成只读观测，29+24 个用例及五种反向控制�
 `--firmware-test` 可输出 `CORECLOCKINFO ... lease=none`。
 这些入口没有提供持续频率上界保证或 pin lease，实际 BSP 准入仍缺
 可验证契约；不得直接把广告 max 或本次采样用于注册总线。
+随后新增默认关闭的 `RASPI4B_I2C_BUS` 资源生命周期，组合实际
+resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
+持续频率范围保证，先确认 BSC 停机才 claim/apply 整组 pin，关闭时
+按 BSC→pin 核对/恢复/释放→platform 顺序处理。故障保留必要资源，
+仅在 owner 确认归属后显式恢复关闭，不重试事务；普通客户端不能
+单独关闭底层 master。两种 ABI 各 676 个跨资源故障用例、五种
+反向控制、配置拒绝和完整 ARM64 链接通过。
+实际 platform provider、可写 BSP policy、启动/字符入口及真机
+外设条件仍未完成，不启用节点或将模型资源 lease 当作真机接纳。
 
 ## 3. 分阶段执行顺序
 
@@ -116,7 +125,7 @@ CPRMAN 前后采样已形成只读观测，29+24 个用例及五种反向控制�
   `THERMALTEST PASS error=0 temp_mC=49660 raw=0x000106e4` 已通过；
   后续继续阶段 1 的 firmware GPIO/regulator、LED 和时钟基础。
 
-### 阶段 1：固件基础与板级低风险外设（已完成）
+### 阶段 1：固件基础与板级低风险外设（真机部分验证）
 
 - 扩展 mailbox 属性请求能力，接入 firmware GPIO、fixed/gpio regulator 和
   `gpio-leds`；先做只读或受控诊断，不驱动未知引脚。
@@ -124,15 +133,16 @@ CPRMAN 前后采样已形成只读观测，29+24 个用例及五种反向控制�
   逐步让控制台、SD 和 aux UART 使用 DTB 时钟。
 - 验收：每个驱动有主机测试、构建隔离测试、README 和真机 RAM 诊断；
   不破坏现有控制台、SD FAT 与 reboot。
-- 状态：**已完成**。新增通用 mailbox property、firmware GPIO、GPIO LED、
+- 状态：**只读 provider 及基础诊断已验收，阶段未完成**。新增通用 mailbox property、firmware GPIO、GPIO LED、
   fixed/GPIO regulator、CPRMAN、firmware clock/reset 驱动及板级 DTB
   发现；`--firmware-test` 真机输出 `FWFIRMTEST PASS` 和
   `CLOCKTEST PASS`（Rev 1.4，镜像 SHA-256
   `45531847c89553c72b2d98de6b0e72c5af5dc9080a087b508f60b0c4d03bf675`），SD 启动恢复且启动区 CRC32 不变。主机测试
   `tests/firmware/run_tests.sh`、`tests/clock/run_tests.sh` 与构建隔离
-  测试通过。
+  测试通过。通用时钟占用/切换、可写 GPIO/调压及更多复位恢复场景
+  仍需资源契约与对应真机验收；上述只读诊断不证明整个阶段完成。
 
-### 阶段 2：DMA、电源与存储基础（已完成，阶段 3 进行中）
+### 阶段 2：DMA、电源与存储基础（真机部分验证）
 
 - 接入 `bcm2835-dma`/`bcm2711-dma`，覆盖通道申请、描述符、DMA 地址转换、
   缓存维护、超时和复位恢复。
@@ -140,7 +150,7 @@ CPRMAN 前后采样已形成只读观测，29+24 个用例及五种反向控制�
   到中断/DMA 路径并验证错误恢复。
 - 验收：先主机故障注入，再在真机 RAM 镜像验证；DMA 缓冲区失败后不得
   被错误回收，SD 启动区保持不变。
-- 状态：**已完成**。新增公共 DMA、PM 看门狗/设备、固件电源域驱动及
+- 状态：**基础诊断及 SD DMA 读路径已验收，阶段未完成**。新增公共 DMA、PM 看门狗/设备、固件电源域驱动及
   板级 DTB 校验；eMMC2 ADMA2+IRQ 扇区读取已切换进 `sd_read_sector()`
   并在真机与 PIO 结果比对。`--dma-test` 输出 `DMATEST PASS`，
   `--pm-test` 输出 `PMTEST PASS`（固件 domain 标签 `0x00030030` 读取到
@@ -148,7 +158,8 @@ CPRMAN 前后采样已形成只读观测，29+24 个用例及五种反向控制�
   `tests/dma`、`tests/watchdog`、`tests/power` 和构建隔离测试通过，
   SD 启动区 CRC32 保持不变。后续 `--watchdog-reset-test` 通过标准设备
   ioctl 的启动/喂狗/停止/重启及故意超时复位。限制：DMA 仅轮询内存拷贝
-  接口，电源域切换尚未在真机验证。
+  接口，电源域切换尚未在真机验证。通道中断调度/分散聚集、SD 写路径
+  DMA、介质故障与在途停机等验收仍未完成，不能以这些诊断结束阶段。
 
 ### 阶段 3：SDIO、以太网与 USB（进行中）
 

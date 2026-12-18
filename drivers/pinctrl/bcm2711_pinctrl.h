@@ -106,6 +106,13 @@ int bcm2711_pinctrl_acquire(struct bcm2711_pinctrl_s *controller,
 int bcm2711_pinctrl_apply(struct bcm2711_pin_lease_s *lease,
                           const struct bcm2711_pin_config_s *desired,
                           unsigned int count);
+/* Read-only check of the complete current group under the common GPIO lock.
+ * Unexpected function/pull or known-output level mismatches retain ownership
+ * and set FAULT. Hidden latches are not read or inferred.
+ * A read error is returned without inventing a state or clearing any fault.
+ * This is a sample, not a substitute for continuous exclusive ownership.
+ */
+int bcm2711_pinctrl_check(struct bcm2711_pin_lease_s *lease);
 /* Apply failures attempt one complete restoration. Failed restoration or
  * unexpected external changes retain ownership/FAULT. An explicit restore
  * is recovery only after confirming no other owner is touching these pins.

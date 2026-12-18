@@ -65,6 +65,17 @@ I2C_RESET 开/关 ABI 均运行，通用 reset 不冒充物理 bus-clear。
 当前公共核心/OS adapter 默认关闭且 ARM64 驱动库编译通过，未注册板级总线，
 无实际从设备/波形验收；详细限制见 [I²C README](../drivers/i2c/README.md)。
 
+同一 I²C 脚本还直接链接实际 resources/core/master/pinctrl 测试板级
+生命周期，两种 ABI 各运行 676 个跨资源故障用例，核对 platform
+部分获取失败、固定/上界时钟模式、pin claim/apply、初始化回滚、
+先停 BSC 后恢复 pin 再释放 platform、故障保留及显式 recover_close。
+初始 ENABLE/TA、DTB/映射/原状态、未指定 pull、只读 pin provider
+拒绝和零写接纳、外部 mux 变化及 provider 正返回值也有覆盖。
+每种 ABI 的 106 个 mutex 隔离场景只在断言无法软件解除后丢弃独立
+模拟 OS/设备，不是自动恢复实现。五种破坏资源顺序/核对/时钟模式的
+隔离源码均编译成功并被断言拒绝；实际 ARM64 ELF 无未解析符号。
+该 adapter 没有实际时钟提供者、板级启动调用或真机总线验收。
+
 测试数据位于 `dtinfo/`：`fixture.dts` 是设备树样本，
 `test_dt_access.c` 和 `test_raspi4b_memory.c` 由 `test_rpi4b_dtinfo.sh`
 编译并运行。`./tests/dtinfo/run_genet_tests.sh [实际启动.dtb]` 单独运行

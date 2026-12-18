@@ -415,6 +415,7 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | I2C-002 | A/H | OS master 直接链接真实 core/MMIO，I2C_RESET 开/关 ABI 均覆盖 STOP/NOSTOP/NOSTART、跨组全部预检、共用 deadline、gather/部分 scatter、申请失败及 mutex init/lock/unlock/destroy 失败、硬件 FAULT 和显式恢复；通用 RESET 拒绝且无 MMIO。四种 Sr/预检/超时/回填反向源码均编译成功并被测试拒绝。无 BSP 客户端或设备节点，不能代替真机验收。 |
 | I2C-003 | A/H | 纯 DTB 板级资源解析覆盖直接 BSC0/1/3/4/5/6、状态/祖先、MMIO/IRQ/CPRMAN、旧/新 pin 编码及合法组合、pinctrl/直接 GPIO/hog 冲突、错误输出不变和 DTB 不变；57 个独立用例，带基准基础 DTB 为 75 个并核对 15 个 pin group。基础禁用节点及未修补串口占位值拒绝，正向变体仅在主机内存，GPIO `0xb4` 范围不扩大。三种 pull/引脚/MMIO 反向控制均编译成功且被拒绝，配置隔离与完整 ARM64 链接通过；无 MMIO、无实际 lease 或总线注册。 |
 | I2C-004 | A/H | 条件性父频率上界模式覆盖 30 组 parent/request（含 UINT32_MAX）、不可表示无 MMIO、向上报告及 core/OS Sr；报告 actual=0，上界标志独立。把上界当固定值、声称非零 actual 或向下取整的三种反向控制被拒绝；两种 OS ABI 和强制纳入两入口的 ARM64 ELF 链接通过。调用方仍须提供整个操作/失败/恢复期间的持续上界保证，并验证 DEL/电气时序；尚无 BSP 准入或实际总线验收。 |
+| I2C-005 | A/H | 板级生命周期直接链接实际 DTB/core/master/pinctrl，两种 ABI 各 676 个跨资源故障用例：platform 部分获取、fixed/ceiling、精确原 pin、apply/反向清理、BSC 停机→pin 核对/恢复/释放→platform 释放及显式恢复关闭。每种 ABI 106 个 mutex 故障仅验证隔离，需丢弃模拟 OS/设备，不能视为软件恢复完成。覆盖 disabled DTB、初始 ENABLE/TA、只读 pin provider、未指定 pull、外部 mux 变化、正返回值及重新初始化拒绝。五种反向控制被断言拒绝，配置依赖/QEMU/SMP 拒绝和完整 ARM64 链接通过；无实际 clock provider、自动总线注册或真机收发验收。 |
 | EMMC-001 | A | 分别运行无模拟卡及有模拟卡的只读探测 → 正确报告状态，镜像 SHA-256 不变。 |
 | EMMC-002 | A | 禁用控制器或提供无效资源 → 探测报告失败，不访问越界寄存器。 |
 | EMMC-003 | H | 在真机只读读取控制器资源/状态 → 记录 DTB 与寄存器结果，不仅凭 `broken-cd` 控制器状态认定插拔可用。 |

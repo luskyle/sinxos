@@ -42,8 +42,9 @@ struct raspi4b_i2c_resources_s
  * clock binding, legal pin pairs, enabled nodes' pinctrl/GPIO declarations
  * and GPIO hogs. Inherited/unknown pin electrical settings are rejected.
  * This performs no MMIO and grants NO clock/pin/controller ownership.
- * The caller still needs resident resource leases, a stable measured parent
- * clock and verified wiring/electrical/firmware ownership before any transfer.
+ * The caller still needs resident resource leases, a continuously guaranteed
+ * fixed parent rate or upper bound, and verified wiring/electrical/firmware
+ * ownership before any transfer.
  * Muxed firmware/camera buses and HDMI DDC need their own board integration.
  */
 int raspi4b_i2c_resources(const void *fdt, unsigned int fdt_size,

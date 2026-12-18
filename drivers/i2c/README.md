@@ -109,6 +109,37 @@ GPIO 的 DTB 原始范围单独保留：当前基础 DTB 仅给出 `0xb4`。BSP
 共享 IRQ/DMA，以及指定外设的线电平、Sr/STOP 波形、clock-stretch、
 收发及错误恢复验收。
 
+## 板级资源生命周期
+
+默认关闭的 `CONFIG_RASPI4B_I2C_BUS` 组合实际 DTB resources、BSC OS
+master 和公共 pinctrl，源码位于
+`bsp/arm64/raspi4b/src/raspi4b_i2c_bus.c/.h`。这是资源接入与关闭路径，
+**尚没有能提供连续时钟保证的实际 platform provider 或启动调用**，
+因此仍不代表真实板级总线已接纳。
+
+调用方提供唯一共享的 pinctrl、明确的原始 pin 状态、与 DTB 精确
+匹配的 MMIO/ops，以及常驻 platform acquire/release。platform 必须
+保证控制器/firmware 排他归属、接线与整个 clock range 内的电气/
+DEL 时序，并在整个使用和恢复期间持续提供非零频率范围；固件范围
+采样不能替代它。acquire 部分失败也调用 release；release 返回失败
+必须继续保留 lease 和保证，不能边失败边撤销仍在使用的父时钟。
+
+顺序为纯校验 → platform lease → 只读确认 BSC 已停并保存状态 →
+整组 pin claim → 按 DTB apply mux/pull → 发布 master facade。
+未指定 pull 时保留显式原状态。固定范围选择 fixed constructor，
+可变范围选择 ceiling constructor。初始化不发外部事务，设备请求
+不得超过 DTB 频率。BSP 现有只读 pin writer 没有改变：需要改 mux
+时仍返回 EPERM；已被固件正确配置的引脚可在明确归属后零写入接纳。
+
+客户端全部静默后，由 BSP close：先确认 BSC 停机并解除 master，
+再只读核对当前 pin 组、恢复/释放 pin，最后释放 platform。检测到
+外部 mux/pull/已知输出电平不一致、恢复失败或 mutex 释放不确定时保留必要
+资源和故障状态。普通 close 不清故障；owner 核实排他归属和原因后
+才可 recover_close，只恢复并关闭、不重发事务或恢复客户端。
+mutex unlock 故障仍需外部 OS 恢复。facade 的 I2C_SHUTDOWN 返回
+EPERM，避免客户端越过 BSP 的完整资源关闭；通用 I2C_RESET 仍不
+冒充物理 bus-clear。未注册 `/dev/i2c*` 或启用任何节点。
+
 ## 可变父频率的上界模式
 
 固定父频率入口保留，新增 `bcm2711_bsc_initialize_ceiling` 及
@@ -174,3 +205,16 @@ pin group 描述。传入基础 DTB 时先确认禁用总线被拒绝，再验�
 检查和 MMIO 冲突检查的隔离源码均编译成功并被断言拒绝。
 默认关闭/缺 DTB 依赖拒绝及强制链接板级解析器的完整 ARM64 ELF 均通过；
 该 ELF 仍只作链接证据。
+
+生命周期测试由同一脚本运行，两种 I2C_RESET ABI 各有 676 个跨资源
+故障用例，直接链接实际 DTB/core/master/pinctrl，含 MMIO 部分写、
+丢写、持续错误、mutex 和 provider 失败、初始化反向清理、关闭顺序、
+原寄存器/相邻 pin 恢复及重新初始化拒绝。每种 ABI 有 106 个注入
+落入不可软件解除的 mutex 状态，先断言 recover_close 拒绝且未释放
+资源，再丢弃整个独立的模拟 OS/设备；这不是自动复位的实现或验收。
+另覆盖 disabled DTB、错误映射/原状态、未知输出 latch、初始 ENABLE/
+TA、fixed/ceiling、未指定 pull、只读 provider 的拒绝/零写接纳、
+外部 mux 变化和非规范 provider 正返回值。五份隔离源码提前释放
+platform、忽略 pin 变化/MMIO 绑定/BSC 关闭失败、强制 fixed 模式，
+均编译成功且被断言拒绝。新 adapter 已强制纳入完整 ARM64 ELF，
+`nm -u` 无未解析符号；没有生成或加载实际 I²C 真机诊断镜像。

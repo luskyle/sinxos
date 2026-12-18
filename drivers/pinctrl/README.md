@@ -1,5 +1,13 @@
 # BCM2711 引脚控制
 
+新增 `bcm2711_pinctrl_check(lease)`，在共用 GPIO 锁下只读核对整组
+当前 mux/pull 和已知输出电平；外部变化保留占用并标记 FAULT，普通
+读错不推断状态或清除故障。它不能替代持续排他归属。I²C 生命周期
+在停止/解除 BSC 后、正常恢复 pin 之前使用该检查，避免关闭时静默
+覆盖未知外部改动。模型验证 11 处读取失败、复制 lease、外部 mux/
+已知输出状态的电平变化、零写入核对及显式恢复；原 383 个故障用例仍通过。
+该检查不读取或推断隐藏 latch，INPUT/ALT 的 latch 不可由电平证明。
+
 `bcm2711_pinctrl.c` 为独立 Apache-2.0 实现。寄存器布局与 raw function、
 BCM2711 pull 编码核对
 [Linux v6.12 `pinctrl-bcm2835.c`](https://github.com/torvalds/linux/blob/v6.12/drivers/pinctrl/bcm/pinctrl-bcm2835.c)

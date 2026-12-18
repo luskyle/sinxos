@@ -108,6 +108,19 @@ config RASPI4B_PINCTRL_SELFTEST
 	  Emit a read-only GPIO2-27 snapshot before starting the shell.
 	  Does not claim pins, change mux/pull, preload latches or drive outputs.
 
+config RASPI4B_I2C_BUS
+	bool "Build the Raspberry Pi 4B I2C resource lifecycle adapter"
+	depends on RASPI4B_I2C_RESOURCES && BCM2711_BSC_MASTER && RASPI4B_PINCTRL
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Combine validated DTB resources, a platform controller/clock lease,
+	  shared pinctrl ownership and the BSC OS master. The caller must supply
+	  a real continuous clock guarantee and verified wiring/firmware ownership.
+	  Firmware clock observations alone cannot admit a bus. Failed cleanup
+	  retains resources for explicit recovery. Does not enable DTB nodes,
+	  register devices, supply a clock lease or enable board pin writes.
+
 config RASPI4B_EMMC2_SELFTEST
 	bool "Run the Raspberry Pi 4B eMMC2 read-only probe"
 	default n

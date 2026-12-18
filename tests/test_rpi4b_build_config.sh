@@ -1156,7 +1156,7 @@ if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/bsc-common-smp" \
   cat "${TMP_DIR}/bsc-common-smp.log" >&2
   exit 1
 fi
-for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES; do
+for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS; do
   if grep -Fxq "CONFIG_${feature}=y" "${pinctrl_config}" ||
      grep -Fxq "CONFIG_${feature}=y" "${qemu_config}"; then
     printf 'BSC driver was enabled by an unrelated build option.\n' >&2
@@ -1210,6 +1210,35 @@ if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/bsc-master-smp" \
   cat "${TMP_DIR}/bsc-master-smp.log" >&2
   exit 1
 fi
+
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/i2c-bus-base.config"
+printf '\nCONFIG_RASPI4B_I2C_RESOURCES=y\nCONFIG_BCM2711_BSC=y\nCONFIG_BCM2711_BSC_MASTER=y\nCONFIG_RASPI4B_PINCTRL=y\nCONFIG_BCM2711_PINCTRL=y\nCONFIG_RASPI4B_I2C_BUS=y\n' \
+  >>"${TMP_DIR}/i2c-bus-base.config"
+for missing in RASPI4B_I2C_RESOURCES BCM2711_BSC_MASTER RASPI4B_PINCTRL \
+  BCM2711_PINCTRL BUILD_FLAT SMP QEMU; do
+  if [[ "${missing}" == SMP || "${missing}" == QEMU ]]; then
+    cp "${TMP_DIR}/i2c-bus-base.config" "${TMP_DIR}/i2c-bus-invalid.config"
+    if [[ "${missing}" == SMP ]]; then
+      printf '\nCONFIG_SMP=y\n' >>"${TMP_DIR}/i2c-bus-invalid.config"
+    else
+      printf '\nCONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP=y\n' \
+        >>"${TMP_DIR}/i2c-bus-invalid.config"
+    fi
+  else
+    sed "/^CONFIG_${missing}=y$/d" "${TMP_DIR}/i2c-bus-base.config" \
+      >"${TMP_DIR}/i2c-bus-invalid.config"
+  fi
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/i2c-bus-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/i2c-bus-invalid.config" \
+       >"${TMP_DIR}/i2c-bus-invalid.log" 2>&1 ||
+     ! grep -Fq 'I2C bus lifecycle requires' "${TMP_DIR}/i2c-bus-invalid.log"; then
+    printf 'I2C bus lifecycle invalid dependency/config %s was not rejected.\n' "${missing}" >&2
+    cat "${TMP_DIR}/i2c-bus-invalid.log" >&2
+    exit 1
+  fi
+done
 
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --rng200-test \
   >"${TMP_DIR}/rng200.log" 2>&1
