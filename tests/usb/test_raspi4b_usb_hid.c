@@ -542,7 +542,10 @@ static void bh_transport_faults(void)
     }
 }
 
-int main(void)
+#ifndef RASPI4B_HID_TEST_MAIN
+#define RASPI4B_HID_TEST_MAIN main
+#endif
+int RASPI4B_HID_TEST_MAIN(void)
 {
   const struct scsi_block_owner_s *owner = raspi4b_xhci_owner();
   assert(owner->lock(owner->context) == 0);

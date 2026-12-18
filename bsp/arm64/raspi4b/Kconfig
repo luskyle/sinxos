@@ -199,6 +199,73 @@ config RASPI4B_USB_HID_SESSION
 	  release held keys/buttons before retirement. Only builds the helper:
 	  no boot entry, worker, input node, layout/console, IRQ or hotplug.
 
+config RASPI4B_USB_HID_SELFTEST
+	bool "Run an explicitly selected USB boot HID input diagnostic"
+	depends on RASPI4B_USB_HID_SESSION && !RASPI4B_XHCI_HUB_SELFTEST
+	depends on !RASPI4B_USB_STORAGE_SELFTEST
+	default n
+	help
+	  Require an explicit target/power grant and a nonempty independent
+	  expected event count/CRC/deadline. Use the selected-port/watchdog
+	  lifecycle, then close, restore logical power, Halt, drain/release
+	  input and retire. No layout, input node, IRQ or hotplug. Failure
+	  does not replay reports or recover and retry class requests.
+
+config RASPI4B_USB_HID_ROOT_PORT
+	int "Root port (1..5)"
+	depends on RASPI4B_USB_HID_SELFTEST
+	default 0
+
+config RASPI4B_USB_HID_HUB_PORT
+	int "Onboard Hub child port (0=root, 1..4=child)"
+	depends on RASPI4B_USB_HID_SELFTEST
+	default 0
+
+config RASPI4B_USB_HID_VENDOR
+	int "Target VID (1..65535)"
+	depends on RASPI4B_USB_HID_SELFTEST
+	default 0
+
+config RASPI4B_USB_HID_PRODUCT
+	int "Target PID (0..65535)"
+	depends on RASPI4B_USB_HID_SELFTEST
+	default 0
+
+config RASPI4B_USB_HID_CONFIGURATION_INDEX
+	int "Target configuration descriptor index (0..255)"
+	depends on RASPI4B_USB_HID_SELFTEST
+	default 0
+
+config RASPI4B_USB_HID_INTERFACE
+	int "Target interface (0..255)"
+	depends on RASPI4B_USB_HID_SELFTEST
+	default 0
+
+config RASPI4B_USB_HID_PROTOCOL
+	int "Boot protocol (1=keyboard, 2=mouse)"
+	depends on RASPI4B_USB_HID_SELFTEST
+	default 0
+
+config RASPI4B_USB_HID_POWER_MA
+	int "Granted target upstream power (0..500 mA)"
+	depends on RASPI4B_USB_HID_SELFTEST
+	default 0
+
+config RASPI4B_USB_HID_EXPECT_EVENTS
+	int "Independent expected event count (1..32)"
+	depends on RASPI4B_USB_HID_SELFTEST
+	default 0
+
+config RASPI4B_USB_HID_EXPECT_CRC
+	hex "Independent expected event sequence CRC32"
+	depends on RASPI4B_USB_HID_SELFTEST
+	default 0
+
+config RASPI4B_USB_HID_TIMEOUT_MS
+	int "Input deadline (1..5000 milliseconds)"
+	depends on RASPI4B_USB_HID_SELFTEST
+	default 0
+
 config RASPI4B_USB_STORAGE_SESSION
 	bool "Build the explicit read-only USB storage session helper"
 	depends on RASPI4B_XHCI_SELFTEST && !RASPI4B_QEMU_UNVERIFIED_HEAP

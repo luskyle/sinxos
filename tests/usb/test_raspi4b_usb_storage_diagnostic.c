@@ -289,7 +289,7 @@ static void diagnostic_prepare(bool child, unsigned int speed, bool power)
   assert(!raspi4b_usb_storage_retained() && !watchdog && !xhci.running);
   fake_reset();
   memset(g_xhci_children, 0, sizeof(g_xhci_children));
-  g_xhci_storage_fault = false; /* A fresh simulated board, never a recovery API. */
+  g_xhci_target_fault = false; /* A fresh simulated board, never a recovery API. */
   hub_target = child;
   initially_powered = power;
   selector = (struct raspi4b_usb_storage_selector_s)
@@ -362,7 +362,7 @@ static void diagnostic_run(bool success)
       assert(ret < 0 && r.error == ret);
       if (r.cleanup_error)
         {
-          assert(ret == -EUCLEAN && g_xhci_storage_fault && !r.watchdog_stopped && watchdog);
+          assert(ret == -EUCLEAN && g_xhci_target_fault && !r.watchdog_stopped && watchdog);
           unsigned int writes = fake.mmio_writes, starts = watchdog_starts;
           struct raspi4b_xhci_storage_result_s retry;
           struct raspi4b_xhci_result_s old;
@@ -370,7 +370,7 @@ static void diagnostic_run(bool success)
           assert(raspi4b_xhci_selftest(&old) == -EUCLEAN);
           assert(fake.mmio_writes == writes && watchdog_starts == starts);
         }
-      else { assert(!watchdog && !g_xhci_storage_fault); }
+      else { assert(!watchdog && !g_xhci_target_fault); }
       assert(target.next <= target.count);
       if (diagnostic_fault >= HUB_GANGED && diagnostic_fault <= HUB_RESERVED)
         { assert(!child_writes && !storage_device && !target.next); }

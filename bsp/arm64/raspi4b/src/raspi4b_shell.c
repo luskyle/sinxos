@@ -606,8 +606,9 @@ int sinxos_shell_main(int argc, char *argv[])
   static const char ready[] = "SinxOS Raspberry Pi 4B shell ready\n";
   int ret;
   int close_ret;
-#ifdef CONFIG_RASPI4B_USB_STORAGE_SELFTEST
-  int storage_pcie_error = -ENODEV;
+#if defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST) || \
+    defined(CONFIG_RASPI4B_USB_HID_SELFTEST)
+  int usb_pcie_error = -ENODEV;
 #endif
 
   (void)argc;
@@ -1507,8 +1508,9 @@ int sinxos_shell_main(int argc, char *argv[])
       }
 
     test_ret = raspi4b_pcie_bringup_selftest(&info);
-#ifdef CONFIG_RASPI4B_USB_STORAGE_SELFTEST
-    storage_pcie_error = test_ret;
+#if defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST) || \
+    defined(CONFIG_RASPI4B_USB_HID_SELFTEST)
+    usb_pcie_error = test_ret;
 #endif
     length = snprintf(result, sizeof(result),
                       "PCIEBRINGUP %s error=%d stage=%u link=%u rev=0x%08x status=0x%08x misc=0x%08x sw=0x%08x hd=0x%08x\n",
@@ -1555,8 +1557,9 @@ int sinxos_shell_main(int argc, char *argv[])
 
         memset(&info, 0, sizeof(info));
         test_ret = raspi4b_pcie_xhci_selftest(&info);
-#ifdef CONFIG_RASPI4B_USB_STORAGE_SELFTEST
-        storage_pcie_error = test_ret;
+#if defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST) || \
+    defined(CONFIG_RASPI4B_USB_HID_SELFTEST)
+        usb_pcie_error = test_ret;
 #endif
         length = snprintf(result, sizeof(result),
                           "PCIEXHCI %s error=%d caplen=0x%02x ver=0x%04x ports=%u hcc1=0x%08x db=0x%08x rt=0x%08x hcc2=0x%08x cmd=0x%08x sts=0x%08x\n",
@@ -1574,7 +1577,9 @@ int sinxos_shell_main(int argc, char *argv[])
       }
   }
 #endif
-#if defined(CONFIG_RASPI4B_XHCI_SELFTEST) && !defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST)
+#if defined(CONFIG_RASPI4B_XHCI_SELFTEST) && \
+    !defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST) && \
+    !defined(CONFIG_RASPI4B_USB_HID_SELFTEST)
   {
     char result[768];
     struct raspi4b_xhci_result_s info = { 0 };
@@ -1771,7 +1776,7 @@ int sinxos_shell_main(int argc, char *argv[])
       selector.power_budget_ma, selector.verify_crc ? 1u : 0u);
     if (length > 0 && (size_t)length < sizeof(result))
       { raspi4b_shell_write(&console, result, (size_t)length); }
-    int test_ret = storage_pcie_error;
+    int test_ret = usb_pcie_error;
     if (test_ret == 0)
       { test_ret = raspi4b_xhci_storage_selftest(&selector, &info); }
     else
@@ -1808,6 +1813,81 @@ int sinxos_shell_main(int argc, char *argv[])
       info.storage.expected_crc_match ? 1u : 0u);
     if (length > 0 && (size_t)length < sizeof(result))
       { raspi4b_shell_write(&console, result, (size_t)length); }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_USB_HID_SELFTEST
+  {
+    char result[512];
+    struct raspi4b_xhci_hid_result_s info = { 0 };
+    const struct raspi4b_xhci_hid_plan_s plan =
+    {
+      .selector =
+      {
+        .root_port = CONFIG_RASPI4B_USB_HID_ROOT_PORT,
+        .hub_port = CONFIG_RASPI4B_USB_HID_HUB_PORT,
+        .vendor = CONFIG_RASPI4B_USB_HID_VENDOR,
+        .product = CONFIG_RASPI4B_USB_HID_PRODUCT,
+        .configuration_index = CONFIG_RASPI4B_USB_HID_CONFIGURATION_INDEX,
+        .interface_number = CONFIG_RASPI4B_USB_HID_INTERFACE,
+        .protocol = CONFIG_RASPI4B_USB_HID_PROTOCOL,
+        .power_budget_ma = CONFIG_RASPI4B_USB_HID_POWER_MA,
+      },
+      .expected_events = CONFIG_RASPI4B_USB_HID_EXPECT_EVENTS,
+      .expected_crc = CONFIG_RASPI4B_USB_HID_EXPECT_CRC,
+      .timeout_ms = CONFIG_RASPI4B_USB_HID_TIMEOUT_MS,
+    };
+    int length = snprintf(result, sizeof(result),
+      "USBHIDTEST BEGIN root=%u hub=%u vid=0x%04x pid=0x%04x config_index=%u interface=%u protocol=%u grant_ma=%u expect_events=%u expect_crc=0x%08x timeout_ms=%u\n",
+      plan.selector.root_port, plan.selector.hub_port, plan.selector.vendor,
+      plan.selector.product, plan.selector.configuration_index,
+      plan.selector.interface_number, plan.selector.protocol,
+      plan.selector.power_budget_ma, plan.expected_events, plan.expected_crc,
+      plan.timeout_ms);
+    if (length > 0 && (size_t)length < sizeof(result))
+      { raspi4b_shell_write(&console, result, (size_t)length); }
+    int test_ret = usb_pcie_error;
+    if (test_ret == 0) { test_ret = raspi4b_xhci_hid_selftest(&plan, &info); }
+    else
+      {
+        info.host.operation_error = test_ret;
+        length = snprintf(result, sizeof(result),
+                          "USBHIDTEST SKIP pcie_error=%d\n", test_ret);
+        if (length > 0 && (size_t)length < sizeof(result))
+          { raspi4b_shell_write(&console, result, (size_t)length); }
+      }
+    length = snprintf(result, sizeof(result),
+      "USBHIDTEST %s error=%d stage=%u operation=%d cleanup=%d owner=%d hid=%d/%u slots_closed=%u halt=%u watchdog_stopped=%u root_power_restored=%u hub_port_restored=%u retained=%u\n",
+      test_ret == 0 ? "PASS" : "FAIL", test_ret, info.host.stage,
+      info.host.operation_error, info.host.cleanup_error, info.host.owner_error,
+      info.hid.error, info.hid.stage, info.host.slots_closed,
+      info.host.stopped ? 1u : 0u, info.host.watchdog_stopped ? 1u : 0u,
+      info.host.root_power_restored ? 1u : 0u,
+      info.host.hub_port_restored ? 1u : 0u, info.host.session_retained ? 1u : 0u);
+    if (length > 0 && (size_t)length < sizeof(result))
+      { raspi4b_shell_write(&console, result, (size_t)length); }
+    length = snprintf(result, sizeof(result),
+      "USBHIDTEST TARGET root=0x%04x/0x%04x slot=%u route=0x%x speed=%u vid=0x%04x pid=0x%04x config=%u\n",
+      info.host.root.vendor, info.host.root.product, info.host.target.slot,
+      info.host.target.route, info.host.target.speed, info.host.target.vendor,
+      info.host.target.product, info.hid.configuration_value);
+    if (length > 0 && (size_t)length < sizeof(result))
+      { raspi4b_shell_write(&console, result, (size_t)length); }
+    length = snprintf(result, sizeof(result),
+      "USBHIDTEST INPUT reports=%u events=%u crc=0x%08x expect_events=%u expect_crc=0x%08x released=%u\n",
+      info.reports, info.events, info.crc, plan.expected_events, plan.expected_crc,
+      info.released);
+    if (length > 0 && (size_t)length < sizeof(result))
+      { raspi4b_shell_write(&console, result, (size_t)length); }
+    for (unsigned int i = 0; i < info.events && i < RASPI4B_HID_TEST_MAX_EVENTS; i++)
+      {
+        const struct usb_hid_boot_event_s *event = &info.input[i];
+        length = snprintf(result, sizeof(result),
+          "USBHIDTEST EVENT n=%u type=%u usage=%u value=%u buttons=%u dx=%d dy=%d\n",
+          i, event->type, event->usage, event->value, event->buttons,
+          (int)event->dx, (int)event->dy);
+        if (length > 0 && (size_t)length < sizeof(result))
+          { raspi4b_shell_write(&console, result, (size_t)length); }
+      }
   }
 #endif
 #ifdef CONFIG_RASPI4B_GENET_SELFTEST

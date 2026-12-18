@@ -10,7 +10,7 @@ BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"
 CONFIG_LINES=()
 
 usage() {
-  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--pinctrl] [--pinctrl-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--xhci-hub-test] [--usb-storage-test --usb-storage-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,LUN,MA] [--usb-storage-crc32 FIRST,LAST] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--wifi-bus-test] [--wifi-firmware-test] [--wifi-control-test] [--wifi-clm-test] [--wifi-caps-test] [--wifi-scan-test] [--wifi-runtime-test] [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--pinctrl] [--pinctrl-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--xhci-hub-test] [--usb-storage-test --usb-storage-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,LUN,MA] [--usb-storage-crc32 FIRST,LAST] [--usb-hid-test --usb-hid-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,PROTOCOL,MA --usb-hid-expect COUNT,CRC,TIMEOUT_MS] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--wifi-bus-test] [--wifi-firmware-test] [--wifi-control-test] [--wifi-clm-test] [--wifi-caps-test] [--wifi-scan-test] [--wifi-runtime-test] [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
   printf 'Wi-Fi firmware: %s --wifi-firmware-test [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE]\n' "$0"
   printf 'Use --wifi-control-test to also query firmware version and MAC via SDPCM/CDC.\n'
@@ -37,6 +37,7 @@ usage() {
   printf 'Use --xhci-test to probe VL805, identify connected root devices and explicitly disable their slots.\n'
   printf 'Use --xhci-hub-test to power/reset USB 2.0 hub test ports, identify children and verify cleanup.\n'
   printf 'Use --usb-storage-test with an explicit target/power grant; optional independent first/last CRC32. Numeric fields accept decimal or 0x hex. HUB=0 selects a root device.\n'
+  printf 'Use --usb-hid-test with an explicit eight-field target/power grant and --usb-hid-expect COUNT,CRC,TIMEOUT_MS for an independent nonempty event sequence. PROTOCOL=1 keyboard, 2 mouse.\n'
   printf 'Use --el2-test to report boot exception-level control state on real hardware.\n'
   printf 'Use --el2-amo-test to clear and compare HCR_EL2.AMO in a diagnostic image.\n'
   printf 'Use --exception-test to run a recoverable BRK diagnostic on real hardware.\n'
@@ -105,6 +106,11 @@ USB_STORAGE_TARGET=""
 USB_STORAGE_CRC=""
 USB_STORAGE_TARGET_SET=0
 USB_STORAGE_CRC_SET=0
+USB_HID_TEST=0
+USB_HID_TARGET=""
+USB_HID_EXPECT=""
+USB_HID_TARGET_SET=0
+USB_HID_EXPECT_SET=0
 EL2_TEST=0
 EL2_AMO_TEST=0
 EXCEPTION_TEST=0
@@ -185,6 +191,13 @@ while [[ $# -gt 0 ]]; do
     --usb-storage-crc32)
       [[ $# -ge 2 && "${USB_STORAGE_CRC_SET}" -eq 0 ]] || { printf 'Specify exactly one --usb-storage-crc32 pair.\n' >&2; exit 2; }
       USB_STORAGE_CRC="$2"; USB_STORAGE_CRC_SET=1; shift 2 ;;
+    --usb-hid-test) PCIE_TEST=1; PCIE_BRINGUP_TEST=1; XHCI_TEST=1; USB_HID_TEST=1; shift ;;
+    --usb-hid-target)
+      [[ $# -ge 2 && "${USB_HID_TARGET_SET}" -eq 0 ]] || { printf 'Specify exactly one --usb-hid-target value.\n' >&2; exit 2; }
+      USB_HID_TARGET="$2"; USB_HID_TARGET_SET=1; shift 2 ;;
+    --usb-hid-expect)
+      [[ $# -ge 2 && "${USB_HID_EXPECT_SET}" -eq 0 ]] || { printf 'Specify exactly one --usb-hid-expect triplet.\n' >&2; exit 2; }
+      USB_HID_EXPECT="$2"; USB_HID_EXPECT_SET=1; shift 2 ;;
     --el2-test) EL2_TEST=1; shift ;;
     --el2-amo-test) EL2_TEST=1; EL2_AMO_TEST=1; shift ;;
     --exception-test) EXCEPTION_TEST=1; shift ;;
@@ -423,13 +436,13 @@ if [[ "${MAILBOX_TEST}" -eq 1 ]]; then
 fi
 # Parse bounded literals before arithmetic: bash arithmetic must never evaluate
 # unvalidated user text. No default target, interface, LUN or power grant.
-usb_storage_numbers() {
+usb_target_numbers() {
   local csv="$1" expected="$2" value number
   local -a fields=()
   [[ "${csv}" =~ ^[^,]+(,[^,]+)*$ ]] || return 1
   IFS=, read -r -a fields <<<"${csv}"
   [[ "${#fields[@]}" -eq "${expected}" ]] || return 1
-  USB_STORAGE_VALUES=()
+  USB_TARGET_VALUES=()
   for value in "${fields[@]}"; do
     if [[ "${value}" =~ ^0[xX][[:xdigit:]]{1,8}$ ]]; then
       number=$((16#${value:2}))
@@ -439,33 +452,60 @@ usb_storage_numbers() {
       return 1
     fi
     [[ "${number}" -le 4294967295 ]] || return 1
-    USB_STORAGE_VALUES+=("${number}")
+    USB_TARGET_VALUES+=("${number}")
   done
 }
 if [[ "${USB_STORAGE_TEST}" -eq 1 ]]; then
-  if [[ "${XHCI_HUB_TEST}" -eq 1 ]] || ! usb_storage_numbers "${USB_STORAGE_TARGET}" 8; then
+  if [[ "${XHCI_HUB_TEST}" -eq 1 ]] || ! usb_target_numbers "${USB_STORAGE_TARGET}" 8; then
     printf 'USB storage requires one explicit ROOT,HUB,VID,PID,CONFIG,INTERFACE,LUN,MA target and a separate build from --xhci-hub-test.\n' >&2
     exit 2
   fi
   usb_min=(1 0 1 0 0 0 0 0)
   usb_max=(5 4 65535 65535 255 255 15 500)
   usb_names=(ROOT_PORT HUB_PORT VENDOR PRODUCT CONFIGURATION_INDEX INTERFACE LUN POWER_MA)
-  for i in "${!USB_STORAGE_VALUES[@]}"; do
-    if [[ "${USB_STORAGE_VALUES[i]}" -lt "${usb_min[i]}" || "${USB_STORAGE_VALUES[i]}" -gt "${usb_max[i]}" ]]; then
+  for i in "${!USB_TARGET_VALUES[@]}"; do
+    if [[ "${USB_TARGET_VALUES[i]}" -lt "${usb_min[i]}" || "${USB_TARGET_VALUES[i]}" -gt "${usb_max[i]}" ]]; then
       printf 'USB storage target field out of range: %s\n' "${usb_names[i]}" >&2
       exit 2
     fi
-    CONFIG_LINES+=("CONFIG_RASPI4B_USB_STORAGE_${usb_names[i]}=${USB_STORAGE_VALUES[i]}")
+    CONFIG_LINES+=("CONFIG_RASPI4B_USB_STORAGE_${usb_names[i]}=${USB_TARGET_VALUES[i]}")
   done
   if [[ "${USB_STORAGE_CRC_SET}" -eq 1 ]]; then
-    usb_storage_numbers "${USB_STORAGE_CRC}" 2 || { printf 'USB storage CRC requires two uint32 literals.\n' >&2; exit 2; }
+    usb_target_numbers "${USB_STORAGE_CRC}" 2 || { printf 'USB storage CRC requires two uint32 literals.\n' >&2; exit 2; }
     CONFIG_LINES+=("CONFIG_RASPI4B_USB_STORAGE_VERIFY_CRC=y"
-                   "CONFIG_RASPI4B_USB_STORAGE_FIRST_CRC=${USB_STORAGE_VALUES[0]}"
-                   "CONFIG_RASPI4B_USB_STORAGE_LAST_CRC=${USB_STORAGE_VALUES[1]}")
+                   "CONFIG_RASPI4B_USB_STORAGE_FIRST_CRC=${USB_TARGET_VALUES[0]}"
+                   "CONFIG_RASPI4B_USB_STORAGE_LAST_CRC=${USB_TARGET_VALUES[1]}")
   fi
 elif [[ "${USB_STORAGE_TARGET_SET}" -eq 1 || "${USB_STORAGE_CRC_SET}" -eq 1 ]]; then
   printf 'USB storage target/CRC require --usb-storage-test.\n' >&2
   exit 2
+fi
+if [[ "${USB_HID_TEST}" -eq 1 ]]; then
+  if [[ "${XHCI_HUB_TEST}" -eq 1 || "${USB_STORAGE_TEST}" -eq 1 ]] ||
+     ! usb_target_numbers "${USB_HID_TARGET}" 8; then
+    printf 'USB HID requires one explicit ROOT,HUB,VID,PID,CONFIG,INTERFACE,PROTOCOL,MA target and a separate build from Hub/storage diagnostics.\n' >&2
+    exit 2
+  fi
+  hid_min=(1 0 1 0 0 0 1 0)
+  hid_max=(5 4 65535 65535 255 255 2 500)
+  hid_names=(ROOT_PORT HUB_PORT VENDOR PRODUCT CONFIGURATION_INDEX INTERFACE PROTOCOL POWER_MA)
+  for i in "${!USB_TARGET_VALUES[@]}"; do
+    if [[ "${USB_TARGET_VALUES[i]}" -lt "${hid_min[i]}" || "${USB_TARGET_VALUES[i]}" -gt "${hid_max[i]}" ]]; then
+      printf 'USB HID target field out of range: %s\n' "${hid_names[i]}" >&2
+      exit 2
+    fi
+    CONFIG_LINES+=("CONFIG_RASPI4B_USB_HID_${hid_names[i]}=${USB_TARGET_VALUES[i]}")
+  done
+  usb_target_numbers "${USB_HID_EXPECT}" 3 || { printf 'USB HID requires an explicit COUNT,CRC,TIMEOUT_MS triplet.\n' >&2; exit 2; }
+  if [[ "${USB_TARGET_VALUES[0]}" -lt 1 || "${USB_TARGET_VALUES[0]}" -gt 32 ||
+        "${USB_TARGET_VALUES[2]}" -lt 1 || "${USB_TARGET_VALUES[2]}" -gt 5000 ]]; then
+    printf 'USB HID event count/deadline out of range.\n' >&2; exit 2
+  fi
+  CONFIG_LINES+=("CONFIG_RASPI4B_USB_HID_EXPECT_EVENTS=${USB_TARGET_VALUES[0]}"
+                 "CONFIG_RASPI4B_USB_HID_EXPECT_CRC=${USB_TARGET_VALUES[1]}"
+                 "CONFIG_RASPI4B_USB_HID_TIMEOUT_MS=${USB_TARGET_VALUES[2]}")
+elif [[ "${USB_HID_TARGET_SET}" -eq 1 || "${USB_HID_EXPECT_SET}" -eq 1 ]]; then
+  printf 'USB HID target/expect require --usb-hid-test.\n' >&2; exit 2
 fi
 if [[ "${PCIE_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-pcie-test"
@@ -493,6 +533,11 @@ if [[ "${USB_STORAGE_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-storage"
   CONFIG_LINES+=("CONFIG_RASPI4B_USB_STORAGE_SESSION=y"
                  "CONFIG_RASPI4B_USB_STORAGE_SELFTEST=y")
+fi
+if [[ "${USB_HID_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-hid"
+  CONFIG_LINES+=("CONFIG_RASPI4B_USB_HID_SESSION=y"
+                 "CONFIG_RASPI4B_USB_HID_SELFTEST=y")
 fi
 if [[ "${EL2_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-el2-test"

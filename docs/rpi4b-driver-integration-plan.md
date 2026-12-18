@@ -366,6 +366,19 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   端口/watchdog编排、worker、输入节点或键鼠真机验收，下一步接显式入口
   和OS输入适配。串口被动读0字节，未盲发恢复命令，原恢复次序保持。
 
+  2026-12-19 已接默认关闭的 `--usb-hid-test` 显式启动入口，必填八字段
+  目标/供电及独立COUNT/CRC/TIMEOUT；两项PCIe门禁、指定root/已识别板载
+  Hub child、共享owner/watchdog生命周期与storage共用。非空输入准确数量/
+  固定八字节CRC及同一绝对期限通过后，仍须close、核对逻辑电源、Halt、
+  排空旧输入、生成并排空松键再退役；松键不混入输入CRC。清理故障保留
+  看门狗和隔离状态，Halt但仍retained的类也阻止重新初始化。202个BSP/wire
+  场景、54个实际启动门禁、25份编译成功反向控制、完整USB/config suite及
+  五种ARM64正常库/ELF/镜像通过；HID正常ELF已实际提取启动/helper/类。
+  没有新增真机验收，下一依赖是项目实际input上层、键码映射与worker，再
+  接指定键鼠的RAM验收；不能直接把HID usage传给要求X11 keysym的keyboard
+  API。原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立CRC的物理
+  恢复顺序及全部20类硬件清单保持。
+
 ### 阶段 4：显示、GPU、视频和平台收尾
 
 - 按 DTB overlay 实际启用情况推进 framebuffer、VC4 KMS/HDMI、V3D、

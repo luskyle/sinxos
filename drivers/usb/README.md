@@ -330,6 +330,32 @@ retire拒绝清除。132个真实BSP/owner/config/class/xHCI组合会话、71个
 符号；正常ELF仍未提取helper。尚无启动/端口/watchdog编排、常驻worker、
 输入节点/布局/控制台或键鼠真机验收，不能算键盘已可用。
 
+后续默认关闭的 `CONFIG_RASPI4B_USB_HID_SELFTEST` 已把helper接到实际
+shell启动入口。`scripts/build_rpi4b_cli.sh --usb-hid-test` 必须同时给出
+`--usb-hid-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,PROTOCOL,MA` 和
+`--usb-hid-expect COUNT,CRC,TIMEOUT_MS`，数值支持十进制和0x十六进制。
+CONFIG是descriptor index，HUB=0为直接root，PROTOCOL=1键盘/2鼠标；
+其余范围见Kconfig和头文件。目标和供电额度无默认授权。COUNT=1..32、
+TIMEOUT_MS=1..5000，CRC是独立已知输入序列的CRC32/IEEE。每事件明确编码为
+`type, usage, value, buttons, dx LE16, dy LE16` 共八字节，不含C结构padding。
+例如测试夹具按键usage4按下/松开两事件的CRC为0x6d457a5c；此夹具不用于
+推测物理设备或用户期望。收到报告前后均检查同一绝对期限；NAK和空报告
+不能通过，末份报告中超量事件返回EOVERFLOW、错误事件EPROTO、CRC错EILSEQ。
+
+指定端口编排与storage共用，HID允许USB2 LS/FS/HS；两项PCIe检查先通过，
+不跑广泛XHCITEST、不搜索其他端口/接口。父Hub严格限定板载2109:3431
+single-TT布局；不为未供电的ganged Hub隐式切换全部端口电源。按child
+close→指定端口disable/逻辑电源核对→root close/PP核对→Halt→旧输入排空→
+release/释放事件排空→retire清理，释放单列released不计期望CRC。无自动
+STALL恢复或失败请求重放。close/Halt/恢复/退役失败保留对象与看门狗，
+后续诊断拒绝；已Halt但仍retained的类同样阻止覆盖DMA。
+
+202个实际BSP/wire场景、54个实际启动场景、25份编译成功行为反向控制和
+完整USB/config suite通过；root、Hub、storage、HID键盘/鼠标五种ARM64
+正常库/ELF/镜像无未定义符号。HID正常ELF已提取实际入口/helper/class/
+interrupt，其他三种未混入HID入口；既有RWX告警保留。仍无输入上层/worker、
+布局/控制台、指定键鼠真机、IRQ/热插拔或非boot解析支持。
+
 `usb_config_read_bulk` 对 caller 选定的配置 descriptor index 先读
 9 字节头，再读完整集合，要求准确长度且头部逐字节一致。只发
 GET_DESCRIPTOR，不自动尝试下一个配置或重试；callback 自行处理

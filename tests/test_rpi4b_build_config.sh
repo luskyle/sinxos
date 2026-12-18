@@ -278,6 +278,106 @@ for helper in STORAGE HID; do
   done
 done
 
+for protocol in 1 2; do
+  "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --usb-hid-test \
+    --usb-hid-target "01,3,0X1234,0x5678,4,09,${protocol},100" \
+    --usb-hid-expect 02,0X6d457a5c,05000 >"${TMP_DIR}/usb-hid.log" 2>&1
+  hid_config="${TEST_ROOT}/_build/raspi4b-cli-pcie-test-bringup-xhci-hid/seen.config"
+  for setting in SESSION=y SELFTEST=y ROOT_PORT=1 HUB_PORT=3 VENDOR=4660 \
+    PRODUCT=22136 CONFIGURATION_INDEX=4 INTERFACE=9 PROTOCOL="${protocol}" POWER_MA=100 \
+    EXPECT_EVENTS=2 EXPECT_CRC=1833269852 TIMEOUT_MS=5000; do
+    grep -Fxq "CONFIG_RASPI4B_USB_HID_${setting}" "${hid_config}"
+  done
+done
+if grep -Eq '^CONFIG_RASPI4B_USB_HID_.*=y$' "${xhci_config}" "${qemu_config}" ||
+   grep -Eq '^CONFIG_RASPI4B_(XHCI_HUB_SELFTEST|USB_STORAGE_SELFTEST)=y$' "${hid_config}"; then
+  printf 'HID diagnostic leaked between build configurations.\n' >&2; exit 1
+fi
+
+for target in '' '1,0,1,2,0,0,1' '1,0,1,2,0,0,1,100,' \
+  '1,,1,2,0,0,1,100' '-1,0,1,2,0,0,1,100' '6,0,1,2,0,0,1,100' \
+  '1,5,1,2,0,0,1,100' '1,0,0,2,0,0,1,100' '1,0,65536,2,0,0,1,100' \
+  '1,0,1,65536,0,0,1,100' '1,0,1,2,256,0,1,100' '1,0,1,2,0,256,1,100' \
+  '1,0,1,2,0,0,0,100' '1,0,1,2,0,0,3,100' '1,0,1,2,0,0,1,501' \
+  '1,0,1,2,0,0,1,4294967296' '1,0,1,2,0,0,1,0x100000000' \
+  '1,0,1,2,0,0,1, 100' '1,0,1,2,0,0,1,1+1' \
+  '1,0,1,2,0,0,1,x[$(touch injected)]'; do
+  if "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --usb-hid-test \
+       --usb-hid-target "${target}" --usb-hid-expect 2,0,5000 \
+       >"${TMP_DIR}/usb-hid-reject.log" 2>&1; then
+    printf 'Invalid HID target accepted: %s\n' "${target}" >&2; exit 1
+  fi
+done
+hid_valid_target=1,0,1,2,0,0,1,100
+for variant in MISSING_TARGET MISSING_EXPECT ORPHAN_TARGET ORPHAN_EXPECT \
+  DUP_TARGET DUP_EXPECT QEMU HUB STORAGE EMPTY SINGLE EXTRA COUNT_ZERO COUNT_BIG \
+  CRC_BIG DEADLINE_ZERO DEADLINE_BIG EXPRESSION DUP_EMPTY_TARGET DUP_EMPTY_EXPECT \
+  ORPHAN_EMPTY_TARGET ORPHAN_EMPTY_EXPECT; do
+  options=(--usb-hid-test --usb-hid-target "${hid_valid_target}" --usb-hid-expect 2,0,5000)
+  case "${variant}" in
+    MISSING_TARGET) options=(--usb-hid-test --usb-hid-expect 2,0,5000) ;;
+    MISSING_EXPECT) options=(--usb-hid-test --usb-hid-target "${hid_valid_target}") ;;
+    ORPHAN_TARGET) options=(--usb-hid-target "${hid_valid_target}") ;;
+    ORPHAN_EXPECT) options=(--usb-hid-expect 2,0,5000) ;;
+    DUP_TARGET) options+=(--usb-hid-target "${hid_valid_target}") ;;
+    DUP_EXPECT) options+=(--usb-hid-expect 2,0,5000) ;;
+    QEMU) options+=(--qemu) ;;
+    HUB) options+=(--xhci-hub-test) ;;
+    STORAGE) options+=(--usb-storage-test --usb-storage-target 1,0,1,2,0,0,0,100) ;;
+    DUP_EMPTY_TARGET) options=(--usb-hid-test --usb-hid-target '' --usb-hid-target "${hid_valid_target}") ;;
+    DUP_EMPTY_EXPECT) options=(--usb-hid-test --usb-hid-target "${hid_valid_target}" --usb-hid-expect '' --usb-hid-expect 2,0,5000) ;;
+    ORPHAN_EMPTY_TARGET) options=(--usb-hid-target '') ;;
+    ORPHAN_EMPTY_EXPECT) options=(--usb-hid-expect '') ;;
+    *)
+      case "${variant}" in
+        EMPTY) expect="" ;; SINGLE) expect=2 ;; EXTRA) expect=2,0,5000,1 ;;
+        COUNT_ZERO) expect=0,0,5000 ;; COUNT_BIG) expect=33,0,5000 ;;
+        CRC_BIG) expect=2,4294967296,5000 ;;
+        DEADLINE_ZERO) expect=2,0,0 ;; DEADLINE_BIG) expect=2,0,5001 ;;
+        EXPRESSION) expect='2,x[$(touch injected)],5000' ;;
+      esac
+      options=(--usb-hid-test --usb-hid-target "${hid_valid_target}" --usb-hid-expect "${expect}") ;;
+  esac
+  if "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" "${options[@]}" \
+       >"${TMP_DIR}/usb-hid-reject.log" 2>&1; then
+    printf 'Invalid HID options accepted: %s\n' "${variant}" >&2; exit 1
+  fi
+done
+
+hid_fields=(ROOT_PORT HUB_PORT VENDOR PRODUCT CONFIGURATION_INDEX INTERFACE
+            PROTOCOL POWER_MA EXPECT_EVENTS EXPECT_CRC TIMEOUT_MS)
+hid_invalid=(6 5 0 65536 256 256 3 501 0 4294967296 5001)
+for i in "${!hid_fields[@]}"; do
+  for variant in MISSING RANGE; do
+    cp "${hid_config}" "${TMP_DIR}/usb-hid-invalid.config"
+    setting="${hid_fields[i]}"
+    sed -i "/^CONFIG_RASPI4B_USB_HID_${setting}=/d" "${TMP_DIR}/usb-hid-invalid.config"
+    if [[ "${variant}" == RANGE ]]; then
+      printf '\nCONFIG_RASPI4B_USB_HID_%s=%s\n' "${setting}" "${hid_invalid[i]}" >>"${TMP_DIR}/usb-hid-invalid.config"
+    fi
+    if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/usb-hid-invalid-${setting}-${variant}" \
+         -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/usb-hid-invalid.config" \
+         >"${TMP_DIR}/usb-hid-invalid.log" 2>&1 ||
+       ! grep -Fq 'USB HID diagnostic' "${TMP_DIR}/usb-hid-invalid.log"; then
+      printf 'Invalid HID CMake field accepted: %s/%s\n' "${setting}" "${variant}" >&2
+      cat "${TMP_DIR}/usb-hid-invalid.log" >&2; exit 1
+    fi
+  done
+done
+for setting in USB_HID_SESSION XHCI_HUB_SELFTEST USB_STORAGE_SELFTEST; do
+  cp "${hid_config}" "${TMP_DIR}/usb-hid-invalid.config"
+  sed -i "/^CONFIG_RASPI4B_${setting}=/d" "${TMP_DIR}/usb-hid-invalid.config"
+  value=y
+  if [[ "${setting}" == USB_HID_SESSION ]]; then value=n; fi
+  printf '\nCONFIG_RASPI4B_%s=%s\n' "${setting}" "${value}" >>"${TMP_DIR}/usb-hid-invalid.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/usb-hid-invalid-${setting}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/usb-hid-invalid.config" \
+       >"${TMP_DIR}/usb-hid-invalid.log" 2>&1 ||
+     ! grep -Fq 'USB HID diagnostic' "${TMP_DIR}/usb-hid-invalid.log"; then
+    printf 'Invalid HID session/diagnostic combination accepted: %s\n' "${setting}" >&2; exit 1
+  fi
+done
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --usb-storage-test \
   --usb-storage-target 01,3,0X1234,0x5678,4,09,7,100 \
   --usb-storage-crc32 0,0xffffffff >"${TMP_DIR}/usb-storage.log" 2>&1

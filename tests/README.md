@@ -745,6 +745,25 @@ ARM64 ELF链接通过。`test_rpi4b_build_config.sh` 同时检查默认关闭和
 硬件配置隔离。helper默认关闭、正常ELF不提取，尚无启动/端口/watchdog
 入口、worker、输入节点/布局/控制台或键鼠真机证据。
 
+`test_raspi4b_usb_hid_boot.c` 分别以键盘/鼠标配置编译实际shell入口，
+各27个场景验证两项PCIe门禁、显式selector/供电、独立数量/CRC/期限、
+报告/事件打印及继续shell，不以该API桩测试替代真实编排。
+`test_raspi4b_usb_hid_diagnostic.c` 组合实际BSP指定端口编排、helper、共享
+owner、Hub、HID/config及xHCI，仅建模OS/watchdog/寄存器及USB设备侧数据。
+202个场景覆盖root/板载Hub、LS/FS/HS、键鼠、原先供电/未供电、32事件、
+按下/松开和cleanup松键、每阶段control/command故障、NAK/立即空报告、
+错误/额外输入/独立CRC错、恰好到期/poll内到期、时钟倒退/无效频率；关闭/
+Halt/逻辑电源核对、旧输入排空、释放/退役、watchdog与sticky故障，以及
+已Halt但仍retained的独立门禁均检查。输入CRC由Python zlib与显式
+`struct.pack('<BBBBhh', ...)` 独立产生，逐字段核对捕获结果；合成释放
+不进入期望CRC，poll过期后的旧事件也不计入released。
+25份错误实现全部编译后被拒绝（24份断言退出、1份缺失poll前期限的
+NAK循环被外部10秒期限终止），前后未修改基线退出0。包含忽略CRC/超量/
+错误事件、捕获丢失/字节序错、期限/空报告节流/retained/Hub身份/供电/
+close/Halt/恢复/松键/退役/watchdog/隔离检查。完整USB suite和配置隔离
+通过，五种ARM64正常库/ELF/镜像通过；HID正常ELF实际提取入口/helper/
+class/interrupt。专用镜像仍未上板，输入节点/worker与键鼠真机待完成。
+
 `test_xhci_bulk_quiesce.c` 验证独立的 host 停止阶段：289 个配对会话、
 37570 个恢复后 TD、467 个阶段故障、19 个拒绝及 19 份编译成功的
 反向控制通过。FS/HS、四种 TT 拓扑、两管各四种状态的组合、两种

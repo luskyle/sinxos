@@ -7,6 +7,7 @@
 #pragma once
 
 #include "sinxos/stdint.h"
+#include "sinxos/stdbool.h"
 
 struct raspi4b_xhci_identity_s
 {
@@ -126,6 +127,26 @@ struct raspi4b_xhci_result_s
 
 int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result);
 
+#if defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST) || \
+    defined(CONFIG_RASPI4B_USB_HID_SELFTEST)
+struct raspi4b_xhci_target_result_s
+{
+  int error;
+  int operation_error;
+  int cleanup_error;
+  int owner_error;
+  unsigned int stage;
+  unsigned int slots_closed;
+  bool stopped;
+  bool watchdog_stopped;
+  bool root_power_restored;
+  bool hub_port_restored;
+  bool session_retained;
+  struct raspi4b_xhci_identity_s root;
+  struct raspi4b_xhci_identity_s target;
+};
+#endif
+
 #ifdef CONFIG_RASPI4B_USB_STORAGE_SELFTEST
 #include "raspi4b_usb_storage.h"
 
@@ -156,4 +177,42 @@ struct raspi4b_xhci_storage_result_s
 int raspi4b_xhci_storage_selftest(
   const struct raspi4b_usb_storage_selector_s *selector,
   struct raspi4b_xhci_storage_result_s *result);
+#endif
+
+#ifdef CONFIG_RASPI4B_USB_HID_SELFTEST
+#include "raspi4b_usb_hid.h"
+
+#define RASPI4B_HID_TEST_MAX_EVENTS 32u
+
+struct raspi4b_xhci_hid_plan_s
+{
+  struct raspi4b_usb_hid_selector_s selector;
+  unsigned int expected_events; /* Explicit1..32, not a received count. */
+  uint32_t expected_crc; /* Independent expected event sequence; see below. */
+  unsigned int timeout_ms; /* Explicit1..5000; NAK/empty reports cannot pass. */
+};
+
+struct raspi4b_xhci_hid_result_s
+{
+  struct raspi4b_xhci_target_result_s host;
+  struct raspi4b_usb_hid_result_s hid;
+  unsigned int reports;
+  unsigned int events;
+  unsigned int released;
+  uint32_t crc;
+  struct usb_hid_boot_event_s input[RASPI4B_HID_TEST_MAX_EVENTS];
+};
+
+/* Same explicit selected-port/watchdog lifecycle as storage. No broad probe.
+ * CRC32/IEEE over each observed event's eight bytes: type, usage, value,
+ * buttons, dx little-endian16, dy little-endian16. No struct padding or
+ * synthesized cleanup release enters the expected sequence.
+ * Only a nonempty exact event count/CRC passes; extra events, HID ERROR,
+ * transport errors and deadline fail without replay/recovery.
+ * After close/Halt, drain residual input/release held input before retire.
+ * No OS input registration, persistent worker, layout, IRQ or hotplug.
+ */
+int raspi4b_xhci_hid_selftest(
+  const struct raspi4b_xhci_hid_plan_s *plan,
+  struct raspi4b_xhci_hid_result_s *result);
 #endif

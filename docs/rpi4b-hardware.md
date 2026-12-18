@@ -3946,3 +3946,97 @@ scratch；report/scratch各占独立64字节cache line。start不提交报告，
 原SD/CRC→WLAN两轮启停→只读pinctrl/core→指定USB RAM/独立CRC恢复顺序
 和全部20类硬件范围继续保持。下一步接显式启动/端口/watchdog生命周期、
 常驻worker及OS输入适配；布局/控制台、指定键鼠真机、IRQ/热插拔仍未完成。
+
+### 2026-12-19：显式 USB boot HID 输入启动验收（已构建，未上板）
+
+`raspi4b_xhci_hid_selftest()` 已接到真实 `sinxos_shell_main()`，默认关闭。
+构建脚本新增三个配套选项，目标和期望值必须明确给出：
+
+```text
+--usb-hid-test
+--usb-hid-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,PROTOCOL,MA
+--usb-hid-expect COUNT,CRC,TIMEOUT_MS
+```
+
+ROOT=1..5、HUB=0为直接root/1..4为板载Hub child；CONFIG是配置descriptor
+index，PROTOCOL=1键盘/2鼠标，MA为显式上游供电额度0..500mA。其余身份/
+接口字段与helper一致，无默认目标或功耗授权。COUNT=1..32、CRC=uint32、
+TIMEOUT_MS=1..5000。支持十进制和0x十六进制，拒绝缺失/重复/孤立/空值/
+越界和与广泛Hub或存储诊断混用。输出目录为
+`_build/raspi4b-cli-pcie-test-bringup-xhci-hid`。
+
+两个PCIe检查都成功后才进入BSP，HID镜像跳过广泛XHCITEST。存储原先的
+指定端口流程抽成内部shared target engine，storage公共结果布局和打印
+保持；HID允许USB2 LS/FS/HS，存储仍仅FS/HS。父Hub严格限定板载
+2109:3431 single-TT默认布局，不扫描其他目标，不为未供电的ganged Hub
+隐式切换全部端口电源。共享owner覆盖诊断生命周期，watchdog先于硬件
+访问启用。普通诊断和指定目标诊断都拒绝覆盖尚retained的storage/HID类，
+即使controller已经Halt；该门禁独立于sticky fault。
+
+实际boot报告必须产生非空、准确数量的事件。每事件以
+`type, usage, value, buttons, dx LE16, dy LE16` 固定八字节编码计算
+CRC32/IEEE，初值/终值各异或0xffffffff，不包含C结构padding。期望值来自
+独立已知输入序列，不能从刚收到的输入回填。收到末份报告中超量事件返回
+EOVERFLOW、HID ERROR返回EPROTO、CRC错返回EILSEQ。每次poll前后核对同一
+绝对期限，恰好到期即失败；无效时钟频率或倒退失败。NAK和立即就绪的空
+报告不能PASS，每轮有界延迟，不自动恢复STALL、重试控制请求或重放输入。
+
+退出时按child close→指定Hub端口disable/逻辑电源核对→root close/PP
+核对→Halt→排空旧输入→release并排空合成松键/松按钮→retire→停watchdog
+清理。旧输入不冒充合成释放，`released` 单列计数，不进入期望输入CRC。
+失败close/Halt不得提前释放DMA；清理不确定时保留对象、看门狗和sticky
+故障，后续诊断拒绝。终端打印 `USBHIDTEST BEGIN/PASS/FAIL/TARGET/INPUT`
+及最多32条EVENT，包含operation/cleanup/owner/helper错误、逻辑电源、
+Halt、retained、期望/实际count与CRC和各原始事件。
+
+验证证据：
+
+- `test_raspi4b_usb_hid_boot.c` 分别编译protocol1/2的实际shell入口，各
+  27场景核对两项PCIe门禁、selector/count/CRC/期限、打印及继续shell；
+  API桩仅用于入口检查，不代替下一项实际组合。
+- `test_raspi4b_usb_hid_diagnostic.c` 组合实际BSP编排/helper/共享owner/
+  Hub/HID/config/xHCI，共202场景；仅OS/watchdog/寄存器及USB设备侧数据
+  建模。root/Hub、LS/FS/HS、键鼠、原先供电/未供电、32事件、真实按下/
+  松开及cleanup单独释放，所有控制/命令阶段故障、NAK/立即空报告/错误/
+  超量/独立CRC错、poll前/内到期、时钟错误，失败close/Halt/power和
+  sticky quarantine、Halt后类retained门禁均检查。其他root保持不变。
+  CRC由Python `zlib.crc32(struct.pack('<BBBBhh', ...))` 独立产生，
+  输入数组逐字段核对。强化空报告模型后重新通过完整USB suite。
+- 25份行为错误实现全部成功编译后被拒绝：24份断言退出-6，1份移除poll
+  前期限导致NAK循环被外部10秒期限终止；前后未修改基线退出0。覆盖CRC/
+  超量/错误事件、捕获/字节序、绝对期限/空报告节流/时钟、retained门禁、
+  watchdog、Hub身份/供电和close/Halt/恢复/旧输入/释放/退役/隔离。
+- 原storage组合173场景/280 SCSI、原有owner/class/interrupt/BOT/MSC/
+  SCSI/block等完整USB suite回归通过。配置隔离脚本通过两种protocol
+  正向、20个坏target、22个选项/expect错误、11字段missing/range及
+  无helper/Hub混用/storage混用拒绝。
+- root、Hub、storage、HID键盘/鼠标五种隔离ARM64正常库、ELF和镜像全部
+  构建成功，`nm -u`为空。HID正常ELF实际提取启动入口、helper/class/
+  interrupt及打印文本；其他三种无HID入口，HID镜像无storage诊断入口。
+  既有RWX LOAD告警保留。1234:5678仅为构建/模型夹具，不是物理目标。
+
+键盘构建夹具镜像SHA-256：
+`02eb22c8b65006cf41cd4e060f5aa69326043bb23a33b62c9b345a3942fe4199`。
+鼠标构建夹具镜像SHA-256：
+`215d963f2ea0fbe7d88b011097af607b93044ea06e5264b15d42771e338346bd`。
+这两个镜像未加载到板卡。
+
+本机证据（`/tmp`不是永久发布物）：
+
+- `/tmp/sinxos-usb-hid-diagnostic-suite-final-20261219.log`
+- `/tmp/sinxos-usb-hid-diagnostic-build-config-20261219.log`
+- `/tmp/sinxos-usb-hid-diagnostic-mutations-20261219.py`、同名目录内结果及日志。
+- `/tmp/sinxos-usb-hid-diagnostic-arm64-build-20261219.py`、
+  `/tmp/sinxos-usb-hid-diagnostic-arm64-20261219/result.json`及五组构建证据。
+- `/tmp/sinxos-usb-hid-diagnostic-manifest-20261219.json`、
+  `/tmp/sinxos-rpi4b-driver-checkpoint-20261219-usb-hid-diagnostic.md`。
+
+本轮仅以115200 baud被动读取 `/dev/ttyUSB0` 三秒，结果0字节，证据为
+`/tmp/sinxos-usb-hid-diagnostic-passive-uart-20261219.bin`。没有发送串口、
+TFTP/镜像加载、SD/U-Boot环境操作或新增真机验收。
+原SD/CRC→WLAN两轮启停→只读pinctrl/core→指定USB RAM/独立CRC的恢复顺序
+和必须看到 `SD: FAT root mounted read-write` 的恢复条件保持。项目目前
+只有keyboard/mouse公共头，未找到对应输入上层实现；keyboard API要求
+X11 keysym，不能直接传HID usage。下一步补输入上层/键码转换和常驻worker，
+再做指定键鼠RAM实测。布局/控制台、IRQ/热插拔/非boot/USB3及全部20类硬件
+剩余项仍未完成，诊断构建与模型通过不算键鼠或全硬件支持完成。
