@@ -218,3 +218,11 @@ TA、fixed/ceiling、未指定 pull、只读 provider 的拒绝/零写接纳、
 platform、忽略 pin 变化/MMIO 绑定/BSC 关闭失败、强制 fixed 模式，
 均编译成功且被断言拒绝。新 adapter 已强制纳入完整 ARM64 ELF，
 `nm -u` 无未解析符号；没有生成或加载实际 I²C 真机诊断镜像。
+
+
+2026-12-19，纯DTB的provider、pin归一化、pinctrl/GPIO/hog与直接/soc
+MMIO冲突逻辑提取为BSP内部 `raspi4b_bus_dtb`，供I²C和normal SPI共用。
+I²C公开结构和两pin/合法SDA-SCL规则保持，继续保留原始GPIO范围、仅成功
+发布输出；额外拒绝MMIO exclusive-end溢出。75个实际基础DTB用例、两种ABI
+的实际core/master及各676个生命周期故障场景回归通过。该重用没有增加
+实际clock/pin provider、写入授权或运行调用，I²C真机缺项保持。

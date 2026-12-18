@@ -52,8 +52,19 @@ TX/RX满载、原地/dummy/discard、分频及65536零编码、非法参数/只�
 独立模型的有限操作上限捕获。配置回归检查默认关闭和3种非法平台拒绝。
 两个ARM64配置的实际SPI库/正常镜像和独立四API ELF链接通过、无未定义符号；
 正常ELF没有SPI对象/调用，既有RWX告警保留。证据索引为
-`/tmp/sinxos-spi-core-manifest-20261219.json`。尚无BSP资源/clock/pin provider、
+`/tmp/sinxos-spi-core-manifest-20261219.json`。已有独立BSP纯DTB资源校验；尚无实际clock/pin provider、
 OS master或真机收发，模型不等于SPI接口验收。
+
+同一SPI脚本还编译真实BSP/shared DTB/libfdt，默认105个只读用例；可选传入
+`_build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb` 扩展为130个。覆盖五控制器/
+四mode、35条信号路由、原生CS零占位、显式单双外设、IRQ/clock/MMIO、祖先
+状态、未知能力/电气设置、全部pinctrl状态及GPIO consumer/hog冲突、64位
+exclusive-end溢出、DTB及失败输出不变。基础DTB的禁用节点、GPIO CS/CS输出
+复用、缺外设以及未修补UART占位依次拒绝；成功变体仅在内存禁UART/添加测试
+外设，绝不部署。17种错误源码编译后被断言拒绝，前后基线通过；三种ARM64库/普通镜像与独立
+资源/生命周期API ELF链接通过，shared只编译一次。shared helper同时由原I²C
+完整回归验证，证据见
+`/tmp/sinxos-spi-dtb-manifest-20261219.json`；无新增真机支持声明。
 
 `./tests/i2c/run_tests.sh` 直接链接实际 BCM2711 BSC 核心，运行 691 个
 单消息及 1556 个 Sr ASAN/UBSAN MMIO 故障用例，以及 FIFO/地址/频率

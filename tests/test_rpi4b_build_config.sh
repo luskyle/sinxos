@@ -1601,11 +1601,26 @@ if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/bsc-common-smp" \
   cat "${TMP_DIR}/bsc-common-smp.log" >&2
   exit 1
 fi
-for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS; do
+for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES; do
   if grep -Fxq "CONFIG_${feature}=y" "${pinctrl_config}" ||
      grep -Fxq "CONFIG_${feature}=y" "${qemu_config}"; then
-    printf 'BSC driver was enabled by an unrelated build option.\n' >&2
+    printf 'Bus helper was enabled by an unrelated build option: %s\n' "${feature}" >&2
     exit 1
+  fi
+done
+for missing in DEVICE_TREE LIBC_FDT; do
+  sed "/^CONFIG_${missing}=y$/d" \
+    "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+    >"${TMP_DIR}/spi-resources-missing.config"
+  printf '\nCONFIG_RASPI4B_SPI_RESOURCES=y\n' \
+    >>"${TMP_DIR}/spi-resources-missing.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/spi-resources-missing-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/spi-resources-missing.config" \
+       >"${TMP_DIR}/spi-resources-missing.log" 2>&1 ||
+     ! grep -Fq 'SPI resource validation requires' "${TMP_DIR}/spi-resources-missing.log"; then
+    printf 'SPI resource validation missing dependency %s was not rejected.\n' "${missing}" >&2
+    cat "${TMP_DIR}/spi-resources-missing.log" >&2; exit 1
   fi
 done
 for missing in DEVICE_TREE LIBC_FDT; do

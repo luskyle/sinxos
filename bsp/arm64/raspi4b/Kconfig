@@ -86,6 +86,16 @@ config RASPI4B_I2C_RESOURCES
 	  Does not register a bus, enable nodes, acquire clocks or drive pins.
 	  Resource descriptions do not replace runtime ownership and wiring.
 
+config RASPI4B_SPI_RESOURCES
+	bool "Validate Raspberry Pi 4B normal SPI DTB resources without hardware access"
+	depends on DEVICE_TREE && LIBC_FDT
+	default n
+	help
+	  Validate enabled normal SPI0/3/4/5/6, MMIO/IRQ/CPRMAN providers,
+	  native-CS signal routes, explicit peripheral limits/modes and declared
+	  pin/GPIO conflicts. GPIO/high-polarity CS and unsupported SPI features
+	  are rejected. No MMIO, bus registration, clock/pin lease or DTB writes.
+
 config RASPI4B_PINCTRL
 	bool "Read Raspberry Pi 4B header mux and pull configuration"
 	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT

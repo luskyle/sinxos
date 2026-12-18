@@ -119,6 +119,15 @@ ARM64库/独立四API ELF通过。正常ELF没有SPI调用；尚无资源解析/
 节点。下一步须先明确normal/AUX资源与引脚/持续时钟归属，再做指定外设
 CS连续性、模式/速率、收发和失败恢复，不以公共核心模型完成替代SPI验收。
 
+2026-12-19 SPI板级资源后续：默认关闭 `RASPI4B_SPI_RESOURCES` 现校验五normal
+控制器、固定MMIO/IRQ150/clock20、35条合法信号路由和1..2显式外设，native
+active-low CS/mode0..3/单lane；未知SPI能力、GPIO CS和冲突拒绝。105独立/
+130含基础DTB用例及I²C完整回归通过。provider/pin/GPIO/MMIO只读逻辑与I²C
+共享，未接纳持续频率或写pin policy。基础SPI0的GPIO CS、SPI3..6缺外设及
+未修补UART占位均记录为真实阻碍；内存测试变体不用于板卡。下一步完成OS
+SPI客户端和运行时clock/pin生命周期，再按指定接线/外设验收；AUX及其余
+20类缺项、原SD恢复顺序保持。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

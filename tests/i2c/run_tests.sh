@@ -51,6 +51,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
   -I"${root}" -I"${libfdt}" \
   "${root}/tests/i2c/test_board.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_i2c_resources.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_bus_dtb.c" \
   "${root}/libs/libc/fdt/dt_access.c" \
   "${libfdt}/fdt.c" "${libfdt}/fdt_ro.c" "${libfdt}/fdt_wip.c" \
   "${libfdt}/fdt_sw.c" "${libfdt}/fdt_rw.c" \
@@ -72,6 +73,7 @@ for reset in 0 1; do
     "${root}/tests/i2c/test_bus.c" \
     "${root}/bsp/arm64/raspi4b/src/raspi4b_i2c_bus.c" \
     "${root}/bsp/arm64/raspi4b/src/raspi4b_i2c_resources.c" \
+    "${root}/bsp/arm64/raspi4b/src/raspi4b_bus_dtb.c" \
     "${root}/drivers/i2c/bcm2711_bsc_master.c" \
     "${root}/drivers/i2c/bcm2711_bsc.c" \
     "${root}/drivers/gpio/bcm2711_gpio.c" \

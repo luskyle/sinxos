@@ -18,7 +18,7 @@ Apache-2.0 声明。固定参考版本为
 
 `CONFIG_BCM2711_SPI` 默认关闭，限制单核ARM64 flat，仅编译公共控制器
 核心。正常SPI0/3/4/5/6与AUX SPI1/2、SPI slave不是同一控制器；
-本模块不支持后两类。当前没有BSP资源解析/映射、时钟或pin provider、
+本模块不支持后两类。BSP现有独立的纯DTB资源校验，仍没有实际映射、时钟或pin provider、
 OS `spi_dev_s` 适配、设备节点、启动/CLI调用、外设绑定或新增真机证据。
 不能由核心编译/模型通过宣称SPI排针可用。
 
@@ -65,7 +65,44 @@ ASan/UBSan覆盖494场景：四模式/两片选、1..65535长度、64字节TX/RX
 倒退/晚字节/额外RX/丢写和显式恢复。测试不使用真实MMIO或外设。
 16种错误变体有独立前后基线，具体结果及ARM64库/ELF边界见硬件指南。
 
-后续按实际DTB补normal/AUX资源归属、稳定时钟和pin生命周期、OS master/
+后续按实际DTB补normal SPI运行时资源归属、稳定时钟和pin生命周期、OS master/
 设备入口，再用指定外设及逻辑分析仪验收片选连续性、模式/速率、收发及
 失败恢复。IRQ/DMA、多段跨调用片选、active-high/GPIO片选、LSB first、
 非8位、3-wire、LoSSI、AUX和slave仍是独立缺项。
+
+
+`CONFIG_RASPI4B_SPI_RESOURCES` 默认关闭，独立于公共MMIO核心，只依赖
+DEVICE_TREE/LIBC_FDT。`raspi4b_spi_resources` 验证Pi 4B的启用normal
+SPI0/3/4/5/6，接受 `brcm,bcm2835-spi` 或 `brcm,bcm2711-spi`，拒绝
+AUX及其他控制器；核对唯一CPRMAN VPU clock20、GPIO provider、GIC150
+level-high、精确地址及 `0x18..0x200` 范围。输出保留原始GPIO长度，
+不扩映射、不触发pinctrl的独立窗口策略。
+
+外设必须显式有1..2个启用子节点，每个有compatible、CS编号和非零
+spi-max-frequency；只描述8位、MSB-first、mode0..3和单lane能力，未知
+`spi-*`能力/时序拒绝。devices[]按CS索引，device_mask表示有效项；缺失
+node为-1，最大频率只是外设限制，不证明可达到或已取得稳定父频率。
+只接受native active-low CS0/1，cs-gpios可缺失或含零占位；非零GPIO
+specifier、slave、active-high/LSB/3-wire/dual/quad均拒绝。
+
+按官方手册表94校验35条normal SPI信号路由。SPI3..6的data/CS0为ALT3，
+CS1为ALT5，不能把整组误设为ALT3。signals[]按MISO/MOSI/SCLK/CS0/CS1
+排序，signal_mask指示存在项；必须有三根数据/时钟和所有启用外设的CS。
+非排针路线仅是SoC描述，不授予固件/SD/RGMII等引脚的占用权。旧brcm和
+通用pin组、pull归一化、所有其他启用节点的全部pinctrl状态、GPIO consumer/
+hog、直接/soc MMIO重叠由 `raspi4b_bus_dtb` 与I²C共享；未知电气设置、
+祖先禁用、歧义provider和exclusive-end溢出均保守拒绝。失败不发布结果，
+始终不改DTB；静态声明无冲突仍不构成运行时controller/clock/pin lease。
+
+绑定定义参考Linux v6.12的
+[`brcm,bcm2835-spi.yaml`](https://github.com/torvalds/linux/blob/v6.12/Documentation/devicetree/bindings/spi/brcm%2Cbcm2835-spi.yaml)
+（SHA-256 `736f822f51f19cc4dc98d6beaaed7e6cd81b76772ccdb0121d1f6f66b0b2b940`）及
+[`spi-controller.yaml`](https://github.com/torvalds/linux/blob/v6.12/Documentation/devicetree/bindings/spi/spi-controller.yaml)
+（SHA-256 `08a781edd890e63a7cfca753d156a81e7862739cc03dc4d9daf3451eec220551`）；
+只参考协议与绑定，未复制GPL实现。BSP校验是SinxOS自有Apache-2.0代码。
+
+同一SPI测试脚本另运行105个独立只读DTB用例，传入基础DTB可扩展为130个。
+真实基础SPI0禁用且使用GPIO CS，SPI3..6禁用且没有外设子节点，CS pin均
+为GPIO output；只在主机内存构造native-CS/测试外设变体，继续拒绝未修补的
+UART pinctrl占位。成功变体临时在内存禁UART，绝不作为部署DTB或接管许可。
+构建/反向控制证据见硬件指南。没有实际SPI调用、OS节点或新真机验收。

@@ -1,0 +1,120 @@
+/dts-v1/;
+
+/ {
+	compatible = "raspberrypi,4-model-b", "brcm,bcm2711";
+	#address-cells = <2>;
+	#size-cells = <1>;
+	interrupt-parent = <&gic>;
+	gic: interrupt-controller {
+		compatible = "arm,gic-400";
+		interrupt-controller;
+		#interrupt-cells = <3>;
+		#address-cells = <0>;
+	};
+	test-owner {};
+	aliases { gpio = &gpio; };
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges = <0x7e000000 0 0xfe000000 0x01800000>;
+		gpio: gpio@7e200000 {
+			compatible = "brcm,bcm2711-gpio";
+			phandle = <0x100>;
+			reg = <0x7e200000 0xb4>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			p0: spi0 {
+				brcm,pins = <9 10 11 8 7>;
+				brcm,function = <4>;
+				brcm,pull = <0 1 0 2 2>;
+			};
+			p3: spi3 {
+				cs1 { pins = "gpio24"; function = "alt5"; bias-pull-up; };
+				data { pins = "gpio1", "gpio2", "gpio3"; function = "alt3"; bias-disable; };
+				cs0 { pins = "gpio0"; function = "alt3"; bias-pull-up; };
+			};
+			p4: spi4 {
+				brcm,pins = <5 6 7 4 25>;
+				brcm,function = <7 7 7 7 2>;
+			};
+			p5: spi5 {
+				data { pins = "gpio12", "gpio13", "gpio14", "gpio15"; function = "alt3"; };
+				cs1 { pins = "gpio26"; function = "alt5"; bias-pull-down; };
+			};
+			p6: spi6 {
+				brcm,pins = <19 20 21 18 27>;
+				brcm,function = <7 7 7 7 2>;
+			};
+		};
+		clock: cprman@7e101000 {
+			compatible = "brcm,bcm2711-cprman";
+			reg = <0x7e101000 0x2000>;
+			#clock-cells = <1>;
+		};
+		spi@7e204000 {
+			compatible = "brcm,bcm2835-spi";
+			reg = <0x7e204000 0x200>;
+			interrupts = <0 118 4>;
+			clocks = <&clock 20>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&p0>;
+			device@0 { compatible = "test,spi-a"; reg = <0>; spi-max-frequency = <1000000>; };
+			device@1 { compatible = "test,spi-b", "test,spi"; reg = <1>; spi-max-frequency = <5000000>; spi-cpol; spi-cpha; };
+		};
+		spi@7e204600 {
+			compatible = "brcm,bcm2835-spi";
+			reg = <0x7e204600 0x200>;
+			interrupts = <0 118 4>;
+			clocks = <&clock 20>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&p3>;
+			status = "disabled";
+			device@0 { compatible = "test,spi-a"; reg = <0>; spi-max-frequency = <1000000>; };
+			device@1 { compatible = "test,spi-b"; reg = <1>; spi-max-frequency = <5000000>; };
+		};
+		spi@7e204800 {
+			compatible = "brcm,bcm2835-spi";
+			reg = <0x7e204800 0x200>;
+			interrupts = <0 118 4>;
+			clocks = <&clock 20>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&p4>;
+			status = "disabled";
+			device@0 { compatible = "test,spi-a"; reg = <0>; spi-max-frequency = <1000000>; };
+			device@1 { compatible = "test,spi-b"; reg = <1>; spi-max-frequency = <5000000>; };
+		};
+		spi@7e204a00 {
+			compatible = "brcm,bcm2835-spi";
+			reg = <0x7e204a00 0x200>;
+			interrupts = <0 118 4>;
+			clocks = <&clock 20>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&p5>;
+			status = "disabled";
+			device@0 { compatible = "test,spi-a"; reg = <0>; spi-max-frequency = <1000000>; };
+			device@1 { compatible = "test,spi-b"; reg = <1>; spi-max-frequency = <5000000>; };
+		};
+		spi@7e204c00 {
+			compatible = "brcm,bcm2835-spi";
+			reg = <0x7e204c00 0x200>;
+			interrupts = <0 118 4>;
+			clocks = <&clock 20>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&p6>;
+			status = "disabled";
+			device@0 { compatible = "test,spi-a"; reg = <0>; spi-max-frequency = <1000000>; };
+			device@1 { compatible = "test,spi-b"; reg = <1>; spi-max-frequency = <5000000>; };
+		};
+	};
+};

@@ -36,7 +36,7 @@
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
-| SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，尚无SPI板级/OS入口。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
+| SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，尚无实际SPI调用或OS入口。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | 尚未验证。                                                                                                                                                   | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | 尚未验证。                                                                                                                                                   | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
@@ -4483,3 +4483,68 @@ restored分开记录，FIFO计数和已发布RX前缀不证明外设状态或电
 provider、OS master和设备入口、指定外设与逻辑分析仪验收；AUX、IRQ/DMA、
 多段跨调用片选、GPIO/active-high片选、LSB first、非8位、3-wire、LoSSI和
 slave仍待实现或验收。公共轮询核心通过不代表SPI或全硬件支持完成。
+
+
+### 2026-12-19：normal SPI 板级 DTB 资源与共享冲突校验（未上板）
+
+默认关闭 `RASPI4B_SPI_RESOURCES` 只依赖DEVICE_TREE/LIBC_FDT，验证Pi 4B
+normal SPI0/3/4/5/6的固定MMIO、GIC150 level-high、唯一CPRMAN VPU clock20
+及GPIO provider。支持两种绑定compatible、native active-low CS0/1、8位
+mode0..3和单lane外设描述，拒绝AUX/slave、GPIO/active-high CS、LSB/3-wire/
+dual/quad及未知SPI能力/时序。1..2个显式启用子节点各须有compatible、CS
+编号及非零最大频率；未描述外设不推测目标，最大频率不授予稳定父时钟。
+完整契约、固定来源/hash及接口见[SPI README](../drivers/spi/README.md)。
+
+按官方手册表94校验35条信号路由，特别区分SPI3..6 CS1的ALT5与其余信号
+ALT3；输出signals按信号、devices按CS索引，并给有效mask。GPIO原始范围
+保留 `0xb4`，不改DTB、不扩映射、不取得clock/pin/controller，也不注册
+总线或发送字节。非排针路线只是SoC描述，仍需实际资源归属与接线。
+
+将I²C原provider、legacy/generic pin归一化、默认状态/未知电气拒绝、其他
+启用节点的全部pinctrl状态、GPIO consumer/hog及直接/soc MMIO重叠逻辑提取
+为 `raspi4b_bus_dtb`。任一resources启用时只编译一次；I²C公开结构/两pin
+路由规则保持，并额外拒绝MMIO exclusive-end溢出。两个解析器均在所有
+校验成功后才发布输出，没有运行时写入或资源租约行为。
+
+ASan/UBSan直接链接真实SPI/BSP/shared/libfdt，通过105独立用例，含基础DTB
+为130个。除五控制器/四mode、所有合法route、单双外设和native零占位，
+还覆盖状态/祖先、provider/IRQ/clock/MMIO、未知能力、缺信号、错误CS1 ALT、
+pin/GPIO/hog/MMIO冲突、高64位MMIO范围及DTB/失败输出不变。基础DTB真实
+状态按下列顺序拒绝：SPI0禁用且有GPIO CS；SPI3..6禁用且无外设；所有
+CS组为GPIO output；native/外设的内存变体仍拒绝未修补的UART pinctrl占位。
+成功变体仅在主机内存临时禁UART/添加测试外设，绝不保存或部署到板卡。
+
+17种错误源码全部编译成功并被断言拒绝，前后未修改基线通过：GPIO误作
+native、CS1 ALT、IRQ/clock、mode丢失、重复CS、零频率、未知SPI能力、缺MISO、
+跳过pin/GPIO/MMIO/祖先检查、失败结果发布、额外pinctrl状态、未知电气设置
+及MMIO end wrap。所有拒绝均由断言确认，未把编译失败或工具超时计作通过。
+SPI原494个FIFO/MMIO故障场景保持；共享提取后的I²C 691单消息/1556 Sr、
+两ABI OS master、75 DTB及两ABI各676生命周期故障场景通过。配置回归检查
+default-off及缺DEVICE_TREE/LIBC_FDT拒绝通过。
+
+隔离环境unset CPATH/C_INCLUDE_PATH/CPLUS_INCLUDE_PATH/OBJC_INCLUDE_PATH，
+构建SPI资源单独启用的QEMU配置和实际板输入runtime + I²C生命周期的两种
+I2C_RESET ABI，共三种ARM64库/ELF/镜像。编译数据库确认shared只出现一次，
+SPI资源不依赖MMIO核心；独立ELF显式保留SPI资源，以及组合配置的I²C资源/
+initialize/close/recover_close五API，`nm -u`为空。正常ELF没有这些入口，
+不能当作板级运行接入；既有RWX LOAD告警保留。
+
+| 构建 | 普通镜像 SHA-256 | 独立资源/生命周期 ELF SHA-256 |
+| --- | --- | --- |
+| SPI资源单独 / QEMU普通shell | `b112e4ad1b904c2cfc3f544ce6cf55943cfe4abcea2158225e85f5f49419807f` | `a1c457ced64afe3a898c29374d6d217cf4c9cabc13d006f224f420200fd9cb70` |
+| SPI+I²C生命周期 / RESET off | `5ad2fa5f3d2440d975a97b50e3c6843aca9cb26833e9686cb6edd84fc0c25755` | `bb515f958a33339c2a6d0838504854879c9ecd4fbd1617856fe4657e7b9314f8` |
+| SPI+I²C生命周期 / RESET on | `2287d5eb241e6d5b983dce78e455dfeb4ac767e07a52ad52783d3a01a55fc787` | `782c29b00ad52214a1dae899239bc85a84b43c5e7ef83cacfe1d30ef3b5c2e8a` |
+
+证据索引 `/tmp/sinxos-spi-dtb-manifest-20261219.json`；模型/配置日志为
+`/tmp/sinxos-spi-dtb-tests-20261219.log`、`/tmp/sinxos-spi-dtb-i2c-20261219.log`、
+`/tmp/sinxos-spi-dtb-config-20261219.log`，反向控制归档为
+`/tmp/sinxos-spi-dtb-mutations-20261219/`，三种ARM64归档为
+`/tmp/sinxos-spi-dtb-arm64-20261219/`。本阶段无串口写入、镜像加载、SD写入或
+U-Boot环境改动，也没有新真机证据。
+
+接下来完成OS SPI接口、实际稳定clock/pin/controller生命周期及指定外设
+收发/波形/失败恢复。实际pin provider仍固定拒绝写入，firmware max/瞬时
+core观测仍不是持续频率契约。物理恢复保持原SD/CRC→WLAN两轮启停→只读
+pinctrl/core→指定USB RAM及独立介质CRC→指定键鼠；GENET千兆CRC、GPIO IRQ、
+I²C实际platform、AUX SPI、PWM/蓝牙/显示音频/GPU/CSI/DSI/OTP/SMP等全部
+20类缺项继续保留，不把资源解析完成当作SPI或全硬件支持完成。
