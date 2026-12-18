@@ -695,7 +695,10 @@ static void preflight(void)
   close_class();
 }
 
-int main(void)
+#ifndef USB_HID_BOOT_TEST_MAIN
+#define USB_HID_BOOT_TEST_MAIN main
+#endif
+int USB_HID_BOOT_TEST_MAIN(void)
 {
   keyboard(); mouse(); pressure(); recovery(); recovery_pressure();
   led_requests(); control_failure(); stop_failure(); bad_reports(); preflight();

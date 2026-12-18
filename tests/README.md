@@ -732,6 +732,19 @@ STALL/超时/错指针/slot/ED/短长度/读回错误、坏报告、未知/重�
 四种ARM64镜像和两个独立16 API ELF链接通过，正常BSP未调用HID类。
 尚无OS输入节点/布局/控制台、指定键鼠真机、IRQ/热插拔证据。
 
+`test_raspi4b_usb_hid.c` 组合实际BSP常驻会话、共享owner、配置/boot类/
+xHCI，132会话、71启动/选择/传输故障、25预检和180已读事件通过
+ASan/UBSan。覆盖LS/FS/HS、根/直接single-/multi-TT child、键鼠及可选OUT，
+显式VID/PID/index/接口/协议/供电拒绝、先全DMA预检再USB、open IN先于配置、
+绑定无自动submit；NAK期间释放owner后另一合法任务发command/poll，
+IRQ/未持锁及类BUSY重入拒绝，独立report/control/scratch、LED期间
+IN完成、取消/STALL恢复和关闭失败/Halt失败仍保留。成功close后未读按下/
+仍保持/未读松键分别阻止retire。18份编译成功行为反向控制均拒绝，两个
+未修改基线通过；完整USB suite、六种非法构建拒绝和两个独立11板级API
+ARM64 ELF链接通过。`test_rpi4b_build_config.sh` 同时检查默认关闭和
+硬件配置隔离。helper默认关闭、正常ELF不提取，尚无启动/端口/watchdog
+入口、worker、输入节点/布局/控制台或键鼠真机证据。
+
 `test_xhci_bulk_quiesce.c` 验证独立的 host 停止阶段：289 个配对会话、
 37570 个恢复后 TD、467 个阶段故障、19 个拒绝及 19 份编译成功的
 反向控制通过。FS/HS、四种 TT 拓扑、两管各四种状态的组合、两种

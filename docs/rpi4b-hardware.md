@@ -3891,3 +3891,58 @@ xHC IRQ/热插拔证据。本阶段无串口/镜像/SD/U-Boot环境操作。物�
 独立期望CRC。下一依赖是共享owner下的板级资源/目标/供电生命周期和
 OS输入适配；全部20类硬件范围及各项验收缺口继续保留，不把公共类和
 模型/链接作为键盘或全硬件支持完成。
+
+### 2026-12-18：共享 owner 下的常驻 BSP boot HID 会话（未接启动入口、未上板）
+
+新增 `raspi4b_usb_hid.c/.h` 和默认关闭的 `RASPI4B_USB_HID_SESSION`，
+仅在真实硬件、single-core flat、xHCI及cache/DMA配置下构建。所有会话
+操作要求原共享controller owner已持有；纯选择器校验/retained查询除外。
+没有内部worker、IRQ、锁或输入注册。NAK期间可以释放owner，让另一个合法
+任务访问同controller，再由持锁任务继续poll。
+
+八个字段全部由caller给出：root1..5、直接root-Hub child0..4、VID/PID、
+配置descriptor index、接口、boot键盘/鼠标协议及上游供电额度0..500mA。
+不搜索其他设备、配置或接口，不把描述符功耗当成授权。caller先完成
+controller/端口/EP0地址与最终packet准备；helper先预检私有control/ring/
+report/scratch完整DMA窗口/偏移和冲突，再GET_DESCRIPTOR重读18字节设备
+身份、两次读取完整配置，核对身份/index和供电需求。先open interrupt IN，
+再SET_CONFIGURATION和实际boot类绑定。可选OUT不打开，LED使用独立EP0
+scratch；report/scratch各占独立64字节cache line。start不提交报告，
+每份新输入由caller显式submit、非阻塞poll/read，不重试失败请求。
+
+第一次USB请求前就retain会话，成功和失败都不得覆盖对象。实际类完成
+取消/STALL恢复、LED和输入排队；slot close/Halt后先读旧输入，再release
+合成松键/松按钮、读完后retire。旧事件、保持状态或松键未排空时，不能
+静默清除会话。失败close/Halt始终保留DMA和原始对象。
+
+验证证据：
+
+- 实际BSP/helper、共享owner、配置/boot类/xHCI组合132会话，71个启动/
+  选择/传输故障、25预检和180已读事件通过ASan/UBSan。覆盖LS/FS/HS、
+  根/直接single-/multi-TT child、键鼠、OUT可选，完整初始化每阶段
+  STALL/timeout/坏完成/短长度/读回错误；错误目标/额度/DMA窗口拒绝、
+  Configure失败、畸形报告、取消/恢复/LED失败和失败关闭/Halt均验证。
+  检查NAK期间换合法持锁任务发command和poll，未持锁/IRQ及BUSY重入
+  不操作硬件；关闭后旧按下、保持键/按钮、未读释放各自阻止退役。
+- 18份行为错误实现全部编译后被断言拒绝，前后未修改基线退出0；
+  移除owner/retain/目标/身份/功耗/精确接口/配置/绑定/退役检查均能检测。
+- 完整USB suite通过，旧interrupt/类/BOT/MSC/SCSI/owner/block及173个
+  存储诊断组合均回归。配置隔离脚本检查默认关闭和六种非法构建拒绝。
+- 根/存储CRC两种隔离ARM64库和正常ELF构建成功，独立ELF显式保留全部
+  11个板级API并实际链接boot类/interrupt，未定义符号为空。正常ELF
+  未提取helper、没有启动调用路径；未生成或加载专用HID板卡镜像。
+  既有RWX LOAD告警保留。构建夹具1234:5678仍不是物理目标。
+
+本机证据（`/tmp`不是永久发布物）：
+
+- `/tmp/sinxos-usb-hid-session-suite-final-20261218.log`
+- `/tmp/sinxos-usb-hid-session-mutations-20261218.py` 及同名目录内结果、
+  编译和运行日志。
+- `/tmp/sinxos-usb-hid-session-arm64-build-20261218.py` 及同名构建证据目录
+  `/tmp/sinxos-usb-hid-session-arm64-20261218/`。
+- 被动串口读取 `/tmp/sinxos-usb-hid-boot-passive-uart-20261218.bin` 为0字节。
+
+本阶段没有发送串口、TFTP/镜像加载、SD/U-Boot环境操作或新增真机验收。
+原SD/CRC→WLAN两轮启停→只读pinctrl/core→指定USB RAM/独立CRC恢复顺序
+和全部20类硬件范围继续保持。下一步接显式启动/端口/watchdog生命周期、
+常驻worker及OS输入适配；布局/控制台、指定键鼠真机、IRQ/热插拔仍未完成。

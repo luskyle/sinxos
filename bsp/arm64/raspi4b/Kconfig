@@ -187,6 +187,18 @@ config RASPI4B_XHCI_HUB_SELFTEST
 	  before closing the hub. Resets attached test devices; no device-class
 	  requests or storage writes. This is separate from the root probe.
 
+config RASPI4B_USB_HID_SESSION
+	bool "Build the explicit USB boot HID session helper"
+	depends on RASPI4B_XHCI_SELFTEST && !RASPI4B_QEMU_UNVERIFIED_HEAP
+	depends on BUILD_FLAT && ARCH_DCACHE && !SMP
+	default n
+	help
+	  Provide a resident, owner-serialized boot keyboard/mouse session
+	  for one explicit USB2 target and upstream power grant. Retain all
+	  DMA through faults until confirmed close/Halt; drain input and
+	  release held keys/buttons before retirement. Only builds the helper:
+	  no boot entry, worker, input node, layout/console, IRQ or hotplug.
+
 config RASPI4B_USB_STORAGE_SESSION
 	bool "Build the explicit read-only USB storage session helper"
 	depends on RASPI4B_XHCI_SELFTEST && !RASPI4B_QEMU_UNVERIFIED_HEAP

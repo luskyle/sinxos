@@ -16,7 +16,7 @@
 | 1 | GENET MDIO、PHY 和 MAC | 真机部分验证：MDIO、PHY/MAC/RGMII 配置恢复、内部环回、物理 ARP、513 次 IRQ 收发及 IPv4/ARP/UDP 网卡适配已通过。100 Mbps 下 529 次 UDP 往返、两轮启停和恢复原千兆广告通过；千兆持续测试仍有丢包及对端 CRC 错误未定位。仍需千兆修复、持续压力/背压、在途停机、独立冷启动和链路变化监测。 | DTB、中断、DMA 地址与缓存、网络栈 |
 | 2 | DMA 缓冲区与同步 | 真机部分验证：BCM2835/BCM2711 通道空闲/复位与轮询内存拷贝通过 `--dma-test`；eMMC2 ADMA2+IRQ 扇区读取通过 `--sd-dma-test` 并与 PIO 一致。仍需中断驱动通道调度、分散聚集、持续压力和在途停机恢复。 | 内存布局、MMU、设备树 |
 | 3 | PCIe 主控制器 | 真机部分验证：在 15 秒 PM 看门狗保护下初始化桥/窗口/链路，通过配置空间发现 VL805，设置 BAR 并读取 xHCI 能力。早期 SError 阻塞已由当前初始化路径通过；仍需通用 PCI 框架、INTx/MSI 与运行中恢复。 | 时钟、复位、DMA、异常恢复 |
-| 4 | USB 主机和设备类 | 真机部分验证：板载 VIA Hub 枚举、128 次状态读取/命令及 DMA 停机已有证据。多根 EP0、Hub route/TT、FS/HS bulk、显式恢复、BOT/MSC/SCSI、只读 block/VFS、共享 owner 与指定存储 RAM 入口已有模型和 ARM64 链接。USB2 interrupt submit/poll、健康取消及匹配 STALL 恢复已实现。新增显式 boot HID 键盘/鼠标公共类与32项原子输入队列：222组合会话/1579报告、150控制故障、32传输/恢复故障、49份反向控制与ARM64链接通过，尚无BSP HID调用、输入节点或键鼠真机验收。仍需物理恢复、指定介质 bulk/CRC、块节点绑定、HID板级/输入/布局集成、非boot解析、isochronous、IRQ/热插拔、USB-C和完整USB3。阶段证据见表后。 | PCIe、DMA、中断、USB 栈 |
+| 4 | USB 主机和设备类 | 真机部分验证：板载 VIA Hub 枚举、128 次状态读取/命令及 DMA 停机已有证据。多根 EP0、Hub route/TT、FS/HS bulk、显式恢复、BOT/MSC/SCSI、只读 block/VFS、共享 owner 与指定存储 RAM 入口已有模型和 ARM64 链接。USB2 interrupt submit/poll、健康取消及匹配 STALL 恢复已实现。boot HID 键盘/鼠标公共类与32项原子输入队列已有222组合会话/1579报告及49份反向控制。新增默认关闭的 BSP 常驻 HID 会话，显式目标/供电、私有DMA、共享owner及排空/松键/退役：132组合会话、71故障、25预检、18份反向控制及ARM64链接通过。仍无HID启动编排、worker、输入节点或键鼠真机验收。仍需物理恢复、指定介质 bulk/CRC、块节点绑定、HID输入/布局集成、非boot解析、isochronous、IRQ/热插拔、USB-C和完整USB3。阶段证据见表后。 | PCIe、DMA、中断、USB 栈 |
 | 5 | GPIO 和引脚控制 | 真机部分验证：BCM GPIO 只读及 firmware expgpio 8 线状态/配置读取已通过 `--firmware-test`；LED 与固定/GPIO 稳压器只读描述通过真机检查。公共 pinctrl 引脚组占用、mux/pull 与恢复的 383 个 MMIO 故障模型、只读 BSP/DTB 模型、配置隔离与 ARM64 编译通过。已实现保留原始 `0xb4` 长度、完整范围/冲突校验后显式允许 BCM2711 pull 跨度至 `0xf4` 的 BSP 策略；带基础 DTB 的 48 个窗口/准备用例及三种反向控制通过，`--pinctrl-test` 已重建但快照尚待真机验收。板级写入仍拒绝，需最终运行时 DTB、peripheral 归属/接线、输出/复用电气验证及 GPIO IRQ。 | 明确接线及电气条件 |
 | 6 | I²C | 进行中：BSC 轮询/重复起始核心及 OS master 已实现；691 个单消息、1556 个 Sr MMIO 故障模型及 OS 适配测试通过。直接 BSC0/1/3/4/5/6 的纯 DTB 资源/clock/pin/GPIO/hog 冲突校验，57 个独立用例、含基准基础 DTB 的 75 个用例及完整 ARM64 链接通过。只读 pinctrl 的 GPIO pull 窗口策略已实现，I²C 结果仍保留原始描述。条件性父频率上界 API 的 30 组模型、两种 ABI 的 Sr 及三种反向控制通过，actual=0；持续上界保证仍未取得。新增默认关闭的 resources/master/pinctrl 生命周期组合，两种 ABI 各 676 个跨资源故障用例、五种反向控制及 ARM64 链接通过，按 BSC→pin→platform 关闭并保留未恢复故障。尚无实际 platform provider、可写 BSP policy、总线注册或真实收发。OS 客户端、IRQ/DMA、指定外设 Sr 波形/恢复仍待完成，禁用节点未启用。 | 时钟、引脚控制、外设 |
 | 7 | SPI | 未开始：验证模式、片选、收发及错误恢复，连接指定外设测试。 | 时钟、引脚控制、外设 |
@@ -135,3 +135,14 @@ ELF链接通过。没有BSP/HID调用、设备节点或新增真机证据。下�
 5 interrupt API的ELF链接通过。没有BSP调用、OS输入节点/布局/控制台、
 键鼠真机或IRQ/热插拔证据；原SD/CRC→WLAN两轮→只读pinctrl/core→
 指定USB RAM/独立CRC恢复顺序及全部20类硬件范围继续保留。
+
+最新板级阶段（2026-12-18）：默认关闭的 `RASPI4B_USB_HID_SESSION` 构建
+常驻helper，要求共享owner已持有和显式八字段目标/供电额度。全DMA窗口
+预检、身份/配置读取、先open IN后配置/boot bind；显式submit/poll/read、
+LED、取消/STALL恢复和关闭后排空/松键/退役接到公共类。132组合会话、
+71启动/选择/传输故障、25预检、180已读事件、18份编译成功反向控制、
+六种非法配置拒绝和完整USB suite通过。两个ARM64配置的独立ELF显式
+保留11板级API并链接真实类/xHCI，未定义符号为空；正常ELF仍未提取helper，
+既有RWX告警保留。无启动/端口/watchdog入口、worker、OS输入节点或真机
+键鼠证据；串口仅被动读取、0字节，未发送/加载镜像/操作SD或U-Boot环境。
+全硬件目标及原物理恢复顺序继续保持，下一步是显式板级入口与输入适配。

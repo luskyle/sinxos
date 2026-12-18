@@ -242,33 +242,40 @@ for variant in NO_BASE NO_DRIVER SMP QEMU NONFLAT NO_CACHE; do
   fi
 done
 
-# The storage helper and dedicated diagnostic must not bypass hardware gates.
-for variant in NO_BASE NO_DRIVER SMP QEMU NONFLAT NO_CACHE; do
-  cp "${xhci_config}" "${TMP_DIR}/usb-storage-invalid.config"
-  printf '\nCONFIG_RASPI4B_USB_STORAGE_SESSION=y\n' >>"${TMP_DIR}/usb-storage-invalid.config"
-  case "${variant}" in
-    NO_BASE) setting=RASPI4B_XHCI_SELFTEST ;;
-    NO_DRIVER) setting=XHCI ;;
-    SMP) setting=SMP ;;
-    QEMU) setting=RASPI4B_QEMU_UNVERIFIED_HEAP ;;
-    NONFLAT) setting=BUILD_FLAT ;;
-    NO_CACHE) setting=ARCH_DCACHE ;;
-  esac
-  sed -i "/^CONFIG_${setting}=/d" "${TMP_DIR}/usb-storage-invalid.config"
-  if [[ "${variant}" == SMP || "${variant}" == QEMU ]]; then
-    printf '\nCONFIG_%s=y\n' "${setting}" >>"${TMP_DIR}/usb-storage-invalid.config"
-  else
-    printf '\nCONFIG_%s=n\n' "${setting}" >>"${TMP_DIR}/usb-storage-invalid.config"
-  fi
-  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/usb-storage-invalid-${variant}" \
-       -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/usb-storage-invalid.config" \
-       >"${TMP_DIR}/usb-storage-invalid.log" 2>&1 ||
-     ! grep -Eq 'USB storage session requires|xHCI diagnostic requires|PCIe bring-up diagnostic requires|Mailbox/firmware support requires single-core real-hardware flat build' \
-       "${TMP_DIR}/usb-storage-invalid.log"; then
-    printf 'Unsupported USB storage session configuration was not rejected: %s\n' "${variant}" >&2
-    cat "${TMP_DIR}/usb-storage-invalid.log" >&2
+# Resident class helpers must not bypass hardware gates or become defaults.
+for helper in STORAGE HID; do
+  if grep -Fxq "CONFIG_RASPI4B_USB_${helper}_SESSION=y" "${xhci_config}" "${qemu_config}"; then
+    printf 'USB %s session was unexpectedly enabled by default.\n' "${helper}" >&2
     exit 1
   fi
+  for variant in NO_BASE NO_DRIVER SMP QEMU NONFLAT NO_CACHE; do
+    helper_config="${TMP_DIR}/usb-${helper}-invalid.config"
+    cp "${xhci_config}" "${helper_config}"
+    printf '\nCONFIG_RASPI4B_USB_%s_SESSION=y\n' "${helper}" >>"${helper_config}"
+    case "${variant}" in
+      NO_BASE) setting=RASPI4B_XHCI_SELFTEST ;;
+      NO_DRIVER) setting=XHCI ;;
+      SMP) setting=SMP ;;
+      QEMU) setting=RASPI4B_QEMU_UNVERIFIED_HEAP ;;
+      NONFLAT) setting=BUILD_FLAT ;;
+      NO_CACHE) setting=ARCH_DCACHE ;;
+    esac
+    sed -i "/^CONFIG_${setting}=/d" "${helper_config}"
+    if [[ "${variant}" == SMP || "${variant}" == QEMU ]]; then
+      printf '\nCONFIG_%s=y\n' "${setting}" >>"${helper_config}"
+    else
+      printf '\nCONFIG_%s=n\n' "${setting}" >>"${helper_config}"
+    fi
+    if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/usb-${helper}-invalid-${variant}" \
+         -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${helper_config}" \
+         >"${TMP_DIR}/usb-helper-invalid.log" 2>&1 ||
+       ! grep -Eq 'USB (storage|HID) session requires|xHCI diagnostic requires|PCIe bring-up diagnostic requires|Mailbox/firmware support requires single-core real-hardware flat build' \
+         "${TMP_DIR}/usb-helper-invalid.log"; then
+      printf 'Unsupported USB %s session configuration was not rejected: %s\n' "${helper}" "${variant}" >&2
+      cat "${TMP_DIR}/usb-helper-invalid.log" >&2
+      exit 1
+    fi
+  done
 done
 
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --usb-storage-test \

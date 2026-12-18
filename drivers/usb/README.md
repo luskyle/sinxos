@@ -312,6 +312,24 @@ ASan/UBSan。49份有行为差异的错误实现（37类/生命周期、12配置
 独立保留9个类/2个配置/5个interrupt API的ELF链接通过。正常BSP仍无
 HID调用，没有输入节点、布局/控制台、指定键鼠真机、IRQ/热插拔证据。
 
+后续板级 `raspi4b_usb_hid` 常驻会话已在默认关闭的
+`CONFIG_RASPI4B_USB_HID_SESSION` 下接到实际公共类。共享owner必须已持有，
+所有操作拒绝IRQ、未持锁或故障owner；NAK等待不占用任务的锁，其他合法
+owner任务可以操作controller。显式八字段选择root/Hub child、VID/PID、
+配置index、接口、boot协议和上游供电额度。私有常驻control/ring/report/
+scratch先完整预检DMA窗口，再读18字节设备身份、两次配置描述符，核对
+供电需求后open IN→SET_CONFIGURATION→boot bind。可选OUT不打开，LED走
+EP0。start不提交输入，每份新报告均显式submit；不重试失败请求。
+
+第一次USB请求前就保留会话；错误和失败close/Halt不得覆盖或释放对象。
+关闭后仍可读旧输入及release产生的松键，未排空或仍有保持键/按钮时
+retire拒绝清除。132个真实BSP/owner/config/class/xHCI组合会话、71个
+启动/选择/传输故障、25预检和180已读事件通过ASan/UBSan；18份编译成功
+的行为错误实现被拒绝，两个未修改基线通过，六种非法构建配置拒绝。
+完整USB suite和两个独立保留全部11板级API的ARM64 ELF链接通过、无未定义
+符号；正常ELF仍未提取helper。尚无启动/端口/watchdog编排、常驻worker、
+输入节点/布局/控制台或键鼠真机验收，不能算键盘已可用。
+
 `usb_config_read_bulk` 对 caller 选定的配置 descriptor index 先读
 9 字节头，再读完整集合，要求准确长度且头部逐字节一致。只发
 GET_DESCRIPTOR，不自动尝试下一个配置或重试；callback 自行处理

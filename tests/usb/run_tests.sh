@@ -106,6 +106,19 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/usb/include" -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/usb/test_raspi4b_usb_hid.c" \
+  "${root}/tests/usb/owner_fixture.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_xhci_owner.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_xhci_dma.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_usb_hid.c" \
+  "${root}/drivers/usb/usb_hid_boot.c" \
+  "${root}/drivers/usb/usb_config.c" \
+  "${root}/drivers/usb/xhci.c" -o "${hid_boot_binary}"
+"${hid_boot_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/usb/test_xhci_bulk_config.c" \
   "${root}/drivers/usb/xhci.c" \

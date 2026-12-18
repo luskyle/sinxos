@@ -357,6 +357,15 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   显式目标/供电与输入适配；IRQ/热插拔/非boot报告解析仍待实现。原物理
   恢复及全部20类目标保持，不以公共类和模型作为键盘/全硬件验收。
 
+  默认关闭的 `RASPI4B_USB_HID_SESSION` 现提供共享owner下的常驻板级会话，
+  显式root/Hub child、VID/PID、配置index、接口、boot协议和供电额度；
+  先预检私有DMA再读身份/配置，open IN→配置→实际类绑定，逐份显式请求
+  报告，关闭后先排空旧输入、生成并读完松键再退役。132组合会话、71故障、
+  25预检、18份编译成功反向控制、六种非法构建拒绝、完整USB suite和两个
+  ARM64独立11 API ELF链接通过；正常ELF仍未调用/提取helper。尚无启动/
+  端口/watchdog编排、worker、输入节点或键鼠真机验收，下一步接显式入口
+  和OS输入适配。串口被动读0字节，未盲发恢复命令，原恢复次序保持。
+
 ### 阶段 4：显示、GPU、视频和平台收尾
 
 - 按 DTB overlay 实际启用情况推进 framebuffer、VC4 KMS/HDMI、V3D、
