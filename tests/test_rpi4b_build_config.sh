@@ -314,6 +314,42 @@ for missing in RASPI4B_USB_HID_SESSION USB_HID_INPUTDEV BCM2835_PM_WDT_GUARD; do
   fi
 done
 
+# Runtime commands have no build-time target and must not run a boot diagnostic.
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --usb-hid-runtime \
+  >"${TMP_DIR}/hid-runtime.log" 2>&1
+runtime_config="${TEST_ROOT}/_build/raspi4b-cli-pcie-test-bringup-xhci-hid-runtime/seen.config"
+for setting in RASPI4B_USB_HID_SESSION RASPI4B_USB_HID_RUNTIME INPUT_EVENT_DEV \
+               USB_HID_INPUT USB_HID_INPUTDEV SCHED_WORKQUEUE BCM2835_PM_WDT_GUARD; do
+  grep -Fxq "CONFIG_${setting}=y" "${runtime_config}"
+done
+if grep -Eq '^CONFIG_RASPI4B_USB_HID_(ROOT_PORT|HUB_PORT|VENDOR|PRODUCT|CONFIGURATION_INDEX|INTERFACE|PROTOCOL|POWER_MA|SELFTEST)=' "${runtime_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --usb-hid-runtime \
+     >"${TMP_DIR}/runtime-qemu.log" 2>&1; then
+  printf 'HID runtime gained a default target or QEMU hardware access.\n' >&2; exit 1
+fi
+for mixed in RASPI4B_XHCI_HUB_SELFTEST RASPI4B_USB_STORAGE_SELFTEST RASPI4B_USB_HID_SELFTEST; do
+  cp "${runtime_config}" "${TMP_DIR}/runtime-mixed.config"
+  printf '\nCONFIG_%s=y\n' "${mixed}" >>"${TMP_DIR}/runtime-mixed.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/runtime-mixed-${mixed}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/runtime-mixed.config" \
+       >"${TMP_DIR}/runtime-mixed.log" 2>&1 ||
+     ! grep -Fq 'USB HID runtime requires' "${TMP_DIR}/runtime-mixed.log"; then
+    printf 'HID runtime accepted a mixed boot diagnostic: %s\n' "${mixed}" >&2
+    cat "${TMP_DIR}/runtime-mixed.log" >&2; exit 1
+  fi
+done
+for mixed in --xhci-hub-test --usb-storage-test --usb-hid-test; do
+  options=(--usb-hid-runtime "${mixed}")
+  case "${mixed}" in
+    --usb-storage-test) options+=(--usb-storage-target 1,0,1,2,0,0,0,100) ;;
+    --usb-hid-test) options+=(--usb-hid-target 1,0,1,2,0,0,1,100 --usb-hid-expect 2,0,5000) ;;
+  esac
+  if "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" "${options[@]}" \
+       >"${TMP_DIR}/runtime-cli-mixed.log" 2>&1; then
+    printf 'HID runtime CLI accepted mixed diagnostics: %s\n' "${mixed}" >&2; exit 1
+  fi
+done
+
 # Resident class helpers must not bypass hardware gates or become defaults.
 for helper in STORAGE HID; do
   if grep -Fxq "CONFIG_RASPI4B_USB_${helper}_SESSION=y" "${xhci_config}" "${qemu_config}"; then

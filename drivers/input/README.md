@@ -146,6 +146,24 @@ retire。停止或guard状态不确定时保留对象，不能借另一个健康
 `tests/input/run_board_composition.py` 跨TU组合真实板级binding/worker/input/
 PCIe owner包装/指定端口/helper/Hub/HID/xHCI/PM；PCIe硬件body、内核和设备侧
 建模。两种ABI各24会话、4次同板重复启停、29隔离故障和874次owner-free检查
-通过。默认配置不启用该选项，尚无CLI/boot调用、默认节点/物理目标/供电或
-键鼠真机验收；独立API ELF用于证明真实对象可完整链接，不证明正常启动已
-注册输入设备。原SD恢复及完整硬件范围继续按硬件指南推进。
+通过。该API阶段使用独立ELF证明绑定可链接；后续已接入usbhid显式shell命令，
+正常runtime镜像实际提取binding/worker/input，详见下节。默认配置仍不启用，
+没有默认节点/物理目标/供电、自动USB启动或键鼠真机验收。
+
+## 显式命令消费者
+
+`--usb-hid-runtime` 暴露BSP的usbhid命令，register只建CPU节点；start/stop
+只提交异步意图，status报告requested、state、closed、pending和两类错误。
+watch只打开本命令显式注册的路径，以O_NONBLOCK完整记录读取1..32个事件，
+期限1..5000ms，空读通过10ms等待让出CPU。每次读取前后均检查绝对期限和
+单调时间，冻结时钟另有有限次数界限，不自动start/stop，不把请求成功报告
+为硬件验收。旧读者按原契约保留，无自动重放。
+
+watch文件open返回EUCLEAN或close不确定时，不覆写/重试驻留文件对象，调用
+`raspi4b_hid_inputdev_quarantine()`。binding的故障让worker在下一次运行尝试
+一次硬件关闭，保留输入对象/原租约，不再续期或retire；不能让一个丢失的
+消费者使USB持续喂狗等待。未武装保护的DOWN状态不能因此宣称一定自动复位。
+
+两种ABI的14个命令读取故障、24个实际命令/板级/worker/input/USB/PM会话及
+真实关闭失败保留通过。没有键盘布局、键鼠作为控制台、非boot解析、IRQ/
+热插拔或真机证据。操作流程和恢复顺序见硬件指南。

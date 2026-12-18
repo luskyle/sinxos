@@ -70,6 +70,9 @@
 #ifdef CONFIG_RASPI4B_WIFI_RUNTIME_SELFTEST
 #  include "raspi4b_wifi.h"
 #endif
+#ifdef CONFIG_RASPI4B_USB_HID_RUNTIME
+#  include "raspi4b_hid_inputdev_shell.h"
+#endif
 
 #ifdef CONFIG_RASPI4B_TIMER_SELFTEST
 int raspi4b_timer_selftest(unsigned long long *elapsed_us);
@@ -602,6 +605,10 @@ int sinxos_shell_main(int argc, char *argv[])
     .write     = raspi4b_shell_write,
     .prompt    = "sinxos-rpi4b> ",
     .reboot    = raspi4b_shell_reboot,
+#ifdef CONFIG_RASPI4B_USB_HID_RUNTIME
+    .commands = &g_raspi4b_hid_command,
+    .command_count = 1,
+#endif
   };
   static const char ready[] = "SinxOS Raspberry Pi 4B shell ready\n";
   int ret;
@@ -1494,7 +1501,8 @@ int sinxos_shell_main(int argc, char *argv[])
       }
   }
 #endif
-#ifdef CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST
+#if defined(CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST) && \
+    !defined(CONFIG_RASPI4B_USB_HID_RUNTIME)
   {
     char result[384];
     struct raspi4b_pcie_bringup_result_s info = { 0 };
@@ -1579,7 +1587,8 @@ int sinxos_shell_main(int argc, char *argv[])
 #endif
 #if defined(CONFIG_RASPI4B_XHCI_SELFTEST) && \
     !defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST) && \
-    !defined(CONFIG_RASPI4B_USB_HID_SELFTEST)
+    !defined(CONFIG_RASPI4B_USB_HID_SELFTEST) && \
+    !defined(CONFIG_RASPI4B_USB_HID_RUNTIME)
   {
     char result[768];
     struct raspi4b_xhci_result_s info = { 0 };

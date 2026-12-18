@@ -183,6 +183,13 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/usb/owner_fixture.c" -o "${owner_binary}"
 "${owner_binary}"
 
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/usb/shell_include" -I"${root}/tests/thermal/include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/usb/test_raspi4b_hid_runtime_boot.c" -o "${owner_binary}"
+"${owner_binary}"
+
 for protocol in 1 2; do
   gcc -std=c11 -Wall -Wextra -Werror -g \
     -fsanitize=address,undefined -fno-omit-frame-pointer \

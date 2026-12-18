@@ -31,7 +31,7 @@
 | `raspi4b_xhci` | 板载 Hub 已真机枚举；多根端口独立 EP0 与显式 slot 关闭已有模型/构建；新增独立 `--xhci-hub-test` 验证下游上电/复位/混合速度身份及关闭/逻辑电源恢复，23 个 BSP 模型和 ARM64 构建通过，真机待验收；停 DMA 失败保留资源及 watchdog，端口清理错误独立报告 |
 | `raspi4b_xhci_owner` | 根/Hub/存储诊断共用的常驻 task mutex；有界等待、拒绝 IRQ/重入，unlock 不确定在唤醒等待者前隔离整个 controller；无软件清零/销毁恢复 API，仅当前单核配置；270 个锁模型及实际 owner/block/SCSI 组合通过，未新增真机验收 |
 | `raspi4b_pcie_owner` | 公共PCIe bringup/能力诊断取得同一controller owner并检查运行/retained/输入排空状态；内部prepare在持owner时顺序执行两门禁，不允许PCIe重建破坏常驻会话 |
-| `raspi4b_hid_inputdev` | 默认关闭的显式CPU节点/私有worker绑定；selector/路径/容量/间隔无默认，异步打开指定root/Hub child；Halt后保留控制器直到输入/松键/helper/本guard退役，尚无CLI/boot入口或真机验收 |
+| `raspi4b_hid_inputdev` | 默认关闭的显式CPU节点/私有worker绑定；selector/路径/容量/间隔无默认，异步打开指定root/Hub child；Halt后保留控制器直到输入/松键/helper/本guard退役，已接显式usbhid命令，未上板 |
 | `raspi4b_xhci_dma` | 共用纯 DTB DMA 窗口换算，拒绝零长度、窗口/CPU 溢出、负 offset 和越界；4242 个边界模型通过，不授予映射或 DMA 所有权 |
 | `raspi4b_usb_storage` | 默认关闭的显式只读会话 helper：匹配端口/VID/PID/config index/interface/LUN 与供电额度，组合实际配置解析/BOT/MSC/SCSI；首末块各读两次、逐字节比较及可选独立 CRC；现由独立 `--usb-storage-test` 启动入口编排，173 个实际 BSP/wire 场景和 ARM64 专用镜像通过；无块节点，未上板 |
 | `raspi4b_watchdog_test` | 通过 `/dev/watchdog0` 验证喂狗/停止/重启，可选故意超时复位 |
@@ -92,3 +92,17 @@ owner-free检查通过。模型只替换内核、PCIe硬件body和USB/MMIO/DMA�
 实际PCIe owner包装及准入参与组合。当前无CLI/boot注册/启动调用、默认
 物理目标或节点，不代表键鼠真机支持完成。配置隔离与ARM64构建证据见
 硬件指南；完整20类目标和原SD恢复顺序保持。
+
+
+后续 `raspi4b_hid_inputdev_shell` 通过可选shell命令表实际调用binding，
+`--usb-hid-runtime` 构建可用入口。register需要路径、全部八个选择/供电字段、
+队列长度和间隔；start/stop异步，status显示状态/错误/计数和单独transport
+快照，watch显式数量/期限，不自动启停。该模式跳过boot PCIe/xHCI硬件自测，
+纯DTB资源输出仍保留。与Hub/storage/HID boot诊断的混用由CLI/CMake拒绝。
+
+watch的时间单调/前后deadline、完整事件和有限空读均校验；open为EUCLEAN或
+close不确定保留静态文件并隔离binding，不再续期，worker只关闭一次后保留
+原guard/输入/DMA。两种ABI各24个命令全链会话、14读取故障、真实关闭失败
+保留、5个boot场景和20份反向控制通过。正常ARM64镜像已提取命令、binding、
+worker、输入上层和实际驱动；默认配置无此功能，且没有默认目标/供电、boot
+自动打开或新增真机。完整20类目标和原SD恢复顺序继续保持。

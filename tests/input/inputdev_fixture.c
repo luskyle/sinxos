@@ -73,6 +73,39 @@ bool inputdev_model_tick(void)
 
 static struct model_node_s *reader_node;
 static struct file reader_file;
+static int file_close_error;
+void inputdev_model_file_close_error(int error){file_close_error=error;}
+
+static struct model_node_s *file_node(struct file *file)
+{
+  for(unsigned int i=0;i<node_count;i++)
+    if(file->f_inode==&nodes[i].inode)return &nodes[i];
+  assert(0);return NULL;
+}
+int file_open(struct file *file,const char *path,int flags,...)
+{
+  struct model_node_s *n=named(path);
+  if(!n)return -ENOENT;
+  *file=(struct file){.f_inode=&n->inode,.f_oflags=flags};
+  return n->ops->open(file);
+}
+ssize_t file_read(struct file *file,void *data,size_t size)
+{ return file_node(file)->ops->read(file,data,size); }
+int file_close(struct file *file)
+{ return file_close_error?file_close_error:file_node(file)->ops->close(file); }
+
+static uint64_t (*model_now)(void);
+static int (*model_sleep)(unsigned int);
+void inputdev_model_clock(uint64_t (*now_ms)(void),int (*sleep_us)(unsigned int))
+{ model_now=now_ms;model_sleep=sleep_us; }
+int clock_systime_timespec(struct timespec *ts)
+{
+  assert(model_now);
+  uint64_t ms=model_now();
+  ts->tv_sec=ms/1000;ts->tv_nsec=(ms%1000)*1000000;return 0;
+}
+int nxsig_usleep(unsigned int us)
+{ assert(model_sleep);return model_sleep(us); }
 
 void inputdev_model_reader_open(const char *path)
 {

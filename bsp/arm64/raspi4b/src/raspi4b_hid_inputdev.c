@@ -17,6 +17,13 @@ static volatile bool g_binding_fault;
 static bool g_binding_registered;
 static struct raspi4b_usb_hid_selector_s g_binding_selector;
 
+void raspi4b_hid_inputdev_quarantine(void)
+{
+  irqstate_t flags = enter_critical_section();
+  g_binding_fault = true;
+  leave_critical_section(flags);
+}
+
 static int binding_unlock(int ret)
 {
   (void)sched_lock();

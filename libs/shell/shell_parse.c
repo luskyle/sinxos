@@ -6,6 +6,7 @@
 
 #include "sinxos-conf.h"
 
+#include "sinxos/errno.h"
 #include "sinxos/string.h"
 
 #include "shell_internal.h"
@@ -231,6 +232,40 @@ static const struct shell_command_s *shell_find_command(const char *name)
   return NULL;
 }
 
+static const struct sinxos_shell_command_s *shell_find_extra(
+  const struct sinxos_shell_io_s *io, const char *name)
+{
+  for (size_t i = 0; i < io->command_count; i++)
+    {
+      if (strcmp(io->commands[i].name, name) == 0) { return &io->commands[i]; }
+    }
+  return NULL;
+}
+
+int shell_validate_commands(const struct sinxos_shell_io_s *io)
+{
+  if (io->command_count > 16u ||
+      (io->command_count != 0 && io->commands == NULL)) { return -EINVAL; }
+  for (size_t i = 0; i < io->command_count; i++)
+    {
+      const struct sinxos_shell_command_s *c = &io->commands[i];
+      if (c->name == NULL || c->description == NULL || c->usage == NULL ||
+          c->details == NULL || c->handler == NULL || !c->name[0])
+        { return -EINVAL; }
+      size_t n = 0;
+      while (c->name[n])
+        {
+          unsigned char ch = c->name[n++];
+          if (n > 31u || ch <= ' ' || ch >= 0x7fu ||
+              ch == '\'' || ch == '"' || ch == '\\') { return -EINVAL; }
+        }
+      if (shell_find_command(c->name) != NULL) { return -EEXIST; }
+      for (size_t j = 0; j < i; j++)
+        { if (!strcmp(c->name, io->commands[j].name)) { return -EEXIST; } }
+    }
+  return 0;
+}
+
 static int shell_is_space(char ch)
 {
   return ch == ' ' || ch == '\t';
@@ -337,6 +372,11 @@ void shell_print_commands(struct shell_context_s *context)
           max_name_length = name_length;
         }
     }
+  for (size_t n = 0; n < context->io->command_count; n++)
+    {
+      size_t length = strlen(context->io->commands[n].name);
+      if (length > max_name_length) { max_name_length = length; }
+    }
 
   shell_puts(context, "Available commands:\n");
   for (i = 0; i < sizeof(g_shell_commands) / sizeof(g_shell_commands[0]); i++)
@@ -354,6 +394,16 @@ void shell_print_commands(struct shell_context_s *context)
 
       shell_puts(context, g_shell_commands[i].description);
       shell_puts(context, "\n");
+    }
+  for (size_t n = 0; n < context->io->command_count; n++)
+    {
+      const struct sinxos_shell_command_s *c = &context->io->commands[n];
+      shell_puts(context, "  ");
+      shell_puts(context, c->name);
+      for (size_t column = strlen(c->name); column < max_name_length + 2; column++)
+        { shell_putc(context, ' '); }
+      shell_puts(context, c->description);
+      shell_putc(context, '\n');
     }
 
   shell_puts(context, "Use 'help COMMAND' or 'COMMAND --help' for details.\n");
@@ -420,8 +470,10 @@ int shell_print_command_help(struct shell_context_s *context,
                              const char *name)
 {
   const struct shell_command_s *command = shell_find_command(name);
+  const struct sinxos_shell_command_s *extra =
+    shell_find_extra(context->io, name);
 
-  if (command == NULL)
+  if (command == NULL && extra == NULL)
     {
       shell_puts(context, "help: no help available for ");
       shell_puts(context, name);
@@ -430,11 +482,14 @@ int shell_print_command_help(struct shell_context_s *context,
     }
 
   shell_puts(context, "Command: ");
-  shell_puts(context, command->name);
+  shell_puts(context, command != NULL ? command->name : extra->name);
   shell_puts(context, "\n");
-  shell_print_help_field(context, "Usage:", command->usage);
-  shell_print_help_field(context, "Description:", command->description);
-  shell_print_help_field(context, "Details:", command->details);
+  shell_print_help_field(context, "Usage:",
+                        command != NULL ? command->usage : extra->usage);
+  shell_print_help_field(context, "Description:",
+                        command != NULL ? command->description : extra->description);
+  shell_print_help_field(context, "Details:",
+                        command != NULL ? command->details : extra->details);
   return 0;
 }
 
@@ -465,6 +520,16 @@ void shell_execute_line(char *line, struct shell_context_s *context)
   command = shell_find_command(argv[0]);
   if (command == NULL)
     {
+      const struct sinxos_shell_command_s *extra =
+        shell_find_extra(context->io, argv[0]);
+      if (extra != NULL)
+        {
+          if (argc == 2 &&
+              (!strcmp(argv[1], "-h") || !strcmp(argv[1], "--help")))
+            { shell_print_command_help(context, extra->name); }
+          else { extra->handler(context->io, argc, argv); }
+          return;
+        }
       shell_puts(context, "Unknown command: ");
       shell_puts(context, argv[0]);
       shell_puts(context, ". Type 'help'.\n");

@@ -16,3 +16,9 @@ int raspi4b_hid_inputdev_start(void);
 int raspi4b_hid_inputdev_stop(void);
 int raspi4b_hid_inputdev_statistics(struct usb_hid_inputdev_stats_s *stats);
 int raspi4b_hid_inputdev_unregister(void);
+
+/* Internal task-side consumer failure: preserve binding/input objects. The
+ * queued worker must close once, then refuse renewal and retirement. There
+ * is no software recovery/retry for an uncertain reader close.
+ */
+void raspi4b_hid_inputdev_quarantine(void);

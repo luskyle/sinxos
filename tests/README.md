@@ -1202,3 +1202,31 @@ ENODEV契约，零长读取仍为0。模型和ARM64链接不代替实际内核�
 镜像通过。正常ELF随xHCI对象包含runtime transport，没有BSP输入binding
 或启动调用；输入binding/worker由独立API ELF强制提取。既有RWX告警保留。
 镜像/库/compdb和证据哈希见 `/tmp/sinxos-hid-board-runtime-manifest-20261219.json`。
+
+
+显式usbhid入口回归（2026-12-19）：
+
+- `tests/shell/run_input_tests.sh` 现在另测实际shell循环、解析/分发、扩展
+  元数据验证、帮助/发现、内建名称冲突、禁用表、引号/参数上限。扩展handler
+  使用模型，既有行编辑/历史测试保留。
+- `tests/input/run_tests.sh` 两种ABI另编译真实命令模块，API/VFS/时间为模型，
+  覆盖严格字段/数值、异步错误状态、键鼠记录、14个隔离watch/open/read/
+  clock/sleep/close故障、有限冻结时钟、晚事件拒绝及重入。空读取EAGAIN才
+  等待，部分/零记录不发布，不自动启停。
+- `run_board_composition.py` 每种ABI新增24个真实命令/binding/worker/input/
+  PCIe owner包装/指定端口/helper/Hub/HID/xHCI/PM会话。VFS原语调用真实字符
+  上层，OS、PCIe硬件body、MMIO/DMA/设备侧仍为模型。实际读取Shift+a按下/
+  释放和有符号鼠标位移/松按钮；register/start请求无USB/PM写，停止后确认
+  退役。每种ABI总1738次owner-free检查。另一个隔离子进程使reader close
+  失败，确认file保留、一次Halt、停止续期且不retire/撤租约。
+- USB总入口新增实际board shell的5个runtime启动/退出场景，硬件PCIe/xHCI
+  诊断桩一旦调用立即失败；检查命令表可见，纯资源错误不阻断安全shell。
+  CLI/CMake拒绝混用boot诊断，runtime选项没有默认目标/节点/供电。
+
+20种行为变体全部编译并被拒绝：14种命令变体分别在两种ABI测试，另有3种
+通用shell和3种boot变体；各自前后基线通过。完整input/USB/shell/config通过。
+六种ARM64正常镜像（runtime两ABI、QEMU、原storage/键盘/鼠标）链接通过，
+runtime实际提取完整输入路径，boot反汇编无自动PCIe/xHCI硬件诊断调用。
+QEMU的`test_rpi4b_shell_input.sh` 仅验证普通shell输入，不代表USB或真机。
+既有RWX告警保留。证据索引为 `/tmp/sinxos-hid-command-manifest-20261219.json`；
+仍须先恢复原SD/CRC并完成WLAN两轮、只读pinctrl/core，再验证指定USB设备。

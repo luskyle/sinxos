@@ -14,6 +14,7 @@
 #include "tests/input/inputdev_fixture.h"
 #include "bsp/arm64/raspi4b/src/raspi4b_usb_hid_runtime.h"
 #include "bsp/arm64/raspi4b/src/raspi4b_pcie_internal.h"
+#include "bsp/arm64/raspi4b/src/raspi4b_hid_inputdev_shell.h"
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -377,8 +378,102 @@ static void owner_admission(void)
   inputdev_model_reader_close();
   assert(!raspi4b_hid_inputdev_unregister());inputdev_model_assert_clean();
 }
+
+static char command_output[16384];
+static size_t command_used;
+static unsigned int command_reports,command_protocol;
+static void command_write(void *arg,const char *data,size_t length)
+{
+  assert(arg==command_output && !raspi4b_xhci_owner_held());
+  assert(command_used+length<sizeof(command_output));
+  memcpy(command_output+command_used,data,length);
+  command_used+=length;command_output[command_used]=0;
+}
+static const struct sinxos_shell_io_s command_io=
+  {.arg=command_output,.write=command_write};
+static int command_run(const char *text)
+{
+  char line[160];assert(strlen(text)<sizeof(line));strcpy(line,text);
+  char *args[12];unsigned int count=0;char *p=strtok(line," ");
+  while(p){assert(count<12);args[count++]=p;p=strtok(NULL," ");}
+  return g_raspi4b_hid_command.handler(&command_io,count,args);
+}
+static uint64_t command_time(void)
+{ return test_read_cntvct_el0()/1000u; }
+static int command_sleep(unsigned int us)
+{
+  assert(us==10000);
+  fake.elapsed_us+=us;
+  if(bh.held && command_reports<2)
+    {
+      static const uint8_t key[8]={2,0,4},mouse[3]={3,0x81,0x7f},empty[8]={0};
+      const uint8_t *report=command_reports ? empty : command_protocol==1 ? key : mouse;
+      bh_send(report,command_protocol==1?8:3,command_protocol==1?1:13);
+      command_reports++;
+    }
+  tick();
+  return 0;
+}
+static void command_session(bool child,unsigned int speed,bool power,unsigned int protocol)
+{
+  diagnostic_fault=NONE;diagnostic_prepare(child,speed,power,protocol);input_count=0;
+  inputdev_model_observe(no_owner);
+  inputdev_model_clock(command_time,command_sleep);
+  command_used=command_reports=0;command_output[0]=0;command_protocol=protocol;
+  unsigned int writes=fake.mmio_writes,pm=pm_writes,bridges=bridge_calls;
+  char line[160];
+  snprintf(line,sizeof(line),
+           "usbhid register /dev/command 1,%u,0x1234,0x5678,4,9,%u,100 32 1",
+           child?3:0,protocol);
+  assert(!command_run(line));
+  assert(fake.mmio_writes==writes && pm_writes==pm && bridge_calls==bridges);
+  assert(!command_run("usbhid start"));
+  assert(fake.mmio_writes==writes && pm_writes==pm && bridge_calls==bridges);
+  snprintf(line,sizeof(line),"usbhid watch /dev/command %u 2000",protocol==1?4:2);
+  assert(!command_run(line));
+  assert(bridge_calls==bridges+1 && command_reports==2 &&
+         inputdev_model_status().events==(protocol==1?4u:2u));
+  assert(strstr(command_output,protocol==1?"USBHID KEY code=0x0000ffe1 type=0":
+                                        "USBHID MOUSE buttons=3 x=-127 y=127"));
+  assert(strstr(command_output,protocol==1?"USBHID KEY code=0x00000061 type=1":
+                                        "USBHID MOUSE buttons=0 x=0 y=0"));
+  assert(!command_run("usbhid status"));
+  assert(strstr(command_output,"state=2 requested=1 closed=0"));
+  assert(!command_run("usbhid stop"));tick();
+  assert(inputdev_model_status().closed && !inputdev_model_status().cleanup_error);
+  assert(!watchdog && runtime_status().retired && !raspi4b_usb_hid_retained());
+  assert(!command_run("usbhid status"));
+  assert(strstr(command_output,"state=0 requested=0 closed=1") &&
+         strstr(command_output,"guard_released=1 watchdog_stopped=1"));
+  assert(!command_run("usbhid unregister"));inputdev_model_assert_clean();
+  assert(!inputdev_model_tick());
+}
+static void command_failed_close(void)
+{
+  diagnostic_fault=NONE;diagnostic_prepare(false,1,true,1);input_count=0;
+  inputdev_model_observe(no_owner);
+  inputdev_model_clock(command_time,command_sleep);
+  command_used=command_reports=0;command_output[0]=0;command_protocol=1;
+  assert(!command_run("usbhid register /dev/command 1,0,4660,22136,4,9,1,100 32 1"));
+  assert(!command_run("usbhid start"));
+  inputdev_model_file_close_error(-EIO);
+  assert(command_run("usbhid watch /dev/command 1 2000")==-EUCLEAN);
+  unsigned int pm=pm_writes;
+  tick();
+  struct raspi4b_usb_hid_runtime_status_s r=runtime_status();
+  assert(r.claimed && r.host.stopped && !r.retired && !r.host.guard_released);
+  assert(inputdev_model_status().cleanup_error && !inputdev_model_status().closed);
+  assert(watchdog && !xhci.running && pm_writes==pm && !inputdev_model_tick());
+  assert(command_run("usbhid watch /dev/command 1 2000")==-EUCLEAN);
+  assert(command_run("usbhid start")==-EUCLEAN && pm_writes==pm);
+}
 int main(void)
 {
+  pid_t consumer=fork();assert(consumer>=0);
+  if(!consumer){command_failed_close();_Exit(0);}
+  int consumer_status;
+  assert(waitpid(consumer,&consumer_status,0)==consumer &&
+         WIFEXITED(consumer_status) && !WEXITSTATUS(consumer_status));
   static const struct { enum diagnostic_fault_e fault;unsigned int point; } opens[]=
     {{RESOURCE,0},{APERTURE,0},{WRONG_ID,0},{HUB_MULTITT,0},{HUB_LAYOUT,0},
      {HUB_RESERVED,0},{HUB_ID,0},{CONTROL_OMIT,1},{CONTROL_SHORT,1},
@@ -419,6 +514,14 @@ int main(void)
       for(unsigned int power=0;power<2;power++)
         for(unsigned int protocol=1;protocol<=2;protocol++)
           {success(child,speed,power,protocol);sessions++;}
+  unsigned int command_sessions=0;
+  for(unsigned int child=0;child<2;child++)
+    for(unsigned int speed=1;speed<=3;speed++)
+      for(unsigned int power=0;power<2;power++)
+        for(unsigned int protocol=1;protocol<=2;protocol++)
+          {command_session(child,speed,power,protocol);command_sessions++;}
   printf("Pi 4B actual board HID runtime passed: %u port/Hub/LS/FS/HS/power/keyboard/mouse sessions, 4 same-board restarts, %u isolated open/wire/PCIe/power/Halt/owner faults, CPU backpressure with retained PM peer and closed-controller reservation; %u owner-free input checks.\n",sessions,faults,owner_free_checks);
+  printf("Pi 4B actual usbhid/board/worker/input/USB/PM passed: %u explicit register/start/watch/status/stop/unregister sessions, character reads of keys/mouse, CPU-only register/start request and confirmed retirement.\n",command_sessions);
+  puts("Pi 4B actual usbhid failed reader close passed: file retained, one hardware Halt, no renewal or retirement, watchdog and controller reservation retained.");
   return 0;
 }

@@ -81,6 +81,7 @@ void shell_history_down(struct shell_context_s *context,
                         struct shell_history_s *history,
                         struct shell_line_editor_s *editor);
 void shell_print_commands(struct shell_context_s *context);
+int shell_validate_commands(const struct sinxos_shell_io_s *io);
 int shell_print_command_help(struct shell_context_s *context,
                              const char *name);
 void shell_execute_line(char *line, struct shell_context_s *context);

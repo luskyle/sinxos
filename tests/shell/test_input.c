@@ -172,6 +172,9 @@ int *__errno(void)
   return &error;
 }
 
+int shell_validate_commands(const struct sinxos_shell_io_s *io)
+{ (void)io; return 0; } /* This fixture replaces parsing; see command tests. */
+
 static int run_shell(struct shell_test_s *test)
 {
   struct sinxos_shell_io_s io =
@@ -180,7 +183,9 @@ static int run_shell(struct shell_test_s *test)
     test_read_char,
     test_write,
     "P>",
-    NULL
+    NULL,
+    NULL,
+    0
   };
 
   return sinxos_shell_run(&io);

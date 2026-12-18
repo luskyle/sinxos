@@ -219,6 +219,7 @@ pwd
 | CLI-015 | A | G0 冒烟执行 `cat /dev/console` 并输入指定文本 → 第二次打开的设备能读到该文本；脚本通过超时结束测试会话。 |
 | CLI-016 | D | 空闲等待串口时同时运行相同和更低优先级计数任务 → 记录任务是否得到执行及 CPU idle。QEMU 专用诊断已对比轮询和中断接收时低优先级任务的执行和约一秒的系统时钟 idle 采样比例；不是精确 CPU 占用测量。同优先级尚未测量，默认和真机仍为轮询。 |
 | CLI-017 | A | QEMU 专用中断接收诊断：验证启动前输入、无 DTB 和有效 DTB 下交互、长输入恢复及 64 次间隔输入唤醒；拒绝错误或缺失的 UART 中断参数；接收端暂停时 255 字节可读，256 和 1024 字节返回溢出错误。 |
+| CLI-018 | A | 实际shell循环/解析/分发的可选扩展表：元数据/名称/16项上限及内建/重复冲突拒绝，help/--help/发现、空/禁用表、引号/参数上限和无副作用的错误返回通过。QEMU普通shell输入回归通过；扩展handler是模型，不替代具体硬件命令验收。 |
 
 ## 6. Shell 系统命令
 
@@ -367,6 +368,7 @@ pwd
 | WDT-002 | A | 实际PM coordinator/raw/字符设备/reset/BSP watchdog诊断：1600租约周期、raw与两个FD混合、dup独立、19隔离故障、51逐寄存器故障边界、IRQ/重入/锁/未知reset mode/终止准入；失败STOP原期限重装、unlock前隔离、真实故意超时文件保留。14份错误实现编译后断言拒绝、前后基线通过；无新增真机。 |
 | USB-025 | A | 实际selected-port/owner/helper/Hub/HID/config/xHCI/PM协调器：24个root/Hub LS/FS/HS键鼠会话，USB释放自己的guard后peer继续受保护；Halt失败USB lease保留且健康peer不能覆盖原期限。shell四变体区分物理watchdog_stopped与guard_released；WLAN新旧transport模式回归通过。六种ARM64正常镜像和两个33 API ELF链接通过，不代表WLAN/USB真机并发、常驻BSP输入绑定或全硬件完成。 |
 | USB-026 | A | 实际BSP常驻HID binding/worker/input/PCIe owner包装及准入/selected-port/Hub/helper/HID/xHCI/PM组合：两种ABI各24会话、4次同板启停、29隔离故障和874次owner-free加锁检查。CPU-only显式注册、两项PCIe门禁、Halt后背压/旧输入/松键排空期间控制器预约、busy打开不盗取peer事件、到期peer/满租约/PM丢写、失败Halt不能被健康peer掩盖、owner/binding解锁隔离及旧reader ENODEV/复用拒绝通过。15种双ABI编译成功反向控制、完整input/USB/config/PCIe回归、八种ARM64镜像和两个51 API ELF通过。PCIe硬件body仍是桩；无CLI/boot入口、默认目标/节点/供电或新真机，不作为键鼠或全硬件完成。 |
+| USB-027 | A | 显式usbhid实际入口：两种ABI的14个读取/时间/文件隔离故障、24命令/板级/worker/input/USB/PM会话、真实reader关闭失败保留和每ABI共1738次owner-free检查。CPU-only注册/异步请求、准确键鼠记录、读取前后绝对期限/冻结界限、不自动启停、文件不确定隔离binding/一次Halt/停止续期且保留guard通过；5个实际boot场景拒绝自动PCIe/xHCI操作并暴露命令表。20种编译成功反向控制、input/USB/shell/config、六种ARM64镜像和QEMU普通输入回归通过。OS/VFS原语与PCIe硬件body仍建模，无新增真机/布局/控制台/IRQ/热插拔/USB3验收，全部20类缺项保留。 |
 | ARM64-EXC-001 | H | 真机 RAM 运行 `--exception-test --timer-test`：两次受控 BRK 均返回且异常深度为零，同时验证 IRQ、定时器及调度回归；不触发 SError。 |
 | ARM64-EXC-002 | H | 单核 flat `--timer-test` 中向休眠的另一任务发送捕获及忽略的信号 → 相对及绝对休眠正确报告 EINTR，忽略信号不提前唤醒；检查剩余时间、正常超时、处理器内嵌套休眠、屏蔽信号同步等待及异常深度，输出 `SIGNALTEST PASS error=0`。不覆盖取消、SMP、受保护构建或嵌套信号。 |
 

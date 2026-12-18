@@ -32,7 +32,7 @@
 | 时钟、复位和电源             | BCM2711 看门狗整机复位已在真机部分验证；尚未实现通用的设备树时钟、复位和电源服务。                                                                        | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
-| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式恢复、配置选择、BOT、只读 SCSI/MSC、显式 block/VFS 及 LS/FS/HS interrupt submit/poll/健康取消已有模型和 ARM64 构建。BSP 共享 owner/显式存储 RAM 诊断已有全链模型/专用镜像；实际BSP常驻HID端口/电源/guard/worker/input API已有组合模型，仍无CLI/boot入口；块节点及下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
+| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式恢复、配置选择、BOT、只读 SCSI/MSC、显式 block/VFS 及 LS/FS/HS interrupt submit/poll/健康取消已有模型和 ARM64 构建。BSP 共享 owner/显式存储 RAM 诊断已有全链模型/专用镜像；实际BSP常驻HID端口/电源/guard/worker/input API及显式usbhid命令已有组合模型和正常镜像，runtime启动不自动操作USB；块节点及下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
@@ -4329,3 +4329,95 @@ API ELF才强制提取输入binding/worker，不能把这个链接证据写成�
 及端到端验收，然后依次完成原SD/CRC→WLAN两轮启停→只读pinctrl/core→
 指定USB RAM/独立介质CRC，再验收指定键鼠；布局/控制台、非boot、IRQ、
 热插拔、完整USB3和其余20类范围内缺项继续保留，不把API绑定当作全硬件完成。
+
+### 2026-12-19：显式 usbhid shell 控制与读取入口（模型/正常镜像，未上板）
+
+`scripts/build_rpi4b_cli.sh --usb-hid-runtime --evidence` 生成独立的
+`raspi4b-cli-pcie-test-bringup-xhci-hid-runtime-evidence` 镜像，默认仍关闭。
+实际shell通过通用扩展命令表提供 `help usbhid` / `usbhid --help`，
+通用库不引用板级或USB代码。元数据在读取输入前验证，不能覆盖内建命令。
+runtime跳过启动时的PCIe bringup和广泛xHCI硬件诊断，保留纯DTB资源报告；
+只由显式start请求后的worker打开指定端口。Kconfig/CMake/CLI拒绝混用
+Hub、存储或HID启动诊断。没有默认节点、物理目标或供电额度。
+
+命令格式如下；大写字段是待填参数，不能原样作为真机命令执行：
+
+```text
+usbhid register PATH ROOT,HUB,VID,PID,CONFIG,INTERFACE,PROTOCOL,MA QUEUE INTERVAL_MS
+usbhid start
+usbhid status
+usbhid watch PATH COUNT TIMEOUT_MS
+usbhid stop
+usbhid unregister
+```
+
+所有数值接受十进制或`0x`十六进制，拒绝符号、溢出和缺失/多余字段。
+八字段沿用显式selector约束，HUB=0为root直连，CONFIG为配置描述符索引，
+PROTOCOL=1为boot键盘、2为boot鼠标。MA是明确提供的供电额度，不从设备
+声明反向生成授权；VID/PID必须来自指定外设。PATH为显式`/dev/`节点，
+QUEUE=1..255，INTERVAL_MS=1..100。一次只注册一个键盘或鼠标。
+register只创建CPU输入节点和worker，start/stop返回值只表示异步请求结果。
+应查看status的state、requested、closed、hardware_closed及operation_error/
+cleanup_error，不能把`error=0`当作硬件PASS。state数值为DOWN=0、
+STARTING=1、UP=2、STOPPING=3、FAULT=4、RETIRED=5。
+输入状态和transport状态是先后取得的独立快照，不是原子联合快照。
+
+watch仅打开本命令成功注册的同一路径，非阻塞读取COUNT=1..32个完整事件，
+TIMEOUT_MS=1..5000。看到WATCH后再产生输入；输出KEY的X11 code/type或
+MOUSE的buttons/有符号x/y，不做布局或控制台注入。每次read前后检查同一个
+绝对期限及时间倒退；仅EAGAIN才有界等待，冻结时钟也不能永久占住shell。
+部分、零长及期限后的记录不发布，不自动重试读取/睡眠错误，不自动启停。
+WATCH-END会分别报告已输出数量、读取错误和关闭错误；数量不足返回超时，
+已输出的完整事件不因此撤销。stop后如仍有读者背压，须排空旧输入/松键，
+等closed=1再unregister，不能仅凭hardware_closed=1提前归还资源。
+
+watch的open返回EUCLEAN或close结果不确定时，静态file保留且不再覆写/重试，
+binding被永久隔离；后续控制和statistics可能直接返回EUCLEAN。worker下一次
+keepalive失败后尝试一次硬件关闭、旧输入读取和释放，不再续期或retire，
+保留输入对象、controller reservation、DMA及原guard租约，供外部恢复。
+不得用新register/start来掩盖此故障。若故障发生在尚未武装guard的DOWN状态，
+看门狗不一定活动，不能承诺自动复位；已有guard的硬件故障也不能保证复位成功。
+
+本阶段验证：
+
+- 实际通用shell完整循环、parser、扩展发现/帮助/分发、非法元数据及内建
+  冲突检查通过，坏表在读取输入前拒绝。
+- 两种输入ABI的实际命令/VFS/时间模型通过严格解析、异步错误状态、键鼠
+  完整记录、重入及14个隔离open/read/clock/sleep/close故障。
+- 每种ABI新增24个实际命令→BSP→worker→input→owner→指定USB/PM组合
+  会话，读取Shift+a按下/释放及有符号鼠标位移/松按钮；register/start请求
+  本身不写USB/PM。既有24会话、4次同板启停和29故障保留，总1738次owner外
+  输入加锁检查/ABI。另一个隔离子进程确认reader close失败后file保留、
+  只做一次Halt、不再续期/退役、guard和controller reservation保留。
+- 实际board shell的5个console/resource/exit模型确认命令可见且不调用
+  自动PCIe/xHCI硬件诊断。20种错误变体全部编译并被拒绝，14种命令变体在
+  两种ABI检查，另有3种通用shell和3种boot变体，各有前后通过基线。
+- 完整input、shell、USB、配置隔离回归通过。六种正常ARM64库/ELF/镜像
+  链接通过，runtime两种ABI实际提取命令、binding、quarantine、worker、
+  input、HID/USB与PM协调器；boot反汇编未调用自动PCIe/xHCI硬件诊断，
+  所有ELF的`nm -u`为空，既有RWX LOAD告警保留。QEMU普通shell输入通过，
+  该测试不含USB硬件。
+
+| 正常构建 | 镜像字节数 | 镜像 SHA-256 |
+| --- | ---: | --- |
+| runtime-base | 765952 | `549710b5a5a62117c96048b91f9b6e9ae6dab554ebc5abd2e2aaf9a0ed96fdb8` |
+| runtime-wheel | 765952 | `1841efbdd3d2523d9fe82ee37cc246381dde674eb0b38801a0b055c764f65766` |
+| QEMU普通shell | 409600 | `77b69e6b675b2d3c96231fa07bd79d66d5a7f926453e6c7927cf3d77a676ec7c` |
+| storage构建夹具 | 1069056 | `79940d410d02b1f2249bd5a6f2ff4c1e2d95eae14fc2ebe8f50d6e70d61b25ca` |
+| keyboard构建夹具 | 733184 | `8231bcc37d3380c862ba4a0755a009113fbe60c6aa50bb61132f3d286a925c26` |
+| mouse构建夹具 | 733184 | `bf1797aac6e453b9bea94ebfb400a7a2bb92747d84c0c473e51a51b524a3c1ad` |
+
+证据日志为`/tmp/sinxos-hid-command-{input,shell,usb,config,board}-20261219.log`、
+`/tmp/sinxos-hid-command-qemu-input-20261219.log`；反向控制与正常构建分别在
+`/tmp/sinxos-hid-command-mutations-20261219/`和
+`/tmp/sinxos-hid-command-arm64-20261219/`。源码、脚本、日志和产物哈希索引为
+`/tmp/sinxos-hid-command-manifest-20261219.json`，阶段交接为
+`/tmp/sinxos-rpi4b-driver-checkpoint-20261219-hid-command.md`。
+
+本阶段未发送串口命令、加载镜像、覆盖SD或修改U-Boot环境，没有新增物理恢复
+及键鼠验收证据。1234:5678仍只是构建/模型夹具，不是物理目标或供电授权。
+下一步先恢复原SD启动/CRC，必须看到`SD: FAT root mounted read-write`，
+再按WLAN两轮启停→只读pinctrl/core→指定USB RAM/独立介质CRC→指定键鼠
+顺序验收重复启停、输入及失败恢复。GENET千兆CRC、GPIO写入/IRQ、I²C实际
+platform、SPI/PWM、WLAN关联、蓝牙、显示/音频/GPU、CSI/DSI、OTP/SMP等
+全部20类范围的缺项继续保留；显式CLI或正常ELF通过不代表全硬件支持完成。

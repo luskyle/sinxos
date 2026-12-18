@@ -23,6 +23,7 @@ with tempfile.TemporaryDirectory(prefix="sinxos-hid-board-") as directory:
             "tests/input/inputdev_fixture.c", "drivers/input/input_upper.c",
             "drivers/input/usb_hid_input.c", "drivers/input/usb_hid_inputdev.c",
             "bsp/arm64/raspi4b/src/raspi4b_hid_inputdev.c",
+            "bsp/arm64/raspi4b/src/raspi4b_hid_inputdev_shell.c",
         ):
             target = build / (Path(source).stem + ".o")
             subprocess.run(
@@ -53,7 +54,7 @@ with tempfile.TemporaryDirectory(prefix="sinxos-hid-board-") as directory:
                      "-DRASPI4B_PCIE_CPU_WINDOW_SIZE=0x10000u"]
             + ["-I" + str(root / p) for p in
                ("tests/usb/include", "tests/thermal/include",
-                "tests/genet/include", "")]
+                "tests/genet/include", "tests/usb/shell_include", "")]
             + [str(root / p) for p in sources] + objects + ["-o", str(binary)],
             env=env, check=True,
         )

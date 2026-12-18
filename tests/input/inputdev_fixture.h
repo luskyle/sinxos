@@ -33,6 +33,8 @@ int inputdev_model_register(unsigned int protocol,unsigned int capacity,
 void inputdev_model_observe(void (*lock_observer)(void));
 void inputdev_model_fail_outer_unlock(void);
 void inputdev_model_clear_unlock_error(void);
+void inputdev_model_clock(uint64_t (*now_ms)(void), int (*sleep_us)(unsigned int));
+void inputdev_model_file_close_error(int error);
 struct inputdev_model_status_s inputdev_model_status(void);
 void inputdev_model_expect_key(uint32_t code,uint32_t type);
 void inputdev_model_expect_mouse(unsigned int buttons,int x,int y);

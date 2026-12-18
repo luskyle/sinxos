@@ -424,6 +424,15 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   端到端验收，再按原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/
   独立介质CRC恢复与验收；全部20类硬件目标未缩减。
 
+  2026-12-19 显式控制后续：新增 `--usb-hid-runtime` 和实际shell的usbhid
+  register/start/stop/status/watch/unregister；runtime跳过启动时PCIe/xHCI
+  硬件自测，仅start的worker操作指定目标。watch通过真实input字符上层读取
+  键盘X11事件/相对鼠标，数量和绝对期限均显式，文件不确定时隔离binding、
+  关闭一次后保留guard且不再续期。两种ABI各24命令全链会话/14读取故障、
+  5个boot场景、20份编译成功反向控制和六种ARM64正常镜像通过；QEMU普通
+  shell输入通过，不代表USB。没有新增真机，按既定顺序恢复原SD后验证指定
+  键鼠；非boot/布局/控制台/IRQ/热插拔/USB3及全部20类缺项继续推进。
+
 ### 阶段 4：显示、GPU、视频和平台收尾
 
 - 按 DTB overlay 实际启用情况推进 framebuffer、VC4 KMS/HDMI、V3D、

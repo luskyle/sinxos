@@ -203,6 +203,8 @@ config RASPI4B_USB_HID_SESSION
 config RASPI4B_USB_HID_RUNTIME
 	bool "Bind an explicitly selected USB boot HID to the input worker"
 	depends on RASPI4B_USB_HID_SESSION
+	depends on !RASPI4B_XHCI_HUB_SELFTEST && !RASPI4B_USB_STORAGE_SELFTEST
+	depends on !RASPI4B_USB_HID_SELFTEST
 	select BCM2835_PM_WDT_GUARD
 	select INPUT_EVENT_DEV
 	select USB_HID_INPUT
@@ -214,6 +216,8 @@ config RASPI4B_USB_HID_RUNTIME
 	  one selected keyboard or mouse node. Verify PCIe before opening only
 	  that root/Hub child. Keep port/power/DMA and the shared watchdog lease
 	  through close, old input drain, synthetic releases and retirement.
+	  Expose usbhid register/start/stop/status/watch/unregister in the shell.
+	  Skip boot PCIe/xHCI hardware diagnostics: only start touches USB.
 	  No default target, node, boot start, layout/console, IRQ or hotplug.
 
 config RASPI4B_USB_HID_SELFTEST

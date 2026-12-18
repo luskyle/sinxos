@@ -259,10 +259,12 @@ if(CONFIG_RASPI4B_USB_STORAGE_SESSION)
 endif()
 if(CONFIG_RASPI4B_USB_HID_RUNTIME)
   if(NOT CONFIG_RASPI4B_USB_HID_SESSION OR NOT CONFIG_USB_HID_INPUTDEV OR
-     NOT CONFIG_BCM2835_PM_WDT_GUARD)
-    message(FATAL_ERROR "USB HID runtime requires its session, input worker and coordinated PM watchdog")
+     NOT CONFIG_BCM2835_PM_WDT_GUARD OR CONFIG_RASPI4B_XHCI_HUB_SELFTEST OR
+     CONFIG_RASPI4B_USB_STORAGE_SELFTEST OR CONFIG_RASPI4B_USB_HID_SELFTEST)
+    message(FATAL_ERROR "USB HID runtime requires its session, input worker and coordinated PM watchdog, separately from Hub/storage/HID boot diagnostics")
   endif()
-  target_sources(board PRIVATE src/raspi4b_hid_inputdev.c)
+  target_sources(board PRIVATE src/raspi4b_hid_inputdev.c
+                               src/raspi4b_hid_inputdev_shell.c)
 endif()
 if(CONFIG_RASPI4B_USB_HID_SELFTEST)
   if(NOT CONFIG_RASPI4B_USB_HID_SESSION OR CONFIG_RASPI4B_XHCI_HUB_SELFTEST OR

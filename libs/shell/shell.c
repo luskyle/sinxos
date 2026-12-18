@@ -194,7 +194,7 @@ int sinxos_shell_run(const struct sinxos_shell_io_s *io)
   int ret;
 
   if (io == NULL || io->read_char == NULL || io->write == NULL ||
-      io->prompt == NULL)
+      io->prompt == NULL || shell_validate_commands(io) != 0)
     {
       return -EINVAL;
     }
