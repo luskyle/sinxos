@@ -1788,11 +1788,12 @@ int sinxos_shell_main(int argc, char *argv[])
           { raspi4b_shell_write(&console, result, (size_t)length); }
       }
     length = snprintf(result, sizeof(result),
-      "USBSTORAGETEST %s error=%d stage=%u operation=%d cleanup=%d owner=%d storage=%d/%u slots_closed=%u halt=%u watchdog_stopped=%u root_power_restored=%u hub_port_restored=%u retained=%u\n",
+      "USBSTORAGETEST %s error=%d stage=%u operation=%d cleanup=%d owner=%d storage=%d/%u slots_closed=%u halt=%u watchdog_stopped=%u guard_released=%u root_power_restored=%u hub_port_restored=%u retained=%u\n",
       test_ret == 0 ? "PASS" : "FAIL", test_ret, info.stage,
       info.operation_error, info.cleanup_error, info.owner_error,
       info.storage.error, info.storage.stage, info.slots_closed,
       info.stopped ? 1u : 0u, info.watchdog_stopped ? 1u : 0u,
+      info.guard_released ? 1u : 0u,
       info.root_power_restored ? 1u : 0u, info.hub_port_restored ? 1u : 0u,
       info.session_retained ? 1u : 0u);
     if (length > 0 && (size_t)length < sizeof(result))
@@ -1856,11 +1857,12 @@ int sinxos_shell_main(int argc, char *argv[])
           { raspi4b_shell_write(&console, result, (size_t)length); }
       }
     length = snprintf(result, sizeof(result),
-      "USBHIDTEST %s error=%d stage=%u operation=%d cleanup=%d owner=%d hid=%d/%u slots_closed=%u halt=%u watchdog_stopped=%u root_power_restored=%u hub_port_restored=%u retained=%u\n",
+      "USBHIDTEST %s error=%d stage=%u operation=%d cleanup=%d owner=%d hid=%d/%u slots_closed=%u halt=%u watchdog_stopped=%u guard_released=%u root_power_restored=%u hub_port_restored=%u retained=%u\n",
       test_ret == 0 ? "PASS" : "FAIL", test_ret, info.host.stage,
       info.host.operation_error, info.host.cleanup_error, info.host.owner_error,
       info.hid.error, info.hid.stage, info.host.slots_closed,
       info.host.stopped ? 1u : 0u, info.host.watchdog_stopped ? 1u : 0u,
+      info.host.guard_released ? 1u : 0u,
       info.host.root_power_restored ? 1u : 0u,
       info.host.hub_port_restored ? 1u : 0u, info.host.session_retained ? 1u : 0u);
     if (length > 0 && (size_t)length < sizeof(result))

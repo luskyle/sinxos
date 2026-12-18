@@ -17,6 +17,9 @@
 #include "drivers/usb/xhci.h"
 #include "drivers/usb/usb_hub.h"
 #include "drivers/watchdog/bcm2835_pm_wdt.h"
+#ifdef CONFIG_BCM2835_PM_WDT_GUARD
+#include "drivers/watchdog/bcm2835_pm_guard.h"
+#endif
 
 #include "raspi4b_pcie.h"
 #include "raspi4b_xhci.h"
@@ -1462,6 +1465,19 @@ static int raspi4b_target_finish_locked(
       sync = bcm2835_pm_wdt_stop(&g_xhci_target_wdt);
       raspi4b_target_cleanup_error(result, sync);
       result->watchdog_stopped = sync == 0;
+      result->guard_released = sync == 0;
+#ifdef CONFIG_BCM2835_PM_WDT_GUARD
+      if (sync == 0)
+        {
+          struct bcm2835_pm_guard_status_s guard;
+          sync = bcm2835_pm_guard_status(&g_xhci_target_wdt, &guard);
+          if (sync == 0 && (guard.retained || guard.fault || guard.terminal))
+            { sync = -EUCLEAN; }
+          raspi4b_target_cleanup_error(result, sync);
+          result->watchdog_stopped = sync == 0 && guard.clients == 0;
+          result->guard_released = sync == 0;
+        }
+#endif
     }
   if (result->cleanup_error != 0)
     {
@@ -1542,6 +1558,7 @@ int raspi4b_xhci_storage_selftest(
   result->slots_closed = host.slots_closed;
   result->stopped = host.stopped;
   result->watchdog_stopped = host.watchdog_stopped;
+  result->guard_released = host.guard_released;
   result->root_power_restored = host.root_power_restored;
   result->hub_port_restored = host.hub_port_restored;
   result->session_retained = host.session_retained;

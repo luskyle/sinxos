@@ -139,6 +139,7 @@ struct raspi4b_xhci_target_result_s
   unsigned int slots_closed;
   bool stopped;
   bool watchdog_stopped;
+  bool guard_released;
   bool root_power_restored;
   bool hub_port_restored;
   bool session_retained;
@@ -160,6 +161,7 @@ struct raspi4b_xhci_storage_result_s
   unsigned int slots_closed;
   bool stopped;
   bool watchdog_stopped;
+  bool guard_released;
   bool root_power_restored;
   bool hub_port_restored;
   bool session_retained;

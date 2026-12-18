@@ -13,6 +13,9 @@
 #include "sinxos/errno.h"
 
 #include "bcm2835_pm_wdt.h"
+#ifdef CONFIG_BCM2835_PM_WDT_GUARD
+#include "bcm2835_pm_guard_internal.h"
+#endif
 
 #define PM_RSTC          0x1cu
 #define PM_RSTS          0x20u
@@ -54,6 +57,10 @@ int bcm2835_pm_wdt_initialize(struct bcm2835_pm_wdt_s *wdt,
       return ret;
     }
 
+#ifdef CONFIG_BCM2835_PM_WDT_GUARD
+  ret = bcm2835_pm_guard_initialize(wdt);
+  if (ret != 0) { return ret; }
+#endif
   wdt->base = base;
   wdt->size = size;
   wdt->reload_ticks = 0;
@@ -81,8 +88,8 @@ int bcm2835_pm_wdt_is_running(const struct bcm2835_pm_wdt_s *wdt,
   return 0;
 }
 
-int bcm2835_pm_wdt_set_timeout(struct bcm2835_pm_wdt_s *wdt,
-                               unsigned int seconds)
+static int wdt_set_timeout(struct bcm2835_pm_wdt_s *wdt,
+                            unsigned int seconds)
 {
   uint32_t ticks;
   int ret = wdt_check(wdt);
@@ -108,9 +115,24 @@ int bcm2835_pm_wdt_set_timeout(struct bcm2835_pm_wdt_s *wdt,
   return 0;
 }
 
+int bcm2835_pm_wdt_set_timeout(struct bcm2835_pm_wdt_s *wdt,
+                               unsigned int seconds)
+{
+#ifdef CONFIG_BCM2835_PM_WDT_GUARD
+  int ret = bcm2835_pm_guard_raw_lock(wdt);
+  if (ret != 0) { return ret; }
+  return bcm2835_pm_guard_raw_unlock(wdt_set_timeout(wdt, seconds));
+#else
+  return wdt_set_timeout(wdt, seconds);
+#endif
+}
+
 int bcm2835_pm_wdt_start(struct bcm2835_pm_wdt_s *wdt,
                          unsigned int seconds)
 {
+#ifdef CONFIG_BCM2835_PM_WDT_GUARD
+  return bcm2835_pm_guard_start(wdt, seconds);
+#else
   uint32_t control;
   int ret;
 
@@ -131,7 +153,7 @@ int bcm2835_pm_wdt_start(struct bcm2835_pm_wdt_s *wdt,
       return -EIO;
     }
 
-  ret = bcm2835_pm_wdt_set_timeout(wdt, seconds);
+  ret = wdt_set_timeout(wdt, seconds);
   if (ret < 0)
     {
       return ret;
@@ -141,10 +163,14 @@ int bcm2835_pm_wdt_start(struct bcm2835_pm_wdt_s *wdt,
            wdt->base + PM_RSTC);
   ARM64_DSB();
   return 0;
+#endif
 }
 
 int bcm2835_pm_wdt_keepalive(struct bcm2835_pm_wdt_s *wdt)
 {
+#ifdef CONFIG_BCM2835_PM_WDT_GUARD
+  return bcm2835_pm_guard_keepalive(wdt);
+#else
   bool running;
   int ret = wdt_check(wdt);
 
@@ -167,10 +193,14 @@ int bcm2835_pm_wdt_keepalive(struct bcm2835_pm_wdt_s *wdt)
   putreg32(PM_PASSWORD | wdt->reload_ticks, wdt->base + PM_WDOG);
   ARM64_DSB();
   return 0;
+#endif
 }
 
 int bcm2835_pm_wdt_stop(struct bcm2835_pm_wdt_s *wdt)
 {
+#ifdef CONFIG_BCM2835_PM_WDT_GUARD
+  return bcm2835_pm_guard_stop(wdt);
+#else
   int ret = wdt_check(wdt);
 
   if (ret < 0)
@@ -181,6 +211,7 @@ int bcm2835_pm_wdt_stop(struct bcm2835_pm_wdt_s *wdt)
   putreg32(PM_PASSWORD | PM_RSTC_STOP, wdt->base + PM_RSTC);
   ARM64_DSB();
   return 0;
+#endif
 }
 
 int bcm2835_pm_wdt_get_timeleft_ms(const struct bcm2835_pm_wdt_s *wdt,
@@ -243,8 +274,8 @@ int bcm2835_pm_wdt_snapshot(const struct bcm2835_pm_wdt_s *wdt,
   return 0;
 }
 
-int bcm2835_pm_wdt_restore_timeout(struct bcm2835_pm_wdt_s *wdt,
-                                   uint32_t raw_register)
+static int wdt_restore_timeout(struct bcm2835_pm_wdt_s *wdt,
+                                uint32_t raw_register)
 {
   int ret = wdt_check(wdt);
 
@@ -259,6 +290,45 @@ int bcm2835_pm_wdt_restore_timeout(struct bcm2835_pm_wdt_s *wdt,
   return 0;
 }
 
+int bcm2835_pm_wdt_restore_timeout(struct bcm2835_pm_wdt_s *wdt,
+                                   uint32_t raw_register)
+{
+#ifdef CONFIG_BCM2835_PM_WDT_GUARD
+  int ret = bcm2835_pm_guard_raw_lock(wdt);
+  if (ret != 0) { return ret; }
+  return bcm2835_pm_guard_raw_unlock(wdt_restore_timeout(wdt, raw_register));
+#else
+  return wdt_restore_timeout(wdt, raw_register);
+#endif
+}
+
+#ifdef CONFIG_BCM2835_PM_WDT_GUARD
+int bcm2835_pm_wdt_hw_arm(struct bcm2835_pm_wdt_s *wdt,uint32_t ticks)
+{
+  if (!bcm2835_pm_guard_hardware_owned()) { return -EPERM; }
+  int ret = wdt_check(wdt);
+  if (ret != 0) { return ret; }
+  if (!ticks || ticks > PM_WDOG_MASK) { return -EINVAL; }
+  uint32_t control = getreg32(wdt->base + PM_RSTC);
+  if (control == UINT32_MAX) { return -EIO; }
+  putreg32(PM_PASSWORD | ticks, wdt->base + PM_WDOG);
+  putreg32(PM_PASSWORD | (control & PM_RSTC_WRCFG_CLR) | PM_RSTC_FULL,
+           wdt->base + PM_RSTC);
+  ARM64_DSB();
+  return 0;
+}
+
+int bcm2835_pm_wdt_hw_stop(struct bcm2835_pm_wdt_s *wdt)
+{
+  if (!bcm2835_pm_guard_hardware_owned()) { return -EPERM; }
+  int ret = wdt_check(wdt);
+  if (ret != 0) { return ret; }
+  putreg32(PM_PASSWORD | PM_RSTC_STOP, wdt->base + PM_RSTC);
+  ARM64_DSB();
+  return 0;
+}
+#endif
+
 int bcm2835_pm_wdt_reset(struct bcm2835_pm_wdt_s *wdt,
                          uint32_t *rstc, uint32_t *wdog)
 {
@@ -269,6 +339,10 @@ int bcm2835_pm_wdt_reset(struct bcm2835_pm_wdt_s *wdt,
     {
       return ret;
     }
+#ifdef CONFIG_BCM2835_PM_WDT_GUARD
+  ret = bcm2835_pm_guard_terminal(wdt->base, wdt->size);
+  if (ret != 0) { return ret; }
+#endif
 
   if (rstc != NULL)
     {
@@ -315,6 +389,10 @@ int bcm2835_pm_wdt_poweroff(struct bcm2835_pm_wdt_s *wdt)
     {
       return ret;
     }
+#ifdef CONFIG_BCM2835_PM_WDT_GUARD
+  ret = bcm2835_pm_guard_terminal(wdt->base, wdt->size);
+  if (ret != 0) { return ret; }
+#endif
 
   value = getreg32(wdt->base + PM_RSTS);
   if (value == UINT32_MAX)

@@ -210,6 +210,18 @@ config BCM2835_PM_WDT
 	  Control the PM watchdog timeout, start/stop/keepalive state and
 	  bounded hardware reset/poweroff sequences on a validated PM window.
 
+config BCM2835_PM_WDT_GUARD
+	bool "Coordinate PM watchdog clients with independent deadlines"
+	depends on ARCH_ARM64 && BUILD_FLAT && !SMP
+	select BCM2835_PM_WDT
+	default n
+	help
+	  Start/keepalive/stop on distinct original watchdog objects become
+	  independent client leases. The hardware always targets the earliest
+	  absolute CNTVCT deadline; a healthy client cannot mask a failed one.
+	  Expiry, clock/readback or synchronization faults stop all renewals.
+	  One physical PM block, at most16 clients, task context only.
+
 config RASPI_FIRMWARE_POWER
 	bool "Raspberry Pi firmware power-domain state"
 	depends on ARCH_ARM64 && BCM2835_MAILBOX
@@ -221,10 +233,13 @@ config RASPI_FIRMWARE_POWER
 config BCM2835_PM_WDT_DEV
 	bool "BCM2835 PM watchdog character device"
 	depends on BCM2835_PM_WDT
+	depends on BUILD_FLAT && !SMP
+	select BCM2835_PM_WDT_GUARD
 	default n
 	help
 	  Register /dev/watchdog0 with ioctl-only start, stop, keepalive,
-	  timeout and status operations.
+	  timeout and status operations. Each open/dup has an independent lease;
+	  close requires an explicitly stopped lease and never silently disarms.
 
 config XHCI
 	bool "Polled xHCI host controller core"

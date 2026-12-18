@@ -210,6 +210,27 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/drivers/usb/usb_hub.c" -o "${owner_binary}"
 "${owner_binary}"
 
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -DCONFIG_BCM2835_PM_WDT_GUARD \
+  -DCONFIG_DEVICEIO_BASEADDR=0xfe000000u \
+  -DRASPI4B_PCIE_CPU_WINDOW_BASE=0x600000000ull \
+  -DRASPI4B_PCIE_CPU_WINDOW_SIZE=0x10000u \
+  -I"${root}/tests/usb/include" -I"${root}/tests/thermal/include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/usb/test_raspi4b_usb_hid_guard.c" \
+  "${root}/tests/usb/owner_fixture.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_xhci_owner.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_xhci_dma.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_usb_hid.c" \
+  "${root}/drivers/usb/usb_hid_boot.c" \
+  "${root}/drivers/usb/xhci.c" \
+  "${root}/drivers/usb/usb_config.c" \
+  "${root}/drivers/usb/usb_hub.c" \
+  "${root}/drivers/watchdog/bcm2835_pm_guard.c" \
+  "${root}/drivers/watchdog/bcm2835_pm_wdt.c" -o "${owner_binary}"
+"${owner_binary}"
+
 for large in 0 1; do
   options=()
   if [[ "${large}" == 1 ]]; then options+=(-DTEST_FS_LARGEFILE); fi

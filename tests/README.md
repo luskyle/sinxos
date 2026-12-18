@@ -1146,3 +1146,29 @@ close/Halt失败和1087次owner-free输入加锁检查；通过字符设备实�
 指定端口诊断的ARM64库/ELF/镜像通过。主机模型和链接不替代实际内核/真机。
 下一依赖是USB raw PM watchdog与WLAN `/dev/watchdog0`的多客户端协调，
 再接实际常驻BSP入口；全部20类硬件及原SD恢复要求保持。
+
+
+共享 PM watchdog 协调器回归（2026-12-19）：
+
+`bash tests/watchdog/run_tests.sh` 新增编译实际coordinator/raw/字符设备/
+整机复位/BSP watchdog诊断，只替代内核、CNTVCT、MMIO和VFS原语。覆盖
+1600租约周期、raw与两个文件同时存在、dup独立配置/STOP、active close拒绝、
+19隔离故障、51逐寄存器故障边界和IRQ/重入/锁/终止准入；首次武装、加客户端、
+续期、last/nonlast STOP分别扫描。检查失败STOP已停止或延长硬件时仍恢复原
+最早期限、解锁失败在唤醒前隔离，以及实际BSP普通诊断、提前取消和故意超期。
+14份错误实现全部编译后被断言拒绝，前后未修改基线通过。
+
+USB总入口新增 `test_raspi4b_usb_hid_guard.c`：实际指定端口引擎、owner、
+helper、Hub/HID/config/xHCI、PM协调器和raw驱动，仅模型OS/CNTVCT/MMIO/
+DMA/设备侧。24个root/Hub、LS/FS/HS、初始供电和键鼠组合中，USB释放自己的
+租约后peer仍受保护；隔离Halt失败保留USB租约，peer频繁续期也不能超过USB
+原期限。shell四变体核对 `watchdog_stopped=0 guard_released=1` 独立输出。
+WLAN transport分别编译新旧模式，物理ACTIVE peer在新模式可共存、旧模式
+保持拒绝；这些是transport设备桩，不能当成真实WLAN/USB并发运行。
+
+配置测试补齐coordinator依赖的四种拒绝以及字符设备/PCIe缺guard拒绝，
+脚本产物显式包含GUARD。两种输入ABI、指定storage/键盘/鼠标和WLAN+HID
+共六种ARM64正常库/ELF/镜像、两个33 API独立ELF通过；`nm -u`为空，正常
+ELF实际提取coordinator，既有RWX告警保留。没有加载或启动这些镜像；指定
+身份1234:5678仍只是夹具。常驻HID worker未接BSP启动回调，新协调器的期限、
+混合负载与失败恢复仍须真机验收。完整20类硬件与原SD恢复要求保持。

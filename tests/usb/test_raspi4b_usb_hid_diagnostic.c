@@ -42,7 +42,9 @@ static unsigned int inject_at;
 static unsigned int setups;
 static unsigned int command_count;
 static unsigned int watchdog_starts;
+#ifndef TEST_REAL_PM_GUARD
 static unsigned int watchdog_stops;
+#endif
 static unsigned int diagnostic_cases;
 static unsigned int root_writes;
 static unsigned int child_writes;
@@ -54,6 +56,53 @@ static bool hub_target;
 static bool initially_powered;
 static uint16_t hub_status;
 static uint16_t hub_change;
+#ifdef TEST_REAL_PM_GUARD
+/* Keep the PM clock monotonic across successful USB fixture sessions. */
+static uint64_t pm_epoch;
+static uint64_t pm_expiry;
+static uint32_t pm_control, pm_ticks;
+static unsigned int pm_writes;
+
+static bool pm_read(uintptr_t address, uint32_t *value)
+{
+  if (address < XHCI_PM_BASE || address >= XHCI_PM_BASE + XHCI_PM_SIZE)
+    { return false; }
+  switch (address - XHCI_PM_BASE)
+    {
+      case 0x1c: *value = pm_control; break;
+      case 0x24:
+        *value = watchdog && pm_expiry > pm_epoch + fake.elapsed_us ?
+          (uint32_t)((pm_expiry - pm_epoch - fake.elapsed_us) * 65536u /
+                     1000000u) : watchdog ? 0 : pm_ticks;
+        break;
+      default: assert(0);
+    }
+  return true;
+}
+
+static bool pm_write(uintptr_t address, uint32_t value)
+{
+  if (address < XHCI_PM_BASE || address >= XHCI_PM_BASE + XHCI_PM_SIZE)
+    { return false; }
+  assert((value >> 24) == 0x5a);
+  pm_writes++;
+  value &= 0xffffffu;
+  switch (address - XHCI_PM_BASE)
+    {
+      case 0x1c:
+        pm_control = value;
+        watchdog = (value & 0x30u) == 0x20u;
+        break;
+      case 0x24:
+        pm_ticks = value & 0xfffffu;
+        pm_expiry = pm_epoch + fake.elapsed_us +
+                    ((uint64_t)pm_ticks * 1000000u + 65535u) / 65536u;
+        break;
+      default: assert(0);
+    }
+  return true;
+}
+#endif
 static void diagnostic_deliver(void);
 static const uint8_t hub_config[] =
 {
@@ -66,7 +115,13 @@ static const uint8_t hub_descriptor[] = { 9, 0x29, 4, 0x29, 0, 1, 0, 0, 255 };
 uint64_t test_read_cntfrq_el0(void)
 { return diagnostic_fault == INPUT_CLOCK && bh.normal ? 500 : 1000000; }
 uint64_t test_read_cntvct_el0(void)
-{ return diagnostic_fault == INPUT_BACKWARD && bh.normal ? 0 : fake.elapsed_us; }
+{
+  uint64_t value = fake.elapsed_us;
+#ifdef TEST_REAL_PM_GUARD
+  value += pm_epoch;
+#endif
+  return diagnostic_fault == INPUT_BACKWARD && bh.normal ? 0 : value;
+}
 const char *fdt_get(void) { return "model"; }
 uint32_t fdt_get_size(void) { return 6; }
 
@@ -80,6 +135,7 @@ int raspi4b_pcie_resources(const void *fdt, unsigned int size,
   return 0;
 }
 
+#ifndef TEST_REAL_PM_GUARD
 int bcm2835_pm_wdt_initialize(struct bcm2835_pm_wdt_s *w,
                               uintptr_t base, size_t size)
 {
@@ -107,6 +163,7 @@ int bcm2835_pm_wdt_stop(struct bcm2835_pm_wdt_s *w)
   watchdog = false;
   return 0;
 }
+#endif
 
 void up_udelay(unsigned int us)
 {
@@ -127,6 +184,10 @@ void up_invalidate_dcache(uintptr_t begin, uintptr_t end)
 
 uint32_t getreg32(unsigned long address)
 {
+#ifdef TEST_REAL_PM_GUARD
+  uint32_t value;
+  if (pm_read(address, &value)) { return value; }
+#endif
   assert(raspi4b_xhci_owner_held() && watchdog);
   assert(address >= RASPI4B_PCIE_CPU_WINDOW_BASE);
   return fake_read32(&fake, address - RASPI4B_PCIE_CPU_WINDOW_BASE + FAKE_MMIO_BASE);
@@ -134,6 +195,9 @@ uint32_t getreg32(unsigned long address)
 
 void putreg32(uint32_t value, unsigned long address)
 {
+#ifdef TEST_REAL_PM_GUARD
+  if (pm_write(address, value)) { return; }
+#endif
   assert(raspi4b_xhci_owner_held() && watchdog);
   assert(address >= RASPI4B_PCIE_CPU_WINDOW_BASE);
   uintptr_t offset = address - RASPI4B_PCIE_CPU_WINDOW_BASE;
@@ -341,6 +405,9 @@ static void diagnostic_prepare(bool child, unsigned int speed, bool power,
   unsigned int protocol)
 {
   assert(!raspi4b_usb_hid_retained() && !watchdog && !xhci.running);
+#ifdef TEST_REAL_PM_GUARD
+  pm_epoch += fake.elapsed_us;
+#endif
   fake_reset(); memset(&bh, 0, sizeof(bh));
   memset(g_xhci_children, 0, sizeof(g_xhci_children));
   g_xhci_target_fault = false; /* New simulated board, no recovery API. */
@@ -546,7 +613,10 @@ static void diagnostic_retained_guard(void)
   diagnostic_cases++;
 }
 
-int main(void)
+#ifndef RASPI4B_HID_DIAGNOSTIC_TEST_MAIN
+#define RASPI4B_HID_DIAGNOSTIC_TEST_MAIN main
+#endif
+int RASPI4B_HID_DIAGNOSTIC_TEST_MAIN(void)
 {
   unsigned int setup_counts[2] = { 0 }, command_counts[2] = { 0 };
   bool data[2][128] = { { 0 } };

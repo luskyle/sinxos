@@ -16,14 +16,14 @@
 | 1 | GENET MDIO、PHY 和 MAC | 真机部分验证：MDIO、PHY/MAC/RGMII 配置恢复、内部环回、物理 ARP、513 次 IRQ 收发及 IPv4/ARP/UDP 网卡适配已通过。100 Mbps 下 529 次 UDP 往返、两轮启停和恢复原千兆广告通过；千兆持续测试仍有丢包及对端 CRC 错误未定位。仍需千兆修复、持续压力/背压、在途停机、独立冷启动和链路变化监测。 | DTB、中断、DMA 地址与缓存、网络栈 |
 | 2 | DMA 缓冲区与同步 | 真机部分验证：BCM2835/BCM2711 通道空闲/复位与轮询内存拷贝通过 `--dma-test`；eMMC2 ADMA2+IRQ 扇区读取通过 `--sd-dma-test` 并与 PIO 一致。仍需中断驱动通道调度、分散聚集、持续压力和在途停机恢复。 | 内存布局、MMU、设备树 |
 | 3 | PCIe 主控制器 | 真机部分验证：在 15 秒 PM 看门狗保护下初始化桥/窗口/链路，通过配置空间发现 VL805，设置 BAR 并读取 xHCI 能力。早期 SError 阻塞已由当前初始化路径通过；仍需通用 PCI 框架、INTx/MSI 与运行中恢复。 | 时钟、复位、DMA、异常恢复 |
-| 4 | USB 主机和设备类 | 真机部分验证：板载 VIA Hub 枚举、128 次状态读取/命令及 DMA 停机已有证据。多根 EP0、Hub route/TT、FS/HS bulk、显式恢复、BOT/MSC/SCSI、只读 block/VFS、共享 owner 与指定存储 RAM 入口已有模型和 ARM64 链接。USB2 interrupt submit/poll、健康取消及匹配 STALL 恢复已实现。boot HID 键盘/鼠标公共类与32项原子输入队列已有222组合会话/1579报告及49份反向控制。新增默认关闭的 BSP 常驻 HID 会话，显式目标/供电、私有DMA、共享owner及排空/松键/退役：132组合会话、71故障、25预检、18份反向控制及ARM64链接通过。新增默认关闭的显式HID启动/指定端口/watchdog验收入口，202个BSP/wire场景、54个实际启动场景和五种ARM64镜像通过；独立事件数量/CRC/绝对期限与关闭后松键分别核对。OS输入上层和HID→X11/相对鼠标适配已补齐默认关闭的两种ABI模型/链接，256键码、100轮阻塞竞态及17份反向控制通过；默认关闭的私有输入worker已实现，两种ABI各200轮启停、42个隔离故障和实际helper/owner/class/xHCI组合通过；尚无板级节点/启动绑定或键鼠真机验收，先补USB/WLAN共享PM watchdog协调。仍需物理恢复、指定介质 bulk/CRC、块节点绑定、HID输入/布局集成、非boot解析、isochronous、IRQ/热插拔、USB-C和完整USB3。阶段证据见表后。 | PCIe、DMA、中断、USB 栈 |
+| 4 | USB 主机和设备类 | 真机部分验证：板载 VIA Hub 枚举、128 次状态读取/命令及 DMA 停机已有证据。多根 EP0、Hub route/TT、FS/HS bulk、显式恢复、BOT/MSC/SCSI、只读 block/VFS、共享 owner 与指定存储 RAM 入口已有模型和 ARM64 链接。USB2 interrupt submit/poll、健康取消及匹配 STALL 恢复已实现。boot HID 键盘/鼠标公共类与32项原子输入队列已有222组合会话/1579报告及49份反向控制。新增默认关闭的 BSP 常驻 HID 会话，显式目标/供电、私有DMA、共享owner及排空/松键/退役：132组合会话、71故障、25预检、18份反向控制及ARM64链接通过。新增默认关闭的显式HID启动/指定端口/watchdog验收入口，202个BSP/wire场景、54个实际启动场景和五种ARM64镜像通过；独立事件数量/CRC/绝对期限与关闭后松键分别核对。OS输入上层和HID→X11/相对鼠标适配已补齐默认关闭的两种ABI模型/链接，256键码、100轮阻塞竞态及17份反向控制通过；默认关闭的私有输入worker已实现，两种ABI各200轮启停、42个隔离故障和实际helper/owner/class/xHCI组合通过；尚无板级节点/启动绑定或键鼠真机验收；USB/WLAN共享PM watchdog协调已通过混合租约/故障模型与ARM64链接，仍待真机。仍需物理恢复、指定介质 bulk/CRC、块节点绑定、HID输入/布局集成、非boot解析、isochronous、IRQ/热插拔、USB-C和完整USB3。阶段证据见表后。 | PCIe、DMA、中断、USB 栈 |
 | 5 | GPIO 和引脚控制 | 真机部分验证：BCM GPIO 只读及 firmware expgpio 8 线状态/配置读取已通过 `--firmware-test`；LED 与固定/GPIO 稳压器只读描述通过真机检查。公共 pinctrl 引脚组占用、mux/pull 与恢复的 383 个 MMIO 故障模型、只读 BSP/DTB 模型、配置隔离与 ARM64 编译通过。已实现保留原始 `0xb4` 长度、完整范围/冲突校验后显式允许 BCM2711 pull 跨度至 `0xf4` 的 BSP 策略；带基础 DTB 的 48 个窗口/准备用例及三种反向控制通过，`--pinctrl-test` 已重建但快照尚待真机验收。板级写入仍拒绝，需最终运行时 DTB、peripheral 归属/接线、输出/复用电气验证及 GPIO IRQ。 | 明确接线及电气条件 |
 | 6 | I²C | 进行中：BSC 轮询/重复起始核心及 OS master 已实现；691 个单消息、1556 个 Sr MMIO 故障模型及 OS 适配测试通过。直接 BSC0/1/3/4/5/6 的纯 DTB 资源/clock/pin/GPIO/hog 冲突校验，57 个独立用例、含基准基础 DTB 的 75 个用例及完整 ARM64 链接通过。只读 pinctrl 的 GPIO pull 窗口策略已实现，I²C 结果仍保留原始描述。条件性父频率上界 API 的 30 组模型、两种 ABI 的 Sr 及三种反向控制通过，actual=0；持续上界保证仍未取得。新增默认关闭的 resources/master/pinctrl 生命周期组合，两种 ABI 各 676 个跨资源故障用例、五种反向控制及 ARM64 链接通过，按 BSC→pin→platform 关闭并保留未恢复故障。尚无实际 platform provider、可写 BSP policy、总线注册或真实收发。OS 客户端、IRQ/DMA、指定外设 Sr 波形/恢复仍待完成，禁用节点未启用。 | 时钟、引脚控制、外设 |
 | 7 | SPI | 未开始：验证模式、片选、收发及错误恢复，连接指定外设测试。 | 时钟、引脚控制、外设 |
 | 8 | SD/MMC 和存储 | 真机部分验证：指定 SD 卡的 PIO 读写及 FAT 正常重启；eMMC2 ADMA2+IRQ 读取已切换为块读取路径并通过真机诊断。仍需介质故障、热插拔、其他卡和写路径 DMA 验证。 | DMA、介质与恢复方案 |
 | 9 | 固件 mailbox | 真机部分验证：通用 property 接口、固件版本/温度/时钟、firmware GPIO/LED/regulator、固件时钟与 CPRMAN 只读诊断通过；共享缓冲串行化并保持超时隔离。仍需多通道及超时后完整恢复。 | DMA 地址与缓存、固件协议 |
 | 10 | 时钟、电源及温度 | 真机部分验证：CPRMAN 只读时钟计算与固件 UART/EMMC2 时钟交叉验证、AVS thermal `/dev/thermal0`、固件复位提供者、PM watchdog 寄存器读写恢复及固件 power-domain 状态读取已通过。VPU ungated/通用写入拒绝及 PLL channel 零分频修正，30 组模型、边界、三种反向控制和 ARM64 链接通过，尚待 VPU 真机核对。gate 密码/读回/有界 BUSY/失败恢复，124 个故障/时钟用例及四种反向控制通过，WLAN 74 个冷时钟故障边界及沿用 250 MHz 模型通过。新增五查询固件范围与前后 VPU 只读观测，29+24 个模型及两种反向控制通过，`CORECLOCKINFO ... lease=none` 已构建；未取得 BSC 持续固定频率或上界保证。实际 ARM64 镜像已重建但未上板。仍需通用时钟占用/成功会话归还、实际电源域切换、控制台/SD/aux UART 时钟切换、持续热管理。 | 固件接口及板级资源 |
-| 11 | RNG 和看门狗 | 真机部分验证：RNG200 原始字读取、看门狗复位路径、PM 看门狗超时读写恢复及 `/dev/watchdog0` 注册；`/dev/watchdog0` 的启动、完整超时喂狗、停止后等待、重启和故意超时复位已真机通过。仍需长期故障恢复和熵池。 | 健康监测、熵池 |
+| 11 | RNG 和看门狗 | 真机部分验证：RNG200 原始字读取、看门狗复位路径、PM 看门狗超时读写恢复及 `/dev/watchdog0` 注册；`/dev/watchdog0` 的启动、完整超时喂狗、停止后等待、重启和故意超时复位已真机通过。新增raw/file/dup独立期限协调、失败STOP回滚和故意超时诊断句柄保留，模型与六种ARM64镜像通过；新协调器尚未真机验收。仍需长期故障恢复和熵池。 | 健康监测、熵池 |
 | 12 | UART | 真机部分验证：PL011 轮询控制台与可选 RX IRQ/有界缓冲/阻塞读取；4096 字节中断接收、后续 shell 交互和重启恢复通过。TX 仍轮询，通用 termios、流控、其他 UART 和 SMP 待验证。 | 时钟、中断、引脚 |
 | 13 | Wi-Fi 和 SDIO | 真机部分验证：识别、CMD52/CMD53、拒绝写恢复、1/4 位切换、共享 IRQ158 和 BCM43455 800 KiB RAM/4096 字节跨窗口写读恢复通过。`--wifi-firmware-test --sd-dma-test` 已真机逐段上传/读回固件与 NVRAM 共 645379 字节，验证 token、CR4/HT/Function 2/SDPCM v4 就绪并恢复 inactive 核心和控制资源；192 次 SDIO 读取及 10 次 SD DMA/PIO 比较仍通过。SDPCM/CDC 已真机查询版本 7.45.234 与有效 MAC 并恢复；CLM 4733 字节七段下载、零状态和版本查询也已真机通过，详细记录见硬件指南。原始 CDC ioctl 能力查询和事件掩码写入/读回/恢复已真机通过；BDC v2/事件处理、数据 FIFO TX 和被动扫描故障模型通过主机测试；被动扫描已真机收到成功事件26并解析16条2.4 GHz BSS，DOWN/掩码/核心/SD 恢复通过。5 GHz 实际发现仍待已知 AP 验收；开放/WPA2 控制、独立 worker WLAN 网卡及常驻 BSP 入口的主机模型和 ARM64 链接通过；无关联 runtime 真机首轮完成关闭，第二轮 SDIO 初始枚举超时且旧诊断退出 shell。已准备枚举前 I/O reset 与保留安全 shell 的修正；直接常驻 BSP 模型通过首次/复用初始化及关闭故障注入，并修复看门狗文件关闭失败后缺少重启保护的问题。重复启停及原 SD 启动恢复待重新验收，不能算网络设备真机完成。仍需指定 AP 的关联/联网、5 GHz 实测、无线配置 ioctl、SDIO DMA/function IRQ、并发压力及蓝牙。WL_ON 输出控制仍未验收。 | SDIO、固件许可、网络栈 |
 | 14 | 蓝牙 | 未开始：确认 UART 路由及固件，验证发现、连接和数据。 | UART、固件许可、蓝牙栈 |
@@ -186,3 +186,20 @@ owner-free输入加锁检查通过。内部控制状态与负errno分离，submi
 guard绑定；下一步先补USB raw PM watchdog与WLAN `/dev/watchdog0`的
 多客户端协调，避免互相停保护。本轮被动串口3秒0字节、0写入，未上板。
 完整20类硬件范围和原物理恢复顺序保持，未把这一步标作全硬件支持完成。
+
+最新共享保护阶段（2026-12-19）：默认关闭的 `BCM2835_PM_WDT_GUARD`
+已接入实际raw start/keepalive/stop，Pi 4B PCIe bringup和字符设备显式依赖；
+16个独立绝对期限取最早值，STOP只撤本调用者，健康驱动不能覆盖故障驱动的
+期限。设备每open/dup独立，active close拒绝并保留；raw timeout/restore
+不得写入活动或未知reset mode。计时源/MMIO/同步故障锁定，失败STOP按原
+最早期限作一次保护性重装；显式reset不被正常调用者延长。故意超时诊断改为
+保留原文件到复位发生。USB报告区分guard_released和物理watchdog_stopped。
+1600租约周期、raw/file/dup同时存在、19隔离故障、51逐寄存器边界、真实BSP
+watchdog诊断、14份编译成功反向控制通过。实际selected-port/owner/helper/
+Hub/HID/xHCI/PM组合的24成功会话及失败Halt保留通过；WLAN新旧模式回归、
+USB/input/config回归通过。两种ABI、指定storage/键盘/鼠标和WLAN+HID组合
+共六种ARM64镜像、两个33 API独立ELF通过，无未定义符号，既有RWX告警保留。
+**没有新增真机证据，尚无实际BSP常驻HID worker绑定**；下一步接显式常驻
+端口/电源/guard回调及节点生命周期。共享PM硬件损坏时不能保证保护性写入
+成功，模型与链接不能代替物理故障恢复。完整20类范围及原SD/CRC→WLAN两轮→
+只读pinctrl/core→指定USB RAM/独立介质CRC恢复顺序保持。

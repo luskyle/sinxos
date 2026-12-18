@@ -14,5 +14,7 @@ void putreg32(uint32_t value, unsigned long address);
 uint64_t test_read_sctlr_el1(void);
 uint64_t test_read_csselr_el1(void);
 uint64_t test_read_ccsidr_el1(void);
+uint64_t test_read_cntfrq_el0(void);
+uint64_t test_read_cntvct_el0(void);
 void test_write_csselr_el1(uint64_t value);
 void test_isb(void);

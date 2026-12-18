@@ -516,6 +516,7 @@ if [[ "${PCIE_BRINGUP_TEST}" -eq 1 ]]; then
   CONFIG_LINES+=("CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST=y"
                  "CONFIG_PCIE_BRCMSTB=y"
                  "CONFIG_BCM2835_PM_WDT=y"
+                 "CONFIG_BCM2835_PM_WDT_GUARD=y"
                  "CONFIG_BCM2835_MAILBOX=y"
                  "CONFIG_FIRMWARE_RESET=y")
 fi
@@ -646,6 +647,7 @@ if [[ "${PM}" -eq 1 ]]; then
                  "CONFIG_BCM2835_MAILBOX=y"
                  "CONFIG_BCM2835_PM_WDT=y"
                  "CONFIG_BCM2835_PM_WDT_DEV=y"
+                 "CONFIG_BCM2835_PM_WDT_GUARD=y"
                  "CONFIG_RASPI_FIRMWARE_POWER=y")
 fi
 if [[ "${PM_TEST}" -eq 1 ]]; then

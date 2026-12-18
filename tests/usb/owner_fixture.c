@@ -10,6 +10,10 @@
 #include "owner_fixture.h"
 
 struct owner_fixture_s owner_fixture = { .task = 1 };
+static unsigned long critical_depth;
+unsigned long enter_critical_section(void) { return critical_depth++; }
+void leave_critical_section(unsigned long flags)
+{ assert(critical_depth == flags + 1); critical_depth = flags; }
 
 bool up_interrupt_context(void) { return owner_fixture.irq; }
 bool nxmutex_is_hold(mutex_t *mutex) { return mutex->holder == owner_fixture.task; }

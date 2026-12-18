@@ -6,6 +6,11 @@
 
 #pragma once
 
+/* BCM2835_PM_WDT_GUARD routes mutating APIs through independent leases keyed
+ * by the original object address. Keep that address stable through successful
+ * stop; failed start/stop may retain it. See bcm2835_pm_guard.h for semantics.
+ */
+
 #include "sinxos/stdbool.h"
 #include "sinxos/stddef.h"
 #include "sinxos/stdint.h"

@@ -364,6 +364,8 @@ pwd
 | USB-023 | A | 实际OS keyboard/mouse上层与HID事件适配：两种wheel ABI各256个独立数值映射、100轮双阻塞pthread读者到达/断开竞态、1000环回绕、16设备/读者与255事件边界；全读者原子背压、完整记录/鼠标padding、press/release转换、poll绑定/HUP/排空、旧inode/pending open/lower寿命、回调重入/open内注销、发布/注销/close失败和解锁前全局隔离通过。17份编译成功反向控制（16断言/1ASan）、完整USB/config回归、六种非法依赖拒绝、两个ARM64正常库/ELF/镜像与独立12 API ELF链接通过。OS/VFS仍为主机模型，正常BSP无输入调用/节点/worker，无布局/控制台或新真机，不作为键鼠/全硬件完成。 |
 | USB-024 | A | 默认关闭的HID输入私有worker：两种ABI各200轮键鼠启停、42隔离故障和16种双ABI编译成功反向控制通过。CPU pending保留、旧输入/释放排空、代数/回调请求、空报告预算、旧unlink文件/同名替换、guard/queue/cleanup隔离；实际worker/input/helper/owner/class/xHCI组合各18个LS/FS/HS root/TT会话、4个wire失败、2个close/Halt隔离失败和1087次owner-free加锁检查通过。两种ARM64正常库/ELF/镜像与19 API独立ELF、三个指定端口诊断ARM64镜像及完整USB/config通过。无实际BSP常驻启动/端口/电源/guard绑定或真机证据，先补USB/WLAN共享watchdog协调，全部20类范围保持。 |
 | WDT-001 | A/H | `./tests/watchdog/run_tests.sh` 检查标准 ioctl、超时取整与完整超时重装；真机 `--watchdog-test` 验证启动/喂狗/停止等待/重启，`--watchdog-reset-test` 配合 `--expect-reset-after` 验证故意超时返回 U-Boot 并恢复 SD，CRC 不变。 |
+| WDT-002 | A | 实际PM coordinator/raw/字符设备/reset/BSP watchdog诊断：1600租约周期、raw与两个FD混合、dup独立、19隔离故障、51逐寄存器故障边界、IRQ/重入/锁/未知reset mode/终止准入；失败STOP原期限重装、unlock前隔离、真实故意超时文件保留。14份错误实现编译后断言拒绝、前后基线通过；无新增真机。 |
+| USB-025 | A | 实际selected-port/owner/helper/Hub/HID/config/xHCI/PM协调器：24个root/Hub LS/FS/HS键鼠会话，USB释放自己的guard后peer继续受保护；Halt失败USB lease保留且健康peer不能覆盖原期限。shell四变体区分物理watchdog_stopped与guard_released；WLAN新旧transport模式回归通过。六种ARM64正常镜像和两个33 API ELF链接通过，不代表WLAN/USB真机并发、常驻BSP输入绑定或全硬件完成。 |
 | ARM64-EXC-001 | H | 真机 RAM 运行 `--exception-test --timer-test`：两次受控 BRK 均返回且异常深度为零，同时验证 IRQ、定时器及调度回归；不触发 SError。 |
 | ARM64-EXC-002 | H | 单核 flat `--timer-test` 中向休眠的另一任务发送捕获及忽略的信号 → 相对及绝对休眠正确报告 EINTR，忽略信号不提前唤醒；检查剩余时间、正常超时、处理器内嵌套休眠、屏蔽信号同步等待及异常深度，输出 `SIGNALTEST PASS error=0`。不覆盖取消、SMP、受保护构建或嵌套信号。 |
 

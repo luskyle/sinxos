@@ -144,6 +144,43 @@ out:
 
 int raspi4b_watchdog_reset_test(bool arm)
 {
+#ifdef CONFIG_BCM2835_PM_WDT_GUARD
+  /* Intentional timeout owns a live file lease until reset. Do not close an
+   * active file or open a different file to stop somebody else's watchdog.
+   * A failed START/STOP/close retains this context for failure diagnosis.
+   */
+  static struct file file;
+  static bool opened;
+  struct watchdog_status_s status;
+  int ret;
+
+  if (arm)
+    {
+      if (opened) { return -EBUSY; }
+      ret = file_open(&file, "/dev/watchdog0", O_RDWR);
+      if (ret != 0) { return ret; }
+      opened = true;
+      ret = watchdog_status(&file, &status);
+      if (ret == 0 && (status.flags & WDFLAGS_ACTIVE) != 0)
+        { ret = -EBUSY; }
+      if (ret == 0) { ret = file_ioctl(&file, WDIOC_SETTIMEOUT, 3000); }
+      if (ret == 0)
+        {
+          ret = file_ioctl(&file, WDIOC_START, 0);
+          if (ret == 0) { return 0; }
+        }
+      /* close refuses any retained/uncertain START. Preserve the file then. */
+      if (file_close(&file) == 0) { opened = false; }
+      return ret;
+    }
+
+  if (!opened) { return -ENODEV; }
+  ret = file_ioctl(&file, WDIOC_STOP, 0);
+  if (ret != 0) { return ret; }
+  ret = file_close(&file);
+  if (ret == 0) { opened = false; }
+  return ret;
+#else
   struct file file = { 0 };
   struct watchdog_status_s status;
   int cleanup;
@@ -179,4 +216,5 @@ int raspi4b_watchdog_reset_test(bool arm)
 
   cleanup = file_close(&file);
   return ret < 0 ? ret : cleanup;
+#endif
 }

@@ -51,6 +51,7 @@ static bool owned;
 static bool irq_attached;
 static bool selected;
 static bool guarded;
+static bool peer_guard;
 static bool guard_open;
 static bool core_touched;
 static bool window_changed;
@@ -261,7 +262,7 @@ int file_ioctl(struct file *filep, int command, unsigned long argument)
     {
       case WDIOC_GETSTATUS:
         ((struct watchdog_status_s *)(uintptr_t)argument)->flags =
-          guarded ? WDFLAGS_ACTIVE : 0;
+          guarded || peer_guard ? WDFLAGS_ACTIVE : 0;
         break;
       case WDIOC_SETTIMEOUT:
         assert(argument == 15000 && !guarded);
@@ -798,6 +799,24 @@ static void existing_fast_clock(void)
   assert(clock_enables == 0 && clock_rate == 250000000);
 }
 
+static void shared_peer(void)
+{
+  peer_guard = true; /* GETSTATUS is physical, not a per-file ACTIVE flag. */
+#ifdef CONFIG_BCM2835_PM_WDT_GUARD
+  runtime();
+  assert(stops == 2 && !guarded && peer_guard);
+#else
+  struct bcmf_sdpcm_s *session;
+  uint8_t mac[6];
+  bool acquired;
+  assert(raspi4b_sdio_wifi_open(&session, mac, &acquired) == -EBUSY &&
+         acquired && !guarded && !uploads);
+  assert(raspi4b_sdio_wifi_close() == 0);
+  restored();
+  assert(peer_guard && stops == 0);
+#endif
+}
+
 static void run_child(void (*scenario)(void), int output)
 {
   int status;
@@ -857,6 +876,7 @@ int main(void)
   run_child(existing_fast_clock, -1);
   run_child(runtime_sd_failure, -1);
   run_child(invalidation, -1);
+  run_child(shared_peer, -1);
   for (i = 0; i < 9; i++)
     {
       owned = i == 0;

@@ -238,10 +238,12 @@ int raspi4b_sdio_wifi_open(struct bcmf_sdpcm_s **session, uint8_t mac[6],
     {
       ret = file_ioctl(&g_wifi_runtime.guard, WDIOC_GETSTATUS,
                         (unsigned long)(uintptr_t)&status);
+#ifndef CONFIG_BCM2835_PM_WDT_GUARD
       if (ret == 0 && (status.flags & WDFLAGS_ACTIVE) != 0)
         {
           ret = -EBUSY;
         }
+#endif
     }
   if (ret == 0)
     {

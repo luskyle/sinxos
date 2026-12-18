@@ -93,6 +93,7 @@ int raspi4b_xhci_hid_selftest(const struct raspi4b_xhci_hid_plan_s *plan,
   r->host.error = hid_error;
   r->host.operation_error = hid_error ? -EIO : 0;
   r->host.cleanup_error = hid_error == -EUCLEAN ? -ETIMEDOUT : 0;
+  r->host.guard_released = hid_error == 0; /* A different client stays armed. */
   r->host.stage = 10; r->hid.stage = 7; r->reports = 2; r->events = 2;
   r->crc = plan->expected_crc;
   if (s->protocol == 1u)
@@ -148,6 +149,9 @@ int main(void)
               assert(!strstr(output, "USBHIDTEST SKIP"));
               assert(strstr(output, hid_error ? "USBHIDTEST FAIL" : "USBHIDTEST PASS"));
               assert(strstr(output, "reports=2 events=2"));
+              assert(strstr(output, hid_error == 0 ?
+                "watchdog_stopped=0 guard_released=1" :
+                "watchdog_stopped=0 guard_released=0"));
               assert(strstr(output, TEST_HID_PROTOCOL == 1 ?
                 "EVENT n=0 type=1 usage=4 value=1 buttons=0 dx=0 dy=0" :
                 "EVENT n=0 type=2 usage=0 value=0 buttons=1 dx=-1 dy=2"));

@@ -178,6 +178,7 @@ if ! grep -Fxq 'CONFIG_RASPI4B_PCIE_SELFTEST=y' "${pcie_bringup_config}" ||
    ! grep -Fxq 'CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST=y' "${pcie_bringup_config}" ||
    ! grep -Fxq 'CONFIG_PCIE_BRCMSTB=y' "${pcie_bringup_config}" ||
    ! grep -Fxq 'CONFIG_BCM2835_PM_WDT=y' "${pcie_bringup_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2835_PM_WDT_GUARD=y' "${pcie_bringup_config}" ||
    ! grep -Fxq 'CONFIG_BCM2835_MAILBOX=y' "${pcie_bringup_config}" ||
    ! grep -Fxq 'CONFIG_FIRMWARE_RESET=y' "${pcie_bringup_config}" ||
    grep -Fxq 'CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST=y' "${pcie_config}" ||
@@ -913,6 +914,7 @@ if ! grep -Fxq 'CONFIG_RASPI4B_PM=y' "${pm_config}" ||
    ! grep -Fxq 'CONFIG_RASPI4B_PM_SELFTEST=y' "${pm_config}" ||
    ! grep -Fxq 'CONFIG_BCM2835_PM_WDT=y' "${pm_config}" ||
    ! grep -Fxq 'CONFIG_BCM2835_PM_WDT_DEV=y' "${pm_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2835_PM_WDT_GUARD=y' "${pm_config}" ||
    ! grep -Fxq 'CONFIG_RASPI_FIRMWARE_POWER=y' "${pm_config}" ||
    grep -Fxq 'CONFIG_BCM2835_PM_WDT=y' "${qemu_config}" ||
    "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --pm-test \
@@ -920,6 +922,49 @@ if ! grep -Fxq 'CONFIG_RASPI4B_PM=y' "${pm_config}" ||
   printf 'PM diagnostic was not isolated to hardware builds.\n' >&2
   exit 1
 fi
+
+for variant in NO_BASE SMP NONFLAT NO_ARM64; do
+  cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+    "${TMP_DIR}/guard-invalid.config"
+  printf '\nCONFIG_BCM2835_PM_WDT=y\nCONFIG_BCM2835_PM_WDT_GUARD=y\n' \
+    >>"${TMP_DIR}/guard-invalid.config"
+  case "${variant}" in
+    NO_BASE) setting=BCM2835_PM_WDT; value=n ;;
+    SMP) setting=SMP; value=y ;;
+    NONFLAT) setting=BUILD_FLAT; value=n ;;
+    NO_ARM64) setting=ARCH_ARM64; value=n ;;
+  esac
+  expected='BCM2835_PM_WDT_GUARD requires'
+  if [[ "${variant}" == NO_ARM64 ]]; then expected='BCM2835_PM_WDT requires ARM64'; fi
+  sed -i "/^CONFIG_${setting}=/d" "${TMP_DIR}/guard-invalid.config"
+  printf 'CONFIG_%s=%s\n' "${setting}" "${value}" >>"${TMP_DIR}/guard-invalid.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/guard-${variant}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/guard-invalid.config" \
+       >"${TMP_DIR}/guard-invalid.log" 2>&1 ||
+     ! grep -Fq "${expected}" "${TMP_DIR}/guard-invalid.log"; then
+    printf 'PM coordinator invalid configuration accepted: %s\n' "${variant}" >&2
+    cat "${TMP_DIR}/guard-invalid.log" >&2
+    exit 1
+  fi
+done
+
+for variant in device pcie; do
+  if [[ "${variant}" == device ]]; then source_config="${pm_config}"
+  else source_config="${pcie_bringup_config}"; fi
+  sed '/^CONFIG_BCM2835_PM_WDT_GUARD=y$/d' "${source_config}" \
+    >"${TMP_DIR}/guard-missing.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/guard-missing-${variant}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/guard-missing.config" \
+       >"${TMP_DIR}/guard-missing.log" 2>&1 ||
+     ! grep -Eq 'BCM2835_PM_WDT_DEV requires|PCIe bring-up diagnostic requires' \
+       "${TMP_DIR}/guard-missing.log"; then
+    printf 'Missing PM coordinator accepted: %s\n' "${variant}" >&2
+    cat "${TMP_DIR}/guard-missing.log" >&2
+    exit 1
+  fi
+done
 
 cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" "${TMP_DIR}/pm-alone.config"
 printf '\nCONFIG_RASPI4B_PM_SELFTEST=y\n' >>"${TMP_DIR}/pm-alone.config"

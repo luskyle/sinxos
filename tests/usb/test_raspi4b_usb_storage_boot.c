@@ -87,6 +87,7 @@ int raspi4b_xhci_storage_selftest(
   r->error = storage_error;
   r->operation_error = storage_error ? -EIO : 0;
   r->cleanup_error = storage_error == -EUCLEAN ? -ETIMEDOUT : 0;
+  r->guard_released = storage_error == 0; /* A different client stays armed. */
   r->stage = 10;
   r->storage.stage = 9;
   r->storage.info.blocks = 1000000;
@@ -131,6 +132,9 @@ int main(void)
             {
               assert(!strstr(output, "USBSTORAGETEST SKIP"));
               assert(strstr(output, storage_error ? "USBSTORAGETEST FAIL" : "USBSTORAGETEST PASS"));
+              assert(strstr(output, storage_error == 0 ?
+                "watchdog_stopped=0 guard_released=1" :
+                "watchdog_stopped=0 guard_released=0"));
               assert(strstr(output, "blocks=1000000 block_size=512 reads=4 first_crc=0x0552f411 last_crc=0x3808af46 repeat_equal=1"));
               assert(strstr(output, supplied_crc ? "expected_requested=1 expected_match=1" :
                                                    "expected_requested=0 expected_match=0"));

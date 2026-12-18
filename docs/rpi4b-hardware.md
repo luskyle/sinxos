@@ -4185,3 +4185,73 @@ submit/poll/read ECANCELED均按失败关闭，不自动重试。
 随后接显式BSP端口/电源/guard回调与启动、物理恢复和指定键鼠验收。非boot
 解析、完整USB3/USB-C、IRQ/热插拔及其他19类缺项仍在清单中；完整20类目标、
 原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立CRC恢复顺序保持。
+
+
+### 共享 PM watchdog 协调器：2026-12-19，模型与链接通过、未上板
+
+已在原raw PM接口内接入默认关闭的 `BCM2835_PM_WDT_GUARD`，PCIe bringup
+与PM字符设备显式依赖。一个PM窗口、最多16个稳定对象地址标识；管理器不
+解引用保留调用者。每个raw调用者和每个open/dup有独立CNTVCT绝对期限，
+物理重装始终取最早值；STOP只撤本调用者。健康驱动不能把另一个失败驱动
+的期限延长。没有后台自动喂狗；IRQ/SMP/nonflat拒绝，锁等待有界。
+
+active/uncertain close返回EBUSY并保留上下文；dup只继承超时，不复制所有权。
+GETSTATUS继续报告物理ACTIVE/timeleft及本文件timeout；WLAN不再因已协调
+peer的物理ACTIVE而直接拒绝，真正准入交给START。未知reset mode、活动
+租约期间的raw timeout/restore拒绝。USB报告新增guard_released，保留
+watchdog_stopped的物理含义；peer仍在时可PASS且后者为0。
+
+计时源、期限、MMIO或同步错误锁定故障，正常调用者不再喂狗。STOP可能已
+关闭/延长硬件但读回或解锁失败时，保留原租约并按原最早期限作一次保护性
+重装，不给新完整interval。66个PM tick交接余量、读回和末次CNTVCT上界
+核对用于拒绝丢写及异常慢交接。显式reset/poweroff/reboot在故障后仍可
+请求并进入terminal，正常路径不能覆盖短复位。硬件损坏也可能使保护性写入
+失败，此时仍保持fault，不能宣称保护已确认。
+
+此次调用路径审计修复了故意超时诊断的active close：BSP保留同一个文件
+直到复位；提前取消只停止该文件。模型下正常watchdog诊断、提前取消重装、
+超期仍拒绝撤销保护均通过。历史2026-12-17真机watchdog结果属于旧实现，
+不作为新协调器验收依据。
+
+验证证据：
+
+- 实际coordinator/raw/字符设备/reset/BSP watchdog诊断组合，1600租约周期、
+  raw与两个文件同时存在及dup、19隔离故障、51逐寄存器边界；IRQ、重入、
+  锁获取/解锁、未知reset mode和terminal准入通过。
+- 14种故意破坏行为的实现均编译成功并被断言拒绝，前后未修改基线通过。
+- 实际selected-port/owner/helper/Hub/HID/config/xHCI/PM组合24个成功会话，
+  覆盖root/Hub、LS/FS/HS、初始供电和键鼠。失败Halt保留USB租约后，健康
+  peer反复续期仍不能跨过USB原期限；USB成功释放后peer物理保护保持。
+- 完整USB、WLAN两模式、两种输入ABI及配置隔离回归通过；四个shell变体
+  验证物理watchdog_stopped与guard_released分开报告。WLAN transport中的
+  GETSTATUS/文件API仍为桩，不能当作真实并发设备运行。
+- 两种输入ABI、指定storage/键盘/鼠标和WLAN+HID同配置共六种ARM64正常库、
+  ELF/镜像，以及两个独立保留33 API的ELF通过，无未定义符号；正常ELF
+  实际提取协调器，组合ELF同时提取WLAN open/close与指定HID入口。
+  既有RWX LOAD告警保留。常驻输入worker尚无BSP启动调用。
+
+| 构建 | 镜像 SHA-256 |
+| --- | --- |
+| base | `d580030b25781ba5a670134e557b038803d1d77568aea654c0feea88b26effa8` |
+| wheel | `4f292b2889cc365b26de7198344053bac4e04d5fe16679bdff63c5716715f9ac` |
+| hid-mouse | `be97c7186fe8ed86bc8b6cd91b0c9b663963a873cb690a8aabbd71bca2e4ab93` |
+| storage | `67ab12020b4b077a048d12423d8f84ffdd788a291751736d7d9bce12932fd225` |
+| hid-key | `d2a94533c6217f392dc7b95d75bde7f1cb72f0d3793394efdc0fb369c470f3ea` |
+| sinxos-pm-guard-combined-arm64-20261219 | `e5e30c37d3b3433730980f45eb1f919b4e6a7904a5a05aa1d97925185219f7ff` |
+
+证据位于 `/tmp/sinxos-pm-guard-tests-20261219.log`、
+`/tmp/sinxos-pm-guard-usb-combined-20261219.log`、
+`/tmp/sinxos-pm-guard-usb-20261219.log`、
+`/tmp/sinxos-pm-guard-wireless-20261219.log`、
+`/tmp/sinxos-pm-guard-input-20261219.log`、
+`/tmp/sinxos-pm-guard-config-20261219.log`、
+`/tmp/sinxos-pm-guard-mutations-20261219/`、
+`/tmp/sinxos-pm-guard-arm64-20261219/`、
+`/tmp/sinxos-pm-guard-target-arm64-20261219/`、
+`/tmp/sinxos-pm-guard-combined-arm64-20261219/`；索引为
+`/tmp/sinxos-pm-guard-manifest-20261219.json`。
+
+本阶段没有发送串口命令、加载镜像、覆盖SD或修改U-Boot环境，没有新增
+真机证据。1234:5678仍为构建夹具。下一步接共享协调器之上的显式BSP
+常驻端口/电源/guard回调与输入节点生命周期；原SD/CRC→WLAN两轮→只读
+pinctrl/core→指定USB RAM/独立介质CRC恢复顺序及全部20类硬件范围保持。
