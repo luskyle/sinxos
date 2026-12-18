@@ -6,7 +6,7 @@
 
 长期目标是在真实 Raspberry Pi 4 Model B 上支持全部板载硬件和接口。外部接口使用明确指定的代表性外设进行验证，不承诺兼容所有 USB 设备、HAT、摄像头、显示器或协议。设备出现在 DTB 中，或 QEMU 提供了对应模型，并不等于 SinxOS 已支持该设备。允许使用合法可获得的专有固件，但使用前必须记录其许可证、版本、再分发条件和依赖关系。
 
-当前 CLI 为单核 flat 配置，已在 QEMU 和真实 Pi 4B 上进入串口 shell；真机根据 DTB 检查内存及保留区，不使用 QEMU 的未验证 RAM 回退。这不代表全部 RAM、保护模式或其他硬件已经支持。`libs/fs/fat` 已参与实验性 `--sd-fat` 真机测试；`libs/net` 已接入可选构建，仅特定 IPv4 UDP 初始化配置经过初步验证，尚无网络设备和收发。
+当前 CLI 为单核 flat 配置，已在 QEMU 和真实 Pi 4B 上进入串口 shell；真机根据 DTB 检查内存及保留区，不使用 QEMU 的未验证 RAM 回退。这不代表全部 RAM、保护模式或其他硬件已经支持。`libs/fs/fat` 已参与实验性 `--sd-fat` 真机测试；`libs/net` 已通过可选 GENET 网卡接入 IPv4/ARP/UDP，100 Mbps 真机双向流量及两轮启停通过；千兆持续测试仍有丢包和对端 CRC 错误未定位。
 
 状态定义：
 
@@ -27,21 +27,21 @@
 | GIC 和定时器                 | **真机部分验证**：CLI 交互和 `uptime` 递增通过；不等同于完整 GIC、中断时序或实时性测量。 | GIC 配置、定时器中断及异常处理。在真机上测量周期中断和运行时间，测试中断屏蔽及错误处理。 |
 | 启动固件和 mailbox           | **真机部分验证**：固件经 U-Boot 启动内存中的 SinxOS 镜像并传递 DTB。SinxOS 的 mailbox 功能尚未验证。                                                   | 兼容的启动文件、时钟、电源和 mailbox 协议。记录固件版本，验证实际启动交接和所需服务。                                                 |
 | 启动 EEPROM 和板级控制       | 尚未验证。                                                                                                                                                   | 首先确认固件接口和安全的只读诊断方式；任何固件更新都需要单独的恢复方案和授权。                                                        |
-| PL011 控制台                 | **真机部分验证**：轮询串口双向交互、DTB 地址转换和 `/dev/console` 列表可用。节点选择目前固定，时钟和引脚由固件配置；无效配置拒绝情况仅在 QEMU 测试。 | 进一步验证实际引脚复用、串口路由和时钟。中断和缓冲模式需另行实现与验证。                                                              |
+| PL011 控制台                 | **真机部分验证**：轮询交互及可选 RX IRQ/有界缓冲/阻塞读取可用，4096 字节中断接收和后续 shell 通过。节点选择固定，时钟、波特率和引脚沿用固件配置。 | 通用 termios、TX 中断、流控、其他 UART、路由/时钟和 SMP 验证。 |
 | GPIO 和引脚控制              | **部分验证**：BCM2711 GPIO 的 DTB 发现、引脚功能和电平只读访问已在真机验证；输入/输出和复用保护只在 QEMU 测试。                                           | 引脚归属、复用和电气限制。在确认外部接线安全后，通过外部测量验证真机输入和输出；中断和上下拉尚未实现。                              |
 | 时钟、复位和电源             | BCM2711 看门狗整机复位已在真机部分验证；尚未实现通用的设备树时钟、复位和电源服务。                                                                        | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
-| PCIe                         | 尚未验证。当前提供的 DTB 描述了树莓派 4B PCIe 主控制器。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
-| USB 2/3                      | 尚未验证。QEMU 模型和真实树莓派拓扑必须分别核实。                                                                                                            | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。                            |
-| 有线以太网                   | **真机部分验证**：已发现 GENET 资源，读取 PHY 标识/链路并完成单帧内部 MAC 环回 DMA 收发；尚无物理链路上的 SinxOS 网络收发或协议栈。 | MAC/PHY 初始化、时钟、中断、物理链路 DMA 收发和集成后的网络协议栈。在真实链路上验证连接、地址配置及双向流量。 |
-| Wi-Fi                        | 尚未验证。                                                                                                                                                   | 确认实际模块、SDIO 路径、固件及许可证、无线与网络协议栈。在指定网络中验证扫描、连接、地址配置和数据传输。                             |
+| PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
+| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；尚无设备类和下游设备验收。                                                                                                            | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。                            |
+| 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
+| Wi-Fi                        | SDIO 轮询识别、CMD53 字节/块读取、错误恢复及 4 位总线已真机通过；无线固件和协议栈未接入。                                                                                                                                                   | 确认实际模块、SDIO 路径、固件及许可证、无线与网络协议栈。在指定网络中验证扫描、连接、地址配置和数据传输。                             |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
 | SPI 和 I2C                   | 尚未验证；当前提供的 DTB 中相关节点可能处于禁用状态。                                                                                                        | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | 尚未验证。                                                                                                                                                   | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | 尚未验证。                                                                                                                                                   | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
-| 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗用于 `reboot` 后重新进入 U-Boot 和网络启动；RNG200 可在专用测试镜像读取原始字；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。 | RNG 输出尚未接入熵池或完成熵质量评估；thermal 尚无持续监控、告警/降频或通用 thermal 框架支持。 |
+| 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。 | RNG 输出尚未接入熵池或完成熵质量评估；thermal 尚无持续监控、告警/降频或通用 thermal 框架支持。 |
 | 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现。 | 不改变 GPIO 方向/输出、稳压器或时钟；尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
 | 状态指示灯、USB-C 和可选 PoE | 尚未验证。实际存在的功能取决于具体板卡和连接的配件。                                                                                                         | 在制定并执行安全测试前，先确认指示灯和电源控制器归属、USB-C 数据与角色能力，以及可选 PoE 硬件。                                       |
 
@@ -131,7 +131,7 @@ Linux 驱动可能有 GPL 许可，直接复用须保留许可并审查整体组
 
 | 组件 | 上游候选 | 集成现状 |
 | --- | --- | --- |
-| GENET 网卡 | Zephyr 的 [GENET 驱动](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/ethernet/eth_bcmgenet.c)、[MDIO](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/ethernet/mdio/mdio_bcmgenet.c) 和[通用 PHY](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/ethernet/phy/phy_mii.c)，均标注 Apache-2.0；其 [BCM2711 设备树](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/dts/arm64/broadcom/bcm2711.dtsi)包含 GENET。 | MDIO 读写及 PHY 协商重启路径已适配并部分真机验证；完整 MAC 和 Zephyr 通用 PHY 尚未移植。它们依赖 Zephyr 的设备、网络包、PHY、线程和缓存接口；本项目 `libs/net` 仅验证了不接网卡的 UDP 初始化。其设备树兼容串也不同于本板实际启动 DTB。上游直接将缓冲区指针写入 DMA 描述符，移植时必须处理本板 `dma-ranges`、缓存、缓冲区生命周期和停止/错误路径，不能直接拷贝启用。 |
+| GENET 网卡 | Zephyr 的 [GENET 驱动](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/ethernet/eth_bcmgenet.c)、[MDIO](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/ethernet/mdio/mdio_bcmgenet.c) 和[通用 PHY](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/ethernet/phy/phy_mii.c)，均标注 Apache-2.0；其 [BCM2711 设备树](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/dts/arm64/broadcom/bcm2711.dtsi)包含 GENET。 | 已适配 MDIO/PHY、MAC/RGMII、DMA/IRQ 和本项目的单核 IPv4/ARP 网卡路径，100 Mbps UDP 真机通过，千兆稳定性未通过。Zephyr 通用网络接口未直接移植；它依赖 Zephyr 的设备、网络包、PHY、线程和缓存接口。其设备树兼容串也不同于本板实际启动 DTB。上游直接将缓冲区指针写入 DMA 描述符，移植时必须处理本板 `dma-ranges`、缓存、缓冲区生命周期和停止/错误路径，不能直接拷贝启用。 |
 | GENET 另一候选 | RT-Thread 的 [BCM GENET 驱动](https://github.com/RT-Thread/rt-thread/blob/9ec9427767a06ceaf4baeb6fb7c536c607bcd73b/bsp/raspberry-pi/dm/ethernet/eth-bcmgenet.c)，标注 Apache-2.0。 | 依赖 RT-Thread 设备、DMA、PHY 与网络接口，可与 Zephyr 版本比较，但也不是即插即用。 |
 | GENET Linux/U-Boot | [Linux 驱动](https://github.com/torvalds/linux/blob/master/drivers/net/ethernet/broadcom/genet/bcmgenet.c)为 GPL-2.0-only；[U-Boot 驱动](https://github.com/u-boot/u-boot/blob/master/drivers/net/bcmgenet.c)为 GPL-2.0-or-later。 | 可用于核对接口；不能当作 Apache-2.0 代码直接移植并重新标注许可证。任何源码复用需先审查组合及再分发义务。U-Boot 中网络可用不等于 SinxOS 已有网络。 |
 | I2C、SPI、mailbox、PWM、SDIO 等 | NuttX 上游已有 [BCM2711 板级驱动目录](https://github.com/apache/nuttx/tree/5f6ac1eac1b062e39b8a1ac3855ceef975f5fa38/arch/arm64/src/bcm2711)，相关源码标注 Apache-2.0。 | 优先对照本项目已有继承接口与实际 DTB，逐项移植和真机验收；不得仅凭源码存在就开启禁用节点或声明支持。 |
@@ -238,8 +238,9 @@ IRQ、定时器、补偿 tick、调度队列、FIFO 和任务生命周期测试�
 控制器和端点，并启用总线主控。DMA 所有权、故障恢复、固件复位及
 PCIe 中断仍需单独解决。
 
-本仓库保留 PCI 公共头文件，但尚无 `pci_register_controller`
-的公共实现和 xHCI 驱动。Apache-2.0 NuttX 上游提供
+本仓库保留 PCI 公共头文件，仍无 `pci_register_controller` 公共实现；
+现有 `drivers/pci/pcie_brcmstb.*` 和 `drivers/usb/xhci.*` 为受限的独立
+诊断接口，最新真机结果见下文阶段 3。Apache-2.0 NuttX 上游提供
 [PCI 核心](https://github.com/apache/nuttx/blob/5f6ac1eac1b062e39b8a1ac3855ceef975f5fa38/drivers/pci/pci.c)
 及 [PCI xHCI 适配](https://github.com/apache/nuttx/blob/5f6ac1eac1b062e39b8a1ac3855ceef975f5fa38/drivers/usbhost/usbhost_xhci_pci.c)，
 但该版本的 xHCI PCI ID 表尚未包含 VL805，仍须适配设备匹配、主机
@@ -1252,7 +1253,7 @@ Phase 2 公共驱动及真机 RAM 诊断结果：
   `CONFIG_RASPI4B_SD_DMA` 时使用该路径。
 - 三次 RAM 测试后均恢复原 SD 启动，MBR/system CRC32 保持
   `2d26bb8d` / `bff4c85f`。限制：DMA 尚无中断驱动通道调度；看门狗
-  设备 ioctl 未触发真机启动/超时复位；电源域仅查询未切换。
+  设备 ioctl 在之后的专用诊断已通过启动/超时复位；电源域仅查询未切换。
 
 ### GENET 物理 RGMII 收发诊断
 
@@ -1287,11 +1288,28 @@ PHY 链路变化或网络协议栈。
   `SDIOTEST PASS error=0 stage=8 st=0x00000001 rsp=0x00001000 clk=1/0x00000296:0x00003000->250000007 ver=0x99020000 caps=0x01210000 wl=1/1/1 ocr=0xb0ffff00 funcs=3 rca=0001 cccr=3202000000000040 cis=0010ac/2004d00200000000 fbr=00000000`，
   SD 启动区 CRC32 前后保持 `2d26bb8d`/`bff4c85f` 并恢复原 SD 启动。
   `tests/mmc/run_tests.sh`、`tests/sdio/run_tests.sh` 与构建隔离测试
-  通过；限制是仅轮询单字节 CMD52 识别，没有 CMD53/中断/4-bit 总线或
+  通过；基础识别仍只使用轮询单字节 CMD52，没有中断/4-bit 总线或
   Wi-Fi 固件和协议栈。R5 响应解析按 Linux `R5_STATUS` 掩码 `0xcb00`
   处理错误位，并忽略 `0x3000` 的 I/O current state 状态位。
-- **PCIe 访问实验**：在设备 MMU 中增加条件映射后，`--pcie-test`
-  仍只应输出 `PCIETEST PASS`，任何控制器寄存器读取都会触发 SError。
+- **SDIO CMD53 字节模式真机通过**：SDHCI/SDIO 主机新增有界 CMD53
+  字节模式（1–512 字节）和块模式（最多 511 块）PIO 读写、R5 提前失败、
+  参数/块数校验及命令/数据复位恢复，主机测试覆盖 4 字节对齐与非对齐
+  块、多块、读/写、CRC/超时及复位失败。真机 `--sdio-cmd53-test` 在
+  完整识别后先写 `CCCR.ABORT.RES`，再执行 CMD0/两次 CMD5/CMD3/CMD7
+  清除历史 I/O 数据状态；随后按 Linux `brcmfmac` 顺序在使能前设置并
+  恢复 Function 1 的 64 字节 FBR block size，按 `0x28` 请求并校验 ALP
+  可用位 `0x40`，切到 `0x21` 强制 ALP，选择 ChipCommon 背板窗口，使用
+  CMD53 增量读 4 字节核心 ID，再以固定地址单字节和第二次增量读对照，
+  最后恢复窗口、CHIPCLKCSR、FBR 和原 IOEx 位。最终 RAM 镜像 SHA-256 为
+  `bb0dbf68e6734293a60c9fec52458284e6cabcfc4289f0ff25a8b7916cda9f30`，
+  Rev 1.4 真机输出：
+  `SDIOCMD53TEST PASS error=0 stage=8 st=0x00000001 rsp=0x00001000 clk=1/0x00000296:0x00003000->250000007 ver=0x99020000 caps=0x01210000 wl=1/1/1 ocr=0xb0ffff00 funcs=3 rca=0001 cccr=3202000000000040 cis=0010ac/2004d00200000000 fbr=00000000 cmd53=1/1/00 stage=7 dstage=5 hs=0x00000022 hr=0x00001000 chipclk=40/61 val=15264345/45 f1before=0`，
+  其中 `val=15264345/45` 是 4 字节 ChipCommon 核心 ID `0x15264345`
+  与固定地址单字节 CMD53 读回的 `0x45`。启动前后 MBR/系统分区 CRC32 均为
+  `2d26bb8d`/`bff4c85f` 并恢复原 SD 启动。诊断不加载固件、不发网络/蓝牙
+  数据；该次仅验证字节模式，后续块模式与 4-bit 结果见下。
+- **早期 PCIe 访问实验（历史失败）**：当时在设备 MMU 中增加条件映射后，
+  `--pcie-test` 的临时控制器寄存器读取仍触发 SError。
   同一块板卡在 U-Boot 中使用 `md.l` 读取成功：
   `0xfd504068 = 0x000000b0`（PHYLINKUP+DL_ACTIVE 均置位）、
   `0xfd504008 = 0x88003000`、`0xfd509210 = 0x00000000`。
@@ -1300,10 +1318,192 @@ PHY 链路变化或网络协议栈。
 - **清除 HCR_EL2.AMO 的后果**：组合镜像 `--pcie-test --el2-amo-test`
   启动后 `EL2TEST`/`EL2AMOTEST` 正常，访问 PCIe 时不再出现 U-Boot
   的 EL2 SError 报告，但 CPU 随后无响应，串口不再输出且无法通过
-  串口复位恢复。该实验说明仅清除 AMO 不足；当前板卡需要一次物理
+  串口复位恢复。该实验说明仅清除 AMO 不足；当时板卡需要一次物理
   断电重启。后续诊断在访问 PCIe 前必须先具备可恢复的 EL1 SError
   处理或启用的 PM 看门狗，不得再次无防护访问。对应的 PCIe 临时
-  映射与探测代码已撤除，未进入默认构建或诊断脚本。
+  无防护探测代码已撤除。当前专用初始化采用下面的看门狗保护路径，
+  未完全隔离早期异常的每个原因。
+
+### 2026-12-17 看门狗、PCIe、USB 与 SDIO 扩展验收
+
+以下均在同一 Rev 1.4 Pi 4B 以 TFTP 加载 RAM 诊断镜像，测试后核对
+MBR/系统分区 CRC32 为 `2d26bb8d` / `bff4c85f` 并恢复原 SD 启动，
+未保存 U-Boot 环境或更新启动文件。
+
+- **看门狗设备**：修复 keepalive 重装剩余倒计时、STOP 丢失设定超时、
+  毫秒取整回报及标准 ioctl 结构问题。`--watchdog-reset-test` 镜像
+  SHA-256 `75ae20585be7ed7a663ab9b9d64b7154103cb3f0bcc8cee46af50726d97748bf`，
+  日志 `/tmp/sinxos-rpi4b-watchdog-reset-20261217-1345.log`：
+  `WATCHDOGTEST PASS error=0 timeout_ms=3000 before=1950 after=3000 restart=3000`。
+  停止后等待 3.2 秒仍运行，随后故意不喂狗，输出
+  `WATCHDOGRESET ARMED timeout_ms=3000` 并复位。ARMED 至 U-Boot banner
+  共 10.276 秒，含固件启动，不能据此推断纯硬件计时偏差。
+- **PCIe**：当前专用初始化在 15 秒 PM watchdog 保护下配置映射、
+  bridge bus/window，然后通知固件复位 VL805。镜像 SHA-256
+  `1e0c3e171a8ea3fe6ee076f83c96b63e9a7b0aeafb284aa6e474ee39f974797a`，
+  日志 `/tmp/sinxos-rpi4b-pcie-bringup-20261217-1400.log` 通过
+  `PCIEBRINGUP PASS error=0 stage=7 link=1 rev=0x00000304 status=0x000000b0`，
+  发现根桥 `14e4:2711`、VL805 `1106:3483`，BAR 从 `0x4` 配为
+  `0x80000004`（4 KiB），`PCIEXHCI PASS` 读回 xHCI 1.0/5 个 root port。
+  当前路径可用，早期 SError 的全部原因尚未严格隔离；INTx/MSI、
+  通用 PCI 枚举与冷启动独立性仍未验证。
+- **USB Hub 和连续 control transfer**：修复 EP0 dequeue cycle 位、
+  PORTSC.PED 的 W1C 写法、跨环 TD/link cycle/CH 位和首 TRB 发布顺序。
+  命令和传输均关联完成 TRB，IN 短包继续等待 status stage；DMA
+  停机失败时不撤销 watchdog。最终 `--xhci-test` 镜像 SHA-256
+  `813b072c2a0fafe67cd9fd6c7ff34d0942e65691d48da9839cda02204d8ec8cd`，
+  日志 `/tmp/sinxos-rpi4b-xhci-hub-20261217-final.log`：
+
+  ```text
+  XHCITEST PASS error=0 stage=12 caplen=0x20 ver=0x0100 slots=32 intr=4 ports=5 sp=31
+  XHCITEST DEV port=1 speed=3 ep0=64 desc=18/1 usb=0x0210 vid=0x2109 pid=0x3431 maxp0=64 class=9/0/1 configs=1
+  XHCITEST HUB ports=4 characteristics=0x00e0 status=0x0000 change=0x0000 connected=0x00000000 reads=128 noop=128 stopped=1
+  ```
+
+  成功配置板载 USB 2.0 Hub，读取四个下游端口 32 轮，command/EP0/event
+  环多次回绕，结束后确认控制器 Halted。当时没有下游连接设备；尚无
+  bulk/interrupt endpoint、多设备、USB 类驱动、热插拔或 USB-C 验收。
+  早期压力测试曾在第二次 EP0 回绕报告 TRB error，修复后上述诊断通过。
+- **SDIO 块模式、错误恢复及 4 位总线**：新增 card/host 协调的总线宽度
+  API，失败回滚两端并验证读回。`--sdio-data-test` 镜像 SHA-256
+  `cf1005ddb480e15e8715dcd47ab87d9e248dbdbc3b940064bcc202fa42e887ac`，
+  日志 `/tmp/sinxos-rpi4b-sdio-data-20261217-b.log` 通过
+  `SDIODATATEST PASS` 和
+  `SDIODATATEST DATA block=1 rejected=1 recovery=1 wide=1 restored=1`。
+  以 4 字节单块和两个固定地址块校验核心 ID/字节读结果；BCM43455
+  拒绝 CMD53 写 Function 1 窗口选择寄存器，测试核对 R5 范围错误、
+  CMD52/后续 CMD53 恢复，再切到 4 位读取并恢复 1 位及原控制状态。
+  这证明拒绝写后的恢复，**不证明成功数据写入**。DMA/中断、持续吞吐、
+  BCM43455 固件、Wi-Fi 和蓝牙仍待接入。
+
+测试工具 `--recover-on-reset` 遇到非预期 U-Boot banner 时拦截 autoboot，
+核对 CRC 并恢复 SD，同时保留测试失败结果。故意 watchdog reset 使用
+`--expect-reset-after`，只有明确观察到标志和后续 U-Boot 才执行恢复；
+未知静默状态不主动操作。
+
+### 2026-12-17 GENET 网络栈与 PL011 IRQ 验收
+
+以下仍使用 TFTP/RAM 镜像，测试后 MBR/system CRC32 保持
+`2d26bb8d` / `bff4c85f` 并恢复原 SD 启动。
+
+- **GENET IRQ**：`--genet-irq-test` 第二轮日志
+  `/tmp/sinxos-rpi4b-genet-irq-20261217-b.log` 输出
+  `tx=513 matched=513 irq_rx=513 irq_tx=513 stopped=1 error=0`，
+  镜像 SHA-256
+  `6af0bfda98b5f492b9b1bfccaf9b273c8390b3ae5c8f57294b4d4bc48690d29b`。
+  首轮 `/tmp/sinxos-rpi4b-genet-irq-20261217-a.log` 在
+  226 次发送/225 次匹配后超时，两轮间仅增加 ring 诊断，不能据后轮成功
+  宣称首轮根因已修复或长期稳定。
+- **100 Mbps 网络栈**：`bcmgenet_netdev` 将单核 GENET 接到 IPv4/ARP
+  网络栈，ISR 屏蔽/确认后交 HPWORK 每批最多处理 32 帧，满批重新排队；
+  坏帧丢弃后继续，队列/网络锁/停机/TX 超时错误停用接口。诊断使用标准
+  UDP socket、软件校验和及 12/64/256/512/1400 字节变化载荷，无重传。
+  `--genet-net-100m-test` 临时减少既有 PHY 广告到 100 Mbps，完成
+  513 次往返、ifdown/up 后再做 16 次，结束时恢复原广告与千兆协商。
+  最终日志 `/tmp/sinxos-rpi4b-genet-net-100m-20261217-final2.log`，
+  镜像 SHA-256
+  `1738a2cd9ceb820b9bd118911284397658700232204aa11650583ca3d9424991`：
+
+  ```text
+  GENETNETTEST PASS sent=529 matched=529 bytes=236464 cycles=2 stopped=1 stage=0 error=0
+  GENETNETTEST STATS tx=531 rx=531 irq_rx=531 irq_tx=531 dropped=0 requeues=0 fault=0
+  GENETNETTEST IP rx=529 drop=0 csum=0 UDP rx=529 drop=0 csum=0
+  GENETNETTEST MAC tx=531 good=531 fcs=0 fragments=0 irq=0x0006c000 speed=100 restored=1000
+  ```
+
+  主机 runner 日志
+  `/tmp/sinxos-rpi4b-genet-net-100m-run-20261217-final2.log` 记录收到
+  529 包/236464 字节，整轮、首 UDP 前、UDP 区间的主机接收错误计数
+  均无增量。永久注册的接口及 RX/TX DMA 缓冲在失败时也保留；
+  尚无 IPv6、组播、SMP 或链路变化监测。
+- **千兆失败保留**：`--genet-net-test` 的四次日志
+  `/tmp/sinxos-rpi4b-genet-net-20261217-{a,b,c,d}.log` 分别在
+  178/177、360/359、308/307、103/102（发送/匹配）失败。
+  最新 `d` 轮 MAC 报 TX104/good104、FCS0/fragment0；对端 UDP 区间
+  rx_errors +2、CRC +1，首次 UDP 前的 U-Boot 下载阶段亦有
+  rx_errors +1、CRC +1。MAC 后的 RGMII/PHY/线缆/对端尚未隔离，
+  不能认定线缆或软件中的任一项已经排除，不能用重传放宽验收。
+- **PL011 RX IRQ**：公共 `drivers/serial/pl011_rx.*` 只接管
+  RX/receive-timeout，不改变引脚、波特率、时钟、FIFO 或轮询 TX。
+  有界 ISR 和 256 槽软件队列（有效 255），错误单次上报且保留好字节；
+  semaphore 提供阻塞读取。`--uart-irq-test` 在 watchdog 保护下完成
+  32×128 字节挑战，最终日志
+  `/tmp/sinxos-rpi4b-uart-irq-20261217-final.log` 输出
+  `UARTIRQTEST PASS bytes=4096 irq=256 error=0`，后续 shell 交互和重启
+  恢复通过。镜像 SHA-256
+  `b6336a826ff2bcceea946bd3bcf79adef56e325b4b5c878a8a18387a8cf6e766`。
+  真机 IRQ 路径要求有效的 DTB 活动节点/IRQ153/level 配置，不做固定
+  IRQ 回退；QEMU 保留原实验实现。
+
+主机 ASAN/UBSAN 的 GENET/PHY/网卡和 PL011 桩测试、26 项 runner
+单元测试、配置隔离、默认真机/QEMU 构建及旧 QEMU UART IRQ/溢出回归通过。
+这些结果不替代未完成的千兆稳定性、长时间压力或其他硬件验收。
+
+### 2026-12-17 SDIO 主机中断验收
+
+公共 `sdhci_sdio` 新增可选事件回调和 IRQ 入口，轮询识别完成后，
+command、PIO buffer-ready 和 transfer-complete 采用 semaphore 阻塞等待。
+ISR 屏蔽信号、保留 W1C 状态，由任务按阶段确认；提前/合并事件和虚假
+唤醒共用有界超时。通知故障保持停用直到显式重新启用。
+
+`--sdio-irq-test` 在 15 秒 PM watchdog 保护下运行原 data 诊断，
+1 位和 4 位总线分别额外重复 32 轮、每轮 3 次只读 CMD53，结束恢复
+总线宽度、FBR/窗口/时钟/IOEx，屏蔽信号并解绑 IRQ158。
+mmcnr 和 eMMC2 共用该 IRQ，首轮诊断配置明确拒绝与 SD DMA 同用；
+后续共享分发器验收见下，SDIO function IRQ 仍未实现。
+
+当时旧临时 TFTP 服务已停止且普通用户无法绑定 69 端口，高端口下载
+尝试也未收到请求，未定位是 U-Boot 配置还是主机网络限制；测试工具已
+恢复 SD。随后通过现有 U-Boot `loadx` 和主机 `sx` 以 XMODEM-1K 加载
+RAM，核对镜像长度和 CRC 后启动，不写启动卡或保存 U-Boot 环境。
+镜像 SHA-256
+`787715de954f71c30c4938b9b6905f0968b19600f1dbbb680c7c59d0e0661dac`，
+完整串口日志 `/tmp/sinxos-rpi4b-sdio-irq-20261217-serial-c.log`，
+runner 日志 `/tmp/sinxos-rpi4b-sdio-irq-run-20261217-serial-c.log`：
+
+```text
+SDIOIRQTEST PASS error=0 stage=8
+SDIODATATEST DATA block=1 rejected=1 recovery=1 wide=1 restored=1
+SDIOIRQTEST IRQ count=680 waits=680 reads=192 detached=1
+```
+
+完整 PASS 行的 ChipCommon ID 为 `0x15264345`，与轮询结果一致。
+MBR/system CRC32 保持 `2d26bb8d` / `bff4c85f`，原 SD 启动恢复。
+ASAN/UBSAN 的公共主机测试、板级发现、配置隔离和原轮询镜像构建通过；
+runner 单元测试 32 项通过。该轮未验收 DMA、成功数据写入、function IRQ
+或共享 IRQ；固件及 Wi-Fi 通信仍待接入。
+
+### 2026-12-17 eMMC2 与 mmcnr 共享 IRQ158 验收
+
+新增板级 `raspi4b_mmc_irq`，唯一持有 IRQ158，分别注册两个控制器的
+回调。分发器总是访问两个已注册客户端，首个错误不会跳过第二个；
+移除 SDIO 时只移除其回调，保留 eMMC2 的 GIC 路由。最后一个回调移除
+后才禁用/解绑 GIC，即使解绑失败也先移除客户端指针。eMMC2 ISR 改为
+只确认本控制器 `STATUS & SIGNAL_ENABLE`，避免由另一控制器的 IRQ
+误清除 eMMC2 正在轮询的命令完成状态。
+
+组合 `--sdio-irq-test --sd-dma-test` 镜像 SHA-256
+`67212ff52bd059146fbd5936743406b39bf4fdbab793866923f4b2de7802d648`，
+经同样的 XMODEM/RAM 流程运行。日志
+`/tmp/sinxos-rpi4b-shared-mmc-irq-20261217-a.log`，runner 日志
+`/tmp/sinxos-rpi4b-shared-mmc-irq-run-20261217-a.log`：
+
+```text
+SDDMATEST PASS error=0 sector=0 bytes=512 first_word=0x1000b8fa irq=2 attached=1
+SDIOIRQTEST PASS error=0
+SDIODATATEST DATA block=1 rejected=1 recovery=1 wide=1 restored=1
+SDIOIRQTEST IRQ count=680 waits=680 reads=192 detached=1 sd_reads=10 sd_after=1
+```
+
+额外 10 次 SD 扇区 0 的 ADMA2/PIO 比较，分别在两个回调同时注册后、
+1/4 位 SDIO 读取期间每 8 轮一次、SDIO 回调解除后执行；每次 SD DMA
+重新统计并要求真实 IRQ，数据全部一致。原 SD 启动恢复且 MBR/system
+CRC32 不变。主机 ASAN/UBSAN 验证注册顺序、双回调/单方失败、分别移除、
+身份检查、attach/detach 故障及静态分发器复用；配置检查允许组合构建，
+保留禁中断/依赖缺失的拒绝。
+
+该结果证明交替读取及回调生命周期；同时在途的 DMA/PIO 压力、SMP 和
+SDIO function IRQ 仍未验收。
 
 ## 实施顺序
 

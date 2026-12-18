@@ -9,5 +9,9 @@
 
 int raspi4b_console_register(void);
 void raspi4b_console_error(const char *message, int error);
+struct file;
+unsigned int raspi4b_console_rx_interrupts(void);
+int raspi4b_uart_irq_guard_start(void);
+int raspi4b_uart_irq_selftest(struct file *console);
 
 #endif

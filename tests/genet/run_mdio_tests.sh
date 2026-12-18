@@ -9,7 +9,8 @@ cache_binary="$(mktemp)"
 mac_binary="$(mktemp)"
 dma_binary="$(mktemp)"
 ring_binary="$(mktemp)"
-trap 'rm -f -- "${binary}" "${link_binary}" "${restart_binary}" "${cache_binary}" "${mac_binary}" "${dma_binary}" "${ring_binary}"' EXIT
+netdev_binary="$(mktemp)"
+trap 'rm -f -- "${binary}" "${link_binary}" "${restart_binary}" "${cache_binary}" "${mac_binary}" "${dma_binary}" "${ring_binary}" "${netdev_binary}"' EXIT
 gcc -std=c11 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/genet/test_mdio.c" \
@@ -57,3 +58,13 @@ gcc -std=c11 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
   "${root}/drivers/net/bcmgenet/bcmgenet_dma.c" \
   -o "${ring_binary}"
 "${ring_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer \
+  -DCONFIG_NET_IPv4 -DCONFIG_NET_ARP -DCONFIG_SCHED_HPWORK \
+  -DCONFIG_NET_ETH_PKTSIZE=1514 \
+  -I"${root}/tests/genet/netdev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/genet/test_netdev.c" \
+  "${root}/drivers/net/bcmgenet/bcmgenet_netdev.c" \
+  -o "${netdev_binary}"
+"${netdev_binary}"

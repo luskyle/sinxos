@@ -55,6 +55,9 @@
 #ifdef CONFIG_RASPI4B_PM_SELFTEST
 #  include "raspi4b_pm.h"
 #endif
+#ifdef CONFIG_RASPI4B_WATCHDOG_SELFTEST
+#  include "sinxos/arch/arch.h"
+#endif
 #ifdef CONFIG_RASPI4B_SD_DMA_SELFTEST
 #  include "raspi4b_sd.h"
 #endif
@@ -808,6 +811,53 @@ int sinxos_shell_main(int argc, char *argv[])
 #endif
 
 
+#ifdef CONFIG_RASPI4B_WATCHDOG_SELFTEST
+  {
+    char result[192];
+    struct raspi4b_watchdog_test_result_s watchdog;
+    int test_ret = raspi4b_watchdog_selftest(&watchdog);
+    int length = snprintf(result, sizeof(result),
+                          "WATCHDOGTEST %s error=%d timeout_ms=%u before=%u after=%u restart=%u\n",
+                          test_ret == 0 ? "PASS" : "FAIL", test_ret,
+                          (unsigned int)watchdog.timeout_ms,
+                          (unsigned int)watchdog.before_feed_ms,
+                          (unsigned int)watchdog.after_feed_ms,
+                          (unsigned int)watchdog.restart_ms);
+
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+
+#ifdef CONFIG_RASPI4B_WATCHDOG_RESET_SELFTEST
+    if (test_ret == 0)
+      {
+        test_ret = raspi4b_watchdog_reset_test(true);
+        if (test_ret == 0)
+          {
+            static const char armed[] =
+              "WATCHDOGRESET ARMED timeout_ms=3000\n";
+
+            raspi4b_shell_write(&console, armed, sizeof(armed) - 1u);
+            up_mdelay(6000);
+            test_ret = raspi4b_watchdog_reset_test(false);
+            if (test_ret == 0)
+              {
+                test_ret = -ETIMEDOUT;
+              }
+          }
+      }
+
+    length = snprintf(result, sizeof(result),
+                      "WATCHDOGRESET FAIL error=%d\n", test_ret);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+#endif
+  }
+#endif
+
 #ifdef CONFIG_RASPI4B_SD_DMA_SELFTEST
   {
     char result[160];
@@ -921,6 +971,15 @@ int sinxos_shell_main(int argc, char *argv[])
   }
 #endif
 
+#ifdef CONFIG_RASPI4B_UART_IRQ_SELFTEST
+  ret = raspi4b_uart_irq_selftest(&console.file);
+  if (ret < 0)
+    {
+      raspi4b_console_error("UART IRQ payload diagnostic", ret);
+      (void)file_close(&console.file);
+      return ret;
+    }
+#endif
   raspi4b_shell_write(&console, ready, sizeof(ready) - 1);
 
 #ifdef CONFIG_RASPI4B_EL2_SELFTEST
@@ -1102,12 +1161,24 @@ int sinxos_shell_main(int argc, char *argv[])
 #endif
 #ifdef CONFIG_RASPI4B_SDIO_SELFTEST
   {
-    char result[384];
+    char result[512];
     struct raspi4b_sdio_test_result_s info = { 0 };
+#ifdef CONFIG_RASPI4B_SDIO_IRQ_SELFTEST
+    const char *name = "SDIOIRQTEST";
+    int test_ret = raspi4b_sdio_irq_selftest(&info);
+#elif defined(CONFIG_RASPI4B_SDIO_DATA_SELFTEST)
+    const char *name = "SDIODATATEST";
+    int test_ret = raspi4b_sdio_data_selftest(&info);
+#elif defined(CONFIG_RASPI4B_SDIO_CMD53_SELFTEST)
+    const char *name = "SDIOCMD53TEST";
+    int test_ret = raspi4b_sdio_cmd53_selftest(&info);
+#else
+    const char *name = "SDIOTEST";
     int test_ret = raspi4b_sdio_selftest(&info);
+#endif
     int length = snprintf(result, sizeof(result),
-                          "SDIOTEST %s error=%d stage=%u st=0x%08x rsp=0x%08x clk=%u/0x%08x:0x%08x->%u ver=0x%08x caps=0x%08x wl=%u/%u/%u ocr=0x%08x funcs=%u rca=%04x cccr=%02x%02x%02x%02x%02x%02x%02x%02x cis=%06x/%02x%02x%02x%02x%02x%02x%02x%02x fbr=%02x%02x%02x%02x\n",
-                          test_ret == 0 ? "PASS" : "FAIL", test_ret,
+                          "%s %s error=%d stage=%u st=0x%08x rsp=0x%08x clk=%u/0x%08x:0x%08x->%u ver=0x%08x caps=0x%08x wl=%u/%u/%u ocr=0x%08x funcs=%u rca=%04x cccr=%02x%02x%02x%02x%02x%02x%02x%02x cis=%06x/%02x%02x%02x%02x%02x%02x%02x%02x fbr=%02x%02x%02x%02x cmd53=%u/%u/%02x stage=%u dstage=%u hs=0x%08x hr=0x%08x chipclk=%02x/%02x val=%08x/%02x f1before=%u\n",
+                          name, test_ret == 0 ? "PASS" : "FAIL", test_ret,
                           info.stage, info.last_status, info.last_response,
                           info.clock_was_enabled ? 1u : 0u,
                           info.clock_ctl_before, info.clock_div_before,
@@ -1122,7 +1193,15 @@ int sinxos_shell_main(int argc, char *argv[])
                           info.cccr[6], info.cccr[7], info.cis_pointer,
                           info.cis[0], info.cis[1], info.cis[2], info.cis[3],
                           info.cis[4], info.cis[5], info.cis[6], info.cis[7],
-                          info.fbr[0], info.fbr[1], info.fbr[2], info.fbr[3]);
+                          info.fbr[0], info.fbr[1], info.fbr[2], info.fbr[3],
+                          info.cmd53_attempted ? 1u : 0u,
+                          info.cmd53_verified ? 1u : 0u,
+                          info.cmd53_flags, info.cmd53_stage,
+                          info.cmd53_data_stage, info.cmd53_host_status,
+                          info.cmd53_host_response,
+                          info.chipclock_before, info.chipclock_after,
+                          info.cmd53_value, info.cmd53_fixed_value,
+                          info.function1_was_enabled ? 1u : 0u);
     if (length > 0 && (size_t)length < sizeof(result))
       {
         raspi4b_shell_write(&console, result, (size_t)length);
@@ -1131,6 +1210,42 @@ int sinxos_shell_main(int argc, char *argv[])
       {
         raspi4b_console_error("format SDIO test result", -EIO);
       }
+#ifdef CONFIG_RASPI4B_SDIO_DATA_SELFTEST
+    length = snprintf(result, sizeof(result),
+                      "SDIODATATEST DATA block=%u rejected=%u recovery=%u wide=%u restored=%u\n",
+                      info.cmd53_block_verified ? 1u : 0u,
+                      info.cmd53_write_rejected ? 1u : 0u,
+                      info.cmd53_recovery_verified ? 1u : 0u,
+                      info.cmd53_wide_verified ? 1u : 0u,
+                      info.bus_width_restored ? 1u : 0u);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format SDIO data test result", -EIO);
+      }
+#endif
+#ifdef CONFIG_RASPI4B_SDIO_IRQ_SELFTEST
+    length = snprintf(result, sizeof(result),
+                      "SDIOIRQTEST IRQ count=%u waits=%u reads=%u detached=%u sd_reads=%u sd_after=%u\n",
+                      info.irq_count, info.irq_waits, info.irq_reads,
+                      info.irq_detached ? 1u : 0u, info.shared_sd_reads,
+                      info.shared_sd_after ? 1u : 0u);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+
+    if (test_ret < 0)
+      {
+        /* Retain the reset guard after a failed IRQ diagnostic. */
+
+        (void)file_close(&console.file);
+        return test_ret;
+      }
+#endif
   }
 #endif
 #ifdef CONFIG_RASPI4B_MAILBOX_SELFTEST
@@ -1299,6 +1414,16 @@ int sinxos_shell_main(int argc, char *argv[])
                       info.config_num_interfaces, info.config_attributes,
                       info.config_max_power, info.interface_class,
                       info.interface_subclass, info.interface_protocol);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+
+    length = snprintf(result, sizeof(result),
+                      "XHCITEST HUB ports=%u characteristics=0x%04x status=0x%04x change=0x%04x connected=0x%08x reads=%u noop=%u stopped=%u\n",
+                      info.hub_ports, info.hub_characteristics,
+                      info.hub_status, info.hub_change, info.hub_connected,
+                      info.hub_status_reads, info.noop_commands, info.stopped);
     if (length > 0 && (size_t)length < sizeof(result))
       {
         raspi4b_shell_write(&console, result, (size_t)length);
@@ -1687,6 +1812,59 @@ int sinxos_shell_main(int argc, char *argv[])
         }
     }
 #endif
+#ifdef CONFIG_RASPI4B_GENET_NET_SELFTEST
+    {
+      struct raspi4b_genet_net_result_s network = { 0 };
+      int network_ret = test_ret;
+
+      if (network_ret == 0)
+        {
+          network_ret = raspi4b_genet_net_selftest(
+            fdt_get(), fdt_get_size(), &info, &network);
+        }
+
+      length = snprintf(result, sizeof(result),
+                        "GENETNETTEST %s sent=%u matched=%u bytes=%u cycles=%u stopped=%u stage=%u error=%d\n",
+                        network_ret == 0 ? "PASS" : "FAIL",
+                        network.sent, network.matched, network.bytes,
+                        network.cycles, network.stopped, network.stage,
+                        network_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+
+      length = snprintf(result, sizeof(result),
+                        "GENETNETTEST STATS tx=%u rx=%u irq_rx=%u irq_tx=%u dropped=%u requeues=%u fault=%d\n",
+                        network.tx_packets, network.rx_packets,
+                        network.irq_rx, network.irq_tx, network.dropped,
+                        network.requeues, network.fault);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+
+      length = snprintf(result, sizeof(result),
+                        "GENETNETTEST IP rx=%u drop=%u csum=%u UDP rx=%u drop=%u csum=%u\n",
+                        network.ip_received, network.ip_dropped,
+                        network.ip_checksums, network.udp_received,
+                        network.udp_dropped, network.udp_checksums);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+
+      length = snprintf(result, sizeof(result),
+                        "GENETNETTEST MAC tx=%u good=%u fcs=%u fragments=%u irq=0x%08x speed=%u restored=%u\n",
+                        network.hw_packets, network.hw_good, network.hw_fcs,
+                        network.hw_fragments, network.hw_irq, network.speed,
+                        network.restored_speed);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+    }
+#endif
 #ifdef CONFIG_RASPI4B_GENET_PHYSICAL_SELFTEST
     {
       struct raspi4b_genet_physical_result_s physical = { 0 };
@@ -1715,6 +1893,34 @@ int sinxos_shell_main(int argc, char *argv[])
         {
           raspi4b_console_error("format GENET physical result", -EIO);
         }
+#ifdef CONFIG_RASPI4B_GENET_IRQ_SELFTEST
+      length = snprintf(result, sizeof(result),
+                        "GENETIRQTEST %s tx=%u matched=%u rx=%u tx_wraps=%u rx_wraps=%u irq_rx=%u irq_tx=%u irq_errors=%u stopped=%u error=%d\n",
+                        physical_ret == 0 ? "PASS" : "FAIL",
+                        physical.tx_frames, physical.matched,
+                        physical.rx_frames, physical.tx_wraps,
+                        physical.rx_wraps, physical.irq_rx,
+                        physical.irq_tx, physical.irq_errors,
+                        physical.dma_stopped, physical_ret);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+      else
+        {
+          raspi4b_console_error("format GENET IRQ result", -EIO);
+        }
+      length = snprintf(result, sizeof(result),
+                        "GENETIRQTEST RING initial=%08x rx=%08x/%08x tx=%08x/%08x desc=%08x ptr=%08x/%08x\n",
+                        physical.dma_debug[0], physical.dma_debug[1],
+                        physical.dma_debug[2], physical.dma_debug[3],
+                        physical.dma_debug[4], physical.dma_debug[5],
+                        physical.dma_debug[6], physical.dma_debug[7]);
+      if (length > 0 && (size_t)length < sizeof(result))
+        {
+          raspi4b_shell_write(&console, result, (size_t)length);
+        }
+#endif
     }
 #endif
 #ifdef CONFIG_RASPI4B_GENET_PHY_INIT_SELFTEST

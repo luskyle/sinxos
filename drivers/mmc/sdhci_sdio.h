@@ -7,7 +7,15 @@
 #pragma once
 
 #include "sinxos/stdbool.h"
+#include "sinxos/stddef.h"
 #include "sinxos/stdint.h"
+
+#define SDHCI_SDIO_STAGE_IDLE     0u
+#define SDHCI_SDIO_STAGE_COMMAND  1u
+#define SDHCI_SDIO_STAGE_DATA     2u
+#define SDHCI_SDIO_STAGE_COMPLETE 3u
+#define SDHCI_SDIO_STAGE_RECOVER  4u
+#define SDHCI_SDIO_STAGE_DONE     5u
 
 struct sdhci_sdio_ops_s
 {
@@ -23,6 +31,25 @@ struct sdhci_sdio_config_s
   uint32_t base_clock_hz;
 };
 
+/* Optional blocking event transport. The caller serializes host operations,
+ * attaches sdhci_sdio_interrupt() to the validated controller IRQ, and keeps
+ * the host and callbacks alive until the IRQ is disabled and detached.
+ * lock/unlock exclude that IRQ; wait must retain notifications sent before
+ * sleeping, return 0 on wake or a negative errno, and have a bounded timeout.
+ * notify is IRQ-safe. time_us is a monotonic unsigned microsecond counter.
+ * The event transport must be fresh or drained each time IRQs are enabled.
+ */
+
+struct sdhci_sdio_event_ops_s
+{
+  unsigned long (*lock)(void *context);
+  void (*unlock)(void *context, unsigned long flags);
+  int (*wait)(void *context, unsigned int timeout_us);
+  int (*notify)(void *context);
+  uint64_t (*time_us)(void *context);
+  void *context;
+};
+
 struct sdhci_sdio_host_s
 {
   struct sdhci_sdio_ops_s ops;
@@ -31,7 +58,24 @@ struct sdhci_sdio_host_s
   uint32_t base_clock_hz;
   uint32_t last_status;
   uint32_t last_response;
+  unsigned int last_data_stage;
+  struct sdhci_sdio_event_ops_s event;
+  bool irq_enabled;
+  bool irq_notified;
+  int irq_error;
+  unsigned int irq_count;
+  unsigned int irq_waits;
 };
+
+/* Enable after polled initialization, with controller signals masked and
+ * no operation in flight. No SDIO function/card IRQ is enabled by this API.
+ * Disable before reinitializing or releasing any callback/IRQ resources.
+ */
+
+int sdhci_sdio_enable_irq(struct sdhci_sdio_host_s *host,
+                          const struct sdhci_sdio_event_ops_s *event);
+void sdhci_sdio_disable_irq(struct sdhci_sdio_host_s *host);
+int sdhci_sdio_interrupt(struct sdhci_sdio_host_s *host);
 
 struct sdhci_sdio_info_s
 {
@@ -55,3 +99,22 @@ int sdhci_sdio_read_byte(struct sdhci_sdio_host_s *host,
 int sdhci_sdio_write_byte(struct sdhci_sdio_host_s *host,
                           unsigned int function, uint32_t address,
                           uint8_t value, uint8_t *flags);
+int sdhci_sdio_set_bus_width(struct sdhci_sdio_host_s *host,
+                              unsigned int width);
+
+/* CMD53 data transfers.  A zero block_size selects SDIO byte mode and
+ * length must be 1..512.  A nonzero block_size selects block mode and
+ * length must be an exact multiple of block_size, with at most 511 blocks.
+ * Output flags is updated when an R5 response is available.  Buffer contents
+ * are undefined after a data-phase error.
+ */
+
+int sdhci_sdio_read_extended(struct sdhci_sdio_host_s *host,
+                             unsigned int function, uint32_t address,
+                             void *buffer, size_t length, size_t block_size,
+                             bool increment_address, uint8_t *flags);
+int sdhci_sdio_write_extended(struct sdhci_sdio_host_s *host,
+                              unsigned int function, uint32_t address,
+                              const void *buffer, size_t length,
+                              size_t block_size, bool increment_address,
+                              uint8_t *flags);

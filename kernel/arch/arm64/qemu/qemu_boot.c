@@ -228,6 +228,15 @@ void arm64_chip_boot(void)
                                 RASPI4B_PCIE_MMIO_SIZE,
                                 false);
     }
+  if (ret == 0)
+    {
+      ret = raspi4b_nomap_check(fdt_get(), fdt_get_size(),
+                                CONFIG_RAMBANK1_ADDR, CONFIG_RAM_END,
+                                RASPI4B_PCIE_CPU_WINDOW_BASE,
+                                RASPI4B_PCIE_CPU_WINDOW_BASE +
+                                RASPI4B_PCIE_CPU_WINDOW_SIZE,
+                                false);
+    }
 #  endif
   if (ret < 0)
     {

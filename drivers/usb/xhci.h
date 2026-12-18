@@ -132,6 +132,7 @@ struct xhci_s
   uint32_t ep0_index;
   uint32_t ep0_cycle;
   unsigned int ep0_count;
+  unsigned int ep0_slot_id;
   bool ep0_running;
 };
 
@@ -142,6 +143,8 @@ int xhci_initialize(struct xhci_s *xhci, uintptr_t mmio,
 int xhci_port_read(const struct xhci_s *xhci, unsigned int port,
                    uint32_t *portsc);
 int xhci_power_ports(const struct xhci_s *xhci);
+int xhci_stop(struct xhci_s *xhci);
+int xhci_noop(struct xhci_s *xhci);
 int xhci_port_reset(const struct xhci_s *xhci, unsigned int port,
                     uint32_t *portsc_after);
 int xhci_enable_slot(struct xhci_s *xhci, unsigned int *slot_id);

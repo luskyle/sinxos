@@ -1,0 +1,165 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include "sinxos/arch/arm64/arm64_arch.h"
+#include "sinxos/errno.h"
+#include "sinxos/stddef.h"
+#include "sinxos/string.h"
+
+#include "pl011_rx.h"
+
+#define UART_DR       0x00u
+#define UART_ECR      0x04u
+#define UART_FR       0x18u
+#define UART_IMSC     0x38u
+#define UART_ICR      0x44u
+#define UART_RXFE     (1u << 4)
+#define UART_RXIM     (1u << 4)
+#define UART_RTIM     (1u << 6)
+#define UART_RX_IRQS  (UART_RXIM | UART_RTIM)
+#define UART_DR_ERROR 0x0f00u
+#define UART_IRQ_BUDGET 256u
+
+static int pl011_rx_mask(struct pl011_rx_s *rx, int enable)
+{
+  uint32_t mask;
+
+  if (rx == NULL || rx->base == 0)
+    {
+      return -EINVAL;
+    }
+
+  mask = getreg32(rx->base + UART_IMSC);
+  mask = enable ? mask | UART_RX_IRQS : mask & ~UART_RX_IRQS;
+  putreg32(mask, rx->base + UART_IMSC);
+  ARM64_DSB();
+  return (getreg32(rx->base + UART_IMSC) & UART_RX_IRQS) ==
+         (enable ? UART_RX_IRQS : 0u) ? 0 : -EIO;
+}
+
+int pl011_rx_enable(struct pl011_rx_s *rx)
+{
+  return pl011_rx_mask(rx, 1);
+}
+
+int pl011_rx_disable(struct pl011_rx_s *rx)
+{
+  return pl011_rx_mask(rx, 0);
+}
+
+int pl011_rx_prepare(struct pl011_rx_s *rx, uintptr_t base,
+                      int (*notify)(void *), void *arg)
+{
+  if (rx == NULL || base == 0 || (base & 3u) != 0 ||
+      base > UINTPTR_MAX - UART_ICR || notify == NULL)
+    {
+      return -EINVAL;
+    }
+
+  /* Other enabled interrupt sources would need another handler. */
+
+  if ((getreg32(base + UART_IMSC) & ~UART_RX_IRQS) != 0)
+    {
+      return -EBUSY;
+    }
+
+  memset(rx, 0, sizeof(*rx));
+  rx->base = base;
+  rx->notify = notify;
+  rx->arg = arg;
+  return pl011_rx_disable(rx);
+}
+
+int pl011_rx_ready(const struct pl011_rx_s *rx)
+{
+  return rx != NULL && (rx->error != 0 || rx->head != rx->tail);
+}
+
+int pl011_rx_pop(struct pl011_rx_s *rx, unsigned char *byte)
+{
+  int error;
+
+  if (rx == NULL || byte == NULL || rx->base == 0)
+    {
+      return -EINVAL;
+    }
+
+  if (rx->error != 0)
+    {
+      error = rx->error;
+      rx->error = 0;
+      return error;
+    }
+
+  if (rx->head == rx->tail)
+    {
+      return -EAGAIN;
+    }
+
+  *byte = rx->buffer[rx->tail];
+  rx->tail = (rx->tail + 1u) % PL011_RX_CAPACITY;
+  return 1;
+}
+
+int pl011_rx_interrupt(struct pl011_rx_s *rx)
+{
+  unsigned int count;
+  unsigned int next;
+  uint32_t value;
+  int was_ready;
+  int ret;
+
+  if (rx == NULL || rx->base == 0 || rx->notify == NULL)
+    {
+      return -EINVAL;
+    }
+
+  rx->interrupts++;
+  was_ready = pl011_rx_ready(rx);
+  putreg32(UART_RTIM, rx->base + UART_ICR);
+  for (count = 0; count < UART_IRQ_BUDGET; count++)
+    {
+      if ((getreg32(rx->base + UART_FR) & UART_RXFE) != 0)
+        {
+          break;
+        }
+
+      value = getreg32(rx->base + UART_DR);
+      if ((value & UART_DR_ERROR) != 0)
+        {
+          rx->errors++;
+          rx->error = rx->error != 0 ? rx->error : -EIO;
+          putreg32(0, rx->base + UART_ECR);
+          continue;
+        }
+
+      next = (rx->head + 1u) % PL011_RX_CAPACITY;
+      if (next == rx->tail)
+        {
+          rx->overflow++;
+          rx->error = rx->error != 0 ? rx->error : -EOVERFLOW;
+          continue;
+        }
+
+      rx->buffer[rx->head] = value;
+      rx->head = next;
+      rx->received++;
+    }
+
+  if (count == UART_IRQ_BUDGET)
+    {
+      rx->budget_exits++;
+    }
+
+  if (!was_ready && pl011_rx_ready(rx))
+    {
+      ret = rx->notify(rx->arg);
+      if (ret < 0)
+        {
+          rx->error = ret;
+          (void)pl011_rx_disable(rx);
+          return ret;
+        }
+    }
+
+  return 0;
+}

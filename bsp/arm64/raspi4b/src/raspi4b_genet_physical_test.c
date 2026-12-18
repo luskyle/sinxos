@@ -4,7 +4,11 @@
  * SPDX-License-Identifier: Apache-2.0
  ****************************************************************************/
 
+#include "sinxos-conf.h"
+
 #include <arch/chip/chip.h>
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/arm64/arm64_arch.h"
 #include "sinxos/errno.h"
 #include "sinxos/libs/kmalloc.h"
 #include "sinxos/stddef.h"
@@ -15,6 +19,53 @@
 #include "drivers/net/bcmgenet/bcmgenet_mac.h"
 #include "drivers/net/bcmgenet/bcmgenet_regs.h"
 #include "raspi4b_genet.h"
+
+#ifdef CONFIG_RASPI4B_GENET_IRQ_SELFTEST
+#  include "sinxos/arch/irq.h"
+#  include "sinxos/fcntl.h"
+#  include "sinxos/fs/fs.h"
+#  include "sinxos/libs/timers/watchdog.h"
+#  define GENET_PHYSICAL_ROUNDS 513u
+
+struct genet_irq_test_s
+{
+  uintptr_t base;
+  volatile unsigned int rx;
+  volatile unsigned int tx;
+  volatile unsigned int errors;
+};
+
+static int raspi4b_genet_test_irq(int irq, void *context, void *arg)
+{
+  struct genet_irq_test_s *state = arg;
+  uint32_t pending;
+  int ret;
+
+  (void)irq;
+  (void)context;
+  ret = bcmgenet_dma_irq_acknowledge(state->base, &pending);
+  if (ret < 0)
+    {
+      state->errors++;
+      (void)bcmgenet_dma_irq_configure(state->base, 0);
+      return 0;
+    }
+
+  if ((pending & BCMGENET_IRQ_RXDMA_DONE) != 0)
+    {
+      state->rx++;
+    }
+
+  if ((pending & BCMGENET_IRQ_TXDMA_DONE) != 0)
+    {
+      state->tx++;
+    }
+
+  return 0;
+}
+#else
+#  define GENET_PHYSICAL_ROUNDS 1u
+#endif
 
 #define GENET_PHYSICAL_FRAME_LEN 60u
 #define GENET_PHYSICAL_TIMEOUT_US 200000u
@@ -64,6 +115,8 @@ static int raspi4b_genet_arp_reply(const unsigned char *frame,
       frame[16] != 0x08 || frame[17] != 0x00 ||
       frame[18] != 6 || frame[19] != 4 ||
       frame[20] != 0x00 || frame[21] != 0x02 ||
+      (frame[22] & 1u) != 0 ||
+      memcmp(frame + 6, frame + 22, 6) != 0 ||
       memcmp(frame + 28, g_genet_peer_ip, 4) != 0 ||
       memcmp(frame + 32, address, 6) != 0 ||
       memcmp(frame + 38, g_genet_local_ip, 4) != 0)
@@ -96,15 +149,27 @@ int raspi4b_genet_physical_selftest(
   unsigned long long rx_dma = 0;
   unsigned long long tx_dma = 0;
   unsigned int received_length = 0;
+  unsigned int round;
   unsigned int frames;
+  unsigned int tx_initial = 0;
+  unsigned int rx_initial = 0;
   uintptr_t base;
   int link_saved = 0;
   int mac_saved = 0;
   int rgmii_saved = 0;
   int traffic_saved = 0;
   int dma_touched = 0;
+  int ring_setup = 0;
   int cleanup_error = 0;
   int ret;
+#ifdef CONFIG_RASPI4B_GENET_IRQ_SELFTEST
+  struct file watchdog = { 0 };
+  struct watchdog_status_s watchdog_status;
+  struct genet_irq_test_s irq_state = { 0 };
+  int irq_attached = 0;
+  int watchdog_open = 0;
+  int watchdog_started = 0;
+#endif
 
   if (fdt == NULL || resources == NULL || result == NULL ||
       resources->address != RASPI4B_GENET_MMIO_BASE ||
@@ -162,6 +227,41 @@ int raspi4b_genet_physical_selftest(
     }
 
   base = (uintptr_t)resources->address;
+#ifdef CONFIG_RASPI4B_GENET_IRQ_SELFTEST
+  if (resources->irq[0] != 189u || resources->irq_flags[0] != 4u)
+    {
+      ret = -EINVAL;
+      goto out;
+    }
+
+  ret = file_open(&watchdog, "/dev/watchdog0", O_RDWR);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  watchdog_open = 1;
+  ret = file_ioctl(&watchdog, WDIOC_GETSTATUS,
+                    (unsigned long)(uintptr_t)&watchdog_status);
+  if (ret < 0 || (watchdog_status.flags & WDFLAGS_ACTIVE) != 0)
+    {
+      ret = ret < 0 ? ret : -EBUSY;
+      goto out;
+    }
+
+  ret = file_ioctl(&watchdog, WDIOC_SETTIMEOUT, 15000);
+  if (ret == 0)
+    {
+      ret = file_ioctl(&watchdog, WDIOC_START, 0);
+    }
+
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  watchdog_started = 1;
+#endif
   result->stage = 4;
   ret = bcmgenet_mac_link_set(base, link.speed_mbps, link.full_duplex,
                               &original_link);
@@ -215,6 +315,28 @@ int raspi4b_genet_physical_selftest(
       goto out;
     }
 
+  tx_initial = ring.tx_index;
+  rx_initial = ring.rx_index;
+  ring_setup = 1;
+#ifdef CONFIG_RASPI4B_GENET_IRQ_SELFTEST
+  irq_state.base = base;
+  up_disable_irq(resources->irq[0]);
+  ret = irq_attach(resources->irq[0], raspi4b_genet_test_irq, &irq_state);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  irq_attached = 1;
+  ret = bcmgenet_dma_irq_configure(base, 1);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  up_enable_irq(resources->irq[0]);
+#endif
+
   result->stage = 7;
   ret = bcmgenet_mac_traffic_start(base, &traffic_snapshot);
   if (ret < 0)
@@ -230,63 +352,126 @@ int raspi4b_genet_physical_selftest(
     }
 
   raspi4b_genet_arp_request(request, address);
-  result->stage = 8;
-  ret = bcmgenet_dma_ring16_send(&ring, request, sizeof(request),
-                                 GENET_PHYSICAL_TIMEOUT_US);
-  if (ret < 0)
+  for (round = 0; round < GENET_PHYSICAL_ROUNDS; round++)
     {
-      goto out;
-    }
-
-  result->tx_length = sizeof(request);
-  result->stage = 9;
-  for (frames = 0; frames < GENET_PHYSICAL_RX_FRAMES; frames++)
-    {
-      ret = bcmgenet_dma_ring16_receive(&ring, &received,
-                                        &received_length,
-                                        GENET_PHYSICAL_TIMEOUT_US);
+#ifdef CONFIG_RASPI4B_GENET_IRQ_SELFTEST
+      ret = file_ioctl(&watchdog, WDIOC_KEEPALIVE, 0);
+      if (ret < 0)
+        {
+          goto out;
+        }
+#endif
+      result->stage = 8;
+      ret = bcmgenet_dma_ring16_send(&ring, request, sizeof(request),
+                                     GENET_PHYSICAL_TIMEOUT_US);
       if (ret < 0)
         {
           goto out;
         }
 
-      result->rx_frames++;
-      if (raspi4b_genet_arp_reply(received, received_length,
-                                  address, result->peer_mac))
+      result->tx_length = sizeof(request);
+      result->tx_frames++;
+      result->stage = 9;
+      for (frames = 0; frames < GENET_PHYSICAL_RX_FRAMES; frames++)
         {
-          result->matched = 1;
-          result->rx_length = received_length;
-          ret = 0;
-          break;
+          int matched;
+
+          ret = bcmgenet_dma_ring16_receive(&ring, &received,
+                                            &received_length,
+                                            GENET_PHYSICAL_TIMEOUT_US);
+          if (ret < 0)
+            {
+              goto out;
+            }
+
+          result->rx_frames++;
+          matched = raspi4b_genet_arp_reply(received, received_length,
+                                           address, result->peer_mac);
+          if (matched)
+            {
+              result->matched++;
+              result->rx_length = received_length;
+            }
+
+          ret = bcmgenet_dma_ring16_consume(&ring);
+          if (ret < 0)
+            {
+              goto out;
+            }
+
+          if (matched)
+            {
+              break;
+            }
         }
 
-      ret = bcmgenet_dma_ring16_consume(&ring);
-      if (ret < 0)
+      if (frames == GENET_PHYSICAL_RX_FRAMES)
         {
+          ret = -ETIMEDOUT;
           goto out;
         }
     }
 
-  if (!result->matched)
+#ifdef CONFIG_RASPI4B_GENET_IRQ_SELFTEST
+  result->stage = 10;
+  up_mdelay(1);
+  if (irq_state.rx == 0 || irq_state.tx == 0 || irq_state.errors != 0)
     {
-      ret = -ETIMEDOUT;
-      goto out;
+      ret = -EIO;
     }
-
-  {
-    int consume_ret = bcmgenet_dma_ring16_consume(&ring);
-
-    if (consume_ret < 0 && ret == 0)
-      {
-        ret = consume_ret;
-      }
-  }
+#endif
 
 out:
-  result->stage = ret == 0 ? 0 : result->stage;
-  if (dma_touched && bcmgenet_dma_stop(base) < 0)
+  if (ring_setup)
     {
-      cleanup_error = 1;
+      result->dma_debug[0] = (tx_initial << 16) | rx_initial;
+      result->dma_debug[1] = getreg32(base + BCMGENET_RX_DMA_RING16 +
+                                     BCMGENET_RX_DMA_PROD_INDEX);
+      result->dma_debug[2] = ring.rx_cons;
+      result->dma_debug[3] = getreg32(base + BCMGENET_TX_DMA_RING16 +
+                                     BCMGENET_TX_DMA_CONS_INDEX);
+      result->dma_debug[4] = ring.tx_prod;
+      result->dma_debug[5] = getreg32(base + BCMGENET_RX_DMA_DESC_BASE +
+                                     (ring.rx_cons & 0xffu) *
+                                       BCMGENET_DMA_DESC_SIZE);
+      result->dma_debug[6] = getreg32(base + BCMGENET_RX_DMA_RING16 +
+                                     BCMGENET_RX_DMA_WRITE_PTR);
+      result->dma_debug[7] = getreg32(base + BCMGENET_TX_DMA_RING16 +
+                                     BCMGENET_TX_DMA_READ_PTR);
+    }
+
+  result->tx_wraps = (tx_initial + result->tx_frames) / BCMGENET_DMA_DESCS;
+  result->rx_wraps = (rx_initial + result->rx_frames) / BCMGENET_DMA_DESCS;
+#ifdef CONFIG_RASPI4B_GENET_IRQ_SELFTEST
+  if (irq_attached)
+    {
+      if (bcmgenet_dma_irq_configure(base, 0) < 0)
+        {
+          cleanup_error = 1;
+        }
+
+      up_disable_irq(resources->irq[0]);
+      if (irq_detach(resources->irq[0]) < 0)
+        {
+          cleanup_error = 1;
+        }
+
+      result->irq_rx = irq_state.rx;
+      result->irq_tx = irq_state.tx;
+      result->irq_errors = irq_state.errors;
+    }
+#endif
+  result->stage = ret == 0 ? 0 : result->stage;
+  if (dma_touched)
+    {
+      if (bcmgenet_dma_stop(base) < 0)
+        {
+          cleanup_error = 1;
+        }
+      else
+        {
+          result->dma_stopped = 1;
+        }
     }
 
   if (traffic_saved && bcmgenet_mac_traffic_stop(base, &traffic_snapshot) < 0)
@@ -309,7 +494,25 @@ out:
       cleanup_error = 1;
     }
 
-  kmm_free(tx_buffer);
-  kmm_free(rx_buffers);
+  /* Do not release potentially live DMA memory on a failed stop. */
+
+  if (!dma_touched || result->dma_stopped)
+    {
+      kmm_free(tx_buffer);
+      kmm_free(rx_buffers);
+    }
+
+#ifdef CONFIG_RASPI4B_GENET_IRQ_SELFTEST
+  if (watchdog_started && (!dma_touched || result->dma_stopped) &&
+      file_ioctl(&watchdog, WDIOC_STOP, 0) < 0)
+    {
+      cleanup_error = 1;
+    }
+
+  if (watchdog_open && file_close(&watchdog) < 0)
+    {
+      cleanup_error = 1;
+    }
+#endif
   return cleanup_error ? -EUCLEAN : ret;
 }

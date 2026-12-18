@@ -10,7 +10,7 @@ BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"
 CONFIG_LINES=()
 
 usage() {
-  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--sdio-test] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
   printf 'Use --release for a separate size-optimized MinSizeRel image.\n'
   printf 'Use --legacy-ticks for a separate per-tick scheduler comparison build.\n'
@@ -18,6 +18,7 @@ usage() {
   printf 'Use --sinxos-dispatch for the experimental single-core IRQ dispatcher.\n'
   printf 'Use --evidence for an isolated build with compile_commands.json and sinxos-init.map.\n'
   printf 'Use --qemu --uart-irq for experimental interrupt-driven UART receive.\n'
+  printf 'Use --uart-irq for hardware PL011 IRQ receive, or --uart-irq-test for a guarded burst diagnostic.\n'
   printf 'Use --qemu --uart-test for a separate receive scheduling diagnostic.\n'
   printf 'Use --qemu --uart-irq --uart-overrun-test for a buffer overflow diagnostic.\n'
   printf 'Use --timer-test for a separate diagnostic image that tests timer wakeup.\n'
@@ -38,6 +39,9 @@ usage() {
   printf 'Use --genet-dma-stop-test to test the stop path only on an already stopped real controller.\n'
   printf 'Use --genet-dma-loopback-test to send and receive a frame through internal MAC loopback on real hardware.\n'
   printf 'Use --genet-physical-test to exchange an ARP request/reply over physical RGMII on real hardware.\n'
+  printf 'Use --genet-irq-test to verify completion IRQs during 513 physical ARP exchanges under watchdog protection.\n'
+  printf 'Use --genet-net-test to verify real IPv4/ARP/UDP payloads and interface restart against 192.168.1.2:55557.\n'
+  printf 'Use --genet-net-100m-test to temporarily limit PHY advertisement to 100 Mbps, test UDP and restore it.\n'
   printf 'Use --genet-rgmii-test to temporarily configure and restore stopped RGMII-RXID on real hardware.\n'
   printf 'Use --rng200 to enable the raw /dev/hwrng0 device on real hardware.\n'
   printf 'Use --rng200-test to also test the device during startup.\n'
@@ -48,7 +52,12 @@ usage() {
   printf 'Use --dma-test to run the BCM2835/BCM2711 DMA diagnostic on real hardware.\n'
   printf 'Use --pm to enable PM watchdog/power discovery on real hardware.\n'
   printf 'Use --pm-test to also run the PM watchdog/firmware power diagnostic.\n'
+  printf 'Use --watchdog-test to verify PM watchdog start, feed, stop and restart.\n'
+  printf 'Use --watchdog-reset-test to also verify an intentional watchdog reset.\n'
   printf 'Use --sdio-test to probe the mmcnr SDHCI SDIO host on real hardware.\n'
+  printf 'Use --sdio-cmd53-test to also verify a read-only CMD53 CCCR transfer on real hardware.\n'
+  printf 'Use --sdio-data-test to verify CMD53 block reads, rejected-write recovery and 4-bit transfers.\n'
+  printf 'Use --sdio-irq-test to repeat read-only CMD53 transfers using IRQ158 and bounded semaphore waits.\n'
   printf 'Use --net-test to test IPv4 UDP socket binding without a network device.\n'
   printf 'Use --loopback-test to test IPv4 UDP payload delivery over software loopback.\n'
   printf 'Use --sd-readonly to enable the experimental read-only SD block device.\n'
@@ -66,6 +75,7 @@ SINXOS_IRQ=0
 SINXOS_DISPATCH=0
 EVIDENCE=0
 UART_IRQ=0
+UART_IRQ_TEST=0
 UART_TEST=0
 UART_OVERRUN_TEST=0
 TIMER_TEST=0
@@ -87,6 +97,9 @@ GENET_RGMII_TEST=0
 GENET_DMA_STOP_TEST=0
 GENET_DMA_LOOPBACK_TEST=0
 GENET_PHYSICAL_TEST=0
+GENET_IRQ_TEST=0
+GENET_NET_TEST=0
+GENET_NET_100M_TEST=0
 RNG200_TEST=0
 RNG200=0
 THERMAL_TEST=0
@@ -96,8 +109,13 @@ FIRMWARE=0
 DMA_TEST=0
 DMA=0
 PM_TEST=0
+WATCHDOG_TEST=0
+WATCHDOG_RESET_TEST=0
 PM=0
 SDIO_TEST=0
+SDIO_CMD53_TEST=0
+SDIO_DATA_TEST=0
+SDIO_IRQ_TEST=0
 NET_TEST=0
 LOOPBACK_TEST=0
 SD_READ_TEST=0
@@ -116,6 +134,7 @@ while [[ $# -gt 0 ]]; do
     --sinxos-dispatch) SINXOS_DISPATCH=1; shift ;;
     --evidence) EVIDENCE=1; shift ;;
     --uart-irq) UART_IRQ=1; shift ;;
+    --uart-irq-test) UART_IRQ=1; UART_IRQ_TEST=1; PM=1; shift ;;
     --uart-test) UART_TEST=1; shift ;;
     --uart-overrun-test) UART_OVERRUN_TEST=1; shift ;;
     --timer-test) TIMER_TEST=1; shift ;;
@@ -137,6 +156,9 @@ while [[ $# -gt 0 ]]; do
     --genet-dma-stop-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_DMA_STOP_TEST=1; shift ;;
     --genet-dma-loopback-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_DMA_LOOPBACK_TEST=1; shift ;;
     --genet-physical-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_PHYSICAL_TEST=1; shift ;;
+    --genet-irq-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_PHYSICAL_TEST=1; GENET_IRQ_TEST=1; PM=1; shift ;;
+    --genet-net-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_NET_TEST=1; NET_TEST=1; PM=1; shift ;;
+    --genet-net-100m-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_NET_TEST=1; GENET_NET_100M_TEST=1; NET_TEST=1; PM=1; shift ;;
     --rng200) RNG200=1; shift ;;
     --rng200-test) RNG200=1; RNG200_TEST=1; shift ;;
     --thermal) THERMAL=1; shift ;;
@@ -147,7 +169,12 @@ while [[ $# -gt 0 ]]; do
     --dma-test) DMA=1; DMA_TEST=1; shift ;;
     --pm) PM=1; shift ;;
     --pm-test) PM=1; PM_TEST=1; shift ;;
+    --watchdog-test) PM=1; PM_TEST=1; WATCHDOG_TEST=1; shift ;;
+    --watchdog-reset-test) PM=1; PM_TEST=1; WATCHDOG_TEST=1; WATCHDOG_RESET_TEST=1; shift ;;
     --sdio-test) SDIO_TEST=1; shift ;;
+    --sdio-cmd53-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; shift ;;
+    --sdio-data-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; SDIO_DATA_TEST=1; shift ;;
+    --sdio-irq-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; SDIO_DATA_TEST=1; SDIO_IRQ_TEST=1; PM=1; shift ;;
     --net-test) NET_TEST=1; shift ;;
     --loopback-test) NET_TEST=1; LOOPBACK_TEST=1; shift ;;
     --sd-readonly) SD_READONLY=1; shift ;;
@@ -161,7 +188,16 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ "${QEMU_ONLY}" -ne 1 && ( "${UART_IRQ}" -eq 1 || "${UART_TEST}" -eq 1 || "${UART_OVERRUN_TEST}" -eq 1 ) ]]; then
+if [[ "${GENET_NET_TEST}" -eq 1 &&
+      ( "${GENET_PHYSICAL_TEST}" -eq 1 || "${GENET_DMA_LOOPBACK_TEST}" -eq 1 ||
+        "${GENET_MAC_WRITE_TEST}" -eq 1 || "${GENET_RGMII_TEST}" -eq 1 ||
+        "${GENET_DMA_STOP_TEST}" -eq 1 || "${GENET_PHY_INIT_TEST}" -eq 1 ||
+        "${GENET_PHY_RESTART_TEST}" -eq 1 || "${LOOPBACK_TEST}" -eq 1 ) ]]; then
+  printf '%s\n' '--genet-net-test requires exclusive GENET ownership and cannot be combined with other active GENET or loopback diagnostics.' >&2
+  exit 2
+fi
+
+if [[ "${QEMU_ONLY}" -ne 1 && ( "${UART_TEST}" -eq 1 || "${UART_OVERRUN_TEST}" -eq 1 ) ]]; then
   printf '%s\n' 'UART diagnostic options require --qemu.' >&2
   exit 2
 fi
@@ -186,7 +222,7 @@ if [[ "${QEMU_ONLY}" -eq 1 && "${PM}" -eq 1 ]]; then
   exit 2
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${SDIO_TEST}" -eq 1 ]]; then
-  printf '%s\n' '--sdio-test is only supported on real hardware.' >&2
+  printf '%s\n' 'SDIO diagnostics are only supported on real hardware.' >&2
   exit 2
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${MAILBOX_TEST}" -eq 1 ]]; then
@@ -268,7 +304,15 @@ if [[ "${QEMU_ONLY}" -eq 1 ]]; then
 fi
 if [[ "${UART_IRQ}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-uart-irq"
-  CONFIG_LINES+=("CONFIG_RASPI4B_QEMU_UART_IRQ_RX=y")
+  if [[ "${QEMU_ONLY}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_QEMU_UART_IRQ_RX=y")
+  else
+    CONFIG_LINES+=("CONFIG_RASPI4B_UART_IRQ_RX=y" "CONFIG_PL011_RX=y")
+  fi
+fi
+if [[ "${UART_IRQ_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_UART_IRQ_SELFTEST=y")
 fi
 if [[ "${UART_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-uart-test"
@@ -313,7 +357,8 @@ fi
 if [[ "${XHCI_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-xhci"
   CONFIG_LINES+=("CONFIG_RASPI4B_XHCI_SELFTEST=y"
-                 "CONFIG_XHCI=y")
+                 "CONFIG_XHCI=y"
+                 "CONFIG_USB_HUB=y")
 fi
 if [[ "${EL2_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-el2-test"
@@ -372,6 +417,10 @@ if [[ "${GENET_PHYSICAL_TEST}" -eq 1 ]]; then
                  "CONFIG_BCMGENET_DMA=y"
                  "CONFIG_BCMGENET_MAC=y")
 fi
+if [[ "${GENET_IRQ_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-irq"
+  CONFIG_LINES+=("CONFIG_RASPI4B_GENET_IRQ_SELFTEST=y")
+fi
 if [[ "${RNG200}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-rng200"
   CONFIG_LINES+=("CONFIG_RASPI4B_RNG200=y" "CONFIG_BCM_RNG200=y")
@@ -424,16 +473,43 @@ if [[ "${PM_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"
   CONFIG_LINES+=("CONFIG_RASPI4B_PM_SELFTEST=y")
 fi
+if [[ "${WATCHDOG_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-watchdog"
+  CONFIG_LINES+=("CONFIG_RASPI4B_WATCHDOG_SELFTEST=y")
+fi
+if [[ "${WATCHDOG_RESET_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-reset"
+  CONFIG_LINES+=("CONFIG_RASPI4B_WATCHDOG_RESET_SELFTEST=y")
+fi
 if [[ "${SDIO_TEST}" -eq 1 ]]; then
-  BUILD_DIR="${BUILD_DIR}-sdio-test"
+  if [[ "${SDIO_IRQ_TEST}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-sdio-irq-test"
+  elif [[ "${SDIO_DATA_TEST}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-sdio-data-test"
+  elif [[ "${SDIO_CMD53_TEST}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-sdio-cmd53-test"
+  else
+    BUILD_DIR="${BUILD_DIR}-sdio-test"
+  fi
   CONFIG_LINES+=("CONFIG_RASPI4B_SDIO=y"
                  "CONFIG_RASPI4B_SDIO_SELFTEST=y"
-                 "CONFIG_BCM2835_MAILBOX=y"
                  "CONFIG_BCM2835_FIRMWARE_GPIO=y"
                  "CONFIG_FIRMWARE_CLOCK=y"
                  "CONFIG_FIRMWARE_RESET=y"
                  "CONFIG_BCM2711_CPRMAN=y"
                  "CONFIG_SDHCI_SDIO=y")
+  if [[ "${PM}" -ne 1 ]]; then
+    CONFIG_LINES+=("CONFIG_BCM2835_MAILBOX=y")
+  fi
+  if [[ "${SDIO_CMD53_TEST}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_SDIO_CMD53_SELFTEST=y")
+  fi
+  if [[ "${SDIO_DATA_TEST}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_SDIO_DATA_SELFTEST=y")
+  fi
+  if [[ "${SDIO_IRQ_TEST}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_SDIO_IRQ_SELFTEST=y")
+  fi
 fi
 if [[ "${NET_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-net-test"
@@ -444,14 +520,14 @@ if [[ "${NET_TEST}" -eq 1 ]]; then
                  "CONFIG_NET_LL_GUARDSIZE=14"
                  "CONFIG_NET_IPv4=y"
                  "CONFIG_NET_UDP=y"
-                 "CONFIG_NET_RECV_BUFSIZE=0"
+                 "CONFIG_NET_RECV_BUFSIZE=$((GENET_NET_TEST == 1 ? 8192 : 0))"
                  "CONFIG_NET_UDP_NPOLLWAITERS=1"
                  "CONFIG_NET_UDP_PREALLOC_CONNS=8"
                  "CONFIG_NET_UDP_ALLOC_CONNS=0"
                  "CONFIG_NET_DEFAULT_MIN_PORT=4096"
                  "CONFIG_NET_DEFAULT_MAX_PORT=32000"
                  "CONFIG_MM_IOB=y"
-                 "CONFIG_IOB_NBUFFERS=8"
+                 "CONFIG_IOB_NBUFFERS=$((GENET_NET_TEST == 1 ? 64 : 8))"
                  "CONFIG_IOB_BUFSIZE=196"
                  "CONFIG_IOB_NCHAINS=0"
                  "CONFIG_NET_PREALLOC_DEVIF_CALLBACKS=16"
@@ -466,6 +542,32 @@ if [[ "${LOOPBACK_TEST}" -eq 1 ]]; then
                  "CONFIG_SCHED_WORKQUEUE=y"
                  "CONFIG_SCHED_HPNTHREADS=1"
                  "CONFIG_SCHED_HPWORKSTACKSIZE=8192")
+fi
+if [[ "${GENET_NET_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-genet"
+  CONFIG_LINES+=("CONFIG_RASPI4B_GENET_NET_SELFTEST=y"
+                 "CONFIG_BCMGENET_NETDEV=y"
+                 "CONFIG_BCMGENET_DMA=y"
+                 "CONFIG_BCMGENET_MAC=y"
+                 "CONFIG_NET_ETH_PKTSIZE=1514"
+                 "CONFIG_NET_IPV4_CHECKSUMS=y"
+                 "CONFIG_NET_UDP_CHECKSUMS=y"
+                 "CONFIG_NET_STATISTICS=y"
+                 "CONFIG_NET_ARP=y"
+                 "CONFIG_NET_ARP_SEND=y"
+                 "CONFIG_NET_ARPTAB_SIZE=16"
+                 "CONFIG_NET_ARP_MAXAGE=120"
+                 "CONFIG_ARP_SEND_MAXTRIES=5"
+                 "CONFIG_ARP_SEND_DELAYMSEC=20"
+                 "CONFIG_NET_SOCKOPTS=y"
+                 "CONFIG_NET_MAX_RECV_BUFSIZE=8192"
+                 "CONFIG_SCHED_WORKQUEUE=y"
+                 "CONFIG_SCHED_HPNTHREADS=1"
+                 "CONFIG_SCHED_HPWORKSTACKSIZE=16384")
+  if [[ "${GENET_NET_100M_TEST}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-100m"
+    CONFIG_LINES+=("CONFIG_RASPI4B_GENET_NET_100M_SELFTEST=y")
+  fi
 fi
 if [[ "${SD_READONLY}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-sd-readonly"
@@ -585,7 +687,9 @@ fi
 if [[ "${STORAGE_TEST}" -eq 1 ]]; then
   printf 'eMMC2 self-test image: not intended for normal boot.\n'
 fi
-if [[ "${LOOPBACK_TEST}" -eq 1 ]]; then
+if [[ "${GENET_NET_TEST}" -eq 1 ]]; then
+  printf 'GENET network self-test: physical UDP traffic to 192.168.1.2:55557; run the echo peer.\n'
+elif [[ "${LOOPBACK_TEST}" -eq 1 ]]; then
   printf 'Network self-test: software loopback only; physical networking is disabled.\n'
 elif [[ "${NET_TEST}" -eq 1 ]]; then
   printf 'Network self-test: no network device or packet traffic is enabled.\n'

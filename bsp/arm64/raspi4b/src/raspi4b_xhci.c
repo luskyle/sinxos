@@ -15,6 +15,7 @@
 #include <arch/chip/chip.h>
 #include "sinxos/arch/arm64/arm64_arch.h"
 #include "drivers/usb/xhci.h"
+#include "drivers/usb/usb_hub.h"
 #include "drivers/watchdog/bcm2835_pm_wdt.h"
 
 #include "raspi4b_pcie.h"
@@ -35,9 +36,9 @@ static uint8_t g_xhci_scratchpad_pages[XHCI_SCRATCHPAD_MAX *
                                        XHCI_DEFAULT_PAGE_SIZE]
   __attribute__((aligned(XHCI_DEFAULT_PAGE_SIZE)));
 static struct xhci_trb_s g_xhci_command_ring[XHCI_DEFAULT_COMMAND_TRBS]
-  __attribute__((aligned(64)));
+  __attribute__((aligned(4096)));
 static struct xhci_trb_s g_xhci_event_ring[XHCI_DEFAULT_EVENT_TRBS]
-  __attribute__((aligned(64)));
+  __attribute__((aligned(4096)));
 static struct xhci_erst_entry_s g_xhci_erst[1]
   __attribute__((aligned(64)));
 static uint32_t g_xhci_input_context[XHCI_INPUT_CONTEXT_SIZE / 4u]
@@ -45,11 +46,63 @@ static uint32_t g_xhci_input_context[XHCI_INPUT_CONTEXT_SIZE / 4u]
 static uint32_t g_xhci_device_context[XHCI_DEVICE_CONTEXT_SIZE / 4u]
   __attribute__((aligned(64)));
 static struct xhci_trb_s g_xhci_ep0_ring[XHCI_DEFAULT_EP0_TRBS]
-  __attribute__((aligned(64)));
+  __attribute__((aligned(4096)));
 static uint8_t g_xhci_transfer_buffer[XHCI_TRANSFER_BUFFER_SIZE]
   __attribute__((aligned(64)));
 
 static struct xhci_s g_xhci;
+
+struct raspi4b_xhci_control_s
+{
+  unsigned int slot_id;
+  struct xhci_dma_buffer_s buffer;
+};
+
+static int raspi4b_xhci_control(void *context, uint8_t request_type,
+                                uint8_t request, uint16_t value,
+                                uint16_t index, void *buffer, size_t length,
+                                size_t *transferred)
+{
+  struct raspi4b_xhci_control_s *control = context;
+  struct xhci_setup_s setup;
+  struct xhci_dma_buffer_s *data = NULL;
+  int ret;
+
+  if (length > control->buffer.size || (length != 0 && buffer == NULL) ||
+      transferred == NULL)
+    {
+      return -EINVAL;
+    }
+
+  memset(&setup, 0, sizeof(setup));
+  setup.request_type = request_type;
+  setup.request = request;
+  setup.value = value;
+  setup.index = index;
+  setup.length = (uint16_t)length;
+  if (length != 0)
+    {
+      data = &control->buffer;
+      if ((request_type & 0x80u) == 0)
+        {
+          memcpy(data->cpu, buffer, length);
+        }
+    }
+
+  ret = xhci_control_transfer(&g_xhci, control->slot_id, &setup, data,
+                              transferred);
+  if (ret == 0 && length != 0 && (request_type & 0x80u) != 0)
+    {
+      if (*transferred > length)
+        {
+          return -EIO;
+        }
+
+      memcpy(buffer, data->cpu, *transferred);
+    }
+
+  return ret;
+}
 
 static uint32_t raspi4b_xhci_io_read32(void *arg, uintptr_t address)
 {
@@ -280,6 +333,7 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
   unsigned int connected_port = 0;
   unsigned int connected_speed = 0;
   unsigned int port;
+  unsigned int attempt;
   unsigned int stage = 1;
   bool wdt_started = false;
   int stop_ret;
@@ -418,17 +472,16 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
       goto out;
     }
 
-  {
-    unsigned int probe_slot = 0;
-    local.debug_probe_ret = xhci_enable_slot(&g_xhci, &probe_slot);
-    local.debug_probe_slot = probe_slot;
-    if (local.debug_probe_ret < 0)
-      {
-        ret = local.debug_probe_ret;
-        stage = 6;
-        goto out;
-      }
-  }
+  for (attempt = 0; attempt < 128u; attempt++)
+    {
+      ret = xhci_noop(&g_xhci);
+      if (ret < 0)
+        {
+          goto out;
+        }
+
+      local.noop_commands++;
+    }
 
   stage = 6;
   ret = xhci_address_device(&g_xhci, local.slot_id, connected_port,
@@ -533,18 +586,78 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
                                 &local);
 
   stage = 10;
-  ret = 0;
-
-out:
-  if (wdt_started)
+  if (local.device_class == 9u || local.interface_class == 9u)
     {
-      stop_ret = bcm2835_pm_wdt_stop(&wdt);
-      if (ret == 0 && stop_ret < 0)
+      struct raspi4b_xhci_control_s transport;
+      struct usb_hub_control_s control;
+      struct usb_hub_status_s hub_status;
+      struct usb_hub_s hub;
+
+      transport.slot_id = local.slot_id;
+      transport.buffer = data;
+      control.transfer = raspi4b_xhci_control;
+      control.context = &transport;
+      ret = raspi4b_xhci_control(&transport, 0, 9u,
+                                  (uint16_t)local.config_value, 0,
+                                  NULL, 0, &transferred);
+      if (ret == 0)
         {
-          ret = stop_ret;
+          ret = usb_hub_probe(&hub, &control);
+        }
+
+      if (ret < 0)
+        {
+          goto out;
+        }
+
+      local.hub_ports = hub.ports;
+      local.hub_characteristics = hub.characteristics;
+      ret = usb_hub_read_status(&hub, &hub_status);
+      if (ret < 0)
+        {
+          goto out;
+        }
+
+      local.hub_status = hub_status.status;
+      local.hub_change = hub_status.change;
+      if ((hub_status.status & 2u) != 0)
+        {
+          ret = -EIO;
+          goto out;
+        }
+
+      stage = 11;
+      for (attempt = 0; attempt < 32u; attempt++)
+        {
+          for (port = 1; port <= hub.ports; port++)
+            {
+              ret = usb_hub_read_port_status(&hub, port, &hub_status);
+              if (ret < 0)
+                {
+                  goto out;
+                }
+
+              local.hub_status_reads++;
+              local.hub_port_status[port - 1u] = hub_status.status;
+              local.hub_port_change[port - 1u] = hub_status.change;
+              if ((hub_status.status & 1u) != 0)
+                {
+                  local.hub_connected |= 1u << (port - 1u);
+                }
+
+              if ((hub_status.status & 8u) != 0)
+                {
+                  ret = -EIO;
+                  goto out;
+                }
+            }
         }
     }
 
+  stage = 12;
+  ret = 0;
+
+out:
   if (ret < 0 && g_xhci.op_base != 0)
     {
       uint32_t *raw = (uint32_t *)g_xhci.workspace.input_context.cpu;
@@ -598,6 +711,28 @@ out:
       local.debug_last_event_comp = g_xhci.last_event_completion_code;
       local.debug_last_event_status = g_xhci.last_event_status;
       local.debug_last_event_control = g_xhci.last_event_control;
+    }
+
+  if (g_xhci.running)
+    {
+      stop_ret = xhci_stop(&g_xhci);
+      if (stop_ret < 0)
+        {
+          ret = -EUCLEAN;
+        }
+      else
+        {
+          local.stopped = 1u;
+        }
+    }
+
+  if (wdt_started && !g_xhci.running)
+    {
+      stop_ret = bcm2835_pm_wdt_stop(&wdt);
+      if (ret == 0 && stop_ret < 0)
+        {
+          ret = stop_ret;
+        }
     }
 
   local.error = ret;

@@ -68,6 +68,7 @@ int raspi4b_genet_loopback_selftest(
   int rgmii_saved = 0;
   int loopback_saved = 0;
   int dma_touched = 0;
+  int dma_stopped = 0;
   int cleanup_error = 0;
   int ret;
 
@@ -233,9 +234,16 @@ int raspi4b_genet_loopback_selftest(
   }
 
 out:
-  if (dma_touched && bcmgenet_dma_stop(base) < 0)
+  if (dma_touched)
     {
-      cleanup_error = 1;
+      if (bcmgenet_dma_stop(base) < 0)
+        {
+          cleanup_error = 1;
+        }
+      else
+        {
+          dma_stopped = 1;
+        }
     }
 
   if (loopback_saved && bcmgenet_mac_loopback_stop(base,
@@ -259,7 +267,10 @@ out:
       cleanup_error = 1;
     }
 
-  kmm_free(tx_buffer);
-  kmm_free(rx_buffers);
+  if (!dma_touched || dma_stopped)
+    {
+      kmm_free(tx_buffer);
+      kmm_free(rx_buffers);
+    }
   return cleanup_error ? -EUCLEAN : ret;
 }

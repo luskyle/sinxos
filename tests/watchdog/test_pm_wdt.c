@@ -92,6 +92,7 @@ int main(void)
   assert(bcm2835_pm_wdt_is_running(&wdt, NULL) == -EINVAL);
   assert(bcm2835_pm_wdt_is_running(NULL, &running) == -EINVAL);
   assert(bcm2835_pm_wdt_is_running(&wdt, &running) == 0 && !running);
+  assert(bcm2835_pm_wdt_keepalive(&wdt) == -EINVAL);
 
   assert(bcm2835_pm_wdt_set_timeout(&wdt, 0) == -EINVAL);
   assert(bcm2835_pm_wdt_set_timeout(&wdt, 16) == -EINVAL);
@@ -107,12 +108,17 @@ int main(void)
   assert(dsb_count == 1);
 
   assert(bcm2835_pm_wdt_is_running(&wdt, &running) == 0 && running);
+  wdog = 1u << 16;
+  assert(bcm2835_pm_wdt_keepalive(&wdt) == 0);
+  assert(wdog == (0x5a000000u | (15u << 16)));
+  wdog = 0;
   assert(bcm2835_pm_wdt_keepalive(&wdt) == 0);
   assert(wdog == (0x5a000000u | (15u << 16)));
 
   assert(bcm2835_pm_wdt_stop(&wdt) == 0);
   assert(rstc == (0x5a000000u | 0x102u));
   assert(bcm2835_pm_wdt_is_running(&wdt, &running) == 0 && !running);
+  assert(bcm2835_pm_wdt_keepalive(&wdt) == -EINVAL);
 
   assert(bcm2835_pm_wdt_snapshot(&wdt, &saved_rstc, &saved_wdog) == 0);
   assert(saved_rstc == rstc && saved_wdog == wdog);
@@ -128,18 +134,17 @@ int main(void)
   assert((rsts & 0x555u) == 0x555u);
   assert(wdog == (0x5a000000u | 10u));
 
-  wdog = 0x5a000000u;
-  assert(bcm2835_pm_wdt_keepalive(&wdt) == -EINVAL);
-  wdog = 0x5a000010u;
-  assert(bcm2835_pm_wdt_keepalive(&wdt) == 0);
-  assert(wdog == 0x5a000010u);
-
   fail_read = 1;
+  saved_wdog = wdog;
+  assert(bcm2835_pm_wdt_start(&wdt, 5) == -EIO);
+  assert(wdog == saved_wdog);
   assert(bcm2835_pm_wdt_is_running(&wdt, &running) == -EIO);
   assert(bcm2835_pm_wdt_get_timeleft_ms(&wdt, &timeleft) == -EIO);
   assert(bcm2835_pm_wdt_keepalive(&wdt) == -EIO);
   assert(bcm2835_pm_wdt_snapshot(&wdt, &saved_rstc, &saved_wdog) == -EIO);
   fail_read = 0;
+  assert(bcm2835_pm_wdt_initialize(&wdt, BASE, SIZE) == 0);
+  assert(bcm2835_pm_wdt_keepalive(&wdt) == -EINVAL);
 
   puts("BCM2835 PM watchdog driver tests passed.");
   return 0;

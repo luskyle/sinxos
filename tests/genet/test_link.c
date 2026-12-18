@@ -432,6 +432,73 @@ static void test_initialize(void)
   assert(board_link.speed_mbps == 1000 && board_link.full_duplex == 1);
 }
 
+static void test_limit_speed(void)
+{
+  struct mii_phy_config_s snapshot;
+  unsigned int failure;
+
+  init_setup();
+  registers[9] |= 0x1800;
+  assert(mii_phy_limit_speed(init_read, init_write, registers,
+                              100, &snapshot) == 0);
+  assert(snapshot.control == 0x1140 && snapshot.advertise == 0x0de1);
+  assert(snapshot.gig_control == 0x1b00 && snapshot.has_gig_control == 1);
+  assert(registers[4] == 0x0de1 && registers[9] == 0x1800);
+  assert((registers[0] & ~0x0200u) == 0x1140);
+  assert(init_write_count == 3 && init_reset_pending == 0);
+  assert(mii_phy_restore(init_read, init_write, registers, &snapshot) == 0);
+  assert(registers[4] == 0x0de1 && registers[9] == 0x1b00);
+
+  init_setup();
+  assert(mii_phy_limit_speed(init_read, init_write, registers,
+                              10, &snapshot) == 0);
+  assert(registers[4] == 0x0c61 && registers[9] == 0);
+  init_setup();
+  registers[1] &= ~0x0100u;
+  assert(mii_phy_limit_speed(init_read, init_write, registers,
+                              100, &snapshot) == 0);
+  assert(snapshot.has_gig_control == 0 && init_write_count == 2);
+
+  init_setup();
+  assert(mii_phy_limit_speed(NULL, init_write, registers, 100,
+                              &snapshot) == -EINVAL);
+  assert(mii_phy_limit_speed(init_read, NULL, registers, 100,
+                              &snapshot) == -EINVAL);
+  assert(mii_phy_limit_speed(init_read, init_write, registers, 100,
+                              NULL) == -EINVAL);
+  assert(mii_phy_limit_speed(init_read, init_write, registers, 1000,
+                              &snapshot) == -EINVAL);
+  registers[0] |= 0x0800;
+  assert(mii_phy_limit_speed(init_read, init_write, registers, 100,
+                              &snapshot) == -EBUSY);
+  assert(init_write_count == 0);
+  init_setup();
+  registers[4] = 0x0101;
+  assert(mii_phy_limit_speed(init_read, init_write, registers, 10,
+                              &snapshot) == -ENOTSUP);
+  assert(init_write_count == 0);
+
+  for (failure = 1; failure <= 3; failure++)
+    {
+      init_setup();
+      memset(&snapshot, 0x5a, sizeof(snapshot));
+      init_fail_index[0] = failure;
+      init_fail_error[0] = -EIO;
+      assert(mii_phy_limit_speed(init_read, init_write, registers, 10,
+                                  &snapshot) == -EIO);
+      assert(snapshot.control == 0x5a5a5a5a);
+      assert(registers[4] == 0x0de1 && registers[9] == 0x0300);
+    }
+
+  init_setup();
+  init_fail_index[0] = 2;
+  init_fail_error[0] = -EIO;
+  init_fail_index[1] = 3;
+  init_fail_error[1] = -EIO;
+  assert(mii_phy_limit_speed(init_read, init_write, registers, 100,
+                              &snapshot) == -EUCLEAN);
+}
+
 int main(void)
 {
   struct raspi4b_genet_resources_s resources = { 0 };
@@ -439,6 +506,7 @@ int main(void)
   struct mii_link_s generic = { 42, 42 };
   unsigned long id = 0x12345678;
 
+  test_limit_speed();
   reset();
   assert(mii_phy_id(NULL, registers, &id) == -EINVAL);
   assert(mii_phy_id(generic_read, registers, NULL) == -EINVAL);

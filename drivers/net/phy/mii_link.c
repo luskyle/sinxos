@@ -588,6 +588,121 @@ rollback:
          -EUCLEAN : ret;
 }
 
+int mii_phy_limit_speed(mii_read_t mii_read, mii_write_t mii_write,
+                        const void *context, unsigned int max_speed,
+                        struct mii_phy_config_s *snapshot)
+{
+  struct mii_phy_config_s old = { 0 };
+  unsigned int status;
+  unsigned int extended;
+  unsigned int advertise;
+  int ret;
+
+  if (mii_read == NULL || mii_write == NULL || snapshot == NULL ||
+      (max_speed != 10 && max_speed != 100))
+    {
+      return -EINVAL;
+    }
+
+  ret = mii_read16(mii_read, context, PHY_CONTROL, &old.control);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  if ((old.control & CONTROL_UNAVAILABLE) != 0 ||
+      (old.control & CONTROL_AUTONEG) == 0)
+    {
+      return -EBUSY;
+    }
+
+  ret = mii_read16(mii_read, context, PHY_ADVERTISEMENT, &old.advertise);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  if ((old.advertise & ADV_SELECTOR_MASK) != ADV_ETHERNET)
+    {
+      return -ENOTSUP;
+    }
+
+  /* Do not enable a mode the caller did not already advertise. */
+
+  advertise = old.advertise & ~0x0200u; /* Unsupported 100BASE-T4 */
+  if (max_speed == 10)
+    {
+      advertise &= ~(ADV_100_HALF | ADV_100_FULL);
+    }
+
+  if ((advertise & (ADV_10_HALF | ADV_10_FULL |
+                    ADV_100_HALF | ADV_100_FULL)) == 0)
+    {
+      return -ENOTSUP;
+    }
+
+  ret = mii_read16(mii_read, context, PHY_STATUS, &status);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  if ((status & STATUS_AUTONEG_CAPABLE) == 0)
+    {
+      return -ENOTSUP;
+    }
+
+  if ((status & STATUS_EXTENDED) != 0)
+    {
+      ret = mii_read16(mii_read, context, PHY_EXT_STATUS, &extended);
+      if (ret < 0)
+        {
+          return ret;
+        }
+
+      if ((extended & EXT_GIG_COPPER) != 0)
+        {
+          ret = mii_read16(mii_read, context, PHY_GIG_CONTROL,
+                            &old.gig_control);
+          if (ret < 0)
+            {
+              return ret;
+            }
+
+          old.has_gig_control = 1;
+        }
+    }
+
+  ret = mii_write_and_check(mii_read, mii_write, context,
+                            PHY_ADVERTISEMENT, advertise);
+  if (ret == 0 && old.has_gig_control)
+    {
+      ret = mii_write_and_check(mii_read, mii_write, context, PHY_GIG_CONTROL,
+                                old.gig_control & ~GIG_ADVERTISE_MASK);
+    }
+
+  if (ret == 0)
+    {
+      ret = mii_write_control(mii_read, mii_write, context,
+                              old.control | CONTROL_RESTART);
+    }
+
+  if (ret == 0)
+    {
+      ret = mii_wait_control(mii_read, context, CONTROL_RESTART,
+                              CONTROL_AUTONEG, MII_RESTART_TIMEOUT_MS);
+    }
+
+  if (ret < 0)
+    {
+      return mii_restore_config_raw(mii_read, mii_write, context, &old) < 0 ?
+             -EUCLEAN : ret;
+    }
+
+  *snapshot = old;
+  return 0;
+}
+
 int mii_phy_restore(mii_read_t mii_read, mii_write_t mii_write,
                     const void *context,
                     const struct mii_phy_config_s *snapshot)

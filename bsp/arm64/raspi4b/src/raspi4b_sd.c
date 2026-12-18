@@ -21,6 +21,7 @@
 #  include "sinxos/arch/irq.h"
 #  include "sinxos/libs/cache.h"
 #  include "sinxos/libs/fdt.h"
+#  include "raspi4b_mmc_irq.h"
 #endif
 
 #define SD_BASE              (CONFIG_DEVICEIO_BASEADDR + 0x340000)
@@ -435,7 +436,17 @@ static int sd_irq_handler(int irq, void *context, void *arg)
   (void)context;
   (void)arg;
   status = sd_read_reg(SD_STATUS);
-  if (status != 0 && status != UINT32_MAX)
+  if (status == UINT32_MAX)
+    {
+      return 0;
+    }
+
+  /* IRQ158 can originate from mmcnr. Never consume a polled eMMC2
+   * completion when this controller's interrupt signals are masked.
+   */
+
+  status &= sd_read_reg(SD_SIGNAL_ENABLE);
+  if (status != 0)
     {
       sd_write_reg(SD_STATUS, status);
       g_sd_irq_status |= status;
@@ -453,14 +464,14 @@ static int sd_dma_irq_setup(void)
 
   if (!g_sd_irq_attached)
     {
-      ret = irq_attach(158, sd_irq_handler, NULL);
+      ret = raspi4b_mmc_irq_register(RASPI4B_MMC_IRQ_EMMC2,
+                                     sd_irq_handler, NULL);
       if (ret < 0)
         {
           return ret;
         }
 
       g_sd_irq_attached = true;
-      up_enable_irq(158);
     }
 
   return 0;

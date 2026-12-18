@@ -16,6 +16,14 @@
 
 int bcmgenet_dma_stop(uintptr_t base);
 
+/* Configure only ring-16 RX/TX completion notifications on interrupt bank 0.
+ * The BSP owns IRQ attachment/routing. Acknowledge returns only unmasked
+ * DMA completion bits and leaves unrelated sources untouched.
+ */
+
+int bcmgenet_dma_irq_configure(uintptr_t base, int enable);
+int bcmgenet_dma_irq_acknowledge(uintptr_t base, uint32_t *pending);
+
 struct bcmgenet_dma_ring16_s
 {
   uintptr_t base;
@@ -53,6 +61,10 @@ int bcmgenet_dma_ring16_start(struct bcmgenet_dma_ring16_s *ring);
 int bcmgenet_dma_ring16_send(struct bcmgenet_dma_ring16_s *ring,
                              const unsigned char *frame,
                              unsigned int length, unsigned int timeout_us);
+/* -EBADMSG means this completed descriptor contains a bad frame; discard it
+ * with consume() before receiving again. Other failures require controller
+ * recovery. An empty-ring -ETIMEDOUT leaves the ring usable.
+ */
 int bcmgenet_dma_ring16_receive(struct bcmgenet_dma_ring16_s *ring,
                                 const unsigned char **frame,
                                 unsigned int *length,

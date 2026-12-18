@@ -35,6 +35,41 @@ struct raspi4b_genet_link_s
   unsigned int full_duplex;
 };
 
+struct raspi4b_genet_net_result_s
+{
+  unsigned int sent;
+  unsigned int matched;
+  unsigned int bytes;
+  unsigned int cycles;
+  unsigned int tx_packets;
+  unsigned int rx_packets;
+  unsigned int irq_rx;
+  unsigned int irq_tx;
+  unsigned int dropped;
+  unsigned int requeues;
+  unsigned int stopped;
+  unsigned int stage;
+  int fault;
+  unsigned int ip_received;
+  unsigned int ip_dropped;
+  unsigned int ip_checksums;
+  unsigned int udp_received;
+  unsigned int udp_dropped;
+  unsigned int udp_checksums;
+  unsigned int hw_packets;
+  unsigned int hw_fcs;
+  unsigned int hw_fragments;
+  unsigned int hw_good;
+  unsigned int hw_irq;
+  unsigned int speed;
+  unsigned int restored_speed;
+};
+
+int raspi4b_genet_net_selftest(
+  const void *fdt, unsigned int fdt_size,
+  const struct raspi4b_genet_resources_s *resources,
+  struct raspi4b_genet_net_result_s *result);
+
 struct raspi4b_genet_phy_init_result_s
 {
   unsigned int original_control;
@@ -60,6 +95,14 @@ struct raspi4b_genet_physical_result_s
   unsigned int speed_mbps;
   unsigned int full_duplex;
   unsigned int matched;
+  unsigned int tx_frames;
+  unsigned int tx_wraps;
+  unsigned int rx_wraps;
+  unsigned int dma_stopped;
+  unsigned int irq_rx;
+  unsigned int irq_tx;
+  unsigned int irq_errors;
+  unsigned int dma_debug[8];
   unsigned int stage;
   unsigned char peer_mac[6];
 };
@@ -94,6 +137,9 @@ int raspi4b_genet_negotiated_link(
 
 int raspi4b_genet_phy_initialize(
   const struct raspi4b_genet_resources_s *resources,
+  struct mii_phy_config_s *snapshot);
+int raspi4b_genet_limit_speed(
+  const struct raspi4b_genet_resources_s *resources, unsigned int max_speed,
   struct mii_phy_config_s *snapshot);
 int raspi4b_genet_phy_restore(
   const struct raspi4b_genet_resources_s *resources,

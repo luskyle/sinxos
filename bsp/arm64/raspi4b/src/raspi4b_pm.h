@@ -22,8 +22,18 @@ struct raspi4b_pm_test_result_s
   unsigned int reg_count;
 };
 
+struct raspi4b_watchdog_test_result_s
+{
+  uint32_t timeout_ms;
+  uint32_t before_feed_ms;
+  uint32_t after_feed_ms;
+  uint32_t restart_ms;
+};
+
 int raspi4b_pm_discover(const void *fdt, unsigned int fdt_size,
                         uintptr_t mailbox_base,
                         uint32_t mailbox_bus_address);
 int raspi4b_pm_initialize(void);
 int raspi4b_pm_selftest(struct raspi4b_pm_test_result_s *result);
+int raspi4b_watchdog_selftest(struct raspi4b_watchdog_test_result_s *result);
+int raspi4b_watchdog_reset_test(bool arm);

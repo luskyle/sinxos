@@ -146,6 +146,53 @@ static int bcmgenet_dma_inactive(uintptr_t base)
          -EBUSY : 0;
 }
 
+int bcmgenet_dma_irq_configure(uintptr_t base, int enable)
+{
+  uint32_t mask;
+  int ret = bcmgenet_dma_check_base(base);
+
+  if (ret < 0 || (enable != 0 && enable != 1))
+    {
+      return -EINVAL;
+    }
+
+  putreg32(BCMGENET_IRQ_DMA_DONE, base + BCMGENET_INTRL2_0_MASK_SET);
+  if (enable != 0)
+    {
+      putreg32(BCMGENET_IRQ_DMA_DONE, base + BCMGENET_INTRL2_0_MASK_CLEAR);
+    }
+
+  ARM64_DSB();
+  mask = getreg32(base + BCMGENET_INTRL2_0_MASK_STATUS) &
+         BCMGENET_IRQ_DMA_DONE;
+  return mask == (enable != 0 ? 0u : BCMGENET_IRQ_DMA_DONE) ? 0 : -EIO;
+}
+
+int bcmgenet_dma_irq_acknowledge(uintptr_t base, uint32_t *pending)
+{
+  uint32_t status;
+  uint32_t mask;
+  int ret = bcmgenet_dma_check_base(base);
+
+  if (ret < 0 || pending == NULL)
+    {
+      return -EINVAL;
+    }
+
+  status = getreg32(base + BCMGENET_INTRL2_0_STATUS);
+  if (status == UINT32_MAX)
+    {
+      return -EIO;
+    }
+
+  mask = getreg32(base + BCMGENET_INTRL2_0_MASK_STATUS);
+  status &= ~mask & BCMGENET_IRQ_DMA_DONE;
+  putreg32(status, base + BCMGENET_INTRL2_0_CLEAR);
+  ARM64_DSB();
+  *pending = status;
+  return 0;
+}
+
 static int bcmgenet_dma_stopped(uintptr_t base)
 {
   if ((getreg32(base + BCMGENET_MAC_CMD) &
@@ -268,7 +315,10 @@ int bcmgenet_dma_ring16_setup(struct bcmgenet_dma_ring16_s *ring,
 
   if (((uintptr_t)rx_buffer & 63u) != 0 || ((uintptr_t)tx_buffer & 63u) != 0 ||
       (rx_dma & 63u) != 0 || (tx_dma & 63u) != 0 ||
-      rx_dma > ~0ull - total)
+      rx_dma > ~0ull - total ||
+      rx_buffer > UINTPTR_MAX - (uintptr_t)total ||
+      tx_buffer > UINTPTR_MAX - BCMGENET_DMA_BUFFER_SIZE ||
+      tx_dma > ~0ull - BCMGENET_DMA_BUFFER_SIZE)
     {
       return -EINVAL;
     }
@@ -331,6 +381,7 @@ int bcmgenet_dma_ring16_setup(struct bcmgenet_dma_ring16_s *ring,
            base + BCMGENET_RX_DMA_RING16 + BCMGENET_DMA_RING_BUF_SIZE);
   putreg32(BCMGENET_DMA_FC_THRESH,
            base + BCMGENET_RX_DMA_RING16 + BCMGENET_DMA_FLOW_PERIOD);
+  putreg32(1, base + BCMGENET_RX_DMA_RING16 + BCMGENET_DMA_MBUF_DONE);
   putreg32(BCMGENET_DMA_RING16_CFG, base + BCMGENET_RX_DMA_RING_CFG);
 
   putreg32(BCMGENET_DMA_MAX_BURST, base + BCMGENET_TX_DMA_BURST);
@@ -446,6 +497,22 @@ int bcmgenet_dma_ring16_send(struct bcmgenet_dma_ring16_s *ring,
       return -EINVAL;
     }
 
+  /* The single TX buffer belongs to hardware until the previous producer
+   * has been consumed. Never overwrite it after a timed-out submission.
+   */
+
+  status = getreg32(ring->base + BCMGENET_TX_DMA_RING16 +
+                    BCMGENET_TX_DMA_CONS_INDEX);
+  if (status == UINT32_MAX)
+    {
+      return -EIO;
+    }
+
+  if ((status & 0xffffu) != ring->tx_prod)
+    {
+      return -EBUSY;
+    }
+
   for (i = 0; i < length; i++)
     {
       ((volatile unsigned char *)ring->tx_buffer)[i] = frame[i];
@@ -479,16 +546,24 @@ int bcmgenet_dma_ring16_send(struct bcmgenet_dma_ring16_s *ring,
                         BCMGENET_TX_DMA_CONS_INDEX);
       if (status == UINT32_MAX)
         {
+          ring->started = 0;
           return -EIO;
         }
 
-      if ((status & 0xffffu) != old_cons)
+      if ((status & 0xffffu) == next_prod)
         {
           return 0;
         }
 
+      if ((status & 0xffffu) != old_cons)
+        {
+          ring->started = 0;
+          return -EIO;
+        }
+
       if (elapsed >= timeout_us)
         {
+          ring->started = 0;
           return -ETIMEDOUT;
         }
 
@@ -527,6 +602,11 @@ int bcmgenet_dma_ring16_receive(struct bcmgenet_dma_ring16_s *ring,
 
       if ((status & 0xffffu) != ring->rx_cons)
         {
+          if (((status - ring->rx_cons) & 0xffffu) > BCMGENET_DMA_DESCS)
+            {
+              return -EOVERFLOW;
+            }
+
           break;
         }
 
@@ -552,13 +632,17 @@ int bcmgenet_dma_ring16_receive(struct bcmgenet_dma_ring16_s *ring,
   flags = status & 0xffffu;
   len = (status >> BCMGENET_DMA_BUF_LEN_SHIFT) &
         BCMGENET_DMA_BUF_LEN_MASK;
-  if ((flags & BCMGENET_DMA_OWN) != 0 ||
-      (flags & (BCMGENET_DMA_SOP | BCMGENET_DMA_EOP)) !=
+  if ((flags & BCMGENET_DMA_OWN) != 0)
+    {
+      return -EIO;
+    }
+
+  if ((flags & (BCMGENET_DMA_SOP | BCMGENET_DMA_EOP)) !=
         (BCMGENET_DMA_SOP | BCMGENET_DMA_EOP) ||
       (flags & BCMGENET_DMA_RX_ERROR_MASK) != 0 ||
       len < BCMGENET_DMA_RX_OFFSET || len > BCMGENET_DMA_BUFFER_SIZE)
     {
-      return -EIO;
+      return -EBADMSG;
     }
 
   buffer = ring->rx_buffer + index * BCMGENET_DMA_BUFFER_SIZE;
@@ -570,12 +654,37 @@ int bcmgenet_dma_ring16_receive(struct bcmgenet_dma_ring16_s *ring,
 
 int bcmgenet_dma_ring16_consume(struct bcmgenet_dma_ring16_s *ring)
 {
+  uintptr_t buffer;
+  uint32_t producer;
+
   if (ring == NULL || ring->started == 0)
     {
       return -EINVAL;
     }
 
+  producer = getreg32(ring->base + BCMGENET_RX_DMA_RING16 +
+                      BCMGENET_RX_DMA_PROD_INDEX);
+  if (producer == UINT32_MAX)
+    {
+      return -EIO;
+    }
+
+  if ((producer & 0xffffu) == ring->rx_cons)
+    {
+      return -EAGAIN;
+    }
+
+  if (((producer - ring->rx_cons) & 0xffffu) > BCMGENET_DMA_DESCS)
+    {
+      return -EOVERFLOW;
+    }
+
+  buffer = ring->rx_buffer +
+           (ring->rx_cons & 0xffu) * BCMGENET_DMA_BUFFER_SIZE;
+  up_flush_dcache(buffer, buffer + BCMGENET_DMA_BUFFER_SIZE);
+  ARM64_DSB();
   ring->rx_cons = (ring->rx_cons + 1) & 0xffffu;
+  ring->rx_index = ring->rx_cons & 0xffu;
   putreg32(ring->rx_cons, ring->base + BCMGENET_RX_DMA_RING16 +
                 BCMGENET_RX_DMA_CONS_INDEX);
   return 0;

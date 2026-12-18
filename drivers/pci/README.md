@@ -1,0 +1,28 @@
+# BCM2711 PCIe 主控制器
+
+`pcie_brcmstb.c/.h` 是 Apache-2.0 独立实现，寄存器及初始化顺序对照
+Linux v6.12 `drivers/pci/controller/pcie-brcmstb.c`（GPL-2.0+）核对，
+不包含 Linux 源码。`CONFIG_PCIE_BRCMSTB` 提供受限的单控制器接口：
+
+- 通过调用者提供的 MMIO、延时回调访问控制器。
+- 验证一个 outbound 和一个 inbound DMA 窗口，复位并等待链路。
+- 配置 bridge bus/window，通过配置空间访问根桥及直接连接的端点。
+- 提供有界 SSC/MDIO 操作；板级负责 VL805 固件复位通知和 BAR 分配。
+
+这尚未接入通用 `pci_register_controller()` 框架，也没有 INTx/MSI、
+多桥拓扑、热插拔或运行中故障恢复。BSP 必须检查 DTB、全部映射范围与
+`no-map`，并在可能挂起的访问前启动 PM 看门狗。初始化会改变桥和
+端点状态，不能用纯资源发现选项代替初始化。
+
+主机测试：
+
+```sh
+./tests/pcie/run_tests.sh
+./tests/dtinfo/run_pcie_tests.sh
+```
+
+`./scripts/build_rpi4b_cli.sh --pcie-bringup-test` 在 Rev 1.4 Pi 4B
+真机 RAM 启动通过 `PCIEBRINGUP PASS stage=7 link=1`，发现根桥
+`14e4:2711`、VL805 `1106:3483`，配置 4 KiB BAR，并通过 `PCIEXHCI`
+读取 xHCI 能力。bridge bus/window 配置完成后才发 VL805 reset 通知。
+完整镜像、日志和历史访问异常见[硬件指南](../../docs/rpi4b-hardware.md)。

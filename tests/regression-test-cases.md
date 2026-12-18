@@ -307,17 +307,28 @@ pwd
 | THERMAL-001 | M/H | `./tests/thermal/run_tests.sh` 测试有效位、10 位采样换算、溢出、只读 `/dev/thermal0` 文本和 DTB 节点/thermal zone 系数拒绝；真机 RAM 运行 `--thermal-test` 要求 `THERMALTEST PASS error=0`，核对直接与设备读数一致、合理范围、CLI 和 SD 启动恢复。不验证持续监控、告警/降频或 thermal 框架。 |
 | FWFIRM-001 | M/H | `./tests/firmware/run_tests.sh` 覆盖 firmware expgpio 请求/响应校验、LED/regulator 极性状态、DTB 发现与拒绝路径；真机 RAM `--firmware-test` 要求 `FWFIRMTEST PASS error=0`，核对 8 线 expgpio、ACT/PWR 只读状态、SD IO/SD VCC 电压与 5 个调节器节点，并恢复 SD 启动。不验证 GPIO/regulator 写入。 |
 | CLOCK-001 | M/H | `./tests/clock/run_tests.sh` 覆盖 CPRMAN PLL/分频/父源与固件 clock/reset 协议及 DTB 拒绝路径；真机 RAM `--firmware-test` 要求 `CLOCKTEST PASS error=0`，核对 54 MHz 振荡器、CPRMAN 与固件 UART/EMMC2 配置频率一致、只读访问并恢复 SD 启动；不验证改频/门控或 USB 复位执行。 |
+| SDIO-001 | A/H | `./tests/mmc/run_tests.sh` 覆盖 CMD5/52/53、字节/块模式、R5 错误和复位及总线宽度回滚；`--sdio-cmd53-test` 校验核心 ID，`--sdio-data-test` 要求 `block=1 rejected=1 recovery=1 wide=1 restored=1`。真机验证单/多块读取、范围错误后的通信恢复与 4 位读取；仍不验证成功数据写入、DMA/中断或无线固件。 |
 | HW-001 | A/H | `python3 -m unittest discover -s tests -p test_rpi4b_hardware_ram_unit.py` 覆盖 ping 和传输重试、校验失败、未知状态、意外重启检测和恢复；按测试说明在专用测试卡上运行 `test_rpi4b_hardware_ram.py` 验证 RAM 启动及 SD 恢复。 |
 | CACHE-001 | A/H | `./tests/test_rpi4b_build_config.sh` 与 `./tests/genet/run_mdio_tests.sh` 检查缓存配置和诊断异常；`--genet-phy-test` 真机 RAM 镜像需输出 `GENETCACHETEST PASS`、`GENETGEOMETRYTEST PASS` 和 `GENETDMABUFTEST PASS`，不视为 DMA 一致性验证。 |
 | GENET-MAC-001 | A/H | `./tests/dtinfo/run_genet_tests.sh` 检查 MAC 地址优先级及无效地址；`--genet-phy-test` 真机 RAM 镜像需输出 `GENETMACTEST PASS` 和 `GENETDMASTATUS PASS`，不配置 MAC 或 DMA。 |
 | GENET-MAC-002 | A/H | `./tests/genet/run_mdio_tests.sh` 检查 MAC 寄存器写入及失败恢复；`--genet-mac-write-test` 真机 RAM 镜像需输出 `GENETMACWRITETEST PASS`，并确认恢复原 SD 启动。 |
 | GENET-MAC-003 | A/H | 同一主机测试覆盖 10/100 Mbps 半/全双工及 1000 Mbps 全双工的 command 配置，拒绝无效输入、运行中或软件复位状态，验证其他位保留、写入故障回滚和恢复失败。`--genet-mac-write-test` 真机临时配置协商速率及另一速率，每次读回并恢复，输出 `GENETMACLINKTEST PASS` 且 SD 启动区 CRC 不变；不验证 RGMII、pause 协商或报文收发。 |
-| GENET-MAC-004 | A/H | `./tests/genet/run_mdio_tests.sh` 验证停止状态下 GENET v5 RGMII-RXID 的 port/OOB 配置、延迟禁用位清除、无关位保留、配置及恢复写入失败；`--genet-rgmii-test` 真机需输出 `GENETRGMIITEST PASS mode=rgmii-rxid error=0` 并恢复原 SD 启动，启动区 CRC 不变。不验证 PHY 初始化、电气时序或报文收发。 |
+| GENET-MAC-004 | A/H | `./tests/genet/run_mdio_tests.sh` 验证停止状态下 GENET v5 RGMII-RXID 的 port/OOB 配置、设置 `ID_MODE_DIS` 并清除 `OOB_DISABLE`、无关位保留、配置及恢复写入失败；`--genet-rgmii-test` 真机需输出 `GENETRGMIITEST PASS mode=rgmii-rxid error=0` 并恢复原 SD 启动，启动区 CRC 不变。不验证 PHY 初始化、电气时序或报文收发。 |
 | GENET-PHY-001 | A/H | `./tests/genet/run_mdio_tests.sh` 检查软复位及重启超时、能力缺失、写入/回读失败、回滚失败、恢复失败和链路等待边界；`--genet-phy-init-test` 真机 RAM 镜像需输出 `GENETPHYINITTEST PASS`，记录原 BMCR/ANAR/1000BASE-T 寄存器及协商链路，确认恢复原 SD 启动且启动区 CRC 不变。不验证冷启动时钟/引脚、快照外 PHY 配置、MAC/DMA 或报文收发。 |
 | GENET-DMA-001 | A/H | `./tests/genet/run_mdio_tests.sh` 检查停止顺序、轮询边界及失败路径；`--genet-dma-stop-test` 真机 RAM 镜像需输出 `GENETDMASTOPTEST PASS`，只验证已停用状态。 |
 | GENET-DMA-002 | A/H | `./tests/genet/run_mdio_tests.sh` 验证 UMAC 准备、ring-16 描述符与索引、缓存维护、启动/发送/接收/消费及超时错误路径，以及 MAC 环回快照和保护；`--genet-dma-loopback-test` 真机 RAM 镜像需输出 `GENETLOOPBACKTEST PASS tx=60 rx=60 speed=1000 full=1 error=0`，逐字节校验内部 MAC 环回 60 字节帧，恢复 MAC/链路/RGMII 和原 SD 启动且启动区 CRC 不变。不验证物理 RGMII/PHY 报文、中断、在途停机、缓冲区回收或网络栈。 |
+| GENET-IRQ-001 | A/H | 公共 IRQ mask/pending、描述符和错误路径主机测试；`--genet-irq-test` 第二轮真机 513 次 ARP 往返及 IRQ189 收发、两次 ring 回绕和停机通过。保留首轮 226/225 超时记录，两轮间仅增加诊断，不能声明历史失败已修复。 |
+| GENET-NET-001 | A/H | 公共网卡测试覆盖单 IRQ 65 帧积压重排队、坏帧后恢复、队列/网络锁/IRQ 故障、超时及启停；`--genet-net-100m-test` 与 `rpi4b_udp_echo.py` 真机要求 529 次 UDP 无重传全部匹配、236464 字节、两轮启停、无 UDP 校验和错误、恢复原千兆广告，SD CRC 不变并恢复。最终真机通过且对端接收错误无增量。 |
+| GENET-NET-002 | H | `--genet-net-test` 千兆压力保留失败：四轮发送/匹配 178/177、360/359、308/307、103/102，部分轮次对端 CRC 增加；最新轮在 U-Boot 下载及 UDP 区间均有错误，根因未隔离，不能以重传视为通过。 |
+| UART-HW-IRQ-001 | A/H | `bash tests/serial/run_tests.sh` 验证有界 RX FIFO/软件缓冲、错误一次上报、通知失败及停用；`--uart-irq-test` 配合 runner 的同名选项完成 32×128 字节挑战，真机 `bytes=4096 irq=256 error=0`、后续 shell/reboot、SD CRC 与恢复通过。通用 termios、TX IRQ、流控和其他 UART 未覆盖。 |
+| SDIO-HOST-IRQ-001 | A/H | `./tests/mmc/run_tests.sh` 检查提前/合并完成、2048 次快速命令 token 合并、多块 PIO、虚假唤醒/计数器回绕及超时/数据/通知/等待错误；`--sdio-irq-test` 真机额外 192 次 1/4 位 CMD53 读取、680 次 IRQ/等待、拒绝写恢复及解绑通过。SD CRC 不变并恢复，DMA/function IRQ 未覆盖。 |
+| MMC-SHARED-IRQ-001 | A/H | 同一主机测试覆盖双回调注册顺序、错误后继续分发、身份校验、单方退出保留另一方、最后退出及 attach/detach 故障；组合 `--sdio-irq-test --sd-dma-test` 真机 `SDDMATEST PASS`、`SDIOIRQTEST PASS`、`sd_reads=10 sd_after=1`，证明 SDIO 测试期间及回调移除后 SD ADMA2/PIO 一致并观察到 IRQ。SD CRC 不变并恢复；同时在途压力及 SMP 未覆盖。 |
+| RAM-LOADER-001 | A/H | runner 的 `--serial-load` 使用 U-Boot loadx/sx，长度与 CRC 匹配后才启动，跳过网络；单元测试拒绝长度/CRC 错误并在已知 U-Boot 状态恢复，未知 loader 状态不发 reset。SDIO IRQ 镜像 XMODEM 真机加载及 SD 恢复通过；高端口 TFTP 尝试失败记录保留。 |
 | MBOX-001 | A/H | `./tests/mailbox/run_tests.sh` 测试固件版本、温度及时钟请求、地址验证和超时隔离；真机 RAM 运行 `--mailbox-test` 并要求 `MAILBOXTEST PASS error=0` 才可热重启恢复，未收到成功标记须完整断电。 |
 | PCIE-001 | A/H | `./tests/dtinfo/run_pcie_tests.sh` 测试资源、窗口转换和错误拒绝；真机 RAM 运行 `--pcie-test` 验证设备树结果及 SD 恢复，不访问 PCIe 寄存器。 |
+| PCIE-002 | A/H | `./tests/pcie/run_tests.sh` 覆盖复位/窗口/配置空间；真机 `--pcie-bringup-test` 在 watchdog 保护下要求 `PCIEBRINGUP PASS`、VL805 ID/BAR 与 `PCIEXHCI PASS`，恢复 SD 并保持 CRC。尚无 INTx/MSI 或通用 PCI 框架。 |
+| USB-001 | A/H | `./tests/usb/run_tests.sh` 检查环回绕、短包 status、完成地址、DMA 边界及停机失败；真机 `--xhci-test` 枚举 VIA Hub 并要求 `reads=128 noop=128 stopped=1`。不验证下游设备类/热插拔。 |
+| WDT-001 | A/H | `./tests/watchdog/run_tests.sh` 检查标准 ioctl、超时取整与完整超时重装；真机 `--watchdog-test` 验证启动/喂狗/停止等待/重启，`--watchdog-reset-test` 配合 `--expect-reset-after` 验证故意超时返回 U-Boot 并恢复 SD，CRC 不变。 |
 | ARM64-EXC-001 | H | 真机 RAM 运行 `--exception-test --timer-test`：两次受控 BRK 均返回且异常深度为零，同时验证 IRQ、定时器及调度回归；不触发 SError。 |
 | ARM64-EXC-002 | H | 单核 flat `--timer-test` 中向休眠的另一任务发送捕获及忽略的信号 → 相对及绝对休眠正确报告 EINTR，忽略信号不提前唤醒；检查剩余时间、正常超时、处理器内嵌套休眠、屏蔽信号同步等待及异常深度，输出 `SIGNALTEST PASS error=0`。不覆盖取消、SMP、受保护构建或嵌套信号。 |
 

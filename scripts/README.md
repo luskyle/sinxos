@@ -54,7 +54,8 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
 | `--sinxos-dispatch` | 使用独立的 `-sinxos-dispatch` 目录，试验单核 IRQ 分发器，默认关闭 |
 | `--evidence` | 使用独立的 `-evidence` 目录，输出编译数据库和链接 map |
-| `--uart-irq` | 在 QEMU 专用镜像中试验有界缓冲和阻塞式 UART 接收；默认关闭 |
+| `--uart-irq` | 真机选择 PL011 RX IRQ/有界缓冲/阻塞读取；带 `--qemu` 保留原实验路径，默认关闭 |
+| `--uart-irq-test` | 真机专用，隐含 PM 看门狗；接收 runner 的 4096 字节挑战并验证 RX IRQ，失败保留复位保护 |
 | `--uart-test` | 在 QEMU 中运行低优先级串口等待诊断，覆盖默认的负载统计关闭选项并启用系统时钟采样 |
 | `--uart-overrun-test` | 配合 `--qemu --uart-irq` 验证接收缓冲溢出，不能与 `--uart-test` 同用 |
 | `--timer-test` | 启用定时器及调度自检 |
@@ -62,6 +63,11 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--storage-test` | 启用 eMMC2 只读探测自检 |
 | `--mailbox-test` | 在独立真机镜像查询固件版本、SoC 温度及 UART 配置时钟；超时后不能热重启，须完整断电 |
 | `--pcie-test` | 校验 PCIe 设备树资源及窗口转换，不访问控制器或枚举设备 |
+| `--pcie-bringup-test` | 独立真机镜像，在 15 秒 PM 看门狗保护下初始化桥/窗口/链路、发现 VL805 并设置 BAR |
+| `--xhci-test` | 进一步枚举并配置板载 Hub，验证 128 次状态读取/128 条命令与 DMA 停机；尚无设备类 |
+| `--watchdog-test` | 通过 `/dev/watchdog0` 验证超时取整、启动、完整超时喂狗、停止及重启 |
+| `--watchdog-reset-test` | 进一步故意不喂狗复位；测试工具须使用 `--expect-reset-after` 自动拦截并恢复 SD |
+| `--sdio-irq-test` | 看门狗保护下使用 IRQ158 和有界 semaphore 等待命令/PIO/传输完成；额外 192 次 1/4 位 CMD53 读取并解除自己的 IRQ 回调；可加 `--sd-dma-test` 验证 IRQ158 共用 |
 | `--el2-test` | 单核真机只读记录启动时的 EL2 控制寄存器及异常向量地址，不访问 PCIe |
 | `--el2-amo-test` | 单核真机诊断中清除 HCR_EL2.AMO 并比较读回值；改变异常路由，不验证异常处理，默认关闭 |
 | `--exception-test` | 单核真机诊断中触发两次可恢复 BRK，检查异常返回及深度；断点钩子在该镜像中保持注册 |
@@ -73,6 +79,9 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--genet-rgmii-test` | 独立真机诊断：在停止状态临时配置并恢复 RGMII-RXID 的 port/OOB，不初始化 PHY 或启用收发 |
 | `--genet-dma-stop-test` | 仅在 MAC 和 DMA 已禁用时运行停止流程；不启用 DMA 或测试在途传输 |
 | `--genet-dma-loopback-test` | 独立真机诊断：准备 UMAC 数据通路和 256 描述符 DMA 环，经内部 MAC 环回发送并校验 60 字节帧，然后恢复 MAC/链路/RGMII 快照；不恢复 RBUF/UMAC 数据通路，不接入网络栈 |
+| `--genet-irq-test` | 513 次物理 ARP 请求/回复，验证 IRQ189、描述符回绕和停止；不接网络栈 |
+| `--genet-net-test` | 接入单核 IPv4/ARP 网络栈，以 UDP socket 做 529 次往返、两轮启停；千兆持续测试仍有 CRC/丢包未解决 |
+| `--genet-net-100m-test` | 上述网络诊断前临时将既有 PHY 广告限制到 100 Mbps，测试后恢复；100 Mbps 已真机通过 |
 | `--rng200` | 在真机启用只读原始数据设备 `/dev/hwrng0`；不接入密码学熵池 |
 | `--rng200-test` | 在 `--rng200` 基础上测试通过设备读取原始数据 |
 | `--thermal` | 在真机启用只读 AVS 温度设备 `/dev/thermal0` |
@@ -213,5 +222,7 @@ DTB、`config.txt` 及内核等文件的启动目录：
 [QEMU 和 SD 卡指南](../docs/rpi4b-qemu-cli.md)。
 
 - `--sdio-test`：真机探测 `mmcnr` SDHCI/SDIO，启用 EMMC 时钟并临时控制 WL_ON，输出 `SDIOTEST`。
+- `--sdio-cmd53-test`：真机完成 SDIO I/O Reset 与重新初始化，临时设置并恢复 Function 1 的 FBR/时钟/背板窗口，用 CMD53 只读 ChipCommon 核心 ID 并输出 `SDIOCMD53TEST`；不加载 Wi-Fi/蓝牙固件。
+- `--sdio-data-test`：独立 `-sdio-data-test` 目录，验证单/多块读取、CMD53 拒绝写后的通信恢复、4 位读取及恢复 1 位；不将拒绝请求算作成功数据写入。
 
 - `--genet-physical-test`：真机通过 GENET RGMII 发送 ARP 请求并验证单播回复，随后恢复 MAC/RGMII 快照。

@@ -76,6 +76,20 @@ void board_late_initialize(void)
     }
 #endif
 
+#ifdef CONFIG_RASPI4B_UART_IRQ_SELFTEST
+  ret = raspi4b_pm_initialize();
+  if (ret == 0)
+    {
+      ret = raspi4b_uart_irq_guard_start();
+    }
+
+  if (ret < 0)
+    {
+      raspi4b_console_error("arm UART IRQ watchdog", ret);
+      PANIC();
+    }
+#endif
+
   ret = raspi4b_console_register();
   if (ret < 0)
     {
@@ -97,7 +111,7 @@ void board_late_initialize(void)
     }
 #endif
 
-#ifdef CONFIG_RASPI4B_PM
+#if defined(CONFIG_RASPI4B_PM) && !defined(CONFIG_RASPI4B_UART_IRQ_SELFTEST)
   ret = raspi4b_pm_initialize();
   if (ret < 0)
     {

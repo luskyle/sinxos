@@ -4,7 +4,8 @@ MAC 地址寄存器写入参考 Zephyr
 [`eth_bcmgenet.c`](https://github.com/zephyrproject-rtos/zephyr/blob/9c14df822162046618a90ca6b3a65b45350bdf3f/drivers/ethernet/eth_bcmgenet.c)，
 保留原版权和 Apache-2.0 许可。该模块只在调用者独占控制器、MAC
 和 DMA 均已停止时设置地址，校验写入并支持恢复原始寄存器。
-停止位不是 DMA 排空或缓冲区可复用的证明。尚无完整网卡驱动。
+停止位不是 DMA 排空或缓冲区可复用的证明。后续已增加下述实验性网卡适配器，
+仍不能宣称完整网卡支持。
 
 通过 `CONFIG_BCMGENET_MAC` 构建；`./tests/genet/run_mdio_tests.sh`
 测试寄存器写入、停止状态与失败恢复。真机诊断及限制见
@@ -50,6 +51,46 @@ MAC 地址寄存器写入参考 Zephyr
 输出 `GENETPHYSICALTEST PASS tx=60 rx=60 frames=1 speed=1000 full=1
 peer=54:bf:64:7c:12:01 stage=0 error=0`。仍不包含中断、持续流量、
 多帧背压、在途停机或网络协议栈接入。
+
+## DMA 中断与 IPv4 网络栈
+
+`bcmgenet_dma_irq_configure` 只控制 bank 0 的 ring-16 RX/TX completion。
+重开掩码时保留积累事件；ack 仅确认未屏蔽的相关位，不清其他来源。
+单 TX 缓冲在覆盖前核对上一 producer 已被消费；提交后的超时或错误会
+禁止环复用。RX 检查 producer 距离、拒绝空环消费；坏帧以 `-EBADMSG`
+交调用者消费丢弃，控制器/所有权异常仍需停止和重新初始化。
+
+`--genet-irq-test` 在 15 秒 watchdog 下交换 513 对物理 ARP，跨过两次
+256 描述符回绕，确认 RX/TX IRQ 并停 DMA。首次在 225 次匹配后超时；
+仅增加环诊断记录后，第二轮 513 次匹配通过。未隔离首次丢包的原因，
+不能将第二轮视为长期稳定性证明。
+
+`bcmgenet_netdev.c/.h` 为使用本项目网络 API 的独立 Apache-2.0 实现。
+`CONFIG_BCMGENET_NETDEV` 注册单个 GENET v5 external-GPHY/RGMII-RXID
+接口，要求单核 IPv4/ARP、HPWORK，帧缓冲不大于 1536 字节，不支持
+IPv6/组播。BSP 提供已验证的 MMIO、IRQ、MAC、链路回调及永久 DMA 缓冲。
+ISR ack/屏蔽后调度 HPWORK；RX 每批 32 帧，满批主动续排，避免一次
+IRQ 覆盖多批时漏唤醒。TX 使用单缓冲、20 ms 有界完成轮询。故障后屏蔽
+IRQ、标记 fault，需要 ifdown/up；停机失败也不释放注册接口的缓冲。
+
+`--genet-net-test` 开启 IPv4/UDP 软件校验和与统计，注册
+`192.168.1.3/24`，使用标准 UDP socket 对 `.2:55557` 校验 12、64、256、
+512、1400 字节载荷，先 513 次，再 ifdown/up 后 16 次。无包重传，
+任何超时均失败。`--genet-net-100m-test` 只临时移除 gigabit 广告，
+以 100 Mbps 全双工运行同一测试，之后恢复原广告与协商速率。
+
+2026-12-17，100 Mbps 两轮均 529/529 匹配，共 236464 字节，接口
+启停两轮、DMA 停止及恢复 1000 Mbps 通过；最终 UDP 区间主机接收错误
+计数无增加。1000 Mbps 四轮分别在匹配 177、359、307、102 包后超时；
+板端 MAC good 计数前进且无 FCS/fragment 记录，后续主机分段统计发现
+UDP 期间 CRC 错误，U-Boot 下载阶段也有 CRC 错误。故障仍可能在 MAC
+之后的 RGMII、PHY、线缆或对端，尚未隔离，**不把千兆验收标为通过**。
+
+主机测试增加单 IRQ 65 帧积压、坏帧后继续接收、任务取消、发送超时、
+队列/IRQ/网络锁故障、停机失败及接口重启；环模型覆盖 1025 次模拟
+收发及 16 位计数回绕。日志、SHA-256、重现命令和限制见硬件指南。
+仍无独立冷启动 PHY/时钟/引脚初始化、链路监测、DHCP/TCP/IPv6 真机
+验收、长时间压力或多队列支持。普通构建不自动启用该网卡。
 
 `bcmgenet_mac_link_set` / `bcmgenet_mac_link_restore` 复用同一固定
 Zephyr 版本的速率与双工字段，支持 10/100 Mbps 半/全双工及

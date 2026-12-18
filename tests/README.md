@@ -500,9 +500,135 @@ python3 -m unittest discover -s tests -p test_rpi4b_sd_image.py -v
 范围/重叠拒绝和超时复位。`tests/watchdog` 覆盖 PM watchdog 的超时、
 启停、喂狗、快照恢复和错误注入。`tests/power` 覆盖固件电源域新标签
 请求、状态解码、响应校验和超时错误。真机诊断选项：
-`--dma-test`、`--pm-test`、`--sd-dma-test`、`--sdio-test` 均仅支持真机
-并输出 `DMATEST`/`PMTEST`/`SDDMATEST`/`SDIOTEST`。`tests/mmc` 验证 SDHCI
-状态机、CMD5/CMD3/CMD7、CMD52 CCCR/CIS 读取；`tests/sdio` 验证 mmcnr
-设备树、引脚、时钟和 DMA 资源校验。
+`--dma-test`、`--pm-test`、`--sd-dma-test`、`--sdio-test`、
+`--sdio-cmd53-test` 均仅支持真机并输出
+`DMATEST`/`PMTEST`/`SDDMATEST`/`SDIOTEST`/`SDIOCMD53TEST`。
+`tests/mmc` 验证 SDHCI 状态机、两次 CMD5、CMD3/CMD7、CMD52 CCCR/CIS、
+CMD53 字节/块模式编码与载荷、非 4 字节块、R5 错误、超时和复位恢复；
+`tests/sdio` 验证 mmcnr 设备树、引脚、时钟和 DMA 资源校验。
+`--sdio-cmd53-test` 真机通过 Function 1 的 ChipCommon 背板只读校验，
+覆盖 SDIO I/O Reset 后重新识别、FBR/ALP/窗口控制与恢复，要求
+`SDIOCMD53TEST PASS` 并恢复原 SD 启动。
+
+`--sdio-data-test` 另要求 `SDIODATATEST PASS` 及
+`block=1 rejected=1 recovery=1 wide=1 restored=1`，覆盖单/多块读取、
+CMD53 对 CMD52-only 选择寄存器的范围错误及后续通信恢复、4 位读取与
+恢复 1 位总线。后续主机完成 IRQ 与共享 IRQ 结果见下；成功数据写入、
+SDIO DMA/function IRQ 和无线固件仍待验证。
+
+`./tests/pcie/run_tests.sh` 检查控制器复位、窗口、链路、配置空间和错误
+路径；`--pcie-bringup-test` 真机要求 `PCIEBRINGUP PASS`、`PCIEXHCI PASS`。
+`./tests/usb/run_tests.sh` 独立模拟 consumer cycle，检查 command/EP0/
+event 环回绕、短包 status、错误完成地址、停机超时、DMA 地址范围和
+Hub 描述符/状态。真机 `--xhci-test` 要求 `XHCITEST PASS` 及
+`reads=128 noop=128 stopped=1`，不验证下游 USB 设备类。
+
+`tests/watchdog` 还直接编译设备 ioctl，实现 mutex/设备注册桩，验证
+标准状态结构、错误参数、超时取整、停止后保留设定和 keepalive 重装
+完整超时。真机 `--watchdog-test` 要求 `WATCHDOGTEST PASS`。
+故意超时复位的示例（路径和网络按现场配置）：
+
+```sh
+python3 tests/test_rpi4b_hardware_ram.py \
+  --image _build/raspi4b-cli-pm-test-watchdog-reset/sinxos-rpi4b.img \
+  --tftp-dir /tmp/tmp.WZ5jq0JVyq/192.168.1.3 \
+  --server 192.168.1.2 --client 192.168.1.3 \
+  --log /tmp/sinxos-watchdog-reset.log \
+  --expect 'WATCHDOGTEST PASS' \
+  --expect-reset-after 'WATCHDOGRESET ARMED timeout_ms=3000' \
+  --restored-expect 'SD: FAT root mounted read-write' --allow-reboot
+```
+
+`--recover-on-reset` 为其他诊断提供非预期复位后的恢复，仍判定诊断失败。
+`python3 -m unittest discover -s tests -p test_rpi4b_hardware_ram_unit.py`
+验证 runner 的复位、标志时序、CRC 和恢复失败分支；不模拟真实硬件。
 
 GENET 物理链路诊断：`./scripts/build_rpi4b_cli.sh --genet-physical-test`，在 192.168.1.2/192.168.1.3 对端可达的物理链路上输出 `GENETPHYSICALTEST PASS`；不包含中断或网络协议栈。
+
+GENET IRQ 诊断 `--genet-irq-test` 做 513 次物理 ARP 往返，要求
+`tx=513 matched=513 irq_rx=513 irq_tx=513 stopped=1 error=0`。
+首轮 226/225 超时的记录必须保留；后轮通过不能证明根因已解决。
+
+GENET IPv4/ARP 网卡及标准 UDP socket 的 100 Mbps 真机验收：
+
+```sh
+./scripts/build_rpi4b_cli.sh --genet-net-100m-test
+python3 tests/rpi4b_udp_echo.py --interface eno1 -- \
+  python3 tests/test_rpi4b_hardware_ram.py \
+  --image _build/raspi4b-cli-genet-test-phy-pm-net-test-genet-100m/sinxos-rpi4b.img \
+  --tftp-dir /tmp/tmp.WZ5jq0JVyq/192.168.1.3 \
+  --server 192.168.1.2 --client 192.168.1.3 \
+  --log /tmp/sinxos-genet-net-100m.log \
+  --expect 'GENETNETTEST PASS' --expect 'speed=100 restored=1000' \
+  --restored-expect 'SD: FAT root mounted read-write' \
+  --recover-on-reset --allow-reboot
+```
+
+使用唯一日志名保留每轮结果。对端 helper 只回复正确源地址、端口和
+载荷格式，记录实际收包及网卡错误计数，分别报告整轮/首 UDP 前/UDP
+区间增量。529 包/236464 字节无重传，两轮 ifup/down；任何超时均失败。
+2026-12-17 最终 100 Mbps 测试全部匹配且对端错误无增量，原 PHY 广告和
+1000 Mbps 恢复。`--genet-net-test` 使用原协商速率，四次千兆测试均有
+丢包，且部分轮次对端记录 CRC 错误，根因未隔离；不得宣称千兆稳定。
+公共网卡/PHY 模型测试由 `./tests/genet/run_mdio_tests.sh` 运行，
+包括单 IRQ 积压 65 帧重排队、坏帧后恢复、TX 超时、队列/锁/IRQ 故障。
+
+PL011 真机 RX IRQ、缓冲与阻塞接收验收：
+
+```sh
+./scripts/build_rpi4b_cli.sh --uart-irq-test
+python3 tests/test_rpi4b_hardware_ram.py \
+  --image _build/raspi4b-cli-uart-irq-test-pm/sinxos-rpi4b.img \
+  --tftp-dir /tmp/tmp.WZ5jq0JVyq/192.168.1.3 \
+  --server 192.168.1.2 --client 192.168.1.3 \
+  --log /tmp/sinxos-uart-irq.log --uart-irq-test \
+  --expect 'UARTIRQTEST PASS bytes=4096' \
+  --restored-expect 'SD: FAT root mounted read-write' \
+  --recover-on-reset --allow-reboot
+```
+
+runner 在 READY 后逐块发送 32×128 字节并等待每块 ACK，之后验证 shell
+交互和重启；每次等待 30 秒以容纳诊断失败时的 watchdog 复位和恢复。
+不得与 `--expect-reset-after` 组合。2026-12-17 真机接收 4096 字节，
+记录 256 次 IRQ，SD CRC 不变并恢复。TX 仍轮询，通用 UART/termios、
+流控及其他 UART 未验收。`bash tests/serial/run_tests.sh` 运行公共接收
+核心的 ASAN/UBSAN 测试；runner/helper 单元测试：
+
+```sh
+python3 -m unittest discover -s tests -p 'test_rpi4b_*unit.py'
+```
+
+SDIO 主机 command/PIO/transfer IRQ 验收可使用无网络依赖的串口 RAM
+加载；要求主机安装 `sx`（lrzsz）、U-Boot 支持 `loadx`、串口已设置为
+115200/raw，镜像长度为 1024 字节倍数：
+
+```sh
+./scripts/build_rpi4b_cli.sh --sdio-irq-test
+python3 tests/test_rpi4b_hardware_ram.py \
+  --image _build/raspi4b-cli-pm-sdio-irq-test/sinxos-rpi4b.img \
+  --serial-load --server 192.168.1.2 --client 192.168.1.3 \
+  --log /tmp/sinxos-sdio-irq.log \
+  --expect 'SDIOIRQTEST PASS' \
+  --expect 'reads=192 detached=1' \
+  --expect 'SDIODATATEST DATA block=1 rejected=1 recovery=1 wide=1 restored=1' \
+  --restored-expect 'SD: FAT root mounted read-write' \
+  --recover-on-reset --allow-reboot
+```
+
+`--serial-load` 跳过网络设置、ping 和 TFTP，仍检查 RAM 范围、加载长度、
+镜像 CRC、SD CRC 及原启动恢复；`--server/--client` 保留为 runner 参数，
+串口加载时不据此访问网络。未知 loader 状态不主动复位；XMODEM 超时先发
+协议 CAN 取消，并要求看到 U-Boot 提示符后才允许恢复。该次真机输出
+`count=680 waits=680 reads=192 detached=1`，启动区 CRC 不变。
+可添加 `--sd-dma-test`，改用
+`_build/raspi4b-cli-pm-sdio-irq-test-sd-readonly-sd-dma-test/sinxos-rpi4b.img`，
+并要求 `SDDMATEST PASS` 及 `sd_reads=10 sd_after=1`。两控制器通过 IRQ158
+分发器同时注册；额外 10 次 SD DMA/PIO 比较分布在 SDIO 读取前、两种
+总线宽度的测试期间及 SDIO 解绑后。此项验证交替读和回调生命周期，
+不等同于同时在途 DMA/PIO 的压力验收。
+公共寄存器模型由 `./tests/mmc/run_tests.sh` 测试，覆盖 2048 次快速命令、
+合并/提前事件、虚假唤醒、超时/数据错误恢复及等待/通知失败。
+
+网络 RAM 加载也可用 `--tftp-port` 指定临时目的端口（默认 69），但
+需要 U-Boot 编译启用端口覆盖支持及主机网络放行；当前测试板的高端口
+尝试失败，不能据脚本设置成功认定固件支持该功能。临时设置不保存环境。

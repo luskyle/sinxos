@@ -4,13 +4,16 @@
  * SPDX-License-Identifier: Apache-2.0
  ****************************************************************************/
 
-#include "sinxos/arch/arch.h"
+#include "sinxos-conf.h"
+
 #include "sinxos/errno.h"
 #include "sinxos/libs/dtb.h"
 #include "sinxos/stddef.h"
 #include "sinxos/string.h"
 
+#ifdef CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST
 #include <arch/chip/chip.h>
+#include "sinxos/arch/arch.h"
 #include "sinxos/arch/arm64/arm64_arch.h"
 #include "sinxos/libs/fdt.h"
 #include "drivers/pci/pcie_brcmstb.h"
@@ -18,6 +21,7 @@
 #include "drivers/watchdog/bcm2835_pm_wdt.h"
 
 #include "raspi4b_mailbox.h"
+#endif
 #include "raspi4b_pcie.h"
 
 static unsigned long long pcie_read_cells(const unsigned char *data,
@@ -225,6 +229,8 @@ int raspi4b_pcie_resources(const void *fdt, unsigned int fdt_size,
 }
 
 
+#ifdef CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST
+
 #define PCIE_PM_BASE              (CONFIG_DEVICEIO_BASEADDR + 0x100000u)
 #define PCIE_PM_SIZE              0x114u
 #define PCIE_WDT_TIMEOUT_SECONDS  15u
@@ -342,6 +348,15 @@ int raspi4b_pcie_bringup_selftest(
     }
 
   wdt_started = true;
+  {
+    const char *marker = "PCIEGUARD ARMED timeout_ms=15000\n";
+
+    while (*marker != '\0')
+      {
+        up_putc(*marker++);
+      }
+  }
+
   stage = 3;
   ret = pcie_brcmstb_initialize(&pcie, (uintptr_t)resources.address,
                                 (size_t)resources.size, &io,
@@ -379,6 +394,13 @@ int raspi4b_pcie_bringup_selftest(
   }
 
   stage = 4;
+  ret = pcie_brcmstb_configure_bridge(&pcie, PCIE_BRIDGE_BUS,
+                                      PCIE_BRIDGE_BUS);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
   ret = raspi4b_mailbox_initialize(&mailbox_base, &mailbox_bus_address);
   if (ret == 0)
     {
@@ -399,13 +421,6 @@ int raspi4b_pcie_bringup_selftest(
     }
 
   up_udelay(1000u);
-  ret = pcie_brcmstb_configure_bridge(&pcie, PCIE_BRIDGE_BUS,
-                                      PCIE_BRIDGE_BUS);
-  if (ret < 0)
-    {
-      goto out;
-    }
-
   ret = pcie_brcmstb_read_cfg32(&pcie, 0, 0, 0x18u, &value);
   if (ret == 0)
     {
@@ -706,3 +721,5 @@ out:
   *result = local;
   return ret;
 }
+
+#endif

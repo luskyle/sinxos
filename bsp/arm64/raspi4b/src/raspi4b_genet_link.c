@@ -81,6 +81,19 @@ int raspi4b_genet_phy_initialize(
                             raspi4b_genet_link_write, resources, snapshot);
 }
 
+int raspi4b_genet_limit_speed(
+  const struct raspi4b_genet_resources_s *resources, unsigned int max_speed,
+  struct mii_phy_config_s *snapshot)
+{
+  if (resources == NULL)
+    {
+      return -EINVAL;
+    }
+
+  return mii_phy_limit_speed(raspi4b_genet_link_read, raspi4b_genet_link_write,
+                              resources, max_speed, snapshot);
+}
+
 int raspi4b_genet_phy_restore(
   const struct raspi4b_genet_resources_s *resources,
   const struct mii_phy_config_s *snapshot)

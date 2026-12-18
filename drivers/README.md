@@ -11,13 +11,16 @@
 | [gpio](gpio/README.md) | BCM2711 GPIO 与固件 expgpio |
 | [leds](leds/README.md) | GPIO LED 逻辑与极性 |
 | [mailbox](mailbox/README.md) | 固件通用 property、版本、温度和时钟查询 |
-| [mmc](mmc/README.md) | SDHCI 主机与轮询 SDIO 识别/CMD52 |
+| [mmc](mmc/README.md) | SDHCI 主机、轮询 SDIO 识别、CMD52 与 CMD53 数据路径 |
+| [pci](pci/README.md) | BCM2711 PCIe root complex、窗口及受限配置空间访问 |
 | [power](power/README.md) | 固件电源域状态查询与请求 |
 | [regulator](regulator/README.md) | 固定/GPIO 稳压器只读状态 |
 | [reset](reset/README.md) | 固件 VL805/xHCI 复位通知 |
-| [net](net/README.md) | 软件网络回环及 MDIO、PHY 驱动 |
+| [net](net/README.md) | 软件回环、MDIO、PHY、GENET DMA/IRQ 与 IPv4 网卡适配 |
 | [random](random/README.md) | RNG200 原始随机字读取 |
+| [serial](serial/README.md) | PL011 有界中断接收核心 |
 | [thermal](thermal/README.md) | BCM2711 AVS 只读温度传感器 |
+| [usb](usb/README.md) | 轮询 xHCI、单设备 EP0 与 USB 2.0 Hub 描述符/状态 |
 | [watchdog](watchdog/README.md) | BCM PM 看门狗、整机复位与 `/dev/watchdog0` |
 
 板级硬件状态和验收范围见[硬件指南](../docs/rpi4b-hardware.md)及

@@ -70,6 +70,19 @@ void putreg32(uint32_t value, unsigned long address)
     }
 
   registers[offset / 4] = value;
+  if (offset == BCMGENET_INTRL2_0_MASK_SET)
+    {
+      registers[BCMGENET_INTRL2_0_MASK_STATUS / 4] |= value;
+    }
+  else if (offset == BCMGENET_INTRL2_0_MASK_CLEAR)
+    {
+      registers[BCMGENET_INTRL2_0_MASK_STATUS / 4] &= ~value;
+    }
+  else if (offset == BCMGENET_INTRL2_0_CLEAR)
+    {
+      registers[BCMGENET_INTRL2_0_STATUS / 4] &= ~value;
+    }
+
   if (offset == BCMGENET_RX_DMA_CTRL)
     {
       registers[BCMGENET_RX_DMA_STATUS / 4] =
@@ -134,6 +147,7 @@ static void reset_mock(void)
   registers[BCMGENET_RBUF_CTRL / 4] = BCMGENET_RBUF_64B_ENABLE;
   registers[BCMGENET_RX_DMA_STATUS / 4] = BCMGENET_DMA_DISABLED;
   registers[BCMGENET_TX_DMA_STATUS / 4] = BCMGENET_DMA_DISABLED;
+  registers[BCMGENET_INTRL2_0_MASK_STATUS / 4] = UINT32_MAX;
   registers[(BCMGENET_RX_DMA_RING16 +
              BCMGENET_RX_DMA_PROD_INDEX) / 4] = 0x00000005;
   registers[(BCMGENET_TX_DMA_RING16 +
@@ -232,6 +246,8 @@ static void check_setup_success(const struct bcmgenet_dma_ring16_s *ring)
   assert(registers[(BCMGENET_TX_DMA_RING16 +
                     BCMGENET_DMA_FLOW_PERIOD) / 4] == 0);
   assert(registers[(BCMGENET_TX_DMA_RING16 +
+                    BCMGENET_DMA_MBUF_DONE) / 4] == 1);
+  assert(registers[(BCMGENET_RX_DMA_RING16 +
                     BCMGENET_DMA_MBUF_DONE) / 4] == 1);
   assert(registers[BCMGENET_RX_DMA_RING_CFG / 4] ==
          BCMGENET_DMA_RING16_CFG);
@@ -420,6 +436,12 @@ static void test_ring_send(void)
   assert(bcmgenet_dma_ring16_send(&ring, frame, sizeof(frame), 100) ==
          -ETIMEDOUT);
   assert(udelays == 10);
+  assert(ring.started == 0);
+  clean_count = 0;
+  frame[0] ^= 0xffu;
+  assert(bcmgenet_dma_ring16_send(&ring, frame, sizeof(frame), 100) ==
+         -EINVAL);
+  assert(tx_memory[0] != frame[0] && clean_count == 0);
 
   reset_mock();
   assert(bcmgenet_dma_ring16_setup(&ring, BASE, (uintptr_t)rx_memory,
@@ -515,17 +537,21 @@ static void test_ring_receive(void)
   fill_rx(5, ((BCMGENET_DMA_RX_OFFSET + sizeof(payload)) <<
               BCMGENET_DMA_BUF_LEN_SHIFT) |
             BCMGENET_DMA_SOP, payload, sizeof(payload));
-  assert(bcmgenet_dma_ring16_receive(&ring, &frame, &length, 1000) == -EIO);
+  assert(bcmgenet_dma_ring16_receive(&ring, &frame, &length, 1000) ==
+         -EBADMSG);
   fill_rx(5, ((BCMGENET_DMA_RX_OFFSET + sizeof(payload)) <<
               BCMGENET_DMA_BUF_LEN_SHIFT) | 0x2u |
             BCMGENET_DMA_SOP | BCMGENET_DMA_EOP, payload, sizeof(payload));
-  assert(bcmgenet_dma_ring16_receive(&ring, &frame, &length, 1000) == -EIO);
+  assert(bcmgenet_dma_ring16_receive(&ring, &frame, &length, 1000) ==
+         -EBADMSG);
   fill_rx(5, (BCMGENET_DMA_RX_OFFSET - 1) << BCMGENET_DMA_BUF_LEN_SHIFT,
           payload, sizeof(payload));
-  assert(bcmgenet_dma_ring16_receive(&ring, &frame, &length, 1000) == -EIO);
+  assert(bcmgenet_dma_ring16_receive(&ring, &frame, &length, 1000) ==
+         -EBADMSG);
   fill_rx(5, (BCMGENET_DMA_BUFFER_SIZE + 1) << BCMGENET_DMA_BUF_LEN_SHIFT,
           payload, sizeof(payload));
-  assert(bcmgenet_dma_ring16_receive(&ring, &frame, &length, 1000) == -EIO);
+  assert(bcmgenet_dma_ring16_receive(&ring, &frame, &length, 1000) ==
+         -EBADMSG);
   registers[(BCMGENET_RX_DMA_DESC_BASE +
              5 * BCMGENET_DMA_DESC_SIZE) / 4] = UINT32_MAX;
   assert(bcmgenet_dma_ring16_receive(&ring, &frame, &length, 1000) == -EIO);
@@ -537,10 +563,93 @@ static void test_ring_receive(void)
   assert(bcmgenet_dma_ring16_consume(NULL) == -EINVAL);
   assert(bcmgenet_dma_ring16_consume(&ring) == 0);
   assert(ring.rx_cons == 6);
+  assert(ring.rx_index == 6);
+  assert(bcmgenet_dma_ring16_consume(&ring) == -EAGAIN);
   assert(registers[(BCMGENET_RX_DMA_RING16 +
                     BCMGENET_RX_DMA_CONS_INDEX) / 4] == 6);
   ring.started = 0;
   assert(bcmgenet_dma_ring16_consume(&ring) == -EINVAL);
+}
+
+static void test_ring_wraps(void)
+{
+  struct bcmgenet_dma_ring16_s ring = { 0 };
+  unsigned char payload[60];
+  const unsigned char *received;
+  unsigned int length;
+  unsigned int attempt;
+
+  reset_mock();
+  registers[(BCMGENET_RX_DMA_RING16 +
+             BCMGENET_RX_DMA_PROD_INDEX) / 4] = 0xfffeu;
+  registers[(BCMGENET_TX_DMA_RING16 +
+             BCMGENET_TX_DMA_CONS_INDEX) / 4] = 0xfffeu;
+  assert(bcmgenet_dma_ring16_setup(&ring, BASE, (uintptr_t)rx_memory,
+                                  RX_DMA, (uintptr_t)tx_memory, TX_DMA) == 0);
+  assert(bcmgenet_dma_ring16_start(&ring) == 0);
+  for (attempt = 0; attempt < 1025u; attempt++)
+    {
+      memset(payload, (unsigned char)attempt, sizeof(payload));
+      assert(bcmgenet_dma_ring16_send(&ring, payload, sizeof(payload),
+                                      100) == 0);
+      registers[(BCMGENET_RX_DMA_RING16 +
+                 BCMGENET_RX_DMA_PROD_INDEX) / 4] =
+        (ring.rx_cons + 1u) & 0xffffu;
+      fill_rx(ring.rx_cons & 0xffu,
+                ((sizeof(payload) + BCMGENET_DMA_RX_OFFSET) <<
+                   BCMGENET_DMA_BUF_LEN_SHIFT) |
+                 BCMGENET_DMA_SOP | BCMGENET_DMA_EOP,
+                 payload, sizeof(payload));
+      assert(bcmgenet_dma_ring16_receive(&ring, &received, &length,
+                                         100) == 0);
+      assert(length == sizeof(payload));
+      assert(memcmp(received, payload, sizeof(payload)) == 0);
+      assert(bcmgenet_dma_ring16_consume(&ring) == 0);
+    }
+
+  assert(ring.rx_cons == 1023u && ring.tx_prod == 1023u);
+  assert(ring.rx_index == 255u && ring.tx_index == 255u);
+  registers[(BCMGENET_RX_DMA_RING16 +
+             BCMGENET_RX_DMA_PROD_INDEX) / 4] = ring.rx_cons + 257u;
+  assert(bcmgenet_dma_ring16_receive(&ring, &received, &length, 100) ==
+         -EOVERFLOW);
+  assert(bcmgenet_dma_ring16_consume(&ring) == -EOVERFLOW);
+  registers[(BCMGENET_TX_DMA_RING16 +
+             BCMGENET_TX_DMA_CONS_INDEX) / 4] = ring.tx_prod - 1u;
+  clean_count = 0;
+  assert(bcmgenet_dma_ring16_send(&ring, payload, sizeof(payload), 100) ==
+         -EBUSY);
+  assert(clean_count == 0);
+}
+
+static void test_completion_irq(void)
+{
+  uint32_t pending = 0x1234u;
+
+  reset_mock();
+  assert(bcmgenet_dma_irq_configure(0, 1) == -EINVAL);
+  assert(bcmgenet_dma_irq_configure(BASE, 2) == -EINVAL);
+  assert(bcmgenet_dma_irq_acknowledge(BASE, NULL) == -EINVAL);
+  assert(bcmgenet_dma_irq_acknowledge(0, &pending) == -EINVAL);
+  registers[BCMGENET_INTRL2_0_STATUS / 4] = BCMGENET_IRQ_DMA_DONE | 0x80u;
+  assert(bcmgenet_dma_irq_acknowledge(BASE, &pending) == 0);
+  assert(pending == 0);
+  assert(bcmgenet_dma_irq_configure(BASE, 1) == 0);
+  assert(registers[BCMGENET_INTRL2_0_MASK_STATUS / 4] ==
+         (UINT32_MAX & ~BCMGENET_IRQ_DMA_DONE));
+  assert(registers[BCMGENET_INTRL2_0_STATUS / 4] ==
+         (BCMGENET_IRQ_DMA_DONE | 0x80u));
+  assert(bcmgenet_dma_irq_acknowledge(BASE, &pending) == 0);
+  assert(pending == BCMGENET_IRQ_DMA_DONE);
+  assert(registers[BCMGENET_INTRL2_0_STATUS / 4] == 0x80u);
+  assert(bcmgenet_dma_irq_configure(BASE, 0) == 0);
+  assert(registers[BCMGENET_INTRL2_0_MASK_STATUS / 4] == UINT32_MAX);
+  registers[BCMGENET_INTRL2_0_STATUS / 4] = UINT32_MAX;
+  pending = 0x1234u;
+  assert(bcmgenet_dma_irq_acknowledge(BASE, &pending) == -EIO);
+  assert(pending == 0x1234u);
+  read_error_offset = BCMGENET_INTRL2_0_MASK_STATUS;
+  assert(bcmgenet_dma_irq_configure(BASE, 1) == -EIO);
 }
 
 int main(void)
@@ -550,6 +659,8 @@ int main(void)
   test_ring_start();
   test_ring_send();
   test_ring_receive();
+  test_ring_wraps();
+  test_completion_irq();
   puts("GENET DMA ring tests passed.");
   return 0;
 }

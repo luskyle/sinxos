@@ -1,5 +1,14 @@
 menu "Common drivers"
 
+config PL011_RX
+	bool "PL011 bounded interrupt receive core"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Receive from an already configured, exclusively owned PL011 into
+	  a bounded byte queue. The BSP supplies IRQ routing, serialization
+	  and notification. Does not change baud, pins or transmitter setup.
+
 config BCM2835_MAILBOX
 	bool "Broadcom firmware property mailbox"
 	depends on ARCH_ARM64 && ARCH_DCACHE
@@ -33,6 +42,20 @@ config BCMGENET_DMA
 	  Disable MAC receive, stop TX and RX DMA with bounded status polling,
 	  then disable MAC transmit. The caller must exclusively own the device
 	  and retain DMA buffers until their ownership is resolved.
+
+config BCMGENET_NETDEV
+	bool "Broadcom GENET v5 IPv4 Ethernet network interface"
+	depends on ARCH_ARM64 && NET && NET_ETHERNET && NET_IPv4 && NET_ARP
+	depends on SCHED_HPWORK && !SMP && !NET_IPv6 && !NET_MCASTGROUP
+	depends on NET_ETH_PKTSIZE <= 1536
+	select BCMGENET_DMA
+	select BCMGENET_MAC
+	default n
+	help
+	  Register one external GPHY / RGMII-RXID interface using ring 16,
+	  completion IRQs and deferred IPv4/ARP processing. TX completion
+	  uses bounded polling. The board supplies validated MMIO, IRQ,
+	  MAC, link callback and permanently resident DMA buffers.
 
 config MII_PHY_LINK
 	bool "Clause 22 copper PHY identification and link control"
@@ -146,6 +169,14 @@ config XHCI
 	  rings, control root ports and issue Enable Slot commands using
 	  caller-provided MMIO and DMA-workspace buffers.
 
+config USB_HUB
+	bool "USB 2.0 hub descriptor and status queries"
+	default n
+	help
+	  Validate USB 2.0 hub descriptors and read hub/port status through
+	  a caller-supplied control-transfer interface. No port power or
+	  reset changes are issued by this driver.
+
 config PCIE_BRCMSTB
 	bool "Broadcom STB/BCM2711 PCIe root complex"
 	depends on ARCH_ARM64
@@ -157,11 +188,13 @@ config PCIE_BRCMSTB
 	  the device-tree register and address windows and retain ownership.
 
 config SDHCI_SDIO
-	bool "Polled SDHCI SDIO identification and CMD52 access"
+	bool "SDHCI SDIO identification, CMD52 and CMD53 access"
 	default n
 	help
-	  Identify an SDIO card through an SDHCI host and perform polled CMD52
-	  byte reads/writes. The host must provide validated register access
-	  callbacks and exclusive ownership of the controller.
+	  Identify an SDIO card through an SDHCI host and perform CMD52 byte
+	  reads/writes and bounded CMD53 byte/block transfers, with polled or
+	  caller-supplied blocking IRQ event operations. The host
+	  must provide validated register access callbacks and exclusive
+	  ownership of the controller.
 
 endmenu

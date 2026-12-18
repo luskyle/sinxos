@@ -7,16 +7,7 @@
 #pragma once
 
 #include "bcm2835_pm_wdt.h"
-
-#define BCM2835_PM_WDT_STATUS_ACTIVE (1u << 0)
-#define BCM2835_PM_WDT_STATUS_RESET  (1u << 1)
-
-struct bcm2835_pm_wdt_status_s
-{
-  uint32_t flags;
-  uint32_t timeout;
-  uint32_t timeleft;
-};
+#include "sinxos/libs/timers/watchdog.h"
 
 struct bcm2835_pm_wdt_dev_s
 {

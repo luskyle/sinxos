@@ -33,13 +33,13 @@
 | 节点 / 功能 | 当前实现 | 本次计划后续工作 |
 | --- | --- | --- |
 | `/soc/gpio@7e200000` `brcm,bcm2711-gpio` | GPIO 2–27 基础读取/功能检查；输出仅 QEMU 验证 | 引脚归属、复用、上下拉、中断及用户 GPIO 设备 |
-| `/soc/serial@7e201000` `arm,pl011` | 轮询控制台 `/dev/console` | 通用 UART、中断/缓冲、按运行时 DTB 的 `stdout-path` 选择 |
+| `/soc/serial@7e201000` `arm,pl011` | `/dev/console` 轮询 TX、可选 RX IRQ/缓冲/阻塞读取，4096 字节真机通过 | 通用 UART/termios、流控、其他 UART、按运行时 DTB 的 `stdout-path` 选择 |
 | `/soc/mailbox@7e00b880` `brcm,bcm2835-mbox` | 固件版本、温度、UART 时钟查询 | 多客户端、通道隔离、恢复语义，及固件 clock/reset/GPIO/power 客户端 |
 | `/soc/rng@7e104000` `brcm,bcm2711-rng200` | 原始 `/dev/hwrng0`，有界读取 | 可选熵池接入；不改变原始读取语义 |
-| `/soc/watchdog@7e100000` `brcm,bcm2711-pm` | 整机复位路径 | 完整看门狗、超时/喂狗、reset/power-domain provider |
+| `/soc/watchdog@7e100000` `brcm,bcm2711-pm` | 整机复位、标准设备 ioctl 启动/喂狗/停止/超时复位真机通过 | 长期故障恢复、power-domain 切换 |
 | `/emmc2bus/mmc@7e340000` `brcm,bcm2711-emmc2` | PIO 单核 SD 读写与 FAT 验证 | DMA、中断、卡检测/热插拔、错误恢复和 `emmc2bus` DMA 范围 |
-| `/scb/ethernet@7d580000` `brcm,bcm2711-genet-v5` | MDIO、PHY、MAC、内部 MAC 环回单帧 DMA | 物理 RGMII/PHY 收发、中断、持续流量、停止/恢复、网络栈 |
-| `/scb/pcie@7d500000` `brcm,bcm2711-pcie` | 仅 DTB 资源解析 | 异常/EL2 安全恢复后再访问控制器、窗口、配置空间、INTx/MSI |
+| `/scb/ethernet@7d580000` `brcm,bcm2711-genet-v5` | MDIO/PHY/MAC、物理 ARP/IRQ、IPv4/ARP/UDP 网卡；100 Mbps 529 次往返及两轮启停通过 | 千兆丢包/对端 CRC 定位、持续压力、在途停止、链路变化和冷启动 |
+| `/scb/pcie@7d500000` `brcm,bcm2711-pcie` | PM 看门狗保护下初始化桥/窗口/链路、发现 VL805 并枚举板载 Hub | 通用 PCI/USB 框架、INTx/MSI、设备类与热插拔 |
 | `/timer`、GIC-400、`/cpus/*` | 单核固定配置的定时器和 GIC 基线 | DTB 驱动的定时器/GIC、SMP 与多核验收 |
 
 ### 2.2 DTB 活动但尚未接入的主要驱动
@@ -111,27 +111,41 @@ DTB 中的 HDMI/显示/GPU/USB OTG/部分 MMC 和 UART2–5 节点均为禁用�
   `--pm-test` 输出 `PMTEST PASS`（固件 domain 标签 `0x00030030` 读取到
   23 个域、4 个上电），`--sd-dma-test` 输出 `SDDMATEST PASS`；主机
   `tests/dma`、`tests/watchdog`、`tests/power` 和构建隔离测试通过，
-  SD 启动区 CRC32 保持不变。限制：DMA 仅轮询内存拷贝接口，看门狗设备
-  ioctl 与电源域切换尚未在真机验证。
+  SD 启动区 CRC32 保持不变。后续 `--watchdog-reset-test` 通过标准设备
+  ioctl 的启动/喂狗/停止/重启及故意超时复位。限制：DMA 仅轮询内存拷贝
+  接口，电源域切换尚未在真机验证。
 
 ### 阶段 3：SDIO、以太网与 USB（进行中）
 
 - 接入 `/soc/mmcnr@7e300000` 的 SDIO/SDHCI 主机驱动，之后单独评估
   BCM43455 固件、Wi-Fi 与蓝牙协议栈。
 - 完成 GENET 物理 RGMII/PHY 收发、中断、持续流量和停止/恢复。
-  已通过物理 ARP 请求/回复单帧诊断，待中断、持续流量和恢复测试。
-- 在解决 PCIe 寄存器访问异常/EL2/SError 安全恢复后，接入 PCIe 枚举，
-  再推进 VL805/xHCI 和 USB 协议栈。
+  目前物理 ARP、513 次 IRQ 收发及 IPv4/ARP/UDP 适配已通过；
+  100 Mbps 下 529 次往返与两轮启停通过，千兆持续测试仍丢包且
+  对端记录 CRC 错误，根因尚未隔离。持续压力、在途停止和冷启动仍待验证。
+- 当前 PCIe 初始化和 VL805/板载 Hub 枚举已通过看门狗保护的真机诊断；
+  继续接入 USB 主机框架、Hub 子设备、传输 endpoint、设备类及中断。
 - 验收：每个驱动分别有真机诊断、失败恢复和文档记录；不得用 U-Boot
   网络或 QEMU 结果替代 SinxOS 真机功能验收。
 - 当前状态：SDIO 板级发现与轮询识别驱动（`drivers/mmc/sdhci_sdio.*`、
   `raspi4b_sdio.*`、`--sdio-test`）已实现，主机测试、构建隔离测试和
   真机 RAM 诊断 `SDIOTEST PASS` 均通过（镜像 SHA-256
   `5725e9227f40cf0e5c4323b58b243841387acee98179439f79fdfe0f1572ee05`），
-  SD 启动区 CRC32 不变并恢复原 SD 启动。PCIe 映射实验仍发生 SError，
-  清除 EL2 AMO 后异常进入 EL1 并使板卡无响应，详见硬件指南；后续
-  PCIe 诊断必须先准备可恢复异常处理或硬件看门狗，不得直接重复
-  未防护访问。
+  SD 启动区 CRC32 不变并恢复原 SD 启动。CMD53 轮询字节模式读写、最多
+  511 块的块模式读写、R5 错误和复位恢复已实现并通过主机测试；
+  `--sdio-cmd53-test` 在真机完成 I/O Reset、重新初始化和 Function 1
+  背板读取，输出 `SDIOCMD53TEST PASS`，读回 ChipCommon 核心 ID
+  `0x15264345` 并恢复 FBR/时钟/窗口（最终镜像 SHA-256
+  `bb0dbf68e6734293a60c9fec52458284e6cabcfc4289f0ff25a8b7916cda9f30`），
+  启动区 CRC32 保持不变。`--sdio-data-test` 后续通过单/多块读取、拒绝
+  写入后的恢复、4-bit 读取及恢复 1-bit；`--sdio-irq-test` 后续通过主机
+  command/PIO/transfer IRQ、额外 192 次读取、680 次 IRQ/等待及解绑。
+  与 eMMC2 通过共享 IRQ 分发器完成交替读取和 SDIO 解绑后的 SD DMA 读取。
+  成功数据写入、DMA、SDIO function IRQ、并发压力和无线固件/协议栈仍待验证。PCIe 在当前桥/窗口/固件复位顺序及 PM
+  看门狗保护下已通过 `PCIEBRINGUP` 和 `PCIEXHCI`，历史 SError 根因
+  未完全隔离，不得移除保护。`--xhci-test` 枚举并配置板载 VIA Hub，
+  128 次状态读取与 128 条命令通过，结束时确认 DMA 已停；仍无 USB
+  设备类、下游设备和热插拔验收。
 
 ### 阶段 4：显示、GPU、视频和平台收尾
 

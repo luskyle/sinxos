@@ -16,6 +16,7 @@ struct bcm2835_pm_wdt_s
 {
   uintptr_t base;
   size_t size;
+  uint32_t reload_ticks;
 };
 
 int bcm2835_pm_wdt_initialize(struct bcm2835_pm_wdt_s *wdt,

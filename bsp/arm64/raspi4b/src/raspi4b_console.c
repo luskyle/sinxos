@@ -6,6 +6,13 @@
 
 #include "sinxos-conf.h"
 
+#if defined(CONFIG_RASPI4B_QEMU_UART_IRQ_RX) || defined(CONFIG_RASPI4B_UART_IRQ_RX)
+#  define RASPI4B_CONSOLE_IRQ_RX 1
+#endif
+#ifdef CONFIG_RASPI4B_UART_IRQ_RX
+#  include "drivers/serial/pl011_rx.h"
+#endif
+
 #include <arch/chip/chip.h>
 
 #include "sinxos/errno.h"
@@ -13,7 +20,7 @@
 #include "sinxos/fs/fs.h"
 #include "sinxos/stdint.h"
 #include "sinxos/stdio.h"
-#ifdef CONFIG_RASPI4B_QEMU_UART_IRQ_RX
+#ifdef RASPI4B_CONSOLE_IRQ_RX
 #  include "sinxos/arch/irq.h"
 #  include "sinxos/libs/semaphore.h"
 #endif
@@ -33,11 +40,21 @@
 #  error "QEMU UART IRQ receive requires exclusive UART and single-core QEMU"
 #endif
 
+#if defined(CONFIG_RASPI4B_UART_IRQ_RX) && \
+    (defined(CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP) || \
+     !defined(CONFIG_DEVICE_TREE) || !defined(CONFIG_LIBC_FDT) || \
+     !defined(CONFIG_PL011_RX) || defined(CONFIG_RASPI4B_QEMU_UART_IRQ_RX) || \
+     defined(CONFIG_SMP) || defined(CONFIG_SUPPRESS_INTERRUPTS) || \
+     defined(CONFIG_DEV_CONSOLE) || defined(CONFIG_STANDARD_SERIAL) || \
+     CONFIG_UART1_BASE != 0xfe201000)
+#  error "Hardware UART IRQ receive requires exclusive single-core PL011 and DTB"
+#endif
+
 #define PL011_DATA       0
 #define PL011_FLAG       6
 #define PL011_FLAG_RXFE  (1u << 4)
 #define PL011_FLAG_TXFF  (1u << 5)
-#ifdef CONFIG_RASPI4B_QEMU_UART_IRQ_RX
+#ifdef RASPI4B_CONSOLE_IRQ_RX
 #  define PL011_IMSC      14
 #  define PL011_ICR       17
 #  define PL011_RX_IRQ    (1u << 4)
@@ -55,10 +72,15 @@
 static volatile unsigned int *g_uart =
   (volatile unsigned int *)CONFIG_UART1_BASE;
 
-#ifdef CONFIG_RASPI4B_QEMU_UART_IRQ_RX
+#ifdef RASPI4B_CONSOLE_IRQ_RX
 /* A single semaphore token represents a nonempty receive buffer. */
 
 static sem_t g_rx_ready;
+#endif
+#ifdef CONFIG_RASPI4B_UART_IRQ_RX
+static struct pl011_rx_s g_pl011_rx;
+#endif
+#ifdef CONFIG_RASPI4B_QEMU_UART_IRQ_RX
 static volatile unsigned char g_rx_buffer[RASPI4B_RX_SIZE];
 static volatile unsigned int g_rx_head;
 static volatile unsigned int g_rx_tail;
@@ -163,7 +185,7 @@ static int raspi4b_console_dtb(const void *fdt, uintptr_t *base)
       return -ERANGE;
     }
 
-#ifdef CONFIG_RASPI4B_QEMU_UART_IRQ_RX
+#ifdef RASPI4B_CONSOLE_IRQ_RX
   {
     unsigned int irq;
     unsigned int flags;
@@ -231,6 +253,26 @@ static int raspi4b_uart_rx_interrupt(int irq, void *context, void *arg)
   return 0;
 }
 
+#endif
+
+#ifdef CONFIG_RASPI4B_UART_IRQ_RX
+static int raspi4b_uart_rx_notify(void *arg)
+{
+  (void)arg;
+  return nxsem_post(&g_rx_ready);
+}
+
+static int raspi4b_uart_rx_interrupt(int irq, void *context, void *arg)
+{
+  (void)irq;
+  (void)context;
+  (void)arg;
+  (void)pl011_rx_interrupt(&g_pl011_rx);
+  return 0;
+}
+#endif
+
+#ifdef RASPI4B_CONSOLE_IRQ_RX
 static void raspi4b_uart_rx_cleanup(void)
 {
   int ret = irq_detach(RASPI4B_PL011_IRQ);
@@ -258,7 +300,31 @@ static ssize_t raspi4b_console_read(struct file *filep, char *buffer,
       return 0;
     }
 
-#ifdef CONFIG_RASPI4B_QEMU_UART_IRQ_RX
+#ifdef CONFIG_RASPI4B_UART_IRQ_RX
+  {
+    irqstate_t flags;
+    int ret = nxsem_wait(&g_rx_ready);
+
+    if (ret < 0)
+      {
+        return ret;
+      }
+
+    flags = enter_critical_section();
+    ret = pl011_rx_pop(&g_pl011_rx, (unsigned char *)buffer);
+    if (pl011_rx_ready(&g_pl011_rx))
+      {
+        int posted = nxsem_post(&g_rx_ready);
+        if (posted < 0)
+          {
+            ret = posted;
+          }
+      }
+
+    leave_critical_section(flags);
+    return ret;
+  }
+#elif defined(CONFIG_RASPI4B_QEMU_UART_IRQ_RX)
   {
     irqstate_t flags;
     int ret = nxsem_wait(&g_rx_ready);
@@ -352,15 +418,21 @@ int raspi4b_console_register(void)
     }
   else
     {
+#ifdef CONFIG_RASPI4B_UART_IRQ_RX
+      return -ENODEV;
+#else
       raspi4b_early_message("console: no registered DTB; using configured UART\r\n");
+#endif
     }
 #else
   raspi4b_early_message("console: DTB discovery disabled; using configured UART\r\n");
 #endif
 
-#ifdef CONFIG_RASPI4B_QEMU_UART_IRQ_RX
+#ifdef RASPI4B_CONSOLE_IRQ_RX
+#  ifdef CONFIG_RASPI4B_QEMU_UART_IRQ_RX
   g_uart[PL011_IMSC] = 0;
   g_uart[PL011_ICR] = PL011_RT_IRQ;
+#  endif
   ret = nxsem_init(&g_rx_ready, 0, 0);
   if (ret < 0)
     {
@@ -380,6 +452,15 @@ int raspi4b_console_register(void)
       return ret;
     }
 #  endif
+#  ifdef CONFIG_RASPI4B_UART_IRQ_RX
+  ret = pl011_rx_prepare(&g_pl011_rx, (uintptr_t)g_uart,
+                          raspi4b_uart_rx_notify, NULL);
+  if (ret < 0)
+    {
+      (void)nxsem_destroy(&g_rx_ready);
+      return ret;
+    }
+#  endif
   ret = irq_attach(RASPI4B_PL011_IRQ, raspi4b_uart_rx_interrupt, NULL);
   if (ret < 0)
     {
@@ -393,7 +474,7 @@ int raspi4b_console_register(void)
     }
 #endif
   ret = register_driver("/dev/console", &g_console_ops, 0666, NULL);
-#ifdef CONFIG_RASPI4B_QEMU_UART_IRQ_RX
+#ifdef RASPI4B_CONSOLE_IRQ_RX
   if (ret < 0)
     {
       raspi4b_uart_rx_cleanup();
@@ -401,7 +482,15 @@ int raspi4b_console_register(void)
     }
 
   up_enable_irq(RASPI4B_PL011_IRQ);
+#  ifdef CONFIG_RASPI4B_UART_IRQ_RX
+  ret = pl011_rx_enable(&g_pl011_rx);
+  if (ret < 0)
+    {
+      up_disable_irq(RASPI4B_PL011_IRQ);
+    }
+#  else
   g_uart[PL011_IMSC] = PL011_RX_IRQS;
+#  endif
 #endif
   return ret;
 }
@@ -423,3 +512,10 @@ void raspi4b_console_error(const char *message, int error)
       raspi4b_uart_putc((volatile unsigned int *)CONFIG_UART1_BASE, text[i]);
     }
 }
+
+#ifdef CONFIG_RASPI4B_UART_IRQ_RX
+unsigned int raspi4b_console_rx_interrupts(void)
+{
+  return g_pl011_rx.interrupts;
+}
+#endif

@@ -193,6 +193,7 @@ if ! grep -Fxq 'CONFIG_RASPI4B_PCIE_SELFTEST=y' "${xhci_config}" ||
    ! grep -Fxq 'CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST=y' "${xhci_config}" ||
    ! grep -Fxq 'CONFIG_RASPI4B_XHCI_SELFTEST=y' "${xhci_config}" ||
    ! grep -Fxq 'CONFIG_XHCI=y' "${xhci_config}" ||
+   ! grep -Fxq 'CONFIG_USB_HUB=y' "${xhci_config}" ||
    grep -Fxq 'CONFIG_RASPI4B_XHCI_SELFTEST=y' "${pcie_bringup_config}" ||
    "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --xhci-test \
      >"${TMP_DIR}/xhci-qemu.log" 2>&1; then
@@ -390,6 +391,109 @@ if ! grep -Fxq 'CONFIG_RASPI4B_GENET_PHYSICAL_SELFTEST=y' "${physical_config}" |
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --genet-irq-test \
+  >"${TMP_DIR}/genet-irq.log" 2>&1
+genet_irq_config="${TEST_ROOT}/_build/raspi4b-cli-genet-test-phy-physical-irq-pm/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_GENET_IRQ_SELFTEST=y' "${genet_irq_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_GENET_PHYSICAL_SELFTEST=y' "${genet_irq_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_PM=y' "${genet_irq_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2835_PM_WDT_DEV=y' "${genet_irq_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_GENET_IRQ_SELFTEST=y' "${physical_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --genet-irq-test \
+     >"${TMP_DIR}/genet-irq-qemu.log" 2>&1; then
+  printf 'GENET IRQ diagnostic was not isolated to its hardware build.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --uart-irq-test \
+  >"${TMP_DIR}/uart-hardware.log" 2>&1
+uart_hardware_config="${TEST_ROOT}/_build/raspi4b-cli-uart-irq-test-pm/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_UART_IRQ_RX=y' "${uart_hardware_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_UART_IRQ_SELFTEST=y' "${uart_hardware_config}" ||
+   ! grep -Fxq 'CONFIG_PL011_RX=y' "${uart_hardware_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2835_PM_WDT_DEV=y' "${uart_hardware_config}" ||
+   grep -Fq 'CONFIG_RASPI4B_QEMU_UART_IRQ_RX=y' "${uart_hardware_config}" ||
+   grep -Fq 'CONFIG_PL011_RX=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --uart-irq-test \
+     >"${TMP_DIR}/uart-hardware-qemu.log" 2>&1; then
+  printf 'Hardware UART IRQ diagnostic was not isolated to its hardware build.\n' >&2
+  exit 1
+fi
+
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/genet-irq-alone.config"
+printf '\nCONFIG_RASPI4B_GENET_IRQ_SELFTEST=y\n' \
+  >>"${TMP_DIR}/genet-irq-alone.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/genet-irq-alone" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+     -DSINXOS_CONFIG_FILE="${TMP_DIR}/genet-irq-alone.config" \
+     >"${TMP_DIR}/genet-irq-alone.log" 2>&1 ||
+   ! grep -Fq 'GENET IRQ diagnostic requires physical diagnostic and PM watchdog device' \
+     "${TMP_DIR}/genet-irq-alone.log"; then
+  printf 'Incomplete GENET IRQ diagnostic configuration was not rejected.\n' >&2
+  cat "${TMP_DIR}/genet-irq-alone.log" >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --genet-net-test \
+  >"${TMP_DIR}/genet-net.log" 2>&1
+genet_net_config="${TEST_ROOT}/_build/raspi4b-cli-genet-test-phy-pm-net-test-genet/seen.config"
+for line in CONFIG_RASPI4B_GENET_NET_SELFTEST=y CONFIG_BCMGENET_NETDEV=y \
+  CONFIG_BCMGENET_DMA=y CONFIG_BCMGENET_MAC=y CONFIG_NET_ARP_SEND=y \
+  CONFIG_NET_IPV4_CHECKSUMS=y CONFIG_NET_UDP_CHECKSUMS=y \
+  CONFIG_IOB_NBUFFERS=64 CONFIG_NET_RECV_BUFSIZE=8192 \
+  CONFIG_NET_ETH_PKTSIZE=1514 CONFIG_BCM2835_PM_WDT_DEV=y; do
+  if ! grep -Fxq "${line}" "${genet_net_config}"; then
+    printf 'GENET network diagnostic configuration missing: %s\n' "${line}" >&2
+    exit 1
+  fi
+done
+if grep -Fq 'CONFIG_BCMGENET_NETDEV=y' "${genet_config}" ||
+   grep -Fq 'CONFIG_BCMGENET_NETDEV=y' "${genet_irq_config}" ||
+   grep -Fq 'CONFIG_RASPI4B_GENET_PHYSICAL_SELFTEST=y' "${genet_net_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --genet-net-test \
+     >"${TMP_DIR}/genet-net-qemu.log" 2>&1; then
+  printf 'GENET network diagnostic was not isolated to its hardware build.\n' >&2
+  exit 1
+fi
+for option in --genet-irq-test --genet-dma-loopback-test --genet-mac-write-test \
+  --genet-rgmii-test --genet-dma-stop-test --genet-phy-init-test \
+  --genet-phy-restart-test --loopback-test; do
+  if "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --genet-net-test "${option}" \
+       >"${TMP_DIR}/genet-net-conflict.log" 2>&1; then
+    printf 'GENET controller ownership conflict was accepted: %s\n' "${option}" >&2
+    exit 1
+  fi
+done
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --genet-net-100m-test \
+  >"${TMP_DIR}/genet-net-100m.log" 2>&1
+genet_100m_config="${TEST_ROOT}/_build/raspi4b-cli-genet-test-phy-pm-net-test-genet-100m/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_GENET_NET_100M_SELFTEST=y' "${genet_100m_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_GENET_NET_SELFTEST=y' "${genet_100m_config}" ||
+   grep -Fq 'CONFIG_RASPI4B_GENET_NET_100M_SELFTEST=y' "${genet_net_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --genet-net-100m-test \
+     >"${TMP_DIR}/genet-net-100m-qemu.log" 2>&1; then
+  printf 'GENET 100M diagnostic was not isolated to its hardware build.\n' >&2
+  exit 1
+fi
+
+for entry in 'BCMGENET_NETDEV' 'RASPI4B_GENET_NET_SELFTEST'; do
+  cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+    "${TMP_DIR}/genet-net-alone.config"
+  printf '\nCONFIG_%s=y\n' "${entry}" >>"${TMP_DIR}/genet-net-alone.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/genet-net-alone-${entry}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/genet-net-alone.config" \
+       >"${TMP_DIR}/genet-net-alone.log" 2>&1 ||
+     ! grep -Eq 'BCMGENET_NETDEV requires|GENET network diagnostic requires' \
+       "${TMP_DIR}/genet-net-alone.log"; then
+    printf 'Incomplete GENET network configuration was not rejected: %s\n' "${entry}" >&2
+    cat "${TMP_DIR}/genet-net-alone.log" >&2
+    exit 1
+  fi
+done
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --thermal-test \
   >"${TMP_DIR}/thermal.log" 2>&1
 thermal_config="${TEST_ROOT}/_build/raspi4b-cli-thermal-test/seen.config"
@@ -507,6 +611,57 @@ if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/pm-alone" \
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --watchdog-test \
+  >"${TMP_DIR}/watchdog.log" 2>&1
+watchdog_config="${TEST_ROOT}/_build/raspi4b-cli-pm-test-watchdog/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_PM_SELFTEST=y' "${watchdog_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_WATCHDOG_SELFTEST=y' "${watchdog_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_WATCHDOG_RESET_SELFTEST=y' "${watchdog_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_WATCHDOG_SELFTEST=y' "${pm_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --watchdog-test \
+     >"${TMP_DIR}/watchdog-qemu.log" 2>&1; then
+  printf 'Watchdog diagnostic was not isolated to hardware builds.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --watchdog-reset-test \
+  >"${TMP_DIR}/watchdog-reset.log" 2>&1
+watchdog_reset_config="${TEST_ROOT}/_build/raspi4b-cli-pm-test-watchdog-reset/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_WATCHDOG_SELFTEST=y' "${watchdog_reset_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_WATCHDOG_RESET_SELFTEST=y' "${watchdog_reset_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --watchdog-reset-test \
+     >"${TMP_DIR}/watchdog-reset-qemu.log" 2>&1; then
+  printf 'Watchdog reset diagnostic was not isolated to hardware builds.\n' >&2
+  exit 1
+fi
+
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/watchdog-alone.config"
+printf '\nCONFIG_RASPI4B_WATCHDOG_SELFTEST=y\n' >>"${TMP_DIR}/watchdog-alone.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/watchdog-alone" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/watchdog-alone.config" \
+     >"${TMP_DIR}/watchdog-alone.log" 2>&1 ||
+   ! grep -Fq 'Watchdog self-test requires RASPI4B_PM_SELFTEST' \
+     "${TMP_DIR}/watchdog-alone.log"; then
+  printf 'Watchdog self-test without PM self-test was not rejected.\n' >&2
+  cat "${TMP_DIR}/watchdog-alone.log" >&2
+  exit 1
+fi
+
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/watchdog-reset-alone.config"
+printf '\nCONFIG_RASPI4B_WATCHDOG_RESET_SELFTEST=y\n' \
+  >>"${TMP_DIR}/watchdog-reset-alone.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/watchdog-reset-alone" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/watchdog-reset-alone.config" \
+     >"${TMP_DIR}/watchdog-reset-alone.log" 2>&1 ||
+   ! grep -Fq 'Watchdog reset self-test requires RASPI4B_WATCHDOG_SELFTEST' \
+     "${TMP_DIR}/watchdog-reset-alone.log"; then
+  printf 'Watchdog reset diagnostic without watchdog self-test was not rejected.\n' >&2
+  cat "${TMP_DIR}/watchdog-reset-alone.log" >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --sdio-test \
   >"${TMP_DIR}/sdio.log" 2>&1
 sdio_config="${TEST_ROOT}/_build/raspi4b-cli-sdio-test/seen.config"
@@ -514,10 +669,105 @@ if ! grep -Fxq 'CONFIG_RASPI4B_SDIO=y' "${sdio_config}" ||
    ! grep -Fxq 'CONFIG_RASPI4B_SDIO_SELFTEST=y' "${sdio_config}" ||
    ! grep -Fxq 'CONFIG_SDHCI_SDIO=y' "${sdio_config}" ||
    ! grep -Fxq 'CONFIG_BCM2711_CPRMAN=y' "${sdio_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_SDIO_CMD53_SELFTEST=y' "${sdio_config}" ||
    grep -Fxq 'CONFIG_SDHCI_SDIO=y' "${qemu_config}" ||
    "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --sdio-test \
      >"${TMP_DIR}/sdio-qemu.log" 2>&1; then
   printf 'SDIO diagnostic was not isolated to hardware builds.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --sdio-cmd53-test \
+  >"${TMP_DIR}/sdio-cmd53.log" 2>&1
+sdio_cmd53_config="${TEST_ROOT}/_build/raspi4b-cli-sdio-cmd53-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_SDIO=y' "${sdio_cmd53_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_SDIO_SELFTEST=y' "${sdio_cmd53_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_SDIO_CMD53_SELFTEST=y' "${sdio_cmd53_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_SDIO_CMD53_SELFTEST=y' "${sdio_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --sdio-cmd53-test \
+     >"${TMP_DIR}/sdio-cmd53-qemu.log" 2>&1; then
+  printf 'SDIO CMD53 diagnostic was not isolated to its hardware build.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --sdio-data-test \
+  >"${TMP_DIR}/sdio-data.log" 2>&1
+sdio_data_config="${TEST_ROOT}/_build/raspi4b-cli-sdio-data-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_SDIO_CMD53_SELFTEST=y' "${sdio_data_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_SDIO_DATA_SELFTEST=y' "${sdio_data_config}" ||
+   ! grep -Fxq 'CONFIG_SDHCI_SDIO=y' "${sdio_data_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_SDIO_DATA_SELFTEST=y' "${sdio_cmd53_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --sdio-data-test \
+     >"${TMP_DIR}/sdio-data-qemu.log" 2>&1; then
+  printf 'SDIO data diagnostic was not isolated to its hardware build.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --sdio-irq-test \
+  >"${TMP_DIR}/sdio-irq.log" 2>&1
+sdio_irq_config="${TEST_ROOT}/_build/raspi4b-cli-pm-sdio-irq-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_SDIO_IRQ_SELFTEST=y' "${sdio_irq_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_SDIO_DATA_SELFTEST=y' "${sdio_irq_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_PM=y' "${sdio_irq_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2835_PM_WDT_DEV=y' "${sdio_irq_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_SDIO_IRQ_SELFTEST=y' "${sdio_data_config}" ||
+   [[ "$(grep -c '^CONFIG_BCM2835_MAILBOX=' "${sdio_irq_config}")" != 1 ]] ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --sdio-irq-test \
+     >"${TMP_DIR}/sdio-irq-qemu.log" 2>&1; then
+  printf 'SDIO IRQ diagnostic was not isolated.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --sdio-irq-test --sd-dma-test \
+  >"${TMP_DIR}/sdio-irq-shared.log" 2>&1
+sdio_shared_config="${TEST_ROOT}/_build/raspi4b-cli-pm-sdio-irq-test-sd-readonly-sd-dma-test/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_SDIO_IRQ_SELFTEST=y' "${sdio_shared_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_SD_DMA_SELFTEST=y' "${sdio_shared_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_SD_DMA=y' "${sdio_shared_config}"; then
+  printf 'SDIO and SD DMA shared IRQ configuration is incomplete.\n' >&2
+  exit 1
+fi
+
+for conflict in SUPPRESS_INTERRUPTS; do
+  cp "${sdio_irq_config}" "${TMP_DIR}/sdio-irq-conflict.config"
+  printf '\nCONFIG_%s=y\n' "${conflict}" >>"${TMP_DIR}/sdio-irq-conflict.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/sdio-irq-${conflict}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/sdio-irq-conflict.config" \
+       >"${TMP_DIR}/sdio-irq-cmake.log" 2>&1 ||
+     ! grep -Fq 'SDIO IRQ self-test requires' "${TMP_DIR}/sdio-irq-cmake.log"; then
+    printf 'SDIO IRQ incompatible option was not rejected: %s\n' "${conflict}" >&2
+    cat "${TMP_DIR}/sdio-irq-cmake.log" >&2
+    exit 1
+  fi
+done
+
+for missing in RASPI4B_SDIO_DATA_SELFTEST RASPI4B_PM BCM2835_PM_WDT_DEV; do
+  sed "/^CONFIG_${missing}=y$/d" "${sdio_irq_config}" \
+    >"${TMP_DIR}/sdio-irq-missing.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/sdio-irq-missing-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/sdio-irq-missing.config" \
+       >"${TMP_DIR}/sdio-irq-missing.log" 2>&1 ||
+     ! grep -Fq 'SDIO IRQ self-test requires' "${TMP_DIR}/sdio-irq-missing.log"; then
+    printf 'SDIO IRQ missing dependency was not rejected: %s\n' "${missing}" >&2
+    cat "${TMP_DIR}/sdio-irq-missing.log" >&2
+    exit 1
+  fi
+done
+
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/sdio-data-alone.config"
+printf '\nCONFIG_RASPI4B_SDIO_DATA_SELFTEST=y\n' \
+  >>"${TMP_DIR}/sdio-data-alone.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/sdio-data-alone" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+     -DSINXOS_CONFIG_FILE="${TMP_DIR}/sdio-data-alone.config" \
+     >"${TMP_DIR}/sdio-data-alone.log" 2>&1 ||
+   ! grep -Fq 'SDIO data self-test requires RASPI4B_SDIO_CMD53_SELFTEST' \
+     "${TMP_DIR}/sdio-data-alone.log"; then
+  printf 'SDIO data self-test without CMD53 self-test was not rejected.\n' >&2
+  cat "${TMP_DIR}/sdio-data-alone.log" >&2
   exit 1
 fi
 
@@ -529,6 +779,21 @@ if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/sdio-alone" \
    ! grep -Fq 'SDIO self-test requires RASPI4B_SDIO' "${TMP_DIR}/sdio-alone.log"; then
   printf 'SDIO self-test without SDIO discovery was not rejected.\n' >&2
   cat "${TMP_DIR}/sdio-alone.log" >&2
+  exit 1
+fi
+
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/sdio-cmd53-alone.config"
+printf '\nCONFIG_RASPI4B_SDIO_CMD53_SELFTEST=y\n' \
+  >>"${TMP_DIR}/sdio-cmd53-alone.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/sdio-cmd53-alone" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+     -DSINXOS_CONFIG_FILE="${TMP_DIR}/sdio-cmd53-alone.config" \
+     >"${TMP_DIR}/sdio-cmd53-alone.log" 2>&1 ||
+   ! grep -Fq 'SDIO CMD53 self-test requires RASPI4B_SDIO_SELFTEST' \
+     "${TMP_DIR}/sdio-cmd53-alone.log"; then
+  printf 'SDIO CMD53 self-test without the SDIO self-test was not rejected.\n' >&2
+  cat "${TMP_DIR}/sdio-cmd53-alone.log" >&2
   exit 1
 fi
 

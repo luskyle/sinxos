@@ -32,7 +32,7 @@
 #include "sinxos/arch/irq.h"
 #include "sinxos/fs/ioctl.h"
 
-#ifdef CONFIG_WATCHDOG
+#if defined(CONFIG_WATCHDOG) || defined(CONFIG_BCM2835_PM_WDT_DEV)
 
 /****************************************************************************
  * Pre-processor Definitions
@@ -263,5 +263,5 @@ void watchdog_unregister(FAR void *handle);
 }
 #endif
 
-#endif /* CONFIG_WATCHDOG */
+#endif /* CONFIG_WATCHDOG || CONFIG_BCM2835_PM_WDT_DEV */
 #endif /* __INCLUDE_SINXOS_TIMERS_WATCHDOG_H */

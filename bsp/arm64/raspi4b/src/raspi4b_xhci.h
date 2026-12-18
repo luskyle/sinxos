@@ -46,6 +46,16 @@ struct raspi4b_xhci_result_s
   uint32_t interface_class;
   uint32_t interface_subclass;
   uint32_t interface_protocol;
+  uint32_t noop_commands;
+  uint32_t hub_ports;
+  uint32_t hub_characteristics;
+  uint32_t hub_status;
+  uint32_t hub_change;
+  uint32_t hub_connected;
+  uint32_t hub_status_reads;
+  uint32_t hub_port_status[31];
+  uint32_t hub_port_change[31];
+  uint32_t stopped;
 
   uint32_t debug_usbcmd;
   uint32_t debug_usbsts;

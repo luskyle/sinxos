@@ -41,7 +41,8 @@ static int wdt_check(const struct bcm2835_pm_wdt_s *wdt)
 int bcm2835_pm_wdt_initialize(struct bcm2835_pm_wdt_s *wdt,
                               uintptr_t base, size_t size)
 {
-  int ret = wdt_check(&(struct bcm2835_pm_wdt_s){ base, size });
+  int ret = wdt_check(&(struct bcm2835_pm_wdt_s)
+                     { .base = base, .size = size });
 
   if (wdt == NULL)
     {
@@ -55,6 +56,7 @@ int bcm2835_pm_wdt_initialize(struct bcm2835_pm_wdt_s *wdt,
 
   wdt->base = base;
   wdt->size = size;
+  wdt->reload_ticks = 0;
   return 0;
 }
 
@@ -102,6 +104,7 @@ int bcm2835_pm_wdt_set_timeout(struct bcm2835_pm_wdt_s *wdt,
     }
 
   putreg32(PM_PASSWORD | ticks, wdt->base + PM_WDOG);
+  wdt->reload_ticks = ticks;
   return 0;
 }
 
@@ -111,16 +114,27 @@ int bcm2835_pm_wdt_start(struct bcm2835_pm_wdt_s *wdt,
   uint32_t control;
   int ret;
 
-  ret = bcm2835_pm_wdt_set_timeout(wdt, seconds);
+  ret = wdt_check(wdt);
   if (ret < 0)
     {
       return ret;
+    }
+
+  if (seconds == 0 || seconds > BCM2835_PM_WDT_MAX_SECONDS)
+    {
+      return -EINVAL;
     }
 
   control = getreg32(wdt->base + PM_RSTC);
   if (control == UINT32_MAX)
     {
       return -EIO;
+    }
+
+  ret = bcm2835_pm_wdt_set_timeout(wdt, seconds);
+  if (ret < 0)
+    {
+      return ret;
     }
 
   putreg32(PM_PASSWORD | (control & PM_RSTC_WRCFG_CLR) | PM_RSTC_FULL,
@@ -131,8 +145,7 @@ int bcm2835_pm_wdt_start(struct bcm2835_pm_wdt_s *wdt,
 
 int bcm2835_pm_wdt_keepalive(struct bcm2835_pm_wdt_s *wdt)
 {
-  uint32_t current;
-  uint32_t ticks;
+  bool running;
   int ret = wdt_check(wdt);
 
   if (ret < 0)
@@ -140,19 +153,19 @@ int bcm2835_pm_wdt_keepalive(struct bcm2835_pm_wdt_s *wdt)
       return ret;
     }
 
-  current = getreg32(wdt->base + PM_WDOG);
-  if (current == UINT32_MAX)
+  ret = bcm2835_pm_wdt_is_running(wdt, &running);
+  if (ret < 0)
     {
-      return -EIO;
+      return ret;
     }
 
-  ticks = current & PM_WDOG_MASK;
-  if (ticks == 0)
+  if (!running || wdt->reload_ticks == 0)
     {
       return -EINVAL;
     }
 
-  putreg32(PM_PASSWORD | ticks, wdt->base + PM_WDOG);
+  putreg32(PM_PASSWORD | wdt->reload_ticks, wdt->base + PM_WDOG);
+  ARM64_DSB();
   return 0;
 }
 
@@ -242,6 +255,7 @@ int bcm2835_pm_wdt_restore_timeout(struct bcm2835_pm_wdt_s *wdt,
 
   putreg32(PM_PASSWORD | (raw_register & PM_WDOG_MASK),
            wdt->base + PM_WDOG);
+  wdt->reload_ticks = raw_register & PM_WDOG_MASK;
   return 0;
 }
 

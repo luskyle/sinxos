@@ -57,7 +57,19 @@ int mii_negotiated_link(mii_read_t mii_read, const void *context,
 int mii_phy_initialize(mii_read_t mii_read, mii_write_t mii_write,
                        const void *context, struct mii_phy_config_s *snapshot);
 
-/* Restore a successful initialize snapshot and verify readback. Restarts
+/* Temporarily limit an already enabled copper autonegotiation to the
+ * currently advertised 10/100 modes at or below max_speed (10 or 100).
+ * No PHY reset or vendor register writes. Preserve pause/selector and
+ * master/slave settings; clear 1000BASE-T advertisement when present.
+ * Requires exclusive MDIO/PHY ownership and interrupts the link. Failure
+ * leaves snapshot unchanged and attempts rollback; -EUCLEAN means unknown.
+ */
+
+int mii_phy_limit_speed(mii_read_t mii_read, mii_write_t mii_write,
+                        const void *context, unsigned int max_speed,
+                        struct mii_phy_config_s *snapshot);
+
+/* Restore a successful initialize/limit snapshot and verify readback. Restarts
  * autonegotiation only when the snapshot had it enabled while neither
  * power-down nor isolation was set. -EUCLEAN means the PHY state is unknown.
  */

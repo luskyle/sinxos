@@ -65,6 +65,7 @@
    XHCI_PORTSC_WRC | XHCI_PORTSC_OCC |           \
    XHCI_PORTSC_PRC | XHCI_PORTSC_PLC |           \
    XHCI_PORTSC_CEC)
+#define XHCI_PORTSC_PRESERVE                       0x0e00c3e0u
 
 #define XHCI_ERDP_EHB                              (1u << 3)
 #define XHCI_ERST_SIZE_MASK                        0xffff0000u
@@ -94,6 +95,7 @@
 #define XHCI_TRB_LINK                              6u
 #define XHCI_TRB_ENABLE_SLOT                       9u
 #define XHCI_TRB_ADDRESS_DEVICE                    11u
+#define XHCI_TRB_NOOP_COMMAND                      23u
 #define XHCI_TRB_TRANSFER_EVENT                    32u
 #define XHCI_TRB_COMMAND_COMPLETION                33u
 
@@ -166,12 +168,28 @@ static int xhci_validate_buffer(const struct xhci_dma_buffer_s *buffer,
 {
   if (buffer->cpu == NULL || buffer->size < minimum || minimum == 0 ||
       ((uintptr_t)buffer->cpu & (alignment - 1u)) != 0 ||
-      (buffer->bus & (alignment - 1u)) != 0)
+      (buffer->bus & (alignment - 1u)) != 0 ||
+      buffer->size - 1u > UINTPTR_MAX - (uintptr_t)buffer->cpu ||
+      buffer->size - 1u > UINT64_MAX - buffer->bus)
     {
       return -EINVAL;
     }
 
   return 0;
+}
+
+static int xhci_validate_ring(const struct xhci_dma_buffer_s *buffer)
+{
+  /* A single ring segment must fit within one 64-KiB region. */
+
+  return buffer->size <= 65536u && buffer->size % XHCI_TRB_SIZE == 0 &&
+         (buffer->bus & 0xffffu) + buffer->size <= 65536u ? 0 : -EINVAL;
+}
+
+static bool xhci_buffer_32bit(const struct xhci_dma_buffer_s *buffer)
+{
+  return buffer->bus <= UINT32_MAX &&
+         buffer->size - 1u <= UINT32_MAX - buffer->bus;
 }
 
 static int xhci_wait_status(const struct xhci_s *xhci, uintptr_t base,
@@ -267,9 +285,9 @@ static int xhci_queue_command(struct xhci_s *xhci, uint64_t parameter,
 
   if (xhci->command_index >= xhci->command_count - 1u)
     {
+      xhci_set_link_trb(xhci);
       xhci->command_index = 0;
       xhci->command_cycle ^= 1u;
-      xhci_set_link_trb(xhci);
     }
 
   index = xhci->command_index;
@@ -353,7 +371,6 @@ static int xhci_wait_event(struct xhci_s *xhci, unsigned int expected_type,
               return 0;
             }
 
-          continue;
         }
 
       if (elapsed >= timeout_us)
@@ -406,6 +423,13 @@ int xhci_initialize(struct xhci_s *xhci, uintptr_t mmio,
   xhci->max_interrupters = (xhci->hcsparams1 >> 8) & 0x7ffu;
   xhci->max_ports = (xhci->hcsparams1 >> 24) & 0xffu;
   xhci->scratchpad_count = xhci_scratchpad_count(xhci->hcsparams2);
+
+  /* The current workspace and context layout implement 32-byte contexts. */
+
+  if ((xhci->hccparams1 & (1u << 2)) != 0)
+    {
+      return -ENOTSUP;
+    }
 
   if (xhci->caplength < 0x20u || xhci->caplength > 0x100u ||
       (xhci->caplength & 3u) != 0 || xhci->version < 0x0100u ||
@@ -497,11 +521,24 @@ int xhci_initialize(struct xhci_s *xhci, uintptr_t mmio,
       return ret;
     }
 
+  if (xhci_validate_ring(&workspace->command_ring) < 0 ||
+      xhci_validate_ring(&workspace->event_ring) < 0 ||
+      xhci_validate_ring(&workspace->ep0_ring) < 0)
+    {
+      return -EINVAL;
+    }
+
   if ((xhci->hccparams1 & 1u) == 0 &&
-      (workspace->dcbaa.bus > 0xffffffffull ||
-       workspace->command_ring.bus > 0xffffffffull ||
-       workspace->event_ring.bus > 0xffffffffull ||
-       workspace->erst.bus > 0xffffffffull))
+      (!xhci_buffer_32bit(&workspace->dcbaa) ||
+       !xhci_buffer_32bit(&workspace->command_ring) ||
+       !xhci_buffer_32bit(&workspace->event_ring) ||
+       !xhci_buffer_32bit(&workspace->erst) ||
+       !xhci_buffer_32bit(&workspace->input_context) ||
+       !xhci_buffer_32bit(&workspace->device_context) ||
+       !xhci_buffer_32bit(&workspace->ep0_ring) ||
+       (xhci->scratchpad_count != 0 &&
+        (!xhci_buffer_32bit(&workspace->scratchpad_array) ||
+         !xhci_buffer_32bit(&workspace->scratchpad_pages)))))
     {
       return -ENOTSUP;
     }
@@ -600,6 +637,7 @@ int xhci_initialize(struct xhci_s *xhci, uintptr_t mmio,
   xhci->usbcmd = xhci_read32(xhci, xhci->op_base, XHCI_OP_USBCMD);
   xhci_write32(xhci, xhci->op_base, XHCI_OP_USBCMD,
                xhci->usbcmd | XHCI_USBCMD_RUN);
+  xhci->running = true;
   ret = xhci_wait_status(xhci, xhci->op_base, XHCI_OP_USBSTS,
                          XHCI_USBSTS_HALT, 0, XHCI_START_TIMEOUT_US);
   if (ret < 0)
@@ -613,6 +651,61 @@ int xhci_initialize(struct xhci_s *xhci, uintptr_t mmio,
   xhci->usbsts = xhci_read32(xhci, xhci->op_base, XHCI_OP_USBSTS);
   xhci->running = true;
   return 0;
+}
+
+int xhci_stop(struct xhci_s *xhci)
+{
+  uint32_t command;
+  int ret;
+
+  if (xhci == NULL || xhci->op_base == 0)
+    {
+      return -EINVAL;
+    }
+
+  command = xhci_read32(xhci, xhci->op_base, XHCI_OP_USBCMD);
+  xhci_write32(xhci, xhci->op_base, XHCI_OP_USBCMD,
+               command & ~XHCI_USBCMD_RUN);
+  ret = xhci_wait_status(xhci, xhci->op_base, XHCI_OP_USBSTS,
+                         XHCI_USBSTS_HALT, XHCI_USBSTS_HALT,
+                         XHCI_HALT_TIMEOUT_US);
+  if (ret == 0)
+    {
+      xhci->running = false;
+      xhci->ep0_running = false;
+      xhci->usbcmd = xhci_read32(xhci, xhci->op_base, XHCI_OP_USBCMD);
+      xhci->usbsts = xhci_read32(xhci, xhci->op_base, XHCI_OP_USBSTS);
+    }
+
+  return ret;
+}
+
+int xhci_noop(struct xhci_s *xhci)
+{
+  struct xhci_event_s event;
+  uint64_t command_bus;
+  int ret;
+
+  if (xhci == NULL || !xhci->running)
+    {
+      return xhci == NULL ? -EINVAL : -ENODEV;
+    }
+
+  ret = xhci_queue_command(xhci, 0, 0, XHCI_TRB_NOOP_COMMAND, 0,
+                           &command_bus);
+  if (ret == 0)
+    {
+      ret = xhci_wait_event(xhci, XHCI_TRB_COMMAND_COMPLETION,
+                            XHCI_COMMAND_TIMEOUT_US, &event);
+    }
+
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  return event.completion_code == XHCI_COMPLETION_SUCCESS &&
+         event.parameter == command_bus ? 0 : -EIO;
 }
 
 static uintptr_t xhci_port_address(const struct xhci_s *xhci,
@@ -670,15 +763,14 @@ int xhci_power_ports(const struct xhci_s *xhci)
       if ((value & XHCI_PORTSC_POWER) == 0)
         {
           xhci_write32(xhci, address, 0,
-                       (value & ~(XHCI_PORTSC_CHANGE_BITS |
-                                  XHCI_PORTSC_PR)) |
-                       XHCI_PORTSC_CHANGE_BITS |
+                       (value & XHCI_PORTSC_PRESERVE) |
                        XHCI_PORTSC_POWER);
         }
       else if ((value & XHCI_PORTSC_CHANGE_BITS) != 0)
         {
           xhci_write32(xhci, address, 0,
-                       value | XHCI_PORTSC_CHANGE_BITS);
+                       (value & XHCI_PORTSC_PRESERVE) |
+                       (value & XHCI_PORTSC_CHANGE_BITS));
         }
     }
 
@@ -713,14 +805,14 @@ int xhci_port_reset(const struct xhci_s *xhci, unsigned int port,
   if ((value & XHCI_PORTSC_POWER) == 0)
     {
       xhci_write32(xhci, address, 0,
-                   (value & ~XHCI_PORTSC_CHANGE_BITS) |
+                   (value & XHCI_PORTSC_PRESERVE) |
                    XHCI_PORTSC_POWER);
       xhci_delay(xhci, 20000u);
       value = xhci_read32(xhci, address, 0);
     }
 
   xhci_write32(xhci, address, 0,
-               (value & ~XHCI_PORTSC_CHANGE_BITS) | XHCI_PORTSC_PR);
+               (value & XHCI_PORTSC_PRESERVE) | XHCI_PORTSC_PR);
   xhci_delay(xhci, 10000u);
 
   ret = xhci_wait_status(xhci, address, 0, XHCI_PORTSC_PR, 0,
@@ -735,8 +827,8 @@ int xhci_port_reset(const struct xhci_s *xhci, unsigned int port,
   *portsc_after = value;
 
   xhci_write32(xhci, address, 0,
-               (value & ~XHCI_PORTSC_CHANGE_BITS) |
-               XHCI_PORTSC_CHANGE_BITS);
+               (value & XHCI_PORTSC_PRESERVE) |
+               (value & XHCI_PORTSC_CHANGE_BITS));
   if ((value & XHCI_PORTSC_CCS) == 0)
     {
       return -ENODEV;
@@ -768,7 +860,6 @@ int xhci_enable_slot(struct xhci_s *xhci, unsigned int *slot_id)
       return ret;
     }
 
-  (void)command_bus;
   ret = xhci_wait_event(xhci, XHCI_TRB_COMMAND_COMPLETION,
                         XHCI_COMMAND_TIMEOUT_US, &event);
   if (ret < 0)
@@ -777,7 +868,8 @@ int xhci_enable_slot(struct xhci_s *xhci, unsigned int *slot_id)
     }
 
   if (event.completion_code != XHCI_COMPLETION_SUCCESS ||
-      event.slot_id == 0)
+      event.parameter != command_bus ||
+      event.slot_id == 0 || event.slot_id > xhci->max_slots)
     {
       return -EIO;
     }
@@ -801,30 +893,44 @@ static void xhci_set_ep0_link_trb(const struct xhci_s *xhci)
   xhci_flush(xhci, link, sizeof(*link));
 }
 
-static void xhci_ep0_wrap(struct xhci_s *xhci)
+static void xhci_ep0_wrap(struct xhci_s *xhci, bool chain)
 {
+  struct xhci_trb_s *ring = xhci->workspace.ep0_ring.cpu;
+  struct xhci_trb_s *link = &ring[xhci->ep0_count - 1u];
+
+  link->parameter = xhci->workspace.ep0_ring.bus;
+  link->status = 0;
+  link->control = XHCI_TRB_TYPE(XHCI_TRB_LINK) |
+                  XHCI_TRB_TOGGLE_CYCLE | xhci->ep0_cycle |
+                  (chain ? XHCI_TRB_CHAIN : 0u);
+  xhci_flush(xhci, link, sizeof(*link));
   xhci->ep0_index = 0;
   xhci->ep0_cycle ^= 1u;
-  xhci_set_ep0_link_trb(xhci);
 }
 
-static void xhci_ep0_queue(struct xhci_s *xhci, uint64_t parameter,
-                           uint32_t status, uint32_t control)
+static uint64_t xhci_ep0_queue(struct xhci_s *xhci, uint64_t parameter,
+                               uint32_t status, uint32_t control, bool first)
 {
   struct xhci_trb_s *ring =
     (struct xhci_trb_s *)xhci->workspace.ep0_ring.cpu;
-  struct xhci_trb_s *trb = &ring[xhci->ep0_index];
+  struct xhci_trb_s *trb;
+
+  if (xhci->ep0_index >= xhci->ep0_count - 1u)
+    {
+      xhci_ep0_wrap(xhci, !first);
+    }
+
+  trb = &ring[xhci->ep0_index];
 
   trb->parameter = parameter;
   trb->status = status;
-  trb->control = control | (xhci->ep0_cycle & XHCI_TRB_CYCLE);
+  trb->control = control | ((xhci->ep0_cycle ^ (first ? 1u : 0u)) &
+                            XHCI_TRB_CYCLE);
   xhci_flush(xhci, trb, sizeof(*trb));
 
   xhci->ep0_index++;
-  if (xhci->ep0_index >= xhci->ep0_count - 1u)
-    {
-      xhci_ep0_wrap(xhci);
-    }
+  return xhci->workspace.ep0_ring.bus +
+         (uint64_t)(xhci->ep0_index - 1u) * XHCI_TRB_SIZE;
 }
 
 static int xhci_wait_transfer_event(struct xhci_s *xhci,
@@ -843,7 +949,6 @@ static int xhci_wait_transfer_event(struct xhci_s *xhci,
               return 0;
             }
 
-          continue;
         }
 
       if (elapsed >= XHCI_TRANSFER_TIMEOUT_US)
@@ -882,6 +987,14 @@ int xhci_address_device(struct xhci_s *xhci, unsigned int slot_id,
       return -EINVAL;
     }
 
+  /* One EP0/context workspace is owned by one device until reinitialize. */
+
+  if (xhci->ep0_slot_id != 0)
+    {
+      return -EBUSY;
+    }
+
+  xhci->ep0_slot_id = slot_id;
   xhci->ep0_running = false;
   memset(xhci->workspace.ep0_ring.cpu, 0,
          xhci->workspace.ep0_ring.size);
@@ -909,9 +1022,8 @@ int xhci_address_device(struct xhci_s *xhci, unsigned int slot_id,
   ep0[1] = (XHCI_EP_TYPE_CONTROL << 3) |
            XHCI_EP_ERROR_COUNT_3 |
            XHCI_EP_MAX_PACKET(ep0_max_packet & 0xffffu);
-  ep0[2] = (uint32_t)xhci->workspace.ep0_ring.bus;
-  ep0[3] = (uint32_t)(xhci->workspace.ep0_ring.bus >> 32) |
-           XHCI_TRB_CYCLE;
+  ep0[2] = (uint32_t)xhci->workspace.ep0_ring.bus | XHCI_TRB_CYCLE;
+  ep0[3] = (uint32_t)(xhci->workspace.ep0_ring.bus >> 32);
   ep0[4] = 8u;
 
   dcbaa = (uint64_t *)xhci->workspace.dcbaa.cpu;
@@ -927,7 +1039,6 @@ int xhci_address_device(struct xhci_s *xhci, unsigned int slot_id,
       return ret;
     }
 
-  (void)command_bus;
   ret = xhci_wait_event(xhci, XHCI_TRB_COMMAND_COMPLETION,
                         XHCI_COMMAND_TIMEOUT_US, &event);
   if (ret < 0)
@@ -936,10 +1047,9 @@ int xhci_address_device(struct xhci_s *xhci, unsigned int slot_id,
     }
 
   if (event.completion_code != XHCI_COMPLETION_SUCCESS ||
+      event.parameter != command_bus ||
       event.slot_id != slot_id)
     {
-      dcbaa[slot_id] = 0;
-      xhci_flush(xhci, &dcbaa[slot_id], sizeof(dcbaa[slot_id]));
       return -EIO;
     }
 
@@ -958,9 +1068,15 @@ int xhci_control_transfer(struct xhci_s *xhci, unsigned int slot_id,
   uint32_t status_control;
   uint32_t status;
   uint64_t setup_parameter;
+  uint64_t setup_bus;
+  uint64_t data_bus = 0;
+  uint64_t status_bus;
+  struct xhci_trb_s *first;
   size_t length;
+  size_t residual = 0;
+  unsigned int attempt;
   bool direction_in;
-  unsigned int needed;
+  bool short_packet = false;
   int ret;
 
   if (xhci == NULL || setup == NULL || transferred == NULL ||
@@ -970,7 +1086,8 @@ int xhci_control_transfer(struct xhci_s *xhci, unsigned int slot_id,
              -EINVAL : -ENODEV;
     }
 
-  if (slot_id == 0 || slot_id > xhci->max_slots ||
+  *transferred = 0;
+  if (slot_id == 0 || slot_id != xhci->ep0_slot_id ||
       xhci->ep0_count < 4u)
     {
       return -EINVAL;
@@ -983,6 +1100,16 @@ int xhci_control_transfer(struct xhci_s *xhci, unsigned int slot_id,
         {
           return -EINVAL;
         }
+
+      if (length - 1u > UINT64_MAX - data->bus ||
+          length - 1u > UINTPTR_MAX - (uintptr_t)data->cpu ||
+          (data->bus & 0xffffu) + length > 65536u ||
+          ((xhci->hccparams1 & 1u) == 0 &&
+           (data->bus > UINT32_MAX ||
+            length - 1u > UINT32_MAX - data->bus)))
+        {
+          return -ENOTSUP;
+        }
     }
   else if (data != NULL && data->size != 0)
     {
@@ -990,12 +1117,13 @@ int xhci_control_transfer(struct xhci_s *xhci, unsigned int slot_id,
     }
 
   direction_in = (setup->request_type & 0x80u) != 0;
-  needed = length > 0 ? 3u : 2u;
-  if (xhci->ep0_index + needed > xhci->ep0_count - 1u)
+  if (xhci->ep0_index >= xhci->ep0_count - 1u)
     {
-      xhci_ep0_wrap(xhci);
+      xhci_ep0_wrap(xhci, false);
     }
 
+  first = &((struct xhci_trb_s *)xhci->workspace.ep0_ring.cpu)
+             [xhci->ep0_index];
   if (length > 0 && !direction_in)
     {
       xhci_flush(xhci, data->cpu, length);
@@ -1020,7 +1148,7 @@ int xhci_control_transfer(struct xhci_s *xhci, unsigned int slot_id,
                                         XHCI_TRB_TX_DATA_OUT);
     }
 
-  xhci_ep0_queue(xhci, setup_parameter, 8u, setup_control);
+  setup_bus = xhci_ep0_queue(xhci, setup_parameter, 8u, setup_control, true);
 
   if (length > 0)
     {
@@ -1031,7 +1159,7 @@ int xhci_control_transfer(struct xhci_s *xhci, unsigned int slot_id,
         }
 
       status = (uint32_t)(length & XHCI_TRB_LEN_MASK);
-      xhci_ep0_queue(xhci, data->bus, status, data_control);
+      data_bus = xhci_ep0_queue(xhci, data->bus, status, data_control, false);
     }
 
   status_control = XHCI_TRB_TYPE(XHCI_TRB_STATUS) | XHCI_TRB_IOC;
@@ -1040,42 +1168,66 @@ int xhci_control_transfer(struct xhci_s *xhci, unsigned int slot_id,
       status_control |= XHCI_TRB_DIR_IN;
     }
 
-  xhci_ep0_queue(xhci, 0, 0, status_control);
+  status_bus = xhci_ep0_queue(xhci, 0, 0, status_control, false);
+  first->control ^= XHCI_TRB_CYCLE;
+  xhci_flush(xhci, first, sizeof(*first));
   xhci_write32(xhci, xhci->db_base,
                (uintptr_t)slot_id * sizeof(uint32_t), 1u);
 
-  ret = xhci_wait_transfer_event(xhci, slot_id, &event);
-  if (ret < 0)
+  for (attempt = 0; attempt < 2u; attempt++)
     {
-      *transferred = 0;
-      return ret;
+      ret = xhci_wait_transfer_event(xhci, slot_id, &event);
+      if (ret < 0)
+        {
+          break;
+        }
+
+      /* Do not accept an event left over from an earlier TD.  A short
+       * data-stage event does not complete the control status handshake.
+       */
+
+      ret = -EIO;
+      if (event.parameter != setup_bus && event.parameter != status_bus &&
+          (length == 0 || event.parameter != data_bus))
+        {
+          break;
+        }
+
+      if (event.completion_code == XHCI_COMPLETION_STALL)
+        {
+          ret = -EPIPE;
+          break;
+        }
+
+      status = event.status & 0x00ffffffu;
+      if (event.completion_code == XHCI_COMPLETION_SHORT_PACKET &&
+          direction_in && length != 0 && event.parameter == data_bus &&
+          !short_packet && status <= length)
+        {
+          residual = status;
+          short_packet = true;
+          continue;
+        }
+
+      if (event.completion_code != XHCI_COMPLETION_SUCCESS ||
+          event.parameter != status_bus || status != 0)
+        {
+          break;
+        }
+
+      if (length > 0 && direction_in)
+        {
+          xhci_invalidate(xhci, data->cpu, length);
+        }
+
+      *transferred = length - residual;
+      return 0;
     }
 
-  if (event.completion_code == XHCI_COMPLETION_STALL)
-    {
-      *transferred = 0;
-      return -EPIPE;
-    }
+  /* Stop reuse after a failed or incomplete TD. The caller must halt the
+   * controller before releasing its buffers, then reinitialize it.
+   */
 
-  if (event.completion_code != XHCI_COMPLETION_SUCCESS &&
-      event.completion_code != XHCI_COMPLETION_SHORT_PACKET)
-    {
-      *transferred = 0;
-      return -EIO;
-    }
-
-  status = event.status & 0x00ffffffu;
-  if (status > length)
-    {
-      *transferred = 0;
-      return -EIO;
-    }
-
-  if (length > 0 && direction_in)
-    {
-      xhci_invalidate(xhci, data->cpu, length);
-    }
-
-  *transferred = length - status;
-  return 0;
+  xhci->ep0_running = false;
+  return ret;
 }
