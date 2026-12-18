@@ -236,7 +236,7 @@ if(CONFIG_RASPI4B_XHCI_SELFTEST)
      NOT CONFIG_BUILD_FLAT OR NOT CONFIG_ARCH_DCACHE OR CONFIG_SMP)
     message(FATAL_ERROR "xHCI diagnostic requires PCIe bring-up, XHCI driver and PM watchdog on single-core real hardware")
   endif()
-  target_sources(board PRIVATE src/raspi4b_xhci.c)
+  target_sources(board PRIVATE src/raspi4b_xhci.c src/raspi4b_xhci_owner.c)
 endif()
 if(CONFIG_RASPI4B_EL2_SELFTEST AND
    (NOT CONFIG_BUILD_FLAT OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP OR

@@ -32,7 +32,7 @@
 | 时钟、复位和电源             | BCM2711 看门狗整机复位已在真机部分验证；尚未实现通用的设备树时钟、复位和电源服务。                                                                        | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
-| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式 pipe reset、配置选择、EP0 STALL/双 bulk 停止、BOT、只读 SCSI/MSC 和显式 block/VFS 的模型及 ARM64 构建；实际 BSP 存储 owner/节点与下游设备真机未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
+| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式 pipe reset、配置选择、EP0 STALL/双 bulk 停止、BOT、只读 SCSI/MSC 和显式 block/VFS 的模型及 ARM64 构建；实际 BSP controller owner 已统一根/Hub 诊断，存储 RAM 路径/节点与下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
@@ -3426,3 +3426,48 @@ offline 等待已有操作完成后拒绝新 open/read，并断开 transport 指
 顺序保持。接下来落实 BSP controller 统一 owner、显式只读 RAM 诊断，
 再做指定存储设备真机验收和失败恢复。USB 其余接口及完整 20 类硬件
 目标继续保留，不把模型或链接通过当作全硬件支持完成。
+
+
+### 2026-12-18：实际 BSP xHCI 共享 owner（未接存储 RAM/节点、未上板）
+
+新增永久静态 `raspi4b_xhci_owner`，同一组 block owner callbacks
+统一包住根/Hub BSP 自测的 DTB、controller、Hub、关闭和 Halt。
+控制回调验证当前 task 持有 owner；锁失败在 stage0 返回，不访问
+MMIO/watchdog。仅支持现有单核 task context，IRQ、同 task 重入、
+错误 context 均拒绝；有界等待 1000 ms。等待期间故障会在新取得
+锁后释放本次锁并拒绝执行控制器操作。
+
+核对本树 `lib_mutex.c`、`sched_lock.c` 和 `sched_unlock.c`：释放
+mutex 前暂禁调度，unlock 报错则先保留首个 sticky fault，再恢复
+调度，防止已被唤醒的等待者先进入。后续所有客户端返回 EUCLEAN，
+不重试不确定 unlock，不销毁、清零或提供软件解隔离 API。常驻对象
+和锁 context 满足旧 block inode 的 tombstone 生命周期，但尚未在
+BSP 注册任何存储块节点。
+
+验证及证据：
+
+- ASan/UBSan 下 270 个 owner 场景：257 轮竞争/重入、IRQ、正/负
+  OS 错误、unlock 报错但锁已释放/仍持有、等待期间 quarantine、
+  唤醒先见隔离及首个错误保留。fixture 模型 OS 调度，不代表真实抢占。
+- 根16/Hub23编排使用生产 owner，根入口另验证 lock/IRQ/重入和
+  unlock 故障时不访问 MMIO/watchdog；两个 ABI 组合生产 owner/
+  block/SCSI，验证完整读、offline、EBUSY 已 unlink、旧 inode
+  与同路径新介质，以及释放后错误导致全 controller 隔离。
+- 完整 USB suite、1426 个 SCSI 场景和四组各83个 block 场景通过。
+  日志 `/tmp/sinxos-xhci-owner-final-{usb,storage}-20261218.log`。
+- 12 份错误实现全部先编译成功，再被断言拒绝（`-6`），含缺 IRQ/
+  重入/等待后故障检查、丢失 sticky fault、过晚隔离、绕过 BSP 锁和
+  忽略 unlock 错误。脚本 `/tmp/sinxos-xhci-owner-negative-controls.py`，
+  结果 `/tmp/sinxos-xhci-owner-negative-controls-20261218/result.json`。
+- `--xhci-test`、`--xhci-hub-test` 两种 ARM64 正常 ELF **实际提取
+  owner API 和静态对象**，`nm -u` 为空；仍有既有 RWX LOAD 告警。
+  日志 `/tmp/sinxos-xhci-owner-{base,hub}-arm64-20261218.log`，
+  符号/hash `/tmp/sinxos-xhci-owner-link-evidence-20261218/`。
+  两种 RAM 镜像 SHA-256 分别为
+  `2640c4789dbf2e63ba3544851bade7da2c9f5279a67eac4b0930a7ed5b1aded8`、
+  `9a02c75cfdbbcae81477ef9599e0dc09ccf31f1f562951f5eaf62c17b69c768e`。
+
+本阶段没有串口发送、TFTP、镜像加载、SD 或 U-Boot 环境操作，没有
+新的真机恢复证据。先恢复原 SD/CRC、WLAN 两轮启停、只读 pinctrl/core，
+再做指定存储设备的 USB 只读 RAM 诊断。存储类 BSP 数据路径、节点、
+USB 3/IRQ/热插拔及其余20类范围仍未完成。

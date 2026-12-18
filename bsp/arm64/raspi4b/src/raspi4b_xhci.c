@@ -20,6 +20,7 @@
 
 #include "raspi4b_pcie.h"
 #include "raspi4b_xhci.h"
+#include "raspi4b_xhci_owner.h"
 
 #define XHCI_PM_BASE             (CONFIG_DEVICEIO_BASEADDR + 0x100000u)
 #define XHCI_PM_SIZE             0x114u
@@ -96,6 +97,7 @@ static int raspi4b_xhci_control(void *context, uint8_t request_type,
   struct xhci_dma_buffer_s *data = NULL;
   int ret;
 
+  if (!raspi4b_xhci_owner_held()) { return -EPERM; }
   if (length > control->buffer.size || (length != 0 && buffer == NULL) ||
       transferred == NULL)
     {
@@ -577,7 +579,7 @@ static void raspi4b_xhci_parse_interfaces(
     }
 }
 
-int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
+static int raspi4b_xhci_selftest_locked(struct raspi4b_xhci_result_s *result)
 {
   static const struct xhci_io_s io =
   {
@@ -1117,5 +1119,24 @@ out:
   local.error = ret;
   local.stage = stage;
   *result = local;
+  return ret;
+}
+
+int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
+{
+  const struct scsi_block_owner_s *owner = raspi4b_xhci_owner();
+  if (result == NULL) { return -EINVAL; }
+  int ret = owner->lock(owner->context);
+  if (ret != 0)
+    {
+      memset(result, 0, sizeof(*result));
+      result->error = ret;
+      result->owner_error = raspi4b_xhci_owner_error();
+      return ret;
+    }
+  ret = raspi4b_xhci_selftest_locked(result);
+  int sync = owner->unlock(owner->context);
+  result->owner_error = raspi4b_xhci_owner_error();
+  if (sync != 0) { ret = -EUCLEAN; result->error = ret; }
   return ret;
 }

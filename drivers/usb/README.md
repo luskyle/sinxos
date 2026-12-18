@@ -217,7 +217,8 @@ sense 和 publication 契约见 [storage README](../storage/README.md)。
 要求 controller 统一同步回调；容量/块长/总字节需完整适配 VFS ABI。
 offline 后拒绝新读取，移除只尝试一次且保留旧 inode tombstone，
 不因 EBUSY 清零对象或重试移除同路径。详见 storage README。
-实际 BSP owner、热插拔及真机调用尚无，不能称为 USB 磁盘可用。
+Pi 4B 实际 BSP owner 已实现并包住根/Hub 诊断；存储调用、节点绑定、
+热插拔及新增真机验收尚无，不能称为 USB 磁盘可用。
 
 `CONFIG_USB_HUB` 使用独立 control callback，验证两段读取的 USB 2.0
 Hub 描述符（1–31 个端口及完整 bitmap），提供 hub/port GET_STATUS、
@@ -388,3 +389,9 @@ scratchpad，枚举并配置板载 VIA Hub `2109:3431`，读取四个下游端�
 状态 128 次，执行 128 条 No-op，最后 `stopped=1`。当时没有下游
 连接设备。原 SD 启动已恢复且启动区 CRC 未变；详细证据见
 [硬件指南](../../docs/rpi4b-hardware.md)。
+
+Pi 4B 根/Hub 诊断现由常驻 `raspi4b_xhci_owner` 统一串行，控制
+回调要求同一 task 持锁。270 个锁场景、实际 owner/block/SCSI
+两个 ABI 组合、12 份编译成功的反向控制通过；正常根/Hub ARM64
+ELF 已实际链接 owner，未新增存储 BSP 或真机路径。unlock 失败
+先在禁止调度期间隔离，再唤醒等待者，故障后不猜测重试释放。

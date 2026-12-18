@@ -15,7 +15,8 @@ quiesce_binary="$(mktemp)"
 bot_binary="$(mktemp)"
 msc_binary="$(mktemp)"
 block_binary="$(mktemp)"
-trap 'rm -f -- "${binary}" "${hub_binary}" "${board_binary}" "${port_binary}" "${child_binary}" "${reset_binary}" "${config_binary}" "${config_xhci_binary}" "${ep0_binary}" "${quiesce_binary}" "${bot_binary}" "${msc_binary}" "${block_binary}"' EXIT
+owner_binary="$(mktemp)"
+trap 'rm -f -- "${binary}" "${hub_binary}" "${board_binary}" "${port_binary}" "${child_binary}" "${reset_binary}" "${config_binary}" "${config_xhci_binary}" "${ep0_binary}" "${quiesce_binary}" "${bot_binary}" "${msc_binary}" "${block_binary}" "${owner_binary}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -112,11 +113,35 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/usb/include" -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/usb/test_raspi4b_xhci_owner.c" \
+  "${root}/tests/usb/owner_fixture.c" -o "${owner_binary}"
+"${owner_binary}"
+
+for large in 0 1; do
+  options=()
+  if [[ "${large}" == 1 ]]; then options+=(-DTEST_FS_LARGEFILE); fi
+  gcc -std=c11 -Wall -Wextra -Werror -g \
+    -fsanitize=address,undefined -fno-omit-frame-pointer \
+    "${options[@]}" -I"${root}/tests/usb/include" \
+    -I"${root}/tests/storage/include" -I"${root}/tests/genet/include" -I"${root}" \
+    "${root}/tests/usb/test_raspi4b_xhci_owner_block.c" \
+    "${root}/tests/usb/owner_fixture.c" \
+    "${root}/bsp/arm64/raspi4b/src/raspi4b_xhci_owner.c" \
+    "${root}/drivers/storage/scsi.c" \
+    "${root}/drivers/storage/scsi_block.c" -o "${owner_binary}"
+  "${owner_binary}"
+done
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
   -DCONFIG_DEVICEIO_BASEADDR=0xfe000000u \
   -DRASPI4B_PCIE_CPU_WINDOW_BASE=0x600000000ull \
   -DRASPI4B_PCIE_CPU_WINDOW_SIZE=0x10000u \
-  -I"${root}/tests/thermal/include" -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/tests/usb/include" -I"${root}/tests/thermal/include" -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/usb/test_raspi4b_xhci.c" \
+  "${root}/tests/usb/owner_fixture.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_xhci_owner.c" \
   "${root}/drivers/usb/usb_hub.c" -o "${board_binary}"
 "${board_binary}"
 
@@ -125,7 +150,9 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   -DCONFIG_DEVICEIO_BASEADDR=0xfe000000u \
   -DRASPI4B_PCIE_CPU_WINDOW_BASE=0x600000000ull \
   -DRASPI4B_PCIE_CPU_WINDOW_SIZE=0x10000u \
-  -I"${root}/tests/thermal/include" -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/tests/usb/include" -I"${root}/tests/thermal/include" -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/usb/test_raspi4b_xhci_hub.c" \
+  "${root}/tests/usb/owner_fixture.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_xhci_owner.c" \
   "${root}/drivers/usb/usb_hub.c" -o "${child_binary}"
 "${child_binary}"

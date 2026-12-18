@@ -83,7 +83,7 @@ owner 显式提供已完成 probe 的 SCSI 对象和独占 `/dev/<leaf>` 路径�
   unlock 不能在 quarantine 生效前放行其他 controller 用户。任何
   unlock 错误都要求 owner 隔离整个 controller；已记录 sync_error
   的对象也直接拒绝再锁，不由下一 task 猜测性重试 unlock。
-  实际 BSP 同步 owner 仍未实现。
+  Pi 4B 已提供常驻同步 owner 并包住现有 BSP 诊断；尚未在 BSP 注册块节点。
 - 注册前检查当前 `blkcnt_t`、`blksize_t` 及总字节数的 `off_t` 表示
   能力，拒绝溢出或负值，绝不截断容量。当前 VFS `blksize_t` 是有符号
   16 位；未配置 `FS_LARGEFILE` 时 `blkcnt_t` 是无符号 32 位、
@@ -132,4 +132,9 @@ block→SCSI→MSC→BOT→xHCI 各 ABI 30 个会话，分别 145/185 条 wire
 32/64 位 ABI 的两个隔离 ARM64 目录已编译库及正常 ELF；正常 BSP
 仍未提取存储对象。另存显式保留全部 11 个 storage/MSC/BOT API 的
 ELF 实际链接且无未定义符号。未生成这些隔离配置的板卡镜像、未上板。
-下一步仍是实际 BSP controller owner、显式只读 RAM 诊断和真机验收。
+Pi 4B 实际 owner 已接入根/Hub BSP 诊断，并以同一 callbacks 组合
+block/SCSI 验证两个 ABI 的读、退役和全 controller 隔离。该 owner
+仅用于当前单核 task context；unlock 不确定时先禁止调度，再隔离，
+最后恢复调度。270 个锁模型和 12 份编译成功的反向控制通过，
+两种正常 ARM64 ELF 实际提取 owner API；尚无 BSP 存储 RAM
+诊断、块节点绑定或新增真机验收。下一步接显式只读 RAM 诊断。

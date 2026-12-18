@@ -25,6 +25,7 @@ struct raspi4b_xhci_identity_s
 struct raspi4b_xhci_result_s
 {
   int error;
+  int owner_error;
   unsigned int stage;
   uint32_t caplength;
   uint32_t version;

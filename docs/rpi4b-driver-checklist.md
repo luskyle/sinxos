@@ -60,7 +60,10 @@ SCSI/MSC/BOT 对象。随后增加默认关闭的只读 block/VFS 适配，
 四组 ABI/pseudofs 各 83 个场景、两个 ABI 各 30 个实际 USB 组合
 会话（145/185 条 wire 命令）、19 份双 ABI 反向控制和四种配置
 拒绝通过；两个隔离 ARM64 ABI 构建及独立保留 11 API 的 ELF
-链接通过。共享 controller owner 是必需契约，实际 BSP 尚无实现；
+链接通过。实际 BSP 常驻 controller owner 已接入根/Hub 诊断，
+270 个锁场景、两个 ABI 的实际 owner/block/SCSI 组合和 12 份编译
+成功的反向控制通过；两种正常 ARM64 ELF 实际链接 owner。存储
+RAM 诊断及节点绑定尚未实现；
 offline、EBUSY 已 unlink 和旧 inode tombstone 已建模，不代表
 热插拔可用。BSP/新增真机验收仍未完成，USB 存储可用性未宣称通过，
 完整 20 类范围保持。

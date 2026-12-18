@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "bsp/arm64/raspi4b/src/raspi4b_xhci.c"
+#include "owner_fixture.h"
 
 static unsigned int connected;
 static unsigned int mode;
@@ -46,6 +47,7 @@ void putreg32(uint32_t value, unsigned long address)
 int raspi4b_pcie_resources(const void *fdt, unsigned int size,
                             struct raspi4b_pcie_resources_s *r)
 {
+  assert(raspi4b_xhci_owner_held());
   assert(fdt != NULL && size == 6u);
   if (resource_failure) { return -ENODEV; }
   memset(r, 0, sizeof(*r));
@@ -60,6 +62,7 @@ int bcm2835_pm_wdt_initialize(struct bcm2835_pm_wdt_s *w,
 { assert(base == XHCI_PM_BASE && size == XHCI_PM_SIZE); w->base = base; return 0; }
 int bcm2835_pm_wdt_start(struct bcm2835_pm_wdt_s *w, unsigned int seconds)
 {
+  assert(raspi4b_xhci_owner_held());
   assert(w->base && seconds == 15u && !watchdog);
   if (mode == 14u) { return -EIO; }
   starts++; watchdog = true; return 0;
@@ -277,6 +280,16 @@ int xhci_stop(struct xhci_s *x)
   return 0;
 }
 
+static void blocked_waiter(void)
+{
+  struct raspi4b_xhci_result_s r;
+  unsigned int reads = mmio_reads;
+  owner_fixture.task = 2;
+  assert(raspi4b_xhci_selftest(&r) == -EUCLEAN && r.owner_error == -EIO &&
+         r.stage == 0 && mmio_reads == reads);
+  owner_fixture.task = 1;
+}
+
 int main(void)
 {
   struct raspi4b_xhci_result_s result;
@@ -339,7 +352,37 @@ int main(void)
           assert(scenario == 14u ? starts == 0u : starts == 1u && stops == 1u);
         }
     }
-  puts("Pi 4B xHCI orchestration passed: 16 scenarios, five root devices, "
-       "full-speed descriptor update, close/stop faults and retry quarantine.");
+  /* The public BSP entry must refuse admission before DTB/MMIO/watchdog,
+   * and must quarantine before an unlocked waiter can run.
+   */
+  unsigned int reads = mmio_reads, armed = starts;
+  assert(raspi4b_xhci_selftest(NULL) == -EINVAL);
+  owner_fixture.lock_error = -ETIMEDOUT;
+  assert(raspi4b_xhci_selftest(&result) == -ETIMEDOUT && result.stage == 0);
+  owner_fixture.lock_error = 1;
+  assert(raspi4b_xhci_selftest(&result) == -EIO && result.stage == 0);
+  owner_fixture.lock_error = 0;
+  owner_fixture.irq = true;
+  assert(raspi4b_xhci_selftest(&result) == -EPERM);
+  owner_fixture.irq = false;
+  const struct scsi_block_owner_s *owner = raspi4b_xhci_owner();
+  assert(owner->lock(owner->context) == 0);
+  assert(raspi4b_xhci_selftest(&result) == -EDEADLK);
+  assert(owner->unlock(owner->context) == 0);
+  assert(mmio_reads == reads && starts == armed && !watchdog);
+  resource_failure = true;
+  owner_fixture.unlock_error = -EIO;
+  owner_fixture.release_on_error = true;
+  owner_fixture.after_release = blocked_waiter;
+  struct xhci_s saved = g_xhci;
+  assert(raspi4b_xhci_selftest(&result) == -EUCLEAN &&
+         result.owner_error == -EIO && result.error == -EUCLEAN && result.stage == 1);
+  assert(!memcmp(&saved, &g_xhci, sizeof(saved)) && mmio_reads == reads &&
+         starts == armed && !watchdog);
+  unsigned int locks = owner_fixture.locks, unlocks = owner_fixture.unlocks;
+  assert(raspi4b_xhci_selftest(&result) == -EUCLEAN && result.stage == 0);
+  assert(locks == owner_fixture.locks && unlocks == owner_fixture.unlocks);
+  puts("Pi 4B xHCI orchestration passed: 16 controller scenarios plus actual owner "
+       "admission/unlock faults, five root devices, EP0/close/stop and retry quarantine.");
   return 0;
 }

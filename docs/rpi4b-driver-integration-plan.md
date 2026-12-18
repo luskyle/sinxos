@@ -289,9 +289,11 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   显式共享 owner、offline/一次 detach/tombstone。四组各 83 个
   block 场景、两 ABI 各 30 实际 USB 会话（145/185 命令）及 19 份
   双 ABI 反向控制、四种配置拒绝通过；两个隔离 ARM64 ABI 构建及
-  独立 11 API ELF 链接通过。实际 BSP 尚未提供统一 owner，也未
-  注册节点。接下来仍需 BSP controller 统一串行与生命周期、
-  显式 RAM 诊断和指定存储设备真机验收。
+  独立 11 API ELF 链接通过。此后新增实际常驻 BSP controller owner，
+  根/Hub 自测及控制传输已统一串行。270 个锁场景、实际 owner/block/
+  SCSI 两 ABI 组合及 12 份编译成功的反向控制通过；两种正常 ARM64
+  ELF 已实际链接 owner。尚未注册存储节点，接下来仍需显式只读 RAM
+  诊断、存储生命周期绑定和指定设备真机验收。
 
 ### 阶段 4：显示、GPU、视频和平台收尾
 

@@ -1581,6 +1581,12 @@ int sinxos_shell_main(int argc, char *argv[])
 
     test_ret = raspi4b_xhci_selftest(&info);
     length = snprintf(result, sizeof(result),
+                      "XHCITEST OWNER error=%d\n", info.owner_error);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+    length = snprintf(result, sizeof(result),
                       "XHCITEST %s error=%d stage=%u caplen=0x%02x ver=0x%04x slots=%u intr=%u ports=%u sp=%u cmd=0x%08x sts=0x%08x slot=%u conn=0x%02x p1=0x%08x p2=0x%08x p3=0x%08x p4=0x%08x p5=0x%08x\n",
                       test_ret == 0 ? "PASS" : "FAIL", test_ret,
                       info.stage, info.caplength, info.version,

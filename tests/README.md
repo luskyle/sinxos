@@ -710,6 +710,14 @@ USB runner 的 `test_usb_msc_block.c` 经真实 block/SCSI/MSC/BOT/xHCI，
 驱动 guard 拒绝。两个隔离 ABI 的 ARM64 库/ELF 和独立保留全部
 11 个 API 的 ELF 实际链接通过；没有 BSP 调用、镜像生成或上板。
 
+Pi 4B 实际 `raspi4b_xhci_owner` 现已包住根/Hub 自测整个生命周期，
+控制回调也验证当前 task 持有同一 owner。新增 270 个锁场景、
+两个 ABI 的实际 owner/block/SCSI 组合，以及公共 BSP 入口的
+lock/IRQ/重入/unlock 故障验证；均通过 ASan/UBSan。12 份编译
+成功的反向控制均被断言拒绝，包括隔离晚于唤醒等待者的错误顺序。
+根/Hub 正常 ARM64 ELF 实际提取 owner API，无未定义符号，仍有
+原 RWX LOAD 告警；未新增真机验收、存储 RAM 路径或块节点。
+
 新版 `--xhci-test` 增加 `XHCITEST ROOT port=...` 和
 `XHCITEST SLOTS identified=N closed=N`，逐个识别其他已连接根端口的
 设备并显式 Disable Slot。新增设备只读取描述符；原主设备若为 USB 2.0

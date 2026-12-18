@@ -69,6 +69,7 @@ void putreg32(uint32_t value, unsigned long address)
 int raspi4b_pcie_resources(const void *fdt, unsigned int size,
                             struct raspi4b_pcie_resources_s *r)
 {
+  assert(raspi4b_xhci_owner_held());
   assert(fdt && size == 6u);
   memset(r, 0, sizeof(*r));
   r->cpu_address = RASPI4B_PCIE_CPU_WINDOW_BASE;
