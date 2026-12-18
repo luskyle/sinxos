@@ -1264,3 +1264,22 @@ runtime实际提取完整输入路径，boot反汇编无自动PCIe/xHCI硬件诊
 QEMU的`test_rpi4b_shell_input.sh` 仅验证普通shell输入，不代表USB或真机。
 既有RWX告警保留。证据索引为 `/tmp/sinxos-hid-command-manifest-20261219.json`；
 仍须先恢复原SD/CRC并完成WLAN两轮、只读pinctrl/core，再验证指定USB设备。
+
+
+Pi 4B SPI板级生命周期回归（2026-12-19）：
+
+`bash tests/spi/run_tests.sh [基础.dtb]` 新增两种SPI描述ABI的真实resources/
+master/core/GPIO/pinctrl组合，ASan/UBSan下每ABI244个正常边界、四种故障
+（无效失败写/已作用失败写/持续失败/静默丢写），共976次跨资源注入。
+每ABI906个fixture完成原寄存器/latch、锁、内存及clock/pin全部归还检查；
+113个mutex不确定模拟OS仅证明隔离，随后丢弃，不能作为软件/真机恢复。
+五控制器路由与模式/速率、完整设备ID/稀疏CS1、原OUTPUT latch、未知DTB
+pull保留、只读provider拒绝/零写接纳、正provider错误、外部pin变化普通close
+拒绝/显式恢复、总线外层别名均有检查。模型要求先master detach再恢复pin，
+最后release platform；发生未知停机或mutex/pin故障时保留必要归属。
+17种错误源码各两ABI编译后被断言拒绝，前后基线均通过；默认关闭和七种
+非法依赖/平台配置拒绝通过。GPIO和I²C相关完整回归继续通过。
+两种ARM64真实库/正常镜像和强制四bus API ELF链接通过、无未解析符号，
+正常镜像仍无SPI入口。索引 `/tmp/sinxos-spi-bus-manifest-20261219.json`。
+仍无实际platform provider、可写board policy、节点或新增真机收发；不能把
+模型或独立ELF当作SPI排针、AUX或全硬件支持完成。

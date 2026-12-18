@@ -1621,7 +1621,7 @@ for missing in BCM2711_SPI SPI_EXCHANGE ARCH_ARM64 BUILD_FLAT SMP; do
     exit 1
   fi
 done
-for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES BCM2711_SPI_MASTER SPI_EXCHANGE; do
+for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES BCM2711_SPI_MASTER SPI_EXCHANGE RASPI4B_SPI_BUS; do
   if grep -Fxq "CONFIG_${feature}=y" "${pinctrl_config}" ||
      grep -Fxq "CONFIG_${feature}=y" "${qemu_config}"; then
     printf 'Bus helper was enabled by an unrelated build option: %s\n' "${feature}" >&2
@@ -1716,6 +1716,35 @@ for missing in RASPI4B_I2C_RESOURCES BCM2711_BSC_MASTER RASPI4B_PINCTRL \
      ! grep -Fq 'I2C bus lifecycle requires' "${TMP_DIR}/i2c-bus-invalid.log"; then
     printf 'I2C bus lifecycle invalid dependency/config %s was not rejected.\n' "${missing}" >&2
     cat "${TMP_DIR}/i2c-bus-invalid.log" >&2
+    exit 1
+  fi
+done
+
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/spi-bus-base.config"
+printf '\nCONFIG_RASPI4B_SPI_RESOURCES=y\nCONFIG_BCM2711_SPI=y\nCONFIG_SPI_EXCHANGE=y\nCONFIG_BCM2711_SPI_MASTER=y\nCONFIG_RASPI4B_PINCTRL=y\nCONFIG_BCM2711_PINCTRL=y\nCONFIG_RASPI4B_SPI_BUS=y\n' \
+  >>"${TMP_DIR}/spi-bus-base.config"
+for missing in RASPI4B_SPI_RESOURCES BCM2711_SPI_MASTER RASPI4B_PINCTRL \
+  BCM2711_PINCTRL BUILD_FLAT SMP QEMU; do
+  if [[ "${missing}" == SMP || "${missing}" == QEMU ]]; then
+    cp "${TMP_DIR}/spi-bus-base.config" "${TMP_DIR}/spi-bus-invalid.config"
+    if [[ "${missing}" == SMP ]]; then
+      printf '\nCONFIG_SMP=y\n' >>"${TMP_DIR}/spi-bus-invalid.config"
+    else
+      printf '\nCONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP=y\n' \
+        >>"${TMP_DIR}/spi-bus-invalid.config"
+    fi
+  else
+    sed "/^CONFIG_${missing}=y$/d" "${TMP_DIR}/spi-bus-base.config" \
+      >"${TMP_DIR}/spi-bus-invalid.config"
+  fi
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/spi-bus-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/spi-bus-invalid.config" \
+       >"${TMP_DIR}/spi-bus-invalid.log" 2>&1 ||
+     ! grep -Fq 'SPI bus lifecycle requires' "${TMP_DIR}/spi-bus-invalid.log"; then
+    printf 'SPI bus lifecycle invalid dependency/config %s was not rejected.\n' "${missing}" >&2
+    cat "${TMP_DIR}/spi-bus-invalid.log" >&2
     exit 1
   fi
 done

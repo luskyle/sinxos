@@ -131,6 +131,19 @@ config RASPI4B_I2C_BUS
 	  retains resources for explicit recovery. Does not enable DTB nodes,
 	  register devices, supply a clock lease or enable board pin writes.
 
+config RASPI4B_SPI_BUS
+	bool "Build the Raspberry Pi 4B normal SPI resource lifecycle adapter"
+	depends on RASPI4B_SPI_RESOURCES && BCM2711_SPI_MASTER && RASPI4B_PINCTRL
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Combine validated DTB devices, a continuous fixed-clock/controller
+	  lease, shared pinctrl and the error-returning SPI sequence master.
+	  A BSP owner must verify wiring and firmware ownership and supply
+	  the platform provider. Failed cleanup retains resources for explicit
+	  close recovery. No DTB enable, node registration or board pin writes
+	  are supplied by this option.
+
 config RASPI4B_EMMC2_SELFTEST
 	bool "Run the Raspberry Pi 4B eMMC2 read-only probe"
 	default n

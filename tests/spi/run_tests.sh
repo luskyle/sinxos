@@ -6,8 +6,9 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 binary="$(mktemp)"
 board_binary="$(mktemp)"
 master_binary="$(mktemp)"
+bus_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${board_binary}" "${master_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${board_binary}" "${master_binary}" "${bus_binary}" "${fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -59,3 +60,31 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
   "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
   "${libfdt}/fdt_check.c" -o "${board_binary}"
 "${board_binary}" "${fixture}" "$@"
+
+for optional in 0 1; do
+  options=()
+  if [[ "${optional}" == 1 ]]; then
+    options+=(-DCONFIG_SPI_DELAY_CONTROL -DCONFIG_SPI_HWFEATURES -DCONFIG_SPI_CMDDATA)
+  fi
+  gcc -std=c11 -D_DEFAULT_SOURCE -DCONFIG_SPI_EXCHANGE \
+    "${options[@]}" -Wall -Wextra -Werror -g \
+    -fsanitize=address,undefined -fno-omit-frame-pointer \
+    -I"${root}/tests/spi/include" -I"${root}/tests/gpio/include" \
+    -I"${root}/tests/i2c/include" -I"${root}/tests/clock/include" \
+    -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
+    "${root}/tests/spi/test_bus.c" \
+    "${root}/bsp/arm64/raspi4b/src/raspi4b_spi_bus.c" \
+    "${root}/bsp/arm64/raspi4b/src/raspi4b_spi_resources.c" \
+    "${root}/bsp/arm64/raspi4b/src/raspi4b_bus_dtb.c" \
+    "${root}/drivers/spi/bcm2711_spi_master.c" \
+    "${root}/drivers/spi/bcm2711_spi.c" \
+    "${root}/drivers/gpio/bcm2711_gpio.c" \
+    "${root}/drivers/pinctrl/bcm2711_pinctrl.c" \
+    "${root}/libs/libc/fdt/dt_access.c" \
+    "${libfdt}/fdt.c" "${libfdt}/fdt_ro.c" "${libfdt}/fdt_wip.c" \
+    "${libfdt}/fdt_sw.c" "${libfdt}/fdt_rw.c" \
+    "${libfdt}/fdt_strerror.c" "${libfdt}/fdt_empty_tree.c" \
+    "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
+    "${libfdt}/fdt_check.c" -o "${bus_binary}"
+  "${bus_binary}" "${fixture}"
+done

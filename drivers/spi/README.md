@@ -154,5 +154,47 @@ core，最小ABI485、开启DELAY_CONTROL/HWFEATURES/CMDDATA的ABI489用例。
 20种错误源码各在两ABI编译成功并被断言拒绝，前后基线均通过。三种ARM64
 库/普通镜像与独立四master API + BSP resources的五API ELF链接通过、无
 未解析符号；正常ELF没有SPI master/资源入口。证据见硬件指南及
-`/tmp/sinxos-spi-master-manifest-20261219.json`。实际BSP资源生命周期、稳定
+`/tmp/sinxos-spi-master-manifest-20261219.json`。BSP资源生命周期组合见下节，实际稳定
 clock/pin provider、节点/调用和指定外设真机验收继续推进，20类范围保持。
+
+
+## 板级资源生命周期（2026-12-19，未真机接入）
+
+默认关闭的 `CONFIG_RASPI4B_SPI_BUS` 要求resources、SPI master、共享板级
+pinctrl、单核ARM64 flat及实际硬件配置。板级实现位于
+`bsp/arm64/raspi4b/src/raspi4b_spi_bus.c/.h`，仅发布initialize/transfer/close/
+recover_close。master属于该bus，客户端不可单独调用/关闭底层对象；BSP owner
+在所有client静止时串行化初始化/关闭/恢复，传输由真实master的mutex串行化。
+
+初始化先纯校验DTB、精确SPI/GPIO映射、显式CS设备mask/完整OS ID、按信号
+索引的已知原pin状态；随后取得platform，再只读确认静默SPI及分频可表示性，
+最后整组claim/apply DTB mux/pull并发布。DTB未指定pull时保留明确原值，原
+OUTPUT必须明确知道隐藏latch。设备mode/最高频率来自DTB，不接受caller覆盖；
+仅CS1的稀疏设备/信号表按原索引处理，未使用项不读。初始化不发送探测事务。
+
+platform回调必须证明接线/固件/控制器排他、MMIO回调绑定以及覆盖会话和全部
+故障/恢复期间的持续固定parent频率；瞬时观测或固件max/min广告不构成保证。
+每次acquire尝试即便部分失败也要release，release失败保留剩余保证。实际
+provider仍待实现；现有板级pinctrl仍拒绝写入，不能由这个选项放开。
+
+关闭先停止发布、确认master/core原状态并完全detach，再核对当前pin，恢复/
+释放整组pin，最后release platform。未知停机、mutex或pin状态保留必要资源、
+identity和fault，初始化不能绕过；owner确认持续归属并修复原因后显式
+recover_close，仅恢复关闭，不重放传输或恢复client。mutex不确定要求外部OS
+恢复，不用软件重试unlock。外层API还在任何master操作前拒绝序列/描述符及
+TX/RX覆盖整个bus（含platform/resources/pin lease），防止外层资源被回填破坏。
+
+主机模型直接组合真实DTB/resources/master/core/GPIO/pinctrl，独立SPI FIFO
+模型检查收发，独立GPIO寄存器模型检查共享RMW、已知latch和完整pin归属。
+两种ABI各覆盖244个正常边界的四种故障效果，共976次跨资源故障注入；每ABI
+906个fixture完整关闭，另113个mutex不确定模拟OS仅验证隔离后丢弃，**不计
+软件或真机恢复**。另验五normal控制器的native路由、稀疏CS1、完整ID/模式/
+限速、部分acquire、零/不可表示时钟、正provider错误、外部mux变化、只读接纳/
+拒绝、未指定pull和外层别名。17种错误源码各两ABI编译并被断言拒绝，前后
+基线通过；配置默认关闭及七种非法依赖/平台拒绝通过。
+
+两种ARM64配置的实际库/普通镜像及强制保留四bus API的独立ELF链接通过，
+独立ELF包含真实resource/master/core/pinctrl依赖且无未解析符号。普通ELF
+仍无SPI运行入口。证据 `/tmp/sinxos-spi-bus-manifest-20261219.json`；尚无
+实际clock/controller/pin provider、启动/字符节点或新真机收发验收。指定外设
+和波形/失败恢复、通用spi_dev_s、AUX、IRQ/DMA及其他片选/位宽继续推进。

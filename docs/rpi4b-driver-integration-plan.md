@@ -137,6 +137,18 @@ SPI调用；通用spi_dev_s、字符节点与实际BSP生命周期/clock/pin pro
 未接入。下一步组合实际resources/master/pinctrl并保留依赖故障，再接显式
 设备入口和指定外设验收；AUX/IRQ/DMA及其余20类范围、原SD恢复顺序保持。
 
+
+2026-12-19 SPI生命周期后续：默认关闭 `RASPI4B_SPI_BUS` 已组合真实资源/
+master/pinctrl，显式完整设备ID/CS表与DTB mode/限速；平台持续fixed-parent/
+排他controller契约覆盖失败恢复，初始化不探测外设。关闭先完整detach master，
+再核对/恢复/释放pin，最后归还platform；部分初始化和故障保留资源，仅owner
+显式恢复关闭。外层bus别名拒绝。两ABI各976次跨资源故障、17种双ABI编译后
+被拒绝变体、七种配置拒绝和两种ARM64库/独立四API ELF通过；113个mutex
+不确定模拟OS每ABI只验证隔离后丢弃，不冒充恢复。真实provider、可写pin
+policy、启动/字符入口及指定外设/逻辑分析仪验收仍未完成，普通镜像无SPI调用。
+下一步取得可验证的持续clock/controller/pin保证再接入显式客户端；AUX/IRQ/
+DMA、其他片选/位宽及全部20类缺项和原SD恢复顺序继续保留。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

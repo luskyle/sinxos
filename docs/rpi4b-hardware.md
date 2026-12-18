@@ -4615,3 +4615,64 @@ clock/controller/pin保证，再接显式设备节点和指定外设/逻辑分�
 仍为原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立介质CRC→指定
 键鼠。GENET千兆CRC、GPIO写/IRQ、I²C实际platform、WLAN关联、蓝牙/PWM/
 显示音频/GPU/CSI/DSI/OTP/SMP等全部20类硬件范围保持。
+
+
+### 2026-12-19：SPI 板级资源生命周期（未取得实际provider、未上板）
+
+新增默认关闭的 `RASPI4B_SPI_BUS`，组合真实SPI资源校验、任务序列master及
+共享pinctrl，要求单核ARM64 flat、实际硬件配置。接口和契约见
+[SPI README](../drivers/spi/README.md)。配置必须显式提供完整CS设备mask/OS ID、
+精确MMIO和按MISO/MOSI/SCLK/CS0/CS1索引的原pin状态；mode和最高频率来自
+DTB。未声明pull保留已知原值，原OUTPUT要求明确隐藏latch；仅CS1时不读取
+未使用项。外层API在进入master前拒绝描述符或TX/RX覆盖整个bus资源。
+
+初始化顺序为纯DTB/映射/设备/原pin校验→platform acquire→只读SPI静默快照/
+分频预检→整组pin claim/apply→发布；不发送探测。platform必须保证已核对
+接线/固件归属、排他静默controller、回调绑定以及覆盖会话和所有失败恢复的
+持续固定parent时钟。部分acquire失败也release，release失败保留剩余保证；
+瞬时core/min/max观测不能当该保证。实际provider尚未实现，原board只读写入
+拒绝保持，选项不启用DTB或注册节点。
+
+关闭先停止发布、master/core确认原状态并完整detach，再检查当前pin、恢复/
+释放lease，最后release platform；停机/mutex/pin不确定则保留必要归属和
+identity/fault，禁止重新初始化绕过。owner修复原因并确认持续归属后显式
+recover_close，只恢复关闭，不重放事务或恢复client。mutex不确定要求外部OS
+恢复，不用软件unlock或清零。生命周期操作由owner在全部client静止时串行化。
+
+两ABI的ASan/UBSan模型各244个正常边界、四种故障效果，共976次跨资源注入；
+每ABI906个fixture完成原寄存器/latch、锁/内存、pin/platform归还检查，113个
+mutex不确定模拟OS仅隔离后丢弃，**不是真实或软件恢复**。直接链接真实DTB/
+resources/master/core/GPIO/pinctrl，独立SPI FIFO及GPIO模型要求整组lease、
+停机及master detach后才进行运行后的pin恢复、最后release platform。覆盖五
+normal控制器native路由、稀疏CS1、完整ID/模式/限速、部分acquire、零/不可
+表示parent、正provider错误、外部mux变化、只读拒绝/零写接纳、未知pull、
+已知OUTPUT latch及外层bus别名。原494核心、485/489任务、130 DTB场景继续
+通过，GPIO全套与I²C全套（含两ABI各676次生命周期故障）回归通过。
+
+17种错误源码各两ABI编译成功并被断言拒绝，前后未修改基线通过：外层别名、
+外部pin核对、pin恢复/释放、platform释放/部分acquire、master解绑、精确映射/
+设备mask、完整ID、DTB模式/最高频率、固定parent、初始化清理、未指定pull、
+正provider和稀疏信号索引。配置suite验证默认关闭和缺resources/master/board
+pinctrl/common pinctrl/flat、SMP及QEMU共七种非法配置拒绝。
+
+unset CPATH/C_INCLUDE_PATH/CPLUS_INCLUDE_PATH/OBJC_INCLUDE_PATH后构建两种
+ARM64真实库、普通ELF/镜像，以及强制保留四个bus API的独立ELF；编译数据库
+核对shared只编译一次，独立ELF包含实际resource/master/core/pinctrl依赖，
+`nm -u`为空。普通ELF没有SPI bus运行入口，不能当作板级可用；既有RWX LOAD
+告警保留。
+
+| 构建 | 普通镜像 SHA-256 | 独立bus生命周期 ELF SHA-256 |
+| --- | --- | --- |
+| 实际板runtime + SPI生命周期 | `059b10c93e65acdcda1fa446bb527a125080b1bc5e5c13a917f184f608a27dd1` | `00c39ee2b4b5cd849267ffac7059aa10012cc9006970890c77d0d823fe74b1fb` |
+| 实际板runtime + SPI可选描述ABI | `a86dce0439078127b60fb0fc691297a4a1fa25f3f341cc427bb5d4751884f7f0` | `ffebb4164bb9261b1b5426ddf6ee3d5302ef51e0dc571fbefd803e77294741f1` |
+
+证据索引 `/tmp/sinxos-spi-bus-manifest-20261219.json`；测试/配置/反向控制日志
+`/tmp/sinxos-spi-bus-{tests,config,mutations}-20261219.log`，归档
+`/tmp/sinxos-spi-bus-arm64-20261219/`、`/tmp/sinxos-spi-bus-mutations-20261219/`。
+本阶段没有串口操作、镜像加载、SD写入、U-Boot环境改动或新增真机证据。
+
+下一步取得可验证的持续clock/controller/pin保证、显式客户端和指定外设/
+逻辑分析仪验收；通用spi_dev_s、AUX、IRQ/DMA及其他片选/位宽继续推进。
+物理恢复仍须原SD/CRC→WLAN两轮启停→只读pinctrl/core→指定USB RAM及独立
+介质CRC→指定键鼠。GENET千兆CRC、GPIO写/IRQ、I²C实际platform、WLAN关联、
+Bluetooth、PWM/显示音频/GPU/CSI/DSI/OTP/SMP等全部20类硬件范围和缺项保持。
