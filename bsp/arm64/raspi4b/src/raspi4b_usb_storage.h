@@ -58,6 +58,10 @@ int raspi4b_usb_storage_test(
   const struct raspi4b_usb_storage_selector_s *selector,
   struct raspi4b_usb_storage_result_s *result);
 
+/* Pure selector validation; no ownership, DMA or device access. */
+int raspi4b_usb_storage_validate_selector(
+  const struct raspi4b_usb_storage_selector_s *selector);
+
 /* Require the same owner, exact original device/controller objects and a
  * successful xHCI close/Halt (release_device clears controller and slot_id).
  * A failed close/Halt leaves the session untouched and returns EBUSY.

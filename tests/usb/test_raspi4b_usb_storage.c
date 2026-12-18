@@ -460,7 +460,10 @@ static void storage_data_failures(void)
     }
 }
 
-int main(void)
+#ifndef RASPI4B_STORAGE_TEST_MAIN
+#define RASPI4B_STORAGE_TEST_MAIN main
+#endif
+int RASPI4B_STORAGE_TEST_MAIN(void)
 {
   const struct scsi_block_owner_s *owner = raspi4b_xhci_owner();
   assert(owner->lock(owner->context) == 0);

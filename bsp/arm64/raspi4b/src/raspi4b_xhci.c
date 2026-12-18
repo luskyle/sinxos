@@ -22,6 +22,9 @@
 #include "raspi4b_xhci.h"
 #include "raspi4b_xhci_owner.h"
 #include "raspi4b_xhci_dma.h"
+#ifdef CONFIG_RASPI4B_USB_STORAGE_SESSION
+#include "raspi4b_usb_storage.h"
+#endif
 
 #define XHCI_PM_BASE             (CONFIG_DEVICEIO_BASEADDR + 0x100000u)
 #define XHCI_PM_SIZE             0x114u
@@ -67,7 +70,8 @@ static struct raspi4b_xhci_ring_s
 
 static struct xhci_s g_xhci;
 
-#ifdef CONFIG_RASPI4B_XHCI_HUB_SELFTEST
+#if defined(CONFIG_RASPI4B_XHCI_HUB_SELFTEST) || \
+    defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST)
 static struct xhci_device_s g_xhci_children[4];
 static uint32_t g_xhci_child_contexts[4][XHCI_DEVICE_CONTEXT_SIZE / 4u]
   __attribute__((aligned(64)));
@@ -80,6 +84,11 @@ struct raspi4b_xhci_hub_session_s
   uint32_t reset_attempted;
   bool snapshot;
 };
+#endif
+
+#ifdef CONFIG_RASPI4B_USB_STORAGE_SELFTEST
+static bool g_xhci_storage_fault;
+static struct bcm2835_pm_wdt_s g_xhci_storage_wdt;
 #endif
 
 struct raspi4b_xhci_control_s
@@ -344,7 +353,8 @@ static int raspi4b_xhci_read_identity(
   return 0;
 }
 
-#ifdef CONFIG_RASPI4B_XHCI_HUB_SELFTEST
+#if defined(CONFIG_RASPI4B_XHCI_HUB_SELFTEST) || \
+    defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST)
 static int raspi4b_xhci_time_ms(void *context, uint64_t *milliseconds)
 {
   uint64_t frequency = read_sysreg(cntfrq_el0);
@@ -364,7 +374,9 @@ static void raspi4b_xhci_delay_ms(void *context, unsigned int milliseconds)
   (void)context;
   while (milliseconds-- != 0) { up_udelay(1000u); }
 }
+#endif
 
+#ifdef CONFIG_RASPI4B_XHCI_HUB_SELFTEST
 static int raspi4b_xhci_enumerate_children(
   const struct usb_hub_s *hub, const struct xhci_dma_buffer_s *data,
   const struct raspi4b_pcie_resources_s *resources,
@@ -592,6 +604,22 @@ static int raspi4b_xhci_selftest_locked(struct raspi4b_xhci_result_s *result)
     }
 
   memset(&local, 0, sizeof(local));
+#ifdef CONFIG_RASPI4B_USB_STORAGE_SELFTEST
+  if (g_xhci_storage_fault)
+    {
+      local.error = -EUCLEAN;
+      *result = local;
+      return -EUCLEAN;
+    }
+#endif
+#ifdef CONFIG_RASPI4B_USB_STORAGE_SESSION
+  if (raspi4b_usb_storage_retained())
+    {
+      local.error = -EBUSY;
+      *result = local;
+      return -EBUSY;
+    }
+#endif
   if (g_xhci.running)
     {
       /* Preserve all DMA objects and the existing watchdog after a failed
@@ -1107,3 +1135,304 @@ int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result)
   if (sync != 0) { ret = -EUCLEAN; result->error = ret; }
   return ret;
 }
+
+#ifdef CONFIG_RASPI4B_USB_STORAGE_SELFTEST
+/* The onboard single-TT Hub has one configuration/interface/alternate0.
+ * Reject other layouts instead of guessing an alternate or external Hub.
+ */
+static int raspi4b_storage_configure_hub(
+  struct raspi4b_xhci_control_s *transport, const uint8_t *identity,
+  struct usb_hub_s *hub)
+{
+  uint8_t header[9];
+  uint8_t config[25];
+  size_t transferred;
+  int ret;
+  if (identity[4] != 9u || identity[5] != 0 || identity[6] != 1u ||
+      identity[17] != 1u || transport->device->speed != 3u)
+    { return -ENOTSUP; }
+  ret = raspi4b_xhci_control(transport, 0x80u, 6u, 0x0200u, 0,
+                               header, sizeof(header), &transferred);
+  if (ret != 0) { return ret < 0 ? ret : -EIO; }
+  if (transferred != sizeof(header) || header[0] != 9u || header[1] != 2u ||
+      header[2] != sizeof(config) || header[3] != 0 || header[4] != 1u ||
+      header[5] == 0 || (header[7] & 0x9fu) != 0x80u)
+    { return -ENOTSUP; }
+  ret = raspi4b_xhci_control(transport, 0x80u, 6u, 0x0200u, 0,
+                               config, sizeof(config), &transferred);
+  if (ret != 0) { return ret < 0 ? ret : -EIO; }
+  if (transferred != sizeof(config) || memcmp(config, header, sizeof(header)) ||
+      config[9] != 9u || config[10] != 4u || config[11] != 0 || config[12] != 0 ||
+      config[13] != 1u || config[14] != 9u || config[15] != 0 || config[16] != 0 ||
+      config[18] != 7u || config[19] != 5u ||
+      (config[20] & 0xf0u) != 0x80u || (config[20] & 15u) == 0 ||
+      config[21] != 3u || config[22] == 0 || config[22] > 64u ||
+      config[23] != 0 || config[24] == 0 || config[24] > 16u)
+    { return -EPROTO; }
+  ret = raspi4b_xhci_control(transport, 0, 9u, header[5], 0, NULL, 0, &transferred);
+  if (ret != 0) { return ret < 0 ? ret : -EIO; }
+  const struct usb_hub_control_s control = { raspi4b_xhci_control, transport };
+  ret = usb_hub_probe(hub, &control);
+  if (ret != 0) { return ret; }
+  if (hub->ports != 4u) { return -ENOTSUP; }
+  if ((hub->characteristics & 3u) == 3u) { return -EPROTO; }
+  struct usb_hub_status_s status;
+  ret = usb_hub_read_status(hub, &status);
+  if (ret != 0) { return ret; }
+  if ((status.status & 2u) || status.change) { return -EIO; }
+  return xhci_device_configure_hub(transport->device, hub->ports, false,
+                                    (hub->characteristics >> 5) & 3u);
+}
+
+static void raspi4b_storage_cleanup_error(
+  struct raspi4b_xhci_storage_result_s *result, int error)
+{
+  if (error != 0 && result->cleanup_error == 0)
+    { result->cleanup_error = error < 0 ? error : -EIO; }
+}
+
+static int raspi4b_storage_test_locked(
+  const struct raspi4b_usb_storage_selector_s *selector,
+  struct raspi4b_xhci_storage_result_s *result)
+{
+  const struct xhci_io_s io =
+    { raspi4b_xhci_io_read32, raspi4b_xhci_io_write32,
+      raspi4b_xhci_io_delay_us, raspi4b_xhci_io_flush,
+      raspi4b_xhci_io_invalidate, NULL };
+  struct raspi4b_pcie_resources_s resources;
+  struct xhci_workspace_s workspace;
+  struct raspi4b_xhci_control_s transport;
+  struct usb_hub_s hub;
+  struct usb_hub_status_s hub_before = { 0 };
+  struct xhci_device_s *root = &g_xhci.default_device;
+  struct xhci_device_s *child = NULL;
+  uint8_t identity[18];
+  uint32_t root_before = 0;
+  uint32_t portsc;
+  unsigned int slot = 0;
+  bool watchdog_started = false;
+  bool controller_attempted = false;
+  bool root_snapshot = false;
+  bool root_power_attempted = false;
+  bool hub_snapshot = false;
+  bool hub_power_attempted = false;
+  bool hub_reset_attempted = false;
+  int ret = raspi4b_usb_storage_validate_selector(selector);
+  int sync;
+  if (ret != 0) { goto out; }
+  if (g_xhci_storage_fault) { ret = -EUCLEAN; goto out; }
+  if (g_xhci.running || raspi4b_usb_storage_retained()) { ret = -EBUSY; goto out; }
+  result->stage = 1;
+  ret = raspi4b_pcie_resources(fdt_get(), fdt_get_size(), &resources);
+  if (ret != 0) { goto out; }
+  if (resources.cpu_address != RASPI4B_PCIE_CPU_WINDOW_BASE ||
+      resources.window_size < RASPI4B_PCIE_CPU_WINDOW_SIZE)
+    { ret = -EINVAL; goto out; }
+  ret = raspi4b_xhci_setup_workspace(&resources, &workspace);
+  if (ret != 0) { goto out; }
+  transport.device = root;
+  transport.buffer.cpu = g_xhci_transfer_buffer;
+  transport.buffer.size = sizeof(g_xhci_transfer_buffer);
+  ret = raspi4b_xhci_dma_address(&resources, transport.buffer.cpu,
+                                 transport.buffer.size, &transport.buffer.bus);
+  if (ret != 0) { goto out; }
+  result->stage = 2;
+  ret = bcm2835_pm_wdt_initialize(&g_xhci_storage_wdt, XHCI_PM_BASE, XHCI_PM_SIZE);
+  if (ret != 0) { goto out; }
+  ret = bcm2835_pm_wdt_start(&g_xhci_storage_wdt, XHCI_WDT_TIMEOUT_SECONDS);
+  if (ret != 0) { goto out; }
+  watchdog_started = true;
+  result->stage = 3;
+  controller_attempted = true;
+  ret = xhci_initialize(&g_xhci, (uintptr_t)resources.cpu_address, &io, &workspace,
+                          resources.dma_address - resources.dma_cpu_address);
+  if (ret != 0) { goto out; }
+  if (selector->root_port > g_xhci.max_ports) { ret = -ENODEV; goto out; }
+  result->stage = 4;
+  ret = xhci_port_read(&g_xhci, selector->root_port, &root_before);
+  if (ret != 0) { goto out; }
+  if (root_before == UINT32_MAX || (root_before & ((1u << 3) | (1u << 20))))
+    { ret = -EIO; goto out; }
+  root_snapshot = true;
+  root_power_attempted = (root_before & (1u << 9)) == 0;
+  ret = xhci_port_power(&g_xhci, selector->root_port, true);
+  if (ret != 0) { goto out; }
+  ret = xhci_port_read(&g_xhci, selector->root_port, &portsc);
+  if (ret != 0) { goto out; }
+  if ((portsc & 1u) == 0) { ret = -ENODEV; goto out; }
+  unsigned int speed = (portsc >> 10) & 15u;
+  if (speed != 1u && speed != 3u) { ret = -ENOTSUP; goto out; }
+  result->stage = 5;
+  ret = xhci_port_reset(&g_xhci, selector->root_port, &portsc);
+  if (ret != 0) { goto out; }
+  if (((portsc >> 10) & 15u) != speed) { ret = -ESTALE; goto out; }
+  result->stage = 6;
+  ret = xhci_enable_slot(&g_xhci, &slot);
+  if (ret != 0) { goto out; }
+  ret = xhci_address_device(&g_xhci, slot, selector->root_port, speed,
+                              raspi4b_xhci_ep0_packet(speed));
+  if (ret != 0) { goto out; }
+  result->stage = 7;
+  ret = raspi4b_xhci_read_identity(root, &transport.buffer, identity, &result->root);
+  if (ret != 0) { goto out; }
+  struct xhci_device_s *target = root;
+  result->target = result->root;
+  if (selector->hub_port != 0)
+    {
+      result->stage = 8;
+      if (result->root.vendor != 0x2109u || result->root.product != 0x3431u)
+        { ret = -ENODEV; goto out; }
+      ret = raspi4b_storage_configure_hub(&transport, identity, &hub);
+      if (ret != 0) { goto out; }
+      ret = usb_hub_read_port_status(&hub, selector->hub_port, &hub_before);
+      if (ret != 0) { goto out; }
+      if ((hub_before.status & USB_HUB_PORT_OVERCURRENT) || (hub_before.change & 8u))
+        { ret = -EIO; goto out; }
+      hub_snapshot = true;
+      /* A selected-port request may switch every downstream VBUS on a ganged
+       * hub. Do not change power without independently switched ports. Hubs
+       * already reporting power may still be tested without a power request.
+       */
+      if (!(hub_before.status & USB_HUB_PORT_POWER) &&
+          (hub.characteristics & 3u) != 1u)
+        { ret = -ENOTSUP; goto out; }
+      hub_power_attempted = (hub_before.status & USB_HUB_PORT_POWER) == 0;
+      if (hub_power_attempted)
+        {
+          ret = usb_hub_port_power(&hub, selector->hub_port, true);
+          if (ret != 0) { goto out; }
+          raspi4b_xhci_delay_ms(NULL, hub.power_good_ms + 100u);
+        }
+      struct usb_hub_port_result_s reset;
+      const struct usb_hub_timing_s timing =
+        { raspi4b_xhci_time_ms, raspi4b_xhci_delay_ms, NULL, 2000u };
+      hub_reset_attempted = true;
+      ret = usb_hub_port_reset(&hub, selector->hub_port, &timing, &reset);
+      if (ret != 0) { goto out; }
+      if (reset.speed != 1u && reset.speed != 3u) { ret = -ENOTSUP; goto out; }
+      result->stage = 9;
+      unsigned int i = selector->hub_port - 1u;
+      struct xhci_device_workspace_s child_workspace =
+        { { g_xhci_child_contexts[i], 0, sizeof(g_xhci_child_contexts[i]) },
+          { g_xhci_child_rings[i].trbs, 0, sizeof(g_xhci_child_rings[i].trbs) } };
+      ret = raspi4b_xhci_dma_address(&resources, child_workspace.device_context.cpu,
+              child_workspace.device_context.size, &child_workspace.device_context.bus);
+      if (ret == 0)
+        {
+          ret = raspi4b_xhci_dma_address(&resources, child_workspace.ep0_ring.cpu,
+                   child_workspace.ep0_ring.size, &child_workspace.ep0_ring.bus);
+        }
+      if (ret != 0) { goto out; }
+      child = &g_xhci_children[i];
+      ret = xhci_device_open_child(root, child, &child_workspace, selector->hub_port,
+                                      reset.speed, raspi4b_xhci_ep0_packet(reset.speed));
+      if (ret != 0) { goto out; }
+      ret = raspi4b_xhci_read_identity(child, &transport.buffer, NULL, &result->target);
+      if (ret != 0) { goto out; }
+      target = child;
+    }
+  result->stage = 10;
+  ret = raspi4b_usb_storage_test(target, &resources, selector, &result->storage);
+
+out:
+  result->operation_error = ret > 0 ? -EIO : ret;
+  /* Close at most once. A failed close leaves hardware references live;
+   * don't reset/disable/power down that target beneath retained DMA.
+   */
+  if (child != NULL && child->controller != NULL)
+    {
+      sync = xhci_device_close(child);
+      raspi4b_storage_cleanup_error(result, sync);
+      if (sync == 0) { result->slots_closed++; }
+    }
+  if (hub_snapshot && (child == NULL || child->controller == NULL))
+    {
+      if (hub_reset_attempted)
+        {
+          sync = usb_hub_port_disable(&hub, selector->hub_port);
+          raspi4b_storage_cleanup_error(result, sync);
+        }
+      if (result->cleanup_error == 0 && hub_power_attempted)
+        {
+          sync = usb_hub_port_power(&hub, selector->hub_port, false);
+          raspi4b_storage_cleanup_error(result, sync);
+        }
+      struct usb_hub_status_s after;
+      sync = usb_hub_read_port_status(&hub, selector->hub_port, &after);
+      raspi4b_storage_cleanup_error(result, sync);
+      if (sync == 0)
+        {
+          if ((after.status & USB_HUB_PORT_OVERCURRENT) || (after.change & 8u) ||
+              ((after.status ^ hub_before.status) & USB_HUB_PORT_POWER) ||
+              (hub_reset_attempted && (after.status & (USB_HUB_PORT_ENABLE | USB_HUB_PORT_RESET))))
+            { raspi4b_storage_cleanup_error(result, -EIO); }
+          else if (result->cleanup_error == 0) { result->hub_port_restored = true; }
+        }
+    }
+  if (slot != 0 && g_xhci.slot_enabled[slot] &&
+      (child == NULL || child->controller == NULL))
+    {
+      sync = xhci_disable_slot(&g_xhci, slot);
+      raspi4b_storage_cleanup_error(result, sync);
+      if (sync == 0) { result->slots_closed++; }
+    }
+  if (root_snapshot && (slot == 0 || !g_xhci.slot_enabled[slot]))
+    {
+      if (root_power_attempted)
+        {
+          sync = xhci_port_power(&g_xhci, selector->root_port, false);
+          raspi4b_storage_cleanup_error(result, sync);
+        }
+      sync = xhci_port_read(&g_xhci, selector->root_port, &portsc);
+      raspi4b_storage_cleanup_error(result, sync);
+      if (sync == 0 && portsc != UINT32_MAX &&
+          !(portsc & ((1u << 3) | (1u << 20))) &&
+          ((portsc ^ root_before) & (1u << 9)) == 0)
+        { result->root_power_restored = true; }
+      else { raspi4b_storage_cleanup_error(result, -EIO); }
+    }
+  if (controller_attempted && g_xhci.op_base != 0)
+    {
+      sync = xhci_stop(&g_xhci);
+      raspi4b_storage_cleanup_error(result, sync);
+      if (sync == 0)
+        {
+          result->stopped = true;
+          sync = raspi4b_usb_storage_retire();
+          raspi4b_storage_cleanup_error(result, sync);
+        }
+    }
+  result->session_retained = raspi4b_usb_storage_retained();
+  if (result->cleanup_error == 0 && watchdog_started && !g_xhci.running)
+    {
+      sync = bcm2835_pm_wdt_stop(&g_xhci_storage_wdt);
+      raspi4b_storage_cleanup_error(result, sync);
+      result->watchdog_stopped = sync == 0;
+    }
+  if (result->cleanup_error != 0)
+    {
+      g_xhci_storage_fault = true;
+      result->error = -EUCLEAN;
+    }
+  else { result->error = result->operation_error; }
+  return result->error;
+}
+
+int raspi4b_xhci_storage_selftest(
+  const struct raspi4b_usb_storage_selector_s *selector,
+  struct raspi4b_xhci_storage_result_s *result)
+{
+  if (result == NULL) { return -EINVAL; }
+  memset(result, 0, sizeof(*result));
+  const struct scsi_block_owner_s *owner = raspi4b_xhci_owner();
+  int ret = owner->lock(owner->context);
+  if (ret == 0)
+    {
+      ret = raspi4b_storage_test_locked(selector, result);
+      if (owner->unlock(owner->context) != 0) { ret = -EUCLEAN; }
+    }
+  result->owner_error = raspi4b_xhci_owner_error();
+  result->error = ret;
+  return ret;
+}
+#endif

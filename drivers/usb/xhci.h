@@ -213,6 +213,13 @@ int xhci_initialize(struct xhci_s *xhci, uintptr_t mmio,
 int xhci_port_read(const struct xhci_s *xhci, unsigned int port,
                    uint32_t *portsc);
 int xhci_power_ports(const struct xhci_s *xhci);
+/* Change only one root port's logical PP, preserving unrelated RWS fields
+ * and not acknowledging W1C changes. Require PPC for an actual change,
+ * reject active slots on that root, and verify PP after 20 ms. A failed
+ * write/readback can still have changed power; caller retains its snapshot.
+ * Logical PP is not proof of electrical VBUS isolation or a power grant.
+ */
+int xhci_port_power(const struct xhci_s *xhci, unsigned int port, bool on);
 int xhci_stop(struct xhci_s *xhci);
 int xhci_noop(struct xhci_s *xhci);
 int xhci_port_reset(const struct xhci_s *xhci, unsigned int port,

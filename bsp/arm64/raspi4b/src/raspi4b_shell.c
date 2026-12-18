@@ -203,7 +203,6 @@ static int raspi4b_net_selftest(void)
   int opened = 0;
   int ret;
   int close_ret;
-
   address.sin_family = AF_INET;
   address.sin_port = HTONS(55555);
   address.sin_addr.s_addr = INADDR_ANY;
@@ -607,6 +606,9 @@ int sinxos_shell_main(int argc, char *argv[])
   static const char ready[] = "SinxOS Raspberry Pi 4B shell ready\n";
   int ret;
   int close_ret;
+#ifdef CONFIG_RASPI4B_USB_STORAGE_SELFTEST
+  int storage_pcie_error = -ENODEV;
+#endif
 
   (void)argc;
   (void)argv;
@@ -1505,6 +1507,9 @@ int sinxos_shell_main(int argc, char *argv[])
       }
 
     test_ret = raspi4b_pcie_bringup_selftest(&info);
+#ifdef CONFIG_RASPI4B_USB_STORAGE_SELFTEST
+    storage_pcie_error = test_ret;
+#endif
     length = snprintf(result, sizeof(result),
                       "PCIEBRINGUP %s error=%d stage=%u link=%u rev=0x%08x status=0x%08x misc=0x%08x sw=0x%08x hd=0x%08x\n",
                       test_ret == 0 ? "PASS" : "FAIL", test_ret,
@@ -1550,6 +1555,9 @@ int sinxos_shell_main(int argc, char *argv[])
 
         memset(&info, 0, sizeof(info));
         test_ret = raspi4b_pcie_xhci_selftest(&info);
+#ifdef CONFIG_RASPI4B_USB_STORAGE_SELFTEST
+        storage_pcie_error = test_ret;
+#endif
         length = snprintf(result, sizeof(result),
                           "PCIEXHCI %s error=%d caplen=0x%02x ver=0x%04x ports=%u hcc1=0x%08x db=0x%08x rt=0x%08x hcc2=0x%08x cmd=0x%08x sts=0x%08x\n",
                           test_ret == 0 ? "PASS" : "FAIL", test_ret,
@@ -1566,7 +1574,7 @@ int sinxos_shell_main(int argc, char *argv[])
       }
   }
 #endif
-#ifdef CONFIG_RASPI4B_XHCI_SELFTEST
+#if defined(CONFIG_RASPI4B_XHCI_SELFTEST) && !defined(CONFIG_RASPI4B_USB_STORAGE_SELFTEST)
   {
     char result[768];
     struct raspi4b_xhci_result_s info = { 0 };
@@ -1734,6 +1742,72 @@ int sinxos_shell_main(int argc, char *argv[])
             raspi4b_shell_write(&console, result, (size_t)length);
           }
       }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_USB_STORAGE_SELFTEST
+  {
+    char result[512];
+    struct raspi4b_xhci_storage_result_s info = { 0 };
+    const struct raspi4b_usb_storage_selector_s selector =
+    {
+      .root_port = CONFIG_RASPI4B_USB_STORAGE_ROOT_PORT,
+      .hub_port = CONFIG_RASPI4B_USB_STORAGE_HUB_PORT,
+      .vendor = CONFIG_RASPI4B_USB_STORAGE_VENDOR,
+      .product = CONFIG_RASPI4B_USB_STORAGE_PRODUCT,
+      .configuration_index = CONFIG_RASPI4B_USB_STORAGE_CONFIGURATION_INDEX,
+      .interface_number = CONFIG_RASPI4B_USB_STORAGE_INTERFACE,
+      .lun = CONFIG_RASPI4B_USB_STORAGE_LUN,
+      .power_budget_ma = CONFIG_RASPI4B_USB_STORAGE_POWER_MA,
+#ifdef CONFIG_RASPI4B_USB_STORAGE_VERIFY_CRC
+      .verify_crc = true,
+      .first_crc = CONFIG_RASPI4B_USB_STORAGE_FIRST_CRC,
+      .last_crc = CONFIG_RASPI4B_USB_STORAGE_LAST_CRC,
+#endif
+    };
+    int length = snprintf(result, sizeof(result),
+      "USBSTORAGETEST BEGIN root=%u hub=%u vid=0x%04x pid=0x%04x config_index=%u interface=%u lun=%u grant_ma=%u verify_crc=%u\n",
+      selector.root_port, selector.hub_port, selector.vendor, selector.product,
+      selector.configuration_index, selector.interface_number, selector.lun,
+      selector.power_budget_ma, selector.verify_crc ? 1u : 0u);
+    if (length > 0 && (size_t)length < sizeof(result))
+      { raspi4b_shell_write(&console, result, (size_t)length); }
+    int test_ret = storage_pcie_error;
+    if (test_ret == 0)
+      { test_ret = raspi4b_xhci_storage_selftest(&selector, &info); }
+    else
+      {
+        info.operation_error = test_ret;
+        length = snprintf(result, sizeof(result),
+                          "USBSTORAGETEST SKIP pcie_error=%d\n", test_ret);
+        if (length > 0 && (size_t)length < sizeof(result))
+          { raspi4b_shell_write(&console, result, (size_t)length); }
+      }
+    length = snprintf(result, sizeof(result),
+      "USBSTORAGETEST %s error=%d stage=%u operation=%d cleanup=%d owner=%d storage=%d/%u slots_closed=%u halt=%u watchdog_stopped=%u root_power_restored=%u hub_port_restored=%u retained=%u\n",
+      test_ret == 0 ? "PASS" : "FAIL", test_ret, info.stage,
+      info.operation_error, info.cleanup_error, info.owner_error,
+      info.storage.error, info.storage.stage, info.slots_closed,
+      info.stopped ? 1u : 0u, info.watchdog_stopped ? 1u : 0u,
+      info.root_power_restored ? 1u : 0u, info.hub_port_restored ? 1u : 0u,
+      info.session_retained ? 1u : 0u);
+    if (length > 0 && (size_t)length < sizeof(result))
+      { raspi4b_shell_write(&console, result, (size_t)length); }
+    length = snprintf(result, sizeof(result),
+      "USBSTORAGETEST TARGET root=0x%04x/0x%04x slot=%u route=0x%x speed=%u vid=0x%04x pid=0x%04x config=%u max_lun=%u\n",
+      info.root.vendor, info.root.product, info.target.slot, info.target.route,
+      info.target.speed, info.target.vendor, info.target.product,
+      info.storage.configuration_value, info.storage.max_lun);
+    if (length > 0 && (size_t)length < sizeof(result))
+      { raspi4b_shell_write(&console, result, (size_t)length); }
+    length = snprintf(result, sizeof(result),
+      "USBSTORAGETEST MEDIA blocks=%llu block_size=%u reads=%u first_crc=0x%08x last_crc=0x%08x repeat_equal=%u expected_requested=%u expected_match=%u\n",
+      (unsigned long long)info.storage.info.blocks,
+      info.storage.info.block_size, info.storage.reads_completed,
+      info.storage.first_crc, info.storage.last_crc,
+      info.storage.repeat_equal ? 1u : 0u, selector.verify_crc ? 1u : 0u,
+      info.storage.expected_crc_match ? 1u : 0u);
+    if (length > 0 && (size_t)length < sizeof(result))
+      { raspi4b_shell_write(&console, result, (size_t)length); }
   }
 #endif
 #ifdef CONFIG_RASPI4B_GENET_SELFTEST

@@ -5,10 +5,11 @@
 和 Linux v6.12 xHCI（GPL-2.0）核对，不包含其源码。
 `usb_hub.c/.h` 为 Apache-2.0 独立的 USB 2.0 Hub 描述符/状态客户端。
 `usb_config.c/.h` 为独立 USB 2.0 配置读取/两条 bulk pipe 选择器，
-当前随 `CONFIG_XHCI` 编译，尚未由 BSP 调用。
+当前随 `CONFIG_XHCI` 编译，已由独立 Pi 4B 只读存储诊断调用。
 `usb_bot.c/.h` 为同样随 `CONFIG_XHCI` 编译的独立 BOT 同步传输类，
 直接调用实际 xHCI。新增 `usb_msc.c/.h` 连接只读 SCSI 公共核心；
-目前只有主机组合模型；可选 SCSI 块接口已有模型，BSP 尚未绑定。
+已有 Pi 4B 显式 RAM 诊断和主机组合模型，尚无设备类真机验收；
+可选 SCSI 块接口已有模型，BSP 尚未绑定节点。
 
 `CONFIG_XHCI` 提供控制器复位、scratchpad/DCBAA、单段 command/event/EP0
 环、root port power/reset、Enable Slot、Address Device、No-op 与
@@ -409,6 +410,30 @@ probe 后将首末逻辑块各读两次，逐字节比较并输出 CRC32。仅�
 wire 命令及共用 DMA 换算4242个边界模型通过 ASan/UBSan。失败后不
 自动 reset、重放或取消配置，EP0 首次提交起即保留全部会话，须原 slot
 成功关闭或 Halt 后显式 retire，失败不能只凭 bulk 指针为空就复用。
-目前没有启动/shell 调用、端口/watchdog 编排或块节点；正常 ELF 尚未
-提取 helper，独立显式保留 API 的 ARM64 ELF 实际链接且无未定义符号。
-这仍不代表 USB 存储在真机可用。
+该 helper 阶段没有启动调用或端口/watchdog 编排；其后接入的独立入口
+如下，仍没有块节点或 USB 存储真机证据。
+
+`xhci_port_power()` 按 xHCI Revision 1.2 §5.3.6/§5.4.8 的 PPC/PP
+语义，只改变指定根端口的逻辑 PP，保留 RWS、不确认 W1C/PED/PR，
+20 ms 后读回。实际变化要求 PPC，拒绝该根下的活动设备、全1读值和
+过流/过流变化；错误也可能已改变电源，调用者必须保留原快照。
+PP 不代表 VBUS 电气隔离或供电授权。87个场景验证5端口/双方向/
+写丢失/读回错误、其他端口与 W1C 保留。
+
+Pi 4B `--usb-storage-test` 现显式绑定 root、可选板载 Hub 的直接 child、
+VID/PID、configuration descriptor index、interface、LUN 和已确认的
+供电额度。两个 PCIe 检查成功后才进入共享 owner/15秒 watchdog，
+不先执行广泛端口枚举。父 Hub 限定 HS single-TT 的
+`2109:3431`；USB 2.0 §11.23.1 的 device protocol1/interface protocol0
+及25字节标准配置被严格核对，尚待板上完整描述符核对。需要改电源
+时只接受独立端口供电；成组供电/无切换能力仅在已供电时允许无电源
+请求地测试，保留的供电编码拒绝。
+child close→选定端口 disable/逻辑电源核对→root close/PP核对→
+Halt→retire 后才停 watchdog；失败保留资源/故障直到外部复位。
+
+新增173个实际 BSP/Hub/helper/config/SCSI/MSC/BOT/xHCI场景、
+280条 SCSI wire 命令，54个实际启动入口场景及18份编译成功反向
+控制通过。CRC/仅重复读取两种专用 ARM64 ELF 已实际链接这些对象，
+无未定义符号，原 root/Hub 镜像重建通过，既有 RWX 告警仍在。
+还须真机 bulk/介质校验与恢复；interrupt/isochronous endpoint、
+键盘、IRQ、热插拔、USB-C 和完整 USB 3 等支持继续未完成。

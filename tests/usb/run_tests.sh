@@ -27,6 +27,13 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/usb/test_xhci_port_power.c" \
+  "${root}/drivers/usb/xhci.c" -o "${port_binary}"
+"${port_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/usb/test_xhci_bulk_reset.c" \
   "${root}/drivers/usb/xhci.c" -o "${reset_binary}"
 "${reset_binary}"
@@ -178,6 +185,37 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_usb_storage.c" \
   "${root}/drivers/usb/xhci.c" \
   "${root}/drivers/usb/usb_config.c" \
+  "${root}/drivers/usb/usb_bot.c" \
+  "${root}/drivers/usb/usb_msc.c" \
+  "${root}/drivers/storage/scsi.c" -o "${owner_binary}"
+"${owner_binary}"
+
+for crc in 0 1; do
+  options=()
+  if [[ "${crc}" == 1 ]]; then options+=(-DCONFIG_RASPI4B_USB_STORAGE_VERIFY_CRC=1); fi
+  gcc -std=c11 -Wall -Wextra -Werror -g \
+    -fsanitize=address,undefined -fno-omit-frame-pointer \
+    "${options[@]}" -I"${root}/tests/usb/shell_include" \
+    -I"${root}/tests/thermal/include" -I"${root}/tests/genet/include" -I"${root}" \
+    "${root}/tests/usb/test_raspi4b_usb_storage_boot.c" -o "${owner_binary}"
+  "${owner_binary}"
+done
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -DCONFIG_DEVICEIO_BASEADDR=0xfe000000u \
+  -DRASPI4B_PCIE_CPU_WINDOW_BASE=0x600000000ull \
+  -DRASPI4B_PCIE_CPU_WINDOW_SIZE=0x10000u \
+  -I"${root}/tests/usb/include" -I"${root}/tests/thermal/include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/usb/test_raspi4b_usb_storage_diagnostic.c" \
+  "${root}/tests/usb/owner_fixture.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_xhci_owner.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_xhci_dma.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_usb_storage.c" \
+  "${root}/drivers/usb/xhci.c" \
+  "${root}/drivers/usb/usb_config.c" \
+  "${root}/drivers/usb/usb_hub.c" \
   "${root}/drivers/usb/usb_bot.c" \
   "${root}/drivers/usb/usb_msc.c" \
   "${root}/drivers/storage/scsi.c" -o "${owner_binary}"

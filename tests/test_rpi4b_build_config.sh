@@ -242,8 +242,7 @@ for variant in NO_BASE NO_DRIVER SMP QEMU NONFLAT NO_CACHE; do
   fi
 done
 
-# The storage helper is build-only until an explicit BSP diagnostic caller
-# owns ports/watchdog/retirement. It must not bypass the hardware gates.
+# The storage helper and dedicated diagnostic must not bypass hardware gates.
 for variant in NO_BASE NO_DRIVER SMP QEMU NONFLAT NO_CACHE; do
   cp "${xhci_config}" "${TMP_DIR}/usb-storage-invalid.config"
   printf '\nCONFIG_RASPI4B_USB_STORAGE_SESSION=y\n' >>"${TMP_DIR}/usb-storage-invalid.config"
@@ -269,6 +268,97 @@ for variant in NO_BASE NO_DRIVER SMP QEMU NONFLAT NO_CACHE; do
     printf 'Unsupported USB storage session configuration was not rejected: %s\n' "${variant}" >&2
     cat "${TMP_DIR}/usb-storage-invalid.log" >&2
     exit 1
+  fi
+done
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --usb-storage-test \
+  --usb-storage-target 01,3,0X1234,0x5678,4,09,7,100 \
+  --usb-storage-crc32 0,0xffffffff >"${TMP_DIR}/usb-storage.log" 2>&1
+usb_storage_config="${TEST_ROOT}/_build/raspi4b-cli-pcie-test-bringup-xhci-storage/seen.config"
+for setting in SESSION=y SELFTEST=y ROOT_PORT=1 HUB_PORT=3 VENDOR=4660 \
+  PRODUCT=22136 CONFIGURATION_INDEX=4 INTERFACE=9 LUN=7 POWER_MA=100 \
+  VERIFY_CRC=y FIRST_CRC=0 LAST_CRC=4294967295; do
+  grep -Fxq "CONFIG_RASPI4B_USB_STORAGE_${setting}" "${usb_storage_config}"
+done
+if grep -Eq '^CONFIG_RASPI4B_USB_STORAGE_.*=y$' "${xhci_config}" "${qemu_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_XHCI_HUB_SELFTEST=y' "${usb_storage_config}"; then
+  printf 'Storage diagnostic leaked between build configurations.\n' >&2
+  exit 1
+fi
+
+for target in '' '1,0,1,2,0,0,0' '1,0,1,2,0,0,0,100,' \
+  '1,,1,2,0,0,0,100' '-1,0,1,2,0,0,0,100' '6,0,1,2,0,0,0,100' \
+  '1,5,1,2,0,0,0,100' '1,0,0,2,0,0,0,100' '1,0,65536,2,0,0,0,100' \
+  '1,0,1,65536,0,0,0,100' '1,0,1,2,256,0,0,100' '1,0,1,2,0,256,0,100' \
+  '1,0,1,2,0,0,16,100' '1,0,1,2,0,0,0,501' '1,0,1,2,0,0,0,4294967296' \
+  '1,0,1,2,0,0,0,0x100000000' '1,0,1,2,0,0,0, 100' \
+  '1,0,1,2,0,0,0,1+1' '1,0,1,2,0,0,0,x[$(touch injected)]'; do
+  if "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --usb-storage-test \
+    --usb-storage-target "${target}" >"${TMP_DIR}/usb-storage-reject.log" 2>&1; then
+    printf 'Invalid storage target accepted: %s\n' "${target}" >&2; exit 1
+  fi
+done
+valid_target=1,0,1,2,0,0,0,100
+for variant in MISSING ORPHAN_TARGET ORPHAN_CRC DUP_TARGET DUP_CRC QEMU HUB \
+  CRC_SINGLE CRC_EXTRA CRC_OVERFLOW CRC_EXPRESSION CRC_EMPTY DUP_TARGET_EMPTY \
+  DUP_CRC_EMPTY ORPHAN_TARGET_EMPTY ORPHAN_CRC_EMPTY; do
+  options=(--usb-storage-test --usb-storage-target "${valid_target}")
+  case "${variant}" in
+    MISSING) options=(--usb-storage-test) ;;
+    ORPHAN_TARGET) options=(--usb-storage-target "${valid_target}") ;;
+    ORPHAN_CRC) options=(--usb-storage-crc32 0,0) ;;
+    DUP_TARGET) options+=(--usb-storage-target "${valid_target}") ;;
+    DUP_CRC) options+=(--usb-storage-crc32 0,0 --usb-storage-crc32 0,0) ;;
+    QEMU) options+=(--qemu) ;;
+    HUB) options+=(--xhci-hub-test) ;;
+    CRC_SINGLE) options+=(--usb-storage-crc32 1) ;;
+    CRC_EXTRA) options+=(--usb-storage-crc32 1,2,3) ;;
+    CRC_OVERFLOW) options+=(--usb-storage-crc32 1,4294967296) ;;
+    CRC_EXPRESSION) options+=(--usb-storage-crc32 '0,x[$(touch injected)]') ;;
+    CRC_EMPTY) options+=(--usb-storage-crc32 '') ;;
+    DUP_TARGET_EMPTY) options=(--usb-storage-test --usb-storage-target '' --usb-storage-target "${valid_target}") ;;
+    DUP_CRC_EMPTY) options+=(--usb-storage-crc32 '' --usb-storage-crc32 0,0) ;;
+    ORPHAN_TARGET_EMPTY) options=(--usb-storage-target '') ;;
+    ORPHAN_CRC_EMPTY) options=(--usb-storage-crc32 '') ;;
+  esac
+  if "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" "${options[@]}" \
+    >"${TMP_DIR}/usb-storage-reject.log" 2>&1; then
+    printf 'Invalid storage options accepted: %s\n' "${variant}" >&2; exit 1
+  fi
+done
+[[ ! -e injected ]]
+
+for variant in NO_SESSION HUB MISSING ROOT_RANGE HUB_RANGE VID_ZERO PID_RANGE \
+  CONFIG_RANGE INTERFACE_RANGE LUN_RANGE POWER_RANGE EXPRESSION HUGE CRC_MISSING CRC_RANGE; do
+  cp "${usb_storage_config}" "${TMP_DIR}/usb-diagnostic-invalid.config"
+  replacement=""
+  case "${variant}" in
+    NO_SESSION) setting=SESSION; replacement=n ;;
+    HUB) setting=SELFTEST; printf '\nCONFIG_RASPI4B_XHCI_HUB_SELFTEST=y\n' >>"${TMP_DIR}/usb-diagnostic-invalid.config"; replacement=y ;;
+    MISSING) setting=PRODUCT ;;
+    ROOT_RANGE) setting=ROOT_PORT; replacement=6 ;;
+    HUB_RANGE) setting=HUB_PORT; replacement=5 ;;
+    VID_ZERO) setting=VENDOR; replacement=0 ;;
+    PID_RANGE) setting=PRODUCT; replacement=65536 ;;
+    CONFIG_RANGE) setting=CONFIGURATION_INDEX; replacement=256 ;;
+    INTERFACE_RANGE) setting=INTERFACE; replacement=256 ;;
+    LUN_RANGE) setting=LUN; replacement=16 ;;
+    POWER_RANGE) setting=POWER_MA; replacement=501 ;;
+    EXPRESSION) setting=POWER_MA; replacement='1+1' ;;
+    HUGE) setting=POWER_MA; replacement=184467440737095516160 ;;
+    CRC_MISSING) setting=LAST_CRC ;;
+    CRC_RANGE) setting=LAST_CRC; replacement=4294967296 ;;
+  esac
+  sed -i "/^CONFIG_RASPI4B_USB_STORAGE_${setting}=/d" "${TMP_DIR}/usb-diagnostic-invalid.config"
+  if [[ -n "${replacement}" ]]; then
+    printf '\nCONFIG_RASPI4B_USB_STORAGE_%s=%s\n' "${setting}" "${replacement}" >>"${TMP_DIR}/usb-diagnostic-invalid.config"
+  fi
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/usb-diagnostic-invalid-${variant}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/usb-diagnostic-invalid.config" \
+       >"${TMP_DIR}/usb-diagnostic-invalid.log" 2>&1 ||
+     ! grep -Eq 'USB storage diagnostic|USB storage CRC' "${TMP_DIR}/usb-diagnostic-invalid.log"; then
+    printf 'Invalid storage diagnostic CMake configuration accepted: %s\n' "${variant}" >&2
+    cat "${TMP_DIR}/usb-diagnostic-invalid.log" >&2; exit 1
   fi
 done
 

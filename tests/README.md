@@ -728,6 +728,27 @@ MSC/BOT/xHCI，144个会话、750条 wire 命令通过 ASan/UBSan；模型
 显式保留helper API的ELF链接通过，正常ELF未提取helper，无专用
 镜像生成或上板。原root/Hub镜像重建通过，仍有RWX LOAD告警。
 
+后续 `test_raspi4b_usb_storage_diagnostic.c` 组合实际 BSP 端口/watchdog
+编排、Hub/helper/owner/SCSI/MSC/BOT/xHCI，173个场景、280条 SCSI
+命令通过 ASan/UBSan。仅 OS、watchdog 和目标寄存器/DMA/events 为模型；
+独立 CDB 脚本、精确 cache payload、FS/HS root/直接 single-TT child、
+初始电源开/关、两种 CRC 模式、逐请求短读/超时和逐命令错误/超时、
+成组/无切换能力/保留供电编码、清理错误/watchdog保持、原入口拒绝
+及每次 TD 内真实共享 owner 重入
+均检查；其他 root 和未选择的 Hub child 不能被访问或写入。
+`test_raspi4b_usb_storage_boot.c` 直接编译实际 shell 启动入口，分别
+有/无独立 CRC 各27场景，以诊断 API 桩只验证启动门禁和日志，不作为
+wire 证据。`test_xhci_port_power.c` 的87场景检查单根 PP/PPC、读回、
+活动 slot 拒绝、W1C 与其他根寄存器保持。
+
+完整 USB suite 和配置隔离脚本通过；新增非法 CSV/算术注入/字段范围/
+孤立参数/CRC成对/QEMU/Hub混用以及15种实际 CMake 配置拒绝。
+18份有行为差异的错误实现均编译成功后被断言拒绝。CRC/仅重复比较
+两种正常专用 ARM64 ELF 实际提取 BSP/helper/SCSI/MSC/BOT API，原
+root/Hub 镜像重建通过，无未定义符号，既有 RWX LOAD 告警仍在。
+新增镜像使用构建夹具身份，**不是已确认的真机目标，不能直接加载**。
+无新增真机证据、块节点、写/挂载或全硬件完成结论。
+
 新版 `--xhci-test` 增加 `XHCITEST ROOT port=...` 和
 `XHCITEST SLOTS identified=N closed=N`，逐个识别其他已连接根端口的
 设备并显式 Disable Slot。新增设备只读取描述符；原主设备若为 USB 2.0

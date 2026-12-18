@@ -47,6 +47,8 @@
 #define XHCI_USBSTS_HALT                           (1u << 0)
 #define XHCI_USBSTS_CNR                            (1u << 11)
 
+#define XHCI_HCCPARAMS1_PPC                        (1u << 3)
+
 #define XHCI_PORTSC_CCS                            (1u << 0)
 #define XHCI_PORTSC_PED                            (1u << 1)
 #define XHCI_PORTSC_OC                             (1u << 3)
@@ -892,6 +894,33 @@ int xhci_port_read(const struct xhci_s *xhci, unsigned int port,
 
   *portsc = xhci_read32(xhci, address, 0);
   return 0;
+}
+
+int xhci_port_power(const struct xhci_s *xhci, unsigned int port, bool on)
+{
+  if (xhci == NULL || !xhci->running)
+    { return xhci == NULL ? -EINVAL : -ENODEV; }
+  uintptr_t address = xhci_port_address(xhci, port);
+  if (address == 0) { return -EINVAL; }
+  uint32_t value = xhci_read32(xhci, address, 0);
+  if (value == UINT32_MAX || (value & (XHCI_PORTSC_OC | XHCI_PORTSC_OCC)))
+    { return -EIO; }
+  if (((value & XHCI_PORTSC_POWER) != 0) == on) { return 0; }
+  if ((xhci->hccparams1 & XHCI_HCCPARAMS1_PPC) == 0) { return -ENOTSUP; }
+  for (unsigned int slot = 1; slot <= xhci->max_slots; slot++)
+    {
+      if (xhci->devices[slot] != NULL &&
+          xhci->devices[slot]->root_port == port)
+        { return -EBUSY; }
+    }
+  xhci_write32(xhci, address, 0,
+               (value & XHCI_PORTSC_PRESERVE & ~XHCI_PORTSC_POWER) |
+               (on ? XHCI_PORTSC_POWER : 0));
+  xhci_delay(xhci, 20000u);
+  value = xhci_read32(xhci, address, 0);
+  if (value == UINT32_MAX || (value & (XHCI_PORTSC_OC | XHCI_PORTSC_OCC)))
+    { return -EIO; }
+  return ((value & XHCI_PORTSC_POWER) != 0) == on ? 0 : -EIO;
 }
 
 int xhci_power_ports(const struct xhci_s *xhci)

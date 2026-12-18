@@ -125,3 +125,35 @@ struct raspi4b_xhci_result_s
 };
 
 int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *result);
+
+#ifdef CONFIG_RASPI4B_USB_STORAGE_SELFTEST
+#include "raspi4b_usb_storage.h"
+
+struct raspi4b_xhci_storage_result_s
+{
+  int error;
+  int operation_error;
+  int cleanup_error;
+  int owner_error;
+  unsigned int stage;
+  unsigned int slots_closed;
+  bool stopped;
+  bool watchdog_stopped;
+  bool root_power_restored;
+  bool hub_port_restored;
+  bool session_retained;
+  struct raspi4b_xhci_identity_s root;
+  struct raspi4b_xhci_identity_s target;
+  struct raspi4b_usb_storage_result_s storage;
+};
+
+/* PCIe/VL805 bring-up must already have succeeded. Takes the shared owner.
+ * Only the selected root/Hub child is powered/reset/addressed. Parent Hub
+ * support is the identified onboard VIA 2109:3431 in its single-TT default.
+ * No auto-selection, media writes, mount or retry. Cleanup uncertainty keeps the
+ * watchdog and a resident fault; no further BSP diagnostic before reset.
+ */
+int raspi4b_xhci_storage_selftest(
+  const struct raspi4b_usb_storage_selector_s *selector,
+  struct raspi4b_xhci_storage_result_s *result);
+#endif

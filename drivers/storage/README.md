@@ -3,7 +3,8 @@
 `scsi.c/.h` 是本项目独立 Apache-2.0 实现，当前随 `CONFIG_XHCI`
 编译，传输接口本身不依赖 USB。`drivers/usb/usb_msc.c` 把它接到实际
 BOT/xHCI。默认关闭的 `CONFIG_SCSI_BLOCK` 提供显式只读 VFS 块接口；
-目前没有 BSP 调用、自动设备节点或 USB 存储真机证据。
+目前没有 BSP 块节点绑定或 USB 存储真机证据；公共 SCSI 已接入
+Pi 4B 独立只读 RAM 诊断。
 
 命令及参数依据 Seagate **SCSI Commands Reference Manual, Rev. M**
 （文件 `100293068m.pdf`）的 2.4.1.1/2.4.1.2、3.8、3.18、3.20、
@@ -141,4 +142,14 @@ block/SCSI 验证两个 ABI 的读、退役和全 controller 隔离。该 owner
 `raspi4b_usb_storage` BSP 会话 helper，已组合实际配置/BOT/MSC/SCSI/
 xHCI，在 RAM 比较首末块并可核对外部 CRC；144 个组合会话/750 条
 命令通过。它不负责端口/看门狗/控制器生命周期，尚未接启动或 shell；
-下一步把 helper 接入显式 BSP 诊断，成功关闭 slot/Halt 后才退役。
+该 helper 阶段尚未接入显式 BSP 诊断，成功关闭 slot/Halt 后才退役。
+
+后续 `--usb-storage-test` 已接上显式 BSP 启动入口及端口/watchdog/
+slot/Halt/retire 生命周期，原先的 helper 保留契约不变。入口要求明确
+目标和上游供电额度，首末块各读两次，重复全字节一致和外部期望 CRC
+匹配分开报告。173个实际 BSP/Hub/helper/SCSI/MSC/BOT/xHCI场景、
+280条命令、54个启动入口场景与18份编译成功反向控制通过。CRC/仅
+重复比较两种专用 ARM64 ELF 实际提取 SCSI/MSC/BOT/helper，对应
+板卡镜像已生成但未加载；原 root/Hub 镜像也重建通过，既有 RWX
+告警仍在。没有新增块节点、写/挂载或介质真机验收，物理恢复顺序及
+完整20类硬件范围保持。

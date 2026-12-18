@@ -88,8 +88,8 @@ static int map_buffer(const struct raspi4b_pcie_resources_s *resources,
   return xhci_device_check_dma(g_storage.device, buffer, size);
 }
 
-static int check_target(struct xhci_device_s *device,
-                          const struct raspi4b_usb_storage_selector_s *selector)
+int raspi4b_usb_storage_validate_selector(
+  const struct raspi4b_usb_storage_selector_s *selector)
 {
   if (selector == NULL || selector->root_port == 0 ||
       selector->root_port > 5u || selector->hub_port > 4u ||
@@ -98,6 +98,14 @@ static int check_target(struct xhci_device_s *device,
       selector->interface_number > 255u || selector->lun > 15u ||
       selector->power_budget_ma > 500u)
     { return -EINVAL; }
+  return 0;
+}
+
+static int check_target(struct xhci_device_s *device,
+                          const struct raspi4b_usb_storage_selector_s *selector)
+{
+  int ret = raspi4b_usb_storage_validate_selector(selector);
+  if (ret != 0) { return ret; }
   if (device == NULL || device->controller == NULL ||
       !device->controller->running || device->slot_id == 0 ||
       device->slot_id > device->controller->max_slots ||

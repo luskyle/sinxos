@@ -301,6 +301,21 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   将 helper 接到显式 BSP RAM 入口、端口/watchdog 生命周期和成功停机
   后退役，再做指定设备真机验收。
 
+  最新阶段已实现独立 `--usb-storage-test` 和必填的八字段目标/供电
+  参数，可选外部首末块 CRC。启动入口同时检查 PCIe bring-up/VL805
+  能力检查成功，跳过原广泛根端口自测，只访问选定 root 和已识别
+  板载 HS single-TT Hub 的直接 child。共享 owner/15秒 watchdog 下
+  child close→选定端口 disable/逻辑电源核对→root close/PP核对→
+  Halt→retire，清理失败保留 watchdog/常驻故障，直到外部复位。
+  173个实际 BSP/Hub/helper/SCSI/MSC/BOT/xHCI场景、280条命令、
+  54个启动入口和87个单根电源场景、18份编译成功反向控制通过。
+  完整 USB suite/配置隔离及 CRC/仅重复读取两种 ARM64 专用镜像、
+  原 root/Hub 镜像通过。专用 ELF 已实际链接存储对象，仍有 RWX
+  LOAD 告警；未上板，尚无块节点或下游存储真机证据。下一步先核对
+  原 SD/CRC→WLAN两轮启停→只读 pinctrl/core 的恢复证据，再以明确
+  目标及独立期望 CRC 做 USB RAM 真机验收。保持全部20类硬件范围，
+  不以模型、链接或重复读取一致把 USB/全硬件标完成。
+
 ### 阶段 4：显示、GPU、视频和平台收尾
 
 - 按 DTB overlay 实际启用情况推进 framebuffer、VC4 KMS/HDMI、V3D、

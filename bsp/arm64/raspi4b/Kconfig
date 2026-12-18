@@ -196,9 +196,76 @@ config RASPI4B_USB_STORAGE_SESSION
 	  Provide a resident, owner-serialized BOT/MSC/SCSI session helper for
 	  one explicitly selected FS/HS target. Read and compare first/final
 	  logical blocks in private RAM; no writes, mounts or block registration.
-	  This only builds the helper: the diagnostic entry and port/watchdog
-	  lifecycle still need an explicit caller. Retain all DMA and objects
-	  until the original slot closes or the controller is confirmed Halted.
+	  This option only builds the helper. Enable USB_STORAGE_SELFTEST for
+	  the explicit diagnostic entry and port/watchdog lifecycle. Retain
+	  all DMA and objects until the original slot closes or the controller
+	  is confirmed Halted.
+
+config RASPI4B_USB_STORAGE_SELFTEST
+	bool "Run an explicitly selected USB storage RAM diagnostic"
+	depends on RASPI4B_USB_STORAGE_SESSION && !RASPI4B_XHCI_HUB_SELFTEST
+	default n
+	help
+	  Dedicated real-hardware image. Requires all eight explicit target
+	  and power fields; only this root and optional onboard Hub child is
+	  powered/reset/addressed. Read-only RAM comparison with PM watchdog,
+	  ordered close/power restore/Halt/retire. Cleanup uncertainty keeps
+	  the watchdog and blocks further diagnostics until external reset.
+
+config RASPI4B_USB_STORAGE_ROOT_PORT
+	int "Root port (1..5)"
+	depends on RASPI4B_USB_STORAGE_SELFTEST
+	default 0
+
+config RASPI4B_USB_STORAGE_HUB_PORT
+	int "Onboard Hub child port (0=root, 1..4=child)"
+	depends on RASPI4B_USB_STORAGE_SELFTEST
+	default 0
+
+config RASPI4B_USB_STORAGE_VENDOR
+	int "Target VID (1..65535)"
+	depends on RASPI4B_USB_STORAGE_SELFTEST
+	default 0
+
+config RASPI4B_USB_STORAGE_PRODUCT
+	int "Target PID (0..65535)"
+	depends on RASPI4B_USB_STORAGE_SELFTEST
+	default 0
+
+config RASPI4B_USB_STORAGE_CONFIGURATION_INDEX
+	int "Target configuration descriptor index (0..255)"
+	depends on RASPI4B_USB_STORAGE_SELFTEST
+	default 0
+
+config RASPI4B_USB_STORAGE_INTERFACE
+	int "Target interface (0..255)"
+	depends on RASPI4B_USB_STORAGE_SELFTEST
+	default 0
+
+config RASPI4B_USB_STORAGE_LUN
+	int "Target LUN (0..15)"
+	depends on RASPI4B_USB_STORAGE_SELFTEST
+	default 0
+
+config RASPI4B_USB_STORAGE_POWER_MA
+	int "Granted target upstream power (0..500 mA)"
+	depends on RASPI4B_USB_STORAGE_SELFTEST
+	default 0
+
+config RASPI4B_USB_STORAGE_VERIFY_CRC
+	bool "Require independent first/final block CRC32"
+	depends on RASPI4B_USB_STORAGE_SELFTEST
+	default n
+
+config RASPI4B_USB_STORAGE_FIRST_CRC
+	hex "Independent first block CRC32"
+	depends on RASPI4B_USB_STORAGE_VERIFY_CRC
+	default 0
+
+config RASPI4B_USB_STORAGE_LAST_CRC
+	hex "Independent final block CRC32"
+	depends on RASPI4B_USB_STORAGE_VERIFY_CRC
+	default 0
 
 config RASPI4B_EL2_SELFTEST
 	bool "Report Raspberry Pi 4B boot exception-level state"

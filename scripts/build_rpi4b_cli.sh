@@ -10,7 +10,7 @@ BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"
 CONFIG_LINES=()
 
 usage() {
-  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--pinctrl] [--pinctrl-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--xhci-hub-test] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--wifi-bus-test] [--wifi-firmware-test] [--wifi-control-test] [--wifi-clm-test] [--wifi-caps-test] [--wifi-scan-test] [--wifi-runtime-test] [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--pinctrl] [--pinctrl-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--xhci-hub-test] [--usb-storage-test --usb-storage-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,LUN,MA] [--usb-storage-crc32 FIRST,LAST] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--wifi-bus-test] [--wifi-firmware-test] [--wifi-control-test] [--wifi-clm-test] [--wifi-caps-test] [--wifi-scan-test] [--wifi-runtime-test] [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
   printf 'Wi-Fi firmware: %s --wifi-firmware-test [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE]\n' "$0"
   printf 'Use --wifi-control-test to also query firmware version and MAC via SDPCM/CDC.\n'
@@ -36,6 +36,7 @@ usage() {
   printf 'Use --pcie-bringup-test for a PM-watchdog-protected PCIe bring-up probe.\n'
   printf 'Use --xhci-test to probe VL805, identify connected root devices and explicitly disable their slots.\n'
   printf 'Use --xhci-hub-test to power/reset USB 2.0 hub test ports, identify children and verify cleanup.\n'
+  printf 'Use --usb-storage-test with an explicit target/power grant; optional independent first/last CRC32. Numeric fields accept decimal or 0x hex. HUB=0 selects a root device.\n'
   printf 'Use --el2-test to report boot exception-level control state on real hardware.\n'
   printf 'Use --el2-amo-test to clear and compare HCR_EL2.AMO in a diagnostic image.\n'
   printf 'Use --exception-test to run a recoverable BRK diagnostic on real hardware.\n'
@@ -99,6 +100,11 @@ PCIE_TEST=0
 PCIE_BRINGUP_TEST=0
 XHCI_TEST=0
 XHCI_HUB_TEST=0
+USB_STORAGE_TEST=0
+USB_STORAGE_TARGET=""
+USB_STORAGE_CRC=""
+USB_STORAGE_TARGET_SET=0
+USB_STORAGE_CRC_SET=0
 EL2_TEST=0
 EL2_AMO_TEST=0
 EXCEPTION_TEST=0
@@ -172,6 +178,13 @@ while [[ $# -gt 0 ]]; do
     --pcie-bringup-test) PCIE_TEST=1; PCIE_BRINGUP_TEST=1; shift ;;
     --xhci-test) PCIE_TEST=1; PCIE_BRINGUP_TEST=1; XHCI_TEST=1; shift ;;
     --xhci-hub-test) PCIE_TEST=1; PCIE_BRINGUP_TEST=1; XHCI_TEST=1; XHCI_HUB_TEST=1; shift ;;
+    --usb-storage-test) PCIE_TEST=1; PCIE_BRINGUP_TEST=1; XHCI_TEST=1; USB_STORAGE_TEST=1; shift ;;
+    --usb-storage-target)
+      [[ $# -ge 2 && "${USB_STORAGE_TARGET_SET}" -eq 0 ]] || { printf 'Specify exactly one --usb-storage-target value.\n' >&2; exit 2; }
+      USB_STORAGE_TARGET="$2"; USB_STORAGE_TARGET_SET=1; shift 2 ;;
+    --usb-storage-crc32)
+      [[ $# -ge 2 && "${USB_STORAGE_CRC_SET}" -eq 0 ]] || { printf 'Specify exactly one --usb-storage-crc32 pair.\n' >&2; exit 2; }
+      USB_STORAGE_CRC="$2"; USB_STORAGE_CRC_SET=1; shift 2 ;;
     --el2-test) EL2_TEST=1; shift ;;
     --el2-amo-test) EL2_TEST=1; EL2_AMO_TEST=1; shift ;;
     --exception-test) EXCEPTION_TEST=1; shift ;;
@@ -408,6 +421,52 @@ if [[ "${MAILBOX_TEST}" -eq 1 ]]; then
   CONFIG_LINES+=("CONFIG_RASPI4B_MAILBOX_SELFTEST=y"
                  "CONFIG_BCM2835_MAILBOX=y")
 fi
+# Parse bounded literals before arithmetic: bash arithmetic must never evaluate
+# unvalidated user text. No default target, interface, LUN or power grant.
+usb_storage_numbers() {
+  local csv="$1" expected="$2" value number
+  local -a fields=()
+  [[ "${csv}" =~ ^[^,]+(,[^,]+)*$ ]] || return 1
+  IFS=, read -r -a fields <<<"${csv}"
+  [[ "${#fields[@]}" -eq "${expected}" ]] || return 1
+  USB_STORAGE_VALUES=()
+  for value in "${fields[@]}"; do
+    if [[ "${value}" =~ ^0[xX][[:xdigit:]]{1,8}$ ]]; then
+      number=$((16#${value:2}))
+    elif [[ "${value}" =~ ^[0-9]{1,10}$ ]]; then
+      number=$((10#${value}))
+    else
+      return 1
+    fi
+    [[ "${number}" -le 4294967295 ]] || return 1
+    USB_STORAGE_VALUES+=("${number}")
+  done
+}
+if [[ "${USB_STORAGE_TEST}" -eq 1 ]]; then
+  if [[ "${XHCI_HUB_TEST}" -eq 1 ]] || ! usb_storage_numbers "${USB_STORAGE_TARGET}" 8; then
+    printf 'USB storage requires one explicit ROOT,HUB,VID,PID,CONFIG,INTERFACE,LUN,MA target and a separate build from --xhci-hub-test.\n' >&2
+    exit 2
+  fi
+  usb_min=(1 0 1 0 0 0 0 0)
+  usb_max=(5 4 65535 65535 255 255 15 500)
+  usb_names=(ROOT_PORT HUB_PORT VENDOR PRODUCT CONFIGURATION_INDEX INTERFACE LUN POWER_MA)
+  for i in "${!USB_STORAGE_VALUES[@]}"; do
+    if [[ "${USB_STORAGE_VALUES[i]}" -lt "${usb_min[i]}" || "${USB_STORAGE_VALUES[i]}" -gt "${usb_max[i]}" ]]; then
+      printf 'USB storage target field out of range: %s\n' "${usb_names[i]}" >&2
+      exit 2
+    fi
+    CONFIG_LINES+=("CONFIG_RASPI4B_USB_STORAGE_${usb_names[i]}=${USB_STORAGE_VALUES[i]}")
+  done
+  if [[ "${USB_STORAGE_CRC_SET}" -eq 1 ]]; then
+    usb_storage_numbers "${USB_STORAGE_CRC}" 2 || { printf 'USB storage CRC requires two uint32 literals.\n' >&2; exit 2; }
+    CONFIG_LINES+=("CONFIG_RASPI4B_USB_STORAGE_VERIFY_CRC=y"
+                   "CONFIG_RASPI4B_USB_STORAGE_FIRST_CRC=${USB_STORAGE_VALUES[0]}"
+                   "CONFIG_RASPI4B_USB_STORAGE_LAST_CRC=${USB_STORAGE_VALUES[1]}")
+  fi
+elif [[ "${USB_STORAGE_TARGET_SET}" -eq 1 || "${USB_STORAGE_CRC_SET}" -eq 1 ]]; then
+  printf 'USB storage target/CRC require --usb-storage-test.\n' >&2
+  exit 2
+fi
 if [[ "${PCIE_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-pcie-test"
   CONFIG_LINES+=("CONFIG_RASPI4B_PCIE_SELFTEST=y")
@@ -429,6 +488,11 @@ fi
 if [[ "${XHCI_HUB_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-hub"
   CONFIG_LINES+=("CONFIG_RASPI4B_XHCI_HUB_SELFTEST=y")
+fi
+if [[ "${USB_STORAGE_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-storage"
+  CONFIG_LINES+=("CONFIG_RASPI4B_USB_STORAGE_SESSION=y"
+                 "CONFIG_RASPI4B_USB_STORAGE_SELFTEST=y")
 fi
 if [[ "${EL2_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-el2-test"

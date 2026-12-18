@@ -29,9 +29,9 @@
 | `raspi4b_mailbox` | 校验固定 DMA 地址窗口，供独占 mailbox 的固件版本、温度和 UART 时钟诊断使用 |
 | `raspi4b_pcie` | 解析 PCIe 资源；独立诊断在看门狗保护下初始化桥、窗口、VL805 BAR 与固件复位 |
 | `raspi4b_xhci` | 板载 Hub 已真机枚举；多根端口独立 EP0 与显式 slot 关闭已有模型/构建；新增独立 `--xhci-hub-test` 验证下游上电/复位/混合速度身份及关闭/逻辑电源恢复，23 个 BSP 模型和 ARM64 构建通过，真机待验收；停 DMA 失败保留资源及 watchdog，端口清理错误独立报告 |
-| `raspi4b_xhci_owner` | 根/Hub 诊断与未来存储客户端共用的常驻 task mutex；有界等待、拒绝 IRQ/重入，unlock 不确定在唤醒等待者前隔离整个 controller；无软件清零/销毁恢复 API，仅当前单核配置；270 个锁模型及实际 owner/block/SCSI 组合通过，未新增真机验收 |
+| `raspi4b_xhci_owner` | 根/Hub/存储诊断共用的常驻 task mutex；有界等待、拒绝 IRQ/重入，unlock 不确定在唤醒等待者前隔离整个 controller；无软件清零/销毁恢复 API，仅当前单核配置；270 个锁模型及实际 owner/block/SCSI 组合通过，未新增真机验收 |
 | `raspi4b_xhci_dma` | 共用纯 DTB DMA 窗口换算，拒绝零长度、窗口/CPU 溢出、负 offset 和越界；4242 个边界模型通过，不授予映射或 DMA 所有权 |
-| `raspi4b_usb_storage` | 默认关闭的显式只读会话 helper：匹配端口/VID/PID/config index/interface/LUN 与供电额度，组合实际配置解析/BOT/MSC/SCSI；首末块各读两次、逐字节比较及可选独立 CRC；144 个组合会话/750 命令通过，未接启动/shell/端口/watchdog 编排或节点，未上板 |
+| `raspi4b_usb_storage` | 默认关闭的显式只读会话 helper：匹配端口/VID/PID/config index/interface/LUN 与供电额度，组合实际配置解析/BOT/MSC/SCSI；首末块各读两次、逐字节比较及可选独立 CRC；现由独立 `--usb-storage-test` 启动入口编排，173 个实际 BSP/wire 场景和 ARM64 专用镜像通过；无块节点，未上板 |
 | `raspi4b_watchdog_test` | 通过 `/dev/watchdog0` 验证喂狗/停止/重启，可选故意超时复位 |
 | `raspi4b_exception_test` | 专用镜像中执行可恢复 BRK，检查异常返回和深度 |
 
@@ -46,3 +46,29 @@
 带基础 DTB 的 48 个窗口/准备模型通过，真机快照待验收。
 I²C 资源结果仍仅保留原始 GPIO 描述，不执行该策略或取得资源；
 真实固件最终 DTB、稳定时钟和后续 pin lease 仍需核对。
+
+`--usb-storage-test --usb-storage-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,LUN,MA`
+构建独立 RAM 诊断；八个字段全部显式，支持十进制和 `0x` 十六进制。
+HUB=0 是根设备，1..4 是已识别板载 VIA `2109:3431` 的直接子端口。
+目前限定 FS/HS 存储及 HS single-TT 板载 Hub 的25字节标准配置；
+该配置尚待真实完整描述符核对，其他布局保守拒绝。需要改变下游电源时
+只接受独立端口供电；成组供电/无切换能力只有在端口已经供电、无需
+电源请求时可测，保留编码拒绝。MA 是调用者已确认
+的上游额度，描述符需求不构成供电授权。可选
+`--usb-storage-crc32 FIRST,LAST` 必须同时提供独立期望 CRC；
+`repeat_equal` 与 `expected_match` 分开报告。
+
+入口先检查 PCIe bring-up 和 VL805 能力检查均成功，跳过原广泛根端口
+自测，只操作指定根端口及指定 child。同一 owner 下使用15秒 PM watchdog，
+按 child close→选定 Hub 端口 disable/原逻辑电源核对→root slot close→
+原 root PP 核对→Halt→helper retire→停 watchdog 清理。关闭失败时不
+在活跃 DMA 下关闭端口；清理不确定保留 watchdog 和常驻故障，两个 BSP
+诊断均拒绝重入直到外部复位。不恢复先前的端口 enabled 状态，不证明
+VBUS 电气隔离，不注册或挂载块设备。
+
+实际 BSP/Hub/helper/SCSI/MSC/BOT/xHCI 的173场景/280条命令、实际
+启动入口54场景、单根电源87场景、18份编译成功反向控制均通过。
+CRC 与仅重复比较两种 ARM64 专用镜像、原 root/Hub 镜像均链接成功；
+存储专用 ELF 已实际提取 helper/SCSI/MSC/BOT。仍有既有 RWX LOAD
+告警。以上都是模型或构建证据；真机必须先完成原 SD/CRC、WLAN 两轮
+启停及只读 pinctrl/core 恢复验收，再测指定介质。
