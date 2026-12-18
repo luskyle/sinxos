@@ -66,6 +66,17 @@ exclusive-end溢出、DTB及失败输出不变。基础DTB的禁用节点、GPIO
 完整回归验证，证据见
 `/tmp/sinxos-spi-dtb-manifest-20261219.json`；无新增真机支持声明。
 
+SPI任务序列接口另在最小和全部可选描述字段两种ABI各运行485/489用例，
+直接链接真实master/core和同一独立FIFO模型：连续CS组、全请求TX快照、重叠
+缓冲、部分RX、设备完整ID/模式/频率、16片段/65535总字节、全组预检/分配
+失败、37/74处单/双组MMIO边界的两种写入效果、总期限和时钟倒退、关闭/
+恢复与mutex隔离。每ABI四个mutex不确定场景只断言隔离并丢弃独立模拟OS，
+不宣称软件恢复。20种错误源码各在两ABI编译且被断言拒绝，前后基线通过。
+配置default-off/五种非法依赖或平台拒绝、三种ARM64库/普通镜像和独立五API
+ELF通过。`bcm2711_spi_master_transfer`使用现有OS序列描述并返回错误，
+不发布通用spi_dev_s或字符节点；正常ELF没有SPI调用。证据
+`/tmp/sinxos-spi-master-manifest-20261219.json`，未新增真机支持声明。
+
 `./tests/i2c/run_tests.sh` 直接链接实际 BCM2711 BSC 核心，运行 691 个
 单消息及 1556 个 Sr ASAN/UBSAN MMIO 故障用例，以及 FIFO/地址/频率
 边界、16 消息链、deadline、停滞时钟预算、STOP 竞态、NACK/CLKT、

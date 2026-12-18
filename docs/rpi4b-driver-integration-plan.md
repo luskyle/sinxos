@@ -128,6 +128,15 @@ active-low CS/mode0..3/单lane；未知SPI能力、GPIO CS和冲突拒绝。105�
 SPI客户端和运行时clock/pin生命周期，再按指定接线/外设验收；AUX及其余
 20类缺项、原SD恢复顺序保持。
 
+2026-12-19 SPI任务接口后续：默认关闭 `BCM2711_SPI_MASTER` 使用现有OS序列
+描述并直接返回errno，不以void select/exchange隐藏失败或伪装跨调用CS。
+显式设备表、全请求预检/TX快照、按连续CS组合并、完整已收字节回填、请求
+总期限与mutex/core故障保留已实现；485/489双ABI用例、20种各双ABI编译后
+被拒绝变体、五种配置拒绝和三种ARM64库/独立五API ELF通过。正常ELF没有
+SPI调用；通用spi_dev_s、字符节点与实际BSP生命周期/clock/pin provider仍
+未接入。下一步组合实际resources/master/pinctrl并保留依赖故障，再接显式
+设备入口和指定外设验收；AUX/IRQ/DMA及其余20类范围、原SD恢复顺序保持。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

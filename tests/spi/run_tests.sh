@@ -5,14 +5,31 @@ ulimit -c 0
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 binary="$(mktemp)"
 board_binary="$(mktemp)"
+master_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${board_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${board_binary}" "${master_binary}" "${fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/spi/test_bcm2711_spi.c" \
   "${root}/drivers/spi/bcm2711_spi.c" -o "${binary}"
 "${binary}"
+
+for optional in 0 1; do
+  options=()
+  if [[ "${optional}" == 1 ]]; then
+    options+=(-DCONFIG_SPI_DELAY_CONTROL -DCONFIG_SPI_HWFEATURES -DCONFIG_SPI_CMDDATA)
+  fi
+  gcc -std=c11 -D_DEFAULT_SOURCE -DCONFIG_SPI_EXCHANGE \
+    "${options[@]}" -Wall -Wextra -Werror -g \
+    -fsanitize=address,undefined -fno-omit-frame-pointer \
+    -I"${root}/tests/spi/include" -I"${root}/tests/i2c/include" \
+    -I"${root}/tests/genet/include" -I"${root}" \
+    "${root}/tests/spi/test_master.c" \
+    "${root}/drivers/spi/bcm2711_spi_master.c" \
+    "${root}/drivers/spi/bcm2711_spi.c" -o "${master_binary}"
+  "${master_binary}"
+done
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"

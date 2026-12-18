@@ -1,5 +1,25 @@
 menu "Common drivers"
 
+config SPI_EXCHANGE
+	bool "Use full-duplex SPI exchange and sequence descriptions"
+	default n
+	help
+	  Select the exchange-form SPI interface and spi_sequence_s description.
+	  A controller or adapter must implement its own documented capabilities;
+	  this option alone does not provide a bus or character device.
+
+config BCM2711_SPI_MASTER
+	bool "Broadcom BCM2711 task SPI sequence adapter with error returns"
+	depends on BCM2711_SPI && SPI_EXCHANGE
+	depends on ARCH_ARM64 && BUILD_FLAT && !SMP
+	default n
+	help
+	  Execute explicit OS sequence descriptions with a task mutex, bounded
+	  staging and deadlines, continuous CS groups and partial receive results.
+	  Returns errors directly, without a void spi_ops_s exchange facade.
+	  Does not register a node, acquire board resources or select a default
+	  device. The BSP retains controller, pins and fixed clock on faults.
+
 config BCM2711_SPI
 	bool "Broadcom BCM2711 bounded normal SPI controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

@@ -24,7 +24,7 @@
 
 #include "sinxos/errno.h"
 #include "sinxos/string.h"
-#include "bcm2711_spi.h"
+#include "bcm2711_spi_internal.h"
 
 #define SPI_CS      0x00u
 #define SPI_FIFO    0x04u
@@ -165,7 +165,7 @@ int bcm2711_spi_uninitialize(struct bcm2711_spi_s *ctl)
   return ret;
 }
 
-static int validate(struct bcm2711_spi_s *ctl,
+int bcm2711_spi_validate(struct bcm2711_spi_s *ctl,
                     const struct bcm2711_spi_transfer_s *t, uint32_t *divider)
 {
   if (!valid(ctl) || t == NULL || !t->length || t->length > 65535u ||
@@ -228,7 +228,7 @@ int bcm2711_spi_transfer(struct bcm2711_spi_s *ctl,
                          struct bcm2711_spi_result_s *result)
 {
   uint32_t divider;
-  int ret = validate(ctl, t, &divider);
+  int ret = bcm2711_spi_validate(ctl, t, &divider);
   if (ret != 0) { return ret; }
   if (result == NULL || !timeout_us || timeout_us > 1000000u) { return -EINVAL; }
   memset(result, 0, sizeof(*result));

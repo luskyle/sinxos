@@ -1601,7 +1601,27 @@ if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/bsc-common-smp" \
   cat "${TMP_DIR}/bsc-common-smp.log" >&2
   exit 1
 fi
-for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES; do
+for missing in BCM2711_SPI SPI_EXCHANGE ARCH_ARM64 BUILD_FLAT SMP; do
+  cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+    "${TMP_DIR}/spi-master-invalid.config"
+  printf '\nCONFIG_BCM2711_SPI=y\nCONFIG_SPI_EXCHANGE=y\nCONFIG_BCM2711_SPI_MASTER=y\n' \
+    >>"${TMP_DIR}/spi-master-invalid.config"
+  if [[ "${missing}" == SMP ]]; then
+    printf '\nCONFIG_SMP=y\n' >>"${TMP_DIR}/spi-master-invalid.config"
+  else
+    sed -i "/^CONFIG_${missing}=y$/d" "${TMP_DIR}/spi-master-invalid.config"
+  fi
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/spi-master-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/spi-master-invalid.config" \
+       >"${TMP_DIR}/spi-master-invalid.log" 2>&1 ||
+     ! grep -Fq 'BCM2711_SPI_MASTER requires' "${TMP_DIR}/spi-master-invalid.log"; then
+    printf 'SPI task adapter invalid dependency/config %s was not rejected.\n' "${missing}" >&2
+    cat "${TMP_DIR}/spi-master-invalid.log" >&2
+    exit 1
+  fi
+done
+for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES BCM2711_SPI_MASTER SPI_EXCHANGE; do
   if grep -Fxq "CONFIG_${feature}=y" "${pinctrl_config}" ||
      grep -Fxq "CONFIG_${feature}=y" "${qemu_config}"; then
     printf 'Bus helper was enabled by an unrelated build option: %s\n' "${feature}" >&2

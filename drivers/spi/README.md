@@ -106,3 +106,53 @@ hog、直接/soc MMIO重叠由 `raspi4b_bus_dtb` 与I²C共享；未知电气设
 为GPIO output；只在主机内存构造native-CS/测试外设变体，继续拒绝未修补的
 UART pinctrl占位。成功变体临时在内存禁UART，绝不作为部署DTB或接管许可。
 构建/反向控制证据见硬件指南。没有实际SPI调用、OS节点或新真机验收。
+
+
+`CONFIG_BCM2711_SPI_MASTER` 默认关闭，要求 `BCM2711_SPI` 和
+`SPI_EXCHANGE`、单核ARM64 flat。`bcm2711_spi_master_*` 是SinxOS自有的
+Apache-2.0任务序列接口，使用本仓库现有 `spi_sequence_s`/`spi_trans_s`
+描述符，直接返回负errno。未发布 `spi_dev_s` 或实现通用 `spi_transfer`：
+现有vtable的select/exchange没有传输错误返回值，不能用本核心的一次CS
+事务冒充跨调用select/send/exchange的完整语义。此接口也不注册字符节点。
+
+初始化须显式给1..2个设备：完整OS ID、native CS、固定mode和最大频率。
+ID按32位精确匹配，不从低位推测CS；ID和CS各自唯一。BSP仍须取得实际
+controller/clock/pin资源并确认接线，设备表不能替代DTB资源或外设授权。
+请求须匹配配置mode、8位、非零且不超过设备限制的频率；最多16个非空
+片段、总计65535字节。每个deselect=true结束一个连续CS组，最后一段必须
+显式deselect，不跨API调用保持CS。非零延时/控制器delay参数、hwfeat以及
+cmd=true拒绝；cmd=false仅用于普通SPI数据，不操作额外command/data GPIO。
+SPI_DRIVER、通用外设类驱动和非8位/其他时序仍未由本模块实现。
+
+所有描述符、模式/速率、分组、地址溢出及接收目标别名在MMIO和申请内存前
+完整预检。调用者须保持描述符和有效数据缓冲不被并发修改；接收不能覆盖
+master/序列/描述符。最多申请两个各65535字节的CPU缓冲，任一失败均无MMIO。
+所有TX在首个CS前快照，NULL填ff，支持原地、部分和跨片段TX/RX重叠；按组
+合并发送，同组不提前松CS。仅完整已接收字节按描述符顺序回填，重叠RX以
+后续已收到的数据为准，失败后缀保持原值。PIO返回后没有DMA引用临时缓冲，
+即使core FAULT也可释放CPU内存，实际controller/pin/clock资源继续保留。
+
+整个请求共用从计划/分配前开始的绝对wire期限，每组停机恢复有独立有界
+预算；前组清理耗时不会给后组重新提供整份期限。包装后的每次时钟读取都
+检查倒退，发现后不再进行新的MMIO；若影响core清理，保持FAULT直到owner
+修复原因并显式recover。失败不重放，tx/rx计数和完整成功组/片段分别报告。
+`last/error`属于最近取得锁且进入处理的请求，锁前拒绝/隔离可能保留旧结果；
+并发客户端应以每次返回值为准，BSP只在客户端静止时读这些诊断字段。
+
+所有任务操作用真实OS timed mutex串行化，IRQ及同任务重入拒绝。unlock在
+调度锁内执行，不确定时先隔离再让等待者运行；等待者取锁后再次检查隔离。
+包括正返回值在内的OS回调错误均拒绝。不确定mutex不提供软件重试解锁/
+清零恢复；core关闭或mutex destroy失败保留对象，直到受支持的显式关闭
+成功或外部OS恢复。recover只恢复当前FAULT控制器，不重放、不改pin/clock，
+健康core的recover无MMIO。
+
+同一SPI脚本的任务接口模型复用原独立FIFO/移位设备侧，直接链接真实master/
+core，最小ABI485、开启DELAY_CONTROL/HWFEATURES/CMDDATA的ABI489用例。
+包含192组四模式/两CS/分组/FIFO长度组合、65535总字节/16片段、跨组TX快照、
+重叠RX、完整预检/分配故障、部分回填、37处单组及74处双组MMIO边界的两种
+失败写入效果、跨组期限/倒退、关闭恢复及每ABI四个需丢弃模拟OS的mutex隔离。
+20种错误源码各在两ABI编译成功并被断言拒绝，前后基线均通过。三种ARM64
+库/普通镜像与独立四master API + BSP resources的五API ELF链接通过、无
+未解析符号；正常ELF没有SPI master/资源入口。证据见硬件指南及
+`/tmp/sinxos-spi-master-manifest-20261219.json`。实际BSP资源生命周期、稳定
+clock/pin provider、节点/调用和指定外设真机验收继续推进，20类范围保持。

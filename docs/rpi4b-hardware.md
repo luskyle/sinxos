@@ -36,7 +36,7 @@
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
-| SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，尚无实际SPI调用或OS入口。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
+| SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | 尚未验证。                                                                                                                                                   | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | 尚未验证。                                                                                                                                                   | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
@@ -4548,3 +4548,70 @@ core观测仍不是持续频率契约。物理恢复保持原SD/CRC→WLAN两轮
 pinctrl/core→指定USB RAM及独立介质CRC→指定键鼠；GENET千兆CRC、GPIO IRQ、
 I²C实际platform、AUX SPI、PWM/蓝牙/显示音频/GPU/CSI/DSI/OTP/SMP等全部
 20类缺项继续保留，不把资源解析完成当作SPI或全硬件支持完成。
+
+
+### 2026-12-19：SPI 有错误返回的任务序列接口（未接BSP生命周期、未上板）
+
+新增默认关闭 `BCM2711_SPI_MASTER`，依赖公共core、SPI_EXCHANGE、单核ARM64
+flat。`bcm2711_spi_master_*` 使用仓库现有OS `spi_sequence_s/spi_trans_s`
+描述而直接返回errno；没有发布通用spi_dev_s，其void select/exchange接口
+及跨调用CS语义尚未实现。没有字符节点、BSP启动调用或默认设备。
+契约、配置、接口和限制见[SPI README](../drivers/spi/README.md)。
+
+初始化必须显式提供1..2个完整设备ID/独立native CS/固定mode/最高频率，
+BSP另行提供controller/clock/pin归属与固定父频率。最多16片段、总65535
+字节；按deselect划分连续CS组，最后一段必须deselect，不跨调用持CS。
+全请求在MMIO和分配前检查所有描述符/组、模式/限速、地址及接收别名；
+不支持的非8位、delay、hwfeat和command GPIO请求拒绝。两个最多65535字节
+CPU缓冲在任何MMIO前取得，所有TX先快照；同组片段只产生一个CS区间，
+跨片段TX/RX/原地别名有确定语义，接收只回填完整已收到字节，失败后缀不改。
+
+一次请求共用绝对wire期限，含计划/分配/前组清理；每组停机有独立恢复
+预算。完整请求的时钟包装在所有core和组间读取检查倒退，发现后不再
+MMIO，必要时保留core故障等owner显式恢复。真实OS timed mutex串行化，
+IRQ/同任务重入拒绝；在sched_lock内unlock并先隔离不确定结果，已等待任务
+取锁后再次核对。mutex故障不软件重试解锁/清零，外部OS恢复仍是独立条件。
+部分初始化/关闭/destroy失败保留对象，PIO临时缓冲不承担controller/pin/
+clock归属；CPU缓冲可释放不代表物理资源可归还。失败不重放外部事务。
+
+ASan/UBSan直接链接真实描述符/master/core及原独立设备侧FIFO模型，最小ABI
+485场景，可选DELAY_CONTROL/HWFEATURES/CMDDATA字段ABI489场景。包含192个
+模式/CS/分组/FIFO长度组合、65535总字节/16片段、跨组发送快照/重叠RX、
+26/30预检拒绝、两次内存分配失败、37处单组与74处双组MMIO边界的两种写入
+效果、后续组失败停止、组间deadline/时间倒退、外部配置漂移和关闭/恢复。
+每ABI四个mutex不确定场景只证明隔离，随后丢弃该独立模拟OS/设备，不能
+记录为实际恢复完成。原SPI核心494场景及板级130 DTB场景继续通过。
+
+20种错误源码各在两ABI编译成功并被断言拒绝，前后两ABI未修改基线通过，
+不把编译失败或工具超时当通过：设备ID截短/限速/模式、强制尾部deselect、
+提前松CS、成功片段计数、失败后缀/错误组回填、dummy字节、描述符RX别名、
+CPU缓冲泄漏、mutex隔离/等待者复核/调度排他、请求期限刷新、时间倒退、
+非8位、跳过全请求预检、部分RX计数与片段delay均有反向控制。配置suite
+验证默认关闭与缺core/exchange/ARM64/flat及SMP共五种拒绝。
+
+环境unset CPATH/C_INCLUDE_PATH/CPLUS_INCLUDE_PATH/OBJC_INCLUDE_PATH，三种
+ARM64配置（QEMU普通shell、实际板输入runtime、后者加可选SPI描述字段）
+均构建实际SPI master/core库、普通ELF/镜像及独立五API ELF，显式保留四个
+master API和BSP resources，`nm -u`为空。普通ELF没有SPI master或资源入口，
+不能当作板级接入完成；既有RWX LOAD告警保留。
+
+| 构建 | 普通镜像 SHA-256 | 独立 master/resources ELF SHA-256 |
+| --- | --- | --- |
+| QEMU普通shell + SPI库 | `ee395c10d004708a2432e689cceceaa21a274c728a1b8298f447efe49aec808d` | `ca5b48833a113d6a6f7083c18631cc12b305ebe5a6ca158285a080266d51eab8` |
+| 实际板runtime + SPI库 | `e0f440d42673f270a724f1fdffa94e9d8b8f98f4e0825f92254f638a974f85b3` | `dc31cea108a59f4a735923799c1e2d80e258c0289745d9e9d5daf1196ab438d3` |
+| 实际板runtime + SPI可选ABI | `3eb6bec654f0b4f6d8bc74929aea31809b75cb201be477e3e77c5b42107f2004` | `b40715f56dae4b4d3c860012d2611c01043090444c2d2290ef9cb7c9cf1b2709` |
+
+证据索引 `/tmp/sinxos-spi-master-manifest-20261219.json`；模型/配置日志为
+`/tmp/sinxos-spi-master-tests-20261219.log`、`/tmp/sinxos-spi-master-config-20261219.log`，
+反向控制与ARM64归档为 `/tmp/sinxos-spi-master-mutations-20261219/`、
+`/tmp/sinxos-spi-master-arm64-20261219/`。CP2102N串口另做5秒只读采样，
+0字节读取/0字节写入，termios未改，仍无可靠prompt；没有盲发reset/load。
+记录 `/tmp/sinxos-rpi4b-passive-uart-post-spi-master-20261219.json/.bin`。
+本阶段无镜像加载、SD写入、U-Boot环境修改或新真机验收证据。
+
+后续组合BSP资源解析/master/pinctrl的运行生命周期，取得实际可验证的稳定
+clock/controller/pin保证，再接显式设备节点和指定外设/逻辑分析仪验收；
+通用SPI外设驱动语义、AUX、IRQ/DMA、其他片选/位宽仍是缺项。物理恢复顺序
+仍为原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立介质CRC→指定
+键鼠。GENET千兆CRC、GPIO写/IRQ、I²C实际platform、WLAN关联、蓝牙/PWM/
+显示音频/GPU/CSI/DSI/OTP/SMP等全部20类硬件范围保持。
