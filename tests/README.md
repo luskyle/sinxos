@@ -1283,3 +1283,16 @@ pull保留、只读provider拒绝/零写接纳、正provider错误、外部pin�
 正常镜像仍无SPI入口。索引 `/tmp/sinxos-spi-bus-manifest-20261219.json`。
 仍无实际platform provider、可写board policy、节点或新增真机收发；不能把
 模型或独立ELF当作SPI排针、AUX或全硬件支持完成。
+
+
+SPI父频率上界路径回归（2026-12-19）：同一 `tests/spi/run_tests.sh` 现在将
+原core/master/BSP场景分别通过fixed和显式ceiling入口运行。core共1032场景
+（494×2+44），两种master描述ABI各972/980（485/489×2+2），两ABI的BSP各
+1952次跨资源故障、1814个完整关闭fixture及226个只隔离后丢弃的模拟OS。
+独立设备侧模型在每SCLK半周期轮换实际父频率，检查上界分频和半周期界限、
+四mode/两CS/FIFO边界、完整收发、跨组请求期限以及慢时钟超时；分频极端
+算术夹具不声明实际吞吐。失败仍保留必要clock/pin/controller，owner显式恢复
+关闭不重放。11种错误源码各两ABI编译并断言拒绝，三层各两ABI前后基线通过。
+两种ARM64实际库/普通镜像和独立七API ELF通过、无未解析符号，普通镜像仍无
+SPI运行入口。索引 `/tmp/sinxos-spi-ceiling-manifest-20261219.json`。这些测试
+不能提供真实连续上界、无毛刺、外设时序、实际provider或任何新增真机证据。

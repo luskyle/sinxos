@@ -13,7 +13,7 @@
 | `raspi4b_gpio_window` | 只读 pinctrl 的纯窗口策略，保留原始长度；仅对精确 `0xb4` legacy 长度按已核对 BCM2711 布局、完整 ranges/映射和冲突检查允许访问到 `0xf4` |
 | `raspi4b_bus_dtb` | I²C/SPI共享的只读provider/pin归一化、全部pinctrl状态、GPIO consumer/hog及直接/soc MMIO冲突校验；不授予运行时资源，任一resources启用时只编译一次 |
 | `raspi4b_spi_resources` | 默认关闭的纯DTB校验：normal SPI0/3/4/5/6、唯一clock/GPIO、IRQ/MMIO、native-CS信号路由和显式外设mode/频率；不接受GPIO CS或未知SPI能力，无MMIO/总线注册 |
-| `raspi4b_spi_bus` | 默认关闭的normal SPI板级生命周期：实际resources/master/共享pinctrl组合，完整设备ID与DTB模式/限速、持续fixed-clock/controller契约、先停机解绑再恢复pin并最终归还platform；保留失败供owner显式恢复关闭。无实际provider/节点/启动调用 |
+| `raspi4b_spi_bus` | 默认关闭的normal SPI板级生命周期：实际resources/master/共享pinctrl组合，完整设备ID与DTB模式/限速、默认fixed-clock/controller契约，显式initialize_ceiling可接持续父频率上界；先停机解绑再恢复pin并最终归还platform；保留失败供owner显式恢复关闭。无实际provider/节点/启动调用 |
 | `raspi4b_i2c_resources` | 默认关闭的纯 DTB 校验：直接 BSC0/1/3/4/5/6、MMIO/IRQ/CPRMAN、合法 pin 对及 pinctrl/GPIO/hog 冲突；无 MMIO、无总线注册，不授予时钟/引脚归属 |
 | `raspi4b_i2c_bus` | 默认关闭的资源生命周期：要求实际 platform clock/controller lease 和明确 pin 原状态，组合 resources/BSC master/pinctrl；按 BSC 停机→pin 核对/恢复/释放→platform 释放关闭，失败保留资源供显式恢复；尚无实际 platform provider、启动调用或字符入口 |
 | `raspi4b_pinctrl` | 共用已验证 GPIO 映射，只读 GPIO2–27 raw mux/pull；写回调固定拒绝，绑定后禁止 GPIO 重初始化清除映射；`--pinctrl-test` 真机快照待验收 |

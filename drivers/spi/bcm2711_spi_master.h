@@ -26,7 +26,9 @@ struct bcm2711_spi_master_config_s
   struct bcm2711_spi_ops_s ops;
   struct bcm2711_spi_device_s devices[2];
   unsigned int device_count; /* 1..2 explicit, distinct IDs and native CS. */
-  uint32_t parent_hz; /* Continuously fixed under the BSP's resource lease. */
+  uint32_t parent_hz; /* Continuously fixed, or ceiling for the explicit
+                      * initialize_ceiling entry, under the BSP's lease.
+                      */
   unsigned int poll_limit;
   unsigned int timeout_us;
   unsigned int mutex_timeout_ms;
@@ -71,6 +73,13 @@ struct bcm2711_spi_master_s
  * No node, generic spi_dev_s, DTB enable, probing or pin/clock change here.
  */
 int bcm2711_spi_master_initialize(struct bcm2711_spi_master_s *master,
+                                 const struct bcm2711_spi_master_config_s *config);
+/* Same task, ownership and device contracts; config.parent_hz is a continuous
+ * parent ceiling under bcm2711_spi_initialize_ceiling's timing contract.
+ * All result groups report the bound with actual_frequency=0.
+ */
+int bcm2711_spi_master_initialize_ceiling(
+                                 struct bcm2711_spi_master_s *master,
                                  const struct bcm2711_spi_master_config_s *config);
 int bcm2711_spi_master_uninitialize(struct bcm2711_spi_master_s *master);
 

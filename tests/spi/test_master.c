@@ -25,6 +25,14 @@ static int init_error, lock_error, unlock_error, destroy_error;
 static bool interrupt, late_waiter, released_unlock;
 static struct fixture_s *current;
 
+static bool ceiling_mode;
+static int initialize_master(struct bcm2711_spi_master_s *m,
+                              const struct bcm2711_spi_master_config_s *c)
+{
+  return ceiling_mode ? bcm2711_spi_master_initialize_ceiling(m, c) :
+                        bcm2711_spi_master_initialize(m, c);
+}
+
 bool up_interrupt_context(void) { return interrupt; }
 int sched_lock(void) { assert(!scheduled);scheduled++;return 0; }
 int sched_unlock(void) { assert(scheduled==1);scheduled--;return 0; }
@@ -135,8 +143,9 @@ static void fixture(struct fixture_s *f)
 }
 static void initialize(struct fixture_s *f)
 {
-  assert(!bcm2711_spi_master_initialize(&f->master,&f->config));
+  assert(!initialize_master(&f->master,&f->config));
   assert(f->master.identity==&f->master && f->master.ready && !f->model.writes);
+  assert(f->master.core.parent_is_ceiling == ceiling_mode);
 }
 static void finish(struct fixture_s *f)
 {
@@ -182,6 +191,8 @@ static void groups(void)
                    f.master.last.rx_bytes==3*n && f.model.starts==g &&
                    f.model.stops==g && f.ended==g && f.wire_count==3*n &&
                    allocations==2 && !live && !f.master.error);
+            assert(f.master.last.group.frequency_is_ceiling == ceiling_mode &&
+                   f.master.last.group.actual_frequency == (ceiling_mode ? 0 : 250000000 / 26));
             unsigned int offset=0;
             for(unsigned int i=0;i<3;i++)
               {
@@ -449,7 +460,7 @@ static void lifetime(void)
           case 14:f.model.fail_at=1;destroy_error=-EIO;expected=-EUCLEAN;break;
           case 15:f.model.registers[0]|=0x80;expected=-EBUSY;break;
         }
-      assert(bcm2711_spi_master_initialize(&f.master,&f.config)==expected);
+      assert(initialize_master(&f.master,&f.config)==expected);
       assert(!f.model.writes && !f.master.ready);
       if(v==14)
         {
@@ -472,8 +483,8 @@ static void lifetime(void)
   struct fixture_s f;fixture(&f);initialize(&f);
   struct bcm2711_spi_master_s copy=f.master;
   assert(bcm2711_spi_master_transfer(&copy,NULL)==-ENODEV);
-  assert(bcm2711_spi_master_initialize(&f.master,&f.config)==-EBUSY);
-  assert(bcm2711_spi_master_initialize(&f.master,(void *)&f.master)==-EINVAL);
+  assert(initialize_master(&f.master,&f.config)==-EBUSY);
+  assert(initialize_master(&f.master,(void *)&f.master)==-EINVAL);
   finish(&f);cases+=2;
   fixture(&f);initialize(&f);
   unsigned int ops=f.model.operations;
@@ -487,9 +498,47 @@ static void lifetime(void)
   assert(!bcm2711_spi_master_recover(&f.master));finish(&f);cases++;
 }
 
+static void variable_parent(void)
+{
+  struct fixture_s f; fixture(&f); f.config.parent_hz = 500000000; initialize(&f);
+  f.model.parent_rate_count = 3;
+  f.model.parent_rates[0] = 125000000; f.model.parent_rates[1] = 500000000;
+  f.model.parent_rates[2] = 250000000;
+  uint8_t bytes[66] = {0};
+  struct spi_trans_s t[] =
+    {{.rxbuffer = bytes, .nwords = 65, .deselect = true},
+     {.rxbuffer = bytes + 65, .nwords = 1, .deselect = true}};
+  struct spi_sequence_s s = sequence(t, 2);
+  f.lengths[0] = 65; f.lengths[1] = 1; f.dividers[0] = f.dividers[1] = 50;
+  assert(!bcm2711_spi_master_transfer(&f.master, &s));
+  assert(f.master.last.completed_groups == 2 && f.model.parent_edges == 66 * 16 &&
+         !f.master.last.group.actual_frequency && f.master.last.group.frequency_is_ceiling &&
+         f.master.last.group.frequency_ceiling == 10000000);
+  for (unsigned int i = 0; i < 65; i++) { assert(bytes[i] == source(i)); }
+  assert(bytes[65] == source(0)); finish(&f); cases++;
+
+  fixture(&f); f.config.parent_hz = 500000000; initialize(&f);
+  f.model.parent_rate_count = 2;
+  f.model.parent_rates[0] = 500000000; f.model.parent_rates[1] = 100;
+  f.lengths[0] = 65; f.lengths[1] = 1; f.dividers[0] = f.dividers[1] = 50;
+  memset(bytes, 0x66, sizeof(bytes));
+  assert(bcm2711_spi_master_transfer(&f.master, &s) == -ETIMEDOUT);
+  assert(f.model.starts == 1 && !f.master.last.completed_groups &&
+         !f.master.last.rx_bytes && bytes[0] == 0x66 && bytes[65] == 0x66 &&
+         f.master.last.group.frequency_is_ceiling && !f.master.last.group.actual_frequency);
+  finish(&f); cases++;
+}
+
 int main(void)
 {
-  groups();aliases();limits();invalid();resource_errors();faults();cross_group();lifetime();
+  for (unsigned int clock = 0; clock < 2; clock++)
+    {
+      ceiling_mode = clock != 0; unsigned int before = cases;
+      groups();aliases();limits();invalid();resource_errors();faults();cross_group();lifetime();
+      printf("SPI task %s-clock suite passed: %u cases.\n",
+             ceiling_mode ? "ceiling" : "fixed", cases - before);
+    }
+  variable_parent();
   printf("SPI task sequence adapter passed: %u cases; real core/FIFO, continuous "
     "CS groups, whole-request preflight/TX snapshot, partial RX, errors, "
     "deadlines and retained controller/mutex faults.\n",cases);

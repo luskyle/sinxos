@@ -17,6 +17,15 @@
 #include "spi_model.h"
 
 static unsigned int scenarios;
+static bool ceiling_mode;
+
+static int initialize_rate(struct bcm2711_spi_s *ctl,
+                            const struct bcm2711_spi_ops_s *ops,
+                            uint32_t rate, unsigned int polls)
+{
+  return ceiling_mode ? bcm2711_spi_initialize_ceiling(ctl, ops, rate, polls) :
+                        bcm2711_spi_initialize(ctl, ops, rate, polls);
+}
 
 static void restored(struct model_s *m, struct bcm2711_spi_s *ctl)
 {
@@ -29,7 +38,8 @@ static void restored(struct model_s *m, struct bcm2711_spi_s *ctl)
 static void initialize(struct model_s *m, struct bcm2711_spi_s *ctl,
                        struct bcm2711_spi_ops_s *ops)
 {
-  assert(!bcm2711_spi_initialize(ctl, ops, 250000000, 1000000));
+  assert(!initialize_rate(ctl, ops, 250000000, 1000000));
+  assert(ctl->parent_is_ceiling == ceiling_mode);
   assert(m->writes == 0);
   m->controller = ctl;
 }
@@ -60,7 +70,8 @@ static void normal(void)
             assert(!bcm2711_spi_transfer(&ctl, &t, 1000000, &r));
             assert(r.tx_bytes == len && r.rx_bytes == len && r.restored &&
                    !r.error && !r.cleanup_error && m.clocks == len &&
-                   r.actual_frequency == 250000000 / 26 &&
+                   r.actual_frequency == (ceiling_mode ? 0 : 250000000 / 26) &&
+                   r.frequency_is_ceiling == ceiling_mode &&
                    r.frequency_ceiling == (250000000 + 25) / 26);
             if (m.pace == 67) { assert(m.peak_tx == 64 && m.peak_rx == 64); }
             for (unsigned int i = 0; i < len; i++)
@@ -129,7 +140,7 @@ static void admission(void)
       else if(i==22) {m.registers[2]=65536;}
       else if(i==23) {m.registers[3]=65536;}
       else {m.registers[4]=16;}
-      assert(bcm2711_spi_initialize(&ctl,&ops,250000000,1000)==-EBUSY);
+      assert(initialize_rate(&ctl,&ops,250000000,1000)==-EBUSY);
       assert(!ctl.identity && !m.writes);scenarios++;
     }
 }
@@ -179,7 +190,7 @@ static void faults(void)
     {
       struct model_s m;struct bcm2711_spi_s ctl={0};
       struct bcm2711_spi_ops_s ops=setup(&m);m.fail_at=n;
-      assert(bcm2711_spi_initialize(&ctl,&ops,250000000,1000)==-EIO);
+      assert(initialize_rate(&ctl,&ops,250000000,1000)==-EIO);
       assert(!ctl.identity && !m.writes);scenarios++;
     }
   printf("SPI fault sweep: %u MMIO boundaries, both failed-write effects.\n",count);
@@ -216,7 +227,7 @@ static void limits(void)
     {
       struct model_s m;struct bcm2711_spi_s ctl={0};
       struct bcm2711_spi_ops_s ops=setup(&m);m.expected_divider=divisors[i];
-      assert(!bcm2711_spi_initialize(&ctl,&ops,parents[i],1000));
+      assert(!initialize_rate(&ctl,&ops,parents[i],1000));
       struct bcm2711_spi_transfer_s t={.length=1,.frequency=rates[i]};
       struct bcm2711_spi_result_s r;
       assert(!bcm2711_spi_transfer(&ctl,&t,1000,&r));
@@ -245,11 +256,83 @@ static void uncertain_stop(void)
   restored(&m,&ctl);assert(!bcm2711_spi_uninitialize(&ctl));scenarios++;
 }
 
+static void variable_parent(void)
+{
+  const unsigned int lengths[] = {1,63,64,129};
+  for (unsigned int mode = 0; mode < 4; mode++)
+    for (unsigned int cs = 0; cs < 2; cs++)
+      for (unsigned int n = 0; n < 4; n++)
+        {
+          struct model_s m; struct bcm2711_spi_s ctl = {0};
+          struct bcm2711_spi_ops_s ops = setup(&m);
+          m.expected_control = cs | mode * 4; m.expected_divider = 50;
+          m.expected_length = lengths[n]; m.parent_rate_count = 5;
+          const uint32_t rates[] = {250000000,500000000,125000000,400000000,200000000};
+          memcpy(m.parent_rates, rates, sizeof(rates));
+          assert(!bcm2711_spi_initialize_ceiling(&ctl, &ops, 500000000, 1000000));
+          uint8_t bytes[129] = {0};
+          struct bcm2711_spi_transfer_s t = {.rx = bytes, .length = lengths[n],
+            .frequency = 10000000, .mode = mode, .chip_select = cs};
+          struct bcm2711_spi_result_s r;
+          assert(!bcm2711_spi_transfer(&ctl, &t, 1000000, &r));
+          assert(r.frequency_is_ceiling && !r.actual_frequency &&
+                 r.frequency_ceiling == 10000000 && m.fastest_sclk_ceiling == 10000000 &&
+                 m.parent_edges == lengths[n] * 16 && m.shortest_half_ps == 50000);
+          for (unsigned int i = 0; i < lengths[n]; i++) { assert(bytes[i] == source(i)); }
+          restored(&m, &ctl); assert(!bcm2711_spi_uninitialize(&ctl)); scenarios++;
+        }
+  /* Divider arithmetic/encoding extremes; not physical throughput tests. */
+  const uint32_t bounds[] = {1,2,65536,65537,250000000,500000000,UINT32_MAX,UINT32_MAX};
+  const uint32_t rates[] = {1,1,1,2,10000000,1234567,65536,UINT32_MAX};
+  const uint32_t divisors[] = {2,2,65536,32770,26,406,65536,2};
+  for (unsigned int i = 0; i < 8; i++)
+    {
+      struct model_s m; struct bcm2711_spi_s ctl = {0};
+      struct bcm2711_spi_ops_s ops = setup(&m); m.expected_divider = divisors[i] & 65535;
+      assert(!bcm2711_spi_initialize_ceiling(&ctl, &ops, bounds[i], 1000));
+      struct bcm2711_spi_transfer_s t = {.length = 1, .frequency = rates[i]};
+      struct bcm2711_spi_result_s r;
+      assert(!bcm2711_spi_transfer(&ctl, &t, 1000, &r));
+      assert(!r.actual_frequency && r.frequency_is_ceiling &&
+             r.frequency_ceiling <= rates[i] &&
+             r.frequency_ceiling == ((uint64_t)bounds[i] + divisors[i] - 1) / divisors[i]);
+      restored(&m, &ctl); assert(!bcm2711_spi_uninitialize(&ctl)); scenarios++;
+    }
+  for (unsigned int variant = 0; variant < 3; variant++)
+    {
+      struct model_s m; struct bcm2711_spi_s ctl = {0};
+      struct bcm2711_spi_ops_s ops = setup(&m); m.expected_divider = 50;
+      assert(!bcm2711_spi_initialize_ceiling(&ctl, &ops, 500000000, 1000));
+      struct bcm2711_spi_transfer_s t = {.length = 1, .frequency = 10000000};
+      struct bcm2711_spi_result_s r;
+      if (variant == 0)
+        {
+          /* Parent slows during the word: explicit wall deadline still wins. */
+          m.parent_rate_count = 2; m.parent_rates[0] = 500000000; m.parent_rates[1] = 100;
+        }
+      if (variant == 1) { m.stall = true; m.frozen = true; }
+      if (variant == 2) { m.registers[2]++; }
+      assert(bcm2711_spi_transfer(&ctl, &t, 1000, &r) < 0);
+      assert(r.frequency_is_ceiling && !r.actual_frequency && r.frequency_ceiling == 10000000);
+      if (ctl.fault) { assert(!bcm2711_spi_recover(&ctl)); }
+      restored(&m, &ctl); assert(!bcm2711_spi_uninitialize(&ctl)); scenarios++;
+    }
+  struct model_s m; struct bcm2711_spi_s ctl = {0};
+  struct bcm2711_spi_ops_s ops = setup(&m);
+  assert(bcm2711_spi_initialize_ceiling(&ctl, &ops, 0, 1000) == -EINVAL);
+  assert(!ctl.identity && !m.operations); scenarios++;
+}
+
 int main(void)
 {
-  normal();invalid();admission();faults();limits();uncertain_stop();
+  for (unsigned int clock = 0; clock < 2; clock++)
+    {
+      ceiling_mode = clock != 0;
+      normal();invalid();admission();faults();limits();uncertain_stop();
+    }
+  variable_parent();
   printf("BCM2711 normal SPI core passed: %u scenarios, modes/CS, FIFO boundaries, "
-         "in-place/dummy/discard, fixed-clock rounding, MMIO faults, finite "
+         "in-place/dummy/discard, fixed/ceiling clock rounding, half-cycle parent changes, MMIO faults, finite "
          "deadlines, no replay, stopped restore and retained fault recovery.\n",scenarios);
   return 0;
 }

@@ -42,6 +42,14 @@ static struct fixture_s *current;
 static void *blob;
 static unsigned int blob_size, fault_cases, resets, cases;
 
+static bool ceiling_mode;
+static int initialize_bus(struct raspi4b_spi_bus_s *b,
+                           const struct raspi4b_spi_bus_config_s *c)
+{
+  return ceiling_mode ? raspi4b_spi_bus_initialize_ceiling(b, c) :
+                        raspi4b_spi_bus_initialize(b, c);
+}
+
 static bool step(struct fixture_s *f)
 {
   f->operations++;
@@ -189,6 +197,7 @@ static int platform_acquire(void *context,
          resources->base == addresses[f->route] && resources->gpio_base == 0xfe200000);
   f->platform_held = true; f->acquired++;
   if (step(f)) { return -EIO; } /* Partial acquisition also needs release. */
+  assert(f->bus.parent_is_ceiling == ceiling_mode);
   *parent = f->parent; return 0;
 }
 static int platform_release(void *context)
@@ -247,6 +256,11 @@ static int transfer_one(struct fixture_s *f, unsigned int cs)
       assert(!memcmp(tx, f->spi.sent, 8));
       for (unsigned int i = 0; i < 8; i++) { assert(rx[i] == source(i)); }
       assert(f->bus.master.last.completed_groups == 1);
+      assert(f->bus.parent_is_ceiling == ceiling_mode &&
+             f->bus.master.core.parent_is_ceiling == ceiling_mode &&
+             f->bus.master.last.group.frequency_is_ceiling == ceiling_mode &&
+             f->bus.master.last.group.actual_frequency ==
+               (ceiling_mode ? 0 : f->parent / f->spi.expected_divider));
     }
   return ret;
 }
@@ -265,16 +279,16 @@ static unsigned int normal_case(void)
 {
   struct fixture_s f;
   fixture(&f, 0);
-  assert(!raspi4b_spi_bus_initialize(&f.bus, &f.config));
+  assert(!initialize_bus(&f.bus, &f.config));
   assert(f.bus.ready && f.bus.parent_hz == 250000000 && !f.spi.writes && !f.spi.starts);
   assert(f.gpio.claimed == f.mask && f.platform_held);
   unsigned int n = f.operations;
   struct raspi4b_spi_bus_s copy = f.bus;
-  assert(raspi4b_spi_bus_initialize(&f.bus, &f.config) == -EBUSY);
+  assert(initialize_bus(&f.bus, &f.config) == -EBUSY);
   assert(raspi4b_spi_bus_close(&copy) == -ENODEV);
   assert(raspi4b_spi_bus_transfer(&f.bus, NULL) == -EINVAL);
   f.interrupt = true;
-  assert(raspi4b_spi_bus_initialize(NULL, NULL) == -EPERM);
+  assert(initialize_bus(NULL, NULL) == -EPERM);
   assert(raspi4b_spi_bus_transfer(NULL, NULL) == -EPERM);
   assert(raspi4b_spi_bus_close(NULL) == -EPERM);
   assert(raspi4b_spi_bus_recover_close(NULL) == -EPERM);
@@ -311,7 +325,7 @@ static void preflight(void)
       if (i == 17) f.gpio.pinctrl = NULL;
       if (i == 18) f.gpio.base++;
       if (i == 19) f.config.pinctrl = NULL;
-      assert(raspi4b_spi_bus_initialize(&f.bus, &f.config) < 0);
+      assert(initialize_bus(&f.bus, &f.config) < 0);
       assert(!f.operations && !f.acquired && !f.spi.operations && !f.pin_writes);
       f.gpio.pinctrl = &f.pinctrl;
       closed(&f);
@@ -331,7 +345,7 @@ static void preflight(void)
         }
       if (i == 2) f.config.original[0].state.pull = BCM2711_PIN_PULL_UP;
       if (i == 3) f.gpio.reserved = f.mask;
-      assert(raspi4b_spi_bus_initialize(&f.bus, &f.config) < 0);
+      assert(initialize_bus(&f.bus, &f.config) < 0);
       assert(f.acquired == 1 && f.released == 1 && !f.pin_writes && !f.spi.writes);
       f.gpio.reserved = 0; closed(&f); free(copy);
     }
@@ -339,7 +353,7 @@ static void preflight(void)
 static void aliases(void)
 {
   struct fixture_s f;
-  fixture(&f, 0); assert(!raspi4b_spi_bus_initialize(&f.bus, &f.config));
+  fixture(&f, 0); assert(!initialize_bus(&f.bus, &f.config));
   unsigned int n = f.operations;
   uint8_t byte = 0;
   struct spi_trans_s t = {.nwords = 1, .deselect = true, .txbuffer = &byte};
@@ -367,18 +381,18 @@ static void aliases(void)
 static void external_change(void)
 {
   struct fixture_s f;
-  fixture(&f, 0); assert(!raspi4b_spi_bus_initialize(&f.bus, &f.config));
+  fixture(&f, 0); assert(!initialize_bus(&f.bus, &f.config));
   f.pin_regs[0] ^= 1u << 27; /* Unexpected leased MISO9 change. */
   unsigned int n = f.pin_writes;
   assert(raspi4b_spi_bus_close(&f.bus) == -EUCLEAN);
   assert(!f.bus.master.identity && f.bus.pins.active && f.bus.pins.fault &&
          f.platform_held && !f.released && f.pin_writes == n);
-  assert(raspi4b_spi_bus_initialize(&f.bus, &f.config) == -EBUSY);
+  assert(initialize_bus(&f.bus, &f.config) == -EBUSY);
   assert(raspi4b_spi_bus_close(&f.bus) == -EUCLEAN);
   assert(raspi4b_spi_bus_transfer(&f.bus, NULL) == -EUCLEAN);
   assert(!raspi4b_spi_bus_recover_close(&f.bus)); closed(&f);
   fixture(&f, 0); f.pin_readonly = true;
-  assert(raspi4b_spi_bus_initialize(&f.bus, &f.config) == -EPERM);
+  assert(initialize_bus(&f.bus, &f.config) == -EPERM);
   assert(!f.spi.writes && f.released == 1); closed(&f);
   fixture(&f, 0); f.pin_readonly = true;
   static const unsigned int pull[] = {0,2,0,1,1};
@@ -391,7 +405,7 @@ static void external_change(void)
       f.config.original[i].state.pull = pull[i];
     }
   memcpy(f.original, f.pin_regs, sizeof(f.original));
-  assert(!raspi4b_spi_bus_initialize(&f.bus, &f.config));
+  assert(!initialize_bus(&f.bus, &f.config));
   assert(!transfer(&f) && !raspi4b_spi_bus_close(&f.bus) && !f.pin_writes); closed(&f);
 }
 static void unspecified_pull(void)
@@ -409,7 +423,7 @@ static void unspecified_pull(void)
       f.pin_regs[(0xe4 + p / 16 * 4) / 4] |= (i % 3) << ((p % 16) * 2);
     }
   memcpy(f.original, f.pin_regs, sizeof(f.original));
-  assert(!raspi4b_spi_bus_initialize(&f.bus, &f.config));
+  assert(!initialize_bus(&f.bus, &f.config));
   assert(!memcmp(f.original + 0xe4 / 4, f.pin_regs + 0xe4 / 4, 16));
   assert(!raspi4b_spi_bus_close(&f.bus)); closed(&f); free(copy);
 }
@@ -420,7 +434,7 @@ static void known_output(void)
     {.function = BCM2711_PIN_OUTPUT, .latch_known = true, .latch_value = true};
   f.pin_regs[0] |= 1u << 27; f.latch = f.original_latch = 1u << 9;
   memcpy(f.original, f.pin_regs, sizeof(f.original));
-  assert(!raspi4b_spi_bus_initialize(&f.bus, &f.config) && !transfer(&f));
+  assert(!initialize_bus(&f.bus, &f.config) && !transfer(&f));
   assert(!raspi4b_spi_bus_close(&f.bus)); closed(&f);
 }
 static int positive_acquire(void *context,
@@ -435,10 +449,10 @@ static void provider_errors(void)
 {
   struct fixture_s f; fixture(&f, 0);
   f.config.platform.acquire = positive_acquire;
-  assert(raspi4b_spi_bus_initialize(&f.bus, &f.config) == -EIO);
+  assert(initialize_bus(&f.bus, &f.config) == -EIO);
   assert(f.released == 1 && !f.pin_writes && !f.spi.writes); closed(&f);
   fixture(&f, 0); f.positive_release = true; f.config.platform.release = positive_release;
-  assert(!raspi4b_spi_bus_initialize(&f.bus, &f.config));
+  assert(!initialize_bus(&f.bus, &f.config));
   assert(raspi4b_spi_bus_close(&f.bus) == -EUCLEAN);
   assert(f.platform_held && f.bus.cleanup_error == -EIO);
   f.positive_release = false; assert(!raspi4b_spi_bus_recover_close(&f.bus)); closed(&f);
@@ -446,14 +460,14 @@ static void provider_errors(void)
     {
       fixture(&f, 0); f.spi.registers[0] |= i ? 0x100 : 0x80;
       f.spi.original[0] = f.spi.registers[0];
-      assert(raspi4b_spi_bus_initialize(&f.bus, &f.config) == -EBUSY);
+      assert(initialize_bus(&f.bus, &f.config) == -EBUSY);
       assert(f.released == 1 && !f.pin_writes && !f.spi.writes); closed(&f);
     }
 }
 static void device_policy(void)
 {
   struct fixture_s f;
-  fixture(&f, 0); assert(!raspi4b_spi_bus_initialize(&f.bus, &f.config));
+  fixture(&f, 0); assert(!initialize_bus(&f.bus, &f.config));
   uint8_t byte = 0;
   struct spi_trans_s t = {.txbuffer = &byte, .nwords = 1, .deselect = true};
   struct spi_sequence_s s = sequence(&f, &t, 0);
@@ -481,14 +495,14 @@ static void device_policy(void)
   f.config.device_mask = 2; f.config.device_id[0] = f.config.device_id[1];
   f.config.original[3].state.function = 255; /* Absent CS0 is not consulted. */
   f.mask &= ~(UINT64_C(1) << 8);
-  assert(!raspi4b_spi_bus_initialize(&f.bus, &f.config));
+  assert(!initialize_bus(&f.bus, &f.config));
   assert(f.bus.master.device_count == 1 && f.bus.resources.signal_mask == 23);
   assert(!transfer_one(&f, 1) && !raspi4b_spi_bus_close(&f.bus)); closed(&f); free(copy);
 
   for (unsigned int i = 0; i < 2; i++)
     {
       fixture(&f, 0); f.positive_pin_read = i == 0; f.positive_pin_write = i == 1;
-      assert(raspi4b_spi_bus_initialize(&f.bus, &f.config) == -EIO);
+      assert(initialize_bus(&f.bus, &f.config) == -EIO);
       assert(f.released == 1 && !f.spi.writes); closed(&f);
     }
 }
@@ -504,7 +518,13 @@ static void other_routes(void)
       node = fdt_path_offset(copy, "/soc/spi@7e204000");
       assert(node >= 0 && !fdt_setprop_string(copy, node, "status", "disabled"));
       struct fixture_s f; fixture(&f, r); f.config.fdt = copy; f.config.fdt_size = size;
-      assert(!raspi4b_spi_bus_initialize(&f.bus, &f.config));
+      if (ceiling_mode)
+        {
+          f.spi.parent_rate_count = 3;
+          f.spi.parent_rates[0] = 125000000; f.spi.parent_rates[1] = 250000000;
+          f.spi.parent_rates[2] = 62500000;
+        }
+      assert(!initialize_bus(&f.bus, &f.config));
       for (unsigned int i = 0; i < 5; i++)
         {
           unsigned int p = routes[r][i];
@@ -513,6 +533,27 @@ static void other_routes(void)
       assert(!transfer(&f) && !raspi4b_spi_bus_close(&f.bus)); closed(&f); free(copy);
     }
 }
+static void clock_changes(void)
+{
+  struct fixture_s f; fixture(&f, 0);
+  assert(!initialize_bus(&f.bus, &f.config));
+  f.spi.parent_rate_count = 3;
+  f.spi.parent_rates[0] = 125000000; f.spi.parent_rates[1] = 250000000;
+  f.spi.parent_rates[2] = 62500000;
+  assert(!transfer(&f));
+  assert(f.spi.parent_edges == 16 * 16 && f.spi.fastest_sclk_ceiling == 5000000 &&
+         !f.bus.master.last.group.actual_frequency && f.bus.master.last.group.frequency_is_ceiling);
+  assert(!raspi4b_spi_bus_close(&f.bus)); closed(&f);
+
+  fixture(&f, 0); assert(!initialize_bus(&f.bus, &f.config));
+  f.spi.parent_rate_count = 2;
+  f.spi.parent_rates[0] = 250000000; f.spi.parent_rates[1] = 100;
+  assert(transfer(&f) == -ETIMEDOUT);
+  assert(f.spi.starts == 1 && f.bus.master.last.rx_bytes == 0 &&
+         f.platform_held && f.bus.pins.active &&
+         !f.bus.master.last.group.actual_frequency && f.bus.master.last.group.frequency_is_ceiling);
+  assert(!raspi4b_spi_bus_close(&f.bus)); closed(&f);
+}
 static void faults(unsigned int total)
 {
   for (unsigned int mode = 0; mode < 4; mode++)
@@ -520,7 +561,7 @@ static void faults(unsigned int total)
       {
         struct fixture_s f; fixture(&f, 0); f.fail_at = n;
         f.persistent = mode == 2; f.after_write = mode == 1; f.drop_write = mode == 3;
-        int ret = raspi4b_spi_bus_initialize(&f.bus, &f.config);
+        int ret = initialize_bus(&f.bus, &f.config);
         if (!ret)
           {
             ret = transfer(&f);
@@ -531,7 +572,7 @@ static void faults(unsigned int total)
           {
             unsigned int before = f.operations;
             assert(f.platform_held && f.bus.platform_started);
-            assert(raspi4b_spi_bus_initialize(&f.bus, &f.config) == -EBUSY);
+            assert(initialize_bus(&f.bus, &f.config) == -EBUSY);
             assert(f.operations == before);
             if (f.bus.master.identity || f.bus.pins.active) { assert(!f.released); }
             f.fail_at = 0;
@@ -556,9 +597,15 @@ int main(int argc, char **argv)
   assert(length > 0); rewind(input); blob = malloc(length);
   assert(blob && fread(blob, 1, length, input) == (size_t)length);
   assert(!fclose(input) && !fdt_check_header(blob)); blob_size = length;
-  unsigned int total = normal_case();
-  preflight(); aliases(); external_change(); unspecified_pull(); known_output();
-  provider_errors(); device_policy(); other_routes(); faults(total); free(blob);
+  unsigned int total = 0;
+  for (unsigned int clock = 0; clock < 2; clock++)
+    {
+      ceiling_mode = clock != 0;
+      total = normal_case();
+      preflight(); aliases(); external_change(); unspecified_pull(); known_output();
+      provider_errors(); device_policy(); other_routes(); faults(total);
+    }
+  clock_changes(); free(blob);
   printf("SPI bus lifecycle: %u cross-resource faults (%u isolated OS failures), "
          "%u closed fixtures, %u baseline boundaries, real DTB/core/master/"
          "GPIO/pinctrl passed.\n", fault_cases, resets, cases, total);

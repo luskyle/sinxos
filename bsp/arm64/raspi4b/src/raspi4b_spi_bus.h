@@ -19,6 +19,11 @@ struct raspi4b_spi_platform_s
    * acquire may partially succeed on failure: release follows EVERY attempt.
    * Failed release MUST keep the remaining controller/clock guarantees alive.
    * Bounded, nonreentrant callbacks return zero or negative errno.
+   *
+   * With the explicit bus initialize_ceiling entry ONLY, parent_hz instead
+   * supplies a continuously guaranteed glitch-free upper bound, with verified
+   * peripheral tolerance and timing over the actual range, as required by
+   * bcm2711_spi_initialize_ceiling. No fixed-rate claim is made in that mode.
    */
   int (*acquire)(void *context,
                   const struct raspi4b_spi_resources_s *resources,
@@ -61,6 +66,7 @@ struct raspi4b_spi_bus_s
   bool platform_started;
   bool ready;
   bool fault;
+  bool parent_is_ceiling;
 };
 
 /* Resident, zero-initialized, noncopyable bus. Task context only. The BSP owner
@@ -77,6 +83,12 @@ struct raspi4b_spi_bus_s
  * Does not enable DTB nodes, register devices or supply a platform provider.
  */
 int raspi4b_spi_bus_initialize(struct raspi4b_spi_bus_s *bus,
+                               const struct raspi4b_spi_bus_config_s *config);
+/* Explicit alternative; platform.acquire returns the continuous upper bound,
+ * not a sample or advertised maximum. All pin/controller/failure ownership
+ * requirements and the core ceiling timing contract still apply.
+ */
+int raspi4b_spi_bus_initialize_ceiling(struct raspi4b_spi_bus_s *bus,
                                const struct raspi4b_spi_bus_config_s *config);
 int raspi4b_spi_bus_transfer(struct raspi4b_spi_bus_s *bus,
                              const struct spi_sequence_s *sequence);

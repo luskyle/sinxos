@@ -18,6 +18,13 @@ struct model_s
   unsigned int expected_control, expected_divider, expected_length;
   unsigned int relaxes, pace, burst, peak_tx, peak_rx;
   uint64_t now;
+  /* Optional independent parent source. Change on EVERY half SCLK cycle,
+   * while the physical divider continues counting without reprogramming.
+   * Existing FIFO scenarios leave this disabled.
+   */
+  uint32_t parent_rates[5], fastest_sclk_ceiling;
+  unsigned int parent_rate_count, parent_edges;
+  uint64_t parent_time_ps, shortest_half_ps;
   bool effect, stall, frozen, no_done, extra_rx, reenter;
   struct bcm2711_spi_s *controller;
 };
@@ -122,6 +129,27 @@ static void relax(void *arg)
   for (unsigned int n = 0; n < m->burst && m->tx_count && m->rx_count < 64; n++)
     {
       assert(m->clocks < m->expected_length);
+      if (m->parent_rate_count)
+        {
+          unsigned int div = m->registers[2] ? m->registers[2] : 65536;
+          uint64_t byte_ps = 0;
+          assert(m->parent_rate_count <= 5 && div >= 2 && !(div & 1));
+          for (unsigned int edge = 0; edge < 16; edge++)
+            {
+              uint32_t parent = m->parent_rates[m->parent_edges++ %
+                                                m->parent_rate_count];
+              assert(parent);
+              uint32_t rate = ((uint64_t)parent + div - 1) / div;
+              if (rate > m->fastest_sclk_ceiling) { m->fastest_sclk_ceiling = rate; }
+              uint64_t ps = ((uint64_t)(div / 2) * UINT64_C(1000000000000) +
+                             parent - 1) / parent;
+              if (!m->shortest_half_ps || ps < m->shortest_half_ps)
+                { m->shortest_half_ps = ps; }
+              byte_ps += ps;
+            }
+          m->parent_time_ps += byte_ps;
+          m->now += byte_ps / 1000000; /* Independent wall-clock delay. */
+        }
       m->sent[m->clocks] = m->tx[m->tx_head++ % 64];m->tx_count--;
       m->rx[(m->rx_head + m->rx_count++) % 64] = source(m->clocks++);
     }

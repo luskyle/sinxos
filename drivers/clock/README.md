@@ -79,3 +79,24 @@ ASAN/UBSAN 的新 gate 设备模型覆盖 124 个 MMIO 故障/时钟用例
 成功且被断言拒绝。真实 ARM64 固件诊断和 WLAN runtime 镜像已
 重建；本次 gate 写入及恢复尚无真机验收。默认时钟、禁用节点和
 未知接线未因模型通过而自动改变。
+
+
+## SPI 时钟准入的后续依赖（2026-12-19）
+
+SPI core/master/BSP现有与BSC类似的显式父频率上界入口，详见
+[SPI README](../spi/README.md)。它要求另行证明持续上界、无毛刺及指定外设
+时序容忍；这些接口没有取得真实clock lease，也不将已有只读观测用于准入。
+
+核对[固件属性协议](https://github.com/raspberrypi/firmware/wiki/Mailbox-property-interface)
+时应区分：Get clock rate（0x30002）返回最近请求配置；Get clock rate measured
+（0x30047）是考虑clamp/throttle/divider后的实际观测；Set clock rate本身允许
+clamp。Linux v6.12的
+[clk-raspberrypi.c](https://github.com/torvalds/linux/blob/v6.12/drivers/clk/bcm/clk-raspberrypi.c)
+说明保留固件的过温/欠压保护。这些已核对接口没有给出持续固定频率锁定契约，
+不能以set/get相等直接实现fixed provider；测量也不能证明未来范围或无毛刺。
+本次没有增加measured查询或任何固件时钟写入，后续需按实际固件/启动策略
+核对连续范围保证、共享所有者和失败恢复，再接入真实provider。
+
+只读参考快照位于 `/tmp/sinxos-spi-clock-contract-20261219/`：固件wiki
+SHA-256 `1197d7f52ae2ce6b731bb1ea8e1fce93df4395983629994069e71d498160dd8b`，
+Linux v6.12源 `299c8335d84cefbd1f02a6ef3cfbeb9d1f80593cdb894d69a456627d2ea48ac1`。

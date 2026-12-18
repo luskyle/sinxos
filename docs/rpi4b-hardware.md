@@ -4676,3 +4676,58 @@ ARM64真实库、普通ELF/镜像，以及强制保留四个bus API的独立ELF�
 物理恢复仍须原SD/CRC→WLAN两轮启停→只读pinctrl/core→指定USB RAM及独立
 介质CRC→指定键鼠。GENET千兆CRC、GPIO写/IRQ、I²C实际platform、WLAN关联、
 Bluetooth、PWM/显示音频/GPU/CSI/DSI/OTP/SMP等全部20类硬件范围和缺项保持。
+
+
+### 2026-12-19：SPI 条件性父频率上界（无实际provider/新增真机）
+
+新增core/master/BSP三层显式initialize_ceiling，保留原固定父频率入口。只有
+显式上界入口才将parent_hz（或platform.acquire输出）解释为整个会话和保留
+失败/恢复期间的持续上界；BSP必须证明 `0 < parent <= upper`、无毛刺/短脉冲，
+并核对指定外设容忍SCLK变化、间隙及整个实际范围的APB/CS/setup/hold时序。
+固件max/min广告、一次观察或set/get比较都不能自动授予该契约；需要最低
+速率、固定周期或其他时序的设备也不能仅凭spi-max-frequency被接纳。
+
+分频按持续上界向上取偶数，planned frequency_ceiling向上取整，保证计算
+上界不超过请求值；上界模式actual_frequency=0、frequency_is_ceiling=true。
+固定模式保留计算值和false标记。合法请求在首个MMIO前记录计划分频信息，
+包括初始配置核对失败，字段不证明实际发出时钟。较低父频率可能使请求超时；
+同一个绝对wire期限、冻结操作预算和独立清理预算不因慢时钟延长。原owner/
+pin/controller故障隔离、显式恢复关闭和不重放语义保持。
+
+核心ASan/UBSan共1032场景：原494个场景经fixed/ceiling分别执行，加44个
+专用场景。独立设备侧模型在每个SCLK半周期轮换五个父频率，检查四mode、
+两CS、1/63/64/129字节的分频/半周期界限和完整收发；另验极端divider/零编码、
+低频超时、冻结、初始漂移、零上界。极低频算术夹具不用于证明物理吞吐。
+master最小/可选字段ABI分别972/980场景（原485/489分别走两路径，另加2个
+跨CS组动态父频率/绝对期限用例）。BSP两ABI各1952次跨资源故障、1814个
+完整关闭fixture和226个仅隔离后丢弃的模拟OS，不计软件/物理恢复；五normal
+控制器的上界传递、速率变化、超时后资源保持与关闭均通过。DTB130场景保持。
+
+11种错误实现各两ABI编译并被断言拒绝：core fixed/ceiling混淆、伪报actual、
+丢失上界标记、错误向下取整/减半parent、master丢失ceiling或误选固定路径、
+BSP遗漏ceiling传递/状态或误选固定路径。core/master/BSP在两ABI各有前后
+基线，共22次变体断言拒绝和12次基线运行。配置源/依赖保持上一生命周期
+提交，未新增选项或启动调用。
+
+两种ARM64配置实际重建SPI core/master/BSP库、普通ELF/镜像，以及强制三层
+ceiling入口和四bus API的独立七API ELF，实际引用resource/core/master/
+pinctrl依赖且nm -u为空。普通ELF仍没有SPI运行入口，既有RWX LOAD告警保留。
+构建前unset CPATH/C_INCLUDE_PATH/CPLUS_INCLUDE_PATH/OBJC_INCLUDE_PATH。
+
+| 构建 | 普通镜像 SHA-256 | 独立七API ELF SHA-256 |
+| --- | --- | --- |
+| 实际板runtime + SPI库 | `4f2dabc0e9dd81d7b3df7a8740b545fa2ee06987140326dba97ccbfc88963788` | `6ef8496e4ce4c7fe96d0eef30347eb465d3117e64b64612e59d069c87f7b8197` |
+| 实际板runtime + 可选SPI描述ABI | `d5058b5f5f7c8b7726b20bf04a3cd17e3b947b65c7ac79c994768b2ad1347e9f` | `edb1b0724ea5b002b5d99141080e93c1da49aaa31071fb5dd23d51da7c70ca2d` |
+
+证据 `/tmp/sinxos-spi-ceiling-manifest-20261219.json`，测试/反向控制日志
+`/tmp/sinxos-spi-ceiling-{tests,mutations}-20261219.log`，归档
+`/tmp/sinxos-spi-ceiling-arm64-20261219/`、`/tmp/sinxos-spi-ceiling-mutations-20261219/`。
+[时钟README](../drivers/clock/README.md)记录固件configured/measured区别及
+固定v6.12参考，不由这些观测或条件性API声明取得实际持续上界。
+
+本阶段没有串口操作、镜像加载、SD写入或U-Boot环境修改。真实时钟范围/
+无毛刺、controller/pin provider、显式设备入口和指定外设/逻辑分析仪验收仍需
+继续；通用spi_dev_s、AUX、IRQ/DMA和其他片选/位宽仍未完成。物理恢复顺序
+仍为原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立介质CRC→指定
+键鼠。GENET千兆CRC、GPIO写/IRQ、I²C实际platform、WLAN关联、Bluetooth、
+PWM/显示音频/GPU/CSI/DSI/OTP/SMP等全部20类硬件范围与缺项保持。

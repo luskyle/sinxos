@@ -130,9 +130,10 @@ static int restore(struct bcm2711_spi_s *ctl)
   return ret;
 }
 
-int bcm2711_spi_initialize(struct bcm2711_spi_s *ctl,
+static int initialize(struct bcm2711_spi_s *ctl,
                            const struct bcm2711_spi_ops_s *ops,
-                           uint32_t parent_hz, unsigned int poll_limit)
+                           uint32_t parent_hz, unsigned int poll_limit,
+                           bool ceiling)
 {
   if (ctl == NULL || ops == NULL || ops->read == NULL || ops->write == NULL ||
       ops->barrier == NULL || ops->now_us == NULL || ops->relax == NULL ||
@@ -140,13 +141,29 @@ int bcm2711_spi_initialize(struct bcm2711_spi_s *ctl,
     { return -EINVAL; }
   if (ctl->identity != NULL) { return -EBUSY; }
   struct bcm2711_spi_s candidate = {.ops = *ops, .parent_hz = parent_hz,
-                                    .poll_limit = poll_limit};
+                                    .poll_limit = poll_limit,
+                                    .parent_is_ceiling = ceiling};
   struct deadline_s limit = deadline(&candidate, CLEANUP_US);
   int ret = snapshot(&candidate, &limit, candidate.original);
   if (ret != 0) { return ret; }
   *ctl = candidate;
   ctl->identity = ctl;
   return 0;
+}
+
+int bcm2711_spi_initialize(struct bcm2711_spi_s *ctl,
+                           const struct bcm2711_spi_ops_s *ops,
+                           uint32_t parent_hz, unsigned int poll_limit)
+{
+  return initialize(ctl, ops, parent_hz, poll_limit, false);
+}
+
+int bcm2711_spi_initialize_ceiling(struct bcm2711_spi_s *ctl,
+                                   const struct bcm2711_spi_ops_s *ops,
+                                   uint32_t parent_ceiling_hz,
+                                   unsigned int poll_limit)
+{
+  return initialize(ctl, ops, parent_ceiling_hz, poll_limit, true);
 }
 
 int bcm2711_spi_uninitialize(struct bcm2711_spi_s *ctl)
@@ -232,6 +249,11 @@ int bcm2711_spi_transfer(struct bcm2711_spi_s *ctl,
   if (ret != 0) { return ret; }
   if (result == NULL || !timeout_us || timeout_us > 1000000u) { return -EINVAL; }
   memset(result, 0, sizeof(*result));
+  result->frequency_is_ceiling = ctl->parent_is_ceiling;
+  result->actual_frequency = ctl->parent_is_ceiling ? 0 :
+                            ctl->parent_hz / divider;
+  result->frequency_ceiling = (uint32_t)(((uint64_t)ctl->parent_hz +
+                                         divider - 1u) / divider);
   ctl->active = true;
   struct deadline_s limit = deadline(ctl, timeout_us);
   uint32_t observed[5];
@@ -246,9 +268,6 @@ int bcm2711_spi_transfer(struct bcm2711_spi_s *ctl,
       result->error = ret;
       return ret;
     }
-  result->actual_frequency = ctl->parent_hz / divider;
-  result->frequency_ceiling = (uint32_t)(((uint64_t)ctl->parent_hz +
-                                         divider - 1u) / divider);
   uint32_t control = t->chip_select | (t->mode << 2);
   ret = write_reg(ctl, &limit, SPI_CLK, divider & 0xffffu);
   uint32_t check;

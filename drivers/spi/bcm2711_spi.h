@@ -16,7 +16,8 @@ struct bcm2711_spi_ops_s
 {
   /* Bounded, nonreentrant callbacks; failed writes may have taken effect.
    * The caller serializes ALL operations and retains an exclusive controller,
-   * mapped registers, pins and fixed parent clock, including while FAULT.
+   * mapped registers, pins and the admitted parent-clock guarantee, including
+   * while FAULT. See the fixed and ceiling initialization contracts below.
    */
   int (*read)(void *context, unsigned int offset, uint32_t *value);
   int (*write)(void *context, unsigned int offset, uint32_t value);
@@ -40,12 +41,17 @@ struct bcm2711_spi_result_s
 {
   size_t tx_bytes; /* Accepted by FIFO, not proof of peripheral receipt. */
   size_t rx_bytes; /* Complete FIFO bytes published, including on error. */
-  uint32_t actual_frequency; /* Fixed-parent calculation, rounded down. */
-  uint32_t frequency_ceiling; /* Rounded up; not a measured frequency. */
+  uint32_t actual_frequency; /* Fixed-parent calculation, rounded down;
+                             * zero when only a parent ceiling is known.
+                             */
+  uint32_t frequency_ceiling; /* Planned divider bound, rounded UP. */
   uint32_t status; /* Last transfer CS, before cleanup. */
   int error;
   int cleanup_error;
   bool restored;
+  bool frequency_is_ceiling; /* Neither rate field is an electrical measure
+                              * or proof that clocks were actually issued.
+                              */
 };
 
 struct bcm2711_spi_s
@@ -53,10 +59,11 @@ struct bcm2711_spi_s
   struct bcm2711_spi_s *identity;
   struct bcm2711_spi_ops_s ops;
   uint32_t original[5]; /* CS writable bits, CLK, DLEN, LTOH, DC. */
-  uint32_t parent_hz;
+  uint32_t parent_hz; /* Fixed rate or guaranteed maximum. */
   unsigned int poll_limit;
   bool active;
   bool fault;
+  bool parent_is_ceiling;
 };
 
 /* Zero-initialize a resident, noncopyable object. The board must validate an
@@ -70,6 +77,23 @@ struct bcm2711_spi_s
 int bcm2711_spi_initialize(struct bcm2711_spi_s *controller,
                            const struct bcm2711_spi_ops_s *ops,
                            uint32_t parent_hz, unsigned int poll_limit);
+/* Alternative for a variable, glitch-free parent: the board guarantees
+ * 0 < parent <= parent_ceiling_hz throughout all operations and recovery,
+ * with no parent pulses shorter than permitted by that bound. The BSP must
+ * validate peripheral/APB/CS/setup/hold timing over the actual clock range
+ * and confirm the peripheral tolerates variable SCLK and clock gaps.
+ * A sample or advertised firmware maximum is NOT that guarantee.
+ *
+ * Lower rates may lengthen or time out a transfer; wall-clock deadlines and
+ * cleanup budgets never scale or restart with the parent. There is no
+ * minimum throughput, constant SCLK or actual-frequency promise. Report
+ * actual_frequency=0 and frequency_is_ceiling=true. No parent clock changes
+ * or clock/pin lease are supplied here; all other fixed API contracts apply.
+ */
+int bcm2711_spi_initialize_ceiling(struct bcm2711_spi_s *controller,
+                                   const struct bcm2711_spi_ops_s *ops,
+                                   uint32_t parent_ceiling_hz,
+                                   unsigned int poll_limit);
 int bcm2711_spi_uninitialize(struct bcm2711_spi_s *controller);
 
 /* One bounded transaction, no automatic retry. Exact in-place tx==rx works;

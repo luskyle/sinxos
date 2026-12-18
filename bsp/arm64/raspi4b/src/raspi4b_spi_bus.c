@@ -115,8 +115,8 @@ int raspi4b_spi_bus_close(struct raspi4b_spi_bus_s *bus)
 int raspi4b_spi_bus_recover_close(struct raspi4b_spi_bus_s *bus)
 { return close_bus(bus, true); }
 
-int raspi4b_spi_bus_initialize(struct raspi4b_spi_bus_s *bus,
-                               const struct raspi4b_spi_bus_config_s *c)
+static int initialize(struct raspi4b_spi_bus_s *bus,
+                        const struct raspi4b_spi_bus_config_s *c, bool ceiling)
 {
   if (up_interrupt_context()) { return -EPERM; }
   if (bus == NULL || c == NULL || wraps(c, sizeof(*c)) ||
@@ -173,12 +173,18 @@ int raspi4b_spi_bus_initialize(struct raspi4b_spi_bus_s *bus,
   bus->identity = bus;
   bus->resources = r;
   bus->platform = c->platform;
+  bus->parent_is_ceiling = ceiling;
   bus->platform_started = true; /* Includes partial acquisition failures. */
   ret = normal(bus->platform.acquire(bus->platform.context, &bus->resources,
                                       &bus->parent_hz));
   if (ret == 0 && !bus->parent_hz) { ret = -ERANGE; }
   master.parent_hz = bus->parent_hz;
-  if (ret == 0) { ret = bcm2711_spi_master_initialize(&bus->master, &master); }
+  if (ret == 0)
+    {
+      ret = ceiling ?
+            bcm2711_spi_master_initialize_ceiling(&bus->master, &master) :
+            bcm2711_spi_master_initialize(&bus->master, &master);
+    }
   for (unsigned int i = 0; ret == 0 && i < master.device_count; i++)
     {
       /* Arithmetic only, never issue this probe as a bus transaction. */
@@ -200,4 +206,16 @@ int raspi4b_spi_bus_initialize(struct raspi4b_spi_bus_s *bus,
     { bus->cleanup_error = cleanup; bus->fault = true; return -EUCLEAN; }
   memset(bus, 0, sizeof(*bus));
   return ret;
+}
+
+int raspi4b_spi_bus_initialize(struct raspi4b_spi_bus_s *bus,
+                               const struct raspi4b_spi_bus_config_s *c)
+{
+  return initialize(bus, c, false);
+}
+
+int raspi4b_spi_bus_initialize_ceiling(struct raspi4b_spi_bus_s *bus,
+                               const struct raspi4b_spi_bus_config_s *c)
+{
+  return initialize(bus, c, true);
 }

@@ -198,3 +198,42 @@ TX/RX覆盖整个bus（含platform/resources/pin lease），防止外层资源�
 仍无SPI运行入口。证据 `/tmp/sinxos-spi-bus-manifest-20261219.json`；尚无
 实际clock/controller/pin provider、启动/字符节点或新真机收发验收。指定外设
 和波形/失败恢复、通用spi_dev_s、AUX、IRQ/DMA及其他片选/位宽继续推进。
+
+
+## 条件性父频率上界（2026-12-19，未取得实际时钟契约）
+
+新增显式 `bcm2711_spi_initialize_ceiling`、
+`bcm2711_spi_master_initialize_ceiling` 和 `raspi4b_spi_bus_initialize_ceiling`。
+原initialize仍要求持续固定父频率；只有显式选择上界入口时，parent_hz（或
+BSP platform.acquire输出）才表示持续上界。该模式支持在已保证范围内变化的
+父频率，不由一次core观测、固件max/min广告或set/get比较自动准入。
+
+拥有者必须保证整个会话和保留故障/恢复期间 `0 < parent <= upper`，父时钟
+无毛刺、没有短于上界所允许的脉冲，并核对外设容忍SCLK变化/间隙以及实际
+范围内的APB、CS、setup/hold时序。驱动不证明这些物理条件，也不配置父时钟。
+分频继续按上界向上取偶数，planned SCLK上界不超过请求值。上界模式统一
+报告 `actual_frequency=0`、`frequency_is_ceiling=true`，frequency_ceiling向上
+取整；固定模式仍报告原计算值并标false。结果在合法请求的首个MMIO前记录，
+包括初始配置核对失败，仅表示计划分频，**不证明实际发出了时钟**。配置漂移
+和mutex/core/pin/platform故障仍按原规则保留，不切换模式或重放事务。
+
+父频率下降可能使事务超时；同一请求的绝对wire期限、冻结操作预算和独立
+清理期限均不按父频率延长。没有最小吞吐量或恒定SCLK保证；需要最低速率、
+固定周期或额外时序的外设不能仅凭spi-max-frequency被接纳为可变父时钟设备。
+显式调用上界API的BSP owner必须另行完成外设准入。
+
+主机回归现有1032个core场景：原494场景分别经固定/上界API执行，加44个
+专用场景。独立设备侧模型在每个SCLK半周期轮换五个父频率，检查四mode、
+两CS及1/63/64/129字节的分频/半周期界限、完整收发；另测极端分频/零编码、
+低频导致超时、冻结、初始漂移及零上界。低频分频算术夹具不冒充物理吞吐。
+两个master描述ABI各972/980场景（原485/489分别走两路径，另加2个跨组动态
+时钟/期限用例）。两ABI的BSP各1952次跨资源故障、1814个完整关闭fixture，
+另226个仅隔离后丢弃的模拟OS；五normal控制器的上界传递和速率变化、BSP
+超时后的资源保持/关闭均有检查。这些都不是物理时钟或真机验收。
+
+11种错误实现各两ABI编译并被断言拒绝，core/master/BSP在两ABI分别有前后
+基线。两种ARM64库/普通镜像及强制保留三层新增API和四bus API的独立七API
+ELF链接通过，无未解析符号；普通ELF仍没有SPI运行入口。证据见
+`/tmp/sinxos-spi-ceiling-manifest-20261219.json`。下一步仍须取得实际可验证的
+连续上界/控制器/pin保证、明确设备入口和指定外设真机验收；全部20类硬件
+目标和原SD恢复顺序保持。

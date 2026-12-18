@@ -234,8 +234,8 @@ int bcm2711_spi_master_transfer(struct bcm2711_spi_master_s *m,
   return give(m, ret);
 }
 
-int bcm2711_spi_master_initialize(struct bcm2711_spi_master_s *m,
-                                 const struct bcm2711_spi_master_config_s *c)
+static int initialize(struct bcm2711_spi_master_s *m,
+                       const struct bcm2711_spi_master_config_s *c, bool ceiling)
 {
   if (up_interrupt_context()) { return -EPERM; }
   if (m == NULL || c == NULL || wraps(c, sizeof(*c)) ||
@@ -265,7 +265,10 @@ int bcm2711_spi_master_initialize(struct bcm2711_spi_master_s *m,
   m->timeout_us = c->timeout_us;
   m->mutex_timeout_ms = c->mutex_timeout_ms;
   struct bcm2711_spi_ops_s ops = {read_reg, write_reg, barrier, now_us, relax, m};
-  ret = bcm2711_spi_initialize(&m->core, &ops, c->parent_hz, c->poll_limit);
+  ret = ceiling ?
+        bcm2711_spi_initialize_ceiling(&m->core, &ops, c->parent_hz,
+                                        c->poll_limit) :
+        bcm2711_spi_initialize(&m->core, &ops, c->parent_hz, c->poll_limit);
   if (ret != 0)
     {
       m->error = ret;
@@ -276,6 +279,18 @@ int bcm2711_spi_master_initialize(struct bcm2711_spi_master_s *m,
     }
   m->ready = true;
   return 0;
+}
+
+int bcm2711_spi_master_initialize(struct bcm2711_spi_master_s *m,
+                                 const struct bcm2711_spi_master_config_s *c)
+{
+  return initialize(m, c, false);
+}
+
+int bcm2711_spi_master_initialize_ceiling(struct bcm2711_spi_master_s *m,
+                                 const struct bcm2711_spi_master_config_s *c)
+{
+  return initialize(m, c, true);
 }
 
 int bcm2711_spi_master_uninitialize(struct bcm2711_spi_master_s *m)
