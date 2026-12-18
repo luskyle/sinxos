@@ -1181,6 +1181,7 @@ int xhci_enable_slot(struct xhci_s *xhci, unsigned int *slot_id)
 
 static bool xhci_device_owned(const struct xhci_device_s *device)
 {
+  if (device == NULL) { return false; }
   const struct xhci_s *xhci = device->controller;
 
   return xhci != NULL && device->slot_id != 0 &&
@@ -1966,6 +1967,7 @@ static int xhci_endpoint_open(struct xhci_device_s *device,
   endpoint->interrupt = interrupt;
   if (interrupt != NULL)
     {
+      interrupt->class_owner = NULL;
       interrupt->interval = interval;
       interrupt->burst = burst;
       interrupt->max_payload = max_packet * (burst + 1u);

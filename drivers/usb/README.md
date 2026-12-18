@@ -142,7 +142,7 @@ clear halt 的 DATA0 配对；保留其他 endpoint、Slot、route 和 TT。
 buffer 工作。scratch 若遇 EP0 故障也必须保留。类驱动还需协调自身
 协议重置；pipe reset 不等于存储 BOT reset recovery。
 LS bulk、SS/streams、bulk 大请求拆分、isochronous endpoint、
-通用 USB host 框架、BSP 块节点及 HID 等其他设备类、热插拔和 USB-C/OTG
+通用 USB host 框架、BSP 块节点、HID 板级/输入集成和其他设备类、热插拔与 USB-C/OTG
 仍待实现。
 不能由控制器枚举或 bulk 模型推断键盘/存储已可用。
 
@@ -150,7 +150,10 @@ LS bulk、SS/streams、bulk 大请求拆分、isochronous endpoint、
 IN/OUT 基础，仍使用轮询 event ring。按 USB 2.0 §5.7/§5.9、
 §9.6.6 Tables9-13/9-14 和 xHCI Revision1.2 §4.14/§6.2.3 独立实现，
 没有引用新增 GPL 源码。LS/FS 的 bInterval1..255 向下取可调度的
-2幂间隔；HS1..16 转为指数0..15。HS 两次/三次事务只接受
+2幂间隔；此范围遵循USB2端点描述符表9-13和xHCI表6-12。
+USB2 §5.7.4另将LS期望周期描述为10..255 ms，这里保留描述符表的
+1..255合法范围，不额外施加类策略；配置模型也遍历LS1..9。
+HS1..16 转为指数0..15。HS 两次/三次事务只接受
 bInterval=1 且包长至少513/683，Max ESIT Payload=包长×事务数。
 Configure Endpoint 使用 interrupt Type3/7、CErr3、Interval、
 USB2 MaxBurst 与 Max ESIT Payload；Mult=0。准备全部 endpoint 后
@@ -223,7 +226,7 @@ Stop/Set读回、错误事件和失败close/Halt保持映射。29份有行为差
 的错误实现均编译后被断言拒绝，完整USB suite、四种ARM64镜像和
 两个独立保留四API的ELF链接通过。没有BSP调用或新增真机证据；
 该取消阶段未实现错误恢复；后续 STALL 恢复见下文，HID协议/报告/
-输入队列及板级生命周期仍需实现。
+输入队列的后续公共实现见下文；板级生命周期仍需实现。
 
 `xhci_interrupt_clear_stall` 只接受当前 TD 的匹配 STALL 事件：必须
 同时核对原始 endpoint 归属、slot/DCI、TRB、Event Data=0、完成码
@@ -256,6 +259,58 @@ cached/已poll错误、同设备及其他slot的在途完成、DATA1→DATA0、
 36份有行为差异的错误实现均编译成功后被断言拒绝，前后未修改基线
 退出0。完整USB suite、四种ARM64镜像和两个独立保留五API的ELF链接
 通过。无BSP/HID调用或新增真机证据；不把此阶段记为键盘或全USB支持。
+
+`usb_config_select_hid_boot/read_hid_boot` 在原有有界配置读取/walk基础上
+增加显式USB2 LS/FS/HS boot键盘/鼠标选择，class03/subclass01、
+protocol1/2、alternate0，一条interrupt IN及可选的一条interrupt OUT。
+验证完整配置的接口/alternate/端点归属、HID描述符在其端点之前、唯一
+Report条目及可选Physical条目长度、BCD版本、周期端点的packet/interval/
+HS burst。只支持HID1.00..1.11；未知版本/可选类型显式拒绝，不猜测协议。
+匹配多个接口即使其中一个profile不支持也返回EEXIST，调用者可指定接口。
+Read沿用两次GET_DESCRIPTOR的准确长度和配置头一致检查，不重试、不
+尝试其他配置。输出只在完整成功时发布，供电额度由BSP另行确认。
+
+`usb_hid_boot.c/.h` 是显式绑定到已配置端点的公共类，按USB-IF
+HID1.11 §7.2、§8.3/8.4、Appendix B/C/F/G独立实现（Apache-2.0，
+没有引用新增外部驱动代码）。它重新校验配置、端点地址/包长/burst/
+周期及独立report8字节/EP0 scratch2字节映射，再登记原始类对象归属：
+第二个类不能再次绑定同一endpoint，失败也保留归属到slot/Halt。
+SET_PROTOCOL(0)→GET_PROTOCOL确认boot0；键盘再SET_IDLE(0/all)→
+GET_IDLE确认0，鼠标不要求可选idle请求。预检不改变对象/endpoint，
+初始化一旦开始失败须slot/Halt，不自动清EP0、重试或回退其他协议。
+该profile不解释Report descriptor；不能将report模式数据当boot报告。
+
+所有API由同一controller owner串行调用，BUSY时拒绝重入，无内部
+线程/IRQ/锁。每次`submit`显式请求一个8字节TD，`poll`有界非阻塞；
+NAK/EAGAIN保留DMA。成功后复制到独立CPU staging并原子生成事件，
+没有自动重提、布局/ASCII转换或按键重复策略。32项有界输入队列满时
+保留整份CPU报告和原按键状态，读队列后再次poll完成该报告，不新发TD、
+不部分发布或丢报告。`read`仅成功时改变输出，拒绝自身对象/工作区别名。
+
+键盘要求8字节：忽略OEM/保留字节，按usage集合比较六个数组位置，
+去重/换序不制造事件；先松旧键，再发布modifier按下、普通键按下。
+usage1..3错误/rollover保留原普通键集合，仍处理modifier并发布错误事件；
+数组中的modifier usage作为不合法报告拒绝。鼠标接受3..8字节，
+忽略扩展/保留位，按钮为绝对状态、X/Y为有符号相对位移；
+boot范围外的-128按HID空值规则只忽略该字段。没有wheel/非boot解析。
+键盘`set_leds`仅显式SET_REPORT(Output, ID0)，保存成功后的bits0..4；
+scratch独立于在途IN，控制等待期间收到的IN仍缓存且不提前释放。
+
+`cancel`和`clear_stall`分别调用真实健康取消/匹配STALL恢复，操作前
+保留足够队列空间，成功后丢弃未消费报告并为所有已保持按键/按钮排入
+释放事件，等待显式新submit。开始硬件操作后失败不发布输入、不重试、不释放
+任何可能在途映射，类进入FAILED直到slot/Halt。关闭/Halt后先读完旧
+事件、`release`排入并读完松键事件，最后显式`retire`；队列或保持状态
+非空时不能静默退役。原始类对象、endpoint、device、DMA都必须常驻。
+
+独立配置模型7727有效、219拒绝、372读取故障及40000种畸形输入，
+实际HID/config/xHCI组合222会话、1579份报告、3116个已读事件、
+150控制故障、32传输/取消恢复故障、28预检和72关闭/移除场景通过
+ASan/UBSan。49份有行为差异的错误实现（37类/生命周期、12配置）
+全部编译后被拒绝：48份断言退出-6，移除NULL guard的一份由sanitizer
+退出1；三个未修改基线退出0。完整USB suite、四种ARM64镜像和两个
+独立保留9个类/2个配置/5个interrupt API的ELF链接通过。正常BSP仍无
+HID调用，没有输入节点、布局/控制台、指定键鼠真机、IRQ/热插拔证据。
 
 `usb_config_read_bulk` 对 caller 选定的配置 descriptor index 先读
 9 字节头，再读完整集合，要求准确长度且头部逐字节一致。只发

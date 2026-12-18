@@ -3808,3 +3808,86 @@ transfer事件都会使原STALL证据失效。各步骤失败均保持endpoint�
 CRC的恢复顺序继续保持。下一依赖是HID配置选择、boot协议/报告解析、
 输入队列与共享owner下的BSP生命周期。尚无键盘/输入节点、xHC IRQ、
 热插拔或其他新增USB硬件证据，全部20类硬件范围及各项缺口继续保留。
+
+### 2026-12-18：boot HID 配置、键盘/鼠标公共类与有界输入队列（未接 BSP、未上板）
+
+按USB-IF HID1.11 §6.2.1、§7.2、§8.3/8.4及Appendix B/C/F/G独立
+实现 `usb_hid_boot.c/.h`，许可Apache-2.0，没有引用新的外部驱动代码。
+本机规范保存在 `/tmp/sinxos-usb-hid-reference-20261218/hid1_11.pdf` 和
+对应的layout文本，来源是USB-IF官方HID1.11文档。
+
+配置解析沿用公共配置读取/完整walk，bulk原语义保持并回归：
+`usb_config_select_hid_boot/read_hid_boot` 支持USB2 LS/FS/HS，显式
+keyboard/mouse、class03/subclass01/protocol1或2、alt0，单interrupt IN
+及可选interrupt OUT。验证接口/default/alternate、所有端点归属、HID
+描述符在其endpoint之前、Report及可选Physical条目、BCD版本1.00..1.11、
+周期packet/interval/HS burst。匹配中有不支持的profile也不自动选择另
+一个接口；caller须消除歧义。Read只对显式index执行两次GET_DESCRIPTOR，
+校验准确长度与配置头一致，不重试、不尝试其他配置。电力参数仍只是
+描述符需求，不是供电授权；BSP必须另行确认目标/额度。
+
+类绑定要求已经打开且空闲的原IN endpoint、已选择的匹配配置和独立
+report8字节/EP0 scratch2字节映射。预检不改变类或endpoint；发布原类
+对象归属后，第二个类不能再绑定同endpoint，失败也保留归属到slot/Halt。
+显式SET_PROTOCOL(0)→GET_PROTOCOL确认0；键盘再SET_IDLE(0/all)→
+GET_IDLE确认0，鼠标不强求可选idle。boot profile不读取/解释Report
+描述符，不能由其元数据推断report协议格式。初始化失败不自动清EP0或
+重试，类保持FAILED及全部对象/工作区直到slot/Halt。
+
+同一外部controller owner串行调用所有API；类内BUSY只拒绝重入，不是
+线程锁/IRQ调度器。每个submit显式请求一个8字节TD，poll有界非阻塞，
+NAK保留DMA。成功报告复制到CPU staging，按整份报告原子生成32项队列
+中的usage事件；空间不足保留整报告及旧状态，读队列后再poll，不提交新
+TD、不部分发布或丢报告。键盘忽略OEM字节，按集合去重/换序，先松旧键、
+再按modifier、再普通键；error1..3/rollover保留普通键、更新modifier并
+发布错误事件。鼠标接受3..8字节/忽略扩展，三按钮绝对状态、X/Y有符号
+相对位移，-128只忽略该字段。无wheel、非boot报告、布局/ASCII/重复策略。
+键盘LED显式SET_REPORT(Output, ID0)，独立scratch允许IN在途时控制请求。
+
+取消和匹配STALL恢复直接调用生产xHCI API，先检查释放事件空间，成功后
+丢弃缓存报告并为保持的键/按钮排入释放事件，不自动重提或重放。硬件
+操作开始后失败不发布新输入，保留DMA和FAILED。关闭/Halt后先排空旧
+事件，release再排入松键并读完，最后retire；队列/保持状态非空时不能
+静默清除。原对象/device/endpoint/DMA在此之前不得释放或复用。
+
+验证证据：
+
+- 独立配置模型7727有效、219结构/profile/归属拒绝、372读取故障、
+  40000种畸形输入通过ASan/UBSan。覆盖LS/FS/HS、键鼠、OUT可选、
+  各普通packet/interval及HS高带宽，HID位置/条目/版本、配置index/value
+  区分、歧义和头稳定；原bulk配置的68有效/101拒绝/57读取故障/
+  40000畸形输入同样通过。
+- 实际class/config/xHCI组合222会话，1579报告、3116已读事件，150
+  控制故障、32传输/取消恢复故障、28预检、72关闭/移除场景通过。
+  从两次真实EP0配置读取→open IN→SET_CONFIGURATION→类初始化起步，
+  覆盖根/single/multi/继承TT、LS/FS/HS、环回绕、报告内容/顺序、rollover、
+  双向相对位移/单字段空值、LED期间IN完成、整报告背压和缓存报告取消。
+  释放队列空间不足不操作硬件，失败close/Halt持有、成功后松键排空才
+  退役；复制/重复绑定、CPU/bus别名、重入和NULL预检均验证。共享
+  `xhci_device_owned` 增加NULL防御；关闭后API返回和NULL DMA预检已覆盖。
+- 49份有行为差异的错误实现（37类/生命周期、12配置）全部编译后被
+  拒绝，48份断言退出-6，移除NULL guard的一份由sanitizer退出1；三个
+  未修改基线退出0。包括跳过协议/idle请求或读回、坏报告发布、错误
+  modifier次序、队列满提前更新、丢rollover/释放/退役状态，以及配置
+  HID位置/版本/条目/歧义/packet/头一致/接口冲突检查。
+- 完整USB suite通过，旧interrupt取消/STALL、BOT/MSC/SCSI、owner/block、
+  173个BSP/wire存储诊断场景/280 SCSI命令等均回归；没有改共用bool桩。
+- 根/Hub/存储CRC/存储重复四种ARM64库、ELF和镜像重建，未定义符号为空；
+  两个独立ELF显式保留9类/2配置/5 interrupt共16 API并逐项核对符号。
+  正常BSP未调用/提取HID类对象，RWX LOAD告警保留。构建用存储身份
+  1234:5678仍为模型夹具，不代表指定物理目标。
+
+本机可复核证据（`/tmp`不是永久发布物）：
+
+- `/tmp/sinxos-usb-hid-boot-suite-final-20261218.log`
+- `/tmp/sinxos-usb-hid-boot-mutations-20261218.py`，同名目录内
+  `result.json`、逐份compile/link/run日志及sanitizer报告。
+- `/tmp/sinxos-usb-hid-boot-arm64-build-20261218.py`，构建配置、ELF/镜像、
+  符号、日志和结果位于 `/tmp/sinxos-usb-hid-boot-arm64-20261218/`。
+
+没有新增BSP调用/常驻会话、OS输入节点、布局/控制台、指定键鼠真机或
+xHC IRQ/热插拔证据。本阶段无串口/镜像/SD/U-Boot环境操作。物理恢复
+顺序仍是原SD/CRC→WLAN两轮启停→只读pinctrl/core→显式选择USB RAM及
+独立期望CRC。下一依赖是共享owner下的板级资源/目标/供电生命周期和
+OS输入适配；全部20类硬件范围及各项验收缺口继续保留，不把公共类和
+模型/链接作为键盘或全硬件支持完成。

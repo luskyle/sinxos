@@ -16,13 +16,15 @@ interrupt_cancel_binary="$(mktemp)"
 interrupt_stall_binary="$(mktemp)"
 config_binary="$(mktemp)"
 config_xhci_binary="$(mktemp)"
+hid_config_binary="$(mktemp)"
+hid_boot_binary="$(mktemp)"
 ep0_binary="$(mktemp)"
 quiesce_binary="$(mktemp)"
 bot_binary="$(mktemp)"
 msc_binary="$(mktemp)"
 block_binary="$(mktemp)"
 owner_binary="$(mktemp)"
-trap 'rm -f -- "${binary}" "${hub_binary}" "${board_binary}" "${port_binary}" "${child_binary}" "${reset_binary}" "${interrupt_binary}" "${interrupt_cancel_binary}" "${interrupt_stall_binary}" "${config_binary}" "${config_xhci_binary}" "${ep0_binary}" "${quiesce_binary}" "${bot_binary}" "${msc_binary}" "${block_binary}" "${owner_binary}"' EXIT
+trap 'rm -f -- "${binary}" "${hub_binary}" "${board_binary}" "${port_binary}" "${child_binary}" "${reset_binary}" "${interrupt_binary}" "${interrupt_cancel_binary}" "${interrupt_stall_binary}" "${config_binary}" "${config_xhci_binary}" "${hid_config_binary}" "${hid_boot_binary}" "${ep0_binary}" "${quiesce_binary}" "${bot_binary}" "${msc_binary}" "${block_binary}" "${owner_binary}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -85,6 +87,22 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/usb/test_usb_config.c" \
   "${root}/drivers/usb/usb_config.c" -o "${config_binary}"
 "${config_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/usb/test_usb_hid_config.c" \
+  "${root}/drivers/usb/usb_config.c" -o "${hid_config_binary}"
+"${hid_config_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/usb/test_usb_hid_boot.c" \
+  "${root}/drivers/usb/usb_hid_boot.c" \
+  "${root}/drivers/usb/usb_config.c" \
+  "${root}/drivers/usb/xhci.c" -o "${hid_boot_binary}"
+"${hid_boot_binary}"
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \

@@ -120,6 +120,11 @@ struct xhci_bulk_endpoint_s
 struct xhci_interrupt_endpoint_s
 {
   struct xhci_bulk_endpoint_s ring_state;
+  /* Serialized class binding cookie. Claimed by an explicit class binder;
+   * retained through class failures and cleared only by slot close/Halt.
+   * Generic xHCI callers remain subject to the external owner's protocol.
+   */
+  const void *class_owner;
   unsigned int interval;       /* xHC exponent in 125 us units. */
   unsigned int burst;          /* USB2 additional transactions, 0..2. */
   unsigned int max_payload;    /* Reserved bytes per ESIT. */
@@ -354,6 +359,9 @@ int xhci_bulk_reset(struct xhci_bulk_endpoint_s *endpoint,
 /* Prepare an explicitly selected USB2 LS/FS/HS interrupt IN or OUT endpoint
  * before SET_CONFIGURATION. wmax_packet is the full descriptor field,
  * including HS transactions bits12:11; binterval is descriptor bInterval.
+ * FS/LS accept 1..255 per USB2 Table9-13 and xHCI Table6-12, rounded
+ * down to a power of two frames. USB2 section5.7.4 separately describes
+ * LS desired periods as 10..255 ms; do not infer a 10-ms scheduler floor.
  * Reserves periodic bandwidth through Configure Endpoint. HS high bandwidth
  * requires bInterval=1 and packet>=513/683 for 2/3 transactions respectively.
  * SS/isochronous/streams are not implemented here.

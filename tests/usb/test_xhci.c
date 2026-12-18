@@ -113,6 +113,7 @@ struct fake_controller_s
                                   bool failed);
   void (*control_setup_hook)(unsigned int slot, const struct xhci_trb_s *trb);
   bool (*control_in_hook)(unsigned int slot, const struct xhci_trb_s *trb);
+  void (*control_out_hook)(unsigned int slot, const struct xhci_trb_s *trb);
   void (*bulk_payload_hook)(unsigned int slot, unsigned int id,
                               struct xhci_trb_s *trb);
   unsigned int late_bulk_bytes;
@@ -1041,6 +1042,7 @@ static void consume_control(unsigned int slot)
           if (endpoint_status && forced && fake.recovery_fail_mode == 4u)
             { bytes[1] = 1u; }
         }
+      else if (fake.control_out_hook) { fake.control_out_hook(slot, trb); }
       if (fake.short_transfer)
         {
           unsigned int event_index = fake.event_producer;

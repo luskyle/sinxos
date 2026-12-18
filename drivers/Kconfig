@@ -204,7 +204,9 @@ config XHCI
 	  rings, control root ports and issue Enable Slot commands using
 	  caller-provided MMIO and DMA-workspace buffers.
 	  Includes bounded USB 2.0 configuration parsing and explicit
-	  alternate-zero bulk interface selection; no automatic class binding.
+	  alternate-zero bulk and boot HID interface selection. Includes an
+	  explicitly bound keyboard/mouse boot HID class with bounded input
+	  queue; no automatic class binding or input-device registration.
 
 config SCSI_BLOCK
 	bool "Read-only SCSI block adapter"

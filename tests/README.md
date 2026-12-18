@@ -707,6 +707,31 @@ scratch别名/边界、事件归属、健康/未知错误/重复失败恢复和�
 完整USB suite、四种ARM64镜像及两个独立五API ELF链接通过。
 尚无HID协议/报告解析/输入队列、BSP调用或新增真机验收。
 
+`test_usb_hid_config.c` 使用独立描述符/读取模型，7727有效选择、219
+结构/协议/归属拒绝、372读取故障及40000种畸形输入通过。覆盖LS/FS/HS、
+键盘/鼠标、可选OUT、全部普通packet/interval范围及HS高带宽，完整集合
+计数/alternate/跨接口端点冲突、HID位置/可选条目/版本、匹配中存在不支持
+接口也不自动选另一接口的歧义拒绝；descriptor index和configuration value
+区分、输出只在完整成功时发布、两次读取头一致/短读/失败均验证。
+
+`test_usb_hid_boot.c` 把真实类/config/xHCI串成完整模型：先两次EP0读
+配置、开interrupt IN、SET_CONFIGURATION，再SET/GET_PROTOCOL和键盘
+SET/GET_IDLE。222会话、1579份报告、3116个已读事件、150控制故障、
+32传输/取消恢复故障、28预检和72关闭/移除场景通过ASan/UBSan。
+覆盖LS/FS/HS、根/三种TT、键码去重/换序/OEM字节、rollover三种错误、
+先release再modifier/普通press、鼠标3..8字节/双向有符号/单字段空值、
+LED等待期间IN完成、队列满整报告原子保留/再次poll、取消缓存报告、
+取消/STALL恢复的队列空间预检和合成松键。绑定cookie防重复绑定，
+scratch/report与类/设备/endpoint/controller别名、复制对象和重入拒绝；
+关闭/Halt失败仍保留对象，成功后必须排空输入/释放状态才退役，已关闭
+endpoint和NULL device DMA预检安全返回。故障包含类初始化/LED每阶段
+STALL/超时/错指针/slot/ED/短长度/读回错误、坏报告、未知/重复事件、
+取消/恢复失败；失败不发布新输入、不自动重放或重提TD。49份错误实现
+全部编译后被拒绝（37类/生命周期、12配置；48个断言退出-6，移除NULL
+保护的一份sanitizer退出1），三个未修改基线退出0。完整USB suite、
+四种ARM64镜像和两个独立16 API ELF链接通过，正常BSP未调用HID类。
+尚无OS输入节点/布局/控制台、指定键鼠真机、IRQ/热插拔证据。
+
 `test_xhci_bulk_quiesce.c` 验证独立的 host 停止阶段：289 个配对会话、
 37570 个恢复后 TD、467 个阶段故障、19 个拒绝及 19 份编译成功的
 反向控制通过。FS/HS、四种 TT 拓扑、两管各四种状态的组合、两种

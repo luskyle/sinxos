@@ -346,6 +346,17 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   boot协议/报告、输入队列及共享owner下的板级生命周期；物理恢复、
   指定介质bulk/CRC和全部20类硬件目标继续保持。
 
+  boot HID公共类已补齐：显式匹配USB2 keyboard/mouse、完整配置/HID
+  元数据和周期端点校验；SET/GET_PROTOCOL及键盘SET/GET_IDLE，独立DMA/
+  CPU报告、32事件原子队列和背压、rollover/相对鼠标/LED控制。取消或
+  匹配STALL恢复后合成松键；关闭后排空旧/释放事件才允许retire，绑定
+  cookie阻止同endpoint重复类绑定。222实际组合会话/1579报告、150控制
+  故障、32传输/恢复故障、49份编译成功反向控制通过；完整USB suite、
+  四种ARM64镜像和两个独立16 API ELF链接通过。尚无BSP调用、OS输入
+  节点、布局/控制台或键鼠真机。下一步接共享owner下的常驻板级会话、
+  显式目标/供电与输入适配；IRQ/热插拔/非boot报告解析仍待实现。原物理
+  恢复及全部20类目标保持，不以公共类和模型作为键盘/全硬件验收。
+
 ### 阶段 4：显示、GPU、视频和平台收尾
 
 - 按 DTB overlay 实际启用情况推进 framebuffer、VC4 KMS/HDMI、V3D、
