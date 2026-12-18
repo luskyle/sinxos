@@ -56,8 +56,14 @@ CAPACITY10/16、READ10/16、有界 CPU staging、一次 REQUEST SENSE，
 通用模型 1426 个场景、实际 SCSI/MSC/BOT/xHCI 的 117 个场景和
 719 条命令链、24 份编译成功的反向控制通过。完整 USB suite、
 两种 ARM64 库/镜像及独立 API ELF 链接通过。正常 BSP 仍未提取
-SCSI/MSC/BOT 对象，block/VFS、BSP 和新增真机验收仍未完成，
-USB 存储可用性未宣称通过，完整 20 类范围保持。
+SCSI/MSC/BOT 对象。随后增加默认关闭的只读 block/VFS 适配，
+四组 ABI/pseudofs 各 83 个场景、两个 ABI 各 30 个实际 USB 组合
+会话（145/185 条 wire 命令）、19 份双 ABI 反向控制和四种配置
+拒绝通过；两个隔离 ARM64 ABI 构建及独立保留 11 API 的 ELF
+链接通过。共享 controller owner 是必需契约，实际 BSP 尚无实现；
+offline、EBUSY 已 unlink 和旧 inode tombstone 已建模，不代表
+热插拔可用。BSP/新增真机验收仍未完成，USB 存储可用性未宣称通过，
+完整 20 类范围保持。
 
 该清单覆盖板载功能及接口类别，不承诺兼容所有外接 USB 设备、HAT、
 摄像头或显示器。每个新驱动必须记录上游版本和许可、默认配置、

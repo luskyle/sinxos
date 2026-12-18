@@ -8,7 +8,7 @@
 当前随 `CONFIG_XHCI` 编译，尚未由 BSP 调用。
 `usb_bot.c/.h` 为同样随 `CONFIG_XHCI` 编译的独立 BOT 同步传输类，
 直接调用实际 xHCI。新增 `usb_msc.c/.h` 连接只读 SCSI 公共核心；
-目前只有主机组合模型，没有块设备/VFS/BSP 绑定。
+目前只有主机组合模型；可选 SCSI 块接口已有模型，BSP 尚未绑定。
 
 `CONFIG_XHCI` 提供控制器复位、scratchpad/DCBAA、单段 command/event/EP0
 环、root port power/reset、Enable Slot、Address Device、No-op 与
@@ -202,8 +202,8 @@ NEEDS_RESET，不再接受 CBW，结果和 CPU 数据保持不变。现有 xHCI
 保留 tag/LUN；失败后 FAILED，禁止再次 reset/command 至 slot/Halt。
 它只预检独立 scratch，允许旧 CBW/data/CSW span 仍被 xHCI 持有；
 数据在 pipe Drop/恢复或 slot/Halt 前均不得重用。预检拒绝没有副作用。
-不自动重试 CBW/数据、不挂载磁盘。SCSI CDB 构造/解析已在公共
-storage 层实现，仍无块设备注册、BSP 入口或真机证据。
+不自动重试 CBW/数据、不挂载磁盘。SCSI CDB 构造/解析和默认关闭的
+显式块接口已在公共 storage 层实现，仍无 BSP 入口或真机证据。
 
 `usb_msc_initialize` 将选定 LUN 的只读 SCSI 核心接到实际
 `usb_bot_command`，初始化不发 I/O、不自动 probe/reset/注册。验证
@@ -213,7 +213,11 @@ BOT READY、合法 LUN，CPU staging 与对象及四个 DMA workspace 不重叠�
 仅 BOT 返回有效 status1/ENODATA 时，允许 SCSI 发一次 REQUEST SENSE；
 status0 的未知 IN 前缀仍作为错误且不发布。完整的容量、分块读取、
 sense 和 publication 契约见 [storage README](../storage/README.md)。
-尚无 VFS、热插拔或常驻存储 owner，不能称为 USB 磁盘可用。
+默认关闭的 `CONFIG_SCSI_BLOCK` 可由 owner 显式注册已 probe 介质，
+要求 controller 统一同步回调；容量/块长/总字节需完整适配 VFS ABI。
+offline 后拒绝新读取，移除只尝试一次且保留旧 inode tombstone，
+不因 EBUSY 清零对象或重试移除同路径。详见 storage README。
+实际 BSP owner、热插拔及真机调用尚无，不能称为 USB 磁盘可用。
 
 `CONFIG_USB_HUB` 使用独立 control callback，验证两段读取的 USB 2.0
 Hub 描述符（1–31 个端口及完整 bitmap），提供 hub/port GET_STATUS、
@@ -370,6 +374,14 @@ BUSY 重入和 tag 回绕也有断言。两种 ARM64 库/正常镜像构建通�
 READ10/16 地址/计数边界、CPU staging、sense 和显式恢复后的重新探测。
 完整 USB 回归及两种 ARM64 库/镜像通过。独立保留 MSC/SCSI/BOT
 API 的 ELF 链接无未定义符号，正常 BSP 仍未提取这些对象。
+
+后续只读 block/VFS 模型四组各 83 个场景通过（32/64 位 ABI，
+有/无 pseudofs operations）；实际 block/SCSI/MSC/BOT/xHCI 各 ABI
+30 个会话、145/185 条 wire 命令通过，保持共享 owner 且验证实际
+模型中 xhci_stop/transport poison 后的旧 inode 回调。19 份编译成功的错误实现
+被两个 ABI 的断言拒绝，四种非法驱动配置拒绝。两个隔离 ABI 的
+ARM64 库/ELF 构建和独立保留 11 个 API 的 ELF 链接通过；正常 ELF
+仍未提取这些对象，没有板卡镜像生成或真机证据。
 
 2026-12-17 Rev 1.4 Pi 4B RAM 诊断通过：VL805 xHCI 1.0、31 个
 scratchpad，枚举并配置板载 VIA Hub `2109:3431`，读取四个下游端口

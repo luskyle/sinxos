@@ -206,6 +206,16 @@ config XHCI
 	  Includes bounded USB 2.0 configuration parsing and explicit
 	  alternate-zero bulk interface selection; no automatic class binding.
 
+config SCSI_BLOCK
+	bool "Read-only SCSI block adapter"
+	depends on XHCI && ARCH_ARM64 && BUILD_FLAT && !SMP && !DISABLE_MOUNTPOINT
+	default n
+	help
+	  Explicitly register an already probed SCSI medium as a read-only
+	  block device. Requires a controller-wide synchronization owner.
+	  Rejects geometry that the VFS ABI cannot represent. No automatic
+	  probing, class binding, mounting, transport reset or node registration.
+
 config USB_HUB
 	bool "USB 2.0 hub descriptor and status queries"
 	default n

@@ -14,7 +14,8 @@ ep0_binary="$(mktemp)"
 quiesce_binary="$(mktemp)"
 bot_binary="$(mktemp)"
 msc_binary="$(mktemp)"
-trap 'rm -f -- "${binary}" "${hub_binary}" "${board_binary}" "${port_binary}" "${child_binary}" "${reset_binary}" "${config_binary}" "${config_xhci_binary}" "${ep0_binary}" "${quiesce_binary}" "${bot_binary}" "${msc_binary}"' EXIT
+block_binary="$(mktemp)"
+trap 'rm -f -- "${binary}" "${hub_binary}" "${board_binary}" "${port_binary}" "${child_binary}" "${reset_binary}" "${config_binary}" "${config_xhci_binary}" "${ep0_binary}" "${quiesce_binary}" "${bot_binary}" "${msc_binary}" "${block_binary}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -77,6 +78,23 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/drivers/usb/usb_msc.c" \
   "${root}/drivers/storage/scsi.c" -o "${msc_binary}"
 "${msc_binary}"
+
+for large in 0 1; do
+  options=()
+  if [[ "${large}" == 1 ]]; then options+=(-DTEST_FS_LARGEFILE); fi
+  gcc -std=c11 -Wall -Wextra -Werror -g \
+    -fsanitize=address,undefined -fno-omit-frame-pointer \
+    "${options[@]}" -I"${root}/tests/storage/include" \
+    -I"${root}/tests/genet/include" -I"${root}" \
+    "${root}/tests/usb/test_usb_msc_block.c" \
+    "${root}/drivers/usb/xhci.c" \
+    "${root}/drivers/usb/usb_config.c" \
+    "${root}/drivers/usb/usb_bot.c" \
+    "${root}/drivers/usb/usb_msc.c" \
+    "${root}/drivers/storage/scsi.c" \
+    "${root}/drivers/storage/scsi_block.c" -o "${block_binary}"
+  "${block_binary}"
+done
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \

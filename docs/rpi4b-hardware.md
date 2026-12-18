@@ -32,7 +32,7 @@
 | 时钟、复位和电源             | BCM2711 看门狗整机复位已在真机部分验证；尚未实现通用的设备树时钟、复位和电源服务。                                                                        | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
-| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式 pipe reset、配置选择、EP0 STALL/双 bulk 停止、BOT 及只读 SCSI/MSC 的模型和 ARM64 构建；block/VFS/BSP 存储接入及下游设备真机未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
+| USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；新增多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式 pipe reset、配置选择、EP0 STALL/双 bulk 停止、BOT、只读 SCSI/MSC 和显式 block/VFS 的模型及 ARM64 构建；实际 BSP 存储 owner/节点与下游设备真机未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
@@ -3350,3 +3350,79 @@ Reference Manual Rev. M，章节及 PDF 哈希见公共 storage README。
 最后 USB RAM 诊断。下一步为只读 block/VFS、controller 统一串行与
 生命周期和显式 BSP 接入。模型/链接不能证明 USB 存储可用，完整 20 类
 硬件清单及其未完成范围保持。
+
+### 2026-12-18：只读 block/VFS、共享 owner 契约与 inode 退役（未接 BSP、未上板）
+
+新增默认关闭的 `CONFIG_SCSI_BLOCK` 和独立 Apache-2.0
+`drivers/storage/scsi_block.c/.h`，显式注册已 probe 介质的 0444 节点，
+不 probe、挂载、写或 reset。数据调用生产 SCSI/MSC/BOT/xHCI；生命周期
+依据本树 VFS block_operations、geometry、register/unregister/open/close
+和 inode_remove 语义实现，未复制第三方驱动。公共 README 记录完整契约。
+
+注册精确验证当前 blkcnt_t/blksize_t 和总字节 off_t 的可表示范围，
+不裁剪容量；特别是当前 blksize_t 为有符号 16 位，默认 off_t 为有符号
+32 位，不能向 VFS 发布 64 KiB 块长或超过 INT32_MAX 字节的介质。
+FS_LARGEFILE 的 64 位 ABI 另在隔离目录构建，没有改变默认配置。
+注册等待 controller owner 锁后再次检查对象，避免清掉已有注册及引用。
+
+必须提供所有 controller/Hub/类调用、恢复与停机共用的有界
+lock/unlock/quarantine；不是 MSC 局部 mutex。任何 unlock 错误保留
+本对象并要求整个 owner 隔离，不能让另一 task 重试不确定 unlock。
+该同步接口是必需契约，**实际 BSP controller owner 尚未提供**。
+
+block read 返回验证过的完整 chunk 前缀并保留 last_read_error/
+last_completed，失败 chunk 不发布；代次变化需新 block 对象，旧 inode
+不能被 reprobe 指向新介质。geometry 仅在成功 unlock 后发布，介质
+失效/代次变化时报告 unavailable/mediachanged，不发布旧容量。
+write 不提供，ioctl ENOTTY、普通 unlink EPERM。
+
+offline 等待已有操作完成后拒绝新 open/read，并断开 transport 指针；
+只有成功返回后，owner 才能按 transport 本身规则关闭/停机/退役 DMA。
+原 open 仍可 close，detach 要求计数归零。本树 unregister_blockdriver
+调 inode_remove **先 unlink 再检查引用**，EBUSY 已经表示路径移除、
+旧 inode 仍存活。因此路径移除只尝试一次，任何结果均保留 RETIRED
+对象和原 namespace_error；重复 detach 为 EALREADY，不会删除同路径
+后来出现的新介质。其他移除错误可能仍有离线节点，交外部 namespace
+恢复处理。block 对象和 owner/lock context 常驻，不能清零复用；没有
+自动 free、热插拔或常驻 BSP 存储可用性的声明。
+
+验证与证据：
+
+- ASan/UBSan block 模型四组各 83 个场景（32/64 位 ABI，各有/无
+  pseudofs operations），包括精确容量、零/有符号边界、共享 owner、
+  等待注册竞争、部分读、generation、unlock 故障、offline、EBUSY
+  已 unlink、延迟 inode 回调和同路径新介质。
+- 真实 block_operations→SCSI→MSC→BOT→xHCI 组合模型两个 ABI 各
+  30 个会话，分别 145/185 条 wire 命令。五种 root/TT 拓扑上核对
+  每个 CBW 的共享 owner 均被持有；模型调用生产 xhci_stop 后 poison
+  transport，旧 inode 仍只返回错误/unavailable，不触及已退役对象。
+- 完整 USB suite 和原 1426 个 SCSI 场景回归通过。19 份编译成功的
+  错误实现分别被两 ABI 的断言拒绝（38 次），最终源哈希记录；原
+  SCSI/MSC 的 24 份反向控制也以当前测试重新通过。
+- 生产 drivers/CMakeLists 的 no-XHCI、SMP、非 flat、无 mountpoint
+  四个非法组合在独立 CMake guard harness 中拒绝。不是只检查 Kconfig
+  字符串；支持的两 ABI 配置另有完整 ARM64 构建。
+- 两个隔离目录 `_build/raspi4b-cli-xhci-scsi-block32` 和
+  `...block64` 均编译库及正常 ELF；既有 RWX LOAD 告警仍在。
+  **正常 ELF 没有提取 storage/MSC/BOT 对象**；独立显式保留全部
+  11 个 API 的 ELF 实际链接且无未定义符号。没有生成这两个隔离配置
+  的板卡镜像、替换正常镜像或上板。
+
+日志：
+
+- `/tmp/sinxos-scsi-block-storage-20261218.log`
+- `/tmp/sinxos-scsi-block-usb-20261218.log`
+- `/tmp/sinxos-scsi-block-negative-controls-20261218/result.json`
+- `/tmp/sinxos-scsi-block-negative-controls-20261218/source-sha256.json`
+- `/tmp/sinxos-scsi-block-negative-controls.py`
+- `/tmp/sinxos-scsi-block-config-20261218/result.json`
+- `/tmp/sinxos-scsi-block-arm64-32-20261218.log`
+- `/tmp/sinxos-scsi-block-arm64-64-20261218.log`
+- `/tmp/sinxos-scsi-block-link-evidence-20261218.log`
+- `/tmp/sinxos-scsi-block-arm64-linkprobe-20261218/`
+
+本阶段无串口、TFTP、镜像加载或 SD 操作，物理恢复仍未确认；先恢复
+原 SD/CRC→WLAN 两轮启停→只读 pinctrl/core→USB RAM 诊断的前置
+顺序保持。接下来落实 BSP controller 统一 owner、显式只读 RAM 诊断，
+再做指定存储设备真机验收和失败恢复。USB 其余接口及完整 20 类硬件
+目标继续保留，不把模型或链接通过当作全硬件支持完成。

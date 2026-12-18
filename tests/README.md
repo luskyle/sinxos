@@ -697,6 +697,19 @@ ENODATA、短读及 CBW 超时后显式 reset/reprobe。24 份编译成功的反
 控制均被断言拒绝。两种 ARM64 库/正常镜像及独立保留新 API 的 ELF
 链接通过；正常 ELF 没有提取这些对象，尚无 block/VFS/BSP 或真机调用。
 
+随后新增默认关闭的 `CONFIG_SCSI_BLOCK`。storage runner 将
+`test_scsi_block.c` 以 32/64 位 VFS ABI、有/无 pseudofs operations
+运行四组各 83 场景：精确 geometry 表示、共享 owner、等待注册竞争、
+短前缀读取、generation 失效、owner quarantine、offline/移除及旧
+inode 回调。`unregister_blockdriver` 的 EBUSY 是先 unlink 后检查
+引用，不能当作路径仍存在或直接重试；延迟回调与同路径新介质有断言。
+USB runner 的 `test_usb_msc_block.c` 经真实 block/SCSI/MSC/BOT/xHCI，
+两个 ABI 各 30 会话、145/185 条 wire 命令，CBW 内核对共享 owner
+持有，模型调用生产 xhci_stop 后 poison transport 再调用旧 inode。19 份编译成功的
+反向控制均被两个 ABI 断言拒绝（38 次），四种非法配置由生产 CMake
+驱动 guard 拒绝。两个隔离 ABI 的 ARM64 库/ELF 和独立保留全部
+11 个 API 的 ELF 实际链接通过；没有 BSP 调用、镜像生成或上板。
+
 新版 `--xhci-test` 增加 `XHCITEST ROOT port=...` 和
 `XHCITEST SLOTS identified=N closed=N`，逐个识别其他已连接根端口的
 设备并显式 Disable Slot。新增设备只读取描述符；原主设备若为 USB 2.0

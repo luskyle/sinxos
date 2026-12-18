@@ -20,6 +20,7 @@ static size_t inject_index;
 static unsigned int inject_kind;
 static unsigned int msc_scenarios;
 static unsigned int msc_commands;
+static void (*msc_command_guard)(void);
 
 static void scsi_wire_payload(unsigned int slot, unsigned int id,
                                 struct xhci_trb_s *trb)
@@ -28,6 +29,7 @@ static void scsi_wire_payload(unsigned int slot, unsigned int id,
   uint8_t *bytes = (uint8_t *)(uintptr_t)(trb->parameter - FAKE_BUS_OFFSET);
   if (phase == 0)
     {
+      if (msc_command_guard != NULL) { msc_command_guard(); }
       assert(id == 2 && target.next < target.count);
       current_step = &target.steps[target.next];
       wire.expected_length = current_step->allocation;
@@ -270,7 +272,11 @@ static void msc_rejections(void)
   msc_scenarios += 4;
 }
 
-int main(void)
+#ifndef USB_MSC_TEST_MAIN
+#define USB_MSC_TEST_MAIN main
+#endif
+
+int USB_MSC_TEST_MAIN(void)
 {
   msc_reads();
   msc_failures();

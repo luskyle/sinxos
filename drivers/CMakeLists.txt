@@ -225,6 +225,14 @@ if(CONFIG_XHCI)
     usb/usb_msc.c storage/scsi.c)
 endif()
 
+if(CONFIG_SCSI_BLOCK)
+  if(NOT CONFIG_XHCI OR NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BUILD_FLAT OR
+     CONFIG_SMP OR CONFIG_DISABLE_MOUNTPOINT)
+    message(FATAL_ERROR "SCSI_BLOCK requires XHCI, single-core ARM64 flat build and mountpoint support")
+  endif()
+  target_sources(drivers PRIVATE storage/scsi_block.c)
+endif()
+
 if(CONFIG_USB_HUB)
   target_sources(drivers PRIVATE usb/usb_hub.c)
 endif()

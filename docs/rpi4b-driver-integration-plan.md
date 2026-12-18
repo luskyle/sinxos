@@ -285,8 +285,13 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
   117 个实际 SCSI/MSC/BOT/xHCI 组合场景（719 条命令链）及 24 份
   编译成功的反向控制通过；完整 USB suite、两种 ARM64 库/正常
   镜像和独立保留新 API 的 ELF 链接通过。正常 BSP 尚未提取新对象。
-  接下来仍需只读 block/VFS、controller 统一串行与生命周期、
-  显式 BSP RAM 诊断和指定存储设备真机验收。
+  此后默认关闭的只读 block/VFS 已实现：精确 VFS geometry、
+  显式共享 owner、offline/一次 detach/tombstone。四组各 83 个
+  block 场景、两 ABI 各 30 实际 USB 会话（145/185 命令）及 19 份
+  双 ABI 反向控制、四种配置拒绝通过；两个隔离 ARM64 ABI 构建及
+  独立 11 API ELF 链接通过。实际 BSP 尚未提供统一 owner，也未
+  注册节点。接下来仍需 BSP controller 统一串行与生命周期、
+  显式 RAM 诊断和指定存储设备真机验收。
 
 ### 阶段 4：显示、GPU、视频和平台收尾
 
