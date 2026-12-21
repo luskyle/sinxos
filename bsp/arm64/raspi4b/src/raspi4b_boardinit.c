@@ -24,6 +24,11 @@ int raspi4b_thermal_register(void);
 #  include "raspi4b_clock.h"
 #  include "raspi4b_firmware.h"
 #endif
+#ifdef CONFIG_RASPI4B_I2S_PROBE
+#  include "sinxos/arch/arch.h"
+#  include "raspi4b_i2s_device.h"
+static struct raspi4b_i2s_device_s g_i2s_probe;
+#endif
 #ifdef CONFIG_RASPI4B_PM
 #  include "raspi4b_pm.h"
 #endif
@@ -155,6 +160,34 @@ void board_late_initialize(void)
   if (ret < 0)
     {
       raspi4b_console_error("initialize firmware/CPRMAN clocks", ret);
+    }
+#endif
+
+#ifdef CONFIG_RASPI4B_I2S_PROBE
+  ret = raspi4b_i2s_device_initialize_board(&g_i2s_probe, 1);
+  if (ret == 0)
+    {
+      ret = raspi4b_i2s_device_close(&g_i2s_probe);
+    }
+  if (ret < 0)
+    {
+      raspi4b_console_error("I2S device probe/restore", ret);
+      const char *failed =
+        "I2SDEV PROBE FAIL state=unknown_or_retained recovery=reboot-required "
+        "visual=unverified\n";
+      while (*failed != '\0')
+        {
+          up_putc(*failed++);
+        }
+    }
+  else
+    {
+      const char *passed =
+        "I2SDEV PROBE PASS mode=restore-only visual=unverified\n";
+      while (*passed != '\0')
+        {
+          up_putc(*passed++);
+        }
     }
 #endif
 

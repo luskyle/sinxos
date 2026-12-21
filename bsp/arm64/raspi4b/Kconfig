@@ -178,6 +178,18 @@ config RASPI4B_I2S_DEVICE
 	  the ARM generic timer behind the resident I2S bus API. No boot entry,
 	  parent PLL lease, stable-parent proof or physical audio acceptance.
 
+config RASPI4B_I2S_PROBE
+	bool "Probe and restore the composed I2S device during board init"
+	depends on RASPI4B_I2S_DEVICE
+	default n
+	help
+	  Dedicated hardware diagnostic only. Initialize the I2S device from the
+	  final runtime DTB and immediately close it without enabling PCM clocks,
+	  directions or audio. Prints PASS only when full initialization and
+	  restoration close succeed; FAIL retains no false success marker. Requires
+	  controlled wiring/electrical review and never substitutes for waveform or
+	  receiver acceptance.
+
 config RASPI4B_PWM_BUS
 	bool "Build the Raspberry Pi 4B PWM resource lifecycle adapter"
 	depends on RASPI4B_PWM_RESOURCES && BCM2711_PWM

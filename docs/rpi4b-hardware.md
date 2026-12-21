@@ -5565,3 +5565,19 @@ identity I²S映射和ARM generic timer，调用同一设备组合初始化。�
 清理不确定时保留claim。若bus已部分建立且清理失败，初始化返回EUCLEAN但把
 faulted对象发布给调用者以支持recover_close。发布只重绑仍活跃的core/PCM
 identity，避免为已卸载core创建虚假对象。对应恢复与并发模型通过。
+
+
+### 2026-12-21：I²S 无输出探针入口（已构建，未真机运行）
+
+默认关闭的`RASPI4B_I2S_PROBE`在板级时钟发现之后调用
+`raspi4b_i2s_device_initialize_board(&g_i2s_probe,1)`，成功后立即
+`raspi4b_i2s_device_close`。它不调用apply、不设速率、不启用TX/RX，只验证真实
+FDT/CPRMAN父源/pinctrl快照与恢复关闭路径；引脚会短暂切到已准入I²S复用，
+所以只能用于显式选择的专用硬件窗口。
+
+仅初始化与close都成功才打印
+`I2SDEV PROBE PASS mode=restore-only visual=unverified`。失败打印
+`I2SDEV PROBE FAIL state=unknown_or_retained recovery=reboot-required`并保存
+全局故障对象直到复位；不得作为音频、DMA/IRQ或全硬件PASS。实际ARM64专用
+镜像已构建，并核对initialize_board符号、PASS/FAIL标记和无未解析符号；尚未
+在Pi 4B运行，也未验证物理总线空闲/电气恢复。

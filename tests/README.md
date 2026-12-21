@@ -1543,3 +1543,8 @@ I²S设备单所有权/保留故障回归：第二device并发初始化返回EBU
 持久pinctrl失败使初始化返回EUCLEAN但发布可恢复device，修复后recover_close
 成功并释放claim。发布时只重绑仍存在的core/PCM身份，不再为已卸载core
 伪造identity。
+
+I²S恢复关闭探针验证（2026-12-21）：RASPI4B_I2S_PROBE默认关闭；专用ARM64
+镜像包含实际initialize_board调用、PASS `mode=restore-only visual=unverified`
+及FAIL retained/reboot-required字符串；没有真机运行，不把PASS字符串存在当作
+硬件通过。
