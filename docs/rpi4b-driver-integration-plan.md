@@ -1687,3 +1687,11 @@ VTIME=0与速率并映射BOTHER，保留timeout及故障恢复；RX新增临界�
 完整serial和真实BSP ARM64栈构建通过，普通ELF含read_raw_locked/定时路径。
 仍无阻塞写、行规则/信号/回显、校验/停止位、软件流控或真机验收；
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22 PL011有界阻塞写与TX就绪：核心加入FR/CTS只读查询和单字节FIFO本
+写入，BSP核对pin；设备逐字节写，阻塞模式释放锁并1-tick睡眠重试，O_NONBLOCK
+短写/EAGAIN，超时/EINTR/错误保留部分计数并锁存硬件故障，等待中拒绝关闭和
+配置。13份反向控制编译后被拒绝，完整serial/video和真实BSP ARM64栈构建通过；
+当前无TX IRQ事件唤醒，poll POLLOUT可查询真实背压但不会由TX完成主动唤醒。
+仍无TX IRQ/DMA、行规则/信号/回显、校验/停止位、软件流控或真机验收；
+`hardware_verified=false`，全部20类目标仍未完成。

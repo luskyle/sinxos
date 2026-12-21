@@ -205,11 +205,18 @@ int raspi4b_uart_board_configure(struct raspi4b_uart_board_s *board,
   return 0;
 }
 
-int raspi4b_uart_board_write(struct raspi4b_uart_board_s *board,
-                             const uint8_t *bytes, size_t count,
-                             unsigned int timeout_us)
+int raspi4b_uart_board_tx_ready(struct raspi4b_uart_board_s *board)
 {
-  assert(board != NULL && bytes != NULL && count != 0 && timeout_us != 0);
+  assert(board != NULL && board->identity == board);
+  if (!board->bus.uart.active || board->fault) return 0;
+  return 1;
+}
+
+int raspi4b_uart_board_write_byte(struct raspi4b_uart_board_s *board,
+                                  uint8_t byte)
+{
+  (void)byte;
+  assert(board != NULL && board->identity == board);
   g_board_write_calls++;
   if (!board->bus.uart.active || board->fault) return -EIO;
   log_event('w');
@@ -542,7 +549,8 @@ int main(void)
          g_manager.slots[0].rx.started &&
          strcmp(g_log, "fs") == 0);
   uint8_t byte = 'q';
-  assert(g_ops[0].write(g_ops[0].context, &byte, 1, 1000) == 0);
+  assert(g_ops[0].write_ready(g_ops[0].context) == 1);
+  assert(g_ops[0].write_byte(g_ops[0].context, byte) == 0);
   assert(g_ops[0].read(g_ops[0].context, &byte, 1, 1000) == 0 && byte == 'R');
   assert(g_ops[0].flush(g_ops[0].context, 1000) == 0);
   assert(g_board_write_calls == 1 && g_rx_read_calls == 1 &&
@@ -571,6 +579,7 @@ int main(void)
   assert(g_ops[0].ready(g_ops[0].context) == -EUCLEAN);
   g_manager.slots[0].rx.fault = false;
   g_manager.slots[0].board.bus.fault = true;
+  assert(g_ops[0].write_ready(g_ops[0].context) == -EUCLEAN);
   assert(g_ops[0].recover(g_ops[0].context) == 0);
   assert(g_board_recover_calls == 1 && !g_manager.slots[0].rx.started);
 

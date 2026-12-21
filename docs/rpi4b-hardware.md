@@ -8553,3 +8553,23 @@ VMIN/VTIME回读均经模型断言；10份反向控制编译后被断言拒绝�
 仍无阻塞写、行规则/信号/回显、5..7位/校验/停止位、独立速率、软件流控、TX IRQ/
 DMA、UART PWM/调制或真机termios收发验收，`hardware_verified=false`，UART及
 全部20类硬件目标仍未完成。
+
+2026-12-22：PL011有界阻塞写与TX就绪。PL011核心新增只读TX/CTS就绪查询和
+单字节非阻塞FIFO入口，背压返回EAGAIN且不锁存；完整polling write仍保留。
+总线/板级每次查询或写字节都核对pin租约并传播core fault。字符设备逐字节写：
+O_NONBLOCK返回部分计数或EAGAIN；阻塞模式释放互斥锁，在write等待信号量上
+执行1-tick睡眠重试直到FIFO/CTS可写、外层timeout或EINTR；成功表示字节进入
+FIFO，tcdrain/flush负责发送完成。当前没有TX IRQ事件源，不声称中断驱动发送。
+
+核心、总线、管理器和设备共13份反向控制编译后被断言拒绝；完整serial/video
+回归和真实BSP ARM64完整UART栈构建通过。普通ELF含实际write_raw_locked和TX
+就绪/单字节路径，强制API ELF `nm -u`为空。普通ELF SHA-256
+`29fa8d10ebafce737ee5415973c66e0f3395ca98f468943a2ce4fd56d4c067cb`，raw镜像
+`498c1c9d710dd08d24e16914bc5a6403dba3c57811de73d397ed694e31c9dbc4`，强制ELF
+`24bf9c5a3679f6159f50d69a24d6360b77f1ae48094bfe561738fc03e6335874`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-blocking-write-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-blocking-write-20261222-reverse`。
+`poll` POLLOUT现查询真实TX/CTS就绪，但尚无TX IRQ唤醒，需依赖poll timeout重查。
+仍无TX IRQ事件、DMA、行规则/信号/回显、5..7位/校验/停止位、软件流控、UART PWM/
+调制或真机termios/收发验收，`hardware_verified=false`，全部20类目标仍未完成。

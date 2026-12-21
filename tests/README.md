@@ -2781,3 +2781,14 @@ flush路径，强制ELF链接`tcgetattr`/`tcsetattr`/`tcdrain`/`tcflush`且`nm -
 软件流控、阻塞写或真机termios验收，hardware_verified=false。
 
 PL011 raw部分读取与VMIN/VTIME回归（2026-12-22）：设备read改为逐字节消费和短读返回，覆盖VMIN阈值、VMIN=0/VTIME=0立即返回、VMIN=0/VTIME>0定时、首字节后字节间重新计时、O_NONBLOCK有数据短读、EINTR部分返回、外层timeout安全上限、VMIN>length、定时tick参数及termios回读。10份反向控制编译成功并被断言拒绝；完整serial回归和真实BSP ARM64普通ELF实际read_raw_locked/定时器路径、强制API ELF `nm -u`为空。证据`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-raw-read-20261222-arm64`，反向控制`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-raw-read-20261222-reverse`。阻塞写、行规则/信号/回显、校验/停止位、软件流控或真机验收仍未覆盖，hardware_verified=false。
+
+PL011有界阻塞写与TX就绪回归（2026-12-22）：核心新增TX/CTS只读就绪和单字节
+FIFO入口，保持背压`EAGAIN`不锁存；总线/板级包装核对pin并传播故障。独占设备
+按字节写，忙时释放互斥锁作1-tick睡眠重试，配置timeout为外层边界；覆盖非阻塞
+空写/短写、FIFO满与CTS、唤醒续写、超时部分返回、硬件错误FAULT、等待中关闭/
+ioctl拒绝、TX背压poll及管理器故障传播。13份反向控制编译成功并被断言拒绝；
+完整serial/video及真实BSP ARM64普通ELF实际实现路径/强制API ELF通过。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-blocking-write-20261222-arm64`，
+反向控制`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-blocking-write-20261222-reverse`。
+尚缺TX IRQ事件唤醒、DMA、行规则/信号/回显、校验/停止位、软件流控或真机验收，
+hardware_verified=false。

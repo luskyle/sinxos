@@ -364,6 +364,58 @@ int raspi4b_uart_bus_write(struct raspi4b_uart_bus_s *bus,
   return ret;
 }
 
+int raspi4b_uart_bus_tx_ready(struct raspi4b_uart_bus_s *bus)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!valid(bus) || !bus->ready)
+    {
+      return -ENODEV;
+    }
+  if (bus->fault || bus->uart.fault)
+    {
+      return -EUCLEAN;
+    }
+  int ret = check_pins(bus);
+  if (ret == 0)
+    {
+      ret = pl011_uart_tx_ready(&bus->uart);
+      if (ret < 0)
+        {
+          ret = normal(ret);
+          if (bus->uart.fault)
+            {
+              bus->fault = true;
+            }
+        }
+    }
+  return ret;
+}
+
+int raspi4b_uart_bus_write_byte(struct raspi4b_uart_bus_s *bus, uint8_t byte)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!valid(bus) || !bus->ready)
+    {
+      return -ENODEV;
+    }
+  if (bus->fault || bus->uart.fault)
+    {
+      return -EUCLEAN;
+    }
+  int ret = check_pins(bus);
+  if (ret == 0)
+    {
+      ret = core_result(bus, pl011_uart_write_byte(&bus->uart, byte));
+    }
+  return ret;
+}
+
 int raspi4b_uart_bus_read(struct raspi4b_uart_bus_s *bus, uint8_t *bytes,
                           size_t count, unsigned int timeout_us)
 {

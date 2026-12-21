@@ -577,6 +577,15 @@ int main(int argc, char **argv)
   assert(raspi4b_uart_bus_write(&g_bus, tx, sizeof(tx), 1000) == 0);
   assert(g_uart.transmitted_count == sizeof(tx) &&
          memcmp(g_uart.transmitted, tx, sizeof(tx)) == 0);
+  assert(raspi4b_uart_bus_tx_ready(&g_bus) == 1);
+  g_uart.extra_fr_bits = FR_TXFF;
+  assert(raspi4b_uart_bus_tx_ready(&g_bus) == 0 &&
+         raspi4b_uart_bus_write_byte(&g_bus, 'B') == -EAGAIN);
+  g_uart.extra_fr_bits = 0;
+  assert(raspi4b_uart_bus_tx_ready(&g_bus) == 1 &&
+         raspi4b_uart_bus_write_byte(&g_bus, 'B') == 0 &&
+         g_uart.transmitted_count == sizeof(tx) + 1u &&
+         g_uart.transmitted[sizeof(tx)] == 'B');
   push_rx('R');
   uint8_t rx = 0;
   assert(raspi4b_uart_bus_read(&g_bus, &rx, 1, 1000) == 0 && rx == 'R');
@@ -591,6 +600,8 @@ int main(int argc, char **argv)
   unsigned int reads = g_uart.reads, writes = g_uart.writes;
   g_uart.interrupt = true;
   assert(raspi4b_uart_bus_configure(&g_bus, 230400, false) == -EPERM);
+  assert(raspi4b_uart_bus_tx_ready(&g_bus) == -EPERM);
+  assert(raspi4b_uart_bus_write_byte(&g_bus, 'x') == -EPERM);
   assert(raspi4b_uart_bus_write(&g_bus, tx, 1, 10) == -EPERM);
   assert(raspi4b_uart_bus_read(&g_bus, &rx, 1, 10) == -EPERM);
   assert(raspi4b_uart_bus_flush(&g_bus, 10) == -EPERM);
@@ -618,6 +629,11 @@ int main(int argc, char **argv)
   assert(raspi4b_uart_bus_configure(&g_bus, 115200u, true) == 0);
   assert(g_uart.regs[CR / 4] == 0xc301u);
   g_uart.cts = false;
+  unsigned int tx_writes = g_uart.writes;
+  assert(raspi4b_uart_bus_tx_ready(&g_bus) == 0);
+  assert(raspi4b_uart_bus_write_byte(&g_bus, 'x') == -EAGAIN &&
+         g_uart.writes == tx_writes && !g_bus.fault &&
+         !g_bus.uart.fault);
   assert(raspi4b_uart_bus_write(&g_bus, tx, 1, 8) == -ETIMEDOUT);
   assert(g_bus.fault && g_bus.uart.fault && g_platform_held && g_pin_active);
   assert(raspi4b_uart_bus_recover(&g_bus) == 0);

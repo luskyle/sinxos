@@ -81,6 +81,8 @@ int raspi4b_uart_bus_configure(struct raspi4b_uart_bus_s *bus,
 int raspi4b_uart_bus_write(struct raspi4b_uart_bus_s *bus,
                            const uint8_t *bytes, size_t count,
                            unsigned int timeout_us);
+int raspi4b_uart_bus_tx_ready(struct raspi4b_uart_bus_s *bus);
+int raspi4b_uart_bus_write_byte(struct raspi4b_uart_bus_s *bus, uint8_t byte);
 int raspi4b_uart_bus_read(struct raspi4b_uart_bus_s *bus, uint8_t *bytes,
                           size_t count, unsigned int timeout_us);
 int raspi4b_uart_bus_flush(struct raspi4b_uart_bus_s *bus,

@@ -775,6 +775,8 @@ static void test_interrupt_context(void)
   unsigned int writes = model.writes;
   model.interrupt = true;
   assert(pl011_uart_configure(&uart, 230400, false) == -EPERM);
+  assert(pl011_uart_tx_ready(&uart) == -EPERM);
+  assert(pl011_uart_write_byte(&uart, 'x') == -EPERM);
   assert(pl011_uart_write(&uart, &byte, 1, 10) == -EPERM);
   assert(pl011_uart_read(&uart, &byte, 1, 10) == -EPERM);
   assert(pl011_uart_flush(&uart, 10) == -EPERM);
@@ -785,6 +787,43 @@ static void test_interrupt_context(void)
   assert(model.reads == reads && model.writes == writes);
   assert(uart.active && !uart.fault);
   model.interrupt = false;
+}
+
+static void test_nonblocking_tx_entry(void)
+{
+  struct pl011_uart_s uart;
+  uint8_t byte = 0;
+
+  setup(&uart, false);
+  model.hold_tx = true;
+  assert(pl011_uart_tx_ready(&uart) == 1);
+  for (unsigned int i = 0; i < CAPACITY; i++)
+    {
+      assert(pl011_uart_write_byte(&uart, (uint8_t)i) == 0);
+    }
+  assert(model.tx_count == CAPACITY && model.transmitted_count == 0);
+  unsigned int writes = model.writes;
+  assert(pl011_uart_tx_ready(&uart) == 0);
+  assert(pl011_uart_write_byte(&uart, 'z') == -EAGAIN &&
+         model.writes == writes && !uart.fault && uart.active);
+  model.hold_tx = false;
+  assert(pl011_uart_tx_ready(&uart) == 1 && model.tx_count == 0 &&
+         model.transmitted_count == CAPACITY);
+  assert(pl011_uart_write_byte(&uart, 'z') == 0 &&
+         model.tx_count == 1 && model.transmitted_count == CAPACITY);
+
+  setup(&uart, true);
+  model.cts = false;
+  assert(pl011_uart_tx_ready(&uart) == 0);
+  assert(pl011_uart_write_byte(&uart, 'x') == -EAGAIN &&
+         !uart.fault && model.tx_count == 0);
+  model.cts = true;
+  assert(pl011_uart_tx_ready(&uart) == 1);
+  assert(pl011_uart_write_byte(&uart, 'x') == 0 && model.tx_count == 1);
+
+  memset(&uart, 0, sizeof(uart));
+  assert(pl011_uart_tx_ready(NULL) == -ENODEV);
+  assert(pl011_uart_write_byte(NULL, byte) == -ENODEV);
 }
 
 int main(void)
@@ -798,6 +837,7 @@ int main(void)
   test_io_faults_and_cleanup();
   test_drift_recovery_and_lifecycle();
   test_interrupt_context();
+  test_nonblocking_tx_entry();
   puts("PL011 bounded polled UART tests passed.");
   return 0;
 }

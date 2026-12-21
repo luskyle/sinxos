@@ -266,6 +266,38 @@ int raspi4b_uart_board_write(struct raspi4b_uart_board_s *board,
                                                timeout_us));
 }
 
+int raspi4b_uart_board_tx_ready(struct raspi4b_uart_board_s *board)
+{
+  if (!valid(board) || !board->ready)
+    {
+      return -ENODEV;
+    }
+  if (board->fault)
+    {
+      return -EUCLEAN;
+    }
+  int ret = raspi4b_uart_bus_tx_ready(&board->bus);
+  if (ret < 0)
+    {
+      return observe(board, ret);
+    }
+  return ret;
+}
+
+int raspi4b_uart_board_write_byte(struct raspi4b_uart_board_s *board,
+                                  uint8_t byte)
+{
+  if (!valid(board) || !board->ready)
+    {
+      return -ENODEV;
+    }
+  if (board->fault)
+    {
+      return -EUCLEAN;
+    }
+  return observe(board, raspi4b_uart_bus_write_byte(&board->bus, byte));
+}
+
 int raspi4b_uart_board_read(struct raspi4b_uart_board_s *board,
                             uint8_t *bytes, size_t count,
                             unsigned int timeout_us)

@@ -47,7 +47,8 @@ struct pl011_uart_dev_status_s
 struct pl011_uart_dev_ops_s
 {
   /* Lower-half calls are serialized by this device and must return zero or
-   * a negative errno. write/flush are complete-or-fault. read zeros its
+   * a negative errno. flush is complete-or-fault and write_byte is one
+   * nonblocking FIFO/CTS-permitted byte. read zeros its
    * caller range on error; -EUCLEAN means the lower hardware state requires
    * explicit recover, while timeout/line errors may be retried. restore
    * returns the lower transport to a healthy stopped state; recover does the
@@ -55,8 +56,11 @@ struct pl011_uart_dev_ops_s
    * repaired.
    */
   int (*configure)(void *context, uint32_t baud_hz, bool flow_control);
-  int (*write)(void *context, const uint8_t *bytes, size_t count,
-               unsigned int timeout_us);
+  /* Nonblocking TX entry: write_ready reports FIFO/CTS permission as 1/0
+   * or a negative fault; write_byte consumes one permitted byte and returns
+   * -EAGAIN if no longer ready. The device supplies bounded waiting. */
+  int (*write_ready)(void *context);
+  int (*write_byte)(void *context, uint8_t byte);
   int (*read)(void *context, uint8_t *bytes, size_t count,
               unsigned int timeout_us);
   int (*flush)(void *context, unsigned int timeout_us);
@@ -75,12 +79,14 @@ struct pl011_uart_dev_s
   struct pl011_uart_dev_ops_s ops;
   mutex_t lock;
   sem_t read_wait;
+  sem_t write_wait;
   struct pollfd *poll;
   char path[PL011_UART_DEV_PATH_MAX];
   struct pl011_uart_dev_config_s config;
   struct termios termios;
   unsigned int opens;
   volatile unsigned int waiters;
+  volatile unsigned int write_waiters;
   bool registered;
   bool configured;
   bool fault;
@@ -104,15 +110,19 @@ int pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault);
 /* 0666 exclusive UART character device. SET_CONFIG is explicit and accepts a
  * complete 8N1 + optional flow configuration plus timeout 1..1000000us; an
  * existing stream is restored before reconfiguration. Reads/writes are
- * bounded to 4096 bytes and raw (no line editing). TX/flush/configuration
- * faults latch FAULT until RESTORE/recover or close retry succeeds. A read
+ * bounded to 4096 bytes and raw (no line editing). Writes query FIFO/CTS
+ * permission per byte and wait with one-tick sleeps until the configured
+ * deadline; EAGAIN/timeout may return a partial count without fault. Hardware,
+ * flush and configuration faults latch FAULT until RESTORE/recover or close
+ * retry succeeds. A read
  * rejects and zeros the complete caller range; only -EUCLEAN latches device
  * FAULT so timeout/framing/overrun errors remain retryable. seek is ESPIPE.
  * poll reports read/write readiness for configured sessions and error before
  * configuration or after FAULT. A blocking read waits for readiness with the
  * configured bounded timeout; O_NONBLOCK rejects an empty lower ready query.
  * Raw termios exposes 8N1, optional symmetric CRTSCTS, noncanonical
- * VMIN/VTIME partial reads and writes/flush/drain through TCGETS/TCSETS(and
- * W/F)/TCFLSH/TCDRN; line discipline and parity/stop overrides are rejected.
- * No blocking write, TX mixing, DMA or TX IRQ is exposed yet.
+ * VMIN/VTIME partial reads and bounded write/flush/drain through TCGETS/
+ * TCSETS(and W/F)/TCFLSH/TCDRN; line discipline and parity/stop overrides are
+ * rejected. Write waiting is bounded sleep-retry without a TX event or IRQ;
+ * no TX mixing, DMA or TX IRQ is exposed yet.
  */

@@ -513,6 +513,14 @@ int main(int argc, char **argv)
   uint8_t byte = 'Z';
   assert(raspi4b_uart_board_write(&g_board, &byte, 1, 1000) == 0);
   assert(g_regs[DR / 4] == 'Z');
+  assert(raspi4b_uart_board_tx_ready(&g_board) == 1);
+  g_regs[FR / 4] = FR_CLEAN | FR_TXFF;
+  assert(raspi4b_uart_board_tx_ready(&g_board) == 0 &&
+         raspi4b_uart_board_write_byte(&g_board, 'Q') == -EAGAIN);
+  g_regs[FR / 4] = FR_CLEAN;
+  assert(raspi4b_uart_board_tx_ready(&g_board) == 1 &&
+         raspi4b_uart_board_write_byte(&g_board, 'Q') == 0 &&
+         g_regs[DR / 4] == 'Q');
   g_regs[FR / 4] = 0x80u;
   g_regs[DR / 4] = 'R';
   byte = 0;
@@ -527,6 +535,8 @@ int main(int argc, char **argv)
   unsigned int reads = g_pin_check_calls;
   g_interrupt = true;
   assert(raspi4b_uart_board_configure(&g_board, 230400u, false) == -EPERM);
+  assert(raspi4b_uart_board_tx_ready(&g_board) == -EPERM);
+  assert(raspi4b_uart_board_write_byte(&g_board, 'x') == -EPERM);
   assert(raspi4b_uart_board_write(&g_board, &byte, 1, 10) == -EPERM);
   assert(raspi4b_uart_board_read(&g_board, &byte, 1, 10) == -EPERM);
   assert(raspi4b_uart_board_flush(&g_board, 10) == -EPERM);

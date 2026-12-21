@@ -188,7 +188,7 @@ config PL011_UART_DEV
 	  PL011 configure/read/write/flush/restore/recover callbacks. Configuration
 	  is explicit through STATUS/GET/SET/RESTORE/FLUSH ioctls, transfers are
 	  bounded to 4096 bytes, and hardware faults latch until explicit recovery
-	  or a successful close retry. Poll, bounded blocking reads and a raw
+	  or a successful close retry. Poll, bounded blocking reads/writes and a raw
 	  8N1 termios subset (TCGETS/TCSETS/TCFLSH/TCDRN) are provided. No line
 	  discipline, mixed modes, DMA or TX IRQ is provided.
 

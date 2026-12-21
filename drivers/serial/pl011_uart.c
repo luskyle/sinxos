@@ -432,6 +432,51 @@ static int transfer_failure(struct pl011_uart_s *uart, int error)
   return error;
 }
 
+int pl011_uart_tx_ready(struct pl011_uart_s *uart)
+{
+  if (up_interrupt_context()) return -EPERM;
+  if (!valid(uart)) return -ENODEV;
+  if (uart->fault) return -EUCLEAN;
+  if (!uart->active) return -EINVAL;
+  int ret = matches(uart);
+  uint32_t frame = 0;
+  if (ret == 0)
+    {
+      ret = read_frame(uart, &frame);
+    }
+  if (ret < 0)
+    {
+      return transfer_failure(uart, ret);
+    }
+  return (frame & FR_TXFF) == 0 &&
+         (!uart->flow_control || (frame & FR_CTS) != 0) ? 1 : 0;
+}
+
+int pl011_uart_write_byte(struct pl011_uart_s *uart, uint8_t byte)
+{
+  if (up_interrupt_context()) return -EPERM;
+  if (!valid(uart)) return -ENODEV;
+  if (uart->fault) return -EUCLEAN;
+  if (!uart->active) return -EINVAL;
+  int ret = matches(uart);
+  uint32_t frame = 0;
+  if (ret == 0)
+    {
+      ret = read_frame(uart, &frame);
+    }
+  if (ret == 0 &&
+      ((frame & FR_TXFF) != 0 ||
+       (uart->flow_control && (frame & FR_CTS) == 0)))
+    {
+      return -EAGAIN;
+    }
+  if (ret == 0)
+    {
+      ret = reg_write(uart, UART_DR, byte);
+    }
+  return ret < 0 ? transfer_failure(uart, ret) : 0;
+}
+
 int pl011_uart_write(struct pl011_uart_s *uart, const uint8_t *bytes,
                      size_t count, unsigned int timeout_us)
 {

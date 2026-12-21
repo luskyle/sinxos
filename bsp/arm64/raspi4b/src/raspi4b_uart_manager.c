@@ -106,12 +106,23 @@ static int bridge_configure(void *context, uint32_t baud_hz,
   return 0;
 }
 
-static int bridge_write(void *context, const uint8_t *bytes, size_t count,
-                        unsigned int timeout_us)
+static int bridge_write_ready(void *context)
 {
   struct raspi4b_uart_manager_slot_s *slot = context;
-  int ret = normal(raspi4b_uart_board_write(&slot->board, bytes, count,
-                                            timeout_us));
+  if (board_faulted(slot) || slot->manager->fault ||
+      slot->manager->clock.fault || slot->manager->irq.fault)
+    {
+      return -EUCLEAN;
+    }
+  int ret = raspi4b_uart_board_tx_ready(&slot->board);
+  return ret < 0 && (board_faulted(slot) || slot->manager->irq.fault) ?
+         -EUCLEAN : ret;
+}
+
+static int bridge_write_byte(void *context, uint8_t byte)
+{
+  struct raspi4b_uart_manager_slot_s *slot = context;
+  int ret = normal(raspi4b_uart_board_write_byte(&slot->board, byte));
   return ret < 0 && (board_faulted(slot) || slot->manager->irq.fault) ?
          -EUCLEAN : ret;
 }
@@ -210,7 +221,8 @@ static int bridge_recover(void *context)
 static const struct pl011_uart_dev_ops_s g_bridge_ops =
 {
   .configure = bridge_configure,
-  .write = bridge_write,
+  .write_ready = bridge_write_ready,
+  .write_byte = bridge_write_byte,
   .read = bridge_read,
   .flush = bridge_flush,
   .discard = bridge_discard,

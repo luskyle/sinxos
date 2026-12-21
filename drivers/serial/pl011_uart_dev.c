@@ -111,7 +111,16 @@ static pollevent_t ready_events(const struct pl011_uart_dev_s *dev,
   pollevent_t events = 0;
   if (access != O_RDONLY)
     {
-      events |= POLLOUT;
+      int ready = dev->ops.write_ready(dev->ops.context);
+      if (ready < 0)
+        {
+          *lower_fault = true;
+          return POLLERR;
+        }
+      if (ready > 0)
+        {
+          events |= POLLOUT;
+        }
     }
   if (access != O_WRONLY)
     {
@@ -419,7 +428,8 @@ static int interface_close(struct file *file)
     {
       ret = -EUCLEAN;
     }
-  else if (dev->poll != NULL || dev->waiters != 0)
+  else if (dev->poll != NULL || dev->waiters != 0 ||
+           dev->write_waiters != 0)
     {
       ret = -EBUSY;
     }
@@ -451,6 +461,11 @@ static int interface_ioctl(struct file *file, int command,
   if (!dev->registered || dev->opens == 0)
     {
       ret = -ENODEV;
+      goto out;
+    }
+  if (dev->write_waiters != 0)
+    {
+      ret = -EBUSY;
       goto out;
     }
   switch (command)
@@ -649,6 +664,85 @@ out:
   return unlock_error(dev, ret);
 }
 
+static uint32_t ticks_remaining(clock_t start, uint32_t total);
+
+static ssize_t write_raw_locked(struct pl011_uart_dev_s *dev,
+                                struct file *file, const uint8_t *buffer,
+                                size_t length)
+{
+  uint32_t outer = USEC2TICK(dev->config.timeout_us);
+  if (outer == 0)
+    {
+      outer = 1;
+    }
+  clock_t start = clock_systime_ticks();
+  bool nonblock = (file->f_oflags & O_NONBLOCK) != 0;
+  unsigned int attempts = 0;
+  size_t count = 0;
+
+  while (count < length)
+    {
+      if (dev->fault)
+        {
+          return count != 0 ? (ssize_t)count : -EUCLEAN;
+        }
+      int ready = dev->ops.write_ready(dev->ops.context);
+      if (ready < 0)
+        {
+          fail_device(dev);
+          return count != 0 ? (ssize_t)count : ready;
+        }
+      if (ready > 0)
+        {
+          int ret = dev->ops.write_byte(dev->ops.context, buffer[count]);
+          if (ret == 0)
+            {
+              count++;
+              continue;
+            }
+          if (ret != -EAGAIN)
+            {
+              if (ret == -EUCLEAN || ret == -EIO)
+                {
+                  fail_device(dev);
+                }
+              return count != 0 ? (ssize_t)count : ret;
+            }
+        }
+
+      if (nonblock)
+        {
+          return count != 0 ? (ssize_t)count : -EAGAIN;
+        }
+      uint32_t remaining = ticks_remaining(start, outer);
+      if (remaining == 0 || ++attempts >= outer * 2u + 1024u)
+        {
+          return count != 0 ? (ssize_t)count : -ETIMEDOUT;
+        }
+
+      dev->write_waiters++;
+      int ret = unlock_error(dev, 0);
+      if (ret < 0)
+        {
+          dev->write_waiters--;
+          return count != 0 ? (ssize_t)count : ret;
+        }
+      int waited = nxsem_tickwait(&dev->write_wait, 1);
+      ret = lock_device(dev);
+      if (ret < 0)
+        {
+          dev->write_waiters--;
+          return count != 0 ? (ssize_t)count : ret;
+        }
+      dev->write_waiters--;
+      if (waited < 0 && waited != -ETIMEDOUT)
+        {
+          return count != 0 ? (ssize_t)count : waited;
+        }
+    }
+  return (ssize_t)count;
+}
+
 static ssize_t interface_write(struct file *file, const char *buffer,
                                size_t length)
 {
@@ -685,16 +779,14 @@ static ssize_t interface_write(struct file *file, const char *buffer,
     }
   else
     {
-      ret = dev->ops.write(dev->ops.context, (const uint8_t *)buffer, length,
-                           dev->config.timeout_us);
+      ret = (int)write_raw_locked(dev, file, (const uint8_t *)buffer, length);
       if (ret < 0)
         {
-          fail_device(dev);
+          return unlock_error(dev, ret);
         }
       else
         {
-          file->f_pos += (off_t)length;
-          ret = (int)length;
+          file->f_pos += (off_t)ret;
         }
     }
   return unlock_error(dev, ret);
@@ -1023,9 +1115,10 @@ int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
                             const struct pl011_uart_dev_ops_s *ops)
 {
   if (dev == NULL || !valid_path(path) || ops == NULL ||
-      ops->configure == NULL || ops->write == NULL || ops->read == NULL ||
-      ops->flush == NULL || ops->discard == NULL || ops->restore == NULL ||
-      ops->recover == NULL || ops->ready == NULL)
+      ops->configure == NULL || ops->write_ready == NULL ||
+      ops->write_byte == NULL || ops->read == NULL || ops->flush == NULL ||
+      ops->discard == NULL || ops->restore == NULL || ops->recover == NULL ||
+      ops->ready == NULL)
     {
       return -EINVAL;
     }
@@ -1058,6 +1151,14 @@ int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
       memset(dev, 0, sizeof(*dev));
       return ret;
     }
+  ret = nxsem_init(&dev->write_wait, 0, 0);
+  if (ret < 0)
+    {
+      (void)nxsem_destroy(&dev->read_wait);
+      (void)nxmutex_destroy(&dev->lock);
+      memset(dev, 0, sizeof(*dev));
+      return ret;
+    }
   ret = register_driver(dev->path, &g_pl011_uart_dev_fops, 0666, dev);
   if (ret > 0)
     {
@@ -1065,6 +1166,7 @@ int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
     }
   if (ret < 0)
     {
+      (void)nxsem_destroy(&dev->write_wait);
       (void)nxsem_destroy(&dev->read_wait);
       (void)nxmutex_destroy(&dev->lock);
       memset(dev, 0, sizeof(*dev));
@@ -1085,7 +1187,7 @@ int pl011_uart_dev_unregister(struct pl011_uart_dev_s *dev)
       return ret;
     }
   if (dev->opens != 0 || dev->poll != NULL || dev->waiters != 0 ||
-      dev->configured || dev->fault)
+      dev->write_waiters != 0 || dev->configured || dev->fault)
     {
       ret = -EBUSY;
     }
@@ -1104,6 +1206,7 @@ int pl011_uart_dev_unregister(struct pl011_uart_dev_s *dev)
   ret = unlock_error(dev, ret);
   if (ret == 0)
     {
+      (void)nxsem_destroy(&dev->write_wait);
       (void)nxsem_destroy(&dev->read_wait);
       (void)nxmutex_destroy(&dev->lock);
       memset(dev, 0, sizeof(*dev));
@@ -1122,7 +1225,8 @@ int pl011_uart_dev_recover_close(struct pl011_uart_dev_s *dev)
     {
       return ret;
     }
-  if (dev->opens != 0 || dev->poll != NULL || dev->waiters != 0)
+  if (dev->opens != 0 || dev->poll != NULL || dev->waiters != 0 ||
+      dev->write_waiters != 0)
     {
       ret = -EBUSY;
     }
@@ -1141,6 +1245,7 @@ int pl011_uart_dev_recover_close(struct pl011_uart_dev_s *dev)
   ret = unlock_error(dev, ret);
   if (ret == 0)
     {
+      (void)nxsem_destroy(&dev->write_wait);
       (void)nxsem_destroy(&dev->read_wait);
       (void)nxmutex_destroy(&dev->lock);
       memset(dev, 0, sizeof(*dev));

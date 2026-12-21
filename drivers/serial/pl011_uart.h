@@ -81,6 +81,12 @@ int pl011_uart_configure(struct pl011_uart_s *uart, uint32_t baud_hz,
  * both FIFOs and latches FAULT.  No DMA or IRQ is used. */
 int pl011_uart_write(struct pl011_uart_s *uart, const uint8_t *bytes,
                      size_t count, unsigned int timeout_us);
+/* Nonblocking TX entry for a blocking upper layer. tx_ready returns 1 when
+ * FIFO space and optional CTS permit one byte, 0 when backpressured, or a
+ * negative fault. write_byte consumes that one-byte permission without
+ * waiting for TXFE/BUSY; -EAGAIN means the owner must retry readiness. */
+int pl011_uart_tx_ready(struct pl011_uart_s *uart);
+int pl011_uart_write_byte(struct pl011_uart_s *uart, uint8_t byte);
 int pl011_uart_read(struct pl011_uart_s *uart, uint8_t *bytes,
                     size_t count, unsigned int timeout_us);
 int pl011_uart_flush(struct pl011_uart_s *uart, unsigned int timeout_us);

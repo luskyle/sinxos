@@ -420,3 +420,36 @@ configured timeout继续作为外层安全上限，限制VMIN>0/VTIME=0或首字
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-raw-read-20261222-reverse`。
 仍无行规则/信号/回显、5..7位/校验/停止位、独立速率、软件流控、阻塞写、
 TX IRQ/DMA、UART PWM/调制或真机termios/收发验收，`hardware_verified=false`。
+
+## PL011 有界阻塞写与 TX 就绪（2026-12-22）
+
+PL011核心新增`pl011_uart_tx_ready`和`pl011_uart_write_byte`：前者在核对全寄存器
+漂移后只读FR，返回FIFO有空间且满足可选CTS为1、背压为0、故障为负；后者只
+消费一个获准字节并返回，不等待TXFE/BUSY，背压返回`-EAGAIN`且不锁存FAULT。
+原有完整polling write继续提供全量提交并等待flush的语义。UART总线与板级包装
+在每次查询/写字节前检查pin租约并传播core fault；管理器将board/TX就绪和单字节
+写桥接到字符设备。
+
+独占设备不再用一次完整lower write阻塞调用者，而逐字节查询TX就绪：可写时
+调用单字节入口；暂时不可写时，`O_NONBLOCK`立即返回已写计数或`-EAGAIN`，阻塞
+模式释放设备互斥锁并在`write_wait`上执行1-tick睡眠重试，使用配置timeout作为
+绝对上限并保留轮询预算。当前没有TX IRQ/事件源，因此这是有界的sleep-retry，
+不宣称中断驱动发送。成功返回表示所有请求字节已进入FIFO；`TCDRN`/flush继续
+负责等待实际发送完成。
+
+超时或`EINTR`前已写入的字节通过正计数返回；字节写入或就绪查询的硬件错误
+锁存FAULT，若此前已有字节则先返回该部分计数。存在write waiter时close、
+unregister、recover_close和配置类ioctl拒绝拆除/重配。`poll`的POLLOUT现通过
+TX就绪查询而非无条件报告，但尚无TX IRQ唤醒，等待者需依赖poll timeout重新
+查询。
+
+模型验证FIFO满、CTS背压、pin租约、无阻塞短写、释放锁睡眠、唤醒续写、超时
+零写、超时部分返回、背压poll、等待中关闭/ioctl拒绝和管理器故障传播；13份
+反向控制均编译成功并被断言拒绝。完整serial/video回归与真实BSP ARM64构建
+通过，普通ELF包含`write_raw_locked`、TX就绪及总线/板级单字节路径，强制ELF
+`nm -u`为空。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-blocking-write-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-blocking-write-20261222-reverse`。
+仍无TX IRQ/事件唤醒、DMA、行规则/信号/回显、校验/停止位、软件流控、UART PWM/
+调制或真机termios/收发验收，`hardware_verified=false`。

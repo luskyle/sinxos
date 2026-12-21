@@ -63,6 +63,9 @@ int raspi4b_uart_board_configure(struct raspi4b_uart_board_s *board,
 int raspi4b_uart_board_write(struct raspi4b_uart_board_s *board,
                              const uint8_t *bytes, size_t count,
                              unsigned int timeout_us);
+int raspi4b_uart_board_tx_ready(struct raspi4b_uart_board_s *board);
+int raspi4b_uart_board_write_byte(struct raspi4b_uart_board_s *board,
+                                  uint8_t byte);
 int raspi4b_uart_board_read(struct raspi4b_uart_board_s *board,
                             uint8_t *bytes, size_t count,
                             unsigned int timeout_us);

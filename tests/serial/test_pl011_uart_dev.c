@@ -33,10 +33,12 @@ static unsigned int g_poll_notify_calls;
 static int g_semaphore_count;
 static int g_semaphore_init_error;
 static unsigned int g_tickwait_calls;
+static unsigned int g_write_wait_calls;
 static uint32_t g_last_wait_ticks;
 static clock_t g_ticks;
 static struct pl011_uart_dev_s *g_wait_device;
 static int g_wait_mode;
+static int g_write_wake_after;
 
 bool up_interrupt_context(void) { return g_interrupt; }
 
@@ -115,6 +117,8 @@ struct model_s
   int ready_error;
   int ready_bytes;
   bool ready_limited;
+  int tx_ready_state;
+  int tx_quota;
   int configure_error;
   int write_error;
   int read_error;
@@ -156,8 +160,18 @@ clock_t clock_systime_ticks(void) { return g_ticks; }
 
 int nxsem_tickwait(sem_t *sem, uint32_t delay)
 {
-  (void)sem;
   assert(g_wait_device != NULL && !g_lock_held && delay > 0);
+  if (sem == &g_wait_device->write_wait)
+    {
+      g_write_wait_calls++;
+      g_ticks += delay;
+      if (g_write_wake_after > 0 && --g_write_wake_after == 0)
+        {
+          g_model.tx_ready_state = 1;
+          g_model.tx_quota = 0;
+        }
+      return -ETIMEDOUT;
+    }
   g_tickwait_calls++;
   g_last_wait_ticks = delay;
   switch (g_wait_mode)
@@ -207,21 +221,28 @@ static int model_configure(void *context, uint32_t baud_hz,
   return 0;
 }
 
-static int model_write(void *context, const uint8_t *bytes, size_t count,
-                       unsigned int timeout_us)
+static int model_write_ready(void *context)
 {
-  assert(context == &g_model && g_model.configured && bytes != NULL &&
-         count >= 1u && count <= PL011_UART_DEV_MAX_XFER &&
-         timeout_us >= 1u && timeout_us <= 1000000u);
-  g_model.writes++;
+  assert(context == &g_model && g_model.configured);
+  return g_model.tx_ready_state;
+}
+
+static int model_write_byte(void *context, uint8_t byte)
+{
+  assert(context == &g_model && g_model.configured && g_model.tx_ready_state);
   if (g_model.write_error != 0)
     {
       int ret = g_model.write_error;
       g_model.write_error = 0;
       return ret;
     }
-  memcpy(g_model.tx, bytes, count);
-  g_model.tx_count = count;
+  g_model.writes++;
+  assert(g_model.tx_count < PL011_UART_DEV_MAX_XFER);
+  g_model.tx[g_model.tx_count++] = byte;
+  if (g_model.tx_quota > 0 && --g_model.tx_quota == 0)
+    {
+      g_model.tx_ready_state = 0;
+    }
   return 0;
 }
 
@@ -328,13 +349,14 @@ static int model_ready(void *context)
 
 static const struct pl011_uart_dev_ops_s g_ops =
 {
-  model_configure, model_write, model_read, model_flush,
+  model_configure, model_write_ready, model_write_byte, model_read, model_flush,
   model_discard, model_restore, model_recover, model_ready, &g_model
 };
 
 static void reset(void)
 {
   memset(&g_model, 0, sizeof(g_model));
+  g_model.tx_ready_state = 1;
   for (unsigned int i = 0; i < PL011_UART_DEV_MAX_XFER; i++)
     {
       g_model.rx[i] = (uint8_t)(i * 3u + 1u);
@@ -349,10 +371,12 @@ static void reset(void)
   g_semaphore_count = 0;
   g_semaphore_init_error = 0;
   g_tickwait_calls = 0;
+  g_write_wait_calls = 0;
   g_last_wait_ticks = 0;
   g_ticks = 1u;
   g_wait_device = NULL;
   g_wait_mode = 0;
+  g_write_wake_after = 0;
 }
 
 static struct pl011_uart_dev_config_s config(uint32_t baud, bool flow)
@@ -401,7 +425,9 @@ int main(void)
   struct pl011_uart_dev_ops_s bad = g_ops;
   bad.configure = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
-  bad = g_ops; bad.write = NULL;
+  bad = g_ops; bad.write_ready = NULL;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
+  bad = g_ops; bad.write_byte = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
   bad = g_ops; bad.read = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
@@ -435,6 +461,7 @@ int main(void)
 
   file.f_oflags = O_RDWR;
   assert(g_registered_ops->open(&file) == 0 && dev.opens == 1);
+  g_wait_device = &dev;
   pollfd.events = POLLIN | POLLOUT;
   pollfd.revents = 0;
   assert(g_registered_ops->poll(&file, NULL, true) == -EINVAL);
@@ -589,6 +616,11 @@ int main(void)
   dev.waiters = 1;
   assert(g_registered_ops->close(&file) == -EBUSY && dev.opens == 1);
   dev.waiters = 0;
+  dev.write_waiters = 1;
+  assert(g_registered_ops->close(&file) == -EBUSY && dev.opens == 1 &&
+         g_registered_ops->ioctl(&file, PL011_UARTIOC_STATUS,
+           (unsigned long)&status) == -EBUSY);
+  dev.write_waiters = 0;
   file.f_oflags = O_RDONLY;
   pollfd.revents = POLLERR;
   assert(g_registered_ops->poll(&file, &pollfd, true) == 0 &&
@@ -599,6 +631,12 @@ int main(void)
   assert(g_registered_ops->poll(&file, &pollfd, true) == 0 &&
          pollfd.revents == POLLOUT && g_model.ready_calls == 3);
   assert(g_registered_ops->poll(&file, &pollfd, false) == 0);
+  g_model.tx_ready_state = 0;
+  pollfd.revents = 0;
+  assert(g_registered_ops->poll(&file, &pollfd, true) == 0 &&
+         pollfd.revents == 0 && g_model.ready_calls == 3);
+  assert(g_registered_ops->poll(&file, &pollfd, false) == 0);
+  g_model.tx_ready_state = 1;
   file.f_oflags = O_RDWR;
   g_model.ready_state = 0;
   assert(file.f_pos == 0);
@@ -640,6 +678,44 @@ int main(void)
   assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
            (unsigned long)&cfg) == 0 && g_model.restores == 1 &&
          g_model.configures == 6 && g_model.flow_control);
+
+  g_model.tx_ready_state = 0;
+  file.f_oflags = O_RDWR | O_NONBLOCK;
+  unsigned int writes_before = g_model.writes;
+  assert(g_registered_ops->write(&file, (char *)tx, 1) == -EAGAIN &&
+         g_model.writes == writes_before && !dev.fault &&
+         g_write_wait_calls == 0);
+  file.f_oflags = O_RDWR;
+
+  size_t tx_count_before = g_model.tx_count;
+  g_model.tx_ready_state = 0;
+  g_write_wake_after = 1;
+  g_ticks = 1u;
+  file.f_pos = 0;
+  assert(g_registered_ops->write(&file, (char *)tx, 4) == 4);
+  assert(g_model.tx_count == tx_count_before + 4u &&
+         memcmp(g_model.tx + tx_count_before, tx, 4) == 0 &&
+         file.f_pos == 4 && g_write_wait_calls == 1u &&
+         dev.write_waiters == 0 && !g_lock_held && !dev.fault);
+
+  tx_count_before = g_model.tx_count;
+  g_model.tx_ready_state = 0;
+  g_write_wake_after = 0;
+  g_ticks = 1u;
+  assert(g_registered_ops->write(&file, (char *)tx, 1) == -ETIMEDOUT);
+  assert(g_model.tx_count == tx_count_before &&
+         g_write_wait_calls == 2u && dev.write_waiters == 0 && !dev.fault);
+
+  tx_count_before = g_model.tx_count;
+  g_model.tx_ready_state = 1;
+  g_model.tx_quota = 2;
+  g_ticks = 1u;
+  file.f_pos = 0;
+  assert(g_registered_ops->write(&file, (char *)tx, 5) == 2);
+  assert(g_model.tx_count == tx_count_before + 2u && file.f_pos == 2 &&
+         g_write_wait_calls == 3u && !dev.fault);
+  g_model.tx_quota = 0;
+  g_model.tx_ready_state = 1;
 
   g_model.ready_state = 1;
   assert(g_registered_ops->read(&file, (char *)rx, 23) == 23);
