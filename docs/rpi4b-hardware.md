@@ -7984,3 +7984,21 @@ console，不报告虚假成功。test_guard.c 覆盖参数、重复初始化、
 证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-guard-20261222-arm64。
 仍需告警传输、外部冷却/风扇控制、CPU降频或电源动作、默认boot策略、长期
 温升与重复故障真机验收；hardware_verified=false，全部20类硬件目标仍未完成。
+
+### 2026-12-22：只读 thermal 状态命令（模型与 ARM64 镜像，无真机执行）
+
+新增 raspi4b_thermal_service 与默认关闭的 RASPI4B_THERMAL_CLI。命令只接受
+thermal status：guard 未启动时执行一次只读 AVS 读取，输出温度与 raw 值；
+guard 启动后读取内存快照，不访问硬件，输出 guard 标记、级别、温度、采样数、
+warning/critical/fault 转换计数、最后动作与错误。错误原样返回，不接受任何
+写温度、降频或冷却命令。
+
+test_service.c 与 test_shell.c 使用可控 guard/sensor 模型验证直接/guard 两种
+模式、计数、格式、错误和参数拒绝。完整 thermal 回归、Pi 4B 配置隔离和启用
+GUARD_BOOT+CLI 的 ARM64 镜像通过；镜像包含 g_raspi4b_thermal_command 与
+raspi4b_thermal_service_start，nm -u 为空。普通 ELF SHA-256
+17e6a2200e1b228476bfdc549de98147660a209121ec61c918b548e3b201fe72，镜像
+f378b6bd9f2a7c95a1fbb7729c18803099b1a25b902077795a209cb7715efc8a。
+证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-cli-20261222-arm64。
+仍需真机执行thermal status、告警传输、CPU降频/冷却执行器与长期温升恢复验收；
+hardware_verified=false，全部20类硬件目标仍未完成。

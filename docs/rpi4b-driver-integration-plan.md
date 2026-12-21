@@ -1446,3 +1446,9 @@ hardware_verified=false。下一步接完整PWM控制器/pin/电源provider、OS
 guard回归、配置隔离及ARM64显式boot镜像通过，hardware_verified=false。
 下一步实现告警传输/冷却或降频执行器和长期真机温升恢复；全部20类硬件目标
 仍未完成。
+
+2026-12-22 只读thermal状态命令：新增thermal_service与RASPI4B_THERMAL_CLI，
+guard未启动时一次AVS读取，guard启动后仅取快照，输出计数/温度/错误，无写/
+降频/冷却入口。service/shell主机回归、配置隔离及GUARD_BOOT+CLI ARM64镜像
+通过，hardware_verified=false。下一步真机命令与告警执行器、冷却/降频长期验收；
+全部20类硬件目标仍未完成。

@@ -2479,3 +2479,11 @@ uninitialize委托、告警/严重/故障转换计数、快照与无效对象拒
 回归、Pi 4B配置隔离及真实BSP ARM64显式guard-boot镜像通过；未实现告警传输、
 CPU降频、冷却执行器、boot默认开启或真机连续温升验收，hardware_verified=false。
 证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-guard-20261222-arm64。
+
+Pi 4B 热状态命令回归（2026-12-22）：新增 thermal_service 与 thermal_shell 的
+主机模型，验证未启动guard时执行一次只读AVS采样、guard启动后只读快照且不再
+访问硬件、warning/critical/fault计数与最后状态、模式输出、错误传播、参数拒绝。
+完整thermal回归、Pi 4B配置隔离和含GUARD_BOOT+CLI的ARM64镜像通过，镜像含
+thermal命令与service_start、nm -u为空；尚无真机thermal status、降温执行器、
+长期温升验收，hardware_verified=false。
+证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-cli-20261222-arm64。

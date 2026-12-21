@@ -1121,6 +1121,15 @@ config RASPI4B_THERMAL_GUARD_BOOT
 	  counts transitions. Failure is reported to the console and does not claim
 	  cooling or physical acceptance.
 
+config RASPI4B_THERMAL_CLI
+	bool "Register the read-only Pi 4B thermal status shell command"
+	depends on RASPI4B_THERMAL_GUARD
+	default n
+	help
+	  Register thermal status. It snapshots the resident guard without hardware
+	  access, or performs one read-only AVS read when the guard is not started.
+	  No control, cooling or throttling command is provided.
+
 
 config RASPI4B_FIRMWARE
 	bool "Discover Raspberry Pi firmware GPIO, LEDs, regulators and clocks"
