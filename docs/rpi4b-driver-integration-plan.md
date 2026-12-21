@@ -1063,3 +1063,11 @@ Complete/长度/状态/handle回显，异步命令要求零状态Command Status�
 完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制九API ELF通过。尚无SMP状态
 协调器、LE Rand策略、密钥持久化/请求回调、加密建立后继处理或真机，蓝牙及全部
 20类硬件目标继续未完成。
+
+2026-12-21 SMP Initiator状态机后续：新增默认关闭`HCI_SMP_INITIATOR`，用submit/
+step动作模型实现LE Secure Connections Just Works与Numeric Comparison，完成P-256
+公钥、Confirm/Random、f5 LTK/MacKey、g2 passkey、f6双向DHKey Check并给出Start
+Encryption动作；显式拒绝Passkey/OOB/密钥分发，成功/失败擦除临时秘密。32份反向
+控制、真实对端LTK一致性、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制六API
+ELF通过。尚无CID6传输适配、LE Rand/Start Encryption接线、密钥持久化或真机，
+蓝牙及全部20类硬件目标继续未完成。

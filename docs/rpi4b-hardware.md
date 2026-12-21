@@ -6713,3 +6713,25 @@ ELF为`3dd475d29f8f740998fbe3c7b862bc4f1c6d486c99ae619370768960d6c22975`。
 1048文件不完整构建已先归档校验；补齐后1049文件构建通过。尚无SMP状态协调器、
 LE Rand熵策略、密钥请求/持久化、加密建立后续或真机配对；全部20类硬件范围和
 原物理恢复顺序保持。
+
+### 2026-12-21：LE Secure Connections Initiator 状态机（模型，无 CID6 传输）
+
+默认关闭的`HCI_SMP_INITIATOR`以submit/step动作接口实现central侧配对。`start`生成
+P-256密钥和本地nonce并产生Pairing Request；`submit`只在ACL回调中复制/校验一个
+PDU；`step`在transport外推进公钥、Confirm、Random和双向DHKey Check，支持Just
+Works与双方支持数字确认的Numeric Comparison，使用真实P-256、f4/f5/f6/g2并输出
+LTK、协商密钥长度与START_ENCRYPTION动作。Passkey Entry/OOB、非零密钥分发、
+无SC或不受支持的MITM方法明确返回Pairing Failed；成功或失败后擦除临时私钥、
+nonce、DHKey、MacKey和确认值。
+
+模型用独立对端计算验证双方LTK一致、消息/Nonce/Check字节、6位passkey、方法表、
+篡改、拒绝、peer Failed、两轮RNG失败、容量不消费输入、终态和秘密擦除。32份错误
+实现均编译成功并被断言拒绝，完整蓝牙回归通过。真实BSP ARM64库、普通ELF/镜像和
+强制六API ELF通过，强制ELF无未解析符号，普通镜像无Initiator入口。普通ELF SHA-256为
+`0e835b4d54eb3518601bf5455e65e1a8ae54f12896cb2595817552df2bc36b87`，镜像为
+`6a59dbb7ad724b15cdb602b863f09f4994819c13f6684a3b0e7215513947db0f`，强制六API
+ELF为`83fcb4a06891074d8880ecde05b96a640aa7eed08ff45021d1a510bd30cca2c0`。
+证据见`/tmp/sinxos-smp-initiator-arm64-20261221`及归档
+`/tmp/sinxos-smp-initiator-final-archive-20261221`。尚无CID6 L2CAP传输适配、LE Rand/
+Start Encryption控制器接线、Passkey Entry/OOB、密钥分发/持久化、Responder、
+并发连接或真机配对；全部20类硬件范围和原物理恢复顺序保持。

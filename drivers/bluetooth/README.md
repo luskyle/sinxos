@@ -715,3 +715,26 @@ status与32字节DHKey。非零status保留给上层策略；错误事件/子事
 解析符号。首次证据脚本漏开`HCI_EVENTS`，1048文件不完整构建已归档；补齐配置后
 1049文件最终构建通过并校验清理。尚无把上述命令接入SMP配对状态的协调器、LE
 Rand熵策略、密钥持久化/请求回调、Start Encryption后续流程或真机配对证据。
+
+新增默认关闭的`HCI_SMP_INITIATOR`（依赖Basic/Crypto/ECC），以显式动作接口实现
+LE Secure Connections central配对：`start`生成P-256密钥与本地nonce并输出Pairing
+Request；`submit`只复制并语法校验一个SMP PDU，不调用加密或transport，因此可从
+ACL回调安全调用；`step`在transport外执行密码运算并返回SEND_PDU、
+CONFIRM_NUMERIC、START_ENCRYPTION、FAILED或WAIT，要求65字节输出缓冲。
+
+配对按Pairing Response→Public Key→Confirm→Random→DHKey Check推进。方法表支持
+Just Works及双方支持MITM/数字确认的Numeric Comparison；Passkey Entry/OOB、非零
+密钥分发、对端不支持SC和非数字确认的MITM组合明确发送Pairing Failed，不误报
+方法支持。流程使用P-256 ECDH、f4确认校验、f5派生MacKey/LTK、g2显示6位passkey、
+f6双向DHKey Check，并保留协商最小加密密钥长度。成功后返回START_ENCRYPTION，LTK/
+密钥长度留在resident对象；失败和完成均擦除私钥、nonce、DHKey、MacKey与确认值，
+MITM确认仅在CONFIRM_NUMERIC后接受一次。对端Pairing Failed无回包收敛，本地协议
+错误返回对应Core reason。
+
+模型中的真实对端策略独立计算密钥，验证Just Works与Numeric Comparison的双方
+LTK一致、Nonce/Confirm/DHKey Check字节、数字passkey、MITM方法表、拒绝/篡改/
+不支持方法、RNG首轮和第二轮失败、输出容量不消费输入、状态/终态及秘密擦除。
+32份错误实现全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF
+与镜像/强制六API ELF通过，强制ELF无未解析符号，普通镜像无Initiator入口。尚无
+L2CAP CID6传输适配、LE Rand/Start Encryption控制器接线、Passkey/OOB、密钥分发/
+持久化、Responder角色、并发连接或真机配对证据。

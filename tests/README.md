@@ -1989,3 +1989,12 @@ Command Status；验证Encryption Change、LTK Request和Generate DHKey Complete
 事件字段、保留位、状态透传和失败输出不变。29份错误实现全部编译成功并被断言
 拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制九API ELF通过，强制
 ELF无未解析符号。证据`/tmp/sinxos-le-security-arm64-20261221`；无SMP状态机或真机。
+
+SMP Initiator状态机回归（2026-12-21）：新增`test_smp_initiator.c`，以真实P-256/
+CMAC对端验证Just Works和Numeric Comparison的Pairing/Public Key/Confirm/Random/
+DHKey Check顺序、双方P-256与f5 LTK/MacKey一致、f6双向校验、g2 passkey、MITM方法
+表、协商密钥长度、peer Pairing Failed、Confirm/DHKey Check篡改、unsupported方法、
+RNG两轮失败、容量不消费输入、状态边界和秘密擦除。32份错误实现全部编译成功并
+被断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制六API ELF通过，
+强制ELF无未解析符号，普通镜像无Initiator入口。证据
+`/tmp/sinxos-smp-initiator-arm64-20261221`；无CID6传输适配或真机。

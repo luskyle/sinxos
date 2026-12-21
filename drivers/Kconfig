@@ -519,6 +519,17 @@ config HCI_SMP_BASIC
 	  output. No transaction state, cryptographic key storage, L2CAP wiring
 	  or hardware access.
 
+config HCI_SMP_INITIATOR
+	bool "Bluetooth LE Secure Connections initiator state machine"
+	depends on HCI_SMP_BASIC && HCI_SMP_CRYPTO && HCI_SMP_ECC
+	default n
+	help
+	  Run LE Secure Connections Just Works or Numeric Comparison as the
+	  initiating central through Pairing, Public Key, Confirm/Random and
+	  DHKey Check actions, derive MacKey/LTK, and indicate when to start link
+	  encryption. No passkey entry/OOB, key distribution, controller transport
+	  owner or persistent key storage.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64
