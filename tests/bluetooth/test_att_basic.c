@@ -239,10 +239,189 @@ static void encoders(void)
                           sizeof(large_output), &length) == -EINVAL);
 }
 
+static void discovery_pdus(void)
+{
+  uint8_t bytes[520], output[32];
+  struct att_pdu_s pdu;
+  size_t length = 99;
+  memset(bytes, 0, sizeof(bytes));
+
+  const uint8_t find_info[] =
+    {0x05, 1, 0x01, 0, 0x03, 0x28, 0x02, 0, 0x00, 0x2a};
+  memcpy(bytes, find_info, sizeof(find_info));
+  struct att_find_information_response_s info, info_sentinel;
+  memset(&info_sentinel, 0xa5, sizeof(info_sentinel));
+  info = info_sentinel;
+  assert(!att_parse(bytes, sizeof(find_info), &pdu) &&
+         !att_decode_find_information_response(&pdu, &info) &&
+         info.format == 1 && info.entry_size == 4 && info.count == 2 &&
+         info.entries == bytes + 2 && info.entries[4] == 2);
+  bytes[1] = 2;
+  info = info_sentinel;
+  assert(!att_parse(bytes, sizeof(find_info), &pdu) &&
+         att_decode_find_information_response(&pdu, &info) == -EPROTO &&
+         !memcmp(&info, &info_sentinel, sizeof(info)));
+  bytes[1] = 0;
+  assert(!att_parse(bytes, sizeof(find_info), &pdu) &&
+         att_decode_find_information_response(&pdu, &info) == -EPROTO);
+  bytes[1] = 1;
+  assert(!att_parse(bytes, sizeof(find_info) - 1, &pdu) &&
+         att_decode_find_information_response(&pdu, &info) == -EPROTO);
+
+  uint8_t format2[20] = {0x05, 2};
+  for (unsigned int i = 0; i < 18; i++) format2[2 + i] = (uint8_t)i;
+  assert(!att_parse(format2, sizeof(format2), &pdu) &&
+         !att_decode_find_information_response(&pdu, &info) &&
+         info.entry_size == 18 && info.count == 1 && info.entries[17] == 17);
+
+  assert(!att_encode_find_information_request(1, 0xffff, output,
+                                               sizeof(output), &length) &&
+         length == 5 && output[0] == 0x04 && output[1] == 1 &&
+         output[2] == 0 && output[3] == 0xff && output[4] == 0xff);
+  assert(att_encode_find_information_request(0, 1, output, sizeof(output),
+                                              &length) == -EINVAL);
+  assert(att_encode_find_information_request(2, 1, output, sizeof(output),
+                                              &length) == -EINVAL);
+  const uint8_t info_entries[] = {1, 0, 3, 0x28};
+  assert(!att_encode_find_information_response(1, info_entries,
+                                                sizeof(info_entries), output,
+                                                sizeof(output), &length) &&
+         length == 6 && output[0] == 0x05 && output[1] == 1 &&
+         !memcmp(output + 2, info_entries, 4));
+  assert(att_encode_find_information_response(3, info_entries, 4, output,
+                                               sizeof(output), &length) ==
+         -EINVAL);
+  assert(att_encode_find_information_response(1, info_entries, 3, output,
+                                               sizeof(output), &length) ==
+         -EINVAL);
+  uint8_t overlap[8] = {1, 2, 3, 4, 0, 0, 0, 0};
+  assert(!att_encode_find_information_response(1, overlap, 4, overlap,
+                                                sizeof(overlap), &length) &&
+         length == 6 && overlap[0] == 5 && overlap[1] == 1 &&
+         overlap[2] == 1 && overlap[5] == 4);
+
+  const uint8_t find_type[] =
+    {6, 1, 0, 5, 0, 3, 0x28, 0xaa, 0xbb};
+  memcpy(bytes, find_type, sizeof(find_type));
+  struct att_find_by_type_value_request_s typed, typed_sentinel;
+  memset(&typed_sentinel, 0x5a, sizeof(typed_sentinel));
+  typed = typed_sentinel;
+  assert(!att_parse(bytes, sizeof(find_type), &pdu) &&
+         !att_decode_find_by_type_value_request(&pdu, &typed) &&
+         typed.start_handle == 1 && typed.end_handle == 5 &&
+         typed.attribute_type == 0x2803 && typed.value == bytes + 7 &&
+         typed.value_length == 2 && typed.value[1] == 0xbb);
+  bytes[2] = 6;
+  typed = typed_sentinel;
+  assert(!att_parse(bytes, sizeof(find_type), &pdu) &&
+         att_decode_find_by_type_value_request(&pdu, &typed) == -EPROTO &&
+         !memcmp(&typed, &typed_sentinel, sizeof(typed)));
+  bytes[1] = 0;
+  assert(!att_parse(bytes, sizeof(find_type), &pdu) &&
+         att_decode_find_by_type_value_request(&pdu, &typed) == -EPROTO);
+  bytes[1] = 1;
+  bytes[2] = 0;
+  assert(!att_parse(bytes, 5, &pdu) &&
+         att_decode_find_by_type_value_request(&pdu, &typed) == -EPROTO);
+
+  const uint8_t type_value[] = {0xaa, 0xbb};
+  assert(!att_encode_find_by_type_value_request(1, 5, 0x2803, type_value,
+                                                 2, output, sizeof(output),
+                                                 &length) &&
+         length == 9 && !memcmp(output, find_type, sizeof(find_type)));
+  assert(!att_encode_find_by_type_value_request(1, 5, 0x2803, NULL, 0,
+                                                 output, sizeof(output),
+                                                 &length) && length == 7);
+  assert(att_encode_find_by_type_value_request(0, 5, 0x2803, NULL, 0,
+                                                output, sizeof(output),
+                                                &length) == -EINVAL);
+
+  const uint8_t pairs[] =
+    {7, 1, 0, 2, 0, 3, 0, 4, 0};
+  const uint8_t *pair_data = NULL;
+  uint16_t pair_count = 0;
+  assert(!att_parse((uint8_t *)pairs, sizeof(pairs), &pdu) &&
+         !att_decode_find_by_type_value_response(&pdu, &pair_data,
+                                                 &pair_count) &&
+         pair_data == pairs + 1 && pair_count == 2);
+  assert(!att_parse((uint8_t *)pairs, 6, &pdu) &&
+         att_decode_find_by_type_value_response(&pdu, &pair_data,
+                                                &pair_count) == -EPROTO);
+  assert(!att_encode_find_by_type_value_response(pairs + 1, 8, output,
+                                                   sizeof(output), &length) &&
+         length == 9 && !memcmp(output, pairs, sizeof(pairs)));
+  assert(att_encode_find_by_type_value_response(pairs + 1, 6, output,
+                                                 sizeof(output), &length) ==
+         -EINVAL);
+
+  const uint8_t read_type16[] = {8, 1, 0, 5, 0, 3, 0x28};
+  memcpy(bytes, read_type16, sizeof(read_type16));
+  struct att_read_by_type_request_s read_type;
+  assert(!att_parse(bytes, sizeof(read_type16), &pdu) &&
+         !att_decode_read_by_type_request(&pdu, &read_type) &&
+         read_type.start_handle == 1 && read_type.end_handle == 5 &&
+         read_type.uuid_length == 2 && read_type.uuid == bytes + 5);
+  assert(!att_encode_read_by_type_request(1, 5, read_type.uuid, 2, output,
+                                           sizeof(output), &length) &&
+         length == 7 && !memcmp(output, read_type16, 7));
+  uint8_t uuid128[16];
+  for (unsigned int i = 0; i < 16; i++) uuid128[i] = (uint8_t)i;
+  assert(!att_encode_read_by_type_request(1, 5, uuid128, 16, output,
+                                           sizeof(output), &length) &&
+         length == 21 && output[5] == 0 && output[20] == 15);
+  assert(att_encode_read_by_type_request(1, 5, uuid128, 3, output,
+                                         sizeof(output), &length) == -EINVAL);
+
+  const uint8_t read_type_response[] =
+    {9, 5, 1, 0, 2, 3, 4, 2, 0, 5, 6, 7};
+  struct att_read_by_type_response_s response, response_sentinel;
+  memset(&response_sentinel, 0xa5, sizeof(response_sentinel));
+  response = response_sentinel;
+  assert(!att_parse((uint8_t *)read_type_response,
+                    sizeof(read_type_response), &pdu) &&
+         !att_decode_read_by_type_response(&pdu, &response) &&
+         response.entry_length == 5 && response.count == 2 &&
+         response.entries == read_type_response + 2 &&
+         response.entries[9] == 7);
+  uint8_t bad_response[12];
+  memcpy(bad_response, read_type_response, sizeof(bad_response));
+  bad_response[1] = 0;
+  response = response_sentinel;
+  assert(!att_parse(bad_response, sizeof(bad_response), &pdu) &&
+         att_decode_read_by_type_response(&pdu, &response) == -EPROTO &&
+         !memcmp(&response, &response_sentinel, sizeof(response)));
+  bad_response[1] = 4;
+  assert(!att_parse(bad_response, sizeof(bad_response), &pdu) &&
+         att_decode_read_by_type_response(&pdu, &response) == -EPROTO);
+
+  const uint8_t entries[] = {1, 0, 2, 3, 4, 2, 0, 5, 6, 7};
+  assert(!att_encode_read_by_type_response(5, entries, sizeof(entries),
+                                            output, sizeof(output), &length) &&
+         length == 12 && !memcmp(output, read_type_response, 12));
+  assert(att_encode_read_by_type_response(0, entries, sizeof(entries),
+                                          output, sizeof(output), &length) ==
+         -EINVAL);
+  assert(att_encode_read_by_type_response(4, entries, sizeof(entries),
+                                          output, sizeof(output), &length) ==
+         -EINVAL);
+
+  uint8_t max_entries[ATT_MAX_PDU - 2] = {0};
+  uint8_t max_output[ATT_MAX_PDU];
+  assert(!att_encode_read_by_type_response(1, max_entries,
+                                            sizeof(max_entries), max_output,
+                                            sizeof(max_output), &length) &&
+         length == ATT_MAX_PDU);
+  assert(att_encode_read_by_type_response(1, max_entries,
+                                          sizeof(max_entries) + 1,
+                                          max_output, sizeof(max_output),
+                                          &length) == -EINVAL);
+}
+
 int main(void)
 {
   parsing_and_decoding();
   encoders();
+  discovery_pdus();
   puts("ATT basic codec tests passed.");
   return 0;
 }

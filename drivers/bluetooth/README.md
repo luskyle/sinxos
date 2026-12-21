@@ -406,3 +406,15 @@ Notification/Indication；错误opcode为`-ENOMSG`、长度/MTU不合规为`-EPR
 输出不变。16份错误源码均编译成功并被断言拒绝；完整蓝牙回归、配置隔离及
 真实BSP ARM64库/普通ELF与镜像/强制十七API ELF通过，强制ELF无未解析符号，
 普通镜像无ATT入口。尚无GATT客户端事务、MTU状态机、配对或真机ATT包。
+
+同一层现增加GATT发现所需的Find Information Request/Response
+（`0x04/0x05`）、Find By Type Value Request/Response（`0x06/0x07`）与Read By
+Type Request/Response（`0x08/0x09`）。请求校验start/end handle范围、UUID
+2/16字节和无符号value边界；响应校验格式1/2的4/18字节记录整除、4字节
+handle对整除、entry length非零且属性表整除。返回记录数组只别名输入，错误
+opcode/长度/范围不修改输出；编码器复用安全前缀/负载移动，覆盖容量、别名、
+最大517字节与失败输出不变。
+
+累计27份错误源码均编译成功并被断言拒绝；完整蓝牙回归、配置隔离及真实BSP
+ARM64库/普通ELF与镜像/强制二十八API ELF通过，强制ELF无未解析符号，普通
+镜像无ATT入口。尚无GATT属性数据库、特征声明解析、发现事务、配对或真机。

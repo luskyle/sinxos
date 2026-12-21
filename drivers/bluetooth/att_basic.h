@@ -16,6 +16,12 @@
 #define ATT_OP_ERROR_RESPONSE 0x01u
 #define ATT_OP_EXCHANGE_MTU_REQUEST 0x02u
 #define ATT_OP_EXCHANGE_MTU_RESPONSE 0x03u
+#define ATT_OP_FIND_INFORMATION_REQUEST 0x04u
+#define ATT_OP_FIND_INFORMATION_RESPONSE 0x05u
+#define ATT_OP_FIND_BY_TYPE_VALUE_REQUEST 0x06u
+#define ATT_OP_FIND_BY_TYPE_VALUE_RESPONSE 0x07u
+#define ATT_OP_READ_BY_TYPE_REQUEST 0x08u
+#define ATT_OP_READ_BY_TYPE_RESPONSE 0x09u
 #define ATT_OP_READ_REQUEST 0x0au
 #define ATT_OP_READ_RESPONSE 0x0bu
 #define ATT_OP_READ_BLOB_REQUEST 0x0cu
@@ -54,6 +60,38 @@ struct att_read_blob_request_s
   uint16_t offset;
 };
 
+struct att_find_information_response_s
+{
+  uint8_t format; /* 1=handle+UUID16, 2=handle+UUID128. */
+  uint16_t entry_size;
+  uint16_t count;
+  const uint8_t *entries; /* Aliases input response. */
+};
+
+struct att_find_by_type_value_request_s
+{
+  uint16_t start_handle;
+  uint16_t end_handle;
+  uint16_t attribute_type;
+  const uint8_t *value; /* Aliases input request. */
+  uint16_t value_length;
+};
+
+struct att_read_by_type_request_s
+{
+  uint16_t start_handle;
+  uint16_t end_handle;
+  uint8_t uuid_length; /* 2 or 16. */
+  const uint8_t *uuid; /* Aliases input request. */
+};
+
+struct att_read_by_type_response_s
+{
+  uint8_t entry_length;
+  uint16_t count;
+  const uint8_t *entries; /* Equal-size records, aliases input response. */
+};
+
 /* Split one ATT PDU into opcode and parameter bytes. Length must be 1..517;
  * output changes only on success. Unknown opcodes remain available for typed
  * dispatchers to reject with -ENOMSG. */
@@ -76,6 +114,18 @@ int att_decode_write(const struct att_pdu_s *pdu, uint8_t opcode,
                      struct att_handle_value_s *write);
 int att_decode_notification(const struct att_pdu_s *pdu, uint8_t opcode,
                             struct att_handle_value_s *notification);
+int att_decode_find_information_response(
+  const struct att_pdu_s *pdu, struct att_find_information_response_s *response);
+int att_decode_find_by_type_value_request(
+  const struct att_pdu_s *pdu,
+  struct att_find_by_type_value_request_s *request);
+int att_decode_find_by_type_value_response(
+  const struct att_pdu_s *pdu, const uint8_t **pairs,
+  uint16_t *pair_count);
+int att_decode_read_by_type_request(
+  const struct att_pdu_s *pdu, struct att_read_by_type_request_s *request);
+int att_decode_read_by_type_response(
+  const struct att_pdu_s *pdu, struct att_read_by_type_response_s *response);
 
 /* Encoders validate fixed/variable sizes, 0..516-byte parameters, ATT_MTU
  * minimum 23 for Exchange MTU, output capacity, wrap and output/length aliases
@@ -104,3 +154,23 @@ int att_encode_notification(uint8_t opcode, uint16_t handle,
                             size_t *output_length);
 int att_encode_confirmation(uint8_t *output, size_t capacity,
                             size_t *output_length);
+int att_encode_find_information_request(
+  uint16_t start_handle, uint16_t end_handle, uint8_t *output,
+  size_t capacity, size_t *output_length);
+int att_encode_find_information_response(
+  uint8_t format, const uint8_t *entries, size_t entries_length,
+  uint8_t *output, size_t capacity, size_t *output_length);
+int att_encode_find_by_type_value_request(
+  uint16_t start_handle, uint16_t end_handle, uint16_t attribute_type,
+  const uint8_t *value, size_t value_length, uint8_t *output,
+  size_t capacity, size_t *output_length);
+int att_encode_find_by_type_value_response(
+  const uint8_t *pairs, size_t pairs_length, uint8_t *output,
+  size_t capacity, size_t *output_length);
+int att_encode_read_by_type_request(
+  uint16_t start_handle, uint16_t end_handle, const uint8_t *uuid,
+  size_t uuid_length, uint8_t *output, size_t capacity,
+  size_t *output_length);
+int att_encode_read_by_type_response(
+  uint8_t entry_length, const uint8_t *entries, size_t entries_length,
+  uint8_t *output, size_t capacity, size_t *output_length);

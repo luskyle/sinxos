@@ -918,3 +918,10 @@ Notification/Indication与Confirmation编解码；校验1..517字节、最小MTU
 精确/最小长度、容量/别名/重叠及失败输出不变。16份反向控制、完整蓝牙回归、
 配置隔离及真实BSP ARM64库/普通ELF/镜像/强制十七API ELF通过。尚无GATT发现/
 handle数据库/事务队列/配对或真机，蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 ATT发现编解码后续：`ATT_BASIC`增加Find Information、Find By Type
+Value与Read By Type请求/响应，校验handle范围、UUID16/128、格式1/2的4/18
+字节记录及handle对/read-by-type表整除，支持前缀负载安全编码与最大517字节
+边界。累计27份反向控制、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制
+二十八API ELF通过。尚无GATT属性数据库/发现事务/配对或真机，蓝牙及全部20类
+硬件目标继续未完成。

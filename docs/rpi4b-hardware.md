@@ -6332,3 +6332,22 @@ Notification/Indication提供类型化解码；编码器覆盖请求、响应、
 ELF为`e957dcdfa4bfce920c3f085bafa850549a598a00401fe7c474ca742571f67adb`。
 证据见`/tmp/sinxos-att-basic-arm64-20261221`及归档。尚无GATT服务发现、属性
 数据库、长写/订阅/事务队列、配对或真机ATT包，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：ATT GATT 发现类 PDU 编解码（无发现事务）
+
+`ATT_BASIC`扩展现有CID4编解码，加入Find Information Request/Response、
+Find By Type Value Request/Response和Read By Type Request/Response。请求
+校验有效start/end handle范围、UUID16/128和value上限；响应校验Find Info
+格式1/2的4/18字节记录整除、Find By Type Value的4字节handle对整除及Read By
+Type的非零entry length与表项整除。所有指针别名输入，错误不修改输出；编码
+复用安全前缀/负载移动并检查517字节PDU上限。
+
+模型覆盖全部新增opcode、范围/格式/表项错误、UUID16/128、零/非零value、
+重叠输入、容量和最大表长。累计27份错误源码均编译成功并被断言拒绝，完整
+蓝牙回归通过。真实BSP ARM64库/普通ELF与镜像/强制二十八API ELF通过，强制
+ELF无未解析符号，普通镜像无ATT入口。普通ELF SHA-256为
+`e16340e010d9a8b186ceadf2891f29389fba57d3f0d25ee0e71660856b33ef54`，镜像为
+`a7709e4d05cc939f3a8075c9cfef53a62ec4c0404097f62c730c08e5e5173f1e`，强制二十八API
+ELF为`875eaa31e3a15e4c1b560b574c31ce5c7cb41384eda4a45506650ac2a3c650ba`。
+证据见`/tmp/sinxos-att-basic-arm64-20261221`及归档。尚无GATT特征声明解析、
+属性数据库、发现事务、配对或真机ATT包，蓝牙与全部20类硬件支持仍未完成。

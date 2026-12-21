@@ -62,6 +62,44 @@ static int encode_value(uint8_t opcode, bool has_handle, uint16_t handle,
   return 0;
 }
 
+static bool valid_range(uint16_t start_handle, uint16_t end_handle)
+{
+  return start_handle != 0 && start_handle <= end_handle;
+}
+
+static int encode_prefix_blob(uint8_t opcode, const uint8_t *prefix,
+                              size_t prefix_length, const uint8_t *value,
+                              size_t value_length, uint8_t *output,
+                              size_t capacity, size_t *output_length)
+{
+  size_t header = 1u + prefix_length;
+  if (!output_ready(output, capacity, output_length) ||
+      (prefix_length != 0 && prefix == NULL) ||
+      prefix_length > ATT_MAX_PDU ||
+      value_length > ATT_MAX_PDU - header ||
+      (value_length != 0 && value == NULL) ||
+      (value != NULL && wraps(value, value_length)))
+    {
+      return -EINVAL;
+    }
+  size_t total = header + value_length;
+  if (capacity < total)
+    {
+      return -ENOSPC;
+    }
+  if (value_length != 0)
+    {
+      memmove(output + header, value, value_length);
+    }
+  output[0] = opcode;
+  if (prefix_length != 0)
+    {
+      memcpy(output + 1, prefix, prefix_length);
+    }
+  *output_length = total;
+  return 0;
+}
+
 int att_parse(const uint8_t *bytes, size_t length, struct att_pdu_s *pdu)
 {
   if (bytes == NULL || pdu == NULL || wraps(bytes, length) ||
@@ -224,6 +262,139 @@ int att_decode_notification(const struct att_pdu_s *pdu, uint8_t opcode,
   return decode_handle_value(pdu, opcode, notification);
 }
 
+int att_decode_find_information_response(
+  const struct att_pdu_s *pdu, struct att_find_information_response_s *response)
+{
+  if (pdu == NULL || response == NULL)
+    {
+      return -EINVAL;
+    }
+  if (pdu->opcode != ATT_OP_FIND_INFORMATION_RESPONSE)
+    {
+      return -ENOMSG;
+    }
+  if (pdu->length < 2)
+    {
+      return -EPROTO;
+    }
+  uint8_t format = pdu->parameters[0];
+  uint16_t entry_size = format == 1 ? 4u : format == 2 ? 18u : 0u;
+  uint16_t bytes = (uint16_t)(pdu->length - 1u);
+  if (entry_size == 0 || bytes < entry_size || bytes % entry_size != 0)
+    {
+      return -EPROTO;
+    }
+  struct att_find_information_response_s parsed =
+    {format, entry_size, (uint16_t)(bytes / entry_size), pdu->parameters + 1};
+  *response = parsed;
+  return 0;
+}
+
+int att_decode_find_by_type_value_request(
+  const struct att_pdu_s *pdu,
+  struct att_find_by_type_value_request_s *request)
+{
+  if (pdu == NULL || request == NULL)
+    {
+      return -EINVAL;
+    }
+  if (pdu->opcode != ATT_OP_FIND_BY_TYPE_VALUE_REQUEST)
+    {
+      return -ENOMSG;
+    }
+  if (pdu->length < 6)
+    {
+      return -EPROTO;
+    }
+  uint16_t start = little16(pdu->parameters);
+  uint16_t end = little16(pdu->parameters + 2);
+  if (!valid_range(start, end))
+    {
+      return -EPROTO;
+    }
+  struct att_find_by_type_value_request_s parsed =
+    {start, end, little16(pdu->parameters + 4),
+     pdu->parameters + 6, (uint16_t)(pdu->length - 6u)};
+  *request = parsed;
+  return 0;
+}
+
+int att_decode_find_by_type_value_response(
+  const struct att_pdu_s *pdu, const uint8_t **pairs,
+  uint16_t *pair_count)
+{
+  if (pdu == NULL || pairs == NULL || pair_count == NULL)
+    {
+      return -EINVAL;
+    }
+  if (pdu->opcode != ATT_OP_FIND_BY_TYPE_VALUE_RESPONSE)
+    {
+      return -ENOMSG;
+    }
+  if (pdu->length < 4 || pdu->length % 4 != 0)
+    {
+      return -EPROTO;
+    }
+  *pairs = pdu->parameters;
+  *pair_count = (uint16_t)(pdu->length / 4u);
+  return 0;
+}
+
+int att_decode_read_by_type_request(
+  const struct att_pdu_s *pdu, struct att_read_by_type_request_s *request)
+{
+  if (pdu == NULL || request == NULL)
+    {
+      return -EINVAL;
+    }
+  if (pdu->opcode != ATT_OP_READ_BY_TYPE_REQUEST)
+    {
+      return -ENOMSG;
+    }
+  if (pdu->length != 6 && pdu->length != 20)
+    {
+      return -EPROTO;
+    }
+  uint16_t start = little16(pdu->parameters);
+  uint16_t end = little16(pdu->parameters + 2);
+  if (!valid_range(start, end))
+    {
+      return -EPROTO;
+    }
+  uint8_t uuid_length = pdu->length == 6 ? 2u : 16u;
+  struct att_read_by_type_request_s parsed =
+    {start, end, uuid_length, pdu->parameters + 4};
+  *request = parsed;
+  return 0;
+}
+
+int att_decode_read_by_type_response(
+  const struct att_pdu_s *pdu, struct att_read_by_type_response_s *response)
+{
+  if (pdu == NULL || response == NULL)
+    {
+      return -EINVAL;
+    }
+  if (pdu->opcode != ATT_OP_READ_BY_TYPE_RESPONSE)
+    {
+      return -ENOMSG;
+    }
+  if (pdu->length < 2)
+    {
+      return -EPROTO;
+    }
+  uint8_t entry_length = pdu->parameters[0];
+  uint16_t bytes = (uint16_t)(pdu->length - 1u);
+  if (entry_length == 0 || bytes % entry_length != 0)
+    {
+      return -EPROTO;
+    }
+  struct att_read_by_type_response_s parsed =
+    {entry_length, (uint16_t)(bytes / entry_length), pdu->parameters + 1};
+  *response = parsed;
+  return 0;
+}
+
 int att_encode_error_response(uint8_t request_opcode, uint16_t handle,
                               uint8_t error_code, uint8_t *output,
                               size_t capacity, size_t *output_length)
@@ -370,4 +541,107 @@ int att_encode_confirmation(uint8_t *output, size_t capacity,
   output[0] = ATT_OP_CONFIRMATION;
   *output_length = 1;
   return 0;
+}
+
+int att_encode_find_information_request(
+  uint16_t start_handle, uint16_t end_handle, uint8_t *output,
+  size_t capacity, size_t *output_length)
+{
+  if (!valid_range(start_handle, end_handle) ||
+      !output_ready(output, capacity, output_length))
+    {
+      return -EINVAL;
+    }
+  if (capacity < 5)
+    {
+      return -ENOSPC;
+    }
+  output[0] = ATT_OP_FIND_INFORMATION_REQUEST;
+  output[1] = (uint8_t)start_handle;
+  output[2] = (uint8_t)(start_handle >> 8);
+  output[3] = (uint8_t)end_handle;
+  output[4] = (uint8_t)(end_handle >> 8);
+  *output_length = 5;
+  return 0;
+}
+
+int att_encode_find_information_response(
+  uint8_t format, const uint8_t *entries, size_t entries_length,
+  uint8_t *output, size_t capacity, size_t *output_length)
+{
+  size_t entry_size = format == 1 ? 4u : format == 2 ? 18u : 0u;
+  if (entry_size == 0 || entries_length == 0 ||
+      entries_length % entry_size != 0)
+    {
+      return -EINVAL;
+    }
+  return encode_prefix_blob(ATT_OP_FIND_INFORMATION_RESPONSE, &format, 1,
+                            entries, entries_length, output, capacity,
+                            output_length);
+}
+
+int att_encode_find_by_type_value_request(
+  uint16_t start_handle, uint16_t end_handle, uint16_t attribute_type,
+  const uint8_t *value, size_t value_length, uint8_t *output,
+  size_t capacity, size_t *output_length)
+{
+  if (!valid_range(start_handle, end_handle))
+    {
+      return -EINVAL;
+    }
+  uint8_t prefix[6] =
+    {(uint8_t)start_handle, (uint8_t)(start_handle >> 8),
+     (uint8_t)end_handle, (uint8_t)(end_handle >> 8),
+     (uint8_t)attribute_type, (uint8_t)(attribute_type >> 8)};
+  return encode_prefix_blob(ATT_OP_FIND_BY_TYPE_VALUE_REQUEST, prefix,
+                            sizeof(prefix), value, value_length, output,
+                            capacity, output_length);
+}
+
+int att_encode_find_by_type_value_response(
+  const uint8_t *pairs, size_t pairs_length, uint8_t *output,
+  size_t capacity, size_t *output_length)
+{
+  if (pairs_length == 0 || pairs_length % 4 != 0)
+    {
+      return -EINVAL;
+    }
+  return encode_prefix_blob(ATT_OP_FIND_BY_TYPE_VALUE_RESPONSE, NULL, 0,
+                            pairs, pairs_length, output, capacity,
+                            output_length);
+}
+
+int att_encode_read_by_type_request(
+  uint16_t start_handle, uint16_t end_handle, const uint8_t *uuid,
+  size_t uuid_length, uint8_t *output, size_t capacity,
+  size_t *output_length)
+{
+  if (!valid_range(start_handle, end_handle) ||
+      (uuid_length != 2 && uuid_length != 16) || uuid == NULL)
+    {
+      return -EINVAL;
+    }
+  uint8_t prefix[20];
+  prefix[0] = (uint8_t)start_handle;
+  prefix[1] = (uint8_t)(start_handle >> 8);
+  prefix[2] = (uint8_t)end_handle;
+  prefix[3] = (uint8_t)(end_handle >> 8);
+  memcpy(prefix + 4, uuid, uuid_length);
+  return encode_prefix_blob(ATT_OP_READ_BY_TYPE_REQUEST, prefix,
+                            4u + uuid_length, NULL, 0, output, capacity,
+                            output_length);
+}
+
+int att_encode_read_by_type_response(
+  uint8_t entry_length, const uint8_t *entries, size_t entries_length,
+  uint8_t *output, size_t capacity, size_t *output_length)
+{
+  if (entry_length == 0 || entries_length == 0 ||
+      entries_length % entry_length != 0)
+    {
+      return -EINVAL;
+    }
+  return encode_prefix_blob(ATT_OP_READ_BY_TYPE_RESPONSE, &entry_length, 1,
+                            entries, entries_length, output, capacity,
+                            output_length);
 }
