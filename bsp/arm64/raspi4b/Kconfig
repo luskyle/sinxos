@@ -180,7 +180,7 @@ config RASPI4B_I2S_DEVICE
 
 config RASPI4B_I2S_PROBE
 	bool "Probe and restore the composed I2S device during board init"
-	depends on RASPI4B_I2S_DEVICE
+	depends on RASPI4B_I2S_DEVICE && !RASPI4B_I2S_AUDIO_BOOT
 	default n
 	help
 	  Dedicated hardware diagnostic only. Initialize the I2S device from the
@@ -199,6 +199,17 @@ config RASPI4B_I2S_AUDIO_DEV
 	  bounded FIFO character device. Stream fault recovery closes and rebuilds
 	  the board transport before reconfiguration. No boot entry, ALSA, DMA or
 	  physical audio acceptance is implied.
+
+config RASPI4B_I2S_AUDIO_BOOT
+	bool "Register /dev/i2s0 during board initialization"
+	depends on RASPI4B_I2S_AUDIO_DEV && !RASPI4B_I2S_PROBE
+	default n
+	help
+	  Establish the unique board-discovered I2S device and register the
+	  exclusive /dev/i2s0 character stream during late board initialization.
+	  No stream is configured and no PCM clock/direction is enabled. Failure
+	  retains state for reboot recovery; registration is not hardware audio
+	  acceptance.
 
 config RASPI4B_PWM_BUS
 	bool "Build the Raspberry Pi 4B PWM resource lifecycle adapter"

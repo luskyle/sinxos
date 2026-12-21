@@ -671,3 +671,8 @@ ARM64真实库/普通镜像/强制2 API通过。尚无BSP节点、ALSA/异步/DM
 桥接真实设备与FIFO核心；字符fault先recover_close再按source重建，关闭先
 注销节点，忙open不改两层。联合模型、配置隔离和ARM64强制3 API通过；
 仍无启动调用、持续父PLL租约或真机节点验收。
+
+2026-12-21 I²S节点启动注册后续：RASPI4B_I2S_AUDIO_BOOT与恢复探针互斥，
+在时钟发现后audio_initialize(xosc)并注册/dev/i2s0，不配置流/不启用方向；
+REGISTERED仅成功时输出且标visual=unverified，失败保留并需reboot。配置隔离
+和ARM64专用镜像验证通过；未上板read/write。

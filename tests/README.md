@@ -1559,3 +1559,7 @@ I²S字符节点BSP包装回归（2026-12-21）：真实FIFO核心与board devic
 覆盖/dev/i2s0注册、独占open阻塞关闭、TX/RX配置与转发、apply失败后的
 recover_close+重建、close恢复失败时字符层recover、open忙碌不改两层、
 注册失败清理和平台关闭失败保留。配置隔离/ARM64强制3 API通过。
+
+I²S节点启动注册验证（2026-12-21）：RASPI4B_I2S_AUDIO_BOOT与PROBE互斥，
+默认关闭；专用ARM64镜像核对audio_initialize符号、REGISTERED与FAIL标记、
+配置隔离和无未解析符号。本测试只证明启动入口/链接，不证明真机节点可用。

@@ -29,6 +29,11 @@ int raspi4b_thermal_register(void);
 #  include "raspi4b_i2s_device.h"
 static struct raspi4b_i2s_device_s g_i2s_probe;
 #endif
+#ifdef CONFIG_RASPI4B_I2S_AUDIO_BOOT
+#  include "sinxos/arch/arch.h"
+#  include "raspi4b_i2s_audio.h"
+static struct raspi4b_i2s_audio_s g_i2s_audio;
+#endif
 #ifdef CONFIG_RASPI4B_PM
 #  include "raspi4b_pm.h"
 #endif
@@ -187,6 +192,30 @@ void board_late_initialize(void)
       while (*passed != '\0')
         {
           up_putc(*passed++);
+        }
+    }
+#endif
+
+#ifdef CONFIG_RASPI4B_I2S_AUDIO_BOOT
+  ret = raspi4b_i2s_audio_initialize(&g_i2s_audio, 1);
+  if (ret < 0)
+    {
+      raspi4b_console_error("register /dev/i2s0", ret);
+      const char *failed =
+        "I2SDEV REGISTER FAIL state=unknown_or_retained "
+        "recovery=reboot-required visual=unverified\n";
+      while (*failed != '\0')
+        {
+          up_putc(*failed++);
+        }
+    }
+  else
+    {
+      const char *registered =
+        "I2SDEV REGISTERED /dev/i2s0 visual=unverified\n";
+      while (*registered != '\0')
+        {
+          up_putc(*registered++);
         }
     }
 #endif

@@ -5612,3 +5612,18 @@ apply失败重建、close恢复失败后字符层recover、注册失败清理和
 配置隔离、完整I²S回归和ARM64真实库、普通镜像与强制3 API通过；普通镜像
 无节点入口。尚无启动注册、真机节点read/write、ALSA/DMA/异步或物理音频
 验收，不能由此记为I²S/音频类完成。
+
+
+### 2026-12-21：/dev/i2s0 启动注册入口（已构建，未上板）
+
+默认关闭且与恢复探针互斥的`RASPI4B_I2S_AUDIO_BOOT`在板级时钟发现后
+调用`raspi4b_i2s_audio_initialize(&g_i2s_audio,1)`，建立唯一设备并注册
+`/dev/i2s0`。不设置格式、不apply、不启用PCM时钟或方向。成功仅打印
+`I2SDEV REGISTERED /dev/i2s0 visual=unverified`；失败保留静态故障对象并输出
+`I2SDEV REGISTER FAIL state=unknown_or_retained recovery=reboot-required
+visual=unverified`。
+
+配置隔离与专用ARM64镜像通过，镜像实际包含audio_initialize符号和两标记，
+强制三API ELF无未解析符号。未加载到真机，因此尚无节点打开、格式配置、
+真机read/write、物理时钟/引脚或音频接收器证据；不得把REGISTERED标记存在
+当作硬件支持通过。

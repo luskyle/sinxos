@@ -101,3 +101,10 @@ recover先执行设备recover_close，再从保存的source重新initialize_boar
 层；平台关闭失败保留对象供recover_close。无启动调用或父PLL租约；主机
 wrapper/fops组合、配置隔离和ARM64真实库/普通镜像/强制3 API通过。证据
 `/tmp/sinxos-i2s-audio-manifest-20261221.json`。尚无真机节点read/write。
+
+默认关闭且与无输出探针互斥的`RASPI4B_I2S_AUDIO_BOOT`在时钟发现后调用
+audio_initialize(source=xosc)，建立唯一设备并注册`/dev/i2s0`；不设置格式、
+不apply、不启用PCM时钟或方向。成功输出`I2SDEV REGISTERED /dev/i2s0
+visual=unverified`；失败保留静态故障对象并输出retained/reboot-required，不
+产生REGISTERED标记。专用ARM64镜像已验证调用符号与两标记，尚未真机启动
+或节点read/write验收。
