@@ -4,10 +4,12 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 binary="$(mktemp)"
 session_binary="$(mktemp)"
+chacha_binary="$(mktemp)"
+random_binary="$(mktemp)"
 board_binary="$(mktemp)"
 device_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${session_binary}" "${board_binary}" "${device_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${session_binary}" "${chacha_binary}" "${random_binary}" "${board_binary}" "${device_binary}" "${fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -21,6 +23,24 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/rng200/test_session.c" \
   "${root}/drivers/random/bcm_rng200.c" -o "${session_binary}"
 "${session_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/rng200/test_chacha20_rng.c" \
+  "${root}/drivers/random/chacha20_rng.c" -o "${chacha_binary}"
+"${chacha_binary}"
+
+gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/rng200/include" -I"${root}/tests/gpio/include" \
+  -I"${root}/tests/genet/include" -I"${root}/bsp/arm64/raspi4b/src" \
+  -I"${root}/drivers/random" -I"${root}" \
+  "${root}/tests/rng200/test_random_device.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_rng200_random.c" \
+  "${root}/drivers/random/chacha20_rng.c" \
+  "${root}/drivers/random/bcm_rng200.c" -o "${random_binary}"
+"${random_binary}"
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \

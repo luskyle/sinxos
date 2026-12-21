@@ -272,6 +272,15 @@ config BCM_RNG200
 	  A board must validate the mapped registers and controller ownership.
 	  This does not register or credit a cryptographic entropy source.
 
+config CHACHA20_RNG
+	bool "ChaCha20 fast-key-erasure random generator core"
+	default n
+	help
+	  RFC 8439 ChaCha20, HChaCha20 and a resident fast-key-erasure generator.
+	  Callers supply 64 bytes from an evaluated entropy source and serialize
+	  the private state; no hardware access, entropy accounting, time mixing,
+	  device node or platform certification is supplied.
+
 config BCM2711_THERMAL
 	bool "Broadcom BCM2711 AVS read-only thermal sensor"
 	depends on ARCH_ARM64

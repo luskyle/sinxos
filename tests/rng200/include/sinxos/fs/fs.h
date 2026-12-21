@@ -17,8 +17,10 @@ struct file
 struct file_operations
 {
   int (*open)(struct file *);
+  int (*close)(struct file *);
   ssize_t (*read)(struct file *, char *, size_t);
 };
 
 int register_driver(const char *path, const struct file_operations *ops,
                     unsigned int mode, void *priv);
+int unregister_driver(const char *path);

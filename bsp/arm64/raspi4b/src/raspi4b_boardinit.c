@@ -17,6 +17,11 @@
 #ifdef CONFIG_RASPI4B_RNG200
 #  include "raspi4b_rng200.h"
 #endif
+#ifdef CONFIG_RASPI4B_RNG200_RANDOM_BOOT
+#  include "sinxos/libs/fdt.h"
+#  include "raspi4b_rng200_random.h"
+static struct raspi4b_rng200_random_s g_rng200_random;
+#endif
 #ifdef CONFIG_RASPI4B_THERMAL
 int raspi4b_thermal_register(void);
 #endif
@@ -326,6 +331,26 @@ void board_late_initialize(void)
   if (ret < 0)
     {
       raspi4b_console_error("register /dev/hwrng0", ret);
+    }
+#endif
+
+#ifdef CONFIG_RASPI4B_RNG200_RANDOM_BOOT
+  ret = raspi4b_rng200_random_initialize(&g_rng200_random, fdt_get(),
+                                         fdt_get_size());
+  if (ret == 0)
+    {
+      ret = raspi4b_rng200_random_register(&g_rng200_random);
+    }
+  if (ret < 0)
+    {
+      int cleanup = g_rng200_random.identity != NULL ?
+        raspi4b_rng200_random_recover_close(&g_rng200_random) : 0;
+      raspi4b_console_error("seed/register /dev/random", ret);
+      if (cleanup < 0)
+        {
+          raspi4b_console_error("recover RNG200 random initialization",
+                                cleanup);
+        }
     }
 #endif
 

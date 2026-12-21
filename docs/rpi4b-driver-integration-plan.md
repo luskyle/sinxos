@@ -1397,3 +1397,18 @@ attach在启用共享bank前读取GPEDS与实时触发位，任何未挂接状�
 板级一会话四核心API ELF通过，普通镜像无会话入口，`hardware_verified=false`。
 下一步把健康筛选后的硬件输出接入明确设计并评估的熵池/CSPRNG与设备接口，
 再做真机会话及长期健康验收；全部20类硬件目标仍未完成。
+
+2026-12-22 RNG200播种CSPRNG与随机设备后续：新增独立Apache-2.0
+`CHACHA20_RNG`核心，按RFC 8439和HChaCha20规范实现两块HChaCha20种子派生
+及32字节组快速密钥擦除；每次块前半替换256位状态密钥、仅发布后半并擦除
+整块。默认关闭的`RASPI4B_RNG200_RANDOM`用RNG200受控会话采集16个健康筛选字，
+初始化后立即擦除原始种子并关闭/恢复原RNG200控制，再显式发布只读
+`/dev/random`与`/dev/urandom`（每次至多4096字节、支持O_NONBLOCK）。注册
+回滚、忙打开/关闭、卸载与锁故障均保留状态供recover_close；默认不注册。
+`RASPI4B_RNG200_RANDOM_BOOT`显式在late init执行initialize→register→
+recover_close，失败不发布未播种节点；启用random配置时arc4random优先通过
+getrandom获取。RFC/HChaCha20官方向量、确定性输出、11份反向控制、完整
+RNG200回归、配置隔离、非boot ARM64普通ELF/镜像/强制十API ELF与boot镜像
+通过，`hardware_verified=false`。下一步执行真机播种/随机设备读取、长期与
+掉电复验、独立熵质量估计、密码学实现审查和侧信道评估；全部20类硬件目标
+仍未完成。

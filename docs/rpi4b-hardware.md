@@ -41,7 +41,7 @@
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
-| 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字，并新增显式受控会话、健康/重复筛选与原控制恢复模型；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 监控状态机与 Pi 4B 独立 work queue worker 已实现周期采样、迟滞、回调、停止、FAULT/恢复和故障保留。 | RNG 受控会话尚未接入熵池、随机设备或完成熵质量评估/真机验收；thermal 已有监控与显式协作 worker，但尚无告警传输、CPU 降频/冷却执行、boot 启动或长期真机连续验收。 |
+| 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字，并新增显式受控会话、健康/重复筛选与原控制恢复模型。默认关闭的 RNG200 播种 ChaCha20 快速密钥擦除核心和显式 boot 路径可发布只读 `/dev/random`、`/dev/urandom`；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 监控状态机与 Pi 4B 独立 work queue worker 已实现周期采样、迟滞、回调、停止、FAULT/恢复和故障保留。 | RNG200 播种随机设备尚未真机验收，也无独立熵质量估计、密码学认证或侧信道测量；thermal 已有监控与显式协作 worker，但尚无告警传输、CPU 降频/冷却执行、boot 启动或长期真机连续验收。 |
 | 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现；默认关闭的显式 LED 控制会话和 `leds` 命令支持安全输出门禁、快照/回读/恢复模型。 | LED 真机写入尚未验收；不改变 GPIO 方向/稳压器/时钟，尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
 | 状态指示灯、USB-C 和可选 PoE | 尚未验证。实际存在的功能取决于具体板卡和连接的配件。                                                                                                         | 在制定并执行安全测试前，先确认指示灯和电源控制器归属、USB-C 数据与角色能力，以及可选 PoE 硬件。                                       |
 
@@ -7833,3 +7833,66 @@ API ELF 通过；普通镜像不含会话入口，强制 ELF 的 `nm -u` 为空�
 仍需将健康筛选输出接入明确设计、评估和测试的熵池/CSPRNG 与随机设备接口，
 并在真机验证控制状态恢复、持续健康和并发失败路径；`hardware_verified=false`，
 RNG 及全部 20 类硬件目标仍未完成。
+
+### 2026-12-22：RNG200 播种 ChaCha20 随机设备（官方向量、ARM64 与显式 boot，无真机）
+
+新增默认关闭的公共 `CONFIG_CHACHA20_RNG`，在 `drivers/random/chacha20_rng.c`
+中按 RFC 8439 洁净实现 ChaCha20 block、按 draft-irtf-cfrg-xchacha 实现
+HChaCha20，以及 32 字节输出组的快速密钥擦除生成器。初始化要求调用者提供
+64 字节非全零种子，用两次 HChaCha20 派生初始 256 位密钥；每次生成 64
+字节 ChaCha20 块后，前 32 字节替换状态密钥，后 32 字节才向调用者发布，
+栈上块、初始状态和临时密钥立即擦除。非 32 字节倍数请求丢弃本轮剩余字节，
+不保留旧密钥或输出缓冲。核心不读取硬件、不用时钟补熵、不声明 fork 语义；
+密钥状态由调用者独占和串行化。
+
+`test_chacha20_rng.c` 对照 RFC 8439 的 ChaCha20 block 官方向量和 HChaCha20
+官方子密钥向量，验证两块种子派生、三组 96 字节确定性输出、32 字节分块
+与 15 字节部分请求、全零种子拒绝、非法参数不改输出和 clear 后零化且不可
+生成。另用独立的 Python RFC 参考实现计算项目定义的 96 字节快速密钥擦除
+序列并固化到测试，防止仅验证底层原语而漏掉密钥/输出半块错误。
+
+默认关闭的 `CONFIG_RASPI4B_RNG200_RANDOM` 组合真实 RNG200 受控会话与上述
+生成器。initialize 采集 16 个通过硬件健康、全零/全一和重复筛选的字，构成
+64 字节种子；派生完成后立即擦除原始种子、关闭会话并读回确认 RNG200 原始
+控制状态，任何一步失败都不把生成器标为 ready。设备显式注册只读 `/dev/random`
+和 `/dev/urandom`，两者共享已播种生成器；open 支持 `O_NONBLOCK`，每次最多
+交付 4096 字节并允许短读。注册第二条路径失败会回滚第一条，忙打开时拒绝
+关闭，unregister、mutex lock/unlock/destroy 故障保留状态供 recover_close，
+失败不会重放或重新采集后冒充成功。启用 `RASPI4B_RNG200_RANDOM` 时，
+`arc4random_buf` 编译路径会增加 getrandom 尝试，设备不可用仍回退原逻辑；
+原始 `/dev/hwrng0` 行为不变。
+
+`RASPI4B_RNG200_RANDOM_BOOT` 默认关闭，只在显式启用时于
+`board_late_initialize` 执行 initialize → register，任一失败尝试
+recover_close 并仅记录错误，不注册未播种节点。boot 镜像反汇编确认
+`board_late_initialize` 直接调用这三个函数；启动路径不读取随机节点、不把
+RNG200 原始字打印或保留为设备数据。
+
+`test_random_device.c` 覆盖确定性 96 字节输出、RNG200 控制恢复与原始会话
+关闭、节点顺序和回滚、只读/open 计数/4096 上限、忙关闭、初始化读失败后
+硬件恢复、二次启动/注册拒绝、init/destroy/lock/unlock/unregister 故障、
+recover_close 以及中断上下文拒绝。新增 11 份反向控制均编译成功并被测试
+拒绝：错误轮转、密钥误取输出半块、跳过第二 HChaCha、接受全零种子、clear
+保留密钥、跳过 RNG200 恢复、忽略解锁失败、忽略打开计数、注册不回滚、
+忽略卸载失败和初始化失败不恢复硬件。完整 RNG200 回归与 Pi 4B 配置隔离
+通过。
+
+未启用 boot 的 ARM64 配置只编译组件，普通 ELF 不含 CSPRNG 或随机设备
+入口，强制十 API ELF 同时带入 ChaCha20、受控 RNG200 会话和随机设备完整
+调用链，`nm -u` 为空。其普通 ELF SHA-256 为
+`b245ee1024b2aaf7d44cf85872e9ab7312d73400f804c6d12e43c46c90ff78f7`，镜像为
+`d2079ff15cf560ff2c45477cc5c2ecb347f7b4d8158ff4a18879e1dd016b40d7`，
+强制十 API ELF 为
+`2994bd7a1ba17102befebf1723f9b215f253ec5c9e646279e2133aa37edba8f0`。
+显式 boot 配置普通 ELF SHA-256 为
+`e962ec5ce7afb93327651f9dc40191cd29f98e4015fadb161298e09f002ab671`，镜像为
+`44243a4e1ada7afa704318ff856e772fecbd711fb0cbce2b28d75b21da871108`；
+`arc4random_buf` 目标文件含 `R_AARCH64_CALL26 getrandom` 重定位。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rng200-random-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rng200-random-20261222-reverse`。
+
+这是可验证的软件随机接口，不是熵质量或密码学认证。仍需在真机确认 RNG200
+播种成功、控制恢复、`/dev/random`/`/dev/urandom` 与 `getrandom`/`arc4random`
+读取、启动/重启/掉电及长期健康，并执行独立熵评估、侧信道测量和密码实现
+审查；`hardware_verified=false`，RNG 及全部 20 类硬件目标仍未完成。

@@ -38,7 +38,8 @@
  * Private Functions
  ****************************************************************************/
 
-#if defined(CONFIG_DEV_URANDOM) || defined(CONFIG_DEV_RANDOM)
+#if defined(CONFIG_DEV_URANDOM) || defined(CONFIG_DEV_RANDOM) || \
+    defined(CONFIG_RASPI4B_RNG200_RANDOM)
 static int getrandom_all(FAR void *buf, size_t size, int flags)
 {
   FAR char *tmp = buf;
@@ -90,7 +91,8 @@ static int getrandom_all(FAR void *buf, size_t size, int flags)
 
 void arc4random_buf(FAR void *bytes, size_t nbytes)
 {
-#if defined(CONFIG_DEV_URANDOM) || defined(CONFIG_DEV_RANDOM)
+#if defined(CONFIG_DEV_URANDOM) || defined(CONFIG_DEV_RANDOM) || \
+    defined(CONFIG_RASPI4B_RNG200_RANDOM)
   if (getrandom_all(bytes, nbytes, GRND_RANDOM) >= 0)
     {
       return;

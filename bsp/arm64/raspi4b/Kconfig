@@ -1270,6 +1270,28 @@ config RASPI4B_RNG200_SESSION
 	  recovery. No boot registration, device node, entropy credit or
 	  cryptographic-quality certification is implied.
 
+config RASPI4B_RNG200_RANDOM
+	bool "Build the RNG200-seeded Pi 4B random generator"
+	depends on RASPI4B_RNG200_SESSION && CHACHA20_RNG
+	depends on !DISABLE_PSEUDOFS_OPERATIONS
+	default n
+	help
+	  Exclusively collect 64 health-screened RNG200 bytes, seed a resident
+	  ChaCha20 fast-key-erasure generator, wipe the raw seed and restore the
+	  RNG200 control state. Provide explicit registration of read-only seeded
+	  /dev/random and /dev/urandom character devices. This is not an entropy
+	  quality estimate, physical acceptance or cryptographic certification.
+
+config RASPI4B_RNG200_RANDOM_BOOT
+	bool "Seed RNG200 CSPRNG and register random devices during board init"
+	depends on RASPI4B_RNG200_RANDOM
+	default n
+	help
+	  During late board initialization, seed the resident generator from the
+	  validated runtime DTB and RNG200 hardware, restore RNG200 control and
+	  register /dev/random and /dev/urandom. Failure leaves both nodes absent
+	  and does not expose unseeded bytes. No entropy-quality claim is made.
+
 config RASPI4B_LOOPBACK_SELFTEST
 	bool "Test IPv4 UDP delivery through software loopback"
 	depends on RASPI4B_NET_SELFTEST && NET_LOOPBACK && NET_SOCKOPTS

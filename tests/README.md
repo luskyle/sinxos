@@ -2418,3 +2418,23 @@ ARM64库/普通ELF/镜像/强制板级一会话四核心API ELF通过，普通�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rng200-session-20261222-reverse`；
 尚无boot调用、熵池记账、熵质量评估或密码学认证，原始`/dev/hwrng0`仍保持
 既有读取后不自动关闭控制器的行为，`hardware_verified=false`。
+
+Pi 4B RNG200播种随机设备回归（2026-12-22）：新增`test_chacha20_rng.c`，用
+RFC 8439 ChaCha20 block官方向量与draft HChaCha20官方向量核对底层原语，
+并验证全64字节两阶段种子派生、32字节组快速密钥擦除、分块/部分请求、
+全零种子拒绝、清除后不可生成和非法参数不改输出。新增
+`test_random_device.c`，用真实ChaCha20、受控RNG200会话和随机设备生命周期
+组合VFS/锁桩，验证一次采集16字后RNG200控制恢复与原始会话关闭、确定性
+96字节输出、`/dev/random`与`/dev/urandom`发布及回滚、只读/open计数/4096
+字节上限、忙关闭、注册/卸载/初始化故障、mutex故障清密钥、初始化失败恢复
+原控制以及recover_close不重放。11份反向控制全部编译成功并被测试拒绝；
+完整RNG200回归、Pi 4B配置隔离、未启用boot的ARM64普通ELF/镜像/强制十API
+ELF与显式boot ARM64镜像通过。普通非boot镜像无CSPRNG入口，强制ELF带完整
+资源/会话/生成器/设备API且`nm -u`为空；boot镜像反汇编确认
+`board_late_initialize`调用initialize→register→recover_close。启用
+`RASPI4B_RNG200_RANDOM`时`arc4random_buf`对象含`getrandom`重定位。证据与
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rng200-random-20261222-arm64`、
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rng200-random-20261222-reverse`；
+尚无真机播种/随机设备验收、熵质量估计、密码学认证、侧信道测量或长期
+重复/掉电测试，`hardware_verified=false`。
