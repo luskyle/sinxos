@@ -850,3 +850,13 @@ Request/Response、Configure Request/Response、Disconnection编码；16位长�
 蓝牙回归、配置隔离及ARM64真实库/普通ELF/镜像/强制七API ELF通过；尚无
 持续worker、每handle多PDU队列、故障重建、L2CAP通道队列、boot绑定或真机，
 蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 蓝牙设备ACL生命周期后续：`RASPI4B_BT_HCI`现依赖并可选绑定
+`HCI_ACL_TX`，用Read Buffer Size中的MTU/包数初始化；新增队列、单包发送和
+接收包装统一复核设备健康。普通close在任何PDU尚未完成确认时返回EBUSY且
+不关闭设备，空健康时按设备→ACL调度器→transport顺序释放；新增owner显式
+`hci_acl_tx_reset`在停机排空后丢弃在途PDU并重建额度，`recover`只接受已锁存
+FAULT。`recover_close`仅在设备完整恢复后重置调度器、清transport并解绑，
+失败保留原状态且不重放。10份反向控制、完整蓝牙回归、配置隔离及真实BSP
+ARM64库/普通ELF/镜像/强制六API ELF通过。尚无boot常驻worker、L2CAP通道或
+真机，蓝牙及全部20类硬件目标继续未完成。

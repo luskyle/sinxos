@@ -1757,3 +1757,14 @@ HCI ACL发送调度回归（2026-12-21）：`tests/bluetooth/run_tests.sh`直接
 及ARM64真实库/普通ELF与镜像/强制七API ELF通过，强制ELF无未解析符号，普通
 镜像无发送调度入口。证据`/tmp/sinxos-acl-tx-arm64-20261221`；尚无持续接收
 worker、多PDU每handle队列、故障重建、L2CAP通道或真机。
+
+蓝牙设备绑定ACL回归（2026-12-21）：扩展`test_hci_adapter.c`直接链接真实
+`raspi4b_bt_hci.c`、`hci_acl_tx.c`、流控、transport与controller，覆盖可选ACL
+初始化、既有绑定、设备健康门禁、空闲接收、H4 ACL写入、未确认PDU阻止普通
+close、完整确认后按设备→调度器→transport释放、写失败同时锁存设备适配器/
+调度器、设备恢复失败保留，以及`recover_close`成功后丢弃在途PDU重新可用。
+新增显式`hci_acl_tx_reset/recover`测试，验证正常状态禁止recover、故障恢复
+保留transport清理边界、丢弃数计数和额度重建。10份错误实现编译成功并被
+断言拒绝，完整蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF与镜像/强制六API
+ELF通过，强制ELF无未解析符号，普通镜像无适配器ACL入口。证据
+`/tmp/sinxos-bt-hci-acl-arm64-20261221`；无真机或boot运行证据。

@@ -694,6 +694,8 @@ if [[ "${BT_FW_TEST}" -eq 1 ]]; then
                  "CONFIG_RASPI4B_BT_DEVICE=y"
                  "CONFIG_HCI_H4=y"
                  "CONFIG_HCI_TRANSPORT=y"
+                 "CONFIG_HCI_FLOW_CONTROL=y"
+                 "CONFIG_HCI_ACL_TX=y"
                  "CONFIG_HCI_CONTROLLER=y"
                  "CONFIG_HCI_BCM_PATCH=y"
                  "CONFIG_HCI_BCM_BRINGUP=y"

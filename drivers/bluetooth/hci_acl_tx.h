@@ -79,6 +79,18 @@ int hci_acl_tx_receive(struct hci_acl_tx_s *tx, unsigned int timeout_us,
                        hci_transport_acl_fn acl_callback,
                        void *acl_argument, bool *received);
 
+/* Owner-only recovery after the underlying controller has been reset and the
+ * wire drained. Accepts only a latched scheduler or transport fault, discards
+ * every queued/in-flight PDU without replay, reinitializes packet credits and
+ * clears scheduler FAULT. The transport FAULT is cleared separately. */
+int hci_acl_tx_recover(struct hci_acl_tx_s *tx, unsigned int *discarded);
+
+/* Explicit owner reset after the controller has been stopped and drained.
+ * Unlike recover, accepts healthy scheduler state and discards queued or
+ * in-flight PDUs. It reinitializes credits but does not touch transport FAULT
+ * or hardware. Callers must not use this as an online queue flush. */
+int hci_acl_tx_reset(struct hci_acl_tx_s *tx, unsigned int *discarded);
+
 /* Release only a healthy, empty scheduler. The external transport remains
  * initialized and owned by the caller. */
 int hci_acl_tx_uninitialize(struct hci_acl_tx_s *tx);

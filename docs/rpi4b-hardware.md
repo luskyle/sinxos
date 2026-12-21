@@ -6157,3 +6157,27 @@ ELF为`ee958869f5a01e5ba2ada7d556000465a06c1323ceee8659999a3ae190960919`。
 证据见`/tmp/sinxos-acl-tx-arm64-20261221`及归档。尚无每个handle多PDU队列、
 持续接收worker、故障重建、L2CAP通道调度、boot绑定或真机ACL包证据，蓝牙
 和板卡支持仍未完成。
+
+### 2026-12-21：蓝牙设备适配器的 ACL 绑定与恢复（未上板）
+
+`RASPI4B_BT_HCI`现在依赖并可选绑定`HCI_ACL_TX`，调用者用Read Buffer Size的
+ACL MTU与最大包数初始化。新增队列、单包发送和接收包装，全部复核同一真实
+设备对象健康状态；ACL未初始化或设备故障时拒绝，不改变硬件。普通close要求
+调度器健康且没有任何在途PDU，否则返回EBUSY且不关闭设备；空健康时设备关闭
+成功后才释放调度器和transport。
+
+新增`hci_acl_tx_reset`只供owner在控制器已停止并排空后显式调用，丢弃排队/
+在途PDU并重建完成额度；`hci_acl_tx_recover`只接受已锁存FAULT。适配器
+`recover_close`只有设备完整停止、断电、恢复及释放成功后才reset调度器、清
+transport FAULT并解绑；设备恢复失败时保留原绑定，任何路径都不重放旧PDU。
+
+模型新增ACL绑定、参数/中断/设备故障拒绝、空闲接收、实际H4 ACL写入、未确认
+PDU阻止close、确认后完整释放、写失败双重锁存、设备恢复失败保留和成功恢复
+丢弃在途PDU。10份错误源码均编译成功并被断言拒绝，完整蓝牙回归和配置隔离
+通过。真实BSP ARM64库/普通ELF与镜像/强制六API ELF通过，强制ELF无未解析
+符号，普通镜像无适配器ACL入口。普通ELF SHA-256为
+`d4909a6cf06335c53640c0da65da4bd54bd7e0d883c143e755e15a280586ed8c`，镜像为
+`1c09c82513264bdafedb180b4a37803cb39c85f6d3679f17b1b92e9bb40eb8c5`，强制六API
+ELF为`533e22592a6baf7ee58d57f2502282eb39c5a794e7dc41e371e1e9012d5a623e`。
+证据见`/tmp/sinxos-bt-hci-acl-arm64-20261221`及归档。尚无boot常驻worker、
+L2CAP通道、真实ACL包或真机验收，蓝牙与全部20类硬件目标仍未完成。

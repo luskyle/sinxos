@@ -239,3 +239,14 @@ poll：`Number Of Completed Packets`总由调度器消费，其他Event和ACL分
 ELF通过，强制ELF无未解析符号，普通镜像无发送调度入口。目前每个handle只有
 一个在途PDU，没有持续接收worker、故障重建/恢复、L2CAP通道队列、boot绑定
 或真机包验收。
+
+`hci_acl_tx_reset`提供显式owner停机重置：仅在控制器已停止并排空后丢弃全部
+排队/在途PDU，重新初始化流控额度，不触碰transport FAULT或硬件；
+`hci_acl_tx_recover`只允许调度器或transport已经锁存FAULT时执行同类清理。
+真实`raspi4b_bt_hci`现已可选绑定调度器：使用Read Buffer Size的MTU和包数，
+队列、单包发送和接收均复核同一设备健康状态。普通close在存在任何未确认PDU
+时返回`-EBUSY`且不关闭设备；健康空调度器随设备→调度器→transport顺序释放。
+`recover_close`只有设备完整停止、断电、恢复并释放成功后才显式丢弃调度状态、
+清理transport FAULT并解绑，失败保留原绑定且不重放。适配器/重置新增10份
+编译成功反向控制均被断言拒绝；完整蓝牙回归、配置隔离及真实BSP ARM64库/
+普通ELF与镜像/强制六API ELF通过。尚无授权上板、boot常驻worker或真机ACL。

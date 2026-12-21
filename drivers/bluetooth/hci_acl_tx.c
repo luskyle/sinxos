@@ -278,6 +278,56 @@ int hci_acl_tx_receive(struct hci_acl_tx_s *tx, unsigned int timeout_us,
   return ret;
 }
 
+static int reset_state(struct hci_acl_tx_s *tx, unsigned int *discarded)
+{
+  unsigned int dropped = 0;
+  for (unsigned int i = 0; i < HCI_ACL_TX_SLOTS; i++)
+    {
+      if (tx->slots[i].active)
+        {
+          dropped++;
+        }
+    }
+  struct hci_transport_s *transport = tx->transport;
+  uint16_t mtu = tx->mtu;
+  uint16_t total_packets = tx->total_packets;
+  memset(tx, 0, sizeof(*tx));
+  tx->transport = transport;
+  tx->mtu = mtu;
+  tx->total_packets = total_packets;
+  int ret = hci_acl_flow_initialize(&tx->flow, total_packets);
+  if (ret < 0)
+    {
+      memset(tx, 0, sizeof(*tx));
+      return ret;
+    }
+  tx->identity = tx;
+  *discarded = dropped;
+  return 0;
+}
+
+int hci_acl_tx_recover(struct hci_acl_tx_s *tx, unsigned int *discarded)
+{
+  if (!valid(tx) || discarded == NULL)
+    {
+      return valid(tx) ? -EINVAL : -ENODEV;
+    }
+  if (!tx->fault && !tx->transport->fault)
+    {
+      return -EINVAL;
+    }
+  return reset_state(tx, discarded);
+}
+
+int hci_acl_tx_reset(struct hci_acl_tx_s *tx, unsigned int *discarded)
+{
+  if (!valid(tx) || discarded == NULL)
+    {
+      return valid(tx) ? -EINVAL : -ENODEV;
+    }
+  return reset_state(tx, discarded);
+}
+
 int hci_acl_tx_uninitialize(struct hci_acl_tx_s *tx)
 {
   if (!valid(tx))

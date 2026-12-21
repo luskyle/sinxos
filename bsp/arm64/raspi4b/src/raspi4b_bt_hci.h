@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "drivers/bluetooth/hci_acl_tx.h"
 #include "drivers/bluetooth/hci_controller.h"
 #include "raspi4b_bt_device.h"
 
@@ -13,6 +14,7 @@ struct raspi4b_bt_hci_s
   struct raspi4b_bt_hci_s *identity;
   struct raspi4b_bt_device_s *device; /* Owner must keep resident/ready. */
   struct hci_transport_s transport;
+  struct hci_acl_tx_s acl;
 };
 
 /* Bind an already initialized, healthy Bluetooth device to HCI transport.
@@ -50,6 +52,22 @@ int raspi4b_bt_hci_read_bd_addr(
   struct raspi4b_bt_hci_s *hci, struct hci_bd_addr_s *address,
   unsigned int timeout_us, hci_transport_event_fn event_callback,
   void *event_argument);
+
+/* Bind a healthy device and transport to the ACL scheduler using values from
+ * Read Buffer Size. The ACL remains optional; lifecycle teardown requires an
+ * empty healthy scheduler on normal close and discards it explicitly during
+ * recover_close after the device has been stopped and restored. */
+int raspi4b_bt_hci_acl_initialize(struct raspi4b_bt_hci_s *hci,
+                                  uint16_t mtu, uint16_t total_packets);
+int raspi4b_bt_hci_acl_queue(struct raspi4b_bt_hci_s *hci, uint16_t handle,
+                             const uint8_t *payload,
+                             size_t payload_length);
+int raspi4b_bt_hci_acl_send_one(struct raspi4b_bt_hci_s *hci,
+                                unsigned int timeout_us);
+int raspi4b_bt_hci_acl_receive(
+  struct raspi4b_bt_hci_s *hci, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument,
+  hci_transport_acl_fn acl_callback, void *acl_argument, bool *received);
 
 /* Healthy close requires neither HCI nor device fault, closes the device and
  * then unlinks the healthy transport. Unknown state is retained.

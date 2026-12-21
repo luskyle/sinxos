@@ -261,12 +261,13 @@ config RASPI4B_BT_DEVICE
 
 config RASPI4B_BT_HCI
 	bool "Bind the Raspberry Pi 4B Bluetooth device to HCI transport"
-	depends on RASPI4B_BT_DEVICE && HCI_CONTROLLER
+	depends on RASPI4B_BT_DEVICE && HCI_CONTROLLER && HCI_ACL_TX
 	default n
 	help
 	  Bind the unique recoverable Bluetooth UART device to bounded HCI
-	  transactions and controller reset/version/address discovery. Healthy
-	  close and fault recovery retain uncertain state; no boot call, ACL,
+	  transactions, controller discovery and the optional credit-aware ACL
+	  scheduler. Healthy close requires an empty ACL; recovery discards in-flight
+	  PDUs only after the device is fully stopped and restored. No boot call,
 	  vendor command, firmware download or hardware acceptance.
 
 config RASPI4B_BT_FIRMWARE_RESOURCE

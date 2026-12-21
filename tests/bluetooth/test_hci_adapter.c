@@ -207,10 +207,114 @@ static void fault_recovery(void)
   assert(!raspi4b_bt_hci_recover_close(&hci));
 }
 
+static void acl_binding_and_close(void)
+{
+  const uint8_t reset[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x03, 0x0c, 0x00};
+  const uint8_t complete[] =
+    {0x04, 0x13, 0x05, 0x01, 0x01, 0x00, 0x01, 0x00};
+  const uint8_t payload[] = {1, 2, 3};
+  struct raspi4b_bt_device_s device;
+  struct raspi4b_bt_hci_s hci;
+  bool received = true;
+  memset(&hci, 0, sizeof(hci));
+  setup(&device, (uint8_t *)reset, sizeof(reset));
+  assert(raspi4b_bt_hci_acl_initialize(NULL, 3, 2) == -ENODEV);
+  assert(!raspi4b_bt_hci_initialize(&hci, &device));
+  assert(raspi4b_bt_hci_acl_queue(&hci, 1, payload, 1) == -ENODEV);
+  assert(raspi4b_bt_hci_acl_send_one(&hci, 100) == -ENODEV);
+  assert(raspi4b_bt_hci_acl_receive(&hci, 100, NULL, NULL, NULL, NULL,
+                                    &received) == -ENODEV);
+  device.fault = true;
+  assert(raspi4b_bt_hci_acl_initialize(&hci, 3, 2) == -ENODEV);
+  device.fault = false;
+  assert(raspi4b_bt_hci_acl_initialize(&hci, 0, 2) == -EINVAL);
+  assert(raspi4b_bt_hci_acl_initialize(&hci, 1022, 2) == -EINVAL);
+  assert(raspi4b_bt_hci_acl_initialize(&hci, 3, 0) == -EINVAL);
+  model.interrupt = true;
+  assert(raspi4b_bt_hci_acl_initialize(&hci, 3, 2) == -EPERM);
+  model.interrupt = false;
+  assert(!raspi4b_bt_hci_acl_initialize(&hci, 3, 2));
+  assert(raspi4b_bt_hci_acl_initialize(&hci, 3, 2) == -EBUSY);
+  assert(raspi4b_bt_hci_acl_queue(&hci, 0x1000, payload, 1) == -EINVAL);
+  assert(raspi4b_bt_hci_acl_send_one(&hci, 0) == -EINVAL);
+  assert(raspi4b_bt_hci_acl_receive(&hci, 0, NULL, NULL, NULL, NULL,
+                                    &received) == -EINVAL);
+  assert(!hci.acl.fault && !hci.transport.fault);
+
+  model.input_length = 0;
+  model.input_offset = 0;
+  assert(raspi4b_bt_hci_acl_receive(&hci, 100, NULL, NULL, NULL, NULL,
+                                    &received) == -ETIMEDOUT &&
+         !received && !hci.acl.fault && !hci.transport.fault);
+  assert(!raspi4b_bt_hci_acl_queue(&hci, 1, payload, sizeof(payload)));
+  assert(raspi4b_bt_hci_acl_send_one(&hci, 1000) == 1);
+  assert(model.output_length == 8 && model.output[0] == 0x02 &&
+         model.output[1] == 1 && model.output[2] == 0x30 &&
+         model.output[3] == 3 && model.output[4] == 0 &&
+         model.output[5] == 1 && model.output[7] == 3);
+  assert(raspi4b_bt_hci_close(&hci) == -EBUSY && model.closes == 0);
+
+  memcpy(model.input, complete, sizeof(complete));
+  model.input_length = sizeof(complete);
+  model.input_offset = 0;
+  assert(!raspi4b_bt_hci_acl_receive(&hci, 1000, NULL, NULL, NULL, NULL,
+                                     &received));
+  assert(received && !hci.acl.slots[0].active);
+  assert(!raspi4b_bt_hci_close(&hci));
+  assert(model.closes == 1 && hci.identity == NULL && device.identity == NULL &&
+         hci.acl.identity == NULL);
+}
+
+static void acl_recovery(void)
+{
+  const uint8_t reset[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x03, 0x0c, 0x00};
+  const uint8_t payload[] = {7, 8, 9};
+  struct raspi4b_bt_device_s device;
+  struct raspi4b_bt_hci_s hci;
+  bool received = false;
+
+  memset(&hci, 0, sizeof(hci));
+  setup(&device, (uint8_t *)reset, sizeof(reset));
+  assert(!raspi4b_bt_hci_initialize(&hci, &device));
+  assert(!raspi4b_bt_hci_acl_initialize(&hci, 3, 2));
+  assert(!raspi4b_bt_hci_acl_queue(&hci, 0x123, payload, sizeof(payload)));
+  model.write_fail = true;
+  assert(raspi4b_bt_hci_acl_send_one(&hci, 1000) == -EIO);
+  assert(hci.transport.fault && hci.acl.fault && hci.acl.slots[0].active);
+  assert(raspi4b_bt_hci_close(&hci) == -EUCLEAN && model.closes == 0);
+  model.recover_fail = true;
+  assert(raspi4b_bt_hci_recover_close(&hci) == -EUCLEAN &&
+         hci.identity == &hci && hci.device == &device && hci.acl.fault);
+  model.recover_fail = false;
+  assert(!raspi4b_bt_hci_recover_close(&hci));
+  assert(model.recovers == 1 && hci.identity == NULL &&
+         hci.acl.identity == NULL && device.identity == NULL);
+
+  memset(&hci, 0, sizeof(hci));
+  setup(&device, (uint8_t *)reset, sizeof(reset));
+  assert(!raspi4b_bt_hci_initialize(&hci, &device));
+  assert(!raspi4b_bt_hci_acl_initialize(&hci, 3, 2));
+  assert(!raspi4b_bt_hci_acl_queue(&hci, 1, payload, sizeof(payload)));
+  assert(raspi4b_bt_hci_acl_send_one(&hci, 1000) == 1);
+  device.fault = true;
+  assert(raspi4b_bt_hci_acl_queue(&hci, 2, payload, 1) == -ENODEV);
+  assert(raspi4b_bt_hci_acl_send_one(&hci, 1000) == -ENODEV);
+  assert(raspi4b_bt_hci_acl_receive(&hci, 100, NULL, NULL, NULL, NULL,
+                                    &received) == -ENODEV);
+  assert(raspi4b_bt_hci_close(&hci) == -EUCLEAN && model.closes == 0);
+  assert(!raspi4b_bt_hci_recover_close(&hci));
+  assert(model.recovers == 1 && hci.identity == NULL &&
+         device.identity == NULL);
+}
+
 int main(void)
 {
   normal_and_validation();
   fault_recovery();
+  acl_binding_and_close();
+  acl_recovery();
   puts("Bluetooth HCI adapter tests passed.");
   return 0;
 }

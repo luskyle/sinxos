@@ -13,6 +13,13 @@ static bool valid(struct raspi4b_bt_hci_s *hci)
   return hci != NULL && hci->identity == hci;
 }
 
+static bool device_healthy(struct raspi4b_bt_hci_s *hci)
+{
+  return valid(hci) && hci->device != NULL &&
+         hci->device->identity == hci->device && hci->device->ready &&
+         !hci->device->fault;
+}
+
 static int hci_write(void *context, const uint8_t *bytes, size_t count,
                      unsigned int timeout_us)
 {
@@ -92,8 +99,7 @@ int raspi4b_bt_hci_exchange(
     {
       return -ENODEV;
     }
-  if (hci->device == NULL || hci->device->identity != hci->device ||
-      !hci->device->ready || hci->device->fault)
+  if (!device_healthy(hci))
     {
       return -ENODEV;
     }
@@ -184,6 +190,60 @@ int raspi4b_bt_hci_read_bd_addr(
                                      event_callback, event_argument);
 }
 
+int raspi4b_bt_hci_acl_initialize(struct raspi4b_bt_hci_s *hci,
+                                  uint16_t mtu, uint16_t total_packets)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!device_healthy(hci))
+    {
+      return -ENODEV;
+    }
+  if (hci->acl.identity != NULL)
+    {
+      return -EBUSY;
+    }
+  return hci_acl_tx_initialize(&hci->acl, &hci->transport, mtu,
+                               total_packets);
+}
+
+int raspi4b_bt_hci_acl_queue(struct raspi4b_bt_hci_s *hci, uint16_t handle,
+                             const uint8_t *payload,
+                             size_t payload_length)
+{
+  if (!device_healthy(hci) || hci->acl.identity != &hci->acl)
+    {
+      return -ENODEV;
+    }
+  return hci_acl_tx_queue(&hci->acl, handle, payload, payload_length);
+}
+
+int raspi4b_bt_hci_acl_send_one(struct raspi4b_bt_hci_s *hci,
+                                unsigned int timeout_us)
+{
+  if (!device_healthy(hci) || hci->acl.identity != &hci->acl)
+    {
+      return -ENODEV;
+    }
+  return hci_acl_tx_send_one(&hci->acl, timeout_us);
+}
+
+int raspi4b_bt_hci_acl_receive(
+  struct raspi4b_bt_hci_s *hci, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument,
+  hci_transport_acl_fn acl_callback, void *acl_argument, bool *received)
+{
+  if (!device_healthy(hci) || hci->acl.identity != &hci->acl)
+    {
+      return -ENODEV;
+    }
+  return hci_acl_tx_receive(&hci->acl, timeout_us, event_callback,
+                            event_argument, acl_callback, acl_argument,
+                            received);
+}
+
 int raspi4b_bt_hci_close(struct raspi4b_bt_hci_s *hci)
 {
   if (up_interrupt_context())
@@ -198,12 +258,35 @@ int raspi4b_bt_hci_close(struct raspi4b_bt_hci_s *hci)
     {
       return -EUCLEAN;
     }
+  if (hci->acl.identity != NULL)
+    {
+      if (hci->acl.identity != &hci->acl || hci->acl.fault ||
+          hci->acl.transport != &hci->transport)
+        {
+          return -EUCLEAN;
+        }
+      for (unsigned int i = 0; i < HCI_ACL_TX_SLOTS; i++)
+        {
+          if (hci->acl.slots[i].active)
+            {
+              return -EBUSY;
+            }
+        }
+    }
   int ret = raspi4b_bt_device_close(hci->device);
   if (ret < 0)
     {
       return ret;
     }
   hci->device = NULL;
+  if (hci->acl.identity != NULL)
+    {
+      ret = hci_acl_tx_uninitialize(&hci->acl);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
   ret = hci_transport_uninitialize(&hci->transport);
   if (ret < 0)
     {
@@ -229,6 +312,20 @@ int raspi4b_bt_hci_recover_close(struct raspi4b_bt_hci_s *hci)
       return -EUCLEAN;
     }
   hci->device = NULL;
+  if (hci->acl.identity != NULL)
+    {
+      if (hci->acl.identity != &hci->acl ||
+          hci->acl.transport != &hci->transport)
+        {
+          return -EUCLEAN;
+        }
+      unsigned int discarded;
+      ret = hci_acl_tx_reset(&hci->acl, &discarded);
+      if (ret < 0)
+        {
+          return -EUCLEAN;
+        }
+    }
   ret = hci_transport_clear_fault(&hci->transport);
   if (ret == 0)
     {

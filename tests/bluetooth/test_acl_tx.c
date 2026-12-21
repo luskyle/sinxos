@@ -387,6 +387,40 @@ static void write_faults_and_validation(void)
   assert(hci_acl_tx_complete_event(&tx, &event, NULL) == -EINVAL);
 }
 
+static void explicit_recovery(void)
+{
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  const uint8_t payload[] = {1, 2, 3};
+  unsigned int dropped = 99;
+
+  setup(&transport, &tx, 3, 2, NULL, 0);
+  assert(!hci_acl_tx_queue(&tx, 1, payload, sizeof(payload)));
+  assert(hci_acl_tx_recover(&tx, &dropped) == -EINVAL &&
+         dropped == 99 && tx.slots[0].active);
+
+  model.fail_write_at = 1;
+  assert(hci_acl_tx_send_one(&tx, 1000) == -EIO);
+  assert(tx.fault && transport.fault);
+  assert(!hci_acl_tx_recover(&tx, &dropped));
+  assert(dropped == 1 && !tx.fault && tx.identity == &tx &&
+         tx.flow.available_packets == 2 && !tx.slots[0].active);
+  assert(hci_acl_tx_send_one(&tx, 1000) == -EUCLEAN && model.write_count == 1);
+  assert(!hci_transport_clear_fault(&transport));
+  model.fail_write_at = 0;
+  assert(!hci_acl_tx_queue(&tx, 1, payload, sizeof(payload)));
+  assert(hci_acl_tx_send_one(&tx, 1000) == 1 && model.write_count == 2);
+  check_write(1, 1, HCI_ACL_PB_COMPLETE, payload, 3);
+
+  assert(hci_acl_tx_recover(NULL, &dropped) == -ENODEV);
+  assert(hci_acl_tx_recover(&tx, NULL) == -EINVAL);
+  assert(hci_acl_tx_reset(NULL, &dropped) == -ENODEV);
+  assert(hci_acl_tx_reset(&tx, NULL) == -EINVAL);
+  assert(!hci_acl_tx_reset(&tx, &dropped));
+  assert(dropped == 1 && tx.flow.available_packets == 2 &&
+         !tx.slots[0].active && !transport.fault);
+}
+
 int main(void)
 {
   fragmentation_and_credits();
@@ -394,6 +428,7 @@ int main(void)
   atomic_completions();
   receive_routes_and_faults();
   write_faults_and_validation();
+  explicit_recovery();
   puts("HCI ACL transmit scheduler tests passed.");
   return 0;
 }

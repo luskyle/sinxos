@@ -51,6 +51,8 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -I"${root}" -I"${root}/bsp/arm64/raspi4b/src" \
   -I"${root}/drivers/bluetooth" "${root}/tests/bluetooth/test_hci_adapter.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_bt_hci.c" \
+  "${root}/drivers/bluetooth/hci_acl_tx.c" \
+  "${root}/drivers/bluetooth/hci_flow_control.c" \
   "${root}/drivers/bluetooth/hci_controller.c" \
   "${root}/drivers/bluetooth/hci_transport.c" \
   "${root}/drivers/bluetooth/hci_h4.c" -o "${adapter_binary}"
