@@ -760,3 +760,20 @@ ACL槽未退役时延后Start Encryption、启动命令字节、Encryption Chang
 并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制五API ELF通过，
 强制ELF无未解析符号，普通镜像无SMP Client入口。尚无与GATT Worker的长期共享/
 切换协调器、Passkey/OOB、密钥分发/持久化、Responder、并发连接或真机配对。
+
+新增默认关闭的`HCI_LE_SECURE_GATT_SESSION`（依赖现有GATT会话与SMP Client），
+把扫描/连接、安全配对和GATT操作合成明确阶段。真实连接完成后不再立即开放GATT，
+而是用连接handle和peer地址初始化SMP Client、通过HCI Rand和CID6完成Just Works/
+Numeric Comparison并等待Encryption Change。只有加密成功才释放SMP绑定、返回
+PAIRED并进入GATT阶段；调用者此时可对`secure->session`使用原有GATT enqueue。
+Numeric提示由外层numeric_confirm转发，错误阶段拒绝。
+
+配对失败、Pairing Failed、加密失败、配对期间断连或协议/IO故障都停留在FAILED，
+不会开放GATT；uninitialize只允许完整回到IDLE。GATT阶段远端断连由基础会话完成
+worker/client/ACL清理并回IDLE，可重新start扫描/配对；基础GATT fault映射到外层
+FAILED。模型验证真实控制器初始化、connected ACL/GATT状态、10+4次HCI Rand、
+CID6 Just Works、延迟Start Encryption、Encryption Change、GATT MTU事务、远端
+断连清理、Pairing Failed隔离、Numeric拒绝、阶段/参数/槽满、故障和重入。18份
+错误实现全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/
+强制五API ELF通过，强制ELF无未解析符号，普通镜像无安全会话入口。尚无Passkey/
+OOB、密钥分发/持久化、Responder、多连接、boot调用或真机配对证据。

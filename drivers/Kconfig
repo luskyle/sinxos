@@ -540,6 +540,17 @@ config HCI_SMP_CLIENT
 	  Start Encryption and consume Encryption Change. No persistent keys,
 	  passkey/OOB methods, session coexistence or hardware boot wiring.
 
+config HCI_LE_SECURE_GATT_SESSION
+	bool "Bluetooth LE secured scan-connect-pair-GATT session"
+	depends on HCI_LE_GATT_SESSION && HCI_SMP_CLIENT
+	default n
+	help
+	  Compose the existing scan/connect/GATT session with SMP Client so a
+	  connection must complete Just Works or Numeric Comparison and Encryption
+	  Change before GATT operations are admitted. Pairing failure stays isolated
+	  and a GATT disconnect returns the composed session to reusable IDLE.
+	  No passkey/OOB methods, key persistence or hardware boot wiring.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64

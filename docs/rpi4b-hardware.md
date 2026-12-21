@@ -6757,3 +6757,23 @@ ELF为`e0c5f0f676003f98d258c2e82790116339c4d155921115d626bf20cb66de9ecd`。
 `/tmp/sinxos-smp-client-final-archive-20261221`。尚无与GATT Worker长期共享/切换的
 会话协调器、Passkey/OOB、密钥分发/持久化、Responder、并发连接或真机配对；
 全部20类硬件范围和原物理恢复顺序保持。
+
+### 2026-12-21：安全 GATT 会话阶段协调（模型，无 Passkey/OOB）
+
+默认关闭的`HCI_LE_SECURE_GATT_SESSION`组合基础扫描/连接/GATT会话与SMP Client。
+连接后先初始化SMP，以HCI Rand、CID6和Start Encryption完成Just Works或Numeric
+Comparison并等待Encryption Change；PAIRED前不开放GATT。成功后释放SMP绑定并进入
+GATT，Numeric提示由外层确认；配对失败、加密失败或配对中断连保持FAILED隔离。
+GATT远端断连经基础会话清理worker/client/ACL后回到可复用IDLE，基础GATT fault
+映射为外层FAILED。
+
+模型验证真实控制器初始化、connected状态、10+4次Rand、完整CID6配对、延迟加密、
+GATT MTU、断连清理、Pairing Failed/Numeric拒绝隔离和阶段/参数故障。18份错误实现
+均编译成功并被断言拒绝，完整蓝牙回归通过。真实BSP ARM64库、普通ELF/镜像和强制
+五API ELF通过，强制ELF无未解析符号，普通镜像无安全会话入口。普通ELF SHA-256为
+`9eefd119caee481a897bea19b462c61aeaaf87209d652d13969a431735c16068`，镜像为
+`da16404289fca7103ad6b3b005c5c36fec064b65821d4ba27792092f3365acd0`，强制五API
+ELF为`031d1eaaf3dae40a43b843993998bad79ac4e215fd968c38415d7ba97022c973`。
+证据见`/tmp/sinxos-secure-gatt-arm64-20261221`及归档
+`/tmp/sinxos-secure-gatt-final-archive-20261221`。尚无Passkey/OOB、密钥分发/持久化、
+Responder、多连接、boot调用或真机配对；全部20类硬件范围和原物理恢复顺序保持。

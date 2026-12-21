@@ -1078,3 +1078,10 @@ ELF通过。尚无CID6传输适配、LE Rand/Start Encryption接线、密钥持�
 Encryption Change。27份反向控制、完整真实链路、完整蓝牙回归及真实BSP ARM64
 库/普通ELF/镜像/强制五API ELF通过。尚无长期GATT共享协调、Passkey/OOB、密钥
 分发/持久化、Responder、并发连接或真机，蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 安全GATT会话协调后续：新增默认关闭`HCI_LE_SECURE_GATT_SESSION`，
+连接后先启动SMP Client，经HCI Rand/CID6/Start Encryption/Encryption Change完成
+Just Works或Numeric Comparison，只有PAIRED后才开放GATT；Pairing Failed、断连、
+加密/GATT故障均隔离，GATT断连完整卸载回可复用IDLE。18份反向控制、完整回归及
+真实BSP ARM64库/普通ELF/镜像/强制五API ELF通过。尚无Passkey/OOB、密钥持久化、
+Responder、多连接或真机，蓝牙及全部20类硬件目标继续未完成。

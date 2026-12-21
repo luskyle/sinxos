@@ -2007,3 +2007,11 @@ Pairing Failed、ACL槽延迟加密命令、Encryption Change成功/失败/其�
 回归及真实BSP ARM64库/普通ELF与镜像/强制五API ELF通过，强制ELF无未解析符号，
 普通镜像无SMP Client入口。证据`/tmp/sinxos-smp-client-arm64-20261221`；无长期
 共享协调、密钥持久化或真机。
+
+安全GATT会话协调回归（2026-12-21）：新增`test_le_secure_gatt_session.c`，验证
+连接后先启动SMP、PAIRED前不开放GATT、HCI Rand/CID6/Start Encryption/Encryption
+Change完整闭环、GATT MTU事务、GATT阶段远端断连卸载并回IDLE；覆盖Pairing Failed/
+配对断连/GATT fault隔离、Numeric提示与拒绝、阶段门控、配置/参数和故障。18份错误
+实现全部编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/
+强制五API ELF通过，强制ELF无未解析符号，普通镜像无安全会话入口。证据
+`/tmp/sinxos-secure-gatt-arm64-20261221`；无Passkey/OOB、持久化或真机。
