@@ -141,6 +141,19 @@ config RASPI4B_I2S_RESOURCES
 	  The DMA description grants no DMA ownership; the DTB grants no exact
 	  continuous PCM clock. No MMIO, clock/pin/GPIO acquisition or DTB write.
 
+config RASPI4B_I2S_BUS
+	bool "Build the Raspberry Pi 4B I2S resource lifecycle adapter"
+	depends on RASPI4B_I2S_RESOURCES && BCM2835_I2S
+	depends on RASPI4B_PINCTRL && BCM2711_PINCTRL
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Compose validated I2S DTB resources, shared pinctrl ownership and the
+	  bounded master PCM core. A board platform must acquire exclusive
+	  controller/mapping/clock31 ownership and supply an exact continuous bit
+	  clock before apply. Pin/power/clock faults retain resources for explicit
+	  recovery close. No OS audio node or physical waveform acceptance.
+
 config RASPI4B_PWM_BUS
 	bool "Build the Raspberry Pi 4B PWM resource lifecycle adapter"
 	depends on RASPI4B_PWM_RESOURCES && BCM2711_PWM

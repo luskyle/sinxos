@@ -37,7 +37,7 @@
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
-| PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心及I²S只读DTB资源准入已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
+| PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
@@ -5398,3 +5398,51 @@ DTB描述记录，本阶段不取得、初始化或写入DMA。DTB中的clock31�
 I²S/HDMI/PWM音频路由或指定接收设备/逻辑分析仪真机波形验收；不能据此
 宣称I²S或音频类别完成。本轮无串口命令、镜像加载、SD写入或U-Boot修改；
 全部20类范围和原物理恢复顺序保持。
+
+
+### 2026-12-21：I²S BSP资源生命周期组合（无实际provider/OS、无新增真机）
+
+默认关闭的`RASPI4B_I2S_BUS`在
+`bsp/arm64/raspi4b/src/raspi4b_i2s_bus.c/.h`组合已验证I²S资源、主模式核心、
+共享GPIO/pinctrl和平台契约。初始化先核对DTB映射与每个实际信号的原始
+mux/pull/latch，再由平台独占控制器、映射和CPRMAN PCM clock31；取得核心
+只读停止快照后，整组申请并设置CLK/FS/DIN/DOUT中DTB声明的路由。初始化
+不选择PCM速率，也不启用TX/RX。
+
+apply只接受资源具备DOUT的TX或具备DIN的RX，并要求核心已停止且未编程。
+它先重新核对pin租约，再调用平台set_rate取得`sample_rate*2*data_bits`的
+请求和实际回读，两者不相等即停止且保留故障；速率未变化时复用当前独占
+租约。平台成功后才写核心方向寄存器；write/read每次传递前重新核对pin。
+任何平台、核心MMIO/FIFO或pin不确定性都置bus FAULT并保留所需资源。
+restore先停方向，再恢复并验证全部原控制器寄存器；pins与时钟仍然独占，
+因此同一时钟可直接再次apply，不同速率必须在restore后的停止态重新取得。
+
+close依次为停方向/recover核心→restore原寄存器→uninitialize→核对/恢复/
+释放pins→平台release。若pin恢复、平台release或任何阶段不确定，保留尚未
+确认释放的资源；owner修复原因并证明仍独占后，recover_close只完成关闭，
+不重开发送/接收方向或重放FIFO数据。平台回调是明确契约：持续精确BCLK、
+独占控制器/时钟以及失败后的保留均由真实provider负责；本阶段不含实际
+provider、DMA通道取得、IRQ或OS音频节点。
+
+`bash tests/i2s/run_tests.sh [基础DTB]`在原有核心与59个只读DTB场景之外，真实
+链接I²S bus/resources/core、GPIO/pinctrl和libfdt运行生命周期模型，覆盖固定
+BCLK、同BCLK复用、换速率、TX-only拒绝RX、FIFO收发、中断/参数/缓冲区
+重叠、18类非法配置、平台acquire/set_rate/release正返回与失败、核心初始化/
+apply/write/restore故障、外部pin漂移以及部分关闭后的显式恢复。20份错误
+总线源码全部编译成功并被断言拒绝，前后基线通过；完整配置隔离确认默认
+关闭，缺resources/core/pinctrl/flat/SMP/QEMU拒绝且无关配置不会启用。
+
+实际ARM64硬件配置编译真实I²S核心/资源/BSP库、普通ELF/镜像及强制保留九
+核心API、资源API和七BSP API的独立十七API ELF；普通镜像无三模块入口，
+独立ELF无未解析符号，既有RWX LOAD告警保留。证据
+`/tmp/sinxos-i2s-bus-manifest-20261221.json`。
+
+| 构建 | 普通镜像 SHA-256 | 独立十七API ELF SHA-256 |
+| --- | --- | --- |
+| 实际板配置 + I2S核心/资源/BSP库 | `aa557a4855b880476441687df9fbee2222c612e464e4b92602a6a68fd689c85a` | `88f7d979db5cb1ca349456aa30d98e13f7ce778bf0f6eeb09a0d6a29a4acdd08` |
+
+尚缺真实CPRMAN精确持续时钟、独占controller/mapping/pin provider、DMA通道
+租约/IRQ/FIFO门限、可写板级pinctrl策略、OS音频服务/格式协商、I²S/HDMI/PWM
+音频路由和指定接收设备/逻辑分析仪真机波形验收；不能把组合模型或ARM64
+链接记为I²S/音频类别完成。本轮无串口命令、镜像加载、SD写入或U-Boot修改；
+全部20类范围与原物理恢复顺序保持。

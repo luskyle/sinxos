@@ -1494,3 +1494,14 @@ I²S板级DTB资源回归（2026-12-21）：`tests/i2s/run_tests.sh [基础DTB]`
 普通镜像与强制十API独立ELF通过，普通镜像无两模块入口，独立ELF无未解析
 符号。证据 `/tmp/sinxos-i2s-resources-manifest-20261221.json`。DMA属性只作
 描述，不取得DMA；DTB不授予持续PCM时钟或运行时控制器/pin/GPIO归属。
+
+I²S板级生命周期回归（2026-12-21）：`tests/i2s/run_tests.sh` 现直接组合真实
+bus/resources/core/GPIO/pinctrl/libfdt与独立I²S/pinctrl/platform模型，覆盖
+固定BCLK与速率切换、同BCLK复用、TX-only方向拒绝、FIFO收发、中断、参数
+边界与缓冲区重叠、18类非法配置、平台acquire/set_rate/release正返回与失败、
+核心初始化/apply/写/restore故障、外部pin漂移及部分关闭恢复。20份错误
+总线源码全部编译并断言拒绝，前后基线通过；配置隔离验证默认关闭并拒绝缺
+资源、核心、pinctrl、flat、SMP或QEMU。实际ARM64配置真实核心/资源/BSP库、
+普通镜像与强制十七API独立ELF通过，普通镜像无三模块入口，独立ELF无未解析
+符号。证据 `/tmp/sinxos-i2s-bus-manifest-20261221.json`。平台回调仍为模型，
+没有真实CPRMAN持续速率provider、DMA/IRQ、OS音频节点或真机波形验收。

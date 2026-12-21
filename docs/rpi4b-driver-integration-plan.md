@@ -281,6 +281,12 @@ release。19个device/BSP反向控制、配置与互斥拒绝、ARM64启动设�
 只读场景、18个反向控制、配置拒绝及ARM64核心/资源库、普通镜像和强制10
 API ELF通过。仍无真实持续clock/pin/DMA租约、BSP生命周期、OS音频或真机验收。
 
+2026-12-21 I²S板级生命周期后续：默认关闭的RASPI4B_I2S_BUS组合真实资源、核心、
+共享pinctrl和平台精确连续BCLK契约；仅允许带DOUT/DIN的方向，收发前核对
+pin，restore后才可换速率，关闭依次停/恢复核心、恢复释放pin和平台release，
+失败保留供显式恢复。20个反向控制、完整配置隔离及ARM64真实库、普通镜像/
+强制17 API ELF通过。仍无实际clock/pin/DMA provider、OS音频或真机验收。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

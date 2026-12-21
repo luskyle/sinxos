@@ -54,6 +54,29 @@ CLK/FS必选，DIN/RX和/或DOUT/TX中至少一项必选，内部路由GPIO50..5
 真实库、普通镜像和强制十API ELF，普通镜像无两模块入口，独立ELF无未解析
 符号。证据 `/tmp/sinxos-i2s-resources-manifest-20261221.json`。
 
+默认关闭的`CONFIG_RASPI4B_I2S_BUS`在
+`bsp/arm64/raspi4b/src/raspi4b_i2s_bus.c/.h`组合已验证resources、I2S核心、
+共享pinctrl和平台契约。初始化只做DTB/映射/原pin核对，随后平台独占控制器/
+映射/CPRMAN PCM clock31，只读取得核心停止快照，再整组申请并设置路由引脚；
+此时不选择时钟速率也不启用方向。每次apply先核对pin并向平台取得
+`sample_rate*2*data_bits`的精确BCLK回读确认，只有核心已停止/未编程才允许
+改速率；TX/RX还必须分别有DOUT/DIN准入。write/read每次重新核对pin租约；
+任何时钟失配、MMIO、FIFO、方向或pin故障都保留平台/pin/必要核心资源并锁
+FAULT。restore顺序为停方向→恢复并验证核心原寄存器，保留引脚和时钟租约
+供同一BCLK再次apply；改变采样率/位宽必须先restore。close顺序为核心
+stop/recover/restore→uninitialize→pin核对/恢复/释放→平台release；部分失败
+或不安全释放可由owner修复后recover_close，且不重放音频数据。
+
+`tests/i2s/run_tests.sh`新增真实bus/resources/core/GPIO/pinctrl/libfdt
+组合测试，覆盖固定BCLK及速率切换、同BCLK复用、TX-only方向拒绝、FIFO
+收发、有效参数/缓冲区重叠/中断隔离、18类非法配置、平台acquire/set_rate/
+release正返回与失败、核心初始化/apply/写/restore故障、外部pin漂移及
+部分关闭恢复。20份错误总线源码全部编译并被断言拒绝，前后基线通过；
+完整配置隔离拒绝缺resources、core、pinctrl、flat、SMP或QEMU配置。实际
+ARM64硬件配置编译核心/资源/BSP真实库、普通镜像与强制十七API独立ELF，
+普通镜像无三模块入口，独立ELF无未解析符号。证据
+`/tmp/sinxos-i2s-bus-manifest-20261221.json`。
+
 仍缺真实CPRMAN/clock/pinctrl/GPIO provider、DMA通道取得/IRQ/FIFO门限、
 slave/TDM/多格式、ALSA或音频设备、I²S/HDMI/PWM音频路由及真机逻辑分析仪/
 接收设备验收。公共核心和ARM64链接不代表I²S或音频硬件已经支持。
