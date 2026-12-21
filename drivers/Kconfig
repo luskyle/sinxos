@@ -336,6 +336,15 @@ config HCI_TRANSPORT
 	  events and latch faults until the caller drains and clears them. No UART
 	  driver, retry, replay, ACL, firmware download or controller.
 
+config HCI_CONTROLLER
+	bool "Bluetooth HCI controller reset and read-only discovery"
+	depends on HCI_TRANSPORT
+	default n
+	help
+	  Issue Reset, Read Local Version and Read BD_ADDR through bounded HCI
+	  transactions, requiring matching Command Complete, zero status and exact
+	  response size. No features, ACL, vendor commands, firmware or pairing.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64

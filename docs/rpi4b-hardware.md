@@ -5856,3 +5856,28 @@ ELF为`f34e981440703a6606d33ec5670c5672c9cd1a38fb05aa1252050dc22c3debd4`。
 `/tmp/sinxos-hci-transport-archive-20261221`。尚无真实设备UART事务绑定、
 ACL、BCM固件下载、控制器初始化、Bluetooth协议或真机证据，不能记为蓝牙
 支持完成。
+
+### 2026-12-21：HCI Reset 与只读身份发现（未运行真实控制器）
+
+默认关闭的`HCI_CONTROLLER`在HCI事务层上实现三个标准命令：Reset
+`0x0c03`、Read Local Version `0x1001`和Read BD_ADDR `0x1009`。每个命令
+必须收到匹配opcode的Command Complete、状态0和严格规定的返回长度；
+Command Status不算完成，非零状态返回`-EIO`，截短/超长等畸形响应返回
+`-EPROTO`，失败不修改调用者输出。
+
+Read Local Version严格解析每项8字节：HCI version、小端HCI revision、
+LMP version、小端manufacturer和LMP subversion；Read BD_ADDR严格复制6字节
+线序。无关异步事件仅经显式回调，不能自动丢弃。传输超时或底层I/O失败
+继续沿用HCI transport的FAULT隔离，不重试命令。
+
+模型覆盖三个正常命令、错误返回长度、Command Status拒绝、非零状态、
+opcode不匹配、大小端字段、输出不变和异步回调。9份错误源码全部编译成功
+并被断言拒绝，前后基线、完整蓝牙回归和配置隔离通过。ARM64真实库、普通
+镜像及强制三API ELF通过，普通镜像无HCI入口。普通ELF SHA-256为
+`15d9cad8befe3adffbf930b6264dcd9066bc319b6cfefa9a631b6773c1a7cbc1`，镜像为
+`57168a60f83c150758697932a3fd7b9881160aaf4e94480992171ac7642eb266`，强制三API
+ELF为`bfd891f3c12a8146e1dbf3e9e4ee743c730cb3210cf7917ec8c9e66139602824`。
+证据见`/tmp/sinxos-hci-controller-arm64-20261221`及
+`/tmp/sinxos-hci-controller-archive-20261221`。尚无真实设备UART事务绑定、
+Supported Commands/Features/Buffer查询、BCM固件与厂商命令、完整控制器
+初始化、Bluetooth协议或真机证据，不能记为蓝牙支持完成。

@@ -1,0 +1,221 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include <assert.h>
+#include <errno.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include "drivers/bluetooth/hci_controller.h"
+
+struct model_s
+{
+  uint8_t input[64], output[16];
+  size_t input_length, input_offset, output_length;
+  uint64_t now;
+  bool write_fail;
+};
+
+static struct model_s model;
+
+static int mwrite(void *context, const uint8_t *bytes, size_t count,
+                  unsigned int timeout_us)
+{
+  assert(context == &model && timeout_us > 0 && count <= sizeof(model.output));
+  if (model.write_fail)
+    return -EIO;
+  memcpy(model.output, bytes, count);
+  model.output_length = count;
+  return 0;
+}
+
+static int mread(void *context, uint8_t *bytes, size_t count,
+                 unsigned int timeout_us)
+{
+  assert(context == &model && count == 1 && timeout_us > 0);
+  if (model.input_offset == model.input_length)
+    return -ETIMEDOUT;
+  *bytes = model.input[model.input_offset++];
+  model.now++;
+  return 0;
+}
+
+static uint64_t mnow(void *context)
+{
+  assert(context == &model);
+  return model.now;
+}
+
+static const struct hci_transport_ops_s ops = {mwrite, mread, mnow, &model};
+
+static void setup(struct hci_transport_s *transport, const uint8_t *packet,
+                  size_t length)
+{
+  memset(&model, 0, sizeof(model));
+  assert(length <= sizeof(model.input));
+  memcpy(model.input, packet, length);
+  model.input_length = length;
+  memset(transport, 0, sizeof(*transport));
+  assert(!hci_transport_initialize(transport, &ops));
+}
+
+static unsigned int callback_calls;
+
+static int async_event(void *argument,
+                       const struct hci_h4_event_packet_s *event)
+{
+  (void)argument;
+  assert(event != NULL);
+  callback_calls++;
+  return 0;
+}
+
+static void discovery(void)
+{
+  const uint8_t reset[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x03, 0x0c, 0x00};
+  struct hci_transport_s transport;
+  setup(&transport, reset, sizeof(reset));
+  assert(!hci_controller_reset(&transport, 1000, NULL, NULL));
+  assert(model.output_length == 4 && model.output[0] == 1 &&
+         model.output[1] == 0x03 && model.output[2] == 0x0c &&
+         model.output[3] == 0);
+
+  const uint8_t version[] =
+    {0x04, 0x0e, 0x0c,
+     0x01, 0x01, 0x10, 0x00,
+     0x09, 0x34, 0x12, 0x09, 0x0f, 0x00, 0x56, 0x78};
+  struct hci_local_version_s info =
+    {.hci_version = 0xff,.hci_revision = 0xffff,.lmp_version = 0xff,
+     .manufacturer = 0xffff,.lmp_subversion = 0xffff};
+  setup(&transport, version, sizeof(version));
+  assert(!hci_controller_read_local_version(&transport, &info, 1000,
+                                            NULL, NULL));
+  assert(info.hci_version == 9 && info.hci_revision == 0x1234 &&
+         info.lmp_version == 9 && info.manufacturer == 15 &&
+         info.lmp_subversion == 0x7856);
+  assert(model.output_length == 4 && model.output[1] == 0x01 &&
+         model.output[2] == 0x10);
+
+  const uint8_t address[] =
+    {0x04, 0x0e, 0x0a,
+     0x01, 0x09, 0x10, 0x00,
+     0x66, 0x55, 0x44, 0x33, 0x22, 0x11};
+  struct hci_bd_addr_s bd;
+  memset(&bd, 0, sizeof(bd));
+  setup(&transport, address, sizeof(address));
+  assert(!hci_controller_read_bd_addr(&transport, &bd, 1000, NULL, NULL));
+  assert(bd.bytes[0] == 0x66 && bd.bytes[1] == 0x55 &&
+         bd.bytes[2] == 0x44 && bd.bytes[3] == 0x33 &&
+         bd.bytes[4] == 0x22 && bd.bytes[5] == 0x11);
+  assert(model.output_length == 4 && model.output[1] == 0x09 &&
+         model.output[2] == 0x10);
+}
+
+static void responses_and_faults(void)
+{
+  const uint8_t version[] =
+    {0x04, 0x0e, 0x0c,
+     0x01, 0x01, 0x10, 0x00,
+     0x09, 0x34, 0x12, 0x09, 0x0f, 0x00, 0x56, 0x78};
+  struct hci_transport_s transport;
+  struct hci_local_version_s info, sentinel;
+  memset(&sentinel, 0xa5, sizeof(sentinel));
+  info = sentinel;
+
+  uint8_t nonzero[] =
+    {0x04, 0x0e, 0x0c,
+     0x01, 0x01, 0x10, 0x0c,
+     0x09, 0x34, 0x12, 0x09, 0x0f, 0x00, 0x56, 0x78};
+  setup(&transport, nonzero, sizeof(nonzero));
+  assert(hci_controller_read_local_version(&transport, &info, 1000, NULL,
+                                            NULL) == -EIO);
+  assert(!memcmp(&info, &sentinel, sizeof(info)) && !transport.fault);
+
+  uint8_t short_version[] =
+    {0x04, 0x0e, 0x0b,
+     0x01, 0x01, 0x10, 0x00,
+     0x09, 0x34, 0x12, 0x09, 0x0f, 0x00, 0x56};
+  setup(&transport, short_version, sizeof(short_version));
+  assert(hci_controller_read_local_version(&transport, &info, 1000, NULL,
+                                            NULL) == -EPROTO);
+  assert(!memcmp(&info, &sentinel, sizeof(info)) && !transport.fault);
+
+  uint8_t long_version[] =
+    {0x04, 0x0e, 0x0d,
+     0x01, 0x01, 0x10, 0x00,
+     0x09, 0x34, 0x12, 0x09, 0x0f, 0x00, 0x56, 0x78, 0x99};
+  setup(&transport, long_version, sizeof(long_version));
+  assert(hci_controller_read_local_version(&transport, &info, 1000, NULL,
+                                            NULL) == -EPROTO);
+  assert(!memcmp(&info, &sentinel, sizeof(info)) && !transport.fault);
+
+  uint8_t status[] =
+    {0x04, 0x0f, 0x04, 0x00, 0x01, 0x01, 0x10};
+  setup(&transport, status, sizeof(status));
+  assert(hci_controller_read_local_version(&transport, &info, 1000, NULL,
+                                            NULL) == -EPROTO);
+  assert(!memcmp(&info, &sentinel, sizeof(info)) && !transport.fault);
+
+  const uint8_t reset_status[] =
+    {0x04, 0x0f, 0x04, 0x00, 0x01, 0x03, 0x0c};
+  setup(&transport, reset_status, sizeof(reset_status));
+  assert(hci_controller_reset(&transport, 1000, NULL, NULL) == -EPROTO &&
+         !transport.fault);
+
+  const uint8_t wrong[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x01, 0x10, 0x00};
+  setup(&transport, wrong, sizeof(wrong));
+  assert(hci_controller_reset(&transport, 1000, NULL, NULL) == -EPROTO &&
+         transport.fault);
+
+  const uint8_t extra_reset[] =
+    {0x04, 0x0e, 0x05, 0x01, 0x03, 0x0c, 0x00, 0xaa};
+  setup(&transport, extra_reset, sizeof(extra_reset));
+  assert(hci_controller_reset(&transport, 1000, NULL, NULL) == -EPROTO &&
+         !transport.fault);
+
+  const uint8_t short_address[] =
+    {0x04, 0x0e, 0x09,
+     0x01, 0x09, 0x10, 0x00,
+     0x66, 0x55, 0x44, 0x33, 0x22};
+  struct hci_bd_addr_s sentinel_bd, bd_result;
+  memset(&sentinel_bd, 0xa5, sizeof(sentinel_bd));
+  bd_result = sentinel_bd;
+  setup(&transport, short_address, sizeof(short_address));
+  assert(hci_controller_read_bd_addr(&transport, &bd_result, 1000, NULL,
+                                     NULL) == -EPROTO);
+  assert(!memcmp(&bd_result, &sentinel_bd, sizeof(bd_result)) &&
+         !transport.fault);
+
+  uint8_t async_version[sizeof(version) + 7];
+  const uint8_t unrelated[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x03, 0x0c, 0x00};
+  memcpy(async_version, unrelated, sizeof(unrelated));
+  memcpy(async_version + sizeof(unrelated), version, sizeof(version));
+  callback_calls = 0;
+  setup(&transport, async_version, sizeof(async_version));
+  assert(!hci_controller_read_local_version(&transport, &info, 1000,
+                                            async_event, NULL));
+  assert(callback_calls == 1 && info.manufacturer == 15);
+
+  setup(&transport, version, sizeof(version));
+  model.write_fail = true;
+  assert(hci_controller_read_local_version(&transport, &info, 1000, NULL,
+                                            NULL) == -EIO && transport.fault);
+  assert(hci_controller_read_local_version(NULL, &info, 1000, NULL, NULL) ==
+         -ENODEV);
+  assert(hci_controller_read_local_version(&transport, NULL, 1000, NULL,
+                                            NULL) == -EINVAL);
+  struct hci_bd_addr_s bd;
+  assert(hci_controller_read_bd_addr(&transport, NULL, 1000, NULL, NULL) ==
+         -EINVAL);
+  assert(hci_controller_read_bd_addr(NULL, &bd, 1000, NULL, NULL) ==
+         -ENODEV);
+}
+
+int main(void)
+{
+  discovery();
+  responses_and_faults();
+  puts("HCI controller discovery tests passed.");
+  return 0;
+}

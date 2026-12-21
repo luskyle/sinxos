@@ -750,3 +750,10 @@ Command编码、仅Event指示符的严格逐字节解析和Command Complete/Sta
 排空后清除；返回参数仅在下一次事务前有效。10份反向控制、配置隔离及
 ARM64真实库/普通镜像/强制4 API通过。尚未绑定真实蓝牙设备UART、加入ACL/
 异步事件队列、下载BCM固件或取得控制器/真机证据。
+
+2026-12-21 HCI控制器发现后续：新增默认关闭的`HCI_CONTROLLER`，仅实现
+Reset、Read Local Version与Read BD_ADDR三个标准命令。要求同opcode
+Command Complete、状态0及精确/规定字段长度，小端解析HCI/LMP版本、
+Broadcom manufacturer、subversion和6字节BD_ADDR；失败不发布。9份反向
+控制、配置隔离及ARM64真实库/普通镜像/强制3 API通过。尚未绑定设备UART、
+读取commands/features/buffer、厂商固件/协议或真机控制器。
