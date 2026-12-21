@@ -11,6 +11,7 @@
 #include "sinxos/fcntl.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/libs/mutex.h"
+#include "sinxos/poll.h"
 #include "drivers/serial/pl011_uart_dev.h"
 
 static const struct file_operations *g_registered_ops;
@@ -23,6 +24,7 @@ static bool g_fail_unlock;
 static bool g_interrupt;
 static int g_register_error;
 static int g_unregister_result;
+static unsigned int g_poll_notify_calls;
 
 bool up_interrupt_context(void) { return g_interrupt; }
 
@@ -72,6 +74,14 @@ int unregister_driver(const char *path)
   return 0;
 }
 
+void poll_notify(struct pollfd **fds, int count, pollevent_t events)
+{
+  assert(fds != NULL && *fds != NULL && count == 1);
+  g_poll_notify_calls++;
+  (*fds)->revents = events &
+    ((*fds)->events | POLLERR | POLLHUP | POLLNVAL);
+}
+
 struct model_s
 {
   uint8_t tx[PL011_UART_DEV_MAX_XFER];
@@ -86,6 +96,9 @@ struct model_s
   unsigned int flushes;
   unsigned int restores;
   unsigned int recovers;
+  unsigned int ready_calls;
+  int ready_state;
+  int ready_error;
   int configure_error;
   int write_error;
   int read_error;
@@ -191,10 +204,23 @@ static int model_recover(void *context)
   return 0;
 }
 
+static int model_ready(void *context)
+{
+  assert(context == &g_model && g_model.configured);
+  g_model.ready_calls++;
+  if (g_model.ready_error != 0)
+    {
+      int ret = g_model.ready_error;
+      g_model.ready_error = 0;
+      return ret;
+    }
+  return g_model.ready_state;
+}
+
 static const struct pl011_uart_dev_ops_s g_ops =
 {
   model_configure, model_write, model_read, model_flush,
-  model_restore, model_recover, &g_model
+  model_restore, model_recover, model_ready, &g_model
 };
 
 static void reset(void)
@@ -210,6 +236,7 @@ static void reset(void)
   g_interrupt = false;
   g_register_error = 0;
   g_unregister_result = 0;
+  g_poll_notify_calls = 0;
 }
 
 static struct pl011_uart_dev_config_s config(uint32_t baud, bool flow)
@@ -225,6 +252,7 @@ int main(void)
   struct file file = { 0 }, second = { 0 };
   struct pl011_uart_dev_config_s cfg, got;
   struct pl011_uart_dev_status_s status;
+  struct pollfd pollfd = { 0 };
   uint8_t tx[PL011_UART_DEV_MAX_XFER];
   uint8_t rx[PL011_UART_DEV_MAX_XFER];
 
@@ -255,6 +283,8 @@ int main(void)
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
   bad = g_ops; bad.recover = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
+  bad = g_ops; bad.ready = NULL;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
   g_register_error = -EIO;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &g_ops) == -EIO &&
          dev.identity == NULL && !dev.registered);
@@ -270,6 +300,15 @@ int main(void)
 
   file.f_oflags = O_RDWR;
   assert(g_registered_ops->open(&file) == 0 && dev.opens == 1);
+  pollfd.events = POLLIN | POLLOUT;
+  pollfd.revents = 0;
+  assert(g_registered_ops->poll(&file, NULL, true) == -EINVAL);
+  assert(g_registered_ops->poll(&file, &pollfd, true) == 0 &&
+         pollfd.revents == POLLERR && !dev.fault && dev.poll == &pollfd &&
+         pollfd.priv == &dev && g_model.ready_calls == 0);
+  assert(g_registered_ops->poll(&file, &pollfd, false) == 0 &&
+         dev.poll == NULL && pollfd.priv == NULL);
+  assert(g_registered_ops->poll(&file, &pollfd, false) == -EINVAL);
   assert(pl011_uart_dev_unregister(&dev) == -EBUSY);
   second.f_oflags = O_RDWR;
   assert(g_registered_ops->open(&second) == -EBUSY && dev.opens == 1);
@@ -327,6 +366,45 @@ int main(void)
   assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_GET_CONFIG,
            (unsigned long)&got) == 0 &&
          memcmp(&got, &cfg, sizeof(cfg)) == 0);
+  pollfd.events = POLLIN | POLLOUT;
+  pollfd.revents = POLLERR;
+  g_poll_notify_calls = 0;
+  assert(g_registered_ops->poll(&file, &pollfd, true) == 0 &&
+         g_poll_notify_calls == 1 && pollfd.revents == POLLOUT &&
+         dev.poll == &pollfd && pollfd.priv == &dev &&
+         g_model.ready_calls == 1);
+  assert(g_registered_ops->poll(&file, &pollfd, true) == -EBUSY &&
+         dev.poll == &pollfd);
+  assert(g_registered_ops->close(&file) == -EBUSY && dev.opens == 1 &&
+         dev.poll == &pollfd);
+  g_model.ready_state = 1;
+  pl011_uart_dev_signal(&dev, false);
+  assert(g_poll_notify_calls == 2 && pollfd.revents == POLLIN);
+  pl011_uart_dev_signal(&dev, true);
+  assert(g_poll_notify_calls == 3 && pollfd.revents == POLLERR);
+  assert(g_registered_ops->poll(&file, &pollfd, false) == 0 &&
+         dev.poll == NULL && pollfd.priv == NULL);
+  g_model.ready_state = 0;
+  g_model.ready_state = 1;
+  pollfd.events = POLLIN | POLLOUT;
+  pollfd.revents = POLLERR;
+  g_poll_notify_calls = 0;
+  assert(g_registered_ops->poll(&file, &pollfd, true) == 0 &&
+         pollfd.revents == (POLLIN | POLLOUT) &&
+         g_model.ready_calls == 2 && g_poll_notify_calls == 1);
+  assert(g_registered_ops->poll(&file, &pollfd, false) == 0);
+  file.f_oflags = O_RDONLY;
+  pollfd.revents = POLLERR;
+  assert(g_registered_ops->poll(&file, &pollfd, true) == 0 &&
+         pollfd.revents == POLLIN && g_model.ready_calls == 3);
+  assert(g_registered_ops->poll(&file, &pollfd, false) == 0);
+  file.f_oflags = O_WRONLY;
+  pollfd.revents = POLLERR;
+  assert(g_registered_ops->poll(&file, &pollfd, true) == 0 &&
+         pollfd.revents == POLLOUT && g_model.ready_calls == 3);
+  assert(g_registered_ops->poll(&file, &pollfd, false) == 0);
+  file.f_oflags = O_RDWR;
+  g_model.ready_state = 0;
   assert(file.f_pos == 0);
 
   assert(g_registered_ops->write(&file, (char *)tx, 17) == 17);
@@ -394,6 +472,18 @@ int main(void)
   assert(dev.fault);
   assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_STATUS,
            (unsigned long)&status) == 0 && status.fault);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0 &&
+         !dev.fault);
+
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+  g_model.ready_error = -EIO;
+  pollfd.events = POLLIN;
+  pollfd.revents = 0;
+  g_poll_notify_calls = 0;
+  assert(g_registered_ops->poll(&file, &pollfd, true) == 0 && dev.fault &&
+         pollfd.revents == POLLERR && g_poll_notify_calls >= 1);
+  assert(g_registered_ops->poll(&file, &pollfd, false) == 0);
   assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0 &&
          !dev.fault);
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <sys/types.h>
 
@@ -7,6 +8,10 @@ struct inode
 {
   void *i_private;
 };
+
+struct pollfd;
+struct mm_map_entry_s;
+struct uio;
 
 struct file
 {
@@ -23,6 +28,11 @@ struct file_operations
   ssize_t (*write)(struct file *, const char *, size_t);
   off_t (*seek)(struct file *, off_t, int);
   int (*ioctl)(struct file *, int, unsigned long);
+  int (*mmap)(struct file *, struct mm_map_entry_s *);
+  int (*truncate)(struct file *, off_t);
+  int (*poll)(struct file *, struct pollfd *, bool);
+  ssize_t (*readv)(struct file *, const struct uio *);
+  ssize_t (*writev)(struct file *, const struct uio *);
 };
 
 int register_driver(const char *path, const struct file_operations *ops,

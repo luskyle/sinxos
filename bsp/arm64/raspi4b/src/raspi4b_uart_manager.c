@@ -65,7 +65,9 @@ static int slot_notify(void *argument)
     {
       return -EINVAL;
     }
-  return slot->notify(slot->notify_argument);
+  int ret = slot->notify(slot->notify_argument);
+  pl011_uart_dev_signal(&slot->stream, ret < 0);
+  return ret;
 }
 
 static int bridge_configure(void *context, uint32_t baud_hz,
@@ -127,6 +129,22 @@ static int bridge_flush(void *context, unsigned int timeout_us)
          -EUCLEAN : ret;
 }
 
+static int bridge_ready(void *context)
+{
+  struct raspi4b_uart_manager_slot_s *slot = context;
+  struct raspi4b_uart_manager_s *manager = slot->manager;
+  if (manager->fault || manager->clock.fault || manager->irq.fault ||
+      board_faulted(slot) || slot->rx.fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!slot->rx.started)
+    {
+      return -EINVAL;
+    }
+  return pl011_rx_ready(&slot->rx.receiver);
+}
+
 static int bridge_restore(void *context)
 {
   struct raspi4b_uart_manager_slot_s *slot = context;
@@ -185,6 +203,7 @@ static const struct pl011_uart_dev_ops_s g_bridge_ops =
   .flush = bridge_flush,
   .restore = bridge_restore,
   .recover = bridge_recover,
+  .ready = bridge_ready,
   .context = NULL
 };
 

@@ -7,6 +7,7 @@
 #include "sinxos/errno.h"
 #include "sinxos/fcntl.h"
 #include "sinxos/fs/fs.h"
+#include "sinxos/poll.h"
 #include "sinxos/string.h"
 
 #include "pl011_uart_dev.h"
@@ -54,6 +55,55 @@ static int unlock_error(struct pl011_uart_dev_s *dev, int error)
   return error;
 }
 
+void pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault)
+{
+  if (dev == NULL || dev->identity != dev || !dev->registered ||
+      dev->poll == NULL)
+    {
+      return;
+    }
+  poll_notify(&dev->poll, 1, fault ? POLLERR : POLLIN);
+}
+
+static void fail_device(struct pl011_uart_dev_s *dev)
+{
+  dev->fault = true;
+  pl011_uart_dev_signal(dev, true);
+}
+
+static pollevent_t ready_events(const struct pl011_uart_dev_s *dev,
+                                int access, bool *lower_fault)
+{
+  *lower_fault = false;
+  if (!dev->registered)
+    {
+      return POLLNVAL;
+    }
+  if (!dev->configured || dev->fault)
+    {
+      return POLLERR;
+    }
+  pollevent_t events = 0;
+  if (access != O_RDONLY)
+    {
+      events |= POLLOUT;
+    }
+  if (access != O_WRONLY)
+    {
+      int ready = dev->ops.ready(dev->ops.context);
+      if (ready < 0)
+        {
+          *lower_fault = true;
+          return POLLERR;
+        }
+      if (ready > 0)
+        {
+          events |= POLLIN;
+        }
+    }
+  return events;
+}
+
 static bool valid_config(const struct pl011_uart_dev_config_s *config)
 {
   return config != NULL && config->baud_hz != 0 &&
@@ -90,7 +140,7 @@ static int restore_stream(struct pl011_uart_dev_s *dev)
                          dev->ops.restore(dev->ops.context);
   if (ret < 0)
     {
-      dev->fault = true;
+      fail_device(dev);
       return -EUCLEAN;
     }
   memset(&dev->config, 0, sizeof(dev->config));
@@ -154,6 +204,10 @@ static int interface_close(struct file *file)
     {
       ret = -EUCLEAN;
     }
+  else if (dev->poll != NULL)
+    {
+      ret = -EBUSY;
+    }
   else
     {
       ret = restore_stream(dev);
@@ -211,7 +265,7 @@ static int interface_ioctl(struct file *file, int command,
               if (ret != -EINVAL && ret != -ERANGE && ret != -ENOTSUP &&
                   ret != -EBUSY)
                 {
-                  dev->fault = true;
+                  fail_device(dev);
                 }
               break;
             }
@@ -293,7 +347,7 @@ static int interface_ioctl(struct file *file, int command,
             ret = dev->ops.flush(dev->ops.context, dev->config.timeout_us);
             if (ret < 0)
               {
-                dev->fault = true;
+                fail_device(dev);
               }
           }
         break;
@@ -347,7 +401,7 @@ static ssize_t interface_write(struct file *file, const char *buffer,
                            dev->config.timeout_us);
       if (ret < 0)
         {
-          dev->fault = true;
+          fail_device(dev);
         }
       else
         {
@@ -400,7 +454,7 @@ static ssize_t interface_read(struct file *file, char *buffer, size_t length)
           memset(buffer, 0, length);
           if (ret == -EUCLEAN)
             {
-              dev->fault = true;
+              fail_device(dev);
             }
         }
       else
@@ -419,6 +473,64 @@ static off_t interface_seek(struct file *file, off_t offset, int whence)
   return device(file) == NULL ? -ENODEV : -ESPIPE;
 }
 
+static int interface_poll(struct file *file, struct pollfd *fds, bool setup)
+{
+  struct pl011_uart_dev_s *dev = device(file);
+  if (dev == NULL)
+    {
+      return -ENODEV;
+    }
+  if (fds == NULL)
+    {
+      return -EINVAL;
+    }
+  int access = file->f_oflags & O_ACCMODE;
+  if (access != O_RDONLY && access != O_WRONLY && access != O_RDWR)
+    {
+      return -EBADF;
+    }
+  int ret = lock_device(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (dev->opens == 0)
+    {
+      ret = -ENODEV;
+    }
+  else if (setup)
+    {
+      if (dev->poll != NULL || fds->priv != NULL)
+        {
+          ret = -EBUSY;
+        }
+      else
+        {
+          dev->poll = fds;
+          fds->priv = dev;
+          bool lower_fault;
+          pollevent_t events = ready_events(dev, access, &lower_fault);
+          if (lower_fault)
+            {
+              fail_device(dev);
+            }
+          poll_notify(&dev->poll, 1, events);
+          ret = 0;
+        }
+    }
+  else if (dev->poll != fds || fds->priv != dev)
+    {
+      ret = -EINVAL;
+    }
+  else
+    {
+      dev->poll = NULL;
+      fds->priv = NULL;
+      ret = 0;
+    }
+  return unlock_error(dev, ret);
+}
+
 static const struct file_operations g_pl011_uart_dev_fops =
 {
   .open = interface_open,
@@ -427,6 +539,7 @@ static const struct file_operations g_pl011_uart_dev_fops =
   .write = interface_write,
   .seek = interface_seek,
   .ioctl = interface_ioctl,
+  .poll = interface_poll,
 };
 
 int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
@@ -434,7 +547,8 @@ int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
 {
   if (dev == NULL || !valid_path(path) || ops == NULL ||
       ops->configure == NULL || ops->write == NULL || ops->read == NULL ||
-      ops->flush == NULL || ops->restore == NULL || ops->recover == NULL)
+      ops->flush == NULL || ops->restore == NULL || ops->recover == NULL ||
+      ops->ready == NULL)
     {
       return -EINVAL;
     }
@@ -484,7 +598,8 @@ int pl011_uart_dev_unregister(struct pl011_uart_dev_s *dev)
     {
       return ret;
     }
-  if (dev->opens != 0 || dev->configured || dev->fault)
+  if (dev->opens != 0 || dev->poll != NULL || dev->configured ||
+      dev->fault)
     {
       ret = -EBUSY;
     }
@@ -520,7 +635,7 @@ int pl011_uart_dev_recover_close(struct pl011_uart_dev_s *dev)
     {
       return ret;
     }
-  if (dev->opens != 0)
+  if (dev->opens != 0 || dev->poll != NULL)
     {
       ret = -EBUSY;
     }

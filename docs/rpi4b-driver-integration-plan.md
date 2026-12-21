@@ -1653,3 +1653,12 @@ termios/阻塞唤醒/poll/行规则、TX IRQ/DMA、UART PWM/调制或真机GIC/�
 解析符号。默认配置未启用，真实DTB尚未启用UART2..5，仍无termios/阻塞/
 poll、TX IRQ/DMA、UART PWM/调制或真机验收；`hardware_verified=false`，全部
 20类硬件目标仍未完成。
+
+2026-12-22 PL011独占设备poll就绪：新增设备`poll`回调和IRQ安全
+`pl011_uart_dev_signal`，按访问模式报告读写就绪、未配置/FAULT错误，lower
+ready失败锁存故障；在配置/写/flush/恢复/硬读错误时唤醒waiter。管理器接入
+RX通知与软件环查询，并把用户通知失败映射为`POLLERR`。设备及管理器新增10份
+反向控制编译后被拒绝；完整serial、video回归通过，真实BSP ARM64普通ELF
+包含实际poll路径、强制API ELF无未解析符号。仍无termios、阻塞read/write、
+行规则、TX IRQ/DMA或真机poll/串口验收；`hardware_verified=false`，全部20类
+硬件目标仍未完成。

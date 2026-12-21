@@ -8471,3 +8471,24 @@ ELF SHA-256
 默认配置、实际运行DTB和真机仍未验证节点；没有termios、阻塞唤醒/poll/行
 规则、TX IRQ/DMA、UART PWM/调制、真实GIC153或接线验收，
 `hardware_verified=false`，UART及全部20类硬件目标仍未完成。
+
+2026-12-22：PL011独占设备poll就绪通知。`pl011_uart_dev`新增`poll`回调与
+IRQ安全`pl011_uart_dev_signal`：已配置会话按读写权限报告`POLLOUT`/软件环
+`POLLIN`，未配置或FAULT报告`POLLERR`，lower就绪失败锁存FAULT；每个独占设备
+只接受一个waiter，等待中close/unregister拒绝，错误teardown保持原状态。
+管理器RX通知在用户钩子后发送`POLLIN`或`POLLERR`，健康就绪查询只读RX环，
+拒绝共享、board、RX故障和未启动RX。
+
+独立设备与管理器模型新增10份poll/ready反向控制，均编译成功并被断言拒绝；
+完整serial和video回归通过。真实BSP ARM64完整UART栈构建普通ELF/raw镜像和
+强制poll API ELF，普通ELF实际包含`interface_poll`、
+`pl011_uart_dev_signal`与`poll_notify`，强制ELF `nm -u`为空。普通ELF SHA-256
+`85aef7a846e00d6f1e1a24c9ffc5b8a07d7f1c6daff8331631de4ca07be1814f`，raw镜像
+`7670de34de724a7147c534005fe6b40e7387fd62eb8a5087975de5991b4efeb8`，强制ELF
+`12fce1517c037e5b1370e9f2b9e991c1eec7a3bf8020e348daeb9348be485d43`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-poll-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-poll-20261222-reverse`。
+仍未实现termios、阻塞read/write唤醒、行规则、TX IRQ/DMA、UART PWM/调制；
+默认DTB未启用UART2..5，也无真实poll/串口节点验收，`hardware_verified=false`，
+UART及全部20类硬件目标仍未完成。

@@ -13,6 +13,8 @@
 #define PL011_UART_DEV_PATH_MAX 32u
 #define PL011_UART_DEV_MAX_XFER 4096u
 
+struct pollfd;
+
 #define PL011_UARTIOC_SET_CONFIG 0x1440
 #define PL011_UARTIOC_GET_CONFIG 0x1441
 #define PL011_UARTIOC_RESTORE    0x1442
@@ -56,6 +58,9 @@ struct pl011_uart_dev_ops_s
   int (*flush)(void *context, unsigned int timeout_us);
   int (*restore)(void *context);
   int (*recover)(void *context);
+  /* Positive when receive data is ready, zero when empty and negative when
+   * the lower state is faulted. This query performs no blocking or I/O. */
+  int (*ready)(void *context);
   void *context;
 };
 
@@ -64,6 +69,7 @@ struct pl011_uart_dev_s
   struct pl011_uart_dev_s *identity;
   struct pl011_uart_dev_ops_s ops;
   mutex_t lock;
+  struct pollfd *poll;
   char path[PL011_UART_DEV_PATH_MAX];
   struct pl011_uart_dev_config_s config;
   unsigned int opens;
@@ -80,6 +86,12 @@ int pl011_uart_dev_unregister(struct pl011_uart_dev_s *dev);
  * never calls a lower callback. Failure retains the registered object. */
 int pl011_uart_dev_recover_close(struct pl011_uart_dev_s *dev);
 
+/* IRQ-safe readiness/fault wakeup from the lower owner. The caller must keep
+ * the device registered while invoking this hook. Data uses POLLIN; an error
+ * uses POLLERR. The hook does not lock, call lower operations or change
+ * device state, and is a no-op when no poll waiter is installed. */
+void pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault);
+
 /* 0666 exclusive UART character device. SET_CONFIG is explicit and accepts a
  * complete 8N1 + optional flow configuration plus timeout 1..1000000us; an
  * existing stream is restored before reconfiguration. Reads/writes are
@@ -87,5 +99,7 @@ int pl011_uart_dev_recover_close(struct pl011_uart_dev_s *dev);
  * faults latch FAULT until RESTORE/recover or close retry succeeds. A read
  * rejects and zeros the complete caller range; only -EUCLEAN latches device
  * FAULT so timeout/framing/overrun errors remain retryable. seek is ESPIPE.
- * No termios, blocking wakeup, poll, mixing, DMA or TX IRQ is exposed yet.
+ * poll reports read/write readiness for configured sessions and error before
+ * configuration or after FAULT. No termios, blocking read/write wakeup, TX
+ * mixing, DMA or TX IRQ is exposed yet.
  */

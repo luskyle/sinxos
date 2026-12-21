@@ -309,3 +309,29 @@ ELF包含实际board init调用链，强制四boot API ELF无未解析符号。�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-manager-boot-20261222-reverse`。
 默认配置仍不启用；实际DTB的UART2..5仍disabled，无真实节点、GIC153或串口
 对端验收，`hardware_verified=false`。
+
+## PL011 独占设备 poll 就绪通知（2026-12-22）
+
+`pl011_uart_dev`的`poll`回调在已配置且open的独占会话上报告就绪：读写模式
+报告`POLLOUT`，读或读写模式通过lower只读`ready`查询报告`POLLIN`。未配置
+或已FAULT立即报告`POLLERR`；lower查询失败会锁存设备FAULT并报告错误。每个
+独占设备只接受一个poll waiter，重复setup、仍有waiter时close/unregister或
+错误teardown均不破坏现有状态。
+
+新增的`pl011_uart_dev_signal`只检查对象、注册位和当前waiter，在IRQ中调用
+`poll_notify`发送`POLLIN`或`POLLERR`，不获取互斥锁、不调用lower、不改变
+设备状态。管理器RX通知先调用配置的用户钩子，再把钩子失败映射为`POLLERR`、
+成功映射为`POLLIN`；管理器就绪查询拒绝共享/board/RX故障和未启动RX，健康时
+只读PL011_RX软件环。写、flush、恢复、配置和`-EUCLEAN`读错误锁存FAULT时也
+主动唤醒已安装waiter。
+
+设备模型验证配置前/后、数据就绪、读写权限筛选、立即与IRQ通知、等待中close
+拒绝、错误通知、lower就绪失败锁存、一次teardown及回调必填；管理器验证RX
+状态与故障传播。10份poll/ready反向控制编译后被断言拒绝；完整serial、video
+回归和真实BSP ARM64完整UART栈构建通过，普通ELF包含`interface_poll`、
+`pl011_uart_dev_signal`和`poll_notify`，强制ELF `nm -u`为空。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-poll-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-poll-20261222-reverse`。
+仍无termios、阻塞read/write唤醒、行规则、TX IRQ/DMA、UART PWM/调制或真机
+节点poll/收发验收，`hardware_verified=false`。

@@ -2736,3 +2736,17 @@ board init实际调用链，强制四boot API ELF `nm -u`为空。证据
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-manager-boot-20261222-reverse`。
 boot默认关闭，当前真实DTB仍未启用UART2..5；无真实节点、GIC153或串口对端
 验收，hardware_verified=false。
+
+PL011独占设备poll就绪回归（2026-12-22）：扩展`test_pl011_uart_dev.c`和
+`test_uart_manager.c`，验证已配置读写权限筛选、软件环就绪查询、立即通知、
+IRQ安全`POLLIN/POLLERR`、未配置/FAULT错误、lower ready失败锁存、重复setup、
+等待中close拒绝、teardown和必填回调；管理器验证共享故障拒绝、RX启动状态、
+软件环就绪及通知回调失败传播。10份poll/ready反向控制编译后被断言拒绝；
+完整serial和video回归通过。真实BSP ARM64完整UART栈生成库、普通ELF/raw镜像
+及强制poll API ELF，普通ELF含`interface_poll`/`pl011_uart_dev_signal`/
+`poll_notify`，强制ELF `nm -u`为空。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-poll-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-poll-20261222-reverse`。
+仍无termios、阻塞read/write、行规则、TX IRQ/DMA或真机poll/串口验收，
+hardware_verified=false。
