@@ -298,6 +298,10 @@ ELF通过；尚未接真实父PLL/provider或完成模拟时钟/波形验收。
 PUP_PDN写回调；非对齐/只读偏移、映射不足和活动lease拒绝。6反向控制、GPIO
 完整回归及ARM64真实库/普通镜像/强制3 API ELF通过；尚未接I²S平台真机。
 
+2026-12-21 I²S时钟桥后续：默认关闭的RASPI4B_I2S_CLOCK_ADAPTER绑定PCM
+clock31 acquire/set_rate/release，精确分频、串行释放、故障重试和ARM64 4 API
+链接通过；仍无真实父PLL/GPIO provider。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

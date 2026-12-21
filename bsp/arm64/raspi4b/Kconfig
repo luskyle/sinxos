@@ -154,6 +154,17 @@ config RASPI4B_I2S_BUS
 	  clock before apply. Pin/power/clock faults retain resources for explicit
 	  recovery close. No OS audio node or physical waveform acceptance.
 
+config RASPI4B_I2S_CLOCK_ADAPTER
+	bool "Build the I2S bus to CPRMAN PCM clock31 callback adapter"
+	depends on BCM2711_CPRMAN && RASPI4B_I2S_RESOURCES
+	depends on BUILD_FLAT && !SMP
+	default n
+	help
+	  Bind the validated CPRMAN PCM clock transaction object to the I2S
+	  platform acquire/set_rate/release contract. The caller must still own
+	  the mapping, controller and a provably stable parent; no PLL or pins
+	  are acquired by this adapter.
+
 config RASPI4B_PWM_BUS
 	bool "Build the Raspberry Pi 4B PWM resource lifecycle adapter"
 	depends on RASPI4B_PWM_RESOURCES && BCM2711_PWM

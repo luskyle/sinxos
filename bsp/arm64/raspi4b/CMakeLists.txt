@@ -78,6 +78,13 @@ if(CONFIG_RASPI4B_I2S_BUS)
   endif()
   target_sources(board PRIVATE src/raspi4b_i2s_bus.c)
 endif()
+if(CONFIG_RASPI4B_I2S_CLOCK_ADAPTER)
+  if(NOT CONFIG_BCM2711_CPRMAN OR NOT CONFIG_RASPI4B_I2S_RESOURCES OR
+     NOT CONFIG_BUILD_FLAT OR CONFIG_SMP)
+    message(FATAL_ERROR "I2S clock adapter requires CPRMAN, I2S resources and single-core flat build")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_i2s_clock.c)
+endif()
 if(CONFIG_RASPI4B_PWM_BUS)
   if(NOT CONFIG_RASPI4B_PWM_RESOURCES OR NOT CONFIG_BCM2711_PWM OR
      NOT CONFIG_RASPI4B_PINCTRL OR NOT CONFIG_BCM2711_PINCTRL OR

@@ -1522,3 +1522,9 @@ set_rate/stop/restore外部漂移均隔离。通用get_clock可观察id31，通�
 回归通过；实际ARM64配置真实库、普通镜像和强制七API独立ELF无未解析符号，
 普通镜像无PCM clock入口。证据 `/tmp/sinxos-pcm-clock-manifest-20261221.json`。
 父源稳定仍是调用方契约，MASH单周期抖动和真实模拟波形未验收。
+
+PCM clock31→I²S平台桥回归（2026-12-21）：真实适配器把`raspi4b_i2s_clock_*`
+绑定为I²S platform回调，覆盖配置拒绝、只接受clock31、acquire/set_rate/
+release串行生命周期、54MHz/750MHz精确速率、对象复用、一次写故障恢复、
+持久FAULT保留以及owner清理后重试；配置隔离和ARM64强制4 API链接通过。
+仍无真实父PLL/GPIO provider。

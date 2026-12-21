@@ -5515,3 +5515,18 @@ U-Boot修改；全部20类和原物理恢复顺序保持。
 这仍不是I²S实际platform provider，也没有改变任何启动配置或引脚接线；
 最终运行时DTB、peripheral归属、物理电气验证、GPIO IRQ及完整音频仍待完成。
 本轮无串口命令、镜像加载、SD写入或U-Boot修改；全部20类范围保持。
+
+### 2026-12-21：PCM clock31→I²S platform 桥（无真实父 PLL/波形）
+
+默认关闭的`RASPI4B_I2S_CLOCK_ADAPTER`在`raspi4b_i2s_clock.c/.h`把
+`bcm2711_pcm_clock_s`绑定为I²S platform acquire/set_rate/release。configure只存已验证
+ops/parent/source；acquire仅准入clock31并取得停止快照；set_rate委托精确
+12.12事务；release在故障时先显式recover，再stop/restore/uninitialize，全部
+确认后才清held，任何失败保留供owner重试。适配器不取得父PLL、控制器或引脚。
+
+测试覆盖错误参数/未绑定调用、clock30拒绝、54MHz/750MHz精确速率、两轮
+对象复用、一次写故障完整恢复、持久FAULT下release保留、清除原因后重试，
+配置隔离通过。实际ARM64配置真实库、普通镜像和强制四API ELF（文件名
+`i2s-resources-api.elf`）无未解析符号，普通镜像无适配器入口。证据
+`/tmp/sinxos-i2s-clock-adapter-manifest-20261221.json`。仍缺真实父PLL/provider、
+GPIO写生命周期组合、MASH波形、DMA/IRQ/OS音频及真机验收。

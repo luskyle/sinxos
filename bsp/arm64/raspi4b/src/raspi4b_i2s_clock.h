@@ -1,0 +1,43 @@
+/****************************************************************************
+ * bsp/arm64/raspi4b/src/raspi4b_i2s_clock.h
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#pragma once
+
+#include "drivers/clock/bcm2711_cprman.h"
+#include "raspi4b_i2s_resources.h"
+
+struct raspi4b_i2s_clock_s
+{
+  struct bcm2711_pcm_clock_s pcm;
+  struct bcm2711_pcm_clock_ops_s ops;
+  uint32_t parent_hz;
+  unsigned int source;
+  int cleanup_error;
+  bool configured;
+  bool held;
+};
+
+/* Prepare a resident PCM clock31 adapter for the raspi4b_i2s_platform callbacks
+ * below. The caller still owns the verified CPRMAN mapping, exclusive
+ * controller/pins and a stable parent_hz/source contract. configure performs
+ * no MMIO and is rejected while a prior session remains held; NULL callbacks
+ * are rejected.
+ */
+int raspi4b_i2s_clock_configure(struct raspi4b_i2s_clock_s *clock,
+                                uint32_t parent_hz, unsigned int source,
+                                const struct bcm2711_pcm_clock_ops_s *ops);
+
+/* These three callbacks match struct raspi4b_i2s_platform_s. acquire admits
+ * only clock_id31 and takes the read-only PCM stopped snapshot. set_rate
+ * delegates to bcm2711_pcm_clock_set_rate and never invents a stable parent
+ * rate. release recovers a faulted PCM clock, stops/restores originals,
+ * uninitializes it and only then clears held; any uncertain step retains the
+ * object for another owner-authorized release attempt.
+ */
+int raspi4b_i2s_clock_acquire(void *context,
+                              const struct raspi4b_i2s_resources_s *resources);
+int raspi4b_i2s_clock_set_rate(void *context, uint32_t requested_hz,
+                               uint32_t *actual_hz);
+int raspi4b_i2s_clock_release(void *context);
