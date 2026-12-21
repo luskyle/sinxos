@@ -19,12 +19,14 @@ struct raspi4b_bt_resources_s
   unsigned int max_speed;
   unsigned int shutdown_gpio;
   uint64_t pin_mask;
+  uint64_t console_pin_mask;
   int node;
   int child;
   int clock_node;
   int aux_node;
   int gpio_node;
   int firmware_gpio_node;
+  int console_node;
   struct raspi4b_bus_pin_s pins[4];
 };
 

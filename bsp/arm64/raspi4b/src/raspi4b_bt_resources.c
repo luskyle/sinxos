@@ -85,6 +85,66 @@ static int child(const void *fdt, int parent,
   return 0;
 }
 
+static int console_pins(const void *fdt, int soc,
+                        struct raspi4b_bt_resources_s *out)
+{
+  int node = dtb_path_offset(fdt, "/soc/serial@7e201000");
+  if (node < 0 || dtb_parent(fdt, node) != soc ||
+      raspi4b_bus_dtb_compatible(fdt, node, "arm,pl011") != 1 ||
+      raspi4b_bus_dtb_compatible(fdt, node, "arm,primecell") != 1)
+    {
+      return -ENODEV;
+    }
+  int ret = raspi4b_bus_dtb_available(fdt, node);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  int length;
+  const unsigned char *p = dtb_property(fdt, node, "pinctrl-0", &length);
+  if (p == NULL || length <= 0 || length % 4 != 0 || length > 32)
+    {
+      return -EINVAL;
+    }
+  bool wanted = false;
+  for (int offset = 0; offset < length; offset += 4)
+    {
+      int group = dtb_phandle_node(fdt, raspi4b_bus_dtb_be32(p + offset));
+      int pins_length, function_length;
+      const unsigned char *pins = group < 0 ? NULL :
+        dtb_property(fdt, group, "brcm,pins", &pins_length);
+      const unsigned char *function = group < 0 ? NULL :
+        dtb_property(fdt, group, "brcm,function", &function_length);
+      if (pins == NULL || function == NULL || pins_length != 8 ||
+          (function_length != 4 && function_length != 8))
+        {
+          continue;
+        }
+      uint32_t first = raspi4b_bus_dtb_be32(pins);
+      uint32_t second = raspi4b_bus_dtb_be32(pins + 4);
+      uint32_t fn = raspi4b_bus_dtb_be32(function);
+      if (first == 32u && second == 33u)
+        {
+          return -EBUSY;
+        }
+      if (first == 14u && second == 15u && fn == 4u)
+        {
+          wanted = true;
+        }
+      else if (first == 14u && second == 15u)
+        {
+          return -ENOTSUP;
+        }
+    }
+  if (!wanted)
+    {
+      return -EINVAL;
+    }
+  out->console_node = node;
+  out->console_pin_mask = UINT64_C(3) << 14;
+  return 0;
+}
+
 int raspi4b_bt_resources(const void *fdt, unsigned int fdt_size,
                          struct raspi4b_bt_resources_s *resources)
 {
@@ -182,6 +242,11 @@ int raspi4b_bt_resources(const void *fdt, unsigned int fdt_size,
     }
   r.gpio_base = address;
   r.gpio_size = size;
+  ret = console_pins(fdt, soc, &r);
+  if (ret < 0)
+    {
+      return ret;
+    }
   struct raspi4b_bus_dtb_s bus =
     {.node = r.node, .gpio_node = r.gpio_node, .base = r.base,
      .size = r.size};

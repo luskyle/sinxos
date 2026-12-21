@@ -47,7 +47,9 @@ static void normal(void)
          r.irq==93&&r.max_speed==230400&&r.shutdown_gpio==0&&
          r.pin_mask==(UINT64_C(15)<<30)&&r.node==node(UART)&&r.child==node(BT)&&
          r.clock_node==node(CLOCK)&&r.aux_node==node(AUX)&&
-         r.gpio_node==node(GPIO)&&r.firmware_gpio_node==node(FWGPIO));
+         r.gpio_node==node(GPIO)&&r.firmware_gpio_node==node(FWGPIO)&&
+         r.console_node==node("/soc/serial@7e201000")&&
+         r.console_pin_mask==(UINT64_C(3)<<14));
   for(unsigned i=0;i<4;i++)assert(r.pins[i].function==2);
 }
 
@@ -57,7 +59,7 @@ static void invalid(void)
   assert(raspi4b_bt_resources(NULL,sizeof(blob),&r)==-EINVAL);
   assert(raspi4b_bt_resources(blob,8,&r)==-EINVAL);
   assert(raspi4b_bt_resources(blob,sizeof(blob),NULL)==-EINVAL);
-  for(unsigned i=0;i<28;i++){
+  for(unsigned i=0;i<31;i++){
     reset();int e=-EINVAL;
     switch(i){
       case 0:string("/","compatible","raspberrypi,400");e=-ENODEV;break;
@@ -88,6 +90,9 @@ static void invalid(void)
       case 25:cells("/test-owner","reset-gpios",(uint32_t[]){phandle_of(GPIO),30,1},3);e=-EBUSY;break;
       case 26:assert(fdt_add_subnode(blob,node("/soc"),"alias@7e215044")>=0);cells("/soc/alias@7e215044","reg",(uint32_t[]){0x7e215044,0x20},2);e=-EBUSY;break;
       case 27:del(UART,"clocks");break;
+      case 28:string("/soc/serial@7e201000","status","disabled");e=-ENODEV;break;
+      case 29:cells(GPIO "/console-route","brcm,pins",(uint32_t[]){32,33},2);e=-EBUSY;break;
+      case 30:one(GPIO "/console-route","brcm,function",2);e=-ENOTSUP;break;
     }
     discover(e);
   }
@@ -99,7 +104,7 @@ static void *load(const char *p)
 static void baseline(const char *p)
 {
   void *saved=fixture;fixture=load(p);reset();discover(-ENODEV);
-  string(BT,"status","okay");discover(-ENOTSUP);/* Empty default uart1_pins. */
+  string(BT,"status","okay");discover(-EBUSY);/* Stock console owns GPIO32/33. */
   one(UART,"pinctrl-0",phandle_of(GPIO "/uart1_bt_pins"));
   discover(-EBUSY); /* Stock PL011 console still owns GPIO32/33. */
   one("/soc/serial@7e201000","pinctrl-0",phandle_of(GPIO "/uart0-gpio14"));

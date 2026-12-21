@@ -588,7 +588,7 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | HW-010 | H | 仅在有受控电源、专用卡、恢复工具和明确可接受损坏范围后进行中断电源测试 → 每个中断点记录结果及文件系统检查；未定义掉电契约时不得声称掉电安全。 |
 | HW-011 | H | 逐个验证声明支持的 SD 卡型号、容量及板卡修订 → 各自单独记录，只覆盖实际执行的组合。 |
 | HW-012 | D | PCIe、USB、以太网、Wi-Fi、蓝牙、SPI、I2C、显示或多核纳入支持后，为指定控制器、外设和错误场景新增独立用例 → 分项验证实际声明的能力；当前不得由本清单推断已通过。 |
-| BT-001 | A/H | 默认关闭RASPI4B_BT_RESOURCES只读校验AUX UART1蓝牙路径：精确UART/aux/CPRMAN、AUX clock0、IRQ93、BCM43438 230400、固件GPIO0 shutdown、GPIO30..33 ALT5及pin/GPIO/MMIO冲突。33场景含真实DTB仅内存启用/控制台EBUSY/保持PL011启用并迁其pinctrl到GPIO14/15后通过；ARM64真实库/普通镜像/强制1 API通过。未改DTB、无MMIO/固件/HCI/蓝牙验收。 |
+| BT-001 | A/H | 默认关闭RASPI4B_BT_RESOURCES只读校验AUX UART1蓝牙路径：精确UART/aux/CPRMAN、AUX clock0、IRQ93、BCM43438 230400、固件GPIO0 shutdown、GPIO30..33 ALT5及pin/GPIO/MMIO冲突。36场景含真实DTB仅内存启用/控制台EBUSY/保持PL011启用并迁其pinctrl到GPIO14/15后通过；ARM64真实库/普通镜像/强制1 API通过。未改DTB、无MMIO/固件/HCI/蓝牙验收。 |
 | HW-013 | H | 显式运行 `test_rpi4b_hardware_vfs.py --allow-write`，只使用不存在的新根目录：核验 RAM/保留区、已知双分区及 SD 镜像长度/CRC，验证点路径、修改保护、复制覆盖和正常重启内容 → 实际输出匹配；完整 MBR 与 48 MiB 系统分区 CRC32 前后及清理后不变，清理后重启目录仍不存在。CRC32 不等于 SHA-256；失败保留现场，不自动删除既有目录或 saveenv。 |
 | HW-014 | H | 有环境与镜像备份、可用串口和回退路径时，测试 SD 优先自动启动：正确长度及 CRC → 软件复位后进入 SD shell；临时设置错误 CRC → 拒绝 SD 镜像并进入既有网络回退；再次复位 → 恢复 SD 启动。断电重上电及其他回退故障分别记录，不能由软件复位推断。 |
 
