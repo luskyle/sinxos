@@ -1805,3 +1805,13 @@ LE事件策略、9条组合初始化、参数/enable顺序、双start、整组2�
 编译成功并被断言拒绝，完整蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF与
 镜像/强制五API ELF通过，强制ELF无未解析符号，普通镜像无扫描入口。证据
 `/tmp/sinxos-le-scanner-arm64-20261221`；无worker、连接、缓存或真机扫描。
+
+HCI LE连接发起回归（2026-12-21）：扩展`test_controller.c`并新增
+`test_le_initiator.c`，用真实controller/events/transport/H4验证25字节LE
+Create Connection参数、扫描/连接interval/latency/supervision关系、CE顺序、
+Command Status/Complete、Cancel以及单次尝试状态机。覆盖成功/失败/cancel
+terminal、重复start、幂等/失败cancel、空闲超时、其他Event回调、畸形terminal、
+FAULT和输出/状态不变。23份错误实现编译成功并被断言拒绝，完整蓝牙回归、
+配置隔离及真实BSP ARM64库/普通ELF与镜像/强制七API ELF通过，强制ELF无未
+解析符号，普通镜像无发起入口。证据`/tmp/sinxos-le-initiator-arm64-20261221`；
+无worker、通用连接管理、GATT/配对或真机。

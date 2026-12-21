@@ -315,6 +315,82 @@ int hci_controller_le_set_scan_enable(
                      event_argument);
 }
 
+int hci_controller_le_create_connection(
+  struct hci_transport_s *transport,
+  const struct hci_le_connection_parameters_s *parameters,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument)
+{
+  if (parameters == NULL || parameters->scan_interval < 4u ||
+      parameters->scan_interval > 0x4000u || parameters->scan_window < 4u ||
+      parameters->scan_window > parameters->scan_interval ||
+      (parameters->filter_policy != HCI_LE_CONNECTION_FILTER_ACCEPT_ALL &&
+       parameters->filter_policy != HCI_LE_CONNECTION_FILTER_WHITELIST))
+    {
+      return -EINVAL;
+    }
+  if ((parameters->peer_address_type != HCI_LE_ADDRESS_PUBLIC &&
+       parameters->peer_address_type != HCI_LE_ADDRESS_RANDOM) ||
+      parameters->own_address_type > HCI_LE_OWN_ADDRESS_RANDOM_IDENTITY ||
+      parameters->interval_min < 0x0006u ||
+      parameters->interval_min > 0x0c80u ||
+      parameters->interval_max < parameters->interval_min ||
+      parameters->interval_max > 0x0c80u || parameters->latency > 0x01f3u ||
+      parameters->supervision_timeout < 0x000au ||
+      parameters->supervision_timeout > 0x0c80u ||
+      parameters->minimum_ce_length > parameters->maximum_ce_length ||
+      (uint64_t)parameters->supervision_timeout * 4u <=
+      (uint64_t)(parameters->latency + 1u) * parameters->interval_max)
+    {
+      return -EINVAL;
+    }
+
+  uint8_t command[25];
+  command[0] = (uint8_t)(parameters->scan_interval & 0xffu);
+  command[1] = (uint8_t)(parameters->scan_interval >> 8);
+  command[2] = (uint8_t)(parameters->scan_window & 0xffu);
+  command[3] = (uint8_t)(parameters->scan_window >> 8);
+  command[4] = parameters->filter_policy;
+  command[5] = parameters->peer_address_type;
+  memcpy(command + 6, parameters->peer_address,
+         sizeof(parameters->peer_address));
+  command[12] = parameters->own_address_type;
+  command[13] = (uint8_t)(parameters->interval_min & 0xffu);
+  command[14] = (uint8_t)(parameters->interval_min >> 8);
+  command[15] = (uint8_t)(parameters->interval_max & 0xffu);
+  command[16] = (uint8_t)(parameters->interval_max >> 8);
+  command[17] = (uint8_t)(parameters->latency & 0xffu);
+  command[18] = (uint8_t)(parameters->latency >> 8);
+  command[19] = (uint8_t)(parameters->supervision_timeout & 0xffu);
+  command[20] = (uint8_t)(parameters->supervision_timeout >> 8);
+  command[21] = (uint8_t)(parameters->minimum_ce_length & 0xffu);
+  command[22] = (uint8_t)(parameters->minimum_ce_length >> 8);
+  command[23] = (uint8_t)(parameters->maximum_ce_length & 0xffu);
+  command[24] = (uint8_t)(parameters->maximum_ce_length >> 8);
+
+  struct hci_transport_response_s response;
+  int ret = hci_transport_exchange(
+    transport, HCI_OP_LE_CREATE_CONNECTION, command, sizeof(command),
+    &response, timeout_us, event_callback, event_argument);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (response.complete)
+    {
+      return -EPROTO;
+    }
+  return response.result.status == 0 ? 0 : -EIO;
+}
+
+int hci_controller_le_create_connection_cancel(
+  struct hci_transport_s *transport, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument)
+{
+  return no_response(transport, HCI_OP_LE_CREATE_CONNECTION_CANCEL, NULL, 0,
+                     timeout_us, event_callback, event_argument);
+}
+
 int hci_controller_initialize(
   struct hci_transport_s *transport,
   const struct hci_controller_policy_s *policy,

@@ -8,7 +8,7 @@
 
 struct model_s
 {
-  uint8_t input[256], output[16];
+  uint8_t input[256], output[300];
   size_t input_length, input_offset, output_length;
   uint16_t opcodes[16];
   unsigned int writes;
@@ -600,6 +600,122 @@ static void controller_initialization(void)
          model.writes == 1);
 }
 
+static void le_connection_commands(void)
+{
+  struct hci_transport_s transport;
+  const struct hci_le_connection_parameters_s valid =
+    {.scan_interval = 0x10, .scan_window = 0x08,
+     .interval_min = 0x18, .interval_max = 0x28,
+     .latency = 0, .supervision_timeout = 0xfa,
+     .minimum_ce_length = 0x10, .maximum_ce_length = 0x20,
+     .filter_policy = HCI_LE_CONNECTION_FILTER_ACCEPT_ALL,
+     .peer_address_type = HCI_LE_ADDRESS_RANDOM,
+     .peer_address = {1, 2, 3, 4, 5, 6},
+     .own_address_type = HCI_LE_OWN_ADDRESS_PUBLIC};
+  const uint8_t command_status[] =
+    {0x04, 0x0f, 0x04, 0x00, 0x01, 0x0d, 0x20};
+  setup(&transport, command_status, sizeof(command_status));
+  struct hci_le_connection_parameters_s bad = valid;
+  bad.scan_interval = 3;
+  assert(hci_controller_le_create_connection(&transport, &bad, 1000, NULL,
+                                              NULL) == -EINVAL);
+  bad = valid; bad.scan_interval = 0x4001;
+  assert(hci_controller_le_create_connection(&transport, &bad, 1000, NULL,
+                                              NULL) == -EINVAL);
+  bad = valid; bad.scan_window = 3;
+  assert(hci_controller_le_create_connection(&transport, &bad, 1000, NULL,
+                                              NULL) == -EINVAL);
+  bad = valid; bad.scan_window = bad.scan_interval + 1;
+  assert(hci_controller_le_create_connection(&transport, &bad, 1000, NULL,
+                                              NULL) == -EINVAL);
+  bad = valid; bad.filter_policy = 2;
+  assert(hci_controller_le_create_connection(&transport, &bad, 1000, NULL,
+                                              NULL) == -EINVAL);
+  bad = valid; bad.peer_address_type = 2;
+  assert(hci_controller_le_create_connection(&transport, &bad, 1000, NULL,
+                                              NULL) == -EINVAL);
+  bad = valid; bad.own_address_type = 4;
+  assert(hci_controller_le_create_connection(&transport, &bad, 1000, NULL,
+                                              NULL) == -EINVAL);
+  bad = valid; bad.interval_min = 5;
+  assert(hci_controller_le_create_connection(&transport, &bad, 1000, NULL,
+                                              NULL) == -EINVAL);
+  bad = valid; bad.interval_max = 0x0c81;
+  assert(hci_controller_le_create_connection(&transport, &bad, 1000, NULL,
+                                              NULL) == -EINVAL);
+  bad = valid; bad.interval_max = 0x17;
+  assert(hci_controller_le_create_connection(&transport, &bad, 1000, NULL,
+                                              NULL) == -EINVAL);
+  bad = valid; bad.latency = 0x01f4; bad.interval_min = 6;
+  bad.interval_max = 6; bad.supervision_timeout = 0x0c80;
+  assert(hci_controller_le_create_connection(&transport, &bad, 1000, NULL,
+                                              NULL) == -EINVAL);
+  bad = valid; bad.supervision_timeout = 9;
+  assert(hci_controller_le_create_connection(&transport, &bad, 1000, NULL,
+                                              NULL) == -EINVAL);
+  bad = valid; bad.supervision_timeout = 0x0c81;
+  assert(hci_controller_le_create_connection(&transport, &bad, 1000, NULL,
+                                              NULL) == -EINVAL);
+  bad = valid; bad.supervision_timeout = 0x0a; bad.interval_max = 0x28;
+  assert(hci_controller_le_create_connection(&transport, &bad, 1000, NULL,
+                                              NULL) == -EINVAL);
+  bad = valid; bad.maximum_ce_length = bad.minimum_ce_length - 1;
+  assert(hci_controller_le_create_connection(&transport, &bad, 1000, NULL,
+                                              NULL) == -EINVAL);
+  assert(model.writes == 0 && !transport.fault);
+
+  assert(!hci_controller_le_create_connection(&transport, &valid, 1000, NULL,
+                                               NULL));
+  assert(model.writes == 1 && model.output_length == 29 &&
+         model.output[0] == 1 && model.output[1] == 0x0d &&
+         model.output[2] == 0x20 && model.output[3] == 25 &&
+         model.output[4] == 0x10 && model.output[5] == 0 &&
+         model.output[6] == 8 && model.output[7] == 0 &&
+         model.output[8] == 0 && model.output[9] == 1 &&
+         !memcmp(model.output + 10, valid.peer_address, 6) &&
+         model.output[16] == 0 && model.output[17] == 0x18 &&
+         model.output[19] == 0x28 && model.output[21] == 0 &&
+         model.output[23] == 0xfa && model.output[25] == 0x10 &&
+         model.output[27] == 0x20);
+
+  const uint8_t cancel_reply[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x0e, 0x20, 0x00};
+  setup(&transport, cancel_reply, sizeof(cancel_reply));
+  assert(!hci_controller_le_create_connection_cancel(&transport, 1000,
+                                                      NULL, NULL));
+  assert(model.output_length == 4 && model.output[1] == 0x0e &&
+         model.output[2] == 0x20);
+
+  const uint8_t failed_status[] =
+    {0x04, 0x0f, 0x04, 0x0c, 0x01, 0x0d, 0x20};
+  setup(&transport, failed_status, sizeof(failed_status));
+  assert(hci_controller_le_create_connection(&transport, &valid, 1000, NULL,
+                                              NULL) == -EIO && !transport.fault);
+  const uint8_t immediate_complete[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x0d, 0x20, 0x00};
+  setup(&transport, immediate_complete, sizeof(immediate_complete));
+  assert(hci_controller_le_create_connection(&transport, &valid, 1000, NULL,
+                                              NULL) == -EPROTO &&
+         !transport.fault);
+  const uint8_t cancel_status[] =
+    {0x04, 0x0f, 0x04, 0x00, 0x01, 0x0e, 0x20};
+  setup(&transport, cancel_status, sizeof(cancel_status));
+  assert(hci_controller_le_create_connection_cancel(&transport, 1000, NULL,
+                                                     NULL) == -EPROTO &&
+         !transport.fault);
+
+  setup(&transport, command_status, sizeof(command_status));
+  model.write_fail = true;
+  assert(hci_controller_le_create_connection(&transport, &valid, 1000, NULL,
+                                              NULL) == -EIO && transport.fault);
+  assert(hci_controller_le_create_connection(NULL, &valid, 1000, NULL, NULL) ==
+         -ENODEV);
+  assert(hci_controller_le_create_connection(&transport, NULL, 1000, NULL,
+                                              NULL) == -EINVAL);
+  assert(hci_controller_le_create_connection_cancel(NULL, 1000, NULL, NULL) ==
+         -ENODEV);
+}
+
 int main(void)
 {
   discovery();
@@ -607,6 +723,7 @@ int main(void)
   capabilities();
   configuration_commands();
   controller_initialization();
+  le_connection_commands();
   puts("HCI controller discovery tests passed.");
   return 0;
 }

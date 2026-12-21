@@ -339,3 +339,28 @@ enable顺序、双start拒绝、整组广播、其他事件、空载超时、sta
 并被断言拒绝；完整蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF与镜像/
 强制五API ELF通过，强制ELF无未解析符号，普通镜像无扫描会话入口。尚无持续
 worker、连接发起、报告缓存/筛选、boot调用或真机扫描。
+
+## LE 连接发起、取消与结果收敛
+
+`hci_controller.c`新增LE Create Connection `0x200d`和Cancel `0x200e`。Create
+写25字节参数，写前校验扫描窗口、filter/peer/own地址、interval
+`0x0006..0x0c80`、latency`0..0x01f3`、supervision timeout
+`0x000a..0x0c80`、严格supervision关系及CE长度；该异步命令必须返回
+Command Status且status0，Command Complete或错误状态拒绝。Cancel要求同opcode
+Command Complete、status0和空返回。
+
+`hci_le_initiator.c/.h`通过默认关闭的`CONFIG_HCI_LE_INITIATOR`构建，绑定已
+配置的健康transport，同时只跟踪一个尝试：start仅在Command Status成功后
+进入PENDING并清除旧结果；cancel在IDLE/CANCELLING时幂等无I/O，只有Cancel
+Command Complete成功才进入CANCELLING，失败保留PENDING。receive只在pending
+状态消费LE Connection Complete，解码成功后返回IDLE并保存完整结果；仅
+status0置connected，取消/失败result仍保留供上层判断。其他Event交显式回调，
+空闲超时保持状态，协议/回调/I/O错误锁存FAULT并保留pending；uninitialize
+要求空闲且transport健康。
+
+模型覆盖25字节请求、所有范围/关系与标志拒绝、Command Status/Complete、
+连接成功/错误/cancel结果、重复start、幂等/失败cancel、空闲超时、回调分流、
+畸形terminal、FAULT及参数边界。23份错误源码均编译成功并被断言拒绝；完整
+蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF与镜像/强制七API ELF通过，
+强制ELF无未解析符号，普通镜像无连接发起入口。尚无持续worker、通用多连接
+管理、GATT/配对、boot调用或真机连接。

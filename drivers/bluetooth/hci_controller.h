@@ -19,6 +19,8 @@
 #define HCI_OP_LE_SET_EVENT_MASK 0x2001u
 #define HCI_OP_LE_SET_SCAN_PARAMETERS 0x200bu
 #define HCI_OP_LE_SET_SCAN_ENABLE 0x200cu
+#define HCI_OP_LE_CREATE_CONNECTION 0x200du
+#define HCI_OP_LE_CREATE_CONNECTION_CANCEL 0x200eu
 #define HCI_SUPPORTED_COMMANDS_SIZE 64u
 #define HCI_LOCAL_FEATURES_SIZE 8u
 #define HCI_EVENT_MASK_SIZE 8u
@@ -35,6 +37,12 @@
 #define HCI_LE_HOST_DISABLED 0u
 #define HCI_LE_HOST_ENABLED 1u
 #define HCI_LE_HOST_SIMULTANEOUS 2u
+#define HCI_LE_CONNECTION_FILTER_ACCEPT_ALL 0x00u
+#define HCI_LE_CONNECTION_FILTER_WHITELIST 0x01u
+#define HCI_LE_OWN_ADDRESS_PUBLIC 0x00u
+#define HCI_LE_OWN_ADDRESS_RANDOM 0x01u
+#define HCI_LE_OWN_ADDRESS_PUBLIC_IDENTITY 0x02u
+#define HCI_LE_OWN_ADDRESS_RANDOM_IDENTITY 0x03u
 
 struct hci_local_version_s
 {
@@ -93,6 +101,22 @@ struct hci_controller_info_s
   struct hci_bd_addr_s address;
   bool le_supported;
   bool br_edr_supported;
+};
+
+struct hci_le_connection_parameters_s
+{
+  uint16_t scan_interval;
+  uint16_t scan_window;
+  uint16_t interval_min;
+  uint16_t interval_max;
+  uint16_t latency;
+  uint16_t supervision_timeout;
+  uint16_t minimum_ce_length;
+  uint16_t maximum_ce_length;
+  uint8_t filter_policy;
+  uint8_t peer_address_type;
+  uint8_t peer_address[6];
+  uint8_t own_address_type;
 };
 
 /* Synchronous controller commands over the callback transport. Each must
@@ -161,6 +185,25 @@ int hci_controller_le_set_scan_enable(
   struct hci_transport_s *transport, bool enable, bool filter_duplicates,
   unsigned int timeout_us, hci_transport_event_fn event_callback,
   void *event_argument);
+
+/* Start one LE central connection attempt. The command must return Command
+ * Status with status zero; Command Complete is rejected because the result is
+ * delivered later by LE Connection Complete. Parameters are fully validated
+ * before any write, including scan window/range, connection intervals,
+ * latency/supervision relation and CE length ordering. No retry is attempted.
+ */
+int hci_controller_le_create_connection(
+  struct hci_transport_s *transport,
+  const struct hci_le_connection_parameters_s *parameters,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument);
+
+/* Cancel an outstanding LE connection attempt. Requires matching Command
+ * Complete, status zero and no return parameters; the terminal LE Connection
+ * Complete event is still received separately. */
+int hci_controller_le_create_connection_cancel(
+  struct hci_transport_s *transport, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument);
 
 /* Compose reset, capability discovery and explicit controller configuration.
  * The sequence reads version/commands/features/buffer/address, requires a

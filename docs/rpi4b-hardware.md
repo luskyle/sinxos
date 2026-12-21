@@ -6267,3 +6267,28 @@ fault及回调错误。11份错误源码均编译成功并被断言拒绝，完�
 ELF为`bcaea2dcba9ec54cbbe2dd0c4061b3f3afd44ff54879089c4661983d73f1d37d`。
 证据见`/tmp/sinxos-le-scanner-arm64-20261221`及归档。尚无持续worker、连接
 发起、报告存储/筛选、boot调用或真机扫描结果，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：LE 连接发起与取消状态机（未上板）
+
+HCI_CONTROLLER新增LE Create Connection `0x200d`与Cancel `0x200e`。Create写
+25字节参数并在写前校验扫描窗口、地址/filter、连接interval、latency、
+supervision timeout范围及严格关系、CE长度顺序；只接受Command Status零状态，
+Command Complete或非零状态拒绝。Cancel要求同opcode Command Complete、零状态
+与空返回参数。
+
+默认关闭的`HCI_LE_INITIATOR`一次跟踪一个连接尝试：start成功进入PENDING并
+清旧结果；cancel只有命令成功才进入CANCELLING，失败保持PENDING，空闲或已在
+取消时幂等无I/O。receive仅在pending消费LE Connection Complete，完整解码后
+返回IDLE并保留结果，只有status0置connected；其他事件走显式回调。空闲超时
+健康，协议/回调/I/O失败锁存FAULT并保留pending，卸载要求空闲且健康。
+
+模型覆盖25字节布局、所有范围/关系和标志、命令响应类型、成功/失败/cancel
+terminal、重复start、失败/幂等cancel、超时、畸形事件、回调与FAULT。23份
+错误源码均编译成功并被断言拒绝，完整蓝牙回归和配置隔离通过。真实BSP ARM64
+库/普通ELF与镜像/强制七API ELF通过，强制ELF无未解析符号，普通镜像无发起
+入口。普通ELF SHA-256为
+`d40488920d37d65e82d04afee5a153cf803cad1a071300890d2637691c426bd0`，镜像为
+`29d395f5f728a5339e31656514da5b6b133be533cfa8c6498c1e0c02e7257a70`，强制七API
+ELF为`5bb5d973c2cc8d6d75075553f3ae2523925f7cc4a4c4c9f1d9b3b3b739c7b682`。
+证据见`/tmp/sinxos-le-initiator-arm64-20261221`及归档。尚无持续worker、通用
+多连接管理、GATT/配对、boot调用或真机连接，蓝牙与全部20类硬件支持仍未完成。

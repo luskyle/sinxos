@@ -357,6 +357,15 @@ config HCI_LE_SCANNER
 	  events and deliver one typed array to an explicit callback. No worker,
 	  connection initiation, filtering store or hardware boot wiring.
 
+config HCI_LE_INITIATOR
+	bool "Bluetooth LE connection initiation and cancellation"
+	depends on HCI_CONTROLLER && HCI_EVENTS
+	default n
+	help
+	  Track one LE central connection attempt, require Command Status for LE
+	  Create Connection, optionally cancel it and consume the terminal pending
+	  LE Connection Complete result. No worker, GATT, pairing or boot access.
+
 config HCI_ACL_TX
 	bool "Bluetooth credit-aware HCI ACL transmit scheduler"
 	depends on HCI_FLOW_CONTROL && HCI_TRANSPORT

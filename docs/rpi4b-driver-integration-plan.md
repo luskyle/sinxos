@@ -893,3 +893,12 @@ enable，全部成功才进入扫描；receive只在扫描态解码并整组交�
 保留扫描态且已停止时幂等。11份反向控制、完整蓝牙回归、配置隔离及真实BSP
 ARM64库/普通ELF/镜像/强制五API ELF通过。尚无worker、连接发起、报告缓存/
 筛选、boot调用或真机，蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 LE连接发起后续：HCI_CONTROLLER新增LE Create Connection/Cancel，
+严格校验扫描/连接窗口、interval/latency/supervision关系、CE顺序、地址与25
+字节小端请求；Create只接受Command Status零状态，Cancel要求零状态Complete。
+默认关闭的`HCI_LE_INITIATOR`一次跟踪一个尝试，取消失败保留pending，terminal
+Connection Complete统一收敛并保留错误/取消status。23份反向控制、完整蓝牙
+回归、配置隔离及真实BSP ARM64库/普通ELF/镜像/强制七API ELF通过。尚无
+worker、通用多连接管理、GATT/配对、boot调用或真机，蓝牙及全部20类硬件目标
+继续未完成。
