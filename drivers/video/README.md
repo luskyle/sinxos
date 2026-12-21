@@ -294,3 +294,27 @@ surface/mailbox库、启动ELF/镜像和强制保留38个相关API的独立ELF�
 尚无真实板启动、实际VFS open/read/write/ioctl、物理屏幕像素或失败恢复验收。
 显示模式/EDID/HPD、blank/电源管理、颜色转换、mmap/页翻转、cursor/overlay和
 全部20类剩余缺项保持。
+
+## Display EDID（2026-12-22，只读 mailbox 读取，无显示模式/真机验收）
+
+默认关闭的 `CONFIG_RASPBERRYPI_EDID` 及板级 `CONFIG_RASPI4B_EDID` 使用官方
+Mailbox property接口的 `0x00030020` tag读取已连接HDMI/DVI设备的EDID。
+请求为4字节block号，firmware响应固定136字节：block号、status和128字节块。
+EDID核心要求正好34个响应字、块号一致；status为0表示该块存在，首个非零
+status用于终止。块0检查EDID 1.x固定头、非零15位manufacturer ID、header
+保留位、版本major=1和checksum；声明扩展块逐个检查status与checksum；并
+额外请求下一块确认firmware返回status非零，防止声明数量与固件不一致。
+最多保留8块/1024字节，未知扩展tag只复制不解释，任何错误均不发布输入对象。
+
+board wrapper只从当前FDT/持久mailbox缓冲取得已校验寄存器与DMA总线地址，
+执行一次只读读取；它不拥有mailbox、显示模式、HPD、framebuffer或OS节点，
+不改变像素/显示状态。由于EDID响应超过原128字节共享缓冲，mailbox持久缓冲
+扩为256字节、值容量58字，所有既有客户端继续共享同一串行化和超时隔离。
+
+`test_edid.c`通过可控firmware mailbox模型覆盖有效1/3块、非零终止status、
+超长扩展、缺失/额外扩展、坏header/checksum/manufacturer、短响应/错block
+回显、mailbox错误及失败输出原子性。9份反向控制均编译成功并被断言拒绝；
+完整mailbox/video回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/raw镜像/
+强制两API ELF通过，强制ELF `nm -u`为空，普通镜像无未使用EDID入口。
+连续VPU约束之外，真实显示器EDID、HPD/模式切换、颜色/像素和真机显示仍未
+验收；全部20类硬件目标仍未完成。

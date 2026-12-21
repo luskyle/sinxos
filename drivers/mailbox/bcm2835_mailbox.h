@@ -8,7 +8,7 @@
 
 #include "sinxos/stdint.h"
 
-#define BCM2835_MAILBOX_BUFFER_SIZE 128u
+#define BCM2835_MAILBOX_BUFFER_SIZE 256u
 #define BCM2835_MAILBOX_MAX_VALUE_WORDS \
   ((BCM2835_MAILBOX_BUFFER_SIZE / sizeof(uint32_t)) - 6u)
 
@@ -28,7 +28,7 @@ struct bcm2835_mailbox_tag_s
 
 uintptr_t bcm2835_mailbox_buffer_address(void);
 
-/* Submit one property tag using the shared 128-byte aligned buffer. The
+/* Submit one property tag using the shared 256-byte aligned buffer. The
  * caller supplies request words in value[]; on success the response words
  * are copied back in place and response_words reports how many are valid.
  * A response timeout quarantines the shared buffer as described above.

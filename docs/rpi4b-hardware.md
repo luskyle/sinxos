@@ -8173,3 +8173,27 @@ ELF、raw镜像及强制六AUX board/VPU API ELF，强制ELF `nm -u`为空；普
 仍需外部证明连续VPU、真实受控接线、GPIO CS隐藏latch、具体外设setup/hold/
 inactive时序及真机接收器/逻辑分析仪验收；`hardware_verified=false`，AUX SPI
 及全部20类硬件目标仍未完成。
+
+2026-12-22：HDMI EDID只读发现。新增默认关闭的`RASPBERRYPI_EDID`及
+`RASPI4B_EDID`，通过官方mailbox property tag `0x00030020`读取已连接显示器
+EDID。请求为4字节块号，响应136字节（块号、status、128字节块）；核心要求
+34字响应、块号回显、status=0有效且首个非零终止，校验EDID固定头、非零
+manufacturer ID、major=1、块0及每个扩展块checksum，并额外请求下一块确认
+终止。最多保留8块1024字节，未知扩展tag只复制，任何失败不改输出对象。
+
+由于152字节消息超过原128字节共享mailbox缓冲，将持久缓冲扩为256字节
+（58值字）并保持资源对齐与超时隔离；单/多tag、OTP、firmware、power和
+video回归全部通过。`test_edid.c`覆盖1/3块、终止status、扩展缺失/额外、
+坏header/checksum/manufacturer、版本、短响应、错误回显、mailbox错误和失败
+不发布；9份反向控制均编译成功并被断言拒绝。Pi 4B配置隔离、真实BSP ARM64
+库、普通ELF/raw镜像及强制两EDID API ELF通过，强制ELF `nm -u`为空，普通
+镜像未链接未使用的EDID入口。普通ELF SHA-256
+`6f3303a5dfbba0a23cdecc9c4af15be5bf2c5652862be1f40fbdeeb235de8011`，raw镜像
+`fd04f0dd62b3f45f4eb2334072f8e76c99952b34c678702cd9aa279a6de90cc4`，强制ELF
+`0ad019dd64d7e6d33997f9a28bb3d57ff8f82ac1598ecaf99a308e0bdb3a78fc`。
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-edid-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-edid-20261222-reverse`。
+仍需真实显示器EDID、HPD、HDMI模式/blank、颜色/像素和真机显示验收；
+`hardware_verified=false`，HDMI及全部20类硬件目标仍未完成。

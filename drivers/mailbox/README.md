@@ -3,7 +3,7 @@
 参考 Apache-2.0 [NuttX BCM2711 mailbox](https://github.com/apache/nuttx/blob/5f6ac1eac1b062e39b8a1ac3855ceef975f5fa38/arch/arm64/src/bcm2711/bcm2711_mailbox.c)
 的寄存器与 property 协议；提供通用单 tag/多 tag property 请求接口，并封装固件版本、
 SoC 温度及配置时钟频率查询。时钟频率不是实测值，关闭的时钟也可能返回
-其配置频率。通用接口支持最多 26 个值字，返回响应长度并校验缓冲头；
+其配置频率。通用接口支持最多 58 个值字，返回响应长度并校验缓冲头；
 多个客户端通过互斥锁串行化。
 
 调用方必须独占控制器，验证寄存器映射和固定请求缓冲区的物理与设备
@@ -12,16 +12,22 @@ SoC 温度及配置时钟频率查询。时钟频率不是实测值，关闭的�
 复用该内存，需要完整断电。所有客户端共享同一持久缓冲区，不能绕过本驱动直接访问控制器；当前仍
 不支持多通道、异步操作或超时后的自动恢复。
 
-`bcm2835_mailbox_properties` 在同一个128字节property消息中提交最多10个
+`bcm2835_mailbox_properties` 在同一个256字节property消息中提交最多10个
 唯一tag，并可表示零长度请求/响应。每个tag有独立值容量和返回字数；调用方
 值缓冲之间、值缓冲与tag描述数组之间不得重叠，组合消息超过固定缓冲区返回
 E2BIG。驱动完整核对总长度、响应码、终止字、每个tag编号/容量回显/success
 位/响应边界后才发布值和response_words；解锁失败也不发布成功。超时继续隔离
 共享buffer，下一次调用返回EBUSY。原单tag API由该实现包装，保留原参数/返回
 语义；固件版本、温度和时钟查询行为不变。
-OTP 读取复用同一 `bcm2835_mailbox_property` 接口和固定 128 字节缓冲：
+OTP 读取复用同一 `bcm2835_mailbox_property` 接口和固定 256 字节缓冲：
 `RPI_OTP` 每次最多承载 26 值字，其中前三字给出 block/index/words，
 因此单个 post 最多返回 23 个 OTP 字；逾界、短响应或超时都不发布部分 OTP。
+
+2026-12-22：固定 mailbox 缓冲从128扩为256字节，值容量上限由26升至58字，
+并保持256字节对齐、原持久缓冲地址转换和超时隔离。原因是EDID tag
+0x00030020需要3字protocol头加34字response，共152字节，原128字节缓冲无法
+承载。单tag、多tag、mailbox资源、OTP、firmware、power和video回归均重新
+通过；缓冲超时后仍需整个缓冲安全后才可恢复。
 
 多tag测试使用6 tag、30字的framebuffer式原子请求和双tag几何请求，并覆盖
 零长度tag、重复tag、值重叠/覆盖描述符、合并超限、响应码/终止字/编号/

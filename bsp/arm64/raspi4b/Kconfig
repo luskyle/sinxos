@@ -394,6 +394,15 @@ config RASPI4B_PWM_BOARD
 	  the already initialized CPRMAN provider to the explicit PWM device
 	  lifecycle. It still creates no boot call, output edge or OS node.
 
+config RASPI4B_EDID
+	bool "Read Pi 4B display EDID through the validated firmware mailbox"
+	depends on RASPBERRYPI_EDID && DEVICE_TREE && LIBC_FDT
+	default n
+	help
+	  Translate the persistent mailbox buffer through the current Pi 4B FDT
+	  resources and perform one bounded, read-only EDID read. No boot call,
+	  HDMI mode change, hot-plug action, framebuffer write or OS node exists.
+
 config RASPI4B_PWM_SESSION
 	bool "Enable explicit Raspberry Pi 4B PWM control sessions"
 	depends on RASPI4B_PWM_BOARD

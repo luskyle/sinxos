@@ -159,7 +159,8 @@ int main(int argc, char **argv)
 
   assert(argc == 2);
   mode = atoi(argv[1]);
-  assert((bcm2835_mailbox_buffer_address() & 127u) == 0);
+  assert((bcm2835_mailbox_buffer_address() &
+          (BCM2835_MAILBOX_BUFFER_SIZE - 1u)) == 0);
   assert(bcm2835_mailbox_firmware_revision(0, BUS, &revision) == -EINVAL);
   assert(bcm2835_mailbox_firmware_revision(BASE, BUS + 1, &revision) == -EINVAL);
   assert(bcm2835_mailbox_firmware_revision(BASE, BUS, NULL) == -EINVAL);
@@ -180,7 +181,7 @@ int main(int argc, char **argv)
                                     BCM2835_MAILBOX_MAX_VALUE_WORDS + 1,
                                     &count) == -EINVAL);
   }
-  cache_line = 256;
+  cache_line = 512;
   assert(bcm2835_mailbox_firmware_revision(BASE, BUS, &revision) == -ENOTSUP);
   cache_line = 64;
   lock_result = -EINTR;

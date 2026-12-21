@@ -2574,3 +2574,16 @@ board入口。证据
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-aux-spi-board-20261222-reverse`。
 连续VPU范围、真实外设select_timing电气时序、隐藏CS latch及真机接收器/
 逻辑分析仪验收未完成，hardware_verified=false。
+
+Pi 4B HDMI EDID只读回归（2026-12-22）：新增`test_edid.c`及真实
+`raspberrypi_edid.c`/`raspi4b_edid.c`，使用可控firmware mailbox模型覆盖有效
+1/3块、非零终止status、超长/缺失/额外扩展、坏header/checksum/manufacturer、
+版本、短response、错误block回显、mailbox错误及失败不发布输出。mailbox
+缓冲扩为256字节后，单/多tag、资源、OTP、firmware、power和video回归全部
+通过。9份反向控制编译成功并被断言拒绝；Pi 4B配置隔离及真实BSP ARM64库/
+普通ELF/raw镜像/强制两EDID API ELF通过，强制ELF `nm -u`为空，普通镜像无
+未使用EDID入口。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-edid-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-edid-20261222-reverse`。
+尚无真实显示器EDID/HPD/模式切换/物理像素验收，hardware_verified=false。

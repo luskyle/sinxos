@@ -9,9 +9,11 @@ bus_binary="$(mktemp)"
 platform_binary="$(mktemp)"
 dev_binary="$(mktemp)"
 board_dev_binary="$(mktemp)"
+edid_binary="$(mktemp)"
 fixture="$(mktemp)"
 trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${platform_binary}" "${dev_binary}" "${board_dev_binary}" \
+  "${edid_binary}" \
   "${fixture}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -DCONFIG_ARCH_DCACHE \
@@ -22,6 +24,15 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
 for mode in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
   "${binary}" "${mode}"
 done
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/video" -I"${root}/drivers/mailbox" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_edid.c" \
+  "${root}/drivers/video/raspberrypi_edid.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_edid.c" \
+  -o "${edid_binary}"
+"${edid_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/video/test_surface.c" \

@@ -92,7 +92,8 @@ int main(int argc,char **argv)
   assert(bcm2835_mailbox_properties(BASE,BUS,bad,11)==-EINVAL);
   bad[0]=(struct bcm2835_mailbox_tag_s){0,p,1,0};
   assert(bcm2835_mailbox_properties(BASE,BUS,bad,1)==-EINVAL);
-  bad[0]=(struct bcm2835_mailbox_tag_s){1,p,27,0};
+  bad[0]=(struct bcm2835_mailbox_tag_s){1,p,
+          BCM2835_MAILBOX_MAX_VALUE_WORDS + 1u,0};
   assert(bcm2835_mailbox_properties(BASE,BUS,bad,1)==-EINVAL);
   bad[0]=(struct bcm2835_mailbox_tag_s){1,NULL,1,0};
   assert(bcm2835_mailbox_properties(BASE,BUS,bad,1)==-EINVAL);
@@ -112,7 +113,7 @@ int main(int argc,char **argv)
   assert(submitted==0&&flushed==0);
   if(mode==3){for(int i=0;i<6;i++)t[i].tag=i?0x48004+i:0x48003;t[4].tag=t[3].tag;assert(bcm2835_mailbox_properties(BASE,BUS,t,6)==-EINVAL);return 0;}
   if(mode==4){t[1].value=t[0].value;assert(bcm2835_mailbox_properties(BASE,BUS,t,6)==-EINVAL);return 0;}
-  if(mode==5){uint32_t x[9][9];struct bcm2835_mailbox_tag_s q[3];for(int i=0;i<3;i++){for(int j=0;j<9;j++)x[i][j]=0;q[i]=(struct bcm2835_mailbox_tag_s){i+1,x[i],9,0};}assert(bcm2835_mailbox_properties(BASE,BUS,q,3)==-E2BIG);return 0;}
+  if(mode==5){uint32_t x[3][20];struct bcm2835_mailbox_tag_s q[3];for(int i=0;i<3;i++){for(int j=0;j<20;j++)x[i][j]=0;q[i]=(struct bcm2835_mailbox_tag_s){i+1,x[i],20,0};}assert(bcm2835_mailbox_properties(BASE,BUS,q,3)==-E2BIG);return 0;}
   if(mode==8)unlock_result=-EIO;
   if(mode==6||mode==10||mode==11){struct bcm2835_mailbox_tag_s z={0x48001,NULL,0,99};int r=bcm2835_mailbox_properties(BASE,BUS,&z,1);assert(r==(mode==10||mode==11?-EIO:0));if(r==0)assert(z.response_words==0);return 0;}
   int ret=bcm2835_mailbox_properties(BASE,BUS,t,6);

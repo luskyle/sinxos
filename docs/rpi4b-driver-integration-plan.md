@@ -1522,3 +1522,13 @@ gate再复核/释放VPU，漂移或清理失败保留供recover_close。初始�
 I²C/SPI回归、配置隔离及真实BSP ARM64普通ELF/raw镜像/强制六API ELF通过，
 普通镜像无board入口，hardware_verified=false。真实外设timing/接线/隐藏latch
 及真机接收器/逻辑分析仪验收仍缺；全部20类硬件目标仍未完成。
+
+2026-12-22 HDMI EDID只读发现：新增默认关闭的RASPBERRYPI_EDID与
+RASPI4B_EDID，按官方mailbox tag0x30020读取最多8块/1024字节EDID；请求4字、
+响应136字节，要求34字response、block回显、status语义、EDID头/manufacturer/
+version/checksum和扩展块check；额外下一块探测防止声明与固件不一致，失败
+不发布输出。为容纳152字节协议消息，持久mailbox缓冲从128扩为256字节（58
+值字），所有既有客户端回归通过。9份反向控制编译后被拒绝，完整mailbox/
+video、firmware/power/OTP回归、Pi 4B配置隔离及真实BSP ARM64普通ELF/raw镜像/
+强制两API ELF通过，普通镜像无EDID入口。仍无自然真实显示器EDID、HPD、
+模式切换/像素验收，hardware_verified=false；全部20类硬件目标仍未完成。

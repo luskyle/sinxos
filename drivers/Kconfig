@@ -196,6 +196,16 @@ config BCM2835_FRAMEBUFFER
 	  validate pitch/virtual-offset/alignment/size. Does not map or write pixels,
 	  configure HDMI, blank a display or register an OS framebuffer node.
 
+config RASPBERRYPI_EDID
+	bool "Read display EDID blocks through Raspberry Pi firmware mailbox"
+	depends on BCM2835_MAILBOX
+	default n
+	help
+	  Read up to eight bounded 128-byte EDID blocks using tag 0x00030020,
+	  validate the block/status response, EDID header, checksums, version and
+	  manufacturer ID, and publish parsed basic fields only after every block
+	  succeeds. No HDMI mode, HPD, framebuffer or display state is changed.
+
 config BCM2835_FRAMEBUFFER_SURFACE
 	bool "Bound CPU framebuffer surface with raw 32-bit pixel operations"
 	depends on BCM2835_FRAMEBUFFER
