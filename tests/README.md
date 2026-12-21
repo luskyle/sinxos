@@ -1329,3 +1329,14 @@ ALT4以及pinctrl/GPIO/MMIO/重复provider冲突；69类畸形字段与能力拒
 普通ELF没有AUX核心/资源入口，独立ELF无未解析符号。证据
 `/tmp/sinxos-aux-spi-board-manifest-20261221.json`。没有真实gate/clock/pin/
 GPIO provider、失败恢复生命周期、OS入口、指定外设或新增真机验收。
+
+共享pinctrl租约输出回归（2026-12-21）：`tests/gpio/run_tests.sh` 直接链接
+真实 `bcm2711_pinctrl.c`/GPIO模型，新增28个输出操作故障边界，覆盖单bit
+SET/CLR、GPIO31/32 bank、相邻位不变、无操作零写、外部mux/level变化、
+复制/未申请/非OUTPUT/FAULT lease拒绝，以及写失败前漏发、写后错误、静默
+丢写和持续失败。每次失败可能生效时保留FAULT和占用，清除故障后显式
+restore恢复原状态。12份错误源码均编译成功并被断言拒绝，前后基线通过；
+完整GPIO与窗口回归继续通过。ARM64真实pinctrl库、普通ELF和强制保留新API
+的独立ELF链接通过，普通镜像无新API调用，独立ELF无未解析符号。证据
+`/tmp/sinxos-pinctrl-output-manifest-20261221.json`。该API不保证多pin同步/
+无瞬态，也未接入AUX CS或真机；全部20类和原SD恢复顺序保持。

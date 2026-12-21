@@ -8,6 +8,15 @@
 已知输出状态的电平变化、零写入核对及显式恢复；原 383 个故障用例仍通过。
 该检查不读取或推断隐藏 latch，INPUT/ALT 的 latch 不可由电平证明。
 
+新增 `bcm2711_pinctrl_output(lease,pin,value)`，只允许修改本 lease 已应用为
+OUTPUT 且已知 latch 的单个引脚。它先核对完整记录状态，再通过原子 SET/CLR
+位写切换一个引脚，barrier 后核对 function/pull/level；写失败即使可能已生效
+也保留 FAULT，静默丢写由读回发现。设置已记录值时仍做只读核对且不写寄存器。
+覆盖相邻位、31/32 bank 边界、外部 function/level 漂移、无操作及四类写失败
+共 28 个操作边界，12 种编译成功错误实现均被断言拒绝。此接口不保证多 pin
+同步或无瞬态，也不拥有外设 stop/setup/hold 时机；GPIO CS 等调用者必须保证
+外设静止及电气时序。
+
 `bcm2711_pinctrl.c` 为独立 Apache-2.0 实现。寄存器布局与 raw function、
 BCM2711 pull 编码核对
 [Linux v6.12 `pinctrl-bcm2835.c`](https://github.com/torvalds/linux/blob/v6.12/drivers/pinctrl/bcm/pinctrl-bcm2835.c)
@@ -33,6 +42,11 @@ barrier 必须提供实际设备访问屏障。
   核对完整寄存器读回。失败时尝试一次恢复整个原 pin 组；如果发现
   相邻、不归本 lease 所有的字段在 RMW 期间变化，不改回该邻字段，
   并在本组自动恢复成功后仍保留 FAULT，要求 owner 核实外部状态。
+- `output` 仅更新本 lease 中当前为 OUTPUT、latch 已知的一个引脚；修改前先
+  核对完整记录状态，使用 bank 对应的原子 SET/CLR 写一个 bit，并在屏障后
+  核对 function/pull/level。写入可能已发生时即使回调失败也标记 FAULT；
+  已记录值本身必须通过只读核对且不产生写。它不改变 mux/pull、不做
+  多 pin 同步，调用者负责外设静止和 setup/hold 时序。
 - `restore` 显式恢复原 mux/pull 和已知 latch，包括 INPUT/ALT 下隐藏的 latch。
   恢复不确定保留 FAULT 和占用，普通 GPIO 写入被拒绝；确认没有其他 owner
   干预后才能显式恢复。不得把再次调用恢复当作已确认的电气安全。
@@ -62,12 +76,15 @@ gpiomem 驱动。后续注册核对窗口来源，所有 clients 仍共用唯一
 `source=bcm2711|dtb` 与别名；成功 marker 仍仅表示只读快照。
 
 验证：`./tests/gpio/run_tests.sh [基础.dtb]` 以 ASAN/UBSAN 运行实际 GPIO/pinctrl、
-BSP 快照及 DTB 资源代码。模型覆盖 383 个 MMIO 故障用例、相邻共享字段、
+BSP 快照及 DTB 资源代码。模型覆盖 383 个组操作及 28 个 leased-output MMIO
+故障用例、相邻共享字段、
 9/10、31/32、57 边界、组占用、复制 lease、外部状态改变、一次性/持续/
 部分生效写失败、自动回滚、FAULT 保留与显式恢复，以及 latent latch 恢复。
 另三份隔离反向源码分别去掉自动回滚、latent latch 恢复和不确定状态的
 FAULT 保留，均编译成功
-并被断言拒绝。窗口模型带基准基础 DTB 共 48 个用例，覆盖完整尾部范围、
+并被断言拒绝。新增 12 份错误源码使非法 pin/故障 lease 写入、跳过写前后
+核对、漏屏障、错 bank、反向 SET/CLR、清除不确定 FAULT、漏更新记录等均编译
+成功并被断言拒绝，前后基线通过。窗口模型带基准基础 DTB 共 48 个用例，覆盖完整尾部范围、
 别名/未知冲突、DTB/失败输出不变、来源变更和共同绑定；另三份移除尾部
 范围、冲突及来源一致性检查的隔离源码均编译成功并被断言拒绝。
 主机模型与 ARM64 构建不能代替真机 mux/pull 只读核对、

@@ -176,6 +176,13 @@ CPRMAN→AUX clock1门控链、显式active-low GPIO CS、1..32个mode0/2单lane
 普通镜像/独立五API ELF通过。下一步实现真实AUX gate/clock/pin/GPIO
 provider与失败保留/恢复生命周期，再接OS入口和指定外设；尚未新增真机证据。
 
+2026-12-21 共享pinctrl租约输出后续：`bcm2711_pinctrl_output` 允许已取得并
+应用为OUTPUT的单个lease引脚通过原子SET/CLR切换，写前后核对完整状态、
+barrier及外部漂移处理，不确定失败保留FAULT并显式restore恢复。28个新增
+操作故障边界、12种编译成功反向控制、完整GPIO回归和ARM64库/独立API ELF
+通过；不保证多pin同步或无瞬态，外设静止及setup/hold由调用者负责。下一步
+用它驱动AUX外部GPIO CS并组合共享门控/时钟/pin生命周期；无新增真机证据。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

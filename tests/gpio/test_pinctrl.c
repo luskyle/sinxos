@@ -556,9 +556,139 @@ static void read_only_check(void)
        "changes, retained ownership and explicit restoration passed.");
 }
 
+static unsigned int output_control(void)
+{
+  struct fixture_s f;
+  struct bcm2711_pin_lease_s copy;
+  unsigned int writes;
+  unsigned int operations;
+  unsigned int mode;
+  unsigned int n;
+  unsigned int total = 0;
+  bool target;
+
+  setup(&f);
+  acquire(&f);
+  copy = f.lease;
+  assert(bcm2711_pinctrl_output(NULL, 9, true) == -ENOENT);
+  assert(bcm2711_pinctrl_output(&copy, 9, true) == -ENOENT);
+  assert(bcm2711_pinctrl_output(&f.lease, 8, true) == -EINVAL);
+  assert(bcm2711_pinctrl_output(&f.lease, 9, true) == -ENOTSUP);
+  assert(f.model.writes == 0);
+  assert(bcm2711_pinctrl_apply(&f.lease, f.desired, COUNT) == 0);
+  assert(bcm2711_pinctrl_output(&f.lease, 57, true) == -ENOTSUP);
+
+  target = !f.desired[0].state.latch_value;
+  writes = f.model.writes;
+  f.model.event_count = 0;
+  assert(bcm2711_pinctrl_output(&f.lease, 9, target) == 0);
+  assert(f.model.writes == writes + 1 &&
+         ((f.model.latch & (UINT64_C(1) << 9)) != 0) == target);
+  assert(f.model.event_count == 1 &&
+         f.model.events[0] == (target ? 0x1c : 0x28));
+  assert(!f.lease.fault && f.lease.current[0].latch_value == target);
+  writes = f.model.writes;
+  assert(bcm2711_pinctrl_output(&f.lease, 9, target) == 0);
+  assert(f.model.writes == writes); /* Verified no-op, no bank write. */
+
+  /* Exercise the upper bit of bank0 and the first bit of bank1 with the
+   * single-bit set/clear paths, without touching neighboring latch bits.
+   */
+  target = !f.desired[2].state.latch_value;
+  uint64_t other = f.model.latch;
+  assert(bcm2711_pinctrl_output(&f.lease, 31, target) == 0);
+  assert(((f.model.latch ^ other) & ~(UINT64_C(1) << 31)) == 0);
+  other = f.model.latch;
+  target = !f.desired[3].state.latch_value;
+  assert(bcm2711_pinctrl_output(&f.lease, 32, target) == 0);
+  assert(((f.model.latch ^ other) & ~(UINT64_C(1) << 32)) == 0);
+  assert(bcm2711_pinctrl_restore(&f.lease) == 0);
+  restored(&f);
+  finish(&f);
+
+  /* External function changes are detected before any output write. */
+  setup(&f);
+  acquire(&f);
+  assert(bcm2711_pinctrl_apply(&f.lease, f.desired, COUNT) == 0);
+  writes = f.model.writes;
+  configure(&f.model, 10, BCM2711_PIN_ALT2, 0);
+  assert(bcm2711_pinctrl_output(&f.lease, 10, !f.desired[1].state.latch_value)
+         == -EUCLEAN);
+  assert(f.lease.fault && f.model.writes == writes);
+  assert(bcm2711_pinctrl_restore(&f.lease) == 0 && !f.lease.fault);
+  restored(&f);
+  finish(&f);
+
+  /* A leaked level change is detected before the atomic set/clear write. */
+  setup(&f);
+  acquire(&f);
+  assert(bcm2711_pinctrl_apply(&f.lease, f.desired, COUNT) == 0);
+  writes = f.model.writes;
+  f.model.latch ^= UINT64_C(1) << 31;
+  assert(bcm2711_pinctrl_output(&f.lease, 31, f.desired[2].state.latch_value)
+         == -EUCLEAN);
+  assert(f.lease.fault && f.model.writes == writes);
+  assert(bcm2711_pinctrl_restore(&f.lease) == 0 && !f.lease.fault);
+  restored(&f);
+  finish(&f);
+
+  setup(&f);
+  acquire(&f);
+  assert(bcm2711_pinctrl_apply(&f.lease, f.desired, COUNT) == 0);
+  f.model.operations = 0;
+  target = !f.desired[0].state.latch_value;
+  assert(bcm2711_pinctrl_output(&f.lease, 9, target) == 0);
+  operations = f.model.operations;
+  assert(bcm2711_pinctrl_restore(&f.lease) == 0);
+  finish(&f);
+
+  for (mode = 0; mode < 4; mode++)
+    {
+      for (n = 1; n <= operations; n++)
+        {
+          int ret;
+          setup(&f);
+          acquire(&f);
+          assert(bcm2711_pinctrl_apply(&f.lease, f.desired, COUNT) == 0);
+          writes = f.model.writes;
+          f.model.operations = 0;
+          f.model.fail_at = n;
+          f.model.after_write = mode != 0;
+          f.model.drop_write = mode == 2;
+          f.model.persistent = mode == 3;
+          ret = bcm2711_pinctrl_output(&f.lease, 9, target);
+          assert(ret == -EIO || ret == -EUCLEAN);
+          assert(f.lease.active && f.gpio.claimed == f.lease.mask);
+          if (ret == -EIO)
+            {
+              assert(!f.lease.fault && f.model.writes == writes);
+            }
+          else
+            {
+              assert(f.lease.fault);
+              assert(bcm2711_pinctrl_output(&f.lease, 9, target)
+                     == -EUCLEAN);
+              assert(bcm2711_pinctrl_release(&f.lease) == -EUCLEAN);
+            }
+          f.model.fail_at = 0;
+          f.model.after_write = false;
+          f.model.drop_write = false;
+          f.model.persistent = false;
+          assert(bcm2711_pinctrl_restore(&f.lease) == 0);
+          restored(&f);
+          finish(&f);
+          total++;
+        }
+    }
+  puts("Pinctrl leased outputs: atomic single-bit set/clear, no-op, bank "
+       "boundaries, drift detection and retained write faults passed.");
+  return total;
+}
+
 int main(void)
 {
   unsigned int boundaries;
+  unsigned int output_faults;
   normal();
   invalid();
   disjoint();
@@ -566,8 +696,10 @@ int main(void)
   neighbor_change();
   read_only_check();
   boundaries = faults();
+  output_faults = output_control();
   assert(locks == unlocks && !locked);
-  printf("BCM2711 pinctrl: %u MMIO fault cases, ownership, bank boundaries, "
-         "shared fields and latch recovery passed.\n", boundaries);
+  printf("BCM2711 pinctrl: %u group and %u leased-output MMIO fault cases, "
+         "ownership, bank boundaries, shared fields and latch recovery passed.\n",
+         boundaries, output_faults);
   return 0;
 }

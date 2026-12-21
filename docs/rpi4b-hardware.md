@@ -4838,3 +4838,38 @@ GPIO provider及失败保留/恢复生命周期、OS入口/节点、Pi 4B SPI2�
 CPHA1/native CS和指定外设/逻辑分析仪验收。没有串口命令、镜像加载、SD写入、
 U-Boot修改或新增真机证据；原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB
 RAM/独立介质CRC→指定键鼠的恢复顺序及全部20类范围保持。
+
+
+### 2026-12-21：共享 pinctrl 租约内输出控制（未接外设、无新增真机）
+
+`bcm2711_pinctrl_output(lease,pin,value)` 允许owner只修改本lease当前已应用为
+OUTPUT且latch已知的引脚。API先在共用GPIO锁下核对完整记录状态，然后按
+GPIO bank写单个bit到原子SET/CLR寄存器，无条件barrier并再次核对function/
+pull/level。写回调错误可能已经生效，因此返回EUCLEAN并保留FAULT；静默丢写
+由level/state核对发现。请求值等于记录值时仍执行只读核对但不写寄存器。
+它不允许操作INPUT/ALT、未知/未申请/复制lease或已FAULT lease，也不改变
+mux/pull。共享字段、相邻位和其他lease完全不触碰。
+
+此API只保证单pin的位操作语义，不提供多pin同步、无瞬态或电气链路保证。
+调用者必须先满足外设静止，并在需要时满足setup/hold/inactive时序；将来AUX
+GPIO CS适配可在此基础上组合租约与迟延/验证，不能把写回调成功当作外设
+已接受片选。显式restore仍恢复整组原mux/pull/已知latch，只有在FAULT清除
+且硬件核对通过后才可release。
+
+完整GPIO回归覆盖383个原有组操作故障及28个新leased-output故障：每次
+输出的写前/写/后读操作、无故障/失败写未生效/失败写已生效/静默丢写/持续
+失败，另含相邻bit、GPIO31/32 bank边界、SET/CLR方向、无操作零写、外部
+mux/level漂移、复制/未申请/非OUTPUT pin和FAULT隔离。12份错误源码全部编译
+成功并被断言拒绝，修改前后基线通过；错误包括允许非OUTPUT或FAULT lease、
+跳过前后核对、漏屏障、错bank、反SET/CLR、清除不确定故障及不发布新记录。
+`./tests/gpio/run_tests.sh` 全部通过；ARM64实际配置编译pinctrl库、普通
+ELF和强制保留 `bcm2711_pinctrl_output` 的独立ELF，普通镜像没有该API调用，
+独立ELF无未解析符号。证据索引
+`/tmp/sinxos-pinctrl-output-manifest-20261221.json`。
+
+| 构建 | 普通镜像 SHA-256 | 强制输出API ELF SHA-256 |
+| --- | --- | --- |
+| 实际板配置 + pinctrl输出API | `16fd73742341a7de6393f40ddd8c0f2c1b95d029d7ec08556882fd5a6167f5f4` | `312774ba2ae22478a83617249cedc9c7e35ae5d27dcbd88b1e416da1ff8e3f52` |
+
+该阶段没有外设使用此API，也没有新增AUX/GPIO CS、PWM输出、电气测量或真机
+证据；实际AUX gate/clock/GPIO lifecycle及全部20类剩余缺口继续保持。

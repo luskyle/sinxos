@@ -385,6 +385,91 @@ int bcm2711_pinctrl_apply(struct bcm2711_pin_lease_s *lease,
   return ret;
 }
 
+int bcm2711_pinctrl_output(struct bcm2711_pin_lease_s *lease,
+                           unsigned int pin, bool value)
+{
+  irqstate_t flags;
+  unsigned int i;
+  int ret;
+  flags = spin_lock_irqsave(&g_bcm2711_gpio_lock);
+  if (!member(lease))
+    {
+      ret = -ENOENT;
+    }
+  else if (lease->fault)
+    {
+      ret = -EUCLEAN;
+    }
+  else
+    {
+      ret = -EINVAL;
+      for (i = 0; i < lease->count; i++)
+        {
+          if (lease->original[i].pin == pin)
+            {
+              ret = 0;
+              break;
+            }
+        }
+    }
+  if (ret == 0 && lease->current[i].function != BCM2711_PIN_OUTPUT)
+    {
+      ret = -ENOTSUP;
+    }
+  if (ret == 0 && !lease->current[i].latch_known)
+    {
+      ret = -EINVAL;
+    }
+  if (ret == 0)
+    {
+      struct bcm2711_pin_state_s target = lease->current[i];
+      ret = verify(lease->controller, pin, &target);
+      if (ret == -EUCLEAN)
+        {
+          lease->fault = true;
+        }
+      else if (ret > 0)
+        {
+          ret = -EIO;
+        }
+      if (ret == 0 && target.latch_value != value)
+        {
+          unsigned int offset = (value ? PIN_SET0 : PIN_CLEAR0) +
+                                (pin / 32) * 4;
+          target.latch_value = value;
+          ret = lease->controller->ops.write(
+            lease->controller->ops.context, offset, 1u << (pin % 32));
+          /* A failed write may still have landed; order it before any fault
+           * handling or later explicit restore read/write.
+           */
+          lease->controller->ops.barrier(lease->controller->ops.context);
+          if (ret > 0)
+            {
+              ret = -EIO;
+            }
+          if (ret == 0)
+            {
+              ret = verify(lease->controller, pin, &target);
+            }
+          if (ret != 0)
+            {
+              /* The bit write may have landed even when a callback or
+               * verification failed. Never infer or publish a pending
+               * output value; owner repair and explicit restore are needed.
+               */
+              lease->fault = true;
+              ret = -EUCLEAN;
+            }
+        }
+      if (ret == 0)
+        {
+          lease->current[i] = target;
+        }
+    }
+  spin_unlock_irqrestore(&g_bcm2711_gpio_lock, flags);
+  return ret;
+}
+
 int bcm2711_pinctrl_check(struct bcm2711_pin_lease_s *lease)
 {
   irqstate_t flags = spin_lock_irqsave(&g_bcm2711_gpio_lock);

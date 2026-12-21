@@ -106,6 +106,17 @@ int bcm2711_pinctrl_acquire(struct bcm2711_pinctrl_s *controller,
 int bcm2711_pinctrl_apply(struct bcm2711_pin_lease_s *lease,
                           const struct bcm2711_pin_config_s *desired,
                           unsigned int count);
+/* Change one already leased and applied OUTPUT pin through the atomic
+ * set/clear register, then verify its level and complete recorded state.
+ * The pin must be active OUTPUT with a known latch. A mismatch before the
+ * write retains the lease with FAULT and performs no write. Any write/verify
+ * uncertainty also retains FAULT; explicit restore recovers the original
+ * mux/pull and known latch. Setting the recorded value is a verified no-op.
+ * Caller owns peripheral quiescence and external setup/hold timing; this is
+ * not a glitch-free multi-pin or line-level electrical guarantee.
+ */
+int bcm2711_pinctrl_output(struct bcm2711_pin_lease_s *lease,
+                           unsigned int pin, bool value);
 /* Read-only check of the complete current group under the common GPIO lock.
  * Unexpected function/pull or known-output level mismatches retain ownership
  * and set FAULT. Hidden latches are not read or inferred.
