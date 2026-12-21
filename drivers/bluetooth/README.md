@@ -468,3 +468,15 @@ value handle不符/超过16项或错误opcode进入FAULT，失败不发布部分
 路径。GATT客户端反向控制累计32份全部编译成功并被断言拒绝；完整蓝牙回归及
 真实BSP ARM64库/普通ELF与镜像/强制七API ELF通过，强制ELF无未解析符号，普通
 镜像无GATT入口。尚无属性读取/写入、描述符/订阅、worker、配对或真机。
+
+同一客户端新增`discover_descriptors(start,end)`，经CID4发送ATT Find
+Information请求，单次响应发布1..16个Format 1 UUID16或Format 2 UUID128
+描述符。每条解析handle/UUID，要求handle位于请求范围且严格递增；匹配Error
+Response合法收敛，错误格式/越界/乱序/超容量/错误opcode进入FAULT且不发布
+部分descriptor数组。
+
+模型覆盖Format 1双描述符、Format 2 UUID128、Attribute Not Found、错误格式/
+范围/顺序、17项超容量、错误opcode/error匹配和范围参数，同时保留MTU/服务/
+特征路径。GATT客户端反向控制累计39份全部编译成功并被断言拒绝；完整蓝牙
+回归及真实BSP ARM64库/普通ELF与镜像/强制八API ELF通过，强制ELF无未解析
+符号，普通镜像无GATT入口。尚无属性读取/写入、订阅、worker、配对或真机。

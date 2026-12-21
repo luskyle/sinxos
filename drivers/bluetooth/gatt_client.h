@@ -24,11 +24,13 @@ enum hci_gatt_client_result_e
   HCI_GATT_CLIENT_MTU_COMPLETE,
   HCI_GATT_CLIENT_ERROR_RESPONSE,
   HCI_GATT_CLIENT_SERVICES_COMPLETE,
-  HCI_GATT_CLIENT_CHARACTERISTICS_COMPLETE
+  HCI_GATT_CLIENT_CHARACTERISTICS_COMPLETE,
+  HCI_GATT_CLIENT_DESCRIPTORS_COMPLETE
 };
 
 #define HCI_GATT_MAX_SERVICES 8u
 #define HCI_GATT_MAX_CHARACTERISTICS 16u
+#define HCI_GATT_MAX_DESCRIPTORS 16u
 #define HCI_GATT_PRIMARY_SERVICE_UUID 0x2800u
 #define HCI_GATT_CHARACTERISTIC_UUID 0x2803u
 
@@ -45,6 +47,13 @@ struct hci_gatt_characteristic_s
   uint16_t declaration_handle;
   uint16_t value_handle;
   uint8_t properties;
+  uint8_t uuid_length; /* 2 or 16, wire order. */
+  uint8_t uuid[16];
+};
+
+struct hci_gatt_descriptor_s
+{
+  uint16_t handle;
   uint8_t uuid_length; /* 2 or 16, wire order. */
   uint8_t uuid[16];
 };
@@ -69,6 +78,8 @@ struct hci_gatt_client_s
   struct hci_gatt_service_s services[HCI_GATT_MAX_SERVICES];
   uint8_t characteristic_count;
   struct hci_gatt_characteristic_s characteristics[HCI_GATT_MAX_CHARACTERISTICS];
+  uint8_t descriptor_count;
+  struct hci_gatt_descriptor_s descriptors[HCI_GATT_MAX_DESCRIPTORS];
 };
 
 /* Bind one healthy ACL scheduler and dedicated LE handle. Local ATT MTU must
@@ -96,6 +107,13 @@ int hci_gatt_client_discover_primary_services(
  * or UUID128(21-byte) entries only when each declaration is in range and its
  * value handle immediately follows (declaration+1). */
 int hci_gatt_client_discover_characteristics(
+  struct hci_gatt_client_s *client, uint16_t start_handle,
+  uint16_t end_handle);
+
+/* Queue Find Information Request on [start,end]. A response publishes up to
+ * 16 strictly ascending in-range descriptors with Format 1 UUID16 or Format 2
+ * UUID128 only. Matching Error Response is a valid terminal result. */
+int hci_gatt_client_discover_descriptors(
   struct hci_gatt_client_s *client, uint16_t start_handle,
   uint16_t end_handle);
 

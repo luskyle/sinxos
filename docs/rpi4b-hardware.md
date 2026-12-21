@@ -6409,3 +6409,21 @@ MTU/主服务/额度/重组路径。GATT客户端累计32份错误源码均编�
 ELF为`40c197330bf889be7a081daaed4d6346eed060a537fe59143a49039310d28c14`。
 证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无描述符发现、属性
 读写、订阅、worker、配对或真机，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：GATT 描述符发现（模型，无属性读写）
+
+`GATT_CLIENT`增加Find Information请求，接受Format 1 UUID16与Format 2
+UUID128，一次响应最多16个描述符。校验descriptor handle非零、位于请求范围且
+严格递增；Attribute Not Found等匹配Error Response合法终止，错误格式/越界/
+乱序/超容量/opcode进入FAULT，不发布部分descriptor数组。
+
+模型覆盖Format 1双描述符、Format 2、not-found、错误格式/范围/顺序/17项容量/
+opcode/error匹配和范围参数，同时保留MTU/服务/特征与ACL额度/重组路径。GATT
+客户端累计39份错误源码均编译成功并被断言拒绝，完整蓝牙回归通过。真实BSP
+ARM64库/普通ELF与镜像/强制八API ELF通过，强制ELF无未解析符号，普通镜像无
+GATT入口。普通ELF SHA-256为
+`1ff236ecfe19bbc8dc3ec2e5f66b4d72bf4e62f3a304c811e0499e6283b0a7c2`，镜像为
+`cbb3c0d97e76eaec1e145bffc52d19c5306173f8d32c0f4fe78d4e9b4251ad6e`，强制八API
+ELF为`ad47f8fa6e99e9a70d20e1c0ecf4e4122e32a709d2d4455a62824ab38353f3ec`。
+证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无属性读取/写入、订阅、
+worker、配对或真机，蓝牙与全部20类硬件支持仍未完成。

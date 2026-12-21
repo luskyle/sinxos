@@ -1859,3 +1859,11 @@ handle/范围/顺序、17项超容量、错误opcode/error匹配与范围参数�
 32份错误实现编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与
 镜像/强制七API ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。证据
 `/tmp/sinxos-gatt-client-arm64-20261221`；无描述符/读写/订阅、worker或真机。
+
+GATT描述符发现回归（2026-12-21）：扩展`test_gatt_client.c`，经真实CID4/ACL
+路径发送Find Information请求，验证Format 1 UUID16双描述符、Format 2
+UUID128、Attribute Not Found、非法格式/越界/乱序、17项超容量、错误opcode/
+error匹配及范围参数。GATT客户端累计39份错误实现编译成功并被断言拒绝，完整
+蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制八API ELF通过，强制ELF无未
+解析符号，普通镜像无GATT入口。证据`/tmp/sinxos-gatt-client-arm64-20261221`；
+无属性读写/订阅、worker或真机。

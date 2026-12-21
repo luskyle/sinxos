@@ -948,3 +948,10 @@ handle，校验范围、严格递增、value=declaration+1与end界限；Error R
 累计32份反向控制、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制七API
 ELF通过。尚无描述符发现/属性读写/订阅/worker/配对或真机，蓝牙及全部20类
 硬件目标继续未完成。
+
+2026-12-21 GATT描述符发现后续：`GATT_CLIENT`增加Find Information发现，经
+同一CID4/ACL事务发布1..16个Format 1 UUID16/Format 2 UUID128描述符，校验
+handle范围与严格递增；Error Response收敛，错误格式/越界/乱序/容量/opcode
+进入FAULT且不发布部分数组。GATT累计39份反向控制、完整蓝牙回归及真实BSP
+ARM64库/普通ELF/镜像/强制八API ELF通过。尚无属性读写/订阅/worker/配对或
+真机，蓝牙及全部20类硬件目标继续未完成。
