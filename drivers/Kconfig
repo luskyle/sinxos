@@ -337,6 +337,16 @@ config HCI_FLOW_CONTROL
 	  are rejected. No block-based flow control, asynchronous callback wiring,
 	  transmit scheduler, connection lifecycle or automatic hardware action.
 
+config HCI_EVENTS
+	bool "Bluetooth HCI connection and LE advertising report decoders"
+	depends on HCI_H4
+	default n
+	help
+	  Strictly decode classic connection/disconnection/hardware-error events
+	  and LE connection/legacy advertising reports with exact wire bounds,
+	  little-endian fields and failure-atomic output. No event queue, runtime
+	  policy, connection state machine or automatic hardware action.
+
 config HCI_ACL_TX
 	bool "Bluetooth credit-aware HCI ACL transmit scheduler"
 	depends on HCI_FLOW_CONTROL && HCI_TRANSPORT

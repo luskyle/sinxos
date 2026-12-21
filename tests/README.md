@@ -1778,3 +1778,12 @@ type/address/filter/窗口、Command Status、非零状态及额外返回参数�
 完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制十二API ELF通过，强制ELF
 无未解析符号，普通镜像无配置命令入口。证据`/tmp/sinxos-hci-config-arm64-20261221`；
 尚未上板配置、扫描、连接或配对。
+
+HCI连接与LE事件解码回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译真实
+`hci_events.c`，覆盖经典Connection Complete/Disconnection Complete/Hardware
+Error、LE Connection Complete与Advertising Report的长度、小端字段、12位
+handle、link/role/address边界、非零status、0/3/31字节数据、25条报告、截短/
+尾随、容量不足和失败输出不变。16份错误实现编译成功并被断言拒绝，完整蓝牙
+回归、配置隔离及ARM64真实库/普通ELF与镜像/强制五API ELF通过，强制ELF无
+未解析符号，普通镜像无事件解码入口。证据`/tmp/sinxos-hci-events-arm64-20261221`；
+尚无事件队列、连接状态机、报告筛选或真机扫描。

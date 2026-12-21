@@ -6205,3 +6205,22 @@ Status、非零状态、额外字段、超时和传输故障不伪装成功，�
 ELF为`64150bb17aaff1c8bae4a69415185c58cb9241c70834394c6d55fe0e9c822bb8`。
 证据见`/tmp/sinxos-hci-config-arm64-20261221`及归档。尚无真实配置、扫描事件、
 连接或真机证据，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：HCI 连接与 LE 广播事件解码（无运行队列）
+
+默认关闭的`HCI_EVENTS`严格解析经典Connection Complete、Disconnection
+Complete、Hardware Error，以及LE Meta中的Connection Complete和Advertising
+Report。校验固定布局、12位handle、link/role/address边界、小端字段、每条
+0..31字节广播数据与1..25条报告，并要求事件恰好在最后一条后结束。非零协议
+status保留给上层策略，不转为传输错误；错误码或格式失败不修改调用者输出。
+广播数据指针仅别名当前event载荷直到解析器复用。
+
+模型覆盖五种事件、非零status、小端字段、边界/非法字段、空/3/31字节数据、
+25条报告、截短/尾随、容量不足、输出不变和空指针。16份错误源码均编译成功
+并被断言拒绝，完整蓝牙回归和配置隔离通过。ARM64真实库/普通ELF与镜像/
+强制五API ELF通过，强制ELF无未解析符号，普通镜像无事件解码入口。普通ELF
+SHA-256为`9bb002ff9c559a3f9eed01db17b270f637a9b34c9321182e4984f51de4dcf0d5`，
+镜像为`1450fd3a10d25a78d9701541f9d71896092598f11826c1628ae4b9119c9975b1`，
+强制五API ELF为`7e1018dc82d266d5077041f72e3896e7f35cb4df72f31905660d8072cbb81205`。
+证据见`/tmp/sinxos-hci-events-arm64-20261221`及归档。尚无持续事件队列、连接
+状态机、广播筛选或真机扫描结果，蓝牙与全部20类硬件支持仍未完成。

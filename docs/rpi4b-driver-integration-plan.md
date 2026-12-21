@@ -869,3 +869,11 @@ Command Complete及空返回参数。`RASPI4B_BT_HCI`六包装统一检查真实
 14份反向控制、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制十二API ELF
 通过。尚无默认掩码策略、能力组合初始化、真实扫描、连接、配对或真机，蓝牙
 及全部20类硬件目标继续未完成。
+
+2026-12-21 HCI事件解码后续：新增默认关闭的`HCI_EVENTS`，严格解码经典
+Connection/Disconnection/Hardware Error与LE Connection Complete/Advertising
+Report，校验精确长度、12位handle、link/role/address、0..31字节广播数据、
+1..25条报告和尾部边界，非零status仍作为协议数据。容量不足和任何畸形都不
+发布部分输出。16份反向控制、完整蓝牙回归、配置隔离及ARM64真实库/普通ELF/
+镜像/强制五API ELF通过。尚无事件队列、连接状态机、报告筛选或真机扫描，蓝牙
+及全部20类硬件目标继续未完成。

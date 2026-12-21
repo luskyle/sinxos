@@ -273,3 +273,25 @@ status/Command Status/额外返回参数、设备故障门控和失败不写入�
 均编译成功并被断言拒绝；完整蓝牙回归、真实BSP ARM64库/普通ELF与镜像/
 强制十二API ELF通过，强制ELF无未解析符号，普通镜像无配置命令入口。尚无
 真实控制器配置、扫描事件、连接或真机验收。
+
+## 连接、断连与 LE 广播事件解码
+
+`hci_events.c/.h`通过默认关闭的`CONFIG_HCI_EVENTS`构建。经典Connection
+Complete要求11字节，解析status、12位handle、6字节BD_ADDR、link type
+0..2与encryption 0/1；Disconnection Complete要求4字节并解析status/handle/
+reason；Hardware Error严格为1字节错误码。非零status仍作为数据发布，便于上层
+统一清理或报告，不伪装成传输故障。
+
+LE Meta中的Connection Complete要求subevent1和完整19字节，解析小端handle、
+role、address type/6字节地址、interval/latency/supervision timeout及clock
+accuracy；非法role、地址类型或高位handle拒绝。LE Advertising Report要求
+subevent2、1..25条报告并精确消耗至事件末尾；每条解析event/address type、
+6字节地址、0..31字节数据和有符号RSSI，数据指针只别名本次解析的event载荷。
+任何错事件/subevent返回`-ENOMSG`，截短/越界/尾随/非法字段返回`-EPROTO`，
+容量不足返回`-ENOSPC`，所有失败都不修改输出或部分报告。
+
+模型覆盖五种事件、非零协议状态、小端字段、12位handle、link/role/address
+边界、空/3/31字节广播数据、25条最大报告、截短/尾随、容量不足、输出不变与
+空指针。16份错误源码均编译成功并被断言拒绝；完整蓝牙回归、配置隔离及
+ARM64真实库/普通ELF与镜像/强制五API ELF通过，强制ELF无未解析符号，普通
+镜像无事件解码入口。尚无持续事件队列、连接状态机、报告筛选或真机扫描证据。
