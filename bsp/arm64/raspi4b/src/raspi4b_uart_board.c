@@ -21,9 +21,21 @@ static bool valid(const struct raspi4b_uart_board_s *board)
   return board != NULL && board->identity == board;
 }
 
+static struct raspi4b_uart_clock_s *clock_state(
+  struct raspi4b_uart_board_s *board)
+{
+  return board->clock_state != NULL ? board->clock_state : &board->clock;
+}
+
+static const struct raspi4b_uart_clock_s *clock_state_const(
+  const struct raspi4b_uart_board_s *board)
+{
+  return board->clock_state != NULL ? board->clock_state : &board->clock;
+}
+
 static bool underlying_faulted(const struct raspi4b_uart_board_s *board)
 {
-  return board->clock.fault || board->bus.fault ||
+  return clock_state_const(board)->fault || board->bus.fault ||
          board->bus.uart.fault || board->bus.pins.fault;
 }
 
@@ -114,9 +126,10 @@ int raspi4b_uart_board_initialize(
 
   if (board == NULL || config == NULL || config->fdt == NULL ||
       config->fdt_size == 0 || config->uart < 2u || config->uart > 5u ||
-      config->cprman == NULL || config->maximum_uart_hz == 0 ||
-      config->apb_minimum_hz == 0 ||
-      config->apb_minimum_hz > config->apb_maximum_hz)
+      (config->shared_clock == NULL &&
+       (config->cprman == NULL || config->maximum_uart_hz == 0 ||
+        config->apb_minimum_hz == 0 ||
+        config->apb_minimum_hz > config->apb_maximum_hz)))
     {
       return -EINVAL;
     }
@@ -125,6 +138,25 @@ int raspi4b_uart_board_initialize(
       return -EBUSY;
     }
   memset(board, 0, sizeof(*board));
+
+  if (config->shared_clock != NULL)
+    {
+      struct raspi4b_uart_clock_s *shared = config->shared_clock;
+      if (shared->identity != shared || shared->cprman == NULL ||
+          shared->cprman != config->cprman ||
+          shared->maximum_uart_hz != config->maximum_uart_hz ||
+          shared->apb_minimum_hz != config->apb_minimum_hz ||
+          shared->apb_maximum_hz != config->apb_maximum_hz ||
+          shared->fault)
+        {
+          return -EINVAL;
+        }
+      board->clock_state = shared;
+    }
+  else
+    {
+      board->clock_state = &board->clock;
+    }
 
   ret = raspi4b_uart_resources(config->fdt, config->fdt_size,
                               config->uart, &resources);
@@ -162,14 +194,17 @@ int raspi4b_uart_board_initialize(
           return ret;
         }
     }
-  ret = raspi4b_uart_clock_initialize(&board->clock, config->cprman,
-                                      config->maximum_uart_hz,
-                                      config->apb_minimum_hz,
-                                      config->apb_maximum_hz);
-  if (ret < 0)
+  if (config->shared_clock == NULL)
     {
-      memset(board, 0, sizeof(*board));
-      return ret;
+      ret = raspi4b_uart_clock_initialize(&board->clock, config->cprman,
+                                          config->maximum_uart_hz,
+                                          config->apb_minimum_hz,
+                                          config->apb_maximum_hz);
+      if (ret < 0)
+        {
+          memset(board, 0, sizeof(*board));
+          return ret;
+        }
     }
 
   bus.fdt = config->fdt;
@@ -181,7 +216,7 @@ int raspi4b_uart_board_initialize(
     { direct_read, direct_write, direct_barrier, direct_now_us,
       direct_relax, (void *)resources.base };
   bus.pinctrl = pinctrl;
-  bus.platform = board->clock.platform;
+  bus.platform = clock_state(board)->platform;
   board->identity = board;
   ret = raspi4b_uart_bus_initialize(&board->bus, &bus);
   if (ret < 0)
@@ -289,7 +324,7 @@ int raspi4b_uart_board_recover(struct raspi4b_uart_board_s *board)
     {
       return -ENODEV;
     }
-  if (board->clock.fault)
+  if (clock_state(board)->fault)
     {
       board->fault = true;
       return -EUCLEAN;
@@ -367,15 +402,16 @@ int raspi4b_uart_board_status(
     }
   struct raspi4b_uart_board_status_s snapshot = { 0 };
   snapshot.uart = board->uart;
-  snapshot.maximum_uart_hz = board->clock.maximum_uart_hz;
-  snapshot.uart_clock_hz = board->clock.acquired_uart_hz;
-  snapshot.apb_observed_hz = board->clock.observed_apb_hz;
+  const struct raspi4b_uart_clock_s *clock = clock_state_const(board);
+  snapshot.maximum_uart_hz = clock->maximum_uart_hz;
+  snapshot.uart_clock_hz = clock->acquired_uart_hz;
+  snapshot.apb_observed_hz = clock->observed_apb_hz;
   snapshot.baud_hz = board->bus.uart.baud_hz;
   snapshot.actual_baud_hz = board->bus.uart.actual_baud_hz;
   snapshot.last_error = board->last_error;
   snapshot.ready = board->ready && board->bus.ready;
   snapshot.active = board->bus.uart.active;
-  snapshot.acquired = board->clock.acquired;
+  snapshot.acquired = clock->acquired;
   snapshot.fault = faulted(board);
   *status = snapshot;
   return 0;

@@ -1621,3 +1621,13 @@ flush/配置/恢复故障锁存FAULT，读错误清整段缓冲而仅EUCLEAN锁�
 隔离及ARM64库/普通ELF/raw镜像/强制两设备API ELF通过，普通镜像无入口。
 hardware_verified=false，仍无板级lower适配、自动boot/OS节点、termios/阻塞
 唤醒/poll/输入编辑/DMA/TX IRQ或真机节点验收；全部20类硬件目标仍未完成。
+
+2026-12-22 UART2..5共享UARTCLK：把`raspi4b_uart_clock`改为按UART消费者位
+共享唯一CPRMAN clock19租约；后续acquire复用并复核APB，release只移除对应位，
+最后一个消费者释放才恢复clock19。最后释放后APB失败保留reconcile UART与
+FAULT供幂等重试；板级对象可注入同一shared_clock指针保持各bus/status状态。
+`test_uart_clock.c`和`test_uart_board_device.c`覆盖引用计数、首个/最后释放、
+重复取得、APB故障恢复与指针注入；10份反向控制被拒绝，完整serial/配置隔离
+及ARM64库/普通ELF/raw镜像/强制十三板级/时钟API ELF通过，普通镜像无入口。
+hardware_verified=false，仍无多实例并发运行/共享IRQ整体恢复编排、自动boot
+或真机时钟/串口验收；全部20类硬件目标仍未完成。

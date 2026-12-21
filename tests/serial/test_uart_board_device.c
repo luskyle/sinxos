@@ -588,6 +588,29 @@ int main(int argc, char **argv)
                                               250000000u, 500000000u) ==
          -ENODEV && g_board.identity == NULL);
 
+  reset_success(2u, false);
+  struct raspi4b_uart_clock_s shared_clock;
+  memset(&shared_clock, 0, sizeof(shared_clock));
+  assert(raspi4b_uart_clock_initialize(&shared_clock, &g_cprman,
+                                       48000000u, 250000000u,
+                                       500000000u) == 0);
+  g_config.shared_clock = &shared_clock;
+  assert(raspi4b_uart_board_initialize(&g_board, &g_config) == 0);
+  assert(g_board.clock_state == &shared_clock && shared_clock.acquired &&
+         shared_clock.acquired_mask == 0x01u && shared_clock.cprman_held &&
+         g_cprman.leased);
+  assert(raspi4b_uart_board_status(&g_board, &status) == 0 &&
+         status.uart_clock_hz == 48000000u && status.acquired);
+  assert(raspi4b_uart_board_close(&g_board) == 0 &&
+         !shared_clock.acquired && shared_clock.acquired_mask == 0 &&
+         !shared_clock.cprman_held && !g_cprman.leased);
+
+  reset_success(2u, false);
+  g_config.shared_clock = &shared_clock;
+  shared_clock.maximum_uart_hz = 24000000u;
+  assert(raspi4b_uart_board_initialize(&g_board, &g_config) == -EINVAL &&
+         g_board.identity == NULL);
+
   puts("Pi 4B PL011 UART board provider tests passed.");
   return 0;
 }

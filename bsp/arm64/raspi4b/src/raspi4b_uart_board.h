@@ -16,6 +16,7 @@ struct raspi4b_uart_board_config_s
   uint32_t maximum_uart_hz;
   uint32_t apb_minimum_hz;
   uint32_t apb_maximum_hz;
+  struct raspi4b_uart_clock_s *shared_clock; /* NULL: own embedded adapter. */
 };
 
 struct raspi4b_uart_board_status_s
@@ -38,6 +39,7 @@ struct raspi4b_uart_board_s
   struct raspi4b_uart_board_s *identity;
   struct raspi4b_uart_bus_s bus;
   struct raspi4b_uart_clock_s clock;
+  struct raspi4b_uart_clock_s *clock_state;
   struct raspi4b_uart_resources_s resources;
   unsigned int uart;
   int last_error;

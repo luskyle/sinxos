@@ -138,7 +138,8 @@ static int close_resources(struct raspi4b_uart_bus_s *bus, bool recover)
     }
   if (bus->platform_started)
     {
-      ret = normal(bus->platform.release(bus->platform.context));
+      ret = normal(bus->platform.release(bus->platform.context,
+                                         &bus->resources));
       if (ret < 0)
         {
           return ret;

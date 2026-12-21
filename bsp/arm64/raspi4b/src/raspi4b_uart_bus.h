@@ -29,7 +29,8 @@ struct raspi4b_uart_platform_s
   int (*acquire)(void *context,
                  const struct raspi4b_uart_resources_s *resources,
                  uint32_t *uart_clock_hz);
-  int (*release)(void *context);
+  int (*release)(void *context,
+                 const struct raspi4b_uart_resources_s *resources);
   void *context;
 };
 

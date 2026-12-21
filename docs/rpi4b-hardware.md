@@ -27,7 +27,7 @@
 | GIC 和定时器                 | **真机部分验证**：CLI 交互和 `uptime` 递增通过；不等同于完整 GIC、中断时序或实时性测量。 | GIC 配置、定时器中断及异常处理。在真机上测量周期中断和运行时间，测试中断屏蔽及错误处理。 |
 | 启动固件和 mailbox           | **真机部分验证**：固件经 U-Boot 启动内存中的 SinxOS 镜像并传递 DTB。SinxOS 的 mailbox 功能尚未验证。                                                   | 兼容的启动文件、时钟、电源和 mailbox 协议。记录固件版本，验证实际启动交接和所需服务。                                                 |
 | 启动 EEPROM 和板级控制       | **仅只读模型/命令**：运行时 DTB 的 `/soc/nvmem` 三个 `raspberrypi,rpi-otp` 块已由只读驱动、板级资源/组合层和 `otp open|status|close|probe` 命令接纳，probe 只报计数并擦除缓冲，未写 OTP，未真机读取。 | 先做真机只读核对；任何固件/EEPROM/OTP 更新都需要单独的恢复方案和授权，当前不提供写路径。 |
-| PL011 控制台与通用 UART      | **真机部分验证**：现有控制台轮询交互及可选 RX IRQ/有界缓冲/阻塞读取可用，4096 字节中断接收和后续 shell 通过；节点固定，时钟、波特率和引脚沿用固件配置。新增默认关闭的通用 PL011 轮询核心、UART2..5资源/总线/时钟/真实provider、共享GIC153、RX IRQ适配和独占raw字符设备上层，主机故障模型与ARM64强制链接通过；尚无板级字符设备适配、自动boot/termios或通用UART真机收发。 | 将板级UART/RX接入字符设备并验收共享GIC153 RX/流控电气/termios/阻塞唤醒/poll/TX中断、路由和真机收发。 |
+| PL011 控制台与通用 UART      | **真机部分验证**：现有控制台轮询交互及可选 RX IRQ/有界缓冲/阻塞读取可用，4096 字节中断接收和后续 shell 通过；节点固定，时钟、波特率和引脚沿用固件配置。新增默认关闭的通用 PL011 轮询核心、UART2..5资源/总线/共享UARTCLK/真实provider、共享GIC153、RX IRQ适配和独占raw字符设备上层，主机故障模型与ARM64强制链接通过；尚无板级字符设备组装、自动boot/termios或通用UART真机收发。 | 将板级UART/RX接入字符设备并验收共享GIC153 RX/流控电气/termios/阻塞唤醒/poll/TX中断、路由和真机收发。 |
 | GPIO 和引脚控制              | **部分验证**：BCM2711 GPIO 只读和公共pinctrl/lease模型已验证；板级受限写升级仅显式启用且未接外设，输入/输出及复用电气仍未真机验收；GPIO中断边沿核心、运行时DTB资源校验和显式GIC IRQ145/146板级生命周期已通过主机/ARM64链接，尚无boot调用、客户端中断消费或真机边沿事件。 | 引脚归属、复用和电气限制。在确认外部接线安全后，通过外部测量验证真机输入、输出和中断；完整上下拉策略、水平触发和共享bank外设接线尚未验收。 |
 | 时钟、复位和电源             | **部分验证**：CPRMAN 只读/门控事务、PCM clock31 与看门狗/固件 power 读取已有模型；新增默认关闭的显式单域 power session，未自动切换、未在真机验收。 | 确认固件和硬件提供者、消费者静默、关键域保护、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。；新增CPRMAN固定父源租约模型与ARM64链接，未接PWM适配器或真机验收。 | 固件接口及板级资源 |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
@@ -8401,3 +8401,22 @@ recover、FLUSH转发lower。读写上限4096字节且seek固定ESPIPE。
 尚无板级lower适配、自动boot节点、termios、阻塞唤醒/poll/行编辑、DMA或TX
 IRQ、真实接线及真机节点收发验收；`hardware_verified=false`，UART及全部20类
 硬件目标仍未完成。
+
+2026-12-22：UART2..5共享UARTCLK租约。将`raspi4b_uart_clock`从单消费者
+独占改为按UART2..5位共享CPRMAN clock19：首个acquire取得唯一固定振荡器
+租约并保存实际频率，后续消费者复用且执行APB前后观测；release只移除自身，
+最后一个消费者释放才恢复clock19。最后释放后的APB失败保留reconcile UART/FAULT
+并可只重试范围核对；板级provider可通过config注入相同shared_clock并保持
+每实例bus/resources/status。双消费者和共享指针测试覆盖重复取得、首个/最后
+释放、APB故障和恢复；10份反向控制编译后被拒绝，完整serial回归及Pi 4B配置
+隔离通过。真实BSP ARM64生成库、普通ELF/raw镜像和强制十三板级/时钟API ELF，
+普通镜像无入口、强制ELF `nm -u`为空。普通ELF SHA-256
+`78bce5339014b5d5e24aaec6a5cc3b29b3a5648a2dd5ecb3dc58d46fcb023a64`，raw镜像
+`991fb960f8b74d7e614e77c0a96e841a1e7019cde8e633212d30b5779bea6916`，强制ELF
+`62fdcf8098b8b55dd3fc380703718b61ce5241d02da358ed048e06b8a1e58226`。
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-clock-shared-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-clock-shared-20261222-reverse`。
+尚无真正多UART并发运行/共享GIC整体恢复编排、自动boot、termios或真机时钟/
+串口验收；`hardware_verified=false`，UART及全部20类硬件目标仍未完成。

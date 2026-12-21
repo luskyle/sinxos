@@ -160,7 +160,7 @@ int main(void)
   assert(g_clock.platform.acquire(g_clock.platform.context, &g_resources,
                                   &clock_hz) == -EIO);
   assert(!g_clock.acquired && !g_clock.fault && g_observe_calls == 1);
-  assert(g_clock.platform.release(g_clock.platform.context) == 0);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == 0);
   assert(g_observe_calls == 1 && g_release_calls == 0);
 
   initialize();
@@ -173,7 +173,7 @@ int main(void)
   assert(g_clock.platform.acquire(g_clock.platform.context, &g_resources,
                                   &clock_hz) == -EBUSY);
   assert(!g_clock.acquired && !g_clock.fault && g_observe_calls == 0);
-  assert(g_clock.platform.release(g_clock.platform.context) == 0);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == 0);
 
   initialize();
   g_actual = 0;
@@ -194,25 +194,25 @@ int main(void)
          g_observed_min == 250000000u && g_observed_max == 500000000u);
   assert(g_clock.platform.acquire(g_clock.platform.context, &g_resources,
                                   &clock_hz) == -EBUSY);
-  assert(g_clock.platform.release(g_clock.platform.context) == 0);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == 0);
   assert(!g_clock.acquired && !g_clock.fault && g_clock.acquired_uart_hz == 0);
   assert(g_observe_calls == 4 && g_release_calls == 1 &&
          !g_cprman.leased && !g_cprman.fault);
-  assert(g_clock.platform.release(g_clock.platform.context) == 0);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == 0);
 
   initialize();
   g_acquire_error = -EIO;
   assert(g_clock.platform.acquire(g_clock.platform.context, &g_resources,
                                   &clock_hz) == -EIO);
   assert(!g_clock.acquired && !g_clock.fault);
-  assert(g_clock.platform.release(g_clock.platform.context) == 0);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == 0);
   initialize();
   g_acquire_error = -EIO;
   g_acquire_leaves_lease = true;
   assert(g_clock.platform.acquire(g_clock.platform.context, &g_resources,
                                   &clock_hz) == -EIO);
   assert(g_clock.acquired && g_clock.fault && g_cprman.leased);
-  assert(g_clock.platform.release(g_clock.platform.context) == 0);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == 0);
   assert(!g_clock.acquired && !g_clock.fault && !g_cprman.leased);
   assert(g_release_calls == 1);
 
@@ -222,7 +222,7 @@ int main(void)
                                   &clock_hz) == -EIO);
   assert(!g_clock.acquired && g_clock.fault && g_release_calls == 1);
   g_observe_error_at = 0;
-  assert(g_clock.platform.release(g_clock.platform.context) == 0);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == 0);
   assert(!g_clock.acquired && !g_clock.fault);
 
   initialize();
@@ -232,10 +232,10 @@ int main(void)
                                   &clock_hz) == -EIO);
   assert(g_clock.acquired && g_clock.fault && g_cprman.leased);
   g_observe_error_at = 0;
-  assert(g_clock.platform.release(g_clock.platform.context) == -EIO);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == -EIO);
   assert(g_clock.acquired && g_clock.fault && g_cprman.leased);
   g_release_error = 0;
-  assert(g_clock.platform.release(g_clock.platform.context) == 0);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == 0);
   assert(!g_clock.acquired && !g_clock.fault && !g_cprman.leased);
 
   initialize();
@@ -243,11 +243,11 @@ int main(void)
                                   &clock_hz) == 0);
   g_observe_calls = 0;
   g_observe_error_at = 1;
-  assert(g_clock.platform.release(g_clock.platform.context) == -EIO);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == -EIO);
   assert(g_clock.acquired && g_clock.fault && g_cprman.leased &&
          g_release_calls == 0);
   g_observe_error_at = 0;
-  assert(g_clock.platform.release(g_clock.platform.context) == 0);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == 0);
   assert(!g_clock.acquired && !g_clock.fault && g_release_calls == 1);
 
   initialize();
@@ -255,21 +255,75 @@ int main(void)
                                   &clock_hz) == 0);
   g_observe_calls = 0;
   g_observe_error_at = 2;
-  assert(g_clock.platform.release(g_clock.platform.context) == -EIO);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == -EIO);
   assert(!g_clock.acquired && g_clock.fault && g_release_calls == 1);
   g_observe_error_at = 0;
-  assert(g_clock.platform.release(g_clock.platform.context) == 0);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == 0);
   assert(!g_clock.acquired && !g_clock.fault);
 
   initialize();
   assert(g_clock.platform.acquire(g_clock.platform.context, &g_resources,
                                   &clock_hz) == 0);
   g_release_error = -EIO;
-  assert(g_clock.platform.release(g_clock.platform.context) == -EIO);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == -EIO);
   assert(g_clock.acquired && g_clock.fault && g_cprman.leased);
   g_release_error = 0;
-  assert(g_clock.platform.release(g_clock.platform.context) == 0);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == 0);
   assert(!g_clock.acquired && !g_clock.fault && !g_cprman.leased);
+
+  struct raspi4b_uart_resources_s second = g_resources;
+  second.uart = 3u;
+  initialize();
+  assert(g_clock.platform.acquire(g_clock.platform.context, &g_resources,
+                                  &clock_hz) == 0);
+  assert(g_clock.platform.acquire(g_clock.platform.context, &second,
+                                  &clock_hz) == 0);
+  assert(g_clock.acquired_mask == 0x03u && g_clock.acquired &&
+         g_clock.acquired_uart_hz == 48000000u &&
+         g_acquire_calls == 1 && g_observe_calls == 4 &&
+         g_cprman.leased && g_clock.cprman_held);
+  assert(g_clock.platform.acquire(g_clock.platform.context, &g_resources,
+                                  &clock_hz) == -EBUSY);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == 0);
+  assert(g_clock.acquired_mask == 0x02u && g_clock.acquired &&
+         g_clock.cprman_held && g_release_calls == 0 &&
+         g_observe_calls == 6);
+  assert(g_clock.platform.release(g_clock.platform.context, &second) == 0);
+  assert(g_clock.acquired_mask == 0 && !g_clock.acquired &&
+         !g_clock.cprman_held && !g_cprman.leased &&
+         g_release_calls == 1 && g_observe_calls == 8);
+
+  initialize();
+  assert(g_clock.platform.acquire(g_clock.platform.context, &g_resources,
+                                  &clock_hz) == 0);
+  g_observe_error_at = 3;
+  assert(g_clock.platform.acquire(g_clock.platform.context, &second,
+                                  &clock_hz) == -EIO);
+  assert(g_clock.fault && g_clock.acquired_mask == 0x01u &&
+         g_cprman.leased && g_acquire_calls == 1);
+  assert(g_clock.platform.release(g_clock.platform.context, &second) ==
+         -EUCLEAN);
+  g_observe_error_at = 0;
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == 0);
+  assert(!g_clock.fault && g_clock.acquired_mask == 0 &&
+         !g_cprman.leased && g_release_calls == 1);
+
+  initialize();
+  assert(g_clock.platform.acquire(g_clock.platform.context, &g_resources,
+                                  &clock_hz) == 0);
+  assert(g_clock.platform.acquire(g_clock.platform.context, &second,
+                                  &clock_hz) == 0);
+  assert(g_clock.platform.release(g_clock.platform.context, &g_resources) == 0);
+  g_observe_error_at = 8;
+  assert(g_clock.platform.release(g_clock.platform.context, &second) == -EIO);
+  assert(g_clock.fault && g_clock.acquired_mask == 0 &&
+         !g_clock.acquired && !g_clock.cprman_held &&
+         !g_cprman.leased && g_clock.reconcile_uart == 3u &&
+         g_release_calls == 1);
+  g_observe_error_at = 0;
+  assert(g_clock.platform.release(g_clock.platform.context, &second) == 0);
+  assert(!g_clock.fault && g_clock.reconcile_uart == 0 &&
+         g_release_calls == 1);
 
   puts("Pi 4B PL011 CPRMAN clock adapter tests passed.");
   return 0;

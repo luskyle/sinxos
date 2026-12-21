@@ -66,8 +66,8 @@
 | `raspi4b_edid_shell` | 默认关闭的`edid status|read`命令：status仅报告上次成功读取的内存快照，read显式执行一次有界EDID mailbox读取并输出manufacturer/product/serial/version/input/尺寸/块数；失败保留旧快照与last_error，不改HDMI/framebuffer |
 | `raspi4b_uart_resources` | 默认关闭的PL011 UART2..5只读DTB校验：精确0x200映射、共享GIC153、CPRMAN clock19/clock20及名字、PrimeCell ID、ALT4 TX/RX或TX/RX/CTS/RTS引脚、pinctrl/GPIO/MMIO冲突；DMA拒绝、禁用节点拒绝，不访问MMIO/console或取得资源。公共`PL011_UART`轮询核心已有主机/ARM64链接证据，但尚未接入本BSP |
 | `raspi4b_uart_bus` | 默认关闭的UART2..5生命周期：组合真实资源、共享pinctrl、原pin/ALT4租约、轮询PL011核心和显式时钟平台；每次数据操作前核对pin，故障按核心→pin→平台顺序保留，只允许健康核心故障在线recover，其它状态走recover_close；无全局实例、IRQ/DMA/OS节点或boot调用 |
-| `raspi4b_uart_clock` | 默认关闭的UART平台时钟适配器：调用者显式continuous APB范围，acquire前后只读核对clock20并从振荡器取得固定clock19租约，release恢复clock19并以前后观察隔离漂移；失败保留acquired/FAULT供重试，不提供持续APB证明、GPIO/power所有权或真机验收 |
-| `raspi4b_uart_board` | 默认关闭的UART2..5板级provider：绑定当前FDT、全局CPRMAN/受限pinctrl、direct MMIO、ARM timer与clock19/20适配器；构造resident对象并提供configure/收发/stop/restore/recover/close/status，保留各阶段故障。没有自动boot实例、共享GIC153、OS节点或真实接线验收 |
+| `raspi4b_uart_clock` | 默认关闭的共享UART平台时钟适配器：按UART2..5消费者位共享唯一clock19固定振荡器租约，每消费者取得/释放前后只读核对clock20，最后一个释放才恢复CPRMAN；失败保留位/对账状态和FAULT供重试，不提供持续APB证明、GPIO/power所有权或真机验收 |
+| `raspi4b_uart_board` | 默认关闭的UART2..5板级provider：绑定当前FDT、全局CPRMAN/受限pinctrl、direct MMIO、ARM timer与clock19/20适配器；可注入共享clock适配器，构造resident对象并提供configure/收发/stop/restore/recover/close/status，保留各阶段故障。没有自动boot实例、共享GIC153、OS节点或真实接线验收 |
 | `raspi4b_uart_irq` | 默认关闭的UART2..5共享GIC153分发：独占一个level-high handler，以pending/handle/quiesce登记各启用实例；未覆盖UART禁止enable，异常屏蔽并锁存FAULT，detach/recover_close要求静默MIS后摘除；不含PL011 MMIO/RX队列/IMSC编程或真机中断验收 |
 | `raspi4b_uart_rx` | 默认关闭的UART RX IRQ绑定：要求已配置活动的板级PL011，安装PL011_RX环、核对并编程IMSC RX/RT位、接入共享GIC153 pending/handle/quiesce，提供有界轮询读取、通知失败/静默失败保留和owner恢复后的关闭；不含boot/OS阻塞、termios或真机中断验收 |
 | `raspi4b_mailbox` | 校验固定 DMA 地址窗口，供独占 mailbox 的固件版本、温度和 UART 时钟诊断使用 |

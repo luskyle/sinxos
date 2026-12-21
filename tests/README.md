@@ -2697,3 +2697,16 @@ raw镜像及强制两设备API ELF，普通镜像无入口、强制ELF `nm -u`�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-dev-20261222-reverse`。
 尚无板级lower适配、自动boot节点、termios/阻塞唤醒/poll/行编辑、DMA/TX IRQ
 或真机节点收发验收，hardware_verified=false。
+
+UART2..5共享UARTCLK租约回归（2026-12-22）：`test_uart_clock.c`新增双UART
+消费者位、一次CPRMAN取得、重复取得拒绝、首个释放保留租约、附加消费者APB
+失败、最后一个释放恢复及APB核对重试；`test_uart_board_device.c`验证板级
+shared_clock指针、status和最后释放。10份反向控制均编译成功并被断言拒绝；
+完整serial回归与Pi 4B配置隔离通过。真实BSP ARM64启用完整UART栈后生成库、
+普通ELF/raw镜像及强制十三板级/时钟API ELF，普通镜像无入口、强制ELF
+`nm -u`为空。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-clock-shared-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-clock-shared-20261222-reverse`。
+仍无多实例并发运行、共享IRQ整体故障恢复、自动boot或真机收发，
+hardware_verified=false。

@@ -332,9 +332,13 @@ static int platform_acquire(void *context,
   return 0;
 }
 
-static int platform_release(void *context)
+static int platform_release(void *context,
+                            const struct raspi4b_uart_resources_s *resources)
 {
   assert(context == &g_platform);
+  assert(resources != NULL && resources->uart == g_platform_resources.uart &&
+         resources->clock_id == g_platform_resources.clock_id &&
+         resources->apb_clock_id == g_platform_resources.apb_clock_id);
   g_platform_release_calls++;
   if (g_platform_release_error < 0)
     {

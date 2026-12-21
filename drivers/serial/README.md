@@ -231,3 +231,24 @@ open只允许只读/只写/读写且拒绝TRUNC/APPEND，只允许一个open。l
 普通ELF/raw镜像及强制两设备API ELF，强制ELF `nm -u`为空，普通镜像无入口。
 仍无板级lower适配、自动boot节点、termios、阻塞唤醒/poll/输入编辑、DMA或
 TX IRQ，也无真机节点读写验收；`hardware_verified=false`。
+
+## UART2..5共享 UARTCLK 租约（2026-12-22）
+
+UART2..5在Pi 4B上共用CPRMAN clock19。`raspi4b_uart_clock`现由单消费者改为
+共享适配器：`acquired_mask`按UART2..5位记录消费者，首个acquire取得唯一固定
+振荡器clock19租约并保存实际频率，后续acquire复用同一租约但仍执行APB前后
+观测。release接收具体resources，只移除对应位；仍有其它消费者时保留clock19，
+最后一个消费者释放时才恢复CPRMAN并再次核对clock20。
+
+首消费者取得失败或APB复核失败时保留可重试状态；最后释放后的APB失败以
+reconcile UART保留FAULT，重试只完成范围核对，不再次恢复时钟。板级
+`raspi4b_uart_board`可在config中注入同一shared_clock并持有其指针，继续
+使用自己的bus/resources/status；未注入时维持嵌入式单实例适配器。
+
+`test_uart_clock.c`新增双UART引用计数、重复取得拒绝、首个释放保留租约、最后
+释放、附加消费者APB失败和释放后核对恢复；`test_uart_board_device.c`验证共享
+指针注入、状态与最后释放。10份共享时钟反向控制均编译成功并被断言拒绝；
+完整serial回归及Pi 4B配置隔离通过。真实BSP ARM64构建生成库、普通ELF/raw
+镜像及强制十三板级/时钟API ELF，普通镜像无入口、强制ELF `nm -u`为空。
+尚无真正多板并发运行/并发锁竞争、共享GIC故障后的多实例恢复、自动boot或
+真机时钟/串口验收；`hardware_verified=false`。
