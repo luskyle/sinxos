@@ -232,6 +232,14 @@ buffer；严格拒绝格式/对齐/pitch/size/DMA回绕/对象重叠和越界矩
 内存、不转换颜色字节、不释放firmware缓冲；实际板级映射/cache provider、
 HDMI模式/EDID、OS节点与真机显示仍待完成。
 
+2026-12-21 framebuffer板级生命周期后续：默认关闭的
+`RASPI4B_FRAMEBUFFER_BUS` 在纯预检后按display/mailbox独占→原子配置+分配→
+平台完整DMA范围映射/cache契约→surface绑定执行；关闭依次flush/卸载surface、
+release firmware、unmap、release display，失败保留剩余资源和FAULT，显式
+recover_close只继续前向清理。17种编译成功反向控制、四类配置拒绝和ARM64
+真实库/普通镜像/独立16 API ELF通过。尚无真实保留内存/映射/cache provider、
+HDMI模式/EDID/HPD、OS节点、页翻转或真机显示验收。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

@@ -75,3 +75,45 @@ framebuffer入口，独立ELF无未解析符号。证据
 `/tmp/sinxos-framebuffer-surface-manifest-20261221.json`。仍缺实际板级
 映射/预留内存与cache provider、HDMI显示模式/EDID/HPD、OS framebuffer设备、
 像素字节序/色彩转换、页翻转、音频和真机显示验收。
+
+
+## Framebuffer 板级生命周期（2026-12-21，未接实际provider/显示）
+
+默认关闭的 `CONFIG_RASPI4B_FRAMEBUFFER_BUS` 位于
+`bsp/arm64/raspi4b/src/raspi4b_framebuffer_bus.c/.h`，依赖
+`BCM2835_FRAMEBUFFER_SURFACE`、flat单核构建，并明确拒绝QEMU未验证内存和
+SMP配置。它把纯几何预检、显示/firmware/mailbox独占、firmware分配、平台
+内存映射/cache契约和CPU surface组合成一个显式生命周期；不自动启动、不
+注册OS设备。
+
+open先检查任务上下文、参数/平台回调和framebuffer纯预检，再取得显示及
+mailbox独占。取得尝试开始即保留release责任，部分成功后返回错误也必须
+释放。只有acquire成功才执行原子configure+allocate和几何响应验证；配置
+失败按可能已释放旧firmware缓冲保守清理。随后owner提供的map必须为
+info.bus_address..size预留完整范围、建立对应CPU映射并返回匹配flush，不能
+把DMA地址当CPU指针或让堆复用该范围。总线记录map返回的任一非空memory并
+在后续错误中防御性unmap，但不把它发布为有效surface。surface绑定要求
+CPU映射指针4字节对齐且通过全部格式/pitch/size/重叠检查。
+
+get_surface只在ready且surface active时返回指针，get_info复制已验证metadata；
+两者在fault时返回EUCLEAN，并拒绝输出参数覆盖总线对象。客户端只能调用
+surface像素/填充/flush操作，不能直接uninitialize。close严格先刷新并清除
+surface，再显式release firmware缓冲，之后unmap，最后release显示/mailbox
+独占；任一步失败立即保留剩余资源和fault，owner修复后可调用recover_close
+只继续向前清理，不重新分配、映射或刷新已清理对象，也不恢复旧像素。
+
+`bash tests/video/run_tests.sh` 直接链接真实总线、mailbox/framebuffer核心、
+surface与firmware模型，覆盖完整open/pixel/flush/close顺序、重复open、
+预检和回调拒绝、中断上下文、部分/正返回acquire、配置/几何/map失败、缺
+flush、surface绑定失败、firmware/unmap/display释放失败、getter别名及
+FAULT。17份错误总线源码全部编译成功并被断言拒绝，framebuffer 11份和
+surface 15份旧反向控制也在预检重构后复验通过；配置隔离确认默认关闭，
+拒绝缺surface、非flat、SMP和QEMU四类配置。
+
+实际ARM64硬件配置构建真实mailbox/framebuffer/surface/bus库、普通ELF/镜像
+和强制保留16个相关API的独立ELF；普通镜像无framebuffer或总线入口，独立
+ELF `nm -u`为空。证据索引
+`/tmp/sinxos-framebuffer-bus-manifest-20261221.json`。仍缺真实板级保留内存/
+映射/cache flush provider、显示控制器HDMI模式/EDID/HPD、blank与电源管理、
+RGB/BGR字节重排、OS framebuffer节点/页翻转或指定显示器像素验收；全部
+20类范围和原物理恢复顺序保持。

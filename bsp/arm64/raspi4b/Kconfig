@@ -142,6 +142,19 @@ config RASPI4B_PWM_BUS
 	  Restore/stop output before releasing pins and platform; retain uncertain
 	  state for explicit recovery close. No OS node or physical output claim.
 
+config RASPI4B_FRAMEBUFFER_BUS
+	bool "Build the Raspberry Pi 4B firmware framebuffer lifecycle adapter"
+	depends on BCM2835_FRAMEBUFFER_SURFACE
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Compose pure framebuffer preflight, exclusive display/firmware/mailbox
+	  acquisition, atomic firmware allocation and a platform-supplied CPU
+	  mapping/cache contract with the bounded framebuffer surface. Shutdown
+	  clears the surface, releases firmware, unmaps memory and releases display
+	  in order; failures retain remaining resources for explicit recovery.
+	  No HDMI control, OS device or physical display acceptance is implied.
+
 config RASPI4B_PINCTRL
 	bool "Read Raspberry Pi 4B header mux and pull configuration"
 	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT

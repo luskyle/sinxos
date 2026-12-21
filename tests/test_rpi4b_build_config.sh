@@ -1657,7 +1657,7 @@ for missing in BCM2711_SPI SPI_EXCHANGE ARCH_ARM64 BUILD_FLAT SMP; do
     exit 1
   fi
 done
-for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES BCM2711_SPI_MASTER SPI_EXCHANGE RASPI4B_SPI_BUS BCM2711_AUX_SPI RASPI4B_AUX_SPI_RESOURCES RASPI4B_AUX_SPI_BUS BCM2711_PWM RASPI4B_PWM_RESOURCES RASPI4B_PWM_BUS BCM2835_FRAMEBUFFER BCM2835_FRAMEBUFFER_SURFACE; do
+for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES BCM2711_SPI_MASTER SPI_EXCHANGE RASPI4B_SPI_BUS BCM2711_AUX_SPI RASPI4B_AUX_SPI_RESOURCES RASPI4B_AUX_SPI_BUS BCM2711_PWM RASPI4B_PWM_RESOURCES RASPI4B_PWM_BUS BCM2835_FRAMEBUFFER BCM2835_FRAMEBUFFER_SURFACE RASPI4B_FRAMEBUFFER_BUS; do
   if grep -Fxq "CONFIG_${feature}=y" "${pinctrl_config}" ||
      grep -Fxq "CONFIG_${feature}=y" "${qemu_config}"; then
     printf 'Bus helper was enabled by an unrelated build option: %s\n' "${feature}" >&2
@@ -1690,6 +1690,34 @@ for missing in BCM2835_MAILBOX ARCH_DCACHE; do
      ! grep -Fq 'BCM2835_FRAMEBUFFER requires' "${TMP_DIR}/framebuffer-missing.log"; then
     printf 'Framebuffer missing dependency %s was not rejected.\n' "${missing}" >&2
     cat "${TMP_DIR}/framebuffer-missing.log" >&2; exit 1
+  fi
+done
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/framebuffer-bus-base.config"
+printf '\nCONFIG_BCM2835_MAILBOX=y\nCONFIG_BCM2835_FRAMEBUFFER=y\nCONFIG_BCM2835_FRAMEBUFFER_SURFACE=y\nCONFIG_RASPI4B_FRAMEBUFFER_BUS=y\n' \
+  >>"${TMP_DIR}/framebuffer-bus-base.config"
+for missing in BCM2835_FRAMEBUFFER_SURFACE BUILD_FLAT SMP QEMU; do
+  if [[ "${missing}" == SMP || "${missing}" == QEMU ]]; then
+    cp "${TMP_DIR}/framebuffer-bus-base.config" \
+      "${TMP_DIR}/framebuffer-bus-invalid.config"
+    if [[ "${missing}" == SMP ]]; then
+      printf '\nCONFIG_SMP=y\n' >>"${TMP_DIR}/framebuffer-bus-invalid.config"
+    else
+      printf '\nCONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP=y\n' \
+        >>"${TMP_DIR}/framebuffer-bus-invalid.config"
+    fi
+  else
+    sed "/^CONFIG_${missing}=y$/d" "${TMP_DIR}/framebuffer-bus-base.config" \
+      >"${TMP_DIR}/framebuffer-bus-invalid.config"
+  fi
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/framebuffer-bus-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/framebuffer-bus-invalid.config" \
+       >"${TMP_DIR}/framebuffer-bus-invalid.log" 2>&1 ||
+     ! grep -Fq 'Framebuffer bus lifecycle requires' "${TMP_DIR}/framebuffer-bus-invalid.log"; then
+    printf 'Framebuffer bus lifecycle invalid dependency/config %s was not rejected.\n' "${missing}" >&2
+    cat "${TMP_DIR}/framebuffer-bus-invalid.log" >&2
+    exit 1
   fi
 done
 cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \

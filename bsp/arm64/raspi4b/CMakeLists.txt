@@ -71,6 +71,13 @@ if(CONFIG_RASPI4B_PWM_BUS)
   endif()
   target_sources(board PRIVATE src/raspi4b_pwm_bus.c)
 endif()
+if(CONFIG_RASPI4B_FRAMEBUFFER_BUS)
+  if(NOT CONFIG_BCM2835_FRAMEBUFFER_SURFACE OR NOT CONFIG_BUILD_FLAT OR
+     CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "Framebuffer bus lifecycle requires BCM2835_FRAMEBUFFER_SURFACE and single-core flat hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_framebuffer_bus.c)
+endif()
 if(CONFIG_RASPI4B_I2C_BUS)
   if(NOT CONFIG_RASPI4B_I2C_RESOURCES OR NOT CONFIG_BCM2711_BSC_MASTER OR
      NOT CONFIG_RASPI4B_PINCTRL OR NOT CONFIG_BCM2711_PINCTRL OR

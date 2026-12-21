@@ -341,6 +341,7 @@ pwd
 | MBOX-002 | A/H | `bcm2835_mailbox_properties` 在单128字节buffer原子提交最多10个唯一tag，完整校验响应后统一发布；13种原模式及13种多tag模式覆盖6-tag/30字framebuffer请求、零长度tag、重复/重叠/容量、响应头/终止字/编号/success/失败不发布/超时隔离。11种多tag反向控制编译并断言拒绝，前后基线通过；无framebuffer/显示真机验收。 |
 | FB-001 | A/H | 默认关闭的BCM2835 firmware framebuffer核心通过原子6-tag配置+分配和2-tag pitch/offset验证，检查尺寸/32位RGB或BGR/alpha/对齐/32位DMA范围/size/pitch/offset，失败不发布info；16种模式及11种编译成功反向控制、配置依赖拒绝、ARM64真实库/普通镜像/独立三API ELF通过。显式release不恢复旧像素。无CPU映射/cache、HDMI模式/EDID、OS节点、物理显示或音频验收。 |
 | FB-002 | A/H | 默认关闭的framebuffer surface绑定调用者证明的CPU映射和geometry，按真实pitch提供原始32位像素读写/矩形填充/脏范围与全buffer flush，拒绝未对齐、短pitch/size/mapping、DMA回绕、对象重叠和越界矩形；15错误源码编译并断言拒绝，前后基线、配置拒绝、ARM64真实库/普通镜像/独立九API ELF通过。不映射或释放内存、不转换颜色字节。无实际cache/flush/HDMI/OS/真机显示验收。 |
+| FB-003 | A/H | 默认关闭的RASPI4B_FRAMEBUFFER_BUS先纯预检，再按display acquire→原子configure/allocate→map→surface绑定的顺序建立显式生命周期；关闭严格为surface flush/卸载→firmware release→unmap→display release，失败保留剩余资源与FAULT，recover_close只前进清理。17错误总线源码编译并断言拒绝，framebuffer/surface旧反向控制复验，缺surface/nonflat/SMP/QEMU配置拒绝；ARM64真实库/普通镜像/独立16 API ELF通过。无真实映射/cache provider、HDMI、OS节点或真机显示验收。 |
 | PCIE-001 | A/H | `./tests/dtinfo/run_pcie_tests.sh` 测试资源、窗口转换和错误拒绝；真机 RAM 运行 `--pcie-test` 验证设备树结果及 SD 恢复，不访问 PCIe 寄存器。 |
 | PCIE-002 | A/H | `./tests/pcie/run_tests.sh` 覆盖复位/窗口/配置空间；真机 `--pcie-bringup-test` 在 watchdog 保护下要求 `PCIEBRINGUP PASS`、VL805 ID/BAR 与 `PCIEXHCI PASS`，恢复 SD 并保持 CRC。尚无 INTx/MSI 或通用 PCI 框架。 |
 | USB-001 | A/H | `./tests/usb/run_tests.sh` 检查环回绕、短包 status、完成地址、DMA 边界及停机失败；真机 `--xhci-test` 枚举 VIA Hub 并要求 `reads=128 noop=128 stopped=1`。不验证下游设备类/热插拔。 |

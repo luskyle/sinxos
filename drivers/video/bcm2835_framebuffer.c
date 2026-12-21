@@ -23,12 +23,10 @@ static bool power_of_two(uint32_t value)
   return value && (value & (value - 1u)) == 0;
 }
 
-int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
-                                  uint32_t mailbox_bus_address,
-                                  const struct bcm2835_framebuffer_config_s *config,
-                                  struct bcm2835_framebuffer_info_s *info)
+int bcm2835_framebuffer_validate(
+    const struct bcm2835_framebuffer_config_s *config)
 {
-  if (config == NULL || info == NULL || (const void *)config == (const void *)info ||
+  if (config == NULL ||
       !config->physical_width ||
       config->physical_width > BCM2835_FRAMEBUFFER_MAX_DIMENSION ||
       !config->physical_height ||
@@ -53,6 +51,25 @@ int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
     {
       return -ERANGE;
     }
+  return 0;
+}
+
+int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
+                                  uint32_t mailbox_bus_address,
+                                  const struct bcm2835_framebuffer_config_s *config,
+                                  struct bcm2835_framebuffer_info_s *info)
+{
+  if (info == NULL || (const void *)config == (const void *)info)
+    {
+      return -EINVAL;
+    }
+  int ret = bcm2835_framebuffer_validate(config);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  uint64_t minimum = (uint64_t)config->virtual_width *
+                     config->virtual_height * BCM2835_FRAMEBUFFER_DEPTH / 8u;
 
   uint32_t physical[2] =
     {config->physical_width, config->physical_height};
@@ -71,8 +88,8 @@ int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
     {SET_ALPHA_MODE, &alpha, 1, 0},
     {ALLOCATE_BUFFER, allocation, 2, 0}
   };
-  int ret = bcm2835_mailbox_properties(mailbox_base, mailbox_bus_address,
-                                        tags, 6);
+  ret = bcm2835_mailbox_properties(mailbox_base, mailbox_bus_address,
+                                    tags, 6);
   if (ret < 0)
     {
       return ret;

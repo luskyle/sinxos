@@ -54,6 +54,13 @@ struct bcm2835_framebuffer_info_s
   uint32_t alignment;
 };
 
+/* Pure preflight of requested geometry/format/alignment/bounds. Returns EINVAL
+ * for malformed/null fields and ERANGE when the minimum 32-bit virtual surface
+ * exceeds maximum_bytes. Performs no mailbox access or state change.
+ */
+int bcm2835_framebuffer_validate(
+    const struct bcm2835_framebuffer_config_s *config);
+
 /* Explicit firmware framebuffer takeover. The owner must hold display and
  * mailbox exclusivity. One atomic mailbox request sets physical/virtual size,
  * depth32, pixel order, alpha mode and allocates a new buffer. A second

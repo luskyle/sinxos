@@ -1407,3 +1407,16 @@ Framebuffer CPU surface回归（2026-12-21）：`tests/video/run_tests.sh` 新�
 framebuffer入口，独立ELF无未解析符号。证据
 `/tmp/sinxos-framebuffer-surface-manifest-20261221.json`。尚无真实CPU映射/
 cache/flush、HDMI、OS节点或物理显示验收。
+
+Framebuffer板级生命周期回归（2026-12-21）：`tests/video/run_tests.sh` 直接
+组合真实framebuffer bus、mailbox/framebuffer核心、surface与firmware模型，
+覆盖纯预检先于acquire、显示独占后原子配置再映射、5x3/pitch28像素/脏范围
+flush、surface卸载→firmware release→unmap→display release的关闭顺序、
+重复open、空回调、部分/正返回acquire、配置/几何/map/缺flush/surface绑定
+失败、firmware/unmap/display释放失败、getter对象别名、中断上下文和保留
+FAULT/显式恢复。17份错误总线源码全部编译并被断言拒绝，前后基线通过；
+framebuffer 11份及surface 15份反向控制复验通过。配置隔离确认默认关闭，
+缺surface、非flat、SMP及QEMU配置均拒绝。实际ARM64配置构建真实库、
+普通镜像和强制16 API独立ELF；普通镜像无framebuffer/bus入口，独立ELF
+无未解析符号。证据 `/tmp/sinxos-framebuffer-bus-manifest-20261221.json`。
+仍无真实Board映射/cache provider、HDMI模式/EDID、OS节点或真机显示验收。
