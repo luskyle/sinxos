@@ -1505,3 +1505,14 @@ bus/resources/core/GPIO/pinctrl/libfdt与独立I²S/pinctrl/platform模型，覆
 普通镜像与强制十七API独立ELF通过，普通镜像无三模块入口，独立ELF无未解析
 符号。证据 `/tmp/sinxos-i2s-bus-manifest-20261221.json`。平台回调仍为模型，
 没有真实CPRMAN持续速率provider、DMA/IRQ、OS音频节点或真机波形验收。
+
+PCM clock31事务回归（2026-12-21）：`tests/clock/run_tests.sh`直接编译真实
+CPRMAN与PCM clock对象，覆盖xosc/PLLD_PER精确12.12平均分频、不可表达/最小/
+最大边界、REQ/BUSY/KILL/零分频和非法源拒绝，以及正常停钟改频、换速率、
+restore/recover/uninitialize。三次CTL/DIV写分别在前置失败、生效后返回错、
+静默丢写和部分损坏下共12组均恢复原配置；持久失败保留FAULT，BUSY卡死和
+set_rate/stop/restore外部漂移均隔离。通用get_clock可观察id31，通用enable
+明确ENOTSUP。22份错误源码全部编译并断言拒绝，前后基线、完整时钟/配置
+回归通过；实际ARM64配置真实库、普通镜像和强制七API独立ELF无未解析符号，
+普通镜像无PCM clock入口。证据 `/tmp/sinxos-pcm-clock-manifest-20261221.json`。
+父源稳定仍是调用方契约，MASH单周期抖动和真实模拟波形未验收。

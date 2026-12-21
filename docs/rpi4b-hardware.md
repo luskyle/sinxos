@@ -29,7 +29,7 @@
 | 启动 EEPROM 和板级控制       | 尚未验证。                                                                                                                                                   | 首先确认固件接口和安全的只读诊断方式；任何固件更新都需要单独的恢复方案和授权。                                                        |
 | PL011 控制台                 | **真机部分验证**：轮询交互及可选 RX IRQ/有界缓冲/阻塞读取可用，4096 字节中断接收和后续 shell 通过。节点选择固定，时钟、波特率和引脚沿用固件配置。 | 通用 termios、TX 中断、流控、其他 UART、路由/时钟和 SMP 验证。 |
 | GPIO 和引脚控制              | **部分验证**：BCM2711 GPIO 的 DTB 发现、引脚功能和电平只读访问已在真机验证；输入/输出和复用保护只在 QEMU 测试。                                           | 引脚归属、复用和电气限制。在确认外部接线安全后，通过外部测量验证真机输入和输出；中断和上下拉尚未实现。                              |
-| 时钟、复位和电源             | BCM2711 看门狗整机复位已在真机部分验证；尚未实现通用的设备树时钟、复位和电源服务。                                                                        | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
+| 时钟、复位和电源             | **部分验证**：BCM2711看门狗复位、CPRMAN只读/门控事务和新增PCM clock31精确分频核心已有模型/构建；尚无真实父PLL/provider、通用电源服务或新写入门控真机证据。 | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
 | USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式恢复、配置选择、BOT、只读 SCSI/MSC、显式 block/VFS 及 LS/FS/HS interrupt submit/poll/健康取消已有模型和 ARM64 构建。BSP 共享 owner/显式存储 RAM 诊断已有全链模型/专用镜像；实际BSP常驻HID端口/电源/guard/worker/input API及显式usbhid命令已有组合模型和正常镜像，runtime启动不自动操作USB；块节点及下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
@@ -5446,3 +5446,46 @@ apply/write/restore故障、外部pin漂移以及部分关闭后的显式恢复�
 音频路由和指定接收设备/逻辑分析仪真机波形验收；不能把组合模型或ARM64
 链接记为I²S/音频类别完成。本轮无串口命令、镜像加载、SD写入或U-Boot修改；
 全部20类范围与原物理恢复顺序保持。
+
+
+### 2026-12-21：BCM2711 PCM clock31精确分频事务核心（未接真实provider/波形）
+
+`drivers/clock/bcm2711_cprman.c/.h`在现有CPRMAN观测/通用门控之上增加PCM
+clock31对象。只读`get_clock`现在支持id31；通用`enable_clock`对PCM明确
+返回`-ENOTSUP`，防止只规划最大频率的旧路径冒充精确定频。PCM对象只接受
+Linux PCM父源集合中的xosc(source1)或PLLD_PER(source6)，调用者必须独占
+clock31/consumer并保证传入`parent_hz`持续稳定；对象不取得或修改父PLL。
+
+纯分频求解要求`parent_hz*4096/requested_hz`为整数且在MASH 12.12范围
+`8192..0xfff000`；不能精确平均表达的目标直接`-ERANGE`，不做近似截断。
+54MHz下1.536MHz、2.304MHz和27MHz可精确求解；750MHz下1.536MHz可精确，
+2.304MHz拒绝。分数分频使用MASH order one，单周期存在抖动；本阶段只验证
+寄存器方程和长期平均频率，不宣称无抖动、不替代真实模拟波形测量。
+
+初始化只读CTL `0x098`/DIV `0x09c`，要求ENABLE/BUSY/KILL为零且原分频
+非零。set_rate只允许停止态并先核对外部漂移；写入顺序为无ENABLE目标CTL、
+有界等待BUSY清除、写DIV、读回、写MASH/ENABLE、有界等待BUSY置位和读回。
+所有写携带CPRMAN密码并执行屏障；失败只尝试一次原配置恢复，恢复不确定
+保留FAULT。stop清ENABLE并确认BUSY；restore核对当前配置后恢复原GATE/源/
+分频；recover供owner修复原因后显式恢复；uninitialize要求健康停止且原值
+未漂移。成功stop后保留所编分频，允许再次set_rate，不自动归还时钟。
+
+`bash tests/clock/run_tests.sh`新增真实PCM clock模型，覆盖精确/不可表达/边界
+分频、错误父源/初始状态、正常set_rate→stop→换速率→restore→uninitialize、
+三次写入的前置/生效后/静默丢写/部分损坏12组故障、持久失败FAULT、BUSY
+卡死、set_rate/stop/restore外部漂移、显式恢复及get_clock id31/旧enable拒绝。
+22份错误源码全部编译成功并被断言拒绝，前后基线通过；原先30个VPU/PLL、
+124个gate、固件limits、板级观测和配置隔离全部回归。
+
+实际ARM64硬件配置编译真实driver库、普通ELF/镜像及强制保留七API的独立
+ELF；普通镜像无`bcm2711_pcm_clock_*`入口，独立ELF无未解析符号，既有
+RWX LOAD告警保留。证据 `/tmp/sinxos-pcm-clock-manifest-20261221.json`。
+
+| 构建 | 普通镜像 SHA-256 | 独立七API ELF SHA-256 |
+| --- | --- | --- |
+| 实际板配置 + CPRMAN/PCM时钟核心 | `e99fbeb07c803e5dd7f498f525c840d5e53fbe6b1201971f543cf533f1fe70f5` | `36a6aaf77afd28f750515d9569ac3b059031348cbd1938f2fd9215f46f8ae05f` |
+
+仍缺真实父PLL独占/稳定保证、板级clock31 provider、逐周期MASH抖动容忍与
+波形验收，也尚未把该对象接入`raspi4b_i2s_bus`的platform回调；不能据此
+宣称I²S时钟、音频或时钟类别完成。本轮无串口命令、镜像加载、SD写入或
+U-Boot修改；全部20类和原物理恢复顺序保持。

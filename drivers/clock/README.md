@@ -97,6 +97,45 @@ clamp。Linux v6.12的
 本次没有增加measured查询或任何固件时钟写入，后续需按实际固件/启动策略
 核对连续范围保证、共享所有者和失败恢复，再接入真实provider。
 
+## PCM clock31 的精确速率事务
+
+`bcm2711_cprman.c/.h`新增`bcm2711_pcm_clock_*`对象，只操作BCM2711 PCM
+clock31的CTL `0x098`/DIV `0x09c`；只读`get_clock`现可观察id31，但通用
+`enable_clock`明确以`-ENOTSUP`拒绝PCM，避免把“只规划上界”的旧入口当作
+精确定频。调用者必须独占控制器/clock31、保持consumer停止并保证传入
+`parent_hz`在整个会话持续稳定；本对象只接受Linux PCM父源集合中的xosc
+(source1)或PLLD_PER(source6)，不修改PLL，不授予父时钟所有权。
+
+分频求解要求`parent_hz*4096/requested_hz`为整数且位于MASH可表达的
+`8192..0xfff000`范围，返回12.12编码和精确平均速率；不能精确表达的范围
+直接`-ERANGE`，不截断成近似值。例如54MHz父源可精确产生1.536MHz、
+2.304MHz和27MHz BCLK，750MHz父源可精确产生1.536MHz但不能精确产生
+2.304MHz。非整数分频使用MASH order one，单周期存在抖动；本驱动只保证
+配置寄存器所定义的长期平均频率，不把静态模型或寄存器读回当成已测模拟
+时钟/波形。
+
+set_rate只允许停止态；它先核对完整原CTL/DIV并保存外部漂移判断，随后
+写无ENABLE的目标CTL、有界等待BUSY清除、写DIV并读回、写MASH/ENABLE目标
+并等待BUSY置位，每一步都携带密码、屏障和读回。任一步失败只尝试一次原
+配置恢复；恢复不确定时保留FAULT和映射。stop只清ENABLE并等待BUSY清除；
+restore先确保停止、核对当前CTL/DIV，再恢复原GATE/源/分频；recover仅供
+owner修复原因后显式恢复关闭，uninitialize要求健康、停止且原寄存器仍
+一致。成功stop后保留已编程分频，可再次set_rate；不自动恢复或归还时钟。
+
+`tests/clock/run_tests.sh`新增真实PCM clock模型：精确分频边界和内外部
+不可表达速率、初始化REQ/BUSY/KILL/零分频/非法源拒绝、正常set_rate→stop→
+另一速率→restore→uninitialize、三次CTL/DIV写入的前置/生效后/静默丢写/
+部分损坏12组故障、持久写失败FAULT、BUSY卡死、set_rate/stop/restore漂移、
+重启恢复及通用get_clock id31/旧enable ENOTSUP。22份错误源码全部编译成功
+并被断言拒绝，前后基线通过；原CPRMAN分频、124个gate、固件limits和板级
+观测全部回归。实际ARM64硬件配置构建真实driver库、普通ELF/镜像和强制
+保留七API的独立ELF，普通镜像无PCM clock入口，独立ELF无未解析符号。
+证据 `/tmp/sinxos-pcm-clock-manifest-20261221.json`。
+
+仍缺真实父PLL独占/持续稳定provider、MASH逐周期抖动容忍和逻辑分析仪/
+接收设备验收，也尚未把该clock对象接入`raspi4b_i2s_bus`的实际平台回调；
+因此不能宣称I²S时钟或音频硬件完成。
+
 只读参考快照位于 `/tmp/sinxos-spi-clock-contract-20261219/`：固件wiki
 SHA-256 `1197d7f52ae2ce6b731bb1ea8e1fce93df4395983629994069e71d498160dd8b`，
 Linux v6.12源 `299c8335d84cefbd1f02a6ef3cfbeb9d1f80593cdb894d69a456627d2ea48ac1`。

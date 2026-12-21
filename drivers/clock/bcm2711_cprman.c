@@ -11,6 +11,7 @@
 #include "sinxos/arch/arch.h"
 #include "sinxos/arch/arm64/arm64_arch.h"
 #include "sinxos/errno.h"
+#include "sinxos/string.h"
 
 #include "bcm2711_cprman.h"
 
@@ -229,6 +230,8 @@ static const struct cprman_clock_desc_s *cprman_desc(unsigned int clock_id)
         { 0x1c0u, 0x1c4u, 4, 8, CLOCK_PARENT_PER },
       [BCM2711_CPRMAN_CLOCK_PWM] =
         { 0x0a0u, 0x0a4u, 12, 12, CLOCK_PARENT_PER },
+      [BCM2711_CPRMAN_CLOCK_PCM] =
+        { 0x098u, 0x09cu, 12, 12, CLOCK_PARENT_PER },
       [BCM2711_CPRMAN_CLOCK_GP0] =
         { 0x070u, 0x074u, 12, 12, CLOCK_PARENT_PER },
       [BCM2711_CPRMAN_CLOCK_GP1] =
@@ -561,6 +564,13 @@ int bcm2711_cprman_enable_clock(struct bcm2711_cprman_s *cprman,
     {
       return -EPERM;
     }
+  if (clock_id == BCM2711_CPRMAN_CLOCK_PCM)
+    {
+      /* PCM needs the exact-rate transaction below, not the generic enable
+       * path that plans only a maximum and never changes an enabled clock.
+       */
+      return -ENOTSUP;
+    }
   if (cprman->fault)
     {
       return -EIO;
@@ -739,4 +749,456 @@ int bcm2711_cprman_enable_clock(struct bcm2711_cprman_s *cprman,
       (void)bcm2711_cprman_recover(cprman);
     }
   return ret;
+}
+
+#define PCM_CTL_OFFSET 0x098u
+#define PCM_DIV_OFFSET 0x09cu
+#define PCM_MIN_DIVIDER (2u << 12)
+#define PCM_MAX_DIVIDER 0x00fff000u
+
+static bool pcm_clock_valid(const struct bcm2711_pcm_clock_s *clock)
+{
+  return clock != NULL && clock->identity == clock && clock->ready;
+}
+
+static int pcm_read(struct bcm2711_pcm_clock_s *clock, unsigned int offset,
+                    uint32_t *value)
+{
+  int ret = clock->ops.read(clock->ops.context, offset, value);
+  if (ret == 0)
+    {
+      *value &= CM_VALUE;
+    }
+  return ret;
+}
+
+static int pcm_write(struct bcm2711_pcm_clock_s *clock, unsigned int offset,
+                     uint32_t value, uint32_t ignore)
+{
+  uint32_t actual;
+  int ret = clock->ops.write(clock->ops.context, offset,
+                             CM_PASSWORD | (value & CM_VALUE & ~ignore));
+  clock->ops.barrier(clock->ops.context);
+  if (ret == 0)
+    {
+      ret = pcm_read(clock, offset, &actual);
+      if (ret == 0 && ((actual ^ value) & ~ignore) != 0)
+        {
+          ret = -EIO;
+        }
+    }
+  return ret;
+}
+
+static int pcm_wait(struct bcm2711_pcm_clock_s *clock, uint32_t expected,
+                    bool running)
+{
+  for (unsigned int i = 0; i < CM_POLL_LIMIT; i++)
+    {
+      uint32_t ctl;
+      int ret = pcm_read(clock, PCM_CTL_OFFSET, &ctl);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (((ctl ^ expected) & ~CM_STATUS) != 0)
+        {
+          return -EIO;
+        }
+      if (((ctl & CM_BUSY) != 0) == running)
+        {
+          return 0;
+        }
+      clock->ops.relax(clock->ops.context);
+    }
+  return -ETIMEDOUT;
+}
+
+static int pcm_verify_pair(struct bcm2711_pcm_clock_s *clock,
+                           uint32_t expected_ctl, uint32_t expected_div)
+{
+  uint32_t ctl;
+  uint32_t div;
+  int ret = pcm_read(clock, PCM_CTL_OFFSET, &ctl);
+  if (ret == 0)
+    {
+      ret = pcm_read(clock, PCM_DIV_OFFSET, &div);
+    }
+  if (ret == 0 &&
+      (((ctl ^ expected_ctl) & ~CM_STATUS) != 0 || div != expected_div))
+    {
+      ret = -EUCLEAN;
+    }
+  return ret;
+}
+
+int bcm2711_pcm_clock_divider(uint32_t parent_hz, uint32_t requested_hz,
+                              uint32_t *divider, uint32_t *actual_hz)
+{
+  if (parent_hz == 0 || requested_hz == 0 || divider == NULL ||
+      actual_hz == NULL)
+    {
+      return -EINVAL;
+    }
+  uint64_t numerator = (uint64_t)parent_hz << 12;
+  if (numerator % requested_hz != 0)
+    {
+      return -ERANGE;
+    }
+  uint64_t value = numerator / requested_hz;
+  if (value < PCM_MIN_DIVIDER || value > PCM_MAX_DIVIDER)
+    {
+      return -ERANGE;
+    }
+  uint32_t observed = (uint32_t)(numerator / value);
+  if (observed != requested_hz)
+    {
+      return -ERANGE;
+    }
+  *divider = (uint32_t)value;
+  *actual_hz = observed;
+  return 0;
+}
+
+int bcm2711_pcm_clock_initialize(struct bcm2711_pcm_clock_s *clock,
+                                 const struct bcm2711_pcm_clock_ops_s *ops,
+                                 uint32_t parent_hz, unsigned int source)
+{
+  if (clock == NULL || ops == NULL || ops->read == NULL ||
+      ops->write == NULL || ops->barrier == NULL || ops->relax == NULL ||
+      parent_hz == 0 || (source != 1u && source != 6u))
+    {
+      return -EINVAL;
+    }
+  if (clock->identity != NULL)
+    {
+      return -EBUSY;
+    }
+  struct bcm2711_pcm_clock_s result;
+  memset(&result, 0, sizeof(result));
+  result.ops = *ops;
+  result.parent_hz = parent_hz;
+  result.source = source;
+  int ret = pcm_read(&result, PCM_CTL_OFFSET, &result.original_ctl);
+  if (ret == 0)
+    {
+      ret = pcm_read(&result, PCM_DIV_OFFSET, &result.original_div);
+    }
+  if (ret == 0 &&
+      ((result.original_ctl & CM_ENABLE) != 0 ||
+       (result.original_ctl & (CM_BUSY | CM_KILL)) != 0 ||
+       result.original_div == 0))
+    {
+      ret = -EBUSY;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  result.identity = clock;
+  result.ready = true;
+  result.current_ctl = result.original_ctl;
+  result.current_div = result.original_div;
+  *clock = result;
+  return 0;
+}
+
+static int pcm_restore_original(struct bcm2711_pcm_clock_s *clock)
+{
+  uint32_t ctl;
+  uint32_t div;
+  int ret = pcm_read(clock, PCM_CTL_OFFSET, &ctl);
+  if (ret == 0)
+    {
+      ret = pcm_read(clock, PCM_DIV_OFFSET, &div);
+    }
+  (void)div;
+  if (ret == 0 && (ctl & CM_KILL) != 0)
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret == 0 && (ctl & CM_ENABLE) != 0)
+    {
+      ctl &= ~CM_ENABLE;
+      ret = pcm_write(clock, PCM_CTL_OFFSET, ctl, CM_STATUS);
+    }
+  if (ret == 0 && (ctl & CM_BUSY) != 0)
+    {
+      ret = pcm_wait(clock, ctl, false);
+    }
+  if (ret == 0)
+    {
+      ret = pcm_read(clock, PCM_CTL_OFFSET, &ctl);
+    }
+  if (ret == 0)
+    {
+      ret = pcm_write(clock, PCM_DIV_OFFSET, clock->original_div, 0);
+    }
+  if (ret == 0)
+    {
+      ret = pcm_verify_pair(clock, ctl, clock->original_div);
+    }
+  if (ret == 0)
+    {
+      ret = pcm_write(clock, PCM_CTL_OFFSET, clock->original_ctl, CM_STATUS);
+    }
+  if (ret == 0)
+    {
+      ret = pcm_wait(clock, clock->original_ctl, false);
+    }
+  if (ret == 0)
+    {
+      ret = pcm_verify_pair(clock, clock->original_ctl,
+                            clock->original_div);
+    }
+  if (ret == 0)
+    {
+      clock->current_ctl = clock->original_ctl;
+      clock->current_div = clock->original_div;
+      clock->requested_hz = 0;
+      clock->active = false;
+      clock->fault = false;
+    }
+  return ret;
+}
+
+static int pcm_fail(struct bcm2711_pcm_clock_s *clock, int error)
+{
+  int ret = pcm_restore_original(clock);
+  if (ret < 0)
+    {
+      clock->fault = true;
+      return -EUCLEAN;
+    }
+  return error;
+}
+
+int bcm2711_pcm_clock_set_rate(struct bcm2711_pcm_clock_s *clock,
+                               uint32_t requested_hz, uint32_t *actual_hz)
+{
+  if (!pcm_clock_valid(clock))
+    {
+      return -ENODEV;
+    }
+  if (actual_hz == NULL)
+    {
+      return -EINVAL;
+    }
+  if (clock->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (clock->active)
+    {
+      return -EBUSY;
+    }
+  uint32_t divider;
+  uint32_t actual;
+  int ret = bcm2711_pcm_clock_divider(clock->parent_hz, requested_hz,
+                                      &divider, &actual);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  uint32_t ctl;
+  uint32_t div;
+  ret = pcm_read(clock, PCM_CTL_OFFSET, &ctl);
+  if (ret == 0)
+    {
+      ret = pcm_read(clock, PCM_DIV_OFFSET, &div);
+    }
+  if (ret == 0 &&
+      (((ctl ^ clock->current_ctl) & ~CM_STATUS) != 0 ||
+       div != clock->current_div || (ctl & CM_BUSY) != 0))
+    {
+      clock->fault = true;
+      return -EUCLEAN;
+    }
+  if (ret < 0)
+    {
+      clock->fault = true;
+      return ret;
+    }
+
+  uint32_t target =
+    (ctl & ~(CM_SRC_MASK | CM_ENABLE | CM_GATE | CM_MASH)) |
+    clock->source | CM_GATE;
+  if ((divider & 0xfffu) != 0)
+    {
+      target |= CM_FRAC;
+    }
+  clock->fault = true;
+  ret = pcm_write(clock, PCM_CTL_OFFSET, target, CM_STATUS);
+  if (ret == 0)
+    {
+      ret = pcm_wait(clock, target, false);
+    }
+  if (ret == 0)
+    {
+      ret = pcm_verify_pair(clock, target, div);
+    }
+  if (ret == 0)
+    {
+      ret = pcm_write(clock, PCM_DIV_OFFSET, divider, 0);
+    }
+  if (ret == 0)
+    {
+      ret = pcm_verify_pair(clock, target, divider);
+    }
+  if (ret == 0)
+    {
+      ret = pcm_write(clock, PCM_CTL_OFFSET, target | CM_ENABLE, CM_STATUS);
+    }
+  if (ret == 0)
+    {
+      ret = pcm_wait(clock, target | CM_ENABLE, true);
+    }
+  if (ret == 0)
+    {
+      ret = pcm_verify_pair(clock, target | CM_ENABLE, divider);
+    }
+  if (ret == 0 && (uint32_t)(((uint64_t)clock->parent_hz << 12) /
+                             divider) != requested_hz)
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret < 0)
+    {
+      return pcm_fail(clock, ret);
+    }
+  clock->current_ctl = target | CM_ENABLE;
+  clock->current_div = divider;
+  clock->requested_hz = requested_hz;
+  clock->active = true;
+  clock->fault = false;
+  *actual_hz = actual;
+  return 0;
+}
+
+int bcm2711_pcm_clock_stop(struct bcm2711_pcm_clock_s *clock)
+{
+  if (!pcm_clock_valid(clock))
+    {
+      return -ENODEV;
+    }
+  if (clock->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!clock->active)
+    {
+      return 0;
+    }
+  uint32_t ctl;
+  uint32_t div;
+  int ret = pcm_read(clock, PCM_CTL_OFFSET, &ctl);
+  if (ret == 0)
+    {
+      ret = pcm_read(clock, PCM_DIV_OFFSET, &div);
+    }
+  if (ret == 0 &&
+      (((ctl ^ clock->current_ctl) & ~CM_STATUS) != 0 ||
+       div != clock->current_div || (ctl & CM_BUSY) == 0))
+    {
+      clock->fault = true;
+      return -EUCLEAN;
+    }
+  if (ret < 0)
+    {
+      clock->fault = true;
+      return ret;
+    }
+  uint32_t target = ctl & ~CM_ENABLE;
+  clock->fault = true;
+  ret = pcm_write(clock, PCM_CTL_OFFSET, target, CM_STATUS);
+  if (ret == 0)
+    {
+      ret = pcm_wait(clock, target, false);
+    }
+  if (ret == 0)
+    {
+      ret = pcm_verify_pair(clock, target, div);
+    }
+  if (ret < 0)
+    {
+      return pcm_fail(clock, ret);
+    }
+  clock->current_ctl = target;
+  clock->active = false;
+  clock->fault = false;
+  return 0;
+}
+
+int bcm2711_pcm_clock_restore(struct bcm2711_pcm_clock_s *clock)
+{
+  if (!pcm_clock_valid(clock))
+    {
+      return -ENODEV;
+    }
+  if (clock->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (clock->active)
+    {
+      int stopped = bcm2711_pcm_clock_stop(clock);
+      if (stopped < 0)
+        {
+          return stopped;
+        }
+    }
+  int ret = pcm_verify_pair(clock, clock->current_ctl,
+                            clock->current_div);
+  if (ret < 0)
+    {
+      clock->fault = true;
+      return -EUCLEAN;
+    }
+  clock->fault = true;
+  ret = pcm_restore_original(clock);
+  if (ret < 0)
+    {
+      clock->fault = true;
+      return -EUCLEAN;
+    }
+  return 0;
+}
+
+int bcm2711_pcm_clock_recover(struct bcm2711_pcm_clock_s *clock)
+{
+  if (!pcm_clock_valid(clock))
+    {
+      return -ENODEV;
+    }
+  if (!clock->fault)
+    {
+      return 0;
+    }
+  int ret = pcm_restore_original(clock);
+  if (ret < 0)
+    {
+      clock->fault = true;
+      return -EUCLEAN;
+    }
+  return 0;
+}
+
+int bcm2711_pcm_clock_uninitialize(struct bcm2711_pcm_clock_s *clock)
+{
+  if (!pcm_clock_valid(clock))
+    {
+      return -ENODEV;
+    }
+  if (clock->fault || clock->active)
+    {
+      return clock->fault ? -EUCLEAN : -EBUSY;
+    }
+  int ret = pcm_verify_pair(clock, clock->original_ctl,
+                            clock->original_div);
+  if (ret < 0)
+    {
+      return -EUCLEAN;
+    }
+  memset(clock, 0, sizeof(*clock));
+  return 0;
 }

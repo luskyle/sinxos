@@ -26,6 +26,7 @@ enum bcm2711_cprman_clock_e
   BCM2711_CPRMAN_CLOCK_TSENS = 27,
   BCM2711_CPRMAN_CLOCK_EMMC = 28,
   BCM2711_CPRMAN_CLOCK_PWM = 30,
+  BCM2711_CPRMAN_CLOCK_PCM = 31,
   BCM2711_CPRMAN_CLOCK_GP0 = 38,
   BCM2711_CPRMAN_CLOCK_GP1 = 39,
   BCM2711_CPRMAN_CLOCK_GP2 = 40,
@@ -107,3 +108,71 @@ int bcm2711_cprman_enable_clock(struct bcm2711_cprman_s *cprman,
  * not force KILL or restore PLLs. Failure retains the object and mapping.
  */
 int bcm2711_cprman_recover(struct bcm2711_cprman_s *cprman);
+
+struct bcm2711_pcm_clock_ops_s
+{
+  /* Serialized CTL(0x98)/DIV(0x9c) access through the verified CPRMAN
+   * mapping. Writes include the CPRMAN password and may have taken effect
+   * when returning an error. Barrier is issued after every write. relax is
+   * bounded by the driver and normally waits one microsecond on hardware.
+   */
+  int (*read)(void *context, unsigned int offset, uint32_t *value);
+  int (*write)(void *context, unsigned int offset, uint32_t value);
+  void (*barrier)(void *context);
+  void (*relax)(void *context);
+  void *context;
+};
+
+struct bcm2711_pcm_clock_s
+{
+  struct bcm2711_pcm_clock_s *identity;
+  struct bcm2711_pcm_clock_ops_s ops;
+  uint32_t parent_hz;
+  uint32_t original_ctl;
+  uint32_t original_div;
+  uint32_t current_ctl;
+  uint32_t current_div;
+  uint32_t requested_hz;
+  unsigned int source;
+  bool ready;
+  bool active;
+  bool fault;
+};
+
+/* Pure 12.12 fixed-point divider solver for CPRMAN PCM MASH order one.
+ * The exact rational equation parent_hz*4096/requested_hz must produce an
+ * integer divider in the representable MASH range 8192..0xfff000. The
+ * adapter may dither individual cycles; actual_hz is the exact average
+ * returned by the hardware equation. No register access occurs.
+ */
+int bcm2711_pcm_clock_divider(uint32_t parent_hz, uint32_t requested_hz,
+                              uint32_t *divider, uint32_t *actual_hz);
+
+/* PCM-only transactional clock31. The caller must exclusively own the
+ * controller/GPIO mapping and clock31, guarantee that parent_hz is continuous
+ * and stable for the entire session, and keep the consumer stopped. Source
+ * must be 1 (oscillator) or 6 (PLLD_PER), matching Linux's PCM parent set;
+ * no PLL is changed here. initialize reads CTL/DIV and accepts only a clock
+ * with ENABLE=0, BUSY=0 and KILL=0. It preserves GATE/source/divider for
+ * restore and grants no parent or consumer ownership.
+ */
+int bcm2711_pcm_clock_initialize(struct bcm2711_pcm_clock_s *clock,
+                                 const struct bcm2711_pcm_clock_ops_s *ops,
+                                 uint32_t parent_hz, unsigned int source);
+/* Program an exact representable rate from an inactive clock. CTL is first
+ * written without ENABLE, BUSY is bounded and verified clear, DIV is written
+ * and verified, then MASH/ENABLE is written and BUSY is verified set. A
+ * mismatch or MMIO failure attempts one original-configuration restore;
+ * failure to restore retains FAULT. set_rate refuses an active clock.
+ */
+int bcm2711_pcm_clock_set_rate(struct bcm2711_pcm_clock_s *clock,
+                               uint32_t requested_hz, uint32_t *actual_hz);
+/* Disable ENABLE and verify BUSY clears without changing the programmed
+ * divider/source. Failure attempts original restore and retains FAULT when
+ * uncertain. restore additionally verifies no external CTL/DIV drift before
+ * returning all original fields. recover is owner-only after fault repair.
+ */
+int bcm2711_pcm_clock_stop(struct bcm2711_pcm_clock_s *clock);
+int bcm2711_pcm_clock_restore(struct bcm2711_pcm_clock_s *clock);
+int bcm2711_pcm_clock_recover(struct bcm2711_pcm_clock_s *clock);
+int bcm2711_pcm_clock_uninitialize(struct bcm2711_pcm_clock_s *clock);

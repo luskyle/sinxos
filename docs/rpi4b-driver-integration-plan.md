@@ -287,6 +287,12 @@ pin，restore后才可换速率，关闭依次停/恢复核心、恢复释放pin
 失败保留供显式恢复。20个反向控制、完整配置隔离及ARM64真实库、普通镜像/
 强制17 API ELF通过。仍无实际clock/pin/DMA provider、OS音频或真机验收。
 
+2026-12-21 PCM clock31事务核心后续：CPRMAN新增精确12.12分频PCM对象，仅接受
+xosc/PLLD_PER和可由MASH平均表达的速率；停止态改频、密码/屏障/读回、有界
+BUSY、原配置恢复、漂移/FAULT隔离及显式recover。通用enable拒绝PCM，只读
+id31可观察。22反向控制、完整时钟回归和ARM64真实库/普通镜像/强制7 API
+ELF通过；尚未接真实父PLL/provider或完成模拟时钟/波形验收。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）
