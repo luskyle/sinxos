@@ -497,8 +497,10 @@ config GATT_SERVER
 	  CID4: MTU exchange, service/characteristic/descriptor discovery, reads,
 	  blobs, writes, CCCD subscription inspection, notifications and confirmed
 	  indications. Attribute security levels enforce encrypted/authenticated
-	  link state and optional key-size minimums on value access. No user-consent
-	  callback, multi-connection policy, advertising session or hardware boot.
+	  link state and optional key-size minimums on value access. An optional
+	  caller authorization callback runs after transport receive with opcode,
+	  handle and link security. No built-in consent policy, multi-connection
+	  policy, advertising session or hardware boot.
 
 config GATT_WORKER
 	bool "Bluetooth bounded cooperative GATT operation worker"

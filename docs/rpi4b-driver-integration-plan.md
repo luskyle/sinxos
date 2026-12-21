@@ -1286,6 +1286,14 @@ Passkey认证状态，未知方法/长度清除服务端。新增20份GATT+6份�
 `hardware_verified=false`。下一步补应用级授权/多连接策略与真实GATT安全验收，并继续
 板级持久目录、根密钥/平台RNG和worker/CLI配置。
 
+2026-12-22 GATT应用授权后续：GATT服务端新增可选应用授权回调，接收opcode、handle、
+链路安全级和密钥长度，0允许、负值返回Insufficient Authorization、正值锁存FAULT。
+Read/Blob/Write/Command/Prepare/Execute在协议/安全校验后调用，失败保持值/事务语义；
+回调仅静默时可改，并拒绝重入写API。ACL输入改为先暂存，由receive在transport轮询
+返回后解析，确保回调不在传输读栈内。新增15份控制使GATT累计86份反向控制，完整
+蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制八API组合ELF通过，`hardware_verified=false`。
+下一步补内置授权策略/用户同意、多连接隔离、签名写及真机GATT安全验收。
+
 2026-12-22 运行时绑定持久化后续：`RASPI4B_BT_RUNTIME`启用`HCI_LE_BOND_VFS`时新增
 可选目录/根封装密钥/RNG配置，initialize在硬件上电前绑定VFS与日志并加载绑定，空库
 `-ENOENT`允许首次启动，其他加载错误不触硬件。step只在`HCI_LE_SECURE_GATT_PAIRED`

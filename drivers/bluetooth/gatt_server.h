@@ -49,6 +49,12 @@ enum hci_gatt_server_result_e
   HCI_GATT_SERVER_INDICATION_QUEUED
 };
 
+/* Return 0 to allow; a negative value denies with ATT Insufficient
+ * Authorization; a positive value is treated as an internal callback fault. */
+typedef int (*hci_gatt_server_authorize_fn)(
+  void *argument, uint8_t opcode, uint16_t handle,
+  uint8_t security_level, uint8_t encryption_key_size);
+
 struct hci_gatt_server_attribute_s
 {
   uint16_t handle;
@@ -76,6 +82,9 @@ struct hci_gatt_server_s
   uint16_t mtu;       /* Effective ATT_MTU, initially 23. */
   uint8_t security_level; /* Link state set by the owning session. */
   uint8_t encryption_key_size;
+  hci_gatt_server_authorize_fn authorize;
+  void *authorize_argument;
+  bool callback_active;
   uint8_t state;
   uint8_t result;
   uint8_t error_code;
@@ -119,6 +128,15 @@ int hci_gatt_server_set_security(struct hci_gatt_server_s *server,
 int hci_gatt_server_get_security(
   const struct hci_gatt_server_s *server, uint8_t *security_level,
   uint8_t *encryption_key_size);
+
+/* Install or remove the optional application authorization callback. The
+ * callback runs after transport receive has returned for Read/Blob/Write/
+ * Command/Prepare/Execute requests and sees the current link security snapshot.
+ * Changing it follows the same quiescent-state rules as set_security. Reentrant
+ * server mutations from inside the callback return -EBUSY. */
+int hci_gatt_server_set_authorize(
+  struct hci_gatt_server_s *server, hci_gatt_server_authorize_fn callback,
+  void *argument);
 
 /* Queue one notification or indication for an existing attribute. This API
  * does not infer CCCD associations; callers check subscription(handle) for the

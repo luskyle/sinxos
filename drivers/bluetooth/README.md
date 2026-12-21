@@ -1157,3 +1157,20 @@ ELF无未解析符号，普通镜像无GATT服务端或外设会话入口。证�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gatt-security-20261222-final-archive`。
 尚无应用授权回调、多连接安全策略、签名写、真实BCM4345或板卡GATT验收，
 `hardware_verified=false`。
+
+GATT服务端再增可选应用授权回调。`hci_gatt_server_set_authorize`仅在服务静默时安装
+或移除，回调参数为opcode、handle、当前安全级与密钥长度；返回0允许、负值映射为
+ATT `Insufficient Authorization`、正值作为内部故障锁存FAULT。Read/Blob/Write/
+Command/Prepare/Execute在权限、链路安全和协议长度检查后调用，拒绝不修改值，
+Prepare/Execute拒绝清理事务，Write Command仍无响应。回调运行在transport接收返回后，
+重入notify/set_security/set_authorize等写操作返回`-EBUSY`。
+
+模型验证允许/拒绝/正向故障、读/Blob/写/命令/Prepare/Execute覆盖、错误参数、忙时
+安装、回调禁用/参数传递、重入拒绝及传输读取期间不调用回调。GATT服务端累计反向
+控制由71增至86，新增15份全部编译成功并被测试拒绝；完整蓝牙回归及真实BSP ARM64
+库/普通ELF/镜像/强制八API组合ELF通过，强制ELF无未解析符号，普通镜像无服务端
+入口。证据与归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gatt-authorization-20261222-arm64`和
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gatt-authorization-20261222-final-archive`。
+尚无内置用户同意策略、多连接授权/隔离、签名写或真机GATT安全验收，
+`hardware_verified=false`。

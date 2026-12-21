@@ -19,9 +19,25 @@ struct model_s
   struct write_s writes[32];
   unsigned int write_count;
   uint64_t now;
+  bool transport_read_active;
 };
 
 static struct model_s model;
+
+struct authorization_model_s
+{
+  unsigned int calls;
+  uint8_t opcode;
+  uint16_t handle;
+  uint8_t security_level;
+  uint8_t encryption_key_size;
+  int result;
+  bool reenter;
+  struct hci_gatt_server_s *server;
+  int reentrant_result;
+};
+
+static struct authorization_model_s authorization;
 
 static int mwrite(void *context, const uint8_t *bytes, size_t count,
                   unsigned int timeout_us)
@@ -39,13 +55,19 @@ static int mread(void *context, uint8_t *bytes, size_t count,
 {
   assert(context == &model && count == 1 && timeout_us >= 1 &&
          timeout_us <= 1000000);
+  model.transport_read_active = true;
+  int result = 0;
   if (model.input_offset == model.input_length)
     {
-      return -ETIMEDOUT;
+      result = -ETIMEDOUT;
     }
-  *bytes = model.input[model.input_offset++];
-  model.now++;
-  return 0;
+  else
+    {
+      *bytes = model.input[model.input_offset++];
+      model.now++;
+    }
+  model.transport_read_active = false;
+  return result;
 }
 
 static uint64_t mnow(void *context)
@@ -751,6 +773,125 @@ static void security_requirements_and_state(void)
   assert(!hci_gatt_server_uninitialize(&server));
 }
 
+static int authorize_callback(void *argument, uint8_t opcode,
+                              uint16_t handle, uint8_t security_level,
+                              uint8_t encryption_key_size)
+{
+  assert(argument == &authorization);
+  assert(!model.transport_read_active);
+  authorization.calls++;
+  authorization.opcode = opcode;
+  authorization.handle = handle;
+  authorization.security_level = security_level;
+  authorization.encryption_key_size = encryption_key_size;
+  if (authorization.reenter)
+    {
+      uint8_t value = 1;
+      authorization.reentrant_result = hci_gatt_server_notify(
+        authorization.server, 3, &value, 1, false);
+    }
+  return authorization.result;
+}
+
+static void authorization_callback(void)
+{
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_server_s server;
+  struct hci_gatt_server_s invalid;
+  memset(&invalid, 0, sizeof(invalid));
+  setup(&transport, &tx, &server);
+  memset(&authorization, 0, sizeof(authorization));
+  assert(hci_gatt_server_set_authorize(NULL, authorize_callback,
+                                       &authorization) == -ENODEV);
+  assert(hci_gatt_server_set_authorize(&invalid, authorize_callback,
+                                       &authorization) == -ENODEV);
+  assert(!hci_gatt_server_set_authorize(&server, authorize_callback,
+                                        &authorization));
+
+  const uint8_t read3[] = {ATT_OP_READ_REQUEST, 3, 0};
+  request(&server, read3, sizeof(read3), HCI_GATT_SERVER_READ_COMPLETE);
+  assert(hci_gatt_server_set_authorize(&server, NULL, NULL) == -EBUSY &&
+         authorization.calls == 1 &&
+         authorization.opcode == ATT_OP_READ_REQUEST &&
+         authorization.handle == 3 && authorization.security_level ==
+           HCI_GATT_SERVER_SECURITY_NONE &&
+         authorization.encryption_key_size == 0);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+
+  assert(!hci_gatt_server_set_security(&server,
+                                       HCI_GATT_SERVER_SECURITY_AUTHENTICATED,
+                                       16));
+  authorization.result = -EACCES;
+  request_error(&server, read3, sizeof(read3), ATT_OP_READ_REQUEST, 3,
+                ATT_ERROR_INSUFFICIENT_AUTHORIZATION);
+  assert(authorization.calls == 2 &&
+         authorization.security_level ==
+           HCI_GATT_SERVER_SECURITY_AUTHENTICATED &&
+         authorization.encryption_key_size == 16);
+  const uint8_t read_blob7[] = {ATT_OP_READ_BLOB_REQUEST, 7, 0, 0, 0};
+  request_error(&server, read_blob7, sizeof(read_blob7),
+                ATT_OP_READ_BLOB_REQUEST, 7,
+                ATT_ERROR_INSUFFICIENT_AUTHORIZATION);
+  const uint8_t write3[] = {ATT_OP_WRITE_REQUEST, 3, 0, 'X'};
+  request_error(&server, write3, sizeof(write3), ATT_OP_WRITE_REQUEST, 3,
+                ATT_ERROR_INSUFFICIENT_AUTHORIZATION);
+  assert(!memcmp(device_name, "node", 4));
+  const uint8_t command3[] = {ATT_OP_WRITE_COMMAND, 3, 0, 'Y'};
+  append_att(command3, sizeof(command3));
+  bool received = false;
+  assert(!hci_gatt_server_receive(&server, 1000, NULL, NULL, &received) &&
+         received && server.result == HCI_GATT_SERVER_COMMAND_REJECTED &&
+         server.error_code == ATT_ERROR_INSUFFICIENT_AUTHORIZATION &&
+         !memcmp(device_name, "node", 4));
+  const uint8_t prepare3[] = {ATT_OP_PREPARE_WRITE_REQUEST, 3, 0, 0, 0, 'Z'};
+  request_error(&server, prepare3, sizeof(prepare3),
+                ATT_OP_PREPARE_WRITE_REQUEST, 3,
+                ATT_ERROR_INSUFFICIENT_AUTHORIZATION);
+  assert(!server.prepare_active);
+
+  authorization.result = 0;
+  request(&server, prepare3, sizeof(prepare3),
+          HCI_GATT_SERVER_PREPARE_WRITE_RESPONSE);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+  authorization.result = -EACCES;
+  const uint8_t execute[] = {ATT_OP_EXECUTE_WRITE_REQUEST, 1};
+  request_error(&server, execute, sizeof(execute),
+                ATT_OP_EXECUTE_WRITE_REQUEST, 3,
+                ATT_ERROR_INSUFFICIENT_AUTHORIZATION);
+  assert(!server.prepare_active && !memcmp(device_name, "node", 4));
+
+  authorization.result = 0;
+  authorization.reenter = true;
+  authorization.server = &server;
+  request(&server, read3, sizeof(read3), HCI_GATT_SERVER_READ_COMPLETE);
+  assert(authorization.reentrant_result == -EBUSY);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+  authorization.reenter = false;
+  assert(!hci_gatt_server_set_authorize(&server, NULL, NULL));
+  unsigned int calls = authorization.calls;
+  request(&server, read3, sizeof(read3), HCI_GATT_SERVER_READ_COMPLETE);
+  assert(authorization.calls == calls &&
+         hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+  assert(!hci_gatt_server_uninitialize(&server));
+
+  setup(&transport, &tx, &server);
+  memset(&authorization, 0, sizeof(authorization));
+  authorization.result = 1;
+  assert(!hci_gatt_server_set_authorize(&server, authorize_callback,
+                                        &authorization));
+  append_att(read3, sizeof(read3));
+  received = false;
+  assert(hci_gatt_server_receive(&server, 1000, NULL, NULL, &received) ==
+         -EIO && server.state == HCI_GATT_SERVER_FAULT &&
+         authorization.calls == 1);
+  assert(hci_gatt_server_uninitialize(&server) == -EUCLEAN);
+}
+
 static void validation_faults_and_events(void)
 {
   struct hci_transport_s transport;
@@ -835,6 +976,7 @@ int main(void)
   notifications_indications_and_backpressure();
   find_information_mtu_bound();
   security_requirements_and_state();
+  authorization_callback();
   validation_faults_and_events();
   puts("GATT server tests passed.");
   return 0;

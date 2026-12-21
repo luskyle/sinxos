@@ -2229,3 +2229,12 @@ AUTHENTICATED及协商密钥长度投影，未知方法或非法长度清理服�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gatt-security-20261222-arm64`和
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gatt-security-20261222-final-archive`；
 尚无应用授权回调、多连接策略、签名写或真机GATT安全验收。
+
+GATT应用授权回归（2026-12-22）：扩展`test_gatt_server.c`验证应用回调允许、负值拒绝
+和正值故障，覆盖Read/Blob/Write/Command/Prepare/Execute、忙时安装/清除和参数传递；
+回调内重入notify返回EBUSY，并断言回调只在transport读取返回后执行。新增15份反向
+控制后GATT服务端累计86份全部被拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF/
+镜像/强制八API组合ELF通过。证据与归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gatt-authorization-20261222-arm64`和
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gatt-authorization-20261222-final-archive`；
+尚无内置用户同意策略、多连接隔离、签名写或真机GATT安全验收。

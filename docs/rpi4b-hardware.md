@@ -35,7 +35,7 @@
 | USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式恢复、配置选择、BOT、只读 SCSI/MSC、显式 block/VFS 及 LS/FS/HS interrupt submit/poll/健康取消已有模型和 ARM64 构建。BSP 共享 owner/显式存储 RAM 诊断已有全链模型/专用镜像；实际BSP常驻HID端口/电源/guard/worker/input API及显式usbhid命令已有组合模型和正常镜像，runtime启动不自动操作USB；块节点及下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
-| 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP Initiator/Responder 动作引擎、双向本地 Identity/Signing 密钥分发、认证双槽绑定日志、VFS 双文件适配及显式 runtime 持久化加载/提交、Responder CID6/ACL 适配、GATT 服务端安全分级授权/CID4 应用数据及广告→连接→加密配对外设会话（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、板级持久目录/根密钥供给与托管、worker/CLI 持久化配置、应用级 GATT 授权回调、密钥生成 UI、Encryption/Link Key 分发、Legacy LTK 和多连接并发。 |
+| 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP Initiator/Responder 动作引擎、双向本地 Identity/Signing 密钥分发、认证双槽绑定日志、VFS 双文件适配及显式 runtime 持久化加载/提交、Responder CID6/ACL 适配、GATT 服务端安全分级授权及应用回调/CID4 应用数据及广告→连接→加密配对外设会话（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、板级持久目录/根密钥供给与托管、worker/CLI 持久化配置、内置 GATT 授权策略/多连接隔离、密钥生成 UI、Encryption/Link Key 分发、Legacy LTK 和多连接并发。 |
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
@@ -7372,4 +7372,31 @@ ELF 为`ae141150e01042e000849fda016e50ea43e3a051548888571f1ddcffa66e2807`。
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gatt-security-20261222-final-archive`，
 含 1077 个普通构建文件、清单文件和 3 个符号链接，逐项校验后清理 `_build`。
 尚无应用授权回调、多连接策略、签名写、真实 BCM4345 或板卡 GATT 验收，
+`hardware_verified=false`；蓝牙及全部 20 类硬件目标未完成。
+
+### 2026-12-22：GATT 应用授权回调与传输后执行（模型，无真机）
+
+GATT 服务端新增可选应用授权回调，`hci_gatt_server_set_authorize` 只在服务静默时
+安装或移除。回调获得 opcode、handle、当前链路安全级和加密密钥长度；返回 0 允许，
+负值拒绝并返回 ATT `Insufficient Authorization`，正值作为内部故障锁存 FAULT。
+Read/Blob/Write/Command/Prepare/Execute 在基础权限、链路安全和协议长度校验后执行
+回调；拒绝不改值，Prepare/Execute 拒绝清理事务，Write Command 保持无响应语义。
+ACL 输入现在一律先暂存，由 `hci_gatt_server_receive` 在 transport 轮询返回后统一
+解析，因此回调不在传输读回调栈内执行。
+
+回调活动时，notify、安全/授权设置、pump/receive、clear indication 与卸载等写入口
+返回 `-EBUSY`；getter 和只读订阅查询仍可读取。模型覆盖允许、拒绝、正返回故障、
+读/Blob/写/命令/Prepare/Execute 全路径、忙时安装、清除/参数传递、重入拒绝及
+transport 读取期间不调用回调。GATT 服务端累计反向控制由 71 增至 86，新增 15 份
+全部编译成功并被测试拒绝；完整蓝牙回归及真实 BSP ARM64 库/普通 ELF/镜像/强制
+八 API 组合 ELF 通过，强制 ELF 无未解析符号，普通镜像无服务端入口。普通 ELF
+SHA-256 为`83710e038014da9aca6dec923744b3be15a82facba2515d9f82e5fead381ae1d`，
+镜像为`190c851ac0642f4a4bb10f067099699aa040d2d837bd0c9ccecfb8a4da70b397`，强制八 API
+ELF 为`a7bc1ca303242ea8263c176f69cae4e5d060c135a7afb1c8bbbdb5c5ad1989a9`。
+证据在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gatt-authorization-20261222-arm64`，
+归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gatt-authorization-20261222-final-archive`，
+含 1077 个普通构建文件、清单文件和 3 个符号链接，逐项校验后清理 `_build`。
+尚无内置用户同意 UI、多连接授权隔离、签名写、真实 BCM4345 或板卡 GATT 安全验收，
 `hardware_verified=false`；蓝牙及全部 20 类硬件目标未完成。

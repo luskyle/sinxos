@@ -32,6 +32,19 @@ static bool health(const struct hci_gatt_server_s *server)
          !server->tx->fault && !server->tx->transport->fault;
 }
 
+static int access_ready(const struct hci_gatt_server_s *server)
+{
+  if (!valid(server))
+    {
+      return -ENODEV;
+    }
+  if (server->callback_active)
+    {
+      return -EBUSY;
+    }
+  return health(server) ? 0 : -EUCLEAN;
+}
+
 static bool tx_active(const struct hci_gatt_server_s *server)
 {
   for (unsigned int i = 0; i < HCI_ACL_TX_SLOTS; i++)
@@ -116,6 +129,32 @@ static uint8_t security_error(
       return ATT_ERROR_INSUFFICIENT_ENCRYPTION_KEY_SIZE;
     }
   return 0;
+}
+
+static int authorize_access(struct hci_gatt_server_s *server,
+                            uint8_t opcode, uint16_t handle,
+                            uint8_t *att_error)
+{
+  *att_error = 0;
+  if (server->authorize == NULL)
+    {
+      return 0;
+    }
+  server->callback_active = true;
+  int result = server->authorize(
+    server->authorize_argument, opcode, handle, server->security_level,
+    server->encryption_key_size);
+  server->callback_active = false;
+  if (result == 0)
+    {
+      return 0;
+    }
+  if (result < 0)
+    {
+      *att_error = ATT_ERROR_INSUFFICIENT_AUTHORIZATION;
+      return 0;
+    }
+  return fail(server, -EIO);
 }
 
 static int queue_pdu(struct hci_gatt_server_s *server, const uint8_t *pdu,
@@ -470,6 +509,16 @@ static int read_request(struct hci_gatt_server_s *server,
     {
       return error_response(server, request->opcode, handle, error);
     }
+  uint8_t auth_error;
+  ret = authorize_access(server, request->opcode, handle, &auth_error);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (auth_error != 0)
+    {
+      return error_response(server, request->opcode, handle, auth_error);
+    }
   size_t length = attribute->value_length < server->mtu - 1u ?
     attribute->value_length : server->mtu - 1u;
   uint8_t pdu[ATT_MAX_PDU];
@@ -510,6 +559,18 @@ static int read_blob(struct hci_gatt_server_s *server,
   if (error != 0)
     {
       return error_response(server, request->opcode, parsed.handle, error);
+    }
+  uint8_t auth_error;
+  ret = authorize_access(server, request->opcode, parsed.handle,
+                         &auth_error);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (auth_error != 0)
+    {
+      return error_response(server, request->opcode, parsed.handle,
+                            auth_error);
     }
   if (attribute->value_length <= server->mtu - 1u)
     {
@@ -592,6 +653,17 @@ static int write_request(struct hci_gatt_server_s *server,
       (write.value_length != 2 || little16(write.value) > 3u))
     {
       error = ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+    }
+  if (error == 0)
+    {
+      uint8_t auth_error;
+      ret = authorize_access(server, request->opcode, write.handle,
+                             &auth_error);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      error = auth_error;
     }
   if (error != 0)
     {
@@ -686,6 +758,18 @@ static int prepare_write(struct hci_gatt_server_s *server,
       return error_response(server, request->opcode, parsed.handle,
                             ATT_ERROR_INVALID_OFFSET);
     }
+  uint8_t auth_error;
+  ret = authorize_access(server, request->opcode, parsed.handle,
+                         &auth_error);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (auth_error != 0)
+    {
+      return error_response(server, request->opcode, parsed.handle,
+                            auth_error);
+    }
   uint8_t pdu[ATT_MAX_PDU];
   size_t length;
   ret = att_encode_prepare_write(
@@ -768,6 +852,17 @@ static int execute_write(struct hci_gatt_server_s *server,
         {
           error = ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
         }
+    }
+  if (error == 0)
+    {
+      uint8_t auth_error;
+      ret = authorize_access(server, request->opcode,
+                             server->prepare_handle, &auth_error);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      error = auth_error;
     }
   if (error != 0)
     {
@@ -909,19 +1004,14 @@ static int server_acl(void *argument,
       return fail(server, frame.cid != ATT_CID_FIXED ?
                    -EPROTONOSUPPORT : -EMSGSIZE);
     }
-  if (server->state == HCI_GATT_SERVER_SENDING || tx_active(server) ||
-      server->pending_input)
+  if (server->pending_input)
     {
-      if (server->pending_input)
-        {
-          return fail(server, -EBUSY);
-        }
-      memcpy(server->pending_pdu, frame.payload, frame.payload_length);
-      server->pending_length = frame.payload_length;
-      server->pending_input = true;
-      return 0;
+      return fail(server, -EBUSY);
     }
-  return process_pdu(server, frame.payload, frame.payload_length);
+  memcpy(server->pending_pdu, frame.payload, frame.payload_length);
+  server->pending_length = frame.payload_length;
+  server->pending_input = true;
+  return 0;
 }
 
 struct server_event_route_s
@@ -1008,9 +1098,10 @@ int hci_gatt_server_set_security(struct hci_gatt_server_s *server,
                                  uint8_t security_level,
                                  uint8_t encryption_key_size)
 {
-  if (!health(server))
+  int ret = access_ready(server);
+  if (ret < 0)
     {
-      return valid(server) ? -EUCLEAN : -ENODEV;
+      return ret;
     }
   if (security_level > HCI_GATT_SERVER_SECURITY_AUTHENTICATED ||
       (security_level == HCI_GATT_SERVER_SECURITY_NONE ?
@@ -1050,13 +1141,34 @@ int hci_gatt_server_get_security(
   return 0;
 }
 
+int hci_gatt_server_set_authorize(
+  struct hci_gatt_server_s *server, hci_gatt_server_authorize_fn callback,
+  void *argument)
+{
+  int ret = access_ready(server);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (server->state != HCI_GATT_SERVER_WAITING || tx_active(server) ||
+      server->pending_input || server->indication_pending ||
+      server->prepare_active)
+    {
+      return -EBUSY;
+    }
+  server->authorize = callback;
+  server->authorize_argument = callback == NULL ? NULL : argument;
+  return 0;
+}
+
 int hci_gatt_server_notify(
   struct hci_gatt_server_s *server, uint16_t handle,
   const uint8_t *value, size_t value_length, bool indication)
 {
-  if (!health(server))
+  int ready = access_ready(server);
+  if (ready < 0)
     {
-      return valid(server) ? -EUCLEAN : -ENODEV;
+      return ready;
     }
   int index = find_attribute(server, handle);
   if (index < 0 ||
@@ -1119,13 +1231,10 @@ int hci_gatt_server_subscription(
 
 int hci_gatt_server_clear_indication(struct hci_gatt_server_s *server)
 {
-  if (!valid(server))
+  int ret = access_ready(server);
+  if (ret < 0)
     {
-      return -ENODEV;
-    }
-  if (!health(server))
-    {
-      return -EUCLEAN;
+      return ret;
     }
   if (tx_active(server))
     {
@@ -1140,13 +1249,10 @@ int hci_gatt_server_clear_indication(struct hci_gatt_server_s *server)
 int hci_gatt_server_pump(struct hci_gatt_server_s *server,
                          unsigned int timeout_us)
 {
-  if (!valid(server))
+  int ret = access_ready(server);
+  if (ret < 0)
     {
-      return -ENODEV;
-    }
-  if (!health(server))
-    {
-      return -EUCLEAN;
+      return ret;
     }
   if (timeout_us == 0 || timeout_us > 1000000u)
     {
@@ -1156,7 +1262,7 @@ int hci_gatt_server_pump(struct hci_gatt_server_s *server,
     {
       return 0;
     }
-  int ret = hci_acl_tx_send_one(server->tx, timeout_us);
+  ret = hci_acl_tx_send_one(server->tx, timeout_us);
   if (ret <= 0)
     {
       return ret < 0 ? fail(server, ret) : 0;
@@ -1179,13 +1285,10 @@ int hci_gatt_server_receive(
   hci_transport_event_fn event_callback, void *event_argument,
   bool *received)
 {
-  if (!valid(server))
+  int ready = access_ready(server);
+  if (ready < 0)
     {
-      return -ENODEV;
-    }
-  if (!health(server))
-    {
-      return -EUCLEAN;
+      return ready;
     }
   if (received == NULL || timeout_us == 0 || timeout_us > 1000000u)
     {
@@ -1226,13 +1329,10 @@ int hci_gatt_server_receive(
 
 int hci_gatt_server_uninitialize(struct hci_gatt_server_s *server)
 {
-  if (!valid(server))
+  int ret = access_ready(server);
+  if (ret < 0)
     {
-      return -ENODEV;
-    }
-  if (!health(server))
-    {
-      return -EUCLEAN;
+      return ret;
     }
   if (server->state != HCI_GATT_SERVER_WAITING || tx_active(server) ||
       server->pending_input || server->indication_pending)
