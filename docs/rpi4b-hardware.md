@@ -6735,3 +6735,25 @@ ELF为`83fcb4a06891074d8880ecde05b96a640aa7eed08ff45021d1a510bd30cca2c0`。
 `/tmp/sinxos-smp-initiator-final-archive-20261221`。尚无CID6 L2CAP传输适配、LE Rand/
 Start Encryption控制器接线、Passkey Entry/OOB、密钥分发/持久化、Responder、
 并发连接或真机配对；全部20类硬件范围和原物理恢复顺序保持。
+
+### 2026-12-21：SMP Client CID6 传输与加密闭环（模型，无长期会话）
+
+默认关闭的`HCI_SMP_CLIENT`独占一个ACL handle，将Initiator动作编码为CID6 L2CAP
+帧，使用HCI LE Rand分块获取P-256/nonce/侧信道熵，独立重组响应并在transport
+轮询外推进密码运算。本地协议错误发送Pairing Failed，待ACL槽退役后以全零
+Random/EDIV和派生LTK发Start Encryption，仅matching handle的status0/enabled1
+Encryption Change完成配对；其他handle事件原样透传，错误CID/畸形PDU/IO锁存
+FAULT且不重放，重入step返回EBUSY。
+
+模型覆盖Just Works完整真实H4/ACL/CID6链路、10次启动Rand+4次侧信道Rand、独立
+对端LTK一致、Numeric拒绝回包、加密命令延迟、Encryption Change成功/失败、
+其他handle事件、地址/参数/槽满/故障和终态。27份错误实现均编译成功并被断言
+拒绝，完整蓝牙回归通过。真实BSP ARM64库、普通ELF/镜像和强制五API ELF通过，
+强制ELF无未解析符号，普通镜像无SMP Client入口。普通ELF SHA-256为
+`85706a4d32340e9e649489cce1aaecbfa6a048cf5f9c4698a8e50577c7f40b85`，镜像为
+`c9bf8e26324941c4d08ef7e9e7fe1cf420877fb532a646014a9cd8ba56c835e8`，强制五API
+ELF为`e0c5f0f676003f98d258c2e82790116339c4d155921115d626bf20cb66de9ecd`。
+证据见`/tmp/sinxos-smp-client-arm64-20261221`及归档
+`/tmp/sinxos-smp-client-final-archive-20261221`。尚无与GATT Worker长期共享/切换的
+会话协调器、Passkey/OOB、密钥分发/持久化、Responder、并发连接或真机配对；
+全部20类硬件范围和原物理恢复顺序保持。

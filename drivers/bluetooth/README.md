@@ -738,3 +738,25 @@ LTK一致、Nonce/Confirm/DHKey Check字节、数字passkey、MITM方法表、�
 与镜像/强制六API ELF通过，强制ELF无未解析符号，普通镜像无Initiator入口。尚无
 L2CAP CID6传输适配、LE Rand/Start Encryption控制器接线、Passkey/OOB、密钥分发/
 持久化、Responder角色、并发连接或真机配对证据。
+
+新增默认关闭的`HCI_SMP_CLIENT`（依赖Initiator/ACL TX/重组/L2CAP/Controller/
+Events），在专用ACL handle上独占运行一次配对阶段。`start`通过重复HCI LE Rand
+补齐P-256生成和nonce所需随机字节，再把Pairing Request编码为CID6 L2CAP帧交给
+ACL调度器。`step`每次处于SENDING时至多写一个ACL分片，否则最多接收一个HCI包；
+完整CID6帧进入独立重组器后复制给Initiator，密码动作在transport轮询外执行并
+返回SEND_PDU、CONFIRM_NUMERIC、START_ENCRYPTION、ENCRYPTED或FAILED。
+
+公开key交换期间共享秘密的侧信道随机数同样来自HCI Rand。本地协议失败产生的
+Pairing Failed经CID6发送，最后一片写完后才发布FAILED；对端Pairing Failed无回包
+直接失败。Initiator完成后先等待自己的ACL槽退役，再以全零Random/EDIV和派生LTK
+发LE Start Encryption；仅matching handle且status0/enabled1的Encryption Change
+进入ENCRYPTED，其他事件按调用者回调透传。错误CID、畸形/越界SMP PDU、回调或
+IO失败进入FAULT且不重放；重入step返回EBUSY。
+
+模型覆盖10次启动Rand+4次共享秘密Rand、真实ACL额度/分片/CID6请求响应、逐段
+Pairing流程、独立对端LTK/MacKey/DHKey Check一致、Numeric拒绝后发送Failed、
+ACL槽未退役时延后Start Encryption、启动命令字节、Encryption Change成功/失败、
+其他handle事件透传、地址/参数/槽满/故障、终态和重入。27份错误实现全部编译成功
+并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制五API ELF通过，
+强制ELF无未解析符号，普通镜像无SMP Client入口。尚无与GATT Worker的长期共享/
+切换协调器、Passkey/OOB、密钥分发/持久化、Responder、并发连接或真机配对。

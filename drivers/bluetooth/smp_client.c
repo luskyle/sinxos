@@ -1,0 +1,472 @@
+/****************************************************************************
+ * drivers/bluetooth/smp_client.c
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#include "sinxos/errno.h"
+#include "sinxos/string.h"
+#include "smp_client.h"
+#include "hci_events.h"
+
+static bool valid(const struct hci_smp_client_s *client)
+{
+  return client != NULL && client->identity == client && client->tx != NULL &&
+         client->tx->identity == client->tx &&
+         client->tx->transport != NULL &&
+         client->tx->transport->identity == client->tx->transport;
+}
+
+static bool healthy(const struct hci_smp_client_s *client)
+{
+  return valid(client) && client->state != HCI_SMP_CLIENT_FAULT &&
+         !client->tx->fault && !client->tx->transport->fault;
+}
+
+static bool tx_slot_active(const struct hci_smp_client_s *client,
+                           uint16_t handle)
+{
+  for (unsigned int i = 0; i < HCI_ACL_TX_SLOTS; i++)
+    {
+      if (client->tx->slots[i].active &&
+          client->tx->slots[i].handle == handle)
+        {
+          return true;
+        }
+    }
+  return false;
+}
+
+static bool tx_has_free_slot(const struct hci_smp_client_s *client)
+{
+  for (unsigned int i = 0; i < HCI_ACL_TX_SLOTS; i++)
+    {
+      if (!client->tx->slots[i].active)
+        {
+          return true;
+        }
+    }
+  return false;
+}
+
+static int fail(struct hci_smp_client_s *client, int error)
+{
+  client->state = HCI_SMP_CLIENT_FAULT;
+  return error;
+}
+
+static int client_rng(void *argument, uint8_t *output, size_t length)
+{
+  struct hci_smp_client_s *client = argument;
+  size_t offset = 0;
+  while (offset < length)
+    {
+      uint8_t random[8];
+      int ret = hci_controller_le_rand(
+        client->tx->transport, random, client->timeout_us,
+        client->event_callback, client->event_argument);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      size_t copy = length - offset < sizeof(random) ?
+        length - offset : sizeof(random);
+      memcpy(output + offset, random, copy);
+      offset += copy;
+    }
+  return 0;
+}
+
+int hci_smp_client_initialize(
+  struct hci_smp_client_s *client, struct hci_acl_tx_s *tx, uint16_t handle,
+  const struct hci_smp_client_config_s *config)
+{
+  if (client == NULL || tx == NULL || config == NULL ||
+      tx->identity != tx || client->identity != NULL ||
+      handle > HCI_H4_ACL_HANDLE_MASK)
+    {
+      return -EINVAL;
+    }
+  if (tx->fault || tx->transport == NULL || tx->transport->identity !=
+      tx->transport || tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  for (unsigned int i = 0; i < HCI_ACL_TX_SLOTS; i++)
+    {
+      if (tx->slots[i].active && tx->slots[i].handle == handle)
+        {
+          return -EBUSY;
+        }
+    }
+  struct hci_smp_initiator_config_s initiator_config =
+    {config->local_address, config->peer_address, config->io_capability,
+     config->auth_req, client_rng, client};
+  memset(client, 0, sizeof(*client));
+  client->tx = tx;
+  client->handle = handle;
+  client->identity = client;
+  int ret = hci_smp_initiator_initialize(&client->initiator,
+                                          &initiator_config);
+  if (ret < 0)
+    {
+      memset(client, 0, sizeof(*client));
+      return ret;
+    }
+  hci_acl_reassembly_begin(&client->reassembly);
+  client->state = HCI_SMP_CLIENT_IDLE;
+  return 0;
+}
+
+static int queue_smp(struct hci_smp_client_s *client, const uint8_t *pdu,
+                     size_t length, bool terminal)
+{
+  uint8_t frame[L2CAP_BASIC_HEADER_SIZE + SMP_MAX_PDU];
+  size_t frame_length;
+  int ret = l2cap_basic_encode(SMP_CID_FIXED, pdu, length, frame,
+                               sizeof(frame), &frame_length);
+  if (ret < 0)
+    {
+      return fail(client, ret);
+    }
+  ret = hci_acl_tx_queue(client->tx, client->handle, frame, frame_length);
+  if (ret < 0)
+    {
+      return ret == -EBUSY || ret == -ENOMEM ? ret : fail(client, ret);
+    }
+  hci_acl_reassembly_begin(&client->reassembly);
+  client->terminal_after_send = terminal;
+  client->state = HCI_SMP_CLIENT_SENDING;
+  return 0;
+}
+
+int hci_smp_client_start(struct hci_smp_client_s *client,
+                         unsigned int timeout_us,
+                         hci_transport_event_fn event_callback,
+                         void *event_argument)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (!healthy(client))
+    {
+      return -EUCLEAN;
+    }
+  if (client->state != HCI_SMP_CLIENT_IDLE ||
+      timeout_us == 0 || timeout_us > 1000000u)
+    {
+      return client->state != HCI_SMP_CLIENT_IDLE ? -EBUSY : -EINVAL;
+    }
+  if (tx_slot_active(client, client->handle) ||
+      !tx_has_free_slot(client))
+    {
+      return -EBUSY;
+    }
+  client->timeout_us = timeout_us;
+  client->event_callback = event_callback;
+  client->event_argument = event_argument;
+  uint8_t pdu[7];
+  size_t length;
+  int ret = hci_smp_initiator_start(&client->initiator, pdu, sizeof(pdu),
+                                    &length);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = queue_smp(client, pdu, length, false);
+  if (ret < 0)
+    {
+      (void)hci_smp_initiator_uninitialize(&client->initiator);
+      client->state = HCI_SMP_CLIENT_FAILED;
+    }
+  return ret;
+}
+
+struct smp_event_s
+{
+  struct hci_smp_client_s *client;
+  hci_transport_event_fn callback;
+  void *argument;
+};
+
+static int client_event(void *argument,
+                        const struct hci_h4_event_packet_s *event)
+{
+  struct smp_event_s *route = argument;
+  struct hci_smp_client_s *client = route->client;
+  if (event->event == HCI_EVENT_ENCRYPTION_CHANGE)
+    {
+      struct hci_encryption_change_s change;
+      int ret = hci_decode_encryption_change(event, &change);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (change.handle == client->handle)
+        {
+          client->encryption_status = change.status;
+          client->encryption_enabled = change.encryption_enabled;
+          client->state = change.status == 0 && change.encryption_enabled ?
+            HCI_SMP_CLIENT_ENCRYPTED : HCI_SMP_CLIENT_FAILED;
+          return 0;
+        }
+    }
+  if (route->callback == NULL)
+    {
+      return -ENOMSG;
+    }
+  int ret = route->callback(route->argument, event);
+  return ret > 0 ? -EIO : ret;
+}
+
+static int client_acl(void *argument,
+                      const struct hci_h4_acl_packet_s *packet)
+{
+  struct smp_event_s *route = argument;
+  struct hci_smp_client_s *client = route->client;
+  struct hci_acl_reassembly_result_s acl;
+  int ret = hci_acl_reassembly_feed(&client->reassembly, packet, &acl);
+  if (ret <= 0)
+    {
+      return ret;
+    }
+  struct l2cap_basic_frame_s frame;
+  ret = l2cap_frame_from_acl(&acl, &frame);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (frame.cid != SMP_CID_FIXED)
+    {
+      return -EPROTONOSUPPORT;
+    }
+  if (client->state != HCI_SMP_CLIENT_WAITING &&
+      client->state != HCI_SMP_CLIENT_WAIT_ENCRYPTION)
+    {
+      return -EPROTO;
+    }
+  ret = hci_smp_initiator_submit(&client->initiator, frame.payload,
+                                 frame.payload_length);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  client->input_received = true;
+  return 0;
+}
+
+static int try_start_encryption(struct hci_smp_client_s *client)
+{
+  if (tx_slot_active(client, client->handle))
+    {
+      return HCI_SMP_CLIENT_WAIT;
+    }
+  const uint8_t zero[8] = {0};
+  int ret = hci_controller_le_start_encryption(
+    client->tx->transport, client->handle, zero, 0, client->initiator.ltk,
+    client->timeout_us, client->event_callback, client->event_argument);
+  if (ret < 0)
+    {
+      return fail(client, ret);
+    }
+  client->encryption_start_pending = false;
+  client->state = HCI_SMP_CLIENT_WAIT_ENCRYPTION;
+  return HCI_SMP_CLIENT_START_ENCRYPTION;
+}
+
+static int process_engine(struct hci_smp_client_s *client)
+{
+  uint8_t output[SMP_MAX_PDU];
+  size_t length;
+  int action = hci_smp_initiator_step(&client->initiator, output,
+                                      sizeof(output), &length);
+  if (action < 0)
+    {
+      return fail(client, action);
+    }
+  switch (action)
+    {
+      case HCI_SMP_INITIATOR_SEND_PDU:
+        {
+          int ret = queue_smp(client, output, length, false);
+          if (ret < 0)
+            {
+              return ret;
+            }
+          return HCI_SMP_CLIENT_SEND_PDU;
+        }
+
+      case HCI_SMP_INITIATOR_CONFIRM_NUMERIC:
+        client->state = HCI_SMP_CLIENT_WAIT_NUMERIC;
+        return HCI_SMP_CLIENT_CONFIRM_NUMERIC;
+
+      case HCI_SMP_INITIATOR_START_ENCRYPTION:
+        client->encryption_start_pending = true;
+        client->state = HCI_SMP_CLIENT_WAIT_ENCRYPTION;
+        return try_start_encryption(client);
+
+      case HCI_SMP_INITIATOR_FAILED_ACTION:
+        client->failure_reason = client->initiator.failure_reason;
+        if (length != 0)
+          {
+            int ret = queue_smp(client, output, length, true);
+            if (ret < 0)
+              {
+                return ret;
+              }
+            return HCI_SMP_CLIENT_SEND_PDU;
+          }
+        client->state = HCI_SMP_CLIENT_FAILED;
+        return HCI_SMP_CLIENT_FAILED_ACTION;
+
+      case HCI_SMP_INITIATOR_WAIT:
+        client->state = HCI_SMP_CLIENT_WAITING;
+        return HCI_SMP_CLIENT_WAIT;
+
+      default:
+        return fail(client, -EPROTO);
+    }
+}
+
+static int step_inner(struct hci_smp_client_s *client,
+                      unsigned int timeout_us,
+                      hci_transport_event_fn event_callback,
+                      void *event_argument)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (!healthy(client))
+    {
+      return -EUCLEAN;
+    }
+  if (timeout_us == 0 || timeout_us > 1000000u)
+    {
+      return -EINVAL;
+    }
+  client->timeout_us = timeout_us;
+  client->event_callback = event_callback;
+  client->event_argument = event_argument;
+  if (client->state == HCI_SMP_CLIENT_ENCRYPTED ||
+      client->state == HCI_SMP_CLIENT_FAILED)
+    {
+      return HCI_SMP_CLIENT_WAIT;
+    }
+  if (client->state == HCI_SMP_CLIENT_IDLE)
+    {
+      return HCI_SMP_CLIENT_WAIT;
+    }
+  if (client->state == HCI_SMP_CLIENT_WAIT_NUMERIC)
+    {
+      if (!client->initiator.numeric_decided)
+        {
+          return HCI_SMP_CLIENT_WAIT;
+        }
+      return process_engine(client);
+    }
+  if (client->state == HCI_SMP_CLIENT_SENDING)
+    {
+      int ret = hci_acl_tx_send_one(client->tx, timeout_us);
+      if (ret < 0)
+        {
+          return fail(client, ret);
+        }
+      if (ret == 0)
+        {
+          return HCI_SMP_CLIENT_WAIT;
+        }
+      bool sent;
+      ret = hci_acl_tx_sent(client->tx, client->handle, &sent);
+      if (ret < 0)
+        {
+          return fail(client, ret);
+        }
+      if (sent)
+        {
+          client->state = client->terminal_after_send ?
+            HCI_SMP_CLIENT_FAILED : HCI_SMP_CLIENT_WAITING;
+          client->terminal_after_send = false;
+          if (client->state == HCI_SMP_CLIENT_FAILED)
+            {
+              return HCI_SMP_CLIENT_FAILED_ACTION;
+            }
+        }
+      return HCI_SMP_CLIENT_WAIT;
+    }
+  if (client->state == HCI_SMP_CLIENT_WAIT_ENCRYPTION &&
+      client->encryption_start_pending)
+    {
+      int ret = try_start_encryption(client);
+      if (ret != HCI_SMP_CLIENT_WAIT)
+        {
+          return ret;
+        }
+    }
+  struct smp_event_s route = {client, event_callback, event_argument};
+  bool received;
+  int ret = hci_acl_tx_receive(client->tx, timeout_us, client_event, &route,
+                               client_acl, &route, &received);
+  if (ret < 0 && ret != -ETIMEDOUT)
+    {
+      return fail(client, ret);
+    }
+  if (client->state == HCI_SMP_CLIENT_ENCRYPTED)
+    {
+      return HCI_SMP_CLIENT_ENCRYPTED_ACTION;
+    }
+  if (client->state == HCI_SMP_CLIENT_FAILED)
+    {
+      return HCI_SMP_CLIENT_FAILED_ACTION;
+    }
+  if (client->input_received)
+    {
+      client->input_received = false;
+      return process_engine(client);
+    }
+  return HCI_SMP_CLIENT_WAIT;
+}
+
+int hci_smp_client_step(struct hci_smp_client_s *client,
+                        unsigned int timeout_us,
+                        hci_transport_event_fn event_callback,
+                        void *event_argument)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (client->stepping)
+    {
+      return -EBUSY;
+    }
+  client->stepping = true;
+  int ret = step_inner(client, timeout_us, event_callback, event_argument);
+  client->stepping = false;
+  return ret;
+}
+
+int hci_smp_client_numeric_confirm(struct hci_smp_client_s *client,
+                                   bool accepted)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (client->state != HCI_SMP_CLIENT_WAIT_NUMERIC)
+    {
+      return -EINVAL;
+    }
+  return hci_smp_initiator_numeric_confirm(&client->initiator, accepted);
+}
+
+int hci_smp_client_uninitialize(struct hci_smp_client_s *client)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  (void)hci_smp_initiator_uninitialize(&client->initiator);
+  memset(client, 0, sizeof(*client));
+  return 0;
+}

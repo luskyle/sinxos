@@ -530,6 +530,16 @@ config HCI_SMP_INITIATOR
 	  encryption. No passkey entry/OOB, key distribution, controller transport
 	  owner or persistent key storage.
 
+config HCI_SMP_CLIENT
+	bool "Bluetooth SMP CID6 ACL client and encryption coordinator"
+	depends on HCI_SMP_INITIATOR && HCI_ACL_TX && HCI_ACL_REASSEMBLY && L2CAP_BASIC && HCI_CONTROLLER && HCI_EVENTS
+	default n
+	help
+	  Queue SMP Initiator actions as CID6 L2CAP frames through the ACL
+	  scheduler, source entropy from HCI LE Rand, reassemble responses, issue
+	  Start Encryption and consume Encryption Change. No persistent keys,
+	  passkey/OOB methods, session coexistence or hardware boot wiring.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64

@@ -1071,3 +1071,10 @@ Encryption动作；显式拒绝Passkey/OOB/密钥分发，成功/失败擦除临
 控制、真实对端LTK一致性、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制六API
 ELF通过。尚无CID6传输适配、LE Rand/Start Encryption接线、密钥持久化或真机，
 蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 SMP Client传输闭环后续：新增默认关闭`HCI_SMP_CLIENT`，独占ACL handle
+以CID6发送/重组SMP，使用HCI LE Rand提供密钥和nonce熵，在poll外推进Initiator
+动作，发送本地Pairing Failed，槽退役后发Start Encryption并等待matching
+Encryption Change。27份反向控制、完整真实链路、完整蓝牙回归及真实BSP ARM64
+库/普通ELF/镜像/强制五API ELF通过。尚无长期GATT共享协调、Passkey/OOB、密钥
+分发/持久化、Responder、并发连接或真机，蓝牙及全部20类硬件目标继续未完成。

@@ -1998,3 +1998,12 @@ RNG两轮失败、容量不消费输入、状态边界和秘密擦除。32份错
 被断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制六API ELF通过，
 强制ELF无未解析符号，普通镜像无Initiator入口。证据
 `/tmp/sinxos-smp-initiator-arm64-20261221`；无CID6传输适配或真机。
+
+SMP Client端到端回归（2026-12-21）：新增`test_smp_client.c`，经真实HCI Rand、
+ACL调度/分片/额度、重组、L2CAP CID6、Controller Start Encryption与Events验证
+Just Works全流程、10+4次Rand、CID6 PDU字节、独立对端LTK一致、Numeric拒绝
+Pairing Failed、ACL槽延迟加密命令、Encryption Change成功/失败/其他handle透传、
+参数/满槽/错误CID/重入和故障。27份错误实现全部编译成功并被断言拒绝，完整蓝牙
+回归及真实BSP ARM64库/普通ELF与镜像/强制五API ELF通过，强制ELF无未解析符号，
+普通镜像无SMP Client入口。证据`/tmp/sinxos-smp-client-arm64-20261221`；无长期
+共享协调、密钥持久化或真机。
