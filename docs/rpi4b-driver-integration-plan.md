@@ -366,6 +366,13 @@ clock31 acquire/set_rate/release，精确分频、串行释放、故障重试和
   与 act/pwr on/off；status 只读，open 显式建立会话，restore 失败保留
   会话供重试。6 份命令反向控制与 ARM64 真实镜像构建通过；启动阶段只
   注册命令，不执行任何 LED 写入，真机点灯/恢复验收仍需人工执行命令。
+  另新增纯 DTB 的 `RASPI4B_OTP_RESOURCES` 与默认关闭的
+  `RPI_OTP`/`RASPI4B_OTP`：校验 `/soc/nvmem` 的 otp/customer/private
+  三个固定 `raspberrypi,rpi-otp` 子节点、firmware phandle、唯一 block 与
+  192 字上限，再通过 26 值字 mailbox property 分块读取，全部响应成功
+  才发布原始字。实现严格只读，DTB 的 `rw` 不会开启写入口；7 份反向
+  控制与 ARM64 强制四 API ELF 通过，尚无 boot 调用、设备节点或真机 OTP
+  读取，EEPROM 更新和 PoE/电源控制仍未实现。
 
 ### 阶段 2：DMA、电源与存储基础（真机部分验证）
 

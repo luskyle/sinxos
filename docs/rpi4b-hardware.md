@@ -26,7 +26,7 @@
 | CPU 和内存                   | **真机部分验证**：单核 CLI 从 SD 装载成功，检查了 U-Boot RAM/保留区和基本堆统计；未验证全部 8 GiB、SMP、内存压力和保护模式。 | 固件启动交接、DTB 内存与保留区域、MMU。在不访问保留内存的前提下，启动并压力测试所有可用核心和可用内存。 |
 | GIC 和定时器                 | **真机部分验证**：CLI 交互和 `uptime` 递增通过；不等同于完整 GIC、中断时序或实时性测量。 | GIC 配置、定时器中断及异常处理。在真机上测量周期中断和运行时间，测试中断屏蔽及错误处理。 |
 | 启动固件和 mailbox           | **真机部分验证**：固件经 U-Boot 启动内存中的 SinxOS 镜像并传递 DTB。SinxOS 的 mailbox 功能尚未验证。                                                   | 兼容的启动文件、时钟、电源和 mailbox 协议。记录固件版本，验证实际启动交接和所需服务。                                                 |
-| 启动 EEPROM 和板级控制       | 尚未验证。                                                                                                                                                   | 首先确认固件接口和安全的只读诊断方式；任何固件更新都需要单独的恢复方案和授权。                                                        |
+| 启动 EEPROM 和板级控制       | **仅只读模型**：运行时 DTB 的 `/soc/nvmem` 三个 `raspberrypi,rpi-otp` 块已由只读驱动和板级资源/组合层接纳，未写 OTP，未真机读取。 | 先做真机只读核对；任何固件/EEPROM/OTP 更新都需要单独的恢复方案和授权，当前不提供写路径。 |
 | PL011 控制台                 | **真机部分验证**：轮询交互及可选 RX IRQ/有界缓冲/阻塞读取可用，4096 字节中断接收和后续 shell 通过。节点选择固定，时钟、波特率和引脚沿用固件配置。 | 通用 termios、TX 中断、流控、其他 UART、路由/时钟和 SMP 验证。 |
 | GPIO 和引脚控制              | **部分验证**：BCM2711 GPIO 只读和公共pinctrl/lease模型已验证；新增板级受限写升级仅显式启用且未接外设，输入/输出及复用电气仍未真机验收。 | 引脚归属、复用和电气限制。在确认外部接线安全后，通过外部测量验证真机输入和输出；中断和完整上下拉策略尚未验收。 |
 | 时钟、复位和电源             | **部分验证**：BCM2711看门狗复位、CPRMAN只读/门控事务和新增PCM clock31精确分频核心已有模型/构建；尚无真实父PLL/provider、通用电源服务或新写入门控真机证据。 | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
@@ -7612,3 +7612,49 @@ open、act/pwr 解析和选择、会话标记、写入错误、restore 失败保
 尚未在真实 Pi 4B 上人工执行 `leds` 并观察到物理灯变化，也未验证闪烁/
 亮度、EEPROM/OTP、USB-C/PoE；`hardware_verified=false`，全部 20 类硬件
 目标仍未完成。
+
+### 2026-12-22：Pi 4B 固件 OTP 只读接入（模型与 ARM64 链接，无真机读取/写路径）
+
+实际 Pi 4B 运行时 DTB 的 `/soc/nvmem` 暴露 `nvmem_otp`（block 0，166 字）、
+`nvmem_cust`（block 1，8 字）与 `nvmem_priv`（block 3，8 字）三个
+`raspberrypi,rpi-otp` 节点。新增默认关闭的 `RPI_OTP` 公共只读驱动，
+协议参考 Raspberry Pi Linux `rpi-6.6.y` `drivers/nvmem/raspberrypi-otp.c`
+（提交 `bba53a117a4a5c29da892962332ff1605990e17a`，SHA-256
+`984cca94c0e3be0aff3ebb3395e17a2f41791b47cc279c58f458b837f08f3922`）；
+本树为独立 Apache-2.0 实现，没有复制 GPL/BSD 下游代码，也没有实现
+`SET_USER_OTP`/任何 OTP 写入口。
+
+`rpi_otp_read` 只接受 4 字节对齐 offset/length 和每块 1..192 字范围，
+使用 `GET_USER_OTP` `0x00030024`。现有 128 字节 mailbox property 最多有
+26 个值字，其中前三字是 `block/index/words`，因此每次 post 最多读取
+23 个 OTP 字；跨块请求按 23 字分次读取。驱动先把全部块暂存到独立缓冲，
+每块必须返回足够值字且 mailbox 调用成功，完成全部块后才复制给调用者；
+短响应、超时、错误或分配失败均不修改输出缓冲。
+
+默认关闭的 `RASPI4B_OTP_RESOURCES` 只读校验活动 `/soc/nvmem`、三个固定
+子节点、`simple-bus` 单元格、活动 firmware phandle、唯一 block 与 192 字
+上限，并拒绝未知活动 OTP 节点；即使 DTB 声明 `rw` 也只记录为元数据，
+不授予写权限。默认关闭的 `RASPI4B_OTP` 在初始化时把当前运行时 DTB
+资源绑定到已拥有的 mailbox，只安装三个只读描述符，不访问 mailbox、
+不发 OTP 请求、不创建 boot 调用或设备节点。
+
+主机模型覆盖参数/对齐/块边界、23 字分块、GET_USER_OTP 请求内容、单/多块、
+短响应、第二块超时、分配失败、所有失败不发布、DTB 固定三块、错误
+firmware phandle、重复 block、越界字数、未知活动 OTP、`rw` 不授权以及
+board runtime 三 region 选择。7 份错误实现均编译成功并被测试拒绝；
+完整 `tests/nvmem/run_tests.sh` 与配置依赖隔离通过。真实 BSP ARM64 配置
+编译 `rpi_otp.c`、资源解析和 BSP 组合层一次；普通 ELF 不含 OTP API 或
+调用，强制保留 `rpi_otp_read`、`raspi4b_otp_initialize/uninitialize/read`
+四 API 的 ELF 链接成功、`nm -u` 为空。普通 ELF SHA-256 为
+`d7151037f9f8a82796ebe7c16efbdc26b065c8e73fc2ba52edbca8e530441b55`，镜像为
+`36270655b5788ad4073edd8e85594bdbbdb9721b36931b7e70e120544570961f`，强制四 API
+ELF 为`4a731e55ff39c0534bb089b58f43ab8ff39abfc1650b39c30ef221cfd939228e`。
+
+证据在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-otp-20261222-arm64`，
+归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-otp-20261222-final-archive`，
+含 1,105 个普通文件、3 个符号链接和逐文件清单，校验后清理 `_build`。
+尚未在真实 Pi 4B 发起 mailbox OTP 读取，未核对实际串号/客户区/私有区
+内容，未实现 `/dev/otp*`、EEPROM/bootloader 更新、写保护策略或恢复
+流程；`hardware_verified=false`，全部 20 类硬件目标仍未完成。

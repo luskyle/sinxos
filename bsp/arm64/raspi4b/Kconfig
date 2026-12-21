@@ -1094,6 +1094,27 @@ config RASPI4B_FIRMWARE_SELFTEST
 	  clock registers and firmware UART/EMMC2 clock rates before starting
 	  the shell. No GPIO or regulator output is changed.
 
+config RASPI4B_OTP_RESOURCES
+	bool "Validate Pi 4B firmware OTP nvmem DTB resources"
+	depends on DEVICE_TREE && LIBC_FDT
+	default n
+	help
+	  Validate the active /soc/nvmem tree and its otp/customer/private
+	  raspberrypi,rpi-otp children, firmware links and per-block word limits.
+	  Read-only metadata only: no mailbox access, OTP read, node registration
+	  or write permission even if the DTB contains an rw property.
+
+config RASPI4B_OTP
+	bool "Build read-only Pi 4B firmware OTP access"
+	depends on RASPI4B_OTP_RESOURCES && RPI_OTP && BCM2835_MAILBOX
+	depends on ARCH_ARM64 && ARCH_DCACHE && BUILD_FLAT && !SMP
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP
+	default n
+	help
+	  Bind validated OTP blocks to the owned Pi 4B firmware mailbox for
+	  read-only chunked access. Initialization performs no mailbox request
+	  and no boot call or device node is created. OTP writes are not exposed.
+
 config RASPI4B_LED_CONTROL
 	bool "Enable explicit Raspberry Pi 4B ACT/PWR LED control"
 	depends on RASPI4B_FIRMWARE

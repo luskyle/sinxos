@@ -19,6 +19,9 @@ E2BIG。驱动完整核对总长度、响应码、终止字、每个tag编号/�
 位/响应边界后才发布值和response_words；解锁失败也不发布成功。超时继续隔离
 共享buffer，下一次调用返回EBUSY。原单tag API由该实现包装，保留原参数/返回
 语义；固件版本、温度和时钟查询行为不变。
+OTP 读取复用同一 `bcm2835_mailbox_property` 接口和固定 128 字节缓冲：
+`RPI_OTP` 每次最多承载 26 值字，其中前三字给出 block/index/words，
+因此单个 post 最多返回 23 个 OTP 字；逾界、短响应或超时都不发布部分 OTP。
 
 多tag测试使用6 tag、30字的framebuffer式原子请求和双tag几何请求，并覆盖
 零长度tag、重复tag、值重叠/覆盖描述符、合并超限、响应码/终止字/编号/

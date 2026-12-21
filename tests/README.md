@@ -172,6 +172,11 @@ firmware/LED/regulator DTB 发现、重复节点和非法属性拒绝；`--firmw
 `test_led_shell.c` 另以模型验证 `leds status|open|restore` 和 act/pwr
 解析、活动会话显示、错误传播、恢复失败保留会话与重开；6 份命令反向
 控制全部被拒绝。
+`./tests/nvmem/run_tests.sh` 校验只读 OTP 核心参数、4 字节对齐、块/长度
+边界、23 字 mailbox 分块、单/多块请求内容、短响应、超时、分配失败和
+失败不发布；板级测试验证真实运行时 OTP DTB 的 otp/customer/private 三块、
+firmware phandle、重复 block、未知活动 OTP 节点、rw 不授权和 read-only
+组合。
 `./tests/clock/run_tests.sh` 检查 CPRMAN PLL/定点分频与源选择、固件时钟/
 复位 property 响应，以及 CPRMAN/firmware-clock/reset DTB 发现拒绝路径；
 另含 30 个 VPU mux/PLL channel/gate 组合及零分频/未知源边界，VPU
@@ -2329,3 +2334,16 @@ open/重复open、act/pwr on/off、错误状态/参数、写入错误传播、re
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-led-cli-20261222-arm64`和
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-led-cli-20261222-final-archive`；
 尚未在真机执行`leds`命令，`hardware_verified=false`。
+
+Pi 4B只读OTP回归（2026-12-22）：新增`tests/nvmem`，覆盖真实
+`rpi_otp.c`的GET_USER_OTP分块读取、26值字mailbox份额、23 OTP字上限、
+对齐/块边界、全部响应成功才发布、短响应/超时/分配失败不改输出，以及
+真实`raspi4b_otp_resources.c`/`raspi4b_otp.c`的运行时DTB三项固定节点、
+firmware phandle、唯一block、192字上限、未知活动OTP拒绝、`rw`不授权和
+read-only组合。7份反向控制全部编译成功并被拒绝；完整nvmem回归、Pi 4B
+配置依赖拒绝及真实BSP ARM64库/普通镜像/强制四API ELF通过，普通镜像
+无OTP入口。证据与归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-otp-20261222-arm64`和
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-otp-20261222-final-archive`；
+尚无boot调用、OTP设备节点或真机OTP读取，OTP写入口始终未实现，
+`hardware_verified=false`。

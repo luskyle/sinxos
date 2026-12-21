@@ -166,6 +166,16 @@ config BCM2835_MAILBOX
 	  through an exclusively owned mailbox.
 	  The board must validate the mapped registers and DMA buffer address.
 
+config RPI_OTP
+	bool "Read-only Raspberry Pi firmware user-OTP access"
+	depends on BCM2835_MAILBOX
+	default n
+	help
+	  Read word-aligned bytes from caller-selected Raspberry Pi firmware
+	  user-OTP blocks using GET_USER_OTP. Requests are staged into bounded
+	  mailbox chunks and published only after every response succeeds.
+	  Never writes OTP. Does not parse DTB, register a node or acquire a block.
+
 config BCM2835_FRAMEBUFFER
 	bool "Broadcom firmware framebuffer allocation and validation"
 	depends on BCM2835_MAILBOX
