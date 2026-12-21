@@ -6038,3 +6038,21 @@ HCI H4新增ACL编码0x02指示符、12位handle、PB/BC与16位小端数据长�
 ELF为`f45ecb9db87784c0ba547d9f50a522993ecd4ae5b4fa9626b2806e7424de4bb8`。
 证据见`/tmp/sinxos-hci-h4-acl-arm64-20261221`及归档。仍无ACL分片重组/调度、
 L2CAP/连接、真实数据包或蓝牙协议验收。
+
+### 2026-12-21：HCI Event/ACL 接收多路复用（无持续 worker/连接）
+
+HCI transport按H4指示符分流Event与ACL。`exchange_mux`在等待Command
+Complete/Status期间可把完整ACL交回调而保持原命令期限；旧exchange仍立即
+拒绝ACL。新增poll在1..1000000µs绝对期限内接收一个完整Event或ACL，
+没有首指示符的空闲超时返回ETIMEDOUT但不锁FAULT；读取部分包后超时、I/O、
+协议、未允许包型或回调错误均锁存FAULT。成功回调后解析器复位，回调中
+包指针只在本次调用内有效。
+
+模型覆盖Command中ACL交错、旧接口拒绝、Event后ACL、空闲后再接收、部分
+ACL超时、错误回调/类型、最后字节边界及参数。16份错误源码全部编译成功并
+被断言拒绝，完整蓝牙回归通过。ARM64真实库/普通镜像/强制六API ELF通过。
+普通ELF SHA-256 `33dd8eb195d21e9f8e0e13fe28a1521223fa2f54e8d00a29d8824823f90c2d01`，
+镜像`a120bf4eec3169bec6e5b9026b162642ae8e3790346cb6bccd98f2ca6b339a5a`，强制六API
+ELF `7766c4661c5ab047ebb803ab5384702b0309d32dc20aa3b671032edc231833ce`。
+证据`/tmp/sinxos-hci-transport-mux-arm64-20261221`及归档。仍无持续接收worker、
+ACL流控与分片重组、L2CAP、连接/配对或真实数据包。

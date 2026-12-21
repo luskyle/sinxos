@@ -1709,3 +1709,10 @@ H4核心，覆盖handle/PB/BC/小端长度、0..1021字节、最大/容量不足
 成功并被断言拒绝，完整蓝牙回归及ARM64真实库/普通镜像/强制八API ELF通过。
 证据`/tmp/sinxos-hci-h4-acl-arm64-20261221`；尚无分片重组、ACL调度、L2CAP
 或真实数据包。
+
+HCI传输多路复用回归（2026-12-21）：`tests/bluetooth/run_tests.sh`以真实
+transport/H4验证Command期间交错ACL、旧接口拒绝、连续Event/ACL poll、空闲
+超时健康重试、部分ACL超时隔离、回调/未允许类型/时序边界与失败后清除。
+16份错误源码编译成功并被断言拒绝，完整蓝牙回归及ARM64真实库/普通镜像/
+强制六API ELF通过。证据`/tmp/sinxos-hci-transport-mux-arm64-20261221`；尚无
+持续worker、ACL流控/重组、L2CAP、连接或真机。

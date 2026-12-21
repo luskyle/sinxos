@@ -51,6 +51,7 @@ int hci_transport_initialize(struct hci_transport_s *transport,
   transport->identity = transport;
   transport->ops = *ops;
   hci_h4_event_begin(&transport->parser);
+  hci_h4_acl_begin(&transport->acl_parser);
   transport->fault = false;
   return 0;
 }
@@ -91,13 +92,88 @@ static int dispatch_event(const struct hci_h4_event_packet_s *packet,
   return ret < 0 ? ret : 0;
 }
 
-int hci_transport_exchange(struct hci_transport_s *transport,
-                           uint16_t opcode, const uint8_t *parameters,
-                           size_t parameter_length,
-                           struct hci_transport_response_s *response,
-                           unsigned int timeout_us,
-                           hci_transport_event_fn event_callback,
-                           void *event_argument)
+#define PACKET_EVENT 1u
+#define PACKET_ACL 2u
+
+static int read_packet(struct hci_transport_s *transport, uint64_t start,
+                       unsigned int timeout_us, unsigned int allowed,
+                       unsigned int *kind, bool *started)
+{
+  *started = false;
+  unsigned int remaining;
+  int ret = remaining_us(transport, start, timeout_us, &remaining);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  uint8_t indicator;
+  ret = normal(transport->ops.read(transport->ops.context, &indicator, 1,
+                                   remaining));
+  if (ret < 0)
+    {
+      return ret;
+    }
+  *started = true;
+  uint64_t received = transport->ops.now_us(transport->ops.context);
+  if (received < start || received - start >= timeout_us)
+    {
+      return -ETIMEDOUT;
+    }
+  if (indicator == HCI_H4_EVENT_PACKET && (allowed & PACKET_EVENT) != 0)
+    {
+      *kind = PACKET_EVENT;
+      hci_h4_event_begin(&transport->parser);
+      ret = hci_h4_event_feed(&transport->parser, indicator);
+    }
+  else if (indicator == HCI_H4_ACL_PACKET && (allowed & PACKET_ACL) != 0)
+    {
+      *kind = PACKET_ACL;
+      hci_h4_acl_begin(&transport->acl_parser);
+      ret = hci_h4_acl_feed(&transport->acl_parser, indicator);
+    }
+  else
+    {
+      return -EPROTO;
+    }
+  for (;;)
+    {
+      ret = remaining_us(transport, start, timeout_us, &remaining);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      uint8_t byte;
+      ret = normal(transport->ops.read(transport->ops.context, &byte, 1,
+                                       remaining));
+      if (ret < 0)
+        {
+          return ret;
+        }
+      received = transport->ops.now_us(transport->ops.context);
+      if (received < start || received - start >= timeout_us)
+        {
+          return -ETIMEDOUT;
+        }
+      ret = *kind == PACKET_EVENT ?
+        hci_h4_event_feed(&transport->parser, byte) :
+        hci_h4_acl_feed(&transport->acl_parser, byte);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (ret == 1)
+        {
+          return 0;
+        }
+    }
+}
+
+int hci_transport_exchange_mux(
+  struct hci_transport_s *transport, uint16_t opcode,
+  const uint8_t *parameters, size_t parameter_length,
+  struct hci_transport_response_s *response, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument,
+  hci_transport_acl_fn acl_callback, void *acl_argument)
 {
   if (!valid(transport))
     {
@@ -135,34 +211,29 @@ int hci_transport_exchange(struct hci_transport_s *transport,
     }
 
   hci_h4_event_begin(&transport->parser);
+  hci_h4_acl_begin(&transport->acl_parser);
+  unsigned int allowed = PACKET_EVENT |
+    (acl_callback == NULL ? 0u : PACKET_ACL);
   struct hci_transport_response_s result;
   memset(&result, 0, sizeof(result));
   for (;;)
     {
-      ret = remaining_us(transport, start, timeout_us, &remaining);
+      unsigned int kind;
+      bool started;
+      ret = read_packet(transport, start, timeout_us, allowed, &kind,
+                        &started);
       if (ret < 0)
         {
           return fail(transport, ret);
         }
-      uint8_t byte;
-      ret = normal(transport->ops.read(transport->ops.context, &byte, 1,
-                                       remaining));
-      if (ret < 0)
+      if (kind == PACKET_ACL)
         {
-          return fail(transport, ret);
-        }
-      uint64_t received = transport->ops.now_us(transport->ops.context);
-      if (received < start || received - start >= timeout_us)
-        {
-          return fail(transport, -ETIMEDOUT);
-        }
-      ret = hci_h4_event_feed(&transport->parser, byte);
-      if (ret < 0)
-        {
-          return fail(transport, ret);
-        }
-      if (ret == 0)
-        {
+          ret = normal(acl_callback(acl_argument, &transport->acl_parser.packet));
+          if (ret < 0)
+            {
+              return fail(transport, ret);
+            }
+          hci_h4_acl_begin(&transport->acl_parser);
           continue;
         }
 
@@ -182,6 +253,76 @@ int hci_transport_exchange(struct hci_transport_s *transport,
     }
 }
 
+int hci_transport_exchange(struct hci_transport_s *transport,
+                           uint16_t opcode, const uint8_t *parameters,
+                           size_t parameter_length,
+                           struct hci_transport_response_s *response,
+                           unsigned int timeout_us,
+                           hci_transport_event_fn event_callback,
+                           void *event_argument)
+{
+  return hci_transport_exchange_mux(transport, opcode, parameters,
+                                    parameter_length, response, timeout_us,
+                                    event_callback, event_argument, NULL,
+                                    NULL);
+}
+
+int hci_transport_poll(struct hci_transport_s *transport,
+                       unsigned int timeout_us,
+                       hci_transport_event_fn event_callback,
+                       void *event_argument,
+                       hci_transport_acl_fn acl_callback,
+                       void *acl_argument, bool *received)
+{
+  if (!valid(transport))
+    {
+      return -ENODEV;
+    }
+  if (transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (received == NULL || timeout_us == 0 || timeout_us > 1000000u ||
+      (event_callback == NULL && acl_callback == NULL))
+    {
+      return -EINVAL;
+    }
+  *received = false;
+  uint64_t start = transport->ops.now_us(transport->ops.context);
+  unsigned int allowed = (event_callback == NULL ? 0u : PACKET_EVENT) |
+                         (acl_callback == NULL ? 0u : PACKET_ACL);
+  unsigned int kind;
+  bool started;
+  int ret = read_packet(transport, start, timeout_us, allowed, &kind,
+                        &started);
+  if (ret < 0)
+    {
+      return !started && ret == -ETIMEDOUT ? ret : fail(transport, ret);
+    }
+  if (kind == PACKET_EVENT)
+    {
+      ret = normal(event_callback(event_argument, &transport->parser.packet));
+      if (ret == 0)
+        {
+          hci_h4_event_begin(&transport->parser);
+        }
+    }
+  else
+    {
+      ret = normal(acl_callback(acl_argument, &transport->acl_parser.packet));
+      if (ret == 0)
+        {
+          hci_h4_acl_begin(&transport->acl_parser);
+        }
+    }
+  if (ret < 0)
+    {
+      return fail(transport, ret);
+    }
+  *received = true;
+  return 0;
+}
+
 int hci_transport_clear_fault(struct hci_transport_s *transport)
 {
   if (!valid(transport))
@@ -189,6 +330,7 @@ int hci_transport_clear_fault(struct hci_transport_s *transport)
       return -ENODEV;
     }
   hci_h4_event_begin(&transport->parser);
+  hci_h4_acl_begin(&transport->acl_parser);
   transport->fault = false;
   return 0;
 }

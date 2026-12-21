@@ -26,6 +26,8 @@ struct hci_transport_ops_s
 
 typedef int (*hci_transport_event_fn)(void *argument,
                                       const struct hci_h4_event_packet_s *event);
+typedef int (*hci_transport_acl_fn)(void *argument,
+                                    const struct hci_h4_acl_packet_s *packet);
 
 struct hci_transport_response_s
 {
@@ -38,6 +40,7 @@ struct hci_transport_s
   struct hci_transport_s *identity;
   struct hci_transport_ops_s ops;
   struct hci_h4_event_parser_s parser;
+  struct hci_h4_acl_parser_s acl_parser;
   bool fault;
 };
 
@@ -63,6 +66,32 @@ int hci_transport_exchange(struct hci_transport_s *transport,
                            unsigned int timeout_us,
                            hci_transport_event_fn event_callback,
                            void *event_argument);
+
+/* Multiplexed form permits ACL packets to be delivered during a Command
+ * wait. The legacy exchange above passes no ACL callback and rejects an ACL
+ * indicator immediately. Callbacks are nonreentrant and return zero or a
+ * negative errno; any callback error latches FAULT.
+ */
+int hci_transport_exchange_mux(
+  struct hci_transport_s *transport, uint16_t opcode,
+  const uint8_t *parameters, size_t parameter_length,
+  struct hci_transport_response_s *response, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument,
+  hci_transport_acl_fn acl_callback, void *acl_argument);
+
+/* Receive one complete Event or ACL packet within an absolute 1..1000000 us
+ * deadline and dispatch it to the matching callback. Idle expiry before the
+ * first indicator returns -ETIMEDOUT without latching FAULT; expiry after a
+ * partial packet or any callback/protocol error latches FAULT. At least one
+ * callback must be non-NULL and an unhandled packet type is rejected. Each
+ * packet callback aliases transport storage until the next transport call.
+ */
+int hci_transport_poll(struct hci_transport_s *transport,
+                       unsigned int timeout_us,
+                       hci_transport_event_fn event_callback,
+                       void *event_argument,
+                       hci_transport_acl_fn acl_callback,
+                       void *acl_argument, bool *received);
 
 /* Owner-only after fixing and draining the underlying transport. Restores the
  * event parser to its initial state and clears FAULT without writing hardware.

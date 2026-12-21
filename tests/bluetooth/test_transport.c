@@ -72,8 +72,10 @@ static void setup(struct hci_transport_s *transport, const uint8_t *input,
 
 struct callback_s
 {
-  unsigned int calls;
+  unsigned int calls, acl_calls;
   uint8_t last_event;
+  uint16_t acl_handle, acl_length;
+  uint8_t acl_pb, acl_first;
   bool fail;
 };
 
@@ -83,6 +85,18 @@ static int event_callback(void *argument,
   struct callback_s *callback = argument;
   callback->calls++;
   callback->last_event = event->event;
+  return callback->fail ? -EIO : 0;
+}
+
+static int acl_callback(void *argument,
+                        const struct hci_h4_acl_packet_s *packet)
+{
+  struct callback_s *callback = argument;
+  callback->acl_calls++;
+  callback->acl_handle = packet->handle;
+  callback->acl_pb = packet->pb;
+  callback->acl_length = packet->length;
+  callback->acl_first = packet->length == 0 ? 0 : packet->payload[0];
   return callback->fail ? -EIO : 0;
 }
 
@@ -242,11 +256,116 @@ static void validation(void)
   assert(hci_transport_uninitialize(&transport) == -ENODEV);
 }
 
+static void multiplex_and_poll(void)
+{
+  const uint8_t acl[] = {0x02, 0x34, 0x22, 2, 0, 0xaa, 0xbb};
+  const uint8_t reset[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x03, 0x0c, 0x00};
+  const uint8_t mixed[] =
+    {0x02, 0x34, 0x22, 2, 0, 0xaa, 0xbb,
+     0x04, 0x0e, 0x04, 0x01, 0x03, 0x0c, 0x00};
+  struct hci_transport_s transport;
+  struct hci_transport_response_s response;
+  struct callback_s callback;
+  bool received = true;
+
+  memset(&callback, 0, sizeof(callback));
+  setup(&transport, mixed, sizeof(mixed));
+  assert(!hci_transport_exchange_mux(&transport, 0x0c03, NULL, 0,
+                                     &response, 1000, event_callback,
+                                     &callback, acl_callback, &callback));
+  assert(callback.calls == 0 && callback.acl_calls == 1 &&
+         callback.acl_handle == 0x0234 && callback.acl_pb == 2 &&
+         callback.acl_length == 2 && callback.acl_first == 0xaa &&
+         response.result.opcode == 0x0c03);
+
+  setup(&transport, mixed, sizeof(mixed));
+  assert(hci_transport_exchange(&transport, 0x0c03, NULL, 0, &response,
+                                1000, NULL, NULL) == -EPROTO &&
+         transport.fault);
+
+  const uint8_t packets[] =
+    {0x04, 0x13, 0x01, 0x01,
+     0x02, 0x34, 0x22, 2, 0, 0xaa, 0xbb};
+  memset(&callback, 0, sizeof(callback));
+  setup(&transport, packets, sizeof(packets));
+  assert(!hci_transport_poll(&transport, 1000, event_callback, &callback,
+                             acl_callback, &callback, &received));
+  assert(received && callback.calls == 1 && callback.last_event == 0x13 &&
+         callback.acl_calls == 0 && !transport.fault);
+  assert(!hci_transport_poll(&transport, 1000, event_callback, &callback,
+                             acl_callback, &callback, &received));
+  assert(received && callback.calls == 1 && callback.acl_calls == 1 &&
+         callback.acl_handle == 0x0234 && callback.acl_first == 0xaa);
+
+  setup(&transport, NULL, 0);
+  received = true;
+  assert(hci_transport_poll(&transport, 100, event_callback, &callback,
+                            acl_callback, &callback, &received) ==
+         -ETIMEDOUT && !received && !transport.fault);
+  model.input = acl; model.input_length = sizeof(acl); model.input_offset = 0;
+  assert(!hci_transport_poll(&transport, 100, event_callback, &callback,
+                             acl_callback, &callback, &received));
+
+  const uint8_t partial[] = {0x02, 0x34};
+  setup(&transport, partial, sizeof(partial));
+  received = true;
+  assert(hci_transport_poll(&transport, 100, event_callback, &callback,
+                            acl_callback, &callback, &received) ==
+         -ETIMEDOUT && !received && transport.fault);
+  assert(hci_transport_poll(&transport, 100, event_callback, &callback,
+                            acl_callback, &callback, &received) == -EUCLEAN);
+  assert(!hci_transport_clear_fault(&transport));
+
+  memset(&callback, 0, sizeof(callback)); callback.fail = true;
+  setup(&transport, acl, sizeof(acl));
+  assert(hci_transport_poll(&transport, 100, event_callback, &callback,
+                            acl_callback, &callback, &received) == -EIO &&
+         transport.fault);
+
+  setup(&transport, acl, sizeof(acl));
+  assert(hci_transport_poll(&transport, 100, event_callback, &callback,
+                             NULL, NULL, &received) == -EPROTO &&
+         transport.fault);
+
+  setup(&transport, reset, sizeof(reset));
+  assert(hci_transport_poll(&transport, 100, NULL, NULL, acl_callback,
+                            &callback, &received) == -EPROTO &&
+         transport.fault);
+
+  const uint8_t bad[] = {0x01, 0, 0};
+  setup(&transport, bad, sizeof(bad));
+  assert(hci_transport_poll(&transport, 100, event_callback, &callback,
+                            acl_callback, &callback, &received) == -EPROTO &&
+         transport.fault);
+
+  setup(&transport, reset, sizeof(reset));
+  model.read_tick = 100;
+  assert(hci_transport_poll(&transport, 700, event_callback, &callback,
+                            acl_callback, &callback, &received) ==
+         -ETIMEDOUT && transport.fault);
+
+  memset(&model, 0, sizeof(model));
+  memset(&transport, 0, sizeof(transport));
+  assert(!hci_transport_initialize(&transport, &ops));
+  assert(hci_transport_poll(NULL, 1, event_callback, &callback,
+                            NULL, NULL, &received) == -ENODEV);
+  assert(hci_transport_poll(&transport, 0, event_callback, &callback,
+                            NULL, NULL, &received) == -EINVAL);
+  assert(hci_transport_poll(&transport, 1000001, event_callback, &callback,
+                            NULL, NULL, &received) == -EINVAL);
+  assert(hci_transport_poll(&transport, 100, NULL, NULL, NULL, NULL,
+                            &received) == -EINVAL);
+  assert(hci_transport_poll(&transport, 100, event_callback, &callback,
+                            NULL, NULL, NULL) == -EINVAL);
+}
+
 int main(void)
 {
   responses();
   asynchronous_and_faults();
   validation();
+  multiplex_and_poll();
   puts("HCI transport tests passed.");
   return 0;
 }
