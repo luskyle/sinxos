@@ -5558,3 +5558,10 @@ identity I²S映射和ARM generic timer，调用同一设备组合初始化。�
 仍需调用者证明父PLL持续稳定。实际ARM64普通镜像SHA-256
 `a4e8bc596859305e504571e06d5d3b3d3b63d744822ce4ec4f1d4481d7387c9f`，
 强制八API ELF `227e8c598fe534345f754551c9538044d09b47929aa22686150e212be04a1a7d`。
+
+
+设备组合补充：`raspi4b_i2s_device_initialize`增加进程内唯一owner占用，第二
+实例在建立任何时钟/引脚租约前返回EBUSY；成功close或完全失败初始化才释放，
+清理不确定时保留claim。若bus已部分建立且清理失败，初始化返回EUCLEAN但把
+faulted对象发布给调用者以支持recover_close。发布只重绑仍活跃的core/PCM
+identity，避免为已卸载core创建虚假对象。对应恢复与并发模型通过。

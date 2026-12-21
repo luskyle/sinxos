@@ -13,6 +13,8 @@
 #include "raspi4b_clock.h"
 #include "raspi4b_pinctrl.h"
 
+static bool g_i2s_device_claimed;
+
 static bool wraps(const void *p, size_t size)
 {
   return (uintptr_t)p > UINTPTR_MAX - size;
@@ -148,6 +150,10 @@ int raspi4b_i2s_device_initialize(
     {
       return -EBUSY;
     }
+  if (g_i2s_device_claimed)
+    {
+      return -EBUSY;
+    }
   if ((!all_io_null(&config->io) && !complete_io(&config->io)) ||
       (!all_pcm_null(&config->pcm_ops) &&
        (config->pcm_ops.read == NULL || config->pcm_ops.write == NULL ||
@@ -157,10 +163,12 @@ int raspi4b_i2s_device_initialize(
     }
 
   struct raspi4b_i2s_resources_s resources;
+  g_i2s_device_claimed = true;
   int ret = raspi4b_i2s_resources(config->fdt, config->fdt_size,
                                   &resources);
   if (ret < 0)
     {
+      g_i2s_device_claimed = false;
       return ret;
     }
   struct bcm2711_pinctrl_s *pinctrl = config->pinctrl;
@@ -173,6 +181,7 @@ int raspi4b_i2s_device_initialize(
         }
       if (ret < 0)
         {
+          g_i2s_device_claimed = false;
           return ret;
         }
     }
@@ -184,6 +193,7 @@ int raspi4b_i2s_device_initialize(
                                       local.original);
   if (ret < 0)
     {
+      g_i2s_device_claimed = false;
       return ret;
     }
   struct bcm2711_pcm_clock_ops_s pcm = config->pcm_ops;
@@ -197,6 +207,7 @@ int raspi4b_i2s_device_initialize(
     &local.clock, config->parent_hz, config->source, &pcm, config->cprman);
   if (ret < 0)
     {
+      g_i2s_device_claimed = false;
       return ret;
     }
 
@@ -221,8 +232,9 @@ int raspi4b_i2s_device_initialize(
     {
       ret = raspi4b_i2s_bus_initialize(&local.bus, &bus);
     }
-  if (ret < 0)
+  if (ret < 0 && local.bus.identity == NULL)
     {
+      g_i2s_device_claimed = false;
       return ret;
     }
   struct bcm2711_pin_lease_s **lease_link = NULL;
@@ -235,6 +247,7 @@ int raspi4b_i2s_device_initialize(
         }
       if (*lease_link != &local.bus.pins)
         {
+          g_i2s_device_claimed = false;
           return -EUCLEAN;
         }
     }
@@ -245,7 +258,10 @@ int raspi4b_i2s_device_initialize(
    * the complete lifecycle has initialized successfully.
    */
   device->bus.identity = &device->bus;
-  device->bus.core.identity = &device->bus.core;
+  if (device->bus.core.identity != NULL)
+    {
+      device->bus.core.identity = &device->bus.core;
+    }
   device->bus.core.ops.context = &device->bus;
   device->bus.platform.context = &device->clock;
   if (device->clock.pcm.identity != NULL)
@@ -256,7 +272,7 @@ int raspi4b_i2s_device_initialize(
     {
       *lease_link = &device->bus.pins;
     }
-  return 0;
+  return ret;
 }
 
 int raspi4b_i2s_device_initialize_board(struct raspi4b_i2s_device_s *device,
@@ -327,6 +343,7 @@ static int close_device(struct raspi4b_i2s_device_s *device, bool recover)
                       raspi4b_i2s_bus_close(&device->bus);
   if (ret == 0)
     {
+      g_i2s_device_claimed = false;
       memset(device, 0, sizeof(*device));
     }
   return ret;

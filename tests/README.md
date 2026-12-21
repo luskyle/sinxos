@@ -1538,3 +1538,8 @@ CPRMAN父源不匹配拒绝、完整初始化→apply→FIFO write→close、原
 I²S板级发现入口回归（2026-12-21）：initialize_board验证空/非法source拒绝，
 时钟未初始化时返回ENODEV且不污染device；正确FDT/CPRMAN路径由真实模型与
 配置依赖隔离覆盖。ARM64增加强制8 API ELF并通过。
+
+I²S设备单所有权/保留故障回归：第二device并发初始化返回EBUSY；
+持久pinctrl失败使初始化返回EUCLEAN但发布可恢复device，修复后recover_close
+成功并释放claim。发布时只重绑仍存在的core/PCM身份，不再为已卸载core
+伪造identity。

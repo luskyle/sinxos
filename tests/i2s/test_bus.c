@@ -823,6 +823,10 @@ static void device_composition(void)
          !device.ready);
   assert(raspi4b_i2s_device_initialize(&device, &config) == 0 &&
          device.ready && device.bus.ready);
+  struct raspi4b_i2s_device_s second;
+  memset(&second, 0, sizeof(second));
+  assert(raspi4b_i2s_device_initialize(&second, &config) == -EBUSY &&
+         !second.ready);
   assert(raspi4b_i2s_device_initialize_board(NULL, 1) == -EINVAL);
   assert(raspi4b_i2s_device_initialize_board(&device, 7) == -EINVAL);
   struct bcm2835_i2s_config_s audio = tx_config(48000, 16);
@@ -831,12 +835,24 @@ static void device_composition(void)
   const uint32_t words[2] = {0x12345678u, 0x9abcdef0u};
   assert(raspi4b_i2s_device_write(&device, words, 2, 1000) == 0);
   assert(raspi4b_i2s_device_close(&device) == 0);
-  allow_unheld_io = false;
   assert(!device.ready && !device.bus.identity);
   assert(pcm_model.ctl == 6 && pcm_model.div == 0x3000);
   assert(!f.platform_held && f.gpio.claimed == 0 &&
          f.pin_writes == f.pin_barriers &&
          !memcmp(f.regs, f.original_regs, sizeof(f.regs)));
+
+  setup(&f, false);
+  memset(&pcm_model, 0, sizeof(pcm_model));
+  pcm_model.ctl = 6;
+  pcm_model.div = 0x3000;
+  f.pin_fail_write = f.pin_persistent = f.pin_effect = true;
+  config.parent_hz = 54000000;
+  int ret = raspi4b_i2s_device_initialize(&device, &config);
+  assert(ret == -EUCLEAN && device.ready && device.bus.fault);
+  memset(&second, 0, sizeof(second));
+  assert(raspi4b_i2s_device_initialize(&second, &config) == -EBUSY);
+  f.pin_fail_write = f.pin_persistent = f.pin_effect = false;
+  assert(raspi4b_i2s_device_recover_close(&device) == 0 && !device.ready);
 
   setup(&f, false);
   memset(&pcm_model, 0, sizeof(pcm_model));
