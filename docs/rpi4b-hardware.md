@@ -8197,3 +8197,25 @@ video回归全部通过。`test_edid.c`覆盖1/3块、终止status、扩展缺�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-edid-20261222-reverse`。
 仍需真实显示器EDID、HPD、HDMI模式/blank、颜色/像素和真机显示验收；
 `hardware_verified=false`，HDMI及全部20类硬件目标仍未完成。
+
+2026-12-22：EDID只读shell命令。新增默认关闭的`RASPI4B_EDID_CLI`，注册
+`edid status|read`。status只报告上次成功读取的内存快照和last_error，不访问
+硬件；read显式调用一次`raspi4b_edid_read`，成功后输出manufacturer、product、
+serial、版本、数字/模拟输入、厘米尺寸和块数；失败保留旧快照、记录
+last_error并返回原错误。命令不打印原始字节，不改变HDMI模式、HPD、
+framebuffer、像素或设备节点。
+
+`test_edid_shell.c`覆盖参数、status无硬件访问、read成功/失败、旧快照保留、
+输出字段和错误传播；7份反向控制均编译成功并被断言拒绝，完整video回归、
+Pi 4B配置隔离通过。启用EDID_CLI的真实BSP ARM64构建生成库、普通ELF、raw
+镜像及强制三符号ELF，普通镜像含命令与完整mailbox读取链，强制ELF `nm -u`
+为空。普通ELF SHA-256
+`17f71b25e25836bd7a8bbdbd169866db04c1075a75d06640494e175631d37da3`，raw镜像
+`a7105a0837957c9242ef5856b1979eb5dbeb909a00e3d06029f0193bfb928ef8`，强制ELF
+`ac1b5d1c5038f4c3a9db06ac5dbb0b9c21979660f1e2bf9fa4c04037ffcc5373`。
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-edid-cli-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-edid-cli-20261222-reverse`。
+仍需真机执行EDID命令、真实显示器/HPD、HDMI模式和物理像素验收；
+`hardware_verified=false`，HDMI及全部20类硬件目标仍未完成。

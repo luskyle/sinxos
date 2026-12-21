@@ -10,10 +10,11 @@ platform_binary="$(mktemp)"
 dev_binary="$(mktemp)"
 board_dev_binary="$(mktemp)"
 edid_binary="$(mktemp)"
+edid_shell_binary="$(mktemp)"
 fixture="$(mktemp)"
 trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${platform_binary}" "${dev_binary}" "${board_dev_binary}" \
-  "${edid_binary}" \
+  "${edid_binary}" "${edid_shell_binary}" \
   "${fixture}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -DCONFIG_ARCH_DCACHE \
@@ -33,6 +34,15 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_edid.c" \
   -o "${edid_binary}"
 "${edid_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/firmware/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/video" -I"${root}/drivers/mailbox" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_edid_shell.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_edid_shell.c" \
+  -o "${edid_shell_binary}"
+"${edid_shell_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/video/test_surface.c" \

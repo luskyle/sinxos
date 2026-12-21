@@ -2587,3 +2587,14 @@ Pi 4B HDMI EDID只读回归（2026-12-22）：新增`test_edid.c`及真实
 反向控制
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-edid-20261222-reverse`。
 尚无真实显示器EDID/HPD/模式切换/物理像素验收，hardware_verified=false。
+
+Pi 4B EDID shell回归（2026-12-22）：新增`test_edid_shell.c`与真实
+`raspi4b_edid_shell.c`，验证status无硬件访问、read显式调用、成功摘要、
+失败last_error传播和旧快照保留、无效参数/命令拒绝。7份反向控制均编译成功
+并被断言拒绝；完整video回归与Pi 4B配置隔离通过。启用EDID_CLI的真实BSP
+ARM64构建生成库、普通ELF/raw镜像和强制三符号ELF，普通镜像包含
+`g_raspi4b_edid_command`及完整mailbox读链，强制ELF `nm -u`为空。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-edid-cli-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-edid-cli-20261222-reverse`。
+尚无真机EDID命令执行、显示器检测或HDMI模式/像素验收，hardware_verified=false。

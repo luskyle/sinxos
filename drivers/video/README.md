@@ -318,3 +318,13 @@ board wrapper只从当前FDT/持久mailbox缓冲取得已校验寄存器与DMA�
 强制两API ELF通过，强制ELF `nm -u`为空，普通镜像无未使用EDID入口。
 连续VPU约束之外，真实显示器EDID、HPD/模式切换、颜色/像素和真机显示仍未
 验收；全部20类硬件目标仍未完成。
+
+2026-12-22，新增默认关闭的`RASPI4B_EDID_CLI`，在Pi 4B shell注册`edid`。
+`edid status`只读取上一次成功读取的内存快照并报告valid/last_error，不访问
+mailbox/硬件；`edid read`显式调用`raspi4b_edid_read`一次，成功后替换快照并
+输出manufacturer/product/serial/version/digital-or-analog/size_cm/blocks；
+失败保存last_error、保留上一次成功快照并向shell返回原错误。输出不打印原始
+EDID字节，不提供模式、HPD、blank或像素命令。测试覆盖参数、只读status、
+成功/失败read、旧快照保留、正格式输出和负错误传播；7份shell反向控制编译
+后被拒绝。真实BSP ARM64启用EDID_CLI后普通镜像包含命令和完整mailbox读链，
+强制三符号ELF `nm -u`为空；仍无真机显示器读取或模式/像素验收。

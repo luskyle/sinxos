@@ -403,6 +403,16 @@ config RASPI4B_EDID
 	  resources and perform one bounded, read-only EDID read. No boot call,
 	  HDMI mode change, hot-plug action, framebuffer write or OS node exists.
 
+config RASPI4B_EDID_CLI
+	bool "Register the read-only Raspberry Pi 4B EDID shell command"
+	depends on RASPI4B_EDID
+	default n
+	help
+	  Register 'edid status|read'. status returns the last in-memory parsed
+	  snapshot without hardware access; read performs one explicit mailbox EDID
+	  read and reports identity/timing metadata. No display mode or pixel state
+	  is changed and no EDID is read automatically during boot.
+
 config RASPI4B_PWM_SESSION
 	bool "Enable explicit Raspberry Pi 4B PWM control sessions"
 	depends on RASPI4B_PWM_BOARD

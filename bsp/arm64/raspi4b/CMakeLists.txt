@@ -298,6 +298,12 @@ if(CONFIG_RASPI4B_EDID)
   endif()
   target_sources(board PRIVATE src/raspi4b_edid.c)
 endif()
+if(CONFIG_RASPI4B_EDID_CLI)
+  if(NOT CONFIG_RASPI4B_EDID)
+    message(FATAL_ERROR "Pi 4B EDID shell command requires RASPI4B_EDID")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_edid_shell.c)
+endif()
 if(CONFIG_RASPI4B_I2C_BUS)
   if(NOT CONFIG_RASPI4B_I2C_RESOURCES OR NOT CONFIG_BCM2711_BSC_MASTER OR
      NOT CONFIG_RASPI4B_PINCTRL OR NOT CONFIG_BCM2711_PINCTRL OR

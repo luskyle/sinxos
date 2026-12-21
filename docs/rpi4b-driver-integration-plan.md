@@ -1532,3 +1532,12 @@ version/checksum和扩展块check；额外下一块探测防止声明与固件�
 video、firmware/power/OTP回归、Pi 4B配置隔离及真实BSP ARM64普通ELF/raw镜像/
 强制两API ELF通过，普通镜像无EDID入口。仍无自然真实显示器EDID、HPD、
 模式切换/像素验收，hardware_verified=false；全部20类硬件目标仍未完成。
+
+2026-12-22 EDID只读shell入口：新增默认关闭RASPI4B_EDID_CLI，注册`edid
+status|read`。status只读上次成功内存快照、不访问硬件；read显式执行一次
+mailbox读取并报告manufacturer/product/serial/version/input/size/blocks，
+失败保留旧快照与last_error并返回原错误，不打印原始EDID字节、不修改HDMI/
+HPD/framebuffer。7份shell反向控制编译后被拒绝；完整video回归、Pi 4B配置
+隔离及启用CLI的真实BSP ARM64普通ELF/raw镜像/强制三符号ELF通过，普通镜像含
+命令与完整读链，强制ELF nm -u为空，hardware_verified=false；真实显示器
+读取、模式/像素验收仍缺，全部20类硬件目标仍未完成。
