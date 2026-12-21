@@ -167,6 +167,15 @@ mini UART，要求native CS全部未路由。CPHA1/native CS、实际AUX DTB资�
 映射/gate/clock/pin/GPIO provider、OS入口和指定外设/逻辑分析仪验收仍未
 完成，不能把模型或独立ELF当作AUX或全硬件支持完成。
 
+2026-12-21 AUX SPI板级资源后续：默认关闭的
+`RASPI4B_AUX_SPI_RESOURCES` 已校验Pi 4B SPI1节点/MMIO/共享IRQ拓扑、
+CPRMAN→AUX clock1门控链、显式active-low GPIO CS、1..32个mode0/2单lane
+外设、GPIO19..21 ALT4路由及pin/GPIO/MMIO冲突；只读失败不发布、不改DTB。
+真实基础DTB默认禁用且启用后仍缺CS/pinctrl，SPI2无Pi 4B可用路由证据，
+明确拒绝。86个场景、20个编译成功反向控制、配置拒绝和两种ARM64实际库/
+普通镜像/独立五API ELF通过。下一步实现真实AUX gate/clock/pin/GPIO
+provider与失败保留/恢复生命周期，再接OS入口和指定外设；尚未新增真机证据。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

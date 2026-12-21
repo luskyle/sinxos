@@ -4786,3 +4786,55 @@ SD写入、U-Boot修改或新增真机证据；CPHA1、native CS、实际AUX资�
 gate/clock/pin/GPIO provider、OS入口及指定外设/逻辑分析仪验收仍是缺项。
 原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立介质CRC→指定键鼠
 的物理恢复顺序及全部20类硬件范围保持。
+
+
+### 2026-12-21：AUX SPI 板级 DTB 资源只读校验（未接provider/OS、无新增真机）
+
+默认关闭的 `RASPI4B_AUX_SPI_RESOURCES` 在
+`bsp/arm64/raspi4b/src/raspi4b_aux_spi_resources.c/.h` 发布唯一的只读资源
+验证接口。它要求Pi 4B根、已启用 `/soc/spi@7e215080`、
+`brcm,bcm2835-aux-spi`、精确 `0x40`映射、共享GIC input93/中断ID125
+level-high、CPRMAN clock20、唯一 `/soc/aux@7e215000` 的8字节门控块及
+`#clock-cells=1`、目标引用AUX clock1和GPIO provider。mini UART/SPI1/SPI2
+对应AUX_ENABLES位0/1/2；校验得到的SPI1门控掩码2只是待BSP取得的门控
+说明，解析器不写gate、不登记共享IRQ。
+
+`cs-gpios`必须显式列出1..32项，每项是GPIO provider、唯一GPIO0..57及
+`GPIO_ACTIVE_LOW` raw flag1；拒绝空/错误provider、重复/重叠引脚、其他
+极性、损坏长度、`num-cs`不一致。1..32个已启用子设备须有完整compatible、
+reg、非零最高频率，只接纳MSB-first单lane mode0/2；CPHA1、CS-high、LSB、
+3-wire、非1 bus width和未知能力拒绝。
+
+Pi 4B只准入SPI1的GPIO19 MISO、GPIO20 MOSI、GPIO21 SCLK ALT4路由，目标
+只能有一个default pinctrl状态且恰好三根信号；native CE0/1/2不得作为SPI
+功能路由。SPI2没有已核实的Pi 4B可用外部路由，资源API明确返回ENOTSUP，
+保留公共核心供以后有证据的板型使用。共享总线校验将CS GPIO也纳入占用mask，
+检查其他启用节点的pinctrl、GPIO consumer/hog和MMIO重叠；任何失败不发布
+输出、不修改DTB，且没有MMIO、gate写、IRQ/clock/pin/GPIO申请或节点注册。
+
+`bash tests/spi/run_tests.sh [真实基础DTB]` 新增86个只读场景。合成夹具
+验证单/双CS、mode0/2、可选controller/width及AUX/clock/GPIO/IRQ链、69类
+畸形字段/能力拒绝和pinctrl/GPIO/MMIO/重复provider冲突。真实基础DTB中
+SPI1禁用返回ENODEV；只在内存启用后仍缺显式CS/pinctrl而返回EINVAL，SPI2
+返回ENOTSUP。20个错误源码全部编译成功并被断言拒绝，前后基线通过；错误
+覆盖CS极性/重复/provider、num-cs、零频率、CPHA1、设备映射、引脚功能/
+额外引脚、CS与信号重叠、漏冲突/消费者、IRQ/时钟链、gate位、slave和失败
+输出发布。配置测试确认默认关闭并拒绝缺DEVICE_TREE或LIBC_FDT。
+
+QEMU普通shell和实际板HID runtime配置均实际编译AUX核心与资源模块，生成
+正常库/ELF/镜像及强制保留五个API的独立ELF；普通ELF没有AUX核心或资源
+调用，独立ELF包含实际资源与核心代码且 `nm -u`为空。既有RWX LOAD告警保留。
+
+| 构建 | 普通镜像 SHA-256 | 独立五API ELF SHA-256 |
+| --- | --- | --- |
+| QEMU普通shell + AUX资源/核心 | `3c47352d2e5b201f75ea2e245b14e92fbd6c4f4c302e0e3d097d0de053c67aab` | `67a7f197c000634f100c9209835626e7692139e2464623e36aa0072a50caa26c` |
+| 实际板HID runtime + AUX资源/核心 | `268955cce85ba7372b01b0a601618557ecb2334007f9b89bdc73806ab7cce317` | `01aa9abb5af555c48d162a57bc19a0d2043890bcd0f9880ce52ad4de163b0473` |
+
+证据索引 `/tmp/sinxos-aux-spi-board-manifest-20261221.json`，日志为
+`/tmp/sinxos-aux-spi-board-{tests,config,mutations,arm64}-20261221.log`，反向
+控制和产物归档在 `/tmp/sinxos-aux-spi-board-mutations-20261221/` 与
+`/tmp/sinxos-aux-spi-board-arm64-20261221/`。仍缺实际AUX gate/clock/pin/
+GPIO provider及失败保留/恢复生命周期、OS入口/节点、Pi 4B SPI2路由、
+CPHA1/native CS和指定外设/逻辑分析仪验收。没有串口命令、镜像加载、SD写入、
+U-Boot修改或新增真机证据；原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB
+RAM/独立介质CRC→指定键鼠的恢复顺序及全部20类范围保持。

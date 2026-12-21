@@ -1314,3 +1314,18 @@ SMP。QEMU普通shell和实际板HID runtime配置均构建真实AUX库、正常
 `/tmp/sinxos-aux-spi-manifest-20261219.json`。这不是AUX引脚/Pi 4B真机验收，
 实际资源/gate/provider/OS入口、CPHA1、native CS、指定外设波形和失败恢复
 仍待完成，全部20类范围和原SD恢复顺序保持。
+
+
+AUX SPI板级DTB资源回归（2026-12-21）：`tests/spi/run_tests.sh` 现编译真实
+`raspi4b_aux_spi_resources.c` 和共享 `raspi4b_bus_dtb.c`，通过独立
+`aux_fixture.dts` 执行86个只读场景。覆盖Pi 4B SPI1精确MMIO、共享IRQ拓扑
+（DT input93→中断ID125）、CPRMAN→AUX clock1、8字节AUX gate provider、
+GPIO provider、1..32显式active-low GPIO CS、mode0/2单lane子设备、GPIO19..21
+ALT4以及pinctrl/GPIO/MMIO/重复provider冲突；69类畸形字段与能力拒绝，失败
+不发布输出且不修改DTB。真实基础DTB保持禁用时返回ENODEV，仅在内存启用后
+仍因缺CS/pinctrl拒绝，SPI2无Pi 4B可用路由证据返回ENOTSUP。20份错误源码均
+编译成功并被断言拒绝，前后基线通过；配置隔离验证默认关闭和两种缺失依赖
+拒绝。QEMU与硬件runtime配置实际构建库/普通ELF/镜像以及强制五API ELF，
+普通ELF没有AUX核心/资源入口，独立ELF无未解析符号。证据
+`/tmp/sinxos-aux-spi-board-manifest-20261221.json`。没有真实gate/clock/pin/
+GPIO provider、失败恢复生命周期、OS入口、指定外设或新增真机验收。

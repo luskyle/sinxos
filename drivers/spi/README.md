@@ -304,3 +304,63 @@ AUX引脚可用。实际AUX DTB资源/映射/共享gate、可写时钟和GPIO pr
 OS适配/设备入口、CPHA1、native CS、其他位宽/模式、IRQ/DMA、指定外设
 接线和逻辑分析仪/失败恢复验收仍待完成；原SD恢复顺序和其余20类硬件缺项
 保持。证据索引为 `/tmp/sinxos-aux-spi-manifest-20261219.json`。
+
+
+## AUX SPI 板级 DTB 资源（2026-12-21，只读校验）
+
+默认关闭的 `RASPI4B_AUX_SPI_RESOURCES` 位于
+`bsp/arm64/raspi4b/src/raspi4b_aux_spi_resources.c/.h`，只依赖
+DEVICE_TREE/LIBC_FDT。`raspi4b_aux_spi_resources(fdt,size,bus,out)` 校验
+Pi 4B 上已启用的AUX控制器并发布描述，不进行MMIO、不写AUX_ENABLES、不登记
+IRQ、不申请clock/pin/GPIO或写DTB。它记录共享AUX块地址、门控位、CPRMAN
+父时钟、显式GPIO CS和每台设备的模式/最高频率，供将来实际provider使用。
+
+资源链必须精确对应 `/soc/spi@7e215080`（SPI1）的
+`brcm,bcm2835-aux-spi`、`0x7e215080/0x40`映射、父节点、cell布局和唯一
+reg项；DTB共享IRQ输入93经公共解析器映射为中断ID125且为level-high，核心
+轮询不注册该共享IRQ。`/soc/aux@7e215000` 必须是唯一已启用的
+`brcm,bcm2835-aux`，范围 `8`、`#clock-cells=1`，其父时钟为唯一CPRMAN
+clock20；目标 `clocks` 必须引用该AUX provider的索引1。时钟门控语义参考
+Linux v6.12 `clk-bcm2835-aux.c`：mini UART、SPI1、SPI2分别对应共享
+AUX_ENABLES的位0、1、2。provider必须原子保留其他位，当前解析器只输出本次
+校验的SPI1门控掩码2（`aux_enable_mask`），不能把它当作已经取得的gate
+lease。
+
+Linux v6.12 [`brcm,bcm2835-aux-spi.txt`](https://github.com/torvalds/linux/blob/v6.12/Documentation/devicetree/bindings/spi/brcm,bcm2835-aux-spi.txt)
+规定原生CS不受支持，故 `cs-gpios` 是必要属性。每项必须是唯一GPIO provider
+的三cell描述：已启用GPIO provider、GPIO0..57内唯一引脚、Linux
+`GPIO_ACTIVE_LOW`（raw flags 1）；拒绝空phandle、重复/重叠引脚、其他
+provider/flag和损坏长度。`num-cs`可省略，存在时必须等于列表项数；列表
+1..32项，`chip_select_mask`给出全部外部CS索引，`device_mask`只包含已启用
+子设备的子集。1..32个已启用子设备各须有完整非空compatible、reg、非零
+spi-max-frequency；只接受MSB-first、单lane、mode0/2，拒绝CPHA1、
+spi-cs-high、LSB、3-wire、其他rx/tx宽度、未知spi-*属性及缺失外设。
+
+Pi 4B只接纳已核实的SPI1外部信号路由：GPIO19 MISO、GPIO20 MOSI、GPIO21
+SCLK，均为ALT4（raw FSEL3），对应官方手册§5.3表94。目标只能有一个default
+pinctrl状态且恰好路由这三根信号；native CE0/1/2（GPIO18/17/16）或额外
+引脚出现在SPI功能组中会拒绝。官方Raspberry Pi SPI文档也说明SPI2只用于
+部分Compute Module、CM4例外；Pi 4B没有已核实的可用SPI2外部路由，所以
+bus=2明确返回ENOTSUP，公共寄存器核心仍可供其他有路由证据的板型复用。
+
+共享 `raspi4b_bus_dtb` 先归一化legacy/generic pin组及pull，再检查其他已
+启用节点的pinctrl、GPIO consumer/hog和直接/soc MMIO范围；CS GPIO引脚也
+并入已占用mask，防止其他owner抢占。任何失败都不发布输出且不改DTB。
+
+`bash tests/spi/run_tests.sh [真实基础DTB]` 新增86个只读场景：合成夹具覆盖
+单/双CS、mode0/2、可选controller/width属性、完整AUX/CPRMAN/GPIO/IRQ/clock
+拓扑、69类畸形字段和外设能力拒绝，以及pinctrl/GPIO/MMIO/重复provider冲突；
+真实基础DTB保持SPI1禁用时返回ENODEV，内存中仅启用后仍因没有显式GPIO CS/
+安全pinctrl返回EINVAL，SPI2返回ENOTSUP。20个错误实现均编译成功并被断言
+拒绝，前后基线通过，涵盖错误CS极性/重复/关系、num-cs、零频率、CPHA1、
+设备GPIO映射、信号功能/额外引脚、CS与信号重叠、漏冲突/CS消费者、IRQ/
+时钟链、gate位、controller能力和失败输出发布。配置隔离确认默认关闭，
+缺DEVICE_TREE/LIBC_FDT拒绝。
+
+QEMU普通shell和实际板HID runtime配置都实际编译AUX核心与资源模块，构建
+普通库/ELF/镜像及强制保留资源API加四核心API的独立五API ELF；普通镜像
+没有`bcm2711_aux_spi_*`或`raspi4b_aux_spi_*`调用，独立ELF `nm -u`为空。
+证据索引 `/tmp/sinxos-aux-spi-board-manifest-20261221.json`。这仍未实现
+实际AUX gate/clock/pin/GPIO provider、失败保留/恢复生命周期、OS适配/节点/
+启动入口、SPI2 Pi 4B路由、CPHA1/native CS或指定外设/逻辑分析仪/真机验收；
+不启用真实基础DTB中的禁用节点，不把资源描述当作硬件支持完成。

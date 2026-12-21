@@ -5,11 +5,13 @@ ulimit -c 0
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 binary="$(mktemp)"
 aux_binary="$(mktemp)"
+aux_board_binary="$(mktemp)"
 board_binary="$(mktemp)"
 master_binary="$(mktemp)"
 bus_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${aux_binary}" "${board_binary}" "${master_binary}" "${bus_binary}" "${fixture}"' EXIT
+aux_fixture="$(mktemp)"
+trap 'rm -f -- "${binary}" "${aux_binary}" "${aux_board_binary}" "${board_binary}" "${master_binary}" "${bus_binary}" "${fixture}" "${aux_fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -54,6 +56,8 @@ for file in "${libfdt}/libfdt.h" "${libfdt}/fdt.c"; do
 done
 dtc -Wno-gpios_property -Wno-unit_address_vs_reg -I dts -O dtb \
   -o "${fixture}" "${root}/tests/spi/fixture.dts"
+dtc -Wno-gpios_property -Wno-unit_address_vs_reg -I dts -O dtb \
+  -o "${aux_fixture}" "${root}/tests/spi/aux_fixture.dts"
 gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/clock/include" -I"${root}/tests/genet/include" \
@@ -68,6 +72,21 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
   "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
   "${libfdt}/fdt_check.c" -o "${board_binary}"
 "${board_binary}" "${fixture}" "$@"
+
+gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/clock/include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${libfdt}" \
+  "${root}/tests/spi/test_aux_board.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_aux_spi_resources.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_bus_dtb.c" \
+  "${root}/libs/libc/fdt/dt_access.c" \
+  "${libfdt}/fdt.c" "${libfdt}/fdt_ro.c" "${libfdt}/fdt_wip.c" \
+  "${libfdt}/fdt_sw.c" "${libfdt}/fdt_rw.c" \
+  "${libfdt}/fdt_strerror.c" "${libfdt}/fdt_empty_tree.c" \
+  "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
+  "${libfdt}/fdt_check.c" -o "${aux_board_binary}"
+"${aux_board_binary}" "${aux_fixture}" "$@"
 
 for optional in 0 1; do
   options=()

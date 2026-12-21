@@ -96,6 +96,17 @@ config RASPI4B_SPI_RESOURCES
 	  pin/GPIO conflicts. GPIO/high-polarity CS and unsupported SPI features
 	  are rejected. No MMIO, bus registration, clock/pin lease or DTB writes.
 
+config RASPI4B_AUX_SPI_RESOURCES
+	bool "Validate Raspberry Pi 4B AUX SPI DTB resources without hardware access"
+	depends on DEVICE_TREE && LIBC_FDT
+	default n
+	help
+	  Validate an enabled AUX SPI1 node, shared AUX clock gate provider,
+	  shared IRQ topology, CPRMAN clock, explicit active-low GPIO chip selects,
+	  mode0/2 children, the Pi 4B ALT4 signal route and declared pin/GPIO/MMIO
+	  conflicts. SPI2 has no verified usable Pi 4B pin route and is rejected.
+	  No MMIO, gate write, clock/pin lease, bus registration or DTB modification.
+
 config RASPI4B_PINCTRL
 	bool "Read Raspberry Pi 4B header mux and pull configuration"
 	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT
