@@ -102,8 +102,16 @@ int main(void)
 {
   struct raspi4b_i2s_resources_s resources = {.clock_id = 31};
   struct raspi4b_i2s_resources_s wrong = {.clock_id = 30};
+  struct raspi4b_i2s_platform_s platform = { 0 };
   uint32_t actual = 0;
   reset();
+  assert(raspi4b_i2s_clock_platform(NULL, &platform) == -EINVAL);
+  assert(raspi4b_i2s_clock_platform(&adapter, NULL) == -EINVAL);
+  assert(raspi4b_i2s_clock_platform(&adapter, &platform) == 0);
+  assert(platform.acquire == raspi4b_i2s_clock_acquire &&
+         platform.set_rate == raspi4b_i2s_clock_set_rate &&
+         platform.release == raspi4b_i2s_clock_release &&
+         platform.context == &adapter);
   for (unsigned int i = 0; i < 4; i++)
     {
       struct bcm2711_pcm_clock_ops_s bad = ops;

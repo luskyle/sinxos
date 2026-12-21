@@ -141,3 +141,17 @@ int raspi4b_i2s_clock_release(void *context)
   clock->cleanup_error = 0;
   return 0;
 }
+
+int raspi4b_i2s_clock_platform(struct raspi4b_i2s_clock_s *clock,
+                               struct raspi4b_i2s_platform_s *platform)
+{
+  if (clock == NULL || platform == NULL)
+    {
+      return -EINVAL;
+    }
+  platform->acquire = raspi4b_i2s_clock_acquire;
+  platform->set_rate = raspi4b_i2s_clock_set_rate;
+  platform->release = raspi4b_i2s_clock_release;
+  platform->context = clock;
+  return 0;
+}

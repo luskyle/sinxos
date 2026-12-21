@@ -6,6 +6,7 @@
 #pragma once
 
 #include "drivers/clock/bcm2711_cprman.h"
+#include "raspi4b_i2s_bus.h"
 #include "raspi4b_i2s_resources.h"
 
 struct raspi4b_i2s_clock_s
@@ -46,3 +47,9 @@ int raspi4b_i2s_clock_acquire(void *context,
 int raspi4b_i2s_clock_set_rate(void *context, uint32_t requested_hz,
                                uint32_t *actual_hz);
 int raspi4b_i2s_clock_release(void *context);
+/* Fill an I2S platform callback table with this clock object as context.
+ * This grants no controller/pin/parent ownership; configure/acquisition still
+ * enforce their own preconditions.
+ */
+int raspi4b_i2s_clock_platform(struct raspi4b_i2s_clock_s *clock,
+                               struct raspi4b_i2s_platform_s *platform);
