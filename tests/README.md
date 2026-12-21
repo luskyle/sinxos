@@ -2185,3 +2185,13 @@ SMP本地密钥分发回归（2026-12-22）：扩展`test_smp_initiator.c`、
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-local-key-distribution-4df5b8d9-arm64-20261221`
 和`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-local-key-distribution-4df5b8d9-final-archive-20261221`；
 仍无平台安全持久化/自动加载、密钥生成UI、Encryption/Link Key分发或真机验收。
+
+安全绑定日志回归（2026-12-22）：新增`test_le_bond_journal.c`，验证根密钥派生、
+AES-128-CTR/CMAC独立向量、双512字节槽格式、代次递增/选新、部分写回退、读错误、
+错误根密钥、重复/冲突代次、全部4096个槽位翻转、带有效CMAC的错误头部字段、
+RNG错误/零nonce、重入拒绝、写失败状态保留与两步`clear`故障恢复。36份错误实现
+全部编译成功并被测试拒绝；完整蓝牙回归、Pi 4B配置隔离及开启模块的真实BSP
+ARM64库/普通ELF/镜像/强制五API ELF通过，普通镜像无日志入口。证据在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bond-journal-20261222-arm64`，
+归档在`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bond-journal-20261222-final-archive`；
+尚无具体块/VFS适配器、根密钥托管/自动加载或真机存储验收。

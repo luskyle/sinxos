@@ -619,6 +619,18 @@ config HCI_LE_BOND_STORE
 	  image with a CRC for corruption detection. No platform storage backend,
 	  confidentiality wrapper, LTK reconnection or hardware access is included.
 
+config HCI_LE_BOND_JOURNAL
+	bool "Bluetooth LE authenticated dual-slot bond journal"
+	depends on HCI_LE_BOND_STORE && HCI_SMP_CRYPTO
+	default n
+	help
+	  Wrap the canonical four-slot bond image with AES-128-CTR confidentiality
+	  and AES-128-CMAC authenticity using keys derived from a caller-supplied
+	  platform root key. Commit alternating 512-byte slots by monotonically
+	  increasing generation and recover the newest valid slot after a partial
+	  write. Storage and random callbacks are platform supplied; no concrete
+	  block device, automatic runtime loading or hardware access is included.
+
 config HCI_LE_RECONNECT_CLIENT
 	bool "Bluetooth LE stored-LTK reconnection encryption client"
 	depends on HCI_LE_BOND_STORE && HCI_CONTROLLER && HCI_EVENTS

@@ -1059,3 +1059,32 @@ Responder 62份、Central Client 44份、Responder Client 48份、安全GATT 56�
 外设会话28份反向控制全部编译成功并被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及
 真实BSP ARM64库/普通ELF/镜像/强制三十一API ELF通过。仍无平台安全持久化/自动加载、
 密钥生成UI、Encryption/Link Key分发、OOB、Responder重连或真机配对验收。
+
+新增默认关闭的`HCI_LE_BOND_JOURNAL`，依赖`HCI_LE_BOND_STORE`和
+`HCI_SMP_CRYPTO`。配置注入两个512字节槽的完整读取/持久写入回调、96位RNG和调用
+者持有的16字节平台封装根密钥；初始化为AES-CMAC派生的独立Encryption/Authentication
+密钥后不保留根密钥，拒绝全零根密钥、缺失回调或重复初始化。槽格式为固定`SXBJ`
+v1头、64位代次、96位nonce、284字节现有绑定镜像、180字节认证填充和16字节CMAC；
+负载使用AES-128-CTR加密，CMAC覆盖标签前的全部496字节，认证成功后才解密和调用
+`hci_le_bond_store_restore`校验规范镜像。
+
+`load`从两槽选择认证/格式/内部CRC均有效的最新代次，原子替换RAM绑定；较新槽因
+掉电部分写损坏时可回退较旧完整槽。读I/O错误、两个有效槽代次相同或两槽均损坏
+均拒绝且不改绑定；两个槽都返回`-ENOENT`时把日志标为已加载空状态并允许首次
+`save`。`save`要求先`load`，每次取新RNG nonce、写非活动槽的下一个代次，仅写成功
+后更新活动槽/代次，失败后可在同槽重试；非零根密钥/RNG/写回调重入返回`-EBUSY`
+或原错误。`clear`先提交认证空镜像并清RAM，再提交第二个空镜像覆盖旧槽，仅两槽
+均写成功后报告完成；第二步失败时仍保持逻辑空代次并允许重试，所有路径擦除派生
+密钥和临时明文。
+
+模型用独立生成的测试向量锁定派生密钥、nonce、CTR前后段密文和CMAC；
+遍历512字节槽的全部4096个位翻转，构造带有效CMAC但零代次/保留位/零nonce/非零
+填充的镜像，覆盖错误根密钥、部分写回退、RNG失败/零nonce、重复load、写前load
+约束、重入、代次溢出/冲突和`clear`两步故障。36份错误实现全部编译成功并被测试
+拒绝；完整蓝牙回归、Pi 4B配置隔离及开启该模块的真实BSP ARM64库/普通ELF/镜像/
+强制五API ELF通过，强制ELF无未解析符号，普通镜像无日志入口。证据与归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bond-journal-20261222-arm64`
+和`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bond-journal-20261222-final-archive`。
+尚无具体块/VFS适配器、根密钥安全托管/注入、运行时自动加载保存或硬件验收；
+64位代次不防御能整体回滚两个槽的外部攻击者，平台清除也不能控制底层闪存/FTL
+保留的旧物理页，仍不构成真机绑定或全硬件完成。

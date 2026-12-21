@@ -35,7 +35,7 @@
 | USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式恢复、配置选择、BOT、只读 SCSI/MSC、显式 block/VFS 及 LS/FS/HS interrupt submit/poll/健康取消已有模型和 ARM64 构建。BSP 共享 owner/显式存储 RAM 诊断已有全链模型/专用镜像；实际BSP常驻HID端口/电源/guard/worker/input API及显式usbhid命令已有组合模型和正常镜像，runtime启动不自动操作USB；块节点及下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
-| 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP Initiator/Responder 动作引擎及双向本地 Identity/Signing 密钥分发、Responder CID6/ACL 适配、GATT 服务端/CID4 应用数据及广告→连接→加密配对外设会话（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、平台安全持久化/自动加载、密钥生成 UI、Encryption/Link Key 分发、Legacy LTK 和多连接并发。 |
+| 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP Initiator/Responder 动作引擎、双向本地 Identity/Signing 密钥分发及认证双槽绑定日志、Responder CID6/ACL 适配、GATT 服务端/CID4 应用数据及广告→连接→加密配对外设会话（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、平台绑定日志块/VFS 适配器、安全持久化/自动加载、密钥生成 UI、Encryption/Link Key 分发、Legacy LTK 和多连接并发。 |
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
@@ -7243,3 +7243,39 @@ API ELF 为`1935f4297fc321d771c768103d6819fec5a9e3a027877d428cc0465fe5903a69`。
 此次未访问或复位板卡，`hardware_verified=false`；仍无平台安全持久化/自动加载、
 可信密钥封装、密钥生成 UI、Encryption/Link Key 分发、OOB、Responder 重连、
 多连接/ACL 并发或真机配对验收，蓝牙及全部 20 类硬件目标未完成。
+
+### 2026-12-22：认证双槽绑定日志（模型，无平台存储/真机）
+
+默认关闭的 `HCI_LE_BOND_JOURNAL` 依赖 `HCI_LE_BOND_STORE` 与 `HCI_SMP_CRYPTO`，
+以平台注入的完整槽读写回调和 96 位 RNG 封装四槽绑定镜像。初始化从调用者持有的
+16 字节根封装密钥用不同标签分别派生 Encryption/Authentication 密钥，随后不保留
+根密钥；全零根密钥、缺失回调、重复初始化及回调重入被拒绝。每个 512 字节槽含
+`SXBJ` v1 头、64 位代次、96 位 nonce、284 字节规范绑定镜像、180 字节零填充及
+16 字节 CMAC；负载用 AES-128-CTR 加密，CMAC 覆盖标签前全部 496 字节，认证成功
+后才解密，并由绑定存储校验内部版本、记录和 CRC。
+
+`load` 忽略较新槽的部分写损坏并回退较旧完整槽，选择最高有效代次后原子替换 RAM
+绑定；读 I/O 错误、重复有效代次或两槽均损坏返回错误且不改 RAM。两槽均为空时
+返回 `-ENOENT` 并标记空日志以允许首次 `save`。`save` 要求先加载，取新 nonce 后
+交替写入非活动槽的下一 64 位代次，只有持久写成功才更新内存代次；失败后可在同槽
+重试且不影响旧代。`clear` 先提交认证空镜像并清 RAM，再用下一代覆盖另一槽，只有
+两槽均空才返回成功；第二步失败时仍保留较高空代并允许重试。卸载擦除派生密钥、
+临时明文和状态。
+
+测试用独立向量锁定派生密钥、nonce、密文和标签，遍历整个槽的 4096 个位翻转，
+并构造带有效 CMAC 的零代次、保留位、零 nonce 和非零填充镜像；覆盖错误根密钥、
+部分写/回退、RNG 错误/零 nonce、重复加载、代次递增/冲突/溢出、重入与两步清除
+故障。36 份错误实现全部编译成功并被测试拒绝；完整蓝牙回归、Pi 4B 配置隔离及
+开启该模块的真实 BSP ARM64 库/普通 ELF/镜像/强制五 API ELF 通过，强制 ELF 无
+未解析符号，普通镜像无日志入口。普通 ELF SHA-256 为
+`3330a98b448b1242ce23c63d732fc9711a70a236b46fe3fbccec195930be52e7`，镜像为
+`50d77152ff3a469cc2a56d0a2fbf147dbd29b9a546e46921399d0cb066b88e07`，强制五 API
+ELF 为`3130f847338a426263e09ab049c8cf320c79308800fdbe72bec9850362eaead1`。
+证据在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bond-journal-20261222-arm64`，
+归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bond-journal-20261222-final-archive`，
+含 1076 个普通构建文件、清单文件和 3 个符号链接，逐项校验后清理 `_build`。
+尚未实现真实块/VFS 适配、平台根密钥托管与供给、运行时自动加载/保存或真机验证，
+`hardware_verified=false`；代次不能抵御整体回滚两个槽的外部攻击，平台清除也不
+控制底层闪存/FTL 的旧物理页。蓝牙及全部 20 类硬件目标仍未完成。
