@@ -16,6 +16,7 @@
 #define HCI_GATT_SERVER_PERMISSION_WRITE 0x02u
 #define HCI_GATT_SERVER_PRIMARY_SERVICE_UUID 0x2800u
 #define HCI_GATT_SERVER_CCCD_UUID 0x2902u
+#define HCI_GATT_SERVER_PREPARE_CHUNKS 8u
 
 enum hci_gatt_server_state_e
 {
@@ -34,6 +35,9 @@ enum hci_gatt_server_result_e
   HCI_GATT_SERVER_WRITE_COMPLETE,
   HCI_GATT_SERVER_WRITE_COMMAND_COMPLETE,
   HCI_GATT_SERVER_COMMAND_REJECTED,
+  HCI_GATT_SERVER_PREPARE_WRITE_RESPONSE,
+  HCI_GATT_SERVER_EXECUTE_WRITE_COMPLETE,
+  HCI_GATT_SERVER_EXECUTE_WRITE_CANCELLED,
   HCI_GATT_SERVER_CONFIRMATION_RECEIVED,
   HCI_GATT_SERVER_ERROR_QUEUED,
   HCI_GATT_SERVER_NOTIFICATION_QUEUED,
@@ -74,6 +78,11 @@ struct hci_gatt_server_s
   bool indication_pending;
   uint16_t indication_handle;
   bool confirmation_received;
+  bool prepare_active;
+  uint8_t prepare_chunks;
+  uint16_t prepare_handle;
+  uint16_t prepare_length;
+  uint8_t prepare_value[HCI_GATT_SERVER_MAX_VALUE];
 };
 
 /* Bind one healthy exclusive ACL handle and copy up to 24 strictly ascending

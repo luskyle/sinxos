@@ -368,9 +368,93 @@ static void discovery_and_writes(void)
   assert(server.error_code == ATT_ERROR_WRITE_NOT_PERMITTED);
   assert(hci_gatt_server_pump(&server, 1000) == 1);
   complete_previous(&server);
-  const uint8_t prepare[] = {ATT_OP_PREPARE_WRITE_REQUEST, 3, 0, 0, 0};
-  request(&server, prepare, sizeof(prepare), HCI_GATT_SERVER_ERROR_QUEUED);
-  assert(server.error_code == ATT_ERROR_REQUEST_NOT_SUPPORTED);
+  uint8_t prepare[] =
+    {ATT_OP_PREPARE_WRITE_REQUEST, 7, 0, 0, 0,
+     '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
+  request(&server, prepare, sizeof(prepare),
+          HCI_GATT_SERVER_PREPARE_WRITE_RESPONSE);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  sent_att(model.write_count - 1u, pdu, &length);
+  assert(length == sizeof(prepare) &&
+         pdu[0] == ATT_OP_PREPARE_WRITE_RESPONSE &&
+         !memcmp(pdu + 1, prepare + 1, sizeof(prepare) - 1));
+  complete_previous(&server);
+  prepare[3] = 10;
+  const uint8_t second[] =
+    {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'};
+  memcpy(prepare + 5, second, sizeof(second));
+  request(&server, prepare, sizeof(prepare),
+          HCI_GATT_SERVER_PREPARE_WRITE_RESPONSE);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  sent_att(model.write_count - 1u, pdu, &length);
+  assert(length == sizeof(prepare) && pdu[0] ==
+         ATT_OP_PREPARE_WRITE_RESPONSE && pdu[1] == 7 &&
+         pdu[3] == 10 && pdu[4] == 0 && pdu[5] == 'a');
+  complete_previous(&server);
+  const uint8_t execute[] = {ATT_OP_EXECUTE_WRITE_REQUEST, 1};
+  request(&server, execute, sizeof(execute),
+          HCI_GATT_SERVER_EXECUTE_WRITE_COMPLETE);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+  assert(server.attributes[6].value_length == 20 &&
+         !memcmp(characteristic_value, "0123456789abcdefghij", 20) &&
+         !server.prepare_active && server.prepare_chunks == 0);
+
+  const uint8_t cancel_prepare[] =
+    {ATT_OP_PREPARE_WRITE_REQUEST, 7, 0, 0, 0, 'z'};
+  request(&server, cancel_prepare, sizeof(cancel_prepare),
+          HCI_GATT_SERVER_PREPARE_WRITE_RESPONSE);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+  const uint8_t cancel[] = {ATT_OP_EXECUTE_WRITE_REQUEST, 0};
+  request(&server, cancel, sizeof(cancel),
+          HCI_GATT_SERVER_EXECUTE_WRITE_CANCELLED);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+  assert(characteristic_value[0] == '0' &&
+         server.attributes[6].value_length == 20);
+
+  const uint8_t gap_first[] =
+    {ATT_OP_PREPARE_WRITE_REQUEST, 7, 0, 0, 0, 'q'};
+  request(&server, gap_first, sizeof(gap_first),
+          HCI_GATT_SERVER_PREPARE_WRITE_RESPONSE);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+  const uint8_t gap[] =
+    {ATT_OP_PREPARE_WRITE_REQUEST, 7, 0, 2, 0, 'r'};
+  request(&server, gap, sizeof(gap), HCI_GATT_SERVER_ERROR_QUEUED);
+  assert(server.error_code == ATT_ERROR_INVALID_OFFSET);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+  request(&server, cancel, sizeof(cancel),
+          HCI_GATT_SERVER_EXECUTE_WRITE_CANCELLED);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+  request(&server, execute, sizeof(execute), HCI_GATT_SERVER_ERROR_QUEUED);
+  assert(server.error_code == ATT_ERROR_INVALID_PDU);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+
+  const uint8_t empty_prepare[] =
+    {ATT_OP_PREPARE_WRITE_REQUEST, 7, 0, 0, 0};
+  request(&server, empty_prepare, sizeof(empty_prepare),
+          HCI_GATT_SERVER_ERROR_QUEUED);
+  assert(server.error_code == ATT_ERROR_INVALID_PDU);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+  request(&server, gap_first, sizeof(gap_first),
+          HCI_GATT_SERVER_PREPARE_WRITE_RESPONSE);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+  const uint8_t second_handle[] =
+    {ATT_OP_PREPARE_WRITE_REQUEST, 3, 0, 0, 0, 's'};
+  request(&server, second_handle, sizeof(second_handle),
+          HCI_GATT_SERVER_ERROR_QUEUED);
+  assert(server.error_code == ATT_ERROR_PREPARE_QUEUE_FULL);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+  request(&server, cancel, sizeof(cancel),
+          HCI_GATT_SERVER_EXECUTE_WRITE_CANCELLED);
   assert(hci_gatt_server_pump(&server, 1000) == 1);
   complete_previous(&server);
 

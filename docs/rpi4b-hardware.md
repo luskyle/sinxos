@@ -7183,3 +7183,27 @@ API ELF为`ac53cf78414558cefeed819f0c9ad8e2b682cc0be0d76803cf9e3fd5e1fc61dd`。
 此次未访问或复位板卡，`hardware_verified=false`；仍无可靠服务端长写、安全分级
 权限、本地Responder密钥分发、重连/平台持久化、worker或真机GATT验收，外设与全部
 20类硬件目标未完成。
+
+### 2026-12-21：GATT 服务端可靠长写（模型，无真机）
+
+GATT_SERVER新增有界可靠长写队列：Prepare Write只接受同一目标的1..8个顺序分片，
+首片offset必须0，后续分片从累计长度继续；每片校验handle、写权限与最大容量并
+回显handle/offset/value，间隙offset、不同目标并发、队列满、空分片和越界返回
+对应ATT错误。未完成Prepare期间，对同一目标的普通Write Request/Command被拒绝。
+Execute flags1仅在完整暂存值通过最终权限、属性和CCCD复核后一次性替换值并更新
+长度；flags0取消，不存在活动事务时Execute返回Invalid PDU。成功、取消、错误和
+卸载全部擦除暂存值及状态，不产生部分属性写入。
+
+模型覆盖两段Prepare原子提交、取消保留旧值、间隙与不同handle队列错误、空Prepare、
+无活动Execute、响应完整回显和缓冲清零。GATT服务端反向控制由43增至51，ATT 46份、
+外设会话28份保持不变；完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/
+镜像/强制二十一API ELF通过，强制ELF无未解析符号，普通镜像无服务端/会话入口。
+普通ELF SHA-256为
+`c5b62a4d7a17eca0d42381aeac0f3a90c254110bd5fe61c8465d1ad6fa1b6a02`，镜像为
+`477ab62ddf9ff864eaae4724ad17ca7c13d5f6693b51e88fbff3fefc828f9acd`，强制二十一
+API ELF为`4930498aa07ef819ed152865a5065eddc3a94235ae24660e4b72d43b53d20023`。
+证据见`/tmp/sinxos-gatt-server-arm64-20261221`及归档
+`/tmp/sinxos-gatt-server-final-archive-20261221`，1065个普通文件与3个符号链接
+逐项校验后清理。此次未访问或复位板卡，`hardware_verified=false`；仍无安全分级
+权限、本地Responder密钥分发、重连/平台持久化、worker或真机GATT验收，外设与全部
+20类硬件目标未完成。

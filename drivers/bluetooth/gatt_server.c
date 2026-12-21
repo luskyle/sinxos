@@ -526,8 +526,10 @@ static int write_request(struct hci_gatt_server_s *server,
   int index = find_attribute(server, write.handle);
   const struct hci_gatt_server_attribute_s *attribute = index < 0 ? NULL :
     &server->attributes[index];
-  uint8_t error = write_error(attribute, write.value_length,
-                              request->opcode);
+  uint8_t error = server->prepare_active &&
+    write.handle == server->prepare_handle ?
+    ATT_ERROR_PREPARE_QUEUE_FULL :
+    write_error(attribute, write.value_length, request->opcode);
   if (error == 0 && type_uuid16(attribute, HCI_GATT_SERVER_CCCD_UUID) &&
       (write.value_length != 2 || little16(write.value) > 3u))
     {
@@ -560,6 +562,173 @@ static int write_request(struct hci_gatt_server_s *server,
   ret = att_encode_write_response(pdu, sizeof(pdu), &length);
   return ret < 0 ? fail(server, ret) :
     queue_pdu(server, pdu, length, HCI_GATT_SERVER_WRITE_COMPLETE);
+}
+
+static void clear_prepare(struct hci_gatt_server_s *server)
+{
+  volatile uint8_t *bytes = server->prepare_value;
+  for (size_t i = 0; i < sizeof(server->prepare_value); i++)
+    {
+      bytes[i] = 0;
+    }
+  server->prepare_active = false;
+  server->prepare_chunks = 0;
+  server->prepare_handle = 0;
+  server->prepare_length = 0;
+}
+
+static int prepare_write(struct hci_gatt_server_s *server,
+                         const struct att_pdu_s *request)
+{
+  struct att_prepare_write_s parsed;
+  int ret = att_decode_prepare_write(request,
+                                     ATT_OP_PREPARE_WRITE_REQUEST, &parsed);
+  if (ret < 0 || parsed.value_length == 0)
+    {
+      return error_response(server, request->opcode, 0,
+                            ATT_ERROR_INVALID_PDU);
+    }
+  int index = find_attribute(server, parsed.handle);
+  const struct hci_gatt_server_attribute_s *attribute = index < 0 ? NULL :
+    &server->attributes[index];
+  if (attribute == NULL)
+    {
+      return error_response(server, request->opcode, parsed.handle,
+                            ATT_ERROR_INVALID_HANDLE);
+    }
+  if ((attribute->permissions & HCI_GATT_SERVER_PERMISSION_WRITE) == 0)
+    {
+      return error_response(server, request->opcode, parsed.handle,
+                            ATT_ERROR_WRITE_NOT_PERMITTED);
+    }
+  if (parsed.value_length > attribute->max_value_length ||
+      parsed.offset > attribute->max_value_length ||
+      parsed.value_length > attribute->max_value_length - parsed.offset)
+    {
+      return error_response(server, request->opcode, parsed.handle,
+                            parsed.value_length > attribute->max_value_length ?
+                            ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH :
+                            ATT_ERROR_INVALID_OFFSET);
+    }
+  if (server->prepare_active &&
+      (parsed.handle != server->prepare_handle ||
+       server->prepare_chunks >= HCI_GATT_SERVER_PREPARE_CHUNKS))
+    {
+      return error_response(server, request->opcode, parsed.handle,
+                            ATT_ERROR_PREPARE_QUEUE_FULL);
+    }
+  uint16_t expected = server->prepare_active ? server->prepare_length : 0;
+  if (parsed.offset != expected)
+    {
+      return error_response(server, request->opcode, parsed.handle,
+                            ATT_ERROR_INVALID_OFFSET);
+    }
+  uint8_t pdu[ATT_MAX_PDU];
+  size_t length;
+  ret = att_encode_prepare_write(
+    ATT_OP_PREPARE_WRITE_RESPONSE, parsed.handle, parsed.offset,
+    parsed.value, parsed.value_length, pdu, sizeof(pdu), &length);
+  if (ret < 0)
+    {
+      return fail(server, ret);
+    }
+  ret = queue_pdu(server, pdu, length,
+                  HCI_GATT_SERVER_PREPARE_WRITE_RESPONSE);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!server->prepare_active)
+    {
+      server->prepare_active = true;
+      server->prepare_handle = parsed.handle;
+    }
+  memcpy(server->prepare_value + parsed.offset, parsed.value,
+         parsed.value_length);
+  server->prepare_length = (uint16_t)(parsed.offset +
+                                      parsed.value_length);
+  server->prepare_chunks++;
+  return 0;
+}
+
+static int execute_write(struct hci_gatt_server_s *server,
+                         const struct att_pdu_s *request)
+{
+  uint8_t flags;
+  int ret = att_decode_execute_write_request(request, &flags);
+  if (ret < 0 || !server->prepare_active)
+    {
+      return error_response(server, request->opcode, 0,
+                            ATT_ERROR_INVALID_PDU);
+    }
+  if (flags == 0)
+    {
+      uint8_t pdu[1];
+      size_t length;
+      ret = att_encode_execute_write_response(pdu, sizeof(pdu), &length);
+      if (ret < 0)
+        {
+          return fail(server, ret);
+        }
+      ret = queue_pdu(server, pdu, length,
+                      HCI_GATT_SERVER_EXECUTE_WRITE_CANCELLED);
+      if (ret == 0)
+        {
+          clear_prepare(server);
+        }
+      return ret;
+    }
+  int index = find_attribute(server, server->prepare_handle);
+  uint8_t error = 0;
+  const struct hci_gatt_server_attribute_s *attribute = index < 0 ? NULL :
+    &server->attributes[index];
+  if (attribute == NULL)
+    {
+      error = ATT_ERROR_INVALID_HANDLE;
+    }
+  else if ((attribute->permissions & HCI_GATT_SERVER_PERMISSION_WRITE) == 0)
+    {
+      error = ATT_ERROR_WRITE_NOT_PERMITTED;
+    }
+  else if (server->prepare_length > attribute->max_value_length)
+    {
+      error = ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+    }
+  else if (type_uuid16(attribute, HCI_GATT_SERVER_CCCD_UUID) &&
+           (server->prepare_length != 2 ||
+            little16(server->prepare_value) > 3u))
+    {
+      error = ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+    }
+  if (error != 0)
+    {
+      uint16_t failed_handle = server->prepare_handle;
+      clear_prepare(server);
+      return error_response(server, request->opcode,
+                            failed_handle, error);
+    }
+  uint8_t pdu[1];
+  size_t length;
+  ret = att_encode_execute_write_response(pdu, sizeof(pdu), &length);
+  if (ret < 0)
+    {
+      return fail(server, ret);
+    }
+  ret = queue_pdu(server, pdu, length,
+                  HCI_GATT_SERVER_EXECUTE_WRITE_COMPLETE);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (server->prepare_length != 0)
+    {
+      memcpy(attribute->value, server->prepare_value,
+             server->prepare_length);
+    }
+  server->attributes[index].value_length = server->prepare_length;
+  server->last_handle = server->prepare_handle;
+  clear_prepare(server);
+  return 0;
 }
 
 static int process_pdu(struct hci_gatt_server_s *server,
@@ -617,9 +786,9 @@ static int process_pdu(struct hci_gatt_server_s *server,
       case ATT_OP_WRITE_COMMAND:
         return write_request(server, &request);
       case ATT_OP_PREPARE_WRITE_REQUEST:
+        return prepare_write(server, &request);
       case ATT_OP_EXECUTE_WRITE_REQUEST:
-        return error_response(server, request.opcode, 0,
-                              ATT_ERROR_REQUEST_NOT_SUPPORTED);
+        return execute_write(server, &request);
       case ATT_OP_CONFIRMATION:
         ret = att_decode_confirmation(&request);
         if (ret < 0 || !server->indication_pending)

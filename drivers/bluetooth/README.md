@@ -1002,8 +1002,8 @@ Type Request/Response编解码、Read By Group Type错误码集合及严格长�
 每个属性含唯一递增handle、UUID16/128、Read/Write权限及调用者持有的有界值缓冲；
 初始化完整校验表后无线上操作。服务端处理Exchange MTU、Find Information、Find
 By Type Value、Read By Type、Read By Group Type（仅Primary Service 0x2800）、
-Read/Read Blob、Write Request/Command及Confirmation；Prepare/Execute暂明确返回
-Request Not Supported。发现响应受当前ATT_MTU严格截断，Read Request截断到MTU-1，
+Read/Read Blob、Write Request/Command、Prepare/Execute及Confirmation。发现响应
+受当前ATT_MTU严格截断，Read Request截断到MTU-1，
 Read Blob校验Attribute Not Long/Invalid Offset。Write验证权限、最大长度和CCCD
 0..3值，命令无响应并报告COMMAND_REJECTED/成功；直接写入调用者值存储。
 
@@ -1020,5 +1020,18 @@ ENCRYPTED step每次只推进一次服务端pump或receive并返回GATT_ACTION�
 全链模型在加密连接上完成CID4 Read并发送Notification。ATT 46份、GATT服务端43份、
 外设会话28份错误实现全部编译成功并被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及
 真实BSP ARM64库/普通ELF/镜像/强制二十一API ELF通过。强制ELF无未解析符号，
-普通镜像无GATT服务端或外设会话入口。尚无Prepare/Execute可靠服务端长写、安全
-分级权限、本地密钥分发、平台持久化/重连或真机GATT验收。
+普通镜像无GATT服务端或外设会话入口。尚无安全分级权限、本地密钥分发、平台
+持久化/重连或真机GATT验收。
+
+GATT服务端新增有界可靠长写：Prepare Write只接受同一目标的1..8个顺序分片，
+首片offset必须0，后续从累计长度继续，每片回显handle/offset/value，超出属性
+容量、错误offset、权限或不同handle并发返回对应ATT错误。Execute flags1仅在整个
+暂存值通过最终权限/容量/CCCD复核后才一次写入属性并更新长度；flags0取消，未
+Prepare时Execute返回Invalid PDU。普通写入与未完成Prepare目标冲突时拒绝，暂存
+缓冲在成功、取消、错误和卸载时清零。
+
+模型覆盖两段Prepare→Execute原子提交、取消保留旧值、间隙/不同handle队列错误、
+空Prepare、无活动Execute和准备缓冲清零，服务端反向控制增至51份。完整蓝牙回归、
+Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制二十一API ELF通过，普通镜像
+无服务端/会话入口；尚无安全分级权限、本地密钥分发、平台持久化/重连或真机GATT
+验收。

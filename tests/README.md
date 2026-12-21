@@ -2163,3 +2163,11 @@ Prepare错误、通知、需确认指示、重复指示拒绝、槽背压暂存�
 强制二十一API ELF通过。证据`/tmp/sinxos-gatt-server-arm64-20261221`及归档
 `/tmp/sinxos-gatt-server-final-archive-20261221`；首次漏开GATT_SERVER的构建已
 归档于`/tmp/sinxos-gatt-server-config-fail-archive-20261221`，仍无真机验收。
+
+GATT服务端可靠长写回归（2026-12-21）：扩展`test_gatt_server.c`，验证两段Prepare
+同目标顺序累积及完整回显、Execute flags1原子替换、flags0保留旧值、offset间隙、
+不同handle并发Prepare Queue Full、空Prepare、无活动Execute Invalid PDU、响应
+错误、暂存值及状态清零。GATT服务端反向控制增至51份；ATT 46份、外设会话28份，
+完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制二十一API ELF
+通过。证据`/tmp/sinxos-gatt-server-arm64-20261221`与归档
+`/tmp/sinxos-gatt-server-final-archive-20261221`；尚未进行真机GATT验收。
