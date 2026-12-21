@@ -1678,3 +1678,11 @@ Command Status、参数原样H4编码、50/250ms延时和失败无后续命令�
 编译成功并被断言拒绝，配置隔离及ARM64真实库/普通镜像/强制两API ELF通过。
 证据`/tmp/sinxos-hci-bcm-patch-arm64-20261221`；尚无许可HCD文件、型号策略、
 下载后Reset/版本复核或真机。
+
+BCM4345初始化序列回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译真实
+`hci_bcm_bringup.c`并串接真实controller/transport/patch，覆盖C0/C5正常顺序、
+损坏patch零硬件动作、型号不匹配、非Broadcom/未知subversion、补丁失败、补丁
+后型号变化、100/50/250/100ms延时、写序列与结果不变。6份错误源码编译成功
+并被断言拒绝，配置隔离及ARM64真实库/普通镜像/强制一API ELF通过。
+外部Ubuntu bluez-firmware 1.2-7 C0文件离线验证为57622字节/291命令，未嵌入
+或发送硬件。证据`/tmp/sinxos-hci-bcm-bringup-arm64-20261221`。

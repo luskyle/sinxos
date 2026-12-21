@@ -5950,3 +5950,27 @@ ELF为`9cc8757f519d2bffda64a4f0c8e07cdaceb9fa0f21614510260aea0c89735c05`。
 证据见`/tmp/sinxos-hci-bcm-patch-arm64-20261221`及
 `/tmp/sinxos-hci-bcm-patch-archive-20261221`。尚无许可HCD输入、BCM型号/版本
 匹配策略、下载后Reset/版本复核、厂商配置或真机下载验收。
+
+### 2026-12-21：BCM4345 固件初始化顺序（外部文件未嵌入/未下载到板卡）
+
+默认关闭的`HCI_BCM_BRINGUP`把外部许可patch、HCI控制器发现和BCM补丁下载
+串为一个序列。先验证完整patch，随后Reset并等待100ms、读取Local Version；
+仅接受Broadcom manufacturer15及C0 `0x6119`/C5 `0x6606`，并要求调用者给出的
+patch型号精确匹配。型号不符在发送Download前拒绝，不自动跨型号回退。
+
+匹配后运行50/250ms补丁流程，再Reset/等待100ms并核对补丁后型号不变，最后
+读BD_ADDR。只有全部成功才发布型号、前后版本、地址和命令数；任何错误停止，
+不重试/重放。模型覆盖两条型号、损坏blob、不匹配/未知型号、补丁失败、后置
+型号变化和延时/写序列。6份错误源码全部编译成功并被断言拒绝，配置隔离及
+ARM64真实库/普通镜像/强制一API通过，普通ELF SHA-256为
+`fe6605cdbdfe171da190cf64948580bbbc5a751584369e700d3855243add9e13`，镜像为
+`85e51610d0a30982a5629af1be146d0af4a7fa5204ba19028062a98fabe08e77`，强制一API
+ELF为`52a8bf37b27754743a652d3c7937fd67dfaeb80d9a2c5b3e568e9b2d5783d64e`。
+证据见`/tmp/sinxos-hci-bcm-bringup-arm64-20261221`及归档。
+
+离线下载Ubuntu `bluez-firmware 1.2-7`到`/tmp/sinxos-bluez-firmware-20261221`
+并只解包检查：C0 `BCM4345C0.hcd`为57622字节、291条命令、SHA-256
+`c723c903655086c9f3a1de94a291f495a0f087f1ee6d3ee7bc4c558497aae7bc`，校验器
+接受。Debian copyright要求随固件附带BlueZ/Broadcom及Cypress许可声明；文件
+未安装、未加入仓库、未配置进构建、未发送到控制器。尚无资源输入/启动调用、
+真机下载、补丁后厂商配置、ACL或Bluetooth协议验收。

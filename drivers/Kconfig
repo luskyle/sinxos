@@ -355,6 +355,16 @@ config HCI_BCM_PATCH
 	  required start/launch delays with verified status zero. No firmware blob,
 	  license, file path, BCM model selection or automatic hardware action.
 
+config HCI_BCM_BRINGUP
+	bool "Broadcom BCM4345 UART controller bring-up sequence"
+	depends on HCI_BCM_PATCH && HCI_CONTROLLER
+	default n
+	help
+	  Compose prevalidated patch input with Reset/Local Version model check,
+	  BCM4345C0/C5 patch download, post-patch Reset/version verification and
+	  BD_ADDR read. No firmware file, automatic selection, boot call, ACL or
+	  connection support.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64

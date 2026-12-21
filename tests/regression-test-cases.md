@@ -599,6 +599,7 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | BT-008 | A/H | 默认关闭HCI_CONTROLLER只发Reset、Local Version/Commands/Features、Buffer Size和BD_ADDR并验证同opcode Complete、零状态、严格响应长度；解析小端版本/manufacturer/subversion、64/8字节位图、ACL/SCO MTU与包数和6字节地址，status/畸形/错误响应不发布，异步回调透传。14份反向控制及ARM64真实库/普通镜像/强制10 API通过；无能力策略/LE/厂商固件/真实UART控制器/真机。 |
 | BT-009 | A/H | 默认关闭RASPI4B_BT_HCI将真实设备对象绑定到HCI事务：仅接受健康ready/bus对象，Reset/Version/BD_ADDR经真实回调；正常close先停设备再注销transport，设备/transport故障拒绝close，recover_close先恢复设备再清HCI状态且失败保留。8份反向控制、配置隔离及ARM64真实库/普通镜像/强制7 API通过；无boot命令/ACL/固件/真机。 |
 | BT-010 | A/H | 默认关闭HCI_BCM_PATCH先验证外部Broadcom HCD全部记录与1..4096上限，再发Download Minidriver和逐条补丁命令；拒绝空/截短/尾记录/越界，Start或补丁status非零/Command Status立即失败，核验50/250ms延时、H4写序列、无提前硬件动作及不重试。9份反向控制、配置隔离及ARM64真实库/普通镜像/强制2 API通过；无许可blob/型号选择/下载后复核/真机。 |
+| BT-011 | A/H | 默认关闭HCI_BCM_BRINGUP预验完整patch并核验C0(0x6119)/C5(0x6606)型号、Broadcom manufacturer15和显式patch匹配；按Reset/100ms/Version→Download50/250ms→Reset100ms/Version→BD_ADDR顺序，失败不发布/重试。6份反向控制、配置隔离及ARM64强制1 API通过；外部C0文件仅离线验证，无boot/真实下载。 |
 | HW-013 | H | 显式运行 `test_rpi4b_hardware_vfs.py --allow-write`，只使用不存在的新根目录：核验 RAM/保留区、已知双分区及 SD 镜像长度/CRC，验证点路径、修改保护、复制覆盖和正常重启内容 → 实际输出匹配；完整 MBR 与 48 MiB 系统分区 CRC32 前后及清理后不变，清理后重启目录仍不存在。CRC32 不等于 SHA-256；失败保留现场，不自动删除既有目录或 saveenv。 |
 | HW-014 | H | 有环境与镜像备份、可用串口和回退路径时，测试 SD 优先自动启动：正确长度及 CRC → 软件复位后进入 SD shell；临时设置错误 CRC → 拒绝 SD 镜像并进入既有网络回退；再次复位 → 恢复 SD 启动。断电重上电及其他回退故障分别记录，不能由软件复位推断。 |
 

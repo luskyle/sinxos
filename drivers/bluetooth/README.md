@@ -88,3 +88,26 @@ FAULT保持锁存。
 9份错误源码均编译成功并被断言拒绝；配置隔离及ARM64真实库/普通镜像/强制
 两API ELF通过。尚无许可HCD输入、BCM型号选择、固件需求判断、下载后Reset/
 版本复核或真实控制器。
+
+## BCM4345 UART 初始化顺序
+
+`hci_bcm_bringup.c/.h` 通过默认关闭的 `CONFIG_HCI_BCM_BRINGUP` 构建。它不
+内嵌文件或自动选择，调用者提供已许可的 C0/C5 patch 和对应型号。先完整
+验证patch，再Reset并等待100ms；Local Version必须为Broadcom manufacturer
+15且LMP subversion精确为`0x6119`(BCM4345C0)或`0x6606`(BCM4345C5)，patch
+型号不符则在发送Download前返回`-EACCES`。
+
+匹配后执行已验证的50/250ms下载流程，再次Reset/等待100ms并核对型号未变，
+最后读取BD_ADDR。只在整个序列成功时发布前后版本、型号、地址和补丁命令数；
+传输/协议错误保持已有FAULT语义，不绕过、不重试。器件的HCI revision不同
+不能单独当作型号变化。
+
+主机测试覆盖C0/C5两条正常序列、延迟与写序列、损坏patch零硬件动作、型号
+不匹配、非Broadcom/未知型号、补丁首命令失败、补丁后型号变化和参数边界。
+6份错误源码均编译成功并被断言拒绝；配置隔离及ARM64真实库/普通镜像/强制
+一API ELF通过。尚无boot调用、真实设备UART、许可固件嵌入或真机结果。
+
+离线核对到Ubuntu `bluez-firmware 1.2-7` 的`BCM4345C0.hcd`（57622字节，
+SHA-256 `c723c903655086c9f3a1de94a291f495a0f087f1ee6d3ee7bc4c558497aae7bc`）
+可由当前校验器接受，共291条命令；其Debian copyright要求保留BlueZ/Broadcom
+及Cypress许可声明。文件仅在`/tmp`解包检查，未安装、未打包、未发送到硬件。
