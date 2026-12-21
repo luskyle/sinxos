@@ -8943,3 +8943,28 @@ raw镜像
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-signal-20261222-reverse`。
 尚无真实排针接线/电平、GIC145/146边沿中断、任务信号实机投递或长期并发
 验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22：GPIO IRQ运行时板级绑定。新增
+`raspi4b_gpio_irq_initialize_board`，从当前运行时FDT和唯一BSP GPIO provider
+取得映射：若全局provider尚未建立，调用`raspi4b_gpio_initialize`；已有
+provider时直接复用，绝不重新初始化已有owner。随后用
+`raspi4b_gpio_irq_mmio_io`安装有界直接MMIO，将FDT、GPIO指针、基址、原始
+映射长度和IO传给既有`raspi4b_gpio_irq_initialize`，由其继续核对资源/窗口、
+保存触发快照并安装独占GIC145/146 handler。入口不选择或claim pin、不启用
+borrowed GIC线，也不关闭或恢复调用者拥有的路由。
+
+`test_gpio_irq_board_bind.c`用可控FDT、GPIO provider和MMIO桩覆盖空/重复
+owner、首次初始化及错误、已有provider复用、缺失provider、MMIO失败、完整
+config字段透传与初始化错误传播。13份反向控制全部编译成功并被断言拒绝；
+完整`tests/gpio/run_tests.sh`与配置隔离通过。启用GPIO IRQ链路的真实BSP
+ARM64构建编入896个唯一源文件；普通镜像无新增入口，强制16符号API ELF保留
+当前FDT→GPIO provider→有界MMIO→IRQ owner→显式GPIO节点的调用链，两ELF的
+`nm -u`均为空。普通ELF SHA-256
+`e80aca7ad1a72b69298ec6025f0327518d8178800a224d36ff872ac1cfd230ea`，raw镜像
+`cadfc5506198b412fdef375c74b5f24ca74ef04983a9e2ff341cf7d3ed4bf276`，强制ELF
+`4455bc2c19cce7dafb063e85f3b079ada58a843d8366ec60975d206830f2860f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-board-bind-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-board-bind-20261222-reverse`。
+尚无真实排针接线、GIC145/146边沿中断、任务信号实机投递或长期并发验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

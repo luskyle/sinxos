@@ -143,3 +143,25 @@ IRQ链路与信号配置的ARM64库/强制23符号API ELF通过，普通镜像�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-signal-20261222-reverse`。
 尚无真实排针接线、GIC145/146边沿中断、任务信号实机投递或长期并发验收，
 `hardware_verified=false`。
+
+2026-12-22，`raspi4b_gpio_irq_initialize_board`补齐GPIO IRQ owner的运行时
+板级绑定。它使用当前`fdt_get()`/`fdt_get_size()`和唯一BSP GPIO provider；
+仅在provider尚未映射时调用`raspi4b_gpio_initialize`，已存在provider时绝不
+重新初始化，以免破坏其他owner。随后通过`raspi4b_gpio_irq_mmio_io`安装
+有界直接MMIO回调，并把完整FDT、GPIO指针、基址、原始映射长度和IO传给
+既有`raspi4b_gpio_irq_initialize`，由其继续核对IRQ资源、窗口、触发快照和
+独占GIC145/146 handler。该入口不选择pin、不claim/reserve pin、不启用borrowed
+GIC线，也不改变调用者拥有的路由生命周期。
+
+`test_gpio_irq_board_bind.c`以可控FDT/GPIO provider/IO校验空owner、重复
+owner、首次GPIO初始化与错误、既有provider复用、缺失provider、IO错误、
+完整config字段透传及初始化错误传播。13份反向控制全部编译成功并被断言
+拒绝；完整GPIO回归及启用GPIO IRQ链路的真实BSP ARM64构建通过，普通镜像
+无新增入口，强制16符号API ELF包含当前FDT、BSP GPIO provider、有界MMIO、
+IRQ路由和GPIO节点调用链，两ELF的`nm -u`为空，`compile_commands.json`为
+896个唯一源文件。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-board-bind-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-board-bind-20261222-reverse`。
+尚无真实排针接线、GIC145/146边沿、任务信号实机投递或长期并发验收，
+`hardware_verified=false`。

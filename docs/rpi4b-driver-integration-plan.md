@@ -1855,3 +1855,15 @@ FAULT，0槽编译继续返回ENOTSUP。`RASPI4B_GPIO_NODE_IRQ`允许显式GPIO�
 GIC145/146边沿事件、任务信号实机投递或长期并发验收，`hardware_verified=false`，
 全部20类硬件目标仍未完成。下一步在受控接线板上核对边沿/电平、异步唤醒、
 任务信号处理和中断风暴/恢复，再继续其他板载接口。
+
+2026-12-22 GPIO IRQ板级绑定：新增`raspi4b_gpio_irq_initialize_board`，
+从当前运行时FDT和唯一BSP GPIO provider取得映射；provider未建立时调用
+`raspi4b_gpio_initialize`，已存在时绝不清空或替换。用
+`raspi4b_gpio_irq_mmio_io`安装有界直接MMIO，再把FDT、GPIO、基址、原始
+长度和IO交给既有IRQ owner初始化，由后者复核资源/window、快照触发并安装
+独占GIC145/146 handler。该API不选择或申领pin、不启用borrowed GIC线、
+不改变路由关闭所有权，使显式GPIO节点可直接使用真实BSP provider。
+13份反向控制、完整GPIO回归、配置隔离及启用IRQ链路的BSP ARM64构建/强制
+16符号API ELF通过；普通镜像无新增入口，两ELF的`nm -u`均为空，编译记录
+896个唯一源文件。尚无真实排针接线、GIC边沿或任务信号实机投递，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

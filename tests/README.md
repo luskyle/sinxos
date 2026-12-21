@@ -3004,3 +3004,15 @@ GPIO回归、Pi 4B配置隔离及启用IRQ链路的真实BSP ARM64构建通过�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-signal-20261222-arm64`，
 反向控制
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-signal-20261222-reverse`。
+
+GPIO IRQ板级绑定回归（2026-12-22）：新增`test_gpio_irq_board_bind.c`，用可控
+当前FDT、BSP GPIO provider和有界MMIO桩验证`raspi4b_gpio_irq_initialize_board`：
+拒绝空/已有owner，首次按需调用GPIO初始化并核对错误传播，已有provider时
+不重复初始化，拒绝缺失provider/MMIO错误，完整传递FDT/GPIO基址与长度/IO
+回调并传播IRQ初始化错误。13份反向控制编译成功并被断言拒绝；完整GPIO
+回归及启用GPIO IRQ链路的真实BSP ARM64构建通过，普通镜像无新增入口，
+强制16符号API ELF保留FDT→GPIO provider→MMIO→IRQ owner→GPIO节点链路，
+两ELF的`nm -u`为空，编译记录896个唯一源文件。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-board-bind-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-board-bind-20261222-reverse`。

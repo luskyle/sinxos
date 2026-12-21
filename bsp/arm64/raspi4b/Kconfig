@@ -685,6 +685,9 @@ config RASPI4B_GPIO_IRQ
 	  unhandled trigger/status bits before enabling a shared level-sensitive
 	  bank. Mask and detach handlers before restoring original triggers on
 	  close; retain failed cleanup for recover_close. No boot call, level GPIO
+	  support or pin selection is included. initialize_board binds the current
+	  runtime FDT and unique BSP GPIO provider when the caller chooses to open
+	  the route explicitly.
 	  trigger, client device or physical acceptance is supplied.
 
 config RASPI4B_GPIO_EVENT

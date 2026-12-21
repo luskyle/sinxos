@@ -49,6 +49,14 @@ int raspi4b_gpio_irq_mmio_io(struct bcm2711_gpio_s *gpio,
 int raspi4b_gpio_irq_initialize(struct raspi4b_gpio_irq_s *owner,
                                 const struct raspi4b_gpio_irq_config_s *config);
 
+/* Bind the explicit route to the current runtime FDT and the unique BSP GPIO
+ * provider. Initialize that provider if it has not been mapped yet; an
+ * existing provider is never replaced while another owner may use it. The
+ * helper validates the complete IRQ resource/window policy through
+ * raspi4b_gpio_irq_initialize and performs no pin claim, trigger change,
+ * callback attach or GIC enable beyond the existing owner lifecycle. */
+int raspi4b_gpio_irq_initialize_board(struct raspi4b_gpio_irq_s *owner);
+
 /* Attach one edge callback and enable its bank only when the bank has no
  * unhandled pending status or live trigger bit.  This prevents an unrelated
  * GPIO interrupt from holding the level-sensitive GIC input asserted.  The

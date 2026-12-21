@@ -10,6 +10,7 @@ window_binary="$(mktemp)"
 irq_binary="$(mktemp)"
 irq_resources_binary="$(mktemp)"
 irq_board_binary="$(mktemp)"
+irq_board_bind_binary="$(mktemp)"
 dev_binary="$(mktemp)"
 dev_signal_binary="$(mktemp)"
 node_binary="$(mktemp)"
@@ -17,7 +18,7 @@ node_irq_binary="$(mktemp)"
 window_fixture="$(mktemp)"
 irq_fixture="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${board_binary}" "${pinctrl_binary}" "${pinctrl_board_binary}" "${window_binary}" "${irq_binary}" "${irq_resources_binary}" "${irq_board_binary}" "${dev_binary}" "${dev_signal_binary}" "${node_binary}" "${node_irq_binary}" "${window_fixture}" "${irq_fixture}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${board_binary}" "${pinctrl_binary}" "${pinctrl_board_binary}" "${window_binary}" "${irq_binary}" "${irq_resources_binary}" "${irq_board_binary}" "${irq_board_bind_binary}" "${dev_binary}" "${dev_signal_binary}" "${node_binary}" "${node_irq_binary}" "${window_fixture}" "${irq_fixture}" "${fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/gpio/include" -I"${root}/tests/genet/include" -I"${root}" \
@@ -147,6 +148,14 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
   "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
   "${libfdt}/fdt_check.c" -o "${irq_board_binary}"
 "${irq_board_binary}" "${irq_fixture}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/gpio/include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/gpio/test_gpio_irq_board_bind.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_gpio_irq_board.c" \
+  -o "${irq_board_bind_binary}"
+"${irq_board_bind_binary}"
 
 dtc -I dts -O dtb -o "${fixture}" "${root}/tests/dtinfo/fixture.dts"
 gcc -std=c11 -D_POSIX_C_SOURCE=200809L -g \
