@@ -266,6 +266,35 @@ int raspi4b_uart_rx_read(struct raspi4b_uart_rx_s *rx, uint8_t *bytes,
   return 0;
 }
 
+int raspi4b_uart_rx_flush(struct raspi4b_uart_rx_s *rx)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!valid(rx))
+    {
+      return -ENODEV;
+    }
+  if (rx->fault || rx->irq->fault)
+    {
+      rx->fault = true;
+      rx->last_error = rx->last_error != 0 ? rx->last_error : -EUCLEAN;
+      return -EUCLEAN;
+    }
+  if (!rx->started)
+    {
+      return -EINVAL;
+    }
+  int ret = pl011_rx_flush(&rx->receiver);
+  if (ret < 0)
+    {
+      rx->fault = true;
+      rx->last_error = ret;
+    }
+  return ret;
+}
+
 int raspi4b_uart_rx_uninitialize(struct raspi4b_uart_rx_s *rx)
 {
   if (up_interrupt_context())

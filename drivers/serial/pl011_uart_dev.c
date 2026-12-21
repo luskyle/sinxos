@@ -8,10 +8,14 @@
 #include "sinxos/fcntl.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/libs/clock.h"
+#include "sinxos/libs/serial/tioctl.h"
 #include "sinxos/poll.h"
 #include "sinxos/string.h"
 
 #include "pl011_uart_dev.h"
+
+#define PL011_TERMIOS_CBAUD 0010017u
+#define PL011_TERMIOS_BOTHER 0010000u
 
 static struct pl011_uart_dev_s *device(struct file *file)
 {
@@ -133,6 +137,91 @@ static bool valid_config(const struct pl011_uart_dev_config_s *config)
          config->reserved[1] == 0 && config->reserved[2] == 0;
 }
 
+static tcflag_t termios_baud(tcflag_t flag)
+{
+  switch (flag)
+    {
+      case 50: return B50;
+      case 75: return B75;
+      case 110: return B110;
+      case 134: return B134;
+      case 150: return B150;
+      case 200: return B200;
+      case 300: return B300;
+      case 600: return B600;
+      case 1200: return B1200;
+      case 1800: return B1800;
+      case 2400: return B2400;
+      case 4800: return B4800;
+      case 9600: return B9600;
+      case 19200: return B19200;
+      case 38400: return B38400;
+      case 57600: return B57600;
+      case 115200: return B115200;
+      case 230400: return B230400;
+      case 460800: return B460800;
+      case 500000: return B500000;
+      case 576000: return B576000;
+      case 921600: return B921600;
+      case 1000000: return B1000000;
+      case 1152000: return B1152000;
+      case 1500000: return B1500000;
+      case 2000000: return B2000000;
+      case 2500000: return B2500000;
+      case 3000000: return B3000000;
+      case 3500000: return B3500000;
+      case 4000000: return B4000000;
+      default: return PL011_TERMIOS_BOTHER;
+    }
+}
+
+static struct termios default_termios(void)
+{
+  struct termios result = { 0 };
+  result.c_cflag = CS8 | CREAD | CLOCAL | B115200;
+  result.c_cc[VMIN] = 1;
+  result.c_cc[VTIME] = 0;
+  result.c_speed = PL011_UART_DEV_DEFAULT_BAUD_HZ;
+  return result;
+}
+
+static bool valid_termios(const struct termios *termios)
+{
+  tcflag_t allowed = CSIZE | CREAD | CLOCAL | HUPCL | CRTSCTS |
+                     PL011_TERMIOS_CBAUD;
+  if (termios == NULL || termios->c_iflag != 0 || termios->c_oflag != 0 ||
+      termios->c_lflag != 0 || termios->c_speed == 0 ||
+      termios->c_speed > UINT32_MAX ||
+      (termios->c_cflag & ~allowed) != 0 ||
+      (termios->c_cflag & CSIZE) != CS8 ||
+      (termios->c_cflag & (CREAD | CLOCAL | CSTOPB | PARENB | PARODD)) !=
+        (CREAD | CLOCAL))
+    {
+      return false;
+    }
+  tcflag_t flow = termios->c_cflag & CRTSCTS;
+  return (flow == 0 || flow == CRTSCTS) &&
+         termios->c_cc[VMIN] == 1 && termios->c_cc[VTIME] == 0;
+}
+
+static void record_termios(struct pl011_uart_dev_s *dev,
+                           const struct termios *source, uint32_t baud_hz,
+                           bool flow_control)
+{
+  struct termios result = default_termios();
+  result.c_cflag = CS8 | CREAD | CLOCAL | termios_baud(baud_hz);
+  if (source != NULL && (source->c_cflag & HUPCL) != 0)
+    {
+      result.c_cflag |= HUPCL;
+    }
+  if (flow_control)
+    {
+      result.c_cflag |= CRTSCTS;
+    }
+  result.c_speed = baud_hz;
+  dev->termios = result;
+}
+
 static bool valid_path(const char *path)
 {
   if (path == NULL || memcmp(path, "/dev/", 5) != 0)
@@ -168,6 +257,107 @@ static int restore_stream(struct pl011_uart_dev_s *dev)
   dev->configured = false;
   dev->fault = false;
   return 0;
+}
+
+static int configure_locked(struct pl011_uart_dev_s *dev, uint32_t baud_hz,
+                            bool flow_control, uint32_t timeout_us)
+{
+  int ret = restore_stream(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = dev->ops.configure(dev->ops.context, baud_hz, flow_control);
+  if (ret < 0)
+    {
+      if (ret != -EINVAL && ret != -ERANGE && ret != -ENOTSUP &&
+          ret != -EBUSY)
+        {
+          fail_device(dev);
+        }
+      return ret;
+    }
+  dev->config =
+    (struct pl011_uart_dev_config_s)
+      { baud_hz, timeout_us, flow_control ? 1u : 0u, { 0, 0, 0 } };
+  dev->configured = true;
+  return 0;
+}
+
+static int flush_locked(struct pl011_uart_dev_s *dev)
+{
+  if (dev->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!dev->configured)
+    {
+      return -EAGAIN;
+    }
+  int ret = dev->ops.flush(dev->ops.context, dev->config.timeout_us);
+  if (ret < 0)
+    {
+      fail_device(dev);
+    }
+  return ret;
+}
+
+static int discard_locked(struct pl011_uart_dev_s *dev)
+{
+  if (dev->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!dev->configured)
+    {
+      return -EAGAIN;
+    }
+  int ret = dev->ops.discard(dev->ops.context);
+  if (ret < 0)
+    {
+      fail_device(dev);
+    }
+  return ret;
+}
+
+enum termios_change_e
+{
+  TERMIOS_NOW,
+  TERMIOS_DRAIN,
+  TERMIOS_FLUSH
+};
+
+static int termios_apply_locked(struct pl011_uart_dev_s *dev,
+                                const struct termios *termios,
+                                enum termios_change_e change)
+{
+  if (!valid_termios(termios))
+    {
+      return -EINVAL;
+    }
+  uint32_t timeout = dev->config.timeout_us != 0 ?
+                     dev->config.timeout_us :
+                     PL011_UART_DEV_DEFAULT_TIMEOUT_US;
+  if (dev->configured && !dev->fault && change != TERMIOS_NOW)
+    {
+      int ret = change == TERMIOS_FLUSH ? discard_locked(dev) :
+                                          flush_locked(dev);
+      if (ret == 0 && change == TERMIOS_FLUSH)
+        {
+          ret = flush_locked(dev);
+        }
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  bool flow = (termios->c_cflag & CRTSCTS) == CRTSCTS;
+  int ret = configure_locked(dev, (uint32_t)termios->c_speed, flow, timeout);
+  if (ret == 0)
+    {
+      record_termios(dev, termios, (uint32_t)termios->c_speed, flow);
+    }
+  return ret;
 }
 
 static int interface_open(struct file *file)
@@ -274,25 +464,14 @@ static int interface_ioctl(struct file *file, int command,
               break;
             }
           memcpy(&config, (void *)(uintptr_t)argument, sizeof(config));
-          ret = restore_stream(dev);
-          if (ret < 0)
+          ret = configure_locked(dev, config.baud_hz,
+                                 config.flow_control != 0, config.timeout_us);
+          if (ret == 0)
             {
-              break;
+              record_termios(dev, NULL, config.baud_hz,
+                             config.flow_control != 0);
+              file->f_pos = 0;
             }
-          ret = dev->ops.configure(dev->ops.context, config.baud_hz,
-                                   config.flow_control != 0);
-          if (ret < 0)
-            {
-              if (ret != -EINVAL && ret != -ERANGE && ret != -ENOTSUP &&
-                  ret != -EBUSY)
-                {
-                  fail_device(dev);
-                }
-              break;
-            }
-          dev->config = config;
-          dev->configured = true;
-          file->f_pos = 0;
         }
         break;
 
@@ -365,11 +544,95 @@ static int interface_ioctl(struct file *file, int command,
           }
         else
           {
-            ret = dev->ops.flush(dev->ops.context, dev->config.timeout_us);
-            if (ret < 0)
+            ret = flush_locked(dev);
+          }
+        break;
+
+      case TCGETS:
+        if (argument == 0 ||
+            wraps((void *)(uintptr_t)argument, sizeof(dev->termios)) ||
+            overlaps((void *)(uintptr_t)argument, sizeof(dev->termios), dev,
+                     sizeof(*dev)))
+          {
+            ret = -EINVAL;
+          }
+        else if (dev->fault)
+          {
+            ret = -EUCLEAN;
+          }
+        else
+          {
+            memcpy((void *)(uintptr_t)argument, &dev->termios,
+                   sizeof(dev->termios));
+            ret = 0;
+          }
+        break;
+
+      case TCSETS:
+      case TCSETSW:
+      case TCSETSF:
+        {
+          struct termios termios;
+          if (argument == 0 ||
+              wraps((void *)(uintptr_t)argument, sizeof(termios)) ||
+              overlaps((void *)(uintptr_t)argument, sizeof(termios), dev,
+                       sizeof(*dev)) ||
+              !valid_termios((const void *)(uintptr_t)argument))
+            {
+              ret = -EINVAL;
+              break;
+            }
+          memcpy(&termios, (void *)(uintptr_t)argument, sizeof(termios));
+          enum termios_change_e change = command == TCSETSF ?
+                                         TERMIOS_FLUSH : command == TCSETSW ?
+                                         TERMIOS_DRAIN : TERMIOS_NOW;
+          ret = termios_apply_locked(dev, &termios, change);
+          if (ret == 0)
+            {
+              file->f_pos = 0;
+            }
+        }
+        break;
+
+      case TCFLSH:
+        if (argument > TCIOFLUSH)
+          {
+            ret = -EINVAL;
+          }
+        else if (argument == TCIFLUSH)
+          {
+            ret = discard_locked(dev);
+          }
+        else if (argument == TCOFLUSH)
+          {
+            ret = flush_locked(dev);
+          }
+        else
+          {
+            ret = discard_locked(dev);
+            if (ret == 0)
               {
-                fail_device(dev);
+                ret = flush_locked(dev);
               }
+          }
+        break;
+
+      case TCDRN:
+        if (argument != 0)
+          {
+            ret = -EINVAL;
+          }
+        else if (dev->fault)
+          {
+            ret = -EUCLEAN;
+          }
+        else if (!dev->configured)
+          {
+            ret = 0;
+          }
+        else
+          {
+            ret = flush_locked(dev);
           }
         break;
 
@@ -642,8 +905,8 @@ int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
 {
   if (dev == NULL || !valid_path(path) || ops == NULL ||
       ops->configure == NULL || ops->write == NULL || ops->read == NULL ||
-      ops->flush == NULL || ops->restore == NULL || ops->recover == NULL ||
-      ops->ready == NULL)
+      ops->flush == NULL || ops->discard == NULL || ops->restore == NULL ||
+      ops->recover == NULL || ops->ready == NULL)
     {
       return -EINVAL;
     }
@@ -658,6 +921,7 @@ int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
       return -EBUSY;
     }
   memset(dev, 0, sizeof(*dev));
+  dev->termios = default_termios();
   memcpy(dev->path, path, strlen(path) + 1u);
   int ret = nxmutex_init(&dev->lock);
   if (ret < 0)

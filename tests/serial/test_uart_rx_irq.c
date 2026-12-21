@@ -433,6 +433,7 @@ int main(int argc, char **argv)
 
   reset();
   initialize_receivers(0x01u);
+  assert(raspi4b_uart_rx_flush(&g_rx[0]) == -EINVAL);
   assert(raspi4b_uart_rx_start(&g_rx[0]) == 0);
   g_uart[0].stuck = true;
   assert(raspi4b_uart_rx_stop(&g_rx[0]) == -EIO);
@@ -491,8 +492,16 @@ int main(int argc, char **argv)
   for (size_t i = 0; i < 4; i++) assert(bytes[i] == 0);
   assert(g_time.relaxes == 1u && !g_rx[0].fault && !g_owner.fault);
 
+  model_push(2u, 'm');
+  model_push(2u, 'n');
+  assert(dispatch() == 0 && pl011_rx_ready(&g_rx[0].receiver));
+  assert(raspi4b_uart_rx_flush(&g_rx[0]) == 0 &&
+         !pl011_rx_ready(&g_rx[0].receiver) && !g_rx[0].fault &&
+         g_owner.enabled);
+
   g_interrupt = true;
   assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 1, 10) == -EPERM);
+  assert(raspi4b_uart_rx_flush(&g_rx[0]) == -EPERM);
   assert(raspi4b_uart_rx_stop(&g_rx[0]) == -EPERM);
   assert(raspi4b_uart_rx_recover_close(&g_rx[0]) == -EPERM);
   assert(raspi4b_uart_rx_uninitialize(&g_rx[0]) == -EPERM);

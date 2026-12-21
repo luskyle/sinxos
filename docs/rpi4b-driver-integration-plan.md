@@ -1671,3 +1671,11 @@ close、unregister/recover_close拒绝拆除，信号量初始化失败不发布
 完整UART栈链接通过，普通ELF含wait_readable/nxsem_tickwait。非空O_NONBLOCK、
 部分读、termios/VMIN/VTIME、行规则、阻塞写和真机验收仍未完成；
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22 PL011原始模式termios与RX flush：设备支持TCGETS/TCSETS/TCSETSW/
+TCSETSF/TCFLSH/TCDRN，校验指针、原始8N1、CREAD|CLOCAL、对称流控、VMIN=1/
+VTIME=0与速率并映射BOTHER，保留timeout及故障恢复；RX新增临界区有界FIFO/
+软件环flush，失败保留软件环，管理器桥接discard。15份反向控制编译后被拒绝，
+完整serial和真实BSP ARM64栈构建通过，强制ELF链接四个标准termios入口且无
+未解析符号。仍无行规则/信号/回显、可变VMIN/VTIME、校验/停止位、独立速率、
+软件流控、阻塞写或真机验收；`hardware_verified=false`，全部20类目标未完成。

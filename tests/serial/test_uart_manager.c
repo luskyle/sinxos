@@ -29,6 +29,7 @@ static int g_irq_init_error;
 static int g_register_error[4];
 static int g_rx_init_error[4];
 static int g_rx_start_error[4];
+static int g_rx_flush_error[4];
 static int g_rx_stop_error[4];
 static int g_rx_uninit_error[4];
 static int g_rx_recover_error[4];
@@ -45,6 +46,7 @@ static unsigned int g_board_flush_calls;
 static unsigned int g_board_restore_calls;
 static unsigned int g_board_recover_calls;
 static unsigned int g_rx_read_calls;
+static unsigned int g_rx_flush_calls;
 static unsigned int g_unregister_calls;
 static unsigned int g_recover_unregister_calls;
 static unsigned int g_signal_calls;
@@ -329,6 +331,23 @@ int pl011_rx_ready(const struct pl011_rx_s *rx)
   return rx->error != 0 || rx->head != rx->tail;
 }
 
+int raspi4b_uart_rx_flush(struct raspi4b_uart_rx_s *rx)
+{
+  unsigned int index = slot_index(rx->receiver.arg);
+  assert(rx->started && !rx->fault);
+  g_rx_flush_calls++;
+  if (g_rx_flush_error[index] < 0)
+    {
+      rx->fault = true;
+      return g_rx_flush_error[index];
+    }
+  rx->receiver.head = 0;
+  rx->receiver.tail = 0;
+  rx->receiver.error = 0;
+  log_event('x');
+  return 0;
+}
+
 int raspi4b_uart_rx_uninitialize(struct raspi4b_uart_rx_s *rx)
 {
   unsigned int index = slot_index(rx->receiver.arg);
@@ -421,6 +440,7 @@ static void reset(void)
   memset(g_register_error, 0, sizeof(g_register_error));
   memset(g_rx_init_error, 0, sizeof(g_rx_init_error));
   memset(g_rx_start_error, 0, sizeof(g_rx_start_error));
+  memset(g_rx_flush_error, 0, sizeof(g_rx_flush_error));
   memset(g_rx_stop_error, 0, sizeof(g_rx_stop_error));
   memset(g_rx_uninit_error, 0, sizeof(g_rx_uninit_error));
   memset(g_rx_recover_error, 0, sizeof(g_rx_recover_error));
@@ -437,6 +457,7 @@ static void reset(void)
   g_board_restore_calls = 0;
   g_board_recover_calls = 0;
   g_rx_read_calls = 0;
+  g_rx_flush_calls = 0;
   g_unregister_calls = 0;
   g_recover_unregister_calls = 0;
   g_signal_calls = 0;
@@ -529,7 +550,10 @@ int main(void)
   assert(g_ops[0].ready(g_ops[0].context) == 0);
   g_manager.slots[0].rx.receiver.head = 1u;
   assert(g_ops[0].ready(g_ops[0].context) == 1);
-  g_manager.slots[0].rx.receiver.head = 0u;
+  assert(g_ops[0].discard(g_ops[0].context) == 0 &&
+         g_manager.slots[0].rx.receiver.head == 0 &&
+         g_rx_flush_calls == 1);
+  assert(g_ops[0].ready(g_ops[0].context) == 0);
   assert(g_manager.slots[0].rx.receiver.notify(
            g_manager.slots[0].rx.receiver.arg) == 0);
   assert(g_notify_calls == 1 && g_signal_calls == 1 && !g_signal_fault);

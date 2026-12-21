@@ -10,9 +10,13 @@
 #include "sinxos/arch/irq.h"
 #include "sinxos/fcntl.h"
 #include "sinxos/fs/fs.h"
+#include "sinxos/libs/serial/tioctl.h"
 #include "sinxos/libs/mutex.h"
 #include "sinxos/poll.h"
 #include "drivers/serial/pl011_uart_dev.h"
+
+#define TEST_TERMIOS_CBAUD 0010017u
+#define TEST_TERMIOS_BOTHER 0010000u
 
 static const struct file_operations *g_registered_ops;
 static void *g_registered_device;
@@ -100,6 +104,7 @@ struct model_s
   unsigned int writes;
   unsigned int reads;
   unsigned int flushes;
+  unsigned int discards;
   unsigned int restores;
   unsigned int recovers;
   unsigned int ready_calls;
@@ -109,6 +114,7 @@ struct model_s
   int write_error;
   int read_error;
   int flush_error;
+  int discard_error;
   int restore_error;
   int recover_error;
 };
@@ -236,6 +242,19 @@ static int model_flush(void *context, unsigned int timeout_us)
   return 0;
 }
 
+static int model_discard(void *context)
+{
+  assert(context == &g_model && g_model.configured);
+  g_model.discards++;
+  if (g_model.discard_error != 0)
+    {
+      int ret = g_model.discard_error;
+      g_model.discard_error = 0;
+      return ret;
+    }
+  return 0;
+}
+
 static int model_restore(void *context)
 {
   assert(context == &g_model && g_model.configured);
@@ -280,7 +299,7 @@ static int model_ready(void *context)
 static const struct pl011_uart_dev_ops_s g_ops =
 {
   model_configure, model_write, model_read, model_flush,
-  model_restore, model_recover, model_ready, &g_model
+  model_discard, model_restore, model_recover, model_ready, &g_model
 };
 
 static void reset(void)
@@ -319,6 +338,7 @@ int main(void)
   struct pl011_uart_dev_config_s cfg, got;
   struct pl011_uart_dev_status_s status;
   struct pollfd pollfd = { 0 };
+  struct termios termios;
   uint8_t tx[PL011_UART_DEV_MAX_XFER];
   uint8_t rx[PL011_UART_DEV_MAX_XFER];
 
@@ -345,6 +365,8 @@ int main(void)
   bad = g_ops; bad.read = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
   bad = g_ops; bad.flush = NULL;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
+  bad = g_ops; bad.discard = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
   bad = g_ops; bad.restore = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
@@ -400,6 +422,62 @@ int main(void)
   assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_GET_CONFIG,
            (unsigned long)&dev) == -EINVAL);
   assert(g_registered_ops->ioctl(&file, 0x7777, 0) == -ENOTTY);
+
+  memset(&termios, 0, sizeof(termios));
+  assert(g_registered_ops->ioctl(&file, TCGETS,
+           (unsigned long)&termios) == 0);
+  assert(termios.c_speed == PL011_UART_DEV_DEFAULT_BAUD_HZ &&
+         termios.c_cflag == (CS8 | CREAD | CLOCAL | B115200) &&
+         termios.c_cc[VMIN] == 1 && termios.c_cc[VTIME] == 0 &&
+         termios.c_iflag == 0 && termios.c_oflag == 0 &&
+         termios.c_lflag == 0);
+  assert(g_registered_ops->ioctl(&file, TCGETS, 0) == -EINVAL);
+  assert(g_registered_ops->ioctl(&file, TCGETS,
+           (unsigned long)&dev) == -EINVAL);
+  struct termios badtermios = termios;
+  badtermios.c_iflag = 1u;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&badtermios) == -EINVAL);
+  badtermios = termios;
+  badtermios.c_oflag = 1u;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&badtermios) == -EINVAL);
+  badtermios = termios;
+  badtermios.c_lflag = 1u;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&badtermios) == -EINVAL);
+  badtermios = termios;
+  badtermios.c_cflag &= ~CSIZE;
+  badtermios.c_cflag |= CS7;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&badtermios) == -EINVAL);
+  badtermios = termios;
+  badtermios.c_cflag |= CSTOPB;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&badtermios) == -EINVAL);
+  badtermios = termios;
+  badtermios.c_cflag |= PARENB;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&badtermios) == -EINVAL);
+  badtermios = termios;
+  badtermios.c_cflag |= CCTS_OFLOW;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&badtermios) == -EINVAL);
+  badtermios = termios;
+  badtermios.c_cc[VMIN] = 2;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&badtermios) == -EINVAL);
+  badtermios = termios;
+  badtermios.c_cc[VTIME] = 1;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&badtermios) == -EINVAL);
+  badtermios = termios;
+  badtermios.c_speed = 0;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&badtermios) == -EINVAL);
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&dev) == -EINVAL);
+  assert(!dev.configured && g_model.configures == 0);
 
   cfg = config(115200u, true);
   cfg.baud_hz = 0;
@@ -615,6 +693,82 @@ int main(void)
   assert(g_registered_ops->poll(&file, &pollfd, false) == 0);
   assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0 &&
          !dev.fault);
+
+  memset(&termios, 0, sizeof(termios));
+  assert(g_registered_ops->ioctl(&file, TCGETS,
+           (unsigned long)&termios) == 0 &&
+         termios.c_speed == 230400u &&
+         (termios.c_cflag & (CSIZE | CREAD | CLOCAL | CRTSCTS |
+                             TEST_TERMIOS_CBAUD)) ==
+           (CS8 | CREAD | CLOCAL | CRTSCTS | B230400));
+  termios.c_speed = 9600u;
+  termios.c_cflag = CS8 | CREAD | CLOCAL | B9600;
+  unsigned int configuration_before = g_model.configures;
+  assert(g_registered_ops->ioctl(&file, TCSETSW,
+           (unsigned long)&termios) == 0);
+  assert(g_model.configures == configuration_before + 1u &&
+         g_model.baud_hz == 9600u && !g_model.flow_control &&
+         dev.config.timeout_us == PL011_UART_DEV_DEFAULT_TIMEOUT_US);
+  struct termios applied;
+  memset(&applied, 0, sizeof(applied));
+  assert(g_registered_ops->ioctl(&file, TCGETS,
+           (unsigned long)&applied) == 0 &&
+         applied.c_speed == 9600u &&
+         (applied.c_cflag & (CSIZE | CRTSCTS | TEST_TERMIOS_CBAUD)) ==
+           (CS8 | B9600) && applied.c_cc[VMIN] == 1 &&
+         applied.c_cc[VTIME] == 0);
+
+  applied.c_speed = 230400u;
+  applied.c_cflag = CS8 | CREAD | CLOCAL | HUPCL | CRTSCTS | B230400;
+  unsigned int discards_before = g_model.discards;
+  unsigned int flushes_before = g_model.flushes;
+  assert(g_registered_ops->ioctl(&file, TCSETSF,
+           (unsigned long)&applied) == 0);
+  assert(g_model.discards == discards_before + 1u &&
+         g_model.flushes == flushes_before + 1u &&
+         g_model.baud_hz == 230400u && g_model.flow_control &&
+         (dev.termios.c_cflag & HUPCL) != 0);
+
+  applied.c_speed = 100000u;
+  applied.c_cflag = CS8 | CREAD | CLOCAL;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&applied) == 0);
+  memset(&termios, 0, sizeof(termios));
+  assert(g_registered_ops->ioctl(&file, TCGETS,
+           (unsigned long)&termios) == 0 &&
+         termios.c_speed == 100000u &&
+         (termios.c_cflag & TEST_TERMIOS_CBAUD) == TEST_TERMIOS_BOTHER);
+
+  discards_before = g_model.discards;
+  flushes_before = g_model.flushes;
+  assert(g_registered_ops->ioctl(&file, TCFLSH, TCIFLUSH) == 0 &&
+         g_model.discards == discards_before + 1u);
+  assert(g_registered_ops->ioctl(&file, TCFLSH, TCOFLUSH) == 0 &&
+         g_model.flushes == flushes_before + 1u);
+  assert(g_registered_ops->ioctl(&file, TCFLSH, TCIOFLUSH) == 0 &&
+         g_model.discards == discards_before + 2u &&
+         g_model.flushes == flushes_before + 2u);
+  assert(g_registered_ops->ioctl(&file, TCFLSH, TCIOFLUSH + 1u) == -EINVAL);
+  flushes_before = g_model.flushes;
+  assert(g_registered_ops->ioctl(&file, TCDRN, 0) == 0 &&
+         g_model.flushes == flushes_before + 1u);
+  assert(g_registered_ops->ioctl(&file, TCDRN, 1) == -EINVAL);
+
+  g_model.discard_error = -EIO;
+  assert(g_registered_ops->ioctl(&file, TCFLSH, TCIFLUSH) == -EIO &&
+         dev.fault);
+  memset(&applied, 0, sizeof(applied));
+  assert(g_registered_ops->ioctl(&file, TCGETS,
+           (unsigned long)&applied) == -EUCLEAN);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0 &&
+         !dev.fault);
+  g_model.configure_error = -EIO;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&termios) == -EIO && dev.fault &&
+         !dev.configured);
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&termios) == 0 && !dev.fault &&
+         dev.configured && (dev.termios.c_cflag & CRTSCTS) == 0);
 
   assert(g_registered_ops->seek(&file, 0, SEEK_SET) == -ESPIPE);
   assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,

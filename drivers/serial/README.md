@@ -362,3 +362,35 @@ BSP ARM64完整UART栈构建通过，普通ELF包含`wait_readable`与
 本次只覆盖空读到有数据的有界阻塞；非空`O_NONBLOCK`仍沿用lower完整请求读取，
 尚无termios/VMIN/VTIME、部分raw读、行规则、阻塞写、TX IRQ/DMA、UART PWM/
 调制或真机节点验收，`hardware_verified=false`。
+
+## PL011 原始模式 termios 与 RX flush（2026-12-22）
+
+`pl011_uart_dev`现支持标准`TCGETS`、`TCSETS`、`TCSETSW`、`TCSETSF`、`TCFLSH`
+和`TCDRN`。设备注册时的termios默认值为115200、8N1、CREAD|CLOCAL、
+VMIN=1、VTIME=0且无流控；open仅取得独占权，不因此触碰硬件。显式termios
+设置沿用现有恢复后配置路径，保留当前timeout，首次设置使用1,000,000us。
+`TCGETS`返回默认或最后一次成功设置；FAULT时返回`-EUCLEAN`。
+
+termios仅接受可如实执行的原始配置：iflag/oflag/lflag必须为零，字符大小只
+允许CS8，要求CREAD|CLOCAL并拒绝CSTOPB/PARENB/PARODD，速率必须非零且可放入
+uint32，CRTSCTS只能同时设置或同时清除，VMIN必须为1且VTIME为0。HUPCL可保留；
+close总会恢复原硬件状态。已支持的数值速率映射到对应Bxxx，其他数值映射为
+BOTHER并保存实际c_speed。`TCSETSW`先flush输出，`TCSETSF`先discard RX再
+flush输出；`TCFLSH`的TCIFLUSH/TCOFLUSH/TCIOFLUSH和`TCDRN`分别调用对应lower
+操作。配置、flush或discard失败会锁存FAULT，直到显式RESTORE或成功重配恢复。
+
+`PL011_RX`新增有界`pl011_rx_flush`：在临界区内清除RX/RT状态，最多排空一个
+256字节FIFO预算并清除硬件错误；只有FIFO确实为空时才清空软件环和错误锁存，
+失败保留软件环。板级RX wrapper拒绝中断上下文、未启动、RX或IRQ故障，并把排空失败
+锁存为本实例FAULT；管理器discard桥接该恢复语义。设备模型的非法格式、指针/
+重叠、默认值、TCSETSW/F、BOTHER、TCFLSH/TCDRN、故障锁存和恢复均通过断言。
+
+本轮15份反向控制均编译成功并被断言拒绝；完整serial回归及真实BSP ARM64完整
+UART栈构建通过，普通ELF包含实际ioctl/flush路径，强制ELF链接
+`tcgetattr`/`tcsetattr`/`tcdrain`/`tcflush`且`nm -u`为空。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-termios-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-termios-20261222-reverse`。
+仍无行规则/信号/回显、可变VMIN/VTIME、5..7位/校验/停止位、独立输入输出速率、
+软件流控、阻塞写、TX IRQ/DMA、UART PWM/调制或真机termios/收发验收，
+`hardware_verified=false`。

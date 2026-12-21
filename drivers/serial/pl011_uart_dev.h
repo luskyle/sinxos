@@ -10,9 +10,12 @@
 #include "sinxos/stdbool.h"
 #include "sinxos/stddef.h"
 #include "sinxos/stdint.h"
+#include "sinxos/termios.h"
 
 #define PL011_UART_DEV_PATH_MAX 32u
 #define PL011_UART_DEV_MAX_XFER 4096u
+#define PL011_UART_DEV_DEFAULT_BAUD_HZ 115200u
+#define PL011_UART_DEV_DEFAULT_TIMEOUT_US 1000000u
 
 struct pollfd;
 
@@ -57,6 +60,7 @@ struct pl011_uart_dev_ops_s
   int (*read)(void *context, uint8_t *bytes, size_t count,
               unsigned int timeout_us);
   int (*flush)(void *context, unsigned int timeout_us);
+  int (*discard)(void *context);
   int (*restore)(void *context);
   int (*recover)(void *context);
   /* Positive when receive data is ready, zero when empty and negative when
@@ -74,6 +78,7 @@ struct pl011_uart_dev_s
   struct pollfd *poll;
   char path[PL011_UART_DEV_PATH_MAX];
   struct pl011_uart_dev_config_s config;
+  struct termios termios;
   unsigned int opens;
   volatile unsigned int waiters;
   bool registered;
@@ -106,6 +111,8 @@ int pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault);
  * poll reports read/write readiness for configured sessions and error before
  * configuration or after FAULT. A blocking read waits for readiness with the
  * configured bounded timeout; O_NONBLOCK rejects an empty lower ready query.
- * No termios, write-side blocking/task wakeup, TX mixing, DMA or TX IRQ is
- * exposed yet.
+ * Raw termios exposes 8N1, optional symmetric CRTSCTS, fixed VMIN=1/VTIME=0
+ * and reads/writes/flush/drain through TCGETS/TCSETS(and W/F)/TCFLSH/TCDRN;
+ * line discipline and parity/stop overrides are rejected. No blocking write,
+ * TX mixing, DMA or TX IRQ is exposed yet.
  */

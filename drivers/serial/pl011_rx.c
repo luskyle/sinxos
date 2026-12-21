@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include "sinxos/arch/arm64/arm64_arch.h"
+#include "sinxos/arch/irq.h"
 #include "sinxos/errno.h"
 #include "sinxos/stddef.h"
 #include "sinxos/string.h"
@@ -98,6 +99,38 @@ int pl011_rx_pop(struct pl011_rx_s *rx, unsigned char *byte)
   *byte = rx->buffer[rx->tail];
   rx->tail = (rx->tail + 1u) % PL011_RX_CAPACITY;
   return 1;
+}
+
+int pl011_rx_flush(struct pl011_rx_s *rx)
+{
+  if (rx == NULL || rx->base == 0)
+    {
+      return -EINVAL;
+    }
+
+  irqstate_t flags = enter_critical_section();
+  putreg32(UART_RX_IRQS, rx->base + UART_ICR);
+  unsigned int count;
+  for (count = 0; count < UART_IRQ_BUDGET; count++)
+    {
+      if ((getreg32(rx->base + UART_FR) & UART_RXFE) != 0)
+        {
+          break;
+        }
+      (void)getreg32(rx->base + UART_DR);
+      putreg32(0, rx->base + UART_ECR);
+    }
+
+  int ret = (getreg32(rx->base + UART_FR) & UART_RXFE) != 0 ? 0 : -EIO;
+  if (ret == 0)
+    {
+      rx->head = 0;
+      rx->tail = 0;
+      rx->error = 0;
+    }
+  ARM64_DSB();
+  leave_critical_section(flags);
+  return ret;
 }
 
 int pl011_rx_interrupt(struct pl011_rx_s *rx)

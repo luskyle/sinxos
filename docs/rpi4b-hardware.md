@@ -8512,3 +8512,24 @@ unregister和recover_close拒绝拆除；信号量初始化失败不发布节点
 本次只实现空读到有数据的有界阻塞；非空O_NONBLOCK、部分raw读、termios/VMIN/
 VTIME、行规则、阻塞写、TX IRQ/DMA、UART PWM/调制和真机节点验收仍未完成，
 `hardware_verified=false`，UART及全部20类硬件目标仍未完成。
+
+2026-12-22：PL011原始模式termios与RX flush。设备支持TCGETS/TCSETS/
+TCSETSW/TCSETSF/TCFLSH/TCDRN，默认termios为115200 8N1、CREAD|CLOCAL、
+VMIN=1/VTIME=0、无行规则与流控；open不自动改硬件。仅接受可执行的原始配置，
+支持对称CRTSCTS或零流控、数值速率Bxxx/BOTHER映射，保留配置timeout；
+TCSETSW先drain，TCSETSF先discard再drain，flush/discard/配置失败锁存FAULT并
+经显式恢复。PL011_RX新增临界区有界FIFO/软件环flush，失败保留软件环；RX与
+管理器discard路径检查启动、IRQ和故障状态。
+
+设备、RX、管理器及flush共15份反向控制编译后均被断言拒绝；完整serial回归
+和真实BSP ARM64完整UART栈构建通过。普通ELF含实际ioctl/flush路径，强制ELF
+链接tcgetattr/tcsetattr/tcdrain/tcflush且nm -u为空。普通ELF SHA-256
+`246ac20b776f4603f0ba306d18849a6d0d78e664105d61f061d869220d2ff637`，raw镜像
+`955d652db0d371e341d80d8c75371af88e0edca9d51a1ddf1c3e28e602b56fda`，强制ELF
+`668a131400ab6734af36af78715b2e61648a591a7926ce0848be9a42ef6b3e1c`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-termios-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-termios-20261222-reverse`。
+仍无行规则/信号/回显、可变VMIN/VTIME、5..7位/校验/停止位、独立输入输出速率、
+软件流控、阻塞写、TX IRQ/DMA、UART PWM/调制或真机termios/收发验收，
+`hardware_verified=false`，UART及全部20类硬件目标仍未完成。

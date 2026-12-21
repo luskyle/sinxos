@@ -42,7 +42,7 @@ void putreg32(uint32_t value, unsigned long address)
     }
   else if (address == BASE + 0x44)
     {
-      assert(value == 1u << 6);
+      assert(value == (1u << 6) || value == 0x50u);
       clears++;
     }
   else
@@ -126,6 +126,29 @@ int main(void)
   assert(error_clears == 1);
   assert(pl011_rx_pop(&rx, &byte) == -EIO);
   assert(pl011_rx_pop(&rx, &byte) == 1 && byte == 'y');
+
+  /* Flush drains both queues atomically and reports a stuck FIFO. */
+
+  struct pl011_rx_s empty = { 0 };
+  assert(pl011_rx_flush(NULL) == -EINVAL);
+  assert(pl011_rx_flush(&empty) == -EINVAL);
+  produced = consumed = 0;
+  push(5);
+  rx.head = rx.tail = 7u;
+  rx.error = -EIO;
+  assert(pl011_rx_flush(&rx) == 0 && consumed == 5 &&
+         rx.head == 0 && rx.tail == 0 && rx.error == 0 &&
+         !pl011_rx_ready(&rx));
+  rx.head = 1u;
+  rx.tail = 0u;
+  rx.error = -EOVERFLOW;
+  stuck_fifo = 1;
+  assert(pl011_rx_flush(&rx) == -EIO && rx.head == 1u &&
+         rx.tail == 0u && rx.error == -EOVERFLOW);
+  stuck_fifo = 0;
+  rx.head = rx.tail = 0;
+  rx.error = 0;
+
   produced = consumed = 0;
   stuck_fifo = 1;
   assert(pl011_rx_interrupt(&rx) == 0);

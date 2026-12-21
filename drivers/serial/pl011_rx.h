@@ -35,6 +35,12 @@ int pl011_rx_disable(struct pl011_rx_s *rx);
 int pl011_rx_interrupt(struct pl011_rx_s *rx);
 int pl011_rx_ready(const struct pl011_rx_s *rx);
 
+/* Discard bytes already in the software ring and receiver FIFO and clear a
+ * latched receive error. The caller owns the configured PL011 and guarantees
+ * exclusive access to the receiver. Hardware drain is bounded to one FIFO
+ * budget; failure leaves the software ring intact for recovery. */
+int pl011_rx_flush(struct pl011_rx_s *rx);
+
 /* One byte, -EAGAIN when empty, or a latched error without consuming good
  * bytes. After pop, the caller must arrange another wake if ready() is true.
  */

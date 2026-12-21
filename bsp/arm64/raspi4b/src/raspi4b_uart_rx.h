@@ -54,6 +54,11 @@ int raspi4b_uart_rx_stop(struct raspi4b_uart_rx_s *rx);
 int raspi4b_uart_rx_read(struct raspi4b_uart_rx_s *rx, uint8_t *bytes,
                          size_t count, unsigned int timeout_us);
 
+/* Discard queued software bytes and drain the bounded PL011 receiver FIFO
+ * while the receiver remains started and healthy. A stuck FIFO or shared IRQ
+ * fault retains this receiver in FAULT for owner recovery. */
+int raspi4b_uart_rx_flush(struct raspi4b_uart_rx_s *rx);
+
 /* Healthy close requires no started receiver. */
 int raspi4b_uart_rx_uninitialize(struct raspi4b_uart_rx_s *rx);
 

@@ -2762,3 +2762,20 @@ close拒绝、信号量初始化失败、错误通知、缓冲清零及管理器
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-blocking-20261222-reverse`。
 非空`O_NONBLOCK`、部分raw读、termios/VMIN/VTIME、阻塞写和真机验收仍未覆盖，
 hardware_verified=false。
+
+PL011 raw termios与RX flush回归（2026-12-22）：`pl011_uart_dev`增加
+`TCGETS`/`TCSETS`/`TCSETSW`/`TCSETSF`/`TCFLSH`/`TCDRN`，仅接受8N1、CREAD/CLOCAL、
+对称CRTSCTS或零流控、VMIN=1/VTIME=0和无行规则标志；默认termios为115200 8N1，
+首次打开不触碰硬件，显式设置后才配置。自定义配置与termios共享恢复路径，
+`TCSETSW`先drain、`TCSETSF`先discard/drain，`TCFLSH`按输入/输出/两者分发，
+故障锁存及恢复、指针/重叠、非法格式、BOTHER映射和默认超时保留均有覆盖。
+
+`PL011_RX`新增有界临界区flush，失败保留软件环；板级RX wrapper及管理器discard
+路径检查启动、IRQ和故障状态。设备、RX、管理器和flush共15份反向控制编译后
+被拒绝；完整serial回归和真实BSP ARM64完整UART栈通过，普通ELF含实际ioctl与
+flush路径，强制ELF链接`tcgetattr`/`tcsetattr`/`tcdrain`/`tcflush`且`nm -u`为空。
+证据`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-termios-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-termios-20261222-reverse`。
+仍无行规则/信号/回显、可变VMIN/VTIME、5..7位/校验/停止位、独立输入输出速率、
+软件流控、阻塞写或真机termios验收，hardware_verified=false。

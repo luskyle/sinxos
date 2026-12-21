@@ -1,0 +1,10 @@
+#pragma once
+
+#include "sinxos/fs/ioctl.h"
+
+#define TCGETS  _TIOC(0x0001)
+#define TCSETS  _TIOC(0x0002)
+#define TCSETSW _TIOC(0x0003)
+#define TCSETSF _TIOC(0x0004)
+#define TCFLSH  _TIOC(0x0014)
+#define TCDRN   _TIOC(0x0015)

@@ -131,7 +131,8 @@ config RASPI4B_UART_MANAGER_BOOT
 	  quiet, and register /dev/ttyS2..5 as raw exclusive devices. No stream is
 	  configured, no byte is transferred and no boot command is opened.
 	  Retained initialization failures are recovered; this is not physical
-	  UART acceptance and does not provide termios or blocking wakeup.
+	  UART acceptance or a bootline policy; termios is configured only by an
+	  explicit client after open.
 
 config RASPI4B_UART_IRQ_SELFTEST
 	bool "Test hardware PL011 interrupt receive under watchdog protection"
