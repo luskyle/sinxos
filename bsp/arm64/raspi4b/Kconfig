@@ -491,6 +491,16 @@ config RASPI4B_GPIO_IRQ
 	  close; retain failed cleanup for recover_close. No boot call, level GPIO
 	  trigger, client device or physical acceptance is supplied.
 
+config RASPI4B_GPIO_EVENT
+	bool "Build the bounded Pi 4B GPIO event queue"
+	depends on RASPI4B_GPIO_IRQ
+	default n
+	help
+	  Consume callbacks from the initialized board GPIO IRQ route into one
+	  bounded 32-entry event queue with explicit watch/unwatch/drain/status and
+	  per-pin close. No OS node, blocking callback, horizontal trigger or boot
+	  action is supplied.
+
 config RASPI4B_I2C_BUS
 	bool "Build the Raspberry Pi 4B I2C resource lifecycle adapter"
 	depends on RASPI4B_I2C_RESOURCES && BCM2711_BSC_MASTER && RASPI4B_PINCTRL

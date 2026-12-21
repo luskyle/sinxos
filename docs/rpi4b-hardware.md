@@ -8036,3 +8036,16 @@ firmware+CPRMAN的ARM64普通ELF/镜像/强制board API ELF通过，强制ELF nm
 证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-board-20261222-arm64。
 仍无真实GPIO/power provider、boot输出策略、OS/PWM框架、接线与真机频率/占空比/
 示波器波形；hardware_verified=false，全部20类硬件目标仍未完成。
+
+2026-12-22：GPIO事件队列。默认关闭的RASPI4B_GPIO_EVENT在已初始化板级
+GIC路由上提供32项有界队列，watch/unwatch委托核心、ISR只记录pin/level/
+sequence，满队列丢弃新事件并计数，drain/status按公共GPIO锁读取，close逐
+pin撤销并保留失败位。event模块不拥有路由、无OS节点或阻塞消费者。GPIO完整
+回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制六API ELF通过，普通
+镜像无事件入口且强制ELF nm -u为空。普通ELF SHA-256
+8685542372a7bc555c5f775fa8e784aaef55a485e17ce5760364143a6b591e05，镜像
+cce5aaaa6be17912b5b2cc45ea9f5309bc2eead4d3bf104455ffd51266b5e564，强制 ELF
+250c47f622daebba29b274de654805bb9f5a298a6c339efe0581ca7f4efc2584。
+证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-event-20261222-arm64。
+仍无OS事件节点、阻塞消费者、水平触发或真机边沿验收；hardware_verified=false，
+GPIO及全部20类硬件目标仍未完成。

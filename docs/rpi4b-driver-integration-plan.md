@@ -1465,3 +1465,9 @@ guard未启动时一次AVS读取，guard启动后仅取快照，输出计数/温
 无boot输出/OS。完整PWM/配置隔离及含firmware+CPRMAN ARM64强制链接通过，
 hardware_verified=false。下一步真实GPIO/power provider、boot/OS和真机波形；
 全部20类硬件目标仍未完成。
+
+2026-12-22 GPIO事件队列：RASPI4B_GPIO_EVENT在板级路由上增加32项有界队列、
+watch/unwatch/drain/status/close、ISR只入队、满队列丢弃计数和逐pin撤销；
+完整GPIO/配置隔离及ARM64强制六API ELF通过，hardware_verified=false。下一步
+OS事件节点、唤醒/阻塞消费者、水平触发与真机接线边沿验收；全部20类硬件目标
+仍未完成。

@@ -2503,3 +2503,11 @@ initialize_board从raspi4b_clock取得CPRMAN、按实例绑定0xfe20c000/0xfe20c
 ELF通过，强制ELF含raspi4b_clock_cprman和device_initialize且nm -u为空；
 尚无真实GPIO/power provider、boot/OS节点或真机波形，hardware_verified=false。
 证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-board-20261222-arm64。
+
+Pi 4B GPIO事件队列回归（2026-12-22）：扩展test_irq_board.c并链接真实
+raspi4b_gpio_event.c，验证初始化/重复、watch权限与重复、bank0/1事件顺序、
+pin/level/sequence、32项满队列丢弃计数、drain/status、逐pin unwatch/close、
+路由保持和故障后关闭保留。完整GPIO回归、Pi 4B配置隔离及真实BSP ARM64库/
+普通ELF/镜像/强制六API ELF通过，普通镜像无事件队列入口且强制ELF nm -u为空；
+无OS事件节点、阻塞消费者或真机边沿验收，hardware_verified=false。
+证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-event-20261222-arm64。

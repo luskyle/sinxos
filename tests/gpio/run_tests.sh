@@ -89,6 +89,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
   -I"${root}" -I"${libfdt}" \
   "${root}/tests/gpio/test_irq_board.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_gpio_irq.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_gpio_event.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_gpio_irq_resources.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_gpio_window.c" \
   "${root}/drivers/gpio/bcm2711_gpio.c" \

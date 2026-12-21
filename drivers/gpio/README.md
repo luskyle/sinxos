@@ -53,3 +53,8 @@ expgpio 的 8 条线（固件 GPIO 128–135）。协议和 GPIO 编号偏移参
 线号。主机测试：`./tests/firmware/run_tests.sh`。当前板级诊断只读取，
 不改变 GPIO 方向或输出；真机 `--firmware-test` 已验证 8 条线的状态/
 配置读取。
+
+raspi4b_gpio_event 在已初始化板级GPIO中断路由之上提供32项有界事件队列：
+watch/unwatch委托核心挂接/撤销，ISR只记录pin/level/sequence并入队，满队列
+丢弃新事件并计数；drain/status在公共GPIO锁下读取，close逐引脚撤销并保留
+失败位供重试。不拥有board route本身，无OS节点、阻塞回调或水平触发。

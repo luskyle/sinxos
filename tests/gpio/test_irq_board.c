@@ -13,6 +13,7 @@
 #include "sinxos/libs/spinlock.h"
 
 #include "bsp/arm64/raspi4b/src/raspi4b_gpio_irq.h"
+#include "bsp/arm64/raspi4b/src/raspi4b_gpio_event.h"
 #include "drivers/gpio/bcm2711_gpio_internal.h"
 
 #define GPIO_BYTES 0xb4u
@@ -555,6 +556,85 @@ static void load_fixture(const char *path)
   g_fdt_size = (size_t)length;
 }
 
+static void test_event_queue(void)
+{
+  struct raspi4b_gpio_event_queue_s queue;
+  struct raspi4b_gpio_event_s event;
+  unsigned int pending;
+  uint64_t dropped;
+  uint64_t sequence;
+  reset_environment();
+  g_gpio.claimed = (UINT64_C(1) << 2) | (UINT64_C(1) << 3) |
+                   (UINT64_C(1) << 32);
+  assert(raspi4b_gpio_irq_initialize(&g_owner, &g_config) == 0);
+  memset(&queue, 0, sizeof(queue));
+  assert(raspi4b_gpio_event_initialize(NULL, &g_owner) == -EINVAL);
+  assert(raspi4b_gpio_event_initialize(&queue, NULL) == -EINVAL);
+  assert(raspi4b_gpio_event_initialize(&queue, &g_owner) == 0);
+  assert(raspi4b_gpio_event_initialize(&queue, &g_owner) == -EBUSY);
+  assert(raspi4b_gpio_event_status(&queue, &pending, &dropped, &sequence) == 0 &&
+         pending == 0 && dropped == 0 && sequence == 0);
+  assert(raspi4b_gpio_event_watch(&queue, 2, BCM2711_GPIO_IRQ_BOTH) == 0);
+  assert(raspi4b_gpio_event_watch(&queue, 3, BCM2711_GPIO_IRQ_FALLING) == 0);
+  assert(raspi4b_gpio_event_watch(&queue, 32, BCM2711_GPIO_IRQ_RISING) == 0);
+  assert(raspi4b_gpio_event_watch(&queue, 2, BCM2711_GPIO_IRQ_RISING) ==
+         -EBUSY);
+  assert(raspi4b_gpio_event_watch(&queue, 4, BCM2711_GPIO_IRQ_RISING) ==
+         -EPERM);
+
+  g_regs[0x40 / 4] = (1u << 2) | (1u << 3);
+  g_regs[0x34 / 4] = 1u << 2;
+  assert(dispatch(GPIO_IRQ0) == 0);
+  g_regs[0x44 / 4] = 1u;
+  g_regs[0x38 / 4] = 1u;
+  assert(dispatch(GPIO_IRQ1) == 0);
+  assert(raspi4b_gpio_event_drain(&queue, &event) == 1 &&
+         event.pin == 2 && event.high && event.sequence == 1);
+  assert(raspi4b_gpio_event_drain(&queue, &event) == 1 &&
+         event.pin == 3 && !event.high && event.sequence == 2);
+  assert(raspi4b_gpio_event_drain(&queue, &event) == 1 &&
+         event.pin == 32 && event.high && event.sequence == 3);
+  assert(raspi4b_gpio_event_drain(&queue, &event) == 0);
+
+  for (unsigned int i = 0; i < 33; i++)
+    {
+      g_regs[0x40 / 4] = 1u << 2;
+      g_regs[0x34 / 4] = 1u << 2;
+      assert(dispatch(GPIO_IRQ0) == 0);
+    }
+  assert(raspi4b_gpio_event_status(&queue, &pending, &dropped, &sequence) == 0 &&
+         pending == 32 && dropped == 1 && sequence == 36);
+  assert(raspi4b_gpio_event_drain(&queue, &event) == 1 &&
+         event.sequence == 4);
+  while (raspi4b_gpio_event_drain(&queue, &event) == 1)
+    {
+    }
+  assert(raspi4b_gpio_event_unwatch(&queue, 3) == 0);
+  assert(raspi4b_gpio_event_unwatch(&queue, 3) == -ENOENT);
+  assert(raspi4b_gpio_event_drain(&queue, NULL) == -EINVAL);
+  assert(raspi4b_gpio_event_status(NULL, &pending, &dropped, &sequence) ==
+         -EINVAL);
+  assert(raspi4b_gpio_event_close(&queue) == 0);
+  assert(queue.identity == NULL && g_owner.ready &&
+         g_owner.handlers == 3 && g_owner.enabled == 0);
+  assert(raspi4b_gpio_event_close(&queue) == -ENODEV);
+  assert(raspi4b_gpio_irq_close(&g_owner) == 0);
+
+  /* A route fault prevents safe detach and keeps the remaining watch bits. */
+  reset_environment();
+  g_gpio.claimed = UINT64_C(1) << 2;
+  assert(raspi4b_gpio_irq_initialize(&g_owner, &g_config) == 0);
+  memset(&queue, 0, sizeof(queue));
+  assert(raspi4b_gpio_event_initialize(&queue, &g_owner) == 0);
+  assert(raspi4b_gpio_event_watch(&queue, 2, BCM2711_GPIO_IRQ_RISING) == 0);
+  g_regs[0x40 / 4] = 1u << 2;
+  g_io_fail_at = g_io_operations + 1;
+  assert(dispatch(GPIO_IRQ0) == -EUCLEAN);
+  g_io_fail_at = 0;
+  assert(raspi4b_gpio_event_close(&queue) == -EUCLEAN);
+  assert(queue.identity == &queue && (queue.watched[0] & (1u << 2)) != 0);
+}
+
 int main(int argc, char **argv)
 {
   (void)argc;
@@ -567,6 +647,7 @@ int main(int argc, char **argv)
   test_conflicts_and_partial_init();
   test_fault_recovery();
   test_failed_cleanup();
+  test_event_queue();
   puts("Raspberry Pi 4B GPIO IRQ lifecycle tests passed.");
   return 0;
 }
