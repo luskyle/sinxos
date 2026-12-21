@@ -237,3 +237,70 @@ ELF链接通过，无未解析符号；普通ELF仍没有SPI运行入口。证�
 `/tmp/sinxos-spi-ceiling-manifest-20261219.json`。下一步仍须取得实际可验证的
 连续上界/控制器/pin保证、明确设备入口和指定外设真机验收；全部20类硬件
 目标和原SD恢复顺序保持。
+
+
+## AUX SPI1/2 公共核心（2026-12-19，未接板级）
+
+`CONFIG_BCM2711_AUX_SPI` 默认关闭，限制单核ARM64 flat，只编译
+`drivers/spi/bcm2711_aux_spi.c/.h`，不依赖normal SPI核心。实现按官方
+[`BCM2711 ARM Peripherals`](https://datasheets.raspberrypi.com/bcm2711/bcm2711-peripherals.pdf)
+§2.3独立编写；固定手册SHA-256为
+`d6e16ea089a1716e80621f99a26e130a2379f0a81d945dc22e4f80dc49dcdc78`。
+Linux v6.12的[`spi-bcm2835aux.c`](https://github.com/torvalds/linux/blob/v6.12/drivers/spi/spi-bcm2835aux.c)
+（SHA-256 `79816d7dc93d84570acc14b443559a169b4dd3cdb0cb5300d171b5e8d043e4a2`）
+只用于核对寄存器能力、可变宽度数据布局和原生CS限制，未复制GPL实现。
+SinxOS公共核心使用Apache-2.0，接口只有initialize/uninitialize/transfer/
+recover，不注册OS总线、设备节点或启动入口。
+
+控制器映射按单个AUX SPI块解释：CNTL0 `0x00`、CNTL1 `0x04`、STAT
+`0x08`、IO `0x20`，窗口 `0x40`。核心从不访问共享AUX ENABLES、IRQ、mini
+UART或另一控制器。BSP必须先证明AUX SPI1/2已单独使能、映射和寄存器排他、
+整组引脚与接线归属，并保证父时钟在会话、失败和显式恢复期间满足固定值或
+明确上界。初始化只读取已禁用、空闲、FIFO空且中断关闭的控制器；未知原
+配置拒绝，不探测外设、不拉片选、不改时钟或引脚。uninitialize同样只读
+核对原配置，不替外面owner清理。
+
+支持MSB-first、mode0/2、1..65535字节、单次外部GPIO片选区间和可变宽度
+FIFO包：每包1..3字节，最多24位，最多允许四个在途包。CPHA=1（mode1/3）
+明确返回ENOTSUP。chip_select_mask显式列出0..31外部CS索引；select回调必须
+验证物理状态并满足指定外设的setup/hold/inactive时序，失败调用也可能已经
+改变片选。CNTL0固定把三个native CS字段保持为高，BSP必须确认它们均未路由
+到任何外设；核心没有实现native CS选择或可变CS字段。
+
+tx=NULL发送`0xff`，rx=NULL仍排空全部接收FIFO，tx==rx可原地交换；拒绝
+部分重叠、地址溢出、控制器/描述符/结果别名和未知参数。分频编码为
+`2*(speed+1)`并向上取整，超出可表示范围的过低请求返回ERANGE，不截断成
+更快时钟。固定父频率路径报告向下计算的actual；显式
+`parent_is_ceiling=true`路径要求持续无毛刺上界、外设容忍实际SCLK变化并
+报告actual=0和上界标记。一次请求的绝对期限覆盖配置、CS断言/setup、FIFO
+交换及完成检查；独立的10 ms清理期限和有限操作预算不会因父频率减慢而延长。
+
+外部GPIO CS在全部FIFO包之间保持有效，允许SCLK间隙。完整包接收后才发布
+已收字节；当末尾短于24位时，只有此前全部在途包的接收都已确认才入队，避免
+静默丢失的完整包被后续短包误认为已收到三个字节。任何读写、片选或时间源
+的正返回值都按失败处理。传输后先保持模式极性、禁用控制器并拉高CLEAR以
+重置FIFO，读回确认停机、FIFO为空且BITCOUNT清零后才撤销GPIO CS；随后恢复
+原CNTL1/CNTL0并只读比较原快照。停机或片选状态不确定时保留必要性状态、
+FAULT和资源；后续transfer/uninitialize拒绝，显式recover只停机/撤销/恢复，
+不自动重试或重放请求。tx_bytes只代表已确认的FIFO写，rx_bytes是完整发布
+前缀；恢复寄存器也不证明外设内部状态或电气时序已经恢复。
+
+`bash tests/spi/run_tests.sh` 以ASan/UBSan运行独立四槽FIFO、移位器和尾部
+CS-high模型，共1047个AUX场景：720个mode0/2、固定/上界父频率、CS0/2/31、
+长度1..65535及TX/RX组合，24个准入拒绝，26个请求预检拒绝，52个MMIO/CS
+边界乘五种故障效果共260个场景，以及17个时限、分频和动态父频率场景。
+模型只能在FIFO真正装满、移位器完成且CS尾部结束后健康传输才允许停机，
+并检查静默丢写、额外RX、GPIO顺序、部分接收前缀和保留故障恢复。22个错误
+实现均编译成功并被断言拒绝，包括删除尾包屏障、反向RX字节序、错误24位
+宽度、去掉四包上限、忽略BUSY、跳过停机读回/空闲证明、停止前撤销GPIO、
+提前恢复极性、丢失片选状态、忽略片选错误、漏排丢弃RX、截断分频/片选、
+错误native CS/CNTL1、伪报固定速率、初始漂移覆盖、清理失败清FAULT等；
+修改前后基线均通过。配置测试确认默认关闭并拒绝非ARM64、非flat和SMP。
+
+QEMU普通shell、实际板HID runtime及两者组合配置均构建真实AUX库、普通
+ELF/镜像和独立强制四API ELF；正常ELF没有AUX调用，独立ELF的`nm -u`为空，
+普通SPI与AUX可共同编译但互不依赖。这些是主机模型和链接证据，不能视为
+AUX引脚可用。实际AUX DTB资源/映射/共享gate、可写时钟和GPIO provider、
+OS适配/设备入口、CPHA1、native CS、其他位宽/模式、IRQ/DMA、指定外设
+接线和逻辑分析仪/失败恢复验收仍待完成；原SD恢复顺序和其余20类硬件缺项
+保持。证据索引为 `/tmp/sinxos-aux-spi-manifest-20261219.json`。

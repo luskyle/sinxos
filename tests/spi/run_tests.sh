@@ -4,11 +4,19 @@ ulimit -c 0
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 binary="$(mktemp)"
+aux_binary="$(mktemp)"
 board_binary="$(mktemp)"
 master_binary="$(mktemp)"
 bus_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${board_binary}" "${master_binary}" "${bus_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${aux_binary}" "${board_binary}" "${master_binary}" "${bus_binary}" "${fixture}"' EXIT
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/spi/test_aux.c" \
+  "${root}/drivers/spi/bcm2711_aux_spi.c" -o "${aux_binary}"
+"${aux_binary}"
+
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \

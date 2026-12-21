@@ -4731,3 +4731,58 @@ pinctrl依赖且nm -u为空。普通ELF仍没有SPI运行入口，既有RWX LOAD
 仍为原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立介质CRC→指定
 键鼠。GENET千兆CRC、GPIO写/IRQ、I²C实际platform、WLAN关联、Bluetooth、
 PWM/显示音频/GPU/CSI/DSI/OTP/SMP等全部20类硬件范围与缺项保持。
+
+
+### 2026-12-19：AUX SPI1/2 公共核心（未接板级、无新增真机）
+
+默认关闭的 `CONFIG_BCM2711_AUX_SPI` 提供独立于normal SPI的
+`bcm2711_aux_spi.c/.h`，按官方BCM2711手册§2.3实现并以Linux v6.12驱动
+核对能力和原生CS限制，不复制GPL源码。核心只访问单个AUX SPI块的
+CNTL0/CNTL1/STAT/IO，映射窗口 `0x40`；共享AUX ENABLES、IRQ、mini UART和
+另一控制器由BSP拥有，核心不触碰。接口为initialize/uninitialize/transfer/
+recover，不注册总线、节点或启动调用。
+
+支持mode0/2、MSB-first、1..65535字节、1..3字节可变宽度FIFO包（最多24位）、
+四个在途包和显式GPIO CS索引0..31。tx=NULL发送`0xff`，rx=NULL仍排空，
+允许tx==rx；部分重叠、别名、地址溢出、CPHA1及未知参数拒绝。固定父频率
+和显式持续上界两条路径使用向上取整的 `2*(speed+1)` 分频；过低不可表示
+请求拒绝。请求共用一个包含CS断言/setup的绝对期限，清理有独立10 ms/操作
+预算。BSP仍须证明AUX单独使能、映射/寄存器/引脚/接线排他、整个失败及显式
+恢复期间的父频率契约以及外设实际容忍范围；核心不授予这些条件。
+
+GPIO CS跨FIFO包保持有效。短尾包只有在所有完整包的接收均确认后才入队，
+防止完整项静默丢失时把后续短包误计为三个已收字节。完成后先保持当前极性、
+关闭并使FIFO保持清零，读回证明空闲/空/BITCOUNT=0才撤销CS，随后恢复并
+只读核对完整原CNTL1/CNTL0。失败调用可能已有写或片选效果；清理不确定时
+保留fault、cs_pending和资源，后续传输/关闭拒绝，recover只停机/撤销/恢复，
+不重放。返回的tx_bytes是已确认FIFO写，rx_bytes是完整发布前缀，寄存器恢复
+不证明电气或外设内部状态恢复。
+
+`bash tests/spi/run_tests.sh` 新增独立四槽FIFO/移位器/CS尾部模型，1047个
+场景含720个正常组合、24准入、26预检、52个MMIO/CS边界乘五种故障效果260
+场景及17个时限/分频/动态父频率场景。健康完成时模型禁止在移位器或CS尾部
+结束前停机；静默丢写、部分RX、额外RX、重入和显式恢复均核对。22个错误
+源码均编译成功并被断言拒绝，修改前后基线通过；错误覆盖尾包屏障、字节序、
+宽度、四包上限、BUSY、停机读回/空闲证明、撤销/停机顺序、极性、cs_pending、
+回调错误、丢弃RX排空、分频/片选/CNTL1、速率标记、漂移及故障保留。配置
+回归确认默认关闭，非ARM64、非flat和SMP拒绝。
+
+QEMU普通shell、实际板HID runtime及组合配置均构建真实AUX库、正常ELF/
+镜像和强制保留四个AUX API的独立ELF；普通ELF无AUX调用，独立ELF `nm -u`
+为空，模板对正常ELF的映射检查也确认没有AUX/normal SPI运行入口。既有RWX
+LOAD告警保留。
+
+| 构建 | 普通镜像 SHA-256 | 独立AUX四API ELF SHA-256 | 强制组合十一API ELF SHA-256 |
+| --- | --- | --- | --- |
+| QEMU普通shell + AUX库 | `3c06dc5ab44f4741df48b2b3d93d6d61517a08903b9e1aca090c92e756b6df79` | `e96936b1c3e06ba1bbda2d079cc1bbff375addb402509bb096950246d20788e2` | 不适用 |
+| 实际板HID runtime + AUX库 | `d5a65458e62583447798a91a6220a63803d5b33753e6a4ce455a002d0ff527ab` | `1a177aba72cda042b068edd00f23b521f8a40d6b136152cfc5f21b5544d0f2fc` | 不适用 |
+| 实际板runtime + AUX及normal SPI库 | `15a9fd5c0f5f4bfd5d4e47e4670ad385b09c43b2b61b3daffc4a22aff08f1724` | `1cbd88d08a46f206f24afe23e19a99a02fefef14308de26bb75426a033708e8e` | `ee63ba257a4a346ce5aa4af59463995cae49aa8eb0ecc0969dfdc5e7833e908d` |
+
+证据索引 `/tmp/sinxos-aux-spi-manifest-20261219.json`；测试、配置、反向
+控制和ARM64日志分别为 `/tmp/sinxos-aux-spi-{tests,config,mutations,arm64}-20261219.log`，
+产物与源码快照归档在 `/tmp/sinxos-aux-spi-arm64-20261219/` 与
+`/tmp/sinxos-aux-spi-mutations-20261219/`。本阶段没有串口操作、镜像加载、
+SD写入、U-Boot修改或新增真机证据；CPHA1、native CS、实际AUX资源/共享
+gate/clock/pin/GPIO provider、OS入口及指定外设/逻辑分析仪验收仍是缺项。
+原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立介质CRC→指定键鼠
+的物理恢复顺序及全部20类硬件范围保持。

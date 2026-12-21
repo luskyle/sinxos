@@ -1,5 +1,17 @@
 menu "Common drivers"
 
+config BCM2711_AUX_SPI
+	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
+	depends on ARCH_ARM64 && BUILD_FLAT && !SMP
+	default n
+	help
+	  Polled MSB-first bytes in mode0/2 with explicit external GPIO chip
+	  select callbacks, bounded packet FIFOs, deadlines and fault recovery.
+	  A board owns the shared AUX gate, mapped controller, GPIO/wiring and
+	  continuous fixed or bounded parent clock. Native CS pins must not be
+	  routed to peripherals. CPHA1, OS bus/node and board admission are not
+	  implemented. Does not access shared AUX enable or mini UART registers.
+
 config SPI_EXCHANGE
 	bool "Use full-duplex SPI exchange and sequence descriptions"
 	default n

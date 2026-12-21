@@ -1601,6 +1601,24 @@ if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/bsc-common-smp" \
   cat "${TMP_DIR}/bsc-common-smp.log" >&2
   exit 1
 fi
+for missing in ARCH_ARM64 BUILD_FLAT SMP; do
+  cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+    "${TMP_DIR}/aux-spi-invalid.config"
+  printf '\nCONFIG_BCM2711_AUX_SPI=y\n' >>"${TMP_DIR}/aux-spi-invalid.config"
+  if [[ "${missing}" == SMP ]]; then
+    printf '\nCONFIG_SMP=y\n' >>"${TMP_DIR}/aux-spi-invalid.config"
+  else
+    sed -i "/^CONFIG_${missing}=y$/d" "${TMP_DIR}/aux-spi-invalid.config"
+  fi
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/aux-spi-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/aux-spi-invalid.config" \
+       >"${TMP_DIR}/aux-spi-invalid.log" 2>&1 ||
+     ! grep -Fq 'BCM2711_AUX_SPI requires' "${TMP_DIR}/aux-spi-invalid.log"; then
+    printf 'AUX SPI invalid platform %s was not rejected.\n' "${missing}" >&2
+    cat "${TMP_DIR}/aux-spi-invalid.log" >&2; exit 1
+  fi
+done
 for missing in BCM2711_SPI SPI_EXCHANGE ARCH_ARM64 BUILD_FLAT SMP; do
   cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
     "${TMP_DIR}/spi-master-invalid.config"
@@ -1621,7 +1639,7 @@ for missing in BCM2711_SPI SPI_EXCHANGE ARCH_ARM64 BUILD_FLAT SMP; do
     exit 1
   fi
 done
-for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES BCM2711_SPI_MASTER SPI_EXCHANGE RASPI4B_SPI_BUS; do
+for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES BCM2711_SPI_MASTER SPI_EXCHANGE RASPI4B_SPI_BUS BCM2711_AUX_SPI; do
   if grep -Fxq "CONFIG_${feature}=y" "${pinctrl_config}" ||
      grep -Fxq "CONFIG_${feature}=y" "${qemu_config}"; then
     printf 'Bus helper was enabled by an unrelated build option: %s\n' "${feature}" >&2

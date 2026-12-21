@@ -1296,3 +1296,21 @@ SPI父频率上界路径回归（2026-12-19）：同一 `tests/spi/run_tests.sh`
 两种ARM64实际库/普通镜像和独立七API ELF通过、无未解析符号，普通镜像仍无
 SPI运行入口。索引 `/tmp/sinxos-spi-ceiling-manifest-20261219.json`。这些测试
 不能提供真实连续上界、无毛刺、外设时序、实际provider或任何新增真机证据。
+
+
+AUX SPI公共核心回归（2026-12-19）：`tests/spi/run_tests.sh` 另直接编译真实
+`bcm2711_aux_spi.c` 与独立四槽FIFO/移位器/CS尾部模型。ASan/UBSan共1047个
+场景：720个mode0/2、fixed/显式ceiling、GPIO CS0/2/31、1..65535长度和五种
+TX/RX布局；24准入拒绝、26预检拒绝、52个MMIO/CS边界乘五种故障效果共260
+场景，以及17个时限、分频和动态父频率场景。模型在移位器或CS尾部仍忙时
+拒绝健康停机，并检查静默丢写后的部分接收、额外RX、CS顺序、重入和显式
+恢复。22个错误源码全部编译成功并被断言拒绝，修改前后基线通过：尾包屏障、
+RX字节序、24位宽度、四包上限、BUSY、停机读回/空闲证明、先撤销CS或先恢复
+极性、cs_pending、片选错误、丢弃RX、分频/CS/CNTL1、伪报固定速率、初始
+漂移覆盖和清理失败后清FAULT。配置测试确认默认关闭且拒绝非ARM64、非flat、
+SMP。QEMU普通shell和实际板HID runtime配置均构建真实AUX库、正常ELF/镜像、
+独立四AUX API ELF；组合配置另保留normal SPI七API共十一API ELF，全部
+`nm -u`为空，普通ELF没有AUX或SPI调用。证据
+`/tmp/sinxos-aux-spi-manifest-20261219.json`。这不是AUX引脚/Pi 4B真机验收，
+实际资源/gate/provider/OS入口、CPHA1、native CS、指定外设波形和失败恢复
+仍待完成，全部20类范围和原SD恢复顺序保持。
