@@ -5627,3 +5627,18 @@ visual=unverified`。
 强制三API ELF无未解析符号。未加载到真机，因此尚无节点打开、格式配置、
 真机read/write、物理时钟/引脚或音频接收器证据；不得把REGISTERED标记存在
 当作硬件支持通过。
+
+
+### 2026-12-21：I²S 有限 TX 方波诊断（已构建，未上板）
+
+默认关闭且与恢复探针、`/dev/i2s0`启动注册互斥的`RASPI4B_I2S_TONE`在
+板级时钟发现后初始化xosc设备，apply 48 kHz/16-bit TX，以32字块向FIFO写
+4800个frame-packed方波帧（每100帧翻转0x7fff7fff/0x80008000），再restore/close。
+这一步会实际启用PCM时钟与I²S输出，只能用于经过接线/电气审核的专用镜像。
+
+只有4800帧/150次写、restore和close均成功才打印
+`I2STEST DONE frames=4800 writes=150 restored=1 visual=unverified`；模块失败
+会执行recover_close并保留静态设备，板级只打印FAIL/reboot-required。没有
+逻辑分析仪、DAC/接收器或波形证据，不能把DONE字符串存在当作物理输出通过。
+专用ARM64镜像已核对tone_run调用与两标记，强制1 API ELF无未解析符号；仍未
+在真机加载。

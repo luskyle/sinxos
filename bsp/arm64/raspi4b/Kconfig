@@ -180,7 +180,7 @@ config RASPI4B_I2S_DEVICE
 
 config RASPI4B_I2S_PROBE
 	bool "Probe and restore the composed I2S device during board init"
-	depends on RASPI4B_I2S_DEVICE && !RASPI4B_I2S_AUDIO_BOOT
+	depends on RASPI4B_I2S_DEVICE && !RASPI4B_I2S_AUDIO_BOOT && !RASPI4B_I2S_TONE
 	default n
 	help
 	  Dedicated hardware diagnostic only. Initialize the I2S device from the
@@ -202,7 +202,7 @@ config RASPI4B_I2S_AUDIO_DEV
 
 config RASPI4B_I2S_AUDIO_BOOT
 	bool "Register /dev/i2s0 during board initialization"
-	depends on RASPI4B_I2S_AUDIO_DEV && !RASPI4B_I2S_PROBE
+	depends on RASPI4B_I2S_AUDIO_DEV && !RASPI4B_I2S_PROBE && !RASPI4B_I2S_TONE
 	default n
 	help
 	  Establish the unique board-discovered I2S device and register the
@@ -210,6 +210,16 @@ config RASPI4B_I2S_AUDIO_BOOT
 	  No stream is configured and no PCM clock/direction is enabled. Failure
 	  retains state for reboot recovery; registration is not hardware audio
 	  acceptance.
+
+config RASPI4B_I2S_TONE
+	bool "Run a bounded 48 kHz I2S TX diagnostic during board init"
+	depends on RASPI4B_I2S_DEVICE && !RASPI4B_I2S_PROBE && !RASPI4B_I2S_AUDIO_BOOT
+	default n
+	help
+	  Dedicated hardware diagnostic: initialize xosc, apply 48 kHz/16-bit
+	  TX, write 4800 frame-packed square-wave words through the bounded I2S
+	  FIFO path, restore and close. No receiver check is performed and the
+	  image must be used only with reviewed wiring/electrical conditions.
 
 config RASPI4B_PWM_BUS
 	bool "Build the Raspberry Pi 4B PWM resource lifecycle adapter"

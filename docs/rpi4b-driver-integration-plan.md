@@ -676,3 +676,8 @@ ARM64真实库/普通镜像/强制2 API通过。尚无BSP节点、ALSA/异步/DM
 在时钟发现后audio_initialize(xosc)并注册/dev/i2s0，不配置流/不启用方向；
 REGISTERED仅成功时输出且标visual=unverified，失败保留并需reboot。配置隔离
 和ARM64专用镜像验证通过；未上板read/write。
+
+2026-12-21 I²S有限TX诊断：RASPI4B_I2S_TONE与probe/audio boot互斥，
+xosc下48kHz/16-bit TX写4800帧frame-packed方波再restore/close；仅成功恢复
+输出DONE visual=unverified，失败recover_close并保留。模型/配置/ARM64专用镜像
+通过；启用真实输出，须审核接线/电气且未上板验证。

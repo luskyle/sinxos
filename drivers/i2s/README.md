@@ -108,3 +108,10 @@ audio_initialize(source=xosc)，建立唯一设备并注册`/dev/i2s0`；不设�
 visual=unverified`；失败保留静态故障对象并输出retained/reboot-required，不
 产生REGISTERED标记。专用ARM64镜像已验证调用符号与两标记，尚未真机启动
 或节点read/write验收。
+
+默认关闭且与恢复探针、节点启动注册互斥的`RASPI4B_I2S_TONE`只在专用
+硬件镜像中执行有限TX诊断：initialize_board(xosc)、48kHz/16-bit TX、以
+frame-packed FIFO字写入4800帧方波（100帧半周期）、restore并close。
+成功打印`I2STEST DONE frames=4800 writes=150 restored=1 visual=unverified`；
+任一步失败尝试recover_close，保留静态设备并打印FAIL/reboot-required。它实际
+启用PCM时钟和I²S输出，必须经过接线/电气审核，且没有接收器验证。

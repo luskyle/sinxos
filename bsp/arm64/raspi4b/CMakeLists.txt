@@ -85,6 +85,13 @@ if(CONFIG_RASPI4B_I2S_AUDIO_DEV)
   endif()
   target_sources(board PRIVATE src/raspi4b_i2s_audio.c)
 endif()
+if(CONFIG_RASPI4B_I2S_TONE)
+  if(NOT CONFIG_RASPI4B_I2S_DEVICE OR CONFIG_RASPI4B_I2S_PROBE OR
+     CONFIG_RASPI4B_I2S_AUDIO_BOOT)
+    message(FATAL_ERROR "I2S tone requires device and excludes probe/audio boot")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_i2s_tone.c)
+endif()
 if(CONFIG_RASPI4B_I2S_BUS)
   if(NOT CONFIG_RASPI4B_I2S_RESOURCES OR NOT CONFIG_BCM2835_I2S OR
      NOT CONFIG_RASPI4B_PINCTRL OR NOT CONFIG_BCM2711_PINCTRL OR

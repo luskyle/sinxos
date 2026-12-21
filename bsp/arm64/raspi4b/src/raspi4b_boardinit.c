@@ -34,6 +34,11 @@ static struct raspi4b_i2s_device_s g_i2s_probe;
 #  include "raspi4b_i2s_audio.h"
 static struct raspi4b_i2s_audio_s g_i2s_audio;
 #endif
+#ifdef CONFIG_RASPI4B_I2S_TONE
+#  include "sinxos/arch/arch.h"
+#  include "raspi4b_i2s_tone.h"
+static struct raspi4b_i2s_tone_result_s g_i2s_tone;
+#endif
 #ifdef CONFIG_RASPI4B_PM
 #  include "raspi4b_pm.h"
 #endif
@@ -216,6 +221,30 @@ void board_late_initialize(void)
       while (*registered != '\0')
         {
           up_putc(*registered++);
+        }
+    }
+#endif
+
+#ifdef CONFIG_RASPI4B_I2S_TONE
+  ret = raspi4b_i2s_tone_run(&g_i2s_tone);
+  if (ret < 0)
+    {
+      raspi4b_console_error("run I2S TX tone diagnostic", ret);
+      const char *failed =
+        "I2STEST FAIL state=unknown_or_retained recovery=reboot-required "
+        "visual=unverified\n";
+      while (*failed != '\0')
+        {
+          up_putc(*failed++);
+        }
+    }
+  else
+    {
+      const char *done =
+        "I2STEST DONE frames=4800 writes=150 restored=1 visual=unverified\n";
+      while (*done != '\0')
+        {
+          up_putc(*done++);
         }
     }
 #endif
