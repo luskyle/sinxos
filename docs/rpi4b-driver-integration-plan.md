@@ -1048,3 +1048,10 @@ RFC 4493 AES-CMAC及Core `f4/f5/f6/g2/h6/h7/h8`，严格处理SMP little-endian
 并按Core允许基点G。25份反向控制、NIST/RFC6979向量、完整蓝牙回归及真实BSP
 ARM64库/普通ELF/镜像/强制十四API ELF通过。尚无LE Rand绑定、SMP PDU/状态机、
 Confirm/DHKeyCheck、密钥分发/存储或真机，蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 SMP固定信道PDU后续：新增默认关闭`HCI_SMP_BASIC`，实现CID6上13种
+命令解析/编码、1..65边界、opcode/精确长度、字段与保留位校验、wire字节序、
+别名和失败原子性；ASan发现并修复Identity Address 7/8字节长度错误。36份反向
+控制、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制二十七API ELF通过。
+尚无事务状态机、L2CAP CID6绑定、控制器密码命令、密钥分发/存储或真机，蓝牙及
+全部20类硬件目标继续未完成。

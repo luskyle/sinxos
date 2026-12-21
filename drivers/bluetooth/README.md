@@ -674,3 +674,23 @@ RNG必须是调用者提供的密码学安全回调，返回0成功或负errno�
 蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制十四API ELF通过，强制ELF无未解析
 符号，普通镜像无密码入口。尚无LE Rand绑定、SMP PDU/配对状态机、Confirm/
 DHKeyCheck、密钥分发/安全存储、控制器Generate DHKey调用或真机配对证据。
+
+新增默认关闭的`HCI_SMP_BASIC`，面向LE固定CID `0x0006`实现1..65字节SMP PDU
+解析/生成，覆盖Pairing Request/Response、Confirm、Random、Failed、Encryption
+Information、Master Identification、Identity Information/Address、Signing
+Information、Security Request、Public Key、DHKey Check与Keypress Notification。
+字段严格校验IO 0..4、OOB 0/1、AuthReq保留位与Bonding值、最大密钥7..16、密钥
+分布低4位、Failed 1..15、Identity Address类型0/1、Keypress 0..3；Master EDIV
+按小端解码/编码，其余密钥/摘要/nonce保持wire原始字节。未知命令留给上层拒绝。
+
+类型化解码只接受精确opcode与长度，错命令返回ENOMSG，截短/尾随/范围错误返回
+EPROTO且不修改输出。所有编码器在写前检查容量、指针回绕、输出/长度别名和固定
+PDU大小，输入可重叠输出；失败保持输出与长度不变。Identity Address首轮ASan
+发现实现仅分配7字节而正确总长为8字节，已修复并由编码/解码往返回归覆盖。
+
+模型覆盖全部13种命令的字节往返、1/65与0/66解析边界、opcode/长度/尾随、所有
+字段边界及保留位、Master EDIV、公钥x/y、输出容量/别名、输入别名、失败原子性
+与输出长度别名。36份错误实现全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP
+ARM64库/普通ELF与镜像/强制二十七API ELF通过，强制ELF无未解析符号，普通镜像
+无SMP入口。尚无SMP事务状态机、L2CAP CID6绑定、控制器LE Rand/Encrypt/Generate
+DHKey、密钥分发/安全存储、配对重试/降级策略或真机配对证据。

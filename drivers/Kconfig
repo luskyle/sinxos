@@ -508,6 +508,17 @@ config HCI_SMP_ECC
 	  temporary secrets. No LE Rand wiring, pairing PDU/state machine,
 	  key storage or hardware access.
 
+config HCI_SMP_BASIC
+	bool "Bluetooth SMP fixed-channel PDU codec"
+	default n
+	help
+	  Parse and encode bounded Security Manager Protocol commands on fixed
+	  CID 0x0006, including pairing, confirm/random, failed, key distribution,
+	  security request, public key, DHKey check and keypress notification.
+	  Validate exact lengths, field ranges and reserved bits with atomic
+	  output. No transaction state, cryptographic key storage, L2CAP wiring
+	  or hardware access.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64

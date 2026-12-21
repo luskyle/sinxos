@@ -1973,3 +1973,11 @@ d=1与非退化高位1边界、零/阶值私钥、无穷/变形公钥、输入�
 拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制十四API ELF通过，强制
 ELF无未解析符号，普通镜像无密码入口。证据`/tmp/sinxos-smp-ecc-arm64-20261221`；
 无LE Rand、SMP状态机或真机。
+
+SMP基础PDU回归（2026-12-21）：新增`test_smp_basic.c`，验证CID6上13种命令的
+严格解析/编码、1..65总长、opcode/精确长度/尾随、IO/OOB/AuthReq/Bonding/密钥
+长度/分布/错误码/地址类型/Keypress边界，Master EDIV、公钥X/Y、容量、输出长度
+别名、输入别名及失败输出不变。首轮ASan捕获Identity Address总长7/8字节错误并
+修复。36份错误实现全部编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64
+库/普通ELF与镜像/强制二十七API ELF通过，强制ELF无未解析符号，普通镜像无SMP
+入口。证据`/tmp/sinxos-smp-basic-arm64-20261221`；无事务状态机或真机。
