@@ -67,6 +67,7 @@
 | `raspi4b_uart_resources` | 默认关闭的PL011 UART2..5只读DTB校验：精确0x200映射、共享GIC153、CPRMAN clock19/clock20及名字、PrimeCell ID、ALT4 TX/RX或TX/RX/CTS/RTS引脚、pinctrl/GPIO/MMIO冲突；DMA拒绝、禁用节点拒绝，不访问MMIO/console或取得资源。公共`PL011_UART`轮询核心已有主机/ARM64链接证据，但尚未接入本BSP |
 | `raspi4b_uart_bus` | 默认关闭的UART2..5生命周期：组合真实资源、共享pinctrl、原pin/ALT4租约、轮询PL011核心和显式时钟平台；每次数据操作前核对pin，故障按核心→pin→平台顺序保留，只允许健康核心故障在线recover，其它状态走recover_close；无全局实例、IRQ/DMA/OS节点或boot调用 |
 | `raspi4b_uart_clock` | 默认关闭的UART平台时钟适配器：调用者显式continuous APB范围，acquire前后只读核对clock20并从振荡器取得固定clock19租约，release恢复clock19并以前后观察隔离漂移；失败保留acquired/FAULT供重试，不提供持续APB证明、GPIO/power所有权或真机验收 |
+| `raspi4b_uart_board` | 默认关闭的UART2..5板级provider：绑定当前FDT、全局CPRMAN/受限pinctrl、direct MMIO、ARM timer与clock19/20适配器；构造resident对象并提供configure/收发/stop/restore/recover/close/status，保留各阶段故障。没有自动boot实例、共享GIC153、OS节点或真实接线验收 |
 | `raspi4b_mailbox` | 校验固定 DMA 地址窗口，供独占 mailbox 的固件版本、温度和 UART 时钟诊断使用 |
 | `raspi4b_pcie` | 解析 PCIe 资源；独立诊断在看门狗保护下初始化桥、窗口、VL805 BAR 与固件复位 |
 | `raspi4b_xhci` | 板载 Hub 已真机枚举；多根端口独立 EP0 与显式 slot 关闭已有模型/构建；新增独立 `--xhci-hub-test` 验证下游上电/复位/混合速度身份及关闭/逻辑电源恢复，23 个 BSP 模型和 ARM64 构建通过，真机待验收；停 DMA 失败保留资源及 watchdog，端口清理错误独立报告 |

@@ -2642,3 +2642,17 @@ UART2..5板级总线与时钟回归（2026-12-22）：新增`test_uart_bus.c`和
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-bus-20261222-reverse`。
 连续APB范围仍由调用者保证，尚无全局板级实例、共享GIC153 IRQ、OS节点、
 真实CTS/RTS接线或真机收发，hardware_verified=false。
+
+UART2..5真实provider板级回归（2026-12-22）：新增`test_uart_board_device.c`，
+直接组合真实资源/总线/时钟/PL011核心，并以可控全局pinctrl、CPRMAN和MMIO
+模型覆盖provider与映射拒绝、clock19部分取得回滚、pin apply/cleanup失败、
+configure/收发/status、中断上下文、CTS超时后的核心recover、pin漂移、
+clock释放失败和`initialize_board`。7份反向控制均编译成功并被断言拒绝；
+完整serial回归与Pi 4B配置隔离通过。真实BSP ARM64配置启用
+`RASPI4B_UART_BOARD`后生成库、普通ELF/raw镜像及强制十二板级API ELF，普通
+镜像无入口，强制ELF `nm -u`为空。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-board-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-board-20261222-reverse`。
+仍无自动boot实例、共享GIC153消费、OS/termios、真实CTS/RTS电气或真机收发，
+hardware_verified=false。

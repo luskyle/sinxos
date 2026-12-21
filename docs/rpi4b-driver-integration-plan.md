@@ -1576,3 +1576,16 @@ ARM64生成库、普通ELF/raw镜像及强制十一API ELF，普通镜像无入�
 未解析符号为空；hardware_verified=false。仍无全局板级对象/启动调用、共享
 GIC153中断消费、OS/termios、实际接线电气和真机收发验收；全部20类硬件目标
 仍未完成。
+
+2026-12-22 UART2..5真实provider板级对象：新增默认关闭的
+`RASPI4B_UART_BOARD`，从当前FDT、已初始化全局CPRMAN与受限可写pinctrl读取
+原引脚，绑定direct 0x200 MMIO、ARM Generic Timer、`up_udelay(1)`和clock19/20
+适配器后进入真实bus生命周期。提供configure/write/read/flush/stop/restore/
+recover/close/recover_close/status及全局provider入口，失败状态和last_error
+保留；核心故障可在租约健康时在线恢复，时钟/pin不确定状态只能显式关闭。
+`test_uart_board_device.c`覆盖provider拒绝、映射、clock19部分取得、pin apply
+失败、中断上下文、CTS超时恢复、pin漂移与clock释放失败；7份反向控制被拒绝，
+完整serial/配置隔离及ARM64库/普通ELF/raw镜像/强制十二板级API ELF通过，
+强制ELF无未解析符号、普通镜像无入口；hardware_verified=false。仍无自动boot
+实例、共享GIC153消费、OS/termios、真实接线电气和真机收发；全部20类硬件目标
+仍未完成。

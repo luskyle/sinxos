@@ -27,7 +27,7 @@
 | GIC 和定时器                 | **真机部分验证**：CLI 交互和 `uptime` 递增通过；不等同于完整 GIC、中断时序或实时性测量。 | GIC 配置、定时器中断及异常处理。在真机上测量周期中断和运行时间，测试中断屏蔽及错误处理。 |
 | 启动固件和 mailbox           | **真机部分验证**：固件经 U-Boot 启动内存中的 SinxOS 镜像并传递 DTB。SinxOS 的 mailbox 功能尚未验证。                                                   | 兼容的启动文件、时钟、电源和 mailbox 协议。记录固件版本，验证实际启动交接和所需服务。                                                 |
 | 启动 EEPROM 和板级控制       | **仅只读模型/命令**：运行时 DTB 的 `/soc/nvmem` 三个 `raspberrypi,rpi-otp` 块已由只读驱动、板级资源/组合层和 `otp open|status|close|probe` 命令接纳，probe 只报计数并擦除缓冲，未写 OTP，未真机读取。 | 先做真机只读核对；任何固件/EEPROM/OTP 更新都需要单独的恢复方案和授权，当前不提供写路径。 |
-| PL011 控制台与通用 UART      | **真机部分验证**：现有控制台轮询交互及可选 RX IRQ/有界缓冲/阻塞读取可用，4096 字节中断接收和后续 shell 通过；节点固定，时钟、波特率和引脚沿用固件配置。新增默认关闭的通用 PL011 轮询核心、UART2..5资源/总线组合和CPRMAN clock19固定租约/clock20范围适配器，主机故障模型与ARM64强制链接通过；尚无全局板级实例、共享GIC153消费、OS节点或真机收发。 | 实例化 UART2..5 并验收共享IRQ/流控电气/termios/TX中断、路由、其他 UART和SMP。 |
+| PL011 控制台与通用 UART      | **真机部分验证**：现有控制台轮询交互及可选 RX IRQ/有界缓冲/阻塞读取可用，4096 字节中断接收和后续 shell 通过；节点固定，时钟、波特率和引脚沿用固件配置。新增默认关闭的通用 PL011 轮询核心、UART2..5资源/总线/时钟和真实provider板级对象，主机故障模型与ARM64强制链接通过；尚无自动boot实例、共享GIC153消费、OS节点或真机收发。 | 显式实例化 UART2..5 并验收共享IRQ/流控电气/termios/TX中断、路由、其他 UART和SMP。 |
 | GPIO 和引脚控制              | **部分验证**：BCM2711 GPIO 只读和公共pinctrl/lease模型已验证；板级受限写升级仅显式启用且未接外设，输入/输出及复用电气仍未真机验收；GPIO中断边沿核心、运行时DTB资源校验和显式GIC IRQ145/146板级生命周期已通过主机/ARM64链接，尚无boot调用、客户端中断消费或真机边沿事件。 | 引脚归属、复用和电气限制。在确认外部接线安全后，通过外部测量验证真机输入、输出和中断；完整上下拉策略、水平触发和共享bank外设接线尚未验收。 |
 | 时钟、复位和电源             | **部分验证**：CPRMAN 只读/门控事务、PCM clock31 与看门狗/固件 power 读取已有模型；新增默认关闭的显式单域 power session，未自动切换、未在真机验收。 | 确认固件和硬件提供者、消费者静默、关键域保护、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。；新增CPRMAN固定父源租约模型与ARM64链接，未接PWM适配器或真机验收。 | 固件接口及板级资源 |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
@@ -8303,3 +8303,27 @@ ARM64配置完成真实库、普通ELF/raw镜像和强制十一API ELF链接，�
 仍无全局板级实例/启动调用、共享GIC153中断消费、OS/termios、真实CTS/RTS
 接线电气或真机收发验收；`hardware_verified=false`，UART及全部20类硬件目标
 仍未完成。
+
+2026-12-22：UART2..5真实provider板级对象。新增默认关闭的
+`RASPI4B_UART_BOARD`，要求当前FDT中的UART2..5已启用且通过资源/冲突校验，
+从全局CPRMAN与受限可写pinctrl读取原引脚，绑定direct 0x200 MMIO、ARM
+Generic Timer和`up_udelay(1)`，再进入资源→clock19/20→PL011快照→ALT4租约
+的bus初始化。对象显式提供configure/write/read/flush/stop/restore/recover/
+close/recover_close/status与`initialize_board`，不自动启动或创建节点。
+
+板级对象保留provider失败和last_error；只有驱动核心故障可在pin/clock租约
+仍健康时在线recover，任何时钟或pin不确定状态必须recover_close。正常关闭
+清空对象；注入的provider/MMIO模型覆盖clock19部分取得回滚、pin apply失败、
+CTS超时恢复、pin漂移、clock释放失败和中断上下文。7份板级反向控制均编译
+成功并被断言拒绝，完整serial回归及Pi 4B配置隔离通过。真实BSP ARM64配置
+生成库、普通ELF/raw镜像及强制十二板级API ELF，普通镜像无板级入口、强制
+ELF `nm -u`为空。普通ELF SHA-256
+`61f9c9fcd6884c80eb4dd38f36587a85d620c9d2a0690e172f6a2c2948e48a9d`，raw镜像
+`922312455eef11bc85c37fc0bd0a4136aeb1c1507ad0658dc7f191f93d08d084`，强制ELF
+`4aab5436cd3ca5ef8d48e72f6449478a3f05d22cdf48b13fd07c339f1fd09468`。
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-board-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-board-20261222-reverse`。
+尚无自动boot实例、共享GIC153中断消费、OS/termios、真实CTS/RTS接线电气或
+真机收发验收；`hardware_verified=false`，UART及全部20类硬件目标仍未完成。

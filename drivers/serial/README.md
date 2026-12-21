@@ -136,3 +136,23 @@ pull、MMIO/引脚/平台故障、CTS 超时恢复、引脚漂移、各阶段关
 ELF，普通镜像无总线/时钟入口，强制 ELF `nm -u` 为空。尚无全局板级实例化、
 boot/OS 调用、共享 GIC153 中断消费、真实 CTS/RTS 接线或真机收发验收；
 `hardware_verified=false`。
+
+板级 provider `CONFIG_RASPI4B_UART_BOARD` 仍默认关闭，进一步把当前 FDT、已
+初始化全局 CPRMAN、受限可写 pinctrl、直接 0x200 MMIO、ARM Generic Timer、
+`up_udelay(1)` 和 UARTCLK/APB 适配器绑定为 resident UART 对象。initialize
+先校验实例 2..5 与 provider，再读取原引脚、初始化 clock19/20 平台、让总线
+完成时钟取得/PL011 快照/pin 租约；不执行传输、boot 调用或节点注册。
+
+板级 configure/write/read/flush/stop/restore 委托总线并维护 board fault/last_error；
+仅核心故障可在线 recover，时钟或引脚不确定时必须 recover_close。成功 close
+清空对象，失败保留 provider 以便修复后重试。status 只读内存快照，报告实例、
+时钟上限/取得值、APB观测、波特率、活动/取得/健康和最后错误。
+
+`test_uart_board_device.c` 验证真实 resource/bus/clock/pl011 组合与注入的
+全局 provider/MMIO 模型：初始化顺序、provider与映射拒绝、clock19部分取得
+回滚、pin apply失败、configure/收发/status、中断上下文、CTS超时后的核心
+recover、pin漂移、clock释放失败和`initialize_board`。7份反向控制均编译成功
+并被断言拒绝，完整serial回归及配置隔离通过；真实BSP ARM64编译真实库、
+普通ELF/raw镜像及强制十二板级API ELF，强制ELF `nm -u`为空、普通镜像无
+板级入口。该对象仍不会自动启动或占用共享GIC153，也没有OS节点、termios、
+真实接线电气或真机收发证据；`hardware_verified=false`。

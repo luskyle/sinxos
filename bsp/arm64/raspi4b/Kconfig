@@ -69,6 +69,19 @@ config RASPI4B_UART_CLOCK
 	  mapping on release; retain faults for explicit retry. No boot adapter,
 	  power-domain, GPIO or physical serial acceptance is created.
 
+config RASPI4B_UART_BOARD
+	bool "Compose Pi 4B UART2..5 with real board providers"
+	depends on RASPI4B_UART_CLOCK && RASPI4B_FIRMWARE
+	depends on RASPI4B_PINCTRL && BCM2711_PINCTRL
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Bind a validated UART2..5 node to the current FDT, initialized global
+	  CPRMAN and restricted writable pinctrl, direct MMIO, ARM generic timer
+	  and the clock19/20 platform adapter. Expose configure/transfer/restore/
+	  close operations with retained failure recovery. No interrupt, DMA,
+	  boot call, device node or physical wiring acceptance.
+
 config RASPI4B_UART_IRQ_SELFTEST
 	bool "Test hardware PL011 interrupt receive under watchdog protection"
 	depends on RASPI4B_UART_IRQ_RX && RASPI4B_PM
