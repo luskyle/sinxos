@@ -1435,3 +1435,17 @@ LIBC_FDT、flat、SMP和QEMU六类组合。实际ARM64清洁构建真实库、�
 强制21 API独立ELF，普通镜像无framebuffer入口，独立ELF无未解析符号。证据
 `/tmp/sinxos-framebuffer-platform-manifest-20261221.json`。当前实际DTB没有
 该固定保留区，provider会安全拒绝；仍无HDMI、OS节点或真机显示验收。
+
+Framebuffer early启动保留回归（2026-12-21）：`tests/video/run_tests.sh` 覆盖
+堆发布前640x480 RGB32分配、heap起点/终点/跨末端边界、configure/release失败、
+堆终点截断、记录单次get/claim及provider保存完整info。bus仅以
+`adopt_existing=true`接管原始分配，不再次调用configure/allocate；调用者改写
+flag、normal provider尝试adopt或early provider尝试normal open均被拒绝。
+主机identity映射640x480保留页，验证末像素脏flush、完整buffer clean、单次
+firmware release及有序关闭。18份错误core/bus/provider/early源码全部编译并
+被断言拒绝，前后基线通过；配置隔离拒绝缺framebuffer、DTB、LIBC_FDT、flat、
+SMP和QEMU六类组合。实际ARM64 early配置清洁构建真实库及镜像，普通启动ELF
+包含启动early_reserve/configure/release，不包含provider/bus open/surface；
+强制29 API独立ELF无未解析符号。证据
+`/tmp/sinxos-framebuffer-early-manifest-20261221.json`。默认关闭且没有真实板
+启动、显示器输出或HDMI验收。

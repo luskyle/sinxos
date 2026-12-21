@@ -17,6 +17,25 @@ extern uint8_t g_idle_topstack[];
 int raspi4b_framebuffer_provider_initialize_board(
   struct raspi4b_framebuffer_provider_s *platform)
 {
+#ifdef CONFIG_RASPI4B_FRAMEBUFFER_EARLY
+  struct raspi4b_framebuffer_early_record_s record;
+  int ret = raspi4b_framebuffer_early_get(&record);
+  if (ret == 0)
+    {
+      ret = raspi4b_framebuffer_early_claim();
+      if (ret == 0)
+        {
+          return raspi4b_framebuffer_provider_initialize_early(platform,
+                                                                 &record);
+        }
+      return ret;
+    }
+  if (ret != -ENODEV)
+    {
+      return ret;
+    }
+#endif
+
   struct raspi4b_framebuffer_platform_config_s config =
   {
     .fdt = fdt_get(),

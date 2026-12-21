@@ -61,6 +61,17 @@ struct bcm2835_framebuffer_info_s
 int bcm2835_framebuffer_validate(
     const struct bcm2835_framebuffer_config_s *config);
 
+/* Validate already-published firmware allocation metadata against the exact
+ * request. The allocation must echo every geometry/mode field, use depth32,
+ * zero virtual offset, alignment from config, a 4-byte-aligned pitch covering
+ * the virtual width, pitch*height<=size<=maximum_bytes, and a non-wrapping
+ * DMA range. No mailbox or state change occurs. Used when adopting an
+ * allocation created before the OS heap was initialized.
+ */
+int bcm2835_framebuffer_validate_info(
+  const struct bcm2835_framebuffer_config_s *config,
+  const struct bcm2835_framebuffer_info_s *info);
+
 /* Explicit firmware framebuffer takeover. The owner must hold display and
  * mailbox exclusivity. One atomic mailbox request sets physical/virtual size,
  * depth32, pixel order, alpha mode and allocates a new buffer. A second

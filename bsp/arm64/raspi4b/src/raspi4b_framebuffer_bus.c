@@ -139,8 +139,9 @@ int raspi4b_framebuffer_get_info(struct raspi4b_framebuffer_bus_s *bus,
   return 0;
 }
 
-int raspi4b_framebuffer_open(struct raspi4b_framebuffer_bus_s *bus,
-                             const struct raspi4b_framebuffer_bus_config_s *c)
+static int open_bus(struct raspi4b_framebuffer_bus_s *bus,
+                    const struct raspi4b_framebuffer_bus_config_s *c,
+                    const struct bcm2835_framebuffer_info_s *existing)
 {
   if (up_interrupt_context())
     {
@@ -160,7 +161,16 @@ int raspi4b_framebuffer_open(struct raspi4b_framebuffer_bus_s *bus,
     {
       return -EINVAL;
     }
-  int ret = bcm2835_framebuffer_validate(&c->framebuffer);
+  if ((existing != NULL) != c->adopt_existing ||
+      (existing != NULL && (wraps(existing, sizeof(*existing)) ||
+       overlaps(existing, sizeof(*existing), bus, sizeof(*bus)) ||
+       overlaps(existing, sizeof(*existing), c, sizeof(*c)))))
+    {
+      return -EINVAL;
+    }
+  int ret = existing != NULL ?
+            bcm2835_framebuffer_validate_info(&c->framebuffer, existing) :
+            bcm2835_framebuffer_validate(&c->framebuffer);
   if (ret < 0)
     {
       return ret;
@@ -172,13 +182,21 @@ int raspi4b_framebuffer_open(struct raspi4b_framebuffer_bus_s *bus,
   bus->mailbox_bus_address = c->mailbox_bus_address;
   bus->display_started = true;
   ret = normal(bus->platform.acquire_display(bus->platform.context,
-                                             &c->framebuffer));
+                                             &c->framebuffer,
+                                             existing != NULL));
   if (ret == 0)
     {
       bus->firmware_active = true; /* Includes conservative configure failure. */
-      ret = normal(bcm2835_framebuffer_configure(bus->mailbox_base,
-                                                 bus->mailbox_bus_address,
-                                                 &c->framebuffer, &bus->info));
+      if (existing != NULL)
+        {
+          bus->info = *existing;
+        }
+      else
+        {
+          ret = normal(bcm2835_framebuffer_configure(bus->mailbox_base,
+                                                     bus->mailbox_bus_address,
+                                                     &c->framebuffer, &bus->info));
+        }
     }
   if (ret == 0)
     {
@@ -218,4 +236,21 @@ int raspi4b_framebuffer_open(struct raspi4b_framebuffer_bus_s *bus,
     }
   memset(bus, 0, sizeof(*bus));
   return ret;
+}
+
+int raspi4b_framebuffer_open(struct raspi4b_framebuffer_bus_s *bus,
+                             const struct raspi4b_framebuffer_bus_config_s *config)
+{
+  return open_bus(bus, config, NULL);
+}
+
+int raspi4b_framebuffer_adopt(struct raspi4b_framebuffer_bus_s *bus,
+                              const struct raspi4b_framebuffer_bus_config_s *config,
+                              const struct bcm2835_framebuffer_info_s *existing)
+{
+  if (existing == NULL)
+    {
+      return -EINVAL;
+    }
+  return open_bus(bus, config, existing);
 }

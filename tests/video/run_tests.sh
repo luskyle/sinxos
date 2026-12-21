@@ -55,6 +55,7 @@ gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
   -I"${root}/drivers/mailbox" -I"${root}/drivers/video" \
   -I"${root}/bsp/arm64/raspi4b/src" \
   "${root}/tests/video/test_platform.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_framebuffer_early.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_framebuffer_platform.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_framebuffer_resources.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_framebuffer_bus.c" \

@@ -249,6 +249,15 @@ MMIO/DMA，只接纳显式compatible=framebuffer、固定reg、非reusable/no-ma
 普通镜像/独立21 API ELF通过。当前实际DTB没有该固定保留区，provider会安全
 拒绝；HDMI模式/EDID/HPD、OS节点、页翻转和真机显示仍待完成。
 
+2026-12-21 framebuffer early启动保留后续：默认关闭的
+`RASPI4B_FRAMEBUFFER_EARLY` 在堆发布前申请并保留640x480 RGB32 firmware缓冲，
+只接受完整位于候选堆及768 MiB映射RAM内、起点严格高于heap_start的范围，并
+把heap终点截到physical起点；失败保守release，清理不确定则停止启动。provider
+保存单次claim的原始info，bus `adopt`不再次allocate并核对完整metadata，平台
+acquire拒绝normal/adopt模式错配。18种编译成功反向控制、六类配置拒绝、
+ARM64 early镜像/真实库/强制29 API ELF通过。默认仍关闭，尚无真实板启动或
+显示验收。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

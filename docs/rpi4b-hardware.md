@@ -38,7 +38,7 @@
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | 尚未验证。                                                                                                                                                   | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
-| HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置、CPU表面、板级租约及固定DTB保留区恒等映射/cache provider已有模型和ARM64链接；当前实际DTB没有所需固定保留区，provider会安全拒绝，仍无HDMI控制、OS节点或显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
+| HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置、CPU表面、板级租约、固定DTB保留区provider及默认关闭的堆发布前分配/截断堆/一次性接管已有模型和ARM64链接；没有真实板启动、HDMI控制、OS节点或显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
 | 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。 | RNG 输出尚未接入熵池或完成熵质量评估；thermal 尚无持续监控、告警/降频或通用 thermal 框架支持。 |
@@ -5200,3 +5200,48 @@ provider会在真实板上返回ENODEV；不能把主机组合或ARM64链接当�
 刷新延迟、指定屏幕像素/模式、blank/电源状态及HDMI/EDID/HPD验收。
 本轮无串口命令、镜像加载、SD写入或U-Boot修改；全部20类范围和原物理恢复
 顺序保持。
+
+
+### 2026-12-21：framebuffer 启动前分配、截断堆与一次性接管（默认关闭）
+
+默认关闭的 `RASPI4B_FRAMEBUFFER_EARLY` 在`up_allocate_heap`计算完DTB堆上界
+之后、`kumm_initialize`发布堆之前申请真实firmware framebuffer。此时idle TCB
+和semaphore已经存在，mailbox互斥可用；调用仅在该事务期间保存关闭中断。
+请求固定为640x480 RGB32、alignment4096，firmware返回的完整DMA范围必须
+还原到映射RAM和候选堆内，且physical起点严格高于heap_start。成功时保留
+这次分配并把heap终点截到physical起点，使通用堆不会覆盖VideoCore缓冲。
+
+范围位于堆外、跨堆末端、跨映射RAM或configure失败时都会保守release；
+release失败返回EUCLEAN，启用该选项的启动路径PANIC，不在未知firmware内存
+状态上继续发布堆。该路径不猜测地址、不在已初始化堆中事后挖洞、不动态
+建立MMU映射、不配置HDMI模式，也不提供任意分辨率或EDID/HPD。
+
+early记录只能交付并claim一次。provider以该记录中的原始范围/info初始化，
+普通`prepare_bus`会被拒绝；`prepare_existing_bus`生成`adopt_existing=true`的
+bus配置。`raspi4b_framebuffer_adopt`只验证完整geometry/pitch/alignment/DMA
+metadata并接管已有分配，绝不再次调用configure/allocate；平台acquire同时
+核对normal/adopt模式，避免normal open意外重新分配。关闭仍按surface
+clean/卸载→firmware release→unmap→display release，只释放启动时那一次
+firmware分配。
+
+`bash tests/video/run_tests.sh` 新增heap起点/终点/跨末端边界、configure与
+release失败、单次get/claim、provider错误info、flag改写、拒绝二次allocate、
+640x480末像素flush和全buffer clean等组合。18份错误core/bus/provider/early
+源码全部编译成功并被断言拒绝，前后基线通过；配置隔离确认默认关闭，缺
+framebuffer、DTB、LIBC_FDT、flat、SMP或QEMU均拒绝。
+
+实际ARM64 early配置干净构建真实early/resources/provider/board/bus/core/
+surface/mailbox库和镜像。普通启动ELF因堆初始化引用而实际包含
+early_reserve/configure/release，但不包含provider、bus open或surface；独立
+ELF强制保留29个相关API且`nm -u`为空，既有RWX LOAD告警保留。证据索引
+`/tmp/sinxos-framebuffer-early-manifest-20261221.json`。
+
+| 构建 | 启动镜像 SHA-256 | 独立二十九API ELF SHA-256 |
+| --- | --- | --- |
+| 实际板配置 + early保留（专用分支） | `813cc4a3e212728313b999a84495d5b1e451bf72a6cdfd479ab9ada3acb1ce30` | `e764aa84c14f6f39927218c7d63b14e534ba9c7bdfb90ece7f72f2fbd415405c` |
+
+该选项改变启动堆位置且默认关闭。尚无真实板启动证明firmware分配落在当前
+768 MiB编译映射和候选堆内；失败会停止启动而不是继续使用未知布局。仍无
+显示器像素/刷新延迟、HDMI模式/EDID/HPD、blank/电源状态、颜色转换、OS
+framebuffer节点或页翻转验收。本轮无串口命令、镜像加载、SD写入或U-Boot
+修改；全部20类范围和原物理恢复顺序保持。

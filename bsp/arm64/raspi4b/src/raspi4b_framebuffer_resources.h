@@ -53,3 +53,12 @@ struct raspi4b_framebuffer_platform_resources_s
 int raspi4b_framebuffer_resources(
   const struct raspi4b_framebuffer_platform_config_s *config,
   struct raspi4b_framebuffer_platform_resources_s *resources);
+
+/* Validate only the mailbox/firmware path, without requiring reserved memory.
+ * Used by the pre-heap allocator before it requests a framebuffer and derives
+ * a safe heap cutoff from the returned range. No MMIO is issued.
+ */
+int raspi4b_framebuffer_path_resources(const void *fdt, unsigned int fdt_size,
+                                      uintptr_t mailbox_buffer,
+                                      uintptr_t *mailbox_base,
+                                      uint32_t *mailbox_bus_address);

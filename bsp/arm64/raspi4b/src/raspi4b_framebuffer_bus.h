@@ -26,7 +26,8 @@ struct raspi4b_framebuffer_platform_s
    * failure. All callbacks are task-context, bounded and return errno.
    */
   int (*acquire_display)(void *context,
-                          const struct bcm2835_framebuffer_config_s *config);
+                          const struct bcm2835_framebuffer_config_s *config,
+                          bool adopt_existing);
   int (*map)(void *context,
              const struct bcm2835_framebuffer_info_s *info,
              uint8_t **memory, struct bcm2835_framebuffer_flush_s *flush);
@@ -43,6 +44,7 @@ struct raspi4b_framebuffer_bus_config_s
   uint32_t mailbox_bus_address;
   struct bcm2835_framebuffer_config_s framebuffer;
   struct raspi4b_framebuffer_platform_s platform;
+  bool adopt_existing; /* Set only by prepare_existing_bus/direct unit models. */
 };
 
 struct raspi4b_framebuffer_bus_s
@@ -76,6 +78,14 @@ struct raspi4b_framebuffer_bus_s
  */
 int raspi4b_framebuffer_open(struct raspi4b_framebuffer_bus_s *bus,
                              const struct raspi4b_framebuffer_bus_config_s *config);
+/* Adopt an allocation configured before the OS heap was initialized. Requires
+ * config->adopt_existing, validates the exact metadata against config, acquires
+ * display ownership, maps and binds it without issuing another mailbox request.
+ * Closing releases that existing firmware allocation like any other open bus.
+ */
+int raspi4b_framebuffer_adopt(struct raspi4b_framebuffer_bus_s *bus,
+                              const struct raspi4b_framebuffer_bus_config_s *config,
+                              const struct bcm2835_framebuffer_info_s *existing);
 int raspi4b_framebuffer_get_surface(struct raspi4b_framebuffer_bus_s *bus,
                                     struct bcm2835_framebuffer_surface_s **surface);
 int raspi4b_framebuffer_get_info(struct raspi4b_framebuffer_bus_s *bus,

@@ -74,9 +74,10 @@ void putreg32(uint32_t value,unsigned long a)
   event(EV_RELEASE_FB);b[1]=current->release_fail?0:OK;b[4]=OK;
 }
 
-static int p_acquire(void *ctx,const struct bcm2835_framebuffer_config_s *c)
+static int p_acquire(void *ctx,const struct bcm2835_framebuffer_config_s *c,
+                     bool adopt)
 {
-  struct fixture_s *f=ctx;assert(f==current&&c&&!f->display_held);f->acquire_calls++;event(EV_ACQUIRE);
+  struct fixture_s *f=ctx;assert(f==current&&c&&!adopt&&!f->display_held);f->acquire_calls++;event(EV_ACQUIRE);
   if(f->acquire_fail==1)return -EIO;
   f->display_held=true;
   if(f->acquire_fail==2)return -EIO;

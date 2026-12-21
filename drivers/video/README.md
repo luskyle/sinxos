@@ -169,3 +169,50 @@ framebuffer入口，独立ELF `nm -u`为空，既有RWX LOAD告警保留。证�
 provider会在真实板资源校验时返回ENODEV，不能宣称当前镜像已经输出帧缓冲。
 下一步须由启动/DTB策略明确保留该区域后再进行真实mailbox分配、屏幕像素与
 刷新延迟验收；HDMI、OS framebuffer节点、页翻转及全部20类缺项仍保持。
+
+
+## Framebuffer 启动前分配、截断堆与一次性接管（2026-12-21，无真机验收）
+
+默认关闭的 `CONFIG_RASPI4B_FRAMEBUFFER_EARLY` 解决固定DTB保留区之外的
+实际启动路径。内核在idle TCB和semaphore已初始化、但`kumm_initialize`尚未
+发布堆时调用`raspi4b_framebuffer_early_reserve`。它在临时关闭中断的区间中
+用真实mailbox原子申请640x480 RGB32、alignment4096的framebuffer，继续保留
+这次firmware分配，不猜测地址、不事后切割已发布堆，也不在第二次打开时
+再次调用allocate。
+
+返回DMA alias必须能还原为编译期RAM内的physical范围，完整size必须位于
+候选堆`[heap_start, heap_end)`内且起点严格高于heap_start。成功后物理起点
+成为新的堆终点，整个尾部不再交给通用堆；firmware缓冲仍归启动过程所有。
+返回堆外、跨堆末端、跨映射RAM、非对齐或configure失败均保守调用release；
+release失败返回EUCLEAN，启用该选项的启动路径PANIC，避免在未知firmware
+分配状态上发布堆。临时关闭中断仅覆盖本阶段唯一mailbox事务；此路径不提供
+任意分辨率选择，也不等同于HDMI模式配置。
+
+`raspi4b_framebuffer_early_get`只交付一次记录，`early_claim`把一个记录交给
+provider。`raspi4b_framebuffer_provider_initialize_early`把该已分配范围作为
+唯一reservation，保存完整info。普通`prepare_bus`在early provider上拒绝，
+`prepare_existing_bus`则返回`adopt_existing=true`和原始info。bus的
+`raspi4b_framebuffer_adopt`不调用configure/allocate，只用
+`bcm2835_framebuffer_validate_info`核对geometry/pitch/alignment/DMA上界，
+取得显示租约后建立identity映射与surface。平台acquire收到显式adopt模式，
+normal provider拒绝adopt，early provider拒绝normal open；即使调用者改写
+bus flag也不能退化成重新分配。关闭仍按surface clean/卸载→firmware release
+→unmap→display release，只释放最初那一次分配。
+
+`bash tests/video/run_tests.sh` 在真实mailbox/framebuffer/provider/bus/surface之上
+覆盖堆起点/终点/跨末端边界、configure与release失败、记录单次claim、provider
+不匹配geometry、改写adopt flag、拒绝第二次allocate，以及640x480缓冲接管、
+末像素脏flush、全buffer clean和单次release。18份错误core/bus/provider/early
+源码全部编译成功并被断言拒绝，前后基线通过；配置隔离确认默认关闭且缺
+framebuffer、DTB、LIBC_FDT、flat、SMP或QEMU均拒绝。
+
+实际ARM64 early配置干净构建真实early/resources/provider/board/bus/core/surface/
+mailbox库和镜像。因为启动堆初始化实际引用early_reserve，普通启动镜像包含
+该入口和firmware configure/release，但没有provider、bus open或surface入口；
+强制保留29个相关API的独立ELF无未解析符号，既有RWX LOAD告警保留。证据
+`/tmp/sinxos-framebuffer-early-manifest-20261221.json`。
+
+该选项会改变启动堆终点，默认仍关闭，必须使用专用镜像在真实板确认firmware
+分配确实落在当前768 MiB映射且位于候选堆内；任何失败或物理状态未知都不能
+宣称显示可用。尚无真实板启动、显示器画面、HDMI模式/EDID/HPD、blank/电源
+状态、颜色字节序转换、OS framebuffer节点、页翻转或全部20类完成证据。

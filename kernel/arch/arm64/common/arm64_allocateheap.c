@@ -44,6 +44,11 @@
 #  include "sinxos/libs/fdt.h"
 #  include "../qemu/qemu_raspi4b_memory.h"
 
+#  ifdef CONFIG_RASPI4B_FRAMEBUFFER_EARLY
+#    include "bsp/arm64/raspi4b/src/raspi4b_framebuffer_early.h"
+#    include "drivers/mailbox/bcm2835_mailbox.h"
+#  endif
+
 extern bool g_raspi4b_qemu_dtb_fallback;
 
 #  define RASPI4B_MIN_HEAP_SIZE (64 * 1024)
@@ -189,6 +194,23 @@ void up_allocate_heap(void **heap_start, size_t *heap_size)
         raspi4b_heap_message(
           "heap: dynamic DTB reservations are not allocated\r\n");
       }
+
+#  ifdef CONFIG_RASPI4B_FRAMEBUFFER_EARLY
+    {
+      uintptr_t framebuffer_end;
+      int fbret = raspi4b_framebuffer_early_reserve(
+        fdt_get(), fdt_get_size(), bcm2835_mailbox_buffer_address(), start,
+        end, CONFIG_RAM_START, CONFIG_RAM_END, &framebuffer_end);
+
+      if (fbret < 0 || framebuffer_end <= start || framebuffer_end >= end)
+        {
+          raspi4b_heap_message("heap: early framebuffer reservation failed\r\n");
+          PANIC();
+        }
+
+      end = framebuffer_end;
+    }
+#  endif
 
     *heap_size = end - start;
   }

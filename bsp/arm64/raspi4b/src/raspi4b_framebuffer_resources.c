@@ -245,12 +245,42 @@ static int collect_reserved_memory(
   return node == DTB_ERR_NOTFOUND ? 0 : node;
 }
 
+int raspi4b_framebuffer_path_resources(const void *fdt, unsigned int fdt_size,
+                                      uintptr_t mailbox_buffer,
+                                      uintptr_t *mailbox_base,
+                                      uint32_t *mailbox_bus_address)
+{
+  int mailbox;
+  int ret;
+
+  if (fdt == NULL || mailbox_base == NULL || mailbox_bus_address == NULL ||
+      wraps(fdt, fdt_size))
+    {
+      return -EINVAL;
+    }
+
+  ret = dtb_check(fdt, fdt_size);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  ret = raspi4b_mailbox_resources(fdt, fdt_size, mailbox_buffer,
+                                  mailbox_base, mailbox_bus_address);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  mailbox = dtb_next_compatible(fdt, -1, "brcm,bcm2835-mbox");
+  return validate_firmware_path(fdt, mailbox);
+}
+
 int raspi4b_framebuffer_resources(
   const struct raspi4b_framebuffer_platform_config_s *config,
   struct raspi4b_framebuffer_platform_resources_s *resources)
 {
   struct raspi4b_framebuffer_platform_resources_s result;
-  int mailbox;
   int ret;
 
   if (config == NULL || resources == NULL || config->fdt == NULL ||
@@ -265,27 +295,14 @@ int raspi4b_framebuffer_resources(
       return -EINVAL;
     }
 
-  ret = dtb_check(config->fdt, config->fdt_size);
-  if (ret < 0)
-    {
-      return ret;
-    }
-
   memset(&result, 0, sizeof(result));
   result.heap_start = config->heap_start;
   result.ram_start = config->ram_start;
   result.ram_end = config->ram_end;
-  ret = raspi4b_mailbox_resources(config->fdt, config->fdt_size,
-                                  config->mailbox_buffer,
-                                  &result.mailbox_base,
-                                  &result.mailbox_bus_address);
-  if (ret < 0)
-    {
-      return ret;
-    }
-
-  mailbox = dtb_next_compatible(config->fdt, -1, "brcm,bcm2835-mbox");
-  ret = validate_firmware_path(config->fdt, mailbox);
+  ret = raspi4b_framebuffer_path_resources(config->fdt, config->fdt_size,
+                                           config->mailbox_buffer,
+                                           &result.mailbox_base,
+                                           &result.mailbox_bus_address);
   if (ret < 0)
     {
       return ret;

@@ -54,6 +54,47 @@ int bcm2835_framebuffer_validate(
   return 0;
 }
 
+int bcm2835_framebuffer_validate_info(
+  const struct bcm2835_framebuffer_config_s *config,
+  const struct bcm2835_framebuffer_info_s *info)
+{
+  int ret;
+
+  ret = bcm2835_framebuffer_validate(config);
+  if (ret < 0 || info == NULL ||
+      (const void *)config == (const void *)info)
+    {
+      return ret < 0 ? ret : -EINVAL;
+    }
+
+  uint64_t minimum = (uint64_t)config->virtual_width *
+                     config->virtual_height * BCM2835_FRAMEBUFFER_DEPTH / 8u;
+  if (!info->bus_address || !info->size_bytes ||
+      info->size_bytes > config->maximum_bytes ||
+      info->alignment != config->alignment ||
+      (info->bus_address & (config->alignment - 1u)) != 0 ||
+      (uint64_t)info->bus_address + info->size_bytes >
+        (UINT64_C(1) << 32) ||
+      info->size_bytes < minimum ||
+      info->physical_width != config->physical_width ||
+      info->physical_height != config->physical_height ||
+      info->virtual_width != config->virtual_width ||
+      info->virtual_height != config->virtual_height ||
+      info->depth != BCM2835_FRAMEBUFFER_DEPTH ||
+      info->pixel_order != config->pixel_order ||
+      info->alpha_mode != config->alpha_mode ||
+      info->pitch_bytes < config->virtual_width * 4u ||
+      (info->pitch_bytes & 3u) != 0 || info->virtual_offset_x ||
+      info->virtual_offset_y ||
+      (uint64_t)info->pitch_bytes * config->virtual_height >
+        info->size_bytes)
+    {
+      return -EINVAL;
+    }
+
+  return 0;
+}
+
 int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
                                   uint32_t mailbox_bus_address,
                                   const struct bcm2835_framebuffer_config_s *config,
@@ -68,9 +109,6 @@ int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
     {
       return ret;
     }
-  uint64_t minimum = (uint64_t)config->virtual_width *
-                     config->virtual_height * BCM2835_FRAMEBUFFER_DEPTH / 8u;
-
   uint32_t physical[2] =
     {config->physical_width, config->physical_height};
   uint32_t virtual[2] =
@@ -106,16 +144,6 @@ int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
     {
       return -EIO;
     }
-  uint32_t base = allocation[0];
-  uint32_t size = allocation[1];
-  if (!base || !size || size > config->maximum_bytes ||
-      (base & (config->alignment - 1u)) != 0 ||
-      (uint64_t)base + size > (UINT64_C(1) << 32) ||
-      size < minimum)
-    {
-      return -EIO;
-    }
-
   uint32_t pitch = 0;
   uint32_t offset[2] = {0, 0};
   struct bcm2835_mailbox_tag_s geometry[2] =
@@ -129,23 +157,25 @@ int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
     {
       return ret;
     }
-  if (geometry[0].response_words != 1 || geometry[1].response_words != 2 ||
-      pitch < config->virtual_width * 4u || (pitch & 3u) != 0 ||
-      offset[0] != 0 || offset[1] != 0 ||
-      (uint64_t)pitch * config->virtual_height > size)
+  if (geometry[0].response_words != 1 || geometry[1].response_words != 2)
     {
       return -EIO;
     }
 
   struct bcm2835_framebuffer_info_s result =
   {
-    .bus_address = base, .size_bytes = size, .pitch_bytes = pitch,
+    .bus_address = allocation[0], .size_bytes = allocation[1],
+    .pitch_bytes = pitch,
     .physical_width = physical[0], .physical_height = physical[1],
     .virtual_width = virtual[0], .virtual_height = virtual[1],
     .depth = depth, .pixel_order = order, .alpha_mode = alpha,
     .virtual_offset_x = offset[0], .virtual_offset_y = offset[1],
     .alignment = config->alignment
   };
+  if (bcm2835_framebuffer_validate_info(config, &result) < 0)
+    {
+      return -EIO;
+    }
   *info = result;
   return 0;
 }

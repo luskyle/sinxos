@@ -61,7 +61,8 @@ static void platform_flush(void *context, uintptr_t start, size_t length)
 }
 
 static int platform_acquire(void *context,
-                            const struct bcm2835_framebuffer_config_s *config)
+                            const struct bcm2835_framebuffer_config_s *config,
+                            bool adopt_existing)
 {
   struct raspi4b_framebuffer_provider_s *platform = context;
 
@@ -76,6 +77,18 @@ static int platform_acquire(void *context,
   if (g_owner != NULL)
     {
       return -EBUSY;
+    }
+  if (platform->allocated_ready != adopt_existing)
+    {
+      return -EOPNOTSUPP;
+    }
+  if (platform->allocated_ready)
+    {
+      if (platform->allocated_claimed)
+        {
+          return -EBUSY;
+        }
+      platform->allocated_claimed = true;
     }
 
   g_owner = platform;
@@ -228,6 +241,10 @@ int raspi4b_framebuffer_provider_prepare_bus(
     {
       return -ENODEV;
     }
+  if (platform->allocated_ready)
+    {
+      return -EOPNOTSUPP;
+    }
   if (config == NULL || framebuffer == NULL)
     {
       return -EINVAL;
@@ -262,6 +279,138 @@ int raspi4b_framebuffer_provider_prepare_bus(
   return 0;
 }
 
+int raspi4b_framebuffer_provider_initialize_early(
+  struct raspi4b_framebuffer_provider_s *platform,
+  const struct raspi4b_framebuffer_early_record_s *record)
+{
+  struct raspi4b_framebuffer_platform_resources_s resources;
+  struct bcm2835_framebuffer_config_s config;
+  uint64_t physical;
+  int ret;
+
+  if (platform == NULL || record == NULL ||
+      overlaps(platform, sizeof(*platform), record, sizeof(*record)))
+    {
+      return -EINVAL;
+    }
+  if (platform->identity != NULL)
+    {
+      return -EBUSY;
+    }
+  if (!record->mailbox_base || !record->mailbox_bus_address ||
+      (record->mailbox_bus_address & 15u) != 0 ||
+      record->ram_start >= record->ram_end ||
+      record->heap_start <= record->ram_start ||
+      record->heap_start >= record->heap_limit_before_cut ||
+      record->heap_limit_before_cut > record->ram_end ||
+      record->physical <= record->heap_start ||
+      record->physical >= record->heap_limit_before_cut ||
+      record->info.bus_address < RASPI4B_FRAMEBUFFER_DMA_BASE)
+    {
+      return -EINVAL;
+    }
+
+  physical = (uint64_t)record->info.bus_address -
+             RASPI4B_FRAMEBUFFER_DMA_BASE;
+  if (physical != record->physical ||
+      record->info.size_bytes >
+        record->heap_limit_before_cut - record->physical ||
+      record->info.size_bytes > record->ram_end - record->physical)
+    {
+      return -EINVAL;
+    }
+
+  config = (struct bcm2835_framebuffer_config_s)
+  {
+    .physical_width = RASPI4B_FRAMEBUFFER_EARLY_WIDTH,
+    .physical_height = RASPI4B_FRAMEBUFFER_EARLY_HEIGHT,
+    .virtual_width = RASPI4B_FRAMEBUFFER_EARLY_WIDTH,
+    .virtual_height = RASPI4B_FRAMEBUFFER_EARLY_HEIGHT,
+    .pixel_order = BCM2835_FRAMEBUFFER_RGB,
+    .alpha_mode = BCM2835_FRAMEBUFFER_ALPHA_IGNORED,
+    .alignment = 4096,
+    .maximum_bytes = record->info.size_bytes
+  };
+  ret = bcm2835_framebuffer_validate_info(&config, &record->info);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  memset(&resources, 0, sizeof(resources));
+  resources.mailbox_base = record->mailbox_base;
+  resources.mailbox_bus_address = record->mailbox_bus_address;
+  resources.heap_start = record->heap_start;
+  resources.ram_start = record->ram_start;
+  resources.ram_end = record->ram_end;
+  resources.reservation_count = 1;
+  resources.reservations[0].physical = record->physical;
+  resources.reservations[0].size = record->info.size_bytes;
+
+  memset(platform, 0, sizeof(*platform));
+  platform->identity = platform;
+  platform->resources = resources;
+  platform->allocated_info = record->info;
+  platform->allocated_ready = true;
+  return 0;
+}
+
+int raspi4b_framebuffer_provider_prepare_existing_bus(
+  struct raspi4b_framebuffer_provider_s *platform,
+  const struct bcm2835_framebuffer_config_s *framebuffer,
+  struct raspi4b_framebuffer_bus_config_s *config,
+  struct bcm2835_framebuffer_info_s *info)
+{
+  int ret;
+
+  if (!valid(platform))
+    {
+      return -ENODEV;
+    }
+  if (config == NULL || framebuffer == NULL || info == NULL ||
+      overlaps(config, sizeof(*config), platform, sizeof(*platform)) ||
+      overlaps(config, sizeof(*config), framebuffer, sizeof(*framebuffer)) ||
+      overlaps(info, sizeof(*info), platform, sizeof(*platform)) ||
+      overlaps(info, sizeof(*info), framebuffer, sizeof(*framebuffer)) ||
+      overlaps(info, sizeof(*info), config, sizeof(*config)))
+    {
+      return -EINVAL;
+    }
+  if (!platform->allocated_ready)
+    {
+      return -EOPNOTSUPP;
+    }
+  if (platform->owned || platform->mapped || platform->allocated_claimed)
+    {
+      return -EBUSY;
+    }
+
+  ret = bcm2835_framebuffer_validate_info(framebuffer,
+                                          &platform->allocated_info);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  *config = (struct raspi4b_framebuffer_bus_config_s)
+  {
+    .mailbox_base = platform->resources.mailbox_base,
+    .mailbox_bus_address = platform->resources.mailbox_bus_address,
+    .framebuffer = *framebuffer,
+    .platform =
+    {
+      .acquire_display = platform_acquire,
+      .map = platform_map,
+      .unmap = platform_unmap,
+      .release_display = platform_release,
+      .context = platform
+    },
+    .adopt_existing = true
+  };
+  *info = platform->allocated_info;
+  return 0;
+}
+
 int raspi4b_framebuffer_provider_uninitialize(
   struct raspi4b_framebuffer_provider_s *platform)
 {
@@ -270,6 +419,10 @@ int raspi4b_framebuffer_provider_uninitialize(
       return -ENODEV;
     }
   if (platform->owned || platform->mapped || g_owner == platform)
+    {
+      return -EBUSY;
+    }
+  if (platform->allocated_ready && !platform->allocated_claimed)
     {
       return -EBUSY;
     }

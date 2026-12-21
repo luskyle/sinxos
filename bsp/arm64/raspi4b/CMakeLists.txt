@@ -71,6 +71,14 @@ if(CONFIG_RASPI4B_PWM_BUS)
   endif()
   target_sources(board PRIVATE src/raspi4b_pwm_bus.c)
 endif()
+if(CONFIG_RASPI4B_FRAMEBUFFER_EARLY)
+  if(NOT CONFIG_BCM2835_FRAMEBUFFER OR NOT CONFIG_DEVICE_TREE OR
+     NOT CONFIG_LIBC_FDT OR NOT CONFIG_BUILD_FLAT OR
+     CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "Early framebuffer reservation requires core, DTB and single-core flat hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_framebuffer_early.c)
+endif()
 if(CONFIG_RASPI4B_FRAMEBUFFER_PLATFORM)
   if(NOT CONFIG_RASPI4B_FRAMEBUFFER_BUS OR NOT CONFIG_DEVICE_TREE OR
      NOT CONFIG_LIBC_FDT OR NOT CONFIG_BUILD_FLAT OR

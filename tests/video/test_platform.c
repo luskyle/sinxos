@@ -26,6 +26,10 @@
 #define FB_BUS 0xc1000000u
 #define FB_BYTES 96u
 #define REGION_BYTES 0x00400000u
+#define EARLY_FB_BYTES (RASPI4B_FRAMEBUFFER_EARLY_WIDTH * \
+                        RASPI4B_FRAMEBUFFER_EARLY_HEIGHT * 4u)
+#define EARLY_FB_PITCH (RASPI4B_FRAMEBUFFER_EARLY_WIDTH * 4u)
+#define EARLY_HEAP_END 0x02000000u
 
 #ifndef MAP_FIXED_NOREPLACE
 #define MAP_FIXED_NOREPLACE 0x100000
@@ -37,6 +41,10 @@ static unsigned int clean_calls;
 static uintptr_t clean_start, clean_end;
 static size_t cache_line = 64;
 static bool submitted, response_read;
+static uint32_t configured_bus = FB_BUS;
+static uint32_t configured_size, configured_pitch;
+static unsigned int configure_calls, release_calls;
+static bool configure_fail, release_fail;
 static uint8_t fixture[65536], active[65536];
 static size_t fixture_size, active_size;
 
@@ -107,6 +115,16 @@ bool up_interrupt_context(void)
   return false;
 }
 
+irqstate_t up_irq_save(void)
+{
+  return 42;
+}
+
+void up_irq_restore(irqstate_t flags)
+{
+  assert(flags == 42);
+}
+
 uint32_t getreg32(unsigned long address)
 {
   if (address == MBOX + 0x18)
@@ -132,16 +150,29 @@ void putreg32(uint32_t value, unsigned long address)
   response_read = false;
   if (buffer[2] == 0x48003)
     {
-      assert(buffer[0] == 120 && buffer[5] == 5 && buffer[6] == 3 &&
-             buffer[10] == 5 && buffer[11] == 3 && buffer[15] == 32 &&
-             buffer[19] == 1 && buffer[23] == 2 && buffer[27] == 4096);
+      assert(buffer[0] == 120 && buffer[15] == 32 && buffer[19] == 1 &&
+             buffer[23] == 2 && buffer[27] == 4096);
+      assert((buffer[5] == 5 && buffer[6] == 3 && buffer[10] == 5 &&
+              buffer[11] == 3) ||
+             (buffer[5] == RASPI4B_FRAMEBUFFER_EARLY_WIDTH &&
+              buffer[6] == RASPI4B_FRAMEBUFFER_EARLY_HEIGHT &&
+              buffer[10] == RASPI4B_FRAMEBUFFER_EARLY_WIDTH &&
+              buffer[11] == RASPI4B_FRAMEBUFFER_EARLY_HEIGHT));
       event(EV_CONFIG);
+      configure_calls++;
+      if (configure_fail)
+        {
+          buffer[1] = 0;
+          return;
+        }
+      configured_size = buffer[5] == 5 ? FB_BYTES : EARLY_FB_BYTES;
+      configured_pitch = buffer[5] == 5 ? 28 : EARLY_FB_PITCH;
       buffer[1] = OK;
       buffer[4] = buffer[9] = OK | 8;
       buffer[14] = buffer[18] = buffer[22] = OK | 4;
       buffer[26] = OK | 8;
-      buffer[27] = FB_BUS;
-      buffer[28] = FB_BYTES;
+      buffer[27] = configured_bus;
+      buffer[28] = configured_size;
       return;
     }
   if (buffer[2] == 0x40008)
@@ -150,7 +181,7 @@ void putreg32(uint32_t value, unsigned long address)
              buffer[6] == 0x40009);
       buffer[1] = OK;
       buffer[4] = OK | 4;
-      buffer[5] = 28;
+      buffer[5] = configured_pitch;
       buffer[8] = OK | 8;
       buffer[9] = buffer[10] = 0;
       return;
@@ -158,7 +189,8 @@ void putreg32(uint32_t value, unsigned long address)
   assert(buffer[2] == 0x48001 && buffer[0] == 24 &&
          buffer[3] == 0 && buffer[4] == 0);
   event(EV_RELEASE_FB);
-  buffer[1] = OK;
+  release_calls++;
+  buffer[1] = release_fail ? 0 : OK;
   buffer[4] = OK;
 }
 
@@ -179,6 +211,11 @@ static void open_fixture(void)
   submitted = false;
   response_read = false;
   cache_line = 64;
+  configured_bus = FB_BUS;
+  configured_size = configured_pitch = 0;
+  configure_calls = release_calls = 0;
+  configure_fail = false;
+  release_fail = false;
   clean_calls = 0;
   clean_start = clean_end = 0;
   event_count = 0;
@@ -414,14 +451,29 @@ static void platform_mapping(void)
 
   assert(busconfig.platform.map(busconfig.platform.context, &info,
                                 &memory, &flush) == -EINVAL);
+  struct raspi4b_framebuffer_bus_s rejected_bus;
+  struct raspi4b_framebuffer_bus_config_s adopt_config = busconfig;
+  adopt_config.adopt_existing = true;
+  struct bcm2835_framebuffer_info_s adopt_info = info;
+  adopt_info.pitch_bytes = 28;
+  adopt_info.physical_width = 5;
+  adopt_info.physical_height = 3;
+  adopt_info.depth = 32;
+  adopt_info.pixel_order = BCM2835_FRAMEBUFFER_RGB;
+  adopt_info.alpha_mode = BCM2835_FRAMEBUFFER_ALPHA_IGNORED;
+  memset(&rejected_bus, 0, sizeof(rejected_bus));
+  assert(raspi4b_framebuffer_adopt(&rejected_bus, &adopt_config,
+                                   &adopt_info) ==
+         -EOPNOTSUPP);
+  assert(!rejected_bus.identity && !platform.owned);
   assert(busconfig.platform.acquire_display(busconfig.platform.context,
-                                             &framebuffer) == 0);
+                                             &framebuffer, false) == 0);
   assert(contender_config.platform.acquire_display(
-    contender_config.platform.context, &framebuffer) == -EBUSY);
+    contender_config.platform.context, &framebuffer, false) == -EBUSY);
   assert(contender_config.platform.release_display(
     contender_config.platform.context) == 0);
   assert(contender_config.platform.acquire_display(
-    contender_config.platform.context, &framebuffer) == -EBUSY);
+    contender_config.platform.context, &framebuffer, false) == -EBUSY);
   assert(raspi4b_framebuffer_provider_uninitialize(&platform) == -EBUSY);
 
   struct bcm2835_framebuffer_info_s bad = info;
@@ -490,7 +542,7 @@ static void platform_mapping(void)
                                   memory) == -EINVAL);
   assert(busconfig.platform.release_display(busconfig.platform.context) == 0);
   assert(busconfig.platform.acquire_display(busconfig.platform.context,
-                                             &framebuffer) == 0);
+                                             &framebuffer, false) == 0);
   assert(busconfig.platform.map(busconfig.platform.context, &info,
                                 &memory, &flush) == 0);
   assert(busconfig.platform.unmap(busconfig.platform.context, &info,
@@ -547,6 +599,190 @@ static void composed_bus(void)
   assert(munmap(physical, REGION_BYTES) == 0);
 }
 
+static struct bcm2835_framebuffer_config_s early_framebuffer_config(void)
+{
+  return (struct bcm2835_framebuffer_config_s)
+  {
+    .physical_width = RASPI4B_FRAMEBUFFER_EARLY_WIDTH,
+    .physical_height = RASPI4B_FRAMEBUFFER_EARLY_HEIGHT,
+    .virtual_width = RASPI4B_FRAMEBUFFER_EARLY_WIDTH,
+    .virtual_height = RASPI4B_FRAMEBUFFER_EARLY_HEIGHT,
+    .pixel_order = BCM2835_FRAMEBUFFER_RGB,
+    .alpha_mode = BCM2835_FRAMEBUFFER_ALPHA_IGNORED,
+    .alignment = 4096,
+    .maximum_bytes = EARLY_FB_BYTES
+  };
+}
+
+static int early_reserve_result(uintptr_t *capped)
+{
+  return raspi4b_framebuffer_early_reserve(
+    active, active_size, MAILBOX_BUFFER, HEAP_START, EARLY_HEAP_END,
+    RAM_START, RAM_END, capped);
+}
+
+static void early_failures(void)
+{
+  uintptr_t capped = 0x5a5a5a5a;
+  int node;
+
+  assert(raspi4b_framebuffer_early_reserve(NULL, active_size, MAILBOX_BUFFER,
+                                            HEAP_START,
+                                            EARLY_HEAP_END, RAM_START, RAM_END,
+                                            &capped) == -EINVAL);
+  assert(raspi4b_framebuffer_early_reserve(active, active_size, MAILBOX_BUFFER,
+                                            HEAP_START,
+                                            EARLY_HEAP_END, RAM_START, RAM_END,
+                                            NULL) == -EINVAL);
+
+  open_fixture();
+  uint32_t below = RASPI4B_FRAMEBUFFER_DMA_BASE + HEAP_START - 0x1000u;
+  configured_bus = below;
+  assert(early_reserve_result(&capped) == -ERANGE);
+  assert(configure_calls == 1 && release_calls == 1);
+  assert(capped == 0x5a5a5a5a);
+  assert(raspi4b_framebuffer_early_claim() == -ENODEV);
+
+  open_fixture();
+  configured_bus = RASPI4B_FRAMEBUFFER_DMA_BASE + HEAP_START;
+  assert(early_reserve_result(&capped) == -ERANGE);
+  assert(configure_calls == 1 && release_calls == 1);
+
+  open_fixture();
+  configured_bus = RASPI4B_FRAMEBUFFER_DMA_BASE + EARLY_HEAP_END;
+  assert(early_reserve_result(&capped) == -ERANGE);
+  assert(configure_calls == 1 && release_calls == 1);
+
+  open_fixture();
+  assert(raspi4b_framebuffer_early_reserve(
+    active, active_size, MAILBOX_BUFFER, HEAP_START, FB_PHYSICAL + 0x1000u,
+    RAM_START, RAM_END, &capped) == -ERANGE);
+  assert(configure_calls == 1 && release_calls == 1);
+
+  open_fixture();
+  configure_fail = true;
+  assert(early_reserve_result(&capped) == -EIO);
+  assert(configure_calls == 1 && release_calls == 1);
+
+  open_fixture();
+  configure_fail = true;
+  release_fail = true;
+  assert(early_reserve_result(&capped) == -EUCLEAN);
+  assert(configure_calls == 1 && release_calls == 1);
+
+  open_fixture();
+  node = fdt_path_offset(active, "/soc/fb");
+  assert(fdt_setprop_string(active, node, "status", "disabled") == 0);
+  assert(early_reserve_result(&capped) == -ENODEV);
+  assert(configure_calls == 0 && release_calls == 0);
+}
+
+static void early_adopt(void)
+{
+  struct raspi4b_framebuffer_early_record_s record, copy;
+  struct raspi4b_framebuffer_provider_s provider;
+  struct raspi4b_framebuffer_bus_s bus;
+  struct raspi4b_framebuffer_bus_config_s busconfig;
+  struct bcm2835_framebuffer_config_s framebuffer =
+    early_framebuffer_config();
+  struct bcm2835_framebuffer_info_s info;
+  uintptr_t capped = 0;
+  int node;
+
+  open_fixture();
+  node = fdt_path_offset(active, "/reserved-memory/framebuffer@1000000");
+  assert(fdt_setprop_string(active, node, "compatible",
+                           "shared-dma-pool") == 0);
+  assert(early_reserve_result(&capped) == 0);
+  assert(capped == FB_PHYSICAL);
+  assert(configure_calls == 1 && release_calls == 0);
+  assert(events[event_count - 1] == EV_CONFIG);
+  assert(raspi4b_framebuffer_early_get(&record) == 0);
+  assert(record.mailbox_base == MBOX &&
+         record.mailbox_bus_address == DMABUS);
+  assert(record.heap_start == HEAP_START &&
+         record.heap_limit_before_cut == EARLY_HEAP_END &&
+         record.physical == FB_PHYSICAL);
+  assert(record.info.bus_address == FB_BUS &&
+         record.info.size_bytes == EARLY_FB_BYTES &&
+         record.info.pitch_bytes == EARLY_FB_PITCH);
+  assert(raspi4b_framebuffer_early_claim() == 0);
+  assert(raspi4b_framebuffer_early_claim() == -EBUSY);
+  assert(raspi4b_framebuffer_early_get(&copy) == -EBUSY);
+  assert(early_reserve_result(&capped) == -EBUSY);
+
+  memset(&provider, 0, sizeof(provider));
+  memset(&bus, 0, sizeof(bus));
+  struct raspi4b_framebuffer_provider_s invalid_provider;
+  struct raspi4b_framebuffer_early_record_s invalid_record = record;
+  invalid_record.physical++;
+  memset(&invalid_provider, 0, sizeof(invalid_provider));
+  assert(raspi4b_framebuffer_provider_initialize_early(&invalid_provider,
+                                                        &invalid_record) ==
+         -EINVAL);
+  assert(raspi4b_framebuffer_provider_initialize_early(&provider,
+                                                        &record) == 0);
+  assert(provider.allocated_ready && provider.resources.reservation_count == 1 &&
+         provider.resources.reservations[0].physical == FB_PHYSICAL &&
+         provider.resources.reservations[0].size == EARLY_FB_BYTES);
+  assert(raspi4b_framebuffer_provider_uninitialize(&provider) == -EBUSY);
+  assert(raspi4b_framebuffer_provider_prepare_bus(&provider, &framebuffer,
+                                                   &busconfig) ==
+         -EOPNOTSUPP);
+  struct bcm2835_framebuffer_config_s wrong = framebuffer;
+  wrong.pixel_order = BCM2835_FRAMEBUFFER_BGR;
+  assert(raspi4b_framebuffer_provider_prepare_existing_bus(
+    &provider, &wrong, &busconfig, &info) == -EINVAL);
+  assert(raspi4b_framebuffer_provider_prepare_existing_bus(
+    &provider, &framebuffer, &busconfig, &info) == 0);
+  assert(busconfig.adopt_existing && info.bus_address == FB_BUS &&
+         info.size_bytes == EARLY_FB_BYTES);
+  assert(raspi4b_framebuffer_open(&bus, &busconfig) == -EINVAL);
+  busconfig.adopt_existing = false;
+  assert(raspi4b_framebuffer_open(&bus, &busconfig) == -EOPNOTSUPP);
+  assert(!provider.owned && !provider.allocated_claimed);
+  busconfig.adopt_existing = true;
+  assert(configure_calls == 1 && release_calls == 0);
+
+  void *physical = mmap((void *)(uintptr_t)FB_PHYSICAL, REGION_BYTES,
+                        PROT_READ | PROT_WRITE,
+                        MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE,
+                        -1, 0);
+  assert(physical == (void *)(uintptr_t)FB_PHYSICAL);
+  event_count = 0;
+  clean_calls = 0;
+  struct bcm2835_framebuffer_info_s bad_adopt = info;
+  bad_adopt.pitch_bytes = 0;
+  assert(raspi4b_framebuffer_adopt(&bus, &busconfig, &bad_adopt) == -EINVAL);
+  assert(!bus.identity && !provider.owned && configure_calls == 1 &&
+         release_calls == 0);
+  assert(raspi4b_framebuffer_adopt(&bus, &busconfig, &info) == 0);
+  assert(configure_calls == 1 && release_calls == 0 && event_count == 0);
+  struct bcm2835_framebuffer_surface_s *surface = NULL;
+  assert(raspi4b_framebuffer_get_surface(&bus, &surface) == 0);
+  assert(surface->memory == (uint8_t *)(uintptr_t)FB_PHYSICAL);
+  assert(bcm2835_framebuffer_surface_write_pixel(
+    surface, RASPI4B_FRAMEBUFFER_EARLY_WIDTH - 1,
+    RASPI4B_FRAMEBUFFER_EARLY_HEIGHT - 1, 0xabcdef01u) == 0);
+  assert(bcm2835_framebuffer_surface_flush_rect(
+    surface, RASPI4B_FRAMEBUFFER_EARLY_WIDTH - 1,
+    RASPI4B_FRAMEBUFFER_EARLY_HEIGHT - 1, 1, 1) == 0);
+  uintptr_t last_offset = (RASPI4B_FRAMEBUFFER_EARLY_HEIGHT - 1u) *
+                          EARLY_FB_PITCH +
+                          (RASPI4B_FRAMEBUFFER_EARLY_WIDTH - 1u) * 4u;
+  assert(clean_calls == 1 && clean_start == FB_PHYSICAL + last_offset &&
+         clean_end == clean_start + 4);
+
+  assert(raspi4b_framebuffer_close(&bus) == 0);
+  assert(clean_calls == 2 && clean_start == FB_PHYSICAL &&
+         clean_end == FB_PHYSICAL + EARLY_FB_BYTES);
+  assert(release_calls == 1 && configure_calls == 1);
+  assert(events[event_count - 2] == EV_CLEAN &&
+         events[event_count - 1] == EV_RELEASE_FB);
+  assert(raspi4b_framebuffer_provider_uninitialize(&provider) == 0);
+  assert(munmap(physical, REGION_BYTES) == 0);
+}
+
 int main(int argc, char **argv)
 {
   assert(argc == 2);
@@ -559,6 +795,9 @@ int main(int argc, char **argv)
   platform_mapping();
   open_fixture();
   composed_bus();
-  puts("Framebuffer fixed-reservation platform passed: DTB path, identity mapping, cache clean and bus composition.");
+  open_fixture();
+  early_failures();
+  early_adopt();
+  puts("Framebuffer platform passed: fixed reservation, pre-heap cutoff, identity mapping, adopt-only bus and cache clean.");
   return 0;
 }

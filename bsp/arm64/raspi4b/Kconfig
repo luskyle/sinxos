@@ -169,6 +169,20 @@ config RASPI4B_FRAMEBUFFER_PLATFORM
 	  HDMI control, OS device registration and physical display acceptance
 	  are not implemented.
 
+config RASPI4B_FRAMEBUFFER_EARLY
+	bool "Reserve a firmware framebuffer before publishing the OS heap"
+	depends on BCM2835_FRAMEBUFFER && DEVICE_TREE && LIBC_FDT
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  After the idle TCB and semaphore facility exist but before the heap is
+	  published, atomically request a 640x480 RGB32 firmware framebuffer and
+	  keep that allocation owned. Only a complete returned range above the
+	  image and inside the candidate heap is accepted; its physical start
+	  becomes the heap cutoff. Failure releases conservatively and stops boot
+	  if cleanup is uncertain. Enabling this for a dedicated image changes
+	  heap placement and requires physical acceptance.
+
 config RASPI4B_PINCTRL
 	bool "Read Raspberry Pi 4B header mux and pull configuration"
 	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT

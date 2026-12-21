@@ -6,6 +6,7 @@
 #pragma once
 
 #include "raspi4b_framebuffer_bus.h"
+#include "raspi4b_framebuffer_early.h"
 #include "raspi4b_framebuffer_resources.h"
 
 struct raspi4b_framebuffer_provider_s
@@ -15,6 +16,9 @@ struct raspi4b_framebuffer_provider_s
   uintptr_t mapped_physical;
   size_t mapped_bytes;
   uint32_t mapped_bus_address;
+  struct bcm2835_framebuffer_info_s allocated_info;
+  bool allocated_ready;
+  bool allocated_claimed;
   bool owned;
   bool mapped;
 };
@@ -33,10 +37,23 @@ int raspi4b_framebuffer_provider_initialize(
  */
 int raspi4b_framebuffer_provider_initialize_board(
   struct raspi4b_framebuffer_provider_s *platform);
+int raspi4b_framebuffer_provider_initialize_early(
+  struct raspi4b_framebuffer_provider_s *platform,
+  const struct raspi4b_framebuffer_early_record_s *record);
 int raspi4b_framebuffer_provider_prepare_bus(
   struct raspi4b_framebuffer_provider_s *platform,
   const struct bcm2835_framebuffer_config_s *framebuffer,
   struct raspi4b_framebuffer_bus_config_s *config);
+/* Early builds must adopt the allocation made before the heap existed. This
+ * fills an adopt_existing bus config and returns the exact firmware metadata.
+ * It never issues configure/allocate; calling normal prepare_bus on an early
+ * provider is rejected so VideoCore cannot reallocate into the live heap.
+ */
+int raspi4b_framebuffer_provider_prepare_existing_bus(
+  struct raspi4b_framebuffer_provider_s *platform,
+  const struct bcm2835_framebuffer_config_s *framebuffer,
+  struct raspi4b_framebuffer_bus_config_s *config,
+  struct bcm2835_framebuffer_info_s *info);
 int raspi4b_framebuffer_provider_uninitialize(
   struct raspi4b_framebuffer_provider_s *platform);
 
