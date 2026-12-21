@@ -239,9 +239,14 @@ static void just_works_full_and_derivations(void)
          engine.method == HCI_SMP_INITIATOR_METHOD_JUST_WORKS &&
          engine.state == HCI_SMP_INITIATOR_WAIT_PUBLIC_KEY);
   assert(public_key(&engine, peer_public, output, &length) ==
-         HCI_SMP_INITIATOR_WAIT &&
+         HCI_SMP_INITIATOR_SEND_PDU && length == 17 &&
+         output[0] == SMP_OP_PAIRING_CONFIRM &&
          engine.state == HCI_SMP_INITIATOR_WAIT_CONFIRM &&
          engine.local_private[0] == 0 && engine.local_private[31] == 0);
+  uint8_t local_confirm[16];
+  assert(!hci_smp_f4(engine.local_public, engine.peer_public,
+                     engine.local_random, 0, local_confirm));
+  assert(!memcmp(output + 1, local_confirm, sizeof(local_confirm)));
 
   uint8_t peer_confirm[16];
   assert(!peer_confirm_value(&engine, peer_confirm));
@@ -302,7 +307,8 @@ static void numeric_comparison_accept(void)
   assert(engine.method == HCI_SMP_INITIATOR_METHOD_NUMERIC_COMPARISON &&
          engine.encryption_key_size == 8);
   assert(public_key(&engine, peer_public, output, &length) ==
-         HCI_SMP_INITIATOR_WAIT);
+         HCI_SMP_INITIATOR_SEND_PDU && length == 17 &&
+         output[0] == SMP_OP_PAIRING_CONFIRM);
   uint8_t peer_confirm[16];
   assert(!peer_confirm_value(&engine, peer_confirm));
   assert(confirm(&engine, peer_confirm, output, &length) ==
@@ -352,7 +358,8 @@ static void numeric_rejection_and_peer_failure(void)
                   SMP_AUTH_MITM | SMP_AUTH_SC, 16, output, &length) ==
          HCI_SMP_INITIATOR_SEND_PDU);
   assert(public_key(&engine, peer_public, output, &length) ==
-         HCI_SMP_INITIATOR_WAIT);
+         HCI_SMP_INITIATOR_SEND_PDU && length == 17 &&
+         output[0] == SMP_OP_PAIRING_CONFIRM);
   uint8_t peer_confirm[16];
   assert(!peer_confirm_value(&engine, peer_confirm));
   assert(confirm(&engine, peer_confirm, output, &length) ==
@@ -731,7 +738,8 @@ static void confirm_and_dhkey_tampering(void)
   assert(response(&engine, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 16,
                   output, &length) == HCI_SMP_INITIATOR_SEND_PDU);
   assert(public_key(&engine, peer_public, output, &length) ==
-         HCI_SMP_INITIATOR_WAIT);
+         HCI_SMP_INITIATOR_SEND_PDU && length == 17 &&
+         output[0] == SMP_OP_PAIRING_CONFIRM);
   uint8_t peer_confirm[16];
   assert(!peer_confirm_value(&engine, peer_confirm));
   peer_confirm[0] ^= 1;
@@ -746,7 +754,8 @@ static void confirm_and_dhkey_tampering(void)
   assert(response(&engine, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 16,
                   output, &length) == HCI_SMP_INITIATOR_SEND_PDU);
   assert(public_key(&engine, peer_public, output, &length) ==
-         HCI_SMP_INITIATOR_WAIT);
+         HCI_SMP_INITIATOR_SEND_PDU && length == 17 &&
+         output[0] == SMP_OP_PAIRING_CONFIRM);
   assert(!peer_confirm_value(&engine, peer_confirm));
   assert(confirm(&engine, peer_confirm, output, &length) ==
          HCI_SMP_INITIATOR_SEND_PDU);

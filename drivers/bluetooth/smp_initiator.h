@@ -106,7 +106,9 @@ int hci_smp_initiator_submit(struct hci_smp_initiator_s *initiator,
  * action enum or negative errno for invalid state/output capacity. SEND_PDU
  * writes the exact PDU to send and has already advanced to the next state.
  * FAILED_ACTION writes Pairing Failed when local protocol checks failed; a peer
- * Pairing Failed is consumed with output_length zero. START_ENCRYPTION means
+ * Pairing Failed is consumed with output_length zero. After peer public-key
+ * processing the initiator emits Pairing Confirm for Just Works, Numeric and
+ * Passkey, then emits Pairing Random after peer Confirm. START_ENCRYPTION means
  * all DHKey checks passed, ltk/encryption_key_size are ready, and the caller
  * should issue HCI LE Start Encryption. Terminal states subsequently return
  * WAIT. output must provide SMP_MAX_PDU bytes; insufficient capacity fails

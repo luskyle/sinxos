@@ -286,13 +286,16 @@ static void just_works_to_gatt_and_disconnect(void)
   append_acl(SMP_CID_FIXED, encoded, length);
   for (unsigned int i = 0; i < 4; i++) append_rand(0, (uint8_t)(i + 20));
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_WAIT);
+  assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PROGRESS);
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_WAIT);
   uint8_t confirm[16];
   assert(!hci_smp_f4(peer_public, secure.smp.initiator.local_public,
                      peer_random, 0, confirm));
   uint8_t pdu[17];
   assert(!smp_encode_pairing_confirm(confirm, pdu, sizeof(pdu), &length));
+  append_completion();
   append_acl(SMP_CID_FIXED, pdu, length);
+  assert(secure_step(&secure) == HCI_LE_SECURE_GATT_WAIT);
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PROGRESS);
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_WAIT);
   append_completion();
@@ -727,13 +730,16 @@ static void numeric_prompt_forwarding(void)
   append_acl(SMP_CID_FIXED, encoded, length);
   for (unsigned int i = 0; i < 4; i++) append_rand(0, (uint8_t)i);
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_WAIT);
+  assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PROGRESS);
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_WAIT);
   uint8_t confirm[16];
   assert(!hci_smp_f4(peer_public, secure.smp.initiator.local_public,
                      peer_random, 0, confirm));
   uint8_t pdu[17];
   assert(!smp_encode_pairing_confirm(confirm, pdu, sizeof(pdu), &length));
+  append_completion();
   append_acl(SMP_CID_FIXED, pdu, length);
+  assert(secure_step(&secure) == HCI_LE_SECURE_GATT_WAIT);
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PROGRESS);
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_WAIT);
   append_completion();

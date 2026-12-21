@@ -1186,3 +1186,11 @@ Connection Complete，成功要求peripheral角色，任何合法完成事件在
 无广告入口。下一步在同一控制器上组合广播、peripheral连接与SMP Responder，再接
 本地GATT服务端/绑定和真实硬件验收；外设角色、Responder及全部20类硬件目标仍未
 完成，`hardware_verified=false`。
+
+2026-12-21 Responder前置互操作修正：核对Core后确认Initiator必须在公钥处理完成后
+先发送本端Pairing Confirm，收到对端Confirm再发送Random；原Just Works/Numeric
+路径等待对端先发，无法与标准Responder互通。现三种方法统一主动发Confirm，
+Passkey后续20轮保持新Random/Confirm。Initiator 54份、Client 39份、安全GATT 56份
+反向控制、完整蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF/镜像/强制六API ELF
+通过，证据归档校验后清理，`hardware_verified=false`。下一步在同一标准顺序上实现
+SMP Responder，再接peripheral连接/GATT服务端；全部20类硬件目标仍未完成。

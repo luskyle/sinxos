@@ -306,12 +306,11 @@ static int generate_passkey(struct hci_smp_initiator_s *initiator,
   return -EIO;
 }
 
-static int send_passkey_confirm(struct hci_smp_initiator_s *initiator,
-                                uint8_t *output, size_t capacity,
-                                size_t *output_length)
+static int generate_passkey_random(struct hci_smp_initiator_s *initiator,
+                                   uint8_t *output, size_t capacity,
+                                   size_t *output_length)
 {
   uint8_t random[16];
-  uint8_t confirm[16];
   int ret = initiator->config.rng(initiator->config.rng_argument, random,
                                   sizeof(random));
   if (ret != 0)
@@ -320,20 +319,29 @@ static int send_passkey_confirm(struct hci_smp_initiator_s *initiator,
       return fail_local(initiator, SMP_ERROR_UNSPECIFIED_REASON, output,
                         capacity, output_length);
     }
-  uint8_t z = (uint8_t)(0x80u |
-    ((initiator->passkey >> initiator->passkey_round) & 1u));
-  ret = hci_smp_f4(initiator->local_public, initiator->peer_public, random,
-                   z, confirm);
+  memcpy(initiator->local_random, random, sizeof(initiator->local_random));
+  secure_zero(random, sizeof(random));
+  return 0;
+}
+
+static int send_confirm(struct hci_smp_initiator_s *initiator,
+                        uint8_t *output, size_t capacity,
+                        size_t *output_length)
+{
+  uint8_t confirm[16];
+  uint8_t z = 0;
+  if (passkey_method(initiator->method))
+    {
+      z = (uint8_t)(0x80u |
+        ((initiator->passkey >> initiator->passkey_round) & 1u));
+    }
+  int ret = hci_smp_f4(initiator->local_public, initiator->peer_public,
+                       initiator->local_random, z, confirm);
   if (ret == 0)
     {
       ret = smp_encode_pairing_confirm(confirm, output, capacity,
                                        output_length);
     }
-  if (ret == 0)
-    {
-      memcpy(initiator->local_random, random, sizeof(initiator->local_random));
-    }
-  secure_zero(random, sizeof(random));
   secure_zero(confirm, sizeof(confirm));
   if (ret < 0)
     {
@@ -485,7 +493,6 @@ static int process_public_key(struct hci_smp_initiator_s *initiator,
       reverse_bytes(initiator->dhkey, secret_be, sizeof(secret_be));
       secure_zero(initiator->local_private,
                   sizeof(initiator->local_private));
-      initiator->state = HCI_SMP_INITIATOR_WAIT_CONFIRM;
     }
   else
     {
@@ -496,7 +503,16 @@ static int process_public_key(struct hci_smp_initiator_s *initiator,
   secure_zero(secret_be, sizeof(secret_be));
   if (ret == 0 && passkey_method(initiator->method))
     {
-      ret = send_passkey_confirm(initiator, output, capacity, output_length);
+      ret = generate_passkey_random(initiator, output, capacity,
+                                    output_length);
+      if (ret == 0)
+        {
+          ret = send_confirm(initiator, output, capacity, output_length);
+        }
+    }
+  else if (ret == 0)
+    {
+      ret = send_confirm(initiator, output, capacity, output_length);
     }
   return ret;
 }
@@ -571,8 +587,10 @@ static int process_random(struct hci_smp_initiator_s *initiator,
       initiator->passkey_round++;
       if (initiator->passkey_round < 20u)
         {
-          return send_passkey_confirm(initiator, output, capacity,
-                                      output_length);
+          ret = generate_passkey_random(initiator, output, capacity,
+                                        output_length);
+          return ret == 0 ? send_confirm(initiator, output, capacity,
+                                         output_length) : ret;
         }
     }
   ret = hci_smp_f5(initiator->dhkey, initiator->local_random,

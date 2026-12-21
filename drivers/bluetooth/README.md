@@ -912,3 +912,15 @@ receive在广播态解码LE Connection Complete，成功结果必须为periphera
 被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制
 九API ELF通过，强制ELF无未解析符号，普通镜像无广告入口。尚无Responder配对、
 GATT服务端、广播与连接后的组合生命周期、worker/boot调用或真机广播/连接验收。
+
+修正`HCI_SMP_INITIATOR`的LE Secure Connections Confirm顺序：收到并验证对端公钥、
+生成DHKey后，Just Works/Numeric/Passkey三种方法都先发送由本地公钥、对端公钥和
+本地Random计算的Pairing Confirm；收到并保存对端Confirm后才发送本端Random。
+Passkey Entry继续在后续20轮各取新Random并发送新Confirm。此前非Passkey路径等待
+对端Confirm先到，模型虽自洽但偏离Core发起方流程，无法与标准Responder互通。
+
+Initiator单元测试明确核对首条Confirm字节，并让Client与安全GATT组合模型按
+Initiator Confirm→Responder Confirm→Initiator Random→Responder Random推进。
+Initiator 54份反向控制、Client 39份、安全GATT 56份均编译成功并被断言拒绝；
+完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制六API ELF通过，
+普通镜像仍无SMP Initiator入口。尚无Responder实现或真机配对验收。

@@ -7026,3 +7026,28 @@ ELF为`1e4c405e7affbeddb86a12f0a084817170487a2b5341401fd2e232b0367c4172`。
 逐项校验后清理。此次未访问或复位板卡，`hardware_verified=false`；尚无Responder
 配对、GATT服务端、广告到连接的组合生命周期、worker/boot入口或真实广播/连接验收，
 外设角色与全部20类硬件目标仍未完成。
+
+### 2026-12-21：修正 SMP Initiator Confirm 顺序（互操作修正，无真机）
+
+核对Core的LE Secure Connections流程时确认，Initiator在收到对端公钥并生成DHKey
+后应先发送本端Pairing Confirm，收到对端Confirm后才发送Random。此前仅Passkey
+Entry在公钥后发送Confirm，Just Works与Numeric Comparison等待对端先发Confirm，
+模型自洽但不能与标准Responder正确互通。
+
+现三种方法统一在公钥处理后以本地公钥、对端公钥和本地Random计算并发送Confirm
+（Passkey继续设置0x80与当前密钥位）；收到对端Confirm后发送本端Random，Passkey
+后续每轮仍生成新Random/Confirm。Initiator单元测试核对Confirm内容，Client和
+安全GATT组合模型改为Initiator Confirm→Responder Confirm→Initiator Random→
+Responder Random的标准顺序；秘密擦除、Numeric拒绝、Passkey 20轮和DHKey Check
+边界保持。
+
+Initiator 54份、Client 39份、安全GATT 56份反向控制全部编译成功并被断言拒绝；
+完整蓝牙回归、Pi 4B配置隔离和真实BSP ARM64库/普通ELF/镜像/强制六API ELF通过，
+强制ELF无未解析符号，普通镜像无Initiator入口。普通ELF SHA-256为
+`8ba48adb9906b32eb8c68f3a969cce6e39aa8f0097545704e927c73810e46d20`，镜像为
+`61965b48485e51d7ebe7be2db10c1d80d6848684844ff2494e8d0a93e9ad38dd`，强制六API
+ELF为`d5e2617167e8ad78b02285ccf66bc74594e7c9a145832a034cc7681cc35b1738`。
+证据见`/tmp/sinxos-smp-initiator-confirm-arm64-20261221`及归档
+`/tmp/sinxos-smp-initiator-confirm-final-archive-20261221`，1056个普通文件与3个
+符号链接已逐项校验后清理。此次未访问或复位板卡，`hardware_verified=false`；仍
+无Responder或真机配对证据，蓝牙与全部20类硬件目标未完成。

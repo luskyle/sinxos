@@ -287,18 +287,31 @@ static void just_works_end_to_end(void)
   assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
          HCI_SMP_CLIENT_WAIT);
   assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
-         HCI_SMP_CLIENT_WAIT);
+         HCI_SMP_CLIENT_SEND_PDU && client.state == HCI_SMP_CLIENT_SENDING);
+  assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_CLIENT_WAIT && client.state == HCI_SMP_CLIENT_WAITING);
   assert(client.initiator.dhkey[0] != 0 ||
          client.initiator.dhkey[1] != 0 ||
          client.initiator.dhkey[31] != 0);
 
+  uint8_t local_confirm[16];
+  assert(!hci_smp_f4(client.initiator.local_public,
+                     client.initiator.peer_public,
+                     client.initiator.local_random, 0, local_confirm));
+  uint8_t encoded_confirm[17];
+  assert(!smp_encode_pairing_confirm(local_confirm, encoded_confirm,
+                                     sizeof(encoded_confirm), &encoded_length));
+  check_smp_write(16, encoded_confirm, encoded_length);
+
   uint8_t confirm[16];
   assert(!hci_smp_f4(peer_public, client.initiator.local_public, peer_random,
                      0, confirm));
-  uint8_t encoded_confirm[17];
   assert(!smp_encode_pairing_confirm(confirm, encoded_confirm,
                                      sizeof(encoded_confirm), &encoded_length));
+  append_completion();
   append_smp(encoded_confirm, encoded_length);
+  assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_CLIENT_WAIT);
   assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
          HCI_SMP_CLIENT_SEND_PDU);
   assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
@@ -307,7 +320,7 @@ static void just_works_end_to_end(void)
   assert(!smp_encode_pairing_random(client.initiator.local_random,
                                     encoded_random, sizeof(encoded_random),
                                     &encoded_length));
-  check_smp_write(16, encoded_random, encoded_length);
+  check_smp_write(17, encoded_random, encoded_length);
 
   append_completion();
   uint8_t peer_random_pdu[17];
@@ -337,7 +350,7 @@ static void just_works_end_to_end(void)
   uint8_t local_check_pdu[17];
   assert(!smp_encode_dhkey_check(local_check, local_check_pdu,
                                  sizeof(local_check_pdu), &encoded_length));
-  check_smp_write(17, local_check_pdu, encoded_length);
+  check_smp_write(18, local_check_pdu, encoded_length);
   uint8_t peer_check[16];
   assert(!hci_smp_f6(client.initiator.mac_key, peer_random,
                      client.initiator.local_random, zero, peer_io, &peer,
@@ -355,8 +368,8 @@ static void just_works_end_to_end(void)
   assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
          HCI_SMP_CLIENT_START_ENCRYPTION &&
          client.state == HCI_SMP_CLIENT_WAIT_ENCRYPTION &&
-         model.write_count == 19);
-  const struct write_record_s *start = &model.writes[18];
+         model.write_count == 20);
+  const struct write_record_s *start = &model.writes[19];
   assert(start->length == 32 && start->bytes[0] == 1 &&
          start->bytes[1] == 0x19 && start->bytes[2] == 0x20 &&
          start->bytes[3] == 28 && start->bytes[4] == 0x45 &&
@@ -527,13 +540,26 @@ static void numeric_and_rejection_paths(void)
   assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
          HCI_SMP_CLIENT_WAIT);
   assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_CLIENT_SEND_PDU);
+  assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
          HCI_SMP_CLIENT_WAIT);
+  uint8_t local_confirm[16];
+  assert(!hci_smp_f4(client.initiator.local_public,
+                     client.initiator.peer_public,
+                     client.initiator.local_random, 0, local_confirm));
+  uint8_t local_confirm_pdu[17];
+  assert(!smp_encode_pairing_confirm(local_confirm, local_confirm_pdu,
+                                     sizeof(local_confirm_pdu), &length));
+  check_smp_write(16, local_confirm_pdu, length);
   uint8_t confirm[16];
   assert(!hci_smp_f4(peer_public, client.initiator.local_public, peer_random,
                      0, confirm));
   uint8_t pdu[17];
   assert(!smp_encode_pairing_confirm(confirm, pdu, sizeof(pdu), &length));
+  append_completion();
   append_smp(pdu, length);
+  assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_CLIENT_WAIT);
   assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
          HCI_SMP_CLIENT_SEND_PDU);
   assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==

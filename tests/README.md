@@ -2111,3 +2111,13 @@ LE传统广播回归（2026-12-21）：扩展`test_controller.c`检查四项广�
 回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制九API ELF通过，强制ELF
 无未解析符号，普通镜像无广告入口。证据`/tmp/sinxos-le-advertiser-arm64-20261221`
 及归档`/tmp/sinxos-le-advertiser-final-archive-20261221`；尚无Responder或真机。
+
+LE Secure Connections Confirm顺序回归（2026-12-21）：`test_smp_initiator.c`核对
+Just Works/Numeric/Passkey在收到对端公钥后首先发送本端Confirm的字节与状态，收到
+对端Confirm后才发送Random；`test_smp_client.c`与`test_le_secure_gatt_session.c`
+按Initiator Confirm→Responder Confirm→Initiator Random→Responder Random模拟完整
+链路并验证后续加密/密钥分发。Initiator 54份、Client 39份、安全GATT 56份反向
+控制全部编译成功并被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/
+普通ELF/镜像/强制六API ELF通过。证据
+`/tmp/sinxos-smp-initiator-confirm-arm64-20261221`及归档
+`/tmp/sinxos-smp-initiator-confirm-final-archive-20261221`；仍无Responder或真机。
