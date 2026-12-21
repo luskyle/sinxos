@@ -82,9 +82,22 @@ config DEV_GPIO
 	  legacy GPIOC read, write, pintype and setpintype operations using an
 	  error-returning lower-half callback table. Open references, mutex fault
 	  isolation, busy unregistration and VFS quarantine retain owner resources.
-	  This stage supports input and output pin types; interrupt signal and
-	  GPIOC_REGISTER/UNREGISTER delivery remains unsupported until a signal and
-	  poll-capable upper half is enabled. No pin is claimed or exported here.
+	  Supports input, output and lower-advertised interrupt pin types.
+	  GPIOC_REGISTER/UNREGISTER deliver task signals when DEV_GPIO_NSIGNALS is
+	  nonzero and the lower half supplies attach/enable callbacks. No pin is
+	  claimed or exported here.
+
+config DEV_GPIO_NSIGNALS
+	int "Number of simultaneous GPIO interrupt signal registrations"
+	depends on DEV_GPIO
+	default 4
+	range 0 8
+	help
+	  Maximum number of tasks that can independently register a signal on one
+	  GPIO interrupt pin. Zero compiles out signal delivery and keeps
+	  GPIOC_REGISTER/UNREGISTER returning -ENOTSUP. The lower half performs
+	  interrupt setup; the generic device dispatches SI_QUEUE signals and
+	  increments int_count without executing user code in the interrupt.
 
 config BCM2711_SPI_MASTER
 	bool "Broadcom BCM2711 task SPI sequence adapter with error returns"

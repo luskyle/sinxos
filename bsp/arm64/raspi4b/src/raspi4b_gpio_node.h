@@ -9,6 +9,8 @@
 
 #include "raspi4b_pinctrl.h"
 
+struct raspi4b_gpio_irq_s;
+
 struct raspi4b_gpio_node_status_s
 {
   unsigned int pin;
@@ -34,6 +36,11 @@ struct raspi4b_gpio_node_s
   bool registered;
   bool acquired;
   bool fault;
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+  struct raspi4b_gpio_irq_s *irq;
+  pin_interrupt_t interrupt;
+  bool interrupt_attached;
+#endif
 };
 
 /* Claim one explicit header pin 2..27 and publish /dev/gpioN where N is the
@@ -48,6 +55,16 @@ struct raspi4b_gpio_node_s
 int raspi4b_gpio_node_initialize(
   struct raspi4b_gpio_node_s *node, unsigned int pin,
   enum gpio_pintype_e type, bool output_value,
+  bool original_latch_known, bool original_latch_value);
+
+/* Same lifecycle as initialize, with an already initialized healthy board IRQ
+ * owner for the same GPIO controller. Edge interrupt pin types become valid;
+ * level, wakeup, generic-alias, open-drain, ALT and out-of-range pins remain
+ * rejected. The node owns only its per-pin attachment and never closes or
+ * recovers the caller-owned IRQ route. */
+int raspi4b_gpio_node_initialize_irq(
+  struct raspi4b_gpio_node_s *node, struct raspi4b_gpio_irq_s *irq,
+  unsigned int pin, enum gpio_pintype_e type, bool output_value,
   bool original_latch_known, bool original_latch_value);
 
 int raspi4b_gpio_node_close(struct raspi4b_gpio_node_s *node);

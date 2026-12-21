@@ -2987,3 +2987,20 @@ ELF同时链接真实`gpio_dev`、GPIO node与pinctrl acquire/release，且`nm -
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-raspi4b-gpio-node-20261222-reverse`。
 尚无真实排针接线/电平测量、开漏/中断类型、信号投递或长期并发验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+GPIO中断信号与节点IRQ组合回归（2026-12-22）：`test_gpio_dev.c`分别以
+`CONFIG_DEV_GPIO_NSIGNALS`未定义和4槽编译，覆盖1..63信号校验、PID独立槽、
+同PID更新、满槽ENOSPC、首槽attach/enable、末槽disable/detach、最后句柄
+关闭清理、注册期间拒绝改动pin type、`SI_QUEUE`与pin值、attach/enable/
+disable/detach失败及FAULT保留；0槽配置继续验证REGISTER/UNREGISTER返回
+ENOTSUP。`test_gpio_node.c`以无IRQ路由和`CONFIG_RASPI4B_GPIO_NODE_IRQ`
+两种配置链接真实`gpio_dev.c`与节点，覆盖owner健康/控制器匹配、上升/
+下降/双边沿映射、lease漂移、真实信号注册经节点到IRQ路由的完整桥接、
+错误回调FAULT及关闭撤销。39份反向控制全部编译成功并被断言拒绝；完整
+GPIO回归、Pi 4B配置隔离及启用IRQ链路的真实BSP ARM64构建通过，普通镜像
+无自动入口，强制23符号API ELF包含真实信号与IRQ路由调用链，两ELF均
+`nm -u`为空。尚无真实排针/GIC145/146边沿或任务信号实机投递，
+`hardware_verified=false`。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-signal-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-signal-20261222-reverse`。

@@ -1840,3 +1840,18 @@ manager boot的真实BSP ARM64普通ELF/强制API ELF通过；普通ELF实际保
 `nm -u`均为空。尚无真实四针接线/电平/波形或对端握手验收；DTR/DSR/
 DCD/RI、软件流控、canonical/DMA、实际启用UART2..5的DTB与故障恢复真机
 验收仍未完成，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22 GPIO中断信号与节点IRQ：`DEV_GPIO_NSIGNALS`默认4槽（0..8），
+`GPIOC_REGISTER`按调用PID登记1..63号信号，同PID只更新信号号，槽满返回
+ENOSPC；首个注册attach/enable，末个注销disable/detach，最后一个打开句柄
+关闭时清空全部槽，注册期间拒绝改动pin type。ISR回调只递增int_count并以
+SI_QUEUE发送pin值，不在中断执行用户代码；下层失败传播，清理不确定保留
+FAULT，0槽编译继续返回ENOTSUP。`RASPI4B_GPIO_NODE_IRQ`允许显式GPIO节点
+绑定同控制器且已初始化健康的IRQ owner，新增上升/下降/双边沿输入类型，
+拒绝水平/wakeup/通用不确定触发；使能前复核pinctrl lease，关闭/注销先撤
+本pin回调，不关闭调用者IRQ路由。39份反向控制、完整GPIO回归、Pi 4B配置
+隔离及启用IRQ链路/信号配置的真实BSP ARM64普通ELF与强制23符号API ELF
+通过；普通镜像无自动入口，两ELF的`nm -u`均为空。尚无真实排针接线、
+GIC145/146边沿事件、任务信号实机投递或长期并发验收，`hardware_verified=false`，
+全部20类硬件目标仍未完成。下一步在受控接线板上核对边沿/电平、异步唤醒、
+任务信号处理和中断风暴/恢复，再继续其他板载接口。

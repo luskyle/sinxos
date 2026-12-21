@@ -61,7 +61,9 @@
  * Description: Register to receive a signal whenever there is an interrupt
  *              received on an input gpio pin.  This feature, of course,
  *              depends upon interrupt GPIO support from the platform.
- * Argument:    The number of signal to be generated when the interrupt
+ *              Each task owns one slot. Re-registering from the same task
+ *              updates its signal number.
+ * Argument:    Signal number 1..MAX_SIGNO to generate when the interrupt
  *              occurs.
  *
  * Command:     GPIOC_UNREGISTER
@@ -124,8 +126,10 @@ typedef CODE int (*pin_interrupt_t)(FAR struct gpio_dev_s *dev, uint8_t pin);
  *   - go_read.  Required for all pin types.
  *   - go_write.  Required only for the GPIO_OUTPUT_PIN pin type.  Unused
  *     for other pin types, may be NULL.
- *   - go_attach and go_enable.  Required only for the GPIO_INTERRUPT_PIN pin
- *     type.  Unused for other pin types, may be NULL.
+ *   - go_attach and go_enable.  Required only for interrupt pin types.
+ *     go_attach installs the callback and go_attach(dev, NULL) removes it;
+ *     go_enable arms or disarms the configured trigger. Unused for other pin
+ *     types, may be NULL. The callback runs in interrupt context.
  *   - go_setpintype.  Required for all pin types.
  */
 

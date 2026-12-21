@@ -13,6 +13,9 @@
 #include "sinxos/fcntl.h"
 #include "sinxos/fs/fs.h"
 #include "bsp/arm64/raspi4b/src/raspi4b_gpio_node.h"
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+#  include "bsp/arm64/raspi4b/src/raspi4b_gpio_irq.h"
+#endif
 #include "sinxos/libs/kmalloc.h"
 #include "sinxos/libs/mutex.h"
 #include "sinxos/libs/spinlock.h"
@@ -252,6 +255,48 @@ void kmm_free(void *pointer)
 }
 
 static struct bcm2711_pinctrl_s g_controller;
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+static struct bcm2711_gpio_s g_gpio;
+static struct raspi4b_gpio_irq_s g_irq;
+static int g_irq_attach_result;
+static int g_irq_detach_result;
+static unsigned int g_irq_attach_calls;
+static unsigned int g_irq_detach_calls;
+static unsigned int g_irq_pin;
+static enum bcm2711_gpio_irq_trigger_e g_irq_trigger;
+static bcm2711_gpio_irq_callback_t g_irq_callback;
+static void *g_irq_argument;
+static int g_pin_interrupt_result;
+static unsigned int g_pin_interrupt_calls;
+static struct gpio_dev_s *g_pin_interrupt_dev;
+static uint8_t g_pin_interrupt_pin;
+#endif
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+static pid_t g_signal_pid = 700;
+static unsigned int g_notify_calls;
+static pid_t g_notify_pid;
+static int g_notify_signo;
+static int g_notify_code;
+static int g_notify_value;
+
+pid_t getpid(void)
+{
+  return g_signal_pid;
+}
+
+int nxsig_notification(pid_t pid, struct sigevent *event, int code,
+                       struct sigwork_s *work)
+{
+  (void)work;
+  assert(event != NULL && event->sigev_notify == SIGEV_SIGNAL);
+  g_notify_calls++;
+  g_notify_pid = pid;
+  g_notify_signo = event->sigev_signo;
+  g_notify_code = code;
+  g_notify_value = event->sigev_value.sival_int;
+  return 0;
+}
+#endif
 static struct bcm2711_pin_state_s g_original;
 static struct bcm2711_pin_config_s g_last_desired;
 static int g_enable_result;
@@ -434,6 +479,59 @@ int raspi4b_gpio_read_line(unsigned int pin, bool *value)
   return 0;
 }
 
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+int raspi4b_gpio_irq_attach(struct raspi4b_gpio_irq_s *owner,
+                            unsigned int pin,
+                            enum bcm2711_gpio_irq_trigger_e trigger,
+                            bcm2711_gpio_irq_callback_t callback,
+                            void *argument)
+{
+  assert(owner == &g_irq && owner->identity == owner && owner->ready);
+  assert(pin == g_irq_pin && trigger != BCM2711_GPIO_IRQ_NONE &&
+         callback != NULL);
+  g_irq_attach_calls++;
+  if (g_irq_attach_result < 0)
+    {
+      return g_irq_attach_result;
+    }
+  g_irq_trigger = trigger;
+  g_irq_callback = callback;
+  g_irq_argument = argument;
+  return 0;
+}
+
+int raspi4b_gpio_irq_detach(struct raspi4b_gpio_irq_s *owner,
+                            unsigned int pin)
+{
+  assert(owner == &g_irq && owner->identity == owner && owner->ready);
+  assert(pin == g_irq_pin && g_irq_callback != NULL);
+  append_order('D');
+  g_irq_detach_calls++;
+  if (g_irq_detach_result < 0)
+    {
+      return g_irq_detach_result;
+    }
+  g_irq_callback = NULL;
+  g_irq_argument = NULL;
+  return 0;
+}
+
+static int mock_pin_interrupt(struct gpio_dev_s *dev, uint8_t pin)
+{
+  g_pin_interrupt_calls++;
+  g_pin_interrupt_dev = dev;
+  g_pin_interrupt_pin = pin;
+  return g_pin_interrupt_result;
+}
+
+static int mock_pin_interrupt_other(struct gpio_dev_s *dev, uint8_t pin)
+{
+  (void)dev;
+  (void)pin;
+  return 0;
+}
+#endif
+
 static void reset_model(void)
 {
   assert(named_nodes() == 0 && g_live_allocations == 0 &&
@@ -451,6 +549,34 @@ static void reset_model(void)
   g_fail_mutex_unlock = 0;
   g_fail_mutex_destroy = 0;
   memset(&g_controller, 0, sizeof(g_controller));
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+  memset(&g_gpio, 0, sizeof(g_gpio));
+  memset(&g_irq, 0, sizeof(g_irq));
+  g_controller.gpio = &g_gpio;
+  g_irq.identity = &g_irq;
+  g_irq.ready = true;
+  g_irq.gpio = &g_gpio;
+  g_irq.core.gpio = &g_gpio;
+  g_irq_attach_result = 0;
+  g_irq_detach_result = 0;
+  g_irq_attach_calls = 0;
+  g_irq_detach_calls = 0;
+  g_irq_trigger = BCM2711_GPIO_IRQ_NONE;
+  g_irq_callback = NULL;
+  g_irq_argument = NULL;
+  g_pin_interrupt_result = 0;
+  g_pin_interrupt_calls = 0;
+  g_pin_interrupt_dev = NULL;
+  g_pin_interrupt_pin = 0;
+#endif
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+  g_signal_pid = 700;
+  g_notify_calls = 0;
+  g_notify_pid = 0;
+  g_notify_signo = 0;
+  g_notify_code = 0;
+  g_notify_value = 0;
+#endif
   g_original = (struct bcm2711_pin_state_s)
     { BCM2711_PIN_INPUT, BCM2711_PIN_PULL_NONE, false, false };
   memset(&g_last_desired, 0, sizeof(g_last_desired));
@@ -725,11 +851,215 @@ static void failures_and_recovery(void)
   assert_clean();
 }
 
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+static void irq_node_lifecycle(void)
+{
+  struct raspi4b_gpio_node_s node;
+  struct raspi4b_gpio_irq_s invalid = { 0 };
+
+  reset_model();
+  memset(&node, 0, sizeof(node));
+  assert(raspi4b_gpio_node_initialize_irq(NULL, &g_irq, 2u,
+           GPIO_INPUT_PIN, false, false, false) == -EINVAL);
+  assert(raspi4b_gpio_node_initialize_irq(&node, NULL, 2u,
+           GPIO_INPUT_PIN, false, false, false) == -EINVAL);
+  assert(raspi4b_gpio_node_initialize(&node, 2u,
+           GPIO_INTERRUPT_RISING_PIN, false, false, false) == -EINVAL);
+  assert(raspi4b_gpio_node_initialize_irq(&node, &invalid, 2u,
+           GPIO_INPUT_PIN, false, false, false) == -EINVAL);
+  g_irq.ready = false;
+  assert(raspi4b_gpio_node_initialize_irq(&node, &g_irq, 2u,
+           GPIO_INPUT_PIN, false, false, false) == -EINVAL);
+  g_irq.ready = true;
+  g_irq.fault = true;
+  assert(raspi4b_gpio_node_initialize_irq(&node, &g_irq, 2u,
+           GPIO_INPUT_PIN, false, false, false) == -EUCLEAN);
+  g_irq.fault = false;
+  g_irq.core.fault = true;
+  assert(raspi4b_gpio_node_initialize_irq(&node, &g_irq, 2u,
+           GPIO_INPUT_PIN, false, false, false) == -EUCLEAN);
+  g_irq.core.fault = false;
+  g_irq.gpio = NULL;
+  g_irq.core.gpio = NULL;
+  assert(raspi4b_gpio_node_initialize_irq(&node, &g_irq, 2u,
+           GPIO_INPUT_PIN, false, false, false) == -EINVAL &&
+         g_acquire_calls == 0);
+
+  reset_model();
+  enum gpio_pintype_e unsupported[] =
+    {
+      GPIO_INTERRUPT_PIN, GPIO_INTERRUPT_HIGH_PIN,
+      GPIO_INTERRUPT_LOW_PIN, GPIO_INTERRUPT_PIN_WAKEUP,
+      GPIO_INTERRUPT_RISING_PIN_WAKEUP, GPIO_OUTPUT_PIN_OPENDRAIN
+    };
+  for (unsigned int i = 0; i < ARRAY_SIZE(unsupported); i++)
+    {
+      assert(raspi4b_gpio_node_initialize_irq(
+               &node, &g_irq, 2u, unsupported[i], false,
+               true, false) == -EINVAL);
+    }
+
+  reset_model();
+  g_irq_pin = 2u;
+  assert(raspi4b_gpio_node_initialize_irq(&node, &g_irq, 2u,
+           GPIO_INTERRUPT_RISING_PIN, false, false, false) == 0);
+  assert(node.irq == &g_irq &&
+         node.gpio.gp_pintype == GPIO_INTERRUPT_RISING_PIN &&
+         g_last_desired.state.function == BCM2711_PIN_INPUT &&
+         g_last_desired.state.pull == BCM2711_PIN_PULL_NONE);
+  struct vfs_node *vfs = find_node("/dev/gpio2");
+  struct file file = open_device(vfs);
+  bool value = false;
+  g_level = true;
+  assert(vfs->ops->ioctl(&file, GPIOC_READ,
+                         (unsigned long)&value) == 0 && value);
+  assert(node.gpio.gp_ops->go_attach(&node.gpio, NULL) == 0 &&
+         node.gpio.gp_ops->go_enable(&node.gpio, true) == -EINVAL);
+  assert(node.gpio.gp_ops->go_attach(&node.gpio,
+                                     mock_pin_interrupt) == 0 &&
+         node.gpio.gp_ops->go_attach(&node.gpio,
+                                     mock_pin_interrupt) == 0 &&
+         node.gpio.gp_ops->go_attach(&node.gpio,
+                                     mock_pin_interrupt_other) == -EBUSY &&
+         node.gpio.gp_ops->go_attach(&node.gpio, NULL) == 0);
+  assert(node.gpio.gp_ops->go_attach(&node.gpio,
+                                     mock_pin_interrupt) == 0);
+  assert(node.gpio.gp_ops->go_setpintype(&node.gpio,
+                                         GPIO_INTERRUPT_BOTH_PIN) == -EBUSY);
+  assert(node.gpio.gp_ops->go_enable(&node.gpio, true) == 0 &&
+         g_irq_attach_calls == 1 && g_irq_pin == 2u &&
+         g_irq_trigger == BCM2711_GPIO_IRQ_RISING &&
+         g_irq_callback != NULL && g_irq_argument == &node &&
+         node.interrupt_attached);
+  assert(node.gpio.gp_ops->go_enable(&node.gpio, true) == 0 &&
+         g_irq_attach_calls == 1);
+  g_irq_callback(&node, 99u, false);
+  assert(g_pin_interrupt_calls == 0);
+  g_irq_callback(&node, 2u, true);
+  assert(g_pin_interrupt_calls == 1 &&
+         g_pin_interrupt_dev == &node.gpio && g_pin_interrupt_pin == 2u &&
+         !node.fault);
+  g_pin_interrupt_result = -EIO;
+  g_irq_callback(&node, 2u, false);
+  assert(g_pin_interrupt_calls == 2 && node.fault &&
+         node.last_error == -EIO);
+  g_pin_interrupt_result = 0;
+  assert(node.gpio.gp_ops->go_attach(&node.gpio, NULL) == 0 &&
+         g_irq_detach_calls == 1 && g_irq_callback == NULL &&
+         !node.interrupt_attached && node.interrupt == NULL);
+  assert(node.gpio.gp_ops->go_attach(&node.gpio,
+                                     mock_pin_interrupt) == 0 &&
+         node.gpio.gp_ops->go_enable(&node.gpio, true) == 0 &&
+         g_irq_attach_calls == 2);
+  assert(node.gpio.gp_ops->go_enable(&node.gpio, false) == 0 &&
+         g_irq_detach_calls == 2 && !node.interrupt_attached &&
+         node.interrupt == mock_pin_interrupt);
+  assert(node.gpio.gp_ops->go_enable(&node.gpio, false) == 0 &&
+         g_irq_detach_calls == 2);
+  close_device(vfs, &file);
+  assert(raspi4b_gpio_node_close(&node) == 0);
+  assert_clean();
+
+  reset_model();
+  g_irq_pin = 3u;
+  g_irq_attach_result = -EBUSY;
+  assert(raspi4b_gpio_node_initialize_irq(&node, &g_irq, 3u,
+           GPIO_INTERRUPT_FALLING_PIN, false, false, false) == 0);
+  vfs = find_node("/dev/gpio3");
+  file = open_device(vfs);
+  assert(node.gpio.gp_ops->go_attach(&node.gpio,
+                                     mock_pin_interrupt) == 0 &&
+         node.gpio.gp_ops->go_enable(&node.gpio, true) == -EBUSY &&
+         !node.interrupt_attached && !node.fault &&
+         g_irq_attach_calls == 1);
+  g_irq_attach_result = 0;
+  assert(node.gpio.gp_ops->go_enable(&node.gpio, true) == 0 &&
+         g_irq_attach_calls == 2 && g_irq_trigger ==
+           BCM2711_GPIO_IRQ_FALLING);
+  g_irq_attach_result = -EUCLEAN;
+  assert(node.gpio.gp_ops->go_enable(&node.gpio, false) == 0);
+  assert(node.gpio.gp_ops->go_enable(&node.gpio, true) == -EUCLEAN &&
+         node.fault && !node.interrupt_attached);
+  g_irq_attach_result = 0;
+  close_device(vfs, &file);
+  assert(raspi4b_gpio_node_close(&node) == 0);
+  assert_clean();
+
+  reset_model();
+  g_irq_pin = 4u;
+  assert(raspi4b_gpio_node_initialize_irq(&node, &g_irq, 4u,
+           GPIO_INTERRUPT_BOTH_PIN, false, false, false) == 0);
+  vfs = find_node("/dev/gpio4");
+  file = open_device(vfs);
+  assert(node.gpio.gp_ops->go_attach(&node.gpio,
+                                     mock_pin_interrupt) == 0);
+  g_check_result = -EUCLEAN;
+  assert(node.gpio.gp_ops->go_enable(&node.gpio, true) == -EUCLEAN &&
+         node.fault && g_irq_attach_calls == 0);
+  g_check_result = 0;
+  close_device(vfs, &file);
+  assert(raspi4b_gpio_node_close(&node) == 0);
+  assert_clean();
+
+  reset_model();
+  g_irq_pin = 3u;
+  assert(raspi4b_gpio_node_initialize_irq(&node, &g_irq, 3u,
+           GPIO_INTERRUPT_RISING_PIN, false, false, false) == 0);
+  vfs = find_node("/dev/gpio3");
+  file = open_device(vfs);
+  assert(node.gpio.gp_ops->go_attach(&node.gpio,
+                                     mock_pin_interrupt) == 0 &&
+         node.gpio.gp_ops->go_enable(&node.gpio, true) == 0);
+  close_device(vfs, &file);
+  g_order_size = 0;
+  g_order[0] = '\0';
+  g_irq_detach_result = -EIO;
+  assert(raspi4b_gpio_node_close(&node) == -EIO && node.ready &&
+         node.fault && node.acquired && node.interrupt_attached &&
+         !node.registered && strcmp(g_order, "UD") == 0);
+  g_irq_detach_result = 0;
+  assert(raspi4b_gpio_node_recover_close(&node) == 0 &&
+         strcmp(g_order, "UDDRL") == 0);
+  assert_clean();
+
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+  reset_model();
+  g_irq_pin = 3u;
+  assert(raspi4b_gpio_node_initialize_irq(&node, &g_irq, 3u,
+           GPIO_INPUT_PIN, false, false, false) == 0);
+  vfs = find_node("/dev/gpio3");
+  file = open_device(vfs);
+  assert(vfs->ops->ioctl(&file, GPIOC_SETPINTYPE,
+                          GPIO_INTERRUPT_FALLING_PIN) == 0 &&
+         node.gpio.gp_pintype == GPIO_INTERRUPT_FALLING_PIN);
+  g_signal_pid = 700;
+  assert(vfs->ops->ioctl(&file, GPIOC_REGISTER, 10) == 0 &&
+         node.gpio.register_count == 1 &&
+         g_irq_attach_calls == 1 && g_irq_callback != NULL &&
+         g_irq_trigger == BCM2711_GPIO_IRQ_FALLING);
+  g_irq_callback(&node, 3u, false);
+  assert(g_notify_calls == 1 && g_notify_pid == 700 &&
+         g_notify_signo == 10 && g_notify_code == SI_QUEUE &&
+         g_notify_value == 3 && node.gpio.int_count == 1);
+  assert(vfs->ops->ioctl(&file, GPIOC_UNREGISTER, 0) == 0 &&
+         node.gpio.register_count == 0 && g_irq_detach_calls == 1 &&
+         !node.interrupt_attached && g_irq_callback == NULL &&
+         node.interrupt == NULL);
+  close_device(vfs, &file);
+  assert(raspi4b_gpio_node_close(&node) == 0);
+  assert_clean();
+#endif
+}
+#endif
+
 int main(void)
 {
   input_node_lifecycle();
   output_node_lifecycle();
   failures_and_recovery();
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+  irq_node_lifecycle();
+#endif
   puts("Pi 4B GPIO node lifecycle tests passed.");
   return 0;
 }

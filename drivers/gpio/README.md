@@ -113,3 +113,33 @@ pinctrl acquire/release且无未解析符号。证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-raspi4b-gpio-node-20261222-reverse`。
 尚无真实pin接线/逻辑分析仪、GPIO中断事件投递或高负载并发验收，
 `hardware_verified=false`。
+
+2026-12-22，`DEV_GPIO_NSIGNALS`（默认4，范围0..8）启用任务信号投递。
+`GPIOC_REGISTER`只接受当前中断pin类型、下层`go_attach`/`go_enable`回调和
+1..63号信号，按调用PID保存独立槽；同一PID重复注册只更新信号号，槽满
+返回`-ENOSPC`。首个注册先attach再enable，末个注销先disable再清回调，
+最后一个打开句柄关闭时清理全部槽；注册期间拒绝`GPIOC_SETPINTYPE`。
+ISR回调只递增`int_count`并以`SI_QUEUE`向各PID发送携带pin号的信号，不在
+中断内执行用户代码。attach/enable/disable/detach失败按原错误或`EUCLEAN`
+传播，清理不确定时锁存驱动FAULT；`DEV_GPIO_NSIGNALS=0`仍编译为零信号
+支持并保持REGISTER/UNREGISTER返回`-ENOTSUP`。
+
+默认关闭的`RASPI4B_GPIO_NODE_IRQ`为显式节点提供边沿中断组合。
+`raspi4b_gpio_node_initialize_irq`要求调用者传入同GPIO控制器、已初始化且
+无FAULT的`raspi4b_gpio_irq_s`；节点新增上升、下降、双边沿输入类型，拒绝
+水平、wakeup、通用不确定触发、开漏和ALT。每次使能先复核pinctrl租约，再
+经板级路由attach并启用共享bank；关闭、取消或错误路径按disable→detach→
+restore→release顺序撤销本pin回调，不关闭也不恢复调用者拥有的IRQ路由。
+
+`test_gpio_dev.c`以0槽与4槽两种编译验证槽容量、PID隔离、重新注册、
+attach/enable顺序、关闭清理、正负返回值与FAILED保留；`test_gpio_node.c`
+同时以无路由与`CONFIG_RASPI4B_GPIO_NODE_IRQ`编译，覆盖路由健康、控制器
+匹配、三种边沿映射、lease漂移、注册到真实`gpio_dev`信号桥接及关闭撤销。
+39份反向控制全部编译成功并被断言拒绝；完整GPIO回归、配置隔离及启用
+IRQ链路与信号配置的ARM64库/强制23符号API ELF通过，普通镜像无自动入口，
+两ELF的`nm -u`为空，`compile_commands.json`为895个唯一源文件。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-signal-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-signal-20261222-reverse`。
+尚无真实排针接线、GIC145/146边沿中断、任务信号实机投递或长期并发验收，
+`hardware_verified=false`。

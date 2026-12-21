@@ -9,6 +9,10 @@
 #include "raspi4b_gpio.h"
 #include "raspi4b_gpio_node.h"
 
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+#  include "raspi4b_gpio_irq.h"
+#endif
+
 static bool valid(const struct raspi4b_gpio_node_s *node)
 {
   return node != NULL && node->identity == node;
@@ -19,10 +23,32 @@ static int normal(int ret)
   return ret > 0 ? -EIO : ret;
 }
 
-static bool supported_type(enum gpio_pintype_e type)
+static bool base_type(enum gpio_pintype_e type)
 {
   return type == GPIO_INPUT_PIN || type == GPIO_INPUT_PIN_PULLUP ||
          type == GPIO_INPUT_PIN_PULLDOWN || type == GPIO_OUTPUT_PIN;
+}
+
+static bool edge_interrupt_type(enum gpio_pintype_e type)
+{
+  return type == GPIO_INTERRUPT_RISING_PIN ||
+         type == GPIO_INTERRUPT_FALLING_PIN ||
+         type == GPIO_INTERRUPT_BOTH_PIN;
+}
+
+static bool supported_type(const struct raspi4b_gpio_node_s *node,
+                           enum gpio_pintype_e type)
+{
+  if (base_type(type))
+    {
+      return true;
+    }
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+  return node->irq != NULL && edge_interrupt_type(type);
+#else
+  (void)node;
+  return false;
+#endif
 }
 
 static struct bcm2711_pin_config_s desired_config(
@@ -97,10 +123,16 @@ static int gpio_setpintype(struct gpio_dev_s *device,
     {
       return -ENODEV;
     }
-  if (!supported_type(type))
+  if (!supported_type(node, type))
     {
       return -ENOTSUP;
     }
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+  if (node->interrupt != NULL || node->interrupt_attached)
+    {
+      return -EBUSY;
+    }
+#endif
   struct bcm2711_pin_config_s desired = desired_config(node, type);
   int ret = normal(bcm2711_pinctrl_apply(&node->pins, &desired, 1));
   if (ret == 0)
@@ -115,10 +147,150 @@ static int gpio_setpintype(struct gpio_dev_s *device,
   return ret;
 }
 
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+static enum bcm2711_gpio_irq_trigger_e irq_trigger(
+  enum gpio_pintype_e type)
+{
+  if (type == GPIO_INTERRUPT_RISING_PIN)
+    {
+      return BCM2711_GPIO_IRQ_RISING;
+    }
+  if (type == GPIO_INTERRUPT_FALLING_PIN)
+    {
+      return BCM2711_GPIO_IRQ_FALLING;
+    }
+  if (type == GPIO_INTERRUPT_BOTH_PIN)
+    {
+      return BCM2711_GPIO_IRQ_BOTH;
+    }
+  return BCM2711_GPIO_IRQ_NONE;
+}
+
+static void gpio_irq_callback(void *argument, unsigned int pin, bool high)
+{
+  (void)high;
+  struct raspi4b_gpio_node_s *node = argument;
+  if (node == NULL || node->identity != node || node->interrupt == NULL ||
+      pin != node->pin)
+    {
+      return;
+    }
+  int ret = normal(node->interrupt(&node->gpio, (uint8_t)pin));
+  if (ret < 0)
+    {
+      node->last_error = ret;
+      node->fault = true;
+    }
+}
+
+static int gpio_attach(struct gpio_dev_s *device, pin_interrupt_t callback)
+{
+  struct raspi4b_gpio_node_s *node = (struct raspi4b_gpio_node_s *)device;
+  if (!valid(node) || !node->ready || !node->acquired)
+    {
+      return -ENODEV;
+    }
+  if (!edge_interrupt_type((enum gpio_pintype_e)node->gpio.gp_pintype))
+    {
+      return -EINVAL;
+    }
+  if (node->irq == NULL)
+    {
+      return -ENOTSUP;
+    }
+  if (callback == NULL)
+    {
+      if (node->interrupt_attached)
+        {
+          int ret = normal(raspi4b_gpio_irq_detach(node->irq, node->pin));
+          if (ret < 0)
+            {
+              node->last_error = ret;
+              node->fault |= ret == -EUCLEAN;
+              return ret;
+            }
+          node->interrupt_attached = false;
+        }
+      node->interrupt = NULL;
+      return 0;
+    }
+  if (node->interrupt_attached ||
+      (node->interrupt != NULL && node->interrupt != callback))
+    {
+      return -EBUSY;
+    }
+  node->interrupt = callback;
+  return 0;
+}
+
+static int gpio_enable(struct gpio_dev_s *device, bool enable)
+{
+  struct raspi4b_gpio_node_s *node = (struct raspi4b_gpio_node_s *)device;
+  if (!valid(node) || !node->ready || !node->acquired)
+    {
+      return -ENODEV;
+    }
+  if (!edge_interrupt_type((enum gpio_pintype_e)node->gpio.gp_pintype))
+    {
+      return -EINVAL;
+    }
+  if (node->irq == NULL)
+    {
+      return -ENOTSUP;
+    }
+  if (!enable)
+    {
+      if (!node->interrupt_attached)
+        {
+          return 0;
+        }
+      int ret = normal(raspi4b_gpio_irq_detach(node->irq, node->pin));
+      if (ret < 0)
+        {
+          node->last_error = ret;
+          node->fault |= ret == -EUCLEAN;
+          return ret;
+        }
+      node->interrupt_attached = false;
+      return 0;
+    }
+  if (node->interrupt_attached)
+    {
+      return 0;
+    }
+  if (node->interrupt == NULL)
+    {
+      return -EINVAL;
+    }
+  int ret = normal(bcm2711_pinctrl_check(&node->pins));
+  if (ret == 0)
+    {
+      enum bcm2711_gpio_irq_trigger_e trigger =
+        irq_trigger((enum gpio_pintype_e)node->gpio.gp_pintype);
+      ret = normal(raspi4b_gpio_irq_attach(node->irq, node->pin, trigger,
+                                           gpio_irq_callback, node));
+    }
+  if (ret == 0)
+    {
+      node->interrupt_attached = true;
+    }
+  else
+    {
+      node->last_error = ret;
+      node->fault |= ret == -EUCLEAN;
+    }
+  return ret;
+}
+#endif
+
 static const struct gpio_operations_s g_gpio_ops =
 {
   .go_read = gpio_read,
   .go_write = gpio_write,
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+  .go_attach = gpio_attach,
+  .go_enable = gpio_enable,
+#endif
   .go_setpintype = gpio_setpintype
 };
 
@@ -132,22 +304,43 @@ static int release_pins(struct raspi4b_gpio_node_s *node)
   return normal(bcm2711_pinctrl_release(&node->pins));
 }
 
-int raspi4b_gpio_node_initialize(
+static int initialize_common(
   struct raspi4b_gpio_node_s *node, unsigned int pin,
+  struct raspi4b_gpio_irq_s *irq,
   enum gpio_pintype_e type, bool output_value,
   bool original_latch_known, bool original_latch_value)
 {
   if (node == NULL || pin < RASPI4B_PIN_FIRST || pin > RASPI4B_PIN_LAST ||
-      !supported_type(type) ||
+      (!base_type(type) &&
+       !(irq != NULL && edge_interrupt_type(type))) ||
       (type == GPIO_OUTPUT_PIN && !original_latch_known))
     {
       return -EINVAL;
     }
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+  if (irq != NULL &&
+      (irq->identity != irq || !irq->ready))
+    {
+      return -EINVAL;
+    }
+  if (irq != NULL && (irq->fault || irq->core.fault))
+    {
+      return -EUCLEAN;
+    }
+#else
+  if (irq != NULL)
+    {
+      return -ENOTSUP;
+    }
+#endif
   if (node->identity != NULL)
     {
       return -EBUSY;
     }
   memset(node, 0, sizeof(*node));
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+  node->irq = irq;
+#endif
   int ret = normal(raspi4b_pinctrl_enable_writes());
   if (ret == 0)
     {
@@ -158,6 +351,15 @@ int raspi4b_gpio_node_initialize(
       memset(node, 0, sizeof(*node));
       return ret < 0 ? ret : -ENODEV;
     }
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+  if (node->irq != NULL &&
+      (node->controller->gpio == NULL ||
+       node->irq->gpio != node->controller->gpio))
+    {
+      memset(node, 0, sizeof(*node));
+      return -EINVAL;
+    }
+#endif
   struct bcm2711_pin_state_s state;
   ret = normal(raspi4b_pinctrl_read(pin, &state));
   if (ret < 0 ||
@@ -223,6 +425,28 @@ int raspi4b_gpio_node_initialize(
   return 0;
 }
 
+int raspi4b_gpio_node_initialize(
+  struct raspi4b_gpio_node_s *node, unsigned int pin,
+  enum gpio_pintype_e type, bool output_value,
+  bool original_latch_known, bool original_latch_value)
+{
+  return initialize_common(node, pin, NULL, type, output_value,
+                           original_latch_known, original_latch_value);
+}
+
+int raspi4b_gpio_node_initialize_irq(
+  struct raspi4b_gpio_node_s *node, struct raspi4b_gpio_irq_s *irq,
+  unsigned int pin, enum gpio_pintype_e type, bool output_value,
+  bool original_latch_known, bool original_latch_value)
+{
+  if (irq == NULL)
+    {
+      return -EINVAL;
+    }
+  return initialize_common(node, pin, irq, type, output_value,
+                           original_latch_known, original_latch_value);
+}
+
 static int close_node(struct raspi4b_gpio_node_s *node, bool recover)
 {
   (void)recover;
@@ -239,6 +463,20 @@ static int close_node(struct raspi4b_gpio_node_s *node, bool recover)
         }
       node->registered = false;
     }
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+  if (node->interrupt_attached)
+    {
+      int ret = normal(raspi4b_gpio_irq_detach(node->irq, node->pin));
+      if (ret < 0)
+        {
+          node->fault = true;
+          node->last_error = ret;
+          return ret;
+        }
+      node->interrupt_attached = false;
+      node->interrupt = NULL;
+    }
+#endif
   if (node->acquired)
     {
       int ret = release_pins(node);

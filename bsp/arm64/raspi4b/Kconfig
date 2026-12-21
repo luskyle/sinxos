@@ -633,10 +633,27 @@ config RASPI4B_GPIO_NODE
 	  Claim one caller-selected GPIO2..27 through the shared pinctrl lease,
 	  snapshot its original mux/pull and caller-asserted hidden output latch,
 	  and publish it through DEV_GPIO. Supports input float/pull-up/pull-down
-	  and push-pull output; interrupt and open-drain types are rejected.
+	  and push-pull output; open-drain types are rejected. Edge interrupt pin
+	  types are available only through RASPI4B_GPIO_NODE_IRQ and a supplied
+	  initialized GPIO IRQ route.
 	  Every access rechecks the lease. Close unregisters the character node
 	  before restoring original pin state and releasing it. No boot call or
 	  automatic pin selection is supplied.
+
+config RASPI4B_GPIO_NODE_IRQ
+	bool "Bind explicit Pi 4B GPIO nodes to a supplied edge IRQ route"
+	depends on RASPI4B_GPIO_NODE && RASPI4B_GPIO_IRQ
+	depends on DEV_GPIO_NSIGNALS > 0
+	default n
+	help
+	  Allow raspi4b_gpio_node_initialize_irq to bind one GPIO2..27 node to an
+	  already initialized healthy board GPIO IRQ owner for that controller.
+	  Supports rising, falling and both-edge input types; level, wakeup and
+	  generic interrupt aliases remain rejected. The node checks its pinctrl
+	  lease before attaching, delegates bank GIC enable through the route,
+	  detaches before restoring the pin, and leaves the caller-owned route
+	  open. No GIC route is created, no pin is selected and no boot call is
+	  supplied.
 
 config RASPI4B_PINCTRL_SELFTEST
 	bool "Read all Raspberry Pi 4B header mux and pull configuration"

@@ -9,7 +9,7 @@
 | `raspi4b_console` | PL011 控制台，真机可选 RX IRQ/缓冲/阻塞读取，TX 轮询 |
 | `raspi4b_uart_irq_test` | 看门狗保护下接收 32×128 字节串口挑战，验证 RX IRQ 后进入交互 shell |
 | `raspi4b_gpio` | 检查 GPIO 设备树及排针范围，调用公共 GPIO 驱动 |
-| `raspi4b_gpio_node` | 默认关闭的显式单pin `/dev/gpioN` 组合：只接受GPIO2..27输入浮空/上拉/下拉与推挽输出，强制调用者断言原输出latch；通过pinctrl lease保存原mux/pull，每次读写前复核，类型切换重应用lease，关闭先注销再restore/release。拒绝ALT、开漏和中断pin类型；无自动boot或pin选择 |
+| `raspi4b_gpio_node` | 默认关闭的显式单pin `/dev/gpioN` 组合：接受GPIO2..27输入浮空/上拉/下拉与推挽输出，强制调用者断言原输出latch；通过pinctrl lease保存原mux/pull，每次读写前复核，类型切换重应用lease，关闭先注销再restore/release。默认拒绝ALT、开漏和中断pin；启用`RASPI4B_GPIO_NODE_IRQ`后可绑定同控制器已初始化IRQ owner，仅接纳上升/下降/双边沿，使能前复核lease并在关闭时先detach；无自动boot、GIC路由创建或pin选择 |
 | `raspi4b_firmware` | 校验带子节点的 firmware mailbox，发现 expgpio、ACT/PWR LED、SD/camera regulators、clock 和 reset；只读诊断覆盖 8 线状态/配置、5 个 regulator 和固件时钟；默认不写灯、改向、调压或切时钟 |
 | `raspi4b_otp_resources` | 默认关闭的纯 DTB OTP 校验：活动 `/soc/nvmem`、otp/customer/private 三个 `raspberrypi,rpi-otp` 子节点、firmware phandle、唯一 block 与 192 字上限；不接受未知活动 OTP 节点，不访问 mailbox/OTP，`rw` 不授予写权限 |
 | `raspi4b_otp` | 默认关闭的只读 OTP 组合：用当前运行时 DTB 资源和已拥有 mailbox 创建三个 `rpi_otp_s`，提供按 region 的有界读取；初始化不访问硬件，无 boot 调用、节点或 OTP 写入口 |

@@ -8911,3 +8911,35 @@ raw镜像
 UART没有DTR/DSR/DCD/RI，软件流控、canonical/回显/信号、DMA、UART PWM/
 调制及真实启用UART2..5的DTB仍未完成，`hardware_verified=false`，全部20类
 硬件目标仍未完成。
+
+2026-12-22：GPIO中断信号与节点IRQ组合。`DEV_GPIO_NSIGNALS`默认4槽、可配
+0..8；`GPIOC_REGISTER`只接纳当前中断pin类型、下层attach/enable回调及1..63
+信号，按调用PID保存槽，同PID更新信号号、槽满返回ENOSPC。首槽先attach再
+enable，末槽先disable再清回调，最后一个打开句柄关闭时清除全部槽；有活动
+注册时拒绝改动pin type。ISR回调只递增`int_count`并用`SI_QUEUE`向各PID
+发送带pin号的信号，不在IRQ内执行用户代码；下层失败传播，清理不确定保留
+FAULT，0槽编译保持REGISTER/UNREGISTER返回ENOTSUP。
+
+默认关闭的`RASPI4B_GPIO_NODE_IRQ`允许显式GPIO节点绑定到同一GPIO控制器、
+已初始化且健康、调用者拥有的`raspi4b_gpio_irq_s`。节点新增上升/下降/双边沿
+输入类型，拒绝水平、wakeup、通用不确定触发、开漏和ALT。每次使能先复核
+pinctrl lease，再经板级路由attach并启用共享bank；关闭、注销和失败路径
+按disable→detach→restore→release撤销本pin回调，不关闭调用者IRQ路由。
+
+`test_gpio_dev.c`以0槽/4槽两种编译，`test_gpio_node.c`以无路由/IRQ路由两种
+编译，覆盖信号范围、PID隔离、容量、attach/enable顺序、关闭清理、
+SI_QUEUE/pin值、owner健康与控制器匹配、触发映射、lease漂移、错误锁存和
+真实信号上层经节点到IRQ路由的桥接。39份反向控制全部编译成功并被断言
+拒绝；完整`tests/gpio/run_tests.sh`和Pi 4B配置隔离通过。启用IRQ链路与
+信号配置的真实BSP ARM64构建编入895个唯一源文件；普通镜像无自动入口，
+强制23符号API ELF保留真实`gpio_dev`、GPIO节点、板级IRQ owner、BCM2711
+IRQ核心及`nxsig_notification`调用链，两ELF的`nm -u`均为空。普通ELF
+SHA-256 `3571c837dfb423cca0d87133668c4ceb656f9470f1e2b017c5f0eb9f2824ce6c`，
+raw镜像
+`3f9d3522a40adb90500e753b527f1857713c577f8684e6195c66404790403ef0`，强制ELF
+`370bbfdd94d9691da7a81450dcf1c5a694a47e64b8b173faec495da25ef199d2`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-signal-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-signal-20261222-reverse`。
+尚无真实排针接线/电平、GIC145/146边沿中断、任务信号实机投递或长期并发
+验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

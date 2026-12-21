@@ -47,6 +47,38 @@ static int g_fail_mutex_destroy;
 static atomic_int g_blocked_lockers;
 static atomic_uintptr_t g_last_mutex;
 
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+static pid_t g_signal_pid = 100;
+static unsigned int g_notify_calls;
+static int g_notify_result;
+static struct
+{
+  pid_t pid;
+  int signo;
+  int code;
+  int value;
+} g_notifications[32];
+
+pid_t getpid(void)
+{
+  return g_signal_pid;
+}
+
+int nxsig_notification(pid_t pid, struct sigevent *event, int code,
+                       struct sigwork_s *work)
+{
+  assert(event != NULL && event->sigev_notify == SIGEV_SIGNAL);
+  (void)work;
+  assert(g_notify_calls < ARRAY_SIZE(g_notifications));
+  g_notifications[g_notify_calls].pid = pid;
+  g_notifications[g_notify_calls].signo = event->sigev_signo;
+  g_notifications[g_notify_calls].code = code;
+  g_notifications[g_notify_calls].value = event->sigev_value.sival_int;
+  g_notify_calls++;
+  return g_notify_result;
+}
+#endif
+
 static struct vfs_node *find_node(const char *path)
 {
   for (unsigned int i = 0; i < g_node_count; i++)
@@ -256,6 +288,16 @@ struct mock_gpio
   bool value;
   bool written;
   enum gpio_pintype_e requested;
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+  pin_interrupt_t attached;
+  unsigned int attach_calls;
+  unsigned int enable_calls;
+  int attach_result;
+  int attach_null_result;
+  unsigned int attach_fail_call;
+  int enable_result;
+  bool enabled;
+#endif
 };
 
 static struct mock_gpio g_gpio0;
@@ -292,12 +334,53 @@ static int mock_setpintype(struct gpio_dev_s *dev,
   return model->setpintype_result;
 }
 
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+static int mock_attach(struct gpio_dev_s *dev, pin_interrupt_t callback)
+{
+  struct mock_gpio *model = (struct mock_gpio *)dev;
+  model->attach_calls++;
+  if (callback != NULL && model->attach_fail_call == model->attach_calls)
+    {
+      return model->attach_result;
+    }
+  if (callback == NULL && model->attach_null_result != 0)
+    {
+      return model->attach_null_result;
+    }
+  model->attached = callback;
+  return 0;
+}
+
+static int mock_enable(struct gpio_dev_s *dev, bool enable)
+{
+  struct mock_gpio *model = (struct mock_gpio *)dev;
+  model->enable_calls++;
+  if (model->enable_result != 0)
+    {
+      return model->enable_result;
+    }
+  model->enabled = enable;
+  return 0;
+}
+#endif
+
 static const struct gpio_operations_s g_ops =
 {
   .go_read = mock_read,
   .go_write = mock_write,
   .go_setpintype = mock_setpintype
 };
+
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+static const struct gpio_operations_s g_signal_ops =
+{
+  .go_read = mock_read,
+  .go_write = mock_write,
+  .go_attach = mock_attach,
+  .go_enable = mock_enable,
+  .go_setpintype = mock_setpintype
+};
+#endif
 
 static void initialize_model(struct mock_gpio *model,
                              enum gpio_pintype_e type)
@@ -323,6 +406,12 @@ static void reset_model(void)
   g_fail_mutex_lock = 0;
   g_fail_mutex_unlock = 0;
   g_fail_mutex_destroy = 0;
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+  g_signal_pid = 100;
+  g_notify_calls = 0;
+  g_notify_result = 0;
+  memset(g_notifications, 0, sizeof(g_notifications));
+#endif
   initialize_model(&g_gpio0, GPIO_INPUT_PIN);
   initialize_model(&g_gpio1, GPIO_OUTPUT_PIN);
 }
@@ -497,8 +586,13 @@ static void ioctl_lifecycle_and_errors(void)
                           GPIO_INTERRUPT_RISING_PIN) == -ENOTSUP);
   assert(node->ops->ioctl(&file, GPIOC_SETPINTYPE,
                           GPIO_NPINTYPES) == -ENOTSUP);
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, 0) == -EINVAL);
+  assert(node->ops->ioctl(&file, GPIOC_UNREGISTER, 0) == 0);
+#else
   assert(node->ops->ioctl(&file, GPIOC_REGISTER, 0) == -ENOTSUP);
   assert(node->ops->ioctl(&file, GPIOC_UNREGISTER, 0) == -ENOTSUP);
+#endif
 
   model->read_result = -ENXIO;
   assert(node->ops->ioctl(&file, GPIOC_READ, (unsigned long)&value) ==
@@ -563,11 +657,215 @@ static void unregister_failures_and_quarantine(void)
   assert(g_live_allocations == 1 && named_nodes() == 1);
 }
 
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+static void signal_delivery(void)
+{
+  reset_model();
+  g_gpio0.dev.gp_pintype = GPIO_INTERRUPT_RISING_PIN;
+  assert(gpio_pin_register(&g_gpio0.dev, 19) == -ENOTSUP);
+  assert_clean();
+
+  reset_model();
+  g_gpio0.dev.gp_ops = &g_signal_ops;
+  g_gpio0.dev.gp_pintype = GPIO_INTERRUPT_RISING_PIN;
+  assert(gpio_pin_register(&g_gpio0.dev, 20) == 0);
+  struct vfs_node *node = find_node("/dev/gpio20");
+  struct file file = open_device(node);
+
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, 0) == -EINVAL);
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, MAX_SIGNO + 1u) == -EINVAL);
+  assert(node->ops->ioctl(&file, GPIOC_UNREGISTER, 1) == -EINVAL);
+  assert(node->ops->ioctl(&file, GPIOC_UNREGISTER, 0) == 0);
+  assert(g_gpio0.attach_calls == 0 && g_gpio0.enable_calls == 0);
+
+  g_signal_pid = 101;
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, 10) == 0);
+  assert(g_gpio0.attach_calls == 1 && g_gpio0.enable_calls == 1 &&
+         g_gpio0.attached != NULL && g_gpio0.enabled &&
+         g_gpio0.dev.register_count == 1 &&
+         g_gpio0.dev.gp_signals[0].gp_pid == 101 &&
+         g_gpio0.dev.gp_signals[0].gp_event.sigev_notify == SIGEV_SIGNAL &&
+         g_gpio0.dev.gp_signals[0].gp_event.sigev_signo == 10);
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, 12) == 0 &&
+         g_gpio0.dev.register_count == 1 && g_gpio0.attach_calls == 1 &&
+         g_gpio0.dev.gp_signals[0].gp_event.sigev_signo == 12);
+  assert(g_gpio0.attached(&g_gpio0.dev, 7) == 0 &&
+         g_gpio0.dev.int_count == 1 && g_notify_calls == 1 &&
+         g_notifications[0].pid == 101 &&
+         g_notifications[0].signo == 12 &&
+         g_notifications[0].code == SI_QUEUE &&
+         g_notifications[0].value == 7);
+
+  g_signal_pid = 202;
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, 14) == 0 &&
+         g_gpio0.dev.register_count == 2 && g_gpio0.attach_calls == 1);
+  assert(g_gpio0.attached(&g_gpio0.dev, 8) == 0 &&
+         g_gpio0.dev.int_count == 2 && g_notify_calls == 3 &&
+         g_notifications[1].pid == 101 && g_notifications[1].value == 8 &&
+         g_notifications[2].pid == 202 &&
+         g_notifications[2].signo == 14 && g_notifications[2].value == 8);
+
+  g_signal_pid = 303;
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, 16) == 0);
+  g_signal_pid = 404;
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, 18) == 0 &&
+         g_gpio0.dev.register_count == CONFIG_DEV_GPIO_NSIGNALS);
+  g_signal_pid = 505;
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, 20) == -ENOSPC);
+  assert(node->ops->ioctl(&file, GPIOC_SETPINTYPE,
+                          GPIO_INPUT_PIN) == -EBUSY);
+
+  g_notify_result = -EPERM;
+  assert(g_gpio0.attached(&g_gpio0.dev, 9) == 0 &&
+         g_gpio0.dev.int_count == 3 &&
+         g_notify_calls == 3u + CONFIG_DEV_GPIO_NSIGNALS &&
+         g_notifications[3].value == 9);
+  g_notify_result = 0;
+
+  g_signal_pid = 202;
+  assert(node->ops->ioctl(&file, GPIOC_UNREGISTER, 0) == 0 &&
+         g_gpio0.dev.register_count == CONFIG_DEV_GPIO_NSIGNALS - 1u &&
+         g_gpio0.enable_calls == 1 && g_gpio0.enabled);
+  for (unsigned int i = 0; i < CONFIG_DEV_GPIO_NSIGNALS - 1u; i++)
+    {
+      g_signal_pid = i == 0 ? 101 : i == 1 ? 303 : 404;
+      assert(node->ops->ioctl(&file, GPIOC_UNREGISTER, 0) == 0);
+    }
+  assert(g_gpio0.dev.register_count == 0 &&
+         g_gpio0.attach_calls == 2 && g_gpio0.enable_calls == 2 &&
+         g_gpio0.attached == NULL && !g_gpio0.enabled);
+  assert(node->ops->ioctl(&file, GPIOC_UNREGISTER, 0) == 0 &&
+         g_gpio0.attach_calls == 2);
+
+  g_signal_pid = 101;
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, 10) == 0 &&
+         g_gpio0.attach_calls == 3 && g_gpio0.enable_calls == 3);
+  assert(node->ops->close(&file) == 0 &&
+         g_gpio0.dev.register_count == 0 && !g_gpio0.enabled &&
+         g_gpio0.attached == NULL && g_gpio0.attach_calls == 4 &&
+         g_gpio0.enable_calls == 4);
+  assert(gpio_pin_unregister(&g_gpio0.dev, 20) == 0);
+  assert_clean();
+
+  reset_model();
+  g_gpio0.dev.gp_ops = &g_signal_ops;
+  g_gpio0.dev.gp_pintype = GPIO_INTERRUPT_FALLING_PIN;
+  assert(gpio_pin_register(&g_gpio0.dev, 21) == 0);
+  node = find_node("/dev/gpio21");
+  struct file first = open_device(node);
+  struct file second = open_device(node);
+  g_signal_pid = 101;
+  assert(node->ops->ioctl(&first, GPIOC_REGISTER, 10) == 0);
+  assert(node->ops->close(&first) == 0 && g_gpio0.dev.register_count == 1 &&
+         g_gpio0.enabled);
+  assert(node->ops->close(&second) == 0 && g_gpio0.dev.register_count == 0 &&
+         !g_gpio0.enabled && g_gpio0.attached == NULL);
+  assert(gpio_pin_unregister(&g_gpio0.dev, 21) == 0);
+  assert_clean();
+
+  reset_model();
+  g_gpio0.dev.gp_ops = &g_signal_ops;
+  assert(gpio_pin_register(&g_gpio0.dev, 22) == 0);
+  node = find_node("/dev/gpio22");
+  file = open_device(node);
+  g_signal_pid = 101;
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, 10) == -EINVAL);
+  assert(node->ops->ioctl(&file, GPIOC_SETPINTYPE,
+                          GPIO_INTERRUPT_BOTH_PIN) == 0 &&
+         g_gpio0.dev.gp_pintype == GPIO_INTERRUPT_BOTH_PIN);
+  g_gpio0.attach_result = -EIO;
+  g_gpio0.attach_fail_call = 1;
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, 10) == -EIO &&
+         g_gpio0.dev.register_count == 0 && g_gpio0.attach_calls == 1 &&
+         g_gpio0.enable_calls == 0);
+  bool value = false;
+  assert(node->ops->ioctl(&file, GPIOC_READ,
+                          (unsigned long)&value) == 0);
+  g_gpio0.attach_result = 0;
+  g_gpio0.attach_fail_call = 0;
+  g_gpio0.enable_result = -EIO;
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, 10) == -EIO &&
+         g_gpio0.dev.register_count == 0 && g_gpio0.attach_calls == 3 &&
+         g_gpio0.enable_calls == 1 && g_gpio0.attached == NULL);
+  g_gpio0.enable_result = 0;
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, 10) == 0);
+  g_gpio0.enable_result = -EIO;
+  assert(node->ops->ioctl(&file, GPIOC_UNREGISTER, 0) == -EIO &&
+         g_gpio0.dev.register_count == 0 && g_gpio0.attached == NULL &&
+         node->ops->ioctl(&file, GPIOC_READ,
+                          (unsigned long)&value) == -EUCLEAN);
+  g_gpio0.enable_result = 0;
+  close_device(node, &file);
+  assert(gpio_pin_unregister(&g_gpio0.dev, 22) == 0);
+  assert_clean();
+
+  reset_model();
+  g_gpio0.dev.gp_ops = &g_signal_ops;
+  g_gpio0.dev.gp_pintype = GPIO_INTERRUPT_RISING_PIN;
+  assert(gpio_pin_register(&g_gpio0.dev, 23) == 0);
+  node = find_node("/dev/gpio23");
+  file = open_device(node);
+  g_signal_pid = 101;
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, 10) == 0);
+  g_gpio0.enable_result = -EIO;
+  g_gpio0.attach_fail_call = 2;
+  assert(node->ops->ioctl(&file, GPIOC_UNREGISTER, 0) == -EIO &&
+         g_gpio0.dev.register_count == 0 &&
+         node->ops->ioctl(&file, GPIOC_READ,
+                          (unsigned long)&value) == -EUCLEAN);
+  g_gpio0.enable_result = 0;
+  g_gpio0.attach_fail_call = 0;
+  close_device(node, &file);
+  assert(gpio_pin_unregister(&g_gpio0.dev, 23) == 0);
+  assert_clean();
+
+  reset_model();
+  g_gpio0.dev.gp_ops = &g_signal_ops;
+  g_gpio0.dev.gp_pintype = GPIO_INTERRUPT_RISING_PIN;
+  assert(gpio_pin_register(&g_gpio0.dev, 24) == 0);
+  node = find_node("/dev/gpio24");
+  file = open_device(node);
+  g_signal_pid = 101;
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, 10) == 0);
+  g_gpio0.attach_null_result = -EIO;
+  assert(node->ops->ioctl(&file, GPIOC_UNREGISTER, 0) == -EIO &&
+         g_gpio0.dev.register_count == 0 &&
+         node->ops->ioctl(&file, GPIOC_READ,
+                          (unsigned long)&value) == -EUCLEAN);
+  g_gpio0.attach_null_result = 0;
+  close_device(node, &file);
+  assert(gpio_pin_unregister(&g_gpio0.dev, 24) == 0);
+  assert_clean();
+
+  reset_model();
+  g_gpio0.dev.gp_ops = &g_signal_ops;
+  g_gpio0.dev.gp_pintype = GPIO_INTERRUPT_RISING_PIN;
+  assert(gpio_pin_register(&g_gpio0.dev, 25) == 0);
+  node = find_node("/dev/gpio25");
+  file = open_device(node);
+  g_signal_pid = 101;
+  g_gpio0.enable_result = -EIO;
+  g_gpio0.attach_null_result = -EIO;
+  assert(node->ops->ioctl(&file, GPIOC_REGISTER, 10) == -EUCLEAN &&
+         g_gpio0.dev.register_count == 0 && g_gpio0.attach_calls == 2);
+  assert(node->ops->ioctl(&file, GPIOC_READ,
+                          (unsigned long)&value) == -EUCLEAN);
+  g_gpio0.enable_result = 0;
+  g_gpio0.attach_null_result = 0;
+  close_device(node, &file);
+  assert(gpio_pin_unregister(&g_gpio0.dev, 25) == 0);
+  assert_clean();
+}
+#endif
+
 int main(void)
 {
   registration_and_paths();
   open_close_and_unregistration();
   ioctl_lifecycle_and_errors();
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+  signal_delivery();
+#endif
   unregister_failures_and_quarantine();
   assert(g_total_allocations == g_total_frees + 1);
   puts("gpio_dev: all checks passed");

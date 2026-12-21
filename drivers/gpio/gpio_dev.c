@@ -13,6 +13,11 @@
 #include "sinxos/stdbool.h"
 #include "sinxos/string.h"
 
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+#  include "sinxos/libs/signal.h"
+#  include "sinxos/unistd.h"
+#endif
+
 #define GPIO_DRIVER_PATH_SIZE 32u
 #define GPIO_DRIVER_COUNT_MAX ((unsigned int)-1)
 
@@ -34,6 +39,9 @@ struct gpio_driver_s
 
 static struct gpio_driver_s *g_gpio_drivers;
 static spinlock_t g_gpio_lock = SP_UNLOCKED;
+
+static bool interrupt_type(enum gpio_pintype_e type);
+static bool interrupt_ops_ready(const struct gpio_dev_s *dev);
 
 static int normal(int ret)
 {
@@ -163,6 +171,166 @@ static int unlock_device(struct gpio_driver_s *driver, int error)
   return -EUCLEAN;
 }
 
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+static int gpio_signal_handler(struct gpio_dev_s *dev, uint8_t pin)
+{
+  if (dev == NULL || dev->gp_ops == NULL)
+    {
+      return -EINVAL;
+    }
+  irqstate_t flags = spin_lock_irqsave(&g_gpio_lock);
+  dev->int_count++;
+  for (unsigned int i = 0; i < CONFIG_DEV_GPIO_NSIGNALS; i++)
+    {
+      struct gpio_signal_s *signal = &dev->gp_signals[i];
+      if (signal->gp_pid == 0)
+        {
+          continue;
+        }
+      struct sigevent event = signal->gp_event;
+      event.sigev_value.sival_int = pin;
+      (void)nxsig_notification(signal->gp_pid, &event, SI_QUEUE, NULL);
+    }
+  spin_unlock_irqrestore(&g_gpio_lock, flags);
+  return 0;
+}
+
+static int gpio_signal_disable(struct gpio_driver_s *driver)
+{
+  int disable = normal(driver->dev->gp_ops->go_enable(driver->dev, false));
+  int detach = normal(driver->dev->gp_ops->go_attach(driver->dev, NULL));
+  if (disable < 0 || detach < 0)
+    {
+      mark_fault(driver);
+      return disable < 0 ? disable : detach;
+    }
+  return 0;
+}
+
+static int gpio_signal_register(struct gpio_driver_s *driver,
+                                unsigned long argument)
+{
+  if (argument == 0 || argument > MAX_SIGNO)
+    {
+      return -EINVAL;
+    }
+  struct gpio_dev_s *dev = driver->dev;
+  if (!interrupt_type((enum gpio_pintype_e)dev->gp_pintype))
+    {
+      return -EINVAL;
+    }
+  if (!interrupt_ops_ready(dev))
+    {
+      return -ENOTSUP;
+    }
+  pid_t pid = getpid();
+  if (pid <= 0)
+    {
+      return -ESRCH;
+    }
+
+  irqstate_t flags = spin_lock_irqsave(&g_gpio_lock);
+  int free_index = -1;
+  for (unsigned int i = 0; i < CONFIG_DEV_GPIO_NSIGNALS; i++)
+    {
+      struct gpio_signal_s *signal = &dev->gp_signals[i];
+      if (signal->gp_pid == pid)
+        {
+          signal->gp_event.sigev_signo = (uint8_t)argument;
+          spin_unlock_irqrestore(&g_gpio_lock, flags);
+          return 0;
+        }
+      if (free_index < 0 && signal->gp_pid == 0)
+        {
+          free_index = (int)i;
+        }
+    }
+  if (free_index < 0)
+    {
+      spin_unlock_irqrestore(&g_gpio_lock, flags);
+      return -ENOSPC;
+    }
+
+  bool first = dev->register_count == 0;
+  struct gpio_signal_s *signal = &dev->gp_signals[free_index];
+  memset(signal, 0, sizeof(*signal));
+  signal->gp_event.sigev_notify = SIGEV_SIGNAL;
+  signal->gp_event.sigev_signo = (uint8_t)argument;
+  signal->gp_pid = pid;
+  sigwork_init(&signal->gp_work);
+  dev->register_count++;
+  spin_unlock_irqrestore(&g_gpio_lock, flags);
+
+  if (!first)
+    {
+      return 0;
+    }
+
+  int ret = normal(dev->gp_ops->go_attach(dev, gpio_signal_handler));
+  if (ret < 0)
+    {
+      flags = spin_lock_irqsave(&g_gpio_lock);
+      memset(signal, 0, sizeof(*signal));
+      dev->register_count--;
+      spin_unlock_irqrestore(&g_gpio_lock, flags);
+      return ret;
+    }
+
+  ret = normal(dev->gp_ops->go_enable(dev, true));
+  if (ret == 0)
+    {
+      return 0;
+    }
+
+  flags = spin_lock_irqsave(&g_gpio_lock);
+  memset(signal, 0, sizeof(*signal));
+  dev->register_count--;
+  spin_unlock_irqrestore(&g_gpio_lock, flags);
+  int cleanup = normal(dev->gp_ops->go_attach(dev, NULL));
+  if (cleanup < 0)
+    {
+      mark_fault(driver);
+      return -EUCLEAN;
+    }
+  return ret;
+}
+
+static int gpio_signal_unregister(struct gpio_driver_s *driver, pid_t pid)
+{
+  struct gpio_dev_s *dev = driver->dev;
+  irqstate_t flags = spin_lock_irqsave(&g_gpio_lock);
+  bool found = false;
+  for (unsigned int i = 0; i < CONFIG_DEV_GPIO_NSIGNALS; i++)
+    {
+      if (dev->gp_signals[i].gp_pid == pid)
+        {
+          memset(&dev->gp_signals[i], 0, sizeof(dev->gp_signals[i]));
+          dev->register_count--;
+          found = true;
+          break;
+        }
+    }
+  bool last = found && dev->register_count == 0;
+  spin_unlock_irqrestore(&g_gpio_lock, flags);
+  if (!last)
+    {
+      return 0;
+    }
+  return gpio_signal_disable(driver);
+}
+
+static int gpio_signal_clear_all(struct gpio_driver_s *driver)
+{
+  struct gpio_dev_s *dev = driver->dev;
+  irqstate_t flags = spin_lock_irqsave(&g_gpio_lock);
+  bool active = dev->register_count != 0;
+  memset(dev->gp_signals, 0, sizeof(dev->gp_signals));
+  dev->register_count = 0;
+  spin_unlock_irqrestore(&g_gpio_lock, flags);
+  return active ? gpio_signal_disable(driver) : 0;
+}
+#endif
+
 static int build_path(int minor, char path[GPIO_DRIVER_PATH_SIZE])
 {
   char digits[3];
@@ -215,15 +383,36 @@ static int build_name_path(const char *pinname,
   return 0;
 }
 
+static bool interrupt_type(enum gpio_pintype_e type)
+{
+  return type >= GPIO_INTERRUPT_PIN && type < GPIO_NPINTYPES;
+}
+
 static bool valid_pin_type(enum gpio_pintype_e type)
 {
   return (type >= GPIO_INPUT_PIN && type <= GPIO_INPUT_PIN_PULLDOWN) ||
-         type == GPIO_OUTPUT_PIN || type == GPIO_OUTPUT_PIN_OPENDRAIN;
+         type == GPIO_OUTPUT_PIN || type == GPIO_OUTPUT_PIN_OPENDRAIN ||
+         interrupt_type(type);
 }
 
 static bool output_type(enum gpio_pintype_e type)
 {
   return type == GPIO_OUTPUT_PIN || type == GPIO_OUTPUT_PIN_OPENDRAIN;
+}
+
+static bool interrupt_ops_ready(const struct gpio_dev_s *dev)
+{
+  return dev != NULL && dev->gp_ops != NULL &&
+         dev->gp_ops->go_attach != NULL && dev->gp_ops->go_enable != NULL;
+}
+
+static bool signal_delivery_enabled(void)
+{
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+  return true;
+#else
+  return false;
+#endif
 }
 
 static struct gpio_driver_s *acquire_from_inode(struct inode *inode,
@@ -369,6 +558,7 @@ static int gpio_close(struct file *file)
       return -ENODEV;
     }
   bool skip = driver->fault || driver->quarantined;
+  int close_error = 0;
   spin_unlock_irqrestore(&g_gpio_lock, flags);
   if (!skip)
     {
@@ -376,6 +566,16 @@ static int gpio_close(struct file *file)
       if (ret != 0)
         {
           mark_fault(driver);
+        }
+      else
+        {
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+          if (driver->opens == 1 && driver->dev != NULL &&
+              driver->dev->register_count != 0)
+            {
+              close_error = gpio_signal_clear_all(driver);
+            }
+#endif
         }
       flags = spin_lock_irqsave(&g_gpio_lock);
       if (driver->opens != 0)
@@ -405,7 +605,7 @@ static int gpio_close(struct file *file)
     {
       (void)destroy_driver(driver);
     }
-  return 0;
+  return close_error;
 }
 
 static int gpio_ioctl(struct file *file, int command, unsigned long argument)
@@ -486,6 +686,15 @@ static int gpio_ioctl(struct file *file, int command, unsigned long argument)
         {
           ret = -ENOTSUP;
         }
+      else if (dev->register_count != 0)
+        {
+          ret = -EBUSY;
+        }
+      else if (interrupt_type(type) &&
+               (!signal_delivery_enabled() || !interrupt_ops_ready(dev)))
+        {
+          ret = -ENOTSUP;
+        }
       else if (output_type(type) && dev->gp_ops->go_write == NULL)
         {
           ret = -ENOTSUP;
@@ -501,11 +710,31 @@ static int gpio_ioctl(struct file *file, int command, unsigned long argument)
     }
   else if (ret == 0 && command == GPIOC_REGISTER)
     {
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+      ret = gpio_signal_register(driver, argument);
+#else
       ret = -ENOTSUP;
+#endif
     }
   else if (ret == 0 && command == GPIOC_UNREGISTER)
     {
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+      pid_t pid = getpid();
+      if (argument != 0)
+        {
+          ret = -EINVAL;
+        }
+      else if (pid <= 0)
+        {
+          ret = -ESRCH;
+        }
+      else
+        {
+          ret = gpio_signal_unregister(driver, pid);
+        }
+#else
       ret = -ENOTSUP;
+#endif
     }
   else if (ret == 0)
     {
@@ -566,6 +795,11 @@ static int register_path(struct gpio_dev_s *dev, const char *path)
       !valid_pin_type((enum gpio_pintype_e)dev->gp_pintype))
     {
       return -EINVAL;
+    }
+  if (interrupt_type((enum gpio_pintype_e)dev->gp_pintype) &&
+      (!signal_delivery_enabled() || !interrupt_ops_ready(dev)))
+    {
+      return -ENOTSUP;
     }
   if (output_type((enum gpio_pintype_e)dev->gp_pintype) &&
       dev->gp_ops->go_write == NULL)
@@ -645,7 +879,8 @@ static int unregister_dev(struct gpio_dev_s *dev, const char *path)
       spin_unlock_irqrestore(&g_gpio_lock, flags);
       return -EUCLEAN;
     }
-  if (driver->publishing || driver->unregistering || driver->opens != 0)
+  if (driver->publishing || driver->unregistering || driver->opens != 0 ||
+      (driver->dev != NULL && driver->dev->register_count != 0))
     {
       spin_unlock_irqrestore(&g_gpio_lock, flags);
       return -EBUSY;
