@@ -2101,3 +2101,13 @@ numeric和全部10类GATT操作、disconnect、job结果、completion、discard�
 ELF确认含`g_raspi4b_bt_command`及全部worker API，强制ELF无未解析符号。证据
 `/tmp/sinxos-bt-cli-arm64-20261221`与归档
 `/tmp/sinxos-bt-cli-final-archive-20261221`；仍无boot调用或真机BCM4345验收。
+
+LE传统广播回归（2026-12-21）：扩展`test_controller.c`检查四项广告命令的参数校验、
+小端interval、类型/地址/通道/filter编码、0..31字节payload与零填充、空返回和错误
+状态；新增`test_le_advertiser.c`验证Connection Complete事件掩码、四步开始及各自
+失败、零数据、状态只在全成功发布、重复start拒绝、其他事件路由、peripheral角色
+门控、非零status交付、连接完成自动清广播、空闲超时、回调和传输故障、stop失败
+保留及卸载约束。控制器与状态机51份反向控制全部编译成功并被断言拒绝；完整蓝牙
+回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制九API ELF通过，强制ELF
+无未解析符号，普通镜像无广告入口。证据`/tmp/sinxos-le-advertiser-arm64-20261221`
+及归档`/tmp/sinxos-le-advertiser-final-archive-20261221`；尚无Responder或真机。

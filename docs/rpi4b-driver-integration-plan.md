@@ -1173,3 +1173,16 @@ display方向显示生成码，entry不暴露调用者输入。Shell 56份、Wor
 自动加载、OOB、Responder/peripheral、Legacy LTK、多连接/ACL并发调度，并在恢复
 方案明确后完成真实BCM4345固件、配对、GATT、重连和失败恢复验收；蓝牙与全部
 20类硬件目标均未完成。
+
+2026-12-21 LE传统广播后续：`HCI_CONTROLLER`新增Set Advertising Parameters/Data、
+Set Scan Response Data和Set Advertising Enable，校验interval、legacy类型、
+own/peer地址、非零37/38/39通道子集、filter policy和0..31字节payload。新增默认
+关闭`HCI_LE_ADVERTISER`，要求Connection Complete事件掩码，按参数→数据→扫描响应→
+enable写四命令且全成功才发布状态；失败不重放。receive只在广播态消费合法LE
+Connection Complete，成功要求peripheral角色，任何合法完成事件在回调前清广播
+标记；其他事件显式转交，超时保持广播，协议/回调/传输失败锁存FAULT。stop失败
+保留状态，uninitialize拒绝广播中或故障对象。控制器与状态机51份反向控制、完整
+蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF/镜像/强制九API ELF通过，普通镜像
+无广告入口。下一步在同一控制器上组合广播、peripheral连接与SMP Responder，再接
+本地GATT服务端/绑定和真实硬件验收；外设角色、Responder及全部20类硬件目标仍未
+完成，`hardware_verified=false`。

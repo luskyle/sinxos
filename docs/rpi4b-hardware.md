@@ -35,7 +35,7 @@
 | USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式恢复、配置选择、BOT、只读 SCSI/MSC、显式 block/VFS 及 LS/FS/HS interrupt submit/poll/健康取消已有模型和 ARM64 构建。BSP 共享 owner/显式存储 RAM 诊断已有全链模型/专用镜像；实际BSP常驻HID端口/电源/guard/worker/input API及显式usbhid命令已有组合模型和正常镜像，runtime启动不自动操作USB；块节点及下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
-| 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP LE SC（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、平台安全持久化/自动加载、Responder、Legacy LTK 和多连接并发。 |
+| 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP LE SC（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、平台安全持久化/自动加载、Responder、Legacy LTK 和多连接并发。 |
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
@@ -6997,3 +6997,32 @@ API ELF为`853d527b30a6c80675f010bfd2069ce13ba5af29f12c76ccb3970918e278d57a`。
 扫描、配对、GATT、重连或恢复验收，也无boot常驻入口；OOB、平台持久化安全后端
 与可信密钥封装/自动加载、Responder/peripheral、Legacy LTK及多连接/ACL并发尚未
 实现。全部20类硬件目标与原物理恢复顺序保持，不把模型或链接通过写成全硬件完成。
+
+### 2026-12-21：LE 传统广播控制器与状态机（模型，无 Responder/真机）
+
+`HCI_CONTROLLER`新增传统LE Set Advertising Parameters/Data、Set Scan Response
+Data和Set Advertising Enable。参数校验interval 0x0020..0x4000及min≤max、四种
+legacy广告类型、own/peer地址类型、非零37/38/39通道子集和filter policy；两份payload
+限0..31字节并补齐未用字节。四个命令均要求匹配Command Complete、status零和空返回。
+
+默认关闭的`HCI_LE_ADVERTISER`要求LE事件掩码包含Connection Complete；initialize
+绑定已配置控制器但不开始广播。start依次写参数、广播数据、扫描响应和enable，
+仅四步全成功才发布状态/payload。失败保持未广播且不重放，前序payload可能已写入
+控制器。receive解码LE Connection Complete，成功结果必须是peripheral角色；任一
+合法完成事件在回调前清本地advertising标记，因为控制器已终止legacy广告。非零
+status保留为事件数据；其他事件显式转交，空闲超时保留广播，协议/回调/传输失败
+锁存FAULT。stop在disable失败时保留状态；uninitialize仍拒绝广播中或FAULT对象。
+
+测试覆盖四项命令的编码/边界/状态/故障、四步各自失败、零payload与尾部清零、
+非广播态拒绝、peripheral角色门控、自动停广播、非零status交付、其他事件路由、
+停止失败保留和卸载约束。控制器与状态机共51份错误实现全部编译成功并被断言拒绝；
+完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制九API ELF通过。
+强制ELF无未解析符号，普通镜像无广告入口。普通ELF SHA-256为
+`003d30bec1f648c7a69ce372f5b19bf22c44076dd83bd54c75103059be8c20eb`，镜像为
+`07243dc1785133ed373a38b1eee01519baae47f027cdd523d37f9bf906c9eb11`，强制九API
+ELF为`1e4c405e7affbeddb86a12f0a084817170487a2b5341401fd2e232b0367c4172`。
+证据见`/tmp/sinxos-le-advertiser-arm64-20261221`及归档
+`/tmp/sinxos-le-advertiser-final-archive-20261221`，1049个普通文件与3个符号链接
+逐项校验后清理。此次未访问或复位板卡，`hardware_verified=false`；尚无Responder
+配对、GATT服务端、广告到连接的组合生命周期、worker/boot入口或真实广播/连接验收，
+外设角色与全部20类硬件目标仍未完成。

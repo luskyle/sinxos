@@ -361,6 +361,93 @@ int hci_controller_le_set_scan_enable(
                      event_argument);
 }
 
+int hci_controller_le_set_advertising_parameters(
+  struct hci_transport_s *transport,
+  const struct hci_le_advertising_parameters_s *parameters,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument)
+{
+  if (parameters == NULL || parameters->interval_min < 0x0020u ||
+      parameters->interval_max < parameters->interval_min ||
+      parameters->interval_max > 0x4000u ||
+      parameters->type > HCI_LE_ADV_TYPE_NONCONNECTABLE_UNDIRECTED ||
+      parameters->own_address_type > HCI_LE_OWN_ADDRESS_RANDOM_IDENTITY ||
+      parameters->peer_address_type > HCI_LE_OWN_ADDRESS_RANDOM_IDENTITY ||
+      parameters->channel_map == 0 ||
+      (parameters->channel_map & ~HCI_LE_ADV_CHANNELS_ALL) != 0 ||
+      (parameters->filter_policy != HCI_LE_ADV_FILTER_ACCEPT_ALL &&
+       parameters->filter_policy != HCI_LE_ADV_FILTER_WHITELIST))
+    {
+      return -EINVAL;
+    }
+  uint8_t command[15];
+  command[0] = (uint8_t)(parameters->interval_min & 0xffu);
+  command[1] = (uint8_t)(parameters->interval_min >> 8);
+  command[2] = (uint8_t)(parameters->interval_max & 0xffu);
+  command[3] = (uint8_t)(parameters->interval_max >> 8);
+  command[4] = parameters->type;
+  command[5] = parameters->own_address_type;
+  command[6] = parameters->peer_address_type;
+  memcpy(command + 7, parameters->peer_address,
+         sizeof(parameters->peer_address));
+  command[13] = parameters->channel_map;
+  command[14] = parameters->filter_policy;
+  return no_response(transport, HCI_OP_LE_SET_ADVERTISING_PARAMETERS,
+                     command, sizeof(command), timeout_us, event_callback,
+                     event_argument);
+}
+
+static int set_advertising_payload(
+  struct hci_transport_s *transport, uint16_t opcode, const uint8_t *data,
+  size_t length, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument)
+{
+  if (length > HCI_LE_ADVERTISING_DATA_MAX ||
+      (length != 0 && data == NULL))
+    {
+      return -EINVAL;
+    }
+  uint8_t command[HCI_LE_ADVERTISING_DATA_MAX + 1];
+  memset(command, 0, sizeof(command));
+  command[0] = (uint8_t)length;
+  if (length != 0)
+    {
+      memcpy(command + 1, data, length);
+    }
+  return no_response(transport, opcode, command, sizeof(command), timeout_us,
+                     event_callback, event_argument);
+}
+
+int hci_controller_le_set_advertising_data(
+  struct hci_transport_s *transport, const uint8_t *data, size_t length,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument)
+{
+  return set_advertising_payload(transport, HCI_OP_LE_SET_ADVERTISING_DATA,
+                                 data, length, timeout_us, event_callback,
+                                 event_argument);
+}
+
+int hci_controller_le_set_scan_response_data(
+  struct hci_transport_s *transport, const uint8_t *data, size_t length,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument)
+{
+  return set_advertising_payload(transport, HCI_OP_LE_SET_SCAN_RESPONSE_DATA,
+                                 data, length, timeout_us, event_callback,
+                                 event_argument);
+}
+
+int hci_controller_le_set_advertising_enable(
+  struct hci_transport_s *transport, bool enable, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument)
+{
+  uint8_t parameter = enable ? 1u : 0u;
+  return no_response(transport, HCI_OP_LE_SET_ADVERTISING_ENABLE, &parameter,
+                     sizeof(parameter), timeout_us, event_callback,
+                     event_argument);
+}
+
 int hci_controller_le_create_connection(
   struct hci_transport_s *transport,
   const struct hci_le_connection_parameters_s *parameters,

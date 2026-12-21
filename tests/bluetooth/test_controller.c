@@ -746,6 +746,144 @@ static void le_connection_commands(void)
          -ENODEV);
 }
 
+static void le_advertising_commands(void)
+{
+  struct hci_transport_s transport;
+  const struct hci_le_advertising_parameters_s valid =
+    {.interval_min = 0x0120, .interval_max = 0x0140,
+     .type = HCI_LE_ADV_TYPE_SCANNABLE_UNDIRECTED,
+     .own_address_type = HCI_LE_OWN_ADDRESS_RANDOM,
+     .peer_address_type = HCI_LE_ADDRESS_RANDOM,
+     .peer_address = {1, 2, 3, 4, 5, 6},
+     .channel_map = HCI_LE_ADV_CHANNELS_ALL,
+     .filter_policy = HCI_LE_ADV_FILTER_ACCEPT_ALL};
+  const uint8_t parameters_reply[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x06, 0x20, 0x00};
+  setup(&transport, parameters_reply, sizeof(parameters_reply));
+  struct hci_le_advertising_parameters_s bad = valid;
+  bad.interval_min = 0x001f;
+  assert(hci_controller_le_set_advertising_parameters(
+           &transport, &bad, 1000, NULL, NULL) == -EINVAL);
+  bad = valid; bad.interval_min = 0x4001;
+  bad.interval_max = bad.interval_min;
+  assert(hci_controller_le_set_advertising_parameters(
+           &transport, &bad, 1000, NULL, NULL) == -EINVAL);
+  bad = valid; bad.interval_max = 0x001f;
+  assert(hci_controller_le_set_advertising_parameters(
+           &transport, &bad, 1000, NULL, NULL) == -EINVAL);
+  bad = valid; bad.interval_max = 0x4001;
+  assert(hci_controller_le_set_advertising_parameters(
+           &transport, &bad, 1000, NULL, NULL) == -EINVAL);
+  bad = valid; bad.interval_max = valid.interval_min - 1;
+  assert(hci_controller_le_set_advertising_parameters(
+           &transport, &bad, 1000, NULL, NULL) == -EINVAL);
+  bad = valid; bad.type = 4;
+  assert(hci_controller_le_set_advertising_parameters(
+           &transport, &bad, 1000, NULL, NULL) == -EINVAL);
+  bad = valid; bad.own_address_type = 4;
+  assert(hci_controller_le_set_advertising_parameters(
+           &transport, &bad, 1000, NULL, NULL) == -EINVAL);
+  bad = valid; bad.peer_address_type = 4;
+  assert(hci_controller_le_set_advertising_parameters(
+           &transport, &bad, 1000, NULL, NULL) == -EINVAL);
+  bad = valid; bad.channel_map = 0;
+  assert(hci_controller_le_set_advertising_parameters(
+           &transport, &bad, 1000, NULL, NULL) == -EINVAL);
+  bad = valid; bad.channel_map = 8;
+  assert(hci_controller_le_set_advertising_parameters(
+           &transport, &bad, 1000, NULL, NULL) == -EINVAL);
+  bad = valid; bad.filter_policy = 2;
+  assert(hci_controller_le_set_advertising_parameters(
+           &transport, &bad, 1000, NULL, NULL) == -EINVAL);
+  assert(hci_controller_le_set_advertising_parameters(
+           &transport, NULL, 1000, NULL, NULL) == -EINVAL);
+  assert(model.writes == 0 && !transport.fault);
+
+  assert(!hci_controller_le_set_advertising_parameters(
+           &transport, &valid, 1000, NULL, NULL));
+  const uint8_t expected[] =
+    {1, 0x06, 0x20, 15, 0x20, 1, 0x40, 1, 2, 1, 1, 1, 2, 3, 4, 5, 6, 7,
+     0};
+  assert(model.writes == 1 && model.output_length == sizeof(expected) &&
+         !memcmp(model.output, expected, sizeof(expected)));
+
+  const uint8_t failed[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x06, 0x20, 0x0c};
+  setup(&transport, failed, sizeof(failed));
+  assert(hci_controller_le_set_advertising_parameters(
+           &transport, &valid, 1000, NULL, NULL) == -EIO &&
+         !transport.fault);
+  const uint8_t extra[] =
+    {0x04, 0x0e, 0x05, 0x01, 0x06, 0x20, 0x00, 0xaa};
+  setup(&transport, extra, sizeof(extra));
+  assert(hci_controller_le_set_advertising_parameters(
+           &transport, &valid, 1000, NULL, NULL) == -EPROTO &&
+         !transport.fault);
+  setup(&transport, parameters_reply, sizeof(parameters_reply));
+  model.write_fail = true;
+  assert(hci_controller_le_set_advertising_parameters(
+           &transport, &valid, 1000, NULL, NULL) == -EIO &&
+         transport.fault);
+  assert(hci_controller_le_set_advertising_parameters(
+           NULL, &valid, 1000, NULL, NULL) == -ENODEV);
+
+  const uint8_t advertising_reply[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x08, 0x20, 0x00};
+  const uint8_t scan_reply[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x09, 0x20, 0x00};
+  const uint8_t enable_reply[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x0a, 0x20, 0x00};
+  const uint8_t advertising[] = {2, 1, 6};
+  const uint8_t scan_response[] = {2, 9, 0x41};
+  setup(&transport, advertising_reply, sizeof(advertising_reply));
+  assert(hci_controller_le_set_advertising_data(
+           &transport, advertising, 32, 1000, NULL, NULL) == -EINVAL);
+  assert(hci_controller_le_set_advertising_data(
+           &transport, NULL, 1, 1000, NULL, NULL) == -EINVAL);
+  assert(model.writes == 0 && !transport.fault);
+  assert(!hci_controller_le_set_advertising_data(
+           &transport, advertising, sizeof(advertising), 1000, NULL, NULL));
+  assert(model.output_length == 36 && model.output[0] == 1 &&
+         model.output[1] == 0x08 && model.output[2] == 0x20 &&
+         model.output[3] == 32 && model.output[4] == 3 &&
+         !memcmp(model.output + 5, advertising, sizeof(advertising)));
+  for (unsigned int i = 5 + sizeof(advertising); i < 36; i++)
+    {
+      assert(model.output[i] == 0);
+    }
+
+  setup(&transport, scan_reply, sizeof(scan_reply));
+  assert(!hci_controller_le_set_scan_response_data(
+           &transport, scan_response, sizeof(scan_response), 1000, NULL,
+           NULL));
+  assert(model.output_length == 36 && model.output[1] == 0x09 &&
+         model.output[2] == 0x20 && model.output[3] == 32 &&
+         model.output[4] == 3 &&
+         !memcmp(model.output + 5, scan_response, sizeof(scan_response)));
+
+  setup(&transport, enable_reply, sizeof(enable_reply));
+  assert(!hci_controller_le_set_advertising_enable(
+           &transport, true, 1000, NULL, NULL));
+  assert(model.output_length == 5 && model.output[1] == 0x0a &&
+         model.output[2] == 0x20 && model.output[3] == 1 &&
+         model.output[4] == 1);
+  setup(&transport, enable_reply, sizeof(enable_reply));
+  assert(!hci_controller_le_set_advertising_enable(
+           &transport, false, 1000, NULL, NULL) && model.output[4] == 0);
+  const uint8_t enabled_extra[] =
+    {0x04, 0x0e, 0x05, 0x01, 0x0a, 0x20, 0x00, 0xaa};
+  setup(&transport, enabled_extra, sizeof(enabled_extra));
+  assert(hci_controller_le_set_advertising_enable(
+           &transport, true, 1000, NULL, NULL) == -EPROTO &&
+         !transport.fault);
+  setup(&transport, enable_reply, sizeof(enable_reply));
+  model.write_fail = true;
+  assert(hci_controller_le_set_advertising_enable(
+           &transport, true, 1000, NULL, NULL) == -EIO && transport.fault);
+  assert(hci_controller_le_set_advertising_enable(
+           NULL, true, 1000, NULL, NULL) == -ENODEV);
+}
+
 int main(void)
 {
   discovery();
@@ -754,6 +892,7 @@ int main(void)
   configuration_commands();
   controller_initialization();
   le_connection_commands();
+  le_advertising_commands();
   puts("HCI controller discovery tests passed.");
   return 0;
 }

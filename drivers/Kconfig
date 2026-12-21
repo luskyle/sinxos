@@ -357,6 +357,16 @@ config HCI_LE_SCANNER
 	  events and deliver one typed array to an explicit callback. No worker,
 	  connection initiation, filtering store or hardware boot wiring.
 
+config HCI_LE_ADVERTISER
+	bool "Bluetooth LE legacy advertising session"
+	depends on HCI_CONTROLLER && HCI_EVENTS
+	default n
+	help
+	  Initialize a controller with an explicit Connection Complete event mask,
+	  configure legacy advertising parameters and payloads, enable/disable it,
+	  and decode the terminal peripheral Connection Complete event. No worker,
+	  responder pairing, GATT server or hardware boot wiring.
+
 config HCI_LE_INITIATOR
 	bool "Bluetooth LE connection initiation and cancellation"
 	depends on HCI_CONTROLLER && HCI_EVENTS

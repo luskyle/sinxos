@@ -18,6 +18,10 @@
 #define HCI_OP_WRITE_SCAN_ENABLE 0x0c1au
 #define HCI_OP_WRITE_LE_HOST_SUPPORT 0x0c6du
 #define HCI_OP_LE_SET_EVENT_MASK 0x2001u
+#define HCI_OP_LE_SET_ADVERTISING_PARAMETERS 0x2006u
+#define HCI_OP_LE_SET_ADVERTISING_DATA 0x2008u
+#define HCI_OP_LE_SET_SCAN_RESPONSE_DATA 0x2009u
+#define HCI_OP_LE_SET_ADVERTISING_ENABLE 0x200au
 #define HCI_OP_LE_SET_SCAN_PARAMETERS 0x200bu
 #define HCI_OP_LE_SET_SCAN_ENABLE 0x200cu
 #define HCI_OP_LE_CREATE_CONNECTION 0x200du
@@ -39,6 +43,19 @@
 #define HCI_LE_ADDRESS_RANDOM 0x01u
 #define HCI_LE_SCAN_FILTER_ACCEPT_ALL 0x00u
 #define HCI_LE_SCAN_FILTER_WHITELIST 0x01u
+#define HCI_LE_ADV_TYPE_CONNECTABLE_UNDIRECTED 0x00u
+#define HCI_LE_ADV_TYPE_CONNECTABLE_DIRECTED 0x01u
+#define HCI_LE_ADV_TYPE_SCANNABLE_UNDIRECTED 0x02u
+#define HCI_LE_ADV_TYPE_NONCONNECTABLE_UNDIRECTED 0x03u
+#define HCI_LE_ADV_CHANNEL_37 0x01u
+#define HCI_LE_ADV_CHANNEL_38 0x02u
+#define HCI_LE_ADV_CHANNEL_39 0x04u
+#define HCI_LE_ADV_CHANNELS_ALL 0x07u
+#define HCI_LE_ADV_FILTER_ACCEPT_ALL 0x00u
+#define HCI_LE_ADV_FILTER_WHITELIST 0x01u
+#define HCI_LE_ADVERTISING_DATA_MAX 31u
+#define HCI_LE_ROLE_CENTRAL 0u
+#define HCI_LE_ROLE_PERIPHERAL 1u
 #define HCI_LMP_LE_SUPPORTED 0x40u
 #define HCI_LMP_BR_EDR_NOT_SUPPORTED 0x20u
 #define HCI_LE_HOST_DISABLED 0u
@@ -89,6 +106,18 @@ struct hci_le_scan_parameters_s
   uint16_t window;   /* 0x0004..interval, 0.625 ms units. */
   uint8_t scan_type;
   uint8_t address_type;
+  uint8_t filter_policy;
+};
+
+struct hci_le_advertising_parameters_s
+{
+  uint16_t interval_min; /* 0x0020..0x4000, 0.625 ms units. */
+  uint16_t interval_max; /* 0x0020..0x4000 and no smaller than minimum. */
+  uint8_t type;
+  uint8_t own_address_type;
+  uint8_t peer_address_type;
+  uint8_t peer_address[6]; /* HCI wire order; used by directed types. */
+  uint8_t channel_map;     /* Nonzero subset of channels 37/38/39. */
   uint8_t filter_policy;
 };
 
@@ -192,6 +221,30 @@ int hci_controller_le_set_scan_enable(
   struct hci_transport_s *transport, bool enable, bool filter_duplicates,
   unsigned int timeout_us, hci_transport_event_fn event_callback,
   void *event_argument);
+
+/* Configure legacy LE advertising parameters and data. Intervals are
+ * validated before any write, the channel map must be a nonzero subset of
+ * 37/38/39 and directed/identity address types are restricted to their HCI
+ * values. Data setters accept exactly 0..31 bytes and zero-fill the unused
+ * legacy payload. Every command requires Command Complete, status zero and
+ * no returned parameters. Enabling only sends the explicit flag; it does
+ * not create a connection or install an advertising callback. */
+int hci_controller_le_set_advertising_parameters(
+  struct hci_transport_s *transport,
+  const struct hci_le_advertising_parameters_s *parameters,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument);
+int hci_controller_le_set_advertising_data(
+  struct hci_transport_s *transport, const uint8_t *data, size_t length,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument);
+int hci_controller_le_set_scan_response_data(
+  struct hci_transport_s *transport, const uint8_t *data, size_t length,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument);
+int hci_controller_le_set_advertising_enable(
+  struct hci_transport_s *transport, bool enable, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument);
 
 /* Start one LE central connection attempt. The command must return Command
  * Status with status zero; Command Complete is rejected because the result is

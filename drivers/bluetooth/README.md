@@ -890,3 +890,25 @@ discard、重入和状态输出；Worker 74份、Shell 56份反向控制、完�
 符号；普通镜像现在包含命令表项和worker调用链。尚无真实BCM4345固件bring-up、
 配对、GATT、重连或恢复验收；OOB、平台持久化安全后端与可信密钥封装/自动加载、
 Responder/peripheral、Legacy LTK及多连接/ACL并发仍待实现，全部硬件目标未完成。
+
+新增`HCI_CONTROLLER`四项传统LE广播命令：Set Advertising Parameters、Set
+Advertising Data、Set Scan Response Data和Set Advertising Enable。参数在写线前
+校验interval 0x0020..0x4000及大小关系、四种legacy类型、own/peer地址类型、非零
+37/38/39通道子集和filter policy；data限制0..31字节并在未用区域填零，命令都要求
+匹配Command Complete、status零、空返回，失败不重试。
+
+新增默认关闭的`HCI_LE_ADVERTISER`（依赖Controller/Events）。initialize要求显式
+LE事件掩码包含Connection Complete并完成控制器初始化；start按参数→广播数据→
+扫描响应→enable顺序写四个命令，仅全部成功才发布advertising、参数和最多31字节
+两份payload。任一命令失败保持未广播且不重放；已配置前序payload可能留在控制器。
+receive在广播态解码LE Connection Complete，成功结果必须为peripheral角色；任何
+合法完成事件都会在回调前清除本地广播标记，因为legacy广播已在控制器终止，
+非零status作为数据交付而不重试。其他事件须由显式回调接收；超时保留广播状态，
+畸形/回调/传输错误锁存FAULT。stop仅在disable成功后才清状态，失败保留用于恢复；
+未初始化拒绝仍在广播或FAULT的对象。
+
+模型覆盖命令编码、全部参数/长度边界、四步失败位置、零数据、事件/角色/状态、
+回调与传输故障及停止保留。控制器广告命令与状态机共51份错误实现均编译成功并
+被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制
+九API ELF通过，强制ELF无未解析符号，普通镜像无广告入口。尚无Responder配对、
+GATT服务端、广播与连接后的组合生命周期、worker/boot调用或真机广播/连接验收。
