@@ -27,6 +27,8 @@ struct uart_model_s
   bool stuck_after_enable;
   bool stuck;
   bool tx_full;
+  bool cts;
+  bool cts_pending;
 };
 
 struct time_model_s
@@ -93,7 +95,8 @@ uint32_t getreg32(unsigned long address)
       return 0;
     case 0x18u:
       return (model->count == 0 ? 1u << 4 : 0u) |
-             (model->tx_full ? 1u << 5 : 0u);
+             (model->tx_full ? 1u << 5 : 0u) |
+             (model->cts ? 1u : 0u);
     case 0x38u:
       {
         uint32_t value = model->imsc;
@@ -119,6 +122,10 @@ uint32_t getreg32(unsigned long address)
         if (!model->tx_full)
           {
             raw |= 1u << 5;
+          }
+        if (model->cts_pending)
+          {
+            raw |= 1u << 1;
           }
         return raw & model->imsc;
       }
@@ -147,6 +154,10 @@ void putreg32(uint32_t value, unsigned long address)
       if ((value & (1u << 6)) != 0)
         {
           model->timeout_pending = false;
+        }
+      if ((value & (1u << 1)) != 0)
+        {
+          model->cts_pending = false;
         }
     }
 }
@@ -274,6 +285,10 @@ static void initialize_board(struct raspi4b_uart_board_s *board,
 static void reset(void)
 {
   memset(g_uart, 0, sizeof(g_uart));
+  for (unsigned int i = 0; i < 4u; i++)
+    {
+      g_uart[i].cts = true;
+    }
   memset(&g_time, 0, sizeof(g_time));
   memset(&g_irq, 0, sizeof(g_irq));
   memset(&g_owner, 0, sizeof(g_owner));
@@ -526,6 +541,26 @@ int main(int argc, char **argv)
          !g_rx[0].tx_waiting && g_uart[0].imsc == 0x50u &&
          g_owner.enabled && !g_owner.fault);
   assert(raspi4b_uart_rx_tx_disarm(&g_rx[0]) == 0);
+  g_board[0].bus.uart.flow_control = false;
+  g_uart[0].tx_full = false;
+  g_uart[0].cts = false;
+  assert(raspi4b_uart_rx_tx_arm(&g_rx[0]) == 0 && !g_rx[0].tx_waiting);
+  g_board[0].bus.uart.flow_control = true;
+  g_uart[0].cts_pending = true;
+  assert(raspi4b_uart_rx_tx_arm(&g_rx[0]) == 1 && g_rx[0].tx_waiting &&
+         g_uart[0].imsc == 0x52u && !g_uart[0].cts_pending);
+  g_uart[0].cts = true;
+  g_uart[0].cts_pending = true;
+  unsigned int tx_before = g_tx_notifications;
+  assert(dispatch() == 0 && g_tx_notifications == tx_before + 1u &&
+         !g_rx[0].tx_waiting && g_uart[0].imsc == 0x50u &&
+         !g_uart[0].cts_pending && g_owner.enabled && !g_owner.fault);
+  g_uart[0].cts = false;
+  assert(raspi4b_uart_rx_tx_arm(&g_rx[0]) == 1 &&
+         g_uart[0].imsc == 0x52u);
+  assert(raspi4b_uart_rx_tx_disarm(&g_rx[0]) == 0 &&
+         g_uart[0].imsc == 0x50u && !g_rx[0].tx_waiting);
+  g_board[0].bus.uart.flow_control = false;
   g_uart[0].tx_full = true;
   assert(raspi4b_uart_rx_tx_arm(&g_rx[0]) == 1);
 

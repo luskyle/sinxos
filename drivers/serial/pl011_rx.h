@@ -36,6 +36,8 @@ int pl011_rx_disable(struct pl011_rx_s *rx);
 /* Toggle only the shared-line TX FIFO interrupt bit, preserving RX/RT bits.
  * The caller owns the dispatcher and must disarm before close/recovery. */
 int pl011_rx_tx_mask(struct pl011_rx_s *rx, bool enable);
+/* Toggle only CTS modem-status interrupt while preserving RX/TX/RT bits. */
+int pl011_rx_cts_mask(struct pl011_rx_s *rx, bool enable);
 int pl011_rx_interrupt(struct pl011_rx_s *rx);
 int pl011_rx_ready(const struct pl011_rx_s *rx);
 

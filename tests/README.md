@@ -2802,3 +2802,13 @@ GIC153同时处理RX/RT与按需TXIM，仅FIFO满时arm，事件先关闭TXIM再
 DMA、行规则/信号/回显、校验/停止位、软件流控仍未覆盖，hardware_verified=false。
 证据`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-tx-irq-20261222-arm64`，
 反向控制`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-tx-irq-20261222-reverse`。
+
+PL011 CTS modem-status IRQ回归（2026-12-22）：PL011_RX新增仅切换CTSMIM的
+掩码；共享handler接纳TXIM|CTSMIM并按需关闭两源、清ICR/核验MIS，quiesce与
+cancel同样清理两源。RX adapter在FIFO满时优先TXIM，在流控开启且CTS低时清除
+旧状态后arm CTSMIM；测试覆盖线程上下文、CTS边沿唤醒和mask保留。7份反向
+控制编译成功并被断言拒绝；完整serial/video、真实BSP ARM64普通ELF实际CTS
+路径/强制API ELF通过。尚无真实CTS/RTS接线电气或GIC153模数状态中断验收，
+DMA、行规则/信号/回显、校验/停止位、软件流控仍未完成，hardware_verified=false。
+证据`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-cts-irq-20261222-arm64`，
+反向控制`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-cts-irq-20261222-reverse`。

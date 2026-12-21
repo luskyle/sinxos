@@ -64,9 +64,9 @@ int raspi4b_uart_rx_read(struct raspi4b_uart_rx_s *rx, uint8_t *bytes,
  * fault retains this receiver in FAULT for owner recovery. */
 int raspi4b_uart_rx_flush(struct raspi4b_uart_rx_s *rx);
 
-/* Arm TXIM only when the PL011 FIFO is full and the source can deassert.
- * Returns 1 when armed for a FIFO-space interrupt, 0 when FIFO is not full
- * (including CTS backpressure that TXIM cannot wake), or a negative fault.
+/* Arm TXIM when the PL011 FIFO is full, or CTSMIM when flow control is
+ * enabled and CTS is low. Returns 1 when armed, 0 for a non-event backpressure
+ * state, or a negative fault.
  * The registered tx_notify is called from the shared GIC153 handler
  * after TXIM is disabled, so a writer rechecks FIFO/CTS and re-arms. */
 int raspi4b_uart_rx_tx_arm(struct raspi4b_uart_rx_s *rx);

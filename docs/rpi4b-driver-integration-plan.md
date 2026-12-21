@@ -1702,3 +1702,10 @@ arm/cancel，设备tx_signal唤醒POLLOUT和write_wait，FIFO满阻塞写改为�
 CTS/非满保留有界sleep-retry。14份反向控制编译后被拒绝，完整serial/video和
 真实BSP ARM64栈构建通过；尚无真实GIC153 TX中断验收、CTS modem event或DMA，
 `hardware_verified=false`，全部20类目标仍未完成。
+
+2026-12-22 PL011 CTS modem-status事件唤醒：共享handler接纳TXIM|CTSMIM，事件
+关闭两掩码、清ICR并核验MIS；arm在FIFO满时优先TXIM，在流控开启且CTS低时
+先清旧状态再arm CTSMIM，cancel/quiesce清两源，其余状态保留有界重试。7份
+反向控制编译后被拒绝，完整serial/video及真实BSP ARM64栈构建通过。尚无真实
+CTS/RTS电气或GIC153中断验收，DMA及标准tty其余语义仍未完成，
+`hardware_verified=false`，全部20类目标仍未完成。

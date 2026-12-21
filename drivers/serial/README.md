@@ -481,3 +481,27 @@ serial/video回归和真实BSP ARM64栈构建通过，普通ELF包含TX mask/arm
 尚未在真实GIC153/PL011 FIFO上验收TX中断，CTS低仍无modem-status事件；DMA、
 行规则/信号/回显、校验/停止位、软件流控、UART PWM/调制等仍未完成，
 `hardware_verified=false`。
+
+## PL011 CTS modem-status 事件唤醒（2026-12-22）
+
+PL011_RX底层新增`pl011_rx_cts_mask`，只切换`CTSMIM`并保持RX/TX/RT位。
+共享GIC153 handler的唤醒掩码扩展为TXIM|CTSMIM；只有`tx_waiting`为真时
+接纳任一源，未授权位仍按故障处理。事件进入后同时关闭TXIM/CTSMIM，向ICR写
+唤醒掩码，确认MIS没有残留TX/CTS位，再清除等待状态并调用IRQ安全TX通知。
+quiesce/detach/recover_close同时关闭RX/RT、TXIM、CTSMIM并确认IMSC为零。
+
+manager层arm时先核对pin/TX就绪：FIFO满优先arm TXIM；若FIFO可容纳但启用流控
+且FR.CTS为低，则先清旧CTSMIC状态并arm CTSMIM；其他不可形成事件的背压或
+流控关闭时返回0，上层继续1-tick有界重试。cancel同时清除两种掩码，部分失败
+保留FAULT供owner恢复。设备无需区分来源：任一armed返回1都唤醒write_wait，
+随后重新读取FR/TXFF/CTS并决定写入、重新arm或超时。
+
+模型验证CTSMIM位保留、旧CTS状态清除、FIFO满优先、流控关闭不arm CTS、
+CTS事件唤醒与自动关掩码、立即cancel清理和中断上下文拒绝；7份反向控制均
+编译成功并被断言拒绝。完整serial/video回归和真实BSP ARM64栈构建通过，普通
+ELF包含CTS mask/arm/handler路径，强制ELF无未解析符号。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-cts-irq-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-cts-irq-20261222-reverse`。
+尚无真实CTS/RTS接线电气或GIC153模数状态中断验收；DMA、行规则/信号/回显、
+校验/停止位、软件流控、UART PWM/调制等仍未完成，`hardware_verified=false`。

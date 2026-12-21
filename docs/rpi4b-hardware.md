@@ -8595,3 +8595,23 @@ POLLOUT与write信号量。阻塞写FIFO满时改用事件唤醒，等待剩余�
 TX事件尚未在真实GIC153/FIFO上验收；CTS低仍用有界重试而非modem event；DMA、
 行规则/信号/回显、5..7位/校验/停止位、软件流控、UART PWM/调制和真机收发仍
 未完成，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22：PL011 CTS modem-status事件唤醒。PL011_RX新增保持RX/TX/RT位的
+CTSMIM掩码；共享GIC153 handler按需接纳TXIM|CTSMIM，事件先同时关闭两掩码、
+写ICR清源并确认MIS无残留，再清等待位并调用IRQ安全TX通知；quiesce/cancel清理
+两源。RX adapter在FIFO满时优先arm TXIM，在流控开启且FR.CTS为低时先清旧
+CTSMIC再arm CTSMIM，其他不可形成事件的背压返回0交给上层有界重试。
+
+CTS位保留、旧状态清除、流控分流、事件唤醒/关掩码、立即cancel和中断上下文
+共7份反向控制编译后被断言拒绝；完整serial/video回归和真实BSP ARM64栈构建
+通过。普通ELF含CTS mask/arm/handler路径，强制API ELF `nm -u`为空。普通ELF
+SHA-256 `47269266b176f09bf44a560f0824bf45949fd5e62057d0f0cb863f8d375d1e09`，
+raw镜像 `591a1633c729e4e03974f85628b8c65e8d2c8e9315c5ca4d6a5aa9813c6aa104`，
+强制ELF `3eb334a9fc4dd936a27bd44e4d68fd3a428555e21f5de562f5b9d7fb50a1ed1b`。
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-cts-irq-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-cts-irq-20261222-reverse`。
+尚未在真实CTS/RTS接线和GIC153上验收模数状态中断；DMA、行规则/信号/回显、
+5..7位/校验/停止位、软件流控、UART PWM/调制及真机termios/收发仍未完成，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

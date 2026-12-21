@@ -17,8 +17,10 @@
 #define UART_ICR 0x44u
 #define RX_IRQS 0x50u
 #define TX_IRQ (1u << 5)
+#define CTS_IRQ (1u << 1)
+#define WAKE_IRQS (TX_IRQ | CTS_IRQ)
+#define FR_CTS (1u << 0)
 #define FR_TXFF (1u << 5)
-#define INTERRUPT_TIMEOUT (1u << 6)
 
 static bool valid(const struct raspi4b_uart_rx_s *rx)
 {
@@ -36,7 +38,7 @@ static int pending(void *argument)
 {
   struct raspi4b_uart_rx_s *rx = argument;
   uint32_t status = getreg32(rx->board->resources.base + UART_MIS);
-  uint32_t allowed = RX_IRQS | (rx->tx_waiting ? TX_IRQ : 0u);
+  uint32_t allowed = RX_IRQS | (rx->tx_waiting ? WAKE_IRQS : 0u);
   if ((status & ~allowed) != 0)
     {
       return -EIO;
@@ -48,7 +50,7 @@ static int handle(void *argument)
 {
   struct raspi4b_uart_rx_s *rx = argument;
   uint32_t status = getreg32(rx->board->resources.base + UART_MIS);
-  uint32_t allowed = RX_IRQS | (rx->tx_waiting ? TX_IRQ : 0u);
+  uint32_t allowed = RX_IRQS | (rx->tx_waiting ? WAKE_IRQS : 0u);
   if ((status & ~allowed) != 0)
     {
       return -EIO;
@@ -62,7 +64,7 @@ static int handle(void *argument)
           return ret;
         }
     }
-  if ((status & TX_IRQ) != 0)
+  if ((status & WAKE_IRQS) != 0)
     {
       if (!rx->tx_waiting || rx->tx_notify == NULL)
         {
@@ -72,6 +74,17 @@ static int handle(void *argument)
       if (ret < 0)
         {
           return ret;
+        }
+      ret = pl011_rx_cts_mask(&rx->receiver, false);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      putreg32(WAKE_IRQS, rx->board->resources.base + UART_ICR);
+      ARM64_DSB();
+      if ((getreg32(rx->board->resources.base + UART_MIS) & WAKE_IRQS) != 0)
+        {
+          return -EIO;
         }
       rx->tx_waiting = false;
       ret = rx->tx_notify(rx->tx_argument);
@@ -97,12 +110,17 @@ static int quiesce(void *argument)
     {
       return ret;
     }
+  ret = pl011_rx_cts_mask(&rx->receiver, false);
+  if (ret < 0)
+    {
+      return ret;
+    }
   rx->tx_waiting = false;
   if (getreg32(base + UART_IMSC) != 0)
     {
       return -EIO;
     }
-  putreg32(INTERRUPT_TIMEOUT, base + UART_ICR);
+  putreg32(RX_IRQS | WAKE_IRQS, base + UART_ICR);
   ARM64_DSB();
   return getreg32(base + UART_MIS) == 0 ? 0 : -EIO;
 }
@@ -178,7 +196,7 @@ int raspi4b_uart_rx_start(struct raspi4b_uart_rx_s *rx)
     {
       return ret;
     }
-  putreg32(INTERRUPT_TIMEOUT, base + UART_ICR);
+  putreg32(RX_IRQS | WAKE_IRQS, base + UART_ICR);
   ARM64_DSB();
   struct raspi4b_uart_irq_handler_s handler =
     { pending, handle, quiesce, rx };
@@ -366,15 +384,30 @@ int raspi4b_uart_rx_tx_arm(struct raspi4b_uart_rx_s *rx)
       return -EBUSY;
     }
   uint32_t frame = getreg32(rx->board->resources.base + UART_FR);
-  if ((frame & FR_TXFF) == 0)
+  bool arm_tx = (frame & FR_TXFF) != 0;
+  bool arm_cts = !arm_tx && rx->board->bus.uart.flow_control &&
+                 (frame & FR_CTS) == 0;
+  if (!arm_tx && !arm_cts)
     {
       return 0;
     }
 
   rx->tx_waiting = true;
-  int ret = pl011_rx_tx_mask(&rx->receiver, true);
+  int ret = 0;
+  if (arm_cts)
+    {
+      putreg32(CTS_IRQ, rx->board->resources.base + UART_ICR);
+      ARM64_DSB();
+      ret = pl011_rx_cts_mask(&rx->receiver, true);
+    }
+  else
+    {
+      ret = pl011_rx_tx_mask(&rx->receiver, true);
+    }
   if (ret < 0)
     {
+      (void)pl011_rx_tx_mask(&rx->receiver, false);
+      (void)pl011_rx_cts_mask(&rx->receiver, false);
       rx->tx_waiting = false;
       rx->fault = true;
       rx->last_error = ret;
@@ -398,6 +431,13 @@ int raspi4b_uart_rx_tx_disarm(struct raspi4b_uart_rx_s *rx)
       return 0;
     }
   int ret = pl011_rx_tx_mask(&rx->receiver, false);
+  if (ret < 0)
+    {
+      rx->fault = true;
+      rx->last_error = ret;
+      return ret;
+    }
+  ret = pl011_rx_cts_mask(&rx->receiver, false);
   if (ret < 0)
     {
       rx->fault = true;
