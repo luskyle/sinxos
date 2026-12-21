@@ -35,7 +35,7 @@
 | USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式恢复、配置选择、BOT、只读 SCSI/MSC、显式 block/VFS 及 LS/FS/HS interrupt submit/poll/健康取消已有模型和 ARM64 构建。BSP 共享 owner/显式存储 RAM 诊断已有全链模型/专用镜像；实际BSP常驻HID端口/电源/guard/worker/input API及显式usbhid命令已有组合模型和正常镜像，runtime启动不自动操作USB；块节点及下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
-| 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
+| 蓝牙                         | **仅DTB准入**：默认关闭的RASPI4B_BT_RESOURCES校验AUX UART1/BCM43438/IRQ93/GPIO30..33；标准PL011控制台冲突明确EBUSY。尚无UART/固件/HCI或真机验收。 | 先迁移控制台并确认固件许可、UART/GPIO/power、蓝牙协议栈；结合UART配置验证发现、配对和代表性数据传输。 |
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
@@ -5642,3 +5642,20 @@ visual=unverified`。
 逻辑分析仪、DAC/接收器或波形证据，不能把DONE字符串存在当作物理输出通过。
 专用ARM64镜像已核对tone_run调用与两标记，强制1 API ELF无未解析符号；仍未
 在真机加载。
+
+
+### 2026-12-21：蓝牙 AUX UART1 只读资源准入（无驱动/HCI/真机）
+
+第14类从“未开始”进入默认关闭的`RASPI4B_BT_RESOURCES`只读校验。选择
+`/soc/serial@7e215040/bluetooth`备选路径以避开PL011驱动限制，精确校验
+AUX UART `0x7e215040/0x40`、AUX `0x7e215000/0x8`、CPRMAN VPU id20、AUX
+clock0、IRQ93、`brcm,bcm43438-bt`、230400 max-speed、固件GPIO0 shutdown及
+GPIO30..33 ALT5(fsel2)路由，并检查声明型pin/GPIO/MMIO冲突。
+
+合成夹具28类拒绝/正常路径和真实基础DTB共33场景通过。真实DTB中蓝牙
+child保持disabled；仅主机内存启用后先因空uart1_pins返回ENOTSUP，改指
+uart1_bt_pins后因当前PL011控制台占用GPIO32/33返回EBUSY，继续仅在内存
+禁用PL011后才通过。未保存/部署DTB修改。ARM64硬件配置构建真实库、普通
+镜像和强制1 API ELF，普通镜像无入口、独立ELF无未解析符号。证据
+`/tmp/sinxos-bt-resources-manifest-20261221.json`。尚无mini UART、固件BT_ON、
+HCI固件加载、Bluetooth栈、配对/数据传输或真机验收；不能据此说蓝牙完成。

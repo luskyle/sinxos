@@ -17,6 +17,7 @@
 | `raspi4b_aux_spi_bus` | 默认关闭的AUX SPI1生命周期：实际resources/core/共享pinctrl组合，平台取得共享门控位2和固定/上界时钟，由租约pinctrl驱动CS并调用外部时序确认；按DTB设备mask/mode/最高频率准入，停机后才恢复pin并最后释放平台，故障保留供显式恢复关闭；无实际provider或OS入口 |
 | `raspi4b_pwm_resources` | 默认关闭的纯DTB校验：启用PWM0/PWM1精确映射、CPRMAN clock30、可选assigned提示、无DMA、每通道一个合法外部PWM pin route及共享pin/GPIO/MMIO冲突；不含MMIO/clock/pin租约或输出 |
 | `raspi4b_i2s_resources` | 默认关闭的纯DTB校验：唯一启用I²S、精确0x24映射、CPRMAN clock31、GPIO18..21 ALT0或GPIO28..31 ALT2的CLK/FS加TX/RX数据子集、可选标准DMA 2/3描述及共享pin/GPIO/MMIO冲突；内部路由拒绝，不含MMIO/clock/pin/DMA租约或音频输出 |
+| `raspi4b_bt_resources` | 默认关闭的纯DTB蓝牙准入：AUX UART1精确映射、AUX clock0/CPRMAN VPU、共享IRQ93、BCM43438 230400、固件GPIO0 shutdown、GPIO30..33 ALT5及pin/GPIO/MMIO冲突；标准PL011控制台占用GPIO32/33时明确EBUSY，无MMIO/固件/租约或蓝牙协议 |
 | `raspi4b_i2s_bus` | 默认关闭的I²S生命周期：真实resources/core/共享pinctrl组合，平台独占控制器/clock31并保证精确连续BCLK，按DOUT/DIN准入方向；收发前核对pin，停止后才可换速率；关闭先停/恢复核心，再恢复释放pin，最后平台release，故障保留供显式恢复；无实际provider/OS/DMA |
 | `raspi4b_i2s_clock` | 默认关闭的I²S时钟桥：把已验证PCM clock31对象绑定为platform acquire/set_rate/release回调；仅接受clock31、精确平均速率，先恢复/停止/卸载后再释放held，失败保留供重试；不含真实父PLL/provider或GPIO |
 | `raspi4b_i2s_device` | 默认关闭的端到端组合：DTB资源、原始pin快照、受限板级pinctrl、真实CPRMAN父源观察、PCM clock31、identity I²S映射与ARM timer；包装apply/write/read/restore/close/recover，发布时重绑all自引用与lease链，支持initialize_board从运行时FDT/全局CPRMAN发现父源，无启动调用/父PLL持续租约 |

@@ -681,3 +681,8 @@ REGISTERED仅成功时输出且标visual=unverified，失败保留并需reboot�
 xosc下48kHz/16-bit TX写4800帧frame-packed方波再restore/close；仅成功恢复
 输出DONE visual=unverified，失败recover_close并保留。模型/配置/ARM64专用镜像
 通过；启用真实输出，须审核接线/电气且未上板验证。
+
+2026-12-21 蓝牙AUX UART资源后续：第14类新增默认关闭RASPI4B_BT_RESOURCES，
+校验AUX UART1/aux/CPRMAN/IRQ93/clock0、BCM43438 230400、固件GPIO0 shutdown、
+GPIO30..33 ALT5与共享冲突；真实DTB因PL011控制台占GPIO32/33返回EBUSY。
+33场景、配置与ARM64强制1 API通过；无mini UART/HCI/真机。

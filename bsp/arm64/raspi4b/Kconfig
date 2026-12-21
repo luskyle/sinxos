@@ -211,6 +211,17 @@ config RASPI4B_I2S_AUDIO_BOOT
 	  retains state for reboot recovery; registration is not hardware audio
 	  acceptance.
 
+config RASPI4B_BT_RESOURCES
+	bool "Validate Raspberry Pi 4B Bluetooth AUX UART DTB resources"
+	depends on DEVICE_TREE && LIBC_FDT
+	default n
+	help
+	  Validate the console-safe AUX UART1 Bluetooth path, exact UART/aux/
+	  CPRMAN mappings, shared IRQ93, AUX clock0, firmware GPIO0 shutdown,
+	  BCM43438 230400 child, GPIO30..33 ALT5 and declared pin/GPIO/MMIO
+	  conflicts. The stock PL011 console claim is reported as EBUSY. No MMIO,
+	  firmware request, clock/pin acquisition or DTB modification.
+
 config RASPI4B_I2S_TONE
 	bool "Run a bounded 48 kHz I2S TX diagnostic during board init"
 	depends on RASPI4B_I2S_DEVICE && !RASPI4B_I2S_PROBE && !RASPI4B_I2S_AUDIO_BOOT

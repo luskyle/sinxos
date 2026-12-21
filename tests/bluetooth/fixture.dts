@@ -1,0 +1,62 @@
+/dts-v1/;
+
+/ {
+	compatible = "raspberrypi,4-model-b", "brcm,bcm2711";
+	#address-cells = <2>;
+	#size-cells = <1>;
+	test-owner { };
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges = <0x7e000000 0 0xfe000000 0x01800000>;
+		gpio: gpio@7e200000 {
+			compatible = "brcm,bcm2711-gpio";
+			reg = <0x7e200000 0xb4>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			btpins: uart1-bt {
+				brcm,pins = <32 33 30 31>;
+				brcm,function = <2>;
+				brcm,pull = <0 2 2 0>;
+			};
+			conpins: console-route {
+				brcm,pins = <14 15>;
+				brcm,function = <4>;
+			};
+		};
+		clock: cprman@7e101000 {
+			compatible = "brcm,bcm2711-cprman";
+			reg = <0x7e101000 0x2000>;
+			#clock-cells = <1>;
+		};
+		aux: aux@7e215000 {
+			compatible = "brcm,bcm2835-aux";
+			reg = <0x7e215000 0x8>;
+			clocks = <&clock 20>;
+			#clock-cells = <1>;
+		};
+		firmware {
+			compatible = "raspberrypi,bcm2835-firmware";
+			btgpio: firmware-gpio {
+				compatible = "raspberrypi,firmware-gpio";
+				gpio-controller;
+				#gpio-cells = <2>;
+			};
+		};
+		btuart: serial@7e215040 {
+			compatible = "brcm,bcm2835-aux-uart";
+			reg = <0x7e215040 0x40>;
+			interrupts = <0 93 4>;
+			clocks = <&aux 0>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&btpins>;
+			bluetooth {
+				compatible = "brcm,bcm43438-bt";
+				max-speed = <230400>;
+				shutdown-gpios = <&btgpio 0 0>;
+				status = "okay";
+			};
+		};
+	};
+};
