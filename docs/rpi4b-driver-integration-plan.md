@@ -1722,3 +1722,20 @@ TX/flush，stop/restore清BRK；设备实现TIOCSBRK/TIOCCBRK和0→400ms/正值
 11份反向控制编译后被拒绝，完整serial/video和真实BSP ARM64栈构建通过。尚无
 真实对端break验收，输入IGNBRK/BRKINT及DMA/软件流控/canonical尚未实现，
 `hardware_verified=false`，全部20类目标仍未完成。
+
+2026-12-22 I²C节点与启动注册组合：新增默认关闭的`RASPI4B_I2C_NODE`与
+`RASPI4B_I2C_BOOT`。node只在显式250..500MHz父源契约下的真实board ready后
+发布`/dev/i2cN`；注册失败回滚board，二次清理失败保留对象供恢复，健康close
+先注销后关闭，忙打开不改底层；外部底层故障时recover_close也先注销再恢复
+关闭。boot逐个尝试FDT启用的BSC0..6，disabled跳过，其他错误回滚先前节点；
+清理失败保留mask/fault，恢复时按每个节点实际fault分别调用close或
+recover_close，避免把健康节点送入只接受故障状态的恢复接口。late-init在
+firmware/CPRMAN与UART之后调用，不传输、不扫描、不打开客户端、不改DTB。
+7份node与12份boot反向控制编译后被断言拒绝；完整I²C回归、Pi 4B配置依赖/
+隔离、启用组合的真实BSP ARM64库/普通ELF/raw镜像/强制十API ELF通过，普通
+镜像的late-init实际调用boot_start且两ELF无未解析符号，关闭组合基线不编译
+或包含入口。参考SD-root DTB中i2c0mux及全部BSC仍disabled，尚无真实节点/
+外设收发、持续父源或接线验收，hardware_verified=false；全部20类硬件目标仍
+未完成。下一步需要受控overlay/接线与逻辑分析仪/指定I²C外设验收，再决定
+DMA/IRQ、GPIO恢复、i2c0mux和电气策略；不能把模型、配置启用或ARM64链接
+当作真机支持完成。

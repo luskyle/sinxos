@@ -47,6 +47,8 @@
 | `raspi4b_i2c_device` | 默认关闭的组合层：先完成真实 resources/pinctrl/BSC/platform 生命周期，再经通用 `I2C_DRIVER` 发布 `/dev/i2cN`；关闭先注销节点，忙打开或注销失败不改状态，`-ENOENT` 证明上层已移除后继续关闭，bus 关闭失败保留供显式 recover_close；不创建 boot 调用或实际平台 provider |
 | `raspi4b_i2c_vpu_clock` | 默认关闭且随I²C board编译的只读VPU范围适配器：要求调用者显式提供持续`minimum..maximum`契约，acquire/release只调用CPRMAN observation核对clock20、source、parent和range并记录observed；不写VPU/PLL、不只凭固件max或单次采样建立保证，范围漂移于release返回EUCLEAN并保留acquired |
 | `raspi4b_i2c_board` | 默认关闭的I²C板级组合：校验实际资源/唯一可写pinctrl、读取两脚原状态，绑定direct MMIO、ARM generic timer绝对时间、IRQ save/restore transition和VPU范围适配器后进入真实bus生命周期；支持显式范围配置与从已初始化全局CPRMAN/FDT取默认限额的helper。保留bus清理失败供recover_close，不注册节点、不启用DTB或boot调用 |
+| `raspi4b_i2c_node` | 默认关闭的单总线`/dev/i2cN`组合：在BSC board完整ready后才调用`i2c_register`，注册失败回滚底层并保留二次清理失败供恢复；健康关闭先注销节点再释放board，忙打开或注销失败不触碰板级；外部/底层故障的`recover_close`同样先注销，再恢复关闭board。不扫描、不传输、不启用DTB |
+| `raspi4b_i2c_boot` | 默认关闭的late-init注册组合：以显式250..500MHz VPU父源契约逐个尝试FDT启用的BSC0..6，disabled节点跳过，其他失败回滚已注册节点；清理失败保留mask/fault与静态组合供恢复。恢复按每个节点真实故障分别选择close或recover_close，不把健康节点送入恢复路径。无传输、扫描、客户端或DTB变更 |
 | `raspi4b_pinctrl` | 共用已验证 GPIO 映射，默认只读 GPIO2–27 raw mux/pull；仅在显式`raspi4b_pinctrl_enable_writes`、无租约/占用且完整`0xb4→0xf4`窗口成立时安装受限FSEL/SET/CLR/PUP_PDN写回调；绑定后禁止GPIO重初始化清除映射；`--pinctrl-test`真机快照待验收 |
 | `raspi4b_reset` | 检查 PM 设备树资源，调用公共复位驱动 |
 | `raspi4b_emmc2`、`raspi4b_sd` | eMMC2 资源诊断和实验性 SD PIO 块设备 |

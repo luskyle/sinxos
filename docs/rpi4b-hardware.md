@@ -36,7 +36,7 @@
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP Initiator/Responder 动作引擎、双向本地 Identity/Signing 密钥分发、认证双槽绑定日志、VFS 双文件适配及显式 runtime 持久化加载/提交、Responder CID6/ACL 适配、GATT 服务端安全分级授权及应用回调/CID4 应用数据及广告→连接→加密配对外设会话（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、板级持久目录/根密钥供给与托管、worker/CLI 持久化配置、内置 GATT 授权策略/多连接隔离、密钥生成 UI、Encryption/Link Key 分发、Legacy LTK 和多连接并发。 |
-| SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层及BSP设备组合层已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或启动节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
+| SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层、BSP设备组合层，以及节点/late-init注册组合已有模型（ARM64链接通过但目前DTB节点禁用）；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或启动节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。；新增CPRMAN固定振荡器PWM clock30适配器模型与ARM64链接，未接完整平台/真机。 | 时钟、引脚控制、外设 |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
@@ -8656,3 +8656,37 @@ fault语义。字符设备支持TIOCSBRK/TIOCCBRK以及TCSBRK/TCSBRKP定时：0�
 尚无真实线缆/对端break时长或接收端验收；收到的break仍按PL011错误位作为行错误，
 IGNBRK/BRKINT等策略未实现；DMA、软件流控、canonical行规则、UART PWM/调制等
 仍未完成，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22：I²C字符节点与late-init注册组合。新增默认关闭的
+`RASPI4B_I2C_NODE`和`RASPI4B_I2C_BOOT`，把已完成的单项BSC board
+生命周期接到通用`I2C_DRIVER`并显式加入板级启动路径。node仅在board
+完整ready后发布`/dev/i2cN`；注册失败立即回滚board，二次清理失败保留
+node/board并返回`-EUCLEAN`。健康close先注销字符节点再释放MMIO/pin；
+存在打开句柄或注销失败时保留全部资源。底层已故障但节点仍注册时，
+recover_close也先注销再调用board恢复关闭，不重发事务。boot以调用者
+显式给出的250..500MHz连续VPU父源契约为前提，按BSC0..6逐个尝试，
+disabled节点跳过，其余错误逆序回滚；清理失败保留`mask`、`fault`与静态
+组合。恢复清理逐个读取node/board状态，健康节点走close，仅实际故障
+节点走recover_close。late-init位于firmware/CPRMAN和UART之后，不传输、
+不扫描、不打开客户端、不启用DTB。
+
+扩展`test_bsp_device.c`并新增`test_i2c_boot.c`，覆盖注册回滚、忙打开、
+先注销后关闭、外部board故障恢复、disabled跳过、父源范围契约、部分失败
+回滚、混合健康/故障清理、清理失败保留、正返回归一和状态错误传播。
+7份node与12份boot反向源码全部编译成功并被断言拒绝；完整I²C回归与Pi 4B
+配置依赖/隔离通过。启用`I2C_DRIVER`、`RASPI4B_I2C_NODE`、
+`RASPI4B_I2C_BOOT`的真实BSP ARM64构建生成库、普通ELF、raw镜像及强制
+十API ELF；map和反汇编确认`board_late_initialize`实际调用
+`raspi4b_i2c_boot_start`并拉到node/board，普通与强制ELF的`nm -u`均为空。
+关闭node/boot的基线镜像未编译或包含新入口。普通ELF SHA-256
+`8fff029eacddc432e7803f444a1fb8a754d28e3194d30eec02bd428dd0360d2a`，raw镜像
+`754b5c2aab93944a450ff0cd1d6c52a4a2c33c5acef404d9785ef306790e9b20`，强制ELF
+`5f954b1830b3c5b7eaf3a41de84937a680fcc0c5bd57f51a749ee1279ecc936d`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-node-boot-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-node-boot-20261222-reverse`。
+参考SD-root DTB（SHA-256
+`d3b18f9dee8b220255203ad1b1ac52e73d6cfec261f80bfab8eb1cf6ed4b74d3`）中
+`i2c0mux`及全部BSC节点为disabled，故启动组合在该DTB不会发布节点。
+持续时钟保证、受控overlay/接线、DEL/电气、指定外设收发及失败恢复尚未
+真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

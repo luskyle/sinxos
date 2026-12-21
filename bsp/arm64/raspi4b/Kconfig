@@ -692,6 +692,28 @@ config RASPI4B_I2C_BOARD
 	  observations are not a clock lease. No VPU/PLL write, DTB enable, bus
 	  registration or boot call is created.
 
+config RASPI4B_I2C_NODE
+	bool "Publish FDT-enabled Pi 4B I2C board as /dev/i2cN"
+	depends on RASPI4B_I2C_BOARD && I2C_DRIVER
+	default n
+	help
+	  Compose one validated BSC board, explicit 250..500 MHz VPU parent range
+	  and generic I2C character node. Registration occurs only after pins,
+	  controller and clock observation are ready. Close removes the node first;
+	  failures retain the object for recover_close. No transfer, reset, scan,
+	  DTB enable or boot call is performed.
+
+config RASPI4B_I2C_BOOT
+	bool "Register FDT-enabled Pi 4B I2C buses during board init"
+	depends on RASPI4B_I2C_NODE && RASPI4B_FIRMWARE
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  During late initialization, publish every FDT-enabled BSC0..6 using the
+	  explicit 250..500 MHz VPU parent contract. Disabled controllers are
+	  skipped and partial failures roll back. No transfer, reset or scan is
+	  performed and physical wiring is not claimed.
+
 config RASPI4B_SPI_BUS
 	bool "Build the Raspberry Pi 4B normal SPI resource lifecycle adapter"
 	depends on RASPI4B_SPI_RESOURCES && BCM2711_SPI_MASTER && RASPI4B_PINCTRL

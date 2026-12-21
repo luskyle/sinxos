@@ -2831,3 +2831,28 @@ write_waiter阻止close/重配，结束必清break。11份反向控制编译成�
 通过。尚无真实接线/对端break时长验收，远端break仍报行错误，hardware_verified=false。
 证据`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-break-20261222-arm64`，
 反向控制`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-break-20261222-reverse`。
+
+Pi 4B I²C节点与late-init注册回归（2026-12-22）：扩展
+`test_bsp_device.c` 并新增 `test_i2c_boot.c`。node覆盖注册前board ready门槛、
+注册失败回滚与二次清理保留、忙打开不触碰板级、健康close先注销后关board、
+外部board故障下recover_close仍先注销、恢复失败保留以及状态/正返回归一；
+boot以BSC0..6桩验证disabled跳过、固定250..500MHz父源契约、部分失败逆序
+回滚、每节点按board状态选择close或recover_close、清理失败保留mask/fault、
+正返回归一和状态失败时仍按节点fault选择恢复。7份node与12份boot反向实现
+均编译成功并被断言拒绝；完整 `tests/i2c/run_tests.sh` 和
+`tests/test_rpi4b_build_config.sh` 通过，后者拒绝node/boot缺依赖、缺固件、
+非flat、QEMU与SMP组合，并确认无关构建不启用新项。启用
+`CONFIG_I2C_DRIVER`、`CONFIG_RASPI4B_I2C_NODE`、`CONFIG_RASPI4B_I2C_BOOT`
+的真实BSP ARM64构建生成库、普通ELF/raw镜像和强制十API ELF；
+`board_late_initialize`反汇编及map确认实际调用`raspi4b_i2c_boot_start`并
+链接node/board路径，普通及强制ELF `nm -u`均为空；关闭node/boot的基线
+镜像未编译或包含入口。普通ELF SHA-256
+`8fff029eacddc432e7803f444a1fb8a754d28e3194d30eec02bd428dd0360d2a`，raw镜像
+`754b5c2aab93944a450ff0cd1d6c52a4a2c33c5acef404d9785ef306790e9b20`，强制ELF
+`5f954b1830b3c5b7eaf3a41de84937a680fcc0c5bd57f51a749ee1279ecc936d`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-node-boot-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-node-boot-20261222-reverse`。
+参考SD-root DTB的`i2c0mux`及BSC节点全为disabled，故尚无真实节点发布、
+持续父源/接线/电气或指定外设收发验收；`hardware_verified=false`，全部20类
+硬件目标仍未完成。

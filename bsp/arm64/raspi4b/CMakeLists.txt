@@ -391,6 +391,20 @@ if(CONFIG_RASPI4B_I2C_BOARD)
   target_sources(board PRIVATE src/raspi4b_i2c_vpu_clock.c
                                 src/raspi4b_i2c_board.c)
 endif()
+if(CONFIG_RASPI4B_I2C_NODE)
+  if(NOT CONFIG_RASPI4B_I2C_BOARD OR NOT CONFIG_I2C_DRIVER)
+    message(FATAL_ERROR "I2C node requires the board provider and character upper half")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_i2c_node.c)
+endif()
+if(CONFIG_RASPI4B_I2C_BOOT)
+  if(NOT CONFIG_RASPI4B_I2C_NODE OR NOT CONFIG_RASPI4B_FIRMWARE OR
+     NOT CONFIG_BUILD_FLAT OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR
+     CONFIG_SMP)
+    message(FATAL_ERROR "I2C boot registration requires node, firmware and single-core flat hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_i2c_boot.c)
+endif()
 if(CONFIG_RASPI4B_SPI_BUS)
   if(NOT CONFIG_RASPI4B_SPI_RESOURCES OR NOT CONFIG_BCM2711_SPI_MASTER OR
      NOT CONFIG_RASPI4B_PINCTRL OR NOT CONFIG_BCM2711_PINCTRL OR

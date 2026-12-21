@@ -324,3 +324,38 @@ CPRMAN，并采用100000 poll、100ms timeout及100ms mutex限额；连续VPU范
 仍必须由调用者给出。11份反向控制覆盖错误clock20、范围漂移、重复acquire、
 错误关闭/恢复、保留初始化状态丢失、状态隐藏、MMIO越界和helper忽略契约。
 真实I²C收发、电气/DEL范围、Sr波形及引脚接线验收仍未完成。
+
+2026-12-22，新增默认关闭的 `RASPI4B_I2C_NODE` 与
+`RASPI4B_I2C_BOOT`，补上单板级BSC到字符节点及late-init显式注册组合。
+`raspi4b_i2c_node_initialize` 先完成带显式VPU父源范围的board生命周期，
+只有ready后才把其`i2c_master_s`注册为`/dev/i2cN`；注册失败时关闭board，
+若二次清理也失败则保留node/board并返回`-EUCLEAN`，只能经
+`recover_close`释放。健康`close`先注销节点再关闭board；存在打开句柄或
+注销失败时保留两者，不绕过上层引用直接释放MMIO/pin。对底层已经故障但
+节点仍注册的对象，`recover_close`也先注销节点，再调用board的故障恢复
+关闭，既不重发I²C事务，也不把健康节点误送到仅接受故障状态的恢复接口。
+
+`raspi4b_i2c_boot_initialize` 以固定的250..500MHz连续VPU父源契约逐个
+尝试BSC0..6：`-ENODEV`表示当前FDT禁用该节点并跳过，任一其他错误回滚
+此前成功节点；若回滚清理失败，则保留`mask`、`fault`与静态组合并报告
+`-EUCLEAN`，供`boot_recover_close`重试。shutdown按逆序处理节点；恢复时
+依据节点状态读取board的`fault`，对健康节点调用健康关闭，仅对实际故障
+节点调用恢复关闭。设备状态查询只发布软件计数与错误，不触碰硬件。
+late-init在firmware/CPRMAN和UART注册之后调用`raspi4b_i2c_boot_start`，
+不在中断上下文操作，也不扫描从设备、打开客户端或改变DTB。
+
+`test_bsp_device.c` 覆盖node的注册后发布、忙打开、先后顺序、注册回滚、
+二次清理保留、外部board故障恢复；`test_i2c_boot.c` 覆盖BSC0..6枚举、
+disabled跳过、父源范围契约、部分失败回滚、清理顺序、混合健康/故障关闭、
+清理失败恢复、状态与正返回/状态查询错误传播。7份node和12份boot反向
+实现均编译成功并被断言拒绝；完整I²C回归与Pi 4B配置隔离通过。启用
+`I2C_DRIVER`、`RASPI4B_I2C_NODE`、`RASPI4B_I2C_BOOT` 的ARM64构建生成
+真实库、普通ELF、raw镜像和强制十API ELF；普通镜像的late-init确实调用
+`raspi4b_i2c_boot_start`并拉起node/board链路，两个ELF均无未解析符号，
+关闭节点配置的基线镜像不编译或包含入口。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-node-boot-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-node-boot-20261222-reverse`。
+参考SD-root DTB中`i2c0mux`及全部BSC节点仍为disabled，因此启动组合在该
+DTB上不会发布任何节点；持续父源契约、受控DTB/overlay、接线、DEL/电气、
+指定外设收发/恢复和真机节点仍未验收，`hardware_verified=false`。

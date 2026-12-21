@@ -14,6 +14,7 @@
 #include "sinxos/libs/mutex.h"
 #include "sinxos/libs/spinlock.h"
 #include "bsp/arm64/raspi4b/src/raspi4b_i2c_device.h"
+#include "bsp/arm64/raspi4b/src/raspi4b_i2c_node.h"
 
 struct vfs_node
 {
@@ -43,6 +44,15 @@ static int g_bus_close_result;
 static int g_bus_recover_result;
 static int g_transfer_result;
 static bool g_bus_retain_on_init;
+static unsigned int g_board_init_calls;
+static unsigned int g_board_close_calls;
+static unsigned int g_board_recover_calls;
+static int g_board_init_result;
+static int g_board_close_result;
+static int g_board_recover_result;
+static bool g_board_retain_on_init;
+static char g_board_log[16];
+static size_t g_board_log_size;
 
 static struct vfs_node *find_node(const char *path)
 {
@@ -84,6 +94,11 @@ int register_driver(const char *path, const struct file_operations *ops,
 
 int unregister_driver(const char *path)
 {
+  if (g_board_log_size + 1 < sizeof(g_board_log))
+    {
+      g_board_log[g_board_log_size++] = 'U';
+      g_board_log[g_board_log_size] = 0;
+    }
   g_unregister_calls++;
   struct vfs_node *node = find_node(path);
   if (node == NULL)
@@ -248,6 +263,91 @@ int raspi4b_i2c_bus_recover_close(struct raspi4b_i2c_bus_s *bus)
   return 0;
 }
 
+int raspi4b_i2c_board_initialize_board(
+  struct raspi4b_i2c_board_s *board, unsigned int bus,
+  uint32_t parent_minimum_hz, uint32_t parent_maximum_hz)
+{
+  assert(board != NULL && bus <= 6u && parent_minimum_hz == 250000000u &&
+         parent_maximum_hz == 500000000u);
+  g_board_init_calls++;
+  memset(board, 0, sizeof(*board));
+  if (g_board_init_result != 0)
+    {
+      if (g_board_retain_on_init)
+        {
+          board->identity = board;
+          board->fault = true;
+        }
+      return g_board_init_result;
+    }
+  board->identity = board;
+  board->ready = true;
+  board->bus_number = bus;
+  board->resources.bus = bus;
+  board->resources.frequency = 400000u;
+  board->clock.minimum_hz = parent_minimum_hz;
+  board->clock.maximum_hz = parent_maximum_hz;
+  board->bus.identity = &board->bus;
+  board->bus.ready = true;
+  board->bus.device.ops = &g_fake_ops;
+  return 0;
+}
+
+int raspi4b_i2c_board_close(struct raspi4b_i2c_board_s *board)
+{
+  if (g_board_log_size + 1 < sizeof(g_board_log))
+    {
+      g_board_log[g_board_log_size++] = 'B';
+      g_board_log[g_board_log_size] = 0;
+    }
+  g_board_close_calls++;
+  if (board == NULL || board->identity != board) return -ENODEV;
+  if (g_board_close_result != 0)
+    {
+      board->last_error = g_board_close_result;
+      board->fault = g_board_close_result < 0;
+      return g_board_close_result;
+    }
+  memset(board, 0, sizeof(*board));
+  return 0;
+}
+
+int raspi4b_i2c_board_recover_close(struct raspi4b_i2c_board_s *board)
+{
+  if (g_board_log_size + 1 < sizeof(g_board_log))
+    {
+      g_board_log[g_board_log_size++] = 'R';
+      g_board_log[g_board_log_size] = 0;
+    }
+  g_board_recover_calls++;
+  if (board == NULL || board->identity != board) return -ENODEV;
+  if (g_board_recover_result != 0)
+    {
+      board->last_error = g_board_recover_result;
+      board->fault = g_board_recover_result < 0;
+      return g_board_recover_result;
+    }
+  memset(board, 0, sizeof(*board));
+  return 0;
+}
+
+int raspi4b_i2c_board_status(
+  const struct raspi4b_i2c_board_s *board,
+  struct raspi4b_i2c_board_status_s *status)
+{
+  if (status == NULL) return -EINVAL;
+  if (board == NULL || board->identity != board) return -ENODEV;
+  memset(status, 0, sizeof(*status));
+  status->bus = board->bus_number;
+  status->parent_minimum_hz = board->clock.minimum_hz;
+  status->parent_maximum_hz = board->clock.maximum_hz;
+  status->ready = board->ready;
+  status->open = true;
+  status->fault = board->fault;
+  status->last_error = board->last_error;
+  return 0;
+}
+
 static void reset_model(void)
 {
   assert(g_live_allocations == 0);
@@ -268,6 +368,15 @@ static void reset_model(void)
   g_bus_recover_result = 0;
   g_transfer_result = 0;
   g_bus_retain_on_init = false;
+  g_board_init_calls = 0;
+  g_board_close_calls = 0;
+  g_board_recover_calls = 0;
+  g_board_init_result = 0;
+  g_board_close_result = 0;
+  g_board_recover_result = 0;
+  g_board_retain_on_init = false;
+  memset(g_board_log, 0, sizeof(g_board_log));
+  g_board_log_size = 0;
 }
 
 static struct file open_node(struct vfs_node *node)
@@ -398,11 +507,149 @@ static void close_failures_and_recovery(void)
   assert(g_bus_close_calls == 1 && g_live_allocations == 0);
 }
 
+static void node_lifecycle(void)
+{
+  reset_model();
+  struct raspi4b_i2c_node_s node;
+  struct raspi4b_i2c_board_status_s status;
+  bool registered = false;
+  memset(&node, 0, sizeof(node));
+
+  assert(raspi4b_i2c_node_initialize(NULL, 3u, 250000000u,
+                                     500000000u) == -EINVAL);
+  assert(raspi4b_i2c_node_initialize(&node, 7u, 250000000u,
+                                     500000000u) == -EINVAL);
+  assert(raspi4b_i2c_node_initialize(&node, 3u, 0u,
+                                     500000000u) == -EINVAL);
+  assert(raspi4b_i2c_node_initialize(&node, 3u, 500000001u,
+                                     500000000u) == -EINVAL);
+  assert(raspi4b_i2c_node_status(NULL, &status, &registered) == -ENODEV);
+  assert(raspi4b_i2c_node_status(&node, NULL, &registered) == -EINVAL);
+  assert(raspi4b_i2c_node_status(&node, &status, NULL) == -EINVAL);
+  assert(g_board_init_calls == 0 && g_register_calls == 0);
+  assert(raspi4b_i2c_node_initialize(&node, 3u, 250000000u,
+                                     500000000u) == 0);
+  assert(node.ready && node.registered && node.board.identity == &node.board);
+  assert(raspi4b_i2c_node_status(&node, &status, &registered) == 0 &&
+         status.bus == 3u && registered && status.parent_minimum_hz ==
+           250000000u && status.parent_maximum_hz == 500000000u);
+  assert(raspi4b_i2c_node_initialize(&node, 3u, 250000000u,
+                                     500000000u) == -EBUSY);
+  struct vfs_node *vfs = find_node("/dev/i2c3");
+  assert(vfs != NULL && vfs->priv != NULL);
+  struct file file = open_node(vfs);
+  uint8_t value = 0x5a;
+  struct i2c_msg_s message =
+    { .addr = 0x50, .buffer = &value, .length = 1 };
+  struct i2c_transfer_s transfer = { &message, 1 };
+  assert(vfs->ops->ioctl(&file, I2CIOC_TRANSFER,
+                         (unsigned long)&transfer) == 0 &&
+         g_transfer_calls == 1);
+  assert(raspi4b_i2c_node_close(&node) == -EBUSY && node.registered &&
+         g_board_close_calls == 0);
+  close_node(vfs, &file);
+  assert(raspi4b_i2c_node_close(&node) == 0 && node.identity == NULL);
+  assert(g_unregister_calls == 1 && g_board_close_calls == 1 &&
+         strcmp(g_board_log, "UB") == 0 && find_node("/dev/i2c3") == NULL);
+  assert(raspi4b_i2c_node_close(&node) == -ENODEV);
+}
+
+static void node_failures(void)
+{
+  reset_model();
+  struct raspi4b_i2c_node_s node;
+  memset(&node, 0, sizeof(node));
+  g_board_init_result = -ERANGE;
+  assert(raspi4b_i2c_node_initialize(&node, 4u, 250000000u,
+                                     500000000u) == -ERANGE);
+  assert(node.identity == NULL && g_register_calls == 0);
+
+  reset_model();
+  memset(&node, 0, sizeof(node));
+  g_board_init_result = 1;
+  assert(raspi4b_i2c_node_initialize(&node, 4u, 250000000u,
+                                     500000000u) == -EIO);
+  assert(node.identity == NULL && g_register_calls == 0);
+
+  reset_model();
+  memset(&node, 0, sizeof(node));
+  g_board_init_result = -EUCLEAN;
+  g_board_retain_on_init = true;
+  assert(raspi4b_i2c_node_initialize(&node, 4u, 250000000u,
+                                     500000000u) == -EUCLEAN);
+  assert(node.identity == &node && node.ready && node.fault &&
+         !node.registered);
+  assert(raspi4b_i2c_node_recover_close(&node) == 0 &&
+         node.identity == NULL && g_board_recover_calls == 1 &&
+         strcmp(g_board_log, "R") == 0);
+
+  reset_model();
+  memset(&node, 0, sizeof(node));
+  g_register_error = -ENOMEM;
+  assert(raspi4b_i2c_node_initialize(&node, 4u, 250000000u,
+                                     500000000u) == -ENOMEM);
+  assert(node.identity == NULL && g_board_close_calls == 1 &&
+         strcmp(g_board_log, "B") == 0);
+
+  reset_model();
+  memset(&node, 0, sizeof(node));
+  g_register_error = 1;
+  assert(raspi4b_i2c_node_initialize(&node, 4u, 250000000u,
+                                     500000000u) == -EIO);
+  assert(node.identity == NULL && g_board_close_calls == 1);
+
+  reset_model();
+  memset(&node, 0, sizeof(node));
+  g_register_error = -ENOMEM;
+  g_board_close_result = -EIO;
+  assert(raspi4b_i2c_node_initialize(&node, 4u, 250000000u,
+                                     500000000u) == -EUCLEAN);
+  assert(node.ready && node.fault && node.board.identity == &node.board);
+  assert(raspi4b_i2c_node_recover_close(&node) == 0 &&
+         node.identity == NULL && g_board_recover_calls == 1);
+
+  reset_model();
+  memset(&node, 0, sizeof(node));
+  g_board_close_result = -EIO;
+  assert(raspi4b_i2c_node_initialize(&node, 5u, 250000000u,
+                                     500000000u) == 0);
+  assert(raspi4b_i2c_node_close(&node) == -EIO && node.ready &&
+         node.fault && !node.registered);
+  assert(strcmp(g_board_log, "UB") == 0);
+  assert(raspi4b_i2c_node_recover_close(&node) == 0 &&
+         node.identity == NULL && g_board_recover_calls == 1 &&
+         strcmp(g_board_log, "UBR") == 0);
+
+  reset_model();
+  memset(&node, 0, sizeof(node));
+  g_board_close_result = -EIO;
+  assert(raspi4b_i2c_node_initialize(&node, 6u, 250000000u,
+                                     500000000u) == 0);
+  assert(raspi4b_i2c_node_close(&node) == -EIO);
+  g_board_recover_result = -ENOMEM;
+  assert(raspi4b_i2c_node_recover_close(&node) == -ENOMEM &&
+         node.identity == &node && node.fault);
+  g_board_recover_result = 0;
+  assert(raspi4b_i2c_node_recover_close(&node) == 0 &&
+         node.identity == NULL && g_board_recover_calls == 2);
+
+  reset_model();
+  memset(&node, 0, sizeof(node));
+  assert(raspi4b_i2c_node_initialize(&node, 6u, 250000000u,
+                                     500000000u) == 0);
+  node.board.fault = true;
+  assert(raspi4b_i2c_node_recover_close(&node) == 0 &&
+         node.identity == NULL && g_unregister_calls == 1 &&
+         g_board_recover_calls == 1 && strcmp(g_board_log, "UR") == 0);
+}
+
 int main(void)
 {
   validation_and_normal_lifecycle();
   initialization_failures();
   close_failures_and_recovery();
+  node_lifecycle();
+  node_failures();
   assert(g_total_allocations == g_total_frees);
   puts("Raspberry Pi I2C BSP device wrapper tests passed.");
   return 0;

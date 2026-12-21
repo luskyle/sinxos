@@ -10,8 +10,9 @@ dev_binary="$(mktemp)"
 bsp_binary="$(mktemp)"
 vpu_clock_binary="$(mktemp)"
 bsp_board_binary="$(mktemp)"
+bsp_boot_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${master_binary}" "${board_binary}" "${bus_binary}" "${dev_binary}" "${bsp_binary}" "${vpu_clock_binary}" "${bsp_board_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${master_binary}" "${board_binary}" "${bus_binary}" "${dev_binary}" "${bsp_binary}" "${vpu_clock_binary}" "${bsp_board_binary}" "${bsp_boot_binary}" "${fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/i2c/include" \
@@ -51,6 +52,7 @@ for reset in 0 1; do
 done
 
 gcc -std=c11 -D_POSIX_C_SOURCE=200809L -DCONFIG_I2C_DRIVER \
+  -DCONFIG_RASPI4B_I2C_BOARD \
   -Wall -Wextra -Werror -g -fsanitize=address,undefined \
   -fno-omit-frame-pointer -pthread \
   -I"${root}/tests/i2c/dev_include" -I"${root}/tests/i2c/include" \
@@ -58,8 +60,17 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -DCONFIG_I2C_DRIVER \
   "${root}/tests/i2c/test_bsp_device.c" \
   "${root}/drivers/i2c/i2c_dev.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_i2c_device.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_i2c_node.c" \
   -o "${bsp_binary}"
 "${bsp_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/i2c/include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/i2c/test_i2c_boot.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_i2c_boot.c" \
+  -o "${bsp_boot_binary}"
+"${bsp_boot_binary}"
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
