@@ -269,6 +269,16 @@ config RASPI4B_BT_HCI
 	  close and fault recovery retain uncertain state; no boot call, ACL,
 	  vendor command, firmware download or hardware acceptance.
 
+config RASPI4B_BT_FIRMWARE_RESOURCE
+	bool "Embed externally prepared BCM4345 Bluetooth patch resource"
+	depends on HCI_BCM_BRINGUP
+	default n
+	help
+	  Compile the generated read-only HCD and license resource from an explicit
+	  local BCM4345C0/C5 input. The generator validates structure, model filename
+	  and BlueZ/Broadcom/Cypress notices. No firmware, selection or hardware
+	  action is enabled by default.
+
 config RASPI4B_I2S_TONE
 	bool "Run a bounded 48 kHz I2S TX diagnostic during board init"
 	depends on RASPI4B_I2S_DEVICE && !RASPI4B_I2S_PROBE && !RASPI4B_I2S_AUDIO_BOOT

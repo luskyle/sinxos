@@ -107,6 +107,14 @@ if(CONFIG_RASPI4B_BT_HCI)
   endif()
   target_sources(board PRIVATE src/raspi4b_bt_hci.c)
 endif()
+if(CONFIG_RASPI4B_BT_FIRMWARE_RESOURCE)
+  if(NOT CONFIG_HCI_BCM_BRINGUP OR
+     NOT DEFINED SINXOS_BT_FIRMWARE_RESOURCE_SOURCE OR
+     NOT EXISTS "${SINXOS_BT_FIRMWARE_RESOURCE_SOURCE}")
+    message(FATAL_ERROR "Bluetooth firmware resource requires bring-up core and generated external resource source")
+  endif()
+  target_sources(board PRIVATE "${SINXOS_BT_FIRMWARE_RESOURCE_SOURCE}")
+endif()
 if(CONFIG_RASPI4B_I2S_DEVICE)
   if(NOT CONFIG_RASPI4B_I2S_BUS OR NOT CONFIG_RASPI4B_I2S_CLOCK_ADAPTER OR
      NOT CONFIG_BCM2711_CPRMAN OR NOT CONFIG_RASPI4B_PINCTRL OR

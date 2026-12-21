@@ -17,6 +17,8 @@ bringup_binary="$(mktemp)"
 fixture="$(mktemp)"
 trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${fixture}"' EXIT
 
+python3 "${root}/tests/test_bcm_hcd_resources_unit.py"
+
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
   -I"${root}/drivers/bluetooth" "${root}/tests/bluetooth/test_hci_h4.c" \

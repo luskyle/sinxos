@@ -787,3 +787,10 @@ manufacturer15及subversion`0x6119`/`0x6606`精确匹配patch型号，再下载�
 配置隔离及ARM64强制1 API通过。离线验证了`bluez-firmware1.2-7`的C0文件
 57622字节/291命令及许可要求，但未嵌入、未安装或上板，仍需资源输入/启动
 调用、实机下载与协议验收。
+
+2026-12-21 BCM外部固件资源后续：新增prepare_bcm_hcd_resources.py，严格接受
+BCM4345C0/C5文件名、完整记录结构与1..4096上限，核对BlueZ/Broadcom/Cypress
+许可声明后生成HCD、许可、manifest和只读resources.c；失败不建输出。默认关闭
+RASPI4B_BT_FIRMWARE_RESOURCE只嵌入显式CMake生成源，缺源拒绝。4个Python
+单测及真实外部C0/许可生成通过，ARM64真实库/普通镜像/强制2 API通过。尚无
+CLI文件选择、boot消费者、型号策略运行或真机下载。

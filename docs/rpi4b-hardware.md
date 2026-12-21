@@ -5974,3 +5974,22 @@ ELF为`52a8bf37b27754743a652d3c7937fd67dfaeb80d9a2c5b3e568e9b2d5783d64e`。
 接受。Debian copyright要求随固件附带BlueZ/Broadcom及Cypress许可声明；文件
 未安装、未加入仓库、未配置进构建、未发送到控制器。尚无资源输入/启动调用、
 真机下载、补丁后厂商配置、ACL或Bluetooth协议验收。
+
+### 2026-12-21：BCM4345 外部固件资源生成与 ARM64 编译（未启动消费）
+
+新增prepare_bcm_hcd_resources.py，只接受明确的BCM4345C0.hcd或C5文件名。
+它遍历完整的opcode/plen/参数结构，要求1..4096条且不超过1MiB；许可文本须
+UTF-8、非空并包含BlueZ/Broadcom、Cypress及BCM固件声明。校验失败不创建
+输出；成功保存未经修改的hcd.bin/firmware-license.txt、来源哈希manifest与
+只读resources.c，资源对象携带型号/subversion、命令数、HCD哈希和内嵌许可。
+
+默认关闭的RASPI4B_BT_FIRMWARE_RESOURCE只在显式CMake生成源存在时编译，
+缺源被拒绝。该配置只嵌入数据，不建立设备、不选文件、不上电、不发命令。
+4个Python单测和完整蓝牙回归通过。使用Ubuntu bluez-firmware 1.2-7 C0与
+Debian copyright实际生成：HCD 57622字节/291命令，许可23043字节；生成清单
+`/tmp/sinxos-bt-firmware-resource-20261221/manifest.json`。ARM64实际配置编译
+内嵌资源，普通库/镜像与强制hci_bcm_bringup和资源符号的ELF通过，无未解析。
+镜像SHA-256 `1ebb945e61b4eea6f63f1704714537a0389fdcfc8f6e1d66940eb8a3c5d77d28`，
+强制ELF `81bf3a475a752fd2b1ac76e8d9a91576a26fefc1ac1a7fbb76d8d38f21c36e34`；
+证据`/tmp/sinxos-bt-firmware-resource-arm64-20261221`及归档。默认构建仍无
+固件。尚未提供CLI/启动消费者，未向硬件发送HCD，也未完成真实补丁下载。

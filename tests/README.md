@@ -1686,3 +1686,10 @@ BCM4345初始化序列回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编
 并被断言拒绝，配置隔离及ARM64真实库/普通镜像/强制一API ELF通过。
 外部Ubuntu bluez-firmware 1.2-7 C0文件离线验证为57622字节/291命令，未嵌入
 或发送硬件。证据`/tmp/sinxos-hci-bcm-bringup-arm64-20261221`。
+
+外部BCM HCD资源回归（2026-12-21）：`tests/test_bcm_hcd_resources_unit.py`覆盖
+C0/C5正确生成、错误文件名、空/截断/4097命令、缺BlueZ/Broadcom/Cypress声明
+及失败不创建输出。真实Ubuntu bluez-firmware 1.2-7 C0（57622字节、291命令）
+和23043字节Debian copyright生成`/tmp/sinxos-bt-firmware-resource-20261221`；
+ARM64显式资源镜像/库和强制hci_bcm_bringup+资源符号ELF无未解析。默认镜像
+不嵌入固件。尚无CLI选文件/启动消费者/硬件发送。

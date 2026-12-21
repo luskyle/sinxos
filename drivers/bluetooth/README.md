@@ -111,3 +111,18 @@ FAULT保持锁存。
 SHA-256 `c723c903655086c9f3a1de94a291f495a0f087f1ee6d3ee7bc4c558497aae7bc`）
 可由当前校验器接受，共291条命令；其Debian copyright要求保留BlueZ/Broadcom
 及Cypress许可声明。文件仅在`/tmp`解包检查，未安装、未打包、未发送到硬件。
+
+## 外部 HCD 资源生成
+
+`scripts/prepare_bcm_hcd_resources.py`只接受明确文件名`BCM4345C0.hcd`或
+`BCM4345C5.hcd`，按记录边界遍历全文件并要求1..4096条命令及1MiB以内大小。
+许可文本须为UTF-8、非空并同时含BlueZ/Broadcom、Cypress和BCM固件声明。
+失败不创建输出目录。成功输出原始`hcd.bin`、`firmware-license.txt`、含路径/
+哈希/型号/命令数的`manifest.json`和只读`resources.c`；生成的全局资源带
+型号/subversion、命令数、HCD哈希、内嵌许可和数组长度。
+
+`CONFIG_RASPI4B_BT_FIRMWARE_RESOURCE`默认关闭，只编译显式CMake传入的生成源，
+缺源即配置失败。它只嵌入资源，不创建总线、不选择型号、不上电或发送命令。
+4个Python单元测试覆盖C0/C5、错误文件名、空/截短/超限HCD、缺许可声明和失败
+不发布；实际外部C0与Debian许可生成并由ARM64配置编译，普通默认镜像仍无
+固件或蓝牙入口。尚无自动文件选择/CLI参数、启动消费者或真机下载。
