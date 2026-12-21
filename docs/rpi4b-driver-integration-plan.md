@@ -1769,3 +1769,18 @@ firmware/CPRMAN、UART和I²C之后调用，不传输、不探测、不扫描或
 或恢复验收，hardware_verified=false；全部20类硬件目标仍未完成。下一步
 用受控overlay连接指定SPI外设，核对设备ID/模式/限速并完成波形与故障恢复
 验收；GPIO CS、SPI2 AUX、IRQ/DMA及其他位宽仍由各自模块推进。
+
+2026-12-22 AUX SPI1字符节点：新增默认关闭的`RASPI4B_AUX_SPI_NODE`，
+把AUX board接错误返回型`SPI_DRIVER`并发布`/dev/spi1`。显式VPU范围、
+隐藏CS latch known/value和select_timing仍由调用者提供，不提供自动boot
+或猜测值；设备ID使用`SPIDEV_USER(0x100 | (bus<<5)|cs)`，只匹配资源中
+实际启用的GPIO-CS设备。节点在MMIO前快照全部TX，按deselect拆连续CS组，
+限制16段/65535字节、mode0/2、设备频率和100ms总期限；失败只回填完整RX
+前缀，不再执行后续组且不重放，时钟倒退立即失败。忙打开、注册回滚、清理
+失败保留、先注销后关闭和外部故障恢复与normal节点一致。
+20份反向控制被拒绝；完整SPI回归、Pi 4B配置隔离及启用组合BSP ARM64
+库/普通镜像/强制四API ELF通过，普通镜像无自动节点入口且nm -u为空。
+尚无真实latch/timing授权、GPIO-CS外设、片选/时序/收发或恢复验收，
+hardware_verified=false；全部20类硬件目标仍未完成。下一步需用受控overlay
+和指定AUX外设提供真实latch/timing，验证mode0/2、GPIO CS连续性、最长频率
+及失败恢复；SPI2、CPHA1、IRQ/DMA等继续独立推进。

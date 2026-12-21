@@ -12,13 +12,14 @@ master_binary="$(mktemp)"
 dev_binary="$(mktemp)"
 node_binary="$(mktemp)"
 boot_binary="$(mktemp)"
+aux_node_binary="$(mktemp)"
 bus_binary="$(mktemp)"
 vpu_clock_binary="$(mktemp)"
 bsp_board_binary="$(mktemp)"
 aux_bsp_board_binary="$(mktemp)"
 fixture="$(mktemp)"
 aux_fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${aux_binary}" "${aux_board_binary}" "${aux_bus_binary}" "${board_binary}" "${master_binary}" "${dev_binary}" "${node_binary}" "${boot_binary}" "${bus_binary}" "${vpu_clock_binary}" "${bsp_board_binary}" "${aux_bsp_board_binary}" "${fixture}" "${aux_fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${aux_binary}" "${aux_board_binary}" "${aux_bus_binary}" "${board_binary}" "${master_binary}" "${dev_binary}" "${node_binary}" "${boot_binary}" "${aux_node_binary}" "${bus_binary}" "${vpu_clock_binary}" "${bsp_board_binary}" "${aux_bsp_board_binary}" "${fixture}" "${aux_fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -82,6 +83,24 @@ gcc -std=c11 -DCONFIG_SPI_EXCHANGE -DCONFIG_SPI_DRIVER \
   "${root}/tests/spi/test_spi_boot.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_spi_boot.c" -o "${boot_binary}"
 "${boot_binary}"
+
+for optional in 0 1; do
+  options=()
+  if [[ "${optional}" == 1 ]]; then
+    options+=(-DCONFIG_SPI_DELAY_CONTROL -DCONFIG_SPI_HWFEATURES -DCONFIG_SPI_CMDDATA)
+  fi
+  gcc -std=c11 -D_POSIX_C_SOURCE=200809L -DCONFIG_SPI_EXCHANGE \
+    -DCONFIG_SPI_DRIVER -DCONFIG_RASPI4B_AUX_SPI_BOARD \
+    "${options[@]}" -Wall -Wextra -Werror -g \
+    -fsanitize=address,undefined -fno-omit-frame-pointer -pthread \
+    -I"${root}/tests/spi/dev_include" -I"${root}/tests/genet/include" \
+    -I"${root}/bsp/arm64/raspi4b/src" -I"${root}" \
+    "${root}/tests/spi/test_aux_spi_node.c" \
+    "${root}/drivers/spi/spi_dev.c" \
+    "${root}/bsp/arm64/raspi4b/src/raspi4b_aux_spi_node.c" \
+    -o "${aux_node_binary}"
+  "${aux_node_binary}"
+done
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"

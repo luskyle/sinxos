@@ -533,3 +533,34 @@ node → board → spi_register`，普通及强制ELF的`nm -u`均为空；关�
 node/boot的基线不编译或包含入口。参考SD-root DTB的七个SPI节点仍全部
 disabled，所以该启动组合不会发布节点；尚无指定overlay、native-CS外设、
 真实片选/时序/收发或恢复验收，`hardware_verified=false`。
+
+2026-12-22，新增默认关闭的 `RASPI4B_AUX_SPI_NODE`，把AUX SPI1板级生命周期
+接到`SPI_DRIVER`并发布`/dev/spi1`。调用者必须显式提供连续VPU范围、
+隐藏CS输出锁存`known/value`掩码和`select_timing`回调；节点不从频率提示、
+CS输入电平或固件状态猜值，也不提供自动boot。设备ID使用与normal SPI
+不冲突的`SPIDEV_USER(0x100 | (bus << 5) | cs)`，只有资源`device_mask`
+中真实启用的GPIO-CS设备可被访问。
+
+字符层把一个`spi_sequence_s`交给节点；节点在MMIO前校验1..16段、
+累计1..65535字节、8位、mode0/2、设备/模式/频率以及末尾deselect，拒绝
+缓冲区覆盖节点、sequence或transfer描述符。它分配有界TX/RX暂存，在首个
+片选边沿前快照所有TX，按deselect拆分连续CS组并依次调用
+`raspi4b_aux_spi_bus_transfer`；总期限100ms，时钟倒退立即失败。每组失败
+只把已经完整收到的RX前缀按描述符顺序写回，后续组不再执行、任何组均
+不重放。资源bus fault、GPIO CS时序失败和控制器恢复仍由AUX board/bus
+保留，节点close先注销字符设备，故障时先注销再调用board recover_close。
+
+`test_aux_spi_node.c` 在可选SPI字段关闭/开启两个ABI下直接链接真实
+`spi_dev.c`、`raspi4b_aux_spi_node.c`和可控AUX board/bus桩，覆盖显式
+bus/latch/timing契约、设备ID/mode/frequency、单段与多组拆分、全量TX
+快照、生成RX、部分接收错误前缀、总期限、时钟倒退、分配失败、忙打开、
+回滚、清理保留和外部故障恢复。20份反向控制全部编译成功并被断言拒绝；
+完整SPI套件和Pi 4B配置隔离通过。启用`RASPI4B_AUX_SPI_NODE`的真实BSP
+ARM64构建把节点编译进库一次，普通镜像因无boot/调用者而不链接该入口且
+`nm -u`为空；强制四API ELF同时纳入AUX节点、bus transfer与`spi_register`，
+`nm -u`为空。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-aux-spi-node-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-aux-spi-node-20261222-reverse`。
+尚无真实latch/timing授权、GPIO-CS外设、片选波形或真机收发验收，
+`hardware_verified=false`。

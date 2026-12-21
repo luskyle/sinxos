@@ -2894,3 +2894,24 @@ SPI2、disabled跳过、部分失败逆序回滚、混合健康/故障清理、�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-spi-node-boot-20261222-reverse`。
 参考SD-root DTB的七个SPI节点全为disabled，故没有真实节点发布或指定外设
 收发证据；`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+Pi 4B AUX SPI节点与序列适配回归（2026-12-22）：新增
+`test_aux_spi_node.c`，直接链接真实`spi_dev.c`、`raspi4b_aux_spi_node.c`
+和可控AUX board/bus桩，在可选SPI字段ABI关闭/开启两种配置下验证显式
+VPU/latch/timing契约、仅bus1和已启用CS设备ID、mode0/2与频率限制、
+1..16段拆分、首个MMIO前全量TX快照、按deselect拆连续GPIO-CS组、成功
+生成RX、错误仅回填完整RX前缀、100ms总期限、时钟倒退、分配失败、忙打开、
+注册回滚、二次清理保留、外部故障恢复和状态查询。20份反向控制全部编译
+成功并被断言拒绝；完整SPI回归和Pi 4B配置隔离通过。启用AUX节点配置的
+BSP ARM64构建把节点编译进库一次，普通镜像无自动boot/调用者所以不链接
+节点入口且`nm -u`为空；强制保留节点四API的ELF包含节点、AUX bus transfer
+和`spi_register`，且`nm -u`为空。普通ELF SHA-256
+`5f2aa7d52303209b5ae76a8d9c932bf0180aab2b1c881d8bd535efea8d14ca0d`，raw镜像
+`1a3d556fe988280da6cefeed1cbede2c0da0aa1ffdff5b4d20b86e3cb8a8d975`，强制ELF
+`a16200602a112648bcc14010850e2019df06e3d07fd51c736f36efb6be175b7f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-aux-spi-node-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-aux-spi-node-20261222-reverse`。
+参考DTB的AUX SPI节点为disabled，且未提供实际latch/timing授权或GPIO-CS
+外设，故没有真实节点/波形验收；`hardware_verified=false`，全部20类硬件
+目标仍未完成。

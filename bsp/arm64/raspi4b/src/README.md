@@ -44,6 +44,7 @@
 | `raspi4b_spi_boot` | 默认关闭的late-init注册组合：以显式250..500MHz VPU父源范围逐个尝试FDT启用的normal SPI0/3/4/5/6，明确跳过独立AUX总线2；disabled跳过，其他失败逆序回滚，清理失败保留mask/fault。恢复按每个节点真实fault选择close或recover_close；无传输/探测/DTB变更 |
 | `raspi4b_vpu_range` | 共享只读边界观测：验证调用者显式VPU min..max、CPRMAN身份/未fault、clock20启用/source/parent/rate及范围后仅发布observed；不写寄存器、不取得lease，单次观测不能证明连续性 |
 | `raspi4b_aux_spi_board` | 默认关闭的AUX SPI1板级组合：校验共享AUX gate bit1和VPU范围，组合真实AUX gate控制器、direct AUX/SPI MMIO、timer、pinctrl、三信号及GPIO CS原状态，并要求调用者显式提供select_timing与隐藏CS latch断言。等范围走fixed、宽范围走ceiling，保留故障供recover_close；无boot/probe/DTB启用 |
+| `raspi4b_aux_spi_node` | 默认关闭的AUX SPI1字符节点与序列适配器：保留调用者显式latch/timing/VPU契约，发布`/dev/spi1`；把1..16段标准sequence按deselect拆成连续GPIO-CS组，MMIO前快照全部TX，失败只回填已收前缀且不重放，总期限100ms。无自动boot、探测或扫描 |
 | `raspi4b_i2c_resources` | 默认关闭的纯 DTB 校验：直接 BSC0/1/3/4/5/6、MMIO/IRQ/CPRMAN、合法 pin 对及 pinctrl/GPIO/hog 冲突；无 MMIO、无总线注册，不授予时钟/引脚归属 |
 | `raspi4b_i2c_bus` | 默认关闭的资源生命周期：要求实际 platform clock/controller lease 和明确 pin 原状态，组合 resources/BSC master/pinctrl；按 BSC 停机→pin 核对/恢复/释放→platform 释放关闭，失败保留资源供显式恢复；尚无实际 platform provider 或启动调用，字符节点由单独 device 组合层注册 |
 | `raspi4b_i2c_device` | 默认关闭的组合层：先完成真实 resources/pinctrl/BSC/platform 生命周期，再经通用 `I2C_DRIVER` 发布 `/dev/i2cN`；关闭先注销节点，忙打开或注销失败不改状态，`-ENOENT` 证明上层已移除后继续关闭，bus 关闭失败保留供显式 recover_close；不创建 boot 调用或实际平台 provider |

@@ -233,6 +233,18 @@ config RASPI4B_AUX_SPI_BOARD
 	  and peripheral select timing callback; no values are inferred from
 	  hints or input levels. No boot call, probe or DTB enable is created.
 
+config RASPI4B_AUX_SPI_NODE
+	bool "Publish explicit AUX SPI1 board as /dev/spi1"
+	depends on RASPI4B_AUX_SPI_BOARD && SPI_DRIVER
+	default n
+	help
+	  Compose the AUX SPI1 board with the generic error-returning character
+	  driver and a bounded spi_sequence_s adapter. Caller-supplied continuous
+	  VPU bounds, hidden CS latch masks and select_timing remain mandatory;
+	  no boot value is inferred. TX is snapshotted before MMIO, deselect ends
+	  each CS group and partial RX prefixes are published without replay.
+	  No probe, scan, DTB enable or automatic boot call is performed.
+
 config RASPI4B_PWM_RESOURCES
 	bool "Validate Raspberry Pi 4B PWM DTB resources without hardware access"
 	depends on DEVICE_TREE && LIBC_FDT

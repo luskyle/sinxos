@@ -36,7 +36,7 @@
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP Initiator/Responder 动作引擎、双向本地 Identity/Signing 密钥分发、认证双槽绑定日志、VFS 双文件适配及显式 runtime 持久化加载/提交、Responder CID6/ACL 适配、GATT 服务端安全分级授权及应用回调/CID4 应用数据及广告→连接→加密配对外设会话（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、板级持久目录/根密钥供给与托管、worker/CLI 持久化配置、内置 GATT 授权策略/多连接隔离、密钥生成 UI、Encryption/Link Key 分发、Legacy LTK 和多连接并发。 |
-| SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层、BSP设备组合层，以及节点/late-init注册组合已有模型（ARM64链接通过但目前DTB节点禁用）；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，新增默认关闭SPI_DRIVER错误返回型字符上层及SPI节点/late-init注册组合（ARM64链接通过但目前DTB全禁用）；尚无真实外设传输或旧void spi_dev_s接入。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
+| SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层、BSP设备组合层，以及节点/late-init注册组合已有模型（ARM64链接通过但目前DTB节点禁用）；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，新增默认关闭SPI_DRIVER错误返回型字符上层、normal SPI节点/late-init组合及显式AUX SPI1字符节点（ARM64链接通过但目前DTB全禁用）；尚无真实外设传输或旧void spi_dev_s接入。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。；新增CPRMAN固定振荡器PWM clock30适配器模型与ARM64链接，未接完整平台/真机。 | 时钟、引脚控制、外设 |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
@@ -8751,3 +8751,37 @@ BSP ARM64构建生成普通ELF/raw镜像及强制十API ELF；反汇编和map确
 所以启动组合在该DTB不会发布节点。受控overlay、native-CS外设、持续时钟、
 真实片选/时序/收发/恢复尚待验收，`hardware_verified=false`，全部20类硬件
 目标仍未完成。
+
+2026-12-22：AUX SPI1字符节点与序列适配器。新增默认关闭的
+`RASPI4B_AUX_SPI_NODE`，把真实AUX board接到错误返回型`SPI_DRIVER`并
+发布`/dev/spi1`。连续VPU范围、隐藏GPIO-CS输出latch的known/value掩码及
+`select_timing`回调必须由调用者提供，节点不从频率或输入电平猜值，也不
+创建自动boot；设备ID为与normal SPI不冲突的
+`SPIDEV_USER(0x100 | (bus << 5) | cs)`，只匹配资源device_mask中实际启用项。
+
+节点在首个MMIO前校验1..16段、累计65535字节、8位、mode0/2、设备模式/
+频率和末尾deselect，拒绝覆盖节点/sequence/transfer描述符的缓冲区。它为
+请求分配有界TX/RX暂存，先快照全部TX，再按deselect拆成连续GPIO-CS组
+调用`raspi4b_aux_spi_bus_transfer`；总期限100ms，时钟倒退立即失败。
+失败只回填已经完整收到的RX前缀，不执行后续组，也不重试或重放。bus/
+timing/CS故障和恢复资源由AUX board/bus保留；字符close先注销，外部故障
+recover_close也先注销，再恢复关闭board。
+
+`test_aux_spi_node.c`在可选SPI字段ABI关闭/开启两套配置下直接链接真实
+`spi_dev.c`、`raspi4b_aux_spi_node.c`及可控AUX board/bus桩，覆盖显式
+VPU/latch/timing、设备ID/mode/frequency、双组拆分、全量TX快照、成功RX、
+部分接收错误前缀、总期限、时钟倒退、分配失败、忙打开、回滚、清理保留、
+外部故障恢复和状态。20份反向实现全部编译成功并被断言拒绝；完整SPI回归
+和Pi 4B配置隔离通过。启用该节点的BSP ARM64构建把`raspi4b_aux_spi_node.c`
+编译进库一次；普通镜像因无自动boot或调用者而不链接节点入口且`nm -u`
+为空，强制保留节点四API的ELF纳入节点、AUX bus transfer和`spi_register`，
+`nm -u`也为空。普通ELF SHA-256
+`5f2aa7d52303209b5ae76a8d9c932bf0180aab2b1c881d8bd535efea8d14ca0d`，raw镜像
+`1a3d556fe988280da6cefeed1cbede2c0da0aa1ffdff5b4d20b86e3cb8a8d975`，强制ELF
+`a16200602a112648bcc14010850e2019df06e3d07fd51c736f36efb6be175b7f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-aux-spi-node-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-aux-spi-node-20261222-reverse`。
+参考DTB的AUX SPI1/2仍disabled，且尚无真实latch/timing授权、GPIO-CS外设、
+片选波形或收发恢复验收，`hardware_verified=false`，全部20类硬件目标仍未
+完成。
