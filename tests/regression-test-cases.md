@@ -494,6 +494,7 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | PWM-002 | A/H | 默认关闭的PWM板级DTB资源直接链接真实解析器/shared/libfdt，68只读场景覆盖PWM0/1精确映射、clock30、assigned提示成对、无DMA、GPIO12/13/18/19/40/41/45合法路由、GPIO52/53内部拒绝、单/双通道及pinctrl/GPIO/MMIO冲突。真实基础DTB仍拒绝；16错误源码编译并断言拒绝，前后基线、默认关闭/缺依赖拒绝、ARM64真实库/普通镜像/独立七API ELF通过。无实际连续时钟/pin生命周期、OS、DMA/FIFO/serialiser/M-S、音频或波形验收。 |
 | PWM-003 | A/H | 默认关闭的PWM生命周期组合真实resources/core/shared pinctrl/GPIO；平台取得持续固定/上界PWM clock，apply前只读核对pin并拒绝外部漂移，核心执行双通道改写及失败恢复，关闭先停输出恢复PWM再释放pin/platform。固定/ceiling、单路由mask、别名/中断、初始化及释放故障、显式关闭通过；14错误源码编译并断言拒绝，前后基线、配置7拒绝、ARM64真实库/普通镜像/强制13 API ELF通过。普通镜像无入口。无实际provider/policy、OS、音频或真机波形验收。 |
 | PWM-004 | A/H | 默认关闭的RASPI4B_PWM_CLOCK把PWM平台acquire/release绑定到CPRMAN clock30固定54MHz振荡器租约；只接受clock_id=30，返回实际parent_hz，获取/释放失败分别保持原状态与acquired供重试，释放恢复原CTL/DIV。5份反向控制被拒绝，完整PWM回归、配置隔离及ARM64真实库/普通ELF/镜像/强制一API ELF通过，普通镜像无适配器入口；无PWM控制器/pin/电源所有权、boot入口或真机波形验收。 |
+| PWM-005 | A/H | 默认关闭的RASPI4B_PWM_DEVICE组合真实DTB resources、板级可写pinctrl、精确原pin、IO、CPRMAN固定父源适配器和PWM bus；初始化不输出，失败保留可恢复bus，apply/restore/close委托并拒fault后操作。完整PWM回归、配置隔离及ARM64普通ELF/镜像/强制五API ELF通过，普通镜像无组合入口；无boot调用、完整GPIO/power provider或真机波形验收。 |
 | EMMC-001 | A | 分别运行无模拟卡及有模拟卡的只读探测 → 正确报告状态，镜像 SHA-256 不变。 |
 | EMMC-002 | A | 禁用控制器或提供无效资源 → 探测报告失败，不访问越界寄存器。 |
 | EMMC-003 | H | 在真机只读读取控制器资源/状态 → 记录 DTB 与寄存器结果，不仅凭 `broken-cd` 控制器状态认定插拔可用。 |

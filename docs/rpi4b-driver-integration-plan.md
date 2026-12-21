@@ -1452,3 +1452,10 @@ guard未启动时一次AVS读取，guard启动后仅取快照，输出计数/温
 降频/冷却入口。service/shell主机回归、配置隔离及GUARD_BOOT+CLI ARM64镜像
 通过，hardware_verified=false。下一步真机命令与告警执行器、冷却/降频长期验收；
 全部20类硬件目标仍未完成。
+
+2026-12-22 PWM板级设备组合：新增默认关闭RASPI4B_PWM_DEVICE，按可写pinctrl→
+精确资源/原pin→CPRMAN固定时钟→PWM bus顺序组合，初始化不输出，bus清理失败
+保留对象供recover_close，apply/restore/close委托并保留fault。完整PWM回归、
+配置隔离及ARM64普通ELF/镜像/强制五API ELF通过，hardware_verified=false。
+下一步真实GPIO/power provider、boot/OS/音频节点与真机波形；全部20类硬件目标
+仍未完成。

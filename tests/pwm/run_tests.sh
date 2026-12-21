@@ -7,8 +7,9 @@ binary="$(mktemp)"
 board_binary="$(mktemp)"
 bus_binary="$(mktemp)"
 clock_binary="$(mktemp)"
+device_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${board_binary}" "${bus_binary}" "${clock_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${board_binary}" "${bus_binary}" "${clock_binary}" "${device_binary}" "${fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -23,6 +24,17 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_pwm_clock.c" \
   "${root}/drivers/clock/bcm2711_cprman.c" -o "${clock_binary}"
 "${clock_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/clock/include" -I"${root}/tests/gpio/include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/bsp/arm64/raspi4b/src" -I"${root}/drivers/pinctrl" \
+  -I"${root}/drivers/pwm" \
+  "${root}/tests/pwm/test_device.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_pwm_device.c" \
+  -o "${device_binary}"
+"${device_binary}"
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"

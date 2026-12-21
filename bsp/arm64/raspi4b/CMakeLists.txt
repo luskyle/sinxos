@@ -222,6 +222,13 @@ if(CONFIG_RASPI4B_PWM_CLOCK)
   endif()
   target_sources(board PRIVATE src/raspi4b_pwm_clock.c)
 endif()
+if(CONFIG_RASPI4B_PWM_DEVICE)
+  if(NOT CONFIG_RASPI4B_PWM_CLOCK OR NOT CONFIG_RASPI4B_PINCTRL OR
+     NOT CONFIG_BCM2711_PWM OR NOT CONFIG_BCM2711_CPRMAN)
+    message(FATAL_ERROR "PWM device requires PWM clock/bus, pinctrl, PWM core and CPRMAN")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_pwm_device.c)
+endif()
 if(CONFIG_RASPI4B_FRAMEBUFFER_EARLY)
   if(NOT CONFIG_BCM2835_FRAMEBUFFER OR NOT CONFIG_DEVICE_TREE OR
      NOT CONFIG_LIBC_FDT OR NOT CONFIG_BUILD_FLAT OR

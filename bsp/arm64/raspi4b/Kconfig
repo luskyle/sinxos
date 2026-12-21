@@ -363,6 +363,15 @@ config RASPI4B_PWM_CLOCK
 	  the validated CPRMAN mapping, PWM controller, GPIO/pin provider, power
 	  and consumer. No boot adapter or physical output is created.
 
+config RASPI4B_PWM_DEVICE
+	bool "Build the composed Raspberry Pi 4B PWM device lifecycle"
+	depends on RASPI4B_PWM_CLOCK && RASPI4B_PINCTRL
+	default n
+	help
+	  Compose validated PWM resources, writable board pinctrl, exact original
+	  pin states, concrete PWM IO and the CPRMAN fixed clock adapter. Explicit
+	  apply/restore/close retain failures for recovery; no boot call or OS node.
+
 config RASPI4B_FRAMEBUFFER_BUS
 	bool "Build the Raspberry Pi 4B firmware framebuffer lifecycle adapter"
 	depends on BCM2835_FRAMEBUFFER_SURFACE

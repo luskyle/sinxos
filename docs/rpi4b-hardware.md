@@ -8002,3 +8002,25 @@ f378b6bd9f2a7c95a1fbb7729c18803099b1a25b902077795a209cb7715efc8a。
 证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-cli-20261222-arm64。
 仍需真机执行thermal status、告警传输、CPU降频/冷却执行器与长期温升恢复验收；
 hardware_verified=false，全部20类硬件目标仍未完成。
+
+### 2026-12-22：PWM 板级设备组合（模型与 ARM64 强制链接，无真机输出）
+
+默认关闭的 RASPI4B_PWM_DEVICE 统一组合 runtime DTB PWM resources、板级可写
+pinctrl、逐通道原 pin 状态、调用者绑定 PWM IO、CPRMAN 固定振荡器 clock30
+适配器和 PWM bus 生命周期。initialize 先升级 pinctrl 写能力并取得唯一
+controller，再验证精确 MMIO/GPIO 映射、读取所有路由 pin 原状态、初始化
+clock 适配器与 bus；没有寄存器输出边沿或 boot 调用。若 bus 初始化失败但
+自身资源无法清理，设备保留 fault 供 recover_close；成功后才 ready，apply/
+restore/close 委托 bus，fault 后拒绝 apply/restore，close 失败保留对象并显式
+恢复关闭。
+
+test_device.c 用可控 BSP/bus/clock 桩覆盖参数、写升级失败、controller/
+resource/原pin读取失败、clock失败、bus保留与恢复、完整配置传递和委托状态。
+完整 PWM 回归、Pi 4B 配置隔离和真实 BSP ARM64 普通 ELF/镜像/强制五 API
+ELF 通过；普通镜像无组合入口，强制 ELF nm -u 为空。普通 ELF SHA-256
+b9647475fb1fd0b5318f84527dd4f4f7897424172c99a5eef070155e642b1029，镜像
+90db39335a965f6d2bc5f268e933a87f6810c53b947da50dcac9192be6a4043c，强制 ELF
+2b133bf075e3eb745ce7de47ffcbbd94cf3fe0609e8f226682016f564691668d。
+证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-device-20261222-arm64。
+仍需真实GPIO/power provider、kernel boot/OS节点、指定接线与真机频率/占空比/
+逻辑分析仪/示波器验收；hardware_verified=false，全部20类硬件目标仍未完成。

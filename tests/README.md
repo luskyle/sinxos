@@ -2487,3 +2487,11 @@ Pi 4B 热状态命令回归（2026-12-22）：新增 thermal_service 与 thermal
 thermal命令与service_start、nm -u为空；尚无真机thermal status、降温执行器、
 长期温升验收，hardware_verified=false。
 证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-cli-20261222-arm64。
+
+Pi 4B PWM 板级设备组合回归（2026-12-22）：新增 test_device.c，用可控 BSP/
+bus/clock 桩验证参数、写 pinctrl 升级、controller/资源/原 pin 读取顺序、完整
+配置传递、clock 初始化失败、bus 失败保留与恢复、apply/restore/close 委托和
+fault 后拒绝操作。完整 PWM 回归、Pi 4B 配置隔离及真实 BSP ARM64 普通 ELF/
+镜像/强制五 API ELF通过，普通镜像无设备组合入口，强制 ELF nm -u 为空。证据
+/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-device-20261222-arm64；
+尚无真实 GPIO/power provider boot 路径或真机输出/波形验收，hardware_verified=false。
