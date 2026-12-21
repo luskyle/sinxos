@@ -2684,3 +2684,16 @@ IMSC位、IMSC全零和ICR RTIM静默、冻结/倒退时源以及错误/超时�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-rx-irq-20261222-reverse`。
 仍无自动boot实例、OS阻塞唤醒/节点、termios、TX IRQ/DMA、真实CTS/RTS接线
 电气或真机GIC153中断/串口对端验收，hardware_verified=false。
+
+PL011独占UART字符设备回归（2026-12-22）：新增`test_pl011_uart_dev.c`与
+可控VFS/互斥/lower模型，覆盖路径与回调拒绝、独占open/access flags、显式
+配置与状态、4096字节读写/flush、别名/回绕/位置边界、写/flush/配置故障
+锁存、读超时和行错误可重试、EUCLEAN故障锁存、close重试恢复、注册/注销/
+锁故障和中断上下文。11份反向控制均编译成功并被断言拒绝；完整serial回归
+及Pi 4B配置隔离通过。真实BSP ARM64启用`PL011_UART_DEV`后生成库、普通ELF/
+raw镜像及强制两设备API ELF，普通镜像无入口、强制ELF `nm -u`为空。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-dev-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-dev-20261222-reverse`。
+尚无板级lower适配、自动boot节点、termios/阻塞唤醒/poll/行编辑、DMA/TX IRQ
+或真机节点收发验收，hardware_verified=false。

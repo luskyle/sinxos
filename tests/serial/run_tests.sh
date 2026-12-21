@@ -8,9 +8,10 @@ bus_binary="$(mktemp)"
 board_device_binary="$(mktemp)"
 irq_binary="$(mktemp)"
 rx_irq_binary="$(mktemp)"
+dev_binary="$(mktemp)"
 board_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${uart_binary}" "${clock_binary}" "${bus_binary}" "${board_device_binary}" "${irq_binary}" "${rx_irq_binary}" "${board_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${uart_binary}" "${clock_binary}" "${bus_binary}" "${board_device_binary}" "${irq_binary}" "${rx_irq_binary}" "${dev_binary}" "${board_binary}" "${fixture}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -136,3 +137,11 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -g -Wall -Wextra -Werror \
   "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
   "${libfdt}/fdt_check.c" -o "${rx_irq_binary}"
 "${rx_irq_binary}" "${fixture}" "$@"
+
+gcc -std=c11 -D_POSIX_C_SOURCE=200809L -g -Wall -Wextra -Werror \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}" \
+  "${root}/tests/serial/test_pl011_uart_dev.c" \
+  "${root}/drivers/serial/pl011_uart_dev.c" -o "${dev_binary}"
+"${dev_binary}"

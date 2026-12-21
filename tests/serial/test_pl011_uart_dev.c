@@ -1,0 +1,449 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <assert.h>
+#include <errno.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "sinxos/arch/irq.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/mutex.h"
+#include "drivers/serial/pl011_uart_dev.h"
+
+static const struct file_operations *g_registered_ops;
+static void *g_registered_device;
+static char g_registered_path[64];
+static unsigned int g_registered_mode;
+static bool g_lock_held;
+static bool g_fail_lock;
+static bool g_fail_unlock;
+static bool g_interrupt;
+static int g_register_error;
+static int g_unregister_result;
+
+bool up_interrupt_context(void) { return g_interrupt; }
+
+int nxmutex_init(mutex_t *mutex) { *mutex = 0; return 0; }
+int nxmutex_destroy(mutex_t *mutex) { (void)mutex; return 0; }
+int nxmutex_lock(mutex_t *mutex)
+{
+  assert(!g_lock_held);
+  if (g_fail_lock) return -EIO;
+  *mutex = 1;
+  g_lock_held = true;
+  return 0;
+}
+int nxmutex_unlock(mutex_t *mutex)
+{
+  assert(g_lock_held);
+  if (g_fail_unlock) return -EIO;
+  *mutex = 0;
+  g_lock_held = false;
+  return 0;
+}
+
+int register_driver(const char *path, const struct file_operations *ops,
+                    unsigned int mode, void *priv)
+{
+  assert(strlen(path) < sizeof(g_registered_path));
+  if (g_register_error != 0) return g_register_error;
+  assert(g_registered_ops == NULL);
+  strcpy(g_registered_path, path);
+  g_registered_ops = ops;
+  g_registered_device = priv;
+  g_registered_mode = mode;
+  return 0;
+}
+
+int unregister_driver(const char *path)
+{
+  assert(g_registered_ops != NULL && strcmp(path, g_registered_path) == 0);
+  if (g_unregister_result != 0)
+    {
+      int ret = g_unregister_result;
+      g_unregister_result = 0;
+      return ret;
+    }
+  g_registered_ops = NULL;
+  g_registered_device = NULL;
+  return 0;
+}
+
+struct model_s
+{
+  uint8_t tx[PL011_UART_DEV_MAX_XFER];
+  uint8_t rx[PL011_UART_DEV_MAX_XFER];
+  size_t tx_count;
+  uint32_t baud_hz;
+  bool flow_control;
+  bool configured;
+  unsigned int configures;
+  unsigned int writes;
+  unsigned int reads;
+  unsigned int flushes;
+  unsigned int restores;
+  unsigned int recovers;
+  int configure_error;
+  int write_error;
+  int read_error;
+  int flush_error;
+  int restore_error;
+  int recover_error;
+};
+
+static struct model_s g_model;
+
+static int model_configure(void *context, uint32_t baud_hz,
+                           bool flow_control)
+{
+  assert(context == &g_model && !g_model.configured);
+  g_model.configures++;
+  if (g_model.configure_error != 0)
+    {
+      int ret = g_model.configure_error;
+      g_model.configure_error = 0;
+      return ret;
+    }
+  g_model.baud_hz = baud_hz;
+  g_model.flow_control = flow_control;
+  g_model.configured = true;
+  return 0;
+}
+
+static int model_write(void *context, const uint8_t *bytes, size_t count,
+                       unsigned int timeout_us)
+{
+  assert(context == &g_model && g_model.configured && bytes != NULL &&
+         count >= 1u && count <= PL011_UART_DEV_MAX_XFER &&
+         timeout_us >= 1u && timeout_us <= 1000000u);
+  g_model.writes++;
+  if (g_model.write_error != 0)
+    {
+      int ret = g_model.write_error;
+      g_model.write_error = 0;
+      return ret;
+    }
+  memcpy(g_model.tx, bytes, count);
+  g_model.tx_count = count;
+  return 0;
+}
+
+static int model_read(void *context, uint8_t *bytes, size_t count,
+                      unsigned int timeout_us)
+{
+  assert(context == &g_model && g_model.configured && bytes != NULL &&
+         count >= 1u && count <= PL011_UART_DEV_MAX_XFER &&
+         timeout_us >= 1u && timeout_us <= 1000000u);
+  g_model.reads++;
+  if (g_model.read_error != 0)
+    {
+      int ret = g_model.read_error;
+      g_model.read_error = 0;
+      memset(bytes, 0x5a, count);
+      return ret;
+    }
+  memcpy(bytes, g_model.rx, count);
+  return 0;
+}
+
+static int model_flush(void *context, unsigned int timeout_us)
+{
+  assert(context == &g_model && g_model.configured &&
+         timeout_us >= 1u && timeout_us <= 1000000u);
+  g_model.flushes++;
+  if (g_model.flush_error != 0)
+    {
+      int ret = g_model.flush_error;
+      g_model.flush_error = 0;
+      return ret;
+    }
+  return 0;
+}
+
+static int model_restore(void *context)
+{
+  assert(context == &g_model && g_model.configured);
+  g_model.restores++;
+  if (g_model.restore_error != 0)
+    {
+      int ret = g_model.restore_error;
+      g_model.restore_error = 0;
+      return ret;
+    }
+  g_model.configured = false;
+  return 0;
+}
+
+static int model_recover(void *context)
+{
+  assert(context == &g_model);
+  g_model.recovers++;
+  if (g_model.recover_error != 0)
+    {
+      int ret = g_model.recover_error;
+      g_model.recover_error = 0;
+      return ret;
+    }
+  g_model.configured = false;
+  return 0;
+}
+
+static const struct pl011_uart_dev_ops_s g_ops =
+{
+  model_configure, model_write, model_read, model_flush,
+  model_restore, model_recover, &g_model
+};
+
+static void reset(void)
+{
+  memset(&g_model, 0, sizeof(g_model));
+  for (unsigned int i = 0; i < PL011_UART_DEV_MAX_XFER; i++)
+    {
+      g_model.rx[i] = (uint8_t)(i * 3u + 1u);
+    }
+  g_lock_held = false;
+  g_fail_lock = false;
+  g_fail_unlock = false;
+  g_interrupt = false;
+  g_register_error = 0;
+  g_unregister_result = 0;
+}
+
+static struct pl011_uart_dev_config_s config(uint32_t baud, bool flow)
+{
+  return (struct pl011_uart_dev_config_s)
+    { baud, 1000u, (uint8_t)flow, { 0, 0, 0 } };
+}
+
+int main(void)
+{
+  struct pl011_uart_dev_s dev;
+  struct inode inode = { 0 };
+  struct file file = { 0 }, second = { 0 };
+  struct pl011_uart_dev_config_s cfg, got;
+  struct pl011_uart_dev_status_s status;
+  uint8_t tx[PL011_UART_DEV_MAX_XFER];
+  uint8_t rx[PL011_UART_DEV_MAX_XFER];
+
+  reset();
+  memset(&dev, 0, sizeof(dev));
+  inode.i_private = &dev;
+  file.f_inode = &inode;
+  second.f_inode = &inode;
+  for (unsigned int i = 0; i < sizeof(tx); i++) tx[i] = (uint8_t)i;
+
+  assert(pl011_uart_dev_register(NULL, "/dev/ttyS2", &g_ops) == -EINVAL);
+  assert(pl011_uart_dev_register(&dev, NULL, &g_ops) == -EINVAL);
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", NULL) == -EINVAL);
+  assert(pl011_uart_dev_register(&dev, "dev/ttyS2", &g_ops) == -EINVAL);
+  assert(pl011_uart_dev_register(&dev, "/dev/", &g_ops) == -EINVAL);
+  assert(pl011_uart_dev_register(&dev, "/dev/a/b", &g_ops) == -EINVAL);
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2/", &g_ops) == -EINVAL);
+  struct pl011_uart_dev_ops_s bad = g_ops;
+  bad.configure = NULL;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
+  bad = g_ops; bad.write = NULL;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
+  bad = g_ops; bad.read = NULL;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
+  bad = g_ops; bad.flush = NULL;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
+  bad = g_ops; bad.restore = NULL;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
+  bad = g_ops; bad.recover = NULL;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
+  g_register_error = -EIO;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &g_ops) == -EIO &&
+         dev.identity == NULL && !dev.registered);
+  g_register_error = 1;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &g_ops) == -EIO &&
+         dev.identity == NULL && !dev.registered);
+  g_register_error = 0;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &g_ops) == 0);
+  assert(g_registered_ops != NULL && g_registered_device == &dev &&
+         g_registered_mode == 0666 &&
+         strcmp(g_registered_path, "/dev/ttyS2") == 0);
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &g_ops) == -EBUSY);
+
+  file.f_oflags = O_RDWR;
+  assert(g_registered_ops->open(&file) == 0 && dev.opens == 1);
+  assert(pl011_uart_dev_unregister(&dev) == -EBUSY);
+  second.f_oflags = O_RDWR;
+  assert(g_registered_ops->open(&second) == -EBUSY && dev.opens == 1);
+  file.f_oflags = O_RDWR | O_TRUNC;
+  assert(g_registered_ops->open(&file) == -EINVAL);
+  file.f_oflags = O_RDWR;
+
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_STATUS,
+           (unsigned long)&status) == 0 && status.opens == 1 &&
+         !status.configured && !status.fault && status.baud_hz == 0);
+  memset(&got, 0xaa, sizeof(got));
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_GET_CONFIG,
+           (unsigned long)&got) == -EAGAIN);
+  memset(&got, 0xaa, sizeof(got));
+  assert(memcmp(&got, &(struct pl011_uart_dev_config_s){0}, sizeof(got)) != 0);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_STATUS, 0) == -EINVAL);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_GET_CONFIG,
+           (unsigned long)&dev) == -EINVAL);
+  assert(g_registered_ops->ioctl(&file, 0x7777, 0) == -ENOTTY);
+
+  cfg = config(115200u, true);
+  cfg.baud_hz = 0;
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == -EINVAL);
+  cfg = config(115200u, true); cfg.timeout_us = 0;
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == -EINVAL);
+  cfg = config(115200u, true); cfg.timeout_us = 1000001u;
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == -EINVAL);
+  cfg = config(115200u, true); cfg.flow_control = 2u;
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == -EINVAL);
+  cfg = config(115200u, true); cfg.reserved[1] = 1u;
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == -EINVAL);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&dev) == -EINVAL);
+  cfg = config(115200u, false);
+  g_model.configure_error = -ERANGE;
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == -ERANGE && !dev.fault &&
+         !dev.configured);
+  g_model.configure_error = -EIO;
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == -EIO && dev.fault && !dev.configured);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_GET_CONFIG,
+           (unsigned long)&got) == -EUCLEAN);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0 &&
+         !dev.fault && g_model.recovers == 1);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0 && dev.configured &&
+         g_model.configured && g_model.baud_hz == 115200u &&
+         !g_model.flow_control);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_GET_CONFIG,
+           (unsigned long)&got) == 0 &&
+         memcmp(&got, &cfg, sizeof(cfg)) == 0);
+  assert(file.f_pos == 0);
+
+  assert(g_registered_ops->write(&file, (char *)tx, 17) == 17);
+  assert(g_model.tx_count == 17 && memcmp(g_model.tx, tx, 17) == 0 &&
+         file.f_pos == 17);
+  assert(g_registered_ops->write(&file, (char *)tx, 0) == 0);
+  file.f_oflags = O_RDONLY;
+  assert(g_registered_ops->write(&file, (char *)tx, 0) == -EBADF);
+  file.f_oflags = O_RDWR;
+  assert(g_registered_ops->write(&file, NULL, 1) == -EINVAL);
+  assert(g_registered_ops->write(&file, (char *)tx,
+           PL011_UART_DEV_MAX_XFER + 1u) == -EINVAL);
+  assert(g_registered_ops->write(&file, (char *)&dev, sizeof(dev)) == -EINVAL);
+  file.f_pos = INT64_MAX;
+  assert(g_registered_ops->write(&file, (char *)tx, 1) == -EOVERFLOW);
+  file.f_pos = 0;
+
+  g_model.write_error = -EIO;
+  assert(g_registered_ops->write(&file, (char *)tx, 1) == -EIO && dev.fault);
+  assert(g_registered_ops->write(&file, (char *)tx, 1) == -EUCLEAN);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_FLUSH, 0) == 0 &&
+         g_model.flushes == 1);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_FLUSH, 1) == -EINVAL);
+  g_model.flush_error = -EIO;
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_FLUSH, 0) == -EIO &&
+         dev.fault);
+  assert(g_registered_ops->write(&file, (char *)tx, 1) == -EUCLEAN);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+
+  cfg = config(230400u, true);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0 && g_model.restores == 1 &&
+         g_model.configures == 6 && g_model.flow_control);
+
+  assert(g_registered_ops->read(&file, (char *)rx, 23) == 23);
+  assert(memcmp(rx, g_model.rx, 23) == 0);
+  file.f_oflags = O_WRONLY;
+  assert(g_registered_ops->read(&file, (char *)rx, 0) == -EBADF);
+  file.f_oflags = O_RDWR;
+  assert(g_registered_ops->read(&file, NULL, 1) == -EINVAL);
+  assert(g_registered_ops->read(&file, (char *)rx,
+           PL011_UART_DEV_MAX_XFER + 1u) == -EINVAL);
+  assert(g_registered_ops->read(&file, (char *)&dev, sizeof(dev)) == -EINVAL);
+
+  g_model.read_error = -ETIMEDOUT;
+  memset(rx, 0xaa, 32);
+  assert(g_registered_ops->read(&file, (char *)rx, 32) == -ETIMEDOUT);
+  for (unsigned int i = 0; i < 32; i++) assert(rx[i] == 0);
+  assert(!dev.fault);
+  g_model.read_error = -EIO;
+  memset(rx, 0xaa, 32);
+  assert(g_registered_ops->read(&file, (char *)rx, 32) == -EIO);
+  for (unsigned int i = 0; i < 32; i++) assert(rx[i] == 0);
+  assert(!dev.fault);
+  g_model.read_error = -EUCLEAN;
+  memset(rx, 0xaa, 32);
+  assert(g_registered_ops->read(&file, (char *)rx, 32) == -EUCLEAN);
+  for (unsigned int i = 0; i < 32; i++) assert(rx[i] == 0);
+  assert(dev.fault);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_STATUS,
+           (unsigned long)&status) == 0 && status.fault);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0 &&
+         !dev.fault);
+
+  assert(g_registered_ops->seek(&file, 0, SEEK_SET) == -ESPIPE);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+  g_model.restore_error = -EIO;
+  assert(g_registered_ops->close(&file) == -EUCLEAN && dev.opens == 1 &&
+         dev.fault);
+  assert(g_registered_ops->close(&file) == 0 && dev.opens == 0 &&
+         !dev.configured && !dev.fault && g_model.recovers >= 2);
+
+  g_unregister_result = -EBUSY;
+  assert(pl011_uart_dev_unregister(&dev) == -EBUSY && dev.registered);
+  g_unregister_result = 1;
+  assert(pl011_uart_dev_unregister(&dev) == -EIO && dev.registered);
+  g_unregister_result = 0;
+  assert(pl011_uart_dev_unregister(&dev) == 0 && dev.identity == NULL &&
+         g_registered_ops == NULL);
+  assert(pl011_uart_dev_unregister(&dev) == -ENODEV);
+
+  reset();
+  memset(&dev, 0, sizeof(dev));
+  inode.i_private = &dev;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &g_ops) == 0);
+  file.f_oflags = O_RDWR;
+  g_interrupt = true;
+  assert(g_registered_ops->open(&file) == -EPERM);
+  g_interrupt = false;
+  assert(g_registered_ops->open(&file) == 0);
+  g_interrupt = true;
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_STATUS,
+           (unsigned long)&status) == -EPERM);
+  assert(g_registered_ops->write(&file, (char *)tx, 1) == -EPERM);
+  assert(g_registered_ops->read(&file, (char *)rx, 1) == -EPERM);
+  assert(g_registered_ops->close(&file) == -EPERM);
+  assert(pl011_uart_dev_unregister(&dev) == -EPERM);
+  g_interrupt = false;
+  assert(g_registered_ops->close(&file) == 0);
+
+  g_fail_lock = true;
+  assert(g_registered_ops->open(&file) == -EIO && dev.opens == 0);
+  g_fail_lock = false;
+  g_fail_unlock = true;
+  assert(g_registered_ops->open(&file) == -EUCLEAN && dev.opens == 1 &&
+         dev.fault);
+  g_fail_unlock = false;
+  g_lock_held = false;
+  assert(pl011_uart_dev_unregister(&dev) == -EBUSY);
+
+  puts("PL011 exclusive UART character device tests passed.");
+  return 0;
+}

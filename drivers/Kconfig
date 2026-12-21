@@ -179,6 +179,18 @@ config PL011_UART
 	  or fault, and latch faults until the owner explicitly recovers it.
 	  Does not acquire clocks, pins, interrupts or DMA.
 
+config PL011_UART_DEV
+	bool "PL011 exclusive UART character device"
+	depends on PL011_UART && !DISABLE_PSEUDOFS_OPERATIONS
+	default n
+	help
+	  Register a 0666 exclusive raw UART character device over caller-owned
+	  PL011 configure/read/write/flush/restore/recover callbacks. Configuration
+	  is explicit through STATUS/GET/SET/RESTORE/FLUSH ioctls, transfers are
+	  bounded to 4096 bytes, and hardware faults latch until explicit recovery
+	  or a successful close retry. No termios, blocking wakeup, poll, mixing,
+	  DMA or TX IRQ is provided.
+
 config BCM2835_MAILBOX
 	bool "Broadcom firmware property mailbox"
 	depends on ARCH_ARM64 && ARCH_DCACHE

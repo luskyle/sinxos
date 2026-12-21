@@ -1,0 +1,87 @@
+/****************************************************************************
+ * drivers/serial/pl011_uart_dev.h
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#pragma once
+
+#include "sinxos/libs/mutex.h"
+#include "sinxos/stdbool.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
+
+#define PL011_UART_DEV_PATH_MAX 32u
+#define PL011_UART_DEV_MAX_XFER 4096u
+
+#define PL011_UARTIOC_SET_CONFIG 0x1440
+#define PL011_UARTIOC_GET_CONFIG 0x1441
+#define PL011_UARTIOC_RESTORE    0x1442
+#define PL011_UARTIOC_STATUS     0x1443
+#define PL011_UARTIOC_FLUSH      0x1444
+
+struct pl011_uart_dev_config_s
+{
+  uint32_t baud_hz;
+  uint32_t timeout_us; /* 1..1000000. */
+  uint8_t flow_control; /* 0 or 1. */
+  uint8_t reserved[3]; /* Must be zero. */
+};
+
+struct pl011_uart_dev_status_s
+{
+  uint32_t baud_hz;
+  uint32_t timeout_us;
+  uint8_t flow_control;
+  uint8_t configured;
+  uint8_t fault;
+  uint8_t opens;
+  uint8_t reserved[4];
+};
+
+struct pl011_uart_dev_ops_s
+{
+  /* Lower-half calls are serialized by this device and must return zero or
+   * a negative errno. write/flush are complete-or-fault. read zeros its
+   * caller range on error; -EUCLEAN means the lower hardware state requires
+   * explicit recover, while timeout/line errors may be retried. restore
+   * returns the lower transport to a healthy stopped state; recover does the
+   * same after a fault and may fail while an external shared owner is not yet
+   * repaired.
+   */
+  int (*configure)(void *context, uint32_t baud_hz, bool flow_control);
+  int (*write)(void *context, const uint8_t *bytes, size_t count,
+               unsigned int timeout_us);
+  int (*read)(void *context, uint8_t *bytes, size_t count,
+              unsigned int timeout_us);
+  int (*flush)(void *context, unsigned int timeout_us);
+  int (*restore)(void *context);
+  int (*recover)(void *context);
+  void *context;
+};
+
+struct pl011_uart_dev_s
+{
+  struct pl011_uart_dev_s *identity;
+  struct pl011_uart_dev_ops_s ops;
+  mutex_t lock;
+  char path[PL011_UART_DEV_PATH_MAX];
+  struct pl011_uart_dev_config_s config;
+  unsigned int opens;
+  bool registered;
+  bool configured;
+  bool fault;
+};
+
+int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
+                            const struct pl011_uart_dev_ops_s *ops);
+int pl011_uart_dev_unregister(struct pl011_uart_dev_s *dev);
+
+/* 0666 exclusive UART character device. SET_CONFIG is explicit and accepts a
+ * complete 8N1 + optional flow configuration plus timeout 1..1000000us; an
+ * existing stream is restored before reconfiguration. Reads/writes are
+ * bounded to 4096 bytes and raw (no line editing). TX/flush/configuration
+ * faults latch FAULT until RESTORE/recover or close retry succeeds. A read
+ * rejects and zeros the complete caller range; only -EUCLEAN latches device
+ * FAULT so timeout/framing/overrun errors remain retryable. seek is ESPIPE.
+ * No termios, blocking wakeup, poll, mixing, DMA or TX IRQ is exposed yet.
+ */

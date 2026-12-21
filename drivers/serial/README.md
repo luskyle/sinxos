@@ -206,3 +206,28 @@ pending只接受分配的RX/RT状态位；handle排空最多256字节并把坏�
 隔离通过。真实BSP ARM64构建生成库、普通ELF/raw镜像及强制六RX API ELF，
 强制ELF `nm -u`为空，普通镜像无入口。仍无自动boot/OS唤醒/termios/真实
 GIC153中断或串口对端验收；`hardware_verified=false`。
+
+## PL011 独占 UART 字符设备上层（2026-12-22）
+
+`pl011_uart_dev.c/.h` 通过默认关闭的`CONFIG_PL011_UART_DEV`提供可复用0666
+独占字符设备。register校验`/dev/...`路径和完整lower回调并初始化互斥锁；
+open只允许只读/只写/读写且拒绝TRUNC/APPEND，只允许一个open。lower完全由
+调用者拥有，设备层不自动配置、不注册boot节点。
+
+`PL011_UARTIOC_SET_CONFIG`要求非零baud、1..1,000,000us timeout、flow 0/1
+及零reserved。已有会话先restore，再configure；`GET_CONFIG`只发布成功配置，
+`STATUS`只读内存快照，`RESTORE`执行健康restore或故障recover，`FLUSH`显式
+调用lower flush。raw read/write上限4096字节，seek固定ESPIPE。
+
+写、flush、配置和恢复错误锁存FAULT并拒绝后续数据直到显式RESTORE或close
+重试成功；读错误始终清零整段调用者缓冲，但只有lower返回`-EUCLEAN`才锁存
+硬件故障，超时/帧错误/溢出仍可重试。unregister要求无open/配置/故障；注册、
+注销、互斥锁或解锁失败均不发布假成功，正返回统一转为`-EIO`。
+
+`test_pl011_uart_dev.c`覆盖注册/路径/回调/复用拒绝、独占open、配置与状态、
+读写/flush、长度/别名/回绕/位置边界、读超时/行错误可重试与硬件故障锁存、
+写/flush/恢复/注册/注销/锁故障以及中断上下文。11份反向控制均编译成功并被
+断言拒绝；完整serial回归及Pi 4B配置隔离通过。真实BSP ARM64构建生成库、
+普通ELF/raw镜像及强制两设备API ELF，强制ELF `nm -u`为空，普通镜像无入口。
+仍无板级lower适配、自动boot节点、termios、阻塞唤醒/poll/输入编辑、DMA或
+TX IRQ，也无真机节点读写验收；`hardware_verified=false`。

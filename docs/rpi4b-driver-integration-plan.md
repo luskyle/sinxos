@@ -1611,3 +1611,13 @@ ICR/MIS，读接口用单绝对期限和预算取环，错误/超时清整段缓
 raw镜像/强制六RX API ELF通过，普通镜像无入口。hardware_verified=false，
 仍无自动boot、OS阻塞唤醒/节点、termios、真实GIC153中断或串口对端验收；
 全部20类硬件目标仍未完成。
+
+2026-12-22 PL011独占raw字符设备上层：新增默认关闭的`PL011_UART_DEV`，把
+调用者拥有的lower配置/读写/flush/restore/recover回调发布为0666独占设备。
+显式SET/GET_CONFIG与STATUS、4096字节读写、FLUSH/RESTORE、seek=ESPIPE；写/
+flush/配置/恢复故障锁存FAULT，读错误清整段缓冲而仅EUCLEAN锁存，超时/行错误
+可重试。注册/注销/锁失败不发布假成功，unregister拒绝open/配置/故障。
+`test_pl011_uart_dev.c`覆盖上述路径；11份反向控制被拒绝，完整serial/配置
+隔离及ARM64库/普通ELF/raw镜像/强制两设备API ELF通过，普通镜像无入口。
+hardware_verified=false，仍无板级lower适配、自动boot/OS节点、termios/阻塞
+唤醒/poll/输入编辑/DMA/TX IRQ或真机节点验收；全部20类硬件目标仍未完成。
