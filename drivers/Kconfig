@@ -387,14 +387,14 @@ config HCI_LE_CONNECTIONS
 
 config HCI_LE_PERIPHERAL_SESSION
 	bool "Bluetooth LE advertise-connect-pair peripheral session"
-	depends on HCI_LE_ADVERTISER && HCI_LE_CONNECTIONS && HCI_ACL_TX && HCI_SMP_RESPONDER_CLIENT
+	depends on HCI_LE_ADVERTISER && HCI_LE_CONNECTIONS && HCI_ACL_TX && HCI_SMP_RESPONDER_CLIENT && GATT_SERVER
 	default n
 	help
 	  Compose explicit legacy advertising, terminal peripheral connection,
 	  controller-buffer ACL setup and SMP Responder Client. Report connection
 	  and encrypted pairing states, support Numeric confirmation and initiated
-	  disconnect. No GATT server, local key distribution, reconnect, worker or
-	  hardware boot wiring.
+	  disconnect and optionally attach the bounded GATT attribute server after
+	  encryption. No local key distribution, reconnect, worker or hardware boot.
 
 config HCI_ACL_TX
 	bool "Bluetooth credit-aware HCI ACL transmit scheduler"
@@ -487,6 +487,16 @@ config GATT_CLIENT
 	  explicit long reads/reliable long writes over CID4 L2CAP through the
 	  credit-aware ACL scheduler and reassembly path. No queue worker, full
 	  attribute database, pairing or hardware boot access.
+
+config GATT_SERVER
+	bool "Bluetooth GATT attribute server over a dedicated ACL handle"
+	depends on HCI_ACL_TX && HCI_ACL_REASSEMBLY && L2CAP_BASIC && ATT_BASIC
+	default n
+	help
+	  Serve a bounded caller-owned UUID16/UUID128 attribute table over ATT
+	  CID4: MTU exchange, service/characteristic/descriptor discovery, reads,
+	  blobs, writes, CCCD subscription inspection, notifications and confirmed
+	  indications. No security policy, advertising session or hardware boot.
 
 config GATT_WORKER
 	bool "Bluetooth bounded cooperative GATT operation worker"

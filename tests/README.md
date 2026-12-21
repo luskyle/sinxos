@@ -2151,3 +2151,15 @@ Initiator和完整HCI模拟器走通广告四命令→Connection Complete→10�
 库/普通ELF/镜像/强制七API ELF通过。证据
 `/tmp/sinxos-le-peripheral-session-arm64-20261221`及归档
 `/tmp/sinxos-le-peripheral-session-final-archive-20261221`；尚无GATT服务端或真机。
+
+ATT/GATT服务端与外设加密数据回归（2026-12-21）：`test_att_basic.c`新增Find
+Information Request和Read By Group Type请求/响应编解码/边界，反向控制累计46份。
+新增`test_gatt_server.c`覆盖属性表校验、MTU协商、Primary Service/特征/描述符
+发现、Read/Blob、Write Request/Command、CCCD订阅、权限与长度错误、Unknown/
+Prepare错误、通知、需确认指示、重复指示拒绝、槽背压暂存、非法CID故障与清理。
+43份反向控制全部被拒绝。`test_le_peripheral_session.c`在加密连接上挂载服务端，
+经真实ACL/L2CAP完成CID4 Read与Notification，并验证断开服务端清理；外设会话
+反向控制累计28份。完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/
+强制二十一API ELF通过。证据`/tmp/sinxos-gatt-server-arm64-20261221`及归档
+`/tmp/sinxos-gatt-server-final-archive-20261221`；首次漏开GATT_SERVER的构建已
+归档于`/tmp/sinxos-gatt-server-config-fail-archive-20261221`，仍无真机验收。

@@ -1222,3 +1222,13 @@ HCI Rand驱动配对；加密连接可请求Disconnect，终态事件清秘密�
 回归、配置隔离和ARM64普通ELF/镜像/强制七API ELF通过，普通镜像无入口，
 `hardware_verified=false`。ENCRYPTED仅处理控制器事件，GATT服务端、本地密钥分发/
 重连/持久化及真机验收仍缺；下一步补外设GATT/ATT服务端与本地密钥分发。
+
+2026-12-21 外设GATT数据路径后续：ATT_BASIC补Find Information Request及Read By
+Group Type请求/响应与错误码。新增默认关闭GATT_SERVER，以最多24项调用者属性表
+处理MTU、服务/特征/描述符发现、Read/Blob、Write/Command、CCCD、Notification/
+Indication确认和错误响应，支持输入槽背压与FAULT隔离。HCI_LE_PERIPHERAL_SESSION
+可在PAIRED后挂载服务端，在加密连接上真实完成CID4读与通知，断开先清服务端。
+ATT 46份、GATT服务端43份、外设会话28份反向控制、完整回归、配置隔离及真实BSP
+ARM64库/普通ELF/镜像/强制二十一API ELF通过，首次漏开GATT_SERVER的证据构建
+已归档，`hardware_verified=false`。下一步补可靠服务端长写与安全分级权限、本地
+密钥分发/绑定持久化，再做真机GATT验收；全部20类硬件目标仍未完成。

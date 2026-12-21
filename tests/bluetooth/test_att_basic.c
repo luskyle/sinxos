@@ -432,6 +432,91 @@ static void discovery_pdus(void)
                                           sizeof(max_entries) + 1,
                                           max_output, sizeof(max_output),
                                           &length) == -EINVAL);
+
+  const uint8_t find_request[] = {4, 1, 0, 5, 0};
+  uint16_t find_start = 0, find_end = 0;
+  memcpy(bytes, find_request, sizeof(find_request));
+  assert(!att_parse(bytes, sizeof(find_request), &pdu) &&
+         !att_decode_find_information_request(&pdu, &find_start, &find_end) &&
+         find_start == 1 && find_end == 5);
+  bytes[1] = 0;
+  assert(!att_parse(bytes, sizeof(find_request), &pdu) &&
+         att_decode_find_information_request(&pdu, &find_start, &find_end) ==
+         -EPROTO && find_start == 1 && find_end == 5);
+  bytes[1] = 1;
+  assert(!att_parse(bytes, sizeof(find_request) - 1, &pdu) &&
+         att_decode_find_information_request(&pdu, &find_start, &find_end) ==
+         -EPROTO);
+  assert(att_decode_find_information_request(NULL, &find_start, &find_end) ==
+         -EINVAL);
+
+  const uint8_t group_request[] =
+    {ATT_OP_READ_BY_GROUP_TYPE_REQUEST, 1, 0, 5, 0, 0, 0x28};
+  memcpy(bytes, group_request, sizeof(group_request));
+  struct att_read_by_type_request_s group, group_sentinel;
+  memset(&group_sentinel, 0xa5, sizeof(group_sentinel));
+  group = group_sentinel;
+  assert(!att_parse(bytes, sizeof(group_request), &pdu) &&
+         !att_decode_read_by_group_type_request(&pdu, &group) &&
+         group.start_handle == 1 && group.end_handle == 5 &&
+         group.uuid_length == 2 && group.uuid == bytes + 5);
+  bytes[0] = ATT_OP_READ_BY_TYPE_REQUEST;
+  group = group_sentinel;
+  assert(!att_parse(bytes, sizeof(group_request), &pdu) &&
+         att_decode_read_by_group_type_request(&pdu, &group) == -ENOMSG &&
+         !memcmp(&group, &group_sentinel, sizeof(group)));
+  bytes[0] = ATT_OP_READ_BY_GROUP_TYPE_REQUEST;
+  assert(!att_encode_read_by_group_type_request(1, 5, uuid128, 16,
+                                                output, sizeof(output),
+                                                &length) && length == 21 &&
+         output[0] == ATT_OP_READ_BY_GROUP_TYPE_REQUEST &&
+         output[5] == 0 && output[20] == 15);
+  assert(att_encode_read_by_group_type_request(1, 5, uuid128, 3, output,
+                                               sizeof(output), &length) ==
+         -EINVAL);
+  group = group_sentinel;
+  assert(!att_parse(bytes, sizeof(group_request) - 1, &pdu) &&
+         att_decode_read_by_group_type_request(&pdu, &group) == -EPROTO &&
+         !memcmp(&group, &group_sentinel, sizeof(group)));
+  bytes[1] = 0;
+  assert(!att_parse(bytes, sizeof(group_request), &pdu) &&
+         att_decode_read_by_group_type_request(&pdu, &group) == -EPROTO);
+  bytes[1] = 1;
+
+  const uint8_t group_response[] =
+    {ATT_OP_READ_BY_GROUP_TYPE_RESPONSE, 6,
+     1, 0, 5, 0, 0, 0x28};
+  struct att_read_by_type_response_s grouped, grouped_sentinel;
+  memset(&grouped_sentinel, 0x5a, sizeof(grouped_sentinel));
+  grouped = grouped_sentinel;
+  assert(!att_parse((uint8_t *)group_response, sizeof(group_response),
+                    &pdu) &&
+         !att_decode_read_by_group_type_response(&pdu, &grouped) &&
+         grouped.entry_length == 6 && grouped.count == 1 &&
+         grouped.entries == group_response + 2 && grouped.entries[5] == 0x28);
+  uint8_t bad_group[sizeof(group_response)];
+  memcpy(bad_group, group_response, sizeof(bad_group));
+  bad_group[0] = ATT_OP_READ_BY_TYPE_RESPONSE;
+  grouped = grouped_sentinel;
+  assert(!att_parse(bad_group, sizeof(bad_group), &pdu) &&
+         att_decode_read_by_group_type_response(&pdu, &grouped) == -ENOMSG &&
+         !memcmp(&grouped, &grouped_sentinel, sizeof(grouped)));
+  bad_group[0] = ATT_OP_READ_BY_GROUP_TYPE_RESPONSE;
+  bad_group[1] = 1;
+  grouped = grouped_sentinel;
+  assert(!att_parse(bad_group, sizeof(bad_group), &pdu) &&
+         att_decode_read_by_group_type_response(&pdu, &grouped) == -EPROTO &&
+         !memcmp(&grouped, &grouped_sentinel, sizeof(grouped)));
+  bad_group[1] = 5;
+  assert(!att_parse(bad_group, sizeof(bad_group), &pdu) &&
+         att_decode_read_by_group_type_response(&pdu, &grouped) == -EPROTO);
+  assert(!att_encode_read_by_group_type_response(6, group_response + 2, 6,
+                                                 output, sizeof(output),
+                                                 &length) && length == 8 &&
+         !memcmp(output, group_response, 8));
+  assert(att_encode_read_by_group_type_response(1, group_response + 2, 6,
+                                                output, sizeof(output),
+                                                &length) == -EINVAL);
 }
 
 static void reliable_write_pdus(void)

@@ -171,6 +171,21 @@ static size_t smp_packet(uint8_t *output, size_t offset,
   return 9u + length;
 }
 
+static size_t att_packet(uint8_t *output, size_t offset,
+                         const uint8_t *pdu, size_t length)
+{
+  uint8_t packet[9 + ATT_MAX_PDU];
+  size_t l2cap = length + 4u;
+  assert(length <= ATT_MAX_PDU && offset + sizeof(packet) <= 4096);
+  packet[0] = 0x02; packet[1] = 0x45; packet[2] = 0x33;
+  packet[3] = (uint8_t)l2cap; packet[4] = (uint8_t)(l2cap >> 8);
+  packet[5] = (uint8_t)length; packet[6] = (uint8_t)(length >> 8);
+  packet[7] = 4; packet[8] = 0;
+  memcpy(packet + 9, pdu, length);
+  memcpy(output + offset, packet, 9u + length);
+  return 9u + length;
+}
+
 static void sent_smp(unsigned int index, uint8_t *pdu, size_t *length)
 {
   assert(index < model.write_count);
@@ -366,6 +381,58 @@ static void full_peripheral_lifecycle(void)
          HCI_LE_PERIPHERAL_SESSION_PAIRED_ACTION &&
          session.state == HCI_LE_PERIPHERAL_SESSION_ENCRYPTED);
 
+  uint8_t service_uuid[2] = {0x34, 0x12};
+  uint8_t declaration[] = {0x1a, 3, 0, 0x01, 0x12};
+  uint8_t gatt_value[8] = "abc";
+  struct hci_gatt_server_attribute_s gatt_attributes[3] =
+    {
+      {1, 2, {0x00, 0x28}, HCI_GATT_SERVER_PERMISSION_READ,
+       service_uuid, 2, 2},
+      {2, 2, {0x03, 0x28}, HCI_GATT_SERVER_PERMISSION_READ,
+       declaration, sizeof(declaration), sizeof(declaration)},
+      {3, 2, {0x01, 0x12},
+       HCI_GATT_SERVER_PERMISSION_READ | HCI_GATT_SERVER_PERMISSION_WRITE,
+       gatt_value, 3, sizeof(gatt_value)}
+    };
+  assert(!hci_le_peripheral_session_gatt_initialize(
+           &session, 64, gatt_attributes, 3));
+  const uint8_t att_read[] = {ATT_OP_READ_REQUEST, 3, 0};
+  tail = att_packet(input_tail, 0, att_read, sizeof(att_read));
+  memcpy(model.input + model.input_length, input_tail, tail);
+  model.input_length += tail;
+  assert(hci_le_peripheral_session_step(&session, 1000, NULL, NULL) ==
+         HCI_LE_PERIPHERAL_SESSION_GATT_ACTION &&
+         session.gatt.result == HCI_GATT_SERVER_READ_COMPLETE &&
+         session.gatt.state == HCI_GATT_SERVER_SENDING);
+  assert(hci_le_peripheral_session_step(&session, 1000, NULL, NULL) ==
+         HCI_LE_PERIPHERAL_SESSION_GATT_ACTION &&
+         session.gatt.state == HCI_GATT_SERVER_WAITING);
+  const struct write_record_s *reply =
+    &model.writes[model.write_count - 1u];
+  assert(reply->length == 13 && reply->bytes[7] == ATT_CID_FIXED &&
+         reply->bytes[8] == 0 && reply->bytes[9] == ATT_OP_READ_RESPONSE &&
+         reply->bytes[10] == 'a' && reply->bytes[12] == 'c');
+  tail = completion_event(input_tail, 0);
+  memcpy(model.input + model.input_length, input_tail, tail);
+  model.input_length += tail;
+  assert(hci_le_peripheral_session_step(&session, 1000, NULL, NULL) ==
+         HCI_LE_PERIPHERAL_SESSION_GATT_ACTION &&
+         session.gatt.state == HCI_GATT_SERVER_WAITING);
+  const uint8_t notification = 0x7a;
+  assert(!hci_le_peripheral_session_notify(
+           &session, 3, &notification, 1, false));
+  assert(hci_le_peripheral_session_step(&session, 1000, NULL, NULL) ==
+         HCI_LE_PERIPHERAL_SESSION_GATT_ACTION);
+  reply = &model.writes[model.write_count - 1u];
+  assert(reply->bytes[7] == ATT_CID_FIXED && reply->bytes[9] ==
+         ATT_OP_NOTIFICATION && reply->bytes[10] == 3 &&
+         reply->bytes[12] == 0x7a);
+  tail = completion_event(input_tail, 0);
+  memcpy(model.input + model.input_length, input_tail, tail);
+  model.input_length += tail;
+  assert(hci_le_peripheral_session_step(&session, 1000, NULL, NULL) ==
+         HCI_LE_PERIPHERAL_SESSION_GATT_ACTION);
+
   tail = command_status(input_tail, 0, HCI_OP_DISCONNECT);
   memcpy(model.input + model.input_length, input_tail, tail);
   model.input_length += tail;
@@ -378,6 +445,7 @@ static void full_peripheral_lifecycle(void)
          HCI_LE_PERIPHERAL_SESSION_DISCONNECTED_ACTION &&
          session.state == HCI_LE_PERIPHERAL_SESSION_IDLE &&
          session.acl_tx.identity == NULL && session.smp.identity == NULL &&
+         session.gatt.identity == NULL &&
          session.smp.responder.ltk[0] == 0 && session.handle == 0);
 
   tail = advertising_replies(input_tail, 0);

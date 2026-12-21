@@ -26,6 +26,8 @@
 #define ATT_OP_READ_RESPONSE 0x0bu
 #define ATT_OP_READ_BLOB_REQUEST 0x0cu
 #define ATT_OP_READ_BLOB_RESPONSE 0x0du
+#define ATT_OP_READ_BY_GROUP_TYPE_REQUEST 0x10u
+#define ATT_OP_READ_BY_GROUP_TYPE_RESPONSE 0x11u
 #define ATT_OP_WRITE_REQUEST 0x12u
 #define ATT_OP_WRITE_RESPONSE 0x13u
 #define ATT_OP_PREPARE_WRITE_REQUEST 0x16u
@@ -36,6 +38,24 @@
 #define ATT_OP_INDICATION 0x1du
 #define ATT_OP_CONFIRMATION 0x1eu
 #define ATT_OP_WRITE_COMMAND 0x52u
+
+#define ATT_ERROR_INVALID_HANDLE 0x01u
+#define ATT_ERROR_READ_NOT_PERMITTED 0x02u
+#define ATT_ERROR_WRITE_NOT_PERMITTED 0x03u
+#define ATT_ERROR_INVALID_PDU 0x04u
+#define ATT_ERROR_INSUFFICIENT_AUTHENTICATION 0x05u
+#define ATT_ERROR_REQUEST_NOT_SUPPORTED 0x06u
+#define ATT_ERROR_INVALID_OFFSET 0x07u
+#define ATT_ERROR_INSUFFICIENT_AUTHORIZATION 0x08u
+#define ATT_ERROR_PREPARE_QUEUE_FULL 0x09u
+#define ATT_ERROR_ATTRIBUTE_NOT_FOUND 0x0au
+#define ATT_ERROR_ATTRIBUTE_NOT_LONG 0x0bu
+#define ATT_ERROR_INSUFFICIENT_ENCRYPTION_KEY_SIZE 0x0cu
+#define ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH 0x0du
+#define ATT_ERROR_UNLIKELY_ERROR 0x0eu
+#define ATT_ERROR_INSUFFICIENT_ENCRYPTION 0x0fu
+#define ATT_ERROR_UNSUPPORTED_GROUP_TYPE 0x10u
+#define ATT_ERROR_INSUFFICIENT_RESOURCES 0x11u
 
 struct att_pdu_s
 {
@@ -118,6 +138,9 @@ int att_decode_error_response(const struct att_pdu_s *pdu,
 int att_decode_exchange_mtu(const struct att_pdu_s *pdu, uint8_t opcode,
                             uint16_t *mtu);
 int att_decode_read_request(const struct att_pdu_s *pdu, uint16_t *handle);
+int att_decode_find_information_request(
+  const struct att_pdu_s *pdu, uint16_t *start_handle,
+  uint16_t *end_handle);
 int att_decode_read_blob_request(const struct att_pdu_s *pdu,
                                  struct att_read_blob_request_s *request);
 int att_decode_read_response(const struct att_pdu_s *pdu,
@@ -144,6 +167,10 @@ int att_decode_find_by_type_value_response(
 int att_decode_read_by_type_request(
   const struct att_pdu_s *pdu, struct att_read_by_type_request_s *request);
 int att_decode_read_by_type_response(
+  const struct att_pdu_s *pdu, struct att_read_by_type_response_s *response);
+int att_decode_read_by_group_type_request(
+  const struct att_pdu_s *pdu, struct att_read_by_type_request_s *request);
+int att_decode_read_by_group_type_response(
   const struct att_pdu_s *pdu, struct att_read_by_type_response_s *response);
 
 /* Encoders validate fixed/variable sizes, 0..516-byte parameters, ATT_MTU
@@ -199,5 +226,12 @@ int att_encode_read_by_type_request(
   size_t uuid_length, uint8_t *output, size_t capacity,
   size_t *output_length);
 int att_encode_read_by_type_response(
+  uint8_t entry_length, const uint8_t *entries, size_t entries_length,
+  uint8_t *output, size_t capacity, size_t *output_length);
+int att_encode_read_by_group_type_request(
+  uint16_t start_handle, uint16_t end_handle, const uint8_t *uuid,
+  size_t uuid_length, uint8_t *output, size_t capacity,
+  size_t *output_length);
+int att_encode_read_by_group_type_response(
   uint8_t entry_length, const uint8_t *entries, size_t entries_length,
   uint8_t *output, size_t capacity, size_t *output_length);

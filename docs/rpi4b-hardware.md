@@ -35,7 +35,7 @@
 | USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式恢复、配置选择、BOT、只读 SCSI/MSC、显式 block/VFS 及 LS/FS/HS interrupt submit/poll/健康取消已有模型和 ARM64 构建。BSP 共享 owner/显式存储 RAM 诊断已有全链模型/专用镜像；实际BSP常驻HID端口/电源/guard/worker/input API及显式usbhid命令已有组合模型和正常镜像，runtime启动不自动操作USB；块节点及下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
-| 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP Initiator/Responder 动作引擎、Responder CID6/ACL 适配及广告→连接→加密配对外设会话（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、平台安全持久化/自动加载、Responder、Legacy LTK 和多连接并发。 |
+| 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP Initiator/Responder 动作引擎、Responder CID6/ACL 适配、GATT 服务端/CID4 应用数据及广告→连接→加密配对外设会话（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、平台安全持久化/自动加载、Responder、Legacy LTK 和多连接并发。 |
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
@@ -7150,3 +7150,36 @@ ELF为`3bfbf022d82bb77fc14d3dd3f063694e72975f2185ebd6081ef61791afdabf4f`。
 符号链接逐项校验后清理。此次未访问或复位板卡，`hardware_verified=false`；仍无
 GATT服务端、加密态应用数据、本地Responder密钥分发、重连/平台持久化、worker或
 真机广播/连接/配对验收，外设角色与全部20类硬件目标未完成。
+
+### 2026-12-21：ATT 发现扩展、GATT 服务端与加密 CID4 路径（模型，无真机）
+
+`ATT_BASIC`增加Find Information Request解码、Read By Group Type Request/Response
+编解码及完整ATT错误码，严格校验范围、UUID宽度、条目长度与整除。
+
+默认关闭的`GATT_SERVER`绑定独占健康LE handle和最多24项递增属性，支持UUID16/
+UUID128、Read/Write权限、调用者持有的有界值存储及可变CCCD。处理Exchange MTU、
+Find Information、Find By Type Value、Read By Type、Primary Service Read By Group
+Type、Read/Read Blob、Write Request/Command及Confirmation；Prepare/Execute明确
+返回Request Not Supported。发现条目受ATT_MTU截断，Read截断MTU-1，Blob校验长度/
+偏移，Write校验权限、容量和CCCD 0..3；Notification/Indication受MTU限制，未确认
+Indication禁止再次指示和卸载。响应槽占用期间到达的完整ATT PDU先暂存，槽退休后
+推进，不丢帧；协议/传输错误锁存FAULT。
+
+`HCI_LE_PERIPHERAL_SESSION`在PAIRED后允许挂载GATT_SERVER；ENCRYPTED step每次只
+执行一次服务端pump/receive并返回GATT_ACTION，通知API透传至服务端，断开时清除
+未确认指示/暂存输入并先关闭服务端再释放空调度器。真实Initiator全链模型在加密
+连接上完成CID4 Read并发送Notification。ATT 46份、GATT服务端43份、外设会话28份
+反向控制全部编译成功并被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64
+库/普通ELF/镜像/强制二十一API ELF通过。强制ELF无未解析符号，普通镜像无服务端/
+会话入口。普通ELF SHA-256为
+`18a91c1e8528d61832dd6f2bb44fdbf6498e8728fd14ea021b86acd91be5e9f8`，镜像为
+`6fbda4f3a730614d1e6ba7d045ef27c7994eecae106229e7707e8d78bda0284a`，强制二十一
+API ELF为`ac53cf78414558cefeed819f0c9ad8e2b682cc0be0d76803cf9e3fd5e1fc61dd`。
+证据见`/tmp/sinxos-gatt-server-arm64-20261221`及归档
+`/tmp/sinxos-gatt-server-final-archive-20261221`，1065个普通文件与3个符号链接
+逐项校验后清理。首次漏开GATT_SERVER依赖的证据构建保留在
+`/tmp/sinxos-gatt-server-config-fail-archive-20261221`及
+`/tmp/sinxos-gatt-server-config-fail-arm64-20261221`（1064个普通文件与3个符号链接）。
+此次未访问或复位板卡，`hardware_verified=false`；仍无可靠服务端长写、安全分级
+权限、本地Responder密钥分发、重连/平台持久化、worker或真机GATT验收，外设与全部
+20类硬件目标未完成。

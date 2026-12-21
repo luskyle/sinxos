@@ -155,12 +155,24 @@ static int connection_complete(void *argument,
 static int finish_disconnect(struct hci_le_peripheral_session_s *session)
 {
   session->disconnected = false;
-  if (session->smp.identity != NULL)
+  int ret = 0;
+  if (session->gatt.identity != NULL)
+    {
+      session->gatt.pending_input = false;
+      if (session->gatt.indication_pending)
+        {
+          ret = hci_gatt_server_clear_indication(&session->gatt);
+        }
+      if (ret == 0)
+        {
+          ret = hci_gatt_server_uninitialize(&session->gatt);
+        }
+    }
+  if (ret == 0 && session->smp.identity != NULL)
     {
       (void)hci_smp_responder_client_uninitialize(&session->smp);
     }
-  int ret = 0;
-  if (session->acl_tx.identity != NULL)
+  if (ret == 0 && session->acl_tx.identity != NULL)
     {
       ret = hci_acl_tx_uninitialize(&session->acl_tx);
     }
@@ -282,6 +294,40 @@ static int encrypted_step(struct hci_le_peripheral_session_s *session,
 {
   session->event_callback = event_callback;
   session->event_argument = event_argument;
+  if (session->gatt.identity != NULL)
+    {
+      if (session->gatt.state == HCI_GATT_SERVER_SENDING)
+        {
+          int ret = hci_gatt_server_pump(&session->gatt, timeout_us);
+          if (ret < 0)
+            {
+              session->state = HCI_LE_PERIPHERAL_SESSION_FAILED;
+              return ret;
+            }
+          return ret > 0 ? HCI_LE_PERIPHERAL_SESSION_GATT_ACTION :
+            HCI_LE_PERIPHERAL_SESSION_WAIT;
+        }
+      uint8_t previous_result = session->gatt.result;
+      bool received;
+      int ret = hci_gatt_server_receive(
+        &session->gatt, timeout_us, route_event, session, &received);
+      if (session->disconnected)
+        {
+          return finish_disconnect(session);
+        }
+      if (ret < 0 && ret != -ETIMEDOUT)
+        {
+          session->state = HCI_LE_PERIPHERAL_SESSION_FAILED;
+          return ret;
+        }
+      if (ret == 0 && (received ||
+                       session->gatt.result != previous_result ||
+                       session->gatt.state == HCI_GATT_SERVER_SENDING))
+        {
+          return HCI_LE_PERIPHERAL_SESSION_GATT_ACTION;
+        }
+      return HCI_LE_PERIPHERAL_SESSION_WAIT;
+    }
   bool received;
   int ret = hci_acl_tx_receive(&session->acl_tx, timeout_us, route_event,
                                session, NULL, NULL, &received);
@@ -360,6 +406,43 @@ int hci_le_peripheral_session_numeric_confirm(
   return hci_smp_responder_client_numeric_confirm(&session->smp, accepted);
 }
 
+int hci_le_peripheral_session_gatt_initialize(
+  struct hci_le_peripheral_session_s *session, uint16_t local_mtu,
+  const struct hci_gatt_server_attribute_s *attributes,
+  unsigned int attribute_count)
+{
+  if (!valid(session))
+    {
+      return -ENODEV;
+    }
+  if (session->state != HCI_LE_PERIPHERAL_SESSION_ENCRYPTED ||
+      session->gatt.identity != NULL)
+    {
+      return -EBUSY;
+    }
+  int ret = hci_gatt_server_initialize(
+    &session->gatt, &session->acl_tx, session->handle, local_mtu,
+    attributes, attribute_count);
+  return ret;
+}
+
+int hci_le_peripheral_session_notify(
+  struct hci_le_peripheral_session_s *session, uint16_t handle,
+  const uint8_t *value, size_t value_length, bool indication)
+{
+  if (!valid(session))
+    {
+      return -ENODEV;
+    }
+  if (session->state != HCI_LE_PERIPHERAL_SESSION_ENCRYPTED ||
+      session->gatt.identity == NULL)
+    {
+      return -EINVAL;
+    }
+  return hci_gatt_server_notify(&session->gatt, handle, value,
+                                value_length, indication);
+}
+
 int hci_le_peripheral_session_disconnect(
   struct hci_le_peripheral_session_s *session, uint8_t reason,
   unsigned int timeout_us, hci_transport_event_fn event_callback,
@@ -411,7 +494,8 @@ int hci_le_peripheral_session_uninitialize(
       return -ENODEV;
     }
   if (session->state != HCI_LE_PERIPHERAL_SESSION_IDLE ||
-      session->acl_tx.identity != NULL || session->smp.identity != NULL)
+      session->acl_tx.identity != NULL || session->smp.identity != NULL ||
+      session->gatt.identity != NULL)
     {
       return -EBUSY;
     }

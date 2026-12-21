@@ -993,3 +993,32 @@ address/配置、停止失败、空广播超时、空闲步骤、配对失败映
 普通ELF/镜像/强制七API ELF通过，强制ELF无未解析符号，普通镜像无会话入口。尚无
 GATT服务端、本地Responder密钥分发、加密态应用数据、重连/持久化、worker或真机
 广播/连接/配对验收。
+
+`ATT_BASIC`扩展服务端必需格式：新增Find Information Request解码、Read By Group
+Type Request/Response编解码、Read By Group Type错误码集合及严格长度/范围/条目
+整除检查。ATT编解码反向控制累计46份，全部编译成功并被断言拒绝。
+
+新增默认关闭的`GATT_SERVER`，在独占健康ACL handle上拥有最多24个调用者属性。
+每个属性含唯一递增handle、UUID16/128、Read/Write权限及调用者持有的有界值缓冲；
+初始化完整校验表后无线上操作。服务端处理Exchange MTU、Find Information、Find
+By Type Value、Read By Type、Read By Group Type（仅Primary Service 0x2800）、
+Read/Read Blob、Write Request/Command及Confirmation；Prepare/Execute暂明确返回
+Request Not Supported。发现响应受当前ATT_MTU严格截断，Read Request截断到MTU-1，
+Read Blob校验Attribute Not Long/Invalid Offset。Write验证权限、最大长度和CCCD
+0..3值，命令无响应并报告COMMAND_REJECTED/成功；直接写入调用者值存储。
+
+服务端支持从属性表自动选择UUID16/128格式的Find Information、primary group end
+推导、按相同条目长度打包Read By Type/Group、no-match Error，以及固定CID4 L2CAP
+分片。响应槽尚未收到HCI完成包时到达的后续完整ATT PDU先复制暂存，槽退休后推进；
+协议错误锁存FAULT。`notify`可排队Notification/Indication，Indication未确认时拒绝
+第二个Indication并禁止卸载；`subscription`读取0x2902 CCCD，断链确认不会到达时
+只有槽空闲后显式`clear_indication`才能丢弃。
+
+`HCI_LE_PERIPHERAL_SESSION`在加密后可通过`gatt_initialize`挂载上述服务端；
+ENCRYPTED step每次只推进一次服务端pump或receive并返回GATT_ACTION，notify透传，
+断开清理会关闭服务端、清除未确认指示和接收状态，再释放空调度器。真实Initiator
+全链模型在加密连接上完成CID4 Read并发送Notification。ATT 46份、GATT服务端43份、
+外设会话28份错误实现全部编译成功并被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及
+真实BSP ARM64库/普通ELF/镜像/强制二十一API ELF通过。强制ELF无未解析符号，
+普通镜像无GATT服务端或外设会话入口。尚无Prepare/Execute可靠服务端长写、安全
+分级权限、本地密钥分发、平台持久化/重连或真机GATT验收。
