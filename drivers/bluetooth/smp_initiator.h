@@ -44,6 +44,7 @@ struct hci_smp_initiator_config_s
   struct hci_smp_address_s peer_address;
   uint8_t io_capability;
   uint8_t auth_req; /* Must include SC; no OOB, Keypress or CT2 support. */
+  uint8_t responder_key_distribution; /* Requested ID/Signing keys only. */
   hci_smp_p256_rng_fn rng;
   void *rng_argument;
 };

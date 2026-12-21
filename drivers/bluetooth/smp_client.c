@@ -48,8 +48,22 @@ static bool tx_has_free_slot(const struct hci_smp_client_s *client)
   return false;
 }
 
+static void erase_distribution(struct hci_smp_client_s *client)
+{
+  client->identity_irk_received = false;
+  client->received_key_mask = 0;
+  client->peer_identity_address_type = 0;
+  memset(client->peer_identity_address, 0,
+         sizeof(client->peer_identity_address));
+  memset(client->peer_irk, 0, sizeof(client->peer_irk));
+  memset(client->peer_csrk, 0, sizeof(client->peer_csrk));
+  client->distribution_length = 0;
+  memset(client->distribution_input, 0, sizeof(client->distribution_input));
+}
+
 static int fail(struct hci_smp_client_s *client, int error)
 {
+  erase_distribution(client);
   client->state = HCI_SMP_CLIENT_FAULT;
   return error;
 }
@@ -100,7 +114,7 @@ int hci_smp_client_initialize(
     }
   struct hci_smp_initiator_config_s initiator_config =
     {config->local_address, config->peer_address, config->io_capability,
-     config->auth_req, client_rng, client};
+     config->auth_req, config->responder_key_distribution, client_rng, client};
   memset(client, 0, sizeof(*client));
   client->tx = tx;
   client->handle = handle;
@@ -206,8 +220,17 @@ static int client_event(void *argument,
         {
           client->encryption_status = change.status;
           client->encryption_enabled = change.encryption_enabled;
-          client->state = change.status == 0 && change.encryption_enabled ?
-            HCI_SMP_CLIENT_ENCRYPTED : HCI_SMP_CLIENT_FAILED;
+          if (change.status == 0 && change.encryption_enabled)
+            {
+              client->state = client->initiator.peer_pairing
+                .responder_key_distribution != 0 ?
+                HCI_SMP_CLIENT_DISTRIBUTING : HCI_SMP_CLIENT_ENCRYPTED;
+            }
+          else
+            {
+              erase_distribution(client);
+              client->state = HCI_SMP_CLIENT_FAILED;
+            }
           return 0;
         }
     }
@@ -239,6 +262,18 @@ static int client_acl(void *argument,
   if (frame.cid != SMP_CID_FIXED)
     {
       return -EPROTONOSUPPORT;
+    }
+  if (client->state == HCI_SMP_CLIENT_DISTRIBUTING)
+    {
+      if (frame.payload_length > SMP_MAX_PDU)
+        {
+          return -EPROTO;
+        }
+      memcpy(client->distribution_input, frame.payload,
+             frame.payload_length);
+      client->distribution_length = frame.payload_length;
+      client->input_received = true;
+      return 0;
     }
   if (client->state != HCI_SMP_CLIENT_WAITING &&
       client->state != HCI_SMP_CLIENT_WAIT_ENCRYPTION)
@@ -272,6 +307,111 @@ static int try_start_encryption(struct hci_smp_client_s *client)
   client->encryption_start_pending = false;
   client->state = HCI_SMP_CLIENT_WAIT_ENCRYPTION;
   return HCI_SMP_CLIENT_START_ENCRYPTION;
+}
+
+static bool distribution_complete(const struct hci_smp_client_s *client)
+{
+  uint8_t requested = client->initiator.peer_pairing
+    .responder_key_distribution;
+  return (client->received_key_mask & requested) == requested;
+}
+
+static int distribution_fail(struct hci_smp_client_s *client, uint8_t reason)
+{
+  erase_distribution(client);
+  uint8_t failed[2];
+  size_t length;
+  int ret = smp_encode_pairing_failed(reason, failed, sizeof(failed),
+                                      &length);
+  if (ret < 0)
+    {
+      return fail(client, ret);
+    }
+  client->failure_reason = reason;
+  ret = queue_smp(client, failed, length, true);
+  return ret < 0 ? ret : HCI_SMP_CLIENT_SEND_PDU;
+}
+
+static int process_distribution(struct hci_smp_client_s *client)
+{
+  struct smp_pdu_s pdu;
+  int ret = smp_parse(client->distribution_input,
+                      client->distribution_length, &pdu);
+  if (ret < 0)
+    {
+      return distribution_fail(client, SMP_ERROR_INVALID_PARAMETERS);
+    }
+  if (pdu.code == SMP_OP_PAIRING_FAILED)
+    {
+      struct smp_pairing_failed_s failed;
+      if (smp_decode_pairing_failed(&pdu, &failed) < 0)
+        {
+          return distribution_fail(client, SMP_ERROR_INVALID_PARAMETERS);
+        }
+      erase_distribution(client);
+      client->failure_reason = failed.reason;
+      client->state = HCI_SMP_CLIENT_FAILED;
+      return HCI_SMP_CLIENT_FAILED_ACTION;
+    }
+  uint8_t requested = client->initiator.peer_pairing
+    .responder_key_distribution;
+  if ((requested & SMP_DIST_IDENTITY_KEY) != 0 &&
+      !client->identity_irk_received)
+    {
+      const uint8_t *irk;
+      if (pdu.code != SMP_OP_IDENTITY_INFORMATION)
+        {
+          return distribution_fail(client, SMP_ERROR_COMMAND_NOT_SUPPORTED);
+        }
+      if (smp_decode_identity_information(&pdu, &irk) < 0)
+        {
+          return distribution_fail(client, SMP_ERROR_INVALID_PARAMETERS);
+        }
+      memcpy(client->peer_irk, irk, sizeof(client->peer_irk));
+      client->identity_irk_received = true;
+    }
+  else if ((requested & SMP_DIST_IDENTITY_KEY) != 0 &&
+           (client->received_key_mask & SMP_DIST_IDENTITY_KEY) == 0)
+    {
+      struct smp_identity_address_s address;
+      if (pdu.code != SMP_OP_IDENTITY_ADDRESS_INFORMATION)
+        {
+          return distribution_fail(client, SMP_ERROR_COMMAND_NOT_SUPPORTED);
+        }
+      if (smp_decode_identity_address(&pdu, &address) < 0)
+        {
+          return distribution_fail(client, SMP_ERROR_INVALID_PARAMETERS);
+        }
+      client->peer_identity_address_type = address.type;
+      memcpy(client->peer_identity_address, address.address,
+             sizeof(client->peer_identity_address));
+      client->received_key_mask |= SMP_DIST_IDENTITY_KEY;
+    }
+  else if ((requested & SMP_DIST_SIGNING_KEY) != 0 &&
+           (client->received_key_mask & SMP_DIST_SIGNING_KEY) == 0)
+    {
+      const uint8_t *csrk;
+      if (pdu.code != SMP_OP_SIGNING_INFORMATION)
+        {
+          return distribution_fail(client, SMP_ERROR_COMMAND_NOT_SUPPORTED);
+        }
+      if (smp_decode_signing_information(&pdu, &csrk) < 0)
+        {
+          return distribution_fail(client, SMP_ERROR_INVALID_PARAMETERS);
+        }
+      memcpy(client->peer_csrk, csrk, sizeof(client->peer_csrk));
+      client->received_key_mask |= SMP_DIST_SIGNING_KEY;
+    }
+  else
+    {
+      return distribution_fail(client, SMP_ERROR_COMMAND_NOT_SUPPORTED);
+    }
+  if (distribution_complete(client))
+    {
+      client->state = HCI_SMP_CLIENT_ENCRYPTED;
+      return HCI_SMP_CLIENT_ENCRYPTED_ACTION;
+    }
+  return HCI_SMP_CLIENT_WAIT;
 }
 
 static int process_engine(struct hci_smp_client_s *client)
@@ -422,7 +562,8 @@ static int step_inner(struct hci_smp_client_s *client,
   if (client->input_received)
     {
       client->input_received = false;
-      return process_engine(client);
+      return client->state == HCI_SMP_CLIENT_DISTRIBUTING ?
+        process_distribution(client) : process_engine(client);
     }
   return HCI_SMP_CLIENT_WAIT;
 }

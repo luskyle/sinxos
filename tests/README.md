@@ -2015,3 +2015,18 @@ Change完整闭环、GATT MTU事务、GATT阶段远端断连卸载并回IDLE；�
 实现全部编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/
 强制五API ELF通过，强制ELF无未解析符号，普通镜像无安全会话入口。证据
 `/tmp/sinxos-secure-gatt-arm64-20261221`；无Passkey/OOB、持久化或真机。
+
+SMP绑定密钥分发回归（2026-12-21）：扩展`test_smp_initiator.c`、`test_smp_client.c`
+与`test_le_secure_gatt_session.c`。Initiator验证Pairing Request携带请求的
+Identity/Signing位、Pairing Response只接受本地请求子集，并拒绝Encryption Key及
+未请求Signing位。SMP Client经真实CID6/ACL链路验证Identity Information→Identity
+Address Information→Signing Information顺序、Identity-only/Signing-only/both、
+协议位received_key_mask，以及错序或远端Pairing Failed后IRK/身份地址/CSRK和分发
+缓冲全部擦除并向对端发送Pairing Failed。安全GATT会话验证全部分发完成前不返回
+PAIRED，成功后RAM保留LTK、IRK、CSRK、身份地址、方法、密钥长度和协议键位，
+新一次start与新uninitialize清除旧绑定；明确不写入磁盘。Initiator 33份、Client
+38份、安全GATT 29份错误实现全部编译成功并被断言拒绝；完整蓝牙回归、配置隔离及
+真实BSP ARM64库/普通ELF/镜像/强制五API ELF通过，证据
+`/tmp/sinxos-secure-bond-gatt-arm64-20261221`和归档
+`/tmp/sinxos-secure-bond-gatt-final-archive-20261221`。尚不包含Passkey/OOB、
+持久化安全数据库/重连、Encryption/Link Key或本地分发、Responder或真机配对。

@@ -1085,3 +1085,17 @@ Just Works或Numeric Comparison，只有PAIRED后才开放GATT；Pairing Failed�
 加密/GATT故障均隔离，GATT断连完整卸载回可复用IDLE。18份反向控制、完整回归及
 真实BSP ARM64库/普通ELF/镜像/强制五API ELF通过。尚无Passkey/OOB、密钥持久化、
 Responder、多连接或真机，蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 SMP绑定密钥分发后续：`HCI_SMP_INITIATOR`可按配置请求responder的
+Identity/Signing密钥，并只接受本地请求子集的Pairing Response，拒绝Encryption/
+Link Key与未请求位。`HCI_SMP_CLIENT`在加密成功后按Identity Information→Identity
+Address Information→Signing Information接收所需密钥，支持identity-only、
+signing-only或两者，`received_key_mask`只报告已完成的SMP协议位；错序、畸形、
+未请求PDU或远端Pairing Failed都擦除部分IRK/身份地址/CSRK并按协议失败收敛。
+`HCI_LE_SECURE_GATT_SESSION`在全部分发完成前不返回PAIRED，成功后仅在RAM保留
+LTK、IRK、CSRK、身份地址、配对方法、密钥长度和密钥位，新一次成功start或
+uninitialize清零，不实现磁盘持久化。Initiator 33份、Client 38份、安全GATT 29份
+反向控制、完整蓝牙回归与配置隔离通过；真实BSP ARM64库/普通ELF/镜像/强制五API
+ELF通过，普通镜像无安全会话入口。尚无Passkey/OOB、持久化安全数据库与重连、
+Encryption/Link Key或本地分发、Responder、多连接、boot常驻或真机配对，蓝牙及
+全部20类硬件目标继续未完成。

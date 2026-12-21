@@ -23,6 +23,8 @@ static bool config_valid(const struct hci_le_secure_gatt_config_s *config)
   if (config == NULL || config->local_address.type > 3 ||
       config->io_capability > SMP_IO_KEYBOARD_DISPLAY ||
       (config->auth_req & SMP_AUTH_SC) == 0 ||
+      (config->responder_key_distribution &
+       (uint8_t)~(SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY)) != 0 ||
       (config->auth_req & (uint8_t)~SMP_AUTH_ALLOWED_MASK) != 0 ||
       (config->auth_req & SMP_AUTH_BONDING_MASK) > SMP_AUTH_BONDING ||
       (config->auth_req & (SMP_AUTH_KEYPRESS | SMP_AUTH_CT2)) != 0)
@@ -31,6 +33,20 @@ static bool config_valid(const struct hci_le_secure_gatt_config_s *config)
     }
   return (config->auth_req & SMP_AUTH_MITM) == 0 ||
          numeric_io(config->io_capability);
+}
+
+static void clear_bond(struct hci_le_secure_gatt_session_s *secure)
+{
+  secure->pairing_method = 0;
+  secure->encryption_key_size = 0;
+  secure->received_key_mask = 0;
+  secure->peer_identity_address_type = 0;
+  memset(secure->peer_identity_address, 0,
+         sizeof(secure->peer_identity_address));
+  memset(secure->ltk, 0, sizeof(secure->ltk));
+  memset(secure->peer_irk, 0, sizeof(secure->peer_irk));
+  memset(secure->peer_csrk, 0, sizeof(secure->peer_csrk));
+  secure->keys_captured = false;
 }
 
 int hci_le_secure_gatt_session_initialize(
@@ -80,6 +96,7 @@ int hci_le_secure_gatt_session_start(
                                       event_callback, event_argument);
   if (ret == 0)
     {
+      clear_bond(secure);
       secure->phase = HCI_LE_SECURE_GATT_CONNECTING;
     }
   return ret;
@@ -138,7 +155,8 @@ static int start_pairing(
   struct hci_smp_client_config_s config =
     {secure->config.local_address,
      {connection->peer_address_type, {0}},
-     secure->config.io_capability, secure->config.auth_req};
+     secure->config.io_capability, secure->config.auth_req,
+     secure->config.responder_key_distribution};
   memcpy(config.peer_address.address, connection->peer_address, 6);
   int ret = hci_smp_client_initialize(
     &secure->smp, &secure->session.acl_tx,
@@ -182,6 +200,18 @@ static int step_pairing(struct hci_le_secure_gatt_session_s *secure,
       case HCI_SMP_CLIENT_CONFIRM_NUMERIC:
         return HCI_LE_SECURE_GATT_CONFIRM_NUMERIC;
       case HCI_SMP_CLIENT_ENCRYPTED_ACTION:
+        secure->pairing_method = secure->smp.initiator.method;
+        secure->encryption_key_size =
+          secure->smp.initiator.encryption_key_size;
+        secure->received_key_mask = secure->smp.received_key_mask;
+        secure->peer_identity_address_type =
+          secure->smp.peer_identity_address_type;
+        memcpy(secure->peer_identity_address,
+               secure->smp.peer_identity_address, 6);
+        memcpy(secure->ltk, secure->smp.initiator.ltk, 16);
+        memcpy(secure->peer_irk, secure->smp.peer_irk, 16);
+        memcpy(secure->peer_csrk, secure->smp.peer_csrk, 16);
+        secure->keys_captured = true;
         (void)hci_smp_client_uninitialize(&secure->smp);
         secure->phase = HCI_LE_SECURE_GATT_GATT;
         return HCI_LE_SECURE_GATT_PAIRED;

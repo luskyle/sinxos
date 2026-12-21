@@ -91,7 +91,7 @@ static struct hci_smp_initiator_config_s make_config(
 {
   struct hci_smp_initiator_config_s config =
   {
-    local_address, peer_address, io, auth, random_bytes, rng
+    local_address, peer_address, io, auth, 0, random_bytes, rng
   };
   return config;
 }
@@ -411,6 +411,57 @@ static void response_and_peer_key_failures(void)
          engine.state == HCI_SMP_INITIATOR_FAILED);
 }
 
+static void key_distribution_negotiation(void)
+{
+  struct rng_s rng = {0x1020304050607080u, 0};
+  struct hci_smp_initiator_s engine;
+  struct hci_smp_initiator_config_s config =
+    make_config(&rng, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC);
+  config.responder_key_distribution =
+    SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY;
+  uint8_t output[SMP_MAX_PDU];
+  size_t length;
+  memset(&engine, 0, sizeof(engine));
+  assert(!hci_smp_initiator_initialize(&engine, &config));
+  assert(!hci_smp_initiator_start(&engine, output, SMP_MAX_PDU, &length));
+  assert(length == 7 && output[0] == SMP_OP_PAIRING_REQUEST &&
+         output[5] == 0 &&
+         output[6] == (SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY));
+  struct smp_pairing_s pairing =
+    {SMP_IO_NO_INPUT_OUTPUT, 0, SMP_AUTH_SC, 16, 0, SMP_DIST_IDENTITY_KEY};
+  uint8_t encoded[16];
+  size_t encoded_length;
+  assert(!smp_encode_pairing(SMP_OP_PAIRING_RESPONSE, &pairing, encoded,
+                             sizeof(encoded), &encoded_length));
+  assert(!hci_smp_initiator_submit(&engine, encoded, encoded_length));
+  assert(hci_smp_initiator_step(&engine, output, SMP_MAX_PDU, &length) ==
+         HCI_SMP_INITIATOR_SEND_PDU &&
+         engine.peer_pairing.responder_key_distribution ==
+           SMP_DIST_IDENTITY_KEY);
+  assert(!hci_smp_initiator_uninitialize(&engine));
+
+  const uint8_t invalid_responses[] =
+    {SMP_DIST_ENCRYPTION_KEY, SMP_DIST_SIGNING_KEY};
+  for (unsigned int i = 0; i < 2; i++)
+    {
+      config.responder_key_distribution = i == 0 ?
+        (SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY) :
+        SMP_DIST_IDENTITY_KEY;
+      pairing.responder_key_distribution = invalid_responses[i];
+      assert(!smp_encode_pairing(SMP_OP_PAIRING_RESPONSE, &pairing, encoded,
+                                 sizeof(encoded), &encoded_length));
+      memset(&engine, 0, sizeof(engine));
+      assert(!hci_smp_initiator_initialize(&engine, &config));
+      assert(!hci_smp_initiator_start(&engine, output, SMP_MAX_PDU,
+                                      &length));
+      assert(!hci_smp_initiator_submit(&engine, encoded, encoded_length));
+      assert(hci_smp_initiator_step(&engine, output, SMP_MAX_PDU, &length) ==
+             HCI_SMP_INITIATOR_FAILED_ACTION && length == 2 &&
+             output[1] == SMP_ERROR_PAIRING_NOT_SUPPORTED);
+      assert(!hci_smp_initiator_uninitialize(&engine));
+    }
+}
+
 static void confirm_and_dhkey_tampering(void)
 {
   struct rng_s rng = {0xfaceb00c12345678u, 0};
@@ -476,6 +527,9 @@ static void validation_rng_and_capacity(void)
   config.peer_address.type = 4;
   assert(hci_smp_initiator_initialize(&engine, &config) == -EINVAL);
   config.peer_address.type = 1;
+  config.responder_key_distribution = SMP_DIST_ENCRYPTION_KEY;
+  assert(hci_smp_initiator_initialize(&engine, &config) == -EINVAL);
+  config.responder_key_distribution = 0;
   assert(!hci_smp_initiator_initialize(&engine, &config));
   assert(hci_smp_initiator_initialize(&engine, &config) == -EINVAL);
   uint8_t output[SMP_MAX_PDU];
@@ -565,6 +619,7 @@ int main(void)
   numeric_comparison_accept();
   numeric_rejection_and_peer_failure();
   response_and_peer_key_failures();
+  key_distribution_negotiation();
   confirm_and_dhkey_tampering();
   validation_rng_and_capacity();
   wrong_command_and_malformed();

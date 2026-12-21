@@ -31,6 +31,7 @@ struct hci_le_secure_gatt_config_s
   struct hci_smp_address_s local_address;
   uint8_t io_capability;
   uint8_t auth_req;
+  uint8_t responder_key_distribution;
 };
 
 struct hci_le_secure_gatt_session_s
@@ -40,6 +41,17 @@ struct hci_le_secure_gatt_session_s
   struct hci_smp_client_s smp;
   struct hci_le_secure_gatt_config_s config;
   uint8_t phase;
+  /* Valid only while keys_captured is true. The outputs remain in RAM after
+   * disconnect and are cleared when a new session starts or on teardown. */
+  uint8_t pairing_method;
+  uint8_t encryption_key_size;
+  uint8_t received_key_mask;
+  uint8_t peer_identity_address_type;
+  uint8_t peer_identity_address[6];
+  uint8_t ltk[16];
+  uint8_t peer_irk[16];
+  uint8_t peer_csrk[16];
+  bool keys_captured;
 };
 
 /* Initialize controller and the scan/connect/GATT session, retaining SMP local

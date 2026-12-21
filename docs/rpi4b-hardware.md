@@ -6777,3 +6777,33 @@ ELF为`031d1eaaf3dae40a43b843993998bad79ac4e215fd968c38415d7ba97022c973`。
 证据见`/tmp/sinxos-secure-gatt-arm64-20261221`及归档
 `/tmp/sinxos-secure-gatt-final-archive-20261221`。尚无Passkey/OOB、密钥分发/持久化、
 Responder、多连接、boot调用或真机配对；全部20类硬件范围和原物理恢复顺序保持。
+
+### 2026-12-21：SMP 绑定密钥分发（模型，仅 RAM）
+
+`HCI_SMP_INITIATOR`新增`responder_key_distribution`配置，Pairing Request可请求
+Identity/Signing密钥，Pairing Response只接受本地请求子集且拒绝Encryption/Link
+Key或本地未请求位。`HCI_SMP_CLIENT`在协商到responder密钥且Encryption Change成功
+后进入DISTRIBUTING，按Identity Information→Identity Address Information→Signing
+Information接收Identity-only、Signing-only或两者，`received_key_mask`只给已完成
+的SMP协议位。错序/畸形/未请求PDU发送Pairing Failed；任何分发失败、传输故障或
+远端Pairing Failed都会擦除部分IRK、身份地址、CSRK和分发缓冲，未全部收齐不会
+返回ENCRYPTED。
+
+`HCI_LE_SECURE_GATT_SESSION`在协商到responder密钥时等待全部分发完成才释放SMP
+绑定并返回PAIRED/开放GATT。成功后RAM保留pairing_method、encryption_key_size、
+received_key_mask、peer身份地址、LTK、IRK、CSRK与keys_captured；新一次成功的
+session start或uninitialize清除这些字段。密钥不写入非易失存储，不提供重连安全
+数据库、Encryption/Link Key或本地分发、Passkey/OOB、Responder、多连接或boot常驻
+入口。
+
+Initiator 33份、Client 38份、安全GATT 29份错误实现全部编译成功并被断言拒绝；
+完整蓝牙回归、Pi 4B配置隔离和真实BSP ARM64库/普通ELF/镜像/强制五API ELF通过，
+强制ELF无未解析符号，普通镜像无安全会话入口。普通ELF SHA-256为
+`549dcebce89b8ef6d5ad326c9577244df2d5ac5f4b7c894fa2100e4705c6c1f4`，镜像为
+`5b96f878de806f3c39c1b10b81412290e4d2c54d4cb7c540520b27fa6ab16932`，强制五API
+ELF为`2657e239c50d76f2d1c83e2ffbcb173ceb38e8f426e2059c076d50aa4a3b620d`。
+证据见`/tmp/sinxos-secure-bond-gatt-arm64-20261221`及归档
+`/tmp/sinxos-secure-bond-gatt-final-archive-20261221`；完整构建目录1068个文件已
+逐文件核对SHA-256后清理。此次没有访问或复位真实板卡，`hardware_verified=false`；
+蓝牙真机初始化、真实对端配对/重连与故障恢复仍未验收，全部20类硬件范围和原物理
+恢复顺序保持。

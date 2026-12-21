@@ -175,7 +175,8 @@ static void swap_public(uint8_t output[64], const uint8_t input[64])
 
 static void setup_idle(
   struct hci_transport_s *transport,
-  struct hci_le_secure_gatt_session_s *secure, uint8_t io, uint8_t auth)
+  struct hci_le_secure_gatt_session_s *secure, uint8_t io, uint8_t auth,
+  uint8_t distribution)
 {
   memset(&model, 0, sizeof(model));
   memset(transport, 0, sizeof(*transport));
@@ -183,7 +184,7 @@ static void setup_idle(
   append_controller_init();
   assert(!hci_transport_initialize(transport, &ops));
   const struct hci_le_secure_gatt_config_s config =
-    {{0, {1, 2, 3, 4, 5, 6}}, io, auth};
+    {{0, {1, 2, 3, 4, 5, 6}}, io, auth, distribution};
   assert(!hci_le_secure_gatt_session_initialize(
            secure, transport, &policy, 1000, NULL, NULL, NULL, NULL, NULL,
            NULL, &config));
@@ -191,9 +192,10 @@ static void setup_idle(
 
 static void setup_connected(
   struct hci_transport_s *transport,
-  struct hci_le_secure_gatt_session_s *secure, uint8_t io, uint8_t auth)
+  struct hci_le_secure_gatt_session_s *secure, uint8_t io, uint8_t auth,
+  uint8_t distribution)
 {
-  setup_idle(transport, secure, io, auth);
+  setup_idle(transport, secure, io, auth, distribution);
   secure->session.request = request;
   assert(!hci_acl_tx_initialize(&secure->session.acl_tx, transport, 128, 4));
   assert(!hci_gatt_client_initialize(&secure->session.gatt,
@@ -221,10 +223,19 @@ static int secure_step(struct hci_le_secure_gatt_session_s *secure)
   return hci_le_secure_gatt_session_step(secure, 1000, NULL, NULL, NULL, NULL);
 }
 
+static bool bytes_zero(const uint8_t *bytes, size_t length)
+{
+  for (size_t i = 0; i < length; i++)
+    if (bytes[i] != 0) return false;
+  return true;
+}
+
 static void append_smp_pairing_response(void)
 {
   append_completion();
-  const uint8_t response[] = {2, 3, 0, SMP_AUTH_SC, 16, 0, 0};
+  const uint8_t response[] =
+    {2, 3, 0, SMP_AUTH_SC, 16, 0,
+     SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY};
   append_acl(SMP_CID_FIXED, response, sizeof(response));
 }
 
@@ -232,7 +243,8 @@ static void just_works_to_gatt_and_disconnect(void)
 {
   struct hci_transport_s transport;
   struct hci_le_secure_gatt_session_s secure;
-  setup_connected(&transport, &secure, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC);
+  setup_connected(&transport, &secure, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC,
+                  SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY);
   for (unsigned int i = 0; i < 10; i++) append_rand(0, (uint8_t)(i + 1));
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PROGRESS &&
          secure.phase == HCI_LE_SECURE_GATT_PAIRING &&
@@ -286,9 +298,37 @@ static void just_works_to_gatt_and_disconnect(void)
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_WAIT);
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PROGRESS);
   append_encryption_change();
+  assert(secure_step(&secure) == HCI_LE_SECURE_GATT_WAIT &&
+         secure.smp.state == HCI_SMP_CLIENT_DISTRIBUTING);
+  const uint8_t irk[16] =
+    {0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
+     0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f};
+  const uint8_t identity_address[] =
+    {SMP_OP_IDENTITY_ADDRESS_INFORMATION, 1, 6, 5, 4, 3, 2, 1};
+  const uint8_t csrk[16] =
+    {0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27,
+     0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f};
+  uint8_t distribution[17] = {SMP_OP_IDENTITY_INFORMATION};
+  memcpy(distribution + 1, irk, 16);
+  append_acl(SMP_CID_FIXED, distribution, sizeof(distribution));
+  assert(secure_step(&secure) == HCI_LE_SECURE_GATT_WAIT);
+  append_acl(SMP_CID_FIXED, identity_address, sizeof(identity_address));
+  assert(secure_step(&secure) == HCI_LE_SECURE_GATT_WAIT);
+  distribution[0] = SMP_OP_SIGNING_INFORMATION;
+  memcpy(distribution + 1, csrk, 16);
+  append_acl(SMP_CID_FIXED, distribution, sizeof(distribution));
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PAIRED &&
          secure.phase == HCI_LE_SECURE_GATT_GATT &&
-         secure.smp.identity == NULL);
+         secure.smp.identity == NULL && secure.keys_captured &&
+         (secure.ltk[0] != 0 || secure.ltk[1] != 0 || secure.ltk[15] != 0) &&
+         !memcmp(secure.peer_irk, irk, 16) &&
+         !memcmp(secure.peer_csrk, csrk, 16) &&
+         secure.peer_identity_address_type == 1 &&
+         !memcmp(secure.peer_identity_address, identity_address + 2, 6) &&
+         secure.encryption_key_size == 16 &&
+         secure.pairing_method == HCI_SMP_INITIATOR_METHOD_JUST_WORKS &&
+         secure.received_key_mask ==
+           (SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY));
 
   assert(!hci_le_gatt_session_enqueue_exchange_mtu(&secure.session, NULL));
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PROGRESS);
@@ -307,15 +347,47 @@ static void just_works_to_gatt_and_disconnect(void)
          secure.phase == HCI_LE_SECURE_GATT_IDLE &&
          secure.session.state == HCI_LE_GATT_SESSION_IDLE &&
          secure.session.worker.identity == NULL);
+  assert(secure.keys_captured);
   assert(!hci_le_secure_gatt_session_uninitialize(&secure) &&
          secure.identity == NULL);
+}
+
+static void new_session_clears_retained_bond(void)
+{
+  struct hci_transport_s transport;
+  struct hci_le_secure_gatt_session_s secure;
+  setup_idle(&transport, &secure, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 0);
+  assert(secure.phase == HCI_LE_SECURE_GATT_IDLE);
+  secure.pairing_method = HCI_SMP_INITIATOR_METHOD_JUST_WORKS;
+  secure.encryption_key_size = 16;
+  secure.received_key_mask = SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY;
+  secure.peer_identity_address_type = 1;
+  memset(secure.peer_identity_address, 0xa5,
+         sizeof(secure.peer_identity_address));
+  memset(secure.ltk, 0xb6, sizeof(secure.ltk));
+  memset(secure.peer_irk, 0xc7, sizeof(secure.peer_irk));
+  memset(secure.peer_csrk, 0xd8, sizeof(secure.peer_csrk));
+  secure.keys_captured = true;
+  const uint8_t scan_parameters[] = {4, 0x0e, 4, 1, 0x0b, 0x20, 0};
+  const uint8_t scan_enable[] = {4, 0x0e, 4, 1, 0x0c, 0x20, 0};
+  append(scan_parameters, sizeof(scan_parameters));
+  append(scan_enable, sizeof(scan_enable));
+  assert(!hci_le_secure_gatt_session_start(&secure, &request, 1000, NULL,
+                                           NULL));
+  assert(secure.phase == HCI_LE_SECURE_GATT_CONNECTING &&
+         !secure.keys_captured && secure.pairing_method == 0 &&
+         secure.encryption_key_size == 0 && secure.received_key_mask == 0 &&
+         secure.peer_identity_address_type == 0 &&
+         bytes_zero(secure.peer_identity_address, 6) &&
+         bytes_zero(secure.ltk, 16) && bytes_zero(secure.peer_irk, 16) &&
+         bytes_zero(secure.peer_csrk, 16));
 }
 
 static void pairing_failure_never_opens_gatt(void)
 {
   struct hci_transport_s transport;
   struct hci_le_secure_gatt_session_s secure;
-  setup_connected(&transport, &secure, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC);
+  setup_connected(&transport, &secure, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 0);
   for (unsigned int i = 0; i < 10; i++) append_rand(0, (uint8_t)i);
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PROGRESS);
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_WAIT);
@@ -339,7 +411,7 @@ static void start_transition_and_pairing_disconnect(void)
 {
   struct hci_transport_s transport;
   struct hci_le_secure_gatt_session_s secure;
-  setup_idle(&transport, &secure, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC);
+  setup_idle(&transport, &secure, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 0);
   const uint8_t scan_parameters[] = {4, 0x0e, 4, 1, 0x0b, 0x20, 0};
   const uint8_t scan_enable[] = {4, 0x0e, 4, 1, 0x0c, 0x20, 0};
   append(scan_parameters, sizeof(scan_parameters));
@@ -352,7 +424,7 @@ static void start_transition_and_pairing_disconnect(void)
                                           NULL) == -EBUSY);
   assert(hci_le_secure_gatt_session_uninitialize(&secure) == -EBUSY);
 
-  setup_connected(&transport, &secure, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC);
+  setup_connected(&transport, &secure, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 0);
   for (unsigned int i = 0; i < 10; i++) append_rand(0, (uint8_t)i);
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PROGRESS);
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_WAIT);
@@ -370,7 +442,7 @@ static void numeric_prompt_forwarding(void)
   struct hci_transport_s transport;
   struct hci_le_secure_gatt_session_s secure;
   setup_connected(&transport, &secure, SMP_IO_DISPLAY_YES_NO,
-                  SMP_AUTH_SC | SMP_AUTH_MITM);
+                  SMP_AUTH_SC | SMP_AUTH_MITM, 0);
   for (unsigned int i = 0; i < 10; i++) append_rand(0, (uint8_t)(i + 3));
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PROGRESS);
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_WAIT);
@@ -421,7 +493,7 @@ static void validation_and_numeric_forwarding(void)
   assert(!hci_transport_initialize(&transport, &ops));
   const struct hci_le_secure_gatt_config_s valid =
     {{0, {1, 2, 3, 4, 5, 6}}, SMP_IO_DISPLAY_YES_NO,
-     SMP_AUTH_SC | SMP_AUTH_MITM};
+     SMP_AUTH_SC | SMP_AUTH_MITM, 0};
   assert(hci_le_secure_gatt_session_initialize(
            NULL, &transport, &policy, 1000, NULL, NULL, NULL, NULL, NULL,
            NULL, &valid) == -EINVAL);
@@ -438,11 +510,16 @@ static void validation_and_numeric_forwarding(void)
   assert(hci_le_secure_gatt_session_initialize(
            &secure, &transport, &policy, 1000, NULL, NULL, NULL, NULL, NULL,
            NULL, &invalid) == -EINVAL && model.write_count == 0);
+  invalid = valid;
+  invalid.responder_key_distribution = SMP_DIST_ENCRYPTION_KEY;
+  assert(hci_le_secure_gatt_session_initialize(
+           &secure, &transport, &policy, 1000, NULL, NULL, NULL, NULL, NULL,
+           NULL, &invalid) == -EINVAL && model.write_count == 0);
   setup_connected(&transport, &secure, SMP_IO_DISPLAY_YES_NO,
-                  SMP_AUTH_SC | SMP_AUTH_MITM);
+                  SMP_AUTH_SC | SMP_AUTH_MITM, 0);
   const struct hci_smp_client_config_s smp_config =
     {{0, {1, 2, 3, 4, 5, 6}}, {1, {6, 5, 4, 3, 2, 1}},
-     SMP_IO_DISPLAY_YES_NO, SMP_AUTH_SC | SMP_AUTH_MITM};
+     SMP_IO_DISPLAY_YES_NO, SMP_AUTH_SC | SMP_AUTH_MITM, 0};
   assert(!hci_smp_client_initialize(&secure.smp, &secure.session.acl_tx,
                                     0x345, &smp_config));
   secure.phase = HCI_LE_SECURE_GATT_CONNECTING;
@@ -468,7 +545,7 @@ static void gatt_phase_fault_is_exposed(void)
 {
   struct hci_transport_s transport;
   struct hci_le_secure_gatt_session_s secure;
-  setup_connected(&transport, &secure, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC);
+  setup_connected(&transport, &secure, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 0);
   secure.phase = HCI_LE_SECURE_GATT_GATT;
   assert(!hci_le_gatt_session_enqueue_exchange_mtu(&secure.session, NULL));
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PROGRESS);
@@ -486,6 +563,7 @@ int main(void)
 {
   prepare_peer_public();
   just_works_to_gatt_and_disconnect();
+  new_session_clears_retained_bond();
   pairing_failure_never_opens_gatt();
   start_transition_and_pairing_disconnect();
   numeric_prompt_forwarding();

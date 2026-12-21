@@ -57,6 +57,8 @@ static bool config_valid(const struct hci_smp_initiator_config_s *config)
   if (config == NULL || config->rng == NULL ||
       config->io_capability > SMP_IO_KEYBOARD_DISPLAY ||
       config->local_address.type > 3 || config->peer_address.type > 3 ||
+      (config->responder_key_distribution &
+       (uint8_t)~(SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY)) != 0 ||
       (config->auth_req & SMP_AUTH_SC) == 0 ||
       (config->auth_req & (uint8_t)~SMP_AUTH_ALLOWED_MASK) != 0 ||
       (config->auth_req & SMP_AUTH_BONDING_MASK) > SMP_AUTH_BONDING ||
@@ -123,7 +125,8 @@ int hci_smp_initiator_start(struct hci_smp_initiator_s *initiator,
   uint8_t local_random[16];
   struct smp_pairing_s pairing =
     {initiator->config.io_capability, SMP_OOB_NOT_PRESENT,
-     initiator->config.auth_req, SMP_MAX_ENCRYPTION_KEY_SIZE, 0, 0};
+     initiator->config.auth_req, SMP_MAX_ENCRYPTION_KEY_SIZE, 0,
+     initiator->config.responder_key_distribution};
   int ret = hci_smp_p256_generate(public_be, private_be,
                                   initiator->config.rng,
                                   initiator->config.rng_argument);
@@ -257,7 +260,10 @@ static int process_response(struct hci_smp_initiator_s *initiator,
                         output, capacity, output_length);
     }
   if (response.initiator_key_distribution != 0 ||
-      response.responder_key_distribution != 0)
+      (response.responder_key_distribution &
+       (uint8_t)~initiator->config.responder_key_distribution) != 0 ||
+      (response.responder_key_distribution &
+       (uint8_t)~(SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY)) != 0)
     {
       return fail_local(initiator, SMP_ERROR_PAIRING_NOT_SUPPORTED, output,
                         capacity, output_length);

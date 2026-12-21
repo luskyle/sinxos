@@ -723,21 +723,23 @@ ACL回调安全调用；`step`在transport外执行密码运算并返回SEND_PDU
 CONFIRM_NUMERIC、START_ENCRYPTION、FAILED或WAIT，要求65字节输出缓冲。
 
 配对按Pairing Response→Public Key→Confirm→Random→DHKey Check推进。方法表支持
-Just Works及双方支持MITM/数字确认的Numeric Comparison；Passkey Entry/OOB、非零
-密钥分发、对端不支持SC和非数字确认的MITM组合明确发送Pairing Failed，不误报
-方法支持。流程使用P-256 ECDH、f4确认校验、f5派生MacKey/LTK、g2显示6位passkey、
-f6双向DHKey Check，并保留协商最小加密密钥长度。成功后返回START_ENCRYPTION，LTK/
-密钥长度留在resident对象；失败和完成均擦除私钥、nonce、DHKey、MacKey与确认值，
-MITM确认仅在CONFIRM_NUMERIC后接受一次。对端Pairing Failed无回包收敛，本地协议
-错误返回对应Core reason。
+Just Works及双方支持MITM/数字确认的Numeric Comparison；Passkey Entry/OOB、对端
+不支持SC和非数字确认的MITM组合明确发送Pairing Failed，不误报方法支持。Pairing
+Request可请求responder的Identity/Signing密钥，Pairing Response只接受本地请求的
+子集且拒绝Encryption Key、Link Key或本地未请求位。流程使用P-256 ECDH、f4确认
+校验、f5派生MacKey/LTK、g2显示6位passkey、f6双向DHKey Check，并保留协商最小
+加密密钥长度。成功后返回START_ENCRYPTION，LTK/密钥长度留在resident对象；失败
+和完成均擦除私钥、nonce、DHKey、MacKey与确认值，MITM确认仅在CONFIRM_NUMERIC
+后接受一次。对端Pairing Failed无回包收敛，本地协议错误返回对应Core reason。
 
 模型中的真实对端策略独立计算密钥，验证Just Works与Numeric Comparison的双方
 LTK一致、Nonce/Confirm/DHKey Check字节、数字passkey、MITM方法表、拒绝/篡改/
-不支持方法、RNG首轮和第二轮失败、输出容量不消费输入、状态/终态及秘密擦除。
-32份错误实现全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF
-与镜像/强制六API ELF通过，强制ELF无未解析符号，普通镜像无Initiator入口。尚无
-L2CAP CID6传输适配、LE Rand/Start Encryption控制器接线、Passkey/OOB、密钥分发/
-持久化、Responder角色、并发连接或真机配对证据。
+不支持方法、responder密钥请求/应答子集、RNG首轮和第二轮失败、输出容量不消费
+输入、状态/终态及秘密擦除。33份错误实现全部编译成功并被断言拒绝；完整蓝牙回归
+及真实BSP ARM64库/普通ELF与镜像/强制六API ELF通过，强制ELF无未解析符号，普通
+镜像无Initiator入口。尚无L2CAP CID6传输适配、LE Rand/Start Encryption控制器接线、
+Passkey/OOB、Encryption/Link Key或本地密钥分发、持久化、Responder角色、并发连接
+或真机配对证据。
 
 新增默认关闭的`HCI_SMP_CLIENT`（依赖Initiator/ACL TX/重组/L2CAP/Controller/
 Events），在专用ACL handle上独占运行一次配对阶段。`start`通过重复HCI LE Rand
@@ -750,30 +752,42 @@ ACL调度器。`step`每次处于SENDING时至多写一个ACL分片，否则最�
 Pairing Failed经CID6发送，最后一片写完后才发布FAILED；对端Pairing Failed无回包
 直接失败。Initiator完成后先等待自己的ACL槽退役，再以全零Random/EDIV和派生LTK
 发LE Start Encryption；仅matching handle且status0/enabled1的Encryption Change
-进入ENCRYPTED，其他事件按调用者回调透传。错误CID、畸形/越界SMP PDU、回调或
-IO失败进入FAULT且不重放；重入step返回EBUSY。
+进入ENCRYPTED；若协商出responder Identity/Signing密钥则先进入DISTRIBUTING。
+客户端接受Identity Information→Identity Address Information→Signing Information
+契约，支持仅Identity、仅Signing或两者；received_key_mask只记录已完整接收的SMP
+协议位。错序、畸形或未请求PDU发送Pairing Failed，任何分发失败或对端Pairing
+Failed都会擦除已经收到的部分IRK、身份地址和CSRK，只有全部请求密钥完成后才报告
+ENCRYPTED。其他事件按调用者回调透传；错误CID、畸形/越界SMP PDU、回调或IO失败
+进入FAULT且不重放，重入step返回EBUSY。
 
 模型覆盖10次启动Rand+4次共享秘密Rand、真实ACL额度/分片/CID6请求响应、逐段
 Pairing流程、独立对端LTK/MacKey/DHKey Check一致、Numeric拒绝后发送Failed、
 ACL槽未退役时延后Start Encryption、启动命令字节、Encryption Change成功/失败、
-其他handle事件透传、地址/参数/槽满/故障、终态和重入。27份错误实现全部编译成功
-并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制五API ELF通过，
-强制ELF无未解析符号，普通镜像无SMP Client入口。尚无与GATT Worker的长期共享/
-切换协调器、Passkey/OOB、密钥分发/持久化、Responder、并发连接或真机配对。
+Identity-only/Signing-only/both分发、错序/远端失败后的部分密钥擦除、其他handle
+事件透传、地址/参数/槽满/故障、终态和重入。38份错误实现全部编译成功并被断言
+拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制五API ELF通过，强制ELF
+无未解析符号，普通镜像无SMP Client入口。尚无与GATT Worker的长期共享/切换协调器、
+Passkey/OOB、Encryption/Link Key或本地密钥分发、安全存储/重连、Responder、并发
+连接或真机配对。
 
 新增默认关闭的`HCI_LE_SECURE_GATT_SESSION`（依赖现有GATT会话与SMP Client），
 把扫描/连接、安全配对和GATT操作合成明确阶段。真实连接完成后不再立即开放GATT，
 而是用连接handle和peer地址初始化SMP Client、通过HCI Rand和CID6完成Just Works/
-Numeric Comparison并等待Encryption Change。只有加密成功才释放SMP绑定、返回
-PAIRED并进入GATT阶段；调用者此时可对`secure->session`使用原有GATT enqueue。
+Numeric Comparison并等待Encryption Change。配置可请求responder Identity/Signing
+密钥；协商到这些密钥时继续等待分发完成，只有请求密钥全部收齐才释放SMP绑定、
+返回PAIRED并进入GATT阶段；调用者此时可对`secure->session`使用原有GATT enqueue。
 Numeric提示由外层numeric_confirm转发，错误阶段拒绝。
 
-配对失败、Pairing Failed、加密失败、配对期间断连或协议/IO故障都停留在FAILED，
-不会开放GATT；uninitialize只允许完整回到IDLE。GATT阶段远端断连由基础会话完成
-worker/client/ACL清理并回IDLE，可重新start扫描/配对；基础GATT fault映射到外层
-FAILED。模型验证真实控制器初始化、connected ACL/GATT状态、10+4次HCI Rand、
-CID6 Just Works、延迟Start Encryption、Encryption Change、GATT MTU事务、远端
-断连清理、Pairing Failed隔离、Numeric拒绝、阶段/参数/槽满、故障和重入。18份
-错误实现全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/
-强制五API ELF通过，强制ELF无未解析符号，普通镜像无安全会话入口。尚无Passkey/
-OOB、密钥分发/持久化、Responder、多连接、boot调用或真机配对证据。
+成功绑定后，会话在RAM保留pairing_method、encryption_key_size、收到的协议密钥位、
+peer身份地址、LTK、IRK与CSRK，并用keys_captured标明有效性；这些字段不写入磁盘，
+新会话成功start或uninitialize时清零，分发失败/配对失败不会发布或保留部分密钥。
+配对失败、Pairing Failed、加密/分发失败、配对期间断连或协议/IO故障都停留在
+FAILED，不会开放GATT；uninitialize只允许完整回到IDLE。GATT阶段远端断连由基础
+会话完成worker/client/ACL清理并回IDLE，可重新start扫描/配对；基础GATT fault映射
+到外层FAILED。模型验证真实控制器初始化、connected ACL/GATT状态、10+4次HCI Rand、
+CID6 Just Works、延迟Start Encryption、Encryption Change、IRK/地址/CSRK分发与
+RAM留存、新start清理、GATT MTU事务、远端断连清理、Pairing Failed隔离、Numeric
+拒绝、阶段/参数/槽满、故障和重入。29份错误实现全部编译成功并被断言拒绝；完整
+蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制五API ELF通过，强制ELF无未解析
+符号，普通镜像无安全会话入口。尚无Passkey/OOB、磁盘持久化安全数据库与重连、
+Encryption/Link Key或本地密钥分发、Responder、多连接、boot调用或真机配对证据。

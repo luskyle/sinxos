@@ -18,6 +18,7 @@ enum hci_smp_client_state_e
   HCI_SMP_CLIENT_WAITING,
   HCI_SMP_CLIENT_WAIT_NUMERIC,
   HCI_SMP_CLIENT_WAIT_ENCRYPTION,
+  HCI_SMP_CLIENT_DISTRIBUTING,
   HCI_SMP_CLIENT_ENCRYPTED,
   HCI_SMP_CLIENT_FAILED,
   HCI_SMP_CLIENT_FAULT
@@ -39,6 +40,7 @@ struct hci_smp_client_config_s
   struct hci_smp_address_s peer_address;
   uint8_t io_capability;
   uint8_t auth_req;
+  uint8_t responder_key_distribution;
 };
 
 struct hci_smp_client_s
@@ -56,6 +58,16 @@ struct hci_smp_client_s
   bool terminal_after_send;
   bool encryption_start_pending;
   bool stepping;
+  bool identity_irk_received;
+  /* Completed SMP key-distribution bits; partially received keys are erased
+   * if distribution fails. */
+  uint8_t received_key_mask;
+  uint8_t peer_identity_address_type;
+  uint8_t peer_identity_address[6];
+  uint8_t peer_irk[16];
+  uint8_t peer_csrk[16];
+  uint8_t distribution_input[SMP_MAX_PDU];
+  uint16_t distribution_length;
   unsigned int timeout_us;
   hci_transport_event_fn event_callback;
   void *event_argument;
