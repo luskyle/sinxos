@@ -94,7 +94,7 @@ static bool record_valid(const struct hci_le_bond_record_s *record)
 {
   if (record == NULL || record->peer_address_type > 1 ||
       record->pairing_method < HCI_LE_BOND_PAIRING_JUST_WORKS ||
-      record->pairing_method > HCI_LE_BOND_PAIRING_NUMERIC_COMPARISON ||
+      record->pairing_method > HCI_LE_BOND_PAIRING_PASSKEY_ENTRY ||
       record->encryption_key_size < SMP_MIN_ENCRYPTION_KEY_SIZE ||
       record->encryption_key_size > SMP_MAX_ENCRYPTION_KEY_SIZE ||
       (record->received_key_mask & (uint8_t)~HCI_LE_BOND_ALLOWED_KEYS) != 0)

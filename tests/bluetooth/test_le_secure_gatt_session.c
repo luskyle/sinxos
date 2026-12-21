@@ -184,7 +184,7 @@ static void setup_idle_store(
   append_controller_init();
   assert(!hci_transport_initialize(transport, &ops));
   const struct hci_le_secure_gatt_config_s config =
-    {{0, {1, 2, 3, 4, 5, 6}}, io, auth, distribution, bond_store};
+    {{0, {1, 2, 3, 4, 5, 6}}, io, auth, distribution, bond_store, false, 0};
   assert(!hci_le_secure_gatt_session_initialize(
            secure, transport, &policy, 1000, NULL, NULL, NULL, NULL, NULL,
            NULL, &config));
@@ -456,6 +456,43 @@ static void bonded_reconnect_uses_stored_ltk(void)
   assert(!hci_le_secure_gatt_session_uninitialize(&secure));
   assert(!hci_le_bond_store_uninitialize(&store));
 
+  const uint8_t passkey_bonds[] =
+    {HCI_LE_BOND_PAIRING_PASSKEY_DISPLAY,
+     HCI_LE_BOND_PAIRING_PASSKEY_ENTRY};
+  const uint8_t passkey_methods[] =
+    {HCI_SMP_INITIATOR_METHOD_PASSKEY_DISPLAY,
+     HCI_SMP_INITIATOR_METHOD_PASSKEY_ENTRY};
+  const uint8_t passkey_io[] = {SMP_IO_DISPLAY_ONLY, SMP_IO_KEYBOARD_ONLY};
+  for (unsigned int case_index = 0; case_index < 2; case_index++)
+    {
+      memset(&store, 0, sizeof(store));
+      assert(!hci_le_bond_store_initialize(&store));
+      struct hci_le_bond_record_s passkey_bond;
+      memset(&passkey_bond, 0, sizeof(passkey_bond));
+      passkey_bond.peer_address_type = 1;
+      memcpy(passkey_bond.peer_address, peer, 6);
+      passkey_bond.pairing_method = passkey_bonds[case_index];
+      passkey_bond.encryption_key_size = 16;
+      for (unsigned int i = 0; i < 16; i++) passkey_bond.ltk[i] = i + 1;
+      assert(!hci_le_bond_store_put(&store, &passkey_bond));
+      setup_connected_store(&transport, &secure, passkey_io[case_index],
+                            SMP_AUTH_SC | SMP_AUTH_MITM, 0, &store);
+      append_command_status(HCI_OP_LE_START_ENCRYPTION);
+      assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PROGRESS &&
+             secure.phase == HCI_LE_SECURE_GATT_REENCRYPTING);
+      append_encryption_change();
+      assert(secure_step(&secure) == HCI_LE_SECURE_GATT_REENCRYPTED &&
+             secure.phase == HCI_LE_SECURE_GATT_GATT &&
+             secure.pairing_method == passkey_methods[case_index] &&
+             secure.keys_captured &&
+             !memcmp(secure.ltk, passkey_bond.ltk, 16));
+      append(just_works_disconnected, sizeof(just_works_disconnected));
+      assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PROGRESS &&
+             secure.phase == HCI_LE_SECURE_GATT_IDLE);
+      assert(!hci_le_secure_gatt_session_uninitialize(&secure));
+      assert(!hci_le_bond_store_uninitialize(&store));
+    }
+
   memset(&store, 0, sizeof(store));
   assert(!hci_le_bond_store_initialize(&store));
   struct hci_le_bond_record_s record;
@@ -549,12 +586,66 @@ static void no_store_still_starts_pairing(void)
   struct hci_transport_s transport;
   struct hci_le_secure_gatt_session_s secure;
   setup_connected(&transport, &secure, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 0);
+  secure.config.passkey_available = true;
+  secure.config.passkey = 123456u;
   for (unsigned int i = 0; i < 10; i++) append_rand(0, (uint8_t)i);
   assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PROGRESS &&
          secure.phase == HCI_LE_SECURE_GATT_PAIRING &&
          secure.reconnect.identity == NULL &&
          secure.smp.identity == &secure.smp &&
+         secure.smp.initiator.config.passkey_available &&
+         secure.smp.initiator.config.passkey == 123456u &&
          secure.smp.state == HCI_SMP_CLIENT_SENDING);
+}
+
+static void pairing_passkey_methods_are_stored(void)
+{
+  const uint8_t methods[] =
+    {HCI_SMP_INITIATOR_METHOD_PASSKEY_DISPLAY,
+     HCI_SMP_INITIATOR_METHOD_PASSKEY_ENTRY};
+  const uint8_t stored_methods[] =
+    {HCI_LE_BOND_PAIRING_PASSKEY_DISPLAY,
+     HCI_LE_BOND_PAIRING_PASSKEY_ENTRY};
+  for (unsigned int i = 0; i < 2; i++)
+    {
+      struct hci_transport_s transport;
+      struct hci_le_secure_gatt_session_s secure;
+      struct hci_le_bond_store_s store;
+      memset(&store, 0, sizeof(store));
+      assert(!hci_le_bond_store_initialize(&store));
+      setup_connected_store(&transport, &secure, SMP_IO_KEYBOARD_DISPLAY,
+                            SMP_AUTH_SC | SMP_AUTH_MITM, 0, &store);
+      const struct hci_smp_client_config_s config =
+        {{0, {1, 2, 3, 4, 5, 6}}, {1, {6, 5, 4, 3, 2, 1}},
+         SMP_IO_KEYBOARD_DISPLAY, SMP_AUTH_SC | SMP_AUTH_MITM, 0,
+         false, 0};
+      assert(!hci_smp_client_initialize(&secure.smp,
+                                        &secure.session.acl_tx, 0x345,
+                                        &config));
+      secure.phase = HCI_LE_SECURE_GATT_PAIRING;
+      secure.smp.state = HCI_SMP_CLIENT_WAIT_ENCRYPTION;
+      secure.smp.initiator.method = methods[i];
+      secure.smp.initiator.encryption_key_size = 16;
+      for (unsigned int j = 0; j < 16; j++)
+        secure.smp.initiator.ltk[j] = (uint8_t)(i * 0x20u + j + 1u);
+      append_encryption_change();
+      assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PAIRED &&
+             secure.phase == HCI_LE_SECURE_GATT_GATT &&
+             secure.smp.identity == NULL &&
+             secure.pairing_method == methods[i] &&
+             secure.keys_captured);
+      struct hci_le_bond_record_s saved;
+      const uint8_t peer_address[6] = {6, 5, 4, 3, 2, 1};
+      assert(!hci_le_bond_store_find(&store, 1, peer_address, &saved) &&
+             saved.pairing_method == stored_methods[i] &&
+             !memcmp(saved.ltk, secure.ltk, 16));
+      const uint8_t disconnected[] = {4, 0x05, 4, 0, 0x45, 0x03, 0x13};
+      append(disconnected, sizeof(disconnected));
+      assert(secure_step(&secure) == HCI_LE_SECURE_GATT_PROGRESS &&
+             secure.phase == HCI_LE_SECURE_GATT_IDLE);
+      assert(!hci_le_secure_gatt_session_uninitialize(&secure));
+      assert(!hci_le_bond_store_uninitialize(&store));
+    }
 }
 
 static void pairing_failure_never_opens_gatt(void)
@@ -667,7 +758,7 @@ static void validation_and_numeric_forwarding(void)
   assert(!hci_transport_initialize(&transport, &ops));
   const struct hci_le_secure_gatt_config_s valid =
     {{0, {1, 2, 3, 4, 5, 6}}, SMP_IO_DISPLAY_YES_NO,
-     SMP_AUTH_SC | SMP_AUTH_MITM, 0, NULL};
+     SMP_AUTH_SC | SMP_AUTH_MITM, 0, NULL, false, 0};
   assert(hci_le_secure_gatt_session_initialize(
            NULL, &transport, &policy, 1000, NULL, NULL, NULL, NULL, NULL,
            NULL, &valid) == -EINVAL);
@@ -696,11 +787,17 @@ static void validation_and_numeric_forwarding(void)
   assert(hci_le_secure_gatt_session_initialize(
            &secure, &transport, &policy, 1000, NULL, NULL, NULL, NULL, NULL,
            NULL, &invalid) == -EINVAL && model.write_count == 0);
+  invalid = valid;
+  invalid.passkey_available = true;
+  invalid.passkey = 1000000u;
+  assert(hci_le_secure_gatt_session_initialize(
+           &secure, &transport, &policy, 1000, NULL, NULL, NULL, NULL, NULL,
+           NULL, &invalid) == -EINVAL && model.write_count == 0);
   setup_connected(&transport, &secure, SMP_IO_DISPLAY_YES_NO,
                   SMP_AUTH_SC | SMP_AUTH_MITM, 0);
   const struct hci_smp_client_config_s smp_config =
     {{0, {1, 2, 3, 4, 5, 6}}, {1, {6, 5, 4, 3, 2, 1}},
-     SMP_IO_DISPLAY_YES_NO, SMP_AUTH_SC | SMP_AUTH_MITM, 0};
+     SMP_IO_DISPLAY_YES_NO, SMP_AUTH_SC | SMP_AUTH_MITM, 0, false, 0};
   assert(!hci_smp_client_initialize(&secure.smp, &secure.session.acl_tx,
                                     0x345, &smp_config));
   secure.phase = HCI_LE_SECURE_GATT_CONNECTING;
@@ -748,6 +845,7 @@ int main(void)
   bonded_reconnect_uses_stored_ltk();
   missing_bond_falls_back_to_pairing();
   no_store_still_starts_pairing();
+  pairing_passkey_methods_are_stored();
   pairing_failure_never_opens_gatt();
   start_transition_and_pairing_disconnect();
   numeric_prompt_forwarding();

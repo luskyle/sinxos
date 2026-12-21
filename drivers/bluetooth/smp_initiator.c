@@ -7,6 +7,9 @@
 #include "sinxos/string.h"
 #include "smp_initiator.h"
 
+#define SMP_INITIATOR_PASSKEY_MAX 999999u
+#define SMP_INITIATOR_PASSKEY_LIMIT 4294000000u
+
 static bool valid(const struct hci_smp_initiator_s *initiator)
 {
   return initiator != NULL && initiator->identity == initiator;
@@ -52,6 +55,50 @@ static bool io_supports_numeric(uint8_t io)
   return io == SMP_IO_DISPLAY_YES_NO || io == SMP_IO_KEYBOARD_DISPLAY;
 }
 
+static bool passkey_method(uint8_t method)
+{
+  return method == HCI_SMP_INITIATOR_METHOD_PASSKEY_DISPLAY ||
+         method == HCI_SMP_INITIATOR_METHOD_PASSKEY_ENTRY;
+}
+
+static uint8_t passkey_io_method(uint8_t local, uint8_t peer)
+{
+  if (peer == SMP_IO_KEYBOARD_ONLY &&
+      (local == SMP_IO_DISPLAY_ONLY || local == SMP_IO_DISPLAY_YES_NO ||
+       local == SMP_IO_KEYBOARD_DISPLAY))
+    {
+      return HCI_SMP_INITIATOR_METHOD_PASSKEY_DISPLAY;
+    }
+  if (local == SMP_IO_KEYBOARD_ONLY &&
+      (peer == SMP_IO_DISPLAY_ONLY || peer == SMP_IO_DISPLAY_YES_NO ||
+       peer == SMP_IO_KEYBOARD_DISPLAY))
+    {
+      return HCI_SMP_INITIATOR_METHOD_PASSKEY_ENTRY;
+    }
+  if (local == SMP_IO_KEYBOARD_DISPLAY && peer == SMP_IO_DISPLAY_ONLY)
+    {
+      return HCI_SMP_INITIATOR_METHOD_PASSKEY_ENTRY;
+    }
+  if (local == SMP_IO_DISPLAY_ONLY && peer == SMP_IO_KEYBOARD_DISPLAY)
+    {
+      return HCI_SMP_INITIATOR_METHOD_PASSKEY_DISPLAY;
+    }
+  return HCI_SMP_INITIATOR_METHOD_NONE;
+}
+
+static void dhkey_r(const struct hci_smp_initiator_s *initiator,
+                    uint8_t r[16])
+{
+  memset(r, 0, 16);
+  if (passkey_method(initiator->method))
+    {
+      r[0] = (uint8_t)initiator->passkey;
+      r[1] = (uint8_t)(initiator->passkey >> 8);
+      r[2] = (uint8_t)(initiator->passkey >> 16);
+      r[3] = (uint8_t)(initiator->passkey >> 24);
+    }
+}
+
 static bool config_valid(const struct hci_smp_initiator_config_s *config)
 {
   if (config == NULL || config->rng == NULL ||
@@ -59,6 +106,8 @@ static bool config_valid(const struct hci_smp_initiator_config_s *config)
       config->local_address.type > 3 || config->peer_address.type > 3 ||
       (config->responder_key_distribution &
        (uint8_t)~(SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY)) != 0 ||
+      (config->passkey_available &&
+       config->passkey > SMP_INITIATOR_PASSKEY_MAX) ||
       (config->auth_req & SMP_AUTH_SC) == 0 ||
       (config->auth_req & (uint8_t)~SMP_AUTH_ALLOWED_MASK) != 0 ||
       (config->auth_req & SMP_AUTH_BONDING_MASK) > SMP_AUTH_BONDING ||
@@ -68,7 +117,7 @@ static bool config_valid(const struct hci_smp_initiator_config_s *config)
       return false;
     }
   if ((config->auth_req & SMP_AUTH_MITM) != 0 &&
-      !io_supports_numeric(config->io_capability))
+      config->io_capability == SMP_IO_NO_INPUT_OUTPUT)
     {
       return false;
     }
@@ -86,6 +135,8 @@ static void erase_transient_secrets(struct hci_smp_initiator_s *initiator,
   secure_zero(initiator->peer_confirm, sizeof(initiator->peer_confirm));
   secure_zero(initiator->dhkey, sizeof(initiator->dhkey));
   secure_zero(initiator->mac_key, sizeof(initiator->mac_key));
+  initiator->passkey = 0;
+  initiator->passkey_round = 0;
   if (erase_ltk)
     {
       secure_zero(initiator->ltk, sizeof(initiator->ltk));
@@ -198,9 +249,10 @@ static int send_local_dhkey_check(struct hci_smp_initiator_s *initiator,
     {initiator->local_pairing.io_capability,
      initiator->local_pairing.oob_flag, initiator->local_pairing.auth_req};
   uint8_t check[16];
-  const uint8_t zero[16] = {0};
+  uint8_t r[16];
+  dhkey_r(initiator, r);
   int ret = hci_smp_f6(initiator->mac_key, initiator->local_random,
-                       initiator->peer_random, zero, io_capability,
+                       initiator->peer_random, r, io_capability,
                        &initiator->config.local_address,
                        &initiator->config.peer_address, check);
   if (ret == 0)
@@ -208,6 +260,7 @@ static int send_local_dhkey_check(struct hci_smp_initiator_s *initiator,
       ret = smp_encode_dhkey_check(check, output, capacity, output_length);
     }
   secure_zero(check, sizeof(check));
+  secure_zero(r, sizeof(r));
   if (ret < 0)
     {
       return ret;
@@ -226,6 +279,69 @@ static int fail_local(struct hci_smp_initiator_s *initiator, uint8_t reason,
   int ret = smp_encode_pairing_failed(reason, output, capacity,
                                       output_length);
   return ret < 0 ? ret : HCI_SMP_INITIATOR_FAILED_ACTION;
+}
+
+static int generate_passkey(struct hci_smp_initiator_s *initiator,
+                            uint32_t *passkey)
+{
+  for (unsigned int attempt = 0; attempt < 16; attempt++)
+    {
+      uint8_t bytes[4];
+      int ret = initiator->config.rng(
+        initiator->config.rng_argument, bytes, sizeof(bytes));
+      if (ret != 0)
+        {
+          secure_zero(bytes, sizeof(bytes));
+          return ret < 0 ? ret : -EIO;
+        }
+      uint32_t raw = (uint32_t)bytes[0] | ((uint32_t)bytes[1] << 8) |
+        ((uint32_t)bytes[2] << 16) | ((uint32_t)bytes[3] << 24);
+      secure_zero(bytes, sizeof(bytes));
+      if (raw < SMP_INITIATOR_PASSKEY_LIMIT)
+        {
+          *passkey = raw % (SMP_INITIATOR_PASSKEY_MAX + 1u);
+          return 0;
+        }
+    }
+  return -EIO;
+}
+
+static int send_passkey_confirm(struct hci_smp_initiator_s *initiator,
+                                uint8_t *output, size_t capacity,
+                                size_t *output_length)
+{
+  uint8_t random[16];
+  uint8_t confirm[16];
+  int ret = initiator->config.rng(initiator->config.rng_argument, random,
+                                  sizeof(random));
+  if (ret != 0)
+    {
+      secure_zero(random, sizeof(random));
+      return fail_local(initiator, SMP_ERROR_UNSPECIFIED_REASON, output,
+                        capacity, output_length);
+    }
+  uint8_t z = (uint8_t)(0x80u |
+    ((initiator->passkey >> initiator->passkey_round) & 1u));
+  ret = hci_smp_f4(initiator->local_public, initiator->peer_public, random,
+                   z, confirm);
+  if (ret == 0)
+    {
+      ret = smp_encode_pairing_confirm(confirm, output, capacity,
+                                       output_length);
+    }
+  if (ret == 0)
+    {
+      memcpy(initiator->local_random, random, sizeof(initiator->local_random));
+    }
+  secure_zero(random, sizeof(random));
+  secure_zero(confirm, sizeof(confirm));
+  if (ret < 0)
+    {
+      return fail_local(initiator, SMP_ERROR_UNSPECIFIED_REASON, output,
+                        capacity, output_length);
+    }
+  initiator->state = HCI_SMP_INITIATOR_WAIT_CONFIRM;
+  return HCI_SMP_INITIATOR_SEND_PDU;
 }
 
 static bool expect_command(const struct smp_pdu_s *pdu, uint8_t command)
@@ -270,11 +386,16 @@ static int process_response(struct hci_smp_initiator_s *initiator,
     }
   bool mitm = ((initiator->local_pairing.auth_req | response.auth_req) &
                SMP_AUTH_MITM) != 0;
-  if (!mitm ||
-      initiator->local_pairing.io_capability == SMP_IO_NO_INPUT_OUTPUT ||
-      response.io_capability == SMP_IO_NO_INPUT_OUTPUT)
+  if (!mitm)
     {
       initiator->method = HCI_SMP_INITIATOR_METHOD_JUST_WORKS;
+    }
+  else if (initiator->local_pairing.io_capability ==
+             SMP_IO_NO_INPUT_OUTPUT ||
+           response.io_capability == SMP_IO_NO_INPUT_OUTPUT)
+    {
+      return fail_local(initiator, SMP_ERROR_AUTHENTICATION_REQUIREMENTS,
+                        output, capacity, output_length);
     }
   else if (io_supports_numeric(initiator->local_pairing.io_capability) &&
            io_supports_numeric(response.io_capability))
@@ -283,8 +404,32 @@ static int process_response(struct hci_smp_initiator_s *initiator,
     }
   else
     {
-      return fail_local(initiator, SMP_ERROR_PAIRING_NOT_SUPPORTED, output,
-                        capacity, output_length);
+      uint8_t method = passkey_io_method(
+        initiator->local_pairing.io_capability, response.io_capability);
+      if (method == HCI_SMP_INITIATOR_METHOD_NONE)
+        {
+          return fail_local(initiator, SMP_ERROR_PAIRING_NOT_SUPPORTED,
+                            output, capacity, output_length);
+        }
+      initiator->method = method;
+      if (method == HCI_SMP_INITIATOR_METHOD_PASSKEY_DISPLAY)
+        {
+          int generated = generate_passkey(initiator, &initiator->passkey);
+          if (generated < 0)
+            {
+              return fail_local(initiator, SMP_ERROR_UNSPECIFIED_REASON,
+                                output, capacity, output_length);
+            }
+        }
+      else if (!initiator->config.passkey_available)
+        {
+          return fail_local(initiator, SMP_ERROR_PAIRING_NOT_SUPPORTED,
+                            output, capacity, output_length);
+        }
+      else
+        {
+          initiator->passkey = initiator->config.passkey;
+        }
     }
   initiator->encryption_key_size = response.max_key_size <
     initiator->local_pairing.max_key_size ? response.max_key_size :
@@ -349,6 +494,10 @@ static int process_public_key(struct hci_smp_initiator_s *initiator,
     }
   secure_zero(peer_be, sizeof(peer_be));
   secure_zero(secret_be, sizeof(secret_be));
+  if (ret == 0 && passkey_method(initiator->method))
+    {
+      ret = send_passkey_confirm(initiator, output, capacity, output_length);
+    }
   return ret;
 }
 
@@ -401,8 +550,14 @@ static int process_random(struct hci_smp_initiator_s *initiator,
     }
   memcpy(initiator->peer_random, random, 16);
   uint8_t confirm[16];
+  uint8_t z = 0;
+  if (passkey_method(initiator->method))
+    {
+      z = (uint8_t)(0x80u |
+        ((initiator->passkey >> initiator->passkey_round) & 1u));
+    }
   int ret = hci_smp_f4(initiator->peer_public, initiator->local_public,
-                       initiator->peer_random, 0, confirm);
+                       initiator->peer_random, z, confirm);
   if (ret < 0 ||
       !equal_constant_time(confirm, initiator->peer_confirm, 16))
     {
@@ -411,6 +566,15 @@ static int process_random(struct hci_smp_initiator_s *initiator,
                         capacity, output_length);
     }
   secure_zero(confirm, sizeof(confirm));
+  if (passkey_method(initiator->method))
+    {
+      initiator->passkey_round++;
+      if (initiator->passkey_round < 20u)
+        {
+          return send_passkey_confirm(initiator, output, capacity,
+                                      output_length);
+        }
+    }
   ret = hci_smp_f5(initiator->dhkey, initiator->local_random,
                    initiator->peer_random, &initiator->config.local_address,
                    &initiator->config.peer_address, initiator->mac_key,
@@ -476,11 +640,13 @@ static int process_dhkey_check(struct hci_smp_initiator_s *initiator,
     {initiator->peer_pairing.io_capability,
      initiator->peer_pairing.oob_flag, initiator->peer_pairing.auth_req};
   uint8_t expected[16];
-  const uint8_t zero[16] = {0};
+  uint8_t r[16];
+  dhkey_r(initiator, r);
   int ret = hci_smp_f6(initiator->mac_key, initiator->peer_random,
-                       initiator->local_random, zero, responder_io,
+                       initiator->local_random, r, responder_io,
                        &initiator->config.peer_address,
                        &initiator->config.local_address, expected);
+  secure_zero(r, sizeof(r));
   if (ret < 0 || !equal_constant_time(received, expected, 16))
     {
       secure_zero(expected, sizeof(expected));

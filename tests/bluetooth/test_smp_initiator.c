@@ -53,6 +53,35 @@ static int fail_second_random(void *argument, uint8_t *output, size_t length)
   return 0;
 }
 
+struct reject_rng_s
+{
+  uint64_t state;
+  unsigned int short_calls;
+};
+
+static int reject_first_passkey_random(void *argument, uint8_t *output,
+                                       size_t length)
+{
+  struct reject_rng_s *rng = argument;
+  if (length == 4)
+    {
+      rng->short_calls++;
+      if (rng->short_calls == 1u)
+        {
+          memset(output, 0xff, length);
+          return 0;
+        }
+    }
+  for (size_t i = 0; i < length; i++)
+    {
+      rng->state ^= rng->state << 13;
+      rng->state ^= rng->state >> 7;
+      rng->state ^= rng->state << 17;
+      output[i] = (uint8_t)(rng->state >> 24);
+    }
+  return 0;
+}
+
 static void reverse(uint8_t *output, const uint8_t *input, size_t length)
 {
   for (size_t i = 0; i < length; i++) output[i] = input[length - 1u - i];
@@ -91,7 +120,7 @@ static struct hci_smp_initiator_config_s make_config(
 {
   struct hci_smp_initiator_config_s config =
   {
-    local_address, peer_address, io, auth, 0, random_bytes, rng
+    local_address, peer_address, io, auth, 0, random_bytes, rng, false, 0
   };
   return config;
 }
@@ -395,9 +424,12 @@ static void response_and_peer_key_failures(void)
          HCI_SMP_INITIATOR_FAILED_ACTION && output[1] ==
          SMP_ERROR_PAIRING_NOT_SUPPORTED);
 
-  assert(response_failure(SMP_IO_KEYBOARD_ONLY,
+  assert(response_failure(SMP_IO_DISPLAY_ONLY,
                           SMP_AUTH_MITM | SMP_AUTH_SC, 16,
                           SMP_ERROR_PAIRING_NOT_SUPPORTED) == 0);
+  assert(response_failure(SMP_IO_NO_INPUT_OUTPUT,
+                          SMP_AUTH_MITM | SMP_AUTH_SC, 16,
+                          SMP_ERROR_AUTHENTICATION_REQUIREMENTS) == 0);
 
   begin(&engine, &rng, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, output, &length);
   assert(response(&engine, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 16,
@@ -460,6 +492,233 @@ static void key_distribution_negotiation(void)
              output[1] == SMP_ERROR_PAIRING_NOT_SUPPORTED);
       assert(!hci_smp_initiator_uninitialize(&engine));
     }
+}
+
+static void passkey_round_random(uint8_t round, uint8_t value[16])
+{
+  for (unsigned int i = 0; i < 16; i++)
+    {
+      value[i] = (uint8_t)(0x30u + round * 11u + i * 3u);
+    }
+}
+
+static void passkey_exchange(bool display)
+{
+  struct rng_s rng = {display ? 0x13579bdf2468ace0u :
+                               0x2468ace013579bdfu, 0};
+  struct hci_smp_initiator_s engine;
+  uint8_t output[SMP_MAX_PDU];
+  size_t length;
+  uint8_t local_io_value = display ? SMP_IO_DISPLAY_ONLY : SMP_IO_KEYBOARD_ONLY;
+  uint8_t peer_io_value = display ? SMP_IO_KEYBOARD_ONLY :
+                                    SMP_IO_DISPLAY_YES_NO;
+  uint8_t auth = SMP_AUTH_MITM | SMP_AUTH_SC | SMP_AUTH_BONDING;
+  struct hci_smp_initiator_config_s config =
+    make_config(&rng, local_io_value, auth);
+  config.passkey_available = !display;
+  config.passkey = display ? 0 : 123456u;
+  memset(&engine, 0, sizeof(engine));
+  assert(!hci_smp_initiator_initialize(&engine, &config));
+  assert(!hci_smp_initiator_start(&engine, output, SMP_MAX_PDU, &length));
+  uint32_t expected_generated = 0;
+  if (display)
+    {
+      struct rng_s clone = rng;
+      uint8_t bytes[4];
+      assert(!random_bytes(&clone, bytes, sizeof(bytes)));
+      uint32_t raw = (uint32_t)bytes[0] | ((uint32_t)bytes[1] << 8) |
+        ((uint32_t)bytes[2] << 16) | ((uint32_t)bytes[3] << 24);
+      expected_generated = raw % 1000000u;
+    }
+  assert(response(&engine, peer_io_value, auth, 16, output, &length) ==
+         HCI_SMP_INITIATOR_SEND_PDU && length == 65 &&
+         engine.method == (display ?
+           HCI_SMP_INITIATOR_METHOD_PASSKEY_DISPLAY :
+           HCI_SMP_INITIATOR_METHOD_PASSKEY_ENTRY) &&
+         engine.passkey <= 999999u &&
+         (display ? engine.passkey == expected_generated :
+                    engine.passkey == 123456u));
+  uint32_t passkey = engine.passkey;
+  assert(public_key(&engine, peer_public, output, &length) ==
+         HCI_SMP_INITIATOR_SEND_PDU && length == 17 &&
+         output[0] == SMP_OP_PAIRING_CONFIRM &&
+         engine.state == HCI_SMP_INITIATOR_WAIT_CONFIRM &&
+         engine.passkey_round == 0 &&
+         engine.local_private[0] == 0 && engine.local_private[31] == 0);
+
+  uint8_t last_local[16];
+  uint8_t last_peer[16];
+  for (uint8_t round = 0; round < 20; round++)
+    {
+      uint8_t z = (uint8_t)(0x80u | ((passkey >> round) & 1u));
+      assert(engine.passkey_round == round);
+      if (round != 0)
+        {
+          assert(memcmp(engine.local_random, last_local, 16) != 0);
+        }
+      uint8_t expected_confirm[16];
+      assert(!hci_smp_f4(engine.local_public, engine.peer_public,
+                         engine.local_random, z, expected_confirm));
+      assert(!memcmp(output + 1, expected_confirm, 16));
+      memcpy(last_local, engine.local_random, sizeof(last_local));
+
+      uint8_t round_random[16];
+      passkey_round_random(round, round_random);
+      uint8_t peer_confirm[16];
+      assert(!hci_smp_f4(engine.peer_public, engine.local_public,
+                         round_random, z, peer_confirm));
+      assert(confirm(&engine, peer_confirm, output, &length) ==
+             HCI_SMP_INITIATOR_SEND_PDU && length == 17 &&
+             output[0] == SMP_OP_PAIRING_RANDOM &&
+             !memcmp(output + 1, last_local, 16) &&
+             engine.state == HCI_SMP_INITIATOR_WAIT_RANDOM);
+      int action = random_value(&engine, round_random, output, &length);
+      memcpy(last_peer, round_random, sizeof(last_peer));
+      if (round < 19u)
+        {
+          assert(action == HCI_SMP_INITIATOR_SEND_PDU && length == 17 &&
+                 output[0] == SMP_OP_PAIRING_CONFIRM &&
+                 engine.state == HCI_SMP_INITIATOR_WAIT_CONFIRM);
+        }
+      else
+        {
+          assert(action == HCI_SMP_INITIATOR_SEND_PDU && length == 17 &&
+                 output[0] == SMP_OP_PAIRING_DHKEY_CHECK &&
+                 engine.state == HCI_SMP_INITIATOR_WAIT_DHKEY_CHECK);
+        }
+    }
+
+  uint8_t mac[16];
+  uint8_t ltk[16];
+  assert(!hci_smp_f5(engine.dhkey, last_local, last_peer, &local_address,
+                     &peer_address, mac, ltk));
+  assert(!memcmp(mac, engine.mac_key, 16) &&
+         !memcmp(ltk, engine.ltk, 16));
+  uint8_t r[16] = {0};
+  r[0] = (uint8_t)passkey;
+  r[1] = (uint8_t)(passkey >> 8);
+  r[2] = (uint8_t)(passkey >> 16);
+  r[3] = (uint8_t)(passkey >> 24);
+  uint8_t local_io[3] = {local_io_value, 0, auth};
+  uint8_t expected_local[16];
+  assert(!hci_smp_f6(mac, last_local, last_peer, r, local_io,
+                     &local_address, &peer_address, expected_local));
+  assert(!memcmp(output + 1, expected_local, 16));
+  uint8_t peer_io[3] = {peer_io_value, 0, auth};
+  uint8_t expected_peer[16];
+  assert(!hci_smp_f6(mac, last_peer, last_local, r, peer_io,
+                     &peer_address, &local_address, expected_peer));
+  assert(dhkey_check(&engine, expected_peer, output, &length) ==
+         HCI_SMP_INITIATOR_START_ENCRYPTION &&
+         engine.state == HCI_SMP_INITIATOR_COMPLETE && length == 0 &&
+         engine.passkey == 0 && engine.passkey_round == 0 &&
+         !memcmp(engine.ltk, ltk, 16));
+  assert(!hci_smp_initiator_uninitialize(&engine));
+}
+
+static void passkey_selection_and_failures(void)
+{
+  struct hci_smp_initiator_s engine;
+  struct rng_s rng = {0xabcdef1234567890u, 0};
+  uint8_t output[SMP_MAX_PDU];
+  size_t length;
+  struct selection_s
+  {
+    uint8_t local, peer, method;
+    bool passkey_available;
+  };
+  const struct selection_s cases[] =
+    {
+      {SMP_IO_KEYBOARD_DISPLAY, SMP_IO_KEYBOARD_ONLY,
+       HCI_SMP_INITIATOR_METHOD_PASSKEY_DISPLAY, false},
+      {SMP_IO_DISPLAY_ONLY, SMP_IO_KEYBOARD_DISPLAY,
+       HCI_SMP_INITIATOR_METHOD_PASSKEY_DISPLAY, false},
+      {SMP_IO_KEYBOARD_ONLY, SMP_IO_DISPLAY_ONLY,
+       HCI_SMP_INITIATOR_METHOD_PASSKEY_ENTRY, true},
+      {SMP_IO_KEYBOARD_ONLY, SMP_IO_KEYBOARD_DISPLAY,
+       HCI_SMP_INITIATOR_METHOD_PASSKEY_ENTRY, true},
+      {SMP_IO_KEYBOARD_DISPLAY, SMP_IO_DISPLAY_ONLY,
+       HCI_SMP_INITIATOR_METHOD_PASSKEY_ENTRY, true},
+    };
+  for (unsigned int i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)
+    {
+      struct hci_smp_initiator_config_s config =
+        make_config(&rng, cases[i].local, SMP_AUTH_MITM | SMP_AUTH_SC);
+      config.passkey_available = cases[i].passkey_available;
+      config.passkey = 999999u;
+      memset(&engine, 0, sizeof(engine));
+      assert(!hci_smp_initiator_initialize(&engine, &config));
+      assert(!hci_smp_initiator_start(&engine, output, SMP_MAX_PDU,
+                                      &length));
+      assert(response(&engine, cases[i].peer,
+                      SMP_AUTH_MITM | SMP_AUTH_SC, 16, output, &length) ==
+             HCI_SMP_INITIATOR_SEND_PDU &&
+             engine.method == cases[i].method &&
+             engine.passkey <= 999999u);
+      assert(!hci_smp_initiator_uninitialize(&engine));
+    }
+
+  struct reject_rng_s reject_rng = {0x1234567890abcdefu, 0};
+  struct hci_smp_initiator_config_s config =
+    make_config(&rng, SMP_IO_DISPLAY_ONLY, SMP_AUTH_MITM | SMP_AUTH_SC);
+  config.rng = reject_first_passkey_random;
+  config.rng_argument = &reject_rng;
+  memset(&engine, 0, sizeof(engine));
+  assert(!hci_smp_initiator_initialize(&engine, &config));
+  assert(!hci_smp_initiator_start(&engine, output, SMP_MAX_PDU, &length));
+  assert(response(&engine, SMP_IO_KEYBOARD_ONLY,
+                  SMP_AUTH_MITM | SMP_AUTH_SC, 16, output, &length) ==
+         HCI_SMP_INITIATOR_SEND_PDU &&
+         engine.method == HCI_SMP_INITIATOR_METHOD_PASSKEY_DISPLAY &&
+         reject_rng.short_calls == 2u && engine.passkey <= 999999u);
+  assert(!hci_smp_initiator_uninitialize(&engine));
+
+  config =
+    make_config(&rng, SMP_IO_KEYBOARD_ONLY, SMP_AUTH_MITM | SMP_AUTH_SC);
+  assert(!hci_smp_initiator_initialize(&engine, &config));
+  assert(!hci_smp_initiator_start(&engine, output, SMP_MAX_PDU, &length));
+  assert(response(&engine, SMP_IO_DISPLAY_YES_NO,
+                  SMP_AUTH_MITM | SMP_AUTH_SC, 16, output, &length) ==
+         HCI_SMP_INITIATOR_FAILED_ACTION && length == 2 &&
+         output[1] == SMP_ERROR_PAIRING_NOT_SUPPORTED);
+  assert(!hci_smp_initiator_uninitialize(&engine));
+
+  config.passkey_available = true;
+  config.passkey = 654321u;
+  assert(!hci_smp_initiator_initialize(&engine, &config));
+  assert(!hci_smp_initiator_start(&engine, output, SMP_MAX_PDU, &length));
+  assert(response(&engine, SMP_IO_DISPLAY_YES_NO,
+                  SMP_AUTH_MITM | SMP_AUTH_SC, 16, output, &length) ==
+         HCI_SMP_INITIATOR_SEND_PDU);
+  config.passkey = 1000000u;
+  memset(&engine, 0, sizeof(engine));
+  assert(hci_smp_initiator_initialize(&engine, &config) == -EINVAL);
+  config.passkey = 999999u;
+  assert(!hci_smp_initiator_initialize(&engine, &config));
+  assert(!hci_smp_initiator_start(&engine, output, SMP_MAX_PDU, &length));
+  assert(response(&engine, SMP_IO_DISPLAY_YES_NO,
+                  SMP_AUTH_MITM | SMP_AUTH_SC, 16, output, &length) ==
+         HCI_SMP_INITIATOR_SEND_PDU);
+  assert(public_key(&engine, peer_public, output, &length) ==
+         HCI_SMP_INITIATOR_SEND_PDU && length == 17);
+  uint32_t passkey = engine.passkey;
+  uint8_t z = (uint8_t)(0x80u | (passkey & 1u));
+  uint8_t peer_random_value[16];
+  passkey_round_random(0, peer_random_value);
+  uint8_t peer_confirm[16];
+  assert(!hci_smp_f4(peer_public, engine.local_public, peer_random_value, z,
+                     peer_confirm));
+  assert(confirm(&engine, peer_confirm, output, &length) ==
+         HCI_SMP_INITIATOR_SEND_PDU &&
+         engine.state == HCI_SMP_INITIATOR_WAIT_RANDOM);
+  peer_random_value[0] ^= 1u;
+  assert(random_value(&engine, peer_random_value, output, &length) ==
+         HCI_SMP_INITIATOR_FAILED_ACTION && length == 2 &&
+         output[1] == SMP_ERROR_CONFIRM_VALUE_FAILED &&
+         engine.state == HCI_SMP_INITIATOR_FAILED &&
+         engine.ltk[0] == 0 && engine.passkey == 0 &&
+         engine.passkey_round == 0);
+  assert(!hci_smp_initiator_uninitialize(&engine));
 }
 
 static void confirm_and_dhkey_tampering(void)
@@ -540,7 +799,8 @@ static void validation_rng_and_capacity(void)
   assert(hci_smp_initiator_start(&engine, output, 7, &length) == -EBUSY);
   assert(hci_smp_initiator_submit(&engine, NULL, 1) == -EINVAL);
   assert(hci_smp_initiator_submit(&engine, output, 0) == -EPROTO);
-  uint8_t response_pdu[] = {2, 3, 0, SMP_AUTH_SC, 16, 0, 0};
+  uint8_t response_pdu[] =
+    {2, SMP_IO_DISPLAY_YES_NO, 0, SMP_AUTH_MITM | SMP_AUTH_SC, 16, 0, 0};
   assert(!hci_smp_initiator_submit(&engine, response_pdu,
                                    sizeof(response_pdu)));
   assert(hci_smp_initiator_submit(&engine, response_pdu,
@@ -569,6 +829,7 @@ static void validation_rng_and_capacity(void)
          engine.state == HCI_SMP_INITIATOR_IDLE &&
          engine.local_private[0] == 0 && engine.local_random[0] == 0);
   config.rng = random_bytes;
+  config.auth_req = SMP_AUTH_SC;
 
   struct rng_s step_rng = {0x55aa55aa12345678u, 0};
   config.rng_argument = &step_rng;
@@ -620,6 +881,9 @@ int main(void)
   numeric_rejection_and_peer_failure();
   response_and_peer_key_failures();
   key_distribution_negotiation();
+  passkey_exchange(true);
+  passkey_exchange(false);
+  passkey_selection_and_failures();
   confirm_and_dhkey_tampering();
   validation_rng_and_capacity();
   wrong_command_and_malformed();

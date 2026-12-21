@@ -37,6 +37,8 @@ struct hci_le_secure_gatt_config_s
   uint8_t auth_req;
   uint8_t responder_key_distribution;
   struct hci_le_bond_store_s *bond_store; /* Optional, caller-owned. */
+  bool passkey_available;
+  uint32_t passkey; /* 000000..999999 when passkey_available. */
 };
 
 struct hci_le_secure_gatt_session_s

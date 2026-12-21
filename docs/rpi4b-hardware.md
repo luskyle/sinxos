@@ -6864,3 +6864,27 @@ ELF为`908f3fc2e0e616693bd02124957b2c8f054cb3125dc0d763fdd41ea25dfeac1c`。
 尚无平台持久化后端/自动加载、可信封装、Passkey/OOB、Responder、Legacy LTK随机
 EDIV、多连接并发、boot常驻或真机配对/重连，全部20类硬件范围和原物理恢复顺序
 保持。
+
+### 2026-12-21：LE SC Passkey Entry（模型，无 OOB）
+
+`HCI_SMP_INITIATOR`按双方IO/MITM要求选择Passkey display或entry；OOB、无合法
+方法、要求MITM但任一方No I/O明确失败。display端以32位拒绝采样无偏生成
+0..999999并公开；entry端需`passkey_available/passkey`。20轮每轮生成新Random，
+`f4(localX,peerX,r,0x80|bit)`产生/验证Confirm；第20轮末轮双方Random参与f5
+MacKey/LTK派生，f6的R使用4字节小端passkey加12字节零，完成双向DHKey Check后
+擦除passkey和临时秘密。Client及安全会话传播配置，绑定存储/重连支持Passkey
+display/entry并视作MITM合格；Just Works仍不能满足MITM要求。
+
+模型用独立对端验证5组IO方向、20轮双方Confirm/随机更新、拒绝采样、边界passkey、
+缺失输入、MITM降级拒绝、Confirm篡改及四类Bond方法保存/重连。Initiator累计51份、
+Client 39份、安全GATT 56份、Bond Store 48份、Reconnect 38份错误实现全部编译成功
+并被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制
+九API ELF通过，强制ELF无未解析符号，普通镜像无相关入口。普通ELF SHA-256为
+`e2bc2c59183cd67cb5454393a5940b13b70cbdc17ab482fd12d8c4b806762c44`，镜像为
+`3409d6e8617d1aadbdfecf0969ded751f642b11157eb6d805eb4ebb7f923610e`，强制九API
+ELF为`de632a089172c91f52bbb7827e1dd9b6a9037b1873badce10e1d991116939af9`。
+证据见`/tmp/sinxos-passkey-arm64-20261221`及归档
+`/tmp/sinxos-passkey-final-archive-20261221`；完整构建1070个普通文件与3个符号链接
+已逐项校验后清理。此次未访问或复位板卡，`hardware_verified=false`；尚无OOB、平台
+持久化后端/自动加载、可信封装、Responder、Legacy LTK、多连接/ACL并发、boot常驻
+或真机Passkey配对/重连，全部20类硬件范围和原物理恢复顺序保持。

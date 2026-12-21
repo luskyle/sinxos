@@ -2047,9 +2047,21 @@ Encryption字节、密钥长度与MITM策略、匹配Encryption Change成功/失
 Request在轮询外正回复或对非零Random/EDIV负回复、其他handle事件透传、断连、
 畸形/命令失败、回调重入和副本擦除。扩展`test_le_secure_gatt_session.c`验证配对
 成功后写入RAM store、有绑定Just Works/Numeric重连直接返回REENCRYPTED并开放GATT、
-无RNG/SMP重放、缺失绑定回退配对、无store仍配对及断连回IDLE。Reconnect 36份、
-安全GATT累计50份错误实现全部编译成功并被断言拒绝；完整蓝牙回归、配置隔离及
+无RNG/SMP重放、缺失绑定回退配对、无store仍配对及断连回IDLE。Reconnect 38份、
+安全GATT累计56份错误实现全部编译成功并被断言拒绝；完整蓝牙回归、配置隔离及
 真实BSP ARM64库/普通ELF/镜像/强制九API ELF通过，证据
 `/tmp/sinxos-bond-reconnect-arm64-20261221`和归档
 `/tmp/sinxos-bond-reconnect-final-archive-20261221`。仍无平台持久化后端/自动
-加载、Passkey/OOB、Responder、Legacy LTK、多连接并发或真机重连。
+加载、OOB、Responder、Legacy LTK、多连接并发或真机重连。
+
+LE SC Passkey Entry回归（2026-12-21）：扩展`test_smp_initiator.c`，用独立对端
+验证display/entry两种方向、5组IO方法选择、20轮每轮新Random、
+`f4(U,V,r,0x80|bit)`双方Confirm、末轮f5 MacKey/LTK与f6中4字节小端passkey、
+首次随机数拒绝采样、输入范围999999/1000000、缺失passkey、No I/O MITM降级拒绝
+和Confirm篡改擦除。Client与安全GATT测试验证passkey配置传播、四种方法Bond保存/
+重连及恢复默认路径；Bond Store接受display/entry并拒绝未知方法。Initiator累计51份、
+Client 39份、安全GATT 56份、Reconnect 38份错误实现全部编译成功并被断言拒绝；
+完整蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF/镜像/强制九API ELF通过，证据
+`/tmp/sinxos-passkey-arm64-20261221`和归档
+`/tmp/sinxos-passkey-final-archive-20261221`。尚无OOB、平台持久化、Responder、
+Legacy LTK、多连接并发或真机Passkey配对。

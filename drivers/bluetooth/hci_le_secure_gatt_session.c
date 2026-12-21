@@ -22,16 +22,12 @@ static void secure_zero(void *buffer, size_t length)
     }
 }
 
-static bool numeric_io(uint8_t io)
-{
-  return io == SMP_IO_DISPLAY_YES_NO || io == SMP_IO_KEYBOARD_DISPLAY;
-}
-
 static bool config_valid(const struct hci_le_secure_gatt_config_s *config)
 {
   if (config == NULL || config->local_address.type > 3 ||
       config->io_capability > SMP_IO_KEYBOARD_DISPLAY ||
       (config->auth_req & SMP_AUTH_SC) == 0 ||
+      (config->passkey_available && config->passkey > 999999u) ||
       (config->responder_key_distribution &
        (uint8_t)~(SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY)) != 0 ||
       (config->bond_store != NULL &&
@@ -43,7 +39,7 @@ static bool config_valid(const struct hci_le_secure_gatt_config_s *config)
       return false;
     }
   return (config->auth_req & SMP_AUTH_MITM) == 0 ||
-         numeric_io(config->io_capability);
+         config->io_capability != SMP_IO_NO_INPUT_OUTPUT;
 }
 
 static void clear_bond(struct hci_le_secure_gatt_session_s *secure)
@@ -167,7 +163,8 @@ static int start_pairing(
     {secure->config.local_address,
      {connection->peer_address_type, {0}},
      secure->config.io_capability, secure->config.auth_req,
-     secure->config.responder_key_distribution};
+     secure->config.responder_key_distribution,
+     secure->config.passkey_available, secure->config.passkey};
   memcpy(config.peer_address.address, connection->peer_address, 6);
   int ret = hci_smp_client_initialize(
     &secure->smp, &secure->session.acl_tx,
@@ -207,6 +204,16 @@ static int save_pairing_bond(struct hci_le_secure_gatt_session_s *secure)
            HCI_SMP_INITIATOR_METHOD_NUMERIC_COMPARISON)
     {
       record.pairing_method = HCI_LE_BOND_PAIRING_NUMERIC_COMPARISON;
+    }
+  else if (secure->smp.initiator.method ==
+           HCI_SMP_INITIATOR_METHOD_PASSKEY_DISPLAY)
+    {
+      record.pairing_method = HCI_LE_BOND_PAIRING_PASSKEY_DISPLAY;
+    }
+  else if (secure->smp.initiator.method ==
+           HCI_SMP_INITIATOR_METHOD_PASSKEY_ENTRY)
+    {
+      record.pairing_method = HCI_LE_BOND_PAIRING_PASSKEY_ENTRY;
     }
   else
     {
@@ -326,6 +333,18 @@ static int step_reconnecting(struct hci_le_secure_gatt_session_s *secure,
           {
             secure->pairing_method =
               HCI_SMP_INITIATOR_METHOD_NUMERIC_COMPARISON;
+          }
+        else if (secure->reconnect.bond.pairing_method ==
+                 HCI_LE_BOND_PAIRING_PASSKEY_DISPLAY)
+          {
+            secure->pairing_method =
+              HCI_SMP_INITIATOR_METHOD_PASSKEY_DISPLAY;
+          }
+        else if (secure->reconnect.bond.pairing_method ==
+                 HCI_LE_BOND_PAIRING_PASSKEY_ENTRY)
+          {
+            secure->pairing_method =
+              HCI_SMP_INITIATOR_METHOD_PASSKEY_ENTRY;
           }
         else
           {

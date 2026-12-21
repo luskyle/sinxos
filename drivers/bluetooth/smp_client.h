@@ -41,6 +41,8 @@ struct hci_smp_client_config_s
   uint8_t io_capability;
   uint8_t auth_req;
   uint8_t responder_key_distribution;
+  bool passkey_available;
+  uint32_t passkey;
 };
 
 struct hci_smp_client_s

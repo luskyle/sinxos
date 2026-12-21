@@ -71,7 +71,7 @@ static void setup_dist(struct hci_transport_s *transport,
   assert(!hci_acl_tx_initialize(tx, transport, 128, 4));
   const struct hci_smp_client_config_s config =
     {{0, {1, 2, 3, 4, 5, 6}}, {1, {6, 5, 4, 3, 2, 1}}, io, auth,
-     distribution};
+     distribution, false, 0};
   assert(!hci_smp_client_initialize(client, tx, 0x345, &config));
 }
 
@@ -658,7 +658,7 @@ static void initialization_and_queue_conflicts(void)
   struct hci_smp_client_s client;
   struct hci_smp_client_config_s config =
     {{0, {1, 2, 3, 4, 5, 6}}, {1, {6, 5, 4, 3, 2, 1}},
-     SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 0};
+     SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 0, false, 0};
   memset(&model, 0, sizeof(model));
   memset(&transport, 0, sizeof(transport));
   memset(&tx, 0, sizeof(tx));
@@ -675,6 +675,16 @@ static void initialization_and_queue_conflicts(void)
   config.responder_key_distribution = SMP_DIST_ENCRYPTION_KEY;
   assert(hci_smp_client_initialize(&client, &tx, 1, &config) == -EINVAL);
   config.responder_key_distribution = 0;
+  config.passkey_available = true;
+  config.passkey = 999999u;
+  assert(!hci_smp_client_initialize(&client, &tx, 0x122, &config) &&
+         client.initiator.config.passkey_available &&
+         client.initiator.config.passkey == 999999u);
+  assert(!hci_smp_client_uninitialize(&client));
+  config.passkey = 1000000u;
+  assert(hci_smp_client_initialize(&client, &tx, 0x122, &config) == -EINVAL);
+  config.passkey = 0;
+  config.passkey_available = false;
   const uint8_t byte = 1;
   assert(!hci_acl_tx_queue(&tx, 0x345, &byte, 1));
   assert(hci_smp_client_initialize(&client, &tx, 0x345, &config) == -EBUSY);

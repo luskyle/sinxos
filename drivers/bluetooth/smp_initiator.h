@@ -26,7 +26,9 @@ enum hci_smp_initiator_method_e
 {
   HCI_SMP_INITIATOR_METHOD_NONE = 0,
   HCI_SMP_INITIATOR_METHOD_JUST_WORKS,
-  HCI_SMP_INITIATOR_METHOD_NUMERIC_COMPARISON
+  HCI_SMP_INITIATOR_METHOD_NUMERIC_COMPARISON,
+  HCI_SMP_INITIATOR_METHOD_PASSKEY_DISPLAY,
+  HCI_SMP_INITIATOR_METHOD_PASSKEY_ENTRY
 };
 
 enum hci_smp_initiator_action_e
@@ -47,6 +49,8 @@ struct hci_smp_initiator_config_s
   uint8_t responder_key_distribution; /* Requested ID/Signing keys only. */
   hci_smp_p256_rng_fn rng;
   void *rng_argument;
+  bool passkey_available; /* Required for PASSKEY_ENTRY, ignored for display. */
+  uint32_t passkey;       /* 000000..999999 when passkey_available. */
 };
 
 struct hci_smp_initiator_s
@@ -62,6 +66,7 @@ struct hci_smp_initiator_s
   uint8_t numeric_decided;
   uint8_t numeric_accepted;
   uint8_t encryption_key_size;
+  uint8_t passkey_round;
   bool input_pending;
   uint8_t input[SMP_MAX_PDU];
   uint16_t input_length;
@@ -75,6 +80,7 @@ struct hci_smp_initiator_s
   uint8_t mac_key[16];
   uint8_t ltk[16];            /* Derived LE Secure Connections LTK. */
   uint32_t numeric_passkey;
+  uint32_t passkey; /* Generated for display or copied from config for entry. */
 };
 
 /* Bind addresses, local IO/auth policy and an explicit RNG callback. No wire

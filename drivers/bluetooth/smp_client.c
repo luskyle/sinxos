@@ -114,7 +114,8 @@ int hci_smp_client_initialize(
     }
   struct hci_smp_initiator_config_s initiator_config =
     {config->local_address, config->peer_address, config->io_capability,
-     config->auth_req, config->responder_key_distribution, client_rng, client};
+     config->auth_req, config->responder_key_distribution, client_rng, client,
+     config->passkey_available, config->passkey};
   memset(client, 0, sizeof(*client));
   client->tx = tx;
   client->handle = handle;

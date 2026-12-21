@@ -309,6 +309,19 @@ static void validation_and_policy(void)
   assert(hci_le_reconnect_client_start(&client, 1000, NULL, NULL) < 0 &&
          client.state == HCI_LE_RECONNECT_IDLE && client.bond.ltk[0] == 0);
   assert(!hci_le_reconnect_client_uninitialize(&client));
+
+  const uint8_t passkey_methods[] =
+    {HCI_LE_BOND_PAIRING_PASSKEY_DISPLAY,
+     HCI_LE_BOND_PAIRING_PASSKEY_ENTRY};
+  for (unsigned int i = 0; i < 2; i++)
+    {
+      setup(&transport, &store, &client, true, passkey_methods[i], 16, 7,
+            true);
+      append_command_status(HCI_OP_LE_START_ENCRYPTION, 0);
+      assert(!hci_le_reconnect_client_start(&client, 1000, NULL, NULL) &&
+             client.state == HCI_LE_RECONNECT_WAIT_ENCRYPTION);
+      assert(!hci_le_reconnect_client_uninitialize(&client));
+    }
   assert(!hci_le_bond_store_uninitialize(&store));
 }
 

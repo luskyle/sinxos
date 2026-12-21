@@ -723,8 +723,12 @@ ACL回调安全调用；`step`在transport外执行密码运算并返回SEND_PDU
 CONFIRM_NUMERIC、START_ENCRYPTION、FAILED或WAIT，要求65字节输出缓冲。
 
 配对按Pairing Response→Public Key→Confirm→Random→DHKey Check推进。方法表支持
-Just Works及双方支持MITM/数字确认的Numeric Comparison；Passkey Entry/OOB、对端
-不支持SC和非数字确认的MITM组合明确发送Pairing Failed，不误报方法支持。Pairing
+Just Works、Numeric Comparison及LE SC Passkey Entry的local display/entry两方向；
+OOB、对端不支持SC、要求MITM但任一方No I/O或没有合法方法组合时明确发送Pairing
+Failed。Passkey Entry按20轮执行，每轮用新随机数计算`f4(U,V,r,0x80|bit)`，第20轮
+后用最终Random派生f5 MacKey/LTK，f6的R携带4字节小端passkey。local display从RNG
+无偏生成0..999999并在公开字段暴露；local entry要求配置`passkey_available`与
+`passkey`，缺失时拒绝方法而非误报支持。Pairing
 Request可请求responder的Identity/Signing密钥，Pairing Response只接受本地请求的
 子集且拒绝Encryption Key、Link Key或本地未请求位。流程使用P-256 ECDH、f4确认
 校验、f5派生MacKey/LTK、g2显示6位passkey、f6双向DHKey Check，并保留协商最小
@@ -732,14 +736,12 @@ Request可请求responder的Identity/Signing密钥，Pairing Response只接受�
 和完成均擦除私钥、nonce、DHKey、MacKey与确认值，MITM确认仅在CONFIRM_NUMERIC
 后接受一次。对端Pairing Failed无回包收敛，本地协议错误返回对应Core reason。
 
-模型中的真实对端策略独立计算密钥，验证Just Works与Numeric Comparison的双方
-LTK一致、Nonce/Confirm/DHKey Check字节、数字passkey、MITM方法表、拒绝/篡改/
-不支持方法、responder密钥请求/应答子集、RNG首轮和第二轮失败、输出容量不消费
-输入、状态/终态及秘密擦除。33份错误实现全部编译成功并被断言拒绝；完整蓝牙回归
-及真实BSP ARM64库/普通ELF与镜像/强制六API ELF通过，强制ELF无未解析符号，普通
-镜像无Initiator入口。尚无L2CAP CID6传输适配、LE Rand/Start Encryption控制器接线、
-Passkey/OOB、Encryption/Link Key或本地密钥分发、持久化、Responder角色、并发连接
-或真机配对证据。
+模型中的真实对端策略独立计算密钥，验证Just Works/Numeric/Passkey双方LTK一致、
+20轮Nonce/Confirm/DHKey Check字节、6位passkey与方向选择、无偏RNG首次拒绝重采样、
+MITM方法表、拒绝/篡改、responder密钥请求/应答子集、RNG失败、输出容量和秘密擦除。
+51份错误实现全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF
+与镜像/强制九API ELF通过。尚无OOB、Encryption/Link Key或本地密钥分发、持久化、
+Responder角色、并发连接或真机配对证据。
 
 新增默认关闭的`HCI_SMP_CLIENT`（依赖Initiator/ACL TX/重组/L2CAP/Controller/
 Events），在专用ACL handle上独占运行一次配对阶段。`start`通过重复HCI LE Rand
@@ -764,10 +766,10 @@ ENCRYPTED。其他事件按调用者回调透传；错误CID、畸形/越界SMP 
 Pairing流程、独立对端LTK/MacKey/DHKey Check一致、Numeric拒绝后发送Failed、
 ACL槽未退役时延后Start Encryption、启动命令字节、Encryption Change成功/失败、
 Identity-only/Signing-only/both分发、错序/远端失败后的部分密钥擦除、其他handle
-事件透传、地址/参数/槽满/故障、终态和重入。38份错误实现全部编译成功并被断言
+事件透传、地址/参数/槽满/故障、终态和重入。39份错误实现全部编译成功并被断言
 拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制五API ELF通过，强制ELF
 无未解析符号，普通镜像无SMP Client入口。尚无与GATT Worker的长期共享/切换协调器、
-Passkey/OOB、Encryption/Link Key或本地密钥分发、安全存储/重连、Responder、并发
+OOB、Encryption/Link Key或本地密钥分发、安全存储/重连、Responder、并发
 连接或真机配对。
 
 新增默认关闭的`HCI_LE_SECURE_GATT_SESSION`（依赖现有GATT会话与SMP Client），
@@ -787,15 +789,16 @@ FAILED，不会开放GATT；uninitialize只允许完整回到IDLE。GATT阶段�
 到外层FAILED。模型验证真实控制器初始化、connected ACL/GATT状态、10+4次HCI Rand、
 CID6 Just Works、延迟Start Encryption、Encryption Change、IRK/地址/CSRK分发与
 RAM留存、新start清理、GATT MTU事务、远端断连清理、Pairing Failed隔离、Numeric
-拒绝、阶段/参数/槽满、故障和重入。29份错误实现全部编译成功并被断言拒绝；完整
+拒绝、阶段/参数/槽满、故障和重入。56份错误实现全部编译成功并被断言拒绝；完整
 蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制五API ELF通过，强制ELF无未解析
-符号，普通镜像无安全会话入口。尚无Passkey/OOB、磁盘持久化安全数据库与重连、
+符号，普通镜像无安全会话入口。尚无OOB、磁盘持久化安全数据库与重连、
 Encryption/Link Key或本地密钥分发、Responder、多连接、boot调用或真机配对证据。
 
 新增默认关闭的`HCI_LE_BOND_STORE`（仅依赖`HCI_SMP_BASIC`常量），提供4槽固定
 RAM绑定存储。每条记录保存连接peer地址/类型、身份地址/类型、配对方法、加密密钥
 长度、已收到协议键位、LTK、IRK和CSRK；严格校验public/random peer、Just Works/
-Numeric方法、密钥长度7..16、仅Identity/Signing分布位，以及未收到Identity时
+Numeric/Passkey display/entry方法、密钥长度7..16、仅Identity/Signing分布位，
+以及未收到Identity时
 身份地址与IRK必须全零、未收到Signing时CSRK必须全零。`put`按peer类型和6字节地址
 原位更新或使用首个空槽，满时返回ENOMEM且不改原记录；`find`按同样键原子复制，
 缺失返回ENOENT且不改输出；`remove`、`clear`与`uninitialize`在释放前擦除密钥。
@@ -826,9 +829,27 @@ Reply；回复命令失败、重复请求、畸形事件或传输错误锁存FAU
 GATT。缺失绑定或因MITM策略不合格的绑定回退到正常配对；无bond_store配置保持
 原配对路径。GATT阶段断连仍清理回IDLE，下一会话可复用同一RAM记录。
 
-模型覆盖存储保存/读取、两种方法、MITM策略、缺失存储回退、无存储配对、正/负/
+模型覆盖存储保存/读取、四种配对方法、MITM策略、缺失存储回退、无存储配对、正/负/
 其他handle LTK Request、匹配/不匹配Encryption Change、断连、重复step和失败擦除。
-Reconnect Client 36份、安全GATT会话50份错误实现全部编译成功并被断言拒绝；完整
+Reconnect Client 38份、安全GATT会话56份错误实现全部编译成功并被断言拒绝；完整
 蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF/镜像/强制九API ELF通过。尚无磁盘
-自动加载/可信持久化后端、Passkey/OOB、Responder/外设角色、Legacy LTK随机EDIV、
+自动加载/可信持久化后端、OOB、Responder/外设角色、Legacy LTK随机EDIV、
 多连接/ACL并发或真机配对/重连证据。
+
+LE SC Passkey Entry现由`HCI_SMP_INITIATOR`实现并贯穿Client/安全会话配置：central
+DisplayOnly/DisplayYesNo/KeyboardDisplay对KeyboardOnly，或DisplayOnly对
+KeyboardDisplay时由本端显示；central KeyboardOnly对可显示peer及KeyboardDisplay对
+DisplayOnly时由本端输入。配置`passkey_available/passkey`校验0..999999并传给
+Initiator；显示端用32位无偏拒绝采样生成passkey并写入公开`passkey`，输入端缺失
+时发Pairing Not Supported。20轮中每轮重新取Random并按
+`f4(localX,peerX,r,0x80|passkey_bit)`产生Confirm、验证对方Confirm；第20轮使用
+末轮双方Random派生f5 MacKey/LTK，再用4字节小端passkey构造16字节R完成双向f6
+DHKey Check。成功/失败擦除passkey与临时秘密。MITM要求但任一方No I/O拒绝，不再
+降级Just Works。
+
+Initiator 51份、Client 39份、安全GATT会话56份、Bond Store 48份、Reconnect 38份
+错误实现全部编译成功并被断言拒绝；覆盖20轮双方独立计算、每轮新随机数、非法方法/
+缺失输入、首次RNG拒绝采样、Confirm篡改、配置传播、四种绑定方法保存/重连和失败
+擦除。完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制九API ELF
+通过；尚无OOB、平台持久化后端、Encryption/Link Key或本地密钥分发、Responder、
+Legacy LTK、多连接/ACL并发、boot运行或真机配对/重连。

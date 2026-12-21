@@ -178,6 +178,11 @@ static void record_validation(void)
   record.pairing_method = 0;
   assert(hci_le_bond_store_put(&store, &record) == -EINVAL);
   record.pairing_method = 3;
+  assert(!hci_le_bond_store_put(&store, &record));
+  record.pairing_method = 4;
+  assert(!hci_le_bond_store_put(&store, &record));
+  assert(!hci_le_bond_store_clear(&store));
+  record.pairing_method = 5;
   assert(hci_le_bond_store_put(&store, &record) == -EINVAL);
   record = make_record(0);
   record.encryption_key_size = 6;

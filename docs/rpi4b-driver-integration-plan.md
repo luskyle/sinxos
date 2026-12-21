@@ -1119,3 +1119,14 @@ Reconnect 36份、安全GATT累计50份反向控制、完整蓝牙回归与配�
 ARM64库/普通ELF/镜像/强制九API ELF通过。记录仍只在调用者提供的RAM，尚无线程/
 平台持久化加载、Passkey/OOB、Responder、Legacy LTK、多连接并发或真机验收，蓝牙
 及全部20类硬件目标继续未完成。
+
+2026-12-21 LE SC Passkey Entry后续：`HCI_SMP_INITIATOR`增加local display/entry
+方向选择与20轮Confirm/Random，`f4`使用`0x80|passkey_bit`，第20轮末轮Random派生
+f5 MacKey/LTK，f6 R使用4字节小端passkey。display端无偏生成0..999999；entry端由
+`passkey_available/passkey`显式提供，缺失或非法方法返回Pairing Failed。要求MITM
+但任一方No I/O不再降级Just Works。Client/安全会话传播passkey配置，Bond Store保存
+四类方法，Reconnect把Passkey视为MITM合格绑定。Initiator 51份、Client 39份、
+安全GATT 56份、Bond Store 48份、Reconnect 38份反向控制、完整回归与配置隔离通过；
+真实BSP ARM64库/普通ELF/镜像/强制九API ELF通过。仍无OOB、平台持久化后端/自动
+加载、Responder、Legacy LTK、多连接并发或真机配对/重连，蓝牙及全部20类硬件目标
+继续未完成。

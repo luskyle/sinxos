@@ -46,6 +46,13 @@ static bool all_zero(const uint8_t *bytes, size_t length)
   return value == 0;
 }
 
+static bool method_supports_mitm(uint8_t method)
+{
+  return method == HCI_LE_BOND_PAIRING_NUMERIC_COMPARISON ||
+         method == HCI_LE_BOND_PAIRING_PASSKEY_DISPLAY ||
+         method == HCI_LE_BOND_PAIRING_PASSKEY_ENTRY;
+}
+
 static void erase_bond(struct hci_le_reconnect_client_s *client)
 {
   secure_zero(&client->bond, sizeof(client->bond));
@@ -120,7 +127,7 @@ int hci_le_reconnect_client_start(
     }
   if (record.encryption_key_size < client->min_key_size ||
       (client->require_mitm != 0 &&
-       record.pairing_method != HCI_LE_BOND_PAIRING_NUMERIC_COMPARISON))
+       !method_supports_mitm(record.pairing_method)))
     {
       secure_zero(&record, sizeof(record));
       return -EACCES;
