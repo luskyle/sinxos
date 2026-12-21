@@ -45,3 +45,26 @@ CNTL；随后配置可在该状态重新开始，`restore` 才恢复完整原寄
 超时/写失败停机、外部漂移、恢复/注销和 32 位故障注入；12 份错误源码均
 编译成功并被断言拒绝。该核心不取得时钟或引脚、不操作 `BT_ON`，没有
 DMA/IRQ、HCI、Bluetooth 协议或真机收发，不能据此记为 UART 或蓝牙完成。
+
+## Pi 4B PL011 UART2..5 资源校验（2026-12-22）
+
+默认关闭的 `CONFIG_RASPI4B_UART_RESOURCES` 位于
+`bsp/arm64/raspi4b/src/raspi4b_uart_resources.c/.h`。它只校验启用状态的
+UART2..5：`/soc/serial@7e201400/1600/1800/1a00`，每实例精确0x200窗口，
+共享level-high GIC153（DTB SPI121+32），CPRMAN clock19与clock20及精确
+`clock-names`顺序，PrimeCell ID `0x241011`，以及GPIO provider与ALT4 TX/RX
+或TX/RX/CTS/RTS四针集合。引脚集合按pin号排序后校验，支持legacy与generic
+pinctrl表示；缺省pull可为空，若提供则TX/RTS必须无pull、RX/CTS必须pull-up。
+
+解析拒绝disabled/非活动节点、未知UART、错误MMIO/IRQ/clock/periphid/name、
+DMA属性、三针/重复/错误引脚、未知方案及与其他活动节点的pinctrl/GPIO/MMIO
+冲突；任何失败不发布资源、不修改DTB。它不注册控制台处理器，不取得clock、
+IRQ、pin或GPIO，不访问MMIO，也不启用库存DTB中禁用的UART2..5。
+
+`tests/serial/run_tests.sh`新增`test_uart_board.c`与最小/真实DTB夹具：覆盖
+四实例、可选流控四针、反序输入排序、所有拓扑/属性/引脚/冲突故障与失败
+输出不变；真实基础DTB四个UART仍因disabled拒绝。11份反向控制编译后被
+断言拒绝；完整serial回归、Pi 4B配置隔离及真实BSP ARM64普通ELF/raw镜像/
+强制一API ELF通过，强制ELF `nm -u`为空，普通镜像无未使用资源入口。
+尚无实际clock provider、通用PL011寄存器/波特率/IRQ/TX会话、流控电气或
+真机收发验收；全部20类硬件目标仍未完成。

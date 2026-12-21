@@ -34,6 +34,17 @@ config RASPI4B_UART_IRQ_RX
 	  Validate the active console DTB register/IRQ and receive into a bounded
 	  queue, blocking the console reader when empty. TX remains polled.
 
+config RASPI4B_UART_RESOURCES
+	bool "Validate Raspberry Pi 4B PL011 UART2..5 DTB resources"
+	depends on DEVICE_TREE && LIBC_FDT
+	default n
+	help
+	  Validate enabled PL011 UART2..5 nodes at exact /soc MMIO windows,
+	  shared GIC153, CPRMAN clock19+20 names/links, PrimeCell ID, ALT4
+	  TX/RX or TX/RX/CTS/RTS pins and pinctrl/GPIO/MMIO conflicts. It does
+	  not alter the console, acquire clocks/IRQs/pins, access MMIO, register
+	  a device or enable disabled DTB nodes.
+
 config RASPI4B_UART_IRQ_SELFTEST
 	bool "Test hardware PL011 interrupt receive under watchdog protection"
 	depends on RASPI4B_UART_IRQ_RX && RASPI4B_PM

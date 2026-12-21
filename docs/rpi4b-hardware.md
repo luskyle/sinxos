@@ -8219,3 +8219,25 @@ Pi 4B配置隔离通过。启用EDID_CLI的真实BSP ARM64构建生成库、普�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-edid-cli-20261222-reverse`。
 仍需真机执行EDID命令、真实显示器/HPD、HDMI模式和物理像素验收；
 `hardware_verified=false`，HDMI及全部20类硬件目标仍未完成。
+
+2026-12-22：PL011 UART2..5只读资源校验。新增默认关闭的
+`RASPI4B_UART_RESOURCES`，只接受启用的`/soc/serial@7e201400/1600/1800/1a00`
+四个PL011，校验精确0x200窗口、共享level-high GIC153（DTB SPI121+32）、
+CPRMAN clock19/20及clock-names顺序、PrimeCell ID0x241011、GPIO provider和
+ALT4 TX/RX或TX/RX/CTS/RTS四针集合。引脚按号排序并校验pull约束，支持
+legacy/generic pinctrl；disabled/未知索引、DMA属性、错误时钟/中断/MMIO/ID/
+名字/三针/引脚及pinctrl/GPIO/MMIO冲突均拒绝，失败不发布输出。
+
+`test_uart_board.c`覆盖四实例、流控四针、反序引脚、全部错误门禁及真实
+基础DTB禁用拒绝；11份反向控制均编译成功并被断言拒绝。完整serial回归、
+Pi 4B配置隔离、真实BSP ARM64库、普通ELF/raw镜像及强制一API ELF通过，
+强制ELF `nm -u`为空，普通镜像未链接未使用的资源入口。普通ELF SHA-256
+`a433102b033a7fc62b7f57127c299818d118b65e4ada2e98d179de3d22ef2c1a`，raw镜像
+`7302992a3f02f68f7f996311c385bddfb6df312af4dda63a8713f8a434585dee`，强制ELF
+`d0b907a2c8fef02e2bea11975d1c903ee50eff160859791b5cca8c458fed7f4f`。
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-resources-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-resources-20261222-reverse`。
+尚无实际clock/IRQ/pin provider、通用PL011寄存器/波特率/TX/IRQ会话、流控
+电气或真机收发验收；`hardware_verified=false`，UART及全部20类硬件目标仍未完成。

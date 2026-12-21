@@ -1541,3 +1541,12 @@ HPD/framebuffer。7份shell反向控制编译后被拒绝；完整video回归、
 隔离及启用CLI的真实BSP ARM64普通ELF/raw镜像/强制三符号ELF通过，普通镜像含
 命令与完整读链，强制ELF nm -u为空，hardware_verified=false；真实显示器
 读取、模式/像素验收仍缺，全部20类硬件目标仍未完成。
+
+2026-12-22 PL011 UART2..5资源校验：新增默认关闭RASPI4B_UART_RESOURCES，
+只读校验四个启用PL011的精确0x200映射、共享GIC153、CPRMAN clock19/20及
+clock-names、PrimeCell ID、ALT4 TX/RX或四针流控引脚、pull约束与pin/GPIO/
+MMIO冲突，拒绝disabled/未知索引/DMA和不完整方案。夹具覆盖反序引脚、flow
+control、11份反向控制编译后被拒绝；真实基础DTB因UART2..5均disabled而拒绝。
+完整serial回归、配置隔离及真实BSP ARM64普通ELF/raw镜像/强制一API ELF通过，
+普通镜像无入口，hardware_verified=false。尚无通用PL011控制器/clock/irq/flow
+provider、TX/RX真机会话或流控电气验收；全部20类硬件目标仍未完成。

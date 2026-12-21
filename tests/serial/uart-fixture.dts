@@ -1,0 +1,120 @@
+/dts-v1/;
+
+/ {
+	compatible = "raspberrypi,4-model-b", "brcm,bcm2711";
+	#address-cells = <2>;
+	#size-cells = <1>;
+	interrupt-parent = <&gic>;
+
+	gic: interrupt-controller {
+		compatible = "arm,gic-400";
+		interrupt-controller;
+		#interrupt-cells = <3>;
+		#address-cells = <0>;
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges = <0x7e000000 0 0xfe000000 0x01800000>;
+
+		gpio: gpio@7e200000 {
+			compatible = "brcm,bcm2711-gpio";
+			reg = <0x7e200000 0xb4>;
+			gpio-controller;
+			#gpio-cells = <2>;
+
+			uart2_pins: uart2-pins {
+				brcm,pins = <0 1>;
+				brcm,function = <3>;
+				brcm,pull = <0 2>;
+			};
+			uart2_flow: uart2-flow {
+				brcm,pins = <0 1 2 3>;
+				brcm,function = <3>;
+				brcm,pull = <0 2 2 0>;
+				phandle = <0x20>;
+			};
+			uart3_pins: uart3-pins {
+				pin-rx {
+					pins = "gpio5";
+					function = "alt4";
+					bias-pull-up;
+				};
+				pin-tx {
+					pins = "gpio4";
+					function = "alt4";
+					bias-disable;
+				};
+			};
+			uart4_pins: uart4-pins {
+				brcm,pins = <9 8>;
+				brcm,function = <3>;
+				brcm,pull = <2 0>;
+			};
+			uart5_pins: uart5-pins {
+				pin-tx {
+					pins = "gpio12";
+					function = "alt4";
+					bias-disable;
+				};
+				pin-rx {
+					pins = "gpio13";
+					function = "alt4";
+					bias-pull-up;
+				};
+			};
+		};
+
+		cprman: cprman@7e101000 {
+			compatible = "brcm,bcm2711-cprman";
+			reg = <0x7e101000 0x2000>;
+			#clock-cells = <1>;
+		};
+
+		serial@7e201400 {
+			compatible = "arm,pl011", "arm,primecell";
+			reg = <0x7e201400 0x200>;
+			interrupts = <0 0x79 4>;
+			clocks = <&cprman 19 &cprman 20>;
+			clock-names = "uartclk", "apb_pclk";
+			arm,primecell-periphid = <0x241011>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&uart2_pins>;
+		};
+
+		serial@7e201600 {
+			compatible = "arm,pl011", "arm,primecell";
+			reg = <0x7e201600 0x200>;
+			interrupts = <0 0x79 4>;
+			clocks = <&cprman 19 &cprman 20>;
+			clock-names = "uartclk", "apb_pclk";
+			arm,primecell-periphid = <0x241011>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&uart3_pins>;
+		};
+
+		serial@7e201800 {
+			compatible = "arm,pl011", "arm,primecell";
+			reg = <0x7e201800 0x200>;
+			interrupts = <0 0x79 4>;
+			clocks = <&cprman 19 &cprman 20>;
+			clock-names = "uartclk", "apb_pclk";
+			arm,primecell-periphid = <0x241011>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&uart4_pins>;
+		};
+
+		serial@7e201a00 {
+			compatible = "arm,pl011", "arm,primecell";
+			reg = <0x7e201a00 0x200>;
+			interrupts = <0 0x79 4>;
+			clocks = <&cprman 19 &cprman 20>;
+			clock-names = "uartclk", "apb_pclk";
+			arm,primecell-periphid = <0x241011>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&uart5_pins>;
+		};
+	};
+};

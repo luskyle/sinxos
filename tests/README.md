@@ -2598,3 +2598,16 @@ ARM64构建生成库、普通ELF/raw镜像和强制三符号ELF，普通镜像�
 反向控制
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-edid-cli-20261222-reverse`。
 尚无真机EDID命令执行、显示器检测或HDMI模式/像素验收，hardware_verified=false。
+
+Pi 4B UART2..5资源校验回归（2026-12-22）：新增`test_uart_board.c`与
+`uart-fixture.dts`，验证四个PL011实例精确MMIO、GIC153、CPRMAN clock19/20、
+PrimeCell ID、legacy/generic ALT4引脚、反序排序、可选CTS/RTS、pull约束、
+禁用节点、DMA属性、错误拓扑和pin/GPIO冲突。真实基础DTB四个UART仍因
+disabled拒绝。11份反向控制均编译成功并被断言拒绝；完整serial回归与
+Pi 4B配置隔离通过。真实BSP ARM64启用资源校验后生成库、普通ELF/raw镜像和
+强制一API ELF，强制ELF `nm -u`为空，普通镜像无未使用资源入口。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-resources-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-resources-20261222-reverse`。
+尚无实际clock/IRQ/pin provider、通用PL011收发、流控电气或真机验收，
+hardware_verified=false。

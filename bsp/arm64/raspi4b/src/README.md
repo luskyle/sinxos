@@ -64,6 +64,7 @@
 | `raspi4b_thermal_worker` | 默认关闭的独立 work queue：只使用已注册 AVS 传感器快照，周期节流采样、迟滞动作回调、同步停止、FAULT/显式恢复和队列故障保留；不自动 boot 启动、不接冷却执行器 |
 | `raspi4b_edid` | 默认关闭的只读显示EDID读取：通过当前Pi 4B FDT校验的mailbox映射和256字节持久缓冲调用Raspberry Pi firmware EDID tag，最多读取并保留8块1024字节，失败不发布；不改变HDMI模式、HPD、framebuffer或OS节点 |
 | `raspi4b_edid_shell` | 默认关闭的`edid status|read`命令：status仅报告上次成功读取的内存快照，read显式执行一次有界EDID mailbox读取并输出manufacturer/product/serial/version/input/尺寸/块数；失败保留旧快照与last_error，不改HDMI/framebuffer |
+| `raspi4b_uart_resources` | 默认关闭的PL011 UART2..5只读DTB校验：精确0x200映射、共享GIC153、CPRMAN clock19/clock20及名字、PrimeCell ID、ALT4 TX/RX或TX/RX/CTS/RTS引脚、pinctrl/GPIO/MMIO冲突；DMA拒绝、禁用节点拒绝，不访问MMIO/console或取得资源 |
 | `raspi4b_mailbox` | 校验固定 DMA 地址窗口，供独占 mailbox 的固件版本、温度和 UART 时钟诊断使用 |
 | `raspi4b_pcie` | 解析 PCIe 资源；独立诊断在看门狗保护下初始化桥、窗口、VL805 BAR 与固件复位 |
 | `raspi4b_xhci` | 板载 Hub 已真机枚举；多根端口独立 EP0 与显式 slot 关闭已有模型/构建；新增独立 `--xhci-hub-test` 验证下游上电/复位/混合速度身份及关闭/逻辑电源恢复，23 个 BSP 模型和 ARM64 构建通过，真机待验收；停 DMA 失败保留资源及 watchdog，端口清理错误独立报告 |
