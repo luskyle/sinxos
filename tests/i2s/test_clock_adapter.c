@@ -146,16 +146,16 @@ int main(void)
   assert(raspi4b_i2s_clock_acquire(&adapter, &resources) == -ENODEV);
   resources.clock_id = 31;
   assert(!adapter.held && !model.writes);
-  assert(raspi4b_i2s_clock_acquire(&adapter, &resources) == 0 &&
+  assert(platform.acquire(platform.context, &resources) == 0 &&
          adapter.held && adapter.pcm.identity == &adapter.pcm);
   assert(raspi4b_i2s_clock_acquire(&adapter, &resources) == -EBUSY);
   assert(raspi4b_i2s_clock_configure(&adapter, 54000000, 1, &ops) ==
          -EBUSY);
-  assert(raspi4b_i2s_clock_set_rate(&adapter, 1536000, NULL) == -EINVAL);
-  assert(raspi4b_i2s_clock_set_rate(&adapter, 1536000, &actual) == 0);
+  assert(platform.set_rate(platform.context, 1536000, NULL) == -EINVAL);
+  assert(platform.set_rate(platform.context, 1536000, &actual) == 0);
   assert(actual == 1536000 && model.div == 144000 &&
          (model.ctl & (ENABLE | BUSY)) == (ENABLE | BUSY));
-  assert(raspi4b_i2s_clock_release(&adapter) == 0 && !adapter.held &&
+  assert(platform.release(platform.context) == 0 && !adapter.held &&
          adapter.pcm.identity == NULL && model.ctl == 6 &&
          model.div == 0x3000);
 
