@@ -109,6 +109,19 @@ resources/BSC master/pinctrl：要求 platform 持有控制器、接线和
 实际 platform provider、可写 BSP policy、启动/字符入口及真机
 外设条件仍未完成，不启用节点或将模型资源 lease 当作真机接纳。
 
+2026-12-22 I²C字符上层后续：新增默认关闭的 `I2C_DRIVER`，通过显式
+`i2c_register`/`i2c_unregister` 把已有 master 发布为 `/dev/i2c0..99`，
+实现1..16消息有界 `I2CIOC_TRANSFER` 和可选 `I2CIOC_RESET`。短spinlock
+保护节点/引用/打开计数并把发布、注销和等待中的open同步；每节点mutex
+串行化transfer/reset与注销排空。仍有打开句柄时注销返回EBUSY，VFS返回
+不确定移除错误后永久隔离master/path；mutex lock/unlock故障拒绝后续操作
+并保留可观察EUCLEAN，迟到open无法解引用已释放对象。模型覆盖两种reset
+ABI、两线程串行化、全部描述符预检、错误注入和quarantine，8份反向控制
+均被拒绝；两套实际ARM64配置编译一次上层，普通镜像没有上层/master启动
+入口，强制保留注册/注销和master初始化四API的ELF无未解析符号。尚无BSP
+启动调用、实际platform/clock/pin provider、运行时DTB接纳或真机外设
+波形/收发验收，不能将字符节点模型视为I²C完成，也不启用禁用节点。
+
 2026-12-19 SPI公共核心后续：默认关闭的 `BCM2711_SPI` 从固定Apache NuttX
 字节FIFO路径适配为有界轮询，normal控制器与AUX/slave分开。8位mode0..3、
 active-low native CS0/1、连续片选、收发/dummy/discard/原地交换、向上偶数

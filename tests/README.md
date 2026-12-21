@@ -96,8 +96,9 @@ I2C_RESET 开/关 ABI 均运行，通用 reset 不冒充物理 bus-clear。
 不会保存/应用到测试板。I²C 结果保留原始 GPIO `0xb4` 范围；
 只读 pinctrl 的独立窗口策略已实现并通过上述模型，真机仍待核对。
 该结果不授予实际资源归属或证明父时钟稳定。
-当前公共核心/OS adapter 默认关闭且 ARM64 驱动库编译通过，未注册板级总线，
-无实际从设备/波形验收；详细限制见 [I²C README](../drivers/i2c/README.md)。
+当前公共核心、OS adapter 与字符上层均默认关闭且 ARM64 链接通过；板级没有
+启动调用，未注册实际总线，无从设备/波形验收；详细限制见
+[I²C README](../drivers/i2c/README.md)。
 
 同一 I²C 脚本还直接链接实际 resources/core/master/pinctrl 测试板级
 生命周期，两种 ABI 各运行 676 个跨资源故障用例，核对 platform
@@ -109,6 +110,16 @@ I2C_RESET 开/关 ABI 均运行，通用 reset 不冒充物理 bus-clear。
 模拟 OS/设备，不是自动恢复实现。五种破坏资源顺序/核对/时钟模式的
 隔离源码均编译成功并被断言拒绝；实际 ARM64 ELF 无未解析符号。
 该 adapter 没有实际时钟提供者、板级启动调用或真机总线验收。
+
+同一脚本在 `I2C_RESET` 开/关两种 ABI 下编译真实 `i2c_dev.c`，检查
+`/dev/i2c0/9/99`、重复 master/路径、分配/mutex/VFS 注册失败回滚、
+打开引用与 `-EBUSY` 注销、1..16 消息及长度/buffer/未知 flags 预检、
+下层正返回归一、reset 开关、lock/unlock 故障隔离、16 消息上限、
+两线程 transfer 的真实串行化、注销期间迟到 open 以及 VFS 失败后的
+永久 quarantine。八份隔离错误源码均编译成功并被断言拒绝。两份实际
+ARM64 配置各编译一次上层，普通镜像没有 `i2c_register` 或 master 启动
+入口；强制保留注册/注销与 BSC master 初始化的独立 ELF `nm -u` 为空。
+该模型不注册板级节点，也不代替指定 I²C 外设的波形/收发验收。
 
 测试数据位于 `dtinfo/`：`fixture.dts` 是设备树样本，
 `test_dt_access.c` 和 `test_raspi4b_memory.c` 由 `test_rpi4b_dtinfo.sh`
@@ -2257,3 +2268,16 @@ FAULT锁存与显式恢复。27份反向控制全部编译成功并被拒绝；�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-worker-20261222c-arm64`和
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-worker-20261222c-final-archive`；
 尚无boot自动启动、告警/冷却执行器、CPU降频或真机连续验收。
+
+I²C字符上层回归（2026-12-22）：新增`test_i2c_dev.c`，直接链接真实
+`i2c_dev.c`，覆盖0..99路径、重复master/path、分配/mutex/VFS注册失败、
+打开计数与busy注销、全部I2CIOC_TRANSFER描述符边界、下层正返回归一、
+reset开关、lock/unlock故障隔离、16消息、两线程真实串行化、迟到open
+拒绝和VFS失败后的quarantine。I2C_RESET关/开两ABI均通过；8份反向控制
+全部编译成功并被测试拒绝，完整I²C回归、Pi 4B配置隔离及两种真实BSP
+ARM64库/普通ELF/镜像/强制四API ELF通过，普通镜像无上层或master入口。
+证据与归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-upper-20261222-arm64`和
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-upper-20261222-final-archive`；
+尚无BSP启动注册、实际platform/clock/pin provider或真机I²C外设验收，
+`hardware_verified=false`。

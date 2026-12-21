@@ -36,7 +36,7 @@
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP Initiator/Responder 动作引擎、双向本地 Identity/Signing 密钥分发、认证双槽绑定日志、VFS 双文件适配及显式 runtime 持久化加载/提交、Responder CID6/ACL 适配、GATT 服务端安全分级授权及应用回调/CID4 应用数据及广告→连接→加密配对外设会话（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、板级持久目录/根密钥供给与托管、worker/CLI 持久化配置、内置 GATT 授权策略/多连接隔离、密钥生成 UI、Encryption/Link Key 分发、Legacy LTK 和多连接并发。 |
-| SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
+| SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期及默认关闭的通用字符上层已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或启动节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
@@ -7456,3 +7456,54 @@ ELF 为`d3e1c241fa2fa01c2d5a203d7a99e3063ecdc6ec4d1f723f1e5d60f6a719a976`。
 含 1082 个普通构建文件、清单文件和 3 个符号链接，逐项校验后清理 `_build`。
 尚无 boot 自动启动、告警传输、CPU 降频或外部冷却执行器，也未在真实 Pi 4B 连续
 运行并验收温升/恢复，`hardware_verified=false`；全部 20 类硬件目标仍未完成。
+
+### 2026-12-22：I²C 通用字符设备上层（模型与 ARM64 链接，无板级调用/真机）
+
+默认关闭的 `CONFIG_I2C_DRIVER` 新增 `drivers/i2c/i2c_dev.c` 与公开
+`i2c_register`/`i2c_unregister`，把已有 `i2c_master_s` 发布为 0666 的
+`/dev/i2c0`..`/dev/i2c99`。注册拒绝空对象、缺 transfer 回调和非法总线；
+同一 master 返回 `-EBUSY`，路径冲突返回 `-EEXIST`，分配、mutex 初始化或
+VFS 注册失败均回收临时对象与路径占位。
+
+字符 `I2CIOC_TRANSFER` 接受 1..16 条消息，逐条拒绝负长度、超过 65535、
+非零长度空 buffer 和未知 flags，预检全部通过后才持每节点 mutex 调用下层；
+下层正返回归一为 0，负数原样传播。`CONFIG_I2C_RESET` 打开时，参数为 0
+的 `I2CIOC_RESET` 走同一 mutex，无回调返回 `-ENOTSUP`、正返回归一为
+`-EIO`；关闭该配置时命令为 `-ENOTTY`。BSC master 的 reset 仍不冒充物理
+bus-clear。
+
+全局 spinlock 只保护节点列表、引用、打开计数及发布/注销状态，不在临界区
+调用分配器、VFS 或下层。open 持有文件引用，ioctl 再取临时引用，close
+清理 `f_priv`；有打开句柄、发布中或注销中时 `i2c_unregister` 返回
+`-EBUSY`，无句柄时先标记 retiring、排空节点 mutex 再注销 VFS，并通过
+unlink 回调清空 inode 私有指针。VFS 返回不确定移除错误时，对象和路径进入
+quarantine，拒绝打开/传输且不再安全复用同名节点；lock/unlock 故障使节点
+进入 fault，后续操作返回 `-EUCLEAN`，close 只释放句柄，不确定的 OS
+mutex 仍需外部恢复。
+
+`test_i2c_dev.c` 在 `I2C_RESET` 开/关两种 ABI 下直接链接真实上层，覆盖
+路径 0/9/99、重复 master/路径、失败的 init/分配/VFS 注册、打开引用与忙
+注销、全部描述符拒绝条件、正返回归一、reset 开关、两线程真实串行化、
+lock/unlock 故障、迟到 open 及 VFS 失败 quarantine。八份错误实现均编译
+成功并被测试拒绝；完整 `tests/i2c/run_tests.sh` 和 Pi 4B 构建配置隔离
+回归通过。
+
+两份真实 BSP ARM64 配置各使 `i2c_dev.c` 只编译一次，普通 ELF 不含
+`i2c_register`、`i2c_unregister` 或 BSC master 初始化入口；强制保留
+`i2c_register`、`i2c_unregister`、`bcm2711_bsc_master_initialize` 和
+`bcm2711_bsc_master_uninitialize` 的独立 ELF 链接成功，`nm -u` 为空。
+
+| 配置 | 普通 ELF SHA-256 | 镜像 SHA-256 | 强制四 API ELF SHA-256 |
+| --- | --- | --- | --- |
+| `I2C_RESET` 关闭 | `cf06e03b72db2d7461875f8564bd36490ba6058ce79cdb7a55b844973efb7aba` | `087e77535bb9b4978345d91fbcaf32d08ca312fc946f83c06a81330e454426f6` | `29c983b7c3595d76a6b72adebc22932c1af083378c80319521debac0ed23bfba` |
+| `I2C_RESET` 开启 | `99b180c894921776a6009234a5a32311aba8ca2eddc2d4741b3b50ac5aef7c11` | `0a8fe94ca0f5769e40762cb576dfe074e6741851495204b83b90e789a22212aa` | `34590df0efe9a14d697e9ec541bfb170b17d686c60a66b193040e585b21a2009` |
+
+证据在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-upper-20261222-arm64`，
+归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-upper-20261222-final-archive`，
+含两个构建目录、反向控制、2,188 个普通文件、6 个符号链接和逐文件清单，
+校验后清理 `_build`。尚无 BSP 启动调用、实际可写 pinctrl/持续时钟
+provider、运行时 DTB 接纳、共享 IRQ/DMA 或指定外设的线电平、Sr/STOP
+波形、clock-stretch、收发与恢复验收；普通配置不会出现 `/dev/i2cN`，
+`hardware_verified=false`，I²C 及全部 20 类硬件目标仍未完成。

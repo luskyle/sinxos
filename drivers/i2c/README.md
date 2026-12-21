@@ -18,7 +18,8 @@
 
 - `CONFIG_BCM2711_BSC` 默认关闭，目前限制 ARM64、flat、单核。
   只编译公共核心；`CONFIG_BCM2711_BSC_MASTER` 可另选 OS master 适配。
-  两者均不注册 `/dev/i2c*`，不启用节点、不改 mux/时钟或扫描地址。
+  两者自身均不注册 `/dev/i2c*`，不启用节点、不改 mux/时钟或扫描地址；
+  只有调用者显式使用下述通用 `I2C_DRIVER` 才创建字符节点。
   **尚无板级可写总线适配或真机验收**。
 - 零初始化、常驻且不能复制控制器对象。所有调用由 owner 串行化，MMIO/
   时钟/relax callbacks 须有界且不重入。BSP 先核对活动 DTB、唯一至少
@@ -80,7 +81,7 @@ unlock 失败将整个对象隔离，拒绝继续传输、恢复或解除，需�
 恢复，不能让另一 task 重试不确定的 unlock。控制器 FAULT 则保留
 mutex 可用，owner 核实资源后才能显式 `bcm2711_bsc_master_recover`。
 通用 `I2C_RESET` 返回 `-ENOTSUP`：寄存器恢复尚不能实现其物理总线
-复位契约。该适配尚无 BSP 调用、设备节点或实际客户端。
+复位契约。该适配尚无 BSP 调用，也不自动创建设备节点或实际客户端。
 
 板级已增加默认关闭的 `CONFIG_RASPI4B_I2C_RESOURCES`，对应
 `bsp/arm64/raspi4b/src/raspi4b_i2c_resources.c`。纯函数
@@ -105,7 +106,7 @@ GPIO 的 DTB 原始范围单独保留：当前基础 DTB 仅给出 `0xb4`。BSP
 基础串口还有待固件修补的 pinctrl
 占位值，启用 I²C 前必须检查固件最终的运行时 DTB。
 
-后续须补实际稳定时钟占用和 pin lease、OS 客户端/字符入口、
+后续须补实际稳定时钟占用和 pin lease、启动时的 BSP 客户端/节点注册、
 共享 IRQ/DMA，以及指定外设的线电平、Sr/STOP 波形、clock-stretch、
 收发及错误恢复验收。
 
@@ -138,7 +139,46 @@ DEL 时序，并在整个使用和恢复期间持续提供非零频率范围；�
 才可 recover_close，只恢复并关闭、不重发事务或恢复客户端。
 mutex unlock 故障仍需外部 OS 恢复。facade 的 I2C_SHUTDOWN 返回
 EPERM，避免客户端越过 BSP 的完整资源关闭；通用 I2C_RESET 仍不
-冒充物理 bus-clear。未注册 `/dev/i2c*` 或启用任何节点。
+冒充物理 bus-clear。BSP 不自动注册 `/dev/i2c*` 或启用任何节点。
+
+## 通用字符设备上层
+
+默认关闭的 `CONFIG_I2C_DRIVER` 编译 `drivers/i2c/i2c_dev.c`，通过
+`i2c_register(master, bus)` 把已有 `i2c_master_s` 注册为
+`/dev/i2c0`..`/dev/i2c99` 的 0666 字符节点，并以
+`i2c_unregister(master)` 显式撤销。总线号非法、master 空、缺少 transfer
+回调、同一 master 重复注册或同一路径已被占用均拒绝；底层注册失败时回滚
+临时对象并释放路径占位。
+
+`I2CIOC_TRANSFER` 只接受 1..16 条消息；每条长度为 0..65535，非零长度
+必须有 buffer，只允许 `I2C_M_READ`、`I2C_M_TEN`、`I2C_M_NOSTOP` 和
+`I2C_M_NOSTART`。描述符全部预检通过后才进入每节点 mutex，再调用
+`I2C_TRANSFER`；下层返回负数原样传播，正数按成功归一为 0。上层不把
+10 位地址或零长度探测冒充 BSC 核心能力，仍需下层按自身约束拒绝。
+
+`CONFIG_I2C_RESET` 打开时，`I2CIOC_RESET` 要求参数为 0 并按同一 mutex
+串行化；master 无 reset 回调返回 `-ENOTSUP`，下层正返回值视为协议错误
+并归一为 `-EIO`。未启用配置时该命令返回 `-ENOTTY`，BSC master 的 reset
+仍按前文固定返回 `-ENOTSUP`，不冒充物理 bus-clear。
+
+全局短 spinlock 只保护节点列表、引用、打开计数和发布/注销状态；每节点
+mutex 负责 open/close/transfer/reset 与注销排空，不能在临界区内调用
+分配器、VFS 或下层回调。open 取得文件持有引用，ioctl 另取临时引用，
+因此注销后迟到的回调不会解引用已释放对象；`f_priv` 在 close 成功清理。
+有打开句柄、仍在发布或正在注销时，`i2c_unregister` 返回 `-EBUSY`；没有
+打开句柄时先标记 retiring、排空节点 mutex，再调用 VFS 注销。
+
+文件系统注销出不确定错误时，路径和 master 进入 quarantined 状态，保留
+原对象和占位，不再允许打开/传输，也不安全地重新发布同名节点；调用者
+不得把失败当作路径已空闲。正常注销会清空 inode 私有指针并使迟到 open
+返回 `-ENODEV`。mutex lock/unlock 失败使节点进入 fault，后续操作返回
+`-EUCLEAN`，close 只释放句柄，owner 注销后不得继续使用 master；若 OS
+mutex 本身不确定，仍须外部 OS 恢复，不能视为自动复位完成。外部 unlink
+同样会隔离节点，避免绕过 owner 的生命周期。
+
+该上层目前没有 BSP 启动调用，默认配置不会出现 `/dev/i2c*`，也没有
+信号线、波形、从设备或热插拔真机证据。它只是供后续实际 platform
+provider/bus 接入调用的通用字符接口，不改变板级 DTB 启用状态。
 
 ## 可变父频率的上界模式
 
@@ -195,6 +235,16 @@ FAULT/显式恢复。原两份清理/abort 反向控制仍保留历史证据；�
 完整 ARM64 ELF 链接通过，`nm -u` 无未解析符号；该 CLI 基线 ELF 仅作
 链接证据，不用于真机加载。
 尚无 BSP 运行调用和真实总线验收，不能称为 I²C 硬件支持完成。
+
+字符上层模型由 `test_i2c_dev.c` 在 `I2C_RESET` 开/关两种 ABI 下直接
+链接真实 `i2c_dev.c`，覆盖路径 0/9/99、重复 master/路径、初始化/分配/
+VFS 注册失败回滚、打开引用与忙注销、描述符全部拒绝条件、正返回归一、
+reset 开关、lock/unlock 故障隔离、并发 transfer 串行化、注销期间迟到
+open 和 VFS 失败后永久隔离。八份错误实现均编译成功并被同一测试拒绝；
+两份真实 ARM64 配置均编译 `i2c_dev.c` 一次，普通镜像没有上层或 master
+入口，强制四 API ELF 使用 `--undefined` 保留 `i2c_register`、
+`i2c_unregister` 及 BSC master initialize/uninitialize，链接后无未解析
+符号。该证据仍不表示板级注册或真机总线已验收。
 
 板级资源测试也由 `run_tests.sh` 运行：57 个独立 fixture 用例；可选
 传入当前基准板的基础 DTB 路径后为 75 个用例，额外核对 15 个真实

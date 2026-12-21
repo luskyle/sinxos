@@ -6,8 +6,9 @@ binary="$(mktemp)"
 master_binary="$(mktemp)"
 board_binary="$(mktemp)"
 bus_binary="$(mktemp)"
+dev_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${master_binary}" "${board_binary}" "${bus_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${master_binary}" "${board_binary}" "${bus_binary}" "${dev_binary}" "${fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -27,6 +28,22 @@ for reset in 0 1; do
     "${root}/drivers/i2c/bcm2711_bsc_master.c" \
     "${root}/drivers/i2c/bcm2711_bsc.c" -o "${master_binary}"
   "${master_binary}"
+done
+
+for reset in 0 1; do
+  options=()
+  if [[ "${reset}" == 1 ]]; then
+    options+=(-DCONFIG_I2C_RESET)
+  fi
+  gcc -std=c11 -D_POSIX_C_SOURCE=200809L -DCONFIG_I2C_DRIVER \
+    -Wall -Wextra -Werror -g \
+    -fsanitize=address,undefined -fno-omit-frame-pointer -pthread \
+    "${options[@]}" -I"${root}/tests/i2c/dev_include" \
+    -I"${root}/tests/i2c/include" -I"${root}/tests/genet/include" \
+    -I"${root}" \
+    "${root}/tests/i2c/test_i2c_dev.c" \
+    "${root}/drivers/i2c/i2c_dev.c" -o "${dev_binary}"
+  "${dev_binary}"
 done
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then

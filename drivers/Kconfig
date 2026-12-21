@@ -127,6 +127,17 @@ config BCM2711_BSC_MASTER
 	  Does not register a device node or admit any board bus resources.
 	  Generic I2C_RESET remains unsupported without board bus-clear.
 
+config I2C_DRIVER
+	bool "Generic I2C character-device upper half"
+	default n
+	help
+	  Register an existing I2C master as /dev/i2cN and implement bounded
+	  I2CIOC_TRANSFER for arrays of 1..16 messages. Transfers serialize through
+	  a per-node mutex, reject malformed descriptors before invoking the lower
+	  half, reject duplicate masters or paths and keep owner registration and
+	  unregistration explicit. Unregister refuses open handles and quarantines
+	  an uncertain filesystem removal so the old path is not reused unsafely.
+
 config BCM2711_PINCTRL
 	bool "Broadcom BCM2711 pin ownership and mux/pull control"
 	depends on ARCH_ARM64 && ARCH_BOARD_QEMU_RASPI4B && BUILD_FLAT && !SMP

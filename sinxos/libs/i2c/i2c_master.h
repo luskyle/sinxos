@@ -300,13 +300,33 @@ extern "C"
  *     where N is the minor number
  *
  * Returned Value:
- *   OK if the driver was successfully register; A negated errno value is
- *   returned on any failure.
+ *   OK if the driver was successfully registered.  A negated errno value is
+ *   returned on failure, including -EBUSY when the same master is already
+ *   registered and -EEXIST when the /dev/i2cN path is already reserved.
  *
  ****************************************************************************/
 
 #ifdef CONFIG_I2C_DRIVER
 int i2c_register(FAR struct i2c_master_s *i2c, int bus);
+
+/****************************************************************************
+ * Name: i2c_unregister
+ *
+ * Description:
+ *   Remove the /dev/i2cN character device owned by master.  Open handles
+ *   remain owner-controlled: unregister returns -EBUSY until they are closed
+ *   and the per-node mutex has no in-flight operation.
+ *
+ * Returned Value:
+ *   OK on removal; -ENOENT if master is not registered; -EBUSY if the node is
+ *   publishing, unregistering or still open; -EUCLEAN if the node was already
+ *   faulted or quarantined.  If the filesystem returns an uncertain removal
+ *   failure, the path and master stay quarantined and must not be reused or
+ *   retried as if the old node were absent.
+ *
+ ****************************************************************************/
+
+int i2c_unregister(FAR struct i2c_master_s *i2c);
 #endif
 
 /****************************************************************************
