@@ -149,7 +149,7 @@ runtime另提供显式`abort`：对READY/ACTIVE会话立即走同一BSP恢复序
 由当前任务完成收尾。pending work的stop同步取消后关闭/中止，运行回调内stop标记
 STOPPING并等当前step返回后收尾；FAILED必须显式recover_close，成功或失败都保留
 独立operation/cleanup状态。Numeric决定由worker下一轮在任务上下文应用；公开状态
-可读当前phase、方法、passkey与RAM绑定数。
+可读当前phase、方法、display passkey与RAM绑定数。
 
 worker提供8槽GATT命令注入队列。其他任务只在临界区复制MTU、服务/特征/描述符
 发现、读/读Blob/写、订阅、长读/长写或disconnect命令；worker按全局order先进先出，
@@ -159,6 +159,24 @@ worker提供8槽GATT命令注入队列。其他任务只在临界区复制MTU、
 work stop、断连、协议失败或会话回到IDLE时未完成命令按-ECONNRESET/错误收敛，
 不可丢失。32位job回绕跳过0，队列顺序不依赖回绕后的数值。
 
-它仍不注册CLI、不由boot调用、无默认目标/扫描参数，也不创建额外硬件轮询线程。
-Runtime 37份、Worker 73份反向控制、完整蓝牙回归和配置隔离通过；真实BSP ARM64
-库/普通ELF/镜像/强制二十API ELF通过。
+公开状态只在Passkey display方向返回所生成的配对码；entry方向由调用者提供的
+passkey绝不复制到可读统计中，成功、停止、恢复或清理后仍归零。
+
+默认关闭的`RASPI4B_BT_CLI`依赖WORKER，并在既有shell命令表旁注册显式`bt`命令。
+`bt open`只解析并校验9个必填字段后创建worker队列，不访问蓝牙硬件；字段依次为
+peer MAC、peer type、local MAC、local type、IO、AuthReq、responder distribution、
+passkey或`none`、超时。MAC是12位十六进制并按HCI wire字节序直接复制；AuthReq
+必须在`open`时满足LE SC、合法bonding、无Keypress/CT2/保留位，并要求MITM时
+IO不是NoInputOutput；distribution只允许Identity/Signing，passkey限0..999999，
+超时限1..1000000 us。扫描固定0x60/0x30主动扫描，过滤重复；连接固定
+interval 0x18..0x28、supervision 0xfa、CE 0x10..0x20、均接受全部报告，本地
+ATT MTU为64，worker step timeout为1000 us、延迟1 tick。没有默认peer、身份或
+安全策略。
+
+`bt start`才显式上电并调度runtime；`stop`、`recover`、`uninit`、`status`及
+`numeric`透传worker控制。MTU、服务/特征/描述符发现、读/Blob/写、订阅、长读/
+长写与disconnect只入队并返回job，必须用`bt completion JOB`领取status/result/
+error后释放槽；`bt discard JOB`只取消未提交项。CLI不创建额外线程、不由boot调用，
+当前没有真机BCM4345固件、配对、GATT或重连验收。Runtime 37份、Worker 74份、
+Shell 56份反向控制、完整蓝牙回归和配置隔离通过；真实BSP ARM64库/普通ELF/
+镜像/强制二十API ELF通过，普通镜像包含`g_raspi4b_bt_command`和全部worker调用链。

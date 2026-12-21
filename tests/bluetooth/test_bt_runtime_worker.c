@@ -493,6 +493,12 @@ static void cooperative_lifecycle(void)
          stats.secure_phase == HCI_LE_SECURE_GATT_GATT &&
          stats.passkey == 123456u && stats.keys_captured &&
          stats.bonds == 1);
+  control.pairing_method = HCI_SMP_INITIATOR_METHOD_PASSKEY_ENTRY;
+  control.passkey = 654321u;
+  assert(model_tick());
+  assert(!raspi4b_bt_worker_status(&worker, &stats) &&
+         stats.pairing_method == HCI_SMP_INITIATOR_METHOD_PASSKEY_ENTRY &&
+         stats.passkey == 0);
   assert(raspi4b_bt_worker_numeric_confirm(&worker, true) == -EINVAL);
 
   control.step_phase = HCI_LE_SECURE_GATT_IDLE;

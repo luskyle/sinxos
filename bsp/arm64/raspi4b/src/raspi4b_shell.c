@@ -73,6 +73,9 @@
 #ifdef CONFIG_RASPI4B_USB_HID_RUNTIME
 #  include "raspi4b_hid_inputdev_shell.h"
 #endif
+#ifdef CONFIG_RASPI4B_BT_CLI
+#  include "raspi4b_bt_runtime_shell.h"
+#endif
 
 #ifdef CONFIG_RASPI4B_TIMER_SELFTEST
 int raspi4b_timer_selftest(unsigned long long *elapsed_us);
@@ -598,6 +601,16 @@ static int raspi4b_uart_test_start(void)
 int sinxos_shell_main(int argc, char *argv[])
 {
   struct raspi4b_shell_console_s console = { 0 };
+#if defined(CONFIG_RASPI4B_USB_HID_RUNTIME) || defined(CONFIG_RASPI4B_BT_CLI)
+  struct sinxos_shell_command_s extra_commands[2];
+  unsigned int extra_count = 0;
+#  ifdef CONFIG_RASPI4B_USB_HID_RUNTIME
+  extra_commands[extra_count++] = g_raspi4b_hid_command;
+#  endif
+#  ifdef CONFIG_RASPI4B_BT_CLI
+  extra_commands[extra_count++] = g_raspi4b_bt_command;
+#  endif
+#endif
   const struct sinxos_shell_io_s io =
   {
     .arg       = &console,
@@ -605,9 +618,9 @@ int sinxos_shell_main(int argc, char *argv[])
     .write     = raspi4b_shell_write,
     .prompt    = "sinxos-rpi4b> ",
     .reboot    = raspi4b_shell_reboot,
-#ifdef CONFIG_RASPI4B_USB_HID_RUNTIME
-    .commands = &g_raspi4b_hid_command,
-    .command_count = 1,
+#if defined(CONFIG_RASPI4B_USB_HID_RUNTIME) || defined(CONFIG_RASPI4B_BT_CLI)
+    .commands = extra_commands,
+    .command_count = extra_count,
 #endif
   };
   static const char ready[] = "SinxOS Raspberry Pi 4B shell ready\n";

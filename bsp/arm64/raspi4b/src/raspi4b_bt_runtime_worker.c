@@ -223,9 +223,7 @@ static void snapshot_runtime(struct raspi4b_bt_worker_s *worker)
   worker->stats.pairing_method = worker->runtime.secure.pairing_method;
   worker->stats.keys_captured = worker->runtime.secure.keys_captured;
   worker->stats.passkey = worker->runtime.secure.pairing_method ==
-    HCI_SMP_INITIATOR_METHOD_PASSKEY_DISPLAY ||
-    worker->runtime.secure.pairing_method ==
-    HCI_SMP_INITIATOR_METHOD_PASSKEY_ENTRY ?
+    HCI_SMP_INITIATOR_METHOD_PASSKEY_DISPLAY ?
     worker->runtime.secure.smp.initiator.passkey : 0;
   unsigned int bonds = 0;
   for (unsigned int i = 0; i < HCI_LE_BOND_SLOTS; i++)

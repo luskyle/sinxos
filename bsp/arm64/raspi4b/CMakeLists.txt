@@ -142,6 +142,12 @@ if(CONFIG_RASPI4B_BT_WORKER)
   endif()
   target_sources(board PRIVATE src/raspi4b_bt_runtime_worker.c)
 endif()
+if(CONFIG_RASPI4B_BT_CLI)
+  if(NOT CONFIG_RASPI4B_BT_WORKER)
+    message(FATAL_ERROR "Bluetooth CLI requires the cooperative Bluetooth worker")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_bt_runtime_shell.c)
+endif()
 if(CONFIG_RASPI4B_I2S_DEVICE)
   if(NOT CONFIG_RASPI4B_I2S_BUS OR NOT CONFIG_RASPI4B_I2S_CLOCK_ADAPTER OR
      NOT CONFIG_BCM2711_CPRMAN OR NOT CONFIG_RASPI4B_PINCTRL OR

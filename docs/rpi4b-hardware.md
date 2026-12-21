@@ -35,7 +35,7 @@
 | USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式恢复、配置选择、BOT、只读 SCSI/MSC、显式 block/VFS 及 LS/FS/HS interrupt submit/poll/健康取消已有模型和 ARM64 构建。BSP 共享 owner/显式存储 RAM 诊断已有全链模型/专用镜像；实际BSP常驻HID端口/电源/guard/worker/input API及显式usbhid命令已有组合模型和正常镜像，runtime启动不自动操作USB；块节点及下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
-| 蓝牙                         | **仅DTB准入**：默认关闭的RASPI4B_BT_RESOURCES校验AUX UART1/BCM43438/IRQ93/GPIO30..33；标准PL011控制台冲突明确EBUSY。尚无UART/固件/HCI或真机验收。 | 先迁移控制台并确认固件许可、UART/GPIO/power、蓝牙协议栈；结合UART配置验证发现、配对和代表性数据传输。 |
+| 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP LE SC（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、平台安全持久化/自动加载、Responder、Legacy LTK 和多连接并发。 |
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
@@ -6962,3 +6962,38 @@ API ELF为`b6ace2887bef0ae77a2f225f0086ba348c2dd2b79234991e647ce65bcccffb49`。
 已逐项校验后清理。此次未访问或复位板卡，`hardware_verified=false`；仍无CLI/boot
 启动入口、默认目标/安全策略、平台持久化或真机BCM4345固件/配对/GATT/重连验收，
 全部20类硬件范围和原物理恢复顺序保持。
+
+### 2026-12-21：Bluetooth 显式 runtime shell（模型，无真机验收）
+
+默认关闭的`RASPI4B_BT_CLI`依赖`RASPI4B_BT_WORKER`，在Pi 4B命令表注册`bt`。
+`bt open`以九个必填字段解析peer/local地址、地址类型、IO、AuthReq、responder
+distribution、可选`none`或0..999999 passkey及1..1000000 us超时，只创建worker
+队列，不开机、不写控制器。MAC按12位十六进制输入并保持HCI wire字节序；AuthReq
+在open时即要求LE SC、合法bonding、无Keypress/CT2/保留位，MITM时拒绝
+NoInputOutput；distribution只允许Identity/Signing。扫描固定0x60/0x30主动扫描并
+过滤重复，连接固定interval 0x18..0x28、supervision 0xfa、CE 0x10..0x20并接受
+全部报告，本地ATT MTU 64、worker step timeout 1000 us、延迟1 tick，无默认目标。
+
+`bt start`才显式上电并调度runtime；stop/recover/uninit/status/numeric透传worker。
+MTU、服务/特征/描述符发现、读/Blob/写、订阅、长读/长写及disconnect仅入队并打印
+job，调用者以`bt completion JOB`领取status/result/error并释放槽，`bt discard JOB`
+只取消未提交项。命令拒绝重入，不创建额外线程、不由boot自动运行。Worker公开
+统计只在Passkey display方向返回生成码，entry方向不暴露调用者输入；入口参数
+修复同时增加对应回归断言。
+
+Shell 56份、Worker 74份反向控制均编译成功并被断言拒绝；完整蓝牙回归、Pi 4B
+构建配置隔离通过。真实BSP ARM64库、普通`sinxos-init`/镜像和强制二十API ELF
+链接通过且无未解析符号；普通ELF现在含`g_raspi4b_bt_command`及全部worker API，
+这是显式CLI入口的预期链接证据，不代表boot会自动运行。普通ELF SHA-256为
+`8ab4ce621b5b21f933677bd4f7d9c513c610a0149de9a30c18339ee86451088f`，镜像为
+`05d5780d71009bd2c1a3eeddfd51f932d4e6238519a45ca5586306353c1feca1`，强制二十
+API ELF为`853d527b30a6c80675f010bfd2069ce13ba5af29f12c76ccb3970918e278d57a`。
+证据见`/tmp/sinxos-bt-cli-arm64-20261221`及归档
+`/tmp/sinxos-bt-cli-final-archive-20261221`，1076个普通文件与3个符号链接已逐项
+校验后清理；加强open参数校验前的成功构建保存在
+`/tmp/sinxos-bt-cli-prevalidation-final-archive-20261221`。
+
+此次没有访问或复位板卡，`hardware_verified=false`。仍无真实BCM4345固件下载、
+扫描、配对、GATT、重连或恢复验收，也无boot常驻入口；OOB、平台持久化安全后端
+与可信密钥封装/自动加载、Responder/peripheral、Legacy LTK及多连接/ACL并发尚未
+实现。全部20类硬件目标与原物理恢复顺序保持，不把模型或链接通过写成全硬件完成。

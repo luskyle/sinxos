@@ -1159,3 +1159,17 @@ QUEUED。底层拒绝形成完成错误，停止、断连、失败与回到IDLE�
 -ECONNRESET或实际错误，未领取的DONE槽阻止卸载。Worker 73份反向控制、完整回归、
 配置隔离及真实BSP ARM64库/普通ELF/镜像/强制二十API ELF通过。仍无CLI/boot入口、
 默认目标/策略、平台持久化或真机验收，蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 蓝牙显式命令入口后续：新增默认关闭`RASPI4B_BT_CLI`，依赖worker并在
+Pi 4B shell注册`bt`。`open`要求完整peer/local地址、地址类型、IO、AuthReq、
+Identity/Signing分布、可选passkey及超时，只在入口校验后创建worker，不触硬件；
+AuthReq在open阶段即与安全会话一致拒绝缺LE SC、非法bonding、Keypress/CT2/保留位
+和MITM+NoInputOutput。`start`才上电；stop/recover/uninit/status/numeric及全部
+GATT队列命令、completion/discard可由shell显式调用。Worker公开状态只在Passkey
+display方向显示生成码，entry不暴露调用者输入。Shell 56份、Worker 74份反向控制、
+完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制二十API ELF通过，
+普通镜像含命令表和worker调用链。证据归档校验后清理，未访问板卡，
+`hardware_verified=false`。下一步仍须优先补平台持久化安全后端与可信密钥封装/
+自动加载、OOB、Responder/peripheral、Legacy LTK、多连接/ACL并发调度，并在恢复
+方案明确后完成真实BCM4345固件、配对、GATT、重连和失败恢复验收；蓝牙与全部
+20类硬件目标均未完成。

@@ -318,6 +318,17 @@ config RASPI4B_BT_WORKER
 	  queue for submission in task context and per-job completion. No boot call,
 	  CLI registration or default target is provided.
 
+config RASPI4B_BT_CLI
+	bool "Register the explicit Bluetooth worker shell command"
+	depends on RASPI4B_BT_WORKER
+	default n
+	help
+	  Register the 'bt' command in the Raspberry Pi 4B shell. The command does
+	  not run at boot: open creates a worker queue with explicit target/local/
+	  security fields, and start explicitly powers and runs the radio. GATT
+	  operations are queued and completed by worker job. Fixed scan/connection
+	  air parameters are documented; no default peer or security policy exists.
+
 config RASPI4B_I2S_TONE
 	bool "Run a bounded 48 kHz I2S TX diagnostic during board init"
 	depends on RASPI4B_I2S_DEVICE && !RASPI4B_I2S_PROBE && !RASPI4B_I2S_AUDIO_BOOT

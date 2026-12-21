@@ -2090,3 +2090,14 @@ FAILED显式恢复、队列创建/入队/取消/释放故障和重复操作。GA
 ELF/镜像/强制二十API ELF通过，证据`/tmp/sinxos-bt-gatt-worker-arm64-20261221`和
 归档`/tmp/sinxos-bt-gatt-worker-final-archive-20261221`。仍无CLI/boot入口、默认
 目标或真机验收。
+
+蓝牙显式shell命令回归（2026-12-21）：新增`test_bt_runtime_shell.c`，模型验证
+`bt open`的9字段解析、wire地址复制、AuthReq/IO/分布/passkey/超时边界、固定
+扫描连接参数与未初始化设备探测；open不触硬件，start/stop/status/recover/uninit/
+numeric和全部10类GATT操作、disconnect、job结果、completion、discard、重入拒绝
+及退出清理。Worker回归新增passkey entry状态必须为0的断言，防止调用者输入被公开
+统计回显。Shell 56份、Worker 74份反向控制全部编译成功并被断言拒绝；完整蓝牙
+回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制二十API ELF通过，普通
+ELF确认含`g_raspi4b_bt_command`及全部worker API，强制ELF无未解析符号。证据
+`/tmp/sinxos-bt-cli-arm64-20261221`与归档
+`/tmp/sinxos-bt-cli-final-archive-20261221`；仍无boot调用或真机BCM4345验收。

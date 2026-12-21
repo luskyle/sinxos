@@ -872,5 +872,21 @@ FAILED必须先由BSP恢复设备/电源/UART/pins，成功后才清除会话与
 ACTIVE，先BSP恢复硬件并清在途ACL，失败保留FAILED。Worker另有8槽GATT命令队列，
 复制10类操作和disconnect，按order逐条在worker上下文提交；job回绕跳过0，
 completion原子取得结果并释放槽，discard只取消未提交命令。停止、断连或失败会把
-未完成命令收敛为错误结果。尚无CLI/boot入口或默认目标；Runtime 37份、Worker
-73份反向控制、完整回归及ARM64强制二十API ELF通过。
+未完成命令收敛为错误结果。公开状态只在Passkey display方向显示生成码，entry方向
+不泄露调用者输入；尚无boot入口或默认目标。
+
+新增默认关闭的`RASPI4B_BT_CLI`，在Pi 4B shell显式注册`bt`命令。`bt open`只在
+校验peer/local地址、地址类型、IO、AuthReq、Identity/Signing分布、可选
+0..999999 passkey和1..1000000 us超时后创建worker，不触硬件；AuthReq要求LE SC、
+合法bonding、无Keypress/CT2/保留位，MITM时拒绝NoInputOutput。扫描/连接采用固定
+保守参数，本地ATT MTU为64，无默认peer。`bt start`才上电，stop/status/recover/
+uninit/numeric透传worker；10类GATT操作与disconnect只入队并打印job，必须由
+completion领取结果释放槽，discard只取消未提交项。命令不创建线程、不自动运行，
+同一时刻拒绝重入。
+
+模型验证所有命令与参数边界、AuthReq/IO组合、GATT完整操作复制、completion/
+discard、重入和状态输出；Worker 74份、Shell 56份反向控制、完整蓝牙回归和Pi 4B
+配置隔离通过。真实BSP ARM64库、普通ELF/镜像及强制二十API ELF通过且无未解析
+符号；普通镜像现在包含命令表项和worker调用链。尚无真实BCM4345固件bring-up、
+配对、GATT、重连或恢复验收；OOB、平台持久化安全后端与可信密钥封装/自动加载、
+Responder/peripheral、Legacy LTK及多连接/ACL并发仍待实现，全部硬件目标未完成。
