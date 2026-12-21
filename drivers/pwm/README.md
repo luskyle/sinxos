@@ -134,3 +134,9 @@ pinctrl外部漂移与apply前拒绝、核心MMIO失败后的保留/恢复、平
 `/tmp/sinxos-pwm-bus-manifest-20261221.json`。仍没有实际固定/上界时钟及
 平台provider、可写板级pinctrl policy、OS/PWM框架节点、FIFO/DMA/serialiser/
 M-S、音频或真机示波器/逻辑分析仪波形验收。
+
+raspi4b_pwm_clock 把 PWM0/PWM1 的 platform acquire/release 绑定到 CPRMAN
+clock30 的固定 54 MHz 振荡器租约：只接受 resources.clock_id=30，取得到实际
+parent_hz并记录 acquired，失败保持原状态；释放调用 CPRMAN 租约恢复，失败保留
+acquired 供重试。适配器只提供时钟平台契约，不拥有 PWM 控制器、GPIO、pin、
+电源或消费者，不创建 boot 路径。

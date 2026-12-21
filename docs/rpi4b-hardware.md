@@ -37,7 +37,7 @@
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP Initiator/Responder 动作引擎、双向本地 Identity/Signing 密钥分发、认证双槽绑定日志、VFS 双文件适配及显式 runtime 持久化加载/提交、Responder CID6/ACL 适配、GATT 服务端安全分级授权及应用回调/CID4 应用数据及广告→连接→加密配对外设会话（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、板级持久目录/根密钥供给与托管、worker/CLI 持久化配置、内置 GATT 授权策略/多连接隔离、密钥生成 UI、Encryption/Link Key 分发、Legacy LTK 和多连接并发。 |
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层及BSP设备组合层已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或启动节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
-| PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
+| PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。；新增CPRMAN固定振荡器PWM clock30适配器模型与ARM64链接，未接完整平台/真机。 | 时钟、引脚控制、外设 |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
@@ -7945,3 +7945,24 @@ test_cprman_lease.c 覆盖参数/VPU/PCM、已使能/忙拒绝、source 1 速率
 反向 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-cprman-lease-20261222-reverse。
 仍需 PWM/I2C 等平台适配器、GPIO/电源所有权、真实父源稳定性与频率/波形验收；
 hardware_verified=false，全部 20 类硬件目标仍未完成。
+### 2026-12-22：PWM CPRMAN 固定父时钟适配器（模型与 ARM64 链接，无真机输出）
+
+新增默认关闭的 RASPI4B_PWM_CLOCK，raspi4b_pwm_clock 将 PWM bus 的 platform
+acquire/release 绑定到 CPRMAN clock30 固定振荡器租约。initialize 只校验
+CPRMAN 已初始化与速率上界并安装回调，不获取时钟；acquire 只接受
+resources.clock_id=30，调用 acquire_fixed_clock 得到实际 parent_hz 并记录
+acquired；第二 acquire 返回 EBUSY。release 调用 lease 释放并恢复原 CTL/DIV，
+失败保留 acquired、CPRMAN lease 与 FAULT 供修复后重试。适配器不拥有 PWM
+控制器、GPIO/pin、电源或消费者，无 boot 调用或波形输出。
+
+test_clock.c 与真实 CPRMAN/mock gate 验证非法参数、重复初始化、错误
+clock_id、27 MHz 固定源、第二获取拒绝、成功释放及失败保留；5份反向控制全部
+编译并被测试拒绝。完整 PWM 回归、Pi 4B 配置隔离和真实 BSP ARM64 库/普通
+ELF/镜像/强制一 API ELF 通过，普通镜像无适配器入口，强制 ELF nm -u 为空。
+普通 ELF SHA-256 03bfabe2eb5885bb6f164aa8409d15089a8011a641c32dfeebdeec7e82711c03，
+镜像 dc5e0a7b2aabce4875052a0f08da6f6f9b0e1cbf4094d97fdad727c455286929，强制 ELF
+f3d2eb62ef15986af847fee8c12b0830f1d458fe3998cc967adf09af91e1d136。
+证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-clock-20261222-arm64，
+反向 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-clock-20261222-reverse。
+仍需完整 PWM 控制器与 pin/power provider、OS/音频节点、真实占空比/频率、
+负载和逻辑分析仪/示波器验收；hardware_verified=false，全部20类硬件目标仍未完成。

@@ -353,6 +353,16 @@ config RASPI4B_PWM_BUS
 	  Restore/stop output before releasing pins and platform; retain uncertain
 	  state for explicit recovery close. No OS node or physical output claim.
 
+config RASPI4B_PWM_CLOCK
+	bool "Bind PWM0/PWM1 to the CPRMAN fixed oscillator clock lease"
+	depends on RASPI4B_PWM_BUS && BCM2711_CPRMAN
+	default n
+	help
+	  Supply the Pi 4B PWM bus platform acquire/release callbacks using
+	  CPRMAN clock30 from the fixed 54 MHz oscillator. The caller still owns
+	  the validated CPRMAN mapping, PWM controller, GPIO/pin provider, power
+	  and consumer. No boot adapter or physical output is created.
+
 config RASPI4B_FRAMEBUFFER_BUS
 	bool "Build the Raspberry Pi 4B firmware framebuffer lifecycle adapter"
 	depends on BCM2835_FRAMEBUFFER_SURFACE

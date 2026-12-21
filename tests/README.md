@@ -2462,3 +2462,13 @@ ELF nm -u 为空。证据与反向控制在
 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-cprman-lease-20261222-arm64 和
 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-cprman-lease-20261222-reverse；
 尚无实际 PWM/外设平台适配器、接线或真机固定频率/波形验收，hardware_verified=false。
+
+Pi 4B PWM CPRMAN 时钟适配器回归（2026-12-22）：新增 test_clock.c，用真实
+CPRMAN 与 mock gate 验证参数/重复初始化、仅 PWM clock30、获取27MHz固定父源、
+第二获取拒绝、平台释放恢复原CTL/DIV、释放失败保留 acquired/FAULT及修复后
+重试。5份反向控制全部编译并被拒绝；完整 PWM 回归、Pi 4B配置隔离及真实BSP
+ARM64库/普通ELF/镜像/强制一API ELF通过，普通镜像无适配器入口且nm -u为空。
+证据与反向控制位于
+/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-clock-20261222-arm64 和
+/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-clock-20261222-reverse；
+尚无PWM控制器/pin/电源平台所有权、真实输出或示波器波形验收，hardware_verified=false。

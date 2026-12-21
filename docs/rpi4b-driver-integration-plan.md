@@ -1431,3 +1431,11 @@ power 回归、Pi 4B 配置隔离和 ARM64 强制板级加核心 API ELF 通过�
 回归、ARM64普通ELF/镜像/强制二API ELF通过，hardware_verified=false。下一步
 把租约接入PWM等平台适配器并验证GPIO/消费者/电源与真机固定频率波形；全部
 20类硬件目标仍未完成。
+
+2026-12-22 PWM CPRMAN时钟适配器：新增默认关闭的RASPI4B_PWM_CLOCK，
+将PWM平台acquire/release绑定到CPRMAN clock30固定振荡器租约；initialize
+只安装回调，acquire仅接受clock_id30并返回实际parent_hz，第二获取拒绝，
+release恢复原CTL/DIV且失败保留acquired/FAULT供重试。5份反向控制被拒绝，
+完整PWM回归、配置隔离及ARM64普通ELF/镜像/强制一API ELF通过，
+hardware_verified=false。下一步接完整PWM控制器/pin/电源provider、OS/音频
+与真机频率/占空比波形；全部20类硬件目标仍未完成。

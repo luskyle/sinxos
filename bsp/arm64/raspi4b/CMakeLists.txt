@@ -215,6 +215,13 @@ if(CONFIG_RASPI4B_PWM_BUS)
   endif()
   target_sources(board PRIVATE src/raspi4b_pwm_bus.c)
 endif()
+if(CONFIG_RASPI4B_PWM_CLOCK)
+  if(NOT CONFIG_RASPI4B_PWM_BUS OR NOT CONFIG_BCM2711_CPRMAN OR
+     NOT CONFIG_BCM2711_PWM OR NOT CONFIG_RASPI4B_PWM_RESOURCES)
+    message(FATAL_ERROR "PWM clock adapter requires PWM bus/resources and CPRMAN")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_pwm_clock.c)
+endif()
 if(CONFIG_RASPI4B_FRAMEBUFFER_EARLY)
   if(NOT CONFIG_BCM2835_FRAMEBUFFER OR NOT CONFIG_DEVICE_TREE OR
      NOT CONFIG_LIBC_FDT OR NOT CONFIG_BUILD_FLAT OR
