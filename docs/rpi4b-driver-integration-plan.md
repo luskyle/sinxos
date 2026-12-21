@@ -933,3 +933,10 @@ receive经真实transport/重组/L2CAP/ATT只接受匹配Response或Error Respon
 续片及回调错误均建模。15份反向控制、完整蓝牙回归、配置隔离及真实BSP ARM64
 库/普通ELF/镜像/强制五API ELF通过。尚无worker、多事务/服务发现/订阅/配对或
 真机，蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 GATT主服务发现后续：`GATT_CLIENT`增加Read By Type 0x2800发现，
+经CID4/ACL事务发布最多8个UUID16/UUID128服务声明，校验范围与严格递增并推导
+end handle；Error Response合法收敛，非法长度/越界/乱序/超容量进入FAULT且
+不发布部分结果。GATT累计23份反向控制、完整蓝牙回归及真实BSP ARM64库/普通
+ELF/镜像/强制六API ELF通过。尚无特征/描述符发现、属性库、订阅/worker/配对
+或真机，蓝牙及全部20类硬件目标继续未完成。

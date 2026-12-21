@@ -276,6 +276,146 @@ static void protocol_faults(void)
          -EPROTO && client.state == HCI_GATT_CLIENT_FAULT && tx.fault);
 }
 
+static size_t service_input(uint8_t *output, const uint8_t *att,
+                            size_t att_length)
+{
+  const uint8_t completion[] =
+    {4, 0x13, 5, 1, 0x23, 1, 1, 0};
+  memcpy(output, completion, sizeof(completion));
+  size_t offset = sizeof(completion);
+  size_t l2cap_length = 4u + att_length;
+  assert(l2cap_length <= 125u);
+  output[offset++] = 2;
+  output[offset++] = 0x23;
+  output[offset++] = 0x31;
+  output[offset++] = (uint8_t)l2cap_length;
+  output[offset++] = (uint8_t)(l2cap_length >> 8);
+  output[offset++] = (uint8_t)att_length;
+  output[offset++] = (uint8_t)(att_length >> 8);
+  output[offset++] = 4;
+  output[offset++] = 0;
+  memcpy(output + offset, att, att_length);
+  return offset + att_length;
+}
+
+static void service_discovery_success(void)
+{
+  const uint8_t att[] =
+    {9, 4, 1, 0, 0, 0x18, 0x10, 0, 1, 0x18};
+  uint8_t input[128];
+  size_t input_length = service_input(input, att, sizeof(att));
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 11, 2, 64, input, input_length);
+  assert(!hci_gatt_client_discover_primary_services(&client, 1, 0x20));
+  assert(client.state == HCI_GATT_CLIENT_SENDING &&
+         client.transaction == 2 && client.result == HCI_GATT_CLIENT_NONE);
+  assert(hci_gatt_client_discover_primary_services(&client, 1, 0x20) ==
+         -EBUSY);
+  assert(hci_gatt_client_pump(&client, 100) == 1 &&
+         client.state == HCI_GATT_CLIENT_WAITING);
+  const uint8_t request[] =
+    {7, 0, 4, 0, 8, 1, 0, 0x20, 0, 0, 0x28};
+  check_write(0, HCI_ACL_PB_COMPLETE, sizeof(request), request);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(received && client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_SERVICES_COMPLETE &&
+         client.service_count == 2);
+  assert(client.services[0].start_handle == 1 &&
+         client.services[0].end_handle == 0x000f &&
+         client.services[0].uuid_length == 2 &&
+         client.services[0].uuid[0] == 0x00 &&
+         client.services[0].uuid[1] == 0x18);
+  assert(client.services[1].start_handle == 0x10 &&
+         client.services[1].end_handle == 0x20 &&
+         client.services[1].uuid[0] == 0x01 &&
+         client.services[1].uuid[1] == 0x18);
+
+  uint8_t uuid128[20] = {9, 18, 5, 0};
+  for (unsigned int i = 0; i < 16; i++) uuid128[4 + i] = (uint8_t)i;
+  input_length = service_input(input, uuid128, sizeof(uuid128));
+  setup(&transport, &tx, &client, 11, 2, 64, input, input_length);
+  assert(!hci_gatt_client_discover_primary_services(&client, 1, 0x30));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE && client.service_count == 1 &&
+         client.services[0].start_handle == 5 &&
+         client.services[0].end_handle == 0x30 &&
+         client.services[0].uuid_length == 16 &&
+         client.services[0].uuid[15] == 15);
+
+  const uint8_t not_found[] = {1, 8, 0, 0, 0x0a};
+  input_length = service_input(input, not_found, sizeof(not_found));
+  setup(&transport, &tx, &client, 11, 2, 64, input, input_length);
+  assert(!hci_gatt_client_discover_primary_services(&client, 1, 0x20));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_ERROR_RESPONSE &&
+         client.error_code == 0x0a && client.service_count == 0);
+}
+
+static void run_bad_service_response(const uint8_t *att, size_t att_length,
+                                     int expected)
+{
+  uint8_t input[128];
+  size_t length = service_input(input, att, att_length);
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 11, 2, 64, input, length);
+  assert(!hci_gatt_client_discover_primary_services(&client, 1, 0x20));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(hci_gatt_client_receive(&client, 1000, NULL, NULL, &received) ==
+         expected);
+  assert(client.state == HCI_GATT_CLIENT_FAULT &&
+         client.service_count == 0 && tx.fault);
+}
+
+static void service_discovery_faults(void)
+{
+  const uint8_t bad_entry_length[] =
+    {9, 5, 1, 0, 0, 0x18, 0, 0x10, 0, 1, 0x18, 0};
+  const uint8_t unordered[] =
+    {9, 4, 0x10, 0, 0, 0x18, 1, 0, 1, 0x18};
+  const uint8_t outside[] =
+    {9, 4, 0x30, 0, 0, 0x18};
+  const uint8_t wrong_opcode[] = {3, 0x30, 0};
+  const uint8_t wrong_error[] = {1, 0x0a, 0, 0, 0x12};
+  uint8_t too_many[2 + 9 * 4];
+  too_many[0] = 9; too_many[1] = 4;
+  for (unsigned int i = 0; i < 9; i++)
+    {
+      too_many[2 + i * 4] = (uint8_t)(i + 1);
+      too_many[3 + i * 4] = 0;
+      too_many[4 + i * 4] = 0;
+      too_many[5 + i * 4] = 0x18;
+    }
+  run_bad_service_response(bad_entry_length, sizeof(bad_entry_length),
+                           -EPROTO);
+  run_bad_service_response(unordered, sizeof(unordered), -EPROTO);
+  run_bad_service_response(outside, sizeof(outside), -EPROTO);
+  run_bad_service_response(wrong_opcode, sizeof(wrong_opcode), -EPROTO);
+  run_bad_service_response(wrong_error, sizeof(wrong_error), -EPROTO);
+  run_bad_service_response(too_many, sizeof(too_many), -ENOSPC);
+
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  setup(&transport, &tx, &client, 9, 2, 64, NULL, 0);
+  assert(hci_gatt_client_discover_primary_services(&client, 0, 1) ==
+         -EINVAL);
+  assert(hci_gatt_client_discover_primary_services(&client, 2, 1) ==
+         -EINVAL);
+}
+
 static void validation_and_collision(void)
 {
   const uint8_t empty[] = {0};
@@ -331,7 +471,9 @@ int main(void)
   error_response_and_restart();
   credit_stall_and_events();
   protocol_faults();
+  service_discovery_success();
+  service_discovery_faults();
   validation_and_collision();
-  puts("GATT MTU client tests passed.");
+  puts("GATT client tests passed.");
   return 0;
 }

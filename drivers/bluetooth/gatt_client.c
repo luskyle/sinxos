@@ -7,6 +7,15 @@
 #include "sinxos/string.h"
 #include "gatt_client.h"
 
+#define GATT_TRANSACTION_NONE 0u
+#define GATT_TRANSACTION_MTU 1u
+#define GATT_TRANSACTION_SERVICES 2u
+
+static uint16_t little16(const uint8_t *value)
+{
+  return (uint16_t)value[0] | (uint16_t)((uint16_t)value[1] << 8);
+}
+
 static bool valid(struct hci_gatt_client_s *client)
 {
   return client != NULL && client->identity == client &&
@@ -22,6 +31,36 @@ static int fail(struct hci_gatt_client_s *client, int error)
 {
   client->state = HCI_GATT_CLIENT_FAULT;
   return normal(error);
+}
+
+static int queue_request(struct hci_gatt_client_s *client,
+                         const uint8_t *att, size_t att_length,
+                         uint8_t expected_opcode, uint8_t transaction)
+{
+  uint8_t frame[L2CAP_BASIC_HEADER_SIZE + ATT_MAX_PDU];
+  size_t frame_length;
+  int ret = l2cap_basic_encode(ATT_CID_FIXED, att, att_length, frame,
+                               sizeof(frame), &frame_length);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = hci_acl_tx_queue(client->tx, client->handle, frame, frame_length);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  hci_acl_reassembly_begin(&client->reassembly);
+  client->expected_opcode = expected_opcode;
+  client->transaction = transaction;
+  client->peer_mtu = 0;
+  client->mtu = client->local_mtu;
+  client->error_code = 0;
+  client->service_count = 0;
+  memset(client->services, 0, sizeof(client->services));
+  client->result = HCI_GATT_CLIENT_NONE;
+  client->state = HCI_GATT_CLIENT_SENDING;
+  return 0;
 }
 
 int hci_gatt_client_initialize(struct hci_gatt_client_s *client,
@@ -72,27 +111,51 @@ int hci_gatt_client_exchange_mtu(struct hci_gatt_client_s *client)
     {
       return ret;
     }
-  uint8_t frame[L2CAP_BASIC_HEADER_SIZE + sizeof(att)];
-  size_t frame_length;
-  ret = l2cap_basic_encode(ATT_CID_FIXED, att, att_length, frame,
-                           sizeof(frame), &frame_length);
+  return queue_request(client, att, att_length,
+                       ATT_OP_EXCHANGE_MTU_REQUEST, GATT_TRANSACTION_MTU);
+}
+
+int hci_gatt_client_discover_primary_services(
+  struct hci_gatt_client_s *client, uint16_t start_handle,
+  uint16_t end_handle)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (client->state == HCI_GATT_CLIENT_FAULT || client->tx->fault ||
+      client->tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (client->state != HCI_GATT_CLIENT_IDLE)
+    {
+      return -EBUSY;
+    }
+  if (start_handle == 0 || start_handle > end_handle)
+    {
+      return -EINVAL;
+    }
+  const uint8_t uuid[2] = {0x00, 0x28};
+  uint8_t att[7];
+  size_t att_length;
+  int ret = att_encode_read_by_type_request(start_handle, end_handle, uuid,
+                                            sizeof(uuid), att, sizeof(att),
+                                            &att_length);
   if (ret < 0)
     {
       return ret;
     }
-  ret = hci_acl_tx_queue(client->tx, client->handle, frame, frame_length);
+  client->request_start = start_handle;
+  client->request_end = end_handle;
+  ret = queue_request(client, att, att_length,
+                      ATT_OP_READ_BY_TYPE_REQUEST, GATT_TRANSACTION_SERVICES);
   if (ret < 0)
     {
-      return ret;
+      client->request_start = 0;
+      client->request_end = 0;
     }
-  hci_acl_reassembly_begin(&client->reassembly);
-  client->expected_opcode = ATT_OP_EXCHANGE_MTU_REQUEST;
-  client->peer_mtu = 0;
-  client->mtu = client->local_mtu;
-  client->error_code = 0;
-  client->result = HCI_GATT_CLIENT_NONE;
-  client->state = HCI_GATT_CLIENT_SENDING;
-  return 0;
+  return ret;
 }
 
 int hci_gatt_client_pump(struct hci_gatt_client_s *client,
@@ -150,21 +213,6 @@ static int dispatch_att(struct hci_gatt_client_s *client,
     {
       return fail(client, ret);
     }
-  if (pdu.opcode == ATT_OP_EXCHANGE_MTU_RESPONSE)
-    {
-      uint16_t peer;
-      ret = att_decode_exchange_mtu(&pdu, ATT_OP_EXCHANGE_MTU_RESPONSE,
-                                    &peer);
-      if (ret < 0)
-        {
-          return fail(client, ret);
-        }
-      client->peer_mtu = peer;
-      client->mtu = peer < client->local_mtu ? peer : client->local_mtu;
-      client->result = HCI_GATT_CLIENT_MTU_COMPLETE;
-      client->state = HCI_GATT_CLIENT_IDLE;
-      return 0;
-    }
   if (pdu.opcode == ATT_OP_ERROR_RESPONSE)
     {
       struct att_error_response_s error;
@@ -179,6 +227,71 @@ static int dispatch_att(struct hci_gatt_client_s *client,
         }
       client->error_code = error.error_code;
       client->result = HCI_GATT_CLIENT_ERROR_RESPONSE;
+      client->state = HCI_GATT_CLIENT_IDLE;
+      return 0;
+    }
+  if (client->transaction == GATT_TRANSACTION_MTU &&
+      pdu.opcode == ATT_OP_EXCHANGE_MTU_RESPONSE)
+    {
+      uint16_t peer;
+      ret = att_decode_exchange_mtu(&pdu, ATT_OP_EXCHANGE_MTU_RESPONSE,
+                                    &peer);
+      if (ret < 0)
+        {
+          return fail(client, ret);
+        }
+      client->peer_mtu = peer;
+      client->mtu = peer < client->local_mtu ? peer : client->local_mtu;
+      client->result = HCI_GATT_CLIENT_MTU_COMPLETE;
+      client->state = HCI_GATT_CLIENT_IDLE;
+      return 0;
+    }
+  if (client->transaction == GATT_TRANSACTION_SERVICES &&
+      pdu.opcode == ATT_OP_READ_BY_TYPE_RESPONSE)
+    {
+      struct att_read_by_type_response_s response;
+      ret = att_decode_read_by_type_response(&pdu, &response);
+      if (ret < 0)
+        {
+          return fail(client, ret);
+        }
+      if ((response.entry_length != 4 && response.entry_length != 18) ||
+          response.count == 0)
+        {
+          return fail(client, -EPROTO);
+        }
+      if (response.count > HCI_GATT_MAX_SERVICES)
+        {
+          return fail(client, -ENOSPC);
+        }
+      struct hci_gatt_service_s services[HCI_GATT_MAX_SERVICES];
+      memset(services, 0, sizeof(services));
+      uint16_t previous = 0;
+      for (unsigned int i = 0; i < response.count; i++)
+        {
+          const uint8_t *entry = response.entries +
+                                 i * response.entry_length;
+          uint16_t handle = little16(entry);
+          if (handle == 0 || handle < client->request_start ||
+              handle > client->request_end ||
+              (i != 0 && handle <= previous))
+            {
+              return fail(client, -EPROTO);
+            }
+          services[i].start_handle = handle;
+          services[i].uuid_length = (uint8_t)(response.entry_length - 2u);
+          memcpy(services[i].uuid, entry + 2, services[i].uuid_length);
+          previous = handle;
+        }
+      for (unsigned int i = 0; i < response.count; i++)
+        {
+          services[i].end_handle = i + 1u < response.count ?
+            (uint16_t)(services[i + 1u].start_handle - 1u) :
+            client->request_end;
+        }
+      memcpy(client->services, services, sizeof(services));
+      client->service_count = (uint8_t)response.count;
+      client->result = HCI_GATT_CLIENT_SERVICES_COMPLETE;
       client->state = HCI_GATT_CLIENT_IDLE;
       return 0;
     }

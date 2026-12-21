@@ -440,3 +440,18 @@ opcode、CID、畸形帧、错误匹配或回调失败进入FAULT并保持传输
 15份错误源码均编译成功并被断言拒绝；完整蓝牙回归、配置隔离及真实BSP ARM64
 库/普通ELF与镜像/强制五API ELF通过，强制ELF无未解析符号，普通镜像无GATT
 客户端入口。尚无持续worker、多事务队列、服务发现/订阅、配对或真机。
+
+同一GATT客户端新增`discover_primary_services(start,end)`：经CID4发送ATT Read
+By Type Request查询Primary Service Declaration UUID `0x2800`，一次完整响应
+可发布1..8个服务声明。每条只接受UUID16的4字节或UUID128的18字节格式，要求
+handle位于请求范围且严格递增；服务end handle由下一条start-1或请求end推导。
+`Attribute Not Found`等匹配opcode的Error Response作为合法终止并保留错误码；
+非预期opcode、非法entry length、越界/乱序、超过8项或畸形响应进入FAULT，
+失败不发布部分service数组。
+
+模型验证UUID16双服务区间推导、UUID128单服务、not-found、错误entry length、
+9项超容量、越界/乱序、错误opcode与error匹配、范围参数，以及原有MTU/额度/
+重组路径。GATT客户端反向控制累计23份全部编译成功并被断言拒绝；完整蓝牙
+回归及真实BSP ARM64库/普通ELF与镜像/强制六API ELF通过，强制ELF无未解析
+符号，普通镜像无GATT客户端入口。尚无服务/特征/描述符完整发现、
+属性数据库、订阅、worker、配对或真机。

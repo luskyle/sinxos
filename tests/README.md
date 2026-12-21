@@ -1842,3 +1842,12 @@ MTU取小、Error Response与重启、其他Event/超时、错误/意外CID与op
 蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF与镜像/强制五API ELF通过，
 强制ELF无未解析符号，普通镜像无GATT客户端入口。证据
 `/tmp/sinxos-gatt-client-arm64-20261221`；无worker/服务发现/订阅/配对或真机。
+
+GATT主服务发现端到端回归（2026-12-21）：扩展`test_gatt_client.c`，经真实
+ACL额度调度、完成包、重组、L2CAP和ATT发送Primary Service Read By Type请求，
+验证UUID16双服务end-handle推导、UUID128单服务、Attribute Not Found、非法表项
+长度、9项超容量、越界/乱序handle、错误opcode/error匹配和范围参数。累计23份
+GATT客户端错误实现编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64库/
+普通ELF与镜像/强制六API ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。
+证据`/tmp/sinxos-gatt-client-arm64-20261221`；无完整特征/描述符发现、订阅、
+worker或真机。

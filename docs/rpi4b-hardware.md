@@ -6371,3 +6371,22 @@ GATT客户端入口。普通ELF SHA-256为
 ELF为`9e405ba237ac49f2fa66439876d3a65ffc5ea82c293caa8505a8224fff4e10ce`。
 证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无持续worker、多事务
 队列、服务发现/订阅状态、配对或真机，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：GATT 主服务发现（模型，无特征/描述符发现）
+
+`GATT_CLIENT`增加Primary Service Discovery，经真实端到端路径发送ATT Read By
+Type Request查询`0x2800`，在单次响应中接受1..8条UUID16(4字节)或UUID128
+(18字节)服务声明。校验声明handle在请求范围内且严格递增，end handle由下一条
+start-1或请求end推导；匹配opcode的Error Response作为合法结果。非法entry
+length、越界/乱序、超容量或错误opcode进入FAULT，不发布部分service数组。
+
+模型覆盖UUID16双服务、UUID128单服务、Attribute Not Found、错误长度/opcode/
+error匹配、越界/乱序、超容量和参数，同时保留MTU/额度/重组路径。GATT客户端
+累计23份错误源码均编译成功并被断言拒绝，完整蓝牙回归通过。真实BSP ARM64
+库/普通ELF与镜像/强制六API ELF通过，强制ELF无未解析符号，普通镜像无GATT
+入口。普通ELF SHA-256为
+`4aaaec472fd1c743fa1e26a5690b974ec4efb768ea7b9141baff3f8d56f0b6c3`，镜像为
+`0dab8d2d6486c01514c8a5e4c20f10bb56bb6f4a8969c806f0f96fcfe8f4b79e`，强制六API
+ELF为`a8d353816a9a3d8691315247009c6fbc1449fd424c573dac902cb232c606c4cf`。
+证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无特征/描述符发现、
+属性数据库、订阅、worker、配对或真机，蓝牙与全部20类硬件支持仍未完成。

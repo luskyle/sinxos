@@ -22,7 +22,19 @@ enum hci_gatt_client_result_e
 {
   HCI_GATT_CLIENT_NONE = 0,
   HCI_GATT_CLIENT_MTU_COMPLETE,
-  HCI_GATT_CLIENT_ERROR_RESPONSE
+  HCI_GATT_CLIENT_ERROR_RESPONSE,
+  HCI_GATT_CLIENT_SERVICES_COMPLETE
+};
+
+#define HCI_GATT_MAX_SERVICES 8u
+#define HCI_GATT_PRIMARY_SERVICE_UUID 0x2800u
+
+struct hci_gatt_service_s
+{
+  uint16_t start_handle;
+  uint16_t end_handle;
+  uint8_t uuid_length; /* 2 or 16, wire order. */
+  uint8_t uuid[16];
 };
 
 struct hci_gatt_client_s
@@ -35,9 +47,14 @@ struct hci_gatt_client_s
   uint16_t peer_mtu;
   uint16_t mtu; /* local_mtu until successful exchange, then minimum. */
   uint8_t expected_opcode;
+  uint8_t transaction;
   uint8_t state;
   uint8_t result;
   uint8_t error_code;
+  uint16_t request_start;
+  uint16_t request_end;
+  uint8_t service_count;
+  struct hci_gatt_service_s services[HCI_GATT_MAX_SERVICES];
 };
 
 /* Bind one healthy ACL scheduler and dedicated LE handle. Local ATT MTU must
@@ -51,6 +68,15 @@ int hci_gatt_client_initialize(struct hci_gatt_client_s *client,
  * SENDING and clears the previous result. */
 int hci_gatt_client_exchange_mtu(struct hci_gatt_client_s *client);
 
+/* Queue Read By Type Request for Primary Service Declaration UUID 0x2800 on
+ * [start,end]. Only IDLE is accepted. Services are published only after one
+ * complete response with 1..8 strictly ascending declarations in range; end
+ * handles are inferred from the next declaration or requested end handle.
+ */
+int hci_gatt_client_discover_primary_services(
+  struct hci_gatt_client_s *client, uint16_t start_handle,
+  uint16_t end_handle);
+
 /* Send at most one ACL fragment while SENDING. Once all bytes are written the
  * state becomes WAITING even if completion credits remain outstanding.
  * Returns 1 after one write, 0 when waiting/no credit/not sending, or error.
@@ -60,11 +86,12 @@ int hci_gatt_client_pump(struct hci_gatt_client_s *client,
 
 /* Poll one packet through the bound scheduler. Completion events are consumed
  * by the scheduler, ACL fragments feed reassembly, and only a complete ATT CID
- * frame is dispatched. A matching Exchange MTU Response or Error Response for
- * opcode 0x02 terminates the transaction and returns to IDLE. Unexpected frames
- * or malformed data enter FAULT; idle timeout is healthy, while any transport,
- * reassembly or callback error also enters FAULT. Other Events use the explicit
- * callback. This client assumes the dedicated handle carries only CID4.
+ * frame is dispatched. Matching MTU or Primary Service Read By Type results
+ * terminate the active transaction and return to IDLE; a matching Error
+ * Response also terminates it. Unexpected frames or malformed data enter
+ * FAULT; idle timeout is healthy, while any transport, reassembly or callback
+ * error also enters FAULT. Other Events use the explicit callback. This client
+ * assumes the dedicated handle carries only CID4.
  */
 int hci_gatt_client_receive(
   struct hci_gatt_client_s *client, unsigned int timeout_us,
