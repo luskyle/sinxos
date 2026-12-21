@@ -181,6 +181,15 @@ int main(void)
   reset();
   assert(raspi4b_i2s_clock_configure_observed(&adapter, 54000000, 1, &ops,
                                                NULL) == -EINVAL);
+  reset();
+  cprman_regs[0x1140 / 4] = (1u << 12) | 20u;
+  cprman_regs[0x1540 / 4] = 2u;
+  assert(raspi4b_i2s_clock_configure_observed(&adapter, 540000000, 6, &ops,
+                                               &provider) == 0);
+  assert(raspi4b_i2s_clock_acquire(&adapter, &resources) == 0);
+  assert(raspi4b_i2s_clock_set_rate(&adapter, 1536000, &actual) == 0 &&
+         actual == 1536000);
+  assert(raspi4b_i2s_clock_release(&adapter) == 0);
   assert(model.writes == model.barriers);
 
   /* An acquired but never-programmed clock must still be restored and
