@@ -234,6 +234,19 @@ config RASPI4B_BT_BUS
 	  AUX clock0/parent and BT_ON platform contracts, and retained failure
 	  recovery. No firmware download, HCI command, protocol or boot entry.
 
+config RASPI4B_BT_PLATFORM
+	bool "Build the Raspberry Pi 4B Bluetooth AUX gate and BT_ON provider"
+	depends on RASPI4B_BT_BUS && BCM2835_AUX_GATE
+	depends on BCM2711_CPRMAN && BCM2835_FIRMWARE_GPIO
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Bind the Bluetooth bus platform contract to the shared AUX_ENABLES
+	  gate0 driver, observed CPRMAN VPU parent, and firmware expgpio BT_ON.
+	  Enforces ordered assertion, verified power settling and teardown; the
+	  caller still owns a continuous parent-rate guarantee. No boot entry,
+	  HCI command, firmware download or hardware acceptance.
+
 config RASPI4B_I2S_TONE
 	bool "Run a bounded 48 kHz I2S TX diagnostic during board init"
 	depends on RASPI4B_I2S_DEVICE && !RASPI4B_I2S_PROBE && !RASPI4B_I2S_AUDIO_BOOT
