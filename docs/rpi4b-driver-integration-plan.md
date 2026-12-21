@@ -1439,3 +1439,10 @@ release恢复原CTL/DIV且失败保留acquired/FAULT供重试。5份反向控制
 完整PWM回归、配置隔离及ARM64普通ELF/镜像/强制一API ELF通过，
 hardware_verified=false。下一步接完整PWM控制器/pin/电源provider、OS/音频
 与真机频率/占空比波形；全部20类硬件目标仍未完成。
+
+2026-12-22 热保护转换guard：新增默认关闭的RASPI4B_THERMAL_GUARD与写入
+专门镜像的GUARD_BOOT，绑定AVS sensor和worker，记录warning/critical/fault
+转换与最后状态；初始化不采样，start显式启动，无温控写/降频/冷却器。主机
+guard回归、配置隔离及ARM64显式boot镜像通过，hardware_verified=false。
+下一步实现告警传输/冷却或降频执行器和长期真机温升恢复；全部20类硬件目标
+仍未完成。

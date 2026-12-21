@@ -2472,3 +2472,10 @@ ARM64库/普通ELF/镜像/强制一API ELF通过，普通镜像无适配器入�
 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-clock-20261222-arm64 和
 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-clock-20261222-reverse；
 尚无PWM控制器/pin/电源平台所有权、真实输出或示波器波形验收，hardware_verified=false。
+
+Pi 4B 热保护状态记录回归（2026-12-22）：新增 test_guard.c，用worker/传感器桩
+验证参数、重复初始化、传感器/worker初始化失败、配置映射、start/stop/recover/
+uninitialize委托、告警/严重/故障转换计数、快照与无效对象拒绝。完整thermal
+回归、Pi 4B配置隔离及真实BSP ARM64显式guard-boot镜像通过；未实现告警传输、
+CPU降频、冷却执行器、boot默认开启或真机连续温升验收，hardware_verified=false。
+证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-guard-20261222-arm64。

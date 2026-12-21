@@ -1101,6 +1101,26 @@ config RASPI4B_THERMAL_WORKER
 	  polled function. Start/stop/recover are explicit; no boot call, alert
 	  transport, cooling actuator or CPU throttling is included.
 
+config RASPI4B_THERMAL_GUARD
+	bool "Build the Pi 4B thermal transition guard"
+	depends on RASPI4B_THERMAL_WORKER && RASPI4B_THERMAL
+	default n
+	help
+	  Bind the registered Pi 4B AVS thermal sensor to the cooperative thermal
+	  worker and retain transition counters for warning, critical and fault.
+	  No cooling, throttling or hardware write is performed. Start is explicit
+	  unless the dedicated boot option is enabled.
+
+config RASPI4B_THERMAL_GUARD_BOOT
+	bool "Start the Pi 4B thermal transition guard during late board init"
+	depends on RASPI4B_THERMAL_GUARD
+	default n
+	help
+	  Initialize and start the resident thermal guard for a dedicated image.
+	  Thresholds are validated by the monitor driver; this only observes and
+	  counts transitions. Failure is reported to the console and does not claim
+	  cooling or physical acceptance.
+
 
 config RASPI4B_FIRMWARE
 	bool "Discover Raspberry Pi firmware GPIO, LEDs, regulators and clocks"

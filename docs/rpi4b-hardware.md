@@ -41,7 +41,7 @@
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
-| 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字，并新增显式受控会话、健康/重复筛选与原控制恢复模型。默认关闭的 RNG200 播种 ChaCha20 快速密钥擦除核心和显式 boot 路径可发布只读 `/dev/random`、`/dev/urandom`；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 监控状态机与 Pi 4B 独立 work queue worker 已实现周期采样、迟滞、回调、停止、FAULT/恢复和故障保留。 | RNG200 播种随机设备尚未真机验收，也无独立熵质量估计、密码学认证或侧信道测量；thermal 已有监控与显式协作 worker，但尚无告警传输、CPU 降频/冷却执行、boot 启动或长期真机连续验收。 |
+| 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字，并新增显式受控会话、健康/重复筛选与原控制恢复模型。默认关闭的 RNG200 播种 ChaCha20 快速密钥擦除核心和显式 boot 路径可发布只读 `/dev/random`、`/dev/urandom`；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 监控状态机与 Pi 4B 独立 work queue worker 已实现周期采样、迟滞、回调、停止、FAULT/恢复和故障保留。 | RNG200 播种随机设备尚未真机验收，也无独立熵质量估计、密码学认证或侧信道测量；thermal 已有监控与显式协作 worker，但尚无告警传输、CPU 降频/冷却执行、boot 启动或长期真机连续验收。；新增默认关闭热保护转换计数guard与显式boot启动，未接告警/降频/冷却执行器或真机连续验收。 | RNG/thermal 实际执行器与真机长期验收尚未完成。 |
 | 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现；默认关闭的显式 LED 控制会话和 `leds` 命令支持安全输出门禁、快照/回读/恢复模型。 | LED 真机写入尚未验收；不改变 GPIO 方向/稳压器/时钟，尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
 | 状态指示灯、USB-C 和可选 PoE | 尚未验证。实际存在的功能取决于具体板卡和连接的配件。                                                                                                         | 在制定并执行安全测试前，先确认指示灯和电源控制器归属、USB-C 数据与角色能力，以及可选 PoE 硬件。                                       |
 
@@ -7966,3 +7966,21 @@ f3d2eb62ef15986af847fee8c12b0830f1d458fe3998cc967adf09af91e1d136。
 反向 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-clock-20261222-reverse。
 仍需完整 PWM 控制器与 pin/power provider、OS/音频节点、真实占空比/频率、
 负载和逻辑分析仪/示波器验收；hardware_verified=false，全部20类硬件目标仍未完成。
+### 2026-12-22：Pi 4B 热保护转换 guard（模型与 ARM64 显式 boot 镜像，无执行器/真机）
+
+默认关闭的 RASPI4B_THERMAL_GUARD 在已注册 AVS 传感器与协作 worker 之上
+补充统一报告层：记录 sample_attempts、最后温度/级别/动作及 warning、
+critical、fault 转换计数，snapshot 在临界区内复制计数并委托 worker 状态。
+initialize 只绑定，不读硬件；start/stop/recover/uninitialize 继续遵守
+worker 的显式生命周期和故障保留。它不写温控寄存器、不降频、不驱动冷却器。
+
+RASPI4B_THERMAL_GUARD_BOOT 默认关闭；显式镜像在 late board init 使用
+80/75/85/80 °C 阈值、1 s 周期、3 次最大失败初始化并 start，错误记录到
+console，不报告虚假成功。test_guard.c 覆盖参数、重复初始化、传感器/worker
+初始化失败、配置映射、委托、转换计数和无效对象；完整 thermal 回归与 Pi 4B
+配置隔离通过，ARM64 guard-boot 镜像包含 initialize/start 调用且 nm -u 为空。
+普通 ELF SHA-256 42144c4ff65d06ea2de50ef5bf4eece74f00c06f57f9f32f50f3a557a9c3d4d8，
+镜像 a57b52f889a8000e5bfa956909602177940d4dee927790f42ba95998122e66ec。
+证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-guard-20261222-arm64。
+仍需告警传输、外部冷却/风扇控制、CPU降频或电源动作、默认boot策略、长期
+温升与重复故障真机验收；hardware_verified=false，全部20类硬件目标仍未完成。

@@ -25,6 +25,10 @@ static struct raspi4b_rng200_random_s g_rng200_random;
 #ifdef CONFIG_RASPI4B_THERMAL
 int raspi4b_thermal_register(void);
 #endif
+#ifdef CONFIG_RASPI4B_THERMAL_GUARD_BOOT
+#  include "raspi4b_thermal_guard.h"
+static struct raspi4b_thermal_guard_s g_thermal_guard;
+#endif
 #ifdef CONFIG_RASPI4B_FIRMWARE
 #  include "raspi4b_clock.h"
 #  include "raspi4b_firmware.h"
@@ -360,5 +364,25 @@ void board_late_initialize(void)
     {
       raspi4b_console_error("register /dev/thermal0", ret);
     }
+#endif
+
+#ifdef CONFIG_RASPI4B_THERMAL_GUARD_BOOT
+  {
+    const struct raspi4b_thermal_guard_config_s guard =
+      {
+        80000, 75000, 85000, 80000,
+        (unsigned long)(USEC_PER_TICK != 0 ? 1000000u / USEC_PER_TICK : 1u),
+        3
+      };
+    ret = raspi4b_thermal_guard_initialize(&g_thermal_guard, &guard);
+    if (ret == 0)
+      {
+        ret = raspi4b_thermal_guard_start(&g_thermal_guard);
+      }
+    if (ret < 0)
+      {
+        raspi4b_console_error("start thermal guard", ret);
+      }
+  }
 #endif
 }

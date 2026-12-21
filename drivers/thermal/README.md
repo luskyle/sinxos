@@ -60,3 +60,9 @@ stop等27份反向控制；完整thermal回归、Pi 4B配置隔离及真实BSP A
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-worker-20261222c-final-archive`。
 尚无boot自动启动、告警传输、CPU降频/外部冷却执行器或长期真机温度验收，
 `hardware_verified=false`。
+
+raspi4b_thermal_guard 在已注册AVS传感器和协作worker之上记录warning/critical/
+fault转换计数、最后温度/级别/动作；初始化只绑定，不采样，start才启动周期
+work。它不写温控硬件、不降频、不驱动冷却器，也不宣称真机监控通过。
+RASPI4B_THERMAL_GUARD_BOOT 默认关闭，只在显式镜像中由board late init
+initialize+start并记录错误。
