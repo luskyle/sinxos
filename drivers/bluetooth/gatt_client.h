@@ -25,12 +25,14 @@ enum hci_gatt_client_result_e
   HCI_GATT_CLIENT_ERROR_RESPONSE,
   HCI_GATT_CLIENT_SERVICES_COMPLETE,
   HCI_GATT_CLIENT_CHARACTERISTICS_COMPLETE,
-  HCI_GATT_CLIENT_DESCRIPTORS_COMPLETE
+  HCI_GATT_CLIENT_DESCRIPTORS_COMPLETE,
+  HCI_GATT_CLIENT_READ_COMPLETE
 };
 
 #define HCI_GATT_MAX_SERVICES 8u
 #define HCI_GATT_MAX_CHARACTERISTICS 16u
 #define HCI_GATT_MAX_DESCRIPTORS 16u
+#define HCI_GATT_MAX_VALUE (ATT_MAX_PDU - 1u)
 #define HCI_GATT_PRIMARY_SERVICE_UUID 0x2800u
 #define HCI_GATT_CHARACTERISTIC_UUID 0x2803u
 
@@ -66,7 +68,7 @@ struct hci_gatt_client_s
   uint16_t handle;
   uint16_t local_mtu;
   uint16_t peer_mtu;
-  uint16_t mtu; /* local_mtu until successful exchange, then minimum. */
+  uint16_t mtu; /* Default 23; only raised by successful Exchange MTU. */
   uint8_t expected_opcode;
   uint8_t transaction;
   uint8_t state;
@@ -80,6 +82,9 @@ struct hci_gatt_client_s
   struct hci_gatt_characteristic_s characteristics[HCI_GATT_MAX_CHARACTERISTICS];
   uint8_t descriptor_count;
   struct hci_gatt_descriptor_s descriptors[HCI_GATT_MAX_DESCRIPTORS];
+  uint16_t value_handle;
+  uint16_t value_length;
+  uint8_t value[HCI_GATT_MAX_VALUE];
 };
 
 /* Bind one healthy ACL scheduler and dedicated LE handle. Local ATT MTU must
@@ -116,6 +121,13 @@ int hci_gatt_client_discover_characteristics(
 int hci_gatt_client_discover_descriptors(
   struct hci_gatt_client_s *client, uint16_t start_handle,
   uint16_t end_handle);
+
+/* Queue one ATT Read Request for handle. A Read Response or matching Error
+ * Response terminates the transaction. On success the response length must
+ * fit both HCI_GATT_MAX_VALUE and current MTU-1; value is copied atomically
+ * and published with result READ_COMPLETE. */
+int hci_gatt_client_read_attribute(struct hci_gatt_client_s *client,
+                                   uint16_t handle);
 
 /* Send at most one ACL fragment while SENDING. Once all bytes are written the
  * state becomes WAITING even if completion credits remain outstanding.

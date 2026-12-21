@@ -955,3 +955,11 @@ handle范围与严格递增；Error Response收敛，错误格式/越界/乱序/
 进入FAULT且不发布部分数组。GATT累计39份反向控制、完整蓝牙回归及真实BSP
 ARM64库/普通ELF/镜像/强制八API ELF通过。尚无属性读写/订阅/worker/配对或
 真机，蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 GATT属性读取后续：修正有效ATT MTU为初始23、只在成功Exchange后
+提升且事务间保持；`GATT_CLIENT`新增Read Request/Response端到端事务，响应同时
+受516字节缓冲与`mtu-1`约束，成功后原子发布value和handle，匹配Error Response
+收敛，错误opcode/过大/回调/IO进入FAULT。模型验证默认23、协商48后47字节读、
+默认小值及拒绝边界。GATT累计47份反向控制、完整蓝牙回归及真实BSP ARM64库/
+普通ELF/镜像/强制九API ELF通过。尚无写入/长读/订阅/worker/配对或真机，蓝牙
+及全部20类硬件目标继续未完成。

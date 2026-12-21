@@ -6427,3 +6427,22 @@ GATT入口。普通ELF SHA-256为
 ELF为`ad47f8fa6e99e9a70d20e1c0ecf4e4122e32a709d2d4455a62824ab38353f3ec`。
 证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无属性读取/写入、订阅、
 worker、配对或真机，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：GATT 属性读取与有效 MTU（模型，无写入）
+
+修正有效ATT MTU初始为规范默认23，只有成功Exchange MTU才提高到local/peer
+较小值，后续事务保持该值。`GATT_CLIENT`新增Read Request/Response事务：经
+真实CID4/ACL路径发送handle，只接受Read Response或匹配Error Response；成功
+值长度受516字节缓冲与`mtu-1`双重限制，完整验证后原子发布value/handle，否则
+进入FAULT且不发布部分value。
+
+模型覆盖未协商默认23下小值读取、真实协商48后读取47字节、48 MTU下48字节
+响应拒绝、Error Response、错误opcode、零handle、BUSY和队列碰撞，同时保留
+MTU/服务/特征/描述符/额度/重组路径。GATT客户端累计47份错误源码均编译成功
+并被断言拒绝，完整蓝牙回归通过。真实BSP ARM64库/普通ELF与镜像/强制九API
+ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。普通ELF SHA-256为
+`437ca46e2c01d6ae889d705c9737130899d4d76a0d84550028081e33cc2831b4`，镜像为
+`8a67c0e15a8157d71e9e8770a7c93c0248b78017c40b4cbf7543ab1e01156746`，强制九API
+ELF为`8e005e9296d2d846d97cb788dbbc94f2771904ccdeeecbe37ae6e2cc5646442f`。
+证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无写入、长读/Read Blob
+流程、通知订阅、worker、配对或真机，蓝牙与全部20类硬件支持仍未完成。

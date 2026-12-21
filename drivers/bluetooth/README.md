@@ -480,3 +480,16 @@ Response合法收敛，错误格式/越界/乱序/超容量/错误opcode进入FA
 特征路径。GATT客户端反向控制累计39份全部编译成功并被断言拒绝；完整蓝牙
 回归及真实BSP ARM64库/普通ELF与镜像/强制八API ELF通过，强制ELF无未解析
 符号，普通镜像无GATT入口。尚无属性读取/写入、订阅、worker、配对或真机。
+
+有效ATT MTU现按规范从23开始，只有成功Exchange MTU才提高到local/peer较小值，
+后续事务不会重置；Error Response保持原有效值。`read_attribute(handle)`经同一
+CID4/ACL事务发送Read Request，只接受Read Response或匹配Error Response。成功
+响应长度必须同时不超过516和`mtu-1`，成功后把值和handle原子复制到客户端常驻
+缓冲并发布READ_COMPLETE；过大/错误opcode/畸形帧/回调或传输失败进入FAULT，
+不发布部分值。
+
+模型覆盖默认23、成功协商48后读取47字节、超过`mtu-1`拒绝、默认MTU下小值
+读取、Error Response、错误响应opcode、零/非零handle、BUSY/队列冲突与输出
+原子性。GATT客户端反向控制累计47份全部编译成功并被断言拒绝；完整蓝牙回归
+及真实BSP ARM64库/普通ELF与镜像/强制九API ELF通过，强制ELF无未解析符号，
+普通镜像无GATT入口。尚无写入/长读、通知订阅、worker、配对或真机。

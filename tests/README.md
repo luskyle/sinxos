@@ -1867,3 +1867,11 @@ error匹配及范围参数。GATT客户端累计39份错误实现编译成功并
 蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制八API ELF通过，强制ELF无未
 解析符号，普通镜像无GATT入口。证据`/tmp/sinxos-gatt-client-arm64-20261221`；
 无属性读写/订阅、worker或真机。
+
+GATT属性读取回归（2026-12-21）：扩展`test_gatt_client.c`，验证默认有效ATT
+MTU 23、成功Exchange MTU至48、后续事务保持有效MTU，以及Read Request经真实
+CID4/ACL端到端路径读取小值与47字节值；错误Response、错误opcode、零handle、
+BUSY和超过`mtu-1`响应进入预期失败且不发布部分value。GATT客户端累计47份错误
+实现编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/
+强制九API ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。证据
+`/tmp/sinxos-gatt-client-arm64-20261221`；无写入/长读/订阅、worker或真机。

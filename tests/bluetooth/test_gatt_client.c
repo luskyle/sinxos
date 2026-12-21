@@ -144,7 +144,7 @@ static void error_response_and_restart(void)
   assert(client.state == HCI_GATT_CLIENT_IDLE &&
          client.result == HCI_GATT_CLIENT_ERROR_RESPONSE &&
          client.error_code == 0x12 && client.peer_mtu == 0 &&
-         client.mtu == 64);
+         client.mtu == ATT_MIN_MTU);
   assert(!hci_gatt_client_exchange_mtu(&client));
   assert(client.state == HCI_GATT_CLIENT_SENDING &&
          client.result == HCI_GATT_CLIENT_NONE && client.error_code == 0);
@@ -659,6 +659,117 @@ static void descriptor_discovery_faults(void)
   assert(hci_gatt_client_discover_descriptors(&client, 2, 1) == -EINVAL);
 }
 
+static void read_attribute_basic_and_error(void)
+{
+  const uint8_t read_response[] = {0x0b, 0x11, 0x22};
+  uint8_t input[128];
+  size_t input_length = service_input(input, read_response,
+                                       sizeof(read_response));
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 9, 2, 64, input, input_length);
+  assert(client.mtu == ATT_MIN_MTU);
+  assert(hci_gatt_client_read_attribute(&client, 0) == -EINVAL);
+  assert(!hci_gatt_client_read_attribute(&client, 0x12));
+  assert(client.state == HCI_GATT_CLIENT_SENDING &&
+         client.value_handle == 0x12);
+  assert(hci_gatt_client_read_attribute(&client, 0x12) == -EBUSY);
+  assert(hci_gatt_client_pump(&client, 100) == 1 &&
+         client.state == HCI_GATT_CLIENT_WAITING);
+  const uint8_t request[] = {3, 0, 4, 0, 0x0a, 0x12, 0};
+  check_write(0, HCI_ACL_PB_COMPLETE, sizeof(request), request);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(received && client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_READ_COMPLETE &&
+         client.value_handle == 0x12 && client.value_length == 2 &&
+         client.value[0] == 0x11 && client.value[1] == 0x22);
+
+  const uint8_t error[] = {1, 0x0a, 0x12, 0, 0x01};
+  input_length = service_input(input, error, sizeof(error));
+  setup(&transport, &tx, &client, 9, 2, 64, input, input_length);
+  assert(!hci_gatt_client_read_attribute(&client, 0x12));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_ERROR_RESPONSE &&
+         client.error_code == 1 && client.value_length == 0);
+
+  const uint8_t wrong_response[] = {3, 0x30, 0};
+  input_length = service_input(input, wrong_response, sizeof(wrong_response));
+  setup(&transport, &tx, &client, 9, 2, 64, input, input_length);
+  assert(!hci_gatt_client_read_attribute(&client, 1));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(hci_gatt_client_receive(&client, 1000, NULL, NULL, &received) ==
+         -EPROTO && client.state == HCI_GATT_CLIENT_FAULT && tx.fault);
+}
+
+static void read_negotiated_mtu_and_limit(void)
+{
+  uint8_t input[128];
+  size_t offset = 0;
+  const uint8_t mtu_completion[] =
+    {4, 0x13, 5, 1, 0x23, 1, 1, 0};
+  const uint8_t mtu_response[] =
+    {2, 0x23, 0x31, 7, 0, 3, 0, 4, 0, 3, 0x30, 0};
+  memcpy(input + offset, mtu_completion, sizeof(mtu_completion));
+  offset += sizeof(mtu_completion);
+  memcpy(input + offset, mtu_response, sizeof(mtu_response));
+  offset += sizeof(mtu_response);
+  memcpy(input + offset, mtu_completion, sizeof(mtu_completion));
+  offset += sizeof(mtu_completion);
+  uint8_t att[48];
+  att[0] = ATT_OP_READ_RESPONSE;
+  for (unsigned int i = 0; i < 47; i++) att[1 + i] = (uint8_t)(i + 1);
+  input[offset++] = 2;
+  input[offset++] = 0x23;
+  input[offset++] = 0x31;
+  input[offset++] = 52;
+  input[offset++] = 0;
+  input[offset++] = 48;
+  input[offset++] = 0;
+  input[offset++] = 4;
+  input[offset++] = 0;
+  memcpy(input + offset, att, sizeof(att));
+  offset += sizeof(att);
+
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 7, 2, 64, input, offset);
+  assert(!hci_gatt_client_exchange_mtu(&client));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.mtu == 48 &&
+         client.result == HCI_GATT_CLIENT_MTU_COMPLETE);
+  assert(!hci_gatt_client_read_attribute(&client, 0x2345));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_READ_COMPLETE &&
+         client.value_handle == 0x2345 && client.value_length == 47 &&
+         client.value[0] == 1 && client.value[46] == 47);
+
+  uint8_t too_large[49];
+  too_large[0] = ATT_OP_READ_RESPONSE;
+  memset(too_large + 1, 0x5a, 48);
+  size_t input_length = service_input(input, too_large, sizeof(too_large));
+  setup(&transport, &tx, &client, 9, 2, 64, input, input_length);
+  client.mtu = 48;
+  assert(!hci_gatt_client_read_attribute(&client, 1));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(hci_gatt_client_receive(&client, 1000, NULL, NULL, &received) ==
+         -EPROTO && client.state == HCI_GATT_CLIENT_FAULT && tx.fault);
+}
+
 static void validation_and_collision(void)
 {
   const uint8_t empty[] = {0};
@@ -720,6 +831,8 @@ int main(void)
   characteristic_discovery_faults();
   descriptor_discovery_success();
   descriptor_discovery_faults();
+  read_attribute_basic_and_error();
+  read_negotiated_mtu_and_limit();
   validation_and_collision();
   puts("GATT client tests passed.");
   return 0;
