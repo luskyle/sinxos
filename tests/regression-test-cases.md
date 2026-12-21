@@ -597,6 +597,7 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | BT-006 | A/H | 默认关闭HCI_H4验证Command指示符/小端opcode/参数长度/最大255/重叠输入与失败输出不变；事件解析逐字节覆盖所有分割点、零/最大长度、未知指示符和完成后拒绝续接；Complete/Status严格校验event、固定/最小长度和精确opcode，错误时不发布结果。12份反向控制、配置隔离及ARM64真实库/普通镜像/强制5 API通过；无UART事务/ACL/固件/真机。 |
 | BT-007 | A/H | 默认关闭HCI_TRANSPORT在同一绝对期限串接Command写入与Event读取，最后字节恰好到期仍超时；Complete/Status匹配、非零状态保留、异步回调与无回调拒绝、写/读/环回/解码/超时失败锁存FAULT、排空前禁止重试及显式清除/注销。10份反向控制、配置隔离及ARM64真实库/普通镜像/强制4 API通过；无真实UART绑定/ACL/固件/真机。 |
 | BT-008 | A/H | 默认关闭HCI_CONTROLLER仅发Reset/Read Local Version/Read BD_ADDR并验证同opcode Complete、零状态、严格响应长度；解析小端版本/manufacturer/subversion及6字节地址，status/畸形/错误响应不发布，异步回调透传。9份反向控制、配置隔离及ARM64真实库/普通镜像/强制3 API通过；无真实UART绑定/完整初始化/固件/真机。 |
+| BT-009 | A/H | 默认关闭RASPI4B_BT_HCI将真实设备对象绑定到HCI事务：仅接受健康ready/bus对象，Reset/Version/BD_ADDR经真实回调；正常close先停设备再注销transport，设备/transport故障拒绝close，recover_close先恢复设备再清HCI状态且失败保留。8份反向控制、配置隔离及ARM64真实库/普通镜像/强制7 API通过；无boot命令/ACL/固件/真机。 |
 | HW-013 | H | 显式运行 `test_rpi4b_hardware_vfs.py --allow-write`，只使用不存在的新根目录：核验 RAM/保留区、已知双分区及 SD 镜像长度/CRC，验证点路径、修改保护、复制覆盖和正常重启内容 → 实际输出匹配；完整 MBR 与 48 MiB 系统分区 CRC32 前后及清理后不变，清理后重启目录仍不存在。CRC32 不等于 SHA-256；失败保留现场，不自动删除既有目录或 saveenv。 |
 | HW-014 | H | 有环境与镜像备份、可用串口和回退路径时，测试 SD 优先自动启动：正确长度及 CRC → 软件复位后进入 SD shell；临时设置错误 CRC → 拒绝 SD 镜像并进入既有网络回退；再次复位 → 恢复 SD 启动。断电重上电及其他回退故障分别记录，不能由软件复位推断。 |
 

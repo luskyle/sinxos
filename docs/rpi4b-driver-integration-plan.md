@@ -757,3 +757,11 @@ Command Complete、状态0及精确/规定字段长度，小端解析HCI/LMP版�
 Broadcom manufacturer、subversion和6字节BD_ADDR；失败不发布。9份反向
 控制、配置隔离及ARM64真实库/普通镜像/强制3 API通过。尚未绑定设备UART、
 读取commands/features/buffer、厂商固件/协议或真机控制器。
+
+2026-12-21 蓝牙设备HCI绑定后续：新增默认关闭的`RASPI4B_BT_HCI`，只接受
+已健康就绪的真实蓝牙设备，把UART写读与同一微秒时基接至transport，提供
+Reset/Version/BD_ADDR及原始exchange。正常close先关闭设备再注销transport；
+故障或设备状态不确定时拒绝普通close，recover_close先让设备停止/断电并
+完整恢复，成功后清HCI解析器和FAULT，绝不重发命令。8份反向控制、配置
+隔离及ARM64真实库/普通镜像/强制7 API通过。尚无boot命令流、厂商固件、
+ACL/连接或真机验收。

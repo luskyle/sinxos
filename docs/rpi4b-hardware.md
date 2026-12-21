@@ -5881,3 +5881,29 @@ ELF为`bfd891f3c12a8146e1dbf3e9e4ee743c730cb3210cf7917ec8c9e66139602824`。
 `/tmp/sinxos-hci-controller-archive-20261221`。尚无真实设备UART事务绑定、
 Supported Commands/Features/Buffer查询、BCM固件与厂商命令、完整控制器
 初始化、Bluetooth协议或真机证据，不能记为蓝牙支持完成。
+
+### 2026-12-21：蓝牙设备到 HCI 的事务绑定（未发真实命令）
+
+默认关闭的`RASPI4B_BT_HCI`只接受已初始化、ready且HCI/设备总线均无故障
+的蓝牙设备对象，把其有界写、单字节读和同一微秒时基绑定到HCI transport。
+绑定提供原始exchange以及Reset、Read Local Version、Read BD_ADDR包装；
+初始化本身不写串口、不改变`BT_ON`或门控。
+
+正常关闭要求transport和设备均无故障，先关闭完整蓝牙设备（停UART、断电、
+恢复六脚、归还门控），成功后才注销health transport并清空绑定。任何故障
+均拒绝普通关闭；owner调用`recover_close`时先让设备停止、断电、恢复和释放
+资源，成功后才能清除HCI解析器/FAULT并解绑，失败则两个对象都保留。该路径
+不重发命令、不重放接收字节，避免部分HCI事件残留后错配下一次响应。
+
+模型覆盖初始化设备/总线状态、Reset/Version/BD_ADDR真实回调、正常关闭顺序、
+transport/设备故障阻断普通关闭、恢复失败保留、恢复成功清空与中断拒绝。
+8份错误源码全部编译成功并被断言拒绝，前后基线、完整蓝牙回归和配置隔离
+通过。ARM64真实库、普通镜像和强制七API ELF通过，普通镜像无蓝牙/HCI入口。
+普通ELF SHA-256为
+`785beb528d5d50c2cf72e47f350f602f1a306f24693bf09726f638edccad3491`，镜像为
+`9f8b4e978eec19b5c0c097a09fcbe97d8931509e1bc812953db30401fb289890`，强制七API
+ELF为`c87d6a15801bf56b2b05589e21396e80ed651d1446c202ca2c3a96dd6b941877`。
+证据见`/tmp/sinxos-bt-hci-arm64-20261221`及`/tmp/sinxos-bt-hci-archive-20261221`。
+尚无boot驱动调用、真实串口HCI命令、Supported Commands/Features/Buffer查询、
+BCM厂商固件下载、完整控制器初始化、ACL/Bluetooth协议或真机证据；不能据此
+说蓝牙支持完成。

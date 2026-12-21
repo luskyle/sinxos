@@ -216,6 +216,14 @@ HCI控制器发现回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译�
 事件透传回调。9份错误源码编译成功并被断言拒绝，配置隔离及ARM64真实库/
 普通镜像/强制三API ELF通过。证据`/tmp/sinxos-hci-controller-arm64-20261221`；
 尚未完成设备UART绑定、完整控制器初始化、厂商固件或真机。
+
+蓝牙设备HCI绑定回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译真实
+`raspi4b_bt_hci.c`与HCI事务/控制器，用健康/故障设备模型验证初始化边界、
+Reset/Version/BD_ADDR真实回调、正常关闭先设备后transport、transport或设备
+故障拒绝普通关闭、recover先完整恢复设备再清HCI解析器、恢复失败保留绑定和
+中断拒绝。8份错误源码编译成功并被断言拒绝，配置隔离及ARM64真实库/普通
+镜像/强制七API ELF通过。证据`/tmp/sinxos-bt-hci-arm64-20261221`；尚无boot
+命令流、ACL、厂商固件、完整控制器初始化或真机。
 `./tests/gpio/run_tests.sh` 使用寄存器和锁桩检查公共 BCM2711 GPIO
 两组寄存器、映射边界及复用保护，并以设备树夹具检查板级资源验证和
 BCM 2–27 接口边界；不验证真实电平或电气安全。

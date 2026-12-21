@@ -337,6 +337,26 @@ int raspi4b_bt_device_read(struct raspi4b_bt_device_s *device,
   return ret;
 }
 
+int raspi4b_bt_device_now_us(struct raspi4b_bt_device_s *device,
+                             uint64_t *now_us)
+{
+  if (!valid(device))
+    {
+      return -ENODEV;
+    }
+  if (now_us == NULL)
+    {
+      return -EINVAL;
+    }
+  uint64_t value = direct_now_us(NULL);
+  if (value == 0)
+    {
+      return -ENODEV;
+    }
+  *now_us = value;
+  return 0;
+}
+
 int raspi4b_bt_device_close(struct raspi4b_bt_device_s *device)
 {
   if (up_interrupt_context())

@@ -54,5 +54,10 @@ int raspi4b_bt_device_write(struct raspi4b_bt_device_s *device,
 int raspi4b_bt_device_read(struct raspi4b_bt_device_s *device,
                            uint8_t *bytes, size_t count,
                            unsigned int timeout_us);
+/* Read the same monotonic microsecond source used by UART transfer
+ * deadlines. Returns ENODEV on non-ARM64/host where no timer is available.
+ */
+int raspi4b_bt_device_now_us(struct raspi4b_bt_device_s *device,
+                             uint64_t *now_us);
 int raspi4b_bt_device_close(struct raspi4b_bt_device_s *device);
 int raspi4b_bt_device_recover_close(struct raspi4b_bt_device_s *device);

@@ -259,6 +259,16 @@ config RASPI4B_BT_DEVICE
 	  board pinctrl writes. Initialization configures UART and powers the
 	  radio; no boot call, HCI command, firmware download or acceptance.
 
+config RASPI4B_BT_HCI
+	bool "Bind the Raspberry Pi 4B Bluetooth device to HCI transport"
+	depends on RASPI4B_BT_DEVICE && HCI_CONTROLLER
+	default n
+	help
+	  Bind the unique recoverable Bluetooth UART device to bounded HCI
+	  transactions and controller reset/version/address discovery. Healthy
+	  close and fault recovery retain uncertain state; no boot call, ACL,
+	  vendor command, firmware download or hardware acceptance.
+
 config RASPI4B_I2S_TONE
 	bool "Run a bounded 48 kHz I2S TX diagnostic during board init"
 	depends on RASPI4B_I2S_DEVICE && !RASPI4B_I2S_PROBE && !RASPI4B_I2S_AUDIO_BOOT

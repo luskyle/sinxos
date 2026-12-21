@@ -101,6 +101,12 @@ if(CONFIG_RASPI4B_BT_DEVICE)
   endif()
   target_sources(board PRIVATE src/raspi4b_bt_device.c)
 endif()
+if(CONFIG_RASPI4B_BT_HCI)
+  if(NOT CONFIG_RASPI4B_BT_DEVICE OR NOT CONFIG_HCI_CONTROLLER)
+    message(FATAL_ERROR "Bluetooth HCI adapter requires device and HCI controller")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_bt_hci.c)
+endif()
 if(CONFIG_RASPI4B_I2S_DEVICE)
   if(NOT CONFIG_RASPI4B_I2S_BUS OR NOT CONFIG_RASPI4B_I2S_CLOCK_ADAPTER OR
      NOT CONFIG_BCM2711_CPRMAN OR NOT CONFIG_RASPI4B_PINCTRL OR
