@@ -13,8 +13,23 @@
 #define HCI_OP_READ_LOCAL_FEATURES 0x1003u
 #define HCI_OP_READ_BUFFER_SIZE 0x1005u
 #define HCI_OP_READ_BD_ADDR 0x1009u
+#define HCI_OP_SET_EVENT_MASK 0x0c01u
+#define HCI_OP_WRITE_SCAN_ENABLE 0x0c1au
+#define HCI_OP_WRITE_LE_HOST_SUPPORT 0x0c6du
+#define HCI_OP_LE_SET_EVENT_MASK 0x2001u
+#define HCI_OP_LE_SET_SCAN_PARAMETERS 0x200bu
+#define HCI_OP_LE_SET_SCAN_ENABLE 0x200cu
 #define HCI_SUPPORTED_COMMANDS_SIZE 64u
 #define HCI_LOCAL_FEATURES_SIZE 8u
+#define HCI_EVENT_MASK_SIZE 8u
+#define HCI_SCAN_ENABLE_INQUIRY 0x01u
+#define HCI_SCAN_ENABLE_PAGE 0x02u
+#define HCI_LE_SCAN_TYPE_PASSIVE 0x00u
+#define HCI_LE_SCAN_TYPE_ACTIVE 0x01u
+#define HCI_LE_ADDRESS_PUBLIC 0x00u
+#define HCI_LE_ADDRESS_RANDOM 0x01u
+#define HCI_LE_SCAN_FILTER_ACCEPT_ALL 0x00u
+#define HCI_LE_SCAN_FILTER_WHITELIST 0x01u
 
 struct hci_local_version_s
 {
@@ -48,6 +63,15 @@ struct hci_buffer_size_s
   uint16_t sco_max_packets;
 };
 
+struct hci_le_scan_parameters_s
+{
+  uint16_t interval; /* 0x0004..0x4000, 0.625 ms units. */
+  uint16_t window;   /* 0x0004..interval, 0.625 ms units. */
+  uint8_t scan_type;
+  uint8_t address_type;
+  uint8_t filter_policy;
+};
+
 /* Synchronous controller commands over the callback transport. Each must
  * receive a matching Command Complete (Command Status is rejected), HCI
  * status zero and an exact/at-least specified response size. Nonzero HCI
@@ -77,5 +101,40 @@ int hci_controller_read_buffer_size(
   void *event_argument);
 int hci_controller_read_bd_addr(
   struct hci_transport_s *transport, struct hci_bd_addr_s *address,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument);
+
+/* Standard controllers may set one eight-byte event mask in a single command.
+ * Both masks require matching Command Complete, status zero and no return
+ * parameters. The numeric bit mapping is defined by those passed-in bytes.
+ */
+int hci_controller_set_event_mask(
+  struct hci_transport_s *transport, const uint8_t events[8],
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument);
+int hci_controller_le_set_event_mask(
+  struct hci_transport_s *transport, const uint8_t events[8],
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument);
+
+/* Write Scan Enable accepts only Inquiry and/or Page bits. LE host support is
+ * two flags; simultaneous operation requires LE support. Scanning parameters
+ * are range-checked before serialization and require a scan window
+ * no larger than the interval. Scan enable is enable/filter-duplicate flags.
+ */
+int hci_controller_write_scan_enable(
+  struct hci_transport_s *transport, uint8_t scan_enable,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument);
+int hci_controller_write_le_host_support(
+  struct hci_transport_s *transport, bool le_supported,
+  bool simultaneous_le_host, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument);
+int hci_controller_le_set_scan_parameters(
+  struct hci_transport_s *transport,
+  const struct hci_le_scan_parameters_s *parameters, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument);
+int hci_controller_le_set_scan_enable(
+  struct hci_transport_s *transport, bool enable, bool filter_duplicates,
   unsigned int timeout_us, hci_transport_event_fn event_callback,
   void *event_argument);

@@ -190,6 +190,88 @@ int raspi4b_bt_hci_read_bd_addr(
                                      event_callback, event_argument);
 }
 
+int raspi4b_bt_hci_set_event_mask(
+  struct raspi4b_bt_hci_s *hci, const uint8_t events[HCI_EVENT_MASK_SIZE],
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument)
+{
+  if (!device_healthy(hci))
+    {
+      return -ENODEV;
+    }
+  return hci_controller_set_event_mask(&hci->transport, events, timeout_us,
+                                       event_callback, event_argument);
+}
+
+int raspi4b_bt_hci_le_set_event_mask(
+  struct raspi4b_bt_hci_s *hci, const uint8_t events[HCI_EVENT_MASK_SIZE],
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument)
+{
+  if (!device_healthy(hci))
+    {
+      return -ENODEV;
+    }
+  return hci_controller_le_set_event_mask(&hci->transport, events,
+                                          timeout_us, event_callback,
+                                          event_argument);
+}
+
+int raspi4b_bt_hci_write_scan_enable(
+  struct raspi4b_bt_hci_s *hci, uint8_t scan_enable,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument)
+{
+  if (!device_healthy(hci))
+    {
+      return -ENODEV;
+    }
+  return hci_controller_write_scan_enable(&hci->transport, scan_enable,
+                                          timeout_us, event_callback,
+                                          event_argument);
+}
+
+int raspi4b_bt_hci_write_le_host_support(
+  struct raspi4b_bt_hci_s *hci, bool le_supported,
+  bool simultaneous_le_host, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument)
+{
+  if (!device_healthy(hci))
+    {
+      return -ENODEV;
+    }
+  return hci_controller_write_le_host_support(
+    &hci->transport, le_supported, simultaneous_le_host, timeout_us,
+    event_callback, event_argument);
+}
+
+int raspi4b_bt_hci_le_set_scan_parameters(
+  struct raspi4b_bt_hci_s *hci,
+  const struct hci_le_scan_parameters_s *parameters, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument)
+{
+  if (!device_healthy(hci))
+    {
+      return -ENODEV;
+    }
+  return hci_controller_le_set_scan_parameters(
+    &hci->transport, parameters, timeout_us, event_callback, event_argument);
+}
+
+int raspi4b_bt_hci_le_set_scan_enable(
+  struct raspi4b_bt_hci_s *hci, bool enable, bool filter_duplicates,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument)
+{
+  if (!device_healthy(hci))
+    {
+      return -ENODEV;
+    }
+  return hci_controller_le_set_scan_enable(
+    &hci->transport, enable, filter_duplicates, timeout_us, event_callback,
+    event_argument);
+}
+
 int raspi4b_bt_hci_acl_initialize(struct raspi4b_bt_hci_s *hci,
                                   uint16_t mtu, uint16_t total_packets)
 {

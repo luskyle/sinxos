@@ -250,3 +250,26 @@ ELF通过，强制ELF无未解析符号，普通镜像无发送调度入口。�
 清理transport FAULT并解绑，失败保留原绑定且不重放。适配器/重置新增10份
 编译成功反向控制均被断言拒绝；完整蓝牙回归、配置隔离及真实BSP ARM64库/
 普通ELF与镜像/强制六API ELF通过。尚无授权上板、boot常驻worker或真机ACL。
+
+## 控制器事件与扫描配置命令
+
+`hci_controller.c`新增六个标准配置命令，均沿用同一transport、绝对期限、
+显式异步回调与FAULT语义：Set Event Mask `0x0c01`与LE Set Event Mask
+`0x2001`各写8字节调用者掩码；Write Scan Enable `0x0c1a`只允许Inquiry/Page
+两位；Write LE Host Support `0x0c6d`写LE/Simultaneous两个布尔位并拒绝没有
+LE支持却要求simultaneous；LE Set Scan Parameters `0x200b`按小端写type、
+interval、window、address type和filter policy；LE Set Scan Enable `0x200c`
+写enable/filter-duplicate两位。
+
+Scan Parameters写硬件前校验interval/window为`0x0004..0x4000`、window不大于
+interval、type/address只允许标准值、filter policy只允许accept-all/whitelist。
+六个命令都要求同opcode Command Complete、status0且无返回参数，Command
+Status、非零状态、额外参数、超时或传输错误不伪装成功，也不自动重试。真实
+`raspi4b_bt_hci`为六个命令提供设备健康门控转发。该层只实现命令编码和策略
+边界，没有自动选择默认事件掩码、读取能力后组合初始化、LE连接或配对策略。
+
+主机测试覆盖六个命令的真实H4请求字节、小端扫描字段、边界与非法参数、
+status/Command Status/额外返回参数、设备故障门控和失败不写入。14份错误源码
+均编译成功并被断言拒绝；完整蓝牙回归、真实BSP ARM64库/普通ELF与镜像/
+强制十二API ELF通过，强制ELF无未解析符号，普通镜像无配置命令入口。尚无
+真实控制器配置、扫描事件、连接或真机验收。

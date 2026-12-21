@@ -293,11 +293,137 @@ static void capabilities(void)
                                          NULL) == -EINVAL);
 }
 
+static void configuration_commands(void)
+{
+  struct hci_transport_s transport;
+  const uint8_t event_mask[8] =
+    {0x14, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x20};
+  const uint8_t le_event_mask[8] =
+    {0x1f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+  const uint8_t set_mask_reply[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x01, 0x0c, 0x00};
+  const uint8_t le_mask_reply[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x01, 0x20, 0x00};
+  const uint8_t scan_enable_reply[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x1a, 0x0c, 0x00};
+  const uint8_t le_host_reply[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x6d, 0x0c, 0x00};
+  const uint8_t scan_parameters_reply[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x0b, 0x20, 0x00};
+  const uint8_t scan_enable_le_reply[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x0c, 0x20, 0x00};
+
+  setup(&transport, set_mask_reply, sizeof(set_mask_reply));
+  assert(!hci_controller_set_event_mask(&transport, event_mask, 1000,
+                                        NULL, NULL));
+  assert(model.output_length == 12 && model.output[0] == 1 &&
+         model.output[1] == 0x01 && model.output[2] == 0x0c &&
+         model.output[3] == 8 && !memcmp(model.output + 4, event_mask, 8));
+
+  setup(&transport, le_mask_reply, sizeof(le_mask_reply));
+  assert(!hci_controller_le_set_event_mask(&transport, le_event_mask, 1000,
+                                           NULL, NULL));
+  assert(model.output_length == 12 && model.output[1] == 0x01 &&
+         model.output[2] == 0x20 && model.output[3] == 8 &&
+         !memcmp(model.output + 4, le_event_mask, 8));
+
+  setup(&transport, scan_enable_reply, sizeof(scan_enable_reply));
+  assert(!hci_controller_write_scan_enable(
+           &transport, HCI_SCAN_ENABLE_INQUIRY | HCI_SCAN_ENABLE_PAGE,
+           1000, NULL, NULL));
+  assert(model.output_length == 5 && model.output[1] == 0x1a &&
+         model.output[2] == 0x0c && model.output[3] == 1 &&
+         model.output[4] == 3);
+
+  setup(&transport, le_host_reply, sizeof(le_host_reply));
+  assert(!hci_controller_write_le_host_support(&transport, true, true,
+                                               1000, NULL, NULL));
+  assert(model.output_length == 6 && model.output[1] == 0x6d &&
+         model.output[2] == 0x0c && model.output[3] == 2 &&
+         model.output[4] == 1 && model.output[5] == 1);
+
+  const struct hci_le_scan_parameters_s scan =
+    {.interval = 0x0010, .window = 0x0008,
+     .scan_type = HCI_LE_SCAN_TYPE_ACTIVE,
+     .address_type = HCI_LE_ADDRESS_RANDOM,
+     .filter_policy = HCI_LE_SCAN_FILTER_WHITELIST};
+  setup(&transport, scan_parameters_reply, sizeof(scan_parameters_reply));
+  assert(!hci_controller_le_set_scan_parameters(&transport, &scan, 1000,
+                                                NULL, NULL));
+  const uint8_t scan_command[] =
+    {1, 0x0b, 0x20, 7, 1, 0x10, 0, 0x08, 0, 1, 1};
+  assert(model.output_length == sizeof(scan_command) &&
+         !memcmp(model.output, scan_command, sizeof(scan_command)));
+
+  setup(&transport, scan_enable_le_reply, sizeof(scan_enable_le_reply));
+  assert(!hci_controller_le_set_scan_enable(&transport, true, true, 1000,
+                                            NULL, NULL));
+  assert(model.output_length == 6 && model.output[1] == 0x0c &&
+         model.output[2] == 0x20 && model.output[3] == 2 &&
+         model.output[4] == 1 && model.output[5] == 1);
+
+  uint8_t rejected[7] =
+    {0x04, 0x0e, 0x04, 0x01, 0x01, 0x0c, 0x0c};
+  setup(&transport, rejected, sizeof(rejected));
+  assert(hci_controller_set_event_mask(&transport, event_mask, 1000, NULL,
+                                        NULL) == -EIO && !transport.fault);
+  uint8_t command_status[] =
+    {0x04, 0x0f, 0x04, 0x00, 0x01, 0x01, 0x0c};
+  setup(&transport, command_status, sizeof(command_status));
+  assert(hci_controller_set_event_mask(&transport, event_mask, 1000, NULL,
+                                        NULL) == -EPROTO && !transport.fault);
+  uint8_t extra[] =
+    {0x04, 0x0e, 0x05, 0x01, 0x01, 0x0c, 0x00, 0xaa};
+  setup(&transport, extra, sizeof(extra));
+  assert(hci_controller_set_event_mask(&transport, event_mask, 1000, NULL,
+                                        NULL) == -EPROTO && !transport.fault);
+
+  setup(&transport, set_mask_reply, sizeof(set_mask_reply));
+  assert(hci_controller_set_event_mask(NULL, event_mask, 1000, NULL, NULL) ==
+         -ENODEV);
+  assert(hci_controller_set_event_mask(&transport, NULL, 1000, NULL, NULL) ==
+         -EINVAL);
+  assert(hci_controller_le_set_event_mask(NULL, le_event_mask, 1000, NULL,
+                                          NULL) == -ENODEV);
+  assert(hci_controller_le_set_event_mask(&transport, NULL, 1000, NULL,
+                                          NULL) == -EINVAL);
+  assert(hci_controller_write_scan_enable(&transport, 4, 1000, NULL, NULL) ==
+         -EINVAL);
+  assert(hci_controller_write_le_host_support(&transport, false, true, 1000,
+                                               NULL, NULL) == -EINVAL);
+  assert(hci_controller_le_set_scan_parameters(&transport, NULL, 1000, NULL,
+                                                NULL) == -EINVAL);
+  struct hci_le_scan_parameters_s bad = scan;
+  bad.interval = 3;
+  assert(hci_controller_le_set_scan_parameters(&transport, &bad, 1000, NULL,
+                                                NULL) == -EINVAL);
+  bad = scan; bad.interval = 0x4001;
+  assert(hci_controller_le_set_scan_parameters(&transport, &bad, 1000, NULL,
+                                                NULL) == -EINVAL);
+  bad = scan; bad.window = 3;
+  assert(hci_controller_le_set_scan_parameters(&transport, &bad, 1000, NULL,
+                                                NULL) == -EINVAL);
+  bad = scan; bad.window = 0x0011;
+  assert(hci_controller_le_set_scan_parameters(&transport, &bad, 1000, NULL,
+                                                NULL) == -EINVAL);
+  bad = scan; bad.scan_type = 2;
+  assert(hci_controller_le_set_scan_parameters(&transport, &bad, 1000, NULL,
+                                                NULL) == -EINVAL);
+  bad = scan; bad.address_type = 2;
+  assert(hci_controller_le_set_scan_parameters(&transport, &bad, 1000, NULL,
+                                                NULL) == -EINVAL);
+  bad = scan; bad.filter_policy = 2;
+  assert(hci_controller_le_set_scan_parameters(&transport, &bad, 1000, NULL,
+                                                NULL) == -EINVAL);
+  assert(model.output_length == 0 && !transport.fault);
+}
+
 int main(void)
 {
   discovery();
   responses_and_faults();
   capabilities();
+  configuration_commands();
   puts("HCI controller discovery tests passed.");
   return 0;
 }

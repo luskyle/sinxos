@@ -860,3 +860,12 @@ FAULT。`recover_close`仅在设备完整恢复后重置调度器、清transport
 失败保留原状态且不重放。10份反向控制、完整蓝牙回归、配置隔离及真实BSP
 ARM64库/普通ELF/镜像/强制六API ELF通过。尚无boot常驻worker、L2CAP通道或
 真机，蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 HCI控制器配置命令后续：`HCI_CONTROLLER`新增Set Event Mask、
+LE Set Event Mask、Write Scan Enable、Write LE Host Support、LE Set Scan
+Parameters与LE Set Scan Enable，严格校验opcode、参数长度、掩码/标志、小端
+interval/window范围与关系、type/address/filter，并要求零状态、同opcode
+Command Complete及空返回参数。`RASPI4B_BT_HCI`六包装统一检查真实设备健康。
+14份反向控制、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制十二API ELF
+通过。尚无默认掩码策略、能力组合初始化、真实扫描、连接、配对或真机，蓝牙
+及全部20类硬件目标继续未完成。

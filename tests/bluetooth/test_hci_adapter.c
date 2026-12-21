@@ -309,12 +309,90 @@ static void acl_recovery(void)
          device.identity == NULL);
 }
 
+static void controller_configuration_forwarding(void)
+{
+  const uint8_t reset[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x03, 0x0c, 0x00};
+  const uint8_t set_mask[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x01, 0x0c, 0x00};
+  const uint8_t le_mask[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x01, 0x20, 0x00};
+  const uint8_t scan[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x1a, 0x0c, 0x00};
+  const uint8_t le_host[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x6d, 0x0c, 0x00};
+  const uint8_t scan_params[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x0b, 0x20, 0x00};
+  const uint8_t scan_enable[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x0c, 0x20, 0x00};
+  const uint8_t mask[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+  const struct hci_le_scan_parameters_s parameters =
+    {.interval = 0x10, .window = 8,
+     .scan_type = HCI_LE_SCAN_TYPE_ACTIVE,
+     .address_type = HCI_LE_ADDRESS_PUBLIC,
+     .filter_policy = HCI_LE_SCAN_FILTER_ACCEPT_ALL};
+  struct raspi4b_bt_device_s device;
+  struct raspi4b_bt_hci_s hci;
+  memset(&hci, 0, sizeof(hci));
+  setup(&device, (uint8_t *)reset, sizeof(reset));
+  assert(!raspi4b_bt_hci_initialize(&hci, &device));
+
+  memcpy(model.input, set_mask, sizeof(set_mask));
+  model.input_length = sizeof(set_mask);
+  model.input_offset = 0;
+  assert(!raspi4b_bt_hci_set_event_mask(&hci, mask, 1000, NULL, NULL));
+  assert(model.output_length == 12 && model.output[1] == 0x01 &&
+         model.output[2] == 0x0c && !memcmp(model.output + 4, mask, 8));
+  memcpy(model.input, le_mask, sizeof(le_mask));
+  model.input_offset = 0;
+  assert(!raspi4b_bt_hci_le_set_event_mask(&hci, mask, 1000, NULL, NULL));
+  assert(model.output[1] == 0x01 && model.output[2] == 0x20);
+  memcpy(model.input, scan, sizeof(scan));
+  model.input_offset = 0;
+  assert(!raspi4b_bt_hci_write_scan_enable(&hci, 3, 1000, NULL, NULL));
+  assert(model.output[1] == 0x1a && model.output[4] == 3);
+  memcpy(model.input, le_host, sizeof(le_host));
+  model.input_offset = 0;
+  assert(!raspi4b_bt_hci_write_le_host_support(&hci, true, false, 1000,
+                                                NULL, NULL));
+  assert(model.output[1] == 0x6d && model.output[4] == 1 &&
+         model.output[5] == 0);
+  memcpy(model.input, scan_params, sizeof(scan_params));
+  model.input_offset = 0;
+  assert(!raspi4b_bt_hci_le_set_scan_parameters(&hci, &parameters, 1000,
+                                                 NULL, NULL));
+  assert(model.output[1] == 0x0b && model.output[2] == 0x20);
+  memcpy(model.input, scan_enable, sizeof(scan_enable));
+  model.input_offset = 0;
+  assert(!raspi4b_bt_hci_le_set_scan_enable(&hci, true, true, 1000, NULL,
+                                            NULL));
+  assert(model.output[1] == 0x0c && model.output[2] == 0x20 &&
+         model.output[4] == 1 && model.output[5] == 1);
+
+  device.fault = true;
+  assert(raspi4b_bt_hci_set_event_mask(&hci, mask, 1000, NULL, NULL) ==
+         -ENODEV);
+  assert(raspi4b_bt_hci_le_set_event_mask(&hci, mask, 1000, NULL, NULL) ==
+         -ENODEV);
+  assert(raspi4b_bt_hci_write_scan_enable(&hci, 0, 1000, NULL, NULL) ==
+         -ENODEV);
+  assert(raspi4b_bt_hci_write_le_host_support(&hci, false, false, 1000,
+                                               NULL, NULL) == -ENODEV);
+  assert(raspi4b_bt_hci_le_set_scan_parameters(&hci, &parameters, 1000,
+                                                NULL, NULL) == -ENODEV);
+  assert(raspi4b_bt_hci_le_set_scan_enable(&hci, false, false, 1000, NULL,
+                                           NULL) == -ENODEV);
+  device.fault = false;
+  assert(!raspi4b_bt_hci_close(&hci));
+}
+
 int main(void)
 {
   normal_and_validation();
   fault_recovery();
   acl_binding_and_close();
   acl_recovery();
+  controller_configuration_forwarding();
   puts("Bluetooth HCI adapter tests passed.");
   return 0;
 }

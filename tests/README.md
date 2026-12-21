@@ -1768,3 +1768,13 @@ close、完整确认后按设备→调度器→transport释放、写失败同时
 断言拒绝，完整蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF与镜像/强制六API
 ELF通过，强制ELF无未解析符号，普通镜像无适配器ACL入口。证据
 `/tmp/sinxos-bt-hci-acl-arm64-20261221`；无真机或boot运行证据。
+
+HCI控制器配置命令回归（2026-12-21）：扩展`test_controller.c`与
+`test_hci_adapter.c`，用真实transport/H4验证Set Event Mask、LE Set Event
+Mask、Write Scan Enable、Write LE Host Support、LE Set Scan Parameters和LE
+Set Scan Enable的opcode、参数长度、掩码/小端扫描窗口字节、合法边界、非法
+type/address/filter/窗口、Command Status、非零状态及额外返回参数拒绝；适配器
+同时验证六命令真实转发与设备故障门控。14份错误实现编译成功并被断言拒绝，
+完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制十二API ELF通过，强制ELF
+无未解析符号，普通镜像无配置命令入口。证据`/tmp/sinxos-hci-config-arm64-20261221`；
+尚未上板配置、扫描、连接或配对。

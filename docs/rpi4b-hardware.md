@@ -6181,3 +6181,27 @@ PDU阻止close、确认后完整释放、写失败双重锁存、设备恢复失
 ELF为`533e22592a6baf7ee58d57f2502282eb39c5a794e7dc41e371e1e9012d5a623e`。
 证据见`/tmp/sinxos-bt-hci-acl-arm64-20261221`及归档。尚无boot常驻worker、
 L2CAP通道、真实ACL包或真机验收，蓝牙与全部20类硬件目标仍未完成。
+
+### 2026-12-21：HCI 事件掩码与 LE 扫描配置命令（未上板）
+
+`HCI_CONTROLLER`增加六个标准配置命令：Set Event Mask `0x0c01`和LE Set Event
+Mask `0x2001`写8字节掩码，Write Scan Enable `0x0c1a`只接受Inquiry/Page，
+Write LE Host Support `0x0c6d`校验LE与simultaneous关系，LE Set Scan
+Parameters `0x200b`写小端interval/window/type/address/filter，LE Set Scan
+Enable `0x200c`写enable/filter-duplicate。扫描参数限制interval/window为
+`0x0004..0x4000`、window不大于interval，拒绝未知type/address/filter。
+
+六命令必须得到同opcode Command Complete、status0和空返回参数；Command
+Status、非零状态、额外字段、超时和传输故障不伪装成功，也不自动重试。真实
+`RASPI4B_BT_HCI`提供设备健康门控转发，但尚无默认事件掩码选择、能力驱动的
+组合初始化或扫描状态机。
+
+模型覆盖六个真实H4请求、小端字段、合法/非法范围、状态与返回长度、适配器
+转发及设备故障拒绝。14份错误源码均编译成功并被断言拒绝，完整蓝牙回归通过。
+真实BSP ARM64库/普通ELF与镜像/强制十二API ELF通过，强制ELF无未解析符号，
+普通镜像无配置命令入口。普通ELF SHA-256为
+`e711b20f5f75a49fc629fa2841c0c86aea8d0b5d1914da52fda2460e78cb6b05`，镜像为
+`9e47385e369116b67751f67abf506bd0e5114918b76f5aef0e575039c4dccee2`，强制十二API
+ELF为`64150bb17aaff1c8bae4a69415185c58cb9241c70834394c6d55fe0e9c822bb8`。
+证据见`/tmp/sinxos-hci-config-arm64-20261221`及归档。尚无真实配置、扫描事件、
+连接或真机证据，蓝牙与全部20类硬件支持仍未完成。
