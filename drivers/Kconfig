@@ -527,8 +527,9 @@ config HCI_SMP_INITIATOR
 	  Run LE Secure Connections Just Works or Numeric Comparison as the
 	  initiating central through Pairing, Public Key, Confirm/Random and
 	  DHKey Check actions, derive MacKey/LTK, and indicate when to start link
-	  encryption. No passkey entry/OOB, key distribution, controller transport
-	  owner or persistent key storage.
+	  encryption. Request responder Identity/Signing keys and reject
+	  unsupported distribution. No passkey entry/OOB, local key distribution,
+	  controller transport owner or persistent key storage.
 
 config HCI_SMP_CLIENT
 	bool "Bluetooth SMP CID6 ACL client and encryption coordinator"
@@ -537,8 +538,9 @@ config HCI_SMP_CLIENT
 	help
 	  Queue SMP Initiator actions as CID6 L2CAP frames through the ACL
 	  scheduler, source entropy from HCI LE Rand, reassemble responses, issue
-	  Start Encryption and consume Encryption Change. No persistent keys,
-	  passkey/OOB methods, session coexistence or hardware boot wiring.
+	  Start Encryption, consume Encryption Change and receive requested
+	  responder Identity/Signing keys. No persistent keys, passkey/OOB methods,
+	  session coexistence or hardware boot wiring.
 
 config HCI_LE_SECURE_GATT_SESSION
 	bool "Bluetooth LE secured scan-connect-pair-GATT session"
@@ -547,9 +549,20 @@ config HCI_LE_SECURE_GATT_SESSION
 	help
 	  Compose the existing scan/connect/GATT session with SMP Client so a
 	  connection must complete Just Works or Numeric Comparison and Encryption
-	  Change before GATT operations are admitted. Pairing failure stays isolated
-	  and a GATT disconnect returns the composed session to reusable IDLE.
-	  No passkey/OOB methods, key persistence or hardware boot wiring.
+	  Change, including negotiated responder key distribution, before GATT
+	  operations are admitted. Pairing failure stays isolated and a GATT
+	  disconnect returns the composed session to reusable IDLE. No passkey/OOB
+	  methods, persistent key storage or hardware boot wiring.
+
+config HCI_LE_BOND_STORE
+	bool "Bluetooth LE bounded bond store and portable image"
+	depends on HCI_SMP_BASIC
+	default n
+	help
+	  Keep up to four peer bond records in RAM with validated atomic lookup,
+	  update, removal and erasure. Serialize and restore a versioned canonical
+	  image with a CRC for corruption detection. No platform storage backend,
+	  confidentiality wrapper, LTK reconnection or hardware access is included.
 
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"

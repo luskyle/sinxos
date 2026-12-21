@@ -6807,3 +6807,31 @@ ELF为`2657e239c50d76f2d1c83e2ffbcb173ceb38e8f426e2059c076d50aa4a3b620d`。
 逐文件核对SHA-256后清理。此次没有访问或复位真实板卡，`hardware_verified=false`；
 蓝牙真机初始化、真实对端配对/重连与故障恢复仍未验收，全部20类硬件范围和原物理
 恢复顺序保持。
+
+### 2026-12-21：LE 绑定记录存储与规范镜像（仅 RAM/序列化）
+
+默认关闭的`HCI_LE_BOND_STORE`提供4槽固定RAM记录，每槽保存peer连接地址/类型、
+身份地址/类型、配对方法、加密密钥长度、Identity/Signing协议位、LTK、IRK和CSRK。
+记录校验限制peer类型0/1、方法Just Works/Numeric、密钥7..16、分布位仅
+Identity/Signing，并要求未收到Identity时身份地址与IRK全零、未收到Signing时CSRK
+全零。put按peer类型与6字节地址原位更新，满槽返回ENOMEM且不改旧记录；find原子
+复制并保持缺失输出不变；remove、clear及uninitialize擦除驻留密钥。
+
+serialize生成固定284字节规范镜像：`SXBT`头、版本1、4槽、68字节记录及末尾
+CRC-32。restore先核对精确长度、头、每条记录、空槽/保留字节和CRC，再一次性替换
+RAM；任何错误都保持旧记录。模型覆盖全部280字节数据与32位校验逐位翻转、损坏
+空槽/记录/头、容量和输出别名、失败原子性与密钥擦除。CRC只检测意外损坏，不是
+带密钥真实性校验；镜像内LTK/IRK/CSRK为明文，落盘后端必须另行提供原子写入、
+机密性和认证存储。
+
+48份错误实现全部编译成功并被断言拒绝，完整蓝牙回归、Pi 4B配置隔离及真实BSP
+ARM64库/普通ELF/镜像/强制八API ELF通过；强制ELF无未解析符号，普通镜像无bond
+store入口。普通ELF SHA-256为
+`ec499c1aba9310f1de9f7e530da1250ccc98a0f80beeb8d040f242893b112712`，镜像为
+`ee1f1154e640f12de48ead202a6bdefdd4181b056769b053f211abaac086d200`，强制八API
+ELF为`0d14d5591720d11225f60d3724e26f3063666455b46db271498ae735f7690744`。
+证据见`/tmp/sinxos-bond-store-arm64-20261221`及归档
+`/tmp/sinxos-bond-store-final-archive-20261221`；完整构建1069个普通文件与3个符号
+链接已逐项校验后清理。没有访问或复位真实板卡，`hardware_verified=false`；模块
+尚未接入平台持久化、可信密钥封装、自动配对保存、旧LTK重连或boot运行，全部20类
+硬件范围和原物理恢复顺序保持。

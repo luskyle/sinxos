@@ -34,8 +34,9 @@ le_security_binary="$(mktemp)"
 smp_initiator_binary="$(mktemp)"
 smp_client_binary="$(mktemp)"
 secure_gatt_binary="$(mktemp)"
+bond_store_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${bt_test_binary}" "${reassembly_binary}" "${l2cap_binary}" "${flow_binary}" "${tx_binary}" "${events_binary}" "${scanner_binary}" "${initiator_binary}" "${connections_binary}" "${att_binary}" "${gatt_binary}" "${gatt_worker_binary}" "${session_binary}" "${smp_crypto_binary}" "${smp_ecc_binary}" "${smp_basic_binary}" "${le_security_binary}" "${smp_initiator_binary}" "${smp_client_binary}" "${secure_gatt_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${bt_test_binary}" "${reassembly_binary}" "${l2cap_binary}" "${flow_binary}" "${tx_binary}" "${events_binary}" "${scanner_binary}" "${initiator_binary}" "${connections_binary}" "${att_binary}" "${gatt_binary}" "${gatt_worker_binary}" "${session_binary}" "${smp_crypto_binary}" "${smp_ecc_binary}" "${smp_basic_binary}" "${le_security_binary}" "${smp_initiator_binary}" "${smp_client_binary}" "${secure_gatt_binary}" "${bond_store_binary}" "${fixture}"' EXIT
 
 python3 "${root}/tests/test_bcm_hcd_resources_unit.py"
 
@@ -324,6 +325,12 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/bluetooth/tinycrypt/tc_ecc_dh.c" \
   -o "${secure_gatt_binary}"
 "${secure_gatt_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/bluetooth" "${root}/tests/bluetooth/test_bond_store.c" \
+  "${root}/drivers/bluetooth/hci_le_bond_store.c" -o "${bond_store_binary}"
+"${bond_store_binary}"
 
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \

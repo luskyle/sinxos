@@ -791,3 +791,20 @@ RAM留存、新start清理、GATT MTU事务、远端断连清理、Pairing Faile
 蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制五API ELF通过，强制ELF无未解析
 符号，普通镜像无安全会话入口。尚无Passkey/OOB、磁盘持久化安全数据库与重连、
 Encryption/Link Key或本地密钥分发、Responder、多连接、boot调用或真机配对证据。
+
+新增默认关闭的`HCI_LE_BOND_STORE`（仅依赖`HCI_SMP_BASIC`常量），提供4槽固定
+RAM绑定存储。每条记录保存连接peer地址/类型、身份地址/类型、配对方法、加密密钥
+长度、已收到协议键位、LTK、IRK和CSRK；严格校验public/random peer、Just Works/
+Numeric方法、密钥长度7..16、仅Identity/Signing分布位，以及未收到Identity时
+身份地址与IRK必须全零、未收到Signing时CSRK必须全零。`put`按peer类型和6字节地址
+原位更新或使用首个空槽，满时返回ENOMEM且不改原记录；`find`按同样键原子复制，
+缺失返回ENOENT且不改输出；`remove`、`clear`与`uninitialize`在释放前擦除密钥。
+
+`serialize`生成固定284字节规范镜像：`SXBT`魔数、版本1、4槽、68字节记录及末尾
+CRC-32；记录对空槽和保留字节要求全零。`restore`先核对精确长度、格式、记录、
+空槽和CRC，再一次性替换RAM，任何失败保持旧记录不变。CRC只用于损坏检测，不是
+带密钥真实性校验，镜像内LTK/IRK/CSRK为明文；真正落盘后端必须提供原子写入、
+机密性和认证存储。本模块尚未接入平台存储、secure GATT配对落盘、旧LTK重连或
+硬件。模型覆盖记录校验、CRUD/容量/原位更新、失败原子性、镜像布局、全部镜像位
+翻转与保留/空槽/记录破坏、秘密擦除；48份错误实现全部编译成功并被断言拒绝，
+完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制八API ELF通过。

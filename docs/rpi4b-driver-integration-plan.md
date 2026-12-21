@@ -1099,3 +1099,12 @@ uninitialize清零，不实现磁盘持久化。Initiator 33份、Client 38份�
 ELF通过，普通镜像无安全会话入口。尚无Passkey/OOB、持久化安全数据库与重连、
 Encryption/Link Key或本地分发、Responder、多连接、boot常驻或真机配对，蓝牙及
 全部20类硬件目标继续未完成。
+
+2026-12-21 LE绑定记录存储后续：新增默认关闭`HCI_LE_BOND_STORE`，4槽RAM保存peer
+连接地址、身份地址、方法、密钥长度、Identity/Signing位、LTK/IRK/CSRK；校验
+方法/键长/分布及缺省密钥全零一致性，put按peer类型和地址原位更新，满槽不改旧
+记录，find/remove原子，clear/uninitialize擦除密钥。serialize/restore定义284字节
+版本化镜像、规范空槽/保留字节和CRC-32，恢复先完整校验再替换，损坏不改旧状态。
+48份反向控制、完整蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF/镜像/强制八API
+ELF通过；模块不包含平台后端、可信密钥封装、自动配对落盘或旧LTK重连，蓝牙及
+全部20类硬件目标继续未完成。
