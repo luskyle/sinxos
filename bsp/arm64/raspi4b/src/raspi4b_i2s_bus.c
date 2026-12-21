@@ -289,6 +289,37 @@ static int transfer_checks(struct raspi4b_i2s_bus_s *bus, bool rx,
   return 0;
 }
 
+int raspi4b_i2s_bus_snapshot_pins(
+  struct bcm2711_pinctrl_s *pinctrl,
+  const struct raspi4b_i2s_resources_s *resources,
+  struct bcm2711_pin_config_s original[4])
+{
+  if (pinctrl == NULL || resources == NULL || original == NULL ||
+      resources->signal_mask == 0 ||
+      (resources->signal_mask & ~RASPI4B_I2S_SIGNAL_ALL) != 0)
+    {
+      return -EINVAL;
+    }
+  struct bcm2711_pin_config_s snapshot[4];
+  memset(snapshot, 0, sizeof(snapshot));
+  for (unsigned int role = 0; role < 4; role++)
+    {
+      if (!(resources->signal_mask & (1u << role)))
+        {
+          continue;
+        }
+      snapshot[role].pin = resources->pins[role].pin;
+      int ret = bcm2711_pinctrl_read(pinctrl, snapshot[role].pin,
+                                     &snapshot[role].state);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  memcpy(original, snapshot, sizeof(snapshot));
+  return 0;
+}
+
 int raspi4b_i2s_bus_write(struct raspi4b_i2s_bus_s *bus,
                           const uint32_t *words, size_t count,
                           unsigned int timeout_us)

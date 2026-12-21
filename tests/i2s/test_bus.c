@@ -399,6 +399,22 @@ static void setup(struct fixture_s *f, bool tx_only)
       .pinctrl = &f->pinctrl,
       .platform = {platform_acquire, platform_set_rate, platform_release, f}
     };
+  struct raspi4b_i2s_resources_s discovered;
+  assert(raspi4b_i2s_resources(blob, sizeof(blob), &discovered) == 0);
+  struct bcm2711_pin_config_s captured[4];
+  memset(captured, 0xaa, sizeof(captured));
+  assert(raspi4b_i2s_bus_snapshot_pins(&f->pinctrl, &discovered,
+                                       captured) == 0);
+  for (unsigned int role = 0; role < 4; role++)
+    {
+      assert(captured[role].pin == 18 + role &&
+             captured[role].state.function == BCM2711_PIN_INPUT &&
+             captured[role].state.pull == BCM2711_PIN_PULL_NONE);
+    }
+  assert(raspi4b_i2s_bus_snapshot_pins(NULL, &discovered, captured) ==
+         -EINVAL);
+  assert(raspi4b_i2s_bus_snapshot_pins(&f->pinctrl, NULL, captured) ==
+         -EINVAL);
   for (unsigned int role = 0; role < 4; role++)
     {
       f->config.original[role] = (struct bcm2711_pin_config_s)

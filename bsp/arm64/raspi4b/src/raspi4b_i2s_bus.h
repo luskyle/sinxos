@@ -83,6 +83,13 @@ struct raspi4b_i2s_bus_s
  */
 int raspi4b_i2s_bus_initialize(struct raspi4b_i2s_bus_s *bus,
                                const struct raspi4b_i2s_bus_config_s *config);
+/* Read-only platform preparation: snapshot the original state of every
+ * resource signal into original[0..3] (same CLK/FS/DIN/DOUT indexing).
+ * No pin is claimed or written; the output is unchanged on any read error.
+ */
+int raspi4b_i2s_bus_snapshot_pins(struct bcm2711_pinctrl_s *pinctrl,
+                                  const struct raspi4b_i2s_resources_s *resources,
+                                  struct bcm2711_pin_config_s original[4]);
 /* Validate direction against admitted pins, recheck the pin lease, require a
  * stopped/unprogrammed core, then establish the exact BCLK before programming
  * one direction. The clock and pins remain owned after apply until restore or
