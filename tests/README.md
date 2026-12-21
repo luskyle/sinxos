@@ -2082,8 +2082,11 @@ READY/ACTIVE强制abort先恢复硬件、失败保留FAILED及恢复重试；新
 `test_bt_runtime_worker.c`，以单核 work queue 模型验证initialize不触硬件、首次及
 会话结束后的重新start、每轮有界step与重排、Numeric延迟确认、状态快照、pending
 同步取消、running回调内异步STOPPING、READY正常close/ACTIVE abort、错误清理保留、
-FAILED显式恢复、队列创建/入队/取消/释放故障和重复操作。Runtime 37份、Worker 34份
-反向控制全部编译成功并被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64
-库/普通ELF/镜像/强制七API ELF通过，证据`/tmp/sinxos-bt-worker-arm64-20261221`和
-归档`/tmp/sinxos-bt-worker-final-archive-20261221`。Worker尚无GATT命令注入队列、
-CLI/boot入口、默认目标或真机验收。
+FAILED显式恢复、队列创建/入队/取消/释放故障和重复操作。GATT队列回归进一步
+验证8槽满/拒绝、跨槽FIFO与job回绕跳0、全部10类操作参数复制、disconnect、任务
+上下文提交/完成回调/结果领取、discard、底层EBUSY合成完成、断连/停止对未完成
+命令的-ECONNRESET收敛和未领取完成阻止卸载。Runtime 37份、Worker 73份反向控制
+全部编译成功并被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通
+ELF/镜像/强制二十API ELF通过，证据`/tmp/sinxos-bt-gatt-worker-arm64-20261221`和
+归档`/tmp/sinxos-bt-gatt-worker-final-archive-20261221`。仍无CLI/boot入口、默认
+目标或真机验收。

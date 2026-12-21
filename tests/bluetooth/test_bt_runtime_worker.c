@@ -107,6 +107,16 @@ struct control_s
   uint32_t passkey;
   bool bonds;
   void (*step_hook)(void);
+  int gatt_enqueue_result, disconnect_result;
+  bool gatt_completion_emit;
+  uint32_t gatt_next_sequence, gatt_completion_sequence;
+  int gatt_completion_status;
+  uint8_t gatt_completion_result, gatt_completion_error;
+  unsigned int gatt_enqueue_calls, disconnect_calls, user_completion_calls;
+  uint8_t gatt_last_type;
+  uint16_t gatt_handle, gatt_end_handle, gatt_offset, gatt_value_length;
+  bool gatt_notifications, gatt_indications;
+  uint8_t gatt_value[512];
   unsigned int init_calls, start_calls, step_calls, numeric_calls;
   unsigned int close_calls, abort_calls, recover_calls;
   bool numeric_accepted;
@@ -127,6 +137,9 @@ int raspi4b_bt_runtime_initialize(
   memset(runtime, 0, sizeof(*runtime));
   runtime->identity = runtime;
   runtime->state = RASPI4B_BT_RUNTIME_READY;
+  runtime->timeout_us = config->timeout_us;
+  runtime->event_callback = config->event_callback;
+  runtime->event_argument = config->event_argument;
   runtime->secure.phase = HCI_LE_SECURE_GATT_IDLE;
   return 0;
 }
@@ -159,6 +172,17 @@ int raspi4b_bt_runtime_step(
   runtime->secure.keys_captured = control.keys_captured;
   runtime->secure.smp.initiator.passkey = control.passkey;
   runtime->bonds.slots[0].valid = control.bonds;
+  if (control.gatt_completion_emit && completion != NULL)
+    {
+      struct hci_gatt_worker_completion_s done;
+      memset(&done, 0, sizeof(done));
+      done.sequence = control.gatt_completion_sequence;
+      done.status = control.gatt_completion_status;
+      done.result = control.gatt_completion_result;
+      done.error_code = control.gatt_completion_error;
+      done.client = &runtime->secure.session.gatt;
+      completion(completion_argument, &done);
+    }
   return control.step_result;
 }
 
@@ -202,11 +226,137 @@ int raspi4b_bt_runtime_recover_close(struct raspi4b_bt_runtime_s *runtime)
   return 0;
 }
 
+static int gatt_result(uint8_t type, uint32_t *sequence)
+{
+  control.gatt_enqueue_calls++;
+  control.gatt_last_type = type;
+  if (control.gatt_enqueue_result < 0) return control.gatt_enqueue_result;
+  if (control.gatt_next_sequence == 0) control.gatt_next_sequence = 1;
+  *sequence = control.gatt_next_sequence++;
+  if (control.gatt_next_sequence == 0) control.gatt_next_sequence = 1;
+  return 0;
+}
+
+int hci_le_gatt_session_enqueue_exchange_mtu(
+  struct hci_le_gatt_session_s *session, uint32_t *sequence)
+{
+  assert(session != NULL);
+  return gatt_result(RASPI4B_BT_WORKER_COMMAND_MTU, sequence);
+}
+
+static int gatt_range(uint8_t type, struct hci_le_gatt_session_s *session,
+                      uint16_t start, uint16_t end, uint32_t *sequence)
+{
+  assert(session != NULL);
+  control.gatt_handle = start;
+  control.gatt_end_handle = end;
+  return gatt_result(type, sequence);
+}
+
+int hci_le_gatt_session_enqueue_discover_services(
+  struct hci_le_gatt_session_s *session, uint16_t start, uint16_t end,
+  uint32_t *sequence)
+{
+  return gatt_range(RASPI4B_BT_WORKER_COMMAND_SERVICES, session, start, end,
+                    sequence);
+}
+
+int hci_le_gatt_session_enqueue_discover_characteristics(
+  struct hci_le_gatt_session_s *session, uint16_t start, uint16_t end,
+  uint32_t *sequence)
+{
+  return gatt_range(RASPI4B_BT_WORKER_COMMAND_CHARACTERISTICS, session,
+                    start, end, sequence);
+}
+
+int hci_le_gatt_session_enqueue_discover_descriptors(
+  struct hci_le_gatt_session_s *session, uint16_t start, uint16_t end,
+  uint32_t *sequence)
+{
+  return gatt_range(RASPI4B_BT_WORKER_COMMAND_DESCRIPTORS, session, start,
+                    end, sequence);
+}
+
+int hci_le_gatt_session_enqueue_read_attribute(
+  struct hci_le_gatt_session_s *session, uint16_t handle,
+  uint32_t *sequence)
+{
+  assert(session != NULL);
+  control.gatt_handle = handle;
+  return gatt_result(RASPI4B_BT_WORKER_COMMAND_READ, sequence);
+}
+
+int hci_le_gatt_session_enqueue_read_blob(
+  struct hci_le_gatt_session_s *session, uint16_t handle, uint16_t offset,
+  uint32_t *sequence)
+{
+  assert(session != NULL);
+  control.gatt_handle = handle;
+  control.gatt_offset = offset;
+  return gatt_result(RASPI4B_BT_WORKER_COMMAND_READ_BLOB, sequence);
+}
+
+int hci_le_gatt_session_enqueue_write_attribute(
+  struct hci_le_gatt_session_s *session, uint16_t handle,
+  const uint8_t *value, size_t value_length, uint32_t *sequence)
+{
+  assert(session != NULL && value != NULL &&
+         value_length <= sizeof(control.gatt_value));
+  control.gatt_handle = handle;
+  control.gatt_value_length = (uint16_t)value_length;
+  memcpy(control.gatt_value, value, value_length);
+  return gatt_result(RASPI4B_BT_WORKER_COMMAND_WRITE, sequence);
+}
+
+int hci_le_gatt_session_enqueue_subscribe(
+  struct hci_le_gatt_session_s *session, uint16_t handle,
+  bool notifications, bool indications, uint32_t *sequence)
+{
+  assert(session != NULL);
+  control.gatt_handle = handle;
+  control.gatt_notifications = notifications;
+  control.gatt_indications = indications;
+  return gatt_result(RASPI4B_BT_WORKER_COMMAND_SUBSCRIBE, sequence);
+}
+
+int hci_le_gatt_session_enqueue_read_long(
+  struct hci_le_gatt_session_s *session, uint16_t handle,
+  uint32_t *sequence)
+{
+  assert(session != NULL);
+  control.gatt_handle = handle;
+  return gatt_result(RASPI4B_BT_WORKER_COMMAND_READ_LONG, sequence);
+}
+
+int hci_le_gatt_session_enqueue_write_long(
+  struct hci_le_gatt_session_s *session, uint16_t handle,
+  const uint8_t *value, size_t value_length, uint32_t *sequence)
+{
+  assert(session != NULL && value != NULL &&
+         value_length <= sizeof(control.gatt_value));
+  control.gatt_handle = handle;
+  control.gatt_value_length = (uint16_t)value_length;
+  memcpy(control.gatt_value, value, value_length);
+  return gatt_result(RASPI4B_BT_WORKER_COMMAND_WRITE_LONG, sequence);
+}
+
+int hci_le_gatt_session_disconnect(
+  struct hci_le_gatt_session_s *session, uint8_t reason,
+  unsigned int timeout_us, hci_transport_event_fn callback, void *argument)
+{
+  assert(session != NULL && reason != 0 && timeout_us == 1000);
+  (void)callback;
+  (void)argument;
+  control.disconnect_calls++;
+  return control.disconnect_result;
+}
+
 static int completion_callback(
   void *argument, const struct hci_gatt_worker_completion_s *completion)
 {
   (void)completion;
   assert(argument == &control);
+  control.user_completion_calls++;
   return 0;
 }
 
@@ -307,8 +457,9 @@ static void cooperative_lifecycle(void)
   assert(raspi4b_bt_worker_start(&worker) == -EBUSY);
   assert(model_tick());
   assert(control.init_calls == 1 && control.start_calls == 1 &&
-         control.step_calls == 1 && control.completion_callback ==
-           completion_callback && control.completion_argument == &control);
+         control.step_calls == 1 && control.completion_callback != NULL &&
+         control.completion_argument == &worker &&
+         control.user_completion_calls == 0);
   assert(worker.stats.state == RASPI4B_BT_WORKER_RUNNING &&
          worker.stats.runs == 1 && worker.stats.steps == 1 &&
          worker.stats.last_action == HCI_LE_SECURE_GATT_WAIT &&
@@ -364,6 +515,9 @@ static void cooperative_lifecycle(void)
   assert(model_tick() && worker.stats.state == RASPI4B_BT_WORKER_READY);
   assert(raspi4b_bt_worker_recover_close(&worker) == -EBUSY);
   assert(raspi4b_bt_worker_uninitialize(&worker) == -EBUSY);
+  uint32_t rejected_job = 0;
+  assert(raspi4b_bt_worker_enqueue_exchange_mtu(&worker, &rejected_job) ==
+         -EBUSY && rejected_job == 0);
   assert(!raspi4b_bt_worker_stop(&worker));
   assert(worker.stats.state == RASPI4B_BT_WORKER_CLOSED &&
          control.close_calls == 1 && worker.runtime.identity == NULL &&
@@ -542,6 +696,199 @@ static void task_context_stop(void)
   assert(!raspi4b_bt_worker_uninitialize(&worker));
 }
 
+static void finish_gatt_job(struct raspi4b_bt_worker_s *worker, uint32_t job,
+                            uint8_t operation, int status)
+{
+  if (status == 0)
+    {
+      control.gatt_completion_emit = true;
+      control.gatt_completion_sequence = control.gatt_next_sequence != 0 ?
+        control.gatt_next_sequence : 1;
+      control.gatt_completion_result = 0x55;
+      control.gatt_completion_error = 0x22;
+    }
+  assert(model_tick());
+  control.gatt_completion_emit = false;
+  struct hci_gatt_worker_completion_s completion;
+  memset(&completion, 0, sizeof(completion));
+  assert(!raspi4b_bt_worker_completion(worker, job, &completion));
+  assert(completion.status == status && completion.operation == operation);
+  if (status == 0)
+    {
+      assert(completion.sequence == control.gatt_completion_sequence &&
+             completion.result == 0x55 && completion.error_code == 0x22 &&
+             completion.client == &worker->runtime.secure.session.gatt);
+    }
+  assert(raspi4b_bt_worker_completion(worker, job, &completion) == -ENOENT);
+}
+
+static void gatt_command_queue(void)
+{
+  reset();
+  struct raspi4b_bt_worker_s worker;
+  memset(&worker, 0, sizeof(worker));
+  active_worker = &worker;
+  struct raspi4b_bt_worker_config_s config = make_config();
+  assert(!raspi4b_bt_worker_initialize(&worker, &config));
+  control.step_phase = HCI_LE_SECURE_GATT_GATT;
+  control.step_result = HCI_LE_SECURE_GATT_PROGRESS;
+  control.step_runtime_state = RASPI4B_BT_RUNTIME_ACTIVE;
+  control.gatt_next_sequence = 40;
+  assert(!raspi4b_bt_worker_start(&worker) && model_tick());
+  assert(control.gatt_enqueue_calls == 0 &&
+         worker.stats.commands_pending == 0);
+
+  uint32_t job;
+  struct hci_gatt_worker_completion_s completion;
+  assert(!raspi4b_bt_worker_enqueue_exchange_mtu(&worker, &job));
+  assert(control.gatt_enqueue_calls == 0 &&
+         worker.stats.commands_pending == 1 &&
+         worker.stats.commands_enqueued == 1);
+  finish_gatt_job(&worker, job, HCI_GATT_WORKER_EXCHANGE_MTU, 0);
+  assert(control.user_completion_calls == 1 &&
+         worker.stats.commands_pending == 0 &&
+         worker.stats.commands_completed == 1);
+
+  assert(!raspi4b_bt_worker_enqueue_discover_services(&worker, 1, 0x100,
+                                                       &job));
+  finish_gatt_job(&worker, job, HCI_GATT_WORKER_DISCOVER_SERVICES, 0);
+  assert(control.gatt_handle == 1 && control.gatt_end_handle == 0x100);
+  assert(!raspi4b_bt_worker_enqueue_discover_characteristics(
+           &worker, 2, 0x101, &job));
+  finish_gatt_job(&worker, job, HCI_GATT_WORKER_DISCOVER_CHARACTERISTICS, 0);
+  assert(control.gatt_handle == 2 && control.gatt_end_handle == 0x101);
+  assert(!raspi4b_bt_worker_enqueue_discover_descriptors(
+           &worker, 3, 0x102, &job));
+  finish_gatt_job(&worker, job, HCI_GATT_WORKER_DISCOVER_DESCRIPTORS, 0);
+  assert(control.gatt_handle == 3 && control.gatt_end_handle == 0x102);
+
+  assert(!raspi4b_bt_worker_enqueue_read_attribute(&worker, 0x123, &job));
+  finish_gatt_job(&worker, job, HCI_GATT_WORKER_READ_ATTRIBUTE, 0);
+  assert(control.gatt_handle == 0x123);
+  assert(!raspi4b_bt_worker_enqueue_read_blob(&worker, 0x124, 42, &job));
+  finish_gatt_job(&worker, job, HCI_GATT_WORKER_READ_BLOB, 0);
+  assert(control.gatt_handle == 0x124 && control.gatt_offset == 42);
+
+  const uint8_t value[] = {1, 2, 3, 4};
+  assert(!raspi4b_bt_worker_enqueue_write_attribute(
+           &worker, 0x125, value, sizeof(value), &job));
+  finish_gatt_job(&worker, job, HCI_GATT_WORKER_WRITE_ATTRIBUTE, 0);
+  assert(control.gatt_handle == 0x125 &&
+         control.gatt_value_length == sizeof(value) &&
+         !memcmp(control.gatt_value, value, sizeof(value)));
+  assert(!raspi4b_bt_worker_enqueue_subscribe(&worker, 0x126, true, false,
+                                               &job));
+  finish_gatt_job(&worker, job, HCI_GATT_WORKER_SUBSCRIBE, 0);
+  assert(control.gatt_handle == 0x126 && control.gatt_notifications &&
+         !control.gatt_indications);
+  assert(!raspi4b_bt_worker_enqueue_read_long(&worker, 0x127, &job));
+  finish_gatt_job(&worker, job, HCI_GATT_WORKER_READ_LONG, 0);
+  assert(!raspi4b_bt_worker_enqueue_write_long(
+           &worker, 0x128, value, sizeof(value), &job));
+  finish_gatt_job(&worker, job, HCI_GATT_WORKER_WRITE_LONG, 0);
+  assert(control.gatt_handle == 0x128 &&
+         control.gatt_value_length == sizeof(value));
+
+  uint32_t first_job, second_job;
+  worker.command_cursor = RASPI4B_BT_WORKER_COMMAND_DEPTH - 1;
+  assert(!raspi4b_bt_worker_enqueue_read_attribute(&worker, 0x129,
+                                                    &first_job));
+  assert(!raspi4b_bt_worker_enqueue_write_attribute(
+           &worker, 0x12a, value, sizeof(value), &second_job));
+  control.gatt_completion_emit = true;
+  control.gatt_completion_sequence = control.gatt_next_sequence;
+  control.gatt_completion_result = 0x55;
+  control.gatt_completion_error = 0x22;
+  assert(model_tick());
+  control.gatt_completion_emit = false;
+  assert(control.gatt_last_type == RASPI4B_BT_WORKER_COMMAND_READ);
+  assert(!raspi4b_bt_worker_completion(&worker, first_job, &completion));
+  assert(raspi4b_bt_worker_completion(&worker, second_job, &completion) ==
+         -EAGAIN);
+  finish_gatt_job(&worker, second_job, HCI_GATT_WORKER_WRITE_ATTRIBUTE, 0);
+  assert(control.gatt_handle == 0x12a);
+
+  assert(!raspi4b_bt_worker_disconnect(&worker, 0x13, &job));
+  assert(control.disconnect_calls == 0);
+  assert(model_tick());
+  assert(!raspi4b_bt_worker_completion(&worker, job, &completion));
+  assert(control.disconnect_calls == 1 && completion.status == 0 &&
+         completion.operation == 0);
+
+  worker.next_job = 0xffffffffu;
+  assert(!raspi4b_bt_worker_enqueue_exchange_mtu(&worker, &first_job));
+  assert(first_job == 0xffffffffu);
+  assert(!raspi4b_bt_worker_enqueue_exchange_mtu(&worker, &second_job));
+  assert(second_job == 1);
+  finish_gatt_job(&worker, first_job, HCI_GATT_WORKER_EXCHANGE_MTU, 0);
+  finish_gatt_job(&worker, second_job, HCI_GATT_WORKER_EXCHANGE_MTU, 0);
+
+  control.gatt_enqueue_result = -EBUSY;
+  assert(!raspi4b_bt_worker_enqueue_exchange_mtu(&worker, &job));
+  finish_gatt_job(&worker, job, HCI_GATT_WORKER_EXCHANGE_MTU, -EBUSY);
+  control.gatt_enqueue_result = 0;
+  uint8_t oversized[HCI_GATT_MAX_VALUE + 1];
+  memset(oversized, 0, sizeof(oversized));
+  assert(raspi4b_bt_worker_enqueue_write_attribute(
+           &worker, 1, oversized, sizeof(oversized), &job) == -EINVAL &&
+         worker.stats.commands_rejected == 1);
+  assert(raspi4b_bt_worker_enqueue_write_attribute(
+           &worker, 1, NULL, 1, &job) == -EINVAL &&
+         worker.stats.commands_rejected == 2);
+
+  uint32_t jobs[RASPI4B_BT_WORKER_COMMAND_DEPTH];
+  for (unsigned int i = 0; i < RASPI4B_BT_WORKER_COMMAND_DEPTH; i++)
+    {
+      assert(!raspi4b_bt_worker_enqueue_exchange_mtu(&worker, &jobs[i]));
+    }
+  assert(raspi4b_bt_worker_enqueue_exchange_mtu(&worker, &job) == -ENOSPC &&
+         worker.stats.commands_pending == RASPI4B_BT_WORKER_COMMAND_DEPTH);
+  assert(!raspi4b_bt_worker_discard(&worker, jobs[1]));
+  assert(worker.stats.commands_pending == 7);
+  assert(raspi4b_bt_worker_discard(&worker, jobs[1]) == -ENOENT);
+  assert(model_tick());
+  assert(raspi4b_bt_worker_discard(&worker, jobs[0]) == -EBUSY);
+  assert(raspi4b_bt_worker_completion(&worker, jobs[0], &completion) ==
+         -EAGAIN);
+  assert(raspi4b_bt_worker_completion(&worker, 0, &completion) == -EINVAL);
+  assert(raspi4b_bt_worker_completion(&worker, 0xffffffffu, &completion) ==
+         -ENOENT);
+  assert(!raspi4b_bt_worker_stop(&worker));
+  assert(raspi4b_bt_worker_uninitialize(&worker) == -EBUSY);
+  for (unsigned int i = 0; i < RASPI4B_BT_WORKER_COMMAND_DEPTH; i++)
+    {
+      if (i == 1) continue;
+      assert(!raspi4b_bt_worker_completion(&worker, jobs[i], &completion));
+      assert(completion.status == -ECONNRESET);
+    }
+  assert(!raspi4b_bt_worker_uninitialize(&worker));
+}
+
+static void gatt_disconnect_fails_pending(void)
+{
+  reset();
+  struct raspi4b_bt_worker_s worker;
+  memset(&worker, 0, sizeof(worker));
+  active_worker = &worker;
+  struct raspi4b_bt_worker_config_s config = make_config();
+  assert(!raspi4b_bt_worker_initialize(&worker, &config));
+  control.step_phase = HCI_LE_SECURE_GATT_GATT;
+  control.step_result = HCI_LE_SECURE_GATT_PROGRESS;
+  control.step_runtime_state = RASPI4B_BT_RUNTIME_ACTIVE;
+  assert(!raspi4b_bt_worker_start(&worker) && model_tick());
+  uint32_t job;
+  assert(!raspi4b_bt_worker_enqueue_exchange_mtu(&worker, &job));
+  control.step_phase = HCI_LE_SECURE_GATT_IDLE;
+  control.step_runtime_state = RASPI4B_BT_RUNTIME_READY;
+  assert(model_tick() && worker.stats.state == RASPI4B_BT_WORKER_READY);
+  struct hci_gatt_worker_completion_s completion;
+  assert(!raspi4b_bt_worker_completion(&worker, job, &completion) &&
+         completion.status == -ECONNRESET &&
+         completion.operation == HCI_GATT_WORKER_EXCHANGE_MTU);
+  assert(!raspi4b_bt_worker_stop(&worker));
+  assert(!raspi4b_bt_worker_uninitialize(&worker));
+}
+
 int main(void)
 {
   validation_and_initialize();
@@ -549,6 +896,8 @@ int main(void)
   stop_modes_and_recovery();
   callback_stop_and_failures();
   task_context_stop();
+  gatt_command_queue();
+  gatt_disconnect_fails_pending();
   puts("Bluetooth runtime worker tests passed.");
   return 0;
 }

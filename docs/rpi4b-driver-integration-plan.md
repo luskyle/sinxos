@@ -1150,3 +1150,12 @@ FAILED只接受显式recover_close。Runtime 37份、Worker 34份反向控制、
 配置隔离通过；真实BSP ARM64库/普通ELF/镜像/强制七API ELF通过。Worker尚无GATT
 命令注入队列、CLI/boot入口、默认目标/策略、平台持久化或真机验收，蓝牙及全部
 20类硬件目标继续未完成。
+
+2026-12-21 Worker GATT命令队列后续：Worker增加8槽有界队列，控制任务只在临界区
+复制10类GATT操作与disconnect；worker以独立64位order保持跨槽和job回绕后的FIFO，
+每轮最多提交一条到底层GATT Worker。sequence仅在工作任务绑定，完成回调原子保存
+status/result/error/client并调用观察回调，调用者按job领取释放；discard只接受
+QUEUED。底层拒绝形成完成错误，停止、断连、失败与回到IDLE会将未完成命令收敛为
+-ECONNRESET或实际错误，未领取的DONE槽阻止卸载。Worker 73份反向控制、完整回归、
+配置隔离及真实BSP ARM64库/普通ELF/镜像/强制二十API ELF通过。仍无CLI/boot入口、
+默认目标/策略、平台持久化或真机验收，蓝牙及全部20类硬件目标继续未完成。

@@ -869,6 +869,8 @@ FAILED必须先由BSP恢复设备/电源/UART/pins，成功后才清除会话与
 重新调度；stop对pending work同步取消并关闭/中止，对正在运行的step标记STOPPING
 由worker自行收尾。Numeric确认只在下一轮任务上下文应用，FAILED必须显式恢复，
 记录operation/cleanup错误，不自动重试。Runtime新增`abort`用于显式取消READY/
-ACTIVE，先BSP恢复硬件并清在途ACL，失败保留FAILED。Worker尚无GATT命令注入队列、
-CLI/boot入口或默认目标；Runtime 37份、Worker 34份反向控制、完整回归及ARM64
-强制七API ELF通过。
+ACTIVE，先BSP恢复硬件并清在途ACL，失败保留FAILED。Worker另有8槽GATT命令队列，
+复制10类操作和disconnect，按order逐条在worker上下文提交；job回绕跳过0，
+completion原子取得结果并释放槽，discard只取消未提交命令。停止、断连或失败会把
+未完成命令收敛为错误结果。尚无CLI/boot入口或默认目标；Runtime 37份、Worker
+73份反向控制、完整回归及ARM64强制二十API ELF通过。

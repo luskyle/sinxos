@@ -6938,3 +6938,27 @@ ELF为`3539bf6af6d733892d1e4db48caae4737578aeba257497112cb2e6592ecdf2e5`。
 校验后清理。此次未访问或复位板卡，`hardware_verified=false`；worker尚无GATT命令
 注入队列，没有CLI/boot启动入口、默认扫描目标/安全策略、平台持久化或真机BCM4345
 固件/配对/GATT/重连验收，全部20类硬件范围和原物理恢复顺序保持。
+
+### 2026-12-21：Bluetooth Worker GATT 有界命令队列（模型，无 CLI）
+
+Worker增加8槽命令队列，其他任务只在临界区复制MTU、服务/特征/描述符发现、
+读/Read Blob/写、订阅、长读/长写与disconnect。worker用独立64位order保持FIFO，
+每轮最多向cooperative GATT Worker提交一条；底层sequence仅在工作任务绑定，完成
+回调原子保存status/result/error/client并调用配置的观察回调，调用者按job领取并
+释放槽。32位job回绕跳过0，跨槽顺序不依赖回绕后的数值；discard只取消尚未提交
+命令。底层EBUSY等错误形成完成结果，停止、断连、失败或回到IDLE将未完成命令
+收敛为-ECONNRESET/实际错误；未领取DONE槽阻止worker卸载。
+
+模型覆盖8槽满/拒绝、跨槽FIFO、job回绕、全部10类操作参数、disconnect、延迟到
+worker上下文提交、完成观察回调、completion/discard边界、断连和停止失败收敛、
+未领取完成阻止卸载及队列结构故障。Runtime 37份、Worker 73份反向控制、完整蓝牙
+回归及Pi 4B配置隔离通过；真实BSP ARM64库/普通ELF/镜像/强制二十API ELF通过，
+强制ELF无未解析符号，普通镜像无worker入口。普通ELF SHA-256为
+`1f9c11790a68e35ee5f3831935c5a3fa15b10a4144b3ba9887cfcc3a65279a47`，镜像为
+`0cf5ae201065dc543cfc0e86b65a2d17dd6e3830dc51fe9d248abf74e91b948c`，强制二十
+API ELF为`b6ace2887bef0ae77a2f225f0086ba348c2dd2b79234991e647ce65bcccffb49`。
+证据见`/tmp/sinxos-bt-gatt-worker-arm64-20261221`及归档
+`/tmp/sinxos-bt-gatt-worker-final-archive-20261221`，1075个普通文件与3个符号链接
+已逐项校验后清理。此次未访问或复位板卡，`hardware_verified=false`；仍无CLI/boot
+启动入口、默认目标/安全策略、平台持久化或真机BCM4345固件/配对/GATT/重连验收，
+全部20类硬件范围和原物理恢复顺序保持。

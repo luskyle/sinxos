@@ -10,6 +10,43 @@
 
 #define RASPI4B_BT_WORKER_DEFAULT_PRIORITY 90
 #define RASPI4B_BT_WORKER_DEFAULT_STACK 16384
+#define RASPI4B_BT_WORKER_COMMAND_DEPTH 8u
+
+enum raspi4b_bt_worker_command_state_e
+{
+  RASPI4B_BT_WORKER_COMMAND_FREE = 0,
+  RASPI4B_BT_WORKER_COMMAND_QUEUED,
+  RASPI4B_BT_WORKER_COMMAND_INFLIGHT,
+  RASPI4B_BT_WORKER_COMMAND_DONE
+};
+
+enum raspi4b_bt_worker_command_type_e
+{
+  RASPI4B_BT_WORKER_COMMAND_MTU = 1,
+  RASPI4B_BT_WORKER_COMMAND_SERVICES,
+  RASPI4B_BT_WORKER_COMMAND_CHARACTERISTICS,
+  RASPI4B_BT_WORKER_COMMAND_DESCRIPTORS,
+  RASPI4B_BT_WORKER_COMMAND_READ,
+  RASPI4B_BT_WORKER_COMMAND_READ_BLOB,
+  RASPI4B_BT_WORKER_COMMAND_WRITE,
+  RASPI4B_BT_WORKER_COMMAND_SUBSCRIBE,
+  RASPI4B_BT_WORKER_COMMAND_READ_LONG,
+  RASPI4B_BT_WORKER_COMMAND_WRITE_LONG,
+  RASPI4B_BT_WORKER_COMMAND_DISCONNECT = 0x20
+};
+
+struct raspi4b_bt_worker_command_s
+{
+  uint8_t state;
+  uint8_t type;
+  uint8_t reason;
+  bool notifications, indications;
+  uint16_t handle, end_handle, offset, value_length;
+  uint32_t job, sequence;
+  uint64_t order;
+  struct hci_gatt_worker_completion_s completion;
+  uint8_t value[HCI_GATT_MAX_VALUE];
+};
 
 enum raspi4b_bt_worker_state_e
 {
@@ -45,6 +82,10 @@ struct raspi4b_bt_worker_stats_s
   unsigned int steps;
   unsigned int numeric_prompts;
   unsigned int numeric_decisions;
+  unsigned int commands_pending;
+  unsigned int commands_enqueued;
+  unsigned int commands_completed;
+  unsigned int commands_rejected;
   int last_action;
   int operation_error;
   int cleanup_error;
@@ -58,6 +99,11 @@ struct raspi4b_bt_worker_s
   struct raspi4b_bt_runtime_s runtime;
   struct raspi4b_bt_worker_config_s config;
   struct raspi4b_bt_worker_stats_s stats;
+  struct raspi4b_bt_worker_command_s commands[
+    RASPI4B_BT_WORKER_COMMAND_DEPTH];
+  uint32_t next_job;
+  uint64_t next_order;
+  uint8_t command_cursor;
   bool running;
   bool start_pending;
   bool stop_requested;
@@ -94,3 +140,47 @@ int raspi4b_bt_worker_recover_close(struct raspi4b_bt_worker_s *worker);
 
 /* Free the work queue only from IDLE or CLOSED with no pending/running work. */
 int raspi4b_bt_worker_uninitialize(struct raspi4b_bt_worker_s *worker);
+
+/* Copy one operation into the bounded worker command queue without touching
+ * GATT or HCI. job, when non-NULL, identifies completion/discard. A full queue
+ * returns -ENOSPC; no command is started until the worker dequeues it before
+ * its next bounded runtime step. */
+int raspi4b_bt_worker_enqueue_exchange_mtu(
+  struct raspi4b_bt_worker_s *worker, uint32_t *job);
+int raspi4b_bt_worker_enqueue_discover_services(
+  struct raspi4b_bt_worker_s *worker, uint16_t start_handle,
+  uint16_t end_handle, uint32_t *job);
+int raspi4b_bt_worker_enqueue_discover_characteristics(
+  struct raspi4b_bt_worker_s *worker, uint16_t start_handle,
+  uint16_t end_handle, uint32_t *job);
+int raspi4b_bt_worker_enqueue_discover_descriptors(
+  struct raspi4b_bt_worker_s *worker, uint16_t start_handle,
+  uint16_t end_handle, uint32_t *job);
+int raspi4b_bt_worker_enqueue_read_attribute(
+  struct raspi4b_bt_worker_s *worker, uint16_t handle, uint32_t *job);
+int raspi4b_bt_worker_enqueue_read_blob(
+  struct raspi4b_bt_worker_s *worker, uint16_t handle, uint16_t offset,
+  uint32_t *job);
+int raspi4b_bt_worker_enqueue_write_attribute(
+  struct raspi4b_bt_worker_s *worker, uint16_t handle,
+  const uint8_t *value, size_t value_length, uint32_t *job);
+int raspi4b_bt_worker_enqueue_subscribe(
+  struct raspi4b_bt_worker_s *worker, uint16_t descriptor_handle,
+  bool notifications, bool indications, uint32_t *job);
+int raspi4b_bt_worker_enqueue_read_long(
+  struct raspi4b_bt_worker_s *worker, uint16_t handle, uint32_t *job);
+int raspi4b_bt_worker_enqueue_write_long(
+  struct raspi4b_bt_worker_s *worker, uint16_t handle,
+  const uint8_t *value, size_t value_length, uint32_t *job);
+int raspi4b_bt_worker_disconnect(
+  struct raspi4b_bt_worker_s *worker, uint8_t reason, uint32_t *job);
+
+/* Retrieve and release one completed worker command. Pending/in-flight returns
+ * -EAGAIN; unknown/released returns -ENOENT. */
+int raspi4b_bt_worker_completion(
+  struct raspi4b_bt_worker_s *worker, uint32_t job,
+  struct hci_gatt_worker_completion_s *completion);
+
+/* Cancel a command that has not yet been submitted to the GATT worker. */
+int raspi4b_bt_worker_discard(
+  struct raspi4b_bt_worker_s *worker, uint32_t job);

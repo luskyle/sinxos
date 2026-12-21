@@ -151,8 +151,14 @@ STOPPING并等当前step返回后收尾；FAILED必须显式recover_close，成�
 独立operation/cleanup状态。Numeric决定由worker下一轮在任务上下文应用；公开状态
 可读当前phase、方法、passkey与RAM绑定数。
 
-worker当前没有GATT命令注入队列，因此进入GATT阶段后不会把其他任务直接写入
-cooperative GATT Worker；这一步仍需后续专用有界命令队列。它不注册CLI、不由
-boot调用、无默认目标/扫描参数，也不创建额外硬件轮询线程。Runtime 37份、Worker
-34份反向控制、完整蓝牙回归和配置隔离通过；真实BSP ARM64库/普通ELF/镜像/强制
-七API ELF通过。
+worker提供8槽GATT命令注入队列。其他任务只在临界区复制MTU、服务/特征/描述符
+发现、读/读Blob/写、订阅、长读/长写或disconnect命令；worker按全局order先进先出，
+每轮最多向cooperative GATT Worker提交一条，绝不在调用任务中直接操作GATT。
+`job`标识命令；底层sequence只在worker上下文绑定，完成回调原子记录完整结果后
+再调用配置的观察回调，调用者通过completion领取并释放槽。排队命令可discard；
+work stop、断连、协议失败或会话回到IDLE时未完成命令按-ECONNRESET/错误收敛，
+不可丢失。32位job回绕跳过0，队列顺序不依赖回绕后的数值。
+
+它仍不注册CLI、不由boot调用、无默认目标/扫描参数，也不创建额外硬件轮询线程。
+Runtime 37份、Worker 73份反向控制、完整蓝牙回归和配置隔离通过；真实BSP ARM64
+库/普通ELF/镜像/强制二十API ELF通过。

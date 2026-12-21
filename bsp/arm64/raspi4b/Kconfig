@@ -314,8 +314,9 @@ config RASPI4B_BT_WORKER
 	help
 	  Run the explicit Bluetooth runtime as one cooperative OS work item with
 	  bounded steps, numeric confirmation, asynchronous stop and explicit
-	  failure recovery. No boot call, CLI registration, default target or GATT
-	  command injection queue is provided yet.
+	  failure recovery. Copy bounded GATT commands into an eight-slot worker
+	  queue for submission in task context and per-job completion. No boot call,
+	  CLI registration or default target is provided.
 
 config RASPI4B_I2S_TONE
 	bool "Run a bounded 48 kHz I2S TX diagnostic during board init"
