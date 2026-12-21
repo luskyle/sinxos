@@ -2779,3 +2779,5 @@ flush路径，强制ELF链接`tcgetattr`/`tcsetattr`/`tcdrain`/`tcflush`且`nm -
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-termios-20261222-reverse`。
 仍无行规则/信号/回显、可变VMIN/VTIME、5..7位/校验/停止位、独立输入输出速率、
 软件流控、阻塞写或真机termios验收，hardware_verified=false。
+
+PL011 raw部分读取与VMIN/VTIME回归（2026-12-22）：设备read改为逐字节消费和短读返回，覆盖VMIN阈值、VMIN=0/VTIME=0立即返回、VMIN=0/VTIME>0定时、首字节后字节间重新计时、O_NONBLOCK有数据短读、EINTR部分返回、外层timeout安全上限、VMIN>length、定时tick参数及termios回读。10份反向控制编译成功并被断言拒绝；完整serial回归和真实BSP ARM64普通ELF实际read_raw_locked/定时器路径、强制API ELF `nm -u`为空。证据`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-raw-read-20261222-arm64`，反向控制`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-raw-read-20261222-reverse`。阻塞写、行规则/信号/回显、校验/停止位、软件流控或真机验收仍未覆盖，hardware_verified=false。

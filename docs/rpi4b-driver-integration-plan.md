@@ -1679,3 +1679,11 @@ VTIME=0与速率并映射BOTHER，保留timeout及故障恢复；RX新增临界�
 完整serial和真实BSP ARM64栈构建通过，强制ELF链接四个标准termios入口且无
 未解析符号。仍无行规则/信号/回显、可变VMIN/VTIME、校验/停止位、独立速率、
 软件流控、阻塞写或真机验收；`hardware_verified=false`，全部20类目标未完成。
+
+2026-12-22 raw UART部分读取与VMIN/VTIME：read改为按单字节消费，VMIN>0等待到
+阈值后短读，VMIN=0/VTIME=0立即返回，VMIN=0/VTIME>0定时，VMIN>0/VTIME>0按
+字节重置interbyte timer，O_NONBLOCK有数据即短读，timeout保持外层安全边界。
+超时/EINTR保留已复制部分计数，硬件故障仍锁存；10份反向控制编译后被拒绝，
+完整serial和真实BSP ARM64栈构建通过，普通ELF含read_raw_locked/定时路径。
+仍无阻塞写、行规则/信号/回显、校验/停止位、软件流控或真机验收；
+`hardware_verified=false`，全部20类硬件目标仍未完成。

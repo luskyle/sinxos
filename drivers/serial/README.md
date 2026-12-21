@@ -391,6 +391,32 @@ UART栈构建通过，普通ELF包含实际ioctl/flush路径，强制ELF链接
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-termios-20261222-arm64`，
 反向控制位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-termios-20261222-reverse`。
-仍无行规则/信号/回显、可变VMIN/VTIME、5..7位/校验/停止位、独立输入输出速率、
-软件流控、阻塞写、TX IRQ/DMA、UART PWM/调制或真机termios/收发验收，
-`hardware_verified=false`。
+ 当时仍无可变VMIN/VTIME、行规则/信号/回显、5..7位/校验/停止位、独立输入输出
+ 速率、软件流控、阻塞写、TX IRQ/DMA、UART PWM/调制或真机termios/收发验收；
+ 这些限制中的可变VMIN/VTIME和部分读取已在下一节补齐。
+
+## PL011 原始模式部分读取与 VMIN/VTIME（2026-12-22）
+
+`pl011_uart_dev`的raw read改为按单字节lower读取和可用字节数返回，不再要求一次
+填满调用者请求。VMIN>0时至少等待到`min(VMIN,length)`字节，达到阈值后只继续
+读取当前已就绪字节；VMIN=0且VTIME=0立即返回现有字节（无数据返回0），VMIN=0
+且VTIME>0等待首字节并最多到VTIME deciseconds；VMIN>0且VTIME>0在首字节后
+以每个新字节重置字节间定时器。`O_NONBLOCK`立即返回当前可用字节，无数据才
+返回`-EAGAIN`。
+
+configured timeout继续作为外层安全上限，限制VMIN>0/VTIME=0或首字节尚未到达
+时无限占用任务。无字节且外层超时为`-ETIMEDOUT`；已读到字节后遇到字节间超时、
+外层超时或`EINTR`会返回部分计数，不丢弃已复制数据。lower硬件故障仍锁存FAULT
+并返回`-EUCLEAN`；lower行错误或失败按设备负错误契约清零整段缓冲。
+`record_termios`保留VMIN/VTIME，`TCGETS`返回新的字节计数设置。
+
+模型验证短读、自动耗尽ready计数、VMIN阈值后继续等待、VMIN=0/VTIME=0立即
+返回、VMIN=0/VTIME>0计时、VMIN>0/VTIME>0字节间超时、外层安全超时、
+`O_NONBLOCK`部分返回、EINTR部分返回、VMIN>length、待消费时间值及配置回读。
+10份反向控制均编译成功并被断言拒绝；完整serial回归与真实BSP ARM64构建通过，
+普通ELF包含实际`read_raw_locked`/定时器路径，强制ELF `nm -u`为空。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-raw-read-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-raw-read-20261222-reverse`。
+仍无行规则/信号/回显、5..7位/校验/停止位、独立速率、软件流控、阻塞写、
+TX IRQ/DMA、UART PWM/调制或真机termios/收发验收，`hardware_verified=false`。

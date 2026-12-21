@@ -10,6 +10,7 @@
 #include "sinxos/arch/irq.h"
 #include "sinxos/fcntl.h"
 #include "sinxos/fs/fs.h"
+#include "sinxos/libs/clock.h"
 #include "sinxos/libs/serial/tioctl.h"
 #include "sinxos/libs/mutex.h"
 #include "sinxos/poll.h"
@@ -32,6 +33,7 @@ static unsigned int g_poll_notify_calls;
 static int g_semaphore_count;
 static int g_semaphore_init_error;
 static unsigned int g_tickwait_calls;
+static uint32_t g_last_wait_ticks;
 static clock_t g_ticks;
 static struct pl011_uart_dev_s *g_wait_device;
 static int g_wait_mode;
@@ -96,6 +98,7 @@ struct model_s
 {
   uint8_t tx[PL011_UART_DEV_MAX_XFER];
   uint8_t rx[PL011_UART_DEV_MAX_XFER];
+  size_t rx_offset;
   size_t tx_count;
   uint32_t baud_hz;
   bool flow_control;
@@ -110,6 +113,8 @@ struct model_s
   unsigned int ready_calls;
   int ready_state;
   int ready_error;
+  int ready_bytes;
+  bool ready_limited;
   int configure_error;
   int write_error;
   int read_error;
@@ -154,9 +159,19 @@ int nxsem_tickwait(sem_t *sem, uint32_t delay)
   (void)sem;
   assert(g_wait_device != NULL && !g_lock_held && delay > 0);
   g_tickwait_calls++;
+  g_last_wait_ticks = delay;
   switch (g_wait_mode)
     {
       case 1:
+        g_model.ready_state = 1;
+        assert(pl011_uart_dev_signal(g_wait_device, false) == 0);
+        assert(*sem == 1 && g_semaphore_count == 1);
+        *sem = 0;
+        g_semaphore_count = 0;
+        return 0;
+      case 5:
+        g_model.ready_limited = true;
+        g_model.ready_bytes = 2;
         g_model.ready_state = 1;
         assert(pl011_uart_dev_signal(g_wait_device, false) == 0);
         assert(*sem == 1 && g_semaphore_count == 1);
@@ -224,7 +239,18 @@ static int model_read(void *context, uint8_t *bytes, size_t count,
       memset(bytes, 0x5a, count);
       return ret;
     }
-  memcpy(bytes, g_model.rx, count);
+  assert(g_model.rx_offset + count <= sizeof(g_model.rx));
+  memcpy(bytes, g_model.rx + g_model.rx_offset, count);
+  g_model.rx_offset += count;
+  if (g_model.ready_limited)
+    {
+      assert((int)count <= g_model.ready_bytes);
+      g_model.ready_bytes -= (int)count;
+      if (g_model.ready_bytes == 0)
+        {
+          g_model.ready_state = 0;
+        }
+    }
   return 0;
 }
 
@@ -293,6 +319,10 @@ static int model_ready(void *context)
       g_model.ready_error = 0;
       return ret;
     }
+  if (g_model.ready_limited)
+    {
+      return g_model.ready_bytes > 0;
+    }
   return g_model.ready_state;
 }
 
@@ -319,6 +349,7 @@ static void reset(void)
   g_semaphore_count = 0;
   g_semaphore_init_error = 0;
   g_tickwait_calls = 0;
+  g_last_wait_ticks = 0;
   g_ticks = 1u;
   g_wait_device = NULL;
   g_wait_mode = 0;
@@ -328,6 +359,16 @@ static struct pl011_uart_dev_config_s config(uint32_t baud, bool flow)
 {
   return (struct pl011_uart_dev_config_s)
     { baud, 1000u, (uint8_t)flow, { 0, 0, 0 } };
+}
+
+static struct termios raw_termios(uint8_t vmin, uint8_t vtime)
+{
+  struct termios result = { 0 };
+  result.c_cflag = CS8 | CREAD | CLOCAL | B230400;
+  result.c_cc[VMIN] = vmin;
+  result.c_cc[VTIME] = vtime;
+  result.c_speed = 230400u;
+  return result;
 }
 
 int main(void)
@@ -461,14 +502,6 @@ int main(void)
            (unsigned long)&badtermios) == -EINVAL);
   badtermios = termios;
   badtermios.c_cflag |= CCTS_OFLOW;
-  assert(g_registered_ops->ioctl(&file, TCSETS,
-           (unsigned long)&badtermios) == -EINVAL);
-  badtermios = termios;
-  badtermios.c_cc[VMIN] = 2;
-  assert(g_registered_ops->ioctl(&file, TCSETS,
-           (unsigned long)&badtermios) == -EINVAL);
-  badtermios = termios;
-  badtermios.c_cc[VTIME] = 1;
   assert(g_registered_ops->ioctl(&file, TCSETS,
            (unsigned long)&badtermios) == -EINVAL);
   badtermios = termios;
@@ -620,6 +653,130 @@ int main(void)
   assert(g_registered_ops->read(&file, (char *)&dev, sizeof(dev)) == -EINVAL);
 
   g_wait_device = &dev;
+  cfg.timeout_us = PL011_UART_DEV_DEFAULT_TIMEOUT_US;
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+  struct termios raw = raw_termios(1, 0);
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&raw) == 0);
+  g_model.ready_limited = true;
+  g_model.ready_bytes = 2;
+  g_model.ready_state = 1;
+  size_t rx_before = g_model.rx_offset;
+  memset(rx, 0xaa, 5);
+  assert(g_registered_ops->read(&file, (char *)rx, 5) == 2);
+  assert(memcmp(rx, g_model.rx + rx_before, 2) == 0 && rx[2] == 0xaa);
+  assert(g_model.rx_offset == rx_before + 2u && g_tickwait_calls == 0);
+
+  raw = raw_termios(0, 0);
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&raw) == 0);
+  g_model.ready_limited = false;
+  g_model.ready_state = 0;
+  memset(rx, 0xaa, 4);
+  assert(g_registered_ops->read(&file, (char *)rx, 4) == 0);
+  for (unsigned int i = 0; i < 4; i++) assert(rx[i] == 0xaa);
+  assert(g_tickwait_calls == 0);
+
+  raw = raw_termios(1, 0);
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&raw) == 0);
+  g_model.ready_limited = true;
+  g_model.ready_bytes = 3;
+  g_model.ready_state = 1;
+  rx_before = g_model.rx_offset;
+  file.f_oflags = O_RDWR | O_NONBLOCK;
+  assert(g_registered_ops->read(&file, (char *)rx, 5) == 3);
+  assert(memcmp(rx, g_model.rx + rx_before, 3) == 0 &&
+         g_tickwait_calls == 0);
+  file.f_oflags = O_RDWR;
+
+  raw = raw_termios(3, 0);
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&raw) == 0);
+  g_model.ready_limited = true;
+  g_model.ready_bytes = 2;
+  g_model.ready_state = 1;
+  g_wait_mode = 5;
+  rx_before = g_model.rx_offset;
+  assert(g_registered_ops->read(&file, (char *)rx, 5) == 4);
+  assert(memcmp(rx, g_model.rx + rx_before, 4) == 0 &&
+         g_tickwait_calls == 1 &&
+         g_last_wait_ticks == USEC2TICK(1000000u));
+
+  raw = raw_termios(0, 2);
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&raw) == 0);
+  g_model.ready_limited = false;
+  g_model.ready_state = 0;
+  g_wait_mode = 3;
+  memset(rx, 0xaa, 4);
+  assert(g_registered_ops->read(&file, (char *)rx, 4) == 0);
+  for (unsigned int i = 0; i < 4; i++) assert(rx[i] == 0xaa);
+  assert(g_tickwait_calls == 2 &&
+         g_last_wait_ticks == USEC2TICK(200000u));
+
+  raw = raw_termios(3, 1);
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&raw) == 0);
+  struct termios captured;
+  memset(&captured, 0, sizeof(captured));
+  assert(g_registered_ops->ioctl(&file, TCGETS,
+           (unsigned long)&captured) == 0 &&
+         captured.c_cc[VMIN] == 3 && captured.c_cc[VTIME] == 1);
+  g_model.ready_limited = true;
+  g_model.ready_bytes = 2;
+  g_model.ready_state = 1;
+  rx_before = g_model.rx_offset;
+  assert(g_registered_ops->read(&file, (char *)rx, 5) == 2);
+  assert(memcmp(rx, g_model.rx + rx_before, 2) == 0 &&
+         g_tickwait_calls == 3 &&
+         g_last_wait_ticks == USEC2TICK(100000u));
+
+  g_model.ready_limited = true;
+  g_model.ready_bytes = 2;
+  g_model.ready_state = 1;
+  g_wait_mode = 4;
+  rx_before = g_model.rx_offset;
+  assert(g_registered_ops->read(&file, (char *)rx, 5) == 2);
+  assert(memcmp(rx, g_model.rx + rx_before, 2) == 0 &&
+         g_tickwait_calls == 4 &&
+         g_last_wait_ticks == USEC2TICK(100000u));
+
+  raw = raw_termios(3, 1);
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&raw) == 0);
+  g_model.ready_limited = false;
+  g_model.ready_state = 0;
+  g_wait_mode = 3;
+  memset(rx, 0xaa, 4);
+  assert(g_registered_ops->read(&file, (char *)rx, 4) == -ETIMEDOUT);
+  for (unsigned int i = 0; i < 4; i++) assert(rx[i] == 0);
+  assert(g_tickwait_calls == 5 &&
+         g_last_wait_ticks == USEC2TICK(1000000u));
+
+  raw = raw_termios(8, 0);
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&raw) == 0);
+  g_model.ready_limited = false;
+  g_model.ready_state = 1;
+  g_wait_mode = 0;
+  rx_before = g_model.rx_offset;
+  assert(g_registered_ops->read(&file, (char *)rx, 3) == 3);
+  assert(memcmp(rx, g_model.rx + rx_before, 3) == 0);
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&(struct termios){ 0 }) == -EINVAL);
+
+  raw = raw_termios(1, 0);
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&raw) == 0);
+  g_model.ready_limited = false;
+  g_model.ready_state = 1;
+  g_wait_mode = 0;
+  g_tickwait_calls = 0;
+  g_ticks = 1u;
+  g_semaphore_count = 0;
+  dev.read_wait = 0;
   g_model.ready_state = 0;
   file.f_oflags = O_RDWR | O_NONBLOCK;
   memset(rx, 0xaa, 8);
@@ -632,8 +789,9 @@ int main(void)
   g_wait_mode = 1;
   memset(rx, 0xaa, 8);
   file.f_pos = 0;
+  rx_before = g_model.rx_offset;
   assert(g_registered_ops->read(&file, (char *)rx, 8) == 8);
-  assert(memcmp(rx, g_model.rx, 8) == 0 && file.f_pos == 8);
+  assert(memcmp(rx, g_model.rx + rx_before, 8) == 0 && file.f_pos == 8);
   assert(g_tickwait_calls == 1 && g_semaphore_count == 0 &&
          dev.waiters == 0 && !g_lock_held);
 

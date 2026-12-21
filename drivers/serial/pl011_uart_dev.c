@@ -200,8 +200,7 @@ static bool valid_termios(const struct termios *termios)
       return false;
     }
   tcflag_t flow = termios->c_cflag & CRTSCTS;
-  return (flow == 0 || flow == CRTSCTS) &&
-         termios->c_cc[VMIN] == 1 && termios->c_cc[VTIME] == 0;
+  return flow == 0 || flow == CRTSCTS;
 }
 
 static void record_termios(struct pl011_uart_dev_s *dev,
@@ -217,6 +216,11 @@ static void record_termios(struct pl011_uart_dev_s *dev,
   if (flow_control)
     {
       result.c_cflag |= CRTSCTS;
+    }
+  if (source != NULL)
+    {
+      result.c_cc[VMIN] = source->c_cc[VMIN];
+      result.c_cc[VTIME] = source->c_cc[VTIME];
     }
   result.c_speed = baud_hz;
   dev->termios = result;
@@ -699,9 +703,9 @@ static ssize_t interface_write(struct file *file, const char *buffer,
 /* Called with dev->lock held. The lock is released only while waiting and
  * reacquired before every normal return. A positive result means lower RX is
  * ready; negative results preserve timeout, signal and lower fault outcomes. */
-static int wait_readable(struct pl011_uart_dev_s *dev, struct file *file)
+static int wait_readable(struct pl011_uart_dev_s *dev, uint32_t total,
+                         bool nonblock)
 {
-  uint32_t total = USEC2TICK(dev->config.timeout_us);
   if (total == 0)
     {
       total = 1;
@@ -714,7 +718,7 @@ static int wait_readable(struct pl011_uart_dev_s *dev, struct file *file)
         {
           return ready;
         }
-      if ((file->f_oflags & O_NONBLOCK) != 0)
+      if (nonblock)
         {
           return -EAGAIN;
         }
@@ -754,6 +758,143 @@ static int wait_readable(struct pl011_uart_dev_s *dev, struct file *file)
     }
 }
 
+static uint32_t ticks_remaining(clock_t start, uint32_t total)
+{
+  uint32_t elapsed = (uint32_t)(clock_systime_ticks() - start);
+  return elapsed >= total ? 0 : total - elapsed;
+}
+
+/* Return a short raw read count, zero for an expired VMIN=0 timer, or a
+ * negative errno. VMIN/VTIME follow non-canonical terminal semantics; the
+ * configured timeout remains an outer safety bound so a stuck peer cannot
+ * sleep a reader indefinitely. */
+static ssize_t read_raw_locked(struct pl011_uart_dev_s *dev, struct file *file,
+                               uint8_t *buffer, size_t length)
+{
+  uint8_t vmin = dev->termios.c_cc[VMIN];
+  uint8_t vtime = dev->termios.c_cc[VTIME];
+  size_t threshold = vmin == 0 ? 0 : vmin;
+  if (threshold > length)
+    {
+      threshold = length;
+    }
+  bool nonblock = (file->f_oflags & O_NONBLOCK) != 0;
+  bool instant_zero = vmin == 0 && vtime == 0;
+  uint32_t outer = USEC2TICK(dev->config.timeout_us);
+  if (outer == 0)
+    {
+      outer = 1;
+    }
+  uint32_t timer_total = vtime == 0 ? 0 :
+                         USEC2TICK((uint32_t)vtime * 100000u);
+  if (vtime != 0 && timer_total == 0)
+    {
+      timer_total = 1;
+    }
+  clock_t start = clock_systime_ticks();
+  clock_t timer_start = start;
+  size_t count = 0;
+
+  while (count < length)
+    {
+      if (dev->fault)
+        {
+          return -EUCLEAN;
+        }
+      int ready = dev->ops.ready(dev->ops.context);
+      if (ready < 0)
+        {
+          fail_device(dev);
+          return -EUCLEAN;
+        }
+      if (ready > 0)
+        {
+          uint8_t byte = 0;
+          int ret = dev->ops.read(dev->ops.context, &byte, 1,
+                                  dev->config.timeout_us);
+          if (ret < 0)
+            {
+              if (ret == -EUCLEAN)
+                {
+                  fail_device(dev);
+                  return -EUCLEAN;
+                }
+              if (ret == -ETIMEDOUT && count != 0)
+                {
+                  return (ssize_t)count;
+                }
+              return ret;
+            }
+          buffer[count++] = byte;
+          if (vtime != 0)
+            {
+              timer_start = clock_systime_ticks();
+            }
+          continue;
+        }
+
+      if (count != 0 && (count >= threshold || vmin == 0))
+        {
+          return (ssize_t)count;
+        }
+      if (instant_zero)
+        {
+          return (ssize_t)count;
+        }
+      if (nonblock)
+        {
+          return count != 0 ? (ssize_t)count : -EAGAIN;
+        }
+
+      uint32_t remaining = ticks_remaining(start, outer);
+      if (remaining == 0)
+        {
+          if (count != 0)
+            {
+              return (ssize_t)count;
+            }
+          return vmin == 0 ? 0 : -ETIMEDOUT;
+        }
+      uint32_t waiting = remaining;
+      if (vtime != 0 && (vmin == 0 || count != 0))
+        {
+          uint32_t interbyte = ticks_remaining(timer_start, timer_total);
+          if (interbyte == 0)
+            {
+              return count != 0 ? (ssize_t)count : 0;
+            }
+          if (interbyte < waiting)
+            {
+              waiting = interbyte;
+            }
+        }
+
+      int waited = wait_readable(dev, waiting, false);
+      if (waited < 0)
+        {
+          if (waited == -EUCLEAN || waited == -EIO)
+            {
+              fail_device(dev);
+              return -EUCLEAN;
+            }
+          if (waited == -ETIMEDOUT)
+            {
+              if (count != 0)
+                {
+                  return (ssize_t)count;
+                }
+              return vmin == 0 ? 0 : -ETIMEDOUT;
+            }
+          if (waited == -EINTR && count != 0)
+            {
+              return (ssize_t)count;
+            }
+          return waited;
+        }
+    }
+  return (ssize_t)count;
+}
+
 static ssize_t interface_read(struct file *file, char *buffer, size_t length)
 {
   struct pl011_uart_dev_s *dev = device(file);
@@ -789,36 +930,14 @@ static ssize_t interface_read(struct file *file, char *buffer, size_t length)
     }
   else
     {
-      int ready = wait_readable(dev, file);
-      if (ready < 0)
-        {
-          if (ready == -EUCLEAN || ready == -EIO)
-            {
-              fail_device(dev);
-              ret = -EUCLEAN;
-            }
-          else
-            {
-              ret = ready;
-            }
-        }
-      else
-        {
-          ret = dev->ops.read(dev->ops.context, (uint8_t *)buffer, length,
-                              dev->config.timeout_us);
-          if (ret == -EUCLEAN)
-            {
-              fail_device(dev);
-            }
-        }
+      ret = (int)read_raw_locked(dev, file, (uint8_t *)buffer, length);
       if (ret < 0)
         {
           memset(buffer, 0, length);
         }
       else
         {
-          file->f_pos += (off_t)length;
-          ret = (int)length;
+          file->f_pos += (off_t)ret;
         }
     }
   return unlock_error(dev, ret);

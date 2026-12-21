@@ -8533,3 +8533,23 @@ TCSETSW先drain，TCSETSF先discard再drain，flush/discard/配置失败锁存FA
 仍无行规则/信号/回显、可变VMIN/VTIME、5..7位/校验/停止位、独立输入输出速率、
 软件流控、阻塞写、TX IRQ/DMA、UART PWM/调制或真机termios/收发验收，
 `hardware_verified=false`，UART及全部20类硬件目标仍未完成。
+
+2026-12-22：PL011 raw部分读取与VMIN/VTIME。读取改为逐字节lower读取和短读
+返回：VMIN>0等待到阈值后尽量读取当前就绪字节；VMIN=0/VTIME=0无数据立即
+返回0；VMIN=0/VTIME>0按deciseconds等待首字节；VMIN>0/VTIME>0在首字节后按
+每个新字节重置字节间定时器；O_NONBLOCK返回当前可用字节或EAGAIN。配置timeout
+保持为外层安全上限；无字节超时返回ETIMEDOUT，已读部分在超时/EINTR时返回计数。
+
+短读、阈值、定时器tick、O_NONBLOCK、EINTR、外层安全边界、VMIN>length和termios
+VMIN/VTIME回读均经模型断言；10份反向控制编译后被断言拒绝。完整serial回归和
+真实BSP ARM64完整UART栈构建通过，普通ELF含实际read_raw_locked/定时路径，
+强制API ELF无未解析符号。普通ELF SHA-256
+`5633e6bb287b41a2907653a8a7f6a4bda76717168281e82bd702b11f8f488d36`，raw镜像
+`1b6b5b86b6d86cb1de4072374d4037442116e85d12edbc2a3960529a09c239e3`，强制ELF
+`0ee01be3f708b910ff88bbd29366328656548dd76fe49e050ae460a05e127be2`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-raw-read-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-raw-read-20261222-reverse`。
+仍无阻塞写、行规则/信号/回显、5..7位/校验/停止位、独立速率、软件流控、TX IRQ/
+DMA、UART PWM/调制或真机termios收发验收，`hardware_verified=false`，UART及
+全部20类硬件目标仍未完成。

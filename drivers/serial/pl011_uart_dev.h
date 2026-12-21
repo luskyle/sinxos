@@ -111,8 +111,8 @@ int pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault);
  * poll reports read/write readiness for configured sessions and error before
  * configuration or after FAULT. A blocking read waits for readiness with the
  * configured bounded timeout; O_NONBLOCK rejects an empty lower ready query.
- * Raw termios exposes 8N1, optional symmetric CRTSCTS, fixed VMIN=1/VTIME=0
- * and reads/writes/flush/drain through TCGETS/TCSETS(and W/F)/TCFLSH/TCDRN;
- * line discipline and parity/stop overrides are rejected. No blocking write,
- * TX mixing, DMA or TX IRQ is exposed yet.
+ * Raw termios exposes 8N1, optional symmetric CRTSCTS, noncanonical
+ * VMIN/VTIME partial reads and writes/flush/drain through TCGETS/TCSETS(and
+ * W/F)/TCFLSH/TCDRN; line discipline and parity/stop overrides are rejected.
+ * No blocking write, TX mixing, DMA or TX IRQ is exposed yet.
  */
