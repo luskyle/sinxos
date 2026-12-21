@@ -30,6 +30,11 @@
 #define HCI_LE_ADDRESS_RANDOM 0x01u
 #define HCI_LE_SCAN_FILTER_ACCEPT_ALL 0x00u
 #define HCI_LE_SCAN_FILTER_WHITELIST 0x01u
+#define HCI_LMP_LE_SUPPORTED 0x40u
+#define HCI_LMP_BR_EDR_NOT_SUPPORTED 0x20u
+#define HCI_LE_HOST_DISABLED 0u
+#define HCI_LE_HOST_ENABLED 1u
+#define HCI_LE_HOST_SIMULTANEOUS 2u
 
 struct hci_local_version_s
 {
@@ -70,6 +75,24 @@ struct hci_le_scan_parameters_s
   uint8_t scan_type;
   uint8_t address_type;
   uint8_t filter_policy;
+};
+
+struct hci_controller_policy_s
+{
+  const uint8_t *event_mask;    /* Required eight bytes. */
+  const uint8_t *le_event_mask; /* Optional; requires LE capability. */
+  uint8_t le_host_mode;
+};
+
+struct hci_controller_info_s
+{
+  struct hci_local_version_s version;
+  struct hci_supported_commands_s commands;
+  struct hci_local_features_s features;
+  struct hci_buffer_size_s buffer;
+  struct hci_bd_addr_s address;
+  bool le_supported;
+  bool br_edr_supported;
 };
 
 /* Synchronous controller commands over the callback transport. Each must
@@ -138,3 +161,18 @@ int hci_controller_le_set_scan_enable(
   struct hci_transport_s *transport, bool enable, bool filter_duplicates,
   unsigned int timeout_us, hci_transport_event_fn event_callback,
   void *event_argument);
+
+/* Compose reset, capability discovery and explicit controller configuration.
+ * The sequence reads version/commands/features/buffer/address, requires a
+ * usable ACL MTU 1..1021 and nonzero packet count, checks the caller policy
+ * against advertised LE/BR-EDR support, then writes Event Mask, optional LE
+ * Event Mask and optional LE Host Support. Output is published only after all
+ * commands succeed. Failures never retry; a protocol command error may leave
+ * already-written mask state in the controller, so recovery must use the
+ * normal device stop/reset path rather than replaying this function.
+ */
+int hci_controller_initialize(
+  struct hci_transport_s *transport,
+  const struct hci_controller_policy_s *policy,
+  struct hci_controller_info_s *info, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument);

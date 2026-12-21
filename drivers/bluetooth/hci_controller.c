@@ -314,3 +314,107 @@ int hci_controller_le_set_scan_enable(
                      sizeof(parameters), timeout_us, event_callback,
                      event_argument);
 }
+
+int hci_controller_initialize(
+  struct hci_transport_s *transport,
+  const struct hci_controller_policy_s *policy,
+  struct hci_controller_info_s *info, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument)
+{
+  if (policy == NULL || info == NULL || policy->event_mask == NULL ||
+      policy->le_host_mode > HCI_LE_HOST_SIMULTANEOUS)
+    {
+      return -EINVAL;
+    }
+
+  struct hci_controller_info_s parsed;
+  memset(&parsed, 0, sizeof(parsed));
+  int ret = hci_controller_reset(transport, timeout_us, event_callback,
+                                 event_argument);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = hci_controller_read_local_version(transport, &parsed.version,
+                                          timeout_us, event_callback,
+                                          event_argument);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = hci_controller_read_local_commands(transport, &parsed.commands,
+                                           timeout_us, event_callback,
+                                           event_argument);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = hci_controller_read_local_features(transport, &parsed.features,
+                                           timeout_us, event_callback,
+                                           event_argument);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = hci_controller_read_buffer_size(transport, &parsed.buffer,
+                                        timeout_us, event_callback,
+                                        event_argument);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = hci_controller_read_bd_addr(transport, &parsed.address, timeout_us,
+                                    event_callback, event_argument);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  parsed.le_supported =
+    (parsed.features.bytes[4] & HCI_LMP_LE_SUPPORTED) != 0;
+  parsed.br_edr_supported =
+    (parsed.features.bytes[4] & HCI_LMP_BR_EDR_NOT_SUPPORTED) == 0;
+  if (parsed.buffer.acl_mtu == 0 ||
+      parsed.buffer.acl_mtu > HCI_H4_ACL_MAX_PAYLOAD ||
+      parsed.buffer.acl_max_packets == 0 ||
+      (policy->le_event_mask != NULL && !parsed.le_supported) ||
+      (policy->le_host_mode != HCI_LE_HOST_DISABLED &&
+       !parsed.le_supported) ||
+      (policy->le_host_mode == HCI_LE_HOST_SIMULTANEOUS &&
+       !parsed.br_edr_supported))
+    {
+      return -ENOTSUP;
+    }
+
+  ret = hci_controller_set_event_mask(transport, policy->event_mask,
+                                      timeout_us, event_callback,
+                                      event_argument);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (policy->le_event_mask != NULL)
+    {
+      ret = hci_controller_le_set_event_mask(transport,
+                                             policy->le_event_mask,
+                                             timeout_us, event_callback,
+                                             event_argument);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  if (policy->le_host_mode != HCI_LE_HOST_DISABLED)
+    {
+      ret = hci_controller_write_le_host_support(
+        transport, true,
+        policy->le_host_mode == HCI_LE_HOST_SIMULTANEOUS,
+        timeout_us, event_callback, event_argument);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  *info = parsed;
+  return 0;
+}

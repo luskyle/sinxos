@@ -76,6 +76,11 @@ int raspi4b_bt_hci_le_set_scan_enable(
   struct raspi4b_bt_hci_s *hci, bool enable, bool filter_duplicates,
   unsigned int timeout_us, hci_transport_event_fn event_callback,
   void *event_argument);
+int raspi4b_bt_hci_initialize_controller(
+  struct raspi4b_bt_hci_s *hci,
+  const struct hci_controller_policy_s *policy,
+  struct hci_controller_info_s *info, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument);
 
 /* Bind a healthy device and transport to the ACL scheduler using values from
  * Read Buffer Size. The ACL remains optional; lifecycle teardown requires an

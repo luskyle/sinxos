@@ -6224,3 +6224,26 @@ SHA-256为`9bb002ff9c559a3f9eed01db17b270f637a9b34c9321182e4984f51de4dcf0d5`，
 强制五API ELF为`7e1018dc82d266d5077041f72e3896e7f35cb4df72f31905660d8072cbb81205`。
 证据见`/tmp/sinxos-hci-events-arm64-20261221`及归档。尚无持续事件队列、连接
 状态机、广播筛选或真机扫描结果，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：控制器能力驱动的组合初始化（显式策略、未上板）
+
+`hci_controller_initialize`把Reset、Local Version、Supported Commands、
+Local Features、Buffer Size和BD_ADDR读取串为基础发现，要求ACL MTU为
+1..1021、最大ACL包数非零，并从Local Features byte4判断LE与BR/EDR能力。
+调用者显式提供Event Mask、可选LE Event Mask及disabled/enabled/simultaneous
+LE Host Mode；能力不匹配在发送任何配置命令前拒绝。
+
+匹配后依次写Event/LE Event Mask与LE Host Support，所有命令必须零状态、同
+opcode Complete且无返回参数；版本、位图、缓冲、地址和能力布尔值只在全序列
+成功后一次发布。失败不重试/不伪装回滚，协议命令失败可能留下已写掩码，需走
+完整设备停机复位。真实BSP适配器提供设备健康门控转发。
+
+模型按9条真实H4事件验证完整顺序、LE/BR-EDR组合、host模式、能力/MTU/包数
+拒绝、命令错误、写失败FAULT和输出不发布。14份错误源码均编译成功并被断言
+拒绝，完整蓝牙回归通过。真实BSP ARM64库/普通ELF与镜像/强制两API ELF通过，
+强制ELF无未解析符号，普通镜像无组合初始化入口。普通ELF SHA-256为
+`1c268317f511e8c84bd80013d9877d8137eb17130eda4c598af90b5e91cff604`，镜像为
+`69f480b39701b42337b2366b49fa56e2a125d0ff83b2846c7061dc0e359cf3d7`，强制两API
+ELF为`2a047843429ee4581a3e8bddbeb2dd3a4269dbba11098b2fd9ee943c2ff7bf06`。
+证据见`/tmp/sinxos-hci-init-arm64-20261221`及归档。尚无默认策略、配置持久化、
+boot调用或真机证据，蓝牙与全部20类硬件支持仍未完成。

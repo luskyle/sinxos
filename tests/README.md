@@ -1787,3 +1787,12 @@ handle、link/role/address边界、非零status、0/3/31字节数据、25条报�
 回归、配置隔离及ARM64真实库/普通ELF与镜像/强制五API ELF通过，强制ELF无
 未解析符号，普通镜像无事件解码入口。证据`/tmp/sinxos-hci-events-arm64-20261221`；
 尚无事件队列、连接状态机、报告筛选或真机扫描。
+
+HCI控制器组合初始化回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译
+真实controller/transport/H4，按9条事件顺序验证Reset、五项发现、ACL MTU/
+包数与LE/BR-EDR能力校验、调用者Event Mask、可选LE Event Mask和LE Host
+Mode写入。覆盖LE/BR-EDR组合、disabled/enabled/simultaneous、能力/MTU/包数
+拒绝、掩码命令错误、写失败FAULT、输出仅全成功发布和参数边界。14份错误实现
+编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制
+两API ELF通过，强制ELF无未解析符号，普通镜像无初始化入口。证据
+`/tmp/sinxos-hci-init-arm64-20261221`；无默认策略、boot调用或真机。

@@ -295,3 +295,25 @@ subevent2、1..25条报告并精确消耗至事件末尾；每条解析event/add
 空指针。16份错误源码均编译成功并被断言拒绝；完整蓝牙回归、配置隔离及
 ARM64真实库/普通ELF与镜像/强制五API ELF通过，强制ELF无未解析符号，普通
 镜像无事件解码入口。尚无持续事件队列、连接状态机、报告筛选或真机扫描证据。
+
+## 控制器组合初始化（调用者显式策略）
+
+`hci_controller_initialize`按固定顺序执行Reset、Local Version、Supported
+Commands、Local Features、Buffer Size与BD_ADDR，校验 ACL MTU为1..1021且
+最大ACL包数非零，再从Local Features byte4读取LE Supported与BR/EDR Not
+Supported。调用者提供8字节Event Mask、可选8字节LE Event Mask和LE Host
+Mode（disabled/enabled/simultaneous）；没有LE能力时拒绝LE掩码或host写入，
+没有BR/EDR能力时拒绝simultaneous，拒绝发生在任何配置命令写入之前。
+
+能力匹配后依次发送Set Event Mask、可选LE Set Event Mask、可选Write LE
+Host Support，并要求每条命令零状态、同opcode Complete与空返回；仅全部成功
+才发布版本、命令/特征位图、缓冲区、地址、LE和BR/EDR布尔值。任何失败不发
+布部分结果、不自动重试或回滚；命令错误可能已改变控制器掩码，因此恢复必须
+走完整设备停机/复位，不能直接重放初始化。真实`raspi4b_bt_hci`提供设备健康
+门控转发，调用者再用返回的ACL MTU/包数初始化调度器。
+
+模型覆盖全部9条命令顺序、LE/BR-EDR组合、disabled/enabled/simultaneous、
+可选LE掩码、MTU/包数及能力拒绝、零状态错误、写失败FAULT、输出不发布与参数
+校验。14份错误源码编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/
+普通ELF与镜像/强制两API ELF通过，强制ELF无未解析符号，普通镜像无组合
+初始化入口。尚无默认策略/配置持久化/boot调用、真实控制器或真机。

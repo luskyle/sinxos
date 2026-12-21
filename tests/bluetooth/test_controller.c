@@ -10,6 +10,8 @@ struct model_s
 {
   uint8_t input[256], output[16];
   size_t input_length, input_offset, output_length;
+  uint16_t opcodes[16];
+  unsigned int writes;
   uint64_t now;
   bool write_fail;
 };
@@ -20,6 +22,13 @@ static int mwrite(void *context, const uint8_t *bytes, size_t count,
                   unsigned int timeout_us)
 {
   assert(context == &model && timeout_us > 0 && count <= sizeof(model.output));
+  if (model.writes < sizeof(model.opcodes) / sizeof(model.opcodes[0]) &&
+      count >= 3)
+    {
+      model.opcodes[model.writes] =
+        (uint16_t)bytes[1] | (uint16_t)((uint16_t)bytes[2] << 8);
+    }
+  model.writes++;
   if (model.write_fail)
     return -EIO;
   memcpy(model.output, bytes, count);
@@ -418,12 +427,186 @@ static void configuration_commands(void)
   assert(model.output_length == 0 && !transport.fault);
 }
 
+static size_t append_packet(uint8_t *output, size_t offset,
+                            const uint8_t *packet, size_t length)
+{
+  memcpy(output + offset, packet, length);
+  return offset + length;
+}
+
+static size_t discovery_packets(uint8_t *output, uint8_t feature4,
+                                uint16_t mtu, uint16_t acl_packets)
+{
+  const uint8_t reset[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x03, 0x0c, 0x00};
+  const uint8_t version[] =
+    {0x04, 0x0e, 0x0c, 0x01, 0x01, 0x10, 0x00,
+     0x09, 0x34, 0x12, 0x09, 0x0f, 0x00, 0x56, 0x78};
+  uint8_t commands[71];
+  memset(commands, 0, sizeof(commands));
+  commands[0] = 0x04; commands[1] = 0x0e; commands[2] = 68;
+  commands[3] = 1; commands[4] = 2; commands[5] = 0x10; commands[6] = 0;
+  for (unsigned int i = 0; i < 64; i++) commands[7 + i] = (uint8_t)i;
+  uint8_t features[] =
+    {0x04, 0x0e, 0x0c, 0x01, 0x03, 0x10, 0x00,
+     0, 0, 0, 0, 0, 0, 0, 0};
+  features[7 + 4] = feature4;
+  uint8_t buffer[] =
+    {0x04, 0x0e, 0x0b, 0x01, 0x05, 0x10, 0x00,
+     0, 0, 0x00, 0, 0, 0, 0};
+  buffer[7] = (uint8_t)mtu;
+  buffer[8] = (uint8_t)(mtu >> 8);
+  buffer[10] = (uint8_t)acl_packets;
+  buffer[11] = (uint8_t)(acl_packets >> 8);
+  const uint8_t address[] =
+    {0x04, 0x0e, 0x0a, 0x01, 0x09, 0x10, 0x00,
+     0x66, 0x55, 0x44, 0x33, 0x22, 0x11};
+  size_t length = 0;
+  length = append_packet(output, length, reset, sizeof(reset));
+  length = append_packet(output, length, version, sizeof(version));
+  length = append_packet(output, length, commands, sizeof(commands));
+  length = append_packet(output, length, features, sizeof(features));
+  length = append_packet(output, length, buffer, sizeof(buffer));
+  return append_packet(output, length, address, sizeof(address));
+}
+
+static void controller_initialization(void)
+{
+  const uint8_t set_mask[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x01, 0x0c, 0x00};
+  const uint8_t le_mask[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x01, 0x20, 0x00};
+  const uint8_t le_host[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x6d, 0x0c, 0x00};
+  const uint8_t event_mask[8] = {0x14, 0, 4, 2, 0, 0, 0, 0x20};
+  const uint8_t le_event_mask[8] = {0x02, 0, 0, 0, 0, 0, 0, 0};
+  uint8_t packet[256];
+  struct hci_transport_s transport;
+  struct hci_controller_policy_s policy =
+    {event_mask, le_event_mask, HCI_LE_HOST_SIMULTANEOUS};
+  struct hci_controller_info_s info, sentinel;
+  memset(&sentinel, 0xa5, sizeof(sentinel));
+  info = sentinel;
+
+  size_t length = discovery_packets(packet, 0x40, 1021, 8);
+  length = append_packet(packet, length, set_mask, sizeof(set_mask));
+  length = append_packet(packet, length, le_mask, sizeof(le_mask));
+  length = append_packet(packet, length, le_host, sizeof(le_host));
+  setup(&transport, packet, length);
+  assert(!hci_controller_initialize(&transport, &policy, &info, 1000, NULL,
+                                    NULL));
+  assert(model.writes == 9 && model.opcodes[6] == HCI_OP_SET_EVENT_MASK &&
+         model.opcodes[7] == HCI_OP_LE_SET_EVENT_MASK &&
+         model.opcodes[8] == HCI_OP_WRITE_LE_HOST_SUPPORT &&
+         model.output_length == 6 && model.output[4] == 1 &&
+         model.output[5] == 1);
+  assert(info.version.manufacturer == 15 && info.buffer.acl_mtu == 1021 &&
+         info.buffer.acl_max_packets == 8 && info.address.bytes[0] == 0x66 &&
+         info.le_supported && info.br_edr_supported);
+
+  policy.le_event_mask = NULL;
+  policy.le_host_mode = HCI_LE_HOST_ENABLED;
+  length = discovery_packets(packet, 0x40, 64, 4);
+  length = append_packet(packet, length, set_mask, sizeof(set_mask));
+  length = append_packet(packet, length, le_host, sizeof(le_host));
+  setup(&transport, packet, length);
+  assert(!hci_controller_initialize(&transport, &policy, &info, 1000, NULL,
+                                    NULL));
+  assert(model.writes == 8 && model.opcodes[7] ==
+         HCI_OP_WRITE_LE_HOST_SUPPORT && model.output[4] == 1 &&
+         model.output[5] == 0);
+
+  policy.le_host_mode = HCI_LE_HOST_DISABLED;
+  length = discovery_packets(packet, 0x20, 64, 4);
+  length = append_packet(packet, length, set_mask, sizeof(set_mask));
+  setup(&transport, packet, length);
+  assert(!hci_controller_initialize(&transport, &policy, &info, 1000, NULL,
+                                    NULL));
+  assert(model.writes == 7 && !info.le_supported &&
+         !info.br_edr_supported);
+
+  info = sentinel;
+  policy.le_event_mask = le_event_mask;
+  length = discovery_packets(packet, 0x20, 64, 4);
+  setup(&transport, packet, length);
+  assert(hci_controller_initialize(&transport, &policy, &info, 1000, NULL,
+                                    NULL) == -ENOTSUP && model.writes == 6 &&
+         !memcmp(&info, &sentinel, sizeof(info)));
+  policy.le_event_mask = NULL;
+  policy.le_host_mode = HCI_LE_HOST_ENABLED;
+  length = discovery_packets(packet, 0x20, 64, 4);
+  setup(&transport, packet, length);
+  assert(hci_controller_initialize(&transport, &policy, &info, 1000, NULL,
+                                    NULL) == -ENOTSUP && model.writes == 6 &&
+         !memcmp(&info, &sentinel, sizeof(info)));
+  policy.le_event_mask = NULL;
+  policy.le_host_mode = HCI_LE_HOST_SIMULTANEOUS;
+  length = discovery_packets(packet, 0x60, 64, 4);
+  setup(&transport, packet, length);
+  assert(hci_controller_initialize(&transport, &policy, &info, 1000, NULL,
+                                    NULL) == -ENOTSUP && model.writes == 6 &&
+         !memcmp(&info, &sentinel, sizeof(info)));
+
+  policy.le_host_mode = HCI_LE_HOST_DISABLED;
+  length = discovery_packets(packet, 0x40, 0, 4);
+  setup(&transport, packet, length);
+  assert(hci_controller_initialize(&transport, &policy, &info, 1000, NULL,
+                                    NULL) == -ENOTSUP && model.writes == 6 &&
+         !memcmp(&info, &sentinel, sizeof(info)));
+
+  length = discovery_packets(packet, 0x40, 1022, 4);
+  setup(&transport, packet, length);
+  assert(hci_controller_initialize(&transport, &policy, &info, 1000, NULL,
+                                    NULL) == -ENOTSUP && model.writes == 6 &&
+         !memcmp(&info, &sentinel, sizeof(info)));
+
+  length = discovery_packets(packet, 0x40, 64, 0);
+  setup(&transport, packet, length);
+  assert(hci_controller_initialize(&transport, &policy, &info, 1000, NULL,
+                                    NULL) == -ENOTSUP && model.writes == 6 &&
+         !memcmp(&info, &sentinel, sizeof(info)));
+
+  uint8_t failed_mask[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x01, 0x0c, 0x0c};
+  length = discovery_packets(packet, 0x40, 64, 4);
+  length = append_packet(packet, length, failed_mask, sizeof(failed_mask));
+  setup(&transport, packet, length);
+  assert(hci_controller_initialize(&transport, &policy, &info, 1000, NULL,
+                                    NULL) == -EIO && model.writes == 7 &&
+         !transport.fault && !memcmp(&info, &sentinel, sizeof(info)));
+
+  const uint8_t empty[] = {0};
+  setup(&transport, empty, 0);
+  assert(hci_controller_initialize(NULL, &policy, &info, 1000, NULL, NULL) ==
+         -ENODEV);
+  assert(hci_controller_initialize(&transport, NULL, &info, 1000, NULL,
+                                    NULL) == -EINVAL);
+  assert(hci_controller_initialize(&transport, &policy, NULL, 1000, NULL,
+                                    NULL) == -EINVAL);
+  struct hci_controller_policy_s invalid = policy;
+  invalid.event_mask = NULL;
+  assert(hci_controller_initialize(&transport, &invalid, &info, 1000, NULL,
+                                    NULL) == -EINVAL);
+  invalid = policy;
+  invalid.le_host_mode = 3;
+  assert(hci_controller_initialize(&transport, &invalid, &info, 1000, NULL,
+                                    NULL) == -EINVAL && model.writes == 0);
+
+  length = discovery_packets(packet, 0x40, 64, 4);
+  setup(&transport, packet, length);
+  model.write_fail = true;
+  assert(hci_controller_initialize(&transport, &policy, &info, 1000, NULL,
+                                    NULL) == -EIO && transport.fault &&
+         model.writes == 1);
+}
+
 int main(void)
 {
   discovery();
   responses_and_faults();
   capabilities();
   configuration_commands();
+  controller_initialization();
   puts("HCI controller discovery tests passed.");
   return 0;
 }

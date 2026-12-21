@@ -326,6 +326,10 @@ static void controller_configuration_forwarding(void)
   const uint8_t scan_enable[] =
     {0x04, 0x0e, 0x04, 0x01, 0x0c, 0x20, 0x00};
   const uint8_t mask[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+  const struct hci_controller_policy_s invalid_policy =
+    {.event_mask = NULL, .le_event_mask = NULL,
+     .le_host_mode = HCI_LE_HOST_DISABLED};
+  struct hci_controller_info_s info;
   const struct hci_le_scan_parameters_s parameters =
     {.interval = 0x10, .window = 8,
      .scan_type = HCI_LE_SCAN_TYPE_ACTIVE,
@@ -336,6 +340,8 @@ static void controller_configuration_forwarding(void)
   memset(&hci, 0, sizeof(hci));
   setup(&device, (uint8_t *)reset, sizeof(reset));
   assert(!raspi4b_bt_hci_initialize(&hci, &device));
+  assert(raspi4b_bt_hci_initialize_controller(&hci, &invalid_policy, &info,
+                                               100, NULL, NULL) == -EINVAL);
 
   memcpy(model.input, set_mask, sizeof(set_mask));
   model.input_length = sizeof(set_mask);
@@ -370,6 +376,8 @@ static void controller_configuration_forwarding(void)
          model.output[4] == 1 && model.output[5] == 1);
 
   device.fault = true;
+  assert(raspi4b_bt_hci_initialize_controller(&hci, &invalid_policy, &info,
+                                               100, NULL, NULL) == -ENODEV);
   assert(raspi4b_bt_hci_set_event_mask(&hci, mask, 1000, NULL, NULL) ==
          -ENODEV);
   assert(raspi4b_bt_hci_le_set_event_mask(&hci, mask, 1000, NULL, NULL) ==
