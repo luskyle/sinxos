@@ -291,6 +291,30 @@ int raspi4b_bt_runtime_close(struct raspi4b_bt_runtime_s *runtime)
   return 0;
 }
 
+int raspi4b_bt_runtime_abort(struct raspi4b_bt_runtime_s *runtime)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!valid(runtime))
+    {
+      return -ENODEV;
+    }
+  if (runtime->state == RASPI4B_BT_RUNTIME_UNINITIALIZED)
+    {
+      return -EINVAL;
+    }
+  int ret = recover_resources(runtime);
+  if (ret < 0)
+    {
+      runtime->state = RASPI4B_BT_RUNTIME_FAILED;
+      return -EUCLEAN;
+    }
+  erase_runtime_memory(runtime);
+  return 0;
+}
+
 int raspi4b_bt_runtime_recover_close(struct raspi4b_bt_runtime_s *runtime)
 {
   if (up_interrupt_context())

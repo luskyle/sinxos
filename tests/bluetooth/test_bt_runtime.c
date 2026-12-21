@@ -314,6 +314,11 @@ static void validation_and_initialization_failures(void)
   memset(&runtime, 0, sizeof(runtime));
   struct raspi4b_bt_runtime_config_s config = make_config();
   reset();
+  runtime.identity = &runtime;
+  runtime.state = RASPI4B_BT_RUNTIME_UNINITIALIZED;
+  assert(raspi4b_bt_runtime_abort(&runtime) == -EINVAL &&
+         runtime.identity == &runtime);
+  runtime.identity = NULL;
   assert(raspi4b_bt_runtime_initialize(NULL, &config) == -EINVAL);
   assert(raspi4b_bt_runtime_initialize(&runtime, NULL) == -EINVAL);
   config.timeout_us = 0;
@@ -458,6 +463,24 @@ static void lifecycle_and_close(void)
   assert(!raspi4b_bt_runtime_close(&runtime));
   assert(runtime.identity == NULL && control.secure_uninit_calls == 1 &&
          control.hci_close_calls == 1 && control.close_saw_secure_cleared);
+
+  reset();
+  assert(!raspi4b_bt_runtime_initialize(&runtime, &config));
+  assert(!raspi4b_bt_runtime_start(&runtime, &request));
+  control.step_phase = HCI_LE_SECURE_GATT_PAIRING;
+  control.hci_recover_fail = true;
+  assert(raspi4b_bt_runtime_abort(&runtime) == -EUCLEAN &&
+         runtime.state == RASPI4B_BT_RUNTIME_FAILED &&
+         runtime.identity == &runtime);
+  control.hci_recover_fail = false;
+  assert(!raspi4b_bt_runtime_recover_close(&runtime));
+  assert(runtime.identity == NULL);
+  reset();
+  assert(!raspi4b_bt_runtime_initialize(&runtime, &config));
+  assert(!raspi4b_bt_runtime_start(&runtime, &request));
+  control.step_phase = HCI_LE_SECURE_GATT_PAIRING;
+  assert(!raspi4b_bt_runtime_abort(&runtime));
+  assert(runtime.identity == NULL && control.hci_recover_calls == 1);
 }
 
 static void failures_and_recovery(void)
@@ -500,11 +523,13 @@ static void failures_and_recovery(void)
   assert(raspi4b_bt_runtime_start(&runtime, &request) == -EPERM);
   assert(raspi4b_bt_runtime_step(&runtime, 1, NULL, NULL) == -EPERM);
   assert(raspi4b_bt_runtime_close(&runtime) == -EPERM);
+  assert(raspi4b_bt_runtime_abort(&runtime) == -EPERM);
   assert(raspi4b_bt_runtime_recover_close(&runtime) == -EPERM);
   control.interrupt = false;
   assert(raspi4b_bt_runtime_start(NULL, &request) == -ENODEV);
   assert(raspi4b_bt_runtime_step(NULL, 1, NULL, NULL) == -ENODEV);
   assert(raspi4b_bt_runtime_close(NULL) == -ENODEV);
+  assert(raspi4b_bt_runtime_abort(NULL) == -ENODEV);
   assert(raspi4b_bt_runtime_recover_close(NULL) == -ENODEV);
 }
 

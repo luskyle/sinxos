@@ -2076,3 +2076,14 @@ bring-up/session替身验证父频失败、设备/HCI/bring-up/会话初始化�
 `/tmp/sinxos-bt-runtime-final-archive-20261221`。首次漏开HCD资源/Bring-up/Patch
 依赖的配置失败保留在`/tmp/sinxos-bt-runtime-arm64-config-fail-20261221`及校验归档；
 当前无OS线程、boot/CLI入口、默认目标或真机BCM4345验收。
+
+蓝牙协作worker与runtime abort回归（2026-12-21）：扩展`test_bt_runtime.c`验证
+READY/ACTIVE强制abort先恢复硬件、失败保留FAILED及恢复重试；新增
+`test_bt_runtime_worker.c`，以单核 work queue 模型验证initialize不触硬件、首次及
+会话结束后的重新start、每轮有界step与重排、Numeric延迟确认、状态快照、pending
+同步取消、running回调内异步STOPPING、READY正常close/ACTIVE abort、错误清理保留、
+FAILED显式恢复、队列创建/入队/取消/释放故障和重复操作。Runtime 37份、Worker 34份
+反向控制全部编译成功并被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64
+库/普通ELF/镜像/强制七API ELF通过，证据`/tmp/sinxos-bt-worker-arm64-20261221`和
+归档`/tmp/sinxos-bt-worker-final-archive-20261221`。Worker尚无GATT命令注入队列、
+CLI/boot入口、默认目标或真机验收。

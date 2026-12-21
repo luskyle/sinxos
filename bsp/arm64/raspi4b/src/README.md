@@ -139,3 +139,20 @@ HCI关闭失败进入FAILED并保留资源。恢复只允许FAILED，先由BSP�
 继续保留，禁止自动重试。实现不创建OS线程、不注册CLI、不由boot自动调用，当前
 只是可组合、可失败恢复的驱动生命周期层。33份反向控制和完整蓝牙回归通过；真实
 BSP ARM64库/普通ELF/镜像/强制六API ELF通过，证据和首次配置失败归档见硬件指南。
+
+runtime另提供显式`abort`：对READY/ACTIVE会话立即走同一BSP恢复序列，先恢复硬件
+并丢弃在途ACL，成功后才擦除会话与密钥；失败进入FAILED并交给recover_close。
+它用于停止正在扫描、配对或连接的任务，不把异常中止记作正常close。
+
+`RASPI4B_BT_WORKER`把runtime放入单个16 KiB栈的协作work queue。initialize只创建
+队列；start首次调度runtime初始化/启动，每次work至多推进一个step，并在stop时
+由当前任务完成收尾。pending work的stop同步取消后关闭/中止，运行回调内stop标记
+STOPPING并等当前step返回后收尾；FAILED必须显式recover_close，成功或失败都保留
+独立operation/cleanup状态。Numeric决定由worker下一轮在任务上下文应用；公开状态
+可读当前phase、方法、passkey与RAM绑定数。
+
+worker当前没有GATT命令注入队列，因此进入GATT阶段后不会把其他任务直接写入
+cooperative GATT Worker；这一步仍需后续专用有界命令队列。它不注册CLI、不由
+boot调用、无默认目标/扫描参数，也不创建额外硬件轮询线程。Runtime 37份、Worker
+34份反向控制、完整蓝牙回归和配置隔离通过；真实BSP ARM64库/普通ELF/镜像/强制
+七API ELF通过。

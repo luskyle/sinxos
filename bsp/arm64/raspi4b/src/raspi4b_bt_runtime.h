@@ -80,6 +80,12 @@ int raspi4b_bt_runtime_numeric_confirm(
  * teardown retains hardware state as FAILED for explicit recover_close. */
 int raspi4b_bt_runtime_close(struct raspi4b_bt_runtime_s *runtime);
 
+/* Explicit cancellation for an initialized READY/ACTIVE session. It uses the
+ * BSP recovery sequence immediately (restore device/power/UART/pins, discard
+ * in-flight ACL, no HCI replay), then clears RAM secrets. Recovery failure
+ * leaves FAILED for recover_close. */
+int raspi4b_bt_runtime_abort(struct raspi4b_bt_runtime_s *runtime);
+
 /* Explicit failure recovery only from FAILED. The BSP HCI/device recovery
  * restores power/UART/pins first without replaying HCI commands; only then are
  * RAM session and bond secrets erased. Recovery failure retains FAILED. */

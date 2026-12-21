@@ -1141,3 +1141,12 @@ FAILED只能经BSP恢复设备/电源/UART/pins且成功后才清除会话/密�
 失败已保留归档，补齐后1074个普通文件的最终构建通过并逐项校验清理。仍无
 OS worker线程、boot/CLI入口、默认扫描目标/策略、持久化或真机BCM4345验收，蓝牙
 及全部20类硬件目标继续未完成。
+
+2026-12-21 蓝牙协作worker后续：Runtime新增显式abort取消READY/ACTIVE，先BSP恢复
+设备/电源/UART/pins并清在途ACL，成功后才擦除会话/密钥。新增默认关闭
+`RASPI4B_BT_WORKER`，用单work item协作调度初始化/重新start/每步runtime step/
+Numeric决定；pending stop同步取消，running回调stop转STOPPING由当前step收尾，
+FAILED只接受显式recover_close。Runtime 37份、Worker 34份反向控制、完整回归和
+配置隔离通过；真实BSP ARM64库/普通ELF/镜像/强制七API ELF通过。Worker尚无GATT
+命令注入队列、CLI/boot入口、默认目标/策略、平台持久化或真机验收，蓝牙及全部
+20类硬件目标继续未完成。

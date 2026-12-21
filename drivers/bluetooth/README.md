@@ -863,3 +863,12 @@ FAILED必须先由BSP恢复设备/电源/UART/pins，成功后才清除会话与
 保留且不重放HCI。33份反向控制、完整蓝牙回归、Pi 4B配置隔离和真实BSP ARM64库/
 普通ELF/镜像/强制六API ELF通过。入口不创建OS线程、不接boot/CLI、无默认目标/
 配对策略，也尚不代表BCM4345真机可用。
+
+新增默认关闭的`RASPI4B_BT_WORKER`协作调度层：单个16 KiB栈work queue每次执行
+有界runtime step，initialize不触硬件，start可在首次、会话结束READY或CLOSED后
+重新调度；stop对pending work同步取消并关闭/中止，对正在运行的step标记STOPPING
+由worker自行收尾。Numeric确认只在下一轮任务上下文应用，FAILED必须显式恢复，
+记录operation/cleanup错误，不自动重试。Runtime新增`abort`用于显式取消READY/
+ACTIVE，先BSP恢复硬件并清在途ACL，失败保留FAILED。Worker尚无GATT命令注入队列、
+CLI/boot入口或默认目标；Runtime 37份、Worker 34份反向控制、完整回归及ARM64
+强制七API ELF通过。

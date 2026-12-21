@@ -6915,3 +6915,26 @@ ELF为`a93336afb9bbc4530aa8146379d3a2d0a0b2b89f2523d4fa7624ed76cc967c29`。
 此次未访问或复位板卡，`hardware_verified=false`；尚无OS worker线程、boot/CLI入口、
 默认目标/策略、平台持久化和真机固件/配对/GATT/重连验收，全部20类硬件范围和原
 物理恢复顺序保持。
+
+### 2026-12-21：Bluetooth 协作式 OS worker（模型，无 CLI/boot）
+
+Runtime新增显式`abort`用于取消READY/ACTIVE，先由BSP恢复设备/电源/UART/pins并
+丢弃在途ACL，成功后擦除会话与密钥；恢复失败进入FAILED。默认关闭的
+`RASPI4B_BT_WORKER`用单个16 KiB栈work queue执行初始化、重新start和有界step，
+Numeric决定排到下一worker周期。pending stop同步取消后关闭/中止，worker回调内
+执行stop时转STOPPING并由当前step返回后收尾；FAILED必须显式recover_close，操作
+错误与清理错误分别保留。
+
+模型覆盖队列创建/入队/取消/释放故障、首次与重连周期、Numeric、状态快照、pending
+与running异步停止、READY正常close、ACTIVE abort、FAILED恢复、重复操作和中断
+上下文拒绝。Runtime 37份、Worker 34份反向控制、完整蓝牙回归及Pi 4B配置隔离通过；
+真实BSP ARM64库/普通ELF/镜像/强制七API ELF通过，强制ELF无未解析符号，普通镜像
+无worker入口。普通ELF SHA-256为
+`4c982aa08df5eeffc3ac107aa55bb0f2a1d9cf5dc52c536b99a69d111289edf7`，镜像为
+`0ab3612bda4c094ec81aeefc0aa88e34c2923188fce397ff6ea71b2c66b25e1d`，强制七API
+ELF为`3539bf6af6d733892d1e4db48caae4737578aeba257497112cb2e6592ecdf2e5`。
+证据见`/tmp/sinxos-bt-worker-arm64-20261221`及归档
+`/tmp/sinxos-bt-worker-final-archive-20261221`，1075个普通文件与3个符号链接已逐项
+校验后清理。此次未访问或复位板卡，`hardware_verified=false`；worker尚无GATT命令
+注入队列，没有CLI/boot启动入口、默认扫描目标/安全策略、平台持久化或真机BCM4345
+固件/配对/GATT/重连验收，全部20类硬件范围和原物理恢复顺序保持。

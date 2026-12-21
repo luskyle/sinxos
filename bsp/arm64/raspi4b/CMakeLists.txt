@@ -134,6 +134,14 @@ if(CONFIG_RASPI4B_BT_RUNTIME)
   endif()
   target_sources(board PRIVATE src/raspi4b_bt_runtime.c)
 endif()
+if(CONFIG_RASPI4B_BT_WORKER)
+  if(NOT CONFIG_RASPI4B_BT_RUNTIME OR NOT CONFIG_SCHED_WORKQUEUE OR
+     NOT CONFIG_BUILD_FLAT OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR
+     CONFIG_SMP)
+    message(FATAL_ERROR "Bluetooth worker requires the board runtime, work queues and single-core flat hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_bt_runtime_worker.c)
+endif()
 if(CONFIG_RASPI4B_I2S_DEVICE)
   if(NOT CONFIG_RASPI4B_I2S_BUS OR NOT CONFIG_RASPI4B_I2S_CLOCK_ADAPTER OR
      NOT CONFIG_BCM2711_CPRMAN OR NOT CONFIG_RASPI4B_PINCTRL OR

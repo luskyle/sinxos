@@ -306,6 +306,17 @@ config RASPI4B_BT_RUNTIME
 	  created. Healthy close and failure recovery are explicit and never replay
 	  HCI traffic.
 
+config RASPI4B_BT_WORKER
+	bool "Run the Raspberry Pi 4B Bluetooth runtime in a work queue"
+	depends on RASPI4B_BT_RUNTIME && SCHED_WORKQUEUE
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Run the explicit Bluetooth runtime as one cooperative OS work item with
+	  bounded steps, numeric confirmation, asynchronous stop and explicit
+	  failure recovery. No boot call, CLI registration, default target or GATT
+	  command injection queue is provided yet.
+
 config RASPI4B_I2S_TONE
 	bool "Run a bounded 48 kHz I2S TX diagnostic during board init"
 	depends on RASPI4B_I2S_DEVICE && !RASPI4B_I2S_PROBE && !RASPI4B_I2S_AUDIO_BOOT
