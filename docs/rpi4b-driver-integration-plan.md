@@ -1752,3 +1752,20 @@ delay/cmd/hwfeature、指针回绕及TX/RX与描述符重叠；下层负错误�
 通过，普通镜像无字符入口且nm -u为空。尚无BSP节点/boot、外设枚举或真实
 SPI传输，hardware_verified=false；全部20类硬件目标仍未完成。下一步将
 normal SPI board接到该错误返回型master并实现显式节点/启动与设备ID策略。
+
+2026-12-22 SPI节点与启动注册组合：新增默认关闭的`RASPI4B_SPI_NODE`与
+`RASPI4B_SPI_BOOT`。node只接受normal SPI0/3/4/5/6和显式250..500MHz父源
+契约，以`SPIDEV_USER((bus<<1)|cs)`提供稳定native-CS设备ID；仅在真实board
+ready后发布`/dev/spiN`，字符传输直接委托bus并保留错误。注册失败回滚
+board，二次清理失败保留对象；忙打开或注销失败不释放板级，健康close与
+外部故障recover_close均先注销字符节点。boot逐个尝试FDT启用normal总线，
+明确跳过SPI2(AUX)，disabled跳过，其他错误逆序回滚；清理失败保留mask/
+fault，恢复按节点实际fault选择close/recover_close。late-init在
+firmware/CPRMAN、UART和I²C之后调用，不传输、不探测、不扫描或改DTB。
+10份node与13份boot反向控制被拒绝；完整SPI回归、Pi 4B配置隔离及启用
+组合ARM64普通ELF/raw镜像/强制十API ELF通过，普通镜像含实际启动链，普通
+与强制ELF均nm -u为空，关闭组合基线不编译或包含入口。参考DTB七个SPI
+节点仍全部disabled，尚无受控overlay、native-CS外设、真实片选/时序/收发
+或恢复验收，hardware_verified=false；全部20类硬件目标仍未完成。下一步
+用受控overlay连接指定SPI外设，核对设备ID/模式/限速并完成波形与故障恢复
+验收；GPIO CS、SPI2 AUX、IRQ/DMA及其他位宽仍由各自模块推进。

@@ -2870,3 +2870,27 @@ quarantine。18份反向控制全部编译成功并被断言拒绝；完整SPI�
 且`nm -u`为空；`compile_commands.json`确认`spi_dev.c`只编译一次。仍无
 BSP节点/boot调用或真实SPI传输，`hardware_verified=false`，全部20类硬件
 目标仍未完成。
+
+Pi 4B SPI节点与late-init注册回归（2026-12-22）：新增`test_spi_node.c`，
+直接链接真实`spi_dev.c`、`raspi4b_spi_node.c`与可控board/bus桩，覆盖
+normal总线0/3/4/5/6及SPI2拒绝、250..500MHz范围、稳定设备ID
+`SPIDEV_USER((bus<<1)|cs)`、board ready后才注册、忙打开、先注销后关闭、
+注册回滚、二次清理保留、restore失败保留、外部board故障恢复和字符ioctl
+向bus传输委托。新增`test_spi_boot.c`覆盖六条normal总线枚举、明确跳过
+SPI2、disabled跳过、部分失败逆序回滚、混合健康/故障清理、关闭错误保留、
+正返回归一和node_status失败时按node fault恢复。10份node与13份boot反向
+实现均编译成功并被断言拒绝；完整SPI回归和Pi 4B配置隔离通过，配置测试
+拒绝node缺board/driver及boot缺node/firmware/非flat/QEMU/SMP，且无关构建
+不启用新项。启用`RASPI4B_SPI_NODE`与`RASPI4B_SPI_BOOT`的真实BSP ARM64
+构建生成普通ELF/raw镜像和强制十API ELF；反汇编与map确认
+`board_late_initialize → raspi4b_spi_boot_start → node → board → spi_register`，
+普通及强制ELF的`nm -u`均为空；关闭node/boot的基线未编译或包含入口。
+普通ELF SHA-256
+`e946ecadced2a53086fee25fb6780478b54d25f10ce84983bc2d4cbeac6897e2`，raw镜像
+`bf2ba8d75f3dd1ffcc6c98b698b27f3c2f318f853e742721f08a528dfda9b59b`，强制ELF
+`76ca1a40e80333e640c3b322a960a4469ca1aed827cfd2ee4db45aa521f78b2f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-spi-node-boot-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-spi-node-boot-20261222-reverse`。
+参考SD-root DTB的七个SPI节点全为disabled，故没有真实节点发布或指定外设
+收发证据；`hardware_verified=false`，全部20类硬件目标仍未完成。

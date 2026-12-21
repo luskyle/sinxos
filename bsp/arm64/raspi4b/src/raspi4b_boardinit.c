@@ -38,6 +38,9 @@ int raspi4b_thermal_register(void);
 #ifdef CONFIG_RASPI4B_I2C_BOOT
 #  include "raspi4b_i2c_boot.h"
 #endif
+#ifdef CONFIG_RASPI4B_SPI_BOOT
+#  include "raspi4b_spi_boot.h"
+#endif
 #ifdef CONFIG_RASPI4B_I2S_PROBE
 #  include "sinxos/arch/arch.h"
 #  include "raspi4b_i2s_device.h"
@@ -221,6 +224,14 @@ void board_late_initialize(void)
   if (ret < 0)
     {
       raspi4b_console_error("register Pi 4B I2C devices", ret);
+    }
+#endif
+
+#ifdef CONFIG_RASPI4B_SPI_BOOT
+  ret = raspi4b_spi_boot_start();
+  if (ret < 0)
+    {
+      raspi4b_console_error("register Pi 4B SPI devices", ret);
     }
 #endif
 

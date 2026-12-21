@@ -739,6 +739,30 @@ config RASPI4B_SPI_BOARD
 	  path and wider bounds use the ceiling path. No VPU/PLL write, transaction,
 	  registration, DTB enable or boot call is created.
 
+config RASPI4B_SPI_NODE
+	bool "Publish FDT-enabled Pi 4B normal SPI board as /dev/spiN"
+	depends on RASPI4B_SPI_BOARD && SPI_DRIVER
+	default n
+	help
+	  Compose one validated normal SPI board, explicit 250..500 MHz VPU
+	  parent range and error-returning SPI character node. Device IDs encode
+	  the bus and native CS as SPIDEV_USER((bus << 1) | cs). Registration
+	  occurs only after pins, controller and clock observation are ready.
+	  Close removes the node first; failures retain the object for recovery.
+	  No transfer, reset, probe, scan, DTB enable or boot call is performed.
+
+config RASPI4B_SPI_BOOT
+	bool "Register FDT-enabled Pi 4B normal SPI buses during board init"
+	depends on RASPI4B_SPI_NODE && RASPI4B_FIRMWARE
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  During late initialization, publish every FDT-enabled normal
+	  SPI0/3/4/5/6 bus using the explicit 250..500 MHz VPU parent contract.
+	  Bus2 is the separate AUX controller and is skipped. Disabled controllers
+	  are skipped and partial failures roll back. No transfer, reset, probe or
+	  scan is performed and physical wiring is not claimed.
+
 config RASPI4B_EMMC2_SELFTEST
 	bool "Run the Raspberry Pi 4B eMMC2 read-only probe"
 	default n

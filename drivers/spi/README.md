@@ -499,3 +499,37 @@ sequence、不自动拆组、不重放传输，也不提供未经验证的外设
 不链接字符入口且`nm -u`为空；强制保留`spi_register`/`spi_unregister`
 的API ELF也`nm -u`为空。该层尚无BSP节点或启动调用，未执行真实SPI
 传输，`hardware_verified=false`。
+
+2026-12-22，新增默认关闭的 `RASPI4B_SPI_NODE` 与
+`RASPI4B_SPI_BOOT`，把normal SPI board生命周期接入上述错误返回型字符层。
+node保留显式250..500MHz VPU父源契约，normal总线仅接受0/3/4/5/6；
+每条总线以`SPIDEV_USER((bus << 1) | cs)`给native CS0/1分配稳定OS设备ID，
+不根据CS编号猜测外设类型。只有board的pins、controller和clock观测ready后
+才对嵌入的`spi_master_s`调用`spi_register`；回调直接委托
+`raspi4b_spi_bus_transfer`并传播错误，不重放。注册失败关闭board；若二次
+清理失败则保留node/board并返回`-EUCLEAN`。健康close先注销节点再释放
+controller/pin/platform；打开句柄或注销失败不触碰board，底层已故障时
+recover_close也先注销，再调用board恢复关闭。初始化不发事务、不reset、
+不probe或扫描。
+
+`raspi4b_spi_boot_initialize` 逐个尝试normal SPI0/3/4/5/6，明确不触碰
+独立AUX控制器SPI2；`-ENODEV`的FDT禁用节点跳过，其他错误逆序回滚此前
+节点，清理失败保留`mask`、`fault`与静态组合供恢复。shutdown逆序处理；
+恢复读取每个node/board状态，对健康节点调用close，对实际故障节点调用
+recover_close，不能把健康总线送入仅接受故障状态的恢复接口。late-init在
+firmware/CPRMAN、UART和I²C之后调用，不改变DTB或读取外设。状态只发布
+实际总线位图和软件错误。
+
+`test_spi_node.c`直接链接真实`spi_dev.c`、`raspi4b_spi_node.c`和可控
+board/bus桩，覆盖总线与范围校验、设备ID映射、board ready门槛、字符
+注册、忙打开、注销/关闭顺序、注册回滚、二次清理保留、外部board故障
+恢复和传输委托。`test_spi_boot.c`覆盖normal总线枚举、跳过SPI2、disabled
+跳过、部分失败回滚、清理失败保留、混合健康/故障恢复、状态及错误传播。
+10份node与13份boot反向实现均编译成功并被断言拒绝；完整SPI回归和Pi 4B
+配置隔离通过。启用`SPI_DRIVER`、`RASPI4B_SPI_NODE`、
+`RASPI4B_SPI_BOOT`的真实BSP ARM64构建生成普通ELF/raw镜像和强制十API
+ELF；反汇编和map确认`board_late_initialize → raspi4b_spi_boot_start →
+node → board → spi_register`，普通及强制ELF的`nm -u`均为空；关闭
+node/boot的基线不编译或包含入口。参考SD-root DTB的七个SPI节点仍全部
+disabled，所以该启动组合不会发布节点；尚无指定overlay、native-CS外设、
+真实片选/时序/收发或恢复验收，`hardware_verified=false`。

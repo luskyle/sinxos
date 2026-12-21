@@ -36,7 +36,7 @@
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP Initiator/Responder 动作引擎、双向本地 Identity/Signing 密钥分发、认证双槽绑定日志、VFS 双文件适配及显式 runtime 持久化加载/提交、Responder CID6/ACL 适配、GATT 服务端安全分级授权及应用回调/CID4 应用数据及广告→连接→加密配对外设会话（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、板级持久目录/根密钥供给与托管、worker/CLI 持久化配置、内置 GATT 授权策略/多连接隔离、密钥生成 UI、Encryption/Link Key 分发、Legacy LTK 和多连接并发。 |
-| SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层、BSP设备组合层，以及节点/late-init注册组合已有模型（ARM64链接通过但目前DTB节点禁用）；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，新增默认关闭SPI_DRIVER错误返回型字符上层；尚无BSP运行节点、启动调用或旧void spi_dev_s接入。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
+| SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层、BSP设备组合层，以及节点/late-init注册组合已有模型（ARM64链接通过但目前DTB节点禁用）；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，新增默认关闭SPI_DRIVER错误返回型字符上层及SPI节点/late-init注册组合（ARM64链接通过但目前DTB全禁用）；尚无真实外设传输或旧void spi_dev_s接入。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。；新增CPRMAN固定振荡器PWM clock30适配器模型与ARM64链接，未接完整平台/真机。 | 时钟、引脚控制、外设 |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
@@ -8717,3 +8717,37 @@ Pi 4B配置隔离通过，后者拒绝未启`SPI_EXCHANGE`的`SPI_DRIVER`。启�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-spi-driver-20261222-reverse`。
 仍无BSP节点、boot调用、外设枚举或真实SPI传输，`hardware_verified=false`，
 全部20类硬件目标仍未完成。
+
+2026-12-22：SPI节点与late-init注册组合。新增默认关闭的
+`RASPI4B_SPI_NODE`和`RASPI4B_SPI_BOOT`，把normal SPI board接到错误
+返回型字符层。node只接受SPI0/3/4/5/6，使用显式250..500MHz父源契约，
+并以`SPIDEV_USER((bus << 1) | cs)`为native CS分配稳定OS设备ID；
+board ready后才发布`/dev/spiN`。字符传输直接委托`raspi4b_spi_bus_transfer`
+并传播错误。注册失败关闭board，二次清理失败保留对象；忙打开或注销失败
+不释放板级，健康close及外部故障recover_close都先注销字符节点。boot
+逐个尝试FDT启用normal总线，明确跳过独立AUX SPI2；disabled节点跳过，
+其他错误逆序回滚，清理失败保留`mask`/`fault`。恢复按每个node/board真实
+fault分别选择close或recover_close。late-init位于firmware/CPRMAN、UART
+和I²C之后，不传输、不探测、不扫描或修改DTB。
+
+`test_spi_node.c`直接链接真实`spi_dev.c`、`raspi4b_spi_node.c`与可控
+board/bus桩，覆盖总线/范围/设备ID、board ready门槛、字符注册、忙打开、
+先注销后关闭、回滚、二次清理保留、外部故障恢复和传输委托；
+`test_spi_boot.c`覆盖六条normal总线枚举、跳过SPI2、部分失败回滚、混合
+健康/故障清理、关闭错误保留、正返回归一及状态错误传播。10份node与13份
+boot反向控制全部编译成功并被断言拒绝；完整SPI回归与Pi 4B配置依赖/隔离
+通过。启用`SPI_DRIVER`、`RASPI4B_SPI_NODE`、`RASPI4B_SPI_BOOT`的真实
+BSP ARM64构建生成普通ELF/raw镜像及强制十API ELF；反汇编和map确认
+`board_late_initialize → raspi4b_spi_boot_start → node → board → spi_register`，
+普通与强制ELF的`nm -u`均为空；关闭node/boot的基线不编译或包含入口。
+普通ELF SHA-256
+`e946ecadced2a53086fee25fb6780478b54d25f10ce84983bc2d4cbeac6897e2`，raw镜像
+`bf2ba8d75f3dd1ffcc6c98b698b27f3c2f318f853e742721f08a528dfda9b59b`，强制ELF
+`76ca1a40e80333e640c3b322a960a4469ca1aed827cfd2ee4db45aa521f78b2f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-spi-node-boot-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-spi-node-boot-20261222-reverse`。
+参考SD-root DTB的normal SPI0/3/4/5/6以及AUX SPI1/2节点均为disabled，
+所以启动组合在该DTB不会发布节点。受控overlay、native-CS外设、持续时钟、
+真实片选/时序/收发/恢复尚待验收，`hardware_verified=false`，全部20类硬件
+目标仍未完成。

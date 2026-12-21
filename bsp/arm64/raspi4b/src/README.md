@@ -40,6 +40,8 @@
 | `raspi4b_spi_bus` | 默认关闭的normal SPI板级生命周期：实际resources/master/共享pinctrl组合，完整设备ID与DTB模式/限速、默认fixed-clock/controller契约，显式initialize_ceiling可接持续父频率上界；先停机解绑再恢复pin并最终归还platform；保留失败供owner显式恢复关闭。无实际provider/节点/启动调用 |
 | `raspi4b_spi_vpu_clock` | 默认关闭且随normal SPI board编译的只读CPRMAN VPU clock20范围适配器：调用者显式给出连续min..max，acquire/release只读核对源/父频/观测范围/漂移，返回fixed值或持续上界；不写VPU/PLL，不把单次观测或固件limits当作lease，release失败保留acquired/fault |
 | `raspi4b_spi_board` | 默认关闭的normal SPI板级组合：校验实际控制器/五信号掩码与可写pinctrl、读取已路由信号的精确原状态，绑定direct MMIO/ARM generic timer与VPU范围适配器，保留两个native-CS显式设备ID；等范围走fixed入口、宽范围走ceiling入口。保留bus清理失败供recover_close，不探测、不注册、不启用禁用DTB |
+| `raspi4b_spi_node` | 默认关闭的单总线`/dev/spiN`组合：仅在normal SPI board ready后以`SPIDEV_USER((bus<<1)|cs)`设备ID调用`spi_register`；注册失败回滚board并保留二次清理失败，健康/外部故障恢复均先注销字符节点，再关闭或恢复board。无传输、探测、扫描、DTB启用 |
+| `raspi4b_spi_boot` | 默认关闭的late-init注册组合：以显式250..500MHz VPU父源范围逐个尝试FDT启用的normal SPI0/3/4/5/6，明确跳过独立AUX总线2；disabled跳过，其他失败逆序回滚，清理失败保留mask/fault。恢复按每个节点真实fault选择close或recover_close；无传输/探测/DTB变更 |
 | `raspi4b_vpu_range` | 共享只读边界观测：验证调用者显式VPU min..max、CPRMAN身份/未fault、clock20启用/source/parent/rate及范围后仅发布observed；不写寄存器、不取得lease，单次观测不能证明连续性 |
 | `raspi4b_aux_spi_board` | 默认关闭的AUX SPI1板级组合：校验共享AUX gate bit1和VPU范围，组合真实AUX gate控制器、direct AUX/SPI MMIO、timer、pinctrl、三信号及GPIO CS原状态，并要求调用者显式提供select_timing与隐藏CS latch断言。等范围走fixed、宽范围走ceiling，保留故障供recover_close；无boot/probe/DTB启用 |
 | `raspi4b_i2c_resources` | 默认关闭的纯 DTB 校验：直接 BSC0/1/3/4/5/6、MMIO/IRQ/CPRMAN、合法 pin 对及 pinctrl/GPIO/hog 冲突；无 MMIO、无总线注册，不授予时钟/引脚归属 |
