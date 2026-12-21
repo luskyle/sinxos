@@ -65,6 +65,14 @@ static int handler(int irq, void *context, void *arg)
   return 0;
 }
 
+static int other_handler(int irq, void *context, void *arg)
+{
+  (void)irq;
+  (void)context;
+  (void)arg;
+  return 0;
+}
+
 int main(void)
 {
   int context;
@@ -108,5 +116,36 @@ int main(void)
   expected_irq = 1;
   irq_dispatch(expected_irq, expected_context);
   assert(calls == 3 && unexpected == 5);
+
+  disabled_irq = -1;
+  assert(irq_attach_exclusive(-1, handler, &arg) == -EINVAL);
+  assert(irq_attach_exclusive(NR_IRQS, handler, &arg) == -EINVAL);
+  assert(irq_attach_exclusive(2, NULL, &arg) == -EINVAL);
+  assert(disabled_irq == -1);
+
+  expected_arg = &arg;
+  assert(irq_attach_exclusive(2, handler, &arg) == 0);
+  assert(disabled_irq == 2);
+  assert(irq_attach_exclusive(2, other_handler, &arg) == -EBUSY);
+  assert(irq_attach_exclusive(2, handler, &context) == -EBUSY);
+  assert(irq_detach_exclusive(2, other_handler, &arg) == -ENOENT);
+  assert(irq_detach_exclusive(2, handler, &context) == -ENOENT);
+  expected_irq = 2;
+  irq_dispatch(expected_irq, expected_context);
+  assert(calls == 4);
+
+  disabled_irq = -1;
+  assert(irq_detach_exclusive(2, handler, &arg) == 0);
+  assert(disabled_irq == 2);
+  expected_arg = NULL;
+  expected_irq = 2;
+  irq_dispatch(expected_irq, expected_context);
+  assert(unexpected == 6);
+  assert(irq_detach_exclusive(2, handler, &arg) == -ENOENT);
+
+  expected_arg = &arg;
+  assert(irq_attach_exclusive(2, other_handler, &arg) == 0);
+  assert(irq_attach(2, handler, &arg) == 0 && mask == 0);
+  assert(irq_attach_exclusive(2, handler, &arg) == -EBUSY);
   return 0;
 }

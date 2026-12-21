@@ -165,3 +165,104 @@ int irq_attach(int irq, xcpt_t isr, FAR void *arg)
   return OK;
 #endif
 }
+
+/****************************************************************************
+ * Name: irq_attach_exclusive
+ *
+ * Description:
+ *   Install a handler only if no other owner is attached.  The IRQ remains
+ *   masked by the default handler/device state until the caller enables it.
+ *
+ ****************************************************************************/
+
+int irq_attach_exclusive(int irq, xcpt_t isr, FAR void *arg)
+{
+#if NR_IRQS > 0
+  int ndx;
+  irqstate_t flags;
+
+  if (isr == NULL || (unsigned)irq >= NR_IRQS)
+    {
+      return -EINVAL;
+    }
+
+  ndx = IRQ_TO_NDX(irq);
+  if (ndx < 0)
+    {
+      return ndx;
+    }
+
+  flags = spin_lock_irqsave(NULL);
+  if (g_irqvector[ndx].handler != NULL &&
+      g_irqvector[ndx].handler != irq_unexpected_isr)
+    {
+      spin_unlock_irqrestore(NULL, flags);
+      return -EBUSY;
+    }
+
+#if !defined(CONFIG_ARCH_NOINTC) && !defined(CONFIG_ARCH_VECNOTIRQ)
+  up_disable_irq(irq);
+#endif
+
+  g_irqvector[ndx].handler = isr;
+  g_irqvector[ndx].arg = arg;
+#ifdef CONFIG_SCHED_IRQMONITOR
+  g_irqvector[ndx].start = clock_systime_ticks();
+  g_irqvector[ndx].time = 0;
+  g_irqvector[ndx].count = 0;
+#endif
+  spin_unlock_irqrestore(NULL, flags);
+  return OK;
+#else
+  return isr == NULL ? -EINVAL : OK;
+#endif
+}
+
+/****************************************************************************
+ * Name: irq_detach_exclusive
+ *
+ * Description:
+ *   Mask and remove only the handler and argument owned by the caller.
+ *
+ ****************************************************************************/
+
+int irq_detach_exclusive(int irq, xcpt_t isr, FAR void *arg)
+{
+#if NR_IRQS > 0
+  int ndx;
+  irqstate_t flags;
+
+  if (isr == NULL || (unsigned)irq >= NR_IRQS)
+    {
+      return -EINVAL;
+    }
+
+  ndx = IRQ_TO_NDX(irq);
+  if (ndx < 0)
+    {
+      return ndx;
+    }
+
+  flags = spin_lock_irqsave(NULL);
+  if (g_irqvector[ndx].handler != isr || g_irqvector[ndx].arg != arg)
+    {
+      spin_unlock_irqrestore(NULL, flags);
+      return -ENOENT;
+    }
+
+#if !defined(CONFIG_ARCH_NOINTC) && !defined(CONFIG_ARCH_VECNOTIRQ)
+  up_disable_irq(irq);
+#endif
+  g_irqvector[ndx].handler = irq_unexpected_isr;
+  g_irqvector[ndx].arg = NULL;
+#ifdef CONFIG_SCHED_IRQMONITOR
+  g_irqvector[ndx].start = 0;
+  g_irqvector[ndx].time = 0;
+  g_irqvector[ndx].count = 0;
+#endif
+  spin_unlock_irqrestore(NULL, flags);
+  return OK;
+#else
+  return isr == NULL ? -EINVAL : OK;
+#endif
+}

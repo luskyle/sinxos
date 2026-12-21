@@ -53,6 +53,59 @@ int irq_attach(int irq, xcpt_t handler, FAR void *arg)
   return 0;
 }
 
+int irq_attach_exclusive(int irq, xcpt_t handler, FAR void *arg)
+{
+  irqstate_t flags;
+
+  if (handler == NULL || (unsigned)irq >= NR_IRQS)
+    {
+      return -EINVAL;
+    }
+
+  flags = spin_lock_irqsave(NULL);
+  if (g_sinxos_irq_table[irq].handler != NULL &&
+      g_sinxos_irq_table[irq].handler != irq_unexpected_isr)
+    {
+      spin_unlock_irqrestore(NULL, flags);
+      return -EBUSY;
+    }
+
+#if !defined(CONFIG_ARCH_NOINTC) && !defined(CONFIG_ARCH_VECNOTIRQ)
+  up_disable_irq(irq);
+#endif
+
+  g_sinxos_irq_table[irq].handler = handler;
+  g_sinxos_irq_table[irq].arg = arg;
+  spin_unlock_irqrestore(NULL, flags);
+  return 0;
+}
+
+int irq_detach_exclusive(int irq, xcpt_t handler, FAR void *arg)
+{
+  irqstate_t flags;
+
+  if (handler == NULL || (unsigned)irq >= NR_IRQS)
+    {
+      return -EINVAL;
+    }
+
+  flags = spin_lock_irqsave(NULL);
+  if (g_sinxos_irq_table[irq].handler != handler ||
+      g_sinxos_irq_table[irq].arg != arg)
+    {
+      spin_unlock_irqrestore(NULL, flags);
+      return -ENOENT;
+    }
+
+#if !defined(CONFIG_ARCH_NOINTC) && !defined(CONFIG_ARCH_VECNOTIRQ)
+  up_disable_irq(irq);
+#endif
+  g_sinxos_irq_table[irq].handler = irq_unexpected_isr;
+  g_sinxos_irq_table[irq].arg = NULL;
+  spin_unlock_irqrestore(NULL, flags);
+  return 0;
+}
+
 void irq_dispatch(int irq, FAR void *context)
 {
   xcpt_t handler = irq_unexpected_isr;

@@ -151,6 +151,31 @@ extern "C"
 int irq_attach(int irq, xcpt_t isr, FAR void *arg);
 
 /****************************************************************************
+ * Name: irq_attach_exclusive
+ *
+ * Description:
+ *   Attach a handler only when the IRQ currently has no installed handler.
+ *   The unexpected-interrupt default does not count as an owner.  This is
+ *   for board routers that must reject a shared vector instead of replacing
+ *   another driver's handler.  A successful attach leaves the IRQ masked;
+ *   the caller enables it only after all device state is ready.
+ *
+ ****************************************************************************/
+
+int irq_attach_exclusive(int irq, xcpt_t isr, FAR void *arg);
+
+/****************************************************************************
+ * Name: irq_detach_exclusive
+ *
+ * Description:
+ *   Mask and detach only the exact handler installed by the caller.  A
+ *   mismatched handler or argument is left untouched and returns -ENOENT.
+ *
+ ****************************************************************************/
+
+int irq_detach_exclusive(int irq, xcpt_t isr, FAR void *arg);
+
+/****************************************************************************
  * Name: irq_attach_thread
  *
  * Description:
