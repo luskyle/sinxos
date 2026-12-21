@@ -9,13 +9,14 @@ aux_board_binary="$(mktemp)"
 aux_bus_binary="$(mktemp)"
 board_binary="$(mktemp)"
 master_binary="$(mktemp)"
+dev_binary="$(mktemp)"
 bus_binary="$(mktemp)"
 vpu_clock_binary="$(mktemp)"
 bsp_board_binary="$(mktemp)"
 aux_bsp_board_binary="$(mktemp)"
 fixture="$(mktemp)"
 aux_fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${aux_binary}" "${aux_board_binary}" "${aux_bus_binary}" "${board_binary}" "${master_binary}" "${bus_binary}" "${vpu_clock_binary}" "${bsp_board_binary}" "${aux_bsp_board_binary}" "${fixture}" "${aux_fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${aux_binary}" "${aux_board_binary}" "${aux_bus_binary}" "${board_binary}" "${master_binary}" "${dev_binary}" "${bus_binary}" "${vpu_clock_binary}" "${bsp_board_binary}" "${aux_bsp_board_binary}" "${fixture}" "${aux_fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -44,6 +45,21 @@ for optional in 0 1; do
     "${root}/drivers/spi/bcm2711_spi_master.c" \
     "${root}/drivers/spi/bcm2711_spi.c" -o "${master_binary}"
   "${master_binary}"
+done
+
+for optional in 0 1; do
+  options=()
+  if [[ "${optional}" == 1 ]]; then
+    options+=(-DCONFIG_SPI_DELAY_CONTROL -DCONFIG_SPI_HWFEATURES -DCONFIG_SPI_CMDDATA)
+  fi
+  gcc -std=c11 -D_POSIX_C_SOURCE=200809L -DCONFIG_SPI_EXCHANGE \
+    -DCONFIG_SPI_DRIVER "${options[@]}" -Wall -Wextra -Werror -g \
+    -fsanitize=address,undefined -fno-omit-frame-pointer -pthread \
+    -I"${root}/tests/spi/dev_include" -I"${root}/tests/genet/include" \
+    -I"${root}" \
+    "${root}/tests/spi/test_spi_dev.c" \
+    "${root}/drivers/spi/spi_dev.c" -o "${dev_binary}"
+  "${dev_binary}"
 done
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then

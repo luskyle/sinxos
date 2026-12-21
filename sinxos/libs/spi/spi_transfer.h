@@ -143,24 +143,28 @@ int spi_transfer(FAR struct spi_dev_s *spi, FAR struct spi_sequence_s *seq);
  * Description:
  *   Create and register the SPI character driver.
  *
- *   The SPI character driver is a simple character driver that supports SPI
- *   transfers.  The intent of this driver is to support SPI testing.  It is
- *   not suitable for use in any real driver application.
+ *   The SPI character driver exposes one configured error-returning
+ *   spi_master_s through bounded SPIIOC_TRANSFER requests.  It validates
+ *   descriptor structure before calling the lower half and keeps open-handle,
+ *   unregistration and VFS-failure ownership explicit.
  *
  * Input Parameters:
- *   spi - An instance of the lower half SPI driver
+ *   master - An initialized error-returning SPI master
  *   bus - The SPI bus number.  This will be used as the SPI device minor
  *     number.  The SPI character device will be registered as /dev/spiN
  *     where N is the minor number
  *
  * Returned Value:
- *   OK if the driver was successfully register; A negated errno value is
- *   returned on any failure.
+ *   Zero on success; a negated errno value on failure.  spi_unregister()
+ *   refuses open handles and reports an uncertain VFS removal as a retained
+ *   quarantine rather than releasing the caller's lower-half resources.
  *
  ****************************************************************************/
 
 #ifdef CONFIG_SPI_DRIVER
-int spi_register(FAR struct spi_dev_s *spi, int bus);
+struct spi_master_s;
+int spi_register(FAR struct spi_master_s *master, int bus);
+int spi_unregister(FAR struct spi_master_s *master);
 #endif
 
 #undef EXTERN

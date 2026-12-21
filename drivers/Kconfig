@@ -61,6 +61,18 @@ config SPI_EXCHANGE
 	  A controller or adapter must implement its own documented capabilities;
 	  this option alone does not provide a bus or character device.
 
+config SPI_DRIVER
+	bool "Generic error-returning SPI sequence character driver"
+	depends on SPI_EXCHANGE
+	default n
+	help
+	  Register an existing spi_master_s as /dev/spi0..99 and perform one
+	  bounded spi_sequence_s from SPIIOC_TRANSFER. The lower half returns errors
+	  directly through a dedicated sequence callback. Open references, mutex
+	  fault isolation, busy unregistration and VFS quarantine match the I2C
+	  character lifecycle. This option supplies no controller, resource lease,
+	  device table, probing or boot call.
+
 config BCM2711_SPI_MASTER
 	bool "Broadcom BCM2711 task SPI sequence adapter with error returns"
 	depends on BCM2711_SPI && SPI_EXCHANGE

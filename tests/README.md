@@ -2856,3 +2856,17 @@ boot以BSC0..6桩验证disabled跳过、固定250..500MHz父源契约、部分�
 参考SD-root DTB的`i2c0mux`及BSC节点全为disabled，故尚无真实节点发布、
 持续父源/接线/电气或指定外设收发验收；`hardware_verified=false`，全部20类
 硬件目标仍未完成。
+
+SPI字符设备上层回归（2026-12-22）：新增`test_spi_dev.c`直接链接真实
+`drivers/spi/spi_dev.c`和错误返回型`spi_master_s`桩，在
+`SPI_DELAY_CONTROL/HWFEATURES/CMDDATA`关闭与开启两个ABI下覆盖
+`/dev/spi0..99`路径、重复master/path、分配/mutex/VFS注册失败、打开
+引用和忙注销、1..16段与65535字节累计边界、mode/nbits/频率、末尾CS、
+delay/命令/硬件属性、指针回绕、TX/RX覆盖描述符、正返回归一、负错误
+传播、两线程真实串行化、打开/关闭/unlock故障隔离、迟到open和VFS失败
+quarantine。18份反向控制全部编译成功并被断言拒绝；完整SPI套件、Pi 4B
+配置隔离及启用`SPI_DRIVER`的真实BSP ARM64构建通过。普通镜像不链接
+`spi_register`/`spi_unregister`且`nm -u`为空，强制二API ELF两符号均存在
+且`nm -u`为空；`compile_commands.json`确认`spi_dev.c`只编译一次。仍无
+BSP节点/boot调用或真实SPI传输，`hardware_verified=false`，全部20类硬件
+目标仍未完成。

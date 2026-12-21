@@ -1739,3 +1739,16 @@ firmware/CPRMAN与UART之后调用，不传输、不扫描、不打开客户端�
 未完成。下一步需要受控overlay/接线与逻辑分析仪/指定I²C外设验收，再决定
 DMA/IRQ、GPIO恢复、i2c0mux和电气策略；不能把模型、配置启用或ARM64链接
 当作真机支持完成。
+
+2026-12-22 SPI字符上层：新增默认关闭的`SPI_DRIVER`，通过错误返回型
+`spi_master_s`发布`/dev/spi0..99`，避免旧`spi_dev_s`的void exchange
+掩盖控制器/分配/清理错误。SPIIOC_TRANSFER在锁和下层前完整预检
+sequence/transfer、16段/65535字节、mode/nbits/frequency、末尾deselect、
+delay/cmd/hwfeature、指针回绕及TX/RX与描述符重叠；下层负错误原样传播，
+非法正返回归一为`-EIO`。节点生命周期包含打开引用、忙注销、mutex故障
+隔离、迟到open拒绝和VFS失败quarantine。
+可选字段两ABI的主机回归、18份反向控制、完整SPI套件和Pi 4B配置隔离
+通过；启用SPI_DRIVER的真实BSP ARM64库/普通ELF/raw镜像及强制二API ELF
+通过，普通镜像无字符入口且nm -u为空。尚无BSP节点/boot、外设枚举或真实
+SPI传输，hardware_verified=false；全部20类硬件目标仍未完成。下一步将
+normal SPI board接到该错误返回型master并实现显式节点/启动与设备ID策略。

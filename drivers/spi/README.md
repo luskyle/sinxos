@@ -470,3 +470,32 @@ bus保留、AUX位漂移/外部修复、close失败与显式recover。12份反�
 ARM64普通ELF/raw镜像/强制六API ELF通过，强制ELF无未解析符号，普通镜像
 无board入口。连续VPU范围、真实外设timing/电气、GPIO CS隐藏latch及真机
 接收器/逻辑分析仪验收仍未完成。
+
+2026-12-22，新增默认关闭的 `SPI_DRIVER` 通用字符上层。它只接受
+`spi_master_s` 的错误返回型 `transfer(master, spi_sequence_s)` 回调，
+不把 BCM2711 的错误直接塞入返回void的旧`spi_dev_s` exchange接口。
+`spi_register(master, bus)`发布`/dev/spi0..99`，`spi_unregister`显式
+撤销；注册前后用短spinlock保护master/path、引用、发布与注销状态。
+每个节点有独立mutex，串行化`SPIIOC_TRANSFER`、打开和注销抽空。
+打开句柄存在时注销返回`-EBUSY`，不会释放调用者的控制器、时钟或pin；
+mutex锁定或解锁结果不确定时锁存FAULT并隔离后续操作；VFS返回不确定
+移除错误时保留并quarantine旧master/path，防止迟到open或路径复用。
+
+ioctl在进入mutex和下层前校验完整描述符结构：1..16段、每段非零、
+累计1..65535字节、nbits=8、mode0..3、非零频率、末尾必须deselect，
+拒绝零长度、超限总量、指针回绕、TX/RX覆盖sequence或transfer描述符，
+并拒绝当前ABI下的非零delay/cmd/hwfeature/控制器delay字段。下层返回
+负errno原样传播；违反错误返回契约的正值统一为`-EIO`。字符层不修改
+sequence、不自动拆组、不重放传输，也不提供未经验证的外设枚举。
+
+`test_spi_dev.c` 在可选SPI字段ABI关闭/开启两种配置下直接链接真实
+`spi_dev.c`，覆盖路径、重复master/path、分配/mutex/VFS注册失败、
+打开计数与忙注销、全部描述符边界、指针回绕与描述符重叠、正/负返回、
+下限错误传播、两线程真实串行化、打开/关闭及unlock故障隔离、迟到open
+和VFS失败后的quarantine。18份反向实现均编译成功并被断言拒绝；完整
+`tests/spi/run_tests.sh` 与Pi 4B配置隔离通过，后者拒绝未启
+`SPI_EXCHANGE`的`SPI_DRIVER`并确认无关构建不启用它。启用
+`SPI_DRIVER`的真实BSP ARM64构建把`spi_dev.c`编译进驱动库一次，普通镜像
+不链接字符入口且`nm -u`为空；强制保留`spi_register`/`spi_unregister`
+的API ELF也`nm -u`为空。该层尚无BSP节点或启动调用，未执行真实SPI
+传输，`hardware_verified=false`。
