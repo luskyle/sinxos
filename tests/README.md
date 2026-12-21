@@ -1481,4 +1481,16 @@ TX/RX方向、FIFO数据、绝对期限/冻结时钟、静默丢enable、写失�
 断言拒绝，前后基线通过；配置隔离确认默认关闭并拒绝缺ARM64/flat/SMP。实际
 ARM64硬件配置真实库、普通镜像与强制九API独立ELF通过，普通镜像无I²S入口，
 独立ELF无未解析符号。证据 `/tmp/sinxos-i2s-manifest-20261221.json`。尚无
-DTB/provider、OS音频节点或真机波形验收。
+实际provider、OS音频节点或真机波形验收。
+
+I²S板级DTB资源回归（2026-12-21）：`tests/i2s/run_tests.sh [基础DTB]`现直接
+编译真实resources/bus校验，通过合成夹具运行59个只读场景，覆盖唯一启用
+节点、0x24映射、clock31、#sound-dai-cells、GPIO18..21 ALT0/28..31 ALT2
+全量及单方向子集、GPIO50..53内部路由拒绝、标准DMA 2/3描述、错误路由/
+函数/重复pin/pinctrl/GPIO/MMIO冲突。真实基础DTB的节点保持禁用，主机内存
+首次启用因未解决PL011 pinctrl返回EINVAL，继续禁用PL011后通过，不保存或
+部署修改。18份错误资源源码全部编译并断言拒绝，前后基线通过；配置隔离
+确认默认关闭及缺DEVICE_TREE/LIBC_FDT拒绝。实际ARM64配置真实核心/资源库、
+普通镜像与强制十API独立ELF通过，普通镜像无两模块入口，独立ELF无未解析
+符号。证据 `/tmp/sinxos-i2s-resources-manifest-20261221.json`。DMA属性只作
+描述，不取得DMA；DTB不授予持续PCM时钟或运行时控制器/pin/GPIO归属。

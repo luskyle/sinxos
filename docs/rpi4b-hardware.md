@@ -37,7 +37,7 @@
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
-| PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期与主模式I²S核心已有模型和ARM64链接；尚无真实持续clock/pinctrl/provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
+| PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心及I²S只读DTB资源准入已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
@@ -5356,3 +5356,45 @@ ELF；普通镜像无bcm2835_i2s入口，独立ELF nm -u为空，既有RWX LOAD�
 DMA/IRQ/FIFO门限、slave/TDM/其他格式、ALSA/音频节点、I²S/PWM/HDMI音频路由
 或真机逻辑分析仪/接收设备验收；不能据此宣称I²S或音频类别完成。本轮无串口
 命令、镜像加载、SD写入或U-Boot修改；全部20类范围和原物理恢复顺序保持。
+
+
+### 2026-12-21：I²S板级DTB资源只读准入（无provider/OS、无新增真机）
+
+默认关闭的`RASPI4B_I2S_RESOURCES`在
+`bsp/arm64/raspi4b/src/raspi4b_i2s_resources.c/.h`只读验证Pi 4B唯一启用的
+`brcm,bcm2835-i2s`节点：精确CPU映射`0xfe203000/0x24`、唯一CPRMAN
+`brcm,bcm2711-cprman` clock31、存在时`#sound-dai-cells=0`、默认pinctrl
+信号子集及声明型pin/GPIO/MMIO冲突。CLK/FS必选，DIN启用RX、DOUT启用TX，
+至少一个数据方向；支持GPIO18..21 ALT0与GPIO28..31 ALT2，镜像中出现的
+内部GPIO50..53路由保守拒绝。资源输出按CLK/FS/DIN/DOUT归一化，并明确记录
+TX/RX是否具备引脚路由。
+
+节点可选携带标准`dmas=<&dma 2>,<&dma 3>`与`dma-names="tx","rx"`，
+校验唯一`brcm,bcm2835-dma` provider、#dma-cells=1和通道顺序；该字段只作
+DTB描述记录，本阶段不取得、初始化或写入DMA。DTB中的clock31和引脚路由
+不提供核心所需的持续精确PCM时钟或运行时独占归属；解析器不访问MMIO，
+不取得clock/pin/GPIO/DMA，不修改DTB或启用禁用节点。
+
+`bash tests/i2s/run_tests.sh [基础DTB]`通过真实resources/shared bus校验运行
+59个只读场景，覆盖GPIO18/28两条完整路由、TX-only/RX-only子集、无DMA与
+标准DMA描述，以及错误映射/clock/provider/单元格/DMA名字/通道、内部或
+混合路由、重复pin、pinctrl状态和pin/GPIO/MMIO冲突。真实基础DTB中I²S
+保持禁用；仅在主机内存启用后首次因未解决PL011 pinctrl返回EINVAL，继续
+禁用PL011后资源校验通过；该内存修改不保存、不部署到SD或U-Boot。18份
+错误资源源码全部编译并被断言拒绝，前后基线通过；配置隔离确认默认关闭，
+缺DEVICE_TREE或LIBC_FDT拒绝，无关闭项被无关配置启用。
+
+实际ARM64硬件配置编译真实I²S核心与资源库、普通ELF/镜像和强制保留九个
+核心API加资源API的独立十API ELF；普通镜像无`bcm2835_i2s_*`或
+`raspi4b_i2s_resources`入口，独立ELF无未解析符号，既有RWX LOAD告警保留。
+证据 `/tmp/sinxos-i2s-resources-manifest-20261221.json`。
+
+| 构建 | 普通镜像 SHA-256 | 独立十API ELF SHA-256 |
+| --- | --- | --- |
+| 实际板配置 + I2S核心/资源库 | `20529c852d45d93f1432b5c1f59fee33c958d52ce5833253407e0cc0fe2a3665` | `124aca2f108a4f7f69cdd191c98fe84628c7919d8c79af192d78e4a4c57925d4` |
+
+仍无真实持续CPRMAN时钟/platform provider、可写pinctrl/GPIO生命周期、DMA
+通道租约/IRQ/FIFO门限、BSP生命周期、slave/TDM/其他格式、ALSA/音频节点、
+I²S/HDMI/PWM音频路由或指定接收设备/逻辑分析仪真机波形验收；不能据此
+宣称I²S或音频类别完成。本轮无串口命令、镜像加载、SD写入或U-Boot修改；
+全部20类范围和原物理恢复顺序保持。

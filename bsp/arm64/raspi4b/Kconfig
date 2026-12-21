@@ -130,6 +130,17 @@ config RASPI4B_PWM_RESOURCES
 	  and declared pin/GPIO/MMIO conflicts. Assigned rates are not clock leases.
 	  No MMIO, clock/pin/GPIO acquisition, pinctrl write, DTB change or output.
 
+config RASPI4B_I2S_RESOURCES
+	bool "Validate Raspberry Pi 4B I2S DTB resources without hardware access"
+	depends on DEVICE_TREE && LIBC_FDT
+	default n
+	help
+	  Validate one enabled BCM2835-compatible I2S/PCM node, exact 0x24 MMIO,
+	  CPRMAN clock31, legal GPIO18..21 ALT0 or GPIO28..31 ALT2 signal subsets,
+	  optional standard DMA description and declared pin/GPIO/MMIO conflicts.
+	  The DMA description grants no DMA ownership; the DTB grants no exact
+	  continuous PCM clock. No MMIO, clock/pin/GPIO acquisition or DTB write.
+
 config RASPI4B_PWM_BUS
 	bool "Build the Raspberry Pi 4B PWM resource lifecycle adapter"
 	depends on RASPI4B_PWM_RESOURCES && BCM2711_PWM
