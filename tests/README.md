@@ -1907,3 +1907,11 @@ GATT CCCD订阅回归（2026-12-21）：扩展`test_gatt_client.c`，验证mask1
 完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制十四API ELF通过，强制ELF
 无未解析符号，普通镜像无GATT入口。证据`/tmp/sinxos-gatt-client-arm64-20261221`；
 无CCCD自动发现/订阅持久化/通知队列/worker或真机。
+
+GATT长读状态机回归（2026-12-21）：扩展`test_gatt_client.c`，验证默认MTU
+22字节首块进入CONTINUE、offset22 Read Blob续读3字节短块并发布25字节完整值、
+短首块直接COMPLETE、非活跃continue/idle边界、长块偏移和原子value复制。GATT
+客户端累计76份错误实现编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64
+库/普通ELF与镜像/强制十六API ELF通过，强制ELF无未解析符号，普通镜像无GATT
+入口。证据`/tmp/sinxos-gatt-client-arm64-20261221`；无自动worker/并发多长读/
+长写/配对或真机。

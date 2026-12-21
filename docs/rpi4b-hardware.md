@@ -6523,3 +6523,21 @@ SHA-256为`ab855b58afd6cb5c9c1f074ff42bb64caf40fbf0e22a41209229672635ad9696`，
 ELF为`fd584b0c66f1dcb06a71ea7b2fdb3426f0c9376f9cb19455375fb245999a073e`。
 证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无CCCD自动发现、订阅
 持久化、通知队列、worker、配对或真机，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：GATT 显式长读状态机（模型，无自动 worker）
+
+`GATT_CLIENT`新增read_long_start/read_long_continue：首段Read Response恰为
+`MTU-1`且缓冲区未满时保留累计值并发布LONG_READ_CONTINUE，调用者在请求结束
+后按累计长度继续Read Blob；短块、0字节块或达到516上限才把完整长值原子复制
+到value并发布LONG_READ_COMPLETE。回调内不嵌套队列入包，避免与旧ACL槽或完成
+包竞争；错误/意外响应清除active且不发布部分逻辑值。
+
+模型覆盖22字节满块→offset22续读3字节短块、短首块直接完成、非活跃continue/
+idle边界和原子值发布。GATT客户端累计76份错误源码均编译成功并被断言拒绝，
+完整蓝牙回归通过。真实BSP ARM64库/普通ELF与镜像/强制十六API ELF通过，强制
+ELF无未解析符号，普通镜像无GATT入口。普通ELF SHA-256为
+`19a13208206ab03b03a2a83cf4c8fc680b01d7504502e73c716040921282ce40`，镜像为
+`c87c422ab4748051f23e49ceec467abd160db7caeb8ceeb7d02b158399be0c0d`，强制十六API
+ELF为`50ff0c7c14c6e7b543341399013e7950db4561395671fd3fce878ad663928233`。
+证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无自动读取worker、
+并发多长读、长写、配对或真机，蓝牙与全部20类硬件支持仍未完成。

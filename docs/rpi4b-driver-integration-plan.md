@@ -993,3 +993,10 @@ handle/mask/active，Error Response保留旧订阅。模型验证位编码、关
 与失败保留。GATT累计69份反向控制、完整蓝牙回归及真实BSP ARM64库/普通ELF/
 镜像/强制十四API ELF通过。尚无CCCD自动发现/订阅持久化/通知队列/worker/配对
 或真机，蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 GATT显式长读后续：`GATT_CLIENT`新增两阶段read_long_start/
+read_long_continue，把首段Read Response满块转成按累计offset的Read Blob续读，
+短/零块或516上限才原子发布完整长值，不在回调里嵌套发包。模型验证默认MTU
+22+3字节读取、短首块与状态边界。GATT累计76份反向控制、完整蓝牙回归及真实
+BSP ARM64库/普通ELF/镜像/强制十六API ELF通过。尚无自动worker/并发多长读/
+长写/配对或真机，蓝牙及全部20类硬件目标继续未完成。

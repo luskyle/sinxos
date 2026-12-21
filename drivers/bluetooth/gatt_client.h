@@ -29,7 +29,9 @@ enum hci_gatt_client_result_e
   HCI_GATT_CLIENT_READ_COMPLETE,
   HCI_GATT_CLIENT_WRITE_COMPLETE,
   HCI_GATT_CLIENT_READ_BLOB_COMPLETE,
-  HCI_GATT_CLIENT_CONFIRMATION_SENT
+  HCI_GATT_CLIENT_CONFIRMATION_SENT,
+  HCI_GATT_CLIENT_LONG_READ_CONTINUE,
+  HCI_GATT_CLIENT_LONG_READ_COMPLETE
 };
 
 #define HCI_GATT_MAX_SERVICES 8u
@@ -98,6 +100,10 @@ struct hci_gatt_client_s
   uint16_t value_length;
   uint8_t value[HCI_GATT_MAX_VALUE];
   uint16_t pending_read_offset;
+  bool long_read_active;
+  uint16_t long_read_handle;
+  uint16_t long_read_length;
+  uint8_t long_read_value[HCI_GATT_MAX_VALUE];
   uint16_t write_handle;
   uint16_t write_length;
   uint16_t pending_write_handle;
@@ -154,6 +160,15 @@ int hci_gatt_client_read_attribute(struct hci_gatt_client_s *client,
                                    uint16_t handle);
 int hci_gatt_client_read_blob(struct hci_gatt_client_s *client,
                               uint16_t handle, uint16_t offset);
+
+/* Start a long read with Read Request, then call read_long_continue for each
+ * full (MTU-1) chunk. Continuation asks Read Blob at the accumulated length.
+ * A short/zero chunk or reaching the resident 516-byte limit terminates and
+ * atomically publishes value[] with LONG_READ_COMPLETE. Failures clear the
+ * active long read and do not publish a partial logical value. */
+int hci_gatt_client_read_long_start(struct hci_gatt_client_s *client,
+                                    uint16_t handle);
+int hci_gatt_client_read_long_continue(struct hci_gatt_client_s *client);
 
 /* Queue one ATT Write Request with value_length <= min(516, current MTU-3).
  * Value is copied into the queued L2CAP/ACL PDU before return. An exact empty

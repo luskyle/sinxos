@@ -1068,6 +1068,81 @@ static void subscription_write_and_preservation(void)
   assert(client.subscription_active && client.subscription_mask == 2);
 }
 
+static void long_read_two_chunks_and_errors(void)
+{
+  const uint8_t completion[] =
+    {4, 0x13, 5, 1, 0x23, 1, 1, 0};
+  uint8_t input[160];
+  size_t offset = 0;
+  memcpy(input + offset, completion, sizeof(completion)); offset += 8;
+  input[offset++] = 2; input[offset++] = 0x23; input[offset++] = 0x31;
+  input[offset++] = 27; input[offset++] = 0;
+  input[offset++] = 23; input[offset++] = 0;
+  input[offset++] = 4; input[offset++] = 0;
+  input[offset++] = ATT_OP_READ_RESPONSE;
+  for (unsigned int i = 1; i <= 22; i++) input[offset++] = (uint8_t)i;
+  memcpy(input + offset, completion, sizeof(completion)); offset += 8;
+  input[offset++] = 2; input[offset++] = 0x23; input[offset++] = 0x31;
+  input[offset++] = 8; input[offset++] = 0;
+  input[offset++] = 4; input[offset++] = 0;
+  input[offset++] = 4; input[offset++] = 0;
+  input[offset++] = ATT_OP_READ_BLOB_RESPONSE;
+  input[offset++] = 23; input[offset++] = 24; input[offset++] = 25;
+
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 9, 2, 64, input, offset);
+  assert(hci_gatt_client_read_long_start(&client, 0) == -EINVAL);
+  assert(hci_gatt_client_read_long_continue(&client) == -EINVAL);
+  assert(!hci_gatt_client_read_long_start(&client, 0x44));
+  assert(client.long_read_active && client.long_read_handle == 0x44);
+  assert(hci_gatt_client_read_long_continue(&client) == -EBUSY);
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  const uint8_t first_request[] = {3, 0, 4, 0, 0x0a, 0x44, 0};
+  check_write(0, HCI_ACL_PB_COMPLETE, sizeof(first_request), first_request);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_LONG_READ_CONTINUE &&
+         client.long_read_active && client.long_read_length == 22 &&
+         client.value_length == 0);
+  assert(!hci_gatt_client_read_long_continue(&client));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  const uint8_t blob_request[] =
+    {5, 0, 4, 0, 0x0c, 0x44, 0, 22, 0};
+  check_write(1, HCI_ACL_PB_COMPLETE, sizeof(blob_request), blob_request);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_LONG_READ_COMPLETE &&
+         !client.long_read_active && client.value_handle == 0x44 &&
+         client.value_length == 25 && client.value_offset == 0 &&
+         client.value[0] == 1 && client.value[21] == 22 &&
+         client.value[22] == 23 && client.value[24] == 25);
+  assert(hci_gatt_client_read_long_continue(&client) == -EINVAL);
+
+  uint8_t short_input[64];
+  offset = 0;
+  memcpy(short_input + offset, completion, sizeof(completion)); offset += 8;
+  short_input[offset++] = 2; short_input[offset++] = 0x23;
+  short_input[offset++] = 0x31; short_input[offset++] = 8;
+  short_input[offset++] = 0; short_input[offset++] = 4;
+  short_input[offset++] = 0; short_input[offset++] = 4;
+  short_input[offset++] = 0; short_input[offset++] = 0x0b;
+  short_input[offset++] = 1; short_input[offset++] = 2;
+  short_input[offset++] = 3;
+  setup(&transport, &tx, &client, 9, 2, 64, short_input, offset);
+  assert(!hci_gatt_client_read_long_start(&client, 0x44));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.result == HCI_GATT_CLIENT_LONG_READ_COMPLETE &&
+         client.value_length == 3 && client.value[2] == 3 &&
+         !client.long_read_active);
+}
+
 static void validation_and_collision(void)
 {
   const uint8_t empty[] = {0};
@@ -1136,6 +1211,7 @@ int main(void)
   write_attribute_faults();
   notifications_and_confirmations();
   subscription_write_and_preservation();
+  long_read_two_chunks_and_errors();
   validation_and_collision();
   puts("GATT client tests passed.");
   return 0;

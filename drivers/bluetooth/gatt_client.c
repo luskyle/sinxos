@@ -16,6 +16,8 @@
 #define GATT_TRANSACTION_WRITE 6u
 #define GATT_TRANSACTION_READ_BLOB 7u
 #define GATT_TRANSACTION_CONFIRM 8u
+#define GATT_TRANSACTION_LONG_FIRST 9u
+#define GATT_TRANSACTION_LONG_BLOB 10u
 
 static uint16_t little16(const uint8_t *value)
 {
@@ -35,13 +37,27 @@ static int normal(int ret)
 
 static int fail(struct hci_gatt_client_s *client, int error)
 {
+  client->long_read_active = false;
   client->state = HCI_GATT_CLIENT_FAULT;
   return normal(error);
 }
 
+static int complete_long_read(struct hci_gatt_client_s *client)
+{
+  memcpy(client->value, client->long_read_value, sizeof(client->value));
+  client->value_handle = client->long_read_handle;
+  client->value_offset = 0;
+  client->value_length = client->long_read_length;
+  client->long_read_active = false;
+  client->result = HCI_GATT_CLIENT_LONG_READ_COMPLETE;
+  client->state = HCI_GATT_CLIENT_IDLE;
+  return 0;
+}
+
 static int queue_request(struct hci_gatt_client_s *client,
                          const uint8_t *att, size_t att_length,
-                         uint8_t expected_opcode, uint8_t transaction)
+                         uint8_t expected_opcode, uint8_t transaction,
+                         bool preserve_long)
 {
   uint8_t frame[L2CAP_BASIC_HEADER_SIZE + ATT_MAX_PDU];
   size_t frame_length;
@@ -78,6 +94,13 @@ static int queue_request(struct hci_gatt_client_s *client,
   client->pending_write_length = 0;
   client->pending_subscription = false;
   client->pending_subscription_mask = 0;
+  if (!preserve_long)
+    {
+      client->long_read_active = false;
+      client->long_read_handle = 0;
+      client->long_read_length = 0;
+      memset(client->long_read_value, 0, sizeof(client->long_read_value));
+    }
   client->result = HCI_GATT_CLIENT_NONE;
   client->state = HCI_GATT_CLIENT_SENDING;
   return 0;
@@ -132,7 +155,8 @@ int hci_gatt_client_exchange_mtu(struct hci_gatt_client_s *client)
       return ret;
     }
   return queue_request(client, att, att_length,
-                       ATT_OP_EXCHANGE_MTU_REQUEST, GATT_TRANSACTION_MTU);
+                       ATT_OP_EXCHANGE_MTU_REQUEST, GATT_TRANSACTION_MTU,
+                       false);
 }
 
 int hci_gatt_client_discover_primary_services(
@@ -169,7 +193,8 @@ int hci_gatt_client_discover_primary_services(
   client->request_start = start_handle;
   client->request_end = end_handle;
   ret = queue_request(client, att, att_length,
-                      ATT_OP_READ_BY_TYPE_REQUEST, GATT_TRANSACTION_SERVICES);
+                      ATT_OP_READ_BY_TYPE_REQUEST, GATT_TRANSACTION_SERVICES,
+                      false);
   if (ret < 0)
     {
       client->request_start = 0;
@@ -213,7 +238,7 @@ int hci_gatt_client_discover_characteristics(
   client->request_end = end_handle;
   ret = queue_request(client, att, att_length,
                       ATT_OP_READ_BY_TYPE_REQUEST,
-                      GATT_TRANSACTION_CHARACTERISTICS);
+                      GATT_TRANSACTION_CHARACTERISTICS, false);
   if (ret < 0)
     {
       client->request_start = 0;
@@ -256,7 +281,7 @@ int hci_gatt_client_discover_descriptors(
   client->request_end = end_handle;
   ret = queue_request(client, att, att_length,
                       ATT_OP_FIND_INFORMATION_REQUEST,
-                      GATT_TRANSACTION_DESCRIPTORS);
+                      GATT_TRANSACTION_DESCRIPTORS, false);
   if (ret < 0)
     {
       client->request_start = 0;
@@ -293,7 +318,7 @@ int hci_gatt_client_read_attribute(struct hci_gatt_client_s *client,
       return ret;
     }
   ret = queue_request(client, att, att_length, ATT_OP_READ_REQUEST,
-                      GATT_TRANSACTION_READ);
+                      GATT_TRANSACTION_READ, false);
   if (ret == 0)
     {
       client->value_handle = handle;
@@ -331,10 +356,88 @@ int hci_gatt_client_read_blob(struct hci_gatt_client_s *client,
       return ret;
     }
   ret = queue_request(client, att, att_length, ATT_OP_READ_BLOB_REQUEST,
-                      GATT_TRANSACTION_READ_BLOB);
+                      GATT_TRANSACTION_READ_BLOB, false);
   if (ret == 0)
     {
       client->value_handle = handle;
+      client->pending_read_offset = offset;
+    }
+  return ret;
+}
+
+int hci_gatt_client_read_long_start(struct hci_gatt_client_s *client,
+                                    uint16_t handle)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (client->state == HCI_GATT_CLIENT_FAULT || client->tx->fault ||
+      client->tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (client->state != HCI_GATT_CLIENT_IDLE)
+    {
+      return -EBUSY;
+    }
+  if (handle == 0)
+    {
+      return -EINVAL;
+    }
+  uint8_t att[3];
+  size_t att_length;
+  int ret = att_encode_read_request(handle, att, sizeof(att), &att_length);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = queue_request(client, att, att_length, ATT_OP_READ_REQUEST,
+                      GATT_TRANSACTION_LONG_FIRST, true);
+  if (ret == 0)
+    {
+      client->value_handle = handle;
+      client->long_read_active = true;
+      client->long_read_handle = handle;
+      client->long_read_length = 0;
+      memset(client->long_read_value, 0, sizeof(client->long_read_value));
+    }
+  return ret;
+}
+
+int hci_gatt_client_read_long_continue(struct hci_gatt_client_s *client)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (client->state == HCI_GATT_CLIENT_FAULT || client->tx->fault ||
+      client->tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (client->state != HCI_GATT_CLIENT_IDLE)
+    {
+      return -EBUSY;
+    }
+  if (!client->long_read_active ||
+      client->long_read_length >= HCI_GATT_MAX_VALUE)
+    {
+      return -EINVAL;
+    }
+  uint16_t offset = client->long_read_length;
+  uint8_t att[5];
+  size_t att_length;
+  int ret = att_encode_read_blob_request(client->long_read_handle, offset,
+                                         att, sizeof(att), &att_length);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = queue_request(client, att, att_length, ATT_OP_READ_BLOB_REQUEST,
+                      GATT_TRANSACTION_LONG_BLOB, true);
+  if (ret == 0)
+    {
       client->pending_read_offset = offset;
     }
   return ret;
@@ -375,7 +478,7 @@ int hci_gatt_client_write_attribute(struct hci_gatt_client_s *client,
       return ret;
     }
   ret = queue_request(client, att, att_length, ATT_OP_WRITE_REQUEST,
-                      GATT_TRANSACTION_WRITE);
+                      GATT_TRANSACTION_WRITE, false);
   if (ret == 0)
     {
       client->pending_write_handle = handle;
@@ -445,7 +548,8 @@ int hci_gatt_client_confirm_indication(struct hci_gatt_client_s *client)
     {
       return ret;
     }
-  ret = queue_request(client, att, att_length, 0, GATT_TRANSACTION_CONFIRM);
+  ret = queue_request(client, att, att_length, 0, GATT_TRANSACTION_CONFIRM,
+                      false);
   if (ret == 0)
     {
       client->notification_valid = false;
@@ -558,6 +662,7 @@ static int dispatch_att(struct hci_gatt_client_s *client,
           return fail(client, -EPROTO);
         }
       client->error_code = error.error_code;
+      client->long_read_active = false;
       client->result = HCI_GATT_CLIENT_ERROR_RESPONSE;
       client->state = HCI_GATT_CLIENT_IDLE;
       return 0;
@@ -771,6 +876,49 @@ static int dispatch_att(struct hci_gatt_client_s *client,
       client->value_offset = client->pending_read_offset;
       client->value_length = response.value_length;
       client->result = HCI_GATT_CLIENT_READ_BLOB_COMPLETE;
+      client->state = HCI_GATT_CLIENT_IDLE;
+      return 0;
+    }
+  if ((client->transaction == GATT_TRANSACTION_LONG_FIRST &&
+       pdu.opcode == ATT_OP_READ_RESPONSE) ||
+      (client->transaction == GATT_TRANSACTION_LONG_BLOB &&
+       pdu.opcode == ATT_OP_READ_BLOB_RESPONSE))
+    {
+      struct att_handle_value_s response;
+      ret = att_decode_read_response(&pdu, &response);
+      if (ret < 0)
+        {
+          return fail(client, ret);
+        }
+      unsigned int limit = client->mtu - 1u;
+      if (!client->long_read_active || response.value_length > limit ||
+          response.value_length > HCI_GATT_MAX_VALUE)
+        {
+          return fail(client, -EPROTO);
+        }
+      if (client->transaction == GATT_TRANSACTION_LONG_BLOB &&
+          client->pending_read_offset != client->long_read_length)
+        {
+          return fail(client, -EPROTO);
+        }
+      uint32_t total = (uint32_t)client->long_read_length +
+                       response.value_length;
+      if (total > HCI_GATT_MAX_VALUE)
+        {
+          return fail(client, -ENOSPC);
+        }
+      if (response.value_length != 0)
+        {
+          memcpy(client->long_read_value + client->long_read_length,
+                 response.value, response.value_length);
+        }
+      client->long_read_length = (uint16_t)total;
+      if (response.value_length < limit ||
+          client->long_read_length == HCI_GATT_MAX_VALUE)
+        {
+          return complete_long_read(client);
+        }
+      client->result = HCI_GATT_CLIENT_LONG_READ_CONTINUE;
       client->state = HCI_GATT_CLIENT_IDLE;
       return 0;
     }

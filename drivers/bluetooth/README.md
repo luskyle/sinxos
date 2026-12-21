@@ -544,3 +544,16 @@ mask/active，Error Response保留先前稳定订阅而不把失败写入当成�
 全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/
 强制十四API ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。尚无CCCD自动
 发现、订阅持久化、通知队列、worker、配对或真机。
+
+同一客户端新增两阶段长读：`read_long_start`发送Read Request并把首段写入
+常驻长值；若长度恰为`MTU-1`且未满516，则发布LONG_READ_CONTINUE并保留累计
+长度，否则立即发布LONG_READ_COMPLETE。`read_long_continue`只在请求结束后由
+调用者按累计长度发送Read Blob，不在回调里嵌套排队，因此不会与旧ACL槽或完成
+包竞争；短块、0字节块或达到516上限才将完整长值原子复制到value并发布完成。
+错误或意外响应清除长读active且不发布部分逻辑值。
+
+模型验证默认MTU下22字节满块→offset22 Read Blob→3字节短块收敛为25字节、
+短首块直接完成、长处理中重复continue拒绝和handle边界。GATT客户端反向控制
+累计76份全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF与
+镜像/强制十六API ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。尚无
+自动持续worker、并发多长读、长写、配对或真机。
