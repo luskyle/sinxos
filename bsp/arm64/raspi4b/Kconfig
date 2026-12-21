@@ -95,6 +95,18 @@ config RASPI4B_UART_IRQ
 	  for explicit recovery close. No PL011 MMIO, RX queue or boot call is
 	  provided by this dispatcher itself.
 
+config RASPI4B_UART_RX_IRQ
+	bool "Bind PL011 UART2..5 RX IRQ rings to shared GIC153"
+	depends on RASPI4B_UART_BOARD && RASPI4B_UART_IRQ && PL011_RX
+	depends on BUILD_FLAT && !SMP
+	default n
+	help
+	  Prepare the bounded PL011 interrupt receive ring, register its
+	  pending/handle/quiesce callbacks with the shared GIC153 owner, program
+	  IMSC RX/RT bits and expose an absolute-deadline ring reader. Stop or
+	  recover RX before board configure/stop/restore/close. No boot call,
+	  blocking semaphore, termios, TX IRQ or physical acceptance is created.
+
 config RASPI4B_UART_IRQ_SELFTEST
 	bool "Test hardware PL011 interrupt receive under watchdog protection"
 	depends on RASPI4B_UART_IRQ_RX && RASPI4B_PM

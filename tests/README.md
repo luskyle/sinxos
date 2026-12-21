@@ -2670,3 +2670,17 @@ clock释放失败和`initialize_board`。7份反向控制均编译成功并被�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-board-20261222-reverse`。
 仍无自动boot实例、共享GIC153消费、OS/termios、真实CTS/RTS电气或真机收发，
 hardware_verified=false。
+
+UART2..5共享RX IRQ回归（2026-12-22）：新增`test_uart_rx_irq.c`，以可控
+PL011 RX FIFO/IMSC/MIS/ICR和GIC模型验证双UART覆盖顺序及已使能共享线上的
+热挂接、255字节环、通知、坏字节/溢出、通知失败屏蔽、部分取得回滚、额外
+IMSC位、IMSC全零和ICR RTIM静默、冻结/倒退时源以及错误/超时整段清缓冲。
+9份RX IRQ与1份热挂接恢复反向控制均编译成功并被断言拒绝；完整serial回归
+及Pi 4B配置隔离通过。真实BSP ARM64启用`RASPI4B_UART_RX_IRQ`后生成库、
+普通ELF/raw镜像及强制六RX API ELF，普通镜像无入口、强制ELF `nm -u`为空。
+证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-rx-irq-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-rx-irq-20261222-reverse`。
+仍无自动boot实例、OS阻塞唤醒/节点、termios、TX IRQ/DMA、真实CTS/RTS接线
+电气或真机GIC153中断/串口对端验收，hardware_verified=false。

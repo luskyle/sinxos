@@ -1600,3 +1600,14 @@ pending、handler解除失败和中断上下文；8份反向控制被拒绝，�
 隔离及ARM64库/普通ELF/raw镜像/强制七API ELF通过，普通镜像无入口。
 hardware_verified=false，仍无PL011 IMSC/RX队列接线、板级handler、boot使能或
 真实GIC153中断验收；全部20类硬件目标仍未完成。
+
+2026-12-22 UART2..5共享RX IRQ适配：新增默认关闭的`RASPI4B_UART_RX_IRQ`，
+把活动板级PL011、PL011_RX有界环与共享GIC153连接。start准备255字节环、清
+RTIM、登记pending/handle/quiesce、核对并启用IMSC RX/RT；分发器允许已使能
+共享线上的热挂接，注册窗口短暂屏蔽GIC后恢复。stop核对完整IMSC为零并清
+ICR/MIS，读接口用单绝对期限和预算取环，错误/超时清整段缓冲。`test_uart_rx_irq.c`
+覆盖双UART热挂接/分派、通知/坏字节/溢出、静默/回滚失败、RTIM清理和时源；
+9份RX和1份热挂接反向控制被拒绝，完整serial/配置隔离及ARM64库/普通ELF/
+raw镜像/强制六RX API ELF通过，普通镜像无入口。hardware_verified=false，
+仍无自动boot、OS阻塞唤醒/节点、termios、真实GIC153中断或串口对端验收；
+全部20类硬件目标仍未完成。

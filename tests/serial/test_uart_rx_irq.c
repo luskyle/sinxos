@@ -1,0 +1,505 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <assert.h>
+#include <errno.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include <libfdt.h>
+
+#include "sinxos/arch/irq.h"
+#include "bsp/arm64/raspi4b/src/raspi4b_uart_rx.h"
+
+#define TREE_SIZE 131072u
+#define UART_BASE 0xfe201400u
+#define UART_BLOCK 0x200u
+#define FIFO_CAPACITY 300u
+
+struct uart_model_s
+{
+  uint32_t imsc;
+  uint32_t fifo[FIFO_CAPACITY];
+  unsigned int count;
+  bool timeout_pending;
+  bool corrupt_enable_once;
+  bool enable_once_corrupted;
+  bool stuck_after_enable;
+  bool stuck;
+};
+
+struct time_model_s
+{
+  uint64_t now;
+  unsigned int relaxes;
+  int mode; /* 0 forward, 1 frozen, 2 reversed. */
+};
+
+struct irq_model_s
+{
+  int (*handler)(int irq, void *context, void *argument);
+  void *argument;
+  unsigned int attach_calls;
+  unsigned int detach_calls;
+  unsigned int enable_calls;
+  unsigned int disable_calls;
+  bool attached;
+  bool enabled;
+};
+
+static struct uart_model_s g_uart[4];
+static struct time_model_s g_time;
+static struct irq_model_s g_irq;
+static struct raspi4b_uart_irq_s g_owner;
+static struct raspi4b_uart_board_s g_board[2];
+static struct raspi4b_uart_rx_s g_rx[2];
+static unsigned char g_source[TREE_SIZE];
+static unsigned char g_tree[TREE_SIZE];
+static unsigned int g_source_size;
+static bool g_interrupt;
+static unsigned int g_notifications;
+static int g_notify_error;
+
+bool up_interrupt_context(void) { return g_interrupt; }
+
+static void model_push(unsigned int uart, uint32_t word)
+{
+  struct uart_model_s *model = &g_uart[uart - 2u];
+  assert(model->count < FIFO_CAPACITY);
+  model->fifo[model->count++] = word;
+}
+
+uint32_t getreg32(unsigned long address)
+{
+  assert(address >= UART_BASE &&
+         address < UART_BASE + 4u * UART_BLOCK &&
+         ((address - UART_BASE) % UART_BLOCK) / 4u < 0x200u / 4u);
+  unsigned int index = (unsigned int)((address - UART_BASE) / UART_BLOCK);
+  unsigned int offset = (unsigned int)((address - UART_BASE) % UART_BLOCK);
+  struct uart_model_s *model = &g_uart[index];
+  switch (offset)
+    {
+    case 0x00u:
+      assert(model->count != 0);
+      {
+        uint32_t value = model->fifo[0];
+        memmove(model->fifo, model->fifo + 1,
+                --model->count * sizeof(model->fifo[0]));
+        return value;
+      }
+    case 0x04u:
+      return 0;
+    case 0x18u:
+      return model->count == 0 ? 1u << 4 : 0;
+    case 0x38u:
+      {
+        uint32_t value = model->imsc;
+        if ((value & 0x50u) != 0 && model->corrupt_enable_once &&
+            !model->enable_once_corrupted)
+          {
+            model->enable_once_corrupted = true;
+            value &= ~(1u << 4);
+          }
+        if (model->stuck)
+          {
+            value |= 1u;
+          }
+        return value;
+      }
+    case 0x40u:
+      {
+        uint32_t raw = model->count != 0 ? 1u << 4 : 0;
+        if (model->timeout_pending)
+          {
+            raw |= 1u << 6;
+          }
+        return raw & model->imsc;
+      }
+    default:
+      return 0;
+    }
+}
+
+void putreg32(uint32_t value, unsigned long address)
+{
+  assert(address >= UART_BASE &&
+         address < UART_BASE + 4u * UART_BLOCK);
+  unsigned int index = (unsigned int)((address - UART_BASE) / UART_BLOCK);
+  unsigned int offset = (unsigned int)((address - UART_BASE) % UART_BLOCK);
+  struct uart_model_s *model = &g_uart[index];
+  if (offset == 0x38u)
+    {
+      model->imsc = value;
+      if (model->stuck_after_enable && (value & 0x50u) != 0)
+        {
+          model->stuck = true;
+        }
+    }
+  else if (offset == 0x44u)
+    {
+      if ((value & (1u << 6)) != 0)
+        {
+          model->timeout_pending = false;
+        }
+    }
+}
+
+int irq_attach_exclusive(int irq, xcpt_t handler, void *argument)
+{
+  assert(irq == 153 && handler != NULL && argument == &g_owner);
+  g_irq.attach_calls++;
+  assert(!g_irq.attached);
+  g_irq.handler = handler;
+  g_irq.argument = argument;
+  g_irq.attached = true;
+  return 0;
+}
+
+int irq_detach_exclusive(int irq, xcpt_t handler, void *argument)
+{
+  assert(irq == 153 && g_irq.attached && handler == g_irq.handler &&
+         argument == g_irq.argument);
+  g_irq.detach_calls++;
+  g_irq.handler = NULL;
+  g_irq.argument = NULL;
+  g_irq.attached = false;
+  g_irq.enabled = false;
+  return 0;
+}
+
+void up_enable_irq(int irq)
+{
+  assert(irq == 153 && g_irq.attached);
+  g_irq.enable_calls++;
+  g_irq.enabled = true;
+}
+
+void up_disable_irq(int irq)
+{
+  assert(irq == 153 && g_irq.attached);
+  g_irq.disable_calls++;
+  g_irq.enabled = false;
+}
+
+static int notify(void *argument)
+{
+  assert(argument == NULL);
+  g_notifications++;
+  return g_notify_error;
+}
+
+static uint64_t now_us(void *context)
+{
+  assert(context == &g_time);
+  return g_time.now;
+}
+
+static void relax(void *context)
+{
+  assert(context == &g_time);
+  g_time.relaxes++;
+  if (g_time.mode == 0)
+    {
+      g_time.now++;
+    }
+  else if (g_time.mode == 2 && g_time.now != 0)
+    {
+      g_time.now--;
+    }
+}
+
+static void fresh_tree(void)
+{
+  memset(g_tree, 0, sizeof(g_tree));
+  assert(fdt_open_into(g_source, g_tree, sizeof(g_tree)) == 0);
+}
+
+static void disable_uart(unsigned int uart)
+{
+  char path[32];
+  snprintf(path, sizeof(path), "/soc/serial@%x",
+           0x7e201400u + (uart - 2u) * UART_BLOCK);
+  int offset = fdt_path_offset(g_tree, path);
+  assert(offset >= 0);
+  assert(fdt_setprop_string(g_tree, offset, "status", "disabled") == 0);
+}
+
+static void initialize_owner(unsigned int mask)
+{
+  fresh_tree();
+  for (unsigned int uart = 2u; uart <= 5u; uart++)
+    {
+      if ((mask & (1u << (uart - 2u))) == 0)
+        {
+          disable_uart(uart);
+        }
+    }
+  struct raspi4b_uart_irq_config_s config =
+    { g_tree, fdt_totalsize(g_tree) };
+  assert(raspi4b_uart_irq_initialize(&g_owner, &config) == 0);
+  assert(g_owner.available == mask);
+}
+
+static void initialize_board(struct raspi4b_uart_board_s *board,
+                             unsigned int uart)
+{
+  memset(board, 0, sizeof(*board));
+  board->identity = board;
+  board->ready = true;
+  board->uart = uart;
+  board->resources.uart = uart;
+  board->resources.base = UART_BASE + (uart - 2u) * UART_BLOCK;
+  board->resources.size = UART_BLOCK;
+  board->bus.ready = true;
+  board->bus.uart.active = true;
+  board->bus.io.now_us = now_us;
+  board->bus.io.relax = relax;
+  board->bus.io.context = &g_time;
+}
+
+static void reset(void)
+{
+  memset(g_uart, 0, sizeof(g_uart));
+  memset(&g_time, 0, sizeof(g_time));
+  memset(&g_irq, 0, sizeof(g_irq));
+  memset(&g_owner, 0, sizeof(g_owner));
+  memset(g_board, 0, sizeof(g_board));
+  memset(g_rx, 0, sizeof(g_rx));
+  g_interrupt = false;
+  g_notifications = 0;
+  g_notify_error = 0;
+  g_time.now = 100u;
+  initialize_board(&g_board[0], 2u);
+  initialize_board(&g_board[1], 3u);
+}
+
+static void initialize_receivers(unsigned int mask)
+{
+  initialize_owner(mask);
+  assert(raspi4b_uart_rx_initialize(&g_rx[0],
+           &(struct raspi4b_uart_rx_config_s)
+           { &g_board[0], &g_owner, notify, NULL }) == 0);
+  if ((mask & 0x02u) != 0)
+    {
+      assert(raspi4b_uart_rx_initialize(&g_rx[1],
+               &(struct raspi4b_uart_rx_config_s)
+               { &g_board[1], &g_owner, notify, NULL }) == 0);
+    }
+}
+
+static void start_two(void)
+{
+  initialize_receivers(0x03u);
+  assert(raspi4b_uart_rx_start(&g_rx[0]) == -EBUSY);
+  assert(!g_rx[0].started && !g_rx[0].fault && !g_owner.fault &&
+         g_uart[0].imsc == 0);
+  assert(raspi4b_uart_rx_start(&g_rx[1]) == 0);
+  assert(g_rx[1].started && g_owner.enabled && g_irq.enabled &&
+         g_uart[1].imsc == 0x50u);
+  assert(raspi4b_uart_rx_start(&g_rx[0]) == 0);
+  assert(g_rx[0].started && g_owner.active == 0x03u &&
+         g_owner.enabled && g_irq.enabled && g_uart[0].imsc == 0x50u &&
+         g_uart[1].imsc == 0x50u);
+}
+
+static int dispatch(void)
+{
+  assert(g_irq.attached && g_irq.handler != NULL);
+  return g_irq.handler(153, NULL, g_irq.argument);
+}
+
+int main(int argc, char **argv)
+{
+  assert(argc >= 2);
+  FILE *input = fopen(argv[1], "rb");
+  assert(input != NULL);
+  g_source_size = (unsigned int)fread(g_source, 1, sizeof(g_source), input);
+  assert(g_source_size > 0 && fclose(input) == 0 &&
+         fdt_check_full(g_source, g_source_size) == 0);
+
+  reset();
+  initialize_owner(0x03u);
+  assert(raspi4b_uart_rx_initialize(NULL,
+           &(struct raspi4b_uart_rx_config_s)
+           { &g_board[0], &g_owner, notify, NULL }) == -EINVAL);
+  assert(raspi4b_uart_rx_initialize(&g_rx[0], NULL) == -EINVAL);
+  assert(raspi4b_uart_rx_initialize(&g_rx[0],
+           &(struct raspi4b_uart_rx_config_s)
+           { &g_board[0], &g_owner, NULL, NULL }) == -EINVAL);
+  g_board[0].ready = false;
+  assert(raspi4b_uart_rx_initialize(&g_rx[0],
+           &(struct raspi4b_uart_rx_config_s)
+           { &g_board[0], &g_owner, notify, NULL }) == -EINVAL);
+  g_board[0].ready = true;
+  g_board[0].uart = 4u;
+  assert(raspi4b_uart_rx_initialize(&g_rx[0],
+           &(struct raspi4b_uart_rx_config_s)
+           { &g_board[0], &g_owner, notify, NULL }) == -EINVAL);
+  g_board[0].uart = 2u;
+  assert(raspi4b_uart_rx_initialize(&g_rx[0],
+           &(struct raspi4b_uart_rx_config_s)
+           { &g_board[0], &g_owner, notify, NULL }) == 0);
+  assert(raspi4b_uart_rx_initialize(&g_rx[0],
+           &(struct raspi4b_uart_rx_config_s)
+           { &g_board[0], &g_owner, notify, NULL }) == -EBUSY);
+  uint8_t bytes[4] = { 0xaa, 0xaa, 0xaa, 0xaa };
+  assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 1, 10) == -EINVAL);
+  assert(raspi4b_uart_rx_stop(&g_rx[0]) == 0);
+  assert(raspi4b_uart_rx_uninitialize(&g_rx[0]) == 0 &&
+         g_rx[0].identity == NULL);
+  assert(raspi4b_uart_rx_initialize(&g_rx[0],
+           &(struct raspi4b_uart_rx_config_s)
+           { &g_board[0], &g_owner, notify, NULL }) == 0);
+  g_board[0].bus.uart.active = false;
+  assert(raspi4b_uart_rx_start(&g_rx[0]) == -EINVAL);
+  g_board[0].bus.uart.active = true;
+  g_interrupt = true;
+  assert(raspi4b_uart_rx_start(&g_rx[0]) == -EPERM);
+  assert(raspi4b_uart_rx_stop(&g_rx[0]) == -EPERM);
+  assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 1, 10) == -EPERM);
+  assert(raspi4b_uart_rx_recover_close(&g_rx[0]) == -EPERM);
+  assert(raspi4b_uart_rx_uninitialize(&g_rx[0]) == -EPERM);
+  g_interrupt = false;
+
+  reset();
+  start_two();
+  assert(g_owner.active == 0x03u && g_owner.enabled && g_irq.enabled);
+  model_push(2u, 'A');
+  model_push(2u, 'B');
+  model_push(3u, 'C');
+  assert(dispatch() == 0 && g_notifications == 2 && g_owner.handled == 2);
+  uint8_t rx2[2] = { 0 };
+  uint8_t rx3 = 0;
+  assert(raspi4b_uart_rx_read(&g_rx[0], rx2, 2, 100) == 0 &&
+         rx2[0] == 'A' && rx2[1] == 'B');
+  assert(raspi4b_uart_rx_read(&g_rx[1], &rx3, 1, 100) == 0 && rx3 == 'C');
+  assert(raspi4b_uart_rx_read(&g_rx[0], NULL, 1, 100) == -EINVAL);
+  assert(raspi4b_uart_rx_read(&g_rx[0], rx2, 0, 100) == -EINVAL);
+  assert(raspi4b_uart_rx_read(&g_rx[0], rx2, 1, 0) == -EINVAL);
+  assert(raspi4b_uart_rx_read(&g_rx[0], rx2, 1, 1000001) == -EINVAL);
+  assert(raspi4b_uart_rx_uninitialize(&g_rx[0]) == -EBUSY);
+
+  model_push(2u, 'D');
+  g_uart[0].timeout_pending = true;
+  assert(raspi4b_uart_rx_stop(&g_rx[0]) == 0);
+  assert(!g_rx[0].started && g_uart[0].imsc == 0 &&
+         !g_uart[0].timeout_pending &&
+         g_owner.active == 0x02u && g_owner.enabled && g_irq.enabled);
+  assert(raspi4b_uart_rx_stop(&g_rx[1]) == 0);
+  assert(!g_rx[1].started && g_uart[1].imsc == 0 &&
+         g_owner.active == 0 && !g_owner.gic_attached && !g_irq.attached);
+  assert(raspi4b_uart_rx_uninitialize(&g_rx[0]) == 0);
+  assert(raspi4b_uart_rx_uninitialize(&g_rx[1]) == 0);
+
+  reset();
+  start_two();
+  model_push(2u, 'a');
+  model_push(2u, 0x100u | 'b');
+  model_push(2u, 'c');
+  assert(dispatch() == 0);
+  memset(bytes, 0xaa, sizeof(bytes));
+  assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 3, 100) == -EIO);
+  for (size_t i = 0; i < 3; i++) assert(bytes[i] == 0);
+  assert(!g_rx[0].fault && !g_owner.fault);
+  uint8_t one = 0;
+  assert(raspi4b_uart_rx_read(&g_rx[0], &one, 1, 100) == 0 && one == 'a');
+  assert(raspi4b_uart_rx_read(&g_rx[0], &one, 1, 100) == 0 && one == 'c');
+
+  for (unsigned int i = 0; i < 256u; i++)
+    {
+      model_push(2u, '0' + (i % 10u));
+    }
+  assert(dispatch() == 0);
+  memset(bytes, 0xaa, sizeof(bytes));
+  assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 4, 100) == -EOVERFLOW);
+  for (size_t i = 0; i < 3; i++) assert(bytes[i] == 0);
+  assert(!g_rx[0].fault && !g_owner.fault);
+
+  reset();
+  start_two();
+  g_notify_error = -EIO;
+  model_push(2u, 'x');
+  assert(dispatch() == -EIO && g_owner.fault && g_owner.last_error == -EIO &&
+         !g_owner.enabled && !g_irq.enabled);
+  assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 1, 100) == -EUCLEAN &&
+         g_rx[0].fault);
+  assert(raspi4b_uart_rx_recover_close(&g_rx[0]) == -EUCLEAN);
+  assert(raspi4b_uart_irq_recover_close(&g_owner) == 0 &&
+         !g_irq.attached && g_owner.identity == NULL);
+  assert(raspi4b_uart_rx_recover_close(&g_rx[0]) == 0 &&
+         g_rx[0].identity == NULL);
+  assert(raspi4b_uart_rx_recover_close(&g_rx[1]) == 0 &&
+         g_rx[1].identity == NULL);
+
+  reset();
+  initialize_receivers(0x01u);
+  assert(raspi4b_uart_rx_start(&g_rx[0]) == 0);
+  g_uart[0].stuck = true;
+  assert(raspi4b_uart_rx_stop(&g_rx[0]) == -EIO);
+  assert(g_rx[0].fault && g_owner.fault && !g_irq.enabled);
+  assert(raspi4b_uart_rx_recover_close(&g_rx[0]) == -EIO);
+  g_uart[0].stuck = false;
+  g_uart[0].imsc = 0;
+  assert(raspi4b_uart_irq_recover_close(&g_owner) == 0);
+  assert(raspi4b_uart_rx_recover_close(&g_rx[0]) == 0);
+
+  reset();
+  initialize_receivers(0x01u);
+  g_uart[0].corrupt_enable_once = true;
+  assert(raspi4b_uart_rx_start(&g_rx[0]) == -EIO);
+  assert(!g_rx[0].started && !g_rx[0].fault && !g_owner.fault &&
+         g_owner.active == 0 && !g_irq.attached && g_uart[0].imsc == 0);
+  g_uart[0].corrupt_enable_once = false;
+  assert(raspi4b_uart_rx_start(&g_rx[0]) == 0 && g_rx[0].started);
+  assert(raspi4b_uart_rx_stop(&g_rx[0]) == 0);
+
+  reset();
+  initialize_receivers(0x01u);
+  g_uart[0].stuck_after_enable = true;
+  assert(raspi4b_uart_rx_start(&g_rx[0]) == -EUCLEAN);
+  assert(g_rx[0].fault && g_owner.fault && g_uart[0].stuck);
+  assert(raspi4b_uart_irq_recover_close(&g_owner) == -EIO);
+  g_uart[0].stuck = false;
+  g_uart[0].imsc = 0;
+  assert(raspi4b_uart_irq_recover_close(&g_owner) == 0);
+  assert(raspi4b_uart_rx_recover_close(&g_rx[0]) == 0);
+
+  reset();
+  initialize_receivers(0x01u);
+  assert(raspi4b_uart_rx_start(&g_rx[0]) == 0);
+  g_time.now = 100u;
+  g_time.relaxes = 0;
+  g_time.mode = 0;
+  model_push(2u, 'q');
+  assert(dispatch() == 0);
+  memset(bytes, 0xaa, sizeof(bytes));
+  assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 3, 5) == -ETIMEDOUT);
+  for (size_t i = 0; i < 3; i++) assert(bytes[i] == 0);
+  assert(g_time.relaxes == 5u && !g_rx[0].fault && !g_owner.fault);
+  g_time.now = 100u;
+  g_time.relaxes = 0;
+  g_time.mode = 1;
+  memset(bytes, 0xaa, sizeof(bytes));
+  assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 4, 1) == -ETIMEDOUT);
+  for (size_t i = 0; i < 4; i++) assert(bytes[i] == 0);
+  assert(g_time.relaxes == 1025u && !g_rx[0].fault && !g_owner.fault);
+  g_time.now = 100u;
+  g_time.relaxes = 0;
+  g_time.mode = 2;
+  memset(bytes, 0xaa, sizeof(bytes));
+  assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 4, 100) == -ETIMEDOUT);
+  for (size_t i = 0; i < 4; i++) assert(bytes[i] == 0);
+  assert(g_time.relaxes == 1u && !g_rx[0].fault && !g_owner.fault);
+
+  g_interrupt = true;
+  assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 1, 10) == -EPERM);
+  assert(raspi4b_uart_rx_stop(&g_rx[0]) == -EPERM);
+  assert(raspi4b_uart_rx_recover_close(&g_rx[0]) == -EPERM);
+  assert(raspi4b_uart_rx_uninitialize(&g_rx[0]) == -EPERM);
+  g_interrupt = false;
+  assert(raspi4b_uart_rx_stop(&g_rx[0]) == 0);
+  assert(raspi4b_uart_irq_close(&g_owner) == 0);
+
+  puts("Pi 4B PL011 shared RX IRQ tests passed.");
+  return 0;
+}

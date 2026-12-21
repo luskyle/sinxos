@@ -184,3 +184,25 @@ recover、pin漂移、clock释放失败和`initialize_board`。7份反向控制�
 普通ELF/raw镜像及强制十二板级API ELF，强制ELF `nm -u`为空、普通镜像无
 板级入口。该对象仍不会自动启动或占用共享GIC153，也没有OS节点、termios、
 真实接线电气或真机收发证据；`hardware_verified=false`。
+
+## Pi 4B UART2..5 共享 RX IRQ 适配（2026-12-22）
+
+默认关闭的`CONFIG_RASPI4B_UART_RX_IRQ`把已配置板级PL011、`PL011_RX`有界
+接收环和共享GIC153分发器接起来。initialize只绑定对象、不访问寄存器；start
+要求板级PL011已配置且活动，随后准备255字节软件环、清RTIM、安装pending/
+handle/quiesce回调、核对IMSC精确为RX/RT两位并启用共享GIC。共享线已启用时，
+dispatcher在新UART注册期间短暂屏蔽并在成功后恢复，支持第二路热挂接。
+
+pending只接受分配的RX/RT状态位；handle排空最多256字节并把坏字节/溢出报告
+给读者；quiesce要求IMSC全部清零、写ICR清RTIM并再次确认MIS为零。stop摘除
+该UART槽位并在仍有其它槽位时恢复之前的GIC使能。读接口从ISR环取数，共享
+单绝对期限和轮询预算，超时/错误清零整段调用者缓冲；通知回调保持IRQ安全，
+阻塞唤醒由后续OS层承担。
+
+`test_uart_rx_irq.c`验证两UART热挂接/分派、255字节环、通知、坏字节/溢出、
+通知失败屏蔽、部分取得回滚、IMSC额外位与静默失败、RTIM清理、绝对期限/
+冻结/倒退时源、整段清缓冲及owner先恢复后释放receiver。9份RX IRQ和1份
+热挂接GIC恢复反向控制均编译成功并被断言拒绝；完整serial回归及Pi 4B配置
+隔离通过。真实BSP ARM64构建生成库、普通ELF/raw镜像及强制六RX API ELF，
+强制ELF `nm -u`为空，普通镜像无入口。仍无自动boot/OS唤醒/termios/真实
+GIC153中断或串口对端验收；`hardware_verified=false`。

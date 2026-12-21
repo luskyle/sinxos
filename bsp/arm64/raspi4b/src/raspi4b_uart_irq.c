@@ -167,10 +167,6 @@ int raspi4b_uart_irq_attach(struct raspi4b_uart_irq_s *owner,
     {
       return -EUCLEAN;
     }
-  if (owner->enabled)
-    {
-      return -EBUSY;
-    }
   struct raspi4b_uart_irq_handler_s *target = slot(owner, uart);
   if (target == NULL || (owner->available & (1u << (uart - 2u))) == 0)
     {
@@ -185,6 +181,12 @@ int raspi4b_uart_irq_attach(struct raspi4b_uart_irq_s *owner,
     {
       return -EBUSY;
     }
+  bool was_enabled = owner->enabled;
+  if (was_enabled)
+    {
+      up_disable_irq(RASPI4B_UART_PL011_IRQ);
+      owner->enabled = false;
+    }
   if (!owner->gic_attached)
     {
       int ret = irq_attach_exclusive(RASPI4B_UART_PL011_IRQ, gic_isr, owner);
@@ -197,6 +199,11 @@ int raspi4b_uart_irq_attach(struct raspi4b_uart_irq_s *owner,
   *target = *handler;
   owner->active |= 1u << (uart - 2u);
   owner->covered |= 1u << (uart - 2u);
+  if (was_enabled)
+    {
+      up_enable_irq(RASPI4B_UART_PL011_IRQ);
+      owner->enabled = true;
+    }
   return 0;
 }
 

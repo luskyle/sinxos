@@ -56,10 +56,12 @@ struct raspi4b_uart_irq_s
 int raspi4b_uart_irq_initialize(struct raspi4b_uart_irq_s *owner,
                                 const struct raspi4b_uart_irq_config_s *config);
 
-/* Install one handler for an enabled UART while GIC153 is masked. The first
- * attach installs the single exclusive GIC153 handler. UART interrupts
- * remain disabled at GIC until enable. Duplicate/disabled/busy slots and
- * use from interrupt context are rejected. */
+/* Install one handler for an enabled UART. The first attach installs the
+ * single exclusive GIC153 handler. If the shared line is already enabled it
+ * is masked only around the registration and then restored; the new source
+ * must remain masked by its owner until after this call returns. UART
+ * interrupts remain disabled at GIC until enable. Duplicate/disabled/busy
+ * slots and use from interrupt context are rejected. */
 int raspi4b_uart_irq_attach(struct raspi4b_uart_irq_s *owner,
                             unsigned int uart,
                             const struct raspi4b_uart_irq_handler_s *handler);

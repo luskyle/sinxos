@@ -266,6 +266,30 @@ int main(int argc, char **argv)
   assert(raspi4b_uart_irq_close(&g_owner) == 0);
 
   reset();
+  initialize_mask(0x07u);
+  h2 = handler(2u);
+  h3 = handler(3u);
+  struct raspi4b_uart_irq_handler_s h4 = handler(4u);
+  assert(raspi4b_uart_irq_attach(&g_owner, 2u, &h2) == 0);
+  assert(raspi4b_uart_irq_attach(&g_owner, 3u, &h3) == 0);
+  assert(raspi4b_uart_irq_attach(&g_owner, 4u, &h4) == 0);
+  assert(raspi4b_uart_irq_enable(&g_owner) == 0);
+  assert(raspi4b_uart_irq_detach(&g_owner, 2u) == 0);
+  assert(g_owner.active == 0x06u && g_owner.enabled && g_irq.enabled);
+  h2 = handler(2u);
+  assert(raspi4b_uart_irq_attach(&g_owner, 2u, &h2) == 0);
+  assert(g_owner.active == 0x07u && g_owner.enabled && g_irq.enabled &&
+         g_owner.gic_attached && g_irq.attach_calls == 1 &&
+         g_irq.disable_calls >= 2 && g_irq.enable_calls >= 3);
+  g_slots[2].pending = true;
+  assert(dispatch() == 0 && g_slots[2].handled == 1);
+  assert(raspi4b_uart_irq_disable(&g_owner) == 0);
+  assert(raspi4b_uart_irq_detach(&g_owner, 2u) == 0);
+  assert(raspi4b_uart_irq_detach(&g_owner, 3u) == 0);
+  assert(raspi4b_uart_irq_detach(&g_owner, 4u) == 0);
+  assert(raspi4b_uart_irq_close(&g_owner) == 0);
+
+  reset();
   initialize_mask(0x03u);
   h2 = handler(2u);
   h3 = handler(3u);
@@ -280,8 +304,7 @@ int main(int argc, char **argv)
          g_irq.enable_calls == 1);
   assert(raspi4b_uart_irq_enable(&g_owner) == 0 &&
          g_irq.enable_calls == 1);
-  struct raspi4b_uart_irq_handler_s h4 = handler(4u);
-  assert(raspi4b_uart_irq_attach(&g_owner, 4u, &h4) == -EBUSY);
+  assert(raspi4b_uart_irq_attach(&g_owner, 4u, &h4) == -ENODEV);
 
   assert(dispatch() == 0 && g_owner.dispatches == 1 &&
          g_owner.handled == 0 && g_slots[0].pending_reads == 1 &&
