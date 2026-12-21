@@ -1956,3 +1956,12 @@ Create Connection Command Status/Connection Complete、失败连接回IDLE、成
 真实BSP ARM64库/普通ELF与镜像/强制四十九API ELF通过，强制ELF无未解析符号，
 普通镜像无会话入口。证据`/tmp/sinxos-le-gatt-session-arm64-20261221`；无OS线程、
 配对、多连接调度、boot或真机。
+
+SMP密码工具箱回归（2026-12-21）：新增`test_smp_crypto.c`，编译真实`SMP_CRYPTO`
+与固定TinyCrypt AES/CMAC，验证FIPS-197 AES、little-endian AES、RFC 4493空/
+16/40/64字节CMAC及Bluetooth Core f4/f5/f6/g2/h6/h7/h8全部官方向量；覆盖空
+消息、输入输出别名、NULL参数、f5输出重叠拒绝及失败输出不变。38份错误实现全部
+编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制十API
+ELF通过，强制ELF无未解析符号，普通镜像无密码入口。证据
+`/tmp/sinxos-smp-crypto-arm64-20261221`；尚无P-256、密钥生成、SMP状态机、
+持久化或真机。

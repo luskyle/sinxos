@@ -1034,3 +1034,10 @@ ELF通过。尚无持续worker、配对/加密、LE流控/ERTM、完整GATT数�
 误清理。新增GATT客户端安全卸载。30份反向控制、完整蓝牙回归及真实BSP ARM64
 库/普通ELF/镜像/强制四十九API ELF通过。尚无OS线程、配对/加密、LE Credit/ERTM、
 多连接调度、完整属性库或真机，蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 SMP密码工具箱后续：新增默认关闭`HCI_SMP_CRYPTO`，实现AES-128、
+RFC 4493 AES-CMAC及Core `f4/f5/f6/g2/h6/h7/h8`，严格处理SMP little-endian
+数值与wire-order地址，提供别名安全、原子失败与key schedule清零。38份反向控制、
+官方NIST/RFC/Bluetooth向量、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制
+十API ELF通过。尚无P-256 ECDH/密钥生成、LE Rand、SMP PDU与配对状态机、密钥
+分发/持久化或真机，蓝牙及全部20类硬件目标继续未完成。

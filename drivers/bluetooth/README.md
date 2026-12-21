@@ -631,3 +631,24 @@ Connection Complete、ACL CID4 MTU事务及Disconnect命令验证全生命周期
 编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制
 四十九API ELF通过，强制ELF无未解析符号，普通镜像无会话入口。仍无OS线程、
 配对加密、LE Credit/ERTM、多连接调度、完整GATT数据库、boot调用或真机证据。
+
+新增默认关闭的`HCI_SMP_CRYPTO`，提供SMP所需的AES-128块加密、RFC 4493
+AES-CMAC及Bluetooth Core密码工具箱`f4/f5/f6/g2/h6/h7/h8`。AES/CMAC区分原始
+标准字节串与SMP 128位little-endian数值；f4/f5/f6/g2按Core字节序处理256位
+坐标、128位nonce/随机数、public/random地址类型与wire-order地址，g2返回十进制
+0..999999 passkey。所有输出先进入局部缓冲再一次性复制，允许与输入别名；空
+消息CMAC合法，空指针和非法长度在写前拒绝，AES/CMAC key schedule与临时秘密在
+返回前清零。
+
+公式和官方向量依据Zephyr v3.7.0 Apache-2.0 `bt_crypto.c`及`test_bt_crypto.c`
+（SHA-256 `09fae7190659797f276144bf93f1c96431a996dd54c145528adc664d83de0ff3`、`1a2d0cf01754a454ffbfdcacd1e6809023afe847e9daf3ab6fa2a44c82cd6950`）；AES-128/CMAC底层采用
+Zephyr锁定TinyCrypt提交`1012a3ebee18c15ede5efc8332ee2fc37817670f`的BSD-3
+`aes_encrypt.c`/`cmac_mode.c`/`utils.c`。文件置于`tinycrypt/tc_*`命名空间，
+并把宿主标准头改为SinxOS类型/字符串接口，避免全局符号和类型冲突。
+
+模型覆盖FIPS-197 AES、AES little-endian变换、RFC 4493空/16/40/64字节CMAC、
+全部f4/f5/f6/g2/h6/h7/h8官方向量、空消息、输入输出别名、NULL/非法参数、
+f5输出别名拒绝及失败输出不变。38份错误实现全部编译成功并被断言拒绝；完整
+蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制十API ELF通过，强制ELF无未解析
+符号，普通镜像无密码入口。尚无P-256 ECDH/密钥生成、LE Rand绑定、SMP PDU/
+配对状态机、Confirm/DHKeyCheck、密钥分发/持久化或真机配对证据。

@@ -489,6 +489,15 @@ config HCI_LE_GATT_SESSION
 	  lost link only when its GATT and ACL work is quiescent. No OS thread,
 	  pairing, security manager or hardware boot wiring.
 
+config HCI_SMP_CRYPTO
+	bool "Bluetooth SMP AES-CMAC cryptographic toolbox"
+	default n
+	help
+	  Provide AES-128, AES-CMAC and Bluetooth Core f4/f5/f6/g2/h6/h7/h8
+	  cryptographic toolbox primitives with atomic failure output and erased
+	  key schedules. No key generation, P-256 ECDH, pairing state machine,
+	  persistence, random source or hardware access.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64

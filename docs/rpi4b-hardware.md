@@ -6630,3 +6630,25 @@ ELF为`381be5cce0e2c9cce113eef4f6a55d2b2fb42ffb79070c8c156af22465ae1989`。
 `/tmp/sinxos-le-gatt-session-final-archive-20261221`。尚无OS线程、配对加密、
 LE Credit/ERTM、多连接调度、完整GATT属性库、boot调用或真机连接；全部20类硬件
 范围和原物理恢复顺序保持。
+
+### 2026-12-21：SMP AES-CMAC 与安全工具箱原语（无配对状态机）
+
+默认关闭的`HCI_SMP_CRYPTO`提供AES-128、little-endian AES、RFC 4493 AES-CMAC
+和Bluetooth Core `f4/f5/f6/g2/h6/h7/h8`。f4/f5/f6/g2严格转换SMP 128位数值、
+256位坐标及wire-order地址，g2输出0..999999 passkey；空CMAC消息合法，输入
+输出别名先经局部缓冲，失败不写输出，AES/CMAC临时key schedule明文清零。
+
+公式及测试向量来自Zephyr v3.7.0 Apache-2.0，AES/CMAC底层来自其锁定TinyCrypt
+BSD-3提交并命名空间化、改用SinxOS标准头。模型覆盖FIPS-197、RFC 4493空/16/
+40/64字节、全部Core官方向量、别名、空指针及输出失败不变。38份错误实现均编译
+成功并被断言拒绝，完整蓝牙回归通过。真实BSP ARM64库、普通ELF/镜像和强制
+十API ELF通过，强制ELF无未解析符号，普通镜像无密码入口。普通ELF SHA-256为
+`c2b34e6eb0bdf3ab586e2de1061c50379433b46d2b6bf27052ff68b9a4765efe`，镜像为
+`3a48a01e0d11f7be78f5cefb0c2c531cf831cc602bdd7a3327326cd2892ce7c5`，强制十API
+ELF为`1f430cce694aef07a479ae28a14cdbc77cf0acc960ffd3b25189c7fdc442ea87`。
+证据见`/tmp/sinxos-smp-crypto-arm64-20261221`及归档
+`/tmp/sinxos-smp-crypto-final-archive-20261221`。两次失败构建已保留：缺ACL配置
+依赖的16文件配置失败归档，以及宿主stdint/stddef冲突的1031文件编译失败归档；
+补齐依赖并改用SinxOS头后重跑成功。尚无P-256 ECDH、密钥生成、LE Rand绑定、
+SMP PDU/状态机、Confirm/DHKeyCheck、密钥分发/持久化或真机配对；全部20类硬件
+范围和原物理恢复顺序保持。
