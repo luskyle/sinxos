@@ -12,6 +12,8 @@
 #include "sinxos/stdint.h"
 #include "sinxos/termios.h"
 
+#include "pl011_uart.h"
+
 #define PL011_UART_DEV_PATH_MAX 32u
 #define PL011_UART_DEV_MAX_XFER 4096u
 #define PL011_UART_DEV_DEFAULT_BAUD_HZ 115200u
@@ -56,6 +58,9 @@ struct pl011_uart_dev_ops_s
    * repaired.
    */
   int (*configure)(void *context, uint32_t baud_hz, bool flow_control);
+  int (*configure_format)(void *context, uint32_t baud_hz,
+                          bool flow_control,
+                          const struct pl011_uart_format_s *format);
   /* Nonblocking TX entry: write_ready reports FIFO/CTS permission as 1/0
    * or a negative fault; write_byte consumes one permitted byte and returns
    * -EAGAIN if no longer ready. The device supplies bounded waiting. */
@@ -128,7 +133,8 @@ int pl011_uart_dev_tx_signal(struct pl011_uart_dev_s *dev);
  * poll reports read/write readiness for configured sessions and error before
  * configuration or after FAULT. A blocking read waits for readiness with the
  * configured bounded timeout; O_NONBLOCK rejects an empty lower ready query.
- * Raw termios exposes 8N1, optional symmetric CRTSCTS, noncanonical
+ * Raw termios exposes 5..8 data bits, even/odd parity, 1/2 stop bits,
+ * optional symmetric CRTSCTS, noncanonical
  * VMIN/VTIME partial reads and bounded write/flush/drain through TCGETS/
  * TCSETS(and W/F)/TCFLSH/TCDRN; line discipline and parity/stop overrides are
  * rejected. A full-FIFO writer arms the shared TX interrupt and wakes on

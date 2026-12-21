@@ -26,6 +26,18 @@
 #define FR_RXFF (1u << 6)
 #define FR_TXFE (1u << 7)
 #define LCR_FEN (1u << 4)
+#define LCR_5N1 (LCR_FEN)
+#define LCR_6E1 (LCR_6 | LCR_PEN | LCR_EPS | LCR_FEN)
+#define LCR_7O2 (LCR_7 | LCR_PEN | LCR_STP2 | LCR_FEN)
+#define LCR_8E2S (LCR_8 | LCR_PEN | LCR_EPS | LCR_STP2 | LCR_SPS | LCR_FEN)
+#define LCR_5  (0u << 5)
+#define LCR_6  (1u << 5)
+#define LCR_7  (2u << 5)
+#define LCR_8  (3u << 5)
+#define LCR_PEN  (1u << 1)
+#define LCR_EPS  (1u << 2)
+#define LCR_STP2 (1u << 3)
+#define LCR_SPS  (1u << 7)
 #define CR_UARTEN (1u << 0)
 #define CR_TXE (1u << 8)
 #define CR_RXE (1u << 9)
@@ -789,6 +801,51 @@ static void test_interrupt_context(void)
   model.interrupt = false;
 }
 
+static void test_framing_formats(void)
+{
+  struct pl011_uart_s uart;
+  static const struct pl011_uart_format_s invalid[] =
+    {
+      { 4u, false, false, false, false },
+      { 9u, false, false, false, false },
+      { 8u, false, true, false, false },
+      { 8u, false, false, false, true }
+    };
+  static const struct
+    {
+      struct pl011_uart_format_s format;
+      uint32_t lcr;
+    } cases[] =
+    {
+      { { 5u, false, false, false, false }, LCR_5N1 },
+      { { 6u, true, false, false, false }, LCR_6E1 },
+      { { 7u, true, true, true, false }, LCR_7O2 },
+      { { 8u, true, false, true, true }, LCR_8E2S }
+    };
+
+  model_reset();
+  initialize(&uart);
+  assert(pl011_uart_configure_format(&uart, 115200u, false, NULL) ==
+         -EINVAL);
+  for (unsigned int i = 0; i < sizeof(invalid) / sizeof(invalid[0]); i++)
+    {
+      assert(pl011_uart_configure_format(&uart, 115200u, false,
+                                         &invalid[i]) == -EINVAL);
+      assert(!uart.active && !uart.fault && model.writes == 0);
+    }
+  for (unsigned int i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)
+    {
+      model_reset();
+      initialize(&uart);
+      assert(pl011_uart_configure_format(&uart, 115200u, false,
+                                         &cases[i].format) == 0);
+      assert(uart.active && uart.current_lcr_h == cases[i].lcr &&
+             model.regs[LCR_H / 4] == cases[i].lcr);
+      assert(pl011_uart_restore(&uart) == 0);
+      model_originals();
+    }
+}
+
 static void test_nonblocking_tx_entry(void)
 {
   struct pl011_uart_s uart;
@@ -838,6 +895,7 @@ int main(void)
   test_drift_recovery_and_lifecycle();
   test_interrupt_context();
   test_nonblocking_tx_entry();
+  test_framing_formats();
   puts("PL011 bounded polled UART tests passed.");
   return 0;
 }

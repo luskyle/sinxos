@@ -78,6 +78,9 @@ int raspi4b_uart_bus_initialize(struct raspi4b_uart_bus_s *bus,
  */
 int raspi4b_uart_bus_configure(struct raspi4b_uart_bus_s *bus,
                                uint32_t baud_hz, bool flow_control);
+int raspi4b_uart_bus_configure_format(
+  struct raspi4b_uart_bus_s *bus, uint32_t baud_hz, bool flow_control,
+  const struct pl011_uart_format_s *format);
 int raspi4b_uart_bus_write(struct raspi4b_uart_bus_s *bus,
                            const uint8_t *bytes, size_t count,
                            unsigned int timeout_us);

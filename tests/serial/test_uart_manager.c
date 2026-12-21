@@ -58,6 +58,7 @@ static int g_signal_error;
 static int g_tx_signal_error;
 static int g_tx_arm_result;
 static int g_board_tx_ready;
+static struct pl011_uart_format_s g_last_format;
 static bool g_signal_fault;
 
 static void log_event(char event)
@@ -203,6 +204,22 @@ int raspi4b_uart_board_configure(struct raspi4b_uart_board_s *board,
 {
   (void)flow_control;
   assert(board != NULL && board->identity == board && baud_hz != 0);
+  g_board_configure_calls++;
+  if (board->fault) return -EIO;
+  board->bus.uart.active = true;
+  board->bus.uart.baud_hz = baud_hz;
+  log_event('f');
+  return 0;
+}
+
+int raspi4b_uart_board_configure_format(
+  struct raspi4b_uart_board_s *board, uint32_t baud_hz, bool flow_control,
+  const struct pl011_uart_format_s *format)
+{
+  (void)flow_control;
+  assert(board != NULL && board->identity == board && baud_hz != 0 &&
+         format != NULL);
+  g_last_format = *format;
   g_board_configure_calls++;
   if (board->fault) return -EIO;
   board->bus.uart.active = true;
@@ -513,6 +530,7 @@ static void reset(void)
   g_tx_signal_error = 0;
   g_tx_arm_result = 1;
   g_board_tx_ready = 1;
+  memset(&g_last_format, 0, sizeof(g_last_format));
   g_signal_fault = false;
 }
 
@@ -591,6 +609,12 @@ int main(void)
   assert(g_manager.slots[0].board.bus.uart.active &&
          g_manager.slots[0].rx.started &&
          strcmp(g_log, "fs") == 0);
+  struct pl011_uart_format_s format = { 7u, true, true, true, false };
+  assert(g_ops[0].configure_format(g_ops[0].context, 19200u, false,
+                                   &format) == 0 &&
+         g_last_format.data_bits == 7u && g_last_format.parity &&
+         g_last_format.odd && g_last_format.two_stop &&
+         !g_last_format.stick);
   uint8_t byte = 'q';
   assert(g_ops[0].write_ready(g_ops[0].context) == 1);
   assert(g_ops[0].write_byte(g_ops[0].context, byte) == 0);

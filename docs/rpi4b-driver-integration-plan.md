@@ -1709,3 +1709,9 @@ CTS/非满保留有界sleep-retry。14份反向控制编译后被拒绝，完整
 反向控制编译后被拒绝，完整serial/video及真实BSP ARM64栈构建通过。尚无真实
 CTS/RTS电气或GIC153中断验收，DMA及标准tty其余语义仍未完成，
 `hardware_verified=false`，全部20类目标仍未完成。
+
+2026-12-22 PL011帧格式：核心支持5..8位、无/偶/奇/stick校验及1/2停止位并校验
+组合，BSP/管理器透传，自定义配置保持8N1；设备termios接受CS5..8、
+PARENB/PARODD/CSTOPB并完整回读，仍是raw零iflag/oflag/lflag配置。10份反向
+控制编译后被拒绝，完整serial/video和真实BSP ARM64构建通过。尚无真机帧格式/
+break/CMSPAR termios、软件流控或DMA，`hardware_verified=false`。

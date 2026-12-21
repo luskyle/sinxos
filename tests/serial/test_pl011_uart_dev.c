@@ -106,6 +106,11 @@ struct model_s
   size_t tx_count;
   uint32_t baud_hz;
   bool flow_control;
+  uint8_t data_bits;
+  bool parity;
+  bool odd;
+  bool two_stop;
+  bool stick;
   bool configured;
   unsigned int configures;
   unsigned int writes;
@@ -221,10 +226,11 @@ int nxsem_tickwait(sem_t *sem, uint32_t delay)
     }
 }
 
-static int model_configure(void *context, uint32_t baud_hz,
-                           bool flow_control)
+static int model_configure_format(
+  void *context, uint32_t baud_hz, bool flow_control,
+  const struct pl011_uart_format_s *format)
 {
-  assert(context == &g_model && !g_model.configured);
+  assert(context == &g_model && !g_model.configured && format != NULL);
   g_model.configures++;
   if (g_model.configure_error != 0)
     {
@@ -234,8 +240,21 @@ static int model_configure(void *context, uint32_t baud_hz,
     }
   g_model.baud_hz = baud_hz;
   g_model.flow_control = flow_control;
+  g_model.data_bits = format->data_bits;
+  g_model.parity = format->parity;
+  g_model.odd = format->odd;
+  g_model.two_stop = format->two_stop;
+  g_model.stick = format->stick;
   g_model.configured = true;
   return 0;
+}
+
+static int model_configure(void *context, uint32_t baud_hz,
+                           bool flow_control)
+{
+  static const struct pl011_uart_format_s format8n1 =
+    { 8u, false, false, false, false };
+  return model_configure_format(context, baud_hz, flow_control, &format8n1);
 }
 
 static int model_write_ready(void *context)
@@ -385,9 +404,10 @@ static int model_ready(void *context)
 
 static const struct pl011_uart_dev_ops_s g_ops =
 {
-  model_configure, model_write_ready, model_write_byte, model_write_wait,
-  model_write_cancel, model_read, model_flush, model_discard, model_restore,
-  model_recover, model_ready, &g_model
+  model_configure, model_configure_format, model_write_ready,
+  model_write_byte, model_write_wait, model_write_cancel, model_read,
+  model_flush, model_discard, model_restore, model_recover, model_ready,
+  &g_model
 };
 
 static void reset(void)
@@ -463,6 +483,8 @@ int main(void)
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2/", &g_ops) == -EINVAL);
   struct pl011_uart_dev_ops_s bad = g_ops;
   bad.configure = NULL;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
+  bad = g_ops; bad.configure_format = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
   bad = g_ops; bad.write_ready = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
@@ -558,16 +580,19 @@ int main(void)
   assert(g_registered_ops->ioctl(&file, TCSETS,
            (unsigned long)&badtermios) == -EINVAL);
   badtermios = termios;
-  badtermios.c_cflag &= ~CSIZE;
-  badtermios.c_cflag |= CS7;
+  badtermios.c_cflag |= PARODD;
   assert(g_registered_ops->ioctl(&file, TCSETS,
            (unsigned long)&badtermios) == -EINVAL);
   badtermios = termios;
-  badtermios.c_cflag |= CSTOPB;
+  badtermios.c_cflag &= ~CREAD;
   assert(g_registered_ops->ioctl(&file, TCSETS,
            (unsigned long)&badtermios) == -EINVAL);
   badtermios = termios;
-  badtermios.c_cflag |= PARENB;
+  badtermios.c_cflag &= ~CLOCAL;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&badtermios) == -EINVAL);
+  badtermios = termios;
+  badtermios.c_cflag |= 1u << 20;
   assert(g_registered_ops->ioctl(&file, TCSETS,
            (unsigned long)&badtermios) == -EINVAL);
   badtermios = termios;
@@ -1029,6 +1054,36 @@ int main(void)
          (applied.c_cflag & (CSIZE | CRTSCTS | TEST_TERMIOS_CBAUD)) ==
            (CS8 | B9600) && applied.c_cc[VMIN] == 1 &&
          applied.c_cc[VTIME] == 0);
+
+  termios.c_speed = 19200u;
+  termios.c_cflag = CS7 | PARENB | PARODD | CSTOPB | CREAD | CLOCAL |
+                    B19200;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&termios) == 0);
+  assert(g_model.data_bits == 7u && g_model.parity && g_model.odd &&
+         g_model.two_stop && !g_model.stick);
+  memset(&applied, 0, sizeof(applied));
+  assert(g_registered_ops->ioctl(&file, TCGETS,
+           (unsigned long)&applied) == 0 &&
+         (applied.c_cflag & (CSIZE | CSTOPB | PARENB | PARODD)) ==
+           (CS7 | CSTOPB | PARENB | PARODD));
+
+  termios.c_cflag = CS5 | PARENB | CREAD | CLOCAL | B19200;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&termios) == 0);
+  assert(g_model.data_bits == 5u && g_model.parity && !g_model.odd &&
+         !g_model.two_stop);
+  memset(&applied, 0, sizeof(applied));
+  assert(g_registered_ops->ioctl(&file, TCGETS,
+           (unsigned long)&applied) == 0 &&
+         (applied.c_cflag & (CSIZE | CSTOPB | PARENB | PARODD)) ==
+           (CS5 | PARENB));
+
+  cfg = config(115200u, false);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+  assert(g_model.data_bits == 8u && !g_model.parity && !g_model.odd &&
+         !g_model.two_stop && !g_model.stick);
 
   applied.c_speed = 230400u;
   applied.c_cflag = CS8 | CREAD | CLOCAL | HUPCL | CRTSCTS | B230400;

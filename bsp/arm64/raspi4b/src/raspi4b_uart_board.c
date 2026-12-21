@@ -250,6 +250,22 @@ int raspi4b_uart_board_configure(struct raspi4b_uart_board_s *board,
                                                     flow_control));
 }
 
+int raspi4b_uart_board_configure_format(
+  struct raspi4b_uart_board_s *board, uint32_t baud_hz, bool flow_control,
+  const struct pl011_uart_format_s *format)
+{
+  if (!valid(board) || !board->ready)
+    {
+      return -ENODEV;
+    }
+  if (board->fault)
+    {
+      return -EUCLEAN;
+    }
+  return observe(board, raspi4b_uart_bus_configure_format(
+                           &board->bus, baud_hz, flow_control, format));
+}
+
 int raspi4b_uart_board_write(struct raspi4b_uart_board_s *board,
                              const uint8_t *bytes, size_t count,
                              unsigned int timeout_us)

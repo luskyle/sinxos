@@ -8615,3 +8615,23 @@ raw镜像 `591a1633c729e4e03974f85628b8c65e8d2c8e9315c5ca4d6a5aa9813c6aa104`，
 尚未在真实CTS/RTS接线和GIC153上验收模数状态中断；DMA、行规则/信号/回显、
 5..7位/校验/停止位、软件流控、UART PWM/调制及真机termios/收发仍未完成，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22：PL011帧格式与termios映射。核心新增显式格式配置，支持5..8数据位、
+无/偶/奇/stick校验、1/2停止位并精确映射WLEN/PEN/EPS/SPS/STP2；校验关闭时
+拒绝odd/stick，原8N1 configure保留为包装。总线、板级和管理器透传格式配置，
+自定义SET_CONFIG仍重置8N1。设备termios接受CS5..CS8、PARENB/PARODD/CSTOPB，
+拒绝独立PARODD、缺失CREAD/CLOCAL及未知标志，保留零iflag/oflag/lflag和零/
+对称CRTSCTS约束，TCGETS保留完整帧格式。
+
+核心与设备新增10份反向控制，均编译后被断言拒绝；完整serial/video回归和真实
+BSP ARM64栈构建通过，普通ELF含格式配置与termios解析路径，强制API ELF
+`nm -u`为空。普通ELF SHA-256
+`9aa3beaa7aacbfcd435c46faccafcc2ee7cd99eb528b976c108f52a5be077a7a`，raw镜像
+`41392eb3b7c23f80d0e1d4e3a8b6a5399e4b3299d32d3dfc5e8ab96759e87775`，强制ELF
+`73b660d3514c3cb65b64a1a26295a6c322993dd67ed027962118cdc0808e4147`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-framing-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-framing-20261222-reverse`。
+尚未在真实PL011/接线对端验收5..7位、校验与停止位；SinxOS termios无CMSPAR，
+break/软件流控/输入错误策略、DMA、canonical行规则、UART PWM/调制仍未完成，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

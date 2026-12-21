@@ -32,7 +32,11 @@
 #define DR_ERROR 0x0f00u
 
 #define LCR_BRK (1u << 0)
+#define LCR_PEN (1u << 1)
+#define LCR_EPS (1u << 2)
+#define LCR_STP2 (1u << 3)
 #define LCR_FEN (1u << 4)
+#define LCR_SPS (1u << 7)
 #define LCR_8N1_FIFO (3u << 5 | LCR_FEN)
 #define LCR_KNOWN_MASK 0xffu
 #define CR_UARTEN (1u << 0)
@@ -320,14 +324,20 @@ static int restore_original(struct pl011_uart_s *uart)
   return ret;
 }
 
-int pl011_uart_configure(struct pl011_uart_s *uart, uint32_t baud_hz,
-                         bool flow_control)
+int pl011_uart_configure_format(
+  struct pl011_uart_s *uart, uint32_t baud_hz, bool flow_control,
+  const struct pl011_uart_format_s *format)
 {
   if (up_interrupt_context()) return -EPERM;
   if (!valid(uart)) return -ENODEV;
   if (uart->fault) return -EUCLEAN;
   if (uart->active) return -EBUSY;
-  if (baud_hz == 0) return -EINVAL;
+  if (baud_hz == 0 || format == NULL || format->data_bits < 5u ||
+      format->data_bits > 8u || (!format->parity &&
+      (format->odd || format->stick)))
+    {
+      return -EINVAL;
+    }
   int ret = matches(uart);
   if (ret < 0)
     {
@@ -348,16 +358,33 @@ int pl011_uart_configure(struct pl011_uart_s *uart, uint32_t baud_hz,
     }
   uint32_t cr = CR_UARTEN | CR_TXE | CR_RXE |
                 (flow_control ? CR_RTSEN | CR_CTSEN : 0);
+  uint32_t lcr = LCR_FEN | ((uint32_t)(format->data_bits - 5u) << 5);
+  if (format->parity)
+    {
+      lcr |= LCR_PEN;
+      if (!format->odd)
+        {
+          lcr |= LCR_EPS;
+        }
+      if (format->stick)
+        {
+          lcr |= LCR_SPS;
+        }
+    }
+  if (format->two_stop)
+    {
+      lcr |= LCR_STP2;
+    }
   uart->fault = true;
   ret = write_verify(uart, UART_IBRD, ibrd);
   if (ret == 0) ret = write_verify(uart, UART_FBRD, fbrd);
-  if (ret == 0) ret = write_verify(uart, UART_LCR_H, LCR_8N1_FIFO);
+  if (ret == 0) ret = write_verify(uart, UART_LCR_H, lcr);
   if (ret == 0) ret = write_verify(uart, UART_CR, cr);
   if (ret == 0)
     {
       uart->current_ibrd = ibrd;
       uart->current_fbrd = fbrd;
-      uart->current_lcr_h = LCR_8N1_FIFO;
+      uart->current_lcr_h = lcr;
       uart->current_cr = cr;
       uart->ibrd_reg = ibrd;
       uart->fbrd_reg = fbrd;
@@ -371,6 +398,15 @@ int pl011_uart_configure(struct pl011_uart_s *uart, uint32_t baud_hz,
   int cleanup = restore_original(uart);
   uart->fault = true;
   return cleanup < 0 ? -EUCLEAN : ret;
+}
+
+int pl011_uart_configure(struct pl011_uart_s *uart, uint32_t baud_hz,
+                         bool flow_control)
+{
+  static const struct pl011_uart_format_s format8n1 =
+    { 8u, false, false, false, false };
+  return pl011_uart_configure_format(uart, baud_hz, flow_control,
+                                     &format8n1);
 }
 
 static uint64_t now_us(struct pl011_uart_s *uart)

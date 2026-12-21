@@ -2812,3 +2812,13 @@ cancel同样清理两源。RX adapter在FIFO满时优先TXIM，在流控开启�
 DMA、行规则/信号/回显、校验/停止位、软件流控仍未完成，hardware_verified=false。
 证据`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-cts-irq-20261222-arm64`，
 反向控制`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-cts-irq-20261222-reverse`。
+
+PL011帧格式与termios映射回归（2026-12-22）：核心新增格式配置，覆盖5N1、
+6E1、7O2、8E2+stick的精确LCR及非法宽度/odd/stick拒绝；总线/板级/管理器透传
+格式，自定义配置保持8N1。设备termios接受CS5..CS8、PARENB/PARODD/CSTOPB，
+拒绝独立PARODD/CREAD或CLOCAL缺失/未知标志，并验证TCGETS回读和自定义配置
+重置。10份反向控制编译后被断言拒绝；完整serial/video、真实BSP ARM64普通ELF
+实际格式路径/强制API ELF通过。尚无真机帧格式/break/CMSPAR termios或对端验收，
+hardware_verified=false。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-framing-20261222-arm64`，
+反向控制`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-framing-20261222-reverse`。

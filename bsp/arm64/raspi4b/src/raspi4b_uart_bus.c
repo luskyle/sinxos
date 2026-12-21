@@ -301,8 +301,9 @@ int raspi4b_uart_bus_initialize(struct raspi4b_uart_bus_s *bus,
   return ret;
 }
 
-int raspi4b_uart_bus_configure(struct raspi4b_uart_bus_s *bus,
-                               uint32_t baud_hz, bool flow_control)
+int raspi4b_uart_bus_configure_format(
+  struct raspi4b_uart_bus_s *bus, uint32_t baud_hz, bool flow_control,
+  const struct pl011_uart_format_s *format)
 {
   if (up_interrupt_context())
     {
@@ -328,10 +329,19 @@ int raspi4b_uart_bus_configure(struct raspi4b_uart_bus_s *bus,
   int ret = check_pins(bus);
   if (ret == 0)
     {
-      ret = core_result(bus, pl011_uart_configure(&bus->uart, baud_hz,
-                                                  flow_control));
+      ret = core_result(bus, pl011_uart_configure_format(
+                              &bus->uart, baud_hz, flow_control, format));
     }
   return ret;
+}
+
+int raspi4b_uart_bus_configure(struct raspi4b_uart_bus_s *bus,
+                               uint32_t baud_hz, bool flow_control)
+{
+  static const struct pl011_uart_format_s format8n1 =
+    { 8u, false, false, false, false };
+  return raspi4b_uart_bus_configure_format(bus, baud_hz, flow_control,
+                                           &format8n1);
 }
 
 int raspi4b_uart_bus_write(struct raspi4b_uart_bus_s *bus,

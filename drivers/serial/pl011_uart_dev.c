@@ -226,15 +226,15 @@ static struct termios default_termios(void)
 
 static bool valid_termios(const struct termios *termios)
 {
-  tcflag_t allowed = CSIZE | CREAD | CLOCAL | HUPCL | CRTSCTS |
-                     PL011_TERMIOS_CBAUD;
+  tcflag_t allowed = CSIZE | CSTOPB | CREAD | PARENB | PARODD | CLOCAL |
+                     HUPCL | CRTSCTS | PL011_TERMIOS_CBAUD;
   if (termios == NULL || termios->c_iflag != 0 || termios->c_oflag != 0 ||
       termios->c_lflag != 0 || termios->c_speed == 0 ||
       termios->c_speed > UINT32_MAX ||
       (termios->c_cflag & ~allowed) != 0 ||
-      (termios->c_cflag & CSIZE) != CS8 ||
-      (termios->c_cflag & (CREAD | CLOCAL | CSTOPB | PARENB | PARODD)) !=
-        (CREAD | CLOCAL))
+      (termios->c_cflag & (CREAD | CLOCAL)) != (CREAD | CLOCAL) ||
+      ((termios->c_cflag & PARENB) == 0 &&
+       (termios->c_cflag & PARODD) != 0))
     {
       return false;
     }
@@ -247,12 +247,17 @@ static void record_termios(struct pl011_uart_dev_s *dev,
                            bool flow_control)
 {
   struct termios result = default_termios();
-  result.c_cflag = CS8 | CREAD | CLOCAL | termios_baud(baud_hz);
-  if (source != NULL && (source->c_cflag & HUPCL) != 0)
+  result.c_cflag = CREAD | CLOCAL | termios_baud(baud_hz);
+  if (source != NULL)
     {
-      result.c_cflag |= HUPCL;
+      result.c_cflag |= source->c_cflag &
+                        (CSIZE | CSTOPB | PARENB | PARODD | HUPCL | CRTSCTS);
     }
-  if (flow_control)
+  else
+    {
+      result.c_cflag |= CS8;
+    }
+  if (source == NULL && flow_control)
     {
       result.c_cflag |= CRTSCTS;
     }
@@ -263,6 +268,19 @@ static void record_termios(struct pl011_uart_dev_s *dev,
     }
   result.c_speed = baud_hz;
   dev->termios = result;
+}
+
+static struct pl011_uart_format_s termios_format(
+  const struct termios *termios)
+{
+  struct pl011_uart_format_s format = { 8u, false, false, false, false };
+  tcflag_t size = termios->c_cflag & CSIZE;
+  format.data_bits = size == CS5 ? 5u : size == CS6 ? 6u :
+                     size == CS7 ? 7u : 8u;
+  format.parity = (termios->c_cflag & PARENB) != 0;
+  format.odd = format.parity && (termios->c_cflag & PARODD) != 0;
+  format.two_stop = (termios->c_cflag & CSTOPB) != 0;
+  return format;
 }
 
 static bool valid_path(const char *path)
@@ -303,14 +321,18 @@ static int restore_stream(struct pl011_uart_dev_s *dev)
 }
 
 static int configure_locked(struct pl011_uart_dev_s *dev, uint32_t baud_hz,
-                            bool flow_control, uint32_t timeout_us)
+                            bool flow_control, uint32_t timeout_us,
+                            const struct pl011_uart_format_s *format)
 {
   int ret = restore_stream(dev);
   if (ret < 0)
     {
       return ret;
     }
-  ret = dev->ops.configure(dev->ops.context, baud_hz, flow_control);
+  ret = format != NULL ?
+        dev->ops.configure_format(dev->ops.context, baud_hz, flow_control,
+                                  format) :
+        dev->ops.configure(dev->ops.context, baud_hz, flow_control);
   if (ret < 0)
     {
       if (ret != -EINVAL && ret != -ERANGE && ret != -ENOTSUP &&
@@ -395,7 +417,9 @@ static int termios_apply_locked(struct pl011_uart_dev_s *dev,
         }
     }
   bool flow = (termios->c_cflag & CRTSCTS) == CRTSCTS;
-  int ret = configure_locked(dev, (uint32_t)termios->c_speed, flow, timeout);
+  struct pl011_uart_format_s format = termios_format(termios);
+  int ret = configure_locked(dev, (uint32_t)termios->c_speed, flow, timeout,
+                             &format);
   if (ret == 0)
     {
       record_termios(dev, termios, (uint32_t)termios->c_speed, flow);
@@ -514,7 +538,8 @@ static int interface_ioctl(struct file *file, int command,
             }
           memcpy(&config, (void *)(uintptr_t)argument, sizeof(config));
           ret = configure_locked(dev, config.baud_hz,
-                                 config.flow_control != 0, config.timeout_us);
+                                 config.flow_control != 0, config.timeout_us,
+                                 NULL);
           if (ret == 0)
             {
               record_termios(dev, NULL, config.baud_hz,
@@ -1171,7 +1196,8 @@ int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
                             const struct pl011_uart_dev_ops_s *ops)
 {
   if (dev == NULL || !valid_path(path) || ops == NULL ||
-      ops->configure == NULL || ops->write_ready == NULL ||
+      ops->configure == NULL || ops->configure_format == NULL ||
+      ops->write_ready == NULL ||
       ops->write_byte == NULL || ops->write_wait == NULL ||
       ops->write_cancel == NULL || ops->read == NULL || ops->flush == NULL ||
       ops->discard == NULL || ops->restore == NULL || ops->recover == NULL ||

@@ -84,8 +84,9 @@ static int slot_tx_notify(void *argument)
   return pl011_uart_dev_tx_signal(&slot->stream);
 }
 
-static int bridge_configure(void *context, uint32_t baud_hz,
-                            bool flow_control)
+static int bridge_configure_common(
+  void *context, uint32_t baud_hz, bool flow_control,
+  const struct pl011_uart_format_s *format)
 {
   struct raspi4b_uart_manager_slot_s *slot = context;
   struct raspi4b_uart_manager_s *manager = slot->manager;
@@ -97,8 +98,11 @@ static int bridge_configure(void *context, uint32_t baud_hz,
           return -EUCLEAN;
         }
     }
-  int ret = normal(raspi4b_uart_board_configure(&slot->board, baud_hz,
-                                                flow_control));
+  int ret = format == NULL ?
+            normal(raspi4b_uart_board_configure(&slot->board, baud_hz,
+                                                flow_control)) :
+            normal(raspi4b_uart_board_configure_format(
+                     &slot->board, baud_hz, flow_control, format));
   if (ret < 0)
     {
       return board_faulted(slot) || manager->irq.fault ? -EUCLEAN : ret;
@@ -114,6 +118,19 @@ static int bridge_configure(void *context, uint32_t baud_hz,
       return ret;
     }
   return 0;
+}
+
+static int bridge_configure(void *context, uint32_t baud_hz,
+                            bool flow_control)
+{
+  return bridge_configure_common(context, baud_hz, flow_control, NULL);
+}
+
+static int bridge_configure_format(
+  void *context, uint32_t baud_hz, bool flow_control,
+  const struct pl011_uart_format_s *format)
+{
+  return bridge_configure_common(context, baud_hz, flow_control, format);
 }
 
 static int bridge_write_ready(void *context)
@@ -261,6 +278,7 @@ static int bridge_recover(void *context)
 static const struct pl011_uart_dev_ops_s g_bridge_ops =
 {
   .configure = bridge_configure,
+  .configure_format = bridge_configure_format,
   .write_ready = bridge_write_ready,
   .write_byte = bridge_write_byte,
   .write_wait = bridge_write_wait,

@@ -19,6 +19,15 @@ struct pl011_uart_ops_s
   void *context;
 };
 
+struct pl011_uart_format_s
+{
+  uint8_t data_bits; /* 5..8. */
+  bool parity;
+  bool odd;
+  bool two_stop;
+  bool stick;
+};
+
 struct pl011_uart_s
 {
   struct pl011_uart_s *identity;
@@ -64,13 +73,17 @@ int pl011_uart_initialize(struct pl011_uart_s *uart,
                           const struct pl011_uart_ops_s *ops,
                           uint32_t uart_clock_hz);
 
-/* Program 8N1, FIFO enabled, UARTEN/TXE/RXE and optional RTSEn/CTSEn from a
- * verified stopped state.  The caller supplies a proven fixed UARTCLK for the
- * complete session; baud error must be within 2%.  Any write/readback failure
- * attempts the original stopped state, latches FAULT and never replays data.
- */
+/* Program a verified stopped state with FIFO enabled, UARTEN/TXE/RXE,
+ * optional RTSEn/CTSEn, 5..8 data bits, optional even/odd/stick parity and
+ * one/two stop bits. configure is the fixed 8N1 wrapper. The caller supplies
+ * a proven fixed UARTCLK; baud error must be within 2%. Any write/readback
+ * failure attempts the original stopped state, latches FAULT and never
+ * replays data. */
 int pl011_uart_configure(struct pl011_uart_s *uart, uint32_t baud_hz,
                          bool flow_control);
+int pl011_uart_configure_format(
+  struct pl011_uart_s *uart, uint32_t baud_hz, bool flow_control,
+  const struct pl011_uart_format_s *format);
 
 /* Poll for TX FIFO space (and CTS when flow_control is enabled), write all
  * bytes, then wait TXFE and !BUSY under one absolute timeout.  RX waits for

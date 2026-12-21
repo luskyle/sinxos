@@ -505,3 +505,28 @@ ELF包含CTS mask/arm/handler路径，强制ELF无未解析符号。证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-cts-irq-20261222-reverse`。
 尚无真实CTS/RTS接线电气或GIC153模数状态中断验收；DMA、行规则/信号/回显、
 校验/停止位、软件流控、UART PWM/调制等仍未完成，`hardware_verified=false`。
+
+## PL011 帧格式与 termios 映射（2026-12-22）
+
+PL011核心新增`pl011_uart_configure_format`及显式格式结构：数据位5..8、校验
+开关、偶/奇、附加奇偶（stick）和1/2停止位，分别映射到LCR的WLEN/PEN/EPS/
+SPS/STP2并保留FEN。校验关闭时拒绝odd/stick组合；非法宽度不写寄存器。原
+`pl011_uart_configure`保留为固定8N1包装。总线、板级和管理器增加对应格式配置
+入口并继续执行pin租约、恢复和故障保留；自定义SET_CONFIG仍固定8N1。
+
+设备termios现接受CS5/CS6/CS7/CS8、PARENB、PARODD与CSTOPB，并继续要求
+CREAD|CLOCAL、零iflag/oflag/lflag、对称CRTSCTS或零流控；PARODD未带PARENB
+会被拒绝。`TCSETS/W/F`解析格式后调用lower格式入口，保存termios时保留帧格式，
+`TCGETS`可完整回读。stick parity只在核心API暴露，当前SinxOS termios没有
+CMSPAR接口；无校验/奇偶校验与1/2停止位的收发错误仍由PL011 RX error位报告。
+
+核心模型验证5N1、6E1、7O2和8E2+stick的精确LCR、非法宽度/无校验odd/stick
+拒绝和恢复；设备验证CS5/CS7、奇偶、2stop、TCGETS回读、非法独立PARODD及
+自定义SET_CONFIG重置8N1。10份反向控制均编译成功并被断言拒绝；完整serial/
+video回归和真实BSP ARM64栈构建通过，普通ELF包含格式配置/termios解析路径，
+强制ELF无未解析符号。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-framing-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-framing-20261222-reverse`。
+尚无真机线缆/对端帧格式、break、CMSPAR termios、软件流控或输入错误策略验收；
+DMA、canonical/行规则、UART PWM/调制等仍未完成，`hardware_verified=false`。

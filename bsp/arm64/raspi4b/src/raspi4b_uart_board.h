@@ -60,6 +60,9 @@ int raspi4b_uart_board_initialize(
 
 int raspi4b_uart_board_configure(struct raspi4b_uart_board_s *board,
                                  uint32_t baud_hz, bool flow_control);
+int raspi4b_uart_board_configure_format(
+  struct raspi4b_uart_board_s *board, uint32_t baud_hz, bool flow_control,
+  const struct pl011_uart_format_s *format);
 int raspi4b_uart_board_write(struct raspi4b_uart_board_s *board,
                              const uint8_t *bytes, size_t count,
                              unsigned int timeout_us);
