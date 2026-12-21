@@ -10,7 +10,7 @@ BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"
 CONFIG_LINES=()
 
 usage() {
-  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--pinctrl] [--pinctrl-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--xhci-hub-test] [--usb-storage-test --usb-storage-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,LUN,MA] [--usb-storage-crc32 FIRST,LAST] [--usb-hid-test --usb-hid-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,PROTOCOL,MA --usb-hid-expect COUNT,CRC,TIMEOUT_MS] [--usb-hid-runtime] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--wifi-bus-test] [--wifi-firmware-test] [--wifi-control-test] [--wifi-clm-test] [--wifi-caps-test] [--wifi-scan-test] [--wifi-runtime-test] [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--pinctrl] [--pinctrl-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--xhci-hub-test] [--usb-storage-test --usb-storage-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,LUN,MA] [--usb-storage-crc32 FIRST,LAST] [--usb-hid-test --usb-hid-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,PROTOCOL,MA --usb-hid-expect COUNT,CRC,TIMEOUT_MS] [--usb-hid-runtime] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--wifi-bus-test] [--wifi-firmware-test] [--wifi-control-test] [--wifi-clm-test] [--wifi-caps-test] [--wifi-scan-test] [--wifi-runtime-test] [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE] [--bt-firmware-test --bt-hcd FILE --bt-license FILE] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
   printf 'Wi-Fi firmware: %s --wifi-firmware-test [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE]\n' "$0"
   printf 'Use --wifi-control-test to also query firmware version and MAC via SDPCM/CDC.\n'
@@ -72,6 +72,7 @@ usage() {
   printf 'Use --wifi-bus-test to test BCM43455 RAM writes in 1/4-bit mode and restore RAM and inactive CR4 state.\n'
   printf 'Use --wifi-firmware-test to upload external firmware/NVRAM, verify it and test Function 2 startup.\n'
   printf 'External input overrides: --wifi-fw FILE --wifi-nvram FILE --wifi-clm FILE --wifi-license FILE.\n'
+  printf 'Bluetooth firmware diagnostic: %s --bt-firmware-test --bt-hcd FILE --bt-license FILE\n' "$0"
   printf 'Use --net-test to test IPv4 UDP socket binding without a network device.\n'
   printf 'Use --loopback-test to test IPv4 UDP payload delivery over software loopback.\n'
   printf 'Use --sd-readonly to enable the experimental read-only SD block device.\n'
@@ -155,6 +156,9 @@ WIFI_FW_PATH="${SINXOS_WIFI_FW:-/lib/firmware/brcm/brcmfmac43455-sdio.bin}"
 WIFI_NVRAM_PATH="${SINXOS_WIFI_NVRAM:-/lib/firmware/brcm/brcmfmac43455-sdio.raspberrypi,4-model-b.txt}"
 WIFI_CLM_PATH="${SINXOS_WIFI_CLM:-/lib/firmware/brcm/brcmfmac43455-sdio.clm_blob}"
 WIFI_LICENSE_PATH="${SINXOS_WIFI_LICENSE:-/usr/share/doc/linux-firmware/licenses/LICENCE.cypress.gz}"
+BT_FW_TEST=0
+BT_HCD_PATH=""
+BT_LICENSE_PATH=""
 NET_TEST=0
 LOOPBACK_TEST=0
 SD_READ_TEST=0
@@ -250,6 +254,16 @@ while [[ $# -gt 0 ]]; do
         --wifi-license) WIFI_LICENSE_PATH="$2" ;;
       esac
       shift 2 ;;
+    --bt-firmware-test) BT_FW_TEST=1; shift ;;
+    --bt-hcd|--bt-license)
+      if [[ $# -lt 2 ]]; then
+        printf 'Missing external input path for %s\n' "$1" >&2; exit 2
+      fi
+      case "$1" in
+        --bt-hcd) BT_HCD_PATH="$2" ;;
+        --bt-license) BT_LICENSE_PATH="$2" ;;
+      esac
+      shift 2 ;;
     --net-test) NET_TEST=1; shift ;;
     --loopback-test) NET_TEST=1; LOOPBACK_TEST=1; shift ;;
     --sd-readonly) SD_READONLY=1; shift ;;
@@ -310,6 +324,16 @@ if [[ "${WIFI_RUNTIME_TEST}" -eq 1 && "${NET_TEST}" -eq 1 ]]; then
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${SDIO_TEST}" -eq 1 ]]; then
   printf '%s\n' 'SDIO diagnostics are only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${BT_FW_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--bt-firmware-test is only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${BT_FW_TEST}" -eq 1 &&
+      ( -z "${BT_HCD_PATH}" || -z "${BT_LICENSE_PATH}" ||
+        ! -f "${BT_HCD_PATH}" || ! -f "${BT_LICENSE_PATH}" ) ]]; then
+  printf '%s\n' '--bt-firmware-test requires existing --bt-hcd and --bt-license files.' >&2
   exit 2
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${MAILBOX_TEST}" -eq 1 ]]; then
@@ -650,6 +674,33 @@ if [[ "${FIRMWARE_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"
   CONFIG_LINES+=("CONFIG_RASPI4B_FIRMWARE_SELFTEST=y")
 fi
+if [[ "${BT_FW_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-bt-firmware-test"
+  CONFIG_LINES+=("CONFIG_RASPI4B_FIRMWARE=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_GPIO_LED=y"
+                 "CONFIG_REGULATOR_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y"
+                 "CONFIG_RASPI4B_PINCTRL=y"
+                 "CONFIG_BCM2711_PINCTRL=y"
+                 "CONFIG_RASPI4B_BT_RESOURCES=y"
+                 "CONFIG_BCM2835_AUX_UART=y"
+                 "CONFIG_RASPI4B_BT_BUS=y"
+                 "CONFIG_BCM2835_AUX_GATE=y"
+                 "CONFIG_RASPI4B_BT_PLATFORM=y"
+                 "CONFIG_RASPI4B_BT_DEVICE=y"
+                 "CONFIG_HCI_H4=y"
+                 "CONFIG_HCI_TRANSPORT=y"
+                 "CONFIG_HCI_CONTROLLER=y"
+                 "CONFIG_HCI_BCM_PATCH=y"
+                 "CONFIG_HCI_BCM_BRINGUP=y"
+                 "CONFIG_RASPI4B_BT_HCI=y"
+                 "CONFIG_RASPI4B_BT_FIRMWARE_RESOURCE=y"
+                 "CONFIG_RASPI4B_BT_FIRMWARE_TEST=y")
+fi
 if [[ "${DMA}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-dma"
   CONFIG_LINES+=("CONFIG_RASPI4B_DMA=y" "CONFIG_BCM2835_DMA=y")
@@ -893,12 +944,19 @@ if [[ "${CLEAN}" -eq 1 ]]; then
 fi
 mkdir -p "${BUILD_DIR}"
 WIFI_CMAKE_ARGS=()
+BT_CMAKE_ARGS=()
 if [[ "${WIFI_FW_TEST}" -eq 1 ]]; then
   python3 "${ROOT_DIR}/scripts/prepare_bcm43455_resources.py" \
     --firmware "${WIFI_FW_PATH}" --nvram "${WIFI_NVRAM_PATH}" \
     --clm "${WIFI_CLM_PATH}" --license "${WIFI_LICENSE_PATH}" \
     --output "${BUILD_DIR}/wifi-resources"
   WIFI_CMAKE_ARGS+=("-DSINXOS_WIFI_RESOURCE_SOURCE=${BUILD_DIR}/wifi-resources/resources.c")
+fi
+if [[ "${BT_FW_TEST}" -eq 1 ]]; then
+  python3 "${ROOT_DIR}/scripts/prepare_bcm_hcd_resources.py" \
+    --hcd "${BT_HCD_PATH}" --license "${BT_LICENSE_PATH}" \
+    --output "${BUILD_DIR}/bt-firmware-resources"
+  BT_CMAKE_ARGS+=("-DSINXOS_BT_FIRMWARE_RESOURCE_SOURCE=${BUILD_DIR}/bt-firmware-resources/resources.c")
 fi
 CONFIG_FILE="${BUILD_DIR}/sinxos.config"
 CONFIG_TMP="$(mktemp "${BUILD_DIR}/.sinxos.config.XXXXXX")"
@@ -920,7 +978,7 @@ cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" -G Ninja \
   -DSINXOS_IRQ_DISPATCH="${DISPATCH_PATH}" \
   -DSINXOS_LINK_EVIDENCE="${EVIDENCE}" \
   -DCMAKE_EXPORT_COMPILE_COMMANDS="${EVIDENCE}" \
-  "${CMAKE_PROFILE[@]}" "${WIFI_CMAKE_ARGS[@]}"
+  "${CMAKE_PROFILE[@]}" "${WIFI_CMAKE_ARGS[@]}" "${BT_CMAKE_ARGS[@]}"
 cmake --build "${BUILD_DIR}" --target sinxos-init
 aarch64-none-elf-objcopy -O binary \
   "${BUILD_DIR}/sinxos-init" "${BUILD_DIR}/sinxos-rpi4b.img"

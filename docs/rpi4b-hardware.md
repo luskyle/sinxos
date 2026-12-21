@@ -5993,3 +5993,31 @@ Debian copyright实际生成：HCD 57622字节/291命令，许可23043字节；�
 强制ELF `81bf3a475a752fd2b1ac76e8d9a91576a26fefc1ac1a7fbb76d8d38f21c36e34`；
 证据`/tmp/sinxos-bt-firmware-resource-arm64-20261221`及归档。默认构建仍无
 固件。尚未提供CLI/启动消费者，未向硬件发送HCD，也未完成真实补丁下载。
+
+### 2026-12-21：BCM4345 固件 RAM 诊断入口（已构建，未加载真机）
+
+默认关闭的RASPI4B_BT_FIRMWARE_TEST在固件/CPRMAN初始化后读取VPU当前
+观测值作为显式父频契约，初始化真实蓝牙设备与HCI，调用带外部许可HCD的
+BCM4345 bring-up。成功路径核对型号、版本和BD_ADDR后先尝试健康close；
+close失败再recover_close。bring-up/初始化失败同样进入recover_close且不
+重放命令；清理失败或对象仍在时报告unknown_or_retained/reboot-required。
+只有完整bring-up成功且restored才输出
+`BTTEST PASS model=BCM4345C0 commands=291 restored=1 visual=unverified`
+（C5模型输出对应名称）；失败可区分`restored=1`和保留状态。
+
+build脚本增加`--bt-firmware-test --bt-hcd FILE --bt-license FILE`，只接受
+真实硬件且拒绝缺输入/QEMU；生成并传入显式资源源，只有专用配置启用默认
+关闭的TEST/RESOURCE。主机orchestration模型覆盖观测/设备/HCI失败、正常
+bring-up关闭、close失败恢复、清理失败保留和参数边界；完整蓝牙回归与配置
+隔离通过。实际使用Ubuntu bluez-firmware 1.2-7 C0生成291命令/57622字节与
+Debian许可23043字节，ARM64专用镜像SHA-256
+`60dc14b35bdfc80cffaf6b8fb6e40aca88e63cfd9cd7b2a52f638a7932c5cef9`，ELF SHA-256
+`a57d4db337475de3cebf09f9921d11d698846d39eb74dd02d5205e21afbc0a98`，
+确认包含诊断入口、嵌入资源和三组PASS/FAIL标记、无未解析符号。归档与清单见
+`/tmp/sinxos-bt-firmware-cli-archive-20261221`及
+`/tmp/sinxos-bt-firmware-cli-manifest-20261221.json`。
+
+本阶段没有加载镜像、操作串口/SD或发送HCI；VPU观测仍不是持续频率lease，
+`visual=unverified`明确表示无真机证据。尚待按原SD/CRC→WLAN两轮→只读
+pinctrl/core恢复顺序后，在单独授权的硬件窗口加载RAM镜像，验收Reset、
+补丁下载、后置版本/BD_ADDR、关闭/恢复和物理信号；之后才可推进ACL及协议栈。

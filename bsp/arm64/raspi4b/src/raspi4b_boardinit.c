@@ -39,6 +39,27 @@ static struct raspi4b_i2s_audio_s g_i2s_audio;
 #  include "raspi4b_i2s_tone.h"
 static struct raspi4b_i2s_tone_result_s g_i2s_tone;
 #endif
+#ifdef CONFIG_RASPI4B_BT_FIRMWARE_TEST
+#  include "sinxos/arch/arch.h"
+#  include "raspi4b_bt_firmware_test.h"
+static struct raspi4b_bt_firmware_test_result_s g_bt_firmware_test;
+
+static void bluetooth_test_number(unsigned int value)
+{
+  char digits[10];
+  unsigned int count = 0;
+  do
+    {
+      digits[count++] = (char)('0' + value % 10u);
+      value /= 10u;
+    }
+  while (value != 0);
+  while (count != 0)
+    {
+      up_putc(digits[--count]);
+    }
+}
+#endif
 #ifdef CONFIG_RASPI4B_PM
 #  include "raspi4b_pm.h"
 #endif
@@ -245,6 +266,41 @@ void board_late_initialize(void)
       while (*done != '\0')
         {
           up_putc(*done++);
+        }
+    }
+#endif
+
+#ifdef CONFIG_RASPI4B_BT_FIRMWARE_TEST
+  ret = raspi4b_bt_firmware_test_run(&g_bt_firmware_test);
+  if (ret == 0 && g_bt_firmware_test.restored &&
+      !g_bt_firmware_test.retained)
+    {
+      const char *prefix =
+        g_bt_firmware_test.model == HCI_BCM_MODEL_4345C0 ?
+        "BTTEST PASS model=BCM4345C0 commands=" :
+        "BTTEST PASS model=BCM4345C5 commands=";
+      while (*prefix != '\0')
+        {
+          up_putc(*prefix++);
+        }
+      bluetooth_test_number(g_bt_firmware_test.patch_commands);
+      const char *suffix =
+        " restored=1 visual=unverified\n";
+      while (*suffix != '\0')
+        {
+          up_putc(*suffix++);
+        }
+    }
+  else
+    {
+      raspi4b_console_error("run Bluetooth firmware diagnostic", ret);
+      const char *failed = g_bt_firmware_test.retained ?
+        "BTTEST FAIL state=unknown_or_retained recovery=reboot-required "
+        "visual=unverified\n" :
+        "BTTEST FAIL restored=1 visual=unverified\n";
+      while (*failed != '\0')
+        {
+          up_putc(*failed++);
         }
     }
 #endif

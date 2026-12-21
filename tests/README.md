@@ -1693,3 +1693,12 @@ C0/C5正确生成、错误文件名、空/截断/4097命令、缺BlueZ/Broadcom/
 和23043字节Debian copyright生成`/tmp/sinxos-bt-firmware-resource-20261221`；
 ARM64显式资源镜像/库和强制hci_bcm_bringup+资源符号ELF无未解析。默认镜像
 不嵌入固件。尚无CLI选文件/启动消费者/硬件发送。
+
+蓝牙固件RAM诊断入口回归（2026-12-21）：新增默认关闭的
+`RASPI4B_BT_FIRMWARE_TEST`及`--bt-firmware-test --bt-hcd --bt-license`。
+主机模型验证VPU观测、设备/HCI/固件配置传递、成功关闭、bring-up失败恢复、
+close失败再恢复、清理失败保留和空参数；配置隔离确认QEMU/缺输入拒绝及资源
+嵌入。实际Ubuntu bluez-firmware 1.2-7 C0生成291命令资源并构建ARM64专用
+镜像，含BTTEST PASS/FAIL标记与`raspi4b_bt_firmware_test_run`，普通默认镜像
+不包含。证据`/tmp/sinxos-bt-firmware-cli-manifest-20261221.json`；未加载到
+板卡，`visual=unverified`，不代表真机固件下载或Bluetooth可用。

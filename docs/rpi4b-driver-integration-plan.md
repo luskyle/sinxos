@@ -794,3 +794,11 @@ BCM4345C0/C5文件名、完整记录结构与1..4096上限，核对BlueZ/Broadco
 RASPI4B_BT_FIRMWARE_RESOURCE只嵌入显式CMake生成源，缺源拒绝。4个Python
 单测及真实外部C0/许可生成通过，ARM64真实库/普通镜像/强制2 API通过。尚无
 CLI文件选择、boot消费者、型号策略运行或真机下载。
+
+2026-12-21 蓝牙固件RAM诊断入口后续：新增默认关闭`RASPI4B_BT_FIRMWARE_TEST`，
+在已初始化固件/CPRMAN后以当前VPU观测作为显式父频契约，组合真实设备/HCI、
+嵌入C0/C5 HCD和bring-up；成功后正常close，失败recover且不重放。build脚本
+新增`--bt-firmware-test --bt-hcd FILE --bt-license FILE`，只接受真实硬件并
+生成可审计资源。主机orchestration模型、完整蓝牙/配置隔离及实际CLI ARM64
+镜像通过；输出PASS仅标visual=unverified，留有重试/保留失败标记。未加载
+板卡，不能把构建成功当作真机固件下载完成。

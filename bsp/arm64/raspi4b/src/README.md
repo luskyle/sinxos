@@ -22,6 +22,7 @@
 | `raspi4b_bt_platform` | 默认关闭的蓝牙平台适配器：把BT bus契约接到共享AUX门控bit0、CPRMAN VPU父频率观测和固件expgpio `BT_ON`；取得前后核对父频、先关断再开门控，上电后读回并等待120ms、关闭先断电，失败保留门控/电源供重试；父频持续稳定仍为调用者契约，尚无启动接线、HCI或真机 |
 | `raspi4b_bt_device` | 默认关闭的端到端蓝牙UART组合：进程内唯一owner，串接真实provider/bus；板级入口从当前FDT校验资源、已初始化CPRMAN/固件GPIO、六脚原始快照与受限pinctrl写入，组成identity UART和ARM timer。保留初始化/数据故障供recover_close，不注册boot/HCI；无真机 |
 | `raspi4b_bt_hci` | 默认关闭的设备到HCI绑定：确认蓝牙设备健康并接上有界transport，提供Reset、Local Version/Commands/Features、Buffer Size、BD_ADDR及原始exchange；正常关闭先停设备再注销transport，故障恢复先完整关闭设备、再清解析器/FAULT，绝不重发命令；无boot调用、ACL/固件或真机 |
+| `raspi4b_bt_firmware_test` | 默认关闭的专用RAM诊断：读取VPU观测作为显式父频契约，建立真实设备/HCI，下载显式嵌入的C0/C5许可HCD，校验版本/BD_ADDR并恢复关闭；失败走recover_close且不重放，仅专用镜像调用，未上板 |
 | `raspi4b_i2s_bus` | 默认关闭的I²S生命周期：真实resources/core/共享pinctrl组合，平台独占控制器/clock31并保证精确连续BCLK，按DOUT/DIN准入方向；收发前核对pin，停止后才可换速率；关闭先停/恢复核心，再恢复释放pin，最后平台release，故障保留供显式恢复；无实际provider/OS/DMA |
 | `raspi4b_i2s_clock` | 默认关闭的I²S时钟桥：把已验证PCM clock31对象绑定为platform acquire/set_rate/release回调；仅接受clock31、精确平均速率，先恢复/停止/卸载后再释放held，失败保留供重试；不含真实父PLL/provider或GPIO |
 | `raspi4b_i2s_device` | 默认关闭的端到端组合：DTB资源、原始pin快照、受限板级pinctrl、真实CPRMAN父源观察、PCM clock31、identity I²S映射与ARM timer；包装apply/write/read/restore/close/recover，发布时重绑all自引用与lease链，支持initialize_board从运行时FDT/全局CPRMAN发现父源，无启动调用/父PLL持续租约 |

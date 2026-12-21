@@ -11,6 +11,7 @@ BIN="${TMP_DIR}/bin"
 mkdir -p "${TEST_ROOT}/scripts" "${TEST_ROOT}/bsp/arm64/raspi4b/configs/cli" "${BIN}"
 cp "${ROOT_DIR}/scripts/build_rpi4b_cli.sh" "${TEST_ROOT}/scripts/"
 cp "${ROOT_DIR}/scripts/prepare_bcm43455_resources.py" "${TEST_ROOT}/scripts/"
+cp "${ROOT_DIR}/scripts/prepare_bcm_hcd_resources.py" "${TEST_ROOT}/scripts/"
 cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
   "${TEST_ROOT}/bsp/arm64/raspi4b/configs/cli/defconfig"
 printf 'original configuration\n' >"${TEST_ROOT}/.config"
@@ -1241,6 +1242,43 @@ if ! grep -Fxq -- "-DSINXOS_WIFI_RESOURCE_SOURCE=${wifi_fw_build}/wifi-resources
   printf 'Wi-Fi external resources were not isolated to the hardware build.\n' >&2
   exit 1
 fi
+mkdir -p "${TMP_DIR}/bt-inputs"
+printf '\001\374\000' >"${TMP_DIR}/bt-inputs/BCM4345C0.hcd"
+printf 'BCM firmware version 2.16\nBlueZ project has permission from Broadcom Corporation.\nCypress license applies.\n' \
+  >"${TMP_DIR}/bt-inputs/license.txt"
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --bt-firmware-test \
+  --bt-hcd "${TMP_DIR}/bt-inputs/BCM4345C0.hcd" \
+  --bt-license "${TMP_DIR}/bt-inputs/license.txt" \
+  >"${TMP_DIR}/bt-firmware-test.log" 2>&1
+bt_fw_build="${TEST_ROOT}/_build/raspi4b-cli-bt-firmware-test"
+bt_fw_config="${bt_fw_build}/seen.config"
+for line in CONFIG_RASPI4B_FIRMWARE=y CONFIG_RASPI4B_BT_FIRMWARE_TEST=y \
+  CONFIG_RASPI4B_BT_FIRMWARE_RESOURCE=y CONFIG_RASPI4B_BT_HCI=y \
+  CONFIG_HCI_BCM_BRINGUP=y CONFIG_RASPI4B_PINCTRL=y \
+  CONFIG_BCM2835_AUX_GATE=y CONFIG_BCM2835_AUX_UART=y \
+  CONFIG_BCM2711_CPRMAN=y CONFIG_BCM2835_FIRMWARE_GPIO=y; do
+  if ! grep -Fxq "${line}" "${bt_fw_config}"; then
+    printf 'Bluetooth firmware diagnostic dependency missing: %s\n' "${line}" >&2
+    exit 1
+  fi
+done
+if ! grep -Fxq -- "-DSINXOS_BT_FIRMWARE_RESOURCE_SOURCE=${bt_fw_build}/bt-firmware-resources/resources.c" \
+     "${bt_fw_build}/seen.cmake-options" ||
+   [[ ! -s "${bt_fw_build}/bt-firmware-resources/manifest.json" ]] ||
+   ! cmp -s "${TMP_DIR}/bt-inputs/BCM4345C0.hcd" \
+     "${bt_fw_build}/bt-firmware-resources/hcd.bin" ||
+   ! cmp -s "${TMP_DIR}/bt-inputs/license.txt" \
+     "${bt_fw_build}/bt-firmware-resources/firmware-license.txt" ||
+   grep -Fxq 'CONFIG_RASPI4B_BT_FIRMWARE_TEST=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --bt-firmware-test \
+     --bt-hcd "${TMP_DIR}/bt-inputs/BCM4345C0.hcd" \
+     --bt-license "${TMP_DIR}/bt-inputs/license.txt" \
+     >"${TMP_DIR}/bt-firmware-qemu.log" 2>&1 ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --bt-firmware-test \
+     >"${TMP_DIR}/bt-firmware-no-input.log" 2>&1; then
+  printf 'Bluetooth firmware inputs/resources were not isolated or required.\n' >&2
+  exit 1
+fi
 for missing in RASPI4B_WIFI_BUS_SELFTEST BCMF43455_FIRMWARE; do
   sed "/^CONFIG_${missing}=y$/d" "${wifi_fw_config}" \
     >"${TMP_DIR}/wifi-firmware-missing.config"
@@ -1675,7 +1713,7 @@ for missing in BCM2711_SPI SPI_EXCHANGE ARCH_ARM64 BUILD_FLAT SMP; do
     exit 1
   fi
 done
-for feature in BCM2835_I2S BCM2835_I2S_DEV RASPI4B_I2S_RESOURCES RASPI4B_I2S_BUS RASPI4B_I2S_CLOCK_ADAPTER RASPI4B_I2S_DEVICE RASPI4B_I2S_PROBE RASPI4B_I2S_AUDIO_DEV RASPI4B_I2S_AUDIO_BOOT RASPI4B_I2S_TONE RASPI4B_BT_RESOURCES RASPI4B_BT_BUS RASPI4B_BT_PLATFORM RASPI4B_BT_DEVICE RASPI4B_BT_HCI RASPI4B_BT_FIRMWARE_RESOURCE BCM2835_AUX_UART BCM2835_AUX_GATE HCI_H4 HCI_TRANSPORT HCI_CONTROLLER HCI_BCM_PATCH HCI_BCM_BRINGUP BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES BCM2711_SPI_MASTER SPI_EXCHANGE RASPI4B_SPI_BUS BCM2711_AUX_SPI RASPI4B_AUX_SPI_RESOURCES RASPI4B_AUX_SPI_BUS BCM2711_PWM RASPI4B_PWM_RESOURCES RASPI4B_PWM_BUS BCM2835_FRAMEBUFFER BCM2835_FRAMEBUFFER_SURFACE BCM2835_FRAMEBUFFER_DEV RASPI4B_FRAMEBUFFER_BUS RASPI4B_FRAMEBUFFER_EARLY RASPI4B_FRAMEBUFFER_PLATFORM RASPI4B_FRAMEBUFFER_SELFTEST RASPI4B_FRAMEBUFFER_DEV; do
+for feature in BCM2835_I2S BCM2835_I2S_DEV RASPI4B_I2S_RESOURCES RASPI4B_I2S_BUS RASPI4B_I2S_CLOCK_ADAPTER RASPI4B_I2S_DEVICE RASPI4B_I2S_PROBE RASPI4B_I2S_AUDIO_DEV RASPI4B_I2S_AUDIO_BOOT RASPI4B_I2S_TONE RASPI4B_BT_RESOURCES RASPI4B_BT_BUS RASPI4B_BT_PLATFORM RASPI4B_BT_DEVICE RASPI4B_BT_HCI RASPI4B_BT_FIRMWARE_RESOURCE RASPI4B_BT_FIRMWARE_TEST BCM2835_AUX_UART BCM2835_AUX_GATE HCI_H4 HCI_TRANSPORT HCI_CONTROLLER HCI_BCM_PATCH HCI_BCM_BRINGUP BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES BCM2711_SPI_MASTER SPI_EXCHANGE RASPI4B_SPI_BUS BCM2711_AUX_SPI RASPI4B_AUX_SPI_RESOURCES RASPI4B_AUX_SPI_BUS BCM2711_PWM RASPI4B_PWM_RESOURCES RASPI4B_PWM_BUS BCM2835_FRAMEBUFFER BCM2835_FRAMEBUFFER_SURFACE BCM2835_FRAMEBUFFER_DEV RASPI4B_FRAMEBUFFER_BUS RASPI4B_FRAMEBUFFER_EARLY RASPI4B_FRAMEBUFFER_PLATFORM RASPI4B_FRAMEBUFFER_SELFTEST RASPI4B_FRAMEBUFFER_DEV; do
   if grep -Fxq "CONFIG_${feature}=y" "${pinctrl_config}" ||
      grep -Fxq "CONFIG_${feature}=y" "${qemu_config}"; then
     printf 'Bus helper was enabled by an unrelated build option: %s\n' "${feature}" >&2

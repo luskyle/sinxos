@@ -641,3 +641,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 内核重构期间的新旧路径验证要求见
 [NuttX 解耦路线](../docs/nuttx-independence-roadmap.md)。
 | BT-012 | A/H | prepare_bcm_hcd_resources.py仅接受BCM4345C0/C5，验证1..4096条HCD记录和1MiB界、BlueZ/Broadcom/Cypress许可声明；成功生成原始HCD/许可/manifest/只读C资源，失败不建输出。真实Ubuntu 1.2-7 C0 57622字节/291命令与23043字节许可生成并ARM64编译，强制2 API链接；默认无固件，无CLI选择/启动消费者/真机。 |
+| BT-013 | A/H | 默认关闭RASPI4B_BT_FIRMWARE_TEST及--bt-firmware-test要求真实硬件和显式HCD/license，读VPU父频、初始化真实设备/HCI并嵌入C0/C5 bring-up；成功后PASS visual=unverified并关闭，失败recover_close不重放，保留状态另报FAIL；主机orchestration、真实CLI ARM64镜像及配置隔离通过。未加载真机，不证明物理下载/控制器可用。 |

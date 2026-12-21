@@ -279,6 +279,18 @@ config RASPI4B_BT_FIRMWARE_RESOURCE
 	  and BlueZ/Broadcom/Cypress notices. No firmware, selection or hardware
 	  action is enabled by default.
 
+config RASPI4B_BT_FIRMWARE_TEST
+	bool "Run the BCM4345 Bluetooth firmware RAM diagnostic"
+	depends on RASPI4B_BT_FIRMWARE_RESOURCE && RASPI4B_BT_HCI
+	depends on HCI_BCM_BRINGUP
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Dedicated hardware diagnostic: initialize the real Bluetooth UART/gate/
+	  power path, upload the embedded BCM4345C0 or C5 patch, verify version and
+	  BD_ADDR, then restore/close. Failure attempts recovery without replay and
+	  reports retained state. No normal boot path calls this option.
+
 config RASPI4B_I2S_TONE
 	bool "Run a bounded 48 kHz I2S TX diagnostic during board init"
 	depends on RASPI4B_I2S_DEVICE && !RASPI4B_I2S_PROBE && !RASPI4B_I2S_AUDIO_BOOT
