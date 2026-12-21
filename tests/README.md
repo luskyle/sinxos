@@ -2131,3 +2131,13 @@ RNG失败、Confirm/DHKey篡改、Peer Failed、容量、重入、错误命令�
 ARM64库/普通ELF/镜像/强制六API ELF通过，强制ELF无未解析符号，普通镜像无
 Responder入口。证据`/tmp/sinxos-smp-responder-arm64-20261221`及归档
 `/tmp/sinxos-smp-responder-final-archive-20261221`；尚无ACL/外设会话或真机。
+
+SMP Responder ACL适配回归（2026-12-21）：新增`test_smp_responder_client.c`，用
+真实Initiator经HCI ACL/L2CAP CID6与Responder Client完成Just Works并核对LTK，
+覆盖HCI Rand 8字节拼接、自身完成包前ACL输入暂存、Numeric确认与槽退休门控、
+最终DHKey Check后等待发起方加密、Encryption Change到ENCRYPTED/DISTRIBUTING、
+Identity/地址/CSRK接收与部分失败擦除、非SMP CID、非匹配事件、Peer Failed、
+槽占用、重入、容量和故障。41份反向控制全部编译成功并被断言拒绝；完整蓝牙
+回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制五API ELF通过。证据
+`/tmp/sinxos-smp-responder-client-arm64-20261221`及归档
+`/tmp/sinxos-smp-responder-client-final-archive-20261221`；尚无广告/连接组合或真机。

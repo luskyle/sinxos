@@ -1204,3 +1204,12 @@ Numeric和Passkey display/entry，Numeric在本端随机数发出后显式提示
 镜像/强制六API ELF通过，`hardware_verified=false`。下一步把Responder接到CID6
 ACL收发和peripheral连接会话，再做本地密钥分发/GATT服务端与真机验收；外设角色
 与全部20类硬件目标仍未完成。
+
+2026-12-21 Responder CID6/ACL后续：新增默认关闭`HCI_SMP_RESPONDER_CLIENT`，
+用HCI LE Rand驱动Responder密钥生成，经真实ACL分片/CID6重组推进配对，最终
+DHKey Check完整写出后等待发起方加密；支持HCI完成包前的ACL输入暂存、Encryption
+Change后的直接加密或Identity/地址/CSRK分发接收、部分密钥失败擦除和传输故障。
+真实Initiator双端Just Works/Numeric及分发模型、41份反向控制、完整回归、配置
+隔离及真实BSP ARM64库/普通ELF/镜像/强制五API ELF通过，普通镜像无客户端入口，
+`hardware_verified=false`。下一步组合广告→外设连接→Responder Client形成持续
+peripheral会话，再接本地密钥分发/GATT服务端；外设角色及全部20类硬件目标未完成。

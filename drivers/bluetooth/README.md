@@ -946,3 +946,26 @@ RNG失败、Peer Failed、容量、重入和卸载清零。59份错误实现全�
 断言拒绝；完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制六API
 ELF通过，强制ELF无未解析符号，普通镜像无Responder入口。尚无Responder到CID6
 ACL传输、广告/连接绑定、本地密钥分发、持久化或GATT服务端/真机配对验收。
+
+新增默认关闭的`HCI_SMP_RESPONDER_CLIENT`，把Responder动作引擎接到独占LE handle
+的CID6固定信道。initialize校验健康ACL调度器与未占用handle；start通过HCI LE Rand
+补齐P-256/nonce后等待Pairing Request，不主动排队PDU。step每轮至多写一个ACL
+分片或收一包，重组完整L2CAP后提交Responder；本地Pairing Failed和最终DHKey
+Check发送完最后分片才进入FAILED/WAIT_ENCRYPTION。对端ACL先于本端HCI完成包到达
+时保留已重组输入，等自身槽退休再推进，避免输出槽满时丢帧。
+
+Responder客户端不调用Start Encryption，只消费matching Encryption Change；成功后
+若Pairing Response协商到Initiator的Identity/Signing密钥，则进入DISTRIBUTING并按
+Identity Information→Identity Address→Signing Information接收，部分密钥/错序/
+畸形或Pairing Failed会擦除并发送失败。不支持本地Responder密钥分发、重连或外设
+广告/连接生命周期绑定。内部错误锁存FAULT，Reentrant step返回EBUSY；卸载清引擎
+秘密和接收密钥，不重置ACL调度器。
+
+模型用真实Initiator经L2CAP/ACL双端完成Just Works并核对相同LTK，覆盖Numeric
+确认与槽退休后的CONFIRM_NUMERIC门控、HCI Rand拼接、最终DHKey Check与等待发起方
+加密、Encryption Change到ENCRYPTED/DISTRIBUTING、三段密钥接收及失败擦除、ACL
+先到背压、非SMP CID、非匹配事件路由、Peer Failed、槽占用、容量、重入和故障。
+41份错误实现全部编译成功并被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及真实BSP
+ARM64库/普通ELF/镜像/强制五API ELF通过，强制ELF无未解析符号，普通镜像无
+Responder客户端入口。尚无广告→连接→配对→服务端生命周期、本地密钥分发、重连、
+持久化或真机配对验收。

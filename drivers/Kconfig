@@ -552,6 +552,17 @@ config HCI_SMP_RESPONDER
 	  advertising binding, local key distribution, persisted storage or
 	  hardware access.
 
+config HCI_SMP_RESPONDER_CLIENT
+	bool "Bluetooth SMP CID6 ACL responder and key receiver"
+	depends on HCI_SMP_RESPONDER && HCI_ACL_TX && HCI_ACL_REASSEMBLY && L2CAP_BASIC && HCI_CONTROLLER && HCI_EVENTS
+	default n
+	help
+	  Queue Responder actions as CID6 L2CAP frames through the ACL scheduler,
+	  source entropy from HCI LE Rand, reassemble initiator PDUs, wait for the
+	  initiator Encryption Change and receive requested Identity/Signing keys.
+	  No advertising/connection lifecycle, local key distribution, reconnect
+	  or hardware boot wiring.
+
 config HCI_SMP_CLIENT
 	bool "Bluetooth SMP CID6 ACL client and encryption coordinator"
 	depends on HCI_SMP_INITIATOR && HCI_ACL_TX && HCI_ACL_REASSEMBLY && L2CAP_BASIC && HCI_CONTROLLER && HCI_EVENTS
