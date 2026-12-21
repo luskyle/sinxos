@@ -124,3 +124,18 @@ close不确定保留静态文件并隔离binding，不再续期，worker只关�
 保留、5个boot场景和20份反向控制通过。正常ARM64镜像已提取命令、binding、
 worker、输入上层和实际驱动；默认配置无此功能，且没有默认目标/供电、boot
 自动打开或新增真机。完整20类目标和原SD恢复顺序继续保持。
+
+`RASPI4B_BT_RUNTIME` 把真实 BCM4345 固件 bring-up、板级 UART/HCI、HCI ACL、
+RAM Bond Store 与安全扫描/连接/配对/GATT 会话组合成显式运行时。initialize只在
+调用者请求时观测稳定VPU父频、上电初始化六脚/UART/HCI、加载外部许可HCD并初始化
+完整LE控制器与GATT会话；本端绑定存储由runtime持有，调用者的session.bond_store
+必须为空。start只从READY发起扫描；step按有界阶段推进并通过公开secure对象使用
+GATT enqueue/通知；numeric_confirm转发配对确认，Passkey display/entry走已实现
+20轮流程。
+
+正常close只允许READY/IDLE，顺序为安全会话卸载→HCI/设备正常关闭→清除RAM绑定；
+HCI关闭失败进入FAILED并保留资源。恢复只允许FAILED，先由BSP恢复电源/UART/引脚
+并丢弃在途ACL（不重放HCI），成功后才擦除安全会话、绑定与runtime内存；恢复失败
+继续保留，禁止自动重试。实现不创建OS线程、不注册CLI、不由boot自动调用，当前
+只是可组合、可失败恢复的驱动生命周期层。33份反向控制和完整蓝牙回归通过；真实
+BSP ARM64库/普通ELF/镜像/强制六API ELF通过，证据和首次配置失败归档见硬件指南。

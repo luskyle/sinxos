@@ -1130,3 +1130,14 @@ f5 MacKey/LTK，f6 R使用4字节小端passkey。display端无偏生成0..999999
 真实BSP ARM64库/普通ELF/镜像/强制九API ELF通过。仍无OOB、平台持久化后端/自动
 加载、Responder、Legacy LTK、多连接并发或真机配对/重连，蓝牙及全部20类硬件目标
 继续未完成。
+
+2026-12-21 板级蓝牙运行时组合后续：新增默认关闭`RASPI4B_BT_RUNTIME`，显式组合
+真实BCM4345许可HCD bring-up、BSP设备/HCI ACL、runtime自有RAM Bond Store、安全
+配对/Passkey、绑定重连与GATT会话。initialize只在显式调用时上电并初始化；start/
+step/numeric_confirm推进有界阶段；close只从READY/IDLE卸载会话、关闭HCI并擦除RAM；
+FAILED只能经BSP恢复设备/电源/UART/pins且成功后才清除会话/密钥，恢复失败继续
+保留并不重放HCI。33份反向控制、完整蓝牙回归和配置隔离通过；真实BSP ARM64库/
+普通ELF/镜像/强制六API ELF通过。首次证据漏开HCD资源/Bring-up/Patch依赖的配置
+失败已保留归档，补齐后1074个普通文件的最终构建通过并逐项校验清理。仍无
+OS worker线程、boot/CLI入口、默认扫描目标/策略、持久化或真机BCM4345验收，蓝牙
+及全部20类硬件目标继续未完成。

@@ -2065,3 +2065,14 @@ Client 39份、安全GATT 56份、Reconnect 38份错误实现全部编译成功�
 `/tmp/sinxos-passkey-arm64-20261221`和归档
 `/tmp/sinxos-passkey-final-archive-20261221`。尚无OOB、平台持久化、Responder、
 Legacy LTK、多连接并发或真机Passkey配对。
+
+板级蓝牙运行时组合回归（2026-12-21）：新增`test_bt_runtime.c`，以可控板级/HCI/
+bring-up/session替身验证父频失败、设备/HCI/bring-up/会话初始化失败清理、重试保留、
+正常关闭顺序、关闭失败后恢复、FAILED重复step不重放、GATT断连回READY和中断上下文
+拒绝。成功路径核对事件/LE掩码复制、runtime自有bond_store注入、bring-up结果、
+回调/超时转发、Numeric确认、GATT阶段及close清空对象。33份反向控制全部编译成功
+并被断言拒绝，完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制
+六API ELF通过，证据`/tmp/sinxos-bt-runtime-arm64-20261221`和归档
+`/tmp/sinxos-bt-runtime-final-archive-20261221`。首次漏开HCD资源/Bring-up/Patch
+依赖的配置失败保留在`/tmp/sinxos-bt-runtime-arm64-config-fail-20261221`及校验归档；
+当前无OS线程、boot/CLI入口、默认目标或真机BCM4345验收。

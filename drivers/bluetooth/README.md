@@ -853,3 +853,13 @@ Initiator 51份、Client 39份、安全GATT会话56份、Bond Store 48份、Reco
 擦除。完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制九API ELF
 通过；尚无OOB、平台持久化后端、Encryption/Link Key或本地密钥分发、Responder、
 Legacy LTK、多连接/ACL并发、boot运行或真机配对/重连。
+
+板级新增默认关闭的`RASPI4B_BT_RUNTIME`组合层：它把外部许可BCM4345 HCD bring-up、
+BSP设备/HCI ACL、runtime自有的4槽RAM Bond Store和安全GATT会话接入一个显式状态机。
+initialize完成上电、固件、控制器与安全会话初始化；start/step/numeric_confirm驱动
+扫描、连接、SMP/Numeric/Passkey、重连和GATT；公开`secure`供既有GATT enqueue与
+通知接口使用。正常close只从READY/IDLE执行安全会话卸载→HCI/设备关闭→RAM擦除；
+FAILED必须先由BSP恢复设备/电源/UART/pins，成功后才清除会话与密钥，失败继续
+保留且不重放HCI。33份反向控制、完整蓝牙回归、Pi 4B配置隔离和真实BSP ARM64库/
+普通ELF/镜像/强制六API ELF通过。入口不创建OS线程、不接boot/CLI、无默认目标/
+配对策略，也尚不代表BCM4345真机可用。

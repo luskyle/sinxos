@@ -6888,3 +6888,30 @@ ELF为`de632a089172c91f52bbb7827e1dd9b6a9037b1873badce10e1d991116939af9`。
 已逐项校验后清理。此次未访问或复位板卡，`hardware_verified=false`；尚无OOB、平台
 持久化后端/自动加载、可信封装、Responder、Legacy LTK、多连接/ACL并发、boot常驻
 或真机Passkey配对/重连，全部20类硬件范围和原物理恢复顺序保持。
+
+### 2026-12-21：板级 Bluetooth 运行时组合（模型，未上板）
+
+默认关闭的`RASPI4B_BT_RUNTIME`把真实BCM4345固件bring-up、设备/HCI ACL、runtime
+自有4槽RAM绑定、安全配对/Passkey/重连与GATT会话组合为一个显式状态机。initialize
+只在调用者请求时读取稳定VPU父频、初始化六脚/UART/电源、处理许可HCD、运行控制器
+初始化并建立安全会话；start/step/numeric_confirm推进扫描、连接、SMP/GATT；公开
+`secure`保留既有GATT操作入口。正常close要求READY/IDLE并按安全会话→HCI/设备→
+RAM绑定顺序清理；HCI关闭失败进入FAILED。恢复只允许FAILED，先恢复设备/电源/UART/
+pins并丢弃在途ACL，成功后才擦除会话与密钥，恢复失败保留且不重放HCI。
+
+组合模型覆盖父频、设备、HCI、bring-up、会话初始化失败及清理失败保留，成功配置/
+回调/超时转发、Numeric/GATT/断连、关闭顺序、关闭失败保留、重复FAILED step无重放
+和中断环境拒绝。33份反向控制、完整蓝牙回归及Pi 4B配置隔离通过；真实BSP ARM64
+库/普通ELF/镜像/强制六API ELF通过，强制ELF无未解析符号，普通镜像无runtime入口。
+普通ELF SHA-256为
+`c58f82d97e1134a2ef7f52fc3b6f5895ef76a4a21b4a6d58dc78b11465b2929c`，镜像为
+`5db2a1c4d3142e590bda8a6a91e0ae3413a4631dc4300ebb64b5c69523f123ba`，强制六API
+ELF为`a93336afb9bbc4530aa8146379d3a2d0a0b2b89f2523d4fa7624ed76cc967c29`。
+成功证据见`/tmp/sinxos-bt-runtime-arm64-20261221`及归档
+`/tmp/sinxos-bt-runtime-final-archive-20261221`，1074个普通文件与3个符号链接已校验
+后清理。首次漏开HCD资源/Bring-up/Patch的配置失败构建保存于
+`/tmp/sinxos-bt-runtime-config-fail-archive-20261221`及
+`/tmp/sinxos-bt-runtime-arm64-config-fail-20261221`（16个普通文件与3个符号链接）。
+此次未访问或复位板卡，`hardware_verified=false`；尚无OS worker线程、boot/CLI入口、
+默认目标/策略、平台持久化和真机固件/配对/GATT/重连验收，全部20类硬件范围和原
+物理恢复顺序保持。

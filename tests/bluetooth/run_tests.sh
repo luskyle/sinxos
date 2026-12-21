@@ -15,6 +15,7 @@ adapter_binary="$(mktemp)"
 patch_binary="$(mktemp)"
 bringup_binary="$(mktemp)"
 bt_test_binary="$(mktemp)"
+bt_runtime_binary="$(mktemp)"
 reassembly_binary="$(mktemp)"
 l2cap_binary="$(mktemp)"
 flow_binary="$(mktemp)"
@@ -37,7 +38,7 @@ secure_gatt_binary="$(mktemp)"
 bond_store_binary="$(mktemp)"
 reconnect_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${bt_test_binary}" "${reassembly_binary}" "${l2cap_binary}" "${flow_binary}" "${tx_binary}" "${events_binary}" "${scanner_binary}" "${initiator_binary}" "${connections_binary}" "${att_binary}" "${gatt_binary}" "${gatt_worker_binary}" "${session_binary}" "${smp_crypto_binary}" "${smp_ecc_binary}" "${smp_basic_binary}" "${le_security_binary}" "${smp_initiator_binary}" "${smp_client_binary}" "${secure_gatt_binary}" "${bond_store_binary}" "${reconnect_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${bt_test_binary}" "${bt_runtime_binary}" "${reassembly_binary}" "${l2cap_binary}" "${flow_binary}" "${tx_binary}" "${events_binary}" "${scanner_binary}" "${initiator_binary}" "${connections_binary}" "${att_binary}" "${gatt_binary}" "${gatt_worker_binary}" "${session_binary}" "${smp_crypto_binary}" "${smp_ecc_binary}" "${smp_basic_binary}" "${le_security_binary}" "${smp_initiator_binary}" "${smp_client_binary}" "${secure_gatt_binary}" "${bond_store_binary}" "${reconnect_binary}" "${fixture}"' EXIT
 
 python3 "${root}/tests/test_bcm_hcd_resources_unit.py"
 
@@ -101,6 +102,15 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_bt_firmware_test.c" \
   -o "${bt_test_binary}"
 "${bt_test_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/spi/include" \
+  -I"${root}/tests/gpio/include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${root}/bsp/arm64/raspi4b/src" \
+  -I"${root}/drivers/bluetooth" "${root}/tests/bluetooth/test_bt_runtime.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_bt_runtime.c" \
+  "${root}/drivers/bluetooth/hci_le_bond_store.c" -o "${bt_runtime_binary}"
+"${bt_runtime_binary}"
 
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
