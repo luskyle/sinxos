@@ -82,6 +82,9 @@
 #ifdef CONFIG_RASPI4B_LED_CLI
 #  include "raspi4b_led_shell.h"
 #endif
+#ifdef CONFIG_RASPI4B_GPIO_CLI
+#  include "raspi4b_gpio_shell.h"
+#endif
 #ifdef CONFIG_RASPI4B_OTP_CLI
 #  include "raspi4b_otp_shell.h"
 #endif
@@ -617,10 +620,10 @@ int sinxos_shell_main(int argc, char *argv[])
 {
   struct raspi4b_shell_console_s console = { 0 };
 #if defined(CONFIG_RASPI4B_USB_HID_RUNTIME) || defined(CONFIG_RASPI4B_BT_CLI) || \
-    defined(CONFIG_RASPI4B_LED_CLI) || defined(CONFIG_RASPI4B_OTP_CLI) || \
+    defined(CONFIG_RASPI4B_LED_CLI) || defined(CONFIG_RASPI4B_GPIO_CLI) || defined(CONFIG_RASPI4B_OTP_CLI) || \
     defined(CONFIG_RASPI4B_THERMAL_CLI) || defined(CONFIG_RASPI4B_PWM_CLI) || \
     defined(CONFIG_RASPI4B_EDID_CLI)
-  struct sinxos_shell_command_s extra_commands[7];
+  struct sinxos_shell_command_s extra_commands[8];
   unsigned int extra_count = 0;
 #  ifdef CONFIG_RASPI4B_USB_HID_RUNTIME
   extra_commands[extra_count++] = g_raspi4b_hid_command;
@@ -630,6 +633,9 @@ int sinxos_shell_main(int argc, char *argv[])
 #  endif
 #  ifdef CONFIG_RASPI4B_LED_CLI
   extra_commands[extra_count++] = g_raspi4b_led_command;
+#  endif
+#  ifdef CONFIG_RASPI4B_GPIO_CLI
+  extra_commands[extra_count++] = g_raspi4b_gpio_command;
 #  endif
 #  ifdef CONFIG_RASPI4B_OTP_CLI
   extra_commands[extra_count++] = g_raspi4b_otp_command;
@@ -652,7 +658,7 @@ int sinxos_shell_main(int argc, char *argv[])
     .prompt    = "sinxos-rpi4b> ",
     .reboot    = raspi4b_shell_reboot,
 #if defined(CONFIG_RASPI4B_USB_HID_RUNTIME) || defined(CONFIG_RASPI4B_BT_CLI) || \
-    defined(CONFIG_RASPI4B_LED_CLI) || defined(CONFIG_RASPI4B_OTP_CLI) || \
+    defined(CONFIG_RASPI4B_LED_CLI) || defined(CONFIG_RASPI4B_GPIO_CLI) || defined(CONFIG_RASPI4B_OTP_CLI) || \
     defined(CONFIG_RASPI4B_THERMAL_CLI) || defined(CONFIG_RASPI4B_PWM_CLI) || \
     defined(CONFIG_RASPI4B_EDID_CLI)
     .commands = extra_commands,

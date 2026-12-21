@@ -165,3 +165,30 @@ IRQ路由和GPIO节点调用链，两ELF的`nm -u`为空，`compile_commands.jso
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-board-bind-20261222-reverse`。
 尚无真实排针接线、GIC145/146边沿、任务信号实机投递或长期并发验收，
 `hardware_verified=false`。
+
+2026-12-22，默认关闭的`RASPI4B_GPIO_CLI`注册`gpio` shell命令，为显式节点
+和边沿IRQ路由提供受控实例入口。`gpio open PIN MODE [latch-low|latch-high]`
+仅接纳GPIO2..27，`MODE`为`float/up/down/output-low/output-high/rising/falling/both`；
+输出模式必须提供原隐藏latch断言，输入/边沿模式可在原pin为OUTPUT时提供
+该断言。上升/下降/双边沿先在`RASPI4B_GPIO_NODE_IRQ`配置下调用
+`raspi4b_gpio_irq_initialize_board`，再创建节点；节点初始化失败且未保留
+对象时立即关闭刚建立的IRQ路由，清理失败则保留为可恢复状态。
+
+`gpio status`只读报告当前pin模式、ready/registered/acquired/output/fault及
+IRQ路由状态；`gpio close`先关闭节点再关闭IRQ路由，任一步失败保留后续可
+重试状态；`gpio recover`对失败对象调用显式recover_close并保持先节点后
+路由的顺序。命令不自动选pin、不自动claim pin，也不在boot阶段实例化节点；
+用户仍须打开`/dev/gpioN`执行读写、poll或`GPIOC_REGISTER`信号注册。
+
+`test_gpio_shell.c`以有/无`CONFIG_RASPI4B_GPIO_NODE_IRQ`两种编译覆盖参数、
+模式与latch映射、重复打开、状态输出、先节点后路由关闭、路由创建/清理
+失败、节点初始化保留对象及恢复重试。23份反向控制全部编译成功并被断言
+拒绝；完整GPIO回归、Pi 4B配置隔离和真实BSP ARM64构建通过，普通镜像
+实际包含并注册`g_raspi4b_gpio_command`；强制19符号API ELF包含命令表、
+节点、板级IRQ/GPIO provider和信号分发链，两ELF的`nm -u`均为空，编译
+记录为897个唯一源文件。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-cli-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-cli-20261222-reverse`。
+尚无真实排针接线、GIC145/146边沿、任务信号实机投递或长期并发验收，
+`hardware_verified=false`。

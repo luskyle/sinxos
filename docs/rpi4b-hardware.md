@@ -8968,3 +8968,29 @@ ARM64构建编入896个唯一源文件；普通镜像无新增入口，强制16�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-board-bind-20261222-reverse`。
 尚无真实排针接线、GIC145/146边沿中断、任务信号实机投递或长期并发验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22：GPIO显式shell会话。新增默认关闭的`RASPI4B_GPIO_CLI`并注册
+`gpio status|open|close|recover`。open显式接受GPIO2..27、模式及可选原隐藏
+latch断言，支持float/up/down、output-low/output-high及rising/falling/both；
+输出模式必须给出latch断言，输入或边沿模式在原pin为OUTPUT时也须给出。
+启用`RASPI4B_GPIO_NODE_IRQ`时边沿模式先创建并绑定板级IRQ owner，再创建
+节点；节点初始化失败且未保留对象时立即关闭新路由，清理失败保留供recover。
+close按节点→IRQ路由关闭，recover按同序显式恢复；任一步失败保留剩余状态
+供重试。命令不在boot阶段选pin、claim pin或创建节点，用户仍需打开
+`/dev/gpioN`执行读写、poll和GPIOC_REGISTER信号注册。
+
+`test_gpio_shell.c`以启用/关闭IRQ路由两种编译覆盖命令参数、pin边界、全部
+模式与latch映射、重复打开、只读状态、IRQ先建后节点、失败回滚/保留、close/
+recover顺序及错误传播。23份反向控制全部编译成功并被断言拒绝；完整
+`tests/gpio/run_tests.sh`与Pi 4B配置隔离通过。真实BSP ARM64启用CLI后编入
+897个唯一源文件；普通镜像实际链接并注册`g_raspi4b_gpio_command`，保留
+命令→节点→IRQ provider→信号分发调用链；强制19符号API ELF与普通ELF的
+`nm -u`均为空。普通ELF SHA-256
+`c5bfde66915b4a57eea5d0d60a5fbab83f12becd026253817b5d697001faa814`，raw镜像
+`1d88b392097b1ae0b7745149683d70f12e2671aad61eeb449f433a385871518d`，强制ELF
+`f1452d57e08819e8db10b705840fd13ddbddce9fff0d2f9582ec4cf5f3137b85`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-cli-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-cli-20261222-reverse`。
+尚无真实排针接线、GIC145/146边沿中断、任务信号实机投递或长期并发验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

@@ -655,6 +655,18 @@ config RASPI4B_GPIO_NODE_IRQ
 	  open. No GIC route is created, no pin is selected and no boot call is
 	  supplied.
 
+config RASPI4B_GPIO_CLI
+	bool "Register the explicit Raspberry Pi 4B GPIO shell command"
+	depends on RASPI4B_GPIO_NODE
+	default n
+	help
+	  Register 'gpio status|open|close|recover' for one explicitly selected
+	  GPIO2..27 node. open requires the caller-selected mode and any original
+	  output-latch assertion; input modes allow the latch assertion when the pin
+	  is already an output. When RASPI4B_GPIO_NODE_IRQ is enabled, rising,
+	  falling and both modes explicitly create the board IRQ route before the
+	  node. No pin is selected, claimed or driven during boot.
+
 config RASPI4B_PINCTRL_SELFTEST
 	bool "Read all Raspberry Pi 4B header mux and pull configuration"
 	depends on RASPI4B_PINCTRL

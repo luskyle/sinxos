@@ -3016,3 +3016,17 @@ GPIO IRQ板级绑定回归（2026-12-22）：新增`test_gpio_irq_board_bind.c`�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-board-bind-20261222-arm64`，
 反向控制
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-board-bind-20261222-reverse`。
+
+GPIO显式shell会话回归（2026-12-22）：新增`test_gpio_shell.c`及
+`RASPI4B_GPIO_CLI`，以启用和关闭`RASPI4B_GPIO_NODE_IRQ`两种编译验证
+`gpio status|open|close|recover`、GPIO2..27边界、float/up/down/output-low/
+output-high/rising/falling/both模式映射、output必须latch断言、可选latch值、
+重复打开、只读状态、IRQ路由先建后节点、节点失败时路由回滚/保留、cleanup
+故障以及先节点后路由的close/recover重试。23份反向控制全部编译成功并被
+断言拒绝；完整GPIO回归及Pi 4B配置隔离通过。真实BSP ARM64普通ELF实际
+注册`g_raspi4b_gpio_command`并包含节点/IRQ链，强制19符号API ELF与普通
+ELF的`nm -u`均为空，编译记录897个唯一源文件。尚无真实排针接线、GIC边沿
+或任务信号实机投递，`hardware_verified=false`。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-cli-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-cli-20261222-reverse`。

@@ -1867,3 +1867,17 @@ GIC145/146边沿事件、任务信号实机投递或长期并发验收，`hardwa
 16符号API ELF通过；普通镜像无新增入口，两ELF的`nm -u`均为空，编译记录
 896个唯一源文件。尚无真实排针接线、GIC边沿或任务信号实机投递，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22 GPIO显式shell会话：新增默认关闭的`RASPI4B_GPIO_CLI`，注册
+`gpio status|open|close|recover`。open要求显式GPIO2..27、模式与需要时的原
+隐藏latch断言，支持float/up/down、output-low/output-high及rising/falling/both；
+输出必须提供latch断言，输入或边沿在原pin为OUTPUT时也必须提供。启用
+`RASPI4B_GPIO_NODE_IRQ`时边沿模式先绑定板级IRQ owner，再创建节点；节点
+初始化失败且未保留对象时立即关闭新路由，cleanup失败保留供recover。close
+先节点后路由，recover同样顺序执行显式恢复关闭，任一失败保留剩余状态。
+命令不在boot阶段选pin、claim pin或创建节点，用户仍需打开`/dev/gpioN`执行
+读写、poll及GPIOC_REGISTER信号注册。23份反向控制、完整GPIO回归、Pi 4B
+配置隔离及真实BSP ARM64构建通过；普通ELF实际链接并注册`g_raspi4b_gpio_command`及节点/IRQ链，强制19符号API ELF无未解析符号，编译记录897个唯一
+源文件。尚无真实排针接线、GIC145/146边沿或任务信号实机投递，
+`hardware_verified=false`，全部20类硬件目标仍未完成。下一步在受控接线板上
+执行`gpio open`、设备读写/信号注册与边沿触发验收，确认恢复和电气边界。
