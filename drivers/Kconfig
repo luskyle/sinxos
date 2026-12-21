@@ -33,6 +33,16 @@ config BCM2835_I2S
 	  mapped registers, pins and exact continuous PCM bit clock. Slave, TDM,
 	  DMA, IRQ, ALSA and board admission are not implemented.
 
+config BCM2835_I2S_DEV
+	bool "Character FIFO device over a BCM2835 I2S stream"
+	depends on BCM2835_I2S && !DISABLE_PSEUDOFS_OPERATIONS
+	default n
+	help
+	  Register a 0666 exclusive character stream around caller-owned I2S
+	  configure/write/read/restore/recover callbacks. Raw transfers are exact
+	  32-bit FIFO word multiples. Any hardware failure latches FAULT until an
+	  explicit restore/recover succeeds. No ALSA, mixing, DMA or async buffer.
+
 config SPI_EXCHANGE
 	bool "Use full-duplex SPI exchange and sequence descriptions"
 	default n

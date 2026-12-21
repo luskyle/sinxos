@@ -1548,3 +1548,9 @@ I²S恢复关闭探针验证（2026-12-21）：RASPI4B_I2S_PROBE默认关闭；�
 镜像包含实际initialize_board调用、PASS `mode=restore-only visual=unverified`
 及FAIL retained/reboot-required字符串；没有真机运行，不把PASS字符串存在当作
 硬件通过。
+
+I²S字符FIFO设备回归（2026-12-21）：`tests/i2s/test_dev.c`以真实fops模型
+覆盖独占open、格式/方向/超时/保留位拒绝、先restore再重配、分块TX/RX、RX
+失败清零、FAULT后显式restore、TX失败不重放、关闭失败保留、注销保护及锁/
+中断拒绝。12份错误源码全部编译并断言拒绝；ARM64真实库/普通镜像/强制2 API
+ELF通过，普通镜像无设备入口。无BSP注册、ALSA、DMA或真机验收。

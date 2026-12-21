@@ -661,3 +661,8 @@ clock31 acquire/set_rate/release，精确分频、串行释放、故障重试和
 2026-12-21 I²S恢复关闭探针：RASPI4B_I2S_PROBE默认关闭，专用镜像在板级
 clock发现后调用initialize_board(1)并立即close，不设速率/方向；PASS仅在完整
 恢复后输出且标visual=unverified，失败输出unknown/retained与reboot recovery。
+
+2026-12-21 I²S字符FIFO设备后续：BCM2835_I2S_DEV提供0666独占流、格式/状态/
+restore ioctl、有界raw 32位read/write、方向/超时/FAULT保护和关闭注销约束；
+TX不重放、RX失败清整段。12反向控制、主机fops、完整I²S/配置隔离和
+ARM64真实库/普通镜像/强制2 API通过。尚无BSP节点、ALSA/异步/DMA或真机。

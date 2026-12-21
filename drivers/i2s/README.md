@@ -84,3 +84,12 @@ ARM64硬件配置编译核心/资源/BSP真实库、普通镜像与强制十七A
 仍缺真实CPRMAN/clock/pinctrl/GPIO provider、DMA通道取得/IRQ/FIFO门限、
 slave/TDM/多格式、ALSA或音频设备、I²S/HDMI/PWM音频路由及真机逻辑分析仪/
 接收设备验收。公共核心和ARM64链接不代表I²S或音频硬件已经支持。
+
+默认关闭的`BCM2835_I2S_DEV`提供通用0666字符FIFO设备核心：独占open、
+`BCM2835_I2SIOC_SET/GET_FORMAT`、`RESTORE`和`STATUS`，原生32位FIFO字
+read/write每次有界4096字节，严格匹配配置方向与采样率/16..32位/绝对超时。
+重配先停旧流；任何硬件错误锁FAULT并拒绝继续数据，直到显式recover/restore。
+RX后段失败会清零整段调用者缓冲，TX不重放；seek始终ESPIPE。注销要求无open/
+configured/fault。它不注册板级节点、不实现ALSA/mixing/DMA/异步缓冲/mmap，
+也不证明实际音频设备。12份反向控制、主机fops模型及ARM64真实库/普通镜像/
+强制二API ELF通过；证据`/tmp/sinxos-i2s-dev-manifest-20261221.json`。

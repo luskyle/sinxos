@@ -5581,3 +5581,19 @@ FDT/CPRMAN父源/pinctrl快照与恢复关闭路径；引脚会短暂切到已�
 全局故障对象直到复位；不得作为音频、DMA/IRQ或全硬件PASS。实际ARM64专用
 镜像已构建，并核对initialize_board符号、PASS/FAIL标记和无未解析符号；尚未
 在Pi 4B运行，也未验证物理总线空闲/电气恢复。
+
+
+### 2026-12-21：I²S 字符 FIFO 设备核心（未注册 BSP 节点/无真机）
+
+默认关闭的`BCM2835_I2S_DEV`以调用者提供的configure/write/read/restore/
+recover回调注册0666独占字符流。ioctl设置/读取格式、显式restore和状态；
+raw读写严格为32位FIFO字倍数、每调用最多4096字节、使用配置方向与绝对超时。
+重配前恢复旧流；硬件错误锁FAULT，显式recover成功前拒绝继续数据/配置。
+RX任一后段失败清零整段调用者缓冲，TX已提交数据不重放。close失败保留open
+与故障；unregister拒绝open/configured/fault。seek为ESPIPE。
+
+真实fops模型覆盖独占open、格式/参数/方向、分块20字TX/RX、RX失败清零、
+写失败不置成功、恢复与关闭重试、注销保护及锁/中断；12份错误源码均编译
+并被断言拒绝。完整I²S/配置隔离和ARM64真实库、普通镜像/强制2 API通过。
+普通镜像无设备入口；证据`/tmp/sinxos-i2s-dev-manifest-20261221.json`。尚无
+板级节点、ALSA/mixing/DMA/异步缓冲/mmap或真机read/write验收。

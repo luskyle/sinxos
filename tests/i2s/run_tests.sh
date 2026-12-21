@@ -7,8 +7,9 @@ binary="$(mktemp)"
 adapter_binary="$(mktemp)"
 board_binary="$(mktemp)"
 bus_binary="$(mktemp)"
+dev_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${adapter_binary}" "${board_binary}" "${bus_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${adapter_binary}" "${board_binary}" "${bus_binary}" "${dev_binary}" "${fixture}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/i2s/test_i2s.c" \
@@ -75,3 +76,10 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
   "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
   "${libfdt}/fdt_check.c" -o "${bus_binary}"
 "${bus_binary}" "${fixture}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${root}/drivers/i2s" \
+  "${root}/tests/i2s/test_dev.c" \
+  "${root}/drivers/i2s/bcm2835_i2s_dev.c" -o "${dev_binary}"
+"${dev_binary}"
