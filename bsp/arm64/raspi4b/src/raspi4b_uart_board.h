@@ -76,6 +76,10 @@ int raspi4b_uart_board_flush(struct raspi4b_uart_board_s *board,
                              unsigned int timeout_us);
 int raspi4b_uart_board_set_break(struct raspi4b_uart_board_s *board,
                                  bool enable);
+int raspi4b_uart_board_modem_status(
+  struct raspi4b_uart_board_s *board, struct pl011_uart_modem_s *modem);
+int raspi4b_uart_board_set_rts(struct raspi4b_uart_board_s *board,
+                               bool asserted);
 int raspi4b_uart_board_stop(struct raspi4b_uart_board_s *board);
 int raspi4b_uart_board_restore(struct raspi4b_uart_board_s *board);
 int raspi4b_uart_board_recover(struct raspi4b_uart_board_s *board);

@@ -2832,6 +2832,20 @@ write_waiter阻止close/重配，结束必清break。11份反向控制编译成�
 证据`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-break-20261222-arm64`，
 反向控制`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-break-20261222-reverse`。
 
+PL011 modem状态与手动RTS回归（2026-12-22）：`test_pl011_uart.c`、
+`test_uart_bus.c`、`test_uart_board_device.c`、`test_pl011_uart_dev.c`与
+`test_uart_manager.c`新增CTS高低读取、自动流控隐藏RTS、手动RTS置位/清除/
+幂等、寄存器漂移、写读回与清理失败、pin租约、两针ENOTSUP、TIOCMGET及
+TIOCMSET/BIC/BIS、非法modem位、参数回绕/重叠、未配置/FAULT和错误锁存。
+设备只在四针路线桥接，接受RTS以外的modem控制位返回ENOTSUP，ENOTSUP/
+EBUSY不锁存而硬件错误锁存；管理器`g_bridge_ops`实际注册两个回调并传播
+板级/IRQ故障。30份反向控制编译成功并被断言拒绝；完整serial/video、Pi 4B
+配置隔离及真实BSP ARM64普通ELF调用链/强制modem API ELF（两者`nm -u`为空）
+通过。尚无真实CTS/RTS接线电平/波形或对端握手验收，DTR/DSR/DCD/RI、软件
+流控、canonical/DMA及实际启用UART2..5的DTB仍未完成，`hardware_verified=false`。
+证据`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-modem-20261222-arm64`，
+反向控制`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-modem-20261222-reverse`。
+
 Pi 4B I²C节点与late-init注册回归（2026-12-22）：扩展
 `test_bsp_device.c` 并新增 `test_i2c_boot.c`。node覆盖注册前board ready门槛、
 注册失败回滚与二次清理保留、忙打开不触碰板级、健康close先注销后关board、

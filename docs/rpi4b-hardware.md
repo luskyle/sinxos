@@ -8874,3 +8874,40 @@ pin且`nm -u`为空，强制四节点API ELF同时纳入真实`gpio_dev`、GPIO 
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-raspi4b-gpio-node-20261222-reverse`。
 尚无真实排针接线、逻辑分析仪/电平、GPIO中断事件、开漏实现或长期并发
 验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22：PL011 modem状态与手动RTS。核心新增`pl011_uart_modem_status`
+与`pl011_uart_set_rts`：每次操作核对完整寄存器快照，查询从`FR.CTS`读取真实
+输入并报告手动RTS；自动`RTSEn`接管输出时`rts_known=false`且隐藏缓存RTS。
+手动写入只改变`UARTCR.RTS`（bit 11；1使拉低有效的nUART RTS生效），核对
+漂移、写后读回并更新缓存；自动硬件流控运行时返回EBUSY。读故障、写入失败
+或读回失败按既有传输失败策略停机清FIFO并锁存FAULT，漂移锁存FAULT等待
+显式恢复，不重放数据。
+
+总线只在DTB启用的四针TX/RX/CTS/RTS路线提供状态与手动RTS，并先检查完整
+pin租约；两针路线对查询和写入都返回ENOTSUP。板级与UART管理器桥接保留
+故障并将正返回归一为EIO。字符设备新增`TIOCMGET`、`TIOCMSET`、`TIOCMBIC`
+和`TIOCMBIS`：只报告/控制CTS与手动RTS，自动流控下TIOCMGET只报告CTS，
+TIOCMSET/BIC/BIS拒绝除TIOCM_RTS外的位。未配置返回EAGAIN，FAULT返回
+EUCLEAN；缺回调、ENOTSUP和EBUSY不锁存设备故障，其余下层错误锁存。
+
+`tests/serial/test_pl011_uart.c`、`test_uart_bus.c`、
+`test_uart_board_device.c`、`test_pl011_uart_dev.c`和`test_uart_manager.c`
+覆盖CTS高低、自动RTS隐藏、手动RTS置位/清除/幂等、寄存器漂移、pin租约、
+读写/读回/清理失败、两针拒绝、非法modem位、回绕/重叠指针、未配置/FAULT、
+EBUSY/ENOTSUP/硬件错误分类及manager桥接。30份反向控制全部编译成功并被断言
+拒绝；完整`tests/serial/run_tests.sh`、`tests/video/run_tests.sh`和Pi 4B
+配置隔离通过。启用manager boot的真实BSP ARM64普通ELF包含核心、总线、
+板级与manager桥接链，`g_bridge_ops`偏移0x48/0x50分别解析为
+`bridge_modem_status`/`bridge_set_rts`；普通与强制modem API ELF的`nm -u`
+均为空，`compile_commands.json`的892条记录对应892个唯一源文件。普通ELF
+SHA-256 `34f120cff74d1abb131f998722db33e56e4cf8d31cf43d46b5eb68a22df312e6`，
+raw镜像
+`44307ed6e0e0a03098eff65d23d8b57b47a915598e48b94778f3eb6d14e577f3`，强制ELF
+`0d720d7959fabb2b5013a455650820e25dab3a9bd0f05a3c7f27b1e806207551`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-modem-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-modem-20261222-reverse`。
+尚无真实四针接线、CTS/RTS电平/波形、自动流控对端或掉线恢复验收；Pi 4B
+UART没有DTR/DSR/DCD/RI，软件流控、canonical/回显/信号、DMA、UART PWM/
+调制及真实启用UART2..5的DTB仍未完成，`hardware_verified=false`，全部20类
+硬件目标仍未完成。

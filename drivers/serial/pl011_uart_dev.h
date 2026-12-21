@@ -75,6 +75,11 @@ struct pl011_uart_dev_ops_s
               unsigned int timeout_us);
   int (*flush)(void *context, unsigned int timeout_us);
   int (*set_break)(void *context, bool enable);
+  /* Optional modem-status/manual-RTS extensions. modem_status returns CTS
+   * and whether manual RTS is observable; set_rts rejects automatic RTS flow
+   * control with -EBUSY. Both reject two-pin routes with -ENOTSUP. */
+  int (*modem_status)(void *context, struct pl011_uart_modem_s *modem);
+  int (*set_rts)(void *context, bool asserted);
   int (*discard)(void *context);
   int (*restore)(void *context);
   int (*recover)(void *context);
@@ -138,7 +143,10 @@ int pl011_uart_dev_tx_signal(struct pl011_uart_dev_s *dev);
  * optional symmetric CRTSCTS, noncanonical
  * VMIN/VTIME partial reads and bounded write/flush/drain through TCGETS/
  * TCSETS(and W/F)/TCFLSH/TCDRN, TIOCSBRK/TIOCCBRK and bounded TCSBRK/TCSBRKP;
- * line discipline flags remain rejected. A full-FIFO writer arms the shared TX interrupt and wakes on
+ * TIOCMGET reports CTS and manual RTS when observable, and TIOCMSET/BIC/BIS
+ * control only manual RTS when the four-pin route is present and automatic
+ * flow control is off. Unsupported modem bits are rejected. Line discipline
+ * flags remain rejected. A full-FIFO writer arms the shared TX interrupt and wakes on
  * FIFO space; a flow-controlled CTS-low writer arms the PL011 modem-status
  * interrupt. States that cannot produce either event retain the bounded
  * one-tick retry. No TX mixing or DMA is exposed yet.

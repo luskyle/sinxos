@@ -45,6 +45,12 @@ static unsigned int g_board_write_calls;
 static unsigned int g_board_flush_calls;
 static unsigned int g_board_break_calls;
 static bool g_board_break_state;
+static unsigned int g_board_modem_calls;
+static unsigned int g_board_set_rts_calls;
+static int g_board_modem_result;
+static int g_board_set_rts_result;
+static struct pl011_uart_modem_s g_board_modem;
+static bool g_board_rts_state;
 static unsigned int g_board_restore_calls;
 static unsigned int g_board_recover_calls;
 static unsigned int g_rx_read_calls;
@@ -266,6 +272,28 @@ int raspi4b_uart_board_set_break(struct raspi4b_uart_board_s *board,
   g_board_break_state = enable;
   if (!board->bus.uart.active || board->fault) return -EIO;
   log_event(enable ? 'b' : 'n');
+  return 0;
+}
+
+int raspi4b_uart_board_modem_status(
+  struct raspi4b_uart_board_s *board, struct pl011_uart_modem_s *modem)
+{
+  assert(board != NULL && board->identity == board && modem != NULL);
+  g_board_modem_calls++;
+  if (g_board_modem_result != 0) return g_board_modem_result;
+  *modem = g_board_modem;
+  log_event('m');
+  return 0;
+}
+
+int raspi4b_uart_board_set_rts(struct raspi4b_uart_board_s *board,
+                               bool asserted)
+{
+  assert(board != NULL && board->identity == board);
+  g_board_set_rts_calls++;
+  if (g_board_set_rts_result != 0) return g_board_set_rts_result;
+  g_board_rts_state = asserted;
+  log_event(asserted ? 't' : 'c');
   return 0;
 }
 
@@ -530,6 +558,12 @@ static void reset(void)
   g_board_flush_calls = 0;
   g_board_break_calls = 0;
   g_board_break_state = false;
+  g_board_modem_calls = 0;
+  g_board_set_rts_calls = 0;
+  g_board_modem_result = 0;
+  g_board_set_rts_result = 0;
+  memset(&g_board_modem, 0, sizeof(g_board_modem));
+  g_board_rts_state = false;
   g_board_restore_calls = 0;
   g_board_recover_calls = 0;
   g_rx_read_calls = 0;
@@ -655,6 +689,34 @@ int main(void)
          g_board_break_calls == 1 && g_board_break_state);
   assert(g_ops[0].set_break(g_ops[0].context, false) == 0 &&
          g_board_break_calls == 2 && !g_board_break_state);
+  assert(g_ops[0].modem_status != NULL && g_ops[0].set_rts != NULL);
+  struct pl011_uart_modem_s modem = { false, false, false };
+  g_board_modem = (struct pl011_uart_modem_s){ true, true, true };
+  assert(g_ops[0].modem_status(g_ops[0].context, &modem) == 0 &&
+         g_board_modem_calls == 1u && modem.cts && modem.rts &&
+         modem.rts_known);
+  assert(g_ops[0].set_rts(g_ops[0].context, true) == 0 &&
+         g_board_set_rts_calls == 1u && g_board_rts_state);
+  assert(g_ops[0].set_rts(g_ops[0].context, false) == 0 &&
+         g_board_set_rts_calls == 2u && !g_board_rts_state);
+  g_board_modem_result = -ENOTSUP;
+  assert(g_ops[0].modem_status(g_ops[0].context, &modem) == -ENOTSUP &&
+         g_board_modem_calls == 2u && !g_manager.slots[0].board.fault);
+  g_board_set_rts_result = -EBUSY;
+  assert(g_ops[0].set_rts(g_ops[0].context, true) == -EBUSY &&
+         g_board_set_rts_calls == 3u && !g_manager.slots[0].board.fault);
+  g_board_modem_result = 2;
+  assert(g_ops[0].modem_status(g_ops[0].context, &modem) == -EIO);
+  g_board_modem_result = -EIO;
+  g_manager.slots[0].board.fault = true;
+  assert(g_ops[0].modem_status(g_ops[0].context, &modem) == -EUCLEAN);
+  g_manager.slots[0].board.fault = false;
+  g_board_set_rts_result = -EIO;
+  g_manager.irq.fault = true;
+  assert(g_ops[0].set_rts(g_ops[0].context, true) == -EUCLEAN);
+  g_manager.irq.fault = false;
+  g_board_modem_result = 0;
+  g_board_set_rts_result = 0;
   assert(g_board_write_calls == 1 && g_rx_read_calls == 1 &&
          g_board_flush_calls == 1);
   assert(g_ops[0].ready(g_ops[0].context) == 0);

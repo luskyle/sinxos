@@ -42,6 +42,8 @@
 #define CR_UARTEN (1u << 0)
 #define CR_TXE (1u << 8)
 #define CR_RXE (1u << 9)
+#define CR_RTS (1u << 11)
+#define CR_RTSEN (1u << 14)
 #define CR_CTSEN (1u << 15)
 
 #define CAPACITY 32u
@@ -810,9 +812,110 @@ static void test_break_control(void)
   assert(pl011_uart_set_break(NULL, true) == -ENODEV);
 }
 
+static void test_modem_control(void)
+{
+  struct pl011_uart_s uart;
+  struct pl011_uart_modem_s modem;
+  unsigned int writes;
+
+  model_reset();
+  initialize(&uart);
+  modem = (struct pl011_uart_modem_s){ true, true, false };
+  assert(pl011_uart_modem_status(NULL, &modem) == -ENODEV);
+  assert(pl011_uart_set_rts(NULL, true) == -ENODEV);
+  assert(pl011_uart_modem_status(&uart, &modem) == -EINVAL);
+  assert(pl011_uart_set_rts(&uart, true) == -EINVAL);
+  assert(modem.cts && modem.rts && !modem.rts_known);
+
+  setup(&uart, false);
+  assert(pl011_uart_modem_status(&uart, NULL) == -EINVAL);
+  assert(pl011_uart_modem_status(&uart, &modem) == 0 && modem.cts &&
+         !modem.rts && modem.rts_known);
+  model.cts = false;
+  assert(pl011_uart_modem_status(&uart, &modem) == 0 && !modem.cts &&
+         !modem.rts && modem.rts_known);
+  assert(pl011_uart_set_rts(&uart, true) == 0 &&
+         (uart.current_cr & CR_RTS) != 0 &&
+         (model.regs[CR / 4] & CR_RTS) != 0 &&
+         (model.regs[CR / 4] & (CR_RTSEN | CR_CTSEN)) == 0);
+  assert(pl011_uart_modem_status(&uart, &modem) == 0 && !modem.cts &&
+         modem.rts && modem.rts_known);
+  writes = model.writes;
+  assert(pl011_uart_set_rts(&uart, true) == 0 && model.writes == writes);
+  assert(pl011_uart_set_rts(&uart, false) == 0 &&
+         (uart.current_cr & CR_RTS) == 0 &&
+         (model.regs[CR / 4] & CR_RTS) == 0);
+  assert(pl011_uart_modem_status(&uart, &modem) == 0 && !modem.rts);
+
+  setup(&uart, true);
+  assert((uart.current_cr & (CR_RTSEN | CR_CTSEN)) ==
+         (CR_RTSEN | CR_CTSEN));
+  assert(pl011_uart_modem_status(&uart, &modem) == 0 && modem.cts &&
+         !modem.rts && !modem.rts_known);
+  uart.current_cr |= CR_RTS;
+  model.regs[CR / 4] |= CR_RTS;
+  assert(pl011_uart_modem_status(&uart, &modem) == 0 && modem.cts &&
+         !modem.rts && !modem.rts_known);
+  writes = model.writes;
+  assert(pl011_uart_set_rts(&uart, true) == -EBUSY &&
+         model.writes == writes && !uart.fault && uart.active);
+
+  setup(&uart, false);
+  model.regs[CR / 4] ^= CR_RTS;
+  assert(pl011_uart_modem_status(&uart, &modem) == -EUCLEAN && uart.fault &&
+         !uart.active);
+  assert(pl011_uart_recover(&uart) == 0 && !uart.fault);
+  model_originals();
+
+  setup(&uart, false);
+  model.regs[IFLS / 4] = 0x2a;
+  assert(pl011_uart_set_rts(&uart, true) == -EUCLEAN && uart.fault &&
+         uart.active);
+  assert(pl011_uart_recover(&uart) == 0 && !uart.fault);
+  model_originals();
+
+  setup(&uart, false);
+  model.fail_read_offset = FR;
+  model.fail_read_count = 1;
+  assert(pl011_uart_modem_status(&uart, &modem) == -EIO && uart.fault &&
+         !uart.active);
+  model.fail_read_offset = -1;
+  assert(pl011_uart_recover(&uart) == 0 && !uart.fault);
+  model_originals();
+
+  setup(&uart, false);
+  model.fail_write_offset = CR;
+  model.fail_write_count = 1;
+  assert(pl011_uart_set_rts(&uart, true) == -EIO && uart.fault &&
+         !uart.active && uart.current_cr == 0);
+  model.fail_write_offset = -1;
+  assert(pl011_uart_recover(&uart) == 0 && !uart.fault);
+  model_originals();
+
+  setup(&uart, false);
+  model.ignore_write_offset = CR;
+  model.ignore_write_count = 1;
+  assert(pl011_uart_set_rts(&uart, true) == -EIO && uart.fault &&
+         !uart.active);
+  model.ignore_write_offset = -1;
+  assert(pl011_uart_recover(&uart) == 0 && !uart.fault);
+  model_originals();
+
+  setup(&uart, false);
+  model.fail_write_offset = CR;
+  model.fail_write_count = -1;
+  assert(pl011_uart_set_rts(&uart, true) == -EUCLEAN && uart.fault &&
+         uart.active);
+  model.fail_write_offset = -1;
+  model.fail_write_count = 0;
+  assert(pl011_uart_recover(&uart) == 0 && !uart.fault);
+  model_originals();
+}
+
 static void test_interrupt_context(void)
 {
   struct pl011_uart_s uart;
+  struct pl011_uart_modem_s modem = { false, false, false };
   uint8_t byte = 0;
 
   model_reset();
@@ -832,6 +935,8 @@ static void test_interrupt_context(void)
   assert(pl011_uart_write(&uart, &byte, 1, 10) == -EPERM);
   assert(pl011_uart_read(&uart, &byte, 1, 10) == -EPERM);
   assert(pl011_uart_flush(&uart, 10) == -EPERM);
+  assert(pl011_uart_modem_status(&uart, &modem) == -EPERM);
+  assert(pl011_uart_set_rts(&uart, true) == -EPERM);
   assert(pl011_uart_stop(&uart) == -EPERM);
   assert(pl011_uart_restore(&uart) == -EPERM);
   assert(pl011_uart_recover(&uart) == -EPERM);
@@ -937,6 +1042,7 @@ int main(void)
   test_nonblocking_tx_entry();
   test_framing_formats();
   test_break_control();
+  test_modem_control();
   puts("PL011 bounded polled UART tests passed.");
   return 0;
 }

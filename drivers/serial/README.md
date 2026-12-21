@@ -556,3 +556,37 @@ break。超时被视为正常结束，信号中断在关闭break后再返回错�
 尚无真实线缆/对端break时长或接收端验收；远端break仍按PL011错误位报告为行错误，
 IGNBRK/BRKINT等输入策略尚未实现；DMA、软件流控、canonical行规则、UART PWM/
 调制等仍未完成，`hardware_verified=false`。
+
+## PL011 modem 状态与手动 RTS（2026-12-22）
+
+PL011核心新增`pl011_uart_modem_status`与`pl011_uart_set_rts`。查询先核对
+完整配置快照，再从`FR.CTS`读取真实输入；手动模式下从已核对的`UARTCR.RTS`
+报告输出状态，自动`RTSEn`接管时返回`rts_known=false`且不把缓存位当作真实
+输出。手动RTS只写入`UARTCR.RTS`（bit 11；寄存器1对应拉低有效的nUART RTS），
+先核对漂移、写后读回并更新当前快照；自动硬件流控运行时拒绝改写并返回
+`-EBUSY`。读故障和写/读回故障执行停机清FIFO并锁存FAULT，漂移锁存FAULT
+等待显式恢复，不重放传输。此接口不主张Pi 4B四针UART不存在的DTR/DSR/
+DCD/RI信号。
+
+总线只在DTB选出的四针TX/RX/CTS/RTS路线上提供modem状态与手动RTS，并在每
+次操作前复核pin租约；两针路线对查询和写入都返回`-ENOTSUP`，避免把不存在
+的CTS/RTS误报为低电平。板级与管理器桥接执行相同的故障传播，正返回归一为
+`-EIO`。字符设备`TIOCMGET`只报告CTS与已知的手动RTS，自动流控时隐藏RTS；
+`TIOCMSET`/`TIOCMBIC`/`TIOCMBIS`只接受`TIOCM_RTS`，其他位返回`-ENOTSUP`。
+未配置返回`-EAGAIN`，设备FAULT返回`-EUCLEAN`；缺回调、`-ENOTSUP`和
+`-EBUSY`不锁存设备故障，其余下层错误锁存FAULT。BIC/BIS空请求不调用下层。
+
+核心/总线/板级/设备与管理器模型覆盖CTS高低、自动流控隐藏RTS、手动RTS
+置位/清除/幂等、寄存器漂移、pin租约、读/写/读回/清理失败、两针拒绝、
+非法modem位、参数回绕/重叠、未配置/FAULT、EBUSY/ENOTSUP与硬件错误锁存。
+30份反向控制全部编译成功并被断言拒绝；完整`tests/serial/run_tests.sh`、
+`tests/video/run_tests.sh`与Pi 4B配置隔离通过。启用UART管理器启动配置的真实
+BSP ARM64普通ELF保留核心、总线、板级和管理器桥接调用链，`g_bridge_ops`中
+`modem_status`/`set_rts`分别指向`bridge_modem_status`/`bridge_set_rts`；普通与
+强制modem API ELF的`nm -u`均为空。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-modem-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-modem-20261222-reverse`。
+尚无真实四针接线、CTS/RTS电平/波形、对端握手或故障恢复验收；DTR/DSR/
+DCD/RI、软件流控、canonical/回显/信号、DMA、UART PWM/调制及真实启用
+UART2..5的DTB仍未完成，`hardware_verified=false`。

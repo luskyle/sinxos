@@ -42,6 +42,7 @@
 #define CR_UARTEN (1u << 0)
 #define CR_TXE (1u << 8)
 #define CR_RXE (1u << 9)
+#define CR_RTS (1u << 11) /* Complement of nUART RTS: 1 asserts the line. */
 #define CR_RTSEN (1u << 14)
 #define CR_CTSEN (1u << 15)
 #define CR_STOP_MASK (CR_UARTEN | CR_TXE | CR_RXE)
@@ -613,6 +614,46 @@ int pl011_uart_set_break(struct pl011_uart_s *uart, bool enable)
       uart->current_lcr_h = lcr;
     }
   return 0;
+}
+
+int pl011_uart_modem_status(struct pl011_uart_s *uart,
+                            struct pl011_uart_modem_s *modem)
+{
+  if (up_interrupt_context()) return -EPERM;
+  if (!valid(uart) || modem == NULL) return !valid(uart) ? -ENODEV : -EINVAL;
+  if (uart->fault) return -EUCLEAN;
+  if (!uart->active) return -EINVAL;
+  int ret = matches(uart);
+  uint32_t frame = 0;
+  if (ret == 0) ret = read_frame(uart, &frame);
+  if (ret < 0) return transfer_failure(uart, ret);
+  modem->cts = (frame & FR_CTS) != 0;
+  modem->rts_known = !uart->flow_control;
+  modem->rts = modem->rts_known && (uart->current_cr & CR_RTS) != 0;
+  return 0;
+}
+
+int pl011_uart_set_rts(struct pl011_uart_s *uart, bool asserted)
+{
+  if (up_interrupt_context()) return -EPERM;
+  if (!valid(uart)) return -ENODEV;
+  if (uart->fault) return -EUCLEAN;
+  if (!uart->active) return -EINVAL;
+  if (uart->flow_control) return -EBUSY;
+  int ret = matches(uart);
+  uint32_t cr = asserted ? uart->current_cr | CR_RTS :
+                           uart->current_cr & ~CR_RTS;
+  if (ret == 0 && cr != uart->current_cr)
+    {
+      ret = write_verify(uart, UART_CR, cr);
+      if (ret < 0) return transfer_failure(uart, ret);
+      uart->current_cr = cr;
+    }
+  else if (ret < 0)
+    {
+      uart->fault = true;
+    }
+  return ret;
 }
 
 int pl011_uart_stop(struct pl011_uart_s *uart)

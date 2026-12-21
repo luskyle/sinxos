@@ -22,8 +22,10 @@
 #define LCR_H 0x2cu
 #define CR 0x30u
 #define IFLS 0x34u
+#define FR_CTS (1u << 0)
 #define FR_CLEAN 0x90u
 #define FR_TXFF (1u << 5)
+#define CR_RTS (1u << 11)
 
 static uint32_t g_regs[UART_SPAN / sizeof(uint32_t)];
 static struct bcm2711_gpio_s g_gpio;
@@ -436,6 +438,11 @@ int main(int argc, char **argv)
   assert(raspi4b_uart_board_status(&g_board, NULL) == -EINVAL);
   assert(raspi4b_uart_board_status(&g_board, &status) == -ENODEV);
   assert(memcmp(&status, &untouched, sizeof(status)) == 0);
+  struct pl011_uart_modem_s modem = { true, true, false };
+  assert(raspi4b_uart_board_modem_status(NULL, &modem) == -ENODEV);
+  assert(raspi4b_uart_board_set_rts(NULL, true) == -ENODEV);
+  assert(raspi4b_uart_board_modem_status(&g_board, &modem) == -ENODEV);
+  assert(raspi4b_uart_board_set_rts(&g_board, true) == -ENODEV);
 
   reset_success(2u, false);
   int serial = node("/soc/serial@7e201400");
@@ -510,6 +517,14 @@ int main(int argc, char **argv)
   assert(g_regs[CR / 4] == 0x301u);
   assert(raspi4b_uart_board_configure(&g_board, 115200u, true) == -ENOTSUP);
   assert(!g_board.fault);
+  unsigned int checks = g_pin_check_calls;
+  assert(raspi4b_uart_board_modem_status(&g_board, &modem) == -ENOTSUP &&
+         modem.cts && modem.rts && !modem.rts_known &&
+         g_pin_check_calls == checks);
+  assert(raspi4b_uart_board_modem_status(&g_board, NULL) == -EINVAL);
+  assert(raspi4b_uart_board_set_rts(&g_board, true) == -ENOTSUP &&
+         !g_board.fault && g_pin_check_calls == checks &&
+         g_regs[CR / 4] == 0x301u);
   uint8_t byte = 'Z';
   assert(raspi4b_uart_board_write(&g_board, &byte, 1, 1000) == 0);
   assert(g_regs[DR / 4] == 'Z');
@@ -540,6 +555,8 @@ int main(int argc, char **argv)
   assert(raspi4b_uart_board_write(&g_board, &byte, 1, 10) == -EPERM);
   assert(raspi4b_uart_board_read(&g_board, &byte, 1, 10) == -EPERM);
   assert(raspi4b_uart_board_flush(&g_board, 10) == -EPERM);
+  assert(raspi4b_uart_board_modem_status(&g_board, &modem) == -EPERM);
+  assert(raspi4b_uart_board_set_rts(&g_board, true) == -EPERM);
   assert(raspi4b_uart_board_stop(&g_board) == -EPERM);
   assert(raspi4b_uart_board_restore(&g_board) == -EPERM);
   assert(raspi4b_uart_board_recover(&g_board) == -EPERM);
@@ -555,9 +572,29 @@ int main(int argc, char **argv)
          g_pin_restore_calls == 1 && g_pin_release_calls == 1);
 
   reset_success(2u, true);
-  assert(raspi4b_uart_board_initialize(&g_board, &g_config) == 0);
-  assert(g_pin_count == 4u &&
-         raspi4b_uart_board_configure(&g_board, 115200u, true) == 0 &&
+  assert(raspi4b_uart_board_initialize(&g_board, &g_config) == 0 &&
+         g_pin_count == 4u);
+  modem = (struct pl011_uart_modem_s){ true, true, false };
+  assert(raspi4b_uart_board_modem_status(&g_board, &modem) == -EINVAL &&
+         raspi4b_uart_board_set_rts(&g_board, true) == -EINVAL &&
+         !g_board.fault);
+  assert(raspi4b_uart_board_configure(&g_board, 115200u, false) == 0);
+  g_regs[FR / 4] = FR_CLEAN | FR_CTS;
+  checks = g_pin_check_calls;
+  assert(raspi4b_uart_board_modem_status(&g_board, &modem) == 0 &&
+         modem.cts && !modem.rts && modem.rts_known &&
+         g_pin_check_calls == checks + 1u);
+  assert(raspi4b_uart_board_set_rts(&g_board, true) == 0 &&
+         (g_regs[CR / 4] & CR_RTS) != 0 &&
+         g_pin_check_calls == checks + 2u);
+  assert(raspi4b_uart_board_modem_status(&g_board, &modem) == 0 &&
+         modem.cts && modem.rts && modem.rts_known &&
+         g_pin_check_calls == checks + 3u);
+  assert(raspi4b_uart_board_set_rts(&g_board, false) == 0 &&
+         (g_regs[CR / 4] & CR_RTS) == 0 &&
+         g_pin_check_calls == checks + 4u);
+  assert(raspi4b_uart_board_stop(&g_board) == 0 && g_regs[CR / 4] == 0);
+  assert(raspi4b_uart_board_configure(&g_board, 115200u, true) == 0 &&
          g_regs[CR / 4] == 0xc301u);
   g_regs[FR / 4] = FR_CLEAN | FR_TXFF;
   assert(raspi4b_uart_board_write(&g_board, &byte, 1, 2) == -ETIMEDOUT);
@@ -565,6 +602,19 @@ int main(int argc, char **argv)
          g_cprman.leased && g_pin_active);
   assert(raspi4b_uart_board_recover(&g_board) == 0);
   assert(!g_board.fault && !g_board.bus.fault && g_board.ready);
+  assert(raspi4b_uart_board_configure(&g_board, 115200u, false) == 0);
+  g_pin_check_error = -EUCLEAN;
+  assert(raspi4b_uart_board_modem_status(&g_board, &modem) == -EUCLEAN &&
+         g_board.fault && g_board.bus.fault);
+  g_pin_check_error = 0;
+  assert(raspi4b_uart_board_recover(&g_board) == 0 && !g_board.fault);
+  assert(raspi4b_uart_board_configure(&g_board, 115200u, false) == 0);
+  g_pin_check_error = -EUCLEAN;
+  assert(raspi4b_uart_board_set_rts(&g_board, true) == -EUCLEAN &&
+         g_board.fault && g_board.bus.fault &&
+         g_regs[CR / 4] == 0x301u);
+  g_pin_check_error = 0;
+  assert(raspi4b_uart_board_recover(&g_board) == 0 && !g_board.fault);
   assert(raspi4b_uart_board_configure(&g_board, 115200u, true) == 0);
   g_pin_check_error = -EUCLEAN;
   assert(raspi4b_uart_board_write(&g_board, &byte, 1, 100) == -EUCLEAN);

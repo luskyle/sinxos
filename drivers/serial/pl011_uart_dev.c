@@ -732,6 +732,105 @@ static int interface_ioctl(struct file *file, int command,
           }
         break;
 
+      case TIOCMGET:
+        {
+          int *bits = (int *)(uintptr_t)argument;
+          struct pl011_uart_modem_s modem;
+          if (bits == NULL ||
+              wraps(bits, sizeof(*bits)) ||
+              overlaps(bits, sizeof(*bits), dev, sizeof(*dev)))
+            {
+              ret = -EINVAL;
+            }
+          else if (dev->fault)
+            {
+              ret = -EUCLEAN;
+            }
+          else if (!dev->configured)
+            {
+              ret = -EAGAIN;
+            }
+          else if (dev->ops.modem_status == NULL)
+            {
+              ret = -ENOTSUP;
+            }
+          else
+            {
+              memset(&modem, 0, sizeof(modem));
+              ret = dev->ops.modem_status(dev->ops.context, &modem);
+              if (ret < 0 && ret != -ENOTSUP && ret != -EBUSY)
+                {
+                  fail_device(dev);
+                }
+              else if (ret == 0)
+                {
+                  *bits = (modem.cts ? TIOCM_CTS : 0) |
+                          (modem.rts_known && modem.rts ?
+                           TIOCM_RTS : 0);
+                }
+            }
+        }
+        break;
+
+      case TIOCMSET:
+      case TIOCMBIC:
+      case TIOCMBIS:
+        {
+          const int *request = (const int *)(uintptr_t)argument;
+          bool asserted = false;
+          bool change = false;
+          if (request == NULL ||
+              wraps(request, sizeof(*request)) ||
+              overlaps(request, sizeof(*request), dev, sizeof(*dev)))
+            {
+              ret = -EINVAL;
+              break;
+            }
+          int bits = *request;
+          if ((bits & ~TIOCM_RTS) != 0)
+            {
+              ret = -ENOTSUP;
+              break;
+            }
+          if (command == TIOCMSET)
+            {
+              asserted = (bits & TIOCM_RTS) != 0;
+              change = true;
+            }
+          else if ((bits & TIOCM_RTS) != 0)
+            {
+              asserted = command == TIOCMBIS;
+              change = true;
+            }
+          if (!change)
+            {
+              ret = dev->fault ? -EUCLEAN :
+                    !dev->configured ? -EAGAIN : 0;
+              break;
+            }
+          if (dev->fault)
+            {
+              ret = -EUCLEAN;
+            }
+          else if (!dev->configured)
+            {
+              ret = -EAGAIN;
+            }
+          else if (dev->ops.set_rts == NULL)
+            {
+              ret = -ENOTSUP;
+            }
+          else
+            {
+              ret = dev->ops.set_rts(dev->ops.context, asserted);
+              if (ret < 0 && ret != -ENOTSUP && ret != -EBUSY)
+                {
+                  fail_device(dev);
+                }
+            }
+        }
+        break;
+
       case TCSBRK:
       case TCSBRKP:
         {

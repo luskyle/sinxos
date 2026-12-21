@@ -504,6 +504,63 @@ int raspi4b_uart_bus_set_break(struct raspi4b_uart_bus_s *bus, bool enable)
   return ret;
 }
 
+int raspi4b_uart_bus_modem_status(
+  struct raspi4b_uart_bus_s *bus, struct pl011_uart_modem_s *modem)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!valid(bus) || !bus->ready)
+    {
+      return -ENODEV;
+    }
+  if (bus->fault || bus->uart.fault)
+    {
+      return -EUCLEAN;
+    }
+  if (modem == NULL)
+    {
+      return -EINVAL;
+    }
+  if (!bus->resources.flow_control)
+    {
+      return -ENOTSUP;
+    }
+  int ret = check_pins(bus);
+  if (ret == 0)
+    {
+      ret = core_result(bus, pl011_uart_modem_status(&bus->uart, modem));
+    }
+  return ret;
+}
+
+int raspi4b_uart_bus_set_rts(struct raspi4b_uart_bus_s *bus, bool asserted)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!valid(bus) || !bus->ready)
+    {
+      return -ENODEV;
+    }
+  if (bus->fault || bus->uart.fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!bus->resources.flow_control)
+    {
+      return -ENOTSUP;
+    }
+  int ret = check_pins(bus);
+  if (ret == 0)
+    {
+      ret = core_result(bus, pl011_uart_set_rts(&bus->uart, asserted));
+    }
+  return ret;
+}
+
 int raspi4b_uart_bus_stop(struct raspi4b_uart_bus_s *bus)
 {
   if (up_interrupt_context())

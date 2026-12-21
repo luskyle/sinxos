@@ -209,6 +209,23 @@ static int bridge_set_break(void *context, bool enable)
          -EUCLEAN : ret;
 }
 
+static int bridge_modem_status(void *context,
+                               struct pl011_uart_modem_s *modem)
+{
+  struct raspi4b_uart_manager_slot_s *slot = context;
+  int ret = normal(raspi4b_uart_board_modem_status(&slot->board, modem));
+  return ret < 0 && (board_faulted(slot) || slot->manager->irq.fault) ?
+         -EUCLEAN : ret;
+}
+
+static int bridge_set_rts(void *context, bool asserted)
+{
+  struct raspi4b_uart_manager_slot_s *slot = context;
+  int ret = normal(raspi4b_uart_board_set_rts(&slot->board, asserted));
+  return ret < 0 && (board_faulted(slot) || slot->manager->irq.fault) ?
+         -EUCLEAN : ret;
+}
+
 static int bridge_discard(void *context)
 {
   struct raspi4b_uart_manager_slot_s *slot = context;
@@ -294,6 +311,8 @@ static const struct pl011_uart_dev_ops_s g_bridge_ops =
   .read = bridge_read,
   .flush = bridge_flush,
   .set_break = bridge_set_break,
+  .modem_status = bridge_modem_status,
+  .set_rts = bridge_set_rts,
   .discard = bridge_discard,
   .restore = bridge_restore,
   .recover = bridge_recover,

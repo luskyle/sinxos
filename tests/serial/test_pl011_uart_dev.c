@@ -117,6 +117,8 @@ struct model_s
   unsigned int reads;
   unsigned int flushes;
   unsigned int break_calls;
+  unsigned int modem_status_calls;
+  unsigned int set_rts_calls;
   unsigned int discards;
   unsigned int restores;
   unsigned int recovers;
@@ -130,6 +132,9 @@ struct model_s
   int write_arm_result;
   bool write_armed;
   bool break_active;
+  bool modem_cts;
+  bool modem_rts;
+  bool modem_known;
   unsigned int write_arm_calls;
   unsigned int write_cancel_calls;
   int configure_error;
@@ -137,6 +142,8 @@ struct model_s
   int read_error;
   int flush_error;
   int break_error;
+  int modem_status_error;
+  int set_rts_error;
   int discard_error;
   int restore_error;
   int recover_error;
@@ -364,6 +371,37 @@ static int model_set_break(void *context, bool enable)
   return 0;
 }
 
+static int model_modem_status(void *context,
+                              struct pl011_uart_modem_s *modem)
+{
+  assert(context == &g_model && g_model.configured && modem != NULL);
+  g_model.modem_status_calls++;
+  if (g_model.modem_status_error != 0)
+    {
+      int ret = g_model.modem_status_error;
+      g_model.modem_status_error = 0;
+      return ret;
+    }
+  modem->cts = g_model.modem_cts;
+  modem->rts = g_model.modem_rts;
+  modem->rts_known = g_model.modem_known;
+  return 0;
+}
+
+static int model_set_rts(void *context, bool asserted)
+{
+  assert(context == &g_model && g_model.configured);
+  g_model.set_rts_calls++;
+  if (g_model.set_rts_error != 0)
+    {
+      int ret = g_model.set_rts_error;
+      g_model.set_rts_error = 0;
+      return ret;
+    }
+  g_model.modem_rts = asserted;
+  return 0;
+}
+
 static int model_discard(void *context)
 {
   assert(context == &g_model && g_model.configured);
@@ -428,14 +466,16 @@ static const struct pl011_uart_dev_ops_s g_ops =
 {
   model_configure, model_configure_format, model_write_ready,
   model_write_byte, model_write_wait, model_write_cancel, model_read,
-  model_flush, model_set_break, model_discard, model_restore, model_recover,
-  model_ready, &g_model
+  model_flush, model_set_break, model_modem_status, model_set_rts,
+  model_discard, model_restore, model_recover, model_ready, &g_model
 };
 
 static void reset(void)
 {
   memset(&g_model, 0, sizeof(g_model));
   g_model.tx_ready_state = 1;
+  g_model.modem_cts = true;
+  g_model.modem_known = true;
   for (unsigned int i = 0; i < PL011_UART_DEV_MAX_XFER; i++)
     {
       g_model.rx[i] = (uint8_t)(i * 3u + 1u);
@@ -487,6 +527,8 @@ int main(void)
   struct termios termios;
   uint8_t tx[PL011_UART_DEV_MAX_XFER];
   uint8_t rx[PL011_UART_DEV_MAX_XFER];
+  int modem_bits;
+  int modem_request;
 
   reset();
   memset(&dev, 0, sizeof(dev));
@@ -583,7 +625,42 @@ int main(void)
   assert(g_registered_ops->ioctl(&file, TIOCCBRK, 0) == 0);
   assert(g_registered_ops->ioctl(&file, TIOCSBRK, 1) == -EINVAL);
   assert(g_registered_ops->ioctl(&file, TCSBRK, 0) == -EAGAIN);
+  modem_bits = 0x55aa;
+  assert(g_registered_ops->ioctl(&file, TIOCMGET, 0) == -EINVAL);
+  assert(g_registered_ops->ioctl(&file, TIOCMGET,
+           (unsigned long)(UINTPTR_MAX - 1u)) == -EINVAL);
+  assert(g_registered_ops->ioctl(&file, TIOCMGET,
+           (unsigned long)&dev) == -EINVAL);
+  assert(g_registered_ops->ioctl(&file, TIOCMGET,
+           (unsigned long)&modem_bits) == -EAGAIN && modem_bits == 0x55aa);
+  assert(g_registered_ops->ioctl(&file, TIOCMSET, 0) == -EINVAL);
+  assert(g_registered_ops->ioctl(&file, TIOCMSET,
+           (unsigned long)(UINTPTR_MAX - 1u)) == -EINVAL);
+  assert(g_registered_ops->ioctl(&file, TIOCMSET,
+           (unsigned long)&dev) == -EINVAL);
+  modem_request = TIOCM_RTS;
+  assert(g_registered_ops->ioctl(&file, TIOCMSET,
+           (unsigned long)&modem_request) == -EAGAIN);
+  assert(g_registered_ops->ioctl(&file, TIOCMBIS,
+           (unsigned long)&modem_request) == -EAGAIN);
+  assert(g_registered_ops->ioctl(&file, TIOCMBIC,
+           (unsigned long)&modem_request) == -EAGAIN);
+  modem_request = TIOCM_DTR;
+  assert(g_registered_ops->ioctl(&file, TIOCMSET,
+           (unsigned long)&modem_request) == -ENOTSUP);
+  assert(g_registered_ops->ioctl(&file, TIOCMBIS,
+           (unsigned long)&modem_request) == -ENOTSUP);
+  assert(g_registered_ops->ioctl(&file, TIOCMBIC,
+           (unsigned long)&modem_request) == -ENOTSUP);
+  modem_request = 0;
+  assert(g_registered_ops->ioctl(&file, TIOCMSET,
+           (unsigned long)&modem_request) == -EAGAIN);
+  assert(g_registered_ops->ioctl(&file, TIOCMBIS,
+           (unsigned long)&modem_request) == -EAGAIN);
+  assert(g_registered_ops->ioctl(&file, TIOCMBIC,
+           (unsigned long)&modem_request) == -EAGAIN);
   assert(!dev.fault && g_model.break_calls == 0);
+  assert(g_model.modem_status_calls == 0 && g_model.set_rts_calls == 0);
 
   memset(&termios, 0, sizeof(termios));
   assert(g_registered_ops->ioctl(&file, TCGETS,
@@ -673,6 +750,82 @@ int main(void)
   assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_GET_CONFIG,
            (unsigned long)&got) == 0 &&
          memcmp(&got, &cfg, sizeof(cfg)) == 0);
+  modem_bits = 0x55aa;
+  assert(g_registered_ops->ioctl(&file, TIOCMGET,
+           (unsigned long)&modem_bits) == 0 && modem_bits == TIOCM_CTS &&
+         g_model.modem_status_calls == 1u);
+  modem_request = 0;
+  assert(g_registered_ops->ioctl(&file, TIOCMSET,
+           (unsigned long)&modem_request) == 0 && !g_model.modem_rts &&
+         g_model.set_rts_calls == 1u);
+  modem_request = TIOCM_RTS;
+  assert(g_registered_ops->ioctl(&file, TIOCMSET,
+           (unsigned long)&modem_request) == 0 && g_model.modem_rts &&
+         g_model.set_rts_calls == 2u);
+  assert(g_registered_ops->ioctl(&file, TIOCMGET,
+           (unsigned long)&modem_bits) == 0 &&
+         modem_bits == (TIOCM_CTS | TIOCM_RTS));
+  assert(g_registered_ops->ioctl(&file, TIOCMBIC,
+           (unsigned long)&modem_request) == 0 && !g_model.modem_rts);
+  assert(g_registered_ops->ioctl(&file, TIOCMBIS,
+           (unsigned long)&modem_request) == 0 && g_model.modem_rts);
+  unsigned int rts_calls = g_model.set_rts_calls;
+  modem_request = 0;
+  assert(g_registered_ops->ioctl(&file, TIOCMBIS,
+           (unsigned long)&modem_request) == 0 &&
+         g_model.set_rts_calls == rts_calls);
+  assert(g_registered_ops->ioctl(&file, TIOCMBIC,
+           (unsigned long)&modem_request) == 0 &&
+         g_model.set_rts_calls == rts_calls);
+  modem_request = TIOCM_DTR | TIOCM_DSR | TIOCM_CAR | TIOCM_RNG | TIOCM_RTS;
+  assert(g_registered_ops->ioctl(&file, TIOCMSET,
+           (unsigned long)&modem_request) == -ENOTSUP &&
+         g_registered_ops->ioctl(&file, TIOCMBIS,
+           (unsigned long)&modem_request) == -ENOTSUP &&
+         g_registered_ops->ioctl(&file, TIOCMBIC,
+           (unsigned long)&modem_request) == -ENOTSUP &&
+         g_model.set_rts_calls == rts_calls && !dev.fault);
+  g_model.modem_known = false;
+  g_model.modem_rts = true;
+  assert(g_registered_ops->ioctl(&file, TIOCMGET,
+           (unsigned long)&modem_bits) == 0 && modem_bits == TIOCM_CTS);
+  g_model.modem_known = true;
+  g_model.modem_rts = false;
+
+  unsigned int modem_calls = g_model.modem_status_calls;
+  g_model.modem_status_error = -EBUSY;
+  modem_bits = 0x1234;
+  assert(g_registered_ops->ioctl(&file, TIOCMGET,
+           (unsigned long)&modem_bits) == -EBUSY && modem_bits == 0x1234 &&
+         g_model.modem_status_calls == modem_calls + 1u && !dev.fault);
+  modem_calls = g_model.modem_status_calls;
+  g_model.modem_status_error = -ENOTSUP;
+  assert(g_registered_ops->ioctl(&file, TIOCMGET,
+           (unsigned long)&modem_bits) == -ENOTSUP &&
+         g_model.modem_status_calls == modem_calls + 1u && !dev.fault);
+  rts_calls = g_model.set_rts_calls;
+  g_model.set_rts_error = -EBUSY;
+  modem_request = TIOCM_RTS;
+  assert(g_registered_ops->ioctl(&file, TIOCMSET,
+           (unsigned long)&modem_request) == -EBUSY && !g_model.modem_rts &&
+         g_model.set_rts_calls == rts_calls + 1u && !dev.fault);
+  rts_calls = g_model.set_rts_calls;
+  g_model.set_rts_error = -ENOTSUP;
+  assert(g_registered_ops->ioctl(&file, TIOCMSET,
+           (unsigned long)&modem_request) == -ENOTSUP &&
+         g_model.set_rts_calls == rts_calls + 1u && !dev.fault);
+  modem_calls = g_model.modem_status_calls;
+  rts_calls = g_model.set_rts_calls;
+  dev.ops.modem_status = NULL;
+  assert(g_registered_ops->ioctl(&file, TIOCMGET,
+           (unsigned long)&modem_bits) == -ENOTSUP && !dev.fault);
+  dev.ops.modem_status = model_modem_status;
+  dev.ops.set_rts = NULL;
+  assert(g_registered_ops->ioctl(&file, TIOCMSET,
+           (unsigned long)&modem_request) == -ENOTSUP && !dev.fault);
+  dev.ops.set_rts = model_set_rts;
+  assert(g_model.modem_status_calls == modem_calls &&
+         g_model.set_rts_calls == rts_calls);
   pollfd.events = POLLIN | POLLOUT;
   pollfd.revents = POLLERR;
   g_poll_notify_calls = 0;
@@ -869,6 +1022,41 @@ int main(void)
          !g_model.break_active);
   g_model.break_error = -EIO;
   assert(g_registered_ops->ioctl(&file, TIOCSBRK, 0) == -EIO && dev.fault);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0 &&
+         !dev.fault);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+
+  modem_calls = g_model.modem_status_calls;
+  rts_calls = g_model.set_rts_calls;
+  g_model.modem_status_error = -EIO;
+  modem_bits = 0x55aa;
+  assert(g_registered_ops->ioctl(&file, TIOCMGET,
+           (unsigned long)&modem_bits) == -EIO && dev.fault &&
+         modem_bits == 0x55aa && g_model.modem_status_calls == modem_calls + 1u);
+  assert(g_registered_ops->ioctl(&file, TIOCMGET,
+           (unsigned long)&modem_bits) == -EUCLEAN &&
+         g_model.modem_status_calls == modem_calls + 1u);
+  modem_request = TIOCM_RTS;
+  assert(g_registered_ops->ioctl(&file, TIOCMSET,
+           (unsigned long)&modem_request) == -EUCLEAN &&
+         g_model.set_rts_calls == rts_calls);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0 &&
+         !dev.fault);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+  rts_calls = g_model.set_rts_calls;
+  modem_calls = g_model.modem_status_calls;
+  g_model.set_rts_error = -EIO;
+  assert(g_registered_ops->ioctl(&file, TIOCMSET,
+           (unsigned long)&modem_request) == -EIO && dev.fault &&
+         g_model.set_rts_calls == rts_calls + 1u);
+  assert(g_registered_ops->ioctl(&file, TIOCMSET,
+           (unsigned long)&modem_request) == -EUCLEAN &&
+         g_model.set_rts_calls == rts_calls + 1u);
+  assert(g_registered_ops->ioctl(&file, TIOCMGET,
+           (unsigned long)&modem_bits) == -EUCLEAN &&
+         g_model.modem_status_calls == modem_calls);
   assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0 &&
          !dev.fault);
   assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,

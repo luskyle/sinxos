@@ -29,6 +29,7 @@
 #define FR_TXFF (1u << 5)
 #define FR_TXFE (1u << 7)
 #define LCR_FEN (1u << 4)
+#define CR_RTS (1u << 11)
 
 struct pl011_model_s
 {
@@ -573,6 +574,15 @@ int main(int argc, char **argv)
   assert(raspi4b_uart_bus_configure(&g_bus, 115200u, true) == -ENOTSUP);
   assert(raspi4b_uart_bus_configure(&g_bus, 115200u, false) == 0);
   assert(g_uart.regs[CR / 4] == 0x301u && g_bus.uart.active);
+  struct pl011_uart_modem_s modem = { true, true, false };
+  unsigned int pin_checks = g_pin_check_calls;
+  assert(raspi4b_uart_bus_modem_status(&g_bus, NULL) == -EINVAL);
+  assert(raspi4b_uart_bus_modem_status(&g_bus, &modem) == -ENOTSUP &&
+         modem.cts && modem.rts && !modem.rts_known);
+  assert(raspi4b_uart_bus_set_rts(&g_bus, true) == -ENOTSUP &&
+         !g_bus.fault && !g_bus.uart.fault &&
+         g_pin_check_calls == pin_checks &&
+         g_uart.regs[CR / 4] == 0x301u);
   uint8_t tx[] = { 'a', 'b', 'c' };
   assert(raspi4b_uart_bus_write(&g_bus, tx, sizeof(tx), 1000) == 0);
   assert(g_uart.transmitted_count == sizeof(tx) &&
@@ -598,6 +608,7 @@ int main(int argc, char **argv)
   assert(raspi4b_uart_bus_flush(&g_bus, 0) == -EINVAL);
 
   unsigned int reads = g_uart.reads, writes = g_uart.writes;
+  pin_checks = g_pin_check_calls;
   g_uart.interrupt = true;
   assert(raspi4b_uart_bus_configure(&g_bus, 230400, false) == -EPERM);
   assert(raspi4b_uart_bus_tx_ready(&g_bus) == -EPERM);
@@ -605,11 +616,14 @@ int main(int argc, char **argv)
   assert(raspi4b_uart_bus_write(&g_bus, tx, 1, 10) == -EPERM);
   assert(raspi4b_uart_bus_read(&g_bus, &rx, 1, 10) == -EPERM);
   assert(raspi4b_uart_bus_flush(&g_bus, 10) == -EPERM);
+  assert(raspi4b_uart_bus_modem_status(&g_bus, &modem) == -EPERM);
+  assert(raspi4b_uart_bus_set_rts(&g_bus, true) == -EPERM);
   assert(raspi4b_uart_bus_stop(&g_bus) == -EPERM);
   assert(raspi4b_uart_bus_restore(&g_bus) == -EPERM);
   assert(raspi4b_uart_bus_recover(&g_bus) == -EPERM);
   assert(raspi4b_uart_bus_close(&g_bus) == -EPERM);
-  assert(g_uart.reads == reads && g_uart.writes == writes);
+  assert(g_uart.reads == reads && g_uart.writes == writes &&
+         g_pin_check_calls == pin_checks);
   g_uart.interrupt = false;
 
   assert(raspi4b_uart_bus_stop(&g_bus) == 0 && !g_bus.uart.active);
@@ -628,6 +642,12 @@ int main(int argc, char **argv)
          g_pin_desired[3].state.pull == BCM2711_PIN_PULL_NONE);
   assert(raspi4b_uart_bus_configure(&g_bus, 115200u, true) == 0);
   assert(g_uart.regs[CR / 4] == 0xc301u);
+  assert(raspi4b_uart_bus_modem_status(&g_bus, &modem) == 0 && modem.cts &&
+         !modem.rts && !modem.rts_known);
+  unsigned int modem_writes = g_uart.writes;
+  assert(raspi4b_uart_bus_set_rts(&g_bus, true) == -EBUSY &&
+         g_uart.writes == modem_writes && !g_bus.fault &&
+         !g_bus.uart.fault && g_uart.regs[CR / 4] == 0xc301u);
   g_uart.cts = false;
   unsigned int tx_writes = g_uart.writes;
   assert(raspi4b_uart_bus_tx_ready(&g_bus) == 0);
@@ -638,6 +658,51 @@ int main(int argc, char **argv)
   assert(g_bus.fault && g_bus.uart.fault && g_platform_held && g_pin_active);
   assert(raspi4b_uart_bus_recover(&g_bus) == 0);
   assert(!g_bus.fault && !g_bus.uart.fault && g_platform_held && g_pin_active);
+  assert(raspi4b_uart_bus_configure(&g_bus, 115200u, false) == 0);
+  modem = (struct pl011_uart_modem_s){ true, true, false };
+  assert(raspi4b_uart_bus_modem_status(&g_bus, &modem) == 0 &&
+         !modem.cts && !modem.rts && modem.rts_known);
+  g_uart.cts = true;
+  assert(raspi4b_uart_bus_modem_status(&g_bus, &modem) == 0 &&
+         modem.cts && !modem.rts && modem.rts_known);
+  pin_checks = g_pin_check_calls;
+  assert(raspi4b_uart_bus_set_rts(&g_bus, true) == 0 &&
+         (g_uart.regs[CR / 4] & CR_RTS) != 0 &&
+         g_pin_check_calls == pin_checks + 1u);
+  assert(raspi4b_uart_bus_modem_status(&g_bus, &modem) == 0 &&
+         modem.cts && modem.rts && modem.rts_known);
+  g_uart.cts = false;
+  assert(raspi4b_uart_bus_modem_status(&g_bus, &modem) == 0 &&
+         !modem.cts && modem.rts && modem.rts_known);
+  assert(raspi4b_uart_bus_set_rts(&g_bus, false) == 0 &&
+         (g_uart.regs[CR / 4] & CR_RTS) == 0 &&
+         g_pin_check_calls == pin_checks + 4u);
+  g_uart.cts = true;
+
+  g_pin_check_error = -EUCLEAN;
+  assert(raspi4b_uart_bus_modem_status(&g_bus, &modem) == -EUCLEAN &&
+         g_bus.fault && g_pin_check_calls == pin_checks + 5u);
+  g_pin_check_error = 0;
+  assert(raspi4b_uart_bus_recover(&g_bus) == 0 &&
+         raspi4b_uart_bus_configure(&g_bus, 115200u, false) == 0);
+  g_pin_check_error = -EUCLEAN;
+  assert(raspi4b_uart_bus_set_rts(&g_bus, true) == -EUCLEAN &&
+         g_bus.fault && g_pin_check_calls == pin_checks + 8u &&
+         g_uart.regs[CR / 4] == 0x301u);
+  g_pin_check_error = 0;
+  assert(raspi4b_uart_bus_recover(&g_bus) == 0 &&
+         raspi4b_uart_bus_configure(&g_bus, 115200u, false) == 0);
+  g_uart.fail_write_offset = CR;
+  g_uart.fail_write_count = 1;
+  assert(raspi4b_uart_bus_set_rts(&g_bus, true) == -EIO &&
+         g_bus.fault && g_bus.uart.fault && !g_bus.uart.active);
+  assert(raspi4b_uart_bus_recover(&g_bus) == 0);
+  assert(raspi4b_uart_bus_configure(&g_bus, 115200u, false) == 0);
+  g_uart.fail_read_offset = FR;
+  g_uart.fail_read_count = 1;
+  assert(raspi4b_uart_bus_modem_status(&g_bus, &modem) == -EIO &&
+         g_bus.fault && g_bus.uart.fault);
+  assert(raspi4b_uart_bus_recover(&g_bus) == 0);
   assert(raspi4b_uart_bus_configure(&g_bus, 115200u, false) == 0);
   unsigned int count_before = g_uart.transmitted_count;
   g_pin_check_error = -EUCLEAN;
@@ -685,6 +750,9 @@ int main(int argc, char **argv)
          g_pin_desired[1].pin == 5u &&
          raspi4b_uart_bus_configure(&g_bus, 115200u, true) == -ENOTSUP);
   assert(raspi4b_uart_bus_configure(&g_bus, 115200u, false) == 0);
+  assert(raspi4b_uart_bus_modem_status(&g_bus, &modem) == -ENOTSUP &&
+         raspi4b_uart_bus_set_rts(&g_bus, true) == -ENOTSUP &&
+         !g_bus.fault);
   assert(raspi4b_uart_bus_close(&g_bus) == 0);
 
   puts("Pi 4B PL011 UART bus lifecycle tests passed.");

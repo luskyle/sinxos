@@ -71,12 +71,12 @@
 | `raspi4b_edid` | 默认关闭的只读显示EDID读取：通过当前Pi 4B FDT校验的mailbox映射和256字节持久缓冲调用Raspberry Pi firmware EDID tag，最多读取并保留8块1024字节，失败不发布；不改变HDMI模式、HPD、framebuffer或OS节点 |
 | `raspi4b_edid_shell` | 默认关闭的`edid status|read`命令：status仅报告上次成功读取的内存快照，read显式执行一次有界EDID mailbox读取并输出manufacturer/product/serial/version/input/尺寸/块数；失败保留旧快照与last_error，不改HDMI/framebuffer |
 | `raspi4b_uart_resources` | 默认关闭的PL011 UART2..5只读DTB校验：精确0x200映射、共享GIC153、CPRMAN clock19/clock20及名字、PrimeCell ID、ALT4 TX/RX或TX/RX/CTS/RTS引脚、pinctrl/GPIO/MMIO冲突；DMA拒绝、禁用节点拒绝，不访问MMIO/console或取得资源。公共`PL011_UART`轮询核心已有主机/ARM64链接证据，但尚未接入本BSP |
-| `raspi4b_uart_bus` | 默认关闭的UART2..5生命周期：组合真实资源、共享pinctrl、原pin/ALT4租约、轮询PL011核心和显式时钟平台；每次数据操作前核对pin，故障按核心→pin→平台顺序保留，只允许健康核心故障在线recover，其它状态走recover_close；无全局实例、IRQ/DMA/OS节点或boot调用 |
+| `raspi4b_uart_bus` | 默认关闭的UART2..5生命周期：组合真实资源、共享pinctrl、原pin/ALT4租约、轮询PL011核心和显式时钟平台；每次数据操作前核对pin，故障按核心→pin→平台顺序保留，只允许健康核心故障在线recover，其它状态走recover_close；四针路线提供modem CTS/手动RTS查询与写入，两针ENOTSUP；无全局实例、IRQ/DMA/OS节点或boot调用 |
 | `raspi4b_uart_clock` | 默认关闭的共享UART平台时钟适配器：按UART2..5消费者位共享唯一clock19固定振荡器租约，每消费者取得/释放前后只读核对clock20，最后一个释放才恢复CPRMAN；失败保留位/对账状态和FAULT供重试，不提供持续APB证明、GPIO/power所有权或真机验收 |
-| `raspi4b_uart_board` | 默认关闭的UART2..5板级provider：绑定当前FDT、全局CPRMAN/受限pinctrl、direct MMIO、ARM timer与clock19/20适配器；可注入共享clock适配器，构造resident对象并提供configure/收发/stop/restore/recover/close/status，保留各阶段故障。没有自动boot实例、共享GIC153、OS节点或真实接线验收 |
+| `raspi4b_uart_board` | 默认关闭的UART2..5板级provider：绑定当前FDT、全局CPRMAN/受限pinctrl、direct MMIO、ARM timer与clock19/20适配器；可注入共享clock适配器，构造resident对象并提供configure/收发/stop/restore/recover/close/status及modem/manual RTS透传，保留各阶段故障。没有自动boot实例、共享GIC153、OS节点或真实接线验收 |
 | `raspi4b_uart_irq` | 默认关闭的UART2..5共享GIC153分发：独占一个level-high handler，以pending/handle/quiesce登记各启用实例；RX/RT与按需TXIM均在静默时摘除，未覆盖UART禁止enable，异常屏蔽并锁存FAULT；不含PL011 MMIO/RX/TX队列编程或真机中断验收 |
 | `raspi4b_uart_rx` | 默认关闭的RX/TX/CTS共享GIC153绑定：安装PL011_RX环、核对RX/RT位，FIFO满时临时启用TXIM，四针流控CTS低时清旧状态并临时启用CTSMIM；事件先关闭对应源再唤醒写者；含flush、通知故障保留和owner恢复关闭；不含bootline、termios或真机中断验收 |
-| `raspi4b_uart_manager` | 默认关闭的UART2..5全局组合：共享一个clock19适配器和GIC153 owner，每个已启用UART建立独立board/RX/字符设备并核对静默后注册`/dev/ttyS2..5`；RX通知转发`POLLIN/POLLERR`、查询软件环就绪并提交有界read等待唤醒；write桥接逐字节TX/CTS就绪与FIFO入队，上层提供raw termios和有界阻塞/轮询写；支持局部或整组故障恢复、已打开流FAULT隔离、整组预检关闭及失败重试；无TX IRQ/DMA或真机验收 |
+| `raspi4b_uart_manager` | 默认关闭的UART2..5全局组合：共享一个clock19适配器和GIC153 owner，每个已启用UART建立独立board/RX/字符设备并核对静默后注册`/dev/ttyS2..5`；RX通知转发`POLLIN/POLLERR`、查询软件环就绪并提交有界read等待唤醒；write桥接逐字节TX/CTS就绪与FIFO入队，上层提供raw termios和有界阻塞/轮询写；支持局部或整组故障恢复、已打开流FAULT隔离、整组预检关闭及失败重试；四针modem状态/手动RTS桥接到字符设备，自动流控拒绝改写；无TX IRQ/DMA或真机验收 |
 | `raspi4b_uart_manager_boot` | 默认关闭的late-init注册：固件/CPRMAN就绪后以固定48 MHz上限和250..500 MHz APB范围启动唯一UART2..5管理器，注册原始独占`/dev/ttyS2..5`；拒绝重复启动并自动清理保留失败，不配置流、不发数据、无termios或真机验收 |
 | `raspi4b_mailbox` | 校验固定 DMA 地址窗口，供独占 mailbox 的固件版本、温度和 UART 时钟诊断使用 |
 | `raspi4b_pcie` | 解析 PCIe 资源；独立诊断在看门狗保护下初始化桥、窗口、VL805 BAR 与固件复位 |

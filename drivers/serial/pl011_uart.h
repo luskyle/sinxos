@@ -28,6 +28,13 @@ struct pl011_uart_format_s
   bool stick;
 };
 
+struct pl011_uart_modem_s
+{
+  bool cts;
+  bool rts;
+  bool rts_known; /* False while hardware RTS flow control owns the pin. */
+};
+
 struct pl011_uart_s
 {
   struct pl011_uart_s *identity;
@@ -108,6 +115,15 @@ int pl011_uart_flush(struct pl011_uart_s *uart, unsigned int timeout_us);
  * retain FAULT after clearing BRK and FIFOs. stop/restore/recover also clear
  * BRK. Writes and flush return retry/busy while a caller-held break is active. */
 int pl011_uart_set_break(struct pl011_uart_s *uart, bool enable);
+
+/* Read CTS and manual RTS state after verifying the complete programmed
+ * register snapshot. RTS is unknown when automatic RTSEn owns the output.
+ * Modem read faults stop/clear the controller and latch FAULT. */
+int pl011_uart_modem_status(struct pl011_uart_s *uart,
+                            struct pl011_uart_modem_s *modem);
+/* Drive the manual RTS bit only when automatic RTS flow control is off.
+ * No DTR/DSR/DCD/RI pins are claimed by this PL011 board contract. */
+int pl011_uart_set_rts(struct pl011_uart_s *uart, bool asserted);
 
 /* Stop RX/TX, wait for !BUSY and discard both FIFO contents while retaining
  * the configured divisor and LCR.  restore writes the complete original

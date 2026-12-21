@@ -91,6 +91,9 @@ int raspi4b_uart_bus_read(struct raspi4b_uart_bus_s *bus, uint8_t *bytes,
 int raspi4b_uart_bus_flush(struct raspi4b_uart_bus_s *bus,
                            unsigned int timeout_us);
 int raspi4b_uart_bus_set_break(struct raspi4b_uart_bus_s *bus, bool enable);
+int raspi4b_uart_bus_modem_status(
+  struct raspi4b_uart_bus_s *bus, struct pl011_uart_modem_s *modem);
+int raspi4b_uart_bus_set_rts(struct raspi4b_uart_bus_s *bus, bool asserted);
 
 /* stop is safe to call while active and does not relinquish pins/clock.
  * restore returns the PL011 to its original stopped snapshot. recover is for

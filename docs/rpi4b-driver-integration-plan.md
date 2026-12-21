@@ -1825,3 +1825,18 @@ ELF/raw镜像/强制四API ELF通过，普通镜像不导出pin且nm -u为空。
 排针接线/电平、中断信号或长期并发验收，hardware_verified=false；全部
 20类硬件目标仍未完成。下一步结合现有GPIO IRQ/event队列加入显式中断
 pin类型与任务安全事件投递，再在受控接线板上验证输入/输出/上下拉/中断。
+
+2026-12-22 PL011 modem状态与手动RTS：新增`pl011_uart_modem_status`/
+`pl011_uart_set_rts`，在完整寄存器快照核对后读取CTS并维护手动
+`UARTCR.RTS`。自动硬件流控接管RTS时报告`rts_known=false`并拒绝手动改写，
+读故障与写/读回故障按既有策略停机清FIFO、保留FAULT且不重放。总线只在
+四针TX/RX/CTS/RTS路线提供并在操作前复核pin租约，两针查询和写入均明确
+ENOTSUP，不伪造低电平。板级与管理器桥接保留/归一错误，字符设备新增
+TIOCMGET/TIOCMSET/TIOCMBIC/TIOCMBIS，只暴露CTS与手动RTS；自动流控下
+TIOCMGET隐藏RTS，其他modem控制位返回ENOTSUP，ENOTSUP/EBUSY不锁存而
+硬件错误锁存。30份反向控制、完整serial/video、Pi 4B配置隔离及启用
+manager boot的真实BSP ARM64普通ELF/强制API ELF通过；普通ELF实际保留
+核心→总线→板级→manager桥接链，`g_bridge_ops`指向两个桥接函数，两ELF
+`nm -u`均为空。尚无真实四针接线/电平/波形或对端握手验收；DTR/DSR/
+DCD/RI、软件流控、canonical/DMA、实际启用UART2..5的DTB与故障恢复真机
+验收仍未完成，`hardware_verified=false`，全部20类硬件目标仍未完成。

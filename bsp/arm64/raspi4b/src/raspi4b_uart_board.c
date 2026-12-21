@@ -358,6 +358,36 @@ int raspi4b_uart_board_set_break(struct raspi4b_uart_board_s *board,
   return observe(board, raspi4b_uart_bus_set_break(&board->bus, enable));
 }
 
+int raspi4b_uart_board_modem_status(
+  struct raspi4b_uart_board_s *board, struct pl011_uart_modem_s *modem)
+{
+  if (!valid(board) || !board->ready)
+    {
+      return -ENODEV;
+    }
+  if (board->fault)
+    {
+      return -EUCLEAN;
+    }
+  return observe(board,
+                  raspi4b_uart_bus_modem_status(&board->bus, modem));
+}
+
+int raspi4b_uart_board_set_rts(struct raspi4b_uart_board_s *board,
+                               bool asserted)
+{
+  if (!valid(board) || !board->ready)
+    {
+      return -ENODEV;
+    }
+  if (board->fault)
+    {
+      return -EUCLEAN;
+    }
+  return observe(board,
+                  raspi4b_uart_bus_set_rts(&board->bus, asserted));
+}
+
 int raspi4b_uart_board_stop(struct raspi4b_uart_board_s *board)
 {
   if (!valid(board) || !board->ready)
