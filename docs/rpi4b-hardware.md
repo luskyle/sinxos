@@ -6109,3 +6109,24 @@ code、异常选项和失败输出，并与真实解码往返。累计17份错�
 ELF `f9947fc47de6067fe079549b533221e290776bd77b2287515f36d1a95661757b`。
 证据`/tmp/sinxos-l2cap-encode-arm64-20261221`及归档。仍无L2CAP通道状态机、
 配置选项协商策略、ERTM/LE credit流控、连接/配对或真实传输。
+
+### 2026-12-21：HCI ACL 完成包额度流控（无发送调度/真机事件）
+
+默认关闭的`HCI_FLOW_CONTROL`严格解析Number Of Completed Packets事件，核验
+1..63条目、精确1+4*N长度、12位handle和小端完成数；容量不足或任何畸形
+都不写出。8个handle槽按1..65535的packet-based额度记账：reserve检查可用
+额度和单handle累计，complete先在pending快照上验证完整事件后一次提交，
+未知handle、重复累计超量或先合法后非法均不留下部分更新；pending只读查询，
+forget仅在pending为零时释放槽。block-based流控未被当作兼容。
+
+模型覆盖1/63条目、12位上下界、事件/长度/容量/高位handle错误、额度不足、
+槽满、16位溢出、重新初始化、未知/重复handle、整包回滚、pending和busy
+forget。14份错误源码均编译成功并被断言拒绝，完整蓝牙回归和配置隔离通过。
+ARM64实际库/普通ELF与镜像/强制六API ELF通过，强制ELF无未解析符号，普通
+镜像无流控入口。普通ELF SHA-256为
+`12e65343732a4c9ef804e581225c816400c2c29ba9d114184390688e93648262`，镜像为
+`aba973933180dfdeca87e5466e3763f573c8c5d73ffc4e0fb139ae899cdda90c`，强制六API
+ELF为`68db9b586d8f5769d8957c6f60799ac1b7460d09e2a2ae785f2dbd5fd16a4906`。
+证据见`/tmp/sinxos-hci-flow-control-arm64-20261221`及归档。尚无异步事件
+回调接线、ACL发送调度、完成包关联、block-based流控、连接或真机证据，不能
+据此把蓝牙或板卡支持记为完成。

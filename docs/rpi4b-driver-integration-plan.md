@@ -831,3 +831,12 @@ Request/Response、Configure Request/Response、Disconnection编码；16位长�
 容量/回绕/输出长度别名预检，重叠输入安全移动，失败不改输出。解码/编码往返
 与17份反向控制、完整蓝牙回归及ARM64强制15 API通过。仍无通道状态机/选项
 协商/流控/连接。
+
+2026-12-21 HCI ACL完成包流控后续：新增默认关闭的`HCI_FLOW_CONTROL`，严格
+解析Number Of Completed Packets事件并校验1..63条目、精确长度、12位handle
+和小端完成数；8个handle槽按packet-based总包额度记账，预留同时检查全局
+额度和单handle 16位累计，完成事件先在快照上验证后一次提交，未知handle、
+重复超量或畸形条目均不留下部分更新，pending非零时禁止forget。14份反向
+控制、完整蓝牙回归、配置隔离及ARM64真实库/普通ELF与镜像/强制六API ELF
+通过。尚无block-based流控、异步事件接线、发送调度、完成包关联或真机，
+蓝牙及全部20类硬件目标继续未完成。

@@ -1737,3 +1737,13 @@ L2CAP基础信令编码回归（2026-12-21）：扩展`test_l2cap_basic.c`验证
 器往返。累计17份错误源码编译成功并被断言拒绝，完整蓝牙回归及ARM64真实
 库/普通镜像/强制十五API ELF通过。证据`/tmp/sinxos-l2cap-encode-arm64-20261221`；
 仍无通道管理、协商策略、流控或连接。
+
+HCI ACL流控回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译真实
+`hci_flow_control.c`，覆盖Number Of Completed Packets事件的1/63条目、
+1+4*N长度、12位handle、小端完成数、错误事件/零条目/容量和高位handle，
+以及8槽总额度、额度不足/槽满/16位溢出、未知与重复handle、先合法后非法
+条目的整包回滚、pending查询和busy forget。14份错误源码编译成功并被断言
+拒绝，完整蓝牙回归、配置隔离及ARM64真实库/普通ELF与镜像/强制六API ELF
+通过，强制ELF无未解析符号，普通镜像无流控入口。证据
+`/tmp/sinxos-hci-flow-control-arm64-20261221`；尚无异步事件接线、ACL发送
+调度、真机完成事件或连接证据。

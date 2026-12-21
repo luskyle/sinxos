@@ -17,8 +17,9 @@ bringup_binary="$(mktemp)"
 bt_test_binary="$(mktemp)"
 reassembly_binary="$(mktemp)"
 l2cap_binary="$(mktemp)"
+flow_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${bt_test_binary}" "${reassembly_binary}" "${l2cap_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${bt_test_binary}" "${reassembly_binary}" "${l2cap_binary}" "${flow_binary}" "${fixture}"' EXIT
 
 python3 "${root}/tests/test_bcm_hcd_resources_unit.py"
 
@@ -94,6 +95,13 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -I"${root}/drivers/bluetooth" "${root}/tests/bluetooth/test_l2cap_basic.c" \
   "${root}/drivers/bluetooth/l2cap_basic.c" -o "${l2cap_binary}"
 "${l2cap_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/bluetooth" \
+  "${root}/tests/bluetooth/test_hci_flow_control.c" \
+  "${root}/drivers/bluetooth/hci_flow_control.c" -o "${flow_binary}"
+"${flow_binary}"
 
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \

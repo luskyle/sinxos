@@ -322,9 +322,20 @@ config HCI_H4
 	bool "Bluetooth HCI H4 command encoder and event parser"
 	default n
 	help
-	  Encode bounded HCI Command packets and parse Event packets byte by byte
-	  with exact opcode matching for Command Complete/Status. No UART transport,
-	  ACL parser, asynchronous event policy, firmware download or controller.
+	  Encode bounded HCI Command and ACL packets and parse Event/ACL packets
+	  byte by byte with exact Command Complete/Status matching. No UART
+	  transport, asynchronous event policy, firmware download or controller.
+
+config HCI_FLOW_CONTROL
+	bool "Bluetooth HCI ACL completed-packet credit accounting"
+	depends on HCI_H4
+	default n
+	help
+	  Strictly decode Number Of Completed Packets events and account for
+	  packet-based ACL credits per connection handle with bounded transaction
+	  state. Complete updates are atomic and unknown or over-completed handles
+	  are rejected. No block-based flow control, asynchronous callback wiring,
+	  transmit scheduler, connection lifecycle or automatic hardware action.
 
 config HCI_TRANSPORT
 	bool "Bluetooth bounded HCI command/event transport transaction"
@@ -333,17 +344,18 @@ config HCI_TRANSPORT
 	help
 	  Send bounded HCI Commands over callback transport and wait for matching
 	  Complete/Status within one absolute deadline, dispatch explicit async
-	  events and latch faults until the caller drains and clears them. No UART
-	  driver, retry, replay, ACL, firmware download or controller.
+	  events/ACL and latch faults until the caller drains and clears them. No
+	  UART driver, receive worker, retry, replay, scheduler or controller.
 
 config HCI_CONTROLLER
 	bool "Bluetooth HCI controller reset and read-only discovery"
 	depends on HCI_TRANSPORT
 	default n
 	help
-	  Issue Reset, Read Local Version and Read BD_ADDR through bounded HCI
-	  transactions, requiring matching Command Complete, zero status and exact
-	  response size. No features, ACL, vendor commands, firmware or pairing.
+	  Issue Reset, Local Version, Local Commands, Local Features, Buffer Size
+	  and Read BD_ADDR through bounded HCI transactions, requiring matching
+	  Command Complete, zero status and exact response size. No capability
+	  policy, ACL data, vendor commands, firmware bring-up or pairing.
 
 config HCI_BCM_PATCH
 	bool "Broadcom Bluetooth HCD/minidriver downloader"
@@ -382,8 +394,9 @@ config L2CAP_BASIC
 	help
 	  Validate basic L2CAP frames from reassembled ACL, iterate signaling
 	  commands on CID 1 and decode connection/configuration/disconnection
-	  fields with fixed/minimum lengths. No encoder, channel manager, options
-	  negotiation, ERTM/LE credit flow control or connection state machine.
+	  fields with fixed/minimum lengths; encode basic frames and typed
+	  signaling. No channel manager, options negotiation, ERTM/LE credit flow
+	  control or connection state machine.
 
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"

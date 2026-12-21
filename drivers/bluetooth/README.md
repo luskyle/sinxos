@@ -188,3 +188,25 @@ Connection Response中的DCID/SCID/result/status、Configure Request/Response
 move再写头，失败不改输出。编码测试与解码往返覆盖所有命令、选项、错误容量
 和坏指针；总17份错误源码均编译成功并被断言拒绝，ARM64强制15 API通过。
 仍无通道管理或连接状态机。
+
+## HCI ACL 完成包与额度记账
+
+`hci_flow_control.c/.h`通过默认关闭的`CONFIG_HCI_FLOW_CONTROL`构建。它严格
+解析`Number Of Completed Packets`事件`0x13`：事件长度必须恰为`1+4*N`，
+条目数为1..63，每个handle只允许12位，完成数按小端读取。错误事件、零
+条目、长度不符、高位handle、容量不足或坏指针失败时不修改输出。
+
+常驻对象按最多8个handle槽记账，总包额度为1..65535。`reserve`同时检查
+全局可用额度和单handle的16位累计值，所有检查成功后才创建槽或扣减额度；
+`complete`先在快照上核验整条事件的已知handle、重复条目累计与pending，
+全部成功后一次发布pending和归还额度，未知handle、超量完成或畸形条目都
+不会留下部分更新。`pending`只读查询；`forget`只在pending为零时清除槽，
+否则返回`-EBUSY`。该模块只表示packet-based ACL额度，不把block-based
+flow当成兼容，也没有接入异步事件回调、传输调度、完成包关联或连接生命周期。
+
+主机测试覆盖1/63条目与12位上下界、小端字段、错误事件/长度/容量/高位
+handle、额度不足、槽满、计数溢出、重新初始化、未知/重复handle、整包
+回滚、pending查询和busy清除。14份错误源码均编译成功并被断言拒绝；默认
+关闭、完整蓝牙回归、配置隔离和ARM64真实库/普通ELF与镜像/强制六API ELF
+通过，强制ELF无未解析符号，普通镜像无流控入口。尚无真实ACL完成事件、
+发送排队、真机固件下载或连接验收。
