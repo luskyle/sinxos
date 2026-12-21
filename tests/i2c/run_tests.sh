@@ -8,10 +8,13 @@ board_binary="$(mktemp)"
 bus_binary="$(mktemp)"
 dev_binary="$(mktemp)"
 bsp_binary="$(mktemp)"
+vpu_clock_binary="$(mktemp)"
+bsp_board_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${master_binary}" "${board_binary}" "${bus_binary}" "${dev_binary}" "${bsp_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${master_binary}" "${board_binary}" "${bus_binary}" "${dev_binary}" "${bsp_binary}" "${vpu_clock_binary}" "${bsp_board_binary}" "${fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/i2c/include" \
   -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/i2c/test_bcm2711_bsc.c" \
   "${root}/drivers/i2c/bcm2711_bsc.c" -o "${binary}"
@@ -57,6 +60,27 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -DCONFIG_I2C_DRIVER \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_i2c_device.c" \
   -o "${bsp_binary}"
 "${bsp_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/i2c/include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/i2c/test_vpu_clock.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_i2c_vpu_clock.c" \
+  -o "${vpu_clock_binary}"
+"${vpu_clock_binary}"
+
+gcc -std=c11 -DCONFIG_RASPI4B_I2C_BOARD -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/spi/include" -I"${root}/tests/i2c/include" \
+  -I"${root}/tests/gpio/include" -I"${root}/tests/clock/include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/i2c/test_bsp_board.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_i2c_vpu_clock.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_i2c_board.c" \
+  -o "${bsp_board_binary}"
+"${bsp_board_binary}"
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"

@@ -2525,3 +2525,20 @@ apply/restore/close故障隔离、显式recover_close、状态无硬件访问、
 反向控制 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-session-20261222-reverse`；
 仍无DTB节点启用、GPIO/power provider真机核验、示波器/逻辑分析仪波形或
 真机会话验收，hardware_verified=false。
+
+Pi 4B I²C VPU范围与板级provider回归（2026-12-22）：新增
+`test_vpu_clock.c`与`test_bsp_board.c`。前者直接链接真实只读VPU范围适配器，
+覆盖初始化/重复、错误资源时钟、CPRMAN fault、未启用/空源/空父频、零/超界和
+范围外rate、重复acquire、release重观测、漂移/读取故障保留、固定/上界范围传递。
+后者连接真实VPU适配器并注入BSC资源、板级pinctrl、bus平台生命周期，覆盖
+配置边界、资源/pinctrl/clock部分失败、bus保留后的recover、真实direct MMIO
+边界、timer/relax/IRQ transition、状态只读、外部fault和正常/失败close。
+11份反向控制均编译成功并被断言拒绝；完整I²C回归与Pi 4B配置隔离通过。
+启用I2C_BOARD及真实firmware/CPRMAN/PWM配置的ARM64构建生成真实库、普通ELF、
+raw镜像及保留六个I²C board/VPU API的强制ELF，强制ELF `nm -u`为空，普通
+镜像不链接未使用的board入口。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-board-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-board-20261222-reverse`。
+连续VPU范围仍为调用者契约，实际收发、电气/DEL、引脚接线/波形与真机SR均
+未验收，hardware_verified=false。

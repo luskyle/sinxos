@@ -548,6 +548,18 @@ config RASPI4B_I2C_DEVICE
 	  the actual platform lease and clock guarantee. No boot entry, DTB enable
 	  or physical bus acceptance is implied.
 
+config RASPI4B_I2C_BOARD
+	bool "Compose a Pi 4B I2C bus with explicit VPU clock-range admission"
+	depends on RASPI4B_I2C_BUS && BCM2711_CPRMAN && RASPI4B_PINCTRL && RASPI4B_FIRMWARE
+	default n
+	help
+	  Bind one validated BSC resource to the global writable pinctrl, exact
+	  original pins, direct MMIO/timer/IRQ-transition callbacks and a read-only
+	  CPRMAN VPU clock20 adapter. The caller must explicitly supply a proven
+	  continuous parent range for the whole session and recovery; boundary
+	  observations are not a clock lease. No VPU/PLL write, DTB enable, bus
+	  registration or boot call is created.
+
 config RASPI4B_SPI_BUS
 	bool "Build the Raspberry Pi 4B normal SPI resource lifecycle adapter"
 	depends on RASPI4B_SPI_RESOURCES && BCM2711_SPI_MASTER && RASPI4B_PINCTRL

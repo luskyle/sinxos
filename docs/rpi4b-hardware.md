@@ -8078,3 +8078,36 @@ ARM64构建生成真实库、普通ELF、raw镜像及强制六会话API ELF，�
 仍需真实GPIO/power所有权、经确认的DTB/接线、示波器频率与占空比、重复启停/
 故障恢复、FIFO/DMA/serialiser等模式及真机会话验收；`hardware_verified=false`，
 PWM及全部20类硬件目标仍未完成。
+
+2026-12-22：I²C只读VPU范围适配器与板级组合。新增默认关闭的
+`RASPI4B_I2C_BOARD`及`raspi4b_i2c_vpu_clock`。适配器安装I²C platform
+acquire/release回调，要求调用者显式提供覆盖整个会话及失败恢复的连续VPU
+`minimum_hz..maximum_hz`；acquire只接受资源clock_id20，读取已初始化CPRMAN的
+VPU状态、source、parent和rate并拒绝CPRMAN fault、未启用/无效源、零/超界或
+范围外观测，随后把调用者范围交给BSC选择固定或持续上界模式。release再次
+观测并在漂移/读取失败时保留acquired和fault；它不写VPU、PLL、gate或任何
+外设时钟，单次观测和固件limits都不是连续lease。
+
+板级组合校验FDT/bus 1..6、CPRMAN和唯一可写板级pinctrl，读取SDA/SCL精确
+原状态，绑定0x20 BSC窗口的有界MMIO/DSB、ARM generic timer绝对时间、1us
+relax和IRQ save/restore transition，再调用真实resources/BSC/pinctrl/platform
+bus生命周期。初始化不产生总线事务、不注册`/dev/i2cN`、不启用DTB禁用节点；
+bus清理失败保留board供显式recover_close，正常close不重放事务。
+`raspi4b_i2c_board_initialize_board`从当前FDT/已初始化全局CPRMAN取默认限额
+（poll 100000、timeout 100ms、mutex 100ms），但连续VPU范围仍必须由调用者
+明确给出。
+
+`test_vpu_clock.c`与`test_bsp_board.c`覆盖范围/故障/保留/状态/MMIO边界；
+11份反向控制均编译成功并被断言拒绝，完整I²C回归和Pi 4B配置隔离通过。
+启用I2C_BOARD及真实firmware/CPRMAN/PWM配置的ARM64构建生成真实库、普通
+ELF、raw镜像及强制六I²C board/VPU API ELF，强制ELF `nm -u`为空；普通镜像
+不链接未使用的board入口。普通ELF SHA-256
+`d1a5a164cd4cdac9c8bfaa9221a1c4a0018db6f25f83f2d6b7a04be3d37bfa05`，raw镜像
+`4229b2a026943da6c439c1158ec9cc58f3905525fef5d0c8095d004fcd376c69`，强制ELF
+`09b7f1bf3af6dbde594d629ec65f742de8afbcebc098cd92e705ae971fb90900`。
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-board-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-board-20261222-reverse`。
+仍需外部证明连续VPU范围、真实DTB/接线/外设、电气与DEL时序、实际Sr波形及
+真机节点收发验收；`hardware_verified=false`，I²C及全部20类硬件目标仍未完成。

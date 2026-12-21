@@ -1485,3 +1485,16 @@ restore、close和recover，并严格解析十进制、范围、极性/idle/enab
 raw镜像/强制六API ELF通过，hardware_verified=false。下一步真实GPIO/power
 所有权、授权DTB/接线、示波器频率与占空比、FIFO/DMA/serialiser模式及长期
 恢复验收；全部20类硬件目标仍未完成。
+
+2026-12-22 I²C板级VPU范围组合：新增默认关闭的RASPI4B_I2C_BOARD及只读
+raspi4b_i2c_vpu_clock。调用者显式给出覆盖会话/失败恢复的连续VPU范围；
+acquire/release只读取CPRMAN clock20并核对资源、源、父频、观测范围和故障，
+不写VPU/PLL/gate，单次观测和固件limits都不是lease。板级组合从实际FDT取得
+BSC资源，开启受限板级pinctrl、读取SDA/SCL原状态，绑定direct MMIO、ARM
+generic timer、1us relax和IRQ transition，并进入真实bus/resources/BSC核心
+生命周期；bus清理失败保留供recover_close，close不重放事务。
+test_vpu_clock/test_bsp_board覆盖范围/故障/保留/状态/MMIO边界，11份反向控制
+编译后被拒绝；完整I²C回归、Pi 4B配置隔离及真实BSP ARM64普通ELF/raw镜像/
+强制六API ELF通过，普通镜像无board入口。连续时钟仍须外部证明，尚无真实
+总线收发、电气/DEL范围、Sr波形或接线验收，hardware_verified=false；全部
+20类硬件目标仍未完成。

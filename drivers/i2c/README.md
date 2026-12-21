@@ -300,3 +300,27 @@ I²C公开结构和两pin/合法SDA-SCL规则保持，继续保留原始GPIO范�
 发布输出；额外拒绝MMIO exclusive-end溢出。75个实际基础DTB用例、两种ABI
 的实际core/master及各676个生命周期故障场景回归通过。该重用没有增加
 实际clock/pin provider、写入授权或运行调用，I²C真机缺项保持。
+
+2026-12-22，新增默认关闭的 `RASPI4B_I2C_BOARD` 组合及只读
+`raspi4b_i2c_vpu_clock` 范围适配器。`raspi4b_i2c_vpu_clock_initialize` 只
+安装I²C platform acquire/release回调，不访问MMIO；调用者必须显式提供经过
+论证、覆盖整个会话及失败恢复期间的连续VPU范围`minimum_hz..maximum_hz`。
+acquire只接受DTB资源中的CPRMAN clock20，读取已初始化CPRMAN的VPU状态/父源/
+速率，拒绝CPRMAN fault、未启用/无效源、零速率或范围外观测，并把调用者范围
+交给BSC master选择固定(范围相等)或持续上界(范围不同)模式。release再次读取
+并核对观测，范围外/读取/CPRMAN fault返回错误且保留`acquired`和`fault`供修复
+后重试；它不写VPU、PLL、gate或任何外设时钟，也不把单次观测或固件limits
+当作连续lease。
+
+`raspi4b_i2c_board_initialize` 把同一配置组合到真实BSC资源：校验fDT/bus和
+从1..6、CPRMAN/引脚provider后启用受限板级pinctrl写入口，读取SDA/SCL精确
+原状态；绑定0x20 BSC窗口的有界getreg32/putreg32+DSB、ARM generic timer
+`now_us`、1µs relax及`up_irq_save/restore` transition回调，再把实际资源、
+原始pin、poll/timeout/mutex限额和VPU platform交给`raspi4b_i2c_bus_initialize`。
+初始化不发送总线事务、不注册`/dev/i2cN`、不启用禁用DTB；bus部分清理失败会
+保留board身份和fault，`close`要求健康或清除后成功，`recover_close`只清理
+不重放事务。`raspi4b_i2c_board_initialize_board`显式使用当前FDT和全局
+CPRMAN，并采用100000 poll、100ms timeout及100ms mutex限额；连续VPU范围
+仍必须由调用者给出。11份反向控制覆盖错误clock20、范围漂移、重复acquire、
+错误关闭/恢复、保留初始化状态丢失、状态隐藏、MMIO越界和helper忽略契约。
+真实I²C收发、电气/DEL范围、Sr波形及引脚接线验收仍未完成。
