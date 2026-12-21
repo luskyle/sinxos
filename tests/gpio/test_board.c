@@ -116,6 +116,8 @@ int main(int argc, char **argv)
 
   assert(raspi4b_gpio_initialize() == -ENODEV);
   assert(raspi4b_gpio_read(2, &value) == -ENODEV);
+  assert(raspi4b_gpio_line_function(42, &function) == -ENODEV);
+  assert(raspi4b_gpio_write_line(42, true) == -ENODEV);
   assert(fdt_setprop(blob, node("/soc"), "ranges", ranges, sizeof(ranges)) == 0);
   assert(fdt_add_subnode(blob, node("/soc"), "gpio@7e200000") >= 0);
   gpio = node("/soc/gpio@7e200000");
@@ -130,12 +132,17 @@ int main(int argc, char **argv)
   assert(raspi4b_gpio_input(2) == 0 && last_pin == 2);
   assert(raspi4b_gpio_output(27, true) == 0 && last_pin == 27 && last_value);
   assert(raspi4b_gpio_write(27, false) == 0 && last_pin == 27 && !last_value);
-  assert(calls == 5);
+  assert(raspi4b_gpio_line_function(42, &function) == 0 &&
+         function == 3 && last_pin == 42);
+  assert(raspi4b_gpio_write_line(42, true) == 0 &&
+         last_pin == 42 && last_value);
+  assert(raspi4b_gpio_line_function(42, NULL) == -EINVAL);
+  assert(calls == 7);
   assert(raspi4b_gpio_read(1, &value) == -EINVAL);
   assert(raspi4b_gpio_write(28, true) == -EINVAL);
   assert(raspi4b_gpio_function(2, NULL) == -EINVAL);
   assert(raspi4b_gpio_read(2, NULL) == -EINVAL);
-  assert(calls == 5);
+  assert(calls == 7);
 
   {
     struct bcm2711_gpio_s *controller = raspi4b_gpio_controller();
@@ -160,7 +167,7 @@ int main(int argc, char **argv)
   set_reg(0x7e200000, 0x37);
   assert(raspi4b_gpio_initialize() == -EINVAL);
   assert(raspi4b_gpio_controller() == NULL);
-  assert(raspi4b_gpio_read(2, &value) == -ENODEV && calls == 5);
+  assert(raspi4b_gpio_read(2, &value) == -ENODEV && calls == 7);
   set_reg(0x7e200004, 0x100);
   assert(raspi4b_gpio_initialize() == -EINVAL);
   set_reg(0x7e200000, 0x100);
@@ -180,7 +187,7 @@ int main(int argc, char **argv)
   assert(raspi4b_gpio_initialize() == -ENODEV);
   assert(fdt_delprop(blob, node("/soc"), "status") == 0);
   assert(raspi4b_gpio_initialize() == 0);
-  assert(raspi4b_gpio_read(2, &value) == 0 && calls == 6);
+  assert(raspi4b_gpio_read(2, &value) == 0 && calls == 8);
 
   free(blob);
   puts("BCM2711 GPIO board validation tests passed.");

@@ -42,7 +42,7 @@
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
 | 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 监控状态机与 Pi 4B 独立 work queue worker 已实现周期采样、迟滞、回调、停止、FAULT/恢复和故障保留。 | RNG 输出尚未接入熵池或完成熵质量评估；thermal 已有监控与显式协作 worker，但尚无告警传输、CPU 降频/冷却执行、boot 启动或长期真机连续验收。 |
-| 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现。 | 不改变 GPIO 方向/输出、稳压器或时钟；尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
+| 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现；默认关闭的显式 LED 控制会话支持安全输出门禁、快照/回读/恢复模型。 | LED 真机写入尚未验收；不改变 GPIO 方向/稳压器/时钟，尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
 | 状态指示灯、USB-C 和可选 PoE | 尚未验证。实际存在的功能取决于具体板卡和连接的配件。                                                                                                         | 在制定并执行安全测试前，先确认指示灯和电源控制器归属、USB-C 数据与角色能力，以及可选 PoE 硬件。                                       |
 
 ### 官方资料与当前板卡设备树
@@ -7550,3 +7550,37 @@ ELF 为`62b7903f2bbacb672d70da831e55df586197e782ef1f94cecdd72940a05f2bae`。
 policy、运行时 DTB 节点接纳、共享 IRQ/DMA，以及指定外设的线电平、Sr/STOP
 波形、clock-stretch、收发和失败恢复真机验收；`hardware_verified=false`，
 I²C 及全部 20 类硬件目标仍未完成。
+
+### 2026-12-22：Pi 4B ACT/PWR 状态灯显式控制（模型与 ARM64 链接，无真机写入）
+
+默认关闭的 `CONFIG_RASPI4B_LED_CONTROL` 在真实 DTB 发现基础上新增任务上下文
+控制会话。它只认可 Pi 4B 的 ACT（BCM GPIO42、高有效）和 PWR（firmware
+expgpio 2、低有效）两项，不修改 GPIO mux、方向或固件极性；启动发现仍只读。
+ACT 必须是公共 GPIO 控制器中未被占用且当前为 OUTPUT 的 GPIO42，PWR 必须先
+通过 firmware GET_GPIO_CONFIG 确认为输出。任一条件不满足，open 返回错误且
+不改写任何 LED。
+
+会话打开时保存两灯原始逻辑状态；set 经 `gpio_led_set` 写原始电平并通过
+`gpio_led_get` 回读核对，低有效 PWR 的 raw 1 判为逻辑熄灭。活动会话拒绝
+第二会话及 firmware 重新发现，避免发现对象在控制期间被重建。close 总是尝试
+恢复两灯，即使 ACT 恢复失败也继续尝试 PWR；只有两灯均恢复并回读成功才释放
+会话。恢复失败保留原快照和所有权，owner 可在修复原因后重试 close，不自动重放
+其他操作。
+
+模型覆盖初始化前拒绝、ACT 输入/PWR 输入门禁、逻辑状态快照、低有效 PWR 写入、
+回读不符、活动时重新发现、重复/复制会话、单灯恢复失败仍尝试另一灯以及重试
+恢复；6 份错误实现均编译成功并被测试拒绝。完整 firmware/GPIO 回归、Pi 4B
+配置依赖隔离及真实 BSP ARM64 库/普通 ELF/镜像/强制四 API ELF 通过。普通镜像
+不含 `raspi4b_led_get`、`raspi4b_leds_open/set/close` 入口或调用；强制 ELF
+显式保留四个 API 且 `nm -u` 为空。普通 ELF SHA-256 为
+`8f8d18e6326ca7da344980206d04ecc43b7801e8f3e08432ed8e495f0ae7235f`，镜像为
+`8f1fc053bf59d18807c42a3499ac41eb5acc66c3723affebef7cee600c92edd9`，强制四 API
+ELF 为`e43edb0387a7a291b0d63ec6ab183f7995bbf0cffd0dbedb3cfe9958dd97493b`。
+
+证据在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-led-control-20261222-arm64`，
+归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-led-control-20261222-final-archive`，
+含 1,101 个普通文件、3 个符号链接和逐文件清单，校验后清理 `_build`。
+尚无真机点亮/熄灭、闪烁触发器、亮度、boot 调用、EEPROM/OTP、USB-C/PoE
+验收；LED 及全部 20 类硬件目标仍未完成，`hardware_verified=false`。

@@ -20,6 +20,7 @@
 #include "drivers/reset/firmware_reset.h"
 
 #include "raspi4b_firmware.h"
+#include "raspi4b_firmware_internal.h"
 #include "raspi4b_gpio.h"
 #include "raspi4b_mailbox.h"
 
@@ -42,6 +43,9 @@ struct raspi4b_firmware_state_s
   struct firmware_reset_s reset;
   struct gpio_led_s leds[2];
   unsigned int led_count;
+#ifdef CONFIG_RASPI4B_LED_CONTROL
+  bool leds_claimed;
+#endif
   struct regulator_gpio_s regulators[REGULATOR_SLOT_COUNT];
   unsigned int regulator_mask;
   int ready;
@@ -232,12 +236,29 @@ static int firmware_gpio_get_level(void *context, unsigned int gpio,
   return bcm2835_firmware_gpio_get_state(context, gpio, level);
 }
 
+#ifdef CONFIG_RASPI4B_LED_CONTROL
+static int firmware_gpio_set_level(void *context, unsigned int gpio,
+                                   bool level)
+{
+  return bcm2835_firmware_gpio_set_state(context, gpio, level);
+}
+#endif
+
 static int firmware_bcm_gpio_get_level(void *context, unsigned int gpio,
                                        bool *level)
 {
   (void)context;
   return raspi4b_gpio_read_line(gpio, level);
 }
+
+#ifdef CONFIG_RASPI4B_LED_CONTROL
+static int firmware_bcm_gpio_set_level(void *context, unsigned int gpio,
+                                       bool level)
+{
+  (void)context;
+  return raspi4b_gpio_write_line(gpio, level);
+}
+#endif
 
 static int firmware_parse_leds(const void *fdt, int firmware_gpio_node,
                                int bcm_gpio_node)
@@ -254,12 +275,20 @@ static int firmware_parse_leds(const void *fdt, int firmware_gpio_node,
   static const struct gpio_led_ops_s firmware_ops =
     {
       firmware_gpio_get_level,
+#ifdef CONFIG_RASPI4B_LED_CONTROL
+      firmware_gpio_set_level
+#else
       NULL
+#endif
     };
   static const struct gpio_led_ops_s bcm_ops =
     {
       firmware_bcm_gpio_get_level,
+#ifdef CONFIG_RASPI4B_LED_CONTROL
+      firmware_bcm_gpio_set_level
+#else
       NULL
+#endif
     };
   const char *label;
   int leds;
@@ -600,6 +629,12 @@ int raspi4b_firmware_discover(const void *fdt, unsigned int fdt_size,
   unsigned int i;
   int ret;
 
+#ifdef CONFIG_RASPI4B_LED_CONTROL
+  if (g_firmware.leds_claimed)
+    {
+      return -EBUSY;
+    }
+#endif
   memset(&g_firmware, 0, sizeof(g_firmware));
 
   if (fdt == NULL || mailbox_base == 0 || (mailbox_base & 3u) != 0 ||
@@ -874,3 +909,111 @@ int raspi4b_firmware_selftest(
   *result = local;
   return 0;
 }
+
+#ifdef CONFIG_RASPI4B_LED_CONTROL
+static struct gpio_led_s *led_find(unsigned int led)
+{
+  const char *name;
+  if (led == RASPI4B_LED_ACT)
+    {
+      name = "ACT";
+    }
+  else if (led == RASPI4B_LED_PWR)
+    {
+      name = "PWR";
+    }
+  else
+    {
+      return NULL;
+    }
+  for (unsigned int i = 0; i < g_firmware.led_count; i++)
+    {
+      if (strcmp(g_firmware.leds[i].name, name) == 0)
+        {
+          return &g_firmware.leds[i];
+        }
+    }
+  return NULL;
+}
+
+static int led_check_writable(const struct gpio_led_s *led)
+{
+  if (strcmp(led->name, "ACT") == 0)
+    {
+      unsigned int function;
+      int ret = raspi4b_gpio_line_function(led->gpio, &function);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      return function == 1u ? 0 : -EPERM;
+    }
+  struct bcm2835_firmware_gpio_config_s config;
+  int ret = bcm2835_firmware_gpio_get_config(&g_firmware.gpio, led->gpio,
+                                             &config);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  return config.direction == 1u ? 0 : -EPERM;
+}
+
+int raspi4b_firmware_led_entry(unsigned int led,
+                               struct gpio_led_s *entry)
+{
+  if (entry == NULL)
+    {
+      return -EINVAL;
+    }
+  if (!g_firmware.ready)
+    {
+      return -ENODEV;
+    }
+  struct gpio_led_s *found = led_find(led);
+  if (found == NULL)
+    {
+      return -EINVAL;
+    }
+  *entry = *found;
+  return 0;
+}
+
+int raspi4b_firmware_led_check_writable(const struct gpio_led_s *entry)
+{
+  if (entry == NULL || entry->name == NULL)
+    {
+      return -EINVAL;
+    }
+  if (!g_firmware.ready)
+    {
+      return -ENODEV;
+    }
+  if (strcmp(entry->name, "ACT") != 0 && strcmp(entry->name, "PWR") != 0)
+    {
+      return -EINVAL;
+    }
+  return led_check_writable(entry);
+}
+
+int raspi4b_firmware_leds_claim(void)
+{
+  if (!g_firmware.ready)
+    {
+      return -ENODEV;
+    }
+  if (g_firmware.leds_claimed)
+    {
+      return -EBUSY;
+    }
+  g_firmware.leds_claimed = true;
+  return 0;
+}
+
+void raspi4b_firmware_leds_release(void)
+{
+  if (g_firmware.ready)
+    {
+      g_firmware.leds_claimed = false;
+    }
+}
+#endif

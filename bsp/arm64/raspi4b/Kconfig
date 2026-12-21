@@ -1094,6 +1094,17 @@ config RASPI4B_FIRMWARE_SELFTEST
 	  clock registers and firmware UART/EMMC2 clock rates before starting
 	  the shell. No GPIO or regulator output is changed.
 
+config RASPI4B_LED_CONTROL
+	bool "Enable explicit Raspberry Pi 4B ACT/PWR LED control"
+	depends on RASPI4B_FIRMWARE
+	default n
+	help
+	  Add an explicit task-context control session for the on-board ACT and
+	  PWR LEDs. Both must already be configured as GPIO outputs; the adapter
+	  snapshots original states, verifies each write by readback and restores
+	  both on close. Failed restoration keeps the session claimed and
+	  retryable. No boot write or pin-direction change is performed.
+
 
 config RASPI4B_DMA
 	bool "Discover Raspberry Pi 4B BCM2835/BCM2711 DMA resources"

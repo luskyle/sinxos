@@ -9,6 +9,8 @@
 | `raspi4b_console` | PL011 控制台，真机可选 RX IRQ/缓冲/阻塞读取，TX 轮询 |
 | `raspi4b_uart_irq_test` | 看门狗保护下接收 32×128 字节串口挑战，验证 RX IRQ 后进入交互 shell |
 | `raspi4b_gpio` | 检查 GPIO 设备树及排针范围，调用公共 GPIO 驱动 |
+| `raspi4b_firmware` | 校验带子节点的 firmware mailbox，发现 expgpio、ACT/PWR LED、SD/camera regulators、clock 和 reset；只读诊断覆盖 8 线状态/配置、5 个 regulator 和固件时钟；默认不写灯、改向、调压或切时钟 |
+| `raspi4b_led` | 默认关闭的显式 LED 控制会话：要求 ACT 已是 GPIO42 输出、PWR 已是 expgpio 输出，记录原始逻辑状态，写入后回读核对；close 恢复两灯，失败保留会话；禁止活动时重新发现，不创建 boot 调用或改引脚方向 |
 | `raspi4b_clock` | CPRMAN/firmware 时钟发现与只读诊断；VPU/core 前后采样及五查询固件范围观测，不授予 BSC lease；保留失败 gate 事务及映射，重新发现不清故障；SDIO 只在 gate 关闭时调用有界启用，已有时钟沿用 |
 | `raspi4b_gpio_window` | 只读 pinctrl 的纯窗口策略，保留原始长度；仅对精确 `0xb4` legacy 长度按已核对 BCM2711 布局、完整 ranges/映射和冲突检查允许访问到 `0xf4` |
 | `raspi4b_bus_dtb` | I²C/SPI共享的只读provider/pin归一化、全部pinctrl状态、GPIO consumer/hog及直接/soc MMIO冲突校验；不授予运行时资源，任一resources启用时只编译一次 |

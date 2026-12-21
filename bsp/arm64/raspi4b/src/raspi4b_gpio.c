@@ -220,6 +220,30 @@ int raspi4b_gpio_read_line(unsigned int pin, bool *value)
   return bcm2711_gpio_read(&g_gpio, pin, value);
 }
 
+int raspi4b_gpio_line_function(unsigned int pin, unsigned int *function)
+{
+  if (function == NULL)
+    {
+      return -EINVAL;
+    }
+  if (g_gpio.base == NULL)
+    {
+      return -ENODEV;
+    }
+
+  return bcm2711_gpio_function(&g_gpio, pin, function);
+}
+
+int raspi4b_gpio_write_line(unsigned int pin, bool value)
+{
+  if (g_gpio.base == NULL)
+    {
+      return -ENODEV;
+    }
+
+  return bcm2711_gpio_write(&g_gpio, pin, value);
+}
+
 int raspi4b_gpio_input(unsigned int pin)
 {
   int ret = gpio_check(pin);

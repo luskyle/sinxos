@@ -15,6 +15,12 @@
 真机只验证过配置和电平只读，不代表实际输出验证。
 主机测试：`./tests/gpio/run_tests.sh [基础.dtb]`。
 
+板级专用的 `raspi4b_gpio_line_function`/`write_line` 可读取和控制
+已知固定用途的板载线（当前用于 ACT LED 的 GPIO42），不算是开放排针
+控制权限。`write_line` 仍经公共 GPIO 写路径，要求该线未被 pinctrl/保留
+位占用且已经是 GPIO 输出，不会自行改变复用或方向；通用 2–27 排针接口
+保持原边界。
+
 只读 pinctrl 的 BSP 窗口策略单独保留 DTB 原始长度。对于精确 `0xb4`
 的 BCM2711 legacy GPIO 描述，在确认 Pi 4B 板型、唯一 provider、
 固定地址、完整 `/soc/ranges`、已有设备映射及同级冲突后，允许共同

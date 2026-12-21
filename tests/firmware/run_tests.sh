@@ -37,11 +37,13 @@ for file in "${libfdt}/libfdt.h" "${libfdt}/fdt.c"; do
   fi
 done
 dtc -I dts -O dtb -o "${fixture}" "${root}/tests/firmware/fixture.dts"
-gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
+gcc -std=c11 -D_POSIX_C_SOURCE=200809L -DCONFIG_RASPI4B_LED_CONTROL \
+  -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
   "${root}/tests/firmware/test_board.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_firmware.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_led.c" \
   "${root}/drivers/leds/gpio_led.c" \
   "${root}/drivers/regulator/regulator_gpio.c" \
   "${root}/libs/libc/fdt/dt_access.c" \

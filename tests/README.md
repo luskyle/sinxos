@@ -165,6 +165,10 @@ GENET 或物理网络。
 firmware/LED/regulator DTB 发现、重复节点和非法属性拒绝；`--firmware-test`
 真机要求 `FWFIRMTEST PASS`，只读检查 8 线 expgpio、ACT/PWR LED、SD IO
 1.8/3.3 V 选择、SD VCC 3.3 V 和 5 个调节器节点。
+该脚本同时以 `CONFIG_RASPI4B_LED_CONTROL` 编译真实 `raspi4b_firmware.c`、
+`raspi4b_led.c` 和 GPIO LED 核心，验证安全输出门禁、PWR 低有效与原始
+状态快照、写入回读、活动时禁止重新发现、恢复失败保留会话和释放后可
+重新打开；6 份反向控制全部被拒绝。
 `./tests/clock/run_tests.sh` 检查 CPRMAN PLL/定点分频与源选择、固件时钟/
 复位 property 响应，以及 CPRMAN/firmware-clock/reset DTB 发现拒绝路径；
 另含 30 个 VPU mux/PLL channel/gate 组合及零分频/未知源边界，VPU
@@ -2298,4 +2302,16 @@ I²C板级设备组合回归（2026-12-22）：新增`test_bsp_device.c`，组�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-device-20261222-arm64`和
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-device-20261222-final-archive`；
 尚无boot入口、实际platform/clock/pin provider或真机I²C外设验收，
+`hardware_verified=false`。
+
+Pi 4B状态灯控制回归（2026-12-22）：扩展`test_board.c`与
+`raspi4b_firmware.c`/新增`raspi4b_led.c`模型，验证未初始化拒绝、ACT/PWR
+安全输出门禁、逻辑状态快照、低有效PWR写入、回读确认、非法/复制会话、
+活动时禁止重新发现、单灯恢复失败仍尝试另一灯、保留会话重试以及清理后
+重开。6份反向控制全部编译成功并被拒绝；完整firmware/GPIO回归、Pi 4B
+配置依赖拒绝及真实BSP ARM64库/普通ELF/镜像/强制四API ELF通过，普通
+镜像无LED控制入口或调用。证据与归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-led-control-20261222-arm64`和
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-led-control-20261222-final-archive`；
+尚无LED真机写入、亮度/触发器、boot调用或EEPROM/OTP验收，
 `hardware_verified=false`。

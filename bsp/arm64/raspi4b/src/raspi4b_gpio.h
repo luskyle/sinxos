@@ -18,6 +18,13 @@ int raspi4b_gpio_initialize(void);
 int raspi4b_gpio_function(unsigned int pin, unsigned int *function);
 int raspi4b_gpio_read(unsigned int pin, bool *value);
 int raspi4b_gpio_read_line(unsigned int pin, bool *value);
+/* Dedicated on-board lines only (for example the ACT LED on GPIO42).  These
+ * do not grant general header-pin control: callers still need a board owner
+ * and a known electrical purpose; write_line rejects claimed/reserved lines
+ * and any line not already configured as GPIO output.
+ */
+int raspi4b_gpio_line_function(unsigned int pin, unsigned int *function);
+int raspi4b_gpio_write_line(unsigned int pin, bool value);
 int raspi4b_gpio_input(unsigned int pin);
 int raspi4b_gpio_output(unsigned int pin, bool value);
 int raspi4b_gpio_write(unsigned int pin, bool value);

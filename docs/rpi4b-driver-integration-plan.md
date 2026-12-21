@@ -357,6 +357,11 @@ clock31 acquire/set_rate/release，精确分频、串行释放、故障重试和
   `tests/firmware/run_tests.sh`、`tests/clock/run_tests.sh` 与构建隔离
   测试通过。通用时钟占用/切换、可写 GPIO/调压及更多复位恢复场景
   仍需资源契约与对应真机验收；上述只读诊断不证明整个阶段完成。
+  随后新增默认关闭的 `RASPI4B_LED_CONTROL`：仅当 ACT(BCM GPIO42) 与
+  PWR(expgpio 2) 已为输出时允许显式会话，保存两灯原始逻辑状态、写入后
+  回读、关闭恢复，恢复失败保留会话供重试；6 份反向控制及 ARM64 强制
+  四 API ELF 通过，普通镜像无 LED 控制入口或调用。真机点灯/亮度/触发
+  器、方向改变和恢复验收仍未完成，EEPROM/OTP 与电源控制也未完成。
 
 ### 阶段 2：DMA、电源与存储基础（真机部分验证）
 

@@ -15,6 +15,8 @@
 #include <libfdt.h>
 
 #include "bsp/arm64/raspi4b/src/raspi4b_firmware.h"
+#include "bsp/arm64/raspi4b/src/raspi4b_gpio.h"
+#include "bsp/arm64/raspi4b/src/raspi4b_led.h"
 #include "drivers/clock/firmware_clock.h"
 #include "drivers/gpio/bcm2835_firmware_gpio.h"
 #include "drivers/reset/firmware_reset.h"
@@ -23,6 +25,13 @@ static unsigned char *fixture;
 static int fixture_size;
 static unsigned char buffer[16384] __attribute__((aligned(8)));
 static uint32_t fw_state_mask;
+static uint32_t fw_direction_mask;
+static bool act_level;
+static unsigned int act_function;
+static int fw_set_error_line;
+static bool fw_drop_writes;
+static unsigned int act_writes;
+static unsigned int pwr_writes;
 
 int bcm2835_firmware_gpio_initialize(struct bcm2835_firmware_gpio_s *gpio,
                                      uintptr_t mailbox_base,
@@ -46,10 +55,33 @@ int bcm2835_firmware_gpio_get_config(
   struct bcm2835_firmware_gpio_config_s *config)
 {
   assert(gpio != NULL && line < 8 && config != NULL);
-  config->direction = 0;
+  config->direction = (fw_direction_mask >> line) & 1u;
   config->polarity = 0;
   config->termination_enabled = false;
   config->termination_pull_up = false;
+  return 0;
+}
+
+int bcm2835_firmware_gpio_set_state(struct bcm2835_firmware_gpio_s *gpio,
+                                    unsigned int line, bool state)
+{
+  assert(gpio != NULL && line < 8);
+  pwr_writes++;
+  if (fw_set_error_line == (int)line)
+    {
+      return -EIO;
+    }
+  if (!fw_drop_writes)
+    {
+      if (state)
+        {
+          fw_state_mask |= 1u << line;
+        }
+      else
+        {
+          fw_state_mask &= ~(1u << line);
+        }
+    }
   return 0;
 }
 
@@ -79,7 +111,33 @@ int raspi4b_gpio_initialize(void)
 int raspi4b_gpio_read_line(unsigned int pin, bool *value)
 {
   assert(pin == 42 && value != NULL);
-  *value = false;
+  *value = act_level;
+  return 0;
+}
+
+int raspi4b_gpio_line_function(unsigned int pin, unsigned int *function)
+{
+  assert(pin == 42 && function != NULL);
+  *function = act_function;
+  return 0;
+}
+
+int raspi4b_gpio_write_line(unsigned int pin, bool value)
+{
+  assert(pin == 42);
+  act_writes++;
+  if (act_function != 1u)
+    {
+      return -EPERM;
+    }
+  if (fw_set_error_line == 42)
+    {
+      return -EIO;
+    }
+  if (!fw_drop_writes)
+    {
+      act_level = value;
+    }
   return 0;
 }
 
@@ -236,6 +294,81 @@ static void test_rejections(void)
                                    0xfe00b880u, 0xc0100000u) == -EINVAL);
 }
 
+#ifdef CONFIG_RASPI4B_LED_CONTROL
+static void test_led_control(void)
+{
+  struct raspi4b_leds_s session;
+  struct raspi4b_leds_s copy;
+  bool on;
+
+  reset_blob();
+  fw_state_mask = (1u << 2) | (1u << 6);
+  fw_direction_mask = 1u << 2;
+  act_level = false;
+  act_function = 1u;
+  fw_set_error_line = -1;
+  fw_drop_writes = false;
+  act_writes = 0;
+  pwr_writes = 0;
+  assert(raspi4b_led_get(RASPI4B_LED_ACT, &on) == -ENODEV);
+  assert(raspi4b_firmware_discover(buffer, sizeof(buffer),
+                                   0xfe00b880u, 0xc0100000u) == 0);
+  assert(raspi4b_led_get(RASPI4B_LED_ACT, NULL) == -EINVAL);
+  assert(raspi4b_led_get(RASPI4B_LED_COUNT, &on) == -EINVAL);
+  assert(raspi4b_led_get(RASPI4B_LED_ACT, &on) == 0 && !on);
+  assert(raspi4b_led_get(RASPI4B_LED_PWR, &on) == 0 && !on);
+
+  memset(&session, 0, sizeof(session));
+  act_function = 0;
+  assert(raspi4b_leds_open(&session) == -EPERM);
+  act_function = 1u;
+  fw_direction_mask = 0;
+  assert(raspi4b_leds_open(&session) == -EPERM);
+  fw_direction_mask = 1u << 2;
+  assert(raspi4b_leds_open(&session) == 0 && session.active);
+  memset(&copy, 0, sizeof(copy));
+  assert(raspi4b_leds_open(&copy) == -EBUSY);
+  assert(raspi4b_leds_open(NULL) == -EINVAL);
+  assert(raspi4b_firmware_discover(buffer, sizeof(buffer),
+                                   0xfe00b880u, 0xc0100000u) == -EBUSY);
+
+  assert(raspi4b_leds_set(&session, RASPI4B_LED_ACT, true) == 0 &&
+         act_level && act_writes == 1);
+  assert(raspi4b_led_get(RASPI4B_LED_ACT, &on) == 0 && on);
+  assert(raspi4b_leds_set(&session, RASPI4B_LED_PWR, true) == 0 &&
+         (fw_state_mask & (1u << 2)) == 0 && pwr_writes == 1);
+  assert(raspi4b_led_get(RASPI4B_LED_PWR, &on) == 0 && on);
+  assert(raspi4b_leds_set(&session, RASPI4B_LED_COUNT, true) == -EINVAL);
+  assert(raspi4b_leds_set(&copy, RASPI4B_LED_ACT, false) == -ENODEV);
+
+  act_function = 0;
+  assert(raspi4b_leds_set(&session, RASPI4B_LED_ACT, false) == -EPERM);
+  act_function = 1u;
+  fw_direction_mask = 0;
+  assert(raspi4b_leds_set(&session, RASPI4B_LED_PWR, false) == -EPERM);
+  fw_direction_mask = 1u << 2;
+
+  fw_drop_writes = true;
+  assert(raspi4b_leds_set(&session, RASPI4B_LED_ACT, false) == -EIO);
+  assert(act_level);
+  fw_drop_writes = false;
+
+  fw_set_error_line = 42;
+  unsigned int pwr_before = pwr_writes;
+  assert(raspi4b_leds_close(&session) == -EIO && session.active);
+  assert(pwr_writes == pwr_before + 1);
+  fw_set_error_line = -1;
+  assert(raspi4b_leds_close(&session) == 0 && !session.active);
+  assert(!act_level && (fw_state_mask & (1u << 2)) != 0);
+  assert(raspi4b_led_get(RASPI4B_LED_ACT, &on) == 0 && !on);
+  assert(raspi4b_led_get(RASPI4B_LED_PWR, &on) == 0 && !on);
+  assert(raspi4b_leds_close(&session) == -ENODEV);
+
+  assert(raspi4b_leds_open(&session) == 0);
+  assert(raspi4b_leds_close(&session) == 0);
+}
+#endif
+
 int main(int argc, char **argv)
 {
   FILE *input;
@@ -256,6 +389,9 @@ int main(int argc, char **argv)
 
   test_success();
   test_rejections();
+#ifdef CONFIG_RASPI4B_LED_CONTROL
+  test_led_control();
+#endif
   free(fixture);
   puts("Firmware board discovery tests passed.");
   return 0;
