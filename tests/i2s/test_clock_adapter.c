@@ -104,6 +104,21 @@ int main(void)
   struct raspi4b_i2s_resources_s wrong = {.clock_id = 30};
   uint32_t actual = 0;
   reset();
+  for (unsigned int i = 0; i < 4; i++)
+    {
+      struct bcm2711_pcm_clock_ops_s bad = ops;
+      if (i == 0)
+        bad.read = NULL;
+      if (i == 1)
+        bad.write = NULL;
+      if (i == 2)
+        bad.barrier = NULL;
+      if (i == 3)
+        bad.relax = NULL;
+      assert(raspi4b_i2s_clock_configure(&adapter, 54000000, 1, &bad) ==
+             -EINVAL);
+      assert(!adapter.configured);
+    }
   assert(raspi4b_i2s_clock_configure(NULL, 54000000, 1, &ops) == -EINVAL);
   assert(raspi4b_i2s_clock_configure(&adapter, 54000000, 1, NULL) ==
          -EINVAL);
@@ -119,6 +134,9 @@ int main(void)
   assert(raspi4b_i2s_clock_acquire(NULL, &resources) == -EINVAL);
   assert(raspi4b_i2s_clock_acquire(&adapter, NULL) == -EINVAL);
   assert(raspi4b_i2s_clock_acquire(&adapter, &wrong) == -ENODEV);
+  resources.clock_id = 0;
+  assert(raspi4b_i2s_clock_acquire(&adapter, &resources) == -ENODEV);
+  resources.clock_id = 31;
   assert(!adapter.held && !model.writes);
   assert(raspi4b_i2s_clock_acquire(&adapter, &resources) == 0 &&
          adapter.held && adapter.pcm.identity == &adapter.pcm);
@@ -133,6 +151,16 @@ int main(void)
          adapter.pcm.identity == NULL && model.ctl == 6 &&
          model.div == 0x3000);
   assert(model.writes == model.barriers);
+
+  /* An acquired but never-programmed clock must still be restored and
+   * retired through release without writing a new divider.
+   */
+  reset();
+  assert(raspi4b_i2s_clock_configure(&adapter, 54000000, 1, &ops) == 0);
+  assert(raspi4b_i2s_clock_acquire(&adapter, &resources) == 0);
+  assert(raspi4b_i2s_clock_release(&adapter) == 0 && !adapter.held &&
+         model.writes == model.barriers && model.ctl == 6 &&
+         model.div == 0x3000);
 
   /* The same object is reusable after a fully confirmed release. */
   assert(raspi4b_i2s_clock_acquire(&adapter, &resources) == 0);
