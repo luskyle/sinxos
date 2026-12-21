@@ -6631,6 +6631,27 @@ ELF为`381be5cce0e2c9cce113eef4f6a55d2b2fb42ffb79070c8c156af22465ae1989`。
 LE Credit/ERTM、多连接调度、完整GATT属性库、boot调用或真机连接；全部20类硬件
 范围和原物理恢复顺序保持。
 
+### 2026-12-21：SMP P-256 ECDH（无配对状态机）
+
+默认关闭的`HCI_SMP_ECC`在`HCI_SMP_CRYPTO`之上提供NIST P-256密钥生成、公钥
+推导/验证和ECDH。标准公钥为64字节大端X||Y，私钥和共享秘密为32字节大端；
+私钥限1..n-1，公钥拒绝无穷点/超域/非曲线点并允许基点G。d=1退化标量由封装
+按数学定义处理，其余路径采用固定TinyCrypt BSD-2/3-Clause代码。
+
+POSIX默认RNG已关闭，调用者必须传入密码学安全回调。每次调用临时绑定，成功或
+RNG/算法失败后都清除内部绑定，重入返回EBUSY；失败不修改输出，临时RNG、私钥、
+点乘和秘密缓冲均清零。模型通过RFC6979固定公钥、两方ECDH交叉一致、G、d=1和
+高位边界、非法标量/点、别名、RNG失败/重入及失败原子性。25份错误实现均编译
+成功并被断言拒绝，完整蓝牙回归通过。真实BSP ARM64库、普通ELF/镜像和强制
+十四API ELF通过，强制ELF无未解析符号，普通镜像无密码入口。普通ELF SHA-256为
+`32a81d0a9533785ecf0eb65cd46c300a497517718908f3546b2ef23bf3e93030`，镜像为
+`bdb64e2d6915fbe8fe3bd6ed39da40854eb29ad85be06d6325560ac0701a3ab1`，强制十四API
+ELF为`2de6fabadcc3ef6293105526057d829ac42715b82aab7fc9f54c3f3e119735b1`。
+证据见`/tmp/sinxos-smp-ecc-arm64-20261221`及归档
+`/tmp/sinxos-smp-ecc-hardened-final-archive-20261221`。尚无LE Rand绑定、SMP PDU/状态机、
+Confirm/DHKeyCheck、密钥分发/安全存储、控制器Generate DHKey调用或真机配对；
+全部20类硬件范围和原物理恢复顺序保持。
+
 ### 2026-12-21：SMP AES-CMAC 与安全工具箱原语（无配对状态机）
 
 默认关闭的`HCI_SMP_CRYPTO`提供AES-128、little-endian AES、RFC 4493 AES-CMAC

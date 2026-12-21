@@ -28,8 +28,9 @@ gatt_binary="$(mktemp)"
 gatt_worker_binary="$(mktemp)"
 session_binary="$(mktemp)"
 smp_crypto_binary="$(mktemp)"
+smp_ecc_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${bt_test_binary}" "${reassembly_binary}" "${l2cap_binary}" "${flow_binary}" "${tx_binary}" "${events_binary}" "${scanner_binary}" "${initiator_binary}" "${connections_binary}" "${att_binary}" "${gatt_binary}" "${gatt_worker_binary}" "${session_binary}" "${smp_crypto_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${bt_test_binary}" "${reassembly_binary}" "${l2cap_binary}" "${flow_binary}" "${tx_binary}" "${events_binary}" "${scanner_binary}" "${initiator_binary}" "${connections_binary}" "${att_binary}" "${gatt_binary}" "${gatt_worker_binary}" "${session_binary}" "${smp_crypto_binary}" "${smp_ecc_binary}" "${fixture}"' EXIT
 
 python3 "${root}/tests/test_bcm_hcd_resources_unit.py"
 
@@ -222,6 +223,16 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/bluetooth/tinycrypt/tc_utils.c" \
   -o "${smp_crypto_binary}"
 "${smp_crypto_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/bluetooth" "${root}/tests/bluetooth/test_smp_ecc.c" \
+  "${root}/drivers/bluetooth/smp_ecc.c" \
+  "${root}/drivers/bluetooth/tinycrypt/tc_ecc.c" \
+  "${root}/drivers/bluetooth/tinycrypt/tc_ecc_dh.c" \
+  "${root}/drivers/bluetooth/tinycrypt/tc_utils.c" \
+  -o "${smp_ecc_binary}"
+"${smp_ecc_binary}"
 
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \

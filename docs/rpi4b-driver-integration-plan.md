@@ -1041,3 +1041,10 @@ RFC 4493 AES-CMAC及Core `f4/f5/f6/g2/h6/h7/h8`，严格处理SMP little-endian
 官方NIST/RFC/Bluetooth向量、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制
 十API ELF通过。尚无P-256 ECDH/密钥生成、LE Rand、SMP PDU与配对状态机、密钥
 分发/持久化或真机，蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 SMP P-256 ECDH后续：新增默认关闭`HCI_SMP_ECC`，实现NIST P-256密钥
+生成、公钥推导/验证与ECDH，采用块范围校验、显式密码学安全RNG回调、失败原子
+输出、重入拒绝、内部绑定清理和临时秘密擦除；关闭POSIX默认RNG，修正d=1边界
+并按Core允许基点G。25份反向控制、NIST/RFC6979向量、完整蓝牙回归及真实BSP
+ARM64库/普通ELF/镜像/强制十四API ELF通过。尚无LE Rand绑定、SMP PDU/状态机、
+Confirm/DHKeyCheck、密钥分发/存储或真机，蓝牙及全部20类硬件目标继续未完成。

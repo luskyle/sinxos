@@ -498,6 +498,16 @@ config HCI_SMP_CRYPTO
 	  key schedules. No key generation, P-256 ECDH, pairing state machine,
 	  persistence, random source or hardware access.
 
+config HCI_SMP_ECC
+	bool "Bluetooth SMP NIST P-256 ECDH"
+	depends on HCI_SMP_CRYPTO
+	default n
+	help
+	  Generate and validate P-256 key pairs, derive public keys and compute
+	  ECDH shared secrets with caller-supplied random callbacks and erased
+	  temporary secrets. No LE Rand wiring, pairing PDU/state machine,
+	  key storage or hardware access.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64
