@@ -1,7 +1,8 @@
 #pragma once
 
+#include "sinxos/arch/irq.h"
+
 typedef int spinlock_t;
-typedef int irqstate_t;
 #define SP_UNLOCKED 0
 
 irqstate_t spin_lock_irqsave(spinlock_t *lock);

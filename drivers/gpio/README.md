@@ -21,6 +21,13 @@
 位占用且已经是 GPIO 输出，不会自行改变复用或方向；通用 2–27 排针接口
 保持原边界。
 
+默认关闭的 `CONFIG_BCM2711_GPIO_IRQ` 提供 GPIO bank0/1 的边沿中断核心。
+初始化只读取并保存 GPREN/GPFEN/GPHEN/GPLEN/GPAREN/GPAFEN 原值，不写
+寄存器；只有 `claimed|reserved` 中的引脚可挂接同步或异步上升/下降/双边沿
+回调。配置写入后读回核对，失败尝试恢复六组原触发位，恢复不确定则锁存
+FAULT；dispatch 只清除本轮已挂接引脚对应的 GPEDS 位，释放锁后通知回调。
+水平中断、GIC 注册/路由、板级准入和启动调用不在此核心中。
+
 只读 pinctrl 的 BSP 窗口策略单独保留 DTB 原始长度。对于精确 `0xb4`
 的 BCM2711 legacy GPIO 描述，在确认 Pi 4B 板型、唯一 provider、
 固定地址、完整 `/soc/ranges`、已有设备映射及同级冲突后，允许共同

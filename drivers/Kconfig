@@ -23,6 +23,16 @@ config BCM2711_PWM
 	  clock/pins and the fixed or explicit continuous-ceiling parent contract.
 	  Serialiser, FIFO, repeat-last, M/S and DMA modes are not implemented.
 
+config BCM2711_GPIO_IRQ
+	bool "Broadcom BCM2711 GPIO edge interrupt core"
+	depends on ARCH_ARM64 && BUILD_FLAT && !SMP
+	default n
+	help
+	  Snapshot and configure rising/falling/synchronous/asynchronous edge
+	  triggers for claimed or reserved GPIO lines, clear only handled GPEDS
+	  bits and deliver callbacks after the hardware clear. No GIC handler,
+	  level trigger, board admission or boot registration is supplied here.
+
 config BCM2835_I2S
 	bool "Broadcom BCM2835 I2S PCM controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

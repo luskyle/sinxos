@@ -7,15 +7,24 @@ board_binary="$(mktemp)"
 pinctrl_binary="$(mktemp)"
 pinctrl_board_binary="$(mktemp)"
 window_binary="$(mktemp)"
+irq_binary="$(mktemp)"
 window_fixture="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${board_binary}" "${pinctrl_binary}" "${pinctrl_board_binary}" "${window_binary}" "${window_fixture}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${board_binary}" "${pinctrl_binary}" "${pinctrl_board_binary}" "${window_binary}" "${irq_binary}" "${window_fixture}" "${fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/gpio/include" -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/gpio/test_bcm2711.c" \
   "${root}/drivers/gpio/bcm2711_gpio.c" -o "${binary}"
 "${binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/gpio/include" -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/gpio/test_irq.c" \
+  "${root}/drivers/gpio/bcm2711_gpio.c" \
+  "${root}/drivers/gpio/bcm2711_gpio_irq.c" -o "${irq_binary}"
+"${irq_binary}"
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \

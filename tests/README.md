@@ -256,6 +256,10 @@ Reset/Version/BD_ADDR真实回调、正常关闭先设备后transport、transpor
 中断拒绝。8份错误源码编译成功并被断言拒绝，配置隔离及ARM64真实库/普通
 镜像/强制七API ELF通过。证据`/tmp/sinxos-bt-hci-arm64-20261221`；尚无boot
 命令流、ACL、厂商固件、完整控制器初始化或真机。
+`test_irq.c` 直接链接真实 `bcm2711_gpio_irq.c` 与公共 GPIO 所有权模型，
+覆盖 bank0/1 同步/异步边沿配置、未占用拒绝、原触发位保留、detach 精确
+恢复、只清已挂接 GPEDS、回调前清状态、配置写/回读/恢复故障、FAULT 和
+显式 recover；6份反向源码均编译成功并被拒绝。
 `./tests/gpio/run_tests.sh` 使用寄存器和锁桩检查公共 BCM2711 GPIO
 两组寄存器、映射边界及复用保护，并以设备树夹具检查板级资源验证和
 BCM 2–27 接口边界；不验证真实电平或电气安全。
@@ -2361,3 +2365,17 @@ otp/cust/priv完整长度probe、非零计数、缓冲擦除、读取/分配错�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-otp-cli-20261222-arm64`和
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-otp-cli-20261222-final-archive`；
 尚未在真机执行`otp probe`，`hardware_verified=false`。
+
+Pi 4B GPIO边沿中断核心回归（2026-12-22）：新增`test_irq.c`，直接链接真实
+`bcm2711_gpio_irq.c`与公共GPIO所有权模型，验证初始化只读取bank0/1六组
+触发寄存器、仅已声明所有权引脚可挂接、同步/异步上升/下降/双边沿配置、
+保留其他引脚原触发位、detach后恢复该引脚原值、dispatch只清除已挂接
+GPEDS并在释放公共锁后以当前电平回调、配置写/读回失败恢复原状态，以及
+恢复不确定时锁存FAULT并经显式recover关闭。6份反向控制全部编译成功且
+被测试拒绝；完整GPIO回归、Pi 4B配置依赖隔离及真实BSP ARM64库/普通ELF/
+镜像/强制六API组合ELF通过，普通ELF与镜像不含IRQ核心入口。证据与归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-20261222-arm64`、
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-20261222-reverse`和
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-20261222-final-archive`；
+尚无GIC IRQ145/146注册与路由、板级准入、水平中断或真机边沿验收，
+`hardware_verified=false`。

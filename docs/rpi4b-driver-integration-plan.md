@@ -1362,3 +1362,11 @@ close成功后卸载日志/VFS并擦除派生密钥/RAM，abort/recover擦除整
 构建通过真实BSP ARM64库/普通ELF/镜像/强制十五API组合ELF，普通镜像无runtime/
 持久化入口，`hardware_verified=false`。下一步提供板级目录选择、根密钥安全
 供给/托管与平台RNG，再接入worker/CLI显式配置并做真实FAT断电与BCM4345验收。
+
+2026-12-22 GPIO中断后续：新增默认关闭的 `BCM2711_GPIO_IRQ` 核心，
+初始化只快照 bank0/1 的六组触发寄存器；仅允许 `claimed|reserved` 引脚
+挂接同步/异步上升、下降或双边沿回调，配置写入后核对并在失败时恢复原
+触发位，恢复不确定锁存 FAULT。dispatch 只清除已挂接引脚对应的 GPEDS
+位，在释放公共 GPIO 锁后以当前电平通知回调；detach 恢复该引脚原始触发
+状态而非简单清零。水平中断、GIC IRQ145/146 注册、板级权限策略和真机
+事件验收尚未实现；当前进度仍属于核心模型。
