@@ -42,3 +42,21 @@ Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制五API ELF通过�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-monitor-20261222-final-archive`。
 尚无板级定时worker、告警通道、CPU降频/冷却执行器、长期真机温度或恢复验收，
 `hardware_verified=false`。
+
+板级`RASPI4B_THERMAL_WORKER`默认关闭，组合已验证AVS传感器、监控状态机和独立
+`thermal` work queue；`raspi4b_thermal_get_sensor`只复制已经通过DTB/注册校验的
+传感器描述，不再次读硬件。initialize创建队列并把`sample_ticks`转换为监控周期，
+不采样；start调度延迟0的首个工作，之后每轮只做一次poll并按sample_ticks重排。
+report回调在poll返回后的worker上下文收到状态快照和动作，WAIT不报告；回调内可
+查询status或请求stop，worker在当前轮收尾时进入CLOSED且不再重排。
+
+外部stop取消待执行work，重入/重复stop幂等；cancel失败或后续重排失败保留FAILED
+与错误，不伪装已停止。监控FAULT令worker进入FAILED并停止调度，仅显式recover
+清除监控故障后允许从CLOSED重新start；队列free失败保留对象和FAILED，成功才清
+监控与worker内存。模型覆盖初始化/队列/采样/回调/取消/重排/free故障和回调内
+stop等27份反向控制；完整thermal回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/
+镜像/强制六API ELF通过，普通镜像无worker或监控入口。证据与归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-worker-20261222c-arm64`和
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-worker-20261222c-final-archive`。
+尚无boot自动启动、告警传输、CPU降频/外部冷却执行器或长期真机温度验收，
+`hardware_verified=false`。

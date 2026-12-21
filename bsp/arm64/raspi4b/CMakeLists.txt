@@ -633,6 +633,14 @@ if(CONFIG_RASPI4B_THERMAL)
   endif()
   target_sources(board PRIVATE src/raspi4b_thermal.c)
 endif()
+if(CONFIG_RASPI4B_THERMAL_WORKER)
+  if(NOT CONFIG_RASPI4B_THERMAL OR NOT CONFIG_BCM2711_THERMAL_MONITOR OR
+     NOT CONFIG_SCHED_WORKQUEUE OR NOT CONFIG_BUILD_FLAT OR
+     CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "Thermal worker requires AVS thermal, monitor, workqueue and single-core flat hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_thermal_worker.c)
+endif()
 if(CONFIG_RASPI4B_RNG200)
   if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR NOT CONFIG_BUILD_FLAT OR
      NOT CONFIG_BCM_RNG200 OR

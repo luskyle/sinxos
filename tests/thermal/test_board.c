@@ -13,6 +13,7 @@
 
 #include <libfdt.h>
 #include "drivers/thermal/bcm2711_thermal.h"
+#include "bsp/arm64/raspi4b/src/raspi4b_thermal.h"
 
 static void *blob;
 static unsigned int calls;
@@ -139,10 +140,16 @@ int main(int argc, char **argv)
   set_sensor_target(0x55);
   set_coefficients((uint32_t)-487, 410040);
 
+  struct bcm2711_thermal_s sensor;
+  assert(raspi4b_thermal_get_sensor(NULL) == -EINVAL);
+  assert(raspi4b_thermal_get_sensor(&sensor) == -ENODEV);
   assert(raspi4b_thermal_register() == 0 && calls == 1);
   assert(registered_base == 0xfd5d2000u &&
          registered_size == 0xf00u &&
          registered_slope == -487 && registered_offset == 410040);
+  assert(!raspi4b_thermal_get_sensor(&sensor) &&
+         sensor.base == registered_base && sensor.size == registered_size &&
+         sensor.slope == registered_slope && sensor.offset == registered_offset);
 
   calls = 0;
   assert(fdt_setprop_string(

@@ -44,6 +44,7 @@
 | `raspi4b_cache_test` | PHY 诊断镜像中检查 CPU 数据缓存维护；不验证设备 DMA |
 | `raspi4b_rng200` | 验证 RNG200 资源并按配置注册原始随机字设备 |
 | `raspi4b_thermal` | 验证 AVS monitor/thermal zone DTB 资源并按配置注册只读 `/dev/thermal0` |
+| `raspi4b_thermal_worker` | 默认关闭的独立 work queue：只使用已注册 AVS 传感器快照，周期节流采样、迟滞动作回调、同步停止、FAULT/显式恢复和队列故障保留；不自动 boot 启动、不接冷却执行器 |
 | `raspi4b_mailbox` | 校验固定 DMA 地址窗口，供独占 mailbox 的固件版本、温度和 UART 时钟诊断使用 |
 | `raspi4b_pcie` | 解析 PCIe 资源；独立诊断在看门狗保护下初始化桥、窗口、VL805 BAR 与固件复位 |
 | `raspi4b_xhci` | 板载 Hub 已真机枚举；多根端口独立 EP0 与显式 slot 关闭已有模型/构建；新增独立 `--xhci-hub-test` 验证下游上电/复位/混合速度身份及关闭/逻辑电源恢复，23 个 BSP 模型和 ARM64 构建通过，真机待验收；停 DMA 失败保留资源及 watchdog，端口清理错误独立报告 |

@@ -1043,6 +1043,18 @@ config RASPI4B_THERMAL_SELFTEST
 	  the shell, verify a plausible millidegree Celsius value and check
 	  that both paths agree.
 
+config RASPI4B_THERMAL_WORKER
+	bool "Run the Raspberry Pi 4B thermal monitor in a work queue"
+	depends on RASPI4B_THERMAL && BCM2711_THERMAL_MONITOR
+	depends on SCHED_WORKQUEUE
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Own one dedicated cooperative work queue that periodically samples the
+	  validated AVS thermal sensor and reports monitor actions outside the
+	  polled function. Start/stop/recover are explicit; no boot call, alert
+	  transport, cooling actuator or CPU throttling is included.
+
 
 config RASPI4B_FIRMWARE
 	bool "Discover Raspberry Pi firmware GPIO, LEDs, regulators and clocks"

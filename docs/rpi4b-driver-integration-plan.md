@@ -1302,6 +1302,14 @@ BSP ARM64库/普通ELF/镜像/强制五API ELF通过，普通镜像无监控入�
 `hardware_verified=false`。下一步接入板级定时worker与告警/降频或冷却执行器，并做
 真实Pi 4B长期温升与故障恢复验收；全部20类硬件目标仍未完成。
 
+2026-12-22 板级热监控worker后续：新增默认关闭`RASPI4B_THERMAL_WORKER`，组合已验证
+AVS传感器快照、监控状态机和独立work queue。start调度首采样并按tick周期重排，
+callback在poll后报告动作且跳过WAIT；回调内stop在当前轮收尾，外部stop同步取消
+待执行work。取消/重排/free失败保留FAILED，监控FAULT需显式recover。27份反向控制、
+完整thermal回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制六API ELF通过，
+`hardware_verified=false`。下一步接告警/日志与CPU降频或冷却执行器，并做真实Pi 4B
+持续温升和恢复验收；全部20类硬件目标仍未完成。
+
 2026-12-22 运行时绑定持久化后续：`RASPI4B_BT_RUNTIME`启用`HCI_LE_BOND_VFS`时新增
 可选目录/根封装密钥/RNG配置，initialize在硬件上电前绑定VFS与日志并加载绑定，空库
 `-ENOENT`允许首次启动，其他加载错误不触硬件。step只在`HCI_LE_SECURE_GATT_PAIRED`

@@ -13,6 +13,7 @@
 #include "sinxos/string.h"
 
 #include "drivers/thermal/bcm2711_thermal.h"
+#include "raspi4b_thermal.h"
 
 #ifdef CONFIG_RASPI4B_THERMAL_SELFTEST
 #  include "sinxos/fcntl.h"
@@ -186,6 +187,20 @@ int raspi4b_thermal_register(void)
     }
 
   return ret;
+}
+
+int raspi4b_thermal_get_sensor(struct bcm2711_thermal_s *sensor)
+{
+  if (sensor == NULL)
+    {
+      return -EINVAL;
+    }
+  if (!g_thermal_ready)
+    {
+      return -ENODEV;
+    }
+  *sensor = g_thermal.sensor;
+  return 0;
 }
 
 #ifdef CONFIG_RASPI4B_THERMAL_SELFTEST

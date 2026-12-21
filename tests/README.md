@@ -2247,3 +2247,13 @@ BCM2711热监控回归（2026-12-22）：新增`test_monitor.c`，用真实AVS�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-monitor-20261222-arm64`和
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-monitor-20261222-final-archive`；
 尚无板级worker、告警/冷却执行器、CPU降频或真机连续温度验收。
+
+Pi 4B热监控worker回归（2026-12-22）：新增`test_worker.c`，用work queue/clock桩及
+真实AVS/monitor验证中断与参数拒绝、初始化不采样、队列创建失败、首采样/周期重排、
+回调状态查询、WAIT不通知、回调内stop、外部同步cancel、cancel/重排/free失败、
+FAULT锁存与显式恢复。27份反向控制全部编译成功并被拒绝；完整thermal回归、Pi 4B
+配置隔离及真实BSP ARM64库/普通ELF/镜像/强制六API ELF通过，并验证板级已注册传感器
+只读快照接口。证据与归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-worker-20261222c-arm64`和
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-worker-20261222c-final-archive`；
+尚无boot自动启动、告警/冷却执行器、CPU降频或真机连续验收。

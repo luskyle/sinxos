@@ -41,7 +41,7 @@
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
-| 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 热监控状态机已实现显式节流采样、警告/严重迟滞、连续故障 FAULT 和显式恢复。 | RNG 输出尚未接入熵池或完成熵质量评估；thermal 已有显式 poll 迟滞/故障/恢复模型，但尚无板级 worker、告警、降频/冷却执行或长期真机连续验收。 |
+| 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 监控状态机与 Pi 4B 独立 work queue worker 已实现周期采样、迟滞、回调、停止、FAULT/恢复和故障保留。 | RNG 输出尚未接入熵池或完成熵质量评估；thermal 已有监控与显式协作 worker，但尚无告警传输、CPU 降频/冷却执行、boot 启动或长期真机连续验收。 |
 | 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现。 | 不改变 GPIO 方向/输出、稳压器或时钟；尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
 | 状态指示灯、USB-C 和可选 PoE | 尚未验证。实际存在的功能取决于具体板卡和连接的配件。                                                                                                         | 在制定并执行安全测试前，先确认指示灯和电源控制器归属、USB-C 数据与角色能力，以及可选 PoE 硬件。                                       |
 
@@ -7428,3 +7428,31 @@ ELF 为`77bdc9b4e2de48dc8313e8f2a3ec07c63f37c895a73247f8b976798b72124d27`。
 含 1080 个普通构建文件、清单文件和 3 个符号链接，逐项校验后清理 `_build`。
 尚无板级持续 worker、告警/日志通道、CPU 降频或外部冷却执行器，也未进行长期真机
 温度与恢复验收，`hardware_verified=false`；全部 20 类硬件目标仍未完成。
+
+### 2026-12-22：Pi 4B 热监控 work queue worker（模型，无冷却/真机）
+
+默认关闭的 `RASPI4B_THERMAL_WORKER` 组合已验证 AVS 传感器、监控状态机与独立
+`thermal` work queue。板级 `raspi4b_thermal_get_sensor` 只复制已经通过 DTB 与注册
+校验的传感器描述，worker 不重新解析设备树或读取硬件。initialize 将 tick 周期换算
+为微秒并创建队列，不采样；start 调度延迟 0 的首次工作，每轮只 poll 一次并按配置
+tick 重排。报告回调在 poll 返回后的 worker 上下文获得状态快照和动作，WAIT 不报告；
+回调可查询状态或请求停止，当前轮收尾后进入 CLOSED 且不再重排。
+
+外部 stop 同步取消待执行 work，重复/重入 stop 幂等；取消失败保留 FAILED 和错误，
+待误执行的工作在下次调度时安全收敛为 CLOSED。调度失败、监控 FAULT 与队列 free
+失败均保留可观察状态，不报告已停止；监控 FAULT 只允许显式 recover 后从 CLOSED
+重新启动。模型覆盖初始化/中断/队列创建与重排失败、周期采样、回调状态查询、WAIT
+不通知、回调内停止、同步取消、cancel 失败、监控恢复及 free 失败；26 份反向控制
+全部编译成功并被测试拒绝。完整 thermal 回归、Pi 4B 配置隔离及真实 BSP ARM64
+库/普通 ELF/镜像/强制六 API ELF 通过，强制 ELF 无未解析符号，普通镜像无 worker/
+监控入口。普通 ELF SHA-256 为
+`568a0476f0e7f6c1f7db0150d9c0b5168f29c54a723ae86778b9e80ce413c8d9`，镜像为
+`b3e4473d00b23fbe30101b639dfc404eae3a536d4e3084b0dc33acba1c53e4a3`，强制六 API
+ELF 为`d3e1c241fa2fa01c2d5a203d7a99e3063ecdc6ec4d1f723f1e5d60f6a719a976`。
+证据在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-worker-20261222c-arm64`，
+归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-worker-20261222c-final-archive`，
+含 1082 个普通构建文件、清单文件和 3 个符号链接，逐项校验后清理 `_build`。
+尚无 boot 自动启动、告警传输、CPU 降频或外部冷却执行器，也未在真实 Pi 4B 连续
+运行并验收温升/恢复，`hardware_verified=false`；全部 20 类硬件目标仍未完成。
