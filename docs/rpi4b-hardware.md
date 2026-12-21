@@ -5556,8 +5556,8 @@ FDT、已初始化的全局CPRMAN、`bcm2711_cprman_pcm_parent_hz`观测值、�
 identity I²S映射和ARM generic timer，调用同一设备组合初始化。仅接受source1/6，
 空设备/非法源EINVAL，时钟未初始化ENODEV且不发布device。默认构建不调用它，
 仍需调用者证明父PLL持续稳定。实际ARM64普通镜像SHA-256
-`a4e8bc596859305e504571e06d5d3b3d3b63d744822ce4ec4f1d4481d7387c9f`，
-强制八API ELF `227e8c598fe534345f754551c9538044d09b47929aa22686150e212be04a1a7d`。
+`a9f0623707b75ec988df491b3ab3a442dee71289b12eebef25fcf010603c8d11`，
+强制八API ELF `75da683ee9e26f95c194ee2eceb24c7633022481aa509ca0d947a52d336b0c47`。
 
 
 设备组合补充：`raspi4b_i2s_device_initialize`增加进程内唯一owner占用，第二
