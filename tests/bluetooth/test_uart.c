@@ -127,5 +127,15 @@ int main(void)
   assert(bcm2835_aux_uart_configure(&u,115200,false)==0&&bcm2835_aux_uart_stop(&u)==0);
   model.regs[BAUD/4]=77;assert(bcm2835_aux_uart_restore(&u)==-EUCLEAN&&u.fault);
   assert(bcm2835_aux_uart_recover(&u)==0);
+  reset();model.regs[CNTL/4]=3;memset(&u,0,sizeof(u));
+  assert(bcm2835_aux_uart_initialize(&u,&ops,48000000)==0);
+  assert(bcm2835_aux_uart_configure(&u,115200,false)==0);
+  model.regs[BAUD/4]=77;
+  assert(bcm2835_aux_uart_stop(&u)==-EUCLEAN&&u.fault);
+  assert(bcm2835_aux_uart_recover(&u)==0&&model.regs[CNTL/4]==0&&
+         model.regs[IER/4]==0&&model.regs[LCR/4]==3&&
+         model.regs[BAUD/4]==0x1234&&model.regs[MCR/4]==0);
+  assert(bcm2835_aux_uart_restore(&u)==0&&model.regs[CNTL/4]==3&&
+         bcm2835_aux_uart_uninitialize(&u)==0);
   puts("BCM2835 AUX mini UART tests passed.");return 0;
 }

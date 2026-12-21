@@ -36,7 +36,9 @@ Pi 4B 的 `--uart-irq-test` 在启用 IRQ 前启动 15 秒看门狗，接收主�
 操作预算；TX 等待 THRE/TEMT，启用硬件流控时还等待 CTS，RX 只等待 DR，
 不受 CTS 或残留接收错误位阻断。RX 遇到 OE/PE/FE/BI 拒绝并清零整段调用者
 缓冲，故障会停止 RX/TX 并锁存至显式恢复。恢复或注销前核对外部寄存器
-漂移，未恢复的故障不会因重新初始化被清除。
+漂移，未恢复的故障不会因重新初始化被清除。显式恢复会重新建立可读回
+的停止态：关闭 RX/TX 和中断，写回原 LCR/BAUD/MCR，但不重新启用原 IER/
+CNTL；随后配置可在该状态重新开始，`restore` 才恢复完整原寄存器。
 
 `tests/bluetooth/run_tests.sh` 以 ASAN/UBSAN 主机模型覆盖分频与误差边界、
 配置写读回、轮询收发、RX 错误清整段、CTS 只约束 TX、RX 错误不阻断 TX、

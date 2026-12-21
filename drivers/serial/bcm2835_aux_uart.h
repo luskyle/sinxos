@@ -74,6 +74,11 @@ int bcm2835_aux_uart_read(struct bcm2835_aux_uart_s *uart,
                           uint8_t *bytes, size_t count,
                           unsigned int timeout_us);
 int bcm2835_aux_uart_stop(struct bcm2835_aux_uart_s *uart);
+/* Owner-only after repairing the cause. Establish a verified stopped state:
+ * RX/TX and interrupts off, original LCR/BAUD/MCR, then clear FAULT. This
+ * reconciles uncertain register state after a failed multi-register rollback;
+ * restore still returns original IER/CNTL. Never resumes a transfer.
+ */
 int bcm2835_aux_uart_recover(struct bcm2835_aux_uart_s *uart);
 int bcm2835_aux_uart_restore(struct bcm2835_aux_uart_s *uart);
 int bcm2835_aux_uart_uninitialize(struct bcm2835_aux_uart_s *uart);

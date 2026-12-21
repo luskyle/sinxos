@@ -485,11 +485,31 @@ int bcm2835_aux_uart_recover(struct bcm2835_aux_uart_s *uart)
       return -ENODEV;
     }
   int ret = write_verify(uart, CNTL, 0);
+  if (ret == 0)
+    {
+      ret = write_verify(uart, IER, 0);
+    }
+  if (ret == 0)
+    {
+      ret = write_verify(uart, LCR, uart->original_lcr);
+    }
+  if (ret == 0)
+    {
+      ret = write_verify(uart, BAUD, uart->original_baud);
+    }
+  if (ret == 0)
+    {
+      ret = write_verify(uart, MCR, uart->original_mcr);
+    }
   if (ret < 0)
     {
       uart->fault = true;
       return -EUCLEAN;
     }
+  uart->current_ier = 0;
+  uart->current_mcr = uart->original_mcr;
+  uart->current_lcr = uart->original_lcr;
+  uart->current_baud = uart->original_baud;
   uart->current_cntl = 0;
   uart->active = false;
   uart->fault = false;
