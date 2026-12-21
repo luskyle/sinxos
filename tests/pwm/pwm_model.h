@@ -154,7 +154,7 @@ static void pwm_setup(struct pwm_model_s *m)
   m->status_flags = 0;
 }
 
-static struct bcm2711_pwm_ops_s pwm_ops(struct pwm_model_s *m)
+static inline struct bcm2711_pwm_ops_s pwm_ops(struct pwm_model_s *m)
 {
   return (struct bcm2711_pwm_ops_s){pwm_read, pwm_write, pwm_barrier, m};
 }

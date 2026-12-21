@@ -208,6 +208,14 @@ PWM0/PWM1精确映射、CPRMAN clock30、可选assigned提示、无DMA、每通�
 ELF通过。真实基础DTB仍保守拒绝；下一步实现真实连续时钟/platform provider、
 可写pin生命周期与OS输出，再接指定波形/音频。
 
+2026-12-21 PWM板级生命周期后续：默认关闭的 `RASPI4B_PWM_BUS` 已组合
+真实资源/双通道核心/共享pinctrl/平台契约；平台固定或显式上界父时钟覆盖
+输出和失败恢复，apply启用路由通道前只读核对pin且不允许外部漂移后输出，
+停止PWM后才恢复pin并最后释放平台。固定/ceiling、外部漂移、平台/核心/pin
+故障及显式关闭通过，14种编译成功反向控制、配置七拒绝和ARM64真实库/
+普通镜像/独立十三API ELF通过。下一步实现实际持续clock/platform provider、
+可写pinctrl policy与OS输出节点；尚无真机波形或音频证据。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

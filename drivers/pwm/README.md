@@ -93,3 +93,44 @@ assigned配对/零速率/DMA/路由功能/重复通道/内部GPIO52/冲突/GPIO 
 `nm -u`为空。证据索引 `/tmp/sinxos-pwm-board-manifest-20261221.json`。
 仍没有可写PWM平台生命周期、真实连续父时钟/pin/GPIO provider、OS节点、
 FIFO/DMA/serialiser/M-S、音频或真机波形验收；不能把资源描述当作输出完成。
+
+
+## PWM 板级生命周期（2026-12-21，未接实际provider/OS）
+
+默认关闭的 `RASPI4B_PWM_BUS` 位于
+`bsp/arm64/raspi4b/src/raspi4b_pwm_bus.c/.h`，组合真实PWM资源、公共核心、
+共享pinctrl/GPIO和显式平台契约。接口为initialize、initialize_ceiling、
+apply、restore、close、recover_close；BSP owner串行化任务调用，不注册OS节点。
+
+配置提供精确映射、IO回调、共享pinctrl、按通道索引且与原DTB路由一致的原
+mux/pull/latch，以及平台的控制器/CPWM clock30 acquire/release。平台须在整个
+输出会话和失败恢复期间保证固定父时钟或显式持续无毛刺上界，并启用/持有
+PWM clock；assigned 50MHz只是DTB提示。初始化先纯检查，再acquire平台，取得
+时钟后才只读初始化已停止的PWM核心，然后申请全部已路由输出pin并应用PWM
+ALT功能与DTB pull。初始化不启用通道、不产生PWM输出。
+
+apply先验证配置不与bus别名，且启用的通道必须有DTB输出路由；在任何核心
+写操作和输出前，只读核对完整pinctrl租约。外部mux/pull变化使pins FAULT、
+bus FAULT并拒绝输出，只能显式恢复关闭。核心再执行双通道range/duty/极性/
+idle完整预检、停机后改写、写读回和原快照失败恢复；核心FAULT同步保留bus
+FAULT。restore仅停止输出并恢复PWM寄存器，pin路由和平台契约仍由打开会话
+保留，可再次apply。
+
+close顺序为先由核心停止并恢复/核对原PWM寄存器及uninitialize，再核对、
+恢复、释放pinctrl，最后release平台。pin恢复/平台释放/核心停机不确定性均
+阻止继续释放；owner修复原因并确认独占后调用recover_close，只关闭不重新
+启用输出或重放apply。
+
+`bash tests/pwm/run_tests.sh` 新增真实bus/resources/core/GPIO/pinctrl/libfdt
+与独立双通道/PWM寄存器模型组合：固定/ceiling、双通道apply/restore/重应用、
+单路由mask、配置/缓冲别名、中断上下文、平台/核心/pin初始化故障、正返回、
+pinctrl外部漂移与apply前拒绝、核心MMIO失败后的保留/恢复、平台和pin释放
+失败及显式关闭。14种错误源码全部编译成功并被断言拒绝，前后基线通过。
+配置测试确认默认关闭并拒绝缺resources/core/pinctrl/平台或SMP/QEMU七种配置。
+
+实际ARM64硬件配置编译真实PWM bus/resources/core/GPIO/pinctrl库、普通ELF/
+镜像和强制保留六核心+资源+bus六API的独立十三API ELF；强制ELF实际带入
+`bcm2711_pinctrl_output`，`nm -u`为空，普通镜像无PWM入口。证据索引
+`/tmp/sinxos-pwm-bus-manifest-20261221.json`。仍没有实际固定/上界时钟及
+平台provider、可写板级pinctrl policy、OS/PWM框架节点、FIFO/DMA/serialiser/
+M-S、音频或真机示波器/逻辑分析仪波形验收。

@@ -455,6 +455,7 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | SPI-008 | A/H | 默认关闭的AUX SPI1生命周期组合真实resources/core/共享pinctrl/GPIO；平台取得共享门控掩码和固定/边界时钟，pinctrl租约驱动active-low CS并调用外部时序。固定/ceiling、mode0/2双设备、设备mask/模式/限速、22非法配置、别名/中断、初始化及跨资源释放故障、正返回、CS时序和pinctrl故障外部修复均检查。15错误源码编译并断言拒绝，前后基线、完整SPI/配置7拒绝、ARM64真实库/普通镜像/独立五API ELF通过；普通镜像无入口。无实际platform/provider、可写pinctrl policy、OS mutex/节点或真机验收。 |
 | PWM-001 | A/H | 默认关闭的BCM2711 PWM公共核心直接链接真实驱动与独立双通道寄存器模型，23组/100个初始化/apply/restore MMIO故障边界覆盖range/duty、极性/SBIT、先停后改写、固定/ceiling、重入、原静态配置、外部漂移和显式恢复。18错误源码编译并断言拒绝，前后基线、配置3拒绝、QEMU/硬件ARM64真实库/普通镜像/独立六API ELF通过；普通镜像无PWM入口。无DTB资源/时钟/引脚/provider/OS、FIFO/DMA/serialiser/M-S、音频或真机波形验收。 |
 | PWM-002 | A/H | 默认关闭的PWM板级DTB资源直接链接真实解析器/shared/libfdt，68只读场景覆盖PWM0/1精确映射、clock30、assigned提示成对、无DMA、GPIO12/13/18/19/40/41/45合法路由、GPIO52/53内部拒绝、单/双通道及pinctrl/GPIO/MMIO冲突。真实基础DTB仍拒绝；16错误源码编译并断言拒绝，前后基线、默认关闭/缺依赖拒绝、ARM64真实库/普通镜像/独立七API ELF通过。无实际连续时钟/pin生命周期、OS、DMA/FIFO/serialiser/M-S、音频或波形验收。 |
+| PWM-003 | A/H | 默认关闭的PWM生命周期组合真实resources/core/shared pinctrl/GPIO；平台取得持续固定/上界PWM clock，apply前只读核对pin并拒绝外部漂移，核心执行双通道改写及失败恢复，关闭先停输出恢复PWM再释放pin/platform。固定/ceiling、单路由mask、别名/中断、初始化及释放故障、显式关闭通过；14错误源码编译并断言拒绝，前后基线、配置7拒绝、ARM64真实库/普通镜像/强制13 API ELF通过。普通镜像无入口。无实际provider/policy、OS、音频或真机波形验收。 |
 | EMMC-001 | A | 分别运行无模拟卡及有模拟卡的只读探测 → 正确报告状态，镜像 SHA-256 不变。 |
 | EMMC-002 | A | 禁用控制器或提供无效资源 → 探测报告失败，不访问越界寄存器。 |
 | EMMC-003 | H | 在真机只读读取控制器资源/状态 → 记录 DTB 与寄存器结果，不仅凭 `broken-cd` 控制器状态认定插拔可用。 |

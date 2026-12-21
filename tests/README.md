@@ -1374,3 +1374,14 @@ MMIO冲突。真实基础DTB仍保守拒绝，不保存/部署内存修改。16�
 入口，独立ELF无未解析符号。证据
 `/tmp/sinxos-pwm-board-manifest-20261221.json`。没有真实provider/时钟/
 引脚生命周期、OS节点、音频或波形验收。
+
+PWM板级生命周期回归（2026-12-21）：`tests/pwm/run_tests.sh` 直接组合真实
+PWM bus/resources/core/GPIO/pinctrl/libfdt与独立模型，覆盖固定/ceiling、
+双通道apply/restore/重应用、单通道路由mask、配置/结果别名、中断上下文、
+平台和核心初始化故障、正返回值、apply前pin漂移拒绝、核心MMIO故障保留、
+pin恢复/平台释放失败及显式关闭。14份错误源码全部编译并断言拒绝，前后
+基线通过；配置隔离验证默认关闭和七种非法依赖/平台拒绝。实际ARM64配置
+真实库、普通镜像、强制13 API独立ELF通过，普通镜像无PWM入口，独立ELF
+无未解析符号并带入pinctrl输出。证据
+`/tmp/sinxos-pwm-bus-manifest-20261221.json`。仍无实际连续clock/provider、
+可写pinctrl policy、OS/PWM节点、音频或真机波形验收。

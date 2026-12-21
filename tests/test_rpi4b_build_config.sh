@@ -1657,11 +1657,38 @@ for missing in BCM2711_SPI SPI_EXCHANGE ARCH_ARM64 BUILD_FLAT SMP; do
     exit 1
   fi
 done
-for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES BCM2711_SPI_MASTER SPI_EXCHANGE RASPI4B_SPI_BUS BCM2711_AUX_SPI RASPI4B_AUX_SPI_RESOURCES RASPI4B_AUX_SPI_BUS BCM2711_PWM RASPI4B_PWM_RESOURCES; do
+for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES BCM2711_SPI_MASTER SPI_EXCHANGE RASPI4B_SPI_BUS BCM2711_AUX_SPI RASPI4B_AUX_SPI_RESOURCES RASPI4B_AUX_SPI_BUS BCM2711_PWM RASPI4B_PWM_RESOURCES RASPI4B_PWM_BUS; do
   if grep -Fxq "CONFIG_${feature}=y" "${pinctrl_config}" ||
      grep -Fxq "CONFIG_${feature}=y" "${qemu_config}"; then
     printf 'Bus helper was enabled by an unrelated build option: %s\n' "${feature}" >&2
     exit 1
+  fi
+done
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/pwm-bus-base.config"
+printf '\nCONFIG_RASPI4B_PWM_RESOURCES=y\nCONFIG_BCM2711_PWM=y\nCONFIG_RASPI4B_PINCTRL=y\nCONFIG_BCM2711_PINCTRL=y\nCONFIG_RASPI4B_PWM_BUS=y\n' \
+  >>"${TMP_DIR}/pwm-bus-base.config"
+for missing in RASPI4B_PWM_RESOURCES BCM2711_PWM RASPI4B_PINCTRL \
+  BCM2711_PINCTRL BUILD_FLAT SMP QEMU; do
+  if [[ "${missing}" == SMP || "${missing}" == QEMU ]]; then
+    cp "${TMP_DIR}/pwm-bus-base.config" "${TMP_DIR}/pwm-bus-invalid.config"
+    if [[ "${missing}" == SMP ]]; then
+      printf '\nCONFIG_SMP=y\n' >>"${TMP_DIR}/pwm-bus-invalid.config"
+    else
+      printf '\nCONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP=y\n' \
+        >>"${TMP_DIR}/pwm-bus-invalid.config"
+    fi
+  else
+    sed "/^CONFIG_${missing}=y$/d" "${TMP_DIR}/pwm-bus-base.config" \
+      >"${TMP_DIR}/pwm-bus-invalid.config"
+  fi
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/pwm-bus-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/pwm-bus-invalid.config" \
+       >"${TMP_DIR}/pwm-bus-invalid.log" 2>&1 ||
+     ! grep -Fq 'PWM bus lifecycle requires' "${TMP_DIR}/pwm-bus-invalid.log"; then
+    printf 'PWM bus lifecycle invalid dependency/config %s was not rejected.\n' "${missing}" >&2
+    cat "${TMP_DIR}/pwm-bus-invalid.log" >&2; exit 1
   fi
 done
 for missing in DEVICE_TREE LIBC_FDT; do

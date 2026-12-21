@@ -130,6 +130,18 @@ config RASPI4B_PWM_RESOURCES
 	  and declared pin/GPIO/MMIO conflicts. Assigned rates are not clock leases.
 	  No MMIO, clock/pin/GPIO acquisition, pinctrl write, DTB change or output.
 
+config RASPI4B_PWM_BUS
+	bool "Build the Raspberry Pi 4B PWM resource lifecycle adapter"
+	depends on RASPI4B_PWM_RESOURCES && BCM2711_PWM
+	depends on RASPI4B_PINCTRL && BCM2711_PINCTRL
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Compose validated PWM0/PWM1 resources, shared pinctrl output routing,
+	  bounded PWM core and a platform fixed/continuous-ceiling clock contract.
+	  Restore/stop output before releasing pins and platform; retain uncertain
+	  state for explicit recovery close. No OS node or physical output claim.
+
 config RASPI4B_PINCTRL
 	bool "Read Raspberry Pi 4B header mux and pull configuration"
 	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT
