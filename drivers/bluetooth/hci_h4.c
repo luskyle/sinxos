@@ -170,3 +170,100 @@ int hci_h4_decode_command_status(
     }
   return result_base(packet, HCI_EVENT_COMMAND_STATUS, 4u, opcode, result);
 }
+
+int hci_h4_encode_acl(uint16_t handle, uint8_t pb, uint8_t bc,
+                      const uint8_t *payload, size_t payload_length,
+                      uint8_t *packet, size_t capacity,
+                      size_t *packet_length)
+{
+  if (packet_length == NULL || packet == NULL ||
+      handle > HCI_H4_ACL_HANDLE_MASK || pb > 3u || bc > 3u ||
+      payload_length > HCI_H4_ACL_MAX_PAYLOAD ||
+      (payload_length != 0 && payload == NULL) || wraps(packet, capacity) ||
+      overlaps(packet_length, sizeof(*packet_length), packet, capacity) ||
+      (payload != NULL && wraps(payload, payload_length)))
+    {
+      return -EINVAL;
+    }
+  if (capacity < HCI_H4_ACL_HEADER_SIZE + payload_length)
+    {
+      return -ENOSPC;
+    }
+  if (payload_length != 0)
+    {
+      memmove(packet + HCI_H4_ACL_HEADER_SIZE, payload, payload_length);
+    }
+  uint16_t header = (uint16_t)(handle | ((uint16_t)pb << 12) |
+                               ((uint16_t)bc << 14));
+  packet[0] = HCI_H4_ACL_PACKET;
+  packet[1] = (uint8_t)(header & 0xffu);
+  packet[2] = (uint8_t)(header >> 8);
+  packet[3] = (uint8_t)(payload_length & 0xffu);
+  packet[4] = (uint8_t)(payload_length >> 8);
+  *packet_length = HCI_H4_ACL_HEADER_SIZE + payload_length;
+  return 0;
+}
+
+void hci_h4_acl_begin(struct hci_h4_acl_parser_s *parser)
+{
+  if (parser != NULL)
+    {
+      memset(parser, 0, sizeof(*parser));
+    }
+}
+
+int hci_h4_acl_feed(struct hci_h4_acl_parser_s *parser, uint8_t byte)
+{
+  if (parser == NULL || parser->state > 5u)
+    {
+      return -EINVAL;
+    }
+  if (parser->state == 0)
+    {
+      if (byte != HCI_H4_ACL_PACKET)
+        {
+          memset(parser, 0, sizeof(*parser));
+          return -EPROTO;
+        }
+      parser->state = 1;
+      return 0;
+    }
+  if (parser->state <= 4)
+    {
+      parser->header[parser->header_filled++] = byte;
+      if (parser->header_filled != 4u)
+        {
+          return 0;
+        }
+      uint16_t header = (uint16_t)parser->header[0] |
+                        (uint16_t)((uint16_t)parser->header[1] << 8);
+      uint16_t length = (uint16_t)parser->header[2] |
+                        (uint16_t)((uint16_t)parser->header[3] << 8);
+      if (length > HCI_H4_ACL_MAX_PAYLOAD)
+        {
+          memset(parser, 0, sizeof(*parser));
+          return -ENOSPC;
+        }
+      parser->packet.handle = header & HCI_H4_ACL_HANDLE_MASK;
+      parser->packet.pb = (uint8_t)((header >> 12) & 3u);
+      parser->packet.bc = (uint8_t)((header >> 14) & 3u);
+      parser->packet.length = length;
+      if (length == 0)
+        {
+          parser->state = 5;
+          return 1;
+        }
+      parser->state = 5;
+      return 0;
+    }
+  if (parser->filled == parser->packet.length)
+    {
+      return -EINVAL;
+    }
+  parser->packet.payload[parser->filled++] = byte;
+  if (parser->filled == parser->packet.length)
+    {
+      return 1;
+    }
+  return 0;
+}

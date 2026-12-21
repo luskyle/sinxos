@@ -1702,3 +1702,10 @@ close失败再恢复、清理失败保留和空参数；配置隔离确认QEMU/�
 镜像，含BTTEST PASS/FAIL标记与`raspi4b_bt_firmware_test_run`，普通默认镜像
 不包含。证据`/tmp/sinxos-bt-firmware-cli-manifest-20261221.json`；未加载到
 板卡，`visual=unverified`，不代表真机固件下载或Bluetooth可用。
+
+HCI ACL H4编解码回归（2026-12-21）：`tests/bluetooth/run_tests.sh`扩展真实
+H4核心，覆盖handle/PB/BC/小端长度、0..1021字节、最大/容量不足、别名与重叠
+编码、逐分割接收、未知指示符、超长声明ENOSPC和完成边界。19份错误源码编译
+成功并被断言拒绝，完整蓝牙回归及ARM64真实库/普通镜像/强制八API ELF通过。
+证据`/tmp/sinxos-hci-h4-acl-arm64-20261221`；尚无分片重组、ACL调度、L2CAP
+或真实数据包。

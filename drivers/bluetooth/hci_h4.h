@@ -14,7 +14,10 @@
 #define HCI_H4_EVENT_PACKET 0x04u
 #define HCI_H4_COMMAND_HEADER_SIZE 4u
 #define HCI_H4_EVENT_HEADER_SIZE 3u
+#define HCI_H4_ACL_HEADER_SIZE 5u
 #define HCI_H4_MAX_PARAMETERS 255u
+#define HCI_H4_ACL_MAX_PAYLOAD 1021u
+#define HCI_H4_ACL_HANDLE_MASK 0x0fffu
 
 #define HCI_EVENT_COMMAND_COMPLETE 0x0eu
 #define HCI_EVENT_COMMAND_STATUS 0x0fu
@@ -31,6 +34,24 @@ struct hci_h4_event_parser_s
   struct hci_h4_event_packet_s packet;
   uint8_t state;
   uint8_t filled;
+};
+
+struct hci_h4_acl_packet_s
+{
+  uint16_t handle;
+  uint8_t pb;
+  uint8_t bc;
+  uint16_t length;
+  uint8_t payload[HCI_H4_ACL_MAX_PAYLOAD];
+};
+
+struct hci_h4_acl_parser_s
+{
+  struct hci_h4_acl_packet_s packet;
+  uint8_t header[4];
+  uint8_t state;
+  uint8_t header_filled;
+  uint16_t filled;
 };
 
 struct hci_h4_command_result_s
@@ -75,3 +96,17 @@ int hci_h4_decode_command_complete(
 int hci_h4_decode_command_status(
   const struct hci_h4_event_packet_s *packet, uint16_t opcode,
   struct hci_h4_command_result_s *result);
+
+/* Encode HCI ACL H4: indicator 0x02, handle|pb<<12|bc<<14, payload length
+ * little endian and payload. Handle is 0..0x0fff, PB/BC 0..3 and payload
+ * 0..1021 bytes. Output length is 5+payload_length; failures do not modify it.
+ */
+int hci_h4_encode_acl(uint16_t handle, uint8_t pb, uint8_t bc,
+                      const uint8_t *payload, size_t payload_length,
+                      uint8_t *packet, size_t capacity,
+                      size_t *packet_length);
+
+/* ACL-only streaming parser with the same one-byte/reset/completion rules as
+ * the Event parser. Oversized declared length fails with -ENOSPC. */
+void hci_h4_acl_begin(struct hci_h4_acl_parser_s *parser);
+int hci_h4_acl_feed(struct hci_h4_acl_parser_s *parser, uint8_t byte);

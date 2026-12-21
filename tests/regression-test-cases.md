@@ -642,3 +642,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 [NuttX 解耦路线](../docs/nuttx-independence-roadmap.md)。
 | BT-012 | A/H | prepare_bcm_hcd_resources.py仅接受BCM4345C0/C5，验证1..4096条HCD记录和1MiB界、BlueZ/Broadcom/Cypress许可声明；成功生成原始HCD/许可/manifest/只读C资源，失败不建输出。真实Ubuntu 1.2-7 C0 57622字节/291命令与23043字节许可生成并ARM64编译，强制2 API链接；默认无固件，无CLI选择/启动消费者/真机。 |
 | BT-013 | A/H | 默认关闭RASPI4B_BT_FIRMWARE_TEST及--bt-firmware-test要求真实硬件和显式HCD/license，读VPU父频、初始化真实设备/HCI并嵌入C0/C5 bring-up；成功后PASS visual=unverified并关闭，失败recover_close不重放，保留状态另报FAIL；主机orchestration、真实CLI ARM64镜像及配置隔离通过。未加载真机，不证明物理下载/控制器可用。 |
+| BT-014 | A/H | HCI_H4 ACL编码/解析校验0x02指示符、12位handle、PB/BC、16位小端长度、0..1021边界、容量/别名/重叠输入与失败不变；逐字节覆盖所有分割点、空/最大包、未知指示符、超长声明ENOSPC及完成后拒绝续接。19份反向控制及ARM64真实库/普通镜像/强制8 API通过；无分片重组/ACL调度/L2CAP/真机。 |
