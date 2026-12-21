@@ -122,6 +122,16 @@ ABI、两线程串行化、全部描述符预检、错误注入和quarantine，8
 启动调用、实际platform/clock/pin provider、运行时DTB接纳或真机外设
 波形/收发验收，不能将字符节点模型视为I²C完成，也不启用禁用节点。
 
+2026-12-22 I²C板级设备组合后续：新增默认关闭的
+`RASPI4B_I2C_DEVICE`，在真实 `raspi4b_i2c_bus_initialize` 完成
+resources/BSC/pinctrl/platform 收养后才用 `i2c_register` 发布
+`/dev/i2cN`。字符注册失败回滚完整 bus；回滚清理失败保留对象供
+recover_close。close 先 `i2c_unregister`，忙打开或注销失败保持原状；
+`-ENOENT` 表明旧上层已被前次故障移除，继续关闭 bus；bus close 失败保留
+资源供显式恢复。5 份组合层反向控制及真实 ARM64 三层组合链接通过，
+普通镜像无组合/bus/上层/master 入口。仍缺实际 platform provider、可写
+BSP pin policy、boot 调用和指定外设真机波形/收发验收。
+
 2026-12-19 SPI公共核心后续：默认关闭的 `BCM2711_SPI` 从固定Apache NuttX
 字节FIFO路径适配为有界轮询，normal控制器与AUX/slave分开。8位mode0..3、
 active-low native CS0/1、连续片选、收发/dummy/discard/原地交换、向上偶数

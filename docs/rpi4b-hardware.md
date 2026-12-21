@@ -36,7 +36,7 @@
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP Initiator/Responder 动作引擎、双向本地 Identity/Signing 密钥分发、认证双槽绑定日志、VFS 双文件适配及显式 runtime 持久化加载/提交、Responder CID6/ACL 适配、GATT 服务端安全分级授权及应用回调/CID4 应用数据及广告→连接→加密配对外设会话（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、板级持久目录/根密钥供给与托管、worker/CLI 持久化配置、内置 GATT 授权策略/多连接隔离、密钥生成 UI、Encryption/Link Key 分发、Legacy LTK 和多连接并发。 |
-| SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期及默认关闭的通用字符上层已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或启动节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
+| SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层及BSP设备组合层已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或启动节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
@@ -7507,3 +7507,46 @@ lock/unlock 故障、迟到 open 及 VFS 失败 quarantine。八份错误实现�
 provider、运行时 DTB 接纳、共享 IRQ/DMA 或指定外设的线电平、Sr/STOP
 波形、clock-stretch、收发与恢复验收；普通配置不会出现 `/dev/i2cN`，
 `hardware_verified=false`，I²C 及全部 20 类硬件目标仍未完成。
+
+### 2026-12-22：I²C 板级设备组合层（模型与 ARM64 链接，无真实 provider/真机）
+
+实际 Pi 4B 硬件配置现在可编译默认关闭的 `CONFIG_RASPI4B_I2C_DEVICE`，对应
+`bsp/arm64/raspi4b/src/raspi4b_i2c_device.c/.h`。该层拥有完整
+`raspi4b_i2c_bus_s`，initialize 先执行真实 DTB resources、platform lease、
+原地 pin 快照、BSC master 与 pinctrl 生命周期，只有整个总线 ready 后才调用
+`i2c_register` 发布 `/dev/i2cN`。字符注册失败立即执行完整 bus close；若清理
+本身失败，对象保留 `ready=true` 供 owner 显式 recover_close，原注册错误仅
+在清理确已成功时返回。
+
+close 严格先 `i2c_unregister`。打开句柄使注销返回 `-EBUSY` 时，字符节点、
+bus、pins 与 platform lease 都保持不变；`-ENOENT` 表明前一次上层故障已使
+注册消失，组合层继续关闭 bus。上层成功移除后若 BSC/pin/platform 关闭失败，
+组合对象保留 `registered=false`、`ready=true`，recover_close 不重发上层注册，
+只恢复并关闭原总线资源。整个组合层没有 boot 调用、地址扫描或实际 platform
+provider，不把资源模型当作真机接纳。
+
+`test_bsp_device.c` 用可控 bus 模型与真实 `i2c_dev.c`、
+`raspi4b_i2c_device.c` 验证非法参数、正常先初始化后注册、重复初始化、
+真实字符 transfer、忙打开关闭、初始化失败、字符注册回滚、回滚二次清理
+失败、bus close 失败后的 recover_close，以及上层 unlock 故障返回后下次
+`-ENOENT` 收敛并完成关闭。五份错误实现均编译成功并被测试拒绝；完整
+`tests/i2c/run_tests.sh` 与 Pi 4B 配置依赖隔离同时覆盖该层。
+
+实际 BSP ARM64 配置使组合层、bus、resources、BSC master、pinctrl 与字符
+上层各编译一次。普通 ELF/镜像不含 `raspi4b_i2c_device_initialize`、
+`raspi4b_i2c_bus_initialize`、`i2c_register` 或 `bcm2711_bsc_master_initialize`。
+强制保留三个 device API 的 ELF 同时带入真实 bus/resources/BSC/upper，
+`nm -u` 为空；普通 ELF SHA-256 为
+`95dbbf79da9f011dcd353713433fdda7ae00b0567c5914c167b043c30faacf64`，镜像为
+`21616dc5f3274b68353bf3f49cf381ebf163be986d1eac448a3f5dde607f81b0`，强制三 API
+ELF 为`62b7903f2bbacb672d70da831e55df586197e782ef1f94cecdd72940a05f2bae`。
+
+证据在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-device-20261222-arm64`，
+归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-device-20261222-final-archive`，
+含 1,098 个普通文件、3 个符号链接和逐文件清单，校验后清理 `_build`。
+仍需实际 platform 提供连续 VPU 父时钟与控制器/接线所有权、可写 BSP pin
+policy、运行时 DTB 节点接纳、共享 IRQ/DMA，以及指定外设的线电平、Sr/STOP
+波形、clock-stretch、收发和失败恢复真机验收；`hardware_verified=false`，
+I²C 及全部 20 类硬件目标仍未完成。

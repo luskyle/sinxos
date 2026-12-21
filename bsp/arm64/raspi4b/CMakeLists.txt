@@ -244,6 +244,12 @@ if(CONFIG_RASPI4B_I2C_BUS)
   endif()
   target_sources(board PRIVATE src/raspi4b_i2c_bus.c)
 endif()
+if(CONFIG_RASPI4B_I2C_DEVICE)
+  if(NOT CONFIG_RASPI4B_I2C_BUS OR NOT CONFIG_I2C_DRIVER)
+    message(FATAL_ERROR "I2C device requires the bus lifecycle and character upper half")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_i2c_device.c)
+endif()
 if(CONFIG_RASPI4B_SPI_BUS)
   if(NOT CONFIG_RASPI4B_SPI_RESOURCES OR NOT CONFIG_BCM2711_SPI_MASTER OR
      NOT CONFIG_RASPI4B_PINCTRL OR NOT CONFIG_BCM2711_PINCTRL OR

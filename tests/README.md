@@ -121,6 +121,12 @@ ARM64 配置各编译一次上层，普通镜像没有 `i2c_register` 或 master
 入口；强制保留注册/注销与 BSC master 初始化的独立 ELF `nm -u` 为空。
 该模型不注册板级节点，也不代替指定 I²C 外设的波形/收发验收。
 
+同一脚本另编译真实 `raspi4b_i2c_device.c` 与 `i2c_dev.c`，以可控 BSP
+总线桩检查先初始化完整 resources/BSC/pinctrl/platform 再发布
+`/dev/i2cN`、字符注册失败后的回滚与保留清理故障、忙打开不改状态、
+先注销再关 bus、上层 unlock 故障后第二次 `-ENOENT` 恢复以及 bus 关闭
+失败后的显式 recover_close。五份错误实现均编译成功并被测试拒绝。
+
 测试数据位于 `dtinfo/`：`fixture.dts` 是设备树样本，
 `test_dt_access.c` 和 `test_raspi4b_memory.c` 由 `test_rpi4b_dtinfo.sh`
 编译并运行。`./tests/dtinfo/run_genet_tests.sh [实际启动.dtb]` 单独运行
@@ -2280,4 +2286,16 @@ ARM64库/普通ELF/镜像/强制四API ELF通过，普通镜像无上层或maste
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-upper-20261222-arm64`和
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-upper-20261222-final-archive`；
 尚无BSP启动注册、实际platform/clock/pin provider或真机I²C外设验收，
+`hardware_verified=false`。
+
+I²C板级设备组合回归（2026-12-22）：新增`test_bsp_device.c`，组合真实
+`i2c_dev.c`与`raspi4b_i2c_device.c`并以可控BSP总线桩注入初始化/注册/
+关闭故障，验证bus完全ready才注册、注册失败回滚、忙打开不关闭、先注销
+后关bus、上层unlock故障后`-ENOENT`恢复和bus关闭失败的recover_close。
+5份反向控制全部编译成功并被拒绝；完整I²C回归、Pi 4B配置依赖拒绝及
+真实BSP ARM64库/普通ELF/镜像/强制三API ELF通过，普通镜像无组合入口。
+证据与归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-device-20261222-arm64`和
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-device-20261222-final-archive`；
+尚无boot入口、实际platform/clock/pin provider或真机I²C外设验收，
 `hardware_verified=false`。

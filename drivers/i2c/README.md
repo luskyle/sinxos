@@ -180,6 +180,21 @@ mutex 本身不确定，仍须外部 OS 恢复，不能视为自动复位完成�
 信号线、波形、从设备或热插拔真机证据。它只是供后续实际 platform
 provider/bus 接入调用的通用字符接口，不改变板级 DTB 启用状态。
 
+默认关闭的 `CONFIG_RASPI4B_I2C_DEVICE` 在
+`bsp/arm64/raspi4b/src/raspi4b_i2c_device.c` 中组合上述字符上层与真实
+板级 bus 生命周期。initialize 先调用 `raspi4b_i2c_bus_initialize`，只有
+完整 resources/BSC/pinctrl/platform 总线 ready 后才调用 `i2c_register`
+发布 `/dev/i2cN`；字符注册失败会立即关闭完整 bus，若此次清理也失败，
+对象保留 `ready=true` 供 owner 调用 recover_close。初始化过程不执行任何
+transfer、reset 或地址扫描。
+
+close 先注销字符节点；仍有打开句柄或注销失败时 bus 和节点保持原状。
+若注销返回 `-ENOENT`，说明前一次故障已移除上层节点，组合层继续关闭
+bus。字符节点成功注销后，bus 关闭失败会保留 BSC/pin/platform 资源，
+只能按前文生命周期执行 recover_close；成功后清零整个组合对象。此层
+仍要求调用者提供实际 platform 的排他控制器、接线和持续父时钟保证，
+没有 boot 入口、可写板级 pin policy 或真机外设验收。
+
 ## 可变父频率的上界模式
 
 固定父频率入口保留，新增 `bcm2711_bsc_initialize_ceiling` 及
@@ -245,6 +260,15 @@ open 和 VFS 失败后永久隔离。八份错误实现均编译成功并被同�
 入口，强制四 API ELF 使用 `--undefined` 保留 `i2c_register`、
 `i2c_unregister` 及 BSC master initialize/uninitialize，链接后无未解析
 符号。该证据仍不表示板级注册或真机总线已验收。
+
+板级组合测试由 `test_bsp_device.c` 使用真实 `i2c_dev.c` 和
+`raspi4b_i2c_device.c`，以可控 bus 生命周期模型覆盖初始化失败、字符注册
+失败回滚及二次清理失败、打开句柄忙关闭、先注销后关 bus、上层 unlock
+故障后第二次 `-ENOENT` 恢复、bus close 失败后的 recover_close。五份错误
+实现均编译成功并被测试拒绝。真实 ARM64 配置编译该组合层一次，普通镜像
+无组合/bus/上层/master 入口，强制保留三个 device API 的 ELF 实际带入
+resources、bus、BSC master 与字符上层且 `nm -u` 为空；仍无板级调用或
+真实外设波形验收。
 
 板级资源测试也由 `run_tests.sh` 运行：57 个独立 fixture 用例；可选
 传入当前基准板的基础 DTB 路径后为 75 个用例，额外核对 15 个真实

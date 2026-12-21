@@ -452,6 +452,18 @@ config RASPI4B_I2C_BUS
 	  retains resources for explicit recovery. Does not enable DTB nodes,
 	  register devices, supply a clock lease or enable board pin writes.
 
+config RASPI4B_I2C_DEVICE
+	bool "Register the Raspberry Pi 4B I2C bus as /dev/i2cN"
+	depends on RASPI4B_I2C_BUS && I2C_DRIVER
+	default n
+	help
+	  Compose the resource, pinctrl, BSC master and platform lifecycle with
+	  the generic I2C character upper half. Registration occurs only after the
+	  complete bus is ready; close removes the character node first and then
+	  releases BSC, pins and platform in order. The caller still must supply
+	  the actual platform lease and clock guarantee. No boot entry, DTB enable
+	  or physical bus acceptance is implied.
+
 config RASPI4B_SPI_BUS
 	bool "Build the Raspberry Pi 4B normal SPI resource lifecycle adapter"
 	depends on RASPI4B_SPI_RESOURCES && BCM2711_SPI_MASTER && RASPI4B_PINCTRL

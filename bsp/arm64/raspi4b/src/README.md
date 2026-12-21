@@ -30,7 +30,8 @@
 | `raspi4b_pwm_bus` | 默认关闭的PWM生命周期：实际resources/core/共享pinctrl组合，平台取得控制器与固定/上界PWM clock，输出前核对全部pin，apply管理双通道并保留失败；关闭先停输出恢复PWM再归还pin与平台，故障显式恢复关闭；无实际provider/OS |
 | `raspi4b_spi_bus` | 默认关闭的normal SPI板级生命周期：实际resources/master/共享pinctrl组合，完整设备ID与DTB模式/限速、默认fixed-clock/controller契约，显式initialize_ceiling可接持续父频率上界；先停机解绑再恢复pin并最终归还platform；保留失败供owner显式恢复关闭。无实际provider/节点/启动调用 |
 | `raspi4b_i2c_resources` | 默认关闭的纯 DTB 校验：直接 BSC0/1/3/4/5/6、MMIO/IRQ/CPRMAN、合法 pin 对及 pinctrl/GPIO/hog 冲突；无 MMIO、无总线注册，不授予时钟/引脚归属 |
-| `raspi4b_i2c_bus` | 默认关闭的资源生命周期：要求实际 platform clock/controller lease 和明确 pin 原状态，组合 resources/BSC master/pinctrl；按 BSC 停机→pin 核对/恢复/释放→platform 释放关闭，失败保留资源供显式恢复；尚无实际 platform provider、启动调用或字符入口 |
+| `raspi4b_i2c_bus` | 默认关闭的资源生命周期：要求实际 platform clock/controller lease 和明确 pin 原状态，组合 resources/BSC master/pinctrl；按 BSC 停机→pin 核对/恢复/释放→platform 释放关闭，失败保留资源供显式恢复；尚无实际 platform provider 或启动调用，字符节点由单独 device 组合层注册 |
+| `raspi4b_i2c_device` | 默认关闭的组合层：先完成真实 resources/pinctrl/BSC/platform 生命周期，再经通用 `I2C_DRIVER` 发布 `/dev/i2cN`；关闭先注销节点，忙打开或注销失败不改状态，`-ENOENT` 证明上层已移除后继续关闭，bus 关闭失败保留供显式 recover_close；不创建 boot 调用或实际平台 provider |
 | `raspi4b_pinctrl` | 共用已验证 GPIO 映射，默认只读 GPIO2–27 raw mux/pull；仅在显式`raspi4b_pinctrl_enable_writes`、无租约/占用且完整`0xb4→0xf4`窗口成立时安装受限FSEL/SET/CLR/PUP_PDN写回调；绑定后禁止GPIO重初始化清除映射；`--pinctrl-test`真机快照待验收 |
 | `raspi4b_reset` | 检查 PM 设备树资源，调用公共复位驱动 |
 | `raspi4b_emmc2`、`raspi4b_sd` | eMMC2 资源诊断和实验性 SD PIO 块设备 |
