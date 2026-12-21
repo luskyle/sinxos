@@ -15,6 +15,7 @@
 | `raspi4b_spi_resources` | 默认关闭的纯DTB校验：normal SPI0/3/4/5/6、唯一clock/GPIO、IRQ/MMIO、native-CS信号路由和显式外设mode/频率；不接受GPIO CS或未知SPI能力，无MMIO/总线注册 |
 | `raspi4b_aux_spi_resources` | 默认关闭的纯DTB校验：已启用AUX SPI1、共享AUX门控/时钟链、level-high IRQ、显式active-low GPIO CS、mode0/2外设、GPIO19..21 ALT4及pin/GPIO/MMIO冲突；SPI2无Pi 4B可用路由证据而拒绝，无MMIO/gate写/租约或节点 |
 | `raspi4b_aux_spi_bus` | 默认关闭的AUX SPI1生命周期：实际resources/core/共享pinctrl组合，平台取得共享门控位2和固定/上界时钟，由租约pinctrl驱动CS并调用外部时序确认；按DTB设备mask/mode/最高频率准入，停机后才恢复pin并最后释放平台，故障保留供显式恢复关闭；无实际provider或OS入口 |
+| `raspi4b_pwm_resources` | 默认关闭的纯DTB校验：启用PWM0/PWM1精确映射、CPRMAN clock30、可选assigned提示、无DMA、每通道一个合法外部PWM pin route及共享pin/GPIO/MMIO冲突；不含MMIO/clock/pin租约或输出 |
 | `raspi4b_spi_bus` | 默认关闭的normal SPI板级生命周期：实际resources/master/共享pinctrl组合，完整设备ID与DTB模式/限速、默认fixed-clock/controller契约，显式initialize_ceiling可接持续父频率上界；先停机解绑再恢复pin并最终归还platform；保留失败供owner显式恢复关闭。无实际provider/节点/启动调用 |
 | `raspi4b_i2c_resources` | 默认关闭的纯 DTB 校验：直接 BSC0/1/3/4/5/6、MMIO/IRQ/CPRMAN、合法 pin 对及 pinctrl/GPIO/hog 冲突；无 MMIO、无总线注册，不授予时钟/引脚归属 |
 | `raspi4b_i2c_bus` | 默认关闭的资源生命周期：要求实际 platform clock/controller lease 和明确 pin 原状态，组合 resources/BSC master/pinctrl；按 BSC 停机→pin 核对/恢复/释放→platform 释放关闭，失败保留资源供显式恢复；尚无实际 platform provider、启动调用或字符入口 |

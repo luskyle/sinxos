@@ -57,3 +57,39 @@ DAT、错通道enable、错range偏移、错极性/idle位、跳过写回读/失
 仍无实际PWM资源/provider/生命周期、GPIO引脚输出、DMA/FIFO/串行模式、
 音频I²S/HDMI、逻辑分析仪波形或真机验收。模型、故障注入和ARM64库链接
 不能当作PWM引脚可用；全部20类硬件目标和原SD恢复顺序保持。
+
+
+## PWM 板级 DTB 资源（2026-12-21，只读校验）
+
+默认关闭的 `RASPI4B_PWM_RESOURCES` 位于
+`bsp/arm64/raspi4b/src/raspi4b_pwm_resources.c/.h`，只依赖
+DEVICE_TREE/LIBC_FDT。`raspi4b_pwm_resources(fdt,size,instance,out)` 支持
+instance 0/1，分别校验已启用的PWM0 `/soc/pwm@7e20c000` 与PWM1
+`/soc/pwm@7e20c800`：唯一 `brcm,bcm2835-pwm`、精确 `0x28` 映射、父
+/soc/simple-bus、`#pwm-cells=3`、CPRMAN clock30、可选但必须成对的
+assigned-clocks/assigned-clock-rates，以及无 `dmas` 属性。assigned速率只
+记录为50MHz等DTB广告，不是固定/上界父时钟lease。
+
+控制器 default pinctrl必须恰好包含一个或两个不同通道的PWM路由。按官方
+手册§5.3表94/§8.5，仅接受：PWM0_0为GPIO12 ALT0或GPIO18 ALT5；PWM0_1为
+GPIO13 ALT0、GPIO19 ALT5或GPIO45 ALT0；PWM1_0为GPIO40 ALT0；PWM1_1为
+GPIO41 ALT0。DTB别名中出现的GPIO52/53内部引脚不当作外部可输出路由而拒绝。
+共享 `raspi4b_bus_dtb` 归一化legacy/generic pinctrl和pull，并检查其他启用
+节点的pinctrl、GPIO consumer/hog及直接/soc MMIO冲突。失败不发布输出、
+不改DTB；成功也不申请clock/pin/GPIO、不写MMIO、不改变mux或输出。
+
+`bash tests/pwm/run_tests.sh [真实基础DTB]` 新增68个只读场景：合成夹具
+覆盖PWM0/1、两个实例基址、GPIO12/13/18/19/40/41/45合法路由、单/双通道、
+可选assigned提示、时钟拓扑、GPIO/MMIO/pinctrl/GPIO consumer冲突，以及
+56类非法字段/能力/内部路由拒绝。真实基础DTB的两个节点仍禁用；只在内存
+启用PWM1会因未解决冲突保守拒绝，继续禁用PL011后仍因其他声明pin/GPIO/
+MMIO冲突返回EBUSY，测试不为此破坏原DTB。16份错误源码均编译成功并被断言
+拒绝，修改前后基线通过；覆盖board/status/映射/#pwm-cells/clock30/
+assigned配对/零速率/DMA/路由功能/重复通道/内部GPIO52/冲突/GPIO provider/
+实例基址和失败输出发布。配置隔离确认默认关闭并拒绝缺DEVICE_TREE/LIBC_FDT。
+
+实际ARM64硬件配置实际编译PWM核心与资源解析器，普通镜像没有PWM核心或
+资源入口，独立七API ELF（六核心API加资源API）实际引用两模块且
+`nm -u`为空。证据索引 `/tmp/sinxos-pwm-board-manifest-20261221.json`。
+仍没有可写PWM平台生命周期、真实连续父时钟/pin/GPIO provider、OS节点、
+FIFO/DMA/serialiser/M-S、音频或真机波形验收；不能把资源描述当作输出完成。

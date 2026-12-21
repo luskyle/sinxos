@@ -1363,3 +1363,14 @@ QEMU和实际板ARM64实际库、普通ELF/镜像、强制六API ELF通过，普
 PWM入口，独立ELF无未解析符号。证据
 `/tmp/sinxos-pwm-manifest-20261221.json`。尚无PWM资源/时钟/引脚/provider/
 OS入口、FIFO/DMA/serialiser/M-S、音频或真机波形验收。
+
+PWM板级DTB资源回归（2026-12-21）：`tests/pwm/run_tests.sh` 现直接编译
+真实 `raspi4b_pwm_resources.c` 和共享bus校验，通过合成夹具运行68个只读
+场景，覆盖PWM0/1、精确地址、clock30、assigned提示、无DMA、GPIO12/13/
+18/19/40/41/45合法路由、GPIO52/53内部拒绝、单/双通道及pinctrl/GPIO/
+MMIO冲突。真实基础DTB仍保守拒绝，不保存/部署内存修改。16份错误源码全部
+编译并断言拒绝，前后基线通过；配置隔离确认默认关闭及两种缺依赖拒绝。
+实际ARM64配置真实库、普通镜像、强制七API独立ELF通过，普通镜像无PWM
+入口，独立ELF无未解析符号。证据
+`/tmp/sinxos-pwm-board-manifest-20261221.json`。没有真实provider/时钟/
+引脚生命周期、OS节点、音频或波形验收。

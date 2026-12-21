@@ -4968,3 +4968,42 @@ RWX LOAD告警保留。
 clock/pin/provider/OS节点、GPIO复用输出、FIFO/DMA/serialiser/M-S、I²S/
 HDMI音频、逻辑分析仪波形或真机证据；PWM/音频真机验收仍缺。本轮无串口
 命令、镜像加载、SD写入或U-Boot修改，全部20类范围和原物理恢复顺序保持。
+
+
+### 2026-12-21：PWM 板级 DTB 资源只读校验（未接provider/OS、无新增真机）
+
+默认关闭的 `RASPI4B_PWM_RESOURCES` 在
+`bsp/arm64/raspi4b/src/raspi4b_pwm_resources.c/.h` 只读验证Pi 4B的PWM0
+`0x7e20c000` 或PWM1 `0x7e20c800`。要求已启用 `brcm,bcm2835-pwm`、精确
+`0x28`映射、父/soc/simple-bus、`#pwm-cells=3`、唯一CPRMAN clock30及
+可选成对的assigned-clocks/rate；禁止DMA属性。50MHz assigned-rate仅作为
+DTB广告记录，不能授予控制器所需的持续固定父频率或持续上界。
+
+default pinctrl须为一个或两个不同通道选择合法外部路由。按官方手册只接受
+GPIO12/18→PWM0_0、GPIO13/19/45→PWM0_1和GPIO40/41→PWM1_0/1的对应
+ALT函数；GPIO52/53虽然出现在部分绑定别名中，手册标为内部引脚，本校验
+不把它们作为可外部输出。共享总线逻辑归一化mux/pull并核对其他启用节点的
+pinctrl、GPIO consumer/hog、直接/soc MMIO冲突。任何失败不发布输出且不改
+DTB；解析器不访问MMIO、不取得时钟/pin/GPIO、不启用节点或输出PWM。
+
+`bash tests/pwm/run_tests.sh [真实基础DTB]` 新增68个只读场景，覆盖两个
+实例、合法外部路由、单/双通道、assigned提示成对、clock30/映射/无DMA及
+56类非法输入，GPIO/MMIO/pinctrl/consumer冲突。真实基础DTB的两个节点均
+禁用；仅在内存启用PWM1会先因未解决拓扑返回EINVAL，继续禁用PL011后仍有
+其他声明pin/GPIO/MMIO冲突而返回EBUSY，模型不覆盖原DTB以制造成功。16份
+错误源码全部编译成功并被断言拒绝，前后基线通过；配置隔离确认默认关闭，
+缺DEVICE_TREE/LIBC_FDT拒绝。
+
+实际ARM64硬件配置实际构建PWM核心与资源解析器库、普通ELF/镜像及
+强制保留六核心API和资源API的独立七API ELF；普通镜像没有PWM核心/资源
+入口，独立ELF实际引用两模块且`nm -u`为空。证据
+`/tmp/sinxos-pwm-board-manifest-20261221.json`。
+
+| 构建 | 普通镜像 SHA-256 | 独立七API ELF SHA-256 |
+| --- | --- | --- |
+| 实际板配置 + PWM核心/资源 | `d5fe8b00679eea9fda3a4232000cd7f9e1f2f58f8dc0274b41b5ee30a722d354` | `d7bb0c10b6e98ce1741b5ca51f0a889b7e9f17ced5b0d05911da30ec947337e0` |
+
+尚无可写PWM平台生命周期、真实连续时钟/pin/GPIO provider、OS节点、
+FIFO/DMA/serialiser/M-S、PWM音频/I²S/HDMI音频或真机示波器/逻辑分析仪
+波形验收。本轮无串口命令、镜像加载、SD写入或U-Boot修改；全部20类范围
+和原恢复顺序保持。

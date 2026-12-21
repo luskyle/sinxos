@@ -201,6 +201,13 @@ FAULT供显式recover。23组场景、100个MMIO故障边界、18种编译成功
 入口。尚未接DTB资源、时钟/pin/GPIO生命周期或输出节点；serialiser/FIFO/
 DMA/M-S模式和音频/物理波形验收仍未完成。
 
+2026-12-21 PWM板级资源后续：默认关闭的 `RASPI4B_PWM_RESOURCES` 已校验
+PWM0/PWM1精确映射、CPRMAN clock30、可选assigned提示、无DMA、每通道合法
+外部路由（GPIO12/13/18/19/40/41/45）及共享pin/GPIO/MMIO冲突。68个只读
+用例、16种编译成功反向控制、配置拒绝和ARM64实际库/普通镜像/独立七API
+ELF通过。真实基础DTB仍保守拒绝；下一步实现真实连续时钟/platform provider、
+可写pin生命周期与OS输出，再接指定波形/音频。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

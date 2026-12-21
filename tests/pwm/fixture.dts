@@ -1,0 +1,79 @@
+/dts-v1/;
+
+/ {
+	compatible = "raspberrypi,4-model-b", "brcm,bcm2711";
+	#address-cells = <2>;
+	#size-cells = <1>;
+	test-owner { };
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges = <0x7e000000 0 0xfe000000 0x01800000>;
+		gpio: gpio@7e200000 {
+			compatible = "brcm,bcm2711-gpio";
+			reg = <0x7e200000 0xb4>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			p0: pwm0-route {
+				pins-pwm {
+					pins = "gpio12", "gpio13";
+					function = "alt0";
+					bias-disable;
+				};
+			};
+			p0alt: pwm0-alt {
+				pins-pwm {
+					pins = "gpio18", "gpio19";
+					function = "alt5";
+					bias-disable;
+				};
+			};
+			p0one: pwm0-one {
+				pins-pwm {
+					pins = "gpio45";
+					function = "alt0";
+					bias-disable;
+				};
+			};
+			p0dup: pwm0-dup {
+				brcm,pins = <12 18>;
+				brcm,function = <4 2>;
+				brcm,pull = <0 0>;
+			};
+			p1: pwm1-route {
+				pins-pwm {
+					pins = "gpio40", "gpio41";
+					function = "alt0";
+					bias-disable;
+				};
+			};
+		};
+		clock: cprman@7e101000 {
+			compatible = "brcm,bcm2711-cprman";
+			reg = <0x7e101000 0x2000>;
+			#clock-cells = <1>;
+		};
+		pwm0: pwm@7e20c000 {
+			compatible = "brcm,bcm2835-pwm";
+			reg = <0x7e20c000 0x28>;
+			clocks = <&clock 30>;
+			assigned-clocks = <&clock 30>;
+			assigned-clock-rates = <50000000>;
+			#pwm-cells = <3>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&p0>;
+		};
+		pwm1: pwm@7e20c800 {
+			compatible = "brcm,bcm2835-pwm";
+			reg = <0x7e20c800 0x28>;
+			clocks = <&clock 30>;
+			assigned-clocks = <&clock 30>;
+			assigned-clock-rates = <50000000>;
+			#pwm-cells = <3>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&p1>;
+			status = "disabled";
+		};
+	};
+};
