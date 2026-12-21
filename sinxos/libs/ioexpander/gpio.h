@@ -33,7 +33,9 @@
 #include "sinxos/stdint.h"
 #include "sinxos/stdbool.h"
 
-#include "sinxos/libs/signal.h"
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
+#  include "sinxos/libs/signal.h"
+#endif
 #include "sinxos/fs/ioctl.h"
 
 #ifdef CONFIG_DEV_GPIO
@@ -143,12 +145,14 @@ struct gpio_operations_s
 
 /* Signal information */
 
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
 struct gpio_signal_s
 {
   struct sigevent gp_event;
   struct sigwork_s gp_work;
   pid_t gp_pid;        /* The task to be signaled */
 };
+#endif
 
 /* Pin interface definition.  Must lie in writable memory. */
 
@@ -170,7 +174,7 @@ struct gpio_dev_s
 
   /* Writable storage used by the upper half driver */
 
-#if CONFIG_DEV_GPIO_NSIGNALS > 0
+#if defined(CONFIG_DEV_GPIO_NSIGNALS) && CONFIG_DEV_GPIO_NSIGNALS > 0
   struct gpio_signal_s gp_signals[CONFIG_DEV_GPIO_NSIGNALS];
 #endif
 
@@ -180,7 +184,7 @@ struct gpio_dev_s
 
   FAR const struct gpio_operations_s *gp_ops;
 
-#if CONFIG_DEV_GPIO_NPOLLWAITERS > 0
+#if defined(CONFIG_DEV_GPIO_NPOLLWAITERS) && CONFIG_DEV_GPIO_NPOLLWAITERS > 0
   FAR struct pollfd *fds[CONFIG_DEV_GPIO_NPOLLWAITERS];
 #endif
 

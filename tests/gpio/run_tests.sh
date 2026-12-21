@@ -10,16 +10,26 @@ window_binary="$(mktemp)"
 irq_binary="$(mktemp)"
 irq_resources_binary="$(mktemp)"
 irq_board_binary="$(mktemp)"
+dev_binary="$(mktemp)"
 window_fixture="$(mktemp)"
 irq_fixture="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${board_binary}" "${pinctrl_binary}" "${pinctrl_board_binary}" "${window_binary}" "${irq_binary}" "${irq_resources_binary}" "${irq_board_binary}" "${window_fixture}" "${irq_fixture}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${board_binary}" "${pinctrl_binary}" "${pinctrl_board_binary}" "${window_binary}" "${irq_binary}" "${irq_resources_binary}" "${irq_board_binary}" "${dev_binary}" "${window_fixture}" "${irq_fixture}" "${fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/gpio/include" -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/gpio/test_bcm2711.c" \
   "${root}/drivers/gpio/bcm2711_gpio.c" -o "${binary}"
 "${binary}"
+
+gcc -std=c11 -D_POSIX_C_SOURCE=200809L -DCONFIG_DEV_GPIO \
+  -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -pthread \
+  -I"${root}/tests/gpio/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}" \
+  "${root}/tests/gpio/test_gpio_dev.c" \
+  "${root}/drivers/gpio/gpio_dev.c" -o "${dev_binary}"
+"${dev_binary}"
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \

@@ -2892,6 +2892,24 @@ quarantine。18份反向控制全部编译成功并被断言拒绝；完整SPI�
 BSP节点/boot调用或真实SPI传输，`hardware_verified=false`，全部20类硬件
 目标仍未完成。
 
+GPIO字符上层回归（2026-12-22）：新增`test_gpio_dev.c`直接链接真实
+`drivers/gpio/gpio_dev.c`和可控`gpio_dev_s`回调，覆盖数字/by-name路径、
+重复设备/路径、分配/mutex/VFS注册失败、打开引用与忙注销、读写/pintype/
+setpintype、输入写拒绝、参数与pin类型边界、下层正负返回、mutex故障、
+迟到open、unregister重试与VFS quarantine。17份反向控制全部编译成功并被
+断言拒绝；完整GPIO回归、Pi 4B配置隔离及启用`DEV_GPIO`的真实BSP ARM64
+构建通过。普通镜像不链接GPIO字符入口且`nm -u`为空，强制四注册/注销API
+ELF的`nm -u`为空；`compile_commands.json`确认`gpio_dev.c`只编译一次。
+普通ELF SHA-256
+`94285264f0b285af01e13e80c2bba3ac5ff8074d6e92e6040de4574616da4c19`，raw镜像
+`1b0b5afee95c310d457e1228932aaf93815922e80e28678de7eacf3654665dd8`，强制ELF
+`f6ae8f1407a59bd1c0fb1028b043f5e7ac9a646e8e6e26d3f5122817ebabf855`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dev-gpio-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dev-gpio-20261222-reverse`。
+尚无Pi 4B pin申领/恢复节点、真实GPIO输出或中断信号验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。
+
 Pi 4B SPI节点与late-init注册回归（2026-12-22）：新增`test_spi_node.c`，
 直接链接真实`spi_dev.c`、`raspi4b_spi_node.c`与可控board/bus桩，覆盖
 normal总线0/3/4/5/6及SPI2拒绝、250..500MHz范围、稳定设备ID

@@ -58,3 +58,29 @@ raspi4b_gpio_event 在已初始化板级GPIO中断路由之上提供32项有界�
 watch/unwatch委托核心挂接/撤销，ISR只记录pin/level/sequence并入队，满队列
 丢弃新事件并计数；drain/status在公共GPIO锁下读取，close逐引脚撤销并保留
 失败位供重试。不拥有board route本身，无OS节点、阻塞回调或水平触发。
+
+2026-12-22，新增默认关闭的 `DEV_GPIO` 通用字符上层。它把已有的
+`gpio_dev_s`/`GPIOC_*`接口发布为`/dev/gpio0..99`或合法`/dev/NAME`，
+提供`GPIOC_READ`、`GPIOC_WRITE`、`GPIOC_PINTYPE`和`GPIOC_SETPINTYPE`。
+本阶段只接纳输入浮空/上拉/下拉、普通输出和开漏输出，拒绝中断/wakeup
+pin类型；没有启用的signal/poll宿时`GPIOC_REGISTER`/`GPIOC_UNREGISTER`
+明确返回`-ENOTSUP`，不会伪装有事件投递。
+
+下层`gpio_operations_s`回调直接返回errno；上层拒绝空读指针、非法write
+参数、输入pin写入、缺失write回调的输出类型和未知命令，正返回归一为
+`-EIO`。每个设备有mutex串行化ioctl/打开/注销，打开句柄存在时拒绝注销；
+mutex结果不确定时保留FAULT供错误可见，VFS移除不确定时隔离旧设备/路径，
+防止迟到open或重复注册。上层不申领pin、不选择方向或电气参数，也不
+猜测Pi 4B pin归属；后续BSP节点必须显式取得pinctrl lease和原输出latch。
+
+`test_gpio_dev.c`直接链接真实`drivers/gpio/gpio_dev.c`及可控
+`gpio_dev_s`回调，覆盖路径/重复设备/分配与VFS失败、忙打开、读写和pin
+type转换、非法参数、下层正负返回、mutex故障、unregister重试和VFS
+quarantine。17份反向控制全部编译成功并被断言拒绝；完整GPIO回归、Pi 4B
+配置隔离及启用`DEV_GPIO`的ARM64构建通过。普通镜像不自动导出GPIO且
+`nm -u`为空，强制四注册/注销API ELF无未解析符号。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dev-gpio-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dev-gpio-20261222-reverse`。
+尚无Pi 4B pin节点、pinctrl申领/恢复、真实GPIO读写或中断信号验收，
+`hardware_verified=false`。

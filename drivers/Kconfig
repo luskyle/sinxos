@@ -73,6 +73,19 @@ config SPI_DRIVER
 	  character lifecycle. This option supplies no controller, resource lease,
 	  device table, probing or boot call.
 
+config DEV_GPIO
+	bool "Generic error-returning GPIO pin character device"
+	depends on !DISABLE_PSEUDOFS_OPERATIONS
+	default n
+	help
+	  Register gpio_dev_s instances as /dev/gpioN or /dev/NAME and expose the
+	  legacy GPIOC read, write, pintype and setpintype operations using an
+	  error-returning lower-half callback table. Open references, mutex fault
+	  isolation, busy unregistration and VFS quarantine retain owner resources.
+	  This stage supports input and output pin types; interrupt signal and
+	  GPIOC_REGISTER/UNREGISTER delivery remains unsupported until a signal and
+	  poll-capable upper half is enabled. No pin is claimed or exported here.
+
 config BCM2711_SPI_MASTER
 	bool "Broadcom BCM2711 task SPI sequence adapter with error returns"
 	depends on BCM2711_SPI && SPI_EXCHANGE

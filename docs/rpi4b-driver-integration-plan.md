@@ -1798,3 +1798,16 @@ nm -u为空。参考DTB的mux仍disabled，尚无受控overlay、切换上电时
 真实i2c0/i2c_csi_dsi外设验收，hardware_verified=false；全部20类硬件目标
 仍未完成。下一步需用真实DTB/overlay和指定外设验证两路接线、pull/电气、
 通道切换及失败恢复。
+
+2026-12-22 GPIO字符上层：新增默认关闭的`DEV_GPIO`，把既有
+`gpio_dev_s`/`GPIOC_*`接口发布为`/dev/gpio0..99`或合法`/dev/NAME`，
+实现输入/输出pin type、读取、写入、类型查询和转换。下层回调错误原样
+传播，正返回归一`-EIO`；输入写、非法参数、中断pin类型和缺失回调被拒绝，
+`GPIOC_REGISTER/UNREGISTER`在当前无signal/poll宿时明确ENOTSUP。打开引用、
+mutex故障隔离、忙注销和VFS quarantine保持owner对象不被误释放。
+17份反向控制、完整GPIO回归、Pi 4B配置隔离及启用DEV_GPIO的ARM64
+库/普通ELF/raw镜像/强制四注册注销API ELF通过，普通镜像不导出任何pin
+且nm -u为空。尚无Pi 4B pin节点、显式pinctrl lease/原输出latch、自动boot、
+GPIO信号或真实读写验收，hardware_verified=false；全部20类硬件目标仍未
+完成。下一步在一个显式pin节点中绑定pinctrl lease、方向/上下拉、原latch、
+read/write与恢复顺序，再扩展已审查的中断事件和用户信号。
