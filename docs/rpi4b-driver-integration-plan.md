@@ -1510,3 +1510,15 @@ close不重放。test_vpu_clock/test_bsp_board覆盖范围/模式/故障/保留/
 ELF/raw镜像/强制六API ELF通过，普通镜像无board入口，hardware_verified=false。
 连续时钟仍为调用者契约，尚无真实DTB/接线、设备时序/波形或真机收发验收；
 全部20类硬件目标仍未完成。
+
+2026-12-22 AUX SPI1板级门控/时序契约：新增共享只读raspi4b_vpu_range_observe
+和默认关闭的RASPI4B_AUX_SPI_BOARD。调用者显式提供连续VPU范围、GPIO CS
+隐藏输出latch断言及外设select_timing回调；不从输入电平/DTB频率猜值。board
+初始化真实bcm2835_aux_gate控制器，校验clock/gate index1与bit1、可写pinctrl、
+三信号/CS原mux/pull、direct AUX/SPI MMIO/ARM timer，并进入fixed或ceiling
+AUX SPI bus。acquire只写所属gate bit并保留其它AUX位；release先恢复/释放
+gate再复核/释放VPU，漂移或清理失败保留供recover_close。初始化不发事务/不
+探测/不注册/不启用禁用DTB。2份共享VPU观测和10份board反向控制被拒绝，完整
+I²C/SPI回归、配置隔离及真实BSP ARM64普通ELF/raw镜像/强制六API ELF通过，
+普通镜像无board入口，hardware_verified=false。真实外设timing/接线/隐藏latch
+及真机接收器/逻辑分析仪验收仍缺；全部20类硬件目标仍未完成。

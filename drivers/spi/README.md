@@ -444,3 +444,29 @@ MMIO越界、timer/relax、保留初始化、状态只读和外部fault/恢复�
 反向控制均编译成功并被断言拒绝；完整SPI回归、配置隔离及真实BSP ARM64普通
 ELF/raw镜像/强制六API ELF通过，强制ELF无未解析符号，普通镜像无board入口。
 连续VPU范围、真实DTB/接线、外设/电气时序、Sr/SCLK波形与真机收发仍未验收。
+
+2026-12-22，AUX SPI1新增默认关闭的`RASPI4B_AUX_SPI_BOARD`板级组合及共享
+只读`raspi4b_vpu_range_observe`。调用者必须显式提供连续VPU范围、每个GPIO
+CS的原始隐藏输出latch断言（known_mask必须等于资源chip_select_mask，value
+只能在mask内），以及具体外设的`select_timing(context, cs, asserted)`回调；
+接口不从输入电平或DTB频率提示猜这些值。板级层初始化真实
+`bcm2835_aux_gate_controller`读取AUX_ENABLES，校验资源是Pi4B AUX SPI1、
+clock/gate index1和mask=bit1；校验FDT资源后可写板级pinctrl，读取三路信号
+原状态和CS当前mux/pull，再叠加调用者latch断言。它绑定direct AUX/SPI MMIO、
+DSB、ARM generic timer和1us relax，把platform acquire/release/select_timing
+交给既有AUX SPI bus；等范围走fixed，宽范围走ceiling。
+
+acquire先只读VPU范围，再取得gate lease、启用仅bit1并保留mini UART/SPI2；
+release先恢复并释放gate、再重观测/释放VPU。门控或VPU漂移返回EUCLEAN并
+保留对象供recover_close；初始化不发送事务、不CS边沿、不探测未知地址、不
+注册OS节点/不启用禁用DTB，bus/core/pin/gate清理失败均保留state。helper从
+FDT/全局CPRMAN取poll 100000默认，但范围、latch和timing仍必须显式传入。
+
+`tests/spi/run_tests.sh`新增`test_aux_bsp_board.c`并链接真实VPU观测、AUX
+board和`bcm2835_aux_gate.c`：覆盖参数/资源gate掩码、真实AUX寄存器bit保持、
+fixed/ceiling、MMIO边界、GPIO CS latch传递、timing成功/负值/正返回归一、
+bus保留、AUX位漂移/外部修复、close失败与显式recover。12份反向控制（2份
+共享VPU观测、10份board）编译后被拒绝；完整SPI回归、配置隔离及真实BSP
+ARM64普通ELF/raw镜像/强制六API ELF通过，强制ELF无未解析符号，普通镜像
+无board入口。连续VPU范围、真实外设timing/电气、GPIO CS隐藏latch及真机
+接收器/逻辑分析仪验收仍未完成。

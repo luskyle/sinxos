@@ -40,6 +40,8 @@
 | `raspi4b_spi_bus` | 默认关闭的normal SPI板级生命周期：实际resources/master/共享pinctrl组合，完整设备ID与DTB模式/限速、默认fixed-clock/controller契约，显式initialize_ceiling可接持续父频率上界；先停机解绑再恢复pin并最终归还platform；保留失败供owner显式恢复关闭。无实际provider/节点/启动调用 |
 | `raspi4b_spi_vpu_clock` | 默认关闭且随normal SPI board编译的只读CPRMAN VPU clock20范围适配器：调用者显式给出连续min..max，acquire/release只读核对源/父频/观测范围/漂移，返回fixed值或持续上界；不写VPU/PLL，不把单次观测或固件limits当作lease，release失败保留acquired/fault |
 | `raspi4b_spi_board` | 默认关闭的normal SPI板级组合：校验实际控制器/五信号掩码与可写pinctrl、读取已路由信号的精确原状态，绑定direct MMIO/ARM generic timer与VPU范围适配器，保留两个native-CS显式设备ID；等范围走fixed入口、宽范围走ceiling入口。保留bus清理失败供recover_close，不探测、不注册、不启用禁用DTB |
+| `raspi4b_vpu_range` | 共享只读边界观测：验证调用者显式VPU min..max、CPRMAN身份/未fault、clock20启用/source/parent/rate及范围后仅发布observed；不写寄存器、不取得lease，单次观测不能证明连续性 |
+| `raspi4b_aux_spi_board` | 默认关闭的AUX SPI1板级组合：校验共享AUX gate bit1和VPU范围，组合真实AUX gate控制器、direct AUX/SPI MMIO、timer、pinctrl、三信号及GPIO CS原状态，并要求调用者显式提供select_timing与隐藏CS latch断言。等范围走fixed、宽范围走ceiling，保留故障供recover_close；无boot/probe/DTB启用 |
 | `raspi4b_i2c_resources` | 默认关闭的纯 DTB 校验：直接 BSC0/1/3/4/5/6、MMIO/IRQ/CPRMAN、合法 pin 对及 pinctrl/GPIO/hog 冲突；无 MMIO、无总线注册，不授予时钟/引脚归属 |
 | `raspi4b_i2c_bus` | 默认关闭的资源生命周期：要求实际 platform clock/controller lease 和明确 pin 原状态，组合 resources/BSC master/pinctrl；按 BSC 停机→pin 核对/恢复/释放→platform 释放关闭，失败保留资源供显式恢复；尚无实际 platform provider 或启动调用，字符节点由单独 device 组合层注册 |
 | `raspi4b_i2c_device` | 默认关闭的组合层：先完成真实 resources/pinctrl/BSC/platform 生命周期，再经通用 `I2C_DRIVER` 发布 `/dev/i2cN`；关闭先注销节点，忙打开或注销失败不改状态，`-ENOENT` 证明上层已移除后继续关闭，bus 关闭失败保留供显式 recover_close；不创建 boot 调用或实际平台 provider |

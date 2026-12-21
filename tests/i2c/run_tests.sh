@@ -66,6 +66,7 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   -I"${root}/tests/i2c/include" \
   -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/i2c/test_vpu_clock.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_vpu_range.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_i2c_vpu_clock.c" \
   -o "${vpu_clock_binary}"
 "${vpu_clock_binary}"
@@ -77,6 +78,7 @@ gcc -std=c11 -DCONFIG_RASPI4B_I2C_BOARD -Wall -Wextra -Werror -g \
   -I"${root}/tests/genet/include" -I"${root}" \
   -I"${root}/bsp/arm64/raspi4b/src" \
   "${root}/tests/i2c/test_bsp_board.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_vpu_range.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_i2c_vpu_clock.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_i2c_board.c" \
   -o "${bsp_board_binary}"

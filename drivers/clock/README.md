@@ -169,3 +169,9 @@ bcm2711_cprman_acquire_fixed_clock / release_clock 提供禁用外设时钟的�
 原状态，未文档化控制漂移、BUSY/MMIO 错误会保留 FAULT 与租约，不修改 PLL
 或其他时钟。没有 GPIO、消费者、电源或真机波形/连续父源所有权。
 主机测试增加于 tests/clock/test_cprman_lease.c；仍需板级适配器与真机验收。
+
+2026-12-22，新增板级共享只读`raspi4b_vpu_range_observe`：I²C、normal SPI和
+AUX SPI的显式范围适配器共用同一CPRMAN clock20观测，验证cprman身份、
+base/oscillator、未fault、VPU启用/source/parent/rate及调用者min..max后才
+发布observed。它不写VPU/PLL/gate、不取得时钟而不建立持续保证；firmware
+limits、单次观测和固定/上界适配器都不能替代调用者对连续范围的证明。

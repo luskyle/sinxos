@@ -2557,3 +2557,20 @@ raw镜像及强制六SPI board/VPU API ELF，强制ELF `nm -u`为空，普通镜
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-spi-board-20261222-reverse`。
 连续VPU范围仍由调用者负责，真实DTB/接线、外设时序、SCLK波形和真机收发
 未验收，hardware_verified=false。
+
+Pi 4B AUX SPI板级门控与显式时序契约回归（2026-12-22）：共享只读
+`raspi4b_vpu_range_observe`现由I²C/normal SPI/AUX SPI使用，统一核对CPRMAN
+clock20状态/源/父频/率与范围，不写寄存器也不建立lease。新增
+`test_aux_bsp_board.c`直接链接真实VPU观测、AUX SPI board和AUX gate控制器，
+覆盖资源gate/clock错配、真实AUX_ENABLES保留mini UART/SPI2位、fixed/ceiling、
+MMIO边界、显式CS latch传递、timing负值/正值归一、bus保留、AUX位漂移与
+外部修复、close失败和recover_close。2份共享VPU观测和10份board反向控制均
+编译成功并被断言拒绝；完整I²C/SPI回归与Pi 4B配置隔离通过。启用
+AUX_SPI_BOARD和共享gate/firmware/CPRMAN的真实ARM64构建生成库、普通ELF/
+raw镜像及强制六AUX board/VPU API ELF，强制ELF `nm -u`为空，普通镜像无
+board入口。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-aux-spi-board-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-aux-spi-board-20261222-reverse`。
+连续VPU范围、真实外设select_timing电气时序、隐藏CS latch及真机接收器/
+逻辑分析仪验收未完成，hardware_verified=false。

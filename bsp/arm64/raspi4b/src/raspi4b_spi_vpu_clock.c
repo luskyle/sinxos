@@ -7,6 +7,7 @@
 #include "sinxos/string.h"
 
 #include "raspi4b_spi_vpu_clock.h"
+#include "raspi4b_vpu_range.h"
 
 static bool valid(const struct raspi4b_spi_vpu_clock_s *adapter)
 {
@@ -17,29 +18,16 @@ static bool valid(const struct raspi4b_spi_vpu_clock_s *adapter)
 
 static int observe(struct raspi4b_spi_vpu_clock_s *adapter)
 {
-  struct bcm2711_cprman_clock_info_s info;
-  int ret;
-  if (adapter->cprman->fault)
-    {
-      adapter->fault = true;
-      return -EIO;
-    }
-  ret = bcm2711_cprman_get_clock(adapter->cprman,
-                                 BCM2711_CPRMAN_CLOCK_VPU, &info);
+  uint32_t observed;
+  int ret = raspi4b_vpu_range_observe(adapter->cprman,
+                                      adapter->minimum_hz,
+                                      adapter->maximum_hz, &observed);
   if (ret < 0)
     {
       adapter->fault = true;
       return ret;
     }
-  if (!info.enabled || info.source == 0 || info.parent_hz == 0 ||
-      info.rate_hz == 0 || info.rate_hz > UINT32_MAX ||
-      info.rate_hz < adapter->minimum_hz ||
-      info.rate_hz > adapter->maximum_hz)
-    {
-      adapter->fault = true;
-      return -ERANGE;
-    }
-  adapter->observed_hz = (uint32_t)info.rate_hz;
+  adapter->observed_hz = observed;
   return 0;
 }
 

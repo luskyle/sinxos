@@ -8141,3 +8141,35 @@ MMIO边界；12份反向控制均编译成功并被断言拒绝，完整SPI回�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-spi-board-20261222-reverse`。
 仍需外部证明连续VPU范围，真实DTB/受控接线、外设电气/SCLK波形、IRQ/DMA及
 真机收发验收；`hardware_verified=false`，SPI及全部20类硬件目标仍未完成。
+
+2026-12-22：AUX SPI1共享门控与显式时序/隐藏latch板级组合。新增共享只读
+`raspi4b_vpu_range_observe`和默认关闭的`RASPI4B_AUX_SPI_BOARD`。共享观测统一
+检查CPRMAN clock20身份、未fault、启用/source/parent/rate及调用者显式范围，
+只成功发布observed，不写寄存器、不提供lease。板级配置必须显式给出连续VPU
+范围、每个GPIO CS的隐藏原始输出latch断言及具体外设`select_timing`回调；
+接口不从输入电平或DTB频率提示推断这些值。
+
+AUX SPI board初始化真实`bcm2835_aux_gate_controller`读取AUX_ENABLES，校验
+Pi4B AUX SPI1、clock/gate index1、bit1 mask、资源与可写pinctrl，读取三信号
+及CS当前mux/pull并叠加调用者latch断言，绑定direct AUX/SPI MMIO、DSB、ARM
+generic timer和1us relax。acquire只读VPU后取得gate lease、启用bit1并保持
+mini UART/SPI2位；release先恢复释放gate、再重观测释放VPU，顺序失败或漂移
+都保留对象供recover_close。等范围调用fixed，宽范围调用ceiling；初始化不发
+事务、不产生CS边沿、不探测未知地址、不注册OS节点、不启用禁用DTB。
+
+`test_aux_bsp_board.c`覆盖参数/资源错配、真实AUX位保持、fixed/ceiling、MMIO
+边界、latch/timing传播、bus保留、AUX漂移/修复及恢复关闭；2份共享VPU观测
+和10份board反向控制编译后被拒绝，完整I²C/SPI回归和Pi 4B配置隔离通过。
+启用AUX_SPI_BOARD与共享gate/firmware/CPRMAN的真实ARM64构建生成库、普通
+ELF、raw镜像及强制六AUX board/VPU API ELF，强制ELF `nm -u`为空；普通镜像
+不链接未使用的board入口。普通ELF SHA-256
+`98c464f9f778a0b9456b47865dba406e01587fd0abc2a6df4dc08b561bdc1f97`，raw镜像
+`a75757f616df1ebec71e7ab2090c25c27ba0a9eb89a71d61fcc8e6a032bd413a`，强制ELF
+`ae430514837d97ea45b4bc4f0ece901789ddef8c4c62c9a87fbdc454834e9c5a`。
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-aux-spi-board-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-aux-spi-board-20261222-reverse`。
+仍需外部证明连续VPU、真实受控接线、GPIO CS隐藏latch、具体外设setup/hold/
+inactive时序及真机接收器/逻辑分析仪验收；`hardware_verified=false`，AUX SPI
+及全部20类硬件目标仍未完成。

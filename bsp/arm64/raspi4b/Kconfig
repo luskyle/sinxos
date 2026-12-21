@@ -120,6 +120,19 @@ config RASPI4B_AUX_SPI_BUS
 	  select timing, retaining resources on failure. No OS node or default
 	  device is registered; no physical acceptance is implied.
 
+config RASPI4B_AUX_SPI_BOARD
+	bool "Compose AUX SPI1 with shared AUX gate and explicit timing/latch contracts"
+	depends on RASPI4B_AUX_SPI_BUS && BCM2835_AUX_GATE && BCM2711_CPRMAN
+	depends on RASPI4B_PINCTRL && RASPI4B_FIRMWARE
+	default n
+	help
+	  Bind validated AUX SPI1 resources to the real shared AUX gate bit1,
+	  read-only CPRMAN VPU range observation, direct AUX/SPI MMIO and timer,
+	  and exact original signal/GPIO-CS pin states. Caller must explicitly
+	  provide the continuous VPU range, hidden original CS latch assertions
+	  and peripheral select timing callback; no values are inferred from
+	  hints or input levels. No boot call, probe or DTB enable is created.
+
 config RASPI4B_PWM_RESOURCES
 	bool "Validate Raspberry Pi 4B PWM DTB resources without hardware access"
 	depends on DEVICE_TREE && LIBC_FDT
