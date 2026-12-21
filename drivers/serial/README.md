@@ -287,3 +287,25 @@ serial回归、Pi 4B配置隔离与UART QEMU回归通过。真实BSP ARM64启用
 仍无自动boot、termios、阻塞唤醒/poll/行规则、TX IRQ/DMA、UART PWM或调制，
 真实DTB也未获准启用UART2..5；没有真实GIC153、CTS/RTS电气或UART2..5串口
 对端验收，`hardware_verified=false`。
+
+## Pi 4B UART2..5 启动注册（2026-12-22）
+
+默认关闭的`CONFIG_RASPI4B_UART_MANAGER_BOOT`在late init完成固件和CPRMAN
+初始化后调用唯一的板级UART管理器，使用48 MHz UART上限及250..500 MHz APB
+连续范围。所有FDT已启用UART仍须通过`IMSC==0`、静默覆盖和RX建立，之后才注册
+原始独占`/dev/ttyS2..5`；boot入口不配置波特率、不发送或接收数据、不打开
+文件，也不提供termios或阻塞唤醒。通知钩子只接受本boot owner，供RX环空转
+就绪时安全返回。
+
+`raspi4b_uart_manager_boot_start`拒绝重复启动；初始化留下已保留部分状态时
+自动调用`recover_close`，清理成功返回原初始化错误，清理失败返回`-EUCLEAN`
+并保留对象。`boot_recover_close`允许显式重试，`boot_close`委托完整preflight
+关闭，`boot_status`返回管理器状态。`test_uart_manager_boot.c`覆盖参数、重复
+启动、干净/保留失败、清理成功/失败重试、通知身份、状态和关闭预检传播；
+7份boot反向控制均编译成功并被断言拒绝。真实BSP ARM64启用boot配置后，普通
+ELF包含实际board init调用链，强制四boot API ELF无未解析符号。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-manager-boot-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-manager-boot-20261222-reverse`。
+默认配置仍不启用；实际DTB的UART2..5仍disabled，无真实节点、GIC153或串口
+对端验收，`hardware_verified=false`。

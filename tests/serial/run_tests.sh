@@ -10,9 +10,10 @@ irq_binary="$(mktemp)"
 rx_irq_binary="$(mktemp)"
 dev_binary="$(mktemp)"
 manager_binary="$(mktemp)"
+boot_binary="$(mktemp)"
 board_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${uart_binary}" "${clock_binary}" "${bus_binary}" "${board_device_binary}" "${irq_binary}" "${rx_irq_binary}" "${dev_binary}" "${manager_binary}" "${board_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${uart_binary}" "${clock_binary}" "${bus_binary}" "${board_device_binary}" "${irq_binary}" "${rx_irq_binary}" "${dev_binary}" "${manager_binary}" "${boot_binary}" "${board_binary}" "${fixture}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -157,3 +158,14 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -DCONFIG_RASPI4B_UART_MANAGER \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_uart_manager.c" \
   -o "${manager_binary}"
 "${manager_binary}"
+
+gcc -std=c11 -D_POSIX_C_SOURCE=200809L -DCONFIG_RASPI4B_UART_MANAGER \
+  -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer \
+  -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}/tests/clock/include" -I"${root}" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/serial/test_uart_manager_boot.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_uart_manager_boot.c" \
+  -o "${boot_binary}"
+"${boot_binary}"

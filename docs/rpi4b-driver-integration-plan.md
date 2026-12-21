@@ -1642,3 +1642,14 @@ UART2..5独立board/RX槽和`/dev/ttyS2..5`。初始化逐实例核对`IMSC==0`�
 ELF链接通过且强制ELF未解析符号为空、普通镜像无入口。尚无自动boot、
 termios/阻塞唤醒/poll/行规则、TX IRQ/DMA、UART PWM/调制或真机GIC/串口证据，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22 UART2..5 late-init注册：新增默认关闭的
+`RASPI4B_UART_MANAGER_BOOT`，在固件/CPRMAN初始化后以固定48 MHz上限和
+250..500 MHz APB范围初始化唯一管理器并注册FDT已启用设备的原始独占节点。
+不配置流、不传输数据；拒绝重复启动，保留失败自动recover_close，清理失败
+保留并返回`-EUCLEAN`，提供显式重试/关闭/状态。boot状态机、参数和失败路径
+经`test_uart_manager_boot.c`验证，7份反向控制编译后被拒绝；完整serial与配置
+隔离通过，真实BSP ARM64普通ELF含实际board init调用链、强制四API ELF无未
+解析符号。默认配置未启用，真实DTB尚未启用UART2..5，仍无termios/阻塞/
+poll、TX IRQ/DMA、UART PWM/调制或真机验收；`hardware_verified=false`，全部
+20类硬件目标仍未完成。

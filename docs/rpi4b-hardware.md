@@ -8448,3 +8448,26 @@ ELF SHA-256
 仍无自动boot、termios、阻塞唤醒/poll/行规则、TX IRQ/DMA、UART PWM或调制、
 实际启用UART2..5的DTB，以及真实GIC153、CTS/RTS电气或串口对端验收；
 `hardware_verified=false`，UART及全部20类硬件目标仍未完成。
+
+2026-12-22：UART2..5 late-init注册。新增默认关闭的
+`RASPI4B_UART_MANAGER_BOOT`，在固件/CPRMAN初始化后以48 MHz上限和
+250..500 MHz APB范围建立唯一UART管理器并注册FDT已启用的原始独占
+`/dev/ttyS2..5`。不配置流、不发送数据、不打开boot命令；默认镜像不启用。
+启动拒绝重复初始化，保留部分失败会自动`recover_close`，清理失败以`-EUCLEAN`
+保留并提供显式重试、完整关闭和状态接口。
+
+`test_uart_manager_boot.c`覆盖固定参数、通知身份、重复启动、干净/保留初始化
+失败、自动清理、清理失败与重试、关闭和状态传播；7份boot反向控制编译成功后
+被断言拒绝。完整serial回归和Pi 4B配置隔离通过。真实BSP ARM64启用boot
+配置后普通ELF包含实际board init调用链，强制四boot API ELF `nm -u`为空。
+普通ELF SHA-256
+`349a2ca50335d2b88bbded295a30676976ce15cd7b1c6f70beb458774e3d9990`，raw镜像
+`42989f0e6df75449d640f249a58b6a7a2aeaaba3a27202fe51da5d079b465583`，强制ELF
+`a9a43f8e53c0630fd4eb24eaffa37f91c23685ab95af8bbdb70d91314ea5faf1`。
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-manager-boot-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-manager-boot-20261222-reverse`。
+默认配置、实际运行DTB和真机仍未验证节点；没有termios、阻塞唤醒/poll/行
+规则、TX IRQ/DMA、UART PWM/调制、真实GIC153或接线验收，
+`hardware_verified=false`，UART及全部20类硬件目标仍未完成。

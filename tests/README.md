@@ -2724,3 +2724,15 @@ flush/restore、启动失败回滚、共享与局部故障恢复、已打开流F
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-manager-20261222-reverse`。
 尚无自动boot、termios、阻塞唤醒/poll/行规则、TX IRQ/DMA或真机GIC/串口
 验收，hardware_verified=false。
+
+Pi 4B UART启动注册回归（2026-12-22）：新增`test_uart_manager_boot.c`，以
+管理器stub验证48 MHz/250..500 MHz固定启动契约、普通占用与重复启动、无保留
+失败、保留失败自动recover_close、清理失败`-EUCLEAN`保留与显式重试、通知只
+接受本owner、状态转发和关闭错误传播。7份boot反向控制编译成功并被断言拒绝。
+完整serial回归与Pi 4B配置隔离通过；真实BSP ARM64启用boot后普通ELF包含
+board init实际调用链，强制四boot API ELF `nm -u`为空。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-manager-boot-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-manager-boot-20261222-reverse`。
+boot默认关闭，当前真实DTB仍未启用UART2..5；无真实节点、GIC153或串口对端
+验收，hardware_verified=false。

@@ -120,6 +120,19 @@ config RASPI4B_UART_MANAGER
 	  recovery can rebuild the lower stack while keeping nodes registered and
 	  marking open streams faulted. No boot call or physical acceptance.
 
+config RASPI4B_UART_MANAGER_BOOT
+	bool "Register FDT-enabled Pi 4B UART2..5 devices during board init"
+	depends on RASPI4B_UART_MANAGER && RASPI4B_FIRMWARE
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  During late board initialization, compose every FDT-enabled UART2..5
+	  with the shared clock19/20 adapter and GIC153 owner, verify all sources
+	  quiet, and register /dev/ttyS2..5 as raw exclusive devices. No stream is
+	  configured, no byte is transferred and no boot command is opened.
+	  Retained initialization failures are recovered; this is not physical
+	  UART acceptance and does not provide termios or blocking wakeup.
+
 config RASPI4B_UART_IRQ_SELFTEST
 	bool "Test hardware PL011 interrupt receive under watchdog protection"
 	depends on RASPI4B_UART_IRQ_RX && RASPI4B_PM
