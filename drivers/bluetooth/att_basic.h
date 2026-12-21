@@ -114,6 +114,8 @@ int att_decode_write(const struct att_pdu_s *pdu, uint8_t opcode,
                      struct att_handle_value_s *write);
 int att_decode_notification(const struct att_pdu_s *pdu, uint8_t opcode,
                             struct att_handle_value_s *notification);
+int att_decode_write_response(const struct att_pdu_s *pdu);
+int att_decode_confirmation(const struct att_pdu_s *pdu);
 int att_decode_find_information_response(
   const struct att_pdu_s *pdu, struct att_find_information_response_s *response);
 int att_decode_find_by_type_value_request(

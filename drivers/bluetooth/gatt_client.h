@@ -26,7 +26,8 @@ enum hci_gatt_client_result_e
   HCI_GATT_CLIENT_SERVICES_COMPLETE,
   HCI_GATT_CLIENT_CHARACTERISTICS_COMPLETE,
   HCI_GATT_CLIENT_DESCRIPTORS_COMPLETE,
-  HCI_GATT_CLIENT_READ_COMPLETE
+  HCI_GATT_CLIENT_READ_COMPLETE,
+  HCI_GATT_CLIENT_WRITE_COMPLETE
 };
 
 #define HCI_GATT_MAX_SERVICES 8u
@@ -85,6 +86,10 @@ struct hci_gatt_client_s
   uint16_t value_handle;
   uint16_t value_length;
   uint8_t value[HCI_GATT_MAX_VALUE];
+  uint16_t write_handle;
+  uint16_t write_length;
+  uint16_t pending_write_handle;
+  uint16_t pending_write_length;
 };
 
 /* Bind one healthy ACL scheduler and dedicated LE handle. Local ATT MTU must
@@ -128,6 +133,14 @@ int hci_gatt_client_discover_descriptors(
  * and published with result READ_COMPLETE. */
 int hci_gatt_client_read_attribute(struct hci_gatt_client_s *client,
                                    uint16_t handle);
+
+/* Queue one ATT Write Request with value_length <= min(516, current MTU-3).
+ * Value is copied into the queued L2CAP/ACL PDU before return. An exact empty
+ * Write Response or matching Error Response terminates the transaction; only
+ * Write Response publishes write_handle/write_length and WRITE_COMPLETE. */
+int hci_gatt_client_write_attribute(struct hci_gatt_client_s *client,
+                                    uint16_t handle, const uint8_t *value,
+                                    size_t value_length);
 
 /* Send at most one ACL fragment while SENDING. Once all bytes are written the
  * state becomes WAITING even if completion credits remain outstanding.

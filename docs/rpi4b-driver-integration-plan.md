@@ -963,3 +963,11 @@ ARM64库/普通ELF/镜像/强制八API ELF通过。尚无属性读写/订阅/wor
 默认小值及拒绝边界。GATT累计47份反向控制、完整蓝牙回归及真实BSP ARM64库/
 普通ELF/镜像/强制九API ELF通过。尚无写入/长读/订阅/worker/配对或真机，蓝牙
 及全部20类硬件目标继续未完成。
+
+2026-12-21 GATT属性写入后续：ATT新增Write Response/Confirmation精确空参数
+解码；`GATT_CLIENT`新增Write Request事务，value受516与当前MTU-3限制，请求
+复制进CID4/ACL队列，仅空Write Response原子发布WRITE_COMPLETE/handle/length，
+Error Response保留码但不发布字段，错误/畸形/超长进入FAULT。GATT累计54份、
+ATT累计29份反向控制、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制十API
+GATT与三十API ATT ELF通过。尚无长写/Read Blob/订阅/worker/配对或真机，蓝牙
+及全部20类硬件目标继续未完成。

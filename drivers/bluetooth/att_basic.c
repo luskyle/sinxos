@@ -262,6 +262,32 @@ int att_decode_notification(const struct att_pdu_s *pdu, uint8_t opcode,
   return decode_handle_value(pdu, opcode, notification);
 }
 
+int att_decode_write_response(const struct att_pdu_s *pdu)
+{
+  if (pdu == NULL)
+    {
+      return -EINVAL;
+    }
+  if (pdu->opcode != ATT_OP_WRITE_RESPONSE)
+    {
+      return -ENOMSG;
+    }
+  return pdu->length == 0 ? 0 : -EPROTO;
+}
+
+int att_decode_confirmation(const struct att_pdu_s *pdu)
+{
+  if (pdu == NULL)
+    {
+      return -EINVAL;
+    }
+  if (pdu->opcode != ATT_OP_CONFIRMATION)
+    {
+      return -ENOMSG;
+    }
+  return pdu->length == 0 ? 0 : -EPROTO;
+}
+
 int att_decode_find_information_response(
   const struct att_pdu_s *pdu, struct att_find_information_response_s *response)
 {

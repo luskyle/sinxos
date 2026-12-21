@@ -126,6 +126,23 @@ static void parsing_and_decoding(void)
   assert(att_decode_notification(&pdu, ATT_OP_WRITE_COMMAND, &value) ==
          -EINVAL);
 
+  bytes[0] = ATT_OP_WRITE_RESPONSE;
+  assert(!att_parse(bytes, 1, &pdu) && !att_decode_write_response(&pdu));
+  assert(!att_parse(bytes, 2, &pdu) &&
+         att_decode_write_response(&pdu) == -EPROTO);
+  bytes[0] = ATT_OP_ERROR_RESPONSE;
+  assert(!att_parse(bytes, 1, &pdu) &&
+         att_decode_write_response(&pdu) == -ENOMSG);
+  bytes[0] = ATT_OP_CONFIRMATION;
+  assert(!att_parse(bytes, 1, &pdu) && !att_decode_confirmation(&pdu));
+  assert(!att_parse(bytes, 2, &pdu) &&
+         att_decode_confirmation(&pdu) == -EPROTO);
+  bytes[0] = ATT_OP_WRITE_RESPONSE;
+  assert(!att_parse(bytes, 1, &pdu) &&
+         att_decode_confirmation(&pdu) == -ENOMSG);
+  assert(att_decode_write_response(NULL) == -EINVAL);
+  assert(att_decode_confirmation(NULL) == -EINVAL);
+
   bytes[0] = 0xff;
   assert(!att_parse(bytes, 1, &pdu) && pdu.opcode == 0xff && pdu.length == 0);
   assert(att_parse(NULL, 1, &pdu) == -EINVAL);

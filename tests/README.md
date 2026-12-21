@@ -1875,3 +1875,12 @@ BUSY和超过`mtu-1`响应进入预期失败且不发布部分value。GATT客户
 实现编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/
 强制九API ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。证据
 `/tmp/sinxos-gatt-client-arm64-20261221`；无写入/长读/订阅、worker或真机。
+
+GATT属性写入回归（2026-12-21）：ATT新增Write Response/Confirmation空参数解码；
+扩展`test_gatt_client.c`验证默认MTU下20字节Write成功/21字节拒绝、协商MTU后
+45/46字节边界、真实CID4/ACL请求字节、BUSY、空Write Response才发布
+handle/length、Error Response不发布字段及错误/尾随响应FAULT。ATT累计29份、
+GATT客户端累计54份错误实现编译成功并被断言拒绝，完整蓝牙回归及真实BSP
+ARM64库/普通ELF与镜像/强制十API GATT ELF、强制三十API ATT ELF通过，强制ELF
+无未解析符号，普通镜像无相应入口。证据`/tmp/sinxos-gatt-client-arm64-20261221`、
+`/tmp/sinxos-att-basic-arm64-20261221`；无长写/Read Blob/订阅/worker或真机。

@@ -770,6 +770,96 @@ static void read_negotiated_mtu_and_limit(void)
          -EPROTO && client.state == HCI_GATT_CLIENT_FAULT && tx.fault);
 }
 
+static void write_attribute_basic_and_limits(void)
+{
+  const uint8_t response[] = {0x13};
+  uint8_t input[128];
+  size_t input_length = service_input(input, response, sizeof(response));
+  const uint8_t value[] = {0xaa, 0xbb};
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 9, 2, 64, input, input_length);
+  assert(client.mtu == ATT_MIN_MTU);
+  assert(hci_gatt_client_write_attribute(&client, 0, value, 1) == -EINVAL);
+  assert(hci_gatt_client_write_attribute(&client, 1, NULL, 1) == -EINVAL);
+  assert(!hci_gatt_client_write_attribute(&client, 0x12, value,
+                                          sizeof(value)));
+  assert(client.state == HCI_GATT_CLIENT_SENDING &&
+         client.write_handle == 0 && client.write_length == 0 &&
+         client.pending_write_handle == 0x12 &&
+         client.pending_write_length == 2);
+  assert(hci_gatt_client_write_attribute(&client, 0x12, value, 1) == -EBUSY);
+  assert(hci_gatt_client_pump(&client, 100) == 1 &&
+         client.state == HCI_GATT_CLIENT_WAITING);
+  const uint8_t request[] =
+    {5, 0, 4, 0, 0x12, 0x12, 0, 0xaa, 0xbb};
+  check_write(0, HCI_ACL_PB_COMPLETE, sizeof(request), request);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(received && client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_WRITE_COMPLETE &&
+         client.write_handle == 0x12 && client.write_length == 2);
+
+  uint8_t large[46];
+  memset(large, 0x5a, sizeof(large));
+  setup(&transport, &tx, &client, 9, 2, 64, NULL, 0);
+  assert(client.mtu == ATT_MIN_MTU);
+  assert(!hci_gatt_client_write_attribute(&client, 1, large, 20));
+  assert(hci_gatt_client_write_attribute(&client, 1, large, 21) == -EBUSY &&
+         client.state == HCI_GATT_CLIENT_SENDING);
+  setup(&transport, &tx, &client, 9, 2, 64, NULL, 0);
+  assert(hci_gatt_client_write_attribute(&client, 1, large, 21) == -ENOSPC &&
+         client.state == HCI_GATT_CLIENT_IDLE);
+  client.mtu = 48;
+  assert(!hci_gatt_client_write_attribute(&client, 1, large, 45));
+  setup(&transport, &tx, &client, 9, 2, 64, NULL, 0);
+  client.mtu = 48;
+  assert(hci_gatt_client_write_attribute(&client, 1, large, 46) == -ENOSPC &&
+         client.state == HCI_GATT_CLIENT_IDLE);
+}
+
+static void write_attribute_faults(void)
+{
+  const uint8_t error[] = {1, 0x12, 0x12, 0, 0x03};
+  const uint8_t wrong[] = {0x0b};
+  const uint8_t malformed[] = {0x13, 0};
+  uint8_t input[128];
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  const uint8_t value = 0xaa;
+
+  size_t length = service_input(input, error, sizeof(error));
+  setup(&transport, &tx, &client, 9, 2, 64, input, length);
+  assert(!hci_gatt_client_write_attribute(&client, 0x12, &value, 1));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_ERROR_RESPONSE &&
+         client.error_code == 3 && client.write_handle == 0 &&
+         client.write_length == 0);
+
+  length = service_input(input, wrong, sizeof(wrong));
+  setup(&transport, &tx, &client, 9, 2, 64, input, length);
+  assert(!hci_gatt_client_write_attribute(&client, 1, &value, 1));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(hci_gatt_client_receive(&client, 1000, NULL, NULL, &received) ==
+         -EPROTO && client.state == HCI_GATT_CLIENT_FAULT && tx.fault);
+
+  length = service_input(input, malformed, sizeof(malformed));
+  setup(&transport, &tx, &client, 9, 2, 64, input, length);
+  assert(!hci_gatt_client_write_attribute(&client, 1, &value, 1));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(hci_gatt_client_receive(&client, 1000, NULL, NULL, &received) ==
+         -EPROTO && client.state == HCI_GATT_CLIENT_FAULT && tx.fault);
+}
+
 static void validation_and_collision(void)
 {
   const uint8_t empty[] = {0};
@@ -833,6 +923,8 @@ int main(void)
   descriptor_discovery_faults();
   read_attribute_basic_and_error();
   read_negotiated_mtu_and_limit();
+  write_attribute_basic_and_limits();
+  write_attribute_faults();
   validation_and_collision();
   puts("GATT client tests passed.");
   return 0;

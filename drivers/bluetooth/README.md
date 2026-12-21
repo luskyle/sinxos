@@ -493,3 +493,17 @@ CID4/ACL事务发送Read Request，只接受Read Response或匹配Error Response
 原子性。GATT客户端反向控制累计47份全部编译成功并被断言拒绝；完整蓝牙回归
 及真实BSP ARM64库/普通ELF与镜像/强制九API ELF通过，强制ELF无未解析符号，
 普通镜像无GATT入口。尚无写入/长读、通知订阅、worker、配对或真机。
+
+ATT层新增`att_decode_write_response`与`att_decode_confirmation`，两者只接受
+对应opcode且精确无参数。`GATT_CLIENT`新增`write_attribute(handle,value,len)`：
+value长度受516和当前`MTU-3`限制，编码后的Write Request及值复制到CID4/ACL
+队列；等待期间不提前发布handle/length，只有空Write Response才原子发布
+WRITE_COMPLETE及handle/length，匹配Error Response保留错误码但不发布字段；
+错误opcode、带尾随参数的响应、超长请求或回调/IO失败进入FAULT。
+
+模型验证默认MTU下20字节Write成功、21字节写入前拒绝，协商MTU后45/46字节
+边界，请求字节、BUSY、错误响应、错误/畸形响应和字段发布原子性。ATT反向
+控制累计29份、GATT客户端累计54份全部编译成功并被断言拒绝；完整蓝牙回归及
+真实BSP ARM64库/普通ELF与镜像/强制十API GATT ELF、强制三十API ATT ELF通过，
+强制ELF无未解析符号，普通镜像无相应入口。尚无长写/Read Blob、通知订阅、
+worker、配对或真机。

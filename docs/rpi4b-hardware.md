@@ -6446,3 +6446,26 @@ ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。普通ELF 
 ELF为`8e005e9296d2d846d97cb788dbbc94f2771904ccdeeecbe37ae6e2cc5646442f`。
 证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无写入、长读/Read Blob
 流程、通知订阅、worker、配对或真机，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：GATT 属性写入（模型，无长写/订阅）
+
+ATT层新增Write Response与Confirmation严格空参数解码。`GATT_CLIENT`新增Write
+Request事务：写入值受516缓冲与当前`MTU-3`限制，编码及值复制进入CID4/ACL
+队列；等待期间不提前发布写入handle/length，只有精确空Write Response才原子
+发布WRITE_COMPLETE及字段，匹配Error Response保留码但不发布字段，错误opcode、
+带尾随参数响应、超长请求或回调/IO进入FAULT。
+
+模型覆盖默认MTU下20字节成功/21字节拒绝、协商48后45/46边界、请求字节、BUSY、
+错误响应、错误/畸形响应和字段原子性。GATT客户端累计54份、ATT累计29份错误
+源码均编译成功并被断言拒绝，完整蓝牙回归通过。真实BSP ARM64库/普通ELF与
+镜像/强制十API GATT ELF、强制三十API ATT ELF通过，强制ELF无未解析符号，
+普通镜像无相应入口。GATT普通ELF SHA-256为
+`407f5e8331471254a3014d12c62461e4fb1febf7ab9bae2127aacd738b3c7f91`，镜像为
+`17f17870c973d2433329bb19b74f852a5e3d5e7a1647ebf30a13298b294822de`，强制十API
+ELF为`1b13c6f9185b5710f3d573b901fbe35a20d4caac3c34d605ae02e660d351dab8`。
+ATT普通ELF SHA-256为
+`e2581e60a972728a477f0c80c427347c8f5b8e019e0e5bac706250b0fc01acd9`，镜像为
+`401519071a3c878431e1d8db7cd4b70926793b395c6ed98b0bb7a30a26becad6`，强制三十API
+ELF为`5cb6f5b26008cf6f847871f757f2db8a1d4863b7222c6c9e863068734ec55`。
+证据见`/tmp/sinxos-gatt-client-arm64-20261221`、`/tmp/sinxos-att-basic-arm64-20261221`
+及归档。尚无长写/Read Blob、通知订阅、worker、配对或真机。

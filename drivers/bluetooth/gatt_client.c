@@ -13,6 +13,7 @@
 #define GATT_TRANSACTION_CHARACTERISTICS 3u
 #define GATT_TRANSACTION_DESCRIPTORS 4u
 #define GATT_TRANSACTION_READ 5u
+#define GATT_TRANSACTION_WRITE 6u
 
 static uint16_t little16(const uint8_t *value)
 {
@@ -67,6 +68,10 @@ static int queue_request(struct hci_gatt_client_s *client,
   client->value_handle = 0;
   client->value_length = 0;
   memset(client->value, 0, sizeof(client->value));
+  client->write_handle = 0;
+  client->write_length = 0;
+  client->pending_write_handle = 0;
+  client->pending_write_length = 0;
   client->result = HCI_GATT_CLIENT_NONE;
   client->state = HCI_GATT_CLIENT_SENDING;
   return 0;
@@ -286,6 +291,50 @@ int hci_gatt_client_read_attribute(struct hci_gatt_client_s *client,
   if (ret == 0)
     {
       client->value_handle = handle;
+    }
+  return ret;
+}
+
+int hci_gatt_client_write_attribute(struct hci_gatt_client_s *client,
+                                    uint16_t handle, const uint8_t *value,
+                                    size_t value_length)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (client->state == HCI_GATT_CLIENT_FAULT || client->tx->fault ||
+      client->tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (client->state != HCI_GATT_CLIENT_IDLE)
+    {
+      return -EBUSY;
+    }
+  if (handle == 0 || (value_length != 0 && value == NULL))
+    {
+      return -EINVAL;
+    }
+  if (value_length > HCI_GATT_MAX_VALUE ||
+      value_length > client->mtu - 3u)
+    {
+      return -ENOSPC;
+    }
+  uint8_t att[ATT_MAX_PDU];
+  size_t att_length;
+  int ret = att_encode_write(ATT_OP_WRITE_REQUEST, handle, value,
+                             value_length, att, sizeof(att), &att_length);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = queue_request(client, att, att_length, ATT_OP_WRITE_REQUEST,
+                      GATT_TRANSACTION_WRITE);
+  if (ret == 0)
+    {
+      client->pending_write_handle = handle;
+      client->pending_write_length = (uint16_t)value_length;
     }
   return ret;
 }
@@ -543,6 +592,20 @@ static int dispatch_att(struct hci_gatt_client_s *client,
       memcpy(client->value, value, sizeof(value));
       client->value_length = response.value_length;
       client->result = HCI_GATT_CLIENT_READ_COMPLETE;
+      client->state = HCI_GATT_CLIENT_IDLE;
+      return 0;
+    }
+  if (client->transaction == GATT_TRANSACTION_WRITE &&
+      pdu.opcode == ATT_OP_WRITE_RESPONSE)
+    {
+      ret = att_decode_write_response(&pdu);
+      if (ret < 0)
+        {
+          return fail(client, ret);
+        }
+      client->write_handle = client->pending_write_handle;
+      client->write_length = client->pending_write_length;
+      client->result = HCI_GATT_CLIENT_WRITE_COMPLETE;
       client->state = HCI_GATT_CLIENT_IDLE;
       return 0;
     }
