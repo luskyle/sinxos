@@ -35,8 +35,9 @@ smp_initiator_binary="$(mktemp)"
 smp_client_binary="$(mktemp)"
 secure_gatt_binary="$(mktemp)"
 bond_store_binary="$(mktemp)"
+reconnect_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${bt_test_binary}" "${reassembly_binary}" "${l2cap_binary}" "${flow_binary}" "${tx_binary}" "${events_binary}" "${scanner_binary}" "${initiator_binary}" "${connections_binary}" "${att_binary}" "${gatt_binary}" "${gatt_worker_binary}" "${session_binary}" "${smp_crypto_binary}" "${smp_ecc_binary}" "${smp_basic_binary}" "${le_security_binary}" "${smp_initiator_binary}" "${smp_client_binary}" "${secure_gatt_binary}" "${bond_store_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${bt_test_binary}" "${reassembly_binary}" "${l2cap_binary}" "${flow_binary}" "${tx_binary}" "${events_binary}" "${scanner_binary}" "${initiator_binary}" "${connections_binary}" "${att_binary}" "${gatt_binary}" "${gatt_worker_binary}" "${session_binary}" "${smp_crypto_binary}" "${smp_ecc_binary}" "${smp_basic_binary}" "${le_security_binary}" "${smp_initiator_binary}" "${smp_client_binary}" "${secure_gatt_binary}" "${bond_store_binary}" "${reconnect_binary}" "${fixture}"' EXIT
 
 python3 "${root}/tests/test_bcm_hcd_resources_unit.py"
 
@@ -298,6 +299,8 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -I"${root}/drivers/bluetooth" \
   "${root}/tests/bluetooth/test_le_secure_gatt_session.c" \
   "${root}/drivers/bluetooth/hci_le_secure_gatt_session.c" \
+  "${root}/drivers/bluetooth/hci_le_reconnect_client.c" \
+  "${root}/drivers/bluetooth/hci_le_bond_store.c" \
   "${root}/drivers/bluetooth/hci_le_gatt_session.c" \
   "${root}/drivers/bluetooth/smp_client.c" \
   "${root}/drivers/bluetooth/smp_initiator.c" \
@@ -331,6 +334,18 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -I"${root}/drivers/bluetooth" "${root}/tests/bluetooth/test_bond_store.c" \
   "${root}/drivers/bluetooth/hci_le_bond_store.c" -o "${bond_store_binary}"
 "${bond_store_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/bluetooth" \
+  "${root}/tests/bluetooth/test_le_reconnect_client.c" \
+  "${root}/drivers/bluetooth/hci_le_reconnect_client.c" \
+  "${root}/drivers/bluetooth/hci_le_bond_store.c" \
+  "${root}/drivers/bluetooth/hci_controller.c" \
+  "${root}/drivers/bluetooth/hci_events.c" \
+  "${root}/drivers/bluetooth/hci_transport.c" \
+  "${root}/drivers/bluetooth/hci_h4.c" -o "${reconnect_binary}"
+"${reconnect_binary}"
 
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \

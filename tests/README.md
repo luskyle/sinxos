@@ -2038,5 +2038,18 @@ LE绑定记录存储回归（2026-12-21）：新增`test_bond_store.c`，验证4
 280字节数据与32位校验和逐位翻转均断言恢复失败，并验证错误头/记录/空槽/保留字节
 及CRC在恢复失败时不改变旧存储。删除、清除和卸载后原始槽/对象密钥被擦除，输出
 别名与容量不足均不写结果。48份错误实现全部编译成功并被断言拒绝，完整蓝牙回归
-及真实BSP ARM64库/普通ELF/镜像/强制八API ELF通过。模块不提供平台持久化后端或
-可信密钥封装，CRC不是消息认证码，也未接入自动保存或旧LTK重连。
+及真实BSP ARM64库/普通ELF/镜像/强制八API ELF通过。模块本身不提供平台持久化
+后端或可信密钥封装，CRC不是消息认证码；自动保存和重连见下节集成回归。
+
+LE绑定重连与安全GATT集成回归（2026-12-21）：新增`test_le_reconnect_client.c`，
+经真实HCI命令/事件/transport验证按peer查绑定、LTK/零Random/零EDIV Start
+Encryption字节、密钥长度与MITM策略、匹配Encryption Change成功/失败、匹配LTK
+Request在轮询外正回复或对非零Random/EDIV负回复、其他handle事件透传、断连、
+畸形/命令失败、回调重入和副本擦除。扩展`test_le_secure_gatt_session.c`验证配对
+成功后写入RAM store、有绑定Just Works/Numeric重连直接返回REENCRYPTED并开放GATT、
+无RNG/SMP重放、缺失绑定回退配对、无store仍配对及断连回IDLE。Reconnect 36份、
+安全GATT累计50份错误实现全部编译成功并被断言拒绝；完整蓝牙回归、配置隔离及
+真实BSP ARM64库/普通ELF/镜像/强制九API ELF通过，证据
+`/tmp/sinxos-bond-reconnect-arm64-20261221`和归档
+`/tmp/sinxos-bond-reconnect-final-archive-20261221`。仍无平台持久化后端/自动
+加载、Passkey/OOB、Responder、Legacy LTK、多连接并发或真机重连。

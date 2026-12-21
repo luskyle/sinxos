@@ -13,6 +13,15 @@ static bool valid(const struct hci_le_secure_gatt_session_s *secure)
   return secure != NULL && secure->identity == secure;
 }
 
+static void secure_zero(void *buffer, size_t length)
+{
+  volatile uint8_t *bytes = buffer;
+  while (length-- != 0)
+    {
+      *bytes++ = 0;
+    }
+}
+
 static bool numeric_io(uint8_t io)
 {
   return io == SMP_IO_DISPLAY_YES_NO || io == SMP_IO_KEYBOARD_DISPLAY;
@@ -25,6 +34,8 @@ static bool config_valid(const struct hci_le_secure_gatt_config_s *config)
       (config->auth_req & SMP_AUTH_SC) == 0 ||
       (config->responder_key_distribution &
        (uint8_t)~(SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY)) != 0 ||
+      (config->bond_store != NULL &&
+       config->bond_store->identity != config->bond_store) ||
       (config->auth_req & (uint8_t)~SMP_AUTH_ALLOWED_MASK) != 0 ||
       (config->auth_req & SMP_AUTH_BONDING_MASK) > SMP_AUTH_BONDING ||
       (config->auth_req & (SMP_AUTH_KEYPRESS | SMP_AUTH_CT2)) != 0)
@@ -43,9 +54,9 @@ static void clear_bond(struct hci_le_secure_gatt_session_s *secure)
   secure->peer_identity_address_type = 0;
   memset(secure->peer_identity_address, 0,
          sizeof(secure->peer_identity_address));
-  memset(secure->ltk, 0, sizeof(secure->ltk));
-  memset(secure->peer_irk, 0, sizeof(secure->peer_irk));
-  memset(secure->peer_csrk, 0, sizeof(secure->peer_csrk));
+  secure_zero(secure->ltk, sizeof(secure->ltk));
+  secure_zero(secure->peer_irk, sizeof(secure->peer_irk));
+  secure_zero(secure->peer_csrk, sizeof(secure->peer_csrk));
   secure->keys_captured = false;
 }
 
@@ -177,6 +188,48 @@ static int start_pairing(
   return HCI_LE_SECURE_GATT_PROGRESS;
 }
 
+static int save_pairing_bond(struct hci_le_secure_gatt_session_s *secure)
+{
+  if (secure->config.bond_store == NULL)
+    {
+      return 0;
+    }
+  const struct hci_le_connection_parameters_s *connection =
+    &secure->session.request.connection_parameters;
+  struct hci_le_bond_record_s record;
+  memset(&record, 0, sizeof(record));
+  int ret = 0;
+  if (secure->smp.initiator.method == HCI_SMP_INITIATOR_METHOD_JUST_WORKS)
+    {
+      record.pairing_method = HCI_LE_BOND_PAIRING_JUST_WORKS;
+    }
+  else if (secure->smp.initiator.method ==
+           HCI_SMP_INITIATOR_METHOD_NUMERIC_COMPARISON)
+    {
+      record.pairing_method = HCI_LE_BOND_PAIRING_NUMERIC_COMPARISON;
+    }
+  else
+    {
+      ret = -EPROTO;
+    }
+  record.peer_address_type = connection->peer_address_type;
+  memcpy(record.peer_address, connection->peer_address, 6);
+  record.identity_address_type = secure->smp.peer_identity_address_type;
+  memcpy(record.identity_address, secure->smp.peer_identity_address, 6);
+  record.encryption_key_size =
+    secure->smp.initiator.encryption_key_size;
+  record.received_key_mask = secure->smp.received_key_mask;
+  memcpy(record.ltk, secure->smp.initiator.ltk, 16);
+  memcpy(record.irk, secure->smp.peer_irk, 16);
+  memcpy(record.csrk, secure->smp.peer_csrk, 16);
+  if (ret == 0)
+    {
+      ret = hci_le_bond_store_put(secure->config.bond_store, &record);
+    }
+  secure_zero(&record, sizeof(record));
+  return ret;
+}
+
 static int step_pairing(struct hci_le_secure_gatt_session_s *secure,
                         unsigned int timeout_us,
                         hci_transport_event_fn event_callback,
@@ -200,6 +253,16 @@ static int step_pairing(struct hci_le_secure_gatt_session_s *secure,
       case HCI_SMP_CLIENT_CONFIRM_NUMERIC:
         return HCI_LE_SECURE_GATT_CONFIRM_NUMERIC;
       case HCI_SMP_CLIENT_ENCRYPTED_ACTION:
+        {
+          int ret = save_pairing_bond(secure);
+          if (ret < 0)
+            {
+              (void)hci_smp_client_uninitialize(&secure->smp);
+              clear_bond(secure);
+              secure->phase = HCI_LE_SECURE_GATT_FAILED;
+              return ret;
+            }
+        }
         secure->pairing_method = secure->smp.initiator.method;
         secure->encryption_key_size =
           secure->smp.initiator.encryption_key_size;
@@ -230,6 +293,112 @@ static int step_pairing(struct hci_le_secure_gatt_session_s *secure,
     }
 }
 
+static int step_reconnecting(struct hci_le_secure_gatt_session_s *secure,
+                             unsigned int timeout_us,
+                             hci_transport_event_fn event_callback,
+                             void *event_argument)
+{
+  struct secure_event_s route = {secure, event_callback, event_argument};
+  int action = hci_le_reconnect_client_step(
+    &secure->reconnect, timeout_us, pairing_event, &route);
+  if (action < 0)
+    {
+      (void)hci_le_reconnect_client_uninitialize(&secure->reconnect);
+      secure->phase = HCI_LE_SECURE_GATT_FAILED;
+      return action;
+    }
+  if (!connection_active(secure, secure->session.connection_handle))
+    {
+      (void)hci_le_reconnect_client_uninitialize(&secure->reconnect);
+      secure->phase = HCI_LE_SECURE_GATT_FAILED;
+      return -ECONNRESET;
+    }
+  switch (action)
+    {
+      case HCI_LE_RECONNECT_ENCRYPTED_ACTION:
+        if (secure->reconnect.bond.pairing_method ==
+            HCI_LE_BOND_PAIRING_JUST_WORKS)
+          {
+            secure->pairing_method = HCI_SMP_INITIATOR_METHOD_JUST_WORKS;
+          }
+        else if (secure->reconnect.bond.pairing_method ==
+                 HCI_LE_BOND_PAIRING_NUMERIC_COMPARISON)
+          {
+            secure->pairing_method =
+              HCI_SMP_INITIATOR_METHOD_NUMERIC_COMPARISON;
+          }
+        else
+          {
+            (void)hci_le_reconnect_client_uninitialize(&secure->reconnect);
+            secure->phase = HCI_LE_SECURE_GATT_FAILED;
+            return -EPROTO;
+          }
+        secure->encryption_key_size =
+          secure->reconnect.bond.encryption_key_size;
+        secure->received_key_mask =
+          secure->reconnect.bond.received_key_mask;
+        secure->peer_identity_address_type =
+          secure->reconnect.bond.identity_address_type;
+        memcpy(secure->peer_identity_address,
+               secure->reconnect.bond.identity_address, 6);
+        memcpy(secure->ltk, secure->reconnect.bond.ltk, 16);
+        memcpy(secure->peer_irk, secure->reconnect.bond.irk, 16);
+        memcpy(secure->peer_csrk, secure->reconnect.bond.csrk, 16);
+        secure->keys_captured = true;
+        (void)hci_le_reconnect_client_uninitialize(&secure->reconnect);
+        secure->phase = HCI_LE_SECURE_GATT_GATT;
+        return HCI_LE_SECURE_GATT_REENCRYPTED;
+      case HCI_LE_RECONNECT_FAILED_ACTION:
+        (void)hci_le_reconnect_client_uninitialize(&secure->reconnect);
+        secure->phase = HCI_LE_SECURE_GATT_FAILED;
+        return HCI_LE_SECURE_GATT_FAILED_ACTION;
+      case HCI_LE_RECONNECT_WAIT:
+        return HCI_LE_SECURE_GATT_WAIT;
+      default:
+        (void)hci_le_reconnect_client_uninitialize(&secure->reconnect);
+        secure->phase = HCI_LE_SECURE_GATT_FAILED;
+        return -EPROTO;
+    }
+}
+
+static int begin_connection(struct hci_le_secure_gatt_session_s *secure,
+                            unsigned int timeout_us,
+                            hci_transport_event_fn event_callback,
+                            void *event_argument)
+{
+  if (secure->config.bond_store == NULL)
+    {
+      return start_pairing(secure, timeout_us, event_callback, event_argument);
+    }
+  const struct hci_le_connection_parameters_s *connection =
+    &secure->session.request.connection_parameters;
+  bool require_mitm = (secure->config.auth_req & SMP_AUTH_MITM) != 0;
+  int ret = hci_le_reconnect_client_initialize(
+    &secure->reconnect, secure->session.transport,
+    secure->config.bond_store, secure->session.connection_handle,
+    connection->peer_address_type, connection->peer_address,
+    SMP_MIN_ENCRYPTION_KEY_SIZE, require_mitm);
+  if (ret < 0)
+    {
+      secure->phase = HCI_LE_SECURE_GATT_FAILED;
+      return ret;
+    }
+  ret = hci_le_reconnect_client_start(&secure->reconnect, timeout_us,
+                                      event_callback, event_argument);
+  if (ret == 0)
+    {
+      secure->phase = HCI_LE_SECURE_GATT_REENCRYPTING;
+      return HCI_LE_SECURE_GATT_PROGRESS;
+    }
+  (void)hci_le_reconnect_client_uninitialize(&secure->reconnect);
+  if (ret == -ENOENT || ret == -EACCES)
+    {
+      return start_pairing(secure, timeout_us, event_callback, event_argument);
+    }
+  secure->phase = HCI_LE_SECURE_GATT_FAILED;
+  return ret;
+}
+
 int hci_le_secure_gatt_session_step(
   struct hci_le_secure_gatt_session_s *secure, unsigned int timeout_us,
   hci_transport_event_fn event_callback, void *event_argument,
@@ -256,6 +425,11 @@ int hci_le_secure_gatt_session_step(
     {
       return step_pairing(secure, timeout_us, event_callback, event_argument);
     }
+  if (secure->phase == HCI_LE_SECURE_GATT_REENCRYPTING)
+    {
+      return step_reconnecting(secure, timeout_us, event_callback,
+                               event_argument);
+    }
   if (secure->phase == HCI_LE_SECURE_GATT_GATT)
     {
       int ret = hci_le_gatt_session_step(
@@ -278,8 +452,8 @@ int hci_le_secure_gatt_session_step(
 
   if (secure->session.state == HCI_LE_GATT_SESSION_CONNECTED)
     {
-      return start_pairing(secure, timeout_us, event_callback,
-                           event_argument);
+      return begin_connection(secure, timeout_us, event_callback,
+                              event_argument);
     }
 
   int ret = hci_le_gatt_session_step(&secure->session, timeout_us,
@@ -292,8 +466,8 @@ int hci_le_secure_gatt_session_step(
     }
   if (secure->session.state == HCI_LE_GATT_SESSION_CONNECTED)
     {
-      return start_pairing(secure, timeout_us, event_callback,
-                           event_argument);
+      return begin_connection(secure, timeout_us, event_callback,
+                              event_argument);
     }
   if (secure->session.state == HCI_LE_GATT_SESSION_FAULT)
     {

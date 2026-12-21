@@ -544,15 +544,17 @@ config HCI_SMP_CLIENT
 
 config HCI_LE_SECURE_GATT_SESSION
 	bool "Bluetooth LE secured scan-connect-pair-GATT session"
-	depends on HCI_LE_GATT_SESSION && HCI_SMP_CLIENT
+	depends on HCI_LE_GATT_SESSION && HCI_SMP_CLIENT && HCI_LE_RECONNECT_CLIENT
 	default n
 	help
-	  Compose the existing scan/connect/GATT session with SMP Client so a
-	  connection must complete Just Works or Numeric Comparison and Encryption
-	  Change, including negotiated responder key distribution, before GATT
+	  Compose the existing scan/connect/GATT session with optional stored-LTK
+	  re-encryption and SMP Client so a connection must complete Just Works or
+	  Numeric Comparison, responder key distribution and Encryption Change
+	  before GATT
 	  operations are admitted. Pairing failure stays isolated and a GATT
-	  disconnect returns the composed session to reusable IDLE. No passkey/OOB
-	  methods, persistent key storage or hardware boot wiring.
+	  disconnect returns the composed session to reusable IDLE. Bonds are
+	  retained only in caller-provided RAM storage. No passkey/OOB methods,
+	  platform persistence or hardware boot wiring.
 
 config HCI_LE_BOND_STORE
 	bool "Bluetooth LE bounded bond store and portable image"
@@ -563,6 +565,16 @@ config HCI_LE_BOND_STORE
 	  update, removal and erasure. Serialize and restore a versioned canonical
 	  image with a CRC for corruption detection. No platform storage backend,
 	  confidentiality wrapper, LTK reconnection or hardware access is included.
+
+config HCI_LE_RECONNECT_CLIENT
+	bool "Bluetooth LE stored-LTK reconnection encryption client"
+	depends on HCI_LE_BOND_STORE && HCI_CONTROLLER && HCI_EVENTS
+	default n
+	help
+	  Lookup an established peer bond, issue LE Start Encryption with its LTK
+	  and zero Random/EDIV, consume matching Encryption Change and reply to a
+	  matching LE LTK Request outside transport polling. No ACL traffic, peer
+	  role, secure storage backend or hardware boot wiring is included.
 
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"

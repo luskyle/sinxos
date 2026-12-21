@@ -6835,3 +6835,32 @@ ELF为`0d14d5591720d11225f60d3724e26f3063666455b46db271498ae735f7690744`。
 链接已逐项校验后清理。没有访问或复位真实板卡，`hardware_verified=false`；模块
 尚未接入平台持久化、可信密钥封装、自动配对保存、旧LTK重连或boot运行，全部20类
 硬件范围和原物理恢复顺序保持。
+
+### 2026-12-21：绑定保存与旧 LTK 重连（模型，无持久化后端）
+
+默认关闭的`HCI_LE_RECONNECT_CLIENT`按peer类型/地址查找已初始化RAM绑定，校验
+密钥长度与MITM策略后以LTK、全零Random/EDIV发LE Start Encryption；匹配handle的
+Encryption Change成功后返回ENCRYPTED，失败、断连和协议/IO错误擦除副本。匹配LE
+LTK Request先在事件回调暂存，在transport轮询外仅对zero Random/EDIV正回复存储
+LTK，否则Negative Reply；其他事件透传。此阶段独占transport，不接受ACL流量，
+成功绑定保留到uninitialize。
+
+`HCI_LE_SECURE_GATT_SESSION`现接受可选`bond_store`：配对成功保存绑定；连接后先
+查找并用旧LTK重加密，成功返回新`REENCRYPTED`并回填RAM输出后开放GATT，不运行
+SMP或HCI Rand。缺失绑定或MITM配置不能接受的Just Works绑定回退正常配对，无store
+保持原流程；存储失败在开放GATT前进入FAILED。GATT阶段断连仍清理回IDLE，下一
+会话可复用RAM记录。模型覆盖配对保存、Just Works/Numeric重连、LTK正负应答、
+其他handle事件、缺失/无store回退、断连、失败擦除与重入。
+
+Reconnect 36份、安全GATT累计50份错误实现全部编译成功并被断言拒绝；完整蓝牙回归、
+Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制九API ELF通过，强制ELF无未
+解析符号，普通镜像无bond/reconnect/secure session入口。普通ELF SHA-256为
+`329ae3827640653a89a3d1f9bb8f189efae74eb43d8aedb1c3d6b8ec5e6277ba`，镜像为
+`bf93b286af3d9f650d9febbbef92117d9bee7d19a94d632522cd458684c957d2`，强制九API
+ELF为`908f3fc2e0e616693bd02124957b2c8f054cb3125dc0d763fdd41ea25dfeac1c`。
+证据见`/tmp/sinxos-bond-reconnect-arm64-20261221`及归档
+`/tmp/sinxos-bond-reconnect-final-archive-20261221`；完整构建1070个普通文件与3个
+符号链接已逐项校验后清理。此次没有访问或复位板卡，`hardware_verified=false`；
+尚无平台持久化后端/自动加载、可信封装、Passkey/OOB、Responder、Legacy LTK随机
+EDIV、多连接并发、boot常驻或真机配对/重连，全部20类硬件范围和原物理恢复顺序
+保持。

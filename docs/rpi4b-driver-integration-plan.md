@@ -1108,3 +1108,14 @@ Encryption/Link Key或本地分发、Responder、多连接、boot常驻或真机
 48份反向控制、完整蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF/镜像/强制八API
 ELF通过；模块不包含平台后端、可信密钥封装、自动配对落盘或旧LTK重连，蓝牙及
 全部20类硬件目标继续未完成。
+
+2026-12-21 绑定重连与安全GATT集成后续：新增默认关闭`HCI_LE_RECONNECT_CLIENT`，
+按peer查RAM绑定并以LTK/零Random/零EDIV发Start Encryption，等待匹配Encryption
+Change；匹配LTK Request在轮询外回复LTK或发Negative Reply，断连/错误擦除副本。
+`HCI_LE_SECURE_GATT_SESSION`增加可选bond_store：配对成功后保存绑定，后续连接优先
+重加密并返回REENCRYPTED、不启动SMP/RNG；缺失或因MITM策略不合格的绑定回退配对，
+无store保持原流程。存储失败会在开放GATT前隔离，GATT断连仍回可复用IDLE。
+Reconnect 36份、安全GATT累计50份反向控制、完整蓝牙回归与配置隔离通过；真实BSP
+ARM64库/普通ELF/镜像/强制九API ELF通过。记录仍只在调用者提供的RAM，尚无线程/
+平台持久化加载、Passkey/OOB、Responder、Legacy LTK、多连接并发或真机验收，蓝牙
+及全部20类硬件目标继续未完成。

@@ -804,7 +804,31 @@ Numeric方法、密钥长度7..16、仅Identity/Signing分布位，以及未收�
 CRC-32；记录对空槽和保留字节要求全零。`restore`先核对精确长度、格式、记录、
 空槽和CRC，再一次性替换RAM，任何失败保持旧记录不变。CRC只用于损坏检测，不是
 带密钥真实性校验，镜像内LTK/IRK/CSRK为明文；真正落盘后端必须提供原子写入、
-机密性和认证存储。本模块尚未接入平台存储、secure GATT配对落盘、旧LTK重连或
-硬件。模型覆盖记录校验、CRUD/容量/原位更新、失败原子性、镜像布局、全部镜像位
+机密性和认证存储。本模块不访问平台存储；secure GATT可选配对保存与重连接线见
+下节，仍无平台持久化后端或硬件。模型覆盖记录校验、CRUD/容量/原位更新、失败
+原子性、镜像布局、全部镜像位
 翻转与保留/空槽/记录破坏、秘密擦除；48份错误实现全部编译成功并被断言拒绝，
 完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制八API ELF通过。
+
+新增默认关闭的`HCI_LE_RECONNECT_CLIENT`（依赖Bond Store/Controller/Events），
+在已建立的健康LE handle上按peer类型和地址查找绑定，检查密钥长度并按配置要求
+拒绝Just Works的MITM降级，然后以绑定LTK、全零Random和EDIV0发LE Start
+Encryption。step独占轮询该加密阶段，匹配Encryption Change成功才返回ENCRYPTED；
+匹配Disconnection先转发调用者再失败，其他事件透传。收到匹配LE LTK Request时
+先在事件回调中暂存，轮询外仅对zero Random/EDIV回复绑定LTK，否则发Negative
+Reply；回复命令失败、重复请求、畸形事件或传输错误锁存FAULT并擦除副本，成功则
+保留绑定供调用者读取直到uninitialize。加密阶段不接受ACL流量。
+
+`HCI_LE_SECURE_GATT_SESSION`的配置现可带调用者持有的可选`bond_store`。配对加密
+及密钥分发成功且配置存储时先put绑定；存储失败会在开放GATT前进入FAILED。连接
+建立后优先查找绑定并启动Reconnect Client，成功路径不运行SMP或HCI Rand，返回
+新`REENCRYPTED`动作并回填RAM内LTK/IRK/CSRK/身份地址/方法/长度/键位，再开放
+GATT。缺失绑定或因MITM策略不合格的绑定回退到正常配对；无bond_store配置保持
+原配对路径。GATT阶段断连仍清理回IDLE，下一会话可复用同一RAM记录。
+
+模型覆盖存储保存/读取、两种方法、MITM策略、缺失存储回退、无存储配对、正/负/
+其他handle LTK Request、匹配/不匹配Encryption Change、断连、重复step和失败擦除。
+Reconnect Client 36份、安全GATT会话50份错误实现全部编译成功并被断言拒绝；完整
+蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF/镜像/强制九API ELF通过。尚无磁盘
+自动加载/可信持久化后端、Passkey/OOB、Responder/外设角色、Legacy LTK随机EDIV、
+多连接/ACL并发或真机配对/重连证据。
