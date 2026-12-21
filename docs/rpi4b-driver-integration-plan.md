@@ -736,3 +736,9 @@ bus；identity AUX映射和ARM generic timer作为UART I/O。bus初始化完整�
 失败不发布，保留故障则发布供`recover_close`继续，普通close失败不清owner；
 11份反向控制、配置隔离及ARM64真实库/普通镜像/强制6 API通过。尚无boot
 调用该入口、HCI命令/固件/协议或真机，蓝牙及全硬件目标保持未完成。
+
+2026-12-21 HCI H4协议后续：新增默认关闭的公共`HCI_H4`，实现参数≤255的
+Command编码、仅Event指示符的严格逐字节解析和Command Complete/Status的
+精确opcode/长度校验；非零协议状态保留供上层策略，错误响应不污染结果。
+12份反向控制、配置隔离及ARM64真实库/普通镜像/强制5 API通过。尚无UART
+命令/事件事务、ACL、异步事件策略、BCM固件下载或真机控制器。

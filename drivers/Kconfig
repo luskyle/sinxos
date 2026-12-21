@@ -318,6 +318,14 @@ config BCM2835_AUX_GATE
 	  recovery that refuses to overwrite another bit's drift. No parent clock
 	  or mapping discovery is performed here.
 
+config HCI_H4
+	bool "Bluetooth HCI H4 command encoder and event parser"
+	default n
+	help
+	  Encode bounded HCI Command packets and parse Event packets byte by byte
+	  with exact opcode matching for Command Complete/Status. No UART transport,
+	  ACL parser, asynchronous event policy, firmware download or controller.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64

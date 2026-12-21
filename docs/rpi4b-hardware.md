@@ -5799,3 +5799,29 @@ ELF为`cd524b25a1d56b3b8129da7014337ecd33200506ea90f97e5f4aa94c7d0ce0fe`。
 证据见`/tmp/sinxos-bt-device-arm64-20261221`及
 `/tmp/sinxos-bt-device-archive-20261221`。尚无boot调用该设备、HCI命令/
 固件下载、Bluetooth协议、配对或真机证据；蓝牙和全硬件目标未完成。
+
+### 2026-12-21：HCI H4 编解码核心（无传输事务/控制器）
+
+默认关闭的公共`HCI_H4`实现Bluetooth Core H4命令与三类事件处理。
+Command编码严格生成`0x01|opcode_le16|plen|parameters`，参数上限255，
+输出容量、指针回绕及长度信息别名在写前验证，重叠输入经有界临时区处理，
+任何失败不修改调用者输出。Event解析器只接受`0x04`，保存event/plen后
+逐字节收齐payload；未知指示符清状态并报错，零长度可立即完成，完成后
+必须重新开始，不静默跳过或拼接部分包。
+
+Command Complete只接受event0x0e、至少4字节和精确opcode，按HCI布局读取
+num packets/opcode/status并返回剩余参数；Command Status只接受event0x0f的
+固定4字节布局及精确opcode。非零协议状态原样返回给上层策略，event或
+opcode不匹配、畸形长度和空参数均拒绝且不发布结果。
+
+主机模型覆盖Command全部边界与失败不变、Event所有分割位置/零与最大
+负载/错误指示符，以及Complete/Status的event、字段、长度、opcode和状态。
+12份错误源码全部编译成功并被断言拒绝，前后基线、完整蓝牙回归及配置隔离
+通过。ARM64真实库/普通镜像/强制五API ELF链接通过，普通镜像无HCI入口，
+普通ELF SHA-256为
+`da86e37a3afc150427476ff5225894996a9fae763cffe9475fb38cce656a1098`，镜像为
+`7827b28f179f7de65493b338693940fcb11a95622d019d48563fd3698079c448`，强制五API
+ELF为`c9268e46cc3663ac85fd435da2a19ee31ec568872194a9a609f34272e1a1d161`。
+证据见`/tmp/sinxos-hci-h4-arm64-20261221`及`/tmp/sinxos-hci-h4-archive-20261221`。
+尚无UART命令/事件事务、ACL解析、异步事件策略、BCM固件下载、控制器初始化
+或真机数据，不能据此记为蓝牙支持完成。

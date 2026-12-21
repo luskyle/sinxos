@@ -191,6 +191,15 @@ AUX_ENABLES共享门控回归（2026-12-21）：`tests/clock/run_tests.sh`直接
 回归及配置隔离通过；ARM64真实库/普通镜像/强制六API ELF通过，普通镜像无
 蓝牙设备/平台/总线/门控入口。证据`/tmp/sinxos-bt-device-arm64-20261221`；
 boot启动调用、HCI固件/协议和真机验收仍未完成。
+
+HCI H4编解码回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译真实
+`hci_h4.c`，验证Command指示符/小端opcode/长度/0..255参数、容量不足、回绕、
+输出别名和重叠参数编码；事件逐字节覆盖所有分割位置、零与255字节负载、
+未知指示符、未完成重置、完成后拒绝续接；Complete/Status验证event、长度、
+精确opcode、状态字段和失败不修改结果。12份错误源码编译成功并被断言拒绝，
+配置隔离及ARM64真实库/普通镜像/强制五API ELF通过。证据
+`/tmp/sinxos-hci-h4-arm64-20261221`；尚无UART命令/事件事务、ACL、异步事件、
+BCM固件或真机。
 `./tests/gpio/run_tests.sh` 使用寄存器和锁桩检查公共 BCM2711 GPIO
 两组寄存器、映射边界及复用保护，并以设备树夹具检查板级资源验证和
 BCM 2–27 接口边界；不验证真实电平或电气安全。
