@@ -29,9 +29,32 @@ static unsigned int g_applies;
 static unsigned int g_restores;
 static unsigned int g_closes;
 static unsigned int g_recovers;
+static struct bcm2711_cprman_s *g_board_cprman;
+static int g_board_clock_error;
 
 const void *fdt_get(void) { return g_fdt; }
 unsigned int fdt_get_size(void) { return 100u; }
+
+uint32_t getreg32(unsigned long address)
+{
+  (void)address;
+  return 0;
+}
+
+void putreg32(uint32_t value, unsigned long address)
+{
+  (void)value; (void)address;
+}
+
+int raspi4b_clock_cprman(struct bcm2711_cprman_s **cprman)
+{
+  if (g_board_clock_error < 0)
+    {
+      return g_board_clock_error;
+    }
+  *cprman = g_board_cprman;
+  return 0;
+}
 
 struct bcm2711_gpio_s *raspi4b_gpio_controller(void)
 {
@@ -76,7 +99,7 @@ int raspi4b_pwm_resources(const void *fdt, unsigned int fdt_size,
     }
   *resources = (struct raspi4b_pwm_resources_s)
     {
-      .base = 0xfe20c000u, .size = 0x28u,
+      .base = instance == 0 ? 0xfe20c000u : 0xfe20c800u, .size = 0x28u,
       .gpio_base = 0xfe200000u, .gpio_size = 0xb4u,
       .instance = instance, .clock_id = 30u,
       .channel_mask = 3u,
@@ -192,6 +215,8 @@ static void reset(void)
   g_close_error = g_recover_error = 0;
   g_bus_retained = false;
   g_applies = g_restores = g_closes = g_recovers = 0;
+  g_board_cprman = NULL;
+  g_board_clock_error = 0;
 }
 
 static struct raspi4b_pwm_device_config_s config(void)
@@ -256,6 +281,18 @@ int main(void)
   assert(raspi4b_pwm_device_recover_close(&device) == 0 &&
          g_recovers == 1 && device.identity == NULL);
   assert(raspi4b_pwm_device_apply(&device, &pwm) == -ENODEV);
+
+  reset();
+  g_board_cprman = cfg.cprman;
+  assert(raspi4b_pwm_device_initialize_board(&device, 1, 27000000u) == 0);
+  assert(g_clock->cprman == g_board_cprman &&
+         g_bus.mmio_base == 0xfe20c800u && g_bus.mmio_size == 0x28u &&
+         g_bus.io.read != NULL && g_bus.io.write != NULL &&
+         g_bus.io.barrier != NULL && g_bus.io.context == (void *)0xfe20c800u);
+  assert(raspi4b_pwm_device_close(&device) == 0);
+  g_board_clock_error = -ENODEV;
+  assert(raspi4b_pwm_device_initialize_board(&device, 0, 27000000u) ==
+         -ENODEV);
 
   puts("Pi 4B PWM device composition tests passed.");
   return 0;

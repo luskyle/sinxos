@@ -372,6 +372,15 @@ config RASPI4B_PWM_DEVICE
 	  pin states, concrete PWM IO and the CPRMAN fixed clock adapter. Explicit
 	  apply/restore/close retain failures for recovery; no boot call or OS node.
 
+config RASPI4B_PWM_BOARD
+	bool "Bind PWM devices to the Pi 4B MMIO window and CPRMAN provider"
+	depends on RASPI4B_PWM_DEVICE && RASPI4B_FIRMWARE
+	default n
+	help
+	  Provide a helper that supplies the concrete Pi 4B PWM MMIO callbacks and
+	  the already initialized CPRMAN provider to the explicit PWM device
+	  lifecycle. It still creates no boot call, output edge or OS node.
+
 config RASPI4B_FRAMEBUFFER_BUS
 	bool "Build the Raspberry Pi 4B firmware framebuffer lifecycle adapter"
 	depends on BCM2835_FRAMEBUFFER_SURFACE

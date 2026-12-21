@@ -25,7 +25,7 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/drivers/clock/bcm2711_cprman.c" -o "${clock_binary}"
 "${clock_binary}"
 
-gcc -std=c11 -Wall -Wextra -Werror -g \
+gcc -std=c11 -DCONFIG_RASPI4B_PWM_BOARD -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/clock/include" -I"${root}/tests/gpio/include" \
   -I"${root}/tests/genet/include" -I"${root}" \

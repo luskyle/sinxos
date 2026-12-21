@@ -1459,3 +1459,9 @@ guard未启动时一次AVS读取，guard启动后仅取快照，输出计数/温
 配置隔离及ARM64普通ELF/镜像/强制五API ELF通过，hardware_verified=false。
 下一步真实GPIO/power provider、boot/OS/音频节点与真机波形；全部20类硬件目标
 仍未完成。
+
+2026-12-22 PWM board provider绑定：RASPI4B_PWM_BOARD新增initialize_board，
+从raspi4b_clock取真实CPRMAN，绑定实例MMIO窗口和有界IO工厂到PWM设备组合；
+无boot输出/OS。完整PWM/配置隔离及含firmware+CPRMAN ARM64强制链接通过，
+hardware_verified=false。下一步真实GPIO/power provider、boot/OS和真机波形；
+全部20类硬件目标仍未完成。

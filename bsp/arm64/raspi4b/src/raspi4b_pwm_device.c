@@ -3,10 +3,16 @@
  * SPDX-License-Identifier: Apache-2.0
  ****************************************************************************/
 
+#include <arch/chip/chip.h>
+
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/arm64/arm64_arch.h"
+#include "sinxos/arch/arm64/barriers.h"
 #include "sinxos/errno.h"
 #include "sinxos/libs/fdt.h"
 #include "sinxos/string.h"
 
+#include "raspi4b_clock.h"
 #include "raspi4b_gpio.h"
 #include "raspi4b_pinctrl.h"
 #include "raspi4b_pwm_device.h"
@@ -15,6 +21,65 @@ static bool valid(struct raspi4b_pwm_device_s *device)
 {
   return device != NULL && device->identity == device;
 }
+
+#ifdef CONFIG_RASPI4B_PWM_BOARD
+static int board_io_read(void *context, unsigned int offset, uint32_t *value)
+{
+  uintptr_t base = (uintptr_t)context;
+  if (base == 0 || value == NULL || (offset & 3u) != 0 ||
+      offset > 0x28u - sizeof(uint32_t))
+    {
+      return -EINVAL;
+    }
+  *value = getreg32(base + offset);
+  return 0;
+}
+
+static int board_io_write(void *context, unsigned int offset, uint32_t value)
+{
+  uintptr_t base = (uintptr_t)context;
+  if (base == 0 || (offset & 3u) != 0 || offset > 0x28u - sizeof(uint32_t))
+    {
+      return -EINVAL;
+    }
+  putreg32(value, base + offset);
+  return 0;
+}
+
+static void board_io_barrier(void *context)
+{
+  (void)context;
+  ARM64_DSB();
+}
+
+int raspi4b_pwm_device_initialize_board(
+  struct raspi4b_pwm_device_s *device, unsigned int instance,
+  uint32_t max_clock_hz)
+{
+  struct bcm2711_cprman_s *cprman;
+  if (device == NULL || instance > 1u || max_clock_hz == 0)
+    {
+      return -EINVAL;
+    }
+  int ret = raspi4b_clock_cprman(&cprman);
+  if (ret == 0)
+    {
+      uintptr_t base = CONFIG_DEVICEIO_BASEADDR +
+                       (instance == 0 ? 0x20c000u : 0x20c800u);
+      struct raspi4b_pwm_device_config_s config =
+        {
+          .cprman = cprman,
+          .max_clock_hz = max_clock_hz,
+          .mmio_base = base,
+          .mmio_size = 0x28u,
+          .io = { board_io_read, board_io_write, board_io_barrier,
+                  (void *)base }
+        };
+      ret = raspi4b_pwm_device_initialize(device, instance, &config);
+    }
+  return ret;
+}
+#endif
 
 int raspi4b_pwm_device_initialize(struct raspi4b_pwm_device_s *device,
                                   unsigned int instance,

@@ -8024,3 +8024,15 @@ b9647475fb1fd0b5318f84527dd4f4f7897424172c99a5eef070155e642b1029，镜像
 证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-device-20261222-arm64。
 仍需真实GPIO/power provider、kernel boot/OS节点、指定接线与真机频率/占空比/
 逻辑分析仪/示波器验收；hardware_verified=false，全部20类硬件目标仍未完成。
+
+2026-12-22：PWM板级provider绑定。追加RASPI4B_PWM_BOARD显式helper，
+raspi4b_pwm_device_initialize_board从已初始化raspi4b_clock取得CPRMAN provider，
+提供精确实例MMIO窗口和有界getreg32/putreg32/DSB回调再进入设备组合；没有
+boot输出、OS节点或GPIO/power ownership。主机device回归、Pi 4B配置隔离及含
+firmware+CPRMAN的ARM64普通ELF/镜像/强制board API ELF通过，强制ELF nm -u
+为空。普通ELF SHA-256 d9865a176a01835010adac40e1fe2b46d7337b0b0f01563f68d3529114bd6d19，
+镜像 6a1a6fb8f67f5a3f529ce4bcd9e9b7e0767f3f13f7813fa5dbd684d45ff651c1，
+强制ELF 90ee2ad8fdaf53af609b159a1baf684c956d52042da565d553d88ffe9ebf2d9f。
+证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-board-20261222-arm64。
+仍无真实GPIO/power provider、boot输出策略、OS/PWM框架、接线与真机频率/占空比/
+示波器波形；hardware_verified=false，全部20类硬件目标仍未完成。

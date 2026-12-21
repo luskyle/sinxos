@@ -146,3 +146,8 @@ caller 绑定 IO、CPRMAN clock30 固定父源适配器和 PWM bus 生命周期�
 产生输出，失败若 bus 仍保留则对象保留供 recover_close。apply/restore/close
 委托真实 bus，关闭失败保留 fault。无 boot 调用、OS 节点、GPIO/电源所有权或
 物理波形验收。
+
+RASPI4B_PWM_BOARD 暴露显式 raspi4b_pwm_device_initialize_board：从已初始化
+raspi4b_clock 取得 CPRMAN provider，提供精确Pi4B PWM MMIO窗口和有界
+getreg32/putreg32+DSB回调，再进入设备组合。它不产生输出、不启动boot、不
+创建OS节点，仍需GPIO/power provider与真实接线验收。

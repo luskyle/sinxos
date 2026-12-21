@@ -2495,3 +2495,11 @@ fault 后拒绝操作。完整 PWM 回归、Pi 4B 配置隔离及真实 BSP ARM6
 镜像/强制五 API ELF通过，普通镜像无设备组合入口，强制 ELF nm -u 为空。证据
 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-device-20261222-arm64；
 尚无真实 GPIO/power provider boot 路径或真机输出/波形验收，hardware_verified=false。
+
+Pi 4B PWM board provider绑定回归（2026-12-22）：扩展test_device.c验证
+initialize_board从raspi4b_clock取得CPRMAN、按实例绑定0xfe20c000/0xfe20c800
+0x28窗口与有界MMIO回调，并进入真实设备组合；provider失败原样返回。完整PWM
+回归、Pi 4B配置隔离及含Firmware+CPRMAN的ARM64普通ELF/镜像/强制board API
+ELF通过，强制ELF含raspi4b_clock_cprman和device_initialize且nm -u为空；
+尚无真实GPIO/power provider、boot/OS节点或真机波形，hardware_verified=false。
+证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-board-20261222-arm64。

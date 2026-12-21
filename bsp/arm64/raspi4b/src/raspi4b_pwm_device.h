@@ -32,6 +32,11 @@ struct raspi4b_pwm_device_s
 int raspi4b_pwm_device_initialize(struct raspi4b_pwm_device_s *device,
                                   unsigned int instance,
                                   const struct raspi4b_pwm_device_config_s *config);
+#ifdef CONFIG_RASPI4B_PWM_BOARD
+int raspi4b_pwm_device_initialize_board(
+  struct raspi4b_pwm_device_s *device, unsigned int instance,
+  uint32_t max_clock_hz);
+#endif
 int raspi4b_pwm_device_apply(struct raspi4b_pwm_device_s *device,
                              const struct bcm2711_pwm_config_s *config);
 int raspi4b_pwm_device_restore(struct raspi4b_pwm_device_s *device);
