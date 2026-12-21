@@ -5657,3 +5657,25 @@ child保持disabled；仅主机内存启用后因当前PL011控制台占用GPIO3
 镜像和强制1 API ELF，普通镜像无入口、独立ELF无未解析符号。证据
 `/tmp/sinxos-bt-resources-manifest-20261221.json`。尚无mini UART、固件BT_ON、
 HCI固件加载、Bluetooth栈、配对/数据传输或真机验收；不能据此说蓝牙完成。
+
+### 2026-12-21：BCM2835 AUX mini UART 轮询核心（未上板）
+
+默认关闭的`CONFIG_BCM2835_AUX_UART`现已提供独立的8N1轮询核心。调用者
+必须独占AUX clock0、MMIO窗口和GPIO路由；初始化只读保存原IER/MCR/LCR/
+CNTL/BAUD，配置要求控制器已停止且实际baud误差不超过2%，逐项写读回并
+在失败时恢复原配置。TX检查THRE/TEMT并在启用自动流控时检查CTS；RX只
+检查DR，不受CTS或残留接收错误位影响。TX不会被RX错误位阻断，RX遇到
+OE/PE/FE/BI拒绝并清零整段调用者缓冲；传输失败会停止RX/TX并保留故障，
+外部寄存器漂移在恢复/注销前拒绝，显式恢复后才能重新配置。
+
+流控修正前后的模型及12份编译成功反向控制均验证了上述正反路径，原有
+36个蓝牙资源场景和完整配置隔离保持通过。实际ARM64硬件配置同时链接
+蓝牙资源和UART核心，真实库、普通镜像和强制九API独立ELF通过；普通镜像
+无`bcm2835_aux_uart_*`入口，独立ELF无未解析符号。普通ELF SHA-256为
+`d06d8477d759fe0fe9e415ab23af5e07f56d7e18f3e1641489082cdfccfdaa0d`，
+镜像为`43c2caebca78192bd47dfbcefb304426402850b2ec1c7a2d880fa00f09c0e00b`，
+强制九API ELF为`1c3d1b4169f83bd8285421f432dd58fd4249258c4d28f299b8a0596044c1872b`。
+证据见`/tmp/sinxos-bt-uart-arm64-20261221`及归档
+`/tmp/sinxos-bt-uart-archive-20261221`。本阶段未改动SD/DTB或向板卡加载
+镜像；尚无真实AUX clock/GPIO/`BT_ON`生命周期、HCI固件下载、Bluetooth
+协议、配对/数据或真机收发验收，蓝牙及全硬件目标仍未完成。

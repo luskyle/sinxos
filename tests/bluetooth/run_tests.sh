@@ -4,8 +4,15 @@ ulimit -c 0
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 binary="$(mktemp)"
+uart_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${uart_binary}" "${fixture}"' EXIT
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/serial" "${root}/tests/bluetooth/test_uart.c" \
+  "${root}/drivers/serial/bcm2835_aux_uart.c" -o "${uart_binary}"
+"${uart_binary}"
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"

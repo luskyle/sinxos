@@ -686,3 +686,12 @@ xosc下48kHz/16-bit TX写4800帧frame-packed方波再restore/close；仅成功�
 校验AUX UART1/aux/CPRMAN/IRQ93/clock0、BCM43438 230400、固件GPIO0 shutdown、
 GPIO30..33 ALT5与共享冲突；真实DTB因PL011控制台占GPIO32/33返回EBUSY。
 36场景、配置与ARM64强制1 API通过；无mini UART/HCI/真机。
+
+2026-12-21 蓝牙AUX UART核心后续：新增默认关闭的BCM2835_AUX_UART轮询核心，
+要求调用者独占AUX clock0/MMIO/GPIO，保存并恢复原始寄存器；只从停止态配置
+8N1和2%以内实际baud，写读回失败恢复原值并保留故障。轮询TX受THRE/TEMT与
+可选CTS约束，RX只等待DR，检查CTS或RX错误位不得阻断反向路径；RX错误清零
+整段缓冲，所有错误停用RX/TX并通过显式恢复解除。12份编译成功反向控制、
+36个资源场景、配置隔离及ARM64真实库/普通镜像/强制9 API ELF通过，普通
+镜像无入口、独立ELF无未解析符号。尚无板级AUX时钟/GPIO/BT_ON生命周期、
+HCI/固件/协议栈或真机证据，第14类保持进行中。

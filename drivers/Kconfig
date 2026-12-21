@@ -298,6 +298,16 @@ config BCM2711_CPRMAN
 	  gate with bounded polling/readback and failed-transaction recovery.
 	  Does not acquire parent clock ownership or permit VPU writes.
 
+config BCM2835_AUX_UART
+	bool "BCM2835/BCM2711 AUX mini UART polling core"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Bounded 8N1 mini-UART TX/RX through a caller-owned AUX UART register
+	  window and stable AUX clock0 contract. Supports optional automatic
+	  RTS/CTS, absolute deadlines, read-error rejection and register restore.
+	  No clock/pin ownership, DMA, IRQ or Bluetooth protocol.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64
