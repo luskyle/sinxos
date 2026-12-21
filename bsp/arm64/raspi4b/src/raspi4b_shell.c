@@ -76,6 +76,9 @@
 #ifdef CONFIG_RASPI4B_BT_CLI
 #  include "raspi4b_bt_runtime_shell.h"
 #endif
+#ifdef CONFIG_RASPI4B_LED_CLI
+#  include "raspi4b_led_shell.h"
+#endif
 
 #ifdef CONFIG_RASPI4B_TIMER_SELFTEST
 int raspi4b_timer_selftest(unsigned long long *elapsed_us);
@@ -601,14 +604,18 @@ static int raspi4b_uart_test_start(void)
 int sinxos_shell_main(int argc, char *argv[])
 {
   struct raspi4b_shell_console_s console = { 0 };
-#if defined(CONFIG_RASPI4B_USB_HID_RUNTIME) || defined(CONFIG_RASPI4B_BT_CLI)
-  struct sinxos_shell_command_s extra_commands[2];
+#if defined(CONFIG_RASPI4B_USB_HID_RUNTIME) || defined(CONFIG_RASPI4B_BT_CLI) || \
+    defined(CONFIG_RASPI4B_LED_CLI)
+  struct sinxos_shell_command_s extra_commands[3];
   unsigned int extra_count = 0;
 #  ifdef CONFIG_RASPI4B_USB_HID_RUNTIME
   extra_commands[extra_count++] = g_raspi4b_hid_command;
 #  endif
 #  ifdef CONFIG_RASPI4B_BT_CLI
   extra_commands[extra_count++] = g_raspi4b_bt_command;
+#  endif
+#  ifdef CONFIG_RASPI4B_LED_CLI
+  extra_commands[extra_count++] = g_raspi4b_led_command;
 #  endif
 #endif
   const struct sinxos_shell_io_s io =
@@ -618,7 +625,8 @@ int sinxos_shell_main(int argc, char *argv[])
     .write     = raspi4b_shell_write,
     .prompt    = "sinxos-rpi4b> ",
     .reboot    = raspi4b_shell_reboot,
-#if defined(CONFIG_RASPI4B_USB_HID_RUNTIME) || defined(CONFIG_RASPI4B_BT_CLI)
+#if defined(CONFIG_RASPI4B_USB_HID_RUNTIME) || defined(CONFIG_RASPI4B_BT_CLI) || \
+    defined(CONFIG_RASPI4B_LED_CLI)
     .commands = extra_commands,
     .command_count = extra_count,
 #endif

@@ -362,6 +362,10 @@ clock31 acquire/set_rate/release，精确分频、串行释放、故障重试和
   回读、关闭恢复，恢复失败保留会话供重试；6 份反向控制及 ARM64 强制
   四 API ELF 通过，普通镜像无 LED 控制入口或调用。真机点灯/亮度/触发
   器、方向改变和恢复验收仍未完成，EEPROM/OTP 与电源控制也未完成。
+  新增默认关闭的 `RASPI4B_LED_CLI`，注册 `leds` 的 status/open/restore
+  与 act/pwr on/off；status 只读，open 显式建立会话，restore 失败保留
+  会话供重试。6 份命令反向控制与 ARM64 真实镜像构建通过；启动阶段只
+  注册命令，不执行任何 LED 写入，真机点灯/恢复验收仍需人工执行命令。
 
 ### 阶段 2：DMA、电源与存储基础（真机部分验证）
 

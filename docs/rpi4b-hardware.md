@@ -42,7 +42,7 @@
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
 | 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 监控状态机与 Pi 4B 独立 work queue worker 已实现周期采样、迟滞、回调、停止、FAULT/恢复和故障保留。 | RNG 输出尚未接入熵池或完成熵质量评估；thermal 已有监控与显式协作 worker，但尚无告警传输、CPU 降频/冷却执行、boot 启动或长期真机连续验收。 |
-| 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现；默认关闭的显式 LED 控制会话支持安全输出门禁、快照/回读/恢复模型。 | LED 真机写入尚未验收；不改变 GPIO 方向/稳压器/时钟，尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
+| 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现；默认关闭的显式 LED 控制会话和 `leds` 命令支持安全输出门禁、快照/回读/恢复模型。 | LED 真机写入尚未验收；不改变 GPIO 方向/稳压器/时钟，尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
 | 状态指示灯、USB-C 和可选 PoE | 尚未验证。实际存在的功能取决于具体板卡和连接的配件。                                                                                                         | 在制定并执行安全测试前，先确认指示灯和电源控制器归属、USB-C 数据与角色能力，以及可选 PoE 硬件。                                       |
 
 ### 官方资料与当前板卡设备树
@@ -7584,3 +7584,31 @@ ELF 为`e43edb0387a7a291b0d63ec6ab183f7995bbf0cffd0dbedb3cfe9958dd97493b`。
 含 1,101 个普通文件、3 个符号链接和逐文件清单，校验后清理 `_build`。
 尚无真机点亮/熄灭、闪烁触发器、亮度、boot 调用、EEPROM/OTP、USB-C/PoE
 验收；LED 及全部 20 类硬件目标仍未完成，`hardware_verified=false`。
+
+### 2026-12-22：Pi 4B `leds` 显式命令（模型与 ARM64 镜像，无真机执行）
+
+默认关闭的 `CONFIG_RASPI4B_LED_CLI` 依赖 LED 控制会话并注册 `leds` shell
+命令：`leds status` 只读显示 ACT/PWR 逻辑状态和会话标记；`leds open`
+显式快照两灯；`leds act on|off`、`leds pwr on|off` 只在会话打开后写入并
+回读；`leds restore` 关闭并恢复原状态，下层恢复失败保留会话供重试。未知
+命令、大小写错误、参数缺失、无效 on/off、无会话写入及下层错误均原样或
+以 `-EINVAL` 返回，不会打印成功。启动阶段只把命令描述符加入 shell 表，
+不调用 LED API。
+
+`test_led_shell.c` 用模型验证命令元数据、空参数、只读 status、open/重复
+open、act/pwr 解析和选择、会话标记、写入错误、restore 失败保留会话及
+重试、未打开和下层发现失败；6 份命令错误实现均编译成功并被测试拒绝。
+完整 firmware 回归、Pi 4B 配置依赖拒绝及真实 BSP ARM64 镜像构建通过；
+符号确认 `g_raspi4b_led_command`、`raspi4b_leds_open/set/close` 已链接，
+`sinxos_shell_main` 反汇编无直接 LED API 调用。普通 ELF SHA-256 为
+`f4aff07461f4d83791d4b2be8b38aff00d476b7979e8f6dfc6df913e45521486`，镜像为
+`a9057a0d4f02bcea054ee81c35ad6845f88ddaf2bb69c5ace1c80b791a189148`。
+
+证据在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-led-cli-20261222-arm64`，
+归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-led-cli-20261222-final-archive`，
+含 1,098 个普通文件、3 个符号链接和逐文件清单，校验后清理 `_build`。
+尚未在真实 Pi 4B 上人工执行 `leds` 并观察到物理灯变化，也未验证闪烁/
+亮度、EEPROM/OTP、USB-C/PoE；`hardware_verified=false`，全部 20 类硬件
+目标仍未完成。

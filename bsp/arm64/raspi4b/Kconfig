@@ -1105,6 +1105,16 @@ config RASPI4B_LED_CONTROL
 	  both on close. Failed restoration keeps the session claimed and
 	  retryable. No boot write or pin-direction change is performed.
 
+config RASPI4B_LED_CLI
+	bool "Register the explicit Raspberry Pi 4B LED shell command"
+	depends on RASPI4B_LED_CONTROL
+	default n
+	help
+	  Register the 'leds' shell command for status, explicit session open,
+	  ACT/PWR on/off and restore. Status is read-only; no LED write occurs at
+	  boot or until the command is invoked. A restore failure leaves the
+	  session active for a later retry.
+
 
 config RASPI4B_DMA
 	bool "Discover Raspberry Pi 4B BCM2835/BCM2711 DMA resources"

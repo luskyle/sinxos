@@ -401,6 +401,12 @@ endif()
 if(CONFIG_RASPI4B_LED_CONTROL)
   target_sources(board PRIVATE src/raspi4b_led.c)
 endif()
+if(CONFIG_RASPI4B_LED_CLI)
+  if(NOT CONFIG_RASPI4B_LED_CONTROL)
+    message(FATAL_ERROR "LED shell command requires RASPI4B_LED_CONTROL")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_led_shell.c)
+endif()
 if(CONFIG_RASPI4B_FIRMWARE)
   if(NOT CONFIG_BCM2835_FIRMWARE_GPIO OR NOT CONFIG_GPIO_LED OR
      NOT CONFIG_REGULATOR_GPIO OR NOT CONFIG_FIRMWARE_CLOCK OR

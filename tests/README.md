@@ -169,6 +169,9 @@ firmware/LED/regulator DTB 发现、重复节点和非法属性拒绝；`--firmw
 `raspi4b_led.c` 和 GPIO LED 核心，验证安全输出门禁、PWR 低有效与原始
 状态快照、写入回读、活动时禁止重新发现、恢复失败保留会话和释放后可
 重新打开；6 份反向控制全部被拒绝。
+`test_led_shell.c` 另以模型验证 `leds status|open|restore` 和 act/pwr
+解析、活动会话显示、错误传播、恢复失败保留会话与重开；6 份命令反向
+控制全部被拒绝。
 `./tests/clock/run_tests.sh` 检查 CPRMAN PLL/定点分频与源选择、固件时钟/
 复位 property 响应，以及 CPRMAN/firmware-clock/reset DTB 发现拒绝路径；
 另含 30 个 VPU mux/PLL channel/gate 组合及零分频/未知源边界，VPU
@@ -2315,3 +2318,14 @@ Pi 4B状态灯控制回归（2026-12-22）：扩展`test_board.c`与
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-led-control-20261222-final-archive`；
 尚无LED真机写入、亮度/触发器、boot调用或EEPROM/OTP验收，
 `hardware_verified=false`。
+
+Pi 4B LED命令回归（2026-12-22）：新增`test_led_shell.c`与
+`raspi4b_led_shell.c`模型，验证命令元数据、空参数拒绝、只读status、
+open/重复open、act/pwr on/off、错误状态/参数、写入错误传播、restore
+失败保留会话与重试、未打开/下层发现失败及会话标记输出。6份反向控制
+全部编译成功并被拒绝；完整firmware回归、Pi 4B配置依赖拒绝及ARM64
+实际镜像通过。镜像包含`g_raspi4b_led_command`与四个LED API，但启动
+主流程仅注册命令，不直接调用LED API。证据与归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-led-cli-20261222-arm64`和
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-led-cli-20261222-final-archive`；
+尚未在真机执行`leds`命令，`hardware_verified=false`。
