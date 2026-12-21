@@ -22,6 +22,12 @@
 #define HCI_OP_LE_SET_SCAN_ENABLE 0x200cu
 #define HCI_OP_LE_CREATE_CONNECTION 0x200du
 #define HCI_OP_LE_CREATE_CONNECTION_CANCEL 0x200eu
+#define HCI_OP_LE_ENCRYPT 0x2017u
+#define HCI_OP_LE_RAND 0x2018u
+#define HCI_OP_LE_START_ENCRYPTION 0x2019u
+#define HCI_OP_LE_LTK_REQUEST_REPLY 0x201au
+#define HCI_OP_LE_LTK_REQUEST_NEGATIVE_REPLY 0x201bu
+#define HCI_OP_LE_GENERATE_DHKEY 0x2026u
 #define HCI_SUPPORTED_COMMANDS_SIZE 64u
 #define HCI_LOCAL_FEATURES_SIZE 8u
 #define HCI_EVENT_MASK_SIZE 8u
@@ -211,6 +217,44 @@ int hci_controller_le_create_connection_cancel(
  * terminal Disconnection Complete event is received separately. */
 int hci_controller_disconnect(
   struct hci_transport_s *transport, uint16_t handle, uint8_t reason,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument);
+
+/* LE Encrypt and Rand require matching Command Complete, status zero and an
+ * exact return body (16 encrypted bytes or 8 random bytes). Inputs/output use
+ * raw HCI wire bytes with no host-endian conversion; output changes only on
+ * success. */
+int hci_controller_le_encrypt(
+  struct hci_transport_s *transport, const uint8_t key[16],
+  const uint8_t plaintext[16], uint8_t encrypted[16], unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument);
+int hci_controller_le_rand(
+  struct hci_transport_s *transport, uint8_t random[8], unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument);
+
+/* Reply to one 12-bit LE connection handle's LTK request. Both require exact
+ * Command Complete, status zero and an echoed handle equal to the request.
+ * LTK/random/EDIV stay in their supplied HCI wire byte order. */
+int hci_controller_le_ltk_request_reply(
+  struct hci_transport_s *transport, uint16_t handle, const uint8_t ltk[16],
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument);
+int hci_controller_le_ltk_request_negative_reply(
+  struct hci_transport_s *transport, uint16_t handle,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument);
+
+/* Start link encryption and Generate DHKey require Command Status with zero
+ * status. The asynchronous Encryption Change or LE Generate DHKey Complete
+ * event is delivered through hci_events decoding. random is the raw 8-byte
+ * HCI Random field; ediv and ltk are little-endian/wire as supplied. */
+int hci_controller_le_start_encryption(
+  struct hci_transport_s *transport, uint16_t handle,
+  const uint8_t random[8], uint16_t ediv, const uint8_t ltk[16],
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument);
+int hci_controller_le_generate_dhkey(
+  struct hci_transport_s *transport, const uint8_t peer_public_key[64],
   unsigned int timeout_us, hci_transport_event_fn event_callback,
   void *event_argument);
 

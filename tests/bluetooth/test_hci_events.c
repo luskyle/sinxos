@@ -243,12 +243,109 @@ static void advertising_reports(void)
          reports[24].rssi == 127);
 }
 
+static void encryption_and_le_security_events(void)
+{
+  struct hci_h4_event_packet_s event;
+  struct hci_encryption_change_s change, change_sentinel;
+  memset(&event, 0, sizeof(event));
+  event.event = HCI_EVENT_ENCRYPTION_CHANGE;
+  event.length = 4;
+  event.payload[0] = 0;
+  event.payload[1] = 0x45;
+  event.payload[2] = 0x03;
+  event.payload[3] = 1;
+  assert(!hci_decode_encryption_change(&event, &change) &&
+         change.status == 0 && change.handle == 0x345 &&
+         change.encryption_enabled == 1);
+  memset(&change_sentinel, 0xa5, sizeof(change_sentinel));
+  change = change_sentinel;
+  event.payload[0] = 5;
+  assert(!hci_decode_encryption_change(&event, &change) &&
+         change.status == 5 && change.handle == 0x345);
+  event.payload[0] = 0;
+  event.payload[2] = 0x10;
+  change = change_sentinel;
+  assert(hci_decode_encryption_change(&event, &change) == -EPROTO &&
+         !memcmp(&change, &change_sentinel, sizeof(change)));
+  event.payload[2] = 3;
+  event.payload[3] = 2;
+  assert(hci_decode_encryption_change(&event, &change) == -EPROTO);
+  event.payload[3] = 0;
+  event.length = 3;
+  assert(hci_decode_encryption_change(&event, &change) == -EPROTO);
+  event.event = HCI_EVENT_DISCONNECTION_COMPLETE;
+  assert(hci_decode_encryption_change(&event, &change) == -ENOMSG);
+  assert(hci_decode_encryption_change(NULL, &change) == -EINVAL);
+  assert(hci_decode_encryption_change(&event, NULL) == -EINVAL);
+
+  struct hci_le_ltk_request_s ltk, ltk_sentinel;
+  memset(&event, 0, sizeof(event));
+  event.event = HCI_EVENT_LE_META;
+  event.length = 13;
+  event.payload[0] = HCI_LE_SUBEVENT_LTK_REQUEST;
+  event.payload[1] = 0x45;
+  event.payload[2] = 0x03;
+  for (unsigned int i = 0; i < 8; i++) event.payload[3 + i] = (uint8_t)i;
+  event.payload[11] = 0x34;
+  event.payload[12] = 0x12;
+  assert(!hci_decode_le_ltk_request(&event, &ltk) &&
+         ltk.handle == 0x345 && ltk.random[0] == 0 &&
+         ltk.random[7] == 7 && ltk.ediv == 0x1234);
+  memset(&ltk_sentinel, 0x5a, sizeof(ltk_sentinel));
+  ltk = ltk_sentinel;
+  event.payload[2] = 0x10;
+  assert(hci_decode_le_ltk_request(&event, &ltk) == -EPROTO &&
+         !memcmp(&ltk, &ltk_sentinel, sizeof(ltk)));
+  event.payload[2] = 0x03;
+  event.length = 12;
+  assert(hci_decode_le_ltk_request(&event, &ltk) == -EPROTO);
+  event.length = 13;
+  event.payload[0] = HCI_LE_SUBEVENT_CONNECTION_COMPLETE;
+  assert(hci_decode_le_ltk_request(&event, &ltk) == -ENOMSG);
+  event.event = HCI_EVENT_CONNECTION_COMPLETE;
+  assert(hci_decode_le_ltk_request(&event, &ltk) == -ENOMSG);
+  assert(hci_decode_le_ltk_request(NULL, &ltk) == -EINVAL);
+  assert(hci_decode_le_ltk_request(&event, NULL) == -EINVAL);
+
+  struct hci_le_generate_dhkey_complete_s dhkey, dhkey_sentinel;
+  memset(&event, 0, sizeof(event));
+  event.event = HCI_EVENT_LE_META;
+  event.length = 34;
+  event.payload[0] = HCI_LE_SUBEVENT_GENERATE_DHKEY_COMPLETE;
+  event.payload[1] = 0;
+  for (unsigned int i = 0; i < 32; i++)
+    {
+      event.payload[2 + i] = (uint8_t)(0x80 + i);
+    }
+  assert(!hci_decode_le_generate_dhkey_complete(&event, &dhkey) &&
+         dhkey.status == 0 && dhkey.dhkey[0] == 0x80 &&
+         dhkey.dhkey[31] == 0x9f);
+  memset(&dhkey_sentinel, 0xa5, sizeof(dhkey_sentinel));
+  dhkey = dhkey_sentinel;
+  event.payload[1] = 7;
+  assert(!hci_decode_le_generate_dhkey_complete(&event, &dhkey) &&
+         dhkey.status == 7 && dhkey.dhkey[0] == 0x80);
+  event.payload[1] = 0;
+  event.length = 33;
+  dhkey = dhkey_sentinel;
+  assert(hci_decode_le_generate_dhkey_complete(&event, &dhkey) == -EPROTO &&
+         !memcmp(&dhkey, &dhkey_sentinel, sizeof(dhkey)));
+  event.length = 34;
+  event.payload[0] = HCI_LE_SUBEVENT_LTK_REQUEST;
+  assert(hci_decode_le_generate_dhkey_complete(&event, &dhkey) == -ENOMSG);
+  event.event = HCI_EVENT_CONNECTION_COMPLETE;
+  assert(hci_decode_le_generate_dhkey_complete(&event, &dhkey) == -ENOMSG);
+  assert(hci_decode_le_generate_dhkey_complete(NULL, &dhkey) == -EINVAL);
+  assert(hci_decode_le_generate_dhkey_complete(&event, NULL) == -EINVAL);
+}
+
 int main(void)
 {
   classic_connection();
   disconnection_and_error();
   le_connection();
   advertising_reports();
+  encryption_and_le_security_events();
   puts("HCI event decoder tests passed.");
   return 0;
 }

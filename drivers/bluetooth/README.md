@@ -694,3 +694,24 @@ PDU大小，输入可重叠输出；失败保持输出与长度不变。Identity
 ARM64库/普通ELF与镜像/强制二十七API ELF通过，强制ELF无未解析符号，普通镜像
 无SMP入口。尚无SMP事务状态机、L2CAP CID6绑定、控制器LE Rand/Encrypt/Generate
 DHKey、密钥分发/安全存储、配对重试/降级策略或真机配对证据。
+
+`HCI_CONTROLLER`新增LE密码与密钥管理命令：`le_encrypt`/`le_rand`要求匹配0x2017/
+0x2018 Command Complete、零状态及精确16/8字节返回，失败不修改调用者输出；
+`le_ltk_request_reply`/`negative_reply`发送0x201a/0x201b并要求状态零且回显12位
+handle一致；`le_start_encryption`发送0x2019的handle/raw Random8/小端EDIV/LTK16，
+`le_generate_dhkey`发送0x2026的64字节对端公钥，两者均只接受零状态Command
+Status，异步结果由事件层交付。命令参数和返回保持HCI wire字节，不隐式主机端序
+转换。
+
+`HCI_EVENTS`新增Encryption Change `0x08`、LE LTK Request子事件`0x05`与LE Generate
+DHKey Complete子事件`0x09`解码。Encryption Change校验12位handle和enabled0/1；
+LTK Request解析handle、raw Random8与小端EDIV；Generate DHKey Complete精确保留
+status与32字节DHKey。非零status保留给上层策略；错误事件/子事件为ENOMSG，长度、
+保留位或handle错误为EPROTO且输出不变。
+
+模型覆盖六命令完整H4字节、Command Complete/Status语义、LTK handle回显、截短与
+尾随返回、失败输出不变及三事件解码。29份错误实现全部编译成功并被断言拒绝；
+完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制九API ELF通过，强制ELF无未
+解析符号。首次证据脚本漏开`HCI_EVENTS`，1048文件不完整构建已归档；补齐配置后
+1049文件最终构建通过并校验清理。尚无把上述命令接入SMP配对状态的协调器、LE
+Rand熵策略、密钥持久化/请求回调、Start Encryption后续流程或真机配对证据。

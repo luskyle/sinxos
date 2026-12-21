@@ -6691,3 +6691,25 @@ ELF为`0f8624866ab5878918a5e09ceb0f8de2c03e5a6ad2ed9a6918ed3c9c053593f2`。
 `/tmp/sinxos-smp-basic-final-archive-20261221`。尚无SMP事务状态机、L2CAP CID6
 绑定、控制器LE Rand/Encrypt/Generate DHKey、密钥分发/安全存储、配对重试/降级
 策略或真机配对；全部20类硬件范围和原物理恢复顺序保持。
+
+### 2026-12-21：HCI LE 安全命令与事件（无配对协调器）
+
+`HCI_CONTROLLER`新增LE Encrypt、Rand、LTK Request Reply/Negative、Start Encryption
+与Generate DHKey。Encrypt/Rand严格要求匹配Command Complete、零状态及16/8字节
+返回；LTK应答核验状态零和12位handle回显；Start Encryption按handle、raw Random8、
+小端EDIV、LTK16发送并接受零状态Command Status；Generate DHKey发送64字节对端
+公钥并接受零状态Command Status。失败不修改输出，所有多字节字段保持HCI wire。
+
+`HCI_EVENTS`新增Encryption Change、LE LTK Request和LE Generate DHKey Complete
+解码，校验事件/子事件、精确长度、12位handle及enabled范围，非零协议status保留。
+模型验证六命令完整H4字节、返回长度、handle回显、异步状态语义和三事件解码。
+29份错误实现均编译成功并被断言拒绝，完整蓝牙回归通过。真实BSP ARM64库、普通
+ELF/镜像和强制九API ELF通过，强制ELF无未解析符号。普通ELF SHA-256为
+`b395a5dd0860f156d144b45acc5016c256bc2aca2c20bfc3db8402a2bb733f80`，镜像为
+`aae3effa180d778330f27672942a93f16c78a7fe5eeea835e15db9b8418dd53b`，强制九API
+ELF为`3dd475d29f8f740998fbe3c7b862bc4f1c6d486c99ae619370768960d6c22975`。
+证据见`/tmp/sinxos-le-security-arm64-20261221`及归档
+`/tmp/sinxos-le-security-final-archive-20261221`。首次证据脚本漏开HCI_EVENTS的
+1048文件不完整构建已先归档校验；补齐后1049文件构建通过。尚无SMP状态协调器、
+LE Rand熵策略、密钥请求/持久化、加密建立后续或真机配对；全部20类硬件范围和
+原物理恢复顺序保持。

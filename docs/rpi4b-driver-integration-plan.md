@@ -1055,3 +1055,11 @@ Confirm/DHKeyCheck、密钥分发/存储或真机，蓝牙及全部20类硬件�
 控制、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制二十七API ELF通过。
 尚无事务状态机、L2CAP CID6绑定、控制器密码命令、密钥分发/存储或真机，蓝牙及
 全部20类硬件目标继续未完成。
+
+2026-12-21 HCI LE安全命令与事件后续：`HCI_CONTROLLER`新增LE Encrypt、Rand、LTK
+Request Reply/Negative、Start Encryption、Generate DHKey；同步命令严格校验
+Complete/长度/状态/handle回显，异步命令要求零状态Command Status。`HCI_EVENTS`
+新增Encryption Change、LTK Request与Generate DHKey Complete解码。29份反向控制、
+完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制九API ELF通过。尚无SMP状态
+协调器、LE Rand策略、密钥持久化/请求回调、加密建立后继处理或真机，蓝牙及全部
+20类硬件目标继续未完成。

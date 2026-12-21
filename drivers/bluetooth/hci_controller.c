@@ -55,6 +55,52 @@ static int no_response(struct hci_transport_s *transport, uint16_t opcode,
   return response.result.return_parameters_length == 0 ? 0 : -EPROTO;
 }
 
+static int complete_exchange(
+  struct hci_transport_s *transport, uint16_t opcode,
+  const uint8_t *parameters, size_t parameter_length,
+  struct hci_h4_command_result_s *result, unsigned int timeout_us,
+  hci_transport_event_fn callback, void *argument)
+{
+  struct hci_transport_response_s response;
+  int ret = hci_transport_exchange(transport, opcode, parameters,
+                                   parameter_length, &response, timeout_us,
+                                   callback, argument);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!response.complete || response.result.opcode != opcode)
+    {
+      return -EPROTO;
+    }
+  if (response.result.status != 0)
+    {
+      return -EIO;
+    }
+  *result = response.result;
+  return 0;
+}
+
+static int command_status(
+  struct hci_transport_s *transport, uint16_t opcode,
+  const uint8_t *parameters, size_t parameter_length,
+  unsigned int timeout_us, hci_transport_event_fn callback, void *argument)
+{
+  struct hci_transport_response_s response;
+  int ret = hci_transport_exchange(transport, opcode, parameters,
+                                   parameter_length, &response, timeout_us,
+                                   callback, argument);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (response.complete)
+    {
+      return -EPROTO;
+    }
+  return response.result.status == 0 ? 0 : -EIO;
+}
+
 static uint16_t little16(const uint8_t *value)
 {
   return (uint16_t)value[0] | (uint16_t)((uint16_t)value[1] << 8);
@@ -415,6 +461,139 @@ int hci_controller_disconnect(
       return -EPROTO;
     }
   return response.result.status == 0 ? 0 : -EIO;
+}
+
+int hci_controller_le_encrypt(
+  struct hci_transport_s *transport, const uint8_t key[16],
+  const uint8_t plaintext[16], uint8_t encrypted[16], unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument)
+{
+  if (key == NULL || plaintext == NULL || encrypted == NULL)
+    {
+      return -EINVAL;
+    }
+  uint8_t parameters[32];
+  memcpy(parameters, key, 16);
+  memcpy(parameters + 16, plaintext, 16);
+  struct hci_h4_command_result_s result;
+  int ret = complete_exchange(transport, HCI_OP_LE_ENCRYPT, parameters,
+                              sizeof(parameters), &result, timeout_us,
+                              event_callback, event_argument);
+  if (ret == 0 && result.return_parameters_length != 16u)
+    {
+      ret = -EPROTO;
+    }
+  if (ret == 0)
+    {
+      memcpy(encrypted, result.return_parameters, 16);
+    }
+  return ret;
+}
+
+int hci_controller_le_rand(
+  struct hci_transport_s *transport, uint8_t random[8], unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument)
+{
+  if (random == NULL)
+    {
+      return -EINVAL;
+    }
+  struct hci_h4_command_result_s result;
+  int ret = complete_exchange(transport, HCI_OP_LE_RAND, NULL, 0, &result,
+                              timeout_us, event_callback, event_argument);
+  if (ret == 0 && result.return_parameters_length != 8u)
+    {
+      ret = -EPROTO;
+    }
+  if (ret == 0)
+    {
+      memcpy(random, result.return_parameters, 8);
+    }
+  return ret;
+}
+
+int hci_controller_le_ltk_request_reply(
+  struct hci_transport_s *transport, uint16_t handle, const uint8_t ltk[16],
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument)
+{
+  if (handle > HCI_H4_ACL_HANDLE_MASK || ltk == NULL)
+    {
+      return -EINVAL;
+    }
+  uint8_t parameters[18] =
+    {(uint8_t)handle, (uint8_t)(handle >> 8)};
+  memcpy(parameters + 2, ltk, 16);
+  struct hci_h4_command_result_s result;
+  int ret = complete_exchange(
+    transport, HCI_OP_LE_LTK_REQUEST_REPLY, parameters, sizeof(parameters),
+    &result, timeout_us, event_callback, event_argument);
+  if (ret == 0 &&
+      (result.return_parameters_length != 2u ||
+       little16(result.return_parameters) != handle))
+    {
+      ret = -EPROTO;
+    }
+  return ret;
+}
+
+int hci_controller_le_ltk_request_negative_reply(
+  struct hci_transport_s *transport, uint16_t handle,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument)
+{
+  if (handle > HCI_H4_ACL_HANDLE_MASK)
+    {
+      return -EINVAL;
+    }
+  uint8_t parameters[2] = {(uint8_t)handle, (uint8_t)(handle >> 8)};
+  struct hci_h4_command_result_s result;
+  int ret = complete_exchange(
+    transport, HCI_OP_LE_LTK_REQUEST_NEGATIVE_REPLY, parameters,
+    sizeof(parameters), &result, timeout_us, event_callback,
+    event_argument);
+  if (ret == 0 &&
+      (result.return_parameters_length != 2u ||
+       little16(result.return_parameters) != handle))
+    {
+      ret = -EPROTO;
+    }
+  return ret;
+}
+
+int hci_controller_le_start_encryption(
+  struct hci_transport_s *transport, uint16_t handle,
+  const uint8_t random[8], uint16_t ediv, const uint8_t ltk[16],
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument)
+{
+  if (handle > HCI_H4_ACL_HANDLE_MASK || random == NULL || ltk == NULL)
+    {
+      return -EINVAL;
+    }
+  uint8_t parameters[28] =
+    {(uint8_t)handle, (uint8_t)(handle >> 8)};
+  memcpy(parameters + 2, random, 8);
+  parameters[10] = (uint8_t)ediv;
+  parameters[11] = (uint8_t)(ediv >> 8);
+  memcpy(parameters + 12, ltk, 16);
+  return command_status(transport, HCI_OP_LE_START_ENCRYPTION, parameters,
+                        sizeof(parameters), timeout_us, event_callback,
+                        event_argument);
+}
+
+int hci_controller_le_generate_dhkey(
+  struct hci_transport_s *transport, const uint8_t peer_public_key[64],
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument)
+{
+  if (peer_public_key == NULL)
+    {
+      return -EINVAL;
+    }
+  return command_status(transport, HCI_OP_LE_GENERATE_DHKEY,
+                        peer_public_key, 64, timeout_us, event_callback,
+                        event_argument);
 }
 
 int hci_controller_initialize(

@@ -97,6 +97,31 @@ int hci_decode_hardware_error(const struct hci_h4_event_packet_s *event,
   return 0;
 }
 
+int hci_decode_encryption_change(
+  const struct hci_h4_event_packet_s *event,
+  struct hci_encryption_change_s *change)
+{
+  if (change == NULL)
+    {
+      return -EINVAL;
+    }
+  int ret = fixed_event(event, HCI_EVENT_ENCRYPTION_CHANGE, 4u);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  uint16_t raw = little16(event->payload + 1);
+  if ((raw & ~HCI_H4_ACL_HANDLE_MASK) != 0 ||
+      event->payload[3] > 1u)
+    {
+      return -EPROTO;
+    }
+  struct hci_encryption_change_s parsed =
+    {event->payload[0], raw, event->payload[3]};
+  *change = parsed;
+  return 0;
+}
+
 int hci_decode_le_connection_complete(
   const struct hci_h4_event_packet_s *event,
   struct hci_le_connection_complete_s *connection)
@@ -137,6 +162,59 @@ int hci_decode_le_connection_complete(
   parsed.supervision_timeout = little16(p + 16);
   parsed.master_clock_accuracy = p[18];
   *connection = parsed;
+  return 0;
+}
+
+int hci_decode_le_ltk_request(const struct hci_h4_event_packet_s *event,
+                              struct hci_le_ltk_request_s *request)
+{
+  if (event == NULL || request == NULL)
+    {
+      return -EINVAL;
+    }
+  if (event->event != HCI_EVENT_LE_META || event->length == 0 ||
+      event->payload[0] != HCI_LE_SUBEVENT_LTK_REQUEST)
+    {
+      return -ENOMSG;
+    }
+  if (event->length != 13u)
+    {
+      return -EPROTO;
+    }
+  uint16_t raw = little16(event->payload + 1);
+  if ((raw & ~HCI_H4_ACL_HANDLE_MASK) != 0)
+    {
+      return -EPROTO;
+    }
+  struct hci_le_ltk_request_s parsed;
+  parsed.handle = raw;
+  memcpy(parsed.random, event->payload + 3, sizeof(parsed.random));
+  parsed.ediv = little16(event->payload + 11);
+  *request = parsed;
+  return 0;
+}
+
+int hci_decode_le_generate_dhkey_complete(
+  const struct hci_h4_event_packet_s *event,
+  struct hci_le_generate_dhkey_complete_s *complete)
+{
+  if (event == NULL || complete == NULL)
+    {
+      return -EINVAL;
+    }
+  if (event->event != HCI_EVENT_LE_META || event->length == 0 ||
+      event->payload[0] != HCI_LE_SUBEVENT_GENERATE_DHKEY_COMPLETE)
+    {
+      return -ENOMSG;
+    }
+  if (event->length != 34u)
+    {
+      return -EPROTO;
+    }
+  struct hci_le_generate_dhkey_complete_s parsed;
+  parsed.status = event->payload[1];
+  memcpy(parsed.dhkey, event->payload + 2, sizeof(parsed.dhkey));
+  *complete = parsed;
   return 0;
 }
 

@@ -1981,3 +1981,11 @@ SMP基础PDU回归（2026-12-21）：新增`test_smp_basic.c`，验证CID6上13�
 修复。36份错误实现全部编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64
 库/普通ELF与镜像/强制二十七API ELF通过，强制ELF无未解析符号，普通镜像无SMP
 入口。证据`/tmp/sinxos-smp-basic-arm64-20261221`；无事务状态机或真机。
+
+HCI LE安全命令与事件回归（2026-12-21）：新增`test_le_security.c`并扩展
+`test_hci_events.c`，验证LE Encrypt/Rand、LTK Request Reply/Negative、Start
+Encryption、Generate DHKey的H4命令/返回、精确长度、零状态、handle回显与异步
+Command Status；验证Encryption Change、LTK Request和Generate DHKey Complete
+事件字段、保留位、状态透传和失败输出不变。29份错误实现全部编译成功并被断言
+拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制九API ELF通过，强制
+ELF无未解析符号。证据`/tmp/sinxos-le-security-arm64-20261221`；无SMP状态机或真机。
