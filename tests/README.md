@@ -1528,3 +1528,9 @@ PCM clock31→I²S平台桥回归（2026-12-21）：真实适配器把`raspi4b_i
 release串行生命周期、54MHz/750MHz精确速率、对象复用、一次写故障恢复、
 持久FAULT保留以及owner清理后重试；配置隔离和ARM64强制4 API链接通过。
 仍无真实父PLL/GPIO provider。
+
+I²S端到端设备组合回归（2026-12-21）：默认关闭RASPI4B_I2S_DEVICE真实链接
+resources/core/bus/clock adapter/pinctrl/mapping模型，覆盖部分回调拒绝、真实
+CPRMAN父源不匹配拒绝、完整初始化→apply→FIFO write→close、原引脚/时钟恢复
+及发布后bus/core/PCM identity、platform context和pinctrl lease链有效性。
+配置隔离、完整I²S回归和ARM64真实库/普通镜像/强制7 API通过。

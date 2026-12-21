@@ -646,3 +646,9 @@ clock31 acquire/set_rate/release，精确分频、串行释放、故障重试和
 5. 更新 `docs/rpi4b-hardware.md`、`docs/rpi4b-driver-checklist.md`、
    `tests/README.md`、`tests/regression-test-cases.md` 和相关驱动 README。
 6. 清理本次创建的专用 `_build` 子目录，避免积累临时构建产物。
+
+2026-12-21 I²S端到端设备组合后续：新增默认关闭RASPI4B_I2S_DEVICE，
+组合真实资源/引脚快照/受限pinctrl/CPRMAN父源/PCM clock31/I²S映射与timer，
+修复局部对象发布时bus/core/PCM身份、platform context和pinctrl lease链重绑；
+端到端apply/write/close及父源拒绝通过，ARM64真实库/普通镜像/强制7 API通过。
+仍无启动入口、父PLL持续租约或真机波形。

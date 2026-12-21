@@ -165,6 +165,18 @@ config RASPI4B_I2S_CLOCK_ADAPTER
 	  the mapping, controller and a provably stable parent; no PLL or pins
 	  are acquired by this adapter.
 
+config RASPI4B_I2S_DEVICE
+	bool "Build the composed Raspberry Pi 4B I2S device lifecycle"
+	depends on RASPI4B_I2S_BUS && RASPI4B_I2S_CLOCK_ADAPTER
+	depends on BCM2711_CPRMAN && RASPI4B_PINCTRL && BCM2711_PINCTRL
+	depends on BUILD_FLAT && !SMP
+	default n
+	help
+	  Compose DTB resource discovery, original pin snapshot, bounded board
+	  pinctrl writes, observed CPRMAN PCM clock31, identity I2S mapping and
+	  the ARM generic timer behind the resident I2S bus API. No boot entry,
+	  parent PLL lease, stable-parent proof or physical audio acceptance.
+
 config RASPI4B_PWM_BUS
 	bool "Build the Raspberry Pi 4B PWM resource lifecycle adapter"
 	depends on RASPI4B_PWM_RESOURCES && BCM2711_PWM

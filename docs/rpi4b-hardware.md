@@ -5530,3 +5530,22 @@ ops/parent/source；acquire仅准入clock31并取得停止快照；set_rate委�
 `i2s-resources-api.elf`）无未解析符号，普通镜像无适配器入口。证据
 `/tmp/sinxos-i2s-clock-adapter-manifest-20261221.json`。仍缺真实父PLL/provider、
 GPIO写生命周期组合、MASH波形、DMA/IRQ/OS音频及真机验收。
+
+
+### 2026-12-21：I²S 端到端设备组合（无启动入口/父 PLL 租约/波形）
+
+默认关闭的`RASPI4B_I2S_DEVICE`组合真实DTB资源、原始引脚快照、受限板级
+pinctrl写入口、CPRMAN父源观察、PCM clock31、identity I²S映射与ARM generic
+timer。配置可用完整注入回调做主机模型；真实构建默认走identity映射与CPRMAN
+CTL/DIV回调。初始化先拒绝空/部分参数，再只读资源/原始pin、配置observed
+clock并调用bus；失败不改调用者对象。
+
+端到端模型发现并修复了发布局部组合对象时的自引用/链表问题：成功前把
+bus/core/PCM identity、platform context以及pinctrl controller的lease链表
+全部重绑到调用者持有的持久设备，同时保留其他已有lease。包装apply/write/
+read/restore/close/recover_close；父源不匹配时在写I²S前以EAGAIN拒绝。
+
+完整I²S/配置隔离回归通过；ARM64真实库/普通镜像/强制七API ELF通过，普通
+镜像无device入口，独立ELF无未解析符号。证据
+`/tmp/sinxos-i2s-device-manifest-20261221.json`。仍缺启动入口、持续父PLL租约、
+真实板级时钟稳定性、MASH波形、DMA/IRQ、OS音频及真机验收。

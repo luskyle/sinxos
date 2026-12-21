@@ -9,6 +9,7 @@
 #include "sinxos/arch/irq.h"
 #include "drivers/gpio/bcm2711_gpio_internal.h"
 #include "bsp/arm64/raspi4b/src/raspi4b_i2s_bus.h"
+#include "bsp/arm64/raspi4b/src/raspi4b_i2s_device.h"
 
 enum { CS_A, FIFO_A, MODE_A, RXC_A, TXC_A, DREQ_A, INTEN_A, INTSTC_A, GRAY };
 #define CS_STBY (1u << 25)
@@ -73,6 +74,7 @@ struct fixture_s
 
 static struct fixture_s *current;
 static bool locked;
+static bool allow_unheld_io;
 static unsigned char fixture[262144];
 static unsigned char blob[262144];
 
@@ -93,6 +95,43 @@ bool up_interrupt_context(void)
 {
   return current != NULL && current->interrupt;
 }
+
+int raspi4b_pinctrl_enable_writes(void) { return -ENOSYS; }
+int raspi4b_pinctrl_controller(struct bcm2711_pinctrl_s **p)
+{ *p = NULL; return -ENOSYS; }
+void up_udelay(unsigned int us) { (void)us; assert(0); }
+
+struct pcm_model_s { uint32_t ctl, div; unsigned pending, writes; };
+static struct pcm_model_s pcm_model;
+static int pcm_read(void *c,unsigned o,uint32_t *v)
+{ assert(c==&pcm_model);*v=o==0x98?pcm_model.ctl:pcm_model.div;return 0; }
+static int pcm_write(void *c,unsigned o,uint32_t v)
+{
+  assert(c==&pcm_model && (v&0xff000000u)==0x5a000000u);v&=0xffffff;
+  pcm_model.writes++;
+  if(o==0x9c){assert((pcm_model.ctl&(0x10|0x80))==0);pcm_model.div=v;}
+  else {uint32_t old=pcm_model.ctl;pcm_model.ctl=v&~0x180;
+    if(((old^v)&0x10)!=0)pcm_model.pending=2;}
+  return 0;
+}
+static void pcm_barrier(void *c){assert(c==&pcm_model);}
+static void pcm_relax(void *c)
+{
+  assert(c == &pcm_model);
+  if (pcm_model.pending && !--pcm_model.pending)
+    {
+      pcm_model.ctl |= (pcm_model.ctl & 0x10) ? 0x80 : 0;
+    }
+}
+static uint32_t pcm_parent(void *c)
+{
+  struct bcm2711_cprman_s *p = c;
+  uint32_t h = 0;
+  assert(bcm2711_cprman_pcm_parent_hz(p, 1, &h) == 0);
+  return h;
+}
+static struct bcm2711_pcm_clock_ops_s pcm_ops=
+  {pcm_read,pcm_write,pcm_barrier,pcm_relax,&pcm_model,pcm_parent,NULL};
 
 static void model_reset(struct i2s_model_s *model)
 {
@@ -223,7 +262,8 @@ static int pin_read(void *context, unsigned int offset, uint32_t *value)
 static int pin_write(void *context, unsigned int offset, uint32_t value)
 {
   struct fixture_s *f = context;
-  assert(f == current && locked && f->platform_held &&
+  assert(f == current && locked &&
+         (f->platform_held || allow_unheld_io) &&
          (f->i2s.regs[CS_A] & (CS_EN | CS_TXON | CS_RXON)) == 0);
   f->pin_writes++;
   bool fail = f->pin_fail_write;
@@ -250,34 +290,34 @@ static void pin_barrier(void *context)
 static int io_read(void *context, unsigned int offset, uint32_t *value)
 {
   struct fixture_s *f = context;
-  assert(f == current && f->platform_held);
+  assert(f == current && (f->platform_held || allow_unheld_io));
   return model_read(&f->i2s, offset, value);
 }
 
 static int io_write(void *context, unsigned int offset, uint32_t value)
 {
   struct fixture_s *f = context;
-  assert(f == current && f->platform_held);
+  assert(f == current && (f->platform_held || allow_unheld_io));
   return model_write(&f->i2s, offset, value);
 }
 
 static void io_barrier(void *context)
 {
   struct fixture_s *f = context;
-  assert(f == current && f->platform_held);
+  assert(f == current && (f->platform_held || allow_unheld_io));
 }
 
 static uint64_t io_now(void *context)
 {
   struct fixture_s *f = context;
-  assert(f == current && f->platform_held);
+  assert(f == current && (f->platform_held || allow_unheld_io));
   return f->i2s.now_us;
 }
 
 static void io_relax(void *context)
 {
   struct fixture_s *f = context;
-  assert(f == current && f->platform_held);
+  assert(f == current && (f->platform_held || allow_unheld_io));
   model_relax(&f->i2s);
 }
 
@@ -407,9 +447,16 @@ static void setup(struct fixture_s *f, bool tx_only)
                                        captured) == 0);
   for (unsigned int role = 0; role < 4; role++)
     {
-      assert(captured[role].pin == 18 + role &&
-             captured[role].state.function == BCM2711_PIN_INPUT &&
-             captured[role].state.pull == BCM2711_PIN_PULL_NONE);
+      if (discovered.signal_mask & (1u << role))
+        {
+          assert(captured[role].pin == 18 + role &&
+                 captured[role].state.function == BCM2711_PIN_INPUT &&
+                 captured[role].state.pull == BCM2711_PIN_PULL_NONE);
+        }
+      else
+        {
+          assert(captured[role].pin == 0);
+        }
     }
   assert(raspi4b_i2s_bus_snapshot_pins(NULL, &discovered, captured) ==
          -EINVAL);
@@ -740,6 +787,59 @@ static void faults(void)
   closed(&f);
 }
 
+static void device_composition(void)
+{
+  struct fixture_s f;
+  static uint32_t cprman_regs[BCM2711_CPRMAN_MIN_SIZE / 4];
+  static struct bcm2711_cprman_s provider;
+  struct raspi4b_i2s_device_s device;
+  memset(&device, 0, sizeof(device));
+  memset(cprman_regs, 0, sizeof(cprman_regs));
+  memset(&provider, 0, sizeof(provider));
+  assert(bcm2711_cprman_initialize(&provider, cprman_regs,
+                                   sizeof(cprman_regs), 54000000) == 0);
+  setup(&f, false);
+  memset(&pcm_model, 0, sizeof(pcm_model));
+  pcm_model.ctl = 6;
+  pcm_model.div = 0x3000;
+  struct raspi4b_i2s_device_config_s config =
+    {.fdt = blob, .fdt_size = sizeof(blob), .parent_hz = 54000000,
+     .source = 1, .cprman = &provider, .pinctrl = &f.pinctrl,
+     .io = f.config.io, .pcm_ops = pcm_ops};
+  allow_unheld_io = true;
+  struct raspi4b_i2s_device_config_s bad = config;
+  bad.io.relax = NULL;
+  assert(raspi4b_i2s_device_initialize(&device, &bad) == -EINVAL &&
+         !device.ready);
+  bad = config;
+  bad.pcm_ops.relax = NULL;
+  assert(raspi4b_i2s_device_initialize(&device, &bad) == -EINVAL &&
+         !device.ready);
+  assert(raspi4b_i2s_device_initialize(&device, &config) == 0 &&
+         device.ready && device.bus.ready);
+  struct bcm2835_i2s_config_s audio = tx_config(48000, 16);
+  assert(raspi4b_i2s_device_apply(&device, &audio) == 0);
+  f.i2s.txe = true;
+  const uint32_t words[2] = {0x12345678u, 0x9abcdef0u};
+  assert(raspi4b_i2s_device_write(&device, words, 2, 1000) == 0);
+  assert(raspi4b_i2s_device_close(&device) == 0);
+  allow_unheld_io = false;
+  assert(!device.ready && !device.bus.identity);
+  assert(pcm_model.ctl == 6 && pcm_model.div == 0x3000);
+  assert(!f.platform_held && f.gpio.claimed == 0 &&
+         f.pin_writes == f.pin_barriers &&
+         !memcmp(f.regs, f.original_regs, sizeof(f.regs)));
+
+  setup(&f, false);
+  memset(&pcm_model, 0, sizeof(pcm_model));
+  pcm_model.ctl = 6;
+  pcm_model.div = 0x3000;
+  config.parent_hz = 54000001;
+  assert(raspi4b_i2s_device_initialize(&device, &config) == -EAGAIN &&
+         !device.ready && pcm_model.writes == 0);
+  allow_unheld_io = false;
+}
+
 static void load(const char *path)
 {
   FILE *file = fopen(path, "rb");
@@ -759,6 +859,7 @@ int main(int argc, char **argv)
   constraints();
   invalid_config();
   faults();
+  device_composition();
   assert(!locked);
   puts("I2S board lifecycle passed: real resources/core, shared pinctrl, "
        "exact rate contract, FIFO I/O, retained faults and recovery.");

@@ -60,9 +60,12 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
   -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
   "${root}/tests/i2s/test_bus.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_i2s_bus.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_i2s_clock.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_i2s_device.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_i2s_resources.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_bus_dtb.c" \
   "${root}/drivers/i2s/bcm2835_i2s.c" \
+  "${root}/drivers/clock/bcm2711_cprman.c" \
   "${root}/drivers/gpio/bcm2711_gpio.c" \
   "${root}/drivers/pinctrl/bcm2711_pinctrl.c" \
   "${root}/libs/libc/fdt/dt_access.c" \
