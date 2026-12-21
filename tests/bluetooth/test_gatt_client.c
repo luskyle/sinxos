@@ -1003,6 +1003,71 @@ static void notifications_and_confirmations(void)
   assert(hci_gatt_client_confirm_indication(NULL) == -ENODEV);
 }
 
+static void subscription_write_and_preservation(void)
+{
+  const uint8_t response[] = {0x13};
+  uint8_t input[128];
+  size_t saved = service_input(input, response, sizeof(response));
+  size_t offset = saved;
+  const uint8_t completion[] =
+    {4, 0x13, 5, 1, 0x23, 1, 1, 0};
+  const uint8_t error[] =
+    {2, 0x23, 0x31, 9, 0, 5, 0, 4, 0, 1, 0x12, 0x29, 0, 3};
+  memcpy(input + offset, completion, sizeof(completion));
+  offset += sizeof(completion);
+  memcpy(input + offset, error, sizeof(error));
+  offset += sizeof(error);
+  memcpy(input + offset, input, saved);
+  offset += saved;
+
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 9, 2, 64, input, offset);
+  assert(hci_gatt_client_subscribe(&client, 0, true, false) == -EINVAL);
+  assert(!hci_gatt_client_subscribe(&client, 0x29, true, false));
+  assert(client.state == HCI_GATT_CLIENT_SENDING &&
+         !client.subscription_active);
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  const uint8_t request[] =
+    {5, 0, 4, 0, 0x12, 0x29, 0, 1, 0};
+  check_write(0, HCI_ACL_PB_COMPLETE, sizeof(request), request);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.subscription_active && client.subscription_handle == 0x29 &&
+         client.subscription_mask == 1);
+
+  assert(!hci_gatt_client_subscribe(&client, 0x29, true, true));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_ERROR_RESPONSE &&
+         client.error_code == 3 && client.subscription_active &&
+         client.subscription_handle == 0x29 && client.subscription_mask == 1);
+
+  assert(!hci_gatt_client_subscribe(&client, 0x29, false, false));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         !client.subscription_active && client.subscription_handle == 0x29 &&
+         client.subscription_mask == 0);
+
+  uint8_t indication_input[128];
+  size_t indication_length = service_input(indication_input, response,
+                                            sizeof(response));
+  setup(&transport, &tx, &client, 9, 2, 64, indication_input,
+        indication_length);
+  assert(!hci_gatt_client_subscribe(&client, 0x29, false, true));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.subscription_active && client.subscription_mask == 2);
+}
+
 static void validation_and_collision(void)
 {
   const uint8_t empty[] = {0};
@@ -1070,6 +1135,7 @@ int main(void)
   write_attribute_basic_and_limits();
   write_attribute_faults();
   notifications_and_confirmations();
+  subscription_write_and_preservation();
   validation_and_collision();
   puts("GATT client tests passed.");
   return 0;

@@ -6506,3 +6506,20 @@ SHA-256为`ab855b58afd6cb5c9c1f074ff42bb64caf40fbf0e22a41209229672635ad9696`，
 强制十三API ELF为`c873a0d44f63271cb2f0e1fc3f6d5fefb01b443c162a03ed3c39ed5137c58145`。
 证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无自动订阅策略、持久
 队列、worker、配对或真机，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：GATT CCCD 订阅控制（模型，无自动订阅发现）
+
+`GATT_CLIENT`新增CCCD `0x2902`订阅接口，把Notification bit0/Indication bit1
+组合为1/2/3或0，经ATT Write Request发送。等待期间不改变已发布状态，只允许
+精确空Write Response一次提交handle/mask/active；Error Response保留之前已确认
+订阅，不把失败写入当成生效。
+
+模型覆盖mask1/2/3/0、发布原子性、错误保留与真实CID4/ACL请求。GATT客户端
+累计69份错误源码均编译成功并被断言拒绝，完整蓝牙回归通过。真实BSP ARM64
+库/普通ELF与镜像/强制十四API ELF通过，强制ELF无未解析符号，普通镜像无GATT
+入口。普通ELF SHA-256为
+`92c38b9f6e041596613871b410d998927f4682d4091f574ada42ec9560c89755`，镜像为
+`5a7bded48c073e510aceb433f0f1db47223177fa96736983d720cb604ecb0797`，强制十四API
+ELF为`fd584b0c66f1dcb06a71ea7b2fdb3426f0c9376f9cb19455375fb245999a073e`。
+证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无CCCD自动发现、订阅
+持久化、通知队列、worker、配对或真机，蓝牙与全部20类硬件支持仍未完成。

@@ -1900,3 +1900,10 @@ GATT通知与指示确认回归（2026-12-21）：扩展`test_gatt_client.c`，�
 BSP ARM64库/普通ELF与镜像/强制十三API ELF通过，强制ELF无未解析符号，普通
 镜像无GATT入口。证据`/tmp/sinxos-gatt-client-arm64-20261221`；无自动订阅策略/
 持久队列/worker或真机。
+
+GATT CCCD订阅回归（2026-12-21）：扩展`test_gatt_client.c`，验证mask1/2/3
+编码、mask0关闭、Write Response前后订阅状态发布/保留、Error Response保留
+旧订阅及真实CID4/ACL请求。GATT客户端累计69份错误实现编译成功并被断言拒绝，
+完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制十四API ELF通过，强制ELF
+无未解析符号，普通镜像无GATT入口。证据`/tmp/sinxos-gatt-client-arm64-20261221`；
+无CCCD自动发现/订阅持久化/通知队列/worker或真机。

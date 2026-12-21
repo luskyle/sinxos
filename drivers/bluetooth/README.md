@@ -533,3 +533,14 @@ IDLE，不等待并不存在的响应。
 客户端反向控制累计65份全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP
 ARM64库/普通ELF与镜像/强制十三API ELF通过，强制ELF无未解析符号，普通镜像无
 GATT入口。尚无订阅自动发现/协议栈策略、持久队列、worker、配对或真机。
+
+同一客户端新增`subscribe(descriptor_handle, notifications, indications)`，将
+CCCD mask（bit0/bit1，可同时设置或0关闭）按小端写入ATT Write Request。等待
+期间不改变已发布订阅状态；只有空Write Response才一次发布subscription handle/
+mask/active，Error Response保留先前稳定订阅而不把失败写入当成生效。
+
+模型验证Notification mask1、Indication mask2、双mask3、mask0关闭、Write Response
+前不发布、错误响应保留旧订阅及真实CID4/ACL请求。GATT客户端反向控制累计69份
+全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/
+强制十四API ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。尚无CCCD自动
+发现、订阅持久化、通知队列、worker、配对或真机。

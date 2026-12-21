@@ -986,3 +986,10 @@ Confirmation，队列成功才清槽，pump写出后发布CONFIRMATION_SENT。GA
 反向控制、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制十三API ELF通过。
 尚无自动订阅策略/持久队列/worker/配对或真机，蓝牙及全部20类硬件目标继续
 未完成。
+
+2026-12-21 GATT CCCD订阅后续：`GATT_CLIENT`新增subscribe将mask1/2/3/0写入
+CCCD 0x2902，等待期间不改变已发布订阅，仅空Write Response才原子发布
+handle/mask/active，Error Response保留旧订阅。模型验证位编码、关闭、成功发布
+与失败保留。GATT累计69份反向控制、完整蓝牙回归及真实BSP ARM64库/普通ELF/
+镜像/强制十四API ELF通过。尚无CCCD自动发现/订阅持久化/通知队列/worker/配对
+或真机，蓝牙及全部20类硬件目标继续未完成。

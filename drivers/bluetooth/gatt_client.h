@@ -102,6 +102,11 @@ struct hci_gatt_client_s
   uint16_t write_length;
   uint16_t pending_write_handle;
   uint16_t pending_write_length;
+  bool pending_subscription;
+  uint16_t pending_subscription_mask;
+  bool subscription_active;
+  uint16_t subscription_handle;
+  uint16_t subscription_mask;
   bool notification_valid;
   struct hci_gatt_notification_s notification;
 };
@@ -157,6 +162,14 @@ int hci_gatt_client_read_blob(struct hci_gatt_client_s *client,
 int hci_gatt_client_write_attribute(struct hci_gatt_client_s *client,
                                     uint16_t handle, const uint8_t *value,
                                     size_t value_length);
+
+/* Write the two-byte CCCD value for descriptor_handle: bit0 notifications,
+ * bit1 indications. Both false disables the subscription with value 0.
+ * Pending flags become published subscription state only after the exact
+ * empty Write Response; errors preserve the previous subscription fields. */
+int hci_gatt_client_subscribe(struct hci_gatt_client_s *client,
+                              uint16_t descriptor_handle,
+                              bool notifications, bool indications);
 
 /* Incoming Notification/Indication PDUs are stored in one bounded resident
  * slot without disturbing an active request transaction. A second notification

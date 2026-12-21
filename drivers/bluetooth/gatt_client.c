@@ -76,6 +76,8 @@ static int queue_request(struct hci_gatt_client_s *client,
   client->write_length = 0;
   client->pending_write_handle = 0;
   client->pending_write_length = 0;
+  client->pending_subscription = false;
+  client->pending_subscription_mask = 0;
   client->result = HCI_GATT_CLIENT_NONE;
   client->state = HCI_GATT_CLIENT_SENDING;
   return 0;
@@ -378,6 +380,30 @@ int hci_gatt_client_write_attribute(struct hci_gatt_client_s *client,
     {
       client->pending_write_handle = handle;
       client->pending_write_length = (uint16_t)value_length;
+    }
+  return ret;
+}
+
+int hci_gatt_client_subscribe(struct hci_gatt_client_s *client,
+                              uint16_t descriptor_handle,
+                              bool notifications, bool indications)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (descriptor_handle == 0)
+    {
+      return -EINVAL;
+    }
+  uint16_t mask = (notifications ? 1u : 0u) | (indications ? 2u : 0u);
+  uint8_t value[2] = {(uint8_t)mask, 0};
+  int ret = hci_gatt_client_write_attribute(client, descriptor_handle,
+                                            value, sizeof(value));
+  if (ret == 0)
+    {
+      client->pending_subscription = true;
+      client->pending_subscription_mask = mask;
     }
   return ret;
 }
@@ -758,6 +784,13 @@ static int dispatch_att(struct hci_gatt_client_s *client,
         }
       client->write_handle = client->pending_write_handle;
       client->write_length = client->pending_write_length;
+      if (client->pending_subscription)
+        {
+          client->subscription_handle = client->pending_write_handle;
+          client->subscription_mask = client->pending_subscription_mask;
+          client->subscription_active =
+            client->pending_subscription_mask != 0;
+        }
       client->result = HCI_GATT_CLIENT_WRITE_COMPLETE;
       client->state = HCI_GATT_CLIENT_IDLE;
       return 0;
