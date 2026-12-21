@@ -765,3 +765,10 @@ Reset/Version/BD_ADDR及原始exchange。正常close先关闭设备再注销tran
 完整恢复，成功后清HCI解析器和FAULT，绝不重发命令。8份反向控制、配置
 隔离及ARM64真实库/普通镜像/强制7 API通过。尚无boot命令流、厂商固件、
 ACL/连接或真机验收。
+
+2026-12-21 HCI只读能力后续：在HCI_CONTROLLER中增加Read Local Commands、
+Read Local Features与Read Buffer Size，分别严格校验64/8/7字节返回；小端解析
+ACL MTU、SCO MTU和ACL/SCO最大包数，位图原样发布，失败不改输出。
+RASPI4B_BT_HCI同步包装三项能力。14份反向控制、完整蓝牙回归及ARM64真实
+库/普通镜像/强制10 API通过。尚无能力位策略、LE命令、厂商固件/命令、ACL
+或真实控制器，不能把查询通过算作蓝牙完成。

@@ -34,6 +34,18 @@ int raspi4b_bt_hci_read_local_version(
   struct raspi4b_bt_hci_s *hci, struct hci_local_version_s *version,
   unsigned int timeout_us, hci_transport_event_fn event_callback,
   void *event_argument);
+int raspi4b_bt_hci_read_local_commands(
+  struct raspi4b_bt_hci_s *hci,
+  struct hci_supported_commands_s *commands, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument);
+int raspi4b_bt_hci_read_local_features(
+  struct raspi4b_bt_hci_s *hci, struct hci_local_features_s *features,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument);
+int raspi4b_bt_hci_read_buffer_size(
+  struct raspi4b_bt_hci_s *hci, struct hci_buffer_size_s *buffer,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument);
 int raspi4b_bt_hci_read_bd_addr(
   struct raspi4b_bt_hci_s *hci, struct hci_bd_addr_s *address,
   unsigned int timeout_us, hci_transport_event_fn event_callback,

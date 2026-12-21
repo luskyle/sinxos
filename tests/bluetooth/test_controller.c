@@ -8,7 +8,7 @@
 
 struct model_s
 {
-  uint8_t input[64], output[16];
+  uint8_t input[256], output[16];
   size_t input_length, input_offset, output_length;
   uint64_t now;
   bool write_fail;
@@ -212,10 +212,92 @@ static void responses_and_faults(void)
          -ENODEV);
 }
 
+static void capabilities(void)
+{
+  struct hci_transport_s transport;
+  struct hci_supported_commands_s commands, commands_sentinel;
+  struct hci_local_features_s features, features_sentinel;
+  struct hci_buffer_size_s buffer, buffer_sentinel;
+  uint8_t packet[71];
+
+  memset(packet, 0, sizeof(packet));
+  packet[0] = 0x04; packet[1] = 0x0e; packet[2] = 68; packet[3] = 1;
+  packet[4] = 0x02; packet[5] = 0x10; packet[6] = 0;
+  for (unsigned int i = 0; i < 64; i++) packet[7 + i] = (uint8_t)(i ^ 0x5a);
+  memset(&commands_sentinel, 0xa5, sizeof(commands_sentinel));
+  commands = commands_sentinel;
+  setup(&transport, packet, sizeof(packet));
+  assert(!hci_controller_read_local_commands(&transport, &commands, 1000,
+                                             NULL, NULL));
+  assert(!memcmp(commands.bytes, packet + 7, 64) &&
+         model.output_length == 4 && model.output[1] == 0x02 &&
+         model.output[2] == 0x10);
+
+  const uint8_t feature_packet[] =
+    {0x04, 0x0e, 0x0c, 0x01, 0x03, 0x10, 0x00,
+     0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88};
+  memset(&features_sentinel, 0xa5, sizeof(features_sentinel));
+  features = features_sentinel;
+  setup(&transport, feature_packet, sizeof(feature_packet));
+  assert(!hci_controller_read_local_features(&transport, &features, 1000,
+                                             NULL, NULL));
+  assert(!memcmp(features.bytes, feature_packet + 7, 8) &&
+         model.output[1] == 0x03 && model.output[2] == 0x10);
+
+  const uint8_t buffer_packet[] =
+    {0x04, 0x0e, 0x0b, 0x01, 0x05, 0x10, 0x00,
+     0x34, 0x12, 0x56, 0x9a, 0x78, 0xde, 0xbc};
+  memset(&buffer_sentinel, 0xa5, sizeof(buffer_sentinel));
+  buffer = buffer_sentinel;
+  setup(&transport, buffer_packet, sizeof(buffer_packet));
+  assert(!hci_controller_read_buffer_size(&transport, &buffer, 1000,
+                                          NULL, NULL));
+  assert(buffer.acl_mtu == 0x1234 && buffer.sco_mtu == 0x56 &&
+         buffer.acl_max_packets == 0x789a && buffer.sco_max_packets == 0xbcde);
+  assert(model.output[1] == 0x05 && model.output[2] == 0x10);
+
+  uint8_t short_commands[70];
+  memcpy(short_commands, packet, 70);
+  short_commands[2] = 67;
+  commands = commands_sentinel;
+  setup(&transport, short_commands, sizeof(short_commands));
+  assert(hci_controller_read_local_commands(&transport, &commands, 1000,
+                                            NULL, NULL) == -EPROTO);
+  assert(!memcmp(&commands, &commands_sentinel, sizeof(commands)));
+
+  uint8_t short_features[] =
+    {0x04, 0x0e, 0x0b, 0x01, 0x03, 0x10, 0x00,
+     0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77};
+  features = features_sentinel;
+  setup(&transport, short_features, sizeof(short_features));
+  assert(hci_controller_read_local_features(&transport, &features, 1000,
+                                            NULL, NULL) == -EPROTO);
+  assert(!memcmp(&features, &features_sentinel, sizeof(features)));
+
+  uint8_t long_buffer[] =
+    {0x04, 0x0e, 0x0c, 0x01, 0x05, 0x10, 0x00,
+     0x34, 0x12, 0x56, 0x9a, 0x78, 0xde, 0xbc, 0x00};
+  buffer = buffer_sentinel;
+  setup(&transport, long_buffer, sizeof(long_buffer));
+  assert(hci_controller_read_buffer_size(&transport, &buffer, 1000, NULL,
+                                         NULL) == -EPROTO);
+  assert(!memcmp(&buffer, &buffer_sentinel, sizeof(buffer)));
+
+  assert(hci_controller_read_local_commands(NULL, &commands, 1000, NULL,
+                                            NULL) == -ENODEV);
+  assert(hci_controller_read_local_commands(&transport, NULL, 1000, NULL,
+                                            NULL) == -EINVAL);
+  assert(hci_controller_read_local_features(&transport, NULL, 1000, NULL,
+                                            NULL) == -EINVAL);
+  assert(hci_controller_read_buffer_size(&transport, NULL, 1000, NULL,
+                                         NULL) == -EINVAL);
+}
+
 int main(void)
 {
   discovery();
   responses_and_faults();
+  capabilities();
   puts("HCI controller discovery tests passed.");
   return 0;
 }

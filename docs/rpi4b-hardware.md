@@ -5907,3 +5907,23 @@ ELF为`c87d6a15801bf56b2b05589e21396e80ed651d1446c202ca2c3a96dd6b941877`。
 尚无boot驱动调用、真实串口HCI命令、Supported Commands/Features/Buffer查询、
 BCM厂商固件下载、完整控制器初始化、ACL/Bluetooth协议或真机证据；不能据此
 说蓝牙支持完成。
+
+### 2026-12-21：HCI 只读能力与缓冲参数查询（未运行真实控制器）
+
+HCI_CONTROLLER现增加Read Local Commands `0x1002`、Read Local Features
+`0x1003`与Read Buffer Size `0x1005`。命令和特征响应分别严格校验64与8
+字节并原样保存位图；Buffer Size校验7字节，小端解析ACL MTU、SCO MTU、
+ACL最大包数与SCO最大包数。同HCI事务与控制器发现规则一致：必须同opcode
+Command Complete且status为零，任何截短、超长、错误状态或传输故障都不
+修改调用者输出。RASPI4B_BT_HCI同步增加三项真实设备包装。
+
+模型覆盖三个正常响应、短/长响应、字段大小端与偏移、不一致opcode、
+Command Status、非零状态、空输出、传输FAULT与适配器转发。14份错误源码
+全部编译成功并被断言拒绝，完整蓝牙回归和ARM64真实库/普通镜像/强制十API
+ELF通过，普通镜像无相关入口。普通ELF SHA-256为
+`08bf3419b8ab60d84deaacbb1e9c552cbfbf84cb7c6a959dffe50c3bedaba363`，镜像为
+`a11a6287436ebcee626e8497aa3cee8751a7e5b7c29739e99983a4723ea400ef`，强制十API
+ELF为`d37e987a662ab2b8947d918697882b99cdd4b398d2adb1ccaa2a7b310c4ab6c8`。
+证据见`/tmp/sinxos-bt-hci-caps-arm64-20261221`及
+`/tmp/sinxos-bt-hci-caps-archive-20261221`。尚无能力位策略、厂商命令/固件、
+ACL/LE连接或真机发现，不能记为蓝牙支持完成。

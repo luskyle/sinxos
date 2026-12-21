@@ -47,21 +47,24 @@ HCI status 仍是已收到的协议响应，由上层决定错误处理。其他
 ARM64 真实库/普通镜像/强制四 API ELF 通过。尚无真实 UART 事务、固件下载
 或控制器验收。
 
-## 控制器 Reset 与只读身份发现
+## 控制器 Reset、能力与身份发现
 
 `hci_controller.c/.h` 通过默认关闭的 `CONFIG_HCI_CONTROLLER` 构建，只发送
-Reset `0x0c03`、Read Local Version `0x1001` 与 Read BD_ADDR `0x1009`。
-三个命令都必须收到同 opcode 的 Command Complete、状态为零且返回长度严格
+Reset `0x0c03`、Read Local Version `0x1001`、Read Local Commands `0x1002`、
+Read Local Features `0x1003`、Read Buffer Size `0x1005` 与 Read BD_ADDR
+`0x1009`。所有命令都必须收到同 opcode 的 Command Complete、状态为零且返回长度严格
 符合规范；Command Status 不作为成功完成，非零状态映射 `-EIO`，畸形或截短
 响应映射 `-EPROTO`。
 
 Local Version 严格解析 8 字节：HCI version、小端 HCI revision、LMP version、
-小端 Broadcom manufacturer 和 LMP subversion。BD_ADDR 严格复制 6 字节线序。
+小端 Broadcom manufacturer 和 LMP subversion。Supported Commands 与 Local
+Features 原样保存 64/8 字节位图；Buffer Size 验证 7 字节并解析小端 ACL MTU、
+SCO MTU、ACL/SCO packet count。BD_ADDR 严格复制 6 字节线序。
 失败不发布输出；异步事件仍只经显式回调。这还不是控制器初始化完整流程，
-没有 Supported Commands、Features、Buffer Size、厂商固件或连接能力，也没有
-绑定真实蓝牙 UART。
+没有 capability 策略、厂商固件或连接能力；绑定真实蓝牙 UART 的适配器已有
+独立主机模型，但尚未在 boot/HCI 流程或真机运行。
 
-主机测试覆盖三个正常响应、非零状态、Command Status 拒绝、截短/超长响应、
+主机测试覆盖六个正常响应、非零状态、Command Status 拒绝、截短/超长响应、
 错误 opcode 与传输 FAULT、大小端字段、异步回调、失败输出不变及空参数。
-9 份错误源码均编译成功并被断言拒绝；配置隔离及 ARM64 真实库/普通镜像/
-强制三 API ELF 通过。尚无真实控制器或真机证据。
+14 份错误源码均编译成功并被断言拒绝；ARM64 真实库/普通镜像/强制十 API ELF
+通过。尚无真实控制器或真机证据。

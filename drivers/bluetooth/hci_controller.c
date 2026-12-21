@@ -81,6 +81,90 @@ int hci_controller_read_local_version(
   return 0;
 }
 
+int hci_controller_read_local_commands(
+  struct hci_transport_s *transport, struct hci_supported_commands_s *commands,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument)
+{
+  if (commands == NULL)
+    {
+      return -EINVAL;
+    }
+  struct hci_h4_command_result_s result;
+  int ret = complete(transport, HCI_OP_READ_LOCAL_COMMANDS, &result,
+                     timeout_us, event_callback, event_argument);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (result.return_parameters_length != HCI_SUPPORTED_COMMANDS_SIZE)
+    {
+      return -EPROTO;
+    }
+  struct hci_supported_commands_s parsed;
+  memcpy(parsed.bytes, result.return_parameters, sizeof(parsed.bytes));
+  *commands = parsed;
+  return 0;
+}
+
+int hci_controller_read_local_features(
+  struct hci_transport_s *transport, struct hci_local_features_s *features,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument)
+{
+  if (features == NULL)
+    {
+      return -EINVAL;
+    }
+  struct hci_h4_command_result_s result;
+  int ret = complete(transport, HCI_OP_READ_LOCAL_FEATURES, &result,
+                     timeout_us, event_callback, event_argument);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (result.return_parameters_length != HCI_LOCAL_FEATURES_SIZE)
+    {
+      return -EPROTO;
+    }
+  struct hci_local_features_s parsed;
+  memcpy(parsed.bytes, result.return_parameters, sizeof(parsed.bytes));
+  *features = parsed;
+  return 0;
+}
+
+int hci_controller_read_buffer_size(
+  struct hci_transport_s *transport, struct hci_buffer_size_s *buffer,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument)
+{
+  if (buffer == NULL)
+    {
+      return -EINVAL;
+    }
+  struct hci_h4_command_result_s result;
+  int ret = complete(transport, HCI_OP_READ_BUFFER_SIZE, &result,
+                     timeout_us, event_callback, event_argument);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (result.return_parameters_length != 7u)
+    {
+      return -EPROTO;
+    }
+  const uint8_t *p = result.return_parameters;
+  struct hci_buffer_size_s parsed =
+  {
+    .acl_mtu = little16(p),
+    .sco_mtu = p[2],
+    .acl_max_packets = little16(p + 3),
+    .sco_max_packets = little16(p + 5)
+  };
+  *buffer = parsed;
+  return 0;
+}
+
 int hci_controller_read_bd_addr(
   struct hci_transport_s *transport, struct hci_bd_addr_s *address,
   unsigned int timeout_us, hci_transport_event_fn event_callback,

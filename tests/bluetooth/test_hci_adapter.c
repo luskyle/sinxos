@@ -8,7 +8,7 @@
 
 struct model_s
 {
-  uint8_t input[64], output[16];
+  uint8_t input[256], output[16];
   size_t input_length, input_offset, output_length;
   uint64_t now;
   unsigned int closes, recovers;
@@ -131,6 +131,33 @@ static void normal_and_validation(void)
   assert(!raspi4b_bt_hci_read_local_version(&hci, &info, 1000, NULL,
                                              NULL));
   assert(info.hci_version == 9 && info.manufacturer == 15);
+  uint8_t commands_event[71];
+  memset(commands_event, 0, sizeof(commands_event));
+  commands_event[0] = 4; commands_event[1] = 0x0e; commands_event[2] = 68;
+  commands_event[3] = 1; commands_event[4] = 2; commands_event[5] = 0x10;
+  for (unsigned int i = 0; i < 64; i++) commands_event[7 + i] = (uint8_t)i;
+  struct hci_supported_commands_s commands;
+  memcpy(model.input, commands_event, sizeof(commands_event));
+  model.input_length = sizeof(commands_event); model.input_offset = 0;
+  assert(!raspi4b_bt_hci_read_local_commands(&hci, &commands, 1000, NULL,
+                                              NULL));
+  assert(commands.bytes[0] == 0 && commands.bytes[63] == 63);
+  const uint8_t features_event[] =
+    {4, 0x0e, 12, 1, 3, 0x10, 0, 1, 2, 3, 4, 5, 6, 7, 8};
+  struct hci_local_features_s features;
+  memcpy(model.input, features_event, sizeof(features_event));
+  model.input_length = sizeof(features_event); model.input_offset = 0;
+  assert(!raspi4b_bt_hci_read_local_features(&hci, &features, 1000, NULL,
+                                              NULL));
+  assert(features.bytes[0] == 1 && features.bytes[7] == 8);
+  const uint8_t buffer_event[] =
+    {4, 0x0e, 11, 1, 5, 0x10, 0, 0x34, 0x12, 0x56, 0x9a, 0x78, 0xde, 0xbc};
+  struct hci_buffer_size_s buffers;
+  memcpy(model.input, buffer_event, sizeof(buffer_event));
+  model.input_length = sizeof(buffer_event); model.input_offset = 0;
+  assert(!raspi4b_bt_hci_read_buffer_size(&hci, &buffers, 1000, NULL,
+                                           NULL));
+  assert(buffers.acl_mtu == 0x1234 && buffers.acl_max_packets == 0x789a);
   memcpy(model.input, address, sizeof(address));
   model.input_length = sizeof(address); model.input_offset = 0;
   assert(!raspi4b_bt_hci_read_bd_addr(&hci, &bd, 1000, NULL, NULL));

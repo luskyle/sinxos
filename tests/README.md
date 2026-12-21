@@ -1662,3 +1662,11 @@ pinctrl写入失败及全部保留故障的`recover_close`。13份错误源码�
 断言拒绝，前后基线与36个资源场景通过；完整配置隔离和ARM64真实库/普通镜像/
 强制五API ELF通过，普通镜像无蓝牙/AUX UART入口。证据
 `/tmp/sinxos-bt-bus-arm64-20261221`；平台回调与固件/门控仍为模型，无HCI或真机。
+
+HCI控制器能力查询回归（2026-12-21）：`tests/bluetooth/run_tests.sh`在真实
+`hci_controller.c`中追加Read Local Commands、Read Local Features和Read Buffer
+Size，覆盖64字节命令位图、8字节feature位图、ACL/SCO MTU及最大包数的小端
+解析、截短/超长响应不发布、清零/空参数拒绝和设备HCI适配器三项转发。14份
+错误源码编译成功并被断言拒绝，完整蓝牙回归及ARM64真实库/普通镜像/强制十
+API ELF通过。证据`/tmp/sinxos-bt-hci-caps-arm64-20261221`；尚无能力位策略、
+厂商固件、ACL或真实控制器。
