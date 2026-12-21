@@ -50,6 +50,7 @@
 | `raspi4b_genet_net_test` | 标准 UDP socket 的 529 次往返、两轮启停及可选 PHY 限速恢复；100 Mbps 已真机通过，千兆 CRC/丢包未解决 |
 | `raspi4b_cache_test` | PHY 诊断镜像中检查 CPU 数据缓存维护；不验证设备 DMA |
 | `raspi4b_rng200` | 验证 Pi 4B RNG200 资源，按配置注册原始随机字设备、提供显式受控会话，或用 64 字节健康输出播种 ChaCha20 后恢复原控制并显式发布 `/dev/random`、`/dev/urandom`（无熵质量估计/认证） |
+| raspi4b_pm_power | 只在显式启用时把已初始化的固件 power provider 交给允许域掩码控制的单域会话；快照、漂移检查、写后重查与原状态恢复，不自动切换域 |
 | `raspi4b_thermal` | 验证 AVS monitor/thermal zone DTB 资源并按配置注册只读 `/dev/thermal0` |
 | `raspi4b_thermal_worker` | 默认关闭的独立 work queue：只使用已注册 AVS 传感器快照，周期节流采样、迟滞动作回调、同步停止、FAULT/显式恢复和队列故障保留；不自动 boot 启动、不接冷却执行器 |
 | `raspi4b_mailbox` | 校验固定 DMA 地址窗口，供独占 mailbox 的固件版本、温度和 UART 时钟诊断使用 |

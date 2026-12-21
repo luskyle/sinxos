@@ -2438,3 +2438,16 @@ ELF与显式boot ARM64镜像通过。普通非boot镜像无CSPRNG入口，强制
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rng200-random-20261222-reverse`；
 尚无真机播种/随机设备验收、熵质量估计、密码学认证、侧信道测量或长期
 重复/掉电测试，`hardware_verified=false`。
+
+Pi 4B 电源域显式会话回归（2026-12-22）：新增 test_session.c 并直接链接真实
+fixture mailbox power provider 与 raspi_firmware_power_session.c，验证允许
+域位图与不存在域拒绝、初始化只读快照、重复/复制会话拒绝、同态无写、SET
+后 GET 严格核对、静默丢写/GET/SET 错误锁存 FAULT、外部状态漂移不被健康
+set/close 覆盖、restore/close/recover_close 精确还原原状态及失败保留，以及
+中断上下文拒绝。9 份反向控制全部编译成功并被测试拒绝；完整 power 回归、
+Pi 4B 配置隔离及真实 BSP ARM64 库/普通 ELF/镜像/强制板级一加核心五 API
+ELF 通过，普通镜像无电源域会话入口，强制 ELF nm -u 为空。证据位于
+/media/luskyle/DATA/sinxos-evidence-archive/sinxos-power-session-20261222-arm64 和
+/media/luskyle/DATA/sinxos-evidence-archive/sinxos-power-session-20261222-reverse；
+尚无真机域切换、消费者静默、功耗测量、关键域保护或长期恢复验收，
+hardware_verified=false。

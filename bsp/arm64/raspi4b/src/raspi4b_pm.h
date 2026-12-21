@@ -8,6 +8,7 @@
 
 #include "sinxos/stdbool.h"
 #include "sinxos/stdint.h"
+#include "drivers/power/raspi_firmware_power_session.h"
 
 struct raspi4b_pm_test_result_s
 {
@@ -37,3 +38,10 @@ int raspi4b_pm_initialize(void);
 int raspi4b_pm_selftest(struct raspi4b_pm_test_result_s *result);
 int raspi4b_watchdog_selftest(struct raspi4b_watchdog_test_result_s *result);
 int raspi4b_watchdog_reset_test(bool arm);
+struct raspi_firmware_power_s *raspi4b_pm_firmware_power(void);
+
+#ifdef CONFIG_RASPI4B_PM_POWER_SESSION
+int raspi4b_pm_power_session_initialize(
+  struct raspi_firmware_power_session_s *session,
+  uint32_t allowed_mask, unsigned int domain);
+#endif

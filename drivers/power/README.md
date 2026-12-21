@@ -12,3 +12,11 @@ mailbox 标签 `0x00030030`（获取）和 `0x00038030`（设置）查询或请�
 
 主机测试：`./tests/power/run_tests.sh`。Pi 4B `--pm-test` 真机诊断
 报告全部 23 个域存在及上电掩码，不改变任何电源域状态。
+
+raspi_firmware_power_session_* 提供显式单域生命周期：调用者须给出允许域
+位图并确认域身份及消费者已静默。初始化只读取并快照，不写固件；set 在
+写入前核对当前状态没有被外部改变，写入后必须重新查询得到精确请求状态，
+任何错误、静默无效果或状态漂移都锁存 FAULT。restore/close 仅在健康且未
+漂移时还原原状态；recover_close 显式恢复原状态并重新读取核对，不重放 set。
+RASPI4B_PM_POWER_SESSION 默认关闭，只封装已初始化的 Pi 4B firmware power
+provider；没有 boot 调用或默认域切换，也不能替代具体功耗与消费者验收。

@@ -1212,6 +1212,18 @@ config RASPI4B_PM_SELFTEST
 	  only while the watchdog is stopped, and query firmware power-domain
 	  states. No power-domain state is changed.
 
+config RASPI4B_PM_POWER_SESSION
+	bool "Build the explicit Pi 4B firmware power-domain session"
+	depends on RASPI4B_PM
+	default n
+	help
+	  Provide an explicit single-domain session over the initialized Pi 4B
+	  firmware power provider. Callers supply an allowed-domain mask, verify
+	  domain identity and quiesce consumers. Initialization snapshots state
+	  without writing; set checks external drift and re-query; close and
+	  recover_close restore and verify the original state. No boot call or
+	  implicit domain transition is supplied.
+
 config RASPI4B_WATCHDOG_SELFTEST
 	bool "Test PM watchdog start, feed, stop and restart"
 	depends on RASPI4B_PM_SELFTEST

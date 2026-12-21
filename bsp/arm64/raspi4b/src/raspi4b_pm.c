@@ -40,6 +40,11 @@ struct raspi4b_pm_state_s
 
 static struct raspi4b_pm_state_s g_pm;
 
+struct raspi_firmware_power_s *raspi4b_pm_firmware_power(void)
+{
+  return g_pm.ready ? &g_pm.power : NULL;
+}
+
 static uint32_t pm_be32(const unsigned char *data)
 {
   return ((uint32_t)data[0] << 24) |

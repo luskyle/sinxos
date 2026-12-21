@@ -1412,3 +1412,14 @@ RNG200回归、配置隔离、非boot ARM64普通ELF/镜像/强制十API ELF与b
 通过，`hardware_verified=false`。下一步执行真机播种/随机设备读取、长期与
 掉电复验、独立熵质量估计、密码学实现审查和侧信道评估；全部20类硬件目标
 仍未完成。
+
+2026-12-22 电源域显式会话后续：新增 raspi_firmware_power_session_* 及默认
+关闭的 RASPI4B_PM_POWER_SESSION 板级包装，把已初始化 Pi 4B firmware power
+provider 交给调用者显式允许域掩码控制的单域会话。初始化只 GET 快照；set
+前再次 GET 核对外部漂移，SET 后强制重新 GET 确认精确状态，错误、静默丢写
+或状态不符锁存 FAULT。restore/close 仅在健康且无漂移时还原原状态；
+recover_close 显式还原并核对，不重放 set。9 份反向控制全部被拒绝，完整
+power 回归、Pi 4B 配置隔离和 ARM64 强制板级加核心 API ELF 通过，普通镜像
+无会话入口，hardware_verified=false。下一步为具体外设定义经确认的域身份、
+关键域保护与消费者静默协议，再做真机开关、功耗和恢复验收；全部 20 类硬件
+目标仍未完成。

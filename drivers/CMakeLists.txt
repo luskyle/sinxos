@@ -401,7 +401,8 @@ if(CONFIG_RASPI_FIRMWARE_POWER)
   if(NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BCM2835_MAILBOX)
     message(FATAL_ERROR "RASPI_FIRMWARE_POWER requires ARM64 and BCM2835_MAILBOX")
   endif()
-  target_sources(drivers PRIVATE power/raspi_firmware_power.c)
+  target_sources(drivers PRIVATE power/raspi_firmware_power.c
+                                 power/raspi_firmware_power_session.c)
 endif()
 
 if(CONFIG_SDHCI_SDIO)
