@@ -539,7 +539,18 @@ config HCI_SMP_INITIATOR
 	  Confirm/Random and DHKey Check actions, derive MacKey/LTK, and indicate
 	  when to start link encryption. Request responder Identity/Signing keys
 	  and reject unsupported distribution. No OOB, local key distribution,
-	  controller transport owner or persistent key storage.
+	controller transport owner or persistent key storage.
+
+config HCI_SMP_RESPONDER
+	bool "Bluetooth LE Secure Connections responder state machine"
+	depends on HCI_SMP_BASIC && HCI_SMP_CRYPTO && HCI_SMP_ECC
+	default n
+	help
+	  Drive peripheral-side LE Secure Connections pairing with Just Works,
+	  Numeric Comparison and Passkey display/entry, negotiate requested
+	  initiator Identity/Signing keys and verify DHKey Checks. No ACL client,
+	  advertising binding, local key distribution, persisted storage or
+	  hardware access.
 
 config HCI_SMP_CLIENT
 	bool "Bluetooth SMP CID6 ACL client and encryption coordinator"

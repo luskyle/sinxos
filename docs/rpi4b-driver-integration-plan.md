@@ -1194,3 +1194,13 @@ Passkey后续20轮保持新Random/Confirm。Initiator 54份、Client 39份、安
 反向控制、完整蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF/镜像/强制六API ELF
 通过，证据归档校验后清理，`hardware_verified=false`。下一步在同一标准顺序上实现
 SMP Responder，再接peripheral连接/GATT服务端；全部20类硬件目标仍未完成。
+
+2026-12-21 SMP Responder后续：新增默认关闭`HCI_SMP_RESPONDER`，按标准顺序
+完成Pairing Request/Response、公钥、Confirm/Random、DHKey Check，支持Just Works、
+Numeric和Passkey display/entry，Numeric在本端随机数发出后显式提示。响应仅请求
+对端提供的Identity/Signing密钥交集，不声明本地分发；失败、篡改、Pairing Failed
+和卸载擦除临时秘密/LTK。真实Initiator/Responder双端模型核对相同LTK、Passkey每轮
+新Random及DHKey Check；59份反向控制、完整回归、配置隔离及ARM64库/普通ELF/
+镜像/强制六API ELF通过，`hardware_verified=false`。下一步把Responder接到CID6
+ACL收发和peripheral连接会话，再做本地密钥分发/GATT服务端与真机验收；外设角色
+与全部20类硬件目标仍未完成。

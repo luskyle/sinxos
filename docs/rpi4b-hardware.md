@@ -35,7 +35,7 @@
 | USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式恢复、配置选择、BOT、只读 SCSI/MSC、显式 block/VFS 及 LS/FS/HS interrupt submit/poll/健康取消已有模型和 ARM64 构建。BSP 共享 owner/显式存储 RAM 诊断已有全链模型/专用镜像；实际BSP常驻HID端口/电源/guard/worker/input API及显式usbhid命令已有组合模型和正常镜像，runtime启动不自动操作USB；块节点及下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
-| 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP LE SC（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、平台安全持久化/自动加载、Responder、Legacy LTK 和多连接并发。 |
+| 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP LE SC Initiator/Responder 动作引擎（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、平台安全持久化/自动加载、Responder、Legacy LTK 和多连接并发。 |
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
@@ -7051,3 +7051,36 @@ ELF为`d5e2617167e8ad78b02285ccf66bc74594e7c9a145832a034cc7681cc35b1738`。
 `/tmp/sinxos-smp-initiator-confirm-final-archive-20261221`，1056个普通文件与3个
 符号链接已逐项校验后清理。此次未访问或复位板卡，`hardware_verified=false`；仍
 无Responder或真机配对证据，蓝牙与全部20类硬件目标未完成。
+
+### 2026-12-21：SMP Responder 状态机（模型双端互通，无 ACL/真机）
+
+新增默认关闭的`HCI_SMP_RESPONDER`，显式绑定地址、IO/Auth策略、要请求的对端
+Identity/Signing密钥及RNG。start、submit、step与Initiator采用相同边定义：先
+生成P-256密钥对和nonce等待Pairing Request，再按Request→Response→Public Key→
+Confirm→Random→DHKey Check推进。收到Initiator Confirm才发Responder Confirm，
+收到并验证Initiator Random才发Responder Random；支持Just Works、Numeric
+Comparison和20轮Passkey display/entry，Passkey每轮生成新nonce。Numeric在随机数
+发出后显式返回CONFIRM_NUMERIC，等待本端决定后才消费DHKey Check。
+
+Pairing Response的Initiator密钥位只取本地请求与对端提供的Identity/Signing
+交集，Responder密钥位保持零，不虚假声明本地分发。f4/f5/g2/f6按双方角色、
+Random和地址顺序计算；Initiator DHKey Check验证通过后才计算并发送Responder
+DHKey Check，进入COMPLETE并保留MacKey/LTK。调用者负责发送末个PDU并等待
+Initiator启动链路加密。成功、拒绝、篡改、协议错和对端Pairing Failed都清临时
+秘密，失败/卸载清LTK；start失败保持IDLE。
+
+测试使用真实Initiator与Responder双端完成Just Works、Numeric接受/拒绝及Passkey
+两个方向，验证双方Numeric/Passkey、每轮新Random、相同LTK和最终DHKey Check；
+另覆盖密钥交集、OOB/缺SC/MITM NoIO/缺Passkey、非法公钥、Confirm与DHKey篡改、
+共享秘密RNG失败、Peer Failed、容量、重入、错误命令和卸载清零。59份错误实现
+全部编译成功并被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/
+普通ELF/镜像/强制六API ELF通过。强制ELF无未解析符号，普通镜像无Responder入口。
+普通ELF SHA-256为
+`7da2b0e36a43a5410a482491f92c5430959ea80c193bdd17913a441b9942f54b`，镜像为
+`e6640b43abdda2805f5f65b39fa6112316708ff9a42a93238b31ceb6c37cbae3`，强制六API
+ELF为`f1ed8150718d640a19abc403b46dc0feafc67e9c8495d8f8e5f7401f94863855`。
+证据见`/tmp/sinxos-smp-responder-arm64-20261221`及归档
+`/tmp/sinxos-smp-responder-final-archive-20261221`，1056个普通文件与3个符号链接
+逐项校验后清理。此次未访问或复位板卡，`hardware_verified=false`；尚无Responder
+到CID6 ACL传输、peripheral生命周期绑定、本地密钥分发、平台持久化、GATT服务端
+或真机配对验收，外设角色与全部20类硬件目标仍未完成。

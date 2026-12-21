@@ -2121,3 +2121,13 @@ Just Works/Numeric/Passkey在收到对端公钥后首先发送本端Confirm的�
 普通ELF/镜像/强制六API ELF通过。证据
 `/tmp/sinxos-smp-initiator-confirm-arm64-20261221`及归档
 `/tmp/sinxos-smp-initiator-confirm-final-archive-20261221`；仍无Responder或真机。
+
+SMP Responder回归（2026-12-21）：新增`test_smp_responder.c`，让真实Initiator与
+Responder双端完成Just Works、Numeric接受/拒绝及Passkey display/entry，验证
+标准Confirm/Random顺序、双方Numeric值和Passkey、每轮新Random、相同LTK及最终
+DHKey Check；覆盖密钥交集、OOB/缺SC/MITM NoIO/缺Passkey、非法公钥、共享秘密
+RNG失败、Confirm/DHKey篡改、Peer Failed、容量、重入、错误命令和失败/卸载清零。
+59份反向控制全部编译成功并被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及真实BSP
+ARM64库/普通ELF/镜像/强制六API ELF通过，强制ELF无未解析符号，普通镜像无
+Responder入口。证据`/tmp/sinxos-smp-responder-arm64-20261221`及归档
+`/tmp/sinxos-smp-responder-final-archive-20261221`；尚无ACL/外设会话或真机。

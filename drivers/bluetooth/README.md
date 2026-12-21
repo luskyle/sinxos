@@ -924,3 +924,25 @@ Initiator Confirm→Responder Confirm→Initiator Random→Responder Random推�
 Initiator 54份反向控制、Client 39份、安全GATT 56份均编译成功并被断言拒绝；
 完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制六API ELF通过，
 普通镜像仍无SMP Initiator入口。尚无Responder实现或真机配对验收。
+
+新增默认关闭的`HCI_SMP_RESPONDER`，提供外设侧LE Secure Connections动作状态机。
+initialize绑定本端/对端地址与RNG；start生成P-256密钥对和本地nonce后等待Pairing
+Request。step按Request→Response→Public Key→Confirm→Random→DHKey Check推进：
+收到Initiator Confirm后计算本端Confirm，收到Initiator Random后校验并发送本端
+Random。支持Just Works、Numeric Comparison及20轮Passkey display/entry；Numeric
+在本端Random已产生后单独返回CONFIRM_NUMERIC，接受前不接受DHKey Check结果。
+
+Responder在Pairing Response中只请求自己配置且对端实际提供的Identity/Signing
+密钥，不宣称可分发本端密钥；当前不转发密钥分发PDU。f4/f5/g2/f6严格按双方
+initiator/responder角色、Random和地址顺序计算。最终校验Initiator DHKey Check
+后发送本端DHKey Check并进入COMPLETE、发布MacKey/LTK，调用者负责把最终PDU写出
+并等待Initiator启动链路加密。成功、拒绝、篡改、协议错误和Pairing Failed均擦除
+临时秘密；失败清除LTK，未初始化也清零对象。
+
+测试让真实Initiator与Responder双端走Just Works、Numeric接受/拒绝、Passkey
+display/entry，核对双方Numeric值或Passkey、逐轮新Random、相同LTK和DHKey Check；
+另覆盖响应密钥交集、OOB/SC/MITM/Passkey缺失、非法公钥、Confirm/DHKey篡改、
+RNG失败、Peer Failed、容量、重入和卸载清零。59份错误实现全部编译成功并被
+断言拒绝；完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制六API
+ELF通过，强制ELF无未解析符号，普通镜像无Responder入口。尚无Responder到CID6
+ACL传输、广告/连接绑定、本地密钥分发、持久化或GATT服务端/真机配对验收。
