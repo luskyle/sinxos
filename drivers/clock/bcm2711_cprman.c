@@ -382,7 +382,7 @@ int bcm2711_cprman_gate_ops(struct bcm2711_cprman_s *cprman,
     {
       return -EINVAL;
     }
-  if (cprman->fault)
+  if (cprman->fault || cprman->leased)
     {
       return -EBUSY;
     }
@@ -492,7 +492,7 @@ int bcm2711_cprman_recover(struct bcm2711_cprman_s *cprman)
     {
       return -EINVAL;
     }
-  if (!cprman->fault)
+  if (!cprman->fault && !cprman->leased)
     {
       return 0;
     }
@@ -547,6 +547,11 @@ int bcm2711_cprman_recover(struct bcm2711_cprman_s *cprman)
   if (ret == 0)
     {
       cprman->fault = false;
+      cprman->leased = false;
+    }
+  else
+    {
+      cprman->fault = true;
     }
   return ret;
 }
@@ -588,6 +593,10 @@ int bcm2711_cprman_enable_clock(struct bcm2711_cprman_s *cprman,
        * path that plans only a maximum and never changes an enabled clock.
        */
       return -ENOTSUP;
+    }
+  if (cprman->leased)
+    {
+      return -EBUSY;
     }
   if (cprman->fault)
     {
@@ -767,6 +776,164 @@ int bcm2711_cprman_enable_clock(struct bcm2711_cprman_s *cprman,
       (void)bcm2711_cprman_recover(cprman);
     }
   return ret;
+}
+
+int bcm2711_cprman_acquire_fixed_clock(struct bcm2711_cprman_s *cprman,
+                                       unsigned int clock_id,
+                                       uint32_t max_rate_hz,
+                                       uint32_t *actual_hz)
+{
+  const struct cprman_clock_desc_s *desc;
+  uint32_t ctl;
+  uint32_t div;
+  uint32_t original_div;
+  uint32_t target;
+  uint32_t min_divider;
+  uint32_t max_divider;
+  uint64_t divider;
+  unsigned int shift;
+  int ret;
+
+  if (cprman == NULL || cprman->identity != cprman ||
+      actual_hz == NULL || max_rate_hz == 0 ||
+      clock_id == BCM2711_CPRMAN_CLOCK_VPU ||
+      clock_id == BCM2711_CPRMAN_CLOCK_PCM)
+    {
+      return -EINVAL;
+    }
+  if (cprman->fault)
+    {
+      return -EIO;
+    }
+  if (cprman->leased)
+    {
+      return -EBUSY;
+    }
+  desc = cprman_desc(clock_id);
+  if (desc == NULL)
+    {
+      return -ENODEV;
+    }
+  if (desc->ctl_offset + sizeof(uint32_t) > cprman->size ||
+      desc->div_offset + sizeof(uint32_t) > cprman->size)
+    {
+      return -EINVAL;
+    }
+  ret = gate_read(cprman, desc->ctl_offset, &ctl);
+  if (ret == 0)
+    {
+      ret = gate_read(cprman, desc->div_offset, &original_div);
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if ((ctl & CM_ENABLE) != 0 || (ctl & (CM_BUSY | CM_KILL)) != 0)
+    {
+      return -EBUSY;
+    }
+  if (desc->int_bits + desc->frac_bits < 32)
+    {
+      max_divider = (1u << (desc->int_bits + desc->frac_bits)) - 1u;
+    }
+  else
+    {
+      max_divider = UINT32_MAX;
+    }
+  min_divider = 1u << desc->frac_bits;
+  if (gate_mash(clock_id))
+    {
+      min_divider *= 2u;
+      max_divider &= ~((1u << desc->frac_bits) - 1u);
+    }
+  divider = ((uint64_t)cprman->oscillator_hz << desc->frac_bits) +
+            max_rate_hz - 1u;
+  divider /= max_rate_hz;
+  if (divider < min_divider)
+    {
+      divider = min_divider;
+    }
+  if (divider > max_divider)
+    {
+      return -ERANGE;
+    }
+  shift = 12u - desc->frac_bits;
+  div = (original_div & ~gate_div_mask(desc)) | (uint32_t)divider << shift;
+  target = (ctl & ~gate_ctl_mask(clock_id)) | 1u | CM_GATE;
+  if ((divider & ((1u << desc->frac_bits) - 1u)) != 0)
+    {
+      target |= CM_FRAC;
+    }
+
+  uint32_t again_ctl;
+  uint32_t again_div;
+  ret = gate_read(cprman, desc->ctl_offset, &again_ctl);
+  if (ret == 0)
+    {
+      ret = gate_read(cprman, desc->div_offset, &again_div);
+    }
+  if (ret == 0 && (again_ctl != ctl || again_div != original_div))
+    {
+      ret = -EAGAIN;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  cprman->saved_ctl = ctl;
+  cprman->saved_div = original_div;
+  cprman->fault_clock = clock_id;
+  cprman->leased = true;
+  cprman->fault = true;
+  ret = gate_write(cprman, desc->ctl_offset, target, CM_STATUS);
+  if (ret == 0)
+    {
+      ret = gate_wait(cprman, desc, target, false);
+    }
+  if (ret == 0)
+    {
+      ret = gate_verify_pair(cprman, desc, target, original_div);
+    }
+  if (ret == 0)
+    {
+      ret = gate_write(cprman, desc->div_offset, div, 0);
+    }
+  if (ret == 0)
+    {
+      ret = gate_verify_pair(cprman, desc, target, div);
+    }
+  if (ret == 0)
+    {
+      ret = gate_write(cprman, desc->ctl_offset, target | CM_ENABLE,
+                       CM_STATUS);
+    }
+  if (ret == 0)
+    {
+      ret = gate_wait(cprman, desc, target | CM_ENABLE, true);
+    }
+  if (ret == 0)
+    {
+      ret = gate_verify_pair(cprman, desc, target | CM_ENABLE, div);
+    }
+  if (ret < 0)
+    {
+      (void)bcm2711_cprman_recover(cprman);
+      return ret;
+    }
+  cprman->fault = false;
+  *actual_hz = (uint32_t)(((uint64_t)cprman->oscillator_hz <<
+                           desc->frac_bits) / divider);
+  return 0;
+}
+
+int bcm2711_cprman_release_clock(struct bcm2711_cprman_s *cprman)
+{
+  if (cprman == NULL || cprman->identity != cprman || !cprman->leased)
+    {
+      return -EINVAL;
+    }
+  return bcm2711_cprman_recover(cprman);
 }
 
 #define PCM_CTL_OFFSET 0x098u

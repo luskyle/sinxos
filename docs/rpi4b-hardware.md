@@ -29,7 +29,7 @@
 | 启动 EEPROM 和板级控制       | **仅只读模型/命令**：运行时 DTB 的 `/soc/nvmem` 三个 `raspberrypi,rpi-otp` 块已由只读驱动、板级资源/组合层和 `otp open|status|close|probe` 命令接纳，probe 只报计数并擦除缓冲，未写 OTP，未真机读取。 | 先做真机只读核对；任何固件/EEPROM/OTP 更新都需要单独的恢复方案和授权，当前不提供写路径。 |
 | PL011 控制台                 | **真机部分验证**：轮询交互及可选 RX IRQ/有界缓冲/阻塞读取可用，4096 字节中断接收和后续 shell 通过。节点选择固定，时钟、波特率和引脚沿用固件配置。 | 通用 termios、TX 中断、流控、其他 UART、路由/时钟和 SMP 验证。 |
 | GPIO 和引脚控制              | **部分验证**：BCM2711 GPIO 只读和公共pinctrl/lease模型已验证；板级受限写升级仅显式启用且未接外设，输入/输出及复用电气仍未真机验收；GPIO中断边沿核心、运行时DTB资源校验和显式GIC IRQ145/146板级生命周期已通过主机/ARM64链接，尚无boot调用、客户端中断消费或真机边沿事件。 | 引脚归属、复用和电气限制。在确认外部接线安全后，通过外部测量验证真机输入、输出和中断；完整上下拉策略、水平触发和共享bank外设接线尚未验收。 |
-| 时钟、复位和电源             | **部分验证**：CPRMAN 只读/门控事务、PCM clock31 与看门狗/固件 power 读取已有模型；新增默认关闭的显式单域 power session，未自动切换、未在真机验收。 | 确认固件和硬件提供者、消费者静默、关键域保护、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。 |
+| 时钟、复位和电源             | **部分验证**：CPRMAN 只读/门控事务、PCM clock31 与看门狗/固件 power 读取已有模型；新增默认关闭的显式单域 power session，未自动切换、未在真机验收。 | 确认固件和硬件提供者、消费者静默、关键域保护、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。；新增CPRMAN固定父源租约模型与ARM64链接，未接PWM适配器或真机验收。 | 固件接口及板级资源 |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
 | USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式恢复、配置选择、BOT、只读 SCSI/MSC、显式 block/VFS 及 LS/FS/HS interrupt submit/poll/健康取消已有模型和 ARM64 构建。BSP 共享 owner/显式存储 RAM 诊断已有全链模型/专用镜像；实际BSP常驻HID端口/电源/guard/worker/input API及显式usbhid命令已有组合模型和正常镜像，runtime启动不自动操作USB；块节点及下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
@@ -7923,3 +7923,25 @@ ELF nm -u 为空。普通 ELF SHA-256 为
 反向控制位于 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-power-session-20261222-reverse。
 仍需按具体外设确认域身份、关键域保护、消费者静默、真机开关/功耗/恢复与
 长期稳定性；hardware_verified=false，全部 20 类硬件目标仍未完成。
+### 2026-12-22：CPRMAN 固定父时钟租约（模型与 ARM64 链接，无 PWM 适配器/真机）
+
+CPRMAN 新增 acquire_fixed_clock/release_clock：只接受 ENABLE=0、BUSY/KILL=0
+且非 VPU/PCM 的外设时钟，显式选择常驻 54 MHz 振荡器 source 1，按 12.12
+分频计算不超过 max_rate_hz 的最快可表示速率；完整保存 CTL/DIV，写后屏障/
+读回/有界 BUSY，任何失败立即尝试恢复，成功保留原值。租约期间拒绝第二
+租约、通用 enable 与 gate 回调替换；release 健康恢复或 recover 均核对完整
+原字段并清除租约，未文档化漂移/MMIO 故障保留 FAULT 和租约，不改 PLL 或
+其他时钟。没有消费者、GPIO、电源或真实连续频率保证之外的所有权，也未接
+PWM 平台适配器。
+
+test_cprman_lease.c 覆盖参数/VPU/PCM、已使能/忙拒绝、source 1 速率/分频、
+第二租约/通用 enable/回调拒绝、成功 release 恢复、写故障回滚和漂移保留；
+5 份反向控制全部编译并被测试拒绝，完整 clock 回归、ARM64 普通 ELF/镜像和
+强制二 API ELF 通过。普通 ELF SHA-256
+4d23956813ca1b339c6ab21b274ddfdda68ccb2b9d6b4def63fe9a2613bbc2b6，镜像
+309e912afb5d6f40d1660fdc01a5ca5591c57482da8c0e448f8001b56e4274df，强制 ELF
+8def924336886c6b290c1457ded52b67ecba447d1f93e440f6b29473060ec020。
+证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-cprman-lease-20261222-arm64，
+反向 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-cprman-lease-20261222-reverse。
+仍需 PWM/I2C 等平台适配器、GPIO/电源所有权、真实父源稳定性与频率/波形验收；
+hardware_verified=false，全部 20 类硬件目标仍未完成。

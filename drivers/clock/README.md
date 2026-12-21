@@ -161,3 +161,11 @@ owner 修复原因后调用 `recover_release`，先确认所有非拥有位仍�
 恢复重试和注销保护。9 份错误源码均编译成功并被断言拒绝；配置隔离和
 ARM64 真实库/普通镜像/强制八 API ELF 通过。尚无真实 AUX 外设、父时钟稳定
 契约或真机门控验收。
+
+bcm2711_cprman_acquire_fixed_clock / release_clock 提供禁用外设时钟的独占
+固定父源租约：只接受未使能且非 VPU/PCM 的时钟，强制从常驻振荡器(source 1)
+配置最快不超过上界的可表示速率，保存 CTL/DIV 并在失败时恢复；租约期间
+拒绝第二租约、通用 enable 和回调替换。健康释放或显式恢复还原并核对完整
+原状态，未文档化控制漂移、BUSY/MMIO 错误会保留 FAULT 与租约，不修改 PLL
+或其他时钟。没有 GPIO、消费者、电源或真机波形/连续父源所有权。
+主机测试增加于 tests/clock/test_cprman_lease.c；仍需板级适配器与真机验收。

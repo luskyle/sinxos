@@ -2451,3 +2451,14 @@ ELF 通过，普通镜像无电源域会话入口，强制 ELF nm -u 为空。�
 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-power-session-20261222-reverse；
 尚无真机域切换、消费者静默、功耗测量、关键域保护或长期恢复验收，
 hardware_verified=false。
+
+CPRMAN固定父时钟租约回归（2026-12-22）：新增 test_cprman_lease.c，直接链接
+真实 CPRMAN 核心，验证 VPU/PCM/错误参数、已使能/忙时钟拒绝、从常驻振荡器
+配置固定父源、速率上界与12.12分频、第二租约/通用 enable/回调替换拒绝、
+健康释放恢复完整 CTL/DIV、写入或启用故障即时回滚，以及未文档化控制漂移
+保留租约与 FAULT。5份反向控制全部编译并被测试拒绝；完整 clock 回归、
+ARM64 实际库/普通 ELF/镜像/强制二 API ELF通过，普通镜像无租约入口且强制
+ELF nm -u 为空。证据与反向控制在
+/media/luskyle/DATA/sinxos-evidence-archive/sinxos-cprman-lease-20261222-arm64 和
+/media/luskyle/DATA/sinxos-evidence-archive/sinxos-cprman-lease-20261222-reverse；
+尚无实际 PWM/外设平台适配器、接线或真机固定频率/波形验收，hardware_verified=false。

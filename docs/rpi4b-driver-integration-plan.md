@@ -1423,3 +1423,11 @@ power 回归、Pi 4B 配置隔离和 ARM64 强制板级加核心 API ELF 通过�
 无会话入口，hardware_verified=false。下一步为具体外设定义经确认的域身份、
 关键域保护与消费者静默协议，再做真机开关、功耗和恢复验收；全部 20 类硬件
 目标仍未完成。
+
+2026-12-22 CPRMAN固定父时钟租约：新增 acquire_fixed_clock/release_clock，
+限定禁用非VPU/PCM外设时钟，显式使用常驻振荡器source1并保存CTL/DIV；写后
+读回、失败即时恢复，租约期间拒绝第二租约/通用enable/回调替换，健康释放与
+故障恢复还原原状态，未文档化漂移保留FAULT。5份反向控制被拒绝，完整clock
+回归、ARM64普通ELF/镜像/强制二API ELF通过，hardware_verified=false。下一步
+把租约接入PWM等平台适配器并验证GPIO/消费者/电源与真机固定频率波形；全部
+20类硬件目标仍未完成。

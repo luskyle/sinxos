@@ -63,6 +63,7 @@ struct bcm2711_cprman_s
   uint32_t saved_ctl;
   uint32_t saved_div;
   bool fault;
+  bool leased;
 };
 
 struct bcm2711_cprman_clock_info_s
@@ -114,6 +115,22 @@ int bcm2711_cprman_enable_clock(struct bcm2711_cprman_s *cprman,
  * not force KILL or restore PLLs. Failure retains the object and mapping.
  */
 int bcm2711_cprman_recover(struct bcm2711_cprman_s *cprman);
+
+/* Acquire one disabled non-VPU/PCM peripheral clock exclusively from the
+ * always-present oscillator source.  The clock is configured to the fastest
+ * representable rate not above max_rate_hz, its CTL/DIV writes are checked and
+ * its original values remain retained.  This provides a continuous fixed
+ * oscillator parent for a board consumer but grants no consumer/GPIO/power
+ * ownership.  Reject an already-enabled clock, existing lease or fault.
+ */
+int bcm2711_cprman_acquire_fixed_clock(struct bcm2711_cprman_s *cprman,
+                                       unsigned int clock_id,
+                                       uint32_t max_rate_hz,
+                                       uint32_t *actual_hz);
+/* Healthy release or explicit recovery of an acquired lease restores and
+ * verifies the complete original CTL/DIV state.  Failure retains the lease's
+ * saved state and FAULT; no other clock or PLL is modified. */
+int bcm2711_cprman_release_clock(struct bcm2711_cprman_s *cprman);
 
 struct bcm2711_pcm_clock_ops_s
 {
