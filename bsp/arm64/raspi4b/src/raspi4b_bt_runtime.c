@@ -67,6 +67,20 @@ static bool config_valid(const struct raspi4b_bt_runtime_config_s *config)
     {
       return false;
     }
+#ifdef CONFIG_HCI_LE_BOND_VFS
+  if (config->bond_directory != NULL)
+    {
+      if (config->bond_wrapping_key == NULL || config->bond_rng == NULL)
+        {
+          return false;
+        }
+    }
+  else if (config->bond_wrapping_key != NULL || config->bond_rng != NULL ||
+           config->bond_rng_argument != NULL)
+    {
+      return false;
+    }
+#endif
   return (config->le_event_mask[0] & 0x02u) != 0;
 }
 
@@ -119,6 +133,45 @@ int raspi4b_bt_runtime_initialize(
       erase_runtime_memory(runtime);
       return ret;
     }
+#ifdef CONFIG_HCI_LE_BOND_VFS
+  if (config->bond_directory != NULL)
+    {
+      ret = hci_le_bond_vfs_initialize(&runtime->bond_vfs,
+                                       config->bond_directory);
+      if (ret == 0)
+        {
+          const struct hci_le_bond_journal_ops_s *ops =
+            hci_le_bond_vfs_ops(&runtime->bond_vfs);
+          if (ops == NULL)
+            {
+              ret = -EINVAL;
+            }
+          else
+            {
+              const struct hci_le_bond_journal_config_s journal_config =
+                {*ops, &runtime->bond_vfs, config->bond_wrapping_key,
+                 config->bond_rng, config->bond_rng_argument};
+              ret = hci_le_bond_journal_initialize(
+                &runtime->bond_journal, &journal_config);
+            }
+        }
+      if (ret == 0)
+        {
+          ret = hci_le_bond_journal_load(&runtime->bond_journal,
+                                         &runtime->bonds);
+          if (ret == -ENOENT)
+            {
+              ret = 0;
+            }
+        }
+      if (ret < 0)
+        {
+          erase_runtime_memory(runtime);
+          return ret;
+        }
+      runtime->bond_persistence = true;
+    }
+#endif
   ret = current_parent_hz(&runtime->parent_hz);
   if (ret == 0)
     {
@@ -226,6 +279,18 @@ int raspi4b_bt_runtime_step(
   int ret = hci_le_secure_gatt_session_step(
     &runtime->secure, timeout_us, runtime->event_callback,
     runtime->event_argument, completion_callback, completion_argument);
+#ifdef CONFIG_HCI_LE_BOND_VFS
+  if (ret == HCI_LE_SECURE_GATT_PAIRED && runtime->bond_persistence)
+    {
+      int save_ret = hci_le_bond_journal_save(&runtime->bond_journal,
+                                              &runtime->bonds);
+      if (save_ret < 0)
+        {
+          runtime->state = RASPI4B_BT_RUNTIME_FAILED;
+          return save_ret;
+        }
+    }
+#endif
   if (runtime->secure.phase == HCI_LE_SECURE_GATT_FAILED)
     {
       runtime->state = RASPI4B_BT_RUNTIME_FAILED;
@@ -286,6 +351,13 @@ int raspi4b_bt_runtime_close(struct raspi4b_bt_runtime_s *runtime)
       runtime->state = RASPI4B_BT_RUNTIME_FAILED;
       return ret;
     }
+#ifdef CONFIG_HCI_LE_BOND_VFS
+  if (runtime->bond_persistence)
+    {
+      (void)hci_le_bond_journal_uninitialize(&runtime->bond_journal);
+      (void)hci_le_bond_vfs_uninitialize(&runtime->bond_vfs);
+    }
+#endif
   (void)hci_le_bond_store_uninitialize(&runtime->bonds);
   erase_runtime_memory(runtime);
   return 0;

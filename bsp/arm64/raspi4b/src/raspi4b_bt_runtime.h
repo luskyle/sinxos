@@ -8,6 +8,10 @@
 #include "drivers/bluetooth/hci_bcm_bringup.h"
 #include "drivers/bluetooth/hci_le_bond_store.h"
 #include "drivers/bluetooth/hci_le_secure_gatt_session.h"
+#ifdef CONFIG_HCI_LE_BOND_VFS
+#  include "drivers/bluetooth/hci_le_bond_journal.h"
+#  include "drivers/bluetooth/hci_le_bond_vfs.h"
+#endif
 #include "raspi4b_bt_device.h"
 #include "raspi4b_bt_hci.h"
 
@@ -32,6 +36,15 @@ struct raspi4b_bt_runtime_config_s
   void *report_argument;
   hci_gatt_worker_notification_fn notification_callback;
   void *notification_argument;
+#ifdef CONFIG_HCI_LE_BOND_VFS
+  /* Optional durable bond persistence. NULL directory disables it and
+   * requires the key/RNG fields to be NULL. The directory must already exist.
+   */
+  const char *bond_directory;
+  const uint8_t *bond_wrapping_key; /* 16 bytes; derived keys are retained. */
+  hci_le_bond_journal_rng_fn bond_rng;
+  void *bond_rng_argument;
+#endif
 };
 
 struct raspi4b_bt_runtime_s
@@ -40,6 +53,11 @@ struct raspi4b_bt_runtime_s
   struct raspi4b_bt_device_s device;
   struct raspi4b_bt_hci_s hci;
   struct hci_le_bond_store_s bonds;
+#ifdef CONFIG_HCI_LE_BOND_VFS
+  struct hci_le_bond_vfs_s bond_vfs;
+  struct hci_le_bond_journal_s bond_journal;
+  bool bond_persistence;
+#endif
   struct hci_le_secure_gatt_session_s secure;
   struct hci_bcm_bringup_result_s bringup;
   uint32_t parent_hz;
@@ -52,8 +70,11 @@ struct raspi4b_bt_runtime_s
 /* Explicitly power the radio, require a stable parent contract, initialize the
  * BSP UART/HCI stack, process the external BCM4345 patch resource and then run
  * full controller/scan/ACL/GATT/SMP initialization. The runtime owns its RAM
- * bond store, so config.session.bond_store must be NULL. No boot path calls
- * this function and no background worker is created here. */
+ * bond store, so config.session.bond_store must be NULL. With
+ * HCI_LE_BOND_VFS enabled, an explicitly configured directory is loaded
+ * through the authenticated journal before radio power-up; new bonds are
+ * committed only after a successful PAIRED step. No boot path calls this
+ * function and no background worker is created here. */
 int raspi4b_bt_runtime_initialize(
   struct raspi4b_bt_runtime_s *runtime,
   const struct raspi4b_bt_runtime_config_s *config);
@@ -66,7 +87,9 @@ int raspi4b_bt_runtime_start(
   const struct hci_le_gatt_session_request_s *request);
 
 /* Advance one bounded secure-session stage. READY/ACTIVE map from the composed
- * session; FAILED is terminal until explicit recover_close. */
+ * session; a newly paired bond must persist successfully when configured or
+ * the runtime enters FAILED. FAILED is terminal until explicit recover_close.
+ */
 int raspi4b_bt_runtime_step(
   struct raspi4b_bt_runtime_s *runtime, unsigned int timeout_us,
   hci_gatt_worker_completion_fn completion_callback,

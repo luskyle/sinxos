@@ -1108,3 +1108,29 @@ ARM64库/普通ELF/镜像/强制八API组合ELF通过，强制ELF无未解析符
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bond-vfs-20261222-final-archive`。
 仍无平台目录选择、根密钥安全托管/注入、运行时加载保存、真实FAT断电/介质故障或
 板卡验收；`file_fsync`不支持的文件系统会按设计拒绝提交，`hardware_verified=false`。
+
+`RASPI4B_BT_RUNTIME`在构建启用`HCI_LE_BOND_VFS`时可显式配置
+`bond_directory`、`bond_wrapping_key`、`bond_rng`/`bond_rng_argument`。目录非空时
+必须同时提供16字节根封装密钥与RNG；目录为空时其余字段必须为空。initialize按
+VFS→日志顺序绑定并`load`，整个读取发生在VPU父频观测和蓝牙上电之前；
+`-ENOENT`视为首次空库，其他读取/认证错误直接清除runtime且不操作硬件。加载成功后
+runtime的RAM Bond Store可直接用于重连。
+
+step仅在安全会话返回`HCI_LE_SECURE_GATT_PAIRED`且持久化已启用时调用
+`hci_le_bond_journal_save`；持久提交成功后才向调用者返回PAIRED，失败则返回原错误、
+把runtime置为FAILED并保留显式恢复路径。`REENCRYPTED`重连不重复写入。正常close
+在安全会话卸载和HCI关闭成功后卸载日志/VFS、清除派生密钥与RAM，持久绑定留在
+调用者目录中；abort或recover的最终擦除也会清除整个runtime。worker/CLI尚未配置
+这些字段，boot也不自动选择目录或根密钥。
+
+主机模型以不启用/启用`CONFIG_HCI_LE_BOND_VFS`两种编译覆盖配置互斥、VFS/日志
+失败、首次空库、加载现有绑定、配对提交、重连不提交、提交失败进入FAILED、后续
+step短接恢复、正常close卸载和失败恢复。25份错误实现全部编译成功并被测试拒绝；
+完整蓝牙回归、Pi 4B配置隔离及使用外部许可BCM4345C0 HCD资源的真实BSP ARM64
+库/普通ELF/镜像/强制十五API组合ELF通过，强制ELF无未解析符号，普通镜像无runtime
+或持久化入口。证据、固件资源与归档位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bt-runtime-persist-20261222-arm64`、
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bt-runtime-persist-20261222-resource`
+和`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bt-runtime-persist-20261222-final-archive`。
+尚无板级目录与根密钥安全供给/托管、平台RNG
+接线、boot/worker/CLI调用、真实FAT断电或板卡验收，`hardware_verified=false`。

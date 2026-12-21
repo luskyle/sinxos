@@ -2205,3 +2205,16 @@ read/write/fsync/close故障传播，并把适配器与真实日志/绑定存储
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bond-vfs-20261222-arm64`，归档在
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bond-vfs-20261222-final-archive`；
 尚无板级持久目录、根密钥托管/自动加载、真实FAT断电或介质故障验收。
+
+运行时绑定持久化回归（2026-12-22）：`test_bt_runtime.c`以不定义/定义
+`CONFIG_HCI_LE_BOND_VFS`两次编译运行，覆盖目录/密钥/RNG互斥、VFS/日志初始化与
+加载失败不触硬件、`-ENOENT`首次空库、配对后提交、重连不重复写、不使用持久化时
+不写、save失败返回原错误并进入FAILED、后续step短接、正常close卸载及失败恢复。
+25份反向控制全部编译成功并被拒绝；完整蓝牙回归、Pi 4B配置隔离及使用显式许可
+BCM4345C0资源构建的真实BSP ARM64库/普通ELF/镜像/强制十五API组合ELF通过。证据、
+外部固件资源与归档位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bt-runtime-persist-20261222-arm64`、
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bt-runtime-persist-20261222-resource`
+和`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bt-runtime-persist-20261222-final-archive`；
+尚无板级目录/根密钥供给、平台RNG、boot/worker/
+CLI配置或真实FAT/BCM4345验收。

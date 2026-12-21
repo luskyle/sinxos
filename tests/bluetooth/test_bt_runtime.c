@@ -50,11 +50,162 @@ struct control_s
   void *report_argument;
   hci_gatt_worker_notification_fn notification_callback;
   void *notification_argument;
+#ifdef CONFIG_HCI_LE_BOND_VFS
+  bool vfs_init_fail;
+  bool journal_init_fail;
+  bool journal_save_fail;
+  int journal_load_result;
+  unsigned int vfs_init_calls;
+  unsigned int vfs_ops_calls;
+  unsigned int vfs_uninit_calls;
+  unsigned int journal_init_calls;
+  unsigned int journal_load_calls;
+  unsigned int journal_save_calls;
+  unsigned int journal_uninit_calls;
+  const char *bond_directory;
+  const uint8_t *bond_wrapping_key;
+  hci_le_bond_journal_rng_fn bond_rng;
+  void *bond_rng_argument;
+  const struct hci_le_bond_store_s *journal_store;
+  void *journal_ops_argument;
+#endif
 };
 
 static struct control_s control;
 static struct bcm2711_cprman_s cprman;
 static struct hci_le_secure_gatt_session_s *last_secure;
+
+#ifdef CONFIG_HCI_LE_BOND_VFS
+static int stub_journal_rng(void *argument, uint8_t *output, size_t length)
+{
+  (void)argument;
+  memset(output, 0x5a, length);
+  return 0;
+}
+
+static int stub_vfs_read(void *argument, unsigned int slot, uint8_t *buffer,
+                         size_t length)
+{
+  (void)argument;
+  (void)slot;
+  (void)buffer;
+  (void)length;
+  return -ENOENT;
+}
+
+static int stub_vfs_write(void *argument, unsigned int slot,
+                          const uint8_t *buffer, size_t length)
+{
+  (void)argument;
+  (void)slot;
+  (void)buffer;
+  (void)length;
+  return -EIO;
+}
+
+static const struct hci_le_bond_journal_ops_s g_stub_vfs_ops =
+  {stub_vfs_read, stub_vfs_write};
+
+int hci_le_bond_vfs_initialize(struct hci_le_bond_vfs_s *vfs,
+                               const char *directory)
+{
+  assert(vfs != NULL && directory != NULL);
+  control.vfs_init_calls++;
+  control.bond_directory = directory;
+  if (control.vfs_init_fail)
+    {
+      return -EIO;
+    }
+  memset(vfs, 0, sizeof(*vfs));
+  vfs->identity = vfs;
+  return 0;
+}
+
+const struct hci_le_bond_journal_ops_s *hci_le_bond_vfs_ops(
+  const struct hci_le_bond_vfs_s *vfs)
+{
+  if (vfs == NULL || vfs->identity != vfs)
+    {
+      return NULL;
+    }
+  control.vfs_ops_calls++;
+  return &g_stub_vfs_ops;
+}
+
+int hci_le_bond_vfs_uninitialize(struct hci_le_bond_vfs_s *vfs)
+{
+  assert(vfs != NULL && vfs->identity == vfs);
+  control.vfs_uninit_calls++;
+  memset(vfs, 0, sizeof(*vfs));
+  return 0;
+}
+
+int hci_le_bond_journal_initialize(
+  struct hci_le_bond_journal_s *journal,
+  const struct hci_le_bond_journal_config_s *config)
+{
+  assert(journal != NULL && config != NULL);
+  control.journal_init_calls++;
+  control.journal_ops_argument = config->ops_argument;
+  control.bond_wrapping_key = config->wrapping_key;
+  control.bond_rng = config->rng;
+  control.bond_rng_argument = config->rng_argument;
+  if (control.journal_init_fail)
+    {
+      return -EIO;
+    }
+  memset(journal, 0, sizeof(*journal));
+  journal->identity = journal;
+  journal->ops = config->ops;
+  journal->ops_argument = config->ops_argument;
+  journal->rng = config->rng;
+  journal->rng_argument = config->rng_argument;
+  return 0;
+}
+
+int hci_le_bond_journal_load(struct hci_le_bond_journal_s *journal,
+                             struct hci_le_bond_store_s *store)
+{
+  if (journal == NULL || journal->identity != journal || store == NULL ||
+      store->identity != store)
+    {
+      return -ENODEV;
+    }
+  control.journal_load_calls++;
+  control.journal_store = store;
+  if (control.journal_load_result < 0)
+    {
+      return control.journal_load_result;
+    }
+  journal->loaded = true;
+  journal->has_record = true;
+  return 0;
+}
+
+int hci_le_bond_journal_save(struct hci_le_bond_journal_s *journal,
+                             const struct hci_le_bond_store_s *store)
+{
+  if (journal == NULL || journal->identity != journal || store == NULL ||
+      store->identity != store)
+    {
+      return -ENODEV;
+    }
+  control.journal_save_calls++;
+  control.journal_store = store;
+  return control.journal_save_fail ? -EIO : 0;
+}
+
+int hci_le_bond_journal_uninitialize(struct hci_le_bond_journal_s *journal)
+{
+  if (journal == NULL || journal->identity != journal)
+    {
+      return -ENODEV;
+    }
+  control.journal_uninit_calls++;
+  memset(journal, 0, sizeof(*journal));
+  return 0;
+}
+#endif
 
 bool up_interrupt_context(void) { return control.interrupt; }
 void up_udelay(unsigned int microseconds) { assert(microseconds > 0); }
@@ -356,6 +507,39 @@ static void validation_and_initialization_failures(void)
   config = make_config();
   config.session.io_capability = SMP_IO_NO_INPUT_OUTPUT;
   assert(raspi4b_bt_runtime_initialize(&runtime, &config) == -EINVAL);
+#ifdef CONFIG_HCI_LE_BOND_VFS
+  const uint8_t key[16] =
+    {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+  config = make_config();
+  config.bond_directory = "/data";
+  assert(raspi4b_bt_runtime_initialize(&runtime, &config) == -EINVAL);
+  config = make_config();
+  config.bond_directory = "/data";
+  config.bond_wrapping_key = key;
+  assert(raspi4b_bt_runtime_initialize(&runtime, &config) == -EINVAL);
+  config = make_config();
+  config.bond_directory = "/data";
+  config.bond_rng = stub_journal_rng;
+  assert(raspi4b_bt_runtime_initialize(&runtime, &config) == -EINVAL);
+  config = make_config();
+  config.bond_wrapping_key = key;
+  assert(raspi4b_bt_runtime_initialize(&runtime, &config) == -EINVAL);
+  config = make_config();
+  config.bond_rng = stub_journal_rng;
+  assert(raspi4b_bt_runtime_initialize(&runtime, &config) == -EINVAL);
+  config = make_config();
+  config.bond_rng_argument = &control;
+  assert(raspi4b_bt_runtime_initialize(&runtime, &config) == -EINVAL);
+  config = make_config();
+  config.bond_directory = "/data";
+  config.bond_wrapping_key = key;
+  config.bond_rng = stub_journal_rng;
+  control.vfs_init_fail = true;
+  assert(raspi4b_bt_runtime_initialize(&runtime, &config) == -EIO);
+  assert(runtime.identity == NULL && control.vfs_init_calls == 1 &&
+         control.journal_init_calls == 0 && control.device_calls == 0);
+  control.vfs_init_fail = false;
+#endif
   config = make_config();
   control.interrupt = true;
   assert(raspi4b_bt_runtime_initialize(&runtime, &config) == -EPERM);
@@ -449,6 +633,14 @@ static void lifecycle_and_close(void)
          control.secure_step_calls == 1 &&
          control.completion_callback == completion_callback &&
          control.completion_argument == &control);
+#ifdef CONFIG_HCI_LE_BOND_VFS
+  control.step_phase = HCI_LE_SECURE_GATT_GATT;
+  control.step_result = HCI_LE_SECURE_GATT_PAIRED;
+  assert(raspi4b_bt_runtime_step(&runtime, 500, NULL, NULL) ==
+         HCI_LE_SECURE_GATT_PAIRED &&
+         runtime.state == RASPI4B_BT_RUNTIME_ACTIVE &&
+         control.journal_save_calls == 0);
+#endif
   control.step_phase = HCI_LE_SECURE_GATT_GATT;
   control.step_result = HCI_LE_SECURE_GATT_PROGRESS;
   assert(raspi4b_bt_runtime_step(&runtime, 500, NULL, NULL) ==
@@ -482,6 +674,99 @@ static void lifecycle_and_close(void)
   assert(!raspi4b_bt_runtime_abort(&runtime));
   assert(runtime.identity == NULL && control.hci_recover_calls == 1);
 }
+
+#ifdef CONFIG_HCI_LE_BOND_VFS
+static void persistence_lifecycle(void)
+{
+  struct raspi4b_bt_runtime_s runtime;
+  memset(&runtime, 0, sizeof(runtime));
+  struct raspi4b_bt_runtime_config_s config = make_config();
+  struct hci_le_gatt_session_request_s request;
+  memset(&request, 0, sizeof(request));
+  const uint8_t key[16] =
+    {0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78,
+     0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e, 0x7f, 0x80};
+  config.bond_directory = "/data";
+  config.bond_wrapping_key = key;
+  config.bond_rng = stub_journal_rng;
+  config.bond_rng_argument = &control;
+
+  reset();
+  control.journal_load_result = -ENOENT;
+  assert(!raspi4b_bt_runtime_initialize(&runtime, &config));
+  assert(runtime.identity == &runtime &&
+         runtime.state == RASPI4B_BT_RUNTIME_READY &&
+         runtime.bond_persistence && runtime.bond_vfs.identity == &runtime.bond_vfs &&
+         runtime.bond_journal.identity == &runtime.bond_journal &&
+         control.vfs_init_calls == 1 && control.vfs_ops_calls == 1 &&
+         control.journal_init_calls == 1 && control.journal_load_calls == 1 &&
+         control.journal_save_calls == 0 && control.device_calls == 1 &&
+         control.bond_directory == config.bond_directory &&
+         control.bond_wrapping_key == key &&
+         control.bond_rng == stub_journal_rng &&
+         control.bond_rng_argument == &control &&
+         control.journal_ops_argument == &runtime.bond_vfs &&
+         control.journal_store == &runtime.bonds);
+  assert(!raspi4b_bt_runtime_start(&runtime, &request));
+  control.step_phase = HCI_LE_SECURE_GATT_GATT;
+  control.step_result = HCI_LE_SECURE_GATT_PAIRED;
+  assert(raspi4b_bt_runtime_step(&runtime, 500, NULL, NULL) ==
+         HCI_LE_SECURE_GATT_PAIRED &&
+         runtime.state == RASPI4B_BT_RUNTIME_ACTIVE &&
+         control.journal_save_calls == 1 &&
+         control.journal_store == &runtime.bonds);
+  control.step_phase = HCI_LE_SECURE_GATT_GATT;
+  control.step_result = HCI_LE_SECURE_GATT_REENCRYPTED;
+  assert(raspi4b_bt_runtime_step(&runtime, 500, NULL, NULL) ==
+         HCI_LE_SECURE_GATT_REENCRYPTED && control.journal_save_calls == 1);
+  control.step_phase = HCI_LE_SECURE_GATT_IDLE;
+  control.step_result = HCI_LE_SECURE_GATT_PROGRESS;
+  assert(raspi4b_bt_runtime_step(&runtime, 500, NULL, NULL) ==
+         HCI_LE_SECURE_GATT_PROGRESS &&
+         runtime.state == RASPI4B_BT_RUNTIME_READY);
+  assert(!raspi4b_bt_runtime_close(&runtime));
+  assert(control.journal_uninit_calls == 1 &&
+         control.vfs_uninit_calls == 1 && runtime.identity == NULL);
+
+  reset();
+  assert(!raspi4b_bt_runtime_initialize(&runtime, &config));
+  assert(runtime.bond_persistence && control.journal_load_calls == 1 &&
+         control.device_calls == 1 && control.journal_save_calls == 0);
+  assert(!raspi4b_bt_runtime_close(&runtime));
+
+  reset();
+  control.journal_load_result = -EPROTO;
+  assert(raspi4b_bt_runtime_initialize(&runtime, &config) == -EPROTO);
+  assert(runtime.identity == NULL && control.vfs_init_calls == 1 &&
+         control.journal_init_calls == 1 && control.journal_load_calls == 1 &&
+         control.device_calls == 0);
+
+  reset();
+  control.journal_init_fail = true;
+  assert(raspi4b_bt_runtime_initialize(&runtime, &config) == -EIO);
+  assert(runtime.identity == NULL && control.vfs_init_calls == 1 &&
+         control.journal_init_calls == 1 && control.journal_load_calls == 0 &&
+         control.device_calls == 0);
+
+  reset();
+  control.journal_load_result = -ENOENT;
+  assert(!raspi4b_bt_runtime_initialize(&runtime, &config));
+  assert(!raspi4b_bt_runtime_start(&runtime, &request));
+  control.journal_save_fail = true;
+  control.step_phase = HCI_LE_SECURE_GATT_GATT;
+  control.step_result = HCI_LE_SECURE_GATT_PAIRED;
+  assert(raspi4b_bt_runtime_step(&runtime, 500, NULL, NULL) == -EIO &&
+         runtime.state == RASPI4B_BT_RUNTIME_FAILED &&
+         control.journal_save_calls == 1);
+  unsigned int secure_steps = control.secure_step_calls;
+  assert(raspi4b_bt_runtime_step(&runtime, 500, NULL, NULL) ==
+         HCI_LE_SECURE_GATT_FAILED_ACTION &&
+         control.secure_step_calls == secure_steps);
+  assert(raspi4b_bt_runtime_close(&runtime) == -EUCLEAN);
+  assert(!raspi4b_bt_runtime_recover_close(&runtime));
+  assert(runtime.identity == NULL);
+}
+#endif
 
 static void failures_and_recovery(void)
 {
@@ -537,6 +822,9 @@ int main(void)
 {
   validation_and_initialization_failures();
   lifecycle_and_close();
+#ifdef CONFIG_HCI_LE_BOND_VFS
+  persistence_lifecycle();
+#endif
   failures_and_recovery();
   puts("Bluetooth runtime composition tests passed.");
   return 0;

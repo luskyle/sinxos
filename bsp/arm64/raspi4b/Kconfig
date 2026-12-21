@@ -303,8 +303,10 @@ config RASPI4B_BT_RUNTIME
 	  RAM bond store and secured scan/connect/pair/GATT session. Callers must
 	  explicitly initialize, start and step the runtime, including numeric or
 	  passkey decisions; normal boot does not call it and no OS worker thread is
-	  created. Healthy close and failure recovery are explicit and never replay
-	  HCI traffic.
+	  created. When HCI_LE_BOND_VFS is enabled and the runtime config supplies
+	  an existing directory, wrapping key and RNG, persisted bonds load before
+	  radio power-up and new pairings commit before reporting PAIRED. Healthy
+	  close and failure recovery are explicit and never replay HCI traffic.
 
 config RASPI4B_BT_WORKER
 	bool "Run the Raspberry Pi 4B Bluetooth runtime in a work queue"

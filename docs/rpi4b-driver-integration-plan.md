@@ -1275,3 +1275,13 @@ Responder重连与多连接调度；全部20类硬件目标仍未完成。
 镜像/强制八API组合ELF通过，普通镜像无日志/VFS入口，`hardware_verified=false`。
 下一步选择板级持久目录并接入安全根密钥下发、平台RNG和运行时加载/保存；尚需真实
 FAT断电/介质故障与板卡验收。
+
+2026-12-22 运行时绑定持久化后续：`RASPI4B_BT_RUNTIME`启用`HCI_LE_BOND_VFS`时新增
+可选目录/根封装密钥/RNG配置，initialize在硬件上电前绑定VFS与日志并加载绑定，空库
+`-ENOENT`允许首次启动，其他加载错误不触硬件。step只在`HCI_LE_SECURE_GATT_PAIRED`
+后同步save，成功返回PAIRED，失败将runtime置FAILED并传播错误；重连不重复写，
+close成功后卸载日志/VFS并擦除派生密钥/RAM，abort/recover擦除整个runtime。模型以
+启用/不启用持久化两种编译覆盖25份反向控制；使用显式许可BCM4345C0资源的外部
+构建通过真实BSP ARM64库/普通ELF/镜像/强制十五API组合ELF，普通镜像无runtime/
+持久化入口，`hardware_verified=false`。下一步提供板级目录选择、根密钥安全
+供给/托管与平台RNG，再接入worker/CLI显式配置并做真实FAT断电与BCM4345验收。

@@ -140,6 +140,17 @@ HCI关闭失败进入FAILED并保留资源。恢复只允许FAILED，先由BSP�
 只是可组合、可失败恢复的驱动生命周期层。33份反向控制和完整蓝牙回归通过；真实
 BSP ARM64库/普通ELF/镜像/强制六API ELF通过，证据和首次配置失败归档见硬件指南。
 
+启用`HCI_LE_BOND_VFS`后，`RASPI4B_BT_RUNTIME`配置还可显式提供已存在的绝对持久
+目录、16字节根封装密钥和平台RNG。initialize在观测父频或上电蓝牙之前绑定VFS/
+日志并加载持久绑定；空库`-ENOENT`允许首次启动，其余加载/认证错误在触硬件前返回。
+step仅在`HCI_LE_SECURE_GATT_PAIRED`后同步提交新绑定，写入未持久成功会返回底层
+错误并把runtime置为FAILED，重连`REENCRYPTED`不重复写。正常close在HCI关闭成功后
+卸载日志/VFS并清除派生密钥与RAM，持久记录仍留在目录；abort/recover擦除整个
+runtime。25份持久化反向控制及启用/不启用两种主机变体通过；使用显式外部许可
+BCM4345C0资源构建的真实BSP ARM64库、普通ELF/镜像与强制十五API ELF通过，普通镜像
+无runtime或持久化入口。尚无实际挂载目录、根密钥供给托管、平台RNG接线、worker/
+CLI字段、boot调用或真机FAT/BCM4345验收，`hardware_verified=false`。
+
 runtime另提供显式`abort`：对READY/ACTIVE会话立即走同一BSP恢复序列，先恢复硬件
 并丢弃在途ACL，成功后才擦除会话与密钥；失败进入FAILED并交给recover_close。
 它用于停止正在扫描、配对或连接的任务，不把异常中止记作正常close。
