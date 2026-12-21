@@ -8,6 +8,7 @@
 #include "sinxos/errno.h"
 #include "sinxos/string.h"
 
+#include "drivers/gpio/bcm2711_gpio_internal.h"
 #include "raspi4b_gpio.h"
 #include "raspi4b_pinctrl.h"
 
@@ -40,6 +41,30 @@ static void pin_barrier(void *context)
 {
   (void)context;
   ARM64_DSB();
+}
+
+static bool pin_write_offset(unsigned int offset)
+{
+  return (offset & 3u) == 0 &&
+         (offset <= 0x14u || offset == 0x1cu || offset == 0x20u ||
+          offset == 0x28u || offset == 0x2cu ||
+          (offset >= 0xe4u && offset <= 0xf0u));
+}
+
+static int pin_write_enabled(void *context, unsigned int offset,
+                             uint32_t value)
+{
+  struct bcm2711_gpio_s *gpio = context;
+  if (gpio == NULL || gpio != g_pinctrl.gpio ||
+      gpio != raspi4b_gpio_controller() || gpio->base == NULL ||
+      (uintptr_t)gpio->base != g_window.base ||
+      g_window.access_size < BCM2711_PINCTRL_SIZE ||
+      gpio->size < BCM2711_PINCTRL_SIZE || !pin_write_offset(offset))
+    {
+      return -EINVAL;
+    }
+  gpio->base[offset / sizeof(uint32_t)] = value;
+  return 0;
 }
 
 int raspi4b_pinctrl_initialize(void)
@@ -113,5 +138,52 @@ int raspi4b_pinctrl_snapshot(struct raspi4b_pinctrl_snapshot_s *snapshot)
           snapshot->count++;
         }
     }
+  return ret;
+}
+
+int raspi4b_pinctrl_enable_writes(void)
+{
+  int ret = raspi4b_pinctrl_initialize();
+  if (ret < 0)
+    {
+      return ret;
+    }
+  irqstate_t flags = spin_lock_irqsave(&g_bcm2711_gpio_lock);
+  struct bcm2711_gpio_s *gpio = g_pinctrl.gpio;
+  if (gpio == NULL || gpio != raspi4b_gpio_controller() ||
+      gpio->base == NULL || (uintptr_t)gpio->base != g_window.base ||
+      g_window.access_size < BCM2711_PINCTRL_SIZE ||
+      gpio->size < BCM2711_PINCTRL_SIZE)
+    {
+      ret = -ENODEV;
+    }
+  else if (g_pinctrl.ops.write == pin_write_enabled)
+    {
+      ret = 0;
+    }
+  else if (g_pinctrl.leases != NULL || gpio->claimed != 0 ||
+           gpio->reserved != 0)
+    {
+      ret = -EBUSY;
+    }
+  else
+    {
+      g_pinctrl.ops.write = pin_write_enabled;
+      ret = 0;
+    }
+  spin_unlock_irqrestore(&g_bcm2711_gpio_lock, flags);
+  return ret;
+}
+
+int raspi4b_pinctrl_controller(struct bcm2711_pinctrl_s **controller)
+{
+  if (controller == NULL)
+    {
+      return -EINVAL;
+    }
+  irqstate_t flags = spin_lock_irqsave(&g_bcm2711_gpio_lock);
+  *controller = g_pinctrl.gpio == NULL ? NULL : &g_pinctrl;
+  int ret = *controller == NULL ? -ENODEV : 0;
+  spin_unlock_irqrestore(&g_bcm2711_gpio_lock, flags);
   return ret;
 }

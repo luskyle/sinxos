@@ -28,7 +28,7 @@
 | 启动固件和 mailbox           | **真机部分验证**：固件经 U-Boot 启动内存中的 SinxOS 镜像并传递 DTB。SinxOS 的 mailbox 功能尚未验证。                                                   | 兼容的启动文件、时钟、电源和 mailbox 协议。记录固件版本，验证实际启动交接和所需服务。                                                 |
 | 启动 EEPROM 和板级控制       | 尚未验证。                                                                                                                                                   | 首先确认固件接口和安全的只读诊断方式；任何固件更新都需要单独的恢复方案和授权。                                                        |
 | PL011 控制台                 | **真机部分验证**：轮询交互及可选 RX IRQ/有界缓冲/阻塞读取可用，4096 字节中断接收和后续 shell 通过。节点选择固定，时钟、波特率和引脚沿用固件配置。 | 通用 termios、TX 中断、流控、其他 UART、路由/时钟和 SMP 验证。 |
-| GPIO 和引脚控制              | **部分验证**：BCM2711 GPIO 的 DTB 发现、引脚功能和电平只读访问已在真机验证；输入/输出和复用保护只在 QEMU 测试。                                           | 引脚归属、复用和电气限制。在确认外部接线安全后，通过外部测量验证真机输入和输出；中断和上下拉尚未实现。                              |
+| GPIO 和引脚控制              | **部分验证**：BCM2711 GPIO 只读和公共pinctrl/lease模型已验证；新增板级受限写升级仅显式启用且未接外设，输入/输出及复用电气仍未真机验收。 | 引脚归属、复用和电气限制。在确认外部接线安全后，通过外部测量验证真机输入和输出；中断和完整上下拉策略尚未验收。 |
 | 时钟、复位和电源             | **部分验证**：BCM2711看门狗复位、CPRMAN只读/门控事务和新增PCM clock31精确分频核心已有模型/构建；尚无真实父PLL/provider、通用电源服务或新写入门控真机证据。 | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
@@ -5489,3 +5489,29 @@ RWX LOAD告警保留。证据 `/tmp/sinxos-pcm-clock-manifest-20261221.json`。
 波形验收，也尚未把该对象接入`raspi4b_i2s_bus`的platform回调；不能据此
 宣称I²S时钟、音频或时钟类别完成。本轮无串口命令、镜像加载、SD写入或
 U-Boot修改；全部20类和原物理恢复顺序保持。
+
+
+### 2026-12-21：板级 pinctrl 受限写升级（默认只读，未接 I²S provider）
+
+`bsp/arm64/raspi4b/src/raspi4b_pinctrl.c/.h`保留默认只读绑定，并增加显式
+`raspi4b_pinctrl_enable_writes`与`raspi4b_pinctrl_controller`。升级前要求
+`raspi4b_pinctrl_initialize`已完成、唯一GPIO控制器匹配、GPIO窗口覆盖完整
+`0xf4`（沿用原寄存器长度与`0xb4→0xf4`显式策略），且无活动lease、claim
+或reservation。条件不满足返回`-EBUSY/-ENODEV`，不改变回调；成功仅安装
+受限写回调，当前对象生命周期内单向、幂等，重新注册仍从只读开始。
+
+允许写入的只有32位对齐FSEL `0x00..0x14`、SET/CLR `0x1c/0x20/0x28/0x2c`
+和PUP_PDN `0xe4..0xf0`。未对齐、GPIO level/pm/event等只读或未验证偏移、
+映射不足、错误上下文均返回`-EINVAL`且不写。升级本身不取得引脚；调用者
+必须先通过公共pinctrl申请lease，写入后仍按原有恢复/FAULT规则处理。
+
+`tests/gpio/run_tests.sh`在真实GPIO/pinctrl上覆盖默认写拒绝、活动lease拒绝
+升级、显式升级、无效/非对齐地址、映射不足、controller getter、经lease
+写FSEL与pull并精确restore及幂等升级。6份隔离源码全部编译成功并被断言
+拒绝，原383组/28输出故障和窗口/板级回归、配置隔离通过。实际ARM64配置
+构建真实库、普通镜像和强制三API独立ELF，普通镜像无板级pinctrl入口，
+独立ELF无未解析符号。证据`/tmp/sinxos-pinctrl-write-manifest-20261221.json`。
+
+这仍不是I²S实际platform provider，也没有改变任何启动配置或引脚接线；
+最终运行时DTB、peripheral归属、物理电气验证、GPIO IRQ及完整音频仍待完成。
+本轮无串口命令、镜像加载、SD写入或U-Boot修改；全部20类范围保持。

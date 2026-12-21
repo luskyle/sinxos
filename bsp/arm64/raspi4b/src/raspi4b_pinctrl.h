@@ -27,3 +27,18 @@ struct raspi4b_pinctrl_snapshot_s
 int raspi4b_pinctrl_initialize(void);
 int raspi4b_pinctrl_read(unsigned int pin, struct bcm2711_pin_state_s *state);
 int raspi4b_pinctrl_snapshot(struct raspi4b_pinctrl_snapshot_s *snapshot);
+
+/* Explicitly promote the resident read-only adapter to controlled writes.
+ * The adapter must have been prepared through the validated GPIO window
+ * (including the explicit 0xb4 -> 0xf4 BCM2711 pull policy), have no active
+ * lease, and no GPIO claims/reservations. The operation is one-way for this
+ * object lifetime and idempotent after success. Only FSEL, SET/CLR and
+ * PUP_PDN registers within the original validated GPIO mapping are writable;
+ * callers must still acquire an explicit pin lease before changing a pin.
+ */
+int raspi4b_pinctrl_enable_writes(void);
+/* Return the unique bound provider only after successful initialization.
+ * A pointer alone grants no writes; enable_writes above is still required.
+ * The BSP must uninitialize it only after all leases and callbacks finish.
+ */
+int raspi4b_pinctrl_controller(struct bcm2711_pinctrl_s **controller);

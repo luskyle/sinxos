@@ -293,6 +293,11 @@ BUSY、原配置恢复、漂移/FAULT隔离及显式recover。通用enable拒绝
 id31可观察。22反向控制、完整时钟回归和ARM64真实库/普通镜像/强制7 API
 ELF通过；尚未接真实父PLL/provider或完成模拟时钟/波形验收。
 
+2026-12-21 板级pinctrl受限写升级后续：raspi4b_pinctrl保持默认只读，仅显式
+调用enable_writes、无租约/占用且完整0xb4→0xf4窗口成立时安装FSEL/SET/CLR/
+PUP_PDN写回调；非对齐/只读偏移、映射不足和活动lease拒绝。6反向控制、GPIO
+完整回归及ARM64真实库/普通镜像/强制3 API ELF通过；尚未接I²S平台真机。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

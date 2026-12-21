@@ -69,6 +69,8 @@ int main(void)
   struct bcm2711_pin_state_s state = { 0 };
   struct bcm2711_pin_lease_s lease = { 0 };
   struct bcm2711_pin_config_s pin = { .pin = 2, .state = { 0 } };
+  struct bcm2711_pin_config_s pull_pin = { .pin = 2, .state = { 0 } };
+  struct bcm2711_pinctrl_s *controller = NULL;
   uint32_t before[BCM2711_PINCTRL_SIZE / 4];
   unsigned int i;
 
@@ -110,6 +112,9 @@ int main(void)
          state.pull == BCM2711_PIN_PULL_UP && !state.latch_known);
   assert(raspi4b_pinctrl_read(27, &state) == 0 &&
          state.pull == BCM2711_PIN_PULL_DOWN);
+  assert(raspi4b_pinctrl_controller(NULL) == -EINVAL);
+  assert(raspi4b_pinctrl_controller(&controller) == 0 &&
+         controller == gpio.pinctrl);
   registers[0xe4 / 4] = 3u << 12; /* pin6 reserved pull value */
   assert(raspi4b_pinctrl_snapshot(&snapshot) == -ENOTSUP);
   assert(snapshot.count == 4); /* pin2..5 valid, pin6 fails */
@@ -121,11 +126,37 @@ int main(void)
   /* Even internal misuse of the common API cannot write via this adapter. */
   memcpy(before, registers, sizeof(before));
   assert(bcm2711_pinctrl_acquire(gpio.pinctrl, &lease, &pin, 1) == 0);
+  assert(raspi4b_pinctrl_enable_writes() == -EBUSY);
   pin.state.function = BCM2711_PIN_ALT0;
   assert(bcm2711_pinctrl_apply(&lease, &pin, 1) == -EPERM);
   assert(memcmp(before, registers, sizeof(before)) == 0);
   assert(bcm2711_pinctrl_release(&lease) == 0);
+  assert(raspi4b_pinctrl_enable_writes() == 0);
+  gpio.size = BCM2711_PINCTRL_SIZE - 4;
+  assert(gpio.pinctrl->ops.write(gpio.pinctrl->ops.context, 0, 1) == -EINVAL);
+  gpio.size = sizeof(registers);
+  assert(gpio.pinctrl->ops.write(gpio.pinctrl->ops.context, 0x18u, 1) ==
+         -EINVAL);
+  assert(gpio.pinctrl->ops.write(gpio.pinctrl->ops.context, 0x19u, 1) ==
+         -EINVAL);
+  assert(memcmp(before, registers, sizeof(before)) == 0);
+
+  /* Once explicitly enabled, callers still need a pin lease. Both mux and
+   * pull writes use only the validated register window and restore exactly.
+   */
+  pin = (struct bcm2711_pin_config_s){ .pin = 2, .state = { 0 } };
+  pull_pin.state.function = BCM2711_PIN_ALT0;
+  pull_pin.state.pull = BCM2711_PIN_PULL_UP;
+  assert(bcm2711_pinctrl_acquire(gpio.pinctrl, &lease, &pin, 1) == 0);
+  assert(raspi4b_pinctrl_enable_writes() == 0);
+  assert(bcm2711_pinctrl_apply(&lease, &pull_pin, 1) == 0);
+  assert(((registers[0] >> 6) & 7u) == BCM2711_PIN_ALT0);
+  assert(((registers[0xe4 / 4] >> 4) & 3u) == BCM2711_PIN_PULL_UP);
+  assert(bcm2711_pinctrl_restore(&lease) == 0);
+  assert(memcmp(before, registers, sizeof(before)) == 0);
+  assert(bcm2711_pinctrl_release(&lease) == 0);
   assert(!locked);
-  puts("BCM2711 pinctrl board: mapping bounds, snapshot and disabled writes passed.");
+  puts("BCM2711 pinctrl board: bounds, snapshot, explicit writes and restore "
+       "passed.");
   return 0;
 }

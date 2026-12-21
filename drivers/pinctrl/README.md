@@ -23,6 +23,14 @@ BCM2711 pull 编码核对
 （GPL-2.0-only）；未复制其实现。固定参考源 SHA-256：
 `9906531a8efcc036b3cdee48a4bbdaecd9aa25f7c74269168e9c1f090002667b`。
 
+板级`raspi4b_pinctrl`默认仍以只读回调绑定。独立入口
+`raspi4b_pinctrl_enable_writes()`仅在已验证`0xb4→0xf4` GPIO窗口、当前无
+lease/claim/reservation且唯一控制器匹配时，将回调升级为受限写入；它不
+授予任何引脚，调用者仍必须先取得lease。写回调只接受32位对齐的FSEL
+(`0x00..0x14`)、SET/CLR(`0x1c/0x20/0x28/0x2c`)和PUP_PDN(`0xe4..0xf0`)
+地址，其他只读/未验证偏移返回`-EINVAL`。升级对当前对象生命周期单向且
+幂等，重新注册仍从只读开始；物理电气安全仍由板级显式配置和lease负责。
+
 `CONFIG_BCM2711_PINCTRL` 默认关闭，目前构建限制为 ARM64 Pi 4B、flat、
 单核，复用同一 `bcm2711_gpio_s` 和 GPIO 自旋锁。公共驱动支持 GPIO0–57；
 板级必须验证唯一控制器映射（至少 `0xf4` 字节、32 位对齐）、DTB、

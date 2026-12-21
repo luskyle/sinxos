@@ -167,6 +167,12 @@ EMMC2 频率，不切换时钟或触发 USB 复位。
 `./tests/gpio/run_tests.sh` 使用寄存器和锁桩检查公共 BCM2711 GPIO
 两组寄存器、映射边界及复用保护，并以设备树夹具检查板级资源验证和
 BCM 2–27 接口边界；不验证真实电平或电气安全。
+板级 pinctrl 现默认保持只读；显式 `raspi4b_pinctrl_enable_writes` 只在映射
+完整、无 lease/claim/reservation 且控制器唯一时安装受限写回调，仅允许对齐的
+FSEL/SET/CLR/PUP_PDN 地址。板级模型在真实 GPIO/pinctrl 上验证活动 lease
+拒绝升级、错误/只读偏移拒绝、显式升级后的 mux/pull 写入与精确恢复、幂等
+升级和 controller getter；6 份错误源码全部编译并被断言拒绝。仍不代表任何
+引脚接线或外设电气条件已被授权。
 `./tests/watchdog/run_tests.sh` 用桩检查 BCM PM 复位操作的寄存器、
 屏障顺序和未复位时的错误路径，不模拟真实重启。
 `./tests/genet/run_mdio_tests.sh` 还用桩检查缓存诊断的操作顺序、
