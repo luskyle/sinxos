@@ -345,6 +345,16 @@ config HCI_CONTROLLER
 	  transactions, requiring matching Command Complete, zero status and exact
 	  response size. No features, ACL, vendor commands, firmware or pairing.
 
+config HCI_BCM_PATCH
+	bool "Broadcom Bluetooth HCD/minidriver downloader"
+	depends on HCI_TRANSPORT
+	default n
+	help
+	  Validate an externally supplied Broadcom minidriver blob before any
+	  command, issue Download Minidriver, bounded patch commands, and the
+	  required start/launch delays with verified status zero. No firmware blob,
+	  license, file path, BCM model selection or automatic hardware action.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64

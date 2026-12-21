@@ -5927,3 +5927,26 @@ ELF为`d37e987a662ab2b8947d918697882b99cdd4b398d2adb1ccaa2a7b310c4ab6c8`。
 证据见`/tmp/sinxos-bt-hci-caps-arm64-20261221`及
 `/tmp/sinxos-bt-hci-caps-archive-20261221`。尚无能力位策略、厂商命令/固件、
 ACL/LE连接或真机发现，不能记为蓝牙支持完成。
+
+### 2026-12-21：Broadcom HCD/minidriver 下载核心（无固件文件）
+
+默认关闭的`HCI_BCM_PATCH`接受调用者提供的外部许可Broadcom minidriver。
+记录为小端opcode、u8 plen与参数，不带H4指示符；本机未发现可用的
+BCM43455 HCD，因此项目没有新增或下载固件，也不把BLUETOOTH许可要求隐藏。
+
+发送硬件前先遍历完整blob，拒绝空、回绕、截短、尾记录参数不足及1..4096
+以外数量，确保末尾损坏不会先发Start。随后发Download Minidriver
+`0xfc2e`，只有匹配Command Complete/status0后才等待50ms；逐条补丁命令各用
+1..1000000µs绝对期限并同样要求完成/status0，全部成功后才等待250ms。
+任何错误立即停止，不重试、不重放，transport FAULT保持锁存。
+
+模型覆盖多命令blob、逐截断/合法边界、数量界、Start或后续status错误、
+Command Status拒绝、参数/H4序列、50/250ms延时和校验失败零硬件动作。
+9份错误源码全部编译成功并被断言拒绝，完整蓝牙回归、配置隔离及ARM64真实
+库/普通镜像/强制两API ELF通过。普通ELF SHA-256为
+`d378d4f75a0bbb4c137bc23fa0a6634ce547dbb077b6ab6a840c82fa1d3492fa`，镜像为
+`622e5a4ad3d94db0f0998a3a5af132354e0566278442cdf1d253812df54b085f`，强制两API
+ELF为`9cc8757f519d2bffda64a4f0c8e07cdaceb9fa0f21614510260aea0c89735c05`。
+证据见`/tmp/sinxos-hci-bcm-patch-arm64-20261221`及
+`/tmp/sinxos-hci-bcm-patch-archive-20261221`。尚无许可HCD输入、BCM型号/版本
+匹配策略、下载后Reset/版本复核、厂商配置或真机下载验收。

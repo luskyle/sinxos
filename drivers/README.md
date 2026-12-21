@@ -7,7 +7,7 @@
 | 目录 | 内容 |
 | --- | --- |
 | [clock](clock/README.md) | CPRMAN 时钟观测、有界 gate 启用/失败恢复及固件时钟查询 |
-| [bluetooth](bluetooth/README.md) | HCI H4 编解码、绝对期限事务及 Reset/Local Version/BD_ADDR 发现有界核心 |
+| [bluetooth](bluetooth/README.md) | HCI H4 编解码、绝对期限事务、能力查询与外部 Broadcom HCD 补丁下载核心 |
 | [dma](dma/README.md) | BCM2835/BCM2711 DMA 通道与缓存一致性拷贝 |
 | [gpio](gpio/README.md) | BCM2711 GPIO 与固件 expgpio |
 | [i2c](i2c/README.md) | BCM2711 BSC 轮询/重复起始核心与 OS master、deadline 与恢复隔离；尚无板级总线及真机验收 |

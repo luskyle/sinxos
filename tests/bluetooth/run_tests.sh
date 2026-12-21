@@ -12,8 +12,9 @@ hci_binary="$(mktemp)"
 transport_binary="$(mktemp)"
 controller_binary="$(mktemp)"
 adapter_binary="$(mktemp)"
+patch_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${fixture}"' EXIT
 
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
@@ -46,6 +47,14 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/bluetooth/hci_transport.c" \
   "${root}/drivers/bluetooth/hci_h4.c" -o "${adapter_binary}"
 "${adapter_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/bluetooth" "${root}/tests/bluetooth/test_bcm_patch.c" \
+  "${root}/drivers/bluetooth/hci_bcm_patch.c" \
+  "${root}/drivers/bluetooth/hci_transport.c" \
+  "${root}/drivers/bluetooth/hci_h4.c" -o "${patch_binary}"
+"${patch_binary}"
 
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \

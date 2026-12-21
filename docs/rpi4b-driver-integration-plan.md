@@ -772,3 +772,10 @@ ACL MTU、SCO MTU和ACL/SCO最大包数，位图原样发布，失败不改输�
 RASPI4B_BT_HCI同步包装三项能力。14份反向控制、完整蓝牙回归及ARM64真实
 库/普通镜像/强制10 API通过。尚无能力位策略、LE命令、厂商固件/命令、ACL
 或真实控制器，不能把查询通过算作蓝牙完成。
+
+2026-12-21 BCM补丁下载核心后续：新增默认关闭的`HCI_BCM_PATCH`，接收
+外部许可HCD minidriver blob，在写硬件前完整验证全部opcode/plen/参数及
+1..4096数量；通过后先Download Minidriver、等待50ms，再逐条有界命令并要求
+Complete/status0，最后250ms。中途或末尾畸形均拒绝，不自动重试/重放。
+9份反向控制、配置隔离及ARM64真实库/普通镜像/强制2 API通过。尚无许可HCD
+输入、型号/补丁策略、下载后Reset/版本复核或真机。

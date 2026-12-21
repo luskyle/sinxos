@@ -1670,3 +1670,11 @@ Size，覆盖64字节命令位图、8字节feature位图、ACL/SCO MTU及最大�
 错误源码编译成功并被断言拒绝，完整蓝牙回归及ARM64真实库/普通镜像/强制十
 API ELF通过。证据`/tmp/sinxos-bt-hci-caps-arm64-20261221`；尚无能力位策略、
 厂商固件、ACL或真实控制器。
+
+Broadcom HCD补丁下载回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译
+真实`hci_bcm_patch.c`，覆盖3条外部minidriver记录验证、各截断位置、命令边界、
+0/2/4097数量、空/回绕输入、完整校验前零硬件写、Start/补丁status错误、
+Command Status、参数原样H4编码、50/250ms延时和失败无后续命令。9份错误源码
+编译成功并被断言拒绝，配置隔离及ARM64真实库/普通镜像/强制两API ELF通过。
+证据`/tmp/sinxos-hci-bcm-patch-arm64-20261221`；尚无许可HCD文件、型号策略、
+下载后Reset/版本复核或真机。

@@ -68,3 +68,23 @@ SCO MTU、ACL/SCO packet count。BD_ADDR 严格复制 6 字节线序。
 错误 opcode 与传输 FAULT、大小端字段、异步回调、失败输出不变及空参数。
 14 份错误源码均编译成功并被断言拒绝；ARM64 真实库/普通镜像/强制十 API ELF
 通过。尚无真实控制器或真机证据。
+
+## Broadcom HCD/minidriver 补丁下载
+
+`hci_bcm_patch.c/.h` 通过默认关闭的 `CONFIG_HCI_BCM_PATCH` 构建，接受调用者
+提供的外部许可 HCD/minidriver 字节。记录格式对照 Linux 6.6 `btbcm.c`
+（GPL-2.0）协议行为独立实现：每条记录为小端 opcode、u8 参数长度与参数，
+没有 H4 指示符。项目不打包固件，也不关闭许可证约束。
+
+发送任何硬件命令前先遍历完整 blob，拒绝空输入、回绕、截短记录、参数越界
+或超过1..4096条上限；畸形尾记录不会留下部分下载。下载先发 Download
+Minidriver `0xfc2e`，成功 Command Complete/status0 后等待50ms，再逐条发补丁
+命令，每条独立使用1..1000000µs绝对期限并要求匹配 Complete/status0；全部成功
+后等待250ms。任何错误立即停止，不延时伪装成功、不重试或重放，transport
+FAULT保持锁存。
+
+主机测试覆盖多命令 blob、每个截断位置、合法命令边界、数量边界、Start/补丁
+状态错误、Command Status拒绝、写序列/参数、50/250ms延时和失败不改硬件。
+9份错误源码均编译成功并被断言拒绝；配置隔离及ARM64真实库/普通镜像/强制
+两API ELF通过。尚无许可HCD输入、BCM型号选择、固件需求判断、下载后Reset/
+版本复核或真实控制器。
