@@ -1461,3 +1461,14 @@ selftest默认关闭并拒绝缺early/platform。实际ARM64 early+selftest镜�
 强制36 API ELF无未解析符号。证据
 `/tmp/sinxos-framebuffer-session-manifest-20261221.json`。尚无真实板启动或
 物理显示器验收。
+
+Framebuffer字符设备回归（2026-12-21）：`tests/video/run_tests.sh` 新增通用
+`/dev/fb0` fops和BSP组合测试，覆盖open权限/拒绝标志、原始字节read/write、
+逐file f_pos、NULL/越界/回绕、精确脏范围flush、锁失败、SET/CUR/END seek、
+VIDEO/PLANE/VSCREEN/FSCREEN ioctl、RGB/BGR偏移、打开计数、注销busy、identity
+physical核对及session恢复重试。19份错误device/BSP源码全部编译并断言拒绝，
+前后基线通过；配置隔离确认generic默认关闭且缺surface拒绝，板级选项缺
+early/platform/generic或与selftest冲突拒绝。实际ARM64 early+device配置清洁
+构建真实库/启动镜像/强制38 API ELF，启动镜像包含设备注册入口及
+visual=unverified标记，独立ELF无未解析符号。证据
+`/tmp/sinxos-framebuffer-dev-manifest-20261221.json`。尚无真机VFS操作或显示验收。

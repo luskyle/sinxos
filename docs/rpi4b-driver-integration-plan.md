@@ -264,6 +264,12 @@ RASPI4B_FRAMEBUFFER_SELFTEST 通过session接管early缓冲，绘制八条RGB32�
 visual=unverified。session/平台/early合计25个编译成功反向控制、配置拒绝、
 ARM64诊断启动镜像/真实库/强制36 API ELF通过。尚无真实板启动或物理画面证据。
 
+2026-12-21 framebuffer /dev/fb0后续：默认关闭的BCM2835/RASPI4B_FRAMEBUFFER_DEV
+注册0666字符设备，提供有界原始字节读写、逐fd seek和VIDEO/PLANE/VSCREEN/
+FSCREEN只读metadata ioctl，写入精确flush；不支持mmap/pan/blank/模式/overlay/
+release。19个device/BSP反向控制、配置与互斥拒绝、ARM64启动设备镜像/真实库/
+强制38 API ELF通过。仍无真机VFS或物理显示验收。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

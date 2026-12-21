@@ -1,0 +1,494 @@
+/****************************************************************************
+ * drivers/video/bcm2835_framebuffer_dev.c
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#include "sinxos/arch/irq.h"
+#include "sinxos/errno.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/libs/mutex.h"
+#include "sinxos/libs/video/fb.h"
+#include "sinxos/string.h"
+
+#include "bcm2835_framebuffer_dev.h"
+
+static struct bcm2835_framebuffer_dev_s *device(struct file *file)
+{
+  if (file == NULL || file->f_inode == NULL)
+    {
+      return NULL;
+    }
+
+  struct bcm2835_framebuffer_dev_s *dev = file->f_inode->i_private;
+  return dev != NULL && dev->identity == dev && dev->registered ? dev : NULL;
+}
+
+static int open_flags_allowed(int flags)
+{
+  int access = flags & O_ACCMODE;
+
+  if (access != O_RDONLY && access != O_WRONLY && access != O_RDWR)
+    {
+      return -EINVAL;
+    }
+  if ((flags & (O_TRUNC | O_APPEND)) != 0)
+    {
+      return -EINVAL;
+    }
+  return 0;
+}
+
+static int access_allowed(int flags, bool reading)
+{
+  int ret = open_flags_allowed(flags);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  int access = flags & O_ACCMODE;
+  if (reading && access == O_WRONLY)
+    {
+      return -EBADF;
+    }
+  if (!reading && access == O_RDONLY)
+    {
+      return -EBADF;
+    }
+  return 0;
+}
+
+static int device_lock(struct bcm2835_framebuffer_dev_s *dev)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+
+  int ret = nxmutex_lock(&dev->lock);
+  return ret < 0 ? ret : 0;
+}
+
+static int device_unlock(struct bcm2835_framebuffer_dev_s *dev)
+{
+  int ret = nxmutex_unlock(&dev->lock);
+  return ret < 0 ? ret : 0;
+}
+
+static int framebuffer_open(struct file *filep)
+{
+  struct bcm2835_framebuffer_dev_s *dev = device(filep);
+  int ret;
+
+  if (dev == NULL)
+    {
+      return -ENODEV;
+    }
+  ret = open_flags_allowed(filep->f_oflags);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = device_lock(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!dev->registered || !dev->surface->active || dev->opens == ~0u)
+    {
+      device_unlock(dev);
+      return !dev->registered || !dev->surface->active ? -ENODEV : -EOVERFLOW;
+    }
+
+  dev->opens++;
+  filep->f_pos = 0;
+  return device_unlock(dev);
+}
+
+static int framebuffer_close(struct file *filep)
+{
+  struct bcm2835_framebuffer_dev_s *dev = device(filep);
+  int ret;
+
+  if (dev == NULL)
+    {
+      return -ENODEV;
+    }
+  ret = device_lock(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (dev->opens == 0)
+    {
+      device_unlock(dev);
+      return -EUCLEAN;
+    }
+  dev->opens--;
+  return device_unlock(dev);
+}
+
+static ssize_t framebuffer_read(struct file *filep, char *buffer, size_t length)
+{
+  struct bcm2835_framebuffer_dev_s *dev = device(filep);
+  int ret;
+
+  if (dev == NULL)
+    {
+      return -ENODEV;
+    }
+  ret = access_allowed(filep->f_oflags, true);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (length == 0)
+    {
+      return 0;
+    }
+  if (buffer == NULL)
+    {
+      return -EINVAL;
+    }
+
+  ret = device_lock(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!dev->registered || !dev->surface->active)
+    {
+      device_unlock(dev);
+      return -ENODEV;
+    }
+
+  off_t position = filep->f_pos;
+  uint32_t size = dev->surface->size_bytes;
+  if (position < 0 || (uint64_t)position > size)
+    {
+      device_unlock(dev);
+      return -ERANGE;
+    }
+  if (length > size - (uint32_t)position)
+    {
+      device_unlock(dev);
+      return -ERANGE;
+    }
+
+  memmove(buffer, dev->surface->memory + position, length);
+  filep->f_pos = position + (off_t)length;
+  return device_unlock(dev) < 0 ? -EIO : (ssize_t)length;
+}
+
+static ssize_t framebuffer_write(struct file *filep, const char *buffer,
+                                 size_t length)
+{
+  struct bcm2835_framebuffer_dev_s *dev = device(filep);
+  int ret;
+
+  if (dev == NULL)
+    {
+      return -ENODEV;
+    }
+  ret = access_allowed(filep->f_oflags, false);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (length == 0)
+    {
+      return 0;
+    }
+  if (buffer == NULL)
+    {
+      return -EINVAL;
+    }
+
+  ret = device_lock(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!dev->registered || !dev->surface->active)
+    {
+      device_unlock(dev);
+      return -ENODEV;
+    }
+
+  off_t position = filep->f_pos;
+  uint32_t size = dev->surface->size_bytes;
+  if (position < 0 || (uint64_t)position > size)
+    {
+      device_unlock(dev);
+      return -ERANGE;
+    }
+  if (length > size - (uint32_t)position)
+    {
+      device_unlock(dev);
+      return -ERANGE;
+    }
+
+  memmove(dev->surface->memory + position, buffer, length);
+  dev->surface->io.flush(dev->surface->io.context,
+                         (uintptr_t)dev->surface->memory + position, length);
+  filep->f_pos = position + (off_t)length;
+  return device_unlock(dev) < 0 ? -EIO : (ssize_t)length;
+}
+
+static off_t framebuffer_seek(struct file *filep, off_t offset, int whence)
+{
+  struct bcm2835_framebuffer_dev_s *dev = device(filep);
+  int64_t base;
+  int64_t position;
+
+  if (dev == NULL)
+    {
+      return -ENODEV;
+    }
+  if (!dev->registered || !dev->surface->active)
+    {
+      return -ENODEV;
+    }
+
+  if (whence == SEEK_SET)
+    {
+      base = 0;
+    }
+  else if (whence == SEEK_CUR)
+    {
+      base = filep->f_pos;
+    }
+  else if (whence == SEEK_END)
+    {
+      base = dev->surface->size_bytes;
+    }
+  else
+    {
+      return -EINVAL;
+    }
+
+  if ((offset > 0 && base > INT64_MAX - (int64_t)offset) ||
+      (offset < 0 && base < INT64_MIN - (int64_t)offset))
+    {
+      return -EOVERFLOW;
+    }
+  position = base + offset;
+  if (position < 0 || (uint64_t)position > dev->surface->size_bytes)
+    {
+      return -ERANGE;
+    }
+
+  filep->f_pos = (off_t)position;
+  return filep->f_pos;
+}
+
+static int framebuffer_ioctl(struct file *filep, int command, unsigned long arg)
+{
+  struct bcm2835_framebuffer_dev_s *dev = device(filep);
+  int ret;
+
+  if (dev == NULL)
+    {
+      return -ENODEV;
+    }
+  ret = device_lock(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!dev->registered || !dev->surface->active)
+    {
+      device_unlock(dev);
+      return -ENODEV;
+    }
+
+  struct bcm2835_framebuffer_surface_s *surface = dev->surface;
+  if (command == FBIOGET_VIDEOINFO)
+    {
+      if (arg == 0)
+        {
+          ret = -EINVAL;
+        }
+      else
+        {
+          struct fb_videoinfo_s info;
+          memset(&info, 0, sizeof(info));
+          info.fmt = FB_FMT_RGB32;
+          info.xres = (fb_coord_t)surface->width;
+          info.yres = (fb_coord_t)surface->height;
+          info.nplanes = 1;
+          memcpy((void *)arg, &info, sizeof(info));
+          ret = 0;
+        }
+    }
+  else if (command == FBIOGET_PLANEINFO)
+    {
+      if (arg == 0 || surface->pitch_bytes > UINT16_MAX)
+        {
+          ret = arg == 0 ? -EINVAL : -EOVERFLOW;
+        }
+      else
+        {
+          struct fb_planeinfo_s info;
+          memset(&info, 0, sizeof(info));
+          info.fbmem = surface->memory;
+          info.fblen = surface->size_bytes;
+          info.stride = (fb_coord_t)surface->pitch_bytes;
+          info.display = 0;
+          info.bpp = 32;
+          info.xres_virtual = surface->width;
+          info.yres_virtual = surface->height;
+          memcpy((void *)arg, &info, sizeof(info));
+          ret = 0;
+        }
+    }
+  else if (command == FBIOGET_VSCREENINFO)
+    {
+      if (arg == 0)
+        {
+          ret = -EINVAL;
+        }
+      else
+        {
+          struct fb_var_screeninfo info;
+          memset(&info, 0, sizeof(info));
+          info.xres = surface->width;
+          info.yres = surface->height;
+          info.xres_virtual = surface->width;
+          info.yres_virtual = surface->height;
+          info.bits_per_pixel = 32;
+          info.red.length = info.green.length = info.blue.length = 8;
+          if (surface->pixel_order == BCM2835_FRAMEBUFFER_RGB)
+            {
+              info.red.offset = 0;
+              info.green.offset = 8;
+              info.blue.offset = 16;
+            }
+          else
+            {
+              info.red.offset = 16;
+              info.green.offset = 8;
+              info.blue.offset = 0;
+            }
+          info.vmode = FB_VMODE_NONINTERLACED;
+          memcpy((void *)arg, &info, sizeof(info));
+          ret = 0;
+        }
+    }
+  else if (command == FBIOGET_FSCREENINFO)
+    {
+      if (arg == 0)
+        {
+          ret = -EINVAL;
+        }
+      else
+        {
+          struct fb_fix_screeninfo info;
+          memset(&info, 0, sizeof(info));
+          memcpy(info.id, "bcm2835fb", sizeof("bcm2835fb"));
+          info.smem_start = (unsigned long)dev->physical_start;
+          info.smem_len = surface->size_bytes;
+          info.type = FB_TYPE_PACKED_PIXELS;
+          info.visual = FB_VISUAL_TRUECOLOR;
+          info.line_length = surface->pitch_bytes;
+          info.accel = FB_ACCEL_NONE;
+          memcpy((void *)arg, &info, sizeof(info));
+          ret = 0;
+        }
+    }
+  else
+    {
+      ret = -ENOTTY;
+    }
+
+  return device_unlock(dev) < 0 ? -EIO : ret;
+}
+
+static const struct file_operations g_framebuffer_fops =
+{
+  .open = framebuffer_open,
+  .close = framebuffer_close,
+  .read = framebuffer_read,
+  .write = framebuffer_write,
+  .seek = framebuffer_seek,
+  .ioctl = framebuffer_ioctl,
+};
+
+int bcm2835_framebuffer_dev_register(
+  struct bcm2835_framebuffer_dev_s *dev, const char *path,
+  struct bcm2835_framebuffer_surface_s *surface, uintptr_t physical_start)
+{
+  size_t length;
+  int ret;
+
+  if (dev == NULL || path == NULL || surface == NULL ||
+      !surface->active || surface->memory == NULL || physical_start == 0 ||
+      path[0] != '/')
+    {
+      return -EINVAL;
+    }
+  if (dev->identity != NULL)
+    {
+      return -EBUSY;
+    }
+  length = strlen(path);
+  if (length == 0 || length >= sizeof(dev->path))
+    {
+      return -EINVAL;
+    }
+
+  memset(dev, 0, sizeof(*dev));
+  memcpy(dev->path, path, length + 1u);
+  ret = nxmutex_init(&dev->lock);
+  if (ret < 0)
+    {
+      memset(dev, 0, sizeof(*dev));
+      return ret;
+    }
+  dev->surface = surface;
+  dev->physical_start = physical_start;
+  dev->identity = dev;
+  dev->registered = true;
+  ret = register_driver(dev->path, &g_framebuffer_fops, 0666, dev);
+  if (ret < 0)
+    {
+      nxmutex_destroy(&dev->lock);
+      memset(dev, 0, sizeof(*dev));
+      return ret;
+    }
+  return 0;
+}
+
+int bcm2835_framebuffer_dev_unregister(
+  struct bcm2835_framebuffer_dev_s *dev)
+{
+  int ret;
+
+  if (dev == NULL || dev->identity != dev || !dev->registered)
+    {
+      return -ENODEV;
+    }
+  ret = device_lock(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (dev->opens != 0)
+    {
+      device_unlock(dev);
+      return -EBUSY;
+    }
+
+  ret = unregister_driver(dev->path);
+  if (ret < 0)
+    {
+      device_unlock(dev);
+      return ret;
+    }
+  dev->registered = false;
+  ret = device_unlock(dev);
+  nxmutex_destroy(&dev->lock);
+  memset(dev, 0, sizeof(*dev));
+  return ret;
+}

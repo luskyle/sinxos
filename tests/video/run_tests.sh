@@ -7,9 +7,12 @@ binary="$(mktemp)"
 surface_binary="$(mktemp)"
 bus_binary="$(mktemp)"
 platform_binary="$(mktemp)"
+dev_binary="$(mktemp)"
+board_dev_binary="$(mktemp)"
 fixture="$(mktemp)"
 trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
-  "${platform_binary}" "${fixture}"' EXIT
+  "${platform_binary}" "${dev_binary}" "${board_dev_binary}" \
+  "${fixture}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -DCONFIG_ARCH_DCACHE \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -78,4 +81,22 @@ gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
 "${platform_binary}" "${fixture}"
 "${platform_binary}" "${fixture}" session
 "${platform_binary}" "${fixture}" selftest
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer \
+  -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}" \
+  -I"${root}/drivers/video" \
+  "${root}/tests/video/test_dev.c" \
+  "${root}/drivers/video/bcm2835_framebuffer_dev.c" \
+  "${root}/drivers/video/bcm2835_framebuffer_surface.c" -o "${dev_binary}"
+"${dev_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer \
+  -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${root}/drivers/video" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_board_dev.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_framebuffer_dev.c" \
+  -o "${board_dev_binary}"
+"${board_dev_binary}"
 echo "BCM2835 firmware framebuffer tests passed."

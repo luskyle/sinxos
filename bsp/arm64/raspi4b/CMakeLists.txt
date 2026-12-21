@@ -90,9 +90,19 @@ if(CONFIG_RASPI4B_FRAMEBUFFER_PLATFORM)
                                 src/raspi4b_framebuffer_platform_board.c
                                 src/raspi4b_framebuffer_session.c)
 endif()
+if(CONFIG_RASPI4B_FRAMEBUFFER_DEV)
+  if(NOT CONFIG_RASPI4B_FRAMEBUFFER_EARLY OR
+     NOT CONFIG_RASPI4B_FRAMEBUFFER_PLATFORM OR
+     NOT CONFIG_BCM2835_FRAMEBUFFER_DEV OR
+     CONFIG_RASPI4B_FRAMEBUFFER_SELFTEST)
+    message(FATAL_ERROR "Framebuffer device requires early reservation, platform provider and exclusive diagnostic configuration")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_framebuffer_dev.c)
+endif()
 if(CONFIG_RASPI4B_FRAMEBUFFER_SELFTEST)
   if(NOT CONFIG_RASPI4B_FRAMEBUFFER_EARLY OR
-     NOT CONFIG_RASPI4B_FRAMEBUFFER_PLATFORM)
+     NOT CONFIG_RASPI4B_FRAMEBUFFER_PLATFORM OR
+     CONFIG_RASPI4B_FRAMEBUFFER_DEV)
     message(FATAL_ERROR "Framebuffer diagnostic requires early reservation and platform provider")
   endif()
   target_sources(board PRIVATE src/raspi4b_framebuffer_selftest.c)

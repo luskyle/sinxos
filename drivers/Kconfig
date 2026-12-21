@@ -155,6 +155,17 @@ config BCM2835_FRAMEBUFFER_SURFACE
 	  reject overlap/bounds/format errors. It does not allocate or map memory,
 	  interpret colour words, release firmware buffers or register a device.
 
+config BCM2835_FRAMEBUFFER_DEV
+	bool "Character framebuffer device over a BCM2835 CPU surface"
+	depends on BCM2835_FRAMEBUFFER_SURFACE
+	default n
+	help
+	  Register a caller-owned resident surface as a 0666 character device.
+	  Raw bounded reads/writes use per-file position and flush written byte
+	  ranges. Read-only video/plane/variable/fixed metadata ioctls are provided.
+	  Mode changes, mmap, pan, blank, cursor, overlay and firmware release are
+	  not implemented by this device layer.
+
 config BCMGENET_MDIO
 	bool "Broadcom GENET MDIO controller"
 	depends on ARCH_ARM64

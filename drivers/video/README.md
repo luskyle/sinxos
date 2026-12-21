@@ -249,3 +249,48 @@ flush_all并从CPU映射读回八个中心像素验证。会话保持打开，�
 以上只证明专用镜像能完成软件图样、读回和cache clean顺序。尚无真实板启动
 记录、物理显示器图样/颜色/位置检查、HDMI模式/EDID/HPD、blank/电源状态、
 颜色字节序转换或OS framebuffer节点；全部20类目标和原物理恢复顺序保持。
+
+
+## `/dev/fb0` 字符设备与只读 metadata（2026-12-21，未做真机VFS/物理显示验收）
+
+默认关闭的`CONFIG_BCM2835_FRAMEBUFFER_DEV`在
+`drivers/video/bcm2835_framebuffer_dev.c/.h`注册resident surface为0666字符设备。
+设备不分配或映射内存、不改变分辨率、不调用firmware release；owner必须保持
+surface mapping和session存活直到unregister成功。unregister拒绝仍有打开文件
+描述的节点，并在注销失败时保留设备。
+
+每个file描述符以独立f_pos进行原始native-endian字节read/write。读写完整
+预检NULL、方向、负位置/越界/回绕，失败不修改内存、位置或调用flush；write成功
+后只flush实际写入字节区间，read不改显示内存。lseek支持SET/CUR/END并拒绝负数、
+溢出和超出`size_bytes`的位置。open拒绝未知access、O_TRUNC、O_APPEND，计数
+有界；read/write互斥串行，中断上下文、关闭不匹配及注销故障保留明确错误。
+
+ioctl支持FBIOGET_VIDEOINFO、FBIOGET_PLANEINFO、FBIOGET_VSCREENINFO和
+FBIOGET_FSCREENINFO：报告packed RGB32、一plane、实际width/height/pitch/CPU mapping
+长度/identity physical起点，并根据RGB/BGR给出红绿蓝bit offset。第四个alpha字节
+没有解释为透明度。FBIOPAN_DISPLAY、模式设置、mmap、blank、电源、vsync、cursor、
+overlay、颜色转换均未实现；未知或只写命令返回not supported错误，不伪装成功。
+
+`RASPI4B_FRAMEBUFFER_DEV`依赖early保留与platform provider，选择通用设备并
+与启动彩色条diagnostic互斥。BSP glue只在DMA alias还原的physical等于CPU
+identity指针时注册，初始化失败保持/重试session recover，注销先撤node再关闭
+session。`board_late_initialize`成功注册后打印
+`FRAMEBUFFERDEV REGISTERED /dev/fb0 visual=unverified`；该字符串不证明VFS运行期
+路径、连接显示器或画面已被观察。
+
+`bash tests/video/run_tests.sh` 新增通用设备与BSP组合夹具，覆盖open方向/标志、
+NULL与越界读写、读写f_pos、精确flush长度、SEEK_SET/CUR/END与溢出、四个ioctl
+字段、RGB/BGR偏移、锁失败、打开计数、注销错误与session恢复重试。19个错误
+device/board glue源码全部编译并被断言拒绝，前后基线通过；配置隔离确认通用
+设备默认关闭、缺surface拒绝，板级设备缺early/platform/generic或与selftest
+冲突拒绝。
+
+实际ARM64 early+device配置清洁构建真实generic/BSP设备、session/provider/bus/
+surface/mailbox库、启动ELF/镜像和强制保留38个相关API的独立ELF；启动镜像
+实际包含`raspi4b_framebuffer_dev_initialize`、generic注册和visual=unverified
+标记，独立ELF `nm -u`为空，既有RWX LOAD告警保留。证据
+`/tmp/sinxos-framebuffer-dev-manifest-20261221.json`。
+
+尚无真实板启动、实际VFS open/read/write/ioctl、物理屏幕像素或失败恢复验收。
+显示模式/EDID/HPD、blank/电源管理、颜色转换、mmap/页翻转、cursor/overlay和
+全部20类剩余缺项保持。

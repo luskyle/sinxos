@@ -38,7 +38,7 @@
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | 尚未验证。                                                                                                                                                   | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
-| HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话及默认关闭的启动彩色条诊断已有模型和ARM64链接；没有真实板启动、HDMI控制、OS节点或显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
+| HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
 | 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。 | RNG 输出尚未接入熵池或完成熵质量评估；thermal 尚无持续监控、告警/降频或通用 thermal 框架支持。 |
@@ -5281,3 +5281,41 @@ RWX LOAD告警保留。证据
 本阶段没有真机输出、物理图样或画面验收；不能宣称显示器、HDMI模式/EDID/HPD、
 blank/电源管理、颜色字节序转换、OS framebuffer节点或页翻转已完成。本轮无
 串口命令、镜像加载、SD写入或U-Boot修改；全部20类范围和原物理恢复顺序保持。
+
+
+### 2026-12-21：framebuffer /dev/fb0 字符设备（无真机VFS/物理显示验收）
+
+默认关闭的 BCM2835_FRAMEBUFFER_DEV/RASPI4B_FRAMEBUFFER_DEV 将resident CPU surface
+注册为0666字符节点。设备不分配/映射内存、不改分辨率、不释放firmware缓冲；
+owner必须保持mapping/session存活直到注销。注销拒绝仍有打开描述的节点，失败
+时保留设备。BSP glue只在DMA alias还原的physical等于surface CPU identity指针
+时注册；session初始化/注册失败保留可恢复状态，注销先撤node再关闭session。
+
+每个file描述符有独立f_pos，原始native-endian字节read/write完整预检NULL、方向、
+负位置/越界/回绕，失败不改变内存、位置或flush；成功write只flush实际写入区间。
+lseek支持SET/CUR/END并拒绝负数、溢出和超出size的位置。open校验access，拒绝
+O_TRUNC/O_APPEND并计数；操作互斥，中断上下文和关闭不匹配明确拒绝。
+
+ioctl返回VIDEOINFO、PLANEINFO、VSCREENINFO和FSCREENINFO：packed RGB32、一plane、
+真实尺寸/pitch/映射长度/identity physical、RGB或BGR位域偏移。第四字节不作alpha
+解释；mmap、模式设置、pan、blank、电源、vsync、cursor、overlay和颜色转换没有
+实现，未知命令返回not supported。board_late_initialize成功注册后打印
+FRAMEBUFFERDEV REGISTERED /dev/fb0 visual=unverified。
+
+bash tests/video/run_tests.sh 新增通用设备fops与BSP组合夹具，覆盖权限/方向/标志、
+原始读写与f_pos、边界、精确flush、seek、四种metadata ioctl、RGB/BGR、锁失败、
+打开计数、注销busy和session恢复重试。19份错误device/BSP源码全部编译并被断言
+拒绝，前后基线通过；配置隔离验证generic默认关闭、缺surface拒绝，以及板级
+选项缺early/platform/generic或与selftest冲突拒绝。实际ARM64 early+device配置
+清洁构建真实库、启动ELF/镜像和强制保留38个相关API的独立ELF；启动镜像包含
+设备注册入口/visual=unverified标记，独立ELF nm -u为空，既有RWX LOAD告警保留。
+证据 /tmp/sinxos-framebuffer-dev-manifest-20261221.json。
+
+| 构建 | 启动设备镜像 SHA-256 | 独立三十八API ELF SHA-256 |
+| --- | --- | --- |
+| 实际板配置 + early + /dev/fb0 | ff3a2c8c7089670e42100bb427725ffcc2c4ced5f0eac4d62b003ef53e3dbc68 | 939d3165cb96f3e24e55af44c038c49422fb4093fea400e18b692e30b9994dba |
+
+没有真实板启动、实际VFS open/read/write/seek/ioctl、物理屏幕像素或失败恢复
+证据；不能据此宣称显示器、模式/EDID/HPD、blank/电源、mmap/页翻转、颜色转换、
+cursor/overlay或全部20类完成。本轮无串口命令、镜像加载、SD写入或U-Boot修改；
+原物理恢复顺序和全部20类范围保持。

@@ -186,12 +186,25 @@ config RASPI4B_FRAMEBUFFER_EARLY
 config RASPI4B_FRAMEBUFFER_SELFTEST
 	bool "Draw a framebuffer test pattern during board initialization"
 	depends on RASPI4B_FRAMEBUFFER_EARLY && RASPI4B_FRAMEBUFFER_PLATFORM
+	depends on !RASPI4B_FRAMEBUFFER_DEV
 	default n
 	help
 	  Adopt the pre-heap firmware framebuffer, draw eight solid bars, flush
 	  the full buffer, verify sampled pixels, and leave the session open so the
 	  pattern can be observed on a physical display. Prints an unverified visual
 	  marker. Intended only for a dedicated diagnostic image.
+
+config RASPI4B_FRAMEBUFFER_DEV
+	bool "Register the Raspberry Pi 4B framebuffer as /dev/fb0"
+	depends on RASPI4B_FRAMEBUFFER_EARLY && RASPI4B_FRAMEBUFFER_PLATFORM
+	depends on !RASPI4B_FRAMEBUFFER_SELFTEST
+	select BCM2835_FRAMEBUFFER_DEV
+	default n
+	help
+	  Adopt the pre-heap buffer, register /dev/fb0 and expose bounded raw
+	  read/write, lseek and read-only framebuffer metadata ioctls. The node
+	  remains owned until an explicit unregister. Mode changes, mmap, pan,
+	  blank, vsync, overlay and physical display acceptance are not implied.
 
 config RASPI4B_PINCTRL
 	bool "Read Raspberry Pi 4B header mux and pull configuration"

@@ -10,6 +10,10 @@
 #  include "sinxos/arch/arch.h"
 #  include "raspi4b_framebuffer_selftest.h"
 #endif
+#ifdef CONFIG_RASPI4B_FRAMEBUFFER_DEV
+#  include "sinxos/arch/arch.h"
+#  include "raspi4b_framebuffer_dev.h"
+#endif
 #ifdef CONFIG_RASPI4B_RNG200
 int raspi4b_rng200_register(void);
 #endif
@@ -110,6 +114,25 @@ void board_late_initialize(void)
     if (ret < 0)
       {
         raspi4b_console_error("draw framebuffer diagnostic", ret);
+      }
+    else
+      {
+        while (*marker != '\0')
+          {
+            up_putc(*marker++);
+          }
+      }
+  }
+#endif
+
+#ifdef CONFIG_RASPI4B_FRAMEBUFFER_DEV
+  {
+    const char *marker = "FRAMEBUFFERDEV REGISTERED /dev/fb0 visual=unverified\n";
+
+    ret = raspi4b_framebuffer_dev_initialize();
+    if (ret < 0)
+      {
+        raspi4b_console_error("register /dev/fb0", ret);
       }
     else
       {
