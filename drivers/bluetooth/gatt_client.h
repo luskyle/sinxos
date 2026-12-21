@@ -28,7 +28,8 @@ enum hci_gatt_client_result_e
   HCI_GATT_CLIENT_DESCRIPTORS_COMPLETE,
   HCI_GATT_CLIENT_READ_COMPLETE,
   HCI_GATT_CLIENT_WRITE_COMPLETE,
-  HCI_GATT_CLIENT_READ_BLOB_COMPLETE
+  HCI_GATT_CLIENT_READ_BLOB_COMPLETE,
+  HCI_GATT_CLIENT_CONFIRMATION_SENT
 };
 
 #define HCI_GATT_MAX_SERVICES 8u
@@ -62,6 +63,14 @@ struct hci_gatt_descriptor_s
   uint8_t uuid[16];
 };
 
+struct hci_gatt_notification_s
+{
+  uint16_t handle;
+  uint16_t value_length;
+  bool indication;
+  uint8_t value[HCI_GATT_MAX_VALUE];
+};
+
 struct hci_gatt_client_s
 {
   struct hci_gatt_client_s *identity;
@@ -93,6 +102,8 @@ struct hci_gatt_client_s
   uint16_t write_length;
   uint16_t pending_write_handle;
   uint16_t pending_write_length;
+  bool notification_valid;
+  struct hci_gatt_notification_s notification;
 };
 
 /* Bind one healthy ACL scheduler and dedicated LE handle. Local ATT MTU must
@@ -147,6 +158,15 @@ int hci_gatt_client_write_attribute(struct hci_gatt_client_s *client,
                                     uint16_t handle, const uint8_t *value,
                                     size_t value_length);
 
+/* Incoming Notification/Indication PDUs are stored in one bounded resident
+ * slot without disturbing an active request transaction. A second notification
+ * before clearing/confirming the first enters FAULT. clear_notification is a
+ * pure release. confirm_indication queues ATT Confirmation only from IDLE and
+ * clears the stored indication after the queue succeeds; pump reports
+ * CONFIRMATION_SENT once the byte is written. */
+int hci_gatt_client_clear_notification(struct hci_gatt_client_s *client);
+int hci_gatt_client_confirm_indication(struct hci_gatt_client_s *client);
+
 /* Send at most one ACL fragment while SENDING. Once all bytes are written the
  * state becomes WAITING even if completion credits remain outstanding.
  * Returns 1 after one write, 0 when waiting/no credit/not sending, or error.
@@ -160,8 +180,9 @@ int hci_gatt_client_pump(struct hci_gatt_client_s *client,
  * terminate the active transaction and return to IDLE; a matching Error
  * Response also terminates it. Unexpected frames or malformed data enter
  * FAULT; idle timeout is healthy, while any transport, reassembly or callback
- * error also enters FAULT. Other Events use the explicit callback. This client
- * assumes the dedicated handle carries only CID4.
+ * error also enters FAULT. Notifications/indications are consumed into the
+ * bounded notification slot in any healthy state. Other Events use the
+ * explicit callback. This client assumes the dedicated handle carries only CID4.
  */
 int hci_gatt_client_receive(
   struct hci_gatt_client_s *client, unsigned int timeout_us,

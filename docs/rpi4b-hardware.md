@@ -6487,3 +6487,22 @@ MTU下23字节响应拒绝和BUSY/参数。GATT客户端累计58份错误源码�
 ELF为`554b4a72d89b3c5f2b822eb144e1c04223af51c77f241fa58640776af48c69b1`。
 证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无自动长读循环、长写、
 通知订阅、worker、配对或真机，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：GATT 通知与指示确认（模型，无订阅策略）
+
+`GATT_CLIENT`增加单槽常驻通知缓冲，在空闲或请求SENDING/WAITING期间消费
+ATT Notification/Indication而不干扰当前事务。校验handle非零、有效MTU与516
+容量；未清槽前再收到通知返回EBUSY并进入FAULT，不能覆盖未消费数据。
+clear_notification仅释放槽；confirm_indication仅在IDLE且待处理为指示时排队
+CID4 ATT Confirmation，队列成功后才清槽，pump将字节写出后发布
+CONFIRMATION_SENT并回IDLE。
+
+模型覆盖IDLE通知/指示、重复通知背压、clear、Read等待期间插入指示、忙时拒绝
+确认、Confirmation字节/pump结果、超MTU/零handle拒绝。GATT客户端累计65份错误
+源码均编译成功并被断言拒绝，完整蓝牙回归通过。真实BSP ARM64库/普通ELF与
+镜像/强制十三API ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。普通ELF
+SHA-256为`ab855b58afd6cb5c9c1f074ff42bb64caf40fbf0e22a41209229672635ad9696`，
+镜像为`1a160858691021c10256fca8f16277c6997f36333c692c589a467d801688a29c`，
+强制十三API ELF为`c873a0d44f63271cb2f0e1fc3f6d5fefb01b443c162a03ed3c39ed5137c58145`。
+证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无自动订阅策略、持久
+队列、worker、配对或真机，蓝牙与全部20类硬件支持仍未完成。

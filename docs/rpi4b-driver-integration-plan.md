@@ -978,3 +978,11 @@ offset)，经CID4/ACL发送Read Blob Request，仅接受Read Blob Response或匹
 控制、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制十一API ELF通过。
 尚无自动长读循环/长写/订阅/worker/配对或真机，蓝牙及全部20类硬件目标继续
 未完成。
+
+2026-12-21 GATT通知与指示确认后续：`GATT_CLIENT`新增单槽通知缓冲，可在
+IDLE或请求SENDING/WAITING期间消费Notification/Indication且不破坏事务；重复
+通知未清槽时返回EBUSY并隔离。clear纯释放，confirm仅在IDLE对指示排队CID4
+Confirmation，队列成功才清槽，pump写出后发布CONFIRMATION_SENT。GATT累计65份
+反向控制、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制十三API ELF通过。
+尚无自动订阅策略/持久队列/worker/配对或真机，蓝牙及全部20类硬件目标继续
+未完成。

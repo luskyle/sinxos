@@ -123,7 +123,7 @@ static void successful_exchange(void)
          client.peer_mtu == 48 && client.mtu == 48 &&
          client.error_code == 0);
   assert(hci_gatt_client_receive(&client, 100, NULL, NULL, &received) ==
-         -EINVAL);
+         -ETIMEDOUT);
 }
 
 static void error_response_and_restart(void)
@@ -918,6 +918,91 @@ static void write_attribute_faults(void)
          -EPROTO && client.state == HCI_GATT_CLIENT_FAULT && tx.fault);
 }
 
+static void notifications_and_confirmations(void)
+{
+  const uint8_t notification[] =
+    {2, 0x23, 0x31, 9, 0, 5, 0, 4, 0, 0x1b, 0x22, 0, 0xaa, 0xbb};
+  const uint8_t indication[] =
+    {2, 0x23, 0x31, 9, 0, 5, 0, 4, 0, 0x1d, 0x22, 0, 0xaa, 0xbb};
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 9, 2, 64, notification,
+        sizeof(notification));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(received && client.notification_valid &&
+         !client.notification.indication &&
+         client.notification.handle == 0x22 &&
+         client.notification.value_length == 2 &&
+         client.notification.value[0] == 0xaa &&
+         client.notification.value[1] == 0xbb);
+  model.input = notification;
+  model.input_length = sizeof(notification);
+  model.input_offset = 0;
+  assert(hci_gatt_client_receive(&client, 1000, NULL, NULL, &received) ==
+         -EBUSY && client.state == HCI_GATT_CLIENT_FAULT && tx.fault);
+
+  setup(&transport, &tx, &client, 9, 2, 64, notification,
+        sizeof(notification));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_clear_notification(&client) &&
+         !client.notification_valid &&
+         client.notification.handle == 0);
+
+  setup(&transport, &tx, &client, 9, 2, 64, indication,
+        sizeof(indication));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.notification_valid && client.notification.indication);
+  assert(hci_gatt_client_confirm_indication(&client) == 0);
+  assert(client.state == HCI_GATT_CLIENT_SENDING &&
+         !client.notification_valid);
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_CONFIRMATION_SENT);
+  const uint8_t confirmation[] = {1, 0, 4, 0, 0x1e};
+  check_write(0, HCI_ACL_PB_COMPLETE, sizeof(confirmation), confirmation);
+  assert(hci_gatt_client_confirm_indication(&client) == -EINVAL);
+
+  const uint8_t sequence[] =
+    {4, 0x13, 5, 1, 0x23, 1, 1, 0,
+     2, 0x23, 0x31, 9, 0, 5, 0, 4, 0, 0x1d, 0x22, 0, 0xaa, 0xbb,
+     2, 0x23, 0x31, 6, 0, 2, 0, 4, 0, 0x0b, 0x33};
+  setup(&transport, &tx, &client, 9, 2, 64, sequence, sizeof(sequence));
+  assert(!hci_gatt_client_read_attribute(&client, 1));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_WAITING &&
+         client.notification_valid && client.notification.indication &&
+         hci_gatt_client_confirm_indication(&client) == -EBUSY);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_READ_COMPLETE);
+  assert(!hci_gatt_client_confirm_indication(&client));
+  assert(hci_gatt_client_pump(&client, 100) == 1 &&
+         client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_CONFIRMATION_SENT);
+
+  uint8_t oversized[33] =
+    {2, 0x23, 0x31, 28, 0, 24, 0, 4, 0, 0x1b, 0x22, 0};
+  memset(oversized + 12, 0x5a, 21);
+  setup(&transport, &tx, &client, 9, 2, 64, oversized,
+        sizeof(oversized));
+  assert(hci_gatt_client_receive(&client, 1000, NULL, NULL, &received) ==
+         -EPROTO && client.state == HCI_GATT_CLIENT_FAULT && tx.fault);
+
+  const uint8_t zero_handle[] =
+    {2, 0x23, 0x31, 7, 0, 3, 0, 4, 0, 0x1b, 0, 0};
+  setup(&transport, &tx, &client, 9, 2, 64, zero_handle,
+        sizeof(zero_handle));
+  assert(hci_gatt_client_receive(&client, 1000, NULL, NULL, &received) ==
+         -EPROTO && client.state == HCI_GATT_CLIENT_FAULT && tx.fault);
+
+  assert(hci_gatt_client_clear_notification(NULL) == -ENODEV);
+  assert(hci_gatt_client_confirm_indication(NULL) == -ENODEV);
+}
+
 static void validation_and_collision(void)
 {
   const uint8_t empty[] = {0};
@@ -943,7 +1028,7 @@ static void validation_and_collision(void)
   assert(hci_gatt_client_receive(NULL, 1, NULL, NULL, &received) == -ENODEV);
   assert(hci_gatt_client_receive(&client, 1, NULL, NULL, NULL) == -EINVAL);
   assert(hci_gatt_client_receive(&client, 1, NULL, NULL, &received) ==
-         -EINVAL);
+         -ETIMEDOUT);
   assert(hci_gatt_client_pump(&client, 0) == -EINVAL);
   assert(client.state == HCI_GATT_CLIENT_IDLE);
 
@@ -984,6 +1069,7 @@ int main(void)
   read_blob_basic_and_faults();
   write_attribute_basic_and_limits();
   write_attribute_faults();
+  notifications_and_confirmations();
   validation_and_collision();
   puts("GATT client tests passed.");
   return 0;

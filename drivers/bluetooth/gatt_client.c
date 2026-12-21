@@ -15,6 +15,7 @@
 #define GATT_TRANSACTION_READ 5u
 #define GATT_TRANSACTION_WRITE 6u
 #define GATT_TRANSACTION_READ_BLOB 7u
+#define GATT_TRANSACTION_CONFIRM 8u
 
 static uint16_t little16(const uint8_t *value)
 {
@@ -381,6 +382,52 @@ int hci_gatt_client_write_attribute(struct hci_gatt_client_s *client,
   return ret;
 }
 
+int hci_gatt_client_clear_notification(struct hci_gatt_client_s *client)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  client->notification_valid = false;
+  memset(&client->notification, 0, sizeof(client->notification));
+  return 0;
+}
+
+int hci_gatt_client_confirm_indication(struct hci_gatt_client_s *client)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (client->state == HCI_GATT_CLIENT_FAULT || client->tx->fault ||
+      client->tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (client->state != HCI_GATT_CLIENT_IDLE)
+    {
+      return -EBUSY;
+    }
+  if (!client->notification_valid || !client->notification.indication)
+    {
+      return -EINVAL;
+    }
+  uint8_t att[1];
+  size_t att_length;
+  int ret = att_encode_confirmation(att, sizeof(att), &att_length);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = queue_request(client, att, att_length, 0, GATT_TRANSACTION_CONFIRM);
+  if (ret == 0)
+    {
+      client->notification_valid = false;
+      memset(&client->notification, 0, sizeof(client->notification));
+    }
+  return ret;
+}
+
 int hci_gatt_client_pump(struct hci_gatt_client_s *client,
                          unsigned int timeout_us)
 {
@@ -414,7 +461,15 @@ int hci_gatt_client_pump(struct hci_gatt_client_s *client,
     }
   if (sent)
     {
-      client->state = HCI_GATT_CLIENT_WAITING;
+      if (client->transaction == GATT_TRANSACTION_CONFIRM)
+        {
+          client->result = HCI_GATT_CLIENT_CONFIRMATION_SENT;
+          client->state = HCI_GATT_CLIENT_IDLE;
+        }
+      else
+        {
+          client->state = HCI_GATT_CLIENT_WAITING;
+        }
     }
   return ret;
 }
@@ -422,10 +477,6 @@ int hci_gatt_client_pump(struct hci_gatt_client_s *client,
 static int dispatch_att(struct hci_gatt_client_s *client,
                         const struct l2cap_basic_frame_s *frame)
 {
-  if (client->state != HCI_GATT_CLIENT_WAITING)
-    {
-      return fail(client, -EPROTO);
-    }
   if (frame->cid != ATT_CID_FIXED)
     {
       return fail(client, -EPROTONOSUPPORT);
@@ -435,6 +486,38 @@ static int dispatch_att(struct hci_gatt_client_s *client,
   if (ret < 0)
     {
       return fail(client, ret);
+    }
+  if (pdu.opcode == ATT_OP_NOTIFICATION ||
+      pdu.opcode == ATT_OP_INDICATION)
+    {
+      struct att_handle_value_s value;
+      ret = att_decode_notification(&pdu, pdu.opcode, &value);
+      if (ret < 0)
+        {
+          return fail(client, ret);
+        }
+      if (value.handle == 0 || client->notification_valid ||
+          (uint32_t)pdu.length + 1u > client->mtu ||
+          value.value_length > HCI_GATT_MAX_VALUE)
+        {
+          return fail(client, client->notification_valid ? -EBUSY : -EPROTO);
+        }
+      struct hci_gatt_notification_s notification;
+      memset(&notification, 0, sizeof(notification));
+      notification.handle = value.handle;
+      notification.value_length = value.value_length;
+      notification.indication = pdu.opcode == ATT_OP_INDICATION;
+      if (value.value_length != 0)
+        {
+          memcpy(notification.value, value.value, value.value_length);
+        }
+      client->notification = notification;
+      client->notification_valid = true;
+      return 0;
+    }
+  if (client->state != HCI_GATT_CLIENT_WAITING)
+    {
+      return fail(client, -EPROTO);
     }
   if (pdu.opcode == ATT_OP_ERROR_RESPONSE)
     {
@@ -742,7 +825,8 @@ int hci_gatt_client_receive(
     {
       return -EUCLEAN;
     }
-  if (client->state != HCI_GATT_CLIENT_SENDING &&
+  if (client->state != HCI_GATT_CLIENT_IDLE &&
+      client->state != HCI_GATT_CLIENT_SENDING &&
       client->state != HCI_GATT_CLIENT_WAITING)
     {
       return -EINVAL;

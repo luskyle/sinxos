@@ -1892,3 +1892,11 @@ value、Error Response、错误opcode、默认MTU超长响应、BUSY和参数。
 ELF与镜像/强制十一API ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。
 证据`/tmp/sinxos-gatt-client-arm64-20261221`；无自动长读循环/长写/订阅/worker
 或真机。
+
+GATT通知与指示确认回归（2026-12-21）：扩展`test_gatt_client.c`，验证IDLE
+通知、未消费通知背压、显式clear、IDLE指示、事务等待中指示不破坏Read响应、
+忙时禁止confirm、Confirmation H4/CID4字节及CONFIRMATION_SENT、超MTU和零handle
+拒绝。GATT客户端累计65份错误实现编译成功并被断言拒绝，完整蓝牙回归及真实
+BSP ARM64库/普通ELF与镜像/强制十三API ELF通过，强制ELF无未解析符号，普通
+镜像无GATT入口。证据`/tmp/sinxos-gatt-client-arm64-20261221`；无自动订阅策略/
+持久队列/worker或真机。

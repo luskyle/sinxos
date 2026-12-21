@@ -519,3 +519,17 @@ opcode、默认MTU下23字节响应拒绝和BUSY/参数错误。GATT客户端反
 份全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/
 强制十一API ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。尚无自动
 长读循环、长写、通知订阅、worker、配对或真机。
+
+`GATT_CLIENT`现有单槽常驻通知缓冲，可在空闲或请求SENDING/WAITING期间消费
+ATT Notification/Indication，不打断当前事务。客户端校验handle非零、有效MTU
+和516字节上限，保持indication标志与完整value；未clear/confirm前再收到通知
+返回`-EBUSY`并进入FAULT，避免静默覆盖。`clear_notification`只释放单槽；
+`confirm_indication`仅在IDLE且槽内为指示时排队ATT Confirmation，不提前清除，
+队列成功后才清槽；pump在Confirmation全部写出后发布CONFIRMATION_SENT并回到
+IDLE，不等待并不存在的响应。
+
+模型验证空闲通知/指示、重复通知背压、clear、指示在普通Read事务等待期间到达
+时不破坏结果、确认忙时拒绝、确认字节、pump收敛、超MTU与零handle拒绝。GATT
+客户端反向控制累计65份全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP
+ARM64库/普通ELF与镜像/强制十三API ELF通过，强制ELF无未解析符号，普通镜像无
+GATT入口。尚无订阅自动发现/协议栈策略、持久队列、worker、配对或真机。
