@@ -182,6 +182,15 @@ AUX_ENABLES共享门控回归（2026-12-21）：`tests/clock/run_tests.sh`直接
 完整蓝牙/时钟回归及配置隔离通过；ARM64真实库/普通镜像/强制3 API ELF通过，
 普通镜像无蓝牙/平台入口。证据`/tmp/sinxos-bt-platform-arm64-20261221`；父频
 持续稳定仍为调用者契约，无boot绑定、HCI或真机。
+
+蓝牙端到端设备组合回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译
+真实`raspi4b_bt_device.c`、平台provider和共享AUX门控，以独立bus模型验证
+进程内唯一owner、正常TX/RX、关闭后复用、完整失败清理、保留故障与
+`recover_close`、release失败保留owner、父频取得拒绝、中断拒绝及板级入口
+参数边界。11份错误源码全部编译成功并被断言拒绝，前后基线、完整蓝牙/时钟
+回归及配置隔离通过；ARM64真实库/普通镜像/强制六API ELF通过，普通镜像无
+蓝牙设备/平台/总线/门控入口。证据`/tmp/sinxos-bt-device-arm64-20261221`；
+boot启动调用、HCI固件/协议和真机验收仍未完成。
 `./tests/gpio/run_tests.sh` 使用寄存器和锁桩检查公共 BCM2711 GPIO
 两组寄存器、映射边界及复用保护，并以设备树夹具检查板级资源验证和
 BCM 2–27 接口边界；不验证真实电平或电气安全。

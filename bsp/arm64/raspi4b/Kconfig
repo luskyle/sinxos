@@ -247,6 +247,18 @@ config RASPI4B_BT_PLATFORM
 	  caller still owns a continuous parent-rate guarantee. No boot entry,
 	  HCI command, firmware download or hardware acceptance.
 
+config RASPI4B_BT_DEVICE
+	bool "Build the composed Raspberry Pi 4B Bluetooth UART device"
+	depends on RASPI4B_BT_BUS && RASPI4B_BT_PLATFORM
+	depends on RASPI4B_FIRMWARE && RASPI4B_PINCTRL
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Compose the unique Bluetooth UART owner, real gate/power provider,
+	  runtime-FDT resource discovery, six-pin original snapshot and bounded
+	  board pinctrl writes. Initialization configures UART and powers the
+	  radio; no boot call, HCI command, firmware download or acceptance.
+
 config RASPI4B_I2S_TONE
 	bool "Run a bounded 48 kHz I2S TX diagnostic during board init"
 	depends on RASPI4B_I2S_DEVICE && !RASPI4B_I2S_PROBE && !RASPI4B_I2S_AUDIO_BOOT

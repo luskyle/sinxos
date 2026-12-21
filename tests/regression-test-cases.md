@@ -593,6 +593,7 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | BT-002 | A/H | 默认关闭BCM2835_AUX_UART轮询核心：分频/误差、8N1配置、TX/RX期限、CTS仅约束TX、RX错误不阻断TX且失败清零整段缓冲、写读回/失败停机、外部漂移及恢复/注销；恢复关闭RX/TX/IER并核对原LCR/BAUD/MCR，原CNTL非零时能经restore完整归还。13份错误源码编译成功并被拒绝；配置隔离与ARM64真实库/普通镜像/强制9 API通过。未取得时钟/引脚/BT_ON、无HCI/蓝牙协议或真机收发。 |
 | BT-003 | A/H | 默认关闭RASPI4B_BT_BUS组合真实蓝牙资源、mini UART与共享pinctrl：六脚租约保持GPIO14/15控制台ALT0且不写，配置GPIO30..33 ALT5；平台先取得AUX clock0/稳定父时钟并断电，随后UART 230400/自动流控、BT_ON上电；关闭按UART→断电→pin→平台顺序。部分初始化、CTS/RX/UART/引脚/时钟/上下电/释放故障全部保留并可显式恢复；13份反向控制、配置隔离及ARM64普通镜像/强制5 API通过。实际门控/CPRMAN/固件GPIO适配器、HCI或真机未完成。 |
 | BT-004 | A/H | 默认关闭RASPI4B_BT_PLATFORM取得前/后核对稳定父频，使用真实共享AUX门控bit0并保留其他位；先强制BT_ON关断，上电写读回后等待120ms并复核父频，关闭先断电再恢复释放门控。覆盖已上电、写前/写后/回读错误、父频漂移、引脚/门控漂移和释放失败重试；12份反向控制、配置隔离及ARM64真实库/普通镜像/强制3 API通过。持续父频仍由调用者保证，无boot绑定、HCI或真机验收。 |
+| BT-005 | A/H | 默认关闭RASPI4B_BT_DEVICE以唯一owner串接provider和bus；板级入口从当前FDT、已初始化CPRMAN/固件GPIO、唯一写可用pinctrl和六脚原快照组成设备。完整失败清理不发布、保留故障可recover、普通close失败不清owner、中断拒绝；11份反向控制、配置隔离及ARM64真实库/普通镜像/强制6 API通过。尚无boot调用、HCI或真机。 |
 | HW-013 | H | 显式运行 `test_rpi4b_hardware_vfs.py --allow-write`，只使用不存在的新根目录：核验 RAM/保留区、已知双分区及 SD 镜像长度/CRC，验证点路径、修改保护、复制覆盖和正常重启内容 → 实际输出匹配；完整 MBR 与 48 MiB 系统分区 CRC32 前后及清理后不变，清理后重启目录仍不存在。CRC32 不等于 SHA-256；失败保留现场，不自动删除既有目录或 saveenv。 |
 | HW-014 | H | 有环境与镜像备份、可用串口和回退路径时，测试 SD 优先自动启动：正确长度及 CRC → 软件复位后进入 SD shell；临时设置错误 CRC → 拒绝 SD 镜像并进入既有网络回退；再次复位 → 恢复 SD 启动。断电重上电及其他回退故障分别记录，不能由软件复位推断。 |
 

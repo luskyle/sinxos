@@ -7,8 +7,9 @@ binary="$(mktemp)"
 uart_binary="$(mktemp)"
 bus_binary="$(mktemp)"
 platform_binary="$(mktemp)"
+device_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${fixture}"' EXIT
 
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
@@ -73,3 +74,13 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_bt_platform.c" \
   "${root}/drivers/clock/bcm2835_aux_gate.c" -o "${platform_binary}"
 "${platform_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/spi/include" \
+  -I"${root}/tests/gpio/include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/bluetooth/test_device.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_bt_device.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_bt_platform.c" \
+  "${root}/drivers/clock/bcm2835_aux_gate.c" -o "${device_binary}"
+"${device_binary}"

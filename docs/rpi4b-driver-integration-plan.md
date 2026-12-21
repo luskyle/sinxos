@@ -727,3 +727,12 @@ BT bus平台回调接到共享AUX门控bit0、CPRMAN VPU观测和固件expgpio `
 不确定时保留供重试。12份反向控制、配置隔离和ARM64真实库/普通镜像/强制
 3 API通过。父频两次/多次观测仍不等于持续稳定保证；尚无boot参数/引脚
 快照绑定、HCI固件下载、协议或真机。
+
+2026-12-21 蓝牙端到端设备组合后续：新增默认关闭的`RASPI4B_BT_DEVICE`，
+以进程内唯一owner串接真实provider与BT bus。板级初始化从当前运行时FDT
+解析资源，要求全局CPRMAN已初始化，准备mailbox/固件GPIO，再在无租约/占用
+时开放受限pinctrl写入，读取GPIO14/15和GPIO30..33准确原状态后进入真实
+bus；identity AUX映射和ARM generic timer作为UART I/O。bus初始化完整清理
+失败不发布，保留故障则发布供`recover_close`继续，普通close失败不清owner；
+11份反向控制、配置隔离及ARM64真实库/普通镜像/强制6 API通过。尚无boot
+调用该入口、HCI命令/固件/协议或真机，蓝牙及全硬件目标保持未完成。

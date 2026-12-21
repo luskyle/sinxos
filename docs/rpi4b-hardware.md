@@ -5771,3 +5771,31 @@ ELF为`a47bd174ebfd46f6479e22e2eaaa4f9fe3ab4fb9cae1ece291f328a62d0bda97`。
 `/tmp/sinxos-bt-platform-archive-20261221`。尚无使用该适配器建立总线实例的
 启动绑定/原引脚快照入口、HCI固件下载、Bluetooth协议、配对或真机证据；
 蓝牙与全硬件目标仍未完成。
+
+### 2026-12-21：蓝牙端到端 UART 设备组合（未注册启动调用）
+
+默认关闭的`RASPI4B_BT_DEVICE`把进程内唯一蓝牙owner、平台provider和
+BT bus组成一个设备。注入式入口供主机模型串接完整组件；板级入口从当前
+运行时FDT重新校验蓝牙资源，要求全局CPRMAN已经初始化，通过mailbox初始化
+固件expgpio 0，并在pinctrl无租约/占用时显式开放受限写权限。随后读取
+GPIO14/15与GPIO30..33的准确原状态，绑定identity AUX UART映射与ARM
+generic timer，再进入真实bus初始化。父频率仍是显式48MHz类调用者契约，
+不能由一次CPRMAN观测推导出持续稳定保证。
+
+初始化成功才发布ready设备；bus完整清理失败不保留owner，清理不确定或
+bus仍有身份时保留故障设备供`recover_close`继续。普通close遇到bus故障
+不能清除owner；数据路径把bus硬件故障传播到设备并拒绝后续操作，恢复
+关闭成功后才清空地址与owner。板级入口启用pinctrl写入是不可逆的板级
+适配器状态，但本身不改pin；只有之后真实bus取得六脚租约才写BT四脚。
+
+模型以真实provider/共享AUX门控连接独立bus模型，覆盖唯一owner、TX/RX、
+关闭后复用、完整失败清理、保留故障/恢复、release失败保留、父频拒绝、
+中断拒绝和板级入口参数边界。11份错误源码全部编译成功并被断言拒绝，前后
+基线、完整蓝牙/时钟回归及配置隔离通过。ARM64真实库、普通镜像和强制六API
+ELF链接通过，普通镜像无蓝牙/平台/总线/门控入口。普通ELF SHA-256为
+`69d69a0f8b5e76694af0caf43e64bb9219a60a64c947a56f135dedcc23a0295d`，镜像为
+`957fb7212e74e76f405537d66464633f708b01cf3a056f6c1c197a4c84e69b33`，强制六API
+ELF为`cd524b25a1d56b3b8129da7014337ecd33200506ea90f97e5f4aa94c7d0ce0fe`。
+证据见`/tmp/sinxos-bt-device-arm64-20261221`及
+`/tmp/sinxos-bt-device-archive-20261221`。尚无boot调用该设备、HCI命令/
+固件下载、Bluetooth协议、配对或真机证据；蓝牙和全硬件目标未完成。
