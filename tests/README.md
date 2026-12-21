@@ -1833,3 +1833,12 @@ Type Value/Read By Type请求与响应、handle范围、UUID16/128、响应格�
 编译成功并被断言拒绝，完整蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF与
 镜像/强制二十八API ELF通过，强制ELF无未解析符号，普通镜像无ATT入口。证据
 `/tmp/sinxos-att-basic-arm64-20261221`；无GATT事务/数据库/配对或真机。
+
+GATT MTU端到端客户端回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译
+真实gatt_client/att/l2cap/ACL重组/ACL调度/流控/transport/H4，验证ATT
+Exchange MTU经CID4两片发送、1额度暂停与补额继续、完成包归还、两片响应重组、
+MTU取小、Error Response与重启、其他Event/超时、错误/意外CID与opcode、低MTU、
+畸形L2CAP/续片、无回调和队列冲突。15份错误实现编译成功并被断言拒绝，完整
+蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF与镜像/强制五API ELF通过，
+强制ELF无未解析符号，普通镜像无GATT客户端入口。证据
+`/tmp/sinxos-gatt-client-arm64-20261221`；无worker/服务发现/订阅/配对或真机。

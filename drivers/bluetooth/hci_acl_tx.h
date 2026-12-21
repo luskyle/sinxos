@@ -58,6 +58,11 @@ int hci_acl_tx_queue(struct hci_acl_tx_s *tx, uint16_t handle,
  */
 int hci_acl_tx_send_one(struct hci_acl_tx_s *tx, unsigned int timeout_us);
 
+/* Query whether all bytes of the resident PDU for handle have been written to
+ * the transport. Completion credits may still be outstanding. */
+int hci_acl_tx_sent(const struct hci_acl_tx_s *tx, uint16_t handle,
+                    bool *sent);
+
 /* Apply one Number Of Completed Packets event to scheduler and credit state.
  * The entire event is checked before either state changes. Unknown or
  * inactive handles, over-completion and malformed entries leave state intact.

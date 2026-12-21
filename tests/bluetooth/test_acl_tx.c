@@ -131,7 +131,10 @@ static void fragmentation_and_credits(void)
 
   setup(&transport, &tx, 3, 2, complete_one, sizeof(complete_one));
   assert(!hci_acl_tx_queue(&tx, 0x123, payload, sizeof(payload)));
+  bool sent = true;
+  assert(!hci_acl_tx_sent(&tx, 0x123, &sent) && !sent);
   assert(hci_acl_tx_send_one(&tx, 1000) == 1);
+  assert(!hci_acl_tx_sent(&tx, 0x123, &sent) && !sent);
   check_write(0, 0x123, HCI_ACL_PB_FIRST_FLUSHABLE, payload, 3);
   assert(hci_acl_tx_send_one(&tx, 1000) == 1);
   check_write(1, 0x123, HCI_ACL_PB_CONTINUATION, payload + 3, 3);
@@ -143,6 +146,7 @@ static void fragmentation_and_credits(void)
          tx.slots[0].active && tx.slots[0].packets_completed == 1);
   assert(hci_acl_tx_send_one(&tx, 1000) == 1);
   check_write(2, 0x123, HCI_ACL_PB_CONTINUATION, payload + 6, 1);
+  assert(!hci_acl_tx_sent(&tx, 0x123, &sent) && sent);
   assert(hci_acl_tx_send_one(&tx, 1000) == 0 && model.write_count == 3);
 
   model.input = complete_two;
@@ -151,6 +155,7 @@ static void fragmentation_and_credits(void)
   assert(!hci_acl_tx_receive(&tx, 1000, NULL, NULL, NULL, NULL, &received));
   assert(tx.flow.available_packets == 2 && !tx.slots[0].active &&
          !tx.flow.slots[0].active);
+  assert(hci_acl_tx_sent(&tx, 0x123, &sent) == -ENODEV);
   assert(!hci_acl_tx_queue(&tx, 0x123, payload, 1));
   assert(hci_acl_tx_uninitialize(&tx) == -EBUSY);
 
@@ -385,6 +390,9 @@ static void write_faults_and_validation(void)
   assert(hci_acl_tx_complete_event(&tx, NULL, &count) == -EINVAL);
   struct hci_h4_event_packet_s event = {0};
   assert(hci_acl_tx_complete_event(&tx, &event, NULL) == -EINVAL);
+  assert(hci_acl_tx_sent(NULL, 1, &received) == -ENODEV);
+  assert(hci_acl_tx_sent(&tx, 0x1000, &received) == -EINVAL);
+  assert(hci_acl_tx_sent(&tx, 1, NULL) == -EINVAL);
 }
 
 static void explicit_recovery(void)

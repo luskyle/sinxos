@@ -418,3 +418,25 @@ opcode/长度/范围不修改输出；编码器复用安全前缀/负载移动�
 累计27份错误源码均编译成功并被断言拒绝；完整蓝牙回归、配置隔离及真实BSP
 ARM64库/普通ELF与镜像/强制二十八API ELF通过，强制ELF无未解析符号，普通
 镜像无ATT入口。尚无GATT属性数据库、特征声明解析、发现事务、配对或真机。
+
+## GATT MTU 端到端事务
+
+`hci_acl_tx_sent`新增只读查询，用于判断handle的常驻PDU是否已全部写入transport
+（流控完成包仍可为在途）。`gatt_client.c/.h`通过默认关闭的
+`CONFIG_GATT_CLIENT`构建，绑定独占的ACL调度器与一个专用LE handle，本地MTU
+限制23..517，初始化不发包。
+
+`exchange_mtu`把ATT Exchange MTU Request编成L2CAP CID4帧并排入该handle，只有
+IDLE且队列成功才进入SENDING并清旧结果。`pump`每次最多写一个ACL分片；全部
+字节写出即转WAITING，不受完成包额度尚未归还影响。`receive`组合真实
+scheduler/transport/重组/L2CAP/ATT：完成包事件由调度器消费，ACL分片进入
+重组，只有完整CID4帧才解码。匹配Exchange MTU Response时取local/peer较小值
+并成功收敛；匹配request-opcode的Error Response保留error code并收敛；其他
+opcode、CID、畸形帧、错误匹配或回调失败进入FAULT并保持传输FAULT，不重试。
+
+模型真实发送两片L2CAP/ATT请求、受1额度限制暂停/补额度继续、完成包归还、
+两片响应重组、成功MTU协商、Error Response与重新发起、其他Event、空闲超时、
+意外/错误CID/低MTU/错误匹配/畸形长度、坏续片、无回调、队列冲突和失败状态。
+15份错误源码均编译成功并被断言拒绝；完整蓝牙回归、配置隔离及真实BSP ARM64
+库/普通ELF与镜像/强制五API ELF通过，强制ELF无未解析符号，普通镜像无GATT
+客户端入口。尚无持续worker、多事务队列、服务发现/订阅、配对或真机。

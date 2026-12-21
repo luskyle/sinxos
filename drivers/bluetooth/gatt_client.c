@@ -1,0 +1,262 @@
+/****************************************************************************
+ * drivers/bluetooth/gatt_client.c
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#include "sinxos/errno.h"
+#include "sinxos/string.h"
+#include "gatt_client.h"
+
+static bool valid(struct hci_gatt_client_s *client)
+{
+  return client != NULL && client->identity == client &&
+         client->tx != NULL && client->tx->identity == client->tx;
+}
+
+static int normal(int ret)
+{
+  return ret > 0 ? -EIO : ret;
+}
+
+static int fail(struct hci_gatt_client_s *client, int error)
+{
+  client->state = HCI_GATT_CLIENT_FAULT;
+  return normal(error);
+}
+
+int hci_gatt_client_initialize(struct hci_gatt_client_s *client,
+                               struct hci_acl_tx_s *tx, uint16_t handle,
+                               uint16_t local_mtu)
+{
+  if (client == NULL || tx == NULL || tx->identity != tx ||
+      client->identity != NULL || handle > HCI_H4_ACL_HANDLE_MASK ||
+      local_mtu < ATT_MIN_MTU || local_mtu > ATT_MAX_PDU)
+    {
+      return -EINVAL;
+    }
+  if (tx->fault || tx->transport == NULL || tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  memset(client, 0, sizeof(*client));
+  client->tx = tx;
+  client->handle = handle;
+  client->local_mtu = local_mtu;
+  client->mtu = local_mtu;
+  hci_acl_reassembly_begin(&client->reassembly);
+  client->identity = client;
+  return 0;
+}
+
+int hci_gatt_client_exchange_mtu(struct hci_gatt_client_s *client)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (client->state == HCI_GATT_CLIENT_FAULT || client->tx->fault ||
+      client->tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (client->state != HCI_GATT_CLIENT_IDLE)
+    {
+      return -EBUSY;
+    }
+  uint8_t att[3];
+  size_t att_length;
+  int ret = att_encode_exchange_mtu(ATT_OP_EXCHANGE_MTU_REQUEST,
+                                    client->local_mtu, att, sizeof(att),
+                                    &att_length);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  uint8_t frame[L2CAP_BASIC_HEADER_SIZE + sizeof(att)];
+  size_t frame_length;
+  ret = l2cap_basic_encode(ATT_CID_FIXED, att, att_length, frame,
+                           sizeof(frame), &frame_length);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = hci_acl_tx_queue(client->tx, client->handle, frame, frame_length);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  hci_acl_reassembly_begin(&client->reassembly);
+  client->expected_opcode = ATT_OP_EXCHANGE_MTU_REQUEST;
+  client->peer_mtu = 0;
+  client->mtu = client->local_mtu;
+  client->error_code = 0;
+  client->result = HCI_GATT_CLIENT_NONE;
+  client->state = HCI_GATT_CLIENT_SENDING;
+  return 0;
+}
+
+int hci_gatt_client_pump(struct hci_gatt_client_s *client,
+                         unsigned int timeout_us)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (client->state == HCI_GATT_CLIENT_FAULT || client->tx->fault ||
+      client->tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (timeout_us == 0 || timeout_us > 1000000u)
+    {
+      return -EINVAL;
+    }
+  if (client->state != HCI_GATT_CLIENT_SENDING)
+    {
+      return 0;
+    }
+  int ret = hci_acl_tx_send_one(client->tx, timeout_us);
+  if (ret < 0)
+    {
+      return fail(client, ret);
+    }
+  bool sent;
+  int query = hci_acl_tx_sent(client->tx, client->handle, &sent);
+  if (query < 0)
+    {
+      return fail(client, query);
+    }
+  if (sent)
+    {
+      client->state = HCI_GATT_CLIENT_WAITING;
+    }
+  return ret;
+}
+
+static int dispatch_att(struct hci_gatt_client_s *client,
+                        const struct l2cap_basic_frame_s *frame)
+{
+  if (client->state != HCI_GATT_CLIENT_WAITING)
+    {
+      return fail(client, -EPROTO);
+    }
+  if (frame->cid != ATT_CID_FIXED)
+    {
+      return fail(client, -EPROTONOSUPPORT);
+    }
+  struct att_pdu_s pdu;
+  int ret = att_parse(frame->payload, frame->payload_length, &pdu);
+  if (ret < 0)
+    {
+      return fail(client, ret);
+    }
+  if (pdu.opcode == ATT_OP_EXCHANGE_MTU_RESPONSE)
+    {
+      uint16_t peer;
+      ret = att_decode_exchange_mtu(&pdu, ATT_OP_EXCHANGE_MTU_RESPONSE,
+                                    &peer);
+      if (ret < 0)
+        {
+          return fail(client, ret);
+        }
+      client->peer_mtu = peer;
+      client->mtu = peer < client->local_mtu ? peer : client->local_mtu;
+      client->result = HCI_GATT_CLIENT_MTU_COMPLETE;
+      client->state = HCI_GATT_CLIENT_IDLE;
+      return 0;
+    }
+  if (pdu.opcode == ATT_OP_ERROR_RESPONSE)
+    {
+      struct att_error_response_s error;
+      ret = att_decode_error_response(&pdu, &error);
+      if (ret < 0)
+        {
+          return fail(client, ret);
+        }
+      if (error.request_opcode != client->expected_opcode)
+        {
+          return fail(client, -EPROTO);
+        }
+      client->error_code = error.error_code;
+      client->result = HCI_GATT_CLIENT_ERROR_RESPONSE;
+      client->state = HCI_GATT_CLIENT_IDLE;
+      return 0;
+    }
+  return fail(client, -EPROTO);
+}
+
+struct gatt_receive_s
+{
+  struct hci_gatt_client_s *client;
+  hci_transport_event_fn callback;
+  void *argument;
+};
+
+static int gatt_event(void *argument,
+                      const struct hci_h4_event_packet_s *event)
+{
+  struct gatt_receive_s *route = argument;
+  if (route->callback == NULL)
+    {
+      return -ENOMSG;
+    }
+  return normal(route->callback(route->argument, event));
+}
+
+static int gatt_acl(void *argument,
+                    const struct hci_h4_acl_packet_s *packet)
+{
+  struct gatt_receive_s *route = argument;
+  struct hci_gatt_client_s *client = route->client;
+  struct hci_acl_reassembly_result_s acl;
+  int ret = hci_acl_reassembly_feed(&client->reassembly, packet, &acl);
+  if (ret <= 0)
+    {
+      return ret < 0 ? fail(client, ret) : 0;
+    }
+  struct l2cap_basic_frame_s frame;
+  ret = l2cap_frame_from_acl(&acl, &frame);
+  if (ret < 0)
+    {
+      return fail(client, ret);
+    }
+  return dispatch_att(client, &frame);
+}
+
+int hci_gatt_client_receive(
+  struct hci_gatt_client_s *client, unsigned int timeout_us,
+  hci_transport_event_fn event_callback, void *event_argument,
+  bool *received)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (received == NULL)
+    {
+      return -EINVAL;
+    }
+  if (timeout_us == 0 || timeout_us > 1000000u)
+    {
+      return -EINVAL;
+    }
+  if (client->state == HCI_GATT_CLIENT_FAULT || client->tx->fault ||
+      client->tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (client->state != HCI_GATT_CLIENT_SENDING &&
+      client->state != HCI_GATT_CLIENT_WAITING)
+    {
+      return -EINVAL;
+    }
+  struct gatt_receive_s route =
+    {client, event_callback, event_argument};
+  int ret = hci_acl_tx_receive(client->tx, timeout_us, gatt_event, &route,
+                               gatt_acl, &route, received);
+  if (ret < 0 && ret != -ETIMEDOUT)
+    {
+      return fail(client, ret);
+    }
+  return ret;
+}

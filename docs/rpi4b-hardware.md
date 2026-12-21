@@ -6351,3 +6351,23 @@ ELF无未解析符号，普通镜像无ATT入口。普通ELF SHA-256为
 ELF为`875eaa31e3a15e4c1b560b574c31ce5c7cb41384eda4a45506650ac2a3c650ba`。
 证据见`/tmp/sinxos-att-basic-arm64-20261221`及归档。尚无GATT特征声明解析、
 属性数据库、发现事务、配对或真机ATT包，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：GATT MTU 端到端事务（模型，无真机）
+
+新增`hci_acl_tx_sent`查询与默认关闭的`GATT_CLIENT`。客户端绑定独占ACL调度器
+和专用LE handle，把ATT Exchange MTU Request构造成L2CAP CID4帧排入调度器；
+pump每轮至多发送一个分片，全部字节写出后转WAITING，不等待完成额度归还。
+receive组合真实transport、完成包消费、ACL重组、L2CAP与ATT：只有完整CID4
+帧匹配Exchange MTU Response或对应Error Response时才收敛，成功MTU取local/
+peer较小值；意外opcode/CID、低MTU、畸形帧/续片或回调错误进入FAULT且不重试。
+
+模型覆盖两片请求、1额度暂停与补充后继续、两片响应重组、成功/错误响应与
+重新发起、其他Event、超时、协议/CID/续片故障、无回调、队列冲突和参数校验。
+15份错误源码均编译成功并被断言拒绝，完整蓝牙回归和配置隔离通过。真实BSP
+ARM64库/普通ELF与镜像/强制五API ELF通过，强制ELF无未解析符号，普通镜像无
+GATT客户端入口。普通ELF SHA-256为
+`ef63bfcfc80a69206cb610445894c7a5e02245cc1e5a6b24177e9c16d50131f0`，镜像为
+`4a8249b6afbcfe74d3bca1aa6009a0e769e823401b614aba82094ecad120585c`，强制五API
+ELF为`9e405ba237ac49f2fa66439876d3a65ffc5ea82c293caa8505a8224fff4e10ce`。
+证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无持续worker、多事务
+队列、服务发现/订阅状态、配对或真机，蓝牙与全部20类硬件支持仍未完成。

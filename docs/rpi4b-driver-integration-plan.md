@@ -925,3 +925,11 @@ Value与Read By Type请求/响应，校验handle范围、UUID16/128、格式1/2�
 边界。累计27份反向控制、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制
 二十八API ELF通过。尚无GATT属性数据库/发现事务/配对或真机，蓝牙及全部20类
 硬件目标继续未完成。
+
+2026-12-21 GATT MTU端到端事务后续：新增`hci_acl_tx_sent`查询与默认关闭
+`GATT_CLIENT`，把ATT Exchange MTU编成L2CAP CID4经ACL额度调度器分片发送，
+receive经真实transport/重组/L2CAP/ATT只接受匹配Response或Error Response，
+成功取local/peer最小MTU；额度暂停/补额、完成包、意外帧/错误CID/低MTU/畸形
+续片及回调错误均建模。15份反向控制、完整蓝牙回归、配置隔离及真实BSP ARM64
+库/普通ELF/镜像/强制五API ELF通过。尚无worker、多事务/服务发现/订阅/配对或
+真机，蓝牙及全部20类硬件目标继续未完成。

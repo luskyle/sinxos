@@ -457,6 +457,16 @@ config ATT_BASIC
 	  PDUs with exact size, capacity, overlap and failure-atomic checks. No
 	  GATT discovery, handle database, transaction queue or hardware access.
 
+config GATT_CLIENT
+	bool "Bluetooth GATT MTU exchange over dedicated ACL handle"
+	depends on HCI_ACL_TX && HCI_ACL_REASSEMBLY && L2CAP_BASIC && ATT_BASIC
+	default n
+	help
+	  Queue an ATT Exchange MTU Request as a CID4 L2CAP frame through the
+	  credit-aware ACL scheduler, reassemble the response and converge on a
+	  matching MTU Response or Error Response. No worker, service discovery,
+	  attribute database, pairing or hardware boot access.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64

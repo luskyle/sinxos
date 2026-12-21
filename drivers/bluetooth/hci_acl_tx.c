@@ -154,6 +154,31 @@ int hci_acl_tx_send_one(struct hci_acl_tx_s *tx, unsigned int timeout_us)
   return 0;
 }
 
+int hci_acl_tx_sent(const struct hci_acl_tx_s *tx, uint16_t handle,
+                    bool *sent)
+{
+  if (!valid(tx))
+    {
+      return -ENODEV;
+    }
+  if (sent == NULL || handle > HCI_H4_ACL_HANDLE_MASK)
+    {
+      return -EINVAL;
+    }
+  if (tx->fault || tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  int index = slot_by_handle(tx, handle);
+  if (index < 0)
+    {
+      return -ENODEV;
+    }
+  *sent = tx->slots[index].sent == tx->slots[index].length &&
+          tx->slots[index].packets_sent != 0;
+  return 0;
+}
+
 int hci_acl_tx_complete_event(struct hci_acl_tx_s *tx,
                               const struct hci_h4_event_packet_s *event,
                               unsigned int *entry_count)
