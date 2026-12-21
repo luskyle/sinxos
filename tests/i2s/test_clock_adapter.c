@@ -171,6 +171,16 @@ int main(void)
   assert(raspi4b_i2s_clock_acquire(&adapter, &resources) == 0);
   assert(raspi4b_i2s_clock_set_rate(&adapter, 1536000, &actual) == 0);
   assert(raspi4b_i2s_clock_release(&adapter) == 0);
+  reset();
+  assert(raspi4b_i2s_clock_configure_observed(&adapter, 54000001, 1, &ops,
+                                               &provider) == 0);
+  assert(raspi4b_i2s_clock_acquire(&adapter, &resources) == -EAGAIN);
+  assert(!adapter.held && adapter.pcm.identity == NULL && model.writes == 0);
+  assert(raspi4b_i2s_clock_configure_observed(&adapter, 54000000, 1, NULL,
+                                               &provider) == -EINVAL);
+  reset();
+  assert(raspi4b_i2s_clock_configure_observed(&adapter, 54000000, 1, &ops,
+                                               NULL) == -EINVAL);
   assert(model.writes == model.barriers);
 
   /* An acquired but never-programmed clock must still be restored and
