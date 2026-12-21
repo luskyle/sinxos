@@ -2710,3 +2710,17 @@ shared_clock指针、status和最后释放。10份反向控制均编译成功并
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-clock-shared-20261222-reverse`。
 仍无多实例并发运行、共享IRQ整体故障恢复、自动boot或真机收发，
 hardware_verified=false。
+
+Pi 4B多实例UART管理回归（2026-12-22）：新增`test_uart_manager.c`，用可注入
+board/RX/IRQ/VFS模型验证一个共享clock19与GIC153 owner、四槽部分可用、每个
+启用UART的board→IMSC静默核对→覆盖→RX→字符节点顺序、configure/read/write/
+flush/restore、启动失败回滚、共享与局部故障恢复、已打开流FAULT隔离、整组
+关闭预检、清理失败重试和初始化失败回收。管理器、静默覆盖及设备恢复共22份
+反向控制均编译成功并被断言拒绝；完整serial回归、Pi 4B配置隔离和UART QEMU
+回归通过。真实BSP ARM64启用完整UART管理栈后生成库、普通ELF/raw镜像及强制
+六API ELF，普通镜像无管理器入口，强制ELF `nm -u`为空。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-manager-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-manager-20261222-reverse`。
+尚无自动boot、termios、阻塞唤醒/poll/行规则、TX IRQ/DMA或真机GIC/串口
+验收，hardware_verified=false。

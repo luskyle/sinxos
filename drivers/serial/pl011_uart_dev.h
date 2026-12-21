@@ -75,6 +75,10 @@ struct pl011_uart_dev_s
 int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
                             const struct pl011_uart_dev_ops_s *ops);
 int pl011_uart_dev_unregister(struct pl011_uart_dev_s *dev);
+/* Owner-only removal after the lower transport has been quiesced/recovered
+ * externally. Requires no open file, ignores upper configured/fault state and
+ * never calls a lower callback. Failure retains the registered object. */
+int pl011_uart_dev_recover_close(struct pl011_uart_dev_s *dev);
 
 /* 0666 exclusive UART character device. SET_CONFIG is explicit and accepts a
  * complete 8N1 + optional flow configuration plus timeout 1..1000000us; an

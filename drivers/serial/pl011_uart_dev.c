@@ -508,3 +508,39 @@ int pl011_uart_dev_unregister(struct pl011_uart_dev_s *dev)
     }
   return ret;
 }
+
+int pl011_uart_dev_recover_close(struct pl011_uart_dev_s *dev)
+{
+  if (dev == NULL || dev->identity != dev || !dev->registered)
+    {
+      return -ENODEV;
+    }
+  int ret = lock_device(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (dev->opens != 0)
+    {
+      ret = -EBUSY;
+    }
+  else
+    {
+      ret = unregister_driver(dev->path);
+      if (ret == 0)
+        {
+          dev->registered = false;
+        }
+      else if (ret > 0)
+        {
+          ret = -EIO;
+        }
+    }
+  ret = unlock_error(dev, ret);
+  if (ret == 0)
+    {
+      (void)nxmutex_destroy(&dev->lock);
+      memset(dev, 0, sizeof(*dev));
+    }
+  return ret;
+}

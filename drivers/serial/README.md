@@ -252,3 +252,38 @@ reconcile UART保留FAULT，重试只完成范围核对，不再次恢复时钟�
 镜像及强制十三板级/时钟API ELF，普通镜像无入口、强制ELF `nm -u`为空。
 尚无真正多板并发运行/并发锁竞争、共享GIC故障后的多实例恢复、自动boot或
 真机时钟/串口验收；`hardware_verified=false`。
+
+## Pi 4B UART2..5 多实例管理组合（2026-12-22）
+
+默认关闭的`CONFIG_RASPI4B_UART_MANAGER`把一个共享CPRMAN clock19/20适配器、
+一个共享GIC153 owner、四个独立board/RX槽和`/dev/ttyS2..5`字符设备组合成
+单一生命周期对象。initialize依次建立clock、GIC、每个FDT已启用UART的board、
+直接核对`IMSC==0`、记录静默源覆盖并建立RX receiver，最后才注册字符节点；
+不执行传输，也不创建自动boot实例。部分初始化失败会逆序回收已取得对象；
+回收本身失败时保留对象并进入FAULT，供`recover_close`继续处理。
+
+每槽的configure先停止旧RX，再配置board并启动RX；启动失败会恢复board，
+清理也失败则返回`-EUCLEAN`保留故障。write/flush委托board，read只从RX环
+取数，restore先停RX再恢复board。只有该实例board故障时可局部recover；
+共享clock/IRQ故障或RX故障会重建整个下层并保留已注册节点，所有现有流标记
+FAULT，不重放数据，文件关闭时再由各流完成上层恢复。
+
+正常close在修改前检查open、configured、fault和RX started，随后先注销节点，
+再按GIC→RX→board逆序回收。`recover_close`接受lower或upper故障但要求没有
+open文件，并先整体检查所有实例，避免部分注销。GIC新增
+`raspi4b_uart_irq_cover_quiet`，由管理器在确认`IMSC==0`后记录覆盖；设备层
+新增`pl011_uart_dev_recover_close`，只移除节点，不调用lower或重放数据。
+
+`test_uart_manager.c`验证共享对象、部分可用UART、逐实例IMSC/覆盖/注册顺序、
+configure回滚、read/write/flush/restore、通知接线、局部与整组recover、
+已打开流故障隔离、normal/recover close、清理失败重试、注册失败回收和中断
+上下文。22份管理器/静默覆盖/设备恢复反向控制均编译成功并被断言拒绝；完整
+serial回归、Pi 4B配置隔离与UART QEMU回归通过。真实BSP ARM64启用完整管理
+栈后生成库、普通ELF/raw镜像及强制六管理器API ELF，普通镜像无管理入口、
+强制ELF `nm -u`为空。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-manager-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-manager-20261222-reverse`。
+仍无自动boot、termios、阻塞唤醒/poll/行规则、TX IRQ/DMA、UART PWM或调制，
+真实DTB也未获准启用UART2..5；没有真实GIC153、CTS/RTS电气或UART2..5串口
+对端验收，`hardware_verified=false`。

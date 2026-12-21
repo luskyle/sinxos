@@ -78,6 +78,15 @@ if(CONFIG_RASPI4B_UART_RX_IRQ)
   endif()
   target_sources(board PRIVATE src/raspi4b_uart_rx.c)
 endif()
+if(CONFIG_RASPI4B_UART_MANAGER)
+  if(NOT CONFIG_RASPI4B_UART_BOARD OR NOT CONFIG_RASPI4B_UART_RX_IRQ OR
+     NOT CONFIG_PL011_UART_DEV OR NOT CONFIG_RASPI4B_FIRMWARE OR
+     NOT CONFIG_RASPI4B_PINCTRL OR NOT CONFIG_BCM2711_PINCTRL OR
+     NOT CONFIG_BUILD_FLAT OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "UART manager requires board, RX IRQ, character device, firmware, pinctrl and single-core flat hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_uart_manager.c)
+endif()
 if(CONFIG_RASPI4B_OTP_RESOURCES)
   if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT)
     message(FATAL_ERROR "OTP resource validation requires DEVICE_TREE and LIBC_FDT")

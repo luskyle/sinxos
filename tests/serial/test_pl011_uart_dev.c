@@ -420,6 +420,34 @@ int main(void)
   inode.i_private = &dev;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &g_ops) == 0);
   file.f_oflags = O_RDWR;
+  assert(g_registered_ops->open(&file) == 0);
+  assert(pl011_uart_dev_recover_close(&dev) == -EBUSY && dev.registered);
+  assert(g_registered_ops->close(&file) == 0);
+  assert(pl011_uart_dev_recover_close(&dev) == 0 &&
+         dev.identity == NULL && g_registered_ops == NULL);
+
+  reset();
+  memset(&dev, 0, sizeof(dev));
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &g_ops) == 0);
+  dev.configured = true;
+  dev.fault = true;
+  g_interrupt = true;
+  assert(pl011_uart_dev_recover_close(&dev) == -EPERM &&
+         dev.registered && g_registered_ops != NULL);
+  g_interrupt = false;
+  g_fail_lock = true;
+  assert(pl011_uart_dev_recover_close(&dev) == -EIO &&
+         dev.registered && g_registered_ops != NULL);
+  g_fail_lock = false;
+  assert(pl011_uart_dev_recover_close(&dev) == 0 &&
+         dev.identity == NULL && g_registered_ops == NULL &&
+         g_model.restores == 0 && g_model.recovers == 0);
+
+  reset();
+  memset(&dev, 0, sizeof(dev));
+  inode.i_private = &dev;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &g_ops) == 0);
+  file.f_oflags = O_RDWR;
   g_interrupt = true;
   assert(g_registered_ops->open(&file) == -EPERM);
   g_interrupt = false;

@@ -1631,3 +1631,14 @@ FAULT供幂等重试；板级对象可注入同一shared_clock指针保持各bus
 及ARM64库/普通ELF/raw镜像/强制十三板级/时钟API ELF通过，普通镜像无入口。
 hardware_verified=false，仍无多实例并发运行/共享IRQ整体恢复编排、自动boot
 或真机时钟/串口验收；全部20类硬件目标仍未完成。
+
+2026-12-22 UART2..5多实例管理组合：新增默认关闭的
+`RASPI4B_UART_MANAGER`，组合一个共享clock19/20、一个GIC153 owner、
+UART2..5独立board/RX槽和`/dev/ttyS2..5`。初始化逐实例核对`IMSC==0`、记录
+静默覆盖和建立RX，之后才注册节点；configure回滚失败、共享/局部recover、
+已打开流FAULT隔离、整组关闭预检和部分清理重试均有主机断言。新增GIC静默
+覆盖与设备故障只卸载接口，22份反向控制编译后被拒绝，完整serial、Pi 4B配置
+隔离和QEMU UART回归通过；真实BSP ARM64完整栈、普通ELF/raw镜像和强制六API
+ELF链接通过且强制ELF未解析符号为空、普通镜像无入口。尚无自动boot、
+termios/阻塞唤醒/poll/行规则、TX IRQ/DMA、UART PWM/调制或真机GIC/串口证据，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

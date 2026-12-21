@@ -70,6 +70,7 @@
 | `raspi4b_uart_board` | 默认关闭的UART2..5板级provider：绑定当前FDT、全局CPRMAN/受限pinctrl、direct MMIO、ARM timer与clock19/20适配器；可注入共享clock适配器，构造resident对象并提供configure/收发/stop/restore/recover/close/status，保留各阶段故障。没有自动boot实例、共享GIC153、OS节点或真实接线验收 |
 | `raspi4b_uart_irq` | 默认关闭的UART2..5共享GIC153分发：独占一个level-high handler，以pending/handle/quiesce登记各启用实例；未覆盖UART禁止enable，异常屏蔽并锁存FAULT，detach/recover_close要求静默MIS后摘除；不含PL011 MMIO/RX队列/IMSC编程或真机中断验收 |
 | `raspi4b_uart_rx` | 默认关闭的UART RX IRQ绑定：要求已配置活动的板级PL011，安装PL011_RX环、核对并编程IMSC RX/RT位、接入共享GIC153 pending/handle/quiesce，提供有界轮询读取、通知失败/静默失败保留和owner恢复后的关闭；不含boot/OS阻塞、termios或真机中断验收 |
+| `raspi4b_uart_manager` | 默认关闭的UART2..5全局组合：共享一个clock19适配器和GIC153 owner，每个已启用UART建立独立board/RX/字符设备并核对静默后注册`/dev/ttyS2..5`；支持局部或整组故障恢复、已打开流FAULT隔离、整组预检关闭及失败重试；不自动boot，无termios/TX IRQ/DMA或真机验收 |
 | `raspi4b_mailbox` | 校验固定 DMA 地址窗口，供独占 mailbox 的固件版本、温度和 UART 时钟诊断使用 |
 | `raspi4b_pcie` | 解析 PCIe 资源；独立诊断在看门狗保护下初始化桥、窗口、VL805 BAR 与固件复位 |
 | `raspi4b_xhci` | 板载 Hub 已真机枚举；多根端口独立 EP0 与显式 slot 关闭已有模型/构建；新增独立 `--xhci-hub-test` 验证下游上电/复位/混合速度身份及关闭/逻辑电源恢复，23 个 BSP 模型和 ARM64 构建通过，真机待验收；停 DMA 失败保留资源及 watchdog，端口清理错误独立报告 |

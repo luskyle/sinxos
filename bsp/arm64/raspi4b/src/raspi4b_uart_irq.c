@@ -328,6 +328,22 @@ int raspi4b_uart_irq_disable(struct raspi4b_uart_irq_s *owner)
   return 0;
 }
 
+int raspi4b_uart_irq_cover_quiet(struct raspi4b_uart_irq_s *owner,
+                                 unsigned int uart)
+{
+  if (!valid(owner) || !owner->ready || owner->fault)
+    {
+      return valid(owner) && owner->fault ? -EUCLEAN : -ENODEV;
+    }
+  if (uart < 2u || uart > 5u ||
+      (owner->available & (1u << (uart - 2u))) == 0)
+    {
+      return -ENODEV;
+    }
+  owner->covered |= 1u << (uart - 2u);
+  return 0;
+}
+
 int raspi4b_uart_irq_close(struct raspi4b_uart_irq_s *owner)
 {
   if (up_interrupt_context())

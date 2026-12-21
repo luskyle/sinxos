@@ -76,6 +76,14 @@ int raspi4b_uart_irq_detach(struct raspi4b_uart_irq_s *owner,
 int raspi4b_uart_irq_enable(struct raspi4b_uart_irq_s *owner);
 int raspi4b_uart_irq_disable(struct raspi4b_uart_irq_s *owner);
 
+/* Record that the caller directly verified an enabled UART's interrupt mask
+ * is zero and its source cannot assert GIC153. This lets a multi-instance
+ * owner cover currently unused UARTs before enabling another attached slot.
+ * No callback, MMIO access or GIC write is performed; the caller remains
+ * responsible for that verification and subsequent ownership. */
+int raspi4b_uart_irq_cover_quiet(struct raspi4b_uart_irq_s *owner,
+                                 unsigned int uart);
+
 /* Healthy close requires a ready owner with no slots or fault. Mask the GIC
  * line and detach its exact exclusive handler. Failure retains owner state.
  */

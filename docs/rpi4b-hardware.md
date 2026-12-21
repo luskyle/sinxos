@@ -8420,3 +8420,31 @@ IRQ、真实接线及真机节点收发验收；`hardware_verified=false`，UART
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-clock-shared-20261222-reverse`。
 尚无真正多UART并发运行/共享GIC整体恢复编排、自动boot、termios或真机时钟/
 串口验收；`hardware_verified=false`，UART及全部20类硬件目标仍未完成。
+
+2026-12-22：UART2..5多实例管理组合。新增默认关闭的
+`RASPI4B_UART_MANAGER`，把共享clock19/20适配器、共享GIC153 owner、各UART
+独立board/RX槽和字符设备组合为一个显式生命周期对象。初始化按FDT启用集合
+逐项建立board、直接确认`IMSC==0`并记录静默覆盖，再建立RX receiver与
+`/dev/ttyS2..5`；不配置传输或创建boot入口。configure先停旧RX，失败恢复
+board，清理也失败则锁存FAULT；write/flush走board，read只读RX环。局部
+board故障可单独恢复，共享clock/IRQ或RX故障重建整个下层并保持节点注册，
+把现有流标记FAULT且不重放数据。
+
+正常close先整体检查open/configured/fault/RX started再先注销节点并逆序回收；
+`recover_close`允许upper/lower故障但仍拒绝任何open文件，并先检查全部实例。
+新增`raspi4b_uart_irq_cover_quiet`供管理器在核实IMSC后登记覆盖，新增
+`pl011_uart_dev_recover_close`只移除节点而不调用lower。管理器、RX IRQ和设备
+层新增测试共22份反向控制编译成功后被拒绝；完整serial回归、Pi 4B配置隔离
+及UART QEMU回归通过。真实BSP ARM64启用完整UART栈后生成库、普通ELF/raw
+镜像及强制六管理器API ELF，普通镜像无管理入口、强制ELF `nm -u`为空。普通
+ELF SHA-256
+`2c42c678abe836957406858915ce96b5a7e0655219c41c4c24dd270a96dac163`，raw镜像
+`404fc635401ae0a859a9cba4ccbcbeeb2db2444358fc0e8ced8090dc2f8e7ad9`，强制ELF
+`cdec308c3e63f6655f5991581e409085d73bec2e843b91643dba8165a99f9c49`。
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-manager-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-manager-20261222-reverse`。
+仍无自动boot、termios、阻塞唤醒/poll/行规则、TX IRQ/DMA、UART PWM或调制、
+实际启用UART2..5的DTB，以及真实GIC153、CTS/RTS电气或串口对端验收；
+`hardware_verified=false`，UART及全部20类硬件目标仍未完成。

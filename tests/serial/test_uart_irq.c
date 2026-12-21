@@ -291,6 +291,20 @@ int main(int argc, char **argv)
 
   reset();
   initialize_mask(0x03u);
+  assert(raspi4b_uart_irq_cover_quiet(&g_owner, 1u) == -ENODEV);
+  assert(raspi4b_uart_irq_cover_quiet(&g_owner, 4u) == -ENODEV);
+  assert(raspi4b_uart_irq_cover_quiet(&g_owner, 3u) == 0);
+  assert(g_owner.covered == 0x02u && g_owner.active == 0);
+  h2 = handler(2u);
+  assert(raspi4b_uart_irq_attach(&g_owner, 2u, &h2) == 0);
+  assert(g_owner.covered == 0x03u);
+  assert(raspi4b_uart_irq_enable(&g_owner) == 0 && g_irq.enabled);
+  assert(raspi4b_uart_irq_disable(&g_owner) == 0);
+  assert(raspi4b_uart_irq_detach(&g_owner, 2u) == 0);
+  assert(raspi4b_uart_irq_close(&g_owner) == 0);
+
+  reset();
+  initialize_mask(0x03u);
   h2 = handler(2u);
   h3 = handler(3u);
   assert(raspi4b_uart_irq_attach(&g_owner, 2u, &h2) == 0);

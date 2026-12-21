@@ -107,6 +107,19 @@ config RASPI4B_UART_RX_IRQ
 	  recover RX before board configure/stop/restore/close. No boot call,
 	  blocking semaphore, termios, TX IRQ or physical acceptance is created.
 
+config RASPI4B_UART_MANAGER
+	bool "Compose Pi 4B UART2..5 boards, RX IRQ rings and character devices"
+	depends on RASPI4B_UART_BOARD && RASPI4B_UART_RX_IRQ && PL011_UART_DEV
+	depends on RASPI4B_FIRMWARE && RASPI4B_PINCTRL && BCM2711_PINCTRL
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Create one shared clock19/20 adapter and one GIC153 owner, initialize
+	  every enabled UART2..5 board and bounded RX ring, verify all sources
+	  quiet, and register /dev/ttyS2..5. Normal close preflights all nodes;
+	  recovery can rebuild the lower stack while keeping nodes registered and
+	  marking open streams faulted. No boot call or physical acceptance.
+
 config RASPI4B_UART_IRQ_SELFTEST
 	bool "Test hardware PL011 interrupt receive under watchdog protection"
 	depends on RASPI4B_UART_IRQ_RX && RASPI4B_PM
