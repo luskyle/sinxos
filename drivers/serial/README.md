@@ -68,3 +68,42 @@ IRQ、pin或GPIO，不访问MMIO，也不启用库存DTB中禁用的UART2..5。
 强制一API ELF通过，强制ELF `nm -u`为空，普通镜像无未使用资源入口。
 尚无实际clock provider、通用PL011寄存器/波特率/IRQ/TX会话、流控电气或
 真机收发验收；全部20类硬件目标仍未完成。
+
+## PL011 有界轮询收发核心（2026-12-22）
+
+`pl011_uart.c/.h` 为项目自有 Apache-2.0 实现，通过默认关闭的
+`CONFIG_PL011_UART` 构建，只接受单核 ARM64 flat 配置。它面向已经由 BSP
+独占映射的 PL011，不解析 DTB、不取得 clock/IRQ/pin、不写其他控制器。
+
+初始化只读保存 IBRD/FBRD/LCR_H/CR/IFLS/IMSC/DMACR/RSR，并要求控制器
+停止、FIFO 与 BUSY 为空、接收错误清零、中断/DMA 关闭及保留位为零；读取
+失败或非空状态不发布对象，初始化拒绝中断上下文。配置仅从已核对的停止态
+计算并写回 8N1、FIFO enable、UARTEN/TXE/RXE 和可选自动 RTS/CTS，要求
+整数分频得到的波特率与目标误差不超过 2%，每次写均回读。
+
+轮询写等待 FIFO 空间，启用流控时同时等待 CTS，最后在同一绝对期限内等待
+TXFE 且 BUSY=0；RX 拒绝 overrun/break/parity/framing，并在失败时清零整段
+调用者缓冲。每个 FR 读取都核对绝对期限，期限已到即使 FIFO 恰好就绪也
+返回超时；非就绪轮询另受 `timeout_us*2+1024` 预算限制，以约束冻结或倒退的
+时间源。任何传输故障都关闭 UART、等待 BUSY 清零、经 FEN 边沿清空收发
+FIFO 并锁存 FAULT，绝不重放数据。
+
+stop 保留当前分频/LCR 并清空 FIFO；restore 只从健康停止态出发，先核对
+外部寄存器漂移，再按 CR=0→清 FIFO→IMSC/DMACR/RSR→IBRD/FBRD→IFLS→
+LCR→原 CR 的顺序恢复完整快照，最后核对 FIFO/BUSY 为空。recover 仅供
+owner 修复原因后显式调用，会强制建立同一停止/清空状态再恢复原快照并清
+FAULT，不重新启用收发；uninitialize 要求当前状态及 FIFO 已完整回到原值。
+
+`bash tests/serial/run_tests.sh` 以独立 ASAN/UBSAN 寄存器、FIFO、流控和
+时间模型覆盖分频舍入/16 位边界、初始化拒绝、配置与中断上下文、TX/RX/
+flush、CTS 流控、绝对期限/冻结/倒退时源、四类 RX 错误、MMIO 和清理失败、
+FIFO 清空、外部漂移、恢复顺序、FAULT 恢复与生命周期。14 份反向控制均
+编译成功并被断言拒绝；完整 serial 回归与 Pi 4B 配置隔离通过。真实 BSP
+ARM64 配置构建真实库、普通 ELF/raw 镜像和强制十 API ELF，强制 ELF
+`nm -u` 为空，普通镜像不链接未使用的 PL011 入口。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pl011-uart-20261222-arm64`，
+反向控制位于同日前缀的 `sinxos-pl011-uart-20261222-reverse`。
+
+该核心仍不取得 UART2..5 的 clock19/clock20、共享 IRQ153 或 GPIO 引脚，
+也不提供 UART PWM/调制、DMA、TX/RX IRQ、termios 或 OS 字符设备；尚无
+板级调用、实际 CTS/RTS 电气或真机收发验收，`hardware_verified=false`。

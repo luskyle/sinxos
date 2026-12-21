@@ -2611,3 +2611,18 @@ Pi 4B配置隔离通过。真实BSP ARM64启用资源校验后生成库、普通
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-resources-20261222-reverse`。
 尚无实际clock/IRQ/pin provider、通用PL011收发、流控电气或真机验收，
 hardware_verified=false。
+
+PL011通用轮询核心回归（2026-12-22）：新增`test_pl011_uart.c`，以独立
+PL011寄存器/FIFO/CTS/时间模型覆盖分频舍入及16位边界、初始化忙/中断/保留位
+拒绝、8N1和流控配置、TX/RX/flush、CTS只约束发送、绝对期限以及已就绪但
+过期、冻结/倒退时源读取预算、RX overrun/break/parity/framing整段清零、
+MMIO和清理失败、停止时FIFO清空、外部漂移、恢复顺序、FAULT锁存/显式恢复、
+注销及中断上下文拒绝。14份反向控制均编译成功并被断言拒绝；完整serial
+回归和Pi 4B配置隔离通过。真实BSP ARM64配置启用`CONFIG_PL011_UART`后构建
+真实库、普通ELF/raw镜像及保留十个API的强制ELF，普通镜像无PL011入口，
+强制ELF `nm -u`为空。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pl011-uart-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pl011-uart-20261222-reverse`。
+核心尚未接入UART2..5的clock/IRQ/pin provider，无真实CTS/RTS电气、OS节点或
+真机收发证据，hardware_verified=false。

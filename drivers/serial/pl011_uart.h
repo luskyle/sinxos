@@ -1,0 +1,98 @@
+/****************************************************************************
+ * drivers/serial/pl011_uart.h
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#pragma once
+
+#include "sinxos/stdbool.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
+
+struct pl011_uart_ops_s
+{
+  int (*read)(void *context, unsigned int offset, uint32_t *value);
+  int (*write)(void *context, unsigned int offset, uint32_t value);
+  void (*barrier)(void *context);
+  uint64_t (*now_us)(void *context);
+  void (*relax)(void *context);
+  void *context;
+};
+
+struct pl011_uart_s
+{
+  struct pl011_uart_s *identity;
+  struct pl011_uart_ops_s ops;
+  uint32_t uart_clock_hz;
+  uint32_t baud_hz;
+  uint32_t actual_baud_hz;
+  uint32_t ibrd_reg;
+  uint32_t fbrd_reg;
+  uint32_t original_ibrd;
+  uint32_t original_fbrd;
+  uint32_t original_lcr_h;
+  uint32_t original_cr;
+  uint32_t original_ifls;
+  uint32_t original_imsc;
+  uint32_t original_dmacr;
+  uint32_t current_ibrd;
+  uint32_t current_fbrd;
+  uint32_t current_lcr_h;
+  uint32_t current_cr;
+  uint32_t current_ifls;
+  uint32_t current_imsc;
+  uint32_t current_dmacr;
+  bool ready;
+  bool active;
+  bool fault;
+  bool flow_control;
+};
+
+/* Solve IBRD/FBRD for integer-only 8N1 (UARTCLK/(16*(IBRD+FBRD/64))).
+ * Returns ERANGE unless IBRD is 1..65535; actual is reported as integer baud.
+ */
+int pl011_uart_divisor(uint32_t uart_clock_hz, uint32_t baud_hz,
+                       uint32_t *ibrd, uint32_t *fbrd,
+                       uint32_t *actual_baud_hz);
+
+/* Read-only initialization snapshot of one exclusively owned PL011.  The
+ * controller must be disabled (UARTEN/TXE/RXE clear), its receive status
+ * clear, FIFOs empty and not busy, IMSC/DMACR zero, reserved bits zero, and
+ * the caller must own UARTCLK, MMIO, pins and interrupts.  No register write
+ * occurs and the call is rejected in interrupt context. */
+int pl011_uart_initialize(struct pl011_uart_s *uart,
+                          const struct pl011_uart_ops_s *ops,
+                          uint32_t uart_clock_hz);
+
+/* Program 8N1, FIFO enabled, UARTEN/TXE/RXE and optional RTSEn/CTSEn from a
+ * verified stopped state.  The caller supplies a proven fixed UARTCLK for the
+ * complete session; baud error must be within 2%.  Any write/readback failure
+ * attempts the original stopped state, latches FAULT and never replays data.
+ */
+int pl011_uart_configure(struct pl011_uart_s *uart, uint32_t baud_hz,
+                         bool flow_control);
+
+/* Poll for TX FIFO space (and CTS when flow_control is enabled), write all
+ * bytes, then wait TXFE and !BUSY under one absolute timeout.  RX waits for
+ * data and rejects PL011 overrun/break/parity/framing flags, clearing the
+ * complete caller buffer on failure.  timeout_us is 1..1000000; the deadline
+ * is checked even when a FIFO becomes ready and a bounded poll budget also
+ * limits a frozen/reversed time source.  Any failure stops RX/TX, clears
+ * both FIFOs and latches FAULT.  No DMA or IRQ is used. */
+int pl011_uart_write(struct pl011_uart_s *uart, const uint8_t *bytes,
+                     size_t count, unsigned int timeout_us);
+int pl011_uart_read(struct pl011_uart_s *uart, uint8_t *bytes,
+                    size_t count, unsigned int timeout_us);
+int pl011_uart_flush(struct pl011_uart_s *uart, unsigned int timeout_us);
+
+/* Stop RX/TX, wait for !BUSY and discard both FIFO contents while retaining
+ * the configured divisor and LCR.  restore writes the complete original
+ * snapshot, including empty FIFOs, only after checking for external drift. */
+int pl011_uart_stop(struct pl011_uart_s *uart);
+int pl011_uart_restore(struct pl011_uart_s *uart);
+
+/* Owner-only after repairing the cause.  Disable RX/TX, discard FIFO data,
+ * establish a verified stopped state, restore the original snapshot, clear
+ * FAULT, and never resume TX/RX. */
+int pl011_uart_recover(struct pl011_uart_s *uart);
+int pl011_uart_uninitialize(struct pl011_uart_s *uart);

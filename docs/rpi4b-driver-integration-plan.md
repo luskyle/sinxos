@@ -1550,3 +1550,15 @@ control、11份反向控制编译后被拒绝；真实基础DTB因UART2..5均dis
 完整serial回归、配置隔离及真实BSP ARM64普通ELF/raw镜像/强制一API ELF通过，
 普通镜像无入口，hardware_verified=false。尚无通用PL011控制器/clock/irq/flow
 provider、TX/RX真机会话或流控电气验收；全部20类硬件目标仍未完成。
+
+2026-12-22 通用PL011有界轮询核心：新增默认关闭的`CONFIG_PL011_UART`，
+支持独占PL011停止态快照、8N1/FIFO与可选自动RTS/CTS配置、2%波特率误差、
+CTS约束TX、RX错误整段清零、单绝对期限及冻结/倒退时源预算。停止/失败通过
+FEN边沿清空FIFO，恢复核对外部漂移并按IFLS先于原CR的顺序写回完整快照，
+FAULT仅由owner修复后显式recover清除且不重放数据。独立模型覆盖传递边界、
+配置/恢复写读回、流控、超时、MMIO/清理失败、漂移和生命周期；14份反向控制
+编译成功并被拒绝，完整serial回归与Pi 4B配置隔离通过。真实BSP ARM64构建
+编译核心库、普通ELF/raw镜像及强制十API ELF，强制ELF未解析符号为空，普通
+镜像无入口；hardware_verified=false。下一步接入UART2..5的clock19/clock20、
+GIC153、GPIO ALT4租约和板级会话，再做指定波特率/流控接线与真机收发验收；
+全部20类硬件目标仍未完成。

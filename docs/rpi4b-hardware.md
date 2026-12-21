@@ -27,7 +27,7 @@
 | GIC 和定时器                 | **真机部分验证**：CLI 交互和 `uptime` 递增通过；不等同于完整 GIC、中断时序或实时性测量。 | GIC 配置、定时器中断及异常处理。在真机上测量周期中断和运行时间，测试中断屏蔽及错误处理。 |
 | 启动固件和 mailbox           | **真机部分验证**：固件经 U-Boot 启动内存中的 SinxOS 镜像并传递 DTB。SinxOS 的 mailbox 功能尚未验证。                                                   | 兼容的启动文件、时钟、电源和 mailbox 协议。记录固件版本，验证实际启动交接和所需服务。                                                 |
 | 启动 EEPROM 和板级控制       | **仅只读模型/命令**：运行时 DTB 的 `/soc/nvmem` 三个 `raspberrypi,rpi-otp` 块已由只读驱动、板级资源/组合层和 `otp open|status|close|probe` 命令接纳，probe 只报计数并擦除缓冲，未写 OTP，未真机读取。 | 先做真机只读核对；任何固件/EEPROM/OTP 更新都需要单独的恢复方案和授权，当前不提供写路径。 |
-| PL011 控制台                 | **真机部分验证**：轮询交互及可选 RX IRQ/有界缓冲/阻塞读取可用，4096 字节中断接收和后续 shell 通过。节点选择固定，时钟、波特率和引脚沿用固件配置。 | 通用 termios、TX 中断、流控、其他 UART、路由/时钟和 SMP 验证。 |
+| PL011 控制台与通用 UART      | **真机部分验证**：现有控制台轮询交互及可选 RX IRQ/有界缓冲/阻塞读取可用，4096 字节中断接收和后续 shell 通过；节点固定，时钟、波特率和引脚沿用固件配置。新增默认关闭的通用 PL011 轮询 8N1/RTS-CTS核心、UART2..5只读DTB校验，以及主机故障模型和ARM64链接；通用核心尚未接BSP或真机。 | 接入独占 UART2..5 的clock/IRQ/pin provider，验证termios、TX中断、流控电气、路由/时钟、其他 UART和SMP。 |
 | GPIO 和引脚控制              | **部分验证**：BCM2711 GPIO 只读和公共pinctrl/lease模型已验证；板级受限写升级仅显式启用且未接外设，输入/输出及复用电气仍未真机验收；GPIO中断边沿核心、运行时DTB资源校验和显式GIC IRQ145/146板级生命周期已通过主机/ARM64链接，尚无boot调用、客户端中断消费或真机边沿事件。 | 引脚归属、复用和电气限制。在确认外部接线安全后，通过外部测量验证真机输入、输出和中断；完整上下拉策略、水平触发和共享bank外设接线尚未验收。 |
 | 时钟、复位和电源             | **部分验证**：CPRMAN 只读/门控事务、PCM clock31 与看门狗/固件 power 读取已有模型；新增默认关闭的显式单域 power session，未自动切换、未在真机验收。 | 确认固件和硬件提供者、消费者静默、关键域保护、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。；新增CPRMAN固定父源租约模型与ARM64链接，未接PWM适配器或真机验收。 | 固件接口及板级资源 |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
@@ -8241,3 +8241,33 @@ Pi 4B配置隔离、真实BSP ARM64库、普通ELF/raw镜像及强制一API ELF�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-resources-20261222-reverse`。
 尚无实际clock/IRQ/pin provider、通用PL011寄存器/波特率/TX/IRQ会话、流控
 电气或真机收发验收；`hardware_verified=false`，UART及全部20类硬件目标仍未完成。
+
+2026-12-22：通用PL011有界轮询核心。新增默认关闭的`CONFIG_PL011_UART`，
+只接受单核ARM64 flat构建。initialize只读保存IBRD/FBRD/LCR_H/CR/IFLS/IMSC/
+DMACR/RSR，要求控制器停止、FIFO/BUSY为空、接收状态清零、中断/DMA关闭及
+保留位为零；configure从已核对停止态编程8N1/FIFO和可选自动RTS/CTS，要求
+整数分频误差不超过2%。write等待FIFO空间并在流控时核对CTS，最终等待TXFE
+且BUSY=0；read拒绝overrun/break/parity/framing并清零整段调用者缓冲。
+
+每轮轮询先核对绝对期限，已过期时即使FIFO恰好就绪也失败；非就绪轮询另有
+`timeout_us*2+1024`预算，覆盖冻结/倒退时间源。停止和传输故障写CR=0后通过
+FEN边沿清空收发FIFO、等待BUSY清零并锁存FAULT；恢复在owner修复后显式执行，
+禁止重放数据。restore先核对全部寄存器漂移，再按CR=0→清FIFO→IMSC/DMACR/
+RSR→IBRD/FBRD→IFLS→LCR→原CR顺序恢复完整快照并核对FIFO/BUSY为空。
+
+独立ASAN/UBSAN测试`test_pl011_uart.c`覆盖分频与16位边界、初始化拒绝、
+配置/写读回、TX/RX/flush、CTS只约束发送、绝对期限/冻结/倒退时源、四类RX
+错误、MMIO和清理失败、FIFO清空、漂移、恢复顺序、生命周期和中断上下文。
+14份反向控制均编译成功并被断言拒绝；完整serial回归及Pi 4B配置隔离通过。
+启用`CONFIG_PL011_UART`的真实BSP ARM64配置生成真实库、普通ELF/raw镜像及
+强制十API ELF，强制ELF `nm -u`为空，普通镜像无未使用PL011入口。普通ELF
+SHA-256 `8b466b3c08238af5b73983df1a270c65a7f3a0e431c9567dd6cf5bebd39e3058`，
+raw镜像 `e21e1b5c4aeecf187c05175800f7490ecffee1fc8ac86749678c780a78e2afa4`，
+强制ELF `c3e9d6d6f8aa7fd8cbda906c4746598150bfa2f64dcd048489407425f07c039f`。
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pl011-uart-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pl011-uart-20261222-reverse`。
+核心尚未接入UART2..5的clock19/clock20、GIC153、GPIO ALT4租约和板级会话，
+也不含DMA、IRQ、termios或OS字符设备；无实际CTS/RTS电气或真机收发验收，
+`hardware_verified=false`，UART及全部20类硬件目标仍未完成。

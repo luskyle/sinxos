@@ -167,6 +167,18 @@ config PL011_RX
 	  a bounded byte queue. The BSP supplies IRQ routing, serialization
 	  and notification. Does not change baud, pins or transmitter setup.
 
+config PL011_UART
+	bool "PL011 bounded polled 8N1 UART core"
+	depends on ARCH_ARM64 && BUILD_FLAT && !SMP
+	default n
+	help
+	  Configure one exclusively owned PL011 for polled 8N1 TX/RX with
+	  optional automatic RTS/CTS, verify rounded divisors within two
+	  percent, and bound transfers by an absolute deadline and poll budget.
+	  Snapshot and restore the controller, discard FIFO contents on stop
+	  or fault, and latch faults until the owner explicitly recovers it.
+	  Does not acquire clocks, pins, interrupts or DMA.
+
 config BCM2835_MAILBOX
 	bool "Broadcom firmware property mailbox"
 	depends on ARCH_ARM64 && ARCH_DCACHE

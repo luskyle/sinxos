@@ -24,7 +24,7 @@
 | [reset](reset/README.md) | 固件 VL805/xHCI 复位通知 |
 | [net](net/README.md) | 软件回环、MDIO、PHY、GENET DMA/IRQ 与 IPv4 网卡适配 |
 | [random](random/README.md) | RNG200 原始随机字读取 |
-| [serial](serial/README.md) | PL011 有界中断接收核心，以及默认关闭的 BCM2835 AUX mini UART 轮询/流控/故障恢复核心 |
+| [serial](serial/README.md) | PL011 有界中断接收与轮询 8N1/流控/故障恢复核心，以及默认关闭的 BCM2835 AUX mini UART 轮询核心 |
 | [storage](storage/README.md) | 只读 SCSI 探测、容量/sense 校验、有界读取及显式 VFS 块接口；未接 BSP |
 | [thermal](thermal/README.md) | BCM2711 AVS 只读温度传感器 |
 | [usb](usb/README.md) | 轮询 xHCI、多设备 EP0/Hub、FS/HS bulk、BOT 恢复与只读 MSC/SCSI 适配 |
