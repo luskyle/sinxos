@@ -42,6 +42,9 @@ struct hci_smp_responder_client_config_s
   uint8_t initiator_key_distribution;
   bool passkey_available;
   uint32_t passkey;
+  uint8_t responder_key_distribution;
+  const uint8_t *local_irk;
+  const uint8_t *local_csrk;
 };
 
 struct hci_smp_responder_client_s
@@ -59,6 +62,11 @@ struct hci_smp_responder_client_s
   bool terminal_after_send;
   bool wait_encryption_after_send;
   bool stepping;
+  bool local_distribution_active;
+  bool complete_after_local_send;
+  bool receive_after_local_send;
+  uint8_t local_distribution_mask;
+  uint8_t local_distribution_stage;
   bool identity_irk_received;
   uint8_t received_key_mask;
   uint8_t peer_identity_address_type;

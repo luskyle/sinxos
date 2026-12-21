@@ -1241,3 +1241,16 @@ ARM64库/普通ELF/镜像/强制二十一API ELF通过，首次漏开GATT_SERVER
 回归、配置隔离及真实BSP ARM64库/普通ELF/镜像/强制二十一API ELF通过，
 `hardware_verified=false`。下一步补安全分级权限、本地密钥分发/平台持久化与真机
 GATT验收；全部20类硬件目标仍未完成。
+
+2026-12-22 SMP本地密钥分发后续：SMP Initiator/Responder与Central/Peripheral
+Client新增本端Identity/Signing分发配置和IRK/CSRK指针校验，只协商Identity/
+Signing位。Pairing Request/Response按双方声明取交集；外设Responder在加密后先按
+Identity Information→Identity Address→Signing Information发送本端密钥，再接收
+Central密钥；Central先校验Responder密钥，再发送本端协商密钥。每个分片等待ACL
+完成额度，最后一片完成才报告加密完成，失败、错序或远端终止清除本地与对端分发
+状态。安全GATT会话与外设会话透传配置并拒绝缺密钥或非法地址类型。Initiator 58份、
+Responder 62份、Central Client 44份、Responder Client 48份、安全GATT 56份、
+外设会话28份反向控制、完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/
+镜像/强制三十一API ELF通过，`hardware_verified=false`。下一步优先补平台安全持久化
+后端/可信密钥封装/自动加载与密钥生成入口，再补Encryption/Link Key分发、OOB、
+Responder重连与多连接调度；全部20类硬件目标仍未完成。

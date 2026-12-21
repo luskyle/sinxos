@@ -184,7 +184,8 @@ static void setup_idle_store(
   append_controller_init();
   assert(!hci_transport_initialize(transport, &ops));
   const struct hci_le_secure_gatt_config_s config =
-    {{0, {1, 2, 3, 4, 5, 6}}, io, auth, distribution, bond_store, false, 0};
+    {{0, {1, 2, 3, 4, 5, 6}}, io, auth, distribution, bond_store, false, 0,
+     0, NULL, NULL};
   assert(!hci_le_secure_gatt_session_initialize(
            secure, transport, &policy, 1000, NULL, NULL, NULL, NULL, NULL,
            NULL, &config));
@@ -621,7 +622,7 @@ static void pairing_passkey_methods_are_stored(void)
       const struct hci_smp_client_config_s config =
         {{0, {1, 2, 3, 4, 5, 6}}, {1, {6, 5, 4, 3, 2, 1}},
          SMP_IO_KEYBOARD_DISPLAY, SMP_AUTH_SC | SMP_AUTH_MITM, 0,
-         false, 0};
+         false, 0, 0, NULL, NULL};
       assert(!hci_smp_client_initialize(&secure.smp,
                                         &secure.session.acl_tx, 0x345,
                                         &config));
@@ -764,7 +765,7 @@ static void validation_and_numeric_forwarding(void)
   assert(!hci_transport_initialize(&transport, &ops));
   const struct hci_le_secure_gatt_config_s valid =
     {{0, {1, 2, 3, 4, 5, 6}}, SMP_IO_DISPLAY_YES_NO,
-     SMP_AUTH_SC | SMP_AUTH_MITM, 0, NULL, false, 0};
+     SMP_AUTH_SC | SMP_AUTH_MITM, 0, NULL, false, 0, 0, NULL, NULL};
   assert(hci_le_secure_gatt_session_initialize(
            NULL, &transport, &policy, 1000, NULL, NULL, NULL, NULL, NULL,
            NULL, &valid) == -EINVAL);
@@ -794,16 +795,54 @@ static void validation_and_numeric_forwarding(void)
            &secure, &transport, &policy, 1000, NULL, NULL, NULL, NULL, NULL,
            NULL, &invalid) == -EINVAL && model.write_count == 0);
   invalid = valid;
+  invalid.initiator_key_distribution = SMP_DIST_ENCRYPTION_KEY;
+  assert(hci_le_secure_gatt_session_initialize(
+           &secure, &transport, &policy, 1000, NULL, NULL, NULL, NULL, NULL,
+           NULL, &invalid) == -EINVAL && model.write_count == 0);
+  invalid = valid;
+  invalid.initiator_key_distribution = SMP_DIST_IDENTITY_KEY;
+  assert(hci_le_secure_gatt_session_initialize(
+           &secure, &transport, &policy, 1000, NULL, NULL, NULL, NULL, NULL,
+           NULL, &invalid) == -EINVAL && model.write_count == 0);
+  const uint8_t local_irk[16] = {1};
+  const uint8_t local_csrk[16] = {2};
+  invalid.local_irk = local_irk;
+  invalid.local_address.type = 2;
+  assert(hci_le_secure_gatt_session_initialize(
+           &secure, &transport, &policy, 1000, NULL, NULL, NULL, NULL, NULL,
+           NULL, &invalid) == -EINVAL && model.write_count == 0);
+  invalid = valid;
+  invalid.initiator_key_distribution = SMP_DIST_SIGNING_KEY;
+  assert(hci_le_secure_gatt_session_initialize(
+           &secure, &transport, &policy, 1000, NULL, NULL, NULL, NULL, NULL,
+           NULL, &invalid) == -EINVAL && model.write_count == 0);
+  invalid = valid;
   invalid.passkey_available = true;
   invalid.passkey = 1000000u;
   assert(hci_le_secure_gatt_session_initialize(
            &secure, &transport, &policy, 1000, NULL, NULL, NULL, NULL, NULL,
            NULL, &invalid) == -EINVAL && model.write_count == 0);
+  struct hci_le_secure_gatt_session_s accepted;
+  memset(&accepted, 0, sizeof(accepted));
+  invalid = valid;
+  invalid.initiator_key_distribution =
+    SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY;
+  invalid.local_irk = local_irk;
+  invalid.local_csrk = local_csrk;
+  memset(&model, 0, sizeof(model));
+  memset(&transport, 0, sizeof(transport));
+  append_controller_init();
+  assert(!hci_transport_initialize(&transport, &ops));
+  assert(!hci_le_secure_gatt_session_initialize(
+            &accepted, &transport, &policy, 1000, NULL, NULL, NULL, NULL,
+            NULL, NULL, &invalid));
+  assert(!hci_le_secure_gatt_session_uninitialize(&accepted));
   setup_connected(&transport, &secure, SMP_IO_DISPLAY_YES_NO,
                   SMP_AUTH_SC | SMP_AUTH_MITM, 0);
   const struct hci_smp_client_config_s smp_config =
     {{0, {1, 2, 3, 4, 5, 6}}, {1, {6, 5, 4, 3, 2, 1}},
-     SMP_IO_DISPLAY_YES_NO, SMP_AUTH_SC | SMP_AUTH_MITM, 0, false, 0};
+     SMP_IO_DISPLAY_YES_NO, SMP_AUTH_SC | SMP_AUTH_MITM, 0, false, 0,
+     0, NULL, NULL};
   assert(!hci_smp_client_initialize(&secure.smp, &secure.session.acl_tx,
                                     0x345, &smp_config));
   secure.phase = HCI_LE_SECURE_GATT_CONNECTING;

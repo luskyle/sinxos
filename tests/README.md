@@ -2171,3 +2171,17 @@ GATT服务端可靠长写回归（2026-12-21）：扩展`test_gatt_server.c`，�
 完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制二十一API ELF
 通过。证据`/tmp/sinxos-gatt-server-arm64-20261221`与归档
 `/tmp/sinxos-gatt-server-final-archive-20261221`；尚未进行真机GATT验收。
+
+SMP本地密钥分发回归（2026-12-22）：扩展`test_smp_initiator.c`、
+`test_smp_responder.c`校验本端Identity/Signing协商、Pairing Request/Response位、
+密钥交集、缺IRK/CSRK与非法地址类型；`test_smp_client.c`验证Central接收Responder
+密钥后按Identity Information→Identity Address Information→Signing Information
+发送本端密钥；`test_smp_responder_client.c`验证Responder先发送本地两段身份信息与
+可选CSRK，再接收Initiator身份密钥，以及只本地分发路径。安全GATT与外设会话测试
+补配置接受/拒绝及真实初始化路径。Initiator 58份、Responder 62份、Central Client
+44份、Responder Client 48份、安全GATT 56份、外设会话28份反向控制编译成功并被
+断言拒绝；完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制
+三十一API ELF通过，普通镜像无新增直连入口。证据与归档位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-local-key-distribution-4df5b8d9-arm64-20261221`
+和`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-local-key-distribution-4df5b8d9-final-archive-20261221`；
+仍无平台安全持久化/自动加载、密钥生成UI、Encryption/Link Key分发或真机验收。

@@ -39,6 +39,9 @@ struct hci_le_secure_gatt_config_s
   struct hci_le_bond_store_s *bond_store; /* Optional, caller-owned. */
   bool passkey_available;
   uint32_t passkey; /* 000000..999999 when passkey_available. */
+  uint8_t initiator_key_distribution; /* Offered ID/Signing keys only. */
+  const uint8_t *local_irk; /* Required for Identity distribution. */
+  const uint8_t *local_csrk; /* Required for Signing distribution. */
 };
 
 struct hci_le_secure_gatt_session_s

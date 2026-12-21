@@ -59,6 +59,11 @@ static void erase_distribution(struct hci_smp_responder_client_s *client)
   memset(client->peer_csrk, 0, sizeof(client->peer_csrk));
   client->distribution_length = 0;
   memset(client->distribution_input, 0, sizeof(client->distribution_input));
+  client->local_distribution_active = false;
+  client->complete_after_local_send = false;
+  client->receive_after_local_send = false;
+  client->local_distribution_mask = 0;
+  client->local_distribution_stage = 0;
 }
 
 static int fail(struct hci_smp_responder_client_s *client, int error)
@@ -116,7 +121,9 @@ int hci_smp_responder_client_initialize(
   struct hci_smp_responder_config_s responder_config =
     {config->local_address, config->peer_address, config->io_capability,
      config->auth_req, config->initiator_key_distribution, client_rng, client,
-     config->passkey_available, config->passkey};
+     config->passkey_available, config->passkey,
+     config->responder_key_distribution, config->local_irk,
+     config->local_csrk};
   memset(client, 0, sizeof(*client));
   client->tx = tx;
   client->handle = handle;
@@ -154,6 +161,89 @@ static int queue_smp(struct hci_smp_responder_client_s *client,
   client->wait_encryption_after_send = false;
   client->state = HCI_SMP_RESPONDER_CLIENT_SENDING;
   return 0;
+}
+
+static void begin_local_distribution(
+  struct hci_smp_responder_client_s *client, uint8_t mask,
+  bool receive_after)
+{
+  client->local_distribution_mask = mask;
+  client->local_distribution_stage = 0;
+  client->local_distribution_active = mask != 0;
+  client->complete_after_local_send = mask != 0 && !receive_after;
+  client->receive_after_local_send = mask != 0 && receive_after;
+}
+
+static int next_local_distribution(
+  struct hci_smp_responder_client_s *client, uint8_t *output,
+  size_t capacity, size_t *length, bool *last)
+{
+  uint8_t stage = client->local_distribution_stage;
+  uint8_t mask = client->local_distribution_mask;
+  if (stage == 0 && (mask & SMP_DIST_IDENTITY_KEY) == 0)
+    {
+      stage = 2;
+    }
+  switch (stage)
+    {
+      case 0:
+        {
+          int ret = smp_encode_identity_information(
+            client->responder.config.local_irk, output, capacity, length);
+          *last = false;
+          client->local_distribution_stage = 1;
+          return ret;
+        }
+      case 1:
+        {
+          int ret = smp_encode_identity_address(
+            client->responder.config.local_address.type,
+            client->responder.config.local_address.address, output,
+            capacity, length);
+          *last = (mask & SMP_DIST_SIGNING_KEY) == 0;
+          client->local_distribution_stage = 2;
+          return ret;
+        }
+      case 2:
+        if ((mask & SMP_DIST_SIGNING_KEY) != 0)
+          {
+            int ret = smp_encode_signing_information(
+              client->responder.config.local_csrk, output, capacity, length);
+            client->local_distribution_stage = 3;
+            *last = true;
+            return ret;
+          }
+        return -ENOENT;
+      default:
+        return -EINVAL;
+    }
+}
+
+static int queue_local_distribution(
+  struct hci_smp_responder_client_s *client)
+{
+  uint8_t pdu[SMP_MAX_PDU];
+  size_t length;
+  bool last;
+  uint8_t stage = client->local_distribution_stage;
+  int ret = next_local_distribution(client, pdu, sizeof(pdu), &length,
+                                    &last);
+  if (ret < 0)
+    {
+      client->local_distribution_stage = stage;
+      return fail(client, ret);
+    }
+  ret = queue_smp(client, pdu, length, false);
+  if (ret < 0)
+    {
+      client->local_distribution_stage = stage;
+      return ret;
+    }
+  if (last)
+    {
+      client->local_distribution_active = false;
+    }
+  return HCI_SMP_RESPONDER_CLIENT_SEND_PDU;
 }
 
 int hci_smp_responder_client_start(struct hci_smp_responder_client_s *client,
@@ -221,10 +311,23 @@ static int client_event(void *argument,
           client->encryption_enabled = change.encryption_enabled;
           if (change.status == 0 && change.encryption_enabled)
             {
-              client->state = client->responder.local_pairing
-                .initiator_key_distribution != 0 ?
-                HCI_SMP_RESPONDER_CLIENT_DISTRIBUTING :
-                HCI_SMP_RESPONDER_CLIENT_ENCRYPTED;
+              uint8_t send_mask = client->responder.local_pairing
+                .responder_key_distribution;
+              uint8_t receive_mask = client->responder.local_pairing
+                .initiator_key_distribution;
+              if (send_mask != 0)
+                {
+                  begin_local_distribution(client, send_mask, receive_mask != 0);
+                  client->state = HCI_SMP_RESPONDER_CLIENT_WAITING;
+                }
+              else if (receive_mask != 0)
+                {
+                  client->state = HCI_SMP_RESPONDER_CLIENT_DISTRIBUTING;
+                }
+              else
+                {
+                  client->state = HCI_SMP_RESPONDER_CLIENT_ENCRYPTED;
+                }
             }
           else
             {
@@ -511,26 +614,50 @@ static int step_inner(struct hci_smp_responder_client_s *client,
         }
       if (sent)
         {
-          if (client->terminal_after_send)
+          bool terminal = client->terminal_after_send;
+          bool wait_encryption = client->wait_encryption_after_send;
+          bool last_local = !client->local_distribution_active;
+          bool complete_local = last_local &&
+            client->complete_after_local_send;
+          bool receive_local = last_local &&
+            client->receive_after_local_send;
+          client->terminal_after_send = false;
+          client->wait_encryption_after_send = false;
+          if (last_local)
+            {
+              client->complete_after_local_send = false;
+              client->receive_after_local_send = false;
+            }
+          if (terminal)
             {
               client->state = HCI_SMP_RESPONDER_CLIENT_FAILED;
+              return HCI_SMP_RESPONDER_CLIENT_FAILED_ACTION;
             }
-          else if (client->wait_encryption_after_send)
+          else if (wait_encryption)
             {
               client->state = HCI_SMP_RESPONDER_CLIENT_WAIT_ENCRYPTION;
+            }
+          else if (complete_local)
+            {
+              client->state = HCI_SMP_RESPONDER_CLIENT_ENCRYPTED;
+              return HCI_SMP_RESPONDER_CLIENT_ENCRYPTED_ACTION;
+            }
+          else if (receive_local)
+            {
+              client->state = HCI_SMP_RESPONDER_CLIENT_DISTRIBUTING;
             }
           else
             {
               client->state = HCI_SMP_RESPONDER_CLIENT_WAITING;
             }
-          client->terminal_after_send = false;
-          client->wait_encryption_after_send = false;
-          if (client->state == HCI_SMP_RESPONDER_CLIENT_FAILED)
-            {
-              return HCI_SMP_RESPONDER_CLIENT_FAILED_ACTION;
-            }
         }
       return HCI_SMP_RESPONDER_CLIENT_WAIT;
+    }
+  if (client->state == HCI_SMP_RESPONDER_CLIENT_WAITING &&
+      client->local_distribution_active &&
+      !tx_slot_active(client, client->handle))
+    {
+      return queue_local_distribution(client);
     }
   struct smp_event_s route = {client, event_callback, event_argument};
   bool received;

@@ -30,6 +30,12 @@ static bool config_valid(const struct hci_le_secure_gatt_config_s *config)
       (config->passkey_available && config->passkey > 999999u) ||
       (config->responder_key_distribution &
        (uint8_t)~(SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY)) != 0 ||
+      (config->initiator_key_distribution &
+       (uint8_t)~(SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY)) != 0 ||
+      ((config->initiator_key_distribution & SMP_DIST_IDENTITY_KEY) != 0 &&
+       (config->local_irk == NULL || config->local_address.type > 1)) ||
+      ((config->initiator_key_distribution & SMP_DIST_SIGNING_KEY) != 0 &&
+       config->local_csrk == NULL) ||
       (config->bond_store != NULL &&
        config->bond_store->identity != config->bond_store) ||
       (config->auth_req & (uint8_t)~SMP_AUTH_ALLOWED_MASK) != 0 ||
@@ -164,7 +170,9 @@ static int start_pairing(
      {connection->peer_address_type, {0}},
      secure->config.io_capability, secure->config.auth_req,
      secure->config.responder_key_distribution,
-     secure->config.passkey_available, secure->config.passkey};
+     secure->config.passkey_available, secure->config.passkey,
+     secure->config.initiator_key_distribution, secure->config.local_irk,
+     secure->config.local_csrk};
   memcpy(config.peer_address.address, connection->peer_address, 6);
   int ret = hci_smp_client_initialize(
     &secure->smp, &secure->session.acl_tx,

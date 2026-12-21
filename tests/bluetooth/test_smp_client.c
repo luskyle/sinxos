@@ -71,7 +71,7 @@ static void setup_dist(struct hci_transport_s *transport,
   assert(!hci_acl_tx_initialize(tx, transport, 128, 4));
   const struct hci_smp_client_config_s config =
     {{0, {1, 2, 3, 4, 5, 6}}, {1, {6, 5, 4, 3, 2, 1}}, io, auth,
-     distribution, false, 0};
+     distribution, false, 0, 0, NULL, NULL};
   assert(!hci_smp_client_initialize(client, tx, 0x345, &config));
 }
 
@@ -677,6 +677,70 @@ static void failures_routing_and_reentry(void)
   assert(!hci_smp_client_uninitialize(&client));
 }
 
+static void local_key_distribution(void)
+{
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_smp_client_s client;
+  const uint8_t irk[16] =
+    {0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58,
+     0x59, 0x5a, 0x5b, 0x5c, 0x5d, 0x5e, 0x5f, 0x60};
+  const uint8_t csrk[16] =
+    {0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68,
+     0x69, 0x6a, 0x6b, 0x6c, 0x6d, 0x6e, 0x6f, 0x70};
+  memset(&model, 0, sizeof(model));
+  memset(&transport, 0, sizeof(transport));
+  memset(&tx, 0, sizeof(tx));
+  memset(&client, 0, sizeof(client));
+  assert(!hci_transport_initialize(&transport, &ops));
+  assert(!hci_acl_tx_initialize(&tx, &transport, 128, 4));
+  const struct hci_smp_client_config_s config =
+    {{0, {1, 2, 3, 4, 5, 6}}, {1, {6, 5, 4, 3, 2, 1}},
+     SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 0, false, 0,
+     SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY, irk, csrk};
+  assert(!hci_smp_client_initialize(&client, &tx, 0x345, &config));
+  client.initiator.peer_pairing.initiator_key_distribution =
+    SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY;
+  client.state = HCI_SMP_CLIENT_WAIT_ENCRYPTION;
+  append_encryption_change(0, 1);
+  assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_CLIENT_WAIT && client.local_distribution_active);
+
+  assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_CLIENT_SEND_PDU &&
+         hci_smp_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_CLIENT_WAIT);
+  uint8_t expected[17] = {SMP_OP_IDENTITY_INFORMATION};
+  memcpy(expected + 1, irk, 16);
+  check_smp_write(0, expected, sizeof(expected));
+  append_completion();
+  assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_CLIENT_WAIT);
+
+  assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_CLIENT_SEND_PDU &&
+         hci_smp_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_CLIENT_WAIT);
+  const uint8_t address[] =
+    {SMP_OP_IDENTITY_ADDRESS_INFORMATION, 0, 1, 2, 3, 4, 5, 6};
+  check_smp_write(1, address, sizeof(address));
+  append_completion();
+  assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_CLIENT_WAIT);
+
+  assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_CLIENT_SEND_PDU);
+  assert(hci_smp_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_CLIENT_ENCRYPTED_ACTION &&
+         client.state == HCI_SMP_CLIENT_ENCRYPTED &&
+         !client.local_distribution_active);
+  memset(expected, 0, sizeof(expected));
+  expected[0] = SMP_OP_SIGNING_INFORMATION;
+  memcpy(expected + 1, csrk, 16);
+  check_smp_write(2, expected, sizeof(expected));
+  assert(!hci_smp_client_uninitialize(&client));
+}
+
 static void initialization_and_queue_conflicts(void)
 {
   struct hci_transport_s transport;
@@ -684,7 +748,7 @@ static void initialization_and_queue_conflicts(void)
   struct hci_smp_client_s client;
   struct hci_smp_client_config_s config =
     {{0, {1, 2, 3, 4, 5, 6}}, {1, {6, 5, 4, 3, 2, 1}},
-     SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 0, false, 0};
+     SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 0, false, 0, 0, NULL, NULL};
   memset(&model, 0, sizeof(model));
   memset(&transport, 0, sizeof(transport));
   memset(&tx, 0, sizeof(tx));
@@ -782,6 +846,7 @@ int main(void)
   distribution_variants_and_failures();
   numeric_and_rejection_paths();
   failures_routing_and_reentry();
+  local_key_distribution();
   initialization_and_queue_conflicts();
   puts("SMP client tests passed.");
   return 0;

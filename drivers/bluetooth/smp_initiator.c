@@ -106,6 +106,12 @@ static bool config_valid(const struct hci_smp_initiator_config_s *config)
       config->local_address.type > 3 || config->peer_address.type > 3 ||
       (config->responder_key_distribution &
        (uint8_t)~(SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY)) != 0 ||
+      (config->initiator_key_distribution &
+       (uint8_t)~(SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY)) != 0 ||
+      ((config->initiator_key_distribution & SMP_DIST_IDENTITY_KEY) != 0 &&
+       (config->local_irk == NULL || config->local_address.type > 1)) ||
+      ((config->initiator_key_distribution & SMP_DIST_SIGNING_KEY) != 0 &&
+       config->local_csrk == NULL) ||
       (config->passkey_available &&
        config->passkey > SMP_INITIATOR_PASSKEY_MAX) ||
       (config->auth_req & SMP_AUTH_SC) == 0 ||
@@ -176,7 +182,8 @@ int hci_smp_initiator_start(struct hci_smp_initiator_s *initiator,
   uint8_t local_random[16];
   struct smp_pairing_s pairing =
     {initiator->config.io_capability, SMP_OOB_NOT_PRESENT,
-     initiator->config.auth_req, SMP_MAX_ENCRYPTION_KEY_SIZE, 0,
+     initiator->config.auth_req, SMP_MAX_ENCRYPTION_KEY_SIZE,
+     initiator->config.initiator_key_distribution,
      initiator->config.responder_key_distribution};
   int ret = hci_smp_p256_generate(public_be, private_be,
                                   initiator->config.rng,
@@ -383,7 +390,10 @@ static int process_response(struct hci_smp_initiator_s *initiator,
       return fail_local(initiator, SMP_ERROR_AUTHENTICATION_REQUIREMENTS,
                         output, capacity, output_length);
     }
-  if (response.initiator_key_distribution != 0 ||
+  if ((response.initiator_key_distribution &
+       (uint8_t)~initiator->config.initiator_key_distribution) != 0 ||
+      (response.initiator_key_distribution &
+       (uint8_t)~(SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY)) != 0 ||
       (response.responder_key_distribution &
        (uint8_t)~initiator->config.responder_key_distribution) != 0 ||
       (response.responder_key_distribution &

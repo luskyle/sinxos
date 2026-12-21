@@ -1035,3 +1035,27 @@ Prepare时Execute返回Invalid PDU。普通写入与未完成Prepare目标冲突
 Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制二十一API ELF通过，普通镜像
 无服务端/会话入口；尚无安全分级权限、本地密钥分发、平台持久化/重连或真机GATT
 验收。
+
+SMP Initiator/Responder现在可协商并分发本端Identity/Signing密钥。配置新增
+initiator_key_distribution或responder_key_distribution、local_irk/local_csrk；
+只允许Identity(0x02)/Signing(0x04)，声明对应位时必须提供密钥指针，分发Identity
+时本端身份地址类型必须为public或random。Initiator在Pairing Request声明本端
+可提供密钥，并只接受来自本地声明集合的Pairing Response交集；Responder按请求与
+本地配置取交集写Pairing Response。现有OOB、Encryption/Link Key和本地Encryption
+密钥仍拒绝。
+
+`HCI_SMP_CLIENT`在Encryption Change后维持标准顺序：先接收Responder协商的
+Identity Information→Identity Address→Signing Information；若本地Initiator
+也协商到密钥，再按相同顺序发送本端密钥，最后分片写出后才报告ENCRYPTED_ACTION。
+`HCI_SMP_RESPONDER_CLIENT`先发送本地Responder协商密钥；若同时请求Initiator
+密钥，最后一个本地分片写完后进入DISTRIBUTING接收对方，否则直接加密完成。
+本地分片间必须等待ACL完成额度，保留输入背压；编码/queue/传输失败擦除事务状态，
+不重放或发布部分成功。
+
+`HCI_LE_SECURE_GATT_SESSION`和`HCI_LE_PERIPHERAL_SESSION`配置同步暴露本端密钥
+分发策略，可供Central/外设组合层传入持久身份密钥。模型新增引擎交集与密钥/地址
+类型校验、Central三段发送、Responder两段发送后接收Central密钥。Initiator 58份、
+Responder 62份、Central Client 44份、Responder Client 48份、安全GATT 56份、
+外设会话28份反向控制全部编译成功并被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及
+真实BSP ARM64库/普通ELF/镜像/强制三十一API ELF通过。仍无平台安全持久化/自动加载、
+密钥生成UI、Encryption/Link Key分发、OOB、Responder重连或真机配对验收。

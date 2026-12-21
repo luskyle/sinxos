@@ -105,6 +105,12 @@ static bool config_valid(const struct hci_smp_responder_config_s *config)
       config->local_address.type > 3 || config->peer_address.type > 3 ||
       (config->initiator_key_distribution &
        (uint8_t)~(SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY)) != 0 ||
+      (config->responder_key_distribution &
+       (uint8_t)~(SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY)) != 0 ||
+      ((config->responder_key_distribution & SMP_DIST_IDENTITY_KEY) != 0 &&
+       (config->local_irk == NULL || config->local_address.type > 1)) ||
+      ((config->responder_key_distribution & SMP_DIST_SIGNING_KEY) != 0 &&
+       config->local_csrk == NULL) ||
       (config->passkey_available &&
        config->passkey > SMP_RESPONDER_PASSKEY_MAX) ||
       (config->auth_req & SMP_AUTH_SC) == 0 ||
@@ -319,7 +325,9 @@ static void build_pairing_response(
   response->initiator_key_distribution =
     request->initiator_key_distribution &
     responder->config.initiator_key_distribution & supported;
-  response->responder_key_distribution = 0;
+  response->responder_key_distribution =
+    request->responder_key_distribution &
+    responder->config.responder_key_distribution & supported;
 }
 
 static int process_request(struct hci_smp_responder_s *responder,

@@ -69,7 +69,7 @@ static struct hci_smp_initiator_config_s initiator_config(
 {
   struct hci_smp_initiator_config_s config =
     {initiator_address, responder_address, io, auth, distribution,
-     random_bytes, rng, passkey_available, passkey};
+     random_bytes, rng, passkey_available, passkey, 0, NULL, NULL};
   return config;
 }
 
@@ -79,7 +79,7 @@ static struct hci_smp_responder_config_s responder_config(
 {
   struct hci_smp_responder_config_s config =
     {responder_address, initiator_address, io, auth, distribution,
-     random_bytes, rng, passkey_available, passkey};
+     random_bytes, rng, passkey_available, passkey, 0, NULL, NULL};
   return config;
 }
 
@@ -383,6 +383,12 @@ static void distribution_negotiation(void)
   struct hci_smp_responder_config_s config = responder_config(
     &rng, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC,
     SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY, false, 0);
+  const uint8_t local_irk[16] = {1, 2, 3};
+  const uint8_t local_csrk[16] = {4, 5, 6};
+  config.responder_key_distribution =
+    SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY;
+  config.local_irk = local_irk;
+  config.local_csrk = local_csrk;
   memset(&responder, 0, sizeof(responder));
   assert(!hci_smp_responder_initialize(&responder, &config));
   assert(!hci_smp_responder_start(&responder));
@@ -401,9 +407,11 @@ static void distribution_negotiation(void)
          output[0] == SMP_OP_PAIRING_RESPONSE);
   assert(responder.local_pairing.initiator_key_distribution ==
            (SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY) &&
-         responder.local_pairing.responder_key_distribution == 0 &&
+         responder.local_pairing.responder_key_distribution ==
+           (SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY) &&
          responder.encryption_key_size == 8 && output[5] ==
-           (SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY) && output[6] == 0);
+           (SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY) && output[6] ==
+           (SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY));
   assert(!hci_smp_responder_uninitialize(&responder));
 }
 
@@ -525,7 +533,8 @@ static void passkey_rejection_sampling(void)
   memset(&responder, 0, sizeof(responder));
   struct hci_smp_responder_config_s config =
     {responder_address, initiator_address, SMP_IO_DISPLAY_ONLY,
-     SMP_AUTH_MITM | SMP_AUTH_SC, 0, reject_random_bytes, &rng, false, 0};
+     SMP_AUTH_MITM | SMP_AUTH_SC, 0, reject_random_bytes, &rng, false, 0,
+     0, NULL, NULL};
   assert(!hci_smp_responder_initialize(&responder, &config));
   assert(!hci_smp_responder_start(&responder));
   struct smp_pairing_s request =
@@ -684,6 +693,21 @@ static void validation_rng_capacity_and_wrong_command(void)
   config.initiator_key_distribution = SMP_DIST_ENCRYPTION_KEY;
   assert(hci_smp_responder_initialize(&responder, &config) == -EINVAL);
   config.initiator_key_distribution = 0;
+  uint8_t local_key[16] = {1};
+  config.responder_key_distribution = SMP_DIST_ENCRYPTION_KEY;
+  assert(hci_smp_responder_initialize(&responder, &config) == -EINVAL);
+  config.responder_key_distribution = SMP_DIST_IDENTITY_KEY;
+  assert(hci_smp_responder_initialize(&responder, &config) == -EINVAL);
+  config.local_irk = local_key;
+  config.local_address.type = 2;
+  assert(hci_smp_responder_initialize(&responder, &config) == -EINVAL);
+  config.local_address.type = responder_address.type;
+  config.responder_key_distribution = SMP_DIST_SIGNING_KEY;
+  assert(hci_smp_responder_initialize(&responder, &config) == -EINVAL);
+  config.local_csrk = local_key;
+  config.responder_key_distribution = 0;
+  config.local_irk = NULL;
+  config.local_csrk = NULL;
   config.passkey_available = true;
   config.passkey = 1000000;
   assert(hci_smp_responder_initialize(&responder, &config) == -EINVAL);

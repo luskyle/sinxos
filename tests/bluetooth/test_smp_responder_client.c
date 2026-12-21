@@ -175,7 +175,8 @@ static void setup(struct hci_transport_s *transport, struct hci_acl_tx_s *tx,
   assert(!hci_transport_initialize(transport, &ops));
   assert(!hci_acl_tx_initialize(tx, transport, 128, 4));
   const struct hci_smp_responder_client_config_s config =
-    {responder_address, initiator_address, io, auth, distribution, false, 0};
+    {responder_address, initiator_address, io, auth, distribution, false, 0,
+     0, NULL, NULL};
   assert(!hci_smp_responder_client_initialize(client, tx, 0x345, &config));
 }
 
@@ -184,7 +185,7 @@ static void setup_peer(struct hci_smp_initiator_s *initiator,
 {
   const struct hci_smp_initiator_config_s config =
     {initiator_address, responder_address, io, auth, 0,
-     peer_random_bytes, rng, false, 0};
+     peer_random_bytes, rng, false, 0, 0, NULL, NULL};
   assert(!hci_smp_initiator_initialize(initiator, &config));
 }
 
@@ -383,6 +384,8 @@ static void numeric_accept_and_prompt_gate(void)
   assert(!memcmp(initiator.ltk, client.responder.ltk, 16));
   assert(!hci_smp_initiator_uninitialize(&initiator));
   assert(!hci_smp_responder_client_uninitialize(&client));
+
+
 }
 
 static void distribution_after_encryption(void)
@@ -599,7 +602,7 @@ static void failures_routing_and_validation(void)
   assert(hci_smp_responder_client_initialize(&client, &tx, 0x345,
          &(struct hci_smp_responder_client_config_s)
          {responder_address, initiator_address, SMP_IO_NO_INPUT_OUTPUT,
-          SMP_AUTH_SC, 0, false, 0}) == -EBUSY);
+          SMP_AUTH_SC, 0, false, 0, 0, NULL, NULL}) == -EBUSY);
   setup(&transport, &tx, &client, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 0);
   assert(!hci_acl_tx_queue(&tx, 0x345, queued_frame, sizeof(queued_frame)));
   assert(hci_smp_responder_client_start(&client, 1000, NULL, NULL) ==
@@ -611,7 +614,7 @@ static void failures_routing_and_validation(void)
          &(struct hci_smp_responder_client_config_s)
          {responder_address, initiator_address, SMP_IO_KEYBOARD_ONLY,
           SMP_AUTH_MITM | SMP_AUTH_SC, SMP_DIST_IDENTITY_KEY, true,
-          123456}));
+          123456, 0, NULL, NULL}));
   assert(client.responder.config.passkey_available &&
          client.responder.config.passkey == 123456u &&
          client.responder.config.io_capability == SMP_IO_KEYBOARD_ONLY &&
@@ -626,6 +629,122 @@ static void failures_routing_and_validation(void)
   assert(hci_smp_responder_client_uninitialize(NULL) == -ENODEV);
 }
 
+static void local_key_distribution_then_receive(void)
+{
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_smp_responder_client_s client;
+  const uint8_t irk[16] =
+    {0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78,
+     0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e, 0x7f, 0x80};
+  const uint8_t csrk[16] =
+    {0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88,
+     0x89, 0x8a, 0x8b, 0x8c, 0x8d, 0x8e, 0x8f, 0x90};
+  memset(&model, 0, sizeof(model));
+  memset(&transport, 0, sizeof(transport));
+  memset(&tx, 0, sizeof(tx));
+  memset(&client, 0, sizeof(client));
+  assert(!hci_transport_initialize(&transport, &ops));
+  assert(!hci_acl_tx_initialize(&tx, &transport, 128, 4));
+  const struct hci_smp_responder_client_config_s config =
+    {responder_address, initiator_address, SMP_IO_NO_INPUT_OUTPUT,
+     SMP_AUTH_SC, SMP_DIST_IDENTITY_KEY, false, 0,
+     SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY, irk, csrk};
+  assert(!hci_smp_responder_client_initialize(
+           &client, &tx, 0x345, &config));
+  client.responder.local_pairing.responder_key_distribution =
+    SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY;
+  client.responder.local_pairing.initiator_key_distribution =
+    SMP_DIST_IDENTITY_KEY;
+  client.state = HCI_SMP_RESPONDER_CLIENT_WAIT_ENCRYPTION;
+  append_encryption_change(0x345, 0, 1);
+  assert(hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_WAIT && client.local_distribution_active);
+
+  assert(hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_SEND_PDU &&
+         hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_WAIT);
+  uint8_t expected[17] = {SMP_OP_IDENTITY_INFORMATION};
+  memcpy(expected + 1, irk, 16);
+  check_smp_write(0, expected, sizeof(expected));
+  append_completion();
+  assert(hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_WAIT);
+
+  assert(hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_SEND_PDU &&
+         hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_WAIT);
+  const uint8_t address[] =
+    {SMP_OP_IDENTITY_ADDRESS_INFORMATION, 1, 6, 5, 4, 3, 2, 1};
+  check_smp_write(1, address, sizeof(address));
+  append_completion();
+  assert(hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_WAIT);
+
+  assert(hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_SEND_PDU);
+  assert(hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_WAIT &&
+         client.state == HCI_SMP_RESPONDER_CLIENT_DISTRIBUTING);
+  memset(expected, 0, sizeof(expected));
+  expected[0] = SMP_OP_SIGNING_INFORMATION;
+  memcpy(expected + 1, csrk, 16);
+  check_smp_write(2, expected, sizeof(expected));
+
+  append_completion();
+  uint8_t peer_irk_pdu[17] = {SMP_OP_IDENTITY_INFORMATION};
+  memset(peer_irk_pdu + 1, 0x33, 16);
+  append_smp(peer_irk_pdu, sizeof(peer_irk_pdu));
+  const uint8_t peer_address[] =
+    {SMP_OP_IDENTITY_ADDRESS_INFORMATION, 0, 9, 8, 7, 6, 5, 4};
+  append_smp(peer_address, sizeof(peer_address));
+  assert(hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_WAIT);
+  assert(hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_WAIT);
+  assert(hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_ENCRYPTED_ACTION &&
+         client.state == HCI_SMP_RESPONDER_CLIENT_ENCRYPTED &&
+         client.identity_irk_received &&
+         client.received_key_mask == SMP_DIST_IDENTITY_KEY &&
+         client.peer_irk[0] == 0x33 && client.peer_identity_address[0] == 9);
+  assert(!hci_smp_responder_client_uninitialize(&client));
+
+  memset(&model, 0, sizeof(model));
+  memset(&transport, 0, sizeof(transport));
+  memset(&tx, 0, sizeof(tx));
+  memset(&client, 0, sizeof(client));
+  assert(!hci_transport_initialize(&transport, &ops));
+  assert(!hci_acl_tx_initialize(&tx, &transport, 128, 4));
+  const struct hci_smp_responder_client_config_s identity_only =
+    {responder_address, initiator_address, SMP_IO_NO_INPUT_OUTPUT,
+     SMP_AUTH_SC, 0, false, 0, SMP_DIST_IDENTITY_KEY, irk, NULL};
+  assert(!hci_smp_responder_client_initialize(
+           &client, &tx, 0x345, &identity_only));
+  client.responder.local_pairing.responder_key_distribution =
+    SMP_DIST_IDENTITY_KEY;
+  client.state = HCI_SMP_RESPONDER_CLIENT_WAIT_ENCRYPTION;
+  append_encryption_change(0x345, 0, 1);
+  assert(hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_WAIT &&
+         client.receive_after_local_send == false);
+  assert(hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_SEND_PDU &&
+         hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_WAIT);
+  append_completion();
+  assert(hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_WAIT);
+  assert(hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_SEND_PDU);
+  assert(hci_smp_responder_client_step(&client, 1000, NULL, NULL) ==
+         HCI_SMP_RESPONDER_CLIENT_ENCRYPTED_ACTION &&
+         client.state == HCI_SMP_RESPONDER_CLIENT_ENCRYPTED);
+  assert(!hci_smp_responder_client_uninitialize(&client));
+}
+
 int main(void)
 {
   just_works_to_encryption();
@@ -633,6 +752,7 @@ int main(void)
   distribution_after_encryption();
   distribution_failure_erases_partial_keys();
   failures_routing_and_validation();
+  local_key_distribution_then_receive();
   puts("SMP responder client tests passed.");
   return 0;
 }

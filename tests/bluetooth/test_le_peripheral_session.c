@@ -218,7 +218,7 @@ static const uint8_t le_event_mask[8] = {0x01, 0, 0, 0, 0, 0, 0, 0};
 static const struct hci_controller_policy_s policy =
   {event_mask, le_event_mask, HCI_LE_HOST_SIMULTANEOUS};
 static const struct hci_le_peripheral_session_config_s session_config =
-  {SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 0, false, 0};
+  {SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC, 0, false, 0, 0, NULL, NULL};
 static const struct hci_le_advertising_parameters_s advertising =
   {.interval_min = 0x20, .interval_max = 0x40,
    .type = HCI_LE_ADV_TYPE_CONNECTABLE_UNDIRECTED,
@@ -293,7 +293,7 @@ static void full_peripheral_lifecycle(void)
     {0, {0x66, 0x55, 0x44, 0x33, 0x22, 0x11}};
   const struct hci_smp_initiator_config_s peer_config =
     {initiator_address, peer_address, SMP_IO_NO_INPUT_OUTPUT, SMP_AUTH_SC,
-     0, peer_random, &rng, false, 0};
+     0, peer_random, &rng, false, 0, 0, NULL, NULL};
   assert(!hci_smp_initiator_initialize(&initiator, &peer_config));
   uint8_t request[SMP_MAX_PDU];
   size_t request_length, output_length, length;
@@ -521,6 +521,30 @@ static void connection_failure_and_validation(void)
   bad.initiator_key_distribution = SMP_DIST_ENCRYPTION_KEY;
   assert(hci_le_peripheral_session_initialize(&session, &transport, &policy,
          &bad, 1000, NULL, NULL) == -EINVAL);
+  bad = session_config;
+  bad.responder_key_distribution = SMP_DIST_ENCRYPTION_KEY;
+  assert(hci_le_peripheral_session_initialize(&session, &transport, &policy,
+         &bad, 1000, NULL, NULL) == -EINVAL);
+  bad = session_config;
+  bad.responder_key_distribution = SMP_DIST_IDENTITY_KEY;
+  assert(hci_le_peripheral_session_initialize(&session, &transport, &policy,
+         &bad, 1000, NULL, NULL) == -EINVAL);
+  bad = session_config;
+  bad.responder_key_distribution = SMP_DIST_SIGNING_KEY;
+  assert(hci_le_peripheral_session_initialize(&session, &transport, &policy,
+         &bad, 1000, NULL, NULL) == -EINVAL);
+  const uint8_t local_irk[16] = {1};
+  const uint8_t local_csrk[16] = {2};
+  bad = session_config;
+  bad.responder_key_distribution =
+    SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY;
+  bad.local_irk = local_irk;
+  bad.local_csrk = local_csrk;
+  length = initialization(input);
+  setup_transport(&transport, input, length);
+  assert(!hci_le_peripheral_session_initialize(&session, &transport, &policy,
+         &bad, 1000, NULL, NULL));
+  assert(!hci_le_peripheral_session_uninitialize(&session));
   bad = session_config; bad.passkey_available = true; bad.passkey = 1000000;
   assert(hci_le_peripheral_session_initialize(&session, &transport, &policy,
          &bad, 1000, NULL, NULL) == -EINVAL);

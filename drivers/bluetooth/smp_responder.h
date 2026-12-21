@@ -50,6 +50,9 @@ struct hci_smp_responder_config_s
   void *rng_argument;
   bool passkey_available; /* Required for PASSKEY_ENTRY, ignored for display. */
   uint32_t passkey;       /* 000000..999999 when passkey_available. */
+  uint8_t responder_key_distribution; /* Offered ID/Signing keys only. */
+  const uint8_t *local_irk; /* Required when Identity distribution offered. */
+  const uint8_t *local_csrk; /* Required when Signing distribution offered. */
 };
 
 struct hci_smp_responder_s

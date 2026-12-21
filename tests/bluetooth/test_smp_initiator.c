@@ -120,7 +120,8 @@ static struct hci_smp_initiator_config_s make_config(
 {
   struct hci_smp_initiator_config_s config =
   {
-    local_address, peer_address, io, auth, 0, random_bytes, rng, false, 0
+    local_address, peer_address, io, auth, 0, random_bytes, rng, false, 0,
+    0, NULL, NULL
   };
   return config;
 }
@@ -499,6 +500,31 @@ static void key_distribution_negotiation(void)
              output[1] == SMP_ERROR_PAIRING_NOT_SUPPORTED);
       assert(!hci_smp_initiator_uninitialize(&engine));
     }
+
+  const uint8_t local_irk[16] = {1, 2, 3};
+  const uint8_t local_csrk[16] = {4, 5, 6};
+  config.responder_key_distribution = SMP_DIST_IDENTITY_KEY;
+  config.initiator_key_distribution =
+    SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY;
+  config.local_irk = local_irk;
+  config.local_csrk = local_csrk;
+  pairing.initiator_key_distribution =
+    SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY;
+  pairing.responder_key_distribution = SMP_DIST_IDENTITY_KEY;
+  assert(!smp_encode_pairing(SMP_OP_PAIRING_RESPONSE, &pairing, encoded,
+                             sizeof(encoded), &encoded_length));
+  memset(&engine, 0, sizeof(engine));
+  assert(!hci_smp_initiator_initialize(&engine, &config));
+  assert(!hci_smp_initiator_start(&engine, output, SMP_MAX_PDU, &length) &&
+         output[5] == (SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY));
+  assert(!hci_smp_initiator_submit(&engine, encoded, encoded_length));
+  assert(hci_smp_initiator_step(&engine, output, SMP_MAX_PDU, &length) ==
+         HCI_SMP_INITIATOR_SEND_PDU &&
+         engine.peer_pairing.initiator_key_distribution ==
+           (SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY) &&
+         engine.peer_pairing.responder_key_distribution ==
+           SMP_DIST_IDENTITY_KEY);
+  assert(!hci_smp_initiator_uninitialize(&engine));
 }
 
 static void passkey_round_random(uint8_t round, uint8_t value[16])
@@ -798,6 +824,21 @@ static void validation_rng_and_capacity(void)
   config.responder_key_distribution = SMP_DIST_ENCRYPTION_KEY;
   assert(hci_smp_initiator_initialize(&engine, &config) == -EINVAL);
   config.responder_key_distribution = 0;
+  uint8_t local_key[16] = {1};
+  config.initiator_key_distribution = SMP_DIST_ENCRYPTION_KEY;
+  assert(hci_smp_initiator_initialize(&engine, &config) == -EINVAL);
+  config.initiator_key_distribution = SMP_DIST_IDENTITY_KEY;
+  assert(hci_smp_initiator_initialize(&engine, &config) == -EINVAL);
+  config.local_irk = local_key;
+  config.local_address.type = 2;
+  assert(hci_smp_initiator_initialize(&engine, &config) == -EINVAL);
+  config.local_address.type = 0;
+  config.initiator_key_distribution = SMP_DIST_SIGNING_KEY;
+  assert(hci_smp_initiator_initialize(&engine, &config) == -EINVAL);
+  config.local_csrk = local_key;
+  config.initiator_key_distribution = 0;
+  config.local_irk = NULL;
+  config.local_csrk = NULL;
   assert(!hci_smp_initiator_initialize(&engine, &config));
   assert(hci_smp_initiator_initialize(&engine, &config) == -EINVAL);
   uint8_t output[SMP_MAX_PDU];

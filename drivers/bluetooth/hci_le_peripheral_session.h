@@ -39,6 +39,9 @@ struct hci_le_peripheral_session_config_s
   uint8_t initiator_key_distribution; /* Requested ID/Signing keys only. */
   bool passkey_available;
   uint32_t passkey;
+  uint8_t responder_key_distribution; /* Offered ID/Signing keys only. */
+  const uint8_t *local_irk; /* Required for Identity distribution. */
+  const uint8_t *local_csrk; /* Required for Signing distribution. */
 };
 
 struct hci_le_peripheral_session_s

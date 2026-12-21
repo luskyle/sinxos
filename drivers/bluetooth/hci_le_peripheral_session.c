@@ -24,6 +24,12 @@ static bool config_valid(
       (config->auth_req & (SMP_AUTH_KEYPRESS | SMP_AUTH_CT2)) != 0 ||
       (config->initiator_key_distribution &
        (uint8_t)~(SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY)) != 0 ||
+      (config->responder_key_distribution &
+       (uint8_t)~(SMP_DIST_IDENTITY_KEY | SMP_DIST_SIGNING_KEY)) != 0 ||
+      ((config->responder_key_distribution & SMP_DIST_IDENTITY_KEY) != 0 &&
+       config->local_irk == NULL) ||
+      ((config->responder_key_distribution & SMP_DIST_SIGNING_KEY) != 0 &&
+       config->local_csrk == NULL) ||
       (config->passkey_available && config->passkey > 999999u))
     {
       return false;
@@ -228,6 +234,10 @@ static int connect_from_advertisement(
     session->config.initiator_key_distribution;
   config.passkey_available = session->config.passkey_available;
   config.passkey = session->config.passkey;
+  config.responder_key_distribution =
+    session->config.responder_key_distribution;
+  config.local_irk = session->config.local_irk;
+  config.local_csrk = session->config.local_csrk;
   session->handle = session->connection.handle;
   ret = hci_smp_responder_client_initialize(
     &session->smp, &session->acl_tx, session->handle, &config);
