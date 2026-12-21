@@ -42,3 +42,36 @@ mailbox多tag及framebuffer configure/release的独立ELF；普通镜像没有
 仍缺真实Board mapping/DMA allocation、CPU可写虚地址与cache策略、显示/HDMI
 控制、OS framebuffer设备、实际显示器和像素/模式验收。多tag/framebuffer模型
 和ARM64链接不能当作HDMI或帧缓冲真机完成；全部20类目标和原SD恢复顺序保持。
+
+
+## Framebuffer CPU 表面（2026-12-21，未接实际映射）
+
+默认关闭的 `CONFIG_BCM2835_FRAMEBUFFER_SURFACE` 要求framebuffer核心，位于
+`bcm2835_framebuffer_surface.c/.h`。owner提交已验证的geometry和CPU指针，并
+证明该指针确实映射info.bus_address的完整size；核心不分配、不建立MMU映射、
+不改变cache属性、不调用firmware。initialize严格检查depth32、offset0、
+RGB/BGR/alpha元数据、4字节对齐CPU指针、pitch>=width*4且4倍数、
+pitch*height<=size<=mapping_bytes、32位DMA不回绕，以及surface/info/io/memory
+互不覆盖；失败不发布surface。
+
+write_pixel/read_pixel/fill操作原始native-endian 32位字，不偷偷转换RGB/BGR
+或alpha字节；调用者结合pixel_order/alpha_mode编码。row地址使用firmware
+pitch而不是连续width*4，填充/刷新严格限定矩形。fill会写入后调用flush的
+完整脏区间（从首个像素到末个像素，包含其间行padding）；flush_all覆盖整个
+size，包括尾padding；uninitialize先flush_all再清对象，但不会调用
+bcm2835_framebuffer_release——owner须先消除全部surface使用者再显式释放
+firmware缓冲。read_pixel拒绝输出指针覆盖surface自身。flush回调返回void，
+必须自行完成cache行对齐、clean和显示访问所需的同步顺序。
+
+`bash tests/video/run_tests.sh` 新增表面模型：5x3、pitch28带行padding的
+映射，验证矩形填充只改目标字、脏范围串行、单像素读写、无效几何/重叠/
+指针回绕、零/越界/溢出矩形不改内存或调用flush，以及卸载后全范围flush和
+所有API返回ENODEV。15份错误源码全部编译并被断言拒绝，前后基线通过；配置
+隔离确认默认关闭且缺framebuffer依赖拒绝。
+
+实际ARM64硬件配置实际构建mailbox/framebuffer/surface库、普通ELF/镜像和
+强制保留framebuffer两API加surface七API的独立九API ELF；普通镜像没有
+framebuffer入口，独立ELF无未解析符号。证据
+`/tmp/sinxos-framebuffer-surface-manifest-20261221.json`。仍缺实际板级
+映射/预留内存与cache provider、HDMI显示模式/EDID/HPD、OS framebuffer设备、
+像素字节序/色彩转换、页翻转、音频和真机显示验收。

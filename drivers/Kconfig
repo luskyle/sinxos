@@ -145,6 +145,16 @@ config BCM2835_FRAMEBUFFER
 	  validate pitch/virtual-offset/alignment/size. Does not map or write pixels,
 	  configure HDMI, blank a display or register an OS framebuffer node.
 
+config BCM2835_FRAMEBUFFER_SURFACE
+	bool "Bound CPU framebuffer surface with raw 32-bit pixel operations"
+	depends on BCM2835_FRAMEBUFFER
+	default n
+	help
+	  Bind a caller-supplied CPU mapping to validated framebuffer geometry,
+	  provide raw pixel read/write/fill and dirty-rectangle cache flush, and
+	  reject overlap/bounds/format errors. It does not allocate or map memory,
+	  interpret colour words, release firmware buffers or register a device.
+
 config BCMGENET_MDIO
 	bool "Broadcom GENET MDIO controller"
 	depends on ARCH_ARM64

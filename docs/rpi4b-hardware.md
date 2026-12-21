@@ -5081,3 +5081,35 @@ EDID/blank、不访问像素或注册OS节点。
 页面映射、cache策略、HDMI模式/EDID/HPD、物理显示验证、空白/电源管理、页翻转、
 OS framebuffer设备、PWM/I²S/HDMI音频或GPU/CSI/DSI验收。本轮无串口命令、
 镜像加载、SD写入或U-Boot修改；全部20类范围和原恢复顺序保持。
+
+
+### 2026-12-21：framebuffer CPU表面与脏矩形刷新（未接真实映射/显示）
+
+默认关闭的 `BCM2835_FRAMEBUFFER_SURFACE` 只绑定owner提供的CPU映射与已校验
+geometry；owner须证明memory对应info.bus_address且映射cache属性匹配flush。
+初始化拒绝非32位、非零offset、非法RGB/BGR/alpha、未对齐CPU指针、pitch或
+size不足、32位DMA回绕、mapping<size及对象/内存重叠，失败不发布表面。
+
+API以native-endian32位原始字读写/填充，绝不偷换RGB/BGR/alpha字节。所有
+行地址使用firmware pitch；填充后flush首个至末个目标像素的完整范围，包含
+其间行padding，flush_all覆盖完整buffer，uninitialize先flush_all再清对象。
+read拒绝输出指针覆盖surface。核心不分配/映射/改页表、不操作cache指令、
+不释放firmware缓冲，也不保证多个写者或并发显示翻转。
+
+`bash tests/video/run_tests.sh` 新增5x3/pitch28模型，验证填充只改变目标矩形、
+单像素读写、脏范围/全范围flush、全部几何/重叠/回绕拒绝、无效矩形零改动及
+卸载flush。15份错误源码全部编译成功并被断言拒绝，前后基线通过；配置隔离
+确认默认关闭且缺framebuffer依赖拒绝。
+
+实际ARM64硬件配置构建mailbox/framebuffer/surface库、普通ELF/镜像和强制
+framebuffer两API加surface七API的独立九API ELF；普通镜像无framebuffer入口，
+独立ELF无未解析符号。
+
+| 构建 | 普通镜像 SHA-256 | 独立九API ELF SHA-256 |
+| --- | --- | --- |
+| 实际板配置 + framebuffer/surface | `1c6f7115da712a4d542d5e470ee2a52d8ab511f6fb949b4186d10f086746dbed` | `8d510f3892e47ab5d81064f33c5ac08e9358609b59c85cc55f65b84f2fc91906` |
+
+仍缺真实板级页面/DMA分配映射与cache provider、真实flush延迟/同步验证、
+HDMI模式/EDID/HPD、blank/电源管理、色彩空间/字节序转换、OS framebuffer
+节点/页翻转及指定显示器像素验收；全部20类范围和原恢复顺序保持。本轮无
+串口命令、镜像加载、SD写入或U-Boot修改。

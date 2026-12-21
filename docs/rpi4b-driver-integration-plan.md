@@ -224,6 +224,14 @@ framebuffer模式及两模块合计22种编译成功反向控制、配置拒绝�
 普通镜像/独立三API ELF通过。尚无Board映射/DMA/cache、HDMI模式/EDID、
 OS帧缓冲节点或真机显示验收；配置可能隐式释放旧firmware缓冲。
 
+2026-12-21 framebuffer surface后续：默认关闭的
+`BCM2835_FRAMEBUFFER_SURFACE` 把调用者证明对应DMA地址的CPU映射绑定到geometry，
+使用真实pitch进行原始32位像素读写/矩形填充，并只flush目标脏范围或完整
+buffer；严格拒绝格式/对齐/pitch/size/DMA回绕/对象重叠和越界矩形。15种编译
+成功反向控制、配置拒绝和ARM64真实库/普通镜像/独立九API ELF通过。它不映射
+内存、不转换颜色字节、不释放firmware缓冲；实际板级映射/cache provider、
+HDMI模式/EDID、OS节点与真机显示仍待完成。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

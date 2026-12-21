@@ -1397,3 +1397,13 @@ ARM64硬件配置真实库、普通镜像和强制三API独立ELF通过，普通
 framebuffer入口，独立ELF无未解析符号。证据
 `/tmp/sinxos-framebuffer-manifest-20261221.json`。尚无CPU映射/cache、HDMI
 模式/EDID、OS节点、像素输出或真机显示验收。
+
+Framebuffer CPU surface回归（2026-12-21）：`tests/video/run_tests.sh` 新增
+真实surface驱动测试，5x3/pitch28带padding内存验证原始32位像素、矩形填充、
+脏范围精确flush、全范围flush和卸载顺序，并拒绝全部格式/对齐/pitch/size/
+映射/DMA回绕/对象重叠/越界/零尺寸/溢出矩形。15份错误源码全部编译并被
+断言拒绝，前后基线通过；配置隔离验证默认关闭及缺framebuffer依赖拒绝。
+实际ARM64配置真实库、普通镜像、强制九API独立ELF通过，普通镜像无
+framebuffer入口，独立ELF无未解析符号。证据
+`/tmp/sinxos-framebuffer-surface-manifest-20261221.json`。尚无真实CPU映射/
+cache/flush、HDMI、OS节点或物理显示验收。
