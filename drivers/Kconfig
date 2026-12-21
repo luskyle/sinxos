@@ -448,6 +448,15 @@ config L2CAP_BASIC
 	  signaling. No channel manager, options negotiation, ERTM/LE credit flow
 	  control or connection state machine.
 
+config ATT_BASIC
+	bool "Bluetooth ATT fixed-channel PDU codec"
+	default n
+	help
+	  Parse and encode bounded ATT Error, MTU Exchange, Read/Read Blob,
+	  Write Request/Command/Response, Notification/Indication and Confirmation
+	  PDUs with exact size, capacity, overlap and failure-atomic checks. No
+	  GATT discovery, handle database, transaction queue or hardware access.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64

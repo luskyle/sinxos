@@ -6313,3 +6313,22 @@ FAULT。16份错误源码均编译成功并被断言拒绝，完整蓝牙回归�
 ELF为`212cbad29287a20af0455b694d0f384e9b4761d31207fc47fa14c9db1c585e81`。
 证据见`/tmp/sinxos-le-connections-arm64-20261221`及归档。尚无worker、L2CAP/
 GATT状态清理、配对/boot调用或真机断连，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：ATT 固定信道基础 PDU 编解码（无 GATT 事务）
+
+默认关闭的`ATT_BASIC`面向LE固定CID `0x0004`，解析1..517字节PDU并为
+Error Response、MTU Exchange、Read/Read Blob、Write Request/Command、
+Notification/Indication提供类型化解码；编码器覆盖请求、响应、写、通知/
+指示和Confirmation。Exchange MTU要求至少23，类型化解码校验精确/最小长度，
+未知opcode返回ENOMSG、畸形返回EPROTO且不改输出。
+
+编码校验ID长度上限、容量、指针回绕、长度别名、空非零负载、最大517字节PDU，
+重叠数据先移动后写头。模型覆盖全部opcode、小端字段、最小/最大边界、别名、
+容量和失败输出。16份错误源码均编译成功并被断言拒绝，完整蓝牙回归和配置
+隔离通过。真实BSP ARM64库/普通ELF与镜像/强制十七API ELF通过，强制ELF无未
+解析符号，普通镜像无ATT入口。普通ELF SHA-256为
+`fb2334ee95feb1f66c1f6406ffde7bc20666a04628bdb09fec18431b6ef6c05e`，镜像为
+`03808e04dee061d93a787d2e851e58812b1ccfc067ffe43248280d3fded1f741`，强制十七API
+ELF为`e957dcdfa4bfce920c3f085bafa850549a598a00401fe7c474ca742571f67adb`。
+证据见`/tmp/sinxos-att-basic-arm64-20261221`及归档。尚无GATT服务发现、属性
+数据库、长写/订阅/事务队列、配对或真机ATT包，蓝牙与全部20类硬件支持仍未完成。

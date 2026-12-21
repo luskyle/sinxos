@@ -385,3 +385,24 @@ handle与其他事件转显式回调。空闲超时健康，畸形事件/回调/
 源码均编译成功并被断言拒绝；完整蓝牙回归、配置隔离及真实BSP ARM64库/
 普通ELF与镜像/强制六API ELF通过，强制ELF无未解析符号，普通镜像无连接管理
 入口。尚无持续worker、L2CAP/GATT清理、配对/boot调用或真机断连。
+
+## ATT 固定信道基础 PDU 编解码
+
+`att_basic.c/.h`通过默认关闭的`CONFIG_ATT_BASIC`构建，目标为LE固定CID
+`0x0004`。`att_parse`只接受1..517字节，返回opcode与别名参数；未知opcode保留
+供上层拒绝。类型化解码覆盖Error Response、MTU Exchange Request/Response、
+Read Request/Read Blob Request、Read/Read Blob Response、Write Request/Command、
+Notification/Indication；错误opcode为`-ENOMSG`、长度/MTU不合规为`-EPROTO`，
+失败时不改变输出。
+
+编码器生成上述基础PDU、Write Response与Confirmation。参数上限由总PDU 517
+字节反推，Exchange MTU最小23；容量、指针回绕、输出长度别名、空非零负载、
+最大边界和重叠负载均在写前检查，重叠数据先memmove再写头，失败不修改输出。
+该层不包含GATT服务发现、handle数据库、长写/Prepare Write、订阅状态或事务
+队列。
+
+模型覆盖全部opcode/精确与最小长度、小端handle/offset/MTU、别名指针、
+未知/错误opcode、最小MTU、最大517字节PDU、容量、输出别名、重叠输入和失败
+输出不变。16份错误源码均编译成功并被断言拒绝；完整蓝牙回归、配置隔离及
+真实BSP ARM64库/普通ELF与镜像/强制十七API ELF通过，强制ELF无未解析符号，
+普通镜像无ATT入口。尚无GATT客户端事务、MTU状态机、配对或真机ATT包。

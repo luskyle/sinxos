@@ -1824,3 +1824,11 @@ handle/reason/Command Status与H4字节，以及4槽LE连接跟踪器的add、�
 隔离及真实BSP ARM64库/普通ELF与镜像/强制六API ELF通过，强制ELF无未解析
 符号，普通镜像无连接管理入口。证据`/tmp/sinxos-le-connections-arm64-20261221`；
 无worker、L2CAP/GATT清理、配对或真机。
+
+ATT基础PDU编解码回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译
+`att_basic.c`，验证1..517字节解析、CID4与全部基础opcode、精确/最小长度、
+小端handle/offset/MTU、MTU最小23与517总长边界、别名返回、输出长度重叠、
+输入输出重叠、空非零负载、容量、错误code及失败输出不变。16份错误实现编译
+成功并被断言拒绝，完整蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF与镜像/
+强制十七API ELF通过，强制ELF无未解析符号，普通镜像无ATT入口。证据
+`/tmp/sinxos-att-basic-arm64-20261221`；无GATT事务/数据库/配对或真机。

@@ -911,3 +911,10 @@ Complete status0释放、非零保留连接并清标记，未追踪/其他事件
 控制、完整蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF/镜像/强制六API ELF
 通过。尚无worker、L2CAP/GATT清理、配对/boot调用或真机，蓝牙及全部20类硬件
 目标继续未完成。
+
+2026-12-21 ATT基础PDU后续：新增默认关闭的`ATT_BASIC`，对LE固定CID4实现
+Error、MTU Exchange、Read/Read Blob、Write Request/Command/Response、
+Notification/Indication与Confirmation编解码；校验1..517字节、最小MTU23、
+精确/最小长度、容量/别名/重叠及失败输出不变。16份反向控制、完整蓝牙回归、
+配置隔离及真实BSP ARM64库/普通ELF/镜像/强制十七API ELF通过。尚无GATT发现/
+handle数据库/事务队列/配对或真机，蓝牙及全部20类硬件目标继续未完成。

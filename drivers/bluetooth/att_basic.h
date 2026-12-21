@@ -1,0 +1,106 @@
+/****************************************************************************
+ * drivers/bluetooth/att_basic.h
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#pragma once
+
+#include "sinxos/stdbool.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
+
+#define ATT_CID_FIXED 0x0004u
+#define ATT_MAX_PDU 517u
+#define ATT_MIN_MTU 23u
+
+#define ATT_OP_ERROR_RESPONSE 0x01u
+#define ATT_OP_EXCHANGE_MTU_REQUEST 0x02u
+#define ATT_OP_EXCHANGE_MTU_RESPONSE 0x03u
+#define ATT_OP_READ_REQUEST 0x0au
+#define ATT_OP_READ_RESPONSE 0x0bu
+#define ATT_OP_READ_BLOB_REQUEST 0x0cu
+#define ATT_OP_READ_BLOB_RESPONSE 0x0du
+#define ATT_OP_WRITE_REQUEST 0x12u
+#define ATT_OP_WRITE_RESPONSE 0x13u
+#define ATT_OP_NOTIFICATION 0x1bu
+#define ATT_OP_INDICATION 0x1du
+#define ATT_OP_CONFIRMATION 0x1eu
+#define ATT_OP_WRITE_COMMAND 0x52u
+
+struct att_pdu_s
+{
+  uint8_t opcode;
+  const uint8_t *parameters; /* Aliases caller bytes. */
+  uint16_t length;
+};
+
+struct att_error_response_s
+{
+  uint8_t request_opcode;
+  uint16_t handle;
+  uint8_t error_code;
+};
+
+struct att_handle_value_s
+{
+  uint16_t handle;
+  const uint8_t *value; /* Aliases input PDU. */
+  uint16_t value_length;
+};
+
+struct att_read_blob_request_s
+{
+  uint16_t handle;
+  uint16_t offset;
+};
+
+/* Split one ATT PDU into opcode and parameter bytes. Length must be 1..517;
+ * output changes only on success. Unknown opcodes remain available for typed
+ * dispatchers to reject with -ENOMSG. */
+int att_parse(const uint8_t *bytes, size_t length, struct att_pdu_s *pdu);
+
+/* Typed decoders require exact opcodes and sizes. Error/Write response exact;
+ * handle-value messages require at least the opcode plus little-endian handle.
+ * Wrong opcode returns -ENOMSG, malformed input returns -EPROTO and failures
+ * leave output unchanged. Value pointers alias the input buffer. */
+int att_decode_error_response(const struct att_pdu_s *pdu,
+                              struct att_error_response_s *response);
+int att_decode_exchange_mtu(const struct att_pdu_s *pdu, uint8_t opcode,
+                            uint16_t *mtu);
+int att_decode_read_request(const struct att_pdu_s *pdu, uint16_t *handle);
+int att_decode_read_blob_request(const struct att_pdu_s *pdu,
+                                 struct att_read_blob_request_s *request);
+int att_decode_read_response(const struct att_pdu_s *pdu,
+                             struct att_handle_value_s *response);
+int att_decode_write(const struct att_pdu_s *pdu, uint8_t opcode,
+                     struct att_handle_value_s *write);
+int att_decode_notification(const struct att_pdu_s *pdu, uint8_t opcode,
+                            struct att_handle_value_s *notification);
+
+/* Encoders validate fixed/variable sizes, 0..516-byte parameters, ATT_MTU
+ * minimum 23 for Exchange MTU, output capacity, wrap and output/length aliases
+ * before writing. Values may overlap output and are moved safely. */
+int att_encode_error_response(uint8_t request_opcode, uint16_t handle,
+                              uint8_t error_code, uint8_t *output,
+                              size_t capacity, size_t *output_length);
+int att_encode_exchange_mtu(uint8_t opcode, uint16_t mtu, uint8_t *output,
+                            size_t capacity, size_t *output_length);
+int att_encode_read_request(uint16_t handle, uint8_t *output, size_t capacity,
+                            size_t *output_length);
+int att_encode_read_blob_request(uint16_t handle, uint16_t offset,
+                                 uint8_t *output, size_t capacity,
+                                 size_t *output_length);
+int att_encode_read_response(const uint8_t *value, size_t value_length,
+                             uint8_t *output, size_t capacity,
+                             size_t *output_length);
+int att_encode_write(uint8_t opcode, uint16_t handle, const uint8_t *value,
+                     size_t value_length, uint8_t *output, size_t capacity,
+                     size_t *output_length);
+int att_encode_write_response(uint8_t *output, size_t capacity,
+                              size_t *output_length);
+int att_encode_notification(uint8_t opcode, uint16_t handle,
+                            const uint8_t *value, size_t value_length,
+                            uint8_t *output, size_t capacity,
+                            size_t *output_length);
+int att_encode_confirmation(uint8_t *output, size_t capacity,
+                            size_t *output_length);
