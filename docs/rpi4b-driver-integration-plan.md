@@ -1000,3 +1000,10 @@ read_long_continue，把首段Read Response满块转成按累计offset的Read Bl
 22+3字节读取、短首块与状态边界。GATT累计76份反向控制、完整蓝牙回归及真实
 BSP ARM64库/普通ELF/镜像/强制十六API ELF通过。尚无自动worker/并发多长读/
 长写/配对或真机，蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 ATT可靠写原语后续：ATT层新增Prepare Write Request/Response与
+Execute Write Request/Response，覆盖小端handle/offset、0..512分段值、517总长、
+重叠/容量/短头与Execute flags 0/1及空响应。ATT累计36份反向控制、完整蓝牙
+回归及真实BSP ARM64库/普通ELF/镜像/强制三十六API ATT与强制十六API GATT ELF
+通过。尚无GATT长写调度/提交策略、worker/配对或真机，蓝牙及全部20类硬件
+目标继续未完成。

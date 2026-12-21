@@ -557,3 +557,14 @@ mask/active，Error Response保留先前稳定订阅而不把失败写入当成�
 累计76份全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF与
 镜像/强制十六API ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。尚无
 自动持续worker、并发多长读、长写、配对或真机。
+
+ATT层新增Prepare Write Request/Response `0x16/0x17`与Execute Write
+Request/Response `0x18/0x19`。Prepare PDU严格解析/生成小端handle、offset和
+0..512字节分段值，整PDU仍受517上限、容量、别名和失败输出不变约束；Execute
+Request只接受flags 0(cancel)/1(execute)，Response只接受对应opcode且零参数。
+
+模型覆盖Prepare请求/响应字节、handle/offset、零/最大512值、重叠输入、短头、
+错误opcode/expected；Execute flags边界、空响应与错误长度。ATT反向控制累计36
+份全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库更新后的普通ELF/
+镜像/强制三十六API ATT ELF与强制十六API GATT ELF通过，强制ELF无未解析符号，
+普通镜像无相应入口。尚无GATT长写调度/最终提交策略、worker、配对或真机。

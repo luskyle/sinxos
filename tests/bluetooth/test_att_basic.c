@@ -434,11 +434,113 @@ static void discovery_pdus(void)
                                           &length) == -EINVAL);
 }
 
+static void reliable_write_pdus(void)
+{
+  uint8_t bytes[517], output[32];
+  struct att_pdu_s pdu;
+  const uint8_t prepare[] =
+    {ATT_OP_PREPARE_WRITE_REQUEST, 0x34, 0x12, 0x78, 0x56, 0xaa, 0xbb};
+  memcpy(bytes, prepare, sizeof(prepare));
+  struct att_prepare_write_s value, sentinel;
+  memset(&sentinel, 0xa5, sizeof(sentinel));
+  value = sentinel;
+  assert(!att_parse(bytes, sizeof(prepare), &pdu) &&
+         !att_decode_prepare_write(&pdu, ATT_OP_PREPARE_WRITE_REQUEST,
+                                   &value) &&
+         value.handle == 0x1234 && value.offset == 0x5678 &&
+         value.value == bytes + 5 && value.value_length == 2 &&
+         value.value[1] == 0xbb);
+  assert(att_decode_prepare_write(&pdu, ATT_OP_PREPARE_WRITE_RESPONSE,
+                                  &value) == -ENOMSG);
+  assert(att_decode_prepare_write(&pdu, ATT_OP_WRITE_REQUEST, &value) ==
+         -EINVAL);
+  bytes[0] = ATT_OP_PREPARE_WRITE_RESPONSE;
+  value = sentinel;
+  assert(!att_parse(bytes, sizeof(prepare), &pdu) &&
+         att_decode_prepare_write(&pdu, ATT_OP_PREPARE_WRITE_REQUEST,
+                                  &value) == -ENOMSG &&
+         !memcmp(&value, &sentinel, sizeof(value)));
+  bytes[0] = ATT_OP_PREPARE_WRITE_REQUEST;
+  assert(!att_parse(bytes, 4, &pdu) &&
+         att_decode_prepare_write(&pdu, ATT_OP_PREPARE_WRITE_REQUEST,
+                                  &value) == -EPROTO);
+  assert(att_decode_prepare_write(NULL, ATT_OP_PREPARE_WRITE_REQUEST,
+                                 &value) == -EINVAL);
+  assert(att_decode_prepare_write(&pdu, ATT_OP_PREPARE_WRITE_REQUEST,
+                                  NULL) == -EINVAL);
+
+  size_t length;
+  const uint8_t part[] = {0xaa, 0xbb};
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_REQUEST, 0x1234,
+                                   0x5678, part, sizeof(part), output,
+                                   sizeof(output), &length) && length == 7 &&
+         !memcmp(output, prepare, sizeof(prepare)));
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_RESPONSE, 0x1234,
+                                   0x5678, NULL, 0, output, sizeof(output),
+                                   &length) && length == 5 && output[0] == 0x17);
+  assert(att_encode_prepare_write(ATT_OP_WRITE_REQUEST, 1, 0, part, 2,
+                                  output, sizeof(output), &length) == -EINVAL);
+  uint8_t overlap[8] = {0xaa, 0xbb, 0, 0, 0, 0, 0, 0};
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_REQUEST, 1, 0,
+                                   overlap, 2, overlap, sizeof(overlap),
+                                   &length) && overlap[5] == 0xaa &&
+         overlap[6] == 0xbb);
+  uint8_t maximum[ATT_MAX_PDU];
+  memset(bytes, 0x5a, sizeof(bytes));
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_REQUEST, 1, 0,
+                                   bytes, 512, maximum, sizeof(maximum),
+                                   &length) && length == ATT_MAX_PDU &&
+         maximum[516] == 0x5a);
+  assert(att_encode_prepare_write(ATT_OP_PREPARE_WRITE_REQUEST, 1, 0,
+                                  bytes, 513, maximum, sizeof(maximum),
+                                  &length) == -EINVAL);
+
+  const uint8_t execute[] = {ATT_OP_EXECUTE_WRITE_REQUEST, 1};
+  uint8_t flags = 9;
+  assert(!att_parse((uint8_t *)execute, sizeof(execute), &pdu) &&
+         !att_decode_execute_write_request(&pdu, &flags) && flags == 1);
+  uint8_t bad_execute[] = {ATT_OP_EXECUTE_WRITE_REQUEST, 2};
+  assert(!att_parse(bad_execute, 2, &pdu) &&
+         att_decode_execute_write_request(&pdu, &flags) == -EPROTO &&
+         flags == 1);
+  bad_execute[1] = 0;
+  assert(!att_parse(bad_execute, 1, &pdu) &&
+         att_decode_execute_write_request(&pdu, &flags) == -EPROTO);
+  assert(!att_parse(bad_execute, 2, &pdu) &&
+         !att_decode_execute_write_request(&pdu, &flags) && flags == 0);
+  bytes[0] = ATT_OP_EXECUTE_WRITE_RESPONSE;
+  assert(!att_parse(bytes, 1, &pdu) && !att_decode_execute_write_response(&pdu));
+  assert(!att_parse(bytes, 2, &pdu) &&
+         att_decode_execute_write_response(&pdu) == -EPROTO);
+  bytes[0] = ATT_OP_EXECUTE_WRITE_REQUEST;
+  assert(!att_parse(bytes, 1, &pdu) &&
+         att_decode_execute_write_response(&pdu) == -ENOMSG);
+  assert(att_decode_execute_write_request(NULL, &flags) == -EINVAL);
+  assert(att_decode_execute_write_request(&pdu, NULL) == -EINVAL);
+  assert(att_decode_execute_write_response(NULL) == -EINVAL);
+
+  assert(!att_encode_execute_write_request(0, output, sizeof(output),
+                                           &length) && length == 2 &&
+         output[0] == 0x18 && output[1] == 0);
+  assert(!att_encode_execute_write_request(1, output, sizeof(output),
+                                           &length) && output[1] == 1);
+  assert(att_encode_execute_write_request(2, output, sizeof(output),
+                                          &length) == -EINVAL);
+  assert(att_encode_execute_write_request(0, output, 1, &length) ==
+         -ENOSPC);
+  assert(!att_encode_execute_write_response(output, sizeof(output),
+                                            &length) && length == 1 &&
+         output[0] == 0x19);
+  assert(att_encode_execute_write_response(output, 0, &length) == -ENOSPC);
+  assert(att_encode_execute_write_response(NULL, 1, &length) == -EINVAL);
+}
+
 int main(void)
 {
   parsing_and_decoding();
   encoders();
   discovery_pdus();
+  reliable_write_pdus();
   puts("ATT basic codec tests passed.");
   return 0;
 }

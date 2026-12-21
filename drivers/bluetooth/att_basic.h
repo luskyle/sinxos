@@ -28,6 +28,10 @@
 #define ATT_OP_READ_BLOB_RESPONSE 0x0du
 #define ATT_OP_WRITE_REQUEST 0x12u
 #define ATT_OP_WRITE_RESPONSE 0x13u
+#define ATT_OP_PREPARE_WRITE_REQUEST 0x16u
+#define ATT_OP_PREPARE_WRITE_RESPONSE 0x17u
+#define ATT_OP_EXECUTE_WRITE_REQUEST 0x18u
+#define ATT_OP_EXECUTE_WRITE_RESPONSE 0x19u
 #define ATT_OP_NOTIFICATION 0x1bu
 #define ATT_OP_INDICATION 0x1du
 #define ATT_OP_CONFIRMATION 0x1eu
@@ -51,6 +55,14 @@ struct att_handle_value_s
 {
   uint16_t handle;
   const uint8_t *value; /* Aliases input PDU. */
+  uint16_t value_length;
+};
+
+struct att_prepare_write_s
+{
+  uint16_t handle;
+  uint16_t offset;
+  const uint8_t *value; /* Aliases input PDU, 0..512 bytes. */
   uint16_t value_length;
 };
 
@@ -116,6 +128,11 @@ int att_decode_notification(const struct att_pdu_s *pdu, uint8_t opcode,
                             struct att_handle_value_s *notification);
 int att_decode_write_response(const struct att_pdu_s *pdu);
 int att_decode_confirmation(const struct att_pdu_s *pdu);
+int att_decode_prepare_write(const struct att_pdu_s *pdu, uint8_t opcode,
+                             struct att_prepare_write_s *prepare);
+int att_decode_execute_write_request(const struct att_pdu_s *pdu,
+                                     uint8_t *flags);
+int att_decode_execute_write_response(const struct att_pdu_s *pdu);
 int att_decode_find_information_response(
   const struct att_pdu_s *pdu, struct att_find_information_response_s *response);
 int att_decode_find_by_type_value_request(
@@ -156,6 +173,14 @@ int att_encode_notification(uint8_t opcode, uint16_t handle,
                             size_t *output_length);
 int att_encode_confirmation(uint8_t *output, size_t capacity,
                             size_t *output_length);
+int att_encode_prepare_write(uint8_t opcode, uint16_t handle,
+                             uint16_t offset, const uint8_t *value,
+                             size_t value_length, uint8_t *output,
+                             size_t capacity, size_t *output_length);
+int att_encode_execute_write_request(uint8_t flags, uint8_t *output,
+                                     size_t capacity, size_t *output_length);
+int att_encode_execute_write_response(uint8_t *output, size_t capacity,
+                                      size_t *output_length);
 int att_encode_find_information_request(
   uint16_t start_handle, uint16_t end_handle, uint8_t *output,
   size_t capacity, size_t *output_length);

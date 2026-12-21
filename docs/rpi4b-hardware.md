@@ -6541,3 +6541,24 @@ ELF无未解析符号，普通镜像无GATT入口。普通ELF SHA-256为
 ELF为`50ff0c7c14c6e7b543341399013e7950db4561395671fd3fce878ad663928233`。
 证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无自动读取worker、
 并发多长读、长写、配对或真机，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：ATT Prepare Write 与 Execute Write 原语（无客户端长写）
+
+ATT层新增Prepare Write Request/Response `0x16/0x17`与Execute Write
+Request/Response `0x18/0x19`。Prepare严格解析/编码小端handle、offset与0..512
+字节分段值，整PDU最多517字节，支持重叠输入和失败输出不变；Execute Request
+只接受flags 0/1，Response只接受对应opcode的空参数。
+
+模型覆盖Prepare请求/响应字节、handle/offset、零与512值、短头、错误opcode/
+expected及Execute flags/空响应/错误长度。ATT累计36份错误源码均编译成功并被
+断言拒绝，完整蓝牙回归通过。真实BSP ARM64库更新后的普通ELF/镜像、强制
+三十六API ATT ELF和强制十六API GATT ELF通过，强制ELF无未解析符号，普通镜像
+无相应入口。ATT普通ELF SHA-256为
+`95214287a21e4c25a9da3e75d1319232e98cd8d36de918d8270c9ffd8a9d7ad7`，镜像为
+`33275c9deae026bf32f7a1561311fe32ece2b0e19e138eae5009640d2443c6d2`，强制三十六
+API ELF为`a49a2f937883c698251d2f02a4abf8bf5b24595371dba1724c6f3c8b39a9968b`。
+GATT刷新ELF `46040866e7409cde6e4c78548adc2ab550982182ae0abde4f9e9a7617d23e0e6`，
+镜像`4d3378a983db3fcda98c895f6d19fdd8cb28635f0f2603cc9c5e1c6aa1bd5b74`，强制十六API
+ELF `e913b07c5e0951e62d308c78bcaa8444b9571ed53f533a14784e8cb3e204853a`。
+证据见`/tmp/sinxos-att-basic-arm64-20261221`、`/tmp/sinxos-gatt-client-arm64-20261221`
+及归档。尚无客户端长写状态机、提交/取消策略、worker、配对或真机。

@@ -1915,3 +1915,11 @@ GATT长读状态机回归（2026-12-21）：扩展`test_gatt_client.c`，验证�
 库/普通ELF与镜像/强制十六API ELF通过，强制ELF无未解析符号，普通镜像无GATT
 入口。证据`/tmp/sinxos-gatt-client-arm64-20261221`；无自动worker/并发多长读/
 长写/配对或真机。
+
+ATT可靠写原语回归（2026-12-21）：扩展`test_att_basic.c`，验证Prepare Write
+Request/Response handle/offset/0..512值、517字节边界、重叠输入、短头和错误
+opcode，以及Execute Write Request flags 0/1、空响应、错误长度/flags。ATT累计
+36份错误实现编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与
+镜像/强制三十六API ATT ELF、强制十六API GATT ELF通过，强制ELF无未解析符号，
+普通镜像无相应入口。证据`/tmp/sinxos-att-basic-arm64-20261221`、
+`/tmp/sinxos-gatt-client-arm64-20261221`；无客户端长写状态机或真机。

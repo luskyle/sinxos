@@ -7,7 +7,7 @@
 | 目录 | 内容 |
 | --- | --- |
 | [clock](clock/README.md) | CPRMAN 时钟观测、有界 gate 启用/失败恢复及固件时钟查询 |
-| [bluetooth](bluetooth/README.md) | HCI H4/ACL编解码与多路复用、连接/LE事件解码、LE扫描/连接发起与连接/断连跟踪、ATT基础与发现类PDU、GATT MTU/服务/特征/描述符发现、属性读写/长读Blob、CCCD订阅及通知/指示确认、完成包额度记账、ACL发送调度、分片重组、L2CAP基础信令、能力与扫描配置、Broadcom HCD下载及BCM4345初始化序列 |
+| [bluetooth](bluetooth/README.md) | HCI H4/ACL编解码与多路复用、连接/LE事件解码、LE扫描/连接发起与连接/断连跟踪、ATT基础/发现/可靠写PDU、GATT MTU/服务/特征/描述符发现、属性读写/长读Blob、CCCD订阅及通知/指示确认、完成包额度记账、ACL发送调度、分片重组、L2CAP基础信令、能力与扫描配置、Broadcom HCD下载及BCM4345初始化序列 |
 | [dma](dma/README.md) | BCM2835/BCM2711 DMA 通道与缓存一致性拷贝 |
 | [gpio](gpio/README.md) | BCM2711 GPIO 与固件 expgpio |
 | [i2c](i2c/README.md) | BCM2711 BSC 轮询/重复起始核心与 OS master、deadline 与恢复隔离；尚无板级总线及真机验收 |

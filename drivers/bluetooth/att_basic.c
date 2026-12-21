@@ -288,6 +288,65 @@ int att_decode_confirmation(const struct att_pdu_s *pdu)
   return pdu->length == 0 ? 0 : -EPROTO;
 }
 
+int att_decode_prepare_write(const struct att_pdu_s *pdu, uint8_t opcode,
+                             struct att_prepare_write_s *prepare)
+{
+  if (opcode != ATT_OP_PREPARE_WRITE_REQUEST &&
+      opcode != ATT_OP_PREPARE_WRITE_RESPONSE)
+    {
+      return -EINVAL;
+    }
+  if (pdu == NULL || prepare == NULL)
+    {
+      return -EINVAL;
+    }
+  if (pdu->opcode != opcode)
+    {
+      return -ENOMSG;
+    }
+  if (pdu->length < 4)
+    {
+      return -EPROTO;
+    }
+  struct att_prepare_write_s parsed =
+    {little16(pdu->parameters), little16(pdu->parameters + 2),
+     pdu->parameters + 4, (uint16_t)(pdu->length - 4u)};
+  *prepare = parsed;
+  return 0;
+}
+
+int att_decode_execute_write_request(const struct att_pdu_s *pdu,
+                                     uint8_t *flags)
+{
+  if (pdu == NULL || flags == NULL)
+    {
+      return -EINVAL;
+    }
+  if (pdu->opcode != ATT_OP_EXECUTE_WRITE_REQUEST)
+    {
+      return -ENOMSG;
+    }
+  if (pdu->length != 1 || pdu->parameters[0] > 1u)
+    {
+      return -EPROTO;
+    }
+  *flags = pdu->parameters[0];
+  return 0;
+}
+
+int att_decode_execute_write_response(const struct att_pdu_s *pdu)
+{
+  if (pdu == NULL)
+    {
+      return -EINVAL;
+    }
+  if (pdu->opcode != ATT_OP_EXECUTE_WRITE_RESPONSE)
+    {
+      return -ENOMSG;
+    }
+  return pdu->length == 0 ? 0 : -EPROTO;
+}
+
 int att_decode_find_information_response(
   const struct att_pdu_s *pdu, struct att_find_information_response_s *response)
 {
@@ -565,6 +624,56 @@ int att_encode_confirmation(uint8_t *output, size_t capacity,
       return -ENOSPC;
     }
   output[0] = ATT_OP_CONFIRMATION;
+  *output_length = 1;
+  return 0;
+}
+
+int att_encode_prepare_write(uint8_t opcode, uint16_t handle,
+                             uint16_t offset, const uint8_t *value,
+                             size_t value_length, uint8_t *output,
+                             size_t capacity, size_t *output_length)
+{
+  if (opcode != ATT_OP_PREPARE_WRITE_REQUEST &&
+      opcode != ATT_OP_PREPARE_WRITE_RESPONSE)
+    {
+      return -EINVAL;
+    }
+  uint8_t prefix[4] =
+    {(uint8_t)handle, (uint8_t)(handle >> 8),
+     (uint8_t)offset, (uint8_t)(offset >> 8)};
+  return encode_prefix_blob(opcode, prefix, sizeof(prefix), value,
+                            value_length, output, capacity, output_length);
+}
+
+int att_encode_execute_write_request(uint8_t flags, uint8_t *output,
+                                     size_t capacity, size_t *output_length)
+{
+  if (flags > 1u || !output_ready(output, capacity, output_length))
+    {
+      return -EINVAL;
+    }
+  if (capacity < 2)
+    {
+      return -ENOSPC;
+    }
+  output[0] = ATT_OP_EXECUTE_WRITE_REQUEST;
+  output[1] = flags;
+  *output_length = 2;
+  return 0;
+}
+
+int att_encode_execute_write_response(uint8_t *output, size_t capacity,
+                                      size_t *output_length)
+{
+  if (!output_ready(output, capacity, output_length))
+    {
+      return -EINVAL;
+    }
+  if (capacity < 1)
+    {
+      return -ENOSPC;
+    }
+  output[0] = ATT_OP_EXECUTE_WRITE_RESPONSE;
   *output_length = 1;
   return 0;
 }
