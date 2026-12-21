@@ -22,4 +22,23 @@ syscon 窗口，并传入设备树 `cpu-thermal` 区域的 `coefficients`（斜�
 RAM 诊断输出 `THERMALTEST PASS error=0 temp_mC=49660 raw=0x000106e4`
 的镜像 SHA-256 为
 `3ab5cd766974cff40e53e515d7da8f12a36942693fc812eb71d461ab7792f989`，
-恢复原 SD 启动。只验证单次只读采样，不含热管理策略。
+恢复原 SD 启动。此前板级真机诊断只验证单次只读采样，不含热管理策略。
+
+默认关闭的`BCM2711_THERMAL_MONITOR`在调用者驱动的单调时钟上建立有界热监控
+状态机：initialize复制已校验传感器与警告/严重阈值、清除阈值、采样周期和1..16次
+连续故障上限；`poll`单次只做到期采样，支持uint64时钟回绕和大间隔后重新按期调度。
+警告按`warning_millidegrees`进入、降至`warning_clear_millidegrees`才退出；严重级
+按`critical_millidegrees`进入、降至`critical_clear_millidegrees`才退出，再按警告
+迟滞落到警告或正常。只有成功采样更新温升及级别输出，失败保留原输出、清
+`sample_valid`并记录errno；连续故障达到上限锁存FAULT，后续poll不再触传感器。
+`recover`仅允许从FAULT显式执行，丢弃旧温度并安排一次立即健康采样。
+
+模型覆盖阈值/参数校验、初始化不采样、周期节流、警告/严重级进出口迟滞、跨级
+跳转、瞬时故障清零计数、连续故障锁存、FAULT短接、显式恢复、状态快照、无效输出
+不发布和uint64回绕。31份错误实现全部编译成功并被测试拒绝；完整thermal回归、
+Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制五API ELF通过，强制ELF无未
+解析符号，普通镜像无监控入口。证据与归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-monitor-20261222-arm64`和
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-monitor-20261222-final-archive`。
+尚无板级定时worker、告警通道、CPU降频/冷却执行器、长期真机温度或恢复验收，
+`hardware_verified=false`。

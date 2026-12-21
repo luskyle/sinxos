@@ -1294,6 +1294,14 @@ Read/Blob/Write/Command/Prepare/Execute在协议/安全校验后调用，失败�
 蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制八API组合ELF通过，`hardware_verified=false`。
 下一步补内置授权策略/用户同意、多连接隔离、签名写及真机GATT安全验收。
 
+2026-12-22 持续热监控后续：新增默认关闭`BCM2711_THERMAL_MONITOR`，在调用者单调
+时间上按周期单次采样已验证AVS传感器，支持警告/严重级独立迟滞、连续故障上限、
+FAULT锁存、瞬时健康清零、显式recover立即重采样及uint64时钟回绕；初始化、WAIT和
+FAULT不访问传感器，失败不发布温升/级别。31份反向控制、完整thermal回归以及真实
+BSP ARM64库/普通ELF/镜像/强制五API ELF通过，普通镜像无监控入口，
+`hardware_verified=false`。下一步接入板级定时worker与告警/降频或冷却执行器，并做
+真实Pi 4B长期温升与故障恢复验收；全部20类硬件目标仍未完成。
+
 2026-12-22 运行时绑定持久化后续：`RASPI4B_BT_RUNTIME`启用`HCI_LE_BOND_VFS`时新增
 可选目录/根封装密钥/RNG配置，initialize在硬件上电前绑定VFS与日志并加载绑定，空库
 `-ENOENT`允许首次启动，其他加载错误不触硬件。step只在`HCI_LE_SECURE_GATT_PAIRED`

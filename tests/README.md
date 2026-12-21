@@ -2238,3 +2238,12 @@ GATT应用授权回归（2026-12-22）：扩展`test_gatt_server.c`验证应用�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gatt-authorization-20261222-arm64`和
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gatt-authorization-20261222-final-archive`；
 尚无内置用户同意策略、多连接隔离、签名写或真机GATT安全验收。
+
+BCM2711热监控回归（2026-12-22）：新增`test_monitor.c`，用真实AVS转换核心验证
+阈值/周期/故障数拒绝、初始化零读取、周期节流、uint64回绕、警告/严重级迟滞、
+跨级跳转、瞬时故障清零、连续故障FAULT、FAULT不再读取、显式恢复立即采样、状态
+快照及失败不发布输出。31份反向控制全部编译成功并被拒绝；完整thermal回归、Pi 4B
+配置隔离及真实BSP ARM64库/普通ELF/镜像/强制五API ELF通过。证据与归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-monitor-20261222-arm64`和
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-monitor-20261222-final-archive`；
+尚无板级worker、告警/冷却执行器、CPU降频或真机连续温度验收。

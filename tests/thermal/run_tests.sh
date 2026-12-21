@@ -3,10 +3,11 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 binary="$(mktemp)"
+monitor_binary="$(mktemp)"
 device_binary="$(mktemp)"
 board_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${device_binary}" "${board_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${monitor_binary}" "${device_binary}" "${board_binary}" "${fixture}"' EXIT
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
@@ -15,6 +16,15 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/thermal/test_thermal.c" \
   "${root}/drivers/thermal/bcm2711_thermal.c" -o "${binary}"
 "${binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/thermal/include" -I"${root}/tests/genet/include" \
+  -I"${root}" \
+  "${root}/tests/thermal/test_monitor.c" \
+  "${root}/drivers/thermal/bcm2711_thermal_monitor.c" \
+  "${root}/drivers/thermal/bcm2711_thermal.c" -o "${monitor_binary}"
+"${monitor_binary}"
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \

@@ -41,7 +41,7 @@
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
-| 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。 | RNG 输出尚未接入熵池或完成熵质量评估；thermal 尚无持续监控、告警/降频或通用 thermal 框架支持。 |
+| 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 热监控状态机已实现显式节流采样、警告/严重迟滞、连续故障 FAULT 和显式恢复。 | RNG 输出尚未接入熵池或完成熵质量评估；thermal 已有显式 poll 迟滞/故障/恢复模型，但尚无板级 worker、告警、降频/冷却执行或长期真机连续验收。 |
 | 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现。 | 不改变 GPIO 方向/输出、稳压器或时钟；尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
 | 状态指示灯、USB-C 和可选 PoE | 尚未验证。实际存在的功能取决于具体板卡和连接的配件。                                                                                                         | 在制定并执行安全测试前，先确认指示灯和电源控制器归属、USB-C 数据与角色能力，以及可选 PoE 硬件。                                       |
 
@@ -7400,3 +7400,31 @@ ELF 为`a7bc1ca303242ea8263c176f69cae4e5d060c135a7afb1c8bbbdb5c5ad1989a9`。
 含 1077 个普通构建文件、清单文件和 3 个符号链接，逐项校验后清理 `_build`。
 尚无内置用户同意 UI、多连接授权隔离、签名写、真实 BCM4345 或板卡 GATT 安全验收，
 `hardware_verified=false`；蓝牙及全部 20 类硬件目标未完成。
+
+### 2026-12-22：BCM2711 持续热监控状态机（模型，无板级冷却/真机）
+
+默认关闭的 `BCM2711_THERMAL_MONITOR` 在调用者驱动的单调时间上执行单次到期采样，
+不创建线程、不自动调用也不访问其他硬件。初始化复制已验证 AVS 传感器和警告/严重
+进入阈值、清除阈值、采样周期与 1..16 次连续故障上限；阈值要求
+`warning_clear < warning < critical` 且 `critical_clear < critical`。警告与严重级
+均有独立迟滞出口，严重级解除后可落至警告或正常；只有成功采样才发布温度/级别。
+读取失败保留原输出、记录 errno 并清除 `sample_valid`，瞬时成功会清零不健康计数；
+连续失败达到上限锁存 FAULT，后续 poll 不再访问传感器。
+
+`recover` 只接受 FAULT，清除旧温度、故障计数和错误并安排一次立即健康采样；下一
+成功采样从 STARTING 重新按阈值判定。周期调度支持 uint64 单调计数器回绕，长时间
+未轮询后只采样一次并从当前时刻重排，不追赶突发采样。模型覆盖全部配置/参数拒绝、
+初始化零访问、到期节流、迟滞进出口、跨级跳转、瞬时/连续故障、FAULT 短接、显式
+恢复、状态快照、失败不发布和时钟回绕。31 份错误实现全部编译成功并被测试拒绝；
+完整 thermal 回归、Pi 4B 配置隔离及真实 BSP ARM64 库/普通 ELF/镜像/强制五 API
+ELF 通过，强制 ELF 无未解析符号，普通镜像无监控入口。普通 ELF SHA-256 为
+`94b390c52e629b0e86d5a53ae231552cf85f84c591b5de70d5dd022192e41c95`，镜像为
+`85b47088605c0fa259ec262acb21b8f70512928bece4a568ad78f74ff27eab23`，强制五 API
+ELF 为`77bdc9b4e2de48dc8313e8f2a3ec07c63f37c895a73247f8b976798b72124d27`。
+证据在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-monitor-20261222-arm64`，
+归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-monitor-20261222-final-archive`，
+含 1080 个普通构建文件、清单文件和 3 个符号链接，逐项校验后清理 `_build`。
+尚无板级持续 worker、告警/日志通道、CPU 降频或外部冷却执行器，也未进行长期真机
+温度与恢复验收，`hardware_verified=false`；全部 20 类硬件目标仍未完成。

@@ -250,6 +250,17 @@ config BCM2711_THERMAL
 	  caller-provided device-tree coefficients. A board must validate and
 	  map the AVS syscon range and provide exclusive ownership.
 
+config BCM2711_THERMAL_MONITOR
+	bool "BCM2711 bounded thermal monitor and hysteresis state machine"
+	depends on BCM2711_THERMAL
+	default n
+	help
+	  Sample one validated sensor on caller-driven monotonic deadlines with
+	  warning/critical hysteresis, consecutive-failure isolation, explicit
+	  fault recovery and status snapshots. No thread, cooling actuator, CPU
+	  throttling, hardware access during initialization or boot call is
+	  included.
+
 config BCM2835_FIRMWARE_GPIO
 	bool "Broadcom firmware GPIO expander"
 	depends on ARCH_ARM64 && BCM2835_MAILBOX
