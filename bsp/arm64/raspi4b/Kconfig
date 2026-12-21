@@ -183,6 +183,16 @@ config RASPI4B_FRAMEBUFFER_EARLY
 	  if cleanup is uncertain. Enabling this for a dedicated image changes
 	  heap placement and requires physical acceptance.
 
+config RASPI4B_FRAMEBUFFER_SELFTEST
+	bool "Draw a framebuffer test pattern during board initialization"
+	depends on RASPI4B_FRAMEBUFFER_EARLY && RASPI4B_FRAMEBUFFER_PLATFORM
+	default n
+	help
+	  Adopt the pre-heap firmware framebuffer, draw eight solid bars, flush
+	  the full buffer, verify sampled pixels, and leave the session open so the
+	  pattern can be observed on a physical display. Prints an unverified visual
+	  marker. Intended only for a dedicated diagnostic image.
+
 config RASPI4B_PINCTRL
 	bool "Read Raspberry Pi 4B header mux and pull configuration"
 	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT

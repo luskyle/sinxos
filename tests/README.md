@@ -1449,3 +1449,15 @@ SMP和QEMU六类组合。实际ARM64 early配置清洁构建真实库及镜像�
 强制29 API独立ELF无未解析符号。证据
 `/tmp/sinxos-framebuffer-early-manifest-20261221.json`。默认关闭且没有真实板
 启动、显示器输出或HDMI验收。
+
+Framebuffer会话与启动图样回归（2026-12-21）：`tests/video/run_tests.sh` 现在分
+独立进程运行平台、session和selftest三条路径。session在early模式下只接管
+一次已有firmware分配，核对surface/info、像素flush、关闭时全量clean、单次
+firmware release及对象注销；selftest绘制八条RGB32图样，完成9次脏/全范围clean
+和样本checksum，停止后再次全量clean并释放一次。新增7份session/selftest
+反向控制，与early阶段合计25份错误源码全部编译并断言拒绝；配置隔离确认
+selftest默认关闭并拒绝缺early/platform。实际ARM64 early+selftest镜像及真实库
+构建，普通启动镜像含early_reserve/adopt/selftest及visual=unverified标记，
+强制36 API ELF无未解析符号。证据
+`/tmp/sinxos-framebuffer-session-manifest-20261221.json`。尚无真实板启动或
+物理显示器验收。

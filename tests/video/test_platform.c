@@ -12,6 +12,8 @@
 #include "sinxos/libs/mutex.h"
 #include "drivers/mailbox/bcm2835_mailbox.h"
 #include "bsp/arm64/raspi4b/src/raspi4b_framebuffer_platform.h"
+#include "bsp/arm64/raspi4b/src/raspi4b_framebuffer_selftest.h"
+#include "bsp/arm64/raspi4b/src/raspi4b_framebuffer_session.h"
 #include "kernel/arch/arm64/qemu/qemu_raspi4b_memory.h"
 
 #define MBOX 0xfe00b880u
@@ -50,6 +52,7 @@ static size_t fixture_size, active_size;
 
 char _sbss[1];
 char _ebss[1];
+uint8_t g_idle_topstack[1];
 
 const char *fdt_get(void)
 {
@@ -783,10 +786,101 @@ static void early_adopt(void)
   assert(munmap(physical, REGION_BYTES) == 0);
 }
 
+static void open_without_fixed_reservation(void)
+{
+  open_fixture();
+  int node = fdt_path_offset(active,
+                             "/reserved-memory/framebuffer@1000000");
+  assert(fdt_setprop_string(active, node, "compatible",
+                           "shared-dma-pool") == 0);
+}
+
+static void session_mode(void)
+{
+  struct raspi4b_framebuffer_session_s session;
+  struct bcm2835_framebuffer_surface_s *surface;
+  struct bcm2835_framebuffer_info_s info;
+  uintptr_t capped = 0;
+
+  open_without_fixed_reservation();
+  assert(early_reserve_result(&capped) == 0 && capped == FB_PHYSICAL);
+  void *physical = mmap((void *)(uintptr_t)FB_PHYSICAL, REGION_BYTES,
+                        PROT_READ | PROT_WRITE,
+                        MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE,
+                        -1, 0);
+  assert(physical == (void *)(uintptr_t)FB_PHYSICAL);
+  memset(&session, 0, sizeof(session));
+  assert(raspi4b_framebuffer_session_initialize(&session, NULL) == 0);
+  assert(session.ready && configure_calls == 1 && release_calls == 0);
+  assert(raspi4b_framebuffer_session_get_surface(&session, &surface) == 0);
+  assert(raspi4b_framebuffer_session_get_info(&session, &info) == 0);
+  assert(surface->memory == physical && info.size_bytes == EARLY_FB_BYTES);
+  assert(bcm2835_framebuffer_surface_write_pixel(surface, 10, 10,
+                                                 0x11223344u) == 0);
+  assert(bcm2835_framebuffer_surface_flush_rect(surface, 10, 10, 1, 1) == 0);
+  assert(clean_calls == 1 && release_calls == 0);
+  assert(raspi4b_framebuffer_session_initialize(&session, NULL) == -EBUSY);
+  assert(raspi4b_framebuffer_session_close(&session) == 0);
+  assert(clean_calls == 2 && release_calls == 1 && configure_calls == 1);
+  assert(!session.identity && !session.ready);
+  assert(munmap(physical, REGION_BYTES) == 0);
+}
+
+static void selftest_mode(void)
+{
+  static const uint32_t bars[8] =
+  {
+    0xffffffffu, 0xff00ffffu, 0xffffff00u, 0xff00ff00u,
+    0xffff00ffu, 0xff0000ffu, 0xffff0000u, 0xff000000u
+  };
+  struct raspi4b_framebuffer_selftest_s result;
+  uintptr_t capped = 0;
+
+  open_without_fixed_reservation();
+  assert(early_reserve_result(&capped) == 0 && capped == FB_PHYSICAL);
+  void *physical = mmap((void *)(uintptr_t)FB_PHYSICAL, REGION_BYTES,
+                        PROT_READ | PROT_WRITE,
+                        MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE,
+                        -1, 0);
+  assert(physical == (void *)(uintptr_t)FB_PHYSICAL);
+  assert(raspi4b_framebuffer_selftest(&result) == 0);
+  assert(result.bus_address == FB_BUS &&
+         result.size_bytes == EARLY_FB_BYTES &&
+         result.pitch_bytes == EARLY_FB_PITCH &&
+         result.width == RASPI4B_FRAMEBUFFER_EARLY_WIDTH &&
+         result.height == RASPI4B_FRAMEBUFFER_EARLY_HEIGHT &&
+         result.sample_checksum != 0);
+  assert(configure_calls == 1 && release_calls == 0 && clean_calls == 9);
+  uint32_t *pixels = (uint32_t *)physical;
+  unsigned int bar_width = result.width / 8u;
+  for (unsigned int i = 0; i < 8; i++)
+    {
+      size_t offset = (result.height / 2u) * result.pitch_bytes +
+                      (i * bar_width + bar_width / 2u) * 4u;
+      assert(pixels[offset / 4u] == bars[i]);
+    }
+  assert(raspi4b_framebuffer_selftest_stop() == 0);
+  assert(clean_calls == 10 && release_calls == 1 && configure_calls == 1);
+  assert(munmap(physical, REGION_BYTES) == 0);
+}
+
 int main(int argc, char **argv)
 {
-  assert(argc == 2);
+  assert(argc == 2 || argc == 3);
   load_fixture(argv[1]);
+  if (argc == 3)
+    {
+      if (strcmp(argv[2], "session") == 0)
+        {
+          session_mode();
+        }
+      else
+        {
+          assert(strcmp(argv[2], "selftest") == 0);
+          selftest_mode();
+        }
+      return 0;
+    }
   open_fixture();
   resources_valid();
   heap_limit_matches();

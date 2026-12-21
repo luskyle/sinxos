@@ -6,6 +6,10 @@
 #include "sinxos/sys/stat.h"
 
 #include "raspi4b_console.h"
+#ifdef CONFIG_RASPI4B_FRAMEBUFFER_SELFTEST
+#  include "sinxos/arch/arch.h"
+#  include "raspi4b_framebuffer_selftest.h"
+#endif
 #ifdef CONFIG_RASPI4B_RNG200
 int raspi4b_rng200_register(void);
 #endif
@@ -96,6 +100,26 @@ void board_late_initialize(void)
       raspi4b_console_error("register /dev/console", ret);
       PANIC();
     }
+
+#ifdef CONFIG_RASPI4B_FRAMEBUFFER_SELFTEST
+  {
+    struct raspi4b_framebuffer_selftest_s framebuffer;
+    const char *marker = "FRAMEBUFFERTEST DRAWN visual=unverified\n";
+
+    ret = raspi4b_framebuffer_selftest(&framebuffer);
+    if (ret < 0)
+      {
+        raspi4b_console_error("draw framebuffer diagnostic", ret);
+      }
+    else
+      {
+        while (*marker != '\0')
+          {
+            up_putc(*marker++);
+          }
+      }
+  }
+#endif
 
 #ifdef CONFIG_RASPI4B_FIRMWARE
   ret = raspi4b_firmware_initialize();

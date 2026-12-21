@@ -258,6 +258,12 @@ acquire拒绝normal/adopt模式错配。18种编译成功反向控制、六类�
 ARM64 early镜像/真实库/强制29 API ELF通过。默认仍关闭，尚无真实板启动或
 显示验收。
 
+2026-12-21 framebuffer会话与启动图样后续：默认关闭的
+RASPI4B_FRAMEBUFFER_SELFTEST 通过session接管early缓冲，绘制八条RGB32图样、
+逐块/全量clean并读回样本，保留图样且只打印FRAMEBUFFERTEST DRAWN
+visual=unverified。session/平台/early合计25个编译成功反向控制、配置拒绝、
+ARM64诊断启动镜像/真实库/强制36 API ELF通过。尚无真实板启动或物理画面证据。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

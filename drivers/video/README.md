@@ -216,3 +216,36 @@ mailbox库和镜像。因为启动堆初始化实际引用early_reserve，普通
 分配确实落在当前768 MiB映射且位于候选堆内；任何失败或物理状态未知都不能
 宣称显示可用。尚无真实板启动、显示器画面、HDMI模式/EDID/HPD、blank/电源
 状态、颜色字节序转换、OS framebuffer节点、页翻转或全部20类完成证据。
+
+
+## Framebuffer 会话与启动彩色条诊断（2026-12-21，仅软件证据）
+
+`raspi4b_framebuffer_session.c/.h`把当前DTB板级provider和bus组合为一个显式
+会话：early provider只走一次性`prepare_existing_bus`+`adopt`，固定保留区
+provider走`prepare_bus`+`open`。会话负责get_surface/get_info、顺序close和
+recover_close；失败时保留故障bus以便显式恢复，正常关闭后注销provider。
+
+默认关闭的`RASPI4B_FRAMEBUFFER_SELFTEST`依赖early与platform，在
+`board_late_initialize`、控制台注册后启动专用诊断。它只接受early会话，
+绘制八个不同的RGB32条块到640x480 surface，逐个fill/flush，再执行全buffer
+flush_all并从CPU映射读回八个中心像素验证。会话保持打开，使软件写入的图样
+留在firmware framebuffer中；串口只打印
+`FRAMEBUFFERTEST DRAWN visual=unverified`，明确不宣称物理显示器已接收或
+正确显示。失败走recover_close，不能释放或恢复时隔离错误。
+
+`bash tests/video/run_tests.sh` 以同一真实实现分三个独立进程运行：固定保留区/
+正反向provider覆盖、early session接管和selftest绘制。session模式核对只分配
+一次、取surface/info、像素flush、关闭时clean/release且对象清零；selftest模式
+核对八条颜色、9次fill/flush/全量clean、样本checksum、停止后的全buffer clean
+与单次release。新增7个session/selftest反向控制，与前一阶段合计25个错误源码
+全部编译成功并被断言拒绝，前后基线通过。配置隔离确认selftest默认关闭，
+缺early或platform依赖拒绝。
+
+实际ARM64 early+selftest配置清洁构建真实库、启动ELF/镜像与强制保留36个
+相关API的独立ELF。启动镜像实际包含early_reserve、adopt和selftest，并含
+`FRAMEBUFFERTEST DRAWN visual=unverified`字符串；独立ELF无未解析符号，
+既有RWX LOAD告警保留。证据 `/tmp/sinxos-framebuffer-session-manifest-20261221.json`。
+
+以上只证明专用镜像能完成软件图样、读回和cache clean顺序。尚无真实板启动
+记录、物理显示器图样/颜色/位置检查、HDMI模式/EDID/HPD、blank/电源状态、
+颜色字节序转换或OS framebuffer节点；全部20类目标和原物理恢复顺序保持。

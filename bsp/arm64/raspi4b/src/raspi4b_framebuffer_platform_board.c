@@ -7,6 +7,7 @@
 
 #include <arch/chip/chip.h>
 
+#include "sinxos/errno.h"
 #include "sinxos/libs/fdt.h"
 
 #include "drivers/mailbox/bcm2835_mailbox.h"

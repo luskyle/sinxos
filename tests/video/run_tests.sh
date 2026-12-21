@@ -51,12 +51,17 @@ dtc -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
   -o "${fixture}" "${root}/tests/video/fixture.dts"
 gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
   -fsanitize=address,undefined -fno-omit-frame-pointer -DCONFIG_ARCH_DCACHE \
+  -DCONFIG_RASPI4B_FRAMEBUFFER_EARLY \
+  -DCONFIG_RAM_START=0u -DCONFIG_RAM_END=0x30000000u \
   -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
   -I"${root}/drivers/mailbox" -I"${root}/drivers/video" \
   -I"${root}/bsp/arm64/raspi4b/src" \
   "${root}/tests/video/test_platform.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_framebuffer_early.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_framebuffer_platform.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_framebuffer_platform_board.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_framebuffer_session.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_framebuffer_selftest.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_framebuffer_resources.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_framebuffer_bus.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_mailbox.c" \
@@ -71,4 +76,6 @@ gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
   "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
   "${libfdt}/fdt_check.c" -o "${platform_binary}"
 "${platform_binary}" "${fixture}"
+"${platform_binary}" "${fixture}" session
+"${platform_binary}" "${fixture}" selftest
 echo "BCM2835 firmware framebuffer tests passed."
