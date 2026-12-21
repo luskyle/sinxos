@@ -5549,3 +5549,12 @@ read/restore/close/recover_close；父源不匹配时在写I²S前以EAGAIN拒�
 镜像无device入口，独立ELF无未解析符号。证据
 `/tmp/sinxos-i2s-device-manifest-20261221.json`。仍缺启动入口、持续父PLL租约、
 真实板级时钟稳定性、MASH波形、DMA/IRQ、OS音频及真机验收。
+
+
+板级发现入口补充：`raspi4b_i2s_device_initialize_board(source)`使用当前运行时
+FDT、已初始化的全局CPRMAN、`bcm2711_cprman_pcm_parent_hz`观测值、唯一pinctrl、
+identity I²S映射和ARM generic timer，调用同一设备组合初始化。仅接受source1/6，
+空设备/非法源EINVAL，时钟未初始化ENODEV且不发布device。默认构建不调用它，
+仍需调用者证明父PLL持续稳定。实际ARM64普通镜像SHA-256
+`a4e8bc596859305e504571e06d5d3b3d3b63d744822ce4ec4f1d4481d7387c9f`，
+强制八API ELF `227e8c598fe534345f754551c9538044d09b47929aa22686150e212be04a1a7d`。

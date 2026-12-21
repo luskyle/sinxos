@@ -169,6 +169,7 @@ config RASPI4B_I2S_DEVICE
 	bool "Build the composed Raspberry Pi 4B I2S device lifecycle"
 	depends on RASPI4B_I2S_BUS && RASPI4B_I2S_CLOCK_ADAPTER
 	depends on BCM2711_CPRMAN && RASPI4B_PINCTRL && BCM2711_PINCTRL
+	depends on RASPI4B_FIRMWARE
 	depends on BUILD_FLAT && !SMP
 	default n
 	help

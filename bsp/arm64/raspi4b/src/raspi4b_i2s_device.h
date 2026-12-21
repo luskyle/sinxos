@@ -42,6 +42,13 @@ struct raspi4b_i2s_device_s
 int raspi4b_i2s_device_initialize(
   struct raspi4b_i2s_device_s *device,
   const struct raspi4b_i2s_device_config_s *config);
+/* Board-discovered form: uses the current runtime FDT, the resident CPRMAN
+ * object from raspi4b_clock_cprman(), the observed source rate, the unique
+ * board pinctrl, identity I2S mapping and ARM generic timer. Requires prior
+ * firmware/clock initialization and an explicit 1/6 PCM source.
+ */
+int raspi4b_i2s_device_initialize_board(struct raspi4b_i2s_device_s *device,
+                                        unsigned int source);
 int raspi4b_i2s_device_apply(struct raspi4b_i2s_device_s *device,
                              const struct bcm2835_i2s_config_s *config);
 int raspi4b_i2s_device_write(struct raspi4b_i2s_device_s *device,

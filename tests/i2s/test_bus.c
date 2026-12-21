@@ -99,6 +99,10 @@ bool up_interrupt_context(void)
 int raspi4b_pinctrl_enable_writes(void) { return -ENOSYS; }
 int raspi4b_pinctrl_controller(struct bcm2711_pinctrl_s **p)
 { *p = NULL; return -ENOSYS; }
+int raspi4b_clock_cprman(struct bcm2711_cprman_s **p)
+{ *p = NULL; return -ENODEV; }
+const void *fdt_get(void) { return NULL; }
+unsigned int fdt_get_size(void) { return 0; }
 void up_udelay(unsigned int us) { (void)us; assert(0); }
 
 struct pcm_model_s { uint32_t ctl, div; unsigned pending, writes; };
@@ -815,8 +819,12 @@ static void device_composition(void)
   bad.pcm_ops.relax = NULL;
   assert(raspi4b_i2s_device_initialize(&device, &bad) == -EINVAL &&
          !device.ready);
+  assert(raspi4b_i2s_device_initialize_board(&device, 1) == -ENODEV &&
+         !device.ready);
   assert(raspi4b_i2s_device_initialize(&device, &config) == 0 &&
          device.ready && device.bus.ready);
+  assert(raspi4b_i2s_device_initialize_board(NULL, 1) == -EINVAL);
+  assert(raspi4b_i2s_device_initialize_board(&device, 7) == -EINVAL);
   struct bcm2835_i2s_config_s audio = tx_config(48000, 16);
   assert(raspi4b_i2s_device_apply(&device, &audio) == 0);
   f.i2s.txe = true;

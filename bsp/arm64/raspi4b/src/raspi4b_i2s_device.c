@@ -7,8 +7,10 @@
 #include "sinxos/arch/arch.h"
 #include "sinxos/arch/arm64/barriers.h"
 #include "sinxos/errno.h"
+#include "sinxos/libs/fdt.h"
 #include "sinxos/string.h"
 #include "raspi4b_i2s_device.h"
+#include "raspi4b_clock.h"
 #include "raspi4b_pinctrl.h"
 
 static bool wraps(const void *p, size_t size)
@@ -255,6 +257,35 @@ int raspi4b_i2s_device_initialize(
       *lease_link = &device->bus.pins;
     }
   return 0;
+}
+
+int raspi4b_i2s_device_initialize_board(struct raspi4b_i2s_device_s *device,
+                                        unsigned int source)
+{
+  if (device == NULL || (source != 1u && source != 6u))
+    {
+      return -EINVAL;
+    }
+  struct bcm2711_cprman_s *cprman;
+  int ret = raspi4b_clock_cprman(&cprman);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  uint32_t parent_hz;
+  ret = bcm2711_cprman_pcm_parent_hz(cprman, source, &parent_hz);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  struct raspi4b_i2s_device_config_s config;
+  memset(&config, 0, sizeof(config));
+  config.fdt = fdt_get();
+  config.fdt_size = fdt_get_size();
+  config.parent_hz = parent_hz;
+  config.source = source;
+  config.cprman = cprman;
+  return raspi4b_i2s_device_initialize(device, &config);
 }
 
 int raspi4b_i2s_device_apply(struct raspi4b_i2s_device_s *device,

@@ -352,6 +352,7 @@ pwd
 | I2S-003 | A/H | 默认关闭的RASPI4B_I2S_BUS组合真实resources/core/共享pinctrl和平台精确连续BCLK契约，方向按DOUT/DIN准入，收发前核对pin，停止/restore后才可换速率；关闭按停/恢复核心→恢复释放pin→平台release，故障保留供显式恢复。覆盖固定/切换/复用BCLK、TX-only、FIFO、中断/边界、18类非法配置及平台/核心/pin部分失败；20错误总线源码编译断言拒绝、完整配置隔离、ARM64真实三模块库/普通镜像/强制17 API ELF通过。无真实CLK/pin/DMA provider、OS音频或真机波形验收。 |
 | I2S-004 | A/H | 默认关闭的RASPI4B_I2S_CLOCK_ADAPTER把真实PCM clock31对象绑定到I²S platform acquire/set_rate/release；仅接受clock31，配置/调用顺序/精确速率/对象复用/故障保留与owner重试通过。配置隔离、完整I²S回归及ARM64真实库/普通镜像/强制4 API ELF通过；无真实父PLL/GPIO/provider或真机波形。 |
 | I2S-005 | A/H | 默认关闭RASPI4B_I2S_DEVICE组合真实DTB资源、原始pin快照、受限pinctrl、CPRMAN父源/PCM clock31、I2S映射与timer；拒绝部分回调/父源不匹配，完成initialize→apply→write→close并恢复寄存器。发布后重绑bus/core/PCM身份、platform context和pinctrl lease链；配置隔离、完整I²S回归、ARM64真实库/普通镜像/强制7 API ELF通过。无启动入口、持续父PLL租约或真机波形。 |
+| I2S-006 | A/H | 默认关闭RASPI4B_I2S_DEVICE提供initialize_board，仅接受source1/6，从当前运行时FDT与已初始化全局CPRMAN观察父源并进入真实资源/pinctrl/identity映射/timer组合。空/非法参数、时钟未初始化ENODEV、端到端模型、完整I²S与配置隔离、ARM64真实库/普通镜像/强制8 API ELF通过；无自动启动或持续父PLL租约/硬件验收。 |
 | PCIE-001 | A/H | `./tests/dtinfo/run_pcie_tests.sh` 测试资源、窗口转换和错误拒绝；真机 RAM 运行 `--pcie-test` 验证设备树结果及 SD 恢复，不访问 PCIe 寄存器。 |
 | PCIE-002 | A/H | `./tests/pcie/run_tests.sh` 覆盖复位/窗口/配置空间；真机 `--pcie-bringup-test` 在 watchdog 保护下要求 `PCIEBRINGUP PASS`、VL805 ID/BAR 与 `PCIEXHCI PASS`，恢复 SD 并保持 CRC。尚无 INTx/MSI 或通用 PCI 框架。 |
 | USB-001 | A/H | `./tests/usb/run_tests.sh` 检查环回绕、短包 status、完成地址、DMA 边界及停机失败；真机 `--xhci-test` 枚举 VIA Hub 并要求 `reads=128 noop=128 stopped=1`。不验证下游设备类/热插拔。 |

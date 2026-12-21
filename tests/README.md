@@ -1534,3 +1534,7 @@ resources/core/bus/clock adapter/pinctrl/mapping模型，覆盖部分回调拒�
 CPRMAN父源不匹配拒绝、完整初始化→apply→FIFO write→close、原引脚/时钟恢复
 及发布后bus/core/PCM identity、platform context和pinctrl lease链有效性。
 配置隔离、完整I²S回归和ARM64真实库/普通镜像/强制7 API通过。
+
+I²S板级发现入口回归（2026-12-21）：initialize_board验证空/非法source拒绝，
+时钟未初始化时返回ENODEV且不污染device；正确FDT/CPRMAN路径由真实模型与
+配置依赖隔离覆盖。ARM64增加强制8 API ELF并通过。

@@ -652,3 +652,8 @@ clock31 acquire/set_rate/release，精确分频、串行释放、故障重试和
 修复局部对象发布时bus/core/PCM身份、platform context和pinctrl lease链重绑；
 端到端apply/write/close及父源拒绝通过，ARM64真实库/普通镜像/强制7 API通过。
 仍无启动入口、父PLL持续租约或真机波形。
+
+2026-12-21 I²S板级发现入口后续：RASPI4B_I2S_DEVICE新增initialize_board，
+从当前FDT、已初始化全局CPRMAN观察xosc/PLLD_PER父源并调用真实平台组合；
+依赖RASPI4B_FIRMWARE及完整驱动集合。端到端/配置隔离与ARM64八API通过，
+仍无自动启动调用或持续父PLL租约。

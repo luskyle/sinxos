@@ -77,7 +77,7 @@ ARM64硬件配置编译核心/资源/BSP真实库、普通镜像与强制十七A
 普通镜像无三模块入口，独立ELF无未解析符号。证据
 `/tmp/sinxos-i2s-bus-manifest-20261221.json`。
 
-默认关闭的`RASPI4B_I2S_DEVICE`在`bsp/arm64/raspi4b/src/raspi4b_i2s_device.c/.h`组合真实resources、原始引脚快照、受限板级pinctrl写入口、PCM clock31父源观察适配器和I2S bus。默认直接使用identity I²S映射、ARM generic timer与已验证CPRMAN CTL/DIV回调；测试可注入完整I/O/PCM回调。初始化失败不改调用者对象；成功发布时重绑bus/core/pcm身份、platform context和pinctrl lease链，避免局部对象地址泄漏。提供apply/write/read/restore/close/recover_close包装；默认未接启动入口，父源持续稳定仍由调用者证明。证据`/tmp/sinxos-i2s-device-manifest-20261221.json`。
+默认关闭的`RASPI4B_I2S_DEVICE`在`bsp/arm64/raspi4b/src/raspi4b_i2s_device.c/.h`组合真实resources、原始引脚快照、受限板级pinctrl写入口、PCM clock31父源观察适配器和I2S bus。默认直接使用identity I²S映射、ARM generic timer与已验证CPRMAN CTL/DIV回调；测试可注入完整I/O/PCM回调。初始化失败不改调用者对象；成功发布时重绑bus/core/pcm身份、platform context和pinctrl lease链，避免局部对象地址泄漏。提供apply/write/read/restore/close/recover_close包装；`initialize_board(source)`进一步直接使用当前FDT、已初始化全局CPRMAN、真实父源观察、唯一pinctrl、identity映射和ARM timer，仍不自动调用；父源持续稳定仍由调用者证明。证据`/tmp/sinxos-i2s-device-manifest-20261221.json`。
 
 仍缺真实CPRMAN/clock/pinctrl/GPIO provider、DMA通道取得/IRQ/FIFO门限、
 slave/TDM/多格式、ALSA或音频设备、I²S/HDMI/PWM音频路由及真机逻辑分析仪/
