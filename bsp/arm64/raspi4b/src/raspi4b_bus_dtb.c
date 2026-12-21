@@ -494,7 +494,8 @@ static int check_gpio_consumer(const void *fdt, int node,
 
 static int check_pin_conflicts(const void *fdt,
                                 const struct raspi4b_bus_dtb_s *r,
-                                uint64_t used)
+                                uint64_t used, int first_excluded,
+                                int second_excluded)
 {
   int node = -1;
   while ((node = dtb_next_node(fdt, node, NULL)) >= 0)
@@ -523,7 +524,8 @@ static int check_pin_conflicts(const void *fdt,
             }
         }
       ret = raspi4b_bus_dtb_available(fdt, node);
-      if (node == r->node || ret == -ENODEV)
+      if (node == first_excluded || node == second_excluded ||
+          node == r->node || ret == -ENODEV)
         {
           continue;
         }
@@ -593,7 +595,8 @@ static int check_pin_conflicts(const void *fdt,
 }
 
 static int check_mmio_conflicts(const void *fdt, int soc,
-                                 const struct raspi4b_bus_dtb_s *r)
+                                const struct raspi4b_bus_dtb_s *r,
+                                int first_excluded, int second_excluded)
 {
   int node;
   for (node = dtb_first_child(fdt, soc); node >= 0;
@@ -603,7 +606,8 @@ static int check_mmio_conflicts(const void *fdt, int soc,
       unsigned int index;
       int length;
       int ret = raspi4b_bus_dtb_available(fdt, node);
-      if (node == r->node || ret == -ENODEV)
+      if (node == first_excluded || node == second_excluded ||
+          node == r->node || ret == -ENODEV)
         {
           continue;
         }
@@ -650,14 +654,8 @@ int raspi4b_bus_dtb_pins(const void *fdt, struct raspi4b_bus_dtb_s *bus,
 {
   if (bus == NULL || !maximum_pins || maximum_pins > RASPI4B_BUS_MAX_PINS)
     { return -EINVAL; }
-  struct raspi4b_bus_dtb_s r = *bus;
-  r.pin_count = 0;
-  r.pin_mask = 0;
-  r.pin_capacity = maximum_pins;
-  memset(r.pins, 0, sizeof(r.pins));
   int length, offset;
-  const unsigned char *p;
-  for (offset = dtb_first_property(fdt, r.node); offset >= 0;
+  for (offset = dtb_first_property(fdt, bus->node); offset >= 0;
        offset = dtb_next_property(fdt, offset))
     {
       const char *name;
@@ -667,12 +665,43 @@ int raspi4b_bus_dtb_pins(const void *fdt, struct raspi4b_bus_dtb_s *bus,
         { return -ENOTSUP; }
     }
   if (offset != DTB_ERR_NOTFOUND) { return -EINVAL; }
-  p = dtb_property(fdt, r.node, "pinctrl-names", &length);
-  if (p == NULL || length != 8 || memcmp(p, "default", 8) != 0)
+  const unsigned char *names =
+    dtb_property(fdt, bus->node, "pinctrl-names", &length);
+  if (names == NULL || length != 8 || memcmp(names, "default", 8) != 0)
     { return -ENOTSUP; }
-  p = dtb_property(fdt, r.node, "pinctrl-0", &length);
+  struct raspi4b_bus_dtb_s parsed;
+  int ret = raspi4b_bus_dtb_pins_state(fdt, bus, "pinctrl-0", &parsed,
+                                       maximum_pins);
+  if (ret < 0) { return ret; }
+  *bus = parsed;
+  return 0;
+}
+
+int raspi4b_bus_dtb_pins_state(const void *fdt,
+                               const struct raspi4b_bus_dtb_s *template,
+                               const char *property,
+                               struct raspi4b_bus_dtb_s *result,
+                               unsigned int maximum_pins)
+{
+  if (fdt == NULL || template == NULL || property == NULL ||
+      result == NULL || maximum_pins == 0 ||
+      maximum_pins > RASPI4B_BUS_MAX_PINS)
+    {
+      return -EINVAL;
+    }
+  struct raspi4b_bus_dtb_s r = *template;
+  r.pin_count = 0;
+  r.pin_mask = 0;
+  r.pin_capacity = maximum_pins;
+  memset(r.pins, 0, sizeof(r.pins));
+  int length, offset;
+  const unsigned char *p =
+    dtb_property(fdt, r.node, property, &length);
   if (p == NULL || length <= 0 || length % 4 != 0 ||
-      (unsigned int)length > maximum_pins * 4u) { return -EINVAL; }
+      (unsigned int)length > maximum_pins * 4u)
+    {
+      return -EINVAL;
+    }
   for (offset = 0; offset < length; offset += 4)
     {
       int group = dtb_phandle_node(fdt, raspi4b_bus_dtb_be32(p + offset));
@@ -680,13 +709,24 @@ int raspi4b_bus_dtb_pins(const void *fdt, struct raspi4b_bus_dtb_s *bus,
       int ret = pin_group(fdt, group, r.gpio_node, &r.pin_mask, &r, &r.pin_count);
       if (ret < 0) { return ret; }
     }
-  *bus = r;
+  *result = r;
   return 0;
 }
 
 int raspi4b_bus_dtb_conflicts(const void *fdt, int soc,
                              const struct raspi4b_bus_dtb_s *bus)
 {
-  int ret = check_pin_conflicts(fdt, bus, bus->pin_mask);
-  return ret == 0 ? check_mmio_conflicts(fdt, soc, bus) : ret;
+  return raspi4b_bus_dtb_conflicts_except(fdt, soc, bus, bus->node, -1);
+}
+
+int raspi4b_bus_dtb_conflicts_except(const void *fdt, int soc,
+                                     const struct raspi4b_bus_dtb_s *bus,
+                                     int first_excluded,
+                                     int second_excluded)
+{
+  int ret = check_pin_conflicts(fdt, bus, bus->pin_mask,
+                                first_excluded, second_excluded);
+  return ret == 0 ?
+         check_mmio_conflicts(fdt, soc, bus, first_excluded,
+                              second_excluded) : ret;
 }

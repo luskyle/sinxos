@@ -1784,3 +1784,17 @@ firmware/CPRMAN、UART和I²C之后调用，不传输、不探测、不扫描或
 hardware_verified=false；全部20类硬件目标仍未完成。下一步需用受控overlay
 和指定AUX外设提供真实latch/timing，验证mode0/2、GPIO CS连续性、最长频率
 及失败恢复；SPI2、CPHA1、IRQ/DMA等继续独立推进。
+
+2026-12-22 I²C0 mux显式通道：新增`raspi4b_i2c0mux_resources`、
+`raspi4b_i2c_board_initialize_mux`和`raspi4b_i2c_node_initialize_mux`。
+资源层只接受启用mux、启用直接BSC0父节点、两个唯一子reg0/1及精确
+`i2c0\0i2c_csi_dsi`状态；两套pin group均校验，只对显式选择通道做冲突
+检查并排除BSC0/mux自身。channel0走GPIO0/1 ALT4，channel1走GPIO44/45
+ALT5；物理bus仍为BSC0并发布/dev/i2c0。直接节点与已启用mux并存会冲突
+拒绝，不按别名或电平猜通道，也不新增自动boot。79个DTB资源用例、
+board/node显式通道生命周期及18份反向控制通过；完整I²C回归、配置隔离
+及BSP ARM64普通ELF/raw镜像/强制三mux API ELF通过，普通和强制ELF均
+nm -u为空。参考DTB的mux仍disabled，尚无受控overlay、切换上电时序或
+真实i2c0/i2c_csi_dsi外设验收，hardware_verified=false；全部20类硬件目标
+仍未完成。下一步需用真实DTB/overlay和指定外设验证两路接线、pull/电气、
+通道切换及失败恢复。

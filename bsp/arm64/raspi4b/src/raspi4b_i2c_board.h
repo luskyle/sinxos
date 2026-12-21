@@ -22,6 +22,8 @@ struct raspi4b_i2c_board_config_s
   unsigned int poll_limit;
   unsigned int timeout_us;
   unsigned int mutex_timeout_ms;
+  bool muxed; /* Select /soc/i2c0mux instead of the direct BSC0 pin state. */
+  unsigned int mux_channel; /* 0=i2c0, 1=i2c_csi_dsi; valid only if muxed. */
 };
 
 struct raspi4b_i2c_board_status_s
@@ -34,6 +36,7 @@ struct raspi4b_i2c_board_status_s
   bool open;
   bool ready;
   bool acquired;
+  bool muxed;
   bool fault;
 };
 
@@ -81,5 +84,10 @@ int raspi4b_i2c_board_status(
  */
 int raspi4b_i2c_board_initialize_board(
   struct raspi4b_i2c_board_s *board, unsigned int bus,
+  uint32_t parent_minimum_hz, uint32_t parent_maximum_hz);
+/* Explicit i2c0mux channel; bus is physical BSC0 and channel selects the
+ * validated i2c0 (0) or i2c_csi_dsi (1) pinctrl state. */
+int raspi4b_i2c_board_initialize_mux(
+  struct raspi4b_i2c_board_s *board, unsigned int channel,
   uint32_t parent_minimum_hz, uint32_t parent_maximum_hz);
 #endif

@@ -2857,6 +2857,27 @@ boot以BSC0..6桩验证disabled跳过、固定250..500MHz父源契约、部分�
 持续父源/接线/电气或指定外设收发验收；`hardware_verified=false`，全部20类
 硬件目标仍未完成。
 
+I²C `i2c0mux`显式通道回归（2026-12-22）：扩展`tests/i2c/fixture.dts`和
+`test_board.c`，覆盖mux/父BSC0/子通道disabled、精确两状态名、唯一reg0/1、
+正确i2c-parent与cells、两套pin group结构、GPIO44/45 ALT5路线、额外状态、
+缺子节点、双通道选择、直接BSC0与mux并存冲突、仅检查所选通道冲突以及
+输出不变；资源用例由57增至79。`test_bsp_board.c`验证muxed配置校验、两
+通道资源传递、原pin读取和状态muxed；`test_bsp_device.c`验证mux channel0/1
+发布`/dev/i2c0`、字段保持、回滚和恢复。18份反向控制（10 mux资源、4 board、
+4 node/生命周期相关）全部编译成功并被断言拒绝；完整I²C回归和配置隔离
+通过。启用现有I²C节点/启动组合的BSP ARM64构建包含
+`raspi4b_i2c0mux_resources`、`raspi4b_i2c_board_initialize_mux`和
+`raspi4b_i2c_node_initialize_mux`，普通及强制三mux API ELF的`nm -u`均为空。
+普通ELF SHA-256
+`e4274dc49efa490509c93c98d32998142d9339cabf302d414a020ccad393fa4f`，raw镜像
+`4627b5d04c49b751cff89e191c8dddc4444d7e8ddd213ef12a1c97af642caf18`，强制ELF
+`9422d9dacb2c9a90c1756d6d74f95285b6b947a2d47aa165a48c420e5494004b`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c0mux-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c0mux-20261222-reverse`。
+参考DTB的mux仍disabled，且未按别名/电平猜通道，不自动boot；尚无真实
+overlay、两路硬件切换或指定外设收发验收，`hardware_verified=false`。
+
 SPI字符设备上层回归（2026-12-22）：新增`test_spi_dev.c`直接链接真实
 `drivers/spi/spi_dev.c`和错误返回型`spi_master_s`桩，在
 `SPI_DELAY_CONTROL/HWFEATURES/CMDDATA`关闭与开启两个ABI下覆盖

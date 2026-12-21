@@ -19,6 +19,8 @@
 #define BUS1 "/soc/i2c@7e804000"
 #define GPIO "/soc/gpio@7e200000"
 #define CPRMAN "/soc/cprman@7e101000"
+#define I2C0 "/soc/i2c@7e205000"
+#define MUX "/soc/i2c0mux"
 
 static unsigned char buffer[262144] __attribute__((aligned(8)));
 static unsigned char before[sizeof(buffer)];
@@ -81,6 +83,31 @@ static struct raspi4b_i2c_resources_s discover(unsigned int bus, int expected)
     {
       fprintf(stderr, "case=%u bus=%u expected=%d got=%d\n",
                cases, bus, expected, ret);
+    }
+  assert(ret == expected);
+  assert(memcmp(before, buffer, sizeof(buffer)) == 0);
+  if (ret < 0)
+    {
+      assert(memcmp(&result, &original, sizeof(result)) == 0);
+    }
+  cases++;
+  return result;
+}
+
+static struct raspi4b_i2c_resources_s discover_mux(
+  unsigned int channel, int expected)
+{
+  struct raspi4b_i2c_resources_s result;
+  struct raspi4b_i2c_resources_s original;
+  memset(&result, 0xaa, sizeof(result));
+  original = result;
+  memcpy(before, buffer, sizeof(buffer));
+  int ret = raspi4b_i2c0mux_resources(buffer, sizeof(buffer), channel,
+                                      &result);
+  if (ret != expected)
+    {
+      fprintf(stderr, "case=%u mux-channel=%u expected=%d got=%d\n",
+              cases, channel, expected, ret);
     }
   assert(ret == expected);
   assert(memcmp(before, buffer, sizeof(buffer)) == 0);
@@ -159,6 +186,10 @@ static void invalid_resources(void)
   assert(raspi4b_i2c_resources(NULL, sizeof(buffer), 1, &r) == -EINVAL);
   assert(raspi4b_i2c_resources(buffer, sizeof(buffer), 1, NULL) == -EINVAL);
   assert(raspi4b_i2c_resources(buffer, 8, 1, &r) == -EINVAL);
+  assert(raspi4b_i2c0mux_resources(NULL, sizeof(buffer), 0, &r) == -EINVAL);
+  assert(raspi4b_i2c0mux_resources(buffer, sizeof(buffer), 0, NULL) ==
+         -EINVAL);
+  assert(raspi4b_i2c0mux_resources(buffer, 8, 0, &r) == -EINVAL);
   for (i = 0; i < 18; i++)
     {
       reset();
@@ -237,6 +268,102 @@ static void invalid_resources(void)
         }
       discover(1, i < 3 ? -ENODEV : -EINVAL);
     }
+}
+
+static void muxed_i2c0(void)
+{
+  reset();
+  discover_mux(0, -ENODEV);
+  discover_mux(1, -ENODEV);
+
+  reset();
+  string(I2C0, "status", "okay");
+  discover_mux(0, -ENODEV);
+  discover_mux(1, -ENODEV);
+
+  string(I2C0, "status", "okay");
+  string(MUX, "status", "okay");
+  struct raspi4b_i2c_resources_s r = discover_mux(0, 0);
+  assert(r.node == node(I2C0) && r.mux_node == node(MUX) &&
+         r.mux_channel == 0 && r.bus == 0 && r.base == 0xfe205000 &&
+         r.pins[0].pin == 0 && r.pins[1].pin == 1 &&
+         r.pins[0].function == 4 && r.pins[1].function == 4);
+  r = discover_mux(1, 0);
+  assert(r.node == node(I2C0) && r.mux_node == node(MUX) &&
+         r.mux_channel == 1 && r.bus == 0 && r.base == 0xfe205000 &&
+         r.pins[0].pin == 44 && r.pins[1].pin == 45 &&
+         r.pins[0].function == 5 && r.pins[1].function == 5);
+  discover(0, -EBUSY);
+  discover_mux(2, -EINVAL);
+
+  reset();
+  string(I2C0, "status", "okay");
+  string(MUX, "status", "okay");
+  string(MUX "/i2c@1", "status", "disabled");
+  discover_mux(0, 0);
+  discover_mux(1, -ENODEV);
+
+  reset();
+  string(MUX, "status", "okay");
+  discover_mux(0, -ENODEV);
+  discover_mux(1, -ENODEV);
+
+  reset();
+  string(I2C0, "status", "okay");
+  string(MUX, "status", "okay");
+  one(MUX, "i2c-parent", fdt_get_phandle(buffer, node(GPIO)));
+  discover_mux(0, -EINVAL);
+
+  reset();
+  string(I2C0, "status", "okay");
+  string(MUX, "status", "okay");
+  string(MUX, "pinctrl-names", "i2c0");
+  discover_mux(0, -EINVAL);
+
+  reset();
+  string(I2C0, "status", "okay");
+  string(MUX, "status", "okay");
+  one(MUX, "pinctrl-2", 0);
+  discover_mux(0, -ENOTSUP);
+
+  reset();
+  string(I2C0, "status", "okay");
+  string(MUX, "status", "okay");
+  one(MUX, "pinctrl-1", 0xdeadbeefu);
+  discover_mux(0, -EINVAL);
+
+  reset();
+  string(I2C0, "status", "okay");
+  string(MUX, "status", "okay");
+  one(MUX, "#address-cells", 2);
+  discover_mux(0, -EINVAL);
+
+  reset();
+  string(I2C0, "status", "okay");
+  string(MUX, "status", "okay");
+  one(MUX "/i2c@1", "reg", 0);
+  discover_mux(0, -EINVAL);
+  discover_mux(1, -EINVAL);
+
+  reset();
+  string(I2C0, "status", "okay");
+  string(MUX, "status", "okay");
+  assert(fdt_del_node(buffer, node(MUX "/i2c@1")) == 0);
+  discover_mux(0, -EINVAL);
+  discover_mux(1, -EINVAL);
+
+  reset();
+  string(I2C0, "status", "okay");
+  string(MUX, "status", "okay");
+  cells(GPIO "/i2c-csi-dsi", "brcm,function", (uint32_t[]){4}, 1);
+  discover_mux(1, -ENOTSUP);
+
+  reset();
+  string(I2C0, "status", "okay");
+  string(MUX, "status", "okay");
+  reference(BUS1, "pinctrl-0", GPIO "/i2c-csi-dsi");
+  discover_mux(0, 0);
+  discover_mux(1, -EBUSY);
 }
 
 static void invalid_pins(void)
@@ -428,6 +555,8 @@ static void board_blob(const char *path)
   fixture = read_blob(path);
   reset();
   discover(1, -ENODEV); /* Actual base DTB disables the bus. */
+  discover_mux(0, -ENODEV);
+  discover_mux(1, -ENODEV);
   string(BUS1, "status", "okay"); /* Memory-only test, never saved/applied. */
   discover(1, -EINVAL); /* Base PL011 references unresolved bt_pins = "-". */
   /* Exclude that unresolved owner in this synthetic test. Real admission
@@ -464,6 +593,7 @@ int main(int argc, char **argv)
   assert(argc == 2 || argc == 3);
   fixture = read_blob(argv[1]);
   normal();
+  muxed_i2c0();
   invalid_resources();
   invalid_pins();
   conflicts();

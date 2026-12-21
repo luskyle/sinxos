@@ -110,7 +110,9 @@ int raspi4b_i2c_board_initialize(
       config->parent_minimum_hz > config->parent_maximum_hz ||
       config->poll_limit == 0 || config->poll_limit > 10000000u ||
       config->timeout_us == 0 || config->timeout_us > 1000000u ||
-      config->mutex_timeout_ms == 0 || config->mutex_timeout_ms > 1000u)
+      config->mutex_timeout_ms == 0 || config->mutex_timeout_ms > 1000u ||
+      (config->muxed &&
+       (config->bus != 0u || config->mux_channel > 1u)))
     {
       return -EINVAL;
     }
@@ -120,7 +122,10 @@ int raspi4b_i2c_board_initialize(
     }
   memset(board, 0, sizeof(*board));
 
-  ret = raspi4b_i2c_resources(config->fdt, config->fdt_size, config->bus,
+  ret = config->muxed ?
+        raspi4b_i2c0mux_resources(config->fdt, config->fdt_size,
+                                  config->mux_channel, &resources) :
+        raspi4b_i2c_resources(config->fdt, config->fdt_size, config->bus,
                               &resources);
   if (ret < 0)
     {
@@ -270,6 +275,7 @@ int raspi4b_i2c_board_status(
   result.open = true;
   result.ready = board->ready && board->bus.ready;
   result.acquired = board->clock.acquired;
+  result.muxed = board->resources.mux_node >= 0;
   result.fault = board->fault || bus_faulted(board);
   *status = result;
   return 0;
@@ -302,6 +308,38 @@ int raspi4b_i2c_board_initialize_board(
       .poll_limit = RASPI4B_I2C_BOARD_POLL_LIMIT,
       .timeout_us = RASPI4B_I2C_BOARD_TIMEOUT_US,
       .mutex_timeout_ms = RASPI4B_I2C_BOARD_MUTEX_TIMEOUT_MS
+    };
+  return raspi4b_i2c_board_initialize(board, &config);
+}
+
+int raspi4b_i2c_board_initialize_mux(
+  struct raspi4b_i2c_board_s *board, unsigned int channel,
+  uint32_t parent_minimum_hz, uint32_t parent_maximum_hz)
+{
+  struct bcm2711_cprman_s *cprman;
+  if (board == NULL || channel > 1u || parent_minimum_hz == 0 ||
+      parent_minimum_hz > parent_maximum_hz)
+    {
+      return -EINVAL;
+    }
+  int ret = raspi4b_clock_cprman(&cprman);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  struct raspi4b_i2c_board_config_s config =
+    {
+      .fdt = fdt_get(),
+      .fdt_size = fdt_get_size(),
+      .bus = 0u,
+      .cprman = cprman,
+      .parent_minimum_hz = parent_minimum_hz,
+      .parent_maximum_hz = parent_maximum_hz,
+      .poll_limit = RASPI4B_I2C_BOARD_POLL_LIMIT,
+      .timeout_us = RASPI4B_I2C_BOARD_TIMEOUT_US,
+      .mutex_timeout_ms = RASPI4B_I2C_BOARD_MUTEX_TIMEOUT_MS,
+      .muxed = true,
+      .mux_channel = channel
     };
   return raspi4b_i2c_board_initialize(board, &config);
 }

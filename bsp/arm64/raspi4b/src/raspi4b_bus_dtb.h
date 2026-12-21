@@ -51,9 +51,26 @@ int raspi4b_bus_dtb_provider(const void *fdt, const char *path,
 int raspi4b_bus_dtb_pins(const void *fdt, struct raspi4b_bus_dtb_s *bus,
                         unsigned int maximum_pins);
 
+/* Parse the pin-group phandles from one explicitly named pinctrl property
+ * (normally pinctrl-0 or pinctrl-1) into a fresh description. The caller
+ * validates the parent node's state names and selected logical channel.
+ */
+int raspi4b_bus_dtb_pins_state(const void *fdt,
+                               const struct raspi4b_bus_dtb_s *template,
+                               const char *property,
+                               struct raspi4b_bus_dtb_s *result,
+                               unsigned int maximum_pins);
+
 /* Check all enabled nodes' pinctrl states, GPIO consumers/hogs and direct
  * /soc sibling MMIO windows. No runtime clock/pin/controller ownership is
  * acquired; disabled nodes stay disabled. Metadata paths are not consumers.
  */
 int raspi4b_bus_dtb_conflicts(const void *fdt, int soc,
                              const struct raspi4b_bus_dtb_s *bus);
+
+/* Same conflict scan while ignoring a physical owner node and one wrapper
+ * node (for example a pinctrl mux whose multiple states share those pins). */
+int raspi4b_bus_dtb_conflicts_except(const void *fdt, int soc,
+                                     const struct raspi4b_bus_dtb_s *bus,
+                                     int first_excluded,
+                                     int second_excluded);

@@ -19,12 +19,14 @@ static int normal(int ret)
   return ret > 0 ? -EIO : ret;
 }
 
-int raspi4b_i2c_node_initialize(
-  struct raspi4b_i2c_node_s *node, unsigned int bus,
+static int initialize_common(
+  struct raspi4b_i2c_node_s *node, unsigned int bus, bool muxed,
+  unsigned int mux_channel,
   uint32_t parent_minimum_hz, uint32_t parent_maximum_hz)
 {
-  if (node == NULL || bus > 6u || parent_minimum_hz == 0 ||
-      parent_minimum_hz > parent_maximum_hz)
+  if (node == NULL ||
+      (muxed ? (bus != 0u || mux_channel > 1u) : bus > 6u) ||
+      parent_minimum_hz == 0 || parent_minimum_hz > parent_maximum_hz)
     {
       return -EINVAL;
     }
@@ -35,9 +37,15 @@ int raspi4b_i2c_node_initialize(
   memset(node, 0, sizeof(*node));
   node->identity = node;
   node->bus = bus;
-  int ret = normal(raspi4b_i2c_board_initialize_board(
-                     &node->board, bus, parent_minimum_hz,
-                     parent_maximum_hz));
+  node->muxed = muxed;
+  node->mux_channel = mux_channel;
+  int ret = muxed ?
+        normal(raspi4b_i2c_board_initialize_mux(
+                 &node->board, mux_channel, parent_minimum_hz,
+                 parent_maximum_hz)) :
+        normal(raspi4b_i2c_board_initialize_board(
+                 &node->board, bus, parent_minimum_hz,
+                 parent_maximum_hz));
   if (ret < 0)
     {
       if (node->board.identity != NULL)
@@ -68,6 +76,22 @@ int raspi4b_i2c_node_initialize(
     }
   memset(node, 0, sizeof(*node));
   return ret;
+}
+
+int raspi4b_i2c_node_initialize(
+  struct raspi4b_i2c_node_s *node, unsigned int bus,
+  uint32_t parent_minimum_hz, uint32_t parent_maximum_hz)
+{
+  return initialize_common(node, bus, false, 0, parent_minimum_hz,
+                           parent_maximum_hz);
+}
+
+int raspi4b_i2c_node_initialize_mux(
+  struct raspi4b_i2c_node_s *node, unsigned int channel,
+  uint32_t parent_minimum_hz, uint32_t parent_maximum_hz)
+{
+  return initialize_common(node, 0u, true, channel, parent_minimum_hz,
+                           parent_maximum_hz);
 }
 
 static int close_node(struct raspi4b_i2c_node_s *node, bool recover)

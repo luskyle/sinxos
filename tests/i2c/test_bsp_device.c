@@ -51,6 +51,9 @@ static int g_board_init_result;
 static int g_board_close_result;
 static int g_board_recover_result;
 static bool g_board_retain_on_init;
+static unsigned int g_board_last_bus;
+static unsigned int g_board_last_channel;
+static bool g_board_last_muxed;
 static char g_board_log[16];
 static size_t g_board_log_size;
 
@@ -263,13 +266,17 @@ int raspi4b_i2c_bus_recover_close(struct raspi4b_i2c_bus_s *bus)
   return 0;
 }
 
-int raspi4b_i2c_board_initialize_board(
-  struct raspi4b_i2c_board_s *board, unsigned int bus,
-  uint32_t parent_minimum_hz, uint32_t parent_maximum_hz)
+static int board_initialize_common(
+  struct raspi4b_i2c_board_s *board, unsigned int bus, bool muxed,
+  unsigned int channel, uint32_t parent_minimum_hz,
+  uint32_t parent_maximum_hz)
 {
-  assert(board != NULL && bus <= 6u && parent_minimum_hz == 250000000u &&
+  assert(parent_minimum_hz == 250000000u &&
          parent_maximum_hz == 500000000u);
   g_board_init_calls++;
+  g_board_last_bus = bus;
+  g_board_last_channel = channel;
+  g_board_last_muxed = muxed;
   memset(board, 0, sizeof(*board));
   if (g_board_init_result != 0)
     {
@@ -284,6 +291,8 @@ int raspi4b_i2c_board_initialize_board(
   board->ready = true;
   board->bus_number = bus;
   board->resources.bus = bus;
+  board->resources.mux_node = muxed ? 0x55 : -1;
+  board->resources.mux_channel = channel;
   board->resources.frequency = 400000u;
   board->clock.minimum_hz = parent_minimum_hz;
   board->clock.maximum_hz = parent_maximum_hz;
@@ -291,6 +300,24 @@ int raspi4b_i2c_board_initialize_board(
   board->bus.ready = true;
   board->bus.device.ops = &g_fake_ops;
   return 0;
+}
+
+int raspi4b_i2c_board_initialize_board(
+  struct raspi4b_i2c_board_s *board, unsigned int bus,
+  uint32_t parent_minimum_hz, uint32_t parent_maximum_hz)
+{
+  assert(board != NULL && bus <= 6u);
+  return board_initialize_common(board, bus, false, 0, parent_minimum_hz,
+                                 parent_maximum_hz);
+}
+
+int raspi4b_i2c_board_initialize_mux(
+  struct raspi4b_i2c_board_s *board, unsigned int channel,
+  uint32_t parent_minimum_hz, uint32_t parent_maximum_hz)
+{
+  assert(board != NULL && channel <= 1u);
+  return board_initialize_common(board, 0u, true, channel,
+                                 parent_minimum_hz, parent_maximum_hz);
 }
 
 int raspi4b_i2c_board_close(struct raspi4b_i2c_board_s *board)
@@ -345,6 +372,7 @@ int raspi4b_i2c_board_status(
   status->open = true;
   status->fault = board->fault;
   status->last_error = board->last_error;
+  status->muxed = board->resources.mux_node >= 0;
   return 0;
 }
 
@@ -375,6 +403,9 @@ static void reset_model(void)
   g_board_close_result = 0;
   g_board_recover_result = 0;
   g_board_retain_on_init = false;
+  g_board_last_bus = 0;
+  g_board_last_channel = 0;
+  g_board_last_muxed = false;
   memset(g_board_log, 0, sizeof(g_board_log));
   g_board_log_size = 0;
 }
@@ -643,6 +674,60 @@ static void node_failures(void)
          g_board_recover_calls == 1 && strcmp(g_board_log, "UR") == 0);
 }
 
+static void node_mux_lifecycle(void)
+{
+  reset_model();
+  struct raspi4b_i2c_node_s node;
+  struct raspi4b_i2c_board_status_s status;
+  bool registered = false;
+  memset(&node, 0, sizeof(node));
+  assert(raspi4b_i2c_node_initialize_mux(NULL, 0u, 250000000u,
+                                         500000000u) == -EINVAL);
+  assert(raspi4b_i2c_node_initialize_mux(&node, 2u, 250000000u,
+                                         500000000u) == -EINVAL);
+  assert(raspi4b_i2c_node_initialize_mux(&node, 0u, 0u,
+                                         500000000u) == -EINVAL);
+  assert(g_board_init_calls == 0 && g_register_calls == 0);
+
+  assert(raspi4b_i2c_node_initialize_mux(&node, 0u, 250000000u,
+                                         500000000u) == 0);
+  assert(node.bus == 0 && node.muxed && node.mux_channel == 0 &&
+         node.registered && g_board_last_bus == 0 &&
+         g_board_last_channel == 0 && g_board_last_muxed &&
+         find_node("/dev/i2c0") != NULL);
+  assert(raspi4b_i2c_node_status(&node, &status, &registered) == 0 &&
+         status.bus == 0 && status.muxed && registered);
+  assert(raspi4b_i2c_node_close(&node) == 0 && node.identity == NULL &&
+         strcmp(g_board_log, "UB") == 0);
+
+  reset_model();
+  memset(&node, 0, sizeof(node));
+  assert(raspi4b_i2c_node_initialize_mux(&node, 1u, 250000000u,
+                                         500000000u) == 0);
+  assert(node.bus == 0 && node.muxed && node.mux_channel == 1 &&
+         g_board_last_channel == 1 && g_board_last_muxed &&
+         find_node("/dev/i2c0") != NULL);
+  assert(raspi4b_i2c_node_close(&node) == 0);
+
+  reset_model();
+  memset(&node, 0, sizeof(node));
+  g_board_init_result = -EUCLEAN;
+  g_board_retain_on_init = true;
+  assert(raspi4b_i2c_node_initialize_mux(&node, 1u, 250000000u,
+                                         500000000u) == -EUCLEAN);
+  assert(node.ready && node.fault && node.muxed && node.mux_channel == 1);
+  assert(raspi4b_i2c_node_recover_close(&node) == 0 &&
+         node.identity == NULL && strcmp(g_board_log, "R") == 0);
+
+  reset_model();
+  memset(&node, 0, sizeof(node));
+  g_register_error = -ENOMEM;
+  assert(raspi4b_i2c_node_initialize_mux(&node, 0u, 250000000u,
+                                         500000000u) == -ENOMEM);
+  assert(node.identity == NULL && g_board_close_calls == 1 &&
+         strcmp(g_board_log, "B") == 0);
+}
+
 int main(void)
 {
   validation_and_normal_lifecycle();
@@ -650,6 +735,7 @@ int main(void)
   close_failures_and_recovery();
   node_lifecycle();
   node_failures();
+  node_mux_lifecycle();
   assert(g_total_allocations == g_total_frees);
   puts("Raspberry Pi I2C BSP device wrapper tests passed.");
   return 0;

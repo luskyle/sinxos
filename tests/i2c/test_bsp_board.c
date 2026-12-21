@@ -29,6 +29,8 @@ static int g_recover_error;
 static int g_clock_error;
 static int g_board_clock_error;
 static unsigned int g_resource_calls;
+static unsigned int g_mux_resource_calls;
+static unsigned int g_mux_channel;
 static unsigned int g_bus_calls;
 static unsigned int g_close_calls;
 static unsigned int g_recover_calls;
@@ -99,12 +101,14 @@ int raspi4b_pinctrl_controller(struct bcm2711_pinctrl_s **controller)
 int bcm2711_pinctrl_read(struct bcm2711_pinctrl_s *pinctrl,
                          unsigned int pin, struct bcm2711_pin_state_s *state)
 {
-  assert(pinctrl == &g_pinctrl && (pin == 2u || pin == 3u) && state != NULL);
+  assert(pinctrl == &g_pinctrl && state != NULL &&
+         (pin == 0u || pin == 1u || pin == 2u || pin == 3u ||
+          pin == 44u || pin == 45u));
   if (g_read_error < 0)
     {
       return g_read_error;
     }
-  state->function = pin == 2u ? 4u : 5u;
+  state->function = (pin == 0u || pin == 1u || pin == 2u) ? 4u : 5u;
   state->pull = pin == 2u ? 1u : 0u;
   state->latch_known = false;
   state->latch_value = false;
@@ -122,6 +126,30 @@ int raspi4b_i2c_resources(const void *fdt, unsigned int fdt_size,
       return g_resource_error;
     }
   *resources = g_resources;
+  return 0;
+}
+
+int raspi4b_i2c0mux_resources(const void *fdt, unsigned int fdt_size,
+                              unsigned int channel,
+                              struct raspi4b_i2c_resources_s *resources)
+{
+  assert(fdt == g_fdt && fdt_size == 100u && channel <= 1u &&
+         resources != NULL);
+  g_resource_calls++;
+  g_mux_resource_calls++;
+  g_mux_channel = channel;
+  if (g_resource_error < 0)
+    {
+      return g_resource_error;
+    }
+  *resources = g_resources;
+  resources->bus = 0u;
+  resources->mux_node = 0x55;
+  resources->mux_channel = channel;
+  resources->pins[0] = (struct raspi4b_i2c_pin_s)
+    { channel == 0u ? 0u : 44u, channel == 0u ? 4u : 5u, 0u, false };
+  resources->pins[1] = (struct raspi4b_i2c_pin_s)
+    { channel == 0u ? 1u : 45u, channel == 0u ? 4u : 5u, 0u, false };
   return 0;
 }
 
@@ -232,6 +260,8 @@ static void reset(void)
   g_clock_error = 0;
   g_board_clock_error = 0;
   g_resource_calls = 0;
+  g_mux_resource_calls = 0;
+  g_mux_channel = 0;
   g_bus_calls = 0;
   g_close_calls = 0;
   g_recover_calls = 0;
@@ -427,6 +457,39 @@ int main(void)
   assert(raspi4b_i2c_board_initialize_board(&board, 1u,
                                              250000000u, 500000000u) ==
          -ENODEV && board.identity == NULL);
+
+  reset();
+  assert(raspi4b_i2c_board_initialize_mux(&board, 0u, 250000000u,
+                                          500000000u) == 0);
+  assert(board.bus_number == 0u && board.resources.mux_node == 0x55 &&
+         board.resources.mux_channel == 0u && g_mux_resource_calls == 1 &&
+         g_mux_channel == 0u && g_captured.bus == 0u &&
+         g_captured.original[0].pin == 0u &&
+         g_captured.original[1].pin == 1u);
+  assert(raspi4b_i2c_board_status(&board, &status) == 0 &&
+         status.muxed && status.bus == 0u);
+  assert(raspi4b_i2c_board_close(&board) == 0);
+  reset();
+  assert(raspi4b_i2c_board_initialize_mux(&board, 1u, 250000000u,
+                                          500000000u) == 0);
+  assert(board.resources.mux_channel == 1u && g_mux_channel == 1u &&
+         g_captured.original[0].pin == 44u &&
+         g_captured.original[1].pin == 45u &&
+         raspi4b_i2c_board_close(&board) == 0);
+  reset();
+  assert(raspi4b_i2c_board_initialize_mux(&board, 2u, 250000000u,
+                                          500000000u) == -EINVAL);
+  reset(); cfg = config(); cfg.muxed = true;
+  assert(raspi4b_i2c_board_initialize(&board, &cfg) == -EINVAL &&
+         g_resource_calls == 0);
+  reset(); cfg = config(); cfg.bus = 0u; cfg.muxed = true;
+  cfg.mux_channel = 2u;
+  assert(raspi4b_i2c_board_initialize(&board, &cfg) == -EINVAL &&
+         g_resource_calls == 0);
+  reset(); g_resource_error = -ENODEV;
+  assert(raspi4b_i2c_board_initialize_mux(&board, 0u, 250000000u,
+                                          500000000u) == -ENODEV &&
+         board.identity == NULL);
 
   puts("Pi 4B I2C board provider tests passed.");
   return 0;

@@ -359,3 +359,24 @@ disabled跳过、父源范围契约、部分失败回滚、清理顺序、混合
 参考SD-root DTB中`i2c0mux`及全部BSC节点仍为disabled，因此启动组合在该
 DTB上不会发布任何节点；持续父源契约、受控DTB/overlay、接线、DEL/电气、
 指定外设收发/恢复和真机节点仍未验收，`hardware_verified=false`。
+
+2026-12-22，新增显式`i2c0mux`通道支持。`raspi4b_i2c0mux_resources`只
+接受Pi 4B `/soc/i2c0mux`、启用的直接BSC0父节点和对应子通道，要求
+`i2c-mux-pinctrl`、精确`i2c0\0i2c_csi_dsi`状态名、两个唯一子reg0/1、
+正确`i2c-parent`及两套合法pin group；通道0选择`pinctrl-0`的GPIO0/1
+ALT4，通道1选择`pinctrl-1`的GPIO44/45 ALT5。两套状态都做结构/电气
+校验，但冲突扫描只针对所选通道，并同时排除同一物理控制器BSC0与mux
+包装节点，避免把互斥状态自身判为冲突。
+
+`raspi4b_i2c_board_initialize_mux`与`raspi4b_i2c_node_initialize_mux`
+要求调用者显式给channel0/1，物理bus仍为BSC0并发布`/dev/i2c0`；不按
+Linux别名、两状态同时存在或当前pin电平猜通道，也不提供自动boot，
+因为两个路由共享同一控制器和字符路径。直接节点若与已启用mux并存会被
+pinctrl冲突检查拒绝。board状态报告`muxed`，node关闭/恢复仍先注销再释放。
+79个DTB资源用例及board/node显式通道生命周期用例通过；18份反向控制
+（mux资源、board、node）
+全部编译成功并被断言拒绝；完整I²C回归、配置隔离及启用BSP ARM64普通ELF/
+raw镜像/强制三mux API ELF通过，普通镜像含三个实际入口且`nm -u`为空，
+强制ELF无未解析符号。参考SD-root DTB的i2c0mux为disabled，尚无受控
+overlay、通道切换上电时序或真实i2c0/i2c_csi_dsi收发验收，
+`hardware_verified=false`。

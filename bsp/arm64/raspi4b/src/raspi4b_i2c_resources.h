@@ -31,6 +31,8 @@ struct raspi4b_i2c_resources_s
   int node;
   int clock_node;
   int gpio_node;
+  int mux_node; /* -1 for a direct BSC node; i2c0mux parent otherwise. */
+  unsigned int mux_channel; /* 0=i2c0, 1=i2c_csi_dsi when mux_node >= 0. */
   struct raspi4b_i2c_pin_s pins[2]; /* SDA, SCL, in that order. */
 };
 
@@ -50,3 +52,13 @@ struct raspi4b_i2c_resources_s
 int raspi4b_i2c_resources(const void *fdt, unsigned int fdt_size,
                            unsigned int bus,
                            struct raspi4b_i2c_resources_s *resources);
+
+/* Explicit channel selection for /soc/i2c0mux: channel0 uses the i2c0
+ * (GPIO0/1) pinctrl state and channel1 uses i2c_csi_dsi (GPIO44/45). Only an
+ * enabled mux, enabled direct BSC0 parent and enabled matching child are
+ * admitted. Both named pinctrl states are structurally validated; only the
+ * selected state's pins enter conflict checks. No hardware or DTB write.
+ */
+int raspi4b_i2c0mux_resources(const void *fdt, unsigned int fdt_size,
+                              unsigned int channel,
+                              struct raspi4b_i2c_resources_s *resources);

@@ -53,9 +53,10 @@ static const struct pair_s g_pairs[] =
   { 5, 10, 2 }, { 5, 12, 2 }, { 6, 0, 2 }, { 6, 22, 2 }
 };
 
-int raspi4b_i2c_resources(const void *fdt, unsigned int fdt_size,
-                           unsigned int bus,
-                           struct raspi4b_i2c_resources_s *resources)
+static int resources_common(const void *fdt, unsigned int fdt_size,
+                            unsigned int bus, bool muxed,
+                            unsigned int channel,
+                            struct raspi4b_i2c_resources_s *resources)
 {
   struct raspi4b_i2c_resources_s r = { 0 };
   const struct bus_s *selected = NULL;
@@ -66,6 +67,7 @@ int raspi4b_i2c_resources(const void *fdt, unsigned int fdt_size,
   unsigned int i;
   uint32_t value;
   int length;
+  int mux_node = -1;
   int soc;
   int ret;
   if (fdt == NULL || resources == NULL || dtb_check(fdt, fdt_size) < 0)
@@ -88,6 +90,7 @@ int raspi4b_i2c_resources(const void *fdt, unsigned int fdt_size,
       return -ENODEV;
     }
   r.bus = bus;
+  r.mux_node = -1;
   r.node = dtb_path_offset(fdt, selected->path);
   soc = dtb_path_offset(fdt, "/soc");
   if (r.node < 0 || soc < 0 || dtb_parent(fdt, r.node) != soc ||
@@ -100,6 +103,106 @@ int raspi4b_i2c_resources(const void *fdt, unsigned int fdt_size,
   if (ret < 0)
     {
       return ret;
+    }
+  if (muxed)
+    {
+      if (bus != 0u || channel > 1u)
+        {
+          return -EINVAL;
+        }
+      mux_node = dtb_path_offset(fdt, "/soc/i2c0mux");
+      if (mux_node < 0 || dtb_parent(fdt, mux_node) != soc ||
+          raspi4b_bus_dtb_compatible(fdt, mux_node,
+                                     "i2c-mux-pinctrl") != 1)
+        {
+          return -ENODEV;
+        }
+      ret = raspi4b_bus_dtb_available(fdt, mux_node);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (raspi4b_bus_dtb_u32(fdt, mux_node, "#address-cells", &value) < 0 ||
+          value != 1 ||
+          raspi4b_bus_dtb_u32(fdt, mux_node, "#size-cells", &value) < 0 ||
+          value != 0)
+        {
+          return -EINVAL;
+        }
+      p = dtb_property(fdt, mux_node, "i2c-parent", &length);
+      if (p == NULL || length != 4 ||
+          dtb_phandle_node(fdt, raspi4b_bus_dtb_be32(p)) != r.node)
+        {
+          return -EINVAL;
+        }
+      static const unsigned char names[] = "i2c0\0i2c_csi_dsi";
+      p = dtb_property(fdt, mux_node, "pinctrl-names", &length);
+      if (p == NULL || length != (int)sizeof(names) ||
+          memcmp(p, names, sizeof(names)) != 0)
+        {
+          return -EINVAL;
+        }
+      for (int property = dtb_first_property(fdt, mux_node); property >= 0;
+           property = dtb_next_property(fdt, property))
+        {
+          const char *name;
+          if (dtb_property_by_offset(fdt, property, &name, &length) == NULL)
+            {
+              return -EINVAL;
+            }
+          if (strncmp(name, "pinctrl-", 8) == 0 &&
+              strcmp(name, "pinctrl-names") != 0 &&
+              strcmp(name, "pinctrl-0") != 0 &&
+              strcmp(name, "pinctrl-1") != 0)
+            {
+              return -ENOTSUP;
+            }
+        }
+      int child = -1;
+      unsigned int child_mask = 0;
+      for (int candidate = dtb_first_child(fdt, mux_node); candidate >= 0;
+           candidate = dtb_next_child(fdt, candidate))
+        {
+          p = dtb_property(fdt, candidate, "reg", &length);
+          if (p == NULL || length != 4)
+            {
+              return -EINVAL;
+            }
+          uint32_t reg = raspi4b_bus_dtb_be32(p);
+          if (reg > 1u)
+            {
+              return -EINVAL;
+            }
+          if ((child_mask & (1u << reg)) != 0)
+            {
+              return -EINVAL;
+            }
+          child_mask |= 1u << reg;
+          if (reg == channel)
+            {
+              child = candidate;
+            }
+        }
+      if (child_mask != 3u)
+        {
+          return -EINVAL;
+        }
+      if (child < 0)
+        {
+          return -ENODEV;
+        }
+      if (raspi4b_bus_dtb_u32(fdt, child, "#address-cells", &value) < 0 ||
+          value != 1 ||
+          raspi4b_bus_dtb_u32(fdt, child, "#size-cells", &value) < 0 ||
+          value != 0)
+        {
+          return -EINVAL;
+        }
+      ret = raspi4b_bus_dtb_available(fdt, child);
+      if (ret < 0)
+        {
+          return ret;
+        }
     }
   if (dtb_address_cells(fdt, soc) != 1 || dtb_size_cells(fdt, soc) != 1 ||
       raspi4b_bus_dtb_u32(fdt, r.node, "#address-cells", &value) < 0 || value != 1 ||
@@ -171,8 +274,35 @@ int raspi4b_i2c_resources(const void *fdt, unsigned int fdt_size,
       return -EINVAL;
     }
   struct raspi4b_bus_dtb_s bus_pins =
-    { .node = r.node, .gpio_node = r.gpio_node, .base = r.base, .size = r.size };
-  ret = raspi4b_bus_dtb_pins(fdt, &bus_pins, 2);
+    { .node = muxed ? mux_node : r.node, .gpio_node = r.gpio_node,
+      .base = r.base, .size = r.size };
+  if (muxed)
+    {
+      struct raspi4b_bus_dtb_s channel0;
+      struct raspi4b_bus_dtb_s channel1;
+      ret = raspi4b_bus_dtb_pins_state(fdt, &bus_pins, "pinctrl-0",
+                                       &channel0, 2);
+      if (ret == 0)
+        {
+          ret = raspi4b_bus_dtb_pins_state(fdt, &bus_pins, "pinctrl-1",
+                                           &channel1, 2);
+        }
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (channel0.pin_count != 2 || channel1.pin_count != 2)
+        {
+          return -EINVAL;
+        }
+      bus_pins = channel == 0u ? channel0 : channel1;
+      r.mux_node = mux_node;
+      r.mux_channel = channel;
+    }
+  else
+    {
+      ret = raspi4b_bus_dtb_pins(fdt, &bus_pins, 2);
+    }
   if (ret < 0) { return ret; }
   if (bus_pins.pin_count != 2) { return -EINVAL; }
   for (i = 0; i < 2; i++)
@@ -201,10 +331,27 @@ int raspi4b_i2c_resources(const void *fdt, unsigned int fdt_size,
     {
       return -ENOTSUP;
     }
-  ret = raspi4b_bus_dtb_conflicts(fdt, soc, &bus_pins);
+  ret = muxed ?
+        raspi4b_bus_dtb_conflicts_except(fdt, soc, &bus_pins,
+                                         r.node, mux_node) :
+        raspi4b_bus_dtb_conflicts(fdt, soc, &bus_pins);
   if (ret == 0)
     {
       *resources = r;
     }
   return ret;
+}
+
+int raspi4b_i2c_resources(const void *fdt, unsigned int fdt_size,
+                           unsigned int bus,
+                           struct raspi4b_i2c_resources_s *resources)
+{
+  return resources_common(fdt, fdt_size, bus, false, 0, resources);
+}
+
+int raspi4b_i2c0mux_resources(const void *fdt, unsigned int fdt_size,
+                              unsigned int channel,
+                              struct raspi4b_i2c_resources_s *resources)
+{
+  return resources_common(fdt, fdt_size, 0, true, channel, resources);
 }
