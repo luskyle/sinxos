@@ -631,6 +631,18 @@ config HCI_LE_BOND_JOURNAL
 	  write. Storage and random callbacks are platform supplied; no concrete
 	  block device, automatic runtime loading or hardware access is included.
 
+config HCI_LE_BOND_VFS
+	bool "Bluetooth LE bond journal VFS file adapter"
+	depends on HCI_LE_BOND_JOURNAL && !DISABLE_MOUNTPOINT
+	default n
+	help
+	  Bind the dual-slot journal to two fixed files beneath one existing
+	  absolute VFS directory. Reads tolerate a short interrupted slot as an
+	  invalid MAC image, writes complete and fsync the inactive slot before
+	  reporting success, and close failures are surfaced. No mount, directory
+	  creation, media selection, automatic runtime loading or hardware access
+	  is included.
+
 config HCI_LE_RECONNECT_CLIENT
 	bool "Bluetooth LE stored-LTK reconnection encryption client"
 	depends on HCI_LE_BOND_STORE && HCI_CONTROLLER && HCI_EVENTS

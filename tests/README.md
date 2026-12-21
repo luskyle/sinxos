@@ -2195,3 +2195,13 @@ ARM64库/普通ELF/镜像/强制五API ELF通过，普通镜像无日志入口�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bond-journal-20261222-arm64`，
 归档在`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bond-journal-20261222-final-archive`；
 尚无具体块/VFS适配器、根密钥托管/自动加载或真机存储验收。
+
+绑定日志VFS适配回归（2026-12-22）：新增`test_le_bond_vfs.c`，用VFS文件桩验证
+绝对目录及点段/空段/长度拒绝、固定双文件路径、`O_NOFOLLOW/O_CREAT/O_TRUNC`、
+0600和写后`file_fsync`；覆盖短文件补零、超长文件清空、分段读写、零进度及open/
+read/write/fsync/close故障传播，并把适配器与真实日志/绑定存储组合完成保存、掉电
+短槽回退和双槽清除。23份反向控制全部编译成功并被拒绝；完整蓝牙回归、Pi 4B配置
+隔离及开启适配层的真实BSP ARM64库/普通ELF/镜像/强制八API组合ELF通过。证据在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bond-vfs-20261222-arm64`，归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bond-vfs-20261222-final-archive`；
+尚无板级持久目录、根密钥托管/自动加载、真实FAT断电或介质故障验收。
