@@ -84,6 +84,13 @@ int main(void)
   mask = 0;
   assert(pl011_rx_prepare(&rx, BASE, notify, fifo) == 0);
   assert(pl011_rx_enable(&rx) == 0 && mask == 0x50);
+  struct pl011_rx_s no_rx = { 0 };
+  assert(pl011_rx_tx_mask(NULL, true) == -EINVAL);
+  assert(pl011_rx_tx_mask(&no_rx, true) == -EINVAL);
+  assert(pl011_rx_tx_mask(&rx, true) == 0 && mask == 0x70);
+  assert(pl011_rx_disable(&rx) == 0 && mask == 0x20);
+  assert(pl011_rx_tx_mask(&rx, false) == 0 && mask == 0);
+  assert(pl011_rx_enable(&rx) == 0 && mask == 0x50);
   assert(pl011_rx_pop(&rx, &byte) == -EAGAIN && byte == 0xaa);
   assert(pl011_rx_interrupt(&rx) == 0 && notifications == 0);
 

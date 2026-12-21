@@ -26,6 +26,7 @@ struct uart_model_s
   bool enable_once_corrupted;
   bool stuck_after_enable;
   bool stuck;
+  bool tx_full;
 };
 
 struct time_model_s
@@ -58,6 +59,7 @@ static unsigned char g_tree[TREE_SIZE];
 static unsigned int g_source_size;
 static bool g_interrupt;
 static unsigned int g_notifications;
+static unsigned int g_tx_notifications;
 static int g_notify_error;
 
 bool up_interrupt_context(void) { return g_interrupt; }
@@ -90,7 +92,8 @@ uint32_t getreg32(unsigned long address)
     case 0x04u:
       return 0;
     case 0x18u:
-      return model->count == 0 ? 1u << 4 : 0;
+      return (model->count == 0 ? 1u << 4 : 0u) |
+             (model->tx_full ? 1u << 5 : 0u);
     case 0x38u:
       {
         uint32_t value = model->imsc;
@@ -112,6 +115,10 @@ uint32_t getreg32(unsigned long address)
         if (model->timeout_pending)
           {
             raw |= 1u << 6;
+          }
+        if (!model->tx_full)
+          {
+            raw |= 1u << 5;
           }
         return raw & model->imsc;
       }
@@ -186,6 +193,13 @@ static int notify(void *argument)
   assert(argument == NULL);
   g_notifications++;
   return g_notify_error;
+}
+
+static int tx_notify(void *argument)
+{
+  assert(argument == NULL);
+  g_tx_notifications++;
+  return 0;
 }
 
 static uint64_t now_us(void *context)
@@ -267,6 +281,7 @@ static void reset(void)
   memset(g_rx, 0, sizeof(g_rx));
   g_interrupt = false;
   g_notifications = 0;
+  g_tx_notifications = 0;
   g_notify_error = 0;
   g_time.now = 100u;
   initialize_board(&g_board[0], 2u);
@@ -278,12 +293,12 @@ static void initialize_receivers(unsigned int mask)
   initialize_owner(mask);
   assert(raspi4b_uart_rx_initialize(&g_rx[0],
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, notify, NULL }) == 0);
+           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL }) == 0);
   if ((mask & 0x02u) != 0)
     {
       assert(raspi4b_uart_rx_initialize(&g_rx[1],
                &(struct raspi4b_uart_rx_config_s)
-               { &g_board[1], &g_owner, notify, NULL }) == 0);
+               { &g_board[1], &g_owner, notify, NULL, tx_notify, NULL }) == 0);
     }
 }
 
@@ -321,27 +336,30 @@ int main(int argc, char **argv)
   initialize_owner(0x03u);
   assert(raspi4b_uart_rx_initialize(NULL,
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, notify, NULL }) == -EINVAL);
+           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL }) == -EINVAL);
   assert(raspi4b_uart_rx_initialize(&g_rx[0], NULL) == -EINVAL);
   assert(raspi4b_uart_rx_initialize(&g_rx[0],
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, NULL, NULL }) == -EINVAL);
+           { &g_board[0], &g_owner, NULL, NULL, tx_notify, NULL }) == -EINVAL);
+  assert(raspi4b_uart_rx_initialize(&g_rx[0],
+           &(struct raspi4b_uart_rx_config_s)
+           { &g_board[0], &g_owner, notify, NULL, NULL, NULL }) == -EINVAL);
   g_board[0].ready = false;
   assert(raspi4b_uart_rx_initialize(&g_rx[0],
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, notify, NULL }) == -EINVAL);
+           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL }) == -EINVAL);
   g_board[0].ready = true;
   g_board[0].uart = 4u;
   assert(raspi4b_uart_rx_initialize(&g_rx[0],
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, notify, NULL }) == -EINVAL);
+           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL }) == -EINVAL);
   g_board[0].uart = 2u;
   assert(raspi4b_uart_rx_initialize(&g_rx[0],
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, notify, NULL }) == 0);
+           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL }) == 0);
   assert(raspi4b_uart_rx_initialize(&g_rx[0],
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, notify, NULL }) == -EBUSY);
+           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL }) == -EBUSY);
   uint8_t bytes[4] = { 0xaa, 0xaa, 0xaa, 0xaa };
   assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 1, 10) == -EINVAL);
   assert(raspi4b_uart_rx_stop(&g_rx[0]) == 0);
@@ -349,7 +367,7 @@ int main(int argc, char **argv)
          g_rx[0].identity == NULL);
   assert(raspi4b_uart_rx_initialize(&g_rx[0],
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, notify, NULL }) == 0);
+           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL }) == 0);
   g_board[0].bus.uart.active = false;
   assert(raspi4b_uart_rx_start(&g_rx[0]) == -EINVAL);
   g_board[0].bus.uart.active = true;
@@ -499,14 +517,29 @@ int main(int argc, char **argv)
          !pl011_rx_ready(&g_rx[0].receiver) && !g_rx[0].fault &&
          g_owner.enabled);
 
+  assert(raspi4b_uart_rx_tx_arm(&g_rx[0]) == 0 && !g_rx[0].tx_waiting);
+  g_uart[0].tx_full = true;
+  assert(raspi4b_uart_rx_tx_arm(&g_rx[0]) == 1 && g_rx[0].tx_waiting &&
+         g_uart[0].imsc == 0x70u);
+  g_uart[0].tx_full = false;
+  assert(dispatch() == 0 && g_tx_notifications == 1u &&
+         !g_rx[0].tx_waiting && g_uart[0].imsc == 0x50u &&
+         g_owner.enabled && !g_owner.fault);
+  assert(raspi4b_uart_rx_tx_disarm(&g_rx[0]) == 0);
+  g_uart[0].tx_full = true;
+  assert(raspi4b_uart_rx_tx_arm(&g_rx[0]) == 1);
+
   g_interrupt = true;
   assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 1, 10) == -EPERM);
   assert(raspi4b_uart_rx_flush(&g_rx[0]) == -EPERM);
+  assert(raspi4b_uart_rx_tx_arm(&g_rx[0]) == -EPERM);
+  assert(raspi4b_uart_rx_tx_disarm(&g_rx[0]) == -EPERM);
   assert(raspi4b_uart_rx_stop(&g_rx[0]) == -EPERM);
   assert(raspi4b_uart_rx_recover_close(&g_rx[0]) == -EPERM);
   assert(raspi4b_uart_rx_uninitialize(&g_rx[0]) == -EPERM);
   g_interrupt = false;
   assert(raspi4b_uart_rx_stop(&g_rx[0]) == 0);
+  assert(g_uart[0].imsc == 0 && !g_rx[0].tx_waiting);
   assert(raspi4b_uart_irq_close(&g_owner) == 0);
 
   puts("Pi 4B PL011 shared RX IRQ tests passed.");

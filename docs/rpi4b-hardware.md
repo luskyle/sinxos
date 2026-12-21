@@ -8573,3 +8573,25 @@ FIFO，tcdrain/flush负责发送完成。当前没有TX IRQ事件源，不声称
 `poll` POLLOUT现查询真实TX/CTS就绪，但尚无TX IRQ唤醒，需依赖poll timeout重查。
 仍无TX IRQ事件、DMA、行规则/信号/回显、5..7位/校验/停止位、软件流控、UART PWM/
 调制或真机termios/收发验收，`hardware_verified=false`，全部20类目标仍未完成。
+
+2026-12-22：PL011 TX IRQ事件唤醒。PL011_RX新增保持RX/RT位不变的TXIM掩码；
+板级RX/共享GIC153 handler现同时接纳RX/RT和按需TXIM。tx_arm只在FIFO满时
+启用TXIM并登记等待，FIFO未满或仅CTS阻塞时返回0交给上层有界重试；未授权
+TX位视为故障。事件handler先关闭TXIM、清等待位，再调用IRQ安全TX通知；
+quiesce/detach/recover_close同时清除RX/RT和TXIM并核对IMSC为零。
+
+管理器复核pin/TX就绪后arm并幂等cancel；设备`pl011_uart_dev_tx_signal`唤醒
+POLLOUT与write信号量。阻塞写FIFO满时改用事件唤醒，等待剩余配置期限；CTS
+阻塞或无法形成TXIM事件时保留1-tick有界sleep-retry，唤醒后先cancel再重查。
+14份反向控制编译后均被断言拒绝；完整serial/video回归和真实BSP ARM64栈
+构建通过。普通ELF含TX mask/arm/handler/信号路径，强制API ELF `nm -u`为空。
+普通ELF SHA-256
+`0fd6a4481bf82d5c816b9f1ca4db346126e1ab80149d63e8ff3a8eed7ad11863`，raw镜像
+`d810970cc7729dbae38be0c871b550a5b606b3359331172d77cefabcd72f3533`，强制ELF
+`f8ee9d23cf838300c3a99911debbffad9b31e71b06bb61a984a66d6b6477812c`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-tx-irq-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-tx-irq-20261222-reverse`。
+TX事件尚未在真实GIC153/FIFO上验收；CTS低仍用有界重试而非modem event；DMA、
+行规则/信号/回显、5..7位/校验/停止位、软件流控、UART PWM/调制和真机收发仍
+未完成，`hardware_verified=false`，全部20类硬件目标仍未完成。

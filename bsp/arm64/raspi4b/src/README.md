@@ -68,8 +68,8 @@
 | `raspi4b_uart_bus` | 默认关闭的UART2..5生命周期：组合真实资源、共享pinctrl、原pin/ALT4租约、轮询PL011核心和显式时钟平台；每次数据操作前核对pin，故障按核心→pin→平台顺序保留，只允许健康核心故障在线recover，其它状态走recover_close；无全局实例、IRQ/DMA/OS节点或boot调用 |
 | `raspi4b_uart_clock` | 默认关闭的共享UART平台时钟适配器：按UART2..5消费者位共享唯一clock19固定振荡器租约，每消费者取得/释放前后只读核对clock20，最后一个释放才恢复CPRMAN；失败保留位/对账状态和FAULT供重试，不提供持续APB证明、GPIO/power所有权或真机验收 |
 | `raspi4b_uart_board` | 默认关闭的UART2..5板级provider：绑定当前FDT、全局CPRMAN/受限pinctrl、direct MMIO、ARM timer与clock19/20适配器；可注入共享clock适配器，构造resident对象并提供configure/收发/stop/restore/recover/close/status，保留各阶段故障。没有自动boot实例、共享GIC153、OS节点或真实接线验收 |
-| `raspi4b_uart_irq` | 默认关闭的UART2..5共享GIC153分发：独占一个level-high handler，以pending/handle/quiesce登记各启用实例；未覆盖UART禁止enable，异常屏蔽并锁存FAULT，detach/recover_close要求静默MIS后摘除；不含PL011 MMIO/RX队列/IMSC编程或真机中断验收 |
-| `raspi4b_uart_rx` | 默认关闭的UART RX IRQ绑定：要求已配置活动的板级PL011，安装PL011_RX环、核对并编程IMSC RX/RT位、接入共享GIC153 pending/handle/quiesce，提供有界轮询读取、临界区FIFO/软件环flush、通知失败/静默失败保留和owner恢复后的关闭；不含bootline、termios或真机中断验收 |
+| `raspi4b_uart_irq` | 默认关闭的UART2..5共享GIC153分发：独占一个level-high handler，以pending/handle/quiesce登记各启用实例；RX/RT与按需TXIM均在静默时摘除，未覆盖UART禁止enable，异常屏蔽并锁存FAULT；不含PL011 MMIO/RX/TX队列编程或真机中断验收 |
+| `raspi4b_uart_rx` | 默认关闭的RX/TX共享GIC153绑定：安装PL011_RX环、核对RX/RT位，并在FIFO满时临时启用TXIM；TX事件先关闭TXIM再唤醒写者，CTS/非满状态交给上层有界重试；含flush、通知故障保留和owner恢复关闭；不含bootline、termios或真机中断验收 |
 | `raspi4b_uart_manager` | 默认关闭的UART2..5全局组合：共享一个clock19适配器和GIC153 owner，每个已启用UART建立独立board/RX/字符设备并核对静默后注册`/dev/ttyS2..5`；RX通知转发`POLLIN/POLLERR`、查询软件环就绪并提交有界read等待唤醒；write桥接逐字节TX/CTS就绪与FIFO入队，上层提供raw termios和有界阻塞/轮询写；支持局部或整组故障恢复、已打开流FAULT隔离、整组预检关闭及失败重试；无TX IRQ/DMA或真机验收 |
 | `raspi4b_uart_manager_boot` | 默认关闭的late-init注册：固件/CPRMAN就绪后以固定48 MHz上限和250..500 MHz APB范围启动唯一UART2..5管理器，注册原始独占`/dev/ttyS2..5`；拒绝重复启动并自动清理保留失败，不配置流、不发数据、无termios或真机验收 |
 | `raspi4b_mailbox` | 校验固定 DMA 地址窗口，供独占 mailbox 的固件版本、温度和 UART 时钟诊断使用 |

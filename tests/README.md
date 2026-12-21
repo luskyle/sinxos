@@ -2792,3 +2792,13 @@ ioctl拒绝、TX背压poll及管理器故障传播。13份反向控制编译成�
 反向控制`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-blocking-write-20261222-reverse`。
 尚缺TX IRQ事件唤醒、DMA、行规则/信号/回显、校验/停止位、软件流控或真机验收，
 hardware_verified=false。
+
+PL011 TX IRQ事件唤醒回归（2026-12-22）：PL011_RX增加TXIM位掩码；BSP共享
+GIC153同时处理RX/RT与按需TXIM，仅FIFO满时arm，事件先关闭TXIM再通知，CTS
+或非满回退有界重试，quiesce清除两源。管理器桥接arm/cancel和TX通知，设备
+`tx_signal`提交POLLOUT/write_wait，阻塞写从sleep-retry升级为FIFO事件唤醒。
+14份反向控制编译成功并被断言拒绝；完整serial/video、真实BSP ARM64普通ELF
+实际TX路径/强制API ELF通过。尚无真实GIC153 TX中断验收，CTS modem事件、
+DMA、行规则/信号/回显、校验/停止位、软件流控仍未覆盖，hardware_verified=false。
+证据`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-tx-irq-20261222-arm64`，
+反向控制`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-tx-irq-20261222-reverse`。

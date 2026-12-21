@@ -15,6 +15,8 @@ struct raspi4b_uart_rx_config_s
   struct raspi4b_uart_irq_s *irq;    /* Shared exclusive GIC153 owner. */
   int (*notify)(void *argument);     /* IRQ-safe empty-to-ready notification. */
   void *argument;
+  int (*tx_notify)(void *argument);  /* IRQ-safe FIFO-space wakeup. */
+  void *tx_argument;
 };
 
 struct raspi4b_uart_rx_s
@@ -23,7 +25,10 @@ struct raspi4b_uart_rx_s
   struct raspi4b_uart_board_s *board;
   struct raspi4b_uart_irq_s *irq;
   struct pl011_rx_s receiver;
+  int (*tx_notify)(void *argument);
+  void *tx_argument;
   bool started;
+  bool tx_waiting;
   bool fault;
   int last_error;
 };
@@ -58,6 +63,14 @@ int raspi4b_uart_rx_read(struct raspi4b_uart_rx_s *rx, uint8_t *bytes,
  * while the receiver remains started and healthy. A stuck FIFO or shared IRQ
  * fault retains this receiver in FAULT for owner recovery. */
 int raspi4b_uart_rx_flush(struct raspi4b_uart_rx_s *rx);
+
+/* Arm TXIM only when the PL011 FIFO is full and the source can deassert.
+ * Returns 1 when armed for a FIFO-space interrupt, 0 when FIFO is not full
+ * (including CTS backpressure that TXIM cannot wake), or a negative fault.
+ * The registered tx_notify is called from the shared GIC153 handler
+ * after TXIM is disabled, so a writer rechecks FIFO/CTS and re-arms. */
+int raspi4b_uart_rx_tx_arm(struct raspi4b_uart_rx_s *rx);
+int raspi4b_uart_rx_tx_disarm(struct raspi4b_uart_rx_s *rx);
 
 /* Healthy close requires no started receiver. */
 int raspi4b_uart_rx_uninitialize(struct raspi4b_uart_rx_s *rx);

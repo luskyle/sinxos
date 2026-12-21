@@ -90,6 +90,36 @@ int pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault)
   return 0;
 }
 
+int pl011_uart_dev_tx_signal(struct pl011_uart_dev_s *dev)
+{
+  if (dev == NULL || dev->identity != dev || !dev->registered)
+    {
+      return -ENODEV;
+    }
+  if (dev->poll != NULL)
+    {
+      poll_notify(&dev->poll, 1, POLLOUT);
+    }
+  if (dev->write_waiters != 0)
+    {
+      int count;
+      int ret = nxsem_get_value(&dev->write_wait, &count);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (count < 1)
+        {
+          ret = nxsem_post(&dev->write_wait);
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+    }
+  return 0;
+}
+
 static void fail_device(struct pl011_uart_dev_s *dev)
 {
   dev->fault = true;
@@ -721,18 +751,44 @@ static ssize_t write_raw_locked(struct pl011_uart_dev_s *dev,
         }
 
       dev->write_waiters++;
+      int armed = dev->ops.write_wait(dev->ops.context);
+      if (armed < 0)
+        {
+          dev->write_waiters--;
+          fail_device(dev);
+          return count != 0 ? (ssize_t)count : armed;
+        }
       int ret = unlock_error(dev, 0);
       if (ret < 0)
         {
+          if (armed > 0)
+            {
+              (void)dev->ops.write_cancel(dev->ops.context);
+            }
           dev->write_waiters--;
           return count != 0 ? (ssize_t)count : ret;
         }
-      int waited = nxsem_tickwait(&dev->write_wait, 1);
+      int waited = nxsem_tickwait(&dev->write_wait,
+                                  armed > 0 ? remaining : 1);
       ret = lock_device(dev);
       if (ret < 0)
         {
+          if (armed > 0)
+            {
+              (void)dev->ops.write_cancel(dev->ops.context);
+            }
           dev->write_waiters--;
           return count != 0 ? (ssize_t)count : ret;
+        }
+      if (armed > 0)
+        {
+          int cancel = dev->ops.write_cancel(dev->ops.context);
+          if (cancel < 0)
+            {
+              dev->write_waiters--;
+              fail_device(dev);
+              return count != 0 ? (ssize_t)count : cancel;
+            }
         }
       dev->write_waiters--;
       if (waited < 0 && waited != -ETIMEDOUT)
@@ -1116,7 +1172,8 @@ int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
 {
   if (dev == NULL || !valid_path(path) || ops == NULL ||
       ops->configure == NULL || ops->write_ready == NULL ||
-      ops->write_byte == NULL || ops->read == NULL || ops->flush == NULL ||
+      ops->write_byte == NULL || ops->write_wait == NULL ||
+      ops->write_cancel == NULL || ops->read == NULL || ops->flush == NULL ||
       ops->discard == NULL || ops->restore == NULL || ops->recover == NULL ||
       ops->ready == NULL)
     {

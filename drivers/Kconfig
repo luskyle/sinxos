@@ -190,7 +190,7 @@ config PL011_UART_DEV
 	  bounded to 4096 bytes, and hardware faults latch until explicit recovery
 	  or a successful close retry. Poll, bounded blocking reads/writes and a raw
 	  8N1 termios subset (TCGETS/TCSETS/TCFLSH/TCDRN) are provided. No line
-	  discipline, mixed modes, DMA or TX IRQ is provided.
+	  discipline, mixed modes, standalone TX IRQ ownership or DMA is provided.
 
 config BCM2835_MAILBOX
 	bool "Broadcom firmware property mailbox"

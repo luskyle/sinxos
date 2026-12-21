@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "sinxos/stdbool.h"
 #include "sinxos/stdint.h"
 
 #define PL011_RX_CAPACITY 256u
@@ -32,6 +33,9 @@ int pl011_rx_prepare(struct pl011_rx_s *rx, uintptr_t base,
                       int (*notify)(void *), void *arg);
 int pl011_rx_enable(struct pl011_rx_s *rx);
 int pl011_rx_disable(struct pl011_rx_s *rx);
+/* Toggle only the shared-line TX FIFO interrupt bit, preserving RX/RT bits.
+ * The caller owns the dispatcher and must disarm before close/recovery. */
+int pl011_rx_tx_mask(struct pl011_rx_s *rx, bool enable);
 int pl011_rx_interrupt(struct pl011_rx_s *rx);
 int pl011_rx_ready(const struct pl011_rx_s *rx);
 

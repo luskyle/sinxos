@@ -61,6 +61,11 @@ struct pl011_uart_dev_ops_s
    * -EAGAIN if no longer ready. The device supplies bounded waiting. */
   int (*write_ready)(void *context);
   int (*write_byte)(void *context, uint8_t byte);
+  /* Arm/cancel a wake source for FIFO backpressure. 1 means armed, 0 means
+   * the lower state cannot assert a FIFO-space event and the upper must use
+   * bounded sleep-retry, negative is a fault. cancel is idempotent. */
+  int (*write_wait)(void *context);
+  int (*write_cancel)(void *context);
   int (*read)(void *context, uint8_t *bytes, size_t count,
               unsigned int timeout_us);
   int (*flush)(void *context, unsigned int timeout_us);
@@ -106,6 +111,9 @@ int pl011_uart_dev_recover_close(struct pl011_uart_dev_s *dev);
  * device state. A blocking reader is posted through read_wait when present;
  * returning an error lets the lower owner retain its fault for recovery. */
 int pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault);
+/* IRQ-safe FIFO-space/CTS wakeup from the lower TX interrupt path. It posts
+ * write_wait and polls POLLOUT without locking or calling lower callbacks. */
+int pl011_uart_dev_tx_signal(struct pl011_uart_dev_s *dev);
 
 /* 0666 exclusive UART character device. SET_CONFIG is explicit and accepts a
  * complete 8N1 + optional flow configuration plus timeout 1..1000000us; an
@@ -123,6 +131,7 @@ int pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault);
  * Raw termios exposes 8N1, optional symmetric CRTSCTS, noncanonical
  * VMIN/VTIME partial reads and bounded write/flush/drain through TCGETS/
  * TCSETS(and W/F)/TCFLSH/TCDRN; line discipline and parity/stop overrides are
- * rejected. Write waiting is bounded sleep-retry without a TX event or IRQ;
- * no TX mixing, DMA or TX IRQ is exposed yet.
+ * rejected. A full-FIFO writer arms the shared TX interrupt and wakes on
+ * FIFO space; CTS/backpressured states that cannot assert TXIM retain the
+ * bounded one-tick retry. No TX mixing or DMA is exposed yet.
  */

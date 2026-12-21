@@ -50,8 +50,14 @@ static unsigned int g_rx_flush_calls;
 static unsigned int g_unregister_calls;
 static unsigned int g_recover_unregister_calls;
 static unsigned int g_signal_calls;
+static unsigned int g_tx_signal_calls;
+static unsigned int g_tx_arm_calls;
+static unsigned int g_tx_disarm_calls;
 static int g_notify_error;
 static int g_signal_error;
+static int g_tx_signal_error;
+static int g_tx_arm_result;
+static int g_board_tx_ready;
 static bool g_signal_fault;
 
 static void log_event(char event)
@@ -209,7 +215,7 @@ int raspi4b_uart_board_tx_ready(struct raspi4b_uart_board_s *board)
 {
   assert(board != NULL && board->identity == board);
   if (!board->bus.uart.active || board->fault) return 0;
-  return 1;
+  return g_board_tx_ready;
 }
 
 int raspi4b_uart_board_write_byte(struct raspi4b_uart_board_s *board,
@@ -280,7 +286,8 @@ int raspi4b_uart_rx_initialize(struct raspi4b_uart_rx_s *rx,
                                const struct raspi4b_uart_rx_config_s *config)
 {
   assert(rx != NULL && config != NULL && config->board != NULL &&
-         config->irq == &g_manager.irq && config->notify != NULL);
+         config->irq == &g_manager.irq && config->notify != NULL &&
+         config->tx_notify != NULL);
   unsigned int index = slot_index(config->argument);
   if (g_rx_init_error[index] < 0) return g_rx_init_error[index];
   memset(rx, 0, sizeof(*rx));
@@ -289,6 +296,8 @@ int raspi4b_uart_rx_initialize(struct raspi4b_uart_rx_s *rx,
   rx->irq = config->irq;
   rx->receiver.notify = config->notify;
   rx->receiver.arg = config->argument;
+  rx->tx_notify = config->tx_notify;
+  rx->tx_argument = config->tx_argument;
   log_event('a');
   return 0;
 }
@@ -352,6 +361,27 @@ int raspi4b_uart_rx_flush(struct raspi4b_uart_rx_s *rx)
   rx->receiver.tail = 0;
   rx->receiver.error = 0;
   log_event('x');
+  return 0;
+}
+
+int raspi4b_uart_rx_tx_arm(struct raspi4b_uart_rx_s *rx)
+{
+  assert(rx != NULL && rx->started && !rx->fault);
+  g_tx_arm_calls++;
+  if (g_tx_arm_result < 0)
+    {
+      rx->fault = true;
+      return g_tx_arm_result;
+    }
+  rx->tx_waiting = g_tx_arm_result > 0;
+  return g_tx_arm_result;
+}
+
+int raspi4b_uart_rx_tx_disarm(struct raspi4b_uart_rx_s *rx)
+{
+  assert(rx != NULL);
+  g_tx_disarm_calls++;
+  rx->tx_waiting = false;
   return 0;
 }
 
@@ -423,6 +453,13 @@ int pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault)
   return g_signal_error;
 }
 
+int pl011_uart_dev_tx_signal(struct pl011_uart_dev_s *dev)
+{
+  assert(dev != NULL && dev->identity == dev && dev->registered);
+  g_tx_signal_calls++;
+  return g_tx_signal_error;
+}
+
 static int notify(void *argument)
 {
   assert(argument == (void *)0x1234u);
@@ -468,8 +505,14 @@ static void reset(void)
   g_unregister_calls = 0;
   g_recover_unregister_calls = 0;
   g_signal_calls = 0;
+  g_tx_signal_calls = 0;
+  g_tx_arm_calls = 0;
+  g_tx_disarm_calls = 0;
   g_notify_error = 0;
   g_signal_error = 0;
+  g_tx_signal_error = 0;
+  g_tx_arm_result = 1;
+  g_board_tx_ready = 1;
   g_signal_fault = false;
 }
 
@@ -551,6 +594,22 @@ int main(void)
   uint8_t byte = 'q';
   assert(g_ops[0].write_ready(g_ops[0].context) == 1);
   assert(g_ops[0].write_byte(g_ops[0].context, byte) == 0);
+  assert(g_ops[0].write_wait(g_ops[0].context) == 0 && g_tx_arm_calls == 0);
+  g_tx_arm_result = 1;
+  g_board_tx_ready = 0;
+  assert(g_ops[0].write_wait(g_ops[0].context) == 1 &&
+         g_manager.slots[0].rx.tx_waiting && g_tx_arm_calls == 1);
+  assert(g_manager.slots[0].rx.tx_notify(
+           g_manager.slots[0].rx.tx_argument) == 0 &&
+         g_tx_signal_calls == 1);
+  assert(g_ops[0].write_cancel(g_ops[0].context) == 0 &&
+         !g_manager.slots[0].rx.tx_waiting && g_tx_disarm_calls == 1);
+  g_board_tx_ready = 1;
+  g_tx_signal_error = -EIO;
+  assert(g_manager.slots[0].rx.tx_notify(
+           g_manager.slots[0].rx.tx_argument) == -EIO &&
+         g_tx_signal_calls == 2);
+  g_tx_signal_error = 0;
   assert(g_ops[0].read(g_ops[0].context, &byte, 1, 1000) == 0 && byte == 'R');
   assert(g_ops[0].flush(g_ops[0].context, 1000) == 0);
   assert(g_board_write_calls == 1 && g_rx_read_calls == 1 &&

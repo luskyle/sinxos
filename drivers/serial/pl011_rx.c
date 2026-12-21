@@ -15,6 +15,7 @@
 #define UART_ICR      0x44u
 #define UART_RXFE     (1u << 4)
 #define UART_RXIM     (1u << 4)
+#define UART_TXIM     (1u << 5)
 #define UART_RTIM     (1u << 6)
 #define UART_RX_IRQS  (UART_RXIM | UART_RTIM)
 #define UART_DR_ERROR 0x0f00u
@@ -45,6 +46,20 @@ int pl011_rx_enable(struct pl011_rx_s *rx)
 int pl011_rx_disable(struct pl011_rx_s *rx)
 {
   return pl011_rx_mask(rx, 0);
+}
+
+int pl011_rx_tx_mask(struct pl011_rx_s *rx, bool enable)
+{
+  if (rx == NULL || rx->base == 0)
+    {
+      return -EINVAL;
+    }
+  uint32_t mask = getreg32(rx->base + UART_IMSC);
+  mask = enable ? mask | UART_TXIM : mask & ~UART_TXIM;
+  putreg32(mask, rx->base + UART_IMSC);
+  ARM64_DSB();
+  return (getreg32(rx->base + UART_IMSC) & UART_TXIM) ==
+         (enable ? UART_TXIM : 0u) ? 0 : -EIO;
 }
 
 int pl011_rx_prepare(struct pl011_rx_s *rx, uintptr_t base,

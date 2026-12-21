@@ -1695,3 +1695,10 @@ VTIME=0与速率并映射BOTHER，保留timeout及故障恢复；RX新增临界�
 当前无TX IRQ事件唤醒，poll POLLOUT可查询真实背压但不会由TX完成主动唤醒。
 仍无TX IRQ/DMA、行规则/信号/回显、校验/停止位、软件流控或真机验收；
 `hardware_verified=false`，全部20类目标仍未完成。
+
+2026-12-22 PL011 TX IRQ事件唤醒：共享GIC153 handler加入按需TXIM，仅FIFO满
+arm，事件先关TXIM再IRQ安全通知，quiesce清理RX/RT/TX；管理器复核pin并
+arm/cancel，设备tx_signal唤醒POLLOUT和write_wait，FIFO满阻塞写改为事件等待，
+CTS/非满保留有界sleep-retry。14份反向控制编译后被拒绝，完整serial/video和
+真实BSP ARM64栈构建通过；尚无真实GIC153 TX中断验收、CTS modem event或DMA，
+`hardware_verified=false`，全部20类目标仍未完成。

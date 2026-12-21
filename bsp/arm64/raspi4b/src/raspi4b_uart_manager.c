@@ -74,6 +74,16 @@ static int slot_notify(void *argument)
   return ret;
 }
 
+static int slot_tx_notify(void *argument)
+{
+  struct raspi4b_uart_manager_slot_s *slot = argument;
+  if (slot == NULL || slot->manager == NULL)
+    {
+      return -EINVAL;
+    }
+  return pl011_uart_dev_tx_signal(&slot->stream);
+}
+
 static int bridge_configure(void *context, uint32_t baud_hz,
                             bool flow_control)
 {
@@ -124,6 +134,36 @@ static int bridge_write_byte(void *context, uint8_t byte)
   struct raspi4b_uart_manager_slot_s *slot = context;
   int ret = normal(raspi4b_uart_board_write_byte(&slot->board, byte));
   return ret < 0 && (board_faulted(slot) || slot->manager->irq.fault) ?
+         -EUCLEAN : ret;
+}
+
+static int bridge_write_wait(void *context)
+{
+  struct raspi4b_uart_manager_slot_s *slot = context;
+  if (board_faulted(slot) || slot->manager->fault ||
+      slot->manager->clock.fault || slot->manager->irq.fault)
+    {
+      return -EUCLEAN;
+    }
+  int ready = raspi4b_uart_board_tx_ready(&slot->board);
+  if (ready < 0)
+    {
+      return ready;
+    }
+  if (ready > 0)
+    {
+      return 0;
+    }
+  int ret = raspi4b_uart_rx_tx_arm(&slot->rx);
+  return ret < 0 && (slot->rx.fault || slot->manager->irq.fault) ?
+         -EUCLEAN : ret;
+}
+
+static int bridge_write_cancel(void *context)
+{
+  struct raspi4b_uart_manager_slot_s *slot = context;
+  int ret = normal(raspi4b_uart_rx_tx_disarm(&slot->rx));
+  return ret < 0 && (slot->rx.fault || slot->manager->irq.fault) ?
          -EUCLEAN : ret;
 }
 
@@ -223,6 +263,8 @@ static const struct pl011_uart_dev_ops_s g_bridge_ops =
   .configure = bridge_configure,
   .write_ready = bridge_write_ready,
   .write_byte = bridge_write_byte,
+  .write_wait = bridge_write_wait,
+  .write_cancel = bridge_write_cancel,
   .read = bridge_read,
   .flush = bridge_flush,
   .discard = bridge_discard,
@@ -417,7 +459,8 @@ static int setup_lower(struct raspi4b_uart_manager_s *manager)
           return ret;
         }
       struct raspi4b_uart_rx_config_s rx =
-        { &slot->board, &manager->irq, slot_notify, slot };
+        { &slot->board, &manager->irq, slot_notify, slot,
+          slot_tx_notify, slot };
       ret = normal(raspi4b_uart_rx_initialize(&slot->rx, &rx));
       if (ret < 0)
         {

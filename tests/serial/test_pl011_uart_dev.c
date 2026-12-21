@@ -34,11 +34,13 @@ static int g_semaphore_count;
 static int g_semaphore_init_error;
 static unsigned int g_tickwait_calls;
 static unsigned int g_write_wait_calls;
+static uint32_t g_last_write_wait_ticks;
 static uint32_t g_last_wait_ticks;
 static clock_t g_ticks;
 static struct pl011_uart_dev_s *g_wait_device;
 static int g_wait_mode;
 static int g_write_wake_after;
+static int g_write_event_wake;
 
 bool up_interrupt_context(void) { return g_interrupt; }
 
@@ -119,6 +121,10 @@ struct model_s
   bool ready_limited;
   int tx_ready_state;
   int tx_quota;
+  int write_arm_result;
+  bool write_armed;
+  unsigned int write_arm_calls;
+  unsigned int write_cancel_calls;
   int configure_error;
   int write_error;
   int read_error;
@@ -164,6 +170,17 @@ int nxsem_tickwait(sem_t *sem, uint32_t delay)
   if (sem == &g_wait_device->write_wait)
     {
       g_write_wait_calls++;
+      g_last_write_wait_ticks = delay;
+      if (g_model.write_armed && g_write_event_wake > 0 &&
+          --g_write_event_wake == 0)
+        {
+          g_model.tx_ready_state = 1;
+          assert(pl011_uart_dev_tx_signal(g_wait_device) == 0);
+          assert(*sem == 1 && g_semaphore_count == 1);
+          *sem = 0;
+          g_semaphore_count = 0;
+          return 0;
+        }
       g_ticks += delay;
       if (g_write_wake_after > 0 && --g_write_wake_after == 0)
         {
@@ -243,6 +260,25 @@ static int model_write_byte(void *context, uint8_t byte)
     {
       g_model.tx_ready_state = 0;
     }
+  return 0;
+}
+
+static int model_write_wait(void *context)
+{
+  assert(context == &g_model && g_model.configured);
+  g_model.write_arm_calls++;
+  if (g_model.write_arm_result > 0)
+    {
+      g_model.write_armed = true;
+    }
+  return g_model.write_arm_result;
+}
+
+static int model_write_cancel(void *context)
+{
+  assert(context == &g_model);
+  g_model.write_cancel_calls++;
+  g_model.write_armed = false;
   return 0;
 }
 
@@ -349,8 +385,9 @@ static int model_ready(void *context)
 
 static const struct pl011_uart_dev_ops_s g_ops =
 {
-  model_configure, model_write_ready, model_write_byte, model_read, model_flush,
-  model_discard, model_restore, model_recover, model_ready, &g_model
+  model_configure, model_write_ready, model_write_byte, model_write_wait,
+  model_write_cancel, model_read, model_flush, model_discard, model_restore,
+  model_recover, model_ready, &g_model
 };
 
 static void reset(void)
@@ -372,11 +409,13 @@ static void reset(void)
   g_semaphore_init_error = 0;
   g_tickwait_calls = 0;
   g_write_wait_calls = 0;
+  g_last_write_wait_ticks = 0;
   g_last_wait_ticks = 0;
   g_ticks = 1u;
   g_wait_device = NULL;
   g_wait_mode = 0;
   g_write_wake_after = 0;
+  g_write_event_wake = 0;
 }
 
 static struct pl011_uart_dev_config_s config(uint32_t baud, bool flow)
@@ -428,6 +467,10 @@ int main(void)
   bad = g_ops; bad.write_ready = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
   bad = g_ops; bad.write_byte = NULL;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
+  bad = g_ops; bad.write_wait = NULL;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
+  bad = g_ops; bad.write_cancel = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
   bad = g_ops; bad.read = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
@@ -635,6 +678,8 @@ int main(void)
   pollfd.revents = 0;
   assert(g_registered_ops->poll(&file, &pollfd, true) == 0 &&
          pollfd.revents == 0 && g_model.ready_calls == 3);
+  assert(pl011_uart_dev_tx_signal(&dev) == 0 &&
+         pollfd.revents == POLLOUT);
   assert(g_registered_ops->poll(&file, &pollfd, false) == 0);
   g_model.tx_ready_state = 1;
   file.f_oflags = O_RDWR;
@@ -715,6 +760,39 @@ int main(void)
   assert(g_model.tx_count == tx_count_before + 2u && file.f_pos == 2 &&
          g_write_wait_calls == 3u && !dev.fault);
   g_model.tx_quota = 0;
+  g_model.tx_ready_state = 1;
+
+  unsigned int arm_before = g_model.write_arm_calls;
+  unsigned int cancel_before = g_model.write_cancel_calls;
+  cfg.timeout_us = PL011_UART_DEV_DEFAULT_TIMEOUT_US;
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+  tx_count_before = g_model.tx_count;
+  g_model.tx_ready_state = 0;
+  g_model.write_arm_result = 1;
+  g_write_event_wake = 1;
+  g_ticks = 1u;
+  file.f_pos = 0;
+  assert(g_registered_ops->write(&file, (char *)tx, 3) == 3);
+  assert(g_model.tx_count == tx_count_before + 3u &&
+         memcmp(g_model.tx + tx_count_before, tx, 3) == 0 &&
+         file.f_pos == 3 &&
+         g_model.write_arm_calls == arm_before + 1u &&
+         g_model.write_cancel_calls == cancel_before + 1u &&
+         !g_model.write_armed &&
+         dev.write_waiters == 0 && !dev.fault && !g_lock_held &&
+         g_last_write_wait_ticks == USEC2TICK(1000000u));
+
+  tx_count_before = g_model.tx_count;
+  g_model.tx_ready_state = 0;
+  g_write_event_wake = 0;
+  g_ticks = 1u;
+  assert(g_registered_ops->write(&file, (char *)tx, 1) == -ETIMEDOUT);
+  assert(g_model.tx_count == tx_count_before &&
+         g_model.write_arm_calls == arm_before + 2u &&
+         g_model.write_cancel_calls == cancel_before + 2u &&
+         !g_model.write_armed && dev.write_waiters == 0 && !dev.fault);
+  g_model.write_arm_result = 0;
   g_model.tx_ready_state = 1;
 
   g_model.ready_state = 1;

@@ -453,3 +453,31 @@ TX就绪查询而非无条件报告，但尚无TX IRQ唤醒，等待者需依赖
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-blocking-write-20261222-reverse`。
 仍无TX IRQ/事件唤醒、DMA、行规则/信号/回显、校验/停止位、软件流控、UART PWM/
 调制或真机termios/收发验收，`hardware_verified=false`。
+
+## PL011 TX IRQ 事件唤醒（2026-12-22）
+
+PL011_RX底层新增只切换TXIM的`pl011_rx_tx_mask`，保持RX/RT位不变。
+`raspi4b_uart_rx`把共享GIC153 handler扩展为RX/RT和按需TXIM的复合入口：
+`tx_arm`仅在FIFO满时置`tx_waiting`并启用TXIM，返回1表示已等待FIFO空间；
+FIFO未满（包括CTS阻塞）返回0，由上层继续有界重试。共享MIS若出现未授权的TX
+位按故障处理。TX事件先关闭TXIM、清`tx_waiting`再调用注册的IRQ安全通知；
+quiesce/detach/recover_close同时清除RX/RT与TXIM，确认IMSC为零。
+
+管理器在配置RX时同时绑定TX通知；块设备`write_wait`先复核pin与TX就绪，再
+调用RX层arm，`write_cancel`幂等disarm。设备新增`pl011_uart_dev_tx_signal`，
+对poll waiter报告POLLOUT，并对阻塞writer提交单个`write_wait` token。
+FIFO满的阻塞写现在使用事件唤醒并等待剩余期限；CTS阻塞或无法形成TXIM事件
+的状态仍使用1-tick有界睡眠重试。事件返回后先cancel再重查TX/CTS，避免中断
+风暴或错误重装。
+
+核心、RX/共享IRQ、管理器和设备测试覆盖TXIM位保留、FIFO满准入、未满不arming、
+TX通知、TXIM自动关闭、静默清理、pin就绪复核、TX事件唤醒、armed超时取消、
+POLLOUT信号及通知失败传播。14份反向控制均编译成功并被断言拒绝；完整
+serial/video回归和真实BSP ARM64栈构建通过，普通ELF包含TX mask/arm/handler/
+信号路径，强制ELF无未解析符号。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-tx-irq-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-tx-irq-20261222-reverse`。
+尚未在真实GIC153/PL011 FIFO上验收TX中断，CTS低仍无modem-status事件；DMA、
+行规则/信号/回显、校验/停止位、软件流控、UART PWM/调制等仍未完成，
+`hardware_verified=false`。

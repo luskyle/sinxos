@@ -11,10 +11,13 @@
 
 #include "raspi4b_uart_rx.h"
 
+#define UART_FR 0x18u
 #define UART_IMSC 0x38u
 #define UART_MIS 0x40u
 #define UART_ICR 0x44u
 #define RX_IRQS 0x50u
+#define TX_IRQ (1u << 5)
+#define FR_TXFF (1u << 5)
 #define INTERRUPT_TIMEOUT (1u << 6)
 
 static bool valid(const struct raspi4b_uart_rx_s *rx)
@@ -33,17 +36,51 @@ static int pending(void *argument)
 {
   struct raspi4b_uart_rx_s *rx = argument;
   uint32_t status = getreg32(rx->board->resources.base + UART_MIS);
-  if ((status & ~RX_IRQS) != 0)
+  uint32_t allowed = RX_IRQS | (rx->tx_waiting ? TX_IRQ : 0u);
+  if ((status & ~allowed) != 0)
     {
       return -EIO;
     }
-  return (status & RX_IRQS) != 0;
+  return (status & allowed) != 0;
 }
 
 static int handle(void *argument)
 {
   struct raspi4b_uart_rx_s *rx = argument;
-  return pl011_rx_interrupt(&rx->receiver);
+  uint32_t status = getreg32(rx->board->resources.base + UART_MIS);
+  uint32_t allowed = RX_IRQS | (rx->tx_waiting ? TX_IRQ : 0u);
+  if ((status & ~allowed) != 0)
+    {
+      return -EIO;
+    }
+  int ret = 0;
+  if ((status & RX_IRQS) != 0)
+    {
+      ret = pl011_rx_interrupt(&rx->receiver);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  if ((status & TX_IRQ) != 0)
+    {
+      if (!rx->tx_waiting || rx->tx_notify == NULL)
+        {
+          return -EIO;
+        }
+      ret = pl011_rx_tx_mask(&rx->receiver, false);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      rx->tx_waiting = false;
+      ret = rx->tx_notify(rx->tx_argument);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  return 0;
 }
 
 static int quiesce(void *argument)
@@ -55,6 +92,12 @@ static int quiesce(void *argument)
     {
       return ret;
     }
+  ret = pl011_rx_tx_mask(&rx->receiver, false);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  rx->tx_waiting = false;
   if (getreg32(base + UART_IMSC) != 0)
     {
       return -EIO;
@@ -80,6 +123,7 @@ int raspi4b_uart_rx_initialize(struct raspi4b_uart_rx_s *rx,
                                const struct raspi4b_uart_rx_config_s *config)
 {
   if (rx == NULL || config == NULL || config->notify == NULL ||
+      config->tx_notify == NULL ||
       !board_ready(config->board) || config->irq == NULL ||
       config->irq->identity != config->irq || !config->irq->ready ||
       config->irq->fault || config->board->uart < 2u ||
@@ -98,6 +142,8 @@ int raspi4b_uart_rx_initialize(struct raspi4b_uart_rx_s *rx,
   rx->irq = config->irq;
   rx->receiver.notify = config->notify;
   rx->receiver.arg = config->argument;
+  rx->tx_notify = config->tx_notify;
+  rx->tx_argument = config->tx_argument;
   return 0;
 }
 
@@ -293,6 +339,73 @@ int raspi4b_uart_rx_flush(struct raspi4b_uart_rx_s *rx)
       rx->last_error = ret;
     }
   return ret;
+}
+
+int raspi4b_uart_rx_tx_arm(struct raspi4b_uart_rx_s *rx)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!valid(rx))
+    {
+      return -ENODEV;
+    }
+  if (rx->fault || rx->irq->fault)
+    {
+      rx->fault = true;
+      rx->last_error = rx->last_error != 0 ? rx->last_error : -EUCLEAN;
+      return -EUCLEAN;
+    }
+  if (!rx->started || rx->tx_notify == NULL)
+    {
+      return -EINVAL;
+    }
+  if (rx->tx_waiting)
+    {
+      return -EBUSY;
+    }
+  uint32_t frame = getreg32(rx->board->resources.base + UART_FR);
+  if ((frame & FR_TXFF) == 0)
+    {
+      return 0;
+    }
+
+  rx->tx_waiting = true;
+  int ret = pl011_rx_tx_mask(&rx->receiver, true);
+  if (ret < 0)
+    {
+      rx->tx_waiting = false;
+      rx->fault = true;
+      rx->last_error = ret;
+      return ret;
+    }
+  return 1;
+}
+
+int raspi4b_uart_rx_tx_disarm(struct raspi4b_uart_rx_s *rx)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!valid(rx))
+    {
+      return -ENODEV;
+    }
+  if (!rx->tx_waiting)
+    {
+      return 0;
+    }
+  int ret = pl011_rx_tx_mask(&rx->receiver, false);
+  if (ret < 0)
+    {
+      rx->fault = true;
+      rx->last_error = ret;
+      return ret;
+    }
+  rx->tx_waiting = false;
+  return 0;
 }
 
 int raspi4b_uart_rx_uninitialize(struct raspi4b_uart_rx_s *rx)
