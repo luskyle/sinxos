@@ -135,6 +135,16 @@ config BCM2835_MAILBOX
 	  through an exclusively owned mailbox.
 	  The board must validate the mapped registers and DMA buffer address.
 
+config BCM2835_FRAMEBUFFER
+	bool "Broadcom firmware framebuffer allocation and validation"
+	depends on BCM2835_MAILBOX
+	default n
+	help
+	  Atomically request a 32-bit RGB/BGR firmware framebuffer with explicit
+	  physical/virtual dimensions, alpha mode and bounded allocation, then
+	  validate pitch/virtual-offset/alignment/size. Does not map or write pixels,
+	  configure HDMI, blank a display or register an OS framebuffer node.
+
 config BCMGENET_MDIO
 	bool "Broadcom GENET MDIO controller"
 	depends on ARCH_ARM64

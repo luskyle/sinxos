@@ -5045,3 +5045,39 @@ pinctrl/平台或SMP/QEMU七种组合。
 OS/PWM框架节点、FIFO/DMA/serialiser/M-S、PWM/I²S/HDMI音频及真机波形
 验收。本轮无串口命令、镜像加载、SD写入或U-Boot修改；全部20类范围及原
 物理恢复顺序保持。
+
+
+### 2026-12-21：mailbox 多 tag 事务与固件 framebuffer 核心（未接显示映射/真机）
+
+`bcm2835_mailbox_properties` 在共享128字节buffer内提交最多10个唯一tag的
+单个property消息，支持零长度请求/响应，完整验证响应码、终止字、tag编号/
+容量/success位/响应边界后统一发布，解锁失败不发布；超时继续隔离buffer。
+原单tag API改为包装该实现。原13种模式保持，新增13种多tag模式及11种编译
+成功反向控制。
+
+默认关闭的 `BCM2835_FRAMEBUFFER` 在 `drivers/video/` 中先用一个6-tag原子
+消息设置物理/虚拟800x480等尺寸、32位深度、RGB/BGR、alpha并请求分配，再用
+2-tag消息取得pitch和虚拟偏移。配置/结果要求精确回显、16..65536二次幂对齐、
+非0基址、32位DMA不回绕、size<=maximum_bytes且覆盖pitch*virtual_height、
+offset=0；任何失败不发布info。配置可能隐式释放旧firmware缓冲，release为
+显式操作且不恢复旧像素。核心不映射CPU地址、不做cache/DMA、不配置HDMI模式/
+EDID/blank、不访问像素或注册OS节点。
+
+`bash tests/video/run_tests.sh` 以真实mailbox/framebuffer代码和双事务firmware
+模型运行16种模式，覆盖成功分配、全局/单tag失败、修改分辨率、未对齐/
+过小/超上限分配、pitch不足、非零offset、二次超时、显式release成功/失败、
+预检拒绝和首次超时隔离。11种framebuffer错误源码全部编译并断言拒绝；配置
+隔离增加BCM2835_MAILBOX/ARCH_DCACHE缺失拒绝，默认仍关闭。
+
+实际ARM64硬件配置实际构建mailbox/framebuffer库、普通ELF/镜像和强制保留
+多tag/configure/release的独立ELF；普通镜像没有framebuffer入口，独立ELF
+`nm -u`为空，既有RWX LOAD告警保留。
+
+| 构建 | 普通镜像 SHA-256 | 独立三API ELF SHA-256 |
+| --- | --- | --- |
+| 实际板配置 + mailbox/framebuffer | `b52891245fe68ea5edf266970cf7b0b7497428ea01795655d4a11bb630520329` | `cd77f76e32262bd73b5ada4e35bef78ceae1df460cb10fc269001876e898fe93` |
+
+证据索引 `/tmp/sinxos-framebuffer-manifest-20261221.json`。尚无真实Board RAM/
+页面映射、cache策略、HDMI模式/EDID/HPD、物理显示验证、空白/电源管理、页翻转、
+OS framebuffer设备、PWM/I²S/HDMI音频或GPU/CSI/DSI验收。本轮无串口命令、
+镜像加载、SD写入或U-Boot修改；全部20类范围和原恢复顺序保持。

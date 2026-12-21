@@ -1,0 +1,145 @@
+/****************************************************************************
+ * drivers/video/bcm2835_framebuffer.c
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#include "sinxos/errno.h"
+#include "sinxos/string.h"
+#include "drivers/mailbox/bcm2835_mailbox.h"
+#include "bcm2835_framebuffer.h"
+
+#define SET_PHYSICAL_WH  0x00048003u
+#define SET_VIRTUAL_WH   0x00048004u
+#define SET_DEPTH        0x00048005u
+#define SET_PIXEL_ORDER  0x00048006u
+#define SET_ALPHA_MODE   0x00048007u
+#define ALLOCATE_BUFFER  0x00040001u
+#define GET_PITCH        0x00040008u
+#define GET_VIRT_OFFSET  0x00040009u
+#define RELEASE_BUFFER   0x00048001u
+
+static bool power_of_two(uint32_t value)
+{
+  return value && (value & (value - 1u)) == 0;
+}
+
+int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
+                                  uint32_t mailbox_bus_address,
+                                  const struct bcm2835_framebuffer_config_s *config,
+                                  struct bcm2835_framebuffer_info_s *info)
+{
+  if (config == NULL || info == NULL || (const void *)config == (const void *)info ||
+      !config->physical_width ||
+      config->physical_width > BCM2835_FRAMEBUFFER_MAX_DIMENSION ||
+      !config->physical_height ||
+      config->physical_height > BCM2835_FRAMEBUFFER_MAX_DIMENSION ||
+      config->virtual_width < config->physical_width ||
+      config->virtual_height < config->physical_height ||
+      config->virtual_width > BCM2835_FRAMEBUFFER_MAX_DIMENSION ||
+      config->virtual_height > BCM2835_FRAMEBUFFER_MAX_DIMENSION ||
+      (config->pixel_order != BCM2835_FRAMEBUFFER_BGR &&
+       config->pixel_order != BCM2835_FRAMEBUFFER_RGB) ||
+      (config->alpha_mode != BCM2835_FRAMEBUFFER_ALPHA_ENABLED &&
+       config->alpha_mode != BCM2835_FRAMEBUFFER_ALPHA_REVERSED &&
+       config->alpha_mode != BCM2835_FRAMEBUFFER_ALPHA_IGNORED) ||
+      config->alignment < 16 || config->alignment > 65536 ||
+      !power_of_two(config->alignment) || !config->maximum_bytes)
+    {
+      return -EINVAL;
+    }
+  uint64_t minimum = (uint64_t)config->virtual_width *
+                     config->virtual_height * BCM2835_FRAMEBUFFER_DEPTH / 8u;
+  if (minimum > config->maximum_bytes)
+    {
+      return -ERANGE;
+    }
+
+  uint32_t physical[2] =
+    {config->physical_width, config->physical_height};
+  uint32_t virtual[2] =
+    {config->virtual_width, config->virtual_height};
+  uint32_t depth = BCM2835_FRAMEBUFFER_DEPTH;
+  uint32_t order = config->pixel_order;
+  uint32_t alpha = config->alpha_mode;
+  uint32_t allocation[2] = {config->alignment, 0};
+  struct bcm2835_mailbox_tag_s tags[6] =
+  {
+    {SET_PHYSICAL_WH, physical, 2, 0},
+    {SET_VIRTUAL_WH, virtual, 2, 0},
+    {SET_DEPTH, &depth, 1, 0},
+    {SET_PIXEL_ORDER, &order, 1, 0},
+    {SET_ALPHA_MODE, &alpha, 1, 0},
+    {ALLOCATE_BUFFER, allocation, 2, 0}
+  };
+  int ret = bcm2835_mailbox_properties(mailbox_base, mailbox_bus_address,
+                                        tags, 6);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (tags[0].response_words != 2 || tags[1].response_words != 2 ||
+      tags[2].response_words != 1 || tags[3].response_words != 1 ||
+      tags[4].response_words != 1 || tags[5].response_words != 2 ||
+      physical[0] != config->physical_width ||
+      physical[1] != config->physical_height ||
+      virtual[0] != config->virtual_width ||
+      virtual[1] != config->virtual_height ||
+      depth != BCM2835_FRAMEBUFFER_DEPTH || order != config->pixel_order ||
+      alpha != config->alpha_mode)
+    {
+      return -EIO;
+    }
+  uint32_t base = allocation[0];
+  uint32_t size = allocation[1];
+  if (!base || !size || size > config->maximum_bytes ||
+      (base & (config->alignment - 1u)) != 0 ||
+      (uint64_t)base + size > (UINT64_C(1) << 32) ||
+      size < minimum)
+    {
+      return -EIO;
+    }
+
+  uint32_t pitch = 0;
+  uint32_t offset[2] = {0, 0};
+  struct bcm2835_mailbox_tag_s geometry[2] =
+  {
+    {GET_PITCH, &pitch, 1, 0},
+    {GET_VIRT_OFFSET, offset, 2, 0}
+  };
+  ret = bcm2835_mailbox_properties(mailbox_base, mailbox_bus_address,
+                                    geometry, 2);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (geometry[0].response_words != 1 || geometry[1].response_words != 2 ||
+      pitch < config->virtual_width * 4u || (pitch & 3u) != 0 ||
+      offset[0] != 0 || offset[1] != 0 ||
+      (uint64_t)pitch * config->virtual_height > size)
+    {
+      return -EIO;
+    }
+
+  struct bcm2835_framebuffer_info_s result =
+  {
+    .bus_address = base, .size_bytes = size, .pitch_bytes = pitch,
+    .physical_width = physical[0], .physical_height = physical[1],
+    .virtual_width = virtual[0], .virtual_height = virtual[1],
+    .depth = depth, .pixel_order = order, .alpha_mode = alpha,
+    .virtual_offset_x = offset[0], .virtual_offset_y = offset[1],
+    .alignment = config->alignment
+  };
+  *info = result;
+  return 0;
+}
+
+int bcm2835_framebuffer_release(uintptr_t mailbox_base,
+                                uint32_t mailbox_bus_address)
+{
+  struct bcm2835_mailbox_tag_s tag =
+    {.tag = RELEASE_BUFFER, .value = NULL, .value_words = 0,
+     .response_words = 0};
+  int ret = bcm2835_mailbox_properties(mailbox_base, mailbox_bus_address,
+                                        &tag, 1);
+  return ret == 0 && tag.response_words != 0 ? -EIO : ret;
+}

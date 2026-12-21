@@ -12,6 +12,14 @@
 #define BCM2835_MAILBOX_MAX_VALUE_WORDS \
   ((BCM2835_MAILBOX_BUFFER_SIZE / sizeof(uint32_t)) - 6u)
 
+struct bcm2835_mailbox_tag_s
+{
+  uint32_t tag;
+  uint32_t *value; /* Input/output; NULL allowed only when value_words=0. */
+  unsigned int value_words; /* Buffer capacity and request payload words. */
+  unsigned int response_words; /* Published only after complete validation. */
+};
+
 /* The caller must exclusively own the controller and verify that the
  * persistent buffer is accessible at bus_address for its entire lifetime.
  * A response timeout quarantines the buffer; a warm restart must not reuse it
@@ -30,6 +38,20 @@ int bcm2835_mailbox_property(uintptr_t base, uint32_t bus_address,
                              uint32_t tag, uint32_t *value,
                              unsigned int value_words,
                              unsigned int *response_words);
+/* Submit multiple unique tags in one atomic firmware property message.
+ * Tags/value buffers must not overlap each other or tags[]; total message
+ * words must fit the shared buffer. Each value stores input words on entry
+ * and accepted response words on success. Firmware may change an input value
+ * in place (for example framebuffer allocate returns a base address/size).
+ * Validation covers the complete response before any response_words/value is
+ * published. Timeout quarantine, cache ordering and mutex serialization are
+ * identical to the single-tag API. Zero-capacity tags represent zero-length
+ * requests/responses; a nonzero response is rejected. Returns E2BIG if the
+ * combined tags exceed the fixed buffer or count limit.
+ */
+int bcm2835_mailbox_properties(uintptr_t base, uint32_t bus_address,
+                               struct bcm2835_mailbox_tag_s *tags,
+                               unsigned int count);
 int bcm2835_mailbox_firmware_revision(uintptr_t base, uint32_t bus_address,
                                       uint32_t *revision);
 int bcm2835_mailbox_temperature(uintptr_t base, uint32_t bus_address,

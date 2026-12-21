@@ -3,15 +3,24 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 binary="$(mktemp)"
+properties_binary="$(mktemp)"
 resource_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${resource_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${properties_binary}" "${resource_binary}" "${fixture}"' EXIT
 gcc -std=c11 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
   -DCONFIG_ARCH_DCACHE -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/mailbox/test_mailbox.c" \
   "${root}/drivers/mailbox/bcm2835_mailbox.c" -o "${binary}"
 for mode in 0 1 2 3 4 5 6 7 8 9 10 11 12; do
   "${binary}" "${mode}"
+done
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -DCONFIG_ARCH_DCACHE \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/mailbox/test_properties.c" \
+  "${root}/drivers/mailbox/bcm2835_mailbox.c" -o "${properties_binary}"
+for mode in 0 1 2 3 4 5 6 7 8 9 10 11 12; do
+  "${properties_binary}" "${mode}"
 done
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"

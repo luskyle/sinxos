@@ -338,6 +338,8 @@ pwd
 | WIFI-STA-001 | A | 显式开放/WPA2 关联的 LINK/握手/SSID/BSSID 条件、连接前和断链后的 data 抑制、其他 BSSCFG、PMK 主机缓冲清除、配置/UP/join/身份/FIFO/掩码/DOWN 错误和回调重入；主机模型与 ARM64 构建通过，尚未接入 BSP 或真实 AP 握手。 |
 | WIFI-CORE-001 | A/H | 同一模型检查未知芯片不写核心、CR4 IOCTL/RESET 读回、TCM 布局错误、bank index 恢复失败及原 inactive 核心恢复。真机诊断要求蓝牙禁用、原 Function 1/2 未占用、WL_ON 已上电和 CR4 已停止/复位；失败保留 watchdog。当前没有固件启动、扫描/关联、Function 2、function IRQ、DMA 或蓝牙验收。 |
 | MBOX-001 | A/H | `./tests/mailbox/run_tests.sh` 测试固件版本、温度及时钟请求、地址验证和超时隔离；真机 RAM 运行 `--mailbox-test` 并要求 `MAILBOXTEST PASS error=0` 才可热重启恢复，未收到成功标记须完整断电。 |
+| MBOX-002 | A/H | `bcm2835_mailbox_properties` 在单128字节buffer原子提交最多10个唯一tag，完整校验响应后统一发布；13种原模式及13种多tag模式覆盖6-tag/30字framebuffer请求、零长度tag、重复/重叠/容量、响应头/终止字/编号/success/失败不发布/超时隔离。11种多tag反向控制编译并断言拒绝，前后基线通过；无framebuffer/显示真机验收。 |
+| FB-001 | A/H | 默认关闭的BCM2835 firmware framebuffer核心通过原子6-tag配置+分配和2-tag pitch/offset验证，检查尺寸/32位RGB或BGR/alpha/对齐/32位DMA范围/size/pitch/offset，失败不发布info；16种模式及11种编译成功反向控制、配置依赖拒绝、ARM64真实库/普通镜像/独立三API ELF通过。显式release不恢复旧像素。无CPU映射/cache、HDMI模式/EDID、OS节点、物理显示或音频验收。 |
 | PCIE-001 | A/H | `./tests/dtinfo/run_pcie_tests.sh` 测试资源、窗口转换和错误拒绝；真机 RAM 运行 `--pcie-test` 验证设备树结果及 SD 恢复，不访问 PCIe 寄存器。 |
 | PCIE-002 | A/H | `./tests/pcie/run_tests.sh` 覆盖复位/窗口/配置空间；真机 `--pcie-bringup-test` 在 watchdog 保护下要求 `PCIEBRINGUP PASS`、VL805 ID/BAR 与 `PCIEXHCI PASS`，恢复 SD 并保持 CRC。尚无 INTx/MSI 或通用 PCI 框架。 |
 | USB-001 | A/H | `./tests/usb/run_tests.sh` 检查环回绕、短包 status、完成地址、DMA 边界及停机失败；真机 `--xhci-test` 枚举 VIA Hub 并要求 `reads=128 noop=128 stopped=1`。不验证下游设备类/热插拔。 |

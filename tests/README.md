@@ -1385,3 +1385,15 @@ pin恢复/平台释放失败及显式关闭。14份错误源码全部编译并�
 无未解析符号并带入pinctrl输出。证据
 `/tmp/sinxos-pwm-bus-manifest-20261221.json`。仍无实际连续clock/provider、
 可写pinctrl policy、OS/PWM节点、音频或真机波形验收。
+
+mailbox/framebuffer公共回归（2026-12-21）：`tests/mailbox/run_tests.sh` 新增
+多tag原子请求测试，覆盖6-tag 30字framebuffer式请求、双tag几何、零长度tag、
+重复/重叠/容量、响应头/终止字/编号/success/长度、解锁失败不发布和超时隔离；
+原13种模式保持，11种多tag反向控制通过。`tests/video/run_tests.sh` 直接链接
+真实mailbox/framebuffer驱动与双事务模型，16种模式覆盖800x480 RGB32分配、
+固件改值、对齐/size/pitch/offset、第一/第二事务失败、显式release和隔离；
+11种反向控制通过。配置隔离验证framebuffer默认关闭及两种依赖拒绝。实际
+ARM64硬件配置真实库、普通镜像和强制三API独立ELF通过，普通镜像无
+framebuffer入口，独立ELF无未解析符号。证据
+`/tmp/sinxos-framebuffer-manifest-20261221.json`。尚无CPU映射/cache、HDMI
+模式/EDID、OS节点、像素输出或真机显示验收。

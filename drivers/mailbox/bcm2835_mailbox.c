@@ -16,6 +16,7 @@
 #include "sinxos/errno.h"
 #include "sinxos/libs/cache.h"
 #include "sinxos/libs/mutex.h"
+#include "sinxos/stdbool.h"
 #include "sinxos/stddef.h"
 #include "sinxos/stdint.h"
 #include "sinxos/string.h"
@@ -35,6 +36,7 @@
 #define MBOX_GET_FIRMWARE     0x00000001u
 #define MBOX_GET_TEMPERATURE  0x00030006u
 #define MBOX_GET_CLOCK_RATE   0x00030002u
+#define MBOX_TAG_CAPACITY      10u
 
 static mutex_t g_mailbox_lock = NXMUTEX_INITIALIZER;
 static uint32_t g_mailbox_buffer[BCM2835_MAILBOX_BUFFER_SIZE / sizeof(uint32_t)]
@@ -46,28 +48,77 @@ uintptr_t bcm2835_mailbox_buffer_address(void)
   return (uintptr_t)g_mailbox_buffer;
 }
 
-int bcm2835_mailbox_property(uintptr_t base, uint32_t bus_address,
-                             uint32_t tag, uint32_t *value,
-                             unsigned int value_words,
-                             unsigned int *response_words)
+static bool mbox_wraps(const void *p, size_t size)
+{
+  return (uintptr_t)p > UINTPTR_MAX - size;
+}
+
+static bool mbox_overlaps(const void *a, size_t asize,
+                           const void *b, size_t bsize)
+{
+  return (uintptr_t)a < (uintptr_t)b + bsize &&
+         (uintptr_t)b < (uintptr_t)a + asize;
+}
+
+int bcm2835_mailbox_properties(uintptr_t base, uint32_t bus_address,
+                               struct bcm2835_mailbox_tag_s *tags,
+                               unsigned int count)
 {
   uintptr_t buffer = (uintptr_t)g_mailbox_buffer;
   size_t line_size;
   unsigned int elapsed;
-  unsigned int word;
+  unsigned int word, total_words = 3; /* header two words plus terminator */
   unsigned int response_bytes;
+  unsigned int offsets[MBOX_TAG_CAPACITY];
   uint32_t status;
   int ret;
   int unlock_ret;
 
   if (base == 0 || (base & 3u) != 0 ||
-      base > UINTPTR_MAX - MBOX_WRITE_STATUS || tag == 0 ||
-      value == NULL || response_words == NULL ||
-      value_words == 0 || value_words > BCM2835_MAILBOX_MAX_VALUE_WORDS ||
+      base > UINTPTR_MAX - MBOX_WRITE_STATUS || tags == NULL || !count ||
+      count > MBOX_TAG_CAPACITY || mbox_wraps(tags, count * sizeof(*tags)) ||
       bus_address == 0 || (bus_address & 15u) != 0 ||
       bus_address > UINT32_MAX - (BCM2835_MAILBOX_BUFFER_SIZE - 1u))
     {
       return -EINVAL;
+    }
+
+  for (unsigned int i = 0; i < count; i++)
+    {
+      if (!tags[i].tag ||
+          tags[i].value_words > BCM2835_MAILBOX_MAX_VALUE_WORDS ||
+          (tags[i].value_words && (tags[i].value == NULL ||
+            mbox_wraps(tags[i].value, tags[i].value_words * sizeof(uint32_t)))))
+        {
+          return -EINVAL;
+        }
+      for (unsigned int j = 0; j < i; j++)
+        {
+          if (tags[i].tag == tags[j].tag)
+            {
+              return -EINVAL;
+            }
+          if (tags[i].value_words && tags[j].value_words &&
+              mbox_overlaps(tags[i].value,
+                            tags[i].value_words * sizeof(uint32_t),
+                            tags[j].value,
+                            tags[j].value_words * sizeof(uint32_t)))
+            {
+              return -EINVAL;
+            }
+        }
+      if (tags[i].value_words &&
+          mbox_overlaps(tags[i].value,
+                        tags[i].value_words * sizeof(uint32_t),
+                        tags, count * sizeof(*tags)))
+        {
+          return -EINVAL;
+        }
+      total_words += 3u + tags[i].value_words;
+      if (total_words > BCM2835_MAILBOX_BUFFER_SIZE / sizeof(uint32_t))
+        {
+          return -E2BIG;
+        }
     }
 
   line_size = up_get_dcache_linesize();
@@ -127,14 +178,21 @@ int bcm2835_mailbox_property(uintptr_t base, uint32_t bus_address,
     }
 
   memset(g_mailbox_buffer, 0, sizeof(g_mailbox_buffer));
-  g_mailbox_buffer[0] = (6u + value_words) * sizeof(uint32_t);
-  g_mailbox_buffer[2] = tag;
-  g_mailbox_buffer[3] = value_words * sizeof(uint32_t);
-  g_mailbox_buffer[4] = value_words * sizeof(uint32_t);
-  for (word = 0; word < value_words; word++)
+  g_mailbox_buffer[0] = total_words * sizeof(uint32_t);
+  g_mailbox_buffer[1] = 0;
+  word = 2;
+  for (unsigned int i = 0; i < count; i++)
     {
-      g_mailbox_buffer[5 + word] = value[word];
+      offsets[i] = word + 3u;
+      g_mailbox_buffer[word++] = tags[i].tag;
+      g_mailbox_buffer[word++] = tags[i].value_words * sizeof(uint32_t);
+      g_mailbox_buffer[word++] = tags[i].value_words * sizeof(uint32_t);
+      for (unsigned int j = 0; j < tags[i].value_words; j++)
+        {
+          g_mailbox_buffer[word++] = tags[i].value[j];
+        }
     }
+  g_mailbox_buffer[word++] = 0;
 
   up_flush_dcache(buffer, buffer + sizeof(g_mailbox_buffer));
   putreg32(bus_address | MBOX_PROPERTY_CHANNEL, base + MBOX_WRITE);
@@ -159,23 +217,33 @@ int bcm2835_mailbox_property(uintptr_t base, uint32_t bus_address,
             }
 
           up_invalidate_dcache(buffer, buffer + sizeof(g_mailbox_buffer));
-          response_bytes = g_mailbox_buffer[4] & ~MBOX_RESPONSE_OK;
           if (g_mailbox_buffer[0] ==
-                (6u + value_words) * sizeof(uint32_t) &&
+                total_words * sizeof(uint32_t) &&
               g_mailbox_buffer[1] == MBOX_RESPONSE_OK &&
-              g_mailbox_buffer[2] == tag &&
-              g_mailbox_buffer[3] == value_words * sizeof(uint32_t) &&
-              (g_mailbox_buffer[4] & MBOX_RESPONSE_OK) != 0 &&
-              response_bytes <= value_words * sizeof(uint32_t) &&
-              (response_bytes & (sizeof(uint32_t) - 1u)) == 0 &&
-              g_mailbox_buffer[5 + value_words] == 0)
+              g_mailbox_buffer[total_words - 1u] == 0)
             {
-              for (word = 0; word < value_words; word++)
+              word = 2;
+              for (unsigned int i = 0; i < count; i++)
                 {
-                  value[word] = g_mailbox_buffer[5 + word];
+                  response_bytes = g_mailbox_buffer[word + 2] &
+                                   ~MBOX_RESPONSE_OK;
+                  if (g_mailbox_buffer[word] != tags[i].tag ||
+                      g_mailbox_buffer[word + 1] !=
+                        tags[i].value_words * sizeof(uint32_t) ||
+                      (g_mailbox_buffer[word + 2] & MBOX_RESPONSE_OK) == 0 ||
+                      response_bytes > tags[i].value_words * sizeof(uint32_t) ||
+                      (response_bytes & (sizeof(uint32_t) - 1u)) != 0)
+                    {
+                      ret = -EIO;
+                      goto out;
+                    }
+                  word += 3u + tags[i].value_words;
                 }
-
-              *response_words = response_bytes / sizeof(uint32_t);
+              if (word != total_words - 1u)
+                {
+                  ret = -EIO;
+                  goto out;
+                }
               ret = 0;
             }
           else
@@ -198,6 +266,51 @@ out:
       ret = unlock_ret;
     }
 
+  if (ret == 0)
+    {
+      /* Do not publish even a valid response if releasing serialization
+       * failed: the caller must treat the entire operation as uncertain.
+       */
+      for (unsigned int i = 0; i < count; i++)
+        {
+          unsigned int response_words =
+            (g_mailbox_buffer[offsets[i] - 3u + 2] &
+             ~MBOX_RESPONSE_OK) / sizeof(uint32_t);
+          for (unsigned int j = 0; j < response_words; j++)
+            {
+              tags[i].value[j] = g_mailbox_buffer[offsets[i] + j];
+            }
+        }
+      for (unsigned int i = 0; i < count; i++)
+        {
+          tags[i].response_words =
+            (g_mailbox_buffer[offsets[i] - 3u + 2] &
+             ~MBOX_RESPONSE_OK) / sizeof(uint32_t);
+        }
+    }
+
+  return ret;
+}
+
+int bcm2835_mailbox_property(uintptr_t base, uint32_t bus_address,
+                             uint32_t tag, uint32_t *value,
+                             unsigned int value_words,
+                             unsigned int *response_words)
+{
+  if (!tag || value == NULL || response_words == NULL || !value_words ||
+      value_words > BCM2835_MAILBOX_MAX_VALUE_WORDS ||
+      mbox_wraps(value, value_words * sizeof(uint32_t)))
+    {
+      return -EINVAL;
+    }
+  struct bcm2835_mailbox_tag_s request =
+    {.tag = tag, .value = value, .value_words = value_words,
+     .response_words = 0};
+  int ret = bcm2835_mailbox_properties(base, bus_address, &request, 1);
+  if (ret == 0)
+    {
+      *response_words = request.response_words;
+    }
   return ret;
 }
 

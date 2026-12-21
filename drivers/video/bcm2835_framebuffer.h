@@ -1,0 +1,80 @@
+/****************************************************************************
+ * drivers/video/bcm2835_framebuffer.h
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#pragma once
+
+#include "sinxos/stdbool.h"
+#include "sinxos/stddef.h"
+#include "sinxos/stdint.h"
+
+#define BCM2835_FRAMEBUFFER_DEPTH 32u
+#define BCM2835_FRAMEBUFFER_MAX_DIMENSION 16384u
+
+enum bcm2835_framebuffer_order_e
+{
+  BCM2835_FRAMEBUFFER_BGR = 0,
+  BCM2835_FRAMEBUFFER_RGB = 1
+};
+
+enum bcm2835_framebuffer_alpha_e
+{
+  BCM2835_FRAMEBUFFER_ALPHA_ENABLED = 0,
+  BCM2835_FRAMEBUFFER_ALPHA_REVERSED = 1,
+  BCM2835_FRAMEBUFFER_ALPHA_IGNORED = 2
+};
+
+struct bcm2835_framebuffer_config_s
+{
+  uint32_t physical_width;
+  uint32_t physical_height;
+  uint32_t virtual_width; /* Must be >= physical width. */
+  uint32_t virtual_height; /* Must be >= physical height. */
+  enum bcm2835_framebuffer_order_e pixel_order;
+  enum bcm2835_framebuffer_alpha_e alpha_mode;
+  uint32_t alignment; /* Power-of-two 16..65536 for framebuffer base. */
+  uint32_t maximum_bytes; /* Reject oversize or overflow allocations. */
+};
+
+struct bcm2835_framebuffer_info_s
+{
+  uint32_t bus_address; /* Firmware DMA-bus address, not a CPU pointer. */
+  uint32_t size_bytes;
+  uint32_t pitch_bytes;
+  uint32_t physical_width;
+  uint32_t physical_height;
+  uint32_t virtual_width;
+  uint32_t virtual_height;
+  uint32_t depth;
+  enum bcm2835_framebuffer_order_e pixel_order;
+  enum bcm2835_framebuffer_alpha_e alpha_mode;
+  uint32_t virtual_offset_x;
+  uint32_t virtual_offset_y;
+  uint32_t alignment;
+};
+
+/* Explicit firmware framebuffer takeover. The owner must hold display and
+ * mailbox exclusivity. One atomic mailbox request sets physical/virtual size,
+ * depth32, pixel order, alpha mode and allocates a new buffer. A second
+ * request obtains/validates pitch and requires virtual offset(0,0). Firmware
+ * may implicitly free the previous buffer: this cannot preserve its pixels.
+ * Returns zero and publishes complete info only after both responses validate
+ * and the buffer is aligned, bounded by maximum_bytes, large enough for pitch
+ * times virtual height, and non-wrapping on the 32-bit DMA bus. Any error
+ * leaves *info unchanged. If the first request succeeded but the second failed,
+ * the framebuffer may remain allocated; mailbox timeout quarantine still
+ * forbids misuse. Call release only after confirming the failure state.
+ * No CPU mapping, cache maintenance, pixel writes, display setup, blanking or
+ * OS framebuffer registration is performed here.
+ */
+int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
+                                  uint32_t mailbox_bus_address,
+                                  const struct bcm2835_framebuffer_config_s *config,
+                                  struct bcm2835_framebuffer_info_s *info);
+/* Explicitly release/disable the firmware framebuffer. Never called
+ * automatically and never restores a previous image/buffer. Returns EIO if
+ * the zero-length tag does not report an exact successful response.
+ */
+int bcm2835_framebuffer_release(uintptr_t mailbox_base,
+                                uint32_t mailbox_bus_address);

@@ -1657,11 +1657,26 @@ for missing in BCM2711_SPI SPI_EXCHANGE ARCH_ARM64 BUILD_FLAT SMP; do
     exit 1
   fi
 done
-for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES BCM2711_SPI_MASTER SPI_EXCHANGE RASPI4B_SPI_BUS BCM2711_AUX_SPI RASPI4B_AUX_SPI_RESOURCES RASPI4B_AUX_SPI_BUS BCM2711_PWM RASPI4B_PWM_RESOURCES RASPI4B_PWM_BUS; do
+for feature in BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES BCM2711_SPI_MASTER SPI_EXCHANGE RASPI4B_SPI_BUS BCM2711_AUX_SPI RASPI4B_AUX_SPI_RESOURCES RASPI4B_AUX_SPI_BUS BCM2711_PWM RASPI4B_PWM_RESOURCES RASPI4B_PWM_BUS BCM2835_FRAMEBUFFER; do
   if grep -Fxq "CONFIG_${feature}=y" "${pinctrl_config}" ||
      grep -Fxq "CONFIG_${feature}=y" "${qemu_config}"; then
     printf 'Bus helper was enabled by an unrelated build option: %s\n' "${feature}" >&2
     exit 1
+  fi
+done
+for missing in BCM2835_MAILBOX ARCH_DCACHE; do
+  sed "/^CONFIG_${missing}=y$/d" \
+    "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+    >"${TMP_DIR}/framebuffer-missing.config"
+  printf '\nCONFIG_BCM2835_FRAMEBUFFER=y\n' \
+    >>"${TMP_DIR}/framebuffer-missing.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/framebuffer-missing-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/framebuffer-missing.config" \
+       >"${TMP_DIR}/framebuffer-missing.log" 2>&1 ||
+     ! grep -Fq 'BCM2835_FRAMEBUFFER requires' "${TMP_DIR}/framebuffer-missing.log"; then
+    printf 'Framebuffer missing dependency %s was not rejected.\n' "${missing}" >&2
+    cat "${TMP_DIR}/framebuffer-missing.log" >&2; exit 1
   fi
 done
 cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \

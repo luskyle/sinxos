@@ -216,6 +216,14 @@ ELF通过。真实基础DTB仍保守拒绝；下一步实现真实连续时钟/p
 普通镜像/独立十三API ELF通过。下一步实现实际持续clock/platform provider、
 可写pinctrl policy与OS输出节点；尚无真机波形或音频证据。
 
+2026-12-21 固件framebuffer后续：mailbox新增多tag原子property请求和零长度
+tag，完整校验/不发布/超时隔离保持；framebuffer核心通过原子配置+分配和
+二次pitch/offset验证，处理alignment、32位DMA范围、尺寸上界和失败不发布，
+并提供显式release（不恢复旧像素）。13种多tag/framebuffer式模式、16种
+framebuffer模式及两模块合计22种编译成功反向控制、配置拒绝和ARM64真实库/
+普通镜像/独立三API ELF通过。尚无Board映射/DMA/cache、HDMI模式/EDID、
+OS帧缓冲节点或真机显示验收；配置可能隐式释放旧firmware缓冲。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）
