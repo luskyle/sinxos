@@ -365,6 +365,16 @@ config HCI_BCM_BRINGUP
 	  BD_ADDR read. No firmware file, automatic selection, boot call, ACL or
 	  connection support.
 
+config HCI_ACL_REASSEMBLY
+	bool "Bounded per-handle HCI ACL to L2CAP reassembly"
+	depends on HCI_H4
+	default n
+	help
+	  Reassemble up to four interleaved connection handles into complete
+	  L2CAP length-delimited PDUs up to 2048 bytes, including one-byte start
+	  fragments. Reject wrong sequencing, length overrun, oversized PDU and
+	  slot exhaustion. No L2CAP signaling, connection table or flow control.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64

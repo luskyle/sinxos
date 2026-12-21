@@ -1716,3 +1716,10 @@ transport/H4验证Command期间交错ACL、旧接口拒绝、连续Event/ACL pol
 16份错误源码编译成功并被断言拒绝，完整蓝牙回归及ARM64真实库/普通镜像/
 强制六API ELF通过。证据`/tmp/sinxos-hci-transport-mux-arm64-20261221`；尚无
 持续worker、ACL流控/重组、L2CAP、连接或真机。
+
+HCI ACL分片重组回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译真实
+`hci_acl_reassembly.c`，覆盖完整PB0/2/3、多片续传、1字节首片、双handle交错、
+新start替换、槽饱和、空/零续片、错序、声明/续片超限、坏PB、结果长度/CID和
+失败输出。8份错误源码编译成功并被断言拒绝，完整蓝牙回归、配置隔离及ARM64
+真实库/普通镜像/强制两API ELF通过。证据
+`/tmp/sinxos-hci-acl-reassembly-arm64-20261221`；尚无L2CAP信令/流控或真机。

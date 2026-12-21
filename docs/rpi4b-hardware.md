@@ -6056,3 +6056,21 @@ ACL超时、错误回调/类型、最后字节边界及参数。16份错误源�
 ELF `7766c4661c5ab047ebb803ab5384702b0309d32dc20aa3b671032edc231833ce`。
 证据`/tmp/sinxos-hci-transport-mux-arm64-20261221`及归档。仍无持续接收worker、
 ACL流控与分片重组、L2CAP、连接/配对或真实数据包。
+
+### 2026-12-21：HCI ACL 到 L2CAP 分片重组（无 L2CAP/连接）
+
+默认关闭的HCI_ACL_REASSEMBLY维护4个handle槽，接收PB0/PB2起始、PB1续片
+和PB3完整 ACL包；首片可为1字节，L2CAP length字段收齐后计算含4字节头的
+总长，最大2048字节。不同handle可交错，同handle新start清旧片，只在长度
+恰好收齐时发布handle/CID/负载/总长。错序、零长度续片、坏PB、声明超限、
+续片溢出、错误完整及槽饱和均拒绝，受影响槽清除而不污染其他连接。结果
+负载指向常驻槽直到该槽复用；不解析L2CAP信令/CID路由/连接表/流控。
+
+模型覆盖单/多片、全部合法PB、1字节首片、交错、替换、槽饱和及全部失败
+边界。8份错误源码全部编译成功并被断言拒绝，完整蓝牙回归和配置隔离通过。
+ARM64真实库/普通镜像/强制两API ELF通过；普通ELF SHA-256
+`f3262a1e171dc00611a33d37d49e015a6dd4e87b2cc9206377b2976564327cfa`，镜像
+`b5d0d4f68685bc0c9ffc9a8073afe17f9dd98972b8f104c75f596eed8bbb3d06`，强制两API
+ELF `ddf2f5dce93ed45e86374c3af5d8bd6200e5116b1a1c53b35725652e33389213`。
+证据`/tmp/sinxos-hci-acl-reassembly-arm64-20261221`及归档。尚无L2CAP信令/
+CID路由、连接表、流控、真实ACL数据或真机验收。
