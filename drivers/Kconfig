@@ -12,6 +12,17 @@ config BCM2711_AUX_SPI
 	  routed to peripherals. CPHA1, OS bus/node and board admission are not
 	  implemented. Does not access shared AUX enable or mini UART registers.
 
+config BCM2711_PWM
+	bool "Broadcom BCM2711 direct-data dual-channel PWM core"
+	depends on ARCH_ARM64 && BUILD_FLAT && !SMP
+	default n
+	help
+	  Program both channels of one BCM2711 PWM instance with range/duty,
+	  polarity, idle level and enable, verifying writes and restoring the
+	  original stopped state after failure. A board owns exclusive mapping,
+	  clock/pins and the fixed or explicit continuous-ceiling parent contract.
+	  Serialiser, FIFO, repeat-last, M/S and DMA modes are not implemented.
+
 config SPI_EXCHANGE
 	bool "Use full-duplex SPI exchange and sequence descriptions"
 	default n

@@ -17,6 +17,7 @@
 | [pci](pci/README.md) | BCM2711 PCIe root complex、窗口及受限配置空间访问 |
 | [pinctrl](pinctrl/README.md) | BCM2711 引脚组占用、复用/上下拉与失败恢复；BSP 仅只读，待真机验收 |
 | [power](power/README.md) | 固件电源域状态查询与请求 |
+| [pwm](pwm/README.md) | BCM2711 双通道直接数据 PWM 核心、停机恢复与持续时钟契约；尚无 BSP/OS/引脚/波形验收 |
 | [regulator](regulator/README.md) | 固定/GPIO 稳压器只读状态 |
 | [reset](reset/README.md) | 固件 VL805/xHCI 复位通知 |
 | [net](net/README.md) | 软件回环、MDIO、PHY、GENET DMA/IRQ 与 IPv4 网卡适配 |

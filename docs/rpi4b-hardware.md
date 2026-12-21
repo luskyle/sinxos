@@ -4921,3 +4921,50 @@ owner修复后recover_close只关闭不重放。若pinctrl lease自身FAULT导�
 真机验收。没有串口命令、镜像加载、SD写入或U-Boot修改；全部20类范围和
 原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立介质CRC→指定键鼠
 恢复顺序保持。
+
+
+### 2026-12-21：BCM2711 PWM 直接数据双通道核心（未接BSP、无新增真机）
+
+默认关闭的 `CONFIG_BCM2711_PWM` 新增独立Apache-2.0
+`drivers/pwm/bcm2711_pwm.c/.h`，按官方BCM2711手册第8章实现，Linux v6.12
+驱动只用于能力核对，未复制GPL实现。核心覆盖PWM0/PWM1任一实例的两个通道，
+映射跨度 `0x28`，使用CTL/STA/DMAC/RNG1/DAT1/RNG2/DAT2；不解析DTB、占用
+MMIO映射、使能时钟、申请GPIO/pinctrl、注册节点或启动输出。
+
+初始化只读接受两个通道禁用、DMA关闭、FIFO空且非满、无BERR/WERR/RERR/
+GAPO、保留位和CLRF读回异常、range至少2的停机状态，保存完整原控制、DMA、
+range和data。固定initialize要求持续固定父时钟；显式initialize_ceiling把
+父频率解释为整个输出/失败恢复期间的持续无毛刺上界，不把固件最大值或采样
+当作lease。调用者负责range/duty到纳秒/Hz的换算、外设实际范围和输出引脚。
+
+apply同时预检两个通道的range(2..UINT32_MAX)/duty(0..range)/enable/极性/
+idle。先核对完整上次状态和STA错误/FIFO状态；若已有通道运行，先清除并验证
+两个PWEN，才允许改RNG/DAT；每次写入均barrier/读回，最后写POLA/SBIT/enable
+并检查STA。任何失败、静默丢写、读回不一致或外部漂移都尝试恢复原停机快照；
+恢复不确定保留对象和FAULT，仅owner修复原因后可显式recover，恢复原状态且
+不重放输出。restore也服务正常停止；未恢复到原快照前uninitialize拒绝。
+
+当前只实现直接DAT PWM算法模式；serialiser、M/S、repeat-last、共享FIFO/
+DMA、IRQ、双实例协调、PWM0/1 DTB资源/时钟/引脚生命周期和GPIO输出路由
+尚未实现。DTB中的PWM0/1仍禁用，不把内部寄存器编程当作实际波形可用。
+
+`bash tests/pwm/run_tests.sh` 用真实核心和独立双通道寄存器模型运行23组
+场景及100个MMIO故障边界（初始化、apply、restore的失败未生效/已生效/
+静默丢写/持续失败），覆盖双通道共同配置、运行中停机后改写、极性/SBIT、
+固定与ceiling、重入、原静态配置、外部漂移和显式恢复。18份错误源码全部
+编译成功并被断言拒绝，前后基线通过；配置隔离确认默认关闭并拒绝缺ARM64/
+FLAT/SMP。
+
+QEMU和实际板ARM64配置均实际编译PWM库、普通ELF/镜像及强制保留六API的
+独立ELF；普通ELF没有 `bcm2711_pwm_*` 入口，独立ELF `nm -u`为空，既有
+RWX LOAD告警保留。
+
+| 构建 | 普通镜像 SHA-256 | 独立六API ELF SHA-256 |
+| --- | --- | --- |
+| QEMU普通shell + PWM库 | `952130fba89608d489d83c37d1db380e4925746488f84021933b1399f63e0d92` | `fe768c9cddb8c11158a90ff9b853180b9bd58a3fc5280eefea0121750fcf34a4` |
+| 实际板HID runtime + PWM库 | `bdd10a8e793d9b4e57dfcdc745cc246fe4b62a765b9035658c675d4cfcc5fba6` | `e549c62689580c05e061f4c5710d6cd98d41d7adffd9d53d32467e3839bde9be` |
+
+证据索引 `/tmp/sinxos-pwm-manifest-20261221.json`。这没有实际PWM DTB资源/
+clock/pin/provider/OS节点、GPIO复用输出、FIFO/DMA/serialiser/M-S、I²S/
+HDMI音频、逻辑分析仪波形或真机证据；PWM/音频真机验收仍缺。本轮无串口
+命令、镜像加载、SD写入或U-Boot修改，全部20类范围和原物理恢复顺序保持。

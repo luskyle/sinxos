@@ -193,6 +193,14 @@ barrier及外部漂移处理，不确定失败保留FAULT并显式restore恢复�
 独立五API ELF通过。下一步实现真实AUX门控/时钟platform provider、可写板级
 pinctrl policy和任务串行化/OS入口；尚无新增真机证据。
 
+2026-12-21 PWM公共核心后续：默认关闭的 `BCM2711_PWM` 已实现两个通道的
+直接数据PWM模式，保存原停机快照、验证全部写入读回、先停两个通道才改
+RNG/DAT、支持极性/idle与固定或显式持续上界父时钟，失败恢复原快照并保留
+FAULT供显式recover。23组场景、100个MMIO故障边界、18种编译成功反向控制、
+配置拒绝和QEMU/实际板ARM64库/普通镜像/独立六API ELF通过，普通镜像无PWM
+入口。尚未接DTB资源、时钟/pin/GPIO生命周期或输出节点；serialiser/FIFO/
+DMA/M-S模式和音频/物理波形验收仍未完成。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

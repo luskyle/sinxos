@@ -1352,3 +1352,14 @@ ARM64硬件配置编译真实库、普通ELF/镜像和强制五API独立ELF，�
 解析符号并实际带入pinctrl输出，普通镜像无AUX bus/core调用。证据
 `/tmp/sinxos-aux-spi-bus-manifest-20261221.json`。仍无实际gate/clock平台
 provider、可写pinctrl policy、task mutex、OS节点、指定外设或真机证据。
+
+BCM2711 PWM公共核心回归（2026-12-21）：新增 `tests/pwm/run_tests.sh`，直接
+链接真实 `bcm2711_pwm.c` 与独立双通道寄存器模型，ASan/UBSan运行23组场景、
+100个初始化/apply/restore MMIO故障边界。覆盖range/duty、极性/SBIT、双通道
+启停改写顺序、运行中先停再改RNG/DAT、固定/显式ceiling、重入、保留原静态
+配置、外部漂移、失败恢复和FAULT显式解除。18份错误源码全部编译成功并被
+断言拒绝，前后基线通过；配置隔离验证默认关闭并拒绝缺ARM64/FLAT/SMP。
+QEMU和实际板ARM64实际库、普通ELF/镜像、强制六API ELF通过，普通镜像无
+PWM入口，独立ELF无未解析符号。证据
+`/tmp/sinxos-pwm-manifest-20261221.json`。尚无PWM资源/时钟/引脚/provider/
+OS入口、FIFO/DMA/serialiser/M-S、音频或真机波形验收。
