@@ -14,6 +14,11 @@
 #define HCI_GATT_SERVER_MAX_VALUE 512u
 #define HCI_GATT_SERVER_PERMISSION_READ 0x01u
 #define HCI_GATT_SERVER_PERMISSION_WRITE 0x02u
+#define HCI_GATT_SERVER_SECURITY_NONE 0x00u
+#define HCI_GATT_SERVER_SECURITY_ENCRYPTED 0x01u
+#define HCI_GATT_SERVER_SECURITY_AUTHENTICATED 0x02u
+#define HCI_GATT_SERVER_MIN_KEY_SIZE 7u
+#define HCI_GATT_SERVER_MAX_KEY_SIZE 16u
 #define HCI_GATT_SERVER_PRIMARY_SERVICE_UUID 0x2800u
 #define HCI_GATT_SERVER_CCCD_UUID 0x2902u
 #define HCI_GATT_SERVER_PREPARE_CHUNKS 8u
@@ -53,6 +58,8 @@ struct hci_gatt_server_attribute_s
   uint8_t *value; /* Caller-owned mutable storage, max_value_length bytes. */
   uint16_t value_length;
   uint16_t max_value_length;
+  uint8_t security; /* Minimum NONE/ENCRYPTED/AUTHENTICATED link level. */
+  uint8_t minimum_key_size; /* 0 or 7..16 when security is non-NONE. */
 };
 
 struct hci_gatt_server_s
@@ -67,6 +74,8 @@ struct hci_gatt_server_s
   uint16_t local_mtu; /* Advertised server receive MTU, 23..517. */
   uint16_t peer_mtu;
   uint16_t mtu;       /* Effective ATT_MTU, initially 23. */
+  uint8_t security_level; /* Link state set by the owning session. */
+  uint8_t encryption_key_size;
   uint8_t state;
   uint8_t result;
   uint8_t error_code;
@@ -87,13 +96,29 @@ struct hci_gatt_server_s
 
 /* Bind one healthy exclusive ACL handle and copy up to 24 strictly ascending
  * attribute definitions. Each UUID is 2 or 16 wire-order bytes; permissions
- * contain READ/WRITE bits only. Caller-owned value storage lives through the
- * server lifetime. No wire operation occurs. */
+ * contain READ/WRITE bits only while security separately requests NONE,
+ * ENCRYPTED or AUTHENTICATED access and an optional 7..16-byte key minimum.
+ * Caller-owned value storage lives through the server lifetime. New servers
+ * start with no link security; the owner must call set_security before
+ * admitting protected operations. No wire operation occurs. */
 int hci_gatt_server_initialize(
   struct hci_gatt_server_s *server, struct hci_acl_tx_s *tx,
   uint16_t handle, uint16_t local_mtu,
   const struct hci_gatt_server_attribute_s *attributes,
   unsigned int attribute_count);
+
+/* Publish the current link security of the exclusive handle. NONE requires
+ * encryption_key_size 0; ENCRYPTED/AUTHENTICATED require 7..16. This rejects
+ * active output, pending input, indications or prepared writes so an access
+ * cannot have its authorization changed midway. No wire operation occurs. */
+int hci_gatt_server_set_security(struct hci_gatt_server_s *server,
+                                 uint8_t security_level,
+                                 uint8_t encryption_key_size);
+
+/* Report the security state last published by set_security. */
+int hci_gatt_server_get_security(
+  const struct hci_gatt_server_s *server, uint8_t *security_level,
+  uint8_t *encryption_key_size);
 
 /* Queue one notification or indication for an existing attribute. This API
  * does not infer CCCD associations; callers check subscription(handle) for the

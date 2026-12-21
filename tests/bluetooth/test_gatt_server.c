@@ -111,39 +111,40 @@ static void attributes(struct hci_gatt_server_attribute_s out[9])
   memset(out, 0, 9 * sizeof(*out));
   out[0] = (struct hci_gatt_server_attribute_s)
     {1, 2, {0x00, 0x28}, HCI_GATT_SERVER_PERMISSION_READ,
-     (uint8_t *)service16, 2, 2};
+     (uint8_t *)service16, 2, 2, 0, 0};
   out[1] = (struct hci_gatt_server_attribute_s)
     {2, 2, {0x03, 0x28}, HCI_GATT_SERVER_PERMISSION_READ,
      (uint8_t *)declaration16, sizeof(declaration16),
-     sizeof(declaration16)};
+     sizeof(declaration16), 0, 0};
   out[2] = (struct hci_gatt_server_attribute_s)
     {3, 2, {0x00, 0x2a},
      HCI_GATT_SERVER_PERMISSION_READ | HCI_GATT_SERVER_PERMISSION_WRITE,
-     device_name, (uint16_t)strlen((char *)device_name), sizeof(device_name)};
+     device_name, (uint16_t)strlen((char *)device_name), sizeof(device_name),
+     0, 0};
   out[3] = (struct hci_gatt_server_attribute_s)
     {4, 2, {0x02, 0x29},
      HCI_GATT_SERVER_PERMISSION_READ | HCI_GATT_SERVER_PERMISSION_WRITE,
-     cccd_device, 2, 2};
+     cccd_device, 2, 2, 0, 0};
   out[4] = (struct hci_gatt_server_attribute_s)
     {5, 2, {0x00, 0x28}, HCI_GATT_SERVER_PERMISSION_READ,
-     (uint8_t *)servicecustom, 2, 2};
+     (uint8_t *)servicecustom, 2, 2, 0, 0};
   out[5] = (struct hci_gatt_server_attribute_s)
     {6, 2, {0x03, 0x28}, HCI_GATT_SERVER_PERMISSION_READ,
      (uint8_t *)declarationcustom, sizeof(declarationcustom),
-     sizeof(declarationcustom)};
+     sizeof(declarationcustom), 0, 0};
   out[6] = (struct hci_gatt_server_attribute_s)
     {7, 2, {0x01, 0xff},
      HCI_GATT_SERVER_PERMISSION_READ | HCI_GATT_SERVER_PERMISSION_WRITE,
      characteristic_value, sizeof(characteristic_value),
-     sizeof(characteristic_value)};
+     sizeof(characteristic_value), 0, 0};
   out[7] = (struct hci_gatt_server_attribute_s)
     {8, 2, {0x02, 0x29},
      HCI_GATT_SERVER_PERMISSION_READ | HCI_GATT_SERVER_PERMISSION_WRITE,
-     cccd_custom, 2, 2};
+     cccd_custom, 2, 2, 0, 0};
   out[8] = (struct hci_gatt_server_attribute_s)
     {9, 16, {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16},
      HCI_GATT_SERVER_PERMISSION_READ, (uint8_t *)descriptor_type,
-     sizeof(descriptor_type), sizeof(descriptor_type)};
+     sizeof(descriptor_type), sizeof(descriptor_type), 0, 0};
 }
 
 static void setup(struct hci_transport_s *transport, struct hci_acl_tx_s *tx,
@@ -183,6 +184,22 @@ static void complete_previous(struct hci_gatt_server_s *server)
   bool received = false;
   assert(!hci_gatt_server_receive(server, 1000, NULL, NULL, &received) &&
          received && server->state == HCI_GATT_SERVER_WAITING);
+}
+
+static void request_error(struct hci_gatt_server_s *server,
+                          const uint8_t *pdu, size_t length,
+                          uint8_t opcode, uint16_t handle, uint8_t error)
+{
+  request(server, pdu, length, HCI_GATT_SERVER_ERROR_QUEUED);
+  assert(hci_gatt_server_pump(server, 1000) == 1 &&
+         server->state == HCI_GATT_SERVER_WAITING);
+  uint8_t response[ATT_MAX_PDU];
+  size_t response_length;
+  sent_att(model.write_count - 1u, response, &response_length);
+  assert(response_length == 5 && response[0] == ATT_OP_ERROR_RESPONSE &&
+         response[1] == opcode && response[2] == (uint8_t)handle &&
+         response[3] == (uint8_t)(handle >> 8) && response[4] == error);
+  complete_previous(server);
 }
 
 static void initial_reads_blob_and_mtu(void)
@@ -581,7 +598,7 @@ static void find_information_mtu_bound(void)
     {
       attrs[i] = (struct hci_gatt_server_attribute_s)
         {(uint16_t)(i + 1), 2, {1, 0x2a}, HCI_GATT_SERVER_PERMISSION_READ,
-         &dummy, 0, 0};
+         &dummy, 0, 0, 0, 0};
     }
   assert(!hci_transport_initialize(&transport, &ops));
   assert(!hci_acl_tx_initialize(&tx, &transport, 128, 4));
@@ -597,6 +614,140 @@ static void find_information_mtu_bound(void)
   assert(length == 22 && pdu[0] == ATT_OP_FIND_INFORMATION_RESPONSE &&
          pdu[1] == 1 && pdu[2] == 1 && pdu[18] == 5 && pdu[19] == 0);
   complete_previous(&server);
+  assert(!hci_gatt_server_uninitialize(&server));
+}
+
+static void security_requirements_and_state(void)
+{
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_server_s server;
+  struct hci_gatt_server_attribute_s attrs[9];
+  uint8_t pdu[ATT_MAX_PDU];
+  size_t length;
+  uint8_t security;
+  uint8_t key_size;
+  memset(&model, 0, sizeof(model));
+  memset(&transport, 0, sizeof(transport));
+  memset(&tx, 0, sizeof(tx));
+  memset(&server, 0, sizeof(server));
+  memset(device_name, 0, sizeof(device_name));
+  memcpy(device_name, "node", 4);
+  attributes(attrs);
+  attrs[2].security = HCI_GATT_SERVER_SECURITY_ENCRYPTED;
+  attrs[2].minimum_key_size = 16;
+  attrs[6].security = HCI_GATT_SERVER_SECURITY_AUTHENTICATED;
+  attrs[6].minimum_key_size = 15;
+  assert(!hci_transport_initialize(&transport, &ops));
+  assert(!hci_acl_tx_initialize(&tx, &transport, 128, 4));
+  assert(!hci_gatt_server_initialize(&server, &tx, 0x345, 64, attrs, 9));
+  assert(!hci_gatt_server_get_security(&server, &security, &key_size) &&
+         security == HCI_GATT_SERVER_SECURITY_NONE && key_size == 0);
+  assert(hci_gatt_server_get_security(NULL, &security, &key_size) == -EINVAL);
+  assert(hci_gatt_server_get_security(&server, NULL, &key_size) == -EINVAL);
+  assert(hci_gatt_server_get_security(&server, &security, NULL) == -EINVAL);
+  struct hci_gatt_server_s invalid;
+  memset(&invalid, 0, sizeof(invalid));
+  assert(hci_gatt_server_get_security(&invalid, &security, &key_size) ==
+         -ENODEV);
+
+  const uint8_t read3[] = {ATT_OP_READ_REQUEST, 3, 0};
+  const uint8_t read_blob7[] = {ATT_OP_READ_BLOB_REQUEST, 7, 0, 0, 0};
+  const uint8_t write3[] = {ATT_OP_WRITE_REQUEST, 3, 0, 'X'};
+  const uint8_t command3[] = {ATT_OP_WRITE_COMMAND, 3, 0, 'Y'};
+  const uint8_t prepare3[] = {ATT_OP_PREPARE_WRITE_REQUEST, 3, 0, 0, 0, 'Z'};
+  request_error(&server, read3, sizeof(read3), ATT_OP_READ_REQUEST, 3,
+                ATT_ERROR_INSUFFICIENT_ENCRYPTION);
+  request_error(&server, read_blob7, sizeof(read_blob7),
+                ATT_OP_READ_BLOB_REQUEST, 7,
+                ATT_ERROR_INSUFFICIENT_ENCRYPTION);
+  request_error(&server, write3, sizeof(write3), ATT_OP_WRITE_REQUEST, 3,
+                ATT_ERROR_INSUFFICIENT_ENCRYPTION);
+  append_att(command3, sizeof(command3));
+  bool received = false;
+  assert(!hci_gatt_server_receive(&server, 1000, NULL, NULL, &received) &&
+         received && server.result == HCI_GATT_SERVER_COMMAND_REJECTED &&
+         server.error_code == ATT_ERROR_INSUFFICIENT_ENCRYPTION &&
+         server.state == HCI_GATT_SERVER_WAITING && !memcmp(device_name, "node", 4));
+  request_error(&server, prepare3, sizeof(prepare3),
+                ATT_OP_PREPARE_WRITE_REQUEST, 3,
+                ATT_ERROR_INSUFFICIENT_ENCRYPTION);
+  assert(!server.prepare_active);
+
+  assert(hci_gatt_server_set_security(NULL, HCI_GATT_SERVER_SECURITY_NONE, 0) ==
+         -ENODEV);
+  assert(hci_gatt_server_set_security(&server, 3, 16) == -EINVAL);
+  assert(hci_gatt_server_set_security(&server, HCI_GATT_SERVER_SECURITY_NONE,
+                                      7) == -EINVAL);
+  assert(hci_gatt_server_set_security(&server,
+                                      HCI_GATT_SERVER_SECURITY_ENCRYPTED, 6) ==
+         -EINVAL);
+  assert(hci_gatt_server_set_security(&server,
+                                      HCI_GATT_SERVER_SECURITY_ENCRYPTED, 17) ==
+         -EINVAL);
+  assert(hci_gatt_server_set_security(&server,
+                                      HCI_GATT_SERVER_SECURITY_AUTHENTICATED,
+                                      0) == -EINVAL);
+  assert(!hci_gatt_server_set_security(&server,
+                                       HCI_GATT_SERVER_SECURITY_ENCRYPTED, 15));
+  assert(!hci_gatt_server_get_security(&server, &security, &key_size) &&
+         security == HCI_GATT_SERVER_SECURITY_ENCRYPTED && key_size == 15);
+  request_error(&server, read3, sizeof(read3), ATT_OP_READ_REQUEST, 3,
+                ATT_ERROR_INSUFFICIENT_ENCRYPTION_KEY_SIZE);
+  request_error(&server, read_blob7, sizeof(read_blob7),
+                ATT_OP_READ_BLOB_REQUEST, 7,
+                ATT_ERROR_INSUFFICIENT_AUTHENTICATION);
+  request_error(&server, write3, sizeof(write3), ATT_OP_WRITE_REQUEST, 3,
+                ATT_ERROR_INSUFFICIENT_ENCRYPTION_KEY_SIZE);
+  assert(!memcmp(device_name, "node", 4));
+
+  assert(!hci_gatt_server_set_security(&server,
+                                       HCI_GATT_SERVER_SECURITY_ENCRYPTED, 16));
+  request(&server, read3, sizeof(read3), HCI_GATT_SERVER_READ_COMPLETE);
+  assert(hci_gatt_server_set_security(&server,
+                                      HCI_GATT_SERVER_SECURITY_AUTHENTICATED,
+                                      16) == -EBUSY);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+  request_error(&server, read_blob7, sizeof(read_blob7),
+                ATT_OP_READ_BLOB_REQUEST, 7,
+                ATT_ERROR_INSUFFICIENT_AUTHENTICATION);
+  assert(!hci_gatt_server_set_security(&server,
+                                       HCI_GATT_SERVER_SECURITY_AUTHENTICATED,
+                                       16));
+
+  const uint8_t read7[] = {ATT_OP_READ_REQUEST, 7, 0};
+  request(&server, read7, sizeof(read7), HCI_GATT_SERVER_READ_COMPLETE);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  sent_att(model.write_count - 1u, pdu, &length);
+  assert(length == 23 && pdu[0] == ATT_OP_READ_RESPONSE &&
+         !memcmp(pdu + 1, characteristic_value, 22));
+  complete_previous(&server);
+  const uint8_t write7[] = {ATT_OP_WRITE_REQUEST, 7, 0, 'q'};
+  request(&server, write7, sizeof(write7), HCI_GATT_SERVER_WRITE_COMPLETE);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+  assert(characteristic_value[0] == 'q');
+
+  request(&server, prepare3, sizeof(prepare3),
+          HCI_GATT_SERVER_PREPARE_WRITE_RESPONSE);
+  assert(hci_gatt_server_pump(&server, 1000) == 1);
+  complete_previous(&server);
+  assert(server.prepare_active &&
+         hci_gatt_server_set_security(&server,
+                                      HCI_GATT_SERVER_SECURITY_ENCRYPTED, 16) ==
+           -EBUSY);
+  server.security_level = HCI_GATT_SERVER_SECURITY_NONE;
+  server.encryption_key_size = 0;
+  const uint8_t execute[] = {ATT_OP_EXECUTE_WRITE_REQUEST, 1};
+  request_error(&server, execute, sizeof(execute),
+                ATT_OP_EXECUTE_WRITE_REQUEST, 3,
+                ATT_ERROR_INSUFFICIENT_ENCRYPTION);
+  assert(!server.prepare_active &&
+         !memcmp(device_name, "node", 4) &&
+         !hci_gatt_server_set_security(&server,
+                                       HCI_GATT_SERVER_SECURITY_AUTHENTICATED,
+                                       16));
   assert(!hci_gatt_server_uninitialize(&server));
 }
 
@@ -640,6 +791,22 @@ static void validation_faults_and_events(void)
   assert(hci_gatt_server_initialize(&server, &tx, 1, 23, attrs, 9) ==
          -EINVAL);
   attrs[0].max_value_length = 2;
+  attrs[0].security = 3;
+  assert(hci_gatt_server_initialize(&server, &tx, 1, 23, attrs, 9) ==
+         -EINVAL);
+  attrs[0].security = HCI_GATT_SERVER_SECURITY_NONE;
+  attrs[0].minimum_key_size = 7;
+  assert(hci_gatt_server_initialize(&server, &tx, 1, 23, attrs, 9) ==
+         -EINVAL);
+  attrs[0].security = HCI_GATT_SERVER_SECURITY_ENCRYPTED;
+  attrs[0].minimum_key_size = 6;
+  assert(hci_gatt_server_initialize(&server, &tx, 1, 23, attrs, 9) ==
+         -EINVAL);
+  attrs[0].minimum_key_size = 17;
+  assert(hci_gatt_server_initialize(&server, &tx, 1, 23, attrs, 9) ==
+         -EINVAL);
+  attrs[0].security = 0;
+  attrs[0].minimum_key_size = 0;
   assert(!hci_gatt_server_initialize(&server, &tx, 0x345, 23, attrs, 9));
   const uint8_t hardware[] = {4, 0x10, 1, 0x42};
   append_bytes(hardware, sizeof(hardware));
@@ -667,6 +834,7 @@ int main(void)
   discovery_and_writes();
   notifications_indications_and_backpressure();
   find_information_mtu_bound();
+  security_requirements_and_state();
   validation_faults_and_events();
   puts("GATT server tests passed.");
   return 0;

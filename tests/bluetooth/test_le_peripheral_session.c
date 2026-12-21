@@ -387,15 +387,21 @@ static void full_peripheral_lifecycle(void)
   struct hci_gatt_server_attribute_s gatt_attributes[3] =
     {
       {1, 2, {0x00, 0x28}, HCI_GATT_SERVER_PERMISSION_READ,
-       service_uuid, 2, 2},
+       service_uuid, 2, 2, 0, 0},
       {2, 2, {0x03, 0x28}, HCI_GATT_SERVER_PERMISSION_READ,
-       declaration, sizeof(declaration), sizeof(declaration)},
+       declaration, sizeof(declaration), sizeof(declaration), 0, 0},
       {3, 2, {0x01, 0x12},
        HCI_GATT_SERVER_PERMISSION_READ | HCI_GATT_SERVER_PERMISSION_WRITE,
-       gatt_value, 3, sizeof(gatt_value)}
+       gatt_value, 3, sizeof(gatt_value), 0, 0}
     };
   assert(!hci_le_peripheral_session_gatt_initialize(
            &session, 64, gatt_attributes, 3));
+  uint8_t gatt_security;
+  uint8_t gatt_key_size;
+  assert(!hci_gatt_server_get_security(&session.gatt, &gatt_security,
+                                       &gatt_key_size) &&
+         gatt_security == HCI_GATT_SERVER_SECURITY_ENCRYPTED &&
+         gatt_key_size == session.smp.responder.encryption_key_size);
   const uint8_t att_read[] = {ATT_OP_READ_REQUEST, 3, 0};
   tail = att_packet(input_tail, 0, att_read, sizeof(att_read));
   memcpy(model.input + model.input_length, input_tail, tail);
@@ -598,10 +604,62 @@ static void pairing_failure_maps_to_failed(void)
          session.smp.failure_reason == SMP_ERROR_INVALID_PARAMETERS);
 }
 
+static void gatt_security_projection(void)
+{
+  struct hci_transport_s transport;
+  struct hci_le_peripheral_session_s session;
+  uint8_t value[1] = {1};
+  const struct hci_gatt_server_attribute_s attribute =
+    {1, 2, {0x00, 0x28}, HCI_GATT_SERVER_PERMISSION_READ,
+     value, 1, 1, 0, 0};
+  static const uint8_t methods[] =
+    {HCI_SMP_RESPONDER_METHOD_JUST_WORKS,
+     HCI_SMP_RESPONDER_METHOD_NUMERIC_COMPARISON,
+     HCI_SMP_RESPONDER_METHOD_PASSKEY_DISPLAY,
+     HCI_SMP_RESPONDER_METHOD_PASSKEY_ENTRY};
+  static const uint8_t levels[] =
+    {HCI_GATT_SERVER_SECURITY_ENCRYPTED,
+     HCI_GATT_SERVER_SECURITY_AUTHENTICATED,
+     HCI_GATT_SERVER_SECURITY_AUTHENTICATED,
+     HCI_GATT_SERVER_SECURITY_AUTHENTICATED};
+  uint8_t dummy = 0;
+  setup_transport(&transport, &dummy, 0);
+  memset(&session, 0, sizeof(session));
+  assert(!hci_acl_tx_initialize(&session.acl_tx, &transport, 128, 4));
+  session.identity = &session;
+  session.transport = &transport;
+  session.handle = 0x345;
+  session.state = HCI_LE_PERIPHERAL_SESSION_ENCRYPTED;
+  for (unsigned int i = 0; i < sizeof(methods); i++)
+    {
+      session.smp.responder.method = methods[i];
+      session.smp.responder.encryption_key_size = 16;
+      assert(!hci_le_peripheral_session_gatt_initialize(
+               &session, 64, &attribute, 1));
+      uint8_t level;
+      uint8_t key_size;
+      assert(!hci_gatt_server_get_security(&session.gatt, &level, &key_size) &&
+             level == levels[i] && key_size == 16);
+      assert(!hci_gatt_server_uninitialize(&session.gatt));
+    }
+  session.smp.responder.method = HCI_SMP_RESPONDER_METHOD_NONE;
+  session.smp.responder.encryption_key_size = 16;
+  assert(hci_le_peripheral_session_gatt_initialize(
+           &session, 64, &attribute, 1) == -EPROTO &&
+         session.gatt.identity == NULL);
+  session.smp.responder.method = HCI_SMP_RESPONDER_METHOD_JUST_WORKS;
+  session.smp.responder.encryption_key_size = 6;
+  assert(hci_le_peripheral_session_gatt_initialize(
+           &session, 64, &attribute, 1) == -EINVAL &&
+         session.gatt.identity == NULL);
+  assert(!hci_acl_tx_uninitialize(&session.acl_tx));
+}
+
 int main(void)
 {
   full_peripheral_lifecycle();
   connection_failure_and_validation();
+  gatt_security_projection();
   pairing_failure_maps_to_failed();
   puts("HCI LE peripheral session tests passed.");
   return 0;

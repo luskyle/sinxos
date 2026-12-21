@@ -77,6 +77,47 @@ static bool type_uuid16(const struct hci_gatt_server_attribute_s *attribute,
   return attribute->type_length == 2 && little16(attribute->type) == uuid;
 }
 
+static bool attribute_security_valid(
+  const struct hci_gatt_server_attribute_s *attribute)
+{
+  if (attribute->security > HCI_GATT_SERVER_SECURITY_AUTHENTICATED)
+    {
+      return false;
+    }
+  if (attribute->security == HCI_GATT_SERVER_SECURITY_NONE)
+    {
+      return attribute->minimum_key_size == 0;
+    }
+  return attribute->minimum_key_size == 0 ||
+         (attribute->minimum_key_size >= HCI_GATT_SERVER_MIN_KEY_SIZE &&
+          attribute->minimum_key_size <= HCI_GATT_SERVER_MAX_KEY_SIZE);
+}
+
+static uint8_t security_error(
+  const struct hci_gatt_server_s *server,
+  const struct hci_gatt_server_attribute_s *attribute)
+{
+  if (attribute->security == HCI_GATT_SERVER_SECURITY_NONE)
+    {
+      return 0;
+    }
+  if (server->security_level == HCI_GATT_SERVER_SECURITY_NONE)
+    {
+      return ATT_ERROR_INSUFFICIENT_ENCRYPTION;
+    }
+  if (attribute->security == HCI_GATT_SERVER_SECURITY_AUTHENTICATED &&
+      server->security_level < HCI_GATT_SERVER_SECURITY_AUTHENTICATED)
+    {
+      return ATT_ERROR_INSUFFICIENT_AUTHENTICATION;
+    }
+  if (attribute->minimum_key_size != 0 &&
+      server->encryption_key_size < attribute->minimum_key_size)
+    {
+      return ATT_ERROR_INSUFFICIENT_ENCRYPTION_KEY_SIZE;
+    }
+  return 0;
+}
+
 static int queue_pdu(struct hci_gatt_server_s *server, const uint8_t *pdu,
                      size_t length, uint8_t result)
 {
@@ -424,6 +465,11 @@ static int read_request(struct hci_gatt_server_s *server,
       return error_response(server, request->opcode, handle,
                             ATT_ERROR_READ_NOT_PERMITTED);
     }
+  uint8_t error = security_error(server, attribute);
+  if (error != 0)
+    {
+      return error_response(server, request->opcode, handle, error);
+    }
   size_t length = attribute->value_length < server->mtu - 1u ?
     attribute->value_length : server->mtu - 1u;
   uint8_t pdu[ATT_MAX_PDU];
@@ -460,6 +506,11 @@ static int read_blob(struct hci_gatt_server_s *server,
       return error_response(server, request->opcode, parsed.handle,
                             ATT_ERROR_READ_NOT_PERMITTED);
     }
+  uint8_t error = security_error(server, attribute);
+  if (error != 0)
+    {
+      return error_response(server, request->opcode, parsed.handle, error);
+    }
   if (attribute->value_length <= server->mtu - 1u)
     {
       return error_response(server, request->opcode, parsed.handle,
@@ -488,8 +539,10 @@ static int read_blob(struct hci_gatt_server_s *server,
   return fail(server, ret);
 }
 
-static uint8_t write_error(const struct hci_gatt_server_attribute_s *attribute,
-                           uint16_t len, uint8_t opcode)
+static uint8_t write_error(
+  const struct hci_gatt_server_s *server,
+  const struct hci_gatt_server_attribute_s *attribute, uint16_t len,
+  uint8_t opcode)
 {
   if (attribute == NULL)
     {
@@ -498,6 +551,11 @@ static uint8_t write_error(const struct hci_gatt_server_attribute_s *attribute,
   if ((attribute->permissions & HCI_GATT_SERVER_PERMISSION_WRITE) == 0)
     {
       return ATT_ERROR_WRITE_NOT_PERMITTED;
+    }
+  uint8_t error = security_error(server, attribute);
+  if (error != 0)
+    {
+      return error;
     }
   if (len > attribute->max_value_length)
     {
@@ -529,7 +587,7 @@ static int write_request(struct hci_gatt_server_s *server,
   uint8_t error = server->prepare_active &&
     write.handle == server->prepare_handle ?
     ATT_ERROR_PREPARE_QUEUE_FULL :
-    write_error(attribute, write.value_length, request->opcode);
+    write_error(server, attribute, write.value_length, request->opcode);
   if (error == 0 && type_uuid16(attribute, HCI_GATT_SERVER_CCCD_UUID) &&
       (write.value_length != 2 || little16(write.value) > 3u))
     {
@@ -600,6 +658,11 @@ static int prepare_write(struct hci_gatt_server_s *server,
     {
       return error_response(server, request->opcode, parsed.handle,
                             ATT_ERROR_WRITE_NOT_PERMITTED);
+    }
+  uint8_t error = security_error(server, attribute);
+  if (error != 0)
+    {
+      return error_response(server, request->opcode, parsed.handle, error);
     }
   if (parsed.value_length > attribute->max_value_length ||
       parsed.offset > attribute->max_value_length ||
@@ -690,15 +753,21 @@ static int execute_write(struct hci_gatt_server_s *server,
     {
       error = ATT_ERROR_WRITE_NOT_PERMITTED;
     }
-  else if (server->prepare_length > attribute->max_value_length)
+  else
     {
-      error = ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
-    }
-  else if (type_uuid16(attribute, HCI_GATT_SERVER_CCCD_UUID) &&
-           (server->prepare_length != 2 ||
-            little16(server->prepare_value) > 3u))
-    {
-      error = ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+      error = security_error(server, attribute);
+      if (error == 0 &&
+          server->prepare_length > attribute->max_value_length)
+        {
+          error = ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+        }
+      else if (error == 0 &&
+               type_uuid16(attribute, HCI_GATT_SERVER_CCCD_UUID) &&
+               (server->prepare_length != 2 ||
+                little16(server->prepare_value) > 3u))
+        {
+          error = ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+        }
     }
   if (error != 0)
     {
@@ -910,6 +979,7 @@ int hci_gatt_server_initialize(
           (attribute->permissions &
            (uint8_t)~(HCI_GATT_SERVER_PERMISSION_READ |
                       HCI_GATT_SERVER_PERMISSION_WRITE)) != 0 ||
+          !attribute_security_valid(attribute) ||
           attribute->value_length > attribute->max_value_length ||
           attribute->max_value_length > HCI_GATT_SERVER_MAX_VALUE ||
           (attribute->max_value_length != 0 && attribute->value == NULL) ||
@@ -931,6 +1001,52 @@ int hci_gatt_server_initialize(
   hci_acl_reassembly_begin(&server->reassembly);
   server->state = HCI_GATT_SERVER_WAITING;
   server->identity = server;
+  return 0;
+}
+
+int hci_gatt_server_set_security(struct hci_gatt_server_s *server,
+                                 uint8_t security_level,
+                                 uint8_t encryption_key_size)
+{
+  if (!health(server))
+    {
+      return valid(server) ? -EUCLEAN : -ENODEV;
+    }
+  if (security_level > HCI_GATT_SERVER_SECURITY_AUTHENTICATED ||
+      (security_level == HCI_GATT_SERVER_SECURITY_NONE ?
+       encryption_key_size != 0 :
+       encryption_key_size < HCI_GATT_SERVER_MIN_KEY_SIZE ||
+       encryption_key_size > HCI_GATT_SERVER_MAX_KEY_SIZE))
+    {
+      return -EINVAL;
+    }
+  if (server->state != HCI_GATT_SERVER_WAITING || tx_active(server) ||
+      server->pending_input || server->indication_pending ||
+      server->prepare_active)
+    {
+      return -EBUSY;
+    }
+  server->security_level = security_level;
+  server->encryption_key_size = security_level ==
+    HCI_GATT_SERVER_SECURITY_NONE ? 0 : encryption_key_size;
+  return 0;
+}
+
+int hci_gatt_server_get_security(
+  const struct hci_gatt_server_s *server, uint8_t *security_level,
+  uint8_t *encryption_key_size)
+{
+  if (server == NULL || security_level == NULL ||
+      encryption_key_size == NULL)
+    {
+      return -EINVAL;
+    }
+  if (!valid(server))
+    {
+      return -ENODEV;
+    }
+  *security_level = server->security_level;
+  *encryption_key_size = server->encryption_key_size;
   return 0;
 }
 

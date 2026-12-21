@@ -496,7 +496,9 @@ config GATT_SERVER
 	  Serve a bounded caller-owned UUID16/UUID128 attribute table over ATT
 	  CID4: MTU exchange, service/characteristic/descriptor discovery, reads,
 	  blobs, writes, CCCD subscription inspection, notifications and confirmed
-	  indications. No security policy, advertising session or hardware boot.
+	  indications. Attribute security levels enforce encrypted/authenticated
+	  link state and optional key-size minimums on value access. No user-consent
+	  callback, multi-connection policy, advertising session or hardware boot.
 
 config GATT_WORKER
 	bool "Bluetooth bounded cooperative GATT operation worker"

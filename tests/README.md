@@ -2218,3 +2218,14 @@ BCM4345C0资源构建的真实BSP ARM64库/普通ELF/镜像/强制十五API组�
 和`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bt-runtime-persist-20261222-final-archive`；
 尚无板级目录/根密钥供给、平台RNG、boot/worker/
 CLI配置或真实FAT/BCM4345验收。
+
+GATT服务端安全授权回归（2026-12-22）：扩展`test_gatt_server.c`验证属性安全级、
+密钥长度、set/get忙状态，以及无安全/短密钥/仅加密/认证四级下的读、Blob、写、
+命令、Prepare与Execute重检；未授权操作保持属性不变，命令无响应。
+`test_le_peripheral_session.c`验证Just Works→ENCRYPTED、Numeric/Passkey→
+AUTHENTICATED及协商密钥长度投影，未知方法或非法长度清理服务端。新增20份GATT+
+6份外设会话反向控制后累计71/34份全部被测试拒绝；完整蓝牙回归及真实BSP ARM64
+库/普通ELF/镜像/强制七API组合ELF通过。证据与归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gatt-security-20261222-arm64`和
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gatt-security-20261222-final-archive`；
+尚无应用授权回调、多连接策略、签名写或真机GATT安全验收。

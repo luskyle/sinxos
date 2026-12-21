@@ -1134,3 +1134,26 @@ step短接恢复、正常close卸载和失败恢复。25份错误实现全部编
 和`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bt-runtime-persist-20261222-final-archive`。
 尚无板级目录与根密钥安全供给/托管、平台RNG
 接线、boot/worker/CLI调用、真实FAT断电或板卡验收，`hardware_verified=false`。
+
+`GATT_SERVER`属性新增独立`security`与`minimum_key_size`：每个读写操作在权限位之后
+检查NONE/ENCRYPTED/AUTHENTICATED最低链路级及可选7..16字节密钥下限。未加密时受保护
+读/Blob/写/命令/Prepare/Execute返回`Insufficient Encryption`，仅加密但要求认证时
+返回`Insufficient Authentication`，密钥过短返回`Insufficient Encryption Key Size`；
+Write Command仍不响应且报告COMMAND_REJECTED，值不变。Prepare不暂存越权值，
+Execute重新核对安全状态，失败清除暂存且不提交。结构发现不被属性值权限阻塞。
+
+新服务默认NONE；`hci_gatt_server_set_security`校验链路级与密钥长度，并在输出槽、
+延迟输入、未确认指示或Prepare活动时返回EBUSY，`get_security`读取当前快照。
+`HCI_LE_PERIPHERAL_SESSION`挂载服务端时把Just Works映射为ENCRYPTED，把Numeric/
+Passkey映射为AUTHENTICATED，并传入协商的加密密钥长度；未知方法或非法长度清除
+刚初始化的服务端并返回错误。
+
+模型覆盖无安全、15字节不足、16字节加密、认证升级、读/Blob/写/命令/Prepare拒绝、
+Execute降级重检、权限与安全顺序、忙状态拒绝及Just Works/Numeric/Passkey映射。
+GATT服务端反向控制由51增至71、外设会话由28增至34，新增26份全部编译成功并被测试
+拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制七API组合ELF通过，强制
+ELF无未解析符号，普通镜像无GATT服务端或外设会话入口。证据与归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gatt-security-20261222-arm64`和
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gatt-security-20261222-final-archive`。
+尚无应用授权回调、多连接安全策略、签名写、真实BCM4345或板卡GATT验收，
+`hardware_verified=false`。

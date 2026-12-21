@@ -433,6 +433,37 @@ int hci_le_peripheral_session_gatt_initialize(
   int ret = hci_gatt_server_initialize(
     &session->gatt, &session->acl_tx, session->handle, local_mtu,
     attributes, attribute_count);
+  if (ret == 0)
+    {
+      uint8_t security_level;
+      if (session->smp.responder.method ==
+          HCI_SMP_RESPONDER_METHOD_JUST_WORKS)
+        {
+          security_level = HCI_GATT_SERVER_SECURITY_ENCRYPTED;
+        }
+      else if (session->smp.responder.method >=
+                 HCI_SMP_RESPONDER_METHOD_NUMERIC_COMPARISON &&
+               session->smp.responder.method <=
+                 HCI_SMP_RESPONDER_METHOD_PASSKEY_ENTRY)
+        {
+          security_level = HCI_GATT_SERVER_SECURITY_AUTHENTICATED;
+        }
+      else
+        {
+          ret = -EPROTO;
+          security_level = HCI_GATT_SERVER_SECURITY_NONE;
+        }
+      if (ret == 0)
+        {
+          ret = hci_gatt_server_set_security(
+            &session->gatt, security_level,
+            session->smp.responder.encryption_key_size);
+        }
+      if (ret < 0)
+        {
+          (void)hci_gatt_server_uninitialize(&session->gatt);
+        }
+    }
   return ret;
 }
 

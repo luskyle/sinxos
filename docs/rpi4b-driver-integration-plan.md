@@ -1276,6 +1276,16 @@ Responder重连与多连接调度；全部20类硬件目标仍未完成。
 下一步选择板级持久目录并接入安全根密钥下发、平台RNG和运行时加载/保存；尚需真实
 FAT断电/介质故障与板卡验收。
 
+2026-12-22 GATT链路安全后续：GATT服务端属性新增独立NONE/ENCRYPTED/AUTHENTICATED
+安全级、可选7..16字节密钥下限及上下文set/get API；读、Blob、写、命令、Prepare/
+Execute在权限后返回Encryption/Authentication/KeySize不足，命令无响应且拒绝，Execute
+重新核对并保证失败不提交。set_security拒绝活动输出、延迟输入、未确认指示或Prepare
+修改。外设会话挂载服务时从真实配对方法/密钥长度自动发布Just Works加密或Numeric/
+Passkey认证状态，未知方法/长度清除服务端。新增20份GATT+6份外设会话反向控制，累计
+71/34份、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制七API组合ELF通过，
+`hardware_verified=false`。下一步补应用级授权/多连接策略与真实GATT安全验收，并继续
+板级持久目录、根密钥/平台RNG和worker/CLI配置。
+
 2026-12-22 运行时绑定持久化后续：`RASPI4B_BT_RUNTIME`启用`HCI_LE_BOND_VFS`时新增
 可选目录/根封装密钥/RNG配置，initialize在硬件上电前绑定VFS与日志并加载绑定，空库
 `-ENOENT`允许首次启动，其他加载错误不触硬件。step只在`HCI_LE_SECURE_GATT_PAIRED`
