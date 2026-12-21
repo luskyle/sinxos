@@ -507,3 +507,15 @@ WRITE_COMPLETE及handle/length，匹配Error Response保留错误码但不发布
 真实BSP ARM64库/普通ELF与镜像/强制十API GATT ELF、强制三十API ATT ELF通过，
 强制ELF无未解析符号，普通镜像无相应入口。尚无长写/Read Blob、通知订阅、
 worker、配对或真机。
+
+同一客户端新增`read_blob(handle, offset)`单事务：经CID4发送ATT Read Blob
+Request，只接受Read Blob Response或匹配Error Response；响应继续同时受516
+与当前`mtu-1`限制，成功后原子发布handle/offset/value并给出
+READ_BLOB_COMPLETE。错误opcode、过大/越界响应、回调或IO失败进入FAULT，失败
+不发布部分值。该API只执行一段，不自动循环或维护长值；调用者可按offset推进。
+
+模型验证offset小端编码、成功value/offset、Error Response、错误Read Response
+opcode、默认MTU下23字节响应拒绝和BUSY/参数错误。GATT客户端反向控制累计58
+份全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/
+强制十一API ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。尚无自动
+长读循环、长写、通知订阅、worker、配对或真机。

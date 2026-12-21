@@ -27,7 +27,8 @@ enum hci_gatt_client_result_e
   HCI_GATT_CLIENT_CHARACTERISTICS_COMPLETE,
   HCI_GATT_CLIENT_DESCRIPTORS_COMPLETE,
   HCI_GATT_CLIENT_READ_COMPLETE,
-  HCI_GATT_CLIENT_WRITE_COMPLETE
+  HCI_GATT_CLIENT_WRITE_COMPLETE,
+  HCI_GATT_CLIENT_READ_BLOB_COMPLETE
 };
 
 #define HCI_GATT_MAX_SERVICES 8u
@@ -84,8 +85,10 @@ struct hci_gatt_client_s
   uint8_t descriptor_count;
   struct hci_gatt_descriptor_s descriptors[HCI_GATT_MAX_DESCRIPTORS];
   uint16_t value_handle;
+  uint16_t value_offset;
   uint16_t value_length;
   uint8_t value[HCI_GATT_MAX_VALUE];
+  uint16_t pending_read_offset;
   uint16_t write_handle;
   uint16_t write_length;
   uint16_t pending_write_handle;
@@ -133,6 +136,8 @@ int hci_gatt_client_discover_descriptors(
  * and published with result READ_COMPLETE. */
 int hci_gatt_client_read_attribute(struct hci_gatt_client_s *client,
                                    uint16_t handle);
+int hci_gatt_client_read_blob(struct hci_gatt_client_s *client,
+                              uint16_t handle, uint16_t offset);
 
 /* Queue one ATT Write Request with value_length <= min(516, current MTU-3).
  * Value is copied into the queued L2CAP/ACL PDU before return. An exact empty

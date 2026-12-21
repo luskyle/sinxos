@@ -14,6 +14,7 @@
 #define GATT_TRANSACTION_DESCRIPTORS 4u
 #define GATT_TRANSACTION_READ 5u
 #define GATT_TRANSACTION_WRITE 6u
+#define GATT_TRANSACTION_READ_BLOB 7u
 
 static uint16_t little16(const uint8_t *value)
 {
@@ -66,7 +67,9 @@ static int queue_request(struct hci_gatt_client_s *client,
   client->descriptor_count = 0;
   memset(client->descriptors, 0, sizeof(client->descriptors));
   client->value_handle = 0;
+  client->value_offset = 0;
   client->value_length = 0;
+  client->pending_read_offset = 0;
   memset(client->value, 0, sizeof(client->value));
   client->write_handle = 0;
   client->write_length = 0;
@@ -291,6 +294,45 @@ int hci_gatt_client_read_attribute(struct hci_gatt_client_s *client,
   if (ret == 0)
     {
       client->value_handle = handle;
+      client->pending_read_offset = 0;
+    }
+  return ret;
+}
+
+int hci_gatt_client_read_blob(struct hci_gatt_client_s *client,
+                              uint16_t handle, uint16_t offset)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (client->state == HCI_GATT_CLIENT_FAULT || client->tx->fault ||
+      client->tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (client->state != HCI_GATT_CLIENT_IDLE)
+    {
+      return -EBUSY;
+    }
+  if (handle == 0)
+    {
+      return -EINVAL;
+    }
+  uint8_t att[5];
+  size_t att_length;
+  int ret = att_encode_read_blob_request(handle, offset, att, sizeof(att),
+                                         &att_length);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = queue_request(client, att, att_length, ATT_OP_READ_BLOB_REQUEST,
+                      GATT_TRANSACTION_READ_BLOB);
+  if (ret == 0)
+    {
+      client->value_handle = handle;
+      client->pending_read_offset = offset;
     }
   return ret;
 }
@@ -590,8 +632,36 @@ static int dispatch_att(struct hci_gatt_client_s *client,
           memcpy(value, response.value, response.value_length);
         }
       memcpy(client->value, value, sizeof(value));
+      client->value_offset = 0;
       client->value_length = response.value_length;
       client->result = HCI_GATT_CLIENT_READ_COMPLETE;
+      client->state = HCI_GATT_CLIENT_IDLE;
+      return 0;
+    }
+  if (client->transaction == GATT_TRANSACTION_READ_BLOB &&
+      pdu.opcode == ATT_OP_READ_BLOB_RESPONSE)
+    {
+      struct att_handle_value_s response;
+      ret = att_decode_read_response(&pdu, &response);
+      if (ret < 0)
+        {
+          return fail(client, ret);
+        }
+      if (response.value_length > HCI_GATT_MAX_VALUE ||
+          response.value_length > client->mtu - 1u)
+        {
+          return fail(client, -EPROTO);
+        }
+      uint8_t value[HCI_GATT_MAX_VALUE];
+      memset(value, 0, sizeof(value));
+      if (response.value_length != 0)
+        {
+          memcpy(value, response.value, response.value_length);
+        }
+      memcpy(client->value, value, sizeof(value));
+      client->value_offset = client->pending_read_offset;
+      client->value_length = response.value_length;
+      client->result = HCI_GATT_CLIENT_READ_BLOB_COMPLETE;
       client->state = HCI_GATT_CLIENT_IDLE;
       return 0;
     }

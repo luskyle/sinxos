@@ -1884,3 +1884,11 @@ GATT客户端累计54份错误实现编译成功并被断言拒绝，完整蓝�
 ARM64库/普通ELF与镜像/强制十API GATT ELF、强制三十API ATT ELF通过，强制ELF
 无未解析符号，普通镜像无相应入口。证据`/tmp/sinxos-gatt-client-arm64-20261221`、
 `/tmp/sinxos-att-basic-arm64-20261221`；无长写/Read Blob/订阅/worker或真机。
+
+GATT Read Blob单事务回归（2026-12-21）：扩展`test_gatt_client.c`，经CID4/ACL
+发送Read Blob Request，验证小端offset、成功Read Blob Response/handle/offset/
+value、Error Response、错误opcode、默认MTU超长响应、BUSY和参数。GATT客户端
+累计58份错误实现编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通
+ELF与镜像/强制十一API ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。
+证据`/tmp/sinxos-gatt-client-arm64-20261221`；无自动长读循环/长写/订阅/worker
+或真机。

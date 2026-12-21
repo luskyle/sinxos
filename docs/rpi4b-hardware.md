@@ -6469,3 +6469,21 @@ ATT普通ELF SHA-256为
 ELF为`5cb6f5b26008cf6f847871f757f2db8a1d4863b7222c6c9e863068734ec55`。
 证据见`/tmp/sinxos-gatt-client-arm64-20261221`、`/tmp/sinxos-att-basic-arm64-20261221`
 及归档。尚无长写/Read Blob、通知订阅、worker、配对或真机。
+
+### 2026-12-21：GATT Read Blob 单事务（无自动长读循环）
+
+`GATT_CLIENT`新增`read_blob(handle, offset)`，经真实CID4/ACL路径发送ATT Read
+Blob Request，只接受Read Blob Response或匹配Error Response。响应受516与当前
+`mtu-1`双重限制，成功后原子发布handle/offset/value；错误opcode、超长响应、
+回调或IO故障进入FAULT，不发布部分值。API只执行一段，长值由调用者按offset
+推进，不自动循环。
+
+模型覆盖小端offset、成功结果、Error Response、错误Read Response opcode、默认
+MTU下23字节响应拒绝和BUSY/参数。GATT客户端累计58份错误源码均编译成功并被
+断言拒绝，完整蓝牙回归通过。真实BSP ARM64库/普通ELF与镜像/强制十一API ELF
+通过，强制ELF无未解析符号，普通镜像无GATT入口。普通ELF SHA-256为
+`74b39d4c63187fa3bc8012a9d98c49cbda363d5cd62400951883f696edad6e4e`，镜像为
+`64a9b2c0cbe7ea404cc266f0c7917f8a710133a8acca7da47f677ebfa6e521e5`，强制十一API
+ELF为`554b4a72d89b3c5f2b822eb144e1c04223af51c77f241fa58640776af48c69b1`。
+证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无自动长读循环、长写、
+通知订阅、worker、配对或真机，蓝牙与全部20类硬件支持仍未完成。

@@ -770,6 +770,64 @@ static void read_negotiated_mtu_and_limit(void)
          -EPROTO && client.state == HCI_GATT_CLIENT_FAULT && tx.fault);
 }
 
+static void read_blob_basic_and_faults(void)
+{
+  const uint8_t response[] = {0x0d, 0xaa, 0xbb};
+  uint8_t input[128];
+  size_t input_length = service_input(input, response, sizeof(response));
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 9, 2, 64, input, input_length);
+  assert(hci_gatt_client_read_blob(&client, 0, 1) == -EINVAL);
+  assert(!hci_gatt_client_read_blob(&client, 0x12, 0x0014));
+  assert(client.state == HCI_GATT_CLIENT_SENDING);
+  assert(hci_gatt_client_read_blob(&client, 0x12, 0x15) == -EBUSY);
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  const uint8_t request[] =
+    {5, 0, 4, 0, 0x0c, 0x12, 0, 0x14, 0};
+  check_write(0, HCI_ACL_PB_COMPLETE, sizeof(request), request);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(received && client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_READ_BLOB_COMPLETE &&
+         client.value_handle == 0x12 && client.value_offset == 0x14 &&
+         client.value_length == 2 && client.value[0] == 0xaa &&
+         client.value[1] == 0xbb);
+
+  const uint8_t error[] = {1, 0x0c, 0x12, 0, 0x07};
+  input_length = service_input(input, error, sizeof(error));
+  setup(&transport, &tx, &client, 9, 2, 64, input, input_length);
+  assert(!hci_gatt_client_read_blob(&client, 0x12, 0x14));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_ERROR_RESPONSE &&
+         client.error_code == 7 && client.value_length == 0);
+
+  const uint8_t wrong[] = {0x0b, 1};
+  input_length = service_input(input, wrong, sizeof(wrong));
+  setup(&transport, &tx, &client, 9, 2, 64, input, input_length);
+  assert(!hci_gatt_client_read_blob(&client, 1, 0));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(hci_gatt_client_receive(&client, 1000, NULL, NULL, &received) ==
+         -EPROTO && client.state == HCI_GATT_CLIENT_FAULT && tx.fault);
+
+  uint8_t large[24];
+  large[0] = ATT_OP_READ_BLOB_RESPONSE;
+  memset(large + 1, 0x5a, 23);
+  input_length = service_input(input, large, sizeof(large));
+  setup(&transport, &tx, &client, 9, 2, 64, input, input_length);
+  assert(!hci_gatt_client_read_blob(&client, 1, 0));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(hci_gatt_client_receive(&client, 1000, NULL, NULL, &received) ==
+         -EPROTO && client.state == HCI_GATT_CLIENT_FAULT && tx.fault);
+}
+
 static void write_attribute_basic_and_limits(void)
 {
   const uint8_t response[] = {0x13};
@@ -923,6 +981,7 @@ int main(void)
   descriptor_discovery_faults();
   read_attribute_basic_and_error();
   read_negotiated_mtu_and_limit();
+  read_blob_basic_and_faults();
   write_attribute_basic_and_limits();
   write_attribute_faults();
   validation_and_collision();
