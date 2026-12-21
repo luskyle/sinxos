@@ -337,6 +337,18 @@ config HCI_FLOW_CONTROL
 	  are rejected. No block-based flow control, asynchronous callback wiring,
 	  transmit scheduler, connection lifecycle or automatic hardware action.
 
+config HCI_ACL_TX
+	bool "Bluetooth credit-aware HCI ACL transmit scheduler"
+	depends on HCI_FLOW_CONTROL && HCI_TRANSPORT
+	default n
+	help
+	  Queue one resident PDU per bounded connection handle, fragment it to
+	  the controller ACL MTU and write one packet at a time after reserving a
+	  completion credit. Route completed-packet events back into atomic credit
+	  accounting, retire completed PDU slots and latch faults without replay.
+	  No receive worker, multi-PDU queue, L2CAP state machine or hardware boot
+	  wiring is provided.
+
 config HCI_TRANSPORT
 	bool "Bluetooth bounded HCI command/event transport transaction"
 	depends on HCI_H4

@@ -1747,3 +1747,13 @@ HCI ACL流控回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译真实
 通过，强制ELF无未解析符号，普通镜像无流控入口。证据
 `/tmp/sinxos-hci-flow-control-arm64-20261221`；尚无异步事件接线、ACL发送
 调度、真机完成事件或连接证据。
+
+HCI ACL发送调度回归（2026-12-21）：`tests/bluetooth/run_tests.sh`直接组合
+真实`hci_acl_tx.c`、`hci_flow_control.c`、`hci_transport.c`与`hci_h4.c`，
+验证MTU 1..1021分片、PB3/PB2/PB1、BC0、4个常驻handle槽、同handle单PDU、
+轮转、额度耗尽/归还、最后一包确认后退役与句柄复用、未知/重复完成、先合法
+后非法整包回滚、未写完不退役、Event/ACL回调分流、空闲与部分超时、写失败
+锁存且不重放。17份错误源码编译成功并被断言拒绝，完整蓝牙回归、配置隔离
+及ARM64真实库/普通ELF与镜像/强制七API ELF通过，强制ELF无未解析符号，普通
+镜像无发送调度入口。证据`/tmp/sinxos-acl-tx-arm64-20261221`；尚无持续接收
+worker、多PDU每handle队列、故障重建、L2CAP通道或真机。

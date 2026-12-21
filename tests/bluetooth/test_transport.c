@@ -256,6 +256,47 @@ static void validation(void)
   assert(hci_transport_uninitialize(&transport) == -ENODEV);
 }
 
+static void acl_writes(void)
+{
+  struct hci_transport_s transport;
+  const uint8_t payload[] = {0xaa, 0xbb, 0xcc};
+  setup(&transport, NULL, 0);
+  assert(!hci_transport_send_acl(&transport, 0x234, 2, 0, payload,
+                                sizeof(payload), 1000));
+  assert(model.writes == 1 && model.reads == 0 && model.output_length == 8 &&
+         model.output[0] == 0x02 && model.output[1] == 0x34 &&
+         model.output[2] == 0x22 && model.output[3] == 3 &&
+         model.output[4] == 0 && model.output[5] == 0xaa &&
+         model.output[7] == 0xcc);
+
+  const uint8_t sentinel[] = {0x5a, 0x5a, 0x5a, 0x5a, 0x5a};
+  memcpy(model.output, sentinel, sizeof(sentinel));
+  assert(hci_transport_send_acl(NULL, 1, 0, 0, payload, 1, 100) == -ENODEV);
+  assert(hci_transport_send_acl(&transport, 0x1000, 0, 0, payload, 1,
+                                100) == -EINVAL);
+  assert(hci_transport_send_acl(&transport, 1, 4, 0, payload, 1,
+                                100) == -EINVAL);
+  assert(hci_transport_send_acl(&transport, 1, 0, 4, payload, 1,
+                                100) == -EINVAL);
+  assert(hci_transport_send_acl(&transport, 1, 0, 0, payload,
+                                HCI_H4_ACL_MAX_PAYLOAD + 1u, 100) == -EINVAL);
+  assert(hci_transport_send_acl(&transport, 1, 0, 0, NULL, 1, 100) ==
+         -EINVAL);
+  assert(hci_transport_send_acl(&transport, 1, 0, 0, payload, 1, 0) ==
+         -EINVAL);
+  assert(hci_transport_send_acl(&transport, 1, 0, 0, payload, 1, 1000001) ==
+         -EINVAL);
+  assert(model.writes == 1 && !transport.fault &&
+         !memcmp(model.output, sentinel, sizeof(sentinel)));
+
+  setup(&transport, NULL, 0);
+  model.fail_write = 1;
+  assert(hci_transport_send_acl(&transport, 1, 3, 0, payload, 1, 100) ==
+         -EIO && transport.fault);
+  assert(hci_transport_send_acl(&transport, 1, 3, 0, payload, 1, 100) ==
+         -EUCLEAN && model.writes == 1);
+}
+
 static void multiplex_and_poll(void)
 {
   const uint8_t acl[] = {0x02, 0x34, 0x22, 2, 0, 0xaa, 0xbb};
@@ -365,6 +406,7 @@ int main(void)
   responses();
   asynchronous_and_faults();
   validation();
+  acl_writes();
   multiplex_and_poll();
   puts("HCI transport tests passed.");
   return 0;

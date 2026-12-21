@@ -840,3 +840,13 @@ Request/Response、Configure Request/Response、Disconnection编码；16位长�
 控制、完整蓝牙回归、配置隔离及ARM64真实库/普通ELF与镜像/强制六API ELF
 通过。尚无block-based流控、异步事件接线、发送调度、完成包关联或真机，
 蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 HCI ACL发送调度后续：`HCI_TRANSPORT`新增单ACL包有界写入；
+默认关闭的`HCI_ACL_TX`拥有4个handle常驻PDU槽，按MTU 1..1021轮转分片，
+发送前从`HCI_FLOW_CONTROL`预留1包额度，使用PB3/PB2/PB1完成分片。完成事件
+同时核验调度槽和额度后原子提交，只有全部字节写出且全部分片确认才退役槽；
+`receive`把0x13直接归还额度，其他Event/ACL仍由显式回调处理。空闲超时
+健康，部分超时/协议/回调/写失败锁存FAULT且不重放。17份反向控制、完整
+蓝牙回归、配置隔离及ARM64真实库/普通ELF/镜像/强制七API ELF通过；尚无
+持续worker、每handle多PDU队列、故障重建、L2CAP通道队列、boot绑定或真机，
+蓝牙及全部20类硬件目标继续未完成。

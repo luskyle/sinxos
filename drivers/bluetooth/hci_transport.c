@@ -267,6 +267,42 @@ int hci_transport_exchange(struct hci_transport_s *transport,
                                     NULL);
 }
 
+int hci_transport_send_acl(struct hci_transport_s *transport,
+                           uint16_t handle, uint8_t pb, uint8_t bc,
+                           const uint8_t *payload, size_t payload_length,
+                           unsigned int timeout_us)
+{
+  if (!valid(transport))
+    {
+      return -ENODEV;
+    }
+  if (transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (timeout_us == 0 || timeout_us > 1000000u)
+    {
+      return -EINVAL;
+    }
+  uint8_t packet[HCI_H4_ACL_HEADER_SIZE + HCI_H4_ACL_MAX_PAYLOAD];
+  size_t packet_length;
+  int ret = hci_h4_encode_acl(handle, pb, bc, payload, payload_length,
+                               packet, sizeof(packet), &packet_length);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  uint64_t start = transport->ops.now_us(transport->ops.context);
+  unsigned int remaining;
+  ret = remaining_us(transport, start, timeout_us, &remaining);
+  if (ret == 0)
+    {
+      ret = normal(transport->ops.write(transport->ops.context, packet,
+                                        packet_length, remaining));
+    }
+  return ret < 0 ? fail(transport, ret) : 0;
+}
+
 int hci_transport_poll(struct hci_transport_s *transport,
                        unsigned int timeout_us,
                        hci_transport_event_fn event_callback,

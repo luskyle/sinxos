@@ -6130,3 +6130,30 @@ ELF为`68db9b586d8f5769d8957c6f60799ac1b7460d09e2a2ae785f2dbd5fd16a4906`。
 证据见`/tmp/sinxos-hci-flow-control-arm64-20261221`及归档。尚无异步事件
 回调接线、ACL发送调度、完成包关联、block-based流控、连接或真机证据，不能
 据此把蓝牙或板卡支持记为完成。
+
+### 2026-12-21：受额度约束的 HCI ACL 发送调度（无真机包）
+
+HCI transport新增`hci_transport_send_acl`，在有界绝对期限内编码并写出一个
+H4 ACL包，不读也不等待完成事件。默认关闭的`HCI_ACL_TX`组合transport、H4
+和完成包流控，拥有4个handle常驻PDU槽；每handle暂留一个1..2048字节PDU，
+按MTU 1..1021轮转分片，发送前预留一包额度，未分片使用PB3、分片使用PB2/
+PB1且BC为0。
+
+`complete_event`先整条事件核验调度槽已发/已确认计数，再原子更新调度槽与
+流控额度；未知/未活动handle、重复累计超量、超过已发数和畸形事件都不产生
+部分更新。仅全部字节写出且所有分片确认后才归还PDU槽和对应流控槽。
+`receive`把Number Of Completed Packets直接消费并归还额度，其他Event/ACL
+分别交显式回调；空闲超时保持健康，部分超时、协议、回调或写失败锁存FAULT
+并禁止重放。
+
+模型覆盖三片分装、PB/BC、MTU、额度耗尽与归还、句柄复用、4槽、轮转、未知/
+重复完成、整事件回滚、未尽确认不退役、Event/ACL分流、空闲/部分超时、写失败
+和参数边界。17份错误源码均编译成功并被断言拒绝，完整蓝牙回归和配置隔离
+通过。ARM64真实库/普通ELF与镜像/强制七API ELF通过，强制ELF无未解析符号，
+普通镜像无发送调度入口。普通ELF SHA-256为
+`d44e8a2ea670313a2da9490abe79845736f0b055b422ed4fd4dc1f2a752f0f82`，镜像为
+`e902814532ea06a42cfb65cdf58d4c4b1d0bc12835a88522f72d1de4cdbf83bf`，强制七API
+ELF为`ee958869f5a01e5ba2ada7d556000465a06c1323ceee8659999a3ae190960919`。
+证据见`/tmp/sinxos-acl-tx-arm64-20261221`及归档。尚无每个handle多PDU队列、
+持续接收worker、故障重建、L2CAP通道调度、boot绑定或真机ACL包证据，蓝牙
+和板卡支持仍未完成。

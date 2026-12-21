@@ -10,11 +10,6 @@
 #define HCI_ACL_REASSEMBLY_SLOTS 4u
 #define HCI_ACL_REASSEMBLY_MAX_PDU 2048u
 
-#define HCI_ACL_PB_FIRST 0u
-#define HCI_ACL_PB_CONTINUATION 1u
-#define HCI_ACL_PB_FIRST_FLUSHABLE 2u
-#define HCI_ACL_PB_COMPLETE 3u
-
 struct hci_acl_reassembly_result_s
 {
   uint16_t handle;

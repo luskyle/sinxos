@@ -67,6 +67,16 @@ int hci_transport_exchange(struct hci_transport_s *transport,
                            hci_transport_event_fn event_callback,
                            void *event_argument);
 
+/* Encode and write one HCI ACL packet over the bound transport within one
+ * absolute 1..1000000 us deadline. This performs no read and does not wait
+ * for Number Of Completed Packets. Any invalid framing or write failure is
+ * reported directly; wire/protocol failures latch FAULT and prohibit replay.
+ */
+int hci_transport_send_acl(struct hci_transport_s *transport,
+                           uint16_t handle, uint8_t pb, uint8_t bc,
+                           const uint8_t *payload, size_t payload_length,
+                           unsigned int timeout_us);
+
 /* Multiplexed form permits ACL packets to be delivered during a Command
  * wait. The legacy exchange above passes no ACL callback and rejects an ACL
  * indicator immediately. Callbacks are nonreentrant and return zero or a
