@@ -137,6 +137,34 @@ ELF，普通镜像无总线/时钟入口，强制 ELF `nm -u` 为空。尚无全
 boot/OS 调用、共享 GIC153 中断消费、真实 CTS/RTS 接线或真机收发验收；
 `hardware_verified=false`。
 
+## Pi 4B UART2..5 共享 GIC153 分发（2026-12-22）
+
+`bsp/arm64/raspi4b/src/raspi4b_uart_irq.c/.h` 通过默认关闭的
+`CONFIG_RASPI4B_UART_IRQ` 独占一个 level-high GIC153 handler，为 UART2..5 提供
+共享 pending/handle/quiesce 分派。initialize 只校验 DTB 中启用的 UART 与
+冲突，不访问 MMIO、安装 handler 或使能中断；DTB disabled 的实例不进入
+可注册掩码。
+
+首次 attach 安装唯一独占 GIC153 handler，之后各 UART 仅登记回调，GIC 保持
+屏蔽直到显式 enable。enable 前所有已启用 UART 必须至少登记并由 owner 保证
+中断源已配置，避免未覆盖源持续拉高共享 level IRQ。ISR 按 UART2..5 顺序只读
+pending；pending 或 handle 失败会屏蔽 GIC153、锁存故障和 last_error。
+
+detach 先屏蔽 GIC，调用槽位 quiesce 并再次确认 pending 为零，才解除槽位；
+仍有其它槽位时恢复之前的 GIC 使能状态，摘除最后一个槽位时解除独占 handler。
+close 要求无活动槽位且健康；recover_close 在 owner 修复后屏蔽 GIC、逐个
+quiesce/核验所有剩余源并重试解除 handler，不重新使能或重放服务回调。
+
+`test_uart_irq.c` 覆盖 DTB 子集/disabled、独占 attach 失败、未覆盖 UART 拒绝
+enable、多源顺序分派、pending/handle 故障屏蔽、静默失败/未清 pending、最后
+handler 解除失败、close/recover_close 和中断上下文。8 份反向控制均编译成功
+并被断言拒绝；完整 serial 回归及配置隔离通过。真实 BSP ARM64 构建生成库、
+普通 ELF/raw 镜像及强制七 API ELF，强制 ELF `nm -u` 为空，普通镜像无入口。
+该分发器本身不读取 PL011 MMIO、不创建 RX 队列、不改变 IMSC、不接板级对象
+或 boot，也没有真实 GIC 中断/串口验收；`hardware_verified=false`。
+
+## Pi 4B UART2..5 板级 provider（2026-12-22）
+
 板级 provider `CONFIG_RASPI4B_UART_BOARD` 仍默认关闭，进一步把当前 FDT、已
 初始化全局 CPRMAN、受限可写 pinctrl、直接 0x200 MMIO、ARM Generic Timer、
 `up_udelay(1)` 和 UARTCLK/APB 适配器绑定为 resident UART 对象。initialize

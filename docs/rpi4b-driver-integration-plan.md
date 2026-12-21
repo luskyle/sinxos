@@ -1589,3 +1589,14 @@ recover/close/recover_close/status及全局provider入口，失败状态和last_
 强制ELF无未解析符号、普通镜像无入口；hardware_verified=false。仍无自动boot
 实例、共享GIC153消费、OS/termios、真实接线电气和真机收发；全部20类硬件目标
 仍未完成。
+
+2026-12-22 UART2..5共享GIC153分发：新增默认关闭的`RASPI4B_UART_IRQ`，
+只校验DTB已启用UART资源，首次attach安装唯一独占level-high handler，随后
+按UART2..5的pending/handle/quiesce回调登记。未覆盖任何已启用UART时禁止
+enable，ISR异常屏蔽GIC并锁存FAULT；detach和recover_close必须先静默源并
+核验pending为零，最后槽位解除handler且不重放或重新使能。`test_uart_irq.c`
+覆盖子集/disabled、attach失败、多源顺序、pending/handle故障、静默与未清
+pending、handler解除失败和中断上下文；8份反向控制被拒绝，完整serial/配置
+隔离及ARM64库/普通ELF/raw镜像/强制七API ELF通过，普通镜像无入口。
+hardware_verified=false，仍无PL011 IMSC/RX队列接线、板级handler、boot使能或
+真实GIC153中断验收；全部20类硬件目标仍未完成。

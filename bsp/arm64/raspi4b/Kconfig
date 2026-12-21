@@ -82,6 +82,19 @@ config RASPI4B_UART_BOARD
 	  close operations with retained failure recovery. No interrupt, DMA,
 	  boot call, device node or physical wiring acceptance.
 
+config RASPI4B_UART_IRQ
+	bool "Share Raspberry Pi 4B GIC153 across UART2..5 handlers"
+	depends on RASPI4B_UART_RESOURCES && ARCH_ARM64
+	depends on BUILD_FLAT && !SMP && !RASPI4B_QEMU_UNVERIFIED_HEAP
+	default n
+	help
+	  Own one exclusive level-high GIC153 handler and multiplex attached
+	  UART2..5 sources through explicit pending/handle/quiesce callbacks.
+	  The GIC line stays disabled until explicit enable; detach requires a
+	  quiet source, and any callback failure masks GIC153 and retains FAULT
+	  for explicit recovery close. No PL011 MMIO, RX queue or boot call is
+	  provided by this dispatcher itself.
+
 config RASPI4B_UART_IRQ_SELFTEST
 	bool "Test hardware PL011 interrupt receive under watchdog protection"
 	depends on RASPI4B_UART_IRQ_RX && RASPI4B_PM

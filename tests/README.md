@@ -2452,6 +2452,20 @@ ELF 通过，普通镜像无电源域会话入口，强制 ELF nm -u 为空。�
 尚无真机域切换、消费者静默、功耗测量、关键域保护或长期恢复验收，
 hardware_verified=false。
 
+UART2..5共享GIC153分发回归（2026-12-22）：新增`test_uart_irq.c`，直接
+链接真实UART资源校验与共享分发器，以独占GIC模型验证DTB子集/disabled、
+首次attach安装单handler、未覆盖实例禁止enable、按UART2..5顺序pending/
+handle、多源分派、pending/handle异常屏蔽与恢复、quiesce和pending核验、
+最后handler解除失败、close/recover_close以及中断上下文拒绝。8份反向控制均
+编译成功并被断言拒绝；完整serial回归与Pi 4B配置隔离通过。真实BSP ARM64
+配置启用`RASPI4B_UART_IRQ`后生成库、普通ELF/raw镜像及强制七API ELF，普通
+镜像无入口、强制ELF `nm -u`为空。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-irq-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-irq-20261222-reverse`。
+分发器不含PL011 MMIO、IMSC编程、RX队列、板级handler或boot使能，尚无真实
+GIC153中断和串口验收，hardware_verified=false。
+
 CPRMAN固定父时钟租约回归（2026-12-22）：新增 test_cprman_lease.c，直接链接
 真实 CPRMAN 核心，验证 VPU/PCM/错误参数、已使能/忙时钟拒绝、从常驻振荡器
 配置固定父源、速率上界与12.12分频、第二租约/通用 enable/回调替换拒绝、
