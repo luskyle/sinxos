@@ -1796,3 +1796,12 @@ Mode写入。覆盖LE/BR-EDR组合、disabled/enabled/simultaneous、能力/MTU/
 编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制
 两API ELF通过，强制ELF无未解析符号，普通镜像无初始化入口。证据
 `/tmp/sinxos-hci-init-arm64-20261221`；无默认策略、boot调用或真机。
+
+HCI LE扫描会话回归（2026-12-21）：`tests/bluetooth/run_tests.sh`组合真实
+scanner/controller/events/transport/H4，验证必须包含Advertising Report位的
+LE事件策略、9条组合初始化、参数/enable顺序、双start、整组2条广播报告、
+其他Event回调、空闲超时、失败enable不进入扫描、失败stop保留扫描态、停止
+幂等、卸载fault/扫描保护、空/畸形LE Meta及回调/协议故障。11份错误实现
+编译成功并被断言拒绝，完整蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF与
+镜像/强制五API ELF通过，强制ELF无未解析符号，普通镜像无扫描入口。证据
+`/tmp/sinxos-le-scanner-arm64-20261221`；无worker、连接、缓存或真机扫描。

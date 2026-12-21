@@ -6247,3 +6247,23 @@ opcode Complete且无返回参数；版本、位图、缓冲、地址和能力�
 ELF为`2a047843429ee4581a3e8bddbeb2dd3a4269dbba11098b2fd9ee943c2ff7bf06`。
 证据见`/tmp/sinxos-hci-init-arm64-20261221`及归档。尚无默认策略、配置持久化、
 boot调用或真机证据，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：LE 扫描会话与类型化广播报告（未上板）
+
+默认关闭的`HCI_LE_SCANNER`要求调用者LE事件掩码包含Advertising Report位，
+再运行能力驱动控制器初始化。start按序写扫描参数和enable，仅两条都成功才
+进入scanning；receive只在扫描态运行，将每条完整Advertising Report事件原子
+解码为1..25条报告并整组交回调，其他Event仍走显式回调。空闲超时保持扫描
+和健康；空/畸形LE Meta、回调或传输错误锁存transport FAULT。stop已停止时
+无I/O返回0，停扫失败保留扫描态；卸载优先拒绝FAULT且禁止扫描中静默销毁。
+
+模型组合真实controller/events/transport/H4，覆盖9条初始化、扫描参数/
+enable顺序、双start、广播与错误事件、超时、失败start/stop、幂等stop、
+fault及回调错误。11份错误源码均编译成功并被断言拒绝，完整蓝牙回归和配置
+隔离通过。真实BSP ARM64库/普通ELF与镜像/强制五API ELF通过，强制ELF无未
+解析符号，普通镜像无扫描入口。普通ELF SHA-256为
+`4cf67056ddf8a98496a142ab34aab96c184198a873cdab56f49d8f05b8e6e471`，镜像为
+`dd4498e12428dc55cf4fdc566bd279bf200e778d794e2514374d9fa96e07ede7`，强制五API
+ELF为`bcaea2dcba9ec54cbbe2dd0c4061b3f3afd44ff54879089c4661983d73f1d37d`。
+证据见`/tmp/sinxos-le-scanner-arm64-20261221`及归档。尚无持续worker、连接
+发起、报告存储/筛选、boot调用或真机扫描结果，蓝牙与全部20类硬件支持仍未完成。

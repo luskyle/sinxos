@@ -317,3 +317,25 @@ Host Support，并要求每条命令零状态、同opcode Complete与空返回�
 校验。14份错误源码编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/
 普通ELF与镜像/强制两API ELF通过，强制ELF无未解析符号，普通镜像无组合
 初始化入口。尚无默认策略/配置持久化/boot调用、真实控制器或真机。
+
+## LE 扫描会话与广播报告交付
+
+`hci_le_scanner.c/.h`通过默认关闭的`CONFIG_HCI_LE_SCANNER`构建，依赖
+`HCI_CONTROLLER`与`HCI_EVENTS`。初始化要求调用者策略实际提供LE事件掩码且
+byte0 bit1置位，否则在任何线缆操作前返回`-EINVAL`；之后调用控制器组合
+初始化，失败不发布scanner，成功后只保持ready、不自动开始扫描。
+
+`start`依次写扫描参数与enable，只有两条都status0才进入scanning；失败保留
+not-scanning状态且不重试。`receive`只在scanning时运行，完整Advertising
+Report先在栈上解码为整组最多25条报告，再以单次回调交付；数据指针只在本次
+回调期间别名transport。其他Event交显式回调；空LE Meta或畸形广播令transport
+锁存FAULT，空闲超时则保持扫描与健康。`stop`已停止时无I/O返回0；停扫命令
+失败保留scanning以便owner恢复；`uninitialize`优先报告transport FAULT，否则
+拒绝在扫描中静默卸载。
+
+模型组合真实controller/events/transport/H4，覆盖9条初始化命令、扫描参数/
+enable顺序、双start拒绝、整组广播、其他事件、空载超时、start/stop错误状态、
+回调/协议故障锁存、无LE掩码/能力、单例与参数校验。11份错误源码均编译成功
+并被断言拒绝；完整蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF与镜像/
+强制五API ELF通过，强制ELF无未解析符号，普通镜像无扫描会话入口。尚无持续
+worker、连接发起、报告缓存/筛选、boot调用或真机扫描。

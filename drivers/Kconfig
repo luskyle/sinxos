@@ -347,6 +347,16 @@ config HCI_EVENTS
 	  little-endian fields and failure-atomic output. No event queue, runtime
 	  policy, connection state machine or automatic hardware action.
 
+config HCI_LE_SCANNER
+	bool "Bluetooth LE scanning session and report delivery"
+	depends on HCI_CONTROLLER && HCI_EVENTS
+	default n
+	help
+	  Initialize a controller with an explicit LE advertising-report mask,
+	  start/stop bounded scan commands, decode complete advertising-report
+	  events and deliver one typed array to an explicit callback. No worker,
+	  connection initiation, filtering store or hardware boot wiring.
+
 config HCI_ACL_TX
 	bool "Bluetooth credit-aware HCI ACL transmit scheduler"
 	depends on HCI_FLOW_CONTROL && HCI_TRANSPORT
