@@ -201,6 +201,14 @@ static int bridge_flush(void *context, unsigned int timeout_us)
          -EUCLEAN : ret;
 }
 
+static int bridge_set_break(void *context, bool enable)
+{
+  struct raspi4b_uart_manager_slot_s *slot = context;
+  int ret = normal(raspi4b_uart_board_set_break(&slot->board, enable));
+  return ret < 0 && (board_faulted(slot) || slot->manager->irq.fault) ?
+         -EUCLEAN : ret;
+}
+
 static int bridge_discard(void *context)
 {
   struct raspi4b_uart_manager_slot_s *slot = context;
@@ -285,6 +293,7 @@ static const struct pl011_uart_dev_ops_s g_bridge_ops =
   .write_cancel = bridge_write_cancel,
   .read = bridge_read,
   .flush = bridge_flush,
+  .set_break = bridge_set_break,
   .discard = bridge_discard,
   .restore = bridge_restore,
   .recover = bridge_recover,

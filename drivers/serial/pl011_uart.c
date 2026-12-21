@@ -459,10 +459,12 @@ static int wait_flush(struct pl011_uart_s *uart, uint64_t start,
 static int transfer_failure(struct pl011_uart_s *uart, int error)
 {
   uart->fault = true;
-  if (stop_and_clear(uart, uart->current_lcr_h) < 0)
+  uint32_t lcr = uart->current_lcr_h & ~LCR_BRK;
+  if (stop_and_clear(uart, lcr) < 0)
     {
       return -EUCLEAN;
     }
+  uart->current_lcr_h = lcr;
   uart->current_cr = 0;
   uart->active = false;
   return error;
@@ -474,6 +476,7 @@ int pl011_uart_tx_ready(struct pl011_uart_s *uart)
   if (!valid(uart)) return -ENODEV;
   if (uart->fault) return -EUCLEAN;
   if (!uart->active) return -EINVAL;
+  if ((uart->current_lcr_h & LCR_BRK) != 0) return 0;
   int ret = matches(uart);
   uint32_t frame = 0;
   if (ret == 0)
@@ -494,6 +497,7 @@ int pl011_uart_write_byte(struct pl011_uart_s *uart, uint8_t byte)
   if (!valid(uart)) return -ENODEV;
   if (uart->fault) return -EUCLEAN;
   if (!uart->active) return -EINVAL;
+  if ((uart->current_lcr_h & LCR_BRK) != 0) return -EAGAIN;
   int ret = matches(uart);
   uint32_t frame = 0;
   if (ret == 0)
@@ -522,6 +526,7 @@ int pl011_uart_write(struct pl011_uart_s *uart, const uint8_t *bytes,
   if (!uart->active || bytes == NULL || count == 0 || timeout_us == 0 ||
       timeout_us > 1000000u)
     return -EINVAL;
+  if ((uart->current_lcr_h & LCR_BRK) != 0) return -EBUSY;
   uint64_t start = now_us(uart);
   unsigned int operations = 0;
   unsigned int limit = timeout_us * 2u + 1024u;
@@ -576,11 +581,38 @@ int pl011_uart_flush(struct pl011_uart_s *uart, unsigned int timeout_us)
   if (uart->fault) return -EUCLEAN;
   if (!uart->active || timeout_us == 0 || timeout_us > 1000000u)
     return -EINVAL;
+  if ((uart->current_lcr_h & LCR_BRK) != 0) return -EBUSY;
   uint64_t start = now_us(uart);
   unsigned int operations = 0;
   unsigned int limit = timeout_us * 2u + 1024u;
   int ret = wait_flush(uart, start, timeout_us, limit, &operations);
   return ret < 0 ? transfer_failure(uart, ret) : 0;
+}
+
+int pl011_uart_set_break(struct pl011_uart_s *uart, bool enable)
+{
+  if (up_interrupt_context()) return -EPERM;
+  if (!valid(uart)) return -ENODEV;
+  if (uart->fault) return -EUCLEAN;
+  if (!uart->active) return -EINVAL;
+  int ret = matches(uart);
+  if (ret < 0)
+    {
+      uart->fault = true;
+      return ret;
+    }
+  uint32_t lcr = enable ? uart->current_lcr_h | LCR_BRK :
+                         uart->current_lcr_h & ~LCR_BRK;
+  if (lcr != uart->current_lcr_h)
+    {
+      ret = write_verify(uart, UART_LCR_H, lcr);
+      if (ret < 0)
+        {
+          return transfer_failure(uart, ret);
+        }
+      uart->current_lcr_h = lcr;
+    }
+  return 0;
 }
 
 int pl011_uart_stop(struct pl011_uart_s *uart)
@@ -595,12 +627,14 @@ int pl011_uart_stop(struct pl011_uart_s *uart)
       uart->fault = true;
       return ret;
     }
-  ret = stop_and_clear(uart, uart->current_lcr_h);
+  uint32_t lcr = uart->current_lcr_h & ~LCR_BRK;
+  ret = stop_and_clear(uart, lcr);
   if (ret < 0)
     {
       uart->fault = true;
       return -EUCLEAN;
     }
+  uart->current_lcr_h = lcr;
   uart->current_cr = 0;
   uart->active = false;
   return 0;

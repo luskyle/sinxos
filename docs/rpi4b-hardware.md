@@ -8635,3 +8635,24 @@ BSP ARM64栈构建通过，普通ELF含格式配置与termios解析路径，强�
 尚未在真实PL011/接线对端验收5..7位、校验与停止位；SinxOS termios无CMSPAR，
 break/软件流控/输入错误策略、DMA、canonical行规则、UART PWM/调制仍未完成，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22：PL011 break发送与恢复。核心新增set_break，在当前LCR上设置/清除
+BRK并检查漂移/读回；break期间TX单字节返回EAGAIN、完整write/flush返回EBUSY，
+stop/restore/recover和失败路径先清BRK再停控制器。BSP与管理器透传并保持pin/
+fault语义。字符设备支持TIOCSBRK/TIOCCBRK以及TCSBRK/TCSBRKP定时：0→400ms，
+正值ms且≤60s；先drain，再释放互斥锁等待，write_waiter阻止close/重配，完成
+后必须清break；超时正常完成，信号中断清break后返回错误，清break或硬件失败
+锁存FAULT。
+
+核心、设备和管理器新增11份反向控制，均编译后被断言拒绝；完整serial/video
+回归和真实BSP ARM64栈构建通过，普通ELF含break路径，强制ELF链接`tcsendbreak`
+且`nm -u`为空。普通ELF SHA-256
+`bba162068a1b6d701b7ec8f57053becd5de3fd38913dfa0112a19c5ca501a42e`，raw镜像
+`040bd1da82f9b64b6460d352d0cc4c5161336d812d98128a07b0941cece86735`，强制ELF
+`e3801f568bb8728c2725cc68c9b9aed4a0186a69004200ba828e19f9f32db615`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-break-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-break-20261222-reverse`。
+尚无真实线缆/对端break时长或接收端验收；收到的break仍按PL011错误位作为行错误，
+IGNBRK/BRKINT等策略未实现；DMA、软件流控、canonical行规则、UART PWM/调制等
+仍未完成，`hardware_verified=false`，全部20类硬件目标仍未完成。

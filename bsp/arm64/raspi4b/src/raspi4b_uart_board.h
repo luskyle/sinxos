@@ -74,6 +74,8 @@ int raspi4b_uart_board_read(struct raspi4b_uart_board_s *board,
                             unsigned int timeout_us);
 int raspi4b_uart_board_flush(struct raspi4b_uart_board_s *board,
                              unsigned int timeout_us);
+int raspi4b_uart_board_set_break(struct raspi4b_uart_board_s *board,
+                                 bool enable);
 int raspi4b_uart_board_stop(struct raspi4b_uart_board_s *board);
 int raspi4b_uart_board_restore(struct raspi4b_uart_board_s *board);
 int raspi4b_uart_board_recover(struct raspi4b_uart_board_s *board);

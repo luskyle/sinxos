@@ -116,6 +116,7 @@ struct model_s
   unsigned int writes;
   unsigned int reads;
   unsigned int flushes;
+  unsigned int break_calls;
   unsigned int discards;
   unsigned int restores;
   unsigned int recovers;
@@ -128,12 +129,14 @@ struct model_s
   int tx_quota;
   int write_arm_result;
   bool write_armed;
+  bool break_active;
   unsigned int write_arm_calls;
   unsigned int write_cancel_calls;
   int configure_error;
   int write_error;
   int read_error;
   int flush_error;
+  int break_error;
   int discard_error;
   int restore_error;
   int recover_error;
@@ -174,6 +177,7 @@ int nxsem_tickwait(sem_t *sem, uint32_t delay)
   assert(g_wait_device != NULL && !g_lock_held && delay > 0);
   if (sem == &g_wait_device->write_wait)
     {
+      assert(g_wait_device->write_waiters == 1);
       g_write_wait_calls++;
       g_last_write_wait_ticks = delay;
       if (g_model.write_armed && g_write_event_wake > 0 &&
@@ -260,12 +264,13 @@ static int model_configure(void *context, uint32_t baud_hz,
 static int model_write_ready(void *context)
 {
   assert(context == &g_model && g_model.configured);
-  return g_model.tx_ready_state;
+  return g_model.break_active ? 0 : g_model.tx_ready_state;
 }
 
 static int model_write_byte(void *context, uint8_t byte)
 {
-  assert(context == &g_model && g_model.configured && g_model.tx_ready_state);
+  assert(context == &g_model && g_model.configured && g_model.tx_ready_state &&
+         !g_model.break_active);
   if (g_model.write_error != 0)
     {
       int ret = g_model.write_error;
@@ -334,6 +339,7 @@ static int model_flush(void *context, unsigned int timeout_us)
 {
   assert(context == &g_model && g_model.configured &&
          timeout_us >= 1u && timeout_us <= 1000000u);
+  if (g_model.break_active) return -EBUSY;
   g_model.flushes++;
   if (g_model.flush_error != 0)
     {
@@ -341,6 +347,20 @@ static int model_flush(void *context, unsigned int timeout_us)
       g_model.flush_error = 0;
       return ret;
     }
+  return 0;
+}
+
+static int model_set_break(void *context, bool enable)
+{
+  assert(context == &g_model && g_model.configured);
+  g_model.break_calls++;
+  if (g_model.break_error != 0)
+    {
+      int ret = g_model.break_error;
+      g_model.break_error = 0;
+      return ret;
+    }
+  g_model.break_active = enable;
   return 0;
 }
 
@@ -368,6 +388,7 @@ static int model_restore(void *context)
       return ret;
     }
   g_model.configured = false;
+  g_model.break_active = false;
   return 0;
 }
 
@@ -382,6 +403,7 @@ static int model_recover(void *context)
       return ret;
     }
   g_model.configured = false;
+  g_model.break_active = false;
   return 0;
 }
 
@@ -406,8 +428,8 @@ static const struct pl011_uart_dev_ops_s g_ops =
 {
   model_configure, model_configure_format, model_write_ready,
   model_write_byte, model_write_wait, model_write_cancel, model_read,
-  model_flush, model_discard, model_restore, model_recover, model_ready,
-  &g_model
+  model_flush, model_set_break, model_discard, model_restore, model_recover,
+  model_ready, &g_model
 };
 
 static void reset(void)
@@ -498,6 +520,8 @@ int main(void)
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
   bad = g_ops; bad.flush = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
+  bad = g_ops; bad.set_break = NULL;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
   bad = g_ops; bad.discard = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
   bad = g_ops; bad.restore = NULL;
@@ -555,6 +579,11 @@ int main(void)
   assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_GET_CONFIG,
            (unsigned long)&dev) == -EINVAL);
   assert(g_registered_ops->ioctl(&file, 0x7777, 0) == -ENOTTY);
+  assert(g_registered_ops->ioctl(&file, TIOCSBRK, 0) == -EAGAIN);
+  assert(g_registered_ops->ioctl(&file, TIOCCBRK, 0) == 0);
+  assert(g_registered_ops->ioctl(&file, TIOCSBRK, 1) == -EINVAL);
+  assert(g_registered_ops->ioctl(&file, TCSBRK, 0) == -EAGAIN);
+  assert(!dev.fault && g_model.break_calls == 0);
 
   memset(&termios, 0, sizeof(termios));
   assert(g_registered_ops->ioctl(&file, TCGETS,
@@ -819,6 +848,31 @@ int main(void)
          !g_model.write_armed && dev.write_waiters == 0 && !dev.fault);
   g_model.write_arm_result = 0;
   g_model.tx_ready_state = 1;
+
+  g_ticks = 1u;
+  unsigned int breaks_before = g_model.break_calls;
+  assert(g_registered_ops->ioctl(&file, TCSBRK, 0) == 0);
+  assert(g_model.break_calls == breaks_before + 2u &&
+         !g_model.break_active && g_ticks == 401u &&
+         g_last_write_wait_ticks == USEC2TICK(400000u));
+  assert(g_registered_ops->ioctl(&file, TCSBRKP, 5) == 0);
+  assert(g_model.break_calls == breaks_before + 4u && !g_model.break_active &&
+         g_ticks == 406u && g_last_write_wait_ticks == USEC2TICK(5000u));
+  unsigned int breaks = g_model.break_calls;
+  assert(g_registered_ops->ioctl(&file, TCSBRK, 60001) == -EINVAL &&
+         g_model.break_calls == breaks);
+  assert(g_registered_ops->ioctl(&file, TIOCSBRK, 0) == 0 &&
+         g_model.break_active &&
+         g_registered_ops->ioctl(&file, PL011_UARTIOC_FLUSH, 0) == -EBUSY &&
+         !dev.fault);
+  assert(g_registered_ops->ioctl(&file, TIOCCBRK, 0) == 0 &&
+         !g_model.break_active);
+  g_model.break_error = -EIO;
+  assert(g_registered_ops->ioctl(&file, TIOCSBRK, 0) == -EIO && dev.fault);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0 &&
+         !dev.fault);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
 
   g_model.ready_state = 1;
   assert(g_registered_ops->read(&file, (char *)rx, 23) == 23);

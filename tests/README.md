@@ -2822,3 +2822,12 @@ PL011帧格式与termios映射回归（2026-12-22）：核心新增格式配置�
 hardware_verified=false。证据
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-framing-20261222-arm64`，
 反向控制`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-framing-20261222-reverse`。
+
+PL011 break控制回归（2026-12-22）：核心set_break写/读回LCR.BRK，break期间拒绝
+TX写与flush，停止/恢复强制清BRK并验证MMIO失败恢复；设备实现TIOCSBRK/
+TIOCCBRK和TCSBRK/TCSBRKP，0→400ms、正值ms、最大60s，先drain再释放锁定时，
+write_waiter阻止close/重配，结束必清break。11份反向控制编译成功并被断言
+拒绝；完整serial/video、真实BSP ARM64普通ELF break路径/强制tcsendbreak ELF
+通过。尚无真实接线/对端break时长验收，远端break仍报行错误，hardware_verified=false。
+证据`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-break-20261222-arm64`，
+反向控制`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-break-20261222-reverse`。

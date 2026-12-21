@@ -43,6 +43,8 @@ static int g_irq_recover_error;
 static unsigned int g_board_configure_calls;
 static unsigned int g_board_write_calls;
 static unsigned int g_board_flush_calls;
+static unsigned int g_board_break_calls;
+static bool g_board_break_state;
 static unsigned int g_board_restore_calls;
 static unsigned int g_board_recover_calls;
 static unsigned int g_rx_read_calls;
@@ -253,6 +255,17 @@ int raspi4b_uart_board_flush(struct raspi4b_uart_board_s *board,
   g_board_flush_calls++;
   if (!board->bus.uart.active || board->fault) return -EIO;
   log_event('l');
+  return 0;
+}
+
+int raspi4b_uart_board_set_break(struct raspi4b_uart_board_s *board,
+                                 bool enable)
+{
+  assert(board != NULL && board->identity == board);
+  g_board_break_calls++;
+  g_board_break_state = enable;
+  if (!board->bus.uart.active || board->fault) return -EIO;
+  log_event(enable ? 'b' : 'n');
   return 0;
 }
 
@@ -515,6 +528,8 @@ static void reset(void)
   g_board_configure_calls = 0;
   g_board_write_calls = 0;
   g_board_flush_calls = 0;
+  g_board_break_calls = 0;
+  g_board_break_state = false;
   g_board_restore_calls = 0;
   g_board_recover_calls = 0;
   g_rx_read_calls = 0;
@@ -636,6 +651,10 @@ int main(void)
   g_tx_signal_error = 0;
   assert(g_ops[0].read(g_ops[0].context, &byte, 1, 1000) == 0 && byte == 'R');
   assert(g_ops[0].flush(g_ops[0].context, 1000) == 0);
+  assert(g_ops[0].set_break(g_ops[0].context, true) == 0 &&
+         g_board_break_calls == 1 && g_board_break_state);
+  assert(g_ops[0].set_break(g_ops[0].context, false) == 0 &&
+         g_board_break_calls == 2 && !g_board_break_state);
   assert(g_board_write_calls == 1 && g_rx_read_calls == 1 &&
          g_board_flush_calls == 1);
   assert(g_ops[0].ready(g_ops[0].context) == 0);

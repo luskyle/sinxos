@@ -530,3 +530,29 @@ video回归和真实BSP ARM64栈构建通过，普通ELF包含格式配置/termi
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-framing-20261222-reverse`。
 尚无真机线缆/对端帧格式、break、CMSPAR termios、软件流控或输入错误策略验收；
 DMA、canonical/行规则、UART PWM/调制等仍未完成，`hardware_verified=false`。
+
+## PL011 break 发送与恢复（2026-12-22）
+
+PL011核心新增`pl011_uart_set_break`，在当前LCR帧格式上设置或清除`LCR.BRK`，
+每次操作先核对寄存器漂移并写后读回。break期间`tx_ready`报告0、单字节写
+`-EAGAIN`、完整write/flush返回`-EBUSY`且不锁存FAULT；stop、restore、recover和
+传输失败路径均先清除BRK再停控制器，失败保留FAULT供显式恢复。总线、板级和
+管理器增加break入口并继续执行pin核对与故障传播。
+
+字符设备支持`TIOCSBRK`/`TIOCCBRK`立即开关，以及`TCSBRK`/`TCSBRKP`定时break：
+0映射400ms，正值按ms解释并限制不超过60s；先drain输出，再开启break、释放
+设备互斥锁等待剩余ticks，期间通过write_waiter阻止close/重配，完成后必须关闭
+break。超时被视为正常结束，信号中断在关闭break后再返回错误，关闭break失败
+或任何硬件错误锁存FAULT。TIOCSBRK在未配置设备上返回EAGAIN，TIOCCBRK幂等返回0。
+
+核心验证BRK读写、break期间的TX/flush拒绝、幂等开关、stop自动清BRK、MMIO
+失败恢复与中断上下文；设备/管理器验证未配置拒绝、默认/正值定时tick、最大
+时长、锁释放、waiter保护、立即开关、flush返回忙碌不锁存和错误恢复。11份
+反向控制均编译成功并被断言拒绝；完整serial/video回归与真实BSP ARM64构建
+通过，普通ELF含break路径，强制ELF链接`tcsendbreak`且`nm -u`为空。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-break-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-break-20261222-reverse`。
+尚无真实线缆/对端break时长或接收端验收；远端break仍按PL011错误位报告为行错误，
+IGNBRK/BRKINT等输入策略尚未实现；DMA、软件流控、canonical行规则、UART PWM/
+调制等仍未完成，`hardware_verified=false`。

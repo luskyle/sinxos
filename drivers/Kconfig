@@ -190,7 +190,7 @@ config PL011_UART_DEV
 	  is explicit through STATUS/GET/SET/RESTORE/FLUSH ioctls, transfers are
 	  bounded to 4096 bytes, and hardware faults latch until explicit recovery
 	  or a successful close retry. Poll, bounded blocking reads/writes and a raw
-	  termios subset (TCGETS/TCSETS/TCFLSH/TCDRN) are provided. No line
+	  termios subset (TCGETS/TCSETS/TCFLSH/TCDRN/TCSBRK/TIOCSBRK) are provided. No line
 	  discipline, mixed modes, standalone TX IRQ ownership or DMA is provided.
 
 config BCM2835_MAILBOX

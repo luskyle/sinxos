@@ -8,3 +8,7 @@
 #define TCSETSF _TIOC(0x0004)
 #define TCFLSH  _TIOC(0x0014)
 #define TCDRN   _TIOC(0x0015)
+#define TCSBRK  _TIOC(0x000d)
+#define TCSBRKP _TIOC(0x000e)
+#define TIOCSBRK _TIOC(0x000f)
+#define TIOCCBRK _TIOC(0x0010)

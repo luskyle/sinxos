@@ -344,6 +344,20 @@ int raspi4b_uart_board_flush(struct raspi4b_uart_board_s *board,
   return observe(board, raspi4b_uart_bus_flush(&board->bus, timeout_us));
 }
 
+int raspi4b_uart_board_set_break(struct raspi4b_uart_board_s *board,
+                                 bool enable)
+{
+  if (!valid(board) || !board->ready)
+    {
+      return -ENODEV;
+    }
+  if (board->fault)
+    {
+      return -EUCLEAN;
+    }
+  return observe(board, raspi4b_uart_bus_set_break(&board->bus, enable));
+}
+
 int raspi4b_uart_board_stop(struct raspi4b_uart_board_s *board)
 {
   if (!valid(board) || !board->ready)

@@ -103,6 +103,11 @@ int pl011_uart_write_byte(struct pl011_uart_s *uart, uint8_t byte);
 int pl011_uart_read(struct pl011_uart_s *uart, uint8_t *bytes,
                     size_t count, unsigned int timeout_us);
 int pl011_uart_flush(struct pl011_uart_s *uart, unsigned int timeout_us);
+/* Enter/leave line break by setting LCR.BRK while retaining the configured
+ * frame format. The operation checks register drift and readback; failures
+ * retain FAULT after clearing BRK and FIFOs. stop/restore/recover also clear
+ * BRK. Writes and flush return retry/busy while a caller-held break is active. */
+int pl011_uart_set_break(struct pl011_uart_s *uart, bool enable);
 
 /* Stop RX/TX, wait for !BUSY and discard both FIFO contents while retaining
  * the configured divisor and LCR.  restore writes the complete original

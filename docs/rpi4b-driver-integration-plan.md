@@ -1715,3 +1715,10 @@ CTS/RTS电气或GIC153中断验收，DMA及标准tty其余语义仍未完成，
 PARENB/PARODD/CSTOPB并完整回读，仍是raw零iflag/oflag/lflag配置。10份反向
 控制编译后被拒绝，完整serial/video和真实BSP ARM64构建通过。尚无真机帧格式/
 break/CMSPAR termios、软件流控或DMA，`hardware_verified=false`。
+
+2026-12-22 PL011 break：核心设置/清除LCR.BRK并处理漂移/故障，break期间拒绝
+TX/flush，stop/restore清BRK；设备实现TIOCSBRK/TIOCCBRK和0→400ms/正值≤60s
+的TCSBRK/TCSBRKP，先drain、释放锁定时并阻止close/重配，结束强制清break。
+11份反向控制编译后被拒绝，完整serial/video和真实BSP ARM64栈构建通过。尚无
+真实对端break验收，输入IGNBRK/BRKINT及DMA/软件流控/canonical尚未实现，
+`hardware_verified=false`，全部20类目标仍未完成。

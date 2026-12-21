@@ -360,7 +360,7 @@ static int flush_locked(struct pl011_uart_dev_s *dev)
       return -EAGAIN;
     }
   int ret = dev->ops.flush(dev->ops.context, dev->config.timeout_us);
-  if (ret < 0)
+  if (ret < 0 && ret != -EBUSY)
     {
       fail_device(dev);
     }
@@ -708,6 +708,101 @@ static int interface_ioctl(struct file *file, int command,
           {
             ret = flush_locked(dev);
           }
+        break;
+
+      case TIOCSBRK:
+      case TIOCCBRK:
+        if (argument != 0)
+          {
+            ret = -EINVAL;
+          }
+        else if (!dev->configured)
+          {
+            ret = dev->fault ? -EUCLEAN :
+                  command == TIOCCBRK ? 0 : -EAGAIN;
+          }
+        else
+          {
+            ret = dev->ops.set_break(dev->ops.context,
+                                     command == TIOCSBRK);
+            if (ret < 0 && ret != -EBUSY)
+              {
+                fail_device(dev);
+              }
+          }
+        break;
+
+      case TCSBRK:
+      case TCSBRKP:
+        {
+          unsigned long duration_ms = argument == 0 ? 400ul : argument;
+          if (duration_ms > 60000ul)
+            {
+              ret = -EINVAL;
+              break;
+            }
+          ret = flush_locked(dev);
+          if (ret < 0)
+            {
+              break;
+            }
+          ret = dev->ops.set_break(dev->ops.context, true);
+          if (ret < 0)
+            {
+              fail_device(dev);
+              break;
+            }
+
+          uint32_t total = USEC2TICK((uint32_t)duration_ms * 1000u);
+          if (total == 0)
+            {
+              total = 1;
+            }
+          dev->write_waiters++;
+          ret = unlock_error(dev, 0);
+          if (ret < 0)
+            {
+              dev->write_waiters--;
+              (void)dev->ops.set_break(dev->ops.context, false);
+              fail_device(dev);
+              break;
+            }
+          clock_t start = clock_systime_ticks();
+          int waited = 0;
+          for (;;)
+            {
+              uint32_t elapsed =
+                (uint32_t)(clock_systime_ticks() - start);
+              if (elapsed >= total)
+                {
+                  break;
+                }
+              waited = nxsem_tickwait(&dev->write_wait, total - elapsed);
+              if (waited < 0)
+                {
+                  break;
+                }
+            }
+          ret = lock_device(dev);
+          if (ret < 0)
+            {
+              dev->write_waiters--;
+              (void)dev->ops.set_break(dev->ops.context, false);
+              fail_device(dev);
+              break;
+            }
+          dev->write_waiters--;
+          int stop = dev->ops.set_break(dev->ops.context, false);
+          if (stop < 0)
+            {
+              fail_device(dev);
+              ret = stop;
+            }
+          else
+            {
+              ret = waited < 0 && waited != -ETIMEDOUT ? waited : 0;
+            }
+        }
         break;
 
       default:
@@ -1200,8 +1295,8 @@ int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
       ops->write_ready == NULL ||
       ops->write_byte == NULL || ops->write_wait == NULL ||
       ops->write_cancel == NULL || ops->read == NULL || ops->flush == NULL ||
-      ops->discard == NULL || ops->restore == NULL || ops->recover == NULL ||
-      ops->ready == NULL)
+      ops->set_break == NULL || ops->discard == NULL ||
+      ops->restore == NULL || ops->recover == NULL || ops->ready == NULL)
     {
       return -EINVAL;
     }

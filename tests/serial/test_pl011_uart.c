@@ -26,6 +26,7 @@
 #define FR_RXFF (1u << 6)
 #define FR_TXFE (1u << 7)
 #define LCR_FEN (1u << 4)
+#define LCR_BRK (1u << 0)
 #define LCR_5N1 (LCR_FEN)
 #define LCR_6E1 (LCR_6 | LCR_PEN | LCR_EPS | LCR_FEN)
 #define LCR_7O2 (LCR_7 | LCR_PEN | LCR_STP2 | LCR_FEN)
@@ -771,6 +772,44 @@ static void test_drift_recovery_and_lifecycle(void)
   model_originals();
 }
 
+static void test_break_control(void)
+{
+  struct pl011_uart_s uart;
+  uint8_t byte = 'x';
+
+  setup(&uart, false);
+  assert(pl011_uart_tx_ready(&uart) == 1);
+  assert(pl011_uart_set_break(&uart, true) == 0);
+  assert((uart.current_lcr_h & LCR_BRK) != 0 &&
+         (model.regs[LCR_H / 4] & LCR_BRK) != 0);
+  assert(pl011_uart_tx_ready(&uart) == 0);
+  assert(pl011_uart_write_byte(&uart, byte) == -EAGAIN);
+  assert(pl011_uart_flush(&uart, 100) == -EBUSY);
+  assert(pl011_uart_write(&uart, &byte, 1, 100) == -EBUSY && !uart.fault);
+  assert(pl011_uart_set_break(&uart, true) == 0);
+  assert(pl011_uart_set_break(&uart, false) == 0 &&
+         (uart.current_lcr_h & LCR_BRK) == 0 &&
+         (model.regs[LCR_H / 4] & LCR_BRK) == 0);
+  assert(pl011_uart_tx_ready(&uart) == 1 &&
+         pl011_uart_write_byte(&uart, byte) == 0 &&
+         pl011_uart_flush(&uart, 100) == 0);
+  assert(pl011_uart_set_break(&uart, true) == 0);
+  assert(pl011_uart_stop(&uart) == 0 &&
+         (uart.current_lcr_h & LCR_BRK) == 0 &&
+         (model.regs[LCR_H / 4] & LCR_BRK) == 0);
+  assert(pl011_uart_restore(&uart) == 0);
+  model_originals();
+
+  setup(&uart, false);
+  model.fail_write_offset = LCR_H;
+  model.fail_write_count = 1;
+  assert(pl011_uart_set_break(&uart, true) == -EIO && uart.fault &&
+         !uart.active);
+  assert(pl011_uart_recover(&uart) == 0 && !uart.fault);
+  model_originals();
+  assert(pl011_uart_set_break(NULL, true) == -ENODEV);
+}
+
 static void test_interrupt_context(void)
 {
   struct pl011_uart_s uart;
@@ -787,6 +826,7 @@ static void test_interrupt_context(void)
   unsigned int writes = model.writes;
   model.interrupt = true;
   assert(pl011_uart_configure(&uart, 230400, false) == -EPERM);
+  assert(pl011_uart_set_break(&uart, true) == -EPERM);
   assert(pl011_uart_tx_ready(&uart) == -EPERM);
   assert(pl011_uart_write_byte(&uart, 'x') == -EPERM);
   assert(pl011_uart_write(&uart, &byte, 1, 10) == -EPERM);
@@ -896,6 +936,7 @@ int main(void)
   test_interrupt_context();
   test_nonblocking_tx_entry();
   test_framing_formats();
+  test_break_control();
   puts("PL011 bounded polled UART tests passed.");
   return 0;
 }

@@ -482,6 +482,28 @@ int raspi4b_uart_bus_flush(struct raspi4b_uart_bus_s *bus,
   return ret;
 }
 
+int raspi4b_uart_bus_set_break(struct raspi4b_uart_bus_s *bus, bool enable)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!valid(bus) || !bus->ready)
+    {
+      return -ENODEV;
+    }
+  if (bus->fault || bus->uart.fault)
+    {
+      return -EUCLEAN;
+    }
+  int ret = check_pins(bus);
+  if (ret == 0)
+    {
+      ret = core_result(bus, pl011_uart_set_break(&bus->uart, enable));
+    }
+  return ret;
+}
+
 int raspi4b_uart_bus_stop(struct raspi4b_uart_bus_s *bus)
 {
   if (up_interrupt_context())

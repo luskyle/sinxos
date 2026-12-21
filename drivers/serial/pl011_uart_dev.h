@@ -74,6 +74,7 @@ struct pl011_uart_dev_ops_s
   int (*read)(void *context, uint8_t *bytes, size_t count,
               unsigned int timeout_us);
   int (*flush)(void *context, unsigned int timeout_us);
+  int (*set_break)(void *context, bool enable);
   int (*discard)(void *context);
   int (*restore)(void *context);
   int (*recover)(void *context);
@@ -136,8 +137,8 @@ int pl011_uart_dev_tx_signal(struct pl011_uart_dev_s *dev);
  * Raw termios exposes 5..8 data bits, even/odd parity, 1/2 stop bits,
  * optional symmetric CRTSCTS, noncanonical
  * VMIN/VTIME partial reads and bounded write/flush/drain through TCGETS/
- * TCSETS(and W/F)/TCFLSH/TCDRN; line discipline and parity/stop overrides are
- * rejected. A full-FIFO writer arms the shared TX interrupt and wakes on
+ * TCSETS(and W/F)/TCFLSH/TCDRN, TIOCSBRK/TIOCCBRK and bounded TCSBRK/TCSBRKP;
+ * line discipline flags remain rejected. A full-FIFO writer arms the shared TX interrupt and wakes on
  * FIFO space; a flow-controlled CTS-low writer arms the PL011 modem-status
  * interrupt. States that cannot produce either event retain the bounded
  * one-tick retry. No TX mixing or DMA is exposed yet.
