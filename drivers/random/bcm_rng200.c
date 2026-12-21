@@ -35,6 +35,7 @@
 #include "sinxos/errno.h"
 #include "sinxos/libs/mutex.h"
 #include "sinxos/stddef.h"
+#include "sinxos/string.h"
 
 #include "bcm_rng200.h"
 
@@ -51,26 +52,14 @@
 #define RNG_TIMEOUT_US    10000u
 
 static mutex_t g_rng_lock = NXMUTEX_INITIALIZER;
+static struct bcm_rng200_session_s *g_active_session;
 
-int bcm_rng200_read_word(uintptr_t base, uint32_t *value)
+static int read_word_locked(uintptr_t base, uint32_t *value)
 {
   uint32_t control;
   uint32_t result = 0;
   unsigned int elapsed;
   int ret;
-  int unlock_ret;
-
-  if (base == 0 || (base & 3u) != 0 || base > UINTPTR_MAX - RNG_COUNT ||
-      value == NULL)
-    {
-      return -EINVAL;
-    }
-
-  ret = nxmutex_lock(&g_rng_lock);
-  if (ret < 0)
-    {
-      return ret;
-    }
 
   if ((getreg32(base + RNG_STATUS) & (RNG_MASTER_FAIL | RNG_NIST_FAIL)) != 0)
     {
@@ -111,16 +100,322 @@ int bcm_rng200_read_word(uintptr_t base, uint32_t *value)
     }
 
 out:
-  unlock_ret = nxmutex_unlock(&g_rng_lock);
-  if (ret == 0 && unlock_ret < 0)
-    {
-      ret = unlock_ret;
-    }
-
   if (ret == 0)
     {
       *value = result;
     }
 
   return ret;
+}
+
+int bcm_rng200_read_word(uintptr_t base, uint32_t *value)
+{
+  uint32_t result = 0;
+  int ret;
+  int unlock_ret;
+
+  if (base == 0 || (base & 3u) != 0 || base > UINTPTR_MAX - RNG_COUNT ||
+      value == NULL)
+    {
+      return -EINVAL;
+    }
+
+  ret = nxmutex_lock(&g_rng_lock);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  if (g_active_session != NULL)
+    {
+      ret = -EBUSY;
+    }
+  else
+    {
+      ret = read_word_locked(base, &result);
+    }
+
+  unlock_ret = nxmutex_unlock(&g_rng_lock);
+  if (ret == 0 && unlock_ret < 0)
+    {
+      ret = unlock_ret;
+    }
+  if (ret == 0)
+    {
+      *value = result;
+    }
+
+  return ret;
+}
+
+static int session_health(struct bcm_rng200_session_s *session,
+                          uint32_t word)
+{
+  if (word == 0 || word == UINT32_MAX)
+    {
+      return -EIO;
+    }
+  if (session->has_last && word == session->last_word)
+    {
+      if (++session->repeats >= BCM_RNG200_REPEAT_LIMIT)
+        {
+          return -EIO;
+        }
+    }
+  else
+    {
+      session->has_last = true;
+      session->last_word = word;
+      session->repeats = 1;
+    }
+  return 0;
+}
+
+static bool session_base_valid(uintptr_t base)
+{
+  return base != 0 && (base & 3u) == 0 && base <= UINTPTR_MAX - RNG_COUNT;
+}
+
+int bcm_rng200_session_initialize(struct bcm_rng200_session_s *session,
+                                  uintptr_t base)
+{
+  struct bcm_rng200_session_s local;
+  uint32_t status;
+  uint32_t control;
+  int ret;
+  int unlock_ret;
+
+  if (!session_base_valid(base) || session == NULL)
+    {
+      return -EINVAL;
+    }
+  if (session->identity != NULL)
+    {
+      return -EBUSY;
+    }
+
+  ret = nxmutex_lock(&g_rng_lock);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (g_active_session != NULL)
+    {
+      ret = -EBUSY;
+    }
+  else
+    {
+      status = getreg32(base + RNG_STATUS);
+      control = getreg32(base + RNG_CONTROL);
+      if ((status & (RNG_MASTER_FAIL | RNG_NIST_FAIL)) != 0)
+        {
+          ret = -EIO;
+        }
+      else if ((control & RNG_CONTROL_MASK) != 0 &&
+               (control & RNG_ENABLE) == 0)
+        {
+          ret = -EBUSY;
+        }
+      else
+        {
+          local = (struct bcm_rng200_session_s)
+            {
+              .identity = session,
+              .base = base,
+              .original_control = control,
+              .expected_control = control,
+              .active = true
+            };
+          ret = 0;
+        }
+    }
+  if (ret == 0)
+    {
+      *session = local;
+      g_active_session = session;
+    }
+  unlock_ret = nxmutex_unlock(&g_rng_lock);
+  if (unlock_ret < 0)
+    {
+      if (session->identity == session)
+        {
+          memset(session, 0, sizeof(*session));
+          g_active_session = NULL;
+        }
+      return unlock_ret;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  return 0;
+}
+
+int bcm_rng200_session_read(struct bcm_rng200_session_s *session,
+                            uint32_t *value)
+{
+  uint32_t control;
+  uint32_t result = 0;
+  int ret;
+  int unlock_ret;
+
+  if (session == NULL || value == NULL)
+    {
+      return -EINVAL;
+    }
+  if (session->identity != session || !session->active)
+    {
+      return -ENODEV;
+    }
+  if (session->fault || session->identity != g_active_session)
+    {
+      return -EUCLEAN;
+    }
+
+  ret = nxmutex_lock(&g_rng_lock);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (g_active_session != session || !session->active)
+    {
+      ret = -EUCLEAN;
+    }
+  else if (session->fault)
+    {
+      ret = -EUCLEAN;
+    }
+  else
+    {
+      control = getreg32(session->base + RNG_CONTROL);
+      if ((control & RNG_CONTROL_MASK) !=
+          (session->expected_control & RNG_CONTROL_MASK))
+        {
+          ret = -EUCLEAN;
+        }
+      else if ((control & RNG_CONTROL_MASK) == 0)
+        {
+          control |= RNG_ENABLE;
+          putreg32(control, session->base + RNG_CONTROL);
+          uint32_t actual = getreg32(session->base + RNG_CONTROL);
+          if (actual != control)
+            {
+              ret = -EIO;
+            }
+          else
+            {
+              session->expected_control = control;
+              session->changed = true;
+              ret = read_word_locked(session->base, &result);
+            }
+        }
+      else
+        {
+          ret = read_word_locked(session->base, &result);
+        }
+
+      if (ret == 0)
+        {
+          ret = session_health(session, result);
+        }
+      if (ret < 0)
+        {
+          session->fault = true;
+        }
+    }
+  unlock_ret = nxmutex_unlock(&g_rng_lock);
+  if (unlock_ret < 0)
+    {
+      session->fault = true;
+    }
+  if (ret == 0 && unlock_ret < 0)
+    {
+      ret = unlock_ret;
+    }
+  if (ret == 0)
+    {
+      *value = result;
+    }
+  return ret;
+}
+
+static int session_close_common(struct bcm_rng200_session_s *session,
+                                bool recover)
+{
+  uint32_t control;
+  uint32_t target;
+  uint32_t actual;
+  uint32_t original_mask;
+  uint32_t current_mask;
+  int ret;
+  int unlock_ret;
+
+  if (session == NULL || session->identity != session ||
+      !session->active)
+    {
+      return -ENODEV;
+    }
+  if (session->fault && !recover)
+    {
+      return -EUCLEAN;
+    }
+
+  ret = nxmutex_lock(&g_rng_lock);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  control = getreg32(session->base + RNG_CONTROL);
+  current_mask = control & RNG_CONTROL_MASK;
+  original_mask = session->original_control & RNG_CONTROL_MASK;
+  if (current_mask != (session->expected_control & RNG_CONTROL_MASK) &&
+      current_mask != original_mask)
+    {
+      ret = -EUCLEAN;
+      goto fault;
+    }
+
+  if (current_mask != original_mask)
+    {
+      target = (control & ~RNG_CONTROL_MASK) | original_mask;
+      putreg32(target, session->base + RNG_CONTROL);
+      actual = getreg32(session->base + RNG_CONTROL);
+      if (actual != target)
+        {
+          ret = -EUCLEAN;
+          goto fault;
+        }
+    }
+
+  if (g_active_session == session)
+    {
+      g_active_session = NULL;
+    }
+  unlock_ret = nxmutex_unlock(&g_rng_lock);
+  if (unlock_ret < 0)
+    {
+      session->fault = true;
+      return unlock_ret;
+    }
+  memset(session, 0, sizeof(*session));
+  return 0;
+
+fault:
+  session->fault = true;
+  unlock_ret = nxmutex_unlock(&g_rng_lock);
+  if (unlock_ret < 0)
+    {
+      return unlock_ret;
+    }
+  return ret;
+}
+
+int bcm_rng200_session_close(struct bcm_rng200_session_s *session)
+{
+  return session_close_common(session, false);
+}
+
+int bcm_rng200_session_recover_close(struct bcm_rng200_session_s *session)
+{
+  return session_close_common(session, true);
 }

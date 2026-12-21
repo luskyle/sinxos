@@ -48,6 +48,9 @@
 #ifdef CONFIG_RASPI4B_PINCTRL_SELFTEST
 #  include "raspi4b_pinctrl.h"
 #endif
+#ifdef CONFIG_RASPI4B_RNG200_SELFTEST
+#  include "raspi4b_rng200.h"
+#endif
 #ifdef CONFIG_RASPI4B_FIRMWARE_SELFTEST
 #  include "raspi4b_clock.h"
 #  include "raspi4b_firmware.h"
@@ -189,9 +192,6 @@ int raspi4b_genet_physical_selftest(
   const void *fdt, unsigned int fdt_size,
   const struct raspi4b_genet_resources_s *resources,
   struct raspi4b_genet_physical_result_s *result);
-#endif
-#ifdef CONFIG_RASPI4B_RNG200_SELFTEST
-int raspi4b_rng200_selftest(void);
 #endif
 #ifdef CONFIG_RASPI4B_THERMAL_SELFTEST
 int raspi4b_thermal_selftest(int *millidegrees, uint32_t *raw);

@@ -2403,3 +2403,18 @@ BSP ARM64库/普通ELF/镜像/强制板级六API ELF通过，普通镜像无板�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-board-20261222-reverse`；
 尚无boot调用、客户端级边沿驱动、水平GPIO触发或真机边沿事件验收，
 `hardware_verified=false`。
+
+Pi 4B RNG200受控会话回归（2026-12-22）：新增`test_session.c`，直接链接真实
+`bcm_rng200.c`，验证初始化不写硬件、仅接纳全零或已合法使能控制态、第二
+会话和活动会话期间原始读取拒绝、首次读取使能及读回、未知高位保留、
+全零/全一/连续重复字与硬件健康/超时故障不发布输出、控制漂移拒绝覆盖、
+解锁失败不发布、关闭恢复控制及读回失败保留、显式recover_close不重放。
+新增`RASPI4B_RNG200_SESSION`及`raspi4b_rng200_session_initialize`，扩展
+`test_board.c`用Pi 4B夹具校验根板型、唯一节点和精确映射。10份反向控制
+全部编译成功且被测试拒绝；完整RNG200回归、Pi 4B配置隔离及真实BSP
+ARM64库/普通ELF/镜像/强制板级一会话四核心API ELF通过，普通镜像无会话
+入口，强制ELF带真实原始读取且`nm -u`为空。证据与反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rng200-session-20261222-arm64`、
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rng200-session-20261222-reverse`；
+尚无boot调用、熵池记账、熵质量评估或密码学认证，原始`/dev/hwrng0`仍保持
+既有读取后不自动关闭控制器的行为，`hardware_verified=false`。

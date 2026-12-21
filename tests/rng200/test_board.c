@@ -12,10 +12,11 @@
 #include <string.h>
 
 #include <libfdt.h>
-#include "drivers/random/bcm_rng200.h"
+#include "bsp/arm64/raspi4b/src/raspi4b_rng200.h"
 
 static void *blob;
 static unsigned int calls;
+static unsigned int session_calls;
 static int register_error;
 
 const char *fdt_get(void)
@@ -35,7 +36,13 @@ int bcm_rng200_register(const char *path, struct bcm_rng200_dev_s *dev)
   return register_error;
 }
 
-int raspi4b_rng200_register(void);
+int bcm_rng200_session_initialize(struct bcm_rng200_session_s *session,
+                                  uintptr_t base)
+{
+  assert(session != NULL && base == 0xfe104000u);
+  session_calls++;
+  return 0;
+}
 
 static int node(const char *path)
 {
@@ -47,17 +54,16 @@ static int node(const char *path)
 static void set_reg(uint32_t address, uint32_t size)
 {
   fdt32_t reg[] = { cpu_to_fdt32(address), cpu_to_fdt32(size) };
-  assert(fdt_setprop(blob, node("/soc/rng"), "reg", reg, sizeof(reg)) == 0);
+  assert(fdt_setprop(blob, node("/soc/rng@7e104000"), "reg", reg,
+                     sizeof(reg)) == 0);
 }
 
 int main(int argc, char **argv)
 {
-  fdt32_t ranges[] = { cpu_to_fdt32(0x7e104000), cpu_to_fdt32(0),
-                       cpu_to_fdt32(0xfe104000), cpu_to_fdt32(0x1000) };
   FILE *input;
   long size;
   void *original;
-  int soc;
+  int compatible_length;
 
   assert(argc == 2);
   input = fopen(argv[1], "rb");
@@ -73,17 +79,21 @@ int main(int argc, char **argv)
   assert(fdt_open_into(original, blob, (int)size + 4096) == 0);
   free(original);
 
-  soc = node("/soc");
-  assert(fdt_setprop(blob, soc, "ranges", ranges, sizeof(ranges)) == 0);
-  assert(fdt_add_subnode(blob, node("/soc"), "rng") >= 0);
-  assert(fdt_setprop_string(blob, node("/soc/rng"), "compatible",
-                            "brcm,bcm2711-rng200") == 0);
   set_reg(0x7e104000, 0x28);
   assert(raspi4b_rng200_register() == 0 && calls == 1);
+  struct bcm_rng200_session_s session;
+  assert(raspi4b_rng200_session_initialize(NULL, blob, fdt_totalsize(blob)) ==
+         -EINVAL);
+  assert(raspi4b_rng200_session_initialize(&session, blob,
+                                           fdt_totalsize(blob)) == 0 &&
+         session_calls == 1);
 
   calls = 0;
   set_reg(0x7e104004, 0x28);
   assert(raspi4b_rng200_register() == -ENODEV && calls == 0);
+  assert(raspi4b_rng200_session_initialize(&session, blob,
+                                           fdt_totalsize(blob)) == -ENODEV &&
+         session_calls == 1);
   set_reg(0x7e104000, 0x24);
   assert(raspi4b_rng200_register() == -ENODEV && calls == 0);
   set_reg(0x7e104000, 0x28);
@@ -93,6 +103,17 @@ int main(int argc, char **argv)
 
   register_error = -EEXIST;
   assert(raspi4b_rng200_register() == -EEXIST && calls == 1);
+
+  const unsigned char *compatible =
+    fdt_getprop(blob, 0, "compatible", &compatible_length);
+  unsigned char changed[128];
+  assert(compatible != NULL && compatible_length > 1 &&
+         compatible_length <= (int)sizeof(changed));
+  memset(changed, 'x', (size_t)compatible_length);
+  changed[compatible_length - 1] = '\0';
+  assert(fdt_setprop_inplace(blob, 0, "compatible", changed,
+                             compatible_length) == 0);
+  assert(raspi4b_rng200_register() == -ENODEV && calls == 1);
   free(blob);
   puts("RNG200 device-tree validation tests passed.");
   return 0;

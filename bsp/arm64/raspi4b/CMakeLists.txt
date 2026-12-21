@@ -706,6 +706,15 @@ if(CONFIG_RASPI4B_RNG200)
      CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP)
     message(FATAL_ERROR "RNG200 requires flat build, device tree, BCM_RNG200 and real hardware")
   endif()
+endif()
+if(CONFIG_RASPI4B_RNG200_SESSION)
+  if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR NOT CONFIG_BUILD_FLAT OR
+     NOT CONFIG_BCM_RNG200 OR NOT CONFIG_ARCH_ARM64 OR
+     CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "RNG200 session requires ARM64 flat build, device tree, BCM_RNG200 and single-core real hardware")
+  endif()
+endif()
+if(CONFIG_RASPI4B_RNG200 OR CONFIG_RASPI4B_RNG200_SESSION)
   target_sources(board PRIVATE src/raspi4b_rng200.c)
 endif()
 target_include_directories(board

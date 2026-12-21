@@ -15,7 +15,7 @@
 #  include "raspi4b_framebuffer_dev.h"
 #endif
 #ifdef CONFIG_RASPI4B_RNG200
-int raspi4b_rng200_register(void);
+#  include "raspi4b_rng200.h"
 #endif
 #ifdef CONFIG_RASPI4B_THERMAL
 int raspi4b_thermal_register(void);

@@ -1256,6 +1256,20 @@ config RASPI4B_RNG200_SELFTEST
 	  Read raw bytes from /dev/hwrng0 before starting the shell. This is
 	  not a cryptographic entropy or randomness certification.
 
+config RASPI4B_RNG200_SESSION
+	bool "Build the controlled Pi 4B RNG200 session"
+	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	select BCM_RNG200
+	default n
+	help
+	  Validate the Pi 4B RNG200 node and provide an explicit controlled-read
+	  session. It snapshots CONTROL without writing, enables only an all-zero
+	  control mask, screens hardware health plus zero/all-ones/repeated words,
+	  and restores the original control bits with readback on close or explicit
+	  recovery. No boot registration, device node, entropy credit or
+	  cryptographic-quality certification is implied.
+
 config RASPI4B_LOOPBACK_SELFTEST
 	bool "Test IPv4 UDP delivery through software loopback"
 	depends on RASPI4B_NET_SELFTEST && NET_LOOPBACK && NET_SOCKOPTS

@@ -11,26 +11,36 @@
 #include "sinxos/libs/fdt.h"
 #include "sinxos/stddef.h"
 #include "sinxos/stdint.h"
-#include "drivers/random/bcm_rng200.h"
+#include "raspi4b_rng200.h"
 
 static struct bcm_rng200_dev_s g_rng200;
 
-int raspi4b_rng200_register(void)
+static int rng200_resources(const void *fdt, unsigned int fdt_size,
+                            uintptr_t *base)
 {
-  const void *fdt = fdt_get();
   unsigned long long address;
   unsigned long long size;
   unsigned long long extra_address;
   unsigned long long extra_size;
+  int soc;
   int node;
 
-  if (fdt == NULL || dtb_check(fdt, fdt_get_size()) < 0)
+  if (fdt == NULL || base == NULL || dtb_check(fdt, fdt_size) < 0)
     {
       return -EINVAL;
     }
 
+  if (dtb_next_compatible(fdt, -1, "raspberrypi,4-model-b") != 0 ||
+      dtb_next_compatible(fdt, 0, "raspberrypi,4-model-b") !=
+        DTB_ERR_NOTFOUND)
+    {
+      return -ENODEV;
+    }
+  soc = dtb_path_offset(fdt, "/soc");
   node = dtb_next_compatible(fdt, -1, "brcm,bcm2711-rng200");
-  if (node < 0 || dtb_node_available_recursive(fdt, node) != 1 ||
+  if (soc < 0 || dtb_parent(fdt, soc) != 0 || node < 0 ||
+      dtb_parent(fdt, node) != soc ||
+      dtb_node_available_recursive(fdt, node) != 1 ||
       dtb_next_compatible(fdt, node, "brcm,bcm2711-rng200") !=
         DTB_ERR_NOTFOUND ||
       dtb_translate_reg(fdt, node, 0, &address, &size) < 0 ||
@@ -39,9 +49,37 @@ int raspi4b_rng200_register(void)
     {
       return -ENODEV;
     }
+  *base = (uintptr_t)address;
+  return 0;
+}
 
-  g_rng200.base = (uintptr_t)address;
+int raspi4b_rng200_register(void)
+{
+  uintptr_t base;
+  int ret = rng200_resources(fdt_get(), fdt_get_size(), &base);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  g_rng200.base = base;
   return bcm_rng200_register("/dev/hwrng0", &g_rng200);
+}
+
+int raspi4b_rng200_session_initialize(struct bcm_rng200_session_s *session,
+                                      const void *fdt, unsigned int fdt_size)
+{
+  uintptr_t base;
+  if (session == NULL)
+    {
+      return -EINVAL;
+    }
+  int ret = rng200_resources(fdt, fdt_size, &base);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  return bcm_rng200_session_initialize(session, base);
 }
 
 #ifdef CONFIG_RASPI4B_RNG200_SELFTEST
