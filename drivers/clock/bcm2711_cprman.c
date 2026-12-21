@@ -355,6 +355,24 @@ int bcm2711_cprman_get_clock(const struct bcm2711_cprman_s *cprman,
   return 0;
 }
 
+int bcm2711_cprman_pcm_parent_hz(const struct bcm2711_cprman_s *cprman,
+                                 unsigned int source, uint32_t *parent_hz)
+{
+  if (cprman == NULL || cprman->identity != cprman || cprman->base == NULL ||
+      cprman->size < BCM2711_CPRMAN_MIN_SIZE || cprman->oscillator_hz == 0 ||
+      parent_hz == NULL || (source != 1u && source != 6u))
+    {
+      return -EINVAL;
+    }
+  uint32_t rate = cprman_parent_rate(cprman, CLOCK_PARENT_PER, source);
+  if (rate == 0)
+    {
+      return -ENODATA;
+    }
+  *parent_hz = rate;
+  return 0;
+}
+
 int bcm2711_cprman_gate_ops(struct bcm2711_cprman_s *cprman,
                             const struct bcm2711_cprman_gate_ops_s *ops)
 {

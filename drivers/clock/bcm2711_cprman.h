@@ -86,6 +86,12 @@ int bcm2711_cprman_initialize(struct bcm2711_cprman_s *cprman,
 int bcm2711_cprman_get_clock(const struct bcm2711_cprman_s *cprman,
                              unsigned int clock_id,
                              struct bcm2711_cprman_clock_info_s *info);
+/* Observe the two Linux-admitted PCM parents (1=xosc, 6=PLLD_PER) through
+ * the already validated CPRMAN mapping. This is a bounded snapshot for the
+ * optional PCM transaction recheck, not a continuous PLL lease.
+ */
+int bcm2711_cprman_pcm_parent_hz(const struct bcm2711_cprman_s *cprman,
+                                 unsigned int source, uint32_t *parent_hz);
 /* Optional platform gate I/O, install only while no transaction is faulted.
  * PLL/source observation still uses the validated mapping above.
  */

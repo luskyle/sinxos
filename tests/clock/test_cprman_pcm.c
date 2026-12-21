@@ -371,6 +371,12 @@ int main(void)
          info.rate_hz == 15360000);
   assert(bcm2711_cprman_enable_clock(&provider, 31, 100000000) == -ENOTSUP);
   assert(cprman_regs[CTL / 4] == 6 && cprman_regs[DIV / 4] == 144000);
+  assert(bcm2711_cprman_pcm_parent_hz(&provider, 6, &actual) == 0 &&
+         actual == 540000000);
+  assert(bcm2711_cprman_pcm_parent_hz(&provider, 1, &actual) == 0 &&
+         actual == 54000000);
+  assert(bcm2711_cprman_pcm_parent_hz(&provider, 7, &actual) == -EINVAL);
+  assert(bcm2711_cprman_pcm_parent_hz(&provider, 6, NULL) == -EINVAL);
 
   printf("BCM2711 PCM clock tests passed: exact divider, 12 fault cases, "
          "stop/restore/recovery and drift isolation.\n");
