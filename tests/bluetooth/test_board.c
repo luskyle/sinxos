@@ -102,7 +102,7 @@ static void baseline(const char *p)
   string(BT,"status","okay");discover(-ENOTSUP);/* Empty default uart1_pins. */
   one(UART,"pinctrl-0",phandle_of(GPIO "/uart1_bt_pins"));
   discover(-EBUSY); /* Stock PL011 console still owns GPIO32/33. */
-  string("/soc/serial@7e201000","status","disabled");
+  one("/soc/serial@7e201000","pinctrl-0",phandle_of(GPIO "/uart0-gpio14"));
   struct raspi4b_bt_resources_s r=discover(0);
   assert(r.irq==93&&r.max_speed==230400&&r.pin_mask==(UINT64_C(15)<<30));
   free(fixture);fixture=saved;

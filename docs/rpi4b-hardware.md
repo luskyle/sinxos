@@ -5654,8 +5654,7 @@ GPIO30..33 ALT5(fsel2)路由，并检查声明型pin/GPIO/MMIO冲突。
 
 合成夹具28类拒绝/正常路径和真实基础DTB共33场景通过。真实DTB中蓝牙
 child保持disabled；仅主机内存启用后先因空uart1_pins返回ENOTSUP，改指
-uart1_bt_pins后因当前PL011控制台占用GPIO32/33返回EBUSY，继续仅在内存
-禁用PL011后才通过。未保存/部署DTB修改。ARM64硬件配置构建真实库、普通
+uart1_bt_pins后因当前PL011控制台占用GPIO32/33返回EBUSY，继续仅在内存把PL011的pinctrl迁到GPIO14/15并保持节点启用后通过。未保存/部署DTB修改。ARM64硬件配置构建真实库、普通
 镜像和强制1 API ELF，普通镜像无入口、独立ELF无未解析符号。证据
 `/tmp/sinxos-bt-resources-manifest-20261221.json`。尚无mini UART、固件BT_ON、
 HCI固件加载、Bluetooth栈、配对/数据传输或真机验收；不能据此说蓝牙完成。

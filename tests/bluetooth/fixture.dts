@@ -58,5 +58,11 @@
 				status = "okay";
 			};
 		};
+		serial@7e201000 {
+			compatible = "arm,pl011", "arm,primecell";
+			reg = <0x7e201000 0x200>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&conpins>;
+		};
 	};
 };

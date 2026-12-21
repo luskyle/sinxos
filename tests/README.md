@@ -1573,5 +1573,5 @@ I²S有限TX诊断回归（2026-12-21）：真实tone模块与设备桩覆盖固
 编译真实bt/bus解析，覆盖AUX UART/aux/CPRMAN映射、IRQ93、clock0、固件
 GPIO0 shutdown、BCM43438 230400、GPIO30..33 ALT5及pin/GPIO/MMIO冲突。
 合成正常/28类非法路径及真实基础DTB的disabled、空pinctrl、PL011引脚冲突、
-主机内存禁用控制台后通过共33场景。ARM64真实库/普通镜像/强制1 API通过，
+主机内存迁PL011到GPIO14/15后通过共33场景。ARM64真实库/普通镜像/强制1 API通过，
 普通镜像无蓝牙资源入口。所有DTB修改仅在内存，无驱动或真机。
