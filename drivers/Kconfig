@@ -23,6 +23,16 @@ config BCM2711_PWM
 	  clock/pins and the fixed or explicit continuous-ceiling parent contract.
 	  Serialiser, FIFO, repeat-last, M/S and DMA modes are not implemented.
 
+config BCM2835_I2S
+	bool "Broadcom BCM2835 I2S PCM controller core"
+	depends on ARCH_ARM64 && BUILD_FLAT && !SMP
+	default n
+	help
+	  Configure the master-mode two-channel Philips I2S interface for 16,
+	  24 or 32-bit samples and bounded polled FIFO TX/RX. A board owns the
+	  mapped registers, pins and exact continuous PCM bit clock. Slave, TDM,
+	  DMA, IRQ, ALSA and board admission are not implemented.
+
 config SPI_EXCHANGE
 	bool "Use full-duplex SPI exchange and sequence descriptions"
 	default n

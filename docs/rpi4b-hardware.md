@@ -37,7 +37,7 @@
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
-| PWM 和音频                   | 尚未验证。                                                                                                                                                   | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
+| PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期与主模式I²S核心已有模型和ARM64链接；尚无真实持续clock/pinctrl/provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
@@ -5319,3 +5319,40 @@ bash tests/video/run_tests.sh 新增通用设备fops与BSP组合夹具，覆盖�
 证据；不能据此宣称显示器、模式/EDID/HPD、blank/电源、mmap/页翻转、颜色转换、
 cursor/overlay或全部20类完成。本轮无串口命令、镜像加载、SD写入或U-Boot修改；
 原物理恢复顺序和全部20类范围保持。
+
+
+### 2026-12-21：BCM2835 I2S 主模式轮询核心（无BSP/音频栈/真机波形）
+
+默认关闭的 BCM2835_I2S 依据固定Linux v6.12源码
+sound/soc/bcm/bcm2835-i2s.c 与 brcm,bcm2835-i2s 绑定（本地引用HEAD
+adc218676eef25575469234709c2d87185ca223a）独立实现。支持主模式两声道Philips
+I2S、16/24/32位样本、8k..384k采样率与单方向FIFO TX/RX；纯公式计算
+sample_rate*2*data_bits，平台必须提供精确持续独占的PCM时钟，瞬时读数不是
+lease。核心不写CPRMAN、pinctrl、DMA或中断。
+
+initialize只读并保存七组可写寄存器，要求模块EN/RX/TX/DMA/error与INTEN均停止。
+apply重查整组快照，编码RXC/TXC/MODE/DREQ/INTEN并回读验证，在10 ms有界SYNC
+翻转中清所选FIFO，再仅启用请求方向。write/RX逐FIFO等待使用绝对期限和操作
+预算，冻结/倒退时钟、FIFO error、MMIO及静默丢enable均FAULT并尝试停止方向；
+RX失败不发布已读前缀。stop只关方向，recover只重试停止，restore核对外部漂移
+后恢复全部原寄存器；FIFO内容明确丢失。尚无slave、TDM、左/右justified、DSP、
+多方向并发、DMA/IRQ或音频设备。
+
+bash tests/i2s/run_tests.sh 使用真实核心与ASan/UBSan寄存器/FIFO模型，覆盖BCLK、
+初始化繁忙、三种位宽编码、TX/RX方向、FIFO数据、时钟冻结/超时、TX/RX error、
+静默丢写、部分apply失败后的恢复、未编程recover不写CS、停止清DMA/CLR、
+停止/恢复/漂移及卸载。21份错误核心源码全部编译并断言拒绝，前后
+基线通过；配置隔离验证默认关闭和缺ARM64/flat/SMP拒绝。
+
+实际ARM64硬件配置构建真实I2S核心库、普通ELF/镜像和强制保留9个API的独立
+ELF；普通镜像无bcm2835_i2s入口，独立ELF nm -u为空，既有RWX LOAD告警保留。
+证据 /tmp/sinxos-i2s-manifest-20261221.json。
+
+| 构建 | 普通镜像 SHA-256 | 独立九API ELF SHA-256 |
+| --- | --- | --- |
+| 实际板配置 + I2S核心库 | 50da3fc78947c47dd4d8797a01181ae1322bafb1f4551a515adcebcf473b22c4 | 8d39ac9a4f460b2d9a5bae0d8c1f0585d056622407983432a382a22c30a3ceed |
+
+没有DTB资源/冲突校验、真实CPRMAN持续时钟、可写pinctrl/GPIO provider、
+DMA/IRQ/FIFO门限、slave/TDM/其他格式、ALSA/音频节点、I²S/PWM/HDMI音频路由
+或真机逻辑分析仪/接收设备验收；不能据此宣称I²S或音频类别完成。本轮无串口
+命令、镜像加载、SD写入或U-Boot修改；全部20类范围和原物理恢复顺序保持。

@@ -1472,3 +1472,13 @@ early/platform/generic或与selftest冲突拒绝。实际ARM64 early+device配�
 构建真实库/启动镜像/强制38 API ELF，启动镜像包含设备注册入口及
 visual=unverified标记，独立ELF无未解析符号。证据
 `/tmp/sinxos-framebuffer-dev-manifest-20261221.json`。尚无真机VFS操作或显示验收。
+
+I²S核心回归（2026-12-21）：`bash tests/i2s/run_tests.sh` 用真实核心和ASan/UBSan
+寄存器/FIFO模型覆盖BCLK公式和非法格式、初始化繁忙、16/24/32位主模式I²S编码、
+TX/RX方向、FIFO数据、绝对期限/冻结时钟、静默丢enable、写失败、部分apply
+失败、未编程recover不写CS、停止清DMA/CLR、RX超时不发布前缀、recover/restore、
+外部漂移不覆盖及卸载。21份错误核心源码全部编译并被
+断言拒绝，前后基线通过；配置隔离确认默认关闭并拒绝缺ARM64/flat/SMP。实际
+ARM64硬件配置真实库、普通镜像与强制九API独立ELF通过，普通镜像无I²S入口，
+独立ELF无未解析符号。证据 `/tmp/sinxos-i2s-manifest-20261221.json`。尚无
+DTB/provider、OS音频节点或真机波形验收。
