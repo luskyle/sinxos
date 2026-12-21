@@ -2141,3 +2141,13 @@ Identity/地址/CSRK接收与部分失败擦除、非SMP CID、非匹配事件�
 回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制五API ELF通过。证据
 `/tmp/sinxos-smp-responder-client-arm64-20261221`及归档
 `/tmp/sinxos-smp-responder-client-final-archive-20261221`；尚无广告/连接组合或真机。
+
+LE peripheral会话回归（2026-12-21）：新增`test_le_peripheral_session.c`，用真实
+Initiator和完整HCI模拟器走通广告四命令→Connection Complete→10次HCI Rand→CID6
+配对/公钥/Confirm/Random/DHKey Check→Encryption Change→加密态，核对双方LTK，
+再HCI Disconnect→清理→重新广告→stop失败保留→正常stop→卸载。另覆盖非零连接
+失败、错误own address/配置、广播超时、IDLE step、配对失败动作和清理门禁。27份
+反向控制全部编译成功并被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64
+库/普通ELF/镜像/强制七API ELF通过。证据
+`/tmp/sinxos-le-peripheral-session-arm64-20261221`及归档
+`/tmp/sinxos-le-peripheral-session-final-archive-20261221`；尚无GATT服务端或真机。

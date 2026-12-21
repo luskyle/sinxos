@@ -969,3 +969,27 @@ Identity Information→Identity Address→Signing Information接收，部分密�
 ARM64库/普通ELF/镜像/强制五API ELF通过，强制ELF无未解析符号，普通镜像无
 Responder客户端入口。尚无广告→连接→配对→服务端生命周期、本地密钥分发、重连、
 持久化或真机配对验收。
+
+新增默认关闭的`HCI_LE_PERIPHERAL_SESSION`，把传统广播、peripheral Connection
+Complete、连接跟踪、controller缓冲区驱动的ACL TX和Responder Client串成显式会话。
+initialize完成控制器配置并绑定连接跟踪器；start只要求public own address，启用
+广播。step在ADVERTISING只接收一个事件，成功后按控制器ACL MTU/包数建立调度器、
+登记连接、以控制器public地址和对端连接地址初始化Responder Client，再通过HCI LE
+Rand启动配对并返回CONNECTED_ACTION。非零连接状态清广播后回到IDLE并返回
+CONNECTION_FAILED_ACTION。
+
+PAIRING阶段把SMP PDU发送、Numeric确认、加密完成和失败分别映射为会话动作。
+匹配Disconnection Complete先由连接跟踪器原子消费，再清除Responder秘密、仅在
+ACL调度器健康且为空时卸载并回到可复用IDLE；清理失败保留FAILED。ENCRYPTED阶段
+只轮询控制器事件/完成包，尚没有GATT服务端，因此意外ACL数据进入故障而不丢弃。
+显式disconnect只允许加密连接并发送HCI Disconnect，随后由step收敛断开；stop只在
+ADVERTISING调用广播disable，失败保留ADVERTISING；uninitialize只接受干净IDLE。
+
+模型用真实Initiator和完整HCI模拟器走通广告四命令→Connection Complete→10次HCI
+Rand→CID6配对/公钥/Confirm/Random/DHKey Check→Encryption Change→加密态，核对LTK，
+再执行HCI Disconnect→清理→重新广告→stop→卸载。另覆盖非零连接失败、错误own
+address/配置、停止失败、空广播超时、空闲步骤、配对失败映射和清理门禁。27份错误
+实现全部编译成功并被断言拒绝；完整蓝牙回归、Pi 4B配置隔离及真实BSP ARM64库/
+普通ELF/镜像/强制七API ELF通过，强制ELF无未解析符号，普通镜像无会话入口。尚无
+GATT服务端、本地Responder密钥分发、加密态应用数据、重连/持久化、worker或真机
+广播/连接/配对验收。

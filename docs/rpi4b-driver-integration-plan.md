@@ -1213,3 +1213,12 @@ Change后的直接加密或Identity/地址/CSRK分发接收、部分密钥失败
 隔离及真实BSP ARM64库/普通ELF/镜像/强制五API ELF通过，普通镜像无客户端入口，
 `hardware_verified=false`。下一步组合广告→外设连接→Responder Client形成持续
 peripheral会话，再接本地密钥分发/GATT服务端；外设角色及全部20类硬件目标未完成。
+
+2026-12-21 LE peripheral会话组合后续：新增默认关闭`HCI_LE_PERIPHERAL_SESSION`，
+将传统广播、peripheral连接、连接跟踪、控制器缓冲区ACL调度和Responder Client
+组合为显式ADVERTISING→PAIRING→ENCRYPTED生命周期。连接完成按真实MTU/包数建TX，
+HCI Rand驱动配对；加密连接可请求Disconnect，终态事件清秘密、释放空调度器并允许
+重新广播。真实Initiator全链、连接失败、配置/停止/清理门禁及27份反向控制、完整
+回归、配置隔离和ARM64普通ELF/镜像/强制七API ELF通过，普通镜像无入口，
+`hardware_verified=false`。ENCRYPTED仅处理控制器事件，GATT服务端、本地密钥分发/
+重连/持久化及真机验收仍缺；下一步补外设GATT/ATT服务端与本地密钥分发。

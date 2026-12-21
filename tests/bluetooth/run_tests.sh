@@ -25,6 +25,7 @@ tx_binary="$(mktemp)"
 events_binary="$(mktemp)"
 scanner_binary="$(mktemp)"
 advertiser_binary="$(mktemp)"
+peripheral_session_binary="$(mktemp)"
 initiator_binary="$(mktemp)"
 connections_binary="$(mktemp)"
 att_binary="$(mktemp)"
@@ -43,7 +44,7 @@ secure_gatt_binary="$(mktemp)"
 bond_store_binary="$(mktemp)"
 reconnect_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${bt_test_binary}" "${bt_runtime_binary}" "${bt_worker_binary}" "${bt_shell_binary}" "${reassembly_binary}" "${l2cap_binary}" "${flow_binary}" "${tx_binary}" "${events_binary}" "${scanner_binary}" "${advertiser_binary}" "${initiator_binary}" "${connections_binary}" "${att_binary}" "${gatt_binary}" "${gatt_worker_binary}" "${session_binary}" "${smp_crypto_binary}" "${smp_ecc_binary}" "${smp_basic_binary}" "${le_security_binary}" "${smp_initiator_binary}" "${smp_responder_binary}" "${smp_responder_client_binary}" "${smp_client_binary}" "${secure_gatt_binary}" "${bond_store_binary}" "${reconnect_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${bt_test_binary}" "${bt_runtime_binary}" "${bt_worker_binary}" "${bt_shell_binary}" "${reassembly_binary}" "${l2cap_binary}" "${flow_binary}" "${tx_binary}" "${events_binary}" "${scanner_binary}" "${advertiser_binary}" "${peripheral_session_binary}" "${initiator_binary}" "${connections_binary}" "${att_binary}" "${gatt_binary}" "${gatt_worker_binary}" "${session_binary}" "${smp_crypto_binary}" "${smp_ecc_binary}" "${smp_basic_binary}" "${le_security_binary}" "${smp_initiator_binary}" "${smp_responder_binary}" "${smp_responder_client_binary}" "${smp_client_binary}" "${secure_gatt_binary}" "${bond_store_binary}" "${reconnect_binary}" "${fixture}"' EXIT
 
 python3 "${root}/tests/test_bcm_hcd_resources_unit.py"
 
@@ -191,6 +192,35 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/bluetooth/hci_transport.c" \
   "${root}/drivers/bluetooth/hci_h4.c" -o "${advertiser_binary}"
 "${advertiser_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/bluetooth" \
+  "${root}/tests/bluetooth/test_le_peripheral_session.c" \
+  "${root}/drivers/bluetooth/hci_le_peripheral_session.c" \
+  "${root}/drivers/bluetooth/hci_le_advertiser.c" \
+  "${root}/drivers/bluetooth/hci_le_connections.c" \
+  "${root}/drivers/bluetooth/smp_responder_client.c" \
+  "${root}/drivers/bluetooth/smp_responder.c" \
+  "${root}/drivers/bluetooth/smp_initiator.c" \
+  "${root}/drivers/bluetooth/smp_basic.c" \
+  "${root}/drivers/bluetooth/smp_crypto.c" \
+  "${root}/drivers/bluetooth/smp_ecc.c" \
+  "${root}/drivers/bluetooth/hci_acl_tx.c" \
+  "${root}/drivers/bluetooth/hci_flow_control.c" \
+  "${root}/drivers/bluetooth/hci_acl_reassembly.c" \
+  "${root}/drivers/bluetooth/hci_controller.c" \
+  "${root}/drivers/bluetooth/hci_events.c" \
+  "${root}/drivers/bluetooth/hci_transport.c" \
+  "${root}/drivers/bluetooth/hci_h4.c" \
+  "${root}/drivers/bluetooth/l2cap_basic.c" \
+  "${root}/drivers/bluetooth/tinycrypt/tc_aes_encrypt.c" \
+  "${root}/drivers/bluetooth/tinycrypt/tc_cmac_mode.c" \
+  "${root}/drivers/bluetooth/tinycrypt/tc_utils.c" \
+  "${root}/drivers/bluetooth/tinycrypt/tc_ecc.c" \
+  "${root}/drivers/bluetooth/tinycrypt/tc_ecc_dh.c" \
+  -o "${peripheral_session_binary}"
+"${peripheral_session_binary}"
 
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \

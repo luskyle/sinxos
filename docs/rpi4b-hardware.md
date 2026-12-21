@@ -35,7 +35,7 @@
 | USB 2/3                      | **真机部分验证**：VL805 xHCI 枚举板载 VIA Hub、128 次状态读取、环回绕与 DMA 停机；多设备 EP0、Hub route/TT、端口复位、FS/HS bulk、显式恢复、配置选择、BOT、只读 SCSI/MSC、显式 block/VFS 及 LS/FS/HS interrupt submit/poll/健康取消已有模型和 ARM64 构建。BSP 共享 owner/显式存储 RAM 诊断已有全链模型/专用镜像；实际BSP常驻HID端口/电源/guard/worker/input API及显式usbhid命令已有组合模型和正常镜像，runtime启动不自动操作USB；块节点及下游设备真机仍未验收。 | 主控制器、适用时的 PCIe、中断、DMA 和 USB 协议栈。枚举并使用指定型号的键盘与存储设备，包括拔除和错误场景。 |
 | 有线以太网                   | **真机部分验证**：PHY/MAC/RGMII、物理 ARP/IRQ 和 IPv4/ARP/UDP 网卡适配；100 Mbps 下 529 次往返及两轮启停通过。 | 千兆仍有丢包及对端 CRC 错误未定位；持续压力、背压、在途停机、链路变化和独立冷启动。 |
 | Wi-Fi                        | 真机部分验证：SDIO/主机 IRQ/800 KiB RAM、固件/NVRAM/CLM、SDPCM/CDC 和 2.4 GHz 被动扫描通过；WLAN worker/station/常驻 BSP 的主机模型及 ARM64 链接通过；无关联 runtime 二次枚举超时，修正与原 SD 恢复尚待重验。 | 验证重复启停与失败恢复，再用指定 AP 验证双频发现、开放/WPA2 关联和 ARP/IPv4/UDP；function IRQ、SDIO DMA、无线配置 ioctl、WL_ON 输出控制仍待实现/验收。 |
-| 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP Initiator/Responder 动作引擎与 Responder CID6/ACL 适配（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、平台安全持久化/自动加载、Responder、Legacy LTK 和多连接并发。 |
+| 蓝牙                         | **模型与 ARM64 链接证据，尚无真机验收**：AUX UART/GPIO/电源、许可BCM4345 HCD bring-up、HCI transport/controller、4槽ACL/流控/重组、扫描/连接/重连、ATT/GATT、SMP Initiator/Responder 动作引擎、Responder CID6/ACL 适配及广告→连接→加密配对外设会话（Just Works/Numeric/Passkey display/entry）、RAM 绑定、安全会话、传统 LE 广播及显式 runtime/worker/`bt` 命令已组合；Worker 含 8 槽 GATT 队列，普通 ARM64 镜像含命令与调用链，`hardware_verified=false`。 | 在已确认恢复方案上验收真实固件 bring-up、扫描、LE 配对、加密绑定、GATT 读写通知、断连重连和失败恢复；继续补 OOB、平台安全持久化/自动加载、Responder、Legacy LTK 和多连接并发。 |
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
@@ -7118,3 +7118,35 @@ ELF为`946765c440da9dce6111afd53e03114cf0e16dfacd33c40fbc386a0e0c004499`。
 符号链接逐项校验后清理。此次未访问或复位板卡，`hardware_verified=false`；仍无
 广告→连接→配对→服务端组合、本地密钥分发/重连/平台持久化、GATT服务端或真机
 配对验收，外设角色与全部20类硬件目标未完成。
+
+### 2026-12-21：LE peripheral 会话组合（模型，无 GATT 服务端/真机）
+
+默认关闭的`HCI_LE_PERIPHERAL_SESSION`串起传统广播、peripheral Connection Complete、
+连接跟踪、控制器缓冲区驱动的ACL TX和Responder Client。initialize通过广告器配置
+控制器并绑定连接跟踪器；start要求public own address后启用广告。ADVERTISING step
+接收一个事件，成功后按控制器ACL MTU/包数建立调度器、登记连接、使用控制器public
+地址与对端连接地址初始化Responder Client，随后通过HCI LE Rand生成密钥并进入
+PAIRING。非零连接状态清广播后回IDLE并返回CONNECTION_FAILED_ACTION。
+
+PAIRING将SMP发送、Numeric确认、加密完成与失败映射为会话动作。匹配Disconnection
+Complete先由连接跟踪器原子消费，再清除Responder秘密；仅当ACL调度器健康且无活动
+槽时卸载并回到可复用IDLE，否则保留FAILED。ENCRYPTED只轮询控制器事件和完成包，
+因尚无GATT服务端，意外ACL数据进入故障而不被丢弃。显式disconnect仅允许加密连接，
+发送HCI Disconnect后由step收敛；stop只在ADVERTISING禁用广播且失败保留原态，
+uninitialize只接受干净IDLE。
+
+模型用真实Initiator与完整HCI模拟器走通广告四命令→Connection Complete→10次HCI
+Rand→CID6配对/公钥/Confirm/Random/DHKey Check→Encryption Change→加密态，核对
+双方LTK，再执行HCI Disconnect→资源清理→重新广告→stop失败保留→正常stop→卸载。
+另验证非零连接失败、错误own address与配置、空广播超时、IDLE step、配对失败映射、
+停止失败和清理门禁。27份错误实现全部编译成功并被断言拒绝；完整蓝牙回归、Pi 4B
+配置隔离及真实BSP ARM64库/普通ELF/镜像/强制七API ELF通过。强制ELF无未解析
+符号，普通镜像无会话入口。普通ELF SHA-256为
+`c3509d7d9722261633141b36f1a2172e0719f365e631a2f3f2889b6844a9e306`，镜像为
+`074c457ac52ae9c19145a5d865b2e22be46a8f533303ab07dcc620108d2b50eb`，强制七API
+ELF为`3bfbf022d82bb77fc14d3dd3f063694e72975f2185ebd6081ef61791afdabf4f`。
+证据见`/tmp/sinxos-le-peripheral-session-arm64-20261221`及归档
+`/tmp/sinxos-le-peripheral-session-final-archive-20261221`，1063个普通文件与3个
+符号链接逐项校验后清理。此次未访问或复位板卡，`hardware_verified=false`；仍无
+GATT服务端、加密态应用数据、本地Responder密钥分发、重连/平台持久化、worker或
+真机广播/连接/配对验收，外设角色与全部20类硬件目标未完成。

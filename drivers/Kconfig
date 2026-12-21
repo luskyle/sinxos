@@ -385,6 +385,17 @@ config HCI_LE_CONNECTIONS
 	  requests, consume terminal Disconnection Complete events and retain slots
 	  on failed disconnection. No worker, L2CAP/GATT, pairing or boot access.
 
+config HCI_LE_PERIPHERAL_SESSION
+	bool "Bluetooth LE advertise-connect-pair peripheral session"
+	depends on HCI_LE_ADVERTISER && HCI_LE_CONNECTIONS && HCI_ACL_TX && HCI_SMP_RESPONDER_CLIENT
+	default n
+	help
+	  Compose explicit legacy advertising, terminal peripheral connection,
+	  controller-buffer ACL setup and SMP Responder Client. Report connection
+	  and encrypted pairing states, support Numeric confirmation and initiated
+	  disconnect. No GATT server, local key distribution, reconnect, worker or
+	  hardware boot wiring.
+
 config HCI_ACL_TX
 	bool "Bluetooth credit-aware HCI ACL transmit scheduler"
 	depends on HCI_FLOW_CONTROL && HCI_TRANSPORT
