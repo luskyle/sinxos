@@ -28,6 +28,12 @@
 FAULT；dispatch 只清除本轮已挂接引脚对应的 GPEDS 位，释放锁后通知回调。
 水平中断、GIC 注册/路由、板级准入和启动调用不在此核心中。
 
+同一核心提供只读的 `bcm2711_gpio_irq_unhandled`，在公共 GPIO 锁内同时
+读取 bank 的 GPEDS 与六组触发寄存器，仅报告当前未挂接引脚是否仍有
+状态或触发位；它不清除、不改写硬件，读取失败仍锁存 FAULT。板级 GIC
+路由在启用共享 bank 前使用该查询，避免其他 GPIO 源持续拉高 level-high
+中断线。
+
 只读 pinctrl 的 BSP 窗口策略单独保留 DTB 原始长度。对于精确 `0xb4`
 的 BCM2711 legacy GPIO 描述，在确认 Pi 4B 板型、唯一 provider、
 固定地址、完整 `/soc/ranges`、已有设备映射及同级冲突后，允许共同

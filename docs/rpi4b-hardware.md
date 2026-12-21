@@ -28,7 +28,7 @@
 | 启动固件和 mailbox           | **真机部分验证**：固件经 U-Boot 启动内存中的 SinxOS 镜像并传递 DTB。SinxOS 的 mailbox 功能尚未验证。                                                   | 兼容的启动文件、时钟、电源和 mailbox 协议。记录固件版本，验证实际启动交接和所需服务。                                                 |
 | 启动 EEPROM 和板级控制       | **仅只读模型/命令**：运行时 DTB 的 `/soc/nvmem` 三个 `raspberrypi,rpi-otp` 块已由只读驱动、板级资源/组合层和 `otp open|status|close|probe` 命令接纳，probe 只报计数并擦除缓冲，未写 OTP，未真机读取。 | 先做真机只读核对；任何固件/EEPROM/OTP 更新都需要单独的恢复方案和授权，当前不提供写路径。 |
 | PL011 控制台                 | **真机部分验证**：轮询交互及可选 RX IRQ/有界缓冲/阻塞读取可用，4096 字节中断接收和后续 shell 通过。节点选择固定，时钟、波特率和引脚沿用固件配置。 | 通用 termios、TX 中断、流控、其他 UART、路由/时钟和 SMP 验证。 |
-| GPIO 和引脚控制              | **部分验证**：BCM2711 GPIO 只读和公共pinctrl/lease模型已验证；新增板级受限写升级仅显式启用且未接外设，输入/输出及复用电气仍未真机验收；GPIO中断边沿核心模型已通过主机与ARM64链接，尚无GIC路由和真机事件。 | 引脚归属、复用和电气限制。在确认外部接线安全后，通过外部测量验证真机输入、输出和中断；完整上下拉策略尚未验收。 |
+| GPIO 和引脚控制              | **部分验证**：BCM2711 GPIO 只读和公共pinctrl/lease模型已验证；板级受限写升级仅显式启用且未接外设，输入/输出及复用电气仍未真机验收；GPIO中断边沿核心、运行时DTB资源校验和显式GIC IRQ145/146板级生命周期已通过主机/ARM64链接，尚无boot调用、客户端中断消费或真机边沿事件。 | 引脚归属、复用和电气限制。在确认外部接线安全后，通过外部测量验证真机输入、输出和中断；完整上下拉策略、水平触发和共享bank外设接线尚未验收。 |
 | 时钟、复位和电源             | **部分验证**：BCM2711看门狗复位、CPRMAN只读/门控事务和新增PCM clock31精确分频核心已有模型/构建；尚无真实父PLL/provider、通用电源服务或新写入门控真机证据。 | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
@@ -7724,3 +7724,64 @@ ARM64 库/普通 ELF/镜像/强制六 API ELF 通过。普通 ELF 不含这些�
 仍需将经过运行时 DTB 校验的 GPIO provider 映射到 SPI 113/114（GIC IRQ
 145/146），实现板级 IRQ 所有权、屏蔽与生命周期、水平触发以及真机边沿
 验收；`hardware_verified=false`，GPIO 及全部 20 类硬件目标仍未完成。
+
+### 2026-12-22：GPIO 边沿中断板级 GIC 路由（模型与 ARM64 链接，无真机事件）
+
+为安全接入共享 GPIO bank，内核 IRQ 层新增
+`irq_attach_exclusive`/`irq_detach_exclusive`，同时覆盖 legacy 与 SinxOS
+两张分发表。exclusive attach 只接纳无已有处理器的向量，安装后保持
+屏蔽；错误数值或空处理器返回 `-EINVAL`，已有其他处理器返回 `-EBUSY`。
+exclusive detach 仅在 handler 和 argument 都与安装值一致时屏蔽并移除，
+否则保持原处理器不变并返回 `-ENOENT`。这样板级路由不会静默覆盖其他
+驱动，也不会在共享冲突时改写已有所有权。两种分发表的主机回归均已通过。
+
+默认关闭的 `CONFIG_RASPI4B_GPIO_IRQ_RESOURCES` 只校验 Pi 4B 运行时 DTB：
+唯一活动 `/soc/gpio@7e200000` provider 必须满足完整的 BCM2711 GPIO 窗口
+策略、空的 `interrupt-controller` 属性、`#interrupt-cells = <2>`，且
+`interrupts` 恰好是 level-high 的 SPI 113/114，经公共 GIC 绑定辅助器
+规范化为 GIC IRQ145/146。错误顺序、flags、额外中断、禁用 GIC、节点
+禁用、错误属性及窗口冲突都会拒绝；输出只在全部成功后发布，DTB 不变。
+`test_irq_resources.c` 覆盖 21 个成功/拒绝场景，不访问 MMIO 或注册 IRQ。
+
+GPIO 核心新增只读 `bcm2711_gpio_irq_unhandled`，在公共 GPIO 锁内读取
+GPEDS 与六组实时触发寄存器，报告是否存在当前未挂接引脚的状态或触发位，
+不修改硬件。板级层在启用共享 bank 前调用它；若其他 GPIO 源会持续拉高
+GIC level-high 输入，新挂接被回滚并返回 `-EBUSY`，避免保留原状态导致
+中断风暴。detach 在仍有同 bank 回调时同样检查原触发恢复结果，无法安全
+保持启用时先保持 bank 屏蔽并拒绝该 detach。
+
+默认关闭的 `CONFIG_RASPI4B_GPIO_IRQ` 提供显式、不可启动自动调用的单核
+板级生命周期。initialize 绑定已存在的 GPIO 映射与 IO，快照核心触发寄存器，
+通过 exclusive 接口安装 GIC 145/146 的 bank ISR，但两条线保持屏蔽；没有
+attach 前不会产生启用计数。attach 在屏蔽状态下修改并核对触发配置，查询
+未处理状态后仅安全启用对应 bank。dispatch 返回故障时，ISR 立即再次屏蔽
+该 bank并保留 FAULT 供 owner 处理。close 要求已无挂接回调且无故障，顺序
+严格为屏蔽两条 GIC 线、卸载两个精确处理器、恢复全部原触发寄存器并释放
+对象；任一步 detach 或恢复失败都保留带 fault 的对象，由 recover_close
+继续完成而不重放回调。板级层不改变公共 GPIO 的 `claimed|reserved`，调用
+者仍须先声明引脚所有权，也没有构建客户端设备节点或调用 boot 入口。
+
+`test_irq_board.c` 直接组合真实资源、GPIO 核心与可控独占 IRQ/MMIO 桩，
+覆盖初始化零启用、引脚所有权、bank0/1 回调与 GIC 屏蔽、未处理 GPEDS/
+触发位回滚、共享 IRQ 冲突、部分初始化回滚、ISR 故障屏蔽、关闭顺序、
+detach 失败保留、恢复关闭以及真实 volatile MMIO 回调边界。新增 12 份
+错误实现均编译成功并被对应测试拒绝，包括接受错误中断/额外中断、忽略
+未处理状态、初始化即启用、跳过共享 bank 门禁、故障不屏蔽、关闭先卸
+后屏蔽、detach 失败仍清对象、跳过 detach 安全门禁，以及 legacy/SinxOS
+exclusive attach 覆盖已有处理器。完整 GPIO/IRQ 回归、Pi 4B 配置隔离及
+真实 BSP ARM64 库/普通 ELF/镜像/强制板级六 API ELF 通过；普通镜像不含
+板级 GPIO 中断入口或调用，`sinxos_shell_main` 也没有直接调用，强制 ELF
+同时带入资源解析、核心和两套独占接口且 `nm -u` 为空。
+
+普通 ELF SHA-256 为
+`4ad33601cee42a9207d7734b390809b2958a5fe197c33ada18ab65f7ce80cfcc`，镜像为
+`5e1ddd8b57f6102eccddb9ceb2a1201dde54552cc94173701dbb2a0b4f208c79`，
+强制板级六 API ELF 为
+`0ecce381381eaa9bb7dd76b0562e3bc574dea3099ac7a4b563d2d8c65cded8df`。
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-board-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-board-20261222-reverse`。
+仍无 boot 调用、客户端级边沿消费、水平 GPIO 触发、具体外设接线和真机
+边沿/电平测量验收；`hardware_verified=false`，GPIO 及全部 20 类硬件目标
+仍未完成。

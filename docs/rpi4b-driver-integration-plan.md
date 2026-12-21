@@ -1370,3 +1370,18 @@ close成功后卸载日志/VFS并擦除派生密钥/RAM，abort/recover擦除整
 位，在释放公共 GPIO 锁后以当前电平通知回调；detach 恢复该引脚原始触发
 状态而非简单清零。水平中断、GIC IRQ145/146 注册、板级权限策略和真机
 事件验收尚未实现；当前进度仍属于核心模型。
+
+2026-12-22 GPIO中断板级路由后续：新增legacy与SinxOS两套
+`irq_attach_exclusive`/`irq_detach_exclusive`，拒绝覆盖已有处理器并要求按
+精确handler/arg解除。`RASPI4B_GPIO_IRQ_RESOURCES`校验运行时DTB中的唯一
+BCM2711 GPIO provider、完整窗口、`interrupt-controller`、`#interrupt-cells=2`
+及恰好两组level-high SPI 113/114，规范化为GIC IRQ145/146；21个用例拒绝
+错误顺序、flags、额外中断、禁用GIC和窗口冲突。默认关闭的
+`RASPI4B_GPIO_IRQ`只在显式生命周期初始化时注册独占bank处理器并保持屏蔽；
+attach在启用共享bank前读取GPEDS与实时触发位，任何未挂接状态或触发均回滚
+并返回`-EBUSY`。dispatch故障在ISR内屏蔽bank并保留FAULT，close按屏蔽→卸载
+处理器→恢复原触发快照顺序执行，清理失败保留供recover_close，不重放回调。
+12份反向控制全部被拒绝，完整GPIO/IRQ回归、Pi 4B配置隔离及真实BSP ARM64库/
+普通ELF/镜像/强制板级六API ELF通过，普通镜像无板级GPIO中断入口，
+`hardware_verified=false`。下一步接客户端级边沿消费、水平触发策略、真实外设
+接线与真机事件验收，并继续保留未处理共享bank源；全部20类硬件目标仍未完成。

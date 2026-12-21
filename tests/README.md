@@ -259,7 +259,11 @@ Reset/Version/BD_ADDR真实回调、正常关闭先设备后transport、transpor
 `test_irq.c` 直接链接真实 `bcm2711_gpio_irq.c` 与公共 GPIO 所有权模型，
 覆盖 bank0/1 同步/异步边沿配置、未占用拒绝、原触发位保留、detach 精确
 恢复、只清已挂接 GPEDS、回调前清状态、配置写/回读/恢复故障、FAULT 和
-显式 recover；6份反向源码均编译成功并被拒绝。
+显式 recover，并读取核对未挂接 GPEDS/六组触发状态；6份反向源码均编译
+成功并被拒绝。`test_irq_resources.c` 校验Pi 4B GPIO中断控制器属性、精确
+SPI 113/114到GIC 145/146规范化及level-high标志；`test_irq_board.c` 组合
+真实核心/资源与独占IRQ桩，覆盖显式初始化挂接但不启用、共享bank门禁、
+屏蔽/卸载/恢复顺序、共享向量拒绝、故障自动屏蔽和recover_close。
 `./tests/gpio/run_tests.sh` 使用寄存器和锁桩检查公共 BCM2711 GPIO
 两组寄存器、映射边界及复用保护，并以设备树夹具检查板级资源验证和
 BCM 2–27 接口边界；不验证真实电平或电气安全。
@@ -2378,4 +2382,24 @@ GPEDS并在释放公共锁后以当前电平回调、配置写/读回失败恢�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-20261222-reverse`和
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-20261222-final-archive`；
 尚无GIC IRQ145/146注册与路由、板级准入、水平中断或真机边沿验收，
+`hardware_verified=false`。
+
+Pi 4B GPIO中断板级接入回归（2026-12-22）：新增`raspi4b_gpio_irq_resources.c`
+与`test_irq_resources.c`，从活动Pi 4B运行时DTB校验唯一BCM2711 GPIO窗口、
+空`interrupt-controller`、`#interrupt-cells=2`及恰好两组level-high
+SPI 113/114，规范化为GIC IRQ145/146；错误顺序、权限属性、额外中断、
+错误flags、禁用GIC和窗口冲突均拒绝，成功才发布输出且DTB不变。21个资源
+用例通过。新增`raspi4b_gpio_irq.c`显式生命周期和`test_irq_board.c`，
+初始化只以独占方式安装bank0/1处理器并保持两条GIC线屏蔽；attach前检查
+未挂接GPEDS与六组实时触发位，存在共享源时回滚并返回`-EBUSY`；dispatch
+失败立即屏蔽bank并保留FAULT；close按先屏蔽、再卸处理器、后恢复原触发
+顺序执行，清理失败保留对象供`recover_close`处理。新增legacy与SinxOS两套
+`irq_attach_exclusive`/`irq_detach_exclusive`并通过对应Host回归。12份反向
+控制全部编译成功且被测试拒绝；完整GPIO/IRQ回归、Pi 4B配置隔离及真实
+BSP ARM64库/普通ELF/镜像/强制板级六API ELF通过，普通镜像无板级GPIO中断
+入口或调用，强制ELF同时带入资源、核心与独占IRQ接口且`nm -u`为空。证据与
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-board-20261222-arm64`、
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-irq-board-20261222-reverse`；
+尚无boot调用、客户端级边沿驱动、水平GPIO触发或真机边沿事件验收，
 `hardware_verified=false`。

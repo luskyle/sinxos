@@ -367,6 +367,55 @@ static void test_configure_failures(void)
   assert(bcm2711_gpio_irq_detach(&irq, 2) == -ENODEV);
 }
 
+static void test_unhandled_query(void)
+{
+  struct bcm2711_gpio_s gpio;
+  struct bcm2711_gpio_irq_io_s io;
+  struct bcm2711_gpio_irq_s irq;
+  bool unhandled = false;
+  initialize(&irq, &gpio, &io);
+  assert(bcm2711_gpio_irq_unhandled(&irq, 0, &unhandled) == 0 && unhandled);
+  assert(bcm2711_gpio_irq_unhandled(&irq, 0, NULL) == -EINVAL);
+  assert(bcm2711_gpio_irq_unhandled(&irq, 2, &unhandled) == -EINVAL);
+
+  memset(&irq, 0, sizeof(irq));
+  reset();
+  memset(g_regs, 0, sizeof(g_regs));
+  memcpy(g_original, g_regs, sizeof(g_regs));
+  memset(&gpio, 0, sizeof(gpio));
+  gpio.base = g_regs;
+  gpio.size = REGISTER_END;
+  io = (struct bcm2711_gpio_irq_io_s)
+    { io_read, io_write, io_barrier, (void *)0x1234 };
+  assert(bcm2711_gpio_irq_initialize(&irq, &gpio, &io) == 0);
+  gpio.claimed = (UINT64_C(1) << 2) | (UINT64_C(1) << 5);
+  assert(bcm2711_gpio_irq_unhandled(&irq, 0, &unhandled) == 0 && !unhandled);
+  assert(bcm2711_gpio_irq_attach(&irq, 2, BCM2711_GPIO_IRQ_RISING,
+                                 callback, NULL) == 0);
+  assert(bcm2711_gpio_irq_unhandled(&irq, 0, &unhandled) == 0 && !unhandled);
+  g_regs[0x40 / 4] = 1u << 2;
+  assert(bcm2711_gpio_irq_unhandled(&irq, 0, &unhandled) == 0 && !unhandled);
+  g_regs[0x40 / 4] = 1u << 5;
+  assert(bcm2711_gpio_irq_unhandled(&irq, 0, &unhandled) == 0 && unhandled);
+  assert(g_regs[0x40 / 4] == (1u << 5));
+  g_regs[0x40 / 4] = 0;
+  g_regs[0x64 / 4] = 1u << 5;
+  assert(bcm2711_gpio_irq_unhandled(&irq, 0, &unhandled) == 0 && unhandled);
+  g_regs[0x64 / 4] = 0;
+  g_regs[0x7c / 4] = 1u << 5;
+  assert(bcm2711_gpio_irq_unhandled(&irq, 0, &unhandled) == 0 && unhandled);
+  g_regs[0x7c / 4] = 0;
+
+  unhandled = false;
+  g_fail_at = g_operations + 1;
+  assert(bcm2711_gpio_irq_unhandled(&irq, 0, &unhandled) == -EUCLEAN);
+  assert(irq.fault && !unhandled);
+  g_fail_at = 0;
+  assert(bcm2711_gpio_irq_unhandled(&irq, 0, &unhandled) == -EUCLEAN);
+  assert(!unhandled);
+  assert(bcm2711_gpio_irq_recover(&irq) == 0);
+}
+
 static void test_uninitialize_and_recover(void)
 {
   struct bcm2711_gpio_s gpio;
@@ -400,6 +449,7 @@ int main(void)
   test_attach_and_triggers();
   test_dispatch();
   test_configure_failures();
+  test_unhandled_query();
   test_uninitialize_and_recover();
   puts("BCM2711 GPIO IRQ core tests passed.");
   return 0;

@@ -365,6 +365,53 @@ int bcm2711_gpio_irq_dispatch(struct bcm2711_gpio_irq_s *irq,
   return 0;
 }
 
+int bcm2711_gpio_irq_unhandled(struct bcm2711_gpio_irq_s *irq,
+                               unsigned int bank, bool *unhandled)
+{
+  if (!valid(irq))
+    {
+      return -ENODEV;
+    }
+  if (bank >= BCM2711_GPIO_IRQ_BANKS || unhandled == NULL)
+    {
+      return -EINVAL;
+    }
+
+  irqstate_t flags = spin_lock_irqsave(&g_bcm2711_gpio_lock);
+  if (irq->fault)
+    {
+      spin_unlock_irqrestore(&g_bcm2711_gpio_lock, flags);
+      return -EUCLEAN;
+    }
+
+  uint32_t status;
+  uint32_t present = 0;
+  int ret = irq->io.read(irq->io.context,
+                         GPIO_GPEDS + bank * sizeof(uint32_t), &status);
+  if (ret == 0)
+    {
+      present = status;
+      for (unsigned int row = 0;
+           ret == 0 && row < GPIO_IRQ_REGISTER_COUNT; row++)
+        {
+          uint32_t value;
+          ret = irq->io.read(irq->io.context, register_offset(bank, row),
+                             &value);
+          present |= value;
+        }
+    }
+  if (ret < 0)
+    {
+      irq->fault = true;
+    }
+  else
+    {
+      *unhandled = ((present & bank_mask(bank)) & ~irq->active[bank]) != 0;
+    }
+  spin_unlock_irqrestore(&g_bcm2711_gpio_lock, flags);
+  return ret < 0 ? -EUCLEAN : 0;
+}
+
 int bcm2711_gpio_irq_uninitialize(struct bcm2711_gpio_irq_s *irq)
 {
   if (up_interrupt_context())

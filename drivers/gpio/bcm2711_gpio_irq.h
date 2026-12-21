@@ -80,6 +80,15 @@ int bcm2711_gpio_irq_detach(struct bcm2711_gpio_irq_s *irq,
 int bcm2711_gpio_irq_dispatch(struct bcm2711_gpio_irq_s *irq,
                               unsigned int bank);
 
+/* Read back one bank's GPEDS and all six trigger registers without modifying
+ * them.  Report whether any Pending or trigger bit belongs to a pin that is
+ * not currently attached.  A platform GIC router uses this before enabling
+ * the shared bank line: an unrelated trigger or unhandled status would keep
+ * the level-sensitive GIC input asserted and could create an interrupt storm.
+ * A read failure latches FAULT and leaves *unhandled unchanged. */
+int bcm2711_gpio_irq_unhandled(struct bcm2711_gpio_irq_s *irq,
+                               unsigned int bank, bool *unhandled);
+
 /* Restore every snapshotted trigger register.  Requires no attached pins and
  * no prior fault; a failed restore latches fault and retains the object. */
 int bcm2711_gpio_irq_uninitialize(struct bcm2711_gpio_irq_s *irq);

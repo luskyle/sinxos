@@ -439,6 +439,30 @@ config RASPI4B_PINCTRL_SELFTEST
 	  Emit a read-only GPIO2-27 snapshot before starting the shell.
 	  Does not claim pins, change mux/pull, preload latches or drive outputs.
 
+config RASPI4B_GPIO_IRQ_RESOURCES
+	bool "Validate Raspberry Pi 4B GPIO interrupt DTB resources"
+	depends on DEVICE_TREE && LIBC_FDT
+	default n
+	help
+	  Validate the active unique BCM2711 GPIO provider as an interrupt
+	  controller with #interrupt-cells 2 and exactly the two level-high SPIs
+	  113/114 normalized to GIC IRQ145/146. The GPIO MMIO window must also
+	  satisfy the board provider policy. No MMIO, handler, pin lease or GIC
+	  enable is performed.
+
+config RASPI4B_GPIO_IRQ
+	bool "Build the Raspberry Pi 4B GPIO edge interrupt routing lifecycle"
+	depends on RASPI4B_GPIO_IRQ_RESOURCES && BCM2711_GPIO_IRQ
+	depends on ARCH_ARM64 && BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Explicitly attach exclusive GIC IRQ145/146 handlers for the two GPIO
+	  banks and keep both lines masked until a callback is installed. Reject
+	  unhandled trigger/status bits before enabling a shared level-sensitive
+	  bank. Mask and detach handlers before restoring original triggers on
+	  close; retain failed cleanup for recover_close. No boot call, level GPIO
+	  trigger, client device or physical acceptance is supplied.
+
 config RASPI4B_I2C_BUS
 	bool "Build the Raspberry Pi 4B I2C resource lifecycle adapter"
 	depends on RASPI4B_I2C_RESOURCES && BCM2711_BSC_MASTER && RASPI4B_PINCTRL

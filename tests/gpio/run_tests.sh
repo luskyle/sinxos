@@ -8,9 +8,12 @@ pinctrl_binary="$(mktemp)"
 pinctrl_board_binary="$(mktemp)"
 window_binary="$(mktemp)"
 irq_binary="$(mktemp)"
+irq_resources_binary="$(mktemp)"
+irq_board_binary="$(mktemp)"
 window_fixture="$(mktemp)"
+irq_fixture="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${board_binary}" "${pinctrl_binary}" "${pinctrl_board_binary}" "${window_binary}" "${irq_binary}" "${window_fixture}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${board_binary}" "${pinctrl_binary}" "${pinctrl_board_binary}" "${window_binary}" "${irq_binary}" "${irq_resources_binary}" "${irq_board_binary}" "${window_fixture}" "${irq_fixture}" "${fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/gpio/include" -I"${root}/tests/genet/include" -I"${root}" \
@@ -56,6 +59,48 @@ for file in "${libfdt}/libfdt.h" "${libfdt}/fdt.c"; do
     exit 2
   fi
 done
+dtc -Wno-unit_address_vs_reg -Wno-simple_bus_reg -Wno-gpios_property \
+  -I dts -O dtb -o "${irq_fixture}" \
+  "${root}/tests/gpio/irq-fixture.dts"
+gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
+  -DCONFIG_DEVICE_TREE -DCONFIG_LIBC_FDT \
+  -DCONFIG_DEVICEIO_BASEADDR=0xfe000000u \
+  -DCONFIG_DEVICEIO_SIZE=0x02000000u \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/gpio/include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${libfdt}" \
+  "${root}/tests/gpio/test_irq_resources.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_gpio_irq_resources.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_gpio_window.c" \
+  "${root}/libs/libc/fdt/dt_access.c" \
+  "${libfdt}/fdt.c" "${libfdt}/fdt_ro.c" "${libfdt}/fdt_wip.c" \
+  "${libfdt}/fdt_sw.c" "${libfdt}/fdt_rw.c" \
+  "${libfdt}/fdt_strerror.c" "${libfdt}/fdt_empty_tree.c" \
+  "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
+  "${libfdt}/fdt_check.c" -o "${irq_resources_binary}"
+"${irq_resources_binary}" "${irq_fixture}"
+
+gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
+  -DCONFIG_DEVICE_TREE -DCONFIG_LIBC_FDT \
+  -DCONFIG_DEVICEIO_BASEADDR=0xfe000000u \
+  -DCONFIG_DEVICEIO_SIZE=0x02000000u \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/gpio/include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${libfdt}" \
+  "${root}/tests/gpio/test_irq_board.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_gpio_irq.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_gpio_irq_resources.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_gpio_window.c" \
+  "${root}/drivers/gpio/bcm2711_gpio.c" \
+  "${root}/drivers/gpio/bcm2711_gpio_irq.c" \
+  "${root}/libs/libc/fdt/dt_access.c" \
+  "${libfdt}/fdt.c" "${libfdt}/fdt_ro.c" "${libfdt}/fdt_wip.c" \
+  "${libfdt}/fdt_sw.c" "${libfdt}/fdt_rw.c" \
+  "${libfdt}/fdt_strerror.c" "${libfdt}/fdt_empty_tree.c" \
+  "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
+  "${libfdt}/fdt_check.c" -o "${irq_board_binary}"
+"${irq_board_binary}" "${irq_fixture}"
+
 dtc -I dts -O dtb -o "${fixture}" "${root}/tests/dtinfo/fixture.dts"
 gcc -std=c11 -D_POSIX_C_SOURCE=200809L -g \
   -DCONFIG_DEVICE_TREE -DCONFIG_LIBC_FDT \
