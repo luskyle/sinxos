@@ -391,6 +391,32 @@ int hci_controller_le_create_connection_cancel(
                      timeout_us, event_callback, event_argument);
 }
 
+int hci_controller_disconnect(
+  struct hci_transport_s *transport, uint16_t handle, uint8_t reason,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument)
+{
+  if (handle > HCI_H4_ACL_HANDLE_MASK || reason == 0)
+    {
+      return -EINVAL;
+    }
+  uint8_t parameters[3] =
+    {(uint8_t)handle, (uint8_t)(handle >> 8), reason};
+  struct hci_transport_response_s response;
+  int ret = hci_transport_exchange(
+    transport, HCI_OP_DISCONNECT, parameters, sizeof(parameters), &response,
+    timeout_us, event_callback, event_argument);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (response.complete)
+    {
+      return -EPROTO;
+    }
+  return response.result.status == 0 ? 0 : -EIO;
+}
+
 int hci_controller_initialize(
   struct hci_transport_s *transport,
   const struct hci_controller_policy_s *policy,

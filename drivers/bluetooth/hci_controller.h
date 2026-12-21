@@ -13,6 +13,7 @@
 #define HCI_OP_READ_LOCAL_FEATURES 0x1003u
 #define HCI_OP_READ_BUFFER_SIZE 0x1005u
 #define HCI_OP_READ_BD_ADDR 0x1009u
+#define HCI_OP_DISCONNECT 0x0406u
 #define HCI_OP_SET_EVENT_MASK 0x0c01u
 #define HCI_OP_WRITE_SCAN_ENABLE 0x0c1au
 #define HCI_OP_WRITE_LE_HOST_SUPPORT 0x0c6du
@@ -204,6 +205,14 @@ int hci_controller_le_create_connection(
 int hci_controller_le_create_connection_cancel(
   struct hci_transport_s *transport, unsigned int timeout_us,
   hci_transport_event_fn event_callback, void *event_argument);
+
+/* Request disconnection of one 1..0x0fff connection handle with a nonzero
+ * reason code. The command must return Command Status with status zero; the
+ * terminal Disconnection Complete event is received separately. */
+int hci_controller_disconnect(
+  struct hci_transport_s *transport, uint16_t handle, uint8_t reason,
+  unsigned int timeout_us, hci_transport_event_fn event_callback,
+  void *event_argument);
 
 /* Compose reset, capability discovery and explicit controller configuration.
  * The sequence reads version/commands/features/buffer/address, requires a

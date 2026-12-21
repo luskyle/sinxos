@@ -6292,3 +6292,24 @@ terminal、重复start、失败/幂等cancel、超时、畸形事件、回调与
 ELF为`5bb5d973c2cc8d6d75075553f3ae2523925f7cc4a4c4c9f1d9b3b3b739c7b682`。
 证据见`/tmp/sinxos-le-initiator-arm64-20261221`及归档。尚无持续worker、通用
 多连接管理、GATT/配对、boot调用或真机连接，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：LE 连接槽与断连生命周期（未上板）
+
+HCI_CONTROLLER新增Link Control Disconnect `0x0406`，写小端handle和非零reason，
+只接受Command Status零状态；Command Complete、错误状态、非法handle/零reason
+拒绝。默认关闭的`HCI_LE_CONNECTIONS`维护4个成功LE连接槽，拒绝非零status/
+重复/非法handle和满槽；本地disconnect仅成功后标记disconnecting，重复请求与
+命令失败保持原状态。
+
+Disconnection Complete对追踪handle解码并消费：status0释放槽，非零状态保留
+连接并清disconnecting，其他事件和未追踪事件走显式回调。空闲超时健康，畸形/
+回调/I/O错误锁存FAULT；卸载优先报告FAULT并拒绝仍有活动槽。模型覆盖本地/
+远端/失败断连、4槽、重复/缺失handle、命令响应、超时、回调、畸形事件和
+FAULT。16份错误源码均编译成功并被断言拒绝，完整蓝牙回归和配置隔离通过。
+真实BSP ARM64库/普通ELF与镜像/强制六API ELF通过，强制ELF无未解析符号，
+普通镜像无连接管理入口。普通ELF SHA-256为
+`9f35b2aa206a2d85e8b4b1a850deb1d11a1e8c31ade56d54e0b753aa0707378c`，镜像为
+`2069755744ca26e3a2b3d4c62e51a3cffa896735d5e5663b06dfc729949bea67`，强制六API
+ELF为`212cbad29287a20af0455b694d0f384e9b4761d31207fc47fa14c9db1c585e81`。
+证据见`/tmp/sinxos-le-connections-arm64-20261221`及归档。尚无worker、L2CAP/
+GATT状态清理、配对/boot调用或真机断连，蓝牙与全部20类硬件支持仍未完成。

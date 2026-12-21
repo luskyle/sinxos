@@ -714,6 +714,36 @@ static void le_connection_commands(void)
                                               NULL) == -EINVAL);
   assert(hci_controller_le_create_connection_cancel(NULL, 1000, NULL, NULL) ==
          -ENODEV);
+
+  const uint8_t disconnect_status[] =
+    {0x04, 0x0f, 0x04, 0x00, 0x01, 0x06, 0x04};
+  setup(&transport, disconnect_status, sizeof(disconnect_status));
+  assert(hci_controller_disconnect(&transport, 0x1234, 1, 1000, NULL, NULL) ==
+         -EINVAL);
+  assert(hci_controller_disconnect(&transport, 1, 0, 1000, NULL, NULL) ==
+         -EINVAL && model.writes == 0);
+  assert(!hci_controller_disconnect(&transport, 0x0234, 0x13, 1000, NULL,
+                                    NULL));
+  assert(model.output_length == 7 && model.output[0] == 1 &&
+         model.output[1] == 0x06 && model.output[2] == 0x04 &&
+         model.output[3] == 3 && model.output[4] == 0x34 &&
+         model.output[5] == 0x02 && model.output[6] == 0x13);
+  const uint8_t disconnect_failed[] =
+    {0x04, 0x0f, 0x04, 0x0c, 0x01, 0x06, 0x04};
+  setup(&transport, disconnect_failed, sizeof(disconnect_failed));
+  assert(hci_controller_disconnect(&transport, 1, 0x13, 1000, NULL, NULL) ==
+         -EIO && !transport.fault);
+  const uint8_t disconnect_complete[] =
+    {0x04, 0x0e, 0x04, 0x01, 0x06, 0x04, 0x00};
+  setup(&transport, disconnect_complete, sizeof(disconnect_complete));
+  assert(hci_controller_disconnect(&transport, 1, 0x13, 1000, NULL, NULL) ==
+         -EPROTO && !transport.fault);
+  setup(&transport, disconnect_status, sizeof(disconnect_status));
+  model.write_fail = true;
+  assert(hci_controller_disconnect(&transport, 1, 0x13, 1000, NULL, NULL) ==
+         -EIO && transport.fault);
+  assert(hci_controller_disconnect(NULL, 1, 0x13, 1000, NULL, NULL) ==
+         -ENODEV);
 }
 
 int main(void)

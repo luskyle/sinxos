@@ -1815,3 +1815,12 @@ FAULT和输出/状态不变。23份错误实现编译成功并被断言拒绝，
 配置隔离及真实BSP ARM64库/普通ELF与镜像/强制七API ELF通过，强制ELF无未
 解析符号，普通镜像无发起入口。证据`/tmp/sinxos-le-initiator-arm64-20261221`；
 无worker、通用连接管理、GATT/配对或真机。
+
+HCI LE连接跟踪与断连回归（2026-12-21）：扩展`test_controller.c`并新增
+`test_le_connections.c`，用真实controller/events/transport/H4验证Disconnect
+handle/reason/Command Status与H4字节，以及4槽LE连接跟踪器的add、重复/满槽、
+本地断连、重复请求、status0释放、非零状态保留、远端断连、未追踪事件、超时、
+回调/畸形和FAULT。16份错误实现编译成功并被断言拒绝，完整蓝牙回归、配置
+隔离及真实BSP ARM64库/普通ELF与镜像/强制六API ELF通过，强制ELF无未解析
+符号，普通镜像无连接管理入口。证据`/tmp/sinxos-le-connections-arm64-20261221`；
+无worker、L2CAP/GATT清理、配对或真机。

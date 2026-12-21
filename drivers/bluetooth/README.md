@@ -364,3 +364,24 @@ status0置connected，取消/失败result仍保留供上层判断。其他Event�
 蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF与镜像/强制七API ELF通过，
 强制ELF无未解析符号，普通镜像无连接发起入口。尚无持续worker、通用多连接
 管理、GATT/配对、boot调用或真机连接。
+
+## LE 连接槽与断连生命周期
+
+HCI Link Control Disconnect `0x0406`写入handle/非零reason，要求Command
+Status零状态；Command Complete、非零状态、非法handle/零reason均拒绝。
+`hci_le_connections.c/.h`通过默认关闭的`CONFIG_HCI_LE_CONNECTIONS`构建，维护
+最多4个成功LE Connection Complete handle槽，拒绝非零status、重复handle、
+非法handle和满槽。
+
+`disconnect`只对活动槽发命令，仅在Command Status成功后标记disconnecting；
+缺失/重复请求或命令失败不改变槽。`receive`对追踪handle消费Disconnection
+Complete：status0才释放槽，非零status保留连接并清除disconnecting；未追踪
+handle与其他事件转显式回调。空闲超时健康，畸形事件/回调/I/O错误锁存FAULT；
+`uninitialize`优先报告FAULT，否则拒绝仍有活动槽的卸载。该层保存最近断连
+结果供上层清理，不自行释放L2CAP/GATT状态。
+
+模型覆盖4槽/满槽、重复与非法handle、Disconnect设置与失败保留、成功/失败/
+远端断连、幂等重复命令、超时、未追踪事件、回调、畸形事件和FAULT。16份错误
+源码均编译成功并被断言拒绝；完整蓝牙回归、配置隔离及真实BSP ARM64库/
+普通ELF与镜像/强制六API ELF通过，强制ELF无未解析符号，普通镜像无连接管理
+入口。尚无持续worker、L2CAP/GATT清理、配对/boot调用或真机断连。

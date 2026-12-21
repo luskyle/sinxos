@@ -902,3 +902,12 @@ Connection Complete统一收敛并保留错误/取消status。23份反向控制�
 回归、配置隔离及真实BSP ARM64库/普通ELF/镜像/强制七API ELF通过。尚无
 worker、通用多连接管理、GATT/配对、boot调用或真机，蓝牙及全部20类硬件目标
 继续未完成。
+
+2026-12-21 LE连接跟踪与断连后续：HCI_CONTROLLER新增Disconnect `0x0406`，
+要求handle/非零reason与Command Status零状态。默认关闭的`HCI_LE_CONNECTIONS`
+维护4个成功LE连接槽，本地disconnect仅在命令成功后标disconnecting；Disconn
+Complete status0释放、非零保留连接并清标记，未追踪/其他事件交显式回调；
+超时健康、畸形/回调/IO错误锁存，卸载优先报告FAULT并拒绝活动槽。16份反向
+控制、完整蓝牙回归、配置隔离及真实BSP ARM64库/普通ELF/镜像/强制六API ELF
+通过。尚无worker、L2CAP/GATT清理、配对/boot调用或真机，蓝牙及全部20类硬件
+目标继续未完成。

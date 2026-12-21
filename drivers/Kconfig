@@ -366,6 +366,15 @@ config HCI_LE_INITIATOR
 	  Create Connection, optionally cancel it and consume the terminal pending
 	  LE Connection Complete result. No worker, GATT, pairing or boot access.
 
+config HCI_LE_CONNECTIONS
+	bool "Bluetooth LE connection handle and disconnection tracker"
+	depends on HCI_CONTROLLER && HCI_EVENTS
+	default n
+	help
+	  Adopt up to four successful LE connections, issue bounded HCI Disconnect
+	  requests, consume terminal Disconnection Complete events and retain slots
+	  on failed disconnection. No worker, L2CAP/GATT, pairing or boot access.
+
 config HCI_ACL_TX
 	bool "Bluetooth credit-aware HCI ACL transmit scheduler"
 	depends on HCI_FLOW_CONTROL && HCI_TRANSPORT
