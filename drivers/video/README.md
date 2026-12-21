@@ -117,3 +117,55 @@ ELF `nm -u`为空。证据索引
 映射/cache flush provider、显示控制器HDMI模式/EDID/HPD、blank与电源管理、
 RGB/BGR字节重排、OS framebuffer节点/页翻转或指定显示器像素验收；全部
 20类范围和原物理恢复顺序保持。
+
+
+## Framebuffer 固定保留区与恒等映射 provider（2026-12-21，无真机验收）
+
+默认关闭的 `CONFIG_RASPI4B_FRAMEBUFFER_PLATFORM` 依赖framebuffer bus、
+`DEVICE_TREE`、`LIBC_FDT`和flat单核真实板配置，位于
+`raspi4b_framebuffer_resources.c/.h`与`raspi4b_framebuffer_platform.c/.h`。
+它只接受可由编译期映射证明安全的物理范围，不尝试从已经初始化的堆中
+事后挖出VideoCore可能已写入的缓冲。
+
+纯资源校验要求活动`/soc/fb`精确兼容`brcm,bcm2708-fb`、其`firmware` phandle
+唯一指向已验证mailbox且不存在直接`reg`/中断/DMA/IOMMU路径。
+`/reserved-memory`必须采用与根相同cell布局、空`ranges`和可用状态；只有显式
+`compatible = "framebuffer"`、固定`reg`、位于编译期RAM内且地址严格高于
+初始堆起点、同时不含`reusable`和`no-map`的条目会被接纳，最多16段。动态
+`size`、可复用、不可映射、位于堆内或跨出RAM的条目不会被当作framebuffer
+存储。消费者不得把该解析结果当作DTB修改或内存分配。
+
+该门槛与内核`raspi4b_heap_limit`互补：固定保留区会使初始堆在保留区起点
+之前截断，因此接纳的完整范围不会进入内核堆。测试同时调用真实heap limiter
+确认end被限制到固定保留区起点。`raspi4b_framebuffer_provider_initialize_board`
+供板上调用方使用活动运行DTB、真实mailbox缓冲、符号`g_idle_topstack`以及
+编译期`CONFIG_RAM_START/END`，避免在物理硬件上传入自选的堆/RAM边界。
+
+map只接受唯一拥有者取得的租约，将Pi 4B DMA alias
+`0xc0000000 + physical`还原为physical，要求完整size落在单个接纳的固定保留
+区内且满足framebuffer alignment。它返回物理恒等CPU指针，不把DMA bus地址
+当指针；flush返回与映射绑定的`up_clean_dcache`回写操作，越出映射区间或
+长度为零的调用不操作cache。unmap只撤销firmware-owned映射的会话租约，
+DTB固定保留区仍由启动内存布局排除在堆外；release在mapped时拒绝，竞争
+platform失败的release不会释放已有拥有者。仍不动态建立页表、不分配内存、
+不修改HDMI模式/EDID/HPD、blank、颜色字节序或注册OS节点。
+
+`bash tests/video/run_tests.sh` 新增真实DTB fixture、heap limiter、provider和
+mailbox/framebuffer/bus/surface组合：主机把fixture保留区按identity地址映射
+为可写CPU页，完成5x3/pitch28填充，核对DMA alias没有泄露为CPU指针、脏范围与
+全buffer走`up_clean_dcache`，并保持clean→firmware release→unmap→display
+release顺序。测试还覆盖禁用/错误fb路径、直接reg、错误保留区compatible、
+reusable/no-map、动态/堆内/越RAM/溢出条目、DMA-range篡改、拥有者竞争、
+非法map/unmap/flush以及全失败不发布。21份错误provider/resources源码全部
+编译成功并被断言拒绝，前后基线通过；配置隔离确认默认关闭并拒绝缺bus、
+DTB、LIBC_FDT、flat、SMP或QEMU六类组合。
+
+实际ARM64硬件配置干净构建真实resources/provider/board/bus/framebuffer/surface/
+mailbox库、普通ELF/镜像和强制保留21个相关API的独立ELF；普通镜像没有
+framebuffer入口，独立ELF `nm -u`为空，既有RWX LOAD告警保留。证据
+`/tmp/sinxos-framebuffer-platform-manifest-20261221.json`。
+
+当前实际运行时DTB没有显式`compatible = "framebuffer"`的固定保留区，因此该
+provider会在真实板资源校验时返回ENODEV，不能宣称当前镜像已经输出帧缓冲。
+下一步须由启动/DTB策略明确保留该区域后再进行真实mailbox分配、屏幕像素与
+刷新延迟验收；HDMI、OS framebuffer节点、页翻转及全部20类缺项仍保持。

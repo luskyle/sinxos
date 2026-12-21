@@ -155,6 +155,20 @@ config RASPI4B_FRAMEBUFFER_BUS
 	  in order; failures retain remaining resources for explicit recovery.
 	  No HDMI control, OS device or physical display acceptance is implied.
 
+config RASPI4B_FRAMEBUFFER_PLATFORM
+	bool "Build the Raspberry Pi 4B framebuffer DTB/identity mapping platform"
+	depends on RASPI4B_FRAMEBUFFER_BUS && DEVICE_TREE && LIBC_FDT
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Compose the framebuffer lifecycle with a validated /soc/fb firmware
+	  phandle, mailbox resources, fixed non-reusable/non-no-map DTB reserved
+	  memory above the initial heap, and the compiled identity mapping. Only
+	  returned ranges wholly inside that fixed reservation are mapped; the
+	  provider supplies write-back data-cache cleaning. Dynamic allocation,
+	  HDMI control, OS device registration and physical display acceptance
+	  are not implemented.
+
 config RASPI4B_PINCTRL
 	bool "Read Raspberry Pi 4B header mux and pull configuration"
 	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT

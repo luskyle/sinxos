@@ -1420,3 +1420,18 @@ framebuffer 11份及surface 15份反向控制复验通过。配置隔离确认�
 普通镜像和强制16 API独立ELF；普通镜像无framebuffer/bus入口，独立ELF
 无未解析符号。证据 `/tmp/sinxos-framebuffer-bus-manifest-20261221.json`。
 仍无真实Board映射/cache provider、HDMI模式/EDID、OS节点或真机显示验收。
+
+Framebuffer固定保留区provider回归（2026-12-21）：`tests/video/run_tests.sh`
+新增真实DTB fixture、heap limiter、provider与bus组合，要求`/soc/fb`经
+mailbox phandle且无直接MMIO/DMA，只有显式`compatible="framebuffer"`、固定
+reg、无reusable/no-map、严格高于堆起点且在编译期RAM内的保留区可用于映射。
+真实heap limiter确认堆终点在固定保留区前截断；map核对DMA alias
+`0xc0000000+physical`到identity CPU指针的翻译、完整范围与对齐，flush走
+`up_clean_dcache`且拒绝空白/越界范围。主机映射fixture物理保留页完成5x3像素
+填充和clean→firmware release→unmap→display release，并覆盖owner竞争、
+错误path/compatible/属性、动态/堆内/越RAM/溢出条目和错误map/unmap。21份
+错误源码全部编译并被断言拒绝，前后基线通过；配置隔离拒绝缺bus、DTB、
+LIBC_FDT、flat、SMP和QEMU六类组合。实际ARM64清洁构建真实库、普通镜像和
+强制21 API独立ELF，普通镜像无framebuffer入口，独立ELF无未解析符号。证据
+`/tmp/sinxos-framebuffer-platform-manifest-20261221.json`。当前实际DTB没有
+该固定保留区，provider会安全拒绝；仍无HDMI、OS节点或真机显示验收。

@@ -26,7 +26,7 @@
 | [storage](storage/README.md) | 只读 SCSI 探测、容量/sense 校验、有界读取及显式 VFS 块接口；未接 BSP |
 | [thermal](thermal/README.md) | BCM2711 AVS 只读温度传感器 |
 | [usb](usb/README.md) | 轮询 xHCI、多设备 EP0/Hub、FS/HS bulk、BOT 恢复与只读 MSC/SCSI 适配 |
-| [video](video/README.md) | firmware framebuffer 原子配置/分配、显式释放、CPU表面像素/flush及板级租约/映射生命周期；尚无真实映射、HDMI或OS节点 |
+| [video](video/README.md) | firmware framebuffer 原子配置/分配、显式释放、CPU表面、板级租约及固定DTB保留区恒等映射/cache provider；当前DTB缺固定保留区，无HDMI或OS节点 |
 | [watchdog](watchdog/README.md) | BCM PM 看门狗、整机复位与 `/dev/watchdog0` |
 | [wireless](wireless/README.md) | Broadcom 背板/固件/SDPCM/CLM、扫描与 station 控制、独立 worker IPv4/ARP WLAN 网卡；常驻 BSP 重复启停修正待真机重验 |
 

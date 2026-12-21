@@ -38,7 +38,7 @@
 | 蓝牙                         | 尚未验证。                                                                                                                                                   | 确认控制器、UART 路由、固件及许可证、蓝牙协议栈；结合 UART 配置验证发现、配对和代表性数据传输。                                       |
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master及条件性资源生命周期已有模型；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，尚无BSP运行调用、通用spi_dev_s或节点。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | 尚未验证。                                                                                                                                                   | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。                             |
-| HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置、CPU表面及板级租约/映射生命周期已有模型和ARM64链接；没有真实映射provider、HDMI控制、OS节点或显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
+| HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置、CPU表面、板级租约及固定DTB保留区恒等映射/cache provider已有模型和ARM64链接；当前实际DTB没有所需固定保留区，provider会安全拒绝，仍无HDMI控制、OS节点或显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
 | GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
 | 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。 | RNG 输出尚未接入熵池或完成熵质量评估；thermal 尚无持续监控、告警/降频或通用 thermal 框架支持。 |
@@ -5153,3 +5153,50 @@ ELF；普通镜像没有framebuffer或bus入口，独立ELF实际带入bus并`nm
 状态、HDMI模式/EDID/HPD、blank/电源管理、RGB/BGR字节重排、OS framebuffer
 节点/页翻转及指定显示器像素验收。本轮无串口命令、镜像加载、SD写入或
 U-Boot修改；全部20类范围和原物理恢复顺序保持。
+
+
+### 2026-12-21：framebuffer 固定保留区与恒等映射 provider（当前DTB未提供保留区）
+
+默认关闭的 `RASPI4B_FRAMEBUFFER_PLATFORM` 在framebuffer bus上新增DTB资源和
+Pi 4B identity映射provider。它不尝试从已初始化堆中事后挖出firmware可能
+写入的缓冲，只接受有明确证据已排除在堆外的范围：活动`/soc/fb`必须兼容
+`brcm,bcm2708-fb`、由唯一`firmware` phandle绑定已验证mailbox且没有直接
+reg/中断/DMA/IOMMU；`/reserved-memory`中必须有显式
+`compatible = "framebuffer"`的固定reg条目，位于编译期映射RAM内、地址严格
+高于初始堆起点，并且不含reusable或no-map。动态size、可复用、不可映射、
+堆内或跨出RAM的范围均不接纳，最多保存16段。
+
+测试直接调用内核真实`raspi4b_heap_limit`，确认固定保留区让初始堆终点截断
+到该区起点，因此接纳的完整范围不会由堆复用。板上入口使用活动运行DTB、
+真实mailbox缓冲、`g_idle_topstack`和编译期RAM边界，避免在硬件上传入任意
+堆/RAM参数。map只接受唯一拥有者租约，把DMA alias `0xc0000000 + physical`
+还原为physical；完整返回范围必须在同一固定保留区且满足alignment，CPU指针
+是identity映射的physical地址，绝不是DMA值。flush绑定`up_clean_dcache`，
+拒绝空白或越出映射区间的范围。unmap撤销firmware缓冲映射租约但不修改DTB
+保留区；release在仍mapped时拒绝，失败竞争者的release不会撤销已有owner。
+
+`bash tests/video/run_tests.sh` 新增真实DTB fixture、heap limiter、provider和
+mailbox/framebuffer/bus/surface组合：fixture物理页在主机显式映射，完成5x3/
+pitch28填充，核对脏范围与全buffer回写以及clean→firmware release→unmap→
+display release。负例覆盖fb禁用/错误compatible/错误phandle/直接reg、错误
+framebuffer保留区compatible、reusable/no-map、动态/堆内/越RAM/溢出条目、
+mailbox dma-range篡改、owner竞争、无租约/越界/未对齐/零尺寸map、错误cache
+行长、越界flush和错误unmap。21份错误resources/provider源码全部编译成功并
+被断言拒绝，前后基线通过；配置隔离确认默认关闭且缺bus、DTB、LIBC_FDT、
+flat、SMP或QEMU均拒绝。
+
+实际ARM64硬件配置干净构建真实resources/provider/board/bus/framebuffer/
+surface/mailbox库、普通ELF/镜像和强制保留21个相关API的独立ELF；普通镜像
+无framebuffer入口，独立ELF `nm -u`为空，既有RWX LOAD告警保留。证据索引
+`/tmp/sinxos-framebuffer-platform-manifest-20261221.json`。
+
+| 构建 | 普通镜像 SHA-256 | 独立二十一API ELF SHA-256 |
+| --- | --- | --- |
+| 实际板配置 + framebuffer固定保留区provider | `3570bd6c8e1a176e5304093024490b70b996101eb3648ac84f771af869d38e84` | `6f4adc4fe4a186c22b34ac2be6312c4dae09fee761b4f85cd4be9b9b5d6d1a9a` |
+
+当前真实运行时DTB没有显式`compatible = "framebuffer"`的固定保留区，因此
+provider会在真实板上返回ENODEV；不能把主机组合或ARM64链接当作显示输出。
+下一步需要启动/DTB策略提供并验证该保留区，再进行真实mailbox分配、cache
+刷新延迟、指定屏幕像素/模式、blank/电源状态及HDMI/EDID/HPD验收。
+本轮无串口命令、镜像加载、SD写入或U-Boot修改；全部20类范围和原物理恢复
+顺序保持。

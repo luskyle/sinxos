@@ -240,6 +240,15 @@ recover_close只继续前向清理。17种编译成功反向控制、四类配�
 真实库/普通镜像/独立16 API ELF通过。尚无真实保留内存/映射/cache provider、
 HDMI模式/EDID/HPD、OS节点、页翻转或真机显示验收。
 
+2026-12-21 framebuffer固定保留区provider后续：默认关闭的
+`RASPI4B_FRAMEBUFFER_PLATFORM` 要求/soc/fb通过唯一mailbox phandle且无直接
+MMIO/DMA，只接纳显式compatible=framebuffer、固定reg、非reusable/no-map、
+严格高于初始堆并位于编译期RAM内的DTB保留区。真实heap limiter确认堆在保留区
+前截断；map把DMA alias 0xc0000000+physical还原为identity CPU指针，flush
+调用up_clean_dcache，21种编译成功反向控制、六类配置拒绝和ARM64清洁库/
+普通镜像/独立21 API ELF通过。当前实际DTB没有该固定保留区，provider会安全
+拒绝；HDMI模式/EDID/HPD、OS节点、页翻转和真机显示仍待完成。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

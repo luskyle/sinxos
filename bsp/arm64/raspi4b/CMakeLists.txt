@@ -71,6 +71,16 @@ if(CONFIG_RASPI4B_PWM_BUS)
   endif()
   target_sources(board PRIVATE src/raspi4b_pwm_bus.c)
 endif()
+if(CONFIG_RASPI4B_FRAMEBUFFER_PLATFORM)
+  if(NOT CONFIG_RASPI4B_FRAMEBUFFER_BUS OR NOT CONFIG_DEVICE_TREE OR
+     NOT CONFIG_LIBC_FDT OR NOT CONFIG_BUILD_FLAT OR
+     CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "Framebuffer platform requires bus, DTB and single-core flat hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_framebuffer_resources.c
+                                src/raspi4b_framebuffer_platform.c
+                                src/raspi4b_framebuffer_platform_board.c)
+endif()
 if(CONFIG_RASPI4B_FRAMEBUFFER_BUS)
   if(NOT CONFIG_BCM2835_FRAMEBUFFER_SURFACE OR NOT CONFIG_BUILD_FLAT OR
      CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)

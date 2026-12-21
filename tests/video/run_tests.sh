@@ -6,7 +6,10 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 binary="$(mktemp)"
 surface_binary="$(mktemp)"
 bus_binary="$(mktemp)"
-trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}"' EXIT
+platform_binary="$(mktemp)"
+fixture="$(mktemp)"
+trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
+  "${platform_binary}" "${fixture}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -DCONFIG_ARCH_DCACHE \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -32,4 +35,39 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/video/bcm2835_framebuffer_surface.c" \
   "${root}/drivers/mailbox/bcm2835_mailbox.c" -o "${bus_binary}"
 "${bus_binary}"
+if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
+  libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"
+elif [[ -f "${root}/libs/libc/fdt/dtc/libfdt/fdt.c" ]]; then
+  libfdt="${root}/libs/libc/fdt/dtc/libfdt"
+else
+  libfdt="${root}/_build/raspi4b-cli/_deps/dtc-src/libfdt"
+fi
+for file in "${libfdt}/libfdt.h" "${libfdt}/fdt.c"; do
+  if [[ ! -f "${file}" ]]; then
+    printf 'Missing libfdt source: %s\n' "${file}" >&2; exit 2
+  fi
+done
+dtc -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
+  -o "${fixture}" "${root}/tests/video/fixture.dts"
+gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
+  -fsanitize=address,undefined -fno-omit-frame-pointer -DCONFIG_ARCH_DCACHE \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
+  -I"${root}/drivers/mailbox" -I"${root}/drivers/video" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_platform.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_framebuffer_platform.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_framebuffer_resources.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_framebuffer_bus.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_mailbox.c" \
+  "${root}/kernel/arch/arm64/qemu/qemu_raspi4b_memory.c" \
+  "${root}/drivers/video/bcm2835_framebuffer.c" \
+  "${root}/drivers/video/bcm2835_framebuffer_surface.c" \
+  "${root}/drivers/mailbox/bcm2835_mailbox.c" \
+  "${root}/libs/libc/fdt/dt_access.c" \
+  "${libfdt}/fdt.c" "${libfdt}/fdt_ro.c" "${libfdt}/fdt_wip.c" \
+  "${libfdt}/fdt_sw.c" "${libfdt}/fdt_rw.c" \
+  "${libfdt}/fdt_strerror.c" "${libfdt}/fdt_empty_tree.c" \
+  "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
+  "${libfdt}/fdt_check.c" -o "${platform_binary}"
+"${platform_binary}" "${fixture}"
 echo "BCM2835 firmware framebuffer tests passed."
