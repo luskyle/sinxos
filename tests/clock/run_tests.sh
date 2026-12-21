@@ -4,12 +4,13 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cprman_binary="$(mktemp)"
 gate_binary="$(mktemp)"
+aux_gate_binary="$(mktemp)"
 firmware_binary="$(mktemp)"
 board_binary="$(mktemp)"
 observe_binary="$(mktemp)"
 pcm_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${cprman_binary}" "${gate_binary}" "${firmware_binary}" "${board_binary}" "${observe_binary}" "${pcm_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${cprman_binary}" "${gate_binary}" "${aux_gate_binary}" "${firmware_binary}" "${board_binary}" "${observe_binary}" "${pcm_binary}" "${fixture}"' EXIT
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
@@ -24,6 +25,13 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/clock/test_cprman_gate.c" \
   "${root}/drivers/clock/bcm2711_cprman.c" -o "${gate_binary}"
 "${gate_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/clock/test_aux_gate.c" \
+  "${root}/drivers/clock/bcm2835_aux_gate.c" -o "${aux_gate_binary}"
+"${aux_gate_binary}"
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \

@@ -308,6 +308,16 @@ config BCM2835_AUX_UART
 	  RTS/CTS, absolute deadlines, read-error rejection and register restore.
 	  No clock/pin ownership, DMA, IRQ or Bluetooth protocol.
 
+config BCM2835_AUX_GATE
+	bool "BCM2835/BCM2711 shared AUX_ENABLES gate leases"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Manage the shared three-bit AUX_ENABLES clock gate register through
+	  bounded read-modify-write, readback, per-bit leases and retained fault
+	  recovery that refuses to overwrite another bit's drift. No parent clock
+	  or mapping discovery is performed here.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64
