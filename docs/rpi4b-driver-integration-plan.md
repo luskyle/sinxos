@@ -1811,3 +1811,17 @@ mutex故障隔离、忙注销和VFS quarantine保持owner对象不被误释放�
 GPIO信号或真实读写验收，hardware_verified=false；全部20类硬件目标仍未
 完成。下一步在一个显式pin节点中绑定pinctrl lease、方向/上下拉、原latch、
 read/write与恢复顺序，再扩展已审查的中断事件和用户信号。
+
+2026-12-22 Pi 4B单pin GPIO节点：新增默认关闭的`RASPI4B_GPIO_NODE`，
+绑定调用者显式选择的GPIO2..27并发布`/dev/gpioN`。节点启用受限板级
+pinctrl写入、读取原mux/pull，要求原隐藏输出latch断言；原pin为OUTPUT
+却无法确认latch、ALT外设pin、范围外pin、开漏或中断类型均拒绝。通过
+真实pinctrl lease申领pin并保存原始状态，支持输入浮空/上拉/下拉与
+推挽输出；每次读取前check，写走原子output并记录值，类型切换重新apply。
+关闭先注销字符节点，再restore/release；忙打开或任一步失败保留对象供
+recover_close，不自动boot或选择pin。
+18份反向控制、完整GPIO回归、Pi 4B配置隔离及启用节点的ARM64库/普通
+ELF/raw镜像/强制四API ELF通过，普通镜像不导出pin且nm -u为空。尚无真实
+排针接线/电平、中断信号或长期并发验收，hardware_verified=false；全部
+20类硬件目标仍未完成。下一步结合现有GPIO IRQ/event队列加入显式中断
+pin类型与任务安全事件投递，再在受控接线板上验证输入/输出/上下拉/中断。

@@ -84,3 +84,32 @@ quarantine。17份反向控制全部编译成功并被断言拒绝；完整GPIO�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dev-gpio-20261222-reverse`。
 尚无Pi 4B pin节点、pinctrl申领/恢复、真实GPIO读写或中断信号验收，
 `hardware_verified=false`。
+
+2026-12-22，新增默认关闭的`RASPI4B_GPIO_NODE`，把`DEV_GPIO`绑定到
+一个显式选择的Pi 4B GPIO2..27引脚并发布`/dev/gpioN`。节点先启用受限
+板级pinctrl写入、读取当前mux/pull，只接受INPUT或OUTPUT原状态；调用者
+必须显式提供原隐藏输出latch的known/value断言，若原pin为OUTPUT则未知
+latch直接拒绝。节点以`bcm2711_pinctrl_acquire`保存原始pin状态，再以
+`apply`配置输入浮空/上拉/下拉或推挽输出。开漏、中断/wakeup类型、ALT
+外设pin和范围外pin均拒绝。
+
+每次`GPIOC_READ`先以`bcm2711_pinctrl_check`复核完整mux/pull/输出
+lease，再读取线路电平；输出写走`bcm2711_pinctrl_output`的原子SET/CLR
+与写后复核，并记住上次输出值供输入/输出类型切换使用。类型切换通过
+已有lease重新apply，任何外部漂移、输出故障或内核pinctrl fault都会
+保留并可观察。关闭先注销字符节点；忙打开或注销失败不触碰pin。随后
+restore原mux/pull/latch，再release申领；任一步失败保留节点/lease供
+显式recover_close重试。初始化全程不probe、不改变未请求pin、不自动boot。
+
+`test_gpio_node.c`直接链接真实`gpio_dev.c`与`raspi4b_gpio_node.c`，
+使用可控pinctrl/lease模型验证输入上下拉、输出读写、类型切换、原输出
+latch未知拒绝、ALT/开漏/中断/越界拒绝、lease每访问复核、关闭顺序和
+初始化/恢复故障。18份反向控制全部编译成功并被断言拒绝；完整GPIO回归、
+Pi 4B配置隔离及启用节点配置的ARM64构建通过。普通镜像不自动导出pin且
+`nm -u`为空，强制四节点API ELF同时纳入真实gpio_dev、GPIO node与
+pinctrl acquire/release且无未解析符号。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-raspi4b-gpio-node-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-raspi4b-gpio-node-20261222-reverse`。
+尚无真实pin接线/逻辑分析仪、GPIO中断事件投递或高负载并发验收，
+`hardware_verified=false`。

@@ -28,7 +28,7 @@
 | 启动固件和 mailbox           | **真机部分验证**：固件经 U-Boot 启动内存中的 SinxOS 镜像并传递 DTB。SinxOS 的 mailbox 功能尚未验证。                                                   | 兼容的启动文件、时钟、电源和 mailbox 协议。记录固件版本，验证实际启动交接和所需服务。                                                 |
 | 启动 EEPROM 和板级控制       | **仅只读模型/命令**：运行时 DTB 的 `/soc/nvmem` 三个 `raspberrypi,rpi-otp` 块已由只读驱动、板级资源/组合层和 `otp open|status|close|probe` 命令接纳，probe 只报计数并擦除缓冲，未写 OTP，未真机读取。 | 先做真机只读核对；任何固件/EEPROM/OTP 更新都需要单独的恢复方案和授权，当前不提供写路径。 |
 | PL011 控制台与通用 UART      | **真机部分验证**：现有控制台轮询交互及可选 RX IRQ/有界缓冲/阻塞读取可用，4096 字节中断接收和后续 shell 通过；节点固定，时钟、波特率和引脚沿用固件配置。新增默认关闭的通用 PL011 轮询核心、UART2..5资源/总线/共享UARTCLK/真实provider、共享GIC153、RX IRQ适配和独占raw字符设备上层，主机故障模型与ARM64强制链接通过；尚无板级字符设备组装、自动boot/termios或通用UART真机收发。 | 将板级UART/RX接入字符设备并验收共享GIC153 RX/流控电气/termios/阻塞唤醒/poll/TX中断、路由和真机收发。 |
-| GPIO 和引脚控制              | **部分验证**：BCM2711 GPIO 只读和公共pinctrl/lease模型已验证；板级受限写升级仅显式启用且未接外设，输入/输出及复用电气仍未真机验收；GPIO中断边沿核心、运行时DTB资源校验和显式GIC IRQ145/146板级生命周期已通过主机/ARM64链接，新增默认关闭DEV_GPIO字符上层，但尚未绑定Pi pin租约；尚无boot调用、客户端中断消费或真机边沿事件。 | 引脚归属、复用和电气限制。在确认外部接线安全后，通过外部测量验证真机输入、输出和中断；完整上下拉策略、水平触发和共享bank外设接线尚未验收。 |
+| GPIO 和引脚控制              | **部分验证**：BCM2711 GPIO 只读和公共pinctrl/lease模型已验证；板级受限写升级仅显式启用且未接外设，输入/输出及复用电气仍未真机验收；GPIO中断边沿核心、运行时DTB资源校验和显式GIC IRQ145/146板级生命周期已通过主机/ARM64链接，新增默认关闭DEV_GPIO字符上层与显式Pi pin节点，后者绑定pinctrl lease、原latch并先注销后恢复；尚无boot调用、客户端中断消费或真机边沿事件。 | 引脚归属、复用和电气限制。在确认外部接线安全后，通过外部测量验证真机输入、输出和中断；完整上下拉策略、水平触发和共享bank外设接线尚未验收。 |
 | 时钟、复位和电源             | **部分验证**：CPRMAN 只读/门控事务、PCM clock31 与看门狗/固件 power 读取已有模型；新增默认关闭的显式单域 power session，未自动切换、未在真机验收。 | 确认固件和硬件提供者、消费者静默、关键域保护、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。；新增CPRMAN固定父源租约模型与ARM64链接，未接PWM适配器或真机验收。 | 固件接口及板级资源 |
 | SD/MMC、分区和 FAT           | **真机部分验证**：用户分区 FAT 创建、写入、复制覆盖、路径保护及正常重启读回通过；完整 MBR/48 MiB 启动分区 CRC32 不变。默认 CLI 仍为 TMPFS，持久性须显式启用 `--sd-fat`。 | 真机 fsck、介质错误、断电恢复、中断、DMA、热插拔和其他卡型号尚未验证。 |
 | PCIe                         | **真机部分验证**：看门狗保护下的桥/窗口/链路初始化、配置空间发现 VL805 和 BAR 设置已通过。                                                                                                     | PCI 地址转换、地址窗口、配置空间、INTx/MSI 和 DMA。枚举并测试真实板载拓扑。                                                           |
@@ -8843,3 +8843,34 @@ SHA-256
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dev-gpio-20261222-reverse`。
 尚无Pi 4B pin节点、pinctrl申领/方向/上下拉/原latch恢复、真实GPIO读写、
 中断信号或应用验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22：Pi 4B显式单pin GPIO节点。新增默认关闭的
+`RASPI4B_GPIO_NODE`，把调用者选择的GPIO2..27通过`DEV_GPIO`发布为
+`/dev/gpioN`（N为pin号）。初始化启用受限板级pinctrl写入，读取原
+mux/pull后仅接纳INPUT或OUTPUT；调用者必须给出隐藏输出latch的known/value
+断言，原pin为OUTPUT却无法确认latch时直接拒绝。ALT外设pin、范围外pin、
+开漏和中断/wakeup类型均不接受。
+
+节点用`bcm2711_pinctrl_acquire`保存原始状态，支持输入浮空/上拉/下拉、
+推挽输出、GPIOC读写及输入输出切换。每次读取先做完整lease check，输出
+通过原子`pinctrl_output`写后核对并记住值供下次切回输出；切类型重新
+apply同一lease。关闭先注销字符节点，忙打开或注销失败不触碰pin；之后
+恢复原mux/pull/latch并release。初始化apply/register失败、关闭restore/
+release失败均按既有规则保留对象，recover_close只重试恢复关闭，不重放
+用户操作。API不自动boot、不选择pin、不探测电气条件。
+
+`test_gpio_node.c`直接链接真实`gpio_dev.c`与节点，结合可控pinctrl/lease
+模型覆盖输入上下拉、输出读写、类型切换、未知原latch/ALT/开漏/中断/
+越界拒绝、每访问lease复核、外部漂移FAULT、先注销后restore/release和
+初始化/恢复失败。18份反向控制全部编译成功并被断言拒绝；完整GPIO回归、
+Pi 4B配置隔离及启用节点配置的BSP ARM64构建通过。普通镜像不自动导出
+pin且`nm -u`为空，强制四节点API ELF同时纳入真实`gpio_dev`、GPIO node
+与pinctrl acquire/release且无未解析符号。普通ELF SHA-256
+`5f94195d1dbd15ee3fa146c31cd2275f1c33ab428bb8b9c191b0fb9690a21605`，raw镜像
+`f0eef624a9b7cca36aef4aa9778cb635c4359aeae7447399d08d485ebafa21e3`，强制ELF
+`7a7f242fabcee0347f12241a444545ea529573cbbb8e13a5dce91f23b603cfca`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-raspi4b-gpio-node-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-raspi4b-gpio-node-20261222-reverse`。
+尚无真实排针接线、逻辑分析仪/电平、GPIO中断事件、开漏实现或长期并发
+验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

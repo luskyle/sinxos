@@ -2954,3 +2954,22 @@ BSP ARM64构建把节点编译进库一次，普通镜像无自动boot/调用者
 参考DTB的AUX SPI节点为disabled，且未提供实际latch/timing授权或GPIO-CS
 外设，故没有真实节点/波形验收；`hardware_verified=false`，全部20类硬件
 目标仍未完成。
+
+Pi 4B GPIO pin节点回归（2026-12-22）：新增`test_gpio_node.c`，直接链接
+真实`gpio_dev.c`、`raspi4b_gpio_node.c`及可控pinctrl/lease模型，覆盖
+GPIO2..27、INPUT浮空/上拉/下拉、OUTPUT推挽读写、输入输出切换、原输出
+latch未知拒绝、ALT/开漏/中断类型拒绝、每次读写前lease复核、外部漂移FAULT、
+关闭先注销再restore/release，以及初始化apply/register失败、restore/release
+失败保留和recover_close重试。18份反向控制全部编译成功并被断言拒绝；完整
+GPIO回归与Pi 4B配置隔离通过。启用`RASPI4B_GPIO_NODE`的BSP ARM64构建
+把节点编译进库一次，普通镜像不自动导出pin且`nm -u`为空；强制四节点API
+ELF同时链接真实`gpio_dev`、GPIO node与pinctrl acquire/release，且`nm -u`
+为空。普通ELF SHA-256
+`5f94195d1dbd15ee3fa146c31cd2275f1c33ab428bb8b9c191b0fb9690a21605`，raw镜像
+`f0eef624a9b7cca36aef4aa9778cb635c4359aeae7447399d08d485ebafa21e3`，强制ELF
+`7a7f242fabcee0347f12241a444545ea529573cbbb8e13a5dce91f23b603cfca`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-raspi4b-gpio-node-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-raspi4b-gpio-node-20261222-reverse`。
+尚无真实排针接线/电平测量、开漏/中断类型、信号投递或长期并发验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。
