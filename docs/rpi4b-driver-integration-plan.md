@@ -940,3 +940,11 @@ end handle；Error Response合法收敛，非法长度/越界/乱序/超容量�
 不发布部分结果。GATT累计23份反向控制、完整蓝牙回归及真实BSP ARM64库/普通
 ELF/镜像/强制六API ELF通过。尚无特征/描述符发现、属性库、订阅/worker/配对
 或真机，蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 GATT特征声明发现后续：`GATT_CLIENT`增加Read By Type 0x2803，经
+同一CID4/ACL端到端事务发布1..16个UUID16/UUID128特征，解析properties和value
+handle，校验范围、严格递增、value=declaration+1与end界限；Error Response
+收敛，非法长度/value/范围/顺序/容量/opcode进入FAULT且不发布部分表。GATT
+累计32份反向控制、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制七API
+ELF通过。尚无描述符发现/属性读写/订阅/worker/配对或真机，蓝牙及全部20类
+硬件目标继续未完成。

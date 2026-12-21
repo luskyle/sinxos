@@ -10,6 +10,7 @@
 #define GATT_TRANSACTION_NONE 0u
 #define GATT_TRANSACTION_MTU 1u
 #define GATT_TRANSACTION_SERVICES 2u
+#define GATT_TRANSACTION_CHARACTERISTICS 3u
 
 static uint16_t little16(const uint8_t *value)
 {
@@ -58,6 +59,8 @@ static int queue_request(struct hci_gatt_client_s *client,
   client->error_code = 0;
   client->service_count = 0;
   memset(client->services, 0, sizeof(client->services));
+  client->characteristic_count = 0;
+  memset(client->characteristics, 0, sizeof(client->characteristics));
   client->result = HCI_GATT_CLIENT_NONE;
   client->state = HCI_GATT_CLIENT_SENDING;
   return 0;
@@ -150,6 +153,50 @@ int hci_gatt_client_discover_primary_services(
   client->request_end = end_handle;
   ret = queue_request(client, att, att_length,
                       ATT_OP_READ_BY_TYPE_REQUEST, GATT_TRANSACTION_SERVICES);
+  if (ret < 0)
+    {
+      client->request_start = 0;
+      client->request_end = 0;
+    }
+  return ret;
+}
+
+int hci_gatt_client_discover_characteristics(
+  struct hci_gatt_client_s *client, uint16_t start_handle,
+  uint16_t end_handle)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (client->state == HCI_GATT_CLIENT_FAULT || client->tx->fault ||
+      client->tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (client->state != HCI_GATT_CLIENT_IDLE)
+    {
+      return -EBUSY;
+    }
+  if (start_handle == 0 || start_handle > end_handle)
+    {
+      return -EINVAL;
+    }
+  const uint8_t uuid[2] = {0x03, 0x28};
+  uint8_t att[7];
+  size_t att_length;
+  int ret = att_encode_read_by_type_request(start_handle, end_handle, uuid,
+                                            sizeof(uuid), att, sizeof(att),
+                                            &att_length);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  client->request_start = start_handle;
+  client->request_end = end_handle;
+  ret = queue_request(client, att, att_length,
+                      ATT_OP_READ_BY_TYPE_REQUEST,
+                      GATT_TRANSACTION_CHARACTERISTICS);
   if (ret < 0)
     {
       client->request_start = 0;
@@ -292,6 +339,58 @@ static int dispatch_att(struct hci_gatt_client_s *client,
       memcpy(client->services, services, sizeof(services));
       client->service_count = (uint8_t)response.count;
       client->result = HCI_GATT_CLIENT_SERVICES_COMPLETE;
+      client->state = HCI_GATT_CLIENT_IDLE;
+      return 0;
+    }
+  if (client->transaction == GATT_TRANSACTION_CHARACTERISTICS &&
+      pdu.opcode == ATT_OP_READ_BY_TYPE_RESPONSE)
+    {
+      struct att_read_by_type_response_s response;
+      ret = att_decode_read_by_type_response(&pdu, &response);
+      if (ret < 0)
+        {
+          return fail(client, ret);
+        }
+      if ((response.entry_length != 7 && response.entry_length != 21) ||
+          response.count == 0)
+        {
+          return fail(client, -EPROTO);
+        }
+      if (response.count > HCI_GATT_MAX_CHARACTERISTICS)
+        {
+          return fail(client, -ENOSPC);
+        }
+      struct hci_gatt_characteristic_s characteristics[
+        HCI_GATT_MAX_CHARACTERISTICS];
+      memset(characteristics, 0, sizeof(characteristics));
+      uint16_t previous = 0;
+      for (unsigned int i = 0; i < response.count; i++)
+        {
+          const uint8_t *entry = response.entries +
+                                 i * response.entry_length;
+          uint16_t declaration = little16(entry);
+          uint16_t value = little16(entry + 3);
+          if (declaration == 0 || declaration < client->request_start ||
+              declaration > client->request_end ||
+              (i != 0 && declaration <= previous) ||
+              value != (uint16_t)(declaration + 1u) ||
+              value > client->request_end)
+            {
+              return fail(client, -EPROTO);
+            }
+          characteristics[i].declaration_handle = declaration;
+          characteristics[i].value_handle = value;
+          characteristics[i].properties = entry[2];
+          characteristics[i].uuid_length =
+            (uint8_t)(response.entry_length - 5u);
+          memcpy(characteristics[i].uuid, entry + 5,
+                 characteristics[i].uuid_length);
+          previous = declaration;
+        }
+      memcpy(client->characteristics, characteristics,
+             sizeof(characteristics));
+      client->characteristic_count = (uint8_t)response.count;
+      client->result = HCI_GATT_CLIENT_CHARACTERISTICS_COMPLETE;
       client->state = HCI_GATT_CLIENT_IDLE;
       return 0;
     }

@@ -416,6 +416,142 @@ static void service_discovery_faults(void)
          -EINVAL);
 }
 
+static void characteristic_discovery_success(void)
+{
+  const uint8_t att[] =
+    {9, 7, 2, 0, 0x0a, 3, 0, 0, 0x2a,
+     5, 0, 0x10, 6, 0, 1, 0x2a};
+  uint8_t input[160];
+  size_t input_length = service_input(input, att, sizeof(att));
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 11, 2, 64, input, input_length);
+  assert(!hci_gatt_client_discover_characteristics(&client, 1, 0x20));
+  assert(hci_gatt_client_discover_characteristics(&client, 1, 0x20) ==
+         -EBUSY);
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  const uint8_t request[] =
+    {7, 0, 4, 0, 8, 1, 0, 0x20, 0, 3, 0x28};
+  check_write(0, HCI_ACL_PB_COMPLETE, sizeof(request), request);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(received && client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_CHARACTERISTICS_COMPLETE &&
+         client.characteristic_count == 2 && client.service_count == 0);
+  assert(client.characteristics[0].declaration_handle == 2 &&
+         client.characteristics[0].value_handle == 3 &&
+         client.characteristics[0].properties == 0x0a &&
+         client.characteristics[0].uuid_length == 2 &&
+         client.characteristics[0].uuid[0] == 0 &&
+         client.characteristics[0].uuid[1] == 0x2a);
+  assert(client.characteristics[1].declaration_handle == 5 &&
+         client.characteristics[1].value_handle == 6 &&
+         client.characteristics[1].properties == 0x10 &&
+         client.characteristics[1].uuid[0] == 1);
+
+  uint8_t uuid128[23] = {9, 21, 0x10, 0, 0x12, 0x11, 0};
+  for (unsigned int i = 0; i < 16; i++) uuid128[7 + i] = (uint8_t)i;
+  input_length = service_input(input, uuid128, sizeof(uuid128));
+  setup(&transport, &tx, &client, 11, 2, 64, input, input_length);
+  assert(!hci_gatt_client_discover_characteristics(&client, 1, 0x30));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.characteristic_count == 1 &&
+         client.characteristics[0].declaration_handle == 0x10 &&
+         client.characteristics[0].value_handle == 0x11 &&
+         client.characteristics[0].uuid_length == 16 &&
+         client.characteristics[0].uuid[15] == 15);
+
+  const uint8_t not_found[] = {1, 8, 0, 0, 0x0a};
+  input_length = service_input(input, not_found, sizeof(not_found));
+  setup(&transport, &tx, &client, 11, 2, 64, input, input_length);
+  assert(!hci_gatt_client_discover_characteristics(&client, 1, 0x20));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_ERROR_RESPONSE &&
+         client.error_code == 0x0a && client.characteristic_count == 0);
+}
+
+static void run_bad_characteristic_response(const uint8_t *att,
+                                             size_t att_length,
+                                             uint16_t start_handle,
+                                             int expected)
+{
+  uint8_t input[256];
+  size_t length = service_input(input, att, att_length);
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 11, 2, 64, input, length);
+  assert(!hci_gatt_client_discover_characteristics(&client, start_handle,
+                                                   0x20));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(hci_gatt_client_receive(&client, 1000, NULL, NULL, &received) ==
+         expected);
+  assert(client.state == HCI_GATT_CLIENT_FAULT &&
+         client.characteristic_count == 0 && tx.fault);
+}
+
+static void characteristic_discovery_faults(void)
+{
+  const uint8_t bad_entry_length[] =
+    {9, 6, 2, 0, 0x0a, 3, 0, 0};
+  const uint8_t bad_value_handle[] =
+    {9, 7, 2, 0, 0x0a, 4, 0, 0, 0x2a};
+  const uint8_t value_outside[] =
+    {9, 7, 0x20, 0, 0x0a, 0x21, 0, 0, 0x2a};
+  const uint8_t outside[] =
+    {9, 7, 2, 0, 0x0a, 3, 0, 0, 0x2a};
+  const uint8_t unordered[] =
+    {9, 7, 5, 0, 0x0a, 6, 0, 0, 0x2a,
+     2, 0, 0x0a, 3, 0, 1, 0x2a};
+  const uint8_t wrong_opcode[] = {3, 0x30, 0};
+  const uint8_t wrong_error[] = {1, 0x0a, 0, 0, 0x12};
+  uint8_t too_many[2 + 17 * 7];
+  too_many[0] = 9; too_many[1] = 7;
+  for (unsigned int i = 0; i < 17; i++)
+    {
+      uint16_t handle = (uint16_t)(2u + i * 3u);
+      too_many[2 + i * 7] = (uint8_t)handle;
+      too_many[3 + i * 7] = (uint8_t)(handle >> 8);
+      too_many[4 + i * 7] = 2;
+      too_many[5 + i * 7] = (uint8_t)(handle + 1u);
+      too_many[6 + i * 7] = (uint8_t)((handle + 1u) >> 8);
+      too_many[7 + i * 7] = 0;
+      too_many[8 + i * 7] = 0x2a;
+    }
+  run_bad_characteristic_response(bad_entry_length,
+                                  sizeof(bad_entry_length), 1, -EPROTO);
+  run_bad_characteristic_response(bad_value_handle,
+                                  sizeof(bad_value_handle), 1, -EPROTO);
+  run_bad_characteristic_response(value_outside, sizeof(value_outside), 1,
+                                  -EPROTO);
+  run_bad_characteristic_response(outside, sizeof(outside), 5, -EPROTO);
+  run_bad_characteristic_response(unordered, sizeof(unordered), 1, -EPROTO);
+  run_bad_characteristic_response(wrong_opcode, sizeof(wrong_opcode),
+                                  1, -EPROTO);
+  run_bad_characteristic_response(wrong_error, sizeof(wrong_error), 1,
+                                  -EPROTO);
+  run_bad_characteristic_response(too_many, sizeof(too_many), 1, -ENOSPC);
+
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  setup(&transport, &tx, &client, 9, 2, 64, NULL, 0);
+  assert(hci_gatt_client_discover_characteristics(&client, 0, 1) ==
+         -EINVAL);
+  assert(hci_gatt_client_discover_characteristics(&client, 2, 1) ==
+         -EINVAL);
+}
+
 static void validation_and_collision(void)
 {
   const uint8_t empty[] = {0};
@@ -473,6 +609,8 @@ int main(void)
   protocol_faults();
   service_discovery_success();
   service_discovery_faults();
+  characteristic_discovery_success();
+  characteristic_discovery_faults();
   validation_and_collision();
   puts("GATT client tests passed.");
   return 0;

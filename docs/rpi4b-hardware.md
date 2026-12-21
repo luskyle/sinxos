@@ -6390,3 +6390,22 @@ error匹配、越界/乱序、超容量和参数，同时保留MTU/额度/重组
 ELF为`a8d353816a9a3d8691315247009c6fbc1449fd424c573dac902cb232c606c4cf`。
 证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无特征/描述符发现、
 属性数据库、订阅、worker、配对或真机，蓝牙与全部20类硬件支持仍未完成。
+
+### 2026-12-21：GATT 特征声明发现（模型，无描述符/读写）
+
+`GATT_CLIENT`增加Characteristic Declaration Read By Type `0x2803`，在服务
+handle范围内一次接受1..16个UUID16(7字节)或UUID128(21字节)特征声明。解析
+declaration handle、properties、value handle与UUID，校验声明范围/严格递增、
+value handle恰为declaration+1且不超过请求end。匹配Error Response合法终止，
+非法entry length/value handle/范围/顺序/超容量/opcode进入FAULT且不发布部分
+characteristic数组。
+
+模型覆盖UUID16双特征、UUID128单特征、not-found及全部拒绝边界，同时保留
+MTU/主服务/额度/重组路径。GATT客户端累计32份错误源码均编译成功并被断言
+拒绝，完整蓝牙回归通过。真实BSP ARM64库/普通ELF与镜像/强制七API ELF通过，
+强制ELF无未解析符号，普通镜像无GATT入口。普通ELF SHA-256为
+`63c22e393ae7c576725a5426d45281eb4a2478229b5b4da52006d93f2c7635e1`，镜像为
+`b3e43c15184a2d51c94993883f9a67498f5e394ce7b0d6778d992768ec6c50ad`，强制七API
+ELF为`40c197330bf889be7a081daaed4d6346eed060a537fe59143a49039310d28c14`。
+证据见`/tmp/sinxos-gatt-client-arm64-20261221`及归档。尚无描述符发现、属性
+读写、订阅、worker、配对或真机，蓝牙与全部20类硬件支持仍未完成。

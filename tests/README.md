@@ -1851,3 +1851,11 @@ GATT客户端错误实现编译成功并被断言拒绝，完整蓝牙回归及�
 普通ELF与镜像/强制六API ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。
 证据`/tmp/sinxos-gatt-client-arm64-20261221`；无完整特征/描述符发现、订阅、
 worker或真机。
+
+GATT特征声明发现回归（2026-12-21）：扩展`test_gatt_client.c`，经真实端到端
+CID4/ACL路径发送Characteristic Declaration Read By Type请求，验证UUID16双特征、
+UUID128单特征、properties/value handle、not-found、错误entry length/value
+handle/范围/顺序、17项超容量、错误opcode/error匹配与范围参数。GATT客户端累计
+32份错误实现编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与
+镜像/强制七API ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。证据
+`/tmp/sinxos-gatt-client-arm64-20261221`；无描述符/读写/订阅、worker或真机。

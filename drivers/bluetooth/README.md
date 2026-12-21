@@ -455,3 +455,16 @@ handle位于请求范围且严格递增；服务end handle由下一条start-1或
 回归及真实BSP ARM64库/普通ELF与镜像/强制六API ELF通过，强制ELF无未解析
 符号，普通镜像无GATT客户端入口。尚无服务/特征/描述符完整发现、
 属性数据库、订阅、worker、配对或真机。
+
+同一客户端增加`discover_characteristics(start,end)`，通过CID4 Read By Type
+查询Characteristic Declaration `0x2803`，单次响应发布1..16个UUID16(7字节)
+或UUID128(21字节)特征声明。每条解析declaration handle、properties、value
+handle与UUID，要求handle在请求范围内、声明严格递增、value handle恰为
+declaration+1且不超过end；匹配Error Response合法收敛，错误长度/越界/乱序/
+value handle不符/超过16项或错误opcode进入FAULT，失败不发布部分数组。
+
+模型覆盖UUID16双特征、UUID128单特征、not-found、错误长度/value handle/
+范围/顺序/17项超容量/错误opcode/error匹配和范围参数，同时保留MTU与服务发现
+路径。GATT客户端反向控制累计32份全部编译成功并被断言拒绝；完整蓝牙回归及
+真实BSP ARM64库/普通ELF与镜像/强制七API ELF通过，强制ELF无未解析符号，普通
+镜像无GATT入口。尚无属性读取/写入、描述符/订阅、worker、配对或真机。
