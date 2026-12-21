@@ -326,6 +326,16 @@ config HCI_H4
 	  with exact opcode matching for Command Complete/Status. No UART transport,
 	  ACL parser, asynchronous event policy, firmware download or controller.
 
+config HCI_TRANSPORT
+	bool "Bluetooth bounded HCI command/event transport transaction"
+	depends on HCI_H4
+	default n
+	help
+	  Send bounded HCI Commands over callback transport and wait for matching
+	  Complete/Status within one absolute deadline, dispatch explicit async
+	  events and latch faults until the caller drains and clears them. No UART
+	  driver, retry, replay, ACL, firmware download or controller.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64

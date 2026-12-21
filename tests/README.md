@@ -200,6 +200,14 @@ HCI H4编解码回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译真�
 配置隔离及ARM64真实库/普通镜像/强制五API ELF通过。证据
 `/tmp/sinxos-hci-h4-arm64-20261221`；尚无UART命令/事件事务、ACL、异步事件、
 BCM固件或真机。
+
+HCI有界传输事务回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译真实
+`hci_transport.c`，模型验证Command/Complete/Status/非零状态、无关事件回调、
+无回调拒绝、写耗时/最后字节到达期限边界、部分包超时、写读失败、错误指示符、
+回调失败、FAULT阻止重试、排空后清除与注销。10份错误源码编译成功并被断言
+拒绝，配置隔离及ARM64真实库/普通镜像/强制四API ELF通过。证据
+`/tmp/sinxos-hci-transport-arm64-20261221`；尚无真实设备UART绑定、ACL、固件
+下载、控制器或真机。
 `./tests/gpio/run_tests.sh` 使用寄存器和锁桩检查公共 BCM2711 GPIO
 两组寄存器、映射边界及复用保护，并以设备树夹具检查板级资源验证和
 BCM 2–27 接口边界；不验证真实电平或电气安全。
