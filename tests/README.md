@@ -1934,3 +1934,13 @@ handle/错offset/错opcode回显、畸形Execute响应、Error Response不发布
 完整蓝牙回归、真实BSP ARM64库/普通ELF与镜像以及强制十九API GATT ELF通过，
 强制ELF无未解析符号，普通镜像无GATT入口。证据
 `/tmp/sinxos-gatt-long-write-arm64-20261221`；无持续worker、配对、boot或真机。
+
+GATT队列Worker回归（2026-12-21）：新增`test_gatt_worker.c`，经真实GATT/ATT/
+L2CAP/ACL调度/重组/transport/H4链路验证8深队列和序列回绕、全部10类操作顺序
+与CID4请求字节、本地参数失败、GATT Error Response、长读Read Blob与可靠长写
+Prepare/Execute自动推进、普通通知清槽、Indication自动Confirmation、通知/其他
+事件回调、回调重入拒绝与回调内入队、回调错误不重放、3字节MTU/1额度分片、
+Confirmation在途状态及协议FAULT传播。45份Worker错误实现全部编译成功并被
+断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制三十二API ELF
+通过，强制ELF无未解析符号，普通镜像无Worker入口。证据
+`/tmp/sinxos-gatt-worker-arm64-20261221`；无OS线程、连接协调、配对或真机。

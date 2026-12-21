@@ -1017,3 +1017,12 @@ Execute Response及Error Response均不误报提交，故障清active。105份�
 （新增29份）、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制十九API GATT
 ELF通过。尚无持续worker、配对/加密、LE流控/ERTM、完整GATT数据库或真机，
 蓝牙及全部20类硬件目标继续未完成。
+
+2026-12-21 GATT队列Worker后续：新增默认关闭`GATT_WORKER`，以8深队列封装MTU、
+发现、读写、订阅、长读与可靠长写10类操作；每次step最多写一个ACL分片或接收
+一个包，长事务自动按结果继续、不嵌套回调、不重放。完成回调前不启动下一项，
+回调内可继续入队但重入step返回EBUSY；普通通知释放槽位，Indication经CID4自动
+确认并保留分片在途状态，其他HCI Event显式透传。45份反向控制、完整蓝牙回归
+及真实BSP ARM64库/普通ELF/镜像/强制三十二API ELF通过。尚无OS线程、扫描/连接
+与GATT联合调度、配对/加密、LE流控/ERTM、完整属性库或真机，蓝牙及全部20类
+硬件目标继续未完成。

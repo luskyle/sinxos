@@ -6586,3 +6586,24 @@ ELF为`33d5e9fe9db674c3d18be462f00435d9635ea17558c853c2a6a6b8047f5796b4`。
 配对/加密、LE流控/ERTM、完整GATT属性数据库/自动策略、boot调用或真机提交；
 原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立介质CRC→指定键鼠恢复
 顺序及蓝牙与全部20类硬件缺项保持，不能把模型或链接当作真机支持完成。
+
+### 2026-12-21：GATT 协作式操作 Worker（模型，无真机会话）
+
+默认关闭的`GATT_WORKER`独占绑定一个健康、空闲GATT客户端，提供8深有界队列和
+10类操作。每次step最多写一个ACL分片或接收一个包；长读/长写按CONTINUE或
+READY_EXECUTE结果自动推进，完成回调返回前不启动下一项，不重放。通知成功后
+释放槽位，Indication自动通过CID4 Confirmation确认并在3字节MTU/1额度下保持
+在途分片状态；其他HCI Event显式透传。回调错误不重放、重入step返回EBUSY，
+协议/传输FAULT传播到后续入队与卸载。
+
+模型验证全部10类操作的顺序与真实请求字节、队列满/序列回绕、长事务、通知与
+指示、额度耗尽、回调重入和故障传播。45份错误源码全部编译成功并被断言拒绝，
+完整蓝牙回归通过。真实BSP ARM64库、普通ELF/镜像和强制三十二API ELF通过，
+强制ELF无未解析符号，普通镜像无Worker入口。普通ELF SHA-256为
+`37ec2aa5f6f27f648e4ebf96df2a12a727bc1349e14bd5d28c994c830cf46e98`，镜像为
+`6785d431f19c393e76c7704e597e5234d9f69c9b5feba99881bbd5a7a823787b`，强制三十二API
+ELF为`bb1adea32457794dbdf3843d1a0fec54d316c2b36b2b1947678bdfc1a622867b`。
+证据见`/tmp/sinxos-gatt-worker-arm64-20261221`及归档
+`/tmp/sinxos-gatt-worker-final-archive-20261221`。尚无OS线程、扫描/连接状态
+联合调度、配对/加密、LE流控/ERTM、完整属性库、boot调用或真机会话；全部20类
+硬件范围和原物理恢复顺序保持。

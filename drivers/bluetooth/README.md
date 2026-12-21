@@ -589,3 +589,21 @@ Prepare/Execute Error Response不误报完成、畸形Execute Response、参数�
 控制点；完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制十九API GATT ELF
 通过，强制ELF无未解析符号，普通镜像无GATT入口。尚无持续worker/事件循环、
 连接与配对加密、LE流控/ERTM、完整GATT数据库与自动策略、boot调用或真机证据。
+
+新增默认关闭的`GATT_WORKER`协作式队列，绑定一个独占的健康GATT客户端，提供
+8项有界队列和10类操作：MTU协商、服务/特征/描述符发现、属性读取、Read Blob、
+普通写入、订阅、长读和可靠长写。每次`step`最多写一个ACL分片；写出后立即
+返回，只有无分片可写时才接收一个在界包。长读/长写在确认结果后自动继续，
+不嵌套回调也不重放；每项终端结果调用一次完成回调，序列号从1开始回绕并跳过
+0。本地参数错误作为负status完成当前项，协议或传输故障保留GATT/调度器FAULT。
+完成回调返回前不启动下一项，回调可以继续入队；重入`step`返回`-EBUSY`。
+
+通知回调返回0即清普通Notification槽；收到Indication后会保留槽并自动排队
+CID4 Confirmation，在下一次普通操作前完成发送，分片和额度不足时保持
+confirmation_inflight。回调失败不清槽、不锁硬件故障，可显式重试；其他HCI
+Event继续由调用者回调透传。模型验证全部操作顺序与真实CID4/ACL字节、队列满
+与序列回绕、参数边界、Error Response、长读/长写自动推进、通知/分片
+Confirmation、回调重入与入队、回调错误、信用耗尽及协议FAULT。45份错误实现
+全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/
+强制三十二API ELF通过，强制ELF无未解析符号，普通镜像无Worker入口。仍无OS
+线程、多客户端/连接协调、配对加密、LE流控/ERTM、完整属性库或真机证据。

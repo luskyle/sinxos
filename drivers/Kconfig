@@ -458,14 +458,25 @@ config ATT_BASIC
 	  GATT discovery, handle database, transaction queue or hardware access.
 
 config GATT_CLIENT
-	bool "Bluetooth GATT MTU exchange over dedicated ACL handle"
+	bool "Bluetooth GATT client transactions over a dedicated ACL handle"
 	depends on HCI_ACL_TX && HCI_ACL_REASSEMBLY && L2CAP_BASIC && ATT_BASIC
 	default n
 	help
-	  Queue an ATT Exchange MTU Request as a CID4 L2CAP frame through the
-	  credit-aware ACL scheduler, reassemble the response and converge on a
-	  matching MTU Response or Error Response. No worker, service discovery,
+	  Run discovery, attribute reads/writes, subscriptions, notifications and
+	  explicit long reads/reliable long writes over CID4 L2CAP through the
+	  credit-aware ACL scheduler and reassembly path. No queue worker, full
 	  attribute database, pairing or hardware boot access.
+
+config GATT_WORKER
+	bool "Bluetooth bounded cooperative GATT operation worker"
+	depends on GATT_CLIENT
+	default n
+	help
+	  Queue bounded GATT discovery, attribute, long read and reliable long
+	  write operations and advance them cooperatively through the exclusive
+	  client and credit-aware ACL scheduler. Automatically sequence multi-step
+	  transfers and confirm received indications. No OS thread, multi-client
+	  scheduler, pairing, persisted policy or hardware boot wiring.
 
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
