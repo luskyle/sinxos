@@ -6093,3 +6093,19 @@ ELF SHA-256 `3ef6c4f7b0d44c225a308af0acd65d701a2e9ef2830308b145b9eac29f3ba4d9`�
 ELF `128e9cf89aa173ed0c520cdfe6d6886fea482b4019a48d17913927d60755ae49`。
 证据`/tmp/sinxos-l2cap-basic-arm64-20261221`及归档。尚无信令编码、CID/通道
 管理、选项协商、ERTM/LE credit流控、连接状态机或真实连接。
+
+### 2026-12-21：L2CAP 基础信令编码（无信道状态机）
+
+L2CAP_BASIC新增基本帧、通用信令及Connection Request/Response、Configure
+Request/Response、Disconnection编码。长度严格为16位，输出容量、指针回绕、
+输出长度别名和选项长度先于写入检查，重叠输入经memmove保留，失败不修改
+输出。类型化编码产生与现有解码器一致的小端字段和可变选项。
+
+模型覆盖全部命令原始字节、信令长度、容量不足、指针/长度别名、错误断连
+code、异常选项和失败输出，并与真实解码往返。累计17份错误源码均编译成功
+并被断言拒绝，完整蓝牙回归通过。ARM64真实库/普通镜像/强制15 API ELF通过；
+普通ELF SHA-256 `5c2a82906c4e9ed7c48d6ae9d08984ee880f743796fd12d161c3f97f2230e53a`，
+镜像`83db8352960f9ba24b1b42881d776c947a373279d74447c53776e5f3198479f8`，强制15 API
+ELF `f9947fc47de6067fe079549b533221e290776bd77b2287515f36d1a95661757b`。
+证据`/tmp/sinxos-l2cap-encode-arm64-20261221`及归档。仍无L2CAP通道状态机、
+配置选项协商策略、ERTM/LE credit流控、连接/配对或真实传输。

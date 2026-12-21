@@ -116,3 +116,35 @@ int l2cap_decode_configure_response(
 int l2cap_decode_disconnection(
   const struct l2cap_signaling_command_s *command, uint8_t expected_code,
   struct l2cap_disconnection_s *disconnection);
+
+/* Encoders validate lengths, capacity, pointer wrap and output-length alias
+ * before changing output. Payload/options may overlap output and are copied
+ * first. basic output is length_le16|cid_le16|payload; signaling command
+ * output is code|identifier|length_le16|data.
+ */
+int l2cap_basic_encode(uint16_t cid, const uint8_t *payload,
+                       size_t payload_length, uint8_t *output,
+                       size_t capacity, size_t *output_length);
+int l2cap_signaling_encode(uint8_t code, uint8_t identifier,
+                           const uint8_t *data, size_t data_length,
+                           uint8_t *output, size_t capacity,
+                           size_t *output_length);
+int l2cap_encode_connection_request(
+  uint8_t identifier, uint16_t psm, uint16_t source_cid,
+  uint8_t *output, size_t capacity, size_t *output_length);
+int l2cap_encode_connection_response(
+  uint8_t identifier, uint16_t destination_cid, uint16_t source_cid,
+  uint16_t result, uint16_t status, uint8_t *output, size_t capacity,
+  size_t *output_length);
+int l2cap_encode_configure_request(
+  uint8_t identifier, uint16_t destination_cid, uint16_t flags,
+  const uint8_t *options, size_t options_length, uint8_t *output,
+  size_t capacity, size_t *output_length);
+int l2cap_encode_configure_response(
+  uint8_t identifier, uint16_t source_cid, uint16_t flags, uint16_t result,
+  const uint8_t *options, size_t options_length, uint8_t *output,
+  size_t capacity, size_t *output_length);
+int l2cap_encode_disconnection(
+  uint8_t code, uint8_t identifier, uint16_t destination_cid,
+  uint16_t source_cid, uint8_t *output, size_t capacity,
+  size_t *output_length);

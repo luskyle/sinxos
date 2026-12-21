@@ -175,9 +175,16 @@ ELF通过。尚无L2CAP、流控/连接或真机数据。
 类型化解码严格要求命令code和固定/最小长度：Connection Request PSM/SCID、
 Connection Response中的DCID/SCID/result/status、Configure Request/Response
 的CID/flags/result/可变选项、Disconnection字段均按小端解析。错误code返回
-`-ENOMSG`，畸形返回`-EPROTO`且不修改输出；选项指针别名输入。该层没有编码、
+`-ENOMSG`，畸形返回`-EPROTO`且不修改输出；选项指针别名输入。该层现在包含基础帧与常用信令编码，但尚无
 通道管理、选项协商、ERTM/LE credit流控、连接状态机或真机。
 
 模型覆盖帧字段、三条混合信令、所有类型字段/选项、错误code、截短/超长、
 非信令CID、边界和失败输出。9份错误源码均编译成功并被断言拒绝；配置隔离
 及ARM64真实库/普通镜像/强制八API ELF通过。尚无L2CAP信道状态或连接。
+
+补充编码：`l2cap_basic_encode`生成Length/CID基本帧，`l2cap_signaling_encode`
+生成Code/Identifier/Length/Data，连接请求/响应、配置请求/响应、断连提供
+类型化编码。16位长度、容量、回绕、输出长度别名先于写入检查，重叠负载先
+move再写头，失败不改输出。编码测试与解码往返覆盖所有命令、选项、错误容量
+和坏指针；总17份错误源码均编译成功并被断言拒绝，ARM64强制15 API通过。
+仍无通道管理或连接状态机。

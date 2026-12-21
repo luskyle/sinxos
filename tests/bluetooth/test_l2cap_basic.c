@@ -15,6 +15,90 @@ static void command(struct l2cap_signaling_command_s *command,
   command->data = data;
 }
 
+static void encoding(void)
+{
+  uint8_t output[32], sentinel[32];
+  size_t length = 999;
+  const uint8_t payload[] = {0xaa, 0xbb, 0xcc};
+  assert(!l2cap_basic_encode(0x0040, payload, sizeof(payload), output,
+                             sizeof(output), &length) && length == 7 &&
+         output[0] == 3 && output[1] == 0 && output[2] == 0x40 &&
+         output[3] == 0 && output[4] == 0xaa && output[6] == 0xcc);
+  memset(output, 0x5a, sizeof(output));
+  assert(l2cap_basic_encode(0x0040, payload, sizeof(payload), output, 6,
+                            &length) == -ENOSPC && output[0] == 0x5a);
+  assert(l2cap_basic_encode(0x0040, payload, sizeof(payload), output,
+                            sizeof(output), (void *)output) == -EINVAL);
+  assert(l2cap_basic_encode(0x0040, payload, UINT16_MAX + 1u, output,
+                            sizeof(output), &length) == -EINVAL);
+  output[4] = 0xaa; output[5] = 0xbb; output[6] = 0xcc;
+  assert(!l2cap_basic_encode(0x0001, output + 4, 3, output,
+                             sizeof(output), &length) && length == 7 &&
+         output[4] == 0xaa && output[6] == 0xcc);
+
+  const uint8_t command_data[] = {1, 2, 3};
+  assert(!l2cap_signaling_encode(0x7e, 9, command_data,
+                                 sizeof(command_data), output,
+                                 sizeof(output), &length) && length == 7 &&
+         output[0] == 0x7e && output[1] == 9 && output[2] == 3 &&
+         output[3] == 0 && output[4] == 1 && output[6] == 3);
+  assert(l2cap_signaling_encode(0x7e, 9, command_data,
+                                UINT16_MAX, output, sizeof(output),
+                                &length) == -EINVAL);
+  assert(l2cap_signaling_encode(0x7e, 9, command_data,
+                                 sizeof(command_data), output,
+                                 sizeof(output), (void *)output) == -EINVAL);
+
+  assert(!l2cap_encode_connection_request(1, 3, 0x0040, output,
+                                          sizeof(output), &length) &&
+         length == 8);
+  const uint8_t connection_request[] =
+    {2, 1, 4, 0, 3, 0, 0x40, 0};
+  assert(!memcmp(output, connection_request, sizeof(connection_request)));
+
+  assert(!l2cap_encode_connection_response(2, 0x41, 0x40, 0, 1, output,
+                                            sizeof(output), &length) &&
+         length == 12);
+  const uint8_t connection_response[] =
+    {3, 2, 8, 0, 0x41, 0, 0x40, 0, 0, 0, 1, 0};
+  assert(!memcmp(output, connection_response, sizeof(connection_response)));
+
+  const uint8_t options[] = {0xaa, 0xbb};
+  assert(!l2cap_encode_configure_request(3, 0x41, 8, options, 2, output,
+                                          sizeof(output), &length) &&
+         length == 10);
+  const uint8_t configure_request[] =
+    {4, 3, 6, 0, 0x41, 0, 8, 0, 0xaa, 0xbb};
+  assert(!memcmp(output, configure_request, sizeof(configure_request)));
+
+  assert(!l2cap_encode_configure_response(4, 0x40, 0, 0, options, 1,
+                                           output, sizeof(output),
+                                           &length) && length == 11);
+  const uint8_t configure_response[] =
+    {5, 4, 7, 0, 0x40, 0, 0, 0, 0, 0, 0xaa};
+  assert(!memcmp(output, configure_response, sizeof(configure_response)));
+
+  assert(!l2cap_encode_disconnection(6, 5, 0x42, 0x41, output,
+                                     sizeof(output), &length) && length == 8);
+  const uint8_t disconnection[] =
+    {6, 5, 4, 0, 0x42, 0, 0x41, 0};
+  assert(!memcmp(output, disconnection, sizeof(disconnection)));
+  assert(l2cap_encode_disconnection(2, 5, 1, 1, output, sizeof(output),
+                                    &length) == -EINVAL);
+
+  memcpy(sentinel, output, sizeof(sentinel));
+  assert(l2cap_encode_configure_request(1, 1, 0, options, 2, output, 9,
+                                        &length) == -ENOSPC &&
+         !memcmp(output, sentinel, sizeof(sentinel)));
+  assert(l2cap_encode_configure_response(1, 1, 0, 0, NULL, 1, output,
+                                         sizeof(output), &length) == -EINVAL);
+  assert(l2cap_encode_configure_response(1, 1, 0, 0, options,
+                                         UINT16_MAX, output, sizeof(output),
+                                         &length) == -EINVAL);
+  assert(l2cap_basic_encode(0, NULL, 0, output, sizeof(output),
+                            (void *)output) == -EINVAL);
+}
+
 int main(void)
 {
   const uint8_t payload[] = {1, 2, 3, 4};
@@ -130,6 +214,7 @@ int main(void)
   assert(l2cap_signaling_next(&parser, NULL) == -EINVAL);
   assert(l2cap_frame_from_acl(NULL, &frame) == -EINVAL);
   assert(l2cap_frame_from_acl(&acl, NULL) == -EINVAL);
+  encoding();
   puts("L2CAP basic signaling tests passed.");
   return 0;
 }

@@ -825,3 +825,9 @@ start替换；错序、零续片、超长声明/续片、溢出、槽满和无�
 Request/Response、Configure Request/Response、Disconnection的小端/固定最小
 长度，错误不发布。9份反向控制、配置隔离及ARM64真实库/普通镜像/强制8
 API通过。尚无编码/信道管理/选项协商/ERTM或LE credit流控/连接状态机。
+
+2026-12-21 L2CAP信令编码后续：L2CAP_BASIC增加基本帧、通用信令及Connection
+Request/Response、Configure Request/Response、Disconnection编码；16位长度/
+容量/回绕/输出长度别名预检，重叠输入安全移动，失败不改输出。解码/编码往返
+与17份反向控制、完整蓝牙回归及ARM64强制15 API通过。仍无通道状态机/选项
+协商/流控/连接。
