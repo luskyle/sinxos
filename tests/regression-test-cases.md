@@ -645,3 +645,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | BT-014 | A/H | HCI_H4 ACL编码/解析校验0x02指示符、12位handle、PB/BC、16位小端长度、0..1021边界、容量/别名/重叠输入与失败不变；逐字节覆盖所有分割点、空/最大包、未知指示符、超长声明ENOSPC及完成后拒绝续接。19份反向控制及ARM64真实库/普通镜像/强制8 API通过；无分片重组/ACL调度/L2CAP/真机。 |
 | BT-015 | A/H | HCI_TRANSPORT按H4指示符在Command等待中分流ACL，旧exchange拒绝ACL；poll交付完整Event/ACL，空闲超时健康可重试，部分ACL超时/I/O/回调/未允许类型锁存取清，回调后复位且最后字节到期限仍失败。16份反向控制、完整蓝牙回归及ARM64真实库/普通镜像/强制6 API通过；无worker/流控/重组/L2CAP/连接/真机。 |
 | BT-016 | A/H | 默认关闭HCI_ACL_REASSEMBLY按4个handle有界重组最多2048字节L2CAP PDU，支持PB0/2起始、PB1续片、PB3精确完整、1字节起始、交错和同handle新start替换；无槽/零续片、错序、声明/续片溢出、超长声明、槽饱和、坏PB失败并隔离。8份反向控制、配置隔离及ARM64真实库/普通镜像/强制2 API通过；无L2CAP信令/连接/流控/真机。 |
+| BT-017 | A/H | 默认关闭L2CAP_BASIC校验基本头/length/CID并从CID1连续解码信令命令；类型化解析Connection Request/Response、Configure Request/Response、Disconnection的小端字段与选项，错code ENOMSG、截短/超长EPROTO且输出不变。9份反向控制、配置隔离及ARM64真实库/普通镜像/强制8 API通过；无编码/通道管理/流控/连接/真机。 |

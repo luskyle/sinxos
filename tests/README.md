@@ -1723,3 +1723,10 @@ HCI ACL分片重组回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译
 失败输出。8份错误源码编译成功并被断言拒绝，完整蓝牙回归、配置隔离及ARM64
 真实库/普通镜像/强制两API ELF通过。证据
 `/tmp/sinxos-hci-acl-reassembly-arm64-20261221`；尚无L2CAP信令/流控或真机。
+
+L2CAP基础信令回归（2026-12-21）：`tests/bluetooth/run_tests.sh`编译真实
+`l2cap_basic.c`，覆盖基本帧长度、Signaling CID、帧内多命令/零长度/未知code、
+连接请求/响应、配置请求/响应选项、断连小端字段、截短/超长/错code及失败
+输出。9份错误源码编译成功并被断言拒绝，完整蓝牙回归、配置隔离及ARM64真实
+库/普通镜像/强制八API ELF通过。证据`/tmp/sinxos-l2cap-basic-arm64-20261221`；
+尚无命令编码、通道管理、选项协商、流控或连接。

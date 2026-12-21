@@ -375,6 +375,16 @@ config HCI_ACL_REASSEMBLY
 	  fragments. Reject wrong sequencing, length overrun, oversized PDU and
 	  slot exhaustion. No L2CAP signaling, connection table or flow control.
 
+config L2CAP_BASIC
+	bool "Bluetooth basic L2CAP frame and signaling command parser"
+	depends on HCI_ACL_REASSEMBLY
+	default n
+	help
+	  Validate basic L2CAP frames from reassembled ACL, iterate signaling
+	  commands on CID 1 and decode connection/configuration/disconnection
+	  fields with fixed/minimum lengths. No encoder, channel manager, options
+	  negotiation, ERTM/LE credit flow control or connection state machine.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64

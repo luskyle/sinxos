@@ -819,3 +819,9 @@ exchange_mux和poll；Command期间可回调ACL，旧接口仍拒绝。poll空�
 start替换；错序、零续片、超长声明/续片、溢出、槽满和无效PB只清受影响槽。
 8份反向控制、配置隔离及ARM64真实库/普通镜像/强制2 API通过。尚无L2CAP
 信令/CID路由、连接表、流控或真实包。
+
+2026-12-21 L2CAP基础信令后续：新增默认关闭L2CAP_BASIC，把ACL重组校验
+为基本帧，只解析CID1信令并顺序遍历Frame内命令；类型化解码Connection
+Request/Response、Configure Request/Response、Disconnection的小端/固定最小
+长度，错误不发布。9份反向控制、配置隔离及ARM64真实库/普通镜像/强制8
+API通过。尚无编码/信道管理/选项协商/ERTM或LE credit流控/连接状态机。

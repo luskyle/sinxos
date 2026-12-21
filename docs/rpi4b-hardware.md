@@ -6074,3 +6074,22 @@ ARM64真实库/普通镜像/强制两API ELF通过；普通ELF SHA-256
 ELF `ddf2f5dce93ed45e86374c3af5d8bd6200e5116b1a1c53b35725652e33389213`。
 证据`/tmp/sinxos-hci-acl-reassembly-arm64-20261221`及归档。尚无L2CAP信令/
 CID路由、连接表、流控、真实ACL数据或真机验收。
+
+### 2026-12-21：L2CAP 基础帧与信令解析（无编码/信道状态）
+
+默认关闭的L2CAP_BASIC校验ACL重组结果为L2CAP基本帧，要求总长等于4字节
+头加payload；信令解析只接受CID0x0001，并从同一帧中顺序遍历多个
+Code/Identifier/Length命令，精确边界返回结束，截短头或Length越界报错。
+类型化解码Connection Request的PSM/SCID、Connection Response的DCID/SCID/
+result/status、Configure Request/Response的CID/flags/result及可变选项、
+Disconnection的CID对，均为小端读取。错误code返回ENOMSG，畸形返回EPROTO，
+失败不修改输出；选项指针别名原帧。
+
+模型覆盖基本帧、混合命令、未知/零长命令、全部类型字段和选项、错误code、
+截短/超长、非信令CID及边界。9份错误源码全部编译成功并被断言拒绝，完整
+蓝牙回归与配置隔离通过。ARM64真实库/普通镜像/强制八API ELF通过；普通
+ELF SHA-256 `3ef6c4f7b0d44c225a308af0acd65d701a2e9ef2830308b145b9eac29f3ba4d9`，
+镜像`6be0fb17756e10b656ff8bf88b71d1dad4d45a061c75d05534bd093c4e7cdcf8`，强制八API
+ELF `128e9cf89aa173ed0c520cdfe6d6886fea482b4019a48d17913927d60755ae49`。
+证据`/tmp/sinxos-l2cap-basic-arm64-20261221`及归档。尚无信令编码、CID/通道
+管理、选项协商、ERTM/LE credit流控、连接状态机或真实连接。

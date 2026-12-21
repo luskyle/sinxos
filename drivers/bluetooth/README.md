@@ -164,3 +164,20 @@ ACL扩展使H4测试覆盖19份编译成功并被断言拒绝的错误源码；A
 无槽续片、零续片、超长声明/续片、空start、槽饱和、坏PB和输出不变。8份
 错误源码均编译成功并被断言拒绝；配置隔离及ARM64真实库/普通镜像/强制两API
 ELF通过。尚无L2CAP、流控/连接或真机数据。
+
+## L2CAP基础帧和信令解码
+
+`l2cap_basic.c/.h`通过默认关闭的`CONFIG_L2CAP_BASIC`构建。它把ACL重组结果
+校验为L2CAP基本帧，仅在total恰为4字节头加payload时发布CID和负载；信令
+解析只接纳CID 0x0001的载荷，可连续遍历多个Code/Identifier/Length命令，
+精确边界结束，头截短或Length越过帧一律拒绝。
+
+类型化解码严格要求命令code和固定/最小长度：Connection Request PSM/SCID、
+Connection Response中的DCID/SCID/result/status、Configure Request/Response
+的CID/flags/result/可变选项、Disconnection字段均按小端解析。错误code返回
+`-ENOMSG`，畸形返回`-EPROTO`且不修改输出；选项指针别名输入。该层没有编码、
+通道管理、选项协商、ERTM/LE credit流控、连接状态机或真机。
+
+模型覆盖帧字段、三条混合信令、所有类型字段/选项、错误code、截短/超长、
+非信令CID、边界和失败输出。9份错误源码均编译成功并被断言拒绝；配置隔离
+及ARM64真实库/普通镜像/强制八API ELF通过。尚无L2CAP信道状态或连接。
