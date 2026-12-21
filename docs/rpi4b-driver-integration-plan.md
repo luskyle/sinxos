@@ -1471,3 +1471,17 @@ watch/unwatch/drain/status/close、ISR只入队、满队列丢弃计数和逐pin
 完整GPIO/配置隔离及ARM64强制六API ELF通过，hardware_verified=false。下一步
 OS事件节点、唤醒/阻塞消费者、水平触发与真机接线边沿验收；全部20类硬件目标
 仍未完成。
+
+2026-12-22 PWM显式控制面：新增默认关闭的RASPI4B_PWM_SESSION与
+RASPI4B_PWM_CLI。会话保持单owner，open只接受实例0/1和非零时钟上界，
+通过既有板级设备取得固定振荡器clock30、原pin与停止PWMsnapshot，两通道开始
+时保持禁用；apply更新单通道并保留另一通道上次配置，严格拒绝非法channel、
+range<2或duty>range，无效参数不访问硬件，失败恢复或保留fault。restore停
+输出但保留pin/clock/session以便再次apply；正常close和显式recover_close按
+设备顺序释放，fault状态不重放请求。CLI只注册命令，支持status、open、set、
+restore、close和recover，并严格解析十进制、范围、极性/idle/enable与实例；
+启动不打开会话，不启用DTB禁用节点。6份会话和4份shell反向控制编译后被拒绝，
+完整PWM回归、Pi 4B配置隔离及含firmware/CPRMAN的真实ARM64库/普通ELF/
+raw镜像/强制六API ELF通过，hardware_verified=false。下一步真实GPIO/power
+所有权、授权DTB/接线、示波器频率与占空比、FIFO/DMA/serialiser模式及长期
+恢复验收；全部20类硬件目标仍未完成。

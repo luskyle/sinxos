@@ -151,3 +151,23 @@ RASPI4B_PWM_BOARD 暴露显式 raspi4b_pwm_device_initialize_board：从已初�
 raspi4b_clock 取得 CPRMAN provider，提供精确Pi4B PWM MMIO窗口和有界
 getreg32/putreg32+DSB回调，再进入设备组合。它不产生输出、不启动boot、不
 创建OS节点，仍需GPIO/power provider与真实接线验收。
+
+默认关闭的 `RASPI4B_PWM_SESSION` 在同一板级设备上提供单owner、任务上下文的
+显式控制会话。`raspi4b_pwm_session_open`只允许实例0/1和非零时钟上界，在
+取得固定振荡器clock30、校验原pin并建立已停止PWM快照后成功；两通道在软件
+模型里保持禁用。`apply`一次更新一个通道并保留另一通道上次接受的配置，
+严格拒绝channel>1、range<2或duty>range，再把完整双通道配置交给设备组合。
+无效参数不访问硬件；已完成但失败的下一次写入由核心恢复原停机快照，失败若
+保留设备/总线fault则阻止后续apply/restore/close并需要显式recover_close。
+`restore`停两个通道和恢复原PWM寄存器但保留session、pin和clock租约以便再次
+apply；正常`close`按设备安全顺序释放。状态接口只返回内存快照，fault时公开的
+最后配置不可当作当前硬件状态；它不打印寄存器、不使能DTB中禁用的节点、不在
+boot产生输出。
+
+默认关闭的 `RASPI4B_PWM_CLI` 在Pi 4B shell注册 `pwm`：
+`pwm status`、`pwm open 0|1 max_hz`、
+`pwm set 0|1 0|1 range duty normal|inverted idle-low|idle-high on|off`、
+`pwm restore 0|1`、`pwm close 0|1` 与 `pwm recover 0|1`。十进制解析拒绝符号、
+空串、非数字与UINT32回绕；实例/通道/周期/占空比和文本枚举先全部检查，
+`set` 还核对当前session实例，避免误操作另一控制器。所有错误保留负errno并
+在输出中明确标记；启动时只注册命令。

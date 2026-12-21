@@ -2511,3 +2511,17 @@ pin/level/sequence、32项满队列丢弃计数、drain/status、逐pin unwatch/
 普通ELF/镜像/强制六API ELF通过，普通镜像无事件队列入口且强制ELF nm -u为空；
 无OS事件节点、阻塞消费者或真机边沿验收，hardware_verified=false。
 证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-event-20261222-arm64。
+
+Pi 4B PWM控制会话与shell回归（2026-12-22）：新增 `test_session.c` 和
+`test_shell.c`，分别链接真实`raspi4b_pwm_session.c`及可控设备桩、真实
+`raspi4b_pwm_shell.c`及可控会话桩。覆盖参数/中断上下文、第二owner、初始
+化瞬态与保留故障、单通道更新保留另一通道、周期/占空比/极性/idle/enable、
+apply/restore/close故障隔离、显式recover_close、状态无硬件访问、严格十进制
+与UINT32溢出、实例匹配、错误传播和正返回归一。10份反向控制均编译成功并被
+断言拒绝；完整PWM回归与Pi 4B配置隔离通过。启用真实firmware+CPRMAN+PWM
+设备链和CLI的ARM64构建生成真实库、普通ELF、raw镜像及保留六个session API
+的强制ELF，强制ELF `nm -u`为空；启动只注册`pwm`命令，无自动open/apply。
+证据 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-session-20261222-arm64`，
+反向控制 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-session-20261222-reverse`；
+仍无DTB节点启用、GPIO/power provider真机核验、示波器/逻辑分析仪波形或
+真机会话验收，hardware_verified=false。

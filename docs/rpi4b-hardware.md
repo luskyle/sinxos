@@ -8049,3 +8049,32 @@ cce5aaaa6be17912b5b2cc45ea9f5309bc2eead4d3bf104455ffd51266b5e564，强制 ELF
 证据 /media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-event-20261222-arm64。
 仍无OS事件节点、阻塞消费者、水平触发或真机边沿验收；hardware_verified=false，
 GPIO及全部20类硬件目标仍未完成。
+
+2026-12-22：PWM显式会话与shell。新增默认关闭的`RASPI4B_PWM_SESSION`和
+`RASPI4B_PWM_CLI`。会话在被调用时打开实例0/1、取得CPRMAN固定振荡器clock30、
+保存原pin/PWM停止快照，初始两通道均禁用；每轮`set`只改一个通道并保留另一
+通道上次接受配置，严格要求channel为0/1、range为2..UINT32_MAX、duty不超过
+range，非法参数不访问硬件。apply失败若核心已完成停机恢复则清除会话的
+configured标记，若设备/总线进入fault则拒绝继续apply/restore/close，仅允许
+显式recover_close；正常restore停输出但保留会话、pin和clock以便再次apply，
+正常close按设备安全顺序释放。状态读取不访问硬件，fault时不能把最后配置
+当作当前寄存器状态。CLI的`pwm status|open|set|restore|close|recover`严格解析
+十进制UINT32、范围、实例、极性和idle/enable并核对活动实例，启动时只注册
+命令，不会打开DTB中禁用的节点或主动产生输出。
+
+主机`test_session.c`和`test_shell.c`覆盖第二owner、中断上下文、初始化瞬态
+与保留故障、单/双通道更新、非法range/duty、失败隔离、恢复关闭、状态不变性、
+UINT32溢出与错误传播；6份会话和4份shell反向控制均编译成功并被断言拒绝。
+完整PWM回归和Pi 4B配置隔离通过。启用真实firmware/CPRMAN/PWM组合及CLI的
+ARM64构建生成真实库、普通ELF、raw镜像及强制六会话API ELF，强制ELF
+`nm -u`为空；启动只注册命令，没有boot open/apply。普通ELF SHA-256
+`51e7832703b6c52d92d83e84ba27a67de1b668cfa5d2809561c584c9288cce6b`，raw镜像
+`6f184270cf03f18eab9ae544439e5e391c1bf0f5f55192f27cc56a6c757bc439`，强制ELF
+`a4f882755020a7bd81df812e336c15c52066e62740af6680b2bb0c7469feed1a`。
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-session-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pwm-session-20261222-reverse`。
+仍需真实GPIO/power所有权、经确认的DTB/接线、示波器频率与占空比、重复启停/
+故障恢复、FIFO/DMA/serialiser等模式及真机会话验收；`hardware_verified=false`，
+PWM及全部20类硬件目标仍未完成。

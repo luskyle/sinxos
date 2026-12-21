@@ -8,8 +8,10 @@ board_binary="$(mktemp)"
 bus_binary="$(mktemp)"
 clock_binary="$(mktemp)"
 device_binary="$(mktemp)"
+session_binary="$(mktemp)"
+shell_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${board_binary}" "${bus_binary}" "${clock_binary}" "${device_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${board_binary}" "${bus_binary}" "${clock_binary}" "${device_binary}" "${session_binary}" "${shell_binary}" "${fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -35,6 +37,27 @@ gcc -std=c11 -DCONFIG_RASPI4B_PWM_BOARD -Wall -Wextra -Werror -g \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_pwm_device.c" \
   -o "${device_binary}"
 "${device_binary}"
+
+gcc -std=c11 -DCONFIG_RASPI4B_PWM_BOARD -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/spi/include" -I"${root}/tests/clock/include" \
+  -I"${root}/tests/gpio/include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${root}/bsp/arm64/raspi4b/src" -I"${root}/drivers/pinctrl" \
+  -I"${root}/drivers/pwm" \
+  "${root}/tests/pwm/test_session.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_pwm_session.c" \
+  -o "${session_binary}"
+"${session_binary}"
+
+gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/firmware/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${root}/bsp/arm64/raspi4b/src" -I"${root}/drivers/pinctrl" \
+  -I"${root}/drivers/pwm" \
+  "${root}/tests/pwm/test_shell.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_pwm_shell.c" \
+  -o "${shell_binary}"
+"${shell_binary}"
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"

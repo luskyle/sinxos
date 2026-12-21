@@ -34,6 +34,9 @@
 | `raspi4b_i2s_device` | 默认关闭的端到端组合：DTB资源、原始pin快照、受限板级pinctrl、真实CPRMAN父源观察、PCM clock31、identity I²S映射与ARM timer；包装apply/write/read/restore/close/recover，发布时重绑all自引用与lease链，支持initialize_board从运行时FDT/全局CPRMAN发现父源，无启动调用/父PLL持续租约 |
 | `raspi4b_i2s_audio` | 默认关闭的`/dev/i2s0`包装：字符FIFO ops接board device，故障recover执行设备recover_close并从source重建；close先注销再关闭，忙open不改状态；无启动调用/真机验收 |
 | `raspi4b_pwm_bus` | 默认关闭的PWM生命周期：实际resources/core/共享pinctrl组合，平台取得控制器与固定/上界PWM clock，输出前核对全部pin，apply管理双通道并保留失败；关闭先停输出恢复PWM再归还pin与平台，故障显式恢复关闭；无实际provider/OS |
+| `raspi4b_pwm_device` | 默认关闭的PWM设备组合：组合实际resources、可写板级pinctrl、原pin、实例IO、CPRMAN固定时钟和PWM bus；`initialize_board`从已初始化`raspi4b_clock`取得provider并绑定0xfe20c000/0xfe20c800的0x28窗口。初始化不输出，失败保留bus供恢复，apply/restore/close委托并保留fault；无boot调用或OS节点 |
+| `raspi4b_pwm_session` | 默认关闭的单owner PWM会话：`open`显式打开一个实例、取得固定PWM clock并让两通道保持禁用；`apply`按channel严格校验2..UINT32_MAX周期及0..range占空比，保留另一通道上次配置并经设备组合写入；`restore`停输出但保留session，`close`/`recover_close`按安全顺序释放。故障保留待显式恢复，不重放请求 |
+| `raspi4b_pwm_shell` | 默认关闭的`pwm`命令：`status`只读且不访问硬件，`open`显式开会话，`set`要求完整range/duty/polarity/idle/enable参数，`restore/close/recover`要求匹配实例。启动只注册命令，不调用open；错误原样返回，不提供跳过range/duty边界的快捷入口 |
 | `raspi4b_spi_bus` | 默认关闭的normal SPI板级生命周期：实际resources/master/共享pinctrl组合，完整设备ID与DTB模式/限速、默认fixed-clock/controller契约，显式initialize_ceiling可接持续父频率上界；先停机解绑再恢复pin并最终归还platform；保留失败供owner显式恢复关闭。无实际provider/节点/启动调用 |
 | `raspi4b_i2c_resources` | 默认关闭的纯 DTB 校验：直接 BSC0/1/3/4/5/6、MMIO/IRQ/CPRMAN、合法 pin 对及 pinctrl/GPIO/hog 冲突；无 MMIO、无总线注册，不授予时钟/引脚归属 |
 | `raspi4b_i2c_bus` | 默认关闭的资源生命周期：要求实际 platform clock/controller lease 和明确 pin 原状态，组合 resources/BSC master/pinctrl；按 BSC 停机→pin 核对/恢复/释放→platform 释放关闭，失败保留资源供显式恢复；尚无实际 platform provider 或启动调用，字符节点由单独 device 组合层注册 |

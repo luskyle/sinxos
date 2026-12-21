@@ -381,6 +381,28 @@ config RASPI4B_PWM_BOARD
 	  the already initialized CPRMAN provider to the explicit PWM device
 	  lifecycle. It still creates no boot call, output edge or OS node.
 
+config RASPI4B_PWM_SESSION
+	bool "Enable explicit Raspberry Pi 4B PWM control sessions"
+	depends on RASPI4B_PWM_BOARD
+	default n
+	help
+	  Add a default-off, single-owner PWM control session above the composed
+	  board device. Open snapshots registers/pins and acquires the fixed
+	  CPRMAN PWM clock without creating an output edge. Apply updates one
+	  channel with strict range/duty checks, restore stops both channels while
+	  retaining the session, and close/recover release resources in safe order.
+	  No boot call, OS device or physical output claim is created.
+
+config RASPI4B_PWM_CLI
+	bool "Register the explicit Raspberry Pi 4B PWM shell command"
+	depends on RASPI4B_PWM_SESSION
+	default n
+	help
+	  Register 'pwm status|open|set|restore|close|recover'. Opening and output
+	  changes occur only when the command is invoked. The command prints
+	  bounded status/error lines, enforces exact argument parsing and never
+	  runs during boot.
+
 config RASPI4B_FRAMEBUFFER_BUS
 	bool "Build the Raspberry Pi 4B firmware framebuffer lifecycle adapter"
 	depends on BCM2835_FRAMEBUFFER_SURFACE

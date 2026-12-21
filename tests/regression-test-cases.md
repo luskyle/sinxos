@@ -497,6 +497,8 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | PWM-004 | A/H | 默认关闭的RASPI4B_PWM_CLOCK把PWM平台acquire/release绑定到CPRMAN clock30固定54MHz振荡器租约；只接受clock_id=30，返回实际parent_hz，获取/释放失败分别保持原状态与acquired供重试，释放恢复原CTL/DIV。5份反向控制被拒绝，完整PWM回归、配置隔离及ARM64真实库/普通ELF/镜像/强制一API ELF通过，普通镜像无适配器入口；无PWM控制器/pin/电源所有权、boot入口或真机波形验收。 |
 | PWM-005 | A/H | 默认关闭的RASPI4B_PWM_DEVICE组合真实DTB resources、板级可写pinctrl、精确原pin、IO、CPRMAN固定父源适配器和PWM bus；初始化不输出，失败保留可恢复bus，apply/restore/close委托并拒fault后操作。完整PWM回归、配置隔离及ARM64普通ELF/镜像/强制五API ELF通过，普通镜像无组合入口；无boot调用、完整GPIO/power provider或真机波形验收。 |
 | PWM-006 | A/H | RASPI4B_PWM_BOARD提供initialize_board：从已初始化raspi4b_clock取CPRMAN，按实例绑定0xfe20c000/0xfe20c800的0x28 MMIO回调并进入真实设备组合；无输出/boot/OS节点，provider错误返回。完整PWM回归、配置隔离及含firmware/CPRMAN的ARM64普通ELF/镜像/强制board API ELF通过，强制ELF nm -u为空；无真实GPIO/power provider或真机波形验收。 |
+| PWM-007 | A/H | 默认关闭的RASPI4B_PWM_SESSION在板级设备上建立单owner显式会话；open校验实例/上界、任务上下文和互斥，取得固定clock30并保留已停止快照；apply严格校验channel/range/duty并保留另一通道配置，无效参数不写硬件，失败保存fault并拒绝继续操作；restore停输出但保留session，close/recover_close按设备安全顺序释放且保留未完成清理。中断上下文、第二owner、init瞬态/保留故障、单/双通道、apply/restore/close故障和状态快照均有模型覆盖；6份会话反向控制编译成功并被拒绝，完整PWM回归、配置隔离和真实BSP ARM64普通ELF/镜像/强制六API ELF通过，普通启动不打开会话，hardware_verified=false。 |
+| PWM-008 | A/H | 默认关闭的RASPI4B_PWM_CLI注册`pwm status|open|set|restore|close|recover`；严格解析十进制UINT32、实例/通道、2..UINT32_MAX周期、0..range占空比、normal/inverted、idle-low/idle-high及on/off，核对活动实例并传播负错误、归一正返回值；status无硬件访问。边界/错误/成功参数透传和输出格式由可控会话模型覆盖，4份shell反向控制编译成功并被拒绝；配置隔离及真实BSP ARM64镜像包含命令、六个session API和完整调用链，强制ELF nm -u为空，hardware_verified=false。 |
 | EMMC-001 | A | 分别运行无模拟卡及有模拟卡的只读探测 → 正确报告状态，镜像 SHA-256 不变。 |
 | EMMC-002 | A | 禁用控制器或提供无效资源 → 探测报告失败，不访问越界寄存器。 |
 | EMMC-003 | H | 在真机只读读取控制器资源/状态 → 记录 DTB 与寄存器结果，不仅凭 `broken-cd` 控制器状态认定插拔可用。 |
