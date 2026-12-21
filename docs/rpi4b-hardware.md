@@ -5668,16 +5668,6 @@ CNTL/BAUD，配置要求控制器已停止且实际baud误差不超过2%，逐�
 OE/PE/FE/BI拒绝并清零整段调用者缓冲；传输失败会停止RX/TX并保留故障，
 外部寄存器漂移在恢复/注销前拒绝，显式恢复后才能重新配置。
 
-恢复补充：显式恢复现在会先关闭RX/TX和中断，并把LCR/BAUD/MCR写回可核对
-的原值，形成确定的停止态；原始IER/CNTL只在`restore`时恢复。这样固件
-交接时原本启用的miniuart不会被软件记录错误地“变成关闭”，也能从配置
-失败后不确定的多寄存器状态中恢复。模型新增原CNTL=3、外部分频漂移后的
-recover→restore→uninitialize路径；仍为未上板验证。恢复版普通ELF SHA-256为
-`2f7fd278c498fb83c3ce1b5190015b2e4385a57d60409712256a37aaba63ae6f`，镜像为
-`4bda284e60f77dcb09e232a4dc494b87aa67ed818b1d430bf384bfd144b9b76b`，强制九API
-ELF为`6aa294f16dda9d01e8564a7e074284a2d7e6e42c81dd3401144625070965eb8a`；
-证据`/tmp/sinxos-bt-uart-recovery-arm64-20261221`。
-
 流控修正前后的模型及12份编译成功反向控制均验证了上述正反路径，原有
 36个蓝牙资源场景和完整配置隔离保持通过。实际ARM64硬件配置同时链接
 蓝牙资源和UART核心，真实库、普通镜像和强制九API独立ELF通过；普通镜像
@@ -5689,3 +5679,42 @@ ELF为`6aa294f16dda9d01e8564a7e074284a2d7e6e42c81dd3401144625070965eb8a`；
 `/tmp/sinxos-bt-uart-archive-20261221`。本阶段未改动SD/DTB或向板卡加载
 镜像；尚无真实AUX clock/GPIO/`BT_ON`生命周期、HCI固件下载、Bluetooth
 协议、配对/数据或真机收发验收，蓝牙及全硬件目标仍未完成。
+
+恢复补充：显式恢复现在会先关闭RX/TX和中断，并把LCR/BAUD/MCR写回可核对
+的原值，形成确定的停止态；原始IER/CNTL只在`restore`时恢复。这样固件
+交接时原本启用的miniuart不会被软件记录错误地“变成关闭”，也能从配置
+失败后不确定的多寄存器状态中恢复。模型新增原CNTL=3、外部分频漂移后的
+recover→restore→uninitialize路径；13份反向控制重新通过，仍为未上板验证。
+恢复版普通ELF SHA-256为
+`2f7fd278c498fb83c3ce1b5190015b2e4385a57d60409712256a37aaba63ae6f`，镜像为
+`4bda284e60f77dcb09e232a4dc494b87aa67ed818b1d430bf384bfd144b9b76b`，强制九API
+ELF为`6aa294f16dda9d01e8564a7e074284a2d7e6e42c81dd3401144625070965eb8a`；
+证据`/tmp/sinxos-bt-uart-recovery-arm64-20261221`。
+
+### 2026-12-21：蓝牙 UART 板级生命周期组合（平台回调模型，未上板）
+
+默认关闭的`RASPI4B_BT_BUS`把真实DTB资源、mini UART核心和共享pinctrl组合
+为常驻对象。配置要求调用者保存GPIO14/15及GPIO30..33的准确原状态；六脚
+租约要求GPIO14/15保持ALT0且初始化不写这两脚，GPIO30..33由原状态切为
+ALT5并采用DTB声明的上拉/下拉。平台契约必须独占AUX UART、AUX clock0、
+持续稳定父时钟及`BT_ON`，并在返回时保证无线模块断电；总线在mapping与引脚
+准备完成后才配置230400 8N1/自动RTS-CTS，最后调用`power_on`。
+
+关闭顺序为停止/核对/恢复/注销UART、`power_off`、核对/恢复/释放六脚、最后
+`platform.release`归还AUX门控与控制器。部分acquire、时钟为0或正值回调、
+配置/引脚写失败、上下电在生效前后返回错、外部分频或引脚漂移以及release
+失败都会保留尚未证明安全归还的资源；显式`recover_close`从UART已知停止态
+继续并重试，不重放任何数据。实际pinctrl/GPIO、资源与UART参与主机模型，
+平台上的AUX门控、父时钟、`BT_ON`及故障为模型注入。
+
+ASAN/UBSAN夹具覆盖保留AUX其他门控位、UART原IER/CNTL非零、控制台零写入、
+UART通道/CTS/RX错误、引脚与时钟漂移、上下电及释放故障；13份错误总线源码
+均编译成功并被断言拒绝，前后基线、原36个资源场景及完整配置隔离通过。
+实际ARM64硬件配置同时链接资源、UART、pinctrl和总线，普通镜像无相关入口，
+强制五API ELF无未解析符号。普通ELF SHA-256为
+`4d86c2a74ade9e93be835407de23fce71c055d02d34d469d7104900426c010b7`，镜像为
+`bf1e090e054d40c67126c204089086c3f029258dd69c6d19abc1913108b0ce1c`，强制五API
+ELF为`e349068862a0c02648e9f7556b0838b90e52e21a167b34ccf84b17862f3c2dce`。
+证据见`/tmp/sinxos-bt-bus-arm64-20261221`及`/tmp/sinxos-bt-bus-archive-20261221`。
+尚无真实AUX门控/CPRMAN父时钟/固件GPIO0平台适配器、HCI固件、Bluetooth
+协议或真机收发，不能记为蓝牙或UART硬件完成。

@@ -222,6 +222,18 @@ config RASPI4B_BT_RESOURCES
 	  conflicts. The stock PL011 console claim is reported as EBUSY. No MMIO,
 	  firmware request, clock/pin acquisition or DTB modification.
 
+config RASPI4B_BT_BUS
+	bool "Build the Raspberry Pi 4B Bluetooth UART resource lifecycle adapter"
+	depends on RASPI4B_BT_RESOURCES && BCM2835_AUX_UART
+	depends on RASPI4B_PINCTRL && BCM2711_PINCTRL
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Compose validated Bluetooth AUX UART1 resources, console GPIO14/15
+	  coexistence, BT GPIO30..33 ALT5 ownership, bounded 8N1 mini UART,
+	  AUX clock0/parent and BT_ON platform contracts, and retained failure
+	  recovery. No firmware download, HCI command, protocol or boot entry.
+
 config RASPI4B_I2S_TONE
 	bool "Run a bounded 48 kHz I2S TX diagnostic during board init"
 	depends on RASPI4B_I2S_DEVICE && !RASPI4B_I2S_PROBE && !RASPI4B_I2S_AUDIO_BOOT

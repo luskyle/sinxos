@@ -1675,7 +1675,7 @@ for missing in BCM2711_SPI SPI_EXCHANGE ARCH_ARM64 BUILD_FLAT SMP; do
     exit 1
   fi
 done
-for feature in BCM2835_I2S BCM2835_I2S_DEV RASPI4B_I2S_RESOURCES RASPI4B_I2S_BUS RASPI4B_I2S_CLOCK_ADAPTER RASPI4B_I2S_DEVICE RASPI4B_I2S_PROBE RASPI4B_I2S_AUDIO_DEV RASPI4B_I2S_AUDIO_BOOT RASPI4B_I2S_TONE RASPI4B_BT_RESOURCES BCM2835_AUX_UART BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES BCM2711_SPI_MASTER SPI_EXCHANGE RASPI4B_SPI_BUS BCM2711_AUX_SPI RASPI4B_AUX_SPI_RESOURCES RASPI4B_AUX_SPI_BUS BCM2711_PWM RASPI4B_PWM_RESOURCES RASPI4B_PWM_BUS BCM2835_FRAMEBUFFER BCM2835_FRAMEBUFFER_SURFACE BCM2835_FRAMEBUFFER_DEV RASPI4B_FRAMEBUFFER_BUS RASPI4B_FRAMEBUFFER_EARLY RASPI4B_FRAMEBUFFER_PLATFORM RASPI4B_FRAMEBUFFER_SELFTEST RASPI4B_FRAMEBUFFER_DEV; do
+for feature in BCM2835_I2S BCM2835_I2S_DEV RASPI4B_I2S_RESOURCES RASPI4B_I2S_BUS RASPI4B_I2S_CLOCK_ADAPTER RASPI4B_I2S_DEVICE RASPI4B_I2S_PROBE RASPI4B_I2S_AUDIO_DEV RASPI4B_I2S_AUDIO_BOOT RASPI4B_I2S_TONE RASPI4B_BT_RESOURCES RASPI4B_BT_BUS BCM2835_AUX_UART BCM2711_BSC BCM2711_BSC_MASTER RASPI4B_I2C_RESOURCES RASPI4B_I2C_BUS RASPI4B_SPI_RESOURCES BCM2711_SPI_MASTER SPI_EXCHANGE RASPI4B_SPI_BUS BCM2711_AUX_SPI RASPI4B_AUX_SPI_RESOURCES RASPI4B_AUX_SPI_BUS BCM2711_PWM RASPI4B_PWM_RESOURCES RASPI4B_PWM_BUS BCM2835_FRAMEBUFFER BCM2835_FRAMEBUFFER_SURFACE BCM2835_FRAMEBUFFER_DEV RASPI4B_FRAMEBUFFER_BUS RASPI4B_FRAMEBUFFER_EARLY RASPI4B_FRAMEBUFFER_PLATFORM RASPI4B_FRAMEBUFFER_SELFTEST RASPI4B_FRAMEBUFFER_DEV; do
   if grep -Fxq "CONFIG_${feature}=y" "${pinctrl_config}" ||
      grep -Fxq "CONFIG_${feature}=y" "${qemu_config}"; then
     printf 'Bus helper was enabled by an unrelated build option: %s\n' "${feature}" >&2
@@ -2002,6 +2002,33 @@ for missing in RASPI4B_AUX_SPI_RESOURCES BCM2711_AUX_SPI RASPI4B_PINCTRL \
      ! grep -Fq 'AUX SPI bus lifecycle requires' "${TMP_DIR}/aux-spi-bus-invalid.log"; then
     printf 'AUX SPI bus lifecycle invalid dependency/config %s was not rejected.\n' "${missing}" >&2
     cat "${TMP_DIR}/aux-spi-bus-invalid.log" >&2; exit 1
+  fi
+done
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/bt-bus-base.config"
+printf '\nCONFIG_RASPI4B_BT_RESOURCES=y\nCONFIG_BCM2835_AUX_UART=y\nCONFIG_RASPI4B_PINCTRL=y\nCONFIG_BCM2711_PINCTRL=y\nCONFIG_RASPI4B_BT_BUS=y\n' \
+  >>"${TMP_DIR}/bt-bus-base.config"
+for missing in RASPI4B_BT_RESOURCES BCM2835_AUX_UART RASPI4B_PINCTRL \
+  BCM2711_PINCTRL BUILD_FLAT SMP QEMU; do
+  if [[ "${missing}" == SMP || "${missing}" == QEMU ]]; then
+    cp "${TMP_DIR}/bt-bus-base.config" "${TMP_DIR}/bt-bus-invalid.config"
+    if [[ "${missing}" == SMP ]]; then
+      printf '\nCONFIG_SMP=y\n' >>"${TMP_DIR}/bt-bus-invalid.config"
+    else
+      printf '\nCONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP=y\n' \
+        >>"${TMP_DIR}/bt-bus-invalid.config"
+    fi
+  else
+    sed "/^CONFIG_${missing}=y$/d" "${TMP_DIR}/bt-bus-base.config" \
+      >"${TMP_DIR}/bt-bus-invalid.config"
+  fi
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/bt-bus-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/bt-bus-invalid.config" \
+       >"${TMP_DIR}/bt-bus-invalid.log" 2>&1 ||
+     ! grep -Fq 'Bluetooth bus lifecycle requires' "${TMP_DIR}/bt-bus-invalid.log"; then
+    printf 'Bluetooth bus lifecycle invalid dependency/config %s was not rejected.\n' "${missing}" >&2
+    cat "${TMP_DIR}/bt-bus-invalid.log" >&2; exit 1
   fi
 done
 for missing in DEVICE_TREE LIBC_FDT; do

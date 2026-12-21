@@ -5,8 +5,9 @@ ulimit -c 0
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 binary="$(mktemp)"
 uart_binary="$(mktemp)"
+bus_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${uart_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${fixture}"' EXIT
 
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
@@ -42,3 +43,23 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
   "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
   "${libfdt}/fdt_check.c" -o "${binary}"
 "${binary}" "${fixture}" "$@"
+
+gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/spi/include" -I"${root}/tests/gpio/include" \
+  -I"${root}/tests/clock/include" \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
+  "${root}/tests/bluetooth/test_bus.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_bt_bus.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_bt_resources.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_bus_dtb.c" \
+  "${root}/drivers/serial/bcm2835_aux_uart.c" \
+  "${root}/drivers/gpio/bcm2711_gpio.c" \
+  "${root}/drivers/pinctrl/bcm2711_pinctrl.c" \
+  "${root}/libs/libc/fdt/dt_access.c" \
+  "${libfdt}/fdt.c" "${libfdt}/fdt_ro.c" "${libfdt}/fdt_wip.c" \
+  "${libfdt}/fdt_sw.c" "${libfdt}/fdt_rw.c" \
+  "${libfdt}/fdt_strerror.c" "${libfdt}/fdt_empty_tree.c" \
+  "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
+  "${libfdt}/fdt_check.c" -o "${bus_binary}"
+"${bus_binary}" "${fixture}"

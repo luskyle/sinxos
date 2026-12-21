@@ -1591,3 +1591,14 @@ AUX UART恢复协调补充（2026-12-21）：模型覆盖固件遗留CNTL=3、�
 恢复原LCR/BAUD/MCR形成停止态，最后`restore`恢复原CNTL并注销。恢复跳过
 原分频协调的错误源码编译成功并被断言拒绝；完整蓝牙主机/资源回归、配置
 隔离与ARM64真实库/普通镜像/强制9 API通过。
+
+蓝牙板级UART总线回归（2026-12-21）：`tests/bluetooth/run_tests.sh`现编译真实
+`raspi4b_bt_bus.c`、资源解析、mini UART与pinctrl/GPIO模型。夹具要求原AUX
+门控保留SPI1/SPI2位、UART原CNTL=3/IER=2、控制台GPIO14/15为ALT0，BT四脚
+初始none pull；验证初始化按平台取得→UART保存/配置→六脚租约/ALT5→BT_ON
+上电，且控制台两脚零写入。覆盖CTS低RX仍可读、TX超时/IO故障、RX错误清零、
+外部分频与引脚漂移、上电/下电前后失败、释放失败、部分acquire、时钟0、
+pinctrl写入失败及全部保留故障的`recover_close`。13份错误源码编译成功并被
+断言拒绝，前后基线与36个资源场景通过；完整配置隔离和ARM64真实库/普通镜像/
+强制五API ELF通过，普通镜像无蓝牙/AUX UART入口。证据
+`/tmp/sinxos-bt-bus-arm64-20261221`；平台回调与固件/门控仍为模型，无HCI或真机。
