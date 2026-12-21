@@ -6607,3 +6607,26 @@ ELF为`bb1adea32457794dbdf3843d1a0fec54d316c2b36b2b1947678bdfc1a622867b`。
 `/tmp/sinxos-gatt-worker-final-archive-20261221`。尚无OS线程、扫描/连接状态
 联合调度、配对/加密、LE流控/ERTM、完整属性库、boot调用或真机会话；全部20类
 硬件范围和原物理恢复顺序保持。
+
+### 2026-12-21：LE 扫描到 GATT 的协作会话（模型，无真机连接）
+
+默认关闭的`HCI_LE_GATT_SESSION`组合显式控制器初始化、扫描、连接发起、连接
+跟踪、ACL调度、GATT客户端和操作Worker。请求在首条扫描命令前校验连接范围、
+public/random目标及23..517本地ATT MTU。旁路报告交观察回调，目标按地址类型与
+6字节地址精确匹配后停止扫描，再经CONNECTION_START/CONNECTING推进；非零连接
+结果回到IDLE，成功后使用真实Read Buffer Size建立ACL和GATT。
+
+连接态以纯事件入口把断连交回连接跟踪器；空闲且ACL槽全部确认后完整卸载并回
+IDLE，可再次扫描。活动GATT事务中远端断连返回ECONNRESET并进入FAULT，保留
+不确定状态而不误清理。显式断连只有在队列、Confirmation和ACL槽静默时允许。
+模型覆盖错误地址类型/地址不误匹配、观察/停扫失败、连接失败、真实MTU事务、
+空闲断连清理和活动事务断连隔离。30份错误实现全部编译成功并被断言拒绝，
+完整蓝牙回归通过。真实BSP ARM64库、普通ELF/镜像和强制四十九API ELF通过，
+强制ELF无未解析符号，普通镜像无会话入口。普通ELF SHA-256为
+`e072100ae8cbf1f7d546caf35ddd418dca7ec7133e42ae7c777a85b477f3a71a`，镜像为
+`7a7dc15f0675f70866f0d9df188ce9d22da7ea4b3a01f47ba82982254ed1728e`，强制四十九API
+ELF为`381be5cce0e2c9cce113eef4f6a55d2b2fb42ffb79070c8c156af22465ae1989`。
+证据见`/tmp/sinxos-le-gatt-session-arm64-20261221`及归档
+`/tmp/sinxos-le-gatt-session-final-archive-20261221`。尚无OS线程、配对加密、
+LE Credit/ERTM、多连接调度、完整GATT属性库、boot调用或真机连接；全部20类硬件
+范围和原物理恢复顺序保持。

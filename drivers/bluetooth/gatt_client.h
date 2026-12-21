@@ -243,3 +243,9 @@ int hci_gatt_client_receive(
   struct hci_gatt_client_s *client, unsigned int timeout_us,
   hci_transport_event_fn event_callback, void *event_argument,
   bool *received);
+
+/* Pure teardown after the dedicated ACL handle is quiescent. Requires a
+ * healthy IDLE client with no active long transaction or resident
+ * notification. Clears all client state without touching the caller's
+ * scheduler or transport. */
+int hci_gatt_client_uninitialize(struct hci_gatt_client_s *client);

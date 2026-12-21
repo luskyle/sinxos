@@ -47,6 +47,16 @@ int hci_le_connections_disconnect(
   unsigned int timeout_us, hci_transport_event_fn event_callback,
   void *event_argument);
 
+/* Feed one already received HCI Event without touching the transport. A
+ * syntactically valid Disconnection Complete for a tracked handle is consumed:
+ * status zero retires the slot, nonzero clears disconnecting and preserves it.
+ * handled becomes true for that case; untracked disconnections and other events
+ * leave state unchanged with handled=false. Malformed tracked events fail
+ * before any output/state change. */
+int hci_le_connections_event(
+  struct hci_le_connections_s *connections,
+  const struct hci_h4_event_packet_s *event, bool *handled);
+
 /* Poll one Event. Disconnection Complete for a tracked handle is decoded and
  * consumed: status zero retires the slot, while nonzero status retains it and
  * clears disconnecting. Untracked disconnections and all other events use the

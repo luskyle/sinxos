@@ -118,18 +118,19 @@ int hci_le_connections_disconnect(
   return 0;
 }
 
-struct connections_event_s
+int hci_le_connections_event(
+  struct hci_le_connections_s *connections,
+  const struct hci_h4_event_packet_s *event, bool *handled)
 {
-  struct hci_le_connections_s *connections;
-  hci_transport_event_fn callback;
-  void *argument;
-};
-
-static int connections_event(void *argument,
-                             const struct hci_h4_event_packet_s *event)
-{
-  struct connections_event_s *route = argument;
-  struct hci_le_connections_s *connections = route->connections;
+  if (!valid(connections))
+    {
+      return -ENODEV;
+    }
+  if (event == NULL || handled == NULL)
+    {
+      return -EINVAL;
+    }
+  *handled = false;
   if (event->event == HCI_EVENT_DISCONNECTION_COMPLETE)
     {
       struct hci_disconnection_complete_s result;
@@ -141,6 +142,7 @@ static int connections_event(void *argument,
       int index = find_slot(connections, result.handle);
       if (index >= 0)
         {
+          *handled = true;
           connections->last_disconnection = result;
           connections->last_disconnection_valid = true;
           if (result.status == 0)
@@ -154,6 +156,30 @@ static int connections_event(void *argument,
             }
           return 0;
         }
+    }
+  return 0;
+}
+
+struct connections_event_s
+{
+  struct hci_le_connections_s *connections;
+  hci_transport_event_fn callback;
+  void *argument;
+};
+
+static int connections_event(void *argument,
+                             const struct hci_h4_event_packet_s *event)
+{
+  struct connections_event_s *route = argument;
+  bool handled;
+  int ret = hci_le_connections_event(route->connections, event, &handled);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (handled)
+    {
+      return 0;
     }
   if (route->callback == NULL)
     {

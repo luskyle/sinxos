@@ -1636,6 +1636,18 @@ static void validation_and_collision(void)
   tx.fault = true;
   transport.fault = false;
   assert(hci_gatt_client_initialize(&client, &tx, 1, 23) == -EUCLEAN);
+
+  setup(&transport, &tx, &client, 9, 2, 64, empty, 0);
+  assert(hci_gatt_client_uninitialize(NULL) == -ENODEV);
+  assert(!hci_gatt_client_exchange_mtu(&client));
+  assert(hci_gatt_client_uninitialize(&client) == -EBUSY);
+  setup(&transport, &tx, &client, 9, 2, 64, empty, 0);
+  transport.fault = true;
+  assert(hci_gatt_client_uninitialize(&client) == -EUCLEAN);
+  setup(&transport, &tx, &client, 9, 2, 64, empty, 0);
+  assert(!hci_gatt_client_uninitialize(&client) &&
+         client.identity == NULL);
+  assert(hci_gatt_client_uninitialize(&client) == -ENODEV);
 }
 
 int main(void)

@@ -607,3 +607,27 @@ Confirmation、回调重入与入队、回调错误、信用耗尽及协议FAULT
 全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/
 强制三十二API ELF通过，强制ELF无未解析符号，普通镜像无Worker入口。仍无OS
 线程、多客户端/连接协调、配对加密、LE流控/ERTM、完整属性库或真机证据。
+
+新增默认关闭的`HCI_LE_GATT_SESSION`，把显式控制器初始化、地址匹配扫描、停止
+扫描、连接发起、连接跟踪、ACL调度、GATT客户端和Worker组成一个协作会话。
+`start`在任何扫描命令前校验scan/connection范围、peer public/random地址及
+23..517本地ATT MTU；扫描报告按address type与6字节地址精确匹配，旁路报告仍可
+经观察回调看到。`step`依次执行SCANNING→CONNECTION_START→CONNECTING→
+CONNECTED，每次最多推进一个受限阶段，不在扫描回调内嵌套控制命令。连接非零
+terminal status回到IDLE；成功后从真实Read Buffer Size建立ACL额度，再绑定
+GATT Worker，10类GATT enqueue转发到该Worker。
+
+连接态通过新增纯事件入口`hci_le_connections_event`消费已收到的断连事件，
+不再次访问transport；GATT Worker空闲且所有ACL分片确认后，远端断连会卸载
+Worker/GATT客户端/ACL调度并回到IDLE，可重新扫描。活动GATT事务中远端断连
+不尝试清理不确定的wire状态，而是进入FAULT并返回`-ECONNRESET`。显式disconnect
+仅在队列、Confirmation和ACL槽全部静默时允许。新增
+`hci_gatt_client_uninitialize`只接受健康空闲客户端，避免部分清理。
+
+模型经真实初始化命令、Advertising Report、Create Connection Command Status/
+Connection Complete、ACL CID4 MTU事务及Disconnect命令验证全生命周期；覆盖
+错地址类型/字节不提前停止、目标匹配、失败连接回IDLE、观察者/停扫故障、
+活动事务断连FAULT、空闲连接清理、参数前置拒绝和传输故障。30份错误实现全部
+编译成功并被断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制
+四十九API ELF通过，强制ELF无未解析符号，普通镜像无会话入口。仍无OS线程、
+配对加密、LE Credit/ERTM、多连接调度、完整GATT数据库、boot调用或真机证据。

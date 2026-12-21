@@ -26,8 +26,9 @@ connections_binary="$(mktemp)"
 att_binary="$(mktemp)"
 gatt_binary="$(mktemp)"
 gatt_worker_binary="$(mktemp)"
+session_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${bt_test_binary}" "${reassembly_binary}" "${l2cap_binary}" "${flow_binary}" "${tx_binary}" "${events_binary}" "${scanner_binary}" "${initiator_binary}" "${connections_binary}" "${att_binary}" "${gatt_binary}" "${gatt_worker_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${uart_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${bt_test_binary}" "${reassembly_binary}" "${l2cap_binary}" "${flow_binary}" "${tx_binary}" "${events_binary}" "${scanner_binary}" "${initiator_binary}" "${connections_binary}" "${att_binary}" "${gatt_binary}" "${gatt_worker_binary}" "${session_binary}" "${fixture}"' EXIT
 
 python3 "${root}/tests/test_bcm_hcd_resources_unit.py"
 
@@ -190,6 +191,26 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/bluetooth/hci_transport.c" \
   "${root}/drivers/bluetooth/hci_h4.c" -o "${gatt_worker_binary}"
 "${gatt_worker_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/bluetooth" "${root}/tests/bluetooth/test_le_gatt_session.c" \
+  "${root}/drivers/bluetooth/hci_le_gatt_session.c" \
+  "${root}/drivers/bluetooth/hci_le_connections.c" \
+  "${root}/drivers/bluetooth/hci_le_initiator.c" \
+  "${root}/drivers/bluetooth/hci_le_scanner.c" \
+  "${root}/drivers/bluetooth/gatt_worker.c" \
+  "${root}/drivers/bluetooth/gatt_client.c" \
+  "${root}/drivers/bluetooth/hci_controller.c" \
+  "${root}/drivers/bluetooth/hci_events.c" \
+  "${root}/drivers/bluetooth/hci_acl_tx.c" \
+  "${root}/drivers/bluetooth/hci_acl_reassembly.c" \
+  "${root}/drivers/bluetooth/hci_flow_control.c" \
+  "${root}/drivers/bluetooth/hci_transport.c" \
+  "${root}/drivers/bluetooth/hci_h4.c" \
+  "${root}/drivers/bluetooth/att_basic.c" \
+  "${root}/drivers/bluetooth/l2cap_basic.c" -o "${session_binary}"
+"${session_binary}"
 
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \

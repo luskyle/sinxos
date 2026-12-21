@@ -322,6 +322,34 @@ static void validation(void)
   transport.fault = true;
   assert(hci_le_connections_add(&connections, &value) == -EUCLEAN);
   assert(hci_le_connections_uninitialize(&connections) == -EUCLEAN);
+  setup(&transport, &connections, error, sizeof(error));
+  assert(!hci_le_connections_initialize(&connections, &transport));
+  assert(!hci_le_connections_add(&connections, &value));
+  const struct hci_h4_event_packet_s disconnected =
+    {HCI_EVENT_DISCONNECTION_COMPLETE, 4, {0, 1, 0, 0x13}};
+  const struct hci_h4_event_packet_s untracked =
+    {HCI_EVENT_DISCONNECTION_COMPLETE, 4, {0, 9, 0, 0x13}};
+  const struct hci_h4_event_packet_s malformed =
+    {HCI_EVENT_DISCONNECTION_COMPLETE, 3, {0, 1, 0}};
+  bool handled = true;
+  assert(hci_le_connections_event(NULL, &disconnected, &handled) ==
+         -ENODEV);
+  assert(hci_le_connections_event(&connections, NULL, &handled) == -EINVAL);
+  assert(hci_le_connections_event(&connections, &disconnected, NULL) ==
+         -EINVAL);
+  assert(!hci_le_connections_event(&connections, &disconnected, &handled) &&
+         handled && !connections.slots[0].active);
+  setup(&transport, &connections, error, sizeof(error));
+  assert(!hci_le_connections_initialize(&connections, &transport));
+  assert(!hci_le_connections_add(&connections, &value));
+  handled = true;
+  assert(!hci_le_connections_event(&connections, &untracked, &handled) &&
+         !handled && connections.slots[0].active);
+  assert(hci_le_connections_event(&connections, &malformed, &handled) ==
+         -EPROTO && connections.slots[0].active);
+  assert(!hci_le_connections_event(&connections, &disconnected, &handled) &&
+         handled && !connections.slots[0].active);
+  assert(!hci_le_connections_uninitialize(&connections));
   assert(hci_le_connections_uninitialize(NULL) == -ENODEV);
 }
 

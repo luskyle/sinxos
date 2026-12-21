@@ -478,6 +478,17 @@ config GATT_WORKER
 	  transfers and confirm received indications. No OS thread, multi-client
 	  scheduler, pairing, persisted policy or hardware boot wiring.
 
+config HCI_LE_GATT_SESSION
+	bool "Bluetooth LE scan-to-GATT cooperative session"
+	depends on GATT_WORKER && HCI_LE_SCANNER && HCI_LE_INITIATOR && HCI_LE_CONNECTIONS
+	default n
+	help
+	  Compose explicit controller initialization, address-matched scan,
+	  connection initiation, bounded connection tracking, credit-aware ACL, the
+	  GATT client and its bounded worker in one cooperative session. Retire a
+	  lost link only when its GATT and ACL work is quiescent. No OS thread,
+	  pairing, security manager or hardware boot wiring.
+
 config BCM2835_DMA
 	bool "Broadcom BCM2835/BCM2711 DMA channel operations"
 	depends on ARCH_ARM64

@@ -1285,3 +1285,23 @@ int hci_gatt_client_receive(
     }
   return ret;
 }
+
+int hci_gatt_client_uninitialize(struct hci_gatt_client_s *client)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (client->state == HCI_GATT_CLIENT_FAULT || client->tx->fault ||
+      client->tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (client->state != HCI_GATT_CLIENT_IDLE || client->long_read_active ||
+      client->long_write_active || client->notification_valid)
+    {
+      return -EBUSY;
+    }
+  memset(client, 0, sizeof(*client));
+  return 0;
+}

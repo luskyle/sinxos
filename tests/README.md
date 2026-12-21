@@ -1944,3 +1944,15 @@ Confirmation在途状态及协议FAULT传播。45份Worker错误实现全部编�
 断言拒绝，完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制三十二API ELF
 通过，强制ELF无未解析符号，普通镜像无Worker入口。证据
 `/tmp/sinxos-gatt-worker-arm64-20261221`；无OS线程、连接协调、配对或真机。
+
+LE GATT会话回归（2026-12-21）：新增`test_le_gatt_session.c`，经真实controller/
+scanner/initiator/connections/GATT Worker/ATT/L2CAP/ACL/transport/H4链路验证
+9条初始化命令、扫描、错误地址类型和地址不提前匹配、报告观察、目标停扫、
+Create Connection Command Status/Connection Complete、失败连接回IDLE、成功后
+采用控制器MTU/额度建立ACL及GATT、实际MTU CID4事务、仅静默时Disconnect以及
+空闲断连卸载回IDLE。活动GATT事务中远端断连进入FAULT且不清理不确定状态；
+还覆盖前置参数拒绝、观察者/停扫失败和传输故障。新增GATT客户端安全卸载及连接
+跟踪器纯事件入口测试。30份错误实现全部编译成功并被断言拒绝，完整蓝牙回归及
+真实BSP ARM64库/普通ELF与镜像/强制四十九API ELF通过，强制ELF无未解析符号，
+普通镜像无会话入口。证据`/tmp/sinxos-le-gatt-session-arm64-20261221`；无OS线程、
+配对、多连接调度、boot或真机。
