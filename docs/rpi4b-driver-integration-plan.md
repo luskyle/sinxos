@@ -183,6 +183,16 @@ barrier及外部漂移处理，不确定失败保留FAULT并显式restore恢复�
 通过；不保证多pin同步或无瞬态，外设静止及setup/hold由调用者负责。下一步
 用它驱动AUX外部GPIO CS并组合共享门控/时钟/pin生命周期；无新增真机证据。
 
+2026-12-21 AUX SPI板级生命周期后续：默认关闭的
+`RASPI4B_AUX_SPI_BUS` 已组合DTB资源、AUX核心、共享pinctrl/GPIO及外部平台
+契约；平台原子取得AUX门控掩码2并证明固定/持续上界父时钟，租约pinctrl
+通过原子输出和平台时序回调驱动active-low CS。transfer按设备mask/mode/
+限速准入；关闭按核心停机/解绑→pin核对/恢复/释放→平台释放，失败保留资源。
+双设备固定/ceiling收发、设备限制、22种非法配置、正返回/平台/pin故障及
+显式恢复场景通过，15种编译成功反向控制、配置隔离和ARM64实际库/普通镜像/
+独立五API ELF通过。下一步实现真实AUX门控/时钟platform provider、可写板级
+pinctrl policy和任务串行化/OS入口；尚无新增真机证据。
+
 ## 3. 分阶段执行顺序
 
 ### 阶段 0：DTB 基线与小步驱动（当前）

@@ -4873,3 +4873,51 @@ ELF和强制保留 `bcm2711_pinctrl_output` 的独立ELF，普通镜像没有该
 
 该阶段没有外设使用此API，也没有新增AUX/GPIO CS、PWM输出、电气测量或真机
 证据；实际AUX gate/clock/GPIO lifecycle及全部20类剩余缺口继续保持。
+
+
+### 2026-12-21：AUX SPI 板级生命周期组合（无实际provider/OS、无新增真机）
+
+默认关闭的 `RASPI4B_AUX_SPI_BUS` 在
+`bsp/arm64/raspi4b/src/raspi4b_aux_spi_bus.c/.h` 组合已实现资源解析、AUX
+核心、GPIO/pinctrl租约和显式平台接口。配置包含精确MMIO、共享pinctrl、
+三信号与全部CS引脚原state、cs_mask、平台acquire/release/select_timing及
+独立poll预算。初始化先纯校验，再由平台取得控制器、整个会话和失败期间的
+固定或持续上界父时钟并原子置位共享AUX门控掩码2（保留mini UART位0）；
+取得门控后才初始化已停机的AUX核心，随后申请全部信号/CS pins并应用ALT4
+信号及物理高、latch已知的active-low输出CS。初始化不产生CS边沿或探测。
+
+核心片选经租约pinctrl的原子输出修改并核对电平，再由平台select_timing
+完成指定外设setup/hold/inactive时序；失败可能在CS改变后发生，核心保留
+cs_pending并停机/撤销/恢复，不重放。transfer在核心前强制DTB设备mask、
+mode和最高频率，并检查描述符/结果/缓冲对整bus的别名；固定和显式ceiling
+两条路径沿用核心计算/期限契约。BSP owner串行化接口，本阶段尚无OS mutex或
+设备节点。
+
+关闭先调用显式core recover（仅recover_close）并核对原配置/解绑，随后
+pinctrl核对、恢复、释放，最后平台归还门控/时钟/控制器。核心FAULT、外部
+pin变化、pinctrl恢复/平台release失败都保留必要资源并阻止普通close继续；
+owner修复后recover_close只关闭不重放。若pinctrl lease自身FAULT导致CS不能
+撤销，bus保留core fault/cs_pending、pins与platform，要求外部确认核心已
+停止并显式修复pinctrl，再完成core recover/关闭；不会提前释放平台。
+
+完整SPI入口直接组合真实bus/resources/core/GPIO/pinctrl/libfdt与设备/引脚
+模型，覆盖双设备mode0/2固定频率收发、显式ceiling、设备mask/模式/最高
+频率、22种非法配置、指针/中断上下文、共享位保留、初始化各阶段故障、正
+返回值、pinctrl/平台释放失败、CS时序不确定及pinctrl租约故障外部修复。
+15份错误源码全部编译成功并被断言拒绝，前后基线通过；配置测试确认默认
+关闭并拒绝缺少resources/core/pinctrl/平台或SMP/QEMU七种组合。
+
+实际硬件ARM64配置实际构建AUX bus/resources/core/GPIO/pinctrl库、正常ELF/
+镜像和强制保留五bus API的独立ELF；独立ELF还证明引用 `pinctrl_output` 与
+资源解析器，`nm -u`为空，普通镜像无AUX bus/core入口。既有RWX LOAD告警
+保留。证据 `/tmp/sinxos-aux-spi-bus-manifest-20261221.json`。
+
+| 构建 | 普通镜像 SHA-256 | 独立五API ELF SHA-256 |
+| --- | --- | --- |
+| 实际板配置 + AUX SPI生命周期 | `6579c2606fdc2bae4d885f4d8db4a3716e2ea14bb1a21900f9f03d0d0b4d93b2` | `f8a2e94d6dd66a3b45a976f087befbde1213d2fc34079dc2fd608ad1ddc40999` |
+
+仍缺实际共享AUX门控/时钟platform provider、可写板级pinctrl policy、任务
+串行化和OS入口、Pi 4B SPI2路由、CPHA1/native CS及指定外设/逻辑分析仪/
+真机验收。没有串口命令、镜像加载、SD写入或U-Boot修改；全部20类范围和
+原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立介质CRC→指定键鼠
+恢复顺序保持。

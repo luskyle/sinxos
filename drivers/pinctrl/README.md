@@ -89,3 +89,9 @@ FAULT 保留，均编译成功
 范围、冲突及来源一致性检查的隔离源码均编译成功并被断言拒绝。
 主机模型与 ARM64 构建不能代替真机 mux/pull 只读核对、
 指定接线下的输出/复用电气测量和故障恢复验收；GPIO IRQ 仍未实现。
+
+默认关闭的 `RASPI4B_AUX_SPI_BUS` 现已把 `bcm2711_pinctrl_output` 用于
+租约内active-low GPIO CS：物理电平核对后才调用平台的setup/hold/inactive
+时序回调，失败由AUX核心和bus保留，停机后才恢复整组pin并最后释放平台。
+这仍只有主机模型和ARM64链接证据；BSP `raspi4b_pinctrl` 写回调固定拒绝，
+实际可写板级policy、接线和电气验收尚未实现。

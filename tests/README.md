@@ -1340,3 +1340,15 @@ restore恢复原状态。12份错误源码均编译成功并被断言拒绝，�
 的独立ELF链接通过，普通镜像无新API调用，独立ELF无未解析符号。证据
 `/tmp/sinxos-pinctrl-output-manifest-20261221.json`。该API不保证多pin同步/
 无瞬态，也未接入AUX CS或真机；全部20类和原SD恢复顺序保持。
+
+AUX SPI板级生命周期回归（2026-12-21）：`tests/spi/run_tests.sh` 直接组合
+真实AUX bus/resources/core/GPIO/pinctrl与独立设备/寄存器模型。覆盖固定
+与ceiling模式、设备0 mode0和设备1 mode2双CS收发、287字节累计、DTB设备mask/mode/限速、
+22种非法配置、描述符/结果/缓冲别名、中断上下文、共享门控位保留、初始化
+各阶段失败、正返回值、pinctrl/平台释放失败、CS时序不确定、外部pin变化及
+pinctrl lease故障后的外部修复/显式关闭。15份错误源码全部编译并被断言
+拒绝，前后基线通过；配置隔离新增七种缺依赖/平台拒绝且默认关闭。实际
+ARM64硬件配置编译真实库、普通ELF/镜像和强制五API独立ELF，独立ELF无未
+解析符号并实际带入pinctrl输出，普通镜像无AUX bus/core调用。证据
+`/tmp/sinxos-aux-spi-bus-manifest-20261221.json`。仍无实际gate/clock平台
+provider、可写pinctrl policy、task mutex、OS节点、指定外设或真机证据。

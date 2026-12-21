@@ -107,6 +107,19 @@ config RASPI4B_AUX_SPI_RESOURCES
 	  conflicts. SPI2 has no verified usable Pi 4B pin route and is rejected.
 	  No MMIO, gate write, clock/pin lease, bus registration or DTB modification.
 
+config RASPI4B_AUX_SPI_BUS
+	bool "Build the Raspberry Pi 4B AUX SPI resource lifecycle adapter"
+	depends on RASPI4B_AUX_SPI_RESOURCES && BCM2711_AUX_SPI
+	depends on RASPI4B_PINCTRL && BCM2711_PINCTRL
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Compose the validated AUX SPI1 DTB resources, shared pinctrl lease,
+	  active-low GPIO chip selects and bounded AUX core. The platform supplies
+	  the shared AUX gate bit, fixed/continuous-ceiling parent clock and
+	  select timing, retaining resources on failure. No OS node or default
+	  device is registered; no physical acceptance is implied.
+
 config RASPI4B_PINCTRL
 	bool "Read Raspberry Pi 4B header mux and pull configuration"
 	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT

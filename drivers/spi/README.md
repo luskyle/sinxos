@@ -364,3 +364,57 @@ QEMU普通shell和实际板HID runtime配置都实际编译AUX核心与资源模
 实际AUX gate/clock/pin/GPIO provider、失败保留/恢复生命周期、OS适配/节点/
 启动入口、SPI2 Pi 4B路由、CPHA1/native CS或指定外设/逻辑分析仪/真机验收；
 不启用真实基础DTB中的禁用节点，不把资源描述当作硬件支持完成。
+
+
+## AUX SPI 板级生命周期（2026-12-21，未接实际provider/OS）
+
+默认关闭的 `RASPI4B_AUX_SPI_BUS` 位于
+`bsp/arm64/raspi4b/src/raspi4b_aux_spi_bus.c/.h`，组合资源校验、AUX公共
+核心、共享pinctrl租约和显式平台契约。接口为initialize、显式
+initialize_ceiling、transfer、close、recover_close；BSP owner串行化全部
+task-context调用。对象常驻、零初始化且不可复制，初始化失败若清理不确定
+会保留identity/FAULT直到owner显式恢复关闭。
+
+配置必须给出精确MMIO映射、唯一共享pinctrl/GPIO对象、三根信号的完整原
+state及每个 `cs_mask` 项的原GPIO state。初始化先完成纯DTB/映射/原pin检查，
+再调用platform.acquire取得整个会话和失败恢复期间的控制器、固定父频率或
+显式持续上界保证，并原子取得/置位共享AUX门控掩码2；acquire负责保留mini
+UART位0和其他AUX位。取得门控后才只读初始化已停机的AUX核心，再一次性申请
+三根信号和全部GPIO CS，应用ALT4信号及物理高电平（active-low inactive）、
+已知latch的输出CS。初始化不发CS边沿、不探测外设，也不登记OS节点。
+
+核心的片选由bus私有回调驱动：pinctrl在该lease内以原子SET/CLR修改一个CS，
+核对电平后才调用平台 `select_timing`；后者必须完成指定外设的setup/hold/
+inactive时序并证明外部安全。时序失败可能在CS已变化后返回错误，核心以
+cs_pending保留不确定性并尝试仅停机/撤销/恢复，绝不重放数据。transfer在
+进入核心前按DTB `device_mask`、精确mode和最高频率拒绝未知设备、错误模式
+或超限请求，并拒绝描述符/结果/缓冲覆盖整个bus状态；核心仍执行完整参数/
+FIFO/期限预检。固定父频率与显式上界分别报告计算actual或ceiling标记。
+
+关闭顺序固定为核心恢复（仅显式recover_close）/核对原配置并解绑→pinctrl
+核对/恢复/释放→platform.release归还门控/时钟/控制器。写入或不恢复平台会
+保留仍有效的pin与门控保证，不因部分清理成功降级释放。核心出现FAULT、
+pinctrl原状态变化或platform释放失败时，普通close拒绝继续；owner修复原因
+并确认持续独占后调用recover_close，只关闭会话、不重放或恢复client。
+pinctrl自身lease FAULT使CS无法撤销时，bus必须保留核心/core fault、pins和
+platform，不能被自动绕过；测试要求外部先证实核心已停机并显式修复pinctrl，
+随后bus才可完成core recover与关闭。这一外部修复步骤仍是实际的provider
+集成约束。
+
+`bash tests/spi/run_tests.sh` 新增实际bus/resources/core/GPIO/pinctrl/libfdt
+组合模型：双设备固定时钟mode0/2收发、287字节跨设备累计、显式ceiling、
+DTB设备mask/mode/最大频率、22种非法配置、指针/缓冲别名、中断上下文、
+共享门控位保留、初始化各阶段失败、正返回值、pinctrl/平台释放失败、CS时序
+不确定、pinctrl lease故障及外部修复后的显式关闭均检查。15份错误源码全部
+编译成功并被断言拒绝，前后基线通过；覆盖零上界忽略、映射/CS mask漏检、
+CS极性反转、漏时序/引脚检查/恢复、错误释放平台、漏核心恢复、清故障、正
+返回当成功、漏设备限速/模式/mask等。配置隔离确认默认关闭并拒绝缺少
+resources/core/pinctrl/平台或SMP/QEMU的七种配置。
+
+实际硬件ARM64配置编译真实库、普通ELF/镜像及强制保留五个bus API的独立
+ELF；独立ELF实际带入AUX资源、核心、GPIO、pinctrl及 `pinctrl_output`，
+`nm -u`为空。普通镜像没有AUX bus或核心调用，既有RWX LOAD告警保留。证据
+索引 `/tmp/sinxos-aux-spi-bus-manifest-20261221.json`。这仍没有实际共享
+AUX门控/时钟platform provider或可写板级pinctrl policy、task mutex、OS适配/
+节点/启动入口、Pi 4B SPI2路由、CPHA1/native CS或指定外设/逻辑分析仪/真机
+验收；模型与链接结果不表示物理SPI可用。
