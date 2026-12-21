@@ -1007,3 +1007,13 @@ Execute Write Request/Response，覆盖小端handle/offset、0..512分段值、5
 回归及真实BSP ARM64库/普通ELF/镜像/强制三十六API ATT与强制十六API GATT ELF
 通过。尚无GATT长写调度/提交策略、worker/配对或真机，蓝牙及全部20类硬件
 目标继续未完成。
+
+2026-12-21 GATT可靠长写后续：`GATT_CLIENT`新增write_long_start/
+write_long_continue/write_long_cancel，按当前MTU-5发送Prepare Write并逐段校验
+handle、offset、长度和完整字节回显；全部确认后由调用者显式发Execute Write
+flags1，取消发flags0，只有严格空响应才发布COMPLETE/CANCELLED。活跃期间所有
+常规GATT事务BUSY且状态不变；短/长/字节/handle/offset/opcode错回显、畸形
+Execute Response及Error Response均不误报提交，故障清active。105份反向控制
+（新增29份）、完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制十九API GATT
+ELF通过。尚无持续worker、配对/加密、LE流控/ERTM、完整GATT数据库或真机，
+蓝牙及全部20类硬件目标继续未完成。

@@ -18,6 +18,8 @@
 #define GATT_TRANSACTION_CONFIRM 8u
 #define GATT_TRANSACTION_LONG_FIRST 9u
 #define GATT_TRANSACTION_LONG_BLOB 10u
+#define GATT_TRANSACTION_LONG_PREPARE 11u
+#define GATT_TRANSACTION_LONG_EXECUTE 12u
 
 static uint16_t little16(const uint8_t *value)
 {
@@ -38,8 +40,30 @@ static int normal(int ret)
 static int fail(struct hci_gatt_client_s *client, int error)
 {
   client->long_read_active = false;
+  client->long_write_active = false;
+  client->long_write_execute_pending = false;
+  client->long_write_cancel_pending = false;
+  client->long_write_handle = 0;
+  client->long_write_offset = 0;
+  client->long_write_length = 0;
+  client->long_write_chunk_offset = 0;
+  client->long_write_chunk_length = 0;
+  memset(client->long_write_value, 0, sizeof(client->long_write_value));
   client->state = HCI_GATT_CLIENT_FAULT;
   return normal(error);
+}
+
+static void reset_long_write(struct hci_gatt_client_s *client)
+{
+  client->long_write_active = false;
+  client->long_write_execute_pending = false;
+  client->long_write_cancel_pending = false;
+  client->long_write_handle = 0;
+  client->long_write_offset = 0;
+  client->long_write_length = 0;
+  client->long_write_chunk_offset = 0;
+  client->long_write_chunk_length = 0;
+  memset(client->long_write_value, 0, sizeof(client->long_write_value));
 }
 
 static int complete_long_read(struct hci_gatt_client_s *client)
@@ -59,6 +83,12 @@ static int queue_request(struct hci_gatt_client_s *client,
                          uint8_t expected_opcode, uint8_t transaction,
                          bool preserve_long)
 {
+  if (client->long_write_active &&
+      transaction != GATT_TRANSACTION_LONG_PREPARE &&
+      transaction != GATT_TRANSACTION_LONG_EXECUTE)
+    {
+      return -EBUSY;
+    }
   uint8_t frame[L2CAP_BASIC_HEADER_SIZE + ATT_MAX_PDU];
   size_t frame_length;
   int ret = l2cap_basic_encode(ATT_CID_FIXED, att, att_length, frame,
@@ -443,6 +473,171 @@ int hci_gatt_client_read_long_continue(struct hci_gatt_client_s *client)
   return ret;
 }
 
+int hci_gatt_client_write_long_start(struct hci_gatt_client_s *client,
+                                     uint16_t handle, const uint8_t *value,
+                                     size_t value_length)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (client->state == HCI_GATT_CLIENT_FAULT || client->tx->fault ||
+      client->tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (client->state != HCI_GATT_CLIENT_IDLE ||
+      client->long_read_active || client->long_write_active)
+    {
+      return -EBUSY;
+    }
+  if (handle == 0 || value == NULL || value_length == 0)
+    {
+      return -EINVAL;
+    }
+  if (value_length > HCI_GATT_MAX_VALUE)
+    {
+      return -ENOSPC;
+    }
+  size_t chunk_limit = client->mtu - 5u;
+  size_t chunk_length = value_length < chunk_limit ?
+    value_length : chunk_limit;
+  uint8_t att[ATT_MAX_PDU];
+  size_t att_length;
+  int ret = att_encode_prepare_write(ATT_OP_PREPARE_WRITE_REQUEST, handle,
+                                     0, value, chunk_length, att, sizeof(att),
+                                     &att_length);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = queue_request(client, att, att_length,
+                      ATT_OP_PREPARE_WRITE_REQUEST,
+                      GATT_TRANSACTION_LONG_PREPARE, true);
+  if (ret == 0)
+    {
+      client->long_write_active = true;
+      client->long_write_handle = handle;
+      client->long_write_offset = 0;
+      client->long_write_length = (uint16_t)value_length;
+      client->long_write_chunk_offset = 0;
+      client->long_write_chunk_length = (uint16_t)chunk_length;
+      memset(client->long_write_value, 0,
+             sizeof(client->long_write_value));
+      memcpy(client->long_write_value, value, value_length);
+    }
+  return ret;
+}
+
+int hci_gatt_client_write_long_continue(struct hci_gatt_client_s *client)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (client->state == HCI_GATT_CLIENT_FAULT || client->tx->fault ||
+      client->tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (client->state != HCI_GATT_CLIENT_IDLE)
+    {
+      return -EBUSY;
+    }
+  if (!client->long_write_active ||
+      client->long_write_execute_pending ||
+      client->long_write_cancel_pending)
+    {
+      return -EINVAL;
+    }
+  uint8_t att[ATT_MAX_PDU];
+  size_t att_length;
+  int ret;
+  if (client->long_write_offset < client->long_write_length)
+    {
+      size_t chunk_limit = client->mtu - 5u;
+      size_t remaining = client->long_write_length -
+                         client->long_write_offset;
+      size_t chunk_length = remaining < chunk_limit ?
+        remaining : chunk_limit;
+      ret = att_encode_prepare_write(
+        ATT_OP_PREPARE_WRITE_REQUEST, client->long_write_handle,
+        client->long_write_offset,
+        client->long_write_value + client->long_write_offset,
+        chunk_length, att, sizeof(att), &att_length);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      ret = queue_request(client, att, att_length,
+                          ATT_OP_PREPARE_WRITE_REQUEST,
+                          GATT_TRANSACTION_LONG_PREPARE, true);
+      if (ret == 0)
+        {
+          client->long_write_chunk_offset = client->long_write_offset;
+          client->long_write_chunk_length = (uint16_t)chunk_length;
+        }
+      return ret;
+    }
+  if (client->long_write_offset == client->long_write_length)
+    {
+      ret = att_encode_execute_write_request(1, att, sizeof(att),
+                                             &att_length);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      ret = queue_request(client, att, att_length,
+                          ATT_OP_EXECUTE_WRITE_REQUEST,
+                          GATT_TRANSACTION_LONG_EXECUTE, true);
+      if (ret == 0)
+        {
+          client->long_write_execute_pending = true;
+        }
+      return ret;
+    }
+  return -EINVAL;
+}
+
+int hci_gatt_client_write_long_cancel(struct hci_gatt_client_s *client)
+{
+  if (!valid(client))
+    {
+      return -ENODEV;
+    }
+  if (client->state == HCI_GATT_CLIENT_FAULT || client->tx->fault ||
+      client->tx->transport->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (client->state != HCI_GATT_CLIENT_IDLE)
+    {
+      return -EBUSY;
+    }
+  if (!client->long_write_active ||
+      client->long_write_execute_pending ||
+      client->long_write_cancel_pending)
+    {
+      return -EINVAL;
+    }
+  uint8_t att[ATT_MAX_PDU];
+  size_t att_length;
+  int ret = att_encode_execute_write_request(0, att, sizeof(att),
+                                             &att_length);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = queue_request(client, att, att_length,
+                      ATT_OP_EXECUTE_WRITE_REQUEST,
+                      GATT_TRANSACTION_LONG_EXECUTE, true);
+  if (ret == 0)
+    {
+      client->long_write_cancel_pending = true;
+    }
+  return ret;
+}
+
 int hci_gatt_client_write_attribute(struct hci_gatt_client_s *client,
                                     uint16_t handle, const uint8_t *value,
                                     size_t value_length)
@@ -663,7 +858,75 @@ static int dispatch_att(struct hci_gatt_client_s *client,
         }
       client->error_code = error.error_code;
       client->long_read_active = false;
+      if (client->long_write_active)
+        {
+          reset_long_write(client);
+        }
       client->result = HCI_GATT_CLIENT_ERROR_RESPONSE;
+      client->state = HCI_GATT_CLIENT_IDLE;
+      return 0;
+    }
+  if (client->transaction == GATT_TRANSACTION_LONG_PREPARE &&
+      pdu.opcode == ATT_OP_PREPARE_WRITE_RESPONSE)
+    {
+      struct att_prepare_write_s response;
+      ret = att_decode_prepare_write(&pdu, ATT_OP_PREPARE_WRITE_RESPONSE,
+                                     &response);
+      if (ret < 0)
+        {
+          return fail(client, ret);
+        }
+      if (!client->long_write_active ||
+          client->long_write_execute_pending ||
+          client->long_write_cancel_pending ||
+          client->long_write_offset != client->long_write_chunk_offset ||
+          client->long_write_chunk_length == 0 ||
+          (uint32_t)client->long_write_chunk_offset +
+            client->long_write_chunk_length > client->long_write_length ||
+          response.handle != client->long_write_handle ||
+          response.offset != client->long_write_chunk_offset ||
+          response.value_length != client->long_write_chunk_length ||
+          memcmp(response.value,
+                 client->long_write_value + client->long_write_chunk_offset,
+                 client->long_write_chunk_length) != 0)
+        {
+          return fail(client, -EPROTO);
+        }
+      client->long_write_offset =
+        (uint16_t)(client->long_write_chunk_offset +
+                   client->long_write_chunk_length);
+      client->result = client->long_write_offset == client->long_write_length ?
+        HCI_GATT_CLIENT_LONG_WRITE_READY_EXECUTE :
+        HCI_GATT_CLIENT_LONG_WRITE_CONTINUE;
+      client->state = HCI_GATT_CLIENT_IDLE;
+      return 0;
+    }
+  if (client->transaction == GATT_TRANSACTION_LONG_EXECUTE &&
+      pdu.opcode == ATT_OP_EXECUTE_WRITE_RESPONSE)
+    {
+      ret = att_decode_execute_write_response(&pdu);
+      if (ret < 0)
+        {
+          return fail(client, ret);
+        }
+      if (!client->long_write_active ||
+          client->long_write_execute_pending ==
+            client->long_write_cancel_pending)
+        {
+          return fail(client, -EPROTO);
+        }
+      if (client->long_write_execute_pending &&
+          (client->long_write_offset != client->long_write_length ||
+           (uint32_t)client->long_write_chunk_offset +
+             client->long_write_chunk_length != client->long_write_offset))
+        {
+          return fail(client, -EPROTO);
+        }
+      uint8_t result = client->long_write_execute_pending ?
+        HCI_GATT_CLIENT_LONG_WRITE_COMPLETE :
+        HCI_GATT_CLIENT_LONG_WRITE_CANCELLED;
+      reset_long_write(client);
+      client->result = result;
       client->state = HCI_GATT_CLIENT_IDLE;
       return 0;
     }

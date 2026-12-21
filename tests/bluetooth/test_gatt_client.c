@@ -8,7 +8,7 @@
 
 struct write_record_s
 {
-  uint8_t bytes[32];
+  uint8_t bytes[600];
   size_t length;
 };
 
@@ -82,8 +82,8 @@ static void check_write(unsigned int index, uint8_t pb, uint16_t length,
   assert(write->length == HCI_H4_ACL_HEADER_SIZE + length);
   assert(write->bytes[0] == 0x02 && write->bytes[1] == (uint8_t)header &&
          write->bytes[2] == (uint8_t)(header >> 8) &&
-         write->bytes[3] == length &&
-         write->bytes[4] == 0);
+         write->bytes[3] == (uint8_t)length &&
+         write->bytes[4] == (uint8_t)(length >> 8));
   assert(!memcmp(write->bytes + 5, payload, length));
 }
 
@@ -296,6 +296,39 @@ static size_t service_input(uint8_t *output, const uint8_t *att,
   output[offset++] = 0;
   memcpy(output + offset, att, att_length);
   return offset + att_length;
+}
+
+static size_t append_att_response(uint8_t *output, size_t offset,
+                                  const uint8_t *att, size_t att_length)
+{
+  const uint8_t completion[] =
+    {4, 0x13, 5, 1, 0x23, 1, 1, 0};
+  assert(att_length <= ATT_MAX_PDU);
+  size_t l2cap_length = L2CAP_BASIC_HEADER_SIZE + att_length;
+  assert(l2cap_length <= HCI_H4_ACL_MAX_PAYLOAD);
+  memcpy(output + offset, completion, sizeof(completion));
+  offset += sizeof(completion);
+  output[offset++] = 0x02;
+  output[offset++] = 0x23;
+  output[offset++] = 0x31;
+  output[offset++] = (uint8_t)l2cap_length;
+  output[offset++] = (uint8_t)(l2cap_length >> 8);
+  output[offset++] = (uint8_t)att_length;
+  output[offset++] = (uint8_t)(att_length >> 8);
+  output[offset++] = 4;
+  output[offset++] = 0;
+  memcpy(output + offset, att, att_length);
+  return offset + att_length;
+}
+
+static void check_att_write(unsigned int index, const uint8_t *att,
+                            size_t att_length)
+{
+  uint8_t frame[L2CAP_BASIC_HEADER_SIZE + ATT_MAX_PDU];
+  size_t frame_length;
+  assert(!l2cap_basic_encode(ATT_CID_FIXED, att, att_length, frame,
+                             sizeof(frame), &frame_length));
+  check_write(index, HCI_ACL_PB_COMPLETE, (uint16_t)frame_length, frame);
 }
 
 static void service_discovery_success(void)
@@ -1143,6 +1176,419 @@ static void long_read_two_chunks_and_errors(void)
          !client.long_read_active);
 }
 
+static void long_write_reliable_busy_and_complete(void)
+{
+  uint8_t value[25];
+  for (unsigned int i = 0; i < sizeof(value); i++)
+    {
+      value[i] = (uint8_t)(i + 1);
+    }
+  uint8_t input[1024];
+  size_t input_length = 0;
+  uint8_t response[ATT_MAX_PDU];
+  size_t response_length;
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_RESPONSE, 0x44, 0,
+                                   value, 18, response, sizeof(response),
+                                   &response_length));
+  input_length = append_att_response(input, input_length, response,
+                                     response_length);
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_RESPONSE, 0x44, 18,
+                                   value + 18, 7, response, sizeof(response),
+                                   &response_length));
+  input_length = append_att_response(input, input_length, response,
+                                     response_length);
+  assert(!att_encode_execute_write_response(response, sizeof(response),
+                                            &response_length));
+  input_length = append_att_response(input, input_length, response,
+                                     response_length);
+
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 128, 2, 64, input, input_length);
+  assert(hci_gatt_client_write_long_start(&client, 0, value, 1) == -EINVAL);
+  assert(hci_gatt_client_write_long_start(&client, 0x44, NULL, 1) == -EINVAL);
+  assert(hci_gatt_client_write_long_start(&client, 0x44, value, 0) == -EINVAL);
+  assert(hci_gatt_client_write_long_start(&client, 0x44, value, 517) ==
+         -ENOSPC);
+  assert(hci_gatt_client_write_long_continue(&client) == -EINVAL);
+  assert(hci_gatt_client_write_long_cancel(&client) == -EINVAL);
+  client.long_read_active = true;
+  assert(hci_gatt_client_write_long_start(&client, 0x44, value,
+                                          sizeof(value)) == -EBUSY);
+  client.long_read_active = false;
+
+  assert(!hci_gatt_client_write_long_start(&client, 0x44, value,
+                                           sizeof(value)));
+  assert(client.state == HCI_GATT_CLIENT_SENDING &&
+         client.transaction == 11 && client.long_write_active &&
+         client.long_write_handle == 0x44 &&
+         client.long_write_offset == 0 && client.long_write_length == 25 &&
+         client.long_write_chunk_offset == 0 &&
+         client.long_write_chunk_length == 18 &&
+         !memcmp(client.long_write_value, value, sizeof(value)));
+  assert(hci_gatt_client_write_long_continue(&client) == -EBUSY);
+  assert(hci_gatt_client_write_long_cancel(&client) == -EBUSY);
+  assert(hci_gatt_client_write_long_start(&client, 0x44, value,
+                                          sizeof(value)) == -EBUSY);
+  assert(hci_gatt_client_pump(&client, 100) == 1 &&
+         client.state == HCI_GATT_CLIENT_WAITING);
+  uint8_t request[ATT_MAX_PDU];
+  size_t request_length;
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_REQUEST, 0x44, 0,
+                                   value, 18, request, sizeof(request),
+                                   &request_length));
+  check_att_write(0, request, request_length);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_LONG_WRITE_CONTINUE &&
+         client.long_write_active && client.long_write_offset == 18 &&
+         client.long_write_chunk_offset == 0 &&
+         client.long_write_chunk_length == 18 &&
+         client.long_write_length == 25);
+
+  const uint8_t one = 9;
+  assert(hci_gatt_client_exchange_mtu(&client) == -EBUSY);
+  assert(hci_gatt_client_discover_primary_services(&client, 1, 0x20) ==
+         -EBUSY);
+  assert(hci_gatt_client_discover_characteristics(&client, 1, 0x20) ==
+         -EBUSY);
+  assert(hci_gatt_client_discover_descriptors(&client, 1, 0x20) == -EBUSY);
+  assert(hci_gatt_client_read_attribute(&client, 0x44) == -EBUSY);
+  assert(hci_gatt_client_read_blob(&client, 0x44, 0) == -EBUSY);
+  assert(hci_gatt_client_read_long_start(&client, 0x44) == -EBUSY);
+  assert(hci_gatt_client_write_attribute(&client, 0x44, &one, 1) == -EBUSY);
+  assert(hci_gatt_client_subscribe(&client, 0x29, true, false) == -EBUSY);
+  assert(hci_gatt_client_write_long_start(&client, 0x44, value,
+                                          sizeof(value)) == -EBUSY);
+  client.notification_valid = true;
+  client.notification.indication = true;
+  assert(hci_gatt_client_confirm_indication(&client) == -EBUSY &&
+         client.notification_valid);
+  assert(!hci_gatt_client_clear_notification(&client));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.long_write_active && client.long_write_offset == 18 &&
+         !client.pending_subscription && !client.subscription_active);
+
+  assert(!hci_gatt_client_write_long_continue(&client));
+  assert(client.state == HCI_GATT_CLIENT_SENDING &&
+         client.transaction == 11 && client.long_write_chunk_offset == 18 &&
+         client.long_write_chunk_length == 7);
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_REQUEST, 0x44, 18,
+                                   value + 18, 7, request, sizeof(request),
+                                   &request_length));
+  check_att_write(1, request, request_length);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_LONG_WRITE_READY_EXECUTE &&
+         client.long_write_active && client.long_write_offset == 25 &&
+         client.long_write_length == 25);
+
+  assert(!hci_gatt_client_write_long_continue(&client));
+  assert(client.state == HCI_GATT_CLIENT_SENDING &&
+         client.transaction == 12 && client.long_write_execute_pending &&
+         !client.long_write_cancel_pending);
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  uint8_t execute[2] = {ATT_OP_EXECUTE_WRITE_REQUEST, 1};
+  check_att_write(2, execute, sizeof(execute));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_LONG_WRITE_COMPLETE &&
+         !client.long_write_active &&
+         !client.long_write_execute_pending &&
+         !client.long_write_cancel_pending &&
+         client.long_write_handle == 0 && client.long_write_length == 0 &&
+         client.long_write_value[0] == 0);
+  assert(hci_gatt_client_write_long_continue(&client) == -EINVAL);
+  assert(hci_gatt_client_write_long_cancel(&client) == -EINVAL);
+  assert(!hci_gatt_client_exchange_mtu(&client) &&
+         client.state == HCI_GATT_CLIENT_SENDING);
+}
+
+static void long_write_cancel(void)
+{
+  uint8_t value[25];
+  for (unsigned int i = 0; i < sizeof(value); i++)
+    {
+      value[i] = (uint8_t)i;
+    }
+  uint8_t input[1024];
+  size_t input_length = 0;
+  uint8_t response[ATT_MAX_PDU];
+  size_t response_length;
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_RESPONSE, 0x55, 0,
+                                   value, 18, response, sizeof(response),
+                                   &response_length));
+  input_length = append_att_response(input, input_length, response,
+                                     response_length);
+  assert(!att_encode_execute_write_response(response, sizeof(response),
+                                            &response_length));
+  input_length = append_att_response(input, input_length, response,
+                                     response_length);
+
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 128, 2, 64, input, input_length);
+  assert(!hci_gatt_client_write_long_start(&client, 0x55, value,
+                                           sizeof(value)));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.result == HCI_GATT_CLIENT_LONG_WRITE_CONTINUE &&
+         client.long_write_active);
+  assert(!hci_gatt_client_write_long_cancel(&client));
+  assert(client.state == HCI_GATT_CLIENT_SENDING &&
+         client.transaction == 12 && client.long_write_cancel_pending &&
+         !client.long_write_execute_pending);
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  const uint8_t execute[] = {ATT_OP_EXECUTE_WRITE_REQUEST, 0};
+  check_att_write(1, execute, sizeof(execute));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_LONG_WRITE_CANCELLED &&
+         !client.long_write_active && !client.long_write_cancel_pending &&
+         client.long_write_handle == 0 && client.long_write_length == 0);
+}
+
+static void run_bad_prepare_echo(const uint8_t *att, size_t att_length)
+{
+  uint8_t value[25];
+  for (unsigned int i = 0; i < sizeof(value); i++)
+    {
+      value[i] = (uint8_t)(i + 1);
+    }
+  uint8_t input[1024];
+  size_t input_length = append_att_response(input, 0, att, att_length);
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 128, 2, 64, input, input_length);
+  assert(!hci_gatt_client_write_long_start(&client, 0x44, value,
+                                           sizeof(value)));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(hci_gatt_client_receive(&client, 1000, NULL, NULL, &received) ==
+         -EPROTO);
+  assert(client.state == HCI_GATT_CLIENT_FAULT && tx.fault &&
+         client.result == HCI_GATT_CLIENT_NONE && !client.long_write_active &&
+         !client.long_write_execute_pending &&
+         !client.long_write_cancel_pending && client.long_write_handle == 0 &&
+         client.long_write_value[0] == 0);
+  assert(hci_gatt_client_write_long_continue(&client) == -EUCLEAN);
+}
+
+static void long_write_echo_and_execute_faults(void)
+{
+  uint8_t value[25];
+  for (unsigned int i = 0; i < sizeof(value); i++)
+    {
+      value[i] = (uint8_t)(i + 1);
+    }
+  uint8_t response[ATT_MAX_PDU];
+  size_t response_length;
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_RESPONSE, 0x44, 0,
+                                   value, 18, response, sizeof(response),
+                                   &response_length));
+  assert(response_length == 23);
+  response[1] ^= 1;
+  run_bad_prepare_echo(response, response_length);
+  response[1] ^= 1;
+  response[3] ^= 1;
+  run_bad_prepare_echo(response, response_length);
+  response[3] ^= 1;
+  response[response_length - 1] ^= 1;
+  run_bad_prepare_echo(response, response_length);
+  response[response_length - 1] ^= 1;
+  response[0] = ATT_OP_WRITE_RESPONSE;
+  run_bad_prepare_echo(response, response_length);
+  response[0] = ATT_OP_PREPARE_WRITE_RESPONSE;
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_RESPONSE, 0x44, 0,
+                                   value, 17, response, sizeof(response),
+                                   &response_length));
+  run_bad_prepare_echo(response, response_length);
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_RESPONSE, 0x44, 0,
+                                   value, 19, response, sizeof(response),
+                                   &response_length));
+  run_bad_prepare_echo(response, response_length);
+  const uint8_t short_response[] = {ATT_OP_PREPARE_WRITE_RESPONSE, 0x44};
+  run_bad_prepare_echo(short_response, sizeof(short_response));
+  const uint8_t unexpected[] = {ATT_OP_EXECUTE_WRITE_RESPONSE};
+  run_bad_prepare_echo(unexpected, sizeof(unexpected));
+
+  uint8_t small_value[5] = {1, 2, 3, 4, 5};
+  uint8_t input[256];
+  size_t input_length = 0;
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_RESPONSE, 0x44, 0,
+                                   small_value, sizeof(small_value), response,
+                                   sizeof(response), &response_length));
+  input_length = append_att_response(input, input_length, response,
+                                     response_length);
+  const uint8_t bad_execute[] = {ATT_OP_EXECUTE_WRITE_RESPONSE, 0};
+  input_length = append_att_response(input, input_length, bad_execute,
+                                     sizeof(bad_execute));
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 128, 2, 64, input, input_length);
+  assert(!hci_gatt_client_write_long_start(&client, 0x44, small_value,
+                                           sizeof(small_value)));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.result == HCI_GATT_CLIENT_LONG_WRITE_READY_EXECUTE);
+  assert(!hci_gatt_client_write_long_continue(&client));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(hci_gatt_client_receive(&client, 1000, NULL, NULL, &received) ==
+         -EPROTO);
+  assert(client.state == HCI_GATT_CLIENT_FAULT && tx.fault &&
+         client.result == HCI_GATT_CLIENT_NONE && !client.long_write_active &&
+         !client.long_write_execute_pending);
+}
+
+static void long_write_error_responses_do_not_complete(void)
+{
+  const uint8_t value[5] = {1, 2, 3, 4, 5};
+  const uint8_t prepare_error[] =
+    {ATT_OP_ERROR_RESPONSE, ATT_OP_PREPARE_WRITE_REQUEST, 0x44, 0, 0x0e};
+  uint8_t input[256];
+  size_t input_length = append_att_response(input, 0, prepare_error,
+                                            sizeof(prepare_error));
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 128, 2, 64, input, input_length);
+  assert(!hci_gatt_client_write_long_start(&client, 0x44, value,
+                                           sizeof(value)));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_ERROR_RESPONSE &&
+         client.error_code == 0x0e && !client.long_write_active &&
+         !client.long_write_execute_pending &&
+         !client.long_write_cancel_pending && client.long_write_handle == 0);
+  assert(!hci_gatt_client_exchange_mtu(&client) &&
+         client.state == HCI_GATT_CLIENT_SENDING);
+
+  uint8_t response[ATT_MAX_PDU];
+  size_t response_length;
+  input_length = 0;
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_RESPONSE, 0x44, 0,
+                                   value, sizeof(value), response,
+                                   sizeof(response), &response_length));
+  input_length = append_att_response(input, input_length, response,
+                                     response_length);
+  const uint8_t execute_error[] =
+    {ATT_OP_ERROR_RESPONSE, ATT_OP_EXECUTE_WRITE_REQUEST, 0x44, 0, 0x0d};
+  input_length = append_att_response(input, input_length, execute_error,
+                                     sizeof(execute_error));
+  setup(&transport, &tx, &client, 128, 2, 64, input, input_length);
+  assert(!hci_gatt_client_write_long_start(&client, 0x44, value,
+                                           sizeof(value)));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.result == HCI_GATT_CLIENT_LONG_WRITE_READY_EXECUTE);
+  assert(!hci_gatt_client_write_long_continue(&client));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_ERROR_RESPONSE &&
+         client.error_code == 0x0d && !client.long_write_active &&
+         !client.long_write_execute_pending && client.long_write_handle == 0);
+}
+
+static void long_write_maximum_chunking(void)
+{
+  uint8_t value[HCI_GATT_MAX_VALUE];
+  for (unsigned int i = 0; i < sizeof(value); i++)
+    {
+      value[i] = (uint8_t)((i * 37u + 11u) % 251u);
+    }
+  uint8_t input[4096];
+  size_t input_length = 0;
+  const uint8_t exchange[] =
+    {ATT_OP_EXCHANGE_MTU_RESPONSE, 0x05, 0x02};
+  input_length = append_att_response(input, input_length, exchange,
+                                     sizeof(exchange));
+  uint8_t response[ATT_MAX_PDU];
+  size_t response_length;
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_RESPONSE, 0x55, 0,
+                                   value, 512, response, sizeof(response),
+                                   &response_length));
+  input_length = append_att_response(input, input_length, response,
+                                     response_length);
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_RESPONSE, 0x55, 512,
+                                   value + 512, 4, response, sizeof(response),
+                                   &response_length));
+  input_length = append_att_response(input, input_length, response,
+                                     response_length);
+  assert(!att_encode_execute_write_response(response, sizeof(response),
+                                            &response_length));
+  input_length = append_att_response(input, input_length, response,
+                                     response_length);
+
+  struct hci_transport_s transport;
+  struct hci_acl_tx_s tx;
+  struct hci_gatt_client_s client;
+  bool received = false;
+  setup(&transport, &tx, &client, 600, 2, 517, input, input_length);
+  assert(!hci_gatt_client_exchange_mtu(&client));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.mtu == 517);
+  assert(!hci_gatt_client_write_long_start(&client, 0x55, value,
+                                           sizeof(value)));
+  assert(client.long_write_length == 516 &&
+         client.long_write_chunk_length == 512);
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  uint8_t request[ATT_MAX_PDU];
+  size_t request_length;
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_REQUEST, 0x55, 0,
+                                   value, 512, request, sizeof(request),
+                                   &request_length));
+  check_att_write(1, request, request_length);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.result == HCI_GATT_CLIENT_LONG_WRITE_CONTINUE &&
+         client.long_write_offset == 512);
+  assert(!hci_gatt_client_write_long_continue(&client));
+  assert(client.long_write_chunk_offset == 512 &&
+         client.long_write_chunk_length == 4);
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  assert(!att_encode_prepare_write(ATT_OP_PREPARE_WRITE_REQUEST, 0x55, 512,
+                                   value + 512, 4, request, sizeof(request),
+                                   &request_length));
+  check_att_write(2, request, request_length);
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.result == HCI_GATT_CLIENT_LONG_WRITE_READY_EXECUTE &&
+         client.long_write_offset == 516);
+  assert(!hci_gatt_client_write_long_cancel(&client));
+  assert(hci_gatt_client_pump(&client, 100) == 1);
+  const uint8_t execute[] = {ATT_OP_EXECUTE_WRITE_REQUEST, 0};
+  check_att_write(3, execute, sizeof(execute));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(!hci_gatt_client_receive(&client, 1000, NULL, NULL, &received));
+  assert(client.state == HCI_GATT_CLIENT_IDLE &&
+         client.result == HCI_GATT_CLIENT_LONG_WRITE_CANCELLED &&
+         !client.long_write_active);
+}
+
 static void validation_and_collision(void)
 {
   const uint8_t empty[] = {0};
@@ -1212,6 +1658,11 @@ int main(void)
   notifications_and_confirmations();
   subscription_write_and_preservation();
   long_read_two_chunks_and_errors();
+  long_write_reliable_busy_and_complete();
+  long_write_cancel();
+  long_write_echo_and_execute_faults();
+  long_write_error_responses_do_not_complete();
+  long_write_maximum_chunking();
   validation_and_collision();
   puts("GATT client tests passed.");
   return 0;

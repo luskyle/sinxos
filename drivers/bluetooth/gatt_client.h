@@ -31,7 +31,11 @@ enum hci_gatt_client_result_e
   HCI_GATT_CLIENT_READ_BLOB_COMPLETE,
   HCI_GATT_CLIENT_CONFIRMATION_SENT,
   HCI_GATT_CLIENT_LONG_READ_CONTINUE,
-  HCI_GATT_CLIENT_LONG_READ_COMPLETE
+  HCI_GATT_CLIENT_LONG_READ_COMPLETE,
+  HCI_GATT_CLIENT_LONG_WRITE_CONTINUE,
+  HCI_GATT_CLIENT_LONG_WRITE_READY_EXECUTE,
+  HCI_GATT_CLIENT_LONG_WRITE_COMPLETE,
+  HCI_GATT_CLIENT_LONG_WRITE_CANCELLED
 };
 
 #define HCI_GATT_MAX_SERVICES 8u
@@ -104,6 +108,15 @@ struct hci_gatt_client_s
   uint16_t long_read_handle;
   uint16_t long_read_length;
   uint8_t long_read_value[HCI_GATT_MAX_VALUE];
+  bool long_write_active;
+  bool long_write_execute_pending;
+  bool long_write_cancel_pending;
+  uint16_t long_write_handle;
+  uint16_t long_write_offset;
+  uint16_t long_write_length;
+  uint16_t long_write_chunk_offset;
+  uint16_t long_write_chunk_length;
+  uint8_t long_write_value[HCI_GATT_MAX_VALUE];
   uint16_t write_handle;
   uint16_t write_length;
   uint16_t pending_write_handle;
@@ -169,6 +182,20 @@ int hci_gatt_client_read_blob(struct hci_gatt_client_s *client,
 int hci_gatt_client_read_long_start(struct hci_gatt_client_s *client,
                                     uint16_t handle);
 int hci_gatt_client_read_long_continue(struct hci_gatt_client_s *client);
+
+/* Reliable long write using Prepare Write chunks of at most MTU-5 bytes.
+ * start copies 1..516 bytes and queues offset 0. continue queues the next
+ * chunk until a matching echoed Prepare Write Response reaches length, then
+ * queues Execute Write flags=1. cancel queues Execute Write flags=0. Every
+ * Prepare response must exactly echo handle, offset, length and bytes. Only a
+ * successful Execute Write publishes COMPLETE or CANCELLED; a matching Error
+ * Response terminates the active write as ERROR_RESPONSE. While active, every
+ * other regular transaction returns -EBUSY. */
+int hci_gatt_client_write_long_start(struct hci_gatt_client_s *client,
+                                     uint16_t handle, const uint8_t *value,
+                                     size_t value_length);
+int hci_gatt_client_write_long_continue(struct hci_gatt_client_s *client);
+int hci_gatt_client_write_long_cancel(struct hci_gatt_client_s *client);
 
 /* Queue one ATT Write Request with value_length <= min(516, current MTU-3).
  * Value is copied into the queued L2CAP/ACL PDU before return. An exact empty

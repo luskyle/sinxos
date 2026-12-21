@@ -1923,3 +1923,14 @@ opcode，以及Execute Write Request flags 0/1、空响应、错误长度/flags�
 镜像/强制三十六API ATT ELF、强制十六API GATT ELF通过，强制ELF无未解析符号，
 普通镜像无相应入口。证据`/tmp/sinxos-att-basic-arm64-20261221`、
 `/tmp/sinxos-gatt-client-arm64-20261221`；无客户端长写状态机或真机。
+
+GATT可靠长写状态机回归（2026-12-21）：扩展`test_gatt_client.c`，经真实
+CID4/ACL路径验证默认MTU下25字节拆为18+7、每段Prepare请求字节和完整回显、
+CONTINUE→下一offset→READY_EXECUTE→flags1 Execute→COMPLETE的显式推进、
+flags0取消、活跃IDLE时MTU/发现/读写/长读/订阅/确认事务全部BUSY且状态不变、
+单段路径、516字节与517 MTU下512+4分段、参数和长度边界。短/长/改字节/错
+handle/错offset/错opcode回显、畸形Execute响应、Error Response不发布完成及
+失败后清理均被断言。反向控制累计105份全部编译成功并被断言拒绝（新增29份）；
+完整蓝牙回归、真实BSP ARM64库/普通ELF与镜像以及强制十九API GATT ELF通过，
+强制ELF无未解析符号，普通镜像无GATT入口。证据
+`/tmp/sinxos-gatt-long-write-arm64-20261221`；无持续worker、配对、boot或真机。

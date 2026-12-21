@@ -6562,3 +6562,27 @@ GATT刷新ELF `46040866e7409cde6e4c78548adc2ab550982182ae0abde4f9e9a7617d23e0e6`
 ELF `e913b07c5e0951e62d308c78bcaa8444b9571ed53f533a14784e8cb3e204853a`。
 证据见`/tmp/sinxos-att-basic-arm64-20261221`、`/tmp/sinxos-gatt-client-arm64-20261221`
 及归档。尚无客户端长写状态机、提交/取消策略、worker、配对或真机。
+
+### 2026-12-21：GATT 可靠长写状态机（模型，无真机提交）
+
+`GATT_CLIENT`新增`write_long_start/write_long_continue/write_long_cancel`。
+默认MTU下每段最多18字节，并按小端offset连续发送ATT Prepare Write；每个响应
+必须精确回显handle、offset、长度和值，确认后只发布CONTINUE或
+READY_EXECUTE，调用者再显式继续或发Execute Write flags1。取消发flags0；只有
+精确空Execute Write Response才发布COMPLETE/CANCELLED并清除常驻值，匹配Error
+Response保留错误码但不报完成。活跃期间所有常规GATT事务返回EBUSY；通知槽
+仍可消费。错误回显、畸形响应、意外opcode或IO故障进入FAULT并清active。
+
+模型覆盖25字节18+7提交、单段路径、取消、全部常规事务互斥、516字节与517
+MTU下512+4分段、短/长/改字节/错handle/错offset/错opcode回显、Prepare/
+Execute Error Response和畸形Execute Response。105份反向控制全部编译成功并
+被断言拒绝（新增29份），完整蓝牙回归通过。真实BSP ARM64库、普通ELF/镜像和
+强制十九API ELF通过，强制ELF无未解析符号，普通镜像无GATT入口。普通ELF
+SHA-256为`6ea0ff6229c77670b95464bd4b5a8b1b16373b4531c27bd9b2800254de429138`，
+镜像为`b2221b15cef234db271c2d53c566da04bf09c445dacbb9a910f8acf54d8337a1`，强制十九API
+ELF为`33d5e9fe9db674c3d18be462f00435d9635ea17558c853c2a6a6b8047f5796b4`。
+证据见`/tmp/sinxos-gatt-long-write-arm64-20261221`及归档
+`/tmp/sinxos-gatt-long-write-final-archive-20261221`。尚无持续worker/事件循环、
+配对/加密、LE流控/ERTM、完整GATT属性数据库/自动策略、boot调用或真机提交；
+原SD/CRC→WLAN两轮→只读pinctrl/core→指定USB RAM/独立介质CRC→指定键鼠恢复
+顺序及蓝牙与全部20类硬件缺项保持，不能把模型或链接当作真机支持完成。

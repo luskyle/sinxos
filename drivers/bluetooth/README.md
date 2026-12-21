@@ -568,3 +568,24 @@ Request只接受flags 0(cancel)/1(execute)，Response只接受对应opcode且零
 份全部编译成功并被断言拒绝；完整蓝牙回归及真实BSP ARM64库更新后的普通ELF/
 镜像/强制三十六API ATT ELF与强制十六API GATT ELF通过，强制ELF无未解析符号，
 普通镜像无相应入口。尚无GATT长写调度/最终提交策略、worker、配对或真机。
+
+同一客户端新增可靠长写：`write_long_start(handle,value,len)`只接受IDLE且
+无活动长读/长写，复制1..516字节并按当前`MTU-5`发送offset 0的ATT Prepare
+Write Request。每个Prepare Write Response必须精确回显handle、offset、长度
+和全部字节，成功后只累加已确认offset并返回LONG_WRITE_CONTINUE或
+LONG_WRITE_READY_EXECUTE；不会在回调中自动发下一包。`write_long_continue`
+由调用者按累计offset发下一段，全部分段确认后才发Execute Write flags=1；
+`write_long_cancel`发flags=0。只有精确空的Execute Write Response才分别发布
+LONG_WRITE_COMPLETE/CANCELLED并清除常驻长值；匹配Error Response保留错误码、
+终止active且不发布完成，短/长回显、错误handle/offset/字节、意外响应、畸形
+Execute Response或IO故障均进入FAULT并清除长写状态。活跃期间MTU、发现、普通
+读写、长读、订阅和Confirmation等常规事务统一返回`-EBUSY`，通知槽仍可消费。
+
+模型验证默认MTU下25字节拆为18+7、逐段真实CID4/ACL字节、回显后显式继续、
+flags1提交、任意已确认阶段flags0取消、活跃IDLE时全部常规事务互斥、单段与
+516字节/517 MTU边界（512+4）、短/长/改字节/错handle/错offset/错opcode回显、
+Prepare/Execute Error Response不误报完成、畸形Execute Response、参数边界及
+故障后清理。反向控制累计105份全部编译成功并被断言拒绝，其中新增29个长写
+控制点；完整蓝牙回归及真实BSP ARM64库/普通ELF与镜像/强制十九API GATT ELF
+通过，强制ELF无未解析符号，普通镜像无GATT入口。尚无持续worker/事件循环、
+连接与配对加密、LE流控/ERTM、完整GATT数据库与自动策略、boot调用或真机证据。
