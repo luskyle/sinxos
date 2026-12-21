@@ -88,7 +88,7 @@ static void relax(void *context)
 }
 
 static struct bcm2711_pcm_clock_ops_s ops =
-  {read_reg, write_reg, barrier, relax, &model};
+  {read_reg, write_reg, barrier, relax, &model, NULL, NULL};
 
 static void reset(void)
 {
@@ -150,6 +150,19 @@ int main(void)
   assert(raspi4b_i2s_clock_release(&adapter) == 0 && !adapter.held &&
          adapter.pcm.identity == NULL && model.ctl == 6 &&
          model.div == 0x3000);
+
+  static uint32_t cprman_regs[BCM2711_CPRMAN_MIN_SIZE / 4];
+  static struct bcm2711_cprman_s provider;
+  reset();
+  memset(cprman_regs, 0, sizeof(cprman_regs));
+  memset(&provider, 0, sizeof(provider));
+  assert(bcm2711_cprman_initialize(&provider, cprman_regs,
+                                   sizeof(cprman_regs), 54000000) == 0);
+  assert(raspi4b_i2s_clock_configure_observed(&adapter, 54000000, 1, &ops,
+                                               &provider) == 0);
+  assert(raspi4b_i2s_clock_acquire(&adapter, &resources) == 0);
+  assert(raspi4b_i2s_clock_set_rate(&adapter, 1536000, &actual) == 0);
+  assert(raspi4b_i2s_clock_release(&adapter) == 0);
   assert(model.writes == model.barriers);
 
   /* An acquired but never-programmed clock must still be restored and

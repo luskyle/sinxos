@@ -151,7 +151,7 @@ static uint32_t parent_hz(void *context)
 }
 
 static struct bcm2711_pcm_clock_ops_s ops =
-  {read_reg, write_reg, barrier, relax, &model, parent_hz};
+  {read_reg, write_reg, barrier, relax, &model, parent_hz, NULL};
 
 static void reset(uint32_t ctl, uint32_t div)
 {

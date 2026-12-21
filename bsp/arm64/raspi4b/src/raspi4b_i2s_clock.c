@@ -29,6 +29,40 @@ int raspi4b_i2s_clock_configure(struct raspi4b_i2s_clock_s *clock,
   return 0;
 }
 
+static uint32_t observed_parent(void *context)
+{
+  const struct bcm2711_cprman_s *cprman = context;
+  uint32_t rate = 0;
+  return bcm2711_cprman_pcm_parent_hz(cprman, 6, &rate) == 0 ? rate : 0;
+}
+
+static uint32_t observed_osc(void *context)
+{
+  const struct bcm2711_cprman_s *cprman = context;
+  uint32_t rate = 0;
+  return bcm2711_cprman_pcm_parent_hz(cprman, 1, &rate) == 0 ? rate : 0;
+}
+
+int raspi4b_i2s_clock_configure_observed(
+  struct raspi4b_i2s_clock_s *clock, uint32_t parent_hz,
+  unsigned int source, const struct bcm2711_pcm_clock_ops_s *ops,
+  const struct bcm2711_cprman_s *cprman)
+{
+  if (cprman == NULL || ops == NULL)
+    {
+      return -EINVAL;
+    }
+  struct bcm2711_pcm_clock_ops_s watched = *ops;
+  watched.parent_hz = source == 1u ? observed_osc : observed_parent;
+  watched.parent_context = (void *)cprman;
+  int ret = raspi4b_i2s_clock_configure(clock, parent_hz, source, &watched);
+  if (ret == 0)
+    {
+      clock->parent_cprman = cprman;
+    }
+  return ret;
+}
+
 int raspi4b_i2s_clock_acquire(void *context,
                               const struct raspi4b_i2s_resources_s *resources)
 {

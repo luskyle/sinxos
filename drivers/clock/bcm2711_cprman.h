@@ -134,6 +134,7 @@ struct bcm2711_pcm_clock_ops_s
    * explicit caller-contract mode used by existing models.
    */
   uint32_t (*parent_hz)(void *context);
+  void *parent_context; /* NULL means use context above. */
 };
 
 struct bcm2711_pcm_clock_s

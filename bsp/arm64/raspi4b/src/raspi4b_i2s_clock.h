@@ -14,6 +14,7 @@ struct raspi4b_i2s_clock_s
   struct bcm2711_pcm_clock_ops_s ops;
   uint32_t parent_hz;
   unsigned int source;
+  const struct bcm2711_cprman_s *parent_cprman;
   int cleanup_error;
   bool configured;
   bool held;
@@ -28,6 +29,10 @@ struct raspi4b_i2s_clock_s
 int raspi4b_i2s_clock_configure(struct raspi4b_i2s_clock_s *clock,
                                 uint32_t parent_hz, unsigned int source,
                                 const struct bcm2711_pcm_clock_ops_s *ops);
+int raspi4b_i2s_clock_configure_observed(
+  struct raspi4b_i2s_clock_s *clock, uint32_t parent_hz,
+  unsigned int source, const struct bcm2711_pcm_clock_ops_s *ops,
+  const struct bcm2711_cprman_s *cprman);
 
 /* These three callbacks match struct raspi4b_i2s_platform_s. acquire admits
  * only clock_id31 and takes the read-only PCM stopped snapshot. set_rate

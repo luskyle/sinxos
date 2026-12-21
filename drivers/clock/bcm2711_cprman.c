@@ -781,8 +781,10 @@ static bool pcm_clock_valid(const struct bcm2711_pcm_clock_s *clock)
 
 static int pcm_parent_check(struct bcm2711_pcm_clock_s *clock)
 {
+  void *context = clock->ops.parent_context == NULL ?
+                  clock->ops.context : clock->ops.parent_context;
   return clock->ops.parent_hz == NULL ||
-         clock->ops.parent_hz(clock->ops.context) == clock->parent_hz ?
+         clock->ops.parent_hz(context) == clock->parent_hz ?
          0 : -EAGAIN;
 }
 
