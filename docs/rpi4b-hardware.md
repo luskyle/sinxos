@@ -5597,3 +5597,18 @@ RX任一后段失败清零整段调用者缓冲，TX已提交数据不重放。c
 并被断言拒绝。完整I²S/配置隔离和ARM64真实库、普通镜像/强制2 API通过。
 普通镜像无设备入口；证据`/tmp/sinxos-i2s-dev-manifest-20261221.json`。尚无
 板级节点、ALSA/mixing/DMA/异步缓冲/mmap或真机read/write验收。
+
+
+### 2026-12-21：I²S /dev/i2s0 BSP 包装（未启动注册，无真机读写）
+
+默认关闭的`RASPI4B_I2S_AUDIO_DEV`把已发现的唯一board device注册为
+`/dev/i2s0`。字符流的configure/write/read/restore转发真实设备；字符层
+FAULT恢复先执行device recover_close，再从保存的source调用initialize_board
+重建，重建成功前不重新接受配置/数据。close先注销字符节点再关闭平台，
+任何open忙都会保持两层不变；平台关闭失败保留设备供recover_close。
+
+真实FIFO核心与board-device桩联合测试通过，覆盖注册/独占open/TX-RX转发、
+apply失败重建、close恢复失败后字符层recover、注册失败清理和平台关闭失败。
+配置隔离、完整I²S回归和ARM64真实库、普通镜像与强制3 API通过；普通镜像
+无节点入口。尚无启动注册、真机节点read/write、ALSA/DMA/异步或物理音频
+验收，不能由此记为I²S/音频类完成。

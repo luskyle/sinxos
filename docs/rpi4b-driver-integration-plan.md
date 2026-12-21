@@ -666,3 +666,8 @@ clock发现后调用initialize_board(1)并立即close，不设速率/方向；PA
 restore ioctl、有界raw 32位read/write、方向/超时/FAULT保护和关闭注销约束；
 TX不重放、RX失败清整段。12反向控制、主机fops、完整I²S/配置隔离和
 ARM64真实库/普通镜像/强制2 API通过。尚无BSP节点、ALSA/异步/DMA或真机。
+
+2026-12-21 I²S板级字符节点后续：RASPI4B_I2S_AUDIO_DEV注册/dev/i2s0，
+桥接真实设备与FIFO核心；字符fault先recover_close再按source重建，关闭先
+注销节点，忙open不改两层。联合模型、配置隔离和ARM64强制3 API通过；
+仍无启动调用、持续父PLL租约或真机节点验收。

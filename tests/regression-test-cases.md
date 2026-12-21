@@ -355,6 +355,7 @@ pwd
 | I2S-006 | A/H | 默认关闭RASPI4B_I2S_DEVICE提供initialize_board，仅接受source1/6，从当前运行时FDT与已初始化全局CPRMAN观察父源并进入真实资源/pinctrl/identity映射/timer组合。空/非法参数、时钟未初始化ENODEV、端到端模型、完整I²S与配置隔离、ARM64真实库/普通镜像/强制8 API ELF通过；无自动启动或持续父PLL租约/硬件验收。 |
 | I2S-007 | A/H | 默认关闭RASPI4B_I2S_PROBE仅在专用镜像board init中initialize_board(xosc)后立即close，不设速率或启用方向；仅完整恢复成功输出`I2SDEV PROBE PASS mode=restore-only visual=unverified`，否则FAIL state=unknown_or_retained recovery=reboot-required。ARM64专用镜像核对真实调用与两标记、默认配置隔离；尚无真机探针结果或音频验收。 |
 | I2S-008 | A/H | 默认关闭BCM2835_I2S_DEV提供0666独占字符FIFO Stream，格式/状态/restore ioctl、方向/超时和MAX4096字节raw 32位读写；重配先restore，任何失败FAULT，RX失败清整段、TX不重放，关闭/注销保留错误。12反向控制、fops、完整I²S/配置隔离及ARM64真实库/普通镜像/强制2 API通过。无BSP节点、ALSA/mixing/DMA/异步或真机验收。 |
+| I2S-009 | A/H | 默认关闭RASPI4B_I2S_AUDIO_DEV在/dev/i2s0包装board-discovered设备，转发格式/read/write/restore；字符故障recover先recover_close再initialize_board(source)，关闭先注销再关闭，忙open不改两层。联合fops/桩模型、配置隔离和ARM64真实库/普通镜像/强制3 API通过；无启动调用、真机节点或音频验收。 |
 | PCIE-001 | A/H | `./tests/dtinfo/run_pcie_tests.sh` 测试资源、窗口转换和错误拒绝；真机 RAM 运行 `--pcie-test` 验证设备树结果及 SD 恢复，不访问 PCIe 寄存器。 |
 | PCIE-002 | A/H | `./tests/pcie/run_tests.sh` 覆盖复位/窗口/配置空间；真机 `--pcie-bringup-test` 在 watchdog 保护下要求 `PCIEBRINGUP PASS`、VL805 ID/BAR 与 `PCIEXHCI PASS`，恢复 SD 并保持 CRC。尚无 INTx/MSI 或通用 PCI 框架。 |
 | USB-001 | A/H | `./tests/usb/run_tests.sh` 检查环回绕、短包 status、完成地址、DMA 边界及停机失败；真机 `--xhci-test` 枚举 VIA Hub 并要求 `reads=128 noop=128 stopped=1`。不验证下游设备类/热插拔。 |

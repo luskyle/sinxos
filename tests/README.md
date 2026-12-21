@@ -1554,3 +1554,8 @@ I²S字符FIFO设备回归（2026-12-21）：`tests/i2s/test_dev.c`以真实fops
 失败清零、FAULT后显式restore、TX失败不重放、关闭失败保留、注销保护及锁/
 中断拒绝。12份错误源码全部编译并断言拒绝；ARM64真实库/普通镜像/强制2 API
 ELF通过，普通镜像无设备入口。无BSP注册、ALSA、DMA或真机验收。
+
+I²S字符节点BSP包装回归（2026-12-21）：真实FIFO核心与board device桩组合，
+覆盖/dev/i2s0注册、独占open阻塞关闭、TX/RX配置与转发、apply失败后的
+recover_close+重建、close恢复失败时字符层recover、open忙碌不改两层、
+注册失败清理和平台关闭失败保留。配置隔离/ARM64强制3 API通过。

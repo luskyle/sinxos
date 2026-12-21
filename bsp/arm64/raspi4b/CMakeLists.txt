@@ -79,6 +79,12 @@ if(CONFIG_RASPI4B_I2S_DEVICE)
   endif()
   target_sources(board PRIVATE src/raspi4b_i2s_device.c)
 endif()
+if(CONFIG_RASPI4B_I2S_AUDIO_DEV)
+  if(NOT CONFIG_RASPI4B_I2S_DEVICE OR NOT CONFIG_BCM2835_I2S_DEV)
+    message(FATAL_ERROR "I2S audio device requires board device and character stream core")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_i2s_audio.c)
+endif()
 if(CONFIG_RASPI4B_I2S_BUS)
   if(NOT CONFIG_RASPI4B_I2S_RESOURCES OR NOT CONFIG_BCM2835_I2S OR
      NOT CONFIG_RASPI4B_PINCTRL OR NOT CONFIG_BCM2711_PINCTRL OR

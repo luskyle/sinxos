@@ -93,3 +93,11 @@ RX后段失败会清零整段调用者缓冲，TX不重放；seek始终ESPIPE。
 configured/fault。它不注册板级节点、不实现ALSA/mixing/DMA/异步缓冲/mmap，
 也不证明实际音频设备。12份反向控制、主机fops模型及ARM64真实库/普通镜像/
 强制二API ELF通过；证据`/tmp/sinxos-i2s-dev-manifest-20261221.json`。
+
+板级默认关闭的`RASPI4B_I2S_AUDIO_DEV`把唯一发现的I²S device注册为
+`/dev/i2s0`字符流。configure/write/read/restore转发真实设备；字符层fault的
+recover先执行设备recover_close，再从保存的source重新initialize_board，只有
+重建成功才允许重新配置。close先注销字符节点再关闭设备，open忙碌不改任何
+层；平台关闭失败保留对象供recover_close。无启动调用或父PLL租约；主机
+wrapper/fops组合、配置隔离和ARM64真实库/普通镜像/强制3 API通过。证据
+`/tmp/sinxos-i2s-audio-manifest-20261221.json`。尚无真机节点read/write。

@@ -190,6 +190,16 @@ config RASPI4B_I2S_PROBE
 	  controlled wiring/electrical review and never substitutes for waveform or
 	  receiver acceptance.
 
+config RASPI4B_I2S_AUDIO_DEV
+	bool "Register the composed Raspberry Pi I2S FIFO character stream"
+	depends on RASPI4B_I2S_DEVICE && BCM2835_I2S_DEV
+	default n
+	help
+	  Wrap the unique board-discovered I2S device as /dev/i2s0 through the
+	  bounded FIFO character device. Stream fault recovery closes and rebuilds
+	  the board transport before reconfiguration. No boot entry, ALSA, DMA or
+	  physical audio acceptance is implied.
+
 config RASPI4B_PWM_BUS
 	bool "Build the Raspberry Pi 4B PWM resource lifecycle adapter"
 	depends on RASPI4B_PWM_RESOURCES && BCM2711_PWM
