@@ -12,6 +12,7 @@
 | `raspi4b_firmware` | 校验带子节点的 firmware mailbox，发现 expgpio、ACT/PWR LED、SD/camera regulators、clock 和 reset；只读诊断覆盖 8 线状态/配置、5 个 regulator 和固件时钟；默认不写灯、改向、调压或切时钟 |
 | `raspi4b_otp_resources` | 默认关闭的纯 DTB OTP 校验：活动 `/soc/nvmem`、otp/customer/private 三个 `raspberrypi,rpi-otp` 子节点、firmware phandle、唯一 block 与 192 字上限；不接受未知活动 OTP 节点，不访问 mailbox/OTP，`rw` 不授予写权限 |
 | `raspi4b_otp` | 默认关闭的只读 OTP 组合：用当前运行时 DTB 资源和已拥有 mailbox 创建三个 `rpi_otp_s`，提供按 region 的有界读取；初始化不访问硬件，无 boot 调用、节点或 OTP 写入口 |
+| `raspi4b_otp_shell` | 默认关闭的 `otp` 命令：`open/status/close/probe otp|cust|priv`；probe 读完整块后擦除缓冲，只输出了字节数与非零计数，不打印 OTP 值，无写命令或 boot 调用 |
 | `raspi4b_led` | 默认关闭的显式 LED 控制会话：要求 ACT 已是 GPIO42 输出、PWR 已是 expgpio 输出，记录原始逻辑状态，写入后回读核对；close 恢复两灯，失败保留会话；禁止活动时重新发现，不创建 boot 调用或改引脚方向 |
 | `raspi4b_led_shell` | 默认关闭的 `leds` shell 命令：`status` 只读，`open` 显式开会话，`act/pwr on|off` 写入，`restore` 恢复；错误参数/失败返回不伪装成功，未执行命令时不触碰 LED |
 | `raspi4b_clock` | CPRMAN/firmware 时钟发现与只读诊断；VPU/core 前后采样及五查询固件范围观测，不授予 BSC lease；保留失败 gate 事务及映射，重新发现不清故障；SDIO 只在 gate 关闭时调用有界启用，已有时钟沿用 |

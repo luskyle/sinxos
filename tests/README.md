@@ -177,6 +177,9 @@ firmware/LED/regulator DTB 发现、重复节点和非法属性拒绝；`--firmw
 失败不发布；板级测试验证真实运行时 OTP DTB 的 otp/customer/private 三块、
 firmware phandle、重复 block、未知活动 OTP 节点、rw 不授权和 read-only
 组合。
+`test_otp_shell.c` 验证只读 `otp open|status|close|probe` 的会话、错误传播、
+固定三 region、完整读取长度、缓冲擦除和不泄露 OTP 内容的计数输出；6 份
+命令反向控制均被拒绝。
 `./tests/clock/run_tests.sh` 检查 CPRMAN PLL/定点分频与源选择、固件时钟/
 复位 property 响应，以及 CPRMAN/firmware-clock/reset DTB 发现拒绝路径；
 另含 30 个 VPU mux/PLL channel/gate 组合及零分频/未知源边界，VPU
@@ -2347,3 +2350,14 @@ read-only组合。7份反向控制全部编译成功并被拒绝；完整nvmem�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-otp-20261222-final-archive`；
 尚无boot调用、OTP设备节点或真机OTP读取，OTP写入口始终未实现，
 `hardware_verified=false`。
+
+Pi 4B OTP命令回归（2026-12-22）：新增`test_otp_shell.c`与
+`raspi4b_otp_shell.c`模型，覆盖未打开/重复open、只读status元数据、
+otp/cust/priv完整长度probe、非零计数、缓冲擦除、读取/分配错误传播、
+无效region、close和未初始化拒绝。6份反向控制全部编译成功并被拒绝；
+完整nvmem回归、Pi 4B配置依赖拒绝及ARM64实际镜像通过。镜像包含
+`g_raspi4b_otp_command`与OTP只读API，但启动主流程只注册命令，不直接
+调用OTP API。证据与归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-otp-cli-20261222-arm64`和
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-otp-cli-20261222-final-archive`；
+尚未在真机执行`otp probe`，`hardware_verified=false`。

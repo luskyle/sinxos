@@ -26,7 +26,7 @@
 | CPU 和内存                   | **真机部分验证**：单核 CLI 从 SD 装载成功，检查了 U-Boot RAM/保留区和基本堆统计；未验证全部 8 GiB、SMP、内存压力和保护模式。 | 固件启动交接、DTB 内存与保留区域、MMU。在不访问保留内存的前提下，启动并压力测试所有可用核心和可用内存。 |
 | GIC 和定时器                 | **真机部分验证**：CLI 交互和 `uptime` 递增通过；不等同于完整 GIC、中断时序或实时性测量。 | GIC 配置、定时器中断及异常处理。在真机上测量周期中断和运行时间，测试中断屏蔽及错误处理。 |
 | 启动固件和 mailbox           | **真机部分验证**：固件经 U-Boot 启动内存中的 SinxOS 镜像并传递 DTB。SinxOS 的 mailbox 功能尚未验证。                                                   | 兼容的启动文件、时钟、电源和 mailbox 协议。记录固件版本，验证实际启动交接和所需服务。                                                 |
-| 启动 EEPROM 和板级控制       | **仅只读模型**：运行时 DTB 的 `/soc/nvmem` 三个 `raspberrypi,rpi-otp` 块已由只读驱动和板级资源/组合层接纳，未写 OTP，未真机读取。 | 先做真机只读核对；任何固件/EEPROM/OTP 更新都需要单独的恢复方案和授权，当前不提供写路径。 |
+| 启动 EEPROM 和板级控制       | **仅只读模型/命令**：运行时 DTB 的 `/soc/nvmem` 三个 `raspberrypi,rpi-otp` 块已由只读驱动、板级资源/组合层和 `otp open|status|close|probe` 命令接纳，probe 只报计数并擦除缓冲，未写 OTP，未真机读取。 | 先做真机只读核对；任何固件/EEPROM/OTP 更新都需要单独的恢复方案和授权，当前不提供写路径。 |
 | PL011 控制台                 | **真机部分验证**：轮询交互及可选 RX IRQ/有界缓冲/阻塞读取可用，4096 字节中断接收和后续 shell 通过。节点选择固定，时钟、波特率和引脚沿用固件配置。 | 通用 termios、TX 中断、流控、其他 UART、路由/时钟和 SMP 验证。 |
 | GPIO 和引脚控制              | **部分验证**：BCM2711 GPIO 只读和公共pinctrl/lease模型已验证；新增板级受限写升级仅显式启用且未接外设，输入/输出及复用电气仍未真机验收。 | 引脚归属、复用和电气限制。在确认外部接线安全后，通过外部测量验证真机输入和输出；中断和完整上下拉策略尚未验收。 |
 | 时钟、复位和电源             | **部分验证**：BCM2711看门狗复位、CPRMAN只读/门控事务和新增PCM clock31精确分频核心已有模型/构建；尚无真实父PLL/provider、通用电源服务或新写入门控真机证据。 | 确认固件和硬件提供者、依赖顺序及失败处理；冷启动后验证依赖这些资源的外设。                                                            |
@@ -7658,3 +7658,30 @@ ELF 为`4a731e55ff39c0534bb089b58f43ab8ff39abfc1650b39c30ef221cfd939228e`。
 尚未在真实 Pi 4B 发起 mailbox OTP 读取，未核对实际串号/客户区/私有区
 内容，未实现 `/dev/otp*`、EEPROM/bootloader 更新、写保护策略或恢复
 流程；`hardware_verified=false`，全部 20 类硬件目标仍未完成。
+
+### 2026-12-22：Pi 4B `otp` 只读探针命令（模型与 ARM64 镜像，无真机执行）
+
+默认关闭的 `CONFIG_RASPI4B_OTP_CLI` 依赖板级只读 OTP 组合层并注册 `otp`
+命令：`otp open` 只解析当前运行时 DTB 与 mailbox 描述，不读取 OTP；
+`otp status` 输出三个 region 的 block/字长元数据，不访问 mailbox；
+`otp probe otp|cust|priv` 读取所选完整块，退出前清零暂存缓冲，然后只输出
+字节数与非零字节计数，绝不把 OTP 内容打印到串口；`otp close` 清理描述。
+命令没有写操作，启动阶段只注册描述符，不调用 OTP API。
+
+`test_otp_shell.c` 用模型验证命令元数据、空参数、未打开/重复 open、只读
+status、三 region 完整长度 probe、非零计数、错误传播、分配失败、缓冲
+擦除、无关 region 拒绝及 close；6 份命令错误实现均编译成功并被测试
+拒绝。完整 nvmem 回归、Pi 4B 配置依赖隔离及真实 BSP ARM64 镜像构建
+通过；镜像符号包含 `g_raspi4b_otp_command` 与只读 OTP API，
+`sinxos_shell_main` 反汇编无直接 OTP API 调用。普通 ELF SHA-256 为
+`ab770966f59f5b97c9bef2994335f863e5b93e7b78fa20c68e96cc25b395e83e`，镜像为
+`64788f16d6ed8516fd0169768823d576f8535ade87d38682a73bcc233f7add8d`。
+
+证据在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-otp-cli-20261222-arm64`，
+归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-otp-cli-20261222-final-archive`，
+含 1,100 个普通文件、3 个符号链接和逐文件清单，校验后清理 `_build`。
+尚未在真实 Pi 4B 执行 `otp probe`，也未验证实际 OTP 区域内容、写保护、
+EEPROM/bootloader 更新或恢复；`hardware_verified=false`，全部 20 类硬件
+目标仍未完成。

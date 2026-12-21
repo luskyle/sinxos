@@ -373,6 +373,10 @@ clock31 acquire/set_rate/release，精确分频、串行释放、故障重试和
   才发布原始字。实现严格只读，DTB 的 `rw` 不会开启写入口；7 份反向
   控制与 ARM64 强制四 API ELF 通过，尚无 boot 调用、设备节点或真机 OTP
   读取，EEPROM 更新和 PoE/电源控制仍未实现。
+  新增默认关闭的 `RASPI4B_OTP_CLI`，注册 `otp open|status|close|probe
+  otp|cust|priv`；probe 读取完整块、擦除缓冲后仅输出了字节数与非零计数，
+  不打印 OTP 值，也没有写命令。6 份命令反向控制与 ARM64 真实镜像构建
+  通过；启动只注册命令，不触 mailbox，真机读取验收仍需人工执行 probe。
 
 ### 阶段 2：DMA、电源与存储基础（真机部分验证）
 

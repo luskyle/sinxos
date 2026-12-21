@@ -21,3 +21,6 @@ OTP 读取验收。
 
 主机测试：`./tests/nvmem/run_tests.sh`，覆盖参数、对齐/边界、单/多块读取、
 请求内容、短响应、mailbox 失败、分配失败和失败不发布。
+默认关闭的 `RASPI4B_OTP_CLI` 另注册 `otp open|status|close|probe REGION`；
+probe 读取完整块后擦除暂存，只报告字节数与非零计数，不向串口打印 OTP
+内容，也不提供任何写命令。

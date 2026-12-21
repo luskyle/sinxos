@@ -4,8 +4,9 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 core_binary="$(mktemp)"
 board_binary="$(mktemp)"
+shell_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${core_binary}" "${board_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${core_binary}" "${board_binary}" "${shell_binary}" "${fixture}"' EXIT
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
@@ -47,3 +48,12 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
   "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
   "${libfdt}/fdt_check.c" -o "${board_binary}"
 "${board_binary}" "${fixture}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/firmware/dev_include" -I"${root}/tests/nvmem/include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/nvmem/test_otp_shell.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_otp_shell.c" \
+  -o "${shell_binary}"
+"${shell_binary}"

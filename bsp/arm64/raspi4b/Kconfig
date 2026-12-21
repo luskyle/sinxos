@@ -1115,6 +1115,15 @@ config RASPI4B_OTP
 	  read-only chunked access. Initialization performs no mailbox request
 	  and no boot call or device node is created. OTP writes are not exposed.
 
+config RASPI4B_OTP_CLI
+	bool "Register the read-only Pi 4B OTP probe shell command"
+	depends on RASPI4B_OTP
+	default n
+	help
+	  Register 'otp open|status|close|probe otp|cust|priv'.  Probe reads a
+	  whole block and emits only byte/nonzero counts after erasing its buffer;
+	  no OTP bytes are printed and no write command is provided.
+
 config RASPI4B_LED_CONTROL
 	bool "Enable explicit Raspberry Pi 4B ACT/PWR LED control"
 	depends on RASPI4B_FIRMWARE
