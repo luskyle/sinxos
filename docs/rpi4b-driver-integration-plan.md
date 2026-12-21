@@ -1562,3 +1562,17 @@ FAULT仅由owner修复后显式recover清除且不重放数据。独立模型覆
 镜像无入口；hardware_verified=false。下一步接入UART2..5的clock19/clock20、
 GIC153、GPIO ALT4租约和板级会话，再做指定波特率/流控接线与真机收发验收；
 全部20类硬件目标仍未完成。
+
+2026-12-22 UART2..5板级总线和CPRMAN时钟组合：新增默认关闭的
+`RASPI4B_UART_BUS`和`RASPI4B_UART_CLOCK`。总线按DTB/原pin→平台时钟→
+PL011停止快照→整组ALT4租约顺序初始化，两针路线拒绝流控，四针路线允许
+自动RTS/CTS；每次数据操作前核对pin，仅健康核心故障可在线recover，其他
+故障和清理失败保留至recover_close，按核心→pin→平台顺序释放。时钟适配器
+以调用者持续APB范围为契约，在acquire/release前后只读核对clock20，并从
+振荡器取得/恢复固定clock19租约；失败保留acquired/FAULT供显式重试，不把单次
+观察当作持续证明。新测试覆盖顺序、引脚、流控、MMIO/平台/清理故障和漂移，
+14份反向控制编译后被拒绝，完整serial回归与Pi 4B配置隔离通过。真实BSP
+ARM64生成库、普通ELF/raw镜像及强制十一API ELF，普通镜像无入口、强制ELF
+未解析符号为空；hardware_verified=false。仍无全局板级对象/启动调用、共享
+GIC153中断消费、OS/termios、实际接线电气和真机收发验收；全部20类硬件目标
+仍未完成。

@@ -45,6 +45,30 @@ config RASPI4B_UART_RESOURCES
 	  not alter the console, acquire clocks/IRQs/pins, access MMIO, register
 	  a device or enable disabled DTB nodes.
 
+config RASPI4B_UART_BUS
+	bool "Build the Raspberry Pi 4B PL011 UART2..5 resource lifecycle"
+	depends on RASPI4B_UART_RESOURCES && PL011_UART
+	depends on RASPI4B_PINCTRL && BCM2711_PINCTRL
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Compose validated UART2..5 resources, a shared pinctrl lease, the
+	  bounded polled PL011 core and an explicit clock platform contract.
+	  Acquire clocks before the stopped snapshot, lease/apply ALT4 pins only
+	  after it, recheck pins before data access, and retain failed cleanup
+	  for explicit recovery close. No IRQ, DMA, OS node or boot call.
+
+config RASPI4B_UART_CLOCK
+	bool "Bind Pi 4B UART2..5 to CPRMAN UARTCLK and APB range contracts"
+	depends on RASPI4B_UART_BUS && BCM2711_CPRMAN
+	default n
+	help
+	  Supply the UART bus platform callbacks with an exclusive fixed
+	  oscillator clock19 lease and read-only clock20 observations constrained
+	  by the caller's continuous APB range. Restore clock19 and verify the
+	  mapping on release; retain faults for explicit retry. No boot adapter,
+	  power-domain, GPIO or physical serial acceptance is created.
+
 config RASPI4B_UART_IRQ_SELFTEST
 	bool "Test hardware PL011 interrupt receive under watchdog protection"
 	depends on RASPI4B_UART_IRQ_RX && RASPI4B_PM

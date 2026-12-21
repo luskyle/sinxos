@@ -107,3 +107,32 @@ ARM64 配置构建真实库、普通 ELF/raw 镜像和强制十 API ELF，强制
 该核心仍不取得 UART2..5 的 clock19/clock20、共享 IRQ153 或 GPIO 引脚，
 也不提供 UART PWM/调制、DMA、TX/RX IRQ、termios 或 OS 字符设备；尚无
 板级调用、实际 CTS/RTS 电气或真机收发验收，`hardware_verified=false`。
+
+## Pi 4B UART2..5 总线与时钟组合（2026-12-22）
+
+`bsp/arm64/raspi4b/src/raspi4b_uart_bus.c/.h` 通过默认关闭的
+`CONFIG_RASPI4B_UART_BUS` 组合真实 DTB 资源、受限 pinctrl、PL011 轮询核心和
+外部平台时钟契约。初始化顺序为资源/原引脚校验→平台取得 UARTCLK 与 APB
+控制→PL011 只读停止快照→整组 ALT4 引脚租约/写入；此时不启动收发、IRQ 或
+DMA。两针路线只允许无流控，四针 CTS/RTS 路线才允许启用自动流控。
+
+configure/write/read/flush 前都核对完整引脚租约；核心或引脚故障锁存于总线，
+健康的“仅核心故障”可由 `recover` 恢复原停止快照后继续使用同一租约。引脚
+漂移或清理失败必须显式 `recover_close`：先恢复/注销 PL011，再恢复并释放
+引脚，最后释放时钟平台；任一步失败均保留总线，不重放数据或提前放弃资源。
+
+`raspi4b_uart_clock.c/.h` 通过 `CONFIG_RASPI4B_UART_CLOCK` 提供平台回调。
+acquire 先用调用者声明的连续 APB 范围只读核对 clock20，再通过 CPRMAN
+取得不限速于上限的固定振荡器 clock19 租约，返回实际 UARTCLK，随后复核
+APB；失败则回滚已取得的 clock19 并保留可恢复状态。release 在恢复 clock19
+前后复核 APB，释放失败保留 acquired/FAULT 供重试。APB 的连续范围仍由调用者
+负责，单次观察不是持续保证。
+
+`tests/serial/test_uart_bus.c` 与 `test_uart_clock.c` 覆盖组合顺序、两/四针和
+pull、MMIO/引脚/平台故障、CTS 超时恢复、引脚漂移、各阶段关闭失败与重试，
+以及 clock19 固定租约、clock20 前后观测、预存租约拒绝、回滚和释放故障。
+14份板级总线/时钟反向控制均编译成功并被断言拒绝；完整 serial 回归、Pi 4B
+配置隔离通过。真实 BSP ARM64 构建生成库、普通 ELF/raw 镜像和强制十一 API
+ELF，普通镜像无总线/时钟入口，强制 ELF `nm -u` 为空。尚无全局板级实例化、
+boot/OS 调用、共享 GIC153 中断消费、真实 CTS/RTS 接线或真机收发验收；
+`hardware_verified=false`。

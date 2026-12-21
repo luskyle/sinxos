@@ -2626,3 +2626,19 @@ MMIO和清理失败、停止时FIFO清空、外部漂移、恢复顺序、FAULT�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pl011-uart-20261222-reverse`。
 核心尚未接入UART2..5的clock/IRQ/pin provider，无真实CTS/RTS电气、OS节点或
 真机收发证据，hardware_verified=false。
+
+UART2..5板级总线与时钟回归（2026-12-22）：新增`test_uart_bus.c`和
+`test_uart_clock.c`，直接链接真实UART资源、PL011核心、总线组合和CPRMAN
+时钟适配器。覆盖初始化顺序、两针/四针ALT4与pull、无CTS引脚拒绝流控、
+数据前pin核对、核心MMIO/CTS故障、在线recover、pin漂移、pinctrl/platform
+各阶段关闭失败及recover_close；时钟侧覆盖clock19固定租约、clock20前后
+范围观测、预存租约拒绝、取得/释放回滚、漂移和失败状态保留。14份板级总线/
+时钟反向控制均编译成功并被断言拒绝；完整serial回归与Pi 4B配置隔离通过。
+真实BSP ARM64配置启用`RASPI4B_UART_BUS`与`RASPI4B_UART_CLOCK`后生成库、
+普通ELF/raw镜像和强制十一API ELF，普通镜像无组合入口，强制ELF `nm -u`
+为空。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-bus-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-bus-20261222-reverse`。
+连续APB范围仍由调用者保证，尚无全局板级实例、共享GIC153 IRQ、OS节点、
+真实CTS/RTS接线或真机收发，hardware_verified=false。
