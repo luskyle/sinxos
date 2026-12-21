@@ -27,6 +27,7 @@ struct model_s
 {
   uint32_t ctl;
   uint32_t div;
+  uint32_t parent_hz;
   unsigned int reads;
   unsigned int writes;
   unsigned int barriers;
@@ -143,8 +144,14 @@ static void relax(void *context)
     }
 }
 
+static uint32_t parent_hz(void *context)
+{
+  assert(context == &model);
+  return model.parent_hz;
+}
+
 static struct bcm2711_pcm_clock_ops_s ops =
-  {read_reg, write_reg, barrier, relax, &model};
+  {read_reg, write_reg, barrier, relax, &model, parent_hz};
 
 static void reset(uint32_t ctl, uint32_t div)
 {
@@ -152,6 +159,7 @@ static void reset(uint32_t ctl, uint32_t div)
   memset(&clock, 0, sizeof(clock));
   model.ctl = ctl;
   model.div = div;
+  model.parent_hz = 54000000;
 }
 
 int main(void)
@@ -228,6 +236,7 @@ int main(void)
   assert(bcm2711_pcm_clock_uninitialize(&clock) == -ENODEV);
 
   reset(6, 0x3000);
+  model.parent_hz = 750000000;
   assert(bcm2711_pcm_clock_initialize(&clock, &ops, 750000000, 6) == 0);
   assert(bcm2711_pcm_clock_set_rate(&clock, 1536000, &actual) == 0);
   assert(actual == 1536000 && model.div == 2000000);
@@ -276,6 +285,14 @@ int main(void)
   assert(clock.fault && model.writes == 0);
   assert(bcm2711_pcm_clock_recover(&clock) == 0);
   assert(model.ctl == 6 && model.div == 0x3000);
+
+  reset(6, 0x3000);
+  assert(bcm2711_pcm_clock_initialize(&clock, &ops, 54000000, 1) == 0);
+  model.parent_hz = 54000001;
+  assert(bcm2711_pcm_clock_set_rate(&clock, 1536000, &actual) == -EAGAIN);
+  assert(clock.fault && model.writes == 0);
+  model.parent_hz = 54000000;
+  assert(bcm2711_pcm_clock_recover(&clock) == 0 && !clock.fault);
 
   reset(6, 0x3000);
   assert(bcm2711_pcm_clock_initialize(&clock, &ops, 54000000, 1) == 0);

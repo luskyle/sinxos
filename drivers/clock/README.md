@@ -104,7 +104,7 @@ clock31的CTL `0x098`/DIV `0x09c`；只读`get_clock`现可观察id31，但通�
 `enable_clock`明确以`-ENOTSUP`拒绝PCM，避免把“只规划上界”的旧入口当作
 精确定频。调用者必须独占控制器/clock31、保持consumer停止并保证传入
 `parent_hz`在整个会话持续稳定；本对象只接受Linux PCM父源集合中的xosc
-(source1)或PLLD_PER(source6)，不修改PLL，不授予父时钟所有权。
+(source1)或PLLD_PER(source6)，不修改PLL，不授予父时钟所有权。可选`ops.parent_hz`在初始化、改频、停机和恢复事务前后复核实际父频率；与租约值不符返回`-EAGAIN`并保留FAULT，仍不把它称为持续PLL锁。
 
 分频求解要求`parent_hz*4096/requested_hz`为整数且位于MASH可表达的
 `8192..0xfff000`范围，返回12.12编码和精确平均速率；不能精确表达的范围

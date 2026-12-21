@@ -121,6 +121,13 @@ struct bcm2711_pcm_clock_ops_s
   void (*barrier)(void *context);
   void (*relax)(void *context);
   void *context;
+  /* Optional bounded, side-effect-free parent-rate observation. When set,
+   * the driver checks it before and after every mutating transaction and
+   * retains FAULT on a mismatch. It does not provide a continuous lease by
+   * itself; the caller still owns PLL/source stability. NULL preserves the
+   * explicit caller-contract mode used by existing models.
+   */
+  uint32_t (*parent_hz)(void *context);
 };
 
 struct bcm2711_pcm_clock_s

@@ -761,6 +761,13 @@ static bool pcm_clock_valid(const struct bcm2711_pcm_clock_s *clock)
   return clock != NULL && clock->identity == clock && clock->ready;
 }
 
+static int pcm_parent_check(struct bcm2711_pcm_clock_s *clock)
+{
+  return clock->ops.parent_hz == NULL ||
+         clock->ops.parent_hz(clock->ops.context) == clock->parent_hz ?
+         0 : -EAGAIN;
+}
+
 static int pcm_read(struct bcm2711_pcm_clock_s *clock, unsigned int offset,
                     uint32_t *value)
 {
@@ -879,7 +886,9 @@ int bcm2711_pcm_clock_initialize(struct bcm2711_pcm_clock_s *clock,
   result.ops = *ops;
   result.parent_hz = parent_hz;
   result.source = source;
-  int ret = pcm_read(&result, PCM_CTL_OFFSET, &result.original_ctl);
+  int ret = pcm_parent_check(&result);
+  if (ret == 0)
+    ret = pcm_read(&result, PCM_CTL_OFFSET, &result.original_ctl);
   if (ret == 0)
     {
       ret = pcm_read(&result, PCM_DIV_OFFSET, &result.original_div);
@@ -891,6 +900,8 @@ int bcm2711_pcm_clock_initialize(struct bcm2711_pcm_clock_s *clock,
     {
       ret = -EBUSY;
     }
+  if (ret == 0)
+    ret = pcm_parent_check(&result);
   if (ret < 0)
     {
       return ret;
@@ -992,10 +1003,16 @@ int bcm2711_pcm_clock_set_rate(struct bcm2711_pcm_clock_s *clock,
     {
       return -EBUSY;
     }
+  int ret = pcm_parent_check(clock);
+  if (ret < 0)
+    {
+      clock->fault = true;
+      return ret;
+    }
   uint32_t divider;
   uint32_t actual;
-  int ret = bcm2711_pcm_clock_divider(clock->parent_hz, requested_hz,
-                                      &divider, &actual);
+  ret = bcm2711_pcm_clock_divider(clock->parent_hz, requested_hz,
+                                  &divider, &actual);
   if (ret < 0)
     {
       return ret;
@@ -1014,6 +1031,8 @@ int bcm2711_pcm_clock_set_rate(struct bcm2711_pcm_clock_s *clock,
       clock->fault = true;
       return -EUCLEAN;
     }
+  if (ret == 0)
+    ret = pcm_parent_check(clock);
   if (ret < 0)
     {
       clock->fault = true;
@@ -1062,6 +1081,8 @@ int bcm2711_pcm_clock_set_rate(struct bcm2711_pcm_clock_s *clock,
     {
       ret = -EUCLEAN;
     }
+  if (ret == 0)
+    ret = pcm_parent_check(clock);
   if (ret < 0)
     {
       return pcm_fail(clock, ret);
@@ -1085,13 +1106,19 @@ int bcm2711_pcm_clock_stop(struct bcm2711_pcm_clock_s *clock)
     {
       return -EUCLEAN;
     }
+  int ret = pcm_parent_check(clock);
+  if (ret < 0)
+    {
+      clock->fault = true;
+      return ret;
+    }
   if (!clock->active)
     {
       return 0;
     }
   uint32_t ctl;
   uint32_t div;
-  int ret = pcm_read(clock, PCM_CTL_OFFSET, &ctl);
+  ret = pcm_read(clock, PCM_CTL_OFFSET, &ctl);
   if (ret == 0)
     {
       ret = pcm_read(clock, PCM_DIV_OFFSET, &div);
@@ -1119,6 +1146,8 @@ int bcm2711_pcm_clock_stop(struct bcm2711_pcm_clock_s *clock)
     {
       ret = pcm_verify_pair(clock, target, div);
     }
+  if (ret == 0)
+    ret = pcm_parent_check(clock);
   if (ret < 0)
     {
       return pcm_fail(clock, ret);
@@ -1149,6 +1178,8 @@ int bcm2711_pcm_clock_restore(struct bcm2711_pcm_clock_s *clock)
     }
   int ret = pcm_verify_pair(clock, clock->current_ctl,
                             clock->current_div);
+  if (ret == 0)
+    ret = pcm_parent_check(clock);
   if (ret < 0)
     {
       clock->fault = true;
@@ -1160,6 +1191,12 @@ int bcm2711_pcm_clock_restore(struct bcm2711_pcm_clock_s *clock)
     {
       clock->fault = true;
       return -EUCLEAN;
+    }
+  ret = pcm_parent_check(clock);
+  if (ret < 0)
+    {
+      clock->fault = true;
+      return ret;
     }
   return 0;
 }
