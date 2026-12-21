@@ -1498,3 +1498,15 @@ test_vpu_clock/test_bsp_board覆盖范围/故障/保留/状态/MMIO边界，11�
 强制六API ELF通过，普通镜像无board入口。连续时钟仍须外部证明，尚无真实
 总线收发、电气/DEL范围、Sr波形或接线验收，hardware_verified=false；全部
 20类硬件目标仍未完成。
+
+2026-12-22 normal SPI板级VPU范围组合：新增默认关闭的RASPI4B_SPI_BOARD及
+只读raspi4b_spi_vpu_clock。调用者明确给出连续VPU范围及两个native-CS设备
+ID；acquire/release只读CPRMAN clock20并核对源/父频/观测范围/故障，不写
+VPU/PLL/gate。board读取资源signal_mask对应的五路原始pin，绑定direct
+MMIO/ARM generic timer与1us relax，并按等范围(fixed)或宽范围(ceiling)调用
+既有SPI bus；不探测、不注册、不启用禁用DTB。bus清理失败保留供recover_close，
+close不重放。test_vpu_clock/test_bsp_board覆盖范围/模式/故障/保留/MMIO边界，
+12份反向控制编译后被拒绝；完整SPI回归、Pi 4B配置隔离及真实BSP ARM64普通
+ELF/raw镜像/强制六API ELF通过，普通镜像无board入口，hardware_verified=false。
+连续时钟仍为调用者契约，尚无真实DTB/接线、设备时序/波形或真机收发验收；
+全部20类硬件目标仍未完成。

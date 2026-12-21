@@ -418,3 +418,29 @@ ELF；独立ELF实际带入AUX资源、核心、GPIO、pinctrl及 `pinctrl_outpu
 AUX门控/时钟platform provider或可写板级pinctrl policy、task mutex、OS适配/
 节点/启动入口、Pi 4B SPI2路由、CPHA1/native CS或指定外设/逻辑分析仪/真机
 验收；模型与链接结果不表示物理SPI可用。
+
+2026-12-22，normal SPI新增默认关闭的 `RASPI4B_SPI_BOARD` 与只读
+`raspi4b_spi_vpu_clock`。适配器要求调用者显式提供覆盖整个会话及失败恢复的
+连续VPU范围`minimum_hz..maximum_hz`；initialize不访问MMIO，acquire只接受
+resources.clock_id=20，读取已初始化CPRMAN的VPU状态/父源/速率并拒绝fault、
+未启用/无效源、零/超界或范围外观测，然后返回`maximum_hz`。等范围由board
+调用`raspi4b_spi_bus_initialize`并按固定父频解释；宽范围调用显式
+`raspi4b_spi_bus_initialize_ceiling`并只把它当成持续上界。release再次读取
+核对，漂移返回`-EUCLEAN`并保留acquired/fault供修复后重试；适配器不写VPU、
+PLL或gate，观测本身不是连续lease。
+
+`raspi4b_spi_board_initialize`校验FDT/bus 0..6、CPRMAN、全局可写板级
+pinctrl、资源clock20与实际映射，按资源`signal_mask`读取MISO/MOSI/SCLK/
+CS0/CS1的精确原状态；绑定0x18 normal SPI窗口的有界getreg32/putreg32+DSB、
+ARM generic timer `now_us`、1us relax和调用者提供的两个native-CS OS设备ID，
+再将完整配置交给fixed或ceiling bus入口。初始化不发事务、不探测未知地址、
+不注册spi_dev_s、不启用禁用DTB；bus清理失败保留board供显式recover_close。
+helper从当前FDT和已初始化全局CPRMAN取poll 100000、timeout 100ms、mutex
+100ms，但设备ID和连续VPU范围仍由调用者显式给出。
+
+`tests/spi/run_tests.sh` 新增`test_vpu_clock.c`与`test_bsp_board.c`：覆盖范围/
+故障/重复获取/漂移释放、五信号原状态、显式ID、fixed与ceiling路径选择、
+MMIO越界、timer/relax、保留初始化、状态只读和外部fault/恢复关闭。12份
+反向控制均编译成功并被断言拒绝；完整SPI回归、配置隔离及真实BSP ARM64普通
+ELF/raw镜像/强制六API ELF通过，强制ELF无未解析符号，普通镜像无board入口。
+连续VPU范围、真实DTB/接线、外设/电气时序、Sr/SCLK波形与真机收发仍未验收。

@@ -8111,3 +8111,33 @@ ELF、raw镜像及强制六I²C board/VPU API ELF，强制ELF `nm -u`为空；�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-board-20261222-reverse`。
 仍需外部证明连续VPU范围、真实DTB/接线/外设、电气与DEL时序、实际Sr波形及
 真机节点收发验收；`hardware_verified=false`，I²C及全部20类硬件目标仍未完成。
+
+2026-12-22：normal SPI只读VPU范围适配器与板级组合。新增默认关闭的
+`RASPI4B_SPI_BOARD`及`raspi4b_spi_vpu_clock`。适配器要求调用者显式提供覆盖
+会话和故障恢复的连续VPU范围，acquire只接受clock20并读取CPRMAN状态/源/
+父频/速率，拒绝fault、无效源、零/超界或范围外rate；release重观测并保留
+acquired/fault于漂移或读取失败。等范围走fixed入口，宽范围只走显式ceiling
+入口；不写VPU/PLL/gate，单次观测或固件limits不是lease。
+
+板级组合校验FDT/bus、CPRMAN与全局可写板级pinctrl，按资源signal_mask读取
+MISO/MOSI/SCLK/CS0/CS1的精确原状态，绑定0x18 SPI窗口的有界MMIO/DSB、ARM
+generic timer与1us relax，并由调用者显式提供两个native-CS OS设备ID，再将
+完整配置交给既有resources/master/bus生命周期。初始化不发事务、不探测未知
+地址、不注册`spi_dev_s`、不启用禁用DTB；bus清理失败保留board供
+recover_close。helper从FDT/全局CPRMAN取poll 100000、timeout 100ms、mutex
+100ms默认值，但设备ID和连续VPU范围仍为调用者显式输入。
+
+`test_vpu_clock.c`与`test_bsp_board.c`覆盖范围/故障/模式选择/保留/状态/
+MMIO边界；12份反向控制均编译成功并被断言拒绝，完整SPI回归和Pi 4B配置
+隔离通过。启用SPI_BOARD及真实firmware/CPRMAN/PWM/I²C配置的ARM64构建生成
+真实库、普通ELF、raw镜像及强制六SPI board/VPU API ELF，强制ELF `nm -u`
+为空，普通镜像未链接board入口。普通ELF SHA-256
+`a49268396b944d53e467a06ae7533fd9c7a093a27ead2a7bdcd2309aa10606bb`，raw镜像
+`30f85efd2175b92f6791985326299b36be1a7a378bbb9bddc1427b1752961e0e`，强制ELF
+`7f23d316bc0d07e1241e00930b17903f8a7c001fa12a08176ae8aa823ae917fd`。
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-spi-board-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-spi-board-20261222-reverse`。
+仍需外部证明连续VPU范围，真实DTB/受控接线、外设电气/SCLK波形、IRQ/DMA及
+真机收发验收；`hardware_verified=false`，SPI及全部20类硬件目标仍未完成。

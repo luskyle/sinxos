@@ -573,6 +573,18 @@ config RASPI4B_SPI_BUS
 	  close recovery. No DTB enable, node registration or board pin writes
 	  are supplied by this option.
 
+config RASPI4B_SPI_BOARD
+	bool "Compose a Pi 4B normal SPI bus with explicit VPU clock-range admission"
+	depends on RASPI4B_SPI_BUS && BCM2711_CPRMAN && RASPI4B_PINCTRL && RASPI4B_FIRMWARE
+	default n
+	help
+	  Bind one validated normal SPI resource to global writable pinctrl,
+	  exact original signal pins, direct MMIO/ARM generic timer callbacks and
+	  a read-only CPRMAN VPU clock20 range adapter. Caller supplies explicit
+	  continuous bounds and native-CS device IDs; equal bounds use the fixed
+	  path and wider bounds use the ceiling path. No VPU/PLL write, transaction,
+	  registration, DTB enable or boot call is created.
+
 config RASPI4B_EMMC2_SELFTEST
 	bool "Run the Raspberry Pi 4B eMMC2 read-only probe"
 	default n

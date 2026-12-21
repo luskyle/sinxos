@@ -2542,3 +2542,18 @@ raw镜像及保留六个I²C board/VPU API的强制ELF，强制ELF `nm -u`为空
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2c-board-20261222-reverse`。
 连续VPU范围仍为调用者契约，实际收发、电气/DEL、引脚接线/波形与真机SR均
 未验收，hardware_verified=false。
+
+Pi 4B SPI VPU范围与板级provider回归（2026-12-22）：新增`test_vpu_clock.c`与
+`test_bsp_board.c`，直接链接真实只读SPI VPU适配器和板级组合。覆盖初始化/
+重复、错误资源时钟、CPRMAN fault、无效源/父频、零/超界/范围外rate、重复
+acquire、漂移/读取失败保留，五信号原状态、显式CS设备ID、fixed/ceiling选择、
+MMIO边界、timer/relax、bus保留后的恢复、状态只读与外部fault关闭。12份反向
+控制均编译成功并被断言拒绝；完整SPI回归和Pi 4B配置隔离通过。启用
+SPI_BOARD及真实firmware/CPRMAN/PWM/I²C配置的ARM64构建生成真实库、普通ELF/
+raw镜像及强制六SPI board/VPU API ELF，强制ELF `nm -u`为空，普通镜像无
+未使用board入口。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-spi-board-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-spi-board-20261222-reverse`。
+连续VPU范围仍由调用者负责，真实DTB/接线、外设时序、SCLK波形和真机收发
+未验收，hardware_verified=false。

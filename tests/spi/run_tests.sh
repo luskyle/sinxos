@@ -10,9 +10,11 @@ aux_bus_binary="$(mktemp)"
 board_binary="$(mktemp)"
 master_binary="$(mktemp)"
 bus_binary="$(mktemp)"
+vpu_clock_binary="$(mktemp)"
+bsp_board_binary="$(mktemp)"
 fixture="$(mktemp)"
 aux_fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${aux_binary}" "${aux_board_binary}" "${aux_bus_binary}" "${board_binary}" "${master_binary}" "${bus_binary}" "${fixture}" "${aux_fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${aux_binary}" "${aux_board_binary}" "${aux_bus_binary}" "${board_binary}" "${master_binary}" "${bus_binary}" "${vpu_clock_binary}" "${bsp_board_binary}" "${fixture}" "${aux_fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -136,3 +138,27 @@ for optional in 0 1; do
     "${libfdt}/fdt_check.c" -o "${bus_binary}"
   "${bus_binary}" "${fixture}"
 done
+
+gcc -std=c11 -D_DEFAULT_SOURCE -DCONFIG_SPI_EXCHANGE \
+  -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/spi/include" -I"${root}/tests/i2c/include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/spi/test_vpu_clock.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_spi_vpu_clock.c" \
+  -o "${vpu_clock_binary}"
+"${vpu_clock_binary}"
+
+gcc -std=c11 -D_DEFAULT_SOURCE -DCONFIG_SPI_EXCHANGE \
+  -DCONFIG_RASPI4B_SPI_BOARD -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/spi/include" -I"${root}/tests/gpio/include" \
+  -I"${root}/tests/i2c/include" -I"${root}/tests/clock/include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/spi/test_bsp_board.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_spi_vpu_clock.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_spi_board.c" \
+  -o "${bsp_board_binary}"
+"${bsp_board_binary}"
