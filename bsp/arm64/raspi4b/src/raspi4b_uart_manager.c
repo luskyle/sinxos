@@ -66,7 +66,11 @@ static int slot_notify(void *argument)
       return -EINVAL;
     }
   int ret = slot->notify(slot->notify_argument);
-  pl011_uart_dev_signal(&slot->stream, ret < 0);
+  int signal = pl011_uart_dev_signal(&slot->stream, ret < 0);
+  if (ret == 0 && signal < 0)
+    {
+      ret = signal;
+    }
   return ret;
 }
 

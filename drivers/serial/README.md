@@ -335,3 +335,30 @@ ELF包含实际board init调用链，强制四boot API ELF无未解析符号。�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-poll-20261222-reverse`。
 仍无termios、阻塞read/write唤醒、行规则、TX IRQ/DMA、UART PWM/调制或真机
 节点poll/收发验收，`hardware_verified=false`。
+
+## PL011 独占设备有界阻塞读（2026-12-22）
+
+`pl011_uart_dev`注册时为每个独占设备初始化read等待信号量。read已配置后先用
+lower只读ready查询：有数据时进入原有完整请求读取；空读时在`O_NONBLOCK`下
+立即返回`-EAGAIN`，否则发布waiter、释放设备互斥锁并按configured timeout执行
+相对期限`nxsem_tickwait`。RX通知可提交最多一个待消费唤醒；唤醒后重新核对
+configured、fault和ready，再决定读取、继续按剩余期限等待或返回。
+
+若ready报告lower故障，上层锁存FAULT并返回`-EUCLEAN`；超时、信号中断和空
+非阻塞读均清零整段调用者缓冲并保持可重试。仍有阻塞waiter时normal close、
+unregister和recover_close拒绝拆除；register的信号量初始化失败会清理互斥锁
+且不发布节点。`pl011_uart_dev_signal`现返回错误：轮询仍先通知，等待者只在
+当前计数为零时提交一个token；管理器把唤醒提交失败传回RX IRQ owner以保留
+故障和恢复路径。
+
+设备与管理器测试覆盖初值ready、空非阻塞、释放锁等待、单token唤醒、配置期限
+超时、信号中断、ready故障、等待中关闭、信号量初始化失败、缓冲清零和通知
+错误传播。12份阻塞读反向控制均编译成功并被断言拒绝；完整serial回归及真实
+BSP ARM64完整UART栈构建通过，普通ELF包含`wait_readable`与
+`nxsem_tickwait`，强制ELF `nm -u`为空。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-blocking-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-blocking-20261222-reverse`。
+本次只覆盖空读到有数据的有界阻塞；非空`O_NONBLOCK`仍沿用lower完整请求读取，
+尚无termios/VMIN/VTIME、部分raw读、行规则、阻塞写、TX IRQ/DMA、UART PWM/
+调制或真机节点验收，`hardware_verified=false`。

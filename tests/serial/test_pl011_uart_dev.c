@@ -25,6 +25,12 @@ static bool g_interrupt;
 static int g_register_error;
 static int g_unregister_result;
 static unsigned int g_poll_notify_calls;
+static int g_semaphore_count;
+static int g_semaphore_init_error;
+static unsigned int g_tickwait_calls;
+static clock_t g_ticks;
+static struct pl011_uart_dev_s *g_wait_device;
+static int g_wait_mode;
 
 bool up_interrupt_context(void) { return g_interrupt; }
 
@@ -108,6 +114,60 @@ struct model_s
 };
 
 static struct model_s g_model;
+
+int nxsem_init(sem_t *sem, int pshared, unsigned int value)
+{
+  assert(sem != NULL && pshared == 0);
+  if (g_semaphore_init_error < 0) return g_semaphore_init_error;
+  *sem = (int)value;
+  g_semaphore_count = (int)value;
+  return 0;
+}
+
+int nxsem_destroy(sem_t *sem) { (void)sem; return 0; }
+
+int nxsem_post(sem_t *sem)
+{
+  assert(sem != NULL);
+  *sem += 1;
+  g_semaphore_count++;
+  return 0;
+}
+
+int nxsem_get_value(sem_t *sem, int *value)
+{
+  assert(sem != NULL && value != NULL);
+  *value = *sem;
+  return 0;
+}
+
+clock_t clock_systime_ticks(void) { return g_ticks; }
+
+int nxsem_tickwait(sem_t *sem, uint32_t delay)
+{
+  (void)sem;
+  assert(g_wait_device != NULL && !g_lock_held && delay > 0);
+  g_tickwait_calls++;
+  switch (g_wait_mode)
+    {
+      case 1:
+        g_model.ready_state = 1;
+        assert(pl011_uart_dev_signal(g_wait_device, false) == 0);
+        assert(*sem == 1 && g_semaphore_count == 1);
+        *sem = 0;
+        g_semaphore_count = 0;
+        return 0;
+      case 2:
+        g_model.ready_error = -EIO;
+        return 0;
+      case 3:
+        return -ETIMEDOUT;
+      case 4:
+        return -EINTR;
+      default:
+        return -EIO;
+    }
+}
 
 static int model_configure(void *context, uint32_t baud_hz,
                            bool flow_control)
@@ -237,6 +297,12 @@ static void reset(void)
   g_register_error = 0;
   g_unregister_result = 0;
   g_poll_notify_calls = 0;
+  g_semaphore_count = 0;
+  g_semaphore_init_error = 0;
+  g_tickwait_calls = 0;
+  g_ticks = 1u;
+  g_wait_device = NULL;
+  g_wait_mode = 0;
 }
 
 static struct pl011_uart_dev_config_s config(uint32_t baud, bool flow)
@@ -261,6 +327,7 @@ int main(void)
   inode.i_private = &dev;
   file.f_inode = &inode;
   second.f_inode = &inode;
+  assert(pl011_uart_dev_signal(&dev, false) == -ENODEV);
   for (unsigned int i = 0; i < sizeof(tx); i++) tx[i] = (uint8_t)i;
 
   assert(pl011_uart_dev_register(NULL, "/dev/ttyS2", &g_ops) == -EINVAL);
@@ -292,6 +359,11 @@ int main(void)
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &g_ops) == -EIO &&
          dev.identity == NULL && !dev.registered);
   g_register_error = 0;
+  g_semaphore_init_error = -ENOMEM;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &g_ops) == -ENOMEM &&
+         dev.identity == NULL && !dev.registered &&
+         g_registered_ops == NULL);
+  g_semaphore_init_error = 0;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &g_ops) == 0);
   assert(g_registered_ops != NULL && g_registered_device == &dev &&
          g_registered_mode == 0666 &&
@@ -378,12 +450,22 @@ int main(void)
   assert(g_registered_ops->close(&file) == -EBUSY && dev.opens == 1 &&
          dev.poll == &pollfd);
   g_model.ready_state = 1;
-  pl011_uart_dev_signal(&dev, false);
+  assert(pl011_uart_dev_signal(&dev, false) == 0);
   assert(g_poll_notify_calls == 2 && pollfd.revents == POLLIN);
-  pl011_uart_dev_signal(&dev, true);
+  assert(pl011_uart_dev_signal(&dev, true) == 0);
   assert(g_poll_notify_calls == 3 && pollfd.revents == POLLERR);
   assert(g_registered_ops->poll(&file, &pollfd, false) == 0 &&
          dev.poll == NULL && pollfd.priv == NULL);
+  dev.waiters = 1;
+  dev.read_wait = 0;
+  g_semaphore_count = 0;
+  assert(pl011_uart_dev_signal(&dev, false) == 0 &&
+         g_semaphore_count == 1 && dev.read_wait == 1);
+  assert(pl011_uart_dev_signal(&dev, false) == 0 &&
+         g_semaphore_count == 1 && dev.read_wait == 1);
+  dev.waiters = 0;
+  dev.read_wait = 0;
+  g_semaphore_count = 0;
   g_model.ready_state = 0;
   g_model.ready_state = 1;
   pollfd.events = POLLIN | POLLOUT;
@@ -393,6 +475,9 @@ int main(void)
          pollfd.revents == (POLLIN | POLLOUT) &&
          g_model.ready_calls == 2 && g_poll_notify_calls == 1);
   assert(g_registered_ops->poll(&file, &pollfd, false) == 0);
+  dev.waiters = 1;
+  assert(g_registered_ops->close(&file) == -EBUSY && dev.opens == 1);
+  dev.waiters = 0;
   file.f_oflags = O_RDONLY;
   pollfd.revents = POLLERR;
   assert(g_registered_ops->poll(&file, &pollfd, true) == 0 &&
@@ -445,6 +530,7 @@ int main(void)
            (unsigned long)&cfg) == 0 && g_model.restores == 1 &&
          g_model.configures == 6 && g_model.flow_control);
 
+  g_model.ready_state = 1;
   assert(g_registered_ops->read(&file, (char *)rx, 23) == 23);
   assert(memcmp(rx, g_model.rx, 23) == 0);
   file.f_oflags = O_WRONLY;
@@ -454,6 +540,49 @@ int main(void)
   assert(g_registered_ops->read(&file, (char *)rx,
            PL011_UART_DEV_MAX_XFER + 1u) == -EINVAL);
   assert(g_registered_ops->read(&file, (char *)&dev, sizeof(dev)) == -EINVAL);
+
+  g_wait_device = &dev;
+  g_model.ready_state = 0;
+  file.f_oflags = O_RDWR | O_NONBLOCK;
+  memset(rx, 0xaa, 8);
+  assert(g_registered_ops->read(&file, (char *)rx, 8) == -EAGAIN);
+  for (unsigned int i = 0; i < 8; i++) assert(rx[i] == 0);
+  assert(g_tickwait_calls == 0 && !dev.fault && !g_lock_held);
+  file.f_oflags = O_RDWR;
+
+  g_ticks = 1u;
+  g_wait_mode = 1;
+  memset(rx, 0xaa, 8);
+  file.f_pos = 0;
+  assert(g_registered_ops->read(&file, (char *)rx, 8) == 8);
+  assert(memcmp(rx, g_model.rx, 8) == 0 && file.f_pos == 8);
+  assert(g_tickwait_calls == 1 && g_semaphore_count == 0 &&
+         dev.waiters == 0 && !g_lock_held);
+
+  g_model.ready_state = 0;
+  g_wait_mode = 3;
+  memset(rx, 0xaa, 8);
+  assert(g_registered_ops->read(&file, (char *)rx, 8) == -ETIMEDOUT);
+  for (unsigned int i = 0; i < 8; i++) assert(rx[i] == 0);
+  assert(g_tickwait_calls == 2 && !dev.fault && dev.waiters == 0);
+
+  g_wait_mode = 4;
+  memset(rx, 0xaa, 8);
+  assert(g_registered_ops->read(&file, (char *)rx, 8) == -EINTR);
+  for (unsigned int i = 0; i < 8; i++) assert(rx[i] == 0);
+  assert(g_tickwait_calls == 3 && !dev.fault && dev.waiters == 0);
+
+  g_wait_mode = 2;
+  memset(rx, 0xaa, 8);
+  assert(g_registered_ops->read(&file, (char *)rx, 8) == -EUCLEAN);
+  for (unsigned int i = 0; i < 8; i++) assert(rx[i] == 0);
+  assert(dev.fault && g_tickwait_calls == 4 && dev.waiters == 0);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0 &&
+         !dev.fault);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+  g_model.ready_state = 1;
+  g_wait_mode = 0;
 
   g_model.read_error = -ETIMEDOUT;
   memset(rx, 0xaa, 32);

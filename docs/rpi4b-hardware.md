@@ -8492,3 +8492,23 @@ IRQ安全`pl011_uart_dev_signal`：已配置会话按读写权限报告`POLLOUT`
 仍未实现termios、阻塞read/write唤醒、行规则、TX IRQ/DMA、UART PWM/调制；
 默认DTB未启用UART2..5，也无真实poll/串口节点验收，`hardware_verified=false`，
 UART及全部20类硬件目标仍未完成。
+
+2026-12-22：PL011独占设备有界阻塞读。设备注册时初始化read等待信号量；空读
+在阻塞模式下释放互斥锁并按configured timeout睡眠，RX通知以单token提交唤醒，
+唤醒后重新核对configured、fault与ready；`O_NONBLOCK`空读立即返回`EAGAIN`，
+ready故障锁存FAULT，超时/中断/错误清零整段缓冲。仍有阻塞waiter时close、
+unregister和recover_close拒绝拆除；信号量初始化失败不发布节点。
+`pl011_uart_dev_signal`改为返回唤醒提交错误，管理器将失败传回RX IRQ owner。
+
+设备和管理器新增12份阻塞读反向控制，均编译成功并被断言拒绝；完整serial
+回归和真实BSP ARM64完整UART栈构建通过，普通ELF实际包含`wait_readable`与
+`nxsem_tickwait`，强制API ELF `nm -u`为空。普通ELF SHA-256
+`cbb5b4a3f5a0e103b3f8dfb96fc18cf72787cc3a989981bd2fa7fd06bef1f531`，raw镜像
+`587ba564afc2d806f57f5a549a811dbd0dc7cbbc97c958fcce80448970c2f14f`，强制ELF
+`1aae498951039de1a0e4a118b1cfe352e27f9f6ce7d074300d1ff097a0e0db82`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-blocking-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-blocking-20261222-reverse`。
+本次只实现空读到有数据的有界阻塞；非空O_NONBLOCK、部分raw读、termios/VMIN/
+VTIME、行规则、阻塞写、TX IRQ/DMA、UART PWM/调制和真机节点验收仍未完成，
+`hardware_verified=false`，UART及全部20类硬件目标仍未完成。

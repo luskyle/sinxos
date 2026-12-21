@@ -7,6 +7,7 @@
 #include "sinxos/errno.h"
 #include "sinxos/fcntl.h"
 #include "sinxos/fs/fs.h"
+#include "sinxos/libs/clock.h"
 #include "sinxos/poll.h"
 #include "sinxos/string.h"
 
@@ -55,14 +56,34 @@ static int unlock_error(struct pl011_uart_dev_s *dev, int error)
   return error;
 }
 
-void pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault)
+int pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault)
 {
-  if (dev == NULL || dev->identity != dev || !dev->registered ||
-      dev->poll == NULL)
+  if (dev == NULL || dev->identity != dev || !dev->registered)
     {
-      return;
+      return -ENODEV;
     }
-  poll_notify(&dev->poll, 1, fault ? POLLERR : POLLIN);
+  if (dev->poll != NULL)
+    {
+      poll_notify(&dev->poll, 1, fault ? POLLERR : POLLIN);
+    }
+  if (dev->waiters != 0)
+    {
+      int count;
+      int ret = nxsem_get_value(&dev->read_wait, &count);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (count < 1)
+        {
+          ret = nxsem_post(&dev->read_wait);
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+    }
+  return 0;
 }
 
 static void fail_device(struct pl011_uart_dev_s *dev)
@@ -204,7 +225,7 @@ static int interface_close(struct file *file)
     {
       ret = -EUCLEAN;
     }
-  else if (dev->poll != NULL)
+  else if (dev->poll != NULL || dev->waiters != 0)
     {
       ret = -EBUSY;
     }
@@ -412,6 +433,64 @@ static ssize_t interface_write(struct file *file, const char *buffer,
   return unlock_error(dev, ret);
 }
 
+/* Called with dev->lock held. The lock is released only while waiting and
+ * reacquired before every normal return. A positive result means lower RX is
+ * ready; negative results preserve timeout, signal and lower fault outcomes. */
+static int wait_readable(struct pl011_uart_dev_s *dev, struct file *file)
+{
+  uint32_t total = USEC2TICK(dev->config.timeout_us);
+  if (total == 0)
+    {
+      total = 1;
+    }
+  clock_t start = clock_systime_ticks();
+  for (;;)
+    {
+      int ready = dev->ops.ready(dev->ops.context);
+      if (ready != 0)
+        {
+          return ready;
+        }
+      if ((file->f_oflags & O_NONBLOCK) != 0)
+        {
+          return -EAGAIN;
+        }
+
+      uint32_t elapsed = (uint32_t)(clock_systime_ticks() - start);
+      if (elapsed >= total)
+        {
+          return -ETIMEDOUT;
+        }
+
+      dev->waiters++;
+      ready = dev->ops.ready(dev->ops.context);
+      if (ready != 0)
+        {
+          dev->waiters--;
+          return ready;
+        }
+
+      int ret = unlock_error(dev, 0);
+      if (ret < 0)
+        {
+          dev->waiters--;
+          return ret;
+        }
+      int waited = nxsem_tickwait(&dev->read_wait, total - elapsed);
+      ret = lock_device(dev);
+      if (ret < 0)
+        {
+          dev->waiters--;
+          return ret;
+        }
+      dev->waiters--;
+      if (waited < 0)
+        {
+          return waited;
+        }
+    }
+}
+
 static ssize_t interface_read(struct file *file, char *buffer, size_t length)
 {
   struct pl011_uart_dev_s *dev = device(file);
@@ -447,15 +526,31 @@ static ssize_t interface_read(struct file *file, char *buffer, size_t length)
     }
   else
     {
-      ret = dev->ops.read(dev->ops.context, (uint8_t *)buffer, length,
-                          dev->config.timeout_us);
-      if (ret < 0)
+      int ready = wait_readable(dev, file);
+      if (ready < 0)
         {
-          memset(buffer, 0, length);
+          if (ready == -EUCLEAN || ready == -EIO)
+            {
+              fail_device(dev);
+              ret = -EUCLEAN;
+            }
+          else
+            {
+              ret = ready;
+            }
+        }
+      else
+        {
+          ret = dev->ops.read(dev->ops.context, (uint8_t *)buffer, length,
+                              dev->config.timeout_us);
           if (ret == -EUCLEAN)
             {
               fail_device(dev);
             }
+        }
+      if (ret < 0)
+        {
+          memset(buffer, 0, length);
         }
       else
         {
@@ -573,6 +668,13 @@ int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
   dev->ops = *ops;
   dev->identity = dev;
   dev->registered = true;
+  ret = nxsem_init(&dev->read_wait, 0, 0);
+  if (ret < 0)
+    {
+      (void)nxmutex_destroy(&dev->lock);
+      memset(dev, 0, sizeof(*dev));
+      return ret;
+    }
   ret = register_driver(dev->path, &g_pl011_uart_dev_fops, 0666, dev);
   if (ret > 0)
     {
@@ -580,6 +682,7 @@ int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
     }
   if (ret < 0)
     {
+      (void)nxsem_destroy(&dev->read_wait);
       (void)nxmutex_destroy(&dev->lock);
       memset(dev, 0, sizeof(*dev));
       return ret;
@@ -598,8 +701,8 @@ int pl011_uart_dev_unregister(struct pl011_uart_dev_s *dev)
     {
       return ret;
     }
-  if (dev->opens != 0 || dev->poll != NULL || dev->configured ||
-      dev->fault)
+  if (dev->opens != 0 || dev->poll != NULL || dev->waiters != 0 ||
+      dev->configured || dev->fault)
     {
       ret = -EBUSY;
     }
@@ -618,6 +721,7 @@ int pl011_uart_dev_unregister(struct pl011_uart_dev_s *dev)
   ret = unlock_error(dev, ret);
   if (ret == 0)
     {
+      (void)nxsem_destroy(&dev->read_wait);
       (void)nxmutex_destroy(&dev->lock);
       memset(dev, 0, sizeof(*dev));
     }
@@ -635,7 +739,7 @@ int pl011_uart_dev_recover_close(struct pl011_uart_dev_s *dev)
     {
       return ret;
     }
-  if (dev->opens != 0 || dev->poll != NULL)
+  if (dev->opens != 0 || dev->poll != NULL || dev->waiters != 0)
     {
       ret = -EBUSY;
     }
@@ -654,6 +758,7 @@ int pl011_uart_dev_recover_close(struct pl011_uart_dev_s *dev)
   ret = unlock_error(dev, ret);
   if (ret == 0)
     {
+      (void)nxsem_destroy(&dev->read_wait);
       (void)nxmutex_destroy(&dev->lock);
       memset(dev, 0, sizeof(*dev));
     }

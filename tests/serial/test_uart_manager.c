@@ -49,6 +49,7 @@ static unsigned int g_unregister_calls;
 static unsigned int g_recover_unregister_calls;
 static unsigned int g_signal_calls;
 static int g_notify_error;
+static int g_signal_error;
 static bool g_signal_fault;
 
 static void log_event(char event)
@@ -388,11 +389,12 @@ int pl011_uart_dev_recover_close(struct pl011_uart_dev_s *dev)
   return 0;
 }
 
-void pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault)
+int pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault)
 {
   assert(dev != NULL && dev->identity == dev && dev->registered);
   g_signal_calls++;
   g_signal_fault = fault;
+  return g_signal_error;
 }
 
 static int notify(void *argument)
@@ -439,6 +441,7 @@ static void reset(void)
   g_recover_unregister_calls = 0;
   g_signal_calls = 0;
   g_notify_error = 0;
+  g_signal_error = 0;
   g_signal_fault = false;
 }
 
@@ -535,6 +538,11 @@ int main(void)
            g_manager.slots[0].rx.receiver.arg) == -EIO);
   assert(g_notify_calls == 2 && g_signal_calls == 2 && g_signal_fault);
   g_notify_error = 0;
+  g_signal_error = -EIO;
+  assert(g_manager.slots[0].rx.receiver.notify(
+           g_manager.slots[0].rx.receiver.arg) == -EIO);
+  assert(g_notify_calls == 3 && g_signal_calls == 3 && !g_signal_fault);
+  g_signal_error = 0;
   g_manager.slots[0].rx.fault = true;
   assert(g_ops[0].ready(g_ops[0].context) == -EUCLEAN);
   g_manager.slots[0].rx.fault = false;

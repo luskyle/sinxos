@@ -1662,3 +1662,12 @@ RX通知与软件环查询，并把用户通知失败映射为`POLLERR`。设备
 包含实际poll路径、强制API ELF无未解析符号。仍无termios、阻塞read/write、
 行规则、TX IRQ/DMA或真机poll/串口验收；`hardware_verified=false`，全部20类
 硬件目标仍未完成。
+
+2026-12-22 PL011独占设备有界阻塞读：引入每设备read等待信号量和IRQ安全单
+token提交，空读释放设备锁后按配置超时等待，唤醒重查ready/configured/fault；
+O_NONBLOCK空读返回EAGAIN，超时/EINTR/ready故障与缓冲清零均有测试。等待中
+close、unregister/recover_close拒绝拆除，信号量初始化失败不发布节点，RX通知
+提交错误回传IRQ owner。12份反向控制编译后被拒绝，完整serial和真实BSP ARM64
+完整UART栈链接通过，普通ELF含wait_readable/nxsem_tickwait。非空O_NONBLOCK、
+部分读、termios/VMIN/VTIME、行规则、阻塞写和真机验收仍未完成；
+`hardware_verified=false`，全部20类硬件目标仍未完成。

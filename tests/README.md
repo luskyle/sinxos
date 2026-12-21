@@ -2750,3 +2750,15 @@ IRQ安全`POLLIN/POLLERR`、未配置/FAULT错误、lower ready失败锁存、�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-poll-20261222-reverse`。
 仍无termios、阻塞read/write、行规则、TX IRQ/DMA或真机poll/串口验收，
 hardware_verified=false。
+
+PL011独占设备有界阻塞读回归（2026-12-22）：设备在空ready时释放互斥锁并使用
+configured timeout等待信号量，RX信号仅提交一个唤醒；覆盖初始ready不等待、
+`O_NONBLOCK`空读`EAGAIN`、真实等待唤醒、超时、EINTR、ready故障锁存、等待中
+close拒绝、信号量初始化失败、错误通知、缓冲清零及管理器唤醒失败传播。12份
+反向控制编译成功并被断言拒绝；完整serial回归通过，真实BSP ARM64完整UART栈
+普通ELF包含`wait_readable`与`nxsem_tickwait`，强制API ELF `nm -u`为空。
+证据`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-blocking-20261222-arm64`，
+反向控制
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-blocking-20261222-reverse`。
+非空`O_NONBLOCK`、部分raw读、termios/VMIN/VTIME、阻塞写和真机验收仍未覆盖，
+hardware_verified=false。

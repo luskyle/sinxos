@@ -6,6 +6,7 @@
 #pragma once
 
 #include "sinxos/libs/mutex.h"
+#include "sinxos/libs/semaphore.h"
 #include "sinxos/stdbool.h"
 #include "sinxos/stddef.h"
 #include "sinxos/stdint.h"
@@ -69,10 +70,12 @@ struct pl011_uart_dev_s
   struct pl011_uart_dev_s *identity;
   struct pl011_uart_dev_ops_s ops;
   mutex_t lock;
+  sem_t read_wait;
   struct pollfd *poll;
   char path[PL011_UART_DEV_PATH_MAX];
   struct pl011_uart_dev_config_s config;
   unsigned int opens;
+  volatile unsigned int waiters;
   bool registered;
   bool configured;
   bool fault;
@@ -89,8 +92,9 @@ int pl011_uart_dev_recover_close(struct pl011_uart_dev_s *dev);
 /* IRQ-safe readiness/fault wakeup from the lower owner. The caller must keep
  * the device registered while invoking this hook. Data uses POLLIN; an error
  * uses POLLERR. The hook does not lock, call lower operations or change
- * device state, and is a no-op when no poll waiter is installed. */
-void pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault);
+ * device state. A blocking reader is posted through read_wait when present;
+ * returning an error lets the lower owner retain its fault for recovery. */
+int pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault);
 
 /* 0666 exclusive UART character device. SET_CONFIG is explicit and accepts a
  * complete 8N1 + optional flow configuration plus timeout 1..1000000us; an
@@ -100,6 +104,8 @@ void pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault);
  * rejects and zeros the complete caller range; only -EUCLEAN latches device
  * FAULT so timeout/framing/overrun errors remain retryable. seek is ESPIPE.
  * poll reports read/write readiness for configured sessions and error before
- * configuration or after FAULT. No termios, blocking read/write wakeup, TX
- * mixing, DMA or TX IRQ is exposed yet.
+ * configuration or after FAULT. A blocking read waits for readiness with the
+ * configured bounded timeout; O_NONBLOCK rejects an empty lower ready query.
+ * No termios, write-side blocking/task wakeup, TX mixing, DMA or TX IRQ is
+ * exposed yet.
  */
