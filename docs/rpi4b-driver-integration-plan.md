@@ -2277,6 +2277,13 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 I2S启动镜像：新增`--i2s-boot`，启用I2S核心/字符流、
+pinctrl、CPRMAN、firmware与board/audio boot，ARM64镜像包含
+`raspi4b_i2s_audio_initialize`和`bcm2835_i2s_dev_register`且零未解析符号；证据
+ELF/raw为`c8f7e7259b20dc39f6095b148fd6e20d369062277902243e2eea0db0c68f9462` /
+`7b607a71d2e977adc973c54ae07d722d2b12fc45cc5ba424e750e0357ecf16e4`。
+启动不配置流/不启用PCM时钟，QEMU拒绝，真机未验收。
+
 2026-12-23 BCM2711 SPI启动镜像：新增`--spi-boot`，启用SPI exchange/driver、
 master、pinctrl、CPRMAN、firmware与board/node/boot，ARM64镜像包含
 `raspi4b_spi_boot_start`和`spi_register`且零未解析符号；证据ELF/raw为

@@ -71,6 +71,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--rpivid-dev` | 真机专用只读设备镜像，注册`/dev/rpivid0`返回二进制身份与时钟探测记录；不claim时钟/IRQ/DMA，QEMU拒绝，尚未真机验收 |
 | `--i2c-boot` | 真机flat专用镜像，在late init注册FDT已启用的BSC0..6为`/dev/i2cN`；未启用节点跳过，QEMU拒绝，尚未真机验收 |
 | `--spi-boot` | 真机flat专用镜像，在late init注册FDT已启用的normal SPI0/3/4/5/6；未启用节点跳过，QEMU拒绝，尚未真机验收 |
+| `--i2s-boot` | 真机flat专用镜像，初始化I2S并注册`/dev/i2s0`；不配置流、不启用PCM时钟/方向，QEMU拒绝，尚未真机验收 |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |

@@ -182,6 +182,7 @@ RPIVID_B_DECODE_TEST=0
 RPIVID_DEV=0
 I2C_BOOT=0
 SPI_BOOT=0
+I2S_BOOT=0
 SDIO_TEST=0
 SDIO_CMD53_TEST=0
 SDIO_DATA_TEST=0
@@ -234,6 +235,7 @@ while [[ $# -gt 0 ]]; do
     --rpivid-dev) RPIVID_TEST=1; RPIVID_DEV=1; shift ;;
     --i2c-boot) I2C_BOOT=1; shift ;;
     --spi-boot) SPI_BOOT=1; shift ;;
+    --i2s-boot) I2S_BOOT=1; shift ;;
     --release) RELEASE=1; shift ;;
     --legacy-ticks) LEGACY_TICKS=1; shift ;;
     --sinxos-irq) SINXOS_IRQ=1; shift ;;
@@ -477,6 +479,10 @@ if [[ "${I2C_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
 fi
 if [[ "${SPI_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
   printf 'SPI boot registration is not available in QEMU builds.\n' >&2
+  exit 1
+fi
+if [[ "${I2S_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf 'I2S boot registration is not available in QEMU builds.\n' >&2
   exit 1
 fi
 
@@ -1035,6 +1041,27 @@ if [[ "${SPI_BOOT}" -eq 1 ]]; then
                  "CONFIG_RASPI4B_SPI_BOARD=y"
                  "CONFIG_RASPI4B_SPI_NODE=y"
                  "CONFIG_RASPI4B_SPI_BOOT=y"
+                 "CONFIG_RASPI4B_FIRMWARE=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_GPIO_LED=y"
+                 "CONFIG_REGULATOR_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y")
+fi
+if [[ "${I2S_BOOT}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-i2s-boot"
+  CONFIG_LINES+=("CONFIG_BCM2835_I2S=y"
+                 "CONFIG_BCM2835_I2S_DEV=y"
+                 "CONFIG_BCM2711_PINCTRL=y"
+                 "CONFIG_RASPI4B_PINCTRL=y"
+                 "CONFIG_RASPI4B_I2S_RESOURCES=y"
+                 "CONFIG_RASPI4B_I2S_BUS=y"
+                 "CONFIG_RASPI4B_I2S_CLOCK_ADAPTER=y"
+                 "CONFIG_RASPI4B_I2S_DEVICE=y"
+                 "CONFIG_RASPI4B_I2S_AUDIO_DEV=y"
+                 "CONFIG_RASPI4B_I2S_AUDIO_BOOT=y"
                  "CONFIG_RASPI4B_FIRMWARE=y"
                  "CONFIG_BCM2835_MAILBOX=y"
                  "CONFIG_BCM2835_FIRMWARE_GPIO=y"
