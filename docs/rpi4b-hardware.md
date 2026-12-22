@@ -10462,3 +10462,13 @@ ELF/raw SHA-256为
 `c94c6abc668d9a92de0a4b3c602ade7609233e65e83d086e5828dfea1251474b`。
 尚无具体上电/复位时序、完整模式表、外部GPIO/时钟/regulator所有权、实际I2C
 bus绑定或真机芯片/stream/帧验收，`hardware_verified=false`。
+
+2026-12-23 Pi 4B摄像头overlay资源：新增默认关闭
+`RASPI4B_CAMERA_SENSOR_RESOURCES`，只读解析当前运行时DTB。支持唯一活动
+IMX219(0x10)/OV5647(0x36)位于i2c0mux通道0/1，核对24/25MHz唯一fixed XCLK、
+三项活动fixed supply，以及主supply指向firmware expgpio line0..7的active-high/
+enable-active-high电源控制。结合活动CSI0/1资源沿remote endpoint祖先链核对
+传感器真实连接，禁用/缺失节点只保留present/inactive。18个ASan/UBSan场景及
+3份错误源码突变拒绝通过；专用ARM64配置编入837对象，强制解析API ELF零未
+解析，默认库/镜像无资源符号。尚无GPIO上电、真实I2C总线、完整模式表、CSI
+DMA/节点或真机摄像头验收，`hardware_verified=false`。

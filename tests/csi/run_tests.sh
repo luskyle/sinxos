@@ -5,6 +5,8 @@ ulimit -c 0
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 binary="$(mktemp /tmp/rpivid-csi-resources-test.XXXXXX)"
 fixture="$(mktemp /tmp/rpivid-csi-fixture.XXXXXX)"
+camera_fixture="$(mktemp /tmp/rpivid-camera-fixture.XXXXXX)"
+camera_binary="$(mktemp /tmp/rpivid-camera-resource-test.XXXXXX)"
 unicam_binary="$(mktemp /tmp/rpivid-unicam-core-test.XXXXXX)"
 device_binary="$(mktemp /tmp/rpivid-unicam-device-test.XXXXXX)"
 native_binary="$(mktemp /tmp/rpivid-unicam-native-test.XXXXXX)"
@@ -15,7 +17,7 @@ core_object="$(mktemp /tmp/rpivid-unicam-core.XXXXXX.o)"
 device_object="$(mktemp /tmp/rpivid-unicam-device.XXXXXX.o)"
 controller_object="$(mktemp /tmp/rpivid-unicam-controller.XXXXXX.o)"
 mutation_dir="$(mktemp -d /tmp/rpivid-unicam-mutations.XXXXXX)"
-trap 'rm -f -- "${binary}" "${fixture}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${sensor_binary}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
+trap 'rm -f -- "${binary}" "${fixture}" "${camera_fixture}" "${camera_binary}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${sensor_binary}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"
@@ -51,6 +53,25 @@ if [[ -f "${base_dtb}" ]]; then
 else
   "${binary}" "${fixture}"
 fi
+
+dtc -q -Wno-unit_address_vs_reg -Wno-simple_bus_reg -Wno-reg_format \
+  -Wno-ranges_format -I dts -O dtb -o "${camera_fixture}" \
+  "${root}/tests/csi/camera_fixture.dts"
+gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}/tests/i2c/include" \
+  -I"${root}" -I"${libfdt}" -I"${root}/drivers/media" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/csi/test_camera_sensor_resources.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_camera_sensor_resources.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_csi_dsi_resources.c" \
+  "${root}/libs/libc/fdt/dt_access.c" \
+  "${libfdt}/fdt.c" "${libfdt}/fdt_ro.c" "${libfdt}/fdt_wip.c" \
+  "${libfdt}/fdt_sw.c" "${libfdt}/fdt_rw.c" "${libfdt}/fdt_strerror.c" \
+  "${libfdt}/fdt_empty_tree.c" "${libfdt}/fdt_addresses.c" \
+  "${libfdt}/fdt_overlay.c" "${libfdt}/fdt_check.c" \
+  -o "${camera_binary}"
+"${camera_binary}" "${camera_fixture}"
 
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}" -I"${root}/tests/pmu/include" \
@@ -106,13 +127,14 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/media/bcm2835_camera_sensor.c" -o "${sensor_binary}"
 "${sensor_binary}"
 
-python3 - "${root}" "${mutation_dir}" <<'PY'
+python3 - "${root}" "${mutation_dir}" "${camera_fixture}" <<'PY'
 from pathlib import Path
 import subprocess
 import sys
 
 root = Path(sys.argv[1])
 out = Path(sys.argv[2])
+camera_fixture = Path(sys.argv[3])
 source = (root / "drivers/media/bcm2835_unicam.c").read_text()
 mutations = {
     "ignore-gate-verify": (
@@ -370,6 +392,59 @@ for name, (old, new) in sensor_mutations.items():
     if run_result.returncode == 0:
         raise SystemExit(f"sensor mutation was not rejected: {name}")
 print(f"Camera sensor reverse controls rejected: {len(sensor_mutations)}")
+
+camera_resource_source = (
+    root / "bsp/arm64/raspi4b/src/raspi4b_camera_sensor_resources.c"
+).read_text()
+camera_resource_mutations = {
+    "accept-wrong-address": (
+        "if (ret < 0 || value != binding->address)",
+        "if (ret < 0 || false)",
+    ),
+    "accept-wrong-xclk": (
+        "if (ret < 0 || value != binding->xclk_hz)",
+        "if (ret < 0 || false)",
+    ),
+    "allow-bad-gpio-line": (
+        "if (controller != gpio || line >= 8u || flags != 0u ||",
+        "if (controller != gpio || false || flags != 0u ||",
+    ),
+}
+camera_libfdt = root / "libs/libc/fdt/dtc/libfdt"
+for name, (old, new) in camera_resource_mutations.items():
+    if old not in camera_resource_source:
+        raise SystemExit(f"missing camera resource mutation anchor: {name}")
+    mutated = out / f"camera-resource-{name}.c"
+    binary = out / f"camera-resource-{name}"
+    mutated.write_text(camera_resource_source.replace(old, new, 1))
+    compile_result = subprocess.run(
+        [
+            "gcc", "-std=c11", "-D_GNU_SOURCE", "-I", str(root / "tests/genet/include"),
+            "-I", str(root / "tests/i2c/include"), "-I", str(root),
+            "-I", str(camera_libfdt), "-I", str(root / "drivers/media"),
+            "-I", str(root / "bsp/arm64/raspi4b/src"),
+            str(root / "tests/csi/test_camera_sensor_resources.c"),
+            str(mutated),
+            str(root / "bsp/arm64/raspi4b/src/raspi4b_csi_dsi_resources.c"),
+            str(root / "libs/libc/fdt/dt_access.c"),
+            *[str(camera_libfdt / source) for source in (
+                "fdt.c", "fdt_ro.c", "fdt_wip.c", "fdt_sw.c", "fdt_rw.c",
+                "fdt_strerror.c", "fdt_empty_tree.c", "fdt_addresses.c",
+                "fdt_overlay.c", "fdt_check.c")],
+            "-o", str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if compile_result.returncode != 0:
+        sys.stdout.buffer.write(compile_result.stdout)
+        raise SystemExit(f"camera resource mutation compile failed: {name}")
+    run_result = subprocess.run(
+        [str(binary), str(camera_fixture)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if run_result.returncode == 0:
+        raise SystemExit(f"camera resource mutation was not rejected: {name}")
+print(f"Camera resource reverse controls rejected: {len(camera_resource_mutations)}")
 PY
 
 echo "CSI/DSI resource validation tests passed."

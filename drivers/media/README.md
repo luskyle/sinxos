@@ -123,6 +123,16 @@ driver/image builds contain no sensor symbol. ELF/raw SHA-256 are
 No physical camera ID, mode image, stream transition or real frame is verified
 (`hardware_verified=false`).
 
+The read-only Pi 4B companion `RASPI4B_CAMERA_SENSOR_RESOURCES` validates an
+enabled IMX219 or OV5647 overlay node under `i2c0mux` channel0/1: fixed address,
+24/25 MHz fixed XCLK, three active fixed supplies, the firmware-expgpio primary
+supply switch, and ancestry back from the active CSI0/1 remote endpoint to the
+sensor. Disabled sensors are reported present/inactive without requiring a
+complete graph. Its fixture exercises 18 mutations and three reverse controls;
+the dedicated ARM64 configuration compiles 837 objects and retains one resource
+API with zero unresolved symbols, while default builds remain symbol-free. No
+GPIO/power transition or physical ID read is performed by this parser.
+
 `bcm2711_rpivid.c` is the default-off `BCM2711_RPIVID` read-only discovery
 layer for the Raspberry Pi 4 RPiVid HEVC decoder. Register offsets and status
 bits were independently implemented after checking Linux `rpi-6.6.y`

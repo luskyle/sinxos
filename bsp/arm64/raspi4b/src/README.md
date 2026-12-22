@@ -13,6 +13,7 @@
 | `raspi4b_pmu_test` | 默认关闭的 PMU 自检：在任务上下文逐核探测 PMUv3，测量周期、单事件、双槽位分组、有限重装与两次溢出中断，清理后恢复原状态；QEMU 因 PMU 线接 PPI7 而在每次确认挂起位后注入 SPI 并报告 `gic_injected` |
 | `raspi4b_v3d_resources` | 默认关闭的只读 V3D DTB 校验：仅接受 `/v3dbus/v3d@7ec04000`、hub/core0 的精确转换窗口、GIC IRQ106、CPRMAN clock5 与 PM domain1/reset0；原厂 disabled 节点返回 `-ENODEV`，不改 DTB 或访问硬件 |
 | `raspi4b_csi_dsi_resources` | 默认关闭的只读 CSI/DSI 运行时 DTB 校验：识别 UNICAM CSI0/1 与 DSI0/1，禁用节点只报告 present/active；活动节点须通过精确窗口、GIC IRQ、CPRMAN/固件时钟、PM 电源域、互指的一跳 endpoint graph 及 data-lanes 校验。仅在全部通过后发布结果，不映射 MMIO、不申请时钟/电源/IRQ/引脚、不启用节点 |
+| `raspi4b_camera_sensor_resources` | 默认关闭的只读摄像头 overlay 校验：接纳 I²C0mux 两个通道下唯一的活动 IMX219(0x10) 或 OV5647(0x36)，核对 24/25MHz fixed XCLK、三项 fixed supply、firmware expgpio 主电源线及活动 CSI0/1 反向 endpoint；禁用节点只报 present/inactive，不访问 I²C/GPIO/CSI |
 | `raspi4b_v3d` / `raspi4b_v3d_native` | 默认关闭的 late-init 只读识别：确认 firmware power domain1 与 clock5 已开，读取七个 V3D ID 字后重查状态并缓存结果；失败不发布，不写电源/时钟/复位；`RASPI4B_V3D_SELFTEST` 输出 `V3DTEST PASS/SKIP/FAIL` |
 | `raspi4b_v3d_reset` | 默认关闭的 V3D 复位/ASB 原生适配：限定 PM/GRAFX、ASB bridge ID 与 RPiVid ASB 三个精确 MMIO 地址，构造默认关闭的复位会话；`RASPI4B_V3D_RESET_SELFTEST` 以 `V3DRESETTEST` 验证复位前后身份并恢复快照 |
 | `raspi4b_v3d_device` | 默认关闭的 V3D 事务：初始化只快照 power/clock，start 按需开 firmware domain1 和 clock5、执行 reset、读身份并复核，stop 按 reset/ASB→clock→电源顺序恢复；`RASPI4B_V3D_DEVICE_SELFTEST` 输出 `V3DSESSIONTEST` |
@@ -303,3 +304,16 @@ PM domain17/18。统一图校验只接受本端 `port/endpoint` 或
 ARM64 构建含 835 个编译单元，强制保留解析 API 的 ELF 无未解析符号；普通
 默认镜像不含该符号。尚无 MMIO、时钟/电源/IRQ 获取、寄存器、DMA、KMS/
 摄像头控制、overlay 真机启动或物理视频流验收，`hardware_verified=false`。
+
+摄像头 overlay资源阶段（2026-12-23）：`RASPI4B_CAMERA_SENSOR_RESOURCES` 只读
+解析运行时 FDT。先扫描唯一活动IMX219/OV5647；全部禁用/缺失只报告present/
+inactive，不要求有效provider。活动节点必须位于已启用`i2c0mux`的`i2c@0/1`，
+固定地址0x10/0x36、24/25MHz唯一fixed-clock、`clock-names`若存在只允许xclk，
+三项supply均为活动fixed regulator；主供电源必须引用唯一firmware expgpio并
+使用8以内、active-high、enable-active-high的GPIO线。最后复核CSI0/1活动资源，
+沿remote endpoint祖先链确认确实连到该传感器（深度有界），CSI1仍限双lane。
+多活动传感器、断链、错误时钟/regulator/GPIO/provider、图形篡改均在写输出前
+拒绝。`tests/csi/camera_fixture.dts` 和真实解析器经18个ASan/UBSan场景及3份
+源码突变验证；专用ARM64配置837对象、强制解析API ELF零未解析，默认库/镜像
+无资源符号。尚无GPIO上电、真实I²C绑定、模式表、CSI DMA或真机摄像头验收，
+`hardware_verified=false`。

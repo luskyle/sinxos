@@ -3117,3 +3117,14 @@ identify只读芯片ID（IMX219 0x0000=0x0219，OV5647 0x300a/0x300b=0x56/0x47�
 `c94c6abc668d9a92de0a4b3c602ade7609233e65e83d086e5828dfea1251474b`。
 尚未绑定具体regulator/XCLK/reset GPIO、完整模式寄存器表、I2C总线生命周期或
 真实传感器，后续须按IMX219与OV5647分别验身份、standby/stream和输出帧。
+
+2026-12-23 摄像头运行时overlay资源：新增默认关闭
+`RASPI4B_CAMERA_SENSOR_RESOURCES`。先扫描唯一活动IMX219/OV5647；无活动节点时
+仅报告present/inactive且不要求provider完整。活动节点须位于i2c0mux通道0/1，
+固定0x10/0x36、24/25MHz唯一fixed-clock及可选xclk名、三项活动fixed supply，
+主supply的gpio必须指向唯一firmware expgpio、line<8、active-high及
+enable-active-high。再结合CSI0/1资源沿remote endpoint有界祖先链确认关联，
+保留CSI1双lane限制；多活动摄像头、断链及任一资源/图篡改原子拒绝。18个
+ASan/UBSan场景和3份源码突变拒绝通过；专用ARM64配置837对象、强制解析API
+ELF零未解析，默认库/镜像无资源符号。该层不执行GPIO上电、I2C事务或模式编程，
+后续须绑定真实firmware GPIO/电源时序、I2C0mux channel1和模式表后验证画面。

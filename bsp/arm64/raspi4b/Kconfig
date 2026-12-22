@@ -263,6 +263,18 @@ config RASPI4B_UNICAM
 	  order; failed or drifted state requires explicit recovery. No boot call,
 	  sensor configuration, node, GIC or DMA queue is provided.
 
+config RASPI4B_CAMERA_SENSOR_RESOURCES
+	bool "Validate Pi 4B IMX219/OV5647 overlay resources and CSI graph"
+	depends on DEVICE_TREE && LIBC_FDT && ARCH_ARM64
+	depends on BCM2835_CAMERA_SENSOR && RASPI4B_CSI_DSI_RESOURCES
+	default n
+	help
+	  Read the runtime overlay DTB and accept one active IMX219 or OV5647
+	  under validated i2c0mux channel0/1. Verify fixed address, exact 24 or
+	  25 MHz fixed XCLK, all fixed supplies, firmware-expgpio camera power
+	  line and reciprocal active CSI endpoint. Disabled sensors are reported
+	  present/inactive without validating resources; no hardware is accessed.
+
 config RASPI4B_V3D
 	bool "Probe BCM2711 V3D 4.2 hardware identity"
 	depends on RASPI4B_V3D_RESOURCES && BCM2711_V3D
