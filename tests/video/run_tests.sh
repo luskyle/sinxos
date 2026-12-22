@@ -11,6 +11,7 @@ dev_binary="$(mktemp)"
 dsi_binary="$(mktemp)"
 hvs_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
+pixelvalve_resource_binary="$(mktemp)"
 hvs_session_binary="$(mktemp)"
 pixelvalve_binary="$(mktemp)"
 dsi_native_binary="$(mktemp)"
@@ -29,12 +30,14 @@ edid_shell_binary="$(mktemp)"
 fixture="$(mktemp)"
 panel_fixture="$(mktemp)"
 hvs_fixture="$(mktemp)"
+pixelvalve_fixture="$(mktemp)"
 mutation_dir="$(mktemp -d)"
 trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${platform_binary}" "${dev_binary}" "${board_dev_binary}" \
   "${dsi_binary}" \
   "${hvs_binary}" \
   "${hvs_resource_binary}" \
+  "${pixelvalve_resource_binary}" \
   "${hvs_session_binary}" \
   "${pixelvalve_binary}" \
   "${dsi_native_binary}" \
@@ -48,7 +51,8 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${raspi4b_dsi_display_binary}" \
   "${dsi_panel_backlight_binary}" \
   "${edid_binary}" "${edid_shell_binary}" \
-  "${fixture}" "${panel_fixture}" "${hvs_fixture}"; \
+  "${fixture}" "${panel_fixture}" "${hvs_fixture}" \
+  "${pixelvalve_fixture}"; \
   rm -rf -- "${mutation_dir}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -DCONFIG_ARCH_DCACHE \
@@ -140,6 +144,25 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/tests/video/test_pixelvalve.c" \
   "${root}/drivers/gpu/bcm2711_pixelvalve.c" -o "${pixelvalve_binary}"
 "${pixelvalve_binary}"
+dtc -q -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
+  -o "${pixelvalve_fixture}" "${root}/tests/video/pixelvalve_fixture.dts"
+gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
+  "${root}/tests/video/test_raspi4b_pixelvalve_resources.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_pixelvalve_resources.c" \
+  "${root}/libs/libc/fdt/dt_access.c" \
+  "${libfdt}/fdt.c" "${libfdt}/fdt_ro.c" "${libfdt}/fdt_wip.c" \
+  "${libfdt}/fdt_sw.c" "${libfdt}/fdt_rw.c" \
+  "${libfdt}/fdt_strerror.c" "${libfdt}/fdt_empty_tree.c" \
+  "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
+  "${libfdt}/fdt_check.c" -o "${pixelvalve_resource_binary}"
+base_dtb="${root}/_build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb"
+if [[ -f "${base_dtb}" ]]; then
+  "${pixelvalve_resource_binary}" "${pixelvalve_fixture}" "${base_dtb}"
+else
+  "${pixelvalve_resource_binary}" "${pixelvalve_fixture}"
+fi
 gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
@@ -292,7 +315,7 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -o "${raspi4b_dsi_panel_binary}"
 "${raspi4b_dsi_panel_binary}"
 python3 - "${root}" "${mutation_dir}" "${libfdt}" "${panel_fixture}" \
-  "${hvs_fixture}" <<'PY'
+  "${hvs_fixture}" "${pixelvalve_fixture}" <<'PY'
 from pathlib import Path
 import subprocess
 import sys
@@ -938,6 +961,7 @@ print(f'DSI panel lifecycle reverse controls rejected: {len(lifecycle_mutations)
 libfdt = Path(sys.argv[3])
 panel_fixture = Path(sys.argv[4])
 hvs_fixture = Path(sys.argv[5])
+pixelvalve_fixture = Path(sys.argv[6])
 resource_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_dsi_panel_resources.c'
 ).read_text()
@@ -1583,6 +1607,97 @@ for name, (old, new) in pixelvalve_mutations.items():
 print(
     f'PixelValve reverse controls rejected: '
     f'{len(pixelvalve_mutations)}'
+)
+
+pv_resource_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_pixelvalve_resources.c'
+).read_text()
+pv_resource_mutations = {
+    'accept-foreign-pixelvalve-node': (
+        '      if (match != actual)\n'
+        '        {\n'
+        '          return -EINVAL;\n'
+        '        }',
+        '      if (false)\n'
+        '        {\n'
+        '          return -EINVAL;\n'
+        '        }',
+    ),
+    'validate-disabled-pixelvalve': (
+        '          if (active)\n'
+        '            {\n'
+        '              ret = pv_validate(fdt, node,',
+        '          if (true)\n'
+        '            {\n'
+        '              ret = pv_validate(fdt, node,',
+    ),
+    'ignore-translated-pixelvalve-base': (
+        'if (ret < 0 || address != binding->base || size != binding->size ||',
+        'if (ret < 0 || false || size != binding->size ||',
+    ),
+    'ignore-pixelvalve-window-size': (
+        'address != binding->base || size != binding->size ||',
+        'address != binding->base || false ||',
+    ),
+    'skip-pixelvalve-irq-check': (
+        'ret = pv_validate_interrupt(fdt, node, binding->irq);',
+        'ret = pv_validate_interrupt(fdt, node, binding->irq);\n'
+        '  if (ret == -EINVAL)\n'
+        '    {\n'
+        '      ret = 0;\n'
+        '    }',
+    ),
+    'accept-unowned-pixelvalve-clock': (
+        'ret = pv_require_absent(fdt, node, "clocks");',
+        'ret = 0;',
+    ),
+    'accept-unowned-pixelvalve-power': (
+        'ret = pv_require_absent(fdt, node, "power-domains");',
+        'ret = 0;',
+    ),
+}
+for name, (old, new) in pv_resource_mutations.items():
+    if pv_resource_source.count(old) != 1:
+        raise SystemExit(
+            f'missing PixelValve resource mutation anchor: {name}'
+        )
+    mutated = out / f'pv-resource-{name}.c'
+    binary = out / f'pv-resource-{name}'
+    mutated.write_text(pv_resource_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-D_GNU_SOURCE', '-g', '-Wall', '-Wextra',
+            '-Werror', '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(libfdt),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_pixelvalve_resources.c'),
+            str(mutated), str(root / 'libs/libc/fdt/dt_access.c'),
+            str(libfdt / 'fdt.c'), str(libfdt / 'fdt_ro.c'),
+            str(libfdt / 'fdt_wip.c'), str(libfdt / 'fdt_sw.c'),
+            str(libfdt / 'fdt_rw.c'), str(libfdt / 'fdt_strerror.c'),
+            str(libfdt / 'fdt_empty_tree.c'), str(libfdt / 'fdt_addresses.c'),
+            str(libfdt / 'fdt_overlay.c'), str(libfdt / 'fdt_check.c'),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(
+            f'PixelValve resource mutation compile failed: {name}'
+        )
+    result = subprocess.run(
+        [str(binary), str(pixelvalve_fixture)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    if result.returncode == 0:
+        raise SystemExit(
+            f'PixelValve resource mutation was not rejected: {name}'
+        )
+print(
+    f'PixelValve resource reverse controls rejected: '
+    f'{len(pv_resource_mutations)}'
 )
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \

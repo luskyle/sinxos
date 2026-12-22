@@ -262,6 +262,18 @@ config RASPI4B_HVS
 	  display-list window. No IRQ, PixelValve, buffer allocation or boot call is
 	  supplied.
 
+config RASPI4B_PIXELVALVE_RESOURCES
+	bool "Validate Pi 4B PixelValve runtime DTB resources"
+	depends on DEVICE_TREE && LIBC_FDT && ARCH_ARM64
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Validate the five Pi 4B PV0..PV4 nodes: exact translated MMIO windows,
+	  GIC high-level interrupts, and absence of clock/reset/power ownership
+	  properties. Disabled nodes are reported unchanged. Static HVS output and
+	  channel masks, FIFO depth and pixels-per-clock tuples come from the pinned
+	  Linux v6.6 vc4_crtc.c tables. No MMIO, clock, IRQ or boot action occurs.
+
 config RASPI4B_DSI_NATIVE
 	bool "Bind validated Pi 4B DSI resources to direct MMIO"
 	depends on RASPI4B_CSI_DSI_RESOURCES && BCM2711_DSI
