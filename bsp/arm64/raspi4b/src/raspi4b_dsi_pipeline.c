@@ -26,7 +26,8 @@ static int pipeline_fault(struct raspi4b_dsi_pipeline_s *pipeline,
 static bool pipeline_backlight_ready(
   const struct raspi4b_dsi_pipeline_s *pipeline)
 {
-  return pipeline->display.backlight.ready;
+  return pipeline->display.backlight_owned &&
+         pipeline->display.backlight.ready && !pipeline->display.fault;
 }
 
 int raspi4b_dsi_pipeline_initialize(

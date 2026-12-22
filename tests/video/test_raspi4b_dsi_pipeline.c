@@ -271,6 +271,7 @@ int raspi4b_dsi_display_start(
       return -EIO;
     }
   display->panel_owned = true;
+  display->backlight_owned = true;
   return 0;
 }
 
@@ -283,6 +284,7 @@ int raspi4b_dsi_display_stop(struct raspi4b_dsi_display_s *display)
       return -EIO;
     }
   display->panel_owned = false;
+  display->backlight_owned = false;
   return 0;
 }
 
@@ -296,6 +298,7 @@ int raspi4b_dsi_display_recover_close(
       return -EIO;
     }
   display->panel_owned = false;
+  display->backlight_owned = false;
   display->fault = false;
   return 0;
 }
@@ -516,9 +519,8 @@ static void test_start_failures_and_recovery(void)
          !pipeline.pixelvalve_started);
   clear_events();
   assert(raspi4b_dsi_pipeline_recover_close(&pipeline) == 0);
-  assert(g_event_count == 3u && g_events[0] == EV_BL_OFF &&
-         g_events[1] == EV_HVS_RECOVER &&
-         g_events[2] == EV_DISPLAY_RECOVER);
+  assert(g_event_count == 2u && g_events[0] == EV_HVS_RECOVER &&
+         g_events[1] == EV_DISPLAY_RECOVER);
 }
 
 static void test_stop_failures_and_interrupt(void)
