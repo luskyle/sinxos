@@ -474,6 +474,20 @@ config RASPI4B_RPIVID_BUFFERS
 	  Back the bounded RPiVid workspace with aligned kernel heap memory and
 	  ARM64 cache maintenance. No buffer is handed to hardware by this option.
 
+config RASPI4B_RPIVID_DECODE_SELFTEST
+	bool "Run the Pi 4B RPiVid controlled IDR decode diagnostic"
+	depends on RASPI4B_RPIVID_DEVICE && RASPI4B_RPIVID_IRQ && \
+		   RASPI4B_RPIVID_PHASE1 && RASPI4B_RPIVID_PHASE2 && \
+		   RASPI4B_RPIVID_BUFFERS && BCM2711_RPIVID_HEVC_JOB_RUNNER && \
+		   BCM2835_PM_WDT_GUARD && !SUPPRESS_INTERRUPTS && \
+		   !RASPI4B_QEMU_UNVERIFIED_HEAP
+	default n
+	---help---
+	  Arm the PM watchdog, submit the fixed 105-byte x265 IDR through the
+	  full clock/IRQ/DMA/phase-1/phase-2 runner, verify the COL128 black
+	  frame, restore all healthy owners and print RPIVIDDECODETEST. An
+	  unconfirmed hardware stop deliberately leaves the watchdog armed.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

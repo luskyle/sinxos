@@ -63,6 +63,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--rpivid-session-test` | 真机专用，显式 claim HEVC clock11、按需开启后读身份并恢复原状态，输出 `RPIVIDSESSIONTEST`；不写 RPiVid 寄存器 |
 | `--rpivid-irq-test` | 真机专用，在 clock11/身份事务内独占 GIC IRQ130，校验 ICTRL mask/clear/enable 回读并恢复设备状态，输出 `RPIVIDIRQTEST`；不产生中断或提交解码 |
 | `--rpivid-command-test` | 真机专用构建，验证 RPiVid 命令 FIFO 的白名单、封存/缓存清理、phase-1 DMA 规划和原生 DTB 绑定，输出 `RPIVIDCMDTEST`；不访问 MMIO 或启动解码 |
+| `--rpivid-decode-test` | 真机专用，内嵌105字节x265 64×64 IDR，启用完整clock/IRQ/DMA/phase-1/phase-2与15秒PM看门狗，2秒有界轮询并核对COL128黑帧，输出`RPIVIDDECODETEST`；不能用于QEMU，尚未真机验收 |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
@@ -283,6 +284,14 @@ SPS 验证宽度/CTB/变换块字段，再解析 PPS 验证 QP/参考/tile/并�
 不执行开启/访问 MMIO、不调用 phase-1 start、不生成中断或提交解码。
 输出 `RPIVIDCMDTEST PASS/SKIP/FAIL`，用于证明缓冲与启动前规划已进入真实
 ARM64 镜像，不能作为真机解码验收。
+
+`--rpivid-decode-test` 输出到 `_build/raspi4b-cli-rpivid-decode-test/`。
+该镜像内嵌同一份105字节x265 64×64 IDR码流，启动clock11事务和IRQ130，分配
+真实六区DMA工作区，按照60条phase-1命令与80写phase-2计划提交。提交前启动
+15秒PM看门狗；最多2秒轮询新active1/active2，完成后核对NV12_COL128布局中的
+4096个Y=16和2048个C=128，正常路径关闭全部所有者并停止看门狗。无法确认硬件
+停止时保留DMA内存和看门狗，让板卡复位，不发布PASS。镜像拒绝QEMU；当前只
+完成ARM64构建和主机模型，真机输出仍为 `visual=unverified`/`hardware_verified=false`。
 
 ### 精简构建
 

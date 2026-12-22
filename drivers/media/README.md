@@ -398,3 +398,30 @@ Default/QEMU have no RPiVid symbols; all ELFs have zero unresolved symbols.
 Evidence: `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-x265-stream-20261222-arm64`.
 The fixture has only been exercised in host planning; no real hardware output
 has been verified (`hardware_verified=false`).
+
+## Controlled real-hardware decode diagnostic
+
+`raspi4b_rpivid_decode_selftest` embeds the fixed 105-byte x265 IDR fixture and
+constructs the complete hardware stack: HEVC clock11 transaction, exclusive
+IRQ130, owned kernel-heap DMA workspace, phase-1/phase-2 adapters and job
+runner. Before submission it arms the 15-second PM watchdog. It polls for at
+most two seconds through phase-1 and phase-2, verifies the decoded
+NV12_COL128 black active samples (4096 luma bytes of 16 and 2048 chroma bytes
+of 128), then restores runner, adapters, buffers, IRQ, device clock and stops
+the watchdog. Any unconfirmed busy state deliberately leaves buffers and the
+watchdog armed so reset occurs instead of releasing memory used by hardware.
+
+`--rpivid-decode-test` builds the dedicated ARM64 image and prints
+`RPIVIDDECODETEST PASS/SKIP/FAIL` when run on a Pi 4B. It is rejected for QEMU
+and is linked only into the dedicated image. The decode evidence image contains
+874 unique source files; ELF/raw SHA-256 values are
+`d7aa3615677cc8999cf559736b1d702598a5ac0bb0c455829bda9090e3059adb` and
+`6e8c5730919535796317d8d9349d27ffb9e077c8fb039c7f59c254a202aeea44`.
+The matching command-preview image has 869 files and ELF/raw
+`dc86380b763b4dba1b1ab2ab49060693a49ce5fd9b26d7785449a34d704e79ad` /
+`7bd9d44be7d6183ee5102ebc18ef15525b616dfe567d414bb9486ace6c42e3d0`.
+Default hardware/QEMU have no RPiVid symbols or decode strings; all ELFs have
+zero unresolved symbols. Evidence is archived at
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-decode-test-20261222-arm64`.
+The diagnostic was built and host-modeled but has not been run on a Pi 4B
+(`hardware_verified=false`).

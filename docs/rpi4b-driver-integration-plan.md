@@ -2319,6 +2319,15 @@ ARM64构建通过；evidence 869个唯一源文件，ELF/raw SHA-256为
 `4debc3ab5bd89a214bd3bdb6fa2a326c855d3da57caeca033f7fc2e5872a9c95`。下一步
 把该夹具接入受控真机runner提交，并保存输出帧与冷启动恢复证据。
 
+2026-12-22 BCM2711 RPiVid受控真机解码诊断：新增 `--rpivid-decode-test`专属
+镜像，内嵌105字节x265 IDR，组装clock/IRQ/DMA/phase1/phase2 runner，以15秒PM
+看门狗保护提交和2秒轮询，核对COL128黑帧并正常恢复；无法确认停止则保留内存/
+看门狗等待复位。decode evidence 874个唯一源文件，ELF/raw SHA-256为
+`d7aa3615677cc8999cf559736b1d702598a5ac0bb0c455829bda9090e3059adb` 与
+`6e8c5730919535796317d8d9349d27ffb9e077c8fb039c7f59c254a202aeea44`。
+下一步是在受控Pi 4B/overlay上运行该镜像，记录`RPIVIDDECODETEST`、实际输出
+哈希及看门狗恢复结果，再扩展到非IDR、tiles/WPP、参考帧和媒体栈。
+
 2026-12-22 BCM2711 RPiVid IDR slice header：新增 `BCM2711_RPIVID_HEVC_SLICE`，
 校验首片 IDR I-slice、SPS/PPS 关联、SAO/QP/去块/entry point/字节对齐并输出
 slice data 偏移；其他 slice 类型和扩展显式拒绝。7份反向控制使 RPiVid 累计65

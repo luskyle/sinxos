@@ -2326,6 +2326,15 @@ ARM64库/普通ELF/镜像/强制四API ELF通过，普通镜像无上层或maste
 尚无BSP启动注册、实际platform/clock/pin provider或真机I²C外设验收，
 `hardware_verified=false`。
 
+RPiVid 受控真机解码诊断构建隔离（2026-12-22）：
+`--rpivid-decode-test` 完整链接874个唯一源文件，内嵌x265夹具与`RPIVIDDECODETEST`，
+依赖WDT guard/clock/IRQ/DMA/完整runner；QEMU配置被拒绝，默认/QEMU无RPiVid符号
+或decode字符串。decode ELF/raw SHA-256为
+`d7aa3615677cc8999cf559736b1d702598a5ac0bb0c455829bda9090e3059adb` 与
+`6e8c5730919535796317d8d9349d27ffb9e077c8fb039c7f59c254a202aeea44`；完整
+配置隔离、媒体/GPU回归和QEMU smoke guard通过。该诊断尚未在真实Pi 4B运行，
+`hardware_verified=false`。
+
 真实 x265 HEVC IDR 夹具回归（2026-12-22）：
 `test_bcm2711_rpivid_hevc_stream.c` 读取
 `fixtures/rpivid_x265_idr_64x64.h265`（105字节，SHA-256
