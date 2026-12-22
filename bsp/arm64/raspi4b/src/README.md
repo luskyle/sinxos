@@ -430,3 +430,15 @@ Pi 4B控制器暴露`raspi4b_unicam_complete`。新增
 完成/池API ELF零未解析，默认镜像无新增符号。队列尚未接入Pi 4B既有单帧
 字符服务，生产路径仍为有限轮询，未真机验收连续帧、GIC或像素，
 `hardware_verified=false`。
+
+持续流服务集成阶段（2026-12-23）：联合capture拆分为start_receiver与
+start_sensor，使流可在Unicam上电后先建立IRQ/双缓冲再打开sensor stream。Pi 4B
+字符绑定新增持续模式：服务工作区分配frame_count+1帧（末帧为dummy），首次
+read按acquire→receiver start→IRQ init/start→sensor stream on启动持续采集，
+读取循环服务FE/FS事件并从READY FIFO交付USER帧；后续read复用仍在运行的流。
+release只归还USER帧，不再要求capture停止；close先停IRQ、再停sensor/Unicam、
+abort队列并排空READY；故障恢复恢复IRQ、关闭并重建Unicam/模式/capture，再
+释放USER和READY。新增2个持续绑定场景/5份反向控制，总回归313场景/76份
+反向控制；完整ARM64配置881对象，强制服务/流/字符节点API ELF零未解析。
+`--camera-boot`专用镜像已包含IRQ/stream配置但仍只在显式read后开始采集。
+尚无真机持续帧、GIC/DMA时序或像素验收，`hardware_verified=false`。

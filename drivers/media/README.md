@@ -1263,5 +1263,6 @@ The queue requires the core active and the first pool CAPTURE buffer already
 programmed; it starts IRQ ownership before sensor streaming and stops IRQ
 before core stop. Host ASan/UBSan covers validation, normal double buffering,
 dummy fallback/recovery, combined FE+FS order and fault/abort paths. It is not
-yet wired into the production capture service or character wakeup, and
-`hardware_verified=false`.
+yet wired into an asynchronous character wakeup, and `hardware_verified=false`.
+The Pi 4B capture binding/service now uses this queue for its first-read
+start and subsequent READY-frame reads; see the BSP capture binding notes.

@@ -10250,6 +10250,20 @@ evidence通过，六ELF无未解析符号。B诊断ELF/raw为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-scaling-parse-20261223-arm64`，
 `hardware_verified=false`。
 
+2026-12-23 持续流接入Pi 4B摄像头服务：capture拆出receiver start与sensor start
+两段，服务在frame_count用户帧后追加1帧dummy工作区，并调用持续绑定。首次
+read在Unicam上电后先建立IRQ134/135和双缓冲队列，再打开传感器流；等待循环
+服务FS/FE事件并从READY FIFO交付USER帧，后续read复用仍在运行的流水线。
+release释放USER但保持stream active；close停止IRQ后停止sensor/Unicam、abort
+队列并排空READY；故障恢复重建IRQ/Unicam/模式/capture并清空未交付帧。主机
+新增2场景/5份反向控制，总回归313场景/76份；完整ARM64配置881对象，强制
+服务/流/字符节点API ELF零未解析，ELF/raw SHA-256为
+`a43c3747b685d26bb8f82321137a628fc8f7b0ea7406c3850639f6aa87fdabf2` /
+`f02e8827fdc8213664442c97e0adf4d1244bf8eb66b5b833ca4b2e0cc3d28c55`。默认
+`raspi4b-cli`无新增符号，`--camera-boot`镜像包含IRQ/stream链且启动仍不stream。
+尚无真机连续帧、DMA换页、GIC事件、dummy真实路径或像素验收，
+`hardware_verified=false`。
+
 2026-12-23 摄像头工作区与完整服务：新增默认关闭
 `RASPI4B_CAMERA_CAPTURE_SERVICE`。显式start先解析camera overlay和Unicam，
 要求所选csi_index等于camera资源记录；在probe供电/I²C前分配32字节对齐、

@@ -25,6 +25,7 @@ struct raspi4b_camera_capture_s
   int buffer_index;
   bool ready;
   bool active;
+  bool sensor_streaming;
   bool fault;
 };
 
@@ -41,6 +42,14 @@ int raspi4b_camera_capture_initialize(
 int raspi4b_camera_capture_start(
   struct raspi4b_camera_capture_s *capture,
   const struct raspi4b_camera_capture_buffer_s *buffer);
+
+/* Split start used by the continuous stream: power/program Unicam first,
+ * establish IRQ/double-buffer state, then enable the sensor stream. */
+int raspi4b_camera_capture_start_receiver(
+  struct raspi4b_camera_capture_s *capture,
+  const struct raspi4b_camera_capture_buffer_s *buffer);
+int raspi4b_camera_capture_start_sensor(
+  struct raspi4b_camera_capture_s *capture);
 
 /* Reserve the next FREE frame from an official-mode fixed pool, start it, and
  * move a completed frame to the pool's FIFO ready queue. Acquisition/start

@@ -46,7 +46,7 @@ int raspi4b_camera_capture_initialize(
   return 0;
 }
 
-int raspi4b_camera_capture_start(
+int raspi4b_camera_capture_start_receiver(
   struct raspi4b_camera_capture_s *capture,
   const struct raspi4b_camera_capture_buffer_s *buffer)
 {
@@ -97,16 +97,56 @@ int raspi4b_camera_capture_start(
       capture->fault = true;
       return ret;
     }
+  capture->active = true;
+  capture->sensor_streaming = false;
+  return 0;
+}
+
+int raspi4b_camera_capture_start_sensor(
+  struct raspi4b_camera_capture_s *capture)
+{
+  int ret;
+
+  if (!capture_valid(capture) || !capture->active)
+    {
+      return -EINVAL;
+    }
+  if (capture->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (capture->sensor_streaming || capture->camera->sensor.streaming)
+    {
+      return -EBUSY;
+    }
   ret = bcm2835_camera_sensor_set_stream(&capture->camera->sensor, true);
   if (ret < 0)
     {
       int stop = raspi4b_unicam_stop(capture->unicam);
 
       capture->fault = true;
+      if (stop == 0)
+        {
+          capture->active = false;
+        }
       return ret < 0 ? ret : stop;
     }
-  capture->active = true;
+  capture->sensor_streaming = true;
   return 0;
+}
+
+int raspi4b_camera_capture_start(
+  struct raspi4b_camera_capture_s *capture,
+  const struct raspi4b_camera_capture_buffer_s *buffer)
+{
+  int ret;
+
+  ret = raspi4b_camera_capture_start_receiver(capture, buffer);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  return raspi4b_camera_capture_start_sensor(capture);
 }
 
 int raspi4b_camera_capture_start_pool(
@@ -208,11 +248,15 @@ int raspi4b_camera_capture_stop(
     {
       return -EUCLEAN;
     }
-  ret = bcm2835_camera_sensor_set_stream(&capture->camera->sensor, false);
-  if (ret < 0)
+  if (capture->sensor_streaming)
     {
-      capture->fault = true;
-      return ret;
+      ret = bcm2835_camera_sensor_set_stream(&capture->camera->sensor, false);
+      if (ret < 0)
+        {
+          capture->fault = true;
+          return ret;
+        }
+      capture->sensor_streaming = false;
     }
   ret = raspi4b_unicam_stop(capture->unicam);
   if (ret < 0)

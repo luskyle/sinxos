@@ -21,13 +21,14 @@ buffers_binary="$(mktemp /tmp/rpivid-camera-buffers-test.XXXXXX)"
 stream_binary="$(mktemp /tmp/rpivid-unicam-stream-test.XXXXXX)"
 capture_dev_binary="$(mktemp /tmp/rpivid-camera-capture-dev-test.XXXXXX)"
 binding_binary="$(mktemp /tmp/rpivid-camera-capture-binding-test.XXXXXX)"
+stream_binding_binary="$(mktemp /tmp/rpivid-camera-stream-binding-test.XXXXXX)"
 service_binary="$(mktemp /tmp/rpivid-camera-capture-service-test.XXXXXX)"
 native_object="$(mktemp /tmp/rpivid-unicam-native.XXXXXX.o)"
 core_object="$(mktemp /tmp/rpivid-unicam-core.XXXXXX.o)"
 device_object="$(mktemp /tmp/rpivid-unicam-device.XXXXXX.o)"
 controller_object="$(mktemp /tmp/rpivid-unicam-controller.XXXXXX.o)"
 mutation_dir="$(mktemp -d /tmp/rpivid-unicam-mutations.XXXXXX)"
-trap 'rm -f -- "${binary}" "${fixture}" "${camera_fixture}" "${camera_binary}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${irq_binary}" "${irq_binding_binary}" "${sensor_binary}" "${probe_binary}" "${probe_object}" "${capture_binary}" "${buffers_binary}" "${stream_binary}" "${capture_dev_binary}" "${binding_binary}" "${service_binary}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
+trap 'rm -f -- "${binary}" "${fixture}" "${camera_fixture}" "${camera_binary}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${irq_binary}" "${irq_binding_binary}" "${sensor_binary}" "${probe_binary}" "${probe_object}" "${capture_binary}" "${buffers_binary}" "${stream_binary}" "${capture_dev_binary}" "${binding_binary}" "${stream_binding_binary}" "${service_binary}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"
@@ -228,7 +229,20 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -o "${binding_binary}"
 "${binding_binary}"
 
-gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+gcc -std=c11 -DCONFIG_BCM2835_UNICAM_STREAM=1 -g -Wall -Wextra -Werror \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/csi/dev_include" -I"${root}/tests/i2c/include" \
+  -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${root}/drivers/media" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/csi/test_raspi4b_camera_capture_dev_stream.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_camera_capture_dev.c" \
+  "${root}/drivers/media/bcm2835_camera_buffers.c" \
+  -o "${stream_binding_binary}"
+"${stream_binding_binary}"
+
+gcc -std=c11 -DCONFIG_BCM2835_UNICAM_STREAM=1 -g -Wall -Wextra -Werror \
+  -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/csi/dev_include" \
   -I"${root}/tests/i2c/include" -I"${root}/tests/video/dev_include" \
   -I"${root}/tests/genet/include" -I"${root}" -I"${root}/drivers/media" \
@@ -854,8 +868,14 @@ binding_mutations = {
         "ret = 0;",
     ),
     "skip-user-release": (
-        "if (binding->user_index >= 0)",
-        "if (false)",
+        "  if (binding->user_index >= 0)\n"
+        "    {\n"
+        "      ret = bcm2835_camera_buffer_pool_release(\n"
+        "        binding->pool, (unsigned int)binding->user_index);",
+        "  if (false)\n"
+        "    {\n"
+        "      ret = bcm2835_camera_buffer_pool_release(\n"
+        "        binding->pool, (unsigned int)binding->user_index);",
     ),
     "retry-cleared-unicam": (
         "if (binding->unicam->ready)",
@@ -875,7 +895,14 @@ for name, (old, new) in binding_mutations.items():
         raise SystemExit(f"missing capture binding mutation anchor: {name}")
     mutated = out / f"capture-binding-{name}.c"
     binary = out / f"capture-binding-{name}"
-    mutated.write_text(binding_source.replace(old, new, 1))
+    if name in {"skip-unicam-reinit", "skip-sensor-reconfigure"}:
+        position = binding_source.rfind(old)
+        assert position >= 0
+        changed = (binding_source[:position] + new +
+                   binding_source[position + len(old):])
+    else:
+        changed = binding_source.replace(old, new, 1)
+    mutated.write_text(changed)
     compile_result = subprocess.run(
         [
             "gcc", "-std=c11", "-I", str(root),
@@ -906,6 +933,71 @@ print(
     f"{len(binding_mutations)}"
 )
 
+stream_binding_source = (
+    root / "bsp/arm64/raspi4b/src/raspi4b_camera_capture_dev.c"
+).read_text()
+stream_binding_mutations = {
+    "restart-running-stream": (
+        "if (!binding->stream_started)",
+        "if (true)",
+    ),
+    "reject-release-while-streaming": (
+        "|| (!binding->continuous && binding->capture.active)",
+        "|| true",
+    ),
+    "skip-stream-sensor-start": (
+        "ret = raspi4b_camera_capture_start_sensor(&binding->capture);",
+        "ret = 0;",
+    ),
+    "skip-stream-irq-stop": (
+        "ret = bcm2835_unicam_stream_stop_irq(&binding->stream);",
+        "ret = 0;",
+    ),
+    "skip-stream-irq-recover": (
+        "ret = bcm2835_unicam_irq_recover_close(&binding->irq.irq);",
+        "ret = 0;",
+    ),
+}
+for name, (old, new) in stream_binding_mutations.items():
+    if old not in stream_binding_source:
+        raise SystemExit(f"missing stream binding mutation anchor: {name}")
+    mutated = out / f"stream-binding-{name}.c"
+    binary = out / f"stream-binding-{name}"
+    mutated.write_text(stream_binding_source.replace(old, new, 1))
+    compile_result = subprocess.run(
+        [
+            "gcc", "-std=c11", "-DCONFIG_BCM2835_UNICAM_STREAM=1",
+            "-I", str(root),
+            "-I", str(root / "tests/csi/dev_include"),
+            "-I", str(root / "tests/i2c/include"),
+            "-I", str(root / "tests/video/dev_include"),
+            "-I", str(root / "tests/genet/include"),
+            "-I", str(root / "drivers/media"),
+            "-I", str(root / "bsp/arm64/raspi4b/src"),
+            str(root / "tests/csi/test_raspi4b_camera_capture_dev_stream.c"),
+            str(mutated),
+            str(root / "drivers/media/bcm2835_camera_buffers.c"),
+            "-o", str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if compile_result.returncode != 0:
+        sys.stdout.buffer.write(compile_result.stdout)
+        raise SystemExit(
+            f"stream binding mutation compile failed: {name}"
+        )
+    run_result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if run_result.returncode == 0:
+        raise SystemExit(
+            f"stream binding mutation was not rejected: {name}"
+        )
+print(
+    f"Camera stream binding reverse controls rejected: "
+    f"{len(stream_binding_mutations)}"
+)
+
 service_source = (
     root / "bsp/arm64/raspi4b/src/raspi4b_camera_capture_service.c"
 ).read_text()
@@ -927,8 +1019,8 @@ service_mutations = {
         "false",
     ),
     "skip-capture-close-recovery": (
-        "if (service->binding.capture.identity != NULL)",
-        "if (false)",
+        "ret = raspi4b_camera_capture_dev_close(&service->binding);",
+        "ret = 0;",
     ),
     "accept-wrong-csi-index": (
         "if (service->camera.resources.csi_index != service->csi_index)",
@@ -947,7 +1039,8 @@ for name, (old, new) in service_mutations.items():
     mutated.write_text(service_source.replace(old, new, 1))
     compile_result = subprocess.run(
         [
-            "gcc", "-std=c11", "-I", str(root),
+            "gcc", "-std=c11", "-DCONFIG_BCM2835_UNICAM_STREAM=1",
+            "-I", str(root),
             "-I", str(root / "tests/csi/dev_include"),
             "-I", str(root / "tests/i2c/include"),
             "-I", str(root / "tests/video/dev_include"),

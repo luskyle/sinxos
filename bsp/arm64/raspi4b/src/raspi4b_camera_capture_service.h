@@ -34,6 +34,8 @@ struct raspi4b_camera_capture_service_s
   struct raspi4b_camera_capture_dev_s binding;
   struct bcm2835_camera_capture_dev_s device;
   void *workspace;
+  uintptr_t dummy_cpu;
+  uint32_t dummy_dma;
   char path[32];
   uint32_t workspace_size;
   uint32_t parent_minimum_hz;
@@ -47,9 +49,10 @@ struct raspi4b_camera_capture_service_s
 
 /* Explicitly bring up one selected camera pipeline. Parsing and all
  * workspace checks precede probe power/I2C access; the fixed identity-mapped
- * CPU/DMA workspace is owned by this service. A registered /dev node only
- * exposes synchronous one-frame reads and stops the pipeline after every
- * frame. No boot call is made here. */
+ * CPU/DMA workspace owns frame_count user frames plus one internal dummy
+ * frame. The first read starts continuous IRQ/double-buffer streaming and
+ * later reads consume READY frames; close stops IRQ before sensor/core. No
+ * boot call is made here. */
 int raspi4b_camera_capture_service_start(
   struct raspi4b_camera_capture_service_s *service,
   const struct raspi4b_camera_capture_service_config_s *config);

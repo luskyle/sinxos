@@ -324,11 +324,12 @@ raspi4b_camera_capture_dev_ops(void)
   return &g_fake_binding_ops;
 }
 
-int raspi4b_camera_capture_dev_initialize(
+int raspi4b_camera_capture_dev_stream_initialize(
   struct raspi4b_camera_capture_dev_s *binding,
   struct raspi4b_camera_probe_s *camera,
   struct raspi4b_unicam_s *unicam,
-  struct bcm2835_camera_buffer_pool_s *pool)
+  struct bcm2835_camera_buffer_pool_s *pool,
+  uintptr_t dummy_cpu, uint32_t dummy_dma)
 {
   event(EVENT_BINDING_INITIALIZE);
   if (g_fail_binding_initialize)
@@ -336,7 +337,8 @@ int raspi4b_camera_capture_dev_initialize(
       return -EIO;
     }
   assert(camera->identified && camera->sensor.configured &&
-         unicam->ready && pool->ready);
+         unicam->ready && pool->ready && dummy_cpu != 0 && dummy_dma != 0 &&
+         (dummy_dma % 32u) == 0);
   memset(binding, 0, sizeof(*binding));
   binding->identity = binding;
   binding->camera = camera;
@@ -344,6 +346,9 @@ int raspi4b_camera_capture_dev_initialize(
   binding->pool = pool;
   binding->csi_index = unicam->csi_index;
   binding->user_index = -1;
+  binding->dummy_cpu = dummy_cpu;
+  binding->dummy_dma = dummy_dma;
+  binding->continuous = true;
   binding->ready = true;
   binding->capture.identity = &binding->capture;
   binding->capture.camera = camera;
@@ -361,20 +366,20 @@ int raspi4b_camera_capture_dev_uninitialize(
   return 0;
 }
 
-int raspi4b_camera_capture_close(
-  struct raspi4b_camera_capture_s *capture)
+int raspi4b_camera_capture_dev_close(
+  struct raspi4b_camera_capture_dev_s *binding)
 {
   event(EVENT_CAPTURE_CLOSE);
   if (g_fail_capture_close)
     {
-      capture->fault = true;
+      binding->capture.fault = true;
       return -EIO;
     }
-  if (capture->identity != capture)
+  if (binding->capture.identity != &binding->capture)
     {
       return -ENODEV;
     }
-  capture->identity = NULL;
+  binding->capture.identity = NULL;
   return 0;
 }
 
@@ -502,11 +507,13 @@ static void test_validation_start_and_close(void)
   c = config();
   assert(raspi4b_camera_capture_service_start(&service, &c) == 0);
   assert(service.ready && !service.fault && service.identity == &service &&
-         service.workspace == TEST_WORKSPACE && service.workspace_size == 384u &&
+         service.workspace == TEST_WORKSPACE && service.workspace_size == 512u &&
+         service.dummy_cpu == (uintptr_t)TEST_WORKSPACE + 384u &&
+         service.dummy_dma == (uint32_t)(uintptr_t)TEST_WORKSPACE + 384u &&
          service.csi_index == 1u && service.frame_count == 3u &&
          strcmp(service.path, "/dev/camera0") == 0);
   assert(g_allocate_calls == 1u && g_allocate_alignment == 32u &&
-         g_allocate_size == 384u);
+         g_allocate_size == 512u);
   assert(g_pool_config.cpu_base == (uintptr_t)TEST_WORKSPACE &&
          g_pool_config.dma_base == (uint32_t)(uintptr_t)TEST_WORKSPACE &&
          g_pool_config.workspace_size == 384u &&

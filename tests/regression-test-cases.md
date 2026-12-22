@@ -873,3 +873,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | CSI-017 | A/H | 新增默认关闭的`RASPI4B_UNICAM_IRQ`：校验CSI0/1对应GIC134/135，接入真实native MMIO和GIC attach/detach/enable/disable而不自动启动；2场景/3反向控制、297总场景/56反向控制、ARM64 879对象及强制ELF零未解析通过；未接入capture或真机验收，`hardware_verified=false`。 |
 | CSI-018 | A | 新增Unicam非轮询完成与IRQ帧桥：complete一次验证STA/IBWP，设备层在发布前after-DMA，IRQ仅在FE/IBOB后触发并处理EAGAIN/超时/故障；核心100、设备20、IRQ桥5场景，总303场景/61反向控制，ARM64 880对象及强制ELF零未解析；仍未接入连续多缓冲队列或真机验收，`hardware_verified=false`。 |
 | CSI-019 | A | 新增`BCM2835_UNICAM_STREAM`双缓冲队列：池支持CAPTURE/QUEUED，FS预装下一IBSA/IBEA，FE完成并晋升，无FREE用dummy，合并事件FE优先；311总场景/71反向控制、ARM64 881对象及强制流/池/完成ELF零未解析；未接生产字符服务或真机验收，`hardware_verified=false`。 |
+| CSI-020 | A/H | 持续流接入Pi 4B捕获绑定与服务：工作区追加dummy，首次read启动receiver/IRQ/队列/sensor，后续read复用持续流，release保持active，close先IRQ后硬件并排空READY，恢复重建完整链；2场景/5反向控制、313总场景/76反向控制、ARM64 881对象及强制服务/流/节点ELF零未解析。真机连续帧/像素未验收，`hardware_verified=false`。 |

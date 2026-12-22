@@ -30,8 +30,9 @@ static int service_workspace(
   struct raspi4b_camera_capture_service_s *service,
   const struct bcm2835_camera_sensor_mode_s *mode)
 {
-  uint64_t size = (uint64_t)mode->stride * mode->height *
-                  service->frame_count;
+  uint64_t frame_bytes = (uint64_t)mode->stride * mode->height;
+  uint64_t pool_bytes = frame_bytes * service->frame_count;
+  uint64_t size = pool_bytes + frame_bytes;
   uintptr_t address;
   void *memory;
 
@@ -54,6 +55,8 @@ static int service_workspace(
     }
   service->workspace = memory;
   service->workspace_size = (uint32_t)size;
+  service->dummy_cpu = address + (uintptr_t)pool_bytes;
+  service->dummy_dma = (uint32_t)service->dummy_cpu;
   return 0;
 }
 
@@ -102,14 +105,11 @@ int raspi4b_camera_capture_service_recover_close(
               return service_fail(service, ret);
             }
         }
-      if (service->binding.capture.identity != NULL)
+      ret = raspi4b_camera_capture_dev_close(&service->binding);
+      if (ret < 0)
         {
-          ret = raspi4b_camera_capture_close(&service->binding.capture);
-          if (ret < 0)
-            {
-              service->binding.fault = true;
-              return service_fail(service, ret);
-            }
+          service->binding.fault = true;
+          return service_fail(service, ret);
         }
       ret = raspi4b_camera_capture_dev_uninitialize(&service->binding);
       if (ret < 0)
@@ -158,6 +158,7 @@ int raspi4b_camera_capture_service_start(
 {
   const struct bcm2835_camera_sensor_mode_s *mode;
   struct bcm2835_camera_buffer_config_s pool_config;
+  uint32_t pool_size;
   int cleanup;
   int ret;
 
@@ -223,10 +224,13 @@ int raspi4b_camera_capture_service_start(
       goto fail;
     }
 
+  pool_size = (uint32_t)((uint64_t)mode->stride * mode->height *
+                         service->frame_count);
+
   memset(&pool_config, 0, sizeof(pool_config));
   pool_config.cpu_base = (uintptr_t)service->workspace;
   pool_config.dma_base = (uint32_t)(uintptr_t)service->workspace;
-  pool_config.workspace_size = service->workspace_size;
+  pool_config.workspace_size = pool_size;
   pool_config.mode = mode;
   pool_config.count = service->frame_count;
   ret = bcm2835_camera_buffer_pool_initialize(&service->pool, &pool_config);
@@ -245,9 +249,9 @@ int raspi4b_camera_capture_service_start(
     {
       goto fail;
     }
-  ret = raspi4b_camera_capture_dev_initialize(
+  ret = raspi4b_camera_capture_dev_stream_initialize(
     &service->binding, &service->camera, &service->unicam,
-    &service->pool);
+    &service->pool, service->dummy_cpu, service->dummy_dma);
   if (ret < 0)
     {
       goto fail;
@@ -297,7 +301,7 @@ int raspi4b_camera_capture_service_close(
     }
   if (service->binding.identity != NULL)
     {
-      ret = raspi4b_camera_capture_close(&service->binding.capture);
+      ret = raspi4b_camera_capture_dev_close(&service->binding);
       if (ret < 0)
         {
           service->binding.fault = true;

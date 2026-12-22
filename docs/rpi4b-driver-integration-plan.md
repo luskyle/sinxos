@@ -3246,3 +3246,14 @@ DMA窗口。合并FE+FS按FE先处理，符合BCM Unicam双缓冲时序；重复
 新符号。下一步需让Pi 4B捕获服务在core start后先启动流队列IRQ，再stream on，
 以队列READY唤醒字符读取并替换当前每帧start/stop轮询；真机连续帧、GIC和
 像素仍未验收。
+
+2026-12-23 持续流接入Pi 4B服务：联合capture拆为start_receiver/start_sensor，
+允许在Unicam上电后先建IRQ+双缓冲再打开sensor stream。服务工作区改为frame_count
+个用户帧加1个dummy帧；持续绑定首次read完成acquire→receiver→IRQ/队列start→
+sensor start，读取循环服务FE/FS并把READY FIFO帧交给USER，后续read复用尚未
+停止的流水线。release允许硬件保持active；close按IRQ stop→sensor standby/
+Unicam stop→queue abort→READY drain；恢复重建IRQ/Unicam/模式和capture。新增
+持续绑定2场景/5反向控制，总回归313场景/76份；完整ARM64配置881对象，强制
+服务/流/字符节点API ELF零未解析，`--camera-boot`已包含IRQ/stream链但启动
+仍不取帧。下一步需受控真机确认FS换页、FE提交、dummy丢帧和字符连续读取，再
+增加非阻塞/poll及完整V4L2/mmaps；当前仍不能宣称摄像头或全硬件完成。

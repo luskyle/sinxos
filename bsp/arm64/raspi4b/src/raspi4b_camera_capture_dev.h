@@ -7,6 +7,10 @@
 
 #include "drivers/media/bcm2835_camera_capture_dev.h"
 #include "raspi4b_camera_capture.h"
+#ifdef CONFIG_BCM2835_UNICAM_STREAM
+#  include "drivers/media/bcm2835_unicam_stream.h"
+#  include "raspi4b_unicam_irq.h"
+#endif
 
 struct raspi4b_camera_capture_dev_s
 {
@@ -20,6 +24,14 @@ struct raspi4b_camera_capture_dev_s
   int user_index;
   bool ready;
   bool fault;
+#ifdef CONFIG_BCM2835_UNICAM_STREAM
+  struct raspi4b_unicam_irq_s irq;
+  struct bcm2835_unicam_stream_s stream;
+  uintptr_t dummy_cpu;
+  uint32_t dummy_dma;
+  bool continuous;
+  bool stream_started;
+#endif
 };
 
 /* Bind an identified/configured camera, idle Unicam, matching official-mode
@@ -40,3 +52,19 @@ raspi4b_camera_capture_dev_ops(void);
  * capture, no pending USER buffer, a healthy fixed pool and no retained fault. */
 int raspi4b_camera_capture_dev_uninitialize(
   struct raspi4b_camera_capture_dev_s *binding);
+
+/* Stop an active continuous stream before uninitialize. In legacy mode this
+ * is equivalent to raspi4b_camera_capture_close(). */
+int raspi4b_camera_capture_dev_close(
+  struct raspi4b_camera_capture_dev_s *binding);
+
+#ifdef CONFIG_BCM2835_UNICAM_STREAM
+/* Enable persistent FRAME_START/FRAME_END streaming driven by IRQ134/135.
+ * The dummy window is one frame and is never exposed as USER data. */
+int raspi4b_camera_capture_dev_stream_initialize(
+  struct raspi4b_camera_capture_dev_s *binding,
+  struct raspi4b_camera_probe_s *camera,
+  struct raspi4b_unicam_s *unicam,
+  struct bcm2835_camera_buffer_pool_s *pool,
+  uintptr_t dummy_cpu, uint32_t dummy_dma);
+#endif

@@ -4144,3 +4144,15 @@ Unicam双缓冲持续流队列回归（2026-12-23）：`tests/csi/run_tests.sh`�
 `3a7ac538c8378ba90ca5d21e7022be9f504b8d9b116ab22099a8b7a10245231a`。
 默认镜像无新流队列符号。尚未接入Pi 4B单帧捕获字符服务、真实GIC/DMA暂存或
 真机连续帧/像素验收，`hardware_verified=false`。
+
+Pi 4B持续流绑定与服务回归（2026-12-23）：`tests/csi/run_tests.sh`新增真实
+`raspi4b_camera_capture_dev.c`持续模式的2个场景，验证首次read的receiver→
+IRQ→queue→sensor顺序、第二次read复用运行中的流、release允许硬件保持active、
+超时恢复、sensor/stream启动失败、service失败和IRQ停止失败；5份源码反向控制
+被拒绝。服务测试增加持续流初始化/关闭接口，验证frame_count+1工作区及dummy
+边界仍通过。总回归313场景/76份反向控制；完整ARM64配置881对象，强制服务/
+流/字符节点ELF零未解析，ELF/raw SHA-256为
+`a43c3747b685d26bb8f82321137a628fc8f7b0ea7406c3850639f6aa87fdabf2` /
+`f02e8827fdc8213664442c97e0adf4d1244bf8eb66b5b833ca4b2e0cc3d28c55`。默认
+镜像无新增符号，`--camera-boot`已编入持续流链且启动仍不采集帧。尚未真机验证
+GIC事件、DMA换页、持续帧或像素，`hardware_verified=false`。

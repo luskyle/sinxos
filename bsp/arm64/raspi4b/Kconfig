@@ -334,16 +334,16 @@ config RASPI4B_CAMERA_CAPTURE_DEV
 config RASPI4B_CAMERA_CAPTURE_SERVICE
 	bool "Own Pi 4B camera workspace and publish /dev/camera0"
 	depends on RASPI4B_CAMERA_CAPTURE_DEV && BCM2835_CAMERA_CAPTURE_DEV
+	depends on BCM2835_UNICAM_STREAM
 	depends on ARCH_ARM64 && BUILD_FLAT
 	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
 	default n
 	help
 	  Explicitly initialize a selected Pi 4B camera pipeline, allocate one
-	  fixed 32-byte aligned identity-mapped CPU/DMA workspace, initialize the
-	  1..8-frame pool, identify/configure the sensor, and register the
-	  synchronous capture node. Allocation and parsing precede probe power/I2C
-	  access. Healthy close and partial/fault recovery retain every uncleaned
-	  object and defer freeing the DMA workspace until hardware is closed.
+	  fixed 32-byte aligned identity-mapped CPU/DMA workspace containing 1..8
+	  user frames plus one dummy frame, identify/configure the sensor, and
+	  register the capture node. First read starts IRQ/double-buffer streaming;
+	  close stops IRQ before sensor/core and drains READY frames.
 
 config RASPI4B_CAMERA_CAPTURE_BOOT
 	bool "Register /dev/camera0 during explicit Pi 4B late initialization"

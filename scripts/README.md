@@ -72,7 +72,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--i2c-boot` | 真机flat专用镜像，在late init注册FDT已启用的BSC0..6为`/dev/i2cN`；未启用节点跳过，QEMU拒绝，尚未真机验收 |
 | `--spi-boot` | 真机flat专用镜像，在late init注册FDT已启用的normal SPI0/3/4/5/6；未启用节点跳过，QEMU拒绝，尚未真机验收 |
 | `--i2s-boot` | 真机flat专用镜像，初始化I2S并注册`/dev/i2s0`；不配置流、不启用PCM时钟/方向，QEMU拒绝，尚未真机验收 |
-| `--camera-boot` | 真机flat专用镜像，自动匹配overlay的CSI索引并分配两帧恒等DMA工作区，初始化摄像头/I²C/Unicam/字符层后注册`/dev/camera0`；不自动采集帧，QEMU拒绝，尚未真机验收 |
+| `--camera-boot` | 真机flat专用镜像，自动匹配overlay CSI并分配两帧+dummy恒等DMA工作区，注册`/dev/camera0`；启动不采集，首次read启动持续IRQ双缓冲流，后续read消费READY队列；QEMU拒绝，尚未真机验收 |
 | `--i2s-tone` | 真机flat专用一次性诊断镜像，以xosc建立48 kHz/16-bit stereo TX，写入4800帧方波后restore/close；仅在完整恢复后报告DONE，不能与`--i2s-boot`同用，QEMU拒绝，尚未真机验收 |
 | `--rng-boot` | 真机flat专用镜像，从RNG200健康筛选字节播种ChaCha20并注册`/dev/random`、`/dev/urandom`；QEMU拒绝，尚未真机验收 |
 | `--thermal-boot` | 真机flat专用镜像，启动thermal guard并按1.5/1.0/0.6 GHz档位控制CPU频率；QEMU拒绝，尚未真机验收 |
