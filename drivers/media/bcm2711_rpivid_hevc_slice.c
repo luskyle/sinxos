@@ -341,13 +341,22 @@ static int rpivid_slice_weight_value(struct rpivid_slice_reader_s *reader,
   return 0;
 }
 
-static int rpivid_slice_pred_weight_l0(
+struct rpivid_slice_weight_view_s
+{
+  bool *luma_weight_flag;
+  bool *chroma_weight_flag;
+  int8_t *delta_luma_weight;
+  int8_t *luma_offset;
+  int8_t (*delta_chroma_weight)[2];
+  int32_t (*delta_chroma_offset)[2];
+};
+
+static int rpivid_slice_weight_denoms(
   struct rpivid_slice_reader_s *reader,
   const struct bcm2711_rpivid_hevc_sps_s *sps,
-  uint32_t refs,
-  struct bcm2711_rpivid_hevc_pred_weight_l0_s *weight)
+  uint8_t *luma_log2,
+  int8_t *delta_chroma_log2)
 {
-  int64_t chroma_limit;
   uint32_t ue;
   int32_t se;
   int ret;
@@ -361,13 +370,14 @@ static int rpivid_slice_pred_weight_l0(
     {
       return ret;
     }
-  weight->luma_log2_weight_denom = (uint8_t)ue;
+  *luma_log2 = (uint8_t)ue;
+  *delta_chroma_log2 = 0;
   if (sps->chroma_format_idc != 0)
     {
       ret = rpivid_slice_se(reader, &se);
       if (ret == 0 &&
-          ((int32_t)weight->luma_log2_weight_denom + se < 0 ||
-           (int32_t)weight->luma_log2_weight_denom + se > 7))
+          ((int32_t)*luma_log2 + se < 0 ||
+           (int32_t)*luma_log2 + se > 7))
         {
           ret = -ERANGE;
         }
@@ -375,12 +385,23 @@ static int rpivid_slice_pred_weight_l0(
         {
           return ret;
         }
-      weight->delta_chroma_log2_weight_denom = (int8_t)se;
+      *delta_chroma_log2 = (int8_t)se;
     }
+  return 0;
+}
+
+static int rpivid_slice_pred_weight_list(
+  struct rpivid_slice_reader_s *reader,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  uint32_t refs, const struct rpivid_slice_weight_view_s *weight)
+{
+  int64_t chroma_limit;
+  int32_t se;
+  int ret;
 
   for (uint32_t i = 0; i < refs; i++)
     {
-      ret = rpivid_slice_bit(reader, &weight->luma_weight_l0_flag[i]);
+      ret = rpivid_slice_bit(reader, &weight->luma_weight_flag[i]);
       if (ret < 0)
         {
           return ret;
@@ -390,8 +411,7 @@ static int rpivid_slice_pred_weight_l0(
     {
       for (uint32_t i = 0; i < refs; i++)
         {
-          ret = rpivid_slice_bit(reader,
-                                 &weight->chroma_weight_l0_flag[i]);
+          ret = rpivid_slice_bit(reader, &weight->chroma_weight_flag[i]);
           if (ret < 0)
             {
               return ret;
@@ -402,27 +422,26 @@ static int rpivid_slice_pred_weight_l0(
   chroma_limit = INT64_C(4) << (sps->bit_depth_chroma_minus8 + 8u);
   for (uint32_t i = 0; i < refs; i++)
     {
-      if (weight->luma_weight_l0_flag[i])
+      if (weight->luma_weight_flag[i])
         {
           ret = rpivid_slice_weight_value(
-            reader, &weight->delta_luma_weight_l0[i]);
+            reader, &weight->delta_luma_weight[i]);
           if (ret == 0)
             {
               ret = rpivid_slice_weight_value(reader,
-                                               &weight->luma_offset_l0[i]);
+                                               &weight->luma_offset[i]);
             }
           if (ret < 0)
             {
               return ret;
             }
         }
-      if (weight->chroma_weight_l0_flag[i])
+      if (weight->chroma_weight_flag[i])
         {
           for (unsigned int component = 0; component < 2u; component++)
             {
               ret = rpivid_slice_weight_value(
-                reader,
-                &weight->delta_chroma_weight_l0[i][component]);
+                reader, &weight->delta_chroma_weight[i][component]);
               if (ret == 0)
                 {
                   ret = rpivid_slice_se(reader, &se);
@@ -437,11 +456,58 @@ static int rpivid_slice_pred_weight_l0(
                 {
                   return ret;
                 }
-              weight->delta_chroma_offset_l0[i][component] = se;
+              weight->delta_chroma_offset[i][component] = se;
             }
         }
     }
   return 0;
+}
+
+static int rpivid_slice_pred_weight_tables(
+  struct rpivid_slice_reader_s *reader,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  struct bcm2711_rpivid_hevc_slice_s *slice,
+  uint32_t l0_refs, uint32_t l1_refs)
+{
+  struct rpivid_slice_weight_view_s weight;
+  uint8_t luma_log2;
+  int8_t delta_chroma_log2;
+  int ret;
+
+  ret = rpivid_slice_weight_denoms(reader, sps, &luma_log2,
+                                   &delta_chroma_log2);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  slice->pred_weight_l0.luma_log2_weight_denom = luma_log2;
+  slice->pred_weight_l0.delta_chroma_log2_weight_denom =
+    delta_chroma_log2;
+  weight.luma_weight_flag = slice->pred_weight_l0.luma_weight_l0_flag;
+  weight.chroma_weight_flag = slice->pred_weight_l0.chroma_weight_l0_flag;
+  weight.delta_luma_weight = slice->pred_weight_l0.delta_luma_weight_l0;
+  weight.luma_offset = slice->pred_weight_l0.luma_offset_l0;
+  weight.delta_chroma_weight =
+    slice->pred_weight_l0.delta_chroma_weight_l0;
+  weight.delta_chroma_offset =
+    slice->pred_weight_l0.delta_chroma_offset_l0;
+  ret = rpivid_slice_pred_weight_list(reader, sps, l0_refs, &weight);
+  if (ret < 0 || l1_refs == 0u)
+    {
+      return ret;
+    }
+  slice->pred_weight_l1.luma_log2_weight_denom = luma_log2;
+  slice->pred_weight_l1.delta_chroma_log2_weight_denom =
+    delta_chroma_log2;
+  weight.luma_weight_flag = slice->pred_weight_l1.luma_weight_l1_flag;
+  weight.chroma_weight_flag = slice->pred_weight_l1.chroma_weight_l1_flag;
+  weight.delta_luma_weight = slice->pred_weight_l1.delta_luma_weight_l1;
+  weight.luma_offset = slice->pred_weight_l1.luma_offset_l1;
+  weight.delta_chroma_weight =
+    slice->pred_weight_l1.delta_chroma_weight_l1;
+  weight.delta_chroma_offset =
+    slice->pred_weight_l1.delta_chroma_offset_l1;
+  return rpivid_slice_pred_weight_list(reader, sps, l1_refs, &weight);
 }
 
 static int rpivid_slice_parse_header(
@@ -578,10 +644,6 @@ static int rpivid_slice_parse_header(
         {
           return -EINVAL;
         }
-      if (ue == 0u)
-        {
-          return -ENOTSUP;
-        }
       slice->slice_type = (uint8_t)ue;
       if (pps->output_flag_present)
         {
@@ -643,10 +705,11 @@ static int rpivid_slice_parse_header(
             }
         }
 
-      if (slice->slice_type == 1u)
+      if (slice->slice_type == 1u || slice->slice_type == 0u)
         {
-          uint32_t active_minus1 =
-            pps->num_ref_idx_l0_default_active_minus1;
+          uint32_t l0_minus1 = pps->num_ref_idx_l0_default_active_minus1;
+          uint32_t l1_minus1 = pps->num_ref_idx_l1_default_active_minus1;
+          bool bipred = slice->slice_type == 0u;
           uint32_t used_refs =
             rpivid_slice_used_refs(&slice->short_term_ref_pic_set);
 
@@ -661,15 +724,30 @@ static int rpivid_slice_parse_header(
                 }
               if (ret == 0)
                 {
-                  active_minus1 = ue;
+                  l0_minus1 = ue;
+                }
+              if (ret == 0 && bipred)
+                {
+                  ret = rpivid_slice_ue(&reader, &ue);
+                  if (ret == 0 && ue > 14u)
+                    {
+                      ret = -ERANGE;
+                    }
+                  if (ret == 0)
+                    {
+                      l1_minus1 = ue;
+                    }
                 }
             }
           if (ret < 0)
             {
               return ret;
             }
-          slice->num_ref_idx_l0_active_minus1 = (uint8_t)active_minus1;
-          if (used_refs == 0 || active_minus1 + 1u > used_refs)
+          slice->num_ref_idx_l0_active_minus1 = (uint8_t)l0_minus1;
+          slice->num_ref_idx_l1_active_minus1 =
+            bipred ? (uint8_t)l1_minus1 : 0;
+          if (used_refs == 0 || l0_minus1 + 1u > used_refs ||
+              (bipred && l1_minus1 + 1u > used_refs))
             {
               return -EINVAL;
             }
@@ -685,6 +763,26 @@ static int rpivid_slice_parse_header(
                 {
                   return -ENOTSUP;
                 }
+              if (bipred)
+                {
+                  ret = rpivid_slice_bit(&reader, &bit);
+                  if (ret < 0)
+                    {
+                      return ret;
+                    }
+                  if (bit)
+                    {
+                      return -ENOTSUP;
+                    }
+                }
+            }
+          if (bipred)
+            {
+              ret = rpivid_slice_bit(&reader, &slice->mvd_l1_zero_flag);
+              if (ret < 0)
+                {
+                  return ret;
+                }
             }
           if (pps->cabac_init_present)
             {
@@ -694,13 +792,26 @@ static int rpivid_slice_parse_header(
                   return ret;
                 }
             }
+          slice->collocated_from_l0_flag = true;
           if (slice->slice_temporal_mvp_enabled)
             {
-              slice->collocated_from_l0_flag = true;
-              if (active_minus1 > 0u)
+              uint32_t selected_minus1;
+
+              if (bipred)
+                {
+                  ret = rpivid_slice_bit(
+                    &reader, &slice->collocated_from_l0_flag);
+                  if (ret < 0)
+                    {
+                      return ret;
+                    }
+                }
+              selected_minus1 = slice->collocated_from_l0_flag ?
+                                l0_minus1 : l1_minus1;
+              if (selected_minus1 > 0u)
                 {
                   ret = rpivid_slice_ue(&reader, &ue);
-                  if (ret == 0 && ue > active_minus1)
+                  if (ret == 0 && ue > selected_minus1)
                     {
                       ret = -ERANGE;
                     }
@@ -711,11 +822,12 @@ static int rpivid_slice_parse_header(
                   slice->collocated_ref_idx = (uint8_t)ue;
                 }
             }
-          if (pps->weighted_pred)
+          if ((!bipred && pps->weighted_pred) ||
+              (bipred && pps->weighted_bipred))
             {
-              ret = rpivid_slice_pred_weight_l0(
-                &reader, sps, active_minus1 + 1u,
-                &slice->pred_weight_l0);
+              ret = rpivid_slice_pred_weight_tables(
+                &reader, sps, slice, l0_minus1 + 1u,
+                bipred ? l1_minus1 + 1u : 0u);
               if (ret < 0)
                 {
                   return ret;

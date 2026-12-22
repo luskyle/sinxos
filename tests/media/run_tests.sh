@@ -92,6 +92,15 @@ PY
   "${root}/tests/media/fixtures/rpivid_x265_two_frame_black_64x64.h265"
 
 "${cc}" "${common[@]}" \
+  "${root}/tests/media/test_bcm2711_rpivid_hevc_b_stream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  -o "${tmp}/rpivid-hevc-b-stream"
+"${tmp}/rpivid-hevc-b-stream" \
+  "${root}/tests/media/fixtures/rpivid_x265_b_frame_black_64x64.h265"
+
+"${cc}" "${common[@]}" \
   "${root}/tests/media/test_bcm2711_rpivid_hevc_dpb.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
@@ -1007,15 +1016,9 @@ mutations = {
         "  decoded = (code & 1u) != 0 ? (int64_t)(code / 2u) + 1 :",
         "  decoded = (code & 1u) != 0 ? (int64_t)(code / 2u) :",
     ),
-    "accept-b-slice": (
-        "      if (ue == 0u)\n"
-        "        {\n"
-        "          return -ENOTSUP;\n"
-        "        }",
-        "      if (false)\n"
-        "        {\n"
-        "          return -ENOTSUP;\n"
-        "        }",
+    "accept-invalid-slice-type": (
+        "      if (ue > 2u)",
+        "      if (false)",
     ),
     "accept-idr-p-slice": (
         "      if (rpivid_slice_irap(slice->nal_unit_type) && ue != 2u)",
@@ -1026,15 +1029,17 @@ mutations = {
         "  slice->short_term_ref_pic_set_sps_flag = false;",
     ),
     "accept-p-ref-overdraft": (
-        "          if (used_refs == 0 || active_minus1 + 1u > used_refs)",
+        "          if (used_refs == 0 || l0_minus1 + 1u > used_refs ||\n"
+        "              (bipred && l1_minus1 + 1u > used_refs))",
         "          if (false)",
     ),
     "accept-bad-collocated-ref": (
-        "                  if (ret == 0 && ue > active_minus1)",
+        "                  if (ret == 0 && ue > selected_minus1)",
         "                  if (false)",
     ),
     "ignore-weighted-table": (
-        "          if (pps->weighted_pred)",
+        "          if ((!bipred && pps->weighted_pred) ||\n"
+        "              (bipred && pps->weighted_bipred))",
         "          if (false)",
     ),
     "accept-bad-merge-candidate": (
@@ -1045,11 +1050,44 @@ mutations = {
         "              if (bit)\n"
         "                {\n"
         "                  return -ENOTSUP;\n"
-        "                }",
+        "                }\n"
+        "              if (bipred)",
         "              if (false)\n"
         "                {\n"
         "                  return -ENOTSUP;\n"
-        "                }",
+        "                }\n"
+        "              if (bipred)",
+    ),
+    "omit-b-l1-active-override": (
+        "              if (ret == 0 && bipred)\n"
+        "                {\n"
+        "                  ret = rpivid_slice_ue(&reader, &ue);",
+        "              if (false)\n"
+        "                {\n"
+        "                  ret = rpivid_slice_ue(&reader, &ue);",
+    ),
+    "omit-b-mvd-l1-zero": (
+        "          if (bipred)\n"
+        "            {\n"
+        "              ret = rpivid_slice_bit(&reader, &slice->mvd_l1_zero_flag);",
+        "          if (false)\n"
+        "            {\n"
+        "              ret = rpivid_slice_bit(&reader, &slice->mvd_l1_zero_flag);",
+    ),
+    "invert-b-collocated-list": (
+        "                  ret = rpivid_slice_bit(\n"
+        "                    &reader, &slice->collocated_from_l0_flag);",
+        "                  ret = rpivid_slice_bit(\n"
+        "                    &reader, &bit);\n"
+        "                  slice->collocated_from_l0_flag = !bit;",
+    ),
+    "omit-b-l1-weight-table": (
+        "  if (ret < 0 || l1_refs == 0u)",
+        "  if (true)",
+    ),
+    "ignore-b-l1-weight-denom": (
+        "  slice->pred_weight_l1.luma_log2_weight_denom = luma_log2;",
+        "  slice->pred_weight_l1.luma_log2_weight_denom = 0u;",
     ),
     "accept-long-term-refs": (
         "          if (ret == 0 && sps->long_term_ref_pics_present)",
@@ -1097,9 +1135,11 @@ for name, (old, new) in mutations.items():
     (out / f"rpivid-hevc-slice-{name}.c").write_text(source.replace(old, new, 1))
 PY
 for mutation in ignore-sao-chroma accept-pps-mismatch wrong-slice-se \
-  accept-b-slice accept-idr-p-slice publish-wrong-rps-source \
+  accept-invalid-slice-type accept-idr-p-slice publish-wrong-rps-source \
   accept-p-ref-overdraft accept-bad-collocated-ref ignore-weighted-table \
   accept-bad-merge-candidate accept-p-list-modification accept-long-term-refs \
+  omit-b-l1-active-override omit-b-mvd-l1-zero invert-b-collocated-list \
+  omit-b-l1-weight-table ignore-b-l1-weight-denom \
   accept-bad-rps-index accept-oversized-p-weight \
   accept-too-many-entry-points ignore-alignment-stop \
   accept-empty-slice-data ignore-dependent-flag \
@@ -2122,4 +2162,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/DPB/P-job/reference/P-runner/surfaces/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/DEPENDENT-TILE/TILE-INNER-START/runner/real-stream and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-I-P-B-slice/DPB/P-job/reference/P-runner/surfaces/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/DEPENDENT-TILE/TILE-INNER-START/runner/real-stream and resource host tests passed.\n'

@@ -3729,3 +3729,17 @@ ELF/raw SHA-256为
 配置隔离和P专用/命令/IDR/默认真机/QEMU五ELF无未解析符号通过。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-decode-20261222-arm64`。
 尚未在真机执行，`hardware_verified=false`。
+
+
+BCM2711 RPiVid HEVC B-slice头回归（2026-12-22）：
+`test_bcm2711_rpivid_hevc_slice.c`扩展B合成覆盖，验证L0/L1活动数、mvd_l1_zero、
+双向权重/偏移、从L1选择collocated、合并和QP；L1参考透支、越界collocated/L1权重、
+L1列表修改、IRAP B均原子拒绝。新增`test_bcm2711_rpivid_hevc_b_stream.c`读取133字节
+x265三帧夹具（SHA-256
+`860762283ef88284d018900b7cef84bed313cbeb9efadca17eb9a81d4e0bc795`），解析
+IDR→POC2 P→POC1 B；核对B局部RPS -1/+1、L1 collocated、mvd_l1_zero=0、双向权重
+分母7/−1、QP-1、数据偏移9/bit_size88。6份新增B反向控制使RPiVid累计193份；完整
+媒体/GPU/配置/冒烟回归及五组ARM64构建通过，命令/解码870/875源文件、符号220/267，
+P专用875文件/268符号，默认两镜像834文件零符号，五ELF无未解析符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-slice-20261222-arm64`。
+B硬件规划/DPB仍拒绝，显示重排未实现，`hardware_verified=false`。

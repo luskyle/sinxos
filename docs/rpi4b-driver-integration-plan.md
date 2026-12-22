@@ -2569,3 +2569,24 @@ RPiVid符号266；命令870源文件218符号，IDR诊断875源文件265符号�
 反向控制维持187份；尚未上板运行该诊断，真实P帧输出仍待验收，
 `hardware_verified=false`。下一步在受控Pi 4B/overlay执行并保存串口、看门狗和
 两槽输出证据，再处理B-slice与显示重排。
+
+
+2026-12-22 BCM2711 RPiVid HEVC B-slice头：slice解析新增B类型，完整解析L0/L1活动参考
+覆盖、mvd_l1_zero、双向列表修改位、B collocated_from_l0选择、所选列表collocated索引、
+共享denominator的L0/L1加权预测表、合并候选及公共SAO/QP/去块。非双向weighted_pred
+不误用于隐藏B表；L0/L1任一实际列表修改、越界参考/权重/collocated、long-term与IRAP B
+保持原子拒绝。133字节x265三帧夹具SHA-256
+`860762283ef88284d018900b7cef84bed313cbeb9efadca17eb9a81d4e0bc795`验证
+IDR(0)→P(2)→B(1)：B的局部RPS -1/+1均used、L1 collocated、mvd_l1_zero=0及双向
+权重分母7/−1。6份新增反向控制使RPiVid累计193份；完整媒体/GPU/配置/冒烟回归通过。
+五组ARM64 evidence中命令870源文件ELF/raw为
+`4df058b1b48d8572f263214a22feefd80457f5f40a7ec4bc98ed2af9d0c09984` /
+`feca85217b132ad7379ffa0cb44a326d1fa2774618d83ace6a3f099e8e049108`，
+解码875源文件为
+`d866d5ec4b1a03e021978edb8d4a3fc0ceec47cb75f476cd668f4c52bf664dac` /
+`1e72b483e524297bbb8db0b476cb8d1e7046948e21bf84c8d3ea17c7aaf7f15b`；
+P专用875源文件且RPiVid符号268，命令/IDR诊断符号220/267，默认真机/QEMU各834
+源文件且零符号，五ELF无未解析符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-slice-20261222-arm64`。
+DPB/P作业/phase-2仍拒绝B，尚未实现L1列表构造、参考排序和显示重排，真机未执行，
+`hardware_verified=false`；下一步实现B的L1 DPB选择与硬件消息规划。

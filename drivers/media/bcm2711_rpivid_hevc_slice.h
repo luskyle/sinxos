@@ -32,6 +32,18 @@ struct bcm2711_rpivid_hevc_pred_weight_l0_s
   int32_t delta_chroma_offset_l0[BCM2711_RPIVID_HEVC_MAX_REFS][2];
 };
 
+struct bcm2711_rpivid_hevc_pred_weight_l1_s
+{
+  uint8_t luma_log2_weight_denom;
+  int8_t delta_chroma_log2_weight_denom;
+  bool luma_weight_l1_flag[BCM2711_RPIVID_HEVC_MAX_REFS];
+  bool chroma_weight_l1_flag[BCM2711_RPIVID_HEVC_MAX_REFS];
+  int8_t delta_luma_weight_l1[BCM2711_RPIVID_HEVC_MAX_REFS];
+  int8_t luma_offset_l1[BCM2711_RPIVID_HEVC_MAX_REFS];
+  int8_t delta_chroma_weight_l1[BCM2711_RPIVID_HEVC_MAX_REFS][2];
+  int32_t delta_chroma_offset_l1[BCM2711_RPIVID_HEVC_MAX_REFS][2];
+};
+
 struct bcm2711_rpivid_hevc_slice_s
 {
   uint8_t nal_unit_type;
@@ -55,10 +67,13 @@ struct bcm2711_rpivid_hevc_slice_s
   bool sao_chroma;
   bool num_ref_idx_active_override;
   uint8_t num_ref_idx_l0_active_minus1;
+  uint8_t num_ref_idx_l1_active_minus1;
+  bool mvd_l1_zero_flag;
   bool cabac_init_flag;
   bool collocated_from_l0_flag;
   uint8_t collocated_ref_idx;
   struct bcm2711_rpivid_hevc_pred_weight_l0_s pred_weight_l0;
+  struct bcm2711_rpivid_hevc_pred_weight_l1_s pred_weight_l1;
   uint8_t five_minus_max_num_merge_cand;
   int8_t slice_qp_delta;
   int8_t cb_qp_offset;
@@ -74,17 +89,18 @@ struct bcm2711_rpivid_hevc_slice_s
   uint64_t bit_size;
 };
 
-/* Parse a defined VCL NAL I- or P-slice header. IDR I-slices have no POC/RPS;
+/* Parse a defined VCL NAL I-, P- or B-slice header. IDR I-slices have no POC/RPS;
  * other supported slices carry a POC, an explicit SPS-selected or slice-local
  * short-term RPS, and temporal-MVP state. P-slices also parse active L0 refs,
- * collocated-reference state, weighted-prediction syntax and merge candidates.
- * B-slices, reference-list modification, long-term refs, reserved NAL types
- * and other syntax outside this subset return -ENOTSUP. A dependent segment
+ * collocated-reference state, weighted-prediction syntax and merge candidates;
+ * B-slices add L1 refs, MVD L1 zero, either collocated list and both weight
+ * lists. Reference-list modification, long-term refs, reserved NAL types and
+ * other syntax outside this subset return -ENOTSUP. A dependent segment
  * publishes only its address, entry points and data range; slice semantics
  * are inherited by the picture planner. The parsed PPS/SPS controls header
  * syntax, byte alignment is exact, at least one slice-data byte must follow,
- * and failures publish nothing. Hardware jobs remain IDR-only until reference
- * picture storage and DPB selection are implemented. */
+ * and failures publish nothing. DPB and hardware jobs still reject B-slices
+ * until L1 reference-list construction and display reordering are complete. */
 int bcm2711_rpivid_hevc_slice_parse(
   const uint8_t *nal, size_t nal_size,
   const struct bcm2711_rpivid_hevc_sps_s *sps,

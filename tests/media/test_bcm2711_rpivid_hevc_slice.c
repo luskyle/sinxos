@@ -52,8 +52,12 @@ struct slice_config_s
   bool sao_chroma;
   bool override_active;
   uint32_t l0_active_minus1;
+  uint32_t l1_active_minus1;
   bool list_modification;
+  bool list_modification_l1;
+  bool mvd_l1_zero;
   bool cabac_init;
+  bool collocated_from_l0;
   uint32_t collocated_ref_idx;
   uint32_t luma_log2_weight_denom;
   int32_t delta_chroma_log2_weight_denom;
@@ -63,6 +67,12 @@ struct slice_config_s
   int32_t luma_offset[16];
   int32_t delta_chroma_weight[16][2];
   int32_t delta_chroma_offset[16][2];
+  uint32_t l1_luma_weight_flags;
+  uint32_t l1_chroma_weight_flags;
+  int32_t l1_delta_luma_weight[16];
+  int32_t l1_luma_offset[16];
+  int32_t l1_delta_chroma_weight[16][2];
+  int32_t l1_delta_chroma_offset[16][2];
   uint32_t five_minus_max_num_merge_cand;
   int32_t qp_delta;
   int32_t cb_qp;
@@ -149,6 +159,8 @@ static void default_p_slice(struct slice_config_s *c)
   c->slice_temporal_mvp = true;
   c->override_active = true;
   c->l0_active_minus1 = 0;
+  c->l1_active_minus1 = 0;
+  c->collocated_from_l0 = true;
   c->luma_log2_weight_denom = 7;
   c->delta_chroma_log2_weight_denom = -1;
   c->five_minus_max_num_merge_cand = 2;
@@ -157,6 +169,19 @@ static void default_p_slice(struct slice_config_s *c)
   c->cr_qp = 0;
   c->beta = 0;
   c->tc = 0;
+}
+
+static void default_b_slice(struct slice_config_s *c)
+{
+  default_p_slice(c);
+  c->nal_type = BCM2711_RPIVID_HEVC_NAL_TRAIL_N;
+  c->slice_type = 0u;
+  c->positive_pics = 1;
+  c->positive_delta_minus1[0] = 0;
+  c->positive_used[0] = true;
+  c->used_refs = 2;
+  c->collocated_from_l0 = false;
+  c->qp_delta = -1;
 }
 
 static uint32_t slice_address_bits(
@@ -266,49 +291,80 @@ static size_t build_slice(uint8_t *nal, const struct slice_config_s *c,
               bit(&w, c->sao_chroma);
             }
         }
-      if (c->slice_type == 1)
+      if (c->slice_type == 1 || c->slice_type == 0)
         {
-          uint32_t active_minus1 = c->override_active ?
+          uint32_t l0_minus1 = c->override_active ?
             c->l0_active_minus1 :
             pps->num_ref_idx_l0_default_active_minus1;
-          uint32_t active_refs = active_minus1 + 1u;
+          uint32_t l1_minus1 = c->override_active ?
+            c->l1_active_minus1 :
+            pps->num_ref_idx_l1_default_active_minus1;
+          uint32_t l0_refs = l0_minus1 + 1u;
+          uint32_t l1_refs = c->slice_type == 0 ? l1_minus1 + 1u : 0u;
+          bool bipred = c->slice_type == 0;
 
           bit(&w, c->override_active);
           if (c->override_active)
             {
               ue(&w, c->l0_active_minus1);
+              if (bipred)
+                {
+                  ue(&w, c->l1_active_minus1);
+                }
             }
           if (pps->lists_modification_present && c->used_refs > 1u)
             {
               bit(&w, c->list_modification);
+              if (bipred)
+                {
+                  bit(&w, c->list_modification_l1);
+                }
+            }
+          if (bipred)
+            {
+              bit(&w, c->mvd_l1_zero);
             }
           if (pps->cabac_init_present)
             {
               bit(&w, c->cabac_init);
             }
-          if (c->slice_temporal_mvp && active_minus1 > 0)
+          if (c->slice_temporal_mvp)
             {
-              ue(&w, c->collocated_ref_idx);
+              uint32_t selected_minus1 = l0_minus1;
+
+              if (bipred)
+                {
+                  bit(&w, c->collocated_from_l0);
+                  if (!c->collocated_from_l0)
+                    {
+                      selected_minus1 = l1_minus1;
+                    }
+                }
+              if (selected_minus1 > 0)
+                {
+                  ue(&w, c->collocated_ref_idx);
+                }
             }
-          if (pps->weighted_pred)
+          if ((!bipred && pps->weighted_pred) ||
+              (bipred && pps->weighted_bipred))
             {
               ue(&w, c->luma_log2_weight_denom);
               if (sps->chroma_format_idc != 0)
                 {
                   se(&w, c->delta_chroma_log2_weight_denom);
                 }
-              for (uint32_t i = 0; i < active_refs; i++)
+              for (uint32_t i = 0; i < l0_refs; i++)
                 {
                   bit(&w, (c->luma_weight_flags >> i) & 1u);
                 }
               if (sps->chroma_format_idc != 0)
                 {
-                  for (uint32_t i = 0; i < active_refs; i++)
+                  for (uint32_t i = 0; i < l0_refs; i++)
                     {
                       bit(&w, (c->chroma_weight_flags >> i) & 1u);
                     }
                 }
-              for (uint32_t i = 0; i < active_refs; i++)
+              for (uint32_t i = 0; i < l0_refs; i++)
                 {
                   if (((c->luma_weight_flags >> i) & 1u) != 0)
                     {
@@ -321,6 +377,38 @@ static size_t build_slice(uint8_t *nal, const struct slice_config_s *c,
                         {
                           se(&w, c->delta_chroma_weight[i][component]);
                           se(&w, c->delta_chroma_offset[i][component]);
+                        }
+                    }
+                }
+              if (bipred)
+                {
+                  for (uint32_t i = 0; i < l1_refs; i++)
+                    {
+                      bit(&w, (c->l1_luma_weight_flags >> i) & 1u);
+                    }
+                  if (sps->chroma_format_idc != 0)
+                    {
+                      for (uint32_t i = 0; i < l1_refs; i++)
+                        {
+                          bit(&w, (c->l1_chroma_weight_flags >> i) & 1u);
+                        }
+                    }
+                  for (uint32_t i = 0; i < l1_refs; i++)
+                    {
+                      if (((c->l1_luma_weight_flags >> i) & 1u) != 0)
+                        {
+                          se(&w, c->l1_delta_luma_weight[i]);
+                          se(&w, c->l1_luma_offset[i]);
+                        }
+                      if (((c->l1_chroma_weight_flags >> i) & 1u) != 0)
+                        {
+                          for (uint32_t component = 0; component < 2;
+                               component++)
+                            {
+                              se(&w, c->l1_delta_chroma_weight[i][component]);
+                              se(&w,
+                                 c->l1_delta_chroma_offset[i][component]);
+                            }
                         }
                     }
                 }
@@ -438,6 +526,82 @@ int main(void)
          nal[slice.data_byte_offset] == 0xde &&
          slice.bit_size == (uint64_t)size * 8u);
 
+  sps = base_sps;
+  pps = base_pps;
+  pps.weighted_bipred = true;
+  default_b_slice(&config);
+  config.mvd_l1_zero = true;
+  config.luma_weight_flags = 1;
+  config.chroma_weight_flags = 1;
+  config.l1_luma_weight_flags = 1;
+  config.l1_chroma_weight_flags = 1;
+  config.delta_luma_weight[0] = 1;
+  config.luma_offset[0] = -2;
+  config.delta_chroma_weight[0][0] = 2;
+  config.delta_chroma_offset[0][0] = -3;
+  config.l1_delta_luma_weight[0] = -4;
+  config.l1_luma_offset[0] = 5;
+  config.l1_delta_chroma_weight[0][1] = 6;
+  config.l1_delta_chroma_offset[0][1] = -7;
+  size = build_slice(nal, &config, &sps, &pps);
+  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) == 0);
+  assert(slice.nal_unit_type == 0 && slice.slice_type == 0 &&
+         slice.pic_order_cnt_lsb == 1 &&
+         slice.short_term_ref_pic_set.num_negative_pics == 1 &&
+         slice.short_term_ref_pic_set.num_positive_pics == 1 &&
+         slice.short_term_ref_pic_set.delta_poc_s0[0] == -1 &&
+         slice.short_term_ref_pic_set.delta_poc_s1[0] == 1 &&
+         slice.short_term_ref_pic_set.used_by_curr_pic_s0[0] &&
+         slice.short_term_ref_pic_set.used_by_curr_pic_s1[0] &&
+         slice.num_ref_idx_active_override &&
+         slice.num_ref_idx_l0_active_minus1 == 0 &&
+         slice.num_ref_idx_l1_active_minus1 == 0 &&
+         slice.mvd_l1_zero_flag && slice.collocated_from_l0_flag == false &&
+         slice.collocated_ref_idx == 0 &&
+         slice.pred_weight_l0.luma_log2_weight_denom == 7 &&
+         slice.pred_weight_l0.luma_weight_l0_flag[0] &&
+         slice.pred_weight_l0.chroma_weight_l0_flag[0] &&
+         slice.pred_weight_l0.delta_luma_weight_l0[0] == 1 &&
+         slice.pred_weight_l0.delta_chroma_offset_l0[0][0] == -3 &&
+         slice.pred_weight_l1.luma_log2_weight_denom == 7 &&
+         slice.pred_weight_l1.delta_chroma_log2_weight_denom == -1 &&
+         slice.pred_weight_l1.luma_weight_l1_flag[0] &&
+         slice.pred_weight_l1.chroma_weight_l1_flag[0] &&
+         slice.pred_weight_l1.delta_luma_weight_l1[0] == -4 &&
+         slice.pred_weight_l1.luma_offset_l1[0] == 5 &&
+         slice.pred_weight_l1.delta_chroma_weight_l1[0][1] == 6 &&
+         slice.pred_weight_l1.delta_chroma_offset_l1[0][1] == -7 &&
+         slice.slice_qp_delta == -1);
+
+  sps = base_sps;
+  pps = base_pps;
+  pps.weighted_bipred = true;
+  default_b_slice(&config);
+  config.negative_pics = 2;
+  config.negative_delta_minus1[1] = 0;
+  config.negative_used[1] = true;
+  config.used_refs = 3;
+  config.l0_active_minus1 = 1;
+  config.l1_active_minus1 = 1;
+  config.collocated_from_l0 = false;
+  config.collocated_ref_idx = 1;
+  size = build_slice(nal, &config, &sps, &pps);
+  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) == 0);
+  assert(slice.num_ref_idx_l0_active_minus1 == 1 &&
+         slice.num_ref_idx_l1_active_minus1 == 1 &&
+         !slice.collocated_from_l0_flag &&
+         slice.collocated_ref_idx == 1);
+
+  sps = base_sps;
+  pps = base_pps;
+  pps.weighted_pred = true;
+  pps.weighted_bipred = false;
+  default_b_slice(&config);
+  config.luma_log2_weight_denom = 99;
+  size = build_slice(nal, &config, &sps, &pps);
+  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) == 0);
+
+  default_slice(&config);
   config.nal_type = 20;
   config.no_output_prior = true;
   size = build_slice(nal, &config, &sps, &pps);
@@ -681,7 +845,7 @@ int main(void)
                  config.delta_chroma_offset[0][0] = -1025, -ERANGE);
   REJECT_P_SLICE(config.nal_type = 10, -ENOTSUP);
   REJECT_P_SLICE(config.nal_type = 16, -EINVAL);
-  REJECT_P_SLICE(config.slice_type = 0, -ENOTSUP);
+  REJECT_P_SLICE(config.slice_type = 3, -EINVAL);
   REJECT_P_SLICE(sps.long_term_ref_pics_present = true, -ENOTSUP);
   REJECT_P_SLICE(pps.lists_modification_present = true;
                  config.negative_pics = 2;
@@ -696,6 +860,46 @@ int main(void)
                  config.short_term_ref_pic_set_sps_flag = true;
                  config.short_term_ref_pic_set_idx = 3, -ERANGE);
   REJECT_P_SLICE(sps.log2_max_pic_order_cnt_lsb = 3, -EINVAL);
+
+#define REJECT_B_SLICE(setup, error)                                          \
+  do                                                                          \
+    {                                                                         \
+      sps = base_sps;                                                         \
+      pps = base_pps;                                                         \
+      default_b_slice(&config);                                               \
+      setup;                                                                  \
+      size = build_slice(nal, &config, &sps, &pps);                           \
+      slice = sentinel;                                                       \
+      assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice)   \
+             == (error));                                                     \
+      assert(memcmp(&slice, &sentinel, sizeof(slice)) == 0);                  \
+    }                                                                         \
+  while (0)
+
+  REJECT_B_SLICE(config.override_active = true;
+                 config.l0_active_minus1 = 15, -ERANGE);
+  REJECT_B_SLICE(config.override_active = true;
+                 config.l1_active_minus1 = 15, -ERANGE);
+  REJECT_B_SLICE(config.positive_used[0] = false;
+                 config.override_active = true;
+                 config.l1_active_minus1 = 1, -EINVAL);
+  REJECT_B_SLICE(config.negative_pics = 2;
+                 config.negative_delta_minus1[1] = 0;
+                 config.negative_used[1] = true;
+                 config.used_refs = 3; config.l0_active_minus1 = 1;
+                 config.l1_active_minus1 = 1;
+                 config.collocated_from_l0 = false;
+                 config.collocated_ref_idx = 2, -ERANGE);
+  REJECT_B_SLICE(pps.lists_modification_present = true;
+                 config.list_modification = false;
+                 config.list_modification_l1 = true, -ENOTSUP);
+  REJECT_B_SLICE(pps.weighted_bipred = true;
+                 config.l1_luma_weight_flags = 1;
+                 config.l1_delta_luma_weight[0] = 128, -ERANGE);
+  REJECT_B_SLICE(pps.weighted_bipred = true;
+                 config.l1_chroma_weight_flags = 1;
+                 config.l1_delta_chroma_offset[0][0] = -1025, -ERANGE);
+  REJECT_B_SLICE(config.nal_type = 16, -EINVAL);
 
   sps = base_sps;
   pps = base_pps;

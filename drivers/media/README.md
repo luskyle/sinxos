@@ -274,17 +274,19 @@ All three ELFs have zero unresolved symbols; default/QEMU contain no RPiVid
 symbols or `RPIVIDCMDTEST`. Evidence: `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-pps-20261222-arm64`.
 No device has consumed the PPS (`hardware_verified=false`).
 
-## I- and P-slice header parser
+## I-, P- and B-slice header parser
 
 `bcm2711_rpivid_hevc_slice.c` parses the defined VCL NAL types in the current
 subset against the parsed SPS/PPS. IDR_W_RADL and IDR_N_LP I-slices have no
-POC or reference-picture-set syntax. Other I-slices and P-slices parse POC
+POC or reference-picture-set syntax. Other I-slices, P-slices and B-slices parse POC
 LSB, an SPS-selected or slice-local explicit short-term RPS, long-term refusal
 and temporal-MVP state. P-slices further parse the L0 active-reference count,
 list-modification presence, CABAC-init flag, collocated reference, complete L0
-weighted-prediction table and merge-candidate count. The parser validates
-active references against the used RPS entries and enforces the H.265 weight,
-offset, denominator, collocated-index and merge ranges.
+weighted-prediction table and merge-candidate count. B-slices add L1 active
+references, `mvd_l1_zero_flag`, collocated-list selection, the complete L1
+weighted table and bidirectional collocated-index rules. The parser validates
+both active-reference counts against the used RPS entries and enforces the
+H.265 weight, offset, denominator, collocated-index and merge ranges.
 
 First slices record address zero; a later slice consumes the IRAP no-output
 bit when applicable, optional dependent flag and fixed-width
@@ -292,29 +294,36 @@ bit when applicable, optional dependent flag and fixed-width
 reserved header bits, output/colour-plane syntax, SAO, slice QP offsets,
 deblocking overrides, loop filter and WPP/tile entry points. Exactly aligned
 header bits must be followed by slice data; output records its byte offset,
-segment address and NAL bit size. B-slices, reference-list modification,
-long-term refs, predicted RPS, reserved NAL types and unsupported extensions
-fail without publishing. The runtime job runner remains IDR-only; the low-level
-DPB and P job API is implemented below.
+segment address and NAL bit size. Reference-list modification, long-term refs,
+predicted RPS, reserved NAL types and unsupported extensions fail without
+publishing. The DPB-bound runner accepts IDR and baseline P; B headers are
+parsed but B pictures are rejected by DPB/hardware planning until L1 list
+construction and display reordering exist.
 
-ASan/UBSan checks synthetic I/P headers, local and SPS-selected RPS, two L0
-references, every P field, weighted-prediction values, limits, alignment,
-truncation and atomic rejection. A real 116-byte, 64x64 x265 two-frame stream
+ASan/UBSan checks synthetic I/P/B headers, local and SPS-selected RPS, L0/L1
+references, every P/B field, bidirectional weighted-prediction values, limits,
+alignment, truncation and atomic rejection. A real 116-byte, 64x64 x265 two-frame stream
 (`rpivid_x265_two_frame_black_64x64.h265`, SHA-256
 `1f0e90e3d7ca04b585b1e37834a7a700cb7a3180495995be39e55ba26be116d3`)
 exercises an IDR followed by a TRAIL_R P-slice with POC 1, a slice-local
 negative RPS entry, temporal MVP, collocated L0 and weighted-prediction syntax.
-Ten additional slice mutations are rejected, bringing RPiVid to 161 reverse
-controls. The 869-file command evidence ELF/raw SHA-256 values are
-`4534601f21bc562a7f2de0def423acad98459131e4b947f7dcfe81252ce06815` and
-`6e33de416577a89a922f1d40e0150d3c9b73341e718812825ff78ce0021b53ba`;
-decode evidence contains 874 files with
-`a0ebd1a57f3146675595f58f27fc4836ef910df40607329113ed11e572911ae5` and
-`d577512d40897a680ac851d003d3e283296300748b1572461972a7f174a66297`.
-Default hardware/QEMU each contain 834 files, zero RPiVid symbols and no
-unresolved symbols; all four ELFs have empty `nm -u`. Evidence is archived at
-`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-slice-20261222-arm64`.
-No non-IDR or P-picture has been submitted to RPiVid (`hardware_verified=false`).
+A 133-byte x265 three-frame fixture
+(`rpivid_x265_b_frame_black_64x64.h265`, SHA-256
+`860762283ef88284d018900b7cef84bed313cbeb9efadca17eb9a81d4e0bc795`)
+adds POC 2 P followed by POC 1 B with `-1/+1` used RPS entries, L1 collocated,
+`mvd_l1_zero=0` and both weighted lists. Six B-slice mutations bring RPiVid to
+193 reverse controls. The 870-file command evidence ELF/raw SHA-256 values are
+`4df058b1b48d8572f263214a22feefd80457f5f40a7ec4bc98ed2af9d0c09984` and
+`feca85217b132ad7379ffa0cb44a326d1fa2774618d83ace6a3f099e8e049108`;
+decode evidence contains 875 files with
+`d866d5ec4b1a03e021978edb8d4a3fc0ceec47cb75f476cd668f4c52bf664dac` and
+`1e72b483e524297bbb8db0b476cb8d1e7046948e21bf84c8d3ea17c7aaf7f15b`.
+The P diagnostic image has 875 files and 268 RPiVid symbols. Default
+hardware/QEMU each contain 834 files, zero RPiVid symbols and no unresolved
+symbols; all five ELFs have empty `nm -u`. Evidence is archived at
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-slice-20261222-arm64`.
+No B picture has been submitted to a hardware planner or device
+(`hardware_verified=false`).
 
 ## DPB selection and P reference program
 
