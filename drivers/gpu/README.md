@@ -348,3 +348,22 @@ stop后对象可重新start。recover_close仅关闭可能已开的背光、断�
 清空对象，不重放off/init命令或重新上电。调用者必须保持DSI视频端口活动直到
 off表完成，并于该层之后停止DSI。尚无panel模型、DTB侧带GPIO/regulator绑定、
 TE、真实命令响应或像素验收。
+
+## BCM2711 DSI错误中断所有权
+
+默认关闭的`BCM2711_DSI_IRQ`把固定Linux v6.6 `vc4_dsi.c`中的错误集合接到
+注入的独占GIC回调：DSI0为`INTERRUPTS_ALWAYS_ENABLED | FIFO_ERR` =
+`0x020007f8`，DSI1为`0x00403fc0`；超时子集分别为`0x780`与`0x3c00`。
+initialize只校验控制器、IRQ和GIC回调，不访问硬件。start绑定handler后先屏蔽
+GIC，保存INT_EN，写0并读回，核销自身拥有的陈旧状态，再启用精确错误掩码并
+读回，最后才开放GIC。
+
+armed期间控制器持有`interrupt_owner`，DCS收发、start、stop、uninitialize和
+recover_close均返回EBUSY，避免轮询传输与中断handler争用INT_EN/INT_STAT。
+ISR只读INT_STAT、W1C并复查实际出现的自有位，记录pending/observed后立即屏蔽
+GIC并置FAULT；读/写/清除失败也隔离控制器，可由短notify回调排队任务上下文，
+ISR本身不停止显示或归还时钟电源。健康stop核对INT_EN未漂移、确认无未处理
+错误后恢复原INT_EN并解绑；发现漂移或错误时保留所有权要求显式恢复。
+recover_close只屏蔽、清自有错误、解绑并释放owner，不恢复不确定掩码；之后
+由DSI provider的recover_close停止视频并释放时钟/电源。需要off DCS命令的
+面板必须先停IRQ，再发命令，最后停视频。

@@ -3428,3 +3428,18 @@ DSI面板时序阶段证据位于
 `8cb059b7e6888aec87aa0a49688488e756a04696f246db32ed55ec947bc9cd0d`；
 证据含完整video回归、7份panel反向控制、865构建步骤、33 API强制ELF及默认/普通镜像隔离，
 `hardware_verified=false`。
+
+2026-12-23 DSI错误中断：新增默认关闭`BCM2711_DSI_IRQ`与板级
+`RASPI4B_DSI_IRQ`。错误集合按固定Linux v6.6定义为DSI0
+`0x020007f8`、DSI1 `0x00403fc0`，超时子集分别`0x780`/`0x3c00`。板级绑定
+核对已就绪DSI0/1、控制器窗口及IRQ132/140；初始化无MMIO/GIC。显式start
+只在视频活动后执行，attach后先屏蔽GIC、保存INT_EN并写0读回，清自有陈旧
+状态，再写入精确错误掩码并开放GIC。armed期间DCS、stop、close、uninitialize
+和核心recover均返回EBUSY。ISR只W1C并复查自有位，记录错误、关闭GIC并在
+读/写失败时隔离控制器；健康stop验证INT_EN无漂移、无未处理错误后才恢复原
+掩码并解绑，recover_close仅屏蔽、清自有错误、解绑并释放owner，再由DSI
+provider继续停视频和恢复电源。模型覆盖DSI0/1、错误/超时分类、spurious、
+漂移、pending错误、attach/enable/GIC/MMIO失败及IRQ上下文；新增11份源码
+反向控制全部被拒绝。完整video回归、`--dsi` ARM64 867对象镜像及强制49 API
+ELF零未解析，默认镜像无DSI IRQ入口；仍缺真实GIC132/140、实际MIPI错误、
+具体面板接线/响应或像素验收，`hardware_verified=false`，20类目标未完成。

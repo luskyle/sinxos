@@ -38,6 +38,13 @@ if(CONFIG_BCM2711_DSI_PANEL)
   target_sources(drivers PRIVATE gpu/bcm2711_dsi_panel.c)
 endif()
 
+if(CONFIG_BCM2711_DSI_IRQ)
+  if(NOT CONFIG_BCM2711_DSI OR NOT CONFIG_ARCH_ARM64)
+    message(FATAL_ERROR "BCM2711_DSI_IRQ requires BCM2711_DSI and ARM64")
+  endif()
+  target_sources(drivers PRIVATE gpu/bcm2711_dsi_irq.c)
+endif()
+
 if(CONFIG_BCM2711_V3D)
   if(NOT CONFIG_ARCH_ARM64)
     message(FATAL_ERROR "BCM2711_V3D requires ARM64")

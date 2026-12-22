@@ -215,6 +215,18 @@ config BCM2711_DSI_PANEL
 	  replaying commands or power-on. No panel model, GPIO mapping or boot call
 	  is built in.
 
+config BCM2711_DSI_IRQ
+	bool "BCM2711 DSI exclusive error interrupt owner"
+	depends on BCM2711_DSI
+	default n
+	help
+	  Own an injected DSI0/DSI1 interrupt through exclusive GIC operations.
+	  Arm saves INT_EN, masks the block, clears only owned stale errors,
+	  enables the pinned always-error plus FIFO mask, verifies it and enables
+	  GIC last. The ISR clears only observed owned bits, disables GIC and latches
+	  a fault; DCS and display recovery are mutually excluded while armed.
+	  No boot attach, display stop or clock/power transition is performed.
+
 config BCM2711_RPIVID_DEVICE
 	bool "Broadcom BCM2711 RPiVid explicit clock transaction"
 	depends on ARCH_ARM64 && BCM2711_RPIVID

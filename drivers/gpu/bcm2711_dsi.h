@@ -13,6 +13,8 @@
 #define BCM2711_DSI_MAX_LANES 4u
 #define BCM2711_DSI_DCS_MAX_PARAMETERS 1023u
 
+struct bcm2711_dsi_irq_s;
+
 enum bcm2711_dsi_variant_e
 {
   BCM2711_DSI0 = 0,
@@ -61,6 +63,7 @@ struct bcm2711_dsi_status_s
 struct bcm2711_dsi_s
 {
   struct bcm2711_dsi_s *identity;
+  struct bcm2711_dsi_irq_s *interrupt_owner;
   struct bcm2711_dsi_ops_s ops;
   struct bcm2711_dsi_config_s config;
   uintptr_t base;

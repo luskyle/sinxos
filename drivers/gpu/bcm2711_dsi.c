@@ -714,6 +714,10 @@ int bcm2711_dsi_start(struct bcm2711_dsi_s *dsi, uint32_t hs_clock_hz)
     {
       return -EBUSY;
     }
+  if (dsi->interrupt_owner != NULL)
+    {
+      return -EBUSY;
+    }
   ret = dsi_timing(hs_clock_hz, &timing);
   if (ret < 0)
     {
@@ -736,6 +740,10 @@ int bcm2711_dsi_stop(struct bcm2711_dsi_s *dsi)
   if (dsi->fault)
     {
       return -EUCLEAN;
+    }
+  if (dsi->interrupt_owner != NULL)
+    {
+      return -EBUSY;
     }
   reg = dsi_registers(dsi);
   ret = dsi_read(dsi, reg->disp0, &value);
@@ -772,6 +780,10 @@ int bcm2711_dsi_recover_close(struct bcm2711_dsi_s *dsi)
   if (!dsi_linked(dsi))
     {
       return -ENODEV;
+    }
+  if (dsi->interrupt_owner != NULL)
+    {
+      return -EBUSY;
     }
   if (!dsi->fault)
     {
@@ -899,6 +911,10 @@ static int dsi_dcs_transfer(struct bcm2711_dsi_s *dsi, uint8_t channel,
   if (!dsi_linked(dsi) || !dsi->active || dsi->fault || channel > 3u)
     {
       return -EINVAL;
+    }
+  if (dsi->interrupt_owner != NULL)
+    {
+      return -EBUSY;
     }
   if (receive)
     {
@@ -1149,6 +1165,10 @@ int bcm2711_dsi_uninitialize(struct bcm2711_dsi_s *dsi)
       return -EUCLEAN;
     }
   if (dsi->active)
+    {
+      return -EBUSY;
+    }
+  if (dsi->interrupt_owner != NULL)
     {
       return -EBUSY;
     }

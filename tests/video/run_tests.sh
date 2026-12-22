@@ -12,6 +12,8 @@ dsi_binary="$(mktemp)"
 dsi_native_binary="$(mktemp)"
 dsi_session_binary="$(mktemp)"
 dsi_panel_binary="$(mktemp)"
+dsi_irq_binary="$(mktemp)"
+raspi4b_dsi_irq_binary="$(mktemp)"
 board_dev_binary="$(mktemp)"
 edid_binary="$(mktemp)"
 edid_shell_binary="$(mktemp)"
@@ -23,6 +25,8 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${dsi_native_binary}" \
   "${dsi_session_binary}" \
   "${dsi_panel_binary}" \
+  "${dsi_irq_binary}" \
+  "${raspi4b_dsi_irq_binary}" \
   "${edid_binary}" "${edid_shell_binary}" \
   "${fixture}"; rm -rf -- "${mutation_dir}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
@@ -153,6 +157,23 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/tests/video/test_dsi_panel.c" \
   "${root}/drivers/gpu/bcm2711_dsi_panel.c" -o "${dsi_panel_binary}"
 "${dsi_panel_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer \
+  -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${root}/drivers/gpu" \
+  "${root}/tests/video/test_dsi_irq.c" \
+  "${root}/drivers/gpu/bcm2711_dsi_irq.c" \
+  "${root}/drivers/gpu/bcm2711_dsi.c" -o "${dsi_irq_binary}"
+"${dsi_irq_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_dsi_irq.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_dsi_irq.c" \
+  "${root}/drivers/gpu/bcm2711_dsi_irq.c" \
+  "${root}/drivers/gpu/bcm2711_dsi.c" -o "${raspi4b_dsi_irq_binary}"
+"${raspi4b_dsi_irq_binary}"
 python3 - "${root}" "${mutation_dir}" <<'PY'
 from pathlib import Path
 import subprocess
@@ -538,6 +559,182 @@ for name, (old, new) in panel_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'DSI panel mutation was not rejected: {name}')
 print(f'DSI panel reverse controls rejected: {len(panel_mutations)}')
+
+irq_source = (root / 'drivers/gpu/bcm2711_dsi_irq.c').read_text()
+irq_mutations = {
+    'accept-spurious-dsi-irq': (
+        'if (observed == 0u)',
+        'if (false)',
+    ),
+    'skip-dsi-irq-ack': (
+        '  if (observed == 0u)\n'
+        '    {\n'
+        '      return dsi_irq_fault(session, -ENOENT);\n'
+        '    }\n'
+        '  ret = dsi_irq_write(session, stat_offset, observed);',
+        '  if (observed == 0u)\n'
+        '    {\n'
+        '      return dsi_irq_fault(session, -ENOENT);\n'
+        '    }\n'
+        '  ret = 0;',
+    ),
+    'leave-gic-enabled-on-error': (
+        '  if (session->attached)\n'
+        '    {\n'
+        '      (void)session->gic->disable(session->gic_context, session->irq);\n'
+        '    }',
+        '  if (false)\n'
+        '    {\n'
+        '      (void)session->gic->disable(session->gic_context, session->irq);\n'
+        '    }',
+    ),
+    'restore-wrong-dsi-inten': (
+        'ret = dsi_irq_write_verify(session, enable_offset,\n'
+        '                                 session->saved_inten);',
+        'ret = dsi_irq_write_verify(session, enable_offset,\n'
+        '                                 session->owned_errors);',
+    ),
+    'ignore-dsi-inten-drift': (
+        'if (ret == 0 && verify != session->owned_errors)',
+        'if (false)',
+    ),
+    'map-all-dsi-errors-to-timeout': (
+        'error = (observed & ~session->timeout_errors) != 0u ? -EIO : -ETIMEDOUT;',
+        'error = -ETIMEDOUT;',
+    ),
+    'leave-dsi-irq-owner-locked': (
+        '  session->dsi->interrupt_owner = NULL;\n'
+        '  memset(session, 0, sizeof(*session));',
+        '  if (false)\n'
+        '    session->dsi->interrupt_owner = NULL;\n'
+        '  memset(session, 0, sizeof(*session));',
+    ),
+}
+for name, (old, new) in irq_mutations.items():
+    if irq_source.count(old) != 1:
+        raise SystemExit(f'missing DSI IRQ mutation anchor: {name}')
+    mutated = out / f'dsi-irq-{name}.c'
+    binary = out / f'dsi-irq-{name}'
+    mutated.write_text(irq_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_dsi_irq.c'), str(mutated),
+            str(root / 'drivers/gpu/bcm2711_dsi.c'), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'DSI IRQ mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'DSI IRQ mutation was not rejected: {name}')
+print(f'DSI IRQ reverse controls rejected: {len(irq_mutations)}')
+
+core_source = (root / 'drivers/gpu/bcm2711_dsi.c').read_text()
+core_mutations = {
+    'allow-dcs-while-dsi-irq-owned': (
+        '  if (dsi->interrupt_owner != NULL)\n'
+        '    {\n'
+        '      return -EBUSY;\n'
+        '    }\n'
+        '  if (receive)',
+        '  if (false)\n'
+        '    {\n'
+        '      return -EBUSY;\n'
+        '    }\n'
+        '  if (receive)',
+    ),
+    'allow-core-recovery-while-dsi-irq-owned': (
+        '  if (dsi->interrupt_owner != NULL)\n'
+        '    {\n'
+        '      return -EBUSY;\n'
+        '    }\n'
+        '  if (!dsi->fault)',
+        '  if (false)\n'
+        '    {\n'
+        '      return -EBUSY;\n'
+        '    }\n'
+        '  if (!dsi->fault)',
+    ),
+}
+for name, (old, new) in core_mutations.items():
+    if core_source.count(old) != 1:
+        raise SystemExit(f'missing DSI core IRQ mutation anchor: {name}')
+    mutated = out / f'dsi-core-irq-{name}.c'
+    binary = out / f'dsi-core-irq-{name}'
+    mutated.write_text(core_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_dsi_irq.c'),
+            str(root / 'drivers/gpu/bcm2711_dsi_irq.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'DSI core IRQ mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'DSI core IRQ mutation was not rejected: {name}')
+print(f'DSI core IRQ reverse controls rejected: {len(core_mutations)}')
+
+binding_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_dsi_irq.c'
+).read_text()
+binding_mutations = {
+    'accept-wrong-dsi-irq': (
+        'if (session->irq != expected || session->native.irq != expected)',
+        'if (session->native.irq != expected && session->irq == expected)',
+    ),
+    'accept-wrong-dsi-controller-base': (
+        '      session->native.controller.base != session->native.base)',
+        '      false)',
+    ),
+}
+for name, (old, new) in binding_mutations.items():
+    if binding_source.count(old) != 1:
+        raise SystemExit(f'missing DSI IRQ binding mutation anchor: {name}')
+    mutated = out / f'dsi-irq-binding-{name}.c'
+    binary = out / f'dsi-irq-binding-{name}'
+    mutated.write_text(binding_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_dsi_irq.c'), str(mutated),
+            str(root / 'drivers/gpu/bcm2711_dsi_irq.c'),
+            str(root / 'drivers/gpu/bcm2711_dsi.c'), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'DSI IRQ binding mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'DSI IRQ binding mutation was not rejected: {name}')
+print(f'DSI IRQ binding reverse controls rejected: {len(binding_mutations)}')
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \

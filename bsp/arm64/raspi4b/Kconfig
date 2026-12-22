@@ -265,6 +265,20 @@ config RASPI4B_DSI
 	  call, panel reset/backlight, interrupt handler or display pipeline is
 	  supplied.
 
+config RASPI4B_DSI_IRQ
+	bool "Own the Pi 4B DSI0/1 GIC error interrupt"
+	depends on RASPI4B_DSI && BCM2711_DSI_IRQ
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Bind a ready DSI0/1 session to its validated exclusive GIC IRQ132/140
+	  through the generic DSI error owner. Arm occurs only after video is active
+	  and rejects concurrent DCS, stop or core recovery until disarmed. The ISR
+	  acknowledges only owned errors, disables GIC and leaves display cleanup to
+	  the explicit forward recovery chain. No boot attach or hardware action is
+	  performed by initialization.
+
 config RASPI4B_UNICAM_NATIVE
 	bool "Bind validate Pi 4B Unicam resources to direct MMIO and cache ops"
 	depends on RASPI4B_CSI_DSI_RESOURCES && BCM2835_UNICAM

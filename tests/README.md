@@ -4230,3 +4230,13 @@ DCS/reset/supply/backlight/delay模型验证初始化无硬件访问、负例配
 再断言reset并断电，绝不重发off/init序列。新增7份编译成功反向控制全部被
 拒绝；完整video回归、`--dsi` 865对象ARM64镜像及强制33 API ELF零未解析，
 默认镜像无面板会话入口。尚无具体panel表、DTB GPIO/regulator绑定或真机时序。
+
+DSI错误中断回归（2026-12-23）：`test_dsi_irq.c`直接链接真实控制器与错误
+owner，验证DSI0/1固定错误/超时掩码、无硬件初始化、attach→屏蔽→clear→INT_EN→
+GIC最后开放顺序、精确W1C、GIC关闭、超时/非超时错误区分、pending/take/peek、
+notify和recover解除owner；同时验证armed期间DCS/stop/uninitialize/recover返回
+EBUSY、INT_EN漂移、停机时未处理错误、spurious IRQ、attach/enable/GIC错误、
+MMIO清理失败及IRQ上下文。`test_raspi4b_dsi_irq.c`验证板级IRQ132/140和MMIO
+窗口绑定、显式占有时序与attach失败。共新增11份编译成功反向控制且全部拒绝；
+完整video回归、`--dsi` 867对象ARM64镜像及强制49 API ELF零未解析，默认镜像
+无DSI IRQ入口。尚无真实GIC132/140触发、实际MIPI错误或显示验收。

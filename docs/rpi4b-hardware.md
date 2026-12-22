@@ -10758,3 +10758,17 @@ DSI面板时序阶段证据位于
 `8cb059b7e6888aec87aa0a49688488e756a04696f246db32ed55ec947bc9cd0d`；
 证据含完整video回归、7份panel反向控制、865构建步骤、33 API强制ELF及默认/普通镜像隔离，
 `hardware_verified=false`。
+
+2026-12-23 DSI错误中断层：新增默认关闭的`BCM2711_DSI_IRQ`及
+`RASPI4B_DSI_IRQ`。固定上游DSI0/DSI1 `INTERRUPTS_ALWAYS_ENABLED | FIFO_ERR`
+掩码和超时子集，板级wrapper严格绑定DSI0 IRQ132/DSI1 IRQ140与对应控制器。
+初始化不接触硬件；arm要求视频active，先独占所有者、attach、屏蔽并保存
+INT_EN、清自有陈旧错误、安装精确错误掩码并读回，最后开放GIC。armed期间拒绝
+DCS、核心stop/uninitialize/recover，避免轮询DCS与ISR争用INT_STAT/INT_EN。
+ISR只确认实际出现且被拥有的位并复查，随后禁用GIC、记录pending/observed；
+协议错误区分ETIMEDOUT/EIO，读/写/核对失败隔离控制器。健康stop只恢复验证
+无漂移的INT_EN，未处理的拥有错误或GIC/MMIO失败保留所有权；recover_close
+仅屏蔽并清除自有状态、解绑和释放owner，显示/时钟/电源仍由DSI provider的
+显式恢复链清理。11份源码反向控制被拒绝，完整video回归、`--dsi` 867对象
+ARM64镜像及强制49 API ELF通过，默认镜像无IRQ入口。尚无真实GIC132/140、
+MIPI错误、具体面板接线或像素验收，`hardware_verified=false`，20类目标保持。

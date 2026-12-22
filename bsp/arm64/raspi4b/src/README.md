@@ -453,3 +453,11 @@ CPRMAN时钟、读ID；视频端口仅在`enable_video`为真时使用刚取得�
 视频、各阶段失败、retained clock lease、停止失败和重启；新增7份反向控制
 全部拒绝。完整video回归、`--dsi` 864对象ARM64镜像及强制28 API ELF零未
 解析；当前没有面板GPIO/背光/TE/DSI IRQ/HVS/KMS或真机显示验收。
+
+DSI中断绑定阶段（2026-12-23）：新增默认关闭的`RASPI4B_DSI_IRQ`，校验已就绪
+DSI0/1 session、controller窗口与GIC IRQ132/140一致，再绑定公共独占GIC
+attach/detach/enable/disable和通用错误owner。初始化无MMIO/GIC；显式start只在
+video active后执行，armed期间拒绝DCS、stop、close和核心恢复。ISR核销拥有
+的状态、关闭GIC并保留错误，recover_close先解除owner，再由DSI provider继续
+停视频和恢复电源。11份源码反向控制、完整video回归、`--dsi` 867对象镜像及
+强制49 API ELF通过；尚无真实IRQ132/140、面板响应或像素验收。
