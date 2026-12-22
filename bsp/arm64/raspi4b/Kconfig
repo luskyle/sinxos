@@ -466,6 +466,14 @@ config RASPI4B_RPIVID_PHASE2
 	  Restrict direct phase-2 writes to the exact HEVC output, reference,
 	  configuration and collocated-MV registers. Initialization is MMIO-free.
 
+config RASPI4B_RPIVID_BUFFERS
+	bool "Own Pi 4B RPiVid kernel-heap DMA workspace"
+	depends on BCM2711_RPIVID_BUFFERS
+	default n
+	---help---
+	  Back the bounded RPiVid workspace with aligned kernel heap memory and
+	  ARM64 cache maintenance. No buffer is handed to hardware by this option.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

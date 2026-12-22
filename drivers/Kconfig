@@ -211,6 +211,16 @@ config BCM2711_RPIVID_PHASE2
 	  80-register phase-2 sequence. Write NUMROWS last and require a new
 	  active2 IRQ130 dispatch for completion.
 
+config BCM2711_RPIVID_BUFFERS
+	bool "Broadcom BCM2711 RPiVid owned DMA workspace"
+	depends on ARCH_ARM64 && BCM2711_RPIVID_COMMAND && BCM2711_RPIVID_HEVC_BITSTREAM
+	default n
+	help
+	  Allocate and own aligned command, PU, coefficient, bitstream bounce,
+	  output and optional auxiliary regions. Validate device ranges, zero and
+	  discard CPU cache state, roll back partial allocation and invalidate
+	  device-written output before CPU use.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

@@ -25,13 +25,12 @@
 #include "raspi4b_rpivid_phase1.h"
 #include "raspi4b_rpivid_resources.h"
 #include "raspi4b_rpivid_phase2.h"
+#include "raspi4b_rpivid_buffers.h"
 
 #define RPIVID_COMMAND_SELFTEST_BYTES 256u
 
 #ifdef CONFIG_RASPI4B_RPIVID_COMMAND_SELFTEST
 static uint8_t g_rpivid_command_selftest[RPIVID_COMMAND_SELFTEST_BYTES]
-  __attribute__((aligned(BCM2711_RPIVID_COMMAND_ALIGNMENT)));
-static uint8_t g_rpivid_job_selftest[512]
   __attribute__((aligned(BCM2711_RPIVID_COMMAND_ALIGNMENT)));
 #endif
 
@@ -228,6 +227,8 @@ int raspi4b_rpivid_command_selftest(
           struct bcm2711_rpivid_phase2_aux_s phase2_aux;
           struct bcm2711_rpivid_phase2_plan_s phase2_plan;
           struct raspi4b_rpivid_phase2_s native_phase2;
+          struct raspi4b_rpivid_buffers_s workspace;
+          struct bcm2711_rpivid_buffers_config_s buffers_config;
           struct bcm2711_rpivid_phase1_scratch_s scratch;
           struct bcm2711_rpivid_phase1_plan_s plan;
           struct raspi4b_rpivid_phase1_s native_phase1;
@@ -390,8 +391,31 @@ int raspi4b_rpivid_command_selftest(
               memset(&job_command, 0, sizeof(job_command));
               memset(&job_pps, 0, sizeof(job_pps));
               memset(&job_slice, 0, sizeof(job_slice));
+              memset(&workspace, 0, sizeof(workspace));
+              buffers_config.command_size = 512;
+              buffers_config.pu_size = 4096;
+              buffers_config.coeff_size = 4096;
+              buffers_config.bitstream_size = 4096;
+              buffers_config.output_size = 12288;
+              buffers_config.aux_size = 256;
+              ret = raspi4b_rpivid_buffers_initialize(&workspace,
+                                                      &buffers_config);
+              if (ret == 0)
+                {
+                  local.buffers_ok =
+                    workspace.buffers.identity == &workspace.buffers &&
+                    workspace.buffers.command.cpu != NULL &&
+                    workspace.buffers.output.cpu != NULL;
+                  if (!local.buffers_ok)
+                    {
+                      ret = -EUCLEAN;
+                    }
+                }
+              if (ret == 0)
+                {
               ret = bcm2711_rpivid_hevc_pps_parse(
                       pps_no_wpp, sizeof(pps_no_wpp), &sps, &job_pps);
+                }
               if (ret == 0)
                 {
                   ret = bcm2711_rpivid_hevc_slice_parse(
@@ -402,9 +426,9 @@ int raspi4b_rpivid_command_selftest(
                 {
                   ret = bcm2711_rpivid_command_initialize(
                           &job_command, &g_rpivid_command_ops, NULL,
-                          g_rpivid_job_selftest,
-                          (uint64_t)(uintptr_t)g_rpivid_job_selftest,
-                          sizeof(g_rpivid_job_selftest));
+                          workspace.buffers.command.cpu,
+                          workspace.buffers.command.device_address,
+                          workspace.buffers.command.size);
                 }
               if (ret == 0)
                 {
@@ -433,11 +457,12 @@ int raspi4b_rpivid_command_selftest(
                   phase2_phase1.coeff_base = UINT32_C(0xc000);
                   phase2_phase1.coeff_stride = 2;
                   phase2_phase1.cmd_count = 27;
-                  phase2_output.address = UINT64_C(0x01000000);
-                  phase2_output.size = 12288;
+                  phase2_output.address =
+                    workspace.buffers.output.device_address;
+                  phase2_output.size = workspace.buffers.output.size;
                   phase2_output.column_bytes = 96;
-                  phase2_aux.address = UINT64_C(0x01800000);
-                  phase2_aux.size = 256;
+                  phase2_aux.address = workspace.buffers.aux.device_address;
+                  phase2_aux.size = workspace.buffers.aux.size;
                   ret = bcm2711_rpivid_phase2_prepare(
                           &sps, &job_pps, &job_slice, &phase2_phase1,
                           &phase2_output, &phase2_aux, &phase2_plan);
@@ -473,6 +498,7 @@ int raspi4b_rpivid_command_selftest(
                       ret = job_cleanup;
                     }
                 }
+              raspi4b_rpivid_buffers_release(&workspace);
             }
         }
       if (ret == 0)

@@ -332,3 +332,23 @@ Seven mutations are rejected, bringing RPiVid to 79 reverse controls. The
 Default/QEMU contain no RPiVid symbols; all ELFs have zero unresolved symbols.
 Evidence: `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-phase2-20261222-arm64`.
 The diagnostic prepares plans without MMIO; real output is unverified.
+
+## Owned DMA workspace
+
+`bcm2711_rpivid_buffers.c` owns aligned command, PU, coefficient, bitstream,
+output and optional auxiliary allocations through injected allocator/cache
+operations. It validates all six sizes before allocation, checks 38-bit aligned
+device addresses, zeroes buffers, discards dirty cache state for device-written
+regions, and rolls back every partial allocation/cache failure. Release frees
+all blocks; output/aux invalidation helpers make completed device writes visible
+to the CPU. The Pi 4B adapter uses `kmm_memalign(64)`, identity physical
+addresses and ARM64 clean/invalidate operations.
+
+ASan/UBSan covers success, every allocation/discard/address rollback point,
+zero/optional aux, invalidation and invalid sizes. Seven buffer mutations are
+rejected, bringing RPiVid to 86 reverse controls. The 868-file evidence ELF/raw
+SHA-256 values are `03106d742287d48b65ca95322a736f41b019a84504284e3665d27ab078eb8a69`
+and `dca97fa33739a86e33c030ab80d55865769252bb3ec72052ed2f6d05811cb750`.
+Default/QEMU contain no RPiVid symbols; all ELFs have zero unresolved symbols.
+Evidence: `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-buffers-20261222-arm64`.
+No allocated buffer has been submitted to hardware (`hardware_verified=false`).

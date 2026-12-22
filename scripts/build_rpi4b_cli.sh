@@ -912,9 +912,11 @@ if [[ "${RPIVID_TEST}" -eq 1 ]]; then
                    "CONFIG_BCM2711_RPIVID_HEVC_SLICE=y"
                    "CONFIG_BCM2711_RPIVID_HEVC_IDR_JOB=y"
                    "CONFIG_BCM2711_RPIVID_PHASE2=y"
+                   "CONFIG_BCM2711_RPIVID_BUFFERS=y"
                    "CONFIG_RASPI4B_RPIVID_COMMAND=y"
                    "CONFIG_RASPI4B_RPIVID_PHASE1=y"
                    "CONFIG_RASPI4B_RPIVID_PHASE2=y"
+                   "CONFIG_RASPI4B_RPIVID_BUFFERS=y"
                    "CONFIG_RASPI4B_RPIVID_COMMAND_SELFTEST=y")
   elif [[ "${RPIVID_SESSION_TEST}" -eq 1 ]]; then
     CONFIG_LINES+=("CONFIG_BCM2711_RPIVID_DEVICE=y"

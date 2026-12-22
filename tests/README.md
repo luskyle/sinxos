@@ -2326,6 +2326,16 @@ ARM64库/普通ELF/镜像/强制四API ELF通过，普通镜像无上层或maste
 尚无BSP启动注册、实际platform/clock/pin provider或真机I²C外设验收，
 `hardware_verified=false`。
 
+BCM2711 RPiVid DMA工作区回归（2026-12-22）：
+`test_bcm2711_rpivid_buffers.c` 覆盖成功分配/清零/缓存丢弃、可选aux、输出和
+aux invalidate、每个分配/地址/缓存失败点的完整回滚及尺寸拒绝。7份反向控制使
+RPiVid累计86份；完整回归/配置隔离/默认真机/QEMU与ARM64 evidence通过。
+evidence 868个唯一源文件，ELF/raw SHA-256为
+`03106d742287d48b65ca95322a736f41b019a84504284e3665d27ab078eb8a69` 与
+`dca97fa33739a86e33c030ab80d55865769252bb3ec72052ed2f6d05811cb750`；三个ELF
+无未解析符号，默认/QEMU无RPiVid符号或`RPIVIDCMDTEST`。尚无真机提交/输出，
+`hardware_verified=false`。
+
 BCM2711 RPiVid phase-2输出回归（2026-12-22）：
 `test_bcm2711_rpivid_phase2.c` 验证80条写入序列及值、8/10位CONFIG2、输出/aux
 范围、2-CTB、`NUMROWS`最后写入、IRQ active2完成、首写失败安全恢复、末写失败和

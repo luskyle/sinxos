@@ -2294,6 +2294,14 @@ status命令，支持8/10位4:2:0单片单tile且关闭WPP/缩放/PCM；不支�
 `07069817ec1319709b68ce31989ef6cd6a5427950a79d550894ddb6c89784b67`。
 下一步连接真实DMA分配、phase1→phase2作业状态机和受控真机验收。
 
+2026-12-22 BCM2711 RPiVid DMA工作区：新增核心与Pi4B kmm_memalign适配，管理
+命令/PU/系数/位流/输出/辅助六区，完成尺寸与38位地址校验、清零、缓存丢弃、
+失败回滚、显式释放和输出invalidate。7份反向控制使RPiVid累计86份，完整回归、
+配置隔离和ARM64构建通过；evidence 868个唯一源文件，ELF/raw SHA-256为
+`03106d742287d48b65ca95322a736f41b019a84504284e3665d27ab078eb8a69` 与
+`dca97fa33739a86e33c030ab80d55865769252bb3ec72052ed2f6d05811cb750`。
+下一步连接工作区到phase1→phase2完整作业状态机，并准备安全真机码流验收。
+
 2026-12-22 BCM2711 RPiVid IDR slice header：新增 `BCM2711_RPIVID_HEVC_SLICE`，
 校验首片 IDR I-slice、SPS/PPS 关联、SAO/QP/去块/entry point/字节对齐并输出
 slice data 偏移；其他 slice 类型和扩展显式拒绝。7份反向控制使 RPiVid 累计65

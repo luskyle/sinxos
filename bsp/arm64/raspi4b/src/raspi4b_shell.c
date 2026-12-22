@@ -3150,6 +3150,7 @@ int sinxos_shell_main(int argc, char *argv[])
                           "bytes=%u padded=%u sealed=%u rejected=%u/%u/%u "
                           "plan=%u prob=%u packet=%u sps=%u pps=%u slice=%u job=%u "
                           "phase2=%u "
+                          "buffers=%u "
                           "native=%u "
                           "reset=%u "
                           "recovery_error=%d\n",
@@ -3168,6 +3169,7 @@ int sinxos_shell_main(int argc, char *argv[])
                           (unsigned int)result.slice_ok,
                           (unsigned int)result.job_ok,
                           (unsigned int)result.phase2_ok,
+                          (unsigned int)result.buffers_ok,
                           (unsigned int)result.native_bound,
                           (unsigned int)result.reset, result.recovery_error);
     if (length > 0 && (size_t)length < sizeof(line))

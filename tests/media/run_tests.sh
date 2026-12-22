@@ -105,6 +105,11 @@ PY
   -o "${tmp}/rpivid-phase2"
 "${tmp}/rpivid-phase2"
 
+"${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_buffers.c" \
+  "${root}/drivers/media/bcm2711_rpivid_buffers.c" \
+  -o "${tmp}/rpivid-buffers"
+"${tmp}/rpivid-buffers"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_raspi4b_rpivid.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_rpivid.c" \
   "${root}/drivers/media/bcm2711_rpivid.c" \
@@ -750,6 +755,64 @@ for mutation in wrong-config2-mvp-bit wrong-chroma-offset wrong-frame-stride \
   fi
 done
 
+python3 - "${root}/drivers/media/bcm2711_rpivid_buffers.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "wrong-allocation-alignment": (
+        "  spec->buffer->cpu = workspace->ops->allocate(\n"
+        "    workspace->context, BCM2711_RPIVID_COMMAND_ALIGNMENT, spec->size);",
+        "  spec->buffer->cpu = workspace->ops->allocate(\n"
+        "    workspace->context, 32u, spec->size);",
+    ),
+    "omit-partial-release": (
+        "          bcm2711_rpivid_buffers_release(&local);\n"
+        "          return ret;",
+        "          return ret;",
+    ),
+    "omit-buffer-zero": (
+        "  memset(spec->buffer->cpu, 0, spec->size);",
+        "  (void)spec;",
+    ),
+    "skip-cache-discard": (
+        "  if (spec->discard)",
+        "  if (false)",
+    ),
+    "accept-small-command": (
+        "      512u, 512u * 1024u, false },",
+        "      64u, 512u * 1024u, false },",
+    ),
+    "accept-misaligned-device": (
+        "      (address & (BCM2711_RPIVID_COMMAND_ALIGNMENT - 1u)) != 0 ||",
+        "      false ||",
+    ),
+    "skip-output-invalidate": (
+        "  return workspace->ops->cache_invalidate(workspace->context,\n"
+        "                                          workspace->output.cpu,\n"
+        "                                          workspace->output.size);",
+        "  return 0;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-buffers-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in wrong-allocation-alignment omit-partial-release omit-buffer-zero \
+  skip-cache-discard accept-small-command accept-misaligned-device \
+  skip-output-invalidate; do
+  "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_buffers.c" \
+    "${tmp}/rpivid-buffers-${mutation}.c" -o "${tmp}/rpivid-buffers-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-buffers-${mutation}" \
+       "${tmp}/rpivid-buffers-${mutation}.log"; then
+    printf 'RPiVid buffer reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
 python3 - "${root}/drivers/media/bcm2711_rpivid_device.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys
@@ -920,4 +983,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/phase1/phase2/probability/bitstream/SPS-PPS-slice/IDR-job and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-PPS-slice/IDR-job and resource host tests passed.\n'
