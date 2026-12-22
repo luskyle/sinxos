@@ -3376,3 +3376,8 @@ PLLD DSI阶段证据位于
 `7eca4d846ecf784785d2640e3f15a28d6b82544c4702c5e2c2eec6f27a4fdb06`，`hardware_verified=false`。
 
 2026-12-23 DSI原生资源适配：新增默认关闭`RASPI4B_DSI_NATIVE`，仅接纳活动DSI0/1并核对精确MMIO、IRQ132/140、clock34/35、47/48、49/50、power domain17/18和lane/clock连续性，构造白名单get/put和延迟回调绑定通用DSI核心。初始化不触硬件；ID只读，DSI1的0x8c ID寄存器位于DT reg长度0x8c之后一字，仅放行该特定只读访问，其他越界/ID写入拒绝。测试覆盖两variant、错误资源、全1总线、白名单与完整start/stop；4反向控制、完整video回归、`--dsi` ARM64 847对象配置及强制API ELF通过。仍无power/CPRMAN/GPIO/panel联合provider或真机显示，`hardware_verified=false`。
+
+DSI原生适配阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-native-20261223-arm64`，强制ELF/raw SHA-256为
+`c5c77b487a7128e64649bc956ffb336e84eafc2190f30288fee2122a8ceaeb5d` /
+`ab79573207ecbd8a353d77bc8db5738d14433fe5fdc2a816b6de09c689ddf5e6`，`hardware_verified=false`。
