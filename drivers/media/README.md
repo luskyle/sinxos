@@ -64,3 +64,45 @@ all three ELFs have zero unresolved symbols and default/QEMU contain no
 RPiVid symbols or `RPIVIDSESSIONTEST`. Evidence is archived at
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-clock-20261222-arm64`.
 No real hardware transition, IRQ ownership or decode has been accepted yet.
+
+## Exclusive IRQ130 ownership
+
+`bcm2711_rpivid_irq.c` is the default-off `BCM2711_RPIVID_IRQ` interrupt
+controller. Initialization reads `ARG_IC_ICTRL` once and publishes nothing.
+Start first attaches GIC IRQ130 exclusively, then disables active1/active2
+outputs, clears the owned active1/active2/H264/VP9 write-one-to-clear latches,
+and verifies the readback. It enables only the two active outputs, verifies
+both enables and a clear owned mask, and enables the GIC line last. Reserved
+bits 11..19 are always written as zero and persistent non-owned configuration
+is preserved.
+
+The ISR accepts only an expected attached/active dispatch, reads ICTRL, rejects
+an owned-empty (spurious) interrupt, clears the observed owned latches with a
+readback check, and records active1, active2 and other owned dispatches. Any
+MMIO, spurious dispatch or readback failure disables GIC first, makes a best
+effort to mask active outputs and clear owned latches, then latches FAULT while
+retaining the exclusive attachment for explicit recovery. Healthy restore and
+close disable GIC before masking, clearing and detaching; `recover_close` uses
+the same cleanup order and never re-enables GIC.
+
+`RASPI4B_RPIVID_IRQ` accepts only the exact translated intc window
+`0xfeb10000/0x1000`, the firmware HEVC clock11 precondition and IRQ130. Its
+read/write callbacks accept only the ICTRL address, attach/detach use the
+exclusive IRQ API, and enable/disable accept only IRQ130. The diagnostic
+`--rpivid-irq-test` starts the clock/identity transaction, attaches and
+configures IRQ130, verifies the readbacks, restores the IRQ and device state,
+and prints `RPIVIDIRQTEST PASS/SKIP/FAIL`. It neither fabricates an interrupt
+nor submits a decode job.
+
+The IRQ host suite uses ASan/UBSan and compiles six source mutations (omitted
+mask-before-GIC, omitted ISR clear, broken persistent configuration, omitted
+disable-before-clear, ignored spurious interrupt, skipped GIC enable); all are
+rejected. RPiVid now has 16 reverse controls in total. The evidence image
+contains 858 unique source files; ELF/raw SHA-256 values are
+`29c0ca36fdb9ac4fd3246adf06fc4cc9c7690469fa5ea2fd50d7fc044ddbc1d6` and
+`b630957f6fd992e28b4cc0f2e59074d25356e197455ad8420aa064768956c2cd`.
+All three ARM64 ELFs have zero unresolved symbols; default hardware and QEMU
+contain no RPiVid symbols or `RPIVIDIRQTEST`. Evidence is archived at
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-irq-20261222-arm64`.
+No interrupt delivery, W1C behavior, clock transition or HEVC decode has been
+accepted on real hardware, so `hardware_verified=false`.

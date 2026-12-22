@@ -40,7 +40,7 @@
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层、BSP设备组合层、节点/late-init注册组合，以及显式i2c0mux通道已有模型（ARM64链接通过但目前DTB节点禁用）；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，新增默认关闭SPI_DRIVER错误返回型字符上层、normal SPI节点/late-init组合及显式AUX SPI1字符节点（ARM64链接通过但目前DTB全禁用）；尚无真实外设传输或旧void spi_dev_s接入。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。；新增CPRMAN固定振荡器PWM clock30适配器模型与ARM64链接，未接完整平台/真机。 | 时钟、引脚控制、外设 |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
-| GPU 和视频编解码             | **进行中，主机与 ARM64 构建验证，真机未验收**：V3D 4.2 完整引擎控制、MMU/cache、render/TFU/CSD 可执行诊断已实现；RPiVid 已加入 DTB 资源校验、只读身份探测及显式 HEVC clock11 所有权/恢复事务，仍不写 RPiVid 寄存器。尚无真机 V3D/RPiVid 验收，图形命令编码/ABI、完整调度、RPiVid IRQ/缓冲管理和 HEVC 解码仍缺。 | 在受控overlay验证真实 V3D 缓存/引擎与 RPiVid 时钟/身份，再接 IRQ、缓冲管理、解码作业与媒体栈。 |
+| GPU 和视频编解码             | **进行中，主机与 ARM64 构建验证，真机未验收**：V3D 4.2 完整引擎控制、MMU/cache、render/TFU/CSD 可执行诊断已实现；RPiVid 已加入 DTB 资源校验、只读身份探测、显式 HEVC clock11 所有权/恢复事务及独占 IRQ130 控制（attach→mask/clear→enable active→GIC，ISR 回读并 W1C 清 owned latch，关闭先关 GIC）。尚无真机 V3D/RPiVid 验收，RPiVid 缓冲/作业和 HEVC 解码仍缺，图形命令编码/ABI 与完整调度也未完成。 | 在受控overlay验证真实 V3D 缓存/引擎、RPiVid 时钟/身份与 IRQ，再接缓冲管理、解码作业与媒体栈。 |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
 | 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字，并新增显式受控会话、健康/重复筛选与原控制恢复模型。默认关闭的 RNG200 播种 ChaCha20 快速密钥擦除核心和显式 boot 路径可发布只读 `/dev/random`、`/dev/urandom`；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 监控状态机与 Pi 4B 独立 work queue worker 已实现周期采样、迟滞、回调、停止、FAULT/恢复和故障保留。 | RNG200 播种随机设备尚未真机验收，也无独立熵质量估计、密码学认证或侧信道测量；thermal 已有监控与显式协作 worker，但尚无告警传输、CPU 降频/冷却执行、boot 启动或长期真机连续验收。；新增默认关闭热保护转换计数guard与显式boot启动，未接告警/降频/冷却执行器或真机连续验收。 | RNG/thermal 实际执行器与真机长期验收尚未完成。 |
 | 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现；默认关闭的显式 LED 控制会话和 `leds` 命令支持安全输出门禁、快照/回读/恢复模型。 | LED 真机写入尚未验收；不改变 GPIO 方向/稳压器/时钟，尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
@@ -9658,3 +9658,25 @@ RPiVid 总计 10 份。完整配置隔离、默认真机/QEMU 和专用 ARM64 ev
 证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-clock-20261222-arm64`。
 尚无真机 clock11 切换、IRQ/缓冲或 HEVC 解码验收，`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid 独占 IRQ130（主机与 ARM64 构建验证，真机尚未验收）：
+新增默认关闭的 `BCM2711_RPIVID_IRQ`、`RASPI4B_RPIVID_IRQ` 和
+`--rpivid-irq-test`。控制器初始化只读 ICTRL；start 先独占绑定 IRQ130，关闭
+active1/active2 输出、以 W1C 清 active1/active2/H264/VP9 owned latch 并回读，
+然后只启用 active1/active2 并复核，最后启用 GIC。ISR 只接受属于当前会话的
+调用，观察到 owned latch 后按全字写 W1C、保留非 owned 配置和保留零位，读回
+确认清理；无 owned 位或任何 MMIO/回读失败均置 FAULT、关 GIC 并保留 attach
+供显式恢复。健康关闭及恢复先关 GIC，再屏蔽输出、清 latch 和 detach；
+recover_close 不重新启用 GIC。原生适配只接受精确 intc `0xfeb10000/0x1000`、
+firmware HEVC clock11 前置启用和 IRQ130。
+
+`RPIVIDIRQTEST` 完成时钟/身份事务、IRQ130 控制、回读检查和设备恢复，不伪造
+中断或提交解码。主机 ASan/UBSan 新增六份 IRQ 源码突变并全部拒绝，RPiVid
+累计 16 份反向控制；完整媒体/GPU 回归、配置隔离、默认真机/QEMU 和专用 ARM64
+evidence 构建通过。evidence 编入 858 个唯一源文件，ELF/raw SHA-256 为
+`29c0ca36fdb9ac4fd3246adf06fc4cc9c7690469fa5ea2fd50d7fc044ddbc1d6` 与
+`b630957f6fd992e28b4cc0f2e59074d25356e197455ad8420aa064768956c2cd`；
+三个 ELF 均无未解析符号，默认/QEMU 无 RPiVid 符号或 `RPIVIDIRQTEST`。证据归档
+于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-irq-20261222-arm64`。
+尚无真机中断交付、W1C 行为、时钟切换或 HEVC 解码验收，`hardware_verified=false`。

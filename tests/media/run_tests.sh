@@ -36,6 +36,11 @@ PY
   -o "${tmp}/rpivid-device"
 "${tmp}/rpivid-device"
 
+"${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_irq.c" \
+  "${root}/drivers/media/bcm2711_rpivid_irq.c" \
+  -o "${tmp}/rpivid-irq"
+"${tmp}/rpivid-irq"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_raspi4b_rpivid.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_rpivid.c" \
   "${root}/drivers/media/bcm2711_rpivid.c" \
@@ -68,6 +73,63 @@ for mutation in accept-all-ones-version drop-active2-status; do
   if ! expect_assert_failure "${tmp}/rpivid-${mutation}" \
        "${tmp}/rpivid-${mutation}.log"; then
     printf 'RPiVid reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+python3 - "${root}/drivers/media/bcm2711_rpivid_irq.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "omit-mask-before-gic": (
+        "  ret = rpivid_irq_quiesce(session);\n"
+        "  if (ret == 0)\n"
+        "    {\n"
+        "      ret = rpivid_irq_enable_active(session);\n"
+        "    }",
+        "  ret = rpivid_irq_enable_active(session);",
+    ),
+    "omit-clear-on-handler": (
+        "  ret = rpivid_irq_write(session, value & ~RPIVID_ICTRL_RESERVED_ZERO);",
+        "  ret = 0;",
+    ),
+    "clear-preserved-config": (
+        "value & ~RPIVID_ICTRL_RESERVED_ZERO);",
+        "value & UINT32_C(0x22000077));",
+    ),
+    "omit-disable-before-clear": (
+        "  ret = session->ops->disable(session->context, session->irq);\n"
+        "  if (ret == 0)\n"
+        "    {\n"
+        "      ret = rpivid_irq_quiesce(session);\n"
+        "    }",
+        "  ret = rpivid_irq_quiesce(session);",
+    ),
+    "ignore-spurious": (
+        "  if (observed == 0)",
+        "  if (false)",
+    ),
+    "skip-gic-enable": (
+        "      ret = session->ops->enable(session->context, session->irq);",
+        "      ret = 0;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) >= 1, (name, source.count(old))
+    (out / f"rpivid-irq-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in omit-mask-before-gic omit-clear-on-handler \
+  clear-preserved-config omit-disable-before-clear ignore-spurious \
+  skip-gic-enable; do
+  "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_irq.c" \
+    "${tmp}/rpivid-irq-${mutation}.c" -o "${tmp}/rpivid-irq-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-irq-${mutation}" \
+       "${tmp}/rpivid-irq-${mutation}.log"; then
+    printf 'RPiVid IRQ reverse control was not rejected: %s\n' \
       "${mutation}" >&2
     exit 1
   fi
@@ -243,4 +305,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock transaction and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ transaction and resource host tests passed.\n'

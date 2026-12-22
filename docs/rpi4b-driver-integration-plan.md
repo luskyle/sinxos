@@ -2202,3 +2202,16 @@ start claim firmware clock11 owner、按需开启、读身份并复核状态；�
 `77bcd274312cc0d25ea371144c4bd9ed38c64595ecbd5ff1a23f4f873d2161fd` 与
 `bdce541229927e99c8175e56b5c6f3eae7e57f410d240636731c7e44df8ad8cc`。
 尚无真机时钟切换或 HEVC 解码，`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid 独占 IRQ130：新增 `BCM2711_RPIVID_IRQ`、
+`RASPI4B_RPIVID_IRQ` 与 `--rpivid-irq-test`。初始化只读 ICTRL；start 独占
+attach IRQ130，按 mask active→W1C clear owned→readback→enable active→readback
+→enable GIC 的顺序建立所有权；ISR 只在观察到 owned latch 时清位并保守拒绝
+虚假中断，MMIO/回读故障关 GIC、尽力静默并保留 FAULT/attach 供 recover_close。
+原生适配限定精确 intc 窗口、clock11 前置启用和 IRQ130；诊断不伪造中断、
+不提交 HEVC 作业。六份 IRQ 反向控制、完整媒体/GPU 回归、配置隔离、默认
+真机/QEMU 和专用 ARM64 evidence 构建通过；evidence 编入 858 个唯一源文件，
+ELF/raw SHA-256 为
+`29c0ca36fdb9ac4fd3246adf06fc4cc9c7690469fa5ea2fd50d7fc044ddbc1d6` 与
+`b630957f6fd992e28b4cc0f2e59074d25356e197455ad8420aa064768956c2cd`。
+尚无真机中断、时钟切换、媒体缓冲或 HEVC 解码验收，`hardware_verified=false`。

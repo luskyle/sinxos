@@ -155,6 +155,9 @@ int raspi4b_task_input_selftest(void);
 #ifdef CONFIG_RASPI4B_RPIVID_DEVICE_SELFTEST
 #  include "raspi4b_rpivid_device.h"
 #endif
+#ifdef CONFIG_RASPI4B_RPIVID_IRQ_SELFTEST
+#  include "raspi4b_rpivid_irq.h"
+#endif
 #ifdef CONFIG_RASPI4B_GPIO_SELFTEST
 int raspi4b_gpio_selftest(void);
 #endif
@@ -3107,6 +3110,28 @@ int sinxos_shell_main(int argc, char *argv[])
       {
         raspi4b_console_error("format RPiVid device self-test result",
                               -EIO);
+      }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_RPIVID_IRQ_SELFTEST
+  {
+    struct raspi4b_rpivid_irq_test_result_s result;
+    char line[256];
+    int test_ret = raspi4b_rpivid_irq_selftest(&result);
+    const char *status = test_ret == 0 ? "PASS" :
+                         test_ret == -ENODEV ? "SKIP" : "FAIL";
+    int length = snprintf(line, sizeof(line),
+                          "RPIVIDIRQTEST %s error=%d restored=%u "
+                          "recovery_error=%d\n",
+                          status, test_ret, (unsigned int)result.restored,
+                          result.recovery_error);
+    if (length > 0 && (size_t)length < sizeof(line))
+      {
+        raspi4b_shell_write(&console, line, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format RPiVid IRQ self-test result", -EIO);
       }
   }
 #endif

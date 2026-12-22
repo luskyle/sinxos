@@ -119,6 +119,17 @@ config BCM2711_RPIVID_DEVICE
 	  identifying hardware. Failure latches FAULT for recover_close, while a
 	  healthy restore verifies drift and returns the original clock state.
 
+config BCM2711_RPIVID_IRQ
+	bool "Broadcom BCM2711 RPiVid exclusive IRQ130 controller"
+	depends on ARCH_ARM64 && BCM2711_RPIVID
+	default n
+	help
+	  Own GIC IRQ130 and the RPiVid ICTRL register. Start attaches
+	  exclusively, disables active1/active2, clears owned latches with
+	  readback, enables only active1/active2 and enables GIC last. The ISR
+	  clears only observed owned latches; spurious or MMIO failures close
+	  GIC and latch FAULT. Stop disables GIC before masking/clearing/detach.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

@@ -736,6 +736,17 @@ if(CONFIG_RASPI4B_RPIVID_DEVICE_SELFTEST AND
    NOT CONFIG_RASPI4B_RPIVID_DEVICE)
   message(FATAL_ERROR "Pi 4B RPiVid device self-test requires the RPiVid device")
 endif()
+if(CONFIG_RASPI4B_RPIVID_IRQ)
+  if(NOT CONFIG_RASPI4B_RPIVID_DEVICE OR NOT CONFIG_BCM2711_RPIVID_IRQ OR
+     NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BUILD_FLAT OR
+     CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B RPiVid IRQ requires ARM64 flat hardware and RPiVid device/controller")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_rpivid_irq.c)
+endif()
+if(CONFIG_RASPI4B_RPIVID_IRQ_SELFTEST AND NOT CONFIG_RASPI4B_RPIVID_IRQ)
+  message(FATAL_ERROR "Pi 4B RPiVid IRQ self-test requires the RPiVid IRQ controller")
+endif()
 if(CONFIG_RASPI4B_GPIO_SELFTEST)
   target_sources(board PRIVATE src/raspi4b_gpio_test.c)
 endif()

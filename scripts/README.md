@@ -61,6 +61,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--v3d-queue-test` | 真机专用，隐含 `--v3d`，依次执行 NOP render、4×4 R32F TFU 拷贝逐字校验和单条 QPU no-op CSD（含 cache clean），验证 FRDONE/TFUC/CSDDONE 和失败恢复，输出 `V3DQUEUETEST` |
 | `--rpivid-test` | 真机专用，只读校验 RPiVid DTB 资源、HEVC clock11 和 ICTRL/RPI_VERSION，不写硬件，输出 `RPIVIDTEST` |
 | `--rpivid-session-test` | 真机专用，显式 claim HEVC clock11、按需开启后读身份并恢复原状态，输出 `RPIVIDSESSIONTEST`；不写 RPiVid 寄存器 |
+| `--rpivid-irq-test` | 真机专用，在 clock11/身份事务内独占 GIC IRQ130，校验 ICTRL mask/clear/enable 回读并恢复设备状态，输出 `RPIVIDIRQTEST`；不产生中断或提交解码 |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
@@ -261,6 +262,14 @@ clock/power/reset，不请求 IRQ，不写寄存器。
 在只读探测资源上增加 firmware clock-state 所有权。若 clock11 原关闭，仅在
 事务内开启并在结束或失败恢复时还原；不提交解码作业、不请求或触发 IRQ、
 不写 RPiVid 寄存器，输出 `RPIVIDSESSIONTEST PASS/SKIP/FAIL`。
+
+`--rpivid-irq-test` 输出到 `_build/raspi4b-cli-rpivid-irq-test/`，组合
+clock11/身份事务和 `RASPI4B_RPIVID_IRQ`。仅在 clock11 已启用时读取并核对
+ICTRL；先独占绑定 IRQ130，再关闭 active1/active2 输出、W1C 清活跃 latch 并
+回读，随后只启用 active1/active2、复核无 owned latch，最后启用 GIC。清理先关
+GIC，再屏蔽输出、清 owned latch 和卸载独占 handler；失败保留 FAULT 供恢复。
+该诊断不生成中断、不提交解码作业，输出 `RPIVIDIRQTEST PASS/SKIP/FAIL`；
+原厂禁用 DTB 在访问 firmware/MMIO 前安全返回，真机结果仍待验收。
 
 ### 精简构建
 

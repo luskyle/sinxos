@@ -3359,3 +3359,19 @@ SHA-256 为
 证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-clock-20261222-arm64`。
 尚无真机 clock11 切换、RPiVid IRQ 或 HEVC 解码，`hardware_verified=false`。
+
+BCM2711 RPiVid 独占 IRQ130 回归（2026-12-22）：
+`tests/media/test_bcm2711_rpivid_irq.c`以 ASan/UBSan 覆盖只读初始化、独占
+attach 顺序、active 输出屏蔽/启用回读、owned active1/active2/H264/VP9 位集合、
+保留配置与保留零位、ISR W1C 清理与虚假中断拒绝，以及 disable/enable/attach/
+detach/读写各故障路径的 FAULT 保留和 recover_close。六份 IRQ 源码突变
+（省略 GIC 前屏蔽、省略 ISR 清除、破坏保留配置、省略先关 GIC、忽略虚假中断、
+跳过 GIC enable）均由断言拒绝，RPiVid 累计 16 份反向控制。完整媒体/GPU
+回归、配置隔离、默认真机/QEMU 与 `--rpivid-irq-test` ARM64 evidence 构建通过。
+evidence 编入 858 个唯一源文件，ELF/raw SHA-256 为
+`29c0ca36fdb9ac4fd3246adf06fc4cc9c7690469fa5ea2fd50d7fc044ddbc1d6` 与
+`b630957f6fd992e28b4cc0f2e59074d25356e197455ad8420aa064768956c2cd`；
+三个 ELF 均无未解析符号，默认/QEMU 无 RPiVid 符号或 `RPIVIDIRQTEST`。证据
+归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-irq-20261222-arm64`。
+尚无真机 IRQ 交付、时钟切换或 HEVC 解码验收，`hardware_verified=false`。

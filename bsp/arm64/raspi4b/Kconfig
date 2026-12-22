@@ -412,6 +412,24 @@ config RASPI4B_RPIVID_DEVICE_SELFTEST
 	  to be enabled and the read-only identity, restore the original state
 	  and print RPIVIDSESSIONTEST PASS/SKIP/FAIL. No decode job is submitted.
 
+config RASPI4B_RPIVID_IRQ
+	bool "Own the Pi 4B RPiVid exclusive IRQ130"
+	depends on RASPI4B_RPIVID_DEVICE && BCM2711_RPIVID_IRQ
+	default n
+	---help---
+	  Bind the RPiVid interrupt controller to the exact intc window and
+	  exclusive GIC IRQ130. Device clock state must remain active. Start
+	  masks/clears active latches before GIC; stop disables GIC first.
+
+config RASPI4B_RPIVID_IRQ_SELFTEST
+	bool "Run the Pi 4B RPiVid IRQ ownership diagnostic"
+	depends on RASPI4B_RPIVID_IRQ && !SUPPRESS_INTERRUPTS
+	default n
+	---help---
+	  Start the RPiVid clock/identity transaction and exclusive IRQ130
+	  ownership, verify ICTRL mask/clear/enable readback, then stop and
+	  restore device state. No synthetic interrupt or decode job is issued.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n
