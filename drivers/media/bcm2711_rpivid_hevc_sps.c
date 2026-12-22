@@ -1004,7 +1004,27 @@ static int rpivid_sps_parse_rbsp(const uint8_t *rbsp, size_t size,
   ret = rpivid_sps_bit(&reader, &sps->long_term_ref_pics_present);
   if (ret == 0 && sps->long_term_ref_pics_present)
     {
-      return -ENOTSUP;
+      ret = rpivid_sps_ue(&reader, &ue);
+      if (ret == 0 && ue > BCM2711_RPIVID_HEVC_MAX_LT_REFS)
+        {
+          ret = -ERANGE;
+        }
+      if (ret == 0)
+        {
+          sps->num_long_term_ref_pics_sps = (uint8_t)ue;
+        }
+      for (index = 0;
+           ret == 0 && index < sps->num_long_term_ref_pics_sps; index++)
+        {
+          ret = rpivid_sps_bits(&reader,
+                                sps->log2_max_pic_order_cnt_lsb, &value);
+          if (ret == 0)
+            {
+              sps->lt_ref_pic_poc_lsb_sps[index] = (uint16_t)value;
+              ret = rpivid_sps_bit(
+                &reader, &sps->used_by_curr_pic_lt_sps_flag[index]);
+            }
+        }
     }
   if (ret == 0)
     {

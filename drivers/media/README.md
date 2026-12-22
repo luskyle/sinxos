@@ -239,9 +239,9 @@ crop or block geometry leave output unchanged. Up to 16 explicit or predicted
 short-term RPS are parsed into ordered negative/positive POC deltas and used
 flags. An SPS predicted set references the preceding set, applies the signed
 `delta_rps`, optional `use_delta_flag`, and derived current-picture delta, then
-validates signed deltas and the 16-picture bound. Long-term reference sets,
-scaling-list data, PCM and extensions return `-ENOTSUP` instead of being
-skipped heuristically.
+validates signed deltas and the 16-picture bound. Up to 32 long-term SPS
+candidates are parsed after the short-term sets. Scaling-list data, PCM and
+extensions return `-ENOTSUP` instead of being skipped heuristically.
 
 Host ASan/UBSan parses a fixed 27-byte NAL containing real emulation-prevention
 bytes and a generated profile-5/sub-layer/10-bit/1920x1080/crop vector. It
@@ -283,9 +283,9 @@ No device has consumed the PPS (`hardware_verified=false`).
 subset against the parsed SPS/PPS. IDR_W_RADL and IDR_N_LP I-slices have no
 POC or reference-picture-set syntax. Other I-slices, P-slices and B-slices parse
 POC LSB, an SPS-selected or slice-local explicit/predicted short-term RPS,
-long-term refusal and temporal-MVP state. A predicted slice-local set selects
-an earlier SPS set with bounded `delta_idx_minus1`. P-slices further parse the
-L0 active-reference count,
+bounded SPS/explicit long-term references with cumulative MSB cycles and
+temporal-MVP state. A predicted slice-local set selects an earlier SPS set with
+bounded `delta_idx_minus1`. P-slices further parse the L0 active-reference count,
 fixed-width L0 reference-list modification, CABAC-init flag, collocated
 reference, complete L0 weighted-prediction table and merge-candidate count.
 B-slices add L1 active references and modification, `mvd_l1_zero_flag`,
@@ -300,8 +300,8 @@ bit when applicable, optional dependent flag and fixed-width
 reserved header bits, output/colour-plane syntax, SAO, slice QP offsets,
 deblocking overrides, loop filter and WPP/tile entry points. Exactly aligned
 header bits must be followed by slice data; output records its byte offset,
-segment address and NAL bit size. Long-term refs, reserved NAL types and
-unsupported extensions fail without publishing. The DPB-bound runner
+segment address and NAL bit size. Reserved NAL types and unsupported extensions
+fail without publishing. The DPB-bound runner
 accepts IDR, baseline P and baseline B and provides display-order output
 through the DPB reorder API; the dedicated B hardware diagnostic is built but
 has not yet run on a Pi 4B.
@@ -389,13 +389,48 @@ Evidence is archived at
 No camera or real encoded stream has exercised this path on hardware, so
 `hardware_verified=false`.
 
+## Long-term reference pictures
+
+The SPS stores up to 32 `lt_ref_pic_poc_lsb_sps` candidates and their used
+flags. A non-IDR slice consumes the bounded candidates in SPS order followed by
+explicit POC-LSB entries, accumulating `delta_poc_msb_cycle_lt` within each
+group. The current set is limited to 16 entries and its combined short-term and
+long-term picture count is bounded by the 16-slot hardware DPB. Used long-term
+pictures contribute to the fixed-width reference-list modification domain.
+
+DPB preparation calculates the full long-term POC from the current POC MSB and
+cycle when the MSB-present flag is set, or uses the coded LSB directly. Every
+current long-term entry is matched to an existing reference slot and protected
+from removal. Commit records short-term and long-term marking separately.
+`RefPicListTemp0` receives long-term used pictures after short-term before/after
+entries; `RefPicListTemp1` does the same after its before/after order. Explicit
+modification, `no_backward_prediction`, collocated selection and job messages
+therefore all consume the same final list.
+
+Host coverage includes the 32/33 SPS boundary, SPS and explicit slice entries,
+cumulative MSB cycles, list-modification counts including long-term references,
+POC-wrap matching, the no-MSB path, long-term marking and a 76-command P plan
+with descriptors for short-term slot 3/POC 17 and long-term slot 0/POC 0.
+Eight new mutations bring RPiVid to 228 reverse controls. Six ARM64 evidence
+builds pass without unresolved symbols: B/P/command/IDR diagnostics contain
+875/875/870/875 sources and 287/286/238/285 RPiVid symbols; default hardware
+and QEMU each contain 834 sources and no RPiVid symbols. B diagnostic ELF/raw
+SHA-256 values are
+`bcdf7d84fa0bb01d1131b60b6b45391b017478605b2880667573e477d26da0c0` /
+`7754ab2c3c49f002814328a7de50b0692fb744497c020f1e1b12226ed8dec63d`.
+Evidence is archived at
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-long-term-refs-20261223-arm64`.
+No real stream has exercised long-term references on hardware, so
+`hardware_verified=false`.
+
 ## DPB selection and P reference program
 
 `bcm2711_rpivid_hevc_dpb.c` owns a fixed pool of one to 16 non-overlapping,
 64-byte-aligned RPiVid output slots with optional auxiliary storage. Preparation
 is side-effect free: it derives the full POC including MSB wrap, validates every
-short-term RPS picture by full POC, builds negative/positive temporary lists,
-applies optional P/B list modifications, computes `no_backward_prediction`
+short-term and long-term RPS pictures by full POC, builds temporary lists with
+long-term used references after short-term entries, applies optional P/B list
+modifications, computes `no_backward_prediction`
 across every final active list, resolves collocated
 from the selected L0 or L1 list and its auxiliary surface, and reserves a reusable output slot. Commit validates the
 plan generation, drops prior pictures according to an IDR reset, retains every

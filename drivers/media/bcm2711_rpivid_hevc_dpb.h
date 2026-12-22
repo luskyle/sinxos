@@ -36,6 +36,7 @@ struct bcm2711_rpivid_hevc_dpb_slot_s
   uint32_t epoch;
   bool present;
   bool reference;
+  bool long_term;
   bool output_pending;
 };
 
@@ -61,6 +62,14 @@ struct bcm2711_rpivid_hevc_dpb_rps_entry_s
   bool used_by_current;
 };
 
+struct bcm2711_rpivid_hevc_dpb_lt_entry_s
+{
+  uint8_t slot;
+  int32_t pic_order_cnt;
+  uint16_t pic_order_cnt_lsb;
+  bool used_by_current;
+};
+
 struct bcm2711_rpivid_hevc_dpb_reference_s
 {
   struct bcm2711_rpivid_hevc_dpb_surface_s surface;
@@ -82,6 +91,7 @@ struct bcm2711_rpivid_hevc_dpb_plan_s
   uint8_t current_temporal_id_plus1;
   uint8_t max_reorder_pics;
   uint8_t rps_count;
+  uint8_t lt_count;
   uint8_t l0_count;
   uint8_t l1_count;
   uint8_t collocated_slot;
@@ -90,6 +100,7 @@ struct bcm2711_rpivid_hevc_dpb_plan_s
   bool no_backward_prediction;
   bool collocated_valid;
   struct bcm2711_rpivid_hevc_dpb_rps_entry_s rps[16];
+  struct bcm2711_rpivid_hevc_dpb_lt_entry_s lt[16];
   uint8_t l0[BCM2711_RPIVID_HEVC_MAX_REFS];
   uint8_t l1[BCM2711_RPIVID_HEVC_MAX_REFS];
   struct bcm2711_rpivid_hevc_dpb_reference_s references[16];
@@ -104,8 +115,9 @@ int bcm2711_rpivid_hevc_dpb_initialize(
 
 /* Resolve the first independent slice of an IDR, P or B TRAIL picture without
  * changing DPB state. The plan derives full POC, validates every short-term
- * RPS candidate, builds negative/positive temporary lists, applies optional
- * parsed L0/L1 list modifications, selects the collocated reference and
+ * and long-term RPS candidate, builds negative/positive/long-term temporary
+ * lists, applies optional parsed L0/L1 list modifications, selects the
+ * collocated reference and
  * reserves a reusable output slot. Other NAL types, invalid entries, missing
  * references and a full protected pool fail without publishing a plan. */
 int bcm2711_rpivid_hevc_dpb_prepare(

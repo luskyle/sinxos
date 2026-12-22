@@ -535,6 +535,148 @@ static uint32_t rpivid_slice_ceil_log2(uint32_t value)
   return bits;
 }
 
+static uint32_t rpivid_slice_used_long_term_refs(
+  const struct bcm2711_rpivid_hevc_slice_s *slice)
+{
+  uint32_t count = 0;
+
+  for (uint32_t index = 0; index < slice->num_long_term_total; index++)
+    {
+      count += slice->long_term_ref[index].used_by_current ? 1u : 0u;
+    }
+  return count;
+}
+
+static int rpivid_slice_long_term_rps(
+  struct rpivid_slice_reader_s *reader,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  struct bcm2711_rpivid_hevc_slice_s *slice)
+{
+  uint32_t maximum_lsb = 1u << sps->log2_max_pic_order_cnt_lsb;
+  uint32_t cumulative_cycle = 0;
+  uint32_t total;
+  uint64_t value;
+  uint32_t ue;
+  int ret;
+
+  if (!sps->long_term_ref_pics_present)
+    {
+      return 0;
+    }
+  if (sps->num_long_term_ref_pics_sps > BCM2711_RPIVID_HEVC_MAX_LT_REFS ||
+      sps->log2_max_pic_order_cnt_lsb < 4u ||
+      sps->log2_max_pic_order_cnt_lsb > 16u)
+    {
+      return -EINVAL;
+    }
+  if (sps->num_long_term_ref_pics_sps != 0u)
+    {
+      ret = rpivid_slice_ue(reader, &ue);
+      if (ret == 0 && ue > sps->num_long_term_ref_pics_sps)
+        {
+          ret = -ERANGE;
+        }
+      if (ret < 0)
+        {
+          return ret;
+        }
+      slice->num_long_term_sps = (uint8_t)ue;
+    }
+  ret = rpivid_slice_ue(reader, &ue);
+  if (ret == 0 && ue > BCM2711_RPIVID_HEVC_MAX_LT_CURRENT)
+    {
+      ret = -ENOTSUP;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  slice->num_long_term_pics = (uint8_t)ue;
+  total = (uint32_t)slice->num_long_term_sps +
+          slice->num_long_term_pics;
+  if (total > BCM2711_RPIVID_HEVC_MAX_LT_CURRENT ||
+      (uint32_t)slice->short_term_ref_pic_set.num_negative_pics +
+        slice->short_term_ref_pic_set.num_positive_pics + total >
+        BCM2711_RPIVID_HEVC_MAX_LT_CURRENT)
+    {
+      return -ENOTSUP;
+    }
+  slice->num_long_term_total = (uint8_t)total;
+
+  for (uint32_t index = 0; index < total; index++)
+    {
+      struct bcm2711_rpivid_hevc_lt_ref_s *entry =
+        &slice->long_term_ref[index];
+      uint32_t delta_cycle = 0;
+
+      if (index < slice->num_long_term_sps)
+        {
+          uint32_t bits = rpivid_slice_ceil_log2(
+            sps->num_long_term_ref_pics_sps);
+          uint32_t sps_index = 0;
+
+          if (bits != 0u)
+            {
+              ret = rpivid_slice_bits(reader, bits, &value);
+              if (ret < 0)
+                {
+                  return ret;
+                }
+              sps_index = (uint32_t)value;
+            }
+          if (sps_index >= sps->num_long_term_ref_pics_sps)
+            {
+              return -ERANGE;
+            }
+          entry->poc_lsb = sps->lt_ref_pic_poc_lsb_sps[sps_index];
+          entry->used_by_current =
+            sps->used_by_curr_pic_lt_sps_flag[sps_index];
+        }
+      else
+        {
+          ret = rpivid_slice_bits(reader,
+                                  sps->log2_max_pic_order_cnt_lsb, &value);
+          if (ret == 0)
+            {
+              entry->poc_lsb = (uint16_t)value;
+              ret = rpivid_slice_bit(reader,
+                                     &entry->used_by_current);
+            }
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+      ret = rpivid_slice_bit(reader, &entry->delta_poc_msb_present);
+      if (ret == 0 && entry->delta_poc_msb_present)
+        {
+          ret = rpivid_slice_ue(reader, &delta_cycle);
+        }
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (index == 0 || index == slice->num_long_term_sps)
+        {
+          cumulative_cycle = delta_cycle;
+        }
+      else
+        {
+          if (delta_cycle > UINT32_MAX - cumulative_cycle)
+            {
+              return -EOVERFLOW;
+            }
+          cumulative_cycle += delta_cycle;
+        }
+      if (cumulative_cycle > (uint32_t)INT32_MAX / maximum_lsb)
+        {
+          return -ERANGE;
+        }
+      entry->delta_poc_msb_cycle = cumulative_cycle;
+    }
+  return 0;
+}
+
 static int rpivid_slice_weight_value(struct rpivid_slice_reader_s *reader,
                                      int8_t *value)
 {
@@ -888,9 +1030,9 @@ static int rpivid_slice_parse_header(
             {
               ret = rpivid_slice_select_rps(&reader, sps, slice);
             }
-          if (ret == 0 && sps->long_term_ref_pics_present)
+          if (ret == 0)
             {
-              ret = -ENOTSUP;
+              ret = rpivid_slice_long_term_rps(&reader, sps, slice);
             }
           if (ret == 0 && sps->temporal_mvp_enabled)
             {
@@ -923,7 +1065,8 @@ static int rpivid_slice_parse_header(
           uint32_t l1_minus1 = pps->num_ref_idx_l1_default_active_minus1;
           bool bipred = slice->slice_type == 0u;
           uint32_t used_refs =
-            rpivid_slice_used_refs(&slice->short_term_ref_pic_set);
+            rpivid_slice_used_refs(&slice->short_term_ref_pic_set) +
+            rpivid_slice_used_long_term_refs(slice);
 
           ret = rpivid_slice_bit(&reader,
                                  &slice->num_ref_idx_active_override);

@@ -284,6 +284,60 @@ static int rpivid_dpb_populate_rps(
   return 0;
 }
 
+static int rpivid_dpb_populate_long_term(
+  const struct bcm2711_rpivid_hevc_dpb_s *dpb,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  const struct bcm2711_rpivid_hevc_sps_s *sps, int32_t current_poc,
+  uint16_t *mask, struct bcm2711_rpivid_hevc_dpb_plan_s *plan)
+{
+  uint32_t maximum_lsb = 1u << sps->log2_max_pic_order_cnt_lsb;
+  int64_t current_msb = (int64_t)current_poc - slice->pic_order_cnt_lsb;
+
+  if (slice->num_long_term_total > BCM2711_RPIVID_HEVC_MAX_LT_CURRENT ||
+      sps->log2_max_pic_order_cnt_lsb < 4u ||
+      sps->log2_max_pic_order_cnt_lsb > 16u)
+    {
+      return -EINVAL;
+    }
+  for (uint32_t index = 0; index < slice->num_long_term_total; index++)
+    {
+      const struct bcm2711_rpivid_hevc_lt_ref_s *entry =
+        &slice->long_term_ref[index];
+      int64_t target = entry->poc_lsb;
+      uint8_t slot;
+      uint16_t bit;
+      int ret;
+
+      if (entry->delta_poc_msb_present)
+        {
+          target = current_msb -
+            (int64_t)entry->delta_poc_msb_cycle * maximum_lsb +
+            entry->poc_lsb;
+        }
+      if (target < INT32_MIN || target > INT32_MAX)
+        {
+          return -EOVERFLOW;
+        }
+      ret = rpivid_dpb_find_poc(dpb, (int32_t)target, &slot);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      bit = (uint16_t)(UINT16_C(1) << slot);
+      if ((*mask & bit) != 0)
+        {
+          return -EINVAL;
+        }
+      *mask |= bit;
+      plan->lt[index].slot = slot;
+      plan->lt[index].pic_order_cnt = (int32_t)target;
+      plan->lt[index].pic_order_cnt_lsb = entry->poc_lsb;
+      plan->lt[index].used_by_current = entry->used_by_current;
+    }
+  plan->lt_count = slice->num_long_term_total;
+  return 0;
+}
+
 static int rpivid_dpb_select_reference_list(
   const struct bcm2711_rpivid_hevc_slice_s *slice, bool list1,
   const uint8_t *temporary, uint32_t temporary_count, uint32_t active,
@@ -378,6 +432,12 @@ int bcm2711_rpivid_hevc_dpb_prepare(
         {
           return ret;
         }
+      ret = rpivid_dpb_populate_long_term(
+        dpb, slice, sps, current_poc, &rps_mask, &local);
+      if (ret < 0)
+        {
+          return ret;
+        }
     }
   local.rps_mask = rps_mask;
 
@@ -392,6 +452,7 @@ int bcm2711_rpivid_hevc_dpb_prepare(
         (uint32_t)slice->num_ref_idx_l1_active_minus1 + 1u : 0u;
       uint32_t before_count = 0;
       uint32_t after_count = 0;
+      uint32_t temporary_count;
 
       for (uint32_t index = 0; index < local.rps_count; index++)
         {
@@ -416,13 +477,28 @@ int bcm2711_rpivid_hevc_dpb_prepare(
           temporary_l0[before_count + index] = after[index];
           temporary_l1[index] = after[index];
         }
+      temporary_count = before_count + after_count;
+      for (uint32_t index = 0; index < local.lt_count; index++)
+        {
+          if (local.lt[index].used_by_current)
+            {
+              if (temporary_count >=
+                  BCM2711_RPIVID_HEVC_MAX_REFS)
+                {
+                  return -ENOTSUP;
+                }
+              temporary_l0[temporary_count] = local.lt[index].slot;
+              temporary_l1[temporary_count] = local.lt[index].slot;
+              temporary_count++;
+            }
+        }
       ret = rpivid_dpb_select_reference_list(
-        slice, false, temporary_l0, before_count + after_count,
+        slice, false, temporary_l0, temporary_count,
         active_l0, local.l0);
       if (ret == 0 && active_l1 != 0u)
         {
           ret = rpivid_dpb_select_reference_list(
-            slice, true, temporary_l1, before_count + after_count,
+            slice, true, temporary_l1, temporary_count,
             active_l1, local.l1);
         }
       if (ret < 0)
@@ -529,6 +605,7 @@ int bcm2711_rpivid_hevc_dpb_commit(
     }
   if (plan->current_slot >= dpb->surface_count ||
       plan->rps_count > BCM2711_RPIVID_HEVC_DPB_MAX_PICTURES ||
+      plan->lt_count > BCM2711_RPIVID_HEVC_DPB_MAX_PICTURES ||
       plan->l0_count > BCM2711_RPIVID_HEVC_MAX_REFS ||
       plan->l1_count > BCM2711_RPIVID_HEVC_MAX_REFS ||
       (plan->current_slice_type == 1u &&
@@ -554,6 +631,18 @@ int bcm2711_rpivid_hevc_dpb_commit(
           (plan->rps_mask & bit) == 0 ||
           !dpb->slot[plan->rps[index].slot].present ||
           !dpb->slot[plan->rps[index].slot].reference)
+        {
+          return -EINVAL;
+        }
+    }
+  for (uint32_t index = 0; index < plan->lt_count; index++)
+    {
+      uint16_t bit = (uint16_t)(UINT16_C(1) << plan->lt[index].slot);
+
+      if (plan->lt[index].slot >= dpb->surface_count ||
+          (plan->rps_mask & bit) == 0 ||
+          !dpb->slot[plan->lt[index].slot].present ||
+          !dpb->slot[plan->lt[index].slot].reference)
         {
           return -EINVAL;
         }
@@ -597,6 +686,7 @@ int bcm2711_rpivid_hevc_dpb_commit(
         {
           local.slot[index].present = false;
           local.slot[index].reference = false;
+          local.slot[index].long_term = false;
           local.slot[index].output_pending = false;
           local.slot[index].pic_order_cnt = 0;
           local.slot[index].pic_order_cnt_lsb = 0;
@@ -605,6 +695,7 @@ int bcm2711_rpivid_hevc_dpb_commit(
       else if ((plan->remove_mask & bit) != 0)
         {
           local.slot[index].reference = false;
+          local.slot[index].long_term = false;
           if (!local.slot[index].output_pending)
             {
               local.slot[index].present = false;
@@ -621,12 +712,19 @@ int bcm2711_rpivid_hevc_dpb_commit(
   for (uint32_t index = 0; index < plan->rps_count; index++)
     {
       local.slot[plan->rps[index].slot].reference = true;
+      local.slot[plan->rps[index].slot].long_term = false;
+    }
+  for (uint32_t index = 0; index < plan->lt_count; index++)
+    {
+      local.slot[plan->lt[index].slot].reference = true;
+      local.slot[plan->lt[index].slot].long_term = true;
     }
   local.slot[plan->current_slot].pic_order_cnt = plan->current_poc;
   local.slot[plan->current_slot].pic_order_cnt_lsb = plan->current_poc_lsb;
   local.slot[plan->current_slot].epoch = local.display_epoch;
   local.slot[plan->current_slot].present = true;
   local.slot[plan->current_slot].reference = plan->current_reference;
+  local.slot[plan->current_slot].long_term = false;
   local.slot[plan->current_slot].output_pending = true;
   if (plan->current_temporal_id_plus1 == 1u)
     {
@@ -665,6 +763,7 @@ int bcm2711_rpivid_hevc_dpb_release_output(
       local.slot[slot].pic_order_cnt = 0;
       local.slot[slot].pic_order_cnt_lsb = 0;
       local.slot[slot].epoch = 0;
+      local.slot[slot].long_term = false;
     }
   local.generation++;
   *dpb = local;

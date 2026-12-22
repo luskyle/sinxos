@@ -2721,3 +2721,32 @@ QEMU各834源文件且零符号。B诊断ELF/raw为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-predicted-rps-20261223-arm64`。
 尚无真机码流或像素输出，`hardware_verified=false`；下一步实现长期参考及剩余媒体/
 图形接口，继续保留受控overlay验收。
+
+2026-12-23 BCM2711 RPiVid HEVC长期参考：SPS保存最多32个候选的POC LSB与used位；
+slice解析SPS候选索引和显式POC，按组累计`delta_poc_msb_cycle_lt`，总当前参考及
+与short-term合并后在16图上界内。DPB按当前POC的MSB减去累计cycle匹配实际槽，
+把未用长期参考也纳入保留mask，更新槽long-term标记，并把LtCurr按协议顺序放在
+short-term之后构造最终L0/L1；参考列表修改、no_backward和collocated继续使用最终
+顺序。P作业在双参考场景生成76条命令，消息依次携带short-term槽3/POC17与长期
+槽0/POC0。
+
+ASan/UBSan新增SPS候选表/边界、显式与SPS长期条目、累计MSB cycle、跨回绕匹配、
+LSB无MSB路径、长参考保留/转换标记、列表顺序和P作业消息验证。8份新反向控制使
+RPiVid累计228份；完整媒体/GPU/配置/冒烟回归通过。六组ARM64 evidence无未解析
+符号：B/P/命令/IDR诊断分别875/875/870/875源文件、287/286/238/285个RPiVid符号，
+默认真机/QEMU各834源文件且零符号。B诊断ELF/raw为
+`bcdf7d84fa0bb01d1131b60b6b45391b017478605b2880667573e477d26da0c0` /
+`7754ab2c3c49f002814328a7de50b0692fb744497c020f1e1b12226ed8dec63d`；P诊断
+`75f0687de88f92d5d1cbd30ab625ae6b330bbb3f3579e0fc46cf67dd30621329` /
+`cd3d0dc2e8c5eeaaa2cb618747c03efb503cc701476253a7b1e8a3b018b6b5b8`；命令
+`730eb4c22a1cc707db17e62541e64db3860cecb0ed20fb46018f618e80e96c93` /
+`7b5f9480de73cc771c0d120d12e33e77622603f3ab756f1867a71c2ecdb541bd`；IDR
+诊断`c9ebf576e76183c87d936fcc317b42c4f397485ced097e5566e177d1107762f1` /
+`9f1a4dd2fac7aca4735e7d9d452f38808d40549cefdb18f7fe6093a0c8ea11e8`；默认
+真机/QEMU分别为`e100bc9b2205a7bf2575c7b1f2e1051518744452c0f527ede1debce971693961` /
+`7dd7d36020a89a78c8b3de13a0736422b62d5d398abfbba1c5a0811fbd466dbf` 与
+`2d30806ca1d0858d28f53e528134f55e3c4d7874685415f63d4f4f0baa51fe37` /
+`913f840ce845ea383c246b4163dc24cdefcd3d8910d12545214a78cded7621a9`。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-long-term-refs-20261223-arm64`。
+尚无真机长期参考流或HEVC像素验收，`hardware_verified=false`；下一步补齐整数/媒体
+接口和真实overlay验收，继续向全板载硬件目标推进。

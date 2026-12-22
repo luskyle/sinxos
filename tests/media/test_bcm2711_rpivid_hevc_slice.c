@@ -46,6 +46,13 @@ struct slice_config_s
   uint32_t rps_abs_delta_minus1;
   uint32_t rps_used_mask;
   uint32_t rps_use_mask;
+  uint32_t num_long_term_sps;
+  uint32_t num_long_term_pics;
+  uint32_t lt_idx_sps[16];
+  uint32_t lt_poc_lsb[16];
+  bool lt_used[16];
+  bool lt_delta_present[16];
+  uint32_t lt_delta_cycle[16];
   uint32_t negative_pics;
   uint32_t positive_pics;
   uint32_t negative_delta_minus1[16];
@@ -325,6 +332,49 @@ static size_t build_slice(uint8_t *nal, const struct slice_config_s *c,
                     {
                       ue(&w, c->positive_delta_minus1[i]);
                       bit(&w, c->positive_used[i]);
+                    }
+                }
+            }
+          if (sps->long_term_ref_pics_present)
+            {
+              uint32_t total = c->num_long_term_sps +
+                               c->num_long_term_pics;
+
+              if (sps->num_long_term_ref_pics_sps != 0u)
+                {
+                  ue(&w, c->num_long_term_sps);
+                }
+              ue(&w, c->num_long_term_pics);
+              for (uint32_t i = 0; i < total; i++)
+                {
+                  if (i < c->num_long_term_sps)
+                    {
+                      uint32_t index_bits = 0;
+
+                      if (sps->num_long_term_ref_pics_sps > 1u)
+                        {
+                          for (uint32_t probe =
+                                 sps->num_long_term_ref_pics_sps - 1u;
+                               probe != 0; probe >>= 1)
+                            {
+                              index_bits++;
+                            }
+                        }
+                      if (index_bits != 0u)
+                        {
+                          bits(&w, index_bits, c->lt_idx_sps[i]);
+                        }
+                    }
+                  else
+                    {
+                      bits(&w, sps->log2_max_pic_order_cnt_lsb,
+                           c->lt_poc_lsb[i]);
+                      bit(&w, c->lt_used[i]);
+                    }
+                  bit(&w, c->lt_delta_present[i]);
+                  if (c->lt_delta_present[i])
+                    {
+                      ue(&w, c->lt_delta_cycle[i]);
                     }
                 }
             }
@@ -904,6 +954,65 @@ int main(void)
   sps = base_sps;
   pps = base_pps;
   pps.lists_modification_present = true;
+  sps.long_term_ref_pics_present = true;
+  default_p_slice(&config);
+  config.num_long_term_pics = 2;
+  config.lt_poc_lsb[0] = 0;
+  config.lt_used[0] = true;
+  config.lt_delta_present[0] = true;
+  config.lt_delta_cycle[0] = 1;
+  config.lt_poc_lsb[1] = 1;
+  config.lt_used[1] = false;
+  config.lt_delta_present[1] = true;
+  config.lt_delta_cycle[1] = 2;
+  config.used_refs = 2;
+  config.l0_active_minus1 = 1;
+  config.list_modification = true;
+  config.list_entry_l0[0] = 1;
+  config.list_entry_l0[1] = 0;
+  size = build_slice(nal, &config, &sps, &pps);
+  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) == 0);
+  assert(slice.num_long_term_sps == 0 &&
+         slice.num_long_term_pics == 2 &&
+         slice.num_long_term_total == 2 &&
+         slice.long_term_ref[0].poc_lsb == 0 &&
+         slice.long_term_ref[0].used_by_current &&
+         slice.long_term_ref[0].delta_poc_msb_present &&
+         slice.long_term_ref[0].delta_poc_msb_cycle == 1 &&
+         slice.long_term_ref[1].poc_lsb == 1 &&
+         !slice.long_term_ref[1].used_by_current &&
+         slice.long_term_ref[1].delta_poc_msb_cycle == 3 &&
+         slice.ref_pic_list_modification_l0_flag &&
+         slice.list_entry_l0[0] == 1 && slice.list_entry_l0[1] == 0);
+
+  sps = base_sps;
+  pps = base_pps;
+  sps.long_term_ref_pics_present = true;
+  sps.num_long_term_ref_pics_sps = 2;
+  sps.lt_ref_pic_poc_lsb_sps[0] = 1;
+  sps.used_by_curr_pic_lt_sps_flag[0] = true;
+  sps.lt_ref_pic_poc_lsb_sps[1] = 9;
+  sps.used_by_curr_pic_lt_sps_flag[1] = false;
+  default_p_slice(&config);
+  config.num_long_term_sps = 1;
+  config.lt_idx_sps[0] = 1;
+  size = build_slice(nal, &config, &sps, &pps);
+  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) == 0);
+  assert(slice.num_long_term_sps == 1 && slice.num_long_term_total == 1 &&
+         slice.long_term_ref[0].poc_lsb == 9 &&
+         !slice.long_term_ref[0].used_by_current);
+
+  sps.num_long_term_ref_pics_sps = 3;
+  config.lt_idx_sps[0] = 3;
+  size = build_slice(nal, &config, &sps, &pps);
+  slice = sentinel;
+  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) ==
+         -ERANGE);
+  assert(memcmp(&slice, &sentinel, sizeof(slice)) == 0);
+
+  sps = base_sps;
+  pps = base_pps;
+  pps.lists_modification_present = true;
   default_p_slice(&config);
   config.negative_pics = 3;
   config.negative_delta_minus1[1] = 0;
@@ -977,7 +1086,6 @@ int main(void)
   REJECT_P_SLICE(config.nal_type = 10, -ENOTSUP);
   REJECT_P_SLICE(config.nal_type = 16, -EINVAL);
   REJECT_P_SLICE(config.slice_type = 3, -EINVAL);
-  REJECT_P_SLICE(sps.long_term_ref_pics_present = true, -ENOTSUP);
   REJECT_P_SLICE(config.override_active = true; config.l0_active_minus1 = 15,
                  -ERANGE);
   REJECT_P_SLICE(config.short_term_ref_pic_set_sps_flag = true, -EINVAL);

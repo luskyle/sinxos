@@ -3804,3 +3804,16 @@ SPS源集合、正负/跳过delta及非法`delta_idx_minus1`。8份新增反向�
 `96a1c43676c4e630147ac9d355d96f869698713c8d3e7d8412aa8bc32475f7a4`，证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-predicted-rps-20261223-arm64`。
 真机HEVC输出仍未验收，`hardware_verified=false`。
+
+BCM2711 RPiVid HEVC长期参考回归（2026-12-23）：
+`test_bcm2711_rpivid_hevc_sps.c`覆盖32项候选表解析及33项拒绝；
+`test_bcm2711_rpivid_hevc_slice.c`覆盖显式/SPS条目、累计MSB cycle、列表修改计入LT
+used图及非法SPS索引；`test_bcm2711_rpivid_hevc_b_dpb.c`在真实x265解析结构上验证
+跨POC回绕的cycle匹配、LSB省略MSB、long-term标记、LtCurr追加顺序及P作业76条
+命令的槽3/POC17→槽0/POC0消息。8份新反向控制使RPiVid累计228份；完整媒体/GPU/
+配置/冒烟回归通过。六组ARM64 evidence无未解析符号：B/P/命令/IDR诊断287/286/
+238/285个RPiVid符号，默认硬件/QEMU零RPiVid符号。B诊断ELF/raw SHA-256为
+`bcdf7d84fa0bb01d1131b60b6b45391b017478605b2880667573e477d26da0c0` /
+`7754ab2c3c49f002814328a7de50b0692fb744497c020f1e1b12226ed8dec63d`，证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-long-term-refs-20261223-arm64`。
+真机长期参考流仍未验收，`hardware_verified=false`。

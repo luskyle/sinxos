@@ -19,6 +19,15 @@
 #define BCM2711_RPIVID_HEVC_NAL_CRA         21u
 #define BCM2711_RPIVID_HEVC_MAX_ENTRY_POINTS 16u
 #define BCM2711_RPIVID_HEVC_MAX_REFS          16u
+#define BCM2711_RPIVID_HEVC_MAX_LT_CURRENT    16u
+
+struct bcm2711_rpivid_hevc_lt_ref_s
+{
+  uint16_t poc_lsb;
+  uint32_t delta_poc_msb_cycle;
+  bool used_by_current;
+  bool delta_poc_msb_present;
+};
 
 struct bcm2711_rpivid_hevc_pred_weight_l0_s
 {
@@ -62,6 +71,11 @@ struct bcm2711_rpivid_hevc_slice_s
   bool short_term_ref_pic_set_sps_flag;
   uint8_t short_term_ref_pic_set_idx;
   struct bcm2711_rpivid_hevc_st_rps_s short_term_ref_pic_set;
+  uint8_t num_long_term_sps;
+  uint8_t num_long_term_pics;
+  uint8_t num_long_term_total;
+  struct bcm2711_rpivid_hevc_lt_ref_s
+    long_term_ref[BCM2711_RPIVID_HEVC_MAX_LT_CURRENT];
   bool slice_temporal_mvp_enabled;
   bool sao_luma;
   bool sao_chroma;
@@ -95,12 +109,12 @@ struct bcm2711_rpivid_hevc_slice_s
 
 /* Parse a defined VCL NAL I-, P- or B-slice header. IDR I-slices have no POC/RPS;
  * other supported slices carry a POC, an SPS-selected or slice-local explicit
- * or predicted short-term RPS, and temporal-MVP state. P-slices also parse
- * active L0 refs,
+ * or predicted short-term RPS, bounded SPS/explicit long-term references with
+ * MSB-cycle state, and temporal-MVP state. P-slices also parse active L0 refs,
  * fixed-width L0 reference-list modification, collocated-reference state,
  * weighted-prediction syntax and merge candidates; B-slices add L1 refs and
  * modification, MVD L1 zero, either collocated list and both weight lists.
- * Long-term refs, reserved NAL types and other syntax outside this subset
+ * Reserved NAL types and other syntax outside this subset
  * return -ENOTSUP. A dependent segment
  * publishes only its address, entry points and data range; slice semantics
  * are inherited by the picture planner. The parsed PPS/SPS controls header

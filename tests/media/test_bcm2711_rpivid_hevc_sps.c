@@ -55,6 +55,9 @@ struct sps_config_s
   uint32_t rps_used_mask;
   uint32_t rps_use_mask;
   bool long_term;
+  uint32_t lt_count;
+  uint16_t lt_lsb[32];
+  bool lt_used[32];
   bool temporal_mvp;
   bool strong_smoothing;
   bool vui;
@@ -290,6 +293,18 @@ static size_t build_sps(uint8_t *nal, const struct sps_config_s *config)
       writer_bit(&writer, true);
     }
   writer_bit(&writer, config->long_term);
+  if (config->long_term)
+    {
+      uint32_t poc_bits = config->log2_poc_minus4 + 4u;
+
+      writer_ue(&writer, config->lt_count);
+      for (uint32_t i = 0;
+           i < config->lt_count && i < 32u; i++)
+        {
+          writer_bits(&writer, poc_bits, config->lt_lsb[i]);
+          writer_bit(&writer, config->lt_used[i]);
+        }
+    }
   writer_bit(&writer, config->temporal_mvp);
   writer_bit(&writer, config->strong_smoothing);
   writer_bit(&writer, config->vui);
@@ -444,10 +459,33 @@ int main(void)
   REJECT_CONFIG(diff_tb, 4, -EINVAL);
   REJECT_CONFIG(depth_inter, 9, -ERANGE);
   REJECT_CONFIG(pcm, true, -ENOTSUP);
-  REJECT_CONFIG(long_term, true, -ENOTSUP);
   REJECT_CONFIG(extension, true, -ENOTSUP);
   REJECT_CONFIG(trailing_stop, false, -EINVAL);
   REJECT_CONFIG(bad_reserved, true, -EINVAL);
+
+  default_sps(&config);
+  config.long_term = true;
+  config.lt_count = 2;
+  config.lt_lsb[0] = 1;
+  config.lt_used[0] = true;
+  config.lt_lsb[1] = 9;
+  config.lt_used[1] = false;
+  size = build_sps(nal, &config);
+  assert(bcm2711_rpivid_hevc_sps_parse(nal, size, &sps) == 0);
+  assert(sps.long_term_ref_pics_present &&
+         sps.num_long_term_ref_pics_sps == 2 &&
+         sps.lt_ref_pic_poc_lsb_sps[0] == 1 &&
+         sps.used_by_curr_pic_lt_sps_flag[0] &&
+         sps.lt_ref_pic_poc_lsb_sps[1] == 9 &&
+         !sps.used_by_curr_pic_lt_sps_flag[1]);
+
+  default_sps(&config);
+  config.long_term = true;
+  config.lt_count = 33;
+  size = build_sps(nal, &config);
+  sps = sentinel;
+  assert(bcm2711_rpivid_hevc_sps_parse(nal, size, &sps) == -ERANGE);
+  assert(memcmp(&sps, &sentinel, sizeof(sps)) == 0);
 
   default_sps(&config);
   config.short_term_rps = 2;

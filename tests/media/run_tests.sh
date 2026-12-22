@@ -278,6 +278,22 @@ mutations = {
         "          return -EINVAL;\n"
         "        }",
     ),
+    "wrong-lt-msb-cycle": (
+        "          target = current_msb -\n"
+        "            (int64_t)entry->delta_poc_msb_cycle * maximum_lsb +\n"
+        "            entry->poc_lsb;",
+        "          target = current_msb +\n"
+        "            (int64_t)entry->delta_poc_msb_cycle * maximum_lsb +\n"
+        "            entry->poc_lsb;",
+    ),
+    "ignore-lt-list-order": (
+        "          if (local.lt[index].used_by_current)",
+        "          if (false)",
+    ),
+    "omit-lt-marking": (
+        "      local.slot[plan->lt[index].slot].long_term = true;",
+        "      local.slot[plan->lt[index].slot].long_term = false;",
+    ),
 }
 for name, (old, new) in mutations.items():
     assert source.count(old) == 1, (name, source.count(old))
@@ -286,7 +302,8 @@ PY
 for mutation in swap-b-l1-order omit-b-l1-backward-check \
   ignore-b-collocated-list wrong-reorder-threshold ignore-reorder-flush \
   wrong-reorder-poc-order ignore-reference-list-modification \
-  wrong-l1-modification-flag accept-bad-reference-list-entry; do
+  wrong-l1-modification-flag accept-bad-reference-list-entry \
+  wrong-lt-msb-cycle ignore-lt-list-order omit-lt-marking; do
   "${cc}" "${common[@]}" \
     "${root}/tests/media/test_bcm2711_rpivid_hevc_b_dpb.c" \
     "${tmp}/rpivid-hevc-b-dpb-${mutation}.c" \
@@ -1053,6 +1070,22 @@ mutations = {
         "          ret = rpivid_sps_bit(reader, &include[index]);\n"
         "        }",
     ),
+    "accept-too-many-lt-sps": (
+        "      if (ret == 0 && ue > BCM2711_RPIVID_HEVC_MAX_LT_REFS)",
+        "      if (false)",
+    ),
+    "wrong-lt-sps-poc-width": (
+        "          ret = rpivid_sps_bits(&reader,\n"
+        "                                sps->log2_max_pic_order_cnt_lsb, &value);",
+        "          ret = rpivid_sps_bits(&reader,\n"
+        "                                sps->log2_max_pic_order_cnt_lsb + 1u, &value);",
+    ),
+    "ignore-lt-sps-used-flag": (
+        "              ret = rpivid_sps_bit(\n"
+        "                &reader, &sps->used_by_curr_pic_lt_sps_flag[index]);",
+        "              sps->used_by_curr_pic_lt_sps_flag[index] = true;\n"
+        "              ret = 0;",
+    ),
     "wrong-rps-negative-poc": (
         "      poc -= (int32_t)ue + 1;",
         "      poc -= (int32_t)ue;",
@@ -1073,7 +1106,8 @@ PY
 for mutation in ignore-emulation-prevention wrong-ue-suffix \
   swap-profile-reserved-counts skip-profile-reserved-check wrong-ctb-log-size \
   accept-pcm-sps ignore-rps-prediction wrong-rps-prediction-sign \
-  omit-rps-prediction-frame ignore-rps-use-delta wrong-rps-negative-poc \
+  omit-rps-prediction-frame ignore-rps-use-delta accept-too-many-lt-sps \
+  wrong-lt-sps-poc-width ignore-lt-sps-used-flag wrong-rps-negative-poc \
   wrong-rps-positive-poc ignore-trailing-bits; do
   "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_sps.c" \
     "${tmp}/rpivid-hevc-sps-${mutation}.c" \
@@ -1343,9 +1377,23 @@ mutations = {
         "                              ret = -ERANGE;\n"
         "                            }",
     ),
-    "accept-long-term-refs": (
-        "          if (ret == 0 && sps->long_term_ref_pics_present)",
-        "          if (false)",
+    "ignore-slice-long-term-rps": (
+        "              ret = rpivid_slice_long_term_rps(&reader, sps, slice);",
+        "              if (false)\n"
+        "                {\n"
+        "                  ret = rpivid_slice_long_term_rps(&reader, sps, slice);\n"
+        "                }\n"
+        "              ret = 0;",
+    ),
+    "wrong-lt-msb-cumulative": (
+        "          cumulative_cycle += delta_cycle;",
+        "          cumulative_cycle = delta_cycle;",
+    ),
+    "ignore-lt-used-flag": (
+        "              ret = rpivid_slice_bit(reader,\n"
+        "                                     &entry->used_by_current);",
+        "              entry->used_by_current = false;\n"
+        "              ret = 0;",
     ),
     "accept-bad-rps-index": (
         "  if (value >= sps->num_short_term_ref_pic_sets)",
@@ -1394,7 +1442,8 @@ for mutation in ignore-sao-chroma accept-pps-mismatch wrong-slice-se \
   omit-slice-rps-frame ignore-slice-rps-use-delta \
   accept-bad-slice-rps-reference \
   accept-p-ref-overdraft accept-bad-collocated-ref ignore-weighted-table \
-  accept-bad-merge-candidate accept-long-term-refs \
+  accept-bad-merge-candidate ignore-slice-long-term-rps \
+  wrong-lt-msb-cumulative ignore-lt-used-flag \
   omit-b-l1-active-override omit-b-mvd-l1-zero invert-b-collocated-list \
   omit-b-l1-weight-table ignore-b-l1-weight-denom \
   wrong-list-modification-width omit-p-list-modification-flag \

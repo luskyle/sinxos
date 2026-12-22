@@ -111,6 +111,10 @@ int main(int argc, char **argv)
   struct bcm2711_rpivid_hevc_slice_s b;
   struct bcm2711_rpivid_hevc_slice_s two_ref;
   struct bcm2711_rpivid_hevc_slice_s p_two_ref;
+  struct bcm2711_rpivid_hevc_slice_s lt15;
+  struct bcm2711_rpivid_hevc_slice_s lt16;
+  struct bcm2711_rpivid_hevc_slice_s lt17;
+  struct bcm2711_rpivid_hevc_slice_s lt18;
   struct bcm2711_rpivid_hevc_dpb_config_s config;
   struct bcm2711_rpivid_hevc_dpb_s dpb;
   struct bcm2711_rpivid_hevc_dpb_plan_s plan;
@@ -378,6 +382,118 @@ int main(int argc, char **argv)
          !dpb.slot[1].output_pending &&
          bcm2711_rpivid_hevc_dpb_flush_output(&dpb, &output_slot) ==
            -ENODATA);
+  bcm2711_rpivid_hevc_dpb_close(&dpb);
+
+  sps.log2_max_pic_order_cnt_lsb = 4;
+  memset(&config, 0, sizeof(config));
+  config.surface_count = 5;
+  for (uint32_t index = 0; index < config.surface_count; index++)
+    {
+      config.surface[index].address =
+        UINT64_C(0x01000000) + (uint64_t)index * UINT64_C(0x00010000);
+      config.surface[index].size = 12288;
+      config.surface[index].aux_address =
+        UINT64_C(0x01800000) + (uint64_t)index * UINT64_C(0x00001000);
+      config.surface[index].aux_size = 256;
+    }
+  memset(&dpb, 0, sizeof(dpb));
+  assert(bcm2711_rpivid_hevc_dpb_initialize(&dpb, &config) == 0);
+  assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &idr, &plan) == 0 &&
+         plan.current_slot == 0 && plan.current_poc == 0 &&
+         bcm2711_rpivid_hevc_dpb_commit(&dpb, &plan) == 0);
+
+  lt15 = p;
+  lt15.pic_order_cnt_lsb = 8;
+  memset(&lt15.short_term_ref_pic_set, 0,
+         sizeof(lt15.short_term_ref_pic_set));
+  lt15.short_term_ref_pic_set.num_negative_pics = 1;
+  lt15.short_term_ref_pic_set.delta_poc_s0[0] = -8;
+  lt15.short_term_ref_pic_set.used_by_curr_pic_s0[0] = true;
+  lt15.num_ref_idx_l0_active_minus1 = 0;
+  lt15.collocated_ref_idx = 0;
+  assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &lt15, &plan) == 0 &&
+         plan.current_poc == 8 && plan.rps_count == 1 &&
+         plan.rps[0].slot == 0 && plan.l0_count == 1 && plan.l0[0] == 0 &&
+         bcm2711_rpivid_hevc_dpb_commit(&dpb, &plan) == 0 &&
+         dpb.slot[1].pic_order_cnt == 8);
+
+  lt16 = p;
+  lt16.pic_order_cnt_lsb = 0;
+  memset(&lt16.short_term_ref_pic_set, 0,
+         sizeof(lt16.short_term_ref_pic_set));
+  lt16.num_long_term_total = 1;
+  lt16.long_term_ref[0].poc_lsb = 0;
+  lt16.long_term_ref[0].used_by_current = true;
+  lt16.long_term_ref[0].delta_poc_msb_present = true;
+  lt16.long_term_ref[0].delta_poc_msb_cycle = 1;
+  lt16.num_ref_idx_l0_active_minus1 = 0;
+  lt16.collocated_ref_idx = 0;
+  assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &lt16, &plan) == 0);
+  assert(plan.current_poc == 16 && plan.rps_count == 0 &&
+         plan.lt_count == 1 && plan.lt[0].slot == 0 &&
+         plan.lt[0].pic_order_cnt == 0 && plan.lt[0].used_by_current &&
+         plan.l0_count == 1 && plan.l0[0] == 0 &&
+         plan.rps_mask == UINT16_C(0x0001) &&
+         bcm2711_rpivid_hevc_dpb_commit(&dpb, &plan) == 0 &&
+         dpb.slot[0].long_term && !dpb.slot[1].reference &&
+         !dpb.slot[1].long_term && !dpb.slot[2].long_term);
+
+  lt17 = p;
+  lt17.pic_order_cnt_lsb = 1;
+  memset(&lt17.short_term_ref_pic_set, 0,
+         sizeof(lt17.short_term_ref_pic_set));
+  lt17.short_term_ref_pic_set.num_negative_pics = 1;
+  lt17.short_term_ref_pic_set.delta_poc_s0[0] = -1;
+  lt17.short_term_ref_pic_set.used_by_curr_pic_s0[0] = true;
+  lt17.num_long_term_total = 1;
+  lt17.long_term_ref[0].poc_lsb = 0;
+  lt17.long_term_ref[0].used_by_current = true;
+  lt17.num_ref_idx_l0_active_minus1 = 1;
+  lt17.collocated_ref_idx = 0;
+  assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &lt17, &plan) == 0);
+  assert(plan.current_poc == 17 && plan.rps_count == 1 &&
+         plan.rps[0].slot == 2 && plan.lt_count == 1 &&
+         plan.lt[0].slot == 0 && plan.lt[0].pic_order_cnt == 0 &&
+         !plan.lt[0].pic_order_cnt_lsb && plan.l0_count == 2 &&
+         plan.l0[0] == 2 && plan.l0[1] == 0 &&
+         plan.rps_mask == UINT16_C(0x0005) && plan.collocated_slot == 2 &&
+         bcm2711_rpivid_hevc_dpb_commit(&dpb, &plan) == 0 &&
+         dpb.slot[0].long_term && !dpb.slot[2].long_term);
+
+  lt18 = p;
+  lt18.pic_order_cnt_lsb = 2;
+  memset(&lt18.short_term_ref_pic_set, 0,
+         sizeof(lt18.short_term_ref_pic_set));
+  lt18.short_term_ref_pic_set.num_negative_pics = 1;
+  lt18.short_term_ref_pic_set.delta_poc_s0[0] = -1;
+  lt18.short_term_ref_pic_set.used_by_curr_pic_s0[0] = true;
+  lt18.num_long_term_total = 1;
+  lt18.long_term_ref[0].poc_lsb = 0;
+  lt18.long_term_ref[0].used_by_current = true;
+  lt18.num_ref_idx_l0_active_minus1 = 1;
+  lt18.collocated_ref_idx = 0;
+  assert(bcm2711_rpivid_hevc_p_command_count(&sps, &pps, &lt18) == 76);
+  memset(&command, 0, sizeof(command));
+  assert(bcm2711_rpivid_command_initialize(
+           &command, &g_command_ops, NULL, g_commands,
+           UINT64_C(0x100000), sizeof(g_commands)) == 0);
+  memset(&bounce, 0, sizeof(bounce));
+  assert(bcm2711_rpivid_bitstream_bounce_initialize(
+           &bounce, g_bounce, UINT64_C(0x240000), sizeof(g_bounce)) == 0);
+  assert(bcm2711_rpivid_hevc_p_job_append(
+           &command, &bounce, &dpb, &sps, &pps, &lt18, p_nal->data, 0,
+           &job_dpb_plan, &job_plan) == 0);
+  assert(job_plan.commands == 76 && job_dpb_plan.current_poc == 18 &&
+         job_dpb_plan.lt_count == 1 && job_dpb_plan.lt[0].slot == 0 &&
+         job_dpb_plan.l0_count == 2 && job_dpb_plan.l0[0] == 3 &&
+         job_dpb_plan.l0[1] == 0 && job_plan.messages[1] == UINT16_C(0x63) &&
+         job_plan.messages[2] == 17 && job_plan.messages[9] == UINT16_C(0x60) &&
+         job_plan.messages[10] == 0);
+  assert(bcm2711_rpivid_command_seal(&command) == 0 && g_flushes == 6 &&
+         bcm2711_rpivid_command_reset(&command) == 0 &&
+         bcm2711_rpivid_command_close(&command) == 0 &&
+         bcm2711_rpivid_bitstream_bounce_reset(&bounce) == 0 &&
+         bcm2711_rpivid_bitstream_bounce_close(&bounce) == 0);
   bcm2711_rpivid_hevc_dpb_close(&dpb);
   return 0;
 }
