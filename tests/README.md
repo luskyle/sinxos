@@ -2599,6 +2599,10 @@ BCM2711 RPiVid输出复制API回归（2026-12-23）：
 `test_bcm2711_rpivid_hevc_p_runner.c`验证完成态复制当前槽12288字节表面、错误槽
 ENODATA和短缓冲ENOSPC，真机未验收。
 
+BCM2711 RPiVid显示顺序复制回归（2026-12-23）：
+`test_bcm2711_rpivid_hevc_p_runner.c`在P完成后验证仍驻留的槽0参考面与槽1当前面
+均可复制，未占用槽2返回ENODATA；真机未验收。
+
 BCM2711 RPiVid只读设备层回归（2026-12-23）：`test_bcm2711_rpivid_dev.c`通过注入
 探测验证`/dev/rpivid0`只读门禁、二进制身份分次读取、失败不发布、打开期间注销
 拒绝及关闭恢复；默认关闭配置，应用侧ARM64与真机未验收。

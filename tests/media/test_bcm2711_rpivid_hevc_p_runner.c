@@ -345,6 +345,14 @@ int main(int argc, char **argv)
          runner.command.count == 68 && runner.phase2_plan.count == 80);
   phase2_base = fake.writes;
   run_job(&runner, &irq, &fake, 68, phase2_base);
+  assert(bcm2711_rpivid_hevc_job_copy_output(
+           &runner, 0, copied_output, sizeof(copied_output), &copied) == 0 &&
+         copied == sizeof(copied_output));
+  assert(bcm2711_rpivid_hevc_job_copy_output(
+           &runner, 1, copied_output, sizeof(copied_output), &copied) == 0 &&
+         copied == sizeof(copied_output));
+  assert(bcm2711_rpivid_hevc_job_copy_output(
+           &runner, 2, copied_output, sizeof(copied_output), &copied) == -ENODATA);
   assert(dpb.generation == 2 && dpb.slot[1].present &&
          dpb.slot[1].reference && dpb.slot[1].pic_order_cnt == 2 &&
          !runner.dpb_pending && fake.invalidations == 4 &&

@@ -609,9 +609,11 @@ int bcm2711_rpivid_hevc_job_copy_output(
   const struct bcm2711_rpivid_buffer_s *buffer;
 
   if (runner == NULL || runner->identity != runner || runner->buffers == NULL ||
-      runner->state != BCM2711_RPIVID_JOB_DONE || output == NULL)
+      runner->dpb == NULL || runner->state != BCM2711_RPIVID_JOB_DONE ||
+      output == NULL)
     return -EINVAL;
-  if (slot != runner->dpb_plan.current_slot) return -ENODATA;
+  if (slot >= runner->dpb->surface_count || !runner->dpb->slot[slot].present)
+    return -ENODATA;
   buffer = bcm2711_rpivid_buffers_output(runner->buffers, slot);
   if (buffer == NULL || buffer->cpu == NULL || buffer->size == 0)
     return -ENODATA;

@@ -2277,6 +2277,10 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 RPiVid显示顺序输出复制：复制API从仅当前槽改为任意仍驻留的
+DPB表面，允许按take_output顺序读取IDR/B/P；未占用槽仍返回ENODATA。三表面runner
+在P完成后验证槽0与槽1均可复制、槽2拒绝，真机未验收。
+
 2026-12-23 BCM2711 RPiVid输出复制API：runner新增DONE态当前槽原始表面复制接口，
 校验对象、槽号、CPU地址、尺寸和调用方容量；错误槽返回ENODATA，短缓冲ENOSPC。
 三表面runner首图完成后复制12288字节的定向用例通过，真机未验收。
