@@ -58,6 +58,12 @@ PY
   -o "${tmp}/rpivid-hevc-prob"
 "${tmp}/rpivid-hevc-prob"
 
+"${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_bitstream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+  -o "${tmp}/rpivid-hevc-bitstream"
+"${tmp}/rpivid-hevc-bitstream"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_raspi4b_rpivid.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_rpivid.c" \
   "${root}/drivers/media/bcm2711_rpivid.c" \
@@ -344,6 +350,63 @@ for mutation in ignore-cabac-init wrong-negative-fold wrong-upper-clip-value \
   fi
 done
 
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "wrong-bfbase-shift": (
+        "  local.bfbase = (uint32_t)(address >> 6);",
+        "  local.bfbase = (uint32_t)(address >> 7);",
+    ),
+    "wrong-bfnum": (
+        "  local.bfnum = (uint32_t)length;",
+        "  local.bfnum = (uint32_t)(length + 1u);",
+    ),
+    "omit-stop-control": (
+        "  local.bfcontrol_stop = offset | BCM2711_RPIVID_BITSTREAM_STOP;",
+        "  local.bfcontrol_stop = offset;",
+    ),
+    "wrong-emulation-bit": (
+        "              BCM2711_RPIVID_BITSTREAM_USE_EMU : 0u);",
+        "              BCM2711_RPIVID_BITSTREAM_STOP : 0u);",
+    ),
+    "omit-source-byte-offset": (
+        "      address = request->dma_address + request->byte_offset;",
+        "      address = request->dma_address;",
+    ),
+    "copy-from-source-base": (
+        "             request->data + request->byte_offset, length);",
+        "             request->data, length);",
+    ),
+    "skip-bounce-cache-clean": (
+        "      ret = command->ops->flush(command->context, bounce->buffer + bounce->used,\n"
+        "                                padded);",
+        "      ret = 0;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-hevc-bitstream-{name}.c").write_text(
+        source.replace(old, new, 1))
+PY
+for mutation in wrong-bfbase-shift wrong-bfnum omit-stop-control \
+  wrong-emulation-bit omit-source-byte-offset copy-from-source-base \
+  skip-bounce-cache-clean; do
+  "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_bitstream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    "${tmp}/rpivid-hevc-bitstream-${mutation}.c" \
+    -o "${tmp}/rpivid-hevc-bitstream-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-hevc-bitstream-${mutation}" \
+       "${tmp}/rpivid-hevc-bitstream-${mutation}.log"; then
+    printf 'RPiVid HEVC bitstream reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
 python3 - "${root}/drivers/media/bcm2711_rpivid_device.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys
@@ -514,4 +577,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/phase1/probability and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/phase1/probability/bitstream and resource host tests passed.\n'

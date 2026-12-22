@@ -2243,3 +2243,16 @@ ENOSPC/EINVAL 不修改既有命令和输出快照。五组完整硬件字向量
 `7e5022277e66dd0251336dd077c3a0ad3fe1f1cf4356346735810adfcfefce94`。
 后续仍需真机概率表/命令执行、HEVC SPS/PPS/slice 解析、CU/QP 命令生成、
 缓冲池、phase-2 帧输出和媒体栈；`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid HEVC 位流 FIFO 命令：新增
+`BCM2711_RPIVID_HEVC_BITSTREAM`，支持直接 38 位 DMA 地址与 64 字节对齐
+bounce，校验源 byte_offset/bit_size/长度和地址范围，生成
+`BFBASE/BFNUM/BFCONTROL-stop/BFCONTROL-start` 四条原子命令。bounce 逐片按
+缓存行推进、尾部清零并先做 cache clean；容量不足或 flush 失败不改变命令或
+已用偏移。七份反向控制使 RPiVid 累计 44 份，完整媒体/GPU 回归、配置隔离及
+默认/QEMU/专用 ARM64 构建通过；evidence 编入 860 个唯一源文件，ELF/raw
+SHA-256 为
+`fe067d1f52a6cad0b3267369b7e4ad403b0d96c98073c68f88fea08e8a2e7bc8` 与
+`d3d313313d4630f83bb6dfabdee9e9d092b914b12e4004a71226d4ce56697dfb`。
+下一步需实现 HEVC SPS/PPS/slice 解析及对应的切片寄存器/消息命令、真实缓冲池、
+phase-2 帧输出与媒体栈，并在受控真机执行；`hardware_verified=false`。

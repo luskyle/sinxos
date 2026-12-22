@@ -159,6 +159,15 @@ config BCM2711_RPIVID_HEVC_PROB
 	  slices and QP 0..51, pack 39 words, and atomically append them with
 	  the TRANSFER/PROB_BACKUP command. Results remain in DMA command memory.
 
+config BCM2711_RPIVID_HEVC_BITSTREAM
+	bool "Broadcom BCM2711 RPiVid HEVC bitstream FIFO command encoder"
+	depends on ARCH_ARM64 && BCM2711_RPIVID_COMMAND
+	default n
+	help
+	  Translate a bounded slice byte range into BFBASE, BFNUM, STOP and
+	  start-emulation-prevention commands. Direct DMA and a cache-cleaned
+	  bounce buffer are supported; all four commands append atomically.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

@@ -14,6 +14,7 @@
 
 #include "drivers/media/bcm2711_rpivid_phase1.h"
 #include "drivers/media/bcm2711_rpivid_hevc_prob.h"
+#include "drivers/media/bcm2711_rpivid_hevc_bitstream.h"
 
 #include "raspi4b_rpivid_command.h"
 #include "raspi4b_rpivid_phase1.h"
@@ -149,6 +150,41 @@ int raspi4b_rpivid_command_selftest(
           if (ret < 0)
             {
               break;
+            }
+        }
+      if (ret == 0)
+        {
+          static const uint8_t packet[4] =
+          {
+            0x00, 0x00, 0x00, 0x01
+          };
+          struct bcm2711_rpivid_bitstream_request_s request;
+          struct bcm2711_rpivid_bitstream_snapshot_s snapshot;
+
+          memset(&request, 0, sizeof(request));
+          request.data = packet;
+          request.data_size = sizeof(packet);
+          request.bit_size = 32;
+          request.dma_address = (uint64_t)(uintptr_t)packet;
+          request.use_emulation_prevention = true;
+          ret = bcm2711_rpivid_bitstream_append(&session.command, NULL,
+                                                &request, &snapshot);
+          if (ret == 0)
+            {
+              local.bitstream_ok =
+                !snapshot.copied && snapshot.bytes == sizeof(packet) &&
+                snapshot.bfnum == sizeof(packet) &&
+                snapshot.bfbase ==
+                  (uint32_t)((uint64_t)(uintptr_t)packet >> 6) &&
+                snapshot.bfcontrol_stop ==
+                  (snapshot.offset | BCM2711_RPIVID_BITSTREAM_STOP) &&
+                snapshot.bfcontrol_start ==
+                  (snapshot.offset | BCM2711_RPIVID_BITSTREAM_USE_EMU) &&
+                session.command.count == 27;
+              if (!local.bitstream_ok)
+                {
+                  ret = -EUCLEAN;
+                }
             }
         }
       if (ret == 0)

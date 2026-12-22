@@ -3413,3 +3413,19 @@ evidence 构建通过；evidence 编入 859 个唯一源文件，ELF/raw SHA-256
 归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-hevc-prob-20261222-arm64`。
 概率值只写入内存命令规划，未加载到真机寄存器，`hardware_verified=false`。
+
+BCM2711 RPiVid HEVC 位流 FIFO 命令回归（2026-12-22）：
+`tests/media/test_bcm2711_rpivid_hevc_bitstream.c`以 ASan/UBSan 覆盖直接
+非对齐 DMA、`byte_offset`/`bit_size` 向上取整、emulation-prevention 开/关、
+BFBASE/BFNUM/STOP/start 四条命令值，以及 64 字节对齐 bounce 的复制、零尾、
+连续片递增和原生 clean 调用。命令容量不足在复制前返回、flush 失败保留原
+used/命令计数并锁存 FAULT，bounce 复位/关闭及封存后拒绝均被验证。七份源码
+突变被拒绝，RPiVid 累计 44 份反向控制。完整媒体/GPU 回归、配置隔离、默认真机/
+QEMU 与 `--rpivid-command-test` ARM64 evidence 构建通过；evidence 编入 860 个
+唯一源文件，ELF/raw SHA-256 为
+`fe067d1f52a6cad0b3267369b7e4ad403b0d96c98073c68f88fea08e8a2e7bc8` 与
+`d3d313313d4630f83bb6dfabdee9e9d092b914b12e4004a71226d4ce56697dfb`；
+三个 ELF 无未解析符号，默认/QEMU 无 RPiVid 符号或 `RPIVIDCMDTEST`。证据
+归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-bitstream-20261222-arm64`。
+尚无真机位流取指、phase-1 执行或 HEVC 输出验收，`hardware_verified=false`。

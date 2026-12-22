@@ -186,3 +186,37 @@ RPiVid symbols or `RPIVIDCMDTEST`. Evidence is archived at
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-hevc-prob-20261222-arm64`.
 These values remain command-memory preparation only; no hardware probability
 register was loaded or validated on a Pi 4B (`hardware_verified=false`).
+
+## HEVC bitstream FIFO commands
+
+`bcm2711_rpivid_hevc_bitstream.c` translates the slice-visible byte range into
+the four RPiVid commands used by the public driver: `BFBASE=address>>6`,
+`BFNUM=bytes`, `BFCONTROL=offset|STOP`, then `BFCONTROL=offset|USE_EMU`.
+`address` includes the source byte offset; `offset` is its low six bits, so even
+an unaligned direct DMA source maps to the matching FIFO offset. Direct DMA is
+accepted only inside the 38-bit hardware range and validated against the CPU
+source length. The bit count is rounded up to bytes before subtracting the
+slice byte offset, matching retained start codes/trailing bits.
+
+When no direct DMA address is supplied, the encoder copies into a caller-owned
+64-byte aligned bounce region. Each slice consumes its cache-line-rounded
+length, so subsequent slices advance deterministically by 64-byte units. The
+unused tail is zeroed and cleaned through the command session's native cache
+flush before any command is exposed. Capacity, command-state, source-range and
+overflow checks occur before copy/flush. The command batch is atomic; flush
+failure latches bounce FAULT, and reset can discard all copied data without
+replaying a command.
+
+Host ASan/UBSan verifies direct unaligned addressing, emulation-prevention on
+and off, offset/bit-size rounding, bounce bytes and zero tails, consecutive
+bounce addresses, command-capacity failure without copy, flush failure and
+state transitions. Seven source mutations are rejected, bringing RPiVid to 44
+reverse controls. `--rpivid-command-test` appends one four-byte direct packet
+to its 23 sample commands, then verifies all 27 before sealing, for a 216-byte
+payload padded to 256 bytes. The 860-file evidence image has ELF/raw SHA-256
+`fe067d1f52a6cad0b3267369b7e4ad403b0d96c98073c68f88fea08e8a2e7bc8` and
+`d3d313313d4630f83bb6dfabdee9e9d092b914b12e4004a71226d4ce56697dfb`.
+All three ELFs have zero unresolved symbols; default/QEMU contain no RPiVid
+symbols or `RPIVIDCMDTEST`. Evidence is archived at
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-bitstream-20261222-arm64`.
+No device fetched a bitstream or produced pixels (`hardware_verified=false`).
