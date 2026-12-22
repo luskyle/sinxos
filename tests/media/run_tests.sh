@@ -136,6 +136,21 @@ PY
 "${tmp}/rpivid-hevc-tile" \
   "${root}/tests/media/fixtures/rpivid_kvazaar_tiles_idr_512x256.h265"
 
+"${cc}" "${common[@]}" \
+  "${root}/tests/media/test_bcm2711_rpivid_hevc_tile_multislice_stream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  -o "${tmp}/rpivid-hevc-tile-multislice"
+"${tmp}/rpivid-hevc-tile-multislice" \
+  "${root}/tests/media/fixtures/rpivid_kvazaar_tile_slices_idr_512x256.h265"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_phase2.c" \
   "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
@@ -835,8 +850,8 @@ mutations = {
     ),
 }
 for name, (old, new) in mutations.items():
-    assert source.count(old) == 1, (name, source.count(old))
-    (out / f"rpivid-{name}.c").write_text(source.replace(old, new, 1))
+    assert source.count(old) >= 1, (name, source.count(old))
+    (out / f"rpivid-{name}.c").write_text(source.replace(old, new))
 PY
 for mutation in multi-wrong-slice-id multi-wrong-slicestart \
   multi-wrong-tileend multi-wrong-control multi-accept-nonrow-slice \
@@ -1091,6 +1106,91 @@ for mutation in tile-wrong-prob-transfer tile-wrong-status-end \
        "${root}/tests/media/fixtures/rpivid_kvazaar_tiles_idr_512x256.h265" \
        "${tmp}/rpivid-${mutation}.log"; then
     printf 'RPiVid HEVC tile reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "tile-picture-wrong-slice-id": (
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICECMDS,\n"
+        "                 3u | (slice_index << 8));",
+        "  (void)slice_index;\n"
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICECMDS,\n"
+        "                 3u);",
+    ),
+    "tile-picture-wrong-tilestart": (
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_TILESTART,\n"
+        "                 start_x | (start_y << 16));",
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_TILESTART,\n"
+        "                 0u);",
+    ),
+    "tile-picture-wrong-begintileend": (
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,\n"
+        "                 end_x | (end_y << 16));",
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,\n"
+        "                 start_x | (start_y << 16));",
+    ),
+    "tile-picture-wrong-boundary-status": (
+        "  entry.value = 1u | (end_x << 5) | (end_y << 18);",
+        "  entry.value = 2u | (end_x << 5) | (end_y << 18);",
+    ),
+    "tile-picture-wrong-step-status": (
+        "                 (end_x << 5) | (end_y << 18) | 2u);",
+        "                 (end_x << 5) | (end_y << 18) | 1u);",
+    ),
+    "tile-picture-wrong-step-transfer": (
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_TRANSFER,\n"
+        "                 BCM2711_RPIVID_HEVC_PROB_RELOAD);",
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_TRANSFER,\n"
+        "                 BCM2711_RPIVID_HEVC_PROB_BACKUP);",
+    ),
+    "tile-picture-wrong-step-control": (
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_CONTROL,\n"
+        "                 start_x | (start_y << 16));",
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_CONTROL,\n"
+        "                 0u);",
+    ),
+    "tile-picture-accept-nonorigin": (
+        "          if (raster == address)",
+        "          if (address >= raster && address < raster + pps->tile_column_width[x])",
+    ),
+    "tile-picture-accept-missing-entry-points": (
+        "      if (slice->num_entry_point_offsets != states[index].tile_count - 1u)",
+        "      if (slice->num_entry_point_offsets > states[index].tile_count - 1u)",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) >= 1, (name, source.count(old))
+    (out / f"rpivid-{name}.c").write_text(source.replace(old, new))
+PY
+for mutation in tile-picture-wrong-slice-id tile-picture-wrong-tilestart \
+  tile-picture-wrong-begintileend tile-picture-wrong-boundary-status \
+  tile-picture-wrong-step-status tile-picture-wrong-step-transfer \
+  tile-picture-wrong-step-control tile-picture-accept-nonorigin \
+  tile-picture-accept-missing-entry-points; do
+  "${cc}" "${common[@]}" \
+    "${root}/tests/media/test_bcm2711_rpivid_hevc_tile_multislice_stream.c" \
+    "${tmp}/rpivid-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    -o "${tmp}/rpivid-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-${mutation}" \
+       "${root}/tests/media/fixtures/rpivid_kvazaar_tile_slices_idr_512x256.h265" \
+       "${tmp}/rpivid-${mutation}.log"; then
+    printf 'RPiVid HEVC tile multi-slice reverse control was not rejected: %s\n' \
       "${mutation}" >&2
     exit 1
   fi
@@ -1458,4 +1558,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/IDR-job/WPP/MULTISLICE/TILE/runner/real-stream and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/IDR-job/WPP/MULTISLICE/TILE/TILE-MULTISLICE/runner/real-stream and resource host tests passed.\n'

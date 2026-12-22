@@ -40,7 +40,7 @@
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层、BSP设备组合层、节点/late-init注册组合，以及显式i2c0mux通道已有模型（ARM64链接通过但目前DTB节点禁用）；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，新增默认关闭SPI_DRIVER错误返回型字符上层、normal SPI节点/late-init组合及显式AUX SPI1字符节点（ARM64链接通过但目前DTB全禁用）；尚无真实外设传输或旧void spi_dev_s接入。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。；新增CPRMAN固定振荡器PWM clock30适配器模型与ARM64链接，未接完整平台/真机。 | 时钟、引脚控制、外设 |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
-| GPU 和视频编解码             | **进行中，主机与 ARM64 构建验证，真机未验收**：V3D 4.2 完整引擎控制、MMU/cache、render/TFU/CSD 可执行诊断已实现；RPiVid 已加入 DTB 资源校验、只读身份探测、HEVC clock11 所有权/恢复、独占 IRQ130、白名单命令 FIFO、phase-1 启动控制（DMA 预检→PU/系数/CFNUM→最后 CFBASE，按新 active1 代次轮询）、I/P/B CABAC 概率初始化（39字+PROB_BACKUP）、位流 FIFO（直接/bounce、`BFBASE/BFNUM/STOP/start`，四条原子追加）及严格基线 SPS 解析及关联 SPS 的 PPS/tile 网格解析及 IDR I-slice 解析及60条基线/最多17行WPP/多slice行对齐WPP/平面tile网格动态命令的可执行phase-1 IDR作业、80写phase-2输出控制、六区DMA工作区、phase1→phase2完整作业状态机及真实x265 IDR码流夹具贯通及看门狗保护的专用真机解码诊断镜像（尚未运行）。WPP、双slice WPP与2×2 tile真实夹具在主机模型中分别规划100/152/84条命令并覆盖ARM64构建；尚无真机 V3D/RPiVid 验收、真实命令执行与 HEVC 像素输出，tile多slice、任意CTB起点、P/B帧、参考帧管理、媒体缓冲池/作业调度和图形命令编码/ABI 仍未完成。 | 在受控overlay验证 V3D 与 RPiVid 时钟/身份/IRQ及现有HEVC基线/WPP/多slice/tile，再扩展tile多slice/任意CTB起点、非IDR/参考帧、PU/系数/帧/参考缓冲和媒体API，完成图形ABI与调度。 |
+| GPU 和视频编解码             | **进行中，主机与 ARM64 构建验证，真机未验收**：V3D 4.2 完整引擎控制、MMU/cache、render/TFU/CSD 可执行诊断已实现；RPiVid 已加入 DTB 资源校验、只读身份探测、HEVC clock11 所有权/恢复、独占 IRQ130、白名单命令 FIFO、phase-1 启动控制（DMA 预检→PU/系数/CFNUM→最后 CFBASE，按新 active1 代次轮询）、I/P/B CABAC 概率初始化（39字+PROB_BACKUP）、位流 FIFO（直接/bounce、`BFBASE/BFNUM/STOP/start`，四条原子追加）及严格基线 SPS 解析及关联 SPS 的 PPS/tile 网格解析及 IDR I-slice 解析及60条基线/最多17行WPP/多slice行对齐WPP/平面tile及tile多slice网格动态命令的可执行phase-1 IDR作业、80写phase-2输出控制、六区DMA工作区、phase1→phase2完整作业状态机及真实x265 IDR码流夹具贯通及看门狗保护的专用真机解码诊断镜像（尚未运行）。WPP、双slice WPP、2×2 tile与四slice tile真实夹具在主机模型中分别规划100/152/84/240条命令并覆盖ARM64构建；尚无真机 V3D/RPiVid 验收、真实命令执行与 HEVC 像素输出，tile内部/任意CTB起点、P/B帧、参考帧管理、媒体缓冲池/作业调度和图形命令编码/ABI 仍未完成。 | 在受控overlay验证 V3D 与 RPiVid 时钟/身份/IRQ及现有HEVC基线/WPP/多slice/tile，再扩展tile内部/任意CTB起点、非IDR/参考帧、PU/系数/帧/参考缓冲和媒体API，完成图形ABI与调度。 |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
 | 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字，并新增显式受控会话、健康/重复筛选与原控制恢复模型。默认关闭的 RNG200 播种 ChaCha20 快速密钥擦除核心和显式 boot 路径可发布只读 `/dev/random`、`/dev/urandom`；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 监控状态机与 Pi 4B 独立 work queue worker 已实现周期采样、迟滞、回调、停止、FAULT/恢复和故障保留。 | RNG200 播种随机设备尚未真机验收，也无独立熵质量估计、密码学认证或侧信道测量；thermal 已有监控与显式协作 worker，但尚无告警传输、CPU 降频/冷却执行、boot 启动或长期真机连续验收。；新增默认关闭热保护转换计数guard与显式boot启动，未接告警/降频/冷却执行器或真机连续验收。 | RNG/thermal 实际执行器与真机长期验收尚未完成。 |
 | 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现；默认关闭的显式 LED 控制会话和 `leds` 命令支持安全输出门禁、快照/回读/恢复模型。 | LED 真机写入尚未验收；不改变 GPIO 方向/稳压器/时钟，尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
@@ -9923,13 +9923,36 @@ point，SHA-256为
 预检、晚期flush回滚以及runner两级完成。13份新增反向控制使RPiVid累计124份；
 完整媒体/GPU/配置隔离/QEMU冒烟回归与四组ARM64构建通过。命令image 869个唯一
 源文件，ELF/raw SHA-256为
-`18404f99267b2812f6e649a92b15070651ac642f805fa300ff4636c4ca3d9b04` 与
-`c6bcad4517b71e5359e8f43c761d772d76c2d52fee42aa0b093f05c8584a7444`；解码
+`ab87ec4b4976290baf4e397b192e88480855511cfab80438574b2015b813bead` 与
+`a85eb5d52b2bf9879591f09186bf572b37c5513c88ff6e4bc7455b6a06a1506b`；解码
 image 874个唯一源文件，ELF/raw SHA-256为
-`032d29f9ded65b15bdff11734bd526e070c47e2db49ce1be958dc7920b62033a` 与
-`08755f447b9177893e8684d906ad7b5a5f84fee9035b74bb88c9532e64b73a7d`；
+`df9e731b6e979e2252621a25d3d593dc3cef130412f41bff3baed779aff1f1f1` 与
+`724d912dde0556c8fd5c22f9a8eabb3289f8a004a4cf08f60672e9f33bcd23ee`；
 默认真机/QEMU各834个唯一源文件且无RPiVid符号，四个ELF的`nm -u`均为空。
 证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-multislice-20261222-arm64`。
 多slice路径尚无真机执行或硬件帧证据，`hardware_verified=false`；tile多slice、
+任意CTB起点与非IDR参考帧仍待完成。
+
+2026-12-22 BCM2711 RPiVid HEVC tile多slice作业（主机与ARM64构建验证，真机尚未验收）：
+picture API在tiles启用、WPP关闭时把固定宽度`slice_segment_address`映射到PPS
+tile网格，要求slice从有序tile原点开始并覆盖一个或多个完整tile，最多17片且每片
+entry points等于tile数减一；tile内部非原点地址不发布。S片T tile生成
+`60*S+8*(T-S)`条命令，片内额外tile追加STATUS(2)/PROB_RELOAD及下一tile坐标/
+QP/MODE/CONTROL，跨片边界写前tile末STATUS(1)，末片写图像末状态。Kvazaar
+2.3.2生成的372字节512×256、CTB64、2×2均匀tile `--slices tiles` IDR夹具四个
+slice地址0/4/16/20、各0个entry offset，SHA-256为
+`7c00b35eca4bcdfc0d52919ef131b0ec9e6fd77c9c808bb8c04ee9b3d6b8694d`，规划
+240条命令；每片2 tile的136条向量核对片内步进和边界状态。9份tile-picture
+反向控制使RPiVid累计133份；完整媒体/GPU/配置隔离/QEMU冒烟回归及四组ARM64
+构建通过。命令image 869个唯一源文件，ELF/raw SHA-256为
+`ab87ec4b4976290baf4e397b192e88480855511cfab80438574b2015b813bead` 与
+`a85eb5d52b2bf9879591f09186bf572b37c5513c88ff6e4bc7455b6a06a1506b`；解码
+image 874个唯一源文件，ELF/raw SHA-256为
+`df9e731b6e979e2252621a25d3d593dc3cef130412f41bff3baed779aff1f1f1` 与
+`724d912dde0556c8fd5c22f9a8eabb3289f8a004a4cf08f60672e9f33bcd23ee`；
+默认真机/QEMU各834个唯一源文件且无RPiVid符号，四个ELF的`nm -u`均为空。
+证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-multislice-20261222-arm64`。
+tile多slice尚无真机执行或硬件帧证据，`hardware_verified=false`；tile内部起点、
 任意CTB起点与非IDR参考帧仍待完成。

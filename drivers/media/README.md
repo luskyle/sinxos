@@ -428,16 +428,56 @@ point counts, direct and bounce range failures, late provider rollback and
 runner phase-1→phase-2 completion. Thirteen new parser/builder mutations are
 rejected, bringing RPiVid to 124 reverse controls. The 869-file command
 evidence ELF/raw SHA-256 is
-`18404f99267b2812f6e649a92b15070651ac642f805fa300ff4636c4ca3d9b04` /
-`c6bcad4517b71e5359e8f43c761d772d76c2d52fee42aa0b093f05c8584a7444`; the
+`ab87ec4b4976290baf4e397b192e88480855511cfab80438574b2015b813bead` /
+`a85eb5d52b2bf9879591f09186bf572b37c5513c88ff6e4bc7455b6a06a1506b`; the
 874-file decode evidence is
-`032d29f9ded65b15bdff11734bd526e070c47e2db49ce1be958dc7920b62033a` /
-`08755f447b9177893e8684d906ad7b5a5f84fee9035b74bb88c9532e64b73a7d`.
+`df9e731b6e979e2252621a25d3d593dc3cef130412f41bff3baed779aff1f1f1` /
+`724d912dde0556c8fd5c22f9a8eabb3289f8a004a4cf08f60672e9f33bcd23ee`.
 Default hardware/QEMU images retain zero RPiVid symbols and all four ELFs have
 zero unresolved symbols. Evidence:
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-multislice-20261222-arm64`.
-Dependent slices, non-row-aligned boundaries, multi-slice tile grids and
-non-IDR pictures remain unsupported (`hardware_verified=false`).
+Dependent slices, non-row-aligned WPP boundaries, slices starting inside a
+tile and non-IDR pictures remain unsupported (`hardware_verified=false`).
+
+## Multi-slice planar-tile IDR pictures
+
+The picture API also accepts planar tile grids when tiles are enabled without
+WPP. Each independent slice must begin at an ordered tile origin and covers one
+or more whole tiles. Up to 17 slices are accepted, and each slice's tile count
+must match its parsed entry-point count plus one. The validator maps the fixed
+width raster `slice_segment_address` back to the PPS column/row grid and
+rejects addresses inside a tile or slices that do not advance tile order.
+
+For a picture with S slices and T tiles, phase-1 needs `60*S + 8*(T-S)`
+commands. Every slice repeats four bitstream commands, 40 probability
+commands, the slice-id message block, SPS0/SPS1/PPS/SLICESTART and the initial
+tile entry. Extra tiles inside that slice add STATUS(2), PROB_RELOAD and the
+next TILESTART/TILEEND/SLICE/QP/MODE/CONTROL entry. Before a later slice, the
+boundary writes STATUS(1) for the previous tile end; the final boundary writes
+the picture-end status. Tile QP, SAO and slice constants remain tied to the
+slice that owns each tile. DMA/bounce/command preflight and late-failure
+rollback use the same picture transaction as multi-slice WPP.
+
+`tests/media/fixtures/rpivid_kvazaar_tile_slices_idr_512x256.h265` is a
+372-byte Kvazaar 2.3.2 stream generated with `--tiles 2x2 --slices tiles`.
+Its four IDR_W_RADL slices have segment addresses 0, 4, 16 and 20, each with
+zero entry-point offsets, and SHA-256
+`7c00b35eca4bcdfc0d52919ef131b0ec9e6fd77c9c808bb8c04ee9b3d6b8694d`.
+The job contains 240 commands. A second planning vector groups two tiles per
+slice and verifies the 136-command form, including multi-tile step status,
+reload, coordinates and boundary status. Nine tile-picture source mutations
+are rejected, bringing RPiVid to 133 reverse controls.
+
+The 869-file command evidence ELF/raw SHA-256 is
+`ab87ec4b4976290baf4e397b192e88480855511cfab80438574b2015b813bead` /
+`a85eb5d52b2bf9879591f09186bf572b37c5513c88ff6e4bc7455b6a06a1506b`;
+the 874-file decode evidence is
+`df9e731b6e979e2252621a25d3d593dc3cef130412f41bff3baed779aff1f1f1` /
+`724d912dde0556c8fd5c22f9a8eabb3289f8a004a4cf08f60672e9f33bcd23ee`.
+Default hardware/QEMU images retain zero RPiVid symbols and all four ELFs have
+zero unresolved symbols. Evidence:
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-multislice-20261222-arm64`.
+The real tile stream has not run on a Pi 4B (`hardware_verified=false`).
 
 ## Bounded phase-2 output controller
 

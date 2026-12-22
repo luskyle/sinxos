@@ -2397,12 +2397,35 @@ point，SHA-256为
 `dde8af419b3aaa7709753647070ba89de6202aa9dbc1638044934c77ece4c538`，精确生成
 152条命令。新增13份解析/构造反向控制使RPiVid累计124份；完整媒体/GPU/配置/
 冒烟回归和四组ARM64构建通过。命令869源文件ELF/raw SHA-256为
-`18404f99267b2812f6e649a92b15070651ac642f805fa300ff4636c4ca3d9b04` 与
-`c6bcad4517b71e5359e8f43c761d772d76c2d52fee42aa0b093f05c8584a7444`；解码
+`ab87ec4b4976290baf4e397b192e88480855511cfab80438574b2015b813bead` 与
+`a85eb5d52b2bf9879591f09186bf572b37c5513c88ff6e4bc7455b6a06a1506b`；解码
 874源文件为
-`032d29f9ded65b15bdff11734bd526e070c47e2db49ce1be958dc7920b62033a` 与
-`08755f447b9177893e8684d906ad7b5a5f84fee9035b74bb88c9532e64b73a7d`；
+`df9e731b6e979e2252621a25d3d593dc3cef130412f41bff3baed779aff1f1f1` 与
+`724d912dde0556c8fd5c22f9a8eabb3289f8a004a4cf08f60672e9f33bcd23ee`；
 默认真机/QEMU各834源文件且无RPiVid符号，四ELF无未解析符号。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-multislice-20261222-arm64`。
 下一步扩展tile多slice、任意CTB起点及非IDR/参考帧；多slice仍无真机运行结果，
+`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid HEVC tile多slice作业：picture API在tiles启用且WPP关闭
+时把固定宽度`slice_segment_address`映射回PPS tile列/行网格，要求slice从有序
+tile原点开始并覆盖一个或多个完整tile，最多17个slice且每片entry points等于
+tile数减一。S个slice、T个tile需要`60*S+8*(T-S)`条phase-1命令：每片重复
+位流、概率、带slice-id消息、SPS/PPS/起始tile和初始entry；片内额外tile追加
+STATUS(2)/PROB_RELOAD及下一tile坐标与状态，跨slice边界写前tile末STATUS(1)，
+末片写图像末状态；QP/SAO按所属slice绑定。Kvazaar 2.3.2生成372字节512×256、
+CTB64、2×2均匀tile的`--slices tiles` IDR夹具，四个地址0/4/16/20、各0个entry
+offset，SHA-256为
+`7c00b35eca4bcdfc0d52919ef131b0ec9e6fd77c9c808bb8c04ee9b3d6b8694d`，精确规划
+240条命令；另一个每片2 tile的136条向量验证tile步进status/reload/坐标和
+boundary status。9份tile-picture反向控制使RPiVid累计133份；完整媒体/GPU/配置/
+冒烟回归和四组ARM64构建通过。命令869源文件ELF/raw SHA-256为
+`ab87ec4b4976290baf4e397b192e88480855511cfab80438574b2015b813bead` 与
+`a85eb5d52b2bf9879591f09186bf572b37c5513c88ff6e4bc7455b6a06a1506b`；解码
+874源文件为
+`df9e731b6e979e2252621a25d3d593dc3cef130412f41bff3baed779aff1f1f1` 与
+`724d912dde0556c8fd5c22f9a8eabb3289f8a004a4cf08f60672e9f33bcd23ee`；
+默认真机/QEMU各834源文件且无RPiVid符号，四ELF无未解析符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-multislice-20261222-arm64`。
+下一步扩展tile内部任意CTB起点及非IDR/参考帧；tile多slice尚无真机运行结果，
 `hardware_verified=false`。

@@ -2420,11 +2420,11 @@ IDR_N_LP地址为0/8、各1个entry point，逐项核对152条命令的跨片收
 回滚和直接DMA越界。13份新增解析/构造反向控制使RPiVid累计124份；完整媒体/
 GPU/配置/冒烟回归及命令、解码、默认真机、QEMU四组ARM64 evidence通过。
 命令869源文件ELF/raw SHA-256为
-`18404f99267b2812f6e649a92b15070651ac642f805fa300ff4636c4ca3d9b04` 与
-`c6bcad4517b71e5359e8f43c761d772d76c2d52fee42aa0b093f05c8584a7444`；解码874
+`ab87ec4b4976290baf4e397b192e88480855511cfab80438574b2015b813bead` 与
+`a85eb5d52b2bf9879591f09186bf572b37c5513c88ff6e4bc7455b6a06a1506b`；解码874
 源文件为
-`032d29f9ded65b15bdff11734bd526e070c47e2db49ce1be958dc7920b62033a` 与
-`08755f447b9177893e8684d906ad7b5a5f84fee9035b74bb88c9532e64b73a7d`；
+`df9e731b6e979e2252621a25d3d593dc3cef130412f41bff3baed779aff1f1f1` 与
+`724d912dde0556c8fd5c22f9a8eabb3289f8a004a4cf08f60672e9f33bcd23ee`；
 默认真机/QEMU各834源文件且无RPiVid符号，四个ELF均无未解析符号。证据归档在
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-multislice-20261222-arm64`；
 多slice WPP尚未在真机提交，`hardware_verified=false`。
@@ -2448,6 +2448,26 @@ evidence通过。命令869源文件ELF/raw SHA-256为
 默认真机/QEMU各834源文件且无RPiVid符号，四个ELF均无未解析符号。证据归档在
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-20261222-arm64`；
 tile尚未在真机提交，`hardware_verified=false`。
+
+BCM2711 RPiVid HEVC tile多slice回归（2026-12-22）：
+`test_bcm2711_rpivid_hevc_tile_multislice_stream.c`读取Kvazaar 2.3.2
+`--tiles 2x2 --slices tiles`生成的372字节夹具（SHA-256
+`7c00b35eca4bcdfc0d52919ef131b0ec9e6fd77c9c808bb8c04ee9b3d6b8694d`），
+确认四个IDR_W_RADL地址0/4/16/20、各0个entry offset，核对240条命令的slice-id、
+SPS/PPS/起始tile、TILESTART/TILEEND/BEGINTILEEND、逐tile MODE和三个slice边界
+STATUS。另一个每片2 tile的136条向量验证片内STATUS(2)、PROB_RELOAD、tile坐标
+与跨片STATUS(1)；负例覆盖tile内非原点地址、重复起点、首片标志、entry points
+和命令容量。9份tile-picture源码突变全部被拒绝，使RPiVid累计133份反向控制；
+完整媒体/GPU/配置/冒烟回归及命令、解码、默认真机、QEMU四组ARM64 evidence
+通过。命令869源文件ELF/raw SHA-256为
+`ab87ec4b4976290baf4e397b192e88480855511cfab80438574b2015b813bead` 与
+`a85eb5d52b2bf9879591f09186bf572b37c5513c88ff6e4bc7455b6a06a1506b`；解码874
+源文件为
+`df9e731b6e979e2252621a25d3d593dc3cef130412f41bff3baed779aff1f1f1` 与
+`724d912dde0556c8fd5c22f9a8eabb3289f8a004a4cf08f60672e9f33bcd23ee`；
+默认真机/QEMU各834源文件且无RPiVid符号，四个ELF均无未解析符号。证据归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-multislice-20261222-arm64`；
+tile多slice尚未在真机提交，`hardware_verified=false`。
 
 I²C板级设备组合回归（2026-12-22）：新增`test_bsp_device.c`，组合真实
 `i2c_dev.c`与`raspi4b_i2c_device.c`并以可控BSP总线桩注入初始化/注册/
