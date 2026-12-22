@@ -49,6 +49,7 @@ struct sps_config_s
   bool sao;
   bool pcm;
   uint32_t short_term_rps;
+  bool rps_inter;
   bool long_term;
   bool temporal_mvp;
   bool strong_smoothing;
@@ -254,6 +255,23 @@ static size_t build_sps(uint8_t *nal, const struct sps_config_s *config)
   writer_bit(&writer, config->sao);
   writer_bit(&writer, config->pcm);
   writer_ue(&writer, config->short_term_rps);
+  for (uint32_t i = 0; i < config->short_term_rps; i++)
+    {
+      if (i != 0)
+        {
+          writer_bit(&writer, config->rps_inter);
+        }
+      if (i != 0 && config->rps_inter)
+        {
+          break;
+        }
+      writer_ue(&writer, 1u);
+      writer_ue(&writer, 1u);
+      writer_ue(&writer, 0u);
+      writer_bit(&writer, true);
+      writer_ue(&writer, 0u);
+      writer_bit(&writer, true);
+    }
   writer_bit(&writer, config->long_term);
   writer_bit(&writer, config->temporal_mvp);
   writer_bit(&writer, config->strong_smoothing);
@@ -409,11 +427,30 @@ int main(void)
   REJECT_CONFIG(diff_tb, 4, -EINVAL);
   REJECT_CONFIG(depth_inter, 9, -ERANGE);
   REJECT_CONFIG(pcm, true, -ENOTSUP);
-  REJECT_CONFIG(short_term_rps, 1, -ENOTSUP);
   REJECT_CONFIG(long_term, true, -ENOTSUP);
   REJECT_CONFIG(extension, true, -ENOTSUP);
   REJECT_CONFIG(trailing_stop, false, -EINVAL);
   REJECT_CONFIG(bad_reserved, true, -EINVAL);
+
+  default_sps(&config);
+  config.short_term_rps = 2;
+  config.rps_inter = true;
+  size = build_sps(nal, &config);
+  sps = sentinel;
+  assert(bcm2711_rpivid_hevc_sps_parse(nal, size, &sps) == -ENOTSUP);
+  assert(memcmp(&sps, &sentinel, sizeof(sps)) == 0);
+
+  default_sps(&config);
+  config.short_term_rps = 1;
+  size = build_sps(nal, &config);
+  assert(bcm2711_rpivid_hevc_sps_parse(nal, size, &sps) == 0);
+  assert(sps.num_short_term_ref_pic_sets == 1 &&
+         sps.short_term_ref_pic_set[0].num_negative_pics == 1 &&
+         sps.short_term_ref_pic_set[0].num_positive_pics == 1 &&
+         sps.short_term_ref_pic_set[0].delta_poc_s0[0] == -1 &&
+         sps.short_term_ref_pic_set[0].delta_poc_s1[0] == 1 &&
+         sps.short_term_ref_pic_set[0].used_by_curr_pic_s0[0] &&
+         sps.short_term_ref_pic_set[0].used_by_curr_pic_s1[0]);
 
   default_sps(&config);
   config.vui = true;

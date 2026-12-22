@@ -235,20 +235,21 @@ bit depths, POC width, per-layer DPB/reorder/latency values, coding-block and
 transform-block sizes, transform hierarchy depths, and AMP/SAO/temporal
 MVP/strong-smoothing flags. Parsed output is published only after trailing-bit
 validation. Truncation, forbidden/reserved/trailing violations and inconsistent
-crop or block geometry leave output unchanged. Scaling-list data, PCM,
-short/long-term reference sets, VUI and extensions currently return `-ENOTSUP`
-instead of being skipped heuristically.
+crop or block geometry leave output unchanged. Up to 16 explicit short-term
+RPS are parsed into ordered negative/positive POC deltas and used flags.
+Predicted RPS, long-term reference sets, scaling-list data, PCM and extensions
+return `-ENOTSUP` instead of being skipped heuristically.
 
 Host ASan/UBSan parses a fixed 27-byte NAL containing real emulation-prevention
 bytes and a generated profile-5/sub-layer/10-bit/1920x1080/crop vector. It
 checks all published fields, invalid NAL/truncation/crop/range cases and atomic
-unsupported-structure rejection. Seven source mutations are rejected, bringing
-RPiVid to 51 reverse controls. The 861-file evidence image has ELF/raw SHA-256
-`45105ee2c79b36422eea1e4a09b281691a8924d266d5e5a3f8c224134c2671bd` and
-`875954bf4f04bd226c2dc5a17358a8044ece696346273a6a4a339035cb899d15`.
+unsupported-structure rejection. Ten source mutations are rejected, bringing
+RPiVid to 151 reverse controls. Current evidence ELF/raw SHA-256 is
+`728c2ea9b05a72a4b2758d8282e54cdd447078edec1b2bf159ecee9b60275bbd` and
+`14a967844d154d8152202e9f5e67d9c2d1e58df56ed5c6e93778577edca5e131`.
 All three ARM64 ELFs have zero unresolved symbols; default/QEMU contain no
 RPiVid symbols or `RPIVIDCMDTEST`. Evidence is archived at
-`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-sps-20261222-arm64`.
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-sps-rps-20261222-arm64`.
 The parser has not processed an on-device stream or produced HEVC output
 (`hardware_verified=false`).
 
@@ -428,11 +429,11 @@ point counts, direct and bounce range failures, late provider rollback and
 runner phase-1→phase-2 completion. Thirteen new parser/builder mutations are
 rejected, bringing RPiVid to 124 reverse controls. The 869-file command
 evidence ELF/raw SHA-256 is
-`7ece0cddae8c24a618eb273a758724832a72ba94f09ddc5a1e177c04689236dc` /
-`460b80b1be779ce9043d805dbc6e18c37fdcd3868c1cd2d839492bd5aa9668da`; the
+`728c2ea9b05a72a4b2758d8282e54cdd447078edec1b2bf159ecee9b60275bbd` /
+`14a967844d154d8152202e9f5e67d9c2d1e58df56ed5c6e93778577edca5e131`; the
 874-file decode evidence is
-`1d72f6c25bb1159704ae7f872daa64952a11798f02b52b5b06f8128bbef95fe3` /
-`581b0d1574a60811f1459358ef398f2e15ec50fc317d2c21a5029684ce927829`.
+`a4d94075c24157b4e85c74807b0ef632a56c411d723a90abaeb200021db0984c` /
+`9bf45ac0009d1b90c076acc8961730c6975fa0a791b8859be7e4be7171df4153`.
 Default hardware/QEMU images retain zero RPiVid symbols and all four ELFs have
 zero unresolved symbols. Evidence:
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-multislice-20261222-arm64`.
@@ -465,11 +466,11 @@ offsets. SHA-256 is
 The picture needs 136 commands. Eight dependent-source mutations are rejected,
 bringing RPiVid to 141 reverse controls. The 869-file command evidence
 ELF/raw SHA-256 is
-`7ece0cddae8c24a618eb273a758724832a72ba94f09ddc5a1e177c04689236dc` /
-`460b80b1be779ce9043d805dbc6e18c37fdcd3868c1cd2d839492bd5aa9668da`; the
+`728c2ea9b05a72a4b2758d8282e54cdd447078edec1b2bf159ecee9b60275bbd` /
+`14a967844d154d8152202e9f5e67d9c2d1e58df56ed5c6e93778577edca5e131`; the
 874-file decode evidence is
-`1d72f6c25bb1159704ae7f872daa64952a11798f02b52b5b06f8128bbef95fe3` /
-`581b0d1574a60811f1459358ef398f2e15ec50fc317d2c21a5029684ce927829`.
+`a4d94075c24157b4e85c74807b0ef632a56c411d723a90abaeb200021db0984c` /
+`9bf45ac0009d1b90c076acc8961730c6975fa0a791b8859be7e4be7171df4153`.
 Default/QEMU retain zero RPiVid symbols and all ELFs have zero unresolved
 symbols. Evidence:
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-wpp-20261222-arm64`.
@@ -505,11 +506,11 @@ reload, coordinates and boundary status. Nine tile-picture source mutations
 are rejected, bringing RPiVid to 133 reverse controls.
 
 The 869-file command evidence ELF/raw SHA-256 is
-`7ece0cddae8c24a618eb273a758724832a72ba94f09ddc5a1e177c04689236dc` /
-`460b80b1be779ce9043d805dbc6e18c37fdcd3868c1cd2d839492bd5aa9668da`;
+`728c2ea9b05a72a4b2758d8282e54cdd447078edec1b2bf159ecee9b60275bbd` /
+`14a967844d154d8152202e9f5e67d9c2d1e58df56ed5c6e93778577edca5e131`;
 the 874-file decode evidence is
-`1d72f6c25bb1159704ae7f872daa64952a11798f02b52b5b06f8128bbef95fe3` /
-`581b0d1574a60811f1459358ef398f2e15ec50fc317d2c21a5029684ce927829`.
+`a4d94075c24157b4e85c74807b0ef632a56c411d723a90abaeb200021db0984c` /
+`9bf45ac0009d1b90c076acc8961730c6975fa0a791b8859be7e4be7171df4153`.
 Default hardware/QEMU images retain zero RPiVid symbols and all four ELFs have
 zero unresolved symbols. Evidence:
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-multislice-20261222-arm64`.
@@ -527,10 +528,10 @@ three remaining tile entries and final status, the bounded test vector is 102
 commands. A new independent segment must still begin at a later tile origin.
 Seven dependent-tile mutations are rejected, bringing RPiVid to 148 reverse
 controls. Command/decode evidence hashes are
-`7ece0cddae8c24a618eb273a758724832a72ba94f09ddc5a1e177c04689236dc` /
-`460b80b1be779ce9043d805dbc6e18c37fdcd3868c1cd2d839492bd5aa9668da` and
-`1d72f6c25bb1159704ae7f872daa64952a11798f02b52b5b06f8128bbef95fe3` /
-`581b0d1574a60811f1459358ef398f2e15ec50fc317d2c21a5029684ce927829`.
+`728c2ea9b05a72a4b2758d8282e54cdd447078edec1b2bf159ecee9b60275bbd` /
+`14a967844d154d8152202e9f5e67d9c2d1e58df56ed5c6e93778577edca5e131` and
+`a4d94075c24157b4e85c74807b0ef632a56c411d723a90abaeb200021db0984c` /
+`9bf45ac0009d1b90c076acc8961730c6975fa0a791b8859be7e4be7171df4153`.
 No dependent-tile stream has run on hardware (`hardware_verified=false`).
 
 Independent tile slices may also start inside an existing tile at a later CTB
@@ -541,10 +542,10 @@ one tile segment with zero entry offsets, while tile-step count uses distinct
 independent start tiles. The two-independent same-tile vector produces 144
 commands and is covered by the tile test and the same-tile reverse control.
 Command/decode evidence ELF/raw hashes are
-`7ece0cddae8c24a618eb273a758724832a72ba94f09ddc5a1e177c04689236dc` /
-`460b80b1be779ce9043d805dbc6e18c37fdcd3868c1cd2d839492bd5aa9668da` and
-`1d72f6c25bb1159704ae7f872daa64952a11798f02b52b5b06f8128bbef95fe3` /
-`581b0d1574a60811f1459358ef398f2e15ec50fc317d2c21a5029684ce927829`.
+`728c2ea9b05a72a4b2758d8282e54cdd447078edec1b2bf159ecee9b60275bbd` /
+`14a967844d154d8152202e9f5e67d9c2d1e58df56ed5c6e93778577edca5e131` and
+`a4d94075c24157b4e85c74807b0ef632a56c411d723a90abaeb200021db0984c` /
+`9bf45ac0009d1b90c076acc8961730c6975fa0a791b8859be7e4be7171df4153`.
 No arbitrary-start tile stream has run on hardware
 (`hardware_verified=false`).
 

@@ -9923,11 +9923,11 @@ point，SHA-256为
 预检、晚期flush回滚以及runner两级完成。13份新增反向控制使RPiVid累计124份；
 完整媒体/GPU/配置隔离/QEMU冒烟回归与四组ARM64构建通过。命令image 869个唯一
 源文件，ELF/raw SHA-256为
-`7ece0cddae8c24a618eb273a758724832a72ba94f09ddc5a1e177c04689236dc` 与
-`460b80b1be779ce9043d805dbc6e18c37fdcd3868c1cd2d839492bd5aa9668da`；解码
+`728c2ea9b05a72a4b2758d8282e54cdd447078edec1b2bf159ecee9b60275bbd` 与
+`14a967844d154d8152202e9f5e67d9c2d1e58df56ed5c6e93778577edca5e131`；解码
 image 874个唯一源文件，ELF/raw SHA-256为
-`1d72f6c25bb1159704ae7f872daa64952a11798f02b52b5b06f8128bbef95fe3` 与
-`581b0d1574a60811f1459358ef398f2e15ec50fc317d2c21a5029684ce927829`；
+`a4d94075c24157b4e85c74807b0ef632a56c411d723a90abaeb200021db0984c` 与
+`9bf45ac0009d1b90c076acc8961730c6975fa0a791b8859be7e4be7171df4153`；
 默认真机/QEMU各834个唯一源文件且无RPiVid符号，四个ELF的`nm -u`均为空。
 证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-multislice-20261222-arm64`。
@@ -9946,11 +9946,11 @@ slice地址0/4/16/20、各0个entry offset，SHA-256为
 240条命令；每片2 tile的136条向量核对片内步进和边界状态。9份tile-picture
 反向控制使RPiVid累计133份；完整媒体/GPU/配置隔离/QEMU冒烟回归及四组ARM64
 构建通过。命令image 869个唯一源文件，ELF/raw SHA-256为
-`7ece0cddae8c24a618eb273a758724832a72ba94f09ddc5a1e177c04689236dc` 与
-`460b80b1be779ce9043d805dbc6e18c37fdcd3868c1cd2d839492bd5aa9668da`；解码
+`728c2ea9b05a72a4b2758d8282e54cdd447078edec1b2bf159ecee9b60275bbd` 与
+`14a967844d154d8152202e9f5e67d9c2d1e58df56ed5c6e93778577edca5e131`；解码
 image 874个唯一源文件，ELF/raw SHA-256为
-`1d72f6c25bb1159704ae7f872daa64952a11798f02b52b5b06f8128bbef95fe3` 与
-`581b0d1574a60811f1459358ef398f2e15ec50fc317d2c21a5029684ce927829`；
+`a4d94075c24157b4e85c74807b0ef632a56c411d723a90abaeb200021db0984c` 与
+`9bf45ac0009d1b90c076acc8961730c6975fa0a791b8859be7e4be7171df4153`；
 默认真机/QEMU各834个唯一源文件且无RPiVid符号，四个ELF的`nm -u`均为空。
 证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-multislice-20261222-arm64`。
@@ -9967,10 +9967,10 @@ dependent地址4/8/12/0 entry offsets，SHA-256为
 `302d36d8e3e5fe85ee75d094218caf7cdaa6951431b3c055b81bc9fe467bd7c3`，生成
 136条命令。8份dependent反向控制使RPiVid累计141份；完整媒体/GPU/配置/冒烟
 回归和四组ARM64构建通过；命令/解码image各869/874源文件，ELF/raw SHA-256为
-`7ece0cddae8c24a618eb273a758724832a72ba94f09ddc5a1e177c04689236dc` /
-`460b80b1be779ce9043d805dbc6e18c37fdcd3868c1cd2d839492bd5aa9668da` 与
-`1d72f6c25bb1159704ae7f872daa64952a11798f02b52b5b06f8128bbef95fe3` /
-`581b0d1574a60811f1459358ef398f2e15ec50fc317d2c21a5029684ce927829`。
+`728c2ea9b05a72a4b2758d8282e54cdd447078edec1b2bf159ecee9b60275bbd` /
+`14a967844d154d8152202e9f5e67d9c2d1e58df56ed5c6e93778577edca5e131` 与
+`a4d94075c24157b4e85c74807b0ef632a56c411d723a90abaeb200021db0984c` /
+`9bf45ac0009d1b90c076acc8961730c6975fa0a791b8859be7e4be7171df4153`。
 默认真机/QEMU各834源文件且无RPiVid符号，四ELF `nm -u`为空。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-wpp-20261222-arm64`。
 尚无真机执行或硬件帧证据，`hardware_verified=false`；dependent tile与非IDR仍待完成。
@@ -9991,6 +9991,13 @@ CTB地址起点，完整重载概率和寄存器，SLICESTART/CONTROL用实际CT
 符号181/228，默认无符号；证据
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-inner-start-20261222-arm64`。
 尚无真机结果，`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid HEVC SPS显式RPS：解析最多16套显式short-term RPS，
+保存负/正POC派生列表和used flags；预测型RPS、long-term及超限保持ENOTSUP且
+失败不发布。3份RPS反向控制使RPiVid累计151份，完整媒体回归与四组ARM64构建
+通过，命令/解码符号181/228，默认零符号。证据
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-sps-rps-20261222-arm64`；
+真机未验收，`hardware_verified=false`。
 
 2026-12-22 BCM2711 RPiVid HEVC dependent tile（主机与ARM64构建验证，真机未验收）：
 dependent slice可继续同一tile内的CTB，继承QP/SAO/消息/SLICESTART，不写概率、

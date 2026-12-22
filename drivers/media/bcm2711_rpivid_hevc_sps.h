@@ -13,6 +13,18 @@
 #define BCM2711_RPIVID_HEVC_NAL_SPS         33u
 #define BCM2711_RPIVID_HEVC_MAX_SUB_LAYERS  7u
 #define BCM2711_RPIVID_HEVC_MAX_DIMENSION   16384u
+#define BCM2711_RPIVID_HEVC_MAX_RPS         16u
+#define BCM2711_RPIVID_HEVC_MAX_RPS_PICS    16u
+
+struct bcm2711_rpivid_hevc_st_rps_s
+{
+  uint8_t num_negative_pics;
+  uint8_t num_positive_pics;
+  bool used_by_curr_pic_s0[BCM2711_RPIVID_HEVC_MAX_RPS_PICS];
+  bool used_by_curr_pic_s1[BCM2711_RPIVID_HEVC_MAX_RPS_PICS];
+  int16_t delta_poc_s0[BCM2711_RPIVID_HEVC_MAX_RPS_PICS];
+  int16_t delta_poc_s1[BCM2711_RPIVID_HEVC_MAX_RPS_PICS];
+};
 
 struct bcm2711_rpivid_hevc_sps_s
 {
@@ -66,6 +78,8 @@ struct bcm2711_rpivid_hevc_sps_s
   bool sample_adaptive_offset_enabled;
   bool pcm_enabled;
   uint8_t num_short_term_ref_pic_sets;
+  struct bcm2711_rpivid_hevc_st_rps_s
+    short_term_ref_pic_set[BCM2711_RPIVID_HEVC_MAX_RPS];
   bool long_term_ref_pics_present;
   bool temporal_mvp_enabled;
   bool strong_intra_smoothing_enabled;
@@ -114,9 +128,10 @@ struct bcm2711_rpivid_hevc_sps_s
 };
 
 /* Parse one complete Annex-B-free SPS NAL unit. emulation-prevention bytes are
- * removed while reading; the strict baseline accepts scaling_list_data absent,
- * PCM disabled, zero short-term RPS, no long-term refs, VUI and extensions
- * absent. A valid but unsupported optional structure returns -ENOTSUP and
+ * removed while reading; the strict subset accepts scaling_list_data absent,
+ * PCM disabled, up to 16 explicit short-term RPS, no long-term refs, VUI and
+ * extensions absent. Predicted RPS and other unsupported optional structures
+ * return -ENOTSUP and
  * leaves output untouched. Truncation, reserved/nonzero trailing bits and
  * out-of-range core fields return -EINVAL/-EOVERFLOW. */
 int bcm2711_rpivid_hevc_sps_parse(

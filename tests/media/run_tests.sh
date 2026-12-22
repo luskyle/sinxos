@@ -592,6 +592,24 @@ mutations = {
         "      return -ENOTSUP;\n"
         "    }",
     ),
+    "ignore-rps-prediction": (
+        "      if (inter)\n"
+        "        {\n"
+        "          return -ENOTSUP;\n"
+        "        }",
+        "      if (false)\n"
+        "        {\n"
+        "          return -ENOTSUP;\n"
+        "        }",
+    ),
+    "wrong-rps-negative-poc": (
+        "      poc -= (int32_t)ue + 1;",
+        "      poc -= (int32_t)ue;",
+    ),
+    "wrong-rps-positive-poc": (
+        "      poc += (int32_t)ue + 1;",
+        "      poc += (int32_t)ue;",
+    ),
     "ignore-trailing-bits": (
         "  return rpivid_sps_trailing_bits(&reader);",
         "  (void)rpivid_sps_trailing_bits(&reader);\n  return 0;",
@@ -603,7 +621,8 @@ for name, (old, new) in mutations.items():
 PY
 for mutation in ignore-emulation-prevention wrong-ue-suffix \
   swap-profile-reserved-counts skip-profile-reserved-check wrong-ctb-log-size \
-  accept-pcm-sps ignore-trailing-bits; do
+  accept-pcm-sps ignore-rps-prediction wrong-rps-negative-poc \
+  wrong-rps-positive-poc ignore-trailing-bits; do
   "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_sps.c" \
     "${tmp}/rpivid-hevc-sps-${mutation}.c" \
     -o "${tmp}/rpivid-hevc-sps-${mutation}"

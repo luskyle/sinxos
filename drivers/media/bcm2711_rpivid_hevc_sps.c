@@ -22,6 +22,10 @@ struct rpivid_sps_reader_s
   uint8_t zero_run;
 };
 
+static int rpivid_sps_explicit_rps(
+  struct rpivid_sps_reader_s *reader, unsigned int index,
+  struct bcm2711_rpivid_hevc_st_rps_s *rps);
+
 static int rpivid_sps_byte(struct rpivid_sps_reader_s *reader, uint8_t *byte)
 {
   while (reader->position < reader->size)
@@ -978,18 +982,23 @@ static int rpivid_sps_parse_rbsp(const uint8_t *rbsp, size_t size,
     }
 
   ret = rpivid_sps_ue(&reader, &ue);
-  if (ret == 0 && ue > UINT8_MAX)
+  if (ret == 0 && ue > BCM2711_RPIVID_HEVC_MAX_RPS)
     {
-      ret = -ERANGE;
+      ret = -ENOTSUP;
     }
   if (ret < 0)
     {
       return ret;
     }
   sps->num_short_term_ref_pic_sets = (uint8_t)ue;
-  if (sps->num_short_term_ref_pic_sets != 0)
+  for (index = 0; index < sps->num_short_term_ref_pic_sets; index++)
     {
-      return -ENOTSUP;
+      ret = rpivid_sps_explicit_rps(&reader, index,
+                                    &sps->short_term_ref_pic_set[index]);
+      if (ret < 0)
+        {
+          return ret;
+        }
     }
   ret = rpivid_sps_bit(&reader, &sps->long_term_ref_pics_present);
   if (ret == 0 && sps->long_term_ref_pics_present)
@@ -1026,6 +1035,92 @@ static int rpivid_sps_parse_rbsp(const uint8_t *rbsp, size_t size,
       return ret;
     }
   return rpivid_sps_trailing_bits(&reader);
+}
+
+static int rpivid_sps_explicit_rps(
+  struct rpivid_sps_reader_s *reader, unsigned int index,
+  struct bcm2711_rpivid_hevc_st_rps_s *rps)
+{
+  int32_t poc = 0;
+  uint32_t ue;
+  bool used;
+  int ret;
+
+  if (index != 0)
+    {
+      bool inter;
+
+      ret = rpivid_sps_bit(reader, &inter);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (inter)
+        {
+          return -ENOTSUP;
+        }
+    }
+  ret = rpivid_sps_ue(reader, &ue);
+  if (ret < 0 || ue > BCM2711_RPIVID_HEVC_MAX_RPS_PICS)
+    {
+      return ret < 0 ? ret : -ENOTSUP;
+    }
+  rps->num_negative_pics = (uint8_t)ue;
+  ret = rpivid_sps_ue(reader, &ue);
+  if (ret < 0 ||
+      ue > BCM2711_RPIVID_HEVC_MAX_RPS_PICS - rps->num_negative_pics)
+    {
+      return ret < 0 ? ret : -ENOTSUP;
+    }
+  rps->num_positive_pics = (uint8_t)ue;
+  for (unsigned int i = 0; i < rps->num_negative_pics; i++)
+    {
+      ret = rpivid_sps_ue(reader, &ue);
+      if (ret == 0 && ue > 32767u)
+        {
+          ret = -ERANGE;
+        }
+      if (ret == 0)
+        {
+          ret = rpivid_sps_bit(reader, &used);
+        }
+      if (ret < 0)
+        {
+          return ret;
+        }
+      poc -= (int32_t)ue + 1;
+      if (poc < -32768)
+        {
+          return -ERANGE;
+        }
+      rps->delta_poc_s0[i] = (int16_t)poc;
+      rps->used_by_curr_pic_s0[i] = used;
+    }
+  poc = 0;
+  for (unsigned int i = 0; i < rps->num_positive_pics; i++)
+    {
+      ret = rpivid_sps_ue(reader, &ue);
+      if (ret == 0 && ue > 32767u)
+        {
+          ret = -ERANGE;
+        }
+      if (ret == 0)
+        {
+          ret = rpivid_sps_bit(reader, &used);
+        }
+      if (ret < 0)
+        {
+          return ret;
+        }
+      poc += (int32_t)ue + 1;
+      if (poc > 32767)
+        {
+          return -ERANGE;
+        }
+      rps->delta_poc_s1[i] = (int16_t)poc;
+      rps->used_by_curr_pic_s1[i] = used;
+    }
+  return 0;
 }
 
 int bcm2711_rpivid_hevc_sps_parse(
