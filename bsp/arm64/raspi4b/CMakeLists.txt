@@ -831,6 +831,16 @@ if(CONFIG_RASPI4B_RPIVID_P_DECODE_SELFTEST)
   endif()
   target_sources(board PRIVATE src/raspi4b_rpivid_p_decode_test.c)
 endif()
+if(CONFIG_RASPI4B_RPIVID_B_DECODE_SELFTEST)
+  if(NOT CONFIG_RASPI4B_RPIVID_COMMAND OR NOT CONFIG_BCM2711_RPIVID_PHASE1 OR
+     NOT CONFIG_BCM2711_RPIVID_PHASE2 OR NOT CONFIG_BCM2711_RPIVID_BUFFERS OR
+     NOT CONFIG_BCM2711_RPIVID_HEVC_JOB_RUNNER OR
+     NOT CONFIG_BCM2835_PM_WDT_GUARD OR NOT CONFIG_ARCH_ARM64 OR
+     NOT CONFIG_BUILD_FLAT OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B RPiVid IDR-to-P-to-B diagnostic requires full hardware stack and WDT guard")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_rpivid_b_decode_test.c)
+endif()
 if(CONFIG_RASPI4B_GPIO_SELFTEST)
   target_sources(board PRIVATE src/raspi4b_gpio_test.c)
 endif()

@@ -532,6 +532,25 @@ config RASPI4B_RPIVID_P_DECODE_SELFTEST
 	  black outputs, preserve the IDR reference, restore healthy owners and
 	  print RPIVIDPDECODETEST. Unconfirmed busy state keeps the watchdog armed.
 
+config RASPI4B_RPIVID_B_DECODE_SELFTEST
+	bool "Run the Pi 4B RPiVid IDR-to-P-to-B decode diagnostic"
+	depends on RASPI4B_RPIVID_DEVICE && RASPI4B_RPIVID_IRQ && \
+		   RASPI4B_RPIVID_PHASE1 && RASPI4B_RPIVID_PHASE2 && \
+		   RASPI4B_RPIVID_BUFFERS && BCM2711_RPIVID_HEVC_JOB_RUNNER && \
+		   BCM2835_PM_WDT_GUARD && !SUPPRESS_INTERRUPTS && \
+		   !RASPI4B_QEMU_UNVERIFIED_HEAP && \
+		   !RASPI4B_RPIVID_DECODE_SELFTEST && \
+		   !RASPI4B_RPIVID_DEPENDENT_DECODE_SELFTEST && \
+		   !RASPI4B_RPIVID_TILE_DECODE_SELFTEST && \
+		   !RASPI4B_RPIVID_P_DECODE_SELFTEST
+	default n
+	---help---
+	  Allocate three output/auxiliary surfaces and submit the fixed 133-byte
+	  x265 IDR/P/B stream through the DPB-bound runner. Verify the decoded
+	  POC 0/2/1 pictures, reference retention and display order IDR, B, P;
+	  restore healthy owners and print RPIVIDBDECODETEST. Unconfirmed busy
+	  state keeps the watchdog armed.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

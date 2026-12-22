@@ -2632,3 +2632,35 @@ P专用875源文件且RPiVid符号276，命令/IDR诊断228/275，默认真机/Q
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-reorder-20261222-arm64`。
 尚无三表面IDR→P→B专用Pi 4B诊断或真实输出验收，`hardware_verified=false`；
 下一步新增B专用诊断并执行受控真机验收。
+
+2026-12-22 BCM2711 RPiVid三表面IDR→P→B诊断：新增`--rpivid-b-decode-test`与
+`RASPI4B_RPIVID_B_DECODE_SELFTEST`，只进入真机专用ARM64镜像并拒绝QEMU/普通镜像。
+镜像内嵌133字节x265三帧夹具（SHA-256
+`860762283ef88284d018900b7cef84bed313cbeb9efadca17eb9a81d4e0bc795`），为同一DPB
+分配三套Y/aux连续DMA表面，依次提交IDR槽0（POC0、60条phase-1）、引用槽0的
+P槽1（POC2、68条）和非参考B槽2（POC1、76条），每个作业均为80写phase-2。
+诊断检查IDR后暂不输出、P后输出槽0、B后先输出槽2并由flush输出槽1，要求显示顺序
+严格为0→2→1；B完成后还重新校验槽0/1/2的三个64×64黑帧及参考面保留。15秒PM
+看门狗覆盖三个各2秒有界轮询作业；正常恢复runner/phase/额外表面/IRQ/clock/看门狗，
+任何不确定busy状态保留DMA与看门狗等待复位。
+
+配置隔离、B专用/命令/IDR/P专用/默认真机/QEMU六组ARM64 evidence通过，源文件数/
+RPiVid符号数/ELF SHA-256/raw SHA-256分别为：B专用875/277/
+`26aba8fbea363ed6e2e2ed379341a4ac9263c65f756c75e1f4807a15d4d27db9` /
+`8380ace5d64a53186c75282f40af1848121a54c789f6e908fdf2f505b6513a6f`；P专用
+875/276/`7a482fc80e493ef69108c6b458ccfe7a1afd67dc985008e83b4b195e63ed2499` /
+`f411f0bb397f5e5c76d4fd982d19046275b03fc76b26db1b365238e7c598c05f`；命令
+870/228/`19184c4ba5f5b969861d6703a55add42871e127d1fa61fde9095df7b32e747fc` /
+`0a712206f543998645ee9b0ee541233abb7e2adf7c7fa08a7a2cabbb9cef4664`；IDR诊断
+875/275/`4dbcb13c5b18600fff340f3f607b6e44fb5430f845403c4c169e7a02d30e19cc` /
+`c63fd4d330341485a6f450795c44565781d648a1e49cd8886f7eb430137f96db`；默认
+真机/QEMU均834源文件、零RPiVid符号，ELF SHA-256/raw SHA-256分别为
+`8f6b7ffdb1a3fcbf52c9b250d52decac07538a8962d1d1822e63ef24ec186816` /
+`ba47c8f6dc722100fad2de6477e0621ab327313ec2f852589cc5cdcf6a3a5596` 与
+`f80b4311e5cef2c00766103278d89583482014b73c91140bb79042bfcbf1668c` /
+`8ef8d3cdfb6a790bee5d2c1b08b82e01c167b74f77d7874ecca3e20882a1d4f2`。六个ELF
+均无未解析符号，证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-decode-20261222-arm64`。
+本阶段尚未在Pi 4B执行该诊断，真实P/B帧输出仍待验收，`hardware_verified=false`；
+下一步在受控overlay运行并保存串口、看门狗与三表面输出证据，再继续补齐剩余媒体/
+图形和板载外设支持。

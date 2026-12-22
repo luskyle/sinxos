@@ -461,6 +461,38 @@ five ELFs have no unresolved symbols. Evidence is archived at
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-decode-20261222-arm64`.
 No Pi 4B run has produced P-frame pixels, so `hardware_verified=false`.
 
+## Dedicated three-surface IDR-to-P-to-B diagnostic
+
+`--rpivid-b-decode-test` builds a Pi 4B-only image containing the fixed 133-byte
+three-frame x265 fixture and allocates three output/auxiliary DMA surfaces.
+Through one two-slot-initialized-into-three-slot DPB it submits IDR POC 0
+(60 commands), P POC 2 (68 commands) and non-reference B POC 1 (76 commands),
+each with an 80-write phase-2 plan. Reorder-delay checks require no output
+after IDR, IDR output after P, B output before P, and a final flush of P.
+After B the diagnostic rechecks all three black outputs so both referenced
+surfaces and the new non-reference surface are proven intact.
+
+The 15-second PM watchdog covers all three bounded jobs. Healthy completion
+restores runner, phase controllers, three surfaces, IRQ, HEVC clock and
+watchdog; unconfirmed hardware stop retains memory and watchdog for reset.
+QEMU and ordinary images reject the option. The six archived evidence images
+are B diagnostic (875 files, 277 RPiVid symbols, ELF/raw
+`26aba8fbea363ed6e2e2ed379341a4ac9263c65f756c75e1f4807a15d4d27db9` /
+`8380ace5d64a53186c75282f40af1848121a54c789f6e908fdf2f505b6513a6f`),
+P diagnostic (875, 276,
+`7a482fc80e493ef69108c6b458ccfe7a1afd67dc985008e83b4b195e63ed2499` /
+`f411f0bb397f5e5c76d4fd982d19046275b03fc76b26db1b365238e7c598c05f`),
+command preview (870, 228,
+`19184c4ba5f5b969861d6703a55add42871e127d1fa61fde9095df7b32e747fc` /
+`0a712206f543998645ee9b0ee541233abb7e2adf7c7fa08a7a2cabbb9cef4664`),
+IDR diagnostic (875, 275,
+`4dbcb13c5b18600fff340f3f607b6e44fb5430f845403c4c169e7a02d30e19cc` /
+`c63fd4d330341485a6f450795c44565781d648a1e49cd8886f7eb430137f96db`),
+and default hardware/QEMU (834 each, zero RPiVid symbols). All six ELFs have
+no unresolved symbols. Evidence is archived at
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-decode-20261222-arm64`.
+The B diagnostic has not run on a Pi 4B, so `hardware_verified=false`.
+
 ## Executable baseline IDR phase-1 job
 
 `bcm2711_rpivid_hevc_job.c` combines parsed SPS/PPS/slice with probability and

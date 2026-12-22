@@ -3767,3 +3767,14 @@ BCM2711 RPiVid HEVC显示重排回归（2026-12-22）：
 228/275，P专用875文件/276符号，默认两镜像834文件零符号，五ELF无未解析符号。
 证据归档于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-reorder-20261222-arm64`。
 三表面B专用真机诊断与真实输出仍未完成，`hardware_verified=false`。
+
+BCM2711 RPiVid三表面IDR→P→B诊断配置回归（2026-12-22）：
+`test_rpi4b_build_config.sh`验证`--rpivid-b-decode-test`只启用
+`RASPI4B_RPIVID_B_DECODE_SELFTEST`和完整真机硬件栈，QEMU拒绝该选项，普通镜像不含
+该配置。B专用/命令/IDR/P专用/默认真机/QEMU六组ARM64 evidence构建通过：B专用
+875源文件、277个RPiVid符号，P专用875/276，命令870/228，IDR诊断875/275，默认
+真机与QEMU各834文件且均无RPiVid符号；六ELF均无未解析符号。B专用ELF/raw SHA-256
+为`26aba8fbea363ed6e2e2ed379341a4ac9263c65f756c75e1f4807a15d4d27db9` /
+`8380ace5d64a53186c75282f40af1848121a54c789f6e908fdf2f505b6513a6f`，证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-decode-20261222-arm64`。
+该诊断尚未真机执行，真实B硬件输出仍待验收，`hardware_verified=false`。
