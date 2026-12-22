@@ -14,8 +14,9 @@
   的零编码仍返回未知频率。观察结果不证明传输期间频率稳定，不授予
   firmware 时钟 lease；BSC 接纳仍需解决这一依赖。已有 SDIO 使用的
   `enable_clock` 路径也不是通用时钟归属/改频/恢复框架。
-- `firmware_clock.c`：通过 mailbox 查询固件时钟 ID 的配置频率、状态、
-  最大/最小频率，不提供改频或门控写入。协议参考 Linux v6.12
+- `firmware_clock.c`：通过 mailbox 查询固件时钟 ID 的配置/实测频率、状态、
+  最大/最小频率，并提供显式受确认的改频入口；不提供门控写入或自动恢复。
+  协议参考 Linux v6.12
   `clk-raspberrypi.c`/`raspberrypi-firmware.h`（GPL-2.0+）。
   `CONFIG_FIRMWARE_CLOCK` 要求 `CONFIG_BCM2835_MAILBOX`。
   新增 `firmware_clock_get_limits` 顺序查询 max/min/current/min/max，
@@ -94,8 +95,37 @@ clamp。Linux v6.12的
 [clk-raspberrypi.c](https://github.com/torvalds/linux/blob/v6.12/drivers/clk/bcm/clk-raspberrypi.c)
 说明保留固件的过温/欠压保护。这些已核对接口没有给出持续固定频率锁定契约，
 不能以set/get相等直接实现fixed provider；测量也不能证明未来范围或无毛刺。
-本次没有增加measured查询或任何固件时钟写入，后续需按实际固件/启动策略
-核对连续范围保证、共享所有者和失败恢复，再接入真实provider。
+后续仍需按实际固件/启动策略核对连续范围保证、共享所有者和失败恢复，
+再接入真实fixed/ceiling provider；普通查询、实测查询和改频回显都不构成
+持续时钟租约。
+
+## 固件时钟实测查询与受控改频（2026-12-22）
+
+`firmware_clock_get_measured_rate`读取`GET_CLOCK_MEASURED`（0x30047），可观察
+固件经过钳制、限速和分频后的实际频率；仍要求精确两字响应、时钟ID回显和
+非零结果，失败不改输出。它只是瞬时观测，不能证明未来范围或无毛刺。
+
+`firmware_clock_set_rate`先用原五查询limits确认请求位于软件广告范围内，再向
+`SET_CLOCK_RATE`（0x38002）发送ID与目标频率。固件可以钳制请求：SET回显的
+实际配置值必须非零，随后`GET_CLOCK_RATE`必须与回显相同且仍位于先前范围内，
+全部成立后才发布`actual_hz`。写入后的SET响应畸形/ID错误/零值或GET失败，
+统一报告`-EUCLEAN`；回显与GET不一致报告`-EAGAIN`，越界报告`-ERANGE`，均不
+发布输出。此API无自动回滚、无持续租约、无并发所有权，调用者必须独占并
+串行化目标时钟ID，保存自己的原频率与恢复策略。mailbox超时可能发生在固件
+已接受写操作后，不能盲目重试或假定旧频率仍在运行。
+
+板级`raspi4b_clock_firmware_measured`/`_set_rate`复用已由运行时DTB验证的
+mailbox，未初始化返回`-ENODEV`，共享CPRMAN状态已FAULT时返回`-EUCLEAN`，
+不会绕过时钟控制器故障继续改频。这两个入口不在board init或shell自动调用。
+
+`test_firmware_clock`覆盖实测标签/零值/长度/超时及34组改频场景：参数、上下
+范围、钳制、SET/GET七步各自超时/短响应/错ID/零值、回显不一致、GET越界和
+失败输出不变；板级模型核对正常测量、确认改频、未初始化和CPRMAN FAULT拒绝。
+16份反向控制全部编译成功并被断言拒绝；完整clock回归与ARM64构建通过，
+普通ELF虽因同对象保留函数符号但只有板级包装器自身调用底层setter，boot/
+selftest/observe路径没有改频调用，强制四新API ELF与普通ELF的`nm -u`均为空。
+尚无真实固件改频、热保护钳制、CPU/GPU频率切换、共享时钟并发或失败恢复
+真机验收；GPU、V3D、视频编解码和DVFS策略仍未接入，`hardware_verified=false`。
 
 ## PCM clock31 的精确速率事务
 

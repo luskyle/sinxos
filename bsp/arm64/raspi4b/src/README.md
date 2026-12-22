@@ -246,3 +246,12 @@ modem通知直接投递到字符设备独立信号量，正返回的armed状态�
 `test_uart_manager`覆盖三个桥接回调、正返回透传与故障归一。启用管理器boot
 的真实BSP ARM64镜像保留完整调用链，强制API ELF无未解析符号。尚无真实
 四针接线/GIC153 CTS边沿或控制器侧软件流控验收，`hardware_verified=false`。
+
+固件时钟实测与显式改频（2026-12-22）：`raspi4b_clock_firmware_measured`和
+`raspi4b_clock_firmware_set_rate`复用运行时DTB已验证的mailbox对象。未完成
+时钟发现返回`-ENODEV`，CPRMAN存在未恢复FAULT时返回`-EUCLEAN`，防止在共享
+时钟状态不确定时继续访问固件clock。set入口仍要求调用者独占并串行化目标
+clock ID，保存原频率和恢复策略；board init/selftest/observe均不调用这两个
+API。`test_board`核对未初始化拒绝、实测查询、SET->GET确认及CPRMAN fault隔离。
+普通ARM64 ELF没有从boot/selftest/observe指向改频包装器的调用，强制四新API
+ELF保留两处显式调用链；真实固件改频与热保护行为尚未上板验收。

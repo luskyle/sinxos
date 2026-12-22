@@ -28,6 +28,14 @@ static unsigned int limits_bad_length;
 static unsigned int limits_bad_id;
 static uint32_t limits_values[5];
 static unsigned int limits_cases;
+static bool set_mode;
+static unsigned int set_call;
+static unsigned int set_fail;
+static unsigned int set_bad_length;
+static unsigned int set_bad_id;
+static uint32_t set_values[7];
+static uint32_t set_requested;
+static unsigned int set_cases;
 
 int bcm2835_mailbox_property(uintptr_t base, uint32_t bus_address,
                              uint32_t tag, uint32_t *value,
@@ -36,6 +44,28 @@ int bcm2835_mailbox_property(uintptr_t base, uint32_t bus_address,
 {
   assert(base == 0xfe00b880u && bus_address == 0xc0100000u);
   assert(value_words <= 4);
+  if (set_mode)
+    {
+      static const uint32_t tags[] =
+        {0x30004, 0x30007, 0x30002, 0x30007, 0x30004,
+         0x38002, 0x30002};
+      unsigned int n = set_call++;
+      assert(n < 7 && tag == tags[n] && value_words == 2 &&
+             value[0] == FIRMWARE_CLOCK_ARM);
+      *response_words_out = set_bad_length == n + 1 ? 1 : 2;
+      value[0] = set_bad_id == n + 1 ? FIRMWARE_CLOCK_CORE :
+                 FIRMWARE_CLOCK_ARM;
+      if (n == 5u)
+        {
+          set_requested = value[1];
+        }
+      value[1] = set_values[n];
+      if (set_fail == n + 1)
+        {
+          return -ETIMEDOUT;
+        }
+      return 0;
+    }
   if (limits_mode)
     {
       static const uint32_t tags[] =
@@ -161,6 +191,102 @@ static void limits_tests(struct firmware_clock_s *clock)
          "failed outputs passed; no lease granted.\n", limits_cases);
 }
 
+static void reset_set(void)
+{
+  set_call = set_fail = set_bad_length = set_bad_id = 0;
+  set_requested = 0;
+  set_values[0] = set_values[4] = 800000000u;
+  set_values[1] = set_values[3] = 200000000u;
+  set_values[2] = 600000000u;
+  set_values[5] = set_values[6] = 700000000u;
+}
+
+static void check_set(struct firmware_clock_s *clock, uint32_t requested,
+                      int expected, uint32_t expected_actual)
+{
+  uint32_t actual = 0xdeadbeefu;
+  assert(firmware_clock_set_rate(clock, FIRMWARE_CLOCK_ARM,
+                                 requested, &actual) == expected);
+  if (expected < 0)
+    {
+      assert(actual == 0xdeadbeefu);
+    }
+  else
+    {
+      assert(actual == expected_actual && set_requested == requested);
+    }
+  set_cases++;
+}
+
+static void set_tests(struct firmware_clock_s *clock)
+{
+  uint32_t actual = 0xdeadbeefu;
+  unsigned int i;
+  set_mode = true;
+  reset_set();
+  assert(firmware_clock_set_rate(NULL, FIRMWARE_CLOCK_ARM, 700000000u,
+                                 &actual) == -EINVAL);
+  assert(firmware_clock_set_rate(clock, 0, 700000000u,
+                                 &actual) == -EINVAL);
+  assert(firmware_clock_set_rate(clock, FIRMWARE_CLOCK_COUNT,
+                                 700000000u, &actual) == -EINVAL);
+  assert(firmware_clock_set_rate(clock, FIRMWARE_CLOCK_ARM, 0,
+                                 &actual) == -EINVAL);
+  assert(firmware_clock_set_rate(clock, FIRMWARE_CLOCK_ARM,
+                                 700000000u, NULL) == -EINVAL);
+  assert(set_call == 0);
+
+  reset_set();
+  check_set(clock, 700000000u, 0, 700000000u);
+  assert(set_call == 7);
+  reset_set();
+  set_values[5] = set_values[6] = 600000000u;
+  check_set(clock, 750000000u, 0, 600000000u);
+  assert(set_call == 7);
+
+  reset_set();
+  check_set(clock, 199999999u, -ERANGE, 0);
+  assert(set_call == 5);
+  reset_set();
+  check_set(clock, 800000001u, -ERANGE, 0);
+  assert(set_call == 5);
+
+  for (i = 1; i <= 7; i++)
+    {
+      reset_set();
+      set_fail = i;
+      check_set(clock, 700000000u, i <= 6 ? -ETIMEDOUT : -EUCLEAN, 0);
+      assert(set_call == i);
+      reset_set();
+      set_bad_length = i;
+      check_set(clock, 700000000u, i <= 5 ? -EIO : -EUCLEAN, 0);
+      assert(set_call == i);
+      reset_set();
+      set_bad_id = i;
+      check_set(clock, 700000000u, i <= 5 ? -EIO : -EUCLEAN, 0);
+      assert(set_call == i);
+      reset_set();
+      set_values[i - 1] = 0;
+      check_set(clock, 700000000u,
+                i <= 5 ? -ENODEV : -EUCLEAN, 0);
+      assert(set_call == i);
+    }
+
+  reset_set();
+  set_values[5] = 700000000u;
+  set_values[6] = 650000000u;
+  check_set(clock, 700000000u, -EAGAIN, 0);
+  assert(set_call == 7);
+  reset_set();
+  set_values[5] = set_values[6] = 900000000u;
+  check_set(clock, 700000000u, -ERANGE, 0);
+  assert(set_call == 7);
+
+  set_mode = false;
+  printf("Firmware clock set: %u bounded/confirmed cases passed; no lease "
+         "or automatic rollback.\n", set_cases);
+}
+
 int main(void)
 {
   struct firmware_reset_s reset;
@@ -181,6 +307,11 @@ int main(void)
                                  NULL) == -EINVAL);
   assert(firmware_clock_get_state(&clock, FIRMWARE_CLOCK_UART,
                                   NULL) == -EINVAL);
+  assert(firmware_clock_get_measured_rate(&clock, 0, &rate) == -EINVAL);
+  assert(firmware_clock_get_measured_rate(&clock, FIRMWARE_CLOCK_COUNT,
+                                          &rate) == -EINVAL);
+  assert(firmware_clock_get_measured_rate(&clock, FIRMWARE_CLOCK_ARM,
+                                          NULL) == -EINVAL);
 
   property_ret = 0;
   response_words = 2;
@@ -189,6 +320,25 @@ int main(void)
                                  &rate) == 0);
   assert(rate == 48000000u && last_tag == 0x00030002u);
   assert(last_value[0] == FIRMWARE_CLOCK_UART);
+  response_result = 748000000u;
+  assert(firmware_clock_get_measured_rate(&clock, FIRMWARE_CLOCK_ARM,
+                                          &rate) == 0);
+  assert(rate == 748000000u && last_tag == 0x00030047u &&
+         last_value[0] == FIRMWARE_CLOCK_ARM);
+  response_result = 0;
+  rate = 0xdeadbeefu;
+  assert(firmware_clock_get_measured_rate(&clock, FIRMWARE_CLOCK_ARM,
+                                          &rate) == -ENODEV);
+  assert(rate == 0xdeadbeefu);
+  response_result = 748000000u;
+  response_words = 1;
+  assert(firmware_clock_get_measured_rate(&clock, FIRMWARE_CLOCK_ARM,
+                                          &rate) == -EIO);
+  response_words = 2;
+  property_ret = -ETIMEDOUT;
+  assert(firmware_clock_get_measured_rate(&clock, FIRMWARE_CLOCK_ARM,
+                                          &rate) == -ETIMEDOUT);
+  property_ret = 0;
 
   response_result = 100000000u;
   assert(firmware_clock_get_max_rate(&clock, FIRMWARE_CLOCK_EMMC2,
@@ -238,6 +388,7 @@ int main(void)
   assert(calls > 0);
 
   limits_tests(&clock);
+  set_tests(&clock);
   puts("Firmware clock/reset tests passed.");
   return 0;
 }

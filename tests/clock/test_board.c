@@ -20,6 +20,8 @@
 
 static unsigned char *fixture;
 static unsigned char buffer[16384] __attribute__((aligned(8)));
+static unsigned int mailbox_mode;
+static unsigned int mailbox_call;
 
 void up_udelay(unsigned int us)
 {
@@ -32,12 +34,30 @@ int bcm2835_mailbox_property(uintptr_t base, uint32_t bus_address,
                              unsigned int value_words,
                              unsigned int *response_words)
 {
-  (void)base;
-  (void)bus_address;
-  (void)tag;
-  (void)value;
-  (void)value_words;
-  (void)response_words;
+  assert(base == 0xfe00b880u && bus_address == 0xc0100000u &&
+         value != NULL && value_words == 2 && response_words != NULL);
+  if (mailbox_mode == 1u)
+    {
+      assert(tag == 0x00030047u && value[0] == FIRMWARE_CLOCK_ARM);
+      value[1] = 748000000u;
+      *response_words = 2;
+      return 0;
+    }
+  if (mailbox_mode == 2u)
+    {
+      static const uint32_t tags[] =
+        {0x00030004u, 0x00030007u, 0x00030002u, 0x00030007u,
+         0x00030004u, 0x00038002u, 0x00030002u};
+      static const uint32_t values[] =
+        {800000000u, 200000000u, 600000000u, 200000000u,
+         800000000u, 700000000u, 700000000u};
+      unsigned int n = mailbox_call++;
+      assert(n < 7u && tag == tags[n] &&
+             value[0] == FIRMWARE_CLOCK_ARM);
+      value[1] = values[n];
+      *response_words = 2;
+      return 0;
+    }
   return -ENOSYS;
 }
 
@@ -86,6 +106,7 @@ static void set_reg(const char *path, uint32_t address, uint32_t size)
 int main(int argc, char **argv)
 {
   struct raspi4b_clock_test_result_s result;
+  uint32_t actual_hz = 0xdeadbeefu;
   FILE *input;
   long size;
 
@@ -101,9 +122,26 @@ int main(int argc, char **argv)
   assert(fclose(input) == 0);
   assert(fdt_check_header(fixture) == 0);
 
+  assert(raspi4b_clock_firmware_measured(FIRMWARE_CLOCK_ARM,
+                                         &actual_hz) == -ENODEV);
+  assert(raspi4b_clock_firmware_set_rate(FIRMWARE_CLOCK_ARM,
+                                         700000000u,
+                                         &actual_hz) == -ENODEV);
+
   reset_blob();
   assert(raspi4b_clock_discover(buffer, sizeof(buffer),
                                 0xfe00b880u, 0xc0100000u) == 0);
+  mailbox_mode = 1u;
+  assert(raspi4b_clock_firmware_measured(FIRMWARE_CLOCK_ARM,
+                                         &actual_hz) == 0 &&
+         actual_hz == 748000000u);
+  mailbox_mode = 2u;
+  mailbox_call = 0;
+  actual_hz = 0xdeadbeefu;
+  assert(raspi4b_clock_firmware_set_rate(FIRMWARE_CLOCK_ARM,
+                                         700000000u, &actual_hz) == 0 &&
+         mailbox_call == 7u && actual_hz == 700000000u);
+  mailbox_mode = 0;
   {
     struct bcm2711_cprman_s *provider;
     assert(raspi4b_clock_cprman(&provider) == 0);
@@ -111,6 +149,11 @@ int main(int argc, char **argv)
     provider->fault_clock = BCM2711_CPRMAN_CLOCK_EMMC;
     provider->saved_ctl = 6;
     provider->saved_div = 0x1000;
+    assert(raspi4b_clock_firmware_measured(FIRMWARE_CLOCK_ARM,
+                                           &actual_hz) == -EUCLEAN);
+    assert(raspi4b_clock_firmware_set_rate(FIRMWARE_CLOCK_ARM,
+                                           700000000u,
+                                           &actual_hz) == -EUCLEAN);
     assert(raspi4b_clock_discover(NULL, 0, 0, 0) == -EBUSY);
     assert(raspi4b_clock_initialize() == -EBUSY);
     assert(provider->fault && provider->saved_ctl == 6 &&

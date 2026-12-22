@@ -8969,6 +8969,27 @@ ARM64构建编入896个唯一源文件；普通镜像无新增入口，强制16�
 尚无真实排针接线、GIC145/146边沿中断、任务信号实机投递或长期并发验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
 
+2026-12-22 固件时钟实测与受控改频：`firmware_clock_get_measured_rate`增加
+`GET_CLOCK_MEASURED`（0x30047）查询，严格核对ID回显、两字响应和非零结果；
+它提供钳制/限速后的瞬时观测，不承诺未来稳定。`firmware_clock_set_rate`先用
+原有五次limits查询核对目标位于广告范围，再向`SET_CLOCK_RATE`（0x38002）
+提交ID与频率，并要求非零SET回显、后续`GET_CLOCK_RATE`一致及最终范围有效。
+固件合法钳制时返回实际配置值；SET响应畸形/ID错误/零值或写后读回失败
+返回`-EUCLEAN`、回显不一致
+返回`-EAGAIN`、越界返回`-ERANGE`，失败不发布输出。该入口无自动回滚、无
+持续时钟租约，也不保护共享时钟并发；调用者必须独占、串行化目标ID并保存
+原频率与恢复策略。
+
+板级`raspi4b_clock_firmware_measured`/`_set_rate`只使用运行时DTB已验证的
+mailbox，未初始化返回`-ENODEV`，CPRMAN共享状态FAULT时返回`-EUCLEAN`。
+`test_firmware_clock`新增34组模型，`test_board`覆盖未初始化、FAULT、实测和
+SET确认；16份反向控制全部编译成功并被断言拒绝，完整clock回归和Pi 4B配置
+隔离通过。ARM64普通ELF在boot/selftest/observe路径没有改频调用；强制四个
+新API的ELF保留实测、setter和板级包装器调用链，普通与强制ELF的`nm -u`
+均为空。尚无真实固件改频、钳制/热保护、CPU或GPU频率切换及共享时钟并发
+验收；固件频率接口仍未接入DVFS、GPU/V3D或视频编解码策略，
+`hardware_verified=false`，全部20类硬件目标仍未完成。
+
 2026-12-22 PL011 modem变化等待与计数：`pl011_rx`新增临界区计数的
 `pl011_rx_counters`，分别捕获正常接收字节、DR帧/校验/break/过收错误和软件
 环溢出；`TIOCGICOUNT`以Linux兼容布局返回，发送计数统计字符层成功写入FIFO

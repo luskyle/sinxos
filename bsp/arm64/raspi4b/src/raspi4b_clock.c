@@ -435,6 +435,36 @@ int raspi4b_clock_cprman(struct bcm2711_cprman_s **cprman)
   return 0;
 }
 
+int raspi4b_clock_firmware_measured(unsigned int clock_id,
+                                    uint32_t *rate_hz)
+{
+  if (!g_clock.ready)
+    {
+      return -ENODEV;
+    }
+  if (g_clock.cprman.fault)
+    {
+      return -EUCLEAN;
+    }
+  return firmware_clock_get_measured_rate(&g_clock.firmware_clock,
+                                          clock_id, rate_hz);
+}
+
+int raspi4b_clock_firmware_set_rate(unsigned int clock_id,
+                                    uint32_t requested_hz, uint32_t *actual_hz)
+{
+  if (!g_clock.ready)
+    {
+      return -ENODEV;
+    }
+  if (g_clock.cprman.fault)
+    {
+      return -EUCLEAN;
+    }
+  return firmware_clock_set_rate(&g_clock.firmware_clock, clock_id,
+                                 requested_hz, actual_hz);
+}
+
 int raspi4b_clock_bsc_observe(struct raspi4b_bsc_clock_observation_s *result)
 {
   struct raspi4b_bsc_clock_observation_s local;

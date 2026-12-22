@@ -43,3 +43,10 @@ int raspi4b_clock_cprman(struct bcm2711_cprman_s **cprman);
  * promise that the observed range remains valid for a future transfer.
  */
 int raspi4b_clock_bsc_observe(struct raspi4b_bsc_clock_observation_s *result);
+/* Explicit firmware clock observations/writes through the validated board
+ * mailbox. set_rate requires the caller to own and serialize the clock ID and
+ * to retain its own recovery policy; it is not a lease or boot-time action. */
+int raspi4b_clock_firmware_measured(unsigned int clock_id,
+                                    uint32_t *rate_hz);
+int raspi4b_clock_firmware_set_rate(unsigned int clock_id,
+                                    uint32_t requested_hz, uint32_t *actual_hz);

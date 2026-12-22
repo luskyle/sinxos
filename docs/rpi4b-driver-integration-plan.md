@@ -1898,3 +1898,15 @@ GIC145/146边沿事件、任务信号实机投递或长期并发验收，`hardwa
 尚无真实四针握手、GIC153 CTS边沿、快速连续翻转或长期并发等待验收；两次
 采样间可能合并翻转，软件流控、DTR/DSR/DCD/RI、canonical/信号、DMA及UART
 PWM/调制仍未完成，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22 固件时钟实测与受控改频：`firmware_clock_get_measured_rate`增加
+0x30047实测查询，保留精确ID/长度/非零校验和非持续保证。
+`firmware_clock_set_rate`先验证五查询limits，再用0x38002提交目标；SET回显、
+后续GET及最终范围全部一致才返回实际配置值，允许报告固件合法钳制。写后
+GET失败映射EUCLEAN，回显不一致EAGAIN，越界ERANGE；无自动回滚/lease/并发
+所有权，调用者负责独占、保存原速率和恢复策略。板级入口检查mailbox已发现
+且CPRMAN无FAULT，boot/selftest/observe均不改频。34组模型、板级测试与16份
+反向控制通过；完整clock/配置隔离及ARM64普通/强制四API ELF通过，普通ELF
+没有非包装器的改频调用，两ELF `nm -u`均为空。尚无真实固件改频、热保护
+钳制、CPU/GPU/V3D或视频时钟切换验收，`hardware_verified=false`，全部20类
+硬件目标仍未完成。

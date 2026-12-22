@@ -3047,3 +3047,16 @@ ELF均无未解析符号，普通镜像保留CTS共享处理、通知与设备io
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-modem-wait-20261222-arm64`，
 反向控制位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-modem-wait-20261222-reverse`。
+
+固件时钟实测与改频回归（2026-12-22）：`test_firmware_clock.c`新增34组模型，
+覆盖`GET_CLOCK_MEASURED`标签、ID/长度/零值/超时，以及`SET_CLOCK_RATE`前五查询
+范围检查、钳制成功、上下界、七步各自超时/短响应/错ID/零值、SET回显与GET
+不一致和GET越界，核对所有失败不改输出。`test_board.c`核对板级包装器的未
+初始化、CPRMAN FAULT、实测查询及SET确认路径。16份反向控制全部编译成功并
+由断言拒绝；完整clock回归、配置隔离和ARM64构建通过。普通ELF保留函数
+符号但没有boot/selftest/observe改频调用，强制四个新API ELF与普通ELF的
+`nm -u`均为空。尚无真实固件改频、热保护钳制或共享时钟并发验收，
+`hardware_verified=false`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-firmware-clock-set-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-firmware-clock-set-20261222-reverse`。

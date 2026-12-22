@@ -18,6 +18,8 @@
 #define RPI_FIRMWARE_GET_CLOCK_RATE     0x00030002u
 #define RPI_FIRMWARE_GET_MAX_CLOCK_RATE 0x00030004u
 #define RPI_FIRMWARE_GET_MIN_CLOCK_RATE 0x00030007u
+#define RPI_FIRMWARE_GET_CLOCK_MEASURED 0x00030047u
+#define RPI_FIRMWARE_SET_CLOCK_RATE     0x00038002u
 
 static int firmware_clock_check(const struct firmware_clock_s *clock,
                                 unsigned int clock_id)
@@ -109,6 +111,33 @@ int firmware_clock_get_rate(struct firmware_clock_s *clock,
     }
 
   ret = firmware_clock_query(clock, RPI_FIRMWARE_GET_CLOCK_RATE,
+                             clock_id, &rate);
+  if (ret == 0)
+    {
+      if (rate == 0)
+        {
+          return -ENODEV;
+        }
+
+      *rate_hz = rate;
+    }
+
+  return ret;
+}
+
+int firmware_clock_get_measured_rate(struct firmware_clock_s *clock,
+                                     unsigned int clock_id,
+                                     uint32_t *rate_hz)
+{
+  uint32_t rate = 0;
+  int ret = firmware_clock_check(clock, clock_id);
+
+  if (ret < 0 || rate_hz == NULL)
+    {
+      return ret < 0 ? ret : -EINVAL;
+    }
+
+  ret = firmware_clock_query(clock, RPI_FIRMWARE_GET_CLOCK_MEASURED,
                              clock_id, &rate);
   if (ret == 0)
     {
@@ -221,4 +250,65 @@ int firmware_clock_get_limits(struct firmware_clock_s *clock,
       *limits = result;
     }
   return ret;
+}
+
+int firmware_clock_set_rate(struct firmware_clock_s *clock,
+                            unsigned int clock_id, uint32_t requested_hz,
+                            uint32_t *actual_hz)
+{
+  struct firmware_clock_limits_s limits;
+  uint32_t value[2];
+  uint32_t reported;
+  uint32_t observed;
+  unsigned int response_words;
+  int ret = firmware_clock_check(clock, clock_id);
+
+  if (ret < 0 || requested_hz == 0 || actual_hz == NULL)
+    {
+      return ret < 0 ? ret : -EINVAL;
+    }
+
+  ret = firmware_clock_get_limits(clock, clock_id, &limits);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (requested_hz < limits.minimum_hz ||
+      requested_hz > limits.maximum_hz)
+    {
+      return -ERANGE;
+    }
+
+  value[0] = clock_id;
+  value[1] = requested_hz;
+  ret = bcm2835_mailbox_property(clock->mailbox_base,
+                                 clock->mailbox_bus_address,
+                                 RPI_FIRMWARE_SET_CLOCK_RATE,
+                                 value, 2, &response_words);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (response_words != 2 || value[0] != clock_id || value[1] == 0)
+    {
+      return -EUCLEAN;
+    }
+  reported = value[1];
+
+  ret = firmware_clock_get_rate(clock, clock_id, &observed);
+  if (ret < 0)
+    {
+      return -EUCLEAN;
+    }
+  if (observed != reported)
+    {
+      return -EAGAIN;
+    }
+  if (observed < limits.minimum_hz || observed > limits.maximum_hz)
+    {
+      return -ERANGE;
+    }
+
+  *actual_hz = observed;
+  return 0;
 }

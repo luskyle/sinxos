@@ -47,6 +47,11 @@ int firmware_clock_initialize(struct firmware_clock_s *clock,
                               uint32_t mailbox_bus_address);
 int firmware_clock_get_rate(struct firmware_clock_s *clock,
                             unsigned int clock_id, uint32_t *rate_hz);
+/* Query the firmware's measured rate after clamp/throttle/divider effects.
+ * This is still a point-in-time observation, not a continuous guarantee. */
+int firmware_clock_get_measured_rate(struct firmware_clock_s *clock,
+                                     unsigned int clock_id,
+                                     uint32_t *rate_hz);
 int firmware_clock_get_state(struct firmware_clock_s *clock,
                              unsigned int clock_id, bool *enabled);
 int firmware_clock_get_max_rate(struct firmware_clock_s *clock,
@@ -61,3 +66,15 @@ int firmware_clock_get_min_rate(struct firmware_clock_s *clock,
 int firmware_clock_get_limits(struct firmware_clock_s *clock,
                                unsigned int clock_id,
                                struct firmware_clock_limits_s *limits);
+/* Request a configured rate after validating the current advertised limits.
+ * Firmware may clamp the request; actual_hz is published only after the SET
+ * response and a subsequent GET_CLOCK_RATE agree, and it reports the clamped
+ * configured rate rather than a measured rate. This stateless write is not a
+ * clock lease, has no automatic rollback, and requires the caller to serialize
+ * the clock ID and retain its own previous-rate recovery policy. A mailbox
+ * error, malformed SET response or post-write read failure leaves the physical
+ * result uncertain;
+ * do not blindly retry or assume the old rate remains active. */
+int firmware_clock_set_rate(struct firmware_clock_s *clock,
+                            unsigned int clock_id, uint32_t requested_hz,
+                            uint32_t *actual_hz);
