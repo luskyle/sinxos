@@ -66,9 +66,11 @@ struct fake_queue_s
   unsigned int tlb_left;
   unsigned int qwrite_calls;
   unsigned int delay_calls;
+  unsigned int invalidate_calls;
   uintptr_t qwrite_address[MAX_WRITES];
   uint32_t qwrite_value[MAX_WRITES];
   int fail_qwrite_index;
+  int invalidate_error;
   bool attached;
   bool enabled;
   bool in_irq;
@@ -352,10 +354,20 @@ static void fake_queue_delay(void *context, unsigned int microseconds)
   fake->delay_calls++;
 }
 
+static int fake_queue_invalidate(void *context)
+{
+  struct fake_queue_s *fake = context;
+
+  assert(fake == g_fake);
+  fake->invalidate_calls++;
+  return fake->invalidate_error;
+}
+
 static const struct bcm2711_v3d_queue_ops_s g_queue_ops =
 {
   .write32 = fake_queue_write32,
-  .delay_us = fake_queue_delay
+  .delay_us = fake_queue_delay,
+  .invalidate_caches = fake_queue_invalidate
 };
 
 static int deliver_irq(struct fake_queue_s *fake, uint32_t core,
@@ -452,16 +464,20 @@ static void test_initialize_and_context(void)
                                       &fake.mmu, &fake.irq) == -EINVAL);
   assert(bcm2711_v3d_queue_initialize(&session, NULL, &fake, CORE_BASE,
                                       &fake.mmu, &fake.irq) == -EINVAL);
-  for (index = 0; index < 2; index++)
+  for (index = 0; index < 3; index++)
     {
       ops = g_queue_ops;
       if (index == 0)
         {
           ops.write32 = NULL;
         }
-      else
+      else if (index == 1)
         {
           ops.delay_us = NULL;
+        }
+      else
+        {
+          ops.invalidate_caches = NULL;
         }
       assert(bcm2711_v3d_queue_initialize(&session, &ops, &fake, CORE_BASE,
                                           &fake.mmu, &fake.irq) == -EINVAL);
@@ -667,6 +683,7 @@ static void test_register_sequences(void)
          fake.qwrite_value[3] == submit.start &&
          fake.qwrite_address[4] == CORE_BASE + V3D_CLE_CT0QEA &&
          fake.qwrite_value[4] == submit.end);
+  assert(fake.invalidate_calls == 1);
   assert(bcm2711_v3d_queue_submit(&fake.queue, &submit) == -EBUSY);
   assert(deliver_irq(&fake, V3D_INT_FLDONE, 0) == 0);
   assert(bcm2711_v3d_queue_wait(&fake.queue, 4) == 0);
@@ -684,6 +701,7 @@ static void test_register_sequences(void)
          fake.qwrite_address[1] == CORE_BASE + V3D_CLE_CT1QEA &&
          fake.qwrite_value[1] == submit.end &&
          fake.queue.completion_mask == V3D_INT_FRDONE);
+  assert(fake.invalidate_calls == 2);
   assert(deliver_irq(&fake, V3D_INT_FRDONE, 0) == 0);
   assert(bcm2711_v3d_queue_wait(&fake.queue, 4) == 0);
 
@@ -697,6 +715,7 @@ static void test_register_sequences(void)
          fake.qwrite_address[1] == CORE_BASE + V3D_CLE_CT0QMS &&
          fake.qwrite_address[2] == CORE_BASE + V3D_CLE_CT0QBA &&
          fake.qwrite_address[3] == CORE_BASE + V3D_CLE_CT0QEA);
+  assert(fake.invalidate_calls == 3);
   assert(deliver_irq(&fake, V3D_INT_FLDONE, 0) == 0);
   assert(bcm2711_v3d_queue_wait(&fake.queue, 4) == 0);
   assert(fake.queue.submitted == 3 && fake.queue.completed == 3 &&
@@ -839,6 +858,21 @@ static void test_register_write_failures(void)
   expect_write_failure(&bin, 4);
 }
 
+static void test_cache_invalidation_failure(void)
+{
+  struct bcm2711_v3d_queue_submit_s submit = render_submit();
+  struct fake_queue_s fake;
+
+  reset_healthy(&fake);
+  fake.invalidate_error = -EIO;
+  assert(bcm2711_v3d_queue_submit(&fake.queue, &submit) == -EIO);
+  assert(fake.queue.fault && !fake.queue.busy &&
+         fake.queue.last_error == -EIO && fake.invalidate_calls == 1 &&
+         fake.qwrite_calls == 0 && fake.queue.submitted == 0);
+  assert(bcm2711_v3d_queue_close(&fake.queue) == -EUCLEAN);
+  assert(bcm2711_v3d_queue_recover_close(&fake.queue) == 0);
+}
+
 int main(void)
 {
   test_initialize_and_context();
@@ -847,5 +881,6 @@ int main(void)
   test_wait_errors();
   test_timeout_reset_and_close();
   test_register_write_failures();
+  test_cache_invalidation_failure();
   return 0;
 }

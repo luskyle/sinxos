@@ -3278,3 +3278,21 @@ SHA-256 为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-queue-20261222-arm64`。
 尚无真机队列、GPU cache、真实 FRDONE、图形命令编码或渲染验收，
 `hardware_verified=false`。
+
+BCM2711 V3D 4.2 缓存失效回归（2026-12-22）：
+`tests/gpu/test_bcm2711_v3d_cache.c`直接链接实际缓存控制器，以 ASan/UBSan
+覆盖回调/地址校验、初始化忙状态与读错误、所有权、中断上下文、L2T→slice 精确
+顺序、第二次失效前有界排空、关闭排空、逐写失败、轮询读错误、1000 次超时、
+故障保留与 recover_close。六份源码突变（漏 L2T、漏 slice、漏预排空、忽略读错、
+接受初始化忙、漏关闭排空）和数据流均编译成功并由断言拒绝。
+`test_bcm2711_v3d_queue.c`以第九份反向控制确认 cache 回调错误会使提交锁存
+FAULT、保持非 busy 且不写队列。完整配置隔离、默认真机/QEMU 与
+`--v3d-queue-test --evidence` ARM64 构建通过；evidence 编入 866 个唯一源文件，
+ELF/raw SHA-256 为
+`594bdf3fe5bda9b6f5a925d5040187f71cfb537ab28e3982c20c6aebf3fbc04d` 与
+`46afe128b3b4f705f1ae19580f3d5ce199850fca5ae5757e63da217a0673930f`；
+三个 ELF 的 `nm -u` 均为空，默认/QEMU 无 V3D 符号或 `V3DQUEUETEST` 字符串。
+原厂 disabled DTB 在 firmware、MMIO、清表或清 buffer 前返回 SKIP。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-cache-20261222-arm64`。
+尚无真机 L2T/slice 动作、异步阻塞、FRDONE、渲染或视频编解码验收，
+`hardware_verified=false`。

@@ -58,7 +58,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--v3d-session-test` | 真机专用，隐含 `--v3d`，按需开 firmware domain1/clock5、reset、读取身份并恢复原始 reset/clock/power 状态，输出 `V3DSESSIONTEST` |
 | `--v3d-irq-test` | 真机专用，隐含 `--v3d`，启动设备事务并绑定 IRQ106，软件触发 core/hub 拥有位后恢复 IRQ 与设备状态，输出 `V3DIRQTEST` |
 | `--v3d-mmu-test` | 真机专用，隐含 `--v3d`，占用 IRQ106，使用静态 4 MiB 页表/scratch 验证 MMU 映射、flush/TLB 和恢复，输出 `V3DMMUTEST` |
-| `--v3d-queue-test` | 真机专用，隐含 `--v3d`，启动设备/IRQ106/MMU，提交只读三 NOP+End of Rendering 渲染列表并验证 FRDONE 和失败恢复，输出 `V3DQUEUETEST` |
+| `--v3d-queue-test` | 真机专用，隐含 `--v3d`，启动设备/IRQ106/MMU/cache，先失效 GPU 缓存，再提交只读三 NOP+End of Rendering 渲染列表并验证 FRDONE 和失败恢复，输出 `V3DQUEUETEST` |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
@@ -240,7 +240,8 @@ IRQ 和 MMU 控制器。该诊断镜像包含 4 MiB 静态页表与 4 KiB scratc
 firmware/MMIO 或清空页表。
 
 `--v3d-queue-test` 输出到 `_build/raspi4b-cli-v3d-queue-test/`，在设备、IRQ106、
-MMU 和队列所有权下使用静态页表、scratch 与一页控制列表。控制页前三字节为 NOP，
+MMU、cache 和队列所有权下使用静态页表、scratch 与一页控制列表。提交先触发
+L2T flush 与四类 slice 失效，再写队列寄存器。控制页前三字节为 NOP，
 第四字节为 End of Rendering，其余字节也填 NOP 以满足 256 字节 CLE readahead；
 页面以只读方式映射到 GPU，清理 CPU 数据缓存后提交，最多等待一秒 FRDONE。失败
 时先停 IRQ，执行 GRAFX/ASB reset，确认队列 reset，再恢复 MMU/IRQ/设备。原厂

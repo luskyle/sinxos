@@ -160,8 +160,9 @@ raw 镜像为
 或 IRQ 故障返回错误。超时、等待错误和寄存器写入失败都会锁存 FAULT 并保留
 busy，因为 GPU 可能仍会执行或已经接受启动写。只有外部已验证 V3D reset 后
 调用 `bcm2711_v3d_queue_acknowledge_reset` 才能清除该状态；健康 close 拒绝
-busy，recover_close 拒绝未确认的 busy。本层不编码 shader/图形命令，不执行
-GPU 缓存失效，也不提供通用 DMA/地址空间分配。
+busy，recover_close 拒绝未确认的 busy。提交通过必须注入的 cache 回调在写
+队列寄存器前失效 GPU 缓存；本层自身不编码 shader/图形命令，也不提供通用
+DMA/地址空间分配。
 
 Pi 4B 的 `RASPI4B_V3D_QUEUE` 把回调限定到 `0xfec0415c`、`0xfec04160`、
 `0xfec04164`、`0xfec04168`、`0xfec0416c`、`0xfec04170`、`0xfec04174`，
@@ -185,3 +186,35 @@ buffer 前返回 SKIP。
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-queue-20261222-arm64`。
 真机尚未验收，图形命令编码、缓存控制、完整作业调度器、显示与视频编解码
 仍未完成，`hardware_verified=false`。
+
+## V3D 4.2 缓存失效
+
+`bcm2711_v3d_cache.c` 实现默认关闭的 `BCM2711_V3D_CACHE`。初始化只读取
+`CTL_L2TCACTL` 并要求 `L2TFLS` 与 `TMUWCF` 均空闲，不修改缓存配置。start
+仅取得软件所有权。invalidate 先以最多 1000 次读取等待旧 flush/写合并活动结束，
+再写 `CTL_L2TCACTL=L2TFLS|FLM_FLUSH` 并在随后写
+`CTL_SLCACTL=0x0f0f0f0f`，按 V3D 4.2 顺序失效 texture/data/uniform/instruction
+slice caches。V3D 4.2 不使用旧代 L3 flush 或 L2C invalidate。硬件在异步 L2T
+flush 期间阻塞后续访问，队列可继续提交。
+
+任意读取、等待或写入失败锁存 FAULT。缓存失效是动作而不是配置，不存在可
+恢复的旧缓存内容；健康 close 与 recover_close 会在有界等待排空已触发的
+flush/写合并活动后释放所有权。缓存回调失败会使队列提交锁存 FAULT 但不置
+busy，因为队列寄存器尚未写入。`raspi4b_v3d_cache.c` 将读写限制为 core0 的
+`0xfec04024` 与 `0xfec04030`，写后执行 DSB，并检查 firmware domain1/clock5。
+
+主机 ASan/UBSan 模型覆盖初始化忙状态、非法寄存器地址、启动/关闭边界、严格
+L2T→slice 写序、第二次失效前排空、关闭排空、逐写失败、读取错误、1000 次
+超时、恢复和中断上下文；六份 cache 源码突变均被断言拒绝。队列模型新增第九
+份反向控制，确认 cache 回调错误不会被忽略。缓存阶段最终 ARM64 evidence
+编入 866 个唯一源文件，ELF/raw SHA-256 为
+`594bdf3fe5bda9b6f5a925d5040187f71cfb537ab28e3982c20c6aebf3fbc04d` 与
+`46afe128b3b4f705f1ae19580f3d5ce199850fca5ae5757e63da217a0673930f`；
+默认真机/QEMU ELF SHA-256 为
+`9e59b1c1d3a0119ece05fff1d82b6dfb14fcdd0f678e036d30a019ffd14854f6` 与
+`e8d42d74b5ae866ae55efc70c4bfaddf6397e044c6b9b6cf97b452a9295c51a9`。
+三个 ELF 的 `nm -u` 均为空，默认/QEMU 镜像无 V3D 符号或 `V3DQUEUETEST`
+字符串。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-cache-20261222-arm64`。
+真机尚未验收缓存 flush、异步阻塞、FRDONE 或恢复行为，
+`hardware_verified=false`。

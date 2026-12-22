@@ -332,14 +332,24 @@ config RASPI4B_V3D_MMU_SELFTEST
 	  require no unexpected interrupt, and restore MMU/IRQ/device state.
 	  Disabled stock DTB prints SKIP before firmware/MMIO or table clearing.
 
+config RASPI4B_V3D_CACHE
+	bool "Own the Pi 4B V3D 4.2 GPU cache actions"
+	depends on RASPI4B_V3D_DEVICE && BCM2711_V3D_CACHE
+	default n
+	---help---
+	  Bind V3D 4.2 cache invalidation to the exact core0 L2TCACTL and
+	  SLCACTL action registers behind the validated firmware precondition.
+	  No command lists or cache configuration values are managed here.
+
 config RASPI4B_V3D_QUEUE
 	bool "Own the Pi 4B V3D bounded control-list queue"
-	depends on RASPI4B_V3D_IRQ && RASPI4B_V3D_MMU && BCM2711_V3D_QUEUE
+	depends on RASPI4B_V3D_IRQ && RASPI4B_V3D_MMU && RASPI4B_V3D_CACHE && BCM2711_V3D_QUEUE
 	default n
 	---help---
 	  Bind the V3D queue controller to the exact core0 queue-register
 	  window and caller-owned active MMU and IRQ sessions. Queue writes are
-	  limited to CT0QMA/QMS/QTS/QBA/QEA and CT1QBA/QEA. No boot job or
+	  limited to CT0QMA/QMS/QTS/QBA/QEA and CT1QBA/QEA. Submission invokes
+	  the owned cache action before writing queue registers. No boot job or
 	  automatic submission is provided.
 
 config RASPI4B_V3D_QUEUE_SELFTEST

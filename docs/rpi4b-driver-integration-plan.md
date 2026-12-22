@@ -2134,3 +2134,20 @@ evidence 构建通过；evidence 编入 864 个唯一源文件，ELF/raw SHA-256
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-queue-20261222-arm64`。
 尚无真机队列、GPU cache、完成中断或渲染验收；图形命令编码/ABI、完整调度与
 视频编解码仍未实现，`hardware_verified=false`，全部 20 类硬件目标仍未完成。
+
+2026-12-22 BCM2711 V3D 4.2 GPU 缓存失效：新增默认关闭的
+`BCM2711_V3D_CACHE`，只读初始化并检查 L2T flush/写合并空闲；invalidate 在
+1000 次有界轮询后写 `L2TFLS|FLM_FLUSH`，再写 texture/data/uniform/instruction
+slice 全失效值 `0x0f0f0f0f`，保持 Linux 公开的 V3D 4.2 顺序。缓存失效是动作，
+close/recover_close 只排空异步活动，不伪造旧缓存恢复；任何读、等待或写错误
+锁存 FAULT。Pi 4B `RASPI4B_V3D_CACHE` 限定 `0xfec04024`/`0xfec04030` 并在
+写后 DSB。队列提交必须注入 cache 回调，成功失效后才写队列；失败锁存队列
+FAULT 且不置 busy。新增六份 cache 与第九份 queue 反向控制，完整 GPU
+ASan/UBSan、配置隔离及默认真机/QEMU/专用 ARM64 evidence 构建通过。evidence
+编入 866 个唯一源文件，ELF/raw SHA-256 为
+`594bdf3fe5bda9b6f5a925d5040187f71cfb537ab28e3982c20c6aebf3fbc04d` 与
+`46afe128b3b4f705f1ae19580f3d5ce199850fca5ae5757e63da217a0673930f`；
+三个 ELF 无未解析符号，默认/QEMU 无 V3D 符号或诊断字符串。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-cache-20261222-arm64`。
+尚无真机缓存、队列、FRDONE、渲染或媒体验收，`hardware_verified=false`，
+全部 20 类硬件目标仍未完成。

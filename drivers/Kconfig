@@ -81,8 +81,20 @@ config BCM2711_V3D_QUEUE
 	  pending owned interrupt and write the public queue registers once for
 	  one job. Completion uses bounded owned-IRQ polling. Timeouts, errors
 	  and uncertain write failures retain FAULT and busy until an explicit
-	  reset acknowledgement. No command encoder, allocator, shader ABI or
-	  cache invalidation sequence is supplied by this layer.
+	  reset acknowledgement. The caller supplies cache invalidation through
+	  an injected callback; no command encoder, allocator or shader ABI is
+	  supplied by this layer.
+
+config BCM2711_V3D_CACHE
+	bool "Broadcom BCM2711 V3D 4.2 GPU cache invalidation"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Own the V3D 4.2 core L2T and slice-cache action registers. Invalidate
+	  waits with a bound for prior flush and write-combiner activity, triggers
+	  an L2T flush, then invalidates texture, data, uniform and instruction
+	  slices. Cache invalidation is an action, so close drains activity and
+	  releases ownership without restoring stale cache contents.
 
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"

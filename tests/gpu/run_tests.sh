@@ -47,6 +47,10 @@ PY
   "${root}/drivers/gpu/bcm2711_v3d_mmu.c" -o "${tmp}/v3d-mmu"
 "${tmp}/v3d-mmu"
 
+"${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_cache.c" \
+  "${root}/drivers/gpu/bcm2711_v3d_cache.c" -o "${tmp}/v3d-cache"
+"${tmp}/v3d-cache"
+
 "${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_queue.c" \
   "${root}/drivers/gpu/bcm2711_v3d_queue.c" \
   "${root}/drivers/gpu/bcm2711_v3d_irq.c" \
@@ -196,6 +200,92 @@ for mutation in clear-unowned-status ignore-spurious \
   fi
 done
 
+python3 - "${root}/drivers/gpu/bcm2711_v3d_cache.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "omit-l2t-flush": (
+        "ret = cache_write(session, V3D_CTL_L2TCACTL,\n"
+        "                        V3D_L2TCACTL_L2TFLS |\n"
+        "                        (V3D_L2TCACTL_FLM_FLUSH << 1));",
+        "ret = 0;",
+    ),
+    "omit-slice": (
+        "ret = cache_write(session, V3D_CTL_SLCACTL, V3D_SLCACTL_ALL);",
+        "ret = 0;",
+    ),
+    "omit-pre-idle": (
+        "ret = cache_idle(session);\n"
+        "  if (ret == 0)\n"
+        "    {\n"
+        "      ret = cache_write(session, V3D_CTL_L2TCACTL,",
+        "ret = 0;\n"
+        "  if (ret == 0)\n"
+        "    {\n"
+        "      ret = cache_write(session, V3D_CTL_L2TCACTL,",
+    ),
+    "ignore-read-error": (
+        "      if (ret < 0)\n"
+        "        {\n"
+        "          return cache_fault(session, ret);\n"
+        "        }\n"
+        "      if ((value & V3D_L2TCACTL_BUSY_MASK) == 0)",
+        "      if (ret < 0)\n"
+        "        {\n"
+        "          continue;\n"
+        "        }\n"
+        "      if ((value & V3D_L2TCACTL_BUSY_MASK) == 0)",
+    ),
+    "accept-busy-init": (
+        "  if ((value & V3D_L2TCACTL_BUSY_MASK) != 0)\n"
+        "    {\n"
+        "      return -EBUSY;\n"
+        "    }",
+        "  if ((value & V3D_L2TCACTL_BUSY_MASK) != 0)\n"
+        "    {\n"
+        "      return 0;\n"
+        "    }",
+    ),
+    "omit-close-drain": (
+        "  if (session->active)\n"
+        "    {\n"
+        "      ret = cache_idle(session);\n"
+        "      if (ret < 0)\n"
+        "        {\n"
+        "          return ret;\n"
+        "        }\n"
+        "    }\n"
+        "  memset(session, 0, sizeof(*session));",
+        "  if (session->active)\n"
+        "    {\n"
+        "      ret = 0;\n"
+        "      if (ret < 0)\n"
+        "        {\n"
+        "          return ret;\n"
+        "        }\n"
+        "    }\n"
+        "  memset(session, 0, sizeof(*session));",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) >= 1, (name, source.count(old))
+    (out / f"cache-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in omit-l2t-flush omit-slice omit-pre-idle ignore-read-error \
+  accept-busy-init omit-close-drain; do
+  "${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_cache.c" \
+    "${tmp}/cache-${mutation}.c" -o "${tmp}/cache-${mutation}"
+  if ! expect_assert_failure "${tmp}/cache-${mutation}" \
+       "${tmp}/cache-${mutation}.log"; then
+    printf 'V3D cache reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
 python3 - "${root}/drivers/gpu/bcm2711_v3d_queue.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys
@@ -254,6 +344,18 @@ mutations = {
         "\n"
         "  session->submitted++;",
     ),
+    "ignore-cache-failure": (
+        "  ret = session->ops->invalidate_caches(session->context);\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return queue_fault(session, ret);\n"
+        "    }",
+        "  ret = 0;\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return queue_fault(session, ret);\n"
+        "    }",
+    ),
 }
 for name, (old, new) in mutations.items():
     assert source.count(old) == 1, (name, source.count(old))
@@ -261,7 +363,7 @@ for name, (old, new) in mutations.items():
 PY
 for mutation in accept-unmapped-list ignore-readahead accept-unmapped-qma \
   ignore-old-irq wrong-bin-completion ignore-hub-irq clear-busy-on-timeout \
-  drop-busy-on-write-error; do
+  drop-busy-on-write-error ignore-cache-failure; do
   "${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_queue.c" \
     "${tmp}/queue-${mutation}.c" \
     "${root}/drivers/gpu/bcm2711_v3d_irq.c" \

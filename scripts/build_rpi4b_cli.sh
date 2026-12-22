@@ -20,7 +20,7 @@ usage() {
   printf 'Use --v3d-session-test to exercise V3D power/reset/identity and restore on explicit hardware.\n'
   printf 'Use --v3d-irq-test to software-trigger shared V3D IRQ106 and restore after explicit hardware setup.\n'
   printf 'Use --v3d-mmu-test to exercise the single-level V3D MMU and flush path with a diagnostic table.\n'
-  printf 'Use --v3d-queue-test to submit a bounded no-op render control list through V3D MMU and IRQ106.\n'
+  printf 'Use --v3d-queue-test to invalidate V3D caches and submit a bounded no-op render list through MMU and IRQ106.\n'
   printf 'Wi-Fi firmware: %s --wifi-firmware-test [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE]\n' "$0"
   printf 'Use --wifi-control-test to also query firmware version and MAC via SDPCM/CDC.\n'
   printf 'Use --wifi-clm-test to also download external CLM and query its status/version.\n'
@@ -843,11 +843,13 @@ if [[ "${V3D_QUEUE_TEST}" -eq 1 ]]; then
                  "CONFIG_BCM2711_V3D_RESET=y"
                  "CONFIG_BCM2711_V3D_IRQ=y"
                  "CONFIG_BCM2711_V3D_MMU=y"
+                 "CONFIG_BCM2711_V3D_CACHE=y"
                  "CONFIG_BCM2711_V3D_QUEUE=y"
                  "CONFIG_RASPI4B_V3D_RESET=y"
                  "CONFIG_RASPI4B_V3D_DEVICE=y"
                  "CONFIG_RASPI4B_V3D_IRQ=y"
                  "CONFIG_RASPI4B_V3D_MMU=y"
+                 "CONFIG_RASPI4B_V3D_CACHE=y"
                  "CONFIG_RASPI4B_V3D_QUEUE=y"
                  "CONFIG_RASPI4B_V3D_QUEUE_SELFTEST=y")
 fi

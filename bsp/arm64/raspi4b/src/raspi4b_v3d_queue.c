@@ -86,10 +86,22 @@ static void v3d_queue_native_delay(void *context, unsigned int microseconds)
     }
 }
 
+static int v3d_queue_native_invalidate(void *context)
+{
+  struct raspi4b_v3d_queue_s *session = context;
+
+  if (session == NULL || session->cache == NULL)
+    {
+      return -EINVAL;
+    }
+  return raspi4b_v3d_cache_invalidate(session->cache);
+}
+
 static const struct bcm2711_v3d_queue_ops_s g_v3d_queue_ops =
 {
   .write32 = v3d_queue_native_write32,
-  .delay_us = v3d_queue_native_delay
+  .delay_us = v3d_queue_native_delay,
+  .invalidate_caches = v3d_queue_native_invalidate
 };
 
 static int v3d_queue_precondition(void)
@@ -143,14 +155,16 @@ static int v3d_queue_precondition(void)
 
 int raspi4b_v3d_queue_initialize(struct raspi4b_v3d_queue_s *session,
                                  struct raspi4b_v3d_mmu_s *mmu,
-                                 struct raspi4b_v3d_irq_s *irq)
+                                 struct raspi4b_v3d_irq_s *irq,
+                                 struct raspi4b_v3d_cache_s *cache)
 {
   struct raspi4b_v3d_resources_s resources;
   int ret;
 
-  if (session == NULL || mmu == NULL || irq == NULL ||
+  if (session == NULL || mmu == NULL || irq == NULL || cache == NULL ||
       mmu->mmu.identity != &mmu->mmu ||
-      irq->irq.identity != &irq->irq)
+      irq->irq.identity != &irq->irq ||
+      cache->cache.identity != &cache->cache)
     {
       return -EINVAL;
     }
@@ -175,6 +189,7 @@ int raspi4b_v3d_queue_initialize(struct raspi4b_v3d_queue_s *session,
     }
 
   memset(session, 0, sizeof(*session));
+  session->cache = cache;
   ret = bcm2711_v3d_queue_initialize(&session->queue, &g_v3d_queue_ops,
                                      session, resources.core_base,
                                      &mmu->mmu, &irq->irq);
@@ -255,6 +270,7 @@ int raspi4b_v3d_queue_selftest(
   struct raspi4b_v3d_device_s device;
   struct raspi4b_v3d_irq_s irq;
   struct raspi4b_v3d_mmu_s mmu;
+  struct raspi4b_v3d_cache_s cache;
   struct raspi4b_v3d_queue_s queue;
   struct bcm2711_v3d_queue_submit_s submit;
   uint64_t table_phys;
@@ -273,6 +289,7 @@ int raspi4b_v3d_queue_selftest(
   memset(&device, 0, sizeof(device));
   memset(&irq, 0, sizeof(irq));
   memset(&mmu, 0, sizeof(mmu));
+  memset(&cache, 0, sizeof(cache));
   memset(&queue, 0, sizeof(queue));
   table_phys = (uint64_t)(uintptr_t)g_v3d_queue_table;
   scratch_phys = (uint64_t)(uintptr_t)g_v3d_queue_scratch;
@@ -294,6 +311,14 @@ int raspi4b_v3d_queue_selftest(
     }
   if (ret == 0)
     {
+      ret = raspi4b_v3d_cache_initialize(&cache);
+    }
+  if (ret == 0)
+    {
+      ret = raspi4b_v3d_cache_start(&cache);
+    }
+  if (ret == 0)
+    {
       memset(g_v3d_queue_table, 0, sizeof(g_v3d_queue_table));
       memset(g_v3d_queue_scratch, 0, sizeof(g_v3d_queue_scratch));
       v3d_queue_prepare_job();
@@ -310,7 +335,7 @@ int raspi4b_v3d_queue_selftest(
     }
   if (ret == 0)
     {
-      ret = raspi4b_v3d_queue_initialize(&queue, &mmu, &irq);
+      ret = raspi4b_v3d_queue_initialize(&queue, &mmu, &irq, &cache);
     }
   if (ret == 0)
     {
@@ -336,6 +361,10 @@ int raspi4b_v3d_queue_selftest(
   if (irq.irq.identity != NULL)
     {
       local.irq_dispatches = irq.irq.dispatches;
+    }
+  if (cache.cache.identity != NULL)
+    {
+      local.cache_invalidations = cache.cache.invalidations;
     }
 
   /* A latched queue failure may still leave the GPU active. Disable and mask
@@ -367,6 +396,14 @@ int raspi4b_v3d_queue_selftest(
           if (mmu.mmu.identity != NULL)
             {
               recovery = raspi4b_v3d_mmu_recover_close(&mmu);
+              if (recovery < 0 && local.recovery_error == 0)
+                {
+                  local.recovery_error = recovery;
+                }
+            }
+          if (cache.cache.identity != NULL)
+            {
+              recovery = raspi4b_v3d_cache_recover_close(&cache);
               if (recovery < 0 && local.recovery_error == 0)
                 {
                   local.recovery_error = recovery;
@@ -408,6 +445,16 @@ int raspi4b_v3d_queue_selftest(
               local.recovery_error = recovery;
             }
         }
+      if (cache.cache.identity != NULL)
+        {
+          recovery = cache.cache.fault ?
+                       raspi4b_v3d_cache_recover_close(&cache) :
+                       raspi4b_v3d_cache_close(&cache);
+          if (recovery < 0 && local.recovery_error == 0)
+            {
+              local.recovery_error = recovery;
+            }
+        }
     }
 
   if (device.device.identity != NULL)
@@ -425,6 +472,7 @@ int raspi4b_v3d_queue_selftest(
   local.restored = local.recovery_error == 0 &&
                    queue.queue.identity == NULL &&
                    mmu.mmu.identity == NULL && irq.irq.identity == NULL &&
+                   cache.cache.identity == NULL &&
                    device.device.identity == NULL;
   if (ret == 0 && local.recovery_error < 0)
     {

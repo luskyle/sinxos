@@ -6,12 +6,14 @@
 #pragma once
 
 #include "drivers/gpu/bcm2711_v3d_queue.h"
+#include "raspi4b_v3d_cache.h"
 #include "raspi4b_v3d_irq.h"
 #include "raspi4b_v3d_mmu.h"
 
 struct raspi4b_v3d_queue_s
 {
   struct bcm2711_v3d_queue_s queue;
+  struct raspi4b_v3d_cache_s *cache;
 };
 
 struct raspi4b_v3d_queue_test_result_s
@@ -23,13 +25,15 @@ struct raspi4b_v3d_queue_test_result_s
   uint64_t completed;
   uint64_t timeouts;
   uint64_t irq_dispatches;
+  uint64_t cache_invalidations;
   bool restored;
   int recovery_error;
 };
 
 int raspi4b_v3d_queue_initialize(struct raspi4b_v3d_queue_s *session,
                                  struct raspi4b_v3d_mmu_s *mmu,
-                                 struct raspi4b_v3d_irq_s *irq);
+                                 struct raspi4b_v3d_irq_s *irq,
+                                 struct raspi4b_v3d_cache_s *cache);
 int raspi4b_v3d_queue_submit(
   struct raspi4b_v3d_queue_s *session,
   const struct bcm2711_v3d_queue_submit_s *submit);

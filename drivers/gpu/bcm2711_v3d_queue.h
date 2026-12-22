@@ -24,6 +24,7 @@ struct bcm2711_v3d_queue_ops_s
 {
   int (*write32)(void *context, uintptr_t address, uint32_t value);
   void (*delay_us)(void *context, unsigned int microseconds);
+  int (*invalidate_caches)(void *context);
 };
 
 struct bcm2711_v3d_queue_submit_s
@@ -39,8 +40,8 @@ struct bcm2711_v3d_queue_submit_s
 
 /* One-job-at-a-time control-list queue. The caller owns all command encoding
  * and buffers; this layer validates mapped GPU virtual ranges, requires an
- * active MMU and IRQ controller with no unconsumed events, requires the CLE
- * 256-byte readahead tail to be mapped, writes the public
+ * active MMU and IRQ controller with no unconsumed events, invalidates owned
+ * GPU caches, requires the CLE 256-byte readahead tail to be mapped, writes the public
  * QBA/QEA (and binner QMA/QMS/QTS) registers, and waits for completion through
  * the owned IRQ observation set. A timeout or unexpected GMP/MMU/OOM event
  * latches FAULT and retains busy because the GPU may still be executing.

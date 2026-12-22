@@ -62,7 +62,8 @@ int bcm2711_v3d_queue_initialize(
   struct bcm2711_v3d_queue_s local;
 
   if (session == NULL || ops == NULL || ops->write32 == NULL ||
-      ops->delay_us == NULL || core_base == 0 || (core_base & 3u) != 0 ||
+      ops->delay_us == NULL || ops->invalidate_caches == NULL ||
+      core_base == 0 || (core_base & 3u) != 0 ||
       core_base > UINTPTR_MAX - V3D_CLE_CT0QMS || mmu == NULL ||
       mmu->identity != mmu || !mmu->ready || irq == NULL ||
       irq->identity != irq || !irq->ready)
@@ -179,6 +180,12 @@ int bcm2711_v3d_queue_submit(struct bcm2711_v3d_queue_s *session,
                                BCM2711_V3D_HUB_IRQ_OWNED) != 0)
     {
       return -EBUSY;
+    }
+
+  ret = session->ops->invalidate_caches(session->context);
+  if (ret < 0)
+    {
+      return queue_fault(session, ret);
     }
 
   session->active_kind = submit->kind;

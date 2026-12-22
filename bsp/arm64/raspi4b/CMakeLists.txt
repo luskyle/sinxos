@@ -667,13 +667,22 @@ if(CONFIG_RASPI4B_V3D_MMU_SELFTEST)
     message(FATAL_ERROR "Pi 4B V3D MMU self-test requires MMU and IRQ controllers")
   endif()
 endif()
+if(CONFIG_RASPI4B_V3D_CACHE)
+  if(NOT CONFIG_RASPI4B_V3D_DEVICE OR NOT CONFIG_BCM2711_V3D_CACHE OR
+     NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BUILD_FLAT OR
+     CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B V3D cache requires ARM64 flat hardware, V3D device and cache core")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_v3d_cache.c)
+endif()
 if(CONFIG_RASPI4B_V3D_QUEUE)
   if(NOT CONFIG_RASPI4B_V3D_DEVICE OR NOT CONFIG_RASPI4B_V3D_RESET OR
      NOT CONFIG_RASPI4B_V3D_IRQ OR NOT CONFIG_RASPI4B_V3D_MMU OR
+     NOT CONFIG_RASPI4B_V3D_CACHE OR NOT CONFIG_BCM2711_V3D_CACHE OR
      NOT CONFIG_BCM2711_V3D_QUEUE OR NOT CONFIG_ARCH_ARM64 OR
      NOT CONFIG_BUILD_FLAT OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR
      CONFIG_SMP)
-    message(FATAL_ERROR "Pi 4B V3D queue requires ARM64 flat hardware, reset/device, IRQ106, MMU and queue core")
+    message(FATAL_ERROR "Pi 4B V3D queue requires ARM64 flat hardware, reset/device, IRQ106, MMU, cache and queue core")
   endif()
   target_sources(board PRIVATE src/raspi4b_v3d_queue.c)
 endif()
