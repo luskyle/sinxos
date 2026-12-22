@@ -2277,6 +2277,14 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 RNG启动镜像：新增`--rng-boot`，启用RNG200 session/random与
+ChaCha20，ARM64镜像包含`raspi4b_rng200_random_initialize/register`及
+`sinxos_chacha20_block`，包含`/dev/random`、`/dev/urandom`路径且零未解析符号。
+B证据ELF/raw为
+`a6e0eb42f68629259fa2e7f6f84e4f6ad052659b1d12fcdeb24168ae1e3c962d` /
+`9a79d5a1581f1410d51db36b9404a91e2d8c4dfee8da14f480cf3179d08b3997`。
+QEMU拒绝，真机熵质量与设备读取未验收。
+
 2026-12-23 BCM2711 I2S启动镜像：新增`--i2s-boot`，启用I2S核心/字符流、
 pinctrl、CPRMAN、firmware与board/audio boot，ARM64镜像包含
 `raspi4b_i2s_audio_initialize`和`bcm2835_i2s_dev_register`且零未解析符号；证据

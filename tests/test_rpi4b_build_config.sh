@@ -1780,6 +1780,18 @@ if ! grep -Fxq 'CONFIG_RASPI4B_I2S_AUDIO_BOOT=y' "${i2s_boot_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --rng-boot \
+  >"${TMP_DIR}/rng-boot.log" 2>&1
+rng_boot_config="${TEST_ROOT}/_build/raspi4b-cli-rng-boot/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_RNG200_RANDOM_BOOT=y' "${rng_boot_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_RNG200_SESSION=y' "${rng_boot_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_RNG200_RANDOM_BOOT=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --rng-boot \
+     >"${TMP_DIR}/rng-boot-qemu.log" 2>&1; then
+  printf 'RNG boot configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --mailbox-test \
   >"${TMP_DIR}/mailbox.log" 2>&1
 mailbox_config="${TEST_ROOT}/_build/raspi4b-cli-mailbox-test/seen.config"

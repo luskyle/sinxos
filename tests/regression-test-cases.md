@@ -841,3 +841,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | I2C-001 | H | 新增`--i2c-boot`真机flat镜像，包含I2C boot/node/master、CPRMAN、firmware和pinctrl，ARM64链接零未解析符号；QEMU拒绝。真机未验收，`hardware_verified=false`。 |
 | SPI-001 | H | 新增`--spi-boot`真机flat镜像，包含SPI boot/node/master、exchange、CPRMAN、firmware和pinctrl，ARM64链接零未解析符号；QEMU拒绝。真机未验收，`hardware_verified=false`。 |
 | I2S-001 | H | 新增`--i2s-boot`真机flat镜像，初始化I2S并注册`/dev/i2s0`，不配置流或启用PCM时钟；ARM64链接零未解析符号，QEMU拒绝。真机未验收，`hardware_verified=false`。 |
+| RNG-001 | H | 新增`--rng-boot`真机flat镜像，启用RNG200 session/random和ChaCha20并注册`/dev/random`、`/dev/urandom`；ARM64链接零未解析符号，QEMU拒绝。真机未验收，`hardware_verified=false`。 |
