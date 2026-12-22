@@ -936,6 +936,14 @@ int main(void)
          slice.short_term_ref_pic_set.delta_poc_s1[0] == 1 &&
          slice.short_term_ref_pic_set.delta_poc_s1[1] == 2);
 
+  sps.log2_max_pic_order_cnt_lsb = 16u;
+  config.poc_lsb = 60000u;
+  size = build_slice(nal, &config, &sps, &pps);
+  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) == 0 &&
+         slice.pic_order_cnt_lsb == 60000u);
+  sps.log2_max_pic_order_cnt_lsb = 4u;
+  config.poc_lsb = 1u;
+
   config.rps_reference_idx = 1;
   size = build_slice(nal, &config, &sps, &pps);
   slice = sentinel;

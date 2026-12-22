@@ -1021,7 +1021,7 @@ static int rpivid_slice_parse_header(
         {
           uint32_t poc_bits = sps->log2_max_pic_order_cnt_lsb;
 
-          if (poc_bits < 4u || poc_bits > 12u)
+          if (poc_bits < 4u || poc_bits > 16u)
             {
               return -EINVAL;
             }

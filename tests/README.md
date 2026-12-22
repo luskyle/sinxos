@@ -2571,6 +2571,10 @@ BCM2711 RPiVid HEVC PCM配置回归（2026-12-23）：
 `test_bcm2711_rpivid_hevc_sps.c`验证PCM位深、块尺寸与滤波解析；
 `test_bcm2711_rpivid_hevc_job.c`验证SPS1低16位按实际PCM字段输出，真机未验收。
 
+BCM2711 RPiVid 16位POC LSB回归（2026-12-23）：
+`test_bcm2711_rpivid_hevc_slice.c`验证`log2_max_pic_order_cnt_lsb=16`及POC LSB
+60000解析；slice与DPB拒绝上限同步从12改为16，真机未验收。
+
 BCM2711 RPiVid tile内独立起点回归（2026-12-22）：扩展tile测试覆盖同tile第二个
 独立slice，验证完整概率/寄存器重载、SLICESTART与CONTROL实际坐标、前一CTB边界
 STATUS和144条命令；完整媒体回归及四组ARM64构建通过。证据归档在

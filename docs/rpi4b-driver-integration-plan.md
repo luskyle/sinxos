@@ -2277,6 +2277,9 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 RPiVid POC LSB宽度修正：slice与DPB从错误的12位上限放宽到
+SPS允许的16位，60000 POC LSB解析用例通过；真机未验收，`hardware_verified=false`。
+
 2026-12-23 BCM2711 RPiVid HEVC PCM配置：SPS解析亮/色PCM位深、最小/最大块尺寸
 与环路滤波禁用；所有IDR/P/B及当前多slice构造器按实际PCM字段编码SPS1低16位，
 不再硬编码8位/3→3尺寸。定向SPS与IDR作业验证通过，真机未验收，

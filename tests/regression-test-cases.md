@@ -824,3 +824,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | RPIVID-042 | A/H | 单-slice IDR tile与WPP路径在SPS/PPS后插入1016条缩放写，单tile/单行命令计数1076；P/B WPP/tile和多slice图片仍拒绝缩放，真机未验收，`hardware_verified=false`。 |
 | RPIVID-043 | A/H | IDR WPP/tile多slice仅在首片PPS后注入一次1016条缩放写，后续片不重复；容量与命令计数同步增加，两片WPP作业152→1168条。P/B WPP/tile仍拒绝缩放，真机未验收，`hardware_verified=false`。 |
 | RPIVID-044 | A/H | SPS解析PCM位深/块尺寸/滤波标志，IDR/P/B和多slice IDR构造器按实际PCM字段编码SPS1低16位并解除PCM拒绝；定向SPS与IDR作业用例通过。真机未验收，`hardware_verified=false`。 |
+| RPIVID-045 | A/H | slice与DPB接受SPS允许的16位POC LSB宽度，60000 LSB解析通过；真机未验收，`hardware_verified=false`。 |

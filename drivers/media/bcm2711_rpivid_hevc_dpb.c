@@ -155,7 +155,7 @@ static int rpivid_dpb_poc(
       return 0;
     }
   if (sps->log2_max_pic_order_cnt_lsb < 4u ||
-      sps->log2_max_pic_order_cnt_lsb > 12u)
+      sps->log2_max_pic_order_cnt_lsb > 16u)
     {
       return -EINVAL;
     }
