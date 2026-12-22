@@ -75,6 +75,7 @@ usage() {
   printf 'Use --genet-rgmii-test to temporarily configure and restore stopped RGMII-RXID on real hardware.\n'
   printf 'Use --rng200 to enable the raw /dev/hwrng0 device on real hardware.\n'
   printf 'Use --rng200-test to also test the device during startup.\n'
+  printf 'Use --edid-cli for a hardware image registering read-only edid status|read commands.\n'
   printf 'Use --thermal to enable the read-only /dev/thermal0 AVS sensor on real hardware.\n'
   printf 'Use --thermal-test to also test the sensor during startup.\n'
   printf 'Use --firmware to enable firmware GPIO/LED/regulator/clock discovery on real hardware.\n'
@@ -187,6 +188,7 @@ RNG_BOOT=0
 THERMAL_BOOT=0
 UART_MANAGER_BOOT=0
 PWM_CLI=0
+EDID_CLI=0
 SDIO_TEST=0
 SDIO_CMD53_TEST=0
 SDIO_DATA_TEST=0
@@ -244,6 +246,7 @@ while [[ $# -gt 0 ]]; do
     --thermal-boot) THERMAL_BOOT=1; shift ;;
     --uart-manager-boot) UART_MANAGER_BOOT=1; shift ;;
     --pwm-cli) PWM_CLI=1; shift ;;
+    --edid-cli) EDID_CLI=1; shift ;;
     --release) RELEASE=1; shift ;;
     --legacy-ticks) LEGACY_TICKS=1; shift ;;
     --sinxos-irq) SINXOS_IRQ=1; shift ;;
@@ -507,6 +510,10 @@ if [[ "${UART_MANAGER_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
 fi
 if [[ "${PWM_CLI}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
   printf 'PWM control is not available in QEMU builds.\n' >&2
+  exit 1
+fi
+if [[ "${EDID_CLI}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf 'EDID mailbox commands are not available in QEMU builds.\n' >&2
   exit 1
 fi
 
@@ -1168,6 +1175,20 @@ if [[ "${PWM_CLI}" -eq 1 ]]; then
                  "CONFIG_FIRMWARE_CLOCK=y"
                  "CONFIG_FIRMWARE_RESET=y"
                  "CONFIG_BCM2711_CPRMAN=y")
+fi
+if [[ "${EDID_CLI}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-edid-cli"
+  CONFIG_LINES+=("CONFIG_RASPBERRYPI_EDID=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_RASPI4B_FIRMWARE=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_GPIO_LED=y"
+                 "CONFIG_REGULATOR_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y"
+                 "CONFIG_RASPI4B_EDID=y"
+                 "CONFIG_RASPI4B_EDID_CLI=y")
 fi
 if [[ "${WATCHDOG_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-watchdog"

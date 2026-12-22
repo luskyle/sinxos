@@ -3911,3 +3911,10 @@ ELF/raw SHA-256为
 RPiVid只读设备镜像构建隔离（2026-12-23）：`--rpivid-dev`镜像包含`bcm2711_rpivid_dev_register/unregister`、`/dev/rpivid0`和零未解析符号；QEMU拒绝该配置。真机未验收。
 
 BCM2711 I2C启动镜像回归（2026-12-23）：`--i2c-boot`启用I2C master/node/boot、CPRMAN、firmware与pinctrl；ARM64镜像含`raspi4b_i2c_boot_start`和`i2c_register`且零未解析符号，QEMU拒绝。真机未验收。
+
+BCM2711 EDID只读命令镜像回归（2026-12-23）：`--edid-cli`启用
+`RASPI4B_EDID_CLI`、`RASPBERRYPI_EDID`及完整firmware mailbox/CPRMAN依赖，
+ARM64 flat镜像含`raspi4b_edid_read`、`g_raspi4b_edid_command`与
+`edid status|read`且`nm -u`为空；QEMU拒绝该选项，普通/QEMU镜像均无入口。
+仅完成ARM64构建与配置隔离，尚无真机命令执行、真实显示器EDID、HPD或HDMI/
+像素验收，`hardware_verified=false`。

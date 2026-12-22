@@ -10259,3 +10259,15 @@ P双参考作业命令数76→1092；WPP/tile及多slice仍拒绝缩放，真机
 2026-12-23 BCM2711 RPiVid单-slice IDR缩放因子命令：实现对角线扫描还原与
 16×16/32×32/DC展开，输出0x2000起1016条寄存器写并把IDR计数增至1076；P/B与
 WPP/tile仍拒绝缩放，真机未验收，`hardware_verified=false`。
+
+2026-12-23 BCM2711 EDID只读命令镜像：新增`--edid-cli`真机flat专用构建，启用
+`RASPBERRYPI_EDID`、firmware mailbox与BSP firmware/GPIO/regulator/clock/reset、
+CPRMAN和`RASPI4B_EDID`/`RASPI4B_EDID_CLI`，在late init注册
+`edid status|read`。启动阶段不读取EDID、不改变HDMI模式或像素；`status`只返回
+上次成功读取的内存快照，`read`执行一次有界mailbox读取并输出解析摘要。
+ARM64构建包含`raspi4b_edid_read`与`g_raspi4b_edid_command`，`nm -u`为空，
+ELF/raw SHA-256为
+`0580e8e8c0d0ae7d6c492cc235fbf2fd1c044660fd0b4396c2dd9d73c113861a` /
+`26d71301b64bf42b2c3d8181d75aae4f601e33431eae89d59b31a3a4c3f6c277`；
+QEMU拒绝该选项，普通/QEMU镜像不启用命令。尚无真机命令执行、真实显示器EDID、
+HPD、HDMI模式/像素或画面验收，`hardware_verified=false`。

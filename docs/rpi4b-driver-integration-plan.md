@@ -2915,3 +2915,14 @@ RPiVid的对角扫描还原、16/32扩展和0x2000起始1016条寄存器写接�
 `hardware_verified=false`。
 
 2026-12-23 BCM2711 RPiVid只读设备镜像：新增`--rpivid-dev`，ARM64镜像包含`/dev/rpivid0`及设备注册API，零未解析符号；B证据ELF/raw为`11459d67c6e0b60ff6aa4e36c499cf7bcbdaa4e85413b09b4d0fdfd724f5f75f` / `a85ae916b39d8cdc462e6126d2f5d42cc5bb780584e36f2da2664a39b9886227`。配置隔离确认QEMU拒绝，真机未验收，`hardware_verified=false`。
+
+2026-12-23 BCM2711 EDID只读命令镜像：新增`--edid-cli`真机flat专用构建，组合
+RASPBERRYPI_EDID、BCM2835 mailbox、BSP firmware/GPIO/regulator/clock/reset、
+BCM2711 CPRMAN与RASPI4B_EDID/RASPI4B_EDID_CLI。镜像启动时仅注册
+`edid status|read`，不读取EDID、不修改HDMI模式或像素；命令执行时才经mailbox
+读取。QEMU拒绝该配置，普通与QEMU镜像均不启用入口。ARM64真实构建完成，
+`nm -u`为空，ELF/raw SHA-256为
+`0580e8e8c0d0ae7d6c492cc235fbf2fd1c044660fd0b4396c2dd9d73c113861a` /
+`26d71301b64bf42b2c3d8181d75aae4f601e33431eae89d59b31a3a4c3f6c277`。
+尚无真机命令执行、真实显示器EDID/HPD、HDMI模式及物理像素验收，
+`hardware_verified=false`。

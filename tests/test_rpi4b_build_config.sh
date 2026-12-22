@@ -1828,6 +1828,18 @@ if ! grep -Fxq 'CONFIG_RASPI4B_PWM_CLI=y' "${pwm_cli_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --edid-cli \
+  >"${TMP_DIR}/edid-cli.log" 2>&1
+edid_cli_config="${TEST_ROOT}/_build/raspi4b-cli-edid-cli/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_EDID_CLI=y' "${edid_cli_config}" ||
+   ! grep -Fxq 'CONFIG_RASPBERRYPI_EDID=y' "${edid_cli_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_EDID_CLI=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --edid-cli \
+     >"${TMP_DIR}/edid-cli-qemu.log" 2>&1; then
+  printf 'EDID CLI configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --mailbox-test \
   >"${TMP_DIR}/mailbox.log" 2>&1
 mailbox_config="${TEST_ROOT}/_build/raspi4b-cli-mailbox-test/seen.config"
