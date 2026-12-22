@@ -41,6 +41,17 @@ PY
   -o "${tmp}/rpivid-irq"
 "${tmp}/rpivid-irq"
 
+"${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_command.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  -o "${tmp}/rpivid-command"
+"${tmp}/rpivid-command"
+
+"${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_phase1.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+  -o "${tmp}/rpivid-phase1"
+"${tmp}/rpivid-phase1"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_raspi4b_rpivid.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_rpivid.c" \
   "${root}/drivers/media/bcm2711_rpivid.c" \
@@ -130,6 +141,124 @@ for mutation in omit-mask-before-gic omit-clear-on-handler \
   if ! expect_assert_failure "${tmp}/rpivid-irq-${mutation}" \
        "${tmp}/rpivid-irq-${mutation}.log"; then
     printf 'RPiVid IRQ reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+python3 - "${root}/drivers/media/bcm2711_rpivid_command.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "swap-command-words": (
+        "  rpivid_command_store_word(session->buffer + entry, offset);\n"
+        "  rpivid_command_store_word(session->buffer + entry + 4u, value);",
+        "  rpivid_command_store_word(session->buffer + entry, value);\n"
+        "  rpivid_command_store_word(session->buffer + entry + 4u, offset);",
+    ),
+    "allow-start-register": (
+        "    case BCM2711_RPIVID_CMD_REG_TRANSFER:\n"
+        "      return true;",
+        "    case BCM2711_RPIVID_CMD_REG_TRANSFER:\n"
+        "    case UINT32_C(0x006c):\n"
+        "      return true;",
+    ),
+    "double-count-on-append": (
+        "  session->count++;",
+        "  session->count += 2;",
+    ),
+    "omit-tail-zero": (
+        "      memset(session->buffer + used, 0, padded - used);",
+        "      (void)padded;",
+    ),
+    "skip-cache-clean": (
+        "  ret = session->ops->flush(session->context, session->buffer, padded);",
+        "  (void)padded;\n  ret = 0;",
+    ),
+    "accept-empty-seal": (
+        "  if (session->count == 0)",
+        "  if (false)",
+    ),
+    "retain-sealed-on-reset": (
+        "  session->sealed = false;",
+        "  session->sealed = true;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-command-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in swap-command-words allow-start-register double-count-on-append \
+  omit-tail-zero skip-cache-clean accept-empty-seal retain-sealed-on-reset; do
+  "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_command.c" \
+    "${tmp}/rpivid-command-${mutation}.c" -o "${tmp}/rpivid-command-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-command-${mutation}" \
+       "${tmp}/rpivid-command-${mutation}.log"; then
+    printf 'RPiVid command reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+python3 - "${root}/drivers/media/bcm2711_rpivid_phase1.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "accept-overlap": (
+        "  return first_address < second_address + second_size &&\n"
+        "         second_address < first_address + first_size;",
+        "  return first_address < second_address + second_size &&\n"
+        "         first_size != 0;",
+    ),
+    "skip-irq-generation": (
+        "  if (irq->active1_dispatches == session->active1_base)",
+        "  if (false)",
+    ),
+    "accept-cfnum-mismatch": (
+        "  if (cfnum != session->expected_count)",
+        "  if (false)",
+    ),
+    "unsafe-final-write-failure": (
+        "  session->busy = true;\n"
+        "  ret = rpivid_phase1_write(session, BCM2711_RPIVID_PHASE1_CFBASE,",
+        "  session->busy = false;\n"
+        "  ret = rpivid_phase1_write(session, BCM2711_RPIVID_PHASE1_CFBASE,",
+    ),
+    "omit-final-start-write": (
+        "  ret = rpivid_phase1_write(session, BCM2711_RPIVID_PHASE1_CFBASE,\n"
+        "                            plan.cmd_base);",
+        "  ret = 0;",
+    ),
+    "ignore-overflow-status": (
+        "  if ((status & (BCM2711_RPIVID_PHASE1_PU_EXHAUSTED |\n"
+        "                 BCM2711_RPIVID_PHASE1_COEFF_EXHAUSTED)) != 0)",
+        "  if (false)",
+    ),
+    "omit-stride-encoding": (
+        "  local.pu_stride = (uint32_t)(pu_stride >> 6);",
+        "  local.pu_stride = (uint32_t)pu_stride;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-phase1-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in accept-overlap skip-irq-generation accept-cfnum-mismatch \
+  unsafe-final-write-failure omit-final-start-write ignore-overflow-status \
+  omit-stride-encoding; do
+  "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_phase1.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    "${tmp}/rpivid-phase1-${mutation}.c" \
+    -o "${tmp}/rpivid-phase1-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-phase1-${mutation}" \
+       "${tmp}/rpivid-phase1-${mutation}.log"; then
+    printf 'RPiVid phase1 reverse control was not rejected: %s\n' \
       "${mutation}" >&2
     exit 1
   fi
@@ -305,4 +434,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ transaction and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/phase1 and resource host tests passed.\n'

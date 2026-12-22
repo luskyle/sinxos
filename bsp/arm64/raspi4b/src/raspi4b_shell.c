@@ -158,6 +158,9 @@ int raspi4b_task_input_selftest(void);
 #ifdef CONFIG_RASPI4B_RPIVID_IRQ_SELFTEST
 #  include "raspi4b_rpivid_irq.h"
 #endif
+#ifdef CONFIG_RASPI4B_RPIVID_COMMAND_SELFTEST
+#  include "raspi4b_rpivid_command.h"
+#endif
 #ifdef CONFIG_RASPI4B_GPIO_SELFTEST
 int raspi4b_gpio_selftest(void);
 #endif
@@ -3132,6 +3135,37 @@ int sinxos_shell_main(int argc, char *argv[])
     else
       {
         raspi4b_console_error("format RPiVid IRQ self-test result", -EIO);
+      }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_RPIVID_COMMAND_SELFTEST
+  {
+    struct raspi4b_rpivid_command_test_result_s result;
+    char line[256];
+    int test_ret = raspi4b_rpivid_command_selftest(&result);
+    const char *status = test_ret == 0 ? "PASS" :
+                         test_ret == -ENODEV ? "SKIP" : "FAIL";
+    int length = snprintf(line, sizeof(line),
+                          "RPIVIDCMDTEST %s error=%d commands=%u "
+                          "bytes=%u padded=%u sealed=%u rejected=%u/%u/%u "
+                          "plan=%u native=%u reset=%u recovery_error=%d\n",
+                          status, test_ret, (unsigned int)result.commands,
+                          (unsigned int)result.used_bytes,
+                          (unsigned int)result.padded_bytes,
+                          (unsigned int)result.sealed,
+                          (unsigned int)result.rejected_start,
+                          (unsigned int)result.rejected_phase2,
+                          (unsigned int)result.rejected_version,
+                          (unsigned int)result.plan_ok,
+                          (unsigned int)result.native_bound,
+                          (unsigned int)result.reset, result.recovery_error);
+    if (length > 0 && (size_t)length < sizeof(line))
+      {
+        raspi4b_shell_write(&console, line, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format RPiVid command self-test result", -EIO);
       }
   }
 #endif

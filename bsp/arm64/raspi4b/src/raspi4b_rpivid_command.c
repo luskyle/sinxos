@@ -1,0 +1,249 @@
+/****************************************************************************
+ * bsp/arm64/raspi4b/src/raspi4b_rpivid_command.c
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#include "sinxos-conf.h"
+
+#include <arch/chip/chip.h>
+
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/arm64/arm64_arch.h"
+#include "sinxos/errno.h"
+#include "sinxos/string.h"
+
+#include "drivers/media/bcm2711_rpivid_phase1.h"
+
+#include "raspi4b_rpivid_command.h"
+#include "raspi4b_rpivid_phase1.h"
+#include "raspi4b_rpivid_resources.h"
+
+#define RPIVID_COMMAND_SELFTEST_BYTES 256u
+
+#ifdef CONFIG_RASPI4B_RPIVID_COMMAND_SELFTEST
+static uint8_t g_rpivid_command_selftest[RPIVID_COMMAND_SELFTEST_BYTES]
+  __attribute__((aligned(BCM2711_RPIVID_COMMAND_ALIGNMENT)));
+#endif
+
+static int rpivid_command_native_flush(void *context,
+                                       const uint8_t *buffer, size_t bytes)
+{
+  uintptr_t start;
+
+  (void)context;
+  if (buffer == NULL || bytes == 0 ||
+      (bytes & (BCM2711_RPIVID_COMMAND_ALIGNMENT - 1u)) != 0 ||
+      ((uintptr_t)buffer & (BCM2711_RPIVID_COMMAND_ALIGNMENT - 1u)) != 0)
+    {
+      return -EINVAL;
+    }
+  start = (uintptr_t)buffer;
+  if (start > UINTPTR_MAX - bytes)
+    {
+      return -EOVERFLOW;
+    }
+  up_clean_dcache(start, start + bytes);
+  ARM64_DSB();
+  return 0;
+}
+
+static const struct bcm2711_rpivid_command_ops_s g_rpivid_command_ops =
+{
+  .flush = rpivid_command_native_flush
+};
+
+int raspi4b_rpivid_command_initialize(
+  struct raspi4b_rpivid_command_s *session, uint8_t *buffer,
+  uint64_t device_address, size_t capacity)
+{
+  if (session == NULL)
+    {
+      return -EINVAL;
+    }
+  if (session->command.identity != NULL)
+    {
+      return -EBUSY;
+    }
+  return bcm2711_rpivid_command_initialize(&session->command,
+                                            &g_rpivid_command_ops, NULL,
+                                            buffer, device_address, capacity);
+}
+
+int raspi4b_rpivid_command_reset(
+  struct raspi4b_rpivid_command_s *session)
+{
+  return bcm2711_rpivid_command_reset(session == NULL ? NULL :
+                                      &session->command);
+}
+
+int raspi4b_rpivid_command_close(
+  struct raspi4b_rpivid_command_s *session)
+{
+  int ret = bcm2711_rpivid_command_close(session == NULL ? NULL :
+                                         &session->command);
+
+  if (ret == 0 && session != NULL)
+    {
+      memset(session, 0, sizeof(*session));
+    }
+  return ret;
+}
+
+int raspi4b_rpivid_command_selftest(
+  struct raspi4b_rpivid_command_test_result_s *result)
+{
+#ifdef CONFIG_RASPI4B_RPIVID_COMMAND_SELFTEST
+  struct raspi4b_rpivid_command_test_result_s local;
+  struct raspi4b_rpivid_command_s session;
+  int cleanup = 0;
+  int ret;
+  unsigned int i;
+
+  if (result == NULL)
+    {
+      return -EINVAL;
+    }
+  memset(result, 0, sizeof(*result));
+  memset(&local, 0, sizeof(local));
+  memset(&session, 0, sizeof(session));
+  memset(g_rpivid_command_selftest, 0xa5, sizeof(g_rpivid_command_selftest));
+
+  ret = raspi4b_rpivid_command_initialize(
+          &session, g_rpivid_command_selftest,
+          (uint64_t)(uintptr_t)g_rpivid_command_selftest,
+          sizeof(g_rpivid_command_selftest));
+  if (ret == 0)
+    {
+      static const uint32_t offsets[] =
+      {
+        BCM2711_RPIVID_CMD_REG_SPS0,
+        BCM2711_RPIVID_CMD_REG_SPS1,
+        BCM2711_RPIVID_CMD_REG_PPS,
+        BCM2711_RPIVID_CMD_REG_SLICE,
+        BCM2711_RPIVID_CMD_REG_TILESTART,
+        BCM2711_RPIVID_CMD_REG_TILEEND,
+        BCM2711_RPIVID_CMD_REG_SLICESTART,
+        BCM2711_RPIVID_CMD_REG_MODE,
+        BCM2711_RPIVID_CMD_REG_QP,
+        BCM2711_RPIVID_CMD_REG_CONTROL,
+        BCM2711_RPIVID_CMD_REG_STATUS,
+        BCM2711_RPIVID_CMD_REG_BFBASE,
+        BCM2711_RPIVID_CMD_REG_BFNUM,
+        BCM2711_RPIVID_CMD_REG_BFCONTROL,
+        BCM2711_RPIVID_CMD_REG_SLICECMDS,
+        BCM2711_RPIVID_CMD_REG_BEGINTILEEND,
+        BCM2711_RPIVID_CMD_REG_TRANSFER,
+        BCM2711_RPIVID_CMD_PROB_FIRST,
+        BCM2711_RPIVID_CMD_PROB_LAST,
+        BCM2711_RPIVID_CMD_SCALING_FIRST,
+        BCM2711_RPIVID_CMD_SCALING_LAST,
+        BCM2711_RPIVID_CMD_SLICE_MSG_FIRST,
+        BCM2711_RPIVID_CMD_SLICE_MSG_LAST
+      };
+
+      for (i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++)
+        {
+          ret = bcm2711_rpivid_command_append(&session.command, offsets[i],
+                                              UINT32_C(0x10203040) + i);
+          if (ret < 0)
+            {
+              break;
+            }
+        }
+      if (ret == 0)
+        {
+          local.commands = session.command.count;
+          local.used_bytes = session.command.count *
+                             BCM2711_RPIVID_COMMAND_ENTRY_SIZE;
+          local.rejected_start =
+            bcm2711_rpivid_command_append(&session.command, UINT32_C(0x6c),
+                                          UINT32_MAX) == -EINVAL;
+          local.rejected_phase2 =
+            bcm2711_rpivid_command_append(&session.command, UINT32_C(0x8000),
+                                          UINT32_MAX) == -EINVAL;
+          local.rejected_version =
+            bcm2711_rpivid_command_append(&session.command, UINT32_C(0x3c),
+                                          UINT32_MAX) == -EINVAL;
+          ret = bcm2711_rpivid_command_seal(&session.command);
+        }
+      if (ret == 0)
+        {
+          struct bcm2711_rpivid_command_s plan_command;
+          struct bcm2711_rpivid_phase1_scratch_s scratch;
+          struct bcm2711_rpivid_phase1_plan_s plan;
+          struct raspi4b_rpivid_phase1_s native_phase1;
+
+          local.sealed = session.command.sealed;
+          local.padded_bytes = session.command.padded_bytes;
+          plan_command = session.command;
+          plan_command.device_address = UINT64_C(0x00100000);
+          scratch.pu_address = UINT64_C(0x00200000);
+          scratch.coeff_address = UINT64_C(0x00300000);
+          scratch.pu_size = 4096;
+          scratch.coeff_size = 4096;
+          scratch.pic_height_in_ctbs_y = 4;
+          ret = bcm2711_rpivid_phase1_prepare(&plan_command, &scratch,
+                                               &plan);
+          if (ret == 0)
+            {
+              local.plan_ok =
+                plan.pu_base == UINT32_C(0x8000) &&
+                plan.pu_stride == 16 &&
+                plan.coeff_base == UINT32_C(0xc000) &&
+                plan.coeff_stride == 16 &&
+                plan.cmd_base == UINT32_C(0x4000) &&
+                plan.cmd_count == session.command.count;
+              if (!local.plan_ok)
+                {
+                  ret = -EUCLEAN;
+                }
+            }
+          if (ret == 0)
+            {
+              memset(&native_phase1, 0, sizeof(native_phase1));
+              ret = raspi4b_rpivid_phase1_initialize(&native_phase1);
+              if (ret == 0)
+                {
+                  local.native_bound =
+                    native_phase1.phase1.ready &&
+                    native_phase1.phase1.hevc_base ==
+                      RASPI4B_RPIVID_HEVC_ADDRESS;
+                  ret = raspi4b_rpivid_phase1_close(&native_phase1);
+                  if (ret == 0 && !local.native_bound)
+                    {
+                      ret = -EUCLEAN;
+                    }
+                }
+            }
+        }
+      if (ret == 0)
+        {
+          ret = raspi4b_rpivid_command_reset(&session);
+        }
+      if (ret == 0)
+        {
+          local.reset = session.command.count == 0 &&
+                        !session.command.sealed &&
+                        !session.command.fault;
+        }
+    }
+
+  if (session.command.identity != NULL)
+    {
+      cleanup = raspi4b_rpivid_command_close(&session);
+    }
+  local.recovery_error = cleanup;
+  if (ret == 0 && cleanup < 0)
+    {
+      ret = cleanup;
+    }
+  *result = local;
+  return ret;
+#else
+  if (result != NULL)
+    {
+      memset(result, 0, sizeof(*result));
+    }
+  return -ENODEV;
+#endif
+}

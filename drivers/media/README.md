@@ -106,3 +106,53 @@ contain no RPiVid symbols or `RPIVIDIRQTEST`. Evidence is archived at
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-irq-20261222-arm64`.
 No interrupt delivery, W1C behavior, clock transition or HEVC decode has been
 accepted on real hardware, so `hardware_verified=false`.
+
+## Phase-1 command buffer and launch controller
+
+`bcm2711_rpivid_command.c` builds RPiVid phase-1 commands as packed
+little-endian `(offset,value)` pairs in caller-owned, 64-byte aligned DMA
+memory. Accepted offsets are the 17 phase-1 registers used by the public Linux
+command generator, the 156-byte probability window `0x1000..0x1264`, the
+4064-byte scaling window `0x2000..0x2fdc`, and the 259-entry slice-message window
+`0x4000..0x4408`. `CFBASE`, `CFNUM`, phase-2 registers and `RPI_VERSION` are
+rejected, as are unaligned and out-of-window offsets. Appends validate before
+writing, so failures do not publish partial commands.
+
+Sealing requires at least one command, zero-pads the unused cache-line tail,
+and calls the injected cache flush (the Pi 4B adapter uses
+`up_clean_dcache` plus DSB) before marking the buffer immutable. Flush failure
+latches FAULT. The builder never writes MMIO; reset reuses the caller's memory
+only after its owner confirms that no device fetch remains.
+
+`bcm2711_rpivid_phase1.c` validates the sealed command size, two disjoint PU and
+coefficient scratch regions, 38-bit device-address bounds, height and 64-byte
+encoded strides. It emits no data during preparation. Start snapshots the
+current IRQ130 active1 dispatch, writes `PUWBASE`, `PUWSTRIDE`, `COEFFWBASE`,
+`COEFFWSTRIDE`, then `CFNUM`, and writes `CFBASE` last. Poll never trusts a
+stale IRQ: it requires a new active1 dispatch before reading `CFSTATUS`,
+`CFNUM` and `STATUS`, and matching command count plus `CFSTATUS == CFNUM` marks
+completion. PU/coefficient exhaustion returns `-ENOSPC`; count, read or status
+failures latch FAULT.
+
+Failure before the final `CFBASE` write is recoverable with `recover_close`
+because no start was issued. Failure during or after `CFBASE`, timeout, or an
+incomplete/overflowed completion retains `busy` and FAULT; recovery refuses to
+clear it until an external owner can prove the decoder stopped. The Pi 4B
+`RASPI4B_RPIVID_PHASE1` adapter independently restricts direct writes to the
+six launch registers and reads to `CFSTATUS`, `CFNUM` and `STATUS` inside the
+exact HEVC window.
+
+Host ASan/UBSan adds seven command-buffer and seven phase-1 source mutations;
+RPiVid now has 30 reverse controls. `--rpivid-command-test` prints
+`RPIVIDCMDTEST` after building, rejecting privileged windows, sealing and
+cleaning the memory buffer, verifying the encoded phase-1 plan and binding the
+native adapter to the current DTB without any MMIO. It does not invoke
+`phase1_start`. The evidence image uses 858 unique source files; ELF/raw
+SHA-256 values are
+`aa83d4eac5132d1e2143ad60906f56e8715158878d24bd9be8883a7303d0256b` and
+`579501cab89e0415b109fd19b4f5ebfbcb7eabfe517df4886887be429edc3224`.
+All three ARM64 ELFs have zero unresolved symbols; default hardware/QEMU
+contain no RPiVid symbols or `RPIVIDCMDTEST`. Evidence is archived at
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-phase1-20261222-arm64`.
+No hardware command was launched, so completion, interrupt delivery, buffer
+exhaustion and HEVC decode remain unverified (`hardware_verified=false`).

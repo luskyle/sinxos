@@ -2215,3 +2215,19 @@ ELF/raw SHA-256 为
 `29c0ca36fdb9ac4fd3246adf06fc4cc9c7690469fa5ea2fd50d7fc044ddbc1d6` 与
 `b630957f6fd992e28b4cc0f2e59074d25356e197455ad8420aa064768956c2cd`。
 尚无真机中断、时钟切换、媒体缓冲或 HEVC 解码验收，`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid phase-1 命令与启动控制：新增
+`BCM2711_RPIVID_COMMAND`/`BCM2711_RPIVID_PHASE1` 和 Pi 4B 原生适配。
+命令构建器生成小端 `(offset,value)` FIFO，只开放 phase-1 标量、probability、
+scaling 和 slice-message 窗口；封存时补零 64 字节尾部并 clean cache。启动
+控制器验证命令、PU/系数 DMA 区间、步长、高度和 IRQ130 代次，写 PU/系数/
+CFNUM 后最后写 CFBASE；轮询要求新 active1 事件和 `CFSTATUS==CFNUM`。
+`CFBASE` 前错误可安全恢复，启动尝试后、超时、状态/计数异常保留 busy/FAULT。
+`--rpivid-command-test` 只执行命令内存、缓存、规划和 DTB 绑定诊断，不调用
+start 或访问 HEVC MMIO。七份 command、七份 phase-1 反向控制、完整媒体/GPU
+回归、配置隔离与默认/QEMU/专用 ARM64 构建通过；evidence 编入 858 个唯一源
+文件，ELF/raw SHA-256 为
+`aa83d4eac5132d1e2143ad60906f56e8715158878d24bd9be8883a7303d0256b` 与
+`579501cab89e0415b109fd19b4f5ebfbcb7eabfe517df4886887be429edc3224`。
+下一步需要受控真机验证 phase-1 命令/完成中断，并实现实际 HEVC 参数集/切片
+解析、缓冲池/帧输出、phase-2 与 V4L2 媒体栈；`hardware_verified=false`。

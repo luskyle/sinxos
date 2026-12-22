@@ -3375,3 +3375,25 @@ evidence 编入 858 个唯一源文件，ELF/raw SHA-256 为
 归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-irq-20261222-arm64`。
 尚无真机 IRQ 交付、时钟切换或 HEVC 解码验收，`hardware_verified=false`。
+
+BCM2711 RPiVid 命令 FIFO 与 phase-1 启动控制回归（2026-12-22）：
+`tests/media/test_bcm2711_rpivid_command.c`以 ASan/UBSan 覆盖 64 字节对齐/
+容量/38 位设备地址校验、全部 17 个 phase-1 标量与三个区域边界、拒绝启动/
+phase-2/版本/非对齐地址、先校验后写入、容量耗尽、缓存行补零、中断上下文
+拒绝、封存不可变和 clean 失败 FAULT/复位。七份源码突变（交换命令字、允许
+CFBASE、重复计数、省尾部补零、跳过缓存清理、接受空封存、reset 保留封存）
+均由断言拒绝。
+
+`tests/media/test_bcm2711_rpivid_phase1.c`组合真实 command 会话，覆盖命令/
+PU/系数区间重叠与溢出、编码步长、IRQ 活动/故障前置、六个寄存器的精确写入
+顺序与值、新 active1 代次、三寄存器轮询、成功/计数不符/PU或系数耗尽/通用
+错误、每个写失败时 `CFBASE` 前后恢复语义、超时和中断上下文。七份 phase-1
+突变均由断言拒绝，RPiVid 累计 30 份反向控制。完整媒体/GPU 回归、配置隔离、
+默认真机/QEMU 与 `--rpivid-command-test` ARM64 evidence 构建通过。evidence
+编入 858 个唯一源文件，ELF/raw SHA-256 为
+`aa83d4eac5132d1e2143ad60906f56e8715158878d24bd9be8883a7303d0256b` 与
+`579501cab89e0415b109fd19b4f5ebfbcb7eabfe517df4886887be429edc3224`；
+三个 ELF 均无未解析符号，默认/QEMU 无 RPiVid 符号或 `RPIVIDCMDTEST`。该
+诊断不执行 phase-1 start、不访问 HEVC MMIO，证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-phase1-20261222-arm64`。
+尚无真机命令执行、完成中断、缓冲耗尽或 HEVC 输出验收，`hardware_verified=false`。

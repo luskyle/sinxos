@@ -130,6 +130,26 @@ config BCM2711_RPIVID_IRQ
 	  clears only observed owned latches; spurious or MMIO failures close
 	  GIC and latch FAULT. Stop disables GIC before masking/clearing/detach.
 
+config BCM2711_RPIVID_COMMAND
+	bool "Broadcom BCM2711 RPiVid phase-1 command FIFO builder"
+	depends on ARCH_ARM64 && BCM2711_RPIVID
+	default n
+	help
+	  Build bounded little-endian (offset,value) commands in a 64-byte
+	  aligned DMA region. Only RPiVid phase-1 fields and the probability,
+	  scaling and slice-message windows are accepted. Seal pads and cleans
+	  the cache-line tail; it never starts or writes decoder hardware.
+
+config BCM2711_RPIVID_PHASE1
+	bool "Broadcom BCM2711 RPiVid phase-1 launch controller"
+	depends on ARCH_ARM64 && BCM2711_RPIVID_COMMAND
+	default n
+	help
+	  Validate a sealed command buffer, disjoint PU/coefficient scratch
+	  regions and an active IRQ130 generation. Write scratch registers and
+	  CFNUM, then CFBASE last. Poll CFSTATUS/CFNUM/STATUS only after a new
+	  active1 dispatch. Failure after CFBASE retains busy/FAULT for recovery.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

@@ -430,6 +430,34 @@ config RASPI4B_RPIVID_IRQ_SELFTEST
 	  ownership, verify ICTRL mask/clear/enable readback, then stop and
 	  restore device state. No synthetic interrupt or decode job is issued.
 
+config RASPI4B_RPIVID_COMMAND
+	bool "Bind the Pi 4B RPiVid command FIFO builder"
+	depends on BCM2711_RPIVID_COMMAND
+	default n
+	---help---
+	  Supply ARM64 data-cache cleaning for the bounded RPiVid phase-1
+	  command builder. It only prepares caller-owned DMA memory and never
+	  writes decoder registers.
+
+config RASPI4B_RPIVID_COMMAND_SELFTEST
+	bool "Run the Pi 4B RPiVid command-buffer diagnostic"
+	depends on RASPI4B_RPIVID_COMMAND
+	default n
+	---help---
+	  Build a representative command list in a static aligned buffer,
+	  reject start/phase-2/version registers, seal and clean the cache-line
+	  tail, reset and print RPIVIDCMDTEST PASS/SKIP/FAIL. No MMIO or decoder
+	  start is performed.
+
+config RASPI4B_RPIVID_PHASE1
+	bool "Bind the Pi 4B RPiVid phase-1 launch controller"
+	depends on BCM2711_RPIVID_PHASE1 && RASPI4B_RPIVID_RESOURCES
+	default n
+	---help---
+	  Bind the phase-1 launch controller to the validated HEVC window.
+	  MMIO is restricted to PU/coefficient bases and strides, CFBASE,
+	  CFNUM, CFSTATUS and STATUS. Initialization performs no MMIO.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

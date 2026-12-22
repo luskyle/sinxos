@@ -62,6 +62,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--rpivid-test` | 真机专用，只读校验 RPiVid DTB 资源、HEVC clock11 和 ICTRL/RPI_VERSION，不写硬件，输出 `RPIVIDTEST` |
 | `--rpivid-session-test` | 真机专用，显式 claim HEVC clock11、按需开启后读身份并恢复原状态，输出 `RPIVIDSESSIONTEST`；不写 RPiVid 寄存器 |
 | `--rpivid-irq-test` | 真机专用，在 clock11/身份事务内独占 GIC IRQ130，校验 ICTRL mask/clear/enable 回读并恢复设备状态，输出 `RPIVIDIRQTEST`；不产生中断或提交解码 |
+| `--rpivid-command-test` | 真机专用构建，验证 RPiVid 命令 FIFO 的白名单、封存/缓存清理、phase-1 DMA 规划和原生 DTB 绑定，输出 `RPIVIDCMDTEST`；不访问 MMIO 或启动解码 |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
@@ -270,6 +271,16 @@ ICTRL；先独占绑定 IRQ130，再关闭 active1/active2 输出、W1C 清活�
 GIC，再屏蔽输出、清 owned latch 和卸载独占 handler；失败保留 FAULT 供恢复。
 该诊断不生成中断、不提交解码作业，输出 `RPIVIDIRQTEST PASS/SKIP/FAIL`；
 原厂禁用 DTB 在访问 firmware/MMIO 前安全返回，真机结果仍待验收。
+
+`--rpivid-command-test` 输出到 `_build/raspi4b-cli-rpivid-command-test/`，
+启用 `BCM2711_RPIVID_COMMAND`、`BCM2711_RPIVID_PHASE1`、两个 Pi 4B 原生
+适配及其自检。它在一个 256 字节静态对齐缓冲区中生成 23 条代表性命令，验证
+17 个 phase-1 标量寄存器及 probability/scaling/slice-message 窗口，拒绝
+`CFBASE`、phase-2 与版本寄存器，补零并清理 64 字节缓存行，然后计算 PU 与
+系数步长/寄存器编码并与预期值比较。最后只做 DTB 资源发现和原生适配器绑定；
+不执行开启/访问 MMIO、不调用 phase-1 start、不生成中断或提交解码。
+输出 `RPIVIDCMDTEST PASS/SKIP/FAIL`，用于证明缓冲与启动前规划已进入真实
+ARM64 镜像，不能作为真机解码验收。
 
 ### 精简构建
 
