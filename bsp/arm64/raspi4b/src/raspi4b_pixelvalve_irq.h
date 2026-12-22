@@ -18,7 +18,7 @@ struct raspi4b_pixelvalve_irq_s
 int raspi4b_pixelvalve_irq_initialize(
   struct raspi4b_pixelvalve_irq_s *owner);
 
-/* Validate that events belongs to the exact active board PixelValve session,
+/* Validate that events belongs to the exact active PV0..PV4 board session,
  * then subscribe it to the shared native GIC router. No GIC enable occurs. */
 int raspi4b_pixelvalve_irq_attach(
   struct raspi4b_pixelvalve_irq_s *owner,

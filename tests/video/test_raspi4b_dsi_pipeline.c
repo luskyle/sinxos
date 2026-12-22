@@ -531,7 +531,7 @@ static struct bcm2711_pixelvalve_timing_s make_timing(void)
 {
   struct bcm2711_pixelvalve_timing_s timing =
   {
-    640u, 656u, 752u, 800u, 480u, 490u, 492u, 525u
+    640u, 656u, 752u, 800u, 480u, 490u, 492u, 525u, false
   };
 
   return timing;

@@ -12,7 +12,10 @@
 enum bcm2711_pixelvalve_variant_e
 {
   BCM2711_PIXELVALVE_DSI0 = 0,
-  BCM2711_PIXELVALVE_DSI1 = 1
+  BCM2711_PIXELVALVE_DSI1 = 1,
+  BCM2711_PIXELVALVE_HDMI0 = 2,
+  BCM2711_PIXELVALVE_VEC = 3,
+  BCM2711_PIXELVALVE_HDMI1 = 4
 };
 
 struct bcm2711_pixelvalve_config_s
@@ -31,6 +34,7 @@ struct bcm2711_pixelvalve_timing_s
   uint32_t vsync_start;
   uint32_t vsync_end;
   uint32_t vtotal;
+  bool interlaced;
 };
 
 struct bcm2711_pixelvalve_ops_s
@@ -70,6 +74,8 @@ struct bcm2711_pixelvalve_s
   uint32_t saved_horzb;
   uint32_t saved_verta;
   uint32_t saved_vertb;
+  uint32_t saved_verta_even;
+  uint32_t saved_vertb_even;
   uint32_t saved_hact_act;
   uint32_t saved_mux_cfg;
   int last_error;

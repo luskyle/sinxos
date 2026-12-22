@@ -188,7 +188,7 @@ int main(void)
   events.pixelvalve = &session.controller;
   assert(raspi4b_pixelvalve_irq_attach(&owner, &session, &events) == 0 &&
          g_router_attach_port == 1u);
-  session.port = 2u;
+  session.port = 5u;
   assert(raspi4b_pixelvalve_irq_attach(&owner, &session, &events) ==
          -EINVAL);
   make_session(&session, 0u);

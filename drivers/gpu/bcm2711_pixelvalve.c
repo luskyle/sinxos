@@ -8,7 +8,7 @@
 
 #include "bcm2711_pixelvalve.h"
 
-/* Register offsets and BCM2711 PV0/PV1 parameters follow Linux v6.6
+/* Register offsets and BCM2711 PV0..PV4 parameters follow Linux v6.6
  * vc4_regs.h and vc4_crtc.c (fixed hashes in drivers/gpu/README.md). */
 #define PV_CONTROL                      0x00u
 #define PV_V_CONTROL                    0x04u
@@ -17,24 +17,33 @@
 #define PV_HORZB                        0x10u
 #define PV_VERTA                        0x14u
 #define PV_VERTB                        0x18u
+#define PV_VERTA_EVEN                   0x1cu
+#define PV_VERTB_EVEN                   0x20u
 #define PV_HACT_ACT                     0x30u
 #define PV_MUX_CFG                      0x34u
 
 #define PV_CONTROL_FORMAT_24            0u
 #define PV_CONTROL_FORMAT_DSIV_24       4u
 #define PV_CONTROL_FORMAT_SHIFT         21u
-#define PV_FIFO_FULL_LEVEL               46u
+#define PV_CONTROL_FIFO_LEVEL_HIGH_MASK UINT32_C(0x06000000)
+#define PV_CONTROL_FIFO_LEVEL_HIGH_SHIFT 25u
 #define PV_CONTROL_FIFO_LEVEL_SHIFT      15u
 #define PV_CONTROL_CLR_AT_START         (UINT32_C(1) << 14)
 #define PV_CONTROL_TRIGGER_UNDERFLOW    (UINT32_C(1) << 13)
 #define PV_CONTROL_WAIT_HSTART          (UINT32_C(1) << 12)
 #define PV_CONTROL_PIXEL_REP_SHIFT       4u
+#define PV_CONTROL_CLK_SELECT_MASK       UINT32_C(0x0000000c)
+#define PV_CONTROL_CLK_SELECT_SHIFT      2u
 #define PV_CONTROL_FIFO_CLR             (UINT32_C(1) << 1)
 #define PV_CONTROL_EN                   UINT32_C(1)
 
 #define PV_VCONTROL_DSI                 (UINT32_C(1) << 3)
 #define PV_VCONTROL_CONTINUOUS          (UINT32_C(1) << 1)
 #define PV_VCONTROL_VIDEN               UINT32_C(1)
+#define PV_VCONTROL_INTERLACE           (UINT32_C(1) << 4)
+#define PV_VCONTROL_ODD_FIRST           (UINT32_C(1) << 5)
+#define PV_VCONTROL_ODD_DELAY_MASK      UINT32_C(0x007fffc0)
+#define PV_VCONTROL_ODD_DELAY_SHIFT     6u
 
 #define PV_MUX_RGB_NO_SWAP              (UINT32_C(8) << 2)
 #define PV_TIMING_FIELD_MAX             UINT32_C(0xffff)
@@ -49,9 +58,70 @@ struct pixelvalve_snapshot_s
   uint32_t horzb;
   uint32_t verta;
   uint32_t vertb;
+  uint32_t verta_even;
+  uint32_t vertb_even;
   uint32_t hact_act;
   uint32_t mux_cfg;
 };
+
+struct pixelvalve_profile_s
+{
+  uint8_t pixels_per_clock;
+  uint16_t fifo_depth;
+  uint8_t clock_select;
+  uint8_t format;
+  bool dsi;
+  bool hdmi;
+};
+
+struct pixelvalve_resolved_s
+{
+  uint32_t hbp;
+  uint32_t hsync;
+  uint32_t hfp;
+  uint32_t hactive;
+  uint32_t vbp;
+  uint32_t vsync;
+  uint32_t vfp;
+  uint32_t vdisplay;
+  uint32_t verta_even_bp;
+  uint32_t vertb_even_fp;
+  uint32_t vcontrol;
+  uint32_t vsyncd_even;
+  uint32_t fifo_full_level;
+  uint32_t pixel_factor;
+};
+
+static const struct pixelvalve_profile_s *pv_profile(
+  enum bcm2711_pixelvalve_variant_e variant)
+{
+  static const struct pixelvalve_profile_s profiles[5] =
+  {
+    { 1u, 64u, 0u, PV_CONTROL_FORMAT_24, true, false },
+    { 1u, 64u, 0u, PV_CONTROL_FORMAT_DSIV_24, true, false },
+    { 2u, 256u, 1u, PV_CONTROL_FORMAT_24, false, true },
+    { 1u, 64u, 2u, PV_CONTROL_FORMAT_24, false, false },
+    { 2u, 64u, 1u, PV_CONTROL_FORMAT_24, false, true }
+  };
+
+  if ((unsigned int)variant >= sizeof(profiles) / sizeof(profiles[0]))
+    {
+      return NULL;
+    }
+  return &profiles[(unsigned int)variant];
+}
+
+static bool pv_config_valid(const struct bcm2711_pixelvalve_config_s *config)
+{
+  const struct pixelvalve_profile_s *profile;
+
+  if (config == NULL)
+    {
+      return false;
+    }
+  profile = pv_profile(config->variant);
+  return profile != NULL && !(profile->hdmi && config->double_clock);
+}
 
 static bool pv_linked(const struct bcm2711_pixelvalve_s *pixelvalve)
 {
@@ -60,8 +130,7 @@ static bool pv_linked(const struct bcm2711_pixelvalve_s *pixelvalve)
          pixelvalve->ops.write32 != NULL &&
          pixelvalve->ops.barrier != NULL &&
          pixelvalve->ops.delay_us != NULL &&
-         (pixelvalve->config.variant == BCM2711_PIXELVALVE_DSI0 ||
-          pixelvalve->config.variant == BCM2711_PIXELVALVE_DSI1);
+         pv_config_valid(&pixelvalve->config);
 }
 
 static int pv_read(struct bcm2711_pixelvalve_s *pixelvalve,
@@ -132,17 +201,26 @@ static int pv_fault(struct bcm2711_pixelvalve_s *pixelvalve, int error)
   return error;
 }
 
-int bcm2711_pixelvalve_validate_timing(
+static int pv_resolve_timing(
   const struct bcm2711_pixelvalve_config_s *config,
-  const struct bcm2711_pixelvalve_timing_s *timing)
+  const struct bcm2711_pixelvalve_timing_s *timing,
+  struct pixelvalve_resolved_s *resolved)
 {
+  const struct pixelvalve_profile_s *profile;
   uint64_t multiplier;
-  uint64_t fields[8];
+  uint64_t divisor;
+  uint64_t scaled[4];
+  uint32_t vertical[4];
+  uint64_t field_delay;
+  bool odd_first;
   unsigned int index;
 
-  if (config == NULL || timing == NULL ||
-      (config->variant != BCM2711_PIXELVALVE_DSI0 &&
-       config->variant != BCM2711_PIXELVALVE_DSI1))
+  if (!pv_config_valid(config) || timing == NULL)
+    {
+      return -EINVAL;
+    }
+  profile = pv_profile(config->variant);
+  if (profile == NULL)
     {
       return -EINVAL;
     }
@@ -157,25 +235,90 @@ int bcm2711_pixelvalve_validate_timing(
       return -EINVAL;
     }
 
-  multiplier = config->double_clock ? 2u : 1u;
-  fields[0] = (uint64_t)(timing->htotal - timing->hsync_end) * multiplier;
-  fields[1] = (uint64_t)(timing->hsync_end - timing->hsync_start) *
-              multiplier;
-  fields[2] = (uint64_t)(timing->hsync_start - timing->hdisplay) *
-              multiplier;
-  fields[3] = (uint64_t)timing->hdisplay * multiplier;
-  fields[4] = timing->vtotal - timing->vsync_end;
-  fields[5] = timing->vsync_end - timing->vsync_start;
-  fields[6] = timing->vsync_start - timing->vdisplay;
-  fields[7] = timing->vdisplay;
-  for (index = 0; index < sizeof(fields) / sizeof(fields[0]); index++)
+  multiplier = config->double_clock && !profile->hdmi ? 2u : 1u;
+  divisor = profile->pixels_per_clock;
+  scaled[0] = (uint64_t)(timing->htotal - timing->hsync_end) * multiplier /
+              divisor;
+  scaled[1] = (uint64_t)(timing->hsync_end - timing->hsync_start) *
+              multiplier / divisor;
+  scaled[2] = (uint64_t)(timing->hsync_start - timing->hdisplay) *
+              multiplier / divisor;
+  scaled[3] = (uint64_t)timing->hdisplay * multiplier / divisor;
+  vertical[0] = timing->vtotal - timing->vsync_end;
+  vertical[1] = timing->vsync_end - timing->vsync_start;
+  vertical[2] = timing->vsync_start - timing->vdisplay;
+  vertical[3] = timing->vdisplay;
+  for (index = 0; index < 4u; index++)
     {
-      if (fields[index] > PV_TIMING_FIELD_MAX)
+      if (scaled[index] > PV_TIMING_FIELD_MAX ||
+          vertical[index] > PV_TIMING_FIELD_MAX)
         {
           return -ERANGE;
         }
     }
+
+  resolved->hbp = (uint32_t)scaled[0];
+  resolved->hsync = (uint32_t)scaled[1];
+  resolved->hfp = (uint32_t)scaled[2];
+  resolved->hactive = (uint32_t)scaled[3];
+  resolved->vbp = vertical[0];
+  resolved->vsync = vertical[1];
+  resolved->vfp = vertical[2];
+  resolved->vdisplay = vertical[3];
+  resolved->verta_even_bp = resolved->vbp;
+  resolved->vertb_even_fp = resolved->vfp;
+  resolved->vcontrol = PV_VCONTROL_CONTINUOUS |
+                       (profile->dsi ? PV_VCONTROL_DSI : 0u);
+  resolved->vsyncd_even = 0u;
+  if (timing->interlaced)
+    {
+      field_delay = (uint64_t)timing->htotal * multiplier / (2u * divisor);
+      if (field_delay > (PV_VCONTROL_ODD_DELAY_MASK >>
+                         PV_VCONTROL_ODD_DELAY_SHIFT))
+        {
+          return -ERANGE;
+        }
+      odd_first = config->variant == BCM2711_PIXELVALVE_VEC &&
+                  timing->htotal == 858u;
+      if (odd_first)
+        {
+          resolved->vertb_even_fp++;
+        }
+      else
+        {
+          resolved->verta_even_bp++;
+        }
+      if (resolved->verta_even_bp > PV_TIMING_FIELD_MAX ||
+          resolved->vertb_even_fp > PV_TIMING_FIELD_MAX)
+        {
+          return -ERANGE;
+        }
+      resolved->vcontrol |= PV_VCONTROL_INTERLACE;
+      if (odd_first)
+        {
+          resolved->vcontrol |= PV_VCONTROL_ODD_FIRST;
+          resolved->vsyncd_even = (uint32_t)field_delay;
+        }
+      else
+        {
+          resolved->vcontrol |=
+            (uint32_t)field_delay << PV_VCONTROL_ODD_DELAY_SHIFT;
+        }
+    }
+  resolved->fifo_full_level =
+    config->variant == BCM2711_PIXELVALVE_HDMI1 ? 32u :
+    profile->fifo_depth - 18u;
+  resolved->pixel_factor = timing->hdisplay * (uint32_t)multiplier;
   return 0;
+}
+
+int bcm2711_pixelvalve_validate_timing(
+  const struct bcm2711_pixelvalve_config_s *config,
+  const struct bcm2711_pixelvalve_timing_s *timing)
+{
+  struct pixelvalve_resolved_s resolved;
+
+  return pv_resolve_timing(config, timing, &resolved);
 }
 
 static int pv_read_snapshot(struct bcm2711_pixelvalve_s *pixelvalve,
@@ -184,13 +327,15 @@ static int pv_read_snapshot(struct bcm2711_pixelvalve_s *pixelvalve,
   static const uint32_t offsets[] =
   {
     PV_CONTROL, PV_V_CONTROL, PV_VSYNCD_EVEN, PV_HORZA, PV_HORZB,
-    PV_VERTA, PV_VERTB, PV_HACT_ACT, PV_MUX_CFG
+    PV_VERTA, PV_VERTB, PV_VERTA_EVEN, PV_VERTB_EVEN, PV_HACT_ACT,
+    PV_MUX_CFG
   };
   uint32_t *values[] =
   {
     &snapshot->control, &snapshot->vcontrol, &snapshot->vsyncd_even,
     &snapshot->horza, &snapshot->horzb, &snapshot->verta,
-    &snapshot->vertb, &snapshot->hact_act, &snapshot->mux_cfg
+    &snapshot->vertb, &snapshot->verta_even, &snapshot->vertb_even,
+    &snapshot->hact_act, &snapshot->mux_cfg
   };
   unsigned int index;
   int ret;
@@ -229,20 +374,27 @@ static void pv_store_snapshot(struct bcm2711_pixelvalve_s *pixelvalve,
   pixelvalve->saved_horzb = snapshot->horzb;
   pixelvalve->saved_verta = snapshot->verta;
   pixelvalve->saved_vertb = snapshot->vertb;
+  pixelvalve->saved_verta_even = snapshot->verta_even;
+  pixelvalve->saved_vertb_even = snapshot->vertb_even;
   pixelvalve->saved_hact_act = snapshot->hact_act;
   pixelvalve->saved_mux_cfg = snapshot->mux_cfg;
 }
 
 static uint32_t pv_display_control(
-  const struct bcm2711_pixelvalve_config_s *config)
+  const struct bcm2711_pixelvalve_config_s *config,
+  const struct pixelvalve_resolved_s *resolved)
 {
-  uint32_t format = config->variant == BCM2711_PIXELVALVE_DSI1 ?
-                    PV_CONTROL_FORMAT_DSIV_24 : PV_CONTROL_FORMAT_24;
+  const struct pixelvalve_profile_s *profile = pv_profile(config->variant);
+  uint32_t level = resolved->fifo_full_level;
+  uint32_t pixel_representation =
+    config->double_clock && !profile->hdmi ? 1u : 0u;
 
-  return (PV_FIFO_FULL_LEVEL << PV_CONTROL_FIFO_LEVEL_SHIFT) |
-         (format << PV_CONTROL_FORMAT_SHIFT) |
-         ((config->double_clock ? 1u : 0u) <<
-          PV_CONTROL_PIXEL_REP_SHIFT) |
+  return (((level >> 6) << PV_CONTROL_FIFO_LEVEL_HIGH_SHIFT) &
+          PV_CONTROL_FIFO_LEVEL_HIGH_MASK) |
+         ((level & 0x3fu) << PV_CONTROL_FIFO_LEVEL_SHIFT) |
+         (profile->format << PV_CONTROL_FORMAT_SHIFT) |
+         (pixel_representation << PV_CONTROL_PIXEL_REP_SHIFT) |
+         (profile->clock_select << PV_CONTROL_CLK_SELECT_SHIFT) |
          PV_CONTROL_CLR_AT_START | PV_CONTROL_TRIGGER_UNDERFLOW |
          PV_CONTROL_WAIT_HSTART;
 }
@@ -250,44 +402,60 @@ static uint32_t pv_display_control(
 static int pv_program(struct bcm2711_pixelvalve_s *pixelvalve,
                       const struct bcm2711_pixelvalve_timing_s *timing)
 {
-  uint32_t multiplier = pixelvalve->config.double_clock ? 2u : 1u;
-  uint32_t control = pv_display_control(&pixelvalve->config);
-  uint32_t hbp = (timing->htotal - timing->hsync_end) * multiplier;
-  uint32_t hsync = (timing->hsync_end - timing->hsync_start) * multiplier;
-  uint32_t hfp = (timing->hsync_start - timing->hdisplay) * multiplier;
-  uint32_t hactive = timing->hdisplay * multiplier;
-  uint32_t vbp = timing->vtotal - timing->vsync_end;
-  uint32_t vsync = timing->vsync_end - timing->vsync_start;
-  uint32_t vfp = timing->vsync_start - timing->vdisplay;
+  const struct pixelvalve_profile_s *profile =
+    pv_profile(pixelvalve->config.variant);
+  struct pixelvalve_resolved_s resolved;
+  uint32_t control;
   int ret;
 
-  ret = pv_write_verify(pixelvalve, PV_HORZA, (hbp << 16) | hsync);
+  ret = pv_resolve_timing(&pixelvalve->config, timing, &resolved);
+  if (ret < 0 || profile == NULL)
+    {
+      return ret < 0 ? ret : -EINVAL;
+    }
+  control = pv_display_control(&pixelvalve->config, &resolved);
+  ret = pv_write_verify(pixelvalve, PV_HORZA,
+                        (resolved.hbp << 16) | resolved.hsync);
   if (ret == 0)
     {
       ret = pv_write_verify(pixelvalve, PV_HORZB,
-                            (hfp << 16) | hactive);
+                            (resolved.hfp << 16) | resolved.hactive);
     }
   if (ret == 0)
     {
-      ret = pv_write_verify(pixelvalve, PV_V_CONTROL,
-                            PV_VCONTROL_CONTINUOUS | PV_VCONTROL_DSI);
+      ret = pv_write_verify(pixelvalve, PV_V_CONTROL, resolved.vcontrol);
     }
   if (ret == 0)
     {
-      ret = pv_write_verify(pixelvalve, PV_VSYNCD_EVEN, 0u);
+      ret = pv_write_verify(pixelvalve, PV_VSYNCD_EVEN,
+                            resolved.vsyncd_even);
     }
   if (ret == 0)
     {
-      ret = pv_write_verify(pixelvalve, PV_VERTA, (vbp << 16) | vsync);
+      ret = pv_write_verify(pixelvalve, PV_VERTA,
+                            (resolved.vbp << 16) | resolved.vsync);
     }
   if (ret == 0)
     {
       ret = pv_write_verify(pixelvalve, PV_VERTB,
-                            (vfp << 16) | timing->vdisplay);
+                            (resolved.vfp << 16) | resolved.vdisplay);
     }
-  if (ret == 0)
+  if (ret == 0 && timing->interlaced)
     {
-      ret = pv_write_verify(pixelvalve, PV_HACT_ACT, hactive);
+      ret = pv_write_verify(
+        pixelvalve, PV_VERTA_EVEN,
+        (resolved.verta_even_bp << 16) | resolved.vsync);
+    }
+  if (ret == 0 && timing->interlaced)
+    {
+      ret = pv_write_verify(
+        pixelvalve, PV_VERTB_EVEN,
+        (resolved.vertb_even_fp << 16) | resolved.vdisplay);
+    }
+  if (ret == 0 && profile->dsi)
+    {
+      ret = pv_write_verify(pixelvalve, PV_HACT_ACT,
+                            resolved.pixel_factor);
     }
   if (ret == 0)
     {
@@ -311,8 +479,7 @@ static int pv_program(struct bcm2711_pixelvalve_s *pixelvalve,
   if (ret == 0)
     {
       ret = pv_write_verify(pixelvalve, PV_V_CONTROL,
-                            PV_VCONTROL_CONTINUOUS | PV_VCONTROL_DSI |
-                            PV_VCONTROL_VIDEN);
+                            resolved.vcontrol | PV_VCONTROL_VIDEN);
     }
   return ret;
 }
@@ -368,6 +535,16 @@ static int pv_reset_and_restore(struct bcm2711_pixelvalve_s *pixelvalve)
     }
   if (ret == 0)
     {
+      ret = pv_write_verify(pixelvalve, PV_VERTA_EVEN,
+                            pixelvalve->saved_verta_even);
+    }
+  if (ret == 0)
+    {
+      ret = pv_write_verify(pixelvalve, PV_VERTB_EVEN,
+                            pixelvalve->saved_vertb_even);
+    }
+  if (ret == 0)
+    {
       ret = pv_write_verify(pixelvalve, PV_HACT_ACT,
                             pixelvalve->saved_hact_act);
     }
@@ -399,9 +576,7 @@ int bcm2711_pixelvalve_initialize(
   if (pixelvalve == NULL || ops == NULL || ops->read32 == NULL ||
       ops->write32 == NULL || ops->barrier == NULL ||
       ops->delay_us == NULL || config == NULL || base == 0u ||
-      (base & 3u) != 0u ||
-      (config->variant != BCM2711_PIXELVALVE_DSI0 &&
-       config->variant != BCM2711_PIXELVALVE_DSI1))
+      (base & 3u) != 0u || !pv_config_valid(config))
     {
       return -EINVAL;
     }

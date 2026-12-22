@@ -97,7 +97,7 @@ int raspi4b_pixelvalve_irq_initialize(
 static bool valid_session(const struct raspi4b_pixelvalve_s *session)
 {
   return session != NULL && session->identity == session && session->ready &&
-         session->port < 2u &&
+         session->port < 5u &&
          session->controller.identity == &session->controller &&
          session->controller.ready;
 }

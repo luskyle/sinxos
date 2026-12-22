@@ -11,6 +11,9 @@
 
 #define PV0_BASE UINT32_C(0xfe206000)
 #define PV1_BASE UINT32_C(0xfe207000)
+#define PV2_BASE UINT32_C(0xfe20a000)
+#define PV3_BASE UINT32_C(0xfec12000)
+#define PV4_BASE UINT32_C(0xfe216000)
 #define REGISTERS 0x100u
 #define CONTROL 0x00u
 #define V_CONTROL 0x04u
@@ -102,7 +105,7 @@ static void reset_model(void)
   g_interrupt = false;
   g_all_ones = false;
   memset(&g_resources, 0, sizeof(g_resources));
-  g_resources.active_count = 2u;
+  g_resources.active_count = 5u;
   g_resources.port[0] = (struct raspi4b_pixelvalve_resource_s)
   {
     true, true, 11, PV0_BASE, 0x100u, 141u, 0u, 0x01u, 64u, 1u
@@ -111,13 +114,25 @@ static void reset_model(void)
   {
     true, true, 12, PV1_BASE, 0x100u, 142u, 3u, 0x07u, 64u, 1u
   };
+  g_resources.port[2] = (struct raspi4b_pixelvalve_resource_s)
+  {
+    true, true, 13, PV2_BASE, 0x100u, 133u, 4u, 0x07u, 256u, 2u
+  };
+  g_resources.port[3] = (struct raspi4b_pixelvalve_resource_s)
+  {
+    true, true, 14, PV3_BASE, 0x100u, 138u, 1u, 0x02u, 64u, 1u
+  };
+  g_resources.port[4] = (struct raspi4b_pixelvalve_resource_s)
+  {
+    true, true, 15, PV4_BASE, 0x100u, 142u, 5u, 0x07u, 64u, 2u
+  };
 }
 
 static struct bcm2711_pixelvalve_timing_s make_timing(void)
 {
   struct bcm2711_pixelvalve_timing_s timing =
   {
-    640u, 656u, 752u, 800u, 480u, 490u, 492u, 525u
+    640u, 656u, 752u, 800u, 480u, 490u, 492u, 525u, false
   };
 
   return timing;
@@ -148,7 +163,7 @@ static void test_bind_initialize_and_window(void)
   memset(&session, 0, sizeof(session));
   assert(raspi4b_pixelvalve_bind(NULL, &g_resources, 0u, false) == -EINVAL);
   assert(raspi4b_pixelvalve_bind(&session, NULL, 0u, false) == -EINVAL);
-  assert(raspi4b_pixelvalve_bind(&session, &g_resources, 2u, false) ==
+  assert(raspi4b_pixelvalve_bind(&session, &g_resources, 5u, false) ==
          -EINVAL);
   bad = g_resources;
   bad.port[0].active = false;
@@ -164,11 +179,11 @@ static void test_bind_initialize_and_window(void)
          -EBUSY);
   ops = session.controller.ops;
   assert(ops.read32(ops.context, PV0_BASE, CONTROL, &value) == 0);
-  assert(ops.read32(ops.context, PV0_BASE, 0x1cu, &value) == -EINVAL);
+  assert(ops.read32(ops.context, PV0_BASE, 0x2cu, &value) == -EINVAL);
   assert(ops.read32(ops.context, PV0_BASE + 4u, CONTROL, &value) ==
          -EINVAL);
   assert(ops.read32(ops.context, PV0_BASE, 0x100u, &value) == -EINVAL);
-  assert(ops.write32(ops.context, PV0_BASE, 0x24u, 0u) == -EINVAL);
+  assert(ops.write32(ops.context, PV0_BASE, 0x2cu, 0u) == -EINVAL);
   g_fail_read = 1u;
   assert(ops.read32(ops.context, PV0_BASE, CONTROL, &value) == -EIO);
   assert(raspi4b_pixelvalve_close(&session) == 0 &&
@@ -182,6 +197,25 @@ static void test_bind_initialize_and_window(void)
   assert(raspi4b_pixelvalve_initialize(&session, 0u, true) == 0);
   assert(session.controller.config.double_clock && g_writes == 0u);
   assert(raspi4b_pixelvalve_close(&session) == 0);
+
+  memset(&session, 0, sizeof(session));
+  assert(raspi4b_pixelvalve_bind(&session, &g_resources, 2u, false) == 0);
+  assert(session.controller.config.variant == BCM2711_PIXELVALVE_HDMI0 &&
+         session.base == PV2_BASE);
+  assert(raspi4b_pixelvalve_close(&session) == 0);
+  memset(&session, 0, sizeof(session));
+  assert(raspi4b_pixelvalve_bind(&session, &g_resources, 3u, true) == 0);
+  assert(session.controller.config.variant == BCM2711_PIXELVALVE_VEC &&
+         session.base == PV3_BASE);
+  assert(raspi4b_pixelvalve_close(&session) == 0);
+  memset(&session, 0, sizeof(session));
+  assert(raspi4b_pixelvalve_bind(&session, &g_resources, 4u, false) == 0);
+  assert(session.controller.config.variant == BCM2711_PIXELVALVE_HDMI1 &&
+         session.base == PV4_BASE);
+  assert(raspi4b_pixelvalve_close(&session) == 0);
+  memset(&session, 0, sizeof(session));
+  assert(raspi4b_pixelvalve_bind(&session, &g_resources, 2u, true) ==
+         -EINVAL);
 }
 
 static void test_start_stop_recovery_and_interrupt(void)

@@ -12,17 +12,48 @@
 
 #include "raspi4b_pixelvalve.h"
 
+struct pixelvalve_board_profile_s
+{
+  uintptr_t base;
+  unsigned int irq;
+  uint8_t hvs_output;
+  uint8_t hvs_channels;
+  uint16_t fifo_depth;
+  uint8_t pixels_per_clock;
+  enum bcm2711_pixelvalve_variant_e variant;
+};
+
+static const struct pixelvalve_board_profile_s g_pv_profiles[5] =
+{
+  { UINT32_C(0xfe206000), 141u, 0u, 0x01u, 64u, 1u,
+    BCM2711_PIXELVALVE_DSI0 },
+  { UINT32_C(0xfe207000), 142u, 3u, 0x07u, 64u, 1u,
+    BCM2711_PIXELVALVE_DSI1 },
+  { UINT32_C(0xfe20a000), 133u, 4u, 0x07u, 256u, 2u,
+    BCM2711_PIXELVALVE_HDMI0 },
+  { UINT32_C(0xfec12000), 138u, 1u, 0x02u, 64u, 1u,
+    BCM2711_PIXELVALVE_VEC },
+  { UINT32_C(0xfe216000), 142u, 5u, 0x07u, 64u, 2u,
+    BCM2711_PIXELVALVE_HDMI1 }
+};
+
 static bool pv_session_valid(const struct raspi4b_pixelvalve_s *session)
 {
-  return session != NULL && session->identity == session && session->ready &&
-         session->port < 2u && session->base != 0u && session->size == 0x100u &&
-         (session->port == 0u ?
-          session->base == UINT32_C(0xfe206000) && session->irq == 141u &&
-          session->hvs_output == 0u && session->hvs_channels == 0x01u :
-          session->base == UINT32_C(0xfe207000) && session->irq == 142u &&
-          session->hvs_output == 3u && session->hvs_channels == 0x07u) &&
-         session->fifo_depth == 64u &&
-         session->pixels_per_clock == 1u;
+  const struct pixelvalve_board_profile_s *profile;
+
+  if (session == NULL || session->identity != session || !session->ready ||
+      session->port >= 5u)
+    {
+      return false;
+    }
+  profile = &g_pv_profiles[session->port];
+  return session->base == profile->base && session->size == 0x100u &&
+         session->irq == profile->irq &&
+         session->hvs_output == profile->hvs_output &&
+         session->hvs_channels == profile->hvs_channels &&
+         session->fifo_depth == profile->fifo_depth &&
+         session->pixels_per_clock == profile->pixels_per_clock &&
+         session->controller.config.variant == profile->variant;
 }
 
 static bool pv_native_offset(uint32_t offset)
@@ -36,6 +67,10 @@ static bool pv_native_offset(uint32_t offset)
       case 0x10u:
       case 0x14u:
       case 0x18u:
+      case 0x1cu:
+      case 0x20u:
+      case 0x24u:
+      case 0x28u:
       case 0x30u:
       case 0x34u:
         return true;
@@ -111,15 +146,12 @@ int raspi4b_pixelvalve_bind(
   unsigned int port, bool double_clock)
 {
   const struct raspi4b_pixelvalve_resource_s *resource;
+  const struct pixelvalve_board_profile_s *profile;
   struct bcm2711_pixelvalve_ops_s ops = g_pv_native_ops;
   struct bcm2711_pixelvalve_config_s config;
-  uintptr_t expected_base;
-  unsigned int expected_irq;
-  uint8_t expected_output;
-  uint8_t expected_channels;
   int ret;
 
-  if (session == NULL || resources == NULL || port >= 2u)
+  if (session == NULL || resources == NULL || port >= 5u)
     {
       return -EINVAL;
     }
@@ -128,17 +160,14 @@ int raspi4b_pixelvalve_bind(
       return -EBUSY;
     }
   resource = &resources->port[port];
-  expected_base = port == 0u ? UINT32_C(0xfe206000) :
-                               UINT32_C(0xfe207000);
-  expected_irq = port == 0u ? 141u : 142u;
-  expected_output = port == 0u ? 0u : 3u;
-  expected_channels = port == 0u ? 0x01u : 0x07u;
+  profile = &g_pv_profiles[port];
   if (!resource->present || !resource->active ||
-      resource->base != expected_base || resource->size != 0x100u ||
-      resource->irq != expected_irq ||
-      resource->hvs_output != expected_output ||
-      resource->hvs_channels != expected_channels ||
-      resource->fifo_depth != 64u || resource->pixels_per_clock != 1u)
+      resource->base != profile->base || resource->size != 0x100u ||
+      resource->irq != profile->irq ||
+      resource->hvs_output != profile->hvs_output ||
+      resource->hvs_channels != profile->hvs_channels ||
+      resource->fifo_depth != profile->fifo_depth ||
+      resource->pixels_per_clock != profile->pixels_per_clock)
     {
       return -ENODEV;
     }
@@ -152,8 +181,7 @@ int raspi4b_pixelvalve_bind(
   session->hvs_channels = resource->hvs_channels;
   session->fifo_depth = resource->fifo_depth;
   session->pixels_per_clock = resource->pixels_per_clock;
-  config.variant = port == 0u ? BCM2711_PIXELVALVE_DSI0 :
-                               BCM2711_PIXELVALVE_DSI1;
+  config.variant = profile->variant;
   config.double_clock = double_clock;
   ops.context = session;
   ret = bcm2711_pixelvalve_initialize(&session->controller, &ops,
@@ -175,7 +203,7 @@ int raspi4b_pixelvalve_initialize(
   struct raspi4b_pixelvalve_resources_s resources;
   int ret;
 
-  if (session == NULL || port >= 2u)
+  if (session == NULL || port >= 5u)
     {
       return -EINVAL;
     }

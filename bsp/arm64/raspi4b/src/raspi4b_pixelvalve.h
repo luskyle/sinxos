@@ -23,14 +23,14 @@ struct raspi4b_pixelvalve_s
   bool ready;
 };
 
-/* Bind validated PV0/DSI0 or PV1/DSI1 resources to direct MMIO for the
- * PixelValve timing core. No MMIO, clock, IRQ or boot access occurs here. */
+/* Bind any validated PV0..PV4 resource to direct MMIO for the PixelValve
+ * timing core. No MMIO, clock, IRQ or boot access occurs here. */
 int raspi4b_pixelvalve_bind(
   struct raspi4b_pixelvalve_s *session,
   const struct raspi4b_pixelvalve_resources_s *resources,
   unsigned int port, bool double_clock);
 
-/* Parse the current DTB, require active PV0 or PV1 and bind it. */
+/* Parse the current DTB, require the requested active PV0..PV4 and bind it. */
 int raspi4b_pixelvalve_initialize(
   struct raspi4b_pixelvalve_s *session, unsigned int port,
   bool double_clock);

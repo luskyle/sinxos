@@ -18,6 +18,8 @@
 #define HORZB 0x10u
 #define VERTA 0x14u
 #define VERTB 0x18u
+#define VERTA_EVEN 0x1cu
+#define VERTB_EVEN 0x20u
 #define HACT_ACT 0x30u
 #define MUX_CFG 0x34u
 
@@ -108,7 +110,7 @@ static struct bcm2711_pixelvalve_timing_s make_timing(void)
 {
   struct bcm2711_pixelvalve_timing_s timing =
   {
-    640u, 656u, 752u, 800u, 480u, 490u, 492u, 525u
+    640u, 656u, 752u, 800u, 480u, 490u, 492u, 525u, false
   };
 
   return timing;
@@ -148,7 +150,7 @@ static void test_initialize_and_timing_validation(void)
   assert(bcm2711_pixelvalve_initialize(&pv, &ops, BASE + 1u, &config) ==
          -EINVAL);
   bad_config = config;
-  bad_config.variant = (enum bcm2711_pixelvalve_variant_e)2;
+  bad_config.variant = (enum bcm2711_pixelvalve_variant_e)5;
   assert(bcm2711_pixelvalve_initialize(&pv, &ops, BASE, &bad_config) ==
          -EINVAL);
   bad_config = config;
@@ -189,6 +191,120 @@ static void test_initialize_and_timing_validation(void)
   assert(bcm2711_pixelvalve_validate_timing(&config, &bad) == -ERANGE);
   assert(g_reads == 0u && g_writes == 0u);
   assert(bcm2711_pixelvalve_uninitialize(&pv) == 0);
+}
+
+static void check_extended_case(
+  enum bcm2711_pixelvalve_variant_e variant, bool double_clock,
+  const struct bcm2711_pixelvalve_timing_s *timing,
+  uint32_t expected_horza, uint32_t expected_horzb,
+  uint32_t expected_vcontrol, uint32_t expected_vsyncd_even,
+  uint32_t expected_verta, uint32_t expected_vertb,
+  uint32_t expected_verta_even, uint32_t expected_vertb_even,
+  uint32_t expected_control)
+{
+  struct bcm2711_pixelvalve_ops_s ops = make_ops();
+  struct bcm2711_pixelvalve_config_s config =
+    make_config(variant, double_clock);
+  struct bcm2711_pixelvalve_s pv;
+  uint32_t baseline_control = UINT32_C(0x12345678);
+
+  reset_model();
+  g_regs[CONTROL / 4u] = baseline_control;
+  g_regs[V_CONTROL / 4u] = 0x2u;
+  g_regs[VSYNCD_EVEN / 4u] = UINT32_C(0x11);
+  g_regs[HORZA / 4u] = UINT32_C(0x11112222);
+  g_regs[HORZB / 4u] = UINT32_C(0x33334444);
+  g_regs[VERTA / 4u] = UINT32_C(0x55556666);
+  g_regs[VERTB / 4u] = UINT32_C(0x77778888);
+  g_regs[VERTA_EVEN / 4u] = UINT32_C(0xaaaa);
+  g_regs[VERTB_EVEN / 4u] = UINT32_C(0xbbbb);
+  g_regs[HACT_ACT / 4u] = UINT32_C(0xdeadbeef);
+  g_regs[MUX_CFG / 4u] = UINT32_C(0xaa);
+  memset(&pv, 0, sizeof(pv));
+  assert(bcm2711_pixelvalve_initialize(&pv, &ops, BASE, &config) == 0);
+  assert(bcm2711_pixelvalve_start(&pv, timing) == 0);
+  assert(g_regs[HORZA / 4u] == expected_horza &&
+         g_regs[HORZB / 4u] == expected_horzb &&
+         g_regs[V_CONTROL / 4u] == (expected_vcontrol | 1u) &&
+         g_regs[VSYNCD_EVEN / 4u] == expected_vsyncd_even &&
+         g_regs[VERTA / 4u] == expected_verta &&
+         g_regs[VERTB / 4u] == expected_vertb &&
+         g_regs[VERTA_EVEN / 4u] == expected_verta_even &&
+         g_regs[VERTB_EVEN / 4u] == expected_vertb_even &&
+         g_regs[HACT_ACT / 4u] == UINT32_C(0xdeadbeef) &&
+         g_regs[MUX_CFG / 4u] == (8u << 2) &&
+         g_regs[CONTROL / 4u] == (expected_control | 1u));
+  assert(bcm2711_pixelvalve_stop(&pv) == 0);
+  assert(g_regs[CONTROL / 4u] == baseline_control &&
+         g_regs[V_CONTROL / 4u] == 0x2u &&
+         g_regs[VERTA_EVEN / 4u] == UINT32_C(0xaaaa) &&
+         g_regs[VERTB_EVEN / 4u] == UINT32_C(0xbbbb) &&
+         g_regs[HACT_ACT / 4u] == UINT32_C(0xdeadbeef));
+}
+
+static void test_extended_profiles(void)
+{
+  struct bcm2711_pixelvalve_ops_s ops = make_ops();
+  struct bcm2711_pixelvalve_config_s config;
+  struct bcm2711_pixelvalve_s pv;
+  struct bcm2711_pixelvalve_timing_s timing =
+  {
+    1920u, 2008u, 2044u, 2200u, 1080u, 1084u, 1086u, 1125u, false
+  };
+  uint32_t flags = (UINT32_C(1) << 14) | (UINT32_C(1) << 13) |
+                   (UINT32_C(1) << 12);
+
+  check_extended_case(
+    BCM2711_PIXELVALVE_HDMI0, false, &timing,
+    (78u << 16) | 18u, (44u << 16) | 960u, 0x2u, 0u,
+    (39u << 16) | 2u, (4u << 16) | 1080u,
+    UINT32_C(0xaaaa), UINT32_C(0xbbbb),
+    flags | (3u << 25) | (46u << 15) | (1u << 2));
+  check_extended_case(
+    BCM2711_PIXELVALVE_HDMI1, false, &timing,
+    (78u << 16) | 18u, (44u << 16) | 960u, 0x2u, 0u,
+    (39u << 16) | 2u, (4u << 16) | 1080u,
+    UINT32_C(0xaaaa), UINT32_C(0xbbbb),
+    flags | (32u << 15) | (1u << 2));
+
+  timing = (struct bcm2711_pixelvalve_timing_s)
+  {
+    1920u, 2008u, 2044u, 2200u, 1080u, 1084u, 1086u, 1125u, true
+  };
+  check_extended_case(
+    BCM2711_PIXELVALVE_HDMI0, false, &timing,
+    (78u << 16) | 18u, (44u << 16) | 960u,
+    0x2u | (1u << 4) | (550u << 6), 0u,
+    (39u << 16) | 2u, (4u << 16) | 1080u,
+    (40u << 16) | 2u, (4u << 16) | 1080u,
+    flags | (3u << 25) | (46u << 15) | (1u << 2));
+
+  timing = (struct bcm2711_pixelvalve_timing_s)
+  {
+    720u, 736u, 800u, 858u, 480u, 489u, 491u, 525u, false
+  };
+  check_extended_case(
+    BCM2711_PIXELVALVE_VEC, true, &timing,
+    (116u << 16) | 128u, (32u << 16) | 1440u, 0x2u, 0u,
+    (34u << 16) | 2u, (9u << 16) | 480u,
+    UINT32_C(0xaaaa), UINT32_C(0xbbbb),
+    flags | (46u << 15) | (1u << 4) | (2u << 2));
+  timing.interlaced = true;
+  timing.vtotal = 525u;
+  timing.vsync_start = 489u;
+  timing.vsync_end = 491u;
+  check_extended_case(
+    BCM2711_PIXELVALVE_VEC, false, &timing,
+    (58u << 16) | 64u, (16u << 16) | 720u,
+    0x2u | (1u << 4) | (1u << 5), 429u,
+    (34u << 16) | 2u, (9u << 16) | 480u,
+    (34u << 16) | 2u, (10u << 16) | 480u,
+    flags | (46u << 15) | (2u << 2));
+
+  config = make_config(BCM2711_PIXELVALVE_HDMI0, true);
+  memset(&pv, 0, sizeof(pv));
+  assert(bcm2711_pixelvalve_initialize(&pv, &ops, BASE, &config) ==
+         -EINVAL);
 }
 
 static void test_exact_programming_and_stop(
@@ -348,6 +464,7 @@ int main(void)
 {
   reset_model();
   test_initialize_and_timing_validation();
+  test_extended_profiles();
   test_exact_programming_and_stop(BCM2711_PIXELVALVE_DSI0, false);
   test_exact_programming_and_stop(BCM2711_PIXELVALVE_DSI1, true);
   test_busy_and_preflight_failures();

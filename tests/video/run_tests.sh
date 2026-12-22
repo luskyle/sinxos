@@ -1612,31 +1612,28 @@ pixelvalve_mutations = {
         'if (false)',
     ),
     'use-24bpp-for-dsi1': (
-        'uint32_t format = config->variant == BCM2711_PIXELVALVE_DSI1 ?\n'
-        '                    PV_CONTROL_FORMAT_DSIV_24 : PV_CONTROL_FORMAT_24;',
-        'uint32_t format = PV_CONTROL_FORMAT_24;',
+        '    { 1u, 64u, 0u, PV_CONTROL_FORMAT_DSIV_24, true, false },',
+        '    { 1u, 64u, 0u, PV_CONTROL_FORMAT_24, true, false },',
     ),
     'use-wrong-fifo-level': (
-        '#define PV_FIFO_FULL_LEVEL               46u',
-        '#define PV_FIFO_FULL_LEVEL               45u',
+        '    profile->fifo_depth - 18u;',
+        '    profile->fifo_depth - 19u;',
     ),
     'select-non-dsi-pv-clock': (
-        '  return (PV_FIFO_FULL_LEVEL << PV_CONTROL_FIFO_LEVEL_SHIFT) |',
-        '  return (UINT32_C(1) << 2) |\n'
-        '         (PV_FIFO_FULL_LEVEL << PV_CONTROL_FIFO_LEVEL_SHIFT) |',
+        '         (profile->clock_select << PV_CONTROL_CLK_SELECT_SHIFT) |',
+        '         (UINT32_C(1) << PV_CONTROL_CLK_SELECT_SHIFT) |',
     ),
     'omit-pixelvalve-disable-delay': (
         '#define PV_DISABLE_SETTLE_US            20000u',
         '#define PV_DISABLE_SETTLE_US            0u',
     ),
     'omit-final-viden-enable': (
-        '                            PV_VCONTROL_CONTINUOUS | PV_VCONTROL_DSI |\n'
-        '                            PV_VCONTROL_VIDEN);',
-        '                            PV_VCONTROL_CONTINUOUS | PV_VCONTROL_DSI);',
+        '                            resolved.vcontrol | PV_VCONTROL_VIDEN);',
+        '                            resolved.vcontrol);',
     ),
     'accept-timing-field-overflow': (
-        'if (fields[index] > PV_TIMING_FIELD_MAX)',
-        'if (false)',
+        'if (scaled[index] > PV_TIMING_FIELD_MAX ||',
+        'if (false ||',
     ),
     'ignore-readback-mismatch': (
         'return ret < 0 ? ret : actual == value ? 0 : -EUCLEAN;',
@@ -1646,6 +1643,19 @@ pixelvalve_mutations = {
         '      ret = pv_write_verify(pixelvalve, PV_CONTROL,\n'
         '                            pixelvalve->saved_control);',
         '      ret = 0;',
+    ),
+    'use-wrong-hdmi-pixels-per-clock': (
+        '    { 2u, 256u, 1u, PV_CONTROL_FORMAT_24, false, true },',
+        '    { 1u, 256u, 1u, PV_CONTROL_FORMAT_24, false, true },',
+    ),
+    'ignore-vec-odd-field-first': (
+        '      odd_first = config->variant == BCM2711_PIXELVALVE_VEC &&\n'
+        '                  timing->htotal == 858u;',
+        '      odd_first = false;',
+    ),
+    'accept-double-clock-hdmi': (
+        'return profile != NULL && !(profile->hdmi && config->double_clock);',
+        'return profile != NULL;',
     ),
 }
 for name, (old, new) in pixelvalve_mutations.items():
@@ -1780,9 +1790,9 @@ pv_session_mutations = {
         'if (!resource->present || false ||',
     ),
     'accept-wrong-pixelvalve-channels': (
-        'resource->hvs_channels != expected_channels ||',
-        '((resource->hvs_channels != expected_channels) &&\n'
-        '       (expected_channels == 0u)) ||',
+        '      resource->hvs_channels != profile->hvs_channels ||',
+        '      ((resource->hvs_channels != profile->hvs_channels) &&\n'
+        '       (profile->hvs_channels == 0u)) ||',
     ),
     'allow-unlisted-pixelvalve-mmio': (
         '      default:\n'
@@ -1819,8 +1829,7 @@ pv_session_mutations = {
         'ret = 0;',
     ),
     'bind-wrong-pixelvalve-variant': (
-        '  config.variant = port == 0u ? BCM2711_PIXELVALVE_DSI0 :\n'
-        '                               BCM2711_PIXELVALVE_DSI1;',
+        '  config.variant = profile->variant;',
         '  config.variant = BCM2711_PIXELVALVE_DSI0;',
     ),
     'accept-all-ones-pixelvalve-read': (
@@ -2113,7 +2122,7 @@ raspi4b_pvirq_mutations = {
         '      false)',
     ),
     'accept-unsupported-pixelvalve-board-port': (
-        '         session->port < 2u &&',
+        '         session->port < 5u &&',
         '         true &&',
     ),
     'retain-native-pixelvalve-irq-owner-on-close': (

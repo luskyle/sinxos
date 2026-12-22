@@ -281,8 +281,8 @@ config RASPI4B_PIXELVALVE
 	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
 	default n
 	help
-	  Accept an active validated PV0/DSI0 or PV1/DSI1 resource and its exact
-	  HVS output/channel/FIFO/PPC profile, then give the timing core allowlisted
+	  Accept an active validated PV0..PV4 resource and its exact HVS
+	  output/channel/FIFO/PPC profile, then give the timing core allowlisted
 	  direct register access and an ARM64 delay provider. Start/stop/recovery
 	  reject interrupt context. No clock, power, IRQ, HVS channel or boot call
 	  is supplied.
@@ -295,7 +295,7 @@ config RASPI4B_PIXELVALVE_IRQ
 	default n
 	help
 	  Connect the generic PV IRQ router to exact exclusive GIC attach/detach
-	  and enable/disable operations. Attach accepts only a ready PV0/PV1 board
+	  and enable/disable operations. Attach accepts only a ready PV0..PV4 board
 	  session whose event core targets the same controller. No clock, display
 	  start or boot action is performed; PV1 still requires explicit proof that
 	  the unbound PV4 companion on shared IRQ142 is quiet before enable.
