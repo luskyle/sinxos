@@ -191,6 +191,11 @@ int raspi4b_v3d_cache_invalidate(struct raspi4b_v3d_cache_s *session)
                                       &session->cache);
 }
 
+int raspi4b_v3d_cache_clean(struct raspi4b_v3d_cache_s *session)
+{
+  return bcm2711_v3d_cache_clean(session == NULL ? NULL : &session->cache);
+}
+
 int raspi4b_v3d_cache_close(struct raspi4b_v3d_cache_s *session)
 {
   int ret = bcm2711_v3d_cache_close(session == NULL ? NULL :

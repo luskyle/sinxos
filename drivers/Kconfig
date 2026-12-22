@@ -76,14 +76,14 @@ config BCM2711_V3D_QUEUE
 	depends on ARCH_ARM64 && BCM2711_V3D_IRQ && BCM2711_V3D_MMU
 	default n
 	help
-	  Validate caller-owned bin and render control-list ranges through the
-	  active V3D MMU, including the CLE 256-byte readahead tail, require no
-	  pending owned interrupt and write the public queue registers once for
-	  one job. Completion uses bounded owned-IRQ polling. Timeouts, errors
-	  and uncertain write failures retain FAULT and busy until an explicit
-	  reset acknowledgement. The caller supplies cache invalidation through
-	  an injected callback; no command encoder, allocator or shader ABI is
-	  supplied by this layer.
+	  Validate caller-owned BIN/RENDER control-list ranges through the active
+	  V3D MMU, including the CLE 256-byte readahead tail. Also validate TFU
+	  input/output planes and CSD shader/uniform ranges, require no pending
+	  owned interrupt and write one job's public engine registers. Completion
+	  uses bounded owned-IRQ polling; CSD drains dirty caches after CSDDONE.
+	  Timeouts, errors and uncertain write failures retain FAULT and busy
+	  until explicit reset acknowledgement. The caller supplies cache action
+	  callbacks; no command encoder, allocator or shader ABI is supplied.
 
 config BCM2711_V3D_CACHE
 	bool "Broadcom BCM2711 V3D 4.2 GPU cache invalidation"
@@ -94,7 +94,9 @@ config BCM2711_V3D_CACHE
 	  waits with a bound for prior flush and write-combiner activity, triggers
 	  an L2T flush, then invalidates texture, data, uniform and instruction
 	  slices. Cache invalidation is an action, so close drains activity and
-	  releases ownership without restoring stale cache contents.
+	  releases ownership without restoring stale cache contents. Clean writes
+	  back the TMU write combiner and L2T with bounded completion polling for
+	  CSD result visibility.
 
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"

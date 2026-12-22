@@ -30,6 +30,10 @@
 #define V3D_CLE_CT1QEA       0x16cu
 #define V3D_CLE_CT0QMA       0x170u
 #define V3D_CLE_CT0QMS       0x174u
+#define V3D_TFU_FIRST        0x408u
+#define V3D_TFU_LAST         0x430u
+#define V3D_CSD_CFG0         0x904u
+#define V3D_CSD_CFG6         0x91cu
 
 /* V3D 4.2 command-list packet opcodes from the public Mesa cle XML:
  * NOP is code 1 and End of Rendering is code 13. Both are one-byte packets
@@ -58,10 +62,15 @@ static bool v3d_queue_address(uintptr_t address)
       return false;
     }
   offset = (uint32_t)(address - V3D_CORE0_BASE);
+  if (offset >= V3D_TFU_FIRST && offset <= V3D_TFU_LAST)
+    {
+      return true;
+    }
   return offset == V3D_CLE_CT0QTS || offset == V3D_CLE_CT0QBA ||
          offset == V3D_CLE_CT1QBA || offset == V3D_CLE_CT0QEA ||
          offset == V3D_CLE_CT1QEA || offset == V3D_CLE_CT0QMA ||
-         offset == V3D_CLE_CT0QMS;
+         offset == V3D_CLE_CT0QMS ||
+         (offset >= V3D_CSD_CFG0 && offset <= V3D_CSD_CFG6);
 }
 
 static int v3d_queue_native_write32(void *context, uintptr_t address,
@@ -86,6 +95,17 @@ static void v3d_queue_native_delay(void *context, unsigned int microseconds)
     }
 }
 
+static int v3d_queue_native_clean(void *context)
+{
+  struct raspi4b_v3d_queue_s *session = context;
+
+  if (session == NULL || session->cache == NULL)
+    {
+      return -EINVAL;
+    }
+  return raspi4b_v3d_cache_clean(session->cache);
+}
+
 static int v3d_queue_native_invalidate(void *context)
 {
   struct raspi4b_v3d_queue_s *session = context;
@@ -101,7 +121,8 @@ static const struct bcm2711_v3d_queue_ops_s g_v3d_queue_ops =
 {
   .write32 = v3d_queue_native_write32,
   .delay_us = v3d_queue_native_delay,
-  .invalidate_caches = v3d_queue_native_invalidate
+  .invalidate_caches = v3d_queue_native_invalidate,
+  .clean_caches = v3d_queue_native_clean
 };
 
 static int v3d_queue_precondition(void)

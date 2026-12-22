@@ -2151,3 +2151,19 @@ ASan/UBSan、配置隔离及默认真机/QEMU/专用 ARM64 evidence 构建通过
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-cache-20261222-arm64`。
 尚无真机缓存、队列、FRDONE、渲染或媒体验收，`hardware_verified=false`，
 全部 20 类硬件目标仍未完成。
+
+2026-12-22 BCM2711 V3D TFU/CSD 与缓存写回：队列扩展为 BIN、RENDER、TFU、CSD
+四类单作业。TFU 校验输入/可选色度/输出范围的 MMU 映射、宽高、图块格式与
+coefficient，按公开顺序写 TFU 寄存器并以 `TFUC` 完成。CSD 校验三维工作组、
+shader 低 29 位地址及 uniform 映射，按 `CFG1..6→CFG0` 启动，并在 `CSDDONE`
+后执行新增的有界 cache clean（`TMUWCF` → `L2TFLS|FLM_CLEAN`）才发布完成。
+Pi 4B 写白名单加入 core0 TFU/CSD 精确窗口并共用 cache 回调。新增 cache clean
+及 TFU/CSD 的 ASan/UBSan、故障和恢复测试，累计九份 cache、十三份 queue 反向
+控制被拒绝；完整配置隔离及默认真机/QEMU/专用 ARM64 evidence 构建通过。
+evidence 编入 866 个唯一源文件，ELF/raw SHA-256 为
+`4fafe14200522cb04901875a7ccc3fea4c549320612ecf683924fa8248051ad0` 与
+`8879cf09eb8a327e3cd152e388b8bd657dcc89b66fb423bbf4fc5047541a8a91`；
+三个 ELF 无未解析符号，默认/QEMU 无 V3D 符号或诊断字符串。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-tfu-csd-20261222-arm64`。
+尚无真机 TFU/CSD、缓存回写、渲染或媒体验收，`hardware_verified=false`，
+全部 20 类硬件目标仍未完成。

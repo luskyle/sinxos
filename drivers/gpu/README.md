@@ -155,8 +155,16 @@ raw 镜像为
 `CT0QMA→CT0QMS→CT0QTS(enable)→CT0QBA→CT0QEA`，RENDER 按
 `CT1QBA→CT1QEA` 写入精确的 core0 寄存器。
 
+TFU 作业要求无控制列表参数，校验输入图像 `IIA`、可选 `ICA/IUA` 和输出
+`IOA` 的完整可读/可写映射、宽高上界、V3D 4.2 输入/输出图块格式及 coefficient
+一致性。它按 `IIA→IIS→ICA→IUA→IOA→IOS→COEF0→可选COEF1..3→ICFG|IOC`
+写入并以 hub `TFUC` 完成。CSD 作业要求三个维度均有工作组、校验低 29 位 shader
+地址和 4 字节对齐的 uniform 地址映射，再按 `CFG1..6→CFG0` 启动并以 core
+`CSDDONE` 完成；完成后必须先成功执行 cache clean，才发布完成。
+
 等待使用有界微秒轮询并消费全部拥有的事件：BIN 只接受 `FLDONE`，RENDER
-只接受 `FRDONE`；`OUTOMEM` 返回 `-ENOSPC`，GMPV、MMU 错误、其他拥有事件
+只接受 `FRDONE`，TFU 接受 `TFUC`，CSD 接受 `CSDDONE`；`OUTOMEM` 返回
+`-ENOSPC`，GMPV、MMU 错误、其他拥有事件
 或 IRQ 故障返回错误。超时、等待错误和寄存器写入失败都会锁存 FAULT 并保留
 busy，因为 GPU 可能仍会执行或已经接受启动写。只有外部已验证 V3D reset 后
 调用 `bcm2711_v3d_queue_acknowledge_reset` 才能清除该状态；健康 close 拒绝
@@ -197,6 +205,10 @@ buffer 前返回 SKIP。
 slice caches。V3D 4.2 不使用旧代 L3 flush 或 L2C invalidate。硬件在异步 L2T
 flush 期间阻塞后续访问，队列可继续提交。
 
+`bcm2711_v3d_cache_clean` 是 CSD 输出可见性的回写动作：先写 `TMUWCF` 并有界
+等待清零，再写 `L2TFLS|FLM_CLEAN` 并有界等待 L2T flush 完成。它不清除有效
+缓存行，也不覆盖队列对 `invalidate` 的所有权与错误隔离。
+
 任意读取、等待或写入失败锁存 FAULT。缓存失效是动作而不是配置，不存在可
 恢复的旧缓存内容；健康 close 与 recover_close 会在有界等待排空已触发的
 flush/写合并活动后释放所有权。缓存回调失败会使队列提交锁存 FAULT 但不置
@@ -217,4 +229,30 @@ L2T→slice 写序、第二次失效前排空、关闭排空、逐写失败、�
 字符串。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-cache-20261222-arm64`。
 真机尚未验收缓存 flush、异步阻塞、FRDONE 或恢复行为，
+`hardware_verified=false`。
+
+## V3D 4.2 TFU/CSD 队列与缓存回写
+
+queue 枚举现覆盖 BIN、RENDER、TFU 与 CSD 四种引擎作业，仍一次只允许一个
+未完成作业。TFU/CSD 描述符由调用者给出，驱动不做 shader 编译或通用 VA 分配，
+但会拒绝越界、错误格式、空工作组、未对齐地址和未映射 buffer。TFU 与 CSD
+仍先执行 L2T/slice cache invalidate；CSD 在 `CSDDONE` 后必须成功完成 TMU
+write-combiner/L2T clean，否则队列保留 `busy+FAULT` 并要求外部 reset 确认。
+
+Pi 4B 队列原生写白名单扩展到 core0 TFU `0x408..0x430` 与 CSD `0x904..0x91c`，
+并接入同一 cache clean 回调。主机模型新增 TFU 图块/地址/coefficient 校验、
+精确写序和 `TFUC`，CSD 工作组/shader/uniform 校验、`CFG1..6→CFG0`、
+`CSDDONE` 后回写及 clean 失败恢复；cache 模型新增 TMUWCF→L2T clean、逐写失败
+和超时。累计九份 cache、十三份 queue 源码突变全部被拒绝。
+
+本阶段最终 ARM64 evidence 编入 866 个唯一源文件，ELF/raw SHA-256 为
+`4fafe14200522cb04901875a7ccc3fea4c549320612ecf683924fa8248051ad0` 与
+`8879cf09eb8a327e3cd152e388b8bd657dcc89b66fb423bbf4fc5047541a8a91`；
+默认真机/QEMU ELF SHA-256 为
+`7e6edeff8ceb4f24c526f4dcfdaa3bffde5fa041a6b4888d181687d1c3ed2b08` 与
+`5527492c58bd92d65c1ff42edb6ead006d1120a9a1ee55021605060b4aca4297`。
+三个 ELF 的 `nm -u` 均为空，默认/QEMU 镜像无 V3D 符号或 `V3DQUEUETEST`
+字符串。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-tfu-csd-20261222-arm64`。
+真机尚未验收 TFU 拷贝、CSD shader、缓存回写或 TFUC/CSDDONE，
 `hardware_verified=false`。

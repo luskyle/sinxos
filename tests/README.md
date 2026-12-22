@@ -3296,3 +3296,20 @@ ELF/raw SHA-256 为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-cache-20261222-arm64`。
 尚无真机 L2T/slice 动作、异步阻塞、FRDONE、渲染或视频编解码验收，
 `hardware_verified=false`。
+
+BCM2711 V3D TFU/CSD 与缓存回写回归（2026-12-22）：
+`test_bcm2711_v3d_queue.c`新增 TFU 控制描述校验、输入/输出平面 MMU 权限、
+图块格式、coefficient、精确写序和 `TFUC` 完成；CSD 三维工作组、低 29 位 shader
+与 uniform 映射、`CFG1..6→CFG0`、`CSDDONE`、完成后 clean、clean 失败保留
+`busy+FAULT` 以及 reset 确认。`test_bcm2711_v3d_cache.c`新增 `TMUWCF` 清零、
+`L2TFLS|FLM_CLEAN` 写回与等待、逐写失败、最终阈值和恢复。新增 cache clean
+三份及 queue TFU/CSD/clean 四份反向控制，使 cache/queue 分别为九/十三份，
+累计 55 份 V3D 相关反向控制；完整配置隔离、默认真机/QEMU 和
+`--v3d-queue-test --evidence` ARM64 构建通过。evidence 编入 866 个唯一源文件，
+ELF/raw SHA-256 为
+`4fafe14200522cb04901875a7ccc3fea4c549320612ecf683924fa8248051ad0` 与
+`8879cf09eb8a327e3cd152e388b8bd657dcc89b66fb423bbf4fc5047541a8a91`；
+三个 ELF 均无未解析符号，默认/QEMU 镜像无 V3D 符号或 `V3DQUEUETEST`。
+证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-tfu-csd-20261222-arm64`。
+尚无真机 TFU 拷贝、CSD shader、缓存回写或真实中断验收，`hardware_verified=false`。

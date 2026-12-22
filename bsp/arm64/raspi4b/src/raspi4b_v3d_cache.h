@@ -15,5 +15,6 @@ struct raspi4b_v3d_cache_s
 int raspi4b_v3d_cache_initialize(struct raspi4b_v3d_cache_s *session);
 int raspi4b_v3d_cache_start(struct raspi4b_v3d_cache_s *session);
 int raspi4b_v3d_cache_invalidate(struct raspi4b_v3d_cache_s *session);
+int raspi4b_v3d_cache_clean(struct raspi4b_v3d_cache_s *session);
 int raspi4b_v3d_cache_close(struct raspi4b_v3d_cache_s *session);
 int raspi4b_v3d_cache_recover_close(struct raspi4b_v3d_cache_s *session);

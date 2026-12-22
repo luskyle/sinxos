@@ -38,10 +38,26 @@
 #define V3D_CLE_CT0QMS     0x174u
 #define V3D_CLE_CT0QTS_ENABLE (1u << 1)
 
+#define V3D_TFU_ICFG       0x408u
+#define V3D_TFU_IIA        0x40cu
+#define V3D_TFU_ICA        0x410u
+#define V3D_TFU_IIS        0x414u
+#define V3D_TFU_IUA        0x418u
+#define V3D_TFU_IOA        0x41cu
+#define V3D_TFU_IOS        0x420u
+#define V3D_TFU_COEF0      0x424u
+#define V3D_TFU_COEF1      0x428u
+#define V3D_TFU_COEF2      0x42cu
+#define V3D_TFU_COEF3      0x430u
+#define V3D_CSD_CFG0       0x904u
+#define V3D_CSD_CFG6       0x91cu
+
 #define V3D_INT_FRDONE     (1u << 0)
 #define V3D_INT_FLDONE     (1u << 1)
 #define V3D_INT_OUTOMEM    (1u << 2)
 #define V3D_INT_GMPV       (1u << 5)
+#define V3D_INT_CSDDONE    (1u << 7)
+#define V3D_HUB_INT_TFUC   (1u << 1)
 #define V3D_HUB_INT_MMU_CAP (1u << 3)
 #define V3D_HUB_INT_MMU_PTI (1u << 4)
 #define V3D_HUB_INT_MMU_WRV (1u << 5)
@@ -67,10 +83,12 @@ struct fake_queue_s
   unsigned int qwrite_calls;
   unsigned int delay_calls;
   unsigned int invalidate_calls;
+  unsigned int clean_calls;
   uintptr_t qwrite_address[MAX_WRITES];
   uint32_t qwrite_value[MAX_WRITES];
   int fail_qwrite_index;
   int invalidate_error;
+  int clean_error;
   bool attached;
   bool enabled;
   bool in_irq;
@@ -363,11 +381,21 @@ static int fake_queue_invalidate(void *context)
   return fake->invalidate_error;
 }
 
+static int fake_queue_clean(void *context)
+{
+  struct fake_queue_s *fake = context;
+
+  assert(fake == g_fake);
+  fake->clean_calls++;
+  return fake->clean_error;
+}
+
 static const struct bcm2711_v3d_queue_ops_s g_queue_ops =
 {
   .write32 = fake_queue_write32,
   .delay_us = fake_queue_delay,
-  .invalidate_caches = fake_queue_invalidate
+  .invalidate_caches = fake_queue_invalidate,
+  .clean_caches = fake_queue_clean
 };
 
 static int deliver_irq(struct fake_queue_s *fake, uint32_t core,
@@ -450,6 +478,40 @@ static struct bcm2711_v3d_queue_submit_s bin_submit(void)
   return submit;
 }
 
+static struct bcm2711_v3d_queue_submit_s tfu_submit(void)
+{
+  struct bcm2711_v3d_queue_submit_s submit;
+
+  memset(&submit, 0, sizeof(submit));
+  submit.kind = BCM2711_V3D_QUEUE_TFU;
+  submit.args.tfu.icfg = 0;
+  submit.args.tfu.iia = 0x1000u;
+  submit.args.tfu.iia_bytes = 0x40u;
+  submit.args.tfu.iis = 4u;
+  submit.args.tfu.ioa = 0x4000u | (3u << 3);
+  submit.args.tfu.ioa_bytes = 0x40u;
+  submit.args.tfu.ios = (4u << 16) | 4u;
+  return submit;
+}
+
+static struct bcm2711_v3d_queue_submit_s csd_submit(void)
+{
+  struct bcm2711_v3d_queue_submit_s submit;
+
+  memset(&submit, 0, sizeof(submit));
+  submit.kind = BCM2711_V3D_QUEUE_CSD;
+  submit.args.csd.cfg[0] = 1u << 16;
+  submit.args.csd.cfg[1] = 1u << 16;
+  submit.args.csd.cfg[2] = 1u << 16;
+  submit.args.csd.cfg[3] = (1u << 8) | 4u;
+  submit.args.csd.cfg[4] = 0;
+  submit.args.csd.cfg[5] = 0x20000000u | 0x8000u;
+  submit.args.csd.cfg[6] = 0x1000u;
+  submit.args.csd.shader_bytes = 8u;
+  submit.args.csd.uniforms_bytes = 0x40u;
+  return submit;
+}
+
 static void test_initialize_and_context(void)
 {
   struct bcm2711_v3d_queue_ops_s ops;
@@ -464,7 +526,7 @@ static void test_initialize_and_context(void)
                                       &fake.mmu, &fake.irq) == -EINVAL);
   assert(bcm2711_v3d_queue_initialize(&session, NULL, &fake, CORE_BASE,
                                       &fake.mmu, &fake.irq) == -EINVAL);
-  for (index = 0; index < 3; index++)
+  for (index = 0; index < 4; index++)
     {
       ops = g_queue_ops;
       if (index == 0)
@@ -475,9 +537,13 @@ static void test_initialize_and_context(void)
         {
           ops.delay_us = NULL;
         }
-      else
+      else if (index == 2)
         {
           ops.invalidate_caches = NULL;
+        }
+      else
+        {
+          ops.clean_caches = NULL;
         }
       assert(bcm2711_v3d_queue_initialize(&session, &ops, &fake, CORE_BASE,
                                           &fake.mmu, &fake.irq) == -EINVAL);
@@ -722,6 +788,183 @@ static void test_register_sequences(void)
          !fake.queue.fault);
 }
 
+static void test_tfu_csd_validation(void)
+{
+  struct bcm2711_v3d_queue_submit_s submit;
+  struct fake_queue_s fake;
+
+  reset_healthy(&fake);
+  submit = tfu_submit();
+  submit.start = 0x1000u;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = tfu_submit();
+  submit.args.tfu.iia = 0;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = tfu_submit();
+  submit.args.tfu.iia_bytes = 0;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = tfu_submit();
+  submit.args.tfu.iia++;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = tfu_submit();
+  submit.args.tfu.ica = 0x8000u;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = tfu_submit();
+  submit.args.tfu.ioa = 0x4000u;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = tfu_submit();
+  submit.args.tfu.ios &= 0xffff0000u;
+  expect_rejected(&fake, &submit, -ERANGE);
+  submit = tfu_submit();
+  submit.args.tfu.ios = ((BCM2711_V3D_TFU_MAX_DIM + 1u) << 16) | 4u;
+  expect_rejected(&fake, &submit, -ERANGE);
+  submit = tfu_submit();
+  submit.args.tfu.icfg = 1u << 18;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = tfu_submit();
+  submit.args.tfu.coef[1] = 1;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = tfu_submit();
+  submit.args.tfu.ioa = 0xa000u | (3u << 3);
+  expect_rejected(&fake, &submit, -EACCES);
+  submit = tfu_submit();
+  submit.args.tfu.ioa = 0x20000u | (3u << 3);
+  expect_rejected(&fake, &submit, -EFAULT);
+  submit = tfu_submit();
+  submit.args.tfu.ica = 0x20000u;
+  submit.args.tfu.ica_bytes = 0x40u;
+  expect_rejected(&fake, &submit, -EFAULT);
+
+  submit = csd_submit();
+  submit.start = 4;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = csd_submit();
+  submit.args.csd.cfg[0] &= 0xffffu;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = csd_submit();
+  submit.args.csd.cfg[1] &= 0xffffu;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = csd_submit();
+  submit.args.csd.cfg[2] &= 0xffffu;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = csd_submit();
+  submit.args.csd.cfg[5] = 0x20000000u;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = csd_submit();
+  submit.args.csd.cfg[5] = 0x20008004u;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = csd_submit();
+  submit.args.csd.shader_bytes = 4;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = csd_submit();
+  submit.args.csd.cfg[6] = 0;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = csd_submit();
+  submit.args.csd.cfg[6] = 0x1001u;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = csd_submit();
+  submit.args.csd.uniforms_bytes = 0;
+  expect_rejected(&fake, &submit, -EINVAL);
+  submit = csd_submit();
+  submit.args.csd.cfg[5] = 0x20020000u;
+  expect_rejected(&fake, &submit, -EFAULT);
+  submit = csd_submit();
+  submit.args.csd.cfg[6] = 0x20000u;
+  expect_rejected(&fake, &submit, -EFAULT);
+  assert(fake.qwrite_calls == 0 && fake.invalidate_calls == 0 &&
+         fake.clean_calls == 0);
+}
+
+static void test_tfu_csd_submission(void)
+{
+  struct bcm2711_v3d_queue_submit_s submit;
+  struct fake_queue_s fake;
+  static const uintptr_t tfu_offsets[] =
+  {
+    V3D_TFU_IIA, V3D_TFU_IIS, V3D_TFU_ICA, V3D_TFU_IUA, V3D_TFU_IOA,
+    V3D_TFU_IOS, V3D_TFU_COEF0, V3D_TFU_COEF1, V3D_TFU_COEF2,
+    V3D_TFU_COEF3, V3D_TFU_ICFG
+  };
+
+  reset_healthy(&fake);
+  submit = tfu_submit();
+  submit.args.tfu.ica = 0x8000u;
+  submit.args.tfu.ica_bytes = 0x40u;
+  submit.args.tfu.iua = 0x8000u;
+  submit.args.tfu.iua_bytes = 0x40u;
+  submit.args.tfu.coef[0] = BCM2711_V3D_TFU_COEF0_USECOEF | 0x11u;
+  submit.args.tfu.coef[1] = 0x22u;
+  submit.args.tfu.coef[2] = 0x33u;
+  submit.args.tfu.coef[3] = 0x44u;
+  assert(bcm2711_v3d_queue_submit(&fake.queue, &submit) == 0);
+  assert(fake.invalidate_calls == 1 && fake.clean_calls == 0 &&
+         fake.queue.busy && fake.queue.active_kind == BCM2711_V3D_QUEUE_TFU &&
+         fake.queue.start == 0 && fake.queue.end == 0 &&
+         fake.queue.completion_mask == 0 &&
+         fake.queue.completion_hub_mask == V3D_HUB_INT_TFUC &&
+         fake.qwrite_calls == 11);
+  for (unsigned int i = 0; i < 11; i++)
+    {
+      assert(fake.qwrite_address[i] == CORE_BASE + tfu_offsets[i]);
+    }
+  assert(fake.qwrite_value[0] == submit.args.tfu.iia &&
+         fake.qwrite_value[1] == submit.args.tfu.iis &&
+         fake.qwrite_value[2] == submit.args.tfu.ica &&
+         fake.qwrite_value[3] == submit.args.tfu.iua &&
+         fake.qwrite_value[4] == submit.args.tfu.ioa &&
+         fake.qwrite_value[5] == submit.args.tfu.ios &&
+         fake.qwrite_value[6] == submit.args.tfu.coef[0] &&
+         fake.qwrite_value[7] == submit.args.tfu.coef[1] &&
+         fake.qwrite_value[8] == submit.args.tfu.coef[2] &&
+         fake.qwrite_value[9] == submit.args.tfu.coef[3] &&
+         fake.qwrite_value[10] == (submit.args.tfu.icfg | 1u));
+  assert(deliver_irq(&fake, 0, V3D_HUB_INT_TFUC) == 0);
+  assert(bcm2711_v3d_queue_wait(&fake.queue, 4) == 0);
+  assert(!fake.queue.busy && fake.queue.completed == 1 &&
+         fake.queue.completion_hub_mask == 0 &&
+         fake.queue.completion_hub_observed == V3D_HUB_INT_TFUC &&
+         fake.clean_calls == 0);
+
+  reset_healthy(&fake);
+  submit = csd_submit();
+  assert(bcm2711_v3d_queue_submit(&fake.queue, &submit) == 0);
+  assert(fake.invalidate_calls == 1 && fake.queue.busy &&
+         fake.queue.active_kind == BCM2711_V3D_QUEUE_CSD &&
+         fake.queue.completion_mask == V3D_INT_CSDDONE &&
+         fake.queue.completion_hub_mask == 0 && fake.qwrite_calls == 7);
+  for (unsigned int i = 0; i < 6; i++)
+    {
+      assert(fake.qwrite_address[i] ==
+               CORE_BASE + V3D_CSD_CFG0 + 4u * (i + 1u));
+      assert(fake.qwrite_value[i] == submit.args.csd.cfg[i + 1u]);
+    }
+  assert(fake.qwrite_address[6] == CORE_BASE + V3D_CSD_CFG0 &&
+         fake.qwrite_value[6] == submit.args.csd.cfg[0]);
+  assert(deliver_irq(&fake, V3D_INT_CSDDONE, 0) == 0);
+  assert(bcm2711_v3d_queue_wait(&fake.queue, 4) == 0);
+  assert(!fake.queue.busy && fake.queue.completed == 1 &&
+         fake.queue.completion_observed == V3D_INT_CSDDONE &&
+         fake.clean_calls == 1);
+
+  reset_healthy(&fake);
+  submit = csd_submit();
+  fake.clean_error = -EIO;
+  assert(bcm2711_v3d_queue_submit(&fake.queue, &submit) == 0);
+  assert(deliver_irq(&fake, V3D_INT_CSDDONE, 0) == 0);
+  assert(bcm2711_v3d_queue_wait(&fake.queue, 4) == -EIO);
+  assert(fake.queue.fault && fake.queue.busy && fake.clean_calls == 1 &&
+         fake.queue.completed == 0);
+  assert(bcm2711_v3d_queue_acknowledge_reset(&fake.queue) == 0);
+  assert(bcm2711_v3d_queue_recover_close(&fake.queue) == 0);
+
+  reset_healthy(&fake);
+  submit = tfu_submit();
+  assert(bcm2711_v3d_queue_submit(&fake.queue, &submit) == 0);
+  assert(deliver_irq(&fake, 0, V3D_HUB_INT_MMU_CAP) == 0);
+  assert(bcm2711_v3d_queue_wait(&fake.queue, 4) == -EIO);
+  assert(fake.queue.fault && fake.queue.busy && fake.clean_calls == 0);
+}
+
 static void expect_wait_fault(struct fake_queue_s *fake,
                               const struct bcm2711_v3d_queue_submit_s *submit,
                               uint32_t core, uint32_t hub, int expected)
@@ -878,6 +1121,8 @@ int main(void)
   test_initialize_and_context();
   test_submit_validation();
   test_register_sequences();
+  test_tfu_csd_validation();
+  test_tfu_csd_submission();
   test_wait_errors();
   test_timeout_reset_and_close();
   test_register_write_failures();

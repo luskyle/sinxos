@@ -17,6 +17,7 @@
 #define V3D_L2TCACTL_TMUWCF       (UINT32_C(1) << 8)
 #define V3D_L2TCACTL_FLM_MASK     (UINT32_C(3) << 1)
 #define V3D_L2TCACTL_FLM_FLUSH    UINT32_C(0)
+#define V3D_L2TCACTL_FLM_CLEAN    UINT32_C(2)
 #define V3D_L2TCACTL_L2TFLS       (UINT32_C(1) << 0)
 #define V3D_L2TCACTL_BUSY_MASK \
   (V3D_L2TCACTL_L2TFLS | V3D_L2TCACTL_TMUWCF)
@@ -53,7 +54,8 @@ static int cache_fault(struct bcm2711_v3d_cache_s *session, int error)
   return error;
 }
 
-static int cache_idle(struct bcm2711_v3d_cache_s *session)
+static int cache_wait_clear(struct bcm2711_v3d_cache_s *session,
+                            uint32_t mask)
 {
   uint32_t value;
   unsigned int i;
@@ -66,7 +68,7 @@ static int cache_idle(struct bcm2711_v3d_cache_s *session)
         {
           return cache_fault(session, ret);
         }
-      if ((value & V3D_L2TCACTL_BUSY_MASK) == 0)
+      if ((value & mask) == 0)
         {
           return 0;
         }
@@ -161,7 +163,7 @@ int bcm2711_v3d_cache_invalidate(struct bcm2711_v3d_cache_s *session)
       return -EINVAL;
     }
 
-  ret = cache_idle(session);
+  ret = cache_wait_clear(session, V3D_L2TCACTL_BUSY_MASK);
   if (ret == 0)
     {
       ret = cache_write(session, V3D_CTL_L2TCACTL,
@@ -177,6 +179,50 @@ int bcm2711_v3d_cache_invalidate(struct bcm2711_v3d_cache_s *session)
       return cache_fault(session, ret);
     }
   session->invalidations++;
+  return 0;
+}
+
+int bcm2711_v3d_cache_clean(struct bcm2711_v3d_cache_s *session)
+{
+  int ret;
+
+  if (!cache_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!session->active)
+    {
+      return -EINVAL;
+    }
+
+  ret = cache_write(session, V3D_CTL_L2TCACTL, V3D_L2TCACTL_TMUWCF);
+  if (ret == 0)
+    {
+      ret = cache_wait_clear(session, V3D_L2TCACTL_TMUWCF);
+    }
+  if (ret == 0)
+    {
+      ret = cache_write(session, V3D_CTL_L2TCACTL,
+                        V3D_L2TCACTL_L2TFLS |
+                        (V3D_L2TCACTL_FLM_CLEAN << 1));
+    }
+  if (ret == 0)
+    {
+      ret = cache_wait_clear(session, V3D_L2TCACTL_L2TFLS);
+    }
+  if (ret < 0)
+    {
+      return cache_fault(session, ret);
+    }
+  session->cleans++;
   return 0;
 }
 
@@ -198,7 +244,7 @@ int bcm2711_v3d_cache_close(struct bcm2711_v3d_cache_s *session)
     }
   if (session->active)
     {
-      ret = cache_idle(session);
+      ret = cache_wait_clear(session, V3D_L2TCACTL_BUSY_MASK);
       if (ret < 0)
         {
           return ret;
@@ -222,7 +268,7 @@ int bcm2711_v3d_cache_recover_close(struct bcm2711_v3d_cache_s *session)
     }
   if (session->active)
     {
-      ret = cache_idle(session);
+      ret = cache_wait_clear(session, V3D_L2TCACTL_BUSY_MASK);
       if (ret < 0)
         {
           return ret;

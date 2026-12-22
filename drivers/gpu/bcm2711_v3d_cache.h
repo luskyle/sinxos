@@ -21,8 +21,9 @@ struct bcm2711_v3d_cache_ops_s
  * activity, triggers an L2T flush, then invalidates the texture, data,
  * uniform and instruction slice caches. Accesses are stalled by hardware
  * while the triggered L2T flush completes. close and recover_close drain
- * that bounded activity before releasing ownership; there are no cache
- * configuration values to restore. */
+ * that bounded activity before releasing ownership. clean separately writes
+ * back the TMU combiner and L2T for compute result visibility. There are no
+ * persistent cache configuration values to restore. */
 struct bcm2711_v3d_cache_s
 {
   struct bcm2711_v3d_cache_s *identity;
@@ -30,6 +31,7 @@ struct bcm2711_v3d_cache_s
   void *context;
   uintptr_t core_base;
   uint64_t invalidations;
+  uint64_t cleans;
   int last_error;
   bool ready;
   bool active;
@@ -41,5 +43,6 @@ int bcm2711_v3d_cache_initialize(struct bcm2711_v3d_cache_s *session,
                                  void *context, uintptr_t core_base);
 int bcm2711_v3d_cache_start(struct bcm2711_v3d_cache_s *session);
 int bcm2711_v3d_cache_invalidate(struct bcm2711_v3d_cache_s *session);
+int bcm2711_v3d_cache_clean(struct bcm2711_v3d_cache_s *session);
 int bcm2711_v3d_cache_close(struct bcm2711_v3d_cache_s *session);
 int bcm2711_v3d_cache_recover_close(struct bcm2711_v3d_cache_s *session);

@@ -40,7 +40,7 @@
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层、BSP设备组合层、节点/late-init注册组合，以及显式i2c0mux通道已有模型（ARM64链接通过但目前DTB节点禁用）；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，新增默认关闭SPI_DRIVER错误返回型字符上层、normal SPI节点/late-init组合及显式AUX SPI1字符节点（ARM64链接通过但目前DTB全禁用）；尚无真实外设传输或旧void spi_dev_s接入。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。；新增CPRMAN固定振荡器PWM clock30适配器模型与ARM64链接，未接完整平台/真机。 | 时钟、引脚控制、外设 |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
-| GPU 和视频编解码             | **进行中，主机与 ARM64 构建验证，真机未验收**：V3D 4.2 识别、GRAFX/ASB 复位、电源/时钟事务、共享 IRQ106、单级 4 MiB MMU、L2T/slice GPU 缓存失效及单作业控制列表队列均已实现。队列先调用缓存失效，再校验列表/256 字节 CLE 预读、MMU 权限与旧 IRQ，按公开顺序写 BIN/RENDER 寄存器并有界等待对应完成位；错误/超时/写入不确定时保留 busy+FAULT 到显式 reset 确认。`--v3d-queue-test` 用三字节 NOP+End of Rendering 只读列表验证缓存、MMU、IRQ106 与恢复。尚无真机验收，图形命令编码、完整调度和视频编解码仍缺。 | 在受控overlay验证真实缓存、IRQ/MMU/队列与内存一致性，再实现图形命令编码/ABI、完整作业调度及 rpivid/媒体解码。 |
+| GPU 和视频编解码             | **进行中，主机与 ARM64 构建验证，真机未验收**：V3D 4.2 识别、GRAFX/ASB 复位、电源/时钟事务、共享 IRQ106、单级 4 MiB MMU、L2T/slice 失效与写回、BIN/RENDER/TFU/CSD 单作业队列均已实现。队列先失效缓存，校验控制列表/256 字节预读、TFU 图块或 CSD shader/uniform 映射，再按引擎公开顺序写寄存器；等待对应完成位，CSD 在 `CSDDONE` 后回写缓存。错误/超时/写入不确定时保留 busy+FAULT 到显式 reset 确认。`--v3d-queue-test` 用只读 NOP+End of Rendering 列表验证缓存、MMU、IRQ106 与恢复。尚无真机验收，图形命令编码、完整调度和视频编解码仍缺。 | 在受控overlay验证真实缓存、TFU/CSD、IRQ/MMU/队列与内存一致性，再实现图形命令编码/ABI、完整作业调度及 rpivid/媒体解码。 |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
 | 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字，并新增显式受控会话、健康/重复筛选与原控制恢复模型。默认关闭的 RNG200 播种 ChaCha20 快速密钥擦除核心和显式 boot 路径可发布只读 `/dev/random`、`/dev/urandom`；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 监控状态机与 Pi 4B 独立 work queue worker 已实现周期采样、迟滞、回调、停止、FAULT/恢复和故障保留。 | RNG200 播种随机设备尚未真机验收，也无独立熵质量估计、密码学认证或侧信道测量；thermal 已有监控与显式协作 worker，但尚无告警传输、CPU 降频/冷却执行、boot 启动或长期真机连续验收。；新增默认关闭热保护转换计数guard与显式boot启动，未接告警/降频/冷却执行器或真机连续验收。 | RNG/thermal 实际执行器与真机长期验收尚未完成。 |
 | 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现；默认关闭的显式 LED 控制会话和 `leds` 命令支持安全输出门禁、快照/回读/恢复模型。 | LED 真机写入尚未验收；不改变 GPIO 方向/稳压器/时钟，尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
@@ -9568,4 +9568,32 @@ flush 排空、异步关闭排空、逐写失败、读取错误、1000 次超时
 字符串。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-cache-20261222-arm64`。
 尚无真机缓存动作、异步阻塞、真实 FRDONE、渲染或视频编解码验收，
+`hardware_verified=false`，全部 20 类硬件目标仍未完成。
+
+2026-12-22 BCM2711 V3D TFU/CSD 队列与缓存写回（主机与 ARM64 构建验证，真机尚未验收）：
+队列扩展为 BIN、RENDER、TFU、CSD 四类单作业。TFU 要求无控制列表参数，校验
+`IIA`、可选 `ICA/IUA` 和 `IOA` 的 MMU 完整范围、宽高上界、V3D 4.2 输入/输出
+图块格式及 coefficient，按 `IIA→IIS→ICA→IUA→IOA→IOS→COEF0→可选COEF1..3→ICFG`
+写寄存器并以 hub `TFUC` 完成。CSD 校验三个维度工作组、低 29 位 shader 地址和
+4 字节对齐 uniform 地址范围，按 `CFG1..6→CFG0` 启动并以 core `CSDDONE` 完成。
+
+缓存控制器新增有界 clean：写 `TMUWCF` 等待清零，再写 `L2TFLS|FLM_CLEAN` 等待
+回写完成。CSD 只有在 `CSDDONE` 后的 clean 成功才发布完成；clean 失败保留
+`busy+FAULT`，与作业超时一样必须外部 reset 后显式确认。Pi 4B 原生队列写白名单
+加入 core0 TFU `0x408..0x430` 与 CSD `0x904..0x91c`，并使用同一 cache clean
+回调。
+
+主机 ASan/UBSan 覆盖 TFU/CSD 参数/MMU/写序/完成位/异常事件和 CSD clean 失败；
+cache 新增 clean 写序、写失败和恢复。累计九份 cache、十三份 queue 反向控制均
+被断言拒绝。完整配置隔离、默认真机/QEMU 和专用 ARM64 evidence 构建通过；
+evidence 编入 866 个唯一源文件，ELF/raw SHA-256 为
+`4fafe14200522cb04901875a7ccc3fea4c549320612ecf683924fa8248051ad0` 与
+`8879cf09eb8a327e3cd152e388b8bd657dcc89b66fb423bbf4fc5047541a8a91`；
+默认真机/QEMU ELF SHA-256 为
+`7e6edeff8ceb4f24c526f4dcfdaa3bffde5fa041a6b4888d181687d1c3ed2b08` 与
+`5527492c58bd92d65c1ff42edb6ead006d1120a9a1ee55021605060b4aca4297`。
+三个 ELF 的 `nm -u` 均为空，默认/QEMU 镜像无 V3D 符号或 `V3DQUEUETEST`
+字符串。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-tfu-csd-20261222-arm64`。
+尚无真机 TFU 拷贝、CSD shader、缓存回写、TFUC/CSDDONE、渲染或媒体验收，
 `hardware_verified=false`，全部 20 类硬件目标仍未完成。

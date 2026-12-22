@@ -191,14 +191,17 @@ static void test_initialize_and_context(void)
   fake.in_irq = true;
   assert(bcm2711_v3d_cache_start(&session) == -EPERM);
   assert(bcm2711_v3d_cache_invalidate(&session) == -EPERM);
+  assert(bcm2711_v3d_cache_clean(&session) == -EPERM);
   assert(bcm2711_v3d_cache_close(&session) == -EPERM);
   assert(bcm2711_v3d_cache_recover_close(&session) == -EPERM);
   fake.in_irq = false;
   assert(bcm2711_v3d_cache_invalidate(&session) == -EINVAL);
+  assert(bcm2711_v3d_cache_clean(&session) == -EINVAL);
   assert(bcm2711_v3d_cache_close(&session) == 0 &&
          session.identity == NULL);
   assert(bcm2711_v3d_cache_start(&session) == -ENODEV);
   assert(bcm2711_v3d_cache_invalidate(&session) == -ENODEV);
+  assert(bcm2711_v3d_cache_clean(&session) == -ENODEV);
   assert(bcm2711_v3d_cache_close(NULL) == -ENODEV);
 }
 
@@ -299,10 +302,43 @@ static void test_failures_and_recovery(void)
          session.identity == NULL);
 }
 
+static void test_clean(void)
+{
+  struct bcm2711_v3d_cache_s session;
+  struct fake_cache_s fake;
+
+  assert(init_cache(&session, &fake) == 0);
+  assert(bcm2711_v3d_cache_start(&session) == 0);
+  fake.write_calls = 0;
+  fake.action_delay = 2;
+  fake.slice = 0x12345678u;
+  assert(bcm2711_v3d_cache_clean(&session) == 0);
+  assert(session.cleans == 1 && session.invalidations == 0 &&
+         fake.write_calls == 2 &&
+         fake.write_offset[0] == V3D_CTL_L2TCACTL &&
+         fake.write_value[0] == UINT32_C(0x100) &&
+         fake.write_offset[1] == V3D_CTL_L2TCACTL &&
+         fake.write_value[1] == UINT32_C(0x5) &&
+         fake.delay_calls == 2 && fake.slice == 0x12345678u);
+  assert(bcm2711_v3d_cache_close(&session) == 0 &&
+         session.identity == NULL);
+
+  assert(init_cache(&session, &fake) == 0);
+  assert(bcm2711_v3d_cache_start(&session) == 0);
+  fake.write_calls = 0;
+  fake.action_delay = 2;
+  fake.fail_write_index = 1;
+  assert(bcm2711_v3d_cache_clean(&session) == -EIO && session.fault);
+  assert(fake.write_calls == 2 && fake.l2t == 0);
+  fake.fail_write_index = -1;
+  assert(bcm2711_v3d_cache_recover_close(&session) == 0);
+}
+
 int main(void)
 {
   test_initialize_and_context();
   test_invalidate_and_drain();
   test_failures_and_recovery();
+  test_clean();
   return 0;
 }

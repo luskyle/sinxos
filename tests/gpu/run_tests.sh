@@ -218,7 +218,7 @@ mutations = {
         "ret = 0;",
     ),
     "omit-pre-idle": (
-        "ret = cache_idle(session);\n"
+        "ret = cache_wait_clear(session, V3D_L2TCACTL_BUSY_MASK);\n"
         "  if (ret == 0)\n"
         "    {\n"
         "      ret = cache_write(session, V3D_CTL_L2TCACTL,",
@@ -232,12 +232,12 @@ mutations = {
         "        {\n"
         "          return cache_fault(session, ret);\n"
         "        }\n"
-        "      if ((value & V3D_L2TCACTL_BUSY_MASK) == 0)",
+        "      if ((value & mask) == 0)",
         "      if (ret < 0)\n"
         "        {\n"
         "          continue;\n"
         "        }\n"
-        "      if ((value & V3D_L2TCACTL_BUSY_MASK) == 0)",
+        "      if ((value & mask) == 0)",
     ),
     "accept-busy-init": (
         "  if ((value & V3D_L2TCACTL_BUSY_MASK) != 0)\n"
@@ -252,7 +252,7 @@ mutations = {
     "omit-close-drain": (
         "  if (session->active)\n"
         "    {\n"
-        "      ret = cache_idle(session);\n"
+        "      ret = cache_wait_clear(session, V3D_L2TCACTL_BUSY_MASK);\n"
         "      if (ret < 0)\n"
         "        {\n"
         "          return ret;\n"
@@ -269,13 +269,26 @@ mutations = {
         "    }\n"
         "  memset(session, 0, sizeof(*session));",
     ),
+    "wrong-clean-mode": (
+        "#define V3D_L2TCACTL_FLM_CLEAN    UINT32_C(2)",
+        "#define V3D_L2TCACTL_FLM_CLEAN    UINT32_C(0)",
+    ),
+    "omit-tmuwcf": (
+        "ret = cache_write(session, V3D_CTL_L2TCACTL, V3D_L2TCACTL_TMUWCF);",
+        "ret = 0;",
+    ),
+    "omit-clean-wait": (
+        "      ret = cache_wait_clear(session, V3D_L2TCACTL_L2TFLS);",
+        "      ret = 0;",
+    ),
 }
 for name, (old, new) in mutations.items():
     assert source.count(old) >= 1, (name, source.count(old))
     (out / f"cache-{name}.c").write_text(source.replace(old, new, 1))
 PY
 for mutation in omit-l2t-flush omit-slice omit-pre-idle ignore-read-error \
-  accept-busy-init omit-close-drain; do
+  accept-busy-init omit-close-drain wrong-clean-mode omit-tmuwcf \
+  omit-clean-wait; do
   "${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_cache.c" \
     "${tmp}/cache-${mutation}.c" -o "${tmp}/cache-${mutation}"
   if ! expect_assert_failure "${tmp}/cache-${mutation}" \
@@ -305,7 +318,7 @@ mutations = {
     ),
     "accept-unmapped-qma": (
         "ret = bcm2711_v3d_mmu_lookup(session->mmu, submit->qma,\n"
-        "                                  submit->qms, true);",
+        "                               submit->qms, true);",
         "ret = 0;",
     ),
     "ignore-old-irq": (
@@ -315,12 +328,12 @@ mutations = {
         "if (",
     ),
     "wrong-bin-completion": (
-        "expected = V3D_INT_FLDONE;",
-        "expected = V3D_INT_FRDONE;",
+        "expected_core = V3D_INT_FLDONE;",
+        "expected_core = V3D_INT_FRDONE;",
     ),
     "ignore-hub-irq": (
-        "if ((hub & BCM2711_V3D_HUB_IRQ_OWNED) != 0 ||",
-        "hub = 0;\n      if ((hub & BCM2711_V3D_HUB_IRQ_OWNED) != 0 ||",
+        "if ((hub & ~(session->completion_hub_mask | fatal_hub)) != 0)",
+        "hub = 0;\n      if ((hub & ~(session->completion_hub_mask | fatal_hub)) != 0)",
     ),
     "clear-busy-on-timeout": (
         "session->timeouts++;\n"
@@ -356,6 +369,24 @@ mutations = {
         "      return queue_fault(session, ret);\n"
         "    }",
     ),
+    "omit-tfu-coefs": (
+        "  if (ret == 0 &&\n"
+        "      (tfu->coef[0] & BCM2711_V3D_TFU_COEF0_USECOEF) != 0)",
+        "  if (ret == 0 && tfu->coef[0] == 0 &&\n"
+        "      (tfu->coef[0] & BCM2711_V3D_TFU_COEF0_USECOEF) != 0)",
+    ),
+    "omit-csd-clean": (
+        "              ret = session->ops->clean_caches(session->context);",
+        "              ret = 0;",
+    ),
+    "ignore-tfu-hub": (
+        "        expected_hub = V3D_HUB_INT_TFUC;",
+        "        expected_hub = 0;",
+    ),
+    "wrong-csd-completion": (
+        "        expected_core = V3D_INT_CSDDONE;",
+        "        expected_core = V3D_INT_FLDONE;",
+    ),
 }
 for name, (old, new) in mutations.items():
     assert source.count(old) == 1, (name, source.count(old))
@@ -363,7 +394,8 @@ for name, (old, new) in mutations.items():
 PY
 for mutation in accept-unmapped-list ignore-readahead accept-unmapped-qma \
   ignore-old-irq wrong-bin-completion ignore-hub-irq clear-busy-on-timeout \
-  drop-busy-on-write-error ignore-cache-failure; do
+  drop-busy-on-write-error ignore-cache-failure omit-tfu-coefs \
+  omit-csd-clean ignore-tfu-hub wrong-csd-completion; do
   "${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_queue.c" \
     "${tmp}/queue-${mutation}.c" \
     "${root}/drivers/gpu/bcm2711_v3d_irq.c" \

@@ -17,8 +17,8 @@
 | `raspi4b_v3d_device` | 默认关闭的 V3D 事务：初始化只快照 power/clock，start 按需开 firmware domain1 和 clock5、执行 reset、读身份并复核，stop 按 reset/ASB→clock→电源顺序恢复；`RASPI4B_V3D_DEVICE_SELFTEST` 输出 `V3DSESSIONTEST` |
 | `raspi4b_v3d_irq` | 默认关闭的 V3D 共享 IRQ106 适配：独占 GIC 绑定、精确 hub/core 中断寄存器读写、先关 GIC 再屏蔽/清除/卸载的清理顺序；`RASPI4B_V3D_IRQ_SELFTEST` 软件触发拥有位并输出 `V3DIRQTEST` |
 | `raspi4b_v3d_mmu` | 默认关闭的 V3D 单级 MMU 适配：精确 hub MMU 寄存器、调用者 4 MiB 页表/scratch、缓存同步和边界轮询；`RASPI4B_V3D_MMU_SELFTEST` 使用静态表在 IRQ106 下映射/刷新并输出 `V3DMMUTEST` |
-| `raspi4b_v3d_cache` | 默认关闭的 V3D 4.2 缓存动作适配：限定 core0 `L2TCACTL`/`SLCACTL`，核对 firmware domain1/clock5，写后 DSB；无持久配置恢复 |
-| `raspi4b_v3d_queue` | 默认关闭的 V3D 控制列表队列适配：仅允许 core0 七个队列寄存器写入口，绑定活动 MMU/IRQ/cache；`RASPI4B_V3D_QUEUE_SELFTEST` 先失效缓存，再提交一页只读三 NOP+End of Rendering 列表并在失败时停 IRQ→reset→确认→恢复，输出 `V3DQUEUETEST` |
+| `raspi4b_v3d_cache` | 默认关闭的 V3D 4.2 缓存动作适配：限定 core0 `L2TCACTL`/`SLCACTL`，支持失效与 TFU/CSD 可见性所需的有界回写，核对 firmware domain1/clock5，写后 DSB |
+| `raspi4b_v3d_queue` | 默认关闭的 V3D 队列适配：允许 core0 CLE/TFU/CSD 精确寄存器窗口，绑定活动 MMU/IRQ/cache；`RASPI4B_V3D_QUEUE_SELFTEST` 先失效缓存，再提交一页只读三 NOP+End of Rendering 列表并在失败时停 IRQ→reset→确认→恢复，输出 `V3DQUEUETEST` |
 | `raspi4b_uart_irq_test` | 看门狗保护下接收 32×128 字节串口挑战，验证 RX IRQ 后进入交互 shell |
 | `raspi4b_gpio` | 检查 GPIO 设备树及排针范围，调用公共 GPIO 驱动 |
 | `raspi4b_gpio_node` | 默认关闭的显式单pin `/dev/gpioN` 组合：接受GPIO2..27输入浮空/上拉/下拉与推挽输出，强制调用者断言原输出latch；通过pinctrl lease保存原mux/pull，每次读写前复核，类型切换重应用lease，关闭先注销再restore/release。默认拒绝ALT、开漏和中断pin；启用`RASPI4B_GPIO_NODE_IRQ`后可绑定同控制器已初始化IRQ owner，仅接纳上升/下降/双边沿，使能前复核lease并在关闭时先detach；无自动boot、GIC路由创建或pin选择 |
