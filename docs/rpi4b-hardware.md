@@ -10472,3 +10472,14 @@ enable-active-high电源控制。结合活动CSI0/1资源沿remote endpoint祖�
 3份错误源码突变拒绝通过；专用ARM64配置编入837对象，强制解析API ELF零未
 解析，默认库/镜像无资源符号。尚无GPIO上电、真实I2C总线、完整模式表、CSI
 DMA/节点或真机摄像头验收，`hardware_verified=false`。
+
+2026-12-23 Pi 4B摄像头真实探测事务：新增默认关闭`RASPI4B_CAMERA_PROBE`，
+把overlay资源、firmware expgpio和真实I²C board串成显式识别流程。initialize只
+读取描述/坐标，不触I²C或GPIO；identify核对GPIO原状态和output/active-high配置，
+按需上电并读回，使用调用者连续VPU范围初始化I²C0mux/BSC/引脚/时钟，再通过
+传感器transport只读IMX219/OV5647芯片ID。close先关闭传感器和健康I²C board，
+核对无外部供电变化后恢复原GPIO；任意部分/不确定失败保留资源，recover先使
+已识别传感器进入standby，再恢复I²C/引脚/时钟并写回验证原供电状态。主机16个
+ASan/UBSan场景和3份源码反向控制通过；完整ARM64配置862对象，强制4API探针
+ELF实际带入解析器与5传感器API且零未解析，默认库/镜像无探针符号。尚无完整
+模式表、stream/pixel、CSI DMA/节点或真机摄像头ID验收，`hardware_verified=false`。

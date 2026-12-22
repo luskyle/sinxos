@@ -133,6 +133,14 @@ the dedicated ARM64 configuration compiles 837 objects and retains one resource
 API with zero unresolved symbols, while default builds remain symbol-free. No
 GPIO/power transition or physical ID read is performed by this parser.
 
+The explicit `RASPI4B_CAMERA_PROBE` board transaction composes that parser with
+firmware-expgpio main-supply control and the validated `RASPI4B_I2C_BOARD` mux
+lifecycle. Identify snapshots and verifies the active-high output, powers on
+with readback, initializes I²C0mux channel using the caller's continuous VPU
+range, and reads the transport identity. Close restores sensor/I²C/pins/clock
+and then the original supply level. Partial failures retain state for
+`recover_close`; no mode table, stream, node or capture is started.
+
 `bcm2711_rpivid.c` is the default-off `BCM2711_RPIVID` read-only discovery
 layer for the Raspberry Pi 4 RPiVid HEVC decoder. Register offsets and status
 bits were independently implemented after checking Linux `rpi-6.6.y`

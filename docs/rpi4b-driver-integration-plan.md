@@ -3128,3 +3128,14 @@ enable-active-high。再结合CSI0/1资源沿remote endpoint有界祖先链确�
 ASan/UBSan场景和3份源码突变拒绝通过；专用ARM64配置837对象、强制解析API
 ELF零未解析，默认库/镜像无资源符号。该层不执行GPIO上电、I2C事务或模式编程，
 后续须绑定真实firmware GPIO/电源时序、I2C0mux channel1和模式表后验证画面。
+
+2026-12-23 摄像头真实探测事务：新增默认关闭`RASPI4B_CAMERA_PROBE`。initialize
+只解析overlay并保存mailbox/expgpio坐标和调用者连续VPU范围，不触硬件。
+identify保存GPIO原状态，核对output/active-high，按需上电回读；随后初始化验证
+过的I²C0mux通道与真实BSC/pin/clock，再建立传感器transport并读取ID。close按
+传感器→I²C board→核对供电漂移并恢复原电平；部分/不确定失败保留FAULT与资源，
+recover先保证已识别传感器standby，再恢复I²C/引脚/时钟，最后恢复并验证原
+GPIO。主机16个ASan/UBSan场景及3份源码突变拒绝通过；完整ARM64配置862对象，
+强制探针4API ELF包含解析器与5个传感器API且零未解析，默认库/镜像无探针符号。
+仍无完整IMX219/OV5647模式表、stream、CSI节点/DMA或真机芯片ID验收，下一步
+须为两种传感器选择具体模式并进入捕获事务。

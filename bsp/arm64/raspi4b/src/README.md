@@ -14,6 +14,7 @@
 | `raspi4b_v3d_resources` | 默认关闭的只读 V3D DTB 校验：仅接受 `/v3dbus/v3d@7ec04000`、hub/core0 的精确转换窗口、GIC IRQ106、CPRMAN clock5 与 PM domain1/reset0；原厂 disabled 节点返回 `-ENODEV`，不改 DTB 或访问硬件 |
 | `raspi4b_csi_dsi_resources` | 默认关闭的只读 CSI/DSI 运行时 DTB 校验：识别 UNICAM CSI0/1 与 DSI0/1，禁用节点只报告 present/active；活动节点须通过精确窗口、GIC IRQ、CPRMAN/固件时钟、PM 电源域、互指的一跳 endpoint graph 及 data-lanes 校验。仅在全部通过后发布结果，不映射 MMIO、不申请时钟/电源/IRQ/引脚、不启用节点 |
 | `raspi4b_camera_sensor_resources` | 默认关闭的只读摄像头 overlay 校验：接纳 I²C0mux 两个通道下唯一的活动 IMX219(0x10) 或 OV5647(0x36)，核对 24/25MHz fixed XCLK、三项 fixed supply、firmware expgpio 主电源线及活动 CSI0/1 反向 endpoint；禁用节点只报 present/inactive，不访问 I²C/GPIO/CSI |
+| `raspi4b_camera_probe` | 默认关闭的摄像头真实探测事务：快照并核对 expgpio 主供电为 active-high 输出、按需上电与回读，使用调用者连续 VPU 范围初始化 I²C0mux channel，再读取 IMX219/OV5647 ID；close/recover 按传感器 standby→I²C/pin/clock→原供电电平逆序恢复，部分失败保留对象 |
 | `raspi4b_v3d` / `raspi4b_v3d_native` | 默认关闭的 late-init 只读识别：确认 firmware power domain1 与 clock5 已开，读取七个 V3D ID 字后重查状态并缓存结果；失败不发布，不写电源/时钟/复位；`RASPI4B_V3D_SELFTEST` 输出 `V3DTEST PASS/SKIP/FAIL` |
 | `raspi4b_v3d_reset` | 默认关闭的 V3D 复位/ASB 原生适配：限定 PM/GRAFX、ASB bridge ID 与 RPiVid ASB 三个精确 MMIO 地址，构造默认关闭的复位会话；`RASPI4B_V3D_RESET_SELFTEST` 以 `V3DRESETTEST` 验证复位前后身份并恢复快照 |
 | `raspi4b_v3d_device` | 默认关闭的 V3D 事务：初始化只快照 power/clock，start 按需开 firmware domain1 和 clock5、执行 reset、读身份并复核，stop 按 reset/ASB→clock→电源顺序恢复；`RASPI4B_V3D_DEVICE_SELFTEST` 输出 `V3DSESSIONTEST` |
@@ -316,4 +317,16 @@ inactive，不要求有效provider。活动节点必须位于已启用`i2c0mux`�
 拒绝。`tests/csi/camera_fixture.dts` 和真实解析器经18个ASan/UBSan场景及3份
 源码突变验证；专用ARM64配置837对象、强制解析API ELF零未解析，默认库/镜像
 无资源符号。尚无GPIO上电、真实I²C绑定、模式表、CSI DMA或真机摄像头验收，
+`hardware_verified=false`。
+
+摄像头真实探测阶段（2026-12-23）：`RASPI4B_CAMERA_PROBE` 将已验证overlay资源接到
+真实firmware expgpio与I²C board。initialize只保存解析结果、mailbox/expgpio坐标
+和调用者连续VPU范围，不写GPIO或I²C。identify先读原GPIO电平/配置，要求output
+且active-high，按需拉高并回读；随后初始化已验收i2c0mux通道与BSC/pin/clock，
+建立传感器transport并只读芯片ID。close严格按传感器关闭→I²C board close→核对
+无外部供电漂移并恢复原电平；任何部分/不确定失败保留FAULT与已取得资源，
+recover先确保已识别传感器standby，再recover I²C/引脚/时钟，最后写回并验证
+原GPIO电平。主机16个ASan/UBSan场景和3份源码反向控制通过；完整ARM64配置
+862对象，强制4API探针ELF实际带入解析器与5传感器API且零未解析，默认库/镜像
+无探针符号。尚无模式寄存器编程/stream/pixel、CSI DMA/节点或真机摄像头ID验收，
 `hardware_verified=false`。

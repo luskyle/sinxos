@@ -275,6 +275,21 @@ config RASPI4B_CAMERA_SENSOR_RESOURCES
 	  line and reciprocal active CSI endpoint. Disabled sensors are reported
 	  present/inactive without validating resources; no hardware is accessed.
 
+config RASPI4B_CAMERA_PROBE
+	bool "Run explicit Pi 4B camera power, I2C and identity probe"
+	depends on RASPI4B_CAMERA_SENSOR_RESOURCES && BCM2835_CAMERA_SENSOR
+	depends on RASPI4B_I2C_BOARD && RASPI4B_FIRMWARE
+	depends on BCM2835_FIRMWARE_GPIO && ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Explicitly snapshot the camera supply firmware-expgpio line, verify it
+	  is an active-high output, enable it, initialize the validated I2C0mux
+	  channel with a caller continuous VPU range, then read IMX219/OV5647 chip
+	  identity. Close restores supply/I2C/pins in reverse order; any partial
+	  or uncertain failure retains state for explicit recovery. No boot call,
+	  mode register programming, stream start or character node is created.
+
 config RASPI4B_V3D
 	bool "Probe BCM2711 V3D 4.2 hardware identity"
 	depends on RASPI4B_V3D_RESOURCES && BCM2711_V3D
