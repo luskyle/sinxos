@@ -2551,3 +2551,21 @@ x265双帧流完成IDR槽0的60条phase-1+80写phase-2，再完成P槽1的68条p
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-runner-20261222-arm64`。
 尚无为P帧分配两表面并上板执行的Pi 4B诊断，显示重排/B-slice仍未实现，
 `hardware_verified=false`；下一步新增受控双表面IDR→P真机诊断并执行。
+
+
+2026-12-22 BCM2711 RPiVid双表面IDR→P诊断：新增`--rpivid-p-decode-test`与
+`RASPI4B_RPIVID_P_DECODE_SELFTEST`，只进入真机专用ARM64镜像并拒绝QEMU/普通镜像。
+镜像内嵌116字节x265双帧夹具，分配两套Y/aux内核堆DMA表面，以同一DPB依次提交
+IDR槽0（60条phase-1/80写phase-2，generation 1）与引用槽0的P槽1（68条/
+80写，generation 2）；完成后分别校验两个64×64黑帧并复核槽0参考输出未被覆盖。
+15秒PM看门狗覆盖两个作业，每个2秒有界轮询；正常恢复runner/phase/六个基础
+缓冲之外的额外两表面/IRQ/clock/看门狗，无法确认停机则保留DMA和看门狗等待复位。
+配置隔离、P专用/命令/IDR诊断/默认真机/QEMU五组ARM64构建通过：P专用875源文件
+ELF/raw为`264f9122f9d95ea96806f37d785120c51067304004fcc8712732d42c6ca4a518` /
+`957ea417a31a65a95d478dbe627f7b2fb15b7be1f06b3a38e53dd0538072bd30`，
+RPiVid符号266；命令870源文件218符号，IDR诊断875源文件265符号，默认真机/QEMU
+各834源文件且零符号，五ELF均无未解析符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-decode-20261222-arm64`。
+反向控制维持187份；尚未上板运行该诊断，真实P帧输出仍待验收，
+`hardware_verified=false`。下一步在受控Pi 4B/overlay执行并保存串口、看门狗和
+两槽输出证据，再处理B-slice与显示重排。

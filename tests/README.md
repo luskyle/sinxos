@@ -3715,3 +3715,17 @@ phase2：IDR选择槽0并生成60/80写，P选择槽1并生成68/80写，核对�
 RPiVid符号218/265，默认真机/QEMU各834文件且零符号，四ELF无未解析符号。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-runner-20261222-arm64`。
 尚未执行双表面Pi 4B诊断，显示重排/B-slice未实现，`hardware_verified=false`。
+
+
+BCM2711 RPiVid双表面IDR→P诊断构建隔离（2026-12-22）：
+`--rpivid-p-decode-test`仅启用`RASPI4B_RPIVID_P_DECODE_SELFTEST`及完整
+clock/IRQ/phase1/phase2/多表面buffer/runner/WDT依赖，QEMU与普通配置拒绝。专用
+镜像内嵌116字节x265双帧夹具，以两套真实Y/aux分配执行槽0 IDR→槽1 P的60/68条
+phase-1及80/80写phase-2，核对两黑帧、参考输出保留与DPB generation，并保留
+15秒看门狗、2秒有界轮询和完整恢复。ARM64专用镜像875源文件、266个RPiVid符号，
+ELF/raw SHA-256为
+`264f9122f9d95ea96806f37d785120c51067304004fcc8712732d42c6ca4a518` /
+`957ea417a31a65a95d478dbe627f7b2fb15b7be1f06b3a38e53dd0538072bd30`；
+配置隔离和P专用/命令/IDR/默认真机/QEMU五ELF无未解析符号通过。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-decode-20261222-arm64`。
+尚未在真机执行，`hardware_verified=false`。

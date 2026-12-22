@@ -402,6 +402,37 @@ No Pi 4B diagnostic yet initializes two surfaces or submits the P frame, so
 real hardware P output, B pictures and display reordering remain unverified
 (`hardware_verified=false`).
 
+## Dedicated two-surface IDR-to-P diagnostic
+
+`--rpivid-p-decode-test` builds a Pi 4B-only image containing the fixed 116-byte
+two-frame x265 fixture. The diagnostic allocates two real output and auxiliary
+DMA surfaces, initializes a two-slot DPB, and runs the DPB-bound runner twice.
+The IDR must settle in slot 0 with generation 1, 60 phase-1 commands and an
+80-write phase-2 plan. The P picture then references slot 0, targets slot 1,
+uses 68 phase-1 commands and the reference-aware phase-2 mapping, and must
+commit generation 2. The diagnostic verifies both 64x64 black outputs and
+rechecks slot 0 after P to prove the reference output was preserved.
+
+A 15-second PM watchdog covers both jobs, each with the existing two-second
+bounded poll. Healthy completion restores the runner, phase controllers,
+buffers, IRQ, HEVC clock and watchdog. Any unconfirmed hardware stop retains
+the DMA memory and watchdog for reset. QEMU and ordinary images reject the
+option; the image has been built for ARM64 but has not run on a Pi 4B.
+The five archived evidence images are the P diagnostic (875 source files,
+266 RPiVid symbols, ELF/raw
+`264f9122f9d95ea96806f37d785120c51067304004fcc8712732d42c6ca4a518` /
+`957ea417a31a65a95d478dbe627f7b2fb15b7be1f06b3a38e53dd0538072bd30`),
+command preview (870 files, 218 symbols,
+`e4dbac1647ecd5e9971555c49781cde0fb475918a9c1a108df6cd71c21036cfe` /
+`7024c92944a619b13bfeb53403f5f6d883c252b7851cbb08490fb2c880f44a63`),
+IDR diagnostic (875 files, 265 symbols,
+`30ec57d79e35903d4e445839a7acb3655b72402807cbcae895fe403bbd7a4dc8` /
+`8a2ab567e16585209a6365207cd8702c7fd71a8ed407be1a12f0bb5094f3aed0`),
+default hardware and default QEMU (834 files each, zero RPiVid symbols). All
+five ELFs have no unresolved symbols. Evidence is archived at
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-decode-20261222-arm64`.
+No Pi 4B run has produced P-frame pixels, so `hardware_verified=false`.
+
 ## Executable baseline IDR phase-1 job
 
 `bcm2711_rpivid_hevc_job.c` combines parsed SPS/PPS/slice with probability and

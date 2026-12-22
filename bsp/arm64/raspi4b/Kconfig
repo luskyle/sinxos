@@ -515,6 +515,23 @@ config RASPI4B_RPIVID_TILE_DECODE_SELFTEST
 	  commands through the real runner. Verify the first 64x256 COL128
 	  column, restore all owners and print RPIVIDTILEDECODETEST.
 
+config RASPI4B_RPIVID_P_DECODE_SELFTEST
+	bool "Run the Pi 4B RPiVid two-frame IDR-to-P decode diagnostic"
+	depends on RASPI4B_RPIVID_DEVICE && RASPI4B_RPIVID_IRQ && \
+		   RASPI4B_RPIVID_PHASE1 && RASPI4B_RPIVID_PHASE2 && \
+		   RASPI4B_RPIVID_BUFFERS && BCM2711_RPIVID_HEVC_JOB_RUNNER && \
+		   BCM2835_PM_WDT_GUARD && !SUPPRESS_INTERRUPTS && \
+		   !RASPI4B_QEMU_UNVERIFIED_HEAP && \
+		   !RASPI4B_RPIVID_DECODE_SELFTEST && \
+		   !RASPI4B_RPIVID_DEPENDENT_DECODE_SELFTEST && \
+		   !RASPI4B_RPIVID_TILE_DECODE_SELFTEST
+	default n
+	---help---
+	  Allocate two output/auxiliary surfaces and submit the fixed 116-byte
+	  x265 IDR-to-P stream through the DPB-bound runner. Verify the IDR and P
+	  black outputs, preserve the IDR reference, restore healthy owners and
+	  print RPIVIDPDECODETEST. Unconfirmed busy state keeps the watchdog armed.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

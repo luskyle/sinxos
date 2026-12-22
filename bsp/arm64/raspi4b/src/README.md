@@ -26,6 +26,7 @@
 | `raspi4b_rpivid_decode_test` | 默认关闭的真机专用解码诊断：启动clock11/IRQ130、分配真实工作区、提交内嵌x265 IDR的60+80阶段作业，2秒轮询、核对COL128黑帧Y16/C128，正常时完整恢复并停15秒PM看门狗；无法确认停机时保留工作区和看门狗等待复位，输出`RPIVIDDECODETEST`；尚未在真机执行 |
 | `raspi4b_rpivid_dependent_decode_test` | 默认关闭的真机专用dependent-WPP诊断：2048字节命令区、332字节夹具和136条多slice作业，同样由15秒PM看门狗与2秒轮询保护，核对首个64×256 COL128列，正常恢复并停表，输出`RPIVIDDEPDECODETEST`；尚未在真机执行 |
 | `raspi4b_rpivid_tile_decode_test` | 默认关闭的真机专用四slice tile诊断：372字节夹具、2048字节命令区和240条作业，保持看门狗、恢复及COL128校验，输出`RPIVIDTILEDECODETEST`；尚未在真机执行 |
+| `raspi4b_rpivid_p_decode_test` | 默认关闭的真机专用双表面IDR→P诊断：116字节两帧夹具、两套真实Y/aux表面和DPB绑定runner，先提交槽0首个IDR，再引用槽0提交槽1 P帧；核对两次COL128黑帧、参考输出保留、完整POC及generation，15秒看门狗与2秒有界轮询下恢复，输出`RPIVIDPDECODETEST`；尚未在真机执行 |
 | `raspi4b_rpivid_phase1` | 默认关闭的 RPiVid phase-1 启动适配：初始化只校验 DTB HEVC 窗口，不读寄存器；直接写仅限 PU/系数基址与步长、`CFNUM`、最后 `CFBASE`，直接读仅限 `CFSTATUS`/`CFNUM`/`STATUS`，硬件访问前必须通过命令、DMA 区间、步长与 IRQ 代次预检 |
 | `raspi4b_uart_irq_test` | 看门狗保护下接收 32×128 字节串口挑战，验证 RX IRQ 后进入交互 shell |
 | `raspi4b_gpio` | 检查 GPIO 设备树及排针范围，调用公共 GPIO 驱动 |
