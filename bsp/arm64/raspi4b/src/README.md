@@ -356,3 +356,18 @@ recover先确保已识别传感器standby，再recover I²C/引脚/时钟，最�
 `a55891b7a3e62bf27cab4d330714c97f208e7813985b0d7ab6c580cc1d57469e`。
 尚无联合stream/pixel、CSI DMA/节点或真机摄像头ID/模式验收，
 `hardware_verified=false`。
+
+摄像头字符设备绑定阶段（2026-12-23）：新增默认关闭的
+`RASPI4B_CAMERA_CAPTURE_DEV`，把一个已配置camera、匹配模式的固定帧池和
+空闲Unicam控制器适配为公共`BCM2835_CAMERA_CAPTURE_DEV`回调，不注册路径、不
+在初始化时访问硬件。每次frame依次执行start_pool、有界wait、take_ready、
+stop，只有传感器stream已经关闭且接收器已停止后才发布USER帧；release才归还
+固定池。wait/stop或池归属失败锁存绑定FAULT。显式recover先执行
+capture_recover_close，使传感器standby并关闭Unicam；确认硬件关闭后才释放
+残留USER帧，然后按Unicam initialize、传感器probe configure、capture
+initialize重建。若上次恢复已关闭Unicam但在abort阶段失败，重试可从未就绪的
+Unicam阶段继续，避免对已清空会话调用recover_close。主机5个场景覆盖正常循环、
+start/wait/stop故障、部分恢复重试、Unicam/模式恢复失败和后续重试；5份源码
+反向控制均被拒绝。完整ARM64配置876对象，强制5个新增API ELF保留完整绑定与
+依赖链且零未解析，默认库/镜像无新增符号。尚未把节点接入boot或shell，没有
+真实工作区映射、DMA/中断队列、连续帧或像素/真机验收，`hardware_verified=false`。

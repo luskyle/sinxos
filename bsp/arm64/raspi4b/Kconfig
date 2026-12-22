@@ -304,6 +304,20 @@ config RASPI4B_CAMERA_CAPTURE
 	  and stop sensor stream before receive. Failures close sensor streaming
 	  first and retain FAULT for explicit recovery; no boot call or node.
 
+config RASPI4B_CAMERA_CAPTURE_DEV
+	bool "Bind Pi 4B camera capture pipeline to the capture character ABI"
+	depends on RASPI4B_CAMERA_CAPTURE && BCM2835_CAMERA_CAPTURE_DEV
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Adapt one configured Pi 4B camera, fixed frame pool and Unicam
+	  controller to the synchronous capture device callbacks. Each successful
+	  callback stops the sensor and receiver before publishing a USER frame;
+	  explicit recovery rebuilds Unicam, sensor mode and capture wrapper in
+	  order. No boot-time registration, path, DMA allocation or hardware access
+	  occurs during initialization.
+
 config RASPI4B_V3D
 	bool "Probe BCM2711 V3D 4.2 hardware identity"
 	depends on RASPI4B_V3D_RESOURCES && BCM2711_V3D

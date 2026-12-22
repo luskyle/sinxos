@@ -3174,3 +3174,17 @@ USER，generation跳过0回绕，健康close要求全部FREE。联合capture的s
 SHA-256为`5466e633bafa8701abd13fb795caa1829b6135cd16dbb317d5d811568157b160` /
 `ef9380d052702fad8b90778bcdf26575bfd51131c880fc08322354e39344e179`。下一步需
 提供实际内存池/DMA映射与字符frame队列，并做真机连续帧验收。
+
+2026-12-23 摄像头捕获字符设备：新增默认关闭
+`BCM2835_CAMERA_CAPTURE_DEV`与`RASPI4B_CAMERA_CAPTURE_DEV`。公共VFS层只
+接受单打开`O_RDONLY`，以IDLE/READING/DRAINED/FAULT区分未取帧、同一USER帧
+短读、读尽待释放与故障；首次读取使用100000次有限轮询，末次短读不重新
+采集，下一次read/close才释放。STATUS和RECOVER为私有`_VIDIOC`过渡命令；
+故障保留最后错误并拒绝普通读取，健康recover幂等。注销拒绝打开、故障和
+待释放帧；VFS注销失败保留对象。Pi 4B绑定在一次回调内执行start_pool→wait→
+take_ready→stop，确认硬件关闭后发布帧；恢复先关闭传感器/Unicam，再释放
+残留USER帧，并按Unicam→sensor configure→capture重建，支持关闭Unicam后
+abort失败的部分恢复重试。主机新增10场景和10份反向控制，总数为281场景/
+40份反向控制；完整ARM64配置876对象，强制5个新增API ELF零未解析，默认
+镜像无新增符号。下一步仍需实际静态工作区映射、可选boot节点/命令、DMA/IRQ
+帧队列与完整V4L2 ABI，然后在真机验证ID、模式、连续stream和像素。

@@ -10519,3 +10519,21 @@ stride3296），OV5647配置640×480（stride1280）。模式写入前保存所�
 `a55891b7a3e62bf27cab4d330714c97f208e7813985b0d7ab6c580cc1d57469e`。尚无
 联合Unicam/传感器stream、真实像素、CSI DMA/节点或真机模式验收，
 `hardware_verified=false`。
+
+2026-12-23 摄像头同步捕获字符设备及Pi 4B绑定：新增默认关闭
+`BCM2835_CAMERA_CAPTURE_DEV`，注册0444只读单打开节点；以IDLE/READING/
+DRAINED/FAULT状态区分首读取帧、短读保持同一USER帧、读尽待释放和锁存故障。
+每次取帧使用100000次有限轮询，下一次read/close才释放USER帧；STATUS和显式
+RECOVER ioctl报告状态/清除可恢复故障，普通失败读取保留最后错误并返回
+`-EUCLEAN`。注销拒绝打开、未释放或故障对象，VFS注销错误保留对象。新增默认
+关闭`RASPI4B_CAMERA_CAPTURE_DEV`，逐帧按start_pool→wait→take_ready→stop
+执行，确认硬件停止后才发布帧；恢复先关闭sensor/Unicam，再释放USER帧，然后
+按Unicam initialize→probe configure→capture initialize重建，并可从Unicam
+已关闭但abort失败的部分状态重试。主机新增10个ASan/UBSan场景和10份编译
+成功反向控制，总回归281场景/40份反向控制；完整ARM64配置876对象，强制5个
+新增API ELF带入完整绑定与依赖链且零未解析符号，ELF/raw SHA-256为
+`496e18bc2f6f6b2633aaf779ec282a1cd9e785d1f21201e082367636486073ad` /
+`057022683b35d7b28772222f0ed8d9611804362939d08fec2b493d9a99ec4204`。默认
+`raspi4b-cli`库/镜像不包含新增符号。尚无boot节点、实际静态工作区映射、DMA/
+IRQ帧队列、完整V4L2、连续帧或真机摄像头ID/模式/像素验收，
+`hardware_verified=false`。

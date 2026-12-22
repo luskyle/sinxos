@@ -664,6 +664,14 @@ if(CONFIG_RASPI4B_CAMERA_CAPTURE)
   endif()
   target_sources(board PRIVATE src/raspi4b_camera_capture.c)
 endif()
+if(CONFIG_RASPI4B_CAMERA_CAPTURE_DEV)
+  if(NOT CONFIG_RASPI4B_CAMERA_CAPTURE OR NOT CONFIG_BCM2835_CAMERA_CAPTURE_DEV OR
+     NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BUILD_FLAT OR
+     CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B camera capture device binding requires capture, generic capture device and single-core flat ARM64 hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_camera_capture_dev.c)
+endif()
 if(CONFIG_RASPI4B_V3D)
   if(NOT CONFIG_RASPI4B_V3D_RESOURCES OR NOT CONFIG_BCM2711_V3D OR
      NOT CONFIG_RASPI4B_PM OR NOT CONFIG_RASPI4B_FIRMWARE OR

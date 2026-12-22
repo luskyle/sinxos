@@ -1182,3 +1182,27 @@ zero unresolved symbols. Evidence is archived at
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-decode-test-20261222-arm64`.
 The diagnostic was built and host-modeled but has not been run on a Pi 4B
 (`hardware_verified=false`).
+
+## Synchronous camera capture character device
+
+`bcm2835_camera_capture_dev.c/.h` is the default-off
+`BCM2835_CAMERA_CAPTURE_DEV` VFS adapter. Registration creates one read-only
+0444 node backed by injected one-shot `frame`, `release` and `recover`
+callbacks; it does not access hardware. Open accepts only `O_RDONLY` and one
+file at a time. A bounded first read requests one completed, already-stopped
+frame with the 100000-poll default budget. Short reads keep the same USER
+frame, a final short read enters DRAINED, and the next read or close releases
+it. IDLE, READING, DRAINED and FAULT remain observable through the private
+`BCM2835_CAMERA_CAPTURE_IOCTL_STATUS` command.
+
+Backend, invalid-frame and release failures latch FAULT and retain the last
+error. Reads then return `-EUCLEAN`; the explicit RECOVER command is
+idempotent while healthy and invokes the backend recovery exactly when
+faulted. Close frees a healthy pending frame but leaves a faulted backend
+available for reopen and recovery. Unregister refuses open files with
+`-EBUSY`, faults with `-EUCLEAN` and pending frames with `-EBUSY`; a VFS
+unregister error keeps the registered object. The host suite runs five
+ASan/UBSan groups and rejects five compile-success source mutations. This is
+not a complete V4L2 API, memory mapping, DMA queue or interrupt interface yet;
+the private `_VIDIOC` command numbers are transitional and
+`hardware_verified=false`.

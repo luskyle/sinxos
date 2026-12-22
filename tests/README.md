@@ -4064,3 +4064,17 @@ power/VPU/CPRMAN模型检查精确启停顺序、>=250MHz VPU拒绝、<=100MHz C
 编译成功后均被拒绝。完整ARM64配置855对象、强制25API ELF零未解析，默认库/
 镜像零Unicam符号。尚无真实overlay/传感器流、GIC/DMA队列、节点或像素验收，
 `hardware_verified=false`。
+
+摄像头捕获字符设备与Pi 4B绑定回归（2026-12-23）：`tests/csi/run_tests.sh`新增
+真实`bcm2835_camera_capture_dev.c`的VFS模型，验证0444只读单打开、IDLE/
+READING/DRAINED/FAULT、有限轮询、短读保持同一USER帧、读尽后释放、健康close、
+状态/recover ioctl、非法帧回滚、锁/中断拒绝、注销重试和5份源码反向控制。
+新增真实`raspi4b_camera_capture_dev.c`与capture/buffer池组合模型，验证
+start→wait→take→stop发布顺序、stop失败后先关硬件再释放USER、部分恢复续跑、
+Unicam/模式重建失败重试及5份源码反向控制。总回归为281个CSI/DSI场景、40份
+编译成功反向控制；完整ARM64配置876对象，强制5个新增API ELF保持完整依赖链
+且零未解析符号，ELF/raw SHA-256为
+`496e18bc2f6f6b2633aaf779ec282a1cd9e785d1f21201e082367636486073ad` /
+`057022683b35d7b28772222f0ed8d9611804362939d08fec2b493d9a99ec4204`。默认
+`raspi4b-cli`镜像不包含字符设备或绑定符号。仍未注册boot节点，未提供真实静态
+工作区映射、DMA/中断帧队列、完整V4L2或真机流/像素验收，`hardware_verified=false`。
