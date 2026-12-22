@@ -30,6 +30,7 @@ usage() {
   printf 'Use --rpivid-tile-decode-test for the 240-command four-slice tile diagnostic.\n'
   printf 'Use --rpivid-p-decode-test for the two-surface watchdog-protected IDR-to-P diagnostic.\n'
   printf 'Use --rpivid-b-decode-test for the three-surface reordered IDR-to-P-to-B diagnostic.\n'
+  printf 'Use --rpivid-dev for a hardware image registering read-only /dev/rpivid0.\n'
   printf 'Wi-Fi firmware: %s --wifi-firmware-test [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE]\n' "$0"
   printf 'Use --wifi-control-test to also query firmware version and MAC via SDPCM/CDC.\n'
   printf 'Use --wifi-clm-test to also download external CLM and query its status/version.\n'
@@ -178,6 +179,7 @@ RPIVID_DEPENDENT_DECODE_TEST=0
 RPIVID_TILE_DECODE_TEST=0
 RPIVID_P_DECODE_TEST=0
 RPIVID_B_DECODE_TEST=0
+RPIVID_DEV=0
 SDIO_TEST=0
 SDIO_CMD53_TEST=0
 SDIO_DATA_TEST=0
@@ -227,6 +229,7 @@ while [[ $# -gt 0 ]]; do
     --rpivid-tile-decode-test) RPIVID_TEST=1; RPIVID_TILE_DECODE_TEST=1; shift ;;
     --rpivid-p-decode-test) RPIVID_TEST=1; RPIVID_P_DECODE_TEST=1; shift ;;
     --rpivid-b-decode-test) RPIVID_TEST=1; RPIVID_B_DECODE_TEST=1; shift ;;
+    --rpivid-dev) RPIVID_TEST=1; RPIVID_DEV=1; shift ;;
     --release) RELEASE=1; shift ;;
     --legacy-ticks) LEGACY_TICKS=1; shift ;;
     --sinxos-irq) SINXOS_IRQ=1; shift ;;
@@ -901,6 +904,8 @@ if [[ "${RPIVID_TEST}" -eq 1 ]]; then
     BUILD_DIR="${BUILD_DIR}-rpivid-command-test"
   elif [[ "${RPIVID_SESSION_TEST}" -eq 1 ]]; then
     BUILD_DIR="${BUILD_DIR}-rpivid-session-test"
+  elif [[ "${RPIVID_DEV}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-rpivid-dev"
   else
     BUILD_DIR="${BUILD_DIR}-rpivid-test"
   fi
@@ -921,7 +926,10 @@ if [[ "${RPIVID_TEST}" -eq 1 ]]; then
                  "CONFIG_BCM2835_PM_WDT_DEV=y"
                  "CONFIG_BCM2835_PM_WDT_GUARD=y"
                  "CONFIG_RASPI_FIRMWARE_POWER=y")
-  if [[ "${RPIVID_DECODE_TEST}" -eq 1 || "${RPIVID_DEPENDENT_DECODE_TEST}" -eq 1 || "${RPIVID_TILE_DECODE_TEST}" -eq 1 || "${RPIVID_P_DECODE_TEST}" -eq 1 || "${RPIVID_B_DECODE_TEST}" -eq 1 ]]; then
+  if [[ "${RPIVID_DEV}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_BCM2711_RPIVID_DEV=y"
+                   "CONFIG_RASPI4B_RPIVID_DEV=y")
+  elif [[ "${RPIVID_DECODE_TEST}" -eq 1 || "${RPIVID_DEPENDENT_DECODE_TEST}" -eq 1 || "${RPIVID_TILE_DECODE_TEST}" -eq 1 || "${RPIVID_P_DECODE_TEST}" -eq 1 || "${RPIVID_B_DECODE_TEST}" -eq 1 ]]; then
     CONFIG_LINES+=("CONFIG_BCM2711_RPIVID_DEVICE=y"
                    "CONFIG_RASPI4B_RPIVID_DEVICE=y"
                    "CONFIG_BCM2711_RPIVID_IRQ=y"

@@ -3868,3 +3868,5 @@ ELF/raw SHA-256为
 `b472f04c3281a1f93c10db60a86b2d4f92c29988da7bb2ad2c181b133ff31267`，证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-lt-descriptor-20261223-arm64`。
 真机仍未验收，`hardware_verified=false`。
+
+RPiVid只读设备镜像构建隔离（2026-12-23）：`--rpivid-dev`镜像包含`bcm2711_rpivid_dev_register/unregister`、`/dev/rpivid0`和零未解析符号；QEMU拒绝该配置。真机未验收。

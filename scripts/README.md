@@ -68,6 +68,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--rpivid-tile-decode-test` | 真机专用，内嵌372字节四slice tile流，用2048字节命令区提交240条作业，保留看门狗、恢复与COL128校验，输出`RPIVIDTILEDECODETEST`；不能用于QEMU，尚未真机验收 |
 | `--rpivid-p-decode-test` | 真机专用，分配两套Y/aux表面并提交内嵌116字节x265 IDR→P双帧；槽0完成60条phase-1后提交DPB，P引用槽0占用槽1完成68条phase-1，核对两个黑帧与参考输出保留，输出`RPIVIDPDECODETEST`；不能用于QEMU，尚未真机验收 |
 | `--rpivid-b-decode-test` | 真机专用，分配三套Y/aux表面并提交内嵌133字节x265 IDR→P→B；按解码POC 0/2/1提交，核对三黑帧、参考保留及显示顺序IDR/B/P，输出`RPIVIDBDECODETEST`；不能用于QEMU，尚未真机验收 |
+| `--rpivid-dev` | 真机专用只读设备镜像，注册`/dev/rpivid0`返回二进制身份与时钟探测记录；不claim时钟/IRQ/DMA，QEMU拒绝，尚未真机验收 |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |

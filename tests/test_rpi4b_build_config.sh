@@ -1732,6 +1732,18 @@ if grep -Fxq 'CONFIG_RASPI4B_RPIVID_B_DECODE_SELFTEST=y' "${qemu_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --rpivid-dev \
+  >"${TMP_DIR}/rpivid-dev.log" 2>&1
+rpivid_dev_config="${TEST_ROOT}/_build/raspi4b-cli-rpivid-dev/seen.config"
+if ! grep -Fxq 'CONFIG_BCM2711_RPIVID_DEV=y' "${rpivid_dev_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_RPIVID_DEV=y' "${rpivid_dev_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_RPIVID_DEV=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --rpivid-dev \
+     >"${TMP_DIR}/rpivid-dev-qemu.log" 2>&1; then
+  printf 'RPiVid read-only device configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --mailbox-test \
   >"${TMP_DIR}/mailbox.log" 2>&1
 mailbox_config="${TEST_ROOT}/_build/raspi4b-cli-mailbox-test/seen.config"

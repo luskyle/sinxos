@@ -2821,3 +2821,5 @@ RPiVid的对角扫描还原、16/32扩展和0x2000起始1016条寄存器写接�
 16/32/DC展开与1016条寄存器写，P/B计数增加1016，命令位于PPS之后和SLICESTART
 之前；P双参考作业由76增至1092条。WPP/tile及多slice仍拒绝缩放，真机未验收，
 `hardware_verified=false`。
+
+2026-12-23 BCM2711 RPiVid只读设备镜像：新增`--rpivid-dev`，ARM64镜像包含`/dev/rpivid0`及设备注册API，零未解析符号；B证据ELF/raw为`11459d67c6e0b60ff6aa4e36c499cf7bcbdaa4e85413b09b4d0fdfd724f5f75f` / `a85ae916b39d8cdc462e6126d2f5d42cc5bb780584e36f2da2664a39b9886227`。配置隔离确认QEMU拒绝，真机未验收，`hardware_verified=false`。
