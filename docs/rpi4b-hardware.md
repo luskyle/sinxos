@@ -10792,17 +10792,6 @@ API ELF通过，默认镜像无lifecycle入口。尚无真实DTB GPIO/regulator/
 绑定、具体panel命令/响应、TE、HVS/KMS或像素验收，`hardware_verified=false`，
 20类目标保持未完成。
 
-2026-12-23 DSI显示组合：新增默认关闭的`RASPI4B_DSI_DISPLAY`，把运行DTB
-面板资源、DSI session、独占IRQ、面板DCS/lifecycle与pinctrl GPIO组合为一个
-显式事务。初始化只构造软件对象，无GPIO/MMIO/GIC/时钟/电源操作；start先
-取得reset/enable的完整lease并预装安全输出，再按视频→面板→IRQ顺序启动；
-stop按相反顺序排空，最后恢复引脚；recover按面板/视频→GPIO前进，并可在
-panel recovery或GPIO recovery失败后仅重试剩余阶段。健康close逐层关闭
-panel/GPIO/IRQ/DSI对象。7份源码反向控制被拒绝，完整video回归、`--dsi` 874
-对象ARM64镜像及强制68 API ELF零未解析，默认镜像无入口。尚无实际命令表装配、
-PWM/regulator背光、TE、HVS/KMS/像素管线或真机显示验收，`hardware_verified=false`，
-20类目标保持未完成。
-
 DSI面板生命周期阶段证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-panel-lifecycle-20261223-arm64`，强制ELF/raw SHA-256为
 `d5d0a2f04dd9df60de30cdec2b849d5c213fbd89f66006276ad82ed1d6391096` /
@@ -10845,4 +10834,22 @@ DSI面板GPIO阶段证据位于
 `bbcb94e8ee7d42a4feebc6e57d7b4c985aaea7e8744dcf7ed084aa2eeb8ae35a` /
 `075456de24225255c9fe3801e8ecd9124df32e163af1645d0bec0252f459c2eb`；
 证据含完整video回归、7份新反向控制、873构建步骤、63 API强制ELF及默认/普通镜像隔离，
+`hardware_verified=false`。
+
+2026-12-23 DSI显示组合：新增默认关闭的`RASPI4B_DSI_DISPLAY`，把运行DTB
+面板资源、DSI session、独占IRQ、面板DCS/lifecycle与pinctrl GPIO组合为一个
+显式事务。初始化只构造软件对象，无GPIO/MMIO/GIC/时钟/电源操作；start先
+取得reset/enable的完整lease并预装安全输出，再按视频→面板→IRQ顺序启动；
+stop按相反顺序排空，最后恢复引脚；recover按面板/视频→GPIO前进，并可在
+panel recovery或GPIO recovery失败后仅重试剩余阶段。健康close逐层关闭
+panel/GPIO/IRQ/DSI对象。7份源码反向控制被拒绝，完整video回归、`--dsi` 874
+对象ARM64镜像及强制68 API ELF零未解析，默认镜像无入口。尚无实际命令表装配、
+PWM/regulator背光、TE、HVS/KMS/像素管线或真机显示验收，`hardware_verified=false`，
+20类目标保持未完成。
+
+DSI显示组合阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-display-20261223-arm64`，强制ELF/raw SHA-256为
+`cff5094990682f0e7020a64b983503318a6219fe65f0d8bb80932138eef608f1` /
+`9389211088070a9e46d797768d65141e9447378ece12950ee0313de39f5e9cfc`；
+证据含完整video回归、7份新反向控制、874构建步骤、68 API强制ELF及默认/普通镜像隔离，
 `hardware_verified=false`。
