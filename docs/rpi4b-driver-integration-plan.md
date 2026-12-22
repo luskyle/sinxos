@@ -3463,3 +3463,10 @@ session、已初始化IRQ binding与调用者reset/supply/backlight回调绑定�
 零未解析，默认镜像无lifecycle入口；仍无DTB GPIO/regulator绑定、具体panel
 命令/响应、TE、HVS/KMS或真机像素验收，`hardware_verified=false`，20类目标
 仍未完成。
+
+DSI面板生命周期阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-panel-lifecycle-20261223-arm64`，强制ELF/raw SHA-256为
+`d5d0a2f04dd9df60de30cdec2b849d5c213fbd89f66006276ad82ed1d6391096` /
+`f0d68769669e7a8f81077cd3e93db2eae149a512f650078200ee6a50ddcc1588`；
+证据含完整video回归、8份新反向控制、868构建步骤、54 API强制ELF及默认/普通镜像隔离，
+`hardware_verified=false`。
