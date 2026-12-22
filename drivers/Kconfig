@@ -190,6 +190,17 @@ config BCM2711_RPIVID
 	  after both reads succeed and the version is not the all-ones bus-fault
 	  value. No interrupt, clock, power, reset or decoder state is changed.
 
+config BCM2711_DSI
+	bool "Broadcom BCM2835/BCM2711 DSI video controller core"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Drive an injected DSI0 or DSI1 register window for a video-mode RGB565,
+	  RGB666, packed RGB666 or RGB888 link. The core validates lane/divider
+	  combinations and all D-PHY timing fields before writing, verifies every
+	  persistent write by readback, retains faults for explicit quiescence and
+	  never acquires clocks, power, GPIO, panel or display framebuffer state.
+
 config BCM2711_RPIVID_DEVICE
 	bool "Broadcom BCM2711 RPiVid explicit clock transaction"
 	depends on ARCH_ARM64 && BCM2711_RPIVID

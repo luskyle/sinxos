@@ -3344,3 +3344,15 @@ ioctl编号和标准blank级别。该属性没有对应get tag，无法快照/�
 `a1256668803a70a667045a7bfcc7ce50f36095cb32b192b005d269e847f4717b`。
 `hardware_verified=false`。仍无物理显示器blank/unblank、HPD、模式/时序、page flip、
 vsync或DSI/KMS验收，全部20类硬件目标未完成。
+
+2026-12-23 DSI视频控制器核心：新增默认关闭`BCM2711_DSI`，依据固定Linux v6.6
+`vc4_dsi.c`寄存器/时序定义独立实现DSI0/DSI1及注入MMIO。初始化不触硬件并校验
+1..4 lane与R565/R666 packed/R666/R888的整数divider；identify只读variant ID。
+start在任何写前完成全部CLT/DLT字段范围检查，再依次执行软复位/FIFO、AFE校准、
+PHY/高速时序、timeout、DISP1、port和DISP0；持久register逐写barrier/readback，
+软复位与STAT W1C仅验总线。任何失败保留active/FAULT，recover_close只执行
+DISP0→port→lane disable且不重放编程。主机覆盖DSI0/DSI1格式、连续/非连续时钟、
+错误ID、mid-program失败、readback腐蚀、健康stop和recover，新增4份反向控制；
+ARM64专用配置、强制七API ELF和默认隔离通过。仍无真实CPRMAN/供电/面板provider、
+DSI命令、TE/背光、HVS/KMS或真机显示验收，`hardware_verified=false`，全部20类
+硬件目标未完成。

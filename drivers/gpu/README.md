@@ -286,3 +286,25 @@ csd=<verified>`。任一作业失败仍按停 IRQ → reset → 队列确认 →
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-tfu-csd-diag-20261222-arm64`。
 尚无真机运行结果；TFU 拷贝校验与 CSD no-op 只说明引擎执行通道已完成构建，
 不代表 shader 编译器、图形 ABI 或媒体编解码已支持，`hardware_verified=false`。
+
+## BCM2835/BCM2711 DSI视频控制器核心
+
+`bcm2711_dsi.c/.h`以固定Linux v6.6 `drivers/gpu/drm/vc4/vc4_dsi.c`
+（SHA-256 `00bbfdd8899a7667789415d597b40ebccd05d972a11eedada8f92079f920c4e8`）
+的DSI0/DSI1寄存器布局、字段位宽和D-PHY时序关系为参考独立实现；本项目未复制
+或链接上游GPL源码。默认关闭的`BCM2711_DSI`只接收注入MMIO/barrier/delay，
+不取得GPIO、电源、CPRMAN时钟或面板，不设boot入口。
+
+initialize无MMIO，验证DSI0/1、1..4数据lane及RGB565/RGB666 packed/RGB666/
+RGB888与lane能否形成精确整数divider。identify只读variant对应的ID寄存器，
+接受0x00647369并拒绝全1及错误ID。start在首次写入前完整计算CLT0..2和
+DLT3..7，所有字段范围先于MMIO检查；按参考顺序执行软复位/FIFO清除、AFE校准
+与复位、lane/escape/高速时序、PHY时钟连续性、timeout、DISP1、port enable、
+AFE释放和DISP0视频模式。持续寄存器每次写后barrier并读回精确核对；软复位和
+W1C STAT写只检查总线可读。1ms AFE延迟由调用者注入，positive返回归一为EIO。
+
+任何写/回读失败在第一次MMIO前已置active，因此保留FAULT并要求recover_close
+执行DISP0 disable→port disable→PHY lane disable的只进不退清理；清理失败保留
+FAULT供后续重试，绝不重放mode程序。健康stop执行同样安全顺序，之后调用者才可
+释放三路时钟与power。该核心仍无板级资源绑定、DSI命令/读取包、TE、背光、面板
+供电、HVS/pixelvalve或KMS接口，不能宣称物理DSI显示支持。

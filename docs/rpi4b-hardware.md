@@ -10679,3 +10679,11 @@ acquire在同一controller reservation下逐路配置，失败逆序回滚并将
 `26a29a2aa6f105d56942894d56f93b7ab05aff4419c719de38b17cc18320452c` /
 `828515a5f3bb1dcace9cfb82135946f8af01f501edf2aa48629e795c35cf6458`。
 `hardware_verified=false`。
+
+2026-12-23 DSI控制器核心：新增默认关闭的BCM2711_DSI视频模式核心，参考固定
+Linux v6.6 vc4寄存器定义独立实现DSI0/DSI1映射、ID、格式/lane divider、完整
+D-PHY CLT/DLT计算、AFE/PHY/DISP1/DISP0编程、逐写回读和故障后只进不退的
+display→port→lane清理。主机覆盖两种variant、连续/非连续时钟、坏ID、写失败、
+读回腐蚀与恢复，新增4份反向控制；ARM64专用配置和强制七API ELF零未解析，
+默认镜像无DSI入口。尚无板级clock/power/GPIO/panel provider、命令包、TE、背光、
+HVS/KMS或真实显示器验收，全部20类硬件目标未完成，`hardware_verified=false`。

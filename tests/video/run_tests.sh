@@ -8,6 +8,7 @@ surface_binary="$(mktemp)"
 bus_binary="$(mktemp)"
 platform_binary="$(mktemp)"
 dev_binary="$(mktemp)"
+dsi_binary="$(mktemp)"
 board_dev_binary="$(mktemp)"
 edid_binary="$(mktemp)"
 edid_shell_binary="$(mktemp)"
@@ -15,6 +16,7 @@ fixture="$(mktemp)"
 mutation_dir="$(mktemp -d)"
 trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${platform_binary}" "${dev_binary}" "${board_dev_binary}" \
+  "${dsi_binary}" \
   "${edid_binary}" "${edid_shell_binary}" \
   "${fixture}"; rm -rf -- "${mutation_dir}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
@@ -112,6 +114,13 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/video/bcm2835_framebuffer_dev.c" \
   "${root}/drivers/video/bcm2835_framebuffer_surface.c" -o "${dev_binary}"
 "${dev_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer \
+  -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${root}/drivers/gpu" \
+  "${root}/tests/video/test_dsi.c" \
+  "${root}/drivers/gpu/bcm2711_dsi.c" -o "${dsi_binary}"
+"${dsi_binary}"
 python3 - "${root}" "${mutation_dir}" <<'PY'
 from pathlib import Path
 import subprocess
@@ -232,6 +241,57 @@ for name, (old, new) in core_mutations.items():
     if not rejected:
         raise SystemExit(f'framebuffer blank mutation was not rejected: {name}')
 print(f'Framebuffer blank reverse controls rejected: {len(core_mutations)}')
+
+dsi_source = (root / 'drivers/gpu/bcm2711_dsi.c').read_text()
+dsi_mutations = {
+    'accept-wrong-dsi-id': (
+        'if (identity != BCM2711_DSI_ID_VALUE)',
+        'if (false)',
+    ),
+    'skip-dsi-write-readback': (
+        'ret = dsi_read_verify(dsi, offset, value);',
+        '(void)dsi_read_verify(dsi, offset, value);\n      ret = 0;',
+    ),
+    'omit-dsi-display-enable': (
+        '(((uint32_t)dsi->config.format << DISP0_FORMAT_SHIFT) &\n'
+        '           DISP0_FORMAT_MASK) |\n'
+        '          DISP0_ENABLE;',
+        '(((uint32_t)dsi->config.format << DISP0_FORMAT_SHIFT) &\n'
+        '           DISP0_FORMAT_MASK);',
+    ),
+    'omit-dsi-data-lane-enable': (
+        'phyc = PHYC_DLANE0_ENABLE;',
+        'phyc = 0;',
+    ),
+}
+for name, (old, new) in dsi_mutations.items():
+    if dsi_source.count(old) != 1:
+        raise SystemExit(f'missing DSI mutation anchor: {name}')
+    mutated = out / f'dsi-{name}.c'
+    binary = out / f'dsi-{name}'
+    mutated.write_text(dsi_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_dsi.c'), str(mutated),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'DSI mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'DSI mutation was not rejected: {name}')
+print(f'DSI controller reverse controls rejected: {len(dsi_mutations)}')
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \

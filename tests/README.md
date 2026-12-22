@@ -4193,3 +4193,10 @@ reservation排斥单lease/enable/gate_ops、整组顺序取得和逆序恢复、
 回滚、释放漂移保留剩余lease及显式重试、成功前不修改actual输出。4份源码反向
 控制均编译成功并被拒绝；完整clock回归、`--camera-boot` ARM64镜像及强制
 五API ELF零未解析。尚无真实外设或DSI时钟provider验收。
+
+DSI控制器核心回归（2026-12-23）：`tests/video/test_dsi.c`使用注入MMIO验证
+DSI0/DSI1寄存器差异、格式/lane整数divider、ID全1/错值与正常识别、hs_clock=0
+在首写前拒绝、CLT/DLT全部时序字段、AFE校准、连续/非连续PHY时钟、DISP1/DISP0、
+逐写回读、写失败保留active/FAULT、读回腐蚀、健康stop及恢复清理。4份源码反向
+控制均编译成功并拒绝；完整video回归、`--dsi` ARM64配置及强制七API ELF零未解析，
+默认镜像无DSI入口。尚无power/clock/GPIO/panel provider、命令包或真机显示。
