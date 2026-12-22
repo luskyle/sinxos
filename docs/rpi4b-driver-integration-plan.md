@@ -3608,3 +3608,10 @@ FIFO复位→快照还原执行；9份反向控制、完整video回归、Clean `
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pixelvalve-20261223-arm64`。
 尚无板级窗口直接映射、IRQ/vsync/page-flip、HVS组装或真机像素，
 `hardware_verified=false`。
+
+2026-12-23 PixelValve资源：新增默认关闭的`RASPI4B_PIXELVALVE_RESOURCES`，
+只读验证PV0..PV4翻译窗口、GIC IRQ与无未拥有clock/reset/power，并从固定
+v6.6表登记HVS输出/通道、FIFO和PPC。25个DTB场景、7份反向控制、完整
+video回归、Clean `--hvs` 859步及强制22 API ELF通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pixelvalve-resources-20261223-arm64`。
+尚无板级MMIO包装和HVS/DSI/HDMI/VEC组装，`hardware_verified=false`。

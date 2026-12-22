@@ -898,3 +898,5 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | HVS-003 | A/H | 新增RASPI4B_HVS显式会话，绑定active资源、firmware clock状态租约和HVS5核心，直接MMIO仅允许控制寄存器/DList窗口。start在claim前预检framebuffer，再acquire/enable clock且先于任何HVS写；stop按HVS→clock恢复，失败保留所有权供正向恢复。9份反向控制、完整video回归、--hvs Clean ARM64 857步及强制14API ELF通过；独占clock4限制、无IRQ/PixelValve/KMS或真机验收。 |
 
 | PV-001 | A/H | 新增BCM2711_PIXELVALVE DSI0/PV0与DSI1/PV1非隔行时序核心：精确消隐/HACT/双时钟、24bpp/DSIV24格式、FIFO46、no-swap、enable-last及停止VIDEN→20ms→reset/restore；失败保留ACTIVE/FAULT并正向恢复。9份反向控制、完整video回归、--hvs Clean ARM64 858步及强制21API ELF通过；尚无板级MMIO/IRQ/HVS组合或真机验收。 |
+
+| PV-002 | A/H | 新增RASPI4B_PIXELVALVE_RESOURCES只读解析PV0..PV4：disabled不验证、active校验翻译窗口/GIC IRQ/无未拥有clock-reset-power，并发布固定v6.6 HVS输出/通道/FIFO/PPC五组参数。25场景含真实基础DTB、7反向控制、完整video回归、--hvs Clean ARM64 859步及强制22API ELF通过；尚无板级MMIO包装/通道组装或真机验收。 |

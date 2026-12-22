@@ -10949,3 +10949,16 @@ video回归、Clean `--hvs` 858步ARM64镜像及强制21 API ELF零未解析通�
 `a7587e3c656dde4fbe40018a6be633a3fc353a62aba5b30ec81146b236e31d03`。
 尚无板级窗口/clock所有权、IRQ/vsync、page flip、HVS/DSI联合输出或真机像素，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-23 Pi 4B PixelValve资源：新增默认关闭的
+`RASPI4B_PIXELVALVE_RESOURCES`，只读核对PV0..PV4精确翻译窗口和GIC IRQ，
+拒绝当前层不拥有的clock/reset/power属性。PV1与PV4共享IRQ142；固定v6.6
+表记录各自HVS输出、可用通道掩码、FIFO深度和每时钟像素数，包含PV2/HDMI0、
+PV3/VEC、PV4/HDMI1，避免只实现DSI特例。25个libfdt场景（含当前基础DTB）、
+7份反向控制、完整video回归、Clean `--hvs` 859步及强制22 API ELF通过。证据
+位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pixelvalve-resources-20261223-arm64`，
+强制ELF/raw SHA-256为
+`057cce5e97d6d55704fa3aa37c028944f05e1e567adf52f85d3b37695da952e1` /
+`d04a4da4484661e9455080c572292e4c681a8f96886a6d881f1e3b16935e115a`。
+尚无板级PixelValve MMIO/通道组合、IRQ/vsync、HDMI/VEC控制器或真机像素，
+`hardware_verified=false`。

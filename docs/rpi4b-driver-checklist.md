@@ -501,3 +501,9 @@ PV0/DSI0和PV1/DSI1非隔行24bpp时序、FIFO阈值46、no-swap、双时钟倍�
 enable-last和20ms安全停止；9份反向控制、完整video回归、Clean ARM64 858步
 及强制21 API ELF通过。尚无板级MMIO/IRQ/HVS组装或真机像素，全部20类硬件
 仍未完成。
+
+PixelValve资源补充（2026-12-23）：新增`RASPI4B_PIXELVALVE_RESOURCES`，只读
+验证PV0..PV4窗口、IRQ、所有权拒绝及固定上游HVS输出/通道/FIFO/PPC表，
+覆盖HDMI0/VEC/HDMI1资源。25场景、7反向控制、完整video回归、Clean ARM64
+859步及强制22 API ELF通过；尚无板级MMIO/通道组装或真机像素，全部20类
+硬件仍未完成。

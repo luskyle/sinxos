@@ -552,3 +552,12 @@ HVS写腐蚀、clock restore故障、分段恢复和中断上下文拒绝；9份
 完整video回归、Clean `--hvs` 857步ARM64镜像及强制14 API ELF通过。firmware
 core clock为独占会话，当前与Unicam共用clock4时不能并发持有；尚无PixelValve、
 HVS IRQ、帧缓冲分配或真机像素，`hardware_verified=false`。
+
+PixelValve资源阶段（2026-12-23）：新增默认关闭的`RASPI4B_PIXELVALVE_RESOURCES`，
+只读校验Pi 4B的PV0..PV4唯一节点。disabled节点保持present/inactive且不验证
+其余字段；active要求精确翻译后窗口、GIC高电平IRQ，并拒绝当前层不拥有的
+clock/reset/power属性。固定v6.6表给出PV0输出0/通道1/FIFO64/PPC1，PV1
+输出3/通道7/FIFO64/PPC1，PV2输出4/通道7/FIFO256/PPC2，PV3输出1/通道2/
+FIFO64/PPC1，PV4输出5/通道7/FIFO64/PPC2。25个DTB场景（含当前基础DTB）、
+7份反向控制、完整video回归、Clean `--hvs` 859步及强制22 API ELF通过；尚无
+板级PixelValve直接MMIO/通道组合、IRQ或真机像素，`hardware_verified=false`。

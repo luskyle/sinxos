@@ -4332,3 +4332,10 @@ DSI0与PV1/DSI1的24bpp格式、FIFO阈值46、DSI时钟选择、no-swap mux、�
 ARM64 858步、强制21 API ELF通过，默认/普通镜像无PixelValve自动入口。尚无
 板级资源/MMIO绑定、IRQ/vsync/page-flip、隔行、通道组合或真机像素，
 `hardware_verified=false`。
+
+Pi 4B PixelValve资源回归（2026-12-23）：`test_raspi4b_pixelvalve_resources.c`
+以25个libfdt场景核对PV0..PV4窗口、共享IRQ140的PV1/PV4、当前DTB disabled
+状态、静态HVS输出/通道掩码/FIFO/PPC以及clock/reset/power所有权拒绝；7份源码
+反向控制全部被拒绝。完整video回归、Clean `--hvs` 859步ARM64及强制22 API
+ELF通过，默认/普通镜像无PixelValve自动入口。尚无板级MMIO包装/通道组装、
+IRQ/vsync、HDMI/VEC或真机像素，`hardware_verified=false`。
