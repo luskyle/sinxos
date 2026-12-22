@@ -3293,5 +3293,10 @@ read、再次映射、重开和注销均拒绝。关闭描述符只释放open权
 MMU保护，移除记录也不能撤销调用者已保存的指针，因此该契约不是恶意调用者
 隔离，也尚不是V4L2的ioctl/队列ABI。字符设备测试增至7场景、反向控制由86
 份增至92份，17组主机测试输出合计311场景；专用ARM64镜像和强制ELF零未解析，
-默认镜像无摄像头映射或服务符号。当前仍缺受控Pi 4B映射读回、V4L2 ioctl、
-完整色彩转换及DSI/KMS/HDMI与其余板载硬件，`hardware_verified=false`。
+默认镜像无摄像头映射或服务符号。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-camera-mmap-20261223-arm64`，
+强制ELF/raw SHA-256为
+`8d598ee12291a2539ff9e085138a38eec82b739de09d8a467db28981160ee87e` /
+`b926e995085d684293c1e2e04aee8522b2b98471036ffdc3bc0dc92b12c6596d`。当前仍缺
+受控Pi 4B映射读回、V4L2 ioctl、完整色彩转换及DSI/KMS/HDMI与其余板载硬件，
+`hardware_verified=false`。
