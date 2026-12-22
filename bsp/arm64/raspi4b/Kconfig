@@ -293,6 +293,19 @@ config RASPI4B_DSI_PANEL
 	  the reverse chain without replaying commands. No GPIO/regulator parsing
 	  or boot call is supplied.
 
+config RASPI4B_DSI_PANEL_RESOURCES
+	bool "Validate Pi 4B DSI panel sideband DTB resources"
+	depends on DEVICE_TREE && LIBC_FDT && RASPI4B_CSI_DSI_RESOURCES
+	depends on ARCH_ARM64
+	default n
+	help
+	  Read the runtime DTB and require one active panel matching the caller's
+	  compatible string on an active DSI0/1 endpoint. Validate optional standard
+	  reset-gpios and enable-gpios specs against the unique active header GPIO
+	  controller, pins 2..27 and active-high/low polarity only. Reject using one
+	  line for both functions. Record an optional active backlight phandle without
+	  selecting a driver. No hardware state is changed.
+
 config RASPI4B_UNICAM_NATIVE
 	bool "Bind validate Pi 4B Unicam resources to direct MMIO and cache ops"
 	depends on RASPI4B_CSI_DSI_RESOURCES && BCM2835_UNICAM

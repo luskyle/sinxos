@@ -471,3 +471,13 @@ DSI面板生命周期组合阶段（2026-12-23）：新增默认关闭的`RASPI4
 重试而不会丢失阶段状态。新增8份源码反向控制、完整video回归、`--dsi` 868
 对象ARM64镜像及强制54 API ELF通过；尚无真实DTB GPIO/regulator绑定、具体
 面板命令/响应、TE、HVS/KMS或真机像素验收。
+
+DSI面板资源阶段（2026-12-23）：新增默认关闭的`RASPI4B_DSI_PANEL_RESOURCES`，
+只读解析活动DSI0/1 endpoint直接或经ports容器连接的面板和调用者指定
+compatible。可选`reset-gpios`/`enable-gpios`各须为唯一活动BCM2711 header
+GPIO控制器上的2..27单引脚、12字节gpio spec及0/1极性，禁止两种功能复用
+同一引脚；可选`backlight` phandle只登记活动节点，不选择驱动。匹配但禁用/
+未连活动DSI的面板报告present/inactive，多活动匹配或图不一致原子拒绝，
+不保留部分结果且不访问硬件。新增7份源码反向控制、完整video回归、`--dsi`
+869对象ARM64镜像及强制55 API ELF通过；尚无实际pinctrl/GPIO/PWM操作或真机
+面板验收。

@@ -3470,3 +3470,17 @@ DSI面板生命周期阶段证据位于
 `f0d68769669e7a8f81077cd3e93db2eae149a512f650078200ee6a50ddcc1588`；
 证据含完整video回归、8份新反向控制、868构建步骤、54 API强制ELF及默认/普通镜像隔离，
 `hardware_verified=false`。
+
+2026-12-23 DSI面板资源解析：新增默认关闭`RASPI4B_DSI_PANEL_RESOURCES`，只读
+接受调用者指定的活动面板compatible，并经活动DSI0/1 endpoint及其直接或嵌套
+ports容器反查面板节点。匹配节点存在但禁用或未连接活动DSI时报告
+present/inactive；多于一个活动匹配或端点图不互惠时原子拒绝。可从面板节点
+解析各一个可选`reset-gpios`/`enable-gpios`，严格要求唯一活动BCM2711 header
+GPIO控制器、`#gpio-cells=2`、引脚2..27、12字节spec和active-high/low 0/1
+极性，禁止两项功能同引脚。可选backlight phandle仅验证目标活动并记录节点，
+不选具体PWM/regulator驱动。模型以真实libfdt DTB改动覆盖成功、缺省、禁用、
+未连接、重复活动面板、错误phandle/范围/极性/长度、禁用GPIO/背光、同pin冲突
+和不互惠endpoint；7份源码反向控制全部拒绝。完整video回归、`--dsi` ARM64
+869对象镜像及强制55 API ELF零未解析，默认镜像无资源入口；尚无实际
+pinctrl/GPIO/backlight行为、真实面板响应或像素验收，`hardware_verified=false`，
+20类目标未完成。

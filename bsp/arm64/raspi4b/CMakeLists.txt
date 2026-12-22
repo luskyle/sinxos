@@ -663,6 +663,14 @@ if(CONFIG_RASPI4B_DSI_PANEL)
   target_sources(board PRIVATE src/raspi4b_dsi_panel.c)
 endif()
 
+if(CONFIG_RASPI4B_DSI_PANEL_RESOURCES)
+  if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR
+     NOT CONFIG_RASPI4B_CSI_DSI_RESOURCES OR NOT CONFIG_ARCH_ARM64)
+    message(FATAL_ERROR "Pi 4B DSI panel resources require DTB, libfdt, validated DSI resources and ARM64")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_dsi_panel_resources.c)
+endif()
+
 if(CONFIG_RASPI4B_UNICAM)
   if(NOT CONFIG_RASPI4B_CSI_DSI_RESOURCES OR NOT CONFIG_RASPI4B_UNICAM_NATIVE OR
      NOT CONFIG_BCM2835_UNICAM OR NOT CONFIG_BCM2835_UNICAM_DEVICE OR

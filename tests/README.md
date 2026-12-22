@@ -4249,3 +4249,12 @@ lifecycle和通用panel核心连接DSI/IRQ会话桩，验证无硬件bind、DSI/
 IRQ对象已清空后仍可重试下游失败。新增8份编译成功反向控制全部被拒绝；完整
 video回归、`--dsi` 868对象ARM64镜像及强制54 API ELF零未解析，默认镜像无
 lifecycle入口。尚无真实GPIO/regulator解析、panel表或硬件像素验收。
+
+DSI面板资源回归（2026-12-23）：新增`dsi_panel_fixture.dts`及
+`test_dsi_panel_resources.c`，使用真实DTB解析器检查匹配且link到活动DSI0的
+面板、reset GPIO4 active-low、enable GPIO17 active-high、可选backlight phandle；
+拒绝错误phandle/极性/header范围/长度、两种功能复用、禁用GPIO、禁用背光、
+多活动匹配和不互惠endpoint；禁用或未连接匹配面板报告present/inactive，
+输出仅在成功后发布。21个ASan/UBSan场景及7份源码反向控制全部通过；完整
+video回归、`--dsi` 869对象ARM64镜像及强制55 API ELF零未解析，默认镜像无
+资源入口。尚无pinctrl/GPIO/backlight硬件操作或真机验收。

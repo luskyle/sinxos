@@ -15,10 +15,12 @@ dsi_panel_binary="$(mktemp)"
 dsi_irq_binary="$(mktemp)"
 raspi4b_dsi_irq_binary="$(mktemp)"
 raspi4b_dsi_panel_binary="$(mktemp)"
+dsi_panel_resource_binary="$(mktemp)"
 board_dev_binary="$(mktemp)"
 edid_binary="$(mktemp)"
 edid_shell_binary="$(mktemp)"
 fixture="$(mktemp)"
+panel_fixture="$(mktemp)"
 mutation_dir="$(mktemp -d)"
 trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${platform_binary}" "${dev_binary}" "${board_dev_binary}" \
@@ -29,8 +31,9 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${dsi_irq_binary}" \
   "${raspi4b_dsi_irq_binary}" \
   "${raspi4b_dsi_panel_binary}" \
+  "${dsi_panel_resource_binary}" \
   "${edid_binary}" "${edid_shell_binary}" \
-  "${fixture}"; rm -rf -- "${mutation_dir}"' EXIT
+  "${fixture}" "${panel_fixture}"; rm -rf -- "${mutation_dir}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -DCONFIG_ARCH_DCACHE \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -86,6 +89,22 @@ for file in "${libfdt}/libfdt.h" "${libfdt}/fdt.c"; do
     printf 'Missing libfdt source: %s\n' "${file}" >&2; exit 2
   fi
 done
+dtc -q -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
+  -o "${panel_fixture}" "${root}/tests/video/dsi_panel_fixture.dts"
+gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_dsi_panel_resources.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_dsi_panel_resources.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_csi_dsi_resources.c" \
+  "${root}/libs/libc/fdt/dt_access.c" \
+  "${libfdt}/fdt.c" "${libfdt}/fdt_ro.c" "${libfdt}/fdt_wip.c" \
+  "${libfdt}/fdt_sw.c" "${libfdt}/fdt_rw.c" "${libfdt}/fdt_strerror.c" \
+  "${libfdt}/fdt_empty_tree.c" "${libfdt}/fdt_addresses.c" \
+  "${libfdt}/fdt_overlay.c" "${libfdt}/fdt_check.c" \
+  -o "${dsi_panel_resource_binary}"
+"${dsi_panel_resource_binary}" "${panel_fixture}"
 dtc -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
   -o "${fixture}" "${root}/tests/video/fixture.dts"
 gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
@@ -185,7 +204,7 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/gpu/bcm2711_dsi_panel.c" \
   -o "${raspi4b_dsi_panel_binary}"
 "${raspi4b_dsi_panel_binary}"
-python3 - "${root}" "${mutation_dir}" <<'PY'
+python3 - "${root}" "${mutation_dir}" "${libfdt}" "${panel_fixture}" <<'PY'
 from pathlib import Path
 import subprocess
 import sys
@@ -827,6 +846,91 @@ for name, (old, new) in lifecycle_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'DSI panel lifecycle mutation was not rejected: {name}')
 print(f'DSI panel lifecycle reverse controls rejected: {len(lifecycle_mutations)}')
+
+libfdt = Path(sys.argv[3])
+panel_fixture = Path(sys.argv[4])
+resource_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_dsi_panel_resources.c'
+).read_text()
+resource_mutations = {
+    'allow-invalid-panel-gpio-flags': (
+        'line < 2u || line > 27u || flags > 1u)',
+        'line < 2u || line > 27u)',
+    ),
+    'allow-panel-gpio-outside-header': (
+        'line < 2u || line > 27u || flags > 1u)',
+        'false || flags > 1u)',
+    ),
+    'allow-shared-reset-enable-pin': (
+        'if (local.reset.present && local.enable.present &&\n'
+        '      local.reset.pin == local.enable.pin)',
+        'if (false)',
+    ),
+    'accept-disabled-panel-gpio-controller': (
+        '  ret = dtb_node_available_recursive(fdt, match);\n'
+        '  if (ret != 1)\n'
+        '    {\n'
+        '      return ret < 0 ? ret : -ENODEV;\n'
+        '    }',
+        '  ret = dtb_node_available_recursive(fdt, match);\n'
+        '  if (ret < 0)\n'
+        '    {\n'
+        '      return ret;\n'
+        '    }',
+    ),
+    'accept-disabled-backlight-node': (
+        'if (node < 0 || dtb_node_available_recursive(fdt, node) != 1)',
+        'if (node < 0)',
+    ),
+    'ignore-panel-endpoint-link': (
+        'if (device == active_panel)',
+        'if (device == active_panel && false)',
+    ),
+    'accept-multiple-active-panels': (
+        'if (active_matches != 1)',
+        'if (active_matches == 0)',
+    ),
+}
+for name, (old, new) in resource_mutations.items():
+    if resource_source.count(old) != 1:
+        raise SystemExit(f'missing DSI panel resource mutation anchor: {name}')
+    mutated = out / f'dsi-panel-resource-{name}.c'
+    binary = out / f'dsi-panel-resource-{name}'
+    mutated.write_text(resource_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-D_GNU_SOURCE', '-g', '-Wall',
+            '-Wextra', '-Werror', '-fsanitize=address,undefined',
+            '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(libfdt),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_dsi_panel_resources.c'),
+            str(mutated),
+            str(root / 'bsp/arm64/raspi4b/src/raspi4b_csi_dsi_resources.c'),
+            str(root / 'libs/libc/fdt/dt_access.c'),
+            str(libfdt / 'fdt.c'), str(libfdt / 'fdt_ro.c'),
+            str(libfdt / 'fdt_wip.c'), str(libfdt / 'fdt_sw.c'),
+            str(libfdt / 'fdt_rw.c'), str(libfdt / 'fdt_strerror.c'),
+            str(libfdt / 'fdt_empty_tree.c'),
+            str(libfdt / 'fdt_addresses.c'),
+            str(libfdt / 'fdt_overlay.c'),
+            str(libfdt / 'fdt_check.c'), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'DSI panel resource mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary), str(panel_fixture)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(
+            f'DSI panel resource mutation was not rejected: {name}'
+        )
+print(f'DSI panel resource reverse controls rejected: {len(resource_mutations)}')
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
