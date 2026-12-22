@@ -174,6 +174,7 @@ int main(int argc, char **argv)
   assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &idr, &plan) == 0);
   assert(plan.generation == 0 && plan.current_slot == 0 &&
          plan.current_poc == 0 && plan.reset_dpb &&
+         !plan.suppress_output && !plan.suppress_rasl_output &&
          plan.current_reference && plan.rps_count == 0 &&
          plan.l0_count == 0 && !plan.collocated_valid &&
          plan.remove_mask == 0 && plan.references[0].surface.address ==

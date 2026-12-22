@@ -2611,6 +2611,10 @@ BCM2711 RPiVid非参考B显示复制回归（2026-12-23）：
 `test_bcm2711_rpivid_hevc_p_runner.c`验证B完成后copy_next_output复制槽2并在复制后
 释放，P仍保留并在flush时输出；真机未验收。
 
+BCM2711 RPiVid IDR/RASL状态回归（2026-12-23）：
+`test_bcm2711_rpivid_hevc_dpb.c`确认IDR重置不设置`suppress_rasl_output`，仅
+BLA/重置CRA设置；真机未验收。
+
 BCM2711 RPiVid PCM块下界回归（2026-12-23）：`test_bcm2711_rpivid_hevc_sps.c`
 验证PCM最小块低于luma最小编码块时返回EINVAL。
 

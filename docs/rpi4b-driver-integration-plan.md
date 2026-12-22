@@ -2277,6 +2277,10 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 RPiVid IDR/RASL状态修正：仅BLA16–18和带重置CRA设置RASL
+输出抑制，IDR重置不再遗留错误抑制标志；定向DPB用例确认IDR后的
+`suppress_rasl_output=false`。真机未验收。
+
 2026-12-23 BCM2711 RPiVid非参考B显示复制：三表面runner在B提交后通过
 `copy_next_output`成功复制槽2非参考B并在成功复制后释放槽，随后P仍按reorder
 延迟保留并可被flush取出。定向用例通过，真机未验收。

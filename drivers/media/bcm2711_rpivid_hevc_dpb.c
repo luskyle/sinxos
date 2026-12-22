@@ -447,7 +447,9 @@ int bcm2711_rpivid_hevc_dpb_prepare(
      slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_RASL_R) &&
     dpb->suppress_rasl_output;
   if (local.reset_dpb &&
-      slice->nal_unit_type >= BCM2711_RPIVID_HEVC_NAL_BLA_W_LP)
+      ((slice->nal_unit_type >= BCM2711_RPIVID_HEVC_NAL_BLA_W_LP &&
+        slice->nal_unit_type <= BCM2711_RPIVID_HEVC_NAL_BLA_N_LP) ||
+       slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_CRA))
     local.suppress_rasl_output = true;
   else if (slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_RASL_N ||
            slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_RASL_R)
