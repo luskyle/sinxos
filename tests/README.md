@@ -4379,3 +4379,12 @@ PixelValve全五路profile回归（2026-12-23）：扩展`test_pixelvalve.c`与�
 地址/IRQ/profile和隔行/INTEN寄存器白名单；PixelValve反向控制累计12份均
 拒绝。完整video回归、Clean `--dsi-pipeline` 894步及强制65 API ELF通过；尚无
 HDMI/VEC encoder或真机像素，`hardware_verified=false`。
+
+BCM2711 VEC复合视频核心回归（2026-12-23）：新增默认关闭的`BCM2711_VEC`与
+显式`--vec`构建入口。`test_vec.c`逐字覆盖NTSC、NTSC-443、NTSC-J、PAL、
+PAL-60、PAL-M、PAL-N和SECAM的普通/隔行配置、858/864行约束、BCM2711 DAC
+配置、可选定制子载波、reset→公共配置→模式→DAC上电→最后VEC_EN写序、健康
+快照还原，以及忙碌、全1读、读写、回读腐蚀、停止失败和仅向前恢复。9份源码
+反向控制全部拒绝；完整video回归、Clean `--vec` ARM64 845步、强制7 API ELF
+零未解析及默认/普通镜像隔离通过。尚无板级VEC资源/时钟/电源、PV3/HVS组合、
+复合显示波形或真机验收，`hardware_verified=false`，全部20类硬件仍未完成。

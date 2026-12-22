@@ -531,3 +531,10 @@ HDMI0/VEC/HDMI1参数，支持2ppc、不同FIFO/clock-select、双时钟与隔�
 并补齐even寄存器及INTEN/INTSTAT白名单。12份PV反向控制、完整video回归、
 Clean ARM64 894步及强制65 API ELF通过。尚无HDMI/VEC encoder、音频、
 KMS/真机像素，全部20类硬件仍未完成。
+
+BCM2711 VEC核心补充（2026-12-23）：新增默认关闭的`BCM2711_VEC`和`--vec`
+入口，覆盖八种TV模式、858/864行、普通/隔行、BCM2711 DAC、可选子载波、
+enable-last、持久写回读、健康快照还原与故障正向恢复；9份反向控制、完整
+video回归、Clean ARM64 845步及强制7 API ELF通过。尚无VEC资源/clock15/
+power7、PV3/HVS、复合波形或真机验收，全部20类硬件保持
+`hardware_verified=false`。

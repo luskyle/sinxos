@@ -3651,3 +3651,14 @@ even/odd场延迟、NTSC858 odd-first和even快照恢复。板级直接MMIO/原�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pixelvalve-all-ports-20261223-arm64`。
 尚无HDMI/VEC encoder、HPD/EDID模式选择、音频、page flip/KMS或真机像素，
 `hardware_verified=false`。
+
+2026-12-23 BCM2711 VEC复合视频核心：新增默认关闭的`BCM2711_VEC`与显式
+`--vec`构建入口。核心按固定Linux v6.6契约支持NTSC、NTSC-443、NTSC-J、PAL、
+PAL-60、PAL-M、PAL-N和SECAM，校验858/864行及垂直约束，快照十四个修改
+寄存器，配置BCM2711 DAC和可选定制子载波，持久写逐项回读并把`VEC_EN`放到
+最后；健康stop将输出关闭、DAC四路下电并还原，故障只执行向前清理。9份源码
+反向控制、完整video回归、Clean `--vec` ARM64 845步及强制7 API ELF零未解析
+通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bcm2711-vec-core-20261223-arm64`。
+尚无VEC DTB资源、clock 15/power domain 7事务、PV3/HVS组合、复合波形或真机
+验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

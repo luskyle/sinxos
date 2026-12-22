@@ -412,6 +412,44 @@ reset/背景/DList/enable-last顺序、健康还原、预检读失败、编程�
 核心另外公开只读的`bcm2711_hvs_validate_framebuffer`，使板级层能在取得
 时钟或写MMIO前完成同一套格式、范围、对齐、stride和32位地址跨度检查。
 
+## BCM2711 VEC 复合视频编码核心
+
+默认关闭的`BCM2711_VEC`独立实现BCM2711复合视频编码器。寄存器、八种TV
+模式和DAC参数固定到Linux v6.6 `vc4_vec.c`
+`0b03aa30ed8480b12e96b9d4ad9cecabe74ec3d09f1927203d0e17f1654afc08`与
+`vc4_regs.h`
+`71b14246597584ad511d06ad1c7bd354e9885653fb24e8fb3aeadcb2721e1664`；
+本项目按这些定义独立实现，没有复制或链接上游GPL代码。
+
+initialize只绑定调用者注入的read32/write32/barrier回调及非空对齐窗口，
+初始化不访问MMIO；调用者仍拥有clock 15、power domain 7和输出路由。核心
+接受NTSC、NTSC-443、NTSC-J、PAL、PAL-60、PAL-M、PAL-N和SECAM八种模式，
+要求模式对应858或864行、有效行宽为4的倍数，并按上游限制垂直有效区、同步
+宽度及尾部消隐。
+
+start先读并保存全部将被修改的十四个寄存器，要求原`VEC_CFG.VEC_EN`和
+`VEC_CFG.ENABLE`均关闭；随后写WSE/soft reset、关闭WSE、写公共钳位和色副载波
+相位、按是否隔行设置`CONFIG2.PROG_SCAN`、写BCM2711 DAC配置
+`0x61800000`和八种模式的`CONFIG0/1`。NTSC-443与PAL-60写定制子载波
+`0x2a098acb`，SECAM写`0x29c71c72`；其余模式不触碰两个子载波分数字。DAC
+上电后最后写`VEC_CFG.VEC_EN`。每次持久写入均barrier并精确回读，任何忙碌、
+总线全1、读写、回读或时序错误都会在首次写入前或故障点隔离控制器。
+
+健康stop写`VEC_CFG=0`、将DAC的VCD/bias/DAC/LDO四路全部下电并回读，再按
+快照恢复原寄存器；未写入的`DAC_TEST`不会被恢复流程触碰。编程或停止失败会
+保留active/FAULT，recover_close只执行安全下电和快照恢复，不重新启用输出。
+该层没有Pi 4B DTB资源校验、firmware时钟/电源事务、VEC中断、PV3/HVS组合、
+显示模式选择或boot入口，不能作为复合视频真机输出已支持的证据。
+
+`tests/video/test_vec.c`逐字核对八种模式的普通/隔行组合、FREQ写入位置、
+BCM2711 DAC值、写入顺序、健康还原、忙碌/all-ones、每次快照读失败、每个启动
+与停止写失败点、回读腐蚀、中断上下文拒绝和仅向前恢复；9份源码反向控制全部
+被拒绝。完整video回归、Clean `--vec` ARM64构建845步、强制7 API ELF零未解析
+以及默认/普通镜像隔离通过。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bcm2711-vec-core-20261223-arm64`；
+尚无真机时钟、DAC波形或复合显示验收，`hardware_verified=false`，全部20类硬件
+目标仍未完成。
+
 ## BCM2711 DSI PixelValve 时序核心
 
 默认关闭的`BCM2711_PIXELVALVE`按固定Linux v6.6 `vc4_regs.h`与`vc4_crtc.c`

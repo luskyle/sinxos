@@ -11028,3 +11028,17 @@ even场与INTEN/INTSTAT，IRQ绑定可接纳五端口。HDMI0/HDMI1/VEC普通、
 `21d30f728e4d2ebfd0cded91ef0530d8cd28610cc0f132724dd64a6ce6ff1356`。
 尚无HDMI/VEC encoder、HPD/EDID模式策略、音频、page flip/KMS或物理像素，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-23 BCM2711 VEC复合视频编码核心：新增默认关闭的`BCM2711_VEC`，
+按Linux v6.6固定寄存器契约覆盖NTSC、NTSC-443、NTSC-J、PAL、PAL-60、
+PAL-M、PAL-N和SECAM，并校验对应858/864行、4像素倍数和垂直边界。start
+保存十四个将修改寄存器，依次执行WSE/soft reset、公共配置、模式配置、
+BCM2711 DAC配置、可选定制子载波和DAC上电，最后写`VEC_CFG.VEC_EN`；全部
+持久写执行barrier和回读。健康stop关闭CFG、将DAC四路下电并恢复快照；编程、
+停止或恢复失败均保留active/FAULT，只允许安全下电和向前清理。9份源码反向
+控制全部拒绝，完整video回归、Clean `--vec` ARM64 845步及强制7 API ELF零
+未解析通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bcm2711-vec-core-20261223-arm64`。
+当前仍缺VEC运行时DTB资源、firmware clock 15与power domain 7的显式事务、
+PV3/HVS组合、模式策略和复合输出电气/波形验证，`hardware_verified=false`，
+全部20类硬件目标仍未完成。
