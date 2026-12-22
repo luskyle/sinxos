@@ -34,6 +34,13 @@
 | 19 | 状态灯、EEPROM、USB-C 电源与可选 PoE | 进行中：ACT/PWR LED 和 SD 稳压器的只读 DTB 描述与真机状态检查通过；新增默认关闭的 RASPI4B_LED_CONTROL 显式控制会话，要求两灯已处于安全输出状态，快照原逻辑状态、写入回读核对、关闭恢复并在失败时保留会话，6 份反向控制与 ARM64 强制四 API ELF 通过，普通镜像无 LED 控制入口/调用。新增默认关闭的 RASPI4B_LED_CLI 提供 `leds status|open|restore|act/pwr on|off`，6 份命令反向控制及 ARM64 实际镜像通过；仅调用命令时写灯。新增默认关闭 RPI_OTP/RASPI4B_OTP_RESOURCES/RASPI4B_OTP，只读解析运行时 DTB 的 otp/customer/private 三块并经 mailbox 分块读取，7 份反向控制与 ARM64 强制四 API ELF 通过，普通镜像无 OTP 入口；未开放 OTP 写。新增 RASPI4B_OTP_CLI 的 `otp open|status|close|probe`，只报告字节/非零计数并擦除缓冲，6 份反向控制及 ARM64 实际镜像通过。新增`--led-cli`真机flat镜像，组合firmware与LED控制会话，只注册显式`leds`命令且启动不写灯，固件/LED shell回归通过；新增`--otp-cli`真机flat镜像，组合mailbox/OTP runtime与只读探测，启动不访问OTP且不开放写入，OTP core/resources/shell回归通过；两ARM64镜像分别846/841编译单元且零未解析符号，QEMU/SMP拒绝，尚无真机LED电平/恢复或OTP读取/熔丝布局验收，`hardware_verified=false`。LED/OTP 真机写入与读取、EEPROM 更新、电源和 PoE 尚未验收。 | 板卡修订、配件、固件接口 |
 | 20 | 多核、MMU、GIC、PMU 和定时器 | 真机部分验证：默认仍为单核 CLI；可选四核 spin-table 构建、QEMU `--smp-test` 四核调度/20 ms 定时唤醒/80,000 次自旋锁/四个 GIC SGI 与重启复验通过。新增 `ARM64_PMU` 周期、单事件和最多31槽位分组会话，保存/恢复 PMCR、计数/中断使能、槽位类型/计数、选择与溢出；整组可有限重装并重复确认溢出，ISR 关闭整组请求、只清命中位并区分挂起/观察/中断次数。新增 `RASPI4B_PMU_IRQ` 独占绑定/路由 GIC SPI48–51，错误屏蔽并保留FAULT。主机和单核/SMP适配器故障模型、十八份反向控制及ARM64构建通过；QEMU单核/四核取得周期、单事件、双槽位计数并完成两次有限重装中断处理，但QEMU把PMU线接PPI7，故明确报告`gic_injected=2/8`，不验证DTB SPI直连。尚无真机四核/周期精度/真实PMU溢出线/长期行为、无限采样、过滤器、EL0、GIC压力、内存压力或保护模式验收。 | 启动协议、内存布局 |
 
+显示补充（2026-12-23）：已新增默认关闭的`BCM2711_HVS`单通道HVS5扫描
+核心，支持线性全屏XRGB8888/ARGB8888、COB分区、8字平面DList、写后回读、
+enable-last、健康快照还原和失败恢复；完整video回归、10份反向控制、Clean
+ARM64 845步构建及强制6 API ELF通过。它尚未绑定板级HVS资源、clock/power、
+HVS IRQ或PixelValve，也没有真机像素验收；第18项、HDMI/显示和全部20类硬件
+仍保持`hardware_verified=false`，不得把模型或链接通过写成物理显示完成。
+
 USB 后续依赖补充：已实现仅针对匹配事件的 EP0 STALL 显式恢复，
 Reset/Stopped→最近 HS TT 双向清理→Set TR Dequeue→完整地址/DCS/
 Stopped 校验后才重建 ring 和归还失败 span；119 次成功会话、

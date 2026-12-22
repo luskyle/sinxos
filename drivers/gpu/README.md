@@ -367,3 +367,44 @@ ISR本身不停止显示或归还时钟电源。健康stop核对INT_EN未漂移�
 recover_close只屏蔽、清自有错误、解绑并释放owner，不恢复不确定掩码；之后
 由DSI provider的recover_close停止视频并释放时钟/电源。需要off DCS命令的
 面板必须先停IRQ，再发命令，最后停视频。
+
+## BCM2711 HVS5 单平面扫描核心
+
+默认关闭的`BCM2711_HVS`独立实现HVS5单通道扫描输出。寄存器与显示列表
+契约固定到Linux v6.6：`vc4_regs.h`
+`71b14246597584ad511d06ad1c7bd354e9885653fb24e8fb3aeadcb2721e1664`、
+`vc4_hvs.c` `d4ef379cf731fcc25ad3c3b1f3ea48d296a29bb1e316754e5111d1aac732c5c7`、
+`vc4_plane.c` `488a927e50b3735848cceaef0ad14398776d02dd4337d172efde758e4352e070`、
+`vc4_crtc.c` `8b35f07158b35e41ba9d27d47b7c64fdf864d6159824c45721fa94f0165f87a2`。
+本项目按这些定义独立实现，没有复制或链接上游GPL代码。
+
+initialize只绑定注入的read32/write32/barrier回调和0..2之一通道，调用者显式
+提供位于保留bootloader DList之后、能容纳8个平面字和1个终止字的槽位；
+初始化不访问MMIO。调用者还须串行化HVS使用并保证槽位不重叠。核心只支持
+全屏、线性、无缩放、单平面XRGB8888或ARGB8888：宽1..4096（对应固定HVS5
+COB每行4096像素分配），高1..8191，stride须按4字节对齐且足以容纳一行并
+不超过16位pitch，DMA基址按4字节对齐，末字节不得越过32位DMA空间。
+
+start先读三个通道的控制/状态并要求全部禁用，再保存`DISPCTRL`、`DISPECTRL`、
+三份COB基址、目标通道CTRL/BKGND/DLIST。之后依次清除DSP2 mux、写HVS5固定
+COB分区、启用全局HVS并关闭中断/设置panic模式，写9字DList：HVS5控制字、
+POS0、CTL2、POS2、context、像素指针、指针context、pitch和END。ARGB8888
+使用预乘像素alpha流水线并请求黑色背景填充；XRGB8888使用固定不透明alpha。
+最后写目标通道清零、复位、尺寸、背景、DList槽位，再把通道`ENABLE`作为
+最后一次持久写入。每次持久写入均barrier并精确回读，复位命令只作为自清除
+命令执行；任一步失败在首次写入前已置active并锁存FAULT。
+
+健康stop先发通道复位并禁用，确认模式为disabled且FIFO为空，再恢复通道
+背景/DList、全局mux、三份COB、原通道控制和原全局控制。recover_close只执行
+禁用→确认清空→按快照还原的正向清理，不重新启用或重放扫描。该核心没有
+板级资源绑定、clock/power、HVS中断、PixelValve时序、KMS接口或boot调用，
+不能据此宣称物理显示支持。
+
+`tests/video/test_hvs.c`覆盖两种格式的逐字DList和寄存器结果、禁用通道预检、
+reset/背景/DList/enable-last顺序、健康还原、预检读失败、编程写失败、回读
+腐蚀、停止写失败和恢复重试；10份源码反向控制全部被拒绝。完整video回归、
+`--hvs` Clean ARM64构建845步、强制6 API ELF零未解析和默认/普通镜像隔离
+均已验证。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hvs-core-20261223-arm64`；
+尚无真机执行或物理像素验收，`hardware_verified=false`，全部20类硬件目标仍
+未完成。

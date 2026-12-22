@@ -519,3 +519,11 @@ stop先让面板熄灭背光，再restore/release PWM与GPIO；recover在面板�
 恢复背光、再恢复GPIO。PWM适配器新增release保留描述符但关闭会话，使display
 stop后可重新start；close才清空对象。完整video回归、11份display反向控制、
 882对象ARM64镜像及强制76 API ELF通过；尚无真实PWM/背光或像素验收。
+
+HVS5核心准备阶段（2026-12-23）：公共`BCM2711_HVS`现可从显式MMIO扫描一个
+全屏线性XRGB8888/ARGB8888帧缓冲，含三通道空闲准入、HVS5 COB/DList、逐写
+回读、enable-last、快照还原与故障清理。该层尚未被Pi 4B板级组合调用，
+没有HVS资源/clock/power/IRQ包装，也没有PixelValve时序或DSI像素路由；现有
+`RASPI4B_DSI_DISPLAY`仍只管理面板、背光、DSI和中断，不自动改变显示管线。
+完整video回归、10份反向控制、Clean ARM64 845步和强制6 API ELF通过，
+真机像素仍未验收，`hardware_verified=false`。

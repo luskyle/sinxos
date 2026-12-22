@@ -3567,3 +3567,14 @@ DSI背光组合阶段证据位于
 `fb6c943848d3ae639ead30d78934e3937ab18ab6448261c554862321c34de7b3`；
 证据含完整video回归、11份display反向控制、882构建步骤、76 API强制ELF及默认/普通镜像隔离，
 `hardware_verified=false`。
+
+2026-12-23 BCM2711 HVS5扫描核心：新增默认关闭的`BCM2711_HVS`，按固定
+Linux v6.6 `vc4_regs.h`、`vc4_hvs.c`、`vc4_plane.c`与`vc4_crtc.c`定义独立
+编码HVS5单通道全屏线性单平面XRGB8888/ARGB8888。start要求三个通道均关闭，
+快照全局mux/控制、COB及目标通道状态，写HVS5 COB、8字平面DList和END，
+持久写均回读，通道ENABLE放在最后；stop确认disabled/empty后还原，失败保留
+ACTIVE/FAULT，recover仅正向禁用并按快照清理。10份源码反向控制、完整video
+回归、`--hvs` Clean ARM64 845步、强制6 API ELF和默认/普通镜像隔离通过；
+证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hvs-core-20261223-arm64`。
+仍缺板级HVS资源、clock/power/IRQ、PixelValve时序、内存缓冲所有者和真机
+像素，`hardware_verified=false`，全部20类硬件目标仍未完成。

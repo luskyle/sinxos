@@ -4294,3 +4294,13 @@ release保留描述符、关闭PWM会话并允许重新acquire；
 PWM acquire/release失败后的分段恢复和重试。display反向控制由7份增至11份，
 全部被拒绝；完整video回归、`--dsi` 882对象ARM64镜像及强制76 API ELF零未
 解析，默认镜像无入口。尚无真实PWM/背光、自动面板命令或像素验收。
+
+BCM2711 HVS5扫描核心回归（2026-12-23）：新增默认关闭的BCM2711_HVS及
+`test_hvs.c`。主机模型逐字核对XRGB8888/ARGB8888的HVS5控制字、8字平面
+DList加END、POS/CTL/PITCH/指针编码、三份COB分区、三通道全禁用预检以及
+reset→尺寸→背景→DList→enable-last写入顺序；覆盖尺寸/stride/对齐/32位
+地址越界、两格式alpha/背景、健康stop快照还原、写失败、回读腐蚀、预检读
+失败、停止失败和仅向前恢复。10份源码反向控制全部被拒绝；完整video回归、
+`--hvs` Clean ARM64构建845步、普通/强制6 API ELF零未解析及默认/普通镜像
+隔离通过。尚无HVS板级资源、clock/power/IRQ、PixelValve、KMS或真机像素，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

@@ -10888,3 +10888,19 @@ DSI背光阶段证据位于
 `996f1a51a0d59e409768d48c99569c6e0bf9d58cfec468938b7445b7518999d3`；
 证据含完整video回归、28资源场景、7份背光反向控制、882构建步骤、75 API强制ELF及默认/普通镜像隔离，
 `hardware_verified=false`。
+
+2026-12-23 BCM2711 HVS5扫描核心：新增默认关闭的`BCM2711_HVS`，以固定
+Linux v6.6 `vc4_regs.h`/`vc4_hvs.c`/`vc4_plane.c`/`vc4_crtc.c`的SHA-256为
+契约，独立实现HVS5通道0..2的单平面全屏线性XRGB8888/ARGB8888扫描输出。
+核心在首次写前核对三个通道均禁用并保存全局mux/控制、COB与通道快照，
+按HVS5布局写COB、8字平面DList与END，使用ARGB alpha/黑色填充或XRGB固定
+不透明alpha，逐写barrier/回读并把通道ENABLE放在最后。健康停止确认FIFO空
+后还原；写、回读、预检或停止故障保留ACTIVE/FAULT，recover只禁用并按快照
+清理。10份源码反向控制被拒绝；完整video回归、Clean `--hvs` 845步ARM64
+镜像、强制6 API ELF零未解析和默认/普通镜像隔离通过。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hvs-core-20261223-arm64`，
+强制ELF/raw SHA-256为
+`2e5ce46bec5a8770a1613f2b8d776fdaede6b66a0457bae77b1658e108bf6db1` /
+`795c6ede913540d958bc583733bbcce175092527b798a7218c0f6bcf01e6fc98`。
+尚无板级HVS资源、clock/power/IRQ、PixelValve时序、实际缓冲所有者、真机
+执行或物理像素，`hardware_verified=false`，全部20类硬件目标仍未完成。
