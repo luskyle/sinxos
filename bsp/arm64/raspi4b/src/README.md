@@ -593,3 +593,15 @@ ENOTSUP。管线在HVS启动前调用整表面flush_all，flush失败不触碰�
 因无调用者而掩盖的强制链接依赖。管线反向控制增至12份并全部被拒绝；完整
 video回归、Clean `--dsi-pipeline` 891步及强制34 API ELF零未解析通过。尚无
 RGB顺序、自动DSI时钟推导、IRQ/vsync/TE或真机像素，`hardware_verified=false`。
+
+PixelValve事件/中断阶段（2026-12-23）：新增`BCM2711_PIXELVALVE_EVENTS`保存/
+核对INTEN、精确保留自有VFPSTART等事件、W1C service以及故障隔离；通用
+`BCM2711_PIXELVALVE_IRQ`将PV0/2/3映射141/133/138，将PV1/PV4共享142并
+要求完整端口集合active或显式quiet后才能enable。`RASPI4B_PIXELVALVE_IRQ`
+提供真实独占GIC attach/detach/enable/disable，并验证事件与板级PV会话属于
+同一控制器。`RASPI4B_DSI_PIPELINE`现可显式arm VSync：DSI0直接使用IRQ141；
+DSI1必须由调用者确认PV4 companion静默后才使用共享142。停止先关GIC、恢复
+INTEN并解绑，再关闭PV/背光；未取事件返回EBUSY，中断故障可分段恢复。
+完整video回归、7+6+6+4份相关反向控制、Clean `--dsi-pipeline` 894步及强制
+65 API ELF通过；尚无真实GIC/时序波形、page flip/KMS或真机像素，
+`hardware_verified=false`。

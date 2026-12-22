@@ -906,3 +906,6 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | PIPE-001 | A/H | 新增RASPI4B_DSI_PIPELINE：HVS→DSI/面板→背光灭→PV→背光亮，反向停止与分段恢复；FB/时序一致，未拥有背光不被恢复触碰。8份反向控制、完整video回归、--dsi-pipeline Clean ARM64 889步及强制33API ELF通过；尚无分配器/KMS/IRQ或真机像素。 |
 
 | PIPE-002 | A/H | DSI管线接入已映射framebuffer表面：仅BGR、ignored/enabled alpha映射XRGB/ARGB，拒绝RGB/reversed alpha与尺寸不符，启动前全表面flush且失败不触硬件。管线反向控制累计12份、完整video回归、Clean ARM64 891步及强制34API ELF通过；尚无IRQ/vsync/KMS或真机像素。 |
+
+| PV-004 | A/H | 新增PixelValve事件owner与共享IRQ路由：PV0/1/2/3/4映射141/142/133/138/142，PV1/PV4共享handler且enable需全集active或quiet；INTEN快照/W1C/service/故障屏蔽。7+6份反向控制、完整video回归、Clean ARM64 894步通过；尚无真机GIC验收。 |
+| PIPE-003 | A/H | DSI管线接入VSync：DSI0直接arm IRQ141，DSI1须显式确认PV4静默后arm共享142；停止先关GIC/恢复INTEN/解绑，未取事件EBUSY，故障可恢复。4份反向控制、完整video回归、Clean ARM64 894步及强制65API ELF通过；尚无page-flip/真机GIC。 |

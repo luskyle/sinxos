@@ -4361,3 +4361,13 @@ RGB与reversed alpha拒绝、尺寸/非活动/flush失败处理及flush→HVS顺
 `--dsi-pipeline` 891步、完整video回归及强制34 API ELF零未解析通过；默认/
 普通镜像无自动管线入口。尚无IRQ/vsync/page flip/TE、KMS或真机像素，
 `hardware_verified=false`。
+
+PixelValve事件与共享中断回归（2026-12-23）：`test_pixelvalve_events.c`覆盖
+INTEN快照/未拥有位拒绝/W1C精确清除/延迟pending/take/故障恢复；
+`test_pixelvalve_irq.c`验证PV1/PV4只有一个GIC142 handler、共享enable覆盖
+证明、双路ISR、虚假中断屏蔽和分段清理；`test_raspi4b_pixelvalve_irq.c`核对
+真实GIC白名单与会话/事件绑定；管线测试新增DSI0 VSync、DSI1显式quiet、
+未取事件阻止stop、中断故障恢复及停止前解绑顺序。7份事件、6份路由、6份
+原生绑定和4份管线VSync反向控制全部拒绝；完整video回归、Clean
+`--dsi-pipeline` 894步及强制65 API ELF零未解析通过。尚无真机GIC/时序波形、
+page flip/KMS或物理像素，`hardware_verified=false`。

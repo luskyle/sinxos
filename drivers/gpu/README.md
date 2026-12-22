@@ -443,3 +443,18 @@ HVS输出路由后续：核心配置现明确区分BCM2711的五个PixelValve输
 非法或固定输出搭错通道在initialize拒绝；相关HVS源码反向控制累计14份。
 输出3/4/5的mux/restore模型、整份video回归和Clean ARM64构建通过，仍未
 真机验收，`hardware_verified=false`。
+
+## PixelValve 时序事件与共享 IRQ 路由
+
+默认关闭的`BCM2711_PIXELVALVE_EVENTS`绑定十种上游时序事件之一或子集。
+arm前要求PixelValve活动且`INTEN`没有未拥有使能位，保存原值、关闭自有源、
+只清实际挂起的自有W1C位并确认清除，然后启用精确掩码并回读。ISR service只
+清实际观察到的自有位，并把事件放入pending供任务上下文take；读/写/清除错误
+锁存FAULT。健康disarm要求硬件无自有pending、INTEN无漂移并还原原掩码；
+recover只清自有INTEN/W1C，不恢复不确定旧使能。该层不拥有GIC或时钟。
+
+默认关闭的`BCM2711_PIXELVALVE_IRQ`把PV0映射IRQ141、PV1映射142、PV2映射133、
+PV3映射138、PV4映射142。PV1/PV4共享一个独占GIC142 handler，enable前要求
+整条线的端口集合全部active或由调用者显式断言quiet；ISR只service活动owner，
+无事件和MMIO故障会屏蔽该线并置FAULT。最后一个port detach时卸载handler。
+7份事件和6份共享路由反向控制均被拒绝。尚无真机GIC、时序波形或page-flip。

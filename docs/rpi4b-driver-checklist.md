@@ -519,3 +519,9 @@ KMS或真机像素；全部20类硬件保持`hardware_verified=false`。
 拒绝RGB/reversed alpha；强制链接依赖已补入framebuffer/surface。管线反向
 控制累计12份，完整video回归、Clean ARM64 891步及强制34 API ELF通过。仍无
 时钟推导、IRQ/vsync/TE/KMS或真机像素，全部20类硬件仍未完成。
+
+PixelValve事件/VSync补充（2026-12-23）：已实现INTEN/W1C事件owner、PV0..PV4
+共享GIC路由、Pi 4B原生绑定和DSI管线VSync；PV1/PV4共享142需完整覆盖，
+DSI1还需显式quiet证明。23份反向控制、完整video回归、Clean ARM64 894步及
+强制65 API ELF通过。仍无真实GIC/波形、page flip/KMS/TE或真机像素，全部
+20类硬件仍未完成。

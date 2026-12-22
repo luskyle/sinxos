@@ -3634,3 +3634,11 @@ reversed alpha和尺寸不符。强制链接发现并修正framebuffer/surface�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-pipeline-surface-20261223-arm64`。
 仍无时钟自动推导、IRQ/vsync/TE、RGB/reversed alpha、KMS或真机像素，
 `hardware_verified=false`。
+
+2026-12-23 PixelValve事件与VSync IRQ：新增事件owner、PV0..PV4共享GIC路由、
+Pi 4B原生独占GIC绑定及DSI管线VSync arm/disarm/take。PV1/PV4共享142必须
+完整覆盖或显式断言companion quiet；停止先关GIC并恢复INTEN，未取事件阻止
+stop，故障分段清理。23份相关反向控制、完整video回归、Clean
+`--dsi-pipeline` 894步及强制65 API ELF通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pixelvalve-irq-20261223-arm64`。
+尚无真实GIC/时序波形、page flip/KMS/TE或真机像素，`hardware_verified=false`。

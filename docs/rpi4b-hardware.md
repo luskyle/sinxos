@@ -10995,3 +10995,19 @@ Clean `--dsi-pipeline`现为891步；管线反向控制累计12份，完整video
 仍无自动像素时钟推导、HVS/PV IRQ、vsync/page flip/TE、RGB/reversed alpha、
 KMS、HDMI/VEC控制器或真机像素，`hardware_verified=false`，全部20类硬件目标
 仍未完成。
+
+2026-12-23 PixelValve事件与VSync中断：PixelValve事件核心现按位独占INTEN、
+保存旧掩码、只清实际挂起的自有W1C事件，并把ISR观察事件交给任务上下文
+take。共享路由将PV0/2/3分别接GIC IRQ141/133/138，PV1/PV4共用IRQ142；
+142仅当两个端口都active或有显式quiet证明时开放，虚假中断/MMIO故障会屏蔽
+该线并置FAULT。Pi 4B绑定只接受同控制器的PV0/PV1会话；DSI管线可arm VSync，
+DSI0直接使用141，DSI1需调用者确认PV4静默。停止依次关GIC、恢复INTEN、
+解绑事件后再停PV和背光；存在未取事件时stop返回EBUSY。事件、路由、绑定和
+VSync共23份反向控制、完整video回归、Clean `--dsi-pipeline` 894步及强制
+65 API ELF零未解析通过。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pixelvalve-irq-20261223-arm64`，
+强制ELF/raw SHA-256为
+`7341b53ad6f6a1e416bbc812751085fd2672aed9dce283173f10eff25978ffc7` /
+`18bf390cff893ac779a3eb3fb26f2cba5eb3f52a25acfb3ffdb7b073f34fed9b`。
+尚无真实GIC/时序波形、PV2..4板级时序会话、page flip/KMS/TE或物理像素，
+`hardware_verified=false`，全部20类硬件目标仍未完成。
