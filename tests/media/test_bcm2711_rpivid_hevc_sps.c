@@ -517,6 +517,16 @@ int main(void)
          sps.log2_min_pcm_luma_coding_block_size_minus3 == 0 &&
          sps.log2_diff_max_min_pcm_luma_coding_block_size == 3 &&
          sps.pcm_loop_filter_disabled);
+  default_sps(&config);
+  config.pcm = true;
+  config.pcm_luma_minus1 = 7;
+  config.pcm_chroma_minus1 = 7;
+  config.min_cb_minus3 = 2;
+  config.diff_cb = 1;
+  config.pcm_min_minus3 = 0;
+  config.pcm_diff = 2;
+  size = build_sps(nal, &config);
+  assert(bcm2711_rpivid_hevc_sps_parse(nal, size, &sps) == -EINVAL);
 
   default_sps(&config);
   config.long_term = true;

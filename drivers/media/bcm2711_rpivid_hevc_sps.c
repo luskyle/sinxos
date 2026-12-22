@@ -1152,7 +1152,8 @@ static int rpivid_sps_parse_rbsp(const uint8_t *rbsp, size_t size,
           minimum = (uint32_t)sps->log2_min_pcm_luma_coding_block_size_minus3 + 3u;
           maximum = minimum +
             sps->log2_diff_max_min_pcm_luma_coding_block_size;
-          if (minimum > sps->log2_ctb_size || maximum > sps->log2_ctb_size)
+          if (minimum < sps->log2_min_luma_coding_block_size_minus3 + 3u ||
+              minimum > sps->log2_ctb_size || maximum > sps->log2_ctb_size)
             ret = -EINVAL;
         }
       if (ret == 0)

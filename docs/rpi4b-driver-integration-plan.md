@@ -2277,6 +2277,10 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 RPiVid PCM块下界：SPS现同时校验PCM最小块不小于luma最小
+编码块且最大块不超过CTB尺寸；低于最小编码块的非法PCM配置原子拒绝。定向SPS
+用例通过，真机未验收。
+
 2026-12-23 BCM2711 RPiVid显示顺序输出复制：复制API从仅当前槽改为任意仍驻留的
 DPB表面，允许按take_output顺序读取IDR/B/P；未占用槽仍返回ENODATA。三表面runner
 在P完成后验证槽0与槽1均可复制、槽2拒绝，真机未验收。
