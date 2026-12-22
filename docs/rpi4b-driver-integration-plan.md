@@ -3323,6 +3323,10 @@ blank以及V4L2/DSI/KMS与其余板载硬件完成。
 回调返回ENOTSUP，mailbox/回显错误原样传播。公共fb.h补齐不受overlay配置影响的
 ioctl编号和标准blank级别。该属性没有对应get tag，无法快照/自动恢复原状态；
 关闭设备只发出明确的flush/release，不隐式unblank。新增5份核心/设备反向控制，
-视频回归和framebuffer专用镜像通过，`hardware_verified=false`。仍无物理显示器
-blank/unblank、HPD、模式/时序、page flip、vsync或DSI/KMS验收，全部20类硬件
-目标未完成。
+视频回归和framebuffer专用镜像通过，证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-framebuffer-blank-20261223-arm64`，
+强制ELF/raw SHA-256为
+`b63062ceaee3d56519c52db874c8a5e49ec2981c8391464b2aa48e8eda8285ce` /
+`a1256668803a70a667045a7bfcc7ce50f36095cb32b192b005d269e847f4717b`。
+`hardware_verified=false`。仍无物理显示器blank/unblank、HPD、模式/时序、page flip、
+vsync或DSI/KMS验收，全部20类硬件目标未完成。
