@@ -296,6 +296,26 @@ static int capture_dev_status(struct bcm2835_camera_capture_dev_s *dev,
   return 0;
 }
 
+static int capture_dev_recover_locked(
+  struct bcm2835_camera_capture_dev_s *dev)
+{
+  int ret;
+
+  if (dev->state != BCM2835_CAMERA_CAPTURE_DEV_FAULT)
+    {
+      return 0;
+    }
+  ret = dev->ops->recover(dev->context);
+  if (ret < 0)
+    {
+      dev->last_error = ret;
+      return ret;
+    }
+  capture_dev_clear_frame(dev);
+  dev->last_error = 0;
+  return 0;
+}
+
 static int capture_dev_ioctl(struct file *filep, int cmd, unsigned long arg)
 {
   struct bcm2835_camera_capture_dev_s *dev = capture_dev(filep);
@@ -323,21 +343,13 @@ static int capture_dev_ioctl(struct file *filep, int cmd, unsigned long arg)
     {
       ret = capture_dev_status(dev, arg);
     }
-  else if (dev->state != BCM2835_CAMERA_CAPTURE_DEV_FAULT)
-    {
-      ret = 0;
-    }
   else
     {
-      ret = dev->ops->recover(dev->context);
-      if (ret < 0)
+      bool was_fault = dev->state == BCM2835_CAMERA_CAPTURE_DEV_FAULT;
+
+      ret = capture_dev_recover_locked(dev);
+      if (ret == 0 && was_fault)
         {
-          dev->last_error = ret;
-        }
-      else
-        {
-          capture_dev_clear_frame(dev);
-          dev->last_error = 0;
           filep->f_pos = 0;
         }
     }
@@ -435,4 +447,29 @@ int bcm2835_camera_capture_dev_unregister(
     }
   memset(dev, 0, sizeof(*dev));
   return 0;
+}
+
+int bcm2835_camera_capture_dev_recover(
+  struct bcm2835_camera_capture_dev_s *dev)
+{
+  int ret;
+
+  if (dev == NULL || dev->identity != dev || !dev->registered)
+    {
+      return -ENODEV;
+    }
+  ret = capture_dev_lock(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!dev->registered)
+    {
+      ret = -ENODEV;
+    }
+  else
+    {
+      ret = capture_dev_recover_locked(dev);
+    }
+  return capture_dev_unlock(dev, ret);
 }

@@ -87,3 +87,8 @@ int bcm2835_camera_capture_dev_register(
  * the registered object so the caller can inspect or retry it. */
 int bcm2835_camera_capture_dev_unregister(
   struct bcm2835_camera_capture_dev_s *dev);
+
+/* Recover without requiring a file descriptor after a retained FAULT.
+ * Healthy devices return 0 without calling the backend. */
+int bcm2835_camera_capture_dev_recover(
+  struct bcm2835_camera_capture_dev_s *dev);

@@ -1198,7 +1198,9 @@ it. IDLE, READING, DRAINED and FAULT remain observable through the private
 Backend, invalid-frame and release failures latch FAULT and retain the last
 error. Reads then return `-EUCLEAN`; the explicit RECOVER command is
 idempotent while healthy and invokes the backend recovery exactly when
-faulted. Close frees a healthy pending frame but leaves a faulted backend
+faulted. `bcm2835_camera_capture_dev_recover()` exposes the same recovery
+without a file descriptor so an owning board service can unwind a retained
+device before unregistering it. Close frees a healthy pending frame but leaves a faulted backend
 available for reopen and recovery. Unregister refuses open files with
 `-EBUSY`, faults with `-EUCLEAN` and pending frames with `-EBUSY`; a VFS
 unregister error keeps the registered object. The host suite runs five

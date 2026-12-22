@@ -10250,6 +10250,22 @@ evidence通过，六ELF无未解析符号。B诊断ELF/raw为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-scaling-parse-20261223-arm64`，
 `hardware_verified=false`。
 
+2026-12-23 摄像头工作区与完整服务：新增默认关闭
+`RASPI4B_CAMERA_CAPTURE_SERVICE`。显式start先解析camera overlay和Unicam，
+要求所选csi_index等于camera资源记录；在probe供电/I²C前分配32字节对齐、
+32位DMA范围且CPU/DMA恒等的连续1..8帧工作区，然后初始化固定池、识别/配置
+传感器、建立绑定并注册`/dev/camera0`，不自动启动流。正常关闭依次注销节点、
+关闭capture/binding、池、Unicam、摄像头probe并释放工作区；故障/部分关闭
+保留对象并可显式重试，打开描述符阻止恢复和释放。公共字符层新增不依赖文件
+描述符的`bcm2835_camera_capture_dev_recover`。主机新增5个ASan/UBSan场景和
+6份源码反向控制，总回归291场景/46份反向控制；完整ARM64配置877对象，强制
+服务/设备/绑定ELF保持完整依赖链且零未解析，ELF/raw SHA-256为
+`6529d6367854f3ac6255f86721218ab25320d7247168cffc151fd25942bbdad0` /
+`bc84e1d8c5e243401dbd124f3935f1e85051a119bdedb54343c0f05afb7182f4`。默认
+`raspi4b-cli`库/镜像无新增符号。尚无boot入口、真实heap/DMA工作区运行、实际
+节点/DMA/GIC帧队列、完整V4L2、连续帧或真机摄像头ID/模式/像素验收，
+`hardware_verified=false`。
+
 2026-12-23 摄像头联合采集事务：`RASPI4B_CAMERA_CAPTURE`将固定sensor mode转为
 Unicam捕获配置（IMX219 1640×1232/3296或OV5647 640×480/1280，2-lane RAW10、
 unpack10→pack16、非连续clock），先启动receiver再启用传感器stream；传感器流

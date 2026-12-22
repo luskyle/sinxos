@@ -371,3 +371,17 @@ start/wait/stop故障、部分恢复重试、Unicam/模式恢复失败和后续�
 反向控制均被拒绝。完整ARM64配置876对象，强制5个新增API ELF保留完整绑定与
 依赖链且零未解析，默认库/镜像无新增符号。尚未把节点接入boot或shell，没有
 真实工作区映射、DMA/中断队列、连续帧或像素/真机验收，`hardware_verified=false`。
+
+摄像头工作区与服务阶段（2026-12-23）：新增默认关闭的
+`RASPI4B_CAMERA_CAPTURE_SERVICE`，显式启动时先解析并绑定所选CSI/摄像头，校验
+其必须与overlay资源记录的`csi_index`一致，再分配一个32字节对齐、位于32位
+DMA范围且CPU/DMA恒等的1..8帧连续工作区。所有解析、范围和对齐检查均先于
+probe供电/I²C访问；随后初始化固定池、识别并配置传感器、建立联合capture/
+字符绑定并注册`/dev/camera0`，不会在start返回前启动stream或采集帧。正常关闭
+按注销节点→关闭capture/binding→关闭池→Unicam→摄像头probe→释放工作区的
+顺序执行；任一步失败保留剩余对象。显式恢复可连续重试，打开的描述符会阻止
+恢复与释放；公共字符层新增无fd `bcm2835_camera_capture_dev_recover`以在注销
+前清除保留设备故障。主机新增5场景/6份源码反向控制，总回归291场景/46份
+反向控制；完整ARM64配置877对象，强制服务/设备/绑定ELF零未解析符号，默认
+镜像无新增符号。尚无boot自动入口、真实节点运行、实际摄像头DMA/中断队列、
+连续帧或真机ID/模式/像素验收，`hardware_verified=false`。

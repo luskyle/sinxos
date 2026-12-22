@@ -326,6 +326,10 @@ static void test_short_reads_and_drain(void)
          BCM2835_CAMERA_CAPTURE_DEV_DEFAULT_POLL_LIMIT);
   assert(dev.state == BCM2835_CAMERA_CAPTURE_DEV_READING &&
          dev.offset == 3u && file.f_pos == 3);
+  assert(g_fops->ioctl(&file, BCM2835_CAMERA_CAPTURE_IOCTL_RECOVER, 0) == 0);
+  assert(dev.state == BCM2835_CAMERA_CAPTURE_DEV_READING &&
+         dev.offset == 3u && file.f_pos == 3 &&
+         context.recover_calls == 0u);
   assert(g_fops->ioctl(&file, BCM2835_CAMERA_CAPTURE_IOCTL_STATUS,
                        (unsigned long)&status) == 0);
   assert(status.state == BCM2835_CAMERA_CAPTURE_DEV_READING &&
@@ -446,7 +450,7 @@ static void test_capture_and_invalid_frame_faults(void)
   assert(g_fops->open(&file) == 0 && dev.state ==
          BCM2835_CAMERA_CAPTURE_DEV_FAULT);
   context.frame_error = 0;
-  assert(g_fops->ioctl(&file, BCM2835_CAMERA_CAPTURE_IOCTL_RECOVER, 0) == 0);
+  assert(bcm2835_camera_capture_dev_recover(&dev) == 0);
   assert(dev.state == BCM2835_CAMERA_CAPTURE_DEV_IDLE);
 
   context.address = 0;

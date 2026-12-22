@@ -318,6 +318,20 @@ config RASPI4B_CAMERA_CAPTURE_DEV
 	  order. No boot-time registration, path, DMA allocation or hardware access
 	  occurs during initialization.
 
+config RASPI4B_CAMERA_CAPTURE_SERVICE
+	bool "Own Pi 4B camera workspace and publish /dev/camera0"
+	depends on RASPI4B_CAMERA_CAPTURE_DEV && BCM2835_CAMERA_CAPTURE_DEV
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Explicitly initialize a selected Pi 4B camera pipeline, allocate one
+	  fixed 32-byte aligned identity-mapped CPU/DMA workspace, initialize the
+	  1..8-frame pool, identify/configure the sensor, and register the
+	  synchronous capture node. Allocation and parsing precede probe power/I2C
+	  access. Healthy close and partial/fault recovery retain every uncleaned
+	  object and defer freeing the DMA workspace until hardware is closed.
+
 config RASPI4B_V3D
 	bool "Probe BCM2711 V3D 4.2 hardware identity"
 	depends on RASPI4B_V3D_RESOURCES && BCM2711_V3D

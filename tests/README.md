@@ -4078,3 +4078,18 @@ Unicam/模式重建失败重试及5份源码反向控制。总回归为281个CSI
 `057022683b35d7b28772222f0ed8d9611804362939d08fec2b493d9a99ec4204`。默认
 `raspi4b-cli`镜像不包含字符设备或绑定符号。仍未注册boot节点，未提供真实静态
 工作区映射、DMA/中断帧队列、完整V4L2或真机流/像素验收，`hardware_verified=false`。
+
+Pi 4B摄像头工作区与服务回归（2026-12-23）：`tests/csi/run_tests.sh`新增真实
+`raspi4b_camera_capture_service.c`的ASan/UBSan模型，验证启动参数和CSI归属、
+32字节对齐及32位恒等DMA窗口、分配失败/越界/未对齐回滚、解析→分配→probe
+识别→配置→绑定→注册顺序，以及正常关闭、打开fd阻止恢复、部分失败续跑和
+工作区仅在所有硬件对象关闭后释放；6份编译成功反向控制均被拒绝。公共字符
+设备新增无文件描述符recover并在原有模型中加入直接恢复和健康recover保持
+短读位置断言。总回归为291个CSI/DSI场景、46份编译成功反向控制；完整ARM64
+配置877对象，强制服务/设备/绑定ELF保留完整依赖链且零未解析符号，ELF/raw
+SHA-256为
+`6529d6367854f3ac6255f86721218ab25320d7247168cffc151fd25942bbdad0` /
+`bc84e1d8c5e243401dbd124f3935f1e85051a119bdedb54343c0f05afb7182f4`。默认
+`raspi4b-cli`镜像无新增符号。仍未建立boot入口，未运行真实heap/DMA工作区、
+节点、DMA/中断队列、完整V4L2或摄像头真机ID/模式/像素验收，
+`hardware_verified=false`。

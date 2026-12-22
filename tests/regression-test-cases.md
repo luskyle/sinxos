@@ -867,3 +867,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | CSI-011 | A/H | 新增固定工作区帧池：1..8帧32字节CPU/DMA对齐，官方面积/范围/溢出校验，单CAPTURE、FIFO READY、USER释放、generation跳过0与健康关闭门禁；capture start_pool自动预留/完成后入队，硬件关闭后才abort故障帧。271总场景/30反向控制、ARM64 874对象及53个相关API ELF零未解析；尚无物理映射/字符节点/中断或真机连续帧验收，`hardware_verified=false`。 |
 | CSI-012 | A | 新增默认关闭的同步摄像头捕获字符设备：0444只读单打开，IDLE/READING/DRAINED/FAULT状态、有限轮询、短读保持同一USER帧、读尽/close释放、状态与显式恢复ioctl、非法帧回滚及注销重试；5场景/5反向控制、ARM64真实库和强制API链接通过。尚无V4L2/mmap/DMA队列或真机验收，`hardware_verified=false`。 |
 | CSI-013 | A/H | 新增默认关闭的Pi 4B捕获字符设备绑定：逐帧start_pool→wait→take→stop后发布USER缓冲，stop/恢复先关闭硬件再归还帧，并按Unicam→模式→capture顺序可重试重建部分恢复；5场景/5反向控制、281总场景/40反向控制、ARM64 876对象及完整强制ELF零未解析通过；未注册boot节点或真机验收，`hardware_verified=false`。 |
+| CSI-014 | A/H | 新增默认关闭的Pi 4B摄像头捕获服务：先校验资源CSI索引、分配并对齐32位恒等DMA工作区，再执行probe识别/配置、固定池、绑定与`/dev/camera0`注册；正常关闭和可重试恢复保留未清理对象并延迟释放DMA内存，字符层新增无fd恢复API。5场景/6突变、291总场景/46反向控制、ARM64 877对象及强制ELF零未解析；尚无boot入口或真机验收，`hardware_verified=false`。 |

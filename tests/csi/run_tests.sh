@@ -18,12 +18,13 @@ capture_binary="$(mktemp /tmp/rpivid-camera-capture-test.XXXXXX)"
 buffers_binary="$(mktemp /tmp/rpivid-camera-buffers-test.XXXXXX)"
 capture_dev_binary="$(mktemp /tmp/rpivid-camera-capture-dev-test.XXXXXX)"
 binding_binary="$(mktemp /tmp/rpivid-camera-capture-binding-test.XXXXXX)"
+service_binary="$(mktemp /tmp/rpivid-camera-capture-service-test.XXXXXX)"
 native_object="$(mktemp /tmp/rpivid-unicam-native.XXXXXX.o)"
 core_object="$(mktemp /tmp/rpivid-unicam-core.XXXXXX.o)"
 device_object="$(mktemp /tmp/rpivid-unicam-device.XXXXXX.o)"
 controller_object="$(mktemp /tmp/rpivid-unicam-controller.XXXXXX.o)"
 mutation_dir="$(mktemp -d /tmp/rpivid-unicam-mutations.XXXXXX)"
-trap 'rm -f -- "${binary}" "${fixture}" "${camera_fixture}" "${camera_binary}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${sensor_binary}" "${probe_binary}" "${probe_object}" "${capture_binary}" "${buffers_binary}" "${capture_dev_binary}" "${binding_binary}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
+trap 'rm -f -- "${binary}" "${fixture}" "${camera_fixture}" "${camera_binary}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${sensor_binary}" "${probe_binary}" "${probe_object}" "${capture_binary}" "${buffers_binary}" "${capture_dev_binary}" "${binding_binary}" "${service_binary}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"
@@ -192,6 +193,16 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/media/bcm2835_camera_buffers.c" \
   -o "${binding_binary}"
 "${binding_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/csi/dev_include" \
+  -I"${root}/tests/i2c/include" -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${root}/drivers/media" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/csi/test_raspi4b_camera_capture_service.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_camera_capture_service.c" \
+  -o "${service_binary}"
+"${service_binary}"
 
 python3 - "${root}" "${mutation_dir}" "${camera_fixture}" <<'PY'
 from pathlib import Path
@@ -739,6 +750,68 @@ for name, (old, new) in binding_mutations.items():
 print(
     f"Camera capture binding reverse controls rejected: "
     f"{len(binding_mutations)}"
+)
+
+service_source = (
+    root / "bsp/arm64/raspi4b/src/raspi4b_camera_capture_service.c"
+).read_text()
+service_mutations = {
+    "free-before-hardware-closed": (
+        "if (service->workspace != NULL)",
+        "if (false)",
+    ),
+    "accept-unaligned-workspace": (
+        "(address % CAMERA_WORKSPACE_ALIGNMENT) != 0 ||",
+        "false ||",
+    ),
+    "skip-registered-recovery": (
+        "if (service->device.registered)",
+        "if (false)",
+    ),
+    "accept-address-above-4g": (
+        "(uint64_t)address + size > UINT32_MAX",
+        "false",
+    ),
+    "skip-capture-close-recovery": (
+        "if (service->binding.capture.identity != NULL)",
+        "if (false)",
+    ),
+    "accept-wrong-csi-index": (
+        "if (service->camera.resources.csi_index != service->csi_index)",
+        "if (false)",
+    ),
+}
+for name, (old, new) in service_mutations.items():
+    if old not in service_source:
+        raise SystemExit(f"missing capture service mutation anchor: {name}")
+    mutated = out / f"capture-service-{name}.c"
+    binary = out / f"capture-service-{name}"
+    mutated.write_text(service_source.replace(old, new, 1))
+    compile_result = subprocess.run(
+        [
+            "gcc", "-std=c11", "-I", str(root),
+            "-I", str(root / "tests/csi/dev_include"),
+            "-I", str(root / "tests/i2c/include"),
+            "-I", str(root / "tests/video/dev_include"),
+            "-I", str(root / "tests/genet/include"),
+            "-I", str(root / "drivers/media"),
+            "-I", str(root / "bsp/arm64/raspi4b/src"),
+            str(root / "tests/csi/test_raspi4b_camera_capture_service.c"),
+            str(mutated), "-o", str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if compile_result.returncode != 0:
+        sys.stdout.buffer.write(compile_result.stdout)
+        raise SystemExit(f"capture service mutation compile failed: {name}")
+    run_result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if run_result.returncode == 0:
+        raise SystemExit(f"capture service mutation was not rejected: {name}")
+print(
+    f"Camera capture service reverse controls rejected: "
+    f"{len(service_mutations)}"
 )
 
 camera_resource_source = (
