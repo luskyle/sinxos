@@ -3383,3 +3383,8 @@ DSI原生适配阶段证据位于
 `ab79573207ecbd8a353d77bc8db5738d14433fe5fdc2a816b6de09c689ddf5e6`，`hardware_verified=false`。
 
 2026-12-23 DSI三钟事务：PLLD DSI时钟对象扩展`acquire_dsi_clocks`，要求escape/pixel CM原本关闭，escape从已启用PLLD_PER选择4.8分频并核对区间，pixel选择DSI byte mux并报告PLLD-DSI/8。保存全部CTL/DIV并独占CPRMAN，任何CM写或父速率检查失败按pixel→escape→PLLD通道逆序回滚；释放先检查并恢复两路CM，最后恢复PLLD通道。双variant、运行中CM拒绝、窄区间ERANGE、CM漂移及释放失败重试通过，累计8份PLLD DSI反向控制、完整clock回归及ARM64强制四API ELF零未解析。仍缺power/GPIO/panel provider、真实DCS与显示验收，`hardware_verified=false`。
+
+DSI三钟阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-clocks-20261223-arm64`，强制ELF/raw SHA-256为
+`bf01baa1fe0a159b586a9d643d01b3a1fc6544f948ac9e5b4c0c15c7f408018e` /
+`eeb69e74ca331d629c21bd4bbbec9ddfc60bd6f65b40b747140d0c2dba0fb8a8`，`hardware_verified=false`。
