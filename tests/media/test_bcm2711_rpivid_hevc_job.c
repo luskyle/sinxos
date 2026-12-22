@@ -210,7 +210,9 @@ int main(void)
   pps.entropy_coding_sync_enabled = true;
   assert(bcm2711_rpivid_hevc_idr_job_append(
            &command, NULL, &sps, &pps, &slice, g_slice,
-           UINT64_C(0x00100000), NULL) == -ENOTSUP && command.count == 0);
+           UINT64_C(0x00100000), &plan) == 0 && command.count == 60 &&
+         plan.mode == UINT32_C(0x00060001));
+  assert(bcm2711_rpivid_command_reset(&command) == 0);
   pps.entropy_coding_sync_enabled = false;
   slice.nal_unit_type = 1;
   assert(bcm2711_rpivid_hevc_idr_job_append(

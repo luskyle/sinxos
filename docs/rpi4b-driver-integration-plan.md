@@ -2337,3 +2337,23 @@ ELF/raw SHA-256为
 `563a85b1590edb6cab5b7e4fb27b511b7551e1ed349eaf5ed2637abcfc7701b3`。下一步把
 SPS/PPS/slice 转成真实 RPiVid 切片命令、缓冲和 phase-2 作业；
 `hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid HEVC WPP 行级作业：`BCM2711_RPIVID_HEVC_IDR_JOB`
+新增精确命令计数和最多17个CTB行的波前序列，保留无WPP的60条基线；行间按
+Linux顺序生成STATUS/PROB_BACKUP/MODE/CONTROL暂停、PROB_RELOAD、带行位移的
+TILEEND、逐行SLICE/QP/MODE/CONTROL，末行暂停后写最终STATUS。256x256、CTB64、
+4列4行WPP真实x265夹具生成100条命令，并验证非对齐末行高度、17行上限和缺失
+entry point offsets拒绝；phase-2复用`NUMROWS`，runner按动态命令数校验容量。
+固定139字节夹具SHA-256为
+`f961c51a118837ae4e81f4690e1368ac69156c93be9812a83a6387c6a6a3c888`。7份WPP
+反向控制使RPiVid累计103份；完整媒体/GPU/配置/冒烟回归、命令/解码/默认/QEMU
+四组ARM64构建通过。命令image 869个唯一源文件，ELF/raw SHA-256为
+`4b8a7bab3c1cadbea59cbb603cb8f4f117578854a9d9156fa1849c646893cb0d` 与
+`e666e38874763ab87367a68db3389d43668f554ff812e6be6504dd2fe92bb686`；
+解码image 874个唯一源文件，ELF/raw SHA-256为
+`f40e8eeb318a5f7c02f35d4b072031f017eba974a4cfcd5749e88800147b8af8` 与
+`49fd2258e0d520dae6bc6ee11c9534c9c9976bcfaf1c39ff1e83e979fdaf7dd4`；
+默认真机/QEMU各834个唯一源文件且无RPiVid符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-wpp-20261222-arm64`。
+下一步在受控overlay上先执行既有无WPP诊断，再扩展为多行WPP真机影像与输出
+哈希验收；WPP尚无真机运行结果，`hardware_verified=false`。

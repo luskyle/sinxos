@@ -311,6 +311,45 @@ Default/QEMU have no RPiVid symbols; all ELFs have zero unresolved symbols.
 Evidence: `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-job-20261222-arm64`.
 The job is not submitted to hardware (`hardware_verified=false`).
 
+## Wavefront IDR phase-1 jobs
+
+`bcm2711_rpivid_hevc_idr_command_count()` extends the same IDR job builder to
+HEVC entropy-coding sync (WPP). A picture without WPP retains the 60-command
+tile plan. With WPP, the up-to-17-row subset emits the 59 fixed bitstream,
+probability and initial-entry commands, then for each additional CTB row a
+status/PROB_RELOAD/TILESTART/TILEEND/SLICE/QP/MODE/CONTROL entry. Widths above
+two CTBs add the Linux pause sequence before each row: STATUS, PROB_BACKUP,
+MODE and CONTROL. The last row adds a final pause when required and completes
+with one status command. Thus a 256x256, 64-CTB picture with four rows produces
+100 commands, while the unbounded geometry is rejected with a zero count.
+
+The row entries preserve Linux column/row ordering: TILEEND carries `row<<16`,
+the initial entry has no row offset, row modes mark the last picture row, and
+SLICE carries full CTB width plus the full or partial height for each row. The
+final pause uses mode `0x70000`; other inter-row pauses use `0x30000`. Phase-2
+needs no WPP-specific register because `NUMROWS` already describes the CTB
+rows, so the phase-2 planner now accepts WPP and remains limited to one tile.
+Runner preparation sizes the command buffer from the exact count instead of a
+fixed 60-command assumption.
+
+`tests/media/fixtures/rpivid_x265_wpp_idr_256x256.h265` is a 139-byte x265
+8-bit 4:2:0 IDR stream with WPP enabled, three entry-point offsets and SHA-256
+`f961c51a118837ae4e81f4690e1368ac69156c93be9812a83a6387c6a6a3c888`.
+The host ASan/UBSan test validates all 100 commands, non-aligned 200-pixel-high
+partial-row height 8, the 17-row bound, malformed entry-point rejection and
+the phase-1/phase-2 plans. Seven WPP source mutations are rejected, bringing
+RPiVid to 103 reverse controls. The 869-file command evidence ELF/raw SHA-256
+is `4b8a7bab3c1cadbea59cbb603cb8f4f117578854a9d9156fa1849c646893cb0d` /
+`e666e38874763ab87367a68db3389d43668f554ff812e6be6504dd2fe92bb686`.
+The 874-file decode evidence ELF/raw SHA-256 is
+`f40e8eeb318a5f7c02f35d4b072031f017eba974a4cfcd5749e88800147b8af8` /
+`49fd2258e0d520dae6bc6ee11c9534c9c9976bcfaf1c39ff1e83e979fdaf7dd4`.
+Default hardware/QEMU images have no RPiVid symbols, and all four ELFs have zero
+unresolved symbols. Evidence:
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-wpp-20261222-arm64`.
+The 60-command decode diagnostic remains unchanged and WPP has not run on a Pi
+4B (`hardware_verified=false`).
+
 ## Bounded phase-2 output controller
 
 `bcm2711_rpivid_phase2.c` validates NV12_COL128/NV12_10_COL128 output geometry,

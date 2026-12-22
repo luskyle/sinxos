@@ -2389,6 +2389,25 @@ evidence通过。evidence 864个唯一源文件，ELF/raw SHA-256为
 无未解析符号，默认/QEMU无RPiVid符号或`RPIVIDCMDTEST`。尚无真机输出，
 `hardware_verified=false`。
 
+BCM2711 RPiVid HEVC WPP 行级作业回归（2026-12-22）：
+`test_bcm2711_rpivid_hevc_wpp_stream.c`读取139字节256x256、CTB64、4列4行、
+3个entry-point offsets的x265 IDR夹具（SHA-256
+`f961c51a118837ae4e81f4690e1368ac69156c93be9812a83a6387c6a6a3c888`），逐项
+核对100条命令的顺序、行位移、SLICE高度、QP、暂停备份/恢复与最终状态，并
+验证200像素高画面的末行高度8、17行上限、缺少entry point offsets拒绝以及phase-2
+仍生成80写和4行`NUMROWS`。runner同步覆盖WPP准备成功、失败清理和动态容量；
+phase-2仅移除过时的WPP拒绝而未增加专用寄存器。7份WPP源码突变全部被拒绝，
+RPiVid累计103份反向控制；完整媒体/GPU/配置/冒烟回归及命令、解码、默认真机、
+QEMU四组ARM64 evidence通过。命令869源文件ELF/raw SHA-256为
+`4b8a7bab3c1cadbea59cbb603cb8f4f117578854a9d9156fa1849c646893cb0d` 与
+`e666e38874763ab87367a68db3389d43668f554ff812e6be6504dd2fe92bb686`；解码874
+源文件为
+`f40e8eeb318a5f7c02f35d4b072031f017eba974a4cfcd5749e88800147b8af8` 与
+`49fd2258e0d520dae6bc6ee11c9534c9c9976bcfaf1c39ff1e83e979fdaf7dd4`；
+默认真机/QEMU各834源文件且无RPiVid符号，四个ELF均无未解析符号。证据归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-wpp-20261222-arm64`；
+WPP尚未在真机提交，`hardware_verified=false`。
+
 I²C板级设备组合回归（2026-12-22）：新增`test_bsp_device.c`，组合真实
 `i2c_dev.c`与`raspi4b_i2c_device.c`并以可控BSP总线桩注入初始化/注册/
 关闭故障，验证bus完全ready才注册、注册失败回滚、忙打开不关闭、先注销

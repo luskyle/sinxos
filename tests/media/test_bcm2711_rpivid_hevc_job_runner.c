@@ -236,11 +236,23 @@ int main(void)
                                                &phase2) == 0);
   pps.entropy_coding_sync_enabled = true;
   assert(bcm2711_rpivid_hevc_job_prepare(
-           &runner, &sps, &pps, &slice, g_slice, 0, 96) == -ENOTSUP &&
-         runner.state == BCM2711_RPIVID_JOB_READY &&
-         runner.command.identity == NULL && fake.writes == 86);
+           &runner, &sps, &pps, &slice, g_slice, 0, 96) == 0 &&
+         runner.state == BCM2711_RPIVID_JOB_PREPARED &&
+         runner.command.count == 60 && runner.phase1_plan.cmd_count == 60 &&
+         runner.phase2_plan.count == 80 && fake.writes == 86);
+  assert(bcm2711_rpivid_hevc_job_close(&runner) == 0 &&
+         runner.identity == NULL);
   pps.entropy_coding_sync_enabled = false;
+  slice.num_entry_point_offsets = 1;
 
+  assert(bcm2711_rpivid_hevc_job_initialize(&runner, &buffers, &phase1,
+                                               &phase2) == 0);
+  assert(bcm2711_rpivid_hevc_job_prepare(
+           &runner, &sps, &pps, &slice, g_slice, 0, 96) == -EINVAL &&
+         runner.state == BCM2711_RPIVID_JOB_READY &&
+         runner.command.identity == NULL && runner.bounce.identity == NULL &&
+         fake.writes == 86);
+  slice.num_entry_point_offsets = 0;
   assert(bcm2711_rpivid_hevc_job_prepare(
            &runner, &sps, &pps, &slice, g_slice, 0, 96) == 0);
   fake.fail_write = (int)fake.writes;

@@ -100,6 +100,7 @@ int bcm2711_rpivid_hevc_job_prepare(
 {
   struct bcm2711_rpivid_hevc_job_runner_s local;
   uint32_t ctb_size;
+  uint32_t needed;
   int ret;
 
   if (!rpivid_job_valid(runner) || sps == NULL || pps == NULL ||
@@ -111,8 +112,9 @@ int bcm2711_rpivid_hevc_job_prepare(
     {
       return runner->state == BCM2711_RPIVID_JOB_FAULT ? -EUCLEAN : -EBUSY;
     }
-  if (runner->buffers->command.size < BCM2711_RPIVID_HEVC_IDR_COMMANDS *
-                                   BCM2711_RPIVID_COMMAND_ENTRY_SIZE ||
+  needed = bcm2711_rpivid_hevc_idr_command_count(sps, pps);
+  if (needed == 0 || runner->buffers->command.size <
+      (size_t)needed * BCM2711_RPIVID_COMMAND_ENTRY_SIZE ||
       runner->buffers->bitstream.size < BCM2711_RPIVID_BITSTREAM_ALIGNMENT ||
       sps->log2_ctb_size < 3 || sps->log2_ctb_size > 6)
     {

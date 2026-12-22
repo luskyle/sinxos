@@ -93,6 +93,20 @@ PY
   -o "${tmp}/rpivid-hevc-job"
 "${tmp}/rpivid-hevc-job"
 
+"${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_wpp_stream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  -o "${tmp}/rpivid-hevc-wpp"
+"${tmp}/rpivid-hevc-wpp" \
+  "${root}/tests/media/fixtures/rpivid_x265_wpp_idr_256x256.h265"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_phase2.c" \
   "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
@@ -736,18 +750,13 @@ mutations = {
         "  local.tile_end = (end_x + 1u) | (end_y << 16);",
     ),
     "wrong-mode-bottom-bit": (
-        "  local.mode = UINT32_C(0x0000ffff) | (UINT32_C(1) << 17) |\n"
-        "               (UINT32_C(1) << 18);",
-        "  local.mode = UINT32_C(0x0000ffff) | (UINT32_C(1) << 17);",
+        "      local.mode = UINT32_C(0x0000ffff) | (UINT32_C(1) << 17) |\n"
+        "                   (UINT32_C(1) << 18);",
+        "      local.mode = UINT32_C(0x0000ffff) | (UINT32_C(1) << 17);",
     ),
     "wrong-final-status-width": (
         "  local.final_status = UINT32_C(1) | (end_x << 5) | (end_y << 18);",
         "  local.final_status = UINT32_C(1) | (end_y << 18);",
-    ),
-    "allow-wpp-job": (
-        "       sps->bit_depth_luma_minus8 != 2u) || pps->tiles_enabled ||\n"
-        "      pps->entropy_coding_sync_enabled)",
-        "       sps->bit_depth_luma_minus8 != 2u) || pps->tiles_enabled)",
     ),
 }
 for name, (old, new) in mutations.items():
@@ -756,7 +765,7 @@ for name, (old, new) in mutations.items():
 PY
 for mutation in wrong-sps0-min-cb wrong-i-slice-message \
   omit-bitdepth-qp-offset wrong-tile-end wrong-mode-bottom-bit \
-  wrong-final-status-width allow-wpp-job; do
+  wrong-final-status-width; do
   "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_job.c" \
     "${tmp}/rpivid-hevc-job-${mutation}.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
@@ -769,6 +778,90 @@ for mutation in wrong-sps0-min-cb wrong-i-slice-message \
   if ! expect_assert_failure "${tmp}/rpivid-hevc-job-${mutation}" \
        "${tmp}/rpivid-hevc-job-${mutation}.log"; then
     printf 'RPiVid HEVC IDR job reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "wpp-wrong-pause-mode": (
+        "          rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_MODE,\n"
+        "                         UINT32_C(0x30000));",
+        "          rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_MODE,\n"
+        "                         UINT32_C(0x50000));",
+    ),
+    "wpp-wrong-pause-transfer": (
+        "          rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_STATUS,\n"
+        "                         ((row - 1u) << 18) | UINT32_C(0x25));\n"
+        "          rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_TRANSFER,\n"
+        "                         BCM2711_RPIVID_HEVC_PROB_BACKUP);",
+        "          rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_STATUS,\n"
+        "                         ((row - 1u) << 18) | UINT32_C(0x25));\n"
+        "          rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_TRANSFER,\n"
+        "                         BCM2711_RPIVID_HEVC_PROB_RELOAD);",
+    ),
+    "wpp-omit-width-pause": (
+        "      if (plan->ctb_width > 2u)\n"
+        "        {\n"
+        "          rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_STATUS,\n"
+        "                         ((row - 1u) << 18) | UINT32_C(0x25));",
+        "      if (false)\n"
+        "        {\n"
+        "          rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_STATUS,\n"
+        "                         ((row - 1u) << 18) | UINT32_C(0x25));",
+    ),
+    "wpp-omit-row-shift": (
+        "                     end_x | (row << 16));",
+        "                     end_x);",
+    ),
+    "wpp-wrong-row-mode": (
+        "                     1u | (UINT32_C(1) << 17) |",
+        "                     3u | (UINT32_C(1) << 17) |",
+    ),
+    "wpp-omit-final-pause": (
+        "  if (plan->ctb_width > 2u)\n"
+        "    {\n"
+        "      index = 0;\n"
+        "      row = plan->ctb_height - 1u;",
+        "  if (false)\n"
+        "    {\n"
+        "      index = 0;\n"
+        "      row = plan->ctb_height - 1u;",
+    ),
+    "wpp-accept-missing-entry-points": (
+        "      if (slice->num_entry_point_offsets != local.ctb_height - 1u)",
+        "      if (slice->num_entry_point_offsets > local.ctb_height - 1u)",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in wpp-wrong-pause-mode wpp-wrong-pause-transfer \
+  wpp-omit-width-pause wpp-omit-row-shift wpp-wrong-row-mode \
+  wpp-omit-final-pause wpp-accept-missing-entry-points; do
+  "${cc}" "${common[@]}" \
+    "${root}/tests/media/test_bcm2711_rpivid_hevc_wpp_stream.c" \
+    "${tmp}/rpivid-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    -o "${tmp}/rpivid-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-${mutation}" \
+       "${root}/tests/media/fixtures/rpivid_x265_wpp_idr_256x256.h265" \
+       "${tmp}/rpivid-${mutation}.log"; then
+    printf 'RPiVid HEVC WPP reverse control was not rejected: %s\n' \
       "${mutation}" >&2
     exit 1
   fi
@@ -1136,4 +1229,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/IDR-job/runner/real-stream and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/IDR-job/WPP/runner/real-stream and resource host tests passed.\n'
