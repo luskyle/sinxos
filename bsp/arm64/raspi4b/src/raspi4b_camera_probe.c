@@ -20,6 +20,12 @@ static bool probe_valid(const struct raspi4b_camera_probe_s *probe)
   return probe != NULL && probe->identity == probe && probe->ready;
 }
 
+static void probe_delay(void *context, unsigned int microseconds)
+{
+  (void)context;
+  up_udelay(microseconds);
+}
+
 int raspi4b_camera_probe_initialize(struct raspi4b_camera_probe_s *probe,
                                     uint32_t parent_minimum_hz,
                                     uint32_t parent_maximum_hz)
@@ -149,6 +155,11 @@ int raspi4b_camera_probe_identify(struct raspi4b_camera_probe_s *probe)
   ret = bcm2835_camera_sensor_initialize(
     &probe->sensor, &probe->board.bus.device, probe->resources.type,
     CAMERA_I2C_HZ);
+  if (ret == 0)
+    {
+      ret = bcm2835_camera_sensor_set_delay(
+        &probe->sensor, probe_delay, NULL);
+    }
   if (ret < 0)
     {
       probe->fault = true;
@@ -162,6 +173,32 @@ int raspi4b_camera_probe_identify(struct raspi4b_camera_probe_s *probe)
     }
   probe->identified = true;
   return 0;
+}
+
+int raspi4b_camera_probe_configure(
+  struct raspi4b_camera_probe_s *probe,
+  enum bcm2835_camera_sensor_mode_e mode)
+{
+  int ret;
+
+  if (!probe_valid(probe) || !probe->identified || !probe->sensor_initialized)
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (probe->fault)
+    {
+      return -EUCLEAN;
+    }
+  ret = bcm2835_camera_sensor_configure(&probe->sensor, mode);
+  if (probe->sensor.fault)
+    {
+      probe->fault = true;
+    }
+  return ret;
 }
 
 static int camera_power_restore(struct raspi4b_camera_probe_s *probe,

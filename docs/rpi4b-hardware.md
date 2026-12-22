@@ -10483,3 +10483,15 @@ DMA/节点或真机摄像头验收，`hardware_verified=false`。
 ASan/UBSan场景和3份源码反向控制通过；完整ARM64配置862对象，强制4API探针
 ELF实际带入解析器与5传感器API且零未解析，默认库/镜像无探针符号。尚无完整
 模式表、stream/pixel、CSI DMA/节点或真机摄像头ID验收，`hardware_verified=false`。
+
+2026-12-23 摄像头固定2-lane RAW10模式：IMX219配置1640×1232（Unicam输出
+stride3296），OV5647配置640×480（stride1280）。模式写入前保存所有目标原值，
+应用common/lane/window/format/binning序列；OV5647 reset后注入5ms delay。完成
+时回读mode/lane/尺寸/格式关键值，任一读/写/校验失败逆序回滚并复读；回滚失败
+锁存FAULT并清除configured。Pi 4B probe暴露configure、绑定up_udelay；sensor
+13分组/4突变、probe 19场景/3突变通过。完整ARM64配置862对象、强制ELF包含
+解析器与8传感器API且零未解析，ELF/raw SHA-256为
+`a16873f27ac00d5aac35cb567faa5f98dd0e3fdc01b1b29457b92a334452cbb3` /
+`a55891b7a3e62bf27cab4d330714c97f208e7813985b0d7ab6c580cc1d57469e`。尚无
+联合Unicam/传感器stream、真实像素、CSI DMA/节点或真机模式验收，
+`hardware_verified=false`。

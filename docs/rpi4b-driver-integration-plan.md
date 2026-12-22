@@ -3139,3 +3139,15 @@ GPIO。主机16个ASan/UBSan场景及3份源码突变拒绝通过；完整ARM64�
 强制探针4API ELF包含解析器与5个传感器API且零未解析，默认库/镜像无探针符号。
 仍无完整IMX219/OV5647模式表、stream、CSI节点/DMA或真机芯片ID验收，下一步
 须为两种传感器选择具体模式并进入捕获事务。
+
+2026-12-23 摄像头固定模式与回滚：传感器transport新增IMX219 1640×1232
+stride3296和OV5647 640×480 stride1280两个2-lane RAW10模式。configure逐项读取
+目标原值，写common/lane/window/format/binning序列，OV5647软复位后调用注入的
+5ms delay，再回读关键寄存器；任一步失败逆序恢复并核对，回滚不可确认则保留
+FAULT。Pi 4B probe新增configure并绑定真实up_udelay。sensor 13分组/4突变、probe
+19场景/3突变通过；完整ARM64配置862对象，强制探针ELF包含解析器与8传感器API
+且零未解析，ELF/raw SHA-256为
+`a16873f27ac00d5aac35cb567faa5f98dd0e3fdc01b1b29457b92a334452cbb3` /
+`a55891b7a3e62bf27cab4d330714c97f208e7813985b0d7ab6c580cc1d57469e`。下一步
+需将模式描述转为Unicam配置，并实现“start receiver→stream on、stream off→stop”
+联合事务与真机像素验证。

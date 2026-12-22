@@ -14,6 +14,8 @@ static unsigned int g_reads;
 static unsigned int g_scenarios;
 static int g_fail_transfer;
 static bool g_fail_after_write;
+static bool g_persistent_fail;
+static unsigned int g_delay_us;
 
 static int transfer(struct i2c_master_s *master, struct i2c_msg_s *messages,
                     int count)
@@ -25,21 +27,28 @@ static int transfer(struct i2c_master_s *master, struct i2c_msg_s *messages,
   assert(messages != NULL && (count == 1 || count == 2));
   g_transfers++;
   if (g_fail_transfer > 0 &&
-      g_transfers == (unsigned int)g_fail_transfer)
+      (g_transfers == (unsigned int)g_fail_transfer ||
+       (g_persistent_fail &&
+        g_transfers > (unsigned int)g_fail_transfer)))
     {
       return -EIO;
     }
   address = messages[0].addr;
   assert(address == 0x10u || address == 0x36u);
   assert(messages[0].frequency == 100000u);
-  assert(messages[0].length == 2 || messages[0].length == 3);
+  assert(messages[0].length == 2 || messages[0].length == 3 ||
+         messages[0].length == 4);
   reg = ((uint16_t)messages[0].buffer[0] << 8) |
         messages[0].buffer[1];
   if (count == 1)
     {
       assert(messages[0].flags == 0);
-      assert(messages[0].length == 3);
+      assert(messages[0].length == 3 || messages[0].length == 4);
       g_regs[reg] = messages[0].buffer[2];
+      if (messages[0].length == 4)
+        {
+          g_regs[reg + 1u] = messages[0].buffer[3];
+        }
       g_writes++;
       return g_fail_after_write ? -EIO : 0;
     }
@@ -82,6 +91,14 @@ static void model_reset(enum bcm2835_camera_sensor_type_e type)
   g_reads = 0;
   g_fail_transfer = 0;
   g_fail_after_write = false;
+  g_persistent_fail = false;
+  g_delay_us = 0;
+}
+
+static void delay_us(void *context, unsigned int microseconds)
+{
+  (void)context;
+  g_delay_us += microseconds;
 }
 
 static void initialize_ok(struct bcm2835_camera_sensor_s *sensor,
@@ -266,12 +283,101 @@ static void test_fault_and_recovery(void)
   g_scenarios++;
 }
 
+static void test_mode_configuration(void)
+{
+  struct bcm2835_camera_sensor_s sensor;
+  const struct bcm2835_camera_sensor_mode_s *mode;
+  unsigned int writes;
+
+  identify_ok(&sensor, BCM2835_CAMERA_SENSOR_IMX219);
+  assert(bcm2835_camera_sensor_mode(BCM2835_CAMERA_SENSOR_IMX219,
+                                    &mode) == 0);
+  assert(mode->mode ==
+           BCM2835_CAMERA_SENSOR_MODE_IMX219_1640X1232_RAW10 &&
+         mode->width == 1640u && mode->height == 1232u &&
+         mode->stride == 3296u && mode->data_lanes == 2u &&
+         mode->data_type == 0x2bu &&
+         mode->unpack == BCM2835_UNICAM_UNPACK_10 &&
+         mode->pack == BCM2835_UNICAM_PACK_16 &&
+         !mode->clock_noncontinuous);
+  writes = g_writes;
+  assert(bcm2835_camera_sensor_configure(
+           &sensor,
+           BCM2835_CAMERA_SENSOR_MODE_IMX219_1640X1232_RAW10) == 0);
+  assert(sensor.configured &&
+         sensor.mode ==
+           BCM2835_CAMERA_SENSOR_MODE_IMX219_1640X1232_RAW10);
+  assert(g_writes == writes + 43u);
+  assert(g_regs[0x0100] == 0 && g_regs[0x0114] == 1 &&
+         g_regs[0x016c] == 0x06 && g_regs[0x016d] == 0x68 &&
+         g_regs[0x016e] == 0x04 && g_regs[0x016f] == 0xd0 &&
+         g_regs[0x018c] == 0x0a && g_regs[0x018d] == 0x0a &&
+         g_regs[0x0174] == 0x01 && g_regs[0x0175] == 0x01);
+  assert(bcm2835_camera_sensor_configure(
+           &sensor,
+           BCM2835_CAMERA_SENSOR_MODE_OV5647_640X480_RAW10) == -ENOTSUP);
+  assert(bcm2835_camera_sensor_set_stream(&sensor, true) == 0);
+  assert(bcm2835_camera_sensor_configure(
+           &sensor,
+           BCM2835_CAMERA_SENSOR_MODE_IMX219_1640X1232_RAW10) == -EBUSY);
+  assert(bcm2835_camera_sensor_set_stream(&sensor, false) == 0);
+  g_scenarios++;
+
+  identify_ok(&sensor, BCM2835_CAMERA_SENSOR_OV5647);
+  assert(bcm2835_camera_sensor_configure(
+           &sensor,
+           BCM2835_CAMERA_SENSOR_MODE_OV5647_640X480_RAW10) == -ENOTSUP);
+  assert(g_writes == 0);
+  assert(bcm2835_camera_sensor_set_delay(&sensor, delay_us, NULL) == 0);
+  assert(bcm2835_camera_sensor_configure(
+           &sensor,
+           BCM2835_CAMERA_SENSOR_MODE_OV5647_640X480_RAW10) == 0);
+  assert(g_delay_us == 5000u && g_regs[0x3808] == 2 &&
+         g_regs[0x3809] == 0x80 && g_regs[0x380a] == 1 &&
+         g_regs[0x380b] == 0xe0 && g_regs[0x0100] == 0);
+  g_scenarios++;
+
+  identify_ok(&sensor, BCM2835_CAMERA_SENSOR_IMX219);
+  g_fail_transfer = (int)g_transfers + 1;
+  writes = g_writes;
+  assert(bcm2835_camera_sensor_configure(
+           &sensor,
+           BCM2835_CAMERA_SENSOR_MODE_IMX219_1640X1232_RAW10) == -EIO);
+  assert(g_writes == writes && !sensor.fault && !sensor.configured);
+  g_fail_transfer = 0;
+
+  identify_ok(&sensor, BCM2835_CAMERA_SENSOR_IMX219);
+  g_fail_transfer = (int)g_transfers + 53;
+  writes = g_writes;
+  assert(bcm2835_camera_sensor_configure(
+           &sensor,
+           BCM2835_CAMERA_SENSOR_MODE_IMX219_1640X1232_RAW10) == -EIO);
+  assert(g_writes > writes && !sensor.fault && !sensor.configured);
+  assert(g_regs[0x0100] == 0 && g_regs[0x016c] == 0 &&
+         g_regs[0x016d] == 0 && g_regs[0x0114] == 0);
+  g_fail_transfer = 0;
+
+  identify_ok(&sensor, BCM2835_CAMERA_SENSOR_IMX219);
+  g_fail_transfer = (int)g_transfers + 53;
+  g_persistent_fail = true;
+  assert(bcm2835_camera_sensor_configure(
+           &sensor,
+           BCM2835_CAMERA_SENSOR_MODE_IMX219_1640X1232_RAW10) == -EIO);
+  assert(sensor.fault && !sensor.configured);
+  g_fail_transfer = 0;
+  g_persistent_fail = false;
+  assert(bcm2835_camera_sensor_recover_stream_off(&sensor) == 0);
+  assert(!sensor.fault && !sensor.configured && g_regs[0x0100] == 0);
+  g_scenarios++;
+}
+
 int main(void)
 {
   test_initialize_and_identify();
   test_identify_rejections();
   test_stream_transitions();
   test_fault_and_recovery();
+  test_mode_configuration();
 
   printf("BCM2835 camera sensor tests passed: %u scenarios.\n", g_scenarios);
   return 0;

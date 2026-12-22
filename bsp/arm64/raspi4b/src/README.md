@@ -323,10 +323,15 @@ inactive，不要求有效provider。活动节点必须位于已启用`i2c0mux`�
 真实firmware expgpio与I²C board。initialize只保存解析结果、mailbox/expgpio坐标
 和调用者连续VPU范围，不写GPIO或I²C。identify先读原GPIO电平/配置，要求output
 且active-high，按需拉高并回读；随后初始化已验收i2c0mux通道与BSC/pin/clock，
-建立传感器transport并只读芯片ID。close严格按传感器关闭→I²C board close→核对
+建立传感器transport并只读芯片ID；configure在保持上电/I²C会话时配置固定2-lane
+RAW10模式，OV5647复位延迟经板级回调注入，传感器回滚失败会传播为probe FAULT。
+close严格按传感器关闭→I²C board close→核对
 无外部供电漂移并恢复原电平；任何部分/不确定失败保留FAULT与已取得资源，
 recover先确保已识别传感器standby，再recover I²C/引脚/时钟，最后写回并验证
-原GPIO电平。主机16个ASan/UBSan场景和3份源码反向控制通过；完整ARM64配置
-862对象，强制4API探针ELF实际带入解析器与5传感器API且零未解析，默认库/镜像
-无探针符号。尚无模式寄存器编程/stream/pixel、CSI DMA/节点或真机摄像头ID验收，
+原GPIO电平。主机19个ASan/UBSan场景和3份源码反向控制通过；完整ARM64配置
+862对象，强制探针ELF实际带入解析器与8传感器API且零未解析，默认库/镜像无
+探针符号；ELF/raw SHA-256为
+`a16873f27ac00d5aac35cb567faa5f98dd0e3fdc01b1b29457b92a334452cbb3` /
+`a55891b7a3e62bf27cab4d330714c97f208e7813985b0d7ab6c580cc1d57469e`。
+尚无联合stream/pixel、CSI DMA/节点或真机摄像头ID/模式验收，
 `hardware_verified=false`。

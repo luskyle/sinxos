@@ -11,7 +11,7 @@
 
 static uint8_t g_regs[0x10000];
 static unsigned int g_scenarios;
-static unsigned int g_events[32];
+static unsigned int g_events[256];
 static unsigned int g_event_count;
 static unsigned int g_gpio_get_state;
 static unsigned int g_gpio_get_config;
@@ -41,6 +41,7 @@ static bool g_board_initialized;
 static uint8_t g_board_channel;
 static uint32_t g_board_min;
 static uint32_t g_board_max;
+static unsigned int g_udelays;
 
 enum event_e
 {
@@ -56,6 +57,11 @@ enum event_e
 bool up_interrupt_context(void)
 {
   return g_irq;
+}
+
+void up_udelay(unsigned int microseconds)
+{
+  g_udelays += microseconds;
 }
 
 static void event(enum event_e value)
@@ -173,6 +179,10 @@ static int fake_transfer(struct i2c_master_s *master,
   if (count == 1)
     {
       g_regs[reg] = messages[0].buffer[2];
+      if (messages[0].length == 4)
+        {
+          g_regs[reg + 1u] = messages[0].buffer[3];
+        }
     }
   else
     {
@@ -267,6 +277,7 @@ static void model_reset(enum bcm2835_camera_sensor_type_e type)
   g_board_channel = 0;
   g_board_min = 0;
   g_board_max = 0;
+  g_udelays = 0;
 }
 
 static void initialize_ok(struct raspi4b_camera_probe_s *probe)
@@ -450,12 +461,58 @@ static void test_cleanup_failures(void)
   g_scenarios++;
 }
 
+static void test_mode_configuration(void)
+{
+  struct raspi4b_camera_probe_s probe;
+
+  model_reset(BCM2835_CAMERA_SENSOR_IMX219);
+  initialize_ok(&probe);
+  assert(raspi4b_camera_probe_configure(
+           &probe,
+           BCM2835_CAMERA_SENSOR_MODE_IMX219_1640X1232_RAW10) == -ENODEV);
+  identify_ok(&probe);
+  assert(raspi4b_camera_probe_configure(
+           &probe,
+           BCM2835_CAMERA_SENSOR_MODE_IMX219_1640X1232_RAW10) == 0);
+  assert(probe.sensor.configured && !probe.fault);
+  assert(raspi4b_camera_probe_configure(
+           &probe,
+           (enum bcm2835_camera_sensor_mode_e)99) == -EINVAL);
+  assert(!probe.fault);
+  assert(raspi4b_camera_probe_close(&probe) == 0);
+  assert(!g_gpio_state);
+  g_scenarios++;
+
+  model_reset(BCM2835_CAMERA_SENSOR_OV5647);
+  identify_ok(&probe);
+  assert(raspi4b_camera_probe_configure(
+           &probe,
+           BCM2835_CAMERA_SENSOR_MODE_OV5647_640X480_RAW10) == 0);
+  assert(probe.sensor.configured && g_udelays >= 5000u);
+  assert(raspi4b_camera_probe_close(&probe) == 0);
+  g_scenarios++;
+
+  model_reset(BCM2835_CAMERA_SENSOR_IMX219);
+  identify_ok(&probe);
+  g_fail_i2c = true;
+  assert(raspi4b_camera_probe_configure(
+           &probe,
+           BCM2835_CAMERA_SENSOR_MODE_IMX219_1640X1232_RAW10) == -EIO);
+  assert(!probe.fault && !probe.sensor.fault &&
+         !probe.sensor.configured);
+  g_fail_i2c = false;
+  assert(raspi4b_camera_probe_close(&probe) == 0);
+  assert(!g_gpio_state);
+  g_scenarios++;
+}
+
 int main(void)
 {
   test_initialize();
   test_identify_and_close();
   test_identify_failures();
   test_cleanup_failures();
+  test_mode_configuration();
 
   printf("Raspberry Pi 4B camera probe tests passed: %u scenarios.\n",
          g_scenarios);

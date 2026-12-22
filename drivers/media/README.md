@@ -112,14 +112,17 @@ After caller-provided power/reset/mode setup, `set_stream` reads mode register
 0x0100, writes only the 0/1 standby/streaming transition, reads it back and
 latches FAULT on any transfer/readback mismatch. Repeated state is idempotent.
 `recover_stream_off` explicitly writes and verifies standby without trusting
-prior state. Sensor regulators, XCLK/reset GPIOs, I2C bus/pin ownership and
-full mode register tables are intentionally not invented by this transport.
-Host ASan/UBSan runs 10 grouped scenarios over a strict fake i2c_master_s and
-rejects two compile-success mutations. The ARM64 configuration compiles 835
-objects; its forced five-API ELF has zero unresolved symbols, while default
-driver/image builds contain no sensor symbol. ELF/raw SHA-256 are
-`719ba448d108457c349ff14f6af8717c58cad682f9134ae34e07e4d9aa33fecf` /
-`c94c6abc668d9a92de0a4b3c602ade7609233e65e83d086e5828dfea1251474b`.
+prior state. The mode layer provides fixed 2-lane RAW10 modes: IMX219
+1640x1232 with 3296-byte Unicam stride and OV5647 640x480 with 1280-byte
+stride. Configure snapshots every target before writes, applies the tables,
+requires OV5647's injected 5 ms reset delay, verifies key mode/lane/window
+registers, and rolls back in reverse order if a write or verification fails.
+Unverifiable rollback retains FAULT. Sensor regulators, XCLK/reset GPIOs and
+I2C bus/pin ownership remain outside this transport.
+Host ASan/UBSan runs 13 grouped scenarios over a strict fake i2c_master_s and
+rejects four compile-success mutations. Current probe evidence includes the
+updated eight-sensor-API chain (see below); the original sensor-only evidence
+remains archived at `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-camera-sensor-20261223-arm64`.
 No physical camera ID, mode image, stream transition or real frame is verified
 (`hardware_verified=false`).
 
@@ -138,8 +141,17 @@ firmware-expgpio main-supply control and the validated `RASPI4B_I2C_BOARD` mux
 lifecycle. Identify snapshots and verifies the active-high output, powers on
 with readback, initializes I²C0mux channel using the caller's continuous VPU
 range, and reads the transport identity. Close restores sensor/I²C/pins/clock
-and then the original supply level. Partial failures retain state for
-`recover_close`; no mode table, stream, node or capture is started.
+and then the original supply level. `configure` delegates the fixed mode table
+with the board delay callback while the session remains powered; rollback
+failure propagates into probe FAULT. Partial failures retain state for
+`recover_close`; no stream, node or capture is started.
+
+The updated Pi 4B probe configuration compiles 862 objects and its forced ELF
+retains all 14 probe/resource/eight-sensor APIs with zero unresolved symbols:
+ELF/raw SHA-256 are
+`a16873f27ac00d5aac35cb567faa5f98dd0e3fdc01b1b29457b92a334452cbb3` /
+`a55891b7a3e62bf27cab4d330714c97f208e7813985b0d7ab6c580cc1d57469e`.
+Default driver and image builds contain no camera sensor/probe symbol.
 
 `bcm2711_rpivid.c` is the default-off `BCM2711_RPIVID` read-only discovery
 layer for the Raspberry Pi 4 RPiVid HEVC decoder. Register offsets and status

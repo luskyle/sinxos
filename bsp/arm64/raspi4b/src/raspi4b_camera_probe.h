@@ -44,6 +44,13 @@ int raspi4b_camera_probe_initialize(struct raspi4b_camera_probe_s *probe,
  * and FAULT for recover_close. */
 int raspi4b_camera_probe_identify(struct raspi4b_camera_probe_s *probe);
 
+/* Program the sensor's fixed 2-lane RAW10 mode while on the active I2C0mux
+ * session. Transfer/readback failures roll back inside the sensor transport;
+ * if rollback cannot be verified, the probe retains FAULT for recovery. */
+int raspi4b_camera_probe_configure(
+  struct raspi4b_camera_probe_s *probe,
+  enum bcm2835_camera_sensor_mode_e mode);
+
 /* Healthy close requires identified, no fault, then closes the sensor
  * transport, releases I2C/pins/clock, verifies no power drift and restores the
  * original camera supply state. */

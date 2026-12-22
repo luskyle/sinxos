@@ -386,6 +386,14 @@ sensor_mutations = {
         "if (sensor->streaming == enabled)\n    {\n      return 0;\n    }",
         "if (false)\n    {\n      return 0;\n    }",
     ),
+    "omit-ov-reset-delay": (
+        "sensor->delay_us(sensor->delay_context, SENSOR_OV5647_RESET_US);",
+        "(void)0;",
+    ),
+    "omit-mode-rollback": (
+        "ret = sensor_rollback(sensor, sequence, count);",
+        "ret = 0;",
+    ),
 }
 for name, (old, new) in sensor_mutations.items():
     if old not in sensor_source:
