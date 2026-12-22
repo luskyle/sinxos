@@ -10,6 +10,7 @@ platform_binary="$(mktemp)"
 dev_binary="$(mktemp)"
 dsi_binary="$(mktemp)"
 hvs_binary="$(mktemp)"
+vec_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
 pixelvalve_session_binary="$(mktemp)"
@@ -41,6 +42,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${platform_binary}" "${dev_binary}" "${board_dev_binary}" \
   "${dsi_binary}" \
   "${hvs_binary}" \
+  "${vec_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
   "${pixelvalve_session_binary}" \
@@ -312,6 +314,13 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/tests/video/test_hvs.c" \
   "${root}/drivers/gpu/bcm2711_hvs.c" -o "${hvs_binary}"
 "${hvs_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer \
+  -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${root}/drivers/gpu" \
+  "${root}/tests/video/test_vec.c" \
+  "${root}/drivers/gpu/bcm2711_vec.c" -o "${vec_binary}"
+"${vec_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
   -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
@@ -1421,6 +1430,96 @@ for name, (old, new) in hvs_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'HVS mutation was not rejected: {name}')
 print(f'HVS reverse controls rejected: {len(hvs_mutations)}')
+
+vec_source = (root / 'drivers/gpu/bcm2711_vec.c').read_text()
+vec_mutations = {
+    'accept-mode-with-wrong-htotal': (
+        'timing->htotal != g_modes[(unsigned int)mode].htotal ||',
+        'false ||',
+    ),
+    'use-wrong-bcm2711-dac-config': (
+        'ret = vec_write_verify(vec, VEC_DAC_CONFIG,\n'
+        '                             VEC_DAC_CONFIG_BCM2711);',
+        'ret = vec_write_verify(vec, VEC_DAC_CONFIG, 0u);',
+    ),
+    'omit-custom-subcarrier-high-word': (
+        '(profile->custom_freq >> 16) & 0xffffu);',
+        '0u);',
+    ),
+    'omit-final-vec-enable': (
+        'ret = vec_write_verify(vec, VEC_CFG, VEC_CFG_VEC_EN);',
+        'ret = vec_write_verify(vec, VEC_CFG, 0u);',
+    ),
+    'use-wrong-vec-enable-bit': (
+        '#define VEC_CFG_VEC_EN                (UINT32_C(1) << 3)',
+        '#define VEC_CFG_VEC_EN                (UINT32_C(1) << 1)',
+    ),
+    'omit-dac-powerdown': (
+        '      ret = vec_write_verify(vec, VEC_DAC_MISC, VEC_DAC_MISC_POWERDOWN);',
+        '      ret = vec_write_verify(vec, VEC_DAC_MISC, 0u);',
+    ),
+    'omit-healthy-stop-restore': (
+        '  if (vec->fault)\n'
+        '    {\n'
+        '      return -EUCLEAN;\n'
+        '    }\n'
+        '  ret = vec_disable_output(vec);\n'
+        '  if (ret == 0)\n'
+        '    {\n'
+        '      ret = vec_restore(vec);\n'
+        '    }\n'
+        '  if (ret < 0)\n'
+        '    {\n'
+        '      return vec_fault(vec, ret);\n'
+        '    }\n'
+        '  vec->active = false;',
+        '  if (vec->fault)\n'
+        '    {\n'
+        '      return -EUCLEAN;\n'
+        '    }\n'
+        '  ret = vec_disable_output(vec);\n'
+        '  if (ret < 0)\n'
+        '    {\n'
+        '      return vec_fault(vec, ret);\n'
+        '    }\n'
+        '  vec->active = false;',
+    ),
+    'accept-busy-vec-controller': (
+        '(*values[index] & (VEC_CFG_VEC_EN | VEC_CFG_ENABLE)) != 0u)',
+        'false)',
+    ),
+    'ignore-vec-readback-mismatch': (
+        'return ret < 0 ? ret : actual == value ? 0 : -EUCLEAN;',
+        'return ret < 0 ? ret : 0;',
+    ),
+}
+for name, (old, new) in vec_mutations.items():
+    if vec_source.count(old) != 1:
+        raise SystemExit(f'missing VEC mutation anchor: {name}')
+    mutated = out / f'vec-{name}.c'
+    binary = out / f'vec-{name}'
+    mutated.write_text(vec_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_vec.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'VEC mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'VEC mutation was not rejected: {name}')
+print(f'VEC reverse controls rejected: {len(vec_mutations)}')
 
 hvs_resource_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_hvs_resources.c'

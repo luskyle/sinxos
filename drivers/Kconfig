@@ -215,6 +215,20 @@ config BCM2711_HVS
 	  ownership for forward-only recovery. No clock, power, interrupt, memory pool
 	  or boot call is supplied.
 
+config BCM2711_VEC
+	bool "Broadcom BCM2711 composite video encoder core"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Program a BCM2711 VideoCore composite video encoder through an injected
+	  MMIO/barrier backend. The core validates the eight upstream TV modes and
+	  858/864-line timing constraints, snapshots every modified register, resets
+	  the encoder, programs the BCM2711 DAC and optional subcarrier words, and
+	  enables VEC last. Persistent writes are verified by readback. Healthy stop
+	  disables output, powers down the DAC and restores the snapshot; faults
+	  retain ownership for forward-only recovery. No clock, power, interrupt or
+	  boot call is supplied.
+
 config BCM2711_PIXELVALVE
 	bool "Broadcom BCM2711 DSI PixelValve timing core"
 	depends on ARCH_ARM64
