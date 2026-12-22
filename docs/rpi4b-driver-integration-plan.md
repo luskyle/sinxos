@@ -3505,6 +3505,18 @@ recover_close可显式重试。真实pinctrl模型覆盖两极性、单脚、ALT
 仍无PWM/regulator背光绑定、真实引脚波形或面板验收，`hardware_verified=false`，
 20类目标未完成。
 
+2026-12-23 DSI完整组合：新增默认关闭`RASPI4B_DSI_DISPLAY`，从当前DTB精确
+匹配活动面板和活动DSI endpoint，构造DSI session、IRQ binding、面板命令/
+sideband及pinctrl GPIO对象，初始化不触硬件。start先取得reset/enable整组
+lease并预装安全电平，再执行DSI视频→面板供电/复位/DCS/背光→可选IRQ；stop
+先逆序排空IRQ/面板/视频，最后恢复并释放GPIO；recover先完成面板/视频链，
+再恢复pinctrl，若面板恢复失败则GPIO仍保留，若GPIO恢复失败则下次只重试 GPIO。
+close仅在健康stop后依次关闭panel/GPIO/IRQ/DSI对象，不提供boot调用。模型
+覆盖每层初始化失败、启动/停止顺序、面板/GPIO失败及分段重试；7份源码反向
+控制全部被拒绝。完整video回归、`--dsi` ARM64 874对象镜像及强制68 API ELF
+零未解析，默认镜像无入口；仍无自动命令表、背光驱动、TE、HVS/KMS、显示
+合成或像素验收，`hardware_verified=false`，20类目标未完成。
+
 DSI面板GPIO阶段证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-panel-gpio-20261223-arm64`，强制ELF/raw SHA-256为
 `bbcb94e8ee7d42a4feebc6e57d7b4c985aaea7e8744dcf7ed084aa2eeb8ae35a` /

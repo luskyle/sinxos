@@ -865,7 +865,8 @@ if [[ "${DSI}" -eq 1 ]]; then
                  "CONFIG_RASPI4B_DSI_IRQ=y"
                  "CONFIG_RASPI4B_DSI_PANEL=y"
                  "CONFIG_RASPI4B_DSI_PANEL_RESOURCES=y"
-                 "CONFIG_RASPI4B_DSI_PANEL_GPIO=y")
+                 "CONFIG_RASPI4B_DSI_PANEL_GPIO=y"
+                 "CONFIG_RASPI4B_DSI_DISPLAY=y")
 fi
 if [[ "${RNG200_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"

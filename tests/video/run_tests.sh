@@ -17,6 +17,7 @@ raspi4b_dsi_irq_binary="$(mktemp)"
 raspi4b_dsi_panel_binary="$(mktemp)"
 dsi_panel_resource_binary="$(mktemp)"
 dsi_panel_gpio_binary="$(mktemp)"
+raspi4b_dsi_display_binary="$(mktemp)"
 board_dev_binary="$(mktemp)"
 edid_binary="$(mktemp)"
 edid_shell_binary="$(mktemp)"
@@ -34,6 +35,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${raspi4b_dsi_panel_binary}" \
   "${dsi_panel_resource_binary}" \
   "${dsi_panel_gpio_binary}" \
+  "${raspi4b_dsi_display_binary}" \
   "${edid_binary}" "${edid_shell_binary}" \
   "${fixture}" "${panel_fixture}"; rm -rf -- "${mutation_dir}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
@@ -118,6 +120,15 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/gpio/bcm2711_gpio.c" \
   -o "${dsi_panel_gpio_binary}"
 "${dsi_panel_gpio_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" -I"${root}/drivers/pinctrl" \
+  -I"${root}/drivers/gpio" -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_dsi_display.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_dsi_display.c" \
+  -o "${raspi4b_dsi_display_binary}"
+"${raspi4b_dsi_display_binary}"
 dtc -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
   -o "${fixture}" "${root}/tests/video/fixture.dts"
 gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
@@ -1010,6 +1021,79 @@ for name, (old, new) in gpio_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'DSI panel GPIO mutation was not rejected: {name}')
 print(f'DSI panel GPIO reverse controls rejected: {len(gpio_mutations)}')
+
+display_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_dsi_display.c'
+).read_text()
+display_mutations = {
+    'accept-inactive-display-resource': (
+        'if (!resources.present || !resources.active)',
+        'if (!resources.present)',
+    ),
+    'skip-display-gpio-acquire': (
+        'ret = raspi4b_dsi_panel_gpio_acquire(&display->gpio);',
+        'ret = 0;',
+    ),
+    'drop-display-panel-ownership': (
+        'display->panel_owned = true;',
+        'display->panel_owned = false;',
+    ),
+    'ignore-display-panel-stop-failure': (
+        '      ret = raspi4b_dsi_panel_stop(&display->panel);\n'
+        '      if (ret < 0)',
+        '      ret = raspi4b_dsi_panel_stop(&display->panel);\n'
+        '      if (false)',
+    ),
+    'skip-display-panel-recovery': (
+        '  if (display->panel_owned)\n'
+        '    {\n'
+        '      ret = raspi4b_dsi_panel_recover_close(&display->panel);',
+        '  if (false)\n'
+        '    {\n'
+        '      ret = raspi4b_dsi_panel_recover_close(&display->panel);',
+    ),
+    'skip-display-dsi-close': (
+        'ret = raspi4b_dsi_close(&display->dsi);',
+        'ret = 0;',
+    ),
+    'stop-display-with-panel-active': (
+        '  if (display->panel_owned)\n'
+        '    {\n'
+        '      ret = raspi4b_dsi_panel_stop(&display->panel);',
+        '  if (false)\n'
+        '    {\n'
+        '      ret = raspi4b_dsi_panel_stop(&display->panel);',
+    ),
+}
+for name, (old, new) in display_mutations.items():
+    if display_source.count(old) != 1:
+        raise SystemExit(f'missing DSI display mutation anchor: {name}')
+    mutated = out / f'dsi-display-{name}.c'
+    binary = out / f'dsi-display-{name}'
+    mutated.write_text(display_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            '-I', str(root / 'drivers/pinctrl'),
+            '-I', str(root / 'drivers/gpio'),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_dsi_display.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'DSI display mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'DSI display mutation was not rejected: {name}')
+print(f'DSI display reverse controls rejected: {len(display_mutations)}')
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \

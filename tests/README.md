@@ -4267,3 +4267,13 @@ latch、单pin缺省、ALT/其他占用拒绝、IRQ拒绝、输出失败隔离�
 失败后的显式恢复。7份编译成功反向控制全部被拒绝；完整video回归、`--dsi`
 873对象ARM64镜像及强制63 API ELF零未解析，默认镜像无入口。尚未真实写引脚、
 绑定背光驱动或验收面板。
+
+DSI显示组合回归（2026-12-23）：`test_raspi4b_dsi_display.c`以板级组合层连接
+资源解析、DSI/IRQ、面板lifecycle和GPIO绑定桩，验证无硬件initialize只按
+DSI→IRQ→GPIO→sideband→panel顺序构造；start严格GPIO acquire在前，panel
+video/命令/IRQ在后；stop先panel链再restore GPIO；close健康后按panel/GPIO/
+IRQ/DSI关闭。覆盖每层初始化失败、GPIO acquire或panel start失败、panel stop/
+GPIO restore失败及panel recovery、GPIO recovery的分段重试，已完成后阶段不
+重放。7份编译成功反向控制全部被拒绝；完整video回归、`--dsi` 874对象ARM64
+镜像及强制68 API ELF零未解析，默认镜像无入口。尚无实际DTB自动命令表、背光
+驱动、TE、显示合成或真机验收。

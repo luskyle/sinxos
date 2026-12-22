@@ -492,3 +492,13 @@ sideband回调自动映射reset/supply，backlight仍为NULL以免选错驱动�
 真实BCM2711 pinctrl核心覆盖两极性、单pin、ALT/占用拒绝、输出/恢复/清理失败、
 原latch恢复和IRQ拒绝；7份反向控制、完整video回归、`--dsi` 873对象ARM64
 镜像及强制63 API ELF通过。尚无PWM/regulator背光或真机引脚验收。
+
+DSI显示组合阶段（2026-12-23）：新增默认关闭的`RASPI4B_DSI_DISPLAY`，从当前
+DTB匹配指定compatible的活动面板，建立DSI session、IRQ binding、GPIO latch/
+sideband及面板lifecycle。initialize不触硬件；start先acquire完整pin lease，
+再执行视频→面板命令/侧带→可选IRQ；stop先逆序排空这些层，最后restore引脚；
+recover先恢复面板/视频链，再恢复pinctrl，并能在任一后续失败后只重试剩余层。
+close仅在健康stop后依次关闭panel/GPIO/IRQ/DSI对象。模型覆盖初始化每层失败、
+启动/停止顺序、面板/引脚失败与分段恢复；7份反向控制、完整video回归、
+`--dsi` 874对象ARM64镜像及强制68 API ELF通过。仍无自动命令表、背光驱动、
+TE、显示管线或真机像素，不设boot调用。

@@ -321,6 +321,21 @@ config RASPI4B_DSI_PANEL_GPIO
 	  and latches before release; failures retain ownership for explicit retry.
 	  No backlight driver or boot operation is supplied.
 
+config RASPI4B_DSI_DISPLAY
+	bool "Compose Pi 4B DSI display, panel and GPIO lifecycle"
+	depends on RASPI4B_DSI_PANEL && RASPI4B_DSI_PANEL_RESOURCES
+	depends on RASPI4B_DSI_PANEL_GPIO
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Discover one matching active panel/DSI graph and bind DSI, exclusive IRQ,
+	  panel commands, GPIO latch configuration and the sideband callbacks. Start
+	  acquires pinned reset/enable first, then runs video, panel and optional
+	  IRQ. Stop drains the panel/video chain and restores pins last; recovery
+	  resumes remaining stages without replaying completed ones. No backlight
+	  driver, display pipeline or boot call is supplied.
+
 config RASPI4B_UNICAM_NATIVE
 	bool "Bind validate Pi 4B Unicam resources to direct MMIO and cache ops"
 	depends on RASPI4B_CSI_DSI_RESOURCES && BCM2835_UNICAM
