@@ -3151,3 +3151,15 @@ FAULT。Pi 4B probe新增configure并绑定真实up_udelay。sensor 13分组/4�
 `a55891b7a3e62bf27cab4d330714c97f208e7813985b0d7ab6c580cc1d57469e`。下一步
 需将模式描述转为Unicam配置，并实现“start receiver→stream on、stream off→stop”
 联合事务与真机像素验证。
+
+2026-12-23 摄像头联合采集事务：新增默认关闭`RASPI4B_CAMERA_CAPTURE`，绑定已
+识别/已配置/standby的probe与空闲Unicam。start从固定sensor mode生成完整Unicam
+参数（2-lane RAW10、unpack/pack、非连续clock、宽度/高度/stride），先start
+receiver再sensor stream on；sensor失败立即停receiver并保留FAULT。wait委托
+有界轮询并传播Unicam fault；stop先sensor standby再停receiver；recover先确保
+sensor standby，再recover/close Unicam。主机9场景及3份源码突变拒绝通过；完整
+ARM64联合配置873对象，强制probe/capture ELF实际带入45个probe/capture/sensor/
+Unicam符号且零未解析，ELF/raw SHA-256为
+`3df8cc3240067e85ad82139c3d411925401f3861c1524b5c3095d20213afa758` /
+`7a748cce0896b69bb31a227468b6be3a232b579d8a02fb572b5cfd69c6bc1190`。尚需
+绑定实际内存池/缓存映射、CSI字符节点或帧队列，并在真机执行stream/像素验收。

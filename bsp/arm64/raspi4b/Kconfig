@@ -290,6 +290,19 @@ config RASPI4B_CAMERA_PROBE
 	  or uncertain failure retains state for explicit recovery. No boot call,
 	  mode register programming, stream start or character node is created.
 
+config RASPI4B_CAMERA_CAPTURE
+	bool "Join configured Pi 4B sensor streaming with Unicam receive"
+	depends on RASPI4B_CAMERA_PROBE && RASPI4B_UNICAM
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Bind an identified/configured camera probe and idle Unicam controller.
+	  Derive the exact 2-lane RAW10 Unicam configuration from the fixed sensor
+	  mode, start receive before sensor stream, wait through bounded polling,
+	  and stop sensor stream before receive. Failures close sensor streaming
+	  first and retain FAULT for explicit recovery; no boot call or node.
+
 config RASPI4B_V3D
 	bool "Probe BCM2711 V3D 4.2 hardware identity"
 	depends on RASPI4B_V3D_RESOURCES && BCM2711_V3D

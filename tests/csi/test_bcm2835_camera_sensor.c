@@ -299,7 +299,7 @@ static void test_mode_configuration(void)
          mode->data_type == 0x2bu &&
          mode->unpack == BCM2835_UNICAM_UNPACK_10 &&
          mode->pack == BCM2835_UNICAM_PACK_16 &&
-         !mode->clock_noncontinuous);
+         mode->clock_noncontinuous);
   writes = g_writes;
   assert(bcm2835_camera_sensor_configure(
            &sensor,

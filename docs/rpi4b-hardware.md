@@ -10250,6 +10250,17 @@ evidence通过，六ELF无未解析符号。B诊断ELF/raw为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-scaling-parse-20261223-arm64`，
 `hardware_verified=false`。
 
+2026-12-23 摄像头联合采集事务：`RASPI4B_CAMERA_CAPTURE`将固定sensor mode转为
+Unicam捕获配置（IMX219 1640×1232/3296或OV5647 640×480/1280，2-lane RAW10、
+unpack10→pack16、非连续clock），先启动receiver再启用传感器stream；传感器流
+启动失败立即停receiver并保留FAULT。wait委托Unicam有界轮询并传播底层fault；
+stop先写并回读sensor standby，再停receiver；recover先确保standby，再recover/
+close Unicam。主机9场景与3份源码反向控制通过；完整ARM64联合配置873对象，
+强制probe/capture ELF带入45个相关API且零未解析，ELF/raw SHA-256为
+`3df8cc3240067e85ad82139c3d411925401f3861c1524b5c3095d20213afa758` /
+`7a748cce0896b69bb31a227468b6be3a232b579d8a02fb572b5cfd69c6bc1190`。
+尚无帧缓冲/节点/DMA队列或真机stream/像素验收，`hardware_verified=false`。
+
 2026-12-23 BCM2711 RPiVid HEVC PCM配置：SPS解析PCM位深/块尺寸/滤波标志，作业
 按实际字段编码SPS1并解除PCM拒绝；定向主机用例通过，真机未验收。
 

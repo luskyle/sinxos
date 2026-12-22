@@ -153,6 +153,17 @@ ELF/raw SHA-256 are
 `a55891b7a3e62bf27cab4d330714c97f208e7813985b0d7ab6c580cc1d57469e`.
 Default driver and image builds contain no camera sensor/probe symbol.
 
+The BSP `RASPI4B_CAMERA_CAPTURE` layer joins the configured sensor mode with an
+idle Unicam controller: it derives the complete capture descriptor from the
+fixed mode (including non-continuous clock), starts receiver before sensor
+stream, and stops sensor stream before receiver. Sensor-start failure stops the
+receiver and retains FAULT; recovery forces sensor standby before recovering
+Unicam. Host models run nine capture scenarios and three mutations. The full
+ARM64 composition compiles 873 objects with 45 probe/capture/sensor/Unicam APIs
+and zero unresolved symbols; ELF/raw SHA-256 are
+`3df8cc3240067e85ad82139c3d411925401f3861c1524b5c3095d20213afa758` /
+`7a748cce0896b69bb31a227468b6be3a232b579d8a02fb572b5cfd69c6bc1190`.
+
 `bcm2711_rpivid.c` is the default-off `BCM2711_RPIVID` read-only discovery
 layer for the Raspberry Pi 4 RPiVid HEVC decoder. Register offsets and status
 bits were independently implemented after checking Linux `rpi-6.6.y`

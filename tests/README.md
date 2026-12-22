@@ -417,7 +417,7 @@ bash tests/test_rpi4b_dtinfo_inputs.sh
 | `smp/run_tests.sh` | 主机 ASan/UBSan 测试 Pi 4B spin-table 槽位计算：CPU1..3 精确指向 `0xe0/0xe8/0xf0`，拒绝 CPU0/越界/配置外/空输出/未对齐/溢出且失败不改写入；两份错误源码突变都编译成功并被断言拒绝。 |
 | `pmu/run_tests.sh` | 主机状态机测试 PMU 探测、周期/单事件/多槽位分组、有限重装与重复溢出、事件能力校验、PMCR/计数/类型/使能/溢出保存恢复、跨 CPU 拒绝和显式 FAULT 恢复；单独测试 Pi 4B IRQ 适配器的单核/SMP 路由、立即中断、重装、失败屏蔽与恢复；DTB 夹具及当前 Pi 4B DTB 测试 `/arm-pmu` 资源，十八份错误源码突变编译后被断言拒绝。 |
 | `gpu/run_tests.sh` | 主机 ASan/UBSan 测试 BCM2711 V3D 七个只读身份字、版本/单核/MMU/全 1 拒绝、窗口边界及 Pi 4B 的电源/时钟稳定复核；DTB 夹具及当前 Pi 4B DTB 核对 `/v3dbus/v3d@7ec04000`、转换窗口、IRQ106、clock5、power-domain1/reset0 和 disabled 节点，六份错误源码突变编译后被断言拒绝。 |
-| `csi/run_tests.sh` | 直接编译真实CSI/DSI与摄像头overlay资源、Unicam核心/平台/原生/controller、传感器模式transport及Pi 4B电源/I2C probe：50个CSI/DSI资源、18个摄像头资源、97个核心、18个平台、25个native、15个controller、13个sensor和19个probe场景，24份源码突变拒绝。 |
+| `csi/run_tests.sh` | 直接编译真实CSI/DSI与摄像头overlay资源、Unicam核心/平台/原生/controller、传感器模式transport、Pi 4B电源/I2C probe及联合capture：50个CSI/DSI资源、18个摄像头资源、97个核心、18个平台、25个native、15个controller、13个sensor、19个probe和9个capture场景，27份源码突变拒绝。 |
 | `gpu/run_tests.sh` 复位部分 | 以可控 MMIO 后端测试 GRAFX reset、ASB bridge ID、RSP password、master/slave ACK 轮询、电源/时钟前后检查、写回读与超时故障、健康漂移检测、FAULT 恢复和原状态恢复顺序；另含六份复位源码反向控制。 |
 | `gpu/run_tests.sh` 设备事务部分 | 以可控 power、clock、reset 和身份后端组合显式 V3D 事务：验证电源/时钟四种原始组合、按需开域/开钟、reset→clock→电源恢复顺序、身份及状态漂移、FAULT 恢复与中断上下文拒绝；另含九份设备事务源码反向控制。 |
 | `gpu/run_tests.sh` IRQ 部分 | 以可控 hub/core MMIO 与 GIC 路由后端测试共享 IRQ106：独占 attach、全掩盖/只清拥有位/解除拥有掩盖/最后启用顺序，ISR 只确认观察到的拥有位、虚假中断与读写故障进入 FAULT、stop 先关 GIC 再清位卸载、软件触发仅允许拥有子集；另含六份 IRQ 源码反向控制。 |
@@ -2342,6 +2342,13 @@ IMX219 1640×1232/OV5647 640×480模式描述、16位寄存器写入、OV 5ms复
 扩展19场景，验证真实up_udelay接线、IMX/OV configure、错误模式与mode读失败，
 3份突变拒绝。完整ARM64探针配置862对象，ELF含解析器和8传感器API且零未解析。
 尚无联合Unicam stream或真机像素验收，`hardware_verified=false`。
+
+摄像头联合采集事务回归（2026-12-23）：新增真实`raspi4b_camera_capture.c`场景，
+注入传感器和Unicam状态验证模式到捕获配置的精确派生、receiver→sensor stream
+启动顺序、sensor失败→receiver stop清理、wait故障传播、sensor→receiver停止顺序、
+重复/未配置门禁及recover先sensor standby后Unicam恢复。9场景、3份源码突变拒绝。
+完整ARM64联合配置873对象，强制ELF带入45个相关API且零未解析。尚无帧队列/
+CSI节点或真机stream/像素验收，`hardware_verified=false`。
 
 BCM2711 RPiVid HEVC I/P slice解析回归（2026-12-22）：
 `test_bcm2711_rpivid_hevc_slice.c`扩展I/P-slice合成覆盖，验证非IDR POC、切片内

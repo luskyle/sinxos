@@ -654,6 +654,15 @@ if(CONFIG_RASPI4B_CAMERA_PROBE)
   endif()
   target_sources(board PRIVATE src/raspi4b_camera_probe.c)
 endif()
+
+if(CONFIG_RASPI4B_CAMERA_CAPTURE)
+  if(NOT CONFIG_RASPI4B_CAMERA_PROBE OR NOT CONFIG_RASPI4B_UNICAM OR
+     NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BUILD_FLAT OR
+     CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B camera capture requires camera probe, Unicam controller and single-core flat ARM64 hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_camera_capture.c)
+endif()
 if(CONFIG_RASPI4B_V3D)
   if(NOT CONFIG_RASPI4B_V3D_RESOURCES OR NOT CONFIG_BCM2711_V3D OR
      NOT CONFIG_RASPI4B_PM OR NOT CONFIG_RASPI4B_FIRMWARE OR

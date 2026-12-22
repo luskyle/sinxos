@@ -15,6 +15,7 @@
 | `raspi4b_csi_dsi_resources` | 默认关闭的只读 CSI/DSI 运行时 DTB 校验：识别 UNICAM CSI0/1 与 DSI0/1，禁用节点只报告 present/active；活动节点须通过精确窗口、GIC IRQ、CPRMAN/固件时钟、PM 电源域、互指的一跳 endpoint graph 及 data-lanes 校验。仅在全部通过后发布结果，不映射 MMIO、不申请时钟/电源/IRQ/引脚、不启用节点 |
 | `raspi4b_camera_sensor_resources` | 默认关闭的只读摄像头 overlay 校验：接纳 I²C0mux 两个通道下唯一的活动 IMX219(0x10) 或 OV5647(0x36)，核对 24/25MHz fixed XCLK、三项 fixed supply、firmware expgpio 主电源线及活动 CSI0/1 反向 endpoint；禁用节点只报 present/inactive，不访问 I²C/GPIO/CSI |
 | `raspi4b_camera_probe` | 默认关闭的摄像头真实探测事务：快照并核对 expgpio 主供电为 active-high 输出、按需上电与回读，使用调用者连续 VPU 范围初始化 I²C0mux channel，再读取 IMX219/OV5647 ID；close/recover 按传感器 standby→I²C/pin/clock→原供电电平逆序恢复，部分失败保留对象 |
+| `raspi4b_camera_capture` | 默认关闭的联合采集事务：只绑定已识别/已配置摄像头与空闲 Unicam，按固定模式生成精确窗口/stride/lane/RAW10/非连续时钟配置；先 start receiver 再 sensor stream on，stop 先 stream off 再停 receiver，失败先关闭传感器流并保留 FAULT 供显式恢复 |
 | `raspi4b_v3d` / `raspi4b_v3d_native` | 默认关闭的 late-init 只读识别：确认 firmware power domain1 与 clock5 已开，读取七个 V3D ID 字后重查状态并缓存结果；失败不发布，不写电源/时钟/复位；`RASPI4B_V3D_SELFTEST` 输出 `V3DTEST PASS/SKIP/FAIL` |
 | `raspi4b_v3d_reset` | 默认关闭的 V3D 复位/ASB 原生适配：限定 PM/GRAFX、ASB bridge ID 与 RPiVid ASB 三个精确 MMIO 地址，构造默认关闭的复位会话；`RASPI4B_V3D_RESET_SELFTEST` 以 `V3DRESETTEST` 验证复位前后身份并恢复快照 |
 | `raspi4b_v3d_device` | 默认关闭的 V3D 事务：初始化只快照 power/clock，start 按需开 firmware domain1 和 clock5、执行 reset、读身份并复核，stop 按 reset/ASB→clock→电源顺序恢复；`RASPI4B_V3D_DEVICE_SELFTEST` 输出 `V3DSESSIONTEST` |
@@ -318,6 +319,18 @@ inactive，不要求有效provider。活动节点必须位于已启用`i2c0mux`�
 源码突变验证；专用ARM64配置837对象、强制解析API ELF零未解析，默认库/镜像
 无资源符号。尚无GPIO上电、真实I²C绑定、模式表、CSI DMA或真机摄像头验收，
 `hardware_verified=false`。
+
+摄像头联合采集阶段（2026-12-23）：`RASPI4B_CAMERA_CAPTURE` 显式绑定一个已识别、
+已配置、未stream的camera probe与空闲Unicam controller，不自动初始化任何一方。
+start由传感器固定模式生成Unicam窗口/stride/data-lanes/RAW10/unpack-pack及非连续
+时钟标志，先启动receiver，再读-写-回读传感器stream；传感器stream失败立即停
+receiver并保留FAULT。wait委托有界轮询并传播底层故障，stop严格先sensor standby
+再停receiver；recover先等待传感器standby，再recover/close Unicam。主机9个场景
+和3份源码反向控制通过；完整ARM64联合配置873对象，强制probe/capture API ELF
+带入45个probe/capture/sensor/Unicam符号且零未解析，ELF/raw SHA-256为
+`3df8cc3240067e85ad82139c3d411925401f3861c1524b5c3095d20213afa758` /
+`7a748cce0896b69bb31a227468b6be3a232b579d8a02fb572b5cfd69c6bc1190`。
+尚未连接字符节点、CSI DMA队列或真机stream/像素验收，`hardware_verified=false`。
 
 摄像头真实探测阶段（2026-12-23）：`RASPI4B_CAMERA_PROBE` 将已验证overlay资源接到
 真实firmware expgpio与I²C board。initialize只保存解析结果、mailbox/expgpio坐标

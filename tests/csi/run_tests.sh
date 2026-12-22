@@ -14,12 +14,13 @@ controller_binary="$(mktemp /tmp/rpivid-unicam-controller-test.XXXXXX)"
 sensor_binary="$(mktemp /tmp/rpivid-camera-sensor-test.XXXXXX)"
 probe_binary="$(mktemp /tmp/rpivid-camera-probe-test.XXXXXX)"
 probe_object="$(mktemp /tmp/rpivid-camera-probe.XXXXXX.o)"
+capture_binary="$(mktemp /tmp/rpivid-camera-capture-test.XXXXXX)"
 native_object="$(mktemp /tmp/rpivid-unicam-native.XXXXXX.o)"
 core_object="$(mktemp /tmp/rpivid-unicam-core.XXXXXX.o)"
 device_object="$(mktemp /tmp/rpivid-unicam-device.XXXXXX.o)"
 controller_object="$(mktemp /tmp/rpivid-unicam-controller.XXXXXX.o)"
 mutation_dir="$(mktemp -d /tmp/rpivid-unicam-mutations.XXXXXX)"
-trap 'rm -f -- "${binary}" "${fixture}" "${camera_fixture}" "${camera_binary}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${sensor_binary}" "${probe_binary}" "${probe_object}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
+trap 'rm -f -- "${binary}" "${fixture}" "${camera_fixture}" "${camera_binary}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${sensor_binary}" "${probe_binary}" "${probe_object}" "${capture_binary}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"
@@ -147,6 +148,17 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/media/bcm2835_camera_sensor.c" "${probe_object}" \
   -o "${probe_binary}"
 "${probe_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}" -I"${root}/tests/i2c/include" \
+  -I"${root}/tests/genet/include" -I"${root}/drivers/media" \
+  -I"${root}/drivers/gpio" -I"${root}/drivers/i2c" \
+  -I"${root}/drivers/clock" -I"${root}/drivers/power" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/csi/test_raspi4b_camera_capture.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_camera_capture.c" \
+  -o "${capture_binary}"
+"${capture_binary}"
 
 python3 - "${root}" "${mutation_dir}" "${camera_fixture}" <<'PY'
 from pathlib import Path
@@ -486,6 +498,54 @@ for name, (old, new) in probe_mutations.items():
     if run_result.returncode == 0:
         raise SystemExit(f"probe mutation was not rejected: {name}")
 print(f"Camera probe reverse controls rejected: {len(probe_mutations)}")
+
+capture_source = (root / "bsp/arm64/raspi4b/src/raspi4b_camera_capture.c").read_text()
+capture_mutations = {
+    "omit-start-failure-stop": (
+        "int stop = raspi4b_unicam_stop(capture->unicam);",
+        "int stop = 0;",
+    ),
+    "omit-stop-sensor-off": (
+        "ret = bcm2835_camera_sensor_set_stream(&capture->camera->sensor, false);",
+        "ret = 0;",
+    ),
+    "omit-recovery-sensor-off": (
+        "ret = bcm2835_camera_sensor_recover_stream_off(\n"
+        "        &capture->camera->sensor);",
+        "ret = 0;",
+    ),
+}
+for name, (old, new) in capture_mutations.items():
+    if old not in capture_source:
+        raise SystemExit(f"missing capture mutation anchor: {name}")
+    mutated = out / f"capture-{name}.c"
+    binary = out / f"capture-{name}"
+    mutated.write_text(capture_source.replace(old, new, 1))
+    compile_result = subprocess.run(
+        [
+            "gcc", "-std=c11", "-I", str(root),
+            "-I", str(root / "tests/i2c/include"),
+            "-I", str(root / "tests/genet/include"),
+            "-I", str(root / "drivers/media"),
+            "-I", str(root / "drivers/gpio"),
+            "-I", str(root / "drivers/i2c"),
+            "-I", str(root / "drivers/clock"),
+            "-I", str(root / "drivers/power"),
+            "-I", str(root / "bsp/arm64/raspi4b/src"),
+            str(root / "tests/csi/test_raspi4b_camera_capture.c"),
+            str(mutated), "-o", str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if compile_result.returncode != 0:
+        sys.stdout.buffer.write(compile_result.stdout)
+        raise SystemExit(f"capture mutation compile failed: {name}")
+    run_result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if run_result.returncode == 0:
+        raise SystemExit(f"capture mutation was not rejected: {name}")
+print(f"Camera capture reverse controls rejected: {len(capture_mutations)}")
 
 camera_resource_source = (
     root / "bsp/arm64/raspi4b/src/raspi4b_camera_sensor_resources.c"
