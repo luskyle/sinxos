@@ -12,6 +12,7 @@ dsi_binary="$(mktemp)"
 hvs_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 hvs_session_binary="$(mktemp)"
+pixelvalve_binary="$(mktemp)"
 dsi_native_binary="$(mktemp)"
 dsi_session_binary="$(mktemp)"
 dsi_panel_binary="$(mktemp)"
@@ -35,6 +36,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${hvs_binary}" \
   "${hvs_resource_binary}" \
   "${hvs_session_binary}" \
+  "${pixelvalve_binary}" \
   "${dsi_native_binary}" \
   "${dsi_session_binary}" \
   "${dsi_panel_binary}" \
@@ -132,6 +134,12 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_hvs.c" \
   "${root}/drivers/gpu/bcm2711_hvs.c" -o "${hvs_session_binary}"
 "${hvs_session_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" \
+  "${root}/tests/video/test_pixelvalve.c" \
+  "${root}/drivers/gpu/bcm2711_pixelvalve.c" -o "${pixelvalve_binary}"
+"${pixelvalve_binary}"
 gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
@@ -1500,6 +1508,81 @@ for name, (old, new) in hvs_session_mutations.items():
 print(
     f'HVS session reverse controls rejected: '
     f'{len(hvs_session_mutations)}'
+)
+
+pixelvalve_source = (root / 'drivers/gpu/bcm2711_pixelvalve.c').read_text()
+pixelvalve_mutations = {
+    'reuse-active-pixelvalve': (
+        'if (index == 0u && (*values[index] & PV_CONTROL_EN) != 0u)',
+        'if (false)',
+    ),
+    'use-24bpp-for-dsi1': (
+        'uint32_t format = config->variant == BCM2711_PIXELVALVE_DSI1 ?\n'
+        '                    PV_CONTROL_FORMAT_DSIV_24 : PV_CONTROL_FORMAT_24;',
+        'uint32_t format = PV_CONTROL_FORMAT_24;',
+    ),
+    'use-wrong-fifo-level': (
+        '#define PV_FIFO_FULL_LEVEL               46u',
+        '#define PV_FIFO_FULL_LEVEL               45u',
+    ),
+    'select-non-dsi-pv-clock': (
+        '  return (PV_FIFO_FULL_LEVEL << PV_CONTROL_FIFO_LEVEL_SHIFT) |',
+        '  return (UINT32_C(1) << 2) |\n'
+        '         (PV_FIFO_FULL_LEVEL << PV_CONTROL_FIFO_LEVEL_SHIFT) |',
+    ),
+    'omit-pixelvalve-disable-delay': (
+        '#define PV_DISABLE_SETTLE_US            20000u',
+        '#define PV_DISABLE_SETTLE_US            0u',
+    ),
+    'omit-final-viden-enable': (
+        '                            PV_VCONTROL_CONTINUOUS | PV_VCONTROL_DSI |\n'
+        '                            PV_VCONTROL_VIDEN);',
+        '                            PV_VCONTROL_CONTINUOUS | PV_VCONTROL_DSI);',
+    ),
+    'accept-timing-field-overflow': (
+        'if (fields[index] > PV_TIMING_FIELD_MAX)',
+        'if (false)',
+    ),
+    'ignore-readback-mismatch': (
+        'return ret < 0 ? ret : actual == value ? 0 : -EUCLEAN;',
+        'return ret < 0 ? ret : 0;',
+    ),
+    'omit-saved-control-restore': (
+        '      ret = pv_write_verify(pixelvalve, PV_CONTROL,\n'
+        '                            pixelvalve->saved_control);',
+        '      ret = 0;',
+    ),
+}
+for name, (old, new) in pixelvalve_mutations.items():
+    if pixelvalve_source.count(old) != 1:
+        raise SystemExit(f'missing PixelValve mutation anchor: {name}')
+    mutated = out / f'pixelvalve-{name}.c'
+    binary = out / f'pixelvalve-{name}'
+    mutated.write_text(pixelvalve_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_pixelvalve.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'PixelValve mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(
+            f'PixelValve mutation was not rejected: {name}'
+        )
+print(
+    f'PixelValve reverse controls rejected: '
+    f'{len(pixelvalve_mutations)}'
 )
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \

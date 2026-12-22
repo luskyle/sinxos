@@ -215,6 +215,19 @@ config BCM2711_HVS
 	  ownership for forward-only recovery. No clock, power, interrupt, memory pool
 	  or boot call is supplied.
 
+config BCM2711_PIXELVALVE
+	bool "Broadcom BCM2711 DSI PixelValve timing core"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Program non-interlaced BCM2711 PV0/DSI0 or PV1/DSI1 timing through an
+	  injected MMIO/barrier/delay backend. The core snapshots all written
+	  registers, requires the PixelValve idle, verifies persistent writes,
+	  enables PV CONTROL then V_CONTROL.VIDEN last, and on stop clears VIDEN,
+	  waits the upstream-required 20 ms, resets the FIFO and restores the
+	  snapshot. Faults retain ownership for forward-only recovery. No clock,
+	  power, interrupt, HVS channel or boot call is supplied.
+
 config BCM2711_DSI_PANEL
 	bool "BCM2711 DSI panel reset, sequence and backlight session"
 	depends on BCM2711_DSI

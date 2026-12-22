@@ -882,6 +882,7 @@ fi
 if [[ "${HVS}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-hvs"
   CONFIG_LINES+=("CONFIG_BCM2711_HVS=y"
+                 "CONFIG_BCM2711_PIXELVALVE=y"
                  "CONFIG_RASPI4B_HVS_RESOURCES=y"
                  "CONFIG_RASPI4B_HVS=y"
                  "CONFIG_RASPI4B_FIRMWARE=y"
