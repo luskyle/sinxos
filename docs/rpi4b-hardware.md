@@ -9044,3 +9044,25 @@ recover顺序及错误传播。23份反向控制全部编译成功并被断言�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-cli-20261222-reverse`。
 尚无真实排针接线、GIC145/146边沿中断、任务信号实机投递或长期并发验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22 固件时钟会话与CPU频率执行器：`firmware_clock_session`为每个
+固件clock ID登记互斥所有权。initialize不访问硬件；acquire只读核对固件
+limits，要求调用者范围和当前频率都合法后保存原频率；set只提交范围内目标，
+确认实际值仍在会话范围，所有写入/确认错误锁存FAULT且不发布新值；release
+恢复精确原值，recover_close只在FAULT下重试恢复，成功才释放所有权，失败
+保留会话且不重放旧请求。
+
+默认关闭的`RASPI4B_CPU_FREQUENCY`在该会话上独占ARM clock，配置
+original/normal/warning/critical档位。start只保存原频率不改频；warning或
+critical的实际确认频率若高于目标即锁存FAULT，original要求精确原值；
+stop/recover必须恢复原频率。控制器与底层会话各自保留FAULT，因此“写入失败”
+与“固件已写入但安全边界不满足”分别走正确的recover_close路径。没有boot
+调用、自动温度策略、电压调节或功耗预算。
+
+`test_firmware_clock_session`与`test_cpu_frequency`覆盖上述成功、钳制、危险
+钳制、范围、所有权、并发状态、恢复失败和重新acquire；18份反向控制全部
+编译成功并被断言拒绝。完整clock回归、Pi 4B配置隔离及启用新Kconfig的
+ARM64构建通过，编入898个唯一源文件；普通ELF没有自动CPU改频调用，强制
+15个新API ELF与普通ELF的`nm -u`均为空。尚无真实CPU频率切换、电压/功耗、
+热保护联调或长期稳定性验收，固件时钟会话也尚未接入GPU/V3D、视频时钟或
+自动热控策略，`hardware_verified=false`，全部20类硬件目标仍未完成。

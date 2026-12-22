@@ -50,3 +50,6 @@ int raspi4b_clock_firmware_measured(unsigned int clock_id,
                                     uint32_t *rate_hz);
 int raspi4b_clock_firmware_set_rate(unsigned int clock_id,
                                     uint32_t requested_hz, uint32_t *actual_hz);
+/* Copy the validated mailbox coordinates for a lower driver that needs to
+ * own a firmware clock session. No hardware access or clock claim occurs. */
+int raspi4b_clock_firmware_provider(struct firmware_clock_s *provider);

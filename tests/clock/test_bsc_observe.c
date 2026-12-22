@@ -13,6 +13,7 @@
 
 #include "bsp/arm64/raspi4b/src/raspi4b_clock.h"
 #include "drivers/clock/bcm2711_cprman.h"
+#include "sinxos/arch/irq.h"
 
 static struct bcm2711_cprman_s *provider;
 static struct bcm2711_cprman_clock_info_s observed[2];
@@ -23,6 +24,8 @@ static unsigned int observation_error;
 static unsigned int property_error;
 static unsigned int cases;
 static bool late_fault;
+
+bool up_interrupt_context(void) { return false; }
 
 int bcm2711_cprman_initialize(struct bcm2711_cprman_s *clock,
                               volatile uint32_t *base, size_t size,

@@ -18,7 +18,8 @@
 | `raspi4b_otp_shell` | 默认关闭的 `otp` 命令：`open/status/close/probe otp|cust|priv`；probe 读完整块后擦除缓冲，只输出了字节数与非零计数，不打印 OTP 值，无写命令或 boot 调用 |
 | `raspi4b_led` | 默认关闭的显式 LED 控制会话：要求 ACT 已是 GPIO42 输出、PWR 已是 expgpio 输出，记录原始逻辑状态，写入后回读核对；close 恢复两灯，失败保留会话；禁止活动时重新发现，不创建 boot 调用或改引脚方向 |
 | `raspi4b_led_shell` | 默认关闭的 `leds` shell 命令：`status` 只读，`open` 显式开会话，`act/pwr on|off` 写入，`restore` 恢复；错误参数/失败返回不伪装成功，未执行命令时不触碰 LED |
-| `raspi4b_clock` | CPRMAN/firmware 时钟发现与只读诊断；VPU/core 前后采样及五查询固件范围观测，不授予 BSC lease；保留失败 gate 事务及映射，重新发现不清故障；SDIO 只在 gate 关闭时调用有界启用，已有时钟沿用 |
+| `raspi4b_clock` | CPRMAN/firmware 时钟发现、只读诊断、实测查询与受确认改频；为会话层提供mailbox副本，VPU/core前后采样仍不授予BSC lease；保留失败gate事务/映射，重新发现不清故障 |
+| `raspi4b_cpu_frequency` | 默认关闭的显式CPU频率执行器：通过固件时钟会话独占ARM clock，start只保存原值，original/normal/warning/critical遵守调用者范围，warning与critical确认值不得高于目标；写入或安全边界失败进入FAULT，stop/recover精确恢复原频率；无boot调用、电压或自动热策略 |
 | `raspi4b_gpio_window` | 只读 pinctrl 的纯窗口策略，保留原始长度；仅对精确 `0xb4` legacy 长度按已核对 BCM2711 布局、完整 ranges/映射和冲突检查允许访问到 `0xf4` |
 | `raspi4b_bus_dtb` | I²C/SPI共享的只读provider/pin归一化、全部pinctrl状态、GPIO consumer/hog及直接/soc MMIO冲突校验；不授予运行时资源，任一resources启用时只编译一次 |
 | `raspi4b_spi_resources` | 默认关闭的纯DTB校验：normal SPI0/3/4/5/6、唯一clock/GPIO、IRQ/MMIO、native-CS信号路由和显式外设mode/频率；不接受GPIO CS或未知SPI能力，无MMIO/总线注册 |

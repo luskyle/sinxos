@@ -1398,6 +1398,18 @@ config RASPI4B_THERMAL_SELFTEST
 	  the shell, verify a plausible millidegree Celsius value and check
 	  that both paths agree.
 
+config RASPI4B_CPU_FREQUENCY
+	bool "Build an explicit Pi 4B CPU frequency actuator"
+	depends on RASPI4B_FIRMWARE && FIRMWARE_CLOCK
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Own firmware clock ARM through a bounded frequency session with
+	  explicit original/warning/critical rates. start snapshots the original
+	  rate without changing it; warning and critical targets are enforced as
+	  upper bounds, and stop/recover restore the exact original rate. No boot
+	  call, thermal policy, fan or DVFS voltage control is created.
+
 config RASPI4B_THERMAL_WORKER
 	bool "Run the Raspberry Pi 4B thermal monitor in a work queue"
 	depends on RASPI4B_THERMAL && BCM2711_THERMAL_MONITOR

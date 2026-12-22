@@ -42,6 +42,35 @@ struct firmware_clock_limits_s
   uint32_t maximum_hz;
 };
 
+struct firmware_clock_session_s
+{
+  struct firmware_clock_session_s *identity;
+  struct firmware_clock_s clock;
+  unsigned int clock_id;
+  uint32_t minimum_hz;
+  uint32_t maximum_hz;
+  uint32_t original_hz;
+  uint32_t current_hz;
+  uint32_t updates;
+  int last_error;
+  bool acquired;
+  bool fault;
+  bool busy;
+};
+
+struct firmware_clock_session_status_s
+{
+  unsigned int clock_id;
+  uint32_t minimum_hz;
+  uint32_t maximum_hz;
+  uint32_t original_hz;
+  uint32_t current_hz;
+  uint32_t updates;
+  int last_error;
+  bool acquired;
+  bool fault;
+};
+
 int firmware_clock_initialize(struct firmware_clock_s *clock,
                               uintptr_t mailbox_base,
                               uint32_t mailbox_bus_address);
@@ -78,3 +107,29 @@ int firmware_clock_get_limits(struct firmware_clock_s *clock,
 int firmware_clock_set_rate(struct firmware_clock_s *clock,
                             unsigned int clock_id, uint32_t requested_hz,
                             uint32_t *actual_hz);
+
+/* Explicit single-clock ownership and recovery session. initialize copies the
+ * validated mailbox coordinates and performs no hardware access. acquire is
+ * read-only: it claims the global clock ID, verifies the caller range lies
+ * inside the advertised limits and snapshots the original configured rate.
+ * set_rate confines changes to that caller range, publishes only confirmed
+ * actual rates, and latches FAULT on any uncertain write or confirmation.
+ * release requires a healthy session and restores the exact original rate;
+ * recover_close is the only FAULT exit and never replays the requested rate.
+ */
+int firmware_clock_session_initialize(
+  struct firmware_clock_session_s *session,
+  const struct firmware_clock_s *clock, unsigned int clock_id,
+  uint32_t minimum_hz, uint32_t maximum_hz);
+int firmware_clock_session_acquire(struct firmware_clock_session_s *session);
+int firmware_clock_session_set_rate(struct firmware_clock_session_s *session,
+                                    uint32_t requested_hz,
+                                    uint32_t *actual_hz);
+int firmware_clock_session_release(struct firmware_clock_session_s *session);
+int firmware_clock_session_recover_close(
+  struct firmware_clock_session_s *session);
+int firmware_clock_session_status(
+  const struct firmware_clock_session_s *session,
+  struct firmware_clock_session_status_s *status);
+int firmware_clock_session_uninitialize(
+  struct firmware_clock_session_s *session);

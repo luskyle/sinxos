@@ -5,11 +5,13 @@
  *
  * Firmware clock property protocol and IDs cross-checked against Linux
  * v6.12 clk-raspberrypi.c and raspberrypi-firmware.h (GPL-2.0+). This is an
- * independent Apache-2.0 implementation limited to read-only queries.
+ * independent Apache-2.0 implementation.
  ****************************************************************************/
 
+#include "sinxos/arch/irq.h"
 #include "sinxos/errno.h"
 #include "sinxos/stddef.h"
+#include "sinxos/string.h"
 
 #include "drivers/mailbox/bcm2835_mailbox.h"
 #include "firmware_clock.h"
@@ -20,6 +22,9 @@
 #define RPI_FIRMWARE_GET_MIN_CLOCK_RATE 0x00030007u
 #define RPI_FIRMWARE_GET_CLOCK_MEASURED 0x00030047u
 #define RPI_FIRMWARE_SET_CLOCK_RATE     0x00038002u
+
+static struct firmware_clock_session_s *
+  g_firmware_clock_owners[FIRMWARE_CLOCK_COUNT];
 
 static int firmware_clock_check(const struct firmware_clock_s *clock,
                                 unsigned int clock_id)
@@ -310,5 +315,303 @@ int firmware_clock_set_rate(struct firmware_clock_s *clock,
     }
 
   *actual_hz = observed;
+  return 0;
+}
+
+static bool session_valid(const struct firmware_clock_session_s *session)
+{
+  return session != NULL && session->identity == session;
+}
+
+int firmware_clock_session_initialize(
+  struct firmware_clock_session_s *session,
+  const struct firmware_clock_s *clock, unsigned int clock_id,
+  uint32_t minimum_hz, uint32_t maximum_hz)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session == NULL || clock == NULL || clock->mailbox_base == 0 ||
+      (clock->mailbox_base & 3u) != 0 ||
+      clock->mailbox_bus_address == 0 ||
+      (clock->mailbox_bus_address & 15u) != 0 ||
+      clock_id == 0 || clock_id >= FIRMWARE_CLOCK_COUNT ||
+      minimum_hz == 0 || minimum_hz > maximum_hz)
+    {
+      return -EINVAL;
+    }
+  if (session->identity != NULL)
+    {
+      return -EBUSY;
+    }
+  memset(session, 0, sizeof(*session));
+  session->clock = *clock;
+  session->clock_id = clock_id;
+  session->minimum_hz = minimum_hz;
+  session->maximum_hz = maximum_hz;
+  session->identity = session;
+  return 0;
+}
+
+int firmware_clock_session_acquire(struct firmware_clock_session_s *session)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!session_valid(session))
+    {
+      return -ENODEV;
+    }
+  irqstate_t flags = enter_critical_section();
+  if (session->busy || session->acquired ||
+      g_firmware_clock_owners[session->clock_id] != NULL)
+    {
+      leave_critical_section(flags);
+      return -EBUSY;
+    }
+  session->busy = true;
+  g_firmware_clock_owners[session->clock_id] = session;
+  struct firmware_clock_s clock = session->clock;
+  unsigned int clock_id = session->clock_id;
+  uint32_t minimum = session->minimum_hz;
+  uint32_t maximum = session->maximum_hz;
+  leave_critical_section(flags);
+
+  struct firmware_clock_limits_s limits;
+  int ret = firmware_clock_get_limits(&clock, clock_id, &limits);
+  if (ret == 0 &&
+      (limits.minimum_hz > minimum || limits.maximum_hz < maximum ||
+       limits.configured_hz < minimum || limits.configured_hz > maximum))
+    {
+      ret = -ERANGE;
+    }
+
+  flags = enter_critical_section();
+  session->busy = false;
+  if (ret == 0)
+    {
+      session->original_hz = limits.configured_hz;
+      session->current_hz = limits.configured_hz;
+      session->updates = 0;
+      session->last_error = 0;
+      session->acquired = true;
+    }
+  else
+    {
+      session->last_error = ret;
+      g_firmware_clock_owners[clock_id] = NULL;
+    }
+  leave_critical_section(flags);
+  return ret;
+}
+
+int firmware_clock_session_set_rate(struct firmware_clock_session_s *session,
+                                    uint32_t requested_hz,
+                                    uint32_t *actual_hz)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (requested_hz == 0 || actual_hz == NULL)
+    {
+      return -EINVAL;
+    }
+
+  irqstate_t flags = enter_critical_section();
+  if (session->busy)
+    {
+      leave_critical_section(flags);
+      return -EBUSY;
+    }
+  if (!session->acquired)
+    {
+      leave_critical_section(flags);
+      return -EINVAL;
+    }
+  if (session->fault)
+    {
+      leave_critical_section(flags);
+      return -EUCLEAN;
+    }
+  if (requested_hz < session->minimum_hz ||
+      requested_hz > session->maximum_hz)
+    {
+      session->last_error = -ERANGE;
+      leave_critical_section(flags);
+      return -ERANGE;
+    }
+  session->busy = true;
+  struct firmware_clock_s clock = session->clock;
+  unsigned int clock_id = session->clock_id;
+  uint32_t minimum = session->minimum_hz;
+  uint32_t maximum = session->maximum_hz;
+  leave_critical_section(flags);
+
+  uint32_t actual = 0;
+  int ret = firmware_clock_set_rate(&clock, clock_id, requested_hz, &actual);
+  if (ret == 0 && (actual < minimum || actual > maximum))
+    {
+      ret = -EUCLEAN;
+    }
+
+  flags = enter_critical_section();
+  session->busy = false;
+  if (ret == 0)
+    {
+      session->current_hz = actual;
+      session->updates++;
+      session->last_error = 0;
+      *actual_hz = actual;
+    }
+  else
+    {
+      session->fault = true;
+      session->last_error = ret;
+    }
+  leave_critical_section(flags);
+  return ret;
+}
+
+static int session_restore(struct firmware_clock_session_s *session)
+{
+  irqstate_t flags = enter_critical_section();
+  struct firmware_clock_s clock = session->clock;
+  unsigned int clock_id = session->clock_id;
+  uint32_t original = session->original_hz;
+  leave_critical_section(flags);
+
+  uint32_t actual = 0;
+  int ret = firmware_clock_set_rate(&clock, clock_id, original, &actual);
+  if (ret == 0 && actual != original)
+    {
+      ret = -EUCLEAN;
+    }
+
+  flags = enter_critical_section();
+  session->busy = false;
+  if (ret == 0)
+    {
+      session->current_hz = original;
+      session->acquired = false;
+      session->fault = false;
+      session->last_error = 0;
+      g_firmware_clock_owners[clock_id] = NULL;
+    }
+  else
+    {
+      session->fault = true;
+      session->last_error = ret;
+    }
+  leave_critical_section(flags);
+  return ret;
+}
+
+int firmware_clock_session_release(struct firmware_clock_session_s *session)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!session_valid(session))
+    {
+      return -ENODEV;
+    }
+  irqstate_t flags = enter_critical_section();
+  if (session->busy)
+    {
+      leave_critical_section(flags);
+      return -EBUSY;
+    }
+  if (session->fault)
+    {
+      leave_critical_section(flags);
+      return -EUCLEAN;
+    }
+  if (!session->acquired)
+    {
+      leave_critical_section(flags);
+      return -EINVAL;
+    }
+  session->busy = true;
+  leave_critical_section(flags);
+  return session_restore(session);
+}
+
+int firmware_clock_session_recover_close(
+  struct firmware_clock_session_s *session)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!session_valid(session))
+    {
+      return -ENODEV;
+    }
+  irqstate_t flags = enter_critical_section();
+  if (session->busy)
+    {
+      leave_critical_section(flags);
+      return -EBUSY;
+    }
+  if (!session->fault || !session->acquired)
+    {
+      leave_critical_section(flags);
+      return -EINVAL;
+    }
+  session->busy = true;
+  leave_critical_section(flags);
+  return session_restore(session);
+}
+
+int firmware_clock_session_status(
+  const struct firmware_clock_session_s *session,
+  struct firmware_clock_session_status_s *status)
+{
+  if (!session_valid(session) || status == NULL)
+    {
+      return session == NULL || status == NULL ? -EINVAL : -ENODEV;
+    }
+  irqstate_t flags = enter_critical_section();
+  *status = (struct firmware_clock_session_status_s)
+    { session->clock_id, session->minimum_hz, session->maximum_hz,
+      session->original_hz, session->current_hz, session->updates,
+      session->last_error, session->acquired, session->fault };
+  leave_critical_section(flags);
+  return 0;
+}
+
+int firmware_clock_session_uninitialize(
+  struct firmware_clock_session_s *session)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!session_valid(session))
+    {
+      return -ENODEV;
+    }
+  irqstate_t flags = enter_critical_section();
+  if (session->busy)
+    {
+      leave_critical_section(flags);
+      return -EBUSY;
+    }
+  if (session->acquired || session->fault ||
+      g_firmware_clock_owners[session->clock_id] == session)
+    {
+      leave_critical_section(flags);
+      return -EBUSY;
+    }
+  memset(session, 0, sizeof(*session));
+  leave_critical_section(flags);
   return 0;
 }

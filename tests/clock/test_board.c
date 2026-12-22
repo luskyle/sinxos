@@ -17,11 +17,14 @@
 #include "bsp/arm64/raspi4b/src/raspi4b_clock.h"
 #include "drivers/clock/bcm2711_cprman.h"
 #include "drivers/mailbox/bcm2835_mailbox.h"
+#include "sinxos/arch/irq.h"
 
 static unsigned char *fixture;
 static unsigned char buffer[16384] __attribute__((aligned(8)));
 static unsigned int mailbox_mode;
 static unsigned int mailbox_call;
+
+bool up_interrupt_context(void) { return false; }
 
 void up_udelay(unsigned int us)
 {
@@ -106,6 +109,7 @@ static void set_reg(const char *path, uint32_t address, uint32_t size)
 int main(int argc, char **argv)
 {
   struct raspi4b_clock_test_result_s result;
+  struct firmware_clock_s firmware_provider = { 0 };
   uint32_t actual_hz = 0xdeadbeefu;
   FILE *input;
   long size;
@@ -127,10 +131,15 @@ int main(int argc, char **argv)
   assert(raspi4b_clock_firmware_set_rate(FIRMWARE_CLOCK_ARM,
                                          700000000u,
                                          &actual_hz) == -ENODEV);
+  assert(raspi4b_clock_firmware_provider(NULL) == -EINVAL);
+  assert(raspi4b_clock_firmware_provider(&firmware_provider) == -ENODEV);
 
   reset_blob();
   assert(raspi4b_clock_discover(buffer, sizeof(buffer),
                                 0xfe00b880u, 0xc0100000u) == 0);
+  assert(raspi4b_clock_firmware_provider(&firmware_provider) == 0 &&
+         firmware_provider.mailbox_base == 0xfe00b880u &&
+         firmware_provider.mailbox_bus_address == 0xc0100000u);
   mailbox_mode = 1u;
   assert(raspi4b_clock_firmware_measured(FIRMWARE_CLOCK_ARM,
                                          &actual_hz) == 0 &&
@@ -154,6 +163,7 @@ int main(int argc, char **argv)
     assert(raspi4b_clock_firmware_set_rate(FIRMWARE_CLOCK_ARM,
                                            700000000u,
                                            &actual_hz) == -EUCLEAN);
+    assert(raspi4b_clock_firmware_provider(&firmware_provider) == -EUCLEAN);
     assert(raspi4b_clock_discover(NULL, 0, 0, 0) == -EBUSY);
     assert(raspi4b_clock_initialize() == -EBUSY);
     assert(provider->fault && provider->saved_ctl == 6 &&

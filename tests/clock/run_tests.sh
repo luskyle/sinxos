@@ -6,12 +6,14 @@ cprman_binary="$(mktemp)"
 gate_binary="$(mktemp)"
 aux_gate_binary="$(mktemp)"
 firmware_binary="$(mktemp)"
+session_binary="$(mktemp)"
+cpu_frequency_binary="$(mktemp)"
 board_binary="$(mktemp)"
 observe_binary="$(mktemp)"
 pcm_binary="$(mktemp)"
 lease_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${cprman_binary}" "${gate_binary}" "${aux_gate_binary}" "${firmware_binary}" "${board_binary}" "${observe_binary}" "${pcm_binary}" "${lease_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${cprman_binary}" "${gate_binary}" "${aux_gate_binary}" "${firmware_binary}" "${session_binary}" "${cpu_frequency_binary}" "${board_binary}" "${observe_binary}" "${pcm_binary}" "${lease_binary}" "${fixture}"' EXIT
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
@@ -55,6 +57,23 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/drivers/clock/firmware_clock.c" \
   "${root}/drivers/reset/firmware_reset.c" -o "${firmware_binary}"
 "${firmware_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/clock" \
+  "${root}/tests/clock/test_firmware_clock_session.c" \
+  "${root}/drivers/clock/firmware_clock.c" -o "${session_binary}"
+"${session_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/clock" -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/clock/test_cpu_frequency.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_cpu_frequency.c" \
+  "${root}/drivers/clock/firmware_clock.c" -o "${cpu_frequency_binary}"
+"${cpu_frequency_binary}"
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"

@@ -1910,3 +1910,17 @@ GET失败映射EUCLEAN，回显不一致EAGAIN，越界ERANGE；无自动回滚/
 没有非包装器的改频调用，两ELF `nm -u`均为空。尚无真实固件改频、热保护
 钳制、CPU/GPU/V3D或视频时钟切换验收，`hardware_verified=false`，全部20类
 硬件目标仍未完成。
+
+2026-12-22 固件时钟会话与CPU频率执行器：新增`firmware_clock_session`，按
+clock ID提供互斥所有权、范围准入、原频率快照、确认写入和精确恢复；任何
+写入/确认错误或越界进入FAULT，健康release与FAULT recover_close分开，成功
+恢复才释放所有权。新增默认关闭的`RASPI4B_CPU_FREQUENCY`，把ARM clock映射为
+original/normal/warning/critical；start不改频，warning/critical不得确认到
+高于目标，original必须精确，stop/recover恢复原值，未自动接入热保护。
+板级clock provider同时提供已验证mailbox副本，未准备或CPRMAN FAULT时拒绝。
+
+两层会话/CPU模型、完整clock回归、18份编译后断言拒绝的反向控制及更新后的
+Pi 4B配置隔离通过；启用新Kconfig的真实ARM64构建编入898个唯一源文件，普通
+ELF没有自动CPU改频调用，普通与强制15个新API ELF均无未解析符号。尚无真实
+CPU频率/电压/功耗/热保护联调或长期测试，`hardware_verified=false`，全部20类
+硬件目标仍未完成。

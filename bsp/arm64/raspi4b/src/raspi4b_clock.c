@@ -465,6 +465,24 @@ int raspi4b_clock_firmware_set_rate(unsigned int clock_id,
                                  requested_hz, actual_hz);
 }
 
+int raspi4b_clock_firmware_provider(struct firmware_clock_s *provider)
+{
+  if (provider == NULL)
+    {
+      return -EINVAL;
+    }
+  if (!g_clock.ready)
+    {
+      return -ENODEV;
+    }
+  if (g_clock.cprman.fault)
+    {
+      return -EUCLEAN;
+    }
+  *provider = g_clock.firmware_clock;
+  return 0;
+}
+
 int raspi4b_clock_bsc_observe(struct raspi4b_bsc_clock_observation_s *result)
 {
   struct raspi4b_bsc_clock_observation_s local;

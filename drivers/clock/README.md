@@ -127,6 +127,35 @@ selftest/observe路径没有改频调用，强制四新API ELF与普通ELF的`nm
 尚无真实固件改频、热保护钳制、CPU/GPU频率切换、共享时钟并发或失败恢复
 真机验收；GPU、V3D、视频编解码和DVFS策略仍未接入，`hardware_verified=false`。
 
+## 固件时钟会话与恢复所有权（2026-12-22）
+
+`firmware_clock_session_s`把底层改频封装为单时钟会话。`initialize`只复制已
+验证的mailbox坐标和调用者`minimum..maximum`，不访问硬件也不占用时钟。
+`acquire`在临界区登记全局clock ID所有权，读取固件limits，要求调用者范围
+完全位于广告范围且当前配置频率也落在调用者范围内，然后只读保存
+`original_hz`；读取失败或范围不符立即释放所有权，不锁存硬件FAULT。
+
+`set_rate`只接受会话范围，调用底层受确认改频，并再次检查最终实际值在该
+会话范围内；任何底层写入/确认错误或结果越界都会锁存会话FAULT，保留最后
+一次已确认频率且不向调用者发布新`actual_hz`。同对象操作、第二会话或
+未初始化对象分别返回BUSY/NODEV；取得后直到健康release或显式recover_close
+成功，其他会话不能取得同一clock ID。
+
+`release`只允许健康会话并恢复精确原频率；固件钳制到不同值会锁存FAULT而
+不伪称恢复成功。`recover_close`只接受FAULT会话，在owner修复原因后再次
+恢复原频率；成功才清除acquired/fault和全局所有权，失败保留两者供重试。
+该层不重放旧业务请求，不改变热保护或电压策略，也不把恢复成功解释为持续
+频率/电压保证。
+
+`test_firmware_clock_session`覆盖参数、范围内外、正常/钳制、重复所有权、
+写入错误、写后确认超时、实际值越过会话范围、恢复钳制、FAULT恢复、中断
+与并发状态拒绝、注销保护及恢复后重新acquire。板级`raspi4b_cpu_frequency`
+在该会话上实现original/normal/warning/critical显式执行器：start不改频，
+warning/critical仅接受不高于目标的确认频率，original要求精确原值，
+stop/recover必须恢复原值；独立模型覆盖安全/危险钳制、会话FAULT与控制器
+FAULT的不同恢复路径、无效档位和busy状态。尚无真实CPU频率切换、电压/功耗、
+热保护联调或长期测试，`hardware_verified=false`。
+
 ## PCM clock31 的精确速率事务
 
 `bcm2711_cprman.c/.h`新增`bcm2711_pcm_clock_*`对象，只操作BCM2711 PCM

@@ -3060,3 +3060,17 @@ ELF均无未解析符号，普通镜像保留CTS共享处理、通知与设备io
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-firmware-clock-set-20261222-arm64`，
 反向控制位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-firmware-clock-set-20261222-reverse`。
+
+固件时钟会话与CPU频率执行器回归（2026-12-22）：新增
+`test_firmware_clock_session.c`，直接链接真实固件时钟驱动和受控mailbox模型，
+覆盖单clock ID所有权、范围/当前频率准入、原频率保存、成功与固件钳制、
+写入/确认/范围故障锁存、健康release、FAULT recover_close、恢复后重新取得、
+中断与忙状态；`test_cpu_frequency.c`链接真实CPU频率模块，覆盖四档映射、
+安全钳制、warning/critical不得高于目标、original必须精确、危险钳制FAULT、
+stop恢复失败与会话/控制器不同恢复路径。18份反向控制全部编译成功并由断言
+拒绝；完整clock回归、配置隔离及启用新Kconfig的ARM64构建通过，普通ELF无
+自动CPU改频调用，强制15个新API ELF与普通ELF的`nm -u`均为空。尚无真实CPU
+改频、电压/功耗、热保护联调或长期测试，`hardware_verified=false`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-cpu-frequency-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-cpu-frequency-20261222-reverse`。

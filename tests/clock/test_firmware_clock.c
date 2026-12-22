@@ -14,6 +14,7 @@
 #include "drivers/clock/firmware_clock.h"
 #include "drivers/mailbox/bcm2835_mailbox.h"
 #include "drivers/reset/firmware_reset.h"
+#include "sinxos/arch/irq.h"
 
 static uint32_t last_tag;
 static uint32_t last_value[4];
@@ -36,6 +37,8 @@ static unsigned int set_bad_id;
 static uint32_t set_values[7];
 static uint32_t set_requested;
 static unsigned int set_cases;
+
+bool up_interrupt_context(void) { return false; }
 
 int bcm2835_mailbox_property(uintptr_t base, uint32_t bus_address,
                              uint32_t tag, uint32_t *value,
