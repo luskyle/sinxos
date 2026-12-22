@@ -61,6 +61,16 @@ config BCM2711_V3D_IRQ
 	  mask/detach recovery. Diagnostic software trigger is restricted to the
 	  owned interrupt set; no GPU job scheduler is provided.
 
+config BCM2711_V3D_MMU
+	bool "Broadcom BCM2711 V3D single-level page table controller"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Manage a caller-owned contiguous 4 MiB V3D page table, 4 KiB PTE
+	  mappings, illegal-address scratch page, cache synchronization and
+	  bounded MMU flush/TLB-clear polling with register snapshot/restore.
+	  This does not allocate DMA memory, use superpages or submit GPU jobs.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

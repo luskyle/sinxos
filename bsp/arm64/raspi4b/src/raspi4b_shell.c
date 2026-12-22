@@ -143,6 +143,9 @@ int raspi4b_task_input_selftest(void);
 #ifdef CONFIG_RASPI4B_V3D_IRQ_SELFTEST
 #  include "raspi4b_v3d_irq.h"
 #endif
+#ifdef CONFIG_RASPI4B_V3D_MMU_SELFTEST
+#  include "raspi4b_v3d_mmu.h"
+#endif
 #ifdef CONFIG_RASPI4B_GPIO_SELFTEST
 int raspi4b_gpio_selftest(void);
 #endif
@@ -2976,6 +2979,35 @@ int sinxos_shell_main(int argc, char *argv[])
     else
       {
         raspi4b_console_error("format V3D IRQ self-test result", -EIO);
+      }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_V3D_MMU_SELFTEST
+  {
+    struct raspi4b_v3d_mmu_test_result_s result;
+    char line[256];
+    int test_ret = raspi4b_v3d_mmu_selftest(&result);
+    const char *status = test_ret == 0 ? "PASS" :
+                         test_ret == -ENODEV ? "SKIP" : "FAIL";
+    int length = snprintf(line, sizeof(line),
+                          "V3DMMUTEST %s error=%d va=%u pa=%u version=%u "
+                          "pages=%u irq=%llu core=0x%08x hub=0x%08x "
+                          "restored=%u recovery_error=%d\n",
+                          status, test_ret,
+                          (unsigned int)result.va_width,
+                          (unsigned int)result.pa_width,
+                          (unsigned int)result.version, result.mapped_pages,
+                          (unsigned long long)result.irq_dispatches,
+                          result.irq_core_seen, result.irq_hub_seen,
+                          (unsigned int)result.restored,
+                          result.recovery_error);
+    if (length > 0 && (size_t)length < sizeof(line))
+      {
+        raspi4b_shell_write(&console, line, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format V3D MMU self-test result", -EIO);
       }
   }
 #endif

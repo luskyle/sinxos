@@ -2099,3 +2099,15 @@ raw镜像为
 `09672b7f1836d4bb9aa560b7f8033c198c920dceb19e6340e7e0f63c8f9574df`，
 归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-irq-20261222-arm64`。
+
+2026-12-22 BCM2711 V3D 单级页表 MMU：新增默认关闭的 `BCM2711_V3D_MMU`，
+管理调用者提供的连续 4 MiB 页表/4 KiB scratch，解析 MMU 位宽，提供 4 KiB
+PTE 映射/解除、缓存同步、flush/TLB 清除、范围/重叠/缺失拒绝、漂移检测与
+原寄存器恢复。`--v3d-mmu-test` 在 IRQ106 所有权下使用静态表验证映射、刷新
+和恢复，原厂 disabled 节点 SKIP。六份 MMU 反向控制、配置隔离与 ARM64 专用
+镜像通过；尚无真机 MMU、DMA 一致性、superpage、作业调度、命令提交或渲染
+验收，`hardware_verified=false`，全部20类硬件目标仍未完成。证据构建编入862个
+唯一源文件，ELF SHA-256为
+`68e229ccd096b72e34fe12c1a35e35fbf4a08f1b9d8957c7a8d36851ee6a7d0d`，
+归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-mmu-20261222-arm64`。

@@ -112,3 +112,35 @@ raw 镜像为
 `e6e1715e479f4b457a6083100902cb062f0738c25555060cce54c79847b2fe92`；
 证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-irq-20261222-arm64`。
+
+## V3D 单级页表 MMU
+
+`bcm2711_v3d_mmu.c` 实现 V3D 4.2 的单一 4 MiB 页表：1,048,576 个 4 KiB PTE，
+物理页号占低 28 位，bit28 valid、bit29 writeable；当前不实现 superpage。
+MMU 寄存器位于 hub 窗口：从 `MMU_DEBUG_INFO` 解析 VA/PA 宽度，保存
+`MMU_CTL`、`PT_PA_BASE`、`ILLEGAL_ADDR` 和 `MMUC_CONTROL` 原值，并校验页表/
+scratch 物理地址位于硬件宽度允许范围内。
+
+`start` 写入页表基址、错误处理/使能控制、非法地址 scratch、MMU 控制寄存器，
+再执行 `MMU_FLUSH` 与 `TLB_CLEAR`；两处等待均限制为 1000 次并核对命令位。
+`mmu_map` 要求每个目标 PTE 为空，写入并回读 valid/writeable/物理页号；
+`mmu_unmap` 要求所有 PTE 有效。表更新必须先调用调用者提供的缓存同步回调，
+MMU 活动时再执行 flush/TLB 清除；失败会尝试回滚并锁存 FAULT。
+
+健康 restore 先检测 MMU 寄存器漂移，再禁用 MMU、恢复原页表基址/非法地址/
+控制寄存器并复核。`recover_close` 是 FAULT 和失败恢复的显式出口。调用者
+必须拥有连续 4 MiB 页表/4 KiB scratch、完成正确 DMA 映射与缓存语义，并在
+恢复前停止 GPU 访问；本层不分配物理内存或实现作业地址空间策略。
+
+`raspi4b_v3d_mmu.c` 把 MMU 核心接到精确 hub 寄存器和调用者页表指针，缓存
+同步使用 `up_clean_dcache`。诊断模式在 IRQ106 所有权下使用静态 4 MiB 页表
+与 4 KiB scratch，清表、映射/刷新/解除两页、核对无异常中断并恢复；原厂
+disabled DTB 节点在 firmware/MMIO 或清表前返回 SKIP。仍有真机 MMU、DMA
+一致性、superpage、作业调度、命令提交与渲染未验证，`hardware_verified=false`。
+
+MMU 阶段最终 ARM64 evidence ELF SHA-256 为
+`68e229ccd096b72e34fe12c1a35e35fbf4a08f1b9d8957c7a8d36851ee6a7d0d`，
+raw 镜像为
+`6df2c5917d8027e72c9aae6f6b7af9b251ee7bb7cd87f9c0d630036b32d571fe`；
+诊断镜像含 4 MiB 静态页表，证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-mmu-20261222-arm64`。

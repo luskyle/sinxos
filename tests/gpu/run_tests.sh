@@ -43,6 +43,76 @@ PY
   "${root}/drivers/gpu/bcm2711_v3d_irq.c" -o "${tmp}/v3d-irq"
 "${tmp}/v3d-irq"
 
+"${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_mmu.c" \
+  "${root}/drivers/gpu/bcm2711_v3d_mmu.c" -o "${tmp}/v3d-mmu"
+"${tmp}/v3d-mmu"
+
+python3 - "${root}/drivers/gpu/bcm2711_v3d_mmu.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "omit-pte-valid": (
+        "return V3D_PTE_VALID | (writable ? V3D_PTE_WRITEABLE : 0) |",
+        "return (writable ? V3D_PTE_WRITEABLE : 0) |",
+    ),
+    "ignore-writable": (
+        "(writable ? V3D_PTE_WRITEABLE : 0)",
+        "(writable || !writable ? 0u : 0u)",
+    ),
+    "allow-overlap": (
+        "if (current != 0)",
+        "if (false)",
+    ),
+    "omit-table-sync": (
+        "ret = session->ops->table_sync(session->context);\n"
+        "    }\n"
+        "  if (ret == 0 && session->active)\n"
+        "    {\n"
+        "      ret = mmu_flush_common(session);\n"
+        "    }\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      for (uint32_t j = 0; j < pages; j++)",
+        "ret = 0;\n"
+        "    }\n"
+        "  if (ret == 0 && session->active)\n"
+        "    {\n"
+        "      ret = mmu_flush_common(session);\n"
+        "    }\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      for (uint32_t j = 0; j < pages; j++)",
+    ),
+    "omit-tlb-clear": (
+        "ret = mmu_write(session, V3D_MMU_CTL, control |\n"
+        "                      V3D_MMU_CTL_TLB_CLEAR);",
+        "ret = 0;",
+    ),
+    "omit-restore-table": (
+        "ret = mmu_write(session, V3D_MMU_PT_PA_BASE,\n"
+        "                      session->original_table);",
+        "ret = 0;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"mmu-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in omit-pte-valid ignore-writable allow-overlap \
+  omit-table-sync omit-tlb-clear omit-restore-table; do
+  "${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_mmu.c" \
+    "${tmp}/mmu-${mutation}.c" -o "${tmp}/mmu-${mutation}"
+  if ! expect_assert_failure "${tmp}/mmu-${mutation}" \
+       "${tmp}/mmu-${mutation}.log"; then
+    printf 'V3D MMU reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
 python3 - "${root}/drivers/gpu/bcm2711_v3d_irq.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys

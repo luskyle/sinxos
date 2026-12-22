@@ -57,6 +57,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--v3d-reset-test` | 真机专用，隐含 `--v3d`，启用 V3D GRAFX/ASB 复位控制器并执行一次身份前后比对与快照恢复诊断 |
 | `--v3d-session-test` | 真机专用，隐含 `--v3d`，按需开 firmware domain1/clock5、reset、读取身份并恢复原始 reset/clock/power 状态，输出 `V3DSESSIONTEST` |
 | `--v3d-irq-test` | 真机专用，隐含 `--v3d`，启动设备事务并绑定 IRQ106，软件触发 core/hub 拥有位后恢复 IRQ 与设备状态，输出 `V3DIRQTEST` |
+| `--v3d-mmu-test` | 真机专用，隐含 `--v3d`，占用 IRQ106，使用静态 4 MiB 页表/scratch 验证 MMU 映射、flush/TLB 和恢复，输出 `V3DMMUTEST` |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
@@ -230,6 +231,12 @@ reset 快照、clock 和原始 domain 状态。输出包含 `powered` 与 `clock
 解除拥有位屏蔽，最后启用 GIC。诊断通过 `INT_SET` 只触发 core bit0 与 hub bit1，
 等待一次 ISR 确认；stop 先禁 GIC，再屏蔽/清位/卸载。原厂 disabled 节点输出
 `V3DIRQTEST SKIP error=-19` 且不访问 firmware/MMIO。尚无真机中断验收。
+
+`--v3d-mmu-test` 输出到 `_build/raspi4b-cli-v3d-mmu-test/`，启用 V3D 设备、复位、
+IRQ 和 MMU 控制器。该诊断镜像包含 4 MiB 静态页表与 4 KiB scratch；仍先校验 DTB
+节点，启动设备和 IRQ 所有权，清空页表，映射/刷新/解除两个页，核对无异常 IRQ，
+再恢复 MMU/IRQ/设备。原厂 disabled 节点输出 `V3DMMUTEST SKIP error=-19`，不访问
+firmware/MMIO 或清空页表。
 
 ### 精简构建
 

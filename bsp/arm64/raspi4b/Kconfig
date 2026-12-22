@@ -312,6 +312,26 @@ config RASPI4B_V3D_IRQ_SELFTEST
 	  restore IRQ and device state. Disabled stock DTB prints SKIP without
 	  firmware or MMIO access. Intended only for a controlled overlay.
 
+config RASPI4B_V3D_MMU
+	bool "Own the Pi 4B V3D single-level page table"
+	depends on RASPI4B_V3D_DEVICE && BCM2711_V3D_MMU
+	default n
+	---help---
+	  Bind the V3D MMU register controller to the exact hub window and
+	  caller-owned contiguous table/scratch memory. The diagnostic selftest
+	  additionally requires owned V3D IRQ106 so MMU error interrupts remain
+	  bounded and observable.
+
+config RASPI4B_V3D_MMU_SELFTEST
+	bool "Run the Pi 4B V3D MMU diagnostic"
+	depends on RASPI4B_V3D_MMU && RASPI4B_V3D_IRQ && !SUPPRESS_INTERRUPTS
+	default n
+	---help---
+	  Start V3D device and IRQ ownership, use a static 4 MiB page table and
+	  scratch page, map/unmap two pages with cache sync and flush/TLB clear,
+	  require no unexpected interrupt, and restore MMU/IRQ/device state.
+	  Disabled stock DTB prints SKIP before firmware/MMIO or table clearing.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

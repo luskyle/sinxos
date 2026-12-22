@@ -420,6 +420,7 @@ bash tests/test_rpi4b_dtinfo_inputs.sh
 | `gpu/run_tests.sh` 复位部分 | 以可控 MMIO 后端测试 GRAFX reset、ASB bridge ID、RSP password、master/slave ACK 轮询、电源/时钟前后检查、写回读与超时故障、健康漂移检测、FAULT 恢复和原状态恢复顺序；另含六份复位源码反向控制。 |
 | `gpu/run_tests.sh` 设备事务部分 | 以可控 power、clock、reset 和身份后端组合显式 V3D 事务：验证电源/时钟四种原始组合、按需开域/开钟、reset→clock→电源恢复顺序、身份及状态漂移、FAULT 恢复与中断上下文拒绝；另含九份设备事务源码反向控制。 |
 | `gpu/run_tests.sh` IRQ 部分 | 以可控 hub/core MMIO 与 GIC 路由后端测试共享 IRQ106：独占 attach、全掩盖/只清拥有位/解除拥有掩盖/最后启用顺序，ISR 只确认观察到的拥有位、虚假中断与读写故障进入 FAULT、stop 先关 GIC 再清位卸载、软件触发仅允许拥有子集；另含六份 IRQ 源码反向控制。 |
+| `gpu/run_tests.sh` MMU 部分 | 以可控 MMU 寄存器、4 MiB 页表、缓存同步和轮询后端测试 PTE 编码/范围/重叠、同步与回滚、启用/flush/TLB 清除、活动映射刷新、漂移检测、部分失败恢复及中断上下文拒绝；另含六份 MMU 源码反向控制。 |
 | `shell/run_input_tests.sh` | 主机端输入层测试，检查 CR/LF/CRLF、行长边界、超长后的编辑与历史记录；命令执行器使用测试桩。 |
 | `fs/run_identity_tests.sh` | 使用真实 VFS 头和实现检查文件身份比较、无效描述符、后端错误透传、不支持时的 ENOSYS，以及失败/成功后的文件引用释放；覆盖有/无挂载点及有/无引用计数的构建。后端比较使用测试桩，真实 TMPFS/FAT 另由 QEMU 验证。 |
 | `fs/run_path_tests.sh` | 使用真实路径规范化、`inode_find` 和 `lib_realpath`，在有/无符号链接配置中验证相对及点路径、根钳制、目录链接父级、末尾链接不跟随、缺失/非目录前缀、长度与分配失败；检查失败不进入搜索、分配释放、`errno` 保持及目录检查不在 inode 锁内。目录和链接查询使用测试桩。 |
@@ -3242,3 +3243,18 @@ ARM64 构建通过；evidence 镜像编入 860 个唯一源文件，ELF/raw SHA-
 三个 ELF 的 `nm -u` 均为空。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-irq-20261222-arm64`。
 尚无真机 IRQ106 路由、水平线清除、压力或作业调度验收，`hardware_verified=false`。
+
+BCM2711 V3D 单级页表 MMU 回归（2026-12-22）：
+`tests/gpu/test_bcm2711_v3d_mmu.c`直接链接真实 MMU 驱动和受控寄存器/4 MiB
+页表模型，覆盖宽度与物理范围校验、PTE valid/writeable、页 0/越界/重叠/
+缺失拒绝、表读写与缓存同步失败回滚、启用顺序、flush/TLB 清除与超时、活动
+映射刷新、外部寄存器漂移、FAULT 恢复和中断上下文拒绝。六份源码突变（去掉
+valid、忽略 writeable、允许重叠、漏缓存同步、漏 TLB 清除、漏恢复页表基址）
+均编译成功并由断言拒绝。完整 GPU 回归、配置隔离及 `--v3d-mmu-test --evidence`
+ARM64 构建通过；evidence 镜像编入 862 个唯一源文件，ELF/raw SHA-256 为
+`68e229ccd096b72e34fe12c1a35e35fbf4a08f1b9d8957c7a8d36851ee6a7d0d` 与
+`6df2c5917d8027e72c9aae6f6b7af9b251ee7bb7cd87f9c0d630036b32d571fe`，
+三个 ELF 的 `nm -u` 均为空。诊断镜像包含 4 MiB 静态表，默认镜像不包含。
+证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-mmu-20261222-arm64`。
+尚无真机 MMU、DMA/缓存一致性、TLB/异常或作业访问验收，`hardware_verified=false`。
