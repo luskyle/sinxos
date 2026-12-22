@@ -10779,3 +10779,15 @@ DSI错误中断阶段证据位于
 `13c7bb305d6cce6583d104f9dbad06633761733dfb8b537ee167fc611c371e6c`；
 证据含完整video回归、11份新反向控制、867构建步骤、49 API强制ELF及默认/普通镜像隔离，
 `hardware_verified=false`。
+
+2026-12-23 DSI板级面板生命周期：新增默认关闭的`RASPI4B_DSI_PANEL`，将
+DSI session、IRQ binding和调用者侧带回调组合为一个显式事务，仍不接受未知
+GPIO或面板型号。初始化只验证controller/IRQ一致性和延迟/命令表边界，不触
+硬件。start先启动DSI视频，再执行面板供电、复位、DCS初始化与背光，最后
+可选arm IRQ；stop先disarm IRQ，再用活动DCS发送off表并关闭侧带，最后停
+视频/时钟/电源。失败保留阶段，recover先解除IRQ，再做不发送DCS的面板侧带
+清理，最后走DSI恢复；下游失败后可以在IRQ对象已清空的状态下继续重试。
+8份源码反向控制被拒绝，完整video回归、`--dsi` 868对象ARM64镜像及强制54
+API ELF通过，默认镜像无lifecycle入口。尚无真实DTB GPIO/regulator/backlight
+绑定、具体panel命令/响应、TE、HVS/KMS或像素验收，`hardware_verified=false`，
+20类目标保持未完成。

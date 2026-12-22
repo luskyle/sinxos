@@ -461,3 +461,13 @@ video active后执行，armed期间拒绝DCS、stop、close和核心恢复。ISR
 的状态、关闭GIC并保留错误，recover_close先解除owner，再由DSI provider继续
 停视频和恢复电源。11份源码反向控制、完整video回归、`--dsi` 867对象镜像及
 强制49 API ELF通过；尚无真实IRQ132/140、面板响应或像素验收。
+
+DSI面板生命周期组合阶段（2026-12-23）：新增默认关闭的`RASPI4B_DSI_PANEL`，
+把DSI session、已初始化IRQ binding与调用者提供的reset/supply/backlight回调
+组成一个显式事务，不解析GPIO或硬编码接线。bind只验证对象与controller相同，
+无MMIO/GIC；start按视频→面板序列表/侧带→可选IRQ启动，停止按IRQ→面板off/
+侧带→DSI逆序，recover按IRQ→面板无命令侧带清理→DSI前进。任一步失败保留
+后续层所有权；即便IRQ对象已成功清空，只要下游恢复仍失败，binding仍可继续
+重试而不会丢失阶段状态。新增8份源码反向控制、完整video回归、`--dsi` 868
+对象ARM64镜像及强制54 API ELF通过；尚无真实DTB GPIO/regulator绑定、具体
+面板命令/响应、TE、HVS/KMS或真机像素验收。

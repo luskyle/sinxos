@@ -860,7 +860,8 @@ if [[ "${DSI}" -eq 1 ]]; then
                  "CONFIG_BCM2835_PM_WDT_GUARD=y"
                  "CONFIG_RASPI_FIRMWARE_POWER=y"
                  "CONFIG_RASPI4B_DSI=y"
-                 "CONFIG_RASPI4B_DSI_IRQ=y")
+                 "CONFIG_RASPI4B_DSI_IRQ=y"
+                 "CONFIG_RASPI4B_DSI_PANEL=y")
 fi
 if [[ "${RNG200_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"

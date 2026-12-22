@@ -14,6 +14,7 @@ dsi_session_binary="$(mktemp)"
 dsi_panel_binary="$(mktemp)"
 dsi_irq_binary="$(mktemp)"
 raspi4b_dsi_irq_binary="$(mktemp)"
+raspi4b_dsi_panel_binary="$(mktemp)"
 board_dev_binary="$(mktemp)"
 edid_binary="$(mktemp)"
 edid_shell_binary="$(mktemp)"
@@ -27,6 +28,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${dsi_panel_binary}" \
   "${dsi_irq_binary}" \
   "${raspi4b_dsi_irq_binary}" \
+  "${raspi4b_dsi_panel_binary}" \
   "${edid_binary}" "${edid_shell_binary}" \
   "${fixture}"; rm -rf -- "${mutation_dir}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
@@ -174,6 +176,15 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/gpu/bcm2711_dsi_irq.c" \
   "${root}/drivers/gpu/bcm2711_dsi.c" -o "${raspi4b_dsi_irq_binary}"
 "${raspi4b_dsi_irq_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_dsi_panel.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_dsi_panel.c" \
+  "${root}/drivers/gpu/bcm2711_dsi_panel.c" \
+  -o "${raspi4b_dsi_panel_binary}"
+"${raspi4b_dsi_panel_binary}"
 python3 - "${root}" "${mutation_dir}" <<'PY'
 from pathlib import Path
 import subprocess
@@ -735,6 +746,87 @@ for name, (old, new) in binding_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'DSI IRQ binding mutation was not rejected: {name}')
 print(f'DSI IRQ binding reverse controls rejected: {len(binding_mutations)}')
+
+lifecycle_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_dsi_panel.c'
+).read_text()
+lifecycle_mutations = {
+    'omit-board-dsi-start': (
+        '  binding->video_touched = true;\n'
+        '  ret = raspi4b_dsi_start(binding->dsi, limits, true);',
+        '  binding->video_touched = true;\n'
+        '  (void)limits;\n'
+        '  ret = 0;',
+    ),
+    'skip-optional-dsi-irq-arm': (
+        'if (enable_irq)',
+        'if (enable_irq && false)',
+    ),
+    'skip-board-irq-stop': (
+        '  if (binding->irq_touched)\n'
+        '    {\n'
+        '      ret = raspi4b_dsi_irq_stop(binding->irq);',
+        '  if (false)\n'
+        '    {\n'
+        '      ret = raspi4b_dsi_irq_stop(binding->irq);',
+    ),
+    'skip-board-dsi-stop': (
+        '  if (binding->video_touched)\n'
+        '    {\n'
+        '      ret = raspi4b_dsi_stop(binding->dsi);',
+        '  if (false)\n'
+        '    {\n'
+        '      ret = raspi4b_dsi_stop(binding->dsi);',
+    ),
+    'skip-board-irq-recovery': (
+        '  if (binding->irq_touched)\n'
+        '    {\n'
+        '      ret = raspi4b_dsi_irq_recover_close(binding->irq);',
+        '  if (false)\n'
+        '    {\n'
+        '      ret = raspi4b_dsi_irq_recover_close(binding->irq);',
+    ),
+    'ignore-dsi-irq-binding-mismatch': (
+        'irq->irq.dsi != &dsi->native.controller ||',
+        'false ||',
+    ),
+    'skip-board-dsi-recovery': (
+        'ret = raspi4b_dsi_recover_close(binding->dsi);',
+        'ret = 0;',
+    ),
+    'break-board-panel-self-pointer': (
+        'binding->panel.identity = &binding->panel;',
+        'binding->panel.identity = NULL;',
+    ),
+}
+for name, (old, new) in lifecycle_mutations.items():
+    if lifecycle_source.count(old) != 1:
+        raise SystemExit(f'missing DSI panel lifecycle mutation anchor: {name}')
+    mutated = out / f'dsi-panel-lifecycle-{name}.c'
+    binary = out / f'dsi-panel-lifecycle-{name}'
+    mutated.write_text(lifecycle_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_dsi_panel.c'),
+            str(mutated), str(root / 'drivers/gpu/bcm2711_dsi_panel.c'),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'DSI panel lifecycle mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'DSI panel lifecycle mutation was not rejected: {name}')
+print(f'DSI panel lifecycle reverse controls rejected: {len(lifecycle_mutations)}')
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \

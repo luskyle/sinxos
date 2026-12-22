@@ -4240,3 +4240,12 @@ MMIO清理失败及IRQ上下文。`test_raspi4b_dsi_irq.c`验证板级IRQ132/140
 窗口绑定、显式占有时序与attach失败。共新增11份编译成功反向控制且全部拒绝；
 完整video回归、`--dsi` 867对象ARM64镜像及强制49 API ELF零未解析，默认镜像
 无DSI IRQ入口。尚无真实GIC132/140触发、实际MIPI错误或显示验收。
+
+DSI面板生命周期回归（2026-12-23）：`test_raspi4b_dsi_panel.c`以真实板级
+lifecycle和通用panel核心连接DSI/IRQ会话桩，验证无硬件bind、DSI/IRQ绑定
+一致性、视频→面板供电/复位/DCS/背光→可选IRQ顺序、反向停止、无侧带配置、
+重启和关闭；同时覆盖DSI启动、面板DCS、IRQ启动、IRQ停止、面板停止与DSI
+停止各阶段故障，确认恢复先解除IRQ、再只做面板侧带清理、最后恢复DSI，且
+IRQ对象已清空后仍可重试下游失败。新增8份编译成功反向控制全部被拒绝；完整
+video回归、`--dsi` 868对象ARM64镜像及强制54 API ELF零未解析，默认镜像无
+lifecycle入口。尚无真实GPIO/regulator解析、panel表或硬件像素验收。
