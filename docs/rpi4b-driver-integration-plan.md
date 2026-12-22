@@ -2286,6 +2286,14 @@ status命令，支持8/10位4:2:0单片单tile且关闭WPP/缩放/PCM；不支�
 `47e0ade2fe1af491c2cdc5a23b66486d1e1dfb50a00d42e071fa247b801c7387`。下一步
 接入真实缓冲分配/输出平面与phase-1提交/phase-2完成后验收。
 
+2026-12-22 BCM2711 RPiVid phase-2控制：新增核心和Pi4B原生适配，验证输出/
+辅助表面并生成80条直接写序列，最后NUMROWS启动并以新active2 IRQ判完成；启动前
+可恢复、启动后/超时保留FAULT。7份反向控制使RPiVid累计79份，完整回归、配置隔离
+和ARM64构建通过；evidence 866个唯一源文件，ELF/raw SHA-256为
+`93e32ff86dbbbd44adbaff6643873737f6380c2c672ec73832062de639c3417a` 与
+`07069817ec1319709b68ce31989ef6cd6a5427950a79d550894ddb6c89784b67`。
+下一步连接真实DMA分配、phase1→phase2作业状态机和受控真机验收。
+
 2026-12-22 BCM2711 RPiVid IDR slice header：新增 `BCM2711_RPIVID_HEVC_SLICE`，
 校验首片 IDR I-slice、SPS/PPS 关联、SAO/QP/去块/entry point/字节对齐并输出
 slice data 偏移；其他 slice 类型和扩展显式拒绝。7份反向控制使 RPiVid 累计65

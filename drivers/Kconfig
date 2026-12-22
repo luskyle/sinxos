@@ -202,6 +202,15 @@ config BCM2711_RPIVID_HEVC_IDR_JOB
 	  Emit the 60 ordered phase-1 commands for one 8/10-bit 4:2:0 IDR
 	  I-slice/tile with WPP disabled, using direct or bounce bitstream DMA.
 
+config BCM2711_RPIVID_PHASE2
+	bool "Broadcom BCM2711 RPiVid bounded phase-2 output controller"
+	depends on ARCH_ARM64 && BCM2711_RPIVID_PHASE1 && BCM2711_RPIVID_HEVC_IDR_JOB
+	default n
+	help
+	  Validate NV12_COL128 output/COL128 auxiliary surfaces and emit the
+	  80-register phase-2 sequence. Write NUMROWS last and require a new
+	  active2 IRQ130 dispatch for completion.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

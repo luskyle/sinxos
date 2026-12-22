@@ -458,6 +458,14 @@ config RASPI4B_RPIVID_PHASE1
 	  MMIO is restricted to PU/coefficient bases and strides, CFBASE,
 	  CFNUM, CFSTATUS and STATUS. Initialization performs no MMIO.
 
+config RASPI4B_RPIVID_PHASE2
+	bool "Bind the Pi 4B RPiVid phase-2 output controller"
+	depends on BCM2711_RPIVID_PHASE2 && RASPI4B_RPIVID_RESOURCES
+	default n
+	---help---
+	  Restrict direct phase-2 writes to the exact HEVC output, reference,
+	  configuration and collocated-MV registers. Initialization is MMIO-free.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

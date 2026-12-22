@@ -310,3 +310,25 @@ and `47e0ade2fe1af491c2cdc5a23b66486d1e1dfb50a00d42e071fa247b801c7387`.
 Default/QEMU have no RPiVid symbols; all ELFs have zero unresolved symbols.
 Evidence: `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-job-20261222-arm64`.
 The job is not submitted to hardware (`hardware_verified=false`).
+
+## Bounded phase-2 output controller
+
+`bcm2711_rpivid_phase2.c` validates NV12_COL128/NV12_10_COL128 output geometry,
+64-byte aligned surfaces, column stride, 32 MiB bound, chroma offset and, when
+SPS temporal MVP is enabled, the COL128 auxiliary size/address. It emits the
+Linux-compatible 80-write order: PU/coefficient reads, Y/C/stride, 16 reference
+slots, CONFIG2/FRAMESIZE/CURRPOC, COL/MV stride/base, and NUMROWS last. The
+native Pi 4B adapter whitelists exactly those output/reference/config offsets.
+Start snapshots active2 IRQ; completion requires a new dispatch. Pre-start
+failure can recover safely, while final-write failure, timeout or bad IRQ state
+retain busy/FAULT.
+
+ASan/UBSan verifies all 80 values/offsets, 8/10-bit CONFIG2, 2 CTBs, temporal
+MVP aux validation, output errors, IRQ completion and pre/final-write rollback.
+Seven mutations are rejected, bringing RPiVid to 79 reverse controls. The
+866-file evidence ELF/raw SHA-256 values are
+`93e32ff86dbbbd44adbaff6643873737f6380c2c672ec73832062de639c3417a` and
+`07069817ec1319709b68ce31989ef6cd6a5427950a79d550894ddb6c89784b67`.
+Default/QEMU contain no RPiVid symbols; all ELFs have zero unresolved symbols.
+Evidence: `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-phase2-20261222-arm64`.
+The diagnostic prepares plans without MMIO; real output is unverified.

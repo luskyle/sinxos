@@ -93,6 +93,18 @@ PY
   -o "${tmp}/rpivid-hevc-job"
 "${tmp}/rpivid-hevc-job"
 
+"${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_phase2.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  -o "${tmp}/rpivid-phase2"
+"${tmp}/rpivid-phase2"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_raspi4b_rpivid.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_rpivid.c" \
   "${root}/drivers/media/bcm2711_rpivid.c" \
@@ -677,6 +689,67 @@ for mutation in wrong-sps0-min-cb wrong-i-slice-message \
   fi
 done
 
+python3 - "${root}/drivers/media/bcm2711_rpivid_phase2.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "wrong-config2-mvp-bit": (
+        "            ((uint32_t)sps->temporal_mvp_enabled << 15) |",
+        "            ((uint32_t)sps->temporal_mvp_enabled << 16) |",
+    ),
+    "wrong-chroma-offset": (
+        "  chroma_offset = (uint64_t)aligned_height * 128u;",
+        "  chroma_offset = (uint64_t)aligned_height * 64u;",
+    ),
+    "wrong-frame-stride": (
+        "  local.frame_stride_encoded = (uint32_t)(frame_stride >> 6);",
+        "  local.frame_stride_encoded = (uint32_t)(frame_stride >> 7);",
+    ),
+    "omit-last-reference-slot": (
+        "  for (reference = 0; reference < 16; reference++)",
+        "  for (reference = 0; reference < 15; reference++)",
+    ),
+    "wrong-numrows": (
+        "  rpivid_phase2_add(&local, NUMROWS, local.num_rows);",
+        "  rpivid_phase2_add(&local, NUMROWS, local.num_rows + 1u);",
+    ),
+    "wrong-aux-size": (
+        "      aux_size = aux_stride * (aligned_aux_height >> 4);",
+        "      aux_size = aux_stride * (aligned_aux_height >> 6);",
+    ),
+    "drop-busy-before-final-write": (
+        "          session->busy = true;",
+        "          session->busy = false;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-phase2-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in wrong-config2-mvp-bit wrong-chroma-offset wrong-frame-stride \
+  omit-last-reference-slot wrong-numrows wrong-aux-size \
+  drop-busy-before-final-write; do
+  "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_phase2.c" \
+    "${tmp}/rpivid-phase2-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    -o "${tmp}/rpivid-phase2-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-phase2-${mutation}" \
+       "${tmp}/rpivid-phase2-${mutation}.log"; then
+    printf 'RPiVid phase2 reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
 python3 - "${root}/drivers/media/bcm2711_rpivid_device.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys
@@ -847,4 +920,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/phase1/probability/bitstream/SPS-PPS-slice/IDR-job and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/phase1/phase2/probability/bitstream/SPS-PPS-slice/IDR-job and resource host tests passed.\n'

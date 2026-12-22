@@ -19,10 +19,12 @@
 #include "drivers/media/bcm2711_rpivid_hevc_pps.h"
 #include "drivers/media/bcm2711_rpivid_hevc_slice.h"
 #include "drivers/media/bcm2711_rpivid_hevc_job.h"
+#include "drivers/media/bcm2711_rpivid_phase2.h"
 
 #include "raspi4b_rpivid_command.h"
 #include "raspi4b_rpivid_phase1.h"
 #include "raspi4b_rpivid_resources.h"
+#include "raspi4b_rpivid_phase2.h"
 
 #define RPIVID_COMMAND_SELFTEST_BYTES 256u
 
@@ -221,6 +223,11 @@ int raspi4b_rpivid_command_selftest(
           struct bcm2711_rpivid_hevc_pps_s job_pps;
           struct bcm2711_rpivid_hevc_slice_s job_slice;
           struct bcm2711_rpivid_command_s job_command;
+          struct bcm2711_rpivid_phase1_plan_s phase2_phase1;
+          struct bcm2711_rpivid_phase2_output_s phase2_output;
+          struct bcm2711_rpivid_phase2_aux_s phase2_aux;
+          struct bcm2711_rpivid_phase2_plan_s phase2_plan;
+          struct raspi4b_rpivid_phase2_s native_phase2;
           struct bcm2711_rpivid_phase1_scratch_s scratch;
           struct bcm2711_rpivid_phase1_plan_s plan;
           struct raspi4b_rpivid_phase1_s native_phase1;
@@ -416,6 +423,42 @@ int raspi4b_rpivid_command_selftest(
                   if (!local.job_ok)
                     {
                       ret = -EUCLEAN;
+                    }
+                }
+              if (ret == 0)
+                {
+                  memset(&phase2_phase1, 0, sizeof(phase2_phase1));
+                  phase2_phase1.pu_base = UINT32_C(0x8000);
+                  phase2_phase1.pu_stride = 1;
+                  phase2_phase1.coeff_base = UINT32_C(0xc000);
+                  phase2_phase1.coeff_stride = 2;
+                  phase2_phase1.cmd_count = 27;
+                  phase2_output.address = UINT64_C(0x01000000);
+                  phase2_output.size = 12288;
+                  phase2_output.column_bytes = 96;
+                  phase2_aux.address = UINT64_C(0x01800000);
+                  phase2_aux.size = 256;
+                  ret = bcm2711_rpivid_phase2_prepare(
+                          &sps, &job_pps, &job_slice, &phase2_phase1,
+                          &phase2_output, &phase2_aux, &phase2_plan);
+                }
+              if (ret == 0)
+                {
+                  memset(&native_phase2, 0, sizeof(native_phase2));
+                  ret = raspi4b_rpivid_phase2_initialize(&native_phase2);
+                  if (ret == 0)
+                    {
+                      local.phase2_ok =
+                        phase2_plan.count == BCM2711_RPIVID_PHASE2_WRITES &&
+                        phase2_plan.config2 == UINT32_C(0x0fc3d888) &&
+                        native_phase2.phase2.ready &&
+                        native_phase2.phase2.hevc_base ==
+                          RASPI4B_RPIVID_HEVC_ADDRESS;
+                      ret = raspi4b_rpivid_phase2_close(&native_phase2);
+                      if (ret == 0 && !local.phase2_ok)
+                        {
+                          ret = -EUCLEAN;
+                        }
                     }
                 }
               if (job_command.identity != NULL)

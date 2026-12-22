@@ -2326,6 +2326,16 @@ ARM64库/普通ELF/镜像/强制四API ELF通过，普通镜像无上层或maste
 尚无BSP启动注册、实际platform/clock/pin provider或真机I²C外设验收，
 `hardware_verified=false`。
 
+BCM2711 RPiVid phase-2输出回归（2026-12-22）：
+`test_bcm2711_rpivid_phase2.c` 验证80条写入序列及值、8/10位CONFIG2、输出/aux
+范围、2-CTB、`NUMROWS`最后写入、IRQ active2完成、首写失败安全恢复、末写失败和
+超时保留busy/FAULT。7份反向控制使RPiVid累计79份；完整回归/配置隔离/默认
+真机/QEMU与ARM64 evidence通过。evidence 866个唯一源文件，ELF/raw SHA-256为
+`93e32ff86dbbbd44adbaff6643873737f6380c2c672ec73832062de639c3417a` 与
+`07069817ec1319709b68ce31989ef6cd6a5427950a79d550894ddb6c89784b67`；三个ELF
+无未解析符号，默认/QEMU无RPiVid符号或`RPIVIDCMDTEST`。尚无真机输出，
+`hardware_verified=false`。
+
 BCM2711 RPiVid HEVC IDR phase-1 作业回归（2026-12-22）：
 `test_bcm2711_rpivid_hevc_job.c` 核对60条命令全序列、8/10位QP偏移、2-CTB
 tile/status、direct/bounce、56槽容量拒绝、flush失败零命令和所有不支持模式。
