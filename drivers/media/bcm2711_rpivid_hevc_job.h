@@ -165,21 +165,23 @@ int bcm2711_rpivid_hevc_b_job_append(
   struct bcm2711_rpivid_hevc_dpb_plan_s *dpb_plan,
   struct bcm2711_rpivid_hevc_p_plan_s *plan);
 
-/* Return the exact phase-1 command count for one to 17 independent P or B
- * slices forming a WPP or planar-tile picture. Tile and WPP modes are mutually
- * exclusive, every entry-point count must exactly describe its slice rows or
- * tiles, and dependent prediction slices remain unsupported. */
+/* Return the exact phase-1 command count for one to 17 P or B slices forming
+ * a WPP or planar-tile picture. The first slice is independent; later
+ * dependent segments are accepted when PPS enablement, geometry and inherited
+ * request/weight state are valid. WPP dependent segments are bounded to one
+ * CTB row and tile dependent segments to the current tile. */
 uint32_t bcm2711_rpivid_hevc_pred_picture_command_count(
   const struct bcm2711_rpivid_hevc_sps_s *sps,
   const struct bcm2711_rpivid_hevc_pps_s *pps,
   const struct bcm2711_rpivid_hevc_slice_packet_s *packets,
   uint32_t slice_count, uint8_t slice_type);
 
-/* Append a complete WPP or planar-tile P/B picture. Every slice receives its
- * own Linux-compatible prediction messages; all slices must resolve to the
- * same picture-level DPB generation, slot, POC, RPS and reference surfaces.
- * The returned DPB plan remains uncommitted until the caller completes the
- * hardware job. Command and bounce cursors are restored on late failure. */
+/* Append a complete WPP or planar-tile P/B picture. Independent slices receive
+ * their own Linux-compatible prediction messages and dependent segments inherit
+ * the preceding independent slice's state. All pieces must resolve to the same
+ * picture-level DPB generation, slot, POC, RPS and reference surfaces. The
+ * returned DPB plan remains uncommitted until the caller completes the hardware
+ * job. Command and bounce cursors are restored on late failure. */
 int bcm2711_rpivid_hevc_pred_picture_append(
   struct bcm2711_rpivid_command_s *command,
   struct bcm2711_rpivid_bitstream_bounce_s *bounce,

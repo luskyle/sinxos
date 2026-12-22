@@ -2830,8 +2830,18 @@ static int rpivid_pred_slice_common(
     {
       return -ENOTSUP;
     }
-  if (slice->slice_type != slice_type || slice->dependent_slice_segment ||
-      slice->first_slice_segment_in_pic != (index == 0u))
+  if (slice->first_slice_segment_in_pic != (index == 0u))
+    {
+      return -ENOTSUP;
+    }
+  if (slice->dependent_slice_segment)
+    {
+      if (index == 0u || !pps->dependent_slice_segments_enabled)
+        {
+          return -EINVAL;
+        }
+    }
+  else if (slice->slice_type != slice_type)
     {
       return -ENOTSUP;
     }
@@ -2935,13 +2945,23 @@ static int rpivid_pred_wpp_validate(
               return -EINVAL;
             }
         }
-      ret = rpivid_pred_picture_state(sps, pps, slice, ctb_size, row,
-                                      slice_type, &states[index]);
-      if (ret < 0)
+      if (slice->dependent_slice_segment)
         {
-          return ret;
+          states[index] = states[index - 1u];
+          states[index].dependent = true;
+          states[index].start_address = address;
+          states[index].start_row = row;
         }
-      states[index].start_address = address;
+      else
+        {
+          ret = rpivid_pred_picture_state(sps, pps, slice, ctb_size, row,
+                                          slice_type, &states[index]);
+          if (ret < 0)
+            {
+              return ret;
+            }
+          states[index].start_address = address;
+        }
     }
   for (uint32_t index = 0; index < slice_count; index++)
     {
@@ -2953,10 +2973,29 @@ static int rpivid_pred_wpp_validate(
           return -ERANGE;
         }
       states[index].row_count = next_row - states[index].start_row;
-      if (packets[index].slice->num_entry_point_offsets !=
-          states[index].row_count - 1u)
+      if (states[index].dependent)
         {
-          return -EINVAL;
+          if (states[index].row_count != 1u ||
+              packets[index].slice->num_entry_point_offsets != 0u)
+            {
+              return -EINVAL;
+            }
+        }
+      else
+        {
+          bool dependent_follows = false;
+
+          for (uint32_t probe = index + 1u; probe < slice_count; probe++)
+            {
+              dependent_follows |= states[probe].dependent;
+            }
+          if (packets[index].slice->num_entry_point_offsets !=
+                states[index].row_count - 1u &&
+              (!dependent_follows ||
+               packets[index].slice->num_entry_point_offsets != height - 1u))
+            {
+              return -EINVAL;
+            }
         }
     }
   *ctb_width = width;
@@ -3018,10 +3057,6 @@ static int rpivid_pred_tile_validate(
     {
       return ret;
     }
-  if (slice_count > tiles)
-    {
-      return -EINVAL;
-    }
   memset(states, 0, sizeof(*states) * slice_count);
   for (uint32_t index = 0; index < slice_count; index++)
     {
@@ -3049,38 +3084,80 @@ static int rpivid_pred_tile_validate(
       ret = rpivid_picture_tile_containing(
               pps, width, slice->slice_segment_address, &tile_index,
               &tile_x, &tile_y, &start_x, &start_y, &end_x, &end_y);
-      if (ret < 0 || slice->slice_segment_address != start_y * width + start_x ||
-          (index == 0u && tile_index != 0u) ||
-          (index != 0u &&
-           (tile_index <= states[index - 1u].start_tile ||
-            slice->slice_segment_address <= states[index - 1u].start_address)))
+      if (ret < 0)
         {
           return -EINVAL;
         }
-      ret = rpivid_pred_picture_state(sps, pps, slice, ctb_size, 0u,
-                                      slice_type, &states[index]);
-      if (ret < 0)
+      if (slice->dependent_slice_segment)
         {
-          return ret;
+          if (index == 0u ||
+              tile_index != states[index - 1u].start_tile ||
+              slice->slice_segment_address <=
+                states[index - 1u].start_address)
+            {
+              return -EINVAL;
+            }
+          states[index] = states[index - 1u];
+          states[index].dependent = true;
+          states[index].start_address = slice->slice_segment_address;
+          states[index].start_tile = tile_index;
+          states[index].tile_x = tile_x;
+          states[index].tile_y = tile_y;
+          states[index].start_x = slice->slice_segment_address % width;
+          states[index].start_y = slice->slice_segment_address / width;
         }
-      states[index].start_address = slice->slice_segment_address;
-      states[index].start_tile = tile_index;
-      states[index].tile_x = tile_x;
-      states[index].tile_y = tile_y;
-      states[index].start_x = start_x;
-      states[index].start_y = start_y;
-      states[index].slicestart = start_x | (start_y << 16);
+      else
+        {
+          if (slice->slice_segment_address != start_y * width + start_x ||
+              (index == 0u && tile_index != 0u) ||
+              (index != 0u &&
+               (tile_index <= states[index - 1u].start_tile ||
+                slice->slice_segment_address <=
+                  states[index - 1u].start_address)))
+            {
+              return -EINVAL;
+            }
+          ret = rpivid_pred_picture_state(sps, pps, slice, ctb_size, 0u,
+                                          slice_type, &states[index]);
+          if (ret < 0)
+            {
+              return ret;
+            }
+          states[index].start_address = slice->slice_segment_address;
+          states[index].start_tile = tile_index;
+          states[index].tile_x = tile_x;
+          states[index].tile_y = tile_y;
+          states[index].start_x = start_x;
+          states[index].start_y = start_y;
+          states[index].slicestart = start_x | (start_y << 16);
+        }
       (void)end_x;
       (void)end_y;
     }
   for (uint32_t index = 0; index < slice_count; index++)
     {
-      uint32_t next_tile = index + 1u < slice_count ?
-                           states[index + 1u].start_tile : tiles;
-
-      if (next_tile <= states[index].start_tile)
+      if (states[index].dependent)
         {
-          return -EINVAL;
+          states[index].tile_count = 0u;
+          if (packets[index].slice->num_entry_point_offsets != 0u)
+            {
+              return -EINVAL;
+            }
+          continue;
+        }
+      uint32_t next_tile = tiles;
+      for (uint32_t probe = index + 1u; probe < slice_count; probe++)
+        {
+          if (!states[probe].dependent)
+            {
+              next_tile = states[probe].start_tile;
+              break;
+            }
+        }
+      if ((index + 1u < slice_count && states[index + 1u].dependent) ||
+          next_tile <= states[index].start_tile)
+        {
+          next_tile = states[index].start_tile + 1u;
         }
       states[index].tile_count = next_tile - states[index].start_tile;
       if (packets[index].slice->num_entry_point_offsets !=
@@ -3244,11 +3321,21 @@ static int rpivid_pred_picture_wpp_append_slice(
     {
       return ret;
     }
-  probability.slice_type = slice_type;
-  probability.cabac_init_flag = slice->cabac_init_flag;
-  probability.slice_qp = (uint8_t)(state->qp_register -
-                                   6u * sps->bit_depth_luma_minus8);
-  ret = bcm2711_rpivid_hevc_probability_append(command, &probability, NULL);
+  if (!state->dependent || frame->ctb_width == 1u)
+    {
+      probability.slice_type = slice_type;
+      probability.cabac_init_flag = slice->cabac_init_flag;
+      probability.slice_qp = (uint8_t)(state->qp_register -
+                                       6u * sps->bit_depth_luma_minus8);
+      ret = bcm2711_rpivid_hevc_probability_append(command, &probability,
+                                                   NULL);
+    }
+  else
+    {
+      ret = bcm2711_rpivid_command_append(command,
+                                          BCM2711_RPIVID_CMD_REG_TRANSFER,
+                                          BCM2711_RPIVID_HEVC_PROB_RELOAD);
+    }
   if (ret == 0)
     {
       ret = rpivid_pred_picture_header_append(
@@ -3264,8 +3351,11 @@ static int rpivid_pred_picture_wpp_append_slice(
   rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_TILESTART, 0u);
   rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_TILEEND,
                  end_x | (state->start_row << 16));
-  rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,
-                 end_x | (state->start_row << 16));
+  if (!state->dependent)
+    {
+      rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,
+                     end_x | (state->start_row << 16));
+    }
   rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_SLICE,
                  rpivid_idr_wpp_slice_const(
                    sps, frame, state->slice_base, state->width_value,
@@ -3317,11 +3407,19 @@ static int rpivid_pred_picture_tile_append_slice(
     {
       return ret;
     }
-  probability.slice_type = slice_type;
-  probability.cabac_init_flag = slice->cabac_init_flag;
-  probability.slice_qp = (uint8_t)(state->qp_register -
-                                   6u * sps->bit_depth_luma_minus8);
-  ret = bcm2711_rpivid_hevc_probability_append(command, &probability, NULL);
+  if (!state->dependent)
+    {
+      probability.slice_type = slice_type;
+      probability.cabac_init_flag = slice->cabac_init_flag;
+      probability.slice_qp = (uint8_t)(state->qp_register -
+                                       6u * sps->bit_depth_luma_minus8);
+      ret = bcm2711_rpivid_hevc_probability_append(command, &probability,
+                                                   NULL);
+    }
+  else
+    {
+      ret = 0;
+    }
   if (ret == 0)
     {
       ret = rpivid_pred_picture_header_append(
@@ -3345,13 +3443,19 @@ static int rpivid_pred_picture_tile_append_slice(
                  start_x | (start_y << 16));
   rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_TILEEND,
                  end_x | (end_y << 16));
-  rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,
-                 end_x | (end_y << 16));
+  if (!state->dependent)
+    {
+      rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,
+                     end_x | (end_y << 16));
+    }
   rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_SLICE,
                  rpivid_idr_tile_slice_const(
                    sps, frame, state->slice_base, end_x, end_y));
-  rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_QP,
-                 state->qp_register);
+  if (!state->dependent)
+    {
+      rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_QP,
+                     state->qp_register);
+    }
   rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_MODE,
                  UINT32_C(0x0000ffff) |
                  ((end_x == frame->ctb_width - 1u ?
@@ -3374,11 +3478,20 @@ static int rpivid_pred_picture_dpb_preflight(
   struct bcm2711_rpivid_hevc_dpb_plan_s *first_plan)
 {
   struct bcm2711_rpivid_hevc_dpb_plan_s first;
+  uint32_t inherited_messages = 0u;
 
   for (uint32_t index = 0; index < slice_count; index++)
     {
       struct bcm2711_rpivid_hevc_dpb_plan_s current;
       uint32_t expected_messages;
+      if (packets[index].slice->dependent_slice_segment)
+        {
+          if (inherited_messages == 0u)
+            {
+              return -EUCLEAN;
+            }
+          continue;
+        }
       int ret = index == 0u ?
         bcm2711_rpivid_hevc_dpb_prepare(
           dpb, sps, pps, packets[index].slice, &current) :
@@ -3403,7 +3516,7 @@ static int rpivid_pred_picture_dpb_preflight(
         {
           return ret;
         }
-      (void)expected_messages;
+      inherited_messages = expected_messages;
     }
   if (first_plan != NULL)
     {
@@ -3423,6 +3536,8 @@ uint32_t bcm2711_rpivid_hevc_pred_picture_command_count(
   uint32_t height;
   uint32_t tiles = 1u;
   uint32_t count = 0u;
+  uint32_t inherited_messages = 0u;
+  uint32_t independent_tiles = 0u;
   bool tile_mode;
   int ret;
 
@@ -3450,17 +3565,38 @@ uint32_t bcm2711_rpivid_hevc_pred_picture_command_count(
     {
       uint32_t messages;
 
-      ret = rpivid_pred_slice_message_count(
-        sps, pps, packets[index].slice, slice_type, &messages);
-      if (ret < 0)
+      if (states[index].dependent)
         {
-          return 0u;
+          if (inherited_messages == 0u)
+            {
+              return 0u;
+            }
+          messages = inherited_messages;
+          if (tile_mode)
+            {
+              count += 14u + messages;
+            }
+          else
+            {
+              count += (width == 1u ? 55u : 16u) + messages;
+            }
         }
-      count += 56u + messages;
+      else
+        {
+          ret = rpivid_pred_slice_message_count(
+            sps, pps, packets[index].slice, slice_type, &messages);
+          if (ret < 0)
+            {
+              return 0u;
+            }
+          inherited_messages = messages;
+          independent_tiles++;
+          count += 56u + messages;
+        }
     }
   if (tile_mode)
     {
-      count += (tiles - slice_count) * 8u + slice_count;
+      count += (tiles - independent_tiles) * 8u + slice_count;
     }
   else
     {
@@ -3500,6 +3636,7 @@ int bcm2711_rpivid_hevc_pred_picture_append(
   uint32_t needed;
   uint32_t original_count;
   uint32_t original_padded;
+  uint32_t inherited_message_count = 0u;
   size_t original_used;
   bool tile_mode;
   int ret;
@@ -3555,39 +3692,71 @@ int bcm2711_rpivid_hevc_pred_picture_append(
   original_used = bounce == NULL ? 0u : bounce->used;
   for (uint32_t index = 0; index < slice_count; index++)
     {
-      struct bcm2711_rpivid_hevc_dpb_plan_s current;
       uint32_t message_count;
-      uint32_t expected_messages;
 
-      ret = index == 0u ?
-        bcm2711_rpivid_hevc_dpb_prepare(
-          dpb, sps, pps, packets[index].slice, &current) :
-        bcm2711_rpivid_hevc_dpb_prepare_slice(
-          dpb, sps, pps, packets[index].slice, &current);
-      if (ret < 0)
+      if (!states[index].dependent)
         {
-          goto rollback;
+          struct bcm2711_rpivid_hevc_dpb_plan_s current;
+          uint32_t expected_messages;
+
+          ret = index == 0u ?
+            bcm2711_rpivid_hevc_dpb_prepare(
+              dpb, sps, pps, packets[index].slice, &current) :
+            bcm2711_rpivid_hevc_dpb_prepare_slice(
+              dpb, sps, pps, packets[index].slice, &current);
+          if (ret < 0)
+            {
+              goto rollback;
+            }
+          ret = rpivid_pred_slice_messages(
+            pps, packets[index].slice, &current, messages, &message_count);
+          if (ret < 0)
+            {
+              goto rollback;
+            }
+          ret = rpivid_pred_slice_message_count(
+            sps, pps, packets[index].slice, slice_type, &expected_messages);
+          if (ret < 0 || message_count != expected_messages)
+            {
+              ret = ret < 0 ? ret : -EUCLEAN;
+              goto rollback;
+            }
+          inherited_message_count = message_count;
         }
-      ret = rpivid_pred_slice_messages(
-        pps, packets[index].slice, &current, messages, &message_count);
-      if (ret < 0)
+      else
         {
-          goto rollback;
-        }
-      ret = rpivid_pred_slice_message_count(
-        sps, pps, packets[index].slice, slice_type, &expected_messages);
-      if (ret < 0 || message_count != expected_messages)
-        {
-          ret = ret < 0 ? ret : -EUCLEAN;
-          goto rollback;
+          if (inherited_message_count == 0u)
+            {
+              ret = -EUCLEAN;
+              goto rollback;
+            }
+          message_count = inherited_message_count;
         }
       if (index != 0u)
         {
           if (tile_mode)
             {
-              ret = rpivid_picture_tile_finish_previous(
-                command, sps, &frame, pps, &states[index - 1u],
-                states[index].start_tile);
+              if (states[index].dependent ||
+                  states[index].start_tile ==
+                    states[index - 1u].start_tile)
+                {
+                  uint32_t previous = states[index].start_address - 1u;
+                  struct bcm2711_rpivid_command_entry_s entry =
+                  {
+                    BCM2711_RPIVID_CMD_REG_STATUS,
+                    1u | ((previous % width) << 5) |
+                    ((previous / width) << 18)
+                  };
+
+                  ret = bcm2711_rpivid_command_append_batch(command, &entry,
+                                                            1u);
+                }
+              else
+                {
+                  ret = rpivid_picture_tile_finish_previous(
+                    command, sps, &frame, pps, &states[index - 1u],
+                    states[index].start_tile);
+                }
             }
           else
             {

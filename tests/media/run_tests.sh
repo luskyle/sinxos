@@ -443,21 +443,43 @@ mutations = {
         "      else if (false && rpivid_pred_dpb_picture_matches(&first, &current))",
     ),
     "pred-picture-accept-entry-mismatch": (
-        "      if (packets[index].slice->num_entry_point_offsets !=\n"
-        "          states[index].row_count - 1u)",
-        "      if (packets[index].slice->num_entry_point_offsets >\n"
-        "          states[index].row_count - 1u)",
+        "          if (packets[index].slice->num_entry_point_offsets !=\n"
+        "                states[index].row_count - 1u &&",
+        "          if (packets[index].slice->num_entry_point_offsets >\n"
+        "                states[index].row_count - 1u &&",
     ),
     "pred-picture-wrong-wpp-begintile": (
-        "  rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,\n"
-        "                 end_x | (state->start_row << 16));",
-        "  rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,\n"
-        "                 (end_x + 1u) | (state->start_row << 16));",
+        "      rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,\n"
+        "                     end_x | (state->start_row << 16));",
+        "      rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,\n"
+        "                     (end_x + 1u) | (state->start_row << 16));",
     ),
     "pred-picture-ignore-nal-type": (
         "      if (index != 0u &&\n"
         "          slice->nal_unit_type != packets[0].slice->nal_unit_type)",
         "      if (false)",
+    ),
+    "pred-picture-dependency-without-pps": (
+        "      if (index == 0u || !pps->dependent_slice_segments_enabled)",
+        "      if (index == 0u)",
+    ),
+    "pred-picture-reset-inherited-count": (
+        "          inherited_messages = messages;\n"
+        "          independent_tiles++;",
+        "          inherited_messages = 0u;\n"
+        "          independent_tiles++;",
+    ),
+    "pred-picture-dependent-add-begintileend": (
+        "  if (!state->dependent)\n"
+        "    {\n"
+        "      rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,\n"
+        "                     end_x | (state->start_row << 16));\n"
+        "    }",
+        "  if (true)\n"
+        "    {\n"
+        "      rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,\n"
+        "                     end_x | (state->start_row << 16));\n"
+        "    }",
     ),
 }
 for name, (old, new) in mutations.items():
@@ -466,7 +488,9 @@ for name, (old, new) in mutations.items():
 PY
 for mutation in pred-picture-omit-slice-id \
   pred-picture-ignore-dpb-consistency pred-picture-accept-entry-mismatch \
-  pred-picture-wrong-wpp-begintile pred-picture-ignore-nal-type; do
+  pred-picture-wrong-wpp-begintile pred-picture-ignore-nal-type \
+  pred-picture-dependency-without-pps pred-picture-reset-inherited-count \
+  pred-picture-dependent-add-begintileend; do
   "${cc}" "${common[@]}" \
     "${root}/tests/media/test_bcm2711_rpivid_hevc_pred_picture.c" \
     "${tmp}/rpivid-${mutation}.c" \

@@ -3000,7 +3000,7 @@ SHA-256为
 使用WPP或无WPP冲突的平面tile。每片写完整bitstream/概率/动态消息/SPS/PPS，
 缩放仅首片一次，后续复用既有行暂停或tile步进。追加前要求所有切片DPB
 generation、当前槽、POC、RPS、长期状态、输出标志、参考面与collocated选择
-一致；dependent预测切片仍拒绝。runner新增
+一致；当时仅支持独立预测切片，dependent由后续阶段扩展。runner新增
 `bcm2711_rpivid_hevc_job_prepare_prediction_frame()`并继续只在硬件完成后提交
 DPB。真实x265 256×256 WPP+`slices=2` P夹具两片各11消息、168条命令（缩放
 1184条）；B夹具两片各9消息、164条命令；2×2 tile双slice P图152条。新增
@@ -3025,3 +3025,17 @@ RPiVid符号且`nm -u`为空，ELF/raw SHA-256为
 `c916bffb16e40e62fbec225b2b9b2e06df319a68ccd1b5d88ac08debfb82b268` /
 `4ecc7bc0397daff12b7106425873d0eb128a97fccbc3aae34d20b095b529e4d4`。尚无
 真机多tile/WPP预测码流或输出像素验收，`hardware_verified=false`。
+
+2026-12-23 BCM2711 RPiVid dependent P/B切片：prediction-picture API扩展首片
+独立、后续dependent继承；dependent须PPS启用，WPP每段限定一个CTB行，tile段
+限定在同一tile且地址递增。几何状态、slice_base/QP和预测消息继承最近独立片，
+DPB只对独立片解析并核对整帧一致性，dependent不重复创建DPB计划。WPP dependent
+在宽画面发送`PROB_RELOAD`、保留QP、省略`BEGINTILEEND`；tile dependent省略
+概率/QP/BEGINTILEEND；header仍携带继承消息和切片号。四切片WPP P链（独立+
+三dependent）规划168条，tile独立+同tile dependent+后独立规划178条；runner
+四切片prepare验证168命令/phase1及80写phase2。新增3项dependent反向控制，完整
+媒体ASan/UBSan回归通过。ARM64 B诊断镜像875编译单元、321个RPiVid符号且
+`nm -u`为空，ELF/raw SHA-256为
+`1874fbea1ef977d826bdafa3ac3f81e18396b5ebacb20ddfd2e63cfb85022ac1` /
+`e9a5269158b05c88eb2ae133e2ca8cebd332ce369ed94a152fe57e9540b6ffc7`。尚无
+真机dependent预测流或像素验收，`hardware_verified=false`。

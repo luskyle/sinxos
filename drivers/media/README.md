@@ -464,8 +464,8 @@ tiles this produces 11 slice messages and 68 phase-1 commands; weighted
 prediction disabled produces five messages and 62 commands. A scaled four-tile
 2x2 P picture with a partial final column produces 1102 commands, a four-tile
 2x2 B picture produces 100, and a 4-by-2-CTB WPP P picture produces 78.
-Dependent P/B slices remain outside this subset; independent multi-slice
-pictures use the separate prediction-picture API below.
+Dependent P/B slices are handled by the multi-slice prediction-picture API
+below with the same bounded per-row/per-tile inheritance rules as IDR.
 
 The B path consumes both DPB lists. Its Linux command word selects type 3,
 encodes L0/L1 counts, merge candidates, bidirectional backward-prediction and
@@ -491,8 +491,12 @@ independent slices without weakening the original first-slice-only
 `bcm2711_rpivid_hevc_job_prepare_prediction_frame()` and still commits the DPB
 only after hardware completion. Real x265 WPP `slices=2` P and B fixtures
 exercise 11- and 9-message slices, scaling at 1184 commands, and a two-slice
-2x2 tile P picture at 152 commands. Dependent prediction slices remain
-explicitly unsupported.
+2x2 tile P picture at 152 commands. A four-slice WPP chain (independent row
+followed by three dependent rows) inherits the 11-message prediction state and
+plans 168 commands; dependent WPP rows use PROB_RELOAD without BEGINTILEEND.
+A tile vector with an independent section, an in-tile dependent section and a
+later independent section plans 178 commands and omits probability/QP/
+BEGINTILEEND for the dependent segment.
 
 `bcm2711_rpivid_hevc_dpb_take_output()` holds pending outputs until their count
 exceeds the active SPS `max_num_reorder_pics`; it then returns the oldest

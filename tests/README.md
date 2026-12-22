@@ -3971,3 +3971,13 @@ BCM2711 RPiVid单slice P/B tile/WPP回归（2026-12-23）：
 `-ENOTSUP`。三份新反向控制通过，完整ASan/UBSan媒体回归通过，并修复过期的
 PCM拒绝和源码匹配反向控制。ARM64 B诊断镜像875个编译单元、304个RPiVid符号、
 零未解析符号。尚无真机预测tile/WPP输出验收，`hardware_verified=false`。
+
+BCM2711 RPiVid dependent P/B切片回归（2026-12-23）：
+`test_bcm2711_rpivid_hevc_pred_picture.c`以真实WPP P夹具构造独立行加三行
+dependent链，核对继承11条预测消息、168命令、第二/第三切片号及无BEGINTILEEND
+布局；tile向量验证同tile dependent的SLICE后直接MODE、无QP/BEGINTILEEND，并
+核对178命令。`test_bcm2711_rpivid_hevc_pred_picture_runner.c`增加四切片dependent
+runner prepare，核对168 phase-1与80写phase2。未启用PPS、非法依赖范围、继承
+计数清空及错误BEGINTILEEND反向后被拒绝；完整ASan/UBSan媒体回归通过。ARM64
+B诊断镜像875编译单元、321个RPiVid符号、零未解析符号。尚无真机dependent
+预测或像素验收，`hardware_verified=false`。

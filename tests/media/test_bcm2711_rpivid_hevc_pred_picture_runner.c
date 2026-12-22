@@ -178,11 +178,17 @@ int main(int argc, char **argv)
   struct bcm2711_rpivid_hevc_job_runner_s runner;
   struct bcm2711_rpivid_hevc_sps_s sps;
   struct bcm2711_rpivid_hevc_pps_s pps;
+  struct bcm2711_rpivid_hevc_pps_s dep_pps;
   struct bcm2711_rpivid_hevc_slice_s idr;
   struct bcm2711_rpivid_hevc_slice_s p0;
   struct bcm2711_rpivid_hevc_slice_s p1;
   struct bcm2711_rpivid_hevc_slice_s bad;
+  struct bcm2711_rpivid_hevc_slice_s dep_first;
+  struct bcm2711_rpivid_hevc_slice_s dep_second;
+  struct bcm2711_rpivid_hevc_slice_s dep_third;
+  struct bcm2711_rpivid_hevc_slice_s dep_fourth;
   struct bcm2711_rpivid_hevc_slice_packet_s packets[2];
+  struct bcm2711_rpivid_hevc_slice_packet_s dep_packets[4];
   struct bcm2711_rpivid_hevc_dpb_plan_s dpb_plan;
   struct nal_s nals[MAX_NALS];
   struct nal_s *idr_nal = NULL;
@@ -287,6 +293,38 @@ int main(int argc, char **argv)
          runner.state == BCM2711_RPIVID_JOB_READY &&
          !runner.dpb_pending && runner.command.count == 0u &&
          dpb.generation == 1u &&
+         bcm2711_rpivid_hevc_job_close(&runner) == 0);
+
+  dep_pps = pps;
+  dep_pps.dependent_slice_segments_enabled = true;
+  dep_first = p0;
+  dep_first.num_entry_point_offsets = 0u;
+  dep_second = p1;
+  dep_second.dependent_slice_segment = true;
+  dep_second.slice_type = 0u;
+  dep_second.slice_segment_address = 4u;
+  dep_second.num_entry_point_offsets = 0u;
+  dep_third = dep_second;
+  dep_third.slice_segment_address = 8u;
+  dep_fourth = dep_second;
+  dep_fourth.slice_segment_address = 12u;
+  dep_packets[0] = (struct bcm2711_rpivid_hevc_slice_packet_s)
+    { &dep_first, p_nal[0]->data, 0u };
+  dep_packets[1] = (struct bcm2711_rpivid_hevc_slice_packet_s)
+    { &dep_second, p_nal[1]->data, 0u };
+  dep_packets[2] = (struct bcm2711_rpivid_hevc_slice_packet_s)
+    { &dep_third, p_nal[1]->data, 0u };
+  dep_packets[3] = (struct bcm2711_rpivid_hevc_slice_packet_s)
+    { &dep_fourth, p_nal[1]->data, 0u };
+  assert(bcm2711_rpivid_hevc_job_initialize_dpb(
+           &runner, &buffers, &phase1, &phase2, &dpb) == 0 &&
+         bcm2711_rpivid_hevc_job_prepare_prediction_frame(
+           &runner, &sps, &dep_pps, dep_packets, 4u,
+           BCM2711_RPIVID_HEVC_SLICE_P, 384u) == 0);
+  assert(runner.state == BCM2711_RPIVID_JOB_PREPARED && runner.dpb_pending &&
+         runner.command.count == 168u &&
+         runner.phase1_plan.cmd_count == 168u &&
+         runner.phase2_plan.count == 80u &&
          bcm2711_rpivid_hevc_job_close(&runner) == 0);
 
   bcm2711_rpivid_buffers_release(&buffers);

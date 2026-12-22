@@ -233,12 +233,20 @@ int main(int argc, char **argv)
   struct bcm2711_rpivid_hevc_pps_s pps;
   struct bcm2711_rpivid_hevc_pps_s scale_pps;
   struct bcm2711_rpivid_hevc_pps_s tile_pps;
+  struct bcm2711_rpivid_hevc_pps_s dep_pps;
+  struct bcm2711_rpivid_hevc_pps_s tile_dep_pps;
   struct bcm2711_rpivid_hevc_slice_s idr;
   struct bcm2711_rpivid_hevc_slice_s p0;
   struct bcm2711_rpivid_hevc_slice_s p1;
   struct bcm2711_rpivid_hevc_slice_s bad;
+  struct bcm2711_rpivid_hevc_slice_s dep_first;
+  struct bcm2711_rpivid_hevc_slice_s dep_second;
+  struct bcm2711_rpivid_hevc_slice_s dep_third;
+  struct bcm2711_rpivid_hevc_slice_s dep_fourth;
   struct bcm2711_rpivid_hevc_slice_packet_s packets[2];
   struct bcm2711_rpivid_hevc_slice_packet_s tile_packets[2];
+  struct bcm2711_rpivid_hevc_slice_packet_s dep_packets[4];
+  struct bcm2711_rpivid_hevc_slice_packet_s tile_dep_packets[3];
   struct bcm2711_rpivid_hevc_dpb_config_s config;
   struct bcm2711_rpivid_hevc_dpb_s dpb;
   struct bcm2711_rpivid_hevc_dpb_plan_s dpb_plan;
@@ -374,7 +382,7 @@ int main(int argc, char **argv)
            &sps, &pps, packets, 2u, BCM2711_RPIVID_HEVC_SLICE_P) == 0u &&
          bcm2711_rpivid_hevc_pred_picture_append(
            &command, NULL, &dpb, &sps, &pps, packets, 2u,
-           BCM2711_RPIVID_HEVC_SLICE_P, &dpb_plan, &plan) == -ENOTSUP);
+           BCM2711_RPIVID_HEVC_SLICE_P, &dpb_plan, &plan) == -EINVAL);
   bad = p1;
   bad.nal_unit_type = BCM2711_RPIVID_HEVC_NAL_RASL_N;
   packets[1].slice = &bad;
@@ -425,6 +433,53 @@ int main(int argc, char **argv)
          command.count == 0u);
   assert(bcm2711_rpivid_command_close(&command) == 0);
 
+  dep_pps = pps;
+  dep_pps.dependent_slice_segments_enabled = true;
+  dep_first = p0;
+  dep_first.num_entry_point_offsets = 0u;
+  dep_second = p1;
+  dep_second.dependent_slice_segment = true;
+  dep_second.slice_type = 0u;
+  dep_second.slice_segment_address = 4u;
+  dep_second.num_entry_point_offsets = 0u;
+  dep_third = dep_second;
+  dep_third.slice_segment_address = 8u;
+  dep_fourth = dep_second;
+  dep_fourth.slice_segment_address = 12u;
+  dep_packets[0] = packets[0];
+  dep_packets[0].slice = &dep_first;
+  dep_packets[1] = packets[1];
+  dep_packets[1].slice = &dep_second;
+  dep_packets[2] = packets[1];
+  dep_packets[2].slice = &dep_third;
+  dep_packets[3] = packets[1];
+  dep_packets[3].slice = &dep_fourth;
+  assert(bcm2711_rpivid_hevc_pred_picture_command_count(
+           &sps, &pps, dep_packets, 4u,
+           BCM2711_RPIVID_HEVC_SLICE_P) == 0u &&
+         bcm2711_rpivid_hevc_pred_picture_append(
+           &command, NULL, &dpb, &sps, &pps, dep_packets, 4u,
+           BCM2711_RPIVID_HEVC_SLICE_P, &dpb_plan, &plan) == -EINVAL);
+  assert(bcm2711_rpivid_hevc_pred_picture_command_count(
+           &sps, &dep_pps, dep_packets, 4u,
+           BCM2711_RPIVID_HEVC_SLICE_P) == 168u);
+  memset(&command, 0, sizeof(command));
+  assert(bcm2711_rpivid_command_initialize(&command, &g_command_ops, NULL,
+                                           g_commands, UINT64_C(0x100000),
+                                           sizeof(g_commands)) == 0 &&
+         bcm2711_rpivid_hevc_pred_picture_append(
+           &command, NULL, &dpb, &sps, &dep_pps, dep_packets, 4u,
+           BCM2711_RPIVID_HEVC_SLICE_P, &dpb_plan, &plan) == 0);
+  assert(plan.commands == 168u && command.count == 168u &&
+         command_word(g_commands, 77u, 0u) == UINT32_C(0x0060) &&
+         command_word(g_commands, 77u, 1u) == UINT32_C(0x10b) &&
+         command_word(g_commands, 95u, 0u) == UINT32_C(0x000c) &&
+         command_word(g_commands, 96u, 0u) == UINT32_C(0x0030) &&
+         command_word(g_commands, 109u, 0u) == UINT32_C(0x0060) &&
+         command_word(g_commands, 109u, 1u) == UINT32_C(0x20b) &&
+         command_word(g_commands, 167u, 0u) == UINT32_C(0x0038));
+  assert(bcm2711_rpivid_command_close(&command) == 0);
+
   tile_pps = pps;
   tile_pps.entropy_coding_sync_enabled = false;
   tile_pps.tiles_enabled = true;
@@ -454,6 +509,43 @@ int main(int argc, char **argv)
          command_word(g_commands, 120u, 0u) == UINT32_C(0x0060) &&
          command_word(g_commands, 120u, 1u) == UINT32_C(0x10b) &&
          command_word(g_commands, 151u, 0u) == UINT32_C(0x0038));
+  assert(bcm2711_rpivid_command_close(&command) == 0);
+
+  tile_dep_pps = tile_pps;
+  tile_dep_pps.dependent_slice_segments_enabled = true;
+  dep_first = p0;
+  dep_first.num_entry_point_offsets = 0u;
+  dep_second = p1;
+  dep_second.dependent_slice_segment = true;
+  dep_second.slice_type = 0u;
+  dep_second.slice_segment_address = 1u;
+  dep_second.num_entry_point_offsets = 0u;
+  dep_third = p1;
+  dep_third.slice_segment_address = 8u;
+  dep_third.num_entry_point_offsets = 1u;
+  tile_dep_packets[0] = dep_packets[0];
+  tile_dep_packets[0].slice = &dep_first;
+  tile_dep_packets[1] = dep_packets[1];
+  tile_dep_packets[2] = packets[1];
+  tile_dep_packets[2].slice = &dep_third;
+  assert(bcm2711_rpivid_hevc_pred_picture_command_count(
+           &sps, &tile_dep_pps, tile_dep_packets, 3u,
+           BCM2711_RPIVID_HEVC_SLICE_P) == 178u);
+  memset(&command, 0, sizeof(command));
+  assert(bcm2711_rpivid_command_initialize(&command, &g_command_ops, NULL,
+                                           g_commands, UINT64_C(0x100000),
+                                           sizeof(g_commands)) == 0 &&
+         bcm2711_rpivid_hevc_pred_picture_append(
+           &command, NULL, &dpb, &sps, &tile_dep_pps, tile_dep_packets, 3u,
+           BCM2711_RPIVID_HEVC_SLICE_P, &dpb_plan, &plan) == 0);
+  assert(plan.commands == 178u && command.count == 178u &&
+         command_word(g_commands, 72u, 0u) == UINT32_C(0x0060) &&
+         command_word(g_commands, 72u, 1u) == UINT32_C(0x10b) &&
+         command_word(g_commands, 89u, 0u) == UINT32_C(0x0014) &&
+         command_word(g_commands, 90u, 0u) == UINT32_C(0x000c) &&
+         command_word(g_commands, 91u, 0u) == UINT32_C(0x001c) &&
+         command_word(g_commands, 146u, 0u) == UINT32_C(0x0060) &&
+         command_word(g_commands, 177u, 0u) == UINT32_C(0x0038));
   assert(bcm2711_rpivid_command_close(&command) == 0);
   bcm2711_rpivid_hevc_dpb_close(&dpb);
   if (argc == 3)
