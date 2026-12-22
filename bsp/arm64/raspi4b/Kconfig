@@ -390,6 +390,21 @@ config RASPI4B_DSI_DISPLAY
 	  resumes remaining stages without replaying completed ones. No backlight
 	  driver, display pipeline or boot call is supplied.
 
+config RASPI4B_DSI_PIPELINE
+	bool "Compose Pi 4B HVS5, PixelValve, DSI, panel and backlight pipeline"
+	depends on RASPI4B_HVS && RASPI4B_PIXELVALVE && RASPI4B_DSI_DISPLAY
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Compose explicit HVS scanout, PV0/DSI0 or PV1/DSI1 timing, and the existing
+	  DSI/panel/GPIO/backlight lifecycle. Start enables HVS, brings DSI/panel up,
+	  blanks the backlight, enables PixelValve last and restores the backlight.
+	  Stop and forward recovery reverse the safety order. Framebuffer geometry
+	  must equal active timing; the caller still supplies consistent DSI clock
+	  limits and actual DMA memory. No allocator, KMS, IRQ/vsync/page flip or
+	  boot call is supplied.
+
 config RASPI4B_DSI_PANEL_BACKLIGHT
 	bool "Bind Pi 4B DSI pwm-backlight to an explicit PWM session"
 	depends on RASPI4B_DSI_PANEL_RESOURCES && RASPI4B_PWM_SESSION
