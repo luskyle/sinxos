@@ -209,6 +209,42 @@ config RASPI4B_PMU_SELFTEST
 	  CPU. Restore the original state and print PMUTEST. Intended for
 	  dedicated test images, not normal boot images.
 
+config RASPI4B_V3D_RESOURCES
+	bool "Validate the Pi 4B V3D 4.2 DTB binding"
+	depends on DEVICE_TREE && LIBC_FDT && ARCH_ARM64
+	default n
+	---help---
+	  Validate one enabled brcm,2711-v3d below /v3dbus with exact hub and
+	  core0 windows, GIC IRQ106, V3D clock5, PM power domain1 and reset0.
+	  The stock Pi 4B DTB leaves this node disabled, so validation returns
+	  ENODEV until an explicit overlay provides an enabled node. No MMIO
+	  or firmware operation is performed here.
+
+config RASPI4B_V3D
+	bool "Probe BCM2711 V3D 4.2 hardware identity"
+	depends on RASPI4B_V3D_RESOURCES && BCM2711_V3D
+	depends on RASPI4B_PM && RASPI4B_FIRMWARE
+	default n
+	---help---
+	  For an explicitly enabled runtime V3D node, verify firmware power
+	  domain1 and V3D clock5 are already on, read only the hub/core
+	  identification registers, recheck power/clock state and publish the
+	  identity from the config-gated late-init call. The driver performs
+	  no power, clock or reset transition and no GPU job submission; an off
+	  domain or disabled clock is rejected rather than changed. A disabled
+	  or absent stock DTB node is skipped without MMIO or firmware access.
+
+config RASPI4B_V3D_SELFTEST
+	bool "Report the Pi 4B V3D probe as a boot diagnostic"
+	depends on RASPI4B_V3D
+	default n
+	---help---
+	  Report the cached late-init V3D probe as V3DTEST after console
+	  registration. An enabled, stable V3D 4.2 node prints its identity;
+	  the disabled stock node prints SKIP and a probe failure prints FAIL.
+	  This does not re-read MMIO, change power/clock/reset or submit GPU
+	  work. Intended for dedicated test images.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

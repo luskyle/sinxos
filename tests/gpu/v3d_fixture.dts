@@ -1,0 +1,50 @@
+/dts-v1/;
+
+/ {
+    #address-cells = <2>;
+    #size-cells = <2>;
+    interrupt-parent = <&gic>;
+    compatible = "raspberrypi,4-model-b";
+
+    gic: interrupt-controller@40041000 {
+        compatible = "arm,gic-400";
+        reg = <0x0 0x40041000 0x0 0x1000>;
+        interrupt-controller;
+        #interrupt-cells = <3>;
+        #address-cells = <0>;
+    };
+
+    soc {
+        #address-cells = <1>;
+        #size-cells = <1>;
+
+        cprman: cprman@7e101000 {
+            compatible = "brcm,bcm2711-cprman";
+            #clock-cells = <1>;
+        };
+
+        pm: watchdog@7e100000 {
+            compatible = "brcm,bcm2711-pm", "brcm,bcm2835-pm-wdt";
+            #power-domain-cells = <1>;
+            #reset-cells = <1>;
+        };
+    };
+
+    v3dbus {
+        compatible = "simple-bus";
+        #address-cells = <1>;
+        #size-cells = <2>;
+        ranges = <0x7c500000 0x0 0xfc500000 0x0 0x3300000>;
+
+        v3d@7ec04000 {
+            compatible = "brcm,2711-v3d";
+            reg = <0x7ec00000 0x0 0x4000>,
+                  <0x7ec04000 0x0 0x4000>;
+            reg-names = "hub", "core0";
+            power-domains = <&pm 1>;
+            resets = <&pm 0>;
+            clocks = <&cprman 5>;
+            interrupts = <0 74 4>;
+        };
+    };
+};

@@ -130,6 +130,10 @@ int raspi4b_task_input_selftest(void);
 #ifdef CONFIG_RASPI4B_PMU_SELFTEST
 #  include "raspi4b_pmu_test.h"
 #endif
+#ifdef CONFIG_RASPI4B_V3D_SELFTEST
+#  include "raspi4b_v3d.h"
+#  include "sinxos/string.h"
+#endif
 #ifdef CONFIG_RASPI4B_GPIO_SELFTEST
 int raspi4b_gpio_selftest(void);
 #endif
@@ -2825,6 +2829,54 @@ int sinxos_shell_main(int argc, char *argv[])
     else
       {
         raspi4b_console_error("format PMU self-test result", -EIO);
+      }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_V3D_SELFTEST
+  {
+    struct raspi4b_v3d_probe_result_s result;
+    char line[384];
+    int test_ret = raspi4b_v3d_get_identity(&result);
+    const char *status = test_ret == 0 ? "PASS" :
+                         test_ret == -ENODEV ? "SKIP" : "FAIL";
+    int length;
+
+    if (test_ret < 0)
+      {
+        memset(&result, 0, sizeof(result));
+      }
+
+    length = snprintf(line, sizeof(line),
+                      "V3DTEST %s error=%d hub=0x%08llx core=0x%08llx "
+                      "tech=%u rev=%u cores=%u hosts=%u mmu=%u tfu=%u "
+                      "tsy=%u mso=%u l3c=%u power=%u/%u clock=%u/%u "
+                      "hub_id=0x%08x/0x%08x/0x%08x/0x%08x "
+                      "core_id=0x%08x/0x%08x/0x%08x\n",
+                      status, test_ret,
+                      (unsigned long long)result.identity.hub_base,
+                      (unsigned long long)result.identity.core_base,
+                      result.identity.technology_version,
+                      result.identity.revision, result.identity.cores,
+                      result.identity.hosts, result.identity.has_mmu,
+                      result.identity.has_tfu, result.identity.has_tsy,
+                      result.identity.has_mso, result.identity.has_l3_cache,
+                      result.power_on_before, result.power_on_after,
+                      result.clock_enabled_before,
+                      result.clock_enabled_after,
+                      result.identity.hub_ident0,
+                      result.identity.hub_ident1,
+                      result.identity.hub_ident2,
+                      result.identity.hub_ident3,
+                      result.identity.core_ident0,
+                      result.identity.core_ident1,
+                      result.identity.core_ident2);
+    if (length > 0 && (size_t)length < sizeof(line))
+      {
+        raspi4b_shell_write(&console, line, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format V3D self-test result", -EIO);
       }
   }
 #endif

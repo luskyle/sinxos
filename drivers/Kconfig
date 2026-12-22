@@ -16,6 +16,17 @@ config ARM64_PMU
 	  Does not provide unbounded sampling, filters, EL0 access, DTB
 	  discovery or automatic boot use.
 
+config BCM2711_V3D
+	bool "Broadcom BCM2711 V3D 4.2 hardware identification"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Read the V3D 4.2 hub and core identification registers through an
+	  injected MMIO backend, validate technology version 42, one core and
+	  the MMU feature, and publish raw/decoded identity. This is read-only
+	  hardware discovery; it does not perform reset, scheduling, MMU page
+	  table setup, command submission or rendering.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

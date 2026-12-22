@@ -83,6 +83,9 @@ static void bluetooth_test_number(unsigned int value)
 #ifdef CONFIG_RASPI4B_PM
 #  include "raspi4b_pm.h"
 #endif
+#ifdef CONFIG_RASPI4B_V3D
+#  include "raspi4b_v3d.h"
+#endif
 #if defined(CONFIG_RASPI4B_SD_FAT) || defined(CONFIG_RASPI4B_SD_DMA_SELFTEST)
 #  include "raspi4b_sd.h"
 #endif
@@ -354,6 +357,14 @@ void board_late_initialize(void)
   if (ret < 0)
     {
       raspi4b_console_error("initialize PM watchdog/power", ret);
+    }
+#endif
+
+#ifdef CONFIG_RASPI4B_V3D
+  ret = raspi4b_v3d_initialize();
+  if (ret < 0)
+    {
+      raspi4b_console_error("probe V3D identity", ret);
     }
 #endif
 

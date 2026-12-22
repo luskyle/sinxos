@@ -40,7 +40,7 @@
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层、BSP设备组合层、节点/late-init注册组合，以及显式i2c0mux通道已有模型（ARM64链接通过但目前DTB节点禁用）；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，新增默认关闭SPI_DRIVER错误返回型字符上层、normal SPI节点/late-init组合及显式AUX SPI1字符节点（ARM64链接通过但目前DTB全禁用）；尚无真实外设传输或旧void spi_dev_s接入。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。；新增CPRMAN固定振荡器PWM clock30适配器模型与ARM64链接，未接完整平台/真机。 | 时钟、引脚控制、外设 |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
-| GPU 和视频编解码             | 尚未验证。                                                                                                                                                   | 调研固件、公开接口、兼容驱动和许可证，分别定义图形 API 与编解码能力；能够输出帧缓冲画面不等于支持 GPU 或视频编解码。                  |
+| GPU 和视频编解码             | **进行中，主机与 ARM64 构建验证，真机未验收**：BCM2711 V3D 4.2 只读身份层可读取 hub/core ident 并校验版本42、单core和MMU；板级精确校验 `/v3dbus/v3d@7ec04000` 的双窗口、IRQ106、clock5、domain1/reset0，并在读写前后核对 firmware 状态。原厂 DTB 节点为disabled，`--v3d-test` 将输出 `V3DTEST SKIP`；尚未实现reset、MMU、IRQ、调度、命令提交、渲染或视频编解码。 | 在受控overlay和恢复方案下验证真实ID、power/clock/reset所有权，再实现MMU/IRQ/作业调度、图形ABI与rpivid/媒体解码；帧缓冲输出不等于GPU或视频编解码支持。 |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
 | 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字，并新增显式受控会话、健康/重复筛选与原控制恢复模型。默认关闭的 RNG200 播种 ChaCha20 快速密钥擦除核心和显式 boot 路径可发布只读 `/dev/random`、`/dev/urandom`；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 监控状态机与 Pi 4B 独立 work queue worker 已实现周期采样、迟滞、回调、停止、FAULT/恢复和故障保留。 | RNG200 播种随机设备尚未真机验收，也无独立熵质量估计、密码学认证或侧信道测量；thermal 已有监控与显式协作 worker，但尚无告警传输、CPU 降频/冷却执行、boot 启动或长期真机连续验收。；新增默认关闭热保护转换计数guard与显式boot启动，未接告警/降频/冷却执行器或真机连续验收。 | RNG/thermal 实际执行器与真机长期验收尚未完成。 |
 | 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现；默认关闭的显式 LED 控制会话和 `leds` 命令支持安全输出门禁、快照/回读/恢复模型。 | LED 真机写入尚未验收；不改变 GPIO 方向/稳压器/时钟，尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
@@ -9280,3 +9280,43 @@ raw 镜像为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-rearm-20261222-arm64`。
 真机仍需验证真实 PMU 到 SPI48–51 的连续两次溢出、中断延迟、重装精度与
 长期行为；`hardware_verified=false`，全部 20 类硬件目标仍未完成。
+
+2026-12-22 BCM2711 V3D 4.2 只读识别（主机与 ARM64 构建验证，真机尚未验收）：
+新增默认关闭的 `BCM2711_V3D`，通过可注入只读 `read32` 后端读取 hub
+`IDENT0..3` 与 core0 `IDENT0..2` 共七个字，解析技术版本、修订、core/host
+数和 MSO/TSY/TFU/L3C/MMU 能力，仅接受 BCM2711 的技术版本 42、单 core 与
+MMU，并拒绝全 1 的 core 身份。读取失败、参数错误或能力不符时不发布结果。
+该层不执行 reset、MMU 页表、IRQ、调度、命令提交或渲染。
+
+新增默认关闭的 `RASPI4B_V3D_RESOURCES` 与 `RASPI4B_V3D`。资源层只接受
+活动的 `/v3dbus/v3d@7ec04000`，要求父 `simple-bus`、经 ranges 转换后的
+hub `0xfec00000/0x4000` 与 core0 `0xfec04000/0x4000`、`reg-names`
+`hub/core0`、GIC SPI 74（IRQ106 高电平）、CPRMAN clock5、PM power domain1
+和 reset0，并使用 phandle 解析目标节点。原厂 Pi 4B DTB 中该节点为
+`disabled`，资源校验返回 `-ENODEV`，不会为进度修改 DTB。硬件探测在
+late-init 确认 firmware power domain1 和 clock5 已开启，读取七字后再次
+核对电源/时钟；状态漂移返回 `-EUCLEAN`，关闭状态返回 `-EAGAIN`，均不写
+电源、时钟或复位。`RASPI4B_V3D_SELFTEST`/`--v3d-test` 在控制台注册后报告
+缓存结果：有效节点为 `V3DTEST PASS`，原厂 disabled 节点为
+`V3DTEST SKIP error=-19`，其他探测错误为 `FAIL`。
+
+主机 ASan/UBSan 测试覆盖七次读取逐项故障、空参数、对齐/重复窗口、错误
+版本/核数/MMU、全 1 身份、power/clock 错误/关闭/读取后漂移、失败不发布、
+DTB 精确资源字段、当前 Pi 4B DTB 的 disabled 节点及六份源码反向控制。
+完整构建配置隔离套件验证 V3D 资源/探测依赖拒绝、默认与 QEMU 配置不启用、
+`--v3d`/`--v3d-test` 只在真机配置启用且 `--qemu` 被拒绝。
+`--v3d-test --evidence` 编入 854 个唯一源文件，ELF SHA-256 为
+`c0b698b3ad60f948c0a118aeb6fa1f467b0275774957a51afe97b729832077d6`，
+raw 镜像为
+`697b687e51aad99afbf6fd6f8b093354be9fee454e767cfc6b75c397cf3efffc`；
+默认真机/QEMU ELF SHA-256 分别为
+`84cb0c92f3b60b89cf0b7acdab5ae4a249b91ed955bd039ba097c849a36d7922` 与
+`b9b261c762566f076fe7856f278561ba27baedbd6f52314198552ff11282dea8`。
+三个 ELF 的 `nm -u` 均为空，默认真机/QEMU 镜像不含任何 V3D 符号或
+`V3DTEST` 字符串；evidence 镜像的实际读取路径只调用 `getreg32`，未链接
+MMIO 写路径。完整配置、对象、ELF、镜像、map、编译数据库、主机/配置回归
+日志和验证摘要归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-probe-20261222-arm64`。
+真机仍需在显式 overlay 与恢复方案下核对实际 ID、电源/时钟/复位所有权；
+reset、MMU、IRQ、作业调度、图形 ABI、渲染与视频编解码尚未实现，
+`hardware_verified=false`，全部 20 类硬件目标仍未完成。

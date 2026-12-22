@@ -2018,3 +2018,18 @@ DTB突变，单核/四核QEMU、配置隔离和真机ARM64构建通过。证据�
 下一步仍需真机验证
 真实连续溢出、重装精度与中断延迟；无限采样、过滤器、EL0和OS perf接口未
 实现，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22 BCM2711 V3D 4.2 只读识别：新增默认关闭的 `BCM2711_V3D`，
+使用注入只读后端读取hub/core七个IDENT字并验证技术版本42、单core、MMU及
+非全1身份；失败不发布。板级新增 `RASPI4B_V3D_RESOURCES` 与
+`RASPI4B_V3D`，精确核对 `/v3dbus/v3d@7ec04000` 经ranges转换后的双窗口、
+GIC IRQ106、CPRMAN clock5、PM domain1/reset0，并在late-init确认firmware
+power/clock已开、读取后复核稳定状态，不写电源/时钟/复位。原厂DTB节点为
+disabled，校验安全返回 `-ENODEV`；`--v3d-test` 将缓存结果输出为
+`V3DTEST PASS/SKIP/FAIL`。主机ASan/UBSan、Pi DTB夹具/真实DTB、六份源码
+反向控制、完整配置隔离及真机配置ARM64镜像通过；证据构建编入854个唯一
+源文件，三个ELF的 `nm -u` 均为空，默认镜像无V3D符号或 `V3DTEST` 字符串。
+证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-probe-20261222-arm64`。
+尚无真机ID读取、reset、MMU、IRQ、调度、命令提交、渲染或视频编解码，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

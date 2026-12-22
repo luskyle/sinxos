@@ -414,6 +414,7 @@ bash tests/test_rpi4b_dtinfo_inputs.sh
 | `irq/run_gicv2_dist_tests.sh` | 主机寄存器桩与 UBSan 测试真实 GICv2 分发器实现：检查优先级、SPI 亲和性及 SGI 边界，单核/SMP 与安全/非安全分支，最高位掩码及加锁；双线程模拟相邻优先级并发更新。 |
 | `smp/run_tests.sh` | 主机 ASan/UBSan 测试 Pi 4B spin-table 槽位计算：CPU1..3 精确指向 `0xe0/0xe8/0xf0`，拒绝 CPU0/越界/配置外/空输出/未对齐/溢出且失败不改写入；两份错误源码突变都编译成功并被断言拒绝。 |
 | `pmu/run_tests.sh` | 主机状态机测试 PMU 探测、周期/单事件/多槽位分组、有限重装与重复溢出、事件能力校验、PMCR/计数/类型/使能/溢出保存恢复、跨 CPU 拒绝和显式 FAULT 恢复；单独测试 Pi 4B IRQ 适配器的单核/SMP 路由、立即中断、重装、失败屏蔽与恢复；DTB 夹具及当前 Pi 4B DTB 测试 `/arm-pmu` 资源，十八份错误源码突变编译后被断言拒绝。 |
+| `gpu/run_tests.sh` | 主机 ASan/UBSan 测试 BCM2711 V3D 七个只读身份字、版本/单核/MMU/全 1 拒绝、窗口边界及 Pi 4B 的电源/时钟稳定复核；DTB 夹具及当前 Pi 4B DTB 核对 `/v3dbus/v3d@7ec04000`、转换窗口、IRQ106、clock5、power-domain1/reset0 和 disabled 节点，六份错误源码突变编译后被断言拒绝。 |
 | `shell/run_input_tests.sh` | 主机端输入层测试，检查 CR/LF/CRLF、行长边界、超长后的编辑与历史记录；命令执行器使用测试桩。 |
 | `fs/run_identity_tests.sh` | 使用真实 VFS 头和实现检查文件身份比较、无效描述符、后端错误透传、不支持时的 ENOSYS，以及失败/成功后的文件引用释放；覆盖有/无挂载点及有/无引用计数的构建。后端比较使用测试桩，真实 TMPFS/FAT 另由 QEMU 验证。 |
 | `fs/run_path_tests.sh` | 使用真实路径规范化、`inode_find` 和 `lib_realpath`，在有/无符号链接配置中验证相对及点路径、根钳制、目录链接父级、末尾链接不跟随、缺失/非目录前缀、长度与分配失败；检查失败不进入搜索、分配释放、`errno` 保持及目录检查不在 inode 锁内。目录和链接查询使用测试桩。 |
@@ -3149,3 +3150,25 @@ PMU线。真机配置不编译注入分支并等待真实溢出中断。重装�
 证据构建编入851个唯一源文件，两个ELF的`nm -u`均为空，归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-rearm-20261222-arm64`；
 真机验收仍待完成，`hardware_verified=false`。
+
+BCM2711 V3D 只读识别回归（2026-12-22）：
+`tests/gpu/test_bcm2711_v3d.c`直接链接实际身份驱动，以可控`read32`后端
+覆盖空参数/未对齐/相同窗口、七次读取逐项故障、技术版本、单核、MMU、全1
+身份及失败不发布；`test_raspi4b_v3d.c`覆盖电源域不存在/关闭/错误、时钟
+关闭/错误、读取后状态漂移和输出不发布；`test_raspi4b_v3d_resources.c`
+使用DTB夹具以及当前Pi 4B DTB，核对 `/v3dbus/v3d@7ec04000` 的父总线、
+reg-names、ranges转换后的 `0xfec00000`/`0xfec04000` 窗口、GIC IRQ106、
+CPRMAN clock5、PM domain1/reset0，并逐项破坏字段。原厂DTB的disabled节点
+预期返回 `-ENODEV`。六份源码突变（接受错误版本、忽略核/MMU拒绝、跳过
+电源复核、跳过时钟复核、接受disabled节点、忽略specifier cell）均编译
+成功并由断言拒绝。
+
+`--v3d` 只使用真机配置，`--qemu --v3d` 和 `--qemu --v3d-test` 被脚本拒绝；
+默认/QEMU镜像不编入V3D对象或字符串。`--v3d-test --evidence`编入854个唯一
+源文件，ELF/raw SHA-256分别为
+`c0b698b3ad60f948c0a118aeb6fa1f467b0275774957a51afe97b729832077d6` 与
+`697b687e51aad99afbf6fd6f8b093354be9fee454e767cfc6b75c397cf3efffc`，
+ELF的 `nm -u` 为空；反汇编确认实际读取最终只调用 `getreg32`，不存在MMIO
+写路径。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-probe-20261222-arm64`。
+尚无真机V3D读取、reset/MMU/IRQ/作业提交或渲染验收，`hardware_verified=false`。

@@ -52,6 +52,8 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--smp` | 启用四核 Pi 4B spin-table 配置；默认仍为单核，输出目录加 `-smp` 后缀 |
 | `--smp-test` | 隐含 `--smp`，在启动 shell 前运行四核调度、定时、自旋锁与 GIC SGI 自检；输出目录再加 `-test` |
 | `--pmu-test` | 启用 ARM64 PMUv3 周期/单事件/分组计数、有限重装、Pi 4B `/arm-pmu` 与 SPI IRQ 适配及逐核两次溢出中断自检；QEMU 明确标记 SPI 注入 |
+| `--v3d` | 真机专用，启用 BCM2711 V3D 资源校验与只读身份探测；只有显式 overlay 启用 DTB 节点后才访问硬件 |
+| `--v3d-test` | 隐含 `--v3d`，在控制台注册后输出缓存的 `V3DTEST PASS/SKIP/FAIL`；不再次读取 MMIO |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
@@ -187,6 +189,22 @@ GIC pending，每个核注入两次并输出 `gic_injected`；该字段明确区
 注入与真机 PMU 到 SPI 的直连验证。真机配置不编译注入分支，等待真实溢出线。
 `tests/test_rpi4b_pmu.sh` 验证单核/四核 QEMU 输出，真机中断接线、周期频率
 与长期行为仍需单独验收。
+
+### BCM2711 V3D 只读识别
+
+```sh
+./scripts/build_rpi4b_cli.sh --v3d
+./scripts/build_rpi4b_cli.sh --v3d-test
+```
+
+`--v3d` 输出到 `_build/raspi4b-cli-v3d/`，启用 `BCM2711_V3D`、
+`RASPI4B_V3D_RESOURCES`、`RASPI4B_V3D` 及 firmware clock/PM 依赖；
+`--v3d-test` 再追加 `-test` 并启用 `RASPI4B_V3D_SELFTEST`。两者只接受真机
+配置，`--qemu` 组合会被拒绝。原厂 Pi 4B DTB 的 V3D 节点为 `disabled`，
+所以 `--v3d-test` 在该 DTB 上输出 `V3DTEST SKIP error=-19` 且不访问 MMIO。显式 overlay 启用
+节点后，探测要求 power domain 1 与 clock 5 已经开启，只读七个身份字并在
+读取前后复核状态。当前不提供 reset、MMU、中断、作业提交、渲染或视频
+编解码；`hardware_verified=false`。
 
 ### 精简构建
 
