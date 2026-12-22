@@ -19,6 +19,12 @@ static unsigned int g_delays;
 static unsigned int g_fail_write;
 static unsigned int g_corrupt_after_write;
 static uint32_t g_corrupt_offset;
+static uint32_t g_complete_mask;
+static uint32_t g_intstat_offset;
+static uint32_t g_rx_offset;
+static uint32_t g_rx_header;
+static uint32_t g_transfer_error;
+static bool g_transfer_armed;
 
 static int mock_read(void *context, uintptr_t base, uint32_t offset,
                      uint32_t *value)
@@ -26,6 +32,17 @@ static int mock_read(void *context, uintptr_t base, uint32_t offset,
   assert(context == (void *)0x1234 && base == BASE &&
          (offset & 3u) == 0 && offset + 4u <= sizeof(g_regs));
   g_reads++;
+  if (g_transfer_armed && offset == g_intstat_offset)
+    {
+      *value = g_transfer_error != 0u ? g_transfer_error : g_complete_mask;
+      g_transfer_armed = false;
+      return 0;
+    }
+  if (g_rx_header != 0u && offset == g_rx_offset)
+    {
+      *value = g_rx_header;
+      return 0;
+    }
   *value = g_regs[offset / 4u];
   if (g_corrupt_offset != 0u && g_corrupt_offset == offset)
     {
@@ -46,6 +63,10 @@ static int mock_write(void *context, uintptr_t base, uint32_t offset,
       return -EIO;
     }
   g_regs[offset / 4u] = value;
+  if (offset == 0x04u && (value & 1u) != 0u)
+    {
+      g_transfer_armed = true;
+    }
   if (g_corrupt_after_write != 0 && g_writes == g_corrupt_after_write)
     {
       g_corrupt_offset = offset;
@@ -60,7 +81,8 @@ static void mock_barrier(void *context)
 
 static int mock_delay(void *context, unsigned int microseconds)
 {
-  assert(context == (void *)0x1234 && microseconds == 1000u);
+  assert(context == (void *)0x1234 &&
+         (microseconds == 1u || microseconds == 1000u));
   g_delays++;
   return 0;
 }
@@ -74,6 +96,12 @@ static void reset_model(void)
   g_fail_write = 0;
   g_corrupt_after_write = 0;
   g_corrupt_offset = 0;
+  g_complete_mask = UINT32_C(1) << 23;
+  g_intstat_offset = 0x24u;
+  g_rx_offset = 0x0cu;
+  g_rx_header = 0;
+  g_transfer_error = 0;
+  g_transfer_armed = false;
 }
 
 int main(void)
@@ -148,6 +176,51 @@ int main(void)
   assert(g_regs[0x00u / 4u] == 0x2a01u);
   assert(g_regs[0x18u / 4u] ==
          (6u << 13) + (2u << 11) + (1u << 4) + (3u << 2) + 1u);
+
+  uint8_t parameters[20];
+  uint8_t one_parameter = 0x0au;
+  uint8_t response[2] = { 0, 0 };
+  for (unsigned int index = 0; index < sizeof(parameters); index++)
+    {
+      parameters[index] = (uint8_t)index;
+    }
+  assert(bcm2711_dsi_dcs_write(&dsi, 0, false, 0x11u, NULL, 0u) == 0);
+  assert(g_regs[0x08u / 4u] == 0x1105u &&
+         g_regs[0x04u / 4u] == 0x401u);
+  assert(bcm2711_dsi_dcs_write(&dsi, 0, true, 0x36u,
+                               &one_parameter, 1u) == 0);
+  assert(g_regs[0x08u / 4u] == 0x0a3615u &&
+         g_regs[0x04u / 4u] == 0x409u);
+  assert(bcm2711_dsi_dcs_write(&dsi, 0, false, 0x2cu, parameters, 20u) == 0);
+  assert(g_regs[0x08u / 4u] == 0x01001539u &&
+         g_regs[0x04u / 4u] == 0x605u &&
+         g_regs[0x14u / 4u] == 0x2cu &&
+         g_regs[0x20u / 4u] == 0x13121110u);
+
+  g_rx_header = 0x00bbaa5cu;
+  g_complete_mask = UINT32_C(1) << 22;
+  assert(bcm2711_dsi_dcs_read(&dsi, 1, false, 0x0au,
+                              response, 2u) == 0);
+  assert(response[0] == 0xaau && response[1] == 0xbbu &&
+         g_regs[0x08u / 4u] == 0x00000a54u &&
+         g_regs[0x04u / 4u] == 0x411u);
+  g_complete_mask = UINT32_C(1) << 23;
+  g_rx_header = (UINT32_C(1) << 24) | 0x5cu;
+  assert(bcm2711_dsi_dcs_read(&dsi, 1, false, 0x0au,
+                              response, 1u) == -ENXIO &&
+         dsi.active && !dsi.fault && dsi.last_error == -ENXIO &&
+         g_regs[0x04u / 4u] == 0u &&
+         g_regs[0x28u / 4u] == 0x7f8u);
+  g_rx_header = 0;
+  g_transfer_error = UINT32_C(1) << 7;
+  assert(bcm2711_dsi_dcs_write(&dsi, 0, false, 0x11u, NULL, 0u) ==
+         -ETIMEDOUT && !dsi.fault && dsi.last_error == -ETIMEDOUT);
+  g_transfer_error = 0;
+  assert(bcm2711_dsi_dcs_write(&dsi, 4, false, 0x11u, NULL, 0u) ==
+         -EINVAL);
+  assert(bcm2711_dsi_dcs_read(&dsi, 0, false, 0x0au, NULL, 1u) ==
+         -EINVAL);
+
   assert(bcm2711_dsi_start(&dsi, 500000000u) == -EBUSY);
   assert(bcm2711_dsi_get_status(&dsi, &status) == 0 &&
          status.identified && status.active && !status.fault &&
@@ -202,6 +275,22 @@ int main(void)
            (5u << 20) + (1u << 16) + (1u << 8) + (1u << 4) + 1u &&
          g_regs[0x28u / 4u] ==
            (8u << 13) + (2u << 11) + (1u << 4) + (2u << 2) + 1u);
+  g_complete_mask = UINT32_C(1) << 1;
+  g_intstat_offset = 0x30u;
+  g_rx_offset = 0x14u;
+  assert(bcm2711_dsi_dcs_write(&dsi, 2, false, 0x11u, NULL, 0u) == 0);
+  assert(g_regs[0x08u / 4u] == 0x1185u &&
+         g_regs[0x04u / 4u] == 0x401u &&
+         g_regs[0x34u / 4u] == 0x3fc0u);
+  g_complete_mask = UINT32_C(1) << 21;
+  g_rx_header = 0x00efdd1cu;
+  assert(bcm2711_dsi_dcs_read(&dsi, 0, false, 0xdau,
+                              response, 2u) == 0);
+  assert(response[0] == 0xddu && response[1] == 0xefu &&
+         g_regs[0x08u / 4u] == 0x0000da14u &&
+         g_regs[0x04u / 4u] == 0x411u &&
+         g_regs[0x34u / 4u] == 0x3fc0u);
+  g_rx_header = 0;
   assert(bcm2711_dsi_stop(&dsi) == 0 &&
          (g_regs[0x28u / 4u] & 1u) == 0u);
   assert(bcm2711_dsi_uninitialize(&dsi) == 0);

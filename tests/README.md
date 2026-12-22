@@ -4200,3 +4200,9 @@ DSI0/DSI1寄存器差异、格式/lane整数divider、ID全1/错值与正常识�
 逐写回读、写失败保留active/FAULT、读回腐蚀、健康stop及恢复清理。4份源码反向
 控制均编译成功并拒绝；完整video回归、`--dsi` ARM64配置及强制七API ELF零未解析，
 默认镜像无DSI入口。尚无power/clock/GPIO/panel provider、命令包或真机显示。
+
+DSI DCS收发回归（2026-12-23）：`tests/video/test_dsi.c`扩展TX FIFO/INT/RX头模型，
+验证DCS short write0/1、LP、长写命令/pixel FIFO拆分、1/2字节读、DSI0与DSI1不同
+完成位/寄存器、long响应拒绝、HSTX超时和TX/FIFO清理后的always-error掩码。新增
+4份反向控制，DSI累计8份全部被拒绝；完整video回归、`--dsi` ARM64配置及强制
+九API ELF零未解析。尚无真实面板命令/响应或板级provider验收。

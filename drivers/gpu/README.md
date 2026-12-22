@@ -306,5 +306,19 @@ W1C STAT写只检查总线可读。1ms AFE延迟由调用者注入，positive返
 任何写/回读失败在第一次MMIO前已置active，因此保留FAULT并要求recover_close
 执行DISP0 disable→port disable→PHY lane disable的只进不退清理；清理失败保留
 FAULT供后续重试，绝不重放mode程序。健康stop执行同样安全顺序，之后调用者才可
-释放三路时钟与power。该核心仍无板级资源绑定、DSI命令/读取包、TE、背光、面板
+释放三路时钟与power。该核心仍无板级资源绑定、TE、背光、面板
 供电、HVS/pixelvalve或KMS接口，不能宣称物理DSI显示支持。
+
+控制器现增加`bcm2711_dsi_dcs_write/read`：0字节参数使用DCS short write0，1
+字节使用short write1，2..1023字节参数使用long write0x39，并按参考硬件将长
+payload拆为命令FIFO（最多16字节）与字宽pixel FIFO（最多256字）；明确拒绝
+超过1024字节的payload。channel进入MIPI DI的6..7位，low_power控制LP模式。
+发送前清对应`INT_STAT`并安装variant错误/完成掩码，随后在1秒有界轮询中检查
+错误、HSTX超时及DSI0 CMDC完成或DSI1 TXPKT1完成。
+
+DCS read0x14只接受1或2字节短响应，并核对VD/DT、ECC/CRC/DET/截断错误及
+variant RX头；long响应或不匹配头返回ENXIO且不发布部分输出。成功路径清除
+观察状态并恢复always-error中断掩码。任何send/poll/response错误执行TX disable、
+1us等待、FIFO reset、TXPKT清空、INT_EN/STAT恢复；清理失败保留FAULT，成功
+则保留原传输错误且不破坏当前视频输出。测试覆盖两种variant、短/长写、LP、
+1/2字节读、错误中断、错误响应、FIFO复用和清理；真实面板命令仍待板级provider。

@@ -22,6 +22,32 @@
 #define CTRL_RESET_FIFOS_0 UINT32_C(0xf8)
 #define CTRL_RESET_FIFOS_1 UINT32_C(0xf0)
 
+#define TXPKTC_REPEAT_ONE (UINT32_C(1) << 10)
+#define TXPKTC_RX         (UINT32_C(1) << 4)
+#define TXPKTC_USE_LPM    (UINT32_C(1) << 3)
+#define TXPKTC_LONG       (UINT32_C(1) << 2)
+#define TXPKTC_ENABLE     UINT32_C(1)
+#define TXPKTC_DISPLAY_SECONDARY (UINT32_C(2) << 8)
+#define TXPKTH_COMMAND_BYTES_SHIFT 24
+#define TXPKTH_PARAMETER_SHIFT 8
+
+#define RXPKT_LONG           (UINT32_C(1) << 24)
+#define RXPKT_CRC_ERROR      (UINT32_C(1) << 31)
+#define RXPKT_DET_ERROR      (UINT32_C(1) << 30)
+#define RXPKT_ECC_ERROR      (UINT32_C(1) << 29)
+#define RXPKT_CORRECTED      (UINT32_C(1) << 28)
+#define RXPKT_INCOMPLETE     (UINT32_C(1) << 25)
+#define RXPKT_LENGTH_SHIFT   8
+
+#define INT0_ERRORS_ALWAYS UINT32_C(0x000007f8)
+#define INT1_ERRORS_ALWAYS UINT32_C(0x00003fc0)
+#define INT0_FIFO_ERROR (UINT32_C(1) << 25)
+#define INT1_FIFO_ERROR (UINT32_C(1) << 22)
+#define INT0_COMMAND_DONE (UINT32_C(3) << 23)
+#define INT0_TURNAROUND (UINT32_C(1) << 22)
+#define INT1_PACKET_DONE (UINT32_C(1) << 1)
+#define INT1_TURNAROUND (UINT32_C(1) << 21)
+
 #define PHYC_DLANE0_ENABLE (UINT32_C(1) << 0)
 #define PHYC_DLANE1_ENABLE (UINT32_C(1) << 4)
 #define PHYC_DLANE2_ENABLE (UINT32_C(1) << 8)
@@ -102,6 +128,13 @@
 
 struct dsi_registers_s
 {
+  uint32_t txpktc;
+  uint32_t txpkth;
+  uint32_t rxpkt1h;
+  uint32_t cmdfifo;
+  uint32_t pixfifo;
+  uint32_t intstat;
+  uint32_t inten;
   uint32_t disp0;
   uint32_t disp1;
   uint32_t stat;
@@ -125,10 +158,12 @@ struct dsi_registers_s
 
 static const struct dsi_registers_s g_dsi_registers[2] =
 {
-  { 0x18, 0x1c, 0x2c, 0x30, 0x34, 0x38, 0x3c, 0x40,
+  { 0x04, 0x08, 0x0c, 0x14, 0x20, 0x24, 0x28,
+    0x18, 0x1c, 0x2c, 0x30, 0x34, 0x38, 0x3c, 0x40,
     0x44, 0x48, 0x4c, 0x50, 0x54, 0x58, 0x5c, 0x60,
     0x64, 0x68, 0x74 },
-  { 0x28, 0x2c, 0x38, 0x3c, 0x40, 0x44, 0x48, 0x4c,
+  { 0x04, 0x08, 0x14, 0x1c, 0x20, 0x30, 0x34,
+    0x28, 0x2c, 0x38, 0x3c, 0x40, 0x44, 0x48, 0x4c,
     0x50, 0x54, 0x58, 0x5c, 0x60, 0x64, 0x68, 0x6c,
     0x70, 0x74, 0x8c }
 };
@@ -230,6 +265,29 @@ static int dsi_write_self_clearing(struct bcm2711_dsi_s *dsi,
       ret = dsi_read(dsi, offset, &observed);
     }
   return ret;
+}
+
+static int dsi_write_raw(struct bcm2711_dsi_s *dsi, uint32_t offset,
+                         uint32_t value)
+{
+  int ret = dsi->ops.write32(dsi->ops.context, dsi->base, offset, value);
+
+  if (ret > 0)
+    {
+      ret = -EIO;
+    }
+  if (ret == 0)
+    {
+      dsi->ops.barrier(dsi->ops.context);
+    }
+  return ret;
+}
+
+static int dsi_delay_us(struct bcm2711_dsi_s *dsi, unsigned int microseconds)
+{
+  int ret = dsi->ops.delay_us(dsi->ops.context, microseconds);
+
+  return ret > 0 ? -EIO : ret;
 }
 
 static int dsi_set_bits(struct bcm2711_dsi_s *dsi, uint32_t offset,
@@ -749,6 +807,334 @@ int bcm2711_dsi_recover_close(struct bcm2711_dsi_s *dsi)
   dsi->fault = false;
   dsi->last_error = 0;
   return 0;
+}
+
+static void dsi_transfer_masks(struct bcm2711_dsi_s *dsi,
+                               uint32_t *done, uint32_t *always,
+                               uint32_t *timeout)
+{
+  if (dsi->config.variant == BCM2711_DSI1)
+    {
+      *done = INT1_PACKET_DONE;
+      *always = INT1_ERRORS_ALWAYS;
+      *timeout = UINT32_C(1) << 10;
+    }
+  else
+    {
+      *done = INT0_COMMAND_DONE;
+      *always = INT0_ERRORS_ALWAYS;
+      *timeout = UINT32_C(1) << 7;
+    }
+}
+
+static int dsi_transfer_quiesce(struct bcm2711_dsi_s *dsi)
+{
+  const struct dsi_registers_s *reg = dsi_registers(dsi);
+  uint32_t value;
+  uint32_t reset = dsi->config.variant == BCM2711_DSI1 ?
+                   CTRL_RESET_FIFOS_1 : CTRL_RESET_FIFOS_0;
+  uint32_t always;
+  uint32_t done;
+  uint32_t timeout;
+  int ret;
+
+  dsi_transfer_masks(dsi, &done, &always, &timeout);
+  ret = dsi_read(dsi, reg->txpktc, &value);
+  if (ret == 0)
+    {
+      ret = dsi_write_raw(dsi, reg->txpktc, value & ~TXPKTC_ENABLE);
+    }
+  if (ret == 0)
+    {
+      ret = dsi_delay_us(dsi, 1u);
+    }
+  if (ret == 0)
+    {
+      ret = dsi_read(dsi, 0x00u, &value);
+    }
+  if (ret == 0)
+    {
+      ret = dsi_write_raw(dsi, 0x00u, value | reset);
+    }
+  if (ret == 0)
+    {
+      ret = dsi_write_raw(dsi, reg->txpktc, 0u);
+    }
+  if (ret == 0)
+    {
+      ret = dsi_write_raw(dsi, reg->inten, always);
+    }
+  if (ret == 0)
+    {
+      ret = dsi_write_raw(dsi, reg->intstat, always);
+    }
+  if (ret == 0)
+    {
+      dsi->ops.barrier(dsi->ops.context);
+    }
+  return ret;
+}
+
+static int dsi_dcs_transfer(struct bcm2711_dsi_s *dsi, uint8_t channel,
+                            bool low_power, bool receive,
+                            uint8_t command, const uint8_t *parameters,
+                            size_t parameter_length, uint8_t *response,
+                            size_t response_length)
+{
+  const struct dsi_registers_s *reg;
+  uint32_t done_mask;
+  uint32_t always_mask;
+  uint32_t timeout_mask;
+  uint32_t interrupt = 0;
+  uint32_t pkth;
+  uint32_t pktc;
+  uint32_t stat;
+  size_t payload_length;
+  unsigned int cmd_fifo_length = 0;
+  unsigned int pix_fifo_words = 0;
+  bool long_packet;
+  uint8_t data_type;
+  int ret;
+
+  if (!dsi_linked(dsi) || !dsi->active || dsi->fault || channel > 3u)
+    {
+      return -EINVAL;
+    }
+  if (receive)
+    {
+      if (parameter_length != 0u || response == NULL ||
+          response_length < 1u || response_length > 2u)
+        {
+          return -EINVAL;
+        }
+      data_type = UINT8_C(0x14);
+      payload_length = 1u;
+      long_packet = false;
+    }
+  else if (parameter_length == 0u)
+    {
+      data_type = UINT8_C(0x05);
+      payload_length = 1u;
+      long_packet = false;
+    }
+  else if (parameter_length == 1u && parameters != NULL)
+    {
+      data_type = UINT8_C(0x15);
+      payload_length = 2u;
+      long_packet = false;
+    }
+  else
+    {
+      if (parameters == NULL || parameter_length > 1023u)
+        {
+          return -EINVAL;
+        }
+      data_type = UINT8_C(0x39);
+      payload_length = parameter_length + 1u;
+      long_packet = true;
+    }
+
+  reg = dsi_registers(dsi);
+  dsi_transfer_masks(dsi, &done_mask, &always_mask, &timeout_mask);
+  if (long_packet)
+    {
+      if (payload_length <= 16u)
+        {
+          cmd_fifo_length = (unsigned int)payload_length;
+        }
+      else
+        {
+          cmd_fifo_length = (unsigned int)(payload_length % 4u);
+          pix_fifo_words = (unsigned int)((payload_length -
+                              cmd_fifo_length) / 4u);
+          if (pix_fifo_words > 256u)
+            {
+              return -E2BIG;
+            }
+        }
+    }
+
+  pkth = ((uint32_t)channel << 6) | data_type;
+  if (long_packet)
+    {
+      pkth |= (uint32_t)payload_length << TXPKTH_PARAMETER_SHIFT;
+      pkth |= (uint32_t)cmd_fifo_length << TXPKTH_COMMAND_BYTES_SHIFT;
+    }
+  else
+    {
+      uint32_t first = command;
+      uint32_t second = receive || parameter_length == 0u ? 0u :
+                        parameters[0];
+
+      pkth |= (first | (second << 8)) << TXPKTH_PARAMETER_SHIFT;
+    }
+
+  if (long_packet)
+    {
+      for (unsigned int index = 0; index < cmd_fifo_length; index++)
+        {
+          uint8_t byte = index == 0u ? command : parameters[index - 1u];
+          ret = dsi_write_raw(dsi, reg->cmdfifo, byte);
+          if (ret < 0)
+            {
+              goto fail;
+            }
+        }
+      for (unsigned int index = 0; index < pix_fifo_words; index++)
+        {
+          size_t offset = cmd_fifo_length + index * 4u;
+          uint32_t word = 0;
+
+          for (unsigned int byte = 0; byte < 4u; byte++)
+            {
+              size_t position = offset + byte;
+              uint8_t value = position == 0u ? command :
+                              parameters[position - 1u];
+              word |= (uint32_t)value << (byte * 8u);
+            }
+          ret = dsi_write_raw(dsi, reg->pixfifo, word);
+          if (ret < 0)
+            {
+              goto fail;
+            }
+        }
+    }
+
+  pktc = TXPKTC_REPEAT_ONE | TXPKTC_ENABLE;
+  pktc |= receive ? TXPKTC_RX : 0u;
+  if (low_power)
+    {
+      pktc |= TXPKTC_USE_LPM;
+    }
+  if (long_packet)
+    {
+      pktc |= TXPKTC_LONG;
+    }
+  if (pix_fifo_words != 0u)
+    {
+      pktc |= TXPKTC_DISPLAY_SECONDARY;
+    }
+
+  interrupt = (dsi->config.variant == BCM2711_DSI1 ?
+               INT1_PACKET_DONE | INT1_TURNAROUND :
+               (UINT32_C(1) << 23) | INT0_TURNAROUND);
+  ret = dsi_write_raw(dsi, reg->intstat, interrupt);
+  if (ret == 0)
+    {
+      ret = dsi_write_raw(
+        dsi, reg->inten,
+        always_mask |
+        (receive ? (dsi->config.variant == BCM2711_DSI1 ?
+                    INT1_TURNAROUND : INT0_TURNAROUND) :
+                   (dsi->config.variant == BCM2711_DSI1 ?
+                    INT1_PACKET_DONE : (UINT32_C(1) << 23))));
+    }
+  if (ret == 0)
+    {
+      ret = dsi_write_raw(dsi, reg->txpkth, pkth);
+    }
+  if (ret == 0)
+    {
+      ret = dsi_write_raw(dsi, reg->txpktc, pktc);
+    }
+  if (ret < 0)
+    {
+      goto fail;
+    }
+
+  stat = 0;
+  for (unsigned int elapsed = 0; elapsed < 1000000u; elapsed++)
+    {
+      ret = dsi_read(dsi, reg->intstat, &stat);
+      if (ret < 0)
+        {
+          goto fail;
+        }
+      if ((stat & (always_mask |
+                   (dsi->config.variant == BCM2711_DSI1 ?
+                    INT1_FIFO_ERROR : INT0_FIFO_ERROR))) != 0u)
+        {
+          ret = (stat & timeout_mask) != 0u ? -ETIMEDOUT : -EIO;
+          goto fail;
+        }
+      if ((stat & (done_mask |
+                   (dsi->config.variant == BCM2711_DSI1 ?
+                    INT1_TURNAROUND : INT0_TURNAROUND))) != 0u)
+        {
+          break;
+        }
+      ret = dsi_delay_us(dsi, 1u);
+      if (ret < 0)
+        {
+          goto fail;
+        }
+      if (elapsed == 999999u)
+        {
+          ret = -ETIMEDOUT;
+          goto fail;
+        }
+    }
+
+  if (receive)
+    {
+      uint32_t header;
+
+      ret = dsi_read(dsi, reg->rxpkt1h, &header);
+      if (ret < 0)
+        {
+          goto fail;
+        }
+      if ((header & (RXPKT_CRC_ERROR | RXPKT_DET_ERROR |
+                     RXPKT_ECC_ERROR | RXPKT_INCOMPLETE)) != 0u ||
+          (header & RXPKT_LONG) != 0u ||
+          (header & 0x3fu) != 0x1cu ||
+          ((header >> 6) & 3u) != channel)
+        {
+          ret = -ENXIO;
+          goto fail;
+        }
+      response[0] = (uint8_t)(header >> 8);
+      if (response_length > 1u)
+        {
+          response[1] = (uint8_t)(header >> 16);
+        }
+    }
+
+  ret = dsi_write_raw(dsi, reg->intstat, stat);
+  if (ret == 0)
+    {
+      ret = dsi_write_raw(dsi, reg->inten, always_mask);
+    }
+  if (ret == 0)
+    {
+      dsi->last_error = 0;
+    }
+  return ret;
+
+fail:
+  {
+    int failure = ret;
+    int cleanup = dsi_transfer_quiesce(dsi);
+
+    dsi->last_error = failure;
+    return cleanup < 0 ? dsi_fault(dsi, cleanup) : failure;
+  }
+}
+
+int bcm2711_dsi_dcs_write(struct bcm2711_dsi_s *dsi, uint8_t channel,
+                          bool low_power, uint8_t command,
+                          const uint8_t *parameters, size_t length)
+{
+  return dsi_dcs_transfer(dsi, channel, low_power, false, command,
+                          parameters, length, NULL, 0u);
+}
+
+int bcm2711_dsi_dcs_read(struct bcm2711_dsi_s *dsi, uint8_t channel,
+                         bool low_power, uint8_t command,
+                         uint8_t *data, size_t length)
+{
+  return dsi_dcs_transfer(dsi, channel, low_power, true, command, NULL, 0u,
+                          data, length);
 }
 
 int bcm2711_dsi_uninitialize(struct bcm2711_dsi_s *dsi)

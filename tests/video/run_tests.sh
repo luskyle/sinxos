@@ -263,6 +263,22 @@ dsi_mutations = {
         'phyc = PHYC_DLANE0_ENABLE;',
         'phyc = 0;',
     ),
+    'misencode-dsi-channel': (
+        'pkth = ((uint32_t)channel << 6) | data_type;',
+        'pkth = channel | data_type;',
+    ),
+    'omit-dsi-long-packet-mode': (
+        'pktc |= TXPKTC_LONG;',
+        '(void)pktc;',
+    ),
+    'publish-dsi-long-read-response': (
+        '          (header & RXPKT_LONG) != 0u ||',
+        '          false ||',
+    ),
+    'skip-dsi-transfer-quiesce': (
+        '    int cleanup = dsi_transfer_quiesce(dsi);',
+        '    (void)dsi_transfer_quiesce;\n    int cleanup = 0;',
+    ),
 }
 for name, (old, new) in dsi_mutations.items():
     if dsi_source.count(old) != 1:

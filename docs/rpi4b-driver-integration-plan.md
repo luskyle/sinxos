@@ -3360,3 +3360,5 @@ ARM64专用配置、强制七API ELF和默认隔离通过。证据位于
 `f4006d1e7c401e4945b65d990d848a2102af34d38b454e6af91c54b1d7e9a1cd`。
 仍无真实CPRMAN/供电/面板provider、DSI命令、TE/背光、HVS/KMS或真机显示验收，
 `hardware_verified=false`，全部20类硬件目标未完成。
+
+2026-12-23 DSI DCS收发：控制器新增短写0/1、long write及1/2字节短读，按硬件将长payload拆到命令FIFO与pixel FIFO，限制1024字节；channel/低功耗模式进入MIPI头，清对应INT_STAT并安装variant完成/always-error掩码，1秒有界轮询HSTX超时和协议错误。读响应核对VD/DT及ECC/CRC/DET/截断，long或不匹配响应返回ENXIO且不发布部分输出；任意失败先TX disable、FIFO reset并恢复INT_EN/STAT，清理失败保留FAULT。DSI0/DSI1、错误中断/响应和清理由主机模型覆盖，反向控制增至8份，ARM64强制九API ELF零未解析；仍无真实面板或板级时钟provider，`hardware_verified=false`。

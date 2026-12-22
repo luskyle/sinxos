@@ -102,6 +102,21 @@ int bcm2711_dsi_stop(struct bcm2711_dsi_s *dsi);
  * display and port disabled. */
 int bcm2711_dsi_recover_close(struct bcm2711_dsi_s *dsi);
 
+/* Send one MIPI DCS short/long write while the video link is active. A
+ * two-byte parameter list is still a short write; larger data uses the
+ * controller command/pixel FIFO split and is limited to 1024 payload bytes.
+ * Completion/error state is polled with a bounded 1-second deadline. */
+int bcm2711_dsi_dcs_write(struct bcm2711_dsi_s *dsi, uint8_t channel,
+                          bool low_power, uint8_t command,
+                          const uint8_t *parameters, size_t length);
+
+/* Issue a DCS read command and consume its one- or two-byte short response.
+ * Long responses and unsupported response packet types are rejected without
+ * publishing partial output. */
+int bcm2711_dsi_dcs_read(struct bcm2711_dsi_s *dsi, uint8_t channel,
+                         bool low_power, uint8_t command,
+                         uint8_t *data, size_t length);
+
 /* Clear a healthy and inactive controller. */
 int bcm2711_dsi_uninitialize(struct bcm2711_dsi_s *dsi);
 
