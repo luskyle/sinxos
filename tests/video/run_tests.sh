@@ -16,6 +16,7 @@ pixelvalve_session_binary="$(mktemp)"
 dsi_pipeline_binary="$(mktemp)"
 hvs_session_binary="$(mktemp)"
 pixelvalve_binary="$(mktemp)"
+pixelvalve_events_binary="$(mktemp)"
 dsi_native_binary="$(mktemp)"
 dsi_session_binary="$(mktemp)"
 dsi_panel_binary="$(mktemp)"
@@ -44,6 +45,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${dsi_pipeline_binary}" \
   "${hvs_session_binary}" \
   "${pixelvalve_binary}" \
+  "${pixelvalve_events_binary}" \
   "${dsi_native_binary}" \
   "${dsi_session_binary}" \
   "${dsi_panel_binary}" \
@@ -148,6 +150,13 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/tests/video/test_pixelvalve.c" \
   "${root}/drivers/gpu/bcm2711_pixelvalve.c" -o "${pixelvalve_binary}"
 "${pixelvalve_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" \
+  "${root}/tests/video/test_pixelvalve_events.c" \
+  "${root}/drivers/gpu/bcm2711_pixelvalve_events.c" \
+  -o "${pixelvalve_events_binary}"
+"${pixelvalve_events_binary}"
 dtc -q -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
   -o "${pixelvalve_fixture}" "${root}/tests/video/pixelvalve_fixture.dts"
 gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
@@ -1934,6 +1943,64 @@ for name, (old, new) in pipeline_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'Pipeline mutation was not rejected: {name}')
 print(f'DSI pipeline reverse controls rejected: {len(pipeline_mutations)}')
+
+pve_source = (root / 'drivers/gpu/bcm2711_pixelvalve_events.c').read_text()
+pve_mutations = {
+    'accept-unowned-pixelvalve-inten': (
+        'if ((inten & ~events->owned_events) != 0u)',
+        'if (false)',
+    ),
+    'drop-pixelvalve-inten-snapshot': (
+        'events->saved_inten = inten;',
+        'events->saved_inten = 0u;',
+    ),
+    'service-unowned-pixelvalve-status': (
+        'observed = status & events->owned_events;',
+        'observed = status;',
+    ),
+    'skip-disarm-inten-restore': (
+        'ret = events_write_verify(events, PV_INTEN, events->saved_inten);',
+        'ret = 0;',
+    ),
+    'recover-without-masking-inten': (
+        '                                inten & ~events->owned_events);',
+        '                                inten);',
+    ),
+    'accept-empty-pixelvalve-event-mask': (
+        'owned_events == 0u ||',
+        'false ||',
+    ),
+    'disarm-with-pending-pixelvalve-event': (
+        'if (ret == 0 && (status & events->owned_events) != 0u)',
+        'if (false)',
+    ),
+}
+for name, (old, new) in pve_mutations.items():
+    if pve_source.count(old) != 1:
+        raise SystemExit(f'missing PV events mutation anchor: {name}')
+    mutated = out / f'pve-{name}.c'
+    binary = out / f'pve-{name}'
+    mutated.write_text(pve_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_pixelvalve_events.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'PV events mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'PV events mutation was not rejected: {name}')
+print(f'PixelValve events reverse controls rejected: {len(pve_mutations)}')
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \

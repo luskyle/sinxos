@@ -228,6 +228,20 @@ config BCM2711_PIXELVALVE
 	  snapshot. Faults retain ownership for forward-only recovery. No clock,
 	  power, interrupt, HVS channel or boot call is supplied.
 
+config BCM2711_PIXELVALVE_EVENTS
+	bool "Broadcom BCM2711 PixelValve event ownership core"
+	depends on BCM2711_PIXELVALVE
+	default n
+	help
+	  Own a caller-selected subset of PixelValve timing events through
+	  injected MMIO. Arm requires no unowned enabled sources, snapshots INTEN,
+	  masks/clears owned stale W1C status, enables the exact mask and verifies
+	  it. Service runs in interrupt context, clears only observed owned events
+	  and records them for deferred consumers. Healthy disarm restores INTEN;
+	  failures retain armed/fault state for forward-only recovery. No GIC,
+	  shared IRQ demultiplexer, callback scheduling, clock or boot operation is
+	  supplied.
+
 config BCM2711_DSI_PANEL
 	bool "BCM2711 DSI panel reset, sequence and backlight session"
 	depends on BCM2711_DSI
