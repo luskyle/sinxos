@@ -60,6 +60,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--v3d-mmu-test` | 真机专用，隐含 `--v3d`，占用 IRQ106，使用静态 4 MiB 页表/scratch 验证 MMU 映射、flush/TLB 和恢复，输出 `V3DMMUTEST` |
 | `--v3d-queue-test` | 真机专用，隐含 `--v3d`，依次执行 NOP render、4×4 R32F TFU 拷贝逐字校验和单条 QPU no-op CSD（含 cache clean），验证 FRDONE/TFUC/CSDDONE 和失败恢复，输出 `V3DQUEUETEST` |
 | `--rpivid-test` | 真机专用，只读校验 RPiVid DTB 资源、HEVC clock11 和 ICTRL/RPI_VERSION，不写硬件，输出 `RPIVIDTEST` |
+| `--rpivid-session-test` | 真机专用，显式 claim HEVC clock11、按需开启后读身份并恢复原状态，输出 `RPIVIDSESSIONTEST`；不写 RPiVid 寄存器 |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
@@ -255,6 +256,11 @@ CSD 验证 `CSDDONE` 与 cache clean。disabled 节点输出
 和 `RASPI4B_RPIVID` 只读探测。它要求 HEVC clock11 已启用，读取 ICTRL 与
 RPI_VERSION 后复核 clock 状态并输出 `RPIVIDTEST PASS/SKIP/FAIL`；不修改
 clock/power/reset，不请求 IRQ，不写寄存器。
+
+`--rpivid-session-test` 输出到 `_build/raspi4b-cli-rpivid-session-test/`，
+在只读探测资源上增加 firmware clock-state 所有权。若 clock11 原关闭，仅在
+事务内开启并在结束或失败恢复时还原；不提交解码作业、不请求或触发 IRQ、
+不写 RPiVid 寄存器，输出 `RPIVIDSESSIONTEST PASS/SKIP/FAIL`。
 
 ### 精简构建
 

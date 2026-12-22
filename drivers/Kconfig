@@ -108,6 +108,17 @@ config BCM2711_RPIVID
 	  after both reads succeed and the version is not the all-ones bus-fault
 	  value. No interrupt, clock, power, reset or decoder state is changed.
 
+config BCM2711_RPIVID_DEVICE
+	bool "Broadcom BCM2711 RPiVid explicit clock transaction"
+	depends on ARCH_ARM64 && BCM2711_RPIVID
+	default n
+	help
+	  Compose injected RPiVid clock state, acquire/set/restore/recovery and
+	  read-only identity callbacks. Initialize snapshots clock state without
+	  writes; start claims the clock and enables it when originally off before
+	  identifying hardware. Failure latches FAULT for recover_close, while a
+	  healthy restore verifies drift and returns the original clock state.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

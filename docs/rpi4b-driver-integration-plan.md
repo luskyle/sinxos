@@ -2192,3 +2192,13 @@ HEVC clock11；探测只在 clock11 前后启用时读取 ICTRL 与 RPI_VERSION�
 `7140dd9bbb1d2e8dbbc7d45b5bc7a57b2c267eeed64f74275746ecd12081dab5` 与
 `f676ead7e22a9ec81cf242b3975df92f6ed84801ec226fc17bb9fab5b6f226ba`。
 尚无真机读取、RPiVid IRQ/clock 所有权或 HEVC 解码，`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid HEVC clock 显式事务：新增 `BCM2711_RPIVID_DEVICE`、
+`RASPI4B_RPIVID_DEVICE` 与 `--rpivid-session-test`。state machine 初始化只读，
+start claim firmware clock11 owner、按需开启、读身份并复核状态；失败保留所有权
+和 FAULT，restore 健康回原状态，recover_close 不重放开启。RPiVid MMIO 仍无写
+路径。5 份 device 反向控制、完整媒体/GPU 回归、配置隔离、默认真机/QEMU 及
+专用 ARM64 evidence 通过；evidence 编入 856 个唯一源文件，ELF/raw SHA-256 为
+`77bcd274312cc0d25ea371144c4bd9ed38c64595ecbd5ff1a23f4f873d2161fd` 与
+`bdce541229927e99c8175e56b5c6f3eae7e57f410d240636731c7e44df8ad8cc`。
+尚无真机时钟切换或 HEVC 解码，`hardware_verified=false`。

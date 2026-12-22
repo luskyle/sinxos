@@ -40,7 +40,7 @@
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层、BSP设备组合层、节点/late-init注册组合，以及显式i2c0mux通道已有模型（ARM64链接通过但目前DTB节点禁用）；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，新增默认关闭SPI_DRIVER错误返回型字符上层、normal SPI节点/late-init组合及显式AUX SPI1字符节点（ARM64链接通过但目前DTB全禁用）；尚无真实外设传输或旧void spi_dev_s接入。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。；新增CPRMAN固定振荡器PWM clock30适配器模型与ARM64链接，未接完整平台/真机。 | 时钟、引脚控制、外设 |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
-| GPU 和视频编解码             | **进行中，主机与 ARM64 构建验证，真机未验收**：V3D 4.2 完整引擎控制、MMU/cache、render/TFU/CSD 可执行诊断已实现；独立 RPiVid 硬核已加入 DTB 资源校验（`intc/hevc`、IRQ130、HEVC clock11）和只读 ICTRL/RPI_VERSION 探测，硬件无写路径。尚无真机 V3D/RPiVid 验收，图形命令编码/ABI、完整调度、RPiVid IRQ/缓冲管理和 HEVC 解码仍缺。 | 在受控overlay验证真实 V3D 缓存/引擎与 RPiVid 只读身份，再接 IRQ、时钟所有权、解码作业与媒体栈。 |
+| GPU 和视频编解码             | **进行中，主机与 ARM64 构建验证，真机未验收**：V3D 4.2 完整引擎控制、MMU/cache、render/TFU/CSD 可执行诊断已实现；RPiVid 已加入 DTB 资源校验、只读身份探测及显式 HEVC clock11 所有权/恢复事务，仍不写 RPiVid 寄存器。尚无真机 V3D/RPiVid 验收，图形命令编码/ABI、完整调度、RPiVid IRQ/缓冲管理和 HEVC 解码仍缺。 | 在受控overlay验证真实 V3D 缓存/引擎与 RPiVid 时钟/身份，再接 IRQ、缓冲管理、解码作业与媒体栈。 |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
 | 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字，并新增显式受控会话、健康/重复筛选与原控制恢复模型。默认关闭的 RNG200 播种 ChaCha20 快速密钥擦除核心和显式 boot 路径可发布只读 `/dev/random`、`/dev/urandom`；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 监控状态机与 Pi 4B 独立 work queue worker 已实现周期采样、迟滞、回调、停止、FAULT/恢复和故障保留。 | RNG200 播种随机设备尚未真机验收，也无独立熵质量估计、密码学认证或侧信道测量；thermal 已有监控与显式协作 worker，但尚无告警传输、CPU 降频/冷却执行、boot 启动或长期真机连续验收。；新增默认关闭热保护转换计数guard与显式boot启动，未接告警/降频/冷却执行器或真机连续验收。 | RNG/thermal 实际执行器与真机长期验收尚未完成。 |
 | 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现；默认关闭的显式 LED 控制会话和 `leds` 命令支持安全输出门禁、快照/回读/恢复模型。 | LED 真机写入尚未验收；不改变 GPIO 方向/稳压器/时钟，尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
@@ -9640,3 +9640,21 @@ active1=... active2=... clock=.../...`。主机 ASan/UBSan 覆盖读写窗口、
 证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-probe-20261222-arm64`。
 尚无真机寄存器读取、clock/IRQ 所有权或 HEVC 解码验收，`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid HEVC clock 显式事务（主机与 ARM64 构建验证，真机尚未验收）：
+新增默认关闭的 `BCM2711_RPIVID_DEVICE`、`RASPI4B_RPIVID_DEVICE` 和
+`--rpivid-session-test`。初始化只读 clock11 状态；start claim 通用 firmware
+clock-state owner，若原状态关闭则按需开启，再读身份并复核仍开启；任何失败
+保留所有权并锁存 FAULT。健康 restore 复核当前状态后恢复精确原状态，
+recover_close 不重放开启请求。整个事务仍无 RPiVid MMIO 写路径。
+
+主机模型覆盖原开启/关闭两种路径、初始化后漂移、acquire/set/identity/后读
+失败、restore 漂移、FAULT 恢复和中断上下文拒绝；累计 5 份 device 反向控制，
+RPiVid 总计 10 份。完整配置隔离、默认真机/QEMU 和专用 ARM64 evidence 构建
+通过；evidence 编入 856 个唯一源文件，ELF/raw SHA-256 为
+`77bcd274312cc0d25ea371144c4bd9ed38c64595ecbd5ff1a23f4f873d2161fd` 与
+`bdce541229927e99c8175e56b5c6f3eae7e57f410d240636731c7e44df8ad8cc`；
+三个 ELF 无未解析符号，默认/QEMU 无 RPiVid 符号或 `RPIVIDSESSIONTEST`。
+证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-clock-20261222-arm64`。
+尚无真机 clock11 切换、IRQ/缓冲或 HEVC 解码验收，`hardware_verified=false`。

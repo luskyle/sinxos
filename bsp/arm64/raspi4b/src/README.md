@@ -20,6 +20,7 @@
 | `raspi4b_v3d_cache` | 默认关闭的 V3D 4.2 缓存动作适配：限定 core0 `L2TCACTL`/`SLCACTL`，支持失效与 TFU/CSD 可见性所需的有界回写，核对 firmware domain1/clock5，写后 DSB |
 | `raspi4b_v3d_queue` | 默认关闭的 V3D 队列适配：允许 core0 CLE/TFU/CSD 精确寄存器窗口，绑定活动 MMU/IRQ/cache；`RASPI4B_V3D_QUEUE_SELFTEST` 依次执行 render NOP、4×4 R32F TFU 拷贝逐字校验、单条 QPU no-op CSD 与 cache clean，失败时停 IRQ→reset→确认→恢复，输出 `V3DQUEUETEST` |
 | `raspi4b_rpivid_resources` / `raspi4b_rpivid` | 默认关闭的 RPiVid 资源与只读探测：验证 `/scb/codec@7eb10000`、intc/hevc、IRQ130、clock11，在 clock 保持开启时读取 ICTRL/RPI_VERSION；`RASPI4B_RPIVID_SELFTEST` 输出 `RPIVIDTEST`，无写路径 |
+| `raspi4b_rpivid_device` | 默认关闭的 RPiVid 时钟事务：绑定 firmware clock11 state owner，按需开启、读身份并恢复原状态；`RASPI4B_RPIVID_DEVICE_SELFTEST` 输出 `RPIVIDSESSIONTEST`，无 RPiVid MMIO 写 |
 | `raspi4b_uart_irq_test` | 看门狗保护下接收 32×128 字节串口挑战，验证 RX IRQ 后进入交互 shell |
 | `raspi4b_gpio` | 检查 GPIO 设备树及排针范围，调用公共 GPIO 驱动 |
 | `raspi4b_gpio_node` | 默认关闭的显式单pin `/dev/gpioN` 组合：接受GPIO2..27输入浮空/上拉/下拉与推挽输出，强制调用者断言原输出latch；通过pinctrl lease保存原mux/pull，每次读写前复核，类型切换重应用lease，关闭先注销再restore/release。默认拒绝ALT、开漏和中断pin；启用`RASPI4B_GPIO_NODE_IRQ`后可绑定同控制器已初始化IRQ owner，仅接纳上升/下降/双边沿，使能前复核lease并在关闭时先detach；无自动boot、GIC路由创建或pin选择 |

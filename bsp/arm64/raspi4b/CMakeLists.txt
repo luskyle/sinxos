@@ -721,6 +721,21 @@ endif()
 if(CONFIG_RASPI4B_RPIVID_SELFTEST AND NOT CONFIG_RASPI4B_RPIVID)
   message(FATAL_ERROR "Pi 4B RPiVid self-test requires the RPiVid probe")
 endif()
+if(CONFIG_RASPI4B_RPIVID_DEVICE)
+  if(NOT CONFIG_RASPI4B_RPIVID OR NOT CONFIG_BCM2711_RPIVID_DEVICE OR
+     NOT CONFIG_RASPI4B_FIRMWARE OR NOT CONFIG_FIRMWARE_CLOCK OR
+     NOT CONFIG_RASPI4B_PM OR NOT CONFIG_BCM2711_CPRMAN OR
+     NOT CONFIG_BCM2835_MAILBOX OR NOT CONFIG_ARCH_ARM64 OR
+     NOT CONFIG_BUILD_FLAT OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR
+     CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B RPiVid device requires ARM64 flat hardware, firmware clock and RPiVid probe")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_rpivid_device.c)
+endif()
+if(CONFIG_RASPI4B_RPIVID_DEVICE_SELFTEST AND
+   NOT CONFIG_RASPI4B_RPIVID_DEVICE)
+  message(FATAL_ERROR "Pi 4B RPiVid device self-test requires the RPiVid device")
+endif()
 if(CONFIG_RASPI4B_GPIO_SELFTEST)
   target_sources(board PRIVATE src/raspi4b_gpio_test.c)
 endif()

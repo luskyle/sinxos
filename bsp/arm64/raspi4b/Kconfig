@@ -393,6 +393,25 @@ config RASPI4B_RPIVID_SELFTEST
 	  precondition, read ICTRL and RPI_VERSION, then report
 	  RPIVIDTEST PASS/SKIP/FAIL. No register is written by this diagnostic.
 
+config RASPI4B_RPIVID_DEVICE
+	bool "Own the Pi 4B RPiVid HEVC clock explicitly"
+	depends on RASPI4B_RPIVID && BCM2711_RPIVID_DEVICE
+	default n
+	---help---
+	  Combine firmware clock-state ownership for HEVC clock11 with native
+	  RPiVid read-only identification. Start claims the clock and enables it
+	  when originally off; restore returns the exact original state and
+	  recover_close handles partial or uncertain transitions.
+
+config RASPI4B_RPIVID_DEVICE_SELFTEST
+	bool "Run the Pi 4B RPiVid clock transaction diagnostic"
+	depends on RASPI4B_RPIVID_DEVICE && !SUPPRESS_INTERRUPTS
+	default n
+	---help---
+	  Start the explicit HEVC clock transaction, record whether clock11 had
+	  to be enabled and the read-only identity, restore the original state
+	  and print RPIVIDSESSIONTEST PASS/SKIP/FAIL. No decode job is submitted.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

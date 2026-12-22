@@ -38,3 +38,29 @@ symbols or `RPIVIDTEST`. Evidence is archived at
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-probe-20261222-arm64`.
 Real hardware reads, clock ownership, IRQs and HEVC decoding remain unverified,
 so `hardware_verified=false`.
+
+## Explicit HEVC clock transaction
+
+`bcm2711_rpivid_device.c` composes injected clock state, acquire/set/restore/
+recovery and read-only identity callbacks. Initialize snapshots the clock state
+without claiming or writing it. Start claims ownership, rejects drift from the
+initial snapshot, enables the clock only when originally disabled, reads the
+identity, and rechecks that the clock stayed enabled. Any failure latches
+FAULT with ownership retained for `recover_close`; a healthy restore verifies
+the current state and returns the original enabled state before releasing the
+clock owner.
+
+The Pi 4B `RASPI4B_RPIVID_DEVICE` adapter binds this machine to
+`firmware_clock_state_session_s` for clock11 and the exact native RPiVid
+read-only callback. `--rpivid-session-test` prints `RPIVIDSESSIONTEST` with
+whether clock11 had to be turned on, the read identity and recovery result.
+It submits no decoder job and never writes an RPiVid register.
+
+The clock-session evidence image contains 856 unique source files. ELF/raw
+SHA-256 values are
+`77bcd274312cc0d25ea371144c4bd9ed38c64595ecbd5ff1a23f4f873d2161fd` and
+`bdce541229927e99c8175e56b5c6f3eae7e57f410d240636731c7e44df8ad8cc`;
+all three ELFs have zero unresolved symbols and default/QEMU contain no
+RPiVid symbols or `RPIVIDSESSIONTEST`. Evidence is archived at
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-clock-20261222-arm64`.
+No real hardware transition, IRQ ownership or decode has been accepted yet.
