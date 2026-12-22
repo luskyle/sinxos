@@ -10,10 +10,12 @@
 #include "sinxos/stdint.h"
 
 #include "bcm2711_rpivid_hevc_bitstream.h"
+#include "bcm2711_rpivid_hevc_dpb.h"
 #include "bcm2711_rpivid_hevc_slice.h"
 
 #define BCM2711_RPIVID_HEVC_IDR_COMMANDS 60u
 #define BCM2711_RPIVID_HEVC_MAX_SLICES   17u
+#define BCM2711_RPIVID_HEVC_P_SLICE_MAX_MESSAGES 123u
 
 struct bcm2711_rpivid_hevc_idr_plan_s
 {
@@ -46,6 +48,17 @@ struct bcm2711_rpivid_hevc_picture_plan_s
   uint32_t ctb_width;
   uint32_t ctb_height;
   uint32_t final_status;
+};
+
+struct bcm2711_rpivid_hevc_p_plan_s
+{
+  uint32_t commands;
+  uint32_t ctb_width;
+  uint32_t ctb_height;
+  uint32_t slice_const;
+  uint32_t final_status;
+  uint32_t message_count;
+  uint16_t messages[BCM2711_RPIVID_HEVC_P_SLICE_MAX_MESSAGES];
 };
 
 /* Return the exact phase-1 command count for the valid bounded IDR subset:
@@ -94,3 +107,30 @@ int bcm2711_rpivid_hevc_picture_append(
   const struct bcm2711_rpivid_hevc_slice_packet_s *packets,
   uint32_t slice_count,
   struct bcm2711_rpivid_hevc_picture_plan_s *plan);
+
+/* Return the exact baseline command count for one first, independent P-slice
+ * without tiles or WPP. The count includes 57 fixed bitstream, probability,
+ * register and status commands plus Linux-compatible slice messages: three
+ * base messages and two messages per active reference, or eight per reference
+ * when PPS weighted prediction supplies the six weight/offset words. */
+uint32_t bcm2711_rpivid_hevc_p_command_count(
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice);
+
+/* Append a baseline P picture after resolving its references through the DPB.
+ * Reference descriptors use stable DPB slot numbers and full 16-bit POC
+ * values; weighted messages contain derived weights and chroma offsets.
+ * Command and bounce state are unchanged on failure. This function does not
+ * commit the returned DPB plan, allowing the caller to do so only after the
+ * complete hardware plan is accepted. */
+int bcm2711_rpivid_hevc_p_job_append(
+  struct bcm2711_rpivid_command_s *command,
+  struct bcm2711_rpivid_bitstream_bounce_s *bounce,
+  const struct bcm2711_rpivid_hevc_dpb_s *dpb,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  const uint8_t *nal, uint64_t dma_address,
+  struct bcm2711_rpivid_hevc_dpb_plan_s *dpb_plan,
+  struct bcm2711_rpivid_hevc_p_plan_s *plan);

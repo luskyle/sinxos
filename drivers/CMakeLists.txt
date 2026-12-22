@@ -150,7 +150,9 @@ if(CONFIG_BCM2711_RPIVID_HEVC_IDR_JOB)
      NOT CONFIG_BCM2711_RPIVID_HEVC_BITSTREAM)
     message(FATAL_ERROR "BCM2711_RPIVID_HEVC_IDR_JOB requires ARM64, slice, probability and bitstream")
   endif()
-  target_sources(drivers PRIVATE media/bcm2711_rpivid_hevc_job.c)
+  target_sources(drivers PRIVATE
+    media/bcm2711_rpivid_hevc_dpb.c
+    media/bcm2711_rpivid_hevc_job.c)
 endif()
 
 if(CONFIG_BCM2711_RPIVID_PHASE2)

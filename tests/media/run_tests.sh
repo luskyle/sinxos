@@ -91,8 +91,212 @@ PY
 "${tmp}/rpivid-hevc-p-stream" \
   "${root}/tests/media/fixtures/rpivid_x265_two_frame_black_64x64.h265"
 
+"${cc}" "${common[@]}" \
+  "${root}/tests/media/test_bcm2711_rpivid_hevc_dpb.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  -o "${tmp}/rpivid-hevc-dpb"
+"${tmp}/rpivid-hevc-dpb" \
+  "${root}/tests/media/fixtures/rpivid_x265_two_frame_black_64x64.h265"
+
+"${cc}" "${common[@]}" \
+  "${root}/tests/media/test_bcm2711_rpivid_hevc_p_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  -o "${tmp}/rpivid-hevc-p-job"
+"${tmp}/rpivid-hevc-p-job" \
+  "${root}/tests/media/fixtures/rpivid_x265_two_frame_black_64x64.h265"
+
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "ignore-poc-wrap-forward": (
+        "      msb += maximum_lsb;",
+        "      msb += 0;",
+    ),
+    "accept-dependent-slice": (
+        "  if (!slice->first_slice_segment_in_pic || slice->dependent_slice_segment)",
+        "  if (!slice->first_slice_segment_in_pic)",
+    ),
+    "omit-current-reference": (
+        "  return (type & ~0x0eu) != 0u;",
+        "  return type == UINT32_MAX;",
+    ),
+    "wrong-p-l0-order": (
+        "          if (local.rps[index].delta_poc < 0 &&",
+        "          if (local.rps[index].delta_poc > 0 &&",
+    ),
+    "accept-p-ref-overdraft": (
+        "      if (active_refs > local.l0_count)",
+        "      if (false)",
+    ),
+    "ignore-collocated-aux-missing": (
+        "          if (dpb->slot[local.collocated_slot].surface.aux_address == 0 ||\n"
+        "              dpb->slot[local.collocated_slot].surface.aux_size == 0)",
+        "          if (false)",
+    ),
+    "ignore-no-output-flush": (
+        "  if (idr && slice->no_output_of_prior_pics)",
+        "  if (false)",
+    ),
+    "accept-stale-plan": (
+        "  if (plan->generation != dpb->generation)",
+        "  if (false)",
+    ),
+    "retain-released-output": (
+        "  if (!local.slot[slot].reference)",
+        "  if (false)",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-hevc-dpb-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in ignore-poc-wrap-forward accept-dependent-slice \
+  omit-current-reference wrong-p-l0-order accept-p-ref-overdraft \
+  ignore-collocated-aux-missing ignore-no-output-flush accept-stale-plan \
+  retain-released-output; do
+  "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_dpb.c" \
+    "${tmp}/rpivid-hevc-dpb-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    -o "${tmp}/rpivid-hevc-dpb-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-hevc-dpb-${mutation}" \
+       "${root}/tests/media/fixtures/rpivid_x265_two_frame_black_64x64.h265" \
+       "${tmp}/rpivid-hevc-dpb-${mutation}.log"; then
+    printf 'RPiVid HEVC DPB reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "wrong-p-command-count": (
+        "  return 57u + messages;",
+        "  return 58u + messages;",
+    ),
+    "wrong-p-slice-type-message": (
+        "  command_slice = UINT16_C(2) |",
+        "  command_slice = UINT16_C(1) |",
+    ),
+    "omit-no-backward-message": (
+        "                  (uint16_t)(dpb->no_backward_prediction << 10) |",
+        "                  (uint16_t)(0u << 10) |",
+    ),
+    "omit-weighted-reference-flag": (
+        "(uint16_t)(pps->weighted_pred ? UINT16_C(3 << 5) :",
+        "(uint16_t)(false ? UINT16_C(3 << 5) :",
+    ),
+    "wrong-p-luma-weight": (
+        "          int32_t luma_weight = (INT32_C(1) << luma_denom) +",
+        "          int32_t luma_weight = (INT32_C(1) << (luma_denom - 1u)) +",
+    ),
+    "wrong-p-slice-register": (
+        "    (1u << 12) | ((uint32_t)slice->sao_luma << 14) |",
+        "    (2u << 12) | ((uint32_t)slice->sao_luma << 14) |",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-hevc-p-job-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in wrong-p-command-count wrong-p-slice-type-message \
+  omit-no-backward-message omit-weighted-reference-flag wrong-p-luma-weight \
+  wrong-p-slice-register; do
+  "${cc}" "${common[@]}" \
+    "${root}/tests/media/test_bcm2711_rpivid_hevc_p_job.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+    "${tmp}/rpivid-hevc-p-job-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    -o "${tmp}/rpivid-hevc-p-job-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-hevc-p-job-${mutation}" \
+       "${root}/tests/media/fixtures/rpivid_x265_two_frame_black_64x64.h265" \
+       "${tmp}/rpivid-hevc-p-job-${mutation}.log"; then
+    printf 'RPiVid HEVC P job reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+python3 - "${root}/drivers/media/bcm2711_rpivid_phase2.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "alias-reference-base": (
+        "          reference_address = references->reference[reference].address;",
+        "          reference_address = output->address;",
+    ),
+    "omit-full-poc": (
+        "                    references == NULL ? 0u :\n"
+        "                    (uint32_t)references->current_poc);",
+        "                    0u);",
+    ),
+    "ignore-collocated-base": (
+        "  if (collocated_aux != 0)",
+        "  if (false)",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-phase2-ref-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in alias-reference-base omit-full-poc ignore-collocated-base; do
+  "${cc}" "${common[@]}" \
+    "${root}/tests/media/test_bcm2711_rpivid_hevc_p_job.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+    "${tmp}/rpivid-phase2-ref-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    -o "${tmp}/rpivid-phase2-ref-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-phase2-ref-${mutation}" \
+       "${root}/tests/media/fixtures/rpivid_x265_two_frame_black_64x64.h265" \
+       "${tmp}/rpivid-phase2-ref-${mutation}.log"; then
+    printf 'RPiVid phase-2 reference reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_job.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
@@ -106,6 +310,7 @@ PY
   "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
   "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
@@ -121,6 +326,7 @@ PY
   "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
   "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
@@ -136,6 +342,7 @@ PY
   "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
   "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
@@ -150,6 +357,7 @@ PY
   "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
   "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
@@ -165,6 +373,7 @@ PY
   "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
   "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
@@ -178,6 +387,7 @@ PY
 "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_phase2.c" \
   "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
@@ -198,6 +408,7 @@ PY
   "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
   "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
@@ -211,6 +422,7 @@ PY
   "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
   "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
@@ -678,6 +890,7 @@ for mutation in ignore-vui-aspect ignore-vui-timing skip-vui-parameters; do
     "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
     "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
@@ -943,6 +1156,7 @@ for mutation in tile-dep-wrong-boundary tile-dep-load-prob \
   "${cc}" "${common[@]}" \
     "${root}/tests/media/test_bcm2711_rpivid_hevc_tile_multislice_stream.c" \
     "${tmp}/rpivid-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
     "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
     "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
@@ -1013,6 +1227,7 @@ for mutation in dependent-wrong-prob-transfer dependent-wrong-slicestart \
   "${cc}" "${common[@]}" \
     "${root}/tests/media/test_bcm2711_rpivid_hevc_dependent_wpp_stream.c" \
     "${tmp}/rpivid-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
     "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
     "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
@@ -1099,6 +1314,7 @@ for mutation in multi-wrong-slice-id multi-wrong-slicestart \
   "${cc}" "${common[@]}" \
     "${root}/tests/media/test_bcm2711_rpivid_hevc_multislice_stream.c" \
     "${tmp}/rpivid-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
     "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
     "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
@@ -1166,6 +1382,7 @@ for mutation in wrong-sps0-min-cb wrong-i-slice-message \
   wrong-final-status-width; do
   "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_job.c" \
     "${tmp}/rpivid-hevc-job-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
@@ -1247,6 +1464,7 @@ for mutation in wpp-wrong-pause-mode wpp-wrong-pause-transfer \
   "${cc}" "${common[@]}" \
     "${root}/tests/media/test_bcm2711_rpivid_hevc_wpp_stream.c" \
     "${tmp}/rpivid-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
     "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
     "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
@@ -1332,6 +1550,7 @@ for mutation in tile-wrong-prob-transfer tile-wrong-status-end \
   "${cc}" "${common[@]}" \
     "${root}/tests/media/test_bcm2711_rpivid_hevc_tile_stream.c" \
     "${tmp}/rpivid-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
     "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
     "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
@@ -1423,6 +1642,7 @@ for mutation in tile-picture-wrong-slice-id tile-picture-wrong-tilestart \
   "${cc}" "${common[@]}" \
     "${root}/tests/media/test_bcm2711_rpivid_hevc_tile_multislice_stream.c" \
     "${tmp}/rpivid-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
     "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
     "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
@@ -1487,6 +1707,7 @@ for mutation in wrong-config2-mvp-bit wrong-chroma-offset wrong-frame-stride \
   "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_phase2.c" \
     "${tmp}/rpivid-phase2-${mutation}.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
@@ -1618,6 +1839,7 @@ for mutation in skip-phase1-state drop-poll-fault-latch skip-output-invalidate \
     "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
     "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
@@ -1803,4 +2025,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/DEPENDENT-TILE/TILE-INNER-START/runner/real-stream and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/DPB/P-job/reference/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/DEPENDENT-TILE/TILE-INNER-START/runner/real-stream and resource host tests passed.\n'

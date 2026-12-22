@@ -3690,3 +3690,16 @@ evidence 863个唯一源文件，ELF/raw SHA-256为
 `563a85b1590edb6cab5b7e4fb27b511b7551e1ed349eaf5ed2637abcfc7701b3`；三个ELF
 无未解析符号，默认/QEMU无RPiVid符号或`RPIVIDCMDTEST`。尚无真机/HEVC输出，
 `hardware_verified=false`。
+
+
+BCM2711 RPiVid HEVC DPB与P参考规划回归（2026-12-22）：
+`test_bcm2711_rpivid_hevc_dpb.c`以真实x265双帧流覆盖IDR到P、POC回绕、显式RPS匹配、
+双参考L0顺序、collocated槽/aux、输出释放复用、IDR no-output清空、非参考图、缺参考、
+表面重叠与旧generation拒绝。`test_bcm2711_rpivid_hevc_p_job.c`贯通DPB、P phase-1、
+phase1 prepare及参考感知phase-2：真实P为11消息/68命令、80条phase-2写，槽0 Y/C、
+CURRPOC=1、MVBASE/COLBASE准确；关闭加权为5消息/62命令。9份DPB、6份P-job及3份
+phase-2参考反向控制使RPiVid累计179份；完整媒体/GPU/配置/冒烟回归及四组ARM64
+构建通过，命令/解码870/875源文件、RPiVid符号210/257，默认真机/QEMU各834文件
+且零符号，四ELF无未解析符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dpb-p-20261222-arm64`。
+job runner仍未接入多表面工作区，真机P帧/参考面未验收，`hardware_verified=false`。

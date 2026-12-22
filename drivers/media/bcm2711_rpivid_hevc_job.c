@@ -2014,3 +2014,328 @@ int bcm2711_rpivid_hevc_idr_job_append(
     }
   return 0;
 }
+
+uint32_t bcm2711_rpivid_hevc_p_command_count(
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice)
+{
+  uint32_t refs;
+  uint32_t messages;
+
+  if (sps == NULL || pps == NULL || slice == NULL ||
+      pps->sps_id != sps->sps_id || slice->pps_id != pps->pps_id ||
+      (slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_TRAIL_N &&
+       slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_TRAIL_R) ||
+      slice->slice_type != 1u || !slice->first_slice_segment_in_pic ||
+      slice->dependent_slice_segment || pps->tiles_enabled ||
+      pps->entropy_coding_sync_enabled ||
+      slice->num_ref_idx_l0_active_minus1 > 14u)
+    {
+      return 0;
+    }
+  refs = (uint32_t)slice->num_ref_idx_l0_active_minus1 + 1u;
+  messages = 3u + refs * (pps->weighted_pred ? 8u : 2u);
+  if (messages > BCM2711_RPIVID_HEVC_P_SLICE_MAX_MESSAGES)
+    {
+      return 0;
+    }
+  return 57u + messages;
+}
+
+static int rpivid_p_slice_messages(
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  const struct bcm2711_rpivid_hevc_dpb_plan_s *dpb,
+  uint16_t *messages, uint32_t *message_count)
+{
+  uint32_t refs = (uint32_t)slice->num_ref_idx_l0_active_minus1 + 1u;
+  uint32_t max_merge = 5u - slice->five_minus_max_num_merge_cand;
+  uint32_t luma_denom = slice->pred_weight_l0.luma_log2_weight_denom;
+  int32_t chroma_denom = (int32_t)luma_denom +
+                         slice->pred_weight_l0.delta_chroma_log2_weight_denom;
+  uint16_t command_slice;
+  uint32_t count = 0;
+
+  if (dpb->l0_count != refs || luma_denom > 7u ||
+      (pps->weighted_pred &&
+       (chroma_denom < 0 || chroma_denom > 7)))
+    {
+      return -EINVAL;
+    }
+  command_slice = UINT16_C(2) | (uint16_t)(refs << 2) |
+                  (uint16_t)(max_merge << 11) |
+                  (uint16_t)(dpb->no_backward_prediction << 10) |
+                  (uint16_t)(UINT16_C(1) << 14);
+  messages[count++] = command_slice;
+  for (uint32_t index = 0; index < refs; index++)
+    {
+      uint8_t slot = dpb->l0[index];
+      int32_t poc;
+
+      if (slot >= BCM2711_RPIVID_HEVC_DPB_MAX_PICTURES ||
+          !dpb->references[slot].present)
+        {
+          return -EINVAL;
+        }
+      poc = dpb->references[slot].pic_order_cnt;
+      messages[count++] = (uint16_t)slot |
+                          (uint16_t)(pps->weighted_pred ? UINT16_C(3 << 5) :
+                                     UINT16_C(0));
+      messages[count++] = (uint16_t)poc;
+      if (pps->weighted_pred)
+        {
+          int32_t luma_weight = (INT32_C(1) << luma_denom) +
+            slice->pred_weight_l0.delta_luma_weight_l0[index];
+          int32_t chroma_weight[2];
+
+          messages[count++] = (uint16_t)(luma_denom |
+            (((uint32_t)luma_weight & 0x1ffu) << 3));
+          messages[count++] = (uint16_t)
+            ((uint8_t)slice->pred_weight_l0.luma_offset_l0[index]);
+          for (unsigned int component = 0; component < 2u; component++)
+            {
+              int32_t offset;
+
+              chroma_weight[component] = (INT32_C(1) << chroma_denom) +
+                slice->pred_weight_l0.delta_chroma_weight_l0[index][component];
+              messages[count++] = (uint16_t)((uint32_t)chroma_denom |
+                (((uint32_t)chroma_weight[component] & 0x1ffu) << 3));
+              offset = slice->pred_weight_l0.
+                delta_chroma_offset_l0[index][component] -
+                ((128 * chroma_weight[component]) >> chroma_denom) + 128;
+              if (offset < INT8_MIN)
+                {
+                  offset = INT8_MIN;
+                }
+              else if (offset > INT8_MAX)
+                {
+                  offset = INT8_MAX;
+                }
+              messages[count++] = (uint16_t)(uint8_t)offset;
+            }
+        }
+    }
+  messages[count++] =
+    ((uint32_t)slice->beta_offset_div2 & 15u) |
+    (((uint32_t)slice->tc_offset_div2 & 15u) << 4) |
+    ((uint32_t)slice->deblocking_filter_disabled << 8) |
+    ((uint32_t)slice->loop_filter_across_slices << 9) |
+    ((uint32_t)pps->loop_filter_across_tiles_enabled << 10);
+  messages[count++] =
+    (((uint32_t)slice->cr_qp_offset & 31u) << 5) |
+    ((uint32_t)slice->cb_qp_offset & 31u);
+  if (count > BCM2711_RPIVID_HEVC_P_SLICE_MAX_MESSAGES)
+    {
+      return -EOVERFLOW;
+    }
+  *message_count = count;
+  return 0;
+}
+
+int bcm2711_rpivid_hevc_p_job_append(
+  struct bcm2711_rpivid_command_s *command,
+  struct bcm2711_rpivid_bitstream_bounce_s *bounce,
+  const struct bcm2711_rpivid_hevc_dpb_s *dpb,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  const uint8_t *nal, uint64_t dma_address,
+  struct bcm2711_rpivid_hevc_dpb_plan_s *dpb_plan,
+  struct bcm2711_rpivid_hevc_p_plan_s *plan)
+{
+  struct bcm2711_rpivid_hevc_dpb_plan_s dpb_local;
+  struct bcm2711_rpivid_hevc_p_plan_s local;
+  struct bcm2711_rpivid_bitstream_request_s bitstream;
+  struct bcm2711_rpivid_hevc_prob_request_s probability;
+  struct bcm2711_rpivid_command_entry_s entries[140];
+  uint32_t ctb_size;
+  uint32_t slice_qp;
+  uint32_t needed;
+  uint32_t original_count;
+  uint32_t original_padded;
+  size_t original_used;
+  size_t nal_size;
+  unsigned int index = 0;
+  int ret;
+
+  if (command == NULL || dpb == NULL || sps == NULL || pps == NULL ||
+      slice == NULL || nal == NULL || dpb_plan == NULL || plan == NULL ||
+      pps->sps_id != sps->sps_id || slice->pps_id != pps->pps_id)
+    {
+      return -EINVAL;
+    }
+  if (sps->scaling_list_enabled || sps->pcm_enabled ||
+      sps->separate_colour_plane || sps->chroma_format_idc != 1u ||
+      sps->bit_depth_luma_minus8 != sps->bit_depth_chroma_minus8 ||
+      (sps->bit_depth_luma_minus8 != 0u &&
+       sps->bit_depth_luma_minus8 != 2u) || sps->log2_ctb_size < 3u ||
+      sps->log2_ctb_size > 6u || sps->width == 0 || sps->height == 0)
+    {
+      return -ENOTSUP;
+    }
+  if (slice->bit_size == 0 || (slice->bit_size & 7u) != 0 ||
+      slice->bit_size / 8u > SIZE_MAX ||
+      slice->data_byte_offset >= slice->bit_size / 8u)
+    {
+      return -EINVAL;
+    }
+  needed = bcm2711_rpivid_hevc_p_command_count(sps, pps, slice);
+  if (needed == 0)
+    {
+      return -ENOTSUP;
+    }
+  ret = rpivid_idr_command_check(command, needed);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = bcm2711_rpivid_hevc_dpb_prepare(dpb, sps, pps, slice, &dpb_local);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  memset(&local, 0, sizeof(local));
+  ret = rpivid_p_slice_messages(pps, slice, &dpb_local, local.messages,
+                                &local.message_count);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (57u + local.message_count != needed)
+    {
+      return -EUCLEAN;
+    }
+
+  ctb_size = 1u << sps->log2_ctb_size;
+  local.ctb_width = (sps->width + ctb_size - 1u) >> sps->log2_ctb_size;
+  local.ctb_height = (sps->height + ctb_size - 1u) >> sps->log2_ctb_size;
+  slice_qp = (uint32_t)(26 + pps->init_qp_minus26 + slice->slice_qp_delta);
+  if (local.ctb_width == 0 || local.ctb_height == 0 ||
+      local.ctb_width > 64u || local.ctb_height > 64u || slice_qp > 51u)
+    {
+      return -ERANGE;
+    }
+  local.slice_const =
+    ((5u - slice->five_minus_max_num_merge_cand) << 0) |
+    (((uint32_t)slice->num_ref_idx_l0_active_minus1 + 1u) << 4) |
+    (1u << 12) | ((uint32_t)slice->sao_luma << 14) |
+    ((uint32_t)slice->sao_chroma << 15);
+  {
+    uint32_t width_value = (sps->width & (ctb_size - 1u)) == 0 ?
+      ctb_size : (sps->width & (ctb_size - 1u));
+    uint32_t height_value = (sps->height & (ctb_size - 1u)) == 0 ?
+      ctb_size : (sps->height & (ctb_size - 1u));
+
+    local.slice_const |= (width_value << 17) | (height_value << 24);
+  }
+  local.final_status = UINT32_C(1) |
+                       ((local.ctb_width - 1u) << 5) |
+                       ((local.ctb_height - 1u) << 18);
+
+  memset(&bitstream, 0, sizeof(bitstream));
+  nal_size = (size_t)(slice->bit_size / 8u);
+  bitstream.data = nal;
+  bitstream.data_size = nal_size;
+  bitstream.byte_offset = slice->data_byte_offset;
+  bitstream.bit_size = slice->bit_size;
+  bitstream.dma_address = dma_address;
+  bitstream.use_emulation_prevention = true;
+  probability.slice_type = BCM2711_RPIVID_HEVC_SLICE_P;
+  probability.cabac_init_flag = slice->cabac_init_flag;
+  probability.slice_qp = (uint8_t)slice_qp;
+  original_count = command->count;
+  original_padded = command->padded_bytes;
+  original_used = bounce == NULL ? 0 : bounce->used;
+
+  ret = bcm2711_rpivid_bitstream_append(command, bounce, &bitstream, NULL);
+  if (ret == 0)
+    {
+      ret = bcm2711_rpivid_hevc_probability_append(command, &probability,
+                                                   NULL);
+    }
+  if (ret < 0)
+    {
+      goto rollback;
+    }
+
+  index = 0;
+  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
+    { BCM2711_RPIVID_CMD_REG_SLICECMDS, local.message_count };
+  for (uint32_t message = 0; message < local.message_count; message++)
+    {
+      entries[index++] = (struct bcm2711_rpivid_command_entry_s)
+        { BCM2711_RPIVID_CMD_SLICE_MSG_FIRST + 4u * message,
+          local.messages[message] };
+    }
+  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
+    { BCM2711_RPIVID_CMD_REG_SPS0,
+      ((uint32_t)(sps->log2_min_luma_coding_block_size_minus3 + 3u) << 0) |
+      ((uint32_t)sps->log2_ctb_size << 4) |
+      ((uint32_t)(sps->log2_min_luma_transform_block_size_minus2 + 2u) << 8) |
+      ((uint32_t)(sps->log2_min_luma_transform_block_size_minus2 + 2u +
+                  sps->log2_diff_max_min_luma_transform_block_size) << 12) |
+      ((uint32_t)(sps->bit_depth_luma_minus8 + 8u) << 16) |
+      ((uint32_t)(sps->bit_depth_chroma_minus8 + 8u) << 20) |
+      (sps->max_transform_hierarchy_depth_intra << 24) |
+      (sps->max_transform_hierarchy_depth_inter << 28) };
+  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
+    { BCM2711_RPIVID_CMD_REG_SPS1,
+      UINT32_C(1) | (UINT32_C(1) << 4) | (UINT32_C(3) << 8) |
+      (UINT32_C(3) << 12) | ((uint32_t)sps->chroma_format_idc << 16) |
+      ((uint32_t)sps->amp_enabled << 18) |
+      ((uint32_t)sps->pcm_enabled << 19) |
+      ((uint32_t)sps->scaling_list_enabled << 20) |
+      ((uint32_t)sps->strong_intra_smoothing_enabled << 21) };
+  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
+    { BCM2711_RPIVID_CMD_REG_PPS,
+      ((uint32_t)(sps->log2_ctb_size - pps->diff_cu_qp_delta_depth) << 0) |
+      ((uint32_t)pps->cu_qp_delta_enabled << 4) |
+      ((uint32_t)pps->transquant_bypass_enabled << 5) |
+      ((uint32_t)pps->transform_skip_enabled << 6) |
+      ((uint32_t)pps->sign_data_hiding_enabled << 7) |
+      (((uint32_t)((pps->cb_qp_offset + slice->cb_qp_offset) & 255)) << 8) |
+      (((uint32_t)((pps->cr_qp_offset + slice->cr_qp_offset) & 255)) << 16) |
+      ((uint32_t)pps->constrained_intra_pred << 24) };
+  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
+    { BCM2711_RPIVID_CMD_REG_SLICESTART, 0u };
+  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
+    { BCM2711_RPIVID_CMD_REG_TILESTART, 0u };
+  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
+    { BCM2711_RPIVID_CMD_REG_TILEEND,
+      (local.ctb_width - 1u) | ((local.ctb_height - 1u) << 16) };
+  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
+    { BCM2711_RPIVID_CMD_REG_BEGINTILEEND,
+      (local.ctb_width - 1u) | ((local.ctb_height - 1u) << 16) };
+  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
+    { BCM2711_RPIVID_CMD_REG_SLICE, local.slice_const };
+  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
+    { BCM2711_RPIVID_CMD_REG_QP,
+      6u * sps->bit_depth_luma_minus8 + slice_qp };
+  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
+    { BCM2711_RPIVID_CMD_REG_MODE,
+      UINT32_C(0x0000ffff) | (UINT32_C(1) << 17) |
+      (UINT32_C(1) << 18) };
+  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
+    { BCM2711_RPIVID_CMD_REG_CONTROL, 0u };
+  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
+    { BCM2711_RPIVID_CMD_REG_STATUS, local.final_status };
+  ret = bcm2711_rpivid_command_append_batch(command, entries, index);
+  if (ret < 0)
+    {
+      goto rollback;
+    }
+  local.commands = needed;
+  *dpb_plan = dpb_local;
+  *plan = local;
+  return 0;
+
+rollback:
+  command->count = original_count;
+  command->padded_bytes = original_padded;
+  if (bounce != NULL)
+    {
+      bounce->used = original_used;
+    }
+  return ret;
+}

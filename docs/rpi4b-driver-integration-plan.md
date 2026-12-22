@@ -2509,3 +2509,24 @@ P-slice活动L0参考数、列表修改位、CABAC init、collocated索引、完
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-slice-20261222-arm64`。
 尚未在真机提交非IDR或P帧，`hardware_verified=false`；下一步实现参考面存储、
 DPB选择与P/B硬件作业。
+
+
+2026-12-22 BCM2711 RPiVid HEVC DPB与P参考规划：新增1..16槽固定表面池，校验地址/大小/aux
+互不重叠，派生带MSB回绕的完整POC，按完整POC匹配显式short-term RPS，构造负向在前
+的L0顺序、no_backward_prediction、collocated L0及aux、复用槽与generation原子提交；
+输出释放保留仍被引用的槽，IDR no-output清空旧输出，缺参考/满池/旧计划均不改状态。
+新增真实x265 P基线作业：11条slice消息、68条phase-1命令，编码DPB槽、参考POC、
+加权分母/派生权重与裁剪后的chroma偏移；关闭加权时为5条消息/62条命令。phase-2
+新增16槽参考映射与完整CURRPOC/collocated aux，真实P规划为80条寄存器写并保留
+原IDR API。18份反向控制使RPiVid累计179份；媒体/GPU/配置/冒烟回归通过。四组
+ARM64 evidence中命令870源文件ELF/raw为
+`75a0e99c6a5bebefd5aec806c5c7866549164b1413abf9e58903b6bdba546938` /
+`1344bb4c419c6acd65a8549760b2826e48339f550c4bf27f50df6b6d3f92aaed`，
+解码875源文件为
+`907d97b0bc74c9e0282debc7906dc1336b69a893a0049395064f77df7af0c491` /
+`bba94516bf41484ca8d0dd4db91ee83088fbf97279035971318f2a53452710b6`；
+命令/解码RPiVid符号210/257，默认硬件/QEMU各834源文件且零符号，四ELF无未解析
+符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dpb-p-20261222-arm64`。
+job runner尚无多表面工作区并保持IDR-only，显示重排和B-slice未实现，真机未执行，
+`hardware_verified=false`；下一步把DPB表面池接入runner和板级缓冲。

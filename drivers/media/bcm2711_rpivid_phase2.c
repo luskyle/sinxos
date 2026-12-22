@@ -50,13 +50,14 @@ static void rpivid_phase2_add(struct bcm2711_rpivid_phase2_plan_s *plan,
   plan->count++;
 }
 
-int bcm2711_rpivid_phase2_prepare(
+static int rpivid_phase2_prepare_internal(
   const struct bcm2711_rpivid_hevc_sps_s *sps,
   const struct bcm2711_rpivid_hevc_pps_s *pps,
   const struct bcm2711_rpivid_hevc_slice_s *slice,
   const struct bcm2711_rpivid_phase1_plan_s *phase1,
   const struct bcm2711_rpivid_phase2_output_s *output,
   const struct bcm2711_rpivid_phase2_aux_s *aux,
+  const struct bcm2711_rpivid_phase2_references_s *references,
   struct bcm2711_rpivid_phase2_plan_s *plan)
 {
   struct bcm2711_rpivid_phase2_plan_s local;
@@ -69,6 +70,7 @@ int bcm2711_rpivid_phase2_prepare(
   uint64_t aux_stride = 0;
   uint64_t aux_size = 0;
   uint32_t config2;
+  uint64_t collocated_aux = 0;
   unsigned int reference;
 
   if (sps == NULL || pps == NULL || slice == NULL || phase1 == NULL ||
@@ -79,14 +81,44 @@ int bcm2711_rpivid_phase2_prepare(
     {
       return -EINVAL;
     }
-  if ((slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_IDR_W_RADL &&
-       slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_IDR_N_LP) ||
-      slice->slice_type != 2u || !slice->first_slice_segment_in_pic ||
+  if (!slice->first_slice_segment_in_pic ||
+      slice->dependent_slice_segment ||
       sps->scaling_list_enabled || sps->pcm_enabled ||
       sps->separate_colour_plane || sps->chroma_format_idc != 1u ||
       sps->bit_depth_luma_minus8 != sps->bit_depth_chroma_minus8 ||
       (sps->bit_depth_luma_minus8 != 0u &&
        sps->bit_depth_luma_minus8 != 2u))
+    {
+      return -ENOTSUP;
+    }
+  if (slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_IDR_W_RADL ||
+      slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_IDR_N_LP)
+    {
+      if (slice->slice_type != 2u ||
+          (references != NULL &&
+           (references->valid_mask != 0 || references->current_poc != 0)))
+        {
+          return slice->slice_type != 2u ? -ENOTSUP : -EINVAL;
+        }
+    }
+  else if ((slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_TRAIL_N ||
+            slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_TRAIL_R) &&
+           (slice->slice_type == 1u || slice->slice_type == 2u) &&
+           references != NULL)
+    {
+      if (slice->slice_type == 1u && slice->slice_temporal_mvp_enabled &&
+          (references->collocated_index >= 16u ||
+           (references->valid_mask &
+            (UINT16_C(1) << references->collocated_index)) == 0))
+        {
+          return references->valid_mask == 0 ? -ENODATA : -ERANGE;
+        }
+      if (slice->slice_type == 2u && slice->slice_temporal_mvp_enabled)
+        {
+          return -ENOTSUP;
+        }
+    }
+  else
     {
       return -ENOTSUP;
     }
@@ -140,6 +172,44 @@ int bcm2711_rpivid_phase2_prepare(
           return -EINVAL;
         }
     }
+  if (references != NULL)
+    {
+      for (reference = 0; reference < BCM2711_RPIVID_PHASE2_REFERENCES;
+           reference++)
+        {
+          const struct bcm2711_rpivid_phase2_reference_s *input =
+            &references->reference[reference];
+
+          if ((references->valid_mask & (UINT16_C(1) << reference)) == 0)
+            {
+              continue;
+            }
+          if (input->size < minimum_size || input->size > SURFACE_LIMIT ||
+              !rpivid_phase2_range(input->address, input->size) ||
+              !rpivid_phase2_range(input->address + chroma_offset,
+                                   input->size - chroma_offset))
+            {
+              return -ERANGE;
+            }
+        }
+      if (slice->slice_temporal_mvp_enabled)
+        {
+          const struct bcm2711_rpivid_phase2_reference_s *collocated =
+            &references->reference[references->collocated_index];
+
+          if (collocated->aux_size < aux_size ||
+              !rpivid_phase2_range(collocated->aux_address,
+                                   collocated->aux_size))
+            {
+              return -ERANGE;
+            }
+          collocated_aux = collocated->aux_address;
+        }
+    }
+  else if (slice->slice_temporal_mvp_enabled)
+    {
+      return -EINVAL;
+    }
 
   config2 = ((uint32_t)(sps->bit_depth_luma_minus8 + 8u) << 0) |
             ((uint32_t)(sps->bit_depth_chroma_minus8 + 8u) << 4) |
@@ -176,25 +246,39 @@ int bcm2711_rpivid_phase2_prepare(
   rpivid_phase2_add(&local, OUTCSTRIDE, local.frame_stride_encoded);
   for (reference = 0; reference < 16; reference++)
     {
+      uint64_t reference_address = output->address;
+
+      if (references != NULL &&
+          (references->valid_mask & (UINT16_C(1) << reference)) != 0)
+        {
+          reference_address = references->reference[reference].address;
+        }
       rpivid_phase2_add(&local, REFBASE + 16u * reference,
-                        (uint32_t)(output->address >> 6));
+                        (uint32_t)(reference_address >> 6));
       rpivid_phase2_add(&local, REFBASE + 16u * reference + 4u,
                         local.frame_stride_encoded);
       rpivid_phase2_add(&local, REFBASE + 16u * reference + 8u,
-                        (uint32_t)((output->address + chroma_offset) >> 6));
+                        (uint32_t)((reference_address + chroma_offset) >> 6));
       rpivid_phase2_add(&local, REFBASE + 16u * reference + 12u,
                         local.frame_stride_encoded);
     }
   rpivid_phase2_add(&local, CONFIG2, config2);
   rpivid_phase2_add(&local, FRAMESIZE,
                     (sps->height << 16) | (sps->width & 0xffffu));
-  rpivid_phase2_add(&local, CURRPOC, 0u);
+  rpivid_phase2_add(&local, CURRPOC,
+                    references == NULL ? 0u :
+                    (uint32_t)references->current_poc);
   rpivid_phase2_add(&local, COLSTRIDE, local.colmv_stride_encoded);
   rpivid_phase2_add(&local, MVSTRIDE, local.colmv_stride_encoded);
   rpivid_phase2_add(&local, MVBASE,
                     sps->temporal_mvp_enabled ?
                     (uint32_t)(aux->address >> 6) : 0u);
   rpivid_phase2_add(&local, COLBASE, 0u);
+  if (collocated_aux != 0)
+    {
+      local.writes[local.count - 1u].value =
+        (uint32_t)(collocated_aux >> 6);
+    }
   rpivid_phase2_add(&local, NUMROWS, local.num_rows);
   if (local.count != BCM2711_RPIVID_PHASE2_WRITES)
     {
@@ -202,6 +286,37 @@ int bcm2711_rpivid_phase2_prepare(
     }
   *plan = local;
   return 0;
+}
+
+int bcm2711_rpivid_phase2_prepare(
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  const struct bcm2711_rpivid_phase1_plan_s *phase1,
+  const struct bcm2711_rpivid_phase2_output_s *output,
+  const struct bcm2711_rpivid_phase2_aux_s *aux,
+  struct bcm2711_rpivid_phase2_plan_s *plan)
+{
+  return rpivid_phase2_prepare_internal(sps, pps, slice, phase1, output, aux,
+                                        NULL, plan);
+}
+
+int bcm2711_rpivid_phase2_prepare_references(
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  const struct bcm2711_rpivid_phase1_plan_s *phase1,
+  const struct bcm2711_rpivid_phase2_output_s *output,
+  const struct bcm2711_rpivid_phase2_aux_s *aux,
+  const struct bcm2711_rpivid_phase2_references_s *references,
+  struct bcm2711_rpivid_phase2_plan_s *plan)
+{
+  if (references == NULL)
+    {
+      return -EINVAL;
+    }
+  return rpivid_phase2_prepare_internal(sps, pps, slice, phase1, output, aux,
+                                        references, plan);
 }
 
 int bcm2711_rpivid_phase2_initialize(
@@ -239,7 +354,7 @@ static int rpivid_phase2_fault(struct bcm2711_rpivid_phase2_s *session,
   return error;
 }
 
-int bcm2711_rpivid_phase2_start(
+static int rpivid_phase2_start_internal(
   struct bcm2711_rpivid_phase2_s *session,
   const struct bcm2711_rpivid_hevc_sps_s *sps,
   const struct bcm2711_rpivid_hevc_pps_s *pps,
@@ -247,6 +362,7 @@ int bcm2711_rpivid_phase2_start(
   const struct bcm2711_rpivid_phase1_plan_s *phase1,
   const struct bcm2711_rpivid_phase2_output_s *output,
   const struct bcm2711_rpivid_phase2_aux_s *aux,
+  const struct bcm2711_rpivid_phase2_references_s *references,
   const struct bcm2711_rpivid_irq_s *irq)
 {
   struct bcm2711_rpivid_phase2_plan_s plan;
@@ -269,8 +385,8 @@ int bcm2711_rpivid_phase2_start(
     {
       return -EBUSY;
     }
-  ret = bcm2711_rpivid_phase2_prepare(sps, pps, slice, phase1, output, aux,
-                                      &plan);
+  ret = rpivid_phase2_prepare_internal(sps, pps, slice, phase1, output, aux,
+                                       references, &plan);
   if (ret < 0)
     {
       return ret;
@@ -299,6 +415,39 @@ int bcm2711_rpivid_phase2_start(
         }
     }
   return 0;
+}
+
+int bcm2711_rpivid_phase2_start(
+  struct bcm2711_rpivid_phase2_s *session,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  const struct bcm2711_rpivid_phase1_plan_s *phase1,
+  const struct bcm2711_rpivid_phase2_output_s *output,
+  const struct bcm2711_rpivid_phase2_aux_s *aux,
+  const struct bcm2711_rpivid_irq_s *irq)
+{
+  return rpivid_phase2_start_internal(session, sps, pps, slice, phase1,
+                                      output, aux, NULL, irq);
+}
+
+int bcm2711_rpivid_phase2_start_references(
+  struct bcm2711_rpivid_phase2_s *session,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  const struct bcm2711_rpivid_phase1_plan_s *phase1,
+  const struct bcm2711_rpivid_phase2_output_s *output,
+  const struct bcm2711_rpivid_phase2_aux_s *aux,
+  const struct bcm2711_rpivid_phase2_references_s *references,
+  const struct bcm2711_rpivid_irq_s *irq)
+{
+  if (references == NULL)
+    {
+      return -EINVAL;
+    }
+  return rpivid_phase2_start_internal(session, sps, pps, slice, phase1,
+                                      output, aux, references, irq);
 }
 
 int bcm2711_rpivid_phase2_poll(struct bcm2711_rpivid_phase2_s *session)

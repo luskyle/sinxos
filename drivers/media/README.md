@@ -294,8 +294,8 @@ deblocking overrides, loop filter and WPP/tile entry points. Exactly aligned
 header bits must be followed by slice data; output records its byte offset,
 segment address and NAL bit size. B-slices, reference-list modification,
 long-term refs, predicted RPS, reserved NAL types and unsupported extensions
-fail without publishing. The hardware job remains IDR-only until reference
-picture storage and DPB selection exist.
+fail without publishing. The runtime job runner remains IDR-only; the low-level
+DPB and P job API is implemented below.
 
 ASan/UBSan checks synthetic I/P headers, local and SPS-selected RPS, two L0
 references, every P field, weighted-prediction values, limits, alignment,
@@ -315,6 +315,53 @@ Default hardware/QEMU each contain 834 files, zero RPiVid symbols and no
 unresolved symbols; all four ELFs have empty `nm -u`. Evidence is archived at
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-slice-20261222-arm64`.
 No non-IDR or P-picture has been submitted to RPiVid (`hardware_verified=false`).
+
+## DPB selection and P reference program
+
+`bcm2711_rpivid_hevc_dpb.c` owns a fixed pool of one to 16 non-overlapping,
+64-byte-aligned RPiVid output slots with optional auxiliary storage. Preparation
+is side-effect free: it derives the full POC including MSB wrap, validates every
+short-term RPS picture by full POC, preserves negative-before-positive L0 order,
+computes `no_backward_prediction`, resolves the collocated L0 reference and its
+auxiliary surface, and reserves a reusable output slot. Commit validates the
+plan generation, drops prior pictures according to an IDR reset, retains every
+current RPS picture and marks the current picture reference/output state.
+Releasing output keeps referenced pictures resident; stale plans and missing or
+overlapping surfaces fail atomically.
+
+The baseline single-slice P path in `bcm2711_rpivid_hevc_job.c` accepts only a
+first independent TRAIL P-slice without tiles or WPP. It derives the Linux
+RPiVid command word, DPB-slot/POC reference descriptors, `no_backward_prediction`,
+collocated flag, weighted-prediction words and filter/QP words. For the real
+x265 P frame this produces 11 slice messages and 68 phase-1 commands. The
+weighted table emits derived luma/chroma weights and clipped H.265 chroma
+offsets; weighted prediction disabled produces five messages and 62 commands.
+
+`bcm2711_rpivid_phase2_prepare_references()` and its start wrapper consume the
+same 16-slot mapping. Valid reference slots fill REFBASE with their Y/C base
+addresses, unused slots keep the current-output alias, CURRPOC receives the
+full signed POC, and COLBASE receives the selected collocated auxiliary
+address while MVBASE receives the current output auxiliary. The original
+IDR-only prepare/start APIs remain compatible.
+
+ASan/UBSan covers real IDR-to-P progression, two-reference L0 order and
+collocated selection, POC wrap, output release/reuse, IDR no-output flushing,
+stale plans, missing and overlapping surfaces, non-reference pictures,
+weighted/unweighted P commands, capacity rejection and the complete 80-write
+phase-2 mapping. Eighteen new reverse controls bring RPiVid to 179. Command
+evidence contains 870 source files with ELF/raw SHA-256
+`75a0e99c6a5bebefd5aec806c5c7866549164b1413abf9e58903b6bdba546938` and
+`1344bb4c419c6acd65a8549760b2826e48339f550c4bf27f50df6b6d3f92aaed`;
+decode evidence contains 875 files with
+`907d97b0bc74c9e0282debc7906dc1336b69a893a0049395064f77df7af0c491` and
+`bba94516bf41484ca8d0dd4db91ee83088fbf97279035971318f2a53452710b6`.
+The command and decode ELFs contain 210 and 257 RPiVid symbols; default
+hardware/QEMU each contain 834 files, zero RPiVid symbols and no unresolved
+symbols. The archived record is
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dpb-p-20261222-arm64`.
+The runtime runner still lacks a multi-surface workspace and remains IDR-only;
+no P picture or reference surface has been executed on hardware
+(`hardware_verified=false`).
 
 ## Executable baseline IDR phase-1 job
 
@@ -577,7 +624,9 @@ No arbitrary-start tile stream has run on hardware
 SPS temporal MVP is enabled, the COL128 auxiliary size/address. It emits the
 Linux-compatible 80-write order: PU/coefficient reads, Y/C/stride, 16 reference
 slots, CONFIG2/FRAMESIZE/CURRPOC, COL/MV stride/base, and NUMROWS last. The
-native Pi 4B adapter whitelists exactly those output/reference/config offsets.
+reference-aware entry point replaces the safe same-output reference aliases with
+DPB slot addresses and supplies the full POC and collocated auxiliary address.
+The native Pi 4B adapter whitelists exactly those output/reference/config offsets.
 Start snapshots active2 IRQ; completion requires a new dispatch. Pre-start
 failure can recover safely, while final-write failure, timeout or bad IRQ state
 retain busy/FAULT.
