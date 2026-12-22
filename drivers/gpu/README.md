@@ -408,3 +408,6 @@ reset/背景/DList/enable-last顺序、健康还原、预检读失败、编程�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hvs-core-20261223-arm64`；
 尚无真机执行或物理像素验收，`hardware_verified=false`，全部20类硬件目标仍
 未完成。
+
+核心另外公开只读的`bcm2711_hvs_validate_framebuffer`，使板级层能在取得
+时钟或写MMIO前完成同一套格式、范围、对齐、stride和32位地址跨度检查。

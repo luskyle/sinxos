@@ -322,6 +322,8 @@ inactive，不要求有效provider。活动节点必须位于已启用`i2c0mux`�
 无资源符号。尚无GPIO上电、真实I²C绑定、模式表、CSI DMA或真机摄像头验收，
 `hardware_verified=false`。
 
+
+
 摄像头联合采集阶段（2026-12-23）：`RASPI4B_CAMERA_CAPTURE` 显式绑定一个已识别、
 已配置、未stream的camera probe与空闲Unicam controller，不自动初始化任何一方。
 start由传感器固定模式生成Unicam窗口/stride/data-lanes/RAW10/unpack-pack及非连续
@@ -538,3 +540,15 @@ clock、IRQ或固件，只在完整通过后原子发布。29个DTB场景（含�
 9份反向控制、Clean `--hvs` 846步ARM64镜像及强制7 API ELF通过；尚无HVS
 直接MMIO、core clock会话、PixelValve、HVS IRQ或真机显示，
 `hardware_verified=false`。
+
+HVS显式会话阶段（2026-12-23）：新增默认关闭的`RASPI4B_HVS`，只在已验证
+HVS资源active时绑定firmware core clock和HVS5核心，初始化不访问MMIO、时钟
+或IRQ。直接MMIO仅放行HVS控制寄存器白名单及`0x4000..0x7fff` DList窗口。
+start先在取得时钟前复用核心framebuffer预检，再初始化/取得firmware clock
+状态会话、保留原状态并按需开启，最后启动扫描；任何HVS写入都发生在clock
+enable之后。stop先禁用和还原HVS，再恢复原clock状态；recover按HVS→clock
+正向清理。模型覆盖窗口拒绝、绑定/参数拒绝、clock init/acquire/set故障、
+HVS写腐蚀、clock restore故障、分段恢复和中断上下文拒绝；9份反向控制、
+完整video回归、Clean `--hvs` 857步ARM64镜像及强制14 API ELF通过。firmware
+core clock为独占会话，当前与Unicam共用clock4时不能并发持有；尚无PixelValve、
+HVS IRQ、帧缓冲分配或真机像素，`hardware_verified=false`。

@@ -1643,6 +1643,8 @@ ELF链接通过且强制ELF未解析符号为空、普通镜像无入口。尚�
 termios/阻塞唤醒/poll/行规则、TX IRQ/DMA、UART PWM/调制或真机GIC/串口证据，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
 
+
+
 2026-12-22 UART2..5 late-init注册：新增默认关闭的
 `RASPI4B_UART_MANAGER_BOOT`，在固件/CPRMAN初始化后以固定48 MHz上限和
 250..500 MHz APB范围初始化唯一管理器并注册FDT已启用设备的原始独占节点。
@@ -3588,3 +3590,12 @@ IRQ129高电平、唯一firmware clock id4，且当前层拒绝未拥有的power
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hvs-resources-20261223-arm64`。
 尚无HVS直接MMIO与core clock事务、PixelValve、HVS IRQ或真机像素，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-23 HVS时钟/MMIO会话：新增默认关闭的`RASPI4B_HVS`，把active HVS
+资源、firmware core clock状态会话和HVS5核心组合为显式事务。start先在claim
+前复用framebuffer预检，再acquire/preserve/enable clock 4，之后才写HVS；stop
+先还原HVS再恢复clock，故障分段前进。直接MMIO只允许控制寄存器和DList区。
+9份反向控制、完整video回归、Clean `--hvs` 857步和强制14 API ELF通过；证据
+位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hvs-session-20261223-arm64`。
+独占core clock当前排斥并发Unicam；尚无HVS IRQ、PixelValve、帧缓冲分配和
+真机像素，`hardware_verified=false`，全部20类硬件目标仍未完成。

@@ -48,6 +48,13 @@ present/inactive。29场景、9份反向控制、完整video回归、846步ARM64
 7 API ELF通过；尚无板级MMIO/core clock事务、PixelValve、HVS IRQ或真机
 像素，第18项与全部20类硬件仍未完成。
 
+HVS时钟/MMIO补充（2026-12-23）：`RASPI4B_HVS`已把active资源、独占firmware
+core clock状态会话和HVS5核心连接为显式事务；start在claim前验证framebuffer，
+clock启用先于所有HVS写，stop按HVS→clock还原，直接MMIO只有控制寄存器与
+DList白名单。9份反向控制、完整video回归、Clean ARM64 857步及强制14 API
+ELF通过。core clock暂不能与Unicam共享持有；尚无HVS IRQ、PixelValve、KMS、
+帧缓冲分配或真机像素，全部20类硬件仍未完成。
+
 USB 后续依赖补充：已实现仅针对匹配事件的 EP0 STALL 显式恢复，
 Reset/Stopped→最近 HS TT 双向清理→Set TR Dequeue→完整地址/DCS/
 Stopped 校验后才重建 ring 和归还失败 span；119 次成功会话、

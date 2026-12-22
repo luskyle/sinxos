@@ -3294,6 +3294,8 @@ present/inactive。9份源码反向控制全部被拒绝；完整video回归、`
 ARM64 846步镜像和强制7 API ELF通过，默认/普通镜像无自动入口。尚无HVS
 MMIO/clock会话、PixelValve、IRQ或真机像素，`hardware_verified=false`。
 
+
+
 Pi 4B SPI节点与late-init注册回归（2026-12-22）：新增`test_spi_node.c`，
 直接链接真实`spi_dev.c`、`raspi4b_spi_node.c`与可控board/bus桩，覆盖
 normal总线0/3/4/5/6及SPI2拒绝、250..500MHz范围、稳定设备ID
@@ -4312,3 +4314,12 @@ reset→尺寸→背景→DList→enable-last写入顺序；覆盖尺寸/stride/
 `--hvs` Clean ARM64构建845步、普通/强制6 API ELF零未解析及默认/普通镜像
 隔离通过。尚无HVS板级资源、clock/power/IRQ、PixelValve、KMS或真机像素，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+Pi 4B HVS时钟/MMIO会话回归（2026-12-23）：`test_raspi4b_hvs.c`验证active
+资源绑定、HVS控制/DList白名单、错误framebuffer在claim前拒绝、clock
+init/acquire/enable先于HVS写入、HVS disable/restore先于clock restore、
+写腐蚀/clock失败/停止失败的分段恢复和中断上下文拒绝。9份源码反向控制
+全部被拒绝；完整video回归、Clean `--hvs` 857步ARM64镜像及强制14 API ELF
+通过，默认/普通镜像无HVS自动入口。显式镜像包含firmware discovery/clock
+provider但不调用HVS会话；独占core clock共享限制、PixelValve/IRQ和真机像素
+仍缺，`hardware_verified=false`。

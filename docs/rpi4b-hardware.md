@@ -8617,6 +8617,8 @@ raw镜像 `591a1633c729e4e03974f85628b8c65e8d2c8e9315c5ca4d6a5aa9813c6aa104`，
 5..7位/校验/停止位、软件流控、UART PWM/调制及真机termios/收发仍未完成，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
 
+
+
 2026-12-22：PL011帧格式与termios映射。核心新增显式格式配置，支持5..8数据位、
 无/偶/奇/stick校验、1/2停止位并精确映射WLEN/PEN/EPS/SPS/STP2；校验关闭时
 拒绝odd/stick，原8N1 configure保留为包装。总线、板级和管理器透传格式配置，
@@ -10918,3 +10920,17 @@ Linux v6.6 `vc4_regs.h`/`vc4_hvs.c`/`vc4_plane.c`/`vc4_crtc.c`的SHA-256为
 `45871ba91ae4251634cf7497a23a818ed60b48cc6fb14e661ca7ca37ea51a067`。
 尚无HVS MMIO/core clock会话、PixelValve时序、HVS IRQ或真机像素，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-23 Pi 4B HVS显式时钟/MMIO会话：新增默认关闭的`RASPI4B_HVS`。
+初始化只绑定active资源、firmware core clock与HVS5核心；直接MMIO严格放行
+HVS控制寄存器和`0x4000..0x7fff` DList区。start先在取得时钟前验证
+framebuffer，再初始化并独占core clock 4、保留原状态、按需开启，随后才向
+HVS写入；stop先禁用/还原HVS再恢复clock，失败保留各层供正向恢复。9份源码
+反向控制、完整video回归、Clean `--hvs` 857步、强制14 API ELF零未解析和
+默认/普通镜像隔离通过。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hvs-session-20261223-arm64`，
+强制ELF/raw SHA-256为
+`57b6f6c299bd043a2cb8281c9dfda424af2d9025b9e52db6e8905c7dec8a1e2c` /
+`e2a92d9f2d311940472fee977c981efcab9ff857c57323b5536b3860295660d5`。
+core clock为独占租约，当前不能与Unicam并发持有；尚无HVS IRQ、PixelValve、
+帧缓冲分配或真机像素，`hardware_verified=false`，全部20类硬件仍缺。
