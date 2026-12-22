@@ -6,6 +6,7 @@
 
 #include "sinxos/errno.h"
 #include "sinxos/arch/arch.h"
+#include "sinxos/arch/irq.h"
 #include "sinxos/arch/arm64/barriers.h"
 
 #include "armv8_pmu.h"
@@ -55,6 +56,9 @@ static int native_read(void *context, enum armv8_pmu_register_e reg,
       case ARMV8_PMU_REG_PMOVSCLR:
         *value = read_sysreg(pmovsclr_el0);
         return 0;
+      case ARMV8_PMU_REG_PMINTENSET:
+        *value = read_sysreg(pmintenset_el1);
+        return 0;
       default:
         return -EINVAL;
     }
@@ -97,6 +101,12 @@ static int native_write(void *context, enum armv8_pmu_register_e reg,
       case ARMV8_PMU_REG_PMOVSSET:
         write_sysreg(value, pmovsset_el0);
         break;
+      case ARMV8_PMU_REG_PMINTENSET:
+        write_sysreg(value, pmintenset_el1);
+        break;
+      case ARMV8_PMU_REG_PMINTENCLR:
+        write_sysreg(value, pmintenclr_el1);
+        break;
       default:
         return -EINVAL;
     }
@@ -111,11 +121,25 @@ static unsigned int native_current_cpu(void *context)
   return (unsigned int)up_cpu_index();
 }
 
+static uintptr_t native_irq_save(void *context)
+{
+  (void)context;
+  return (uintptr_t)up_irq_save();
+}
+
+static void native_irq_restore(void *context, uintptr_t flags)
+{
+  (void)context;
+  up_irq_restore((irqstate_t)flags);
+}
+
 static const struct armv8_pmu_ops_s g_native_ops =
 {
   .read = native_read,
   .write = native_write,
-  .current_cpu = native_current_cpu
+  .current_cpu = native_current_cpu,
+  .irq_save = native_irq_save,
+  .irq_restore = native_irq_restore
 };
 
 const struct armv8_pmu_ops_s *armv8_pmu_native_ops(void)

@@ -187,14 +187,26 @@ config RASPI4B_PMU
 	  interrupt descriptors and CPU affinity list without accessing
 	  PMU registers. No automatic boot session is created.
 
+config RASPI4B_PMU_IRQ
+	bool "Route and handle Raspberry Pi 4B PMU overflow interrupts"
+	depends on RASPI4B_PMU && ARCH_ARM64
+	default n
+	---help---
+	  Bind each of the four PMU SPIs to its owning CPU, install an
+	  exclusive handler, and coordinate the group session with the GIC
+	  line. Start enables the line only after the PMU group is armed;
+	  stop masks the line before restoring PMU state. A failed handler or
+	  restore retains FAULT and the masked handler for explicit recovery.
+
 config RASPI4B_PMU_SELFTEST
 	bool "Run the Raspberry Pi 4B PMUv3 counter self-test"
-	depends on RASPI4B_PMU
+	depends on RASPI4B_PMU && RASPI4B_PMU_IRQ && !SUPPRESS_INTERRUPTS
 	default n
 	---help---
 	  Probe the PMU on every configured CPU, measure cycle and CPU-cycle
-	  event counters, provoke and observe the polled overflow bit,
-	  restore the original PMU state and print PMUTEST. Intended for
+	  event counters, provoke the polled overflow bit, then run a
+	  two-event group with a real PMU overflow interrupt routed to each
+	  CPU. Restore the original state and print PMUTEST. Intended for
 	  dedicated test images, not normal boot images.
 
 config RASPI4B_GPIO_SELFTEST

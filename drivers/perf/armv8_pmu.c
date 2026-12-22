@@ -27,7 +27,8 @@ static bool pmu_valid(const struct armv8_pmu_s *pmu)
 {
   return pmu != NULL && pmu->identity == pmu && pmu->ops != NULL &&
          pmu->ops->read != NULL && pmu->ops->write != NULL &&
-         pmu->ops->current_cpu != NULL && pmu->cpu < pmu->cpu_count;
+         pmu->ops->current_cpu != NULL && pmu->ops->irq_save != NULL &&
+         pmu->ops->irq_restore != NULL && pmu->cpu < pmu->cpu_count;
 }
 
 static int pmu_owner_check(const struct armv8_pmu_s *pmu)
@@ -205,8 +206,119 @@ static int pmu_event_restore(struct armv8_pmu_s *pmu)
                          pmu->saved_pmselr);
 }
 
+static int pmu_group_restore(struct armv8_pmu_s *pmu)
+{
+  uint64_t mask;
+  uint64_t interrupt_mask;
+  uint64_t overflow_mask;
+  int ret;
+
+  if (!pmu->group_dirty)
+    {
+      return pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMSELR,
+                             pmu->saved_pmselr);
+    }
+
+  mask = pmu->group_counter_mask;
+  interrupt_mask = pmu->group_interrupt_mask;
+  if (interrupt_mask != 0)
+    {
+      ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMINTENCLR,
+                            interrupt_mask);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+
+  ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMCNTENCLR, mask);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  for (unsigned int counter = 0; counter < pmu->info.counters; counter++)
+    {
+      uint64_t bit = UINT64_C(1) << counter;
+
+      if ((pmu->group_values_saved & bit) == 0)
+        {
+          continue;
+        }
+
+      ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMSELR,
+                            counter);
+      if (ret == 0)
+        {
+          ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMXEVTYPER,
+                                pmu->group_saved_type[counter]);
+        }
+      if (ret == 0)
+        {
+          ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMXEVCNTR,
+                                pmu->group_saved_count[counter]);
+        }
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+
+  ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMCR,
+                        pmu->saved_pmcr);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMOVSCLR, mask);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  overflow_mask = pmu->saved_overflow_mask & mask;
+  if (overflow_mask != 0)
+    {
+      ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMOVSSET,
+                            overflow_mask);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+
+  mask = pmu->saved_pmcntenset & pmu->group_counter_mask;
+  if (mask != 0)
+    {
+      ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMCNTENSET, mask);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+
+  mask = pmu->saved_pmintenset & pmu->group_interrupt_mask;
+  if (mask != 0)
+    {
+      ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMINTENSET, mask);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+
+  return pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMSELR,
+                         pmu->saved_pmselr);
+}
+
 static int pmu_restore(struct armv8_pmu_s *pmu)
 {
+  if (pmu->group_session)
+    {
+      return pmu_group_restore(pmu);
+    }
+
   return pmu->event_session ? pmu_event_restore(pmu) :
                               pmu_cycle_restore(pmu);
 }
@@ -381,7 +493,7 @@ int armv8_pmu_cycle_read(struct armv8_pmu_s *pmu, uint64_t *cycles)
   int ret;
 
   if (!pmu_valid(pmu) || cycles == NULL || pmu->state != ARMV8_PMU_RUNNING ||
-      pmu->event_session)
+      pmu->event_session || pmu->group_session)
     {
       return -EINVAL;
     }
@@ -408,7 +520,7 @@ int armv8_pmu_cycle_stop(struct armv8_pmu_s *pmu, uint64_t *cycles)
   int ret;
 
   if (!pmu_valid(pmu) || cycles == NULL || pmu->state != ARMV8_PMU_RUNNING ||
-      pmu->event_session)
+      pmu->event_session || pmu->group_session)
     {
       return -EINVAL;
     }
@@ -661,8 +773,446 @@ int armv8_pmu_event_stop(struct armv8_pmu_s *pmu, uint64_t *count,
   return 0;
 }
 
+static int pmu_group_sample(struct armv8_pmu_s *pmu,
+                            struct armv8_pmu_group_values_s *values)
+{
+  uint64_t status;
+  uint64_t count;
+  int ret;
+
+  memset(values, 0, sizeof(*values));
+  for (unsigned int counter = 0; counter < pmu->info.counters; counter++)
+    {
+      if ((pmu->group_counter_mask & (UINT64_C(1) << counter)) == 0)
+        {
+          continue;
+        }
+
+      ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMSELR,
+                            counter);
+      if (ret == 0)
+        {
+          ret = pmu->ops->read(pmu->context, ARMV8_PMU_REG_PMXEVCNTR,
+                               &count);
+        }
+      if (ret < 0)
+        {
+          return ret;
+        }
+
+      values->counts[counter] = count;
+    }
+
+  ret = pmu->ops->read(pmu->context, ARMV8_PMU_REG_PMOVSCLR, &status);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  values->overflow_mask =
+    (uint32_t)((status | pmu->group_interrupt_observed) &
+               pmu->group_counter_mask);
+  return 0;
+}
+
+static void pmu_group_clear(struct armv8_pmu_s *pmu)
+{
+  pmu->group_counter_mask = 0;
+  pmu->group_interrupt_mask = 0;
+  pmu->group_interrupt_armed = 0;
+  pmu->group_interrupt_observed = 0;
+  pmu->group_values_saved = 0;
+  pmu->saved_overflow_mask = 0;
+  pmu->group_session = false;
+  pmu->group_dirty = false;
+}
+
+int armv8_pmu_group_start(struct armv8_pmu_s *pmu,
+                          const struct armv8_pmu_event_s *events,
+                          unsigned int event_count,
+                          uint32_t interrupt_mask)
+{
+  uint64_t pmcr;
+  uint64_t pmcntenset;
+  uint64_t pmintenset;
+  uint64_t pmselr;
+  uint64_t overflow;
+  uint64_t type;
+  uint64_t count;
+  uint64_t allowed_mask;
+  uint64_t counter_mask = 0;
+  uintptr_t flags;
+  int saved_ret;
+  int ret;
+
+  if (!pmu_valid(pmu) || events == NULL || event_count == 0 ||
+      event_count > ARMV8_PMU_MAX_COUNTERS ||
+      event_count > pmu->info.counters)
+    {
+      return -EINVAL;
+    }
+
+  flags = pmu->ops->irq_save(pmu->context);
+  ret = pmu_owner_check(pmu);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  if (pmu->state != ARMV8_PMU_READY)
+    {
+      ret = -EINVAL;
+      goto out;
+    }
+
+  allowed_mask = (UINT64_C(1) << pmu->info.counters) - 1u;
+  if ((interrupt_mask & ~allowed_mask) != 0)
+    {
+      ret = -EINVAL;
+      goto out;
+    }
+
+  for (unsigned int i = 0; i < event_count; i++)
+    {
+      uint64_t bit;
+
+      if (events[i].counter >= pmu->info.counters ||
+          events[i].event > ARMV8_PMU_EVENT_MAX)
+        {
+          ret = -EINVAL;
+          goto out;
+        }
+
+      bit = UINT64_C(1) << events[i].counter;
+      if ((counter_mask & bit) != 0)
+        {
+          ret = -EINVAL;
+          goto out;
+        }
+
+      if (!pmu_event_supported(pmu, events[i].event))
+        {
+          ret = -ENOTSUP;
+          goto out;
+        }
+
+      counter_mask |= bit;
+    }
+
+  if ((interrupt_mask & ~counter_mask) != 0)
+    {
+      ret = -EINVAL;
+      goto out;
+    }
+
+  ret = pmu->ops->read(pmu->context, ARMV8_PMU_REG_PMCR, &pmcr);
+  if (ret == 0)
+    {
+      ret = pmu->ops->read(pmu->context, ARMV8_PMU_REG_PMCNTENSET,
+                           &pmcntenset);
+    }
+  if (ret == 0)
+    {
+      ret = pmu->ops->read(pmu->context, ARMV8_PMU_REG_PMINTENSET,
+                           &pmintenset);
+    }
+  if (ret == 0)
+    {
+      ret = pmu->ops->read(pmu->context, ARMV8_PMU_REG_PMSELR, &pmselr);
+    }
+  if (ret == 0)
+    {
+      ret = pmu->ops->read(pmu->context, ARMV8_PMU_REG_PMOVSCLR, &overflow);
+    }
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  pmu->saved_pmcr = pmcr;
+  pmu->saved_pmcntenset = pmcntenset;
+  pmu->saved_pmintenset = pmintenset;
+  pmu->saved_pmselr = pmselr;
+  pmu->saved_overflow_mask = (uint32_t)(overflow & counter_mask);
+  pmu->group_counter_mask = (uint32_t)counter_mask;
+  pmu->group_interrupt_mask = interrupt_mask;
+  pmu->group_interrupt_armed = interrupt_mask;
+  pmu->group_interrupt_observed = 0;
+  pmu->group_values_saved = 0;
+  pmu->group_session = true;
+  pmu->group_dirty = false;
+  pmu->event_session = false;
+  pmu->event_values_saved = false;
+  pmu->session_valid = true;
+
+  for (unsigned int counter = 0; counter < pmu->info.counters; counter++)
+    {
+      uint32_t bit = 1u << counter;
+
+      if ((pmu->group_counter_mask & bit) == 0)
+        {
+          continue;
+        }
+
+      ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMSELR,
+                            counter);
+      if (ret == 0)
+        {
+          ret = pmu->ops->read(pmu->context, ARMV8_PMU_REG_PMXEVTYPER, &type);
+        }
+      if (ret == 0)
+        {
+          ret = pmu->ops->read(pmu->context, ARMV8_PMU_REG_PMXEVCNTR,
+                               &count);
+        }
+      if (ret < 0)
+        {
+          goto rollback;
+        }
+
+      pmu->group_saved_type[counter] = type;
+      pmu->group_saved_count[counter] = count;
+      pmu->group_values_saved |= bit;
+    }
+
+  pmu->group_dirty = true;
+  if (interrupt_mask != 0)
+    {
+      ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMINTENCLR,
+                            interrupt_mask);
+    }
+  if (ret == 0)
+    {
+      ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMCNTENCLR,
+                            counter_mask);
+    }
+  if (ret == 0)
+    {
+      ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMOVSCLR,
+                            counter_mask);
+    }
+
+  for (unsigned int i = 0; ret == 0 && i < event_count; i++)
+    {
+      ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMSELR,
+                            events[i].counter);
+      if (ret == 0)
+        {
+          ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMXEVTYPER,
+                                events[i].event);
+        }
+      if (ret == 0)
+        {
+          ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMXEVCNTR,
+                                events[i].initial_value);
+        }
+    }
+
+  if (ret == 0)
+    {
+      ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMCR,
+                            pmu->saved_pmcr | PMU_PMCR_E);
+    }
+  if (ret == 0 && interrupt_mask != 0)
+    {
+      ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMINTENSET,
+                            interrupt_mask);
+    }
+  if (ret == 0)
+    {
+      ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMCNTENSET,
+                            counter_mask);
+    }
+  if (ret < 0)
+    {
+      goto rollback;
+    }
+
+  pmu->state = ARMV8_PMU_RUNNING;
+  ret = 0;
+  goto out;
+
+rollback:
+  saved_ret = pmu_restore(pmu);
+  if (saved_ret < 0)
+    {
+      pmu->state = ARMV8_PMU_FAULT;
+    }
+  else
+    {
+      pmu_group_clear(pmu);
+      pmu->session_valid = false;
+    }
+
+out:
+  pmu->ops->irq_restore(pmu->context, flags);
+  return ret;
+}
+
+int armv8_pmu_group_read(struct armv8_pmu_s *pmu,
+                         struct armv8_pmu_group_values_s *values)
+{
+  struct armv8_pmu_group_values_s result;
+  uintptr_t flags;
+  int ret;
+
+  if (!pmu_valid(pmu) || values == NULL)
+    {
+      return -EINVAL;
+    }
+
+  flags = pmu->ops->irq_save(pmu->context);
+  ret = pmu_owner_check(pmu);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  if (pmu->state != ARMV8_PMU_RUNNING || !pmu->group_session)
+    {
+      ret = -EINVAL;
+      goto out;
+    }
+
+  ret = pmu_group_sample(pmu, &result);
+  if (ret < 0)
+    {
+      pmu->state = ARMV8_PMU_FAULT;
+      goto out;
+    }
+
+  *values = result;
+  ret = 0;
+
+out:
+  pmu->ops->irq_restore(pmu->context, flags);
+  return ret;
+}
+
+int armv8_pmu_group_interrupt(struct armv8_pmu_s *pmu,
+                              uint32_t *overflow_mask)
+{
+  uint64_t status;
+  uint32_t hit;
+  uintptr_t flags;
+  int ret;
+
+  if (!pmu_valid(pmu) || overflow_mask == NULL)
+    {
+      return -EINVAL;
+    }
+
+  flags = pmu->ops->irq_save(pmu->context);
+  ret = pmu_owner_check(pmu);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  if (pmu->state != ARMV8_PMU_RUNNING || !pmu->group_session ||
+      pmu->group_interrupt_mask == 0)
+    {
+      ret = -EINVAL;
+      goto out;
+    }
+
+  if (pmu->group_interrupt_armed == 0)
+    {
+      *overflow_mask = 0;
+      ret = 0;
+      goto out;
+    }
+
+  ret = pmu->ops->read(pmu->context, ARMV8_PMU_REG_PMOVSCLR, &status);
+  if (ret < 0)
+    {
+      pmu->state = ARMV8_PMU_FAULT;
+      goto out;
+    }
+
+  hit = (uint32_t)status & pmu->group_interrupt_armed;
+  if (hit == 0)
+    {
+      *overflow_mask = 0;
+      ret = 0;
+      goto out;
+    }
+
+  ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMINTENCLR,
+                        pmu->group_interrupt_armed);
+  if (ret == 0)
+    {
+      ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMOVSCLR, hit);
+    }
+  if (ret < 0)
+    {
+      pmu->state = ARMV8_PMU_FAULT;
+      goto out;
+    }
+
+  pmu->group_interrupt_armed = 0;
+  pmu->group_interrupt_observed |= hit;
+  *overflow_mask = hit;
+  ret = 0;
+
+out:
+  pmu->ops->irq_restore(pmu->context, flags);
+  return ret;
+}
+
+int armv8_pmu_group_stop(struct armv8_pmu_s *pmu,
+                         struct armv8_pmu_group_values_s *values)
+{
+  struct armv8_pmu_group_values_s result;
+  uintptr_t flags;
+  int ret;
+
+  if (!pmu_valid(pmu) || values == NULL)
+    {
+      return -EINVAL;
+    }
+
+  flags = pmu->ops->irq_save(pmu->context);
+  ret = pmu_owner_check(pmu);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  if (pmu->state != ARMV8_PMU_RUNNING || !pmu->group_session)
+    {
+      ret = -EINVAL;
+      goto out;
+    }
+
+  ret = pmu_group_sample(pmu, &result);
+  if (ret < 0)
+    {
+      pmu->state = ARMV8_PMU_FAULT;
+      goto out;
+    }
+
+  ret = pmu_restore(pmu);
+  if (ret < 0)
+    {
+      pmu->state = ARMV8_PMU_FAULT;
+      goto out;
+    }
+
+  pmu_group_clear(pmu);
+  pmu->session_valid = false;
+  pmu->state = ARMV8_PMU_READY;
+  *values = result;
+  ret = 0;
+
+out:
+  pmu->ops->irq_restore(pmu->context, flags);
+  return ret;
+}
+
 int armv8_pmu_recover_close(struct armv8_pmu_s *pmu)
 {
+  uintptr_t flags;
   int ret;
 
   if (!pmu_valid(pmu) || pmu->state != ARMV8_PMU_FAULT ||
@@ -671,21 +1221,26 @@ int armv8_pmu_recover_close(struct armv8_pmu_s *pmu)
       return -EINVAL;
     }
 
+  flags = pmu->ops->irq_save(pmu->context);
   ret = pmu_owner_check(pmu);
   if (ret < 0)
     {
-      return ret;
+      goto out;
     }
 
   ret = pmu_restore(pmu);
   if (ret < 0)
     {
-      return ret;
+      goto out;
     }
 
   pmu->session_valid = false;
   pmu->event_session = false;
   pmu->event_values_saved = false;
+  pmu_group_clear(pmu);
   pmu->state = ARMV8_PMU_READY;
-  return 0;
+
+out:
+  pmu->ops->irq_restore(pmu->context, flags);
+  return ret;
 }

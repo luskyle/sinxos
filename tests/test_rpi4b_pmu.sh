@@ -45,7 +45,7 @@ set +e
   sleep 0.5
   printf 'echo pmu-smoke-complete\r'
   sleep 1
-} | timeout 8s "${QEMU_BIN}" \
+} | timeout 20s "${QEMU_BIN}" \
   -machine "raspi4b,dtb=${DTB}" \
   -kernel "${KERNEL}" \
   -device "loader,file=${DTB},addr=0x3ff00000" \
@@ -53,7 +53,7 @@ set +e
 STATUS=$?
 set -e
 
-pattern="PMUTEST PASS cpus=${expected_cpu_mask} configured=${PMU_CPUS} version=[1-3] counters=[0-9]+ implementer=0x41 min_cycles=[1-9][0-9]* max_cycles=[1-9][0-9]* min_events=[1-9][0-9]* max_events=[1-9][0-9]* overflows=${PMU_CPUS} error=0"
+pattern="PMUTEST PASS cpus=${expected_cpu_mask} started=${expected_cpu_mask} configured=${PMU_CPUS} version=[1-3] counters=[0-9]+ implementer=0x41 min_cycles=[1-9][0-9]* max_cycles=[1-9][0-9]* min_events=[1-9][0-9]* max_events=[1-9][0-9]* min_group_events=[1-9][0-9]* max_group_events=[1-9][0-9]* overflows=${PMU_CPUS} group_cpus=${PMU_CPUS} interrupt_overflows=${PMU_CPUS} interrupt_dispatches=[1-9][0-9]* gic_injected=${PMU_CPUS} error=0"
 if [[ "${STATUS}" -ne 124 ]] ||
    ! grep -aEq "${pattern}" "${LOG}" ||
    ! grep -aFq 'SinxOS Raspberry Pi 4B shell ready' "${LOG}" ||

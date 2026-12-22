@@ -12,6 +12,7 @@
 struct raspi4b_pmu_test_result_s
 {
   uint32_t cpu_mask;
+  uint32_t started_cpus;
   uint32_t configured_cpus;
   uint8_t pmu_version;
   uint8_t counters;
@@ -20,7 +21,13 @@ struct raspi4b_pmu_test_result_s
   uint64_t maximum_cycles;
   uint64_t minimum_events;
   uint64_t maximum_events;
+  uint64_t minimum_group_events;
+  uint64_t maximum_group_events;
   uint32_t overflows;
+  uint32_t group_cpus;
+  uint32_t interrupt_overflows;
+  uint32_t interrupt_dispatches;
+  uint32_t injected_interrupts;
   int error;
 };
 

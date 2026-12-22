@@ -1986,6 +1986,21 @@ PMU，取得正周期与 CPU cycles 事件计数，并把事件槽位推到溢�
 两个 ELF 无未解析符号，
 归档在
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-20261222-arm64`。
-下一步扩展同时多事件分组与溢出 IRQ，再评估事件过滤、EL0 访问和 OS perf
-接口；真机周期/事件频率、寄存器影响、溢出中断和长期验收待完成，
-`hardware_verified=false`，全部 20 类硬件目标仍未完成。
+
+2026-12-22 ARM PMUv3 分组与溢出中断：`ARM64_PMU`新增最多31槽位的分组，
+统一保存/恢复PMCR、计数/中断使能、选择、每槽类型/计数和溢出；一次武装整组
+中断，ISR先关闭整组请求、只清命中溢出位并向read/stop合并观察结果，start/
+read/interrupt/stop以本地IRQ回调串行化。新增`RASPI4B_PMU_IRQ`独占绑定并
+路由GIC SPI48–51，先武装PMU后开GIC、先关GIC后恢复，错误屏蔽并保留FAULT
+供显式恢复；当前是一次性整组确认，无自动重装、过滤器、EL0或OS perf接口。
+
+主机新增分组与适配器单核/SMP故障模型、十三份源码/DTB反向控制，完整PMU
+回归通过；单核/四核QEMU取得逐核周期、单事件、双槽位计数并完成中断处理。
+QEMU BCM2838实际把PMU线接PPI7而DTB是SPI48–51，故QEMU构建仅在确认计数器
+溢出后注入对应SPI并报告`gic_injected`，真机构建不注入并等待真实线；该结果
+不证明真机PMU到SPI直连。真实Pi 4B配置ARM64构建链接通过，下一步先在受控
+真机验收真实溢出线、逐核路由、屏蔽/恢复和长期计数，再评估自动重装、过滤
+器、EL0及OS perf接口；完整证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-group-irq-20261222-arm64`。
+证据构建编入851个唯一源文件，两个ELF无未解析符号；
+`hardware_verified=false`，全部20类硬件目标仍未完成。

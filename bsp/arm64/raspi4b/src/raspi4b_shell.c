@@ -2792,21 +2792,31 @@ int sinxos_shell_main(int argc, char *argv[])
 #ifdef CONFIG_RASPI4B_PMU_SELFTEST
   {
     struct raspi4b_pmu_test_result_s result;
-    char line[256];
+    char line[384];
     int test_ret = raspi4b_pmu_selftest(&result);
     int length = snprintf(line, sizeof(line),
-                          "PMUTEST %s cpus=0x%08x configured=%u version=%u "
+                          "PMUTEST %s cpus=0x%08x started=0x%08x configured=%u "
+                          "version=%u "
                           "counters=%u implementer=0x%02x min_cycles=%llu "
                           "max_cycles=%llu min_events=%llu max_events=%llu "
-                          "overflows=%u error=%d\n",
+                          "min_group_events=%llu max_group_events=%llu "
+                          "overflows=%u group_cpus=%u interrupt_overflows=%u "
+                          "interrupt_dispatches=%u gic_injected=%u error=%d\n",
                           test_ret == 0 ? "PASS" : "FAIL", result.cpu_mask,
+                          result.started_cpus,
                           result.configured_cpus, result.pmu_version,
                           result.counters, result.implementer,
                           (unsigned long long)result.minimum_cycles,
                           (unsigned long long)result.maximum_cycles,
                           (unsigned long long)result.minimum_events,
                           (unsigned long long)result.maximum_events,
+                          (unsigned long long)result.minimum_group_events,
+                          (unsigned long long)result.maximum_group_events,
                           result.overflows,
+                          result.group_cpus,
+                          result.interrupt_overflows,
+                          result.interrupt_dispatches,
+                          result.injected_interrupts,
                           test_ret);
     if (length > 0 && (size_t)length < sizeof(line))
       {

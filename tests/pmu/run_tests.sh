@@ -11,7 +11,7 @@ common=(
   -std=c11 -Wall -Wextra -Werror -g
   -fsanitize=address,undefined -fno-omit-frame-pointer
   -I"${root}/tests/pmu/include" -I"${root}"
-  -I"${root}/drivers/perf"
+  -I"${root}/drivers/perf" -I"${root}/bsp/arm64/raspi4b/src"
 )
 
 expect_assert_failure()
@@ -127,6 +127,106 @@ fi
 if ! expect_assert_failure "${tmp}/wrong-pmceid1" \
      "${tmp}/wrong-pmceid1.log"; then
   printf 'Wrong PMCEID1 mapping was not rejected.\n' >&2
+  exit 1
+fi
+
+python3 - "${root}/drivers/perf/armv8_pmu.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "lost-group-interrupt": (
+        "mask = pmu->saved_pmintenset & pmu->group_interrupt_mask;",
+        "mask = 0;",
+    ),
+    "lost-group-count": ("pmu->group_saved_count[counter]);", "0);"),
+    "overbroad-group-interrupt": (
+        "hit = (uint32_t)status & pmu->group_interrupt_armed;",
+        "hit = (uint32_t)status;",
+    ),
+    "lost-observed-overflow": (
+        "pmu->group_interrupt_observed |= hit;",
+        "(void)hit;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in lost-group-interrupt lost-group-count \
+                overbroad-group-interrupt lost-observed-overflow; do
+  "${cc}" "${common[@]}" "${root}/tests/pmu/test_armv8_pmu.c" \
+    "${tmp}/${mutation}.c" -o "${tmp}/${mutation}"
+  if ! expect_assert_failure "${tmp}/${mutation}" \
+       "${tmp}/${mutation}.log"; then
+    printf 'PMU group reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+for mode in single smp; do
+  mode_flags=()
+  if [[ "${mode}" == smp ]]; then
+    mode_flags+=(-DCONFIG_SMP)
+  fi
+  "${cc}" "${common[@]}" "${mode_flags[@]}" \
+    "${root}/tests/pmu/test_raspi4b_pmu_irq.c" \
+    "${root}/drivers/perf/armv8_pmu.c" \
+    "${root}/bsp/arm64/raspi4b/src/raspi4b_pmu_irq.c" \
+    -o "${tmp}/pmu-irq-${mode}"
+  "${tmp}/pmu-irq-${mode}"
+done
+
+python3 - "${root}/bsp/arm64/raspi4b/src/raspi4b_pmu_irq.c" \
+  "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "leak-gic-on-fault": (
+        "up_disable_irq((int)owner->irq);",
+        "(void)owner->irq;",
+    ),
+    "early-gic-enable": (
+        "owner->enabled = true;\n"
+        "  owner->running = true;\n"
+        "  up_enable_irq((int)owner->irq);",
+        "up_enable_irq((int)owner->irq);\n"
+        "  owner->enabled = true;\n"
+        "  owner->running = true;",
+    ),
+    "lost-route-restore": (
+        "up_affinity_irq((int)owner->irq, (cpu_set_t)1u);",
+        "(void)owner;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) >= 1, name
+    (out / f"{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in leak-gic-on-fault early-gic-enable; do
+  "${cc}" "${common[@]}" "${root}/tests/pmu/test_raspi4b_pmu_irq.c" \
+    "${root}/drivers/perf/armv8_pmu.c" "${tmp}/${mutation}.c" \
+    -o "${tmp}/${mutation}"
+  if ! expect_assert_failure "${tmp}/${mutation}" \
+       "${tmp}/${mutation}.log"; then
+    printf 'PMU IRQ adapter reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+"${cc}" "${common[@]}" -DCONFIG_SMP \
+  "${root}/tests/pmu/test_raspi4b_pmu_irq.c" \
+  "${root}/drivers/perf/armv8_pmu.c" "${tmp}/lost-route-restore.c" \
+  -o "${tmp}/lost-route-restore"
+if ! expect_assert_failure "${tmp}/lost-route-restore" \
+     "${tmp}/lost-route-restore.log"; then
+  printf 'Lost PMU IRQ route restore was not rejected.\n' >&2
   exit 1
 fi
 

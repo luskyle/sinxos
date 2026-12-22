@@ -25,7 +25,7 @@
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | CPU 和内存                   | **真机部分验证，QEMU 四核通过**：单核 CLI 从 SD 装载成功，检查了 U-Boot RAM/保留区和基本堆统计；默认配置仍为单核。显式 `--smp` 按运行时 DTB 的 `0xd8/e0/e8/f0` spin-table 槽位启动四核，已修正次级核空闲栈顶并完成 QEMU 四核调度、定时唤醒、自旋锁和重启自检；未验证真机四核、全部 8 GiB、内存压力和保护模式。 | 固件启动交接、DTB 内存与保留区域、MMU。在真机上确认四核释放、缓存/MMU、调度和压力，再测试全部可用内存。 |
 | GIC 和定时器                 | **真机部分验证，QEMU 四核中断路径通过**：单核真机 CLI 交互和 `uptime` 递增通过；`--smp-test` 在 QEMU 中从四个 CPU 收到 GIC SGI 回调，且每核在定时中断后从 20 ms 休眠返回。仍未验证真机四核中断时序、FIQ、中断屏蔽和实时性。 | GIC 配置、定时器中断及异常处理。在真机上测量周期中断和运行时间，测试四核 SGI、屏蔽与错误处理。 |
-| ARM PMU 性能监控              | **主机与 QEMU 验证，真机未验收**：显式 PMUv3 周期计数和单事件计数器驱动、Pi 4B `/arm-pmu` DTB 校验均已接入；QEMU 单核/四核实际探测、取得正周期/CPU cycles 事件计数并观察到溢出状态，保存/恢复原寄存器，失败时显式恢复或保留 FAULT。尚未启用溢出中断，真机周期频率、事件过滤和长期行为未验收。 | ARM Cortex-A72 PMUv3 系统寄存器、逐核周期/事件计数、溢出中断与过滤；在真机上核对外部时钟和长期计数。 |
+| ARM PMU 性能监控              | **主机与 QEMU 验证，真机未验收**：PMUv3 周期、单事件和最多31槽位分组、整组一次溢出中断、GIC SPI48–51 独占适配/按核路由、状态恢复和 FAULT 路径已接入；QEMU 单核/四核均取得逐核正计数并处理中断，但 QEMU 把 PMU 线接 PPI7，故明确输出 `gic_injected`，不证明 Pi DTB SPI 直连。真机溢出线、周期频率、自动重装、过滤和长期行为未验收。 | ARM Cortex-A72 PMUv3 系统寄存器、逐核周期/分组事件计数、真实溢出中断与过滤；在真机上核对外部时钟、原状态和长期计数。 |
 | 启动固件和 mailbox           | **真机部分验证**：固件经 U-Boot 启动内存中的 SinxOS 镜像并传递 DTB。SinxOS 的 mailbox 功能尚未验证。                                                   | 兼容的启动文件、时钟、电源和 mailbox 协议。记录固件版本，验证实际启动交接和所需服务。                                                 |
 | 启动 EEPROM 和板级控制       | **仅只读模型/命令**：运行时 DTB 的 `/soc/nvmem` 三个 `raspberrypi,rpi-otp` 块已由只读驱动、板级资源/组合层和 `otp open|status|close|probe` 命令接纳，probe 只报计数并擦除缓冲，未写 OTP，未真机读取。 | 先做真机只读核对；任何固件/EEPROM/OTP 更新都需要单独的恢复方案和授权，当前不提供写路径。 |
 | PL011 控制台与通用 UART      | **真机部分验证**：现有控制台轮询交互及可选 RX IRQ/有界缓冲/阻塞读取可用，4096 字节中断接收和后续 shell 通过；节点固定，时钟、波特率和引脚沿用固件配置。新增默认关闭的通用 PL011 轮询核心、UART2..5资源/总线/共享UARTCLK/真实provider、共享GIC153、RX IRQ适配和独占raw字符设备上层，主机故障模型与ARM64强制链接通过；尚无板级字符设备组装、自动boot/termios或通用UART真机收发。 | 将板级UART/RX接入字符设备并验收共享GIC153 RX/流控电气/termios/阻塞唤醒/poll/TX中断、路由和真机收发。 |
@@ -9185,4 +9185,61 @@ raw 镜像为
 本阶段支持一个已实现公共事件槽位和轮询溢出，不启用溢出中断、同时多事件、
 事件过滤器、EL0 用户访问或 OS perf 事件接口。真机周期/事件计数频率、原
 寄存器影响、溢出与中断投递、事件过滤和长期精度尚待验收，
+`hardware_verified=false`，全部 20 类硬件目标仍未完成。
+
+2026-12-22 ARM PMUv3 多槽位分组与溢出中断（主机与 QEMU 验证，真机尚未验收）：
+在周期和单事件会话之上，`ARM64_PMU` 新增最多 31 个槽位的分组会话。
+`armv8_pmu_group_start` 以 `PMCEID0/1` 验证每个公共事件，拒绝重复槽位、
+越界槽位、未选中槽位的中断位和重复/缺失能力；它保存 `PMCR`、
+`PMCNTENSET`、`PMINTENSET`、`PMSELR`、每个槽位的事件类型和计数及原溢出
+位图，再统一配置、清旧溢出并武装所选计数和中断。
+
+`armv8_pmu_group_read/stop` 按硬件槽位索引返回全部计数和溢出位图，读取顺
+序仍为先取计数再取 `PMOVSCLR`。`armv8_pmu_group_interrupt` 可在同核中断中
+调用：它先向 `PMINTENCLR` 写入整组中断位，随后只清除本次命中位的
+`PMOVSCLR`，并把结果累积到会话，供稍后的 read/stop 合并；其他槽位或非本组
+溢出位保持不变。start/read/interrupt/stop 均用后端提供的本地 IRQ 保存/恢复
+回调与同核中断串行化，失败按原语义回滚、锁存 FAULT 并由 recover_close
+恢复。周期、单事件与分组会话互斥。
+
+Pi 4B 新增默认关闭的 `RASPI4B_PMU_IRQ`。它要求 PMU 对象与当前 CPU 一致、
+中断号精确等于对应的 SPI `48..51`，以 exclusive 方式安装处理器；SMP 下用
+GICv2 `up_affinity_irq` 把各 SPI 路由到 CPU0..3。start 先武装分组再打开 GIC
+线，stop 先屏蔽 GIC 再恢复 PMU；非法 IRQ、虚假唤醒、核心读取/恢复失败均
+屏蔽线路并保留 FAULT，关断与非默认路由恢复只由健康 close 或显式
+recover_close 完成。该阶段是一次性整组确认：中断到达后关闭整组中断源，
+不在 ISR 内自动重装，也不启用事件过滤器、EL0、OS perf 接口或持续采样。
+
+自检改为在单核或每个已配置 CPU 的可调度任务上下文执行，以信号量等待各
+任务完成并由父任务统一删除。每核依次验证周期、单事件轮询、双槽位事件
+分组（QEMU 使用两路 CPU cycles；实现 `INSTRUCTIONS` 时第二路改用它）和
+一次 GIC 中断处理，确认 `dispatches/handled`、计数、溢出位与完整恢复。
+
+QEMU 的 BCM2838 模型把各核 PMU 输出接到 GIC PPI7，而 Pi 4B DTB 描述 SPI
+48–51，QEMU 因此不会从该 SPI 收到真实 PMU 线。仅 QEMU 构建在确认分组
+计数器确实溢出后，对该核 SPI 调用 GIC pending 注入；输出中的
+`gic_injected` 记录注入次数。这验证了真实 GICv2 路由/处理/确认与 PMU 溢出
+状态，但不能替代真机 PMU 到 SPI 的物理接线验证。真机配置不编译注入分支，
+必须等待真实溢出中断；QEMU 单核输出对应 `started=0x00000001 configured=1`
+和 `group_cpus=1 interrupt_overflows=1 interrupt_dispatches=1 gic_injected=1`，
+四核输出对应 `0x0000000f`、`configured=4` 及相同的每核完成计数。
+
+主机测试新增分组状态机、IRQ 适配器单核/SMP 两个编译模式及十三份源码/DTB
+反向控制，覆盖丢失分组计数/PMINTEN/溢出恢复、过宽清溢出、漏记中断观察、
+故障时漏屏蔽 GIC、过晚武装 owner、遗漏 SMP 路由恢复等。真实 Pi 4B 配置
+`--pmu-test` ARM64 构建和链接通过。证据构建编入 851 个唯一源文件，
+QEMU evidence ELF SHA-256 为
+`51cf2bddceac32dec128f29cc53a1fafee1b69283da3929cd957e8b8e3c3a68b`，
+raw 镜像为
+`0ba86fcafb2ef37407f74422d20a4ecb1d6c27d9fdd37f7daef8269bf2d79629`；
+真机配置 ELF 为
+`f1d5bd349c35370cfe6e1cc321b622eaaa1eb319163155c4a47538ed81b5444c`，
+raw 镜像为
+`ed75c97659601d0209563db70a902cc6dd8481b8cc4ac21817786d4b47517af6`，
+两个 ELF 的 `nm -u` 均为空；反汇编确认 QEMU evidence 含 SPI pending 注入
+调用，真机配置不含该调用。完整配置、对象、ELF、镜像、map、编译数据库与
+日志归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-group-irq-20261222-arm64`。
+真机仍须在已有恢复方案下验收多核真实
+PMU 线与 SPI48–51、溢出时序、中断风暴/屏蔽、长期计数、频率和原状态影响；
 `hardware_verified=false`，全部 20 类硬件目标仍未完成。

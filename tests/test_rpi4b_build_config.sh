@@ -494,6 +494,26 @@ for missing in ARM64_PMU DEVICE_TREE LIBC_FDT; do
   fi
 done
 
+cp "${TMP_DIR}/pi4b-pmu-base.config" \
+  "${TMP_DIR}/pi4b-pmu-irq-base.config"
+printf '\nCONFIG_RASPI4B_PMU_IRQ=y\n' \
+  >>"${TMP_DIR}/pi4b-pmu-irq-base.config"
+for missing in RASPI4B_PMU ARM64_PMU ARCH_ARM64; do
+  sed "/^CONFIG_${missing}=y$/d" "${TMP_DIR}/pi4b-pmu-irq-base.config" \
+    >"${TMP_DIR}/pi4b-pmu-irq-invalid.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/pi4b-pmu-irq-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/pi4b-pmu-irq-invalid.config" \
+       >"${TMP_DIR}/pi4b-pmu-irq-invalid.log" 2>&1 ||
+     ! grep -Eq 'Pi 4B PMU (IRQ )?support requires' \
+       "${TMP_DIR}/pi4b-pmu-irq-invalid.log"; then
+    printf 'Pi 4B PMU IRQ invalid dependency %s was not rejected.\n' \
+      "${missing}" >&2
+    cat "${TMP_DIR}/pi4b-pmu-irq-invalid.log" >&2
+    exit 1
+  fi
+done
+
 sed '/^CONFIG_RASPI4B_PMU=y$/d' "${TMP_DIR}/pi4b-pmu-base.config" \
   >"${TMP_DIR}/pi4b-pmu-selftest-invalid.config"
 printf '\nCONFIG_RASPI4B_PMU_SELFTEST=y\n' \
@@ -506,6 +526,36 @@ if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/pi4b-pmu-selftest" \
      "${TMP_DIR}/pi4b-pmu-selftest.log"; then
   printf 'Pi 4B PMU self-test without PMU was not rejected.\n' >&2
   cat "${TMP_DIR}/pi4b-pmu-selftest.log" >&2
+  exit 1
+fi
+
+sed '/^CONFIG_RASPI4B_PMU_IRQ=y$/d' "${TMP_DIR}/pi4b-pmu-irq-base.config" \
+  >"${TMP_DIR}/pi4b-pmu-selftest-no-irq.config"
+printf '\nCONFIG_RASPI4B_PMU_SELFTEST=y\n' \
+  >>"${TMP_DIR}/pi4b-pmu-selftest-no-irq.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/pi4b-pmu-selftest-no-irq" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+     -DSINXOS_CONFIG_FILE="${TMP_DIR}/pi4b-pmu-selftest-no-irq.config" \
+     >"${TMP_DIR}/pi4b-pmu-selftest-no-irq.log" 2>&1 ||
+   ! grep -Fq 'Pi 4B PMU self-test requires the PMU driver, PMU IRQ' \
+     "${TMP_DIR}/pi4b-pmu-selftest-no-irq.log"; then
+  printf 'Pi 4B PMU self-test without PMU IRQ was not rejected.\n' >&2
+  cat "${TMP_DIR}/pi4b-pmu-selftest-no-irq.log" >&2
+  exit 1
+fi
+
+cp "${TMP_DIR}/pi4b-pmu-irq-base.config" \
+  "${TMP_DIR}/pi4b-pmu-selftest-suppressed.config"
+printf '\nCONFIG_RASPI4B_PMU_SELFTEST=y\nCONFIG_SUPPRESS_INTERRUPTS=y\n' \
+  >>"${TMP_DIR}/pi4b-pmu-selftest-suppressed.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/pi4b-pmu-selftest-suppressed" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+     -DSINXOS_CONFIG_FILE="${TMP_DIR}/pi4b-pmu-selftest-suppressed.config" \
+     >"${TMP_DIR}/pi4b-pmu-selftest-suppressed.log" 2>&1 ||
+   ! grep -Fq 'Pi 4B PMU self-test requires the PMU driver, PMU IRQ' \
+     "${TMP_DIR}/pi4b-pmu-selftest-suppressed.log"; then
+  printf 'Pi 4B PMU self-test with suppressed interrupts was not rejected.\n' >&2
+  cat "${TMP_DIR}/pi4b-pmu-selftest-suppressed.log" >&2
   exit 1
 fi
 
@@ -559,6 +609,7 @@ done
   >"${TMP_DIR}/pmu-test.log" 2>&1
 pmu_test_config="${TEST_ROOT}/_build/raspi4b-qemu-cli-smp-pmu-test/seen.config"
 for option in CONFIG_ARM64_PMU=y CONFIG_RASPI4B_PMU=y \
+              CONFIG_RASPI4B_PMU_IRQ=y \
               CONFIG_RASPI4B_PMU_SELFTEST=y; do
   if ! grep -Fxq "${option}" "${pmu_test_config}" ||
      grep -Fxq "${option}" "${qemu_config}" ||

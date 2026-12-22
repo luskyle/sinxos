@@ -413,7 +413,7 @@ bash tests/test_rpi4b_dtinfo_inputs.sh
 | `irq/run_gicv2_decode_tests.sh` | 主机模拟 GICv2 寄存器，验证 IRQ/FIQ 对特殊 ID 1020–1023 不分发、不写 EOI/停用；普通 SGI 保留完整确认值和两种 EOI 模式顺序。不是物理特殊中断注入。 |
 | `irq/run_gicv2_dist_tests.sh` | 主机寄存器桩与 UBSan 测试真实 GICv2 分发器实现：检查优先级、SPI 亲和性及 SGI 边界，单核/SMP 与安全/非安全分支，最高位掩码及加锁；双线程模拟相邻优先级并发更新。 |
 | `smp/run_tests.sh` | 主机 ASan/UBSan 测试 Pi 4B spin-table 槽位计算：CPU1..3 精确指向 `0xe0/0xe8/0xf0`，拒绝 CPU0/越界/配置外/空输出/未对齐/溢出且失败不改写入；两份错误源码突变都编译成功并被断言拒绝。 |
-| `pmu/run_tests.sh` | 主机状态机测试 PMU 探测、周期/单事件寄存器保存恢复、事件能力校验（含 `PMCEID0/1` 两个公共事件组）、轮询溢出、跨 CPU 拒绝、启动/停止故障注入和显式恢复；DTB 夹具及当前 Pi 4B DTB 测试 `/arm-pmu` 资源，六份错误源码突变编译后被断言拒绝。 |
+| `pmu/run_tests.sh` | 主机状态机测试 PMU 探测、周期/单事件/多槽位分组、事件能力校验、轮询与中断溢出、PMCR/计数/类型/使能/溢出保存恢复、跨 CPU 拒绝和显式 FAULT 恢复；单独测试 Pi 4B IRQ 适配器的单核/SMP 路由、立即中断、失败屏蔽与恢复；DTB 夹具及当前 Pi 4B DTB 测试 `/arm-pmu` 资源，十三份错误源码突变编译后被断言拒绝。 |
 | `shell/run_input_tests.sh` | 主机端输入层测试，检查 CR/LF/CRLF、行长边界、超长后的编辑与历史记录；命令执行器使用测试桩。 |
 | `fs/run_identity_tests.sh` | 使用真实 VFS 头和实现检查文件身份比较、无效描述符、后端错误透传、不支持时的 ENOSYS，以及失败/成功后的文件引用释放；覆盖有/无挂载点及有/无引用计数的构建。后端比较使用测试桩，真实 TMPFS/FAT 另由 QEMU 验证。 |
 | `fs/run_path_tests.sh` | 使用真实路径规范化、`inode_find` 和 `lib_realpath`，在有/无符号链接配置中验证相对及点路径、根钳制、目录链接父级、末尾链接不跟随、缺失/非目录前缀、长度与分配失败；检查失败不进入搜索、分配释放、`errno` 保持及目录检查不在 inode 锁内。目录和链接查询使用测试桩。 |
@@ -427,7 +427,7 @@ bash tests/test_rpi4b_dtinfo_inputs.sh
 | `test_rpi4b_console_dtb.sh` | UART 地址转换、串口交互、缺失或无效设备树等场景。 |
 | `test_rpi4b_reboot.sh` | 无效看门狗配置的拒绝，以及 QEMU 重启后重新进入 shell。 |
 | `test_rpi4b_smp.sh` | 以运行时 Pi 4B DTB 启动四核 QEMU 自检镜像，核对四核绑核屏障、逐核 20 ms 定时唤醒、共享自旋锁 80,000 次计数、四个 GIC SGI、正常重启和重启后再次全部自检；不访问实体卡。 |
-| `test_rpi4b_pmu.sh` | 以运行时 Pi 4B DTB 启动单核或四核 QEMU PMU 镜像，核对 PMUv3 探测字段、每核正周期计数、shell 交互与测试失败时拒绝；不访问实体卡。 |
+| `test_rpi4b_pmu.sh` | 以运行时 Pi 4B DTB 启动单核或四核 QEMU PMU 镜像，核对探测字段、每核周期/单事件/分组计数、溢出中断处理、`gic_injected` 标记、shell 交互与失败拒绝；不访问实体卡。 |
 
 日常 shell 功能也可通过 `./scripts/run_rpi4b_cli.sh --smoke` 检查；
 这是运行工具的一个模式，不是单独的测试脚本。
@@ -3121,20 +3121,30 @@ QEMU 冒烟也通过；证据构建编入 847 个唯一源文件，QEMU/真机�
 ARM PMUv3 计数回归（2026-12-22）：`tests/pmu/test_armv8_pmu.c`直接链接
 真实`drivers/perf/armv8_pmu.c`，用可控寄存器模型覆盖未初始化/参数/状态错误、
 跨 CPU 使用、探测版本和字段、启动前后寄存器保存、周期读取、停止恢复、
-`PMCEID` 事件准入（公共事件 0–31 与 32–63 分别来自 `PMCEID0/1`）、`PMSELR/PMXEVTYPER/PMXEVCNTR` 单事件会话、溢出读取、
-`PMOVSCLR/PMOVSSET` 恢复、启动写失败回滚、回滚持续失败、停止读/写失败后
-FAULT 与同核显式恢复、失败不发布输出以及边界版本。`test_raspi4b_pmu.c`以 DTB 夹具和实际 Pi 4B
-DTB 验证`/arm-pmu`节点、Cortex-A72/PMUv3 compatible、四个中断、四 CPU
-affinity 与禁止 MMIO `reg`，并拒绝对应字段的逐项破坏。丢失 PMCR 原值、
-不恢复周期计数、不恢复事件类型、丢失溢出状态、错误映射 `PMCEID1`、放宽中断检查六份源码突变
-均编译成功并由断言拒绝。
+`PMCEID` 事件准入、单事件与最多31个槽位分组、`PMINTENSET/PMINTENCLR`
+整组武装和一次确认、只清命中溢出位、`PMOVSCLR/PMOVSSET`恢复、启动写失败
+回滚、回滚持续失败、读取/中断/停止故障后的 FAULT 与同核显式恢复、失败不
+发布输出以及边界版本。`test_raspi4b_pmu_irq.c`测试 Pi 4B适配器的独占
+attach、GIC启用顺序、立即到达的中断、虚假/读写失败屏蔽、停止前掩码、SMP
+affinity、detach和recover_close；单核与SMP两种编译均通过。
+`test_raspi4b_pmu.c`以 DTB 夹具和实际 Pi 4B DTB 验证`/arm-pmu`节点、
+Cortex-A72/PMUv3 compatible、四个中断、四 CPU affinity与禁止MMIO `reg`，
+并拒绝对应字段的逐项破坏。丢失PMCR/周期/事件/分组计数、丢失PMINTEN或
+溢出恢复、错误`PMCEID1`映射、过宽清除、漏记中断溢出、故障时漏屏蔽GIC、
+过晚武装owner、遗漏SMP路由恢复及DTB中断检查共十三份源码突变均编译成功
+并由断言拒绝。
 
-`--qemu --pmu-test` 在单核 QEMU 输出
-`PMUTEST PASS cpus=0x00000001 configured=1 version=1 counters=7 implementer=0x41 ... min_events=<positive> ... overflows=1 error=0`，
-`--qemu --smp --pmu-test` 在四核 QEMU 输出对应 `cpus=0x0000000f configured=4`
-并得到每核正周期与 CPU cycles 事件计数，四核各观察到一次溢出。驱动支持
-周期或单个事件槽位会话，不启用溢出 IRQ、同时多事件、过滤器、EL0 访问或 OS perf 接口；QEMU 报告的是 PMUv1 值，不能据此断言 A72 真机
-PMUv3 周期频率或长期行为。真机配置 `--pmu-test` ARM64 构建/链接通过；证据
-构建编入 850 个唯一源文件，两个 ELF 均无未解析符号。证据位于
-`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-20261222-arm64`；
+`--qemu --pmu-test`在单核QEMU输出`cpus=0x00000001 started=0x00000001
+configured=1`和正周期/单事件/分组计数，`overflows=1 group_cpus=1
+interrupt_overflows=1 interrupt_dispatches=1 gic_injected=1 error=0`；
+`--qemu --smp --pmu-test`对应四核掩码`0x0000000f`及相同的每核中断结果。
+QEMU的BCM2838模型把PMU线接各核PPI7，而Pi 4B DTB是SPI48–51，所以
+`gic_injected`明确表示：先确认PMU计数实际溢出，再由QEMU分支触发对应SPI
+pending；这验证GIC路由、处理器、确认和恢复，不验证QEMU中不存在的直连
+PMU线。真机配置不编译注入分支并等待真实溢出中断。当前仍是每会话一次的
+整组确认，不提供自动重装、过滤器、EL0或OS perf接口；QEMU报告PMUv1，
+不能据此断言A72真机几何和长期行为。真机配置`--pmu-test` ARM64构建/链接
+通过；证据构建编入851个唯一源文件，QEMU evidence与真机配置ELF的`nm -u`
+均为空，真机镜像反汇编不含QEMU SPI注入调用。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-group-irq-20261222-arm64`；
 真机验收仍待完成，`hardware_verified=false`。

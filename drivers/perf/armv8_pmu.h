@@ -24,13 +24,16 @@ enum armv8_pmu_register_e
   ARMV8_PMU_REG_PMXEVTYPER,
   ARMV8_PMU_REG_PMXEVCNTR,
   ARMV8_PMU_REG_PMOVSCLR,
-  ARMV8_PMU_REG_PMOVSSET
+  ARMV8_PMU_REG_PMOVSSET,
+  ARMV8_PMU_REG_PMINTENSET,
+  ARMV8_PMU_REG_PMINTENCLR
 };
 
 #define ARMV8_PMU_EVENT_SW_INCR      0x00u
 #define ARMV8_PMU_EVENT_INSTRUCTIONS 0x08u
 #define ARMV8_PMU_EVENT_CPU_CYCLES   0x11u
 #define ARMV8_PMU_EVENT_MAX          0x3fu
+#define ARMV8_PMU_MAX_COUNTERS       31u
 
 enum armv8_pmu_state_e
 {
@@ -47,6 +50,8 @@ struct armv8_pmu_ops_s
   int (*write)(void *context, enum armv8_pmu_register_e reg,
                uint64_t value);
   unsigned int (*current_cpu)(void *context);
+  uintptr_t (*irq_save)(void *context);
+  void (*irq_restore)(void *context, uintptr_t flags);
 };
 
 struct armv8_pmu_info_s
@@ -69,6 +74,12 @@ struct armv8_pmu_event_s
   uint64_t initial_value;
 };
 
+struct armv8_pmu_group_values_s
+{
+  uint64_t counts[ARMV8_PMU_MAX_COUNTERS];
+  uint32_t overflow_mask;
+};
+
 struct armv8_pmu_s
 {
   const struct armv8_pmu_s *identity;
@@ -86,10 +97,21 @@ struct armv8_pmu_s
   uint64_t saved_pmselr;
   uint64_t saved_pmxevtyper;
   uint64_t saved_pmxevcntr;
+  uint64_t saved_pmintenset;
+  uint64_t group_saved_type[ARMV8_PMU_MAX_COUNTERS];
+  uint64_t group_saved_count[ARMV8_PMU_MAX_COUNTERS];
+  uint32_t group_counter_mask;
+  uint32_t group_interrupt_mask;
+  uint32_t group_interrupt_armed;
+  uint32_t group_interrupt_observed;
+  uint32_t group_values_saved;
+  uint32_t saved_overflow_mask;
   uint8_t event_counter;
   bool event_session;
   bool event_values_saved;
   bool saved_overflow;
+  bool group_session;
+  bool group_dirty;
 };
 
 /* Each object is bound to one CPU and every operation after initialization
@@ -111,6 +133,16 @@ int armv8_pmu_event_read(struct armv8_pmu_s *pmu, uint64_t *count,
                          bool *overflow);
 int armv8_pmu_event_stop(struct armv8_pmu_s *pmu, uint64_t *count,
                          bool *overflow);
+int armv8_pmu_group_start(struct armv8_pmu_s *pmu,
+                          const struct armv8_pmu_event_s *events,
+                          unsigned int event_count,
+                          uint32_t interrupt_mask);
+int armv8_pmu_group_read(struct armv8_pmu_s *pmu,
+                         struct armv8_pmu_group_values_s *values);
+int armv8_pmu_group_interrupt(struct armv8_pmu_s *pmu,
+                              uint32_t *overflow_mask);
+int armv8_pmu_group_stop(struct armv8_pmu_s *pmu,
+                         struct armv8_pmu_group_values_s *values);
 int armv8_pmu_recover_close(struct armv8_pmu_s *pmu);
 
 const struct armv8_pmu_ops_s *armv8_pmu_native_ops(void);

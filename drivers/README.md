@@ -17,7 +17,7 @@
 | [mailbox](mailbox/README.md) | 固件通用 property、版本、温度和时钟查询 |
 | [mmc](mmc/README.md) | SDHCI 主机、轮询 SDIO 识别、CMD52 与 CMD53 数据路径 |
 | [pci](pci/README.md) | BCM2711 PCIe root complex、窗口及受限配置空间访问 |
-| [perf](perf/README.md) | ARMv8 PMUv3 逐核周期/单事件计数会话、轮询溢出、状态保存/恢复及失败锁存；不启用溢出中断 |
+| [perf](perf/README.md) | ARMv8 PMUv3 逐核周期/单事件/多槽位计数、轮询与整组一次溢出中断、状态保存/恢复及失败锁存 |
 | [pinctrl](pinctrl/README.md) | BCM2711 引脚组占用、复用/上下拉与失败恢复；BSP 仅只读，待真机验收 |
 | [power](power/README.md) | 固件电源域状态查询与请求 |
 | [pwm](pwm/README.md) | BCM2711 双通道直接数据 PWM 核心、停机恢复与持续时钟契约；尚无 BSP/OS/引脚/波形验收 |

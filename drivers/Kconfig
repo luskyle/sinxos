@@ -1,17 +1,18 @@
 menu "Common drivers"
 
 config ARM64_PMU
-	bool "ARMv8 PMUv3 cycle and event counter driver"
+	bool "ARMv8 PMUv3 cycle, event and grouped counter driver"
 	depends on ARCH_ARM64
 	default n
 	help
-	  Bind one driver object to each CPU and provide bounded cycle
-	  or single-event sessions over the architectural PMUv3 registers.
-	  Event numbers are validated through PMCEID and reads include the
-	  polled overflow flag. Saves and restores affected counters, enable
-	  state and overflow status; failed restore retains FAULT for explicit
-	  recovery. Does not provide overflow interrupts, simultaneous event
-	  counter sets, EL0 access, DTB discovery or automatic boot use.
+	  Bind one driver object to each CPU and provide bounded cycle,
+	  single-event or grouped-event sessions over the architectural PMUv3
+	  registers. Event numbers are validated through PMCEID; group reads
+	  include polled overflow and an IRQ-safe acknowledge path records
+	  interrupt-observed overflow. Saves and restores affected counters,
+	  interrupt enable state and overflow status; failed restore retains
+	  FAULT for explicit recovery. Does not provide automatic rearming,
+	  filters, EL0 access, DTB discovery or automatic boot use.
 
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
