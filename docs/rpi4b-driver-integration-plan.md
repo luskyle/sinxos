@@ -3642,3 +3642,12 @@ stop，故障分段清理。23份相关反向控制、完整video回归、Clean
 `--dsi-pipeline` 894步及强制65 API ELF通过；证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pixelvalve-irq-20261223-arm64`。
 尚无真实GIC/时序波形、page flip/KMS/TE或真机像素，`hardware_verified=false`。
+
+2026-12-23 PixelValve全端口：核心与板级profile现覆盖PV0/DSI0、PV1/DSI1、
+PV2/HDMI0、PV3/VEC、PV4/HDMI1，包含2ppc、FIFO238/32、clock-select、隔行
+even/odd场延迟、NTSC858 odd-first和even快照恢复。板级直接MMIO/原生IRQ可
+接纳五端口，12份PixelValve反向控制、完整video回归、Clean
+`--dsi-pipeline` 894步及强制65 API ELF通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pixelvalve-all-ports-20261223-arm64`。
+尚无HDMI/VEC encoder、HPD/EDID模式选择、音频、page flip/KMS或真机像素，
+`hardware_verified=false`。

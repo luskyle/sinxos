@@ -605,3 +605,13 @@ INTEN并解绑，再关闭PV/背光；未取事件返回EBUSY，中断故障可�
 完整video回归、7+6+6+4份相关反向控制、Clean `--dsi-pipeline` 894步及强制
 65 API ELF通过；尚无真实GIC/时序波形、page flip/KMS或真机像素，
 `hardware_verified=false`。
+
+PixelValve全端口阶段（2026-12-23）：`RASPI4B_PIXELVALVE`不再只接纳PV0/PV1，
+现按固定五组profile绑定PV0/DSI0、PV1/DSI1、PV2/HDMI0、PV3/VEC、PV4/HDMI1；
+验证地址、IRQ、HVS输出/通道、FIFO和PPC，并映射到对应核心variant。直接
+MMIO白名单补入隔行`VERTA_EVEN/VERTB_EVEN`及事件所需`INTEN/INTSTAT`。原生
+IRQ绑定也允许PV0..PV4会话。核心精确覆盖HDMI 2ppc/FIFO阈值238/32、VEC
+clock2/双时钟、隔行延迟和NTSC htotal858 odd-field-first。完整video回归、
+12份PixelValve反向控制、Clean `--dsi-pipeline` 894步及强制65 API ELF通过；
+尚无HDMI/VEC encoder、HPD/EDID模式选择、音频或真机像素，
+`hardware_verified=false`。

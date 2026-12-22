@@ -458,3 +458,20 @@ PV3映射138、PV4映射142。PV1/PV4共享一个独占GIC142 handler，enable�
 整条线的端口集合全部active或由调用者显式断言quiet；ISR只service活动owner，
 无事件和MMIO故障会屏蔽该线并置FAULT。最后一个port detach时卸载handler。
 7份事件和6份共享路由反向控制均被拒绝。尚无真机GIC、时序波形或page-flip。
+
+## 全五路 BCM2711 PixelValve profile
+
+PixelValve核心现已覆盖固定v6.6表中的全部Pi 4B输出：PV0/DSI0与PV1/DSI1
+保持1ppc、FIFO64、DSI时钟选择，其中PV1使用`DSIV_24`格式；PV2/HDMI0使用
+2ppc、FIFO256、时钟选择1和FIFO满阈值238；PV4/HDMI1使用2ppc、FIFO64、
+时钟选择1，并采用上游特殊FIFO阈值32；PV3/VEC使用1ppc、FIFO64和时钟
+选择2。HDMI显式双时钟配置被拒绝，DSI/VEC按上游`DBLCLK && !HDMI`编码
+pixel repetition。
+
+时序解析现支持隔行：奇数/偶数场寄存器分别保存，按上游公式计算
+`field_delay=htotal*rep/(2*ppc)`；VEC在htotal=858时采用NTSC odd-field-first，
+其他隔行模式先输出偶数场并写延迟。所有场值均做16位边界检查，奇数场延迟
+限制在17位字段；start快照并校验新增的`VERTA_EVEN/VERTB_EVEN`，stop恢复。
+测试覆盖HDMI0/HDMI1/VEC普通、双时钟和隔行精确值；PixelValve源码反向
+控制由9份增至12份并全部拒绝。Clean `--hvs` 894步、强制65 API ELF及默认/
+普通镜像隔离通过，尚无HDMI/VEC encoder或真机像素，`hardware_verified=false`。

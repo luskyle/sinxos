@@ -909,3 +909,5 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 
 | PV-004 | A/H | 新增PixelValve事件owner与共享IRQ路由：PV0/1/2/3/4映射141/142/133/138/142，PV1/PV4共享handler且enable需全集active或quiet；INTEN快照/W1C/service/故障屏蔽。7+6份反向控制、完整video回归、Clean ARM64 894步通过；尚无真机GIC验收。 |
 | PIPE-003 | A/H | DSI管线接入VSync：DSI0直接arm IRQ141，DSI1须显式确认PV4静默后arm共享142；停止先关GIC/恢复INTEN/解绑，未取事件EBUSY，故障可恢复。4份反向控制、完整video回归、Clean ARM64 894步及强制65API ELF通过；尚无page-flip/真机GIC。 |
+
+| PV-005 | A/H | PixelValve扩展全五路：PV2/HDMI0 2ppc/FIFO238/clock1，PV4/HDMI1 2ppc/FIFO32/clock1，PV3/VEC clock2/双时钟；支持隔行even/odd场、NTSC858 odd-first、even快照恢复，拒绝HDMI双时钟。板级绑定五profile和隔行/INTEN白名单；12份PV反向控制、完整video回归、Clean ARM64 894步及强制65API ELF通过；尚无HDMI/VEC encoder或真机验收。 |

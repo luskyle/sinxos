@@ -11011,3 +11011,20 @@ VSync共23份反向控制、完整video回归、Clean `--dsi-pipeline` 894步及
 `18bf390cff893ac779a3eb3fb26f2cba5eb3f52a25acfb3ffdb7b073f34fed9b`。
 尚无真实GIC/时序波形、PV2..4板级时序会话、page flip/KMS/TE或物理像素，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-23 BCM2711 PixelValve全五路：PixelValve核心和Pi 4B板级包装现在
+覆盖PV0/DSI0、PV1/DSI1、PV2/HDMI0、PV3/VEC、PV4/HDMI1。固定上游参数
+分别采用1/1/2/1/2 pixels-per-clock、FIFO 64/64/256/64/64、时钟选择
+0/0/1/2/1；FIFO满阈值得到46/46/238/46/32。HDMI不接受显式双时钟，DSI与
+VEC按上游规则编码pixel repetition。
+隔行时序现写偶/奇场寄存器，场延迟按上游公式并由17位字段约束；VEC在
+htotal=858时采用odd-field-first，其他隔行模式先偶场。板级MMIO白名单补入
+even场与INTEN/INTSTAT，IRQ绑定可接纳五端口。HDMI0/HDMI1/VEC普通、双时钟
+和隔行精确值、快照恢复及拒绝路径通过；PixelValve反向控制累计12份全部拒绝，
+完整video回归、Clean `--dsi-pipeline` 894步及强制65 API ELF零未解析通过。证据
+位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pixelvalve-all-ports-20261223-arm64`，
+强制ELF/raw SHA-256为
+`ca9624734662cfe39ae64fda24d5bb99471291d17eea49c64052ae83835b12be` /
+`21d30f728e4d2ebfd0cded91ef0530d8cd28610cc0f132724dd64a6ce6ff1356`。
+尚无HDMI/VEC encoder、HPD/EDID模式策略、音频、page flip/KMS或物理像素，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

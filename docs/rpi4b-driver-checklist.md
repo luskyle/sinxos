@@ -525,3 +525,9 @@ PixelValve事件/VSync补充（2026-12-23）：已实现INTEN/W1C事件owner、P
 DSI1还需显式quiet证明。23份反向控制、完整video回归、Clean ARM64 894步及
 强制65 API ELF通过。仍无真实GIC/波形、page flip/KMS/TE或真机像素，全部
 20类硬件仍未完成。
+
+PixelValve全端口补充（2026-12-23）：核心和板级包装已覆盖PV0..PV4及
+HDMI0/VEC/HDMI1参数，支持2ppc、不同FIFO/clock-select、双时钟与隔行场，
+并补齐even寄存器及INTEN/INTSTAT白名单。12份PV反向控制、完整video回归、
+Clean ARM64 894步及强制65 API ELF通过。尚无HDMI/VEC encoder、音频、
+KMS/真机像素，全部20类硬件仍未完成。
