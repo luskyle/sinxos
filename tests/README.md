@@ -3950,3 +3950,12 @@ BCM2711 OTP只读镜像回归（2026-12-23）：`--otp-cli`启用mailbox/OTP run
 只读shell命令，镜像含`g_raspi4b_otp_command`及初始化/读取API且`nm -u`为空，
 启动不访问OTP。OTP core/resources/shell主机回归通过，QEMU/SMP拒绝；尚无真机
 OTP读取、mailbox恢复或熔丝布局验收，`hardware_verified=false`。
+
+BCM2711 RPiVid单slice P/B tile/WPP回归（2026-12-23）：
+`test_bcm2711_rpivid_hevc_p_job.c`新增带缩放矩阵的P 2×2 partial-width tile，
+核对1102条命令、首尾缩放窗口、第二tile局部宽度和最终STATUS；新增4×2 CTB WPP
+核对78条命令与边界。`test_bcm2711_rpivid_hevc_b_dpb.c`新增B 2×2 tile并核对
+100条命令。计数/追加均验证entry-point精确数量，多slice/dependent P/B仍保持
+`-ENOTSUP`。三份新反向控制通过，完整ASan/UBSan媒体回归通过，并修复过期的
+PCM拒绝和源码匹配反向控制。ARM64 B诊断镜像875个编译单元、304个RPiVid符号、
+零未解析符号。尚无真机预测tile/WPP输出验收，`hardware_verified=false`。

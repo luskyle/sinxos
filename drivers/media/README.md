@@ -451,13 +451,20 @@ current RPS picture and marks the current picture reference/output state.
 Releasing output keeps referenced pictures resident; stale plans and missing or
 overlapping surfaces fail atomically.
 
-The baseline single-slice P path in `bcm2711_rpivid_hevc_job.c` accepts only a
-first independent TRAIL P-slice without tiles or WPP. It derives the Linux
-RPiVid command word, DPB-slot/POC reference descriptors, `no_backward_prediction`,
-collocated flag, weighted-prediction words and filter/QP words. For the real
-x265 P frame this produces 11 slice messages and 68 phase-1 commands. The
-weighted table emits derived luma/chroma weights and clipped H.265 chroma
-offsets; weighted prediction disabled produces five messages and 62 commands.
+The single-slice P/B path in `bcm2711_rpivid_hevc_job.c` accepts a first
+independent prediction slice, either on one tile, a planar tile grid, or an
+entropy-sync WPP picture. Tile and WPP flags remain mutually exclusive; the
+entry-point count must match the tile count minus one or the WPP row count minus
+one. It derives the Linux RPiVid command word, DPB-slot/POC reference
+descriptors, `no_backward_prediction`, collocated flag, weighted-prediction
+words and filter/QP words. The dynamic slice-message header is followed by the
+optional 1016 scaling-factor writes and then the same tile/WPP geometry and
+probability-pause sequence used by IDR jobs. For the real x265 P frame without
+tiles this produces 11 slice messages and 68 phase-1 commands; weighted
+prediction disabled produces five messages and 62 commands. A scaled four-tile
+2x2 P picture with a partial final column produces 1102 commands, a four-tile
+2x2 B picture produces 100, and a 4-by-2-CTB WPP P picture produces 78.
+Multi-slice or dependent P/B pictures remain outside this subset.
 
 The B path consumes both DPB lists. Its Linux command word selects type 3,
 encodes L0/L1 counts, merge candidates, bidirectional backward-prediction and

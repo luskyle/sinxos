@@ -142,13 +142,19 @@ static void defaults(struct bcm2711_rpivid_hevc_dpb_config_s *config)
 
 int main(int argc, char **argv)
 {
-  static _Alignas(64) uint8_t commands[1024];
+  static _Alignas(64) uint8_t commands[16384];
   static _Alignas(64) uint8_t bounce_buffer[1024];
   struct bcm2711_rpivid_hevc_sps_s sps;
   struct bcm2711_rpivid_hevc_pps_s pps;
   struct bcm2711_rpivid_hevc_pps_s no_weight;
+  struct bcm2711_rpivid_hevc_sps_s tile_sps;
+  struct bcm2711_rpivid_hevc_sps_s wpp_sps;
+  struct bcm2711_rpivid_hevc_pps_s tile_pps;
+  struct bcm2711_rpivid_hevc_pps_s wpp_pps;
   struct bcm2711_rpivid_hevc_slice_s idr;
   struct bcm2711_rpivid_hevc_slice_s p;
+  struct bcm2711_rpivid_hevc_slice_s tile_p;
+  struct bcm2711_rpivid_hevc_slice_s wpp_p;
   struct bcm2711_rpivid_hevc_slice_s invalid;
   struct bcm2711_rpivid_hevc_dpb_config_s config;
   struct bcm2711_rpivid_hevc_dpb_s dpb;
@@ -362,6 +368,91 @@ int main(int argc, char **argv)
            (uint16_t)(pps.loop_filter_across_tiles_enabled << 10)) &&
          plan.messages[4] == 0 && command.count == 62);
   assert(bcm2711_rpivid_command_close(&command) == 0);
+
+  tile_sps = sps;
+  tile_pps = no_weight;
+  tile_p = p;
+  {
+    uint32_t ctb_size = 1u << sps.log2_ctb_size;
+
+    tile_sps.width = 2u * ctb_size - 16u;
+    tile_sps.height = 2u * ctb_size;
+  }
+  tile_sps.scaling_list_enabled = true;
+  memset(&tile_sps.scaling_list, 20, sizeof(tile_sps.scaling_list));
+  tile_pps.scaling_list = tile_sps.scaling_list;
+  tile_pps.tiles_enabled = true;
+  tile_pps.entropy_coding_sync_enabled = false;
+  tile_pps.num_tile_columns_minus1 = 1;
+  tile_pps.num_tile_rows_minus1 = 1;
+  tile_pps.tile_column_width[0] = 1;
+  tile_pps.tile_column_width[1] = 1;
+  tile_pps.tile_row_height[0] = 1;
+  tile_pps.tile_row_height[1] = 1;
+  tile_p.num_entry_point_offsets = 3;
+  assert(bcm2711_rpivid_hevc_p_command_count(
+           &tile_sps, &tile_pps, &tile_p) == 1102);
+  memset(&command, 0, sizeof(command));
+  assert(bcm2711_rpivid_command_initialize(&command, &g_command_ops, &context,
+                                           commands, UINT64_C(0x100000),
+                                           sizeof(commands)) == 0 &&
+         bcm2711_rpivid_bitstream_bounce_reset(&bounce) == 0 &&
+         bcm2711_rpivid_hevc_p_job_append(
+           &command, &bounce, &dpb, &tile_sps, &tile_pps, &tile_p,
+           p_nal->data, 0, &dpb_plan, &plan) == 0);
+  assert(plan.commands == 1102 && plan.ctb_width == 2 &&
+         plan.ctb_height == 2 && plan.message_count == 5 &&
+         command.count == 1102 &&
+         command_word(commands, 44, 0) == UINT32_C(0x0060) &&
+         command_word(commands, 44, 1) == 5u &&
+         command_word(commands, 53, 0) == UINT32_C(0x2000) &&
+         command_word(commands, 1068, 0) == UINT32_C(0x2fdc) &&
+         command_word(commands, 1069, 0) == UINT32_C(0x0018) &&
+         command_word(commands, 1081, 0) == UINT32_C(0x000c) &&
+         command_word(commands, 1081, 1) ==
+           ((plan.slice_const & ~(UINT32_C(0x7f) << 17)) |
+            (UINT32_C(48) << 17)) &&
+         command_word(commands, 1101, 0) == UINT32_C(0x0038) &&
+         command_word(commands, 1101, 1) == plan.final_status);
+  assert(bcm2711_rpivid_command_close(&command) == 0);
+  tile_p.num_entry_point_offsets = 2;
+  assert(bcm2711_rpivid_hevc_p_command_count(
+           &tile_sps, &tile_pps, &tile_p) == 0);
+
+  wpp_sps = sps;
+  wpp_pps = no_weight;
+  wpp_p = p;
+  {
+    uint32_t ctb_size = 1u << sps.log2_ctb_size;
+
+    wpp_sps.width = 4u * ctb_size;
+    wpp_sps.height = 2u * ctb_size;
+  }
+  wpp_sps.scaling_list_enabled = false;
+  wpp_pps.tiles_enabled = false;
+  wpp_pps.entropy_coding_sync_enabled = true;
+  wpp_p.num_entry_point_offsets = 1;
+  assert(bcm2711_rpivid_hevc_p_command_count(
+           &wpp_sps, &wpp_pps, &wpp_p) == 78);
+  memset(&command, 0, sizeof(command));
+  assert(bcm2711_rpivid_command_initialize(&command, &g_command_ops, &context,
+                                           commands, UINT64_C(0x100000),
+                                           sizeof(commands)) == 0 &&
+         bcm2711_rpivid_bitstream_bounce_reset(&bounce) == 0 &&
+         bcm2711_rpivid_hevc_p_job_append(
+           &command, &bounce, &dpb, &wpp_sps, &wpp_pps, &wpp_p,
+           p_nal->data, 0, &dpb_plan, &plan) == 0);
+  assert(plan.commands == 78 && plan.ctb_width == 4 &&
+         plan.ctb_height == 2 && plan.message_count == 5 &&
+         command.count == 78 &&
+         command_word(commands, 44, 0) == UINT32_C(0x0060) &&
+         command_word(commands, 53, 0) == UINT32_C(0x0018) &&
+         command_word(commands, 77, 0) == UINT32_C(0x0038) &&
+         command_word(commands, 77, 1) == plan.final_status);
+  assert(bcm2711_rpivid_command_close(&command) == 0);
+  wpp_p.num_entry_point_offsets = 0;
+  assert(bcm2711_rpivid_hevc_p_command_count(
+           &wpp_sps, &wpp_pps, &wpp_p) == 0);
 
   invalid = p;
   invalid.slice_type = 0;

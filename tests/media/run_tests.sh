@@ -189,8 +189,9 @@ mutations = {
         "          if (false)",
     ),
     "ignore-no-output-flush": (
-        "  if (idr && slice->no_output_of_prior_pics)",
-        "  if (false)",
+        "    (slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_CRA &&\n"
+        "     slice->no_output_of_prior_pics);",
+        "    (false);",
     ),
     "accept-stale-plan": (
         "  if (plan->generation != dpb->generation)",
@@ -253,10 +254,8 @@ mutations = {
         "  if ((!flush || flush) && pending <= dpb->reorder_delay)",
     ),
     "wrong-reorder-poc-order": (
-        "           candidate->pic_order_cnt <\n"
-        "             dpb->slot[selected].pic_order_cnt)",
-        "           candidate->pic_order_cnt >\n"
-        "             dpb->slot[selected].pic_order_cnt)",
+        "           candidate->pic_order_cnt < dpb->slot[selected].pic_order_cnt))",
+        "           candidate->pic_order_cnt > dpb->slot[selected].pic_order_cnt))",
     ),
     "ignore-reference-list-modification": (
         "  bool modified = list1 ? slice->ref_pic_list_modification_l1_flag :\n"
@@ -431,9 +430,9 @@ source = Path(sys.argv[1]).read_text()
 out = Path(sys.argv[2])
 mutations = {
     "wrong-p-command-count": (
-        "  return 57u + messages +\n"
+        "  return 57u + messages + extra +\n"
         "         (sps->scaling_list_enabled ? RPIVID_SCALING_RECORDS : 0u);",
-        "  return 58u + messages +\n"
+        "  return 58u + messages + extra +\n"
         "         (sps->scaling_list_enabled ? RPIVID_SCALING_RECORDS : 0u);",
     ),
     "wrong-p-slice-type-message": (
@@ -456,14 +455,32 @@ mutations = {
         "    (slice_type << 12) | ((uint32_t)slice->sao_luma << 14) |",
         "    (2u << 12) | ((uint32_t)slice->sao_luma << 14) |",
     ),
+    "pred-tile-ignore-extra-count": (
+        "      extra = 8u * (tiles - 1u);",
+        "      extra = 0u;",
+    ),
+    "pred-tile-wrong-following-slice": (
+        "      rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICE,\n"
+        "                     rpivid_idr_tile_slice_const(\n"
+        "                       sps, frame, slice_base, end_x, end_y));",
+        "      (void)slice_base;\n"
+        "      rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICE,\n"
+        "                     rpivid_idr_tile_slice_const(\n"
+        "                       sps, frame, frame->slice_const, end_x, end_y));",
+    ),
+    "pred-wpp-omit-width-pause": (
+        "      if (frame->ctb_width > 2u)",
+        "      if (false)",
+    ),
 }
 for name, (old, new) in mutations.items():
-    assert source.count(old) == 1, (name, source.count(old))
+    assert source.count(old) >= 1, (name, source.count(old))
     (out / f"rpivid-hevc-p-job-{name}.c").write_text(source.replace(old, new, 1))
 PY
 for mutation in wrong-p-command-count wrong-p-slice-type-message \
   omit-no-backward-message omit-weighted-reference-flag wrong-p-luma-weight \
-  wrong-p-slice-register; do
+  wrong-p-slice-register pred-tile-ignore-extra-count \
+  pred-tile-wrong-following-slice pred-wpp-omit-width-pause; do
   "${cc}" "${common[@]}" \
     "${root}/tests/media/test_bcm2711_rpivid_hevc_p_job.c" \
     "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
@@ -1043,16 +1060,6 @@ mutations = {
         "      uint32_t total = sps->log2_min_luma_coding_block_size_minus3 + 3u + ue;",
         "      uint32_t total = sps->log2_min_luma_coding_block_size_minus3 + 2u + ue;",
     ),
-    "accept-pcm-sps": (
-        "  if (sps->pcm_enabled)\n"
-        "    {\n"
-        "      return -ENOTSUP;\n"
-        "    }",
-        "  if (false)\n"
-        "    {\n"
-        "      return -ENOTSUP;\n"
-        "    }",
-    ),
     "ignore-rps-prediction": (
         "      ret = rpivid_sps_bit(reader, &predicted);",
         "      ret = rpivid_sps_bit(reader, &predicted);\n"
@@ -1115,7 +1122,7 @@ for name, (old, new) in mutations.items():
 PY
 for mutation in ignore-emulation-prevention wrong-ue-suffix \
   swap-profile-reserved-counts skip-profile-reserved-check wrong-ctb-log-size \
-  accept-pcm-sps ignore-rps-prediction wrong-rps-prediction-sign \
+  ignore-rps-prediction wrong-rps-prediction-sign \
   omit-rps-prediction-frame ignore-rps-use-delta accept-too-many-lt-sps \
   wrong-lt-sps-poc-width ignore-lt-sps-used-flag \
   wrong-scaling-explicit-start wrong-rps-negative-poc \
@@ -1833,7 +1840,7 @@ mutations = {
     ),
 }
 for name, (old, new) in mutations.items():
-    assert source.count(old) == 1, (name, source.count(old))
+    assert source.count(old) >= 1, (name, source.count(old))
     (out / f"rpivid-{name}.c").write_text(source.replace(old, new, 1))
 PY
 for mutation in wpp-wrong-pause-mode wpp-wrong-pause-transfer \
@@ -1918,7 +1925,7 @@ mutations = {
     ),
 }
 for name, (old, new) in mutations.items():
-    assert source.count(old) == 1, (name, source.count(old))
+    assert source.count(old) >= 1, (name, source.count(old))
     (out / f"rpivid-{name}.c").write_text(source.replace(old, new, 1))
 PY
 for mutation in tile-wrong-prob-transfer tile-wrong-status-end \

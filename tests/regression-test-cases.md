@@ -851,3 +851,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | GPIO-022 | H | 新增`--gpio-cli`真机flat镜像，组合DEV_GPIO、信号投递、BCM2711 GPIO/pinctrl/IRQ及RASPI4B GPIO node/node-IRQ，注册`gpio status|open|close|recover`；启动不占用引脚，输出要求latch断言，边沿显式建路由后建节点。完整GPIO回归通过，ARM64链接零未解析符号；QEMU/SMP/GPIO诊断互斥。真机未验收，`hardware_verified=false`。 |
 | LED-001 | H | 新增`--led-cli`真机flat镜像，组合firmware与LED控制会话，注册`leds status|open|restore|act/pwr on|off`且启动不写LED；固件/LED shell回归通过，ARM64链接零未解析符号，QEMU/SMP拒绝。真机未验收，`hardware_verified=false`。 |
 | OTP-001 | H | 新增`--otp-cli`真机flat镜像，组合mailbox/OTP runtime与只读探测命令，启动不访问OTP，启动后仅在显式probe时读取并擦除缓冲；OTP core/resources/shell回归通过，ARM64链接零未解析符号，QEMU/SMP拒绝。真机未验收，`hardware_verified=false`。 |
+| RPIVID-059 | A/H | 单slice P/B预测作业支持平面tile或无冲突WPP：动态DPB消息header后插缩放写，再执行tile/WPP几何；验证entry_points精确等于tiles-1或height-1，多slice/dependent预测仍拒绝。P 2×2 partial tile+缩放1102条、B 2×2 tile100条、P 4×2 CTB WPP78条；完整媒体回归、新反向控制及875源ARM64 B诊断镜像通过，零未解析符号。真机未验收，`hardware_verified=false`。 |

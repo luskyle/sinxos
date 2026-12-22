@@ -2992,3 +2992,18 @@ SHA-256为
 `06e5425d76ffd82a4758898befb1c5e6104ec4948a05f8fdc458debc35751330` /
 `6b09bc6f1c19f3db9c9f45dfbbad3de030b6d803845ecbca3e8d95589f39a437`。尚无
 真机OTP读取、mailbox超时恢复或熔丝布局验收，`hardware_verified=false`。
+
+2026-12-23 BCM2711 RPiVid单slice P/B tile与WPP：预测作业现接受首个独立P或B
+slice使用平面tile网格，或使用entropy-sync WPP，但两者仍互斥且不接受多slice/
+dependent预测切片。DPB生成的L0/L1、长期参考、权重与过滤消息作为动态header写入，
+随后按需写入1016条缩放因子，再进入tile步进或WPP行暂停/恢复几何序列；后半
+tile的局部宽度/高度由每个tile边界重新计算。计数与追加均要求tile模式
+`entry_points=tiles-1`、WPP模式`entry_points=height-1`，无WPP时为零，并在写
+命令前校验tile和与CTB几何。新增P 2×2 partial-width tile+缩放1102条、B 2×2
+tile 100条和P 4×2 CTB WPP 78条命令布局测试，验证缩放插入位置、第二tile局部
+宽度、WPP暂停及末状态；新增对应反向控制，并清理已过期的PCM拒绝和旧源码匹配。
+完整媒体ASan/UBSan回归通过。ARM64 RPiVid B诊断镜像构建875个编译单元、304个
+RPiVid符号且`nm -u`为空，ELF/raw SHA-256为
+`c916bffb16e40e62fbec225b2b9b2e06df319a68ccd1b5d88ac08debfb82b268` /
+`4ecc7bc0397daff12b7106425873d0eb128a97fccbc3aae34d20b095b529e4d4`。尚无
+真机多tile/WPP预测码流或输出像素验收，`hardware_verified=false`。
