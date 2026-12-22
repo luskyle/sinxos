@@ -206,6 +206,18 @@
 
 #endif /* CONFIG_FB_OVERLAY */
 
+/* Blanking applies to the primary display and does not require the overlay
+ * feature. Keep the historical overlay spelling when that option is enabled. */
+#ifndef FBIOSET_BLANK
+#  define FBIOSET_BLANK        _FBIOC(0x000e)
+#endif
+
+#define FB_BLANK_UNBLANK      0
+#define FB_BLANK_NORMAL       1
+#define FB_BLANK_VSYNC_SUSPEND 2
+#define FB_BLANK_HSYNC_SUSPEND 3
+#define FB_BLANK_POWERDOWN    4
+
 /* FB character driver IOCTL commands ***************************************/
 
 /* ioctls */

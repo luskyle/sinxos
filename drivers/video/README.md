@@ -352,3 +352,20 @@ partial unmap and full flush order. Five compiled mutations are rejected. The
 dedicated framebuffer ARM64 image and a forced mapping/device ELF link with zero
 unresolved symbols. Mode changes, page flip, vsync, blank, EDID/HPD integration
 and physical display validation remain outstanding (`hardware_verified=false`).
+
+## Explicit firmware blank control
+
+`bcm2835_framebuffer_blank()` submits the firmware `Blank Screen` property
+(tag `0x00040002`) and accepts only a one-word response that exactly echoes the
+requested 0/1 state. The board device session exposes that operation through
+an optional backend callback, and `/dev/fb0` maps `FBIOSET_BLANK` levels
+UNBLANK..POWERDOWN to either unblank or blank. An absent callback returns
+ENOTSUP and invalid levels or mailbox/echo errors are preserved.
+
+The firmware protocol has no matching get-blank property. The layer therefore
+does not snapshot, guess or automatically restore a previous state during
+close, recovery or process exit; callers that must preserve display visibility
+have to issue an explicit reverse transition. Tests cover exact echo,
+incorrect/missing responses, all five levels, backend error propagation and
+incomplete callback rejection. Physical display timing/HPD/page flip/vsync and
+DSI/KMS remain unimplemented (`hardware_verified=false`).

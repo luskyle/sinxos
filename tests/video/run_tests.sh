@@ -23,7 +23,7 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/tests/video/test_framebuffer.c" \
   "${root}/drivers/mailbox/bcm2835_mailbox.c" \
   "${root}/drivers/video/bcm2835_framebuffer.c" -o "${binary}"
-for mode in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+for mode in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17; do
   "${binary}" "${mode}"
 done
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
@@ -141,6 +141,19 @@ mutations = {
         'ret = mm_map_add(mm, map);\n  if (ret < 0)',
         'ret = mm_map_add(mm, map);\n  if (false)',
     ),
+    'accept-unsupported-blank-mode': (
+        'if (arg > FB_BLANK_POWERDOWN)',
+        'if (false)',
+    ),
+    'ignore-blank-transition-failure': (
+        'ret = dev->ops->blank(dev->ops->context,\n'
+        '                                arg != FB_BLANK_UNBLANK);',
+        'ret = 0;',
+    ),
+    'accept-incomplete-blank-ops': (
+        '(ops != NULL && ops->blank == NULL)',
+        'false',
+    ),
 }
 for name, (old, new) in mutations.items():
     if source.count(old) < 1:
@@ -172,6 +185,53 @@ for name, (old, new) in mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'framebuffer mmap mutation was not rejected: {name}')
 print(f'Framebuffer mmap reverse controls rejected: {len(mutations)}')
+
+core_source = (root / 'drivers/video/bcm2835_framebuffer.c').read_text()
+core_mutations = {
+    'ignore-blank-response': (
+        'return ret < 0 ? ret :\n'
+        '         response_words == 1u && state == (blank ? 1u : 0u) ? 0 : -EIO;',
+        'return ret;',
+    ),
+    'always-request-blank': (
+        'uint32_t state = blank ? 1u : 0u;',
+        'uint32_t state = 1u;',
+    ),
+}
+for name, (old, new) in core_mutations.items():
+    if core_source.count(old) != 1:
+        raise SystemExit(f'missing framebuffer blank mutation anchor: {name}')
+    mutated = out / f'framebuffer-core-{name}.c'
+    binary = out / f'framebuffer-core-{name}'
+    mutated.write_text(core_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-DCONFIG_ARCH_DCACHE', '-I', str(root / 'tests/genet/include'),
+            '-I', str(root), '-I', str(root / 'drivers/video'),
+            str(root / 'tests/video/test_framebuffer.c'),
+            str(root / 'drivers/mailbox/bcm2835_mailbox.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'framebuffer blank mutation compile failed: {name}')
+    rejected = False
+    for mode in ('16', '17'):
+        result = subprocess.run(
+            [str(binary), mode], stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
+        )
+        if result.returncode != 0:
+            rejected = True
+            break
+    if not rejected:
+        raise SystemExit(f'framebuffer blank mutation was not rejected: {name}')
+print(f'Framebuffer blank reverse controls rejected: {len(core_mutations)}')
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \

@@ -17,6 +17,7 @@
 #define GET_PITCH        0x00040008u
 #define GET_VIRT_OFFSET  0x00040009u
 #define RELEASE_BUFFER   0x00048001u
+#define BLANK_SCREEN     0x00040002u
 
 static bool power_of_two(uint32_t value)
 {
@@ -189,4 +190,18 @@ int bcm2835_framebuffer_release(uintptr_t mailbox_base,
   int ret = bcm2835_mailbox_properties(mailbox_base, mailbox_bus_address,
                                         &tag, 1);
   return ret == 0 && tag.response_words != 0 ? -EIO : ret;
+}
+
+int bcm2835_framebuffer_blank(uintptr_t mailbox_base,
+                              uint32_t mailbox_bus_address, bool blank)
+{
+  uint32_t state = blank ? 1u : 0u;
+  unsigned int response_words = 0;
+  int ret;
+
+  ret = bcm2835_mailbox_property(mailbox_base, mailbox_bus_address,
+                                  BLANK_SCREEN, &state, 1u,
+                                  &response_words);
+  return ret < 0 ? ret :
+         response_words == 1u && state == (blank ? 1u : 0u) ? 0 : -EIO;
 }

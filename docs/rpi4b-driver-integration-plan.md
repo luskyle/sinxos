@@ -3315,3 +3315,14 @@ MMU保护，移除记录也不能撤销调用者已保存的指针，因此该�
 `5c76328fed577f7ea69e537b403a8659ea9b5f9e26d2446023394a7bb30926fd`。
 `hardware_verified=false`；仍缺真实显示器、EDID/HPD/模式切换、page flip、vsync、
 blank以及V4L2/DSI/KMS与其余板载硬件完成。
+
+2026-12-23 帧缓冲显式blank：按照仓库已固定的firmware mailbox属性文档
+（SHA-256 `1197d7f5...`），新增单tag `Blank Screen` 0x00040002调用；只接受
+1字响应且回显必须精确等于请求的0/1。`/dev/fb0`通过可选控制回调实现
+`FBIOSET_BLANK`，只接纳`UNBLANK(0)..POWERDOWN(4)`，其余返回EINVAL；无控制
+回调返回ENOTSUP，mailbox/回显错误原样传播。公共fb.h补齐不受overlay配置影响的
+ioctl编号和标准blank级别。该属性没有对应get tag，无法快照/自动恢复原状态；
+关闭设备只发出明确的flush/release，不隐式unblank。新增5份核心/设备反向控制，
+视频回归和framebuffer专用镜像通过，`hardware_verified=false`。仍无物理显示器
+blank/unblank、HPD、模式/时序、page flip、vsync或DSI/KMS验收，全部20类硬件
+目标未完成。

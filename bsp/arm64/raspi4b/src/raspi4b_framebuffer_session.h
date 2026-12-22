@@ -28,6 +28,8 @@ int raspi4b_framebuffer_session_get_surface(
 int raspi4b_framebuffer_session_get_info(
   struct raspi4b_framebuffer_session_s *session,
   struct bcm2835_framebuffer_info_s *info);
+int raspi4b_framebuffer_session_blank(
+  struct raspi4b_framebuffer_session_s *session, bool blank);
 int raspi4b_framebuffer_session_close(
   struct raspi4b_framebuffer_session_s *session);
 int raspi4b_framebuffer_session_recover_close(

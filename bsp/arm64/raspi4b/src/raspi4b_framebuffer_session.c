@@ -132,6 +132,21 @@ int raspi4b_framebuffer_session_get_info(
   return raspi4b_framebuffer_get_info(&session->bus, info);
 }
 
+int raspi4b_framebuffer_session_blank(
+  struct raspi4b_framebuffer_session_s *session, bool blank)
+{
+  if (!valid(session))
+    {
+      return -ENODEV;
+    }
+  if (!session->ready)
+    {
+      return session->bus.fault ? -EUCLEAN : -ENODEV;
+    }
+  return bcm2835_framebuffer_blank(session->bus.mailbox_base,
+                                    session->bus.mailbox_bus_address, blank);
+}
+
 static int close_session(struct raspi4b_framebuffer_session_s *session,
                          bool recover)
 {

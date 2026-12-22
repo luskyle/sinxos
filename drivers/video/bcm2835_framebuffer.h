@@ -96,3 +96,12 @@ int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
  */
 int bcm2835_framebuffer_release(uintptr_t mailbox_base,
                                 uint32_t mailbox_bus_address);
+
+/* Explicitly set the firmware display blank state. The request is accepted
+ * only when the response contains exactly the requested 0/1 bit. The mailbox
+ * protocol has no matching get operation, so this API cannot snapshot or
+ * restore the previous display state. The caller must own display/mailbox and
+ * explicitly issue the desired reverse transition when appropriate.
+ */
+int bcm2835_framebuffer_blank(uintptr_t mailbox_base,
+                              uint32_t mailbox_bus_address, bool blank);

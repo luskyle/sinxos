@@ -400,6 +400,22 @@ static int framebuffer_ioctl(struct file *filep, int command, unsigned long arg)
           ret = 0;
         }
     }
+  else if (command == FBIOSET_BLANK)
+    {
+      if (arg > FB_BLANK_POWERDOWN)
+        {
+          ret = -EINVAL;
+        }
+      else if (dev->ops == NULL)
+        {
+          ret = -ENOTSUP;
+        }
+      else
+        {
+          ret = dev->ops->blank(dev->ops->context,
+                                arg != FB_BLANK_UNBLANK);
+        }
+    }
   else
     {
       ret = -ENOTTY;
@@ -574,14 +590,15 @@ static const struct file_operations g_framebuffer_fops =
 
 int bcm2835_framebuffer_dev_register(
   struct bcm2835_framebuffer_dev_s *dev, const char *path,
-  struct bcm2835_framebuffer_surface_s *surface, uintptr_t physical_start)
+  struct bcm2835_framebuffer_surface_s *surface, uintptr_t physical_start,
+  const struct bcm2835_framebuffer_dev_ops_s *ops)
 {
   size_t length;
   int ret;
 
   if (dev == NULL || path == NULL || surface == NULL ||
       !surface->active || surface->memory == NULL || physical_start == 0 ||
-      path[0] != '/')
+      path[0] != '/' || (ops != NULL && ops->blank == NULL))
     {
       return -EINVAL;
     }
@@ -604,6 +621,7 @@ int bcm2835_framebuffer_dev_register(
       return ret;
     }
   dev->surface = surface;
+  dev->ops = ops;
   dev->physical_start = physical_start;
   dev->identity = dev;
   dev->registered = true;

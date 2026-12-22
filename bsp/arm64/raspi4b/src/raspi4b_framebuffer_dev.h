@@ -13,6 +13,7 @@ struct raspi4b_framebuffer_dev_s
   struct raspi4b_framebuffer_dev_s *identity;
   struct raspi4b_framebuffer_session_s session;
   struct bcm2835_framebuffer_dev_s device;
+  struct bcm2835_framebuffer_dev_ops_s control;
   bool published;
 };
 

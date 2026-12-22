@@ -27,6 +27,9 @@ static unsigned int map_add_calls;
 static unsigned int map_remove_calls;
 static int map_add_result;
 static bool map_added;
+static int blank_result;
+static bool blank_argument;
+static unsigned int blank_calls;
 static struct mm_map_entry_s map_entry;
 
 bool up_interrupt_context(void)
@@ -97,6 +100,14 @@ static void flush(void *context, uintptr_t start, size_t length)
   flush_length = length;
 }
 
+static int blank(void *context, bool enabled)
+{
+  assert(context == (void *)0x5678);
+  blank_calls++;
+  blank_argument = enabled;
+  return blank_result;
+}
+
 int mm_map_add(struct mm_map_s *mm, struct mm_map_entry_s *entry)
 {
   assert(mm == (struct mm_map_s *)1 && entry != NULL && !map_added);
@@ -143,6 +154,9 @@ int main(void)
   };
   struct bcm2835_framebuffer_flush_s io = { flush, (void *)0x1234 };
   struct bcm2835_framebuffer_dev_s dev;
+  struct bcm2835_framebuffer_dev_ops_s control =
+    { blank, (void *)0x5678 };
+  struct bcm2835_framebuffer_dev_ops_s incomplete = { NULL, NULL };
   struct inode inode = {0};
   struct file file = {0}, second = {0};
   struct mm_map_entry_s map;
@@ -157,22 +171,25 @@ int main(void)
   second.f_inode = &inode;
 
   assert(bcm2835_framebuffer_dev_register(NULL, "/dev/fb0", &surface,
-                                          0x10000000) == -EINVAL);
+                                          0x10000000, &control) == -EINVAL);
   assert(bcm2835_framebuffer_dev_register(&dev, NULL, &surface,
-                                          0x10000000) == -EINVAL);
+                                          0x10000000, &control) == -EINVAL);
   assert(bcm2835_framebuffer_dev_register(&dev, "/dev/fb0", NULL,
-                                          0x10000000) == -EINVAL);
-  assert(bcm2835_framebuffer_dev_register(&dev, "/dev/fb0", &surface, 0) ==
-         -EINVAL);
+                                          0x10000000, &control) == -EINVAL);
+  assert(bcm2835_framebuffer_dev_register(&dev, "/dev/fb0", &surface, 0,
+                                          &control) == -EINVAL);
   assert(bcm2835_framebuffer_dev_register(
-    &dev, "/012345678901234567890123456789012", &surface, 0x10000000) ==
+    &dev, "/012345678901234567890123456789012", &surface, 0x10000000,
+    &control) == -EINVAL);
+  assert(bcm2835_framebuffer_dev_register(&dev, "/dev/fb0", &surface,
+                                          0x10000000, &incomplete) ==
     -EINVAL);
   assert(bcm2835_framebuffer_dev_register(&dev, "/dev/fb0", &surface,
-                                          0x10000000) == 0);
+                                          0x10000000, &control) == 0);
   assert(registered_ops && registered_device == &dev &&
          registered_mode == 0666 && strcmp(registered_path, "/dev/fb0") == 0);
   assert(bcm2835_framebuffer_dev_register(&dev, "/dev/fb0", &surface,
-                                          0x10000000) == -EBUSY);
+                                          0x10000000, &control) == -EBUSY);
 
   file.f_oflags = O_RDWR;
   assert(registered_ops->open(&file) == 0 && dev.opens == 1 &&
@@ -277,6 +294,16 @@ int main(void)
          fixed.accel == FB_ACCEL_NONE);
   assert(registered_ops->ioctl(&file, FBIOPAN_DISPLAY,
                                (unsigned long)&plane) == -ENOTTY);
+  blank_result = -EIO;
+  assert(registered_ops->ioctl(&file, FBIOSET_BLANK, 1) == -EIO &&
+         blank_calls == 1u && blank_argument);
+  blank_result = 0;
+  assert(registered_ops->ioctl(&file, FBIOSET_BLANK, 0) == 0 &&
+         blank_calls == 2u && !blank_argument);
+  assert(registered_ops->ioctl(&file, FBIOSET_BLANK, 4) == 0 &&
+         blank_calls == 3u && blank_argument);
+  assert(registered_ops->ioctl(&file, FBIOSET_BLANK, 5) == -EINVAL &&
+         blank_calls == 3u);
   assert(registered_ops->ioctl(&file, 0, 0) == -ENOTTY);
 
   memset(&map, 0, sizeof(map));

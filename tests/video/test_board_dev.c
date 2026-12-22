@@ -19,6 +19,10 @@ static unsigned int session_init_calls, session_close_calls;
 static unsigned int generic_register_calls, generic_unregister_calls;
 static uintptr_t registered_physical;
 static struct bcm2835_framebuffer_surface_s *registered_surface;
+static const struct bcm2835_framebuffer_dev_ops_s *registered_ops;
+static unsigned int blank_calls;
+static int blank_result;
+static bool blank_argument;
 
 int raspi4b_framebuffer_session_initialize(
   struct raspi4b_framebuffer_session_s *session,
@@ -56,6 +60,15 @@ int raspi4b_framebuffer_session_get_info(
   return info_result;
 }
 
+int raspi4b_framebuffer_session_blank(
+  struct raspi4b_framebuffer_session_s *session, bool blank)
+{
+  (void)session;
+  blank_calls++;
+  blank_argument = blank;
+  return blank_result;
+}
+
 int raspi4b_framebuffer_session_recover_close(
   struct raspi4b_framebuffer_session_s *session)
 {
@@ -69,12 +82,15 @@ int raspi4b_framebuffer_session_recover_close(
 
 int bcm2835_framebuffer_dev_register(
   struct bcm2835_framebuffer_dev_s *dev, const char *path,
-  struct bcm2835_framebuffer_surface_s *s, uintptr_t physical)
+  struct bcm2835_framebuffer_surface_s *s, uintptr_t physical,
+  const struct bcm2835_framebuffer_dev_ops_s *ops)
 {
   assert(dev != NULL && strcmp(path, "/dev/fb0") == 0 && s == &surface);
+  assert(ops != NULL && ops->blank != NULL);
   generic_register_calls++;
   registered_surface = s;
   registered_physical = physical;
+  registered_ops = ops;
   if (generic_register_result == 0)
     {
       dev->identity = dev;
@@ -138,7 +154,13 @@ int main(void)
   generic_register_result = 0;
   assert(raspi4b_framebuffer_dev_register(&dev, "/dev/fb0") == 0);
   assert(dev.identity == &dev && dev.published && registered_surface == &surface &&
-         registered_physical == 0x01000000);
+         registered_physical == 0x01000000 && registered_ops == &dev.control);
+  blank_result = -EIO;
+  assert(registered_ops->blank(registered_ops->context, true) == -EIO &&
+         blank_calls == 1u && blank_argument);
+  blank_result = 0;
+  assert(registered_ops->blank(registered_ops->context, false) == 0 &&
+         blank_calls == 2u && !blank_argument);
   assert(raspi4b_framebuffer_dev_register(&dev, "/dev/fb0") == -EBUSY);
   generic_unregister_result = -EBUSY;
   assert(raspi4b_framebuffer_dev_unregister(&dev) == -EBUSY);

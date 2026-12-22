@@ -609,8 +609,9 @@ config BCM2835_FRAMEBUFFER_DEV
 	  Register a caller-owned resident surface as a 0666 character device.
 	  Raw bounded reads/writes use per-file position and flush written byte
 	  ranges. Read-only video/plane/variable/fixed metadata ioctls and exact
-	  shared surface mmap/msync/munmap are provided. Mode changes, pan, blank,
-	  cursor, overlay and firmware release are not implemented by this layer.
+	  shared surface mmap/msync/munmap are provided. Optional control callbacks
+	  expose explicit FBIOSET_BLANK transitions. Mode changes, pan, cursor,
+	  overlay and firmware release are not implemented by this device layer.
 
 config BCMGENET_MDIO
 	bool "Broadcom GENET MDIO controller"

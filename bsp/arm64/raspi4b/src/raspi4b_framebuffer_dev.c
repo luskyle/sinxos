@@ -15,6 +15,14 @@ static bool valid(const struct raspi4b_framebuffer_dev_s *dev)
   return dev != NULL && dev->identity == dev;
 }
 
+static int framebuffer_dev_blank(void *context, bool blank)
+{
+  struct raspi4b_framebuffer_dev_s *dev = context;
+
+  return valid(dev) ?
+         raspi4b_framebuffer_session_blank(&dev->session, blank) : -ENODEV;
+}
+
 int raspi4b_framebuffer_dev_register(
   struct raspi4b_framebuffer_dev_s *dev, const char *path)
 {
@@ -64,8 +72,10 @@ int raspi4b_framebuffer_dev_register(
       goto fail_session;
     }
 
+  dev->control.blank = framebuffer_dev_blank;
+  dev->control.context = dev;
   ret = bcm2835_framebuffer_dev_register(
-    &dev->device, path, surface, (uintptr_t)physical);
+    &dev->device, path, surface, (uintptr_t)physical, &dev->control);
   if (ret < 0)
     {
       goto fail_session;

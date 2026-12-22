@@ -10653,3 +10653,12 @@ fd关闭不释放映射，显式`munmap`才调用后端release；flat空间没�
 `5c76328fed577f7ea69e537b403a8659ea9b5f9e26d2446023394a7bb30926fd`。
 `hardware_verified=false`；物理显示器、模式/EDID/HPD、page flip、vsync、blank
 和完整HDMI/DSI/KMS尚未完成，全部20类板载硬件目标保持未完成。
+
+2026-12-23 帧缓冲Blank控制：firmware framebuffer核心新增`Blank Screen`
+mailbox tag 0x00040002，要求单字响应精确回显0/1；`/dev/fb0`经可选backend
+回调提供FBIOSET_BLANK，支持标准UNBLANK/NORMAL/VSYNC_SUSPEND/HSYNC_SUSPEND/
+POWERDOWN等级，无回调返回ENOTSUP。公共fb.h不再把FBIOSET_BLANK误放在overlay
+专属配置内。协议没有get tag，所以不保存/恢复未知原blank状态，关闭也不猜测
+unblank。新增5份反向控制，视频回归与`--framebuffer-dev` ARM64镜像通过，
+`hardware_verified=false`；真实显示器blank/unblank、HPD、模式/时序、page flip、
+vsync和HDMI/DSI/KMS仍缺，全部20类硬件目标保持未完成。

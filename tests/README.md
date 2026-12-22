@@ -4179,3 +4179,10 @@ offset0、空提示和整surface长度；映射计数独立于open，关闭fd不
 整buffer flush并移除记录；映射登记失败回滚计数。新增5份编译成功反向控制，
 完整video回归、`--framebuffer-dev` ARM64镜像及强制mmap/msync/munmap/设备
 API ELF零未解析。flat空间仍不提供逐页权限强制，物理显示未验收。
+
+帧缓冲显式blank回归（2026-12-23）：firmware核心mailbox模型新增模式16/17，
+验证Blank Screen tag 0x00040002的请求/回显，拒绝wrong echo；设备模型新增控制
+回调，验证FBIOSET_BLANK 0..4映射、越界EINVAL、backend错误传播和不完整回调
+拒绝，Pi 4B组成模型验证session→controller回调链。新增5份反向控制全部被拒绝，
+完整video回归与专用ARM64镜像通过；协议无get状态接口，不隐式恢复原状态，
+`hardware_verified=false`。

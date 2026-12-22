@@ -43,6 +43,14 @@ void putreg32(uint32_t value,unsigned long address)
       assert(b[0]==24&&b[1]==0&&b[3]==0&&b[4]==0&&b[5]==0);
       b[1]=OK;b[4]=mode==11?(OK|4):OK;return;
     }
+  if(b[2]==0x40002)
+    {
+      assert(b[0]==28&&b[1]==0&&b[3]==4&&b[4]==4&&(b[5]==0||b[5]==1)&&
+             b[6]==0);
+      b[1]=OK;b[4]=OK|4;
+      if(mode==17)b[5]=0;
+      return;
+    }
   if(b[2]==0x40008)
     {
       assert(b[0]==48&&b[1]==0&&b[2]==0x40008&&b[3]==4&&b[4]==4&&
@@ -89,6 +97,14 @@ int main(int argc,char **argv)
   assert(submits==0&&!memcmp(&info,&original,sizeof(info)));
   if(mode==9)return 0;
   int ret=bcm2835_framebuffer_configure(BASE,BUS,&c,&info);
+  if(mode==16||mode==17)
+    {
+      assert(ret==0);
+      assert(bcm2835_framebuffer_blank(BASE,BUS,false)==0&&submits==3);
+      assert(bcm2835_framebuffer_blank(BASE,BUS,true)==(mode==16?0:-EIO)&&
+             submits==4);
+      return 0;
+    }
   if(mode==0||mode==10||mode==11)
     {
       assert(ret==0&&info.bus_address==0xc1000000&&info.size_bytes==1536000&&
