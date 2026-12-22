@@ -10449,3 +10449,16 @@ ELF/raw SHA-256为
 `09e65c8cc5f17d5d02ba3de5632e660321312f95c3bd45c775175b6f8049521e`。
 尚无真实电源/VPU/CAM寄存器操作、传感器I2C与stream控制、pin/regulator、GIC/
 DMA队列、节点、overlay启动或实际帧验收，`hardware_verified=false`。
+
+2026-12-23 IMX219/OV5647传感器transport：新增默认关闭
+`BCM2835_CAMERA_SENSOR`，复用OS `i2c_master_s`。固定IMX219地址0x10、OV5647
+地址0x36及16位大端寄存器地址，限制频率100..400kHz；identify分别只读
+0x0000=0x0219与0x300a/0x300b=0x56/0x47，不隐式soft reset。stream控制只操作
+0x0100，采用读→必要写→回读，已有目标状态幂等，任何I2C/回读不确定保留FAULT；
+recover_stream_off显式写standby并验证。主机10个分组ASan/UBSan场景、2份源码
+反向控制及专用ARM64 835对象/强制5API零未解析通过，默认库/镜像无sensor符号，
+ELF/raw SHA-256为
+`719ba448d108457c349ff14f6af8717c58cad682f9134ae34e07e4d9aa33fecf` /
+`c94c6abc668d9a92de0a4b3c602ade7609233e65e83d086e5828dfea1251474b`。
+尚无具体上电/复位时序、完整模式表、外部GPIO/时钟/regulator所有权、实际I2C
+bus绑定或真机芯片/stream/帧验收，`hardware_verified=false`。

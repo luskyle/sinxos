@@ -3105,3 +3105,15 @@ start/acquire核验VPU实测>=250MHz与CAM<=100MHz，stop按CAM→VPU→电源�
 `09e65c8cc5f17d5d02ba3de5632e660321312f95c3bd45c775175b6f8049521e`。当前
 仍缺真实传感器I2C/寄存器与stream on/off、pin/regulator归属、GIC或DMA队列、
 CSI节点和真实Pi 4B像素帧；DSI/KMS与全部其余硬件范围不变。
+
+2026-12-23 摄像头传感器I2C transport：新增默认关闭`BCM2835_CAMERA_SENSOR`，
+固定IMX219 0x10/OV5647 0x36和16位大端寄存器方式，逐次校验100..400kHz。
+identify只读芯片ID（IMX219 0x0000=0x0219，OV5647 0x300a/0x300b=0x56/0x47），
+不写reset，只在该步成功后才允许stream。set_stream对0x0100做读→必要写→回读，
+幂等且任何读/写/回读歧义锁存FAULT；recover_stream_off显式写并验证standby。
+主机10个分组ASan/UBSan场景及2份源码突变拒绝通过；ARM64专用配置835对象，
+强制5API ELF零未解析，默认库/镜像无sensor符号，ELF/raw SHA-256为
+`719ba448d108457c349ff14f6af8717c58cad682f9134ae34e07e4d9aa33fecf` /
+`c94c6abc668d9a92de0a4b3c602ade7609233e65e83d086e5828dfea1251474b`。
+尚未绑定具体regulator/XCLK/reset GPIO、完整模式寄存器表、I2C总线生命周期或
+真实传感器，后续须按IMX219与OV5647分别验身份、standby/stream和输出帧。

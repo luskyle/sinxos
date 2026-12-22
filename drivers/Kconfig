@@ -122,6 +122,17 @@ config BCM2835_UNICAM_DEVICE
 	  completion and cache maintenance. No clock, power, GPIO, IRQ or cache
 	  provider is selected by this generic layer.
 
+config BCM2835_CAMERA_SENSOR
+	bool "BCM2835 IMX219/OV5647 identity and mode-select transport"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Use the OS i2c_master_s contract for fixed-address IMX219(0x10) or
+	  OV5647(0x36) 16-bit big-endian register access. Read-only chip identity,
+	  synchronized stream mode 0x0100 transitions and explicit standby recovery
+	  are provided. Sensor power, reset/clock pins, registers/modes and I2C bus
+	  ownership remain caller responsibilities; no default I2C target is used.
+
 config BCM2711_RPIVID
 	bool "Broadcom BCM2711 RPiVid HEVC decoder read-only identity"
 	depends on ARCH_ARM64

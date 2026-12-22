@@ -9,12 +9,13 @@ unicam_binary="$(mktemp /tmp/rpivid-unicam-core-test.XXXXXX)"
 device_binary="$(mktemp /tmp/rpivid-unicam-device-test.XXXXXX)"
 native_binary="$(mktemp /tmp/rpivid-unicam-native-test.XXXXXX)"
 controller_binary="$(mktemp /tmp/rpivid-unicam-controller-test.XXXXXX)"
+sensor_binary="$(mktemp /tmp/rpivid-camera-sensor-test.XXXXXX)"
 native_object="$(mktemp /tmp/rpivid-unicam-native.XXXXXX.o)"
 core_object="$(mktemp /tmp/rpivid-unicam-core.XXXXXX.o)"
 device_object="$(mktemp /tmp/rpivid-unicam-device.XXXXXX.o)"
 controller_object="$(mktemp /tmp/rpivid-unicam-controller.XXXXXX.o)"
 mutation_dir="$(mktemp -d /tmp/rpivid-unicam-mutations.XXXXXX)"
-trap 'rm -f -- "${binary}" "${fixture}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
+trap 'rm -f -- "${binary}" "${fixture}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${sensor_binary}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"
@@ -97,6 +98,13 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${native_object}" "${core_object}" "${device_object}" \
   "${controller_object}" -o "${controller_binary}"
 "${controller_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/i2c/include" \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${root}/drivers/media" \
+  "${root}/tests/csi/test_bcm2835_camera_sensor.c" \
+  "${root}/drivers/media/bcm2835_camera_sensor.c" -o "${sensor_binary}"
+"${sensor_binary}"
 
 python3 - "${root}" "${mutation_dir}" <<'PY'
 from pathlib import Path
@@ -324,6 +332,44 @@ for name, (old, new) in controller_mutations.items():
     if run_result.returncode == 0:
         raise SystemExit(f"controller mutation was not rejected: {name}")
 print(f"Unicam controller reverse controls rejected: {len(controller_mutations)}")
+
+sensor_source = (root / "drivers/media/bcm2835_camera_sensor.c").read_text()
+sensor_mutations = {
+    "accept-wrong-id": (
+        "if (ret == 0 && (((uint16_t)id[0] << 8) | id[1]) != IMX219_CHIP_ID)",
+        "if (ret == 0 && false)",
+    ),
+    "repeat-idempotent-write": (
+        "if (sensor->streaming == enabled)\n    {\n      return 0;\n    }",
+        "if (false)\n    {\n      return 0;\n    }",
+    ),
+}
+for name, (old, new) in sensor_mutations.items():
+    if old not in sensor_source:
+        raise SystemExit(f"missing sensor mutation anchor: {name}")
+    mutated = out / f"sensor-{name}.c"
+    binary = out / f"sensor-{name}"
+    mutated.write_text(sensor_source.replace(old, new, 1))
+    compile_result = subprocess.run(
+        [
+            "gcc", "-std=c11", "-I", str(root),
+            "-I", str(root / "tests/i2c/include"),
+            "-I", str(root / "tests/genet/include"),
+            "-I", str(root / "drivers/media"),
+            str(root / "tests/csi/test_bcm2835_camera_sensor.c"),
+            str(mutated), "-o", str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if compile_result.returncode != 0:
+        sys.stdout.buffer.write(compile_result.stdout)
+        raise SystemExit(f"sensor mutation compile failed: {name}")
+    run_result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if run_result.returncode == 0:
+        raise SystemExit(f"sensor mutation was not rejected: {name}")
+print(f"Camera sensor reverse controls rejected: {len(sensor_mutations)}")
 PY
 
 echo "CSI/DSI resource validation tests passed."

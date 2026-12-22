@@ -417,7 +417,7 @@ bash tests/test_rpi4b_dtinfo_inputs.sh
 | `smp/run_tests.sh` | 主机 ASan/UBSan 测试 Pi 4B spin-table 槽位计算：CPU1..3 精确指向 `0xe0/0xe8/0xf0`，拒绝 CPU0/越界/配置外/空输出/未对齐/溢出且失败不改写入；两份错误源码突变都编译成功并被断言拒绝。 |
 | `pmu/run_tests.sh` | 主机状态机测试 PMU 探测、周期/单事件/多槽位分组、有限重装与重复溢出、事件能力校验、PMCR/计数/类型/使能/溢出保存恢复、跨 CPU 拒绝和显式 FAULT 恢复；单独测试 Pi 4B IRQ 适配器的单核/SMP 路由、立即中断、重装、失败屏蔽与恢复；DTB 夹具及当前 Pi 4B DTB 测试 `/arm-pmu` 资源，十八份错误源码突变编译后被断言拒绝。 |
 | `gpu/run_tests.sh` | 主机 ASan/UBSan 测试 BCM2711 V3D 七个只读身份字、版本/单核/MMU/全 1 拒绝、窗口边界及 Pi 4B 的电源/时钟稳定复核；DTB 夹具及当前 Pi 4B DTB 核对 `/v3dbus/v3d@7ec04000`、转换窗口、IRQ106、clock5、power-domain1/reset0 和 disabled 节点，六份错误源码突变编译后被断言拒绝。 |
-| `csi/run_tests.sh` | 直接编译真实CSI/DSI资源解析、Unicam核心/平台事务/原生MMIO/Pi 4B控制器：50个资源、97个核心、18个平台、25个native和15个controller场景，14份源码突变拒绝。 |
+| `csi/run_tests.sh` | 直接编译真实CSI/DSI资源解析、Unicam核心/平台事务/原生MMIO/Pi 4B控制器及摄像头传感器transport：50个资源、97个核心、18个平台、25个native、15个controller和10个sensor场景，16份源码突变拒绝。 |
 | `gpu/run_tests.sh` 复位部分 | 以可控 MMIO 后端测试 GRAFX reset、ASB bridge ID、RSP password、master/slave ACK 轮询、电源/时钟前后检查、写回读与超时故障、健康漂移检测、FAULT 恢复和原状态恢复顺序；另含六份复位源码反向控制。 |
 | `gpu/run_tests.sh` 设备事务部分 | 以可控 power、clock、reset 和身份后端组合显式 V3D 事务：验证电源/时钟四种原始组合、按需开域/开钟、reset→clock→电源恢复顺序、身份及状态漂移、FAULT 恢复与中断上下文拒绝；另含九份设备事务源码反向控制。 |
 | `gpu/run_tests.sh` IRQ 部分 | 以可控 hub/core MMIO 与 GIC 路由后端测试共享 IRQ106：独占 attach、全掩盖/只清拥有位/解除拥有掩盖/最后启用顺序，ISR 只确认观察到的拥有位、虚假中断与读写故障进入 FAULT、stop 先关 GIC 再清位卸载、软件触发仅允许拥有子集；另含六份 IRQ 源码反向控制。 |
@@ -4000,6 +4000,13 @@ IBWP越界、启动漂移、MMIO读错，以及30个start写和stop每个写点�
 保留；5份错误源码突变均编译成功后被拒绝。专用ARM64配置835对象，七API ELF
 零未解析，默认库/镜像零Unicam符号。尚无实际VPU/CSI时钟、PM、pin、cache/DMA
 provider、传感器或真机帧验收，`hardware_verified=false`。
+
+IMX219/OV5647传感器transport回归（2026-12-23）：`tests/csi/run_tests.sh`新增
+真实`bcm2835_camera_sensor.c`的ASan/UBSan假`i2c_master_s`场景，核对固定地址、
+16位大端寄存器、频率、只读ID、错误ID、传输失败、0x0100幂等stream切换、
+读写/回读故障保留、显式standby恢复与close门禁；2份编译成功错误实现均被拒绝。
+专用ARM64配置835对象、强制5API ELF零未解析，默认库/镜像无sensor符号。尚无
+具体上电/模式表、真实I2C/GPIO或摄像头流验收，`hardware_verified=false`。
 
 Unicam平台事务与缓存回滚回归（2026-12-23）：`tests/csi/run_tests.sh`再直接
 链接真实`bcm2835_unicam_device.c`与核心，18个ASan/UBSan场景覆盖无硬件初始化、

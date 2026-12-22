@@ -99,6 +99,30 @@ driver and image builds contain no Unicam symbol. ELF/raw SHA-256 are
 No boot/shell/node calls, sensor register configuration, GIC/DMA queue, real
 overlay run or physical frame has been verified (`hardware_verified=false`).
 
+### IMX219/OV5647 identity and stream-select core
+
+`bcm2835_camera_sensor.c/.h` is the default-off `BCM2835_CAMERA_SENSOR`
+transport over the existing `i2c_master_s` contract. It fixes IMX219 at 0x10
+and OV5647 at 0x36, uses 16-bit big-endian register addresses and validates
+frequencies 100..400 kHz. Identification reads IMX219 chip ID 0x0219 at
+0x0000 or OV5647 0x56/0x47 at 0x300a/0x300b without writing a reset register.
+Only a matching ID publishes ready state.
+
+After caller-provided power/reset/mode setup, `set_stream` reads mode register
+0x0100, writes only the 0/1 standby/streaming transition, reads it back and
+latches FAULT on any transfer/readback mismatch. Repeated state is idempotent.
+`recover_stream_off` explicitly writes and verifies standby without trusting
+prior state. Sensor regulators, XCLK/reset GPIOs, I2C bus/pin ownership and
+full mode register tables are intentionally not invented by this transport.
+Host ASan/UBSan runs 10 grouped scenarios over a strict fake i2c_master_s and
+rejects two compile-success mutations. The ARM64 configuration compiles 835
+objects; its forced five-API ELF has zero unresolved symbols, while default
+driver/image builds contain no sensor symbol. ELF/raw SHA-256 are
+`719ba448d108457c349ff14f6af8717c58cad682f9134ae34e07e4d9aa33fecf` /
+`c94c6abc668d9a92de0a4b3c602ade7609233e65e83d086e5828dfea1251474b`.
+No physical camera ID, mode image, stream transition or real frame is verified
+(`hardware_verified=false`).
+
 `bcm2711_rpivid.c` is the default-off `BCM2711_RPIVID` read-only discovery
 layer for the Raspberry Pi 4 RPiVid HEVC decoder. Register offsets and status
 bits were independently implemented after checking Linux `rpi-6.6.y`
