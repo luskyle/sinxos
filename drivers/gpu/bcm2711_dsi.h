@@ -11,6 +11,7 @@
 
 #define BCM2711_DSI_ID_VALUE 0x00647369u
 #define BCM2711_DSI_MAX_LANES 4u
+#define BCM2711_DSI_DCS_MAX_PARAMETERS 1023u
 
 enum bcm2711_dsi_variant_e
 {

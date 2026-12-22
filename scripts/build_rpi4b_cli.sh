@@ -842,6 +842,7 @@ fi
 if [[ "${DSI}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-dsi"
   CONFIG_LINES+=("CONFIG_BCM2711_DSI=y"
+                 "CONFIG_BCM2711_DSI_PANEL=y"
                  "CONFIG_RASPI4B_CSI_DSI_RESOURCES=y"
                  "CONFIG_RASPI4B_DSI_NATIVE=y"
                  "CONFIG_RASPI4B_FIRMWARE=y"

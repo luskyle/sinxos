@@ -332,3 +332,19 @@ start先核对PHY/escape范围，再快照并开启电源域、取得三路CPRMA
 清理，不重放上电/取钟/视频编程。DCS封装只允许在活动视频上转发，核心FAULT
 同步为会话FAULT。该阶段仍无面板复位/供电/背光、真实panel命令与响应、TE、
 DSI IRQ、HVS/PixelValve/KMS或真机显示验收。
+
+## BCM2711 DSI面板时序会话
+
+默认关闭的`BCM2711_DSI_PANEL`提供`bcm2711_dsi_panel_*`显式面板会话。它不
+选择面板型号或命令值，完全接收调用者提供的DCS初始化/关闭表以及注入的
+reset、supply、backlight与delay回调；因此不会凭猜测驱动板外GPIO。initialize
+不触硬件，限制每表最多128条命令、单条与复位/供电延迟范围以及整个启停组合
+最多10秒延迟，并拒绝无参数存储、超长DCS payload和缺失回调却配置延迟。
+
+start依次开启supply、等待稳定、断言并释放reset、执行init表并按其要求延时、
+最后开启backlight；任一失败都保留FAULT和已经触及的侧带阶段，供只向前清理。
+stop依次关闭backlight、发送调用者提供的off表、断言reset并移除supply；健康
+stop后对象可重新start。recover_close仅关闭可能已开的背光、断言reset、断电并
+清空对象，不重放off/init命令或重新上电。调用者必须保持DSI视频端口活动直到
+off表完成，并于该层之后停止DSI。尚无panel模型、DTB侧带GPIO/regulator绑定、
+TE、真实命令响应或像素验收。

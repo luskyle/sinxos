@@ -4222,3 +4222,11 @@ MMIO模型验证：bind/initialize无硬件访问；start顺序为电源快照�
 无副作用。新增7份编译成功反向控制全部被拒绝；完整video回归、`--dsi`
 864对象ARM64镜像及强制28 API ELF零未解析，默认镜像无DSI provider/native/
 core入口。尚无真实panel、GPIO背光或显示验收。
+
+DSI面板时序回归（2026-12-23）：新增`tests/video/test_dsi_panel.c`，以注入的
+DCS/reset/supply/backlight/delay模型验证初始化无硬件访问、负例配置拒绝、
+启停完整顺序、可选侧带缺省、命令参数/低功耗转发、无重放恢复、停止失败后的
+阶段续清、重启和IRQ拒绝。DCS/timing失败保留FAULT；recover_close先清背光、
+再断言reset并断电，绝不重发off/init序列。新增7份编译成功反向控制全部被
+拒绝；完整video回归、`--dsi` 865对象ARM64镜像及强制33 API ELF零未解析，
+默认镜像无面板会话入口。尚无具体panel表、DTB GPIO/regulator绑定或真机时序。

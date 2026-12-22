@@ -3409,3 +3409,15 @@ DSI板级事务阶段证据位于
 `eb23e91054c39a0cf2ddc08a81e7d3b6c4ba3de232ff5565abcdda1b2aea7c4d`；
 证据同时归档完整video/clock回归、864对象ARM64构建、28 API强制ELF及默认/普通镜像符号隔离，
 `hardware_verified=false`。
+
+2026-12-23 DSI面板时序：新增默认关闭`BCM2711_DSI_PANEL`，把调用者明确给出的
+MIPI DCS初始化/关闭表与注入的reset、supply、backlight、delay回调组成有界
+面板会话。initialize无硬件访问，限制每表128命令、单条/复位/供电延迟与整个
+启停组合10秒预算，并拒绝超长payload、缺失参数或缺少回调却配置延迟。start
+按供稳→reset断言/释放→init表→背光顺序执行；stop先关背光，再发送显式off表、
+断言reset并断电。任一失败保留FAULT与可能触及的侧带状态；recover_close只关闭
+背光、断言reset和断电，不重放命令或重新上电。模型覆盖成功/无侧带、各侧带与
+DCS/延时故障、逐阶段停止失败、重启和IRQ拒绝；新增7份源码反向控制全部被
+拒绝。完整video回归、`--dsi` ARM64 865对象镜像及强制33 API ELF零未解析，
+默认镜像无面板入口。该层不含具体panel命令表、DTB GPIO/regulator绑定、TE、
+真实面板响应或像素验收，`hardware_verified=false`，全部20类硬件目标未完成。

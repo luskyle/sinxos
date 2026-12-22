@@ -11,6 +11,7 @@ dev_binary="$(mktemp)"
 dsi_binary="$(mktemp)"
 dsi_native_binary="$(mktemp)"
 dsi_session_binary="$(mktemp)"
+dsi_panel_binary="$(mktemp)"
 board_dev_binary="$(mktemp)"
 edid_binary="$(mktemp)"
 edid_shell_binary="$(mktemp)"
@@ -21,6 +22,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${dsi_binary}" \
   "${dsi_native_binary}" \
   "${dsi_session_binary}" \
+  "${dsi_panel_binary}" \
   "${edid_binary}" "${edid_shell_binary}" \
   "${fixture}"; rm -rf -- "${mutation_dir}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
@@ -144,6 +146,13 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_dsi_native.c" \
   "${root}/drivers/gpu/bcm2711_dsi.c" -o "${dsi_session_binary}"
 "${dsi_session_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer \
+  -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${root}/drivers/gpu" \
+  "${root}/tests/video/test_dsi_panel.c" \
+  "${root}/drivers/gpu/bcm2711_dsi_panel.c" -o "${dsi_panel_binary}"
+"${dsi_panel_binary}"
 python3 - "${root}" "${mutation_dir}" <<'PY'
 from pathlib import Path
 import subprocess
@@ -466,6 +475,69 @@ for name, (old, new) in session_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'DSI session mutation was not rejected: {name}')
 print(f'DSI session reverse controls rejected: {len(session_mutations)}')
+
+panel_source = (root / 'drivers/gpu/bcm2711_dsi_panel.c').read_text()
+panel_mutations = {
+    'omit-panel-supply-enable': (
+        'ret = panel_normal(panel->ops.supply(panel->ops.context, true));',
+        'ret = 0;',
+    ),
+    'omit-panel-reset-release': (
+        'ret = panel_normal(panel->ops.reset(panel->ops.context, false));',
+        'ret = 0;',
+    ),
+    'omit-panel-backlight-enable': (
+        'ret = panel_normal(panel->ops.backlight(panel->ops.context, true));',
+        'ret = 0;',
+    ),
+    'skip-panel-command-delay': (
+        'ret = panel_delay(panel, command->delay_after_us);',
+        '(void)command->delay_after_us;\n      ret = 0;',
+    ),
+    'allow-overlong-panel-command': (
+        'command->length > BCM2711_DSI_DCS_MAX_PARAMETERS ||',
+        'false ||',
+    ),
+    'stop-panel-supply-in-backwards-direction': (
+        'if (panel->ops.supply != NULL && panel->supply_touched)\n'
+        '    {\n'
+        '      ret = panel_normal(panel->ops.supply(panel->ops.context, false));',
+        'if (panel->ops.supply != NULL && panel->supply_touched)\n'
+        '    {\n'
+        '      ret = panel_normal(panel->ops.supply(panel->ops.context, true));',
+    ),
+    'skip-recovery-reset': (
+        'if (panel->reset_touched && panel->ops.reset != NULL)',
+        'if (false)',
+    ),
+}
+for name, (old, new) in panel_mutations.items():
+    if panel_source.count(old) != 1:
+        raise SystemExit(f'missing DSI panel mutation anchor: {name}')
+    mutated = out / f'dsi-panel-{name}.c'
+    binary = out / f'dsi-panel-{name}'
+    mutated.write_text(panel_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_dsi_panel.c'), str(mutated),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'DSI panel mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'DSI panel mutation was not rejected: {name}')
+print(f'DSI panel reverse controls rejected: {len(panel_mutations)}')
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \

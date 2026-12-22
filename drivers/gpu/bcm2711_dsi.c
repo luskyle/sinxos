@@ -925,7 +925,8 @@ static int dsi_dcs_transfer(struct bcm2711_dsi_s *dsi, uint8_t channel,
     }
   else
     {
-      if (parameters == NULL || parameter_length > 1023u)
+      if (parameters == NULL ||
+          parameter_length > BCM2711_DSI_DCS_MAX_PARAMETERS)
         {
           return -EINVAL;
         }

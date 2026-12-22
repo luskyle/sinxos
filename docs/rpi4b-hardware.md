@@ -10740,3 +10740,14 @@ DSI板级会话阶段证据位于
 `eb23e91054c39a0cf2ddc08a81e7d3b6c4ba3de232ff5565abcdda1b2aea7c4d`；
 证据含完整video/clock回归、7份provider反向控制、864对象ARM64构建、28 API强制ELF及
 默认/普通镜像符号隔离，`hardware_verified=false`。
+
+2026-12-23 DSI面板时序层：新增默认关闭的`BCM2711_DSI_PANEL`，不猜测板外
+接线或厂商命令，仅执行调用者提供的DCS init/off表和注入的reset/supply/
+backlight/delay操作。初始化无硬件访问，验证每表最多128条、DCS参数最多1023
+字节、单条延迟、复位/供电延迟及整个启停组合最多10秒。start按供电稳定→
+断言/释放reset→init表→open背光；stop先关背光，再执行off表、断言reset、
+断电。部分失败保留FAULT和已触及侧带状态；recover_close只关闭可能开启的
+背光、断言reset并断电，不重发面板命令或重新上电。7份源码反向控制被拒绝，
+完整video回归、`--dsi` 865对象ARM64镜像及强制33 API ELF通过，默认镜像
+无面板入口。尚无具体panel表、DTB GPIO/regulator/backlight绑定、TE或真实
+时序验收，`hardware_verified=false`，全部20类硬件目标保持未完成。

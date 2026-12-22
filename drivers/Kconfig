@@ -202,6 +202,19 @@ config BCM2711_DSI
 	  consumes one/two-byte short reads, retains faults for explicit quiescence
 	  and never acquires clocks, power, GPIO, panel or framebuffer state.
 
+config BCM2711_DSI_PANEL
+	bool "BCM2711 DSI panel reset, sequence and backlight session"
+	depends on BCM2711_DSI
+	default n
+	help
+	  Run a caller-supplied panel command table through injected MIPI DCS,
+	  reset, supply, backlight and delay operations. Initialization validates
+	  bounded storage and timing without hardware access. Start enables supply,
+	  pulses reset, sends init commands and enables backlight; stop reverses
+	  the sequence, and recover_close only performs forward cleanup without
+	  replaying commands or power-on. No panel model, GPIO mapping or boot call
+	  is built in.
+
 config BCM2711_RPIVID_DEVICE
 	bool "Broadcom BCM2711 RPiVid explicit clock transaction"
 	depends on ARCH_ARM64 && BCM2711_RPIVID
