@@ -3275,7 +3275,10 @@ ARM64链接不包含`work_queue`/`work_cancel_sync`的实际缺口。
 增至86份，覆盖漏绑ISR通知、漏取消工作、漏处理队列/服务失败、poll ready查询、
 唤醒和故障映射退化。专用ARM64 `--camera-boot`镜像编译链接成功，强制包含
 服务、流、IRQ通知、字符poll和后端signal的12 API ELF零未解析；默认
-`raspi4b-cli`镜像零未解析且无摄像头服务或Unicam流符号。证据与哈希由本轮归档
-给出，`hardware_verified=false`。仍缺受控Pi 4B上的首次read、连续多帧、poll
+`raspi4b-cli`镜像零未解析且无摄像头服务或Unicam流符号。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-camera-hpwork-poll-20261223-arm64`，
+专用ELF/raw SHA-256为
+`25308ddec2e8a6f0f3d4c0398649fe21d7d8c4d62c0c77aab9a6878d37ce729c` /
+`41539b1f7cd2a1847b8314c923fb85feee64616882c2f43edb997d0802649a78`，`hardware_verified=false`。仍缺受控Pi 4B上的首次read、连续多帧、poll
 唤醒、dummy丢帧和故障恢复验证，以及完整V4L2/mmap；DSI/KMS、HDMI显示链和
 其余USB3、Wi-Fi、音频等板载硬件目标继续未完成。
