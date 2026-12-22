@@ -2459,3 +2459,11 @@ QEMU分别874/869/834/834源文件，四ELF无未解析符号。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-decode-20261222-arm64`。
 下一步在受控Pi 4B/overlay执行并保存串口、看门狗及输出帧证据；尚未上板，
 `hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid tile多slice真机诊断：新增
+`--rpivid-tile-decode-test`，以2048字节命令区提交372字节四slice tile夹具的
+240条作业，保留15秒PM看门狗、2秒轮询、恢复和首个64×256 COL128列样本校验，
+输出`RPIVIDTILEDECODETEST`。配置隔离、QEMU拒绝及tile/command/默认真机/QEMU
+四组ARM64构建通过（874/869/834/834源文件，四ELF无未解析符号）。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-decode-20261222-arm64`。
+下一步在受控overlay执行并保存串口、看门狗及输出；尚未上板，`hardware_verified=false`。

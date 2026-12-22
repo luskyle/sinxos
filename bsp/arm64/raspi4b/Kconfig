@@ -502,6 +502,19 @@ config RASPI4B_RPIVID_DEPENDENT_DECODE_SELFTEST
 	  64x256 COL128 column, restore all healthy owners, and print
 	  RPIVIDDEPDECODETEST. Unconfirmed busy state keeps the watchdog armed.
 
+config RASPI4B_RPIVID_TILE_DECODE_SELFTEST
+	bool "Run the Pi 4B RPiVid four-slice tile decode diagnostic"
+	depends on RASPI4B_RPIVID_DEVICE && RASPI4B_RPIVID_IRQ && \
+		   RASPI4B_RPIVID_PHASE1 && RASPI4B_RPIVID_PHASE2 && \
+		   RASPI4B_RPIVID_BUFFERS && BCM2711_RPIVID_HEVC_JOB_RUNNER && \
+		   BCM2835_PM_WDT_GUARD && !SUPPRESS_INTERRUPTS && \
+		   !RASPI4B_QEMU_UNVERIFIED_HEAP && !RASPI4B_RPIVID_DECODE_SELFTEST
+	default n
+	---help---
+	  Submit the fixed 372-byte 2x2 tile stream as four slices and 240
+	  commands through the real runner. Verify the first 64x256 COL128
+	  column, restore all owners and print RPIVIDTILEDECODETEST.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

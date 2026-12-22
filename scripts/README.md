@@ -65,6 +65,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--rpivid-command-test` | 真机专用构建，验证 RPiVid 命令 FIFO 的白名单、封存/缓存清理、phase-1 DMA 规划和原生 DTB 绑定，输出 `RPIVIDCMDTEST`；不访问 MMIO 或启动解码 |
 | `--rpivid-decode-test` | 真机专用，内嵌105字节x265 64×64 IDR，启用完整clock/IRQ/DMA/phase-1/phase-2与15秒PM看门狗，2秒有界轮询并核对COL128黑帧，输出`RPIVIDDECODETEST`；不能用于QEMU，尚未真机验收 |
 | `--rpivid-dependent-decode-test` | 真机专用，内嵌332字节dependent-WPP流，用2048字节命令区提交136条多slice作业，同样由15秒PM看门狗和2秒轮询保护，核对首个64×256 COL128列，输出`RPIVIDDEPDECODETEST`；不能用于QEMU，尚未真机验收 |
+| `--rpivid-tile-decode-test` | 真机专用，内嵌372字节四slice tile流，用2048字节命令区提交240条作业，保留看门狗、恢复与COL128校验，输出`RPIVIDTILEDECODETEST`；不能用于QEMU，尚未真机验收 |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
@@ -305,6 +306,12 @@ WPP、dependent WPP、PPS平面tile及tile多slice网格；主机夹具分别覆
 多slice作业；提交前启动15秒PM看门狗，最多2秒轮询新active1/active2，完成后
 核对首个64×256 COL128列的16384个Y=16和8192个C=128，再恢复所有所有者并停表。
 无法确认停机时保留DMA工作区和看门狗。QEMU配置拒绝，真机仍待执行。
+
+`--rpivid-tile-decode-test` 输出到
+`_build/raspi4b-cli-rpivid-tile-decode-test/`。镜像内嵌372字节Kvazaar
+四slice tile夹具，使用2048字节命令区提交240条作业，保持15秒PM看门狗、2秒
+轮询、恢复路径和首个64×256 COL128列的16384个Y16/8192个C128校验，输出
+`RPIVIDTILEDECODETEST`。QEMU配置拒绝，真机尚未执行。
 
 ### 精简构建
 

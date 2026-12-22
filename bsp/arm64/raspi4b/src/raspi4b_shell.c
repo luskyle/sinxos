@@ -167,6 +167,9 @@ int raspi4b_task_input_selftest(void);
 #ifdef CONFIG_RASPI4B_RPIVID_DEPENDENT_DECODE_SELFTEST
 #  include "raspi4b_rpivid_dependent_decode_test.h"
 #endif
+#ifdef CONFIG_RASPI4B_RPIVID_TILE_DECODE_SELFTEST
+#  include "raspi4b_rpivid_tile_decode_test.h"
+#endif
 #ifdef CONFIG_RASPI4B_GPIO_SELFTEST
 int raspi4b_gpio_selftest(void);
 #endif
@@ -3253,6 +3256,39 @@ int sinxos_shell_main(int argc, char *argv[])
     else
       {
         raspi4b_console_error("format RPiVid dependent decode result", -EIO);
+      }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_RPIVID_TILE_DECODE_SELFTEST
+  {
+    struct raspi4b_rpivid_decode_test_result_s result;
+    char line[256];
+    int test_ret = raspi4b_rpivid_tile_decode_selftest(&result);
+    const char *status = test_ret == 0 ? "PASS" :
+                         test_ret == -ENODEV ? "SKIP" : "FAIL";
+    int length = snprintf(line, sizeof(line),
+                          "RPIVIDTILEDECODETEST %s error=%d decoded=%u verified=%u "
+                          "restored=%u watchdog=%u/%u luma=%u/%u "
+                          "chroma=%u/%u commands=%u/%u irq=%llu/%llu "
+                          "recovery_error=%d\n",
+                          status, test_ret, (unsigned int)result.decoded,
+                          (unsigned int)result.pixels_verified,
+                          (unsigned int)result.restored,
+                          (unsigned int)result.watchdog_armed,
+                          (unsigned int)result.watchdog_left_armed,
+                          (unsigned int)result.luma_checked, 16384u,
+                          (unsigned int)result.chroma_checked, 8192u,
+                          (unsigned int)result.commands, 240u,
+                          (unsigned long long)result.active1_dispatches,
+                          (unsigned long long)result.active2_dispatches,
+                          result.recovery_error);
+    if (length > 0 && (size_t)length < sizeof(line))
+      {
+        raspi4b_shell_write(&console, line, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format RPiVid tile decode result", -EIO);
       }
   }
 #endif

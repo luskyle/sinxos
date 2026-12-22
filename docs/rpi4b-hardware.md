@@ -9983,3 +9983,11 @@ dependent地址4/8/12/0 entry offsets，SHA-256为
 QEMU无RPiVid符号或`RPIVIDDEPDECODETEST`。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-decode-20261222-arm64`。
 尚未真机执行，`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid tile多slice受控真机诊断（ARM64构建通过，真机未执行）：
+新增`--rpivid-tile-decode-test`，以2048字节命令区提交372字节四slice tile夹具的
+240条作业；保留15秒PM看门狗、2秒轮询、完整恢复与首个64×256 COL128列的
+16384个Y=16/8192个C=128校验，输出`RPIVIDTILEDECODETEST`。tile/command/默认真机/
+QEMU分别874/869/834/834源文件，四ELF无未解析符号，QEMU拒绝。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-decode-20261222-arm64`；
+尚未真机执行，`hardware_verified=false`。

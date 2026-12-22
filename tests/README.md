@@ -2502,6 +2502,16 @@ BCM2711 RPiVid dependent-WPP真机诊断构建隔离（2026-12-22）：
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-decode-20261222-arm64`；
 尚未在真机运行，`hardware_verified=false`。
 
+BCM2711 RPiVid tile多slice真机诊断构建隔离（2026-12-22）：
+新增`--rpivid-tile-decode-test`，保留原60条和dependent-WPP诊断；专用镜像以
+2048字节命令区提交372字节四slice tile夹具的240条作业，保留15秒PM看门狗、
+2秒轮询、恢复和首个64×256 COL128列的16384个Y16/8192个C128校验，输出
+`RPIVIDTILEDECODETEST`。QEMU拒绝；ARM64 tile/command/默认真机/QEMU分别874/
+869/834/834源文件，四ELF无未解析符号，默认/QEMU无RPiVid符号或诊断字符串。
+证据归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-decode-20261222-arm64`；
+尚未真机运行，`hardware_verified=false`。
+
 I²C板级设备组合回归（2026-12-22）：新增`test_bsp_device.c`，组合真实
 `i2c_dev.c`与`raspi4b_i2c_device.c`并以可控BSP总线桩注入初始化/注册/
 关闭故障，验证bus完全ready才注册、注册失败回滚、忙打开不关闭、先注销
