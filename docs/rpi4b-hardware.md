@@ -10646,6 +10646,10 @@ fd关闭不释放映射，显式`munmap`才调用后端release；flat空间没�
 计数阻止注销。`msync`只刷新已验证的映射子范围，`munmap`移除记录、全缓冲flush
 并释放计数；登记失败回滚。flat空间同样不提供强制逐页写保护。`tests/video`
 新增5份编译成功反向控制，完整视频回归通过；`--framebuffer-dev` ARM64 raw镜像
-和强制mmap/msync/munmap及framebuffer API ELF零未解析，默认镜像隔离。
+和强制mmap/msync/munmap及framebuffer API ELF零未解析，默认镜像隔离。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-framebuffer-mmap-20261223-arm64`，
+强制ELF/raw SHA-256为
+`d28bbbbd2e68b62d6ac52ac54f5a98416b2b26a6b652926cb972709959b57007` /
+`5c76328fed577f7ea69e537b403a8659ea9b5f9e26d2446023394a7bb30926fd`。
 `hardware_verified=false`；物理显示器、模式/EDID/HPD、page flip、vsync、blank
 和完整HDMI/DSI/KMS尚未完成，全部20类板载硬件目标保持未完成。

@@ -3308,6 +3308,10 @@ MMU保护，移除记录也不能撤销调用者已保存的指针，因此该�
 平台flush；`munmap`先移除映射记录，再整缓冲flush并释放计数，映射登记失败回滚
 计数。flat构建增加该Kconfig依赖；逐页只读保护仍由调用者遵守，不是内核强制
 保护。视频回归新增5份反向控制并全部拒绝；`--framebuffer-dev`真实ARM64镜像
-和强制mmap/msync/munmap/设备API ELF零未解析，默认镜像不编入该设备。
+和强制mmap/msync/munmap/设备API ELF零未解析，默认镜像不编入该设备。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-framebuffer-mmap-20261223-arm64`，
+强制ELF/raw SHA-256为
+`d28bbbbd2e68b62d6ac52ac54f5a98416b2b26a6b652926cb972709959b57007` /
+`5c76328fed577f7ea69e537b403a8659ea9b5f9e26d2446023394a7bb30926fd`。
 `hardware_verified=false`；仍缺真实显示器、EDID/HPD/模式切换、page flip、vsync、
 blank以及V4L2/DSI/KMS与其余板载硬件完成。
