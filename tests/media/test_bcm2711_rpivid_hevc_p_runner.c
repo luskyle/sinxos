@@ -247,6 +247,7 @@ int main(int argc, char **argv)
   size_t count;
   unsigned int phase2_base;
   uint8_t output_slot;
+  uint32_t display_slot;
   uint8_t copied_output[12288];
   size_t copied;
 
@@ -370,9 +371,14 @@ int main(int argc, char **argv)
          fake.write_offsets[phase2_base + 6u + 78u] == UINT32_C(0x8038) &&
          fake.write_values[phase2_base + 6u + 78u] ==
            (uint32_t)(buffers.aux.device_address >> 6));
-  assert(bcm2711_rpivid_hevc_job_close(&runner) == 0 &&
-         bcm2711_rpivid_hevc_dpb_take_output(&dpb, &output_slot) == 0 &&
-         output_slot == 0 && dpb.slot[0].reference &&
+  assert(bcm2711_rpivid_hevc_job_copy_next_output(
+           &runner, false, &display_slot, copied_output, 16, &copied) == -ENOSPC);
+  assert(bcm2711_rpivid_hevc_job_copy_next_output(
+           &runner, false, &display_slot, copied_output,
+           sizeof(copied_output), &copied) == 0 &&
+         display_slot == 0 && copied == sizeof(copied_output) &&
+         bcm2711_rpivid_hevc_job_close(&runner) == 0 &&
+         dpb.slot[0].reference &&
          bcm2711_rpivid_hevc_dpb_take_output(&dpb, &output_slot) == -EAGAIN);
 
   input = fopen(argv[2], "rb");

@@ -835,3 +835,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | RPIVID-053 | A/H | runner新增DONE态当前槽输出复制API，验证12288字节表面、错误槽ENODATA和短缓冲ENOSPC；真机未验收，`hardware_verified=false`。 |
 | RPIVID-054 | A/H | 输出复制API扩展为任意仍驻留DPB槽，支持按take_output顺序取IDR/B/P；未占用槽仍被拒绝，P完成后槽0/1复制用例通过。真机未验收，`hardware_verified=false`。 |
 | RPIVID-055 | A/H | SPS增加PCM最小块不得小于luma最小编码块且最大块不超过CTB的校验；非法配置EINVAL定向用例通过，真机未验收，`hardware_verified=false`。 |
+| RPIVID-056 | A/H | DPB新增peek选择，runner新增copy_next_output原子选择/复制/释放；短缓冲不消费输出，P完成后成功复制槽0 IDR并保持后续reorder语义。真机未验收，`hardware_verified=false`。 |

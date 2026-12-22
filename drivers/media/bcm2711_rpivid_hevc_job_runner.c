@@ -623,6 +623,32 @@ int bcm2711_rpivid_hevc_job_copy_output(
   return 0;
 }
 
+int bcm2711_rpivid_hevc_job_copy_next_output(
+  struct bcm2711_rpivid_hevc_job_runner_s *runner, bool flush,
+  uint32_t *slot, void *output, size_t capacity, size_t *copied)
+{
+  const struct bcm2711_rpivid_buffer_s *buffer;
+  uint8_t selected;
+  int ret;
+
+  if (runner == NULL || runner->identity != runner || runner->dpb == NULL ||
+      runner->buffers == NULL || slot == NULL || output == NULL ||
+      runner->state != BCM2711_RPIVID_JOB_DONE)
+    return -EINVAL;
+  ret = bcm2711_rpivid_hevc_dpb_peek_output(runner->dpb, flush, &selected);
+  if (ret < 0) return ret;
+  buffer = bcm2711_rpivid_buffers_output(runner->buffers, selected);
+  if (buffer == NULL || buffer->cpu == NULL || buffer->size == 0)
+    return -ENODATA;
+  if (capacity < buffer->size) return -ENOSPC;
+  memcpy(output, buffer->cpu, buffer->size);
+  ret = bcm2711_rpivid_hevc_dpb_release_output(runner->dpb, selected);
+  if (ret < 0) return ret;
+  *slot = selected;
+  if (copied != NULL) *copied = buffer->size;
+  return 0;
+}
+
 int bcm2711_rpivid_hevc_job_timeout(
   struct bcm2711_rpivid_hevc_job_runner_s *runner)
 {

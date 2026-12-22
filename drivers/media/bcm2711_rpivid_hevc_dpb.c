@@ -801,57 +801,50 @@ int bcm2711_rpivid_hevc_dpb_release_output(
   return 0;
 }
 
-static int rpivid_dpb_take(
-  struct bcm2711_rpivid_hevc_dpb_s *dpb, bool flush, uint8_t *slot)
+int bcm2711_rpivid_hevc_dpb_peek_output(
+  const struct bcm2711_rpivid_hevc_dpb_s *dpb, bool flush, uint8_t *slot)
 {
   uint32_t pending = 0;
   int selected = -1;
 
-  if (!rpivid_dpb_valid(dpb) || slot == NULL)
-    {
-      return -EINVAL;
-    }
+  if (!rpivid_dpb_valid(dpb) || slot == NULL) return -EINVAL;
   for (uint32_t index = 0; index < dpb->surface_count; index++)
     {
       const struct bcm2711_rpivid_hevc_dpb_slot_s *candidate =
         &dpb->slot[index];
-
-      if (!candidate->present || !candidate->output_pending)
-        {
-          continue;
-        }
+      if (!candidate->present || !candidate->output_pending) continue;
       pending++;
-      if (selected < 0 ||
-          candidate->epoch < dpb->slot[selected].epoch ||
+      if (selected < 0 || candidate->epoch < dpb->slot[selected].epoch ||
           (candidate->epoch == dpb->slot[selected].epoch &&
-           candidate->pic_order_cnt <
-             dpb->slot[selected].pic_order_cnt))
-        {
-          selected = (int)index;
-        }
+           candidate->pic_order_cnt < dpb->slot[selected].pic_order_cnt))
+        selected = (int)index;
     }
-  if (selected < 0)
-    {
-      return -ENODATA;
-    }
-  if (!flush && pending <= dpb->reorder_delay)
-    {
-      return -EAGAIN;
-    }
+  if (selected < 0) return -ENODATA;
+  if (!flush && pending <= dpb->reorder_delay) return -EAGAIN;
   *slot = (uint8_t)selected;
-  return bcm2711_rpivid_hevc_dpb_release_output(dpb, (uint8_t)selected);
+  return 0;
 }
 
 int bcm2711_rpivid_hevc_dpb_take_output(
   struct bcm2711_rpivid_hevc_dpb_s *dpb, uint8_t *slot)
 {
-  return rpivid_dpb_take(dpb, false, slot);
+  uint8_t selected;
+  int ret = bcm2711_rpivid_hevc_dpb_peek_output(dpb, false, &selected);
+  if (ret < 0) return ret;
+  ret = bcm2711_rpivid_hevc_dpb_release_output(dpb, selected);
+  if (ret == 0) *slot = selected;
+  return ret;
 }
 
 int bcm2711_rpivid_hevc_dpb_flush_output(
   struct bcm2711_rpivid_hevc_dpb_s *dpb, uint8_t *slot)
 {
-  return rpivid_dpb_take(dpb, true, slot);
+  uint8_t selected;
+  int ret = bcm2711_rpivid_hevc_dpb_peek_output(dpb, true, &selected);
+  if (ret < 0) return ret;
+  ret = bcm2711_rpivid_hevc_dpb_release_output(dpb, selected);
+  if (ret == 0) *slot = selected;
+  return ret;
 }
 
 void bcm2711_rpivid_hevc_dpb_close(

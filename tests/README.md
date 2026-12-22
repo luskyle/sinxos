@@ -2603,6 +2603,10 @@ BCM2711 RPiVid显示顺序复制回归（2026-12-23）：
 `test_bcm2711_rpivid_hevc_p_runner.c`在P完成后验证仍驻留的槽0参考面与槽1当前面
 均可复制，未占用槽2返回ENODATA；真机未验收。
 
+BCM2711 RPiVid显示取图复制回归（2026-12-23）：
+`test_bcm2711_rpivid_hevc_p_runner.c`验证短缓冲不消费输出，成功时原子取槽0并复制
+12288字节，随后runner关闭且后续take保持reorder语义；真机未验收。
+
 BCM2711 RPiVid PCM块下界回归（2026-12-23）：`test_bcm2711_rpivid_hevc_sps.c`
 验证PCM最小块低于luma最小编码块时返回EINVAL。
 

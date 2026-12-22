@@ -90,6 +90,9 @@ int bcm2711_rpivid_hevc_job_timeout(
 int bcm2711_rpivid_hevc_job_copy_output(
   const struct bcm2711_rpivid_hevc_job_runner_s *runner, uint32_t slot,
   void *output, size_t capacity, size_t *copied);
+int bcm2711_rpivid_hevc_job_copy_next_output(
+  struct bcm2711_rpivid_hevc_job_runner_s *runner, bool flush,
+  uint32_t *slot, void *output, size_t capacity, size_t *copied);
 int bcm2711_rpivid_hevc_job_close(
   struct bcm2711_rpivid_hevc_job_runner_s *runner);
 int bcm2711_rpivid_hevc_job_recover_close(

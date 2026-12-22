@@ -152,6 +152,8 @@ int bcm2711_rpivid_hevc_dpb_take_output(
  * an explicit stream end/flush, never for an ordinary mid-stream poll. */
 int bcm2711_rpivid_hevc_dpb_flush_output(
   struct bcm2711_rpivid_hevc_dpb_s *dpb, uint8_t *slot);
+int bcm2711_rpivid_hevc_dpb_peek_output(
+  const struct bcm2711_rpivid_hevc_dpb_s *dpb, bool flush, uint8_t *slot);
 
 void bcm2711_rpivid_hevc_dpb_close(
   struct bcm2711_rpivid_hevc_dpb_s *dpb);
