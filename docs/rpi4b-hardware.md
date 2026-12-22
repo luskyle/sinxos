@@ -25,7 +25,7 @@
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | CPU 和内存                   | **真机部分验证，QEMU 四核通过**：单核 CLI 从 SD 装载成功，检查了 U-Boot RAM/保留区和基本堆统计；默认配置仍为单核。显式 `--smp` 按运行时 DTB 的 `0xd8/e0/e8/f0` spin-table 槽位启动四核，已修正次级核空闲栈顶并完成 QEMU 四核调度、定时唤醒、自旋锁和重启自检；未验证真机四核、全部 8 GiB、内存压力和保护模式。 | 固件启动交接、DTB 内存与保留区域、MMU。在真机上确认四核释放、缓存/MMU、调度和压力，再测试全部可用内存。 |
 | GIC 和定时器                 | **真机部分验证，QEMU 四核中断路径通过**：单核真机 CLI 交互和 `uptime` 递增通过；`--smp-test` 在 QEMU 中从四个 CPU 收到 GIC SGI 回调，且每核在定时中断后从 20 ms 休眠返回。仍未验证真机四核中断时序、FIQ、中断屏蔽和实时性。 | GIC 配置、定时器中断及异常处理。在真机上测量周期中断和运行时间，测试四核 SGI、屏蔽与错误处理。 |
-| ARM PMU 性能监控              | **主机与 QEMU 验证，真机未验收**：新增显式 PMUv3 周期计数驱动和 Pi 4B `/arm-pmu` DTB 校验；QEMU 单核与四核均实际探测并计数，失败注入验证原状态恢复或 FAULT 显式恢复。尚未在真机验证周期频率、寄存器原状态和溢出。 | ARM Cortex-A72 PMUv3 系统寄存器、逐核周期计数、事件选择和溢出中断；在真机上核对外部时钟与长期计数。 |
+| ARM PMU 性能监控              | **主机与 QEMU 验证，真机未验收**：显式 PMUv3 周期计数和单事件计数器驱动、Pi 4B `/arm-pmu` DTB 校验均已接入；QEMU 单核/四核实际探测、取得正周期/CPU cycles 事件计数并观察到溢出状态，保存/恢复原寄存器，失败时显式恢复或保留 FAULT。尚未启用溢出中断，真机周期频率、事件过滤和长期行为未验收。 | ARM Cortex-A72 PMUv3 系统寄存器、逐核周期/事件计数、溢出中断与过滤；在真机上核对外部时钟和长期计数。 |
 | 启动固件和 mailbox           | **真机部分验证**：固件经 U-Boot 启动内存中的 SinxOS 镜像并传递 DTB。SinxOS 的 mailbox 功能尚未验证。                                                   | 兼容的启动文件、时钟、电源和 mailbox 协议。记录固件版本，验证实际启动交接和所需服务。                                                 |
 | 启动 EEPROM 和板级控制       | **仅只读模型/命令**：运行时 DTB 的 `/soc/nvmem` 三个 `raspberrypi,rpi-otp` 块已由只读驱动、板级资源/组合层和 `otp open|status|close|probe` 命令接纳，probe 只报计数并擦除缓冲，未写 OTP，未真机读取。 | 先做真机只读核对；任何固件/EEPROM/OTP 更新都需要单独的恢复方案和授权，当前不提供写路径。 |
 | PL011 控制台与通用 UART      | **真机部分验证**：现有控制台轮询交互及可选 RX IRQ/有界缓冲/阻塞读取可用，4096 字节中断接收和后续 shell 通过；节点固定，时钟、波特率和引脚沿用固件配置。新增默认关闭的通用 PL011 轮询核心、UART2..5资源/总线/共享UARTCLK/真实provider、共享GIC153、RX IRQ适配和独占raw字符设备上层，主机故障模型与ARM64强制链接通过；尚无板级字符设备组装、自动boot/termios或通用UART真机收发。 | 将板级UART/RX接入字符设备并验收共享GIC153 RX/流控电气/termios/阻塞唤醒/poll/TX中断、路由和真机收发。 |
@@ -9135,44 +9135,54 @@ raw 镜像 SHA-256 为
 真实固件交接、真实缓存/MMU 并发、GIC/定时器压力、CPU 热插拔或保护模式；
 `hardware_verified=false`，全部 20 类硬件目标仍未完成。
 
-2026-12-22 ARM PMUv3 周期计数（主机与 QEMU 验证，真机尚未验收）：
-新增默认关闭的 `ARM64_PMU`，提供按 CPU 绑定的显式周期计数会话。probe 读取
-`ID_AA64DFR0_EL1.PMUVer`、`PMCR_EL0`、`PMCEID0_EL0` 和 `PMCEID1_EL0`；
-start 先保存 `PMCR_EL0`、`PMCNTENSET_EL0`、`PMCCFILTR_EL0` 和
-`PMCCNTR_EL0`，再禁用、归零并启用周期计数器；读只返回原始 64 位计数。
-stop 仅在完整恢复原状态后发布结果；启动或停止的任一写入/读取失败保留原始
-错误并尝试回滚，回滚失败则锁存 FAULT，拒绝继续操作或伪造成功，由
-`armv8_pmu_recover_close` 在同一 CPU 上显式恢复。对象拒绝跨 CPU 使用，
-因此四核各自拥有独立上下文。
+2026-12-22 ARM PMUv3 周期与单事件计数（主机与 QEMU 验证，真机尚未验收）：
+新增默认关闭的 `ARM64_PMU`，提供按 CPU 绑定的显式周期计数或单事件计数
+会话。probe 读取 `ID_AA64DFR0_EL1.PMUVer`、`PMCR_EL0`、`PMCEID0_EL0` 和
+`PMCEID1_EL0`。周期 start 先保存 `PMCR_EL0`、`PMCNTENSET_EL0`、
+`PMCCFILTR_EL0` 和 `PMCCNTR_EL0`，再禁用、归零并启用周期计数器；读返回
+原始 64 位计数。事件 start 先用 `PMCEID0/1` 校验公共事件号，再保存
+`PMSELR_EL0`、所选槽位的 `PMXEVTYPER_EL0`/`PMXEVCNTR_EL0`、计数使能、
+`PMCR_EL0` 和该槽位的 `PMOVSCLR_EL0` 溢出位，随后清除旧溢出并写入事件、
+初值、运行位与该槽位使能。事件 read 先读取计数再读取 `PMOVSCLR`，同时
+返回原始计数和该槽位的轮询溢出标志，避免在两次读取之间跨越溢出而漏报；
+stop 通过 `PMOVSCLR`/`PMOVSSET` 恢复原溢出状态及全部原寄存器值。
+周期与事件会话互斥，每个 CPU 对象只能在其所属 CPU 上使用。
+
+start/stop/read 的任一写入或读取失败保留原始错误并尝试回滚，回滚失败则
+锁存 FAULT，拒绝继续操作或伪造成功，由 `armv8_pmu_recover_close` 在同一
+CPU 上显式恢复。对象拒绝跨 CPU 使用，因此四核各自拥有独立上下文。
 
 Pi 4B 新增默认关闭的 `RASPI4B_PMU` 只读 DTB 校验，要求精确的
 `/arm-pmu`、Cortex-A72 PMUv3 compatible、四个 `48..51` GIC 中断描述、
 四个按顺序对应的 CPU affinity 和无 MMIO `reg`；校验失败不修改输出。
 `RASPI4B_PMU_SELFTEST`/`--pmu-test` 在运行时 DTB 上验证后在每个已配置 CPU
-执行探测、短循环计数和恢复；单核 QEMU 输出
-`PMUTEST PASS cpus=0x00000001 configured=1 version=1 counters=7 implementer=0x41 ... error=0`，
-四核 QEMU 输出对应 `cpus=0x0000000f configured=4`。QEMU 当前报告 PMUv1 和
-7 个事件计数器；驱动接受 1..3 版并记录实际字段，不把 QEMU 数值冒充
-Cortex-A72 真机 PMUv3 几何。
+执行探测、短循环周期计数和恢复，再测量 CPU cycles 公共事件并把一个事件
+槽位推到接近溢出，确认 `PMOVSCLR` 报告溢出后恢复原状态。单核 QEMU 输出
+`PMUTEST PASS cpus=0x00000001 configured=1 version=1 counters=7 implementer=0x41 ... min_events=536497 max_events=536497 overflows=1 error=0`；
+四核 QEMU 输出对应 `cpus=0x0000000f configured=4` 且四核各观察到一次溢出。
+QEMU 当前报告 PMUv1 和 7 个事件计数器；驱动接受 1..3 版并记录实际字段，
+不把 QEMU 数值冒充 Cortex-A72 真机 PMUv3 几何。
 
-主机测试以可控寄存器后端覆盖参数/状态错误、跨 CPU 拒绝、保留并恢复寄存器、
-启动单次写失败后回滚、回滚持续失败、停止写/读失败后显式恢复、失败不发布
-输出和版本拒绝；DTB 测试以夹具及当前 Pi 4B DTB 核对资源并拒绝错误
+主机测试以可控寄存器后端覆盖参数/状态错误、跨 CPU 拒绝、周期与事件
+寄存器保留和恢复、事件能力准入、单事件读写、溢出读取与恢复、启动单次写
+失败后回滚、回滚持续失败、停止写/读失败后显式恢复、失败不发布输出和版本
+拒绝；DTB 测试以夹具及当前 Pi 4B DTB 核对资源并拒绝错误
 compatible、disabled、`reg`、中断数量/标志/编号和 affinity 长度/重复/错误
-节点。三份源码突变（丢失 PMCR 原值、不恢复周期计数、放宽中断检查）均编译
-成功并由断言拒绝。
+节点。六份源码突变（丢失 PMCR 原值、不恢复周期计数、不恢复事件类型、
+丢失溢出状态、错误映射 `PMCEID1`、放宽中断检查）均编译成功并由断言拒绝。
 
 证据构建编入 850 个唯一源文件，QEMU 普通 ELF SHA-256 为
-`d84100f8d5ec620900bf1e9dd261b3f9cf15c29f752c3c0e7c3bfbfc9350df20`，
+`ee8028076a2d6ce84dcd4e5320f042ece7859cc8956ff9c4f9be0dfee084d2df`，
 raw 镜像为
-`13fa7aae3054bb5c15c356ef3282d5219021400a07f57567f79709e2b3f2769f`；
+`e3b73a387766ae0411a375f7129c0b99a163c88a8df7a705a4590dcc75b82bb6`；
 真机配置 `--pmu-test` ELF SHA-256 为
-`4c925c9d98d33be48b1917ba0e0f00bf0fcb495dc86f515664c751c173eeb7c1`，
+`638042c6650714722a700790e5822830efec38facfc5dc7380883ec1f2ac95fa`，
 raw 镜像为
-`2a0844e618ecd633ab0fa37dc35e20dfffed9cdfe911b1f95f6e710ffb58ab6e`，
+`f30c8710d0cf5e37c58a10e41ed362c5f8d4c581ddeedf03f9cb0407707cf322`，
 两个 ELF 的 `nm -u` 均为空。完整配置、对象、ELF、镜像、map、编译数据库与
 运行日志归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-20261222-arm64`。
-本阶段没有配置任意事件计数器、溢出中断、EL0 用户访问或 OS perf 事件接口。
-真机周期计数频率、原寄存器影响、溢出、长期精度、性能事件和中断投递尚待
-验收，`hardware_verified=false`，全部 20 类硬件目标仍未完成。
+本阶段支持一个已实现公共事件槽位和轮询溢出，不启用溢出中断、同时多事件、
+事件过滤器、EL0 用户访问或 OS perf 事件接口。真机周期/事件计数频率、原
+寄存器影响、溢出与中断投递、事件过滤和长期精度尚待验收，
+`hardware_verified=false`，全部 20 类硬件目标仍未完成。

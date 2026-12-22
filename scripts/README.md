@@ -51,7 +51,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--qemu` | 启用 QEMU 专用配置；生成物不能用于真机 |
 | `--smp` | 启用四核 Pi 4B spin-table 配置；默认仍为单核，输出目录加 `-smp` 后缀 |
 | `--smp-test` | 隐含 `--smp`，在启动 shell 前运行四核调度、定时、自旋锁与 GIC SGI 自检；输出目录再加 `-test` |
-| `--pmu-test` | 启用 ARM64 PMUv3 周期计数驱动、Pi 4B `/arm-pmu` 校验和逐核计数自检；不覆盖溢出中断或任意事件 |
+| `--pmu-test` | 启用 ARM64 PMUv3 周期/单事件计数驱动、Pi 4B `/arm-pmu` 校验和逐核计数/轮询溢出状态自检；不启用溢出中断 |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
@@ -164,7 +164,7 @@ DTB CPU 节点使用 `0xd8/e0/e8/f0` spin-table 槽位；CPU1..3 会等待自己
 四个 GIC SGI 回调，以及软件重启后第二轮自检；脚本仍只证明 QEMU 路径，
 真机四核启动和压力仍须单独验收。
 
-### ARM PMUv3 周期计数自检
+### ARM PMUv3 计数自检
 
 ```sh
 ./scripts/build_rpi4b_cli.sh --qemu --smp --pmu-test
@@ -176,9 +176,11 @@ DTB CPU 节点使用 `0xd8/e0/e8/f0` spin-table 槽位；CPU1..3 会等待自己
 `_build/raspi4b-qemu-cli-smp-pmu-test/`。它校验运行时 DTB 的 Cortex-A72
 `arm-pmu`、四个精确 GIC 中断和 CPU affinity，在每个已配置 CPU 上探测
 PMU、执行短周期计数并恢复原 `PMCR/PMCCFILTR/PMCCNTR` 状态。恢复失败保留
-FAULT 等待同核显式恢复；自检只覆盖周期计数器，不启用溢出中断、事件选择
-或 EL0 访问。`tests/test_rpi4b_pmu.sh` 验证 QEMU 单核/四核输出，真机周期
-频率与长期行为仍需单独验收。
+FAULT 等待同核显式恢复。自检还测量 CPU cycles 公共事件、把事件槽位推到
+接近溢出并从 `PMOVSCLR` 观察溢出标志，随后恢复原事件类型、计数与溢出状态。
+当前不启用溢出中断、同时多事件会话、过滤器或 EL0 访问。
+`tests/test_rpi4b_pmu.sh` 验证 QEMU 单核/四核输出，真机周期频率与长期行为
+仍需单独验收。
 
 ### 精简构建
 

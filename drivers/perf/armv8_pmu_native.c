@@ -43,6 +43,18 @@ static int native_read(void *context, enum armv8_pmu_register_e reg,
       case ARMV8_PMU_REG_PMCCNTR:
         *value = read_sysreg(pmccntr_el0);
         return 0;
+      case ARMV8_PMU_REG_PMSELR:
+        *value = read_sysreg(pmselr_el0);
+        return 0;
+      case ARMV8_PMU_REG_PMXEVTYPER:
+        *value = read_sysreg(pmxevtyper_el0);
+        return 0;
+      case ARMV8_PMU_REG_PMXEVCNTR:
+        *value = read_sysreg(pmxevcntr_el0);
+        return 0;
+      case ARMV8_PMU_REG_PMOVSCLR:
+        *value = read_sysreg(pmovsclr_el0);
+        return 0;
       default:
         return -EINVAL;
     }
@@ -69,6 +81,21 @@ static int native_write(void *context, enum armv8_pmu_register_e reg,
         break;
       case ARMV8_PMU_REG_PMCR:
         write_sysreg(value, pmcr_el0);
+        break;
+      case ARMV8_PMU_REG_PMSELR:
+        write_sysreg(value, pmselr_el0);
+        break;
+      case ARMV8_PMU_REG_PMXEVTYPER:
+        write_sysreg(value, pmxevtyper_el0);
+        break;
+      case ARMV8_PMU_REG_PMXEVCNTR:
+        write_sysreg(value, pmxevcntr_el0);
+        break;
+      case ARMV8_PMU_REG_PMOVSCLR:
+        write_sysreg(value, pmovsclr_el0);
+        break;
+      case ARMV8_PMU_REG_PMOVSSET:
+        write_sysreg(value, pmovsset_el0);
         break;
       default:
         return -EINVAL;

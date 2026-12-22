@@ -188,13 +188,14 @@ config RASPI4B_PMU
 	  PMU registers. No automatic boot session is created.
 
 config RASPI4B_PMU_SELFTEST
-	bool "Run the Raspberry Pi 4B PMUv3 cycle-counter self-test"
+	bool "Run the Raspberry Pi 4B PMUv3 counter self-test"
 	depends on RASPI4B_PMU
 	default n
 	---help---
-	  Probe the PMU on every configured CPU, measure a short bounded
-	  loop, restore the original PMU state and print PMUTEST. Intended
-	  for dedicated test images, not normal boot images.
+	  Probe the PMU on every configured CPU, measure cycle and CPU-cycle
+	  event counters, provoke and observe the polled overflow bit,
+	  restore the original PMU state and print PMUTEST. Intended for
+	  dedicated test images, not normal boot images.
 
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"

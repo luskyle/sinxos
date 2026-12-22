@@ -18,6 +18,9 @@ struct raspi4b_pmu_test_result_s
   uint8_t implementer;
   uint64_t minimum_cycles;
   uint64_t maximum_cycles;
+  uint64_t minimum_events;
+  uint64_t maximum_events;
+  uint32_t overflows;
   int error;
 };
 

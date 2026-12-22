@@ -53,7 +53,7 @@ set +e
 STATUS=$?
 set -e
 
-pattern="PMUTEST PASS cpus=${expected_cpu_mask} configured=${PMU_CPUS} version=[1-3] counters=[0-9]+ implementer=0x41 min_cycles=[1-9][0-9]* max_cycles=[1-9][0-9]* error=0"
+pattern="PMUTEST PASS cpus=${expected_cpu_mask} configured=${PMU_CPUS} version=[1-3] counters=[0-9]+ implementer=0x41 min_cycles=[1-9][0-9]* max_cycles=[1-9][0-9]* min_events=[1-9][0-9]* max_events=[1-9][0-9]* overflows=${PMU_CPUS} error=0"
 if [[ "${STATUS}" -ne 124 ]] ||
    ! grep -aEq "${pattern}" "${LOG}" ||
    ! grep -aFq 'SinxOS Raspberry Pi 4B shell ready' "${LOG}" ||

@@ -70,6 +70,66 @@ if ! expect_assert_failure "${tmp}/lost-counter" \
   exit 1
 fi
 
+python3 - "${root}/drivers/perf/armv8_pmu.c" "${tmp}/lost-event.c" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+old = ("  ret = pmu->ops->write(pmu->context, "
+       "ARMV8_PMU_REG_PMXEVTYPER,\n"
+       "                        pmu->saved_pmxevtyper);")
+new = ("  ret = pmu->ops->write(pmu->context, "
+       "ARMV8_PMU_REG_PMXEVTYPER, 0);")
+assert old in source
+Path(sys.argv[2]).write_text(source.replace(old, new, 1))
+PY
+if cmp -s "${root}/drivers/perf/armv8_pmu.c" "${tmp}/lost-event.c"; then
+  printf 'Event type restore reverse control was not generated.\n' >&2
+  exit 1
+fi
+"${cc}" "${common[@]}" "${root}/tests/pmu/test_armv8_pmu.c" \
+  "${tmp}/lost-event.c" -o "${tmp}/lost-event"
+if ! expect_assert_failure "${tmp}/lost-event" "${tmp}/lost-event.log"; then
+  printf 'Lost event type was not rejected.\n' >&2
+  exit 1
+fi
+
+sed 's/if (pmu->saved_overflow)/if (false)/' \
+  "${root}/drivers/perf/armv8_pmu.c" >"${tmp}/lost-overflow.c"
+if cmp -s "${root}/drivers/perf/armv8_pmu.c" "${tmp}/lost-overflow.c"; then
+  printf 'Overflow restore reverse control was not generated.\n' >&2
+  exit 1
+fi
+"${cc}" "${common[@]}" "${root}/tests/pmu/test_armv8_pmu.c" \
+  "${tmp}/lost-overflow.c" -o "${tmp}/lost-overflow"
+if ! expect_assert_failure "${tmp}/lost-overflow" \
+     "${tmp}/lost-overflow.log"; then
+  printf 'Lost overflow state was not rejected.\n' >&2
+  exit 1
+fi
+
+python3 - "${root}/drivers/perf/armv8_pmu.c" "${tmp}/wrong-pmceid1.c" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+old = "(UINT64_C(1) << (event - 32u))"
+new = "(UINT64_C(1) << (event - 64u))"
+assert old in source
+Path(sys.argv[2]).write_text(source.replace(old, new, 1))
+PY
+if cmp -s "${root}/drivers/perf/armv8_pmu.c" "${tmp}/wrong-pmceid1.c"; then
+  printf 'PMCEID1 mapping reverse control was not generated.\n' >&2
+  exit 1
+fi
+"${cc}" "${common[@]}" "${root}/tests/pmu/test_armv8_pmu.c" \
+  "${tmp}/wrong-pmceid1.c" -o "${tmp}/wrong-pmceid1"
+if ! expect_assert_failure "${tmp}/wrong-pmceid1" \
+     "${tmp}/wrong-pmceid1.log"; then
+  printf 'Wrong PMCEID1 mapping was not rejected.\n' >&2
+  exit 1
+fi
+
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"
 elif [[ -f "${root}/libs/libc/fdt/dtc/libfdt/fdt.c" ]]; then

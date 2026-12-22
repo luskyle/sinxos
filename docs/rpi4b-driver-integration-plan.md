@@ -1967,20 +1967,25 @@ guard-only boot互斥，无电压/风扇/冷却器控制。新增11份反向控�
 长时间运行和复位恢复。当前只能声明软件实现、主机测试和 QEMU 四核通过，
 `hardware_verified=false`，全部 20 类硬件目标仍未完成。
 
-2026-12-22 ARM PMUv3 周期计数：新增默认关闭的`ARM64_PMU`驱动和
+2026-12-22 ARM PMUv3 周期与单事件计数：新增默认关闭的`ARM64_PMU`驱动和
 `RASPI4B_PMU` DTB 校验。驱动按 CPU 绑定，probe 验证 PMUVer、计数器数量、
-PMCR 和事件 ID；显式周期会话保存/恢复 PMCR、PMCNTENSET、PMCCFILTR 和
-PMCCNTR，失败先回滚，回滚不确定则锁存 FAULT 仅允许同核 recover_close。
-Pi 4B 资源层要求精确`/arm-pmu`、Cortex-A72 PMUv3、四个 GIC 中断、
-四 CPU affinity 和无 MMIO reg。
+PMCR、PMCEID0/1 和事件 ID。显式周期会话保存/恢复 PMCR、PMCNTENSET、
+PMCCFILTR 和 PMCCNTR。单事件会话先以 PMCEID 验证公共事件号，再用
+PMSELR/PMXEVTYPER/PMXEVCNTR 配置一个可编程槽位，保存并恢复原事件类型、
+计数、PMCR、使能位和 PMOVSCLR 溢出位；read 先取计数再取溢出状态并返回两者，
+stop 可用 PMOVSSET 恢复原先挂起的溢出。周期与事件会话互斥，失败先回滚，
+回滚不确定则锁存 FAULT 仅允许同核 recover_close。Pi 4B 资源层要求精确
+`/arm-pmu`、Cortex-A72 PMUv3、四个 GIC 中断、四 CPU affinity 和无 MMIO reg。
 
 `--qemu --smp --pmu-test` 与单核`--qemu --pmu-test` 都在 QEMU 中实际探测
-PMU 并取得正周期计数；`--pmu-test` 的真机配置 ARM64 构建和链接通过。
-主机测试覆盖状态/参数错误、跨 CPU、保留与恢复寄存器、启动和停止读写故障、
-FAULT 恢复与失败不发布；DTB 夹具和当前 DTB 覆盖全部非法绑定，三份源码
-突变编译后由断言拒绝。证据构建 850 个唯一源文件，两个 ELF 无未解析符号，
+PMU，取得正周期与 CPU cycles 事件计数，并把事件槽位推到溢出后从 PMOVSCLR
+观察溢出；`--pmu-test` 的真机配置 ARM64 构建和链接通过。主机测试覆盖状态/
+参数错误、跨 CPU、周期与事件寄存器保存恢复、事件能力准入、单事件读写与
+溢出、启动和停止读写故障、FAULT 恢复与失败不发布；DTB 夹具和当前 DTB
+覆盖全部非法绑定，六份源码突变编译后由断言拒绝。证据构建 850 个唯一源文件，
+两个 ELF 无未解析符号，
 归档在
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-20261222-arm64`。
-仍未实现任意事件选择、溢出 IRQ、EL0 访问或 OS perf 接口；真机周期频率、
-寄存器影响、溢出和长期验收待完成，`hardware_verified=false`，全部 20 类
-硬件目标仍未完成。
+下一步扩展同时多事件分组与溢出 IRQ，再评估事件过滤、EL0 访问和 OS perf
+接口；真机周期/事件频率、寄存器影响、溢出中断和长期验收待完成，
+`hardware_verified=false`，全部 20 类硬件目标仍未完成。

@@ -413,7 +413,7 @@ bash tests/test_rpi4b_dtinfo_inputs.sh
 | `irq/run_gicv2_decode_tests.sh` | 主机模拟 GICv2 寄存器，验证 IRQ/FIQ 对特殊 ID 1020–1023 不分发、不写 EOI/停用；普通 SGI 保留完整确认值和两种 EOI 模式顺序。不是物理特殊中断注入。 |
 | `irq/run_gicv2_dist_tests.sh` | 主机寄存器桩与 UBSan 测试真实 GICv2 分发器实现：检查优先级、SPI 亲和性及 SGI 边界，单核/SMP 与安全/非安全分支，最高位掩码及加锁；双线程模拟相邻优先级并发更新。 |
 | `smp/run_tests.sh` | 主机 ASan/UBSan 测试 Pi 4B spin-table 槽位计算：CPU1..3 精确指向 `0xe0/0xe8/0xf0`，拒绝 CPU0/越界/配置外/空输出/未对齐/溢出且失败不改写入；两份错误源码突变都编译成功并被断言拒绝。 |
-| `pmu/run_tests.sh` | 主机状态机测试 PMU 探测、寄存器保存/恢复、跨 CPU 拒绝、启动/停止故障注入和显式恢复；DTB 夹具及当前 Pi 4B DTB 测试 `/arm-pmu` 资源，三份错误源码突变编译后被断言拒绝。 |
+| `pmu/run_tests.sh` | 主机状态机测试 PMU 探测、周期/单事件寄存器保存恢复、事件能力校验（含 `PMCEID0/1` 两个公共事件组）、轮询溢出、跨 CPU 拒绝、启动/停止故障注入和显式恢复；DTB 夹具及当前 Pi 4B DTB 测试 `/arm-pmu` 资源，六份错误源码突变编译后被断言拒绝。 |
 | `shell/run_input_tests.sh` | 主机端输入层测试，检查 CR/LF/CRLF、行长边界、超长后的编辑与历史记录；命令执行器使用测试桩。 |
 | `fs/run_identity_tests.sh` | 使用真实 VFS 头和实现检查文件身份比较、无效描述符、后端错误透传、不支持时的 ENOSYS，以及失败/成功后的文件引用释放；覆盖有/无挂载点及有/无引用计数的构建。后端比较使用测试桩，真实 TMPFS/FAT 另由 QEMU 验证。 |
 | `fs/run_path_tests.sh` | 使用真实路径规范化、`inode_find` 和 `lib_realpath`，在有/无符号链接配置中验证相对及点路径、根钳制、目录链接父级、末尾链接不跟随、缺失/非目录前缀、长度与分配失败；检查失败不进入搜索、分配释放、`errno` 保持及目录检查不在 inode 锁内。目录和链接查询使用测试桩。 |
@@ -3118,20 +3118,22 @@ QEMU 冒烟也通过；证据构建编入 847 个唯一源文件，QEMU/真机�
 尚无树莓派 4B 真机四核启动、真实固件释放、缓存一致性/GIC/定时器压力或
 保护模式验收，`hardware_verified=false`。
 
-ARM PMUv3 周期计数回归（2026-12-22）：`tests/pmu/test_armv8_pmu.c`直接链接
+ARM PMUv3 计数回归（2026-12-22）：`tests/pmu/test_armv8_pmu.c`直接链接
 真实`drivers/perf/armv8_pmu.c`，用可控寄存器模型覆盖未初始化/参数/状态错误、
 跨 CPU 使用、探测版本和字段、启动前后寄存器保存、周期读取、停止恢复、
-启动写失败回滚、回滚持续失败、停止读/写失败后 FAULT 与同核显式恢复、
-失败不发布输出以及边界版本。`test_raspi4b_pmu.c`以 DTB 夹具和实际 Pi 4B
+`PMCEID` 事件准入（公共事件 0–31 与 32–63 分别来自 `PMCEID0/1`）、`PMSELR/PMXEVTYPER/PMXEVCNTR` 单事件会话、溢出读取、
+`PMOVSCLR/PMOVSSET` 恢复、启动写失败回滚、回滚持续失败、停止读/写失败后
+FAULT 与同核显式恢复、失败不发布输出以及边界版本。`test_raspi4b_pmu.c`以 DTB 夹具和实际 Pi 4B
 DTB 验证`/arm-pmu`节点、Cortex-A72/PMUv3 compatible、四个中断、四 CPU
 affinity 与禁止 MMIO `reg`，并拒绝对应字段的逐项破坏。丢失 PMCR 原值、
-不恢复周期计数、放宽中断检查三份源码突变均编译成功并由断言拒绝。
+不恢复周期计数、不恢复事件类型、丢失溢出状态、错误映射 `PMCEID1`、放宽中断检查六份源码突变
+均编译成功并由断言拒绝。
 
 `--qemu --pmu-test` 在单核 QEMU 输出
-`PMUTEST PASS cpus=0x00000001 configured=1 version=1 counters=7 implementer=0x41 ... error=0`，
+`PMUTEST PASS cpus=0x00000001 configured=1 version=1 counters=7 implementer=0x41 ... min_events=<positive> ... overflows=1 error=0`，
 `--qemu --smp --pmu-test` 在四核 QEMU 输出对应 `cpus=0x0000000f configured=4`
-并得到每核正周期计数。驱动只绑定周期计数器，不启用溢出 IRQ、任意事件、
-EL0 访问或 OS perf 接口；QEMU 报告的是 PMUv1 值，不能据此断言 A72 真机
+并得到每核正周期与 CPU cycles 事件计数，四核各观察到一次溢出。驱动支持
+周期或单个事件槽位会话，不启用溢出 IRQ、同时多事件、过滤器、EL0 访问或 OS perf 接口；QEMU 报告的是 PMUv1 值，不能据此断言 A72 真机
 PMUv3 周期频率或长期行为。真机配置 `--pmu-test` ARM64 构建/链接通过；证据
 构建编入 850 个唯一源文件，两个 ELF 均无未解析符号。证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-20261222-arm64`；

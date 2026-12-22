@@ -19,8 +19,18 @@ enum armv8_pmu_register_e
   ARMV8_PMU_REG_PMCCFILTR,
   ARMV8_PMU_REG_PMCNTENSET,
   ARMV8_PMU_REG_PMCCNTR,
-  ARMV8_PMU_REG_PMCNTENCLR
+  ARMV8_PMU_REG_PMCNTENCLR,
+  ARMV8_PMU_REG_PMSELR,
+  ARMV8_PMU_REG_PMXEVTYPER,
+  ARMV8_PMU_REG_PMXEVCNTR,
+  ARMV8_PMU_REG_PMOVSCLR,
+  ARMV8_PMU_REG_PMOVSSET
 };
+
+#define ARMV8_PMU_EVENT_SW_INCR      0x00u
+#define ARMV8_PMU_EVENT_INSTRUCTIONS 0x08u
+#define ARMV8_PMU_EVENT_CPU_CYCLES   0x11u
+#define ARMV8_PMU_EVENT_MAX          0x3fu
 
 enum armv8_pmu_state_e
 {
@@ -52,6 +62,13 @@ struct armv8_pmu_info_s
   uint64_t pmceid1;
 };
 
+struct armv8_pmu_event_s
+{
+  uint8_t counter;
+  uint8_t event;
+  uint64_t initial_value;
+};
+
 struct armv8_pmu_s
 {
   const struct armv8_pmu_s *identity;
@@ -66,6 +83,13 @@ struct armv8_pmu_s
   uint64_t saved_pmcntenset;
   uint64_t saved_pmccfiltr;
   uint64_t saved_pmccntr;
+  uint64_t saved_pmselr;
+  uint64_t saved_pmxevtyper;
+  uint64_t saved_pmxevcntr;
+  uint8_t event_counter;
+  bool event_session;
+  bool event_values_saved;
+  bool saved_overflow;
 };
 
 /* Each object is bound to one CPU and every operation after initialization
@@ -81,6 +105,12 @@ int armv8_pmu_probe(struct armv8_pmu_s *pmu,
 int armv8_pmu_cycle_start(struct armv8_pmu_s *pmu);
 int armv8_pmu_cycle_read(struct armv8_pmu_s *pmu, uint64_t *cycles);
 int armv8_pmu_cycle_stop(struct armv8_pmu_s *pmu, uint64_t *cycles);
+int armv8_pmu_event_start(struct armv8_pmu_s *pmu,
+                          const struct armv8_pmu_event_s *event);
+int armv8_pmu_event_read(struct armv8_pmu_s *pmu, uint64_t *count,
+                         bool *overflow);
+int armv8_pmu_event_stop(struct armv8_pmu_s *pmu, uint64_t *count,
+                         bool *overflow);
 int armv8_pmu_recover_close(struct armv8_pmu_s *pmu);
 
 const struct armv8_pmu_ops_s *armv8_pmu_native_ops(void);
