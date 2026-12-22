@@ -274,6 +274,19 @@ config RASPI4B_PIXELVALVE_RESOURCES
 	  channel masks, FIFO depth and pixels-per-clock tuples come from the pinned
 	  Linux v6.6 vc4_crtc.c tables. No MMIO, clock, IRQ or boot action occurs.
 
+config RASPI4B_PIXELVALVE
+	bool "Bind active Pi 4B DSI PixelValves to direct MMIO"
+	depends on RASPI4B_PIXELVALVE_RESOURCES && BCM2711_PIXELVALVE
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Accept an active validated PV0/DSI0 or PV1/DSI1 resource and its exact
+	  HVS output/channel/FIFO/PPC profile, then give the timing core allowlisted
+	  direct register access and an ARM64 delay provider. Start/stop/recovery
+	  reject interrupt context. No clock, power, IRQ, HVS channel or boot call
+	  is supplied.
+
 config RASPI4B_DSI_NATIVE
 	bool "Bind validated Pi 4B DSI resources to direct MMIO"
 	depends on RASPI4B_CSI_DSI_RESOURCES && BCM2711_DSI

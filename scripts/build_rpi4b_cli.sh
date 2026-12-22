@@ -885,6 +885,7 @@ if [[ "${HVS}" -eq 1 ]]; then
                  "CONFIG_BCM2711_PIXELVALVE=y"
                  "CONFIG_RASPI4B_HVS_RESOURCES=y"
                  "CONFIG_RASPI4B_PIXELVALVE_RESOURCES=y"
+                 "CONFIG_RASPI4B_PIXELVALVE=y"
                  "CONFIG_RASPI4B_HVS=y"
                  "CONFIG_RASPI4B_FIRMWARE=y"
                  "CONFIG_BCM2835_MAILBOX=y"

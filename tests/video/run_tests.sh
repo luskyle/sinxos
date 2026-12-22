@@ -12,6 +12,7 @@ dsi_binary="$(mktemp)"
 hvs_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
+pixelvalve_session_binary="$(mktemp)"
 hvs_session_binary="$(mktemp)"
 pixelvalve_binary="$(mktemp)"
 dsi_native_binary="$(mktemp)"
@@ -38,6 +39,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${hvs_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
+  "${pixelvalve_session_binary}" \
   "${hvs_session_binary}" \
   "${pixelvalve_binary}" \
   "${dsi_native_binary}" \
@@ -163,6 +165,14 @@ if [[ -f "${base_dtb}" ]]; then
 else
   "${pixelvalve_resource_binary}" "${pixelvalve_fixture}"
 fi
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_pixelvalve.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_pixelvalve.c" \
+  "${root}/drivers/gpu/bcm2711_pixelvalve.c" \
+  -o "${pixelvalve_session_binary}"
+"${pixelvalve_session_binary}"
 gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
@@ -1719,6 +1729,105 @@ for name, (old, new) in pv_resource_mutations.items():
 print(
     f'PixelValve resource reverse controls rejected: '
     f'{len(pv_resource_mutations)}'
+)
+
+pv_session_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_pixelvalve.c'
+).read_text()
+pv_session_mutations = {
+    'bind-inactive-pixelvalve': (
+        'if (!resource->present || !resource->active ||',
+        'if (!resource->present || false ||',
+    ),
+    'accept-wrong-pixelvalve-channels': (
+        'resource->hvs_channels != expected_channels ||',
+        '((resource->hvs_channels != expected_channels) &&\n'
+        '       (expected_channels == 0u)) ||',
+    ),
+    'allow-unlisted-pixelvalve-mmio': (
+        '      default:\n'
+        '        return false;\n'
+        '    }\n'
+        '}',
+        '      default:\n'
+        '        return true;\n'
+        '    }\n'
+        '}',
+    ),
+    'allow-pv-start-in-interrupt': (
+        'int raspi4b_pixelvalve_start(\n'
+        '  struct raspi4b_pixelvalve_s *session,\n'
+        '  const struct bcm2711_pixelvalve_timing_s *timing)\n'
+        '{\n'
+        '  if (!pv_session_valid(session))\n'
+        '    {\n'
+        '      return -ENODEV;\n'
+        '    }\n'
+        '  if (up_interrupt_context())',
+        'int raspi4b_pixelvalve_start(\n'
+        '  struct raspi4b_pixelvalve_s *session,\n'
+        '  const struct bcm2711_pixelvalve_timing_s *timing)\n'
+        '{\n'
+        '  if (!pv_session_valid(session))\n'
+        '    {\n'
+        '      return -ENODEV;\n'
+        '    }\n'
+        '  if (false)',
+    ),
+    'close-without-stopping-pixelvalve': (
+        'ret = bcm2711_pixelvalve_stop(&session->controller);',
+        'ret = 0;',
+    ),
+    'bind-wrong-pixelvalve-variant': (
+        '  config.variant = port == 0u ? BCM2711_PIXELVALVE_DSI0 :\n'
+        '                               BCM2711_PIXELVALVE_DSI1;',
+        '  config.variant = BCM2711_PIXELVALVE_DSI0;',
+    ),
+    'accept-all-ones-pixelvalve-read': (
+        '  if (result == UINT32_MAX)\n'
+        '    {\n'
+        '      return -EIO;\n'
+        '    }',
+        '  if (false)\n'
+        '    {\n'
+        '      return -EIO;\n'
+        '    }',
+    ),
+}
+for name, (old, new) in pv_session_mutations.items():
+    if pv_session_source.count(old) != 1:
+        raise SystemExit(f'missing PixelValve session mutation anchor: {name}')
+    mutated = out / f'pv-session-{name}.c'
+    binary = out / f'pv-session-{name}'
+    mutated.write_text(pv_session_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_pixelvalve.c'),
+            str(mutated), str(root / 'drivers/gpu/bcm2711_pixelvalve.c'),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(
+            f'PixelValve session mutation compile failed: {name}'
+        )
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(
+            f'PixelValve session mutation was not rejected: {name}'
+        )
+print(
+    f'PixelValve session reverse controls rejected: '
+    f'{len(pv_session_mutations)}'
 )
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
