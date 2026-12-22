@@ -411,3 +411,27 @@ reset/背景/DList/enable-last顺序、健康还原、预检读失败、编程�
 
 核心另外公开只读的`bcm2711_hvs_validate_framebuffer`，使板级层能在取得
 时钟或写MMIO前完成同一套格式、范围、对齐、stride和32位地址跨度检查。
+
+## BCM2711 DSI PixelValve 时序核心
+
+默认关闭的`BCM2711_PIXELVALVE`按固定Linux v6.6 `vc4_regs.h`与`vc4_crtc.c`
+独立实现PV0/DSI0和PV1/DSI1的非隔行时序。PV0/PV1均为1 pixel/clock、64字节
+FIFO；PV0只选择DSI0、24bpp格式字段0，PV1选择DSI1、`DSIV_24`格式字段4。
+控件使用DSI clock选择、FIFO满阈值`64-3*6=46`、BCM2711 `MUX_CFG`
+`NO_SWAP`，并支持普通或双时钟下精确换算的水平消隐与`HACT_ACT`。
+
+initialize无MMIO；start先验证字段顺序、1..65535范围和双时钟乘法上界，
+读取并保存CONTROL、V_CONTROL、VSYNCD_EVEN、HORZ/VERT、HACT_ACT与MUX_CFG。
+只有CONTROL.EN和V_CONTROL.VIDEN原本均关闭才可接管。随后清除FIFO、写全部
+持久字段并逐写回读，最后写PV `CONTROL.EN`，再写`V_CONTROL.VIDEN`。健康stop
+先清VIDEN并读回，按要求等待20ms避免BCM2711 FIFO残留像素，再清EN/FIFO并
+还原快照。任一步失败保留active/FAULT，recover_close只重试VIDEN disable、
+20ms、复位和还原，不重新启用或重放时序。该核心没有板级窗口映射、clock/
+IRQ、隔行/HDMI/VEC、HVS组合或boot调用。
+
+`tests/video/test_pixelvalve.c`覆盖两variant、普通/双时钟精确字段、FIFO/
+时钟/格式/mux、enable-last顺序、20ms顺序、快照还原、占用/范围溢出/写失败/回读
+腐蚀/延迟故障和分段恢复；9份源码反向控制全部被拒绝。完整video回归、
+Clean `--hvs` ARM64 858步、强制21 API ELF和默认/普通镜像隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pixelvalve-20261223-arm64`，
+尚无真机时钟或像素验收，`hardware_verified=false`。

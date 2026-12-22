@@ -495,3 +495,9 @@ recover支持面板/PWM/GPIO分段重试。PWM release恢复原快照并释放�
 `--dsi` 882对象ARM64镜像及强制76 API ELF零未解析，默认镜像无入口。尚无
 真实PWM波形/亮度、自动命令表、TE、HVS/KMS或像素验收，20类目标保持未完成，
 `hardware_verified=false`。
+
+PixelValve时序补充（2026-12-23）：新增默认关闭的`BCM2711_PIXELVALVE`，实现
+PV0/DSI0和PV1/DSI1非隔行24bpp时序、FIFO阈值46、no-swap、双时钟倍率、
+enable-last和20ms安全停止；9份反向控制、完整video回归、Clean ARM64 858步
+及强制21 API ELF通过。尚无板级MMIO/IRQ/HVS组装或真机像素，全部20类硬件
+仍未完成。

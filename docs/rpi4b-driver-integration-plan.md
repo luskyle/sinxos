@@ -3599,3 +3599,12 @@ IRQ129高电平、唯一firmware clock id4，且当前层拒绝未拥有的power
 位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hvs-session-20261223-arm64`。
 独占core clock当前排斥并发Unicam；尚无HVS IRQ、PixelValve、帧缓冲分配和
 真机像素，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-23 PixelValve DSI时序核心：新增默认关闭的`BCM2711_PIXELVALVE`，按
+固定v6.6定义实现PV0/DSI0与PV1/DSI1非隔行时序，含精确消隐、双时钟倍率、
+24bpp/DSIV24格式、FIFO46、no-swap mux和最后VIDEN启用。停止按VIDEN→20ms→
+FIFO复位→快照还原执行；9份反向控制、完整video回归、Clean `--hvs` 858步及
+强制21 API ELF通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pixelvalve-20261223-arm64`。
+尚无板级窗口直接映射、IRQ/vsync/page-flip、HVS组装或真机像素，
+`hardware_verified=false`。

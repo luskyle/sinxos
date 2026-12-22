@@ -10934,3 +10934,18 @@ HVS写入；stop先禁用/还原HVS再恢复clock，失败保留各层供正向�
 `e2a92d9f2d311940472fee977c981efcab9ff857c57323b5536b3860295660d5`。
 core clock为独占租约，当前不能与Unicam并发持有；尚无HVS IRQ、PixelValve、
 帧缓冲分配或真机像素，`hardware_verified=false`，全部20类硬件仍缺。
+
+2026-12-23 BCM2711 PixelValve DSI时序核心：新增默认关闭的`BCM2711_PIXELVALVE`，
+以固定Linux v6.6 `vc4_regs.h`/`vc4_crtc.c`为契约实现PV0/DSI0和PV1/DSI1
+非隔行扫描。PV0和PV1均为1 pixel/clock、64字节FIFO；核心核对24bpp或
+DSIV_24格式、FIFO满阈值46、DSI时钟选择、BCM2711 no-swap mux、精确水平和
+垂直消隐、HACT_ACT以及可选双时钟倍率。start快照全部写寄存器，逐写回读，
+最终依次启用CONTROL.EN和V_CONTROL.VIDEN；stop先清VIDEN、等待20ms、复位
+FIFO/EN并还原快照，失败保留ACTIVE/FAULT供正向恢复。9份源码反向控制、完整
+video回归、Clean `--hvs` 858步ARM64镜像及强制21 API ELF零未解析通过。证据
+位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pixelvalve-20261223-arm64`，
+强制ELF/raw SHA-256为
+`10502324d9a22cb8e6829c6d0ebe8f201e4c0eb3b1daf26e9c5ba917b5435663` /
+`a7587e3c656dde4fbe40018a6be633a3fc353a62aba5b30ec81146b236e31d03`。
+尚无板级窗口/clock所有权、IRQ/vsync、page flip、HVS/DSI联合输出或真机像素，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

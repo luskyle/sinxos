@@ -4323,3 +4323,12 @@ init/acquire/enable先于HVS写入、HVS disable/restore先于clock restore、
 通过，默认/普通镜像无HVS自动入口。显式镜像包含firmware discovery/clock
 provider但不调用HVS会话；独占core clock共享限制、PixelValve/IRQ和真机像素
 仍缺，`hardware_verified=false`。
+
+BCM2711 PixelValve DSI时序回归（2026-12-23）：`test_pixelvalve.c`逐字核对PV0/
+DSI0与PV1/DSI1的24bpp格式、FIFO阈值46、DSI时钟选择、no-swap mux、普通/
+双时钟消隐与HACT_ACT，以及CONTROL.EN→V_CONTROL.VIDEN最后启用顺序。模型
+还覆盖占用拒绝、字段/溢出校验、20ms停止等待、快照还原、读写/延迟失败和
+仅向前恢复；9份源码反向控制全部被拒绝。完整video回归、Clean `--hvs`
+ARM64 858步、强制21 API ELF通过，默认/普通镜像无PixelValve自动入口。尚无
+板级资源/MMIO绑定、IRQ/vsync/page-flip、隔行、通道组合或真机像素，
+`hardware_verified=false`。
