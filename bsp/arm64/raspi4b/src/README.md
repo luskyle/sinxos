@@ -12,6 +12,7 @@
 | `raspi4b_pmu_irq` | 默认关闭的 PMU SPI 适配：独占绑定 GIC `48..51`，SMP 下把各 SPI 路由到对应 CPU；先武装 PMU 再启用 GIC，确认溢出后有限重装并重新武装，失败屏蔽中断并保留 FAULT 供显式恢复 |
 | `raspi4b_pmu_test` | 默认关闭的 PMU 自检：在任务上下文逐核探测 PMUv3，测量周期、单事件、双槽位分组、有限重装与两次溢出中断，清理后恢复原状态；QEMU 因 PMU 线接 PPI7 而在每次确认挂起位后注入 SPI 并报告 `gic_injected` |
 | `raspi4b_v3d_resources` | 默认关闭的只读 V3D DTB 校验：仅接受 `/v3dbus/v3d@7ec04000`、hub/core0 的精确转换窗口、GIC IRQ106、CPRMAN clock5 与 PM domain1/reset0；原厂 disabled 节点返回 `-ENODEV`，不改 DTB 或访问硬件 |
+| `raspi4b_csi_dsi_resources` | 默认关闭的只读 CSI/DSI 运行时 DTB 校验：识别 UNICAM CSI0/1 与 DSI0/1，禁用节点只报告 present/active；活动节点须通过精确窗口、GIC IRQ、CPRMAN/固件时钟、PM 电源域、互指的一跳 endpoint graph 及 data-lanes 校验。仅在全部通过后发布结果，不映射 MMIO、不申请时钟/电源/IRQ/引脚、不启用节点 |
 | `raspi4b_v3d` / `raspi4b_v3d_native` | 默认关闭的 late-init 只读识别：确认 firmware power domain1 与 clock5 已开，读取七个 V3D ID 字后重查状态并缓存结果；失败不发布，不写电源/时钟/复位；`RASPI4B_V3D_SELFTEST` 输出 `V3DTEST PASS/SKIP/FAIL` |
 | `raspi4b_v3d_reset` | 默认关闭的 V3D 复位/ASB 原生适配：限定 PM/GRAFX、ASB bridge ID 与 RPiVid ASB 三个精确 MMIO 地址，构造默认关闭的复位会话；`RASPI4B_V3D_RESET_SELFTEST` 以 `V3DRESETTEST` 验证复位前后身份并恢复快照 |
 | `raspi4b_v3d_device` | 默认关闭的 V3D 事务：初始化只快照 power/clock，start 按需开 firmware domain1 和 clock5、执行 reset、读身份并复核，stop 按 reset/ASB→clock→电源顺序恢复；`RASPI4B_V3D_DEVICE_SELFTEST` 输出 `V3DSESSIONTEST` |
@@ -280,3 +281,25 @@ clock ID，保存原频率和恢复策略；board init/selftest/observe均不调
 API。`test_board`核对未初始化拒绝、实测查询、SET->GET确认及CPRMAN fault隔离。
 普通ARM64 ELF没有从boot/selftest/observe指向改频包装器的调用，强制四新API
 ELF保留两处显式调用链；真实固件改频与热保护行为尚未上板验收。
+
+CSI/DSI只读资源阶段（2026-12-23）：`RASPI4B_CSI_DSI_RESOURCES` 编译
+`raspi4b_csi_dsi_resources.c`，不接入boot、shell或设备节点。解析器先核对
+Pi 4B board compatible、活动 `/soc` simple-bus 和四节点精确路径；CSI0/1
+共享 `brcm,bcm2835-unicam` 时允许这两个已登记路径，但任何额外匹配、缺失
+compatible或错误路径均拒绝。活动 CSI 校验两条 MMIO 窗口、GIC IRQ134/135、
+CPRMAN LP clock46/47、固件 VPU clock4、PM domain12/13、CSI1最多双 lane及
+声明 lane 上限；活动 DSI 校验窗口、GIC IRQ132/140、三路 CPRMAN clock及
+PM domain17/18。统一图校验只接受本端 `port/endpoint` 或
+`ports/port/endpoint`，远端必须反向指向本端、处于活动设备且 lane 为正序
+唯一 1..4；桥接设备可有其它端口，但本端多端口、断链、自环、禁用端点和
+非零/错型属性均拒绝。CSI 要求本端声明 data-lanes，DSI 允许桥接端省略以
+兼容无 lane 属性的 DSI bridge；两端同时声明时必须完全一致。
+
+基础 Pi 4B DTB 的四节点均识别为 present、active=false，不选择性地检查
+被禁用的资源；测试夹具中四节点同时激活并验证 DSI bridge 多端口和 CSI
+`ports` 远端。`tests/csi/run_tests.sh` 的 50 个 ASan/UBSan 场景覆盖成功变体、
+真实基础 DTB、缺失节点、错误 provider/phandle/窗口/IRQ/lane、断链、自环、
+反向不匹配、禁用 endpoint 和多余本端端口，失败保持调用者输出不变。专用
+ARM64 构建含 835 个编译单元，强制保留解析 API 的 ELF 无未解析符号；普通
+默认镜像不含该符号。尚无 MMIO、时钟/电源/IRQ 获取、寄存器、DMA、KMS/
+摄像头控制、overlay 真机启动或物理视频流验收，`hardware_verified=false`。

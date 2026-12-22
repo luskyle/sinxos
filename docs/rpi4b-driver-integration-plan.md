@@ -3039,3 +3039,22 @@ DPB只对独立片解析并核对整帧一致性，dependent不重复创建DPB�
 `1874fbea1ef977d826bdafa3ac3f81e18396b5ebacb20ddfd2e63cfb85022ac1` /
 `e9a5269158b05c88eb2ae133e2ca8cebd332ce369ed94a152fe57e9540b6ffc7`。尚无
 真机dependent预测流或像素验收，`hardware_verified=false`。
+
+2026-12-23 CSI/DSI只读资源：新增默认关闭的`RASPI4B_CSI_DSI_RESOURCES`，先把
+运行时 DTB 接纳做成独立可验证边界。解析器核对Pi 4B、活动simple-bus `/soc`、
+CSI0/1与DSI0/1精确路径、MMIO窗口、GIC IRQ、CPRMAN/固件clock、PM domain及
+provider cells。CSI共享compatible时只接受两个已知路径，额外匹配或错误路径
+拒绝；被禁用节点仅报告present/active，不检查被缺省资源。活动节点的一跳
+graph只允许本地`port/endpoint`或`ports/port/endpoint`，远端必须活动且反向
+引用本端；桥接节点可保留其它端口。data-lanes必须为1..4中严格递增的唯一值，
+CSI本端必须声明，DSI允许无lane桥接，双方声明时必须一致，CSI1最多两lane。
+
+主机夹具同时在四控制器活动时验证简单/`ports` endpoint、bridge多端口、无lane
+DSI及规范化lane，并检查错误board/provider/phandle/reg/IRQ/clock/power、
+断链、自环、禁用endpoint、错误反向、坏长度、lane零/重复/越界/逆序/过多和
+多余本端端口；失败不发布部分输出。`tests/csi/run_tests.sh`通过50个场景并读取
+真实基础DTB，确认四节点present且active=false。专用ARM64配置835个编译单元，
+普通镜像保持零CSI/DSI资源符号；强制链接解析API的ELF无未解析符号。上述仅为
+资源层，尚无MMIO映射、时钟/电源/IRQ/引脚lease、控制器编程、DMA、媒体帧、
+DSI模式、KMS、overlay真机启动或物理摄像头/显示验收；CSI/DSI第18项继续，
+`hardware_verified=false`。

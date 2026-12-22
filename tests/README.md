@@ -3981,3 +3981,13 @@ runner prepare，核对168 phase-1与80写phase2。未启用PPS、非法依赖�
 计数清空及错误BEGINTILEEND反向后被拒绝；完整ASan/UBSan媒体回归通过。ARM64
 B诊断镜像875编译单元、321个RPiVid符号、零未解析符号。尚无真机dependent
 预测或像素验收，`hardware_verified=false`。
+
+CSI/DSI只读运行时DTB资源回归（2026-12-23）：新增`tests/csi/run_tests.sh`，直接
+编译真实`raspi4b_csi_dsi_resources.c`、libfdt访问层和ASan/UBSan测试程序。
+50个场景验证四控制器同时活动、CSI/DSI精确窗口/IRQ/clock/power域、DSI bridge
+多端口、CSI `ports`远端、真实基础Pi 4B DTB四节点present且inactive，以及错误
+board/provider/phandle/属性长度、断链、自环、错误反向、禁用endpoint、lane
+零/重复/越界/逆序/超量、CSI1上限和多余本端端口的原子拒绝。专用ARM64配置
+835个编译单元，强制保留解析API的ELF零未解析符号，默认镜像零该符号。尚无
+MMIO、clock/power/IRQ获取、CSI/DSI控制器、媒体或真机视频验收，
+`hardware_verified=false`。

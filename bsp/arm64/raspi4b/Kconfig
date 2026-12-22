@@ -220,6 +220,19 @@ config RASPI4B_V3D_RESOURCES
 	  ENODEV until an explicit overlay provides an enabled node. No MMIO
 	  or firmware operation is performed here.
 
+config RASPI4B_CSI_DSI_RESOURCES
+	bool "Validate Raspberry Pi 4B CSI/DSI runtime DTB resources"
+	depends on DEVICE_TREE && LIBC_FDT && ARCH_ARM64
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Validate every enabled UNICAM CSI0/CSI1 and DSI0/DSI1 controller and
+	  its reciprocal one-hop endpoint graph. Check exact MMIO windows, GIC
+	  IRQ, CPRMAN/firmware clocks, PM power domains and lane constraints.
+	  Disabled nodes are reported as present and remain unchanged. The
+	  parser accesses no MMIO, clock, power, GPIO or IRQ resource, publishes
+	  output atomically, and performs no boot registration or unlock.
+
 config RASPI4B_V3D
 	bool "Probe BCM2711 V3D 4.2 hardware identity"
 	depends on RASPI4B_V3D_RESOURCES && BCM2711_V3D

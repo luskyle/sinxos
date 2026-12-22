@@ -10366,3 +10366,30 @@ tile仅允许同一tile内依赖；几何、slice_base/QP与预测消息继承�
 `1874fbea1ef977d826bdafa3ac3f81e18396b5ebacb20ddfd2e63cfb85022ac1` /
 `e9a5269158b05c88eb2ae133e2ca8cebd332ce369ed94a152fe57e9540b6ffc7`。尚无
 真机dependent预测、并行依赖链或HEVC像素验收，`hardware_verified=false`。
+
+2026-12-23 BCM2711 CSI/DSI运行时DTB资源：新增默认关闭的
+`RASPI4B_CSI_DSI_RESOURCES`及只读解析器，不接入boot、shell、设备节点或硬件
+访问。解析器验证Pi 4B board和活动`/soc`，识别UNICAM CSI0/1与DSI0/1；禁用
+节点只标present/active，不要求其资源完整。活动CSI核对主/控制MMIO、GIC
+IRQ134/135、CPRMAN LP clock46/47、固件VPU clock4、PM domain12/13和CSI1
+双lane上限；活动DSI核对窗口、GIC IRQ132/140、三路CPRMAN clock及PM
+domain17/18。CPRMAN、firmware clock和PM provider必须精确唯一且cell合法，
+所有phandle经唯一解析。
+
+endpoint本端须为唯一`port/endpoint`或`ports/port/endpoint`，远端必须活动、
+形状合法且双方remote-endpoint互指；桥接设备拥有其它端口仍可接受，本端多
+端口、自环、断链、指向控制器或禁用节点则拒绝。data-lanes实值必须为1..4中
+严格递增且不重复；CSI本端必须声明并与可选远端一致，DSI允许无lane桥接，
+两端均声明时必须一致；clock-lanes若存在只允许0，clock-noncontinuous必须
+为空布尔属性。任何失败保持调用者输出不变，成功结果中保留节点、endpoint、
+窗口、IRQ、clock、domain、lane与时钟连续性供后续lifecycle层使用。
+
+主机以`./tests/csi/run_tests.sh`编译真实解析器和libfdt，50个ASan/UBSan
+场景覆盖四控制器同时活动、DSI bridge多端口、CSI `ports`远端、基础DTB禁用
+状态和各类格式/关系故障。专用ARM64配置含835个编译单元；普通/默认镜像零
+CSI/DSI资源符号，单独强制保留解析API的`sinxos-init-csi-dsi-resources.elf`
+（0个未解析符号）和raw SHA-256为
+`45f4e4844494dc6812214714b45180e24052371294df2c9bd062dcae65eab377` /
+`0b9168dd6cb8baca5eea8b29c6e40b93f2f57f6735233927db2984a88aab91d9`。
+没有MMIO映射、clock/power/GPIO/IRQ获取、控制器/DMA/CSI接收、DSI时序、
+KMS或真实overlay/摄像头/显示器验收，`hardware_verified=false`。
