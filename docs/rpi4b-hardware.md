@@ -10828,3 +10828,10 @@ mux/pull和已知latch，再释放lease；输出、apply、restore或release不�
 回归、`--dsi` 873对象ARM64镜像及强制63 API ELF通过，默认镜像无入口。尚无
 PWM/regulator背光驱动绑定、真实GPIO电气波形或面板验收，`hardware_verified=false`，
 20类目标保持未完成。
+
+DSI面板GPIO阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-panel-gpio-20261223-arm64`，强制ELF/raw SHA-256为
+`bbcb94e8ee7d42a4feebc6e57d7b4c985aaea7e8744dcf7ed084aa2eeb8ae35a` /
+`075456de24225255c9fe3801e8ecd9124df32e163af1645d0bec0252f459c2eb`；
+证据含完整video回归、7份新反向控制、873构建步骤、63 API强制ELF及默认/普通镜像隔离，
+`hardware_verified=false`。
