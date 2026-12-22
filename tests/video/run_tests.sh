@@ -9,6 +9,7 @@ bus_binary="$(mktemp)"
 platform_binary="$(mktemp)"
 dev_binary="$(mktemp)"
 dsi_binary="$(mktemp)"
+hvs_binary="$(mktemp)"
 dsi_native_binary="$(mktemp)"
 dsi_session_binary="$(mktemp)"
 dsi_panel_binary="$(mktemp)"
@@ -28,6 +29,7 @@ mutation_dir="$(mktemp -d)"
 trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${platform_binary}" "${dev_binary}" "${board_dev_binary}" \
   "${dsi_binary}" \
+  "${hvs_binary}" \
   "${dsi_native_binary}" \
   "${dsi_session_binary}" \
   "${dsi_panel_binary}" \
@@ -189,6 +191,13 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/tests/video/test_dsi.c" \
   "${root}/drivers/gpu/bcm2711_dsi.c" -o "${dsi_binary}"
 "${dsi_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer \
+  -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${root}/drivers/gpu" \
+  "${root}/tests/video/test_hvs.c" \
+  "${root}/drivers/gpu/bcm2711_hvs.c" -o "${hvs_binary}"
+"${hvs_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
   -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
@@ -1202,6 +1211,78 @@ for name, (old, new) in backlight_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'DSI backlight mutation was not rejected: {name}')
 print(f'DSI backlight reverse controls rejected: {len(backlight_mutations)}')
+
+hvs_source = (root / 'drivers/gpu/bcm2711_hvs.c').read_text()
+hvs_mutations = {
+    'accept-oversized-plane': (
+        'framebuffer->width > HVS5_FRAMEBUFFER_MAX_WIDTH ||',
+        'false ||',
+    ),
+    'reuse-active-hvs-channel': (
+        'if ((control & (HVS5_DISPCTRLX_ENABLE | HVS5_DISPCTRLX_RESET)) != 0u)',
+        'if (false)',
+    ),
+    'include-end-in-dlist-size': (
+        '((BCM2711_HVS_PLANE_WORDS & HVS5_CTL0_SIZE_MASK) <<',
+        '((BCM2711_HVS_PLANE_DLIST_DWORDS & HVS5_CTL0_SIZE_MASK) <<',
+    ),
+    'use-wrong-hvs5-pixel-order': (
+        '(HVS5_CTL0_ORDER_ARGB << HVS5_CTL0_ORDER_SHIFT) |',
+        '(0u << HVS5_CTL0_ORDER_SHIFT) |',
+    ),
+    'omit-pitch-word': (
+        'words[7] = framebuffer->stride;',
+        'words[7] = 0u;',
+    ),
+    'omit-final-channel-enable': (
+        'control | HVS5_DISPCTRLX_ENABLE);',
+        'control);',
+    ),
+    'omit-channel-reset-command': (
+        'ret = hvs_write(hvs, control_offset, HVS5_DISPCTRLX_RESET);',
+        'ret = hvs_write(hvs, control_offset, 0u);',
+    ),
+    'enable-channel-before-plane': (
+        'ret = hvs_write_verify(hvs, control_offset, control);',
+        'ret = hvs_write_verify(hvs, control_offset,\n'
+        '                        control | HVS5_DISPCTRLX_ENABLE);',
+    ),
+    'ignore-mmio-readback-mismatch': (
+        'return ret < 0 ? ret : actual == value ? 0 : -EUCLEAN;',
+        'return ret < 0 ? ret : 0;',
+    ),
+    'omit-global-control-restore': (
+        '      ret = hvs_write_verify(hvs, HVS5_DISPCTRL,\n'
+        '                             hvs->saved_global_control);',
+        '      ret = 0;',
+    ),
+}
+for name, (old, new) in hvs_mutations.items():
+    if hvs_source.count(old) != 1:
+        raise SystemExit(f'missing HVS mutation anchor: {name}')
+    mutated = out / f'hvs-{name}.c'
+    binary = out / f'hvs-{name}'
+    mutated.write_text(hvs_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_hvs.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HVS mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HVS mutation was not rejected: {name}')
+print(f'HVS reverse controls rejected: {len(hvs_mutations)}')
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \

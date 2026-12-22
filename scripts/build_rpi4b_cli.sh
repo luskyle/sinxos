@@ -10,7 +10,7 @@ BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"
 CONFIG_LINES=()
 
 usage() {
-  printf 'Usage: %s [--qemu] [--smp] [--smp-test] [--pmu-test] [--dsi] [--v3d] [--v3d-test] [--v3d-reset-test] [--v3d-session-test] [--v3d-irq-test] [--v3d-mmu-test] [--v3d-queue-test] [--rpivid-test] [--rpivid-session-test] [--rpivid-irq-test] [--rpivid-command-test] [--rpivid-decode-test] [--rpivid-dependent-decode-test] [--rpivid-tile-decode-test] [--rpivid-p-decode-test] [--rpivid-b-decode-test] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--pinctrl] [--pinctrl-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--xhci-hub-test] [--usb-storage-test --usb-storage-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,LUN,MA] [--usb-storage-crc32 FIRST,LAST] [--usb-hid-test --usb-hid-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,PROTOCOL,MA --usb-hid-expect COUNT,CRC,TIMEOUT_MS] [--usb-hid-runtime] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--wifi-bus-test] [--wifi-firmware-test] [--wifi-control-test] [--wifi-clm-test] [--wifi-caps-test] [--wifi-scan-test] [--wifi-runtime-test] [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE] [--bt-firmware-test --bt-hcd FILE --bt-license FILE] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--smp] [--smp-test] [--pmu-test] [--dsi] [--hvs] [--v3d] [--v3d-test] [--v3d-reset-test] [--v3d-session-test] [--v3d-irq-test] [--v3d-mmu-test] [--v3d-queue-test] [--rpivid-test] [--rpivid-session-test] [--rpivid-irq-test] [--rpivid-command-test] [--rpivid-decode-test] [--rpivid-dependent-decode-test] [--rpivid-tile-decode-test] [--rpivid-p-decode-test] [--rpivid-b-decode-test] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--pinctrl] [--pinctrl-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--xhci-hub-test] [--usb-storage-test --usb-storage-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,LUN,MA] [--usb-storage-crc32 FIRST,LAST] [--usb-hid-test --usb-hid-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,PROTOCOL,MA --usb-hid-expect COUNT,CRC,TIMEOUT_MS] [--usb-hid-runtime] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--wifi-bus-test] [--wifi-firmware-test] [--wifi-control-test] [--wifi-clm-test] [--wifi-caps-test] [--wifi-scan-test] [--wifi-runtime-test] [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE] [--bt-firmware-test --bt-hcd FILE --bt-license FILE] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
   printf 'Use --smp for a four-core Pi 4B image, or --smp-test to run the SMP self-test first.\n'
   printf 'Use --pmu-test to validate arm-pmu and exercise per-CPU cycle/event, grouped counters and overflow IRQ.\n'
@@ -76,6 +76,7 @@ usage() {
   printf 'Use --rng200 to enable the raw /dev/hwrng0 device on real hardware.\n'
   printf 'Use --rng200-test to also test the device during startup.\n'
   printf 'Use --dsi to build the explicit DSI0/1 power, clock, video and DCS session without boot access.\n'
+  printf 'Use --hvs to link the explicit BCM2711 HVS5 single-plane scanout core without boot access.\n'
   printf 'Use --edid-cli for a hardware image registering read-only edid status|read commands.\n'
   printf 'Use --framebuffer-dev for a hardware image reserving a 640x480 firmware framebuffer and registering /dev/fb0.\n'
   printf 'Use --i2s-tone for a one-shot 48 kHz/16-bit I2S TX diagnostic that restores the controller.\n'
@@ -161,6 +162,7 @@ GENET_NET_100M_TEST=0
 RNG200_TEST=0
 RNG200=0
 DSI=0
+HVS=0
 THERMAL_TEST=0
 THERMAL=0
 FIRMWARE_TEST=0
@@ -317,6 +319,7 @@ while [[ $# -gt 0 ]]; do
     --genet-net-100m-test) GENET_TEST=1; GENET_PHY_TEST=1; GENET_NET_TEST=1; GENET_NET_100M_TEST=1; NET_TEST=1; PM=1; shift ;;
     --rng200) RNG200=1; shift ;;
     --dsi) DSI=1; shift ;;
+    --hvs) HVS=1; shift ;;
     --rng200-test) RNG200=1; RNG200_TEST=1; shift ;;
     --thermal) THERMAL=1; shift ;;
     --thermal-test) THERMAL=1; THERMAL_TEST=1; shift ;;
@@ -875,6 +878,10 @@ if [[ "${DSI}" -eq 1 ]]; then
                  "CONFIG_RASPI4B_DSI_PANEL_GPIO=y"
                  "CONFIG_RASPI4B_DSI_DISPLAY=y"
                  "CONFIG_RASPI4B_DSI_PANEL_BACKLIGHT=y")
+fi
+if [[ "${HVS}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-hvs"
+  CONFIG_LINES+=("CONFIG_BCM2711_HVS=y")
 fi
 if [[ "${RNG200_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"

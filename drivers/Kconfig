@@ -202,6 +202,19 @@ config BCM2711_DSI
 	  consumes one/two-byte short reads, retains faults for explicit quiescence
 	  and never acquires clocks, power, GPIO, panel or framebuffer state.
 
+config BCM2711_HVS
+	bool "Broadcom BCM2711 HVS5 scanout channel core"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Program one caller-owned HVS5 channel and DList slot for a full-screen,
+	  linear, single-plane XRGB8888 or ARGB8888 framebuffer without scaling.
+	  Start requires all HVS channels idle, snapshots shared and channel state,
+	  verifies every persistent write by readback and enables the channel last.
+	  Stop restores captured state after confirming an empty FIFO; faults retain
+	  ownership for forward-only recovery. No clock, power, interrupt, memory pool
+	  or boot call is supplied.
+
 config BCM2711_DSI_PANEL
 	bool "BCM2711 DSI panel reset, sequence and backlight session"
 	depends on BCM2711_DSI
