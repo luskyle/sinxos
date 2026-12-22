@@ -35,7 +35,9 @@ enum bcm2711_cprman_clock_e
   BCM2711_CPRMAN_CLOCK_DPI = 44,
   BCM2711_CPRMAN_CLOCK_CAM0 = 45,
   BCM2711_CPRMAN_CLOCK_CAM1 = 46,
-  BCM2711_CPRMAN_CLOCK_EMMC2 = 51
+  BCM2711_CPRMAN_CLOCK_EMMC2 = 51,
+  BCM2711_CPRMAN_CLOCK_PLLD_DSI0 = 34,
+  BCM2711_CPRMAN_CLOCK_PLLD_DSI1 = 35
 };
 
 struct bcm2711_cprman_gate_ops_s
@@ -175,6 +177,37 @@ int bcm2711_cprman_acquire_clock_group(
   uint32_t actual_hz[BCM2711_CPRMAN_GROUP_MAX]);
 int bcm2711_cprman_release_clock_group(
   struct bcm2711_cprman_clock_group_s *group);
+
+struct bcm2711_cprman_dsi_clock_s
+{
+  struct bcm2711_cprman_dsi_clock_s *identity;
+  struct bcm2711_cprman_s *controller;
+  unsigned int index;
+  uint32_t saved_channel;
+  uint32_t saved_cm;
+  uint32_t parent_hz;
+  uint32_t actual_hz;
+  bool ready;
+  bool leased;
+  bool fault;
+};
+
+/* Bind one PLLD-DSI0/DSI1 integer channel without changing the shared PLLD
+ * parent rate. initialize performs no MMIO. acquire requires the channel
+ * initially disabled, chooses the smallest 1..256 divider producing a rate
+ * inside [minimum_hz, maximum_hz], saves CM/channel state, pulses LOAD and
+ * verifies output enabled and rate. The parent PLLD rate must remain stable for
+ * the full lease; release verifies it did not drift, disables the channel,
+ * restores divider/CM and clears the reservation. Any uncertain write retains
+ * fault/lease for explicit retry. */
+int bcm2711_cprman_initialize_dsi_clock(
+  struct bcm2711_cprman_dsi_clock_s *clock,
+  struct bcm2711_cprman_s *controller, unsigned int index);
+int bcm2711_cprman_acquire_dsi_clock(
+  struct bcm2711_cprman_dsi_clock_s *clock,
+  uint32_t minimum_hz, uint32_t maximum_hz, uint32_t *actual_hz);
+int bcm2711_cprman_release_dsi_clock(
+  struct bcm2711_cprman_dsi_clock_s *clock);
 
 struct bcm2711_pcm_clock_ops_s
 {

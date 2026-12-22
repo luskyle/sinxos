@@ -278,3 +278,19 @@ GET 确认；不存在、保留位、状态不符、超时和确认失败均拒�
 反向控制均编译成功并被断言拒绝，完整clock回归和真实ARM64链接通过。该层仍
 要求调用者提供连续父源、consumer/GPIO/电源和板级串行化，不等于任一具体DSI
 时钟已配置或显示硬件完成。
+
+## PLLD DSI专用整数分频通道
+
+`bcm2711_cprman_dsi_clock_s`为PLLD_DSI0/1（DT clock34/35）提供不修改共享
+PLLD父速率的受控事务。initialize无MMIO；acquire要求PLLD启用且通道原本
+DISABLE，读取PLLD当前速率，选择1..256最小整数divider使输出落在调用者给定
+闭区间，保存CM_PLLD与通道原值，独占reservation，写divider、脉冲LOAD、核对
+CM及通道回读后清除DISABLE，并再次核对PLLD未变化。输出仅在整次成功后发布。
+
+release先核对共享PLLD速率与acquire时一致，漂移时不覆盖证据而保留FAULT和
+lease；健康路径先置DISABLE，恢复原divider、脉冲LOAD并精确恢复CM后释放
+reservation。写/回读/恢复失败保留可重试状态。该层是PLLD分频通道而非PLLD
+根速率调谐器：若现有PLLD不能通过整数divider落入所需范围会返回ERANGE，绝不
+暗中改坏使用PLLD_CORE/PER的其他消费者。测试覆盖精确与区间速率、启用通道
+拒绝、单控制器占用、LOAD脉冲、写失败回滚、父PLL漂移和释放失败重试；4份反向
+控制均被拒绝。仍缺DSI escape/pixel CM父源/consumer组合与真机时钟验收。

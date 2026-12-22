@@ -3367,3 +3367,5 @@ DCS阶段证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-dcs-20261223-arm64`，强制ELF/raw SHA-256为
 `2c114d442f92aa0acd6afe3e9774b8dd4389702d2566f7a03ac718d0ebbcf403` /
 `d012c720f5e402c9788ddfacfe51b2fc50b632ea920bf9e61afcfabc1d08f40a`，`hardware_verified=false`。
+
+2026-12-23 PLLD DSI专用整数分频通道：新增PLLD_DSI0/1事务，initialize无MMIO；acquire要求PLLD启用且通道关闭，在共享父速率不变的条件下选择1..256最小整数divider并核对输出区间，保存CM/通道原值、独占reservation、写分频并脉冲LOAD/回读后启用。release先核对PLLD父速率未漂移，再禁用通道、恢复原divider/CM并清占用；失败保留lease/FAULT供重试。测试覆盖精确/区间率、已启用拒绝、写失败回滚、LOAD脉冲、父PLL漂移与释放重试，新增4反向控制，完整clock回归及强制五API ARM64 ELF通过；仍缺escape/pixel CM组合、板级provider或真机时钟验收，`hardware_verified=false`。

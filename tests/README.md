@@ -4206,3 +4206,5 @@ DSI DCS收发回归（2026-12-23）：`tests/video/test_dsi.c`扩展TX FIFO/INT/
 完成位/寄存器、long响应拒绝、HSTX超时和TX/FIFO清理后的always-error掩码。新增
 4份反向控制，DSI累计8份全部被拒绝；完整video回归、`--dsi` ARM64配置及强制
 九API ELF零未解析。尚无真实面板命令/响应或板级provider验收。
+
+PLLD DSI通道时钟回归（2026-12-23）：`tests/clock/test_cprman_dsi_clock.c`构造1.08GHz稳定PLLD父源，验证DSI0/1关闭通道选择1..256整数分频、精确与区间速率、LOAD脉冲与CM回读、单controller reservation、启用通道拒绝、写失败回滚、共享PLLD漂移拒绝以及释放写失败后的显式重试。4份反向控制全部被拒绝，完整clock回归、`--camera-boot` ARM64镜像及强制五API ELF零未解析。尚无escape/pixel组合或真机时钟验收。

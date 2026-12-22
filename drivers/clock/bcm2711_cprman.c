@@ -26,6 +26,11 @@
 #define CM_PASSWORD       0x5a000000u
 #define CM_VALUE          0x00ffffffu
 #define CM_POLL_LIMIT     10000u
+#define CM_PLLD           0x10cu
+#define CM_PLLD_LOAD_DSI0 (1u << 0)
+#define CM_PLLD_HOLD_DSI0 (1u << 1)
+#define CM_PLLD_LOAD_DSI1 (1u << 2)
+#define CM_PLLD_HOLD_DSI1 (1u << 3)
 
 #define A2W_PLLA_CTRL     0x1100u
 #define A2W_PLLC_CTRL     0x1120u
@@ -43,6 +48,8 @@
 #define A2W_PLLC_CORE0    0x1620u
 #define A2W_PLLD_CORE     0x1440u
 #define A2W_PLLD_PER      0x1540u
+#define A2W_PLLD_DSI0     0x1340u
+#define A2W_PLLD_DSI1     0x1640u
 #define A2W_PLLH_AUX      0x1360u
 
 #define A2W_PLL_CTRL_NDIV_MASK  0x000003ffu
@@ -51,6 +58,8 @@
 #define A2W_PLL_FRAC_BITS       20u
 #define A2W_PLL_FRAC_MASK       ((1u << A2W_PLL_FRAC_BITS) - 1u)
 #define A2W_PLL_CHANNEL_DIV_MASK 0xffu
+#define A2W_PLL_CHANNEL_DISABLE  (1u << 8)
+#define A2W_PLL_CTRL_PRST_DISABLE (1u << 17)
 
 enum clock_parent_kind_e
 {
@@ -1118,6 +1127,291 @@ int bcm2711_cprman_release_clock_group(
       return -EINVAL;
     }
   return clock_group_release(group);
+}
+
+static bool dsi_clock_valid(const struct bcm2711_cprman_dsi_clock_s *clock)
+{
+  return clock != NULL && clock->identity == clock && clock->ready &&
+         clock->controller != NULL &&
+         clock->controller->identity == clock->controller &&
+         clock->index < 2u;
+}
+
+static uint32_t dsi_clock_channel_offset(unsigned int index)
+{
+  return index == 0u ? A2W_PLLD_DSI0 : A2W_PLLD_DSI1;
+}
+
+static uint32_t dsi_clock_load_bit(unsigned int index)
+{
+  return index == 0u ? CM_PLLD_LOAD_DSI0 : CM_PLLD_LOAD_DSI1;
+}
+
+static int dsi_clock_parent_rate(struct bcm2711_cprman_s *controller,
+                                 uint32_t *rate)
+{
+  uint32_t control;
+  uint32_t value;
+  uint64_t measured;
+  int ret = gate_read(controller, A2W_PLLD_CTRL, &control);
+
+  if (ret == 0)
+    {
+      ret = gate_read(controller, A2W_PLLD_FRAC, &value);
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if ((control & A2W_PLL_CTRL_PRST_DISABLE) == 0u)
+    {
+      return -ENODATA;
+    }
+  measured = cprman_pll_rate(controller, A2W_PLLD_CTRL, A2W_PLLD_FRAC);
+  if (measured == 0u || measured > UINT32_MAX)
+    {
+      return measured == 0u ? -ENODATA : -ERANGE;
+    }
+  *rate = (uint32_t)measured;
+  return 0;
+}
+
+static int dsi_clock_restore(struct bcm2711_cprman_dsi_clock_s *clock)
+{
+  struct bcm2711_cprman_s *controller = clock->controller;
+  uint32_t offset = dsi_clock_channel_offset(clock->index);
+  uint32_t load = dsi_clock_load_bit(clock->index);
+  uint32_t parent;
+  uint32_t value;
+  int ret = dsi_clock_parent_rate(controller, &parent);
+
+  if (ret < 0 || parent != clock->parent_hz)
+    {
+      clock->fault = true;
+      return ret < 0 ? ret : -EUCLEAN;
+    }
+
+  ret = gate_read(controller, offset, &value);
+  if (ret == 0)
+    {
+      ret = gate_write(controller, offset, value | A2W_PLL_CHANNEL_DISABLE,
+                       0u);
+    }
+  if (ret == 0)
+    {
+      ret = gate_read(controller, offset, &value);
+    }
+  if (ret == 0 && (value & A2W_PLL_CHANNEL_DISABLE) == 0u)
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret == 0)
+    {
+      ret = gate_write(controller, offset, clock->saved_channel, 0u);
+    }
+  if (ret == 0)
+    {
+      ret = gate_read(controller, offset, &value);
+    }
+  if (ret == 0 && value != clock->saved_channel)
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret == 0)
+    {
+      ret = gate_write(controller, CM_PLLD, clock->saved_cm | load, 0u);
+    }
+  if (ret == 0)
+    {
+      ret = gate_write(controller, CM_PLLD, clock->saved_cm, 0u);
+    }
+  if (ret == 0)
+    {
+      ret = gate_read(controller, CM_PLLD, &value);
+    }
+  if (ret == 0 && value != clock->saved_cm)
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret < 0)
+    {
+      clock->fault = true;
+      return ret;
+    }
+
+  controller->reservation = NULL;
+  clock->leased = false;
+  clock->fault = false;
+  clock->actual_hz = 0;
+  return 0;
+}
+
+int bcm2711_cprman_initialize_dsi_clock(
+  struct bcm2711_cprman_dsi_clock_s *clock,
+  struct bcm2711_cprman_s *controller, unsigned int index)
+{
+  if (clock == NULL || controller == NULL ||
+      controller->identity != controller || controller->fault ||
+      controller->leased || controller->reservation != NULL || index >= 2u)
+    {
+      return -EINVAL;
+    }
+  if (clock->identity != NULL)
+    {
+      return -EBUSY;
+    }
+  memset(clock, 0, sizeof(*clock));
+  clock->controller = controller;
+  clock->index = index;
+  clock->identity = clock;
+  clock->ready = true;
+  return 0;
+}
+
+int bcm2711_cprman_acquire_dsi_clock(
+  struct bcm2711_cprman_dsi_clock_s *clock,
+  uint32_t minimum_hz, uint32_t maximum_hz, uint32_t *actual_hz)
+{
+  struct bcm2711_cprman_s *controller;
+  uint32_t offset;
+  uint32_t load;
+  uint32_t channel;
+  uint32_t cm;
+  uint32_t parent;
+  uint32_t divider;
+  uint32_t actual;
+  uint32_t written;
+  int failure;
+  int ret;
+
+  if (!dsi_clock_valid(clock) || actual_hz == NULL ||
+      minimum_hz == 0u || minimum_hz > maximum_hz)
+    {
+      return -EINVAL;
+    }
+  controller = clock->controller;
+  if (clock->leased || clock->fault)
+    {
+      return clock->fault ? -EUCLEAN : -EBUSY;
+    }
+  if (controller->fault || controller->leased ||
+      controller->reservation != NULL)
+    {
+      return controller->fault ? -EIO : -EBUSY;
+    }
+
+  offset = dsi_clock_channel_offset(clock->index);
+  load = dsi_clock_load_bit(clock->index);
+  ret = gate_read(controller, offset, &channel);
+  if (ret == 0)
+    {
+      ret = gate_read(controller, CM_PLLD, &cm);
+    }
+  if (ret == 0)
+    {
+      ret = dsi_clock_parent_rate(controller, &parent);
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if ((channel & A2W_PLL_CHANNEL_DISABLE) == 0u)
+    {
+      return -EBUSY;
+    }
+  divider = (uint32_t)(((uint64_t)parent + maximum_hz - 1u) /
+                       maximum_hz);
+  if (divider == 0u)
+    {
+      divider = 1u;
+    }
+  if (divider > 256u)
+    {
+      divider = 256u;
+    }
+  actual = parent / divider;
+  if (actual < minimum_hz || actual > maximum_hz)
+    {
+      return -ERANGE;
+    }
+
+  clock->saved_channel = channel;
+  clock->saved_cm = cm;
+  clock->parent_hz = parent;
+  controller->reservation = clock;
+  clock->leased = true;
+  clock->fault = true;
+  written = (channel & ~A2W_PLL_CHANNEL_DIV_MASK) |
+            (divider == 256u ? 0u : divider);
+  ret = gate_write(controller, offset, written, 0u);
+  if (ret == 0)
+    {
+      ret = gate_read(controller, offset, &channel);
+    }
+  if (ret == 0 && channel != written)
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret == 0)
+    {
+      ret = gate_write(controller, CM_PLLD, cm | load, 0u);
+    }
+  if (ret == 0)
+    {
+      ret = gate_write(controller, CM_PLLD, cm, 0u);
+    }
+  if (ret == 0)
+    {
+      ret = gate_read(controller, CM_PLLD, &channel);
+    }
+  if (ret == 0 && channel != cm)
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret == 0)
+    {
+      ret = gate_write(controller, offset,
+                       written & ~A2W_PLL_CHANNEL_DISABLE, 0u);
+    }
+  if (ret == 0)
+    {
+      ret = gate_read(controller, offset, &channel);
+    }
+  if (ret == 0 && channel != (written & ~A2W_PLL_CHANNEL_DISABLE))
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret == 0)
+    {
+      uint32_t observed;
+
+      ret = dsi_clock_parent_rate(controller, &observed);
+      if (ret == 0 && observed != parent)
+        {
+          ret = -EAGAIN;
+        }
+    }
+  if (ret < 0)
+    {
+      failure = ret;
+      ret = dsi_clock_restore(clock);
+      return ret < 0 ? ret : failure;
+    }
+  clock->fault = false;
+  clock->actual_hz = actual;
+  *actual_hz = actual;
+  return 0;
+}
+
+int bcm2711_cprman_release_dsi_clock(
+  struct bcm2711_cprman_dsi_clock_s *clock)
+{
+  if (!dsi_clock_valid(clock) || !clock->leased ||
+      clock->controller->reservation != clock)
+    {
+      return -EINVAL;
+    }
+  return dsi_clock_restore(clock);
 }
 
 #define PCM_CTL_OFFSET 0x098u

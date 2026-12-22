@@ -14,9 +14,10 @@ observe_binary="$(mktemp)"
 pcm_binary="$(mktemp)"
 lease_binary="$(mktemp)"
 group_binary="$(mktemp)"
+dsi_clock_binary="$(mktemp)"
 fixture="$(mktemp)"
 state_dir="$(mktemp -d)"
-trap 'rm -f -- "${cprman_binary}" "${gate_binary}" "${aux_gate_binary}" "${firmware_binary}" "${session_binary}" "${state_binary}" "${cpu_frequency_binary}" "${board_binary}" "${observe_binary}" "${pcm_binary}" "${lease_binary}" "${group_binary}" "${fixture}"; rm -rf -- "${state_dir}"' EXIT
+trap 'rm -f -- "${cprman_binary}" "${gate_binary}" "${aux_gate_binary}" "${firmware_binary}" "${session_binary}" "${state_binary}" "${cpu_frequency_binary}" "${board_binary}" "${observe_binary}" "${pcm_binary}" "${lease_binary}" "${group_binary}" "${dsi_clock_binary}" "${fixture}"; rm -rf -- "${state_dir}"' EXIT
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
@@ -60,6 +61,13 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/clock/test_cprman_group.c" \
   "${root}/drivers/clock/bcm2711_cprman.c" -o "${group_binary}"
 "${group_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/clock/test_cprman_dsi_clock.c" \
+  "${root}/drivers/clock/bcm2711_cprman.c" -o "${dsi_clock_binary}"
+"${dsi_clock_binary}"
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
@@ -162,6 +170,61 @@ for name, (old, new) in mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'CPRMAN group mutation was not rejected: {name}')
 print(f'CPRMAN group reverse controls rejected: {len(mutations)}')
+PY
+
+python3 - "${root}" "${state_dir}" <<'PY'
+from pathlib import Path
+import subprocess
+import sys
+
+root = Path(sys.argv[1])
+out = Path(sys.argv[2])
+source = (root / 'drivers/clock/bcm2711_cprman.c').read_text()
+mutations = {
+    'ignore-plld-parent-drift': (
+        'if (ret < 0 || parent != clock->parent_hz)',
+        'if (ret < 0)',
+    ),
+    'retune-enabled-dsi-channel': (
+        'if ((channel & A2W_PLL_CHANNEL_DISABLE) == 0u)',
+        'if (false)',
+    ),
+    'omit-plld-dsi-load-pulse': (
+        'ret = gate_write(controller, CM_PLLD, cm | load, 0u);',
+        'ret = gate_write(controller, CM_PLLD, cm | (load & 0u), 0u);',
+    ),
+    'keep-reservation-after-dsi-release': (
+        'controller->reservation = NULL;\n  clock->leased = false;',
+        '(void)controller;\n  clock->leased = false;',
+    ),
+}
+for name, (old, new) in mutations.items():
+    if source.count(old) != 1:
+        raise SystemExit(f'missing PLLD DSI mutation anchor: {name}')
+    mutated = out / f'cprman-dsi-{name}.c'
+    binary = out / f'cprman-dsi-{name}'
+    mutated.write_text(source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-g',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/clock'),
+            str(root / 'tests/clock/test_cprman_dsi_clock.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'PLLD DSI mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'PLLD DSI mutation was not rejected: {name}')
+print(f'PLLD DSI clock reverse controls rejected: {len(mutations)}')
 PY
 
 python3 - "${root}/drivers/clock/firmware_clock.c" "${state_dir}" <<'PY'
