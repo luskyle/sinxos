@@ -10249,3 +10249,7 @@ evidence通过，六ELF无未解析符号。B诊断ELF/raw为
 硬件1016条缩放寄存器写尚未接入，作业仍显式拒绝；证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-scaling-parse-20261223-arm64`，
 `hardware_verified=false`。
+
+2026-12-23 BCM2711 RPiVid单-slice IDR缩放因子命令：实现对角线扫描还原与
+16×16/32×32/DC展开，输出0x2000起1016条寄存器写并把IDR计数增至1076；P/B与
+WPP/tile仍拒绝缩放，真机未验收，`hardware_verified=false`。

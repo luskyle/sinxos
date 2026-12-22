@@ -2550,6 +2550,10 @@ BCM2711 RPiVid HEVC缩放矩阵解析回归（2026-12-23）：
 真机仍未验收，`hardware_verified=false`。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-scaling-parse-20261223-arm64`。
 
+BCM2711 RPiVid IDR缩放因子命令回归（2026-12-23）：
+`test_bcm2711_rpivid_hevc_job.c`验证uniform矩阵、16×16/32×32 DC边界、0x2000起
+1016条寄存器写以及60→1076命令计数；P/B和WPP/tile仍拒绝缩放，真机未验收。
+
 BCM2711 RPiVid tile内独立起点回归（2026-12-22）：扩展tile测试覆盖同tile第二个
 独立slice，验证完整概率/寄存器重载、SLICESTART与CONTROL实际坐标、前一CTB边界
 STATUS和144条命令；完整媒体回归及四组ARM64构建通过。证据归档在

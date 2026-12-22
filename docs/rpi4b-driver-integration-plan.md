@@ -2277,6 +2277,12 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 RPiVid HEVC单-slice IDR缩放因子命令：按Pi Linux RPiVid布局把
+码流对角线扫描还原为4×4/8×8栅格，并展开16×16/32×32与DC，依次生成0x2000起
+1016条32位寄存器写。IDR命令计数由60增至1076；缩放命令位于PPS之后、SLICESTART
+之前，uniform矩阵与DC在首字/16×16/32×32边界校验。P/B与WPP/tile路径仍显式拒绝，
+因此该能力只覆盖单-slice无WPP/tile IDR，`hardware_verified=false`。
+
 2026-12-22 BCM2711 RPiVid 基线 IDR phase-1 作业：新增
 `BCM2711_RPIVID_HEVC_IDR_JOB`，生成固定60条SPS/PPS/slice/概率/位流/entry/
 status命令，支持8/10位4:2:0单片单tile且关闭WPP/缩放/PCM；不支持和DMA/flush

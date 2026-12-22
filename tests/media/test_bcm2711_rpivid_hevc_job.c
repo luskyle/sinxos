@@ -31,7 +31,7 @@ struct fake_flush_s
   int error;
 };
 
-static _Alignas(BCM2711_RPIVID_COMMAND_ALIGNMENT) uint8_t g_command[512];
+static _Alignas(BCM2711_RPIVID_COMMAND_ALIGNMENT) uint8_t g_command[16384];
 static _Alignas(BCM2711_RPIVID_COMMAND_ALIGNMENT) uint8_t g_small[448];
 static _Alignas(BCM2711_RPIVID_BITSTREAM_ALIGNMENT) uint8_t g_bounce[128];
 
@@ -224,6 +224,32 @@ int main(void)
   assert(bcm2711_rpivid_hevc_idr_job_append(
            &command, NULL, &sps, &pps, &slice, g_slice,
            UINT64_C(0x00100000), NULL) == -ENOTSUP && command.count == 0);
+
+  slice.nal_unit_type = 19;
+  sps.scaling_list_enabled = true;
+  memset(&sps.scaling_list, 20, sizeof(sps.scaling_list));
+  memset(sps.scaling_list.dc16, 10, sizeof(sps.scaling_list.dc16));
+  memset(sps.scaling_list.dc32, 11, sizeof(sps.scaling_list.dc32));
+  pps.scaling_list = sps.scaling_list;
+  assert(bcm2711_rpivid_hevc_idr_command_count(&sps, &pps) == 1076);
+  initialize_command(&command, &fake, g_command, sizeof(g_command));
+  assert(bcm2711_rpivid_hevc_idr_job_append(
+           &command, NULL, &sps, &pps, &slice, g_slice,
+           UINT64_C(0x00100000), &plan) == 0 &&
+         command.count == 1076 && plan.commands == 1076);
+  bool first = false, dc16 = false, dc32 = false;
+  for (uint32_t index = 0; index < command.count; index++)
+    {
+      uint32_t offset = command_offset(g_command, index);
+      uint32_t value = command_value(g_command, index);
+      if (offset == BCM2711_RPIVID_CMD_SCALING_FIRST)
+        first = value == UINT32_C(0x14141414);
+      if (offset == BCM2711_RPIVID_CMD_SCALING_FIRST + UINT32_C(0x01e0))
+        dc16 = value == UINT32_C(0x1414140a);
+      if (offset == BCM2711_RPIVID_CMD_SCALING_FIRST + UINT32_C(0x07e0))
+        dc32 = value == UINT32_C(0x1414140b);
+    }
+  assert(first && dc16 && dc32);
 
   return 0;
 }
