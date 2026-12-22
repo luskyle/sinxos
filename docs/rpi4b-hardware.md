@@ -10962,3 +10962,20 @@ PV3/VEC、PV4/HDMI1，避免只实现DSI特例。25个libfdt场景（含当前�
 `d04a4da4484661e9455080c572292e4c681a8f96886a6d881f1e3b16935e115a`。
 尚无板级PixelValve MMIO/通道组合、IRQ/vsync、HDMI/VEC控制器或真机像素，
 `hardware_verified=false`。
+
+2026-12-23 端到端DSI显示管线组合：HVS输出路由补齐output0/1固定路径与
+output3/4/5的DSP3/4/5 mux；PV0/DSI0和PV1/DSI1现可经白名单直接MMIO运行，
+并新增`RASPI4B_DSI_PIPELINE`组合HVS、PixelValve及既有DSI/面板/GPIO/背光
+生命周期。start按HVS→DSI/面板→背光灭→PV→背光亮，stop按背光灭→PV（含
+20ms）→HVS→DSI/面板；失败保留已触及阶段并仅向前恢复，背光直控仅在已取得
+所有权且几何层健康时执行。framebuffer尺寸必须等于PV活动时序，DSI时钟limits
+仍由调用者给出并须与面板时序一致。HVS累计14份、PV会话7份、管线8份反向
+控制全部拒绝；完整video回归、`--dsi-pipeline` Clean ARM64 889步及强制33 API
+ELF零未解析通过。综合证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-pipeline-20261223-arm64`，
+强制ELF/raw SHA-256为
+`46fc6276602ebbdcd34422e27bb17ccc0c059f44b586d4bdbd9fa592292d834f` /
+`2df18ff08a3635ac6d13d871954ed6be14eec9010cd2a073674c248d0bcba677`。
+仍无帧缓冲DMA/映射所有者、自动像素时钟推导、HVS/PV IRQ、vsync/page flip、
+TE、KMS、HDMI/VEC控制器或真机像素，`hardware_verified=false`，全部20类硬件
+目标仍未完成。

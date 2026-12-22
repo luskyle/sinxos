@@ -4339,3 +4339,17 @@ Pi 4B PixelValve资源回归（2026-12-23）：`test_raspi4b_pixelvalve_resource
 反向控制全部被拒绝。完整video回归、Clean `--hvs` 859步ARM64及强制22 API
 ELF通过，默认/普通镜像无PixelValve自动入口。尚无板级MMIO包装/通道组装、
 IRQ/vsync、HDMI/VEC或真机像素，`hardware_verified=false`。
+
+HVS输出路由后续回归（2026-12-23）：`test_hvs.c`新增output0/1/3/4/5五组mux、
+固定通道约束和快照恢复检查；HVS反向控制由10份累计增至14份并全部被拒绝。
+
+Pi 4B PixelValve直接MMIO回归（2026-12-23）：`test_raspi4b_pixelvalve.c`验证
+PV0/PV1固定profile/variant、九寄存器白名单、全1读、ARM64 20ms delay、中断
+上下文拒绝、写失败恢复和close停止顺序；7份会话反向控制全部被拒绝。
+
+Pi 4B DSI管线组合回归（2026-12-23）：`test_raspi4b_dsi_pipeline.c`验证
+HVS→DSI/面板→背光灭→PV→背光亮和逆序停止，framebuffer/时序一致、各阶段
+失败保留、分段恢复、背光未取得所有权时恢复不触碰，以及close顺序；8份反向
+控制全部被拒绝。完整video回归、`--dsi-pipeline` Clean ARM64 889步及强制
+33 API ELF零未解析通过，默认/普通镜像无自动管线入口。尚无硬件真机像素、
+自动时钟推导、IRQ/vsync/page flip、KMS或HDMI/VEC，`hardware_verified=false`。

@@ -561,3 +561,25 @@ clock/reset/power属性。固定v6.6表给出PV0输出0/通道1/FIFO64/PPC1，PV
 FIFO64/PPC1，PV4输出5/通道7/FIFO64/PPC2。25个DTB场景（含当前基础DTB）、
 7份反向控制、完整video回归、Clean `--hvs` 859步及强制22 API ELF通过；尚无
 板级PixelValve直接MMIO/通道组合、IRQ或真机像素，`hardware_verified=false`。
+
+HVS输出路由阶段（2026-12-23）：HVS配置新增固定输出类型和DSP3/4/5 mux，
+使DSI1/PV1 output3、HDMI0/PV2 output4、HDMI1/PV4 output5能选择真实0..2
+FIFO，并保留output0/1固定通道约束、启动写回和停止快照恢复。14份HVS反向
+控制被拒绝，Clean ARM64构建通过；仍无真机输出。
+
+PixelValve直接MMIO阶段（2026-12-23）：新增默认关闭的`RASPI4B_PIXELVALVE`，
+仅接受活动PV0/DSI0或PV1/DSI1及对应固定HVS profile，直接MMIO只允许九个已用
+寄存器，延迟使用ARM64 `up_udelay`，start/stop/recover/close拒绝中断上下文。
+7份会话反向控制、完整video回归及Clean ARM64构建通过；尚无IRQ或真机像素。
+
+HVS/PV/DSI管线阶段（2026-12-23）：新增默认关闭的`RASPI4B_DSI_PIPELINE`，
+初始化组合HVS会话、DSI PixelValve会话和既有DSI/面板/GPIO/背光生命周期。
+start按HVS→DSI/面板→关闭刚开启的背光→PixelValve→背光开启执行，确保PV
+最后产生时序；framebuffer尺寸必须等于活动时序且调用者须提供一致的DSI clock
+limits。stop按背光灭→PV含20ms停止→HVS→DSI/面板清理，recover只续未完成
+阶段，且背光直控要求已经取得所有权并健康。组合的8份反向控制、完整video
+回归和`--dsi-pipeline` Clean ARM64 889步镜像通过。端到端证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-pipeline-20261223-arm64`，
+强制33 API ELF零未解析，默认/普通镜像无管线自动入口。仍无帧缓冲分配/CPU
+映射、自动像素时钟推导、HVS/PV IRQ、vsync/page flip、TE、KMS、HDMI/VEC或
+真机像素；firmware core clock为独占租约，`hardware_verified=false`。

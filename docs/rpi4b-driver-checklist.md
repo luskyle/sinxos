@@ -507,3 +507,9 @@ PixelValve资源补充（2026-12-23）：新增`RASPI4B_PIXELVALVE_RESOURCES`，
 覆盖HDMI0/VEC/HDMI1资源。25场景、7反向控制、完整video回归、Clean ARM64
 859步及强制22 API ELF通过；尚无板级MMIO/通道组装或真机像素，全部20类
 硬件仍未完成。
+
+端到端DSI管线补充（2026-12-23）：HVS输出路由、PV0/PV1直接MMIO和
+`RASPI4B_DSI_PIPELINE`已组合HVS→DSI/面板→背光灭→PV→背光亮与安全清理，
+综合证据包含完整video回归、Clean ARM64 889步及强制33 API ELF。仍未接入
+帧缓冲DMA/映射所有者、自动像素时钟推导、HVS/PV IRQ、vsync/page flip/TE、
+KMS或真机像素；全部20类硬件保持`hardware_verified=false`。

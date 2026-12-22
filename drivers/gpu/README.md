@@ -435,3 +435,11 @@ IRQ、隔行/HDMI/VEC、HVS组合或boot调用。
 Clean `--hvs` ARM64 858步、强制21 API ELF和默认/普通镜像隔离通过；证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pixelvalve-20261223-arm64`，
 尚无真机时钟或像素验收，`hardware_verified=false`。
+
+HVS输出路由后续：核心配置现明确区分BCM2711的五个PixelValve输出。Output 0/1
+仅接受channel 0/1且直接连接；Output 3/4/5可从0..2选择通道，分别写
+`DISPCTRL.DSP3_MUX`、`DISPEOLN.DSP4_MUX`和`DISPDITHER.DSP5_MUX`。start把
+未使用的高级输出设为disabled值3，stop恢复所有mux/EOLN/DITHER快照。路由
+非法或固定输出搭错通道在initialize拒绝；相关HVS源码反向控制累计14份。
+输出3/4/5的mux/restore模型、整份video回归和Clean ARM64构建通过，仍未
+真机验收，`hardware_verified=false`。

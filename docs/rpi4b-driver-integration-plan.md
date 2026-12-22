@@ -3615,3 +3615,12 @@ v6.6表登记HVS输出/通道、FIFO和PPC。25个DTB场景、7份反向控制�
 video回归、Clean `--hvs` 859步及强制22 API ELF通过；证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pixelvalve-resources-20261223-arm64`。
 尚无板级MMIO包装和HVS/DSI/HDMI/VEC组装，`hardware_verified=false`。
+
+2026-12-23 HVS输出路由与PixelValve/DSI组合：HVS现有output0/1直接路径及
+output3/4/5的DSP mux路由，累计14份HVS反向控制；新增PV直接MMIO和
+`RASPI4B_DSI_PIPELINE`，组合HVS→DSI/面板→背光灭→PV→背光亮并实现逆序
+停止和分段恢复，累计7份PV会话和8份管线反向控制。完整video回归、
+`--dsi-pipeline` Clean ARM64 889步及强制33 API ELF通过；综合证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-pipeline-20261223-arm64`。
+仍缺帧缓冲DMA/映射所有者、自动像素时钟推导、HVS/PV IRQ、vsync/page flip、
+TE、KMS和真机像素；`hardware_verified=false`。
