@@ -3025,7 +3025,8 @@ int sinxos_shell_main(int argc, char *argv[])
                           "V3DQUEUETEST %s error=%d start=0x%08x "
                           "end=0x%08x submitted=%llu completed=%llu "
                           "completion=0x%08x irq=%llu timeouts=%llu "
-                          "cache=%llu restored=%u recovery_error=%d\n",
+                          "cache=%llu/%llu tfu=%u/%u csd=%u "
+                          "restored=%u recovery_error=%d\n",
                           status, test_ret, result.start, result.end,
                           (unsigned long long)result.submitted,
                           (unsigned long long)result.completed,
@@ -3033,6 +3034,10 @@ int sinxos_shell_main(int argc, char *argv[])
                           (unsigned long long)result.irq_dispatches,
                           (unsigned long long)result.timeouts,
                           (unsigned long long)result.cache_invalidations,
+                          (unsigned long long)result.cache_cleans,
+                          (unsigned int)result.tfu_verified,
+                          result.tfu_words,
+                          (unsigned int)result.csd_verified,
                           (unsigned int)result.restored,
                           result.recovery_error);
     if (length > 0 && (size_t)length < sizeof(line))

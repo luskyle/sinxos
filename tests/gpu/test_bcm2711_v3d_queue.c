@@ -505,7 +505,7 @@ static struct bcm2711_v3d_queue_submit_s csd_submit(void)
   submit.args.csd.cfg[2] = 1u << 16;
   submit.args.csd.cfg[3] = (1u << 8) | 4u;
   submit.args.csd.cfg[4] = 0;
-  submit.args.csd.cfg[5] = 0x20000000u | 0x8000u;
+  submit.args.csd.cfg[5] = (1u << 2) | 0x8000u;
   submit.args.csd.cfg[6] = 0x1000u;
   submit.args.csd.shader_bytes = 8u;
   submit.args.csd.uniforms_bytes = 0x40u;
@@ -848,10 +848,7 @@ static void test_tfu_csd_validation(void)
   submit.args.csd.cfg[2] &= 0xffffu;
   expect_rejected(&fake, &submit, -EINVAL);
   submit = csd_submit();
-  submit.args.csd.cfg[5] = 0x20000000u;
-  expect_rejected(&fake, &submit, -EINVAL);
-  submit = csd_submit();
-  submit.args.csd.cfg[5] = 0x20008004u;
+  submit.args.csd.cfg[5] = 1u << 2;
   expect_rejected(&fake, &submit, -EINVAL);
   submit = csd_submit();
   submit.args.csd.shader_bytes = 4;
@@ -866,7 +863,7 @@ static void test_tfu_csd_validation(void)
   submit.args.csd.uniforms_bytes = 0;
   expect_rejected(&fake, &submit, -EINVAL);
   submit = csd_submit();
-  submit.args.csd.cfg[5] = 0x20020000u;
+  submit.args.csd.cfg[5] = 0x30000000u | (1u << 2);
   expect_rejected(&fake, &submit, -EFAULT);
   submit = csd_submit();
   submit.args.csd.cfg[6] = 0x20000u;

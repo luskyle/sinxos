@@ -3313,3 +3313,19 @@ ELF/raw SHA-256 为
 证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-tfu-csd-20261222-arm64`。
 尚无真机 TFU 拷贝、CSD shader、缓存回写或真实中断验收，`hardware_verified=false`。
+
+BCM2711 V3D TFU/CSD 可执行诊断（2026-12-22）：
+`--v3d-queue-test` 在 render 作业后执行 4×4 R32F raster→lineartile TFU；
+静态输出页提交前 clean，`TFUC` 后 invalidate 并逐字校验 16 个有限浮点位型。
+随后提交单条 QPU `NOP;NOP;THRSW` CSD，配置单工作组、单线程、单 segment 和
+propagate-NaN，`CSDDONE` 后核对 cache clean。`V3DQUEUETEST` 输出增加
+`cache=invalidations/cleans tfu=verified/words csd=verified`。CSD `CFG5` 模型按
+Mesa 修正为高 29 位地址、低 3 位标志。完整 GPU ASan/UBSan、55 份 V3D 反向
+控制、配置隔离、默认真机/QEMU 和 ARM64 evidence 构建通过；evidence 编入 866
+个唯一源文件，ELF/raw SHA-256 为
+`c18cc1e48762507790e85cb36bfe90acf8ff8faea946e0c2c2552acd3b068d6c` 与
+`13f3be6ce83e9ba3ccf2e8b511d8ee4115bceecaa167fe828c64a1bbfad8ceef`；
+三个 ELF 均无未解析符号，默认/QEMU 镜像无 V3D 符号或诊断字符串。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-tfu-csd-diag-20261222-arm64`。
+尚无真机 TFU/CSD 结果，图形 shader 编译器、图形 ABI 与 rpivid 解码仍未实现，
+`hardware_verified=false`。

@@ -17,7 +17,7 @@
 #define BCM2711_V3D_TFU_COEF0_USECOEF    (UINT32_C(1) << 31)
 #define BCM2711_V3D_CSD_MAX_WG_COUNT     65535u
 #define BCM2711_V3D_CSD_MAX_WG_SIZE      256u
-#define BCM2711_V3D_CSD_SHADER_MASK      UINT32_C(0x1fffffff)
+#define BCM2711_V3D_CSD_SHADER_MASK      UINT32_C(0xfffffff8)
 
 enum bcm2711_v3d_queue_kind_e
 {
@@ -76,11 +76,13 @@ struct bcm2711_v3d_queue_submit_s
   union bcm2711_v3d_queue_args_u args;
 };
 
-/* One-job-at-a-time control-list queue. The caller owns all command encoding
+/* One-job-at-a-time BIN/RENDER/TFU/CSD queue. The caller owns all encoding
  * and buffers; this layer validates mapped GPU virtual ranges, requires an
  * active MMU and IRQ controller with no unconsumed events, invalidates owned
  * GPU caches, requires the CLE 256-byte readahead tail to be mapped for BIN
- * and RENDER, validates TFU input/output or CSD shader/uniform ranges, writes
+ * and RENDER, validates TFU input/output or CSD shader/uniform ranges. CSD
+ * CFG5 uses its high 29 bits as an 8-byte-aligned address and low 3 bits as
+ * propagate-NaN/single-segment/threading flags. It writes
  * the public engine registers, and waits for completion through the owned
  * IRQ observation set. CSD completion drains the L2T/write-combiner cache.
  * A timeout or unexpected GMP/MMU/OOM event

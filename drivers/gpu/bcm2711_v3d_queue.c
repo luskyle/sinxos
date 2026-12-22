@@ -237,7 +237,7 @@ static int queue_validate_csd(
   if (!queue_has_no_control_list(submit) ||
       (csd->cfg[0] >> 16) == 0 || (csd->cfg[1] >> 16) == 0 ||
       (csd->cfg[2] >> 16) == 0 || shader == 0 ||
-      (shader & 7u) != 0 || csd->shader_bytes == 0 ||
+      csd->shader_bytes == 0 ||
       (csd->shader_bytes & 7u) != 0 || csd->cfg[6] == 0 ||
       (csd->cfg[6] & 3u) != 0 || csd->uniforms_bytes == 0)
     {

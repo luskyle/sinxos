@@ -256,3 +256,33 @@ Pi 4B 队列原生写白名单扩展到 core0 TFU `0x408..0x430` 与 CSD `0x904.
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-tfu-csd-20261222-arm64`。
 真机尚未验收 TFU 拷贝、CSD shader、缓存回写或 TFUC/CSDDONE，
 `hardware_verified=false`。
+
+## V3D TFU/CSD 可执行诊断
+
+`--v3d-queue-test` 在完成 render NOP 控制列表后继续执行两个引擎作业：
+
+1. TFU 将一页静态 buffer 中的 4×4、32 位 R32F raster 输入拷贝到另一个
+   可写页的 lineartile 输出。4×4 R32F 的每个 utile 本身为 16 个连续 32
+   位像素，因此输出可按线性 16 字核对；CPU 提交前 clean 输入和输出缓存，
+   等待 `TFUC` 后 invalidate 输出缓存并逐字比较有限浮点位型。
+2. CSD 使用单个 V3D 4.2 QPU `NOP ; NOP ; THRSW` 指令，配置一个 1×1×1
+   工作组、单线程、单 segment、propagate-NaN，shader 位于 8 字节对齐的
+   只读页偏移，uniform 指针指向已映射页。等待 `CSDDONE` 后由队列执行
+   cache clean，验证计算引擎启动、完成和脏缓存回写路径。QPU 编码依据
+   Mesa 公开的 V3D 4.2 qpu_pack：add/mul NOP、mul-B mux4 和 signal 1。
+
+`V3DQUEUETEST` 输出新增 `cache=<invalidate>/<clean> tfu=<verified>/<words>
+csd=<verified>`。任一作业失败仍按停 IRQ → reset → 队列确认 → MMU/cache/
+设备恢复执行；输出比对失败不回放作业，只返回 `-EUCLEAN` 并恢复健康状态。
+
+本阶段最终 ARM64 evidence 编入 866 个唯一源文件，ELF/raw SHA-256 为
+`c18cc1e48762507790e85cb36bfe90acf8ff8faea946e0c2c2552acd3b068d6c` 与
+`13f3be6ce83e9ba3ccf2e8b511d8ee4115bceecaa167fe828c64a1bbfad8ceef`；
+默认真机/QEMU ELF SHA-256 为
+`746d3eb9b4a3b4e07dbc6191282cadb7f423055434d05f9e6c14627376cefc2e` 与
+`4e2e5981677e2edd6770198b7cbb545e2c916a8009c01ce55d6d387c9dc37d70`。
+三个 ELF 的 `nm -u` 均为空，默认/QEMU 镜像无 V3D 符号或 `V3DQUEUETEST`
+字符串。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-tfu-csd-diag-20261222-arm64`。
+尚无真机运行结果；TFU 拷贝校验与 CSD no-op 只说明引擎执行通道已完成构建，
+不代表 shader 编译器、图形 ABI 或媒体编解码已支持，`hardware_verified=false`。

@@ -40,6 +40,16 @@
  * with no payload. Independent Apache-2.0 diagnostic encoding. */
 #define V3D_PACKET_NOP               UINT8_C(0x01)
 #define V3D_PACKET_END_OF_RENDERING  UINT8_C(0x0d)
+#define V3D_TFU_TEX_FORMAT_R32F      29u
+#define V3D_TFU_IOA_FORMAT_LINEARTILE (3u << 3)
+#define V3D_QUEUE_TFU_WORDS          16u
+#define V3D_QUEUE_CSD_SHADER_OFFSET  UINT32_C(128)
+#define V3D_QUEUE_CSD_CFG5_FLAGS     ((UINT32_C(1) << 2) | (UINT32_C(1) << 1))
+
+/* V3D 4.2 QPU no-op with a THRSW signal. Public Mesa qpu_pack encodes
+ * add/mul NOP at bits 24/58, signal 1 at bit53, and mul-B mux 4 at bit21. */
+#define V3D_QPU_NOP_THRSW_LOW  UINT32_C(0xbb800000)
+#define V3D_QPU_NOP_THRSW_HIGH UINT32_C(0x3c200000)
 
 #ifdef CONFIG_RASPI4B_V3D_QUEUE_SELFTEST
 static uint32_t g_v3d_queue_table[BCM2711_V3D_MMU_TABLE_ENTRIES]
@@ -48,6 +58,9 @@ static uint32_t g_v3d_queue_scratch[BCM2711_V3D_MMU_PAGE_SIZE /
                                     sizeof(uint32_t)]
   __attribute__((aligned(BCM2711_V3D_MMU_PAGE_SIZE)));
 static uint8_t g_v3d_queue_job[BCM2711_V3D_MMU_PAGE_SIZE]
+  __attribute__((aligned(BCM2711_V3D_MMU_PAGE_SIZE)));
+static uint32_t g_v3d_queue_tfu_output[BCM2711_V3D_MMU_PAGE_SIZE /
+                                       sizeof(uint32_t)]
   __attribute__((aligned(BCM2711_V3D_MMU_PAGE_SIZE)));
 #endif
 
@@ -281,6 +294,37 @@ static void v3d_queue_prepare_job(void)
   up_clean_dcache(start, start + sizeof(g_v3d_queue_job));
   ARM64_DSB();
 }
+
+static void v3d_queue_prepare_tfu(void)
+{
+  volatile uint32_t *input = (volatile uint32_t *)g_v3d_queue_job;
+  uintptr_t input_start = (uintptr_t)g_v3d_queue_job;
+  uintptr_t output_start = (uintptr_t)g_v3d_queue_tfu_output;
+  unsigned int i;
+
+  for (i = 0; i < V3D_QUEUE_TFU_WORDS; i++)
+    {
+      input[i] = UINT32_C(0x3f000000) + i * UINT32_C(0x1000);
+    }
+  memset(g_v3d_queue_tfu_output, 0, sizeof(g_v3d_queue_tfu_output));
+  up_clean_dcache(input_start, input_start + V3D_QUEUE_TFU_WORDS * 4u);
+  up_clean_dcache(output_start, output_start + sizeof(g_v3d_queue_tfu_output));
+  up_invalidate_dcache(output_start,
+                       output_start + sizeof(g_v3d_queue_tfu_output));
+  ARM64_DSB();
+}
+
+static void v3d_queue_prepare_csd(void)
+{
+  volatile uint32_t *shader =
+    (volatile uint32_t *)(g_v3d_queue_job + V3D_QUEUE_CSD_SHADER_OFFSET);
+  uintptr_t start = (uintptr_t)g_v3d_queue_job;
+
+  shader[0] = V3D_QPU_NOP_THRSW_LOW;
+  shader[1] = V3D_QPU_NOP_THRSW_HIGH;
+  up_clean_dcache(start, start + sizeof(g_v3d_queue_job));
+  ARM64_DSB();
+}
 #endif
 
 int raspi4b_v3d_queue_selftest(
@@ -297,6 +341,7 @@ int raspi4b_v3d_queue_selftest(
   uint64_t table_phys;
   uint64_t scratch_phys;
   uint64_t job_phys;
+  uint64_t tfu_output_phys;
   int recovery = 0;
   int ret;
   bool reset_attempted = false;
@@ -315,6 +360,7 @@ int raspi4b_v3d_queue_selftest(
   table_phys = (uint64_t)(uintptr_t)g_v3d_queue_table;
   scratch_phys = (uint64_t)(uintptr_t)g_v3d_queue_scratch;
   job_phys = (uint64_t)(uintptr_t)g_v3d_queue_job;
+  tfu_output_phys = (uint64_t)(uintptr_t)g_v3d_queue_tfu_output;
 
   ret = raspi4b_v3d_device_initialize(&device);
   if (ret < 0)
@@ -352,6 +398,10 @@ int raspi4b_v3d_queue_selftest(
     }
   if (ret == 0)
     {
+      ret = raspi4b_v3d_mmu_map(&mmu, 2u, tfu_output_phys, 1u, true);
+    }
+  if (ret == 0)
+    {
       ret = raspi4b_v3d_mmu_start(&mmu);
     }
   if (ret == 0)
@@ -372,6 +422,70 @@ int raspi4b_v3d_queue_selftest(
     {
       ret = raspi4b_v3d_queue_wait(&queue, 1000000u);
     }
+  if (ret == 0)
+    {
+      v3d_queue_prepare_tfu();
+      memset(&submit, 0, sizeof(submit));
+      submit.kind = BCM2711_V3D_QUEUE_TFU;
+      submit.args.tfu.icfg = V3D_TFU_TEX_FORMAT_R32F << 9;
+      submit.args.tfu.iia = BCM2711_V3D_MMU_PAGE_SIZE;
+      submit.args.tfu.iia_bytes = V3D_QUEUE_TFU_WORDS * 4u;
+      submit.args.tfu.iis = 4u;
+      submit.args.tfu.ioa = 2u * BCM2711_V3D_MMU_PAGE_SIZE |
+                            V3D_TFU_IOA_FORMAT_LINEARTILE;
+      submit.args.tfu.ioa_bytes = V3D_QUEUE_TFU_WORDS * 4u;
+      submit.args.tfu.ios = (4u << 16) | 4u;
+      ret = raspi4b_v3d_queue_submit(&queue, &submit);
+    }
+  if (ret == 0)
+    {
+      ret = raspi4b_v3d_queue_wait(&queue, 1000000u);
+    }
+  if (ret == 0)
+    {
+      const volatile uint32_t *output =
+        (const volatile uint32_t *)g_v3d_queue_tfu_output;
+      uintptr_t output_start = (uintptr_t)g_v3d_queue_tfu_output;
+      unsigned int i;
+
+      up_invalidate_dcache(output_start,
+                           output_start + sizeof(g_v3d_queue_tfu_output));
+      ARM64_DSB();
+      local.tfu_words = V3D_QUEUE_TFU_WORDS;
+      for (i = 0; i < V3D_QUEUE_TFU_WORDS; i++)
+        {
+          if (output[i] !=
+              UINT32_C(0x3f000000) + i * UINT32_C(0x1000))
+            {
+              ret = -EUCLEAN;
+              break;
+            }
+        }
+      local.tfu_verified = ret == 0;
+    }
+  if (ret == 0)
+    {
+      v3d_queue_prepare_csd();
+      memset(&submit, 0, sizeof(submit));
+      submit.kind = BCM2711_V3D_QUEUE_CSD;
+      submit.args.csd.cfg[0] = 1u << 16;
+      submit.args.csd.cfg[1] = 1u << 16;
+      submit.args.csd.cfg[2] = 1u << 16;
+      submit.args.csd.cfg[3] = (1u << 8) | 1u;
+      submit.args.csd.cfg[4] = 0;
+      submit.args.csd.cfg[5] =
+        (BCM2711_V3D_MMU_PAGE_SIZE + V3D_QUEUE_CSD_SHADER_OFFSET) |
+        V3D_QUEUE_CSD_CFG5_FLAGS;
+      submit.args.csd.cfg[6] = BCM2711_V3D_MMU_PAGE_SIZE;
+      submit.args.csd.shader_bytes = 8u;
+      submit.args.csd.uniforms_bytes = 4u;
+      ret = raspi4b_v3d_queue_submit(&queue, &submit);
+    }
+  if (ret == 0)
+    {
+      ret = raspi4b_v3d_queue_wait(&queue, 1000000u);
+      local.csd_verified = ret == 0;
+    }
   if (queue.queue.identity != NULL)
     {
       local.submitted = queue.queue.submitted;
@@ -386,6 +500,7 @@ int raspi4b_v3d_queue_selftest(
   if (cache.cache.identity != NULL)
     {
       local.cache_invalidations = cache.cache.invalidations;
+      local.cache_cleans = cache.cache.cleans;
     }
 
   /* A latched queue failure may still leave the GPU active. Disable and mask

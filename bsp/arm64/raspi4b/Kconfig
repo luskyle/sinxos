@@ -358,12 +358,13 @@ config RASPI4B_V3D_QUEUE_SELFTEST
 	depends on RASPI4B_V3D_QUEUE && !SUPPRESS_INTERRUPTS
 	default n
 	---help---
-	  Start V3D device, IRQ106 and the single-level MMU, then submit a
-	  one-page read-only render control list containing three documented NOP
-	  packets and End of Rendering. Wait through FRDONE with a one-second
-	  bound and restore queue, MMU, IRQ and device state. A failed wait stops
-	  IRQ, resets V3D before acknowledging the queue and uses explicit
-	  recovery paths. Disabled stock DTB prints SKIP without hardware access.
+	  Start V3D device, IRQ106, cache and the single-level MMU, then submit a
+	  read-only render control list, execute and verify a 4x4 R32F
+	  raster-to-lineartile TFU copy, and execute a no-op QPU CSD program with
+	  post-completion cache drain. Each job has a one-second wait bound, and
+	  queue, MMU, cache, IRQ and device state are restored. A failed wait
+	  stops IRQ, resets V3D before acknowledging the queue, then uses the
+	  explicit recovery paths. Disabled stock DTB prints SKIP before access.
 
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
