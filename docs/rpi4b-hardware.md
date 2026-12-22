@@ -10694,3 +10694,8 @@ display→port→lane清理。主机覆盖两种variant、连续/非连续时钟
 验收，全部20类硬件目标未完成，`hardware_verified=false`。
 
 2026-12-23 DSI DCS传输：新增DCS short write0/1、long write及1/2字节read，支持虚拟channel和low-power，长payload按命令/pixel FIFO宽度拆分并限制1024字节。完成/错误位按DSI0/DSI1 variant扫描，响应核对ECC/CRC/DET/截断及VD/DT，失败清理TX/FIFO并恢复中断掩码；主模型覆盖短/长包、双variant、坏响应、HSTX超时和FIFO清理，8份反向控制及强制九API ARM64 ELF通过。尚无真实面板命令/读回、板级provider或显示验收，`hardware_verified=false`。
+
+DCS阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-dcs-20261223-arm64`，强制ELF/raw SHA-256为
+`2c114d442f92aa0acd6afe3e9774b8dd4389702d2566f7a03ac718d0ebbcf403` /
+`d012c720f5e402c9788ddfacfe51b2fc50b632ea920bf9e61afcfabc1d08f40a`，`hardware_verified=false`。

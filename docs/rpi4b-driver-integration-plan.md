@@ -3362,3 +3362,8 @@ ARM64专用配置、强制七API ELF和默认隔离通过。证据位于
 `hardware_verified=false`，全部20类硬件目标未完成。
 
 2026-12-23 DSI DCS收发：控制器新增短写0/1、long write及1/2字节短读，按硬件将长payload拆到命令FIFO与pixel FIFO，限制1024字节；channel/低功耗模式进入MIPI头，清对应INT_STAT并安装variant完成/always-error掩码，1秒有界轮询HSTX超时和协议错误。读响应核对VD/DT及ECC/CRC/DET/截断，long或不匹配响应返回ENXIO且不发布部分输出；任意失败先TX disable、FIFO reset并恢复INT_EN/STAT，清理失败保留FAULT。DSI0/DSI1、错误中断/响应和清理由主机模型覆盖，反向控制增至8份，ARM64强制九API ELF零未解析；仍无真实面板或板级时钟provider，`hardware_verified=false`。
+
+DCS阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-dcs-20261223-arm64`，强制ELF/raw SHA-256为
+`2c114d442f92aa0acd6afe3e9774b8dd4389702d2566f7a03ac718d0ebbcf403` /
+`d012c720f5e402c9788ddfacfe51b2fc50b632ea920bf9e61afcfabc1d08f40a`，`hardware_verified=false`。
