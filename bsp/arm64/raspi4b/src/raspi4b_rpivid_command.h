@@ -27,6 +27,7 @@ struct raspi4b_rpivid_command_test_result_s
   bool sps_ok;
   bool pps_ok;
   bool slice_ok;
+  bool job_ok;
   bool native_bound;
   bool reset;
   int recovery_error;

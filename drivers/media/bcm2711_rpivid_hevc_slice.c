@@ -256,6 +256,28 @@ static int rpivid_slice_parse_header(
           return ret;
         }
     }
+  {
+    int32_t delta;
+    int32_t slice_qp;
+
+    ret = rpivid_slice_se(&reader, &delta);
+    if (ret == 0)
+      {
+        slice_qp = 26 + pps->init_qp_minus26 + delta;
+        if (slice_qp < 0 || slice_qp > 51)
+          {
+            ret = -ERANGE;
+          }
+        else
+          {
+            slice->slice_qp_delta = (int8_t)delta;
+          }
+      }
+    if (ret < 0)
+      {
+        return ret;
+      }
+  }
   if (pps->slice_chroma_qp_offsets_present)
     {
       ret = rpivid_slice_offsets(&reader, 12, &slice->cb_qp_offset);

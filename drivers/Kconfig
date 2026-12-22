@@ -194,6 +194,14 @@ config BCM2711_RPIVID_HEVC_SLICE
 	  Parse an independent first-picture IDR I-slice header against SPS/PPS,
 	  including SAO, slice QP, deblocking, entry points and byte alignment.
 
+config BCM2711_RPIVID_HEVC_IDR_JOB
+	bool "Broadcom BCM2711 RPiVid baseline IDR phase-1 job encoder"
+	depends on ARCH_ARM64 && BCM2711_RPIVID_HEVC_SLICE && BCM2711_RPIVID_HEVC_PROB && BCM2711_RPIVID_HEVC_BITSTREAM
+	default n
+	help
+	  Emit the 60 ordered phase-1 commands for one 8/10-bit 4:2:0 IDR
+	  I-slice/tile with WPP disabled, using direct or bounce bitstream DMA.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

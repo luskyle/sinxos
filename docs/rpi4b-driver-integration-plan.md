@@ -2277,6 +2277,15 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-22 BCM2711 RPiVid 基线 IDR phase-1 作业：新增
+`BCM2711_RPIVID_HEVC_IDR_JOB`，生成固定60条SPS/PPS/slice/概率/位流/entry/
+status命令，支持8/10位4:2:0单片单tile且关闭WPP/缩放/PCM；不支持和DMA/flush
+失败在提交前收敛为原子拒绝。7份反向控制使RPiVid累计72份，完整回归、配置隔离
+和三组ARM64构建通过；evidence 864个唯一源文件，ELF/raw SHA-256为
+`eeacf1462bf706126ff8ec153aad08ab0fa1f79e5e0fdbb296ffc93facb1cf99` 与
+`47e0ade2fe1af491c2cdc5a23b66486d1e1dfb50a00d42e071fa247b801c7387`。下一步
+接入真实缓冲分配/输出平面与phase-1提交/phase-2完成后验收。
+
 2026-12-22 BCM2711 RPiVid IDR slice header：新增 `BCM2711_RPIVID_HEVC_SLICE`，
 校验首片 IDR I-slice、SPS/PPS 关联、SAO/QP/去块/entry point/字节对齐并输出
 slice data 偏移；其他 slice 类型和扩展显式拒绝。7份反向控制使 RPiVid 累计65

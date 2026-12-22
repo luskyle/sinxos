@@ -82,6 +82,17 @@ PY
   -o "${tmp}/rpivid-hevc-slice"
 "${tmp}/rpivid-hevc-slice"
 
+"${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  -o "${tmp}/rpivid-hevc-job"
+"${tmp}/rpivid-hevc-job"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_raspi4b_rpivid.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_rpivid.c" \
   "${root}/drivers/media/bcm2711_rpivid.c" \
@@ -604,6 +615,68 @@ for mutation in ignore-sao-chroma accept-pps-mismatch wrong-slice-se \
   fi
 done
 
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "wrong-sps0-min-cb": (
+        "    ((uint32_t)(sps->log2_min_luma_coding_block_size_minus3 + 3u) << 0) |",
+        "    ((uint32_t)(sps->log2_min_luma_coding_block_size_minus3 + 2u) << 0) |",
+    ),
+    "wrong-i-slice-message": (
+        "  local.slice_messages[0] = UINT32_C(1) | (UINT32_C(1) << 14);",
+        "  local.slice_messages[0] = UINT32_C(2) | (UINT32_C(1) << 14);",
+    ),
+    "omit-bitdepth-qp-offset": (
+        "  local.qp_register = 6u * sps->bit_depth_luma_minus8 + slice_qp;",
+        "  local.qp_register = slice_qp;",
+    ),
+    "wrong-tile-end": (
+        "  local.tile_end = end_x | (end_y << 16);",
+        "  local.tile_end = (end_x + 1u) | (end_y << 16);",
+    ),
+    "wrong-mode-bottom-bit": (
+        "  local.mode = UINT32_C(0x0000ffff) | (UINT32_C(1) << 17) |\n"
+        "               (UINT32_C(1) << 18);",
+        "  local.mode = UINT32_C(0x0000ffff) | (UINT32_C(1) << 17);",
+    ),
+    "wrong-final-status-width": (
+        "  local.final_status = UINT32_C(1) | (end_x << 5) | (end_y << 18);",
+        "  local.final_status = UINT32_C(1) | (end_y << 18);",
+    ),
+    "allow-wpp-job": (
+        "       sps->bit_depth_luma_minus8 != 2u) || pps->tiles_enabled ||\n"
+        "      pps->entropy_coding_sync_enabled)",
+        "       sps->bit_depth_luma_minus8 != 2u) || pps->tiles_enabled)",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-hevc-job-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in wrong-sps0-min-cb wrong-i-slice-message \
+  omit-bitdepth-qp-offset wrong-tile-end wrong-mode-bottom-bit \
+  wrong-final-status-width allow-wpp-job; do
+  "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_job.c" \
+    "${tmp}/rpivid-hevc-job-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    -o "${tmp}/rpivid-hevc-job-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-hevc-job-${mutation}" \
+       "${tmp}/rpivid-hevc-job-${mutation}.log"; then
+    printf 'RPiVid HEVC IDR job reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
 python3 - "${root}/drivers/media/bcm2711_rpivid_device.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys
@@ -774,4 +847,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/phase1/probability/bitstream/SPS-PPS-slice and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/phase1/probability/bitstream/SPS-PPS-slice/IDR-job and resource host tests passed.\n'

@@ -291,3 +291,22 @@ RPiVid to 65 reverse controls. The 863-file evidence ELF/raw SHA-256 values are
 have no RPiVid symbols or `RPIVIDCMDTEST`, and all ELFs have zero unresolved
 symbols. Evidence: `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-slice-20261222-arm64`.
 No slice has run on hardware (`hardware_verified=false`).
+
+## Executable baseline IDR phase-1 job
+
+`bcm2711_rpivid_hevc_job.c` combines parsed SPS/PPS/slice with probability and
+bitstream encoders to emit the 60 ordered commands for one 8/10-bit 4:2:0
+IDR I-slice with one tile and WPP disabled: 4 bitstream, 40 CABAC
+initialization/backup, 4 slice-message, 4 SPS/PPS/start, 7 tile/entry and one
+final status. QP includes bit-depth offset; tile and status encoding use full
+CTB width/height. Direct DMA or bounce is supported. Unsupported modes fail
+before commands are written; bounce flush failure leaves zero commands.
+
+ASan/UBSan compares all 60 commands against golden values, includes 8/10-bit
+and 2-CTB cases, capacity rejection and flush rollback. Seven job mutations
+are rejected, bringing RPiVid to 72 reverse controls. The 864-file evidence
+ELF/raw SHA-256: `eeacf1462bf706126ff8ec153aad08ab0fa1f79e5e0fdbb296ffc93facb1cf99`
+and `47e0ade2fe1af491c2cdc5a23b66486d1e1dfb50a00d42e071fa247b801c7387`.
+Default/QEMU have no RPiVid symbols; all ELFs have zero unresolved symbols.
+Evidence: `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-job-20261222-arm64`.
+The job is not submitted to hardware (`hardware_verified=false`).

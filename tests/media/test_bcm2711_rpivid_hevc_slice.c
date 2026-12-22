@@ -37,6 +37,7 @@ struct slice_config_s
   uint32_t colour_plane_id;
   bool sao_luma;
   bool sao_chroma;
+  int32_t qp_delta;
   int32_t cb_qp;
   int32_t cr_qp;
   bool deblock_disabled;
@@ -98,6 +99,7 @@ static void default_slice(struct slice_config_s *c)
   c->slice_type = 2;
   c->sao_luma = true;
   c->sao_chroma = true;
+  c->qp_delta = 4;
   c->cb_qp = -1;
   c->cr_qp = 2;
   c->beta = -1;
@@ -152,6 +154,7 @@ static size_t build_slice(uint8_t *nal, const struct slice_config_s *c,
         }
       if (c->slice_type == 2)
         {
+          se(&w, c->qp_delta);
           if (pps->slice_chroma_qp_offsets_present)
             {
               se(&w, c->cb_qp);
@@ -249,7 +252,8 @@ int main(void)
          slice.reserved_header_bits == 2 && slice.slice_type == 2 &&
          !slice.output_flag && slice.colour_plane_id == 0 &&
          slice.sao_luma && slice.sao_chroma && slice.cb_qp_offset == -1 &&
-         slice.cr_qp_offset == 2 && !slice.deblocking_filter_disabled &&
+         slice.slice_qp_delta == 4 && slice.cr_qp_offset == 2 &&
+         !slice.deblocking_filter_disabled &&
          slice.beta_offset_div2 == -1 && slice.tc_offset_div2 == 2 &&
          slice.loop_filter_across_slices && slice.num_entry_point_offsets == 0 &&
          nal[slice.data_byte_offset] == 0xde &&
@@ -298,6 +302,7 @@ int main(void)
   REJECT_SLICE(config.first_slice = false, -ENOTSUP);
   REJECT_SLICE(config.slice_type = 1, -ENOTSUP);
   REJECT_SLICE(config.pps_id = 1, -EINVAL);
+  REJECT_SLICE(config.qp_delta = 29, -ERANGE);
   REJECT_SLICE(config.cb_qp = 13, -ERANGE);
   REJECT_SLICE(config.beta = 7, -ERANGE);
   REJECT_SLICE(config.entry_points = 17, -ENOTSUP);

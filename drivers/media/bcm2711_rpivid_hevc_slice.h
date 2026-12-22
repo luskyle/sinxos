@@ -29,6 +29,7 @@ struct bcm2711_rpivid_hevc_slice_s
   uint8_t colour_plane_id;
   bool sao_luma;
   bool sao_chroma;
+  int8_t slice_qp_delta;
   int8_t cb_qp_offset;
   int8_t cr_qp_offset;
   bool deblocking_filter_disabled;

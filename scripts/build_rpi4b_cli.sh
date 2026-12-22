@@ -910,6 +910,7 @@ if [[ "${RPIVID_TEST}" -eq 1 ]]; then
                    "CONFIG_BCM2711_RPIVID_HEVC_SPS=y"
                    "CONFIG_BCM2711_RPIVID_HEVC_PPS=y"
                    "CONFIG_BCM2711_RPIVID_HEVC_SLICE=y"
+                   "CONFIG_BCM2711_RPIVID_HEVC_IDR_JOB=y"
                    "CONFIG_RASPI4B_RPIVID_COMMAND=y"
                    "CONFIG_RASPI4B_RPIVID_PHASE1=y"
                    "CONFIG_RASPI4B_RPIVID_COMMAND_SELFTEST=y")

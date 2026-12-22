@@ -18,6 +18,7 @@
 #include "drivers/media/bcm2711_rpivid_hevc_sps.h"
 #include "drivers/media/bcm2711_rpivid_hevc_pps.h"
 #include "drivers/media/bcm2711_rpivid_hevc_slice.h"
+#include "drivers/media/bcm2711_rpivid_hevc_job.h"
 
 #include "raspi4b_rpivid_command.h"
 #include "raspi4b_rpivid_phase1.h"
@@ -27,6 +28,8 @@
 
 #ifdef CONFIG_RASPI4B_RPIVID_COMMAND_SELFTEST
 static uint8_t g_rpivid_command_selftest[RPIVID_COMMAND_SELFTEST_BYTES]
+  __attribute__((aligned(BCM2711_RPIVID_COMMAND_ALIGNMENT)));
+static uint8_t g_rpivid_job_selftest[512]
   __attribute__((aligned(BCM2711_RPIVID_COMMAND_ALIGNMENT)));
 #endif
 
@@ -214,6 +217,10 @@ int raspi4b_rpivid_command_selftest(
           struct bcm2711_rpivid_hevc_sps_s sps;
           struct bcm2711_rpivid_hevc_pps_s pps;
           struct bcm2711_rpivid_hevc_slice_s slice;
+          struct bcm2711_rpivid_hevc_idr_plan_s job_plan;
+          struct bcm2711_rpivid_hevc_pps_s job_pps;
+          struct bcm2711_rpivid_hevc_slice_s job_slice;
+          struct bcm2711_rpivid_command_s job_command;
           struct bcm2711_rpivid_phase1_scratch_s scratch;
           struct bcm2711_rpivid_phase1_plan_s plan;
           struct raspi4b_rpivid_phase1_s native_phase1;
@@ -334,10 +341,10 @@ int raspi4b_rpivid_command_selftest(
             }
           if (ret == 0)
             {
-              static const uint8_t golden_slice[10] =
+              static const uint8_t golden_slice[11] =
               {
-                0x26, 0x01, 0xb3, 0xd9, 0x0c,
-                0x9c, 0xde, 0xad, 0xbe, 0xef
+                0x26, 0x01, 0xb3, 0xc4, 0x32, 0x19,
+                0x38, 0xde, 0xad, 0xbe, 0xef
               };
 
               memset(&slice, 0, sizeof(slice));
@@ -348,14 +355,79 @@ int raspi4b_rpivid_command_selftest(
                   local.slice_ok =
                     slice.nal_unit_type == 19 && slice.pps_id == pps.pps_id &&
                     slice.slice_type == 2 && slice.sao_luma &&
-                    slice.sao_chroma && slice.cb_qp_offset == -1 &&
+                    slice.sao_chroma && slice.slice_qp_delta == 4 &&
+                    slice.cb_qp_offset == -1 &&
                     slice.cr_qp_offset == 2 &&
                     slice.beta_offset_div2 == -1 &&
                     slice.tc_offset_div2 == 2 &&
-                    slice.data_byte_offset == 6 && slice.bit_size == 80;
+                    slice.data_byte_offset == 7 && slice.bit_size == 88;
                   if (!local.slice_ok)
                     {
                       ret = -EUCLEAN;
+                    }
+                }
+            }
+          if (ret == 0)
+            {
+              static const uint8_t pps_no_wpp[10] =
+              {
+                0x44, 0x01, 0xc5, 0x92, 0x72,
+                0x8a, 0x6d, 0x38, 0xa6, 0x51
+              };
+              static const uint8_t slice_no_wpp[11] =
+              {
+                0x26, 0x01, 0xb3, 0xc4, 0x32, 0x19,
+                0x30, 0xde, 0xad, 0xbe, 0xef
+              };
+
+              memset(&job_command, 0, sizeof(job_command));
+              memset(&job_pps, 0, sizeof(job_pps));
+              memset(&job_slice, 0, sizeof(job_slice));
+              ret = bcm2711_rpivid_hevc_pps_parse(
+                      pps_no_wpp, sizeof(pps_no_wpp), &sps, &job_pps);
+              if (ret == 0)
+                {
+                  ret = bcm2711_rpivid_hevc_slice_parse(
+                          slice_no_wpp, sizeof(slice_no_wpp), &sps, &job_pps,
+                          &job_slice);
+                }
+              if (ret == 0)
+                {
+                  ret = bcm2711_rpivid_command_initialize(
+                          &job_command, &g_rpivid_command_ops, NULL,
+                          g_rpivid_job_selftest,
+                          (uint64_t)(uintptr_t)g_rpivid_job_selftest,
+                          sizeof(g_rpivid_job_selftest));
+                }
+              if (ret == 0)
+                {
+                  ret = bcm2711_rpivid_hevc_idr_job_append(
+                          &job_command, NULL, &sps, &job_pps, &job_slice,
+                          slice_no_wpp,
+                          (uint64_t)(uintptr_t)slice_no_wpp, &job_plan);
+                }
+              if (ret == 0)
+                {
+                  local.job_ok =
+                    job_command.count == BCM2711_RPIVID_HEVC_IDR_COMMANDS &&
+                    job_plan.commands == 60 && job_plan.sps0 ==
+                      UINT32_C(0x11884263) && job_plan.slice_qp_y == 27 &&
+                    job_plan.final_status == UINT32_C(1);
+                  if (!local.job_ok)
+                    {
+                      ret = -EUCLEAN;
+                    }
+                }
+              if (job_command.identity != NULL)
+                {
+                  int job_cleanup = bcm2711_rpivid_command_reset(&job_command);
+                  if (job_cleanup == 0)
+                    {
+                      job_cleanup = bcm2711_rpivid_command_close(&job_command);
+                    }
+                  if (ret == 0 && job_cleanup < 0)
+                    {
+                      ret = job_cleanup;
                     }
                 }
             }
