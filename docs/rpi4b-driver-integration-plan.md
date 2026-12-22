@@ -2277,6 +2277,10 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 RPiVid输出复制API：runner新增DONE态当前槽原始表面复制接口，
+校验对象、槽号、CPU地址、尺寸和调用方容量；错误槽返回ENODATA，短缓冲ENOSPC。
+三表面runner首图完成后复制12288字节的定向用例通过，真机未验收。
+
 2026-12-23 BCM2711 RPiVid连续CRA语义：重置规则改为IDR/BLA始终重置，CRA仅在
 `no_output_of_prior_pics`置位时重置；普通连续CRA保留DPB并正常解析RPS，只有
 重置CRA/BLA才设置RASL输出抑制。定向DPB用例覆盖两种CRA，真机未验收。

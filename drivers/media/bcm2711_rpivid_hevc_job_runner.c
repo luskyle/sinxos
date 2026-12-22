@@ -602,6 +602,25 @@ int bcm2711_rpivid_hevc_job_poll(
   return 1;
 }
 
+int bcm2711_rpivid_hevc_job_copy_output(
+  const struct bcm2711_rpivid_hevc_job_runner_s *runner, uint32_t slot,
+  void *output, size_t capacity, size_t *copied)
+{
+  const struct bcm2711_rpivid_buffer_s *buffer;
+
+  if (runner == NULL || runner->identity != runner || runner->buffers == NULL ||
+      runner->state != BCM2711_RPIVID_JOB_DONE || output == NULL)
+    return -EINVAL;
+  if (slot != runner->dpb_plan.current_slot) return -ENODATA;
+  buffer = bcm2711_rpivid_buffers_output(runner->buffers, slot);
+  if (buffer == NULL || buffer->cpu == NULL || buffer->size == 0)
+    return -ENODATA;
+  if (capacity < buffer->size) return -ENOSPC;
+  memcpy(output, buffer->cpu, buffer->size);
+  if (copied != NULL) *copied = buffer->size;
+  return 0;
+}
+
 int bcm2711_rpivid_hevc_job_timeout(
   struct bcm2711_rpivid_hevc_job_runner_s *runner)
 {

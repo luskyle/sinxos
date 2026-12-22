@@ -2595,6 +2595,10 @@ BCM2711 RPiVid非IDR I图片回归（2026-12-23）：
 `test_bcm2711_rpivid_hevc_job.c`验证TRAIL_R I-slice复用60条phase-1计划，runner
 按I类型路由并由DPB决定重置；真机未验收。
 
+BCM2711 RPiVid输出复制API回归（2026-12-23）：
+`test_bcm2711_rpivid_hevc_p_runner.c`验证完成态复制当前槽12288字节表面、错误槽
+ENODATA和短缓冲ENOSPC，真机未验收。
+
 BCM2711 RPiVid只读设备层回归（2026-12-23）：`test_bcm2711_rpivid_dev.c`通过注入
 探测验证`/dev/rpivid0`只读门禁、二进制身份分次读取、失败不发布、打开期间注销
 拒绝及关闭恢复；默认关闭配置，应用侧ARM64与真机未验收。

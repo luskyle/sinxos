@@ -247,6 +247,8 @@ int main(int argc, char **argv)
   size_t count;
   unsigned int phase2_base;
   uint8_t output_slot;
+  uint8_t copied_output[12288];
+  size_t copied;
 
   assert(argc == 3);
   input = fopen(argv[1], "rb");
@@ -318,6 +320,13 @@ int main(int argc, char **argv)
          runner.dpb_plan.current_poc == 0 && runner.command.count == 60);
   phase2_base = fake.writes;
   run_job(&runner, &irq, &fake, 60, phase2_base);
+  assert(bcm2711_rpivid_hevc_job_copy_output(
+           &runner, 0, copied_output, sizeof(copied_output), &copied) == 0 &&
+         copied == sizeof(copied_output));
+  assert(bcm2711_rpivid_hevc_job_copy_output(
+           &runner, 1, copied_output, sizeof(copied_output), &copied) == -ENODATA);
+  assert(bcm2711_rpivid_hevc_job_copy_output(
+           &runner, 0, copied_output, 16, &copied) == -ENOSPC);
   assert(dpb.generation == 1 && dpb.slot[0].present &&
          dpb.slot[0].reference && !runner.dpb_pending &&
          fake.invalidations == 2 &&

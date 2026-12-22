@@ -832,3 +832,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | RPIVID-050 | A/H | CRA/BLA后设置RASL输出抑制，NAL8/9可解码/保留参考但不进入显示队列，首个后续TRAIL清除状态；P/B作业和phase-2接受RASL。定向主机用例通过，真机未验收，`hardware_verified=false`。 |
 | RPIVID-051 | A/H | IDR/I作业与runner接受TRAIL_N/TRAIL_R I-slice，复用60条phase-1并由DPB决定重置；定向主机用例通过，真机未验收，`hardware_verified=false`。 |
 | RPIVID-052 | A/H | 连续CRA无`no_output_of_prior_pics`时保留DPB并正常解析RPS；IDR/BLA始终重置，带位CRA重置并设置RASL抑制。定向DPB用例通过，真机未验收，`hardware_verified=false`。 |
+| RPIVID-053 | A/H | runner新增DONE态当前槽输出复制API，验证12288字节表面、错误槽ENODATA和短缓冲ENOSPC；真机未验收，`hardware_verified=false`。 |
