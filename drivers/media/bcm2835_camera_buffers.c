@@ -62,6 +62,7 @@ int bcm2835_camera_buffer_pool_initialize(
   local.mode = *config->mode;
   local.count = config->count;
   local.capturing = -1;
+  local.queued = -1;
   for (unsigned int index = 0; index < local.count; index++)
     {
       local.buffers[index].cpu_address =
@@ -87,7 +88,7 @@ int bcm2835_camera_buffer_pool_acquire_capture(
     {
       return -EINVAL;
     }
-  if (pool->capturing >= 0)
+  if (pool->capturing >= 0 || pool->queued >= 0)
     {
       return -EBUSY;
     }
@@ -156,6 +157,96 @@ int bcm2835_camera_buffer_pool_abort_capture(
   return 0;
 }
 
+int bcm2835_camera_buffer_pool_reserve_next(
+  struct bcm2835_camera_buffer_pool_s *pool, unsigned int *index)
+{
+  unsigned int candidate;
+  unsigned int selected = 0;
+
+  if (!pool_valid(pool) || index == NULL)
+    {
+      return -EINVAL;
+    }
+  if (pool->queued >= 0)
+    {
+      return -EBUSY;
+    }
+  for (candidate = 0; candidate < pool->count; candidate++)
+    {
+      unsigned int current = (pool->next + candidate) % pool->count;
+
+      if (pool->buffers[current].state == BCM2835_CAMERA_BUFFER_FREE)
+        {
+          selected = current;
+          break;
+        }
+    }
+  if (candidate == pool->count)
+    {
+      return -ENOSPC;
+    }
+
+  pool->buffers[selected].state = BCM2835_CAMERA_BUFFER_QUEUED;
+  pool->queued = (int)selected;
+  pool->next = (selected + 1u) % pool->count;
+  *index = selected;
+  return 0;
+}
+
+int bcm2835_camera_buffer_pool_promote_next(
+  struct bcm2835_camera_buffer_pool_s *pool, unsigned int *index)
+{
+  unsigned int selected;
+
+  if (!pool_valid(pool) || pool->capturing >= 0)
+    {
+      return -EBUSY;
+    }
+  if (pool->queued < 0)
+    {
+      return -ENODATA;
+    }
+  selected = (unsigned int)pool->queued;
+  if (selected >= pool->count ||
+      pool->buffers[selected].state != BCM2835_CAMERA_BUFFER_QUEUED)
+    {
+      return -EUCLEAN;
+    }
+  if (pool->next_generation == UINT32_MAX)
+    {
+      pool->next_generation = 0;
+    }
+  pool->buffers[selected].generation = ++pool->next_generation;
+  pool->buffers[selected].state = BCM2835_CAMERA_BUFFER_CAPTURE;
+  pool->capturing = (int)selected;
+  pool->queued = -1;
+  if (index != NULL)
+    {
+      *index = selected;
+    }
+  return 0;
+}
+
+int bcm2835_camera_buffer_pool_abort_next(
+  struct bcm2835_camera_buffer_pool_s *pool)
+{
+  unsigned int selected;
+
+  if (!pool_valid(pool) || pool->queued < 0)
+    {
+      return -EINVAL;
+    }
+  selected = (unsigned int)pool->queued;
+  if (selected >= pool->count ||
+      pool->buffers[selected].state != BCM2835_CAMERA_BUFFER_QUEUED)
+    {
+      return -EUCLEAN;
+    }
+  pool->buffers[selected].state = BCM2835_CAMERA_BUFFER_FREE;
+  pool->queued = -1;
+  return 0;
+}
+
 int bcm2835_camera_buffer_pool_take_ready(
   struct bcm2835_camera_buffer_pool_s *pool, unsigned int *index)
 {
@@ -200,7 +291,7 @@ int bcm2835_camera_buffer_pool_close(
     {
       return -ENODEV;
     }
-  if (pool->capturing >= 0 || pool->ready_count != 0)
+  if (pool->capturing >= 0 || pool->queued >= 0 || pool->ready_count != 0)
     {
       return -EBUSY;
     }

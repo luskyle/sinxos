@@ -20,9 +20,12 @@ static void device_idle(struct bcm2835_unicam_device_s *device)
   device->prepared = false;
   device->core_initialized = false;
   device->active = false;
+  device->pending_rearm = false;
   device->fault = false;
   device->active_bytes = 0;
+  device->pending_bytes = 0;
   memset(&device->active_config, 0, sizeof(device->active_config));
+  memset(&device->pending_config, 0, sizeof(device->pending_config));
 }
 
 static int device_rollback(struct bcm2835_unicam_device_s *device,
@@ -167,6 +170,7 @@ int bcm2835_unicam_device_start_capture(
     }
   device->active_config = *config;
   device->active_bytes = bytes;
+  device->pending_rearm = false;
   device->active = true;
   return 0;
 }
@@ -256,6 +260,107 @@ int bcm2835_unicam_device_complete_frame(
       return ret;
     }
   *frame = local;
+  return 0;
+}
+
+int bcm2835_unicam_device_program_next(
+  struct bcm2835_unicam_device_s *device,
+  const struct bcm2835_unicam_capture_config_s *config)
+{
+  uint32_t bytes = 0;
+  int ret;
+
+  if (!device_valid(device) || config == NULL || !device->active ||
+      !device->prepared || !device->core_initialized)
+    {
+      return -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (device->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (device->pending_rearm)
+    {
+      return -EBUSY;
+    }
+  if (config->width != device->active_config.width ||
+      config->height != device->active_config.height ||
+      config->stride != device->active_config.stride ||
+      config->data_lanes != device->active_config.data_lanes ||
+      config->data_type != device->active_config.data_type ||
+      config->unpack != device->active_config.unpack ||
+      config->pack != device->active_config.pack ||
+      config->clock_continuous != device->active_config.clock_continuous)
+    {
+      return -EINVAL;
+    }
+  ret = bcm2835_unicam_config_validate(device->maximum_lanes, config,
+                                       &bytes);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = device->platform_ops->before_dma(device->platform_context,
+                                        config->cpu_address,
+                                        config->dma_address, bytes);
+  if (ret < 0)
+    {
+      device->fault = true;
+      return ret;
+    }
+  ret = bcm2835_unicam_program_next(&device->core, config);
+  if (ret < 0)
+    {
+      if (device->core.fault)
+        {
+          device->fault = true;
+        }
+      return ret;
+    }
+  device->pending_config = *config;
+  device->pending_bytes = bytes;
+  device->pending_rearm = true;
+  return 0;
+}
+
+int bcm2835_unicam_device_promote_next(
+  struct bcm2835_unicam_device_s *device)
+{
+  int ret;
+
+  if (!device_valid(device) || !device->active || !device->prepared ||
+      !device->core_initialized)
+    {
+      return -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (device->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!device->pending_rearm)
+    {
+      return -ENODATA;
+    }
+  ret = bcm2835_unicam_promote_next(&device->core);
+  if (ret < 0)
+    {
+      if (device->core.fault)
+        {
+          device->fault = true;
+        }
+      return ret;
+    }
+  device->active_config = device->pending_config;
+  device->active_bytes = device->pending_bytes;
+  device->pending_rearm = false;
   return 0;
 }
 

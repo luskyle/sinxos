@@ -533,6 +533,49 @@ static void test_complete_without_poll(void)
   assert(bcm2835_unicam_device_close(&device) == 0);
 }
 
+static void test_program_and_promote_next(void)
+{
+  struct bcm2835_unicam_device_s device;
+  struct bcm2835_unicam_capture_config_s c = config();
+  struct bcm2835_unicam_capture_config_s next = c;
+  struct bcm2835_unicam_frame_s frame;
+
+  model_reset();
+  initialize_ok(&device);
+  assert(bcm2835_unicam_device_start_capture(&device, &c) == 0);
+  next.cpu_address = 0x90000100u;
+  next.dma_address = 0x1100u;
+  assert(bcm2835_unicam_device_promote_next(&device) == -ENODATA);
+  assert(bcm2835_unicam_device_program_next(&device, &next) == 0);
+  assert(g_before_calls == 2u && g_last_cpu == next.cpu_address &&
+         g_last_dma == next.dma_address && g_last_size == 256u);
+  assert(device.pending_rearm &&
+         device.pending_config.dma_address == next.dma_address &&
+         device.active_config.dma_address == c.dma_address);
+  assert(bcm2835_unicam_device_program_next(&device, &next) == -EBUSY);
+  assert(bcm2835_unicam_device_promote_next(&device) == 0);
+  assert(!device.pending_rearm &&
+         device.active_config.dma_address == next.dma_address &&
+         device.active_bytes == 256u);
+  g_regs[0x004u / 4u] = 1u << 15;
+  g_regs[0x11cu / 4u] = next.dma_address + 0x80u;
+  assert(bcm2835_unicam_device_complete_frame(&device, &frame) == 0 &&
+         frame.write_pointer_offset == 0x80u && g_after_calls == 1u);
+  assert(bcm2835_unicam_device_stop_capture(&device) == 0);
+  assert(bcm2835_unicam_device_close(&device) == 0);
+  g_scenarios++;
+
+  model_reset();
+  initialize_ok(&device);
+  assert(bcm2835_unicam_device_start_capture(&device, &c) == 0);
+  g_before_fail = true;
+  assert(bcm2835_unicam_device_program_next(&device, &next) == -EIO);
+  assert(device.fault && device.pending_rearm == false &&
+         g_before_calls == 2u);
+  assert(bcm2835_unicam_device_recover_close(&device) == 0);
+  g_scenarios++;
+}
+
 int main(void)
 {
   test_initialize_and_validation();
@@ -540,6 +583,7 @@ int main(void)
   test_prepare_and_cleanup_failures();
   test_wait_stop_recovery();
   test_complete_without_poll();
+  test_program_and_promote_next();
 
   printf("BCM2835 Unicam device tests passed: %u scenarios.\n", g_scenarios);
   return 0;

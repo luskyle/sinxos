@@ -43,11 +43,14 @@ struct bcm2835_unicam_device_s
   unsigned int maximum_lanes;
   struct bcm2835_unicam_s core;
   struct bcm2835_unicam_capture_config_s active_config;
+  struct bcm2835_unicam_capture_config_s pending_config;
   uint32_t active_bytes;
+  uint32_t pending_bytes;
   bool ready;
   bool prepared;
   bool core_initialized;
   bool active;
+  bool pending_rearm;
   bool fault;
 };
 
@@ -81,6 +84,12 @@ int bcm2835_unicam_device_wait_frame(
 int bcm2835_unicam_device_complete_frame(
   struct bcm2835_unicam_device_s *device,
   struct bcm2835_unicam_frame_s *frame);
+
+int bcm2835_unicam_device_program_next(
+  struct bcm2835_unicam_device_s *device,
+  const struct bcm2835_unicam_capture_config_s *config);
+int bcm2835_unicam_device_promote_next(
+  struct bcm2835_unicam_device_s *device);
 
 /* Stop the core, release platform resources in healthy mode, then clear the
  * core resident state. Any failure retains the transaction for recover_close. */

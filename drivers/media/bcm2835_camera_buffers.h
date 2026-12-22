@@ -18,7 +18,8 @@ enum bcm2835_camera_buffer_state_e
   BCM2835_CAMERA_BUFFER_FREE = 0,
   BCM2835_CAMERA_BUFFER_CAPTURE,
   BCM2835_CAMERA_BUFFER_READY,
-  BCM2835_CAMERA_BUFFER_USER
+  BCM2835_CAMERA_BUFFER_USER,
+  BCM2835_CAMERA_BUFFER_QUEUED
 };
 
 struct bcm2835_camera_buffer_config_s
@@ -51,6 +52,7 @@ struct bcm2835_camera_buffer_pool_s
   unsigned int count;
   unsigned int next;
   int capturing;
+  int queued;
   uint32_t next_generation;
   bool ready;
 };
@@ -74,6 +76,20 @@ int bcm2835_camera_buffer_pool_complete_capture(
 /* Explicit cleanup after hardware stop/recovery. It never clears USER or
  * READY frames. */
 int bcm2835_camera_buffer_pool_abort_capture(
+  struct bcm2835_camera_buffer_pool_s *pool);
+
+/* Reserve one FREE buffer as the DMA target for the following frame while a
+ * current capture may remain active. At most one next frame is queued. */
+int bcm2835_camera_buffer_pool_reserve_next(
+  struct bcm2835_camera_buffer_pool_s *pool, unsigned int *index);
+
+/* After the current frame is completed/aborted, promote the queued target to
+ * CAPTURE and assign its generation. */
+int bcm2835_camera_buffer_pool_promote_next(
+  struct bcm2835_camera_buffer_pool_s *pool, unsigned int *index);
+
+/* Return an unused next-frame reservation to FREE. */
+int bcm2835_camera_buffer_pool_abort_next(
   struct bcm2835_camera_buffer_pool_s *pool);
 
 /* Move the oldest ready frame to USER ownership. */

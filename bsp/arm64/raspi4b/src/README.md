@@ -419,3 +419,14 @@ Pi 4B控制器暴露`raspi4b_unicam_complete`。新增
 新完成/设备/控制器/IRQ桥API ELF零未解析，默认镜像无新符号。生产字符服务仍
 使用原轮询事务，尚未组成连续多缓冲帧队列或进行真机中断/像素验收，
 `hardware_verified=false`。
+
+持续双缓冲队列阶段（2026-12-23）：新增默认关闭的`BCM2835_UNICAM_STREAM`。
+缓冲池增加当前CAPTURE+下一QUEUED角色；核心与设备增加`program_next`在FS时
+预装下一IBSA0/IBEA0，FE完成当前帧后`promote_next`切到已排队配置，无空闲帧时
+使用调用者dummy工作区。流服务统一处理FE先于FS，完成当前帧→READY、队列
+缓冲→CAPTURE和dummy丢弃；重复FS、IBOB、完成/缓存/IRQ故障保留当前与队列
+归属，要求先恢复IRQ、停止Unicam后再abort。核心增至102、设备22、缓冲池4、
+流队列3场景；总回归311场景/71份反向控制。完整ARM64配置881对象，强制流/
+完成/池API ELF零未解析，默认镜像无新增符号。队列尚未接入Pi 4B既有单帧
+字符服务，生产路径仍为有限轮询，未真机验收连续帧、GIC或像素，
+`hardware_verified=false`。

@@ -3235,3 +3235,14 @@ FE/IBOB才调用非轮询完成，EAGAIN消耗本次事件并在调用者poll期
 IRQ桥ELF零未解析，默认镜像无新符号。下一步需实现FS提前切换下一DMA缓冲、
 FE/超时/无空闲缓冲的队列状态机和字符唤醒，才能形成持续多帧stream；真机
 GIC触发、连续帧和像素仍未验收。
+
+2026-12-23 双缓冲持续流队列：新增默认关闭`BCM2835_UNICAM_STREAM`。缓冲池
+在同一固定工作区维护当前CAPTURE与下一QUEUED角色；FS时预约FREE帧并写新
+IBSA0/IBEA0，FE验证完成后当前帧进入READY并晋升QUEUED，无FREE时写dummy
+DMA窗口。合并FE+FS按FE先处理，符合BCM Unicam双缓冲时序；重复FS、IBOB、
+完成、缓存、程序和IRQ故障保留池归属，要求恢复IRQ、停止硬件后再显式abort。
+核心102、设备22、缓冲池4、流队列3场景，新增10份反向控制，总回归311场景/
+71份；完整ARM64配置881对象，强制流/池/完成API ELF零未解析，默认镜像无
+新符号。下一步需让Pi 4B捕获服务在core start后先启动流队列IRQ，再stream on，
+以队列READY唤醒字符读取并替换当前每帧start/stop轮询；真机连续帧、GIC和
+像素仍未验收。

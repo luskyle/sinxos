@@ -10596,3 +10596,16 @@ SHA-256为
 `3b47eab7aeee25b9897797d18cc0b73e4b31591d237e0511f53a98108e6d5306`。默认
 `raspi4b-cli`镜像无新增符号。该桥尚未接入生产字符服务或多缓冲持续stream，
 真实GIC触发、寄存器重装、连续帧和像素仍待验收，`hardware_verified=false`。
+
+2026-12-23 Unicam双缓冲持续流：新增默认关闭`BCM2835_UNICAM_STREAM`。池状态
+增加当前CAPTURE与下一QUEUED；FS预约下一FREE并预装IBSA0/IBEA0，FE验证并
+退休当前帧后晋升队列帧，无FREE时使用调用者dummy DMA。合并FE+FS按FE先处理；
+重复FS、IBOB、程序/完成/缓存/IRQ停止失败保留当前与队列内存，必须先恢复
+IRQ、停止硬件再显式abort。核心102、设备22、缓冲池4、流队列3场景，新增
+10份反向控制，总回归311场景/71份；完整ARM64配置881对象，强制流/池/完成
+ELF零未解析，ELF/raw SHA-256为
+`78c94080ae6f9cef81de0ec9402b3848b0b93a4a7af72af455cb1095e036c4ed` /
+`3a7ac538c8378ba90ca5d21e7022be9f504b8d9b116ab22099a8b7a10245231a`。默认
+`raspi4b-cli`镜像无新流队列符号。该队列尚未接入Pi 4B单帧字符服务或唤醒
+读取，生产路径仍为有限轮询，真实GIC连续帧和像素未验收，
+`hardware_verified=false`。

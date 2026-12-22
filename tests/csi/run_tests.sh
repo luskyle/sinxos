@@ -18,6 +18,7 @@ probe_binary="$(mktemp /tmp/rpivid-camera-probe-test.XXXXXX)"
 probe_object="$(mktemp /tmp/rpivid-camera-probe.XXXXXX.o)"
 capture_binary="$(mktemp /tmp/rpivid-camera-capture-test.XXXXXX)"
 buffers_binary="$(mktemp /tmp/rpivid-camera-buffers-test.XXXXXX)"
+stream_binary="$(mktemp /tmp/rpivid-unicam-stream-test.XXXXXX)"
 capture_dev_binary="$(mktemp /tmp/rpivid-camera-capture-dev-test.XXXXXX)"
 binding_binary="$(mktemp /tmp/rpivid-camera-capture-binding-test.XXXXXX)"
 service_binary="$(mktemp /tmp/rpivid-camera-capture-service-test.XXXXXX)"
@@ -26,7 +27,7 @@ core_object="$(mktemp /tmp/rpivid-unicam-core.XXXXXX.o)"
 device_object="$(mktemp /tmp/rpivid-unicam-device.XXXXXX.o)"
 controller_object="$(mktemp /tmp/rpivid-unicam-controller.XXXXXX.o)"
 mutation_dir="$(mktemp -d /tmp/rpivid-unicam-mutations.XXXXXX)"
-trap 'rm -f -- "${binary}" "${fixture}" "${camera_fixture}" "${camera_binary}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${irq_binary}" "${irq_binding_binary}" "${sensor_binary}" "${probe_binary}" "${probe_object}" "${capture_binary}" "${buffers_binary}" "${capture_dev_binary}" "${binding_binary}" "${service_binary}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
+trap 'rm -f -- "${binary}" "${fixture}" "${camera_fixture}" "${camera_binary}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${irq_binary}" "${irq_binding_binary}" "${sensor_binary}" "${probe_binary}" "${probe_object}" "${capture_binary}" "${buffers_binary}" "${stream_binary}" "${capture_dev_binary}" "${binding_binary}" "${service_binary}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"
@@ -198,6 +199,16 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
 
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/csi/dev_include" \
+  -I"${root}/tests/i2c/include" -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${root}/drivers/media" \
+  "${root}/tests/csi/test_bcm2835_unicam_stream.c" \
+  "${root}/drivers/media/bcm2835_unicam_stream.c" \
+  "${root}/drivers/media/bcm2835_camera_buffers.c" \
+  -o "${stream_binary}"
+"${stream_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/csi/dev_include" \
   -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
   -I"${root}" -I"${root}/drivers/media" \
   "${root}/tests/csi/test_bcm2835_camera_capture_dev.c" \
@@ -267,6 +278,10 @@ mutations = {
         "ret = unicam_write_plain(session, UNICAM_STA, local.status);",
         "ret = 0;",
     ),
+    "rearm-without-address-check": (
+        "if (ret == 0 && expected != session->programmed[SNAP_IBSA0])",
+        "if (false)",
+    ),
 }
 for name, (old, new) in mutations.items():
     if old not in source:
@@ -326,6 +341,28 @@ device_mutations = {
     "skip-core-complete": (
         "ret = bcm2835_unicam_complete_frame(&device->core, &local);",
         "ret = 0;",
+    ),
+    "skip-next-before-dma": (
+        "ret = bcm2835_unicam_config_validate(device->maximum_lanes, config,\n"
+        "                                       &bytes);\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return ret;\n"
+        "    }\n"
+        "  ret = device->platform_ops->before_dma(device->platform_context,\n"
+        "                                        config->cpu_address,\n"
+        "                                        config->dma_address, bytes);",
+        "ret = bcm2835_unicam_config_validate(device->maximum_lanes, config,\n"
+        "                                       &bytes);\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return ret;\n"
+        "    }\n"
+        "  ret = 0;",
+    ),
+    "keep-old-active-config": (
+        "device->active_config = device->pending_config;",
+        "(void)device->pending_config;",
     ),
 }
 for name, (old, new) in device_mutations.items():
@@ -631,8 +668,8 @@ print(f"Camera capture reverse controls rejected: {len(capture_mutations)}")
 buffer_source = (root / "drivers/media/bcm2835_camera_buffers.c").read_text()
 buffer_mutations = {
     "allow-concurrent-capture": (
-        "if (pool->capturing >= 0)",
-        "if (false)",
+        "if (pool->capturing >= 0 || pool->queued >= 0)",
+        "if (pool->queued >= 0)",
     ),
     "allow-misaligned-cpu": (
         "(config->cpu_base % CAMERA_BUFFER_ALIGNMENT) != 0",
@@ -641,6 +678,22 @@ buffer_mutations = {
     "ignore-user-close": (
         "if (pool->buffers[index].state != BCM2835_CAMERA_BUFFER_FREE)",
         "if (false)",
+    ),
+    "allow-duplicate-queued": (
+        "if (pool->queued >= 0)\n"
+        "    {\n"
+        "      return -EBUSY;\n"
+        "    }\n"
+        "  for (candidate = 0; candidate < pool->count; candidate++)",
+        "if (false)\n"
+        "    {\n"
+        "      return -EBUSY;\n"
+        "    }\n"
+        "  for (candidate = 0; candidate < pool->count; candidate++)",
+    ),
+    "promote-without-generation": (
+        "pool->buffers[selected].generation = ++pool->next_generation;",
+        "pool->buffers[selected].generation = 0u;",
     ),
 }
 for name, (old, new) in buffer_mutations.items():
@@ -669,6 +722,72 @@ for name, (old, new) in buffer_mutations.items():
     if run_result.returncode == 0:
         raise SystemExit(f"buffer mutation was not rejected: {name}")
 print(f"Camera buffer reverse controls rejected: {len(buffer_mutations)}")
+
+stream_source = (root / "drivers/media/bcm2835_unicam_stream.c").read_text()
+stream_mutations = {
+    "skip-dummy-fallback": (
+        "if (ret != -ENOSPC)\n"
+        "    {\n"
+        "      return ret;\n"
+        "    }",
+        "return ret;",
+    ),
+    "allow-nested-rearm": (
+        "if (stream->device->pending_rearm)\n"
+        "    {\n"
+        "      return -EUCLEAN;\n"
+        "    }\n"
+        "  if (stream->current_real)",
+        "if (false)\n"
+        "    {\n"
+        "      return -EUCLEAN;\n"
+        "    }\n"
+        "  if (stream->current_real)",
+    ),
+    "ignore-combined-fs": (
+        "if ((events & BCM2835_UNICAM_IRQ_FS) != 0)",
+        "if ((events & BCM2835_UNICAM_IRQ_FS) != 0 &&\n"
+        "      (events & BCM2835_UNICAM_IRQ_FE) == 0)",
+    ),
+    "retain-current-after-fe": (
+        "stream->current_real = stream->pending_real;",
+        "stream->current_real = true;",
+    ),
+    "abort-active-device": (
+        "if (stream->irq->active || stream->irq->attached || stream->device->active)",
+        "if (stream->irq->active || stream->irq->attached)",
+    ),
+}
+for name, (old, new) in stream_mutations.items():
+    if old not in stream_source:
+        raise SystemExit(f"missing Unicam stream mutation anchor: {name}")
+    mutated = out / f"unicam-stream-{name}.c"
+    binary = out / f"unicam-stream-{name}"
+    mutated.write_text(stream_source.replace(old, new, 1))
+    compile_result = subprocess.run(
+        [
+            "gcc", "-std=c11", "-I", str(root),
+            "-I", str(root / "tests/csi/dev_include"),
+            "-I", str(root / "tests/i2c/include"),
+            "-I", str(root / "tests/video/dev_include"),
+            "-I", str(root / "tests/genet/include"),
+            "-I", str(root / "drivers/media"),
+            str(root / "tests/csi/test_bcm2835_unicam_stream.c"),
+            str(mutated),
+            str(root / "drivers/media/bcm2835_camera_buffers.c"),
+            "-o", str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if compile_result.returncode != 0:
+        sys.stdout.buffer.write(compile_result.stdout)
+        raise SystemExit(f"Unicam stream mutation compile failed: {name}")
+    run_result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if run_result.returncode == 0:
+        raise SystemExit(f"Unicam stream mutation was not rejected: {name}")
+print(f"Unicam stream reverse controls rejected: {len(stream_mutations)}")
 
 capture_dev_source = (
     root / "drivers/media/bcm2835_camera_capture_dev.c"

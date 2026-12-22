@@ -1245,3 +1245,23 @@ cover ready, EAGAIN, error and bad-pointer completion; the device test covers
 success and cache failure; the IRQ bridge covers event gating and EAGAIN.
 The capture character path still uses the original polling transaction and
 there is no continuous multi-buffer queue yet (`hardware_verified=false`).
+
+## Double-buffered Unicam stream queue
+
+`BCM2835_UNICAM_STREAM` adds the current/next role to the fixed frame pool.
+At FRAME_START the queue reserves one FREE buffer as QUEUED and reprograms
+IBSA0/IBEA0 for it while the currently latched frame continues; with no FREE
+buffer it programs the caller-owned dummy DMA window. At FRAME_END the active
+frame is validated and moved to READY, the queued buffer becomes CAPTURE, and
+the core/device active configuration promotes to that next target. Combined
+FE+FS is processed FE first, matching the reference BCM2835 double-buffer
+ordering. Bounds, format equality, duplicate FS, IBOB, completion, cache and
+IRQ failures retain the pool reservations and require IRQ recovery, hardware
+stop and explicit abort.
+
+The queue requires the core active and the first pool CAPTURE buffer already
+programmed; it starts IRQ ownership before sensor streaming and stops IRQ
+before core stop. Host ASan/UBSan covers validation, normal double buffering,
+dummy fallback/recovery, combined FE+FS order and fault/abort paths. It is not
+yet wired into the production capture service or character wakeup, and
+`hardware_verified=false`.

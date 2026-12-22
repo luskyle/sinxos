@@ -180,11 +180,65 @@ static void test_wrap_and_overflow(void)
   g_scenarios++;
 }
 
+static void test_next_reservation(void)
+{
+  struct bcm2835_camera_buffer_pool_s pool;
+  unsigned int current;
+  unsigned int next;
+  unsigned int first;
+  unsigned int second;
+
+  initialize_ok(&pool);
+  assert(pool.queued == -1);
+  assert(bcm2835_camera_buffer_pool_promote_next(&pool, &next) == -ENODATA);
+  assert(bcm2835_camera_buffer_pool_abort_next(&pool) == -EINVAL);
+  assert(bcm2835_camera_buffer_pool_acquire_capture(&pool, &current) == 0 &&
+         current == 0u);
+  assert(bcm2835_camera_buffer_pool_reserve_next(&pool, &next) == 0 &&
+         next == 1u &&
+         pool.buffers[1].state == BCM2835_CAMERA_BUFFER_QUEUED &&
+         pool.queued == 1 &&
+         pool.buffers[1].generation == 0u);
+  assert(bcm2835_camera_buffer_pool_reserve_next(&pool, &next) == -EBUSY);
+  assert(bcm2835_camera_buffer_pool_acquire_capture(&pool, &next) == -EBUSY);
+  assert(bcm2835_camera_buffer_pool_complete_capture(&pool, &current) == 0 &&
+         current == 0u && pool.capturing == -1 && pool.queued == 1 &&
+         pool.ready_count == 1u);
+  assert(bcm2835_camera_buffer_pool_close(&pool) == -EBUSY);
+  assert(bcm2835_camera_buffer_pool_promote_next(&pool, &next) == 0 &&
+         next == 1u && pool.capturing == 1 && pool.queued == -1 &&
+         pool.buffers[1].generation == 2u &&
+         pool.buffers[1].state == BCM2835_CAMERA_BUFFER_CAPTURE);
+  assert(bcm2835_camera_buffer_pool_promote_next(&pool, &next) == -EBUSY);
+  assert(bcm2835_camera_buffer_pool_complete_capture(&pool, &next) == 0 &&
+         next == 1u);
+  assert(bcm2835_camera_buffer_pool_take_ready(&pool, &first) == 0 &&
+         first == 0u);
+  assert(bcm2835_camera_buffer_pool_take_ready(&pool, &second) == 0 &&
+         second == 1u);
+  assert(bcm2835_camera_buffer_pool_release(&pool, first) == 0);
+  assert(bcm2835_camera_buffer_pool_release(&pool, second) == 0);
+  assert(bcm2835_camera_buffer_pool_close(&pool) == 0);
+
+  initialize_ok(&pool);
+  assert(bcm2835_camera_buffer_pool_acquire_capture(&pool, &current) == 0);
+  assert(bcm2835_camera_buffer_pool_reserve_next(&pool, &next) == 0);
+  assert(bcm2835_camera_buffer_pool_abort_next(&pool) == 0 &&
+         pool.queued == -1 &&
+         pool.buffers[next].state == BCM2835_CAMERA_BUFFER_FREE &&
+         pool.buffers[current].state == BCM2835_CAMERA_BUFFER_CAPTURE);
+  assert(bcm2835_camera_buffer_pool_close(&pool) == -EBUSY);
+  assert(bcm2835_camera_buffer_pool_abort_capture(&pool) == 0);
+  assert(bcm2835_camera_buffer_pool_close(&pool) == 0);
+  g_scenarios++;
+}
+
 int main(void)
 {
   test_initialize();
   test_fifo_and_lifecycle();
   test_wrap_and_overflow();
+  test_next_reservation();
 
   printf("BCM2835 camera buffer pool tests passed: %u scenarios.\n",
          g_scenarios);

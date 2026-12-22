@@ -134,6 +134,18 @@ config BCM2835_UNICAM_IRQ
 	  core-programmed control value before capture stop, while recovery
 	  quiesces and detaches without restoring an uncertain mask.
 
+config BCM2835_UNICAM_STREAM
+	bool "BCM2835/BCM2711 double-buffered Unicam frame stream"
+	depends on ARCH_ARM64 && BCM2835_UNICAM_DEVICE && BCM2835_UNICAM_IRQ
+	depends on BCM2835_CAMERA_BUFFER_POOL
+	default n
+	help
+	  Schedule the next DMA target at FRAME_START and retire/promote it at
+	  FRAME_END using one current and one queued fixed-pool buffer. When no
+	  FREE buffer exists, program a caller-owned dummy target and discard that
+	  completed frame. Service handles FE before FS when both arrive together.
+	  IRQ ownership starts before sensor streaming and stops before core stop.
+
 config BCM2835_CAMERA_SENSOR
 	bool "BCM2835 IMX219/OV5647 identity and mode-select transport"
 	depends on ARCH_ARM64

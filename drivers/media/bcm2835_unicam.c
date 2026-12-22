@@ -704,6 +704,7 @@ int bcm2835_unicam_start_capture(
     }
 
   session->active_config = *config;
+  session->pending_rearm = false;
   session->owned = true;
   ret = unicam_program(session, config, bytes);
   if (ret < 0)
@@ -848,6 +849,105 @@ int bcm2835_unicam_complete_frame(struct bcm2835_unicam_s *session,
       return -EAGAIN;
     }
   return unicam_complete_ready(session, status, 0, frame);
+}
+
+static bool unicam_same_format(
+  const struct bcm2835_unicam_capture_config_s *a,
+  const struct bcm2835_unicam_capture_config_s *b)
+{
+  return a->width == b->width && a->height == b->height &&
+         a->stride == b->stride && a->data_lanes == b->data_lanes &&
+         a->data_type == b->data_type && a->unpack == b->unpack &&
+         a->pack == b->pack && a->clock_continuous == b->clock_continuous;
+}
+
+int bcm2835_unicam_program_next(
+  struct bcm2835_unicam_s *session,
+  const struct bcm2835_unicam_capture_config_s *config)
+{
+  uint32_t bytes = 0;
+  uint32_t expected;
+  uint32_t end;
+  int ret;
+
+  if (!unicam_valid(session) || config == NULL || !session->active ||
+      !session->owned || !unicam_same_format(config, &session->active_config))
+    {
+      return -EINVAL;
+    }
+  ret = bcm2835_unicam_config_validate(session->maximum_lanes, config,
+                                       &bytes);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (session->pending_rearm)
+    {
+      return -EBUSY;
+    }
+
+  ret = unicam_read(session, session->base, UNICAM_IBSA0, &expected);
+  if (ret == 0 && expected != session->programmed[SNAP_IBSA0])
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret == 0)
+    {
+      ret = unicam_read(session, session->base, UNICAM_IBEA0, &expected);
+    }
+  if (ret == 0 && expected != session->programmed[SNAP_IBEA0])
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret < 0)
+    {
+      return unicam_fail(session, ret);
+    }
+
+  end = config->dma_address + bytes;
+  ret = unicam_write(session, SNAP_IBSA0, config->dma_address);
+  if (ret == 0)
+    {
+      ret = unicam_write(session, SNAP_IBEA0, end);
+    }
+  if (ret < 0)
+    {
+      return unicam_fail(session, ret);
+    }
+  session->pending_config = *config;
+  session->pending_rearm = true;
+  return 0;
+}
+
+int bcm2835_unicam_promote_next(struct bcm2835_unicam_s *session)
+{
+  if (!unicam_valid(session) || !session->active || !session->owned)
+    {
+      return -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!session->pending_rearm)
+    {
+      return -ENODATA;
+    }
+  session->active_config = session->pending_config;
+  session->pending_rearm = false;
+  return 0;
 }
 
 int bcm2835_unicam_stop_capture(struct bcm2835_unicam_s *session)

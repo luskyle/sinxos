@@ -4132,3 +4132,15 @@ ELF/raw SHA-256为
 `3b47eab7aeee25b9897797d18cc0b73e4b31591d237e0511f53a98108e6d5306`。默认
 `raspi4b-cli`镜像无新增符号。尚未接入多帧持续stream或字符路径，未真机验证
 硬件完成中断和像素，`hardware_verified=false`。
+
+Unicam双缓冲持续流队列回归（2026-12-23）：`tests/csi/run_tests.sh`新增真实
+`bcm2835_unicam_stream.c`与固定池组合的3场景，覆盖FS预约下一FREE、FE完成
+当前并晋升QUEUED、FE+FS按FE先处理、dummy回退与释放缓冲后恢复真实目标、
+队列/当前abort及重复FS/程序/完成/IBOB/IRQ停止故障。缓冲池新增第4场景，
+核心100→102、设备20→22场景；新增核心1、设备2、缓冲池2、流5共10份源码
+反向控制。总回归311场景/71份反向控制；完整ARM64配置881对象，强制流/
+完成/池API ELF零未解析，ELF/raw SHA-256为
+`78c94080ae6f9cef81de0ec9402b3848b0b93a4a7af72af455cb1095e036c4ed` /
+`3a7ac538c8378ba90ca5d21e7022be9f504b8d9b116ab22099a8b7a10245231a`。
+默认镜像无新流队列符号。尚未接入Pi 4B单帧捕获字符服务、真实GIC/DMA暂存或
+真机连续帧/像素验收，`hardware_verified=false`。

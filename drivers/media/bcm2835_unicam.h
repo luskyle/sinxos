@@ -85,11 +85,13 @@ struct bcm2835_unicam_s
   size_t control_size;
   unsigned int maximum_lanes;
   struct bcm2835_unicam_capture_config_s active_config;
+  struct bcm2835_unicam_capture_config_s pending_config;
   uint32_t original[BCM2835_UNICAM_SNAPSHOT_COUNT];
   uint32_t programmed[BCM2835_UNICAM_SNAPSHOT_COUNT];
   bool ready;
   bool active;
   bool owned;
+  bool pending_rearm;
   bool fault;
 };
 
@@ -134,6 +136,17 @@ int bcm2835_unicam_wait_frame(struct bcm2835_unicam_s *session,
  * write-pointer ambiguity latches FAULT for recover_close. */
 int bcm2835_unicam_complete_frame(struct bcm2835_unicam_s *session,
                                   struct bcm2835_unicam_frame_s *frame);
+
+/* At FRAME_START, program IBSA0/IBEA0 for the following frame without
+ * disturbing the currently latched transfer. Format fields must match the
+ * active capture; only CPU/DMA addresses may differ. */
+int bcm2835_unicam_program_next(
+  struct bcm2835_unicam_s *session,
+  const struct bcm2835_unicam_capture_config_s *config);
+
+/* After FRAME_END has completed the current transfer, make the previously
+ * programmed next configuration the active one for completion validation. */
+int bcm2835_unicam_promote_next(struct bcm2835_unicam_s *session);
 
 /* Healthy stop verifies the programmed configuration, disables lanes and the
  * output engine, restores every snapshotted register and the clock gate, then
