@@ -12,6 +12,8 @@
 #include "sinxos/fcntl.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/libs/mutex.h"
+#include "sinxos/mm/map.h"
+#include "sinxos/sys/mman.h"
 #include "drivers/media/bcm2835_camera_capture_dev.h"
 
 enum fake_event_e
@@ -58,6 +60,11 @@ static unsigned int g_event_count;
 static unsigned int g_poll_notify_calls;
 static struct pollfd *g_poll_notify_fds;
 static uint32_t g_poll_notify_events;
+static unsigned int g_map_add_calls;
+static unsigned int g_map_remove_calls;
+static int g_map_add_error;
+static bool g_map_added;
+static struct mm_map_entry_s g_map_entry;
 
 static void event(unsigned int value)
 {
@@ -145,6 +152,32 @@ void poll_notify(struct pollfd **fds, int count, pollevent_t events)
   fds[0]->revents |= events;
 }
 
+int mm_map_add(struct mm_map_s *mm, struct mm_map_entry_s *entry)
+{
+  assert(mm == (struct mm_map_s *)1 && entry != NULL && !g_map_added);
+  g_map_add_calls++;
+  if (g_map_add_error < 0)
+    {
+      return g_map_add_error;
+    }
+  g_map_entry = *entry;
+  g_map_entry.flink = NULL;
+  g_map_added = true;
+  return 0;
+}
+
+int mm_map_remove(struct mm_map_s *mm, struct mm_map_entry_s *entry)
+{
+  assert(mm == (struct mm_map_s *)1 && entry != NULL && g_map_added);
+  assert(entry->vaddr == g_map_entry.vaddr &&
+         entry->length == g_map_entry.length &&
+         entry->priv.p == g_map_entry.priv.p);
+  g_map_remove_calls++;
+  g_map_added = false;
+  memset(entry, 0, sizeof(*entry));
+  return 0;
+}
+
 static void reset_model(void)
 {
   g_fops = NULL;
@@ -165,6 +198,11 @@ static void reset_model(void)
   g_poll_notify_calls = 0;
   g_poll_notify_fds = NULL;
   g_poll_notify_events = 0;
+  g_map_add_calls = 0;
+  g_map_remove_calls = 0;
+  g_map_add_error = 0;
+  g_map_added = false;
+  memset(&g_map_entry, 0, sizeof(g_map_entry));
 }
 
 static void fake_reset(struct fake_context_s *context)
@@ -648,6 +686,125 @@ static void test_poll_and_notification(void)
   g_scenarios++;
 }
 
+static void test_readonly_mmap_and_unmap(void)
+{
+  struct bcm2835_camera_capture_dev_s dev;
+  struct fake_context_s context;
+  struct inode inode;
+  struct file file;
+  struct mm_map_entry_s map;
+  struct pollfd pollfd = {0};
+  char output[16];
+  unsigned int notifications;
+
+  reset_model();
+  fake_reset(&context);
+  register_ok(&dev, &context);
+  open_ok(&dev, &inode, &file);
+  memset(&map, 0, sizeof(map));
+  map.length = 12u;
+  map.prot = PROT_READ;
+  map.flags = MAP_SHARED;
+
+  assert(g_fops->mmap(&file, NULL) == -EINVAL);
+  file.f_oflags = O_RDWR;
+  assert(g_fops->mmap(&file, &map) == -EBADF);
+  file.f_oflags = O_RDONLY;
+  map.vaddr = output;
+  assert(g_fops->mmap(&file, &map) == -EINVAL);
+  map.vaddr = NULL;
+  map.flags = MAP_PRIVATE;
+  assert(g_fops->mmap(&file, &map) == -EINVAL);
+  map.flags = MAP_SHARED;
+  map.prot = PROT_READ | PROT_WRITE;
+  assert(g_fops->mmap(&file, &map) == -EINVAL);
+  map.prot = PROT_READ;
+  map.offset = 1;
+  assert(g_fops->mmap(&file, &map) == -EINVAL);
+  map.offset = 0;
+  map.length = 11u;
+  assert(context.frame_calls == 0u && g_map_add_calls == 0u);
+  assert(g_fops->mmap(&file, &map) == -EINVAL);
+  assert(dev.state == BCM2835_CAMERA_CAPTURE_DEV_IDLE &&
+         context.frame_calls == 1u && context.release_calls == 1u &&
+         !g_map_added);
+
+  map.length = 12u;
+  context.frame_error = -ENOMEM;
+  assert(g_fops->mmap(&file, &map) == -ENOMEM);
+  assert(dev.state == BCM2835_CAMERA_CAPTURE_DEV_FAULT &&
+         !g_map_added && context.frame_calls == 2u &&
+         context.release_calls == 1u);
+  context.frame_error = 0;
+  assert(g_fops->ioctl(&file, BCM2835_CAMERA_CAPTURE_IOCTL_RECOVER, 0) == 0);
+
+  assert(g_fops->mmap(&file, &map) == 0);
+  assert(g_map_added && g_map_add_calls == 1u &&
+         context.frame_calls == 3u && context.release_calls == 1u &&
+         dev.state == BCM2835_CAMERA_CAPTURE_DEV_MAPPED &&
+         dev.map_address == context.address && dev.map_length == 12u &&
+         map.vaddr == context.data && map.priv.p == &dev &&
+         map.munmap != NULL && map.msync == NULL);
+  assert(g_fops->read(&file, output, sizeof(output)) == -EBUSY);
+  assert(g_fops->close(&file) == 0 && dev.opens == 0u);
+  assert(dev.state == BCM2835_CAMERA_CAPTURE_DEV_MAPPED &&
+         context.release_calls == 1u);
+  assert(g_fops->open(&file) == -EBUSY && dev.opens == 0u);
+  assert(bcm2835_camera_capture_dev_unregister(&dev) == -EBUSY);
+  assert(g_fops->poll(&file, &pollfd, true) == 0 &&
+         pollfd.revents == 0u);
+  notifications = g_poll_notify_calls;
+  context.notify(context.notify_context,
+                 BCM2835_CAMERA_CAPTURE_DEV_EVENT_READY);
+  assert(dev.notified && pollfd.revents == 0u &&
+         g_poll_notify_calls == notifications);
+  assert(g_fops->poll(&file, &pollfd, false) == 0);
+
+  assert(g_map_entry.munmap(NULL, &g_map_entry, context.data, 11u) == -EINVAL);
+  assert(g_map_added && dev.state == BCM2835_CAMERA_CAPTURE_DEV_MAPPED);
+  assert(g_map_entry.munmap(NULL, &g_map_entry, context.data, 12u) == 0);
+  assert(!g_map_added && g_map_remove_calls == 1u &&
+         context.release_calls == 2u &&
+         dev.state == BCM2835_CAMERA_CAPTURE_DEV_IDLE &&
+         dev.map_address == 0u && dev.map_length == 0u);
+  assert(g_fops->open(&file) == 0 && g_fops->close(&file) == 0);
+  assert(bcm2835_camera_capture_dev_unregister(&dev) == 0);
+
+  reset_model();
+  fake_reset(&context);
+  register_ok(&dev, &context);
+  open_ok(&dev, &inode, &file);
+  memset(&map, 0, sizeof(map));
+  map.length = 12u;
+  map.prot = PROT_READ;
+  map.flags = MAP_SHARED;
+  g_map_add_error = -ENOMEM;
+  assert(g_fops->mmap(&file, &map) == -ENOMEM);
+  assert(!g_map_added && dev.state == BCM2835_CAMERA_CAPTURE_DEV_IDLE &&
+         dev.map_address == 0u && context.frame_calls == 1u &&
+         context.release_calls == 1u);
+  g_map_add_error = 0;
+  memset(&map, 0, sizeof(map));
+  map.length = 12u;
+  map.prot = PROT_READ;
+  map.flags = MAP_SHARED;
+  assert(g_fops->mmap(&file, &map) == 0 && g_map_added);
+  context.release_error = -EIO;
+  assert(g_map_entry.munmap(NULL, &g_map_entry, context.data, 12u) == -EIO);
+  assert(!g_map_added && dev.state == BCM2835_CAMERA_CAPTURE_DEV_FAULT &&
+         dev.map_address == 0u && dev.last_error == -EIO);
+  assert(g_fops->close(&file) == 0 && dev.state ==
+         BCM2835_CAMERA_CAPTURE_DEV_FAULT);
+  assert(bcm2835_camera_capture_dev_unregister(&dev) == -EUCLEAN);
+  context.release_error = 0;
+  assert(g_fops->open(&file) == 0 &&
+         bcm2835_camera_capture_dev_recover(&dev) == 0 &&
+         dev.state == BCM2835_CAMERA_CAPTURE_DEV_IDLE);
+  assert(g_fops->close(&file) == 0);
+  assert(bcm2835_camera_capture_dev_unregister(&dev) == 0);
+  g_scenarios++;
+}
+
 int main(void)
 {
   test_registration_and_open();
@@ -656,6 +813,7 @@ int main(void)
   test_capture_and_invalid_frame_faults();
   test_unregister_retry_and_lock_faults();
   test_poll_and_notification();
+  test_readonly_mmap_and_unmap();
   printf("BCM2835 camera capture device tests passed: %u scenarios.\n",
          g_scenarios);
   return 0;

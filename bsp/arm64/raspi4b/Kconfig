@@ -343,7 +343,9 @@ config RASPI4B_CAMERA_CAPTURE_SERVICE
 	  fixed 32-byte aligned identity-mapped CPU/DMA workspace containing 1..8
 	  user frames plus one dummy frame, identify/configure the sensor, and
 	  register the capture node. First read starts IRQ/double-buffer streaming;
-	  close stops IRQ before sensor/core and drains READY frames.
+	  later reads wait for READY frames through HPWORK, poll reports readiness,
+	  and a shared read-only mapping pins one complete USER frame until unmap.
+	  Close stops IRQ before sensor/core and drains READY frames.
 
 config RASPI4B_CAMERA_CAPTURE_BOOT
 	bool "Register /dev/camera0 during explicit Pi 4B late initialization"

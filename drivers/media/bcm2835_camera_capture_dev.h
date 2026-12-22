@@ -30,7 +30,8 @@ enum bcm2835_camera_capture_dev_state_e
   BCM2835_CAMERA_CAPTURE_DEV_IDLE = 0,
   BCM2835_CAMERA_CAPTURE_DEV_READING = 1,
   BCM2835_CAMERA_CAPTURE_DEV_DRAINED = 2,
-  BCM2835_CAMERA_CAPTURE_DEV_FAULT = 3
+  BCM2835_CAMERA_CAPTURE_DEV_FAULT = 3,
+  BCM2835_CAMERA_CAPTURE_DEV_MAPPED = 4
 };
 
 /* One completed, hardware-stopped frame owned by the device until release().
@@ -84,6 +85,8 @@ struct bcm2835_camera_capture_dev_s
   void *context;
   char path[32];
   struct bcm2835_camera_capture_dev_frame_s frame;
+  uintptr_t map_address;
+  size_t map_length;
   uint32_t offset;
   uint32_t opens;
   int32_t last_error;

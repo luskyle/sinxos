@@ -874,3 +874,5 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | CSI-018 | A | 新增Unicam非轮询完成与IRQ帧桥：complete一次验证STA/IBWP，设备层在发布前after-DMA，IRQ仅在FE/IBOB后触发并处理EAGAIN/超时/故障；核心100、设备20、IRQ桥5场景，总303场景/61反向控制，ARM64 880对象及强制ELF零未解析；仍未接入连续多缓冲队列或真机验收，`hardware_verified=false`。 |
 | CSI-019 | A | 新增`BCM2835_UNICAM_STREAM`双缓冲队列：池支持CAPTURE/QUEUED，FS预装下一IBSA/IBEA，FE完成并晋升，无FREE用dummy，合并事件FE优先；311总场景/71反向控制、ARM64 881对象及强制流/池/完成ELF零未解析；未接生产字符服务或真机验收，`hardware_verified=false`。 |
 | CSI-020 | A/H | 持续流接入Pi 4B捕获绑定与服务：工作区追加dummy，首次read启动receiver/IRQ/队列/sensor，后续read复用持续流，release保持active，close先IRQ后硬件并排空READY，恢复重建完整链；2场景/5反向控制、313总场景/76反向控制、ARM64 881对象及强制服务/流/节点ELF零未解析。真机连续帧/像素未验收，`hardware_verified=false`。 |
+| CSI-021 | A/H | 新增ISR-only通知、HPWORK服务、有界信号量读取和字符poll：工作标志在中断临界区排空以避免重入/丢事件，关闭先解绑再同步取消，初始化/失败/恢复路径覆盖；310场景/86反向控制、ARM64补齐工作队列并强制HPWORK/poll ELF零未解析。真机唤醒未验收，`hardware_verified=false`。 |
+| CSI-022 | A | 新增摄像头只读整帧mmap：仅PROT_READ|MAP_SHARED、offset0、完整长度和空提示；映射固定同一USER帧，关闭fd不释放映射，read/重开/注销拒绝，mmap_add失败回滚，munmap释放失败保留FAULT；311场景/92反向控制、ARM64强制mm-map/字符API零未解析。尚非V4L2或真机验收，`hardware_verified=false`。 |

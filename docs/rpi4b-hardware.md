@@ -10623,3 +10623,16 @@ ELF零未解析，ELF/raw SHA-256为
 `raspi4b-cli`镜像无新流队列符号。该队列尚未接入Pi 4B单帧字符服务或唤醒
 读取，生产路径仍为有限轮询，真实GIC连续帧和像素未验收，
 `hardware_verified=false`。
+
+2026-12-23 摄像头HPWORK下半部与原生帧映射：Unicam ISR现只核销owned状态并
+排队HPWORK；Pi 4B worker在任务上下文服务双缓冲队列、发布READY并唤醒按原
+100ms预算换算tick的阻塞读，未做ISR内帧完成或缓存维护。关停/恢复先解绑通知
+再同步取消，工作标志在中断临界区排空，避免重入和丢事件；`--camera-boot`
+显式组合`SCHED_WORKQUEUE`，修复ARM64链接遗漏队列实现的问题。字符设备新增
+`poll`以及仅支持`PROT_READ|MAP_SHARED`整帧的`mmap`，映射期间固定USER帧，
+fd关闭不释放映射，显式`munmap`才调用后端release；flat空间没有逐页只读保护，
+该接口仍非完整V4L2。当前17组主机测试输出311场景、92份编译成功反向控制；
+专用ARM64镜像、HPWORK/poll强制ELF及帧映射强制ELF零未解析，默认镜像隔离。
+证据归档和哈希见下一提交的验证记录；板卡当前串口无输出且网段无在线设备，
+尚缺真实heap/DMA、GIC、poll和mmap读回验收。`hardware_verified=false`，全部20类
+硬件目标和其余USB3、Wi-Fi、音频、DSI/KMS/HDMI缺项继续保持。

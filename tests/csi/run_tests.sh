@@ -812,8 +812,8 @@ capture_dev_mutations = {
         "false)",
     ),
     "underflow-bad-close": (
-        "if (dev->opens != 1)\n    {\n      ret = -EUCLEAN;\n    }\n  else\n    {\n      if (dev->state != BCM2835_CAMERA_CAPTURE_DEV_FAULT)\n        {\n          ret = capture_dev_release_frame(dev);\n        }\n      dev->opens = 0;\n      filep->f_pos = 0;\n    }",
-        "if (dev->opens != 1)\n    {\n      ret = -EUCLEAN;\n    }\n  else if (dev->state != BCM2835_CAMERA_CAPTURE_DEV_FAULT)\n    {\n      ret = capture_dev_release_frame(dev);\n    }\n  dev->opens--;\n  filep->f_pos = 0;",
+        "if (dev->opens != 1)\n    {\n      ret = -EUCLEAN;\n    }\n  else\n    {\n      if (dev->state != BCM2835_CAMERA_CAPTURE_DEV_FAULT &&\n          dev->state != BCM2835_CAMERA_CAPTURE_DEV_MAPPED)\n        {\n          ret = capture_dev_release_frame(dev);\n        }\n      dev->opens = 0;\n      filep->f_pos = 0;\n    }",
+        "if (dev->opens != 1)\n    {\n      ret = -EUCLEAN;\n    }\n  else if (dev->state != BCM2835_CAMERA_CAPTURE_DEV_FAULT &&\n           dev->state != BCM2835_CAMERA_CAPTURE_DEV_MAPPED)\n    {\n      ret = capture_dev_release_frame(dev);\n    }\n  dev->opens--;\n  filep->f_pos = 0;",
     ),
     "accept-empty-frame": (
         "frame.size_bytes == 0 ||",
@@ -842,6 +842,34 @@ capture_dev_mutations = {
     "keep-notify-after-unregister": (
         "      dev->ops->set_notify(dev->context, NULL, NULL);",
         "      (void)dev->context;",
+    ),
+    "allow-writable-camera-mmap": (
+        "map->prot != PROT_READ ||",
+        "false ||",
+    ),
+    "release-frame-before-munmap": (
+        "dev->state != BCM2835_CAMERA_CAPTURE_DEV_FAULT &&\n"
+        "          dev->state != BCM2835_CAMERA_CAPTURE_DEV_MAPPED",
+        "dev->state != BCM2835_CAMERA_CAPTURE_DEV_FAULT",
+    ),
+    "skip-camera-munmap-release": (
+        "          ret = capture_dev_release_frame(dev);\n"
+        "          dev->map_address = 0;",
+        "          ret = 0;\n"
+        "          dev->map_address = 0;",
+    ),
+    "accept-partial-camera-munmap": (
+        "entry == NULL || entry->priv.p == NULL || start != entry->vaddr ||\n"
+        "      length != entry->length",
+        "entry == NULL || entry->priv.p == NULL",
+    ),
+    "ignore-camera-mm-map-add-failure": (
+        "ret = mm_map_add(mm, map);\n  if (ret < 0)",
+        "ret = mm_map_add(mm, map);\n  if (false)",
+    ),
+    "notify-mapped-camera-as-readable": (
+        "if (dev->state != BCM2835_CAMERA_CAPTURE_DEV_MAPPED)",
+        "if (true)",
     ),
 }
 for name, (old, new) in capture_dev_mutations.items():

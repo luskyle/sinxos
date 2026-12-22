@@ -3282,3 +3282,16 @@ ARM64链接不包含`work_queue`/`work_cancel_sync`的实际缺口。
 `41539b1f7cd2a1847b8314c923fb85feee64616882c2f43edb997d0802649a78`，`hardware_verified=false`。仍缺受控Pi 4B上的首次read、连续多帧、poll
 唤醒、dummy丢帧和故障恢复验证，以及完整V4L2/mmap；DSI/KMS、HDMI显示链和
 其余USB3、Wi-Fi、音频等板载硬件目标继续未完成。
+
+2026-12-23 摄像头只读帧映射：`/dev/camera0`新增原生 `mmap`，只接纳偏移0、
+完整帧长度、`PROT_READ|MAP_SHARED`以及空start提示。映射沿用同一单USER帧，
+把固定工作区的CPU地址发布给恒等映射的flat调用者并登记`munmap`回调；映射期间
+read、再次映射、重开和注销均拒绝。关闭描述符只释放open权，不释放仍被映射
+持有的帧；`munmap`先移除映射记录，再经后端release归还帧，失败保留FAULT并
+要求显式恢复。映射登记在释放设备mutex后执行，unmap路径保持mm-map→设备的
+锁顺序；映射登记失败会回滚已取得的USER帧。flat地址空间不能提供真正的只读
+MMU保护，移除记录也不能撤销调用者已保存的指针，因此该契约不是恶意调用者
+隔离，也尚不是V4L2的ioctl/队列ABI。字符设备测试增至7场景、反向控制由86
+份增至92份，17组主机测试输出合计311场景；专用ARM64镜像和强制ELF零未解析，
+默认镜像无摄像头映射或服务符号。当前仍缺受控Pi 4B映射读回、V4L2 ioctl、
+完整色彩转换及DSI/KMS/HDMI与其余板载硬件，`hardware_verified=false`。

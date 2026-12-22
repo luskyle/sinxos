@@ -8,7 +8,10 @@
 #include "sinxos/fcntl.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/limits.h"
+#include "sinxos/mm/map.h"
+#include "sinxos/sched-private.h"
 #include "sinxos/string.h"
+#include "sinxos/sys/mman.h"
 
 #include "bcm2835_camera_capture_dev.h"
 
@@ -52,6 +55,8 @@ static void capture_dev_clear_frame(
   struct bcm2835_camera_capture_dev_s *dev)
 {
   memset(&dev->frame, 0, sizeof(dev->frame));
+  dev->map_address = 0;
+  dev->map_length = 0;
   dev->offset = 0;
   dev->state = BCM2835_CAMERA_CAPTURE_DEV_IDLE;
 }
@@ -62,7 +67,8 @@ static int capture_dev_release_frame(
   int ret;
 
   if (dev->state != BCM2835_CAMERA_CAPTURE_DEV_READING &&
-      dev->state != BCM2835_CAMERA_CAPTURE_DEV_DRAINED)
+      dev->state != BCM2835_CAMERA_CAPTURE_DEV_DRAINED &&
+      dev->state != BCM2835_CAMERA_CAPTURE_DEV_MAPPED)
     {
       return 0;
     }
@@ -79,7 +85,8 @@ static int capture_dev_release_frame(
 
 static int capture_dev_acquire_frame(
   struct bcm2835_camera_capture_dev_s *dev,
-  struct bcm2835_camera_capture_dev_frame_s *out)
+  struct bcm2835_camera_capture_dev_frame_s *out,
+  enum bcm2835_camera_capture_dev_state_e next)
 {
   struct bcm2835_camera_capture_dev_frame_s frame;
   int ret;
@@ -116,7 +123,7 @@ static int capture_dev_acquire_frame(
   *out = frame;
   dev->offset = 0;
   dev->notified = false;
-  dev->state = BCM2835_CAMERA_CAPTURE_DEV_READING;
+  dev->state = next;
   return 0;
 }
 
@@ -142,7 +149,8 @@ static int capture_dev_open(struct file *filep)
     {
       ret = -ENODEV;
     }
-  else if (dev->opens != 0)
+  else if (dev->opens != 0 ||
+           dev->state == BCM2835_CAMERA_CAPTURE_DEV_MAPPED)
     {
       ret = -EBUSY;
     }
@@ -178,7 +186,8 @@ static int capture_dev_close(struct file *filep)
     }
   else
     {
-      if (dev->state != BCM2835_CAMERA_CAPTURE_DEV_FAULT)
+      if (dev->state != BCM2835_CAMERA_CAPTURE_DEV_FAULT &&
+          dev->state != BCM2835_CAMERA_CAPTURE_DEV_MAPPED)
         {
           ret = capture_dev_release_frame(dev);
         }
@@ -233,6 +242,11 @@ static ssize_t capture_dev_read(struct file *filep, char *buffer,
       ret = -EUCLEAN;
       goto out;
     }
+  if (dev->state == BCM2835_CAMERA_CAPTURE_DEV_MAPPED)
+    {
+      ret = -EBUSY;
+      goto out;
+    }
 
   if (dev->state == BCM2835_CAMERA_CAPTURE_DEV_DRAINED)
     {
@@ -245,7 +259,8 @@ static ssize_t capture_dev_read(struct file *filep, char *buffer,
     }
   if (dev->state == BCM2835_CAMERA_CAPTURE_DEV_IDLE)
     {
-      ret = capture_dev_acquire_frame(dev, &dev->frame);
+      ret = capture_dev_acquire_frame(
+        dev, &dev->frame, BCM2835_CAMERA_CAPTURE_DEV_READING);
       if (ret < 0)
         {
           goto out;
@@ -271,6 +286,158 @@ static ssize_t capture_dev_read(struct file *filep, char *buffer,
     }
   unlock = nxmutex_unlock(&dev->lock);
   return unlock < 0 ? unlock : (ssize_t)copied;
+
+out:
+  return capture_dev_unlock(dev, ret);
+}
+
+static int capture_dev_mmap_close(
+  struct task_group_s *group, struct mm_map_entry_s *entry,
+  void *start, size_t length)
+{
+  struct bcm2835_camera_capture_dev_s *dev;
+  int ret;
+
+  if (entry == NULL || entry->priv.p == NULL || start != entry->vaddr ||
+      length != entry->length)
+    {
+      return -EINVAL;
+    }
+  dev = entry->priv.p;
+  if (dev->identity != dev || !dev->registered)
+    {
+      return -ENODEV;
+    }
+  ret = capture_dev_lock(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (dev->state != BCM2835_CAMERA_CAPTURE_DEV_MAPPED ||
+      dev->map_address != (uintptr_t)entry->vaddr ||
+      dev->map_length != entry->length)
+    {
+      ret = -EINVAL;
+    }
+  else
+    {
+      ret = mm_map_remove(get_group_mm(group), entry);
+      if (ret == 0)
+        {
+          ret = capture_dev_release_frame(dev);
+          dev->map_address = 0;
+          dev->map_length = 0;
+        }
+    }
+  return capture_dev_unlock(dev, ret);
+}
+
+static int capture_dev_mmap(struct file *filep,
+                            struct mm_map_entry_s *map)
+{
+  struct bcm2835_camera_capture_dev_s *dev = capture_dev(filep);
+  struct mm_map_s *mm = get_current_mm();
+  uintptr_t address;
+  size_t size;
+  int rollback;
+  int ret;
+
+  if (dev == NULL || map == NULL || mm == NULL || map->vaddr != NULL ||
+      map->length == 0 || map->offset != 0 || map->prot != PROT_READ ||
+      map->flags != MAP_SHARED)
+    {
+      return -EINVAL;
+    }
+  if ((filep->f_oflags & O_ACCMODE) != O_RDONLY)
+    {
+      return -EBADF;
+    }
+  ret = capture_dev_lock(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!dev->registered || dev->opens != 1)
+    {
+      ret = -ENODEV;
+      goto out;
+    }
+  if (dev->state == BCM2835_CAMERA_CAPTURE_DEV_FAULT)
+    {
+      ret = -EUCLEAN;
+      goto out;
+    }
+  if (dev->state != BCM2835_CAMERA_CAPTURE_DEV_IDLE)
+    {
+      ret = -EBUSY;
+      goto out;
+    }
+
+  ret = capture_dev_acquire_frame(
+    dev, &dev->frame, BCM2835_CAMERA_CAPTURE_DEV_READING);
+  if (ret < 0)
+    {
+      goto out;
+    }
+  if (map->length != dev->frame.size_bytes)
+    {
+      ret = -EINVAL;
+      rollback = capture_dev_release_frame(dev);
+      if (rollback < 0)
+        {
+          ret = rollback;
+        }
+      goto out;
+    }
+
+  /* Reserve USER ownership before publishing the mapping. The lock is
+   * released before mm_map_add so unmap can keep mm_map -> device order. */
+  dev->state = BCM2835_CAMERA_CAPTURE_DEV_MAPPED;
+  dev->map_address = dev->frame.cpu_address;
+  dev->map_length = dev->frame.size_bytes;
+  address = dev->map_address;
+  size = dev->map_length;
+  map->vaddr = (void *)address;
+  map->length = size;
+  map->offset = 0;
+  map->prot = PROT_READ;
+  map->flags = MAP_SHARED;
+  map->priv.p = dev;
+  map->msync = NULL;
+  map->munmap = capture_dev_mmap_close;
+  ret = capture_dev_unlock(dev, 0);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  ret = mm_map_add(mm, map);
+  if (ret < 0)
+    {
+      rollback = ret;
+      ret = capture_dev_lock(dev);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (dev->state == BCM2835_CAMERA_CAPTURE_DEV_MAPPED &&
+          dev->map_address == address && dev->map_length == size)
+        {
+          dev->map_address = 0;
+          dev->map_length = 0;
+          ret = capture_dev_release_frame(dev);
+          if (ret >= 0)
+            {
+              ret = rollback;
+            }
+        }
+      else
+        {
+          ret = -EUCLEAN;
+        }
+      return capture_dev_unlock(dev, ret);
+    }
+  return 0;
 
 out:
   return capture_dev_unlock(dev, ret);
@@ -374,7 +541,10 @@ void bcm2835_camera_capture_dev_signal(
   if ((events & BCM2835_CAMERA_CAPTURE_DEV_EVENT_READY) != 0)
     {
       dev->notified = true;
-      poll_events |= POLLIN;
+      if (dev->state != BCM2835_CAMERA_CAPTURE_DEV_MAPPED)
+        {
+          poll_events |= POLLIN;
+        }
     }
   if ((events & BCM2835_CAMERA_CAPTURE_DEV_EVENT_FAULT) != 0)
     {
@@ -428,6 +598,10 @@ static int capture_dev_poll(struct file *filep, struct pollfd *fds,
             {
               events = POLLERR;
             }
+          else if (dev->state == BCM2835_CAMERA_CAPTURE_DEV_MAPPED)
+            {
+              events = 0;
+            }
           else if (dev->state == BCM2835_CAMERA_CAPTURE_DEV_READING ||
                    dev->state == BCM2835_CAMERA_CAPTURE_DEV_DRAINED)
             {
@@ -472,6 +646,7 @@ static const struct file_operations g_camera_capture_dev_fops =
   .open = capture_dev_open,
   .close = capture_dev_close,
   .read = capture_dev_read,
+  .mmap = capture_dev_mmap,
   .ioctl = capture_dev_ioctl,
   .poll = capture_dev_poll
 };

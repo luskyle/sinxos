@@ -1266,3 +1266,49 @@ dummy fallback/recovery, combined FE+FS order and fault/abort paths. It is not
 yet wired into an asynchronous character wakeup, and `hardware_verified=false`.
 The Pi 4B capture binding/service now uses this queue for its first-read
 start and subsequent READY-frame reads; see the BSP capture binding notes.
+
+## Interrupt bottom halves and poll
+
+The Unicam IRQ handler can call one optional short notification hook after it
+acknowledges and accumulates owned status. The Pi 4B continuous binding uses
+that hook only to enqueue one HPWORK item. The worker takes pending events in
+an interrupt-disabled section, validates FRAME_END/FRAME_START through the
+double-buffer queue, publishes READY frames and wakes a bounded semaphore
+wait; frame completion and cache maintenance never run in the ISR.
+
+`work_queued` remains set while the callback is running. The callback drains
+events and clears the flag atomically against ISR arrival, so an event during
+notification starts another pass without requeueing the currently executing
+work object. Close and recovery detach the ISR hook in a critical section and
+then synchronously cancel or wait for the worker. Read timeout preserves its
+converted tick budget and service errors are retained for explicit recovery.
+
+The capture character device implements one-waiter `poll`: READY/READ frames
+report `POLLIN`, faults and backend readiness errors report `POLLERR`, and
+notifications received while a frame is exclusively mapped do not claim the
+descriptor is readable. Host tests cover ISR coalescing, worker cancellation,
+semaphore init failure, queue/service failure, poll setup/teardown and wake
+state. `BCM2835_UNICAM_STREAM` selects `SCHED_HPWORK`; the camera boot script
+also supplies `SCHED_WORKQUEUE` because its manual config path does not expand
+Kconfig selects. `hardware_verified=false` until real Pi 4B IRQ frames are
+captured.
+
+## Read-only camera frame mapping
+
+`/dev/camera0` exposes `mmap` only for an exact complete USER frame with
+`PROT_READ` and `MAP_SHARED` at offset zero. It acquires the same single USER
+frame as `read`, returns its identity-mapped CPU address and records a
+`munmap` callback. `MAPPED` rejects read, reopen and unregister; closing the
+file descriptor detaches the descriptor without releasing the pin. `munmap`
+removes the mapping record, releases the frame through the backend and returns
+to IDLE. A release failure removes the user mapping, retains FAULT and requires
+explicit recovery before another frame. Mapping registration happens after
+dropping the device mutex so unmap preserves mm-map-to-device lock ordering.
+
+The OS flat address space has no per-mapping MMU protection: `PROT_READ` is a
+checked API contract, not hardware write protection for a hostile caller.
+Likewise removing the map record cannot revoke an already retained CPU pointer.
+Host tests cover format/flags/length/offset rejection, descriptor close while
+mapped, duplicate open/unregister rejection, registration rollback, partial
+unmap rejection and release failure. This is a native camera mapping contract,
+not yet the V4L2 ioctl/queue ABI, and `hardware_verified=false`.

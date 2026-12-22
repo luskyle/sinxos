@@ -170,13 +170,14 @@ config BCM2835_CAMERA_BUFFER_POOL
 
 config BCM2835_CAMERA_CAPTURE_DEV
 	bool "BCM2835 camera synchronous capture character device"
-	depends on ARCH_ARM64
+	depends on ARCH_ARM64 && BUILD_FLAT
 	default n
 	help
 	  Register one read-only /dev/camera node backed by injected one-shot
 	  capture callbacks. A bounded synchronous read retains a short-read frame
 	  in USER ownership, releases it only after drain or close, reports explicit
-	  IDLE/READING/DRAINED/FAULT state and requires an explicit recovery ioctl
+	  IDLE/READING/DRAINED/MAPPED/FAULT state, supports poll and exact
+	  MAP_SHARED PROT_READ frames through mmap, and requires explicit recovery
 	  after a backend failure. No DMA, IRQ or boot-time registration occurs.
 
 config BCM2711_RPIVID

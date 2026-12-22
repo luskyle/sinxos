@@ -4156,3 +4156,18 @@ IRQ→queue→sensor顺序、第二次read复用运行中的流、release允许�
 `f02e8827fdc8213664442c97e0adf4d1244bf8eb66b5b833ca4b2e0cc3d28c55`。默认
 镜像无新增符号，`--camera-boot`已编入持续流链且启动仍不采集帧。尚未真机验证
 GIC事件、DMA换页、持续帧或像素，`hardware_verified=false`。
+
+摄像头HPWORK下半部与poll回归（2026-12-23）：字符设备新增单waiter poll模型，
+验证ready查询、READY/FAULT通知、事件teardown和注销失败重绑；持续绑定测试
+改为真实ISR通知队列mock，覆盖单work合并FE/FS、工作执行期间不重入、输入
+服务失败、信号量初始化失败、队列失败、待办work取消和超时恢复。新增4份
+字符设备、5份持续绑定、1份IRQ通知反向控制；脚本输出合计310场景/86份。
+真实ARM64配置`--camera-boot`链接补齐`SCHED_WORKQUEUE`且强制HPWORK/poll ELF
+零未解析，默认镜像无摄像头符号。
+
+摄像头只读帧映射回归（2026-12-23）：字符设备模型增至7场景，检查严格
+`PROT_READ|MAP_SHARED`、空提示、offset0和整帧长度；合法映射固定同一USER
+帧，fd关闭后保持映射，重开/read/注销拒绝，映射期间READY通知不报告可读，
+完整正确munmap才释放，映射记录失败回滚和release失败保留FAULT。新增5份
+反向控制，总回归311场景/92份；完整ARM64镜像、mm-map和强制API链接零未解析，
+默认镜像隔离。仍无真机映射读回或完整V4L2，`hardware_verified=false`。
