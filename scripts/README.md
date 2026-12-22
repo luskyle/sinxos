@@ -59,6 +59,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--v3d-irq-test` | 真机专用，隐含 `--v3d`，启动设备事务并绑定 IRQ106，软件触发 core/hub 拥有位后恢复 IRQ 与设备状态，输出 `V3DIRQTEST` |
 | `--v3d-mmu-test` | 真机专用，隐含 `--v3d`，占用 IRQ106，使用静态 4 MiB 页表/scratch 验证 MMU 映射、flush/TLB 和恢复，输出 `V3DMMUTEST` |
 | `--v3d-queue-test` | 真机专用，隐含 `--v3d`，依次执行 NOP render、4×4 R32F TFU 拷贝逐字校验和单条 QPU no-op CSD（含 cache clean），验证 FRDONE/TFUC/CSDDONE 和失败恢复，输出 `V3DQUEUETEST` |
+| `--rpivid-test` | 真机专用，只读校验 RPiVid DTB 资源、HEVC clock11 和 ICTRL/RPI_VERSION，不写硬件，输出 `RPIVIDTEST` |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
@@ -249,6 +250,11 @@ L2T flush 与四类 slice 失效，再写队列寄存器。render 控制页前�
 CSD 验证 `CSDDONE` 与 cache clean。disabled 节点输出
 `V3DQUEUETEST SKIP error=-19`，且不访问 firmware、MMIO 或清静态 buffer；该诊断
 不证明完整图形 shader 编译、命令编码或渲染支持。
+
+`--rpivid-test` 输出到 `_build/raspi4b-cli-rpivid-test/`，启用 firmware clock
+和 `RASPI4B_RPIVID` 只读探测。它要求 HEVC clock11 已启用，读取 ICTRL 与
+RPI_VERSION 后复核 clock 状态并输出 `RPIVIDTEST PASS/SKIP/FAIL`；不修改
+clock/power/reset，不请求 IRQ，不写寄存器。
 
 ### 精简构建
 

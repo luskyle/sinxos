@@ -3329,3 +3329,18 @@ Mesa 修正为高 29 位地址、低 3 位标志。完整 GPU ASan/UBSan、55 �
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-tfu-csd-diag-20261222-arm64`。
 尚无真机 TFU/CSD 结果，图形 shader 编译器、图形 ABI 与 rpivid 解码仍未实现，
 `hardware_verified=false`。
+
+BCM2711 RPiVid HEVC 只读探测回归（2026-12-22）：
+`tests/media/test_bcm2711_rpivid.c`以 ASan/UBSan 覆盖窗口/回调校验、两次独立
+读取故障、全 1 version、ICTRL active1/active2 解码与失败不发布；
+`test_raspi4b_rpivid.c`覆盖 clock 关闭/错误/读取后漂移和结果不发布；
+`test_raspi4b_rpivid_resources.c`使用夹具和当前 Pi 4B DTB 核对
+`/scb/codec@7eb10000`、intc/hevc 窗口、IRQ130、clock11 provider 并逐项破坏。
+五份源码突变均被断言拒绝。`--rpivid-test` ARM64 构建编入 854 个唯一源文件，
+ELF/raw SHA-256 为
+`7140dd9bbb1d2e8dbbc7d45b5bc7a57b2c267eeed64f74275746ecd12081dab5` 与
+`f676ead7e22a9ec81cf242b3975df92f6ed84801ec226fc17bb9fab5b6f226ba`；
+三个 ELF 的 `nm -u` 均为空，默认/QEMU 无 RPiVid 符号或 `RPIVIDTEST`。证据
+归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-probe-20261222-arm64`。
+尚无真机读取、IRQ/clock 所有权或 HEVC 解码，`hardware_verified=false`。

@@ -98,6 +98,16 @@ config BCM2711_V3D_CACHE
 	  back the TMU write combiner and L2T with bounded completion polling for
 	  CSD result visibility.
 
+config BCM2711_RPIVID
+	bool "Broadcom BCM2711 RPiVid HEVC decoder read-only identity"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Read the RPiVid interrupt-control snapshot and HEVC version register
+	  through an injected read32 backend. The identity is published only
+	  after both reads succeed and the version is not the all-ones bus-fault
+	  value. No interrupt, clock, power, reset or decoder state is changed.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

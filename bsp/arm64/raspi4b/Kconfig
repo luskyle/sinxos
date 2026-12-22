@@ -366,6 +366,33 @@ config RASPI4B_V3D_QUEUE_SELFTEST
 	  stops IRQ, resets V3D before acknowledging the queue, then uses the
 	  explicit recovery paths. Disabled stock DTB prints SKIP before access.
 
+config RASPI4B_RPIVID_RESOURCES
+	bool "Validate the Pi 4B RPiVid decoder DTB resources without hardware access"
+	depends on DEVICE_TREE && LIBC_FDT
+	default n
+	---help---
+	  Validate the enabled /soc/codec@7eb10000 node, exact intc/hevc
+	  translated windows, GIC IRQ130 level-high and firmware HEVC clock11.
+	  Does not modify DTB, access MMIO or change firmware clock state.
+
+config RASPI4B_RPIVID
+	bool "Probe the Pi 4B RPiVid decoder identity read-only"
+	depends on RASPI4B_RPIVID_RESOURCES && BCM2711_RPIVID && RASPI4B_FIRMWARE && FIRMWARE_CLOCK && RASPI4B_PM && BCM2711_CPRMAN && BCM2835_MAILBOX
+	default n
+	---help---
+	  Bind the read-only RPiVid identity driver to the statically mapped
+	  intc/hevc windows and firmware clock11 state. HEVC clock must already
+	  be enabled and remain so across both reads; no hardware write occurs.
+
+config RASPI4B_RPIVID_SELFTEST
+	bool "Run the Pi 4B RPiVid read-only identity diagnostic"
+	depends on RASPI4B_RPIVID && !SUPPRESS_INTERRUPTS
+	default n
+	---help---
+	  After console registration, validate the DTB resources and clock
+	  precondition, read ICTRL and RPI_VERSION, then report
+	  RPIVIDTEST PASS/SKIP/FAIL. No register is written by this diagnostic.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

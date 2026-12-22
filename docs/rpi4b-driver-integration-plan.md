@@ -2181,3 +2181,14 @@ evidence 编入 866 个唯一源文件，ELF/raw SHA-256 为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-tfu-csd-diag-20261222-arm64`。
 尚无真机 TFU/CSD 结果；shader 编译、图形命令编码/ABI、rpivid 与全硬件目标
 仍未完成，`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid HEVC 只读探测：新增 `BCM2711_RPIVID`、
+`RASPI4B_RPIVID_RESOURCES`、`RASPI4B_RPIVID` 与 `--rpivid-test`。资源层验证
+启用的 `/scb/codec@7eb10000`、精确 `intc/hevc` 转换窗口、IRQ130 和 firmware
+HEVC clock11；探测只在 clock11 前后启用时读取 ICTRL 与 RPI_VERSION，拒绝
+全1 bus-fault version，不写硬件。主机 ASan/UBSan、DTB 夹具与当前 Pi 4B DTB、
+五份反向控制、配置隔离及默认真机/QEMU/专用 ARM64 evidence 构建通过；evidence
+编入 854 个唯一源文件，ELF/raw SHA-256 为
+`7140dd9bbb1d2e8dbbc7d45b5bc7a57b2c267eeed64f74275746ecd12081dab5` 与
+`f676ead7e22a9ec81cf242b3975df92f6ed84801ec226fc17bb9fab5b6f226ba`。
+尚无真机读取、RPiVid IRQ/clock 所有权或 HEVC 解码，`hardware_verified=false`。

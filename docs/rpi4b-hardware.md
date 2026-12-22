@@ -40,7 +40,7 @@
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层、BSP设备组合层、节点/late-init注册组合，以及显式i2c0mux通道已有模型（ARM64链接通过但目前DTB节点禁用）；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，新增默认关闭SPI_DRIVER错误返回型字符上层、normal SPI节点/late-init组合及显式AUX SPI1字符节点（ARM64链接通过但目前DTB全禁用）；尚无真实外设传输或旧void spi_dev_s接入。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。；新增CPRMAN固定振荡器PWM clock30适配器模型与ARM64链接，未接完整平台/真机。 | 时钟、引脚控制、外设 |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
-| GPU 和视频编解码             | **进行中，主机与 ARM64 构建验证，真机未验收**：V3D 4.2 识别、GRAFX/ASB 复位、电源/时钟事务、共享 IRQ106、单级 4 MiB MMU、L2T/slice 失效与写回、BIN/RENDER/TFU/CSD 单作业队列均已实现。队列先失效缓存，校验控制列表/TFU 图块/CSD shader-uniform 映射后按引擎顺序写寄存器，等待对应完成位，CSD 在 `CSDDONE` 后回写缓存。`--v3d-queue-test` 已扩展为 render NOP 列表、4×4 R32F TFU 拷贝逐字读回和单条 QPU no-op CSD。尚无真机验收，图形命令编码、完整调度和视频编解码仍缺。 | 在受控overlay验证真实缓存、TFU/CSD、IRQ/MMU/队列与内存一致性，再实现图形命令编码/ABI、完整作业调度及 rpivid/媒体解码。 |
+| GPU 和视频编解码             | **进行中，主机与 ARM64 构建验证，真机未验收**：V3D 4.2 完整引擎控制、MMU/cache、render/TFU/CSD 可执行诊断已实现；独立 RPiVid 硬核已加入 DTB 资源校验（`intc/hevc`、IRQ130、HEVC clock11）和只读 ICTRL/RPI_VERSION 探测，硬件无写路径。尚无真机 V3D/RPiVid 验收，图形命令编码/ABI、完整调度、RPiVid IRQ/缓冲管理和 HEVC 解码仍缺。 | 在受控overlay验证真实 V3D 缓存/引擎与 RPiVid 只读身份，再接 IRQ、时钟所有权、解码作业与媒体栈。 |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
 | 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字，并新增显式受控会话、健康/重复筛选与原控制恢复模型。默认关闭的 RNG200 播种 ChaCha20 快速密钥擦除核心和显式 boot 路径可发布只读 `/dev/random`、`/dev/urandom`；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 监控状态机与 Pi 4B 独立 work queue worker 已实现周期采样、迟滞、回调、停止、FAULT/恢复和故障保留。 | RNG200 播种随机设备尚未真机验收，也无独立熵质量估计、密码学认证或侧信道测量；thermal 已有监控与显式协作 worker，但尚无告警传输、CPU 降频/冷却执行、boot 启动或长期真机连续验收。；新增默认关闭热保护转换计数guard与显式boot启动，未接告警/降频/冷却执行器或真机连续验收。 | RNG/thermal 实际执行器与真机长期验收尚未完成。 |
 | 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现；默认关闭的显式 LED 控制会话和 `leds` 命令支持安全输出门禁、快照/回读/恢复模型。 | LED 真机写入尚未验收；不改变 GPIO 方向/稳压器/时钟，尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
@@ -9620,3 +9620,23 @@ csd=<verified>`。任何作业失败保留原有停 IRQ→reset→确认→恢�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-tfu-csd-diag-20261222-arm64`。
 真机结果仍待受控 overlay 验收，图形 shader 编译器、图形 ABI、rpivid 解码和
 真实显示均未完成，`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid HEVC 只读探测（主机与 ARM64 构建验证，真机尚未验收）：
+新增默认关闭的 `BCM2711_RPIVID`、`RASPI4B_RPIVID_RESOURCES` 和
+`RASPI4B_RPIVID`。资源校验只接受启用的 `/scb/codec@7eb10000`，验证经
+`ranges` 转换的 `intc=0xfeb10000/0x1000` 与 `hevc=0xfeb00000/0x10000`、
+GIC IRQ130 level-high，以及 firmware HEVC clock11 provider。探测要求 clock11
+在读取前后保持启用，不修改时钟、电源或复位；只读 `ARG_IC_ICTRL` 与
+`RPI_VERSION`，拒绝全 1 version 且失败时不发布部分结果。
+
+`--rpivid-test` 输出 `RPIVIDTEST PASS/SKIP/FAIL error=... version=... ictrl=...
+active1=... active2=... clock=.../...`。主机 ASan/UBSan 覆盖读写窗口、两次
+独立读取故障、全 1 version、active 位、clock 关闭/错误/读取后漂移及 DTB 夹具
+和当前 Pi 4B DTB；五份源码突变均被断言拒绝。完整配置隔离、默认真机/QEMU 和
+专用 ARM64 evidence 构建通过；evidence 编入 854 个唯一源文件，ELF/raw SHA-256
+为 `7140dd9bbb1d2e8dbbc7d45b5bc7a57b2c267eeed64f74275746ecd12081dab5` 与
+`f676ead7e22a9ec81cf242b3975df92f6ed84801ec226fc17bb9fab5b6f226ba`；
+三个 ELF 均无未解析符号，默认/QEMU 无 RPiVid 符号或 `RPIVIDTEST` 字符串。
+证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-probe-20261222-arm64`。
+尚无真机寄存器读取、clock/IRQ 所有权或 HEVC 解码验收，`hardware_verified=false`。
