@@ -12,6 +12,8 @@ case "${PMU_CPUS}" in
   4) expected_cpu_mask='0x0000000f' ;;
   *) printf 'SINXOS_PMU_CPUS must be 1 or 4.\n' >&2; exit 2 ;;
 esac
+expected_dispatches=$((PMU_CPUS * 2))
+expected_injections=$((PMU_CPUS * 2))
 
 printf 'QEMU PMU kernel: %s\n' "${KERNEL}"
 printf 'QEMU Pi 4B DTB: %s\n' "${DTB}"
@@ -53,7 +55,7 @@ set +e
 STATUS=$?
 set -e
 
-pattern="PMUTEST PASS cpus=${expected_cpu_mask} started=${expected_cpu_mask} configured=${PMU_CPUS} version=[1-3] counters=[0-9]+ implementer=0x41 min_cycles=[1-9][0-9]* max_cycles=[1-9][0-9]* min_events=[1-9][0-9]* max_events=[1-9][0-9]* min_group_events=[1-9][0-9]* max_group_events=[1-9][0-9]* overflows=${PMU_CPUS} group_cpus=${PMU_CPUS} interrupt_overflows=${PMU_CPUS} interrupt_dispatches=[1-9][0-9]* gic_injected=${PMU_CPUS} error=0"
+pattern="PMUTEST PASS cpus=${expected_cpu_mask} started=${expected_cpu_mask} configured=${PMU_CPUS} version=[1-3] counters=[0-9]+ implementer=0x41 min_cycles=[1-9][0-9]* max_cycles=[1-9][0-9]* min_events=[1-9][0-9]* max_events=[1-9][0-9]* min_group_events=[1-9][0-9]* max_group_events=[1-9][0-9]* overflows=${PMU_CPUS} group_cpus=${PMU_CPUS} interrupt_overflows=${PMU_CPUS} interrupt_dispatches=${expected_dispatches} gic_injected=${expected_injections} error=0"
 if [[ "${STATUS}" -ne 124 ]] ||
    ! grep -aEq "${pattern}" "${LOG}" ||
    ! grep -aFq 'SinxOS Raspberry Pi 4B shell ready' "${LOG}" ||

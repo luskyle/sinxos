@@ -51,7 +51,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--qemu` | 启用 QEMU 专用配置；生成物不能用于真机 |
 | `--smp` | 启用四核 Pi 4B spin-table 配置；默认仍为单核，输出目录加 `-smp` 后缀 |
 | `--smp-test` | 隐含 `--smp`，在启动 shell 前运行四核调度、定时、自旋锁与 GIC SGI 自检；输出目录再加 `-test` |
-| `--pmu-test` | 启用 ARM64 PMUv3 周期/单事件/分组计数、Pi 4B `/arm-pmu` 与 SPI IRQ 适配及逐核溢出中断自检；QEMU 明确标记 SPI 注入 |
+| `--pmu-test` | 启用 ARM64 PMUv3 周期/单事件/分组计数、有限重装、Pi 4B `/arm-pmu` 与 SPI IRQ 适配及逐核两次溢出中断自检；QEMU 明确标记 SPI 注入 |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
@@ -178,12 +178,13 @@ DTB CPU 节点使用 `0xd8/e0/e8/f0` spin-table 槽位；CPU1..3 会等待自己
 PMU、执行短周期计数并恢复原 `PMCR/PMCCFILTR/PMCCNTR` 状态。恢复失败保留
 FAULT 等待同核显式恢复。自检还测量 CPU cycles 公共事件、把单事件槽位推到
 接近溢出并从 `PMOVSCLR` 观察溢出标志，再在每个 CPU 任务上运行两个事件的
-分组，启用整组溢出中断并核对 GIC 路由、中断确认、计数与恢复。
+分组，启用整组溢出中断、执行一次有限重装并核对第二次溢出、GIC 路由、
+中断确认、计数与恢复。
 
 QEMU 的 BCM2838 模型把 PMU 线接到各核 PPI7，而 Pi 4B DTB 描述的是
 SPI `48..51`。因此 QEMU 镜像只在 PMU 计数器实际溢出后向对应 SPI 注入
-GIC pending，并输出 `gic_injected`；该字段明确区分模拟器注入与真机 PMU
-到 SPI 的直连验证。真机配置不编译注入分支，等待真实溢出线。
+GIC pending，每个核注入两次并输出 `gic_injected`；该字段明确区分模拟器
+注入与真机 PMU 到 SPI 的直连验证。真机配置不编译注入分支，等待真实溢出线。
 `tests/test_rpi4b_pmu.sh` 验证单核/四核 QEMU 输出，真机中断接线、周期频率
 与长期行为仍需单独验收。
 

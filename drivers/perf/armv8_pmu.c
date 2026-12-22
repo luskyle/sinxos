@@ -809,9 +809,11 @@ static int pmu_group_sample(struct armv8_pmu_s *pmu,
       return ret;
     }
 
-  values->overflow_mask =
-    (uint32_t)((status | pmu->group_interrupt_observed) &
-               pmu->group_counter_mask);
+  values->pending_mask =
+    (uint32_t)(status & pmu->group_counter_mask);
+  values->overflow_mask = values->pending_mask |
+    ((uint32_t)pmu->group_interrupt_observed & pmu->group_counter_mask);
+  values->interrupts = pmu->group_interrupt_count;
   return 0;
 }
 
@@ -822,15 +824,21 @@ static void pmu_group_clear(struct armv8_pmu_s *pmu)
   pmu->group_interrupt_armed = 0;
   pmu->group_interrupt_observed = 0;
   pmu->group_values_saved = 0;
+  pmu->group_reload_mask = 0;
+  pmu->group_reload_remaining = 0;
+  pmu->group_interrupt_count = 0;
   pmu->saved_overflow_mask = 0;
   pmu->group_session = false;
   pmu->group_dirty = false;
 }
 
-int armv8_pmu_group_start(struct armv8_pmu_s *pmu,
-                          const struct armv8_pmu_event_s *events,
-                          unsigned int event_count,
-                          uint32_t interrupt_mask)
+int armv8_pmu_group_start_reload(struct armv8_pmu_s *pmu,
+                                 const struct armv8_pmu_event_s *events,
+                                 unsigned int event_count,
+                                 uint32_t interrupt_mask,
+                                 uint32_t reload_mask,
+                                 unsigned int reload_limit,
+                                 const uint64_t *reload_value)
 {
   uint64_t pmcr;
   uint64_t pmcntenset;
@@ -848,6 +856,13 @@ int armv8_pmu_group_start(struct armv8_pmu_s *pmu,
   if (!pmu_valid(pmu) || events == NULL || event_count == 0 ||
       event_count > ARMV8_PMU_MAX_COUNTERS ||
       event_count > pmu->info.counters)
+    {
+      return -EINVAL;
+    }
+
+  if ((reload_mask & ~interrupt_mask) != 0 ||
+      (reload_mask != 0 &&
+       (reload_limit == 0 || reload_value == NULL)))
     {
       return -EINVAL;
     }
@@ -938,12 +953,23 @@ int armv8_pmu_group_start(struct armv8_pmu_s *pmu,
   pmu->group_interrupt_mask = interrupt_mask;
   pmu->group_interrupt_armed = interrupt_mask;
   pmu->group_interrupt_observed = 0;
+  pmu->group_reload_mask = reload_mask;
+  pmu->group_reload_remaining = reload_mask != 0 ? reload_limit : 0;
+  pmu->group_interrupt_count = 0;
   pmu->group_values_saved = 0;
   pmu->group_session = true;
   pmu->group_dirty = false;
   pmu->event_session = false;
   pmu->event_values_saved = false;
   pmu->session_valid = true;
+
+  for (unsigned int counter = 0; counter < pmu->info.counters; counter++)
+    {
+      if ((reload_mask & (1u << counter)) != 0)
+        {
+          pmu->group_reload_value[counter] = reload_value[counter];
+        }
+    }
 
   for (unsigned int counter = 0; counter < pmu->info.counters; counter++)
     {
@@ -1049,6 +1075,15 @@ out:
   return ret;
 }
 
+int armv8_pmu_group_start(struct armv8_pmu_s *pmu,
+                          const struct armv8_pmu_event_s *events,
+                          unsigned int event_count,
+                          uint32_t interrupt_mask)
+{
+  return armv8_pmu_group_start_reload(pmu, events, event_count,
+                                      interrupt_mask, 0, 0, NULL);
+}
+
 int armv8_pmu_group_read(struct armv8_pmu_s *pmu,
                          struct armv8_pmu_group_values_s *values)
 {
@@ -1094,7 +1129,10 @@ int armv8_pmu_group_interrupt(struct armv8_pmu_s *pmu,
 {
   uint64_t status;
   uint32_t hit;
+  uint32_t reload;
+  uint32_t next_armed = 0;
   uintptr_t flags;
+  bool reloaded = false;
   int ret;
 
   if (!pmu_valid(pmu) || overflow_mask == NULL)
@@ -1150,8 +1188,52 @@ int armv8_pmu_group_interrupt(struct armv8_pmu_s *pmu,
       goto out;
     }
 
-  pmu->group_interrupt_armed = 0;
+  reload = hit & pmu->group_reload_mask;
+  if (reload != 0 && pmu->group_reload_remaining != 0)
+    {
+      for (unsigned int counter = 0; counter < pmu->info.counters;
+           counter++)
+        {
+          if ((reload & (1u << counter)) == 0)
+            {
+              continue;
+            }
+
+          ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMSELR,
+                                counter);
+          if (ret == 0)
+            {
+              ret = pmu->ops->write(pmu->context,
+                                    ARMV8_PMU_REG_PMXEVCNTR,
+                                    pmu->group_reload_value[counter]);
+            }
+          if (ret < 0)
+            {
+              pmu->state = ARMV8_PMU_FAULT;
+              goto out;
+            }
+        }
+
+      pmu->group_reload_remaining--;
+      reloaded = true;
+    }
+
+  if (pmu->group_reload_mask != 0 &&
+      (pmu->group_reload_remaining != 0 || reloaded))
+    {
+      next_armed = pmu->group_reload_mask;
+      ret = pmu->ops->write(pmu->context, ARMV8_PMU_REG_PMINTENSET,
+                            next_armed);
+      if (ret < 0)
+        {
+          pmu->state = ARMV8_PMU_FAULT;
+          goto out;
+        }
+    }
+
+  pmu->group_interrupt_armed = next_armed;
   pmu->group_interrupt_observed |= hit;
+  pmu->group_interrupt_count++;
   *overflow_mask = hit;
   ret = 0;
 

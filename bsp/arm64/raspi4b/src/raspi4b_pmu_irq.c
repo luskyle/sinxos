@@ -138,10 +138,11 @@ int raspi4b_pmu_irq_attach(struct raspi4b_pmu_irq_s *owner,
   return 0;
 }
 
-int raspi4b_pmu_irq_start(struct raspi4b_pmu_irq_s *owner,
-                          const struct armv8_pmu_event_s *events,
-                          unsigned int event_count,
-                          uint32_t interrupt_mask)
+int raspi4b_pmu_irq_start_reload(
+  struct raspi4b_pmu_irq_s *owner,
+  const struct armv8_pmu_event_s *events, unsigned int event_count,
+  uint32_t interrupt_mask, uint32_t reload_mask, unsigned int reload_limit,
+  const uint64_t *reload_value)
 {
   int ret;
 
@@ -170,8 +171,9 @@ int raspi4b_pmu_irq_start(struct raspi4b_pmu_irq_s *owner,
       return -EINVAL;
     }
 
-  ret = armv8_pmu_group_start(owner->pmu, events, event_count,
-                              interrupt_mask);
+  ret = armv8_pmu_group_start_reload(owner->pmu, events, event_count,
+                                     interrupt_mask, reload_mask,
+                                     reload_limit, reload_value);
   if (ret < 0)
     {
       if (owner->pmu->state == ARMV8_PMU_FAULT)
@@ -185,6 +187,15 @@ int raspi4b_pmu_irq_start(struct raspi4b_pmu_irq_s *owner,
   owner->running = true;
   up_enable_irq((int)owner->irq);
   return 0;
+}
+
+int raspi4b_pmu_irq_start(struct raspi4b_pmu_irq_s *owner,
+                          const struct armv8_pmu_event_s *events,
+                          unsigned int event_count,
+                          uint32_t interrupt_mask)
+{
+  return raspi4b_pmu_irq_start_reload(owner, events, event_count,
+                                      interrupt_mask, 0, 0, NULL);
 }
 
 int raspi4b_pmu_irq_read(struct raspi4b_pmu_irq_s *owner,

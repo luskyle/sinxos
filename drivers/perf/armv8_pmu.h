@@ -78,6 +78,8 @@ struct armv8_pmu_group_values_s
 {
   uint64_t counts[ARMV8_PMU_MAX_COUNTERS];
   uint32_t overflow_mask;
+  uint32_t pending_mask;
+  uint64_t interrupts;
 };
 
 struct armv8_pmu_s
@@ -100,12 +102,16 @@ struct armv8_pmu_s
   uint64_t saved_pmintenset;
   uint64_t group_saved_type[ARMV8_PMU_MAX_COUNTERS];
   uint64_t group_saved_count[ARMV8_PMU_MAX_COUNTERS];
+  uint64_t group_reload_value[ARMV8_PMU_MAX_COUNTERS];
   uint32_t group_counter_mask;
   uint32_t group_interrupt_mask;
   uint32_t group_interrupt_armed;
   uint32_t group_interrupt_observed;
   uint32_t group_values_saved;
+  uint32_t group_reload_mask;
+  uint32_t group_reload_remaining;
   uint32_t saved_overflow_mask;
+  uint64_t group_interrupt_count;
   uint8_t event_counter;
   bool event_session;
   bool event_values_saved;
@@ -137,6 +143,18 @@ int armv8_pmu_group_start(struct armv8_pmu_s *pmu,
                           const struct armv8_pmu_event_s *events,
                           unsigned int event_count,
                           uint32_t interrupt_mask);
+/* As group_start(), with reload_value[counter] written from interrupt context
+ * for each hit slot in reload_mask. reload_limit bounds the total automatic
+ * reloads; the rearmed source may deliver one final overflow after the last
+ * allowed reload before it remains disarmed. reload_mask must be a subset of
+ * interrupt_mask; a nonzero mask requires reload_limit and reload_value. */
+int armv8_pmu_group_start_reload(struct armv8_pmu_s *pmu,
+                                 const struct armv8_pmu_event_s *events,
+                                 unsigned int event_count,
+                                 uint32_t interrupt_mask,
+                                 uint32_t reload_mask,
+                                 unsigned int reload_limit,
+                                 const uint64_t *reload_value);
 int armv8_pmu_group_read(struct armv8_pmu_s *pmu,
                          struct armv8_pmu_group_values_s *values);
 int armv8_pmu_group_interrupt(struct armv8_pmu_s *pmu,

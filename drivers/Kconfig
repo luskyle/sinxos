@@ -10,9 +10,11 @@ config ARM64_PMU
 	  registers. Event numbers are validated through PMCEID; group reads
 	  include polled overflow and an IRQ-safe acknowledge path records
 	  interrupt-observed overflow. Saves and restores affected counters,
-	  interrupt enable state and overflow status; failed restore retains
-	  FAULT for explicit recovery. Does not provide automatic rearming,
-	  filters, EL0 access, DTB discovery or automatic boot use.
+	  interrupt enable state and overflow status; grouped sessions support
+	  bounded reload/rearm and expose pending, observed and total
+	  interrupt counts. Failed restore retains FAULT for explicit recovery.
+	  Does not provide unbounded sampling, filters, EL0 access, DTB
+	  discovery or automatic boot use.
 
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"

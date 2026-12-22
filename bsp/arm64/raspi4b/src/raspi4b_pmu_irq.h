@@ -45,6 +45,16 @@ int raspi4b_pmu_irq_start(struct raspi4b_pmu_irq_s *owner,
                           unsigned int event_count,
                           uint32_t interrupt_mask);
 
+/* As start(), with bounded automatic rearming of selected interrupt slots.
+ * reload_limit counts accepted automatic reloads, not delivered IRQs. A
+ * limit of one therefore reloads after the first hit and permits one final
+ * overflow interrupt before the source remains disarmed. */
+int raspi4b_pmu_irq_start_reload(
+  struct raspi4b_pmu_irq_s *owner,
+  const struct armv8_pmu_event_s *events, unsigned int event_count,
+  uint32_t interrupt_mask, uint32_t reload_mask, unsigned int reload_limit,
+  const uint64_t *reload_value);
+
 /* Read counter state without changing the GIC line. An ISR-observed overflow
  * remains visible in overflow_mask after PMOVSCLR has acknowledged it. */
 int raspi4b_pmu_irq_read(struct raspi4b_pmu_irq_s *owner,

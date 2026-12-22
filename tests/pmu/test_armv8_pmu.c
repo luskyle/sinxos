@@ -454,6 +454,7 @@ int main(void)
     struct armv8_pmu_group_values_s values;
     uint64_t saved_type[FAKE_PMU_COUNTERS];
     uint64_t saved_count[FAKE_PMU_COUNTERS];
+    uint64_t reload[FAKE_PMU_COUNTERS] = { 0 };
     uint32_t interrupt_mask;
 
     reset_fake(&fake);
@@ -520,7 +521,8 @@ int main(void)
            values.counts[0] == UINT64_C(0x101) &&
            values.counts[1] == 0 &&
            values.counts[2] == UINT64_C(0x202) &&
-           values.overflow_mask == 1u && fake.irq_depth == 0);
+           values.pending_mask == 1u && values.overflow_mask == 1u &&
+           values.interrupts == 0 && fake.irq_depth == 0);
 
     fake.cpu = 3;
     assert(armv8_pmu_group_read(&pmu, &values) == -ECHILD);
@@ -542,18 +544,89 @@ int main(void)
     assert(armv8_pmu_group_read(&pmu, &values) == 0 &&
            values.counts[0] == UINT64_C(0x101) &&
            values.counts[2] == UINT64_C(0x202) &&
-           values.overflow_mask == 1u);
+           values.pending_mask == 0 && values.overflow_mask == 1u &&
+           values.interrupts == 1);
 
     values.counts[0] = UINT64_C(0xdeadbeef);
     assert(armv8_pmu_group_stop(&pmu, &values) == 0 &&
            values.counts[0] == UINT64_C(0x101) &&
            values.counts[2] == UINT64_C(0x202) &&
-           values.overflow_mask == 1u &&
+           values.overflow_mask == 1u && values.interrupts == 1 &&
            pmu.state == ARMV8_PMU_READY && !pmu.group_session &&
            !pmu.session_valid && fake.irq_depth == 0);
     assert_unchanged(&fake, saved);
     assert(memcmp(fake.typer, saved_type, sizeof(saved_type)) == 0);
     assert(memcmp(fake.count, saved_count, sizeof(saved_count)) == 0);
+
+    reset_fake(&fake);
+    memcpy(saved, fake.regs, sizeof(saved));
+    memcpy(saved_type, fake.typer, sizeof(saved_type));
+    memcpy(saved_count, fake.count, sizeof(saved_count));
+    reload[0] = UINT64_C(0x3000);
+    assert(armv8_pmu_group_start_reload(&pmu, events, 2, 1, 3, 1,
+                                        reload) == -EINVAL);
+    assert(armv8_pmu_group_start_reload(&pmu, events, 2, 1, 1, 0,
+                                        reload) == -EINVAL);
+    assert(armv8_pmu_group_start_reload(&pmu, events, 2, 1, 1, 1,
+                                        NULL) == -EINVAL);
+    assert(armv8_pmu_group_start_reload(&pmu, events, 2, 1, 1, 1,
+                                        reload) == 0);
+    assert(pmu.group_reload_mask == 1u &&
+           pmu.group_reload_remaining == 1u &&
+           pmu.group_interrupt_armed == 1u && pmu.group_interrupt_count == 0);
+
+    fake.count[0] = UINT64_C(0x111);
+    fake.regs[ARMV8_PMU_REG_PMOVSCLR] |= UINT64_C(1);
+    assert(armv8_pmu_group_interrupt(&pmu, &interrupt_mask) == 0 &&
+           interrupt_mask == 1u && pmu.group_reload_remaining == 0 &&
+           pmu.group_interrupt_armed == 1u && pmu.group_interrupt_count == 1 &&
+           fake.count[0] == UINT64_C(0x3000) &&
+           fake.count[2] == UINT64_C(0x2000) &&
+           (fake.regs[ARMV8_PMU_REG_PMINTENSET] & UINT64_C(1)) != 0);
+    assert(armv8_pmu_group_read(&pmu, &values) == 0 &&
+           values.pending_mask == 0 && values.overflow_mask == 1u &&
+           values.interrupts == 1 && values.counts[0] == UINT64_C(0x3000));
+
+    fake.count[0] = UINT64_C(0x222);
+    fake.regs[ARMV8_PMU_REG_PMOVSCLR] |= UINT64_C(1);
+    assert(armv8_pmu_group_interrupt(&pmu, &interrupt_mask) == 0 &&
+           interrupt_mask == 1u && pmu.group_interrupt_armed == 0 &&
+           pmu.group_interrupt_count == 2 &&
+           fake.count[0] == UINT64_C(0x222) &&
+           (fake.regs[ARMV8_PMU_REG_PMINTENSET] & UINT64_C(1)) == 0);
+    interrupt_mask = UINT32_MAX;
+    assert(armv8_pmu_group_interrupt(&pmu, &interrupt_mask) == 0 &&
+           interrupt_mask == 0);
+    assert(armv8_pmu_group_stop(&pmu, &values) == 0 &&
+           values.overflow_mask == 1u && values.interrupts == 2);
+    assert_unchanged(&fake, saved);
+    assert(memcmp(fake.typer, saved_type, sizeof(saved_type)) == 0);
+    assert(memcmp(fake.count, saved_count, sizeof(saved_count)) == 0);
+
+    reset_fake(&fake);
+    memcpy(saved, fake.regs, sizeof(saved));
+    assert(armv8_pmu_group_start_reload(&pmu, events, 2, 1, 1, 1,
+                                        reload) == 0);
+    fake.regs[ARMV8_PMU_REG_PMOVSCLR] |= UINT64_C(1);
+    fake.fail_write = ARMV8_PMU_REG_PMXEVCNTR;
+    interrupt_mask = 7;
+    assert(armv8_pmu_group_interrupt(&pmu, &interrupt_mask) == -EIO &&
+           interrupt_mask == 7 && pmu.state == ARMV8_PMU_FAULT);
+    fake.fail_write = -1;
+    assert(armv8_pmu_recover_close(&pmu) == 0);
+    assert_unchanged(&fake, saved);
+
+    reset_fake(&fake);
+    memcpy(saved, fake.regs, sizeof(saved));
+    assert(armv8_pmu_group_start_reload(&pmu, events, 2, 1, 1, 1,
+                                        reload) == 0);
+    fake.regs[ARMV8_PMU_REG_PMOVSCLR] |= UINT64_C(1);
+    fake.fail_write = ARMV8_PMU_REG_PMINTENSET;
+    assert(armv8_pmu_group_interrupt(&pmu, &interrupt_mask) == -EIO &&
+           pmu.state == ARMV8_PMU_FAULT);
+    fake.fail_write = -1;
+    assert(armv8_pmu_recover_close(&pmu) == 0);
+    assert_unchanged(&fake, saved);
 
     reset_fake(&fake);
     memcpy(saved, fake.regs, sizeof(saved));

@@ -2004,3 +2004,17 @@ QEMU BCM2838实际把PMU线接PPI7而DTB是SPI48–51，故QEMU构建仅在确�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-group-irq-20261222-arm64`。
 证据构建编入851个唯一源文件，两个ELF无未解析符号；
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22 ARM PMUv3 有限重装：新增`armv8_pmu_group_start_reload`，为所选
+中断槽位保存重装值并在ISR内按剩余次数写回`PMXEVCNTR`、重新武装中断；
+耗尽后关闭源并保留最后计数。read新增硬件挂起位与累计中断数，`overflow_mask`
+继续合并观察历史；重装/武装失败进入FAULT并可由recover_close完整恢复。
+板级`raspi4b_pmu_irq_start_reload`透传参数，自检每核等待两次独立溢出，QEMU
+每次确认挂起位后注入SPI，输出单核`interrupt_dispatches=2 gic_injected=2`、
+四核`8/8`，真机构建不注入。主机新增有限重装与反向控制，累计十八份源码/
+DTB突变，单核/四核QEMU、配置隔离和真机ARM64构建通过。证据构建851个唯一
+源文件，两个ELF无未解析符号，归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-rearm-20261222-arm64`。
+下一步仍需真机验证
+真实连续溢出、重装精度与中断延迟；无限采样、过滤器、EL0和OS perf接口未
+实现，`hardware_verified=false`，全部20类硬件目标仍未完成。

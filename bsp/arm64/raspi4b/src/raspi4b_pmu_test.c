@@ -41,9 +41,9 @@ struct pmu_test_cpu_s
   uint64_t events;
   uint64_t group_events;
   unsigned int interrupt_dispatches;
+  unsigned int injected_interrupts;
   bool overflow_seen;
   bool interrupt_overflow_seen;
-  bool interrupt_injected;
   int error;
 };
 
@@ -206,6 +206,7 @@ static int pmu_test_group_irq(struct armv8_pmu_s *pmu,
     };
   struct armv8_pmu_group_values_s values;
   struct raspi4b_pmu_irq_s *owner = &g_pmu_test_irq[cpu];
+  uint64_t reload_value[ARMV8_PMU_MAX_COUNTERS] = { 0 };
   uint64_t frequency = pmu_test_timer_frequency();
   uint64_t start;
   int cleanup;
@@ -222,6 +223,8 @@ static int pmu_test_group_irq(struct armv8_pmu_s *pmu,
       events[1].event = ARMV8_PMU_EVENT_INSTRUCTIONS;
     }
 
+  reload_value[0] = UINT64_MAX - 8191u;
+
   ret = raspi4b_pmu_irq_attach(owner, pmu,
                                g_pmu_test_resources.interrupts[cpu]);
   if (ret < 0)
@@ -229,30 +232,30 @@ static int pmu_test_group_irq(struct armv8_pmu_s *pmu,
       return ret;
     }
 
-  ret = raspi4b_pmu_irq_start(owner, events, 2, 1u);
+  ret = raspi4b_pmu_irq_start_reload(owner, events, 2, 1u, 1u, 1u,
+                                     reload_value);
   if (ret == 0)
     {
       start = pmu_test_timer_counter();
 #ifdef CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP
-      while (ret == 0 && !owner->fault &&
+      while (ret == 0 && !owner->fault && owner->dispatches < 2 &&
              pmu_test_timer_counter() - start < frequency / 2u)
         {
           struct armv8_pmu_group_values_s sample;
 
           ret = raspi4b_pmu_irq_read(owner, &sample);
-          if (ret == 0 && (sample.overflow_mask & 1u) != 0)
+          if (ret == 0 && (sample.pending_mask & 1u) != 0 &&
+              sample.interrupts == state->injected_interrupts)
             {
               up_trigger_irq((int)owner->irq,
                              (cpu_set_t)(1u << cpu));
-              state->interrupt_injected = true;
-              start = pmu_test_timer_counter();
-              break;
+              state->injected_interrupts++;
             }
 
           __asm__ volatile ("yield");
         }
 #endif
-      while ((owner->overflow_mask & 1u) == 0 && !owner->fault &&
+      while (owner->dispatches < 2 && !owner->fault &&
              pmu_test_timer_counter() - start < frequency / 2u)
         {
           __asm__ volatile ("yield");
@@ -262,7 +265,7 @@ static int pmu_test_group_irq(struct armv8_pmu_s *pmu,
         {
           ret = owner->last_error;
         }
-      else if ((owner->overflow_mask & 1u) == 0)
+      else if (owner->dispatches < 2)
         {
           ret = -ETIME;
         }
@@ -272,8 +275,9 @@ static int pmu_test_group_irq(struct armv8_pmu_s *pmu,
           ret = raspi4b_pmu_irq_read(owner, &values);
           if (ret == 0 &&
               ((values.overflow_mask & 1u) == 0 ||
-               values.counts[1] == 0 || owner->dispatches != 1 ||
-               owner->handled != 1 || owner->errors != 0))
+               values.counts[1] == 0 || values.interrupts != 2 ||
+               owner->dispatches != 2 || owner->handled != 2 ||
+               owner->errors != 0))
             {
               ret = -EIO;
             }
@@ -285,7 +289,8 @@ static int pmu_test_group_irq(struct armv8_pmu_s *pmu,
           ret = cleanup;
         }
       if (ret == 0 &&
-          ((values.overflow_mask & 1u) == 0 || values.counts[1] == 0))
+          ((values.overflow_mask & 1u) == 0 || values.counts[1] == 0 ||
+           values.interrupts != 2))
         {
           ret = -EIO;
         }
@@ -607,10 +612,7 @@ int raspi4b_pmu_selftest(struct raspi4b_pmu_test_result_s *result)
           interrupt_overflows++;
         }
       interrupt_dispatches += g_pmu_test_cpu[cpu].interrupt_dispatches;
-      if (g_pmu_test_cpu[cpu].interrupt_injected)
-        {
-          injected_interrupts++;
-        }
+      injected_interrupts += g_pmu_test_cpu[cpu].injected_interrupts;
     }
 
   if (ret == 0 && (result->started_cpus != ((1u << configured) - 1u) ||

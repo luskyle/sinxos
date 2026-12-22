@@ -413,7 +413,7 @@ bash tests/test_rpi4b_dtinfo_inputs.sh
 | `irq/run_gicv2_decode_tests.sh` | 主机模拟 GICv2 寄存器，验证 IRQ/FIQ 对特殊 ID 1020–1023 不分发、不写 EOI/停用；普通 SGI 保留完整确认值和两种 EOI 模式顺序。不是物理特殊中断注入。 |
 | `irq/run_gicv2_dist_tests.sh` | 主机寄存器桩与 UBSan 测试真实 GICv2 分发器实现：检查优先级、SPI 亲和性及 SGI 边界，单核/SMP 与安全/非安全分支，最高位掩码及加锁；双线程模拟相邻优先级并发更新。 |
 | `smp/run_tests.sh` | 主机 ASan/UBSan 测试 Pi 4B spin-table 槽位计算：CPU1..3 精确指向 `0xe0/0xe8/0xf0`，拒绝 CPU0/越界/配置外/空输出/未对齐/溢出且失败不改写入；两份错误源码突变都编译成功并被断言拒绝。 |
-| `pmu/run_tests.sh` | 主机状态机测试 PMU 探测、周期/单事件/多槽位分组、事件能力校验、轮询与中断溢出、PMCR/计数/类型/使能/溢出保存恢复、跨 CPU 拒绝和显式 FAULT 恢复；单独测试 Pi 4B IRQ 适配器的单核/SMP 路由、立即中断、失败屏蔽与恢复；DTB 夹具及当前 Pi 4B DTB 测试 `/arm-pmu` 资源，十三份错误源码突变编译后被断言拒绝。 |
+| `pmu/run_tests.sh` | 主机状态机测试 PMU 探测、周期/单事件/多槽位分组、有限重装与重复溢出、事件能力校验、PMCR/计数/类型/使能/溢出保存恢复、跨 CPU 拒绝和显式 FAULT 恢复；单独测试 Pi 4B IRQ 适配器的单核/SMP 路由、立即中断、重装、失败屏蔽与恢复；DTB 夹具及当前 Pi 4B DTB 测试 `/arm-pmu` 资源，十八份错误源码突变编译后被断言拒绝。 |
 | `shell/run_input_tests.sh` | 主机端输入层测试，检查 CR/LF/CRLF、行长边界、超长后的编辑与历史记录；命令执行器使用测试桩。 |
 | `fs/run_identity_tests.sh` | 使用真实 VFS 头和实现检查文件身份比较、无效描述符、后端错误透传、不支持时的 ENOSYS，以及失败/成功后的文件引用释放；覆盖有/无挂载点及有/无引用计数的构建。后端比较使用测试桩，真实 TMPFS/FAT 另由 QEMU 验证。 |
 | `fs/run_path_tests.sh` | 使用真实路径规范化、`inode_find` 和 `lib_realpath`，在有/无符号链接配置中验证相对及点路径、根钳制、目录链接父级、末尾链接不跟随、缺失/非目录前缀、长度与分配失败；检查失败不进入搜索、分配释放、`errno` 保持及目录检查不在 inode 锁内。目录和链接查询使用测试桩。 |
@@ -3122,29 +3122,30 @@ ARM PMUv3 计数回归（2026-12-22）：`tests/pmu/test_armv8_pmu.c`直接链�
 真实`drivers/perf/armv8_pmu.c`，用可控寄存器模型覆盖未初始化/参数/状态错误、
 跨 CPU 使用、探测版本和字段、启动前后寄存器保存、周期读取、停止恢复、
 `PMCEID` 事件准入、单事件与最多31个槽位分组、`PMINTENSET/PMINTENCLR`
-整组武装和一次确认、只清命中溢出位、`PMOVSCLR/PMOVSSET`恢复、启动写失败
-回滚、回滚持续失败、读取/中断/停止故障后的 FAULT 与同核显式恢复、失败不
-发布输出以及边界版本。`test_raspi4b_pmu_irq.c`测试 Pi 4B适配器的独占
-attach、GIC启用顺序、立即到达的中断、虚假/读写失败屏蔽、停止前掩码、SMP
-affinity、detach和recover_close；单核与SMP两种编译均通过。
+整组武装确认、有限重装及重复溢出、只清命中溢出位、硬件挂起/累计观察/中断
+次数分离、`PMOVSCLR/PMOVSSET`恢复、启动写失败回滚、回滚持续失败、读取/
+中断/停止故障后的 FAULT 与同核显式恢复、失败不发布输出以及边界版本。
+`test_raspi4b_pmu_irq.c`测试 Pi 4B适配器的独占attach、GIC启用顺序、立即
+到达的中断、有限重装、虚假/读写失败屏蔽、停止前掩码、SMP affinity、
+detach和recover_close；单核与SMP两种编译均通过。
 `test_raspi4b_pmu.c`以 DTB 夹具和实际 Pi 4B DTB 验证`/arm-pmu`节点、
 Cortex-A72/PMUv3 compatible、四个中断、四 CPU affinity与禁止MMIO `reg`，
 并拒绝对应字段的逐项破坏。丢失PMCR/周期/事件/分组计数、丢失PMINTEN或
 溢出恢复、错误`PMCEID1`映射、过宽清除、漏记中断溢出、故障时漏屏蔽GIC、
-过晚武装owner、遗漏SMP路由恢复及DTB中断检查共十三份源码突变均编译成功
-并由断言拒绝。
+过晚武装owner、遗漏SMP路由恢复、丢失重装值/重装使能/重装上限/中断计数、
+适配器漏传重装参数及DTB中断检查共十八份源码突变均编译成功并由断言拒绝。
 
 `--qemu --pmu-test`在单核QEMU输出`cpus=0x00000001 started=0x00000001
-configured=1`和正周期/单事件/分组计数，`overflows=1 group_cpus=1
-interrupt_overflows=1 interrupt_dispatches=1 gic_injected=1 error=0`；
-`--qemu --smp --pmu-test`对应四核掩码`0x0000000f`及相同的每核中断结果。
+configured=1`和正周期/单事件/分组计数，每核完成两次溢出中断：
+`overflows=1 group_cpus=1 interrupt_overflows=1 interrupt_dispatches=2
+gic_injected=2 error=0`；`--qemu --smp --pmu-test`对应四核掩码
+`0x0000000f`、`interrupt_dispatches=8 gic_injected=8`。
 QEMU的BCM2838模型把PMU线接各核PPI7，而Pi 4B DTB是SPI48–51，所以
 `gic_injected`明确表示：先确认PMU计数实际溢出，再由QEMU分支触发对应SPI
 pending；这验证GIC路由、处理器、确认和恢复，不验证QEMU中不存在的直连
-PMU线。真机配置不编译注入分支并等待真实溢出中断。当前仍是每会话一次的
-整组确认，不提供自动重装、过滤器、EL0或OS perf接口；QEMU报告PMUv1，
-不能据此断言A72真机几何和长期行为。真机配置`--pmu-test` ARM64构建/链接
-通过；证据构建编入851个唯一源文件，QEMU evidence与真机配置ELF的`nm -u`
-均为空，真机镜像反汇编不含QEMU SPI注入调用。证据归档于
-`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-group-irq-20261222-arm64`；
+PMU线。真机配置不编译注入分支并等待真实溢出中断。重装次数由会话语义限定，
+当前不提供无限采样、过滤器、EL0或OS perf接口；QEMU报告PMUv1，不能据此
+断言A72真机几何和长期行为。真机配置`--pmu-test` ARM64构建/链接通过；
+证据构建编入851个唯一源文件，两个ELF的`nm -u`均为空，归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-rearm-20261222-arm64`；
 真机验收仍待完成，`hardware_verified=false`。

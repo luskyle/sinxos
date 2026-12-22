@@ -403,6 +403,35 @@ int main(void)
   reset_fake();
   prepare_pmu(&pmu, 0);
   memset(&owner, 0, sizeof(owner));
+  {
+    uint64_t reload[FAKE_COUNTERS] = { 0 };
+
+    reload[0] = UINT64_C(0x3000);
+    assert(raspi4b_pmu_irq_attach(&owner, &pmu, 48) == 0);
+    assert(raspi4b_pmu_irq_start_reload(&owner, events, 2, 1, 1, 1,
+                                        reload) == 0);
+    g_fake.regs[ARMV8_PMU_REG_PMOVSCLR] |= UINT64_C(1);
+    assert(dispatch_irq() == 0);
+    assert(owner.dispatches == 1 && owner.handled == 1 &&
+           owner.overflow_mask == 1u &&
+           g_fake.count[0] == UINT64_C(0x3000) &&
+           (g_fake.regs[ARMV8_PMU_REG_PMINTENSET] & UINT64_C(1)) != 0);
+    g_fake.count[0] = UINT64_C(0x222);
+    g_fake.regs[ARMV8_PMU_REG_PMOVSCLR] |= UINT64_C(1);
+    assert(dispatch_irq() == 0);
+    assert(owner.dispatches == 2 && owner.handled == 2 &&
+           owner.overflow_mask == 1u &&
+           g_fake.count[0] == UINT64_C(0x222) &&
+           (g_fake.regs[ARMV8_PMU_REG_PMINTENSET] & UINT64_C(1)) == 0);
+    assert(raspi4b_pmu_irq_stop(&owner, &values) == 0 &&
+           values.interrupts == 2 && (values.overflow_mask & 1u) != 0);
+    assert(raspi4b_pmu_irq_close(&owner) == 0);
+    assert_core_restored();
+  }
+
+  reset_fake();
+  prepare_pmu(&pmu, 0);
+  memset(&owner, 0, sizeof(owner));
   assert(raspi4b_pmu_irq_attach(&owner, &pmu, 48) == 0);
   events[1].event = 5;
   assert(raspi4b_pmu_irq_start(&owner, events, 2, 1) == -ENOTSUP);

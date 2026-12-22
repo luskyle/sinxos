@@ -150,13 +150,31 @@ mutations = {
         "pmu->group_interrupt_observed |= hit;",
         "(void)hit;",
     ),
+    "lost-event-reload": (
+        "pmu->group_reload_value[counter]);",
+        "0);",
+    ),
+    "lost-event-rearm": (
+        "pmu->group_interrupt_armed = next_armed;",
+        "pmu->group_interrupt_armed = 0;",
+    ),
+    "unbounded-event-rearm": (
+        "pmu->group_reload_remaining--;",
+        "(void)0;",
+    ),
+    "lost-interrupt-count": (
+        "pmu->group_interrupt_count++;",
+        "(void)0;",
+    ),
 }
 for name, (old, new) in mutations.items():
     assert source.count(old) == 1, (name, source.count(old))
     (out / f"{name}.c").write_text(source.replace(old, new, 1))
 PY
 for mutation in lost-group-interrupt lost-group-count \
-                overbroad-group-interrupt lost-observed-overflow; do
+                overbroad-group-interrupt lost-observed-overflow \
+                lost-event-reload lost-event-rearm unbounded-event-rearm \
+                lost-interrupt-count; do
   "${cc}" "${common[@]}" "${root}/tests/pmu/test_armv8_pmu.c" \
     "${tmp}/${mutation}.c" -o "${tmp}/${mutation}"
   if ! expect_assert_failure "${tmp}/${mutation}" \
@@ -204,12 +222,18 @@ mutations = {
         "up_affinity_irq((int)owner->irq, (cpu_set_t)1u);",
         "(void)owner;",
     ),
+    "lost-adapter-reload": (
+        "interrupt_mask, reload_mask,\n"
+        "                                     reload_limit, reload_value);",
+        "interrupt_mask, reload_mask & 0u,\n"
+        "                                     reload_limit, reload_value);",
+    ),
 }
 for name, (old, new) in mutations.items():
     assert source.count(old) >= 1, name
     (out / f"{name}.c").write_text(source.replace(old, new, 1))
 PY
-for mutation in leak-gic-on-fault early-gic-enable; do
+for mutation in leak-gic-on-fault early-gic-enable lost-adapter-reload; do
   "${cc}" "${common[@]}" "${root}/tests/pmu/test_raspi4b_pmu_irq.c" \
     "${root}/drivers/perf/armv8_pmu.c" "${tmp}/${mutation}.c" \
     -o "${tmp}/${mutation}"
