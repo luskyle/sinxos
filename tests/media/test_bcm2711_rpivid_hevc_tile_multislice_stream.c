@@ -245,7 +245,7 @@ int main(int argc, char **argv)
   assert(phase2.count == 80 && phase2.num_rows == 4);
   assert(bcm2711_rpivid_command_reset(&command) == 0);
 
-  slices[1].slice_segment_address = 5;
+  slices[1].slice_segment_address = 0;
   assert(bcm2711_rpivid_hevc_picture_command_count(
            &sps, &pps, packets, 4) == 0 &&
          bcm2711_rpivid_hevc_picture_append(
@@ -375,5 +375,37 @@ int main(int argc, char **argv)
            &command, NULL, &sps, &pps, dependent_packets, 2, &plan) ==
            -EINVAL && command.count == 0);
   assert(bcm2711_rpivid_command_close(&command) == 0);
+
+  struct bcm2711_rpivid_hevc_slice_s second_independent = slices[1];
+  struct bcm2711_rpivid_hevc_slice_packet_s independent_packets[2];
+
+  second_independent.dependent_slice_segment = false;
+  second_independent.slice_type = 2;
+  second_independent.slice_segment_address = 1;
+  second_independent.num_entry_point_offsets = 3;
+  independent_packets[0] = packets[0];
+  independent_packets[0].dma_address = UINT64_C(0x200000);
+  independent_packets[1].slice = &second_independent;
+  independent_packets[1].nal = slice_nals[1]->data;
+  independent_packets[1].dma_address = UINT64_C(0x201000);
+  assert(bcm2711_rpivid_hevc_picture_command_count(
+           &sps, &pps, independent_packets, 2) == 144);
+  memset(&command, 0, sizeof(command));
+  assert(bcm2711_rpivid_command_initialize(&command, &ops, NULL, commands,
+                                           UINT64_C(0x100000),
+                                           sizeof(commands)) == 0);
+  assert(bcm2711_rpivid_hevc_picture_append(
+           &command, NULL, &sps, &pps, independent_packets, 2, &plan) == 0 &&
+         command.count == 144);
+  assert(command_value(commands, 59) == 1 &&
+         command_offset(commands, 111) == BCM2711_RPIVID_CMD_REG_SLICESTART &&
+         command_value(commands, 111) == 1 &&
+         command_offset(commands, 112) == BCM2711_RPIVID_CMD_REG_TILESTART &&
+         command_value(commands, 112) == 0 &&
+         command_value(commands, 114) == UINT32_C(0x00010003) &&
+         command_value(commands, 118) == 1 &&
+         command_value(commands, 143) == UINT32_C(0x000c00e1));
+  assert(bcm2711_rpivid_command_reset(&command) == 0 &&
+         bcm2711_rpivid_command_close(&command) == 0);
   return 0;
 }

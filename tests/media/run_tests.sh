@@ -1318,9 +1318,9 @@ mutations = {
         "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_CONTROL,\n"
         "                 0u);",
     ),
-    "tile-picture-accept-nonorigin": (
-        "          if (raster == address)",
-        "          if (address >= raster && address < raster + pps->tile_column_width[x])",
+    "tile-picture-reject-same-tile": (
+        "               (tile_index < states[index - 1u].start_tile ||",
+        "               (tile_index <= states[index - 1u].start_tile ||",
     ),
     "tile-picture-accept-missing-entry-points": (
         "      if (slice->num_entry_point_offsets != states[index].tile_count - 1u)",
@@ -1334,7 +1334,7 @@ PY
 for mutation in tile-picture-wrong-slice-id tile-picture-wrong-tilestart \
   tile-picture-wrong-begintileend tile-picture-wrong-boundary-status \
   tile-picture-wrong-step-status tile-picture-wrong-step-transfer \
-  tile-picture-wrong-step-control tile-picture-accept-nonorigin \
+  tile-picture-wrong-step-control tile-picture-reject-same-tile \
   tile-picture-accept-missing-entry-points; do
   "${cc}" "${common[@]}" \
     "${root}/tests/media/test_bcm2711_rpivid_hevc_tile_multislice_stream.c" \
@@ -1719,4 +1719,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/DEPENDENT-TILE/runner/real-stream and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/DEPENDENT-TILE/TILE-INNER-START/runner/real-stream and resource host tests passed.\n'
