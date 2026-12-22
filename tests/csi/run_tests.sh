@@ -780,6 +780,10 @@ service_mutations = {
         "if (service->camera.resources.csi_index != service->csi_index)",
         "if (false)",
     ),
+    "accept-invalid-auto-csi": (
+        "if (service->camera.resources.csi_index >= 2u)",
+        "if (false)",
+    ),
 }
 for name, (old, new) in service_mutations.items():
     if old not in service_source:

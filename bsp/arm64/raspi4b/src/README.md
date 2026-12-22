@@ -385,3 +385,14 @@ probe供电/I²C访问；随后初始化固定池、识别并配置传感器、�
 反向控制；完整ARM64配置877对象，强制服务/设备/绑定ELF零未解析符号，默认
 镜像无新增符号。尚无boot自动入口、真实节点运行、实际摄像头DMA/中断队列、
 连续帧或真机ID/模式/像素验收，`hardware_verified=false`。
+
+摄像头显式启动镜像阶段（2026-12-23）：新增默认关闭的
+`RASPI4B_CAMERA_CAPTURE_BOOT` 与构建入口`--camera-boot`。服务配置支持
+`CSI_AUTO`，首次启动后只接受overlay给出的CSI0/1；专用镜像的late init在PM/
+固件设备初始化之后调用服务，使用250..500MHz连续VPU契约和2帧工作区，识别/
+配置传感器后注册`/dev/camera0`，不启动stream或采集。成功/失败输出明确标记
+`visual=unverified`，失败不掩盖可能保留的硬件/工作区。构建脚本补齐PM watchdog、
+固件、I²C、pinctrl、Unicam与摄像头全部依赖，并明确拒绝QEMU。主机回归通过，
+专用镜像875个编译单元、零未解析符号，默认镜像无摄像头服务符号或CAMERA0
+字符串；已验证board late init确实调用服务。尚无真机上电、ID/模式、VFS读帧、
+连续帧或像素验收，`hardware_verified=false`。

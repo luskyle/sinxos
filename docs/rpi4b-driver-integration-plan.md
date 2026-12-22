@@ -3201,3 +3201,14 @@ binding→池→Unicam→probe→工作区顺序关闭；任一失败保留剩�
 877对象，强制服务/设备/绑定ELF零未解析，默认镜像无新增符号。下一步仍需
 显式boot/命令入口、真实heap与DMA工作区运行证据、DMA/GIC帧队列和完整
 V4L2 ABI，之后才能进行真机ID/模式/连续帧/像素验收。
+
+2026-12-23 摄像头显式启动入口：服务配置增加`CSI_AUTO`，仅接受overlay解析出
+的CSI0/1；新增默认关闭的`RASPI4B_CAMERA_CAPTURE_BOOT`和构建脚本
+`--camera-boot`。脚本补齐PM watchdog、固件/I²C/pinctrl/Unicam/摄像头全部
+依赖并拒绝QEMU；late init在PM与固件设备初始化完成后启动两帧服务并打印
+`CAMERA0 REGISTERED`，启动路径不stream/不采集，失败打印可能保留状态。主机
+新增2份自动CSI反向控制，总回归291场景/47份反向控制；专用flat镜像875个
+编译单元、零未解析，反汇编确认board late init调用服务，普通镜像无服务符号、
+CAMERA0字符串或未解析符号。下一步需在受控Pi 4B上运行该专用镜像，记录GPIO/
+I²C/ID/模式与`/dev/camera0`首帧读结果和失败恢复；随后实现DMA/GIC中断帧队列
+与完整V4L2 ABI，仍不能宣称摄像头或全硬件完成。

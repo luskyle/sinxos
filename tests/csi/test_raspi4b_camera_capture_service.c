@@ -342,6 +342,7 @@ int raspi4b_camera_capture_dev_initialize(
   binding->camera = camera;
   binding->unicam = unicam;
   binding->pool = pool;
+  binding->csi_index = unicam->csi_index;
   binding->user_index = -1;
   binding->ready = true;
   binding->capture.identity = &binding->capture;
@@ -490,6 +491,15 @@ static void test_validation_start_and_close(void)
   assert(g_event_count == 0u && service.identity == NULL);
 
   c = config();
+  c.csi_index = RASPI4B_CAMERA_CAPTURE_SERVICE_CSI_AUTO;
+  assert(raspi4b_camera_capture_service_start(&service, &c) == 0);
+  assert(service.csi_index == 1u &&
+         service.binding.csi_index == 1u &&
+         service.unicam.csi_index == 1u);
+  assert(raspi4b_camera_capture_service_close(&service) == 0);
+
+  model_reset();
+  c = config();
   assert(raspi4b_camera_capture_service_start(&service, &c) == 0);
   assert(service.ready && !service.fault && service.identity == &service &&
          service.workspace == TEST_WORKSPACE && service.workspace_size == 384u &&
@@ -541,6 +551,16 @@ static void test_pre_hardware_failures(void)
 
   model_reset();
   g_camera_csi_index = 0u;
+  memset(&service, 0, sizeof(service));
+  assert(raspi4b_camera_capture_service_start(&service, &c) == -EINVAL);
+  assert(service.identity == NULL && g_event_count == 2u &&
+         g_events[0] == EVENT_PROBE_INITIALIZE &&
+         g_events[1] == EVENT_PROBE_RECOVER && g_allocate_calls == 0u);
+
+  model_reset();
+  g_camera_csi_index = 2u;
+  c = config();
+  c.csi_index = RASPI4B_CAMERA_CAPTURE_SERVICE_CSI_AUTO;
   memset(&service, 0, sizeof(service));
   assert(raspi4b_camera_capture_service_start(&service, &c) == -EINVAL);
   assert(service.identity == NULL && g_event_count == 2u &&

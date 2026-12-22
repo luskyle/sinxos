@@ -332,6 +332,18 @@ config RASPI4B_CAMERA_CAPTURE_SERVICE
 	  access. Healthy close and partial/fault recovery retain every uncleaned
 	  object and defer freeing the DMA workspace until hardware is closed.
 
+config RASPI4B_CAMERA_CAPTURE_BOOT
+	bool "Register /dev/camera0 during explicit Pi 4B late initialization"
+	depends on RASPI4B_CAMERA_CAPTURE_SERVICE
+	default n
+	help
+	  Start the owned camera capture service with the auto-selected CSI index,
+	  two fixed frames and the 250..500 MHz continuous VPU contract, then
+	  register /dev/camera0. The boot path identifies/configures the sensor but
+	  starts no stream or frame until an explicit read. Failure attempts
+	  recovery and prints an unverified status instead of hiding retained
+	  hardware. Enable only in dedicated flat images.
+
 config RASPI4B_V3D
 	bool "Probe BCM2711 V3D 4.2 hardware identity"
 	depends on RASPI4B_V3D_RESOURCES && BCM2711_V3D

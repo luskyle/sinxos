@@ -164,7 +164,9 @@ int raspi4b_camera_capture_service_start(
   if (service == NULL || config == NULL || config->path == NULL ||
       config->path[0] != '/' || config->parent_minimum_hz == 0 ||
       config->parent_minimum_hz > config->parent_maximum_hz ||
-      config->csi_index >= 2u || config->frame_count < 1u ||
+      (config->csi_index >= 2u &&
+       config->csi_index != RASPI4B_CAMERA_CAPTURE_SERVICE_CSI_AUTO) ||
+      config->frame_count < 1u ||
       config->frame_count > BCM2835_CAMERA_BUFFER_MAX ||
       strlen(config->path) >= sizeof(service->path))
     {
@@ -190,7 +192,16 @@ int raspi4b_camera_capture_service_start(
     {
       goto fail;
     }
-  if (service->camera.resources.csi_index != service->csi_index)
+  if (service->csi_index == RASPI4B_CAMERA_CAPTURE_SERVICE_CSI_AUTO)
+    {
+      if (service->camera.resources.csi_index >= 2u)
+        {
+          ret = -EINVAL;
+          goto fail;
+        }
+      service->csi_index = service->camera.resources.csi_index;
+    }
+  else if (service->camera.resources.csi_index != service->csi_index)
     {
       ret = -EINVAL;
       goto fail;

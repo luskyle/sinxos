@@ -10553,3 +10553,17 @@ RECOVER ioctl报告状态/清除可恢复故障，普通失败读取保留最后
 `raspi4b-cli`库/镜像不包含新增符号。尚无boot节点、实际静态工作区映射、DMA/
 IRQ帧队列、完整V4L2、连续帧或真机摄像头ID/模式/像素验收，
 `hardware_verified=false`。
+
+2026-12-23 摄像头显式启动镜像：服务增加`CSI_AUTO`并拒绝overlay之外的CSI，
+新增默认关闭`RASPI4B_CAMERA_CAPTURE_BOOT`及`--camera-boot`。专用镜像在late init
+的PM/固件初始化完成后启动两帧工作区服务，识别/配置传感器并注册
+`/dev/camera0`，启动时不stream或采集；成功/失败均标记`visual=unverified`，
+脚本拒绝QEMU。主机新增自动CSI正反用例后为291场景/47份反向控制；专用ARM64
+flat镜像875个唯一编译单元、零未解析符号，反汇编确认
+`board_late_initialize`调用`raspi4b_camera_capture_service_start`，ELF/raw
+SHA-256为
+`a55fe200438f5384e2f4ebd115aec8ba5bc11ef59539c94f74a198552f3aed4e` /
+`5b3406e5816c5092662ec3f895c7d0749e47e8d678baa993edf8034fb706f27e`。默认
+`raspi4b-cli`镜像无摄像头服务符号、CAMERA0字符串或未解析符号。专用镜像尚未
+在真机运行，heap工作区、供电与I²C、IMX219/OV5647 ID/模式、VFS首帧/连续帧、
+DMA/GIC队列、完整V4L2和物理像素均未验收，`hardware_verified=false`。

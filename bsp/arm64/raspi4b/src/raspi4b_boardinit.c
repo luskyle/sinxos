@@ -14,6 +14,22 @@
 #  include "sinxos/arch/arch.h"
 #  include "raspi4b_framebuffer_dev.h"
 #endif
+#ifdef CONFIG_RASPI4B_CAMERA_CAPTURE_BOOT
+#  include "sinxos/arch/arch.h"
+#  include "raspi4b_camera_capture_service.h"
+static struct raspi4b_camera_capture_service_s g_camera_capture_service;
+static const struct raspi4b_camera_capture_service_config_s
+  g_camera_capture_config =
+  {
+    .parent_minimum_hz =
+      RASPI4B_CAMERA_CAPTURE_SERVICE_PARENT_MIN_HZ,
+    .parent_maximum_hz =
+      RASPI4B_CAMERA_CAPTURE_SERVICE_PARENT_MAX_HZ,
+    .csi_index = RASPI4B_CAMERA_CAPTURE_SERVICE_CSI_AUTO,
+    .frame_count = RASPI4B_CAMERA_CAPTURE_SERVICE_DEFAULT_FRAMES,
+    .path = "/dev/camera0"
+  };
+#endif
 
 #ifdef CONFIG_RASPI4B_RPIVID_DEV
 #  include "raspi4b_rpivid_dev.h"
@@ -369,6 +385,32 @@ void board_late_initialize(void)
   if (ret < 0)
     {
       raspi4b_console_error("initialize PM watchdog/power", ret);
+    }
+#endif
+
+#ifdef CONFIG_RASPI4B_CAMERA_CAPTURE_BOOT
+  ret = raspi4b_camera_capture_service_start(
+    &g_camera_capture_service, &g_camera_capture_config);
+  if (ret < 0)
+    {
+      raspi4b_console_error("register /dev/camera0", ret);
+      const char *failed =
+        "CAMERA0 REGISTER FAIL state=unknown_or_retained "
+        "recovery=reboot-required visual=unverified\n";
+      while (*failed != '\0')
+        {
+          up_putc(*failed++);
+        }
+    }
+  else
+    {
+      const char *registered =
+        "CAMERA0 REGISTERED /dev/camera0 frames=2 stream=explicit "
+        "visual=unverified\n";
+      while (*registered != '\0')
+        {
+          up_putc(*registered++);
+        }
     }
 #endif
 

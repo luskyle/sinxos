@@ -2327,6 +2327,19 @@ ARM64库/普通ELF/镜像/强制四API ELF通过，普通镜像无上层或maste
 尚无BSP启动注册、实际platform/clock/pin provider或真机I²C外设验收，
 `hardware_verified=false`。
 
+摄像头专用启动镜像回归（2026-12-23）：服务新增`CSI_AUTO`，验证从overlay资源
+选择CSI0/1并拒绝非法索引；新增`RASPI4B_CAMERA_CAPTURE_BOOT`/
+`--camera-boot`，在late init的PM/固件初始化之后启动服务、注册`/dev/camera0`
+且不自动stream，QEMU组合被脚本拒绝。补充自动CSI和非法自动CSI两份源码反向
+控制后，总回归仍为291个CSI/DSI场景、47份编译成功反向控制。真机flat专用镜像
+含875个唯一编译单元、零未解析符号，反汇编确认`board_late_initialize`直接调用
+`raspi4b_camera_capture_service_start`，ELF/raw SHA-256为
+`a55fe200438f5384e2f4ebd115aec8ba5bc11ef59539c94f74a198552f3aed4e` /
+`5b3406e5816c5092662ec3f895c7d0749e47e8d678baa993edf8034fb706f27e`。
+默认`raspi4b-cli`镜像无摄像头服务符号、CAMERA0字符串或未解析符号。仍未在真机
+执行该镜像，未验证heap工作区、摄像头ID/模式、VFS读帧或像素，
+`hardware_verified=false`。
+
 Pi 4B摄像头电源与I²C探测回归（2026-12-23）：`tests/csi/run_tests.sh`新增真实
 `raspi4b_camera_probe.c`与传感器transport组合，注入expgpio、I²C board和I²C
 寄存器模型，覆盖GPIO原值/配置校验、按需上电回读、I²C通道与连续VPU范围传递、

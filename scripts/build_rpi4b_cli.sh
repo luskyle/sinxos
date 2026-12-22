@@ -189,6 +189,7 @@ RPIVID_DEV=0
 I2C_BOOT=0
 SPI_BOOT=0
 I2S_BOOT=0
+CAMERA_BOOT=0
 I2S_TONE=0
 RNG_BOOT=0
 THERMAL_BOOT=0
@@ -252,6 +253,7 @@ while [[ $# -gt 0 ]]; do
     --i2c-boot) I2C_BOOT=1; shift ;;
     --spi-boot) SPI_BOOT=1; shift ;;
     --i2s-boot) I2S_BOOT=1; shift ;;
+    --camera-boot) CAMERA_BOOT=1; shift ;;
     --i2s-tone) I2S_TONE=1; shift ;;
     --rng-boot) RNG_BOOT=1; shift ;;
     --thermal-boot) THERMAL_BOOT=1; shift ;;
@@ -509,6 +511,10 @@ if [[ "${SPI_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
 fi
 if [[ "${I2S_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
   printf 'I2S boot registration is not available in QEMU builds.\n' >&2
+  exit 1
+fi
+if [[ "${CAMERA_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf 'Camera boot registration is not available in QEMU builds.\n' >&2
   exit 1
 fi
 if [[ "${I2S_TONE}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
@@ -1148,6 +1154,44 @@ if [[ "${I2S_BOOT}" -eq 1 ]]; then
                  "CONFIG_FIRMWARE_CLOCK=y"
                  "CONFIG_FIRMWARE_RESET=y"
                  "CONFIG_BCM2711_CPRMAN=y")
+fi
+if [[ "${CAMERA_BOOT}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-camera-boot"
+  CONFIG_LINES+=("CONFIG_I2C_DRIVER=y"
+                 "CONFIG_BCM2711_BSC=y"
+                 "CONFIG_BCM2711_BSC_MASTER=y"
+                 "CONFIG_BCM2711_PINCTRL=y"
+                 "CONFIG_RASPI4B_PINCTRL=y"
+                 "CONFIG_RASPI4B_I2C_RESOURCES=y"
+                 "CONFIG_RASPI4B_I2C_BUS=y"
+                 "CONFIG_RASPI4B_I2C_BOARD=y"
+                 "CONFIG_RASPI4B_FIRMWARE=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_GPIO_LED=y"
+                 "CONFIG_REGULATOR_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y"
+                 "CONFIG_RASPI4B_PM=y"
+                 "CONFIG_BCM2835_PM_WDT=y"
+                 "CONFIG_BCM2835_PM_WDT_DEV=y"
+                 "CONFIG_BCM2835_PM_WDT_GUARD=y"
+                 "CONFIG_RASPI_FIRMWARE_POWER=y"
+                 "CONFIG_RASPI4B_CSI_DSI_RESOURCES=y"
+                 "CONFIG_BCM2835_CAMERA_SENSOR=y"
+                 "CONFIG_RASPI4B_CAMERA_SENSOR_RESOURCES=y"
+                 "CONFIG_RASPI4B_CAMERA_PROBE=y"
+                 "CONFIG_RASPI4B_CAMERA_CAPTURE=y"
+                 "CONFIG_BCM2835_UNICAM=y"
+                 "CONFIG_BCM2835_UNICAM_DEVICE=y"
+                 "CONFIG_RASPI4B_UNICAM_NATIVE=y"
+                 "CONFIG_RASPI4B_UNICAM=y"
+                 "CONFIG_BCM2835_CAMERA_BUFFER_POOL=y"
+                 "CONFIG_BCM2835_CAMERA_CAPTURE_DEV=y"
+                 "CONFIG_RASPI4B_CAMERA_CAPTURE_DEV=y"
+                 "CONFIG_RASPI4B_CAMERA_CAPTURE_SERVICE=y"
+                 "CONFIG_RASPI4B_CAMERA_CAPTURE_BOOT=y")
 fi
 if [[ "${I2S_TONE}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-i2s-tone"
