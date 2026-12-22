@@ -10751,3 +10751,10 @@ backlight/delay操作。初始化无硬件访问，验证每表最多128条、DC
 完整video回归、`--dsi` 865对象ARM64镜像及强制33 API ELF通过，默认镜像
 无面板入口。尚无具体panel表、DTB GPIO/regulator/backlight绑定、TE或真实
 时序验收，`hardware_verified=false`，全部20类硬件目标保持未完成。
+
+DSI面板时序阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-panel-20261223-arm64`，强制ELF/raw SHA-256为
+`af847e6e9a72d11ec2c0e9dbcf2f19f9128c7e52e194fa830c338fda11a6ecf0` /
+`8cb059b7e6888aec87aa0a49688488e756a04696f246db32ed55ec947bc9cd0d`；
+证据含完整video回归、7份panel反向控制、865构建步骤、33 API强制ELF及默认/普通镜像隔离，
+`hardware_verified=false`。
