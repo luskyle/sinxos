@@ -10864,3 +10864,10 @@ session走PWM recover_close。资源模型28场景及7份背光反向控制通�
 回归、`--dsi` 882对象ARM64镜像及强制75 API ELF零未解析，默认镜像无入口。
 该适配器尚未合成到DSI显示生命周期，无真实PWM周期、亮度或面板验收，
 `hardware_verified=false`，20类目标保持未完成。
+
+DSI背光阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-backlight-20261223-arm64`，强制ELF/raw SHA-256为
+`41a167d94ffe62b54f63888ddd562dc4291fd69fda71d14f4ce7a01d179f5c40` /
+`996f1a51a0d59e409768d48c99569c6e0bf9d58cfec468938b7445b7518999d3`；
+证据含完整video回归、28资源场景、7份背光反向控制、882构建步骤、75 API强制ELF及默认/普通镜像隔离，
+`hardware_verified=false`。

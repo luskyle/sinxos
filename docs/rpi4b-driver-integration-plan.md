@@ -3542,3 +3542,10 @@ channel0/1、非零纳秒周期、normal/inverted极性），禁用或错实例/
 7份反向控制全部拒绝，完整video回归、`--dsi` ARM64 882对象镜像及强制75 API
 ELF零未解析，默认镜像无入口。背光适配器尚未合入display组合，仍无真实PWM
 波形/背光验收，`hardware_verified=false`，20类目标未完成。
+
+DSI背光阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-backlight-20261223-arm64`，强制ELF/raw SHA-256为
+`41a167d94ffe62b54f63888ddd562dc4291fd69fda71d14f4ce7a01d179f5c40` /
+`996f1a51a0d59e409768d48c99569c6e0bf9d58cfec468938b7445b7518999d3`；
+证据含完整video回归、28资源场景、7份背光反向控制、882构建步骤、75 API强制ELF及默认/普通镜像隔离，
+`hardware_verified=false`。
