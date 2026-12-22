@@ -882,7 +882,16 @@ fi
 if [[ "${HVS}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-hvs"
   CONFIG_LINES+=("CONFIG_BCM2711_HVS=y"
-                 "CONFIG_RASPI4B_HVS_RESOURCES=y")
+                 "CONFIG_RASPI4B_HVS_RESOURCES=y"
+                 "CONFIG_RASPI4B_HVS=y"
+                 "CONFIG_RASPI4B_FIRMWARE=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_GPIO_LED=y"
+                 "CONFIG_REGULATOR_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y")
 fi
 if [[ "${RNG200_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"

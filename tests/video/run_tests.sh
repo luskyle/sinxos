@@ -11,6 +11,7 @@ dev_binary="$(mktemp)"
 dsi_binary="$(mktemp)"
 hvs_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
+hvs_session_binary="$(mktemp)"
 dsi_native_binary="$(mktemp)"
 dsi_session_binary="$(mktemp)"
 dsi_panel_binary="$(mktemp)"
@@ -33,6 +34,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${dsi_binary}" \
   "${hvs_binary}" \
   "${hvs_resource_binary}" \
+  "${hvs_session_binary}" \
   "${dsi_native_binary}" \
   "${dsi_session_binary}" \
   "${dsi_panel_binary}" \
@@ -122,6 +124,14 @@ if [[ -f "${base_dtb}" ]]; then
 else
   "${hvs_resource_binary}" "${hvs_fixture}"
 fi
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/clock" -I"${root}/drivers/gpu" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_hvs.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hvs.c" \
+  "${root}/drivers/gpu/bcm2711_hvs.c" -o "${hvs_session_binary}"
+"${hvs_session_binary}"
 gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
@@ -1406,6 +1416,90 @@ for name, (old, new) in hvs_resource_mutations.items():
 print(
     f'HVS resource reverse controls rejected: '
     f'{len(hvs_resource_mutations)}'
+)
+
+hvs_session_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_hvs.c'
+).read_text()
+hvs_session_mutations = {
+    'bind-inactive-hvs-resource': (
+        'if (!resources->present || !resources->active ||',
+        'if (!resources->present || false ||',
+    ),
+    'allow-unlisted-hvs-mmio': (
+        'if (offset >= UINT32_C(0x4000))',
+        'if (offset >= UINT32_C(0x0004))',
+    ),
+    'skip-hvs-clock-session-init': (
+        '  ret = firmware_clock_state_session_initialize(\n'
+        '    &session->clock_session, &session->firmware_clock,\n'
+        '    session->core_clock);',
+        '  ret = 0;',
+    ),
+    'skip-hvs-clock-session-acquire': (
+        'ret = firmware_clock_state_session_acquire(&session->clock_session);',
+        'ret = 0;',
+    ),
+    'claim-hardware-before-framebuffer-check': (
+        '  ret = bcm2711_hvs_validate_framebuffer(&session->controller.config,\n'
+        '                                         framebuffer);\n'
+        '  if (ret < 0)\n'
+        '    {\n'
+        '      return ret;\n'
+        '    }',
+        '  (void)framebuffer;',
+    ),
+    'skip-hvs-stop-before-clock-restore': (
+        'ret = bcm2711_hvs_stop(&session->controller);',
+        'ret = 0;',
+    ),
+    'skip-firmware-clock-restore': (
+        'ret = firmware_clock_state_session_restore(&session->clock_session);',
+        'ret = 0;',
+    ),
+    'skip-hvs-fault-recovery': (
+        'ret = bcm2711_hvs_recover_close(&session->controller);',
+        'ret = 0;',
+    ),
+    'skip-firmware-clock-recovery': (
+        'ret = firmware_clock_state_session_recover_close(\n'
+        '        &session->clock_session);',
+        'ret = 0;',
+    ),
+}
+for name, (old, new) in hvs_session_mutations.items():
+    if hvs_session_source.count(old) != 1:
+        raise SystemExit(f'missing HVS session mutation anchor: {name}')
+    mutated = out / f'hvs-session-{name}.c'
+    binary = out / f'hvs-session-{name}'
+    mutated.write_text(hvs_session_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/clock'),
+            '-I', str(root / 'drivers/gpu'),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_hvs.c'),
+            str(mutated), str(root / 'drivers/gpu/bcm2711_hvs.c'),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HVS session mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(
+            f'HVS session mutation was not rejected: {name}'
+        )
+print(
+    f'HVS session reverse controls rejected: '
+    f'{len(hvs_session_mutations)}'
 )
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \

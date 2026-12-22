@@ -236,7 +236,7 @@ static void hvs_install_snapshot(struct bcm2711_hvs_s *hvs,
          sizeof(hvs->saved_cob_base));
 }
 
-static int hvs_validate_framebuffer(
+int bcm2711_hvs_validate_framebuffer(
   const struct bcm2711_hvs_config_s *config,
   const struct bcm2711_hvs_framebuffer_s *framebuffer)
 {
@@ -520,7 +520,7 @@ int bcm2711_hvs_start(struct bcm2711_hvs_s *hvs,
     {
       return -EBUSY;
     }
-  ret = hvs_validate_framebuffer(&hvs->config, framebuffer);
+  ret = bcm2711_hvs_validate_framebuffer(&hvs->config, framebuffer);
   if (ret < 0)
     {
       return ret;

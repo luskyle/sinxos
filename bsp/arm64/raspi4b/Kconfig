@@ -246,6 +246,22 @@ config RASPI4B_HVS_RESOURCES
 	  layer does not own a power provider. No MMIO, clock, IRQ or boot action is
 	  performed and output is published atomically.
 
+config RASPI4B_HVS
+	bool "Own Pi 4B HVS clock and direct MMIO scanout session"
+	depends on RASPI4B_HVS_RESOURCES && BCM2711_HVS && RASPI4B_FIRMWARE && FIRMWARE_CLOCK
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Bind the active validated HVS resource and firmware core clock id 4 to
+	  the HVS5 single-plane scanout core. Start validates the framebuffer before
+	  claiming hardware, acquires and preserves the original firmware clock
+	  state, enables it when needed and then starts HVS. Stop restores HVS
+	  before restoring the clock; failures retain ownership for forward-only
+	  recovery. Direct MMIO is restricted to HVS control registers and the
+	  display-list window. No IRQ, PixelValve, buffer allocation or boot call is
+	  supplied.
+
 config RASPI4B_DSI_NATIVE
 	bool "Bind validated Pi 4B DSI resources to direct MMIO"
 	depends on RASPI4B_CSI_DSI_RESOURCES && BCM2711_DSI

@@ -87,6 +87,12 @@ int bcm2711_hvs_initialize(
   struct bcm2711_hvs_s *hvs, const struct bcm2711_hvs_ops_s *ops,
   uintptr_t base, const struct bcm2711_hvs_config_s *config);
 
+/* Validate framebuffer geometry, format, alignment and 32-bit address span
+ * against a bound HVS configuration without performing MMIO. */
+int bcm2711_hvs_validate_framebuffer(
+  const struct bcm2711_hvs_config_s *config,
+  const struct bcm2711_hvs_framebuffer_s *framebuffer);
+
 /* Scan out one full-screen, linear, single-plane XRGB8888 or ARGB8888
  * framebuffer without scaling. Start succeeds only while all HVS channels
  * are disabled. It snapshots shared and channel registers before its first
