@@ -3286,6 +3286,14 @@ ELF的`nm -u`为空；`compile_commands.json`确认`gpio_dev.c`只编译一次�
 尚无Pi 4B pin申领/恢复节点、真实GPIO输出或中断信号验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
 
+Pi 4B HVS资源回归（2026-12-23）：`test_raspi4b_hvs_resources.c`用libfdt构造
+29个场景，核对active HVS的翻译后`0xfe400000/0x8000`窗口、唯一firmware
+clock provider与id4、IRQ129高电平、无`clock-names`/`power-domains`，并确认
+disabled节点不被选择性验证或启用；当前基础运行时DTB也被实际解析并报告
+present/inactive。9份源码反向控制全部被拒绝；完整video回归、`--hvs` Clean
+ARM64 846步镜像和强制7 API ELF通过，默认/普通镜像无自动入口。尚无HVS
+MMIO/clock会话、PixelValve、IRQ或真机像素，`hardware_verified=false`。
+
 Pi 4B SPI节点与late-init注册回归（2026-12-22）：新增`test_spi_node.c`，
 直接链接真实`spi_dev.c`、`raspi4b_spi_node.c`与可控board/bus桩，覆盖
 normal总线0/3/4/5/6及SPI2拒绝、250..500MHz范围、稳定设备ID

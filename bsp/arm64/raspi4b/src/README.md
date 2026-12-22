@@ -527,3 +527,14 @@ HVS5核心准备阶段（2026-12-23）：公共`BCM2711_HVS`现可从显式MMIO�
 `RASPI4B_DSI_DISPLAY`仍只管理面板、背光、DSI和中断，不自动改变显示管线。
 完整video回归、10份反向控制、Clean ARM64 845步和强制6 API ELF通过，
 真机像素仍未验收，`hardware_verified=false`。
+
+HVS资源阶段（2026-12-23）：新增默认关闭的`RASPI4B_HVS_RESOURCES`，只读
+校验当前Pi 4B DTB中唯一的`/soc/hvs@7e400000`。基础运行时DTB中该节点为
+disabled，解析器报告present/inactive且不验证、启用或修改其余属性；active
+节点则要求经`/soc ranges`翻译后的`0xfe400000/0x8000`窗口、GIC SPI 97高电平
+（IRQ129）以及唯一firmware clock provider的core clock 4。无`clock-names`，
+且出现`power-domains`会被拒绝，因为当前层不拥有电源域。解析不访问MMIO、
+clock、IRQ或固件，只在完整通过后原子发布。29个DTB场景（含当前基础DTB）、
+9份反向控制、Clean `--hvs` 846步ARM64镜像及强制7 API ELF通过；尚无HVS
+直接MMIO、core clock会话、PixelValve、HVS IRQ或真机显示，
+`hardware_verified=false`。

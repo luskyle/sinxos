@@ -41,6 +41,13 @@ ARM64 845步构建及强制6 API ELF通过。它尚未绑定板级HVS资源、cl
 HVS IRQ或PixelValve，也没有真机像素验收；第18项、HDMI/显示和全部20类硬件
 仍保持`hardware_verified=false`，不得把模型或链接通过写成物理显示完成。
 
+HVS资源补充（2026-12-23）：新增默认关闭的`RASPI4B_HVS_RESOURCES`，对当前
+Pi 4B DTB的HVS节点只读核对翻译后窗口`0xfe400000/0x8000`、IRQ129、
+firmware core clock 4及无电源域所有权，基础DTB disabled节点报告
+present/inactive。29场景、9份反向控制、完整video回归、846步ARM64与强制
+7 API ELF通过；尚无板级MMIO/core clock事务、PixelValve、HVS IRQ或真机
+像素，第18项与全部20类硬件仍未完成。
+
 USB 后续依赖补充：已实现仅针对匹配事件的 EP0 STALL 显式恢复，
 Reset/Stopped→最近 HS TT 双向清理→Set TR Dequeue→完整地址/DCS/
 Stopped 校验后才重建 ring 和归还失败 span；119 次成功会话、

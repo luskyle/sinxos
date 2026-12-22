@@ -3578,3 +3578,13 @@ ACTIVE/FAULT，recover仅正向禁用并按快照清理。10份源码反向控�
 证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hvs-core-20261223-arm64`。
 仍缺板级HVS资源、clock/power/IRQ、PixelValve时序、内存缓冲所有者和真机
 像素，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-23 HVS板级资源：新增默认关闭的`RASPI4B_HVS_RESOURCES`，从当前
+运行时DTB只读校验唯一`/soc/hvs@7e400000`。基础DTB为disabled，故报告
+present/inactive且不触碰硬件；active须翻译为`0xfe400000/0x8000`、GIC
+IRQ129高电平、唯一firmware clock id4，且当前层拒绝未拥有的power domain。
+29个DTB场景（含当前基础DTB）、9份反向控制、完整video回归、Clean `--hvs`
+846步和强制7 API ELF通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hvs-resources-20261223-arm64`。
+尚无HVS直接MMIO与core clock事务、PixelValve、HVS IRQ或真机像素，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

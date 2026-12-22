@@ -10904,3 +10904,17 @@ Linux v6.6 `vc4_regs.h`/`vc4_hvs.c`/`vc4_plane.c`/`vc4_crtc.c`的SHA-256为
 `795c6ede913540d958bc583733bbcce175092527b798a7218c0f6bcf01e6fc98`。
 尚无板级HVS资源、clock/power/IRQ、PixelValve时序、实际缓冲所有者、真机
 执行或物理像素，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-23 Pi 4B HVS板级资源：新增默认关闭的`RASPI4B_HVS_RESOURCES`，
+只读匹配当前DTB唯一的`/soc/hvs@7e400000`。当前基础运行时DTB中节点disabled，
+解析结果present/inactive且不验证其余属性；active要求`/soc ranges`翻译后的
+`0xfe400000/0x8000`、GIC SPI 97高电平IRQ129和唯一firmware clocks id4，
+无`clock-names`，并拒绝当前层不拥有的`power-domains`。29个libfdt场景
+（含实际基础DTB）、9份源码反向控制、完整video回归、Clean `--hvs` 846步、
+强制7 API ELF零未解析及默认/普通镜像隔离通过。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hvs-resources-20261223-arm64`，
+强制ELF/raw SHA-256为
+`c579d2942a0972a43de04a19b420688f92eea7fc0c20a2064db432e03dfa5e94` /
+`45871ba91ae4251634cf7497a23a818ed60b48cc6fb14e661ca7ca37ea51a067`。
+尚无HVS MMIO/core clock会话、PixelValve时序、HVS IRQ或真机像素，
+`hardware_verified=false`，全部20类硬件目标仍未完成。
