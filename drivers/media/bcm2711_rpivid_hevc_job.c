@@ -2172,7 +2172,9 @@ static uint32_t rpivid_pred_command_count(
   if (sps == NULL || pps == NULL || slice == NULL ||
       pps->sps_id != sps->sps_id || slice->pps_id != pps->pps_id ||
       (slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_TRAIL_N &&
-       slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_TRAIL_R) ||
+       slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_TRAIL_R &&
+       slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_RASL_N &&
+       slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_RASL_R) ||
       slice->slice_type != slice_type || !slice->first_slice_segment_in_pic ||
       slice->dependent_slice_segment || pps->tiles_enabled ||
       pps->entropy_coding_sync_enabled ||

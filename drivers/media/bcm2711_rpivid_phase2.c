@@ -100,7 +100,9 @@ static int rpivid_phase2_prepare_internal(
         }
     }
   else if ((slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_TRAIL_N ||
-            slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_TRAIL_R) &&
+            slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_TRAIL_R ||
+            slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_RASL_N ||
+            slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_RASL_R) &&
            (slice->slice_type == 0u || slice->slice_type == 1u ||
             slice->slice_type == 2u) &&
            references != NULL)

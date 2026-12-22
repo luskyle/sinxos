@@ -155,6 +155,7 @@ int main(int argc, char **argv)
   struct bcm2711_rpivid_hevc_dpb_plan_s plan;
   struct bcm2711_rpivid_hevc_dpb_plan_s stale;
   struct bcm2711_rpivid_hevc_sps_s sps;
+  uint8_t output_slot;
   struct bcm2711_rpivid_hevc_pps_s pps;
   struct bcm2711_rpivid_hevc_slice_s idr;
   struct bcm2711_rpivid_hevc_slice_s p;
@@ -342,6 +343,29 @@ int main(int argc, char **argv)
          bcm2711_rpivid_hevc_dpb_commit(&dpb, &plan) == 0 &&
          dpb.slot[plan.current_slot].reference &&
          !dpb.slot[plan.current_slot].long_term);
+  next = p;
+  next.nal_unit_type = BCM2711_RPIVID_HEVC_NAL_RASL_N;
+  next.pic_order_cnt_lsb = 1;
+  next.short_term_ref_pic_set.num_negative_pics = 1;
+  next.short_term_ref_pic_set.delta_poc_s0[0] = -1;
+  next.short_term_ref_pic_set.used_by_curr_pic_s0[0] = true;
+  assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &next,
+                                         &plan) == 0 &&
+         plan.suppress_output && plan.suppress_rasl_output &&
+         bcm2711_rpivid_hevc_dpb_commit(&dpb, &plan) == 0 &&
+         !dpb.slot[plan.current_slot].output_pending &&
+         bcm2711_rpivid_hevc_dpb_take_output(&dpb, &output_slot) == 0 &&
+         output_slot != plan.current_slot);
+  next = idr;
+  next.nal_unit_type = BCM2711_RPIVID_HEVC_NAL_TRAIL_N;
+  next.slice_type = 2u;
+  next.slice_temporal_mvp_enabled = false;
+  next.pic_order_cnt_lsb = 2;
+  assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &next,
+                                         &plan) == 0 &&
+         !plan.suppress_output && !plan.suppress_rasl_output &&
+         bcm2711_rpivid_hevc_dpb_commit(&dpb, &plan) == 0 &&
+         dpb.slot[plan.current_slot].output_pending);
   bcm2711_rpivid_hevc_dpb_close(&dpb);
   return 0;
 }

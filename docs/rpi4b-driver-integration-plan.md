@@ -2277,6 +2277,11 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 RPiVid RASL隐藏输出：CRA/BLA重置后DPB记录RASL输出抑制状态，
+NAL8/9仍可解码和保留参考但不进入显示队列；首个后续TRAIL清除抑制。P/B作业与
+phase-2接受RASL N/R，定向DPB用例验证隐藏RASL不被take_output返回。真机未验收，
+`hardware_verified=false`。
+
 2026-12-23 BCM2711 RPiVid runner IRAP路由修正：`prepare_frame`不再只把IDR交给
 IRAP I作业，而是把SPS 16..21的CRA/BLA统一路由；三表面runner用CRA首图完成
 60条phase-1和80写phase-2后，后续P/B仍按DPB顺序运行。定向runner用例通过，

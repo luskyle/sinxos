@@ -400,6 +400,8 @@ int bcm2711_rpivid_hevc_dpb_prepare(
     }
   idr = rpivid_dpb_idr(slice->nal_unit_type);
   if (!rpivid_dpb_irap(slice->nal_unit_type) &&
+      slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_RASL_N &&
+      slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_RASL_R &&
       slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_TRAIL_N &&
       slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_TRAIL_R)
     {
@@ -436,6 +438,20 @@ int bcm2711_rpivid_hevc_dpb_prepare(
     sps->max_num_reorder_pics[slice->temporal_id_plus1 - 1u];
   local.current_reference = rpivid_dpb_reference_nal(slice->nal_unit_type);
   local.reset_dpb = rpivid_dpb_irap(slice->nal_unit_type);
+  local.suppress_output =
+    (slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_RASL_N ||
+     slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_RASL_R) &&
+    dpb->suppress_rasl_output;
+  if (slice->nal_unit_type >= BCM2711_RPIVID_HEVC_NAL_BLA_W_LP &&
+      slice->nal_unit_type <= BCM2711_RPIVID_HEVC_NAL_BLA_N_LP)
+    local.suppress_rasl_output = true;
+  else if (slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_CRA)
+    local.suppress_rasl_output = true;
+  else if (slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_RASL_N ||
+           slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_RASL_R)
+    local.suppress_rasl_output = dpb->suppress_rasl_output;
+  else
+    local.suppress_rasl_output = false;
   if (!local.reset_dpb)
     {
       ret = rpivid_dpb_populate_rps(dpb, slice, current_poc, &rps_mask,
@@ -690,6 +706,7 @@ int bcm2711_rpivid_hevc_dpb_commit(
       local.display_epoch++;
     }
   local.reorder_delay = plan->max_reorder_pics;
+  local.suppress_rasl_output = plan->suppress_rasl_output;
   for (uint32_t index = 0; index < local.surface_count; index++)
     {
       uint16_t bit = (uint16_t)(UINT16_C(1) << index);
@@ -737,7 +754,7 @@ int bcm2711_rpivid_hevc_dpb_commit(
   local.slot[plan->current_slot].present = true;
   local.slot[plan->current_slot].reference = plan->current_reference;
   local.slot[plan->current_slot].long_term = false;
-  local.slot[plan->current_slot].output_pending = true;
+  local.slot[plan->current_slot].output_pending = !plan->suppress_output;
   if (plan->current_temporal_id_plus1 == 1u)
     {
       local.previous_tid0_msb = plan->reset_dpb ? 0 :

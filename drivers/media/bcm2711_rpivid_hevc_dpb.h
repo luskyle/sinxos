@@ -50,6 +50,7 @@ struct bcm2711_rpivid_hevc_dpb_s
   uint32_t display_epoch;
   uint8_t reorder_delay;
   bool have_tid0;
+  bool suppress_rasl_output;
   bool ready;
   struct bcm2711_rpivid_hevc_dpb_slot_s
     slot[BCM2711_RPIVID_HEVC_DPB_MAX_PICTURES];
@@ -99,6 +100,8 @@ struct bcm2711_rpivid_hevc_dpb_plan_s
   bool reset_dpb;
   bool no_backward_prediction;
   bool collocated_valid;
+  bool suppress_output;
+  bool suppress_rasl_output;
   struct bcm2711_rpivid_hevc_dpb_rps_entry_s rps[16];
   struct bcm2711_rpivid_hevc_dpb_lt_entry_s lt[16];
   uint8_t l0[BCM2711_RPIVID_HEVC_MAX_REFS];

@@ -2583,6 +2583,10 @@ BCM2711 RPiVid runner IRAP回归（2026-12-23）：
 `test_bcm2711_rpivid_hevc_p_runner.c`以CRA首图运行IRAP作业并完成DPB提交，随后
 P/B继续复用同一三表面池；RASL和真机未验收。
 
+BCM2711 RPiVid RASL输出抑制回归（2026-12-23）：
+`test_bcm2711_rpivid_hevc_dpb.c`验证CRA后RASL_N虽提交参考状态但不置输出pending，
+后续TRAIL清除抑制；作业与phase-2接受RASL_N/R，真机未验收。
+
 BCM2711 RPiVid只读设备层回归（2026-12-23）：`test_bcm2711_rpivid_dev.c`通过注入
 探测验证`/dev/rpivid0`只读门禁、二进制身份分次读取、失败不发布、打开期间注销
 拒绝及关闭恢复；默认关闭配置，应用侧ARM64与真机未验收。
