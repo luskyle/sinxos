@@ -235,10 +235,13 @@ bit depths, POC width, per-layer DPB/reorder/latency values, coding-block and
 transform-block sizes, transform hierarchy depths, and AMP/SAO/temporal
 MVP/strong-smoothing flags. Parsed output is published only after trailing-bit
 validation. Truncation, forbidden/reserved/trailing violations and inconsistent
-crop or block geometry leave output unchanged. Up to 16 explicit short-term
-RPS are parsed into ordered negative/positive POC deltas and used flags.
-Predicted RPS, long-term reference sets, scaling-list data, PCM and extensions
-return `-ENOTSUP` instead of being skipped heuristically.
+crop or block geometry leave output unchanged. Up to 16 explicit or predicted
+short-term RPS are parsed into ordered negative/positive POC deltas and used
+flags. An SPS predicted set references the preceding set, applies the signed
+`delta_rps`, optional `use_delta_flag`, and derived current-picture delta, then
+validates signed deltas and the 16-picture bound. Long-term reference sets,
+scaling-list data, PCM and extensions return `-ENOTSUP` instead of being
+skipped heuristically.
 
 Host ASan/UBSan parses a fixed 27-byte NAL containing real emulation-prevention
 bytes and a generated profile-5/sub-layer/10-bit/1920x1080/crop vector. It
@@ -278,9 +281,11 @@ No device has consumed the PPS (`hardware_verified=false`).
 
 `bcm2711_rpivid_hevc_slice.c` parses the defined VCL NAL types in the current
 subset against the parsed SPS/PPS. IDR_W_RADL and IDR_N_LP I-slices have no
-POC or reference-picture-set syntax. Other I-slices, P-slices and B-slices parse POC
-LSB, an SPS-selected or slice-local explicit short-term RPS, long-term refusal
-and temporal-MVP state. P-slices further parse the L0 active-reference count,
+POC or reference-picture-set syntax. Other I-slices, P-slices and B-slices parse
+POC LSB, an SPS-selected or slice-local explicit/predicted short-term RPS,
+long-term refusal and temporal-MVP state. A predicted slice-local set selects
+an earlier SPS set with bounded `delta_idx_minus1`. P-slices further parse the
+L0 active-reference count,
 fixed-width L0 reference-list modification, CABAC-init flag, collocated
 reference, complete L0 weighted-prediction table and merge-candidate count.
 B-slices add L1 active references and modification, `mvd_l1_zero_flag`,
@@ -295,8 +300,8 @@ bit when applicable, optional dependent flag and fixed-width
 reserved header bits, output/colour-plane syntax, SAO, slice QP offsets,
 deblocking overrides, loop filter and WPP/tile entry points. Exactly aligned
 header bits must be followed by slice data; output records its byte offset,
-segment address and NAL bit size. Long-term refs, predicted RPS, reserved NAL
-types and unsupported extensions fail without publishing. The DPB-bound runner
+segment address and NAL bit size. Long-term refs, reserved NAL types and
+unsupported extensions fail without publishing. The DPB-bound runner
 accepts IDR, baseline P and baseline B and provides display-order output
 through the DPB reorder API; the dedicated B hardware diagnostic is built but
 has not yet run on a Pi 4B.
@@ -357,6 +362,32 @@ ELF/raw SHA-256 values are
 Evidence is archived at
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-list-modification-20261222-arm64`.
 No real P/B frame has been produced, so `hardware_verified=false`.
+
+## Predicted short-term RPS
+
+SPS short-term RPS sets after the first now carry the H.265
+`inter_ref_pic_set_prediction_flag`. Prediction reads the signed delta,
+`used_by_curr_pic_flag` and optional `use_delta_flag` bits for every source
+entry plus the shifted current-picture slot. The derived set preserves the
+specified ordering of shifted positive, current and negative entries for S0,
+and the reverse traversal for S1. Slice-local prediction first consumes
+`delta_idx_minus1`, bounds it to an earlier SPS set and derives the same
+negative/positive arrays before active-reference and DPB planning.
+
+ASan/UBSan covers SPS prediction from the previous set, negative and positive
+delta directions, skipped optional deltas, signed overflow and 16-entry bounds,
+slice-local prediction from a selected SPS set, reference-index rejection and
+atomic failure. Eight new source mutations bring RPiVid to 220 reverse
+controls. Six ARM64 evidence builds pass with no unresolved symbols: B/P/
+command/IDR diagnostics contain 875/875/870/875 sources and 284/283/235/282
+RPiVid symbols, while default hardware/QEMU each contain 834 sources and zero
+RPiVid symbols. B diagnostic ELF/raw SHA-256 values are
+`f8a03239ead0e0d7739868174584fa64c02d632f89a8332611b926c7afd335d2` /
+`96a1c43676c4e630147ac9d355d96f869698713c8d3e7d8412aa8bc32475f7a4`.
+Evidence is archived at
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-predicted-rps-20261223-arm64`.
+No camera or real encoded stream has exercised this path on hardware, so
+`hardware_verified=false`.
 
 ## DPB selection and P reference program
 

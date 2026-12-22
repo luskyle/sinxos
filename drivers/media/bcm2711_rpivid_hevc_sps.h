@@ -129,8 +129,8 @@ struct bcm2711_rpivid_hevc_sps_s
 
 /* Parse one complete Annex-B-free SPS NAL unit. emulation-prevention bytes are
  * removed while reading; the strict subset accepts scaling_list_data absent,
- * PCM disabled, up to 16 explicit short-term RPS, no long-term refs, VUI and
- * extensions absent. Predicted RPS and other unsupported optional structures
+ * PCM disabled, up to 16 explicit or predicted short-term RPS, no long-term
+ * refs, VUI and extensions absent. Other unsupported optional structures
  * return -ENOTSUP and
  * leaves output untouched. Truncation, reserved/nonzero trailing bits and
  * out-of-range core fields return -EINVAL/-EOVERFLOW. */

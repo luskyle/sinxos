@@ -94,8 +94,9 @@ struct bcm2711_rpivid_hevc_slice_s
 };
 
 /* Parse a defined VCL NAL I-, P- or B-slice header. IDR I-slices have no POC/RPS;
- * other supported slices carry a POC, an explicit SPS-selected or slice-local
- * short-term RPS, and temporal-MVP state. P-slices also parse active L0 refs,
+ * other supported slices carry a POC, an SPS-selected or slice-local explicit
+ * or predicted short-term RPS, and temporal-MVP state. P-slices also parse
+ * active L0 refs,
  * fixed-width L0 reference-list modification, collocated-reference state,
  * weighted-prediction syntax and merge candidates; B-slices add L1 refs and
  * modification, MVD L1 zero, either collocated list and both weight lists.

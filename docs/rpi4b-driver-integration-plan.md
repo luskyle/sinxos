@@ -2694,3 +2694,30 @@ B诊断875源文件/279个RPiVid符号，ELF/raw为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-list-modification-20261222-arm64`。
 尚无真机P/B输出，`hardware_verified=false`；下一步继续实现预测型/长期RPS和媒体
 作业接口，同时保留受控真机验收路径。
+
+2026-12-23 BCM2711 RPiVid HEVC预测型短参考集：SPS除首套外的short-term RPS支持
+`inter_ref_pic_set_prediction_flag`，读取有符号`delta_rps`及源集合加当前图槽的
+used/use-delta位，按H.265顺序展开S0/S1并拒绝负数折叠溢出、越界和超过16图；
+slice-local集合先读取有界`delta_idx_minus1`选择SPS源集合，再生成相同派生数组。
+解析结果继续进入现有RPS/DPB参考匹配，不需要改变参考槽或命令格式。
+
+ASan/UBSan覆盖SPS前一集合预测、正负delta、跳过可选delta、范围/16图上界、
+slice选择任意SPS集合预测、非法引用及原子失败。8份新增反向控制使RPiVid累计220份；
+完整媒体/GPU/配置/冒烟回归通过。六组ARM64 evidence均无未解析符号：B/P/命令/
+IDR诊断分别为875/875/870/875源文件、284/283/235/282个RPiVid符号，默认真机/
+QEMU各834源文件且零符号。B诊断ELF/raw为
+`f8a03239ead0e0d7739868174584fa64c02d632f89a8332611b926c7afd335d2` /
+`96a1c43676c4e630147ac9d355d96f869698713c8d3e7d8412aa8bc32475f7a4`；P诊断
+`1c67ea8bde75a4109e1b66e612651ecd755fc2eac380040178e7ef08c171ab43` /
+`dd4f367a3b94a49e5f568faeed424aa35248334f9e4e5ac4478e71bebd44a09c`；命令
+`37df535fe1f5e24b2ebfb391576f8ad682b5cbce3bc06fc8145dc10f92e171ee` /
+`c69f83ed4dc406b3c4d6092accaab7e01a6603ee394686a0b6fa7112055dea17`；IDR诊断
+`4b4a8b921fee0b38508bc9c9ebc188ee2d47c672183f453b4035355ab167a1d3` /
+`8d1b9ea7a289c4c963cd7cd4726c6578da91708b725befea54f300e1ebd4e632`；默认
+真机/QEMU分别为`ee7131e3ff241995b124fff41d548281df27e3e03f25692468b1cbcfadd6ae69` /
+`4382c51bc3e5f360317e4a459c09800e2a2cb5d80a23787644e531a3b82fe479` 与
+`4abcb37bacd9ab85979a59da112379ef8c6f6af8a9bb22d1b19329aa641cbcb8` /
+`aa5864a1f14d879a3cdd2ca71b0981e106e893ac4451a5760cb6e4465884b1bb`。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-predicted-rps-20261223-arm64`。
+尚无真机码流或像素输出，`hardware_verified=false`；下一步实现长期参考及剩余媒体/
+图形接口，继续保留受控overlay验收。

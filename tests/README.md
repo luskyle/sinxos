@@ -3792,3 +3792,15 @@ ELF/raw SHA-256为
 `7ed1c81f78b0d4c3b4365dd6ee4867878f57bcd28b9be24bf91849f31240426f`，证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-list-modification-20261222-arm64`。
 真机P/B硬件输出仍待验收，`hardware_verified=false`。
+
+BCM2711 RPiVid HEVC预测型短参考集回归（2026-12-23）：
+`test_bcm2711_rpivid_hevc_sps.c`覆盖从前一集合预测的SPS RPS、正负delta、可选
+use-delta跳过及32768越界；`test_bcm2711_rpivid_hevc_slice.c`覆盖slice-local选择
+SPS源集合、正负/跳过delta及非法`delta_idx_minus1`。8份新增反向控制使RPiVid累计
+220份；完整媒体/GPU/配置/冒烟回归通过。六组ARM64 evidence无未解析符号：B/P/
+命令/IDR诊断875/875/870/875文件、284/283/235/282 RPiVid符号，默认硬件与QEMU均
+834文件、零RPiVid符号。B诊断ELF/raw SHA-256为
+`f8a03239ead0e0d7739868174584fa64c02d632f89a8332611b926c7afd335d2` /
+`96a1c43676c4e630147ac9d355d96f869698713c8d3e7d8412aa8bc32475f7a4`，证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-predicted-rps-20261223-arm64`。
+真机HEVC输出仍未验收，`hardware_verified=false`。

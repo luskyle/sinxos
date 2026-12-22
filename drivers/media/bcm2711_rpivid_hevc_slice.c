@@ -258,12 +258,176 @@ static int rpivid_slice_explicit_rps(
   return 0;
 }
 
+static int rpivid_slice_add_rps_entry(
+  struct bcm2711_rpivid_hevc_st_rps_s *rps, bool positive,
+  uint32_t *count, int32_t delta_poc, bool used)
+{
+  if (delta_poc < INT16_MIN || delta_poc > INT16_MAX)
+    {
+      return -ERANGE;
+    }
+  if (*count >= BCM2711_RPIVID_HEVC_MAX_RPS_PICS)
+    {
+      return -ENOTSUP;
+    }
+  if (positive)
+    {
+      rps->delta_poc_s1[*count] = (int16_t)delta_poc;
+      rps->used_by_curr_pic_s1[*count] = used;
+    }
+  else
+    {
+      rps->delta_poc_s0[*count] = (int16_t)delta_poc;
+      rps->used_by_curr_pic_s0[*count] = used;
+    }
+  (*count)++;
+  return 0;
+}
+
+static int rpivid_slice_predicted_rps(
+  struct rpivid_slice_reader_s *reader,
+  const struct bcm2711_rpivid_hevc_st_rps_s *source,
+  struct bcm2711_rpivid_hevc_st_rps_s *rps)
+{
+  bool used[BCM2711_RPIVID_HEVC_MAX_RPS_PICS + 1u];
+  bool include[BCM2711_RPIVID_HEVC_MAX_RPS_PICS + 1u];
+  uint32_t source_count;
+  uint32_t negative_count = 0;
+  uint32_t positive_count = 0;
+  uint32_t ue;
+  int32_t delta_rps;
+  bool delta_sign;
+  int ret;
+
+  if (source->num_negative_pics > BCM2711_RPIVID_HEVC_MAX_RPS_PICS ||
+      source->num_positive_pics > BCM2711_RPIVID_HEVC_MAX_RPS_PICS ||
+      (uint32_t)source->num_negative_pics +
+        source->num_positive_pics > BCM2711_RPIVID_HEVC_MAX_RPS_PICS)
+    {
+      return -EINVAL;
+    }
+  source_count = (uint32_t)source->num_negative_pics +
+                 source->num_positive_pics;
+  ret = rpivid_slice_bit(reader, &delta_sign);
+  if (ret == 0)
+    {
+      ret = rpivid_slice_ue(reader, &ue);
+    }
+  if (ret == 0 && ue > 32767u)
+    {
+      ret = -ERANGE;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  delta_rps = delta_sign ? -(int32_t)(ue + 1u) : (int32_t)(ue + 1u);
+  for (uint32_t index = 0; index <= source_count; index++)
+    {
+      ret = rpivid_slice_bit(reader, &used[index]);
+      include[index] = used[index];
+      if (ret == 0 && !used[index])
+        {
+          ret = rpivid_slice_bit(reader, &include[index]);
+        }
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+
+  memset(rps, 0, sizeof(*rps));
+  for (uint32_t probe = source->num_positive_pics; probe != 0u; probe--)
+    {
+      uint32_t index = (uint32_t)source->num_negative_pics + probe - 1u;
+      int32_t delta_poc = (int32_t)source->delta_poc_s1[probe - 1u] +
+                          delta_rps;
+
+      if (delta_poc < 0 && include[index])
+        {
+          ret = rpivid_slice_add_rps_entry(
+            rps, false, &negative_count, delta_poc, used[index]);
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+    }
+  if (delta_rps < 0 && include[source_count])
+    {
+      ret = rpivid_slice_add_rps_entry(rps, false, &negative_count,
+                                       delta_rps, used[source_count]);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  for (uint32_t index = 0; index < source->num_negative_pics; index++)
+    {
+      int32_t delta_poc = (int32_t)source->delta_poc_s0[index] + delta_rps;
+
+      if (delta_poc < 0 && include[index])
+        {
+          ret = rpivid_slice_add_rps_entry(
+            rps, false, &negative_count, delta_poc, used[index]);
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+    }
+
+  for (uint32_t probe = source->num_negative_pics; probe != 0u; probe--)
+    {
+      uint32_t index = probe - 1u;
+      int32_t delta_poc = (int32_t)source->delta_poc_s0[index] + delta_rps;
+
+      if (delta_poc > 0 && include[index])
+        {
+          ret = rpivid_slice_add_rps_entry(
+            rps, true, &positive_count, delta_poc, used[index]);
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+    }
+  if (delta_rps > 0 && include[source_count])
+    {
+      ret = rpivid_slice_add_rps_entry(rps, true, &positive_count,
+                                       delta_rps, used[source_count]);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  for (uint32_t index = 0; index < source->num_positive_pics; index++)
+    {
+      uint32_t flag_index = (uint32_t)source->num_negative_pics + index;
+      int32_t delta_poc = (int32_t)source->delta_poc_s1[index] + delta_rps;
+
+      if (delta_poc > 0 && include[flag_index])
+        {
+          ret = rpivid_slice_add_rps_entry(
+            rps, true, &positive_count, delta_poc, used[flag_index]);
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+    }
+  rps->num_negative_pics = (uint8_t)negative_count;
+  rps->num_positive_pics = (uint8_t)positive_count;
+  return 0;
+}
+
 static int rpivid_slice_select_rps(
   struct rpivid_slice_reader_s *reader,
   const struct bcm2711_rpivid_hevc_sps_s *sps,
   struct bcm2711_rpivid_hevc_slice_s *slice)
 {
   uint64_t value = 0;
+  uint32_t ue;
   uint32_t index_bits = 0;
   bool from_sps;
   int ret;
@@ -276,8 +440,40 @@ static int rpivid_slice_select_rps(
   slice->short_term_ref_pic_set_sps_flag = from_sps;
   if (!from_sps)
     {
-      return rpivid_slice_explicit_rps(reader,
-                                      &slice->short_term_ref_pic_set);
+      bool predicted = false;
+
+      if (sps->num_short_term_ref_pic_sets > BCM2711_RPIVID_HEVC_MAX_RPS)
+        {
+          return -EINVAL;
+        }
+      if (sps->num_short_term_ref_pic_sets != 0u)
+        {
+          ret = rpivid_slice_bit(reader, &predicted);
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+      if (predicted)
+        {
+          uint32_t reference_index;
+
+          ret = rpivid_slice_ue(reader, &ue);
+          if (ret == 0 && ue >= sps->num_short_term_ref_pic_sets)
+            {
+              ret = -ERANGE;
+            }
+          if (ret < 0)
+            {
+              return ret;
+            }
+          reference_index = sps->num_short_term_ref_pic_sets - ue - 1u;
+          return rpivid_slice_predicted_rps(
+            reader, &sps->short_term_ref_pic_set[reference_index],
+            &slice->short_term_ref_pic_set);
+        }
+      return rpivid_slice_explicit_rps(
+        reader, &slice->short_term_ref_pic_set);
     }
   if (sps->num_short_term_ref_pic_sets == 0 ||
       sps->num_short_term_ref_pic_sets > BCM2711_RPIVID_HEVC_MAX_RPS)

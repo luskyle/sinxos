@@ -40,6 +40,12 @@ struct slice_config_s
   uint32_t poc_lsb;
   bool short_term_ref_pic_set_sps_flag;
   uint32_t short_term_ref_pic_set_idx;
+  bool rps_predicted;
+  uint32_t rps_reference_idx;
+  bool rps_delta_sign;
+  uint32_t rps_abs_delta_minus1;
+  uint32_t rps_used_mask;
+  uint32_t rps_use_mask;
   uint32_t negative_pics;
   uint32_t positive_pics;
   uint32_t negative_delta_minus1[16];
@@ -267,17 +273,59 @@ static size_t build_slice(uint8_t *nal, const struct slice_config_s *c,
             }
           else
             {
-              ue(&w, c->negative_pics);
-              ue(&w, c->positive_pics);
-              for (uint32_t i = 0; i < c->negative_pics; i++)
+              bool predicted = false;
+
+              if (sps->num_short_term_ref_pic_sets != 0u)
                 {
-                  ue(&w, c->negative_delta_minus1[i]);
-                  bit(&w, c->negative_used[i]);
+                  predicted = c->rps_predicted;
+                  bit(&w, predicted);
                 }
-              for (uint32_t i = 0; i < c->positive_pics; i++)
+              if (predicted)
                 {
-                  ue(&w, c->positive_delta_minus1[i]);
-                  bit(&w, c->positive_used[i]);
+                  uint32_t source_count = 2u;
+
+                  if (c->rps_reference_idx <
+                      sps->num_short_term_ref_pic_sets)
+                    {
+                      uint32_t reference =
+                        sps->num_short_term_ref_pic_sets - 1u -
+                        c->rps_reference_idx;
+                      const struct bcm2711_rpivid_hevc_st_rps_s *source =
+                        &sps->short_term_ref_pic_set[reference];
+
+                      source_count = source->num_negative_pics +
+                                     source->num_positive_pics;
+                    }
+
+                  ue(&w, c->rps_reference_idx);
+                  bit(&w, c->rps_delta_sign);
+                  ue(&w, c->rps_abs_delta_minus1);
+                  for (uint32_t flag = 0; flag <= source_count; flag++)
+                    {
+                      bool used = ((c->rps_used_mask >> flag) & 1u) != 0;
+
+                      bit(&w, used);
+                      if (!used)
+                        {
+                          bit(&w,
+                              ((c->rps_use_mask >> flag) & 1u) != 0);
+                        }
+                    }
+                }
+              else
+                {
+                  ue(&w, c->negative_pics);
+                  ue(&w, c->positive_pics);
+                  for (uint32_t i = 0; i < c->negative_pics; i++)
+                    {
+                      ue(&w, c->negative_delta_minus1[i]);
+                      bit(&w, c->negative_used[i]);
+                    }
+                  for (uint32_t i = 0; i < c->positive_pics; i++)
+                    {
+                      ue(&w, c->positive_delta_minus1[i]);
+                      bit(&w, c->positive_used[i]);
+                    }
                 }
             }
           if (sps->temporal_mvp_enabled)
@@ -801,6 +849,57 @@ int main(void)
          slice.short_term_ref_pic_set_idx == 1 &&
          slice.short_term_ref_pic_set.num_negative_pics == 2 &&
          slice.short_term_ref_pic_set.delta_poc_s0[1] == -3);
+
+  sps = base_sps;
+  pps = base_pps;
+  sps.num_short_term_ref_pic_sets = 1;
+  sps.short_term_ref_pic_set[0].num_negative_pics = 1;
+  sps.short_term_ref_pic_set[0].delta_poc_s0[0] = -1;
+  sps.short_term_ref_pic_set[0].used_by_curr_pic_s0[0] = true;
+  sps.short_term_ref_pic_set[0].num_positive_pics = 1;
+  sps.short_term_ref_pic_set[0].delta_poc_s1[0] = 1;
+  sps.short_term_ref_pic_set[0].used_by_curr_pic_s1[0] = true;
+  default_p_slice(&config);
+  config.rps_predicted = true;
+  config.rps_delta_sign = true;
+  config.rps_abs_delta_minus1 = 1;
+  config.rps_used_mask = 7;
+  config.used_refs = 3;
+  size = build_slice(nal, &config, &sps, &pps);
+  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) == 0);
+  assert(!slice.short_term_ref_pic_set_sps_flag &&
+         slice.short_term_ref_pic_set.num_negative_pics == 3 &&
+         slice.short_term_ref_pic_set.num_positive_pics == 0 &&
+         slice.short_term_ref_pic_set.delta_poc_s0[0] == -1 &&
+         slice.short_term_ref_pic_set.delta_poc_s0[1] == -2 &&
+         slice.short_term_ref_pic_set.delta_poc_s0[2] == -3 &&
+         slice.short_term_ref_pic_set.used_by_curr_pic_s0[0] &&
+         slice.short_term_ref_pic_set.used_by_curr_pic_s0[1] &&
+         slice.short_term_ref_pic_set.used_by_curr_pic_s0[2]);
+
+  config.rps_delta_sign = false;
+  config.rps_used_mask = 5;
+  size = build_slice(nal, &config, &sps, &pps);
+  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) == 0);
+  assert(slice.short_term_ref_pic_set.num_negative_pics == 0 &&
+         slice.short_term_ref_pic_set.num_positive_pics == 2 &&
+         slice.short_term_ref_pic_set.delta_poc_s1[0] == 1 &&
+         slice.short_term_ref_pic_set.delta_poc_s1[1] == 2);
+
+  config.rps_reference_idx = 1;
+  size = build_slice(nal, &config, &sps, &pps);
+  slice = sentinel;
+  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) ==
+         -ERANGE);
+  assert(memcmp(&slice, &sentinel, sizeof(slice)) == 0);
+
+  config.rps_reference_idx = 0;
+  config.rps_abs_delta_minus1 = 32768;
+  size = build_slice(nal, &config, &sps, &pps);
+  slice = sentinel;
+  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) ==
+         -ERANGE);
+  assert(memcmp(&slice, &sentinel, sizeof(slice)) == 0);
 
   sps = base_sps;
   pps = base_pps;

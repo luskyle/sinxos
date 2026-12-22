@@ -1031,13 +1031,26 @@ mutations = {
         "    }",
     ),
     "ignore-rps-prediction": (
-        "      if (inter)\n"
+        "      ret = rpivid_sps_bit(reader, &predicted);",
+        "      ret = rpivid_sps_bit(reader, &predicted);\n"
+        "      predicted = false;",
+    ),
+    "wrong-rps-prediction-sign": (
+        "  delta_rps = delta_sign ? -(int32_t)(ue + 1u) : (int32_t)(ue + 1u);",
+        "  delta_rps = (int32_t)(ue + 1u);",
+    ),
+    "omit-rps-prediction-frame": (
+        "  if (delta_rps < 0 && include[source_count])",
+        "  if (false && include[source_count])",
+    ),
+    "ignore-rps-use-delta": (
+        "      if (ret == 0 && !used[index])\n"
         "        {\n"
-        "          return -ENOTSUP;\n"
+        "          ret = rpivid_sps_bit(reader, &include[index]);\n"
         "        }",
         "      if (false)\n"
         "        {\n"
-        "          return -ENOTSUP;\n"
+        "          ret = rpivid_sps_bit(reader, &include[index]);\n"
         "        }",
     ),
     "wrong-rps-negative-poc": (
@@ -1059,7 +1072,8 @@ for name, (old, new) in mutations.items():
 PY
 for mutation in ignore-emulation-prevention wrong-ue-suffix \
   swap-profile-reserved-counts skip-profile-reserved-check wrong-ctb-log-size \
-  accept-pcm-sps ignore-rps-prediction wrong-rps-negative-poc \
+  accept-pcm-sps ignore-rps-prediction wrong-rps-prediction-sign \
+  omit-rps-prediction-frame ignore-rps-use-delta wrong-rps-negative-poc \
   wrong-rps-positive-poc ignore-trailing-bits; do
   "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_sps.c" \
     "${tmp}/rpivid-hevc-sps-${mutation}.c" \
@@ -1218,6 +1232,33 @@ mutations = {
         "  slice->short_term_ref_pic_set_sps_flag = from_sps;",
         "  slice->short_term_ref_pic_set_sps_flag = false;",
     ),
+    "ignore-slice-rps-prediction": (
+        "          ret = rpivid_slice_bit(reader, &predicted);",
+        "          ret = rpivid_slice_bit(reader, &predicted);\n"
+        "          predicted = false;",
+    ),
+    "wrong-slice-rps-delta-sign": (
+        "  delta_rps = delta_sign ? -(int32_t)(ue + 1u) : (int32_t)(ue + 1u);",
+        "  delta_rps = (int32_t)(ue + 1u);",
+    ),
+    "omit-slice-rps-frame": (
+        "  if (delta_rps < 0 && include[source_count])",
+        "  if (false && include[source_count])",
+    ),
+    "ignore-slice-rps-use-delta": (
+        "      if (ret == 0 && !used[index])\n"
+        "        {\n"
+        "          ret = rpivid_slice_bit(reader, &include[index]);\n"
+        "        }",
+        "      if (false)\n"
+        "        {\n"
+        "          ret = rpivid_slice_bit(reader, &include[index]);\n"
+        "        }",
+    ),
+    "accept-bad-slice-rps-reference": (
+        "          if (ret == 0 && ue >= sps->num_short_term_ref_pic_sets)",
+        "          if (false)",
+    ),
     "accept-p-ref-overdraft": (
         "          if (used_refs == 0 || l0_minus1 + 1u > used_refs ||\n"
         "              (bipred && l1_minus1 + 1u > used_refs))",
@@ -1349,6 +1390,9 @@ for name, (old, new) in mutations.items():
 PY
 for mutation in ignore-sao-chroma accept-pps-mismatch wrong-slice-se \
   accept-invalid-slice-type accept-idr-p-slice publish-wrong-rps-source \
+  ignore-slice-rps-prediction wrong-slice-rps-delta-sign \
+  omit-slice-rps-frame ignore-slice-rps-use-delta \
+  accept-bad-slice-rps-reference \
   accept-p-ref-overdraft accept-bad-collocated-ref ignore-weighted-table \
   accept-bad-merge-candidate accept-long-term-refs \
   omit-b-l1-active-override omit-b-mvd-l1-zero invert-b-collocated-list \

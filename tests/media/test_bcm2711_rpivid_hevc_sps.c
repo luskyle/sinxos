@@ -49,7 +49,11 @@ struct sps_config_s
   bool sao;
   bool pcm;
   uint32_t short_term_rps;
-  bool rps_inter;
+  bool rps_predict;
+  bool rps_delta_sign;
+  uint32_t rps_abs_delta_minus1;
+  uint32_t rps_used_mask;
+  uint32_t rps_use_mask;
   bool long_term;
   bool temporal_mvp;
   bool strong_smoothing;
@@ -259,11 +263,24 @@ static size_t build_sps(uint8_t *nal, const struct sps_config_s *config)
     {
       if (i != 0)
         {
-          writer_bit(&writer, config->rps_inter);
+          writer_bit(&writer, config->rps_predict);
         }
-      if (i != 0 && config->rps_inter)
+      if (i != 0 && config->rps_predict)
         {
-          break;
+          writer_bit(&writer, config->rps_delta_sign);
+          writer_ue(&writer, config->rps_abs_delta_minus1);
+          for (uint32_t flag = 0; flag < 3u; flag++)
+            {
+              bool used = ((config->rps_used_mask >> flag) & 1u) != 0;
+
+              writer_bit(&writer, used);
+              if (!used)
+                {
+                  writer_bit(&writer,
+                             ((config->rps_use_mask >> flag) & 1u) != 0);
+                }
+            }
+          continue;
         }
       writer_ue(&writer, 1u);
       writer_ue(&writer, 1u);
@@ -434,10 +451,42 @@ int main(void)
 
   default_sps(&config);
   config.short_term_rps = 2;
-  config.rps_inter = true;
+  config.rps_predict = true;
+  config.rps_delta_sign = true;
+  config.rps_abs_delta_minus1 = 1;
+  config.rps_used_mask = 7;
+  size = build_sps(nal, &config);
+  assert(bcm2711_rpivid_hevc_sps_parse(nal, size, &sps) == 0);
+  assert(sps.short_term_ref_pic_set[1].num_negative_pics == 3 &&
+         sps.short_term_ref_pic_set[1].num_positive_pics == 0 &&
+         sps.short_term_ref_pic_set[1].delta_poc_s0[0] == -1 &&
+         sps.short_term_ref_pic_set[1].delta_poc_s0[1] == -2 &&
+         sps.short_term_ref_pic_set[1].delta_poc_s0[2] == -3 &&
+         sps.short_term_ref_pic_set[1].used_by_curr_pic_s0[0] &&
+         sps.short_term_ref_pic_set[1].used_by_curr_pic_s0[1] &&
+         sps.short_term_ref_pic_set[1].used_by_curr_pic_s0[2]);
+
+  default_sps(&config);
+  config.short_term_rps = 2;
+  config.rps_predict = true;
+  config.rps_abs_delta_minus1 = 1;
+  config.rps_used_mask = 5;
+  size = build_sps(nal, &config);
+  assert(bcm2711_rpivid_hevc_sps_parse(nal, size, &sps) == 0);
+  assert(sps.short_term_ref_pic_set[1].num_negative_pics == 0 &&
+         sps.short_term_ref_pic_set[1].num_positive_pics == 2 &&
+         sps.short_term_ref_pic_set[1].delta_poc_s1[0] == 1 &&
+         sps.short_term_ref_pic_set[1].delta_poc_s1[1] == 2 &&
+         sps.short_term_ref_pic_set[1].used_by_curr_pic_s1[0] &&
+         sps.short_term_ref_pic_set[1].used_by_curr_pic_s1[1]);
+
+  default_sps(&config);
+  config.short_term_rps = 2;
+  config.rps_predict = true;
+  config.rps_abs_delta_minus1 = 32768;
   size = build_sps(nal, &config);
   sps = sentinel;
-  assert(bcm2711_rpivid_hevc_sps_parse(nal, size, &sps) == -ENOTSUP);
+  assert(bcm2711_rpivid_hevc_sps_parse(nal, size, &sps) == -ERANGE);
   assert(memcmp(&sps, &sentinel, sizeof(sps)) == 0);
 
   default_sps(&config);
