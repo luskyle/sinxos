@@ -160,6 +160,39 @@ PY
   "${root}/tests/media/fixtures/rpivid_x265_b_frame_black_64x64.h265" \
   "${root}/tests/media/fixtures/rpivid_x265_b_frame_black_64x64.h265"
 
+"${cc}" "${common[@]}" \
+  "${root}/tests/media/test_bcm2711_rpivid_hevc_pred_picture.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  -o "${tmp}/rpivid-hevc-pred-picture"
+"${tmp}/rpivid-hevc-pred-picture" \
+  "${root}/tests/media/fixtures/rpivid_x265_pred_wpp_slices_256x256.h265" \
+  "${root}/tests/media/fixtures/rpivid_x265_pred_b_wpp_slices_256x256.h265"
+
+"${cc}" "${common[@]}" \
+  "${root}/tests/media/test_bcm2711_rpivid_hevc_pred_picture_runner.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job_runner.c" \
+  "${root}/drivers/media/bcm2711_rpivid_buffers.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  -o "${tmp}/rpivid-hevc-pred-picture-runner"
+"${tmp}/rpivid-hevc-pred-picture-runner" \
+  "${root}/tests/media/fixtures/rpivid_x265_pred_wpp_slices_256x256.h265"
+
 python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys
@@ -172,8 +205,10 @@ mutations = {
         "      msb += 0;",
     ),
     "accept-dependent-slice": (
-        "  if (!slice->first_slice_segment_in_pic || slice->dependent_slice_segment)",
-        "  if (!slice->first_slice_segment_in_pic)",
+        "  if ((require_first && !slice->first_slice_segment_in_pic) ||\n"
+        "      slice->dependent_slice_segment)",
+        "  if ((require_first && !slice->first_slice_segment_in_pic) ||\n"
+        "      false)",
     ),
     "omit-current-reference": (
         "  return (type & ~0x0eu) != 0u;",
@@ -390,6 +425,68 @@ for mutation in wrong-b-slice-code wrong-b-l1-count-command \
   fi
 done
 
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "pred-picture-omit-slice-id": (
+        "    command, BCM2711_RPIVID_CMD_REG_SLICECMDS,\n"
+        "    message_count | (slice_index << 8));",
+        "    command, BCM2711_RPIVID_CMD_REG_SLICECMDS,\n"
+        "    message_count);",
+    ),
+    "pred-picture-ignore-dpb-consistency": (
+        "      else if (!rpivid_pred_dpb_picture_matches(&first, &current))",
+        "      else if (false && rpivid_pred_dpb_picture_matches(&first, &current))",
+    ),
+    "pred-picture-accept-entry-mismatch": (
+        "      if (packets[index].slice->num_entry_point_offsets !=\n"
+        "          states[index].row_count - 1u)",
+        "      if (packets[index].slice->num_entry_point_offsets >\n"
+        "          states[index].row_count - 1u)",
+    ),
+    "pred-picture-wrong-wpp-begintile": (
+        "  rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,\n"
+        "                 end_x | (state->start_row << 16));",
+        "  rpivid_idr_add(geometry, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,\n"
+        "                 (end_x + 1u) | (state->start_row << 16));",
+    ),
+    "pred-picture-ignore-nal-type": (
+        "      if (index != 0u &&\n"
+        "          slice->nal_unit_type != packets[0].slice->nal_unit_type)",
+        "      if (false)",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) >= 1, (name, source.count(old))
+    (out / f"rpivid-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in pred-picture-omit-slice-id \
+  pred-picture-ignore-dpb-consistency pred-picture-accept-entry-mismatch \
+  pred-picture-wrong-wpp-begintile pred-picture-ignore-nal-type; do
+  "${cc}" "${common[@]}" \
+    "${root}/tests/media/test_bcm2711_rpivid_hevc_pred_picture.c" \
+    "${tmp}/rpivid-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    -o "${tmp}/rpivid-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-${mutation}" \
+       "${root}/tests/media/fixtures/rpivid_x265_pred_wpp_slices_256x256.h265" \
+       "${tmp}/rpivid-${mutation}.log"; then
+    printf 'RPiVid HEVC prediction picture reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
 python3 - "${root}/drivers/media/bcm2711_rpivid_phase2.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys
@@ -452,8 +549,22 @@ mutations = {
         "          int32_t luma_weight = (INT32_C(1) << (luma_denom - 1u)) +",
     ),
     "wrong-p-slice-register": (
-        "    (slice_type << 12) | ((uint32_t)slice->sao_luma << 14) |",
-        "    (2u << 12) | ((uint32_t)slice->sao_luma << 14) |",
+        "  slice_base =\n"
+        "    ((5u - slice->five_minus_max_num_merge_cand) << 0) |\n"
+        "    (((uint32_t)slice->num_ref_idx_l0_active_minus1 + 1u) << 4) |\n"
+        "    (slice_type == 0u ?\n"
+        "      (((uint32_t)slice->num_ref_idx_l1_active_minus1 + 1u) << 8) |\n"
+        "      ((uint32_t)slice->mvd_l1_zero_flag << 16) : 0u) |\n"
+        "    (slice_type << 12) | ((uint32_t)slice->sao_luma << 14) |\n"
+        "    ((uint32_t)slice->sao_chroma << 15);",
+        "  slice_base =\n"
+        "    ((5u - slice->five_minus_max_num_merge_cand) << 0) |\n"
+        "    (((uint32_t)slice->num_ref_idx_l0_active_minus1 + 1u) << 4) |\n"
+        "    (slice_type == 0u ?\n"
+        "      (((uint32_t)slice->num_ref_idx_l1_active_minus1 + 1u) << 8) |\n"
+        "      ((uint32_t)slice->mvd_l1_zero_flag << 16) : 0u) |\n"
+        "    (2u << 12) | ((uint32_t)slice->sao_luma << 14) |\n"
+        "    ((uint32_t)slice->sao_chroma << 15);",
     ),
     "pred-tile-ignore-extra-count": (
         "      extra = 8u * (tiles - 1u);",

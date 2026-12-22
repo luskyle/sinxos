@@ -3951,6 +3951,18 @@ BCM2711 OTP只读镜像回归（2026-12-23）：`--otp-cli`启用mailbox/OTP run
 启动不访问OTP。OTP core/resources/shell主机回归通过，QEMU/SMP拒绝；尚无真机
 OTP读取、mailbox恢复或熔丝布局验收，`hardware_verified=false`。
 
+BCM2711 RPiVid多slice P/B WPP/tile回归（2026-12-23）：新增真实x265
+256×256 WPP+`slices=2` P/B夹具，SHA-256分别为
+`e4ea6ae5602bc64999b3468ede8751acfa4d1251e0103deff761b616e5143a27`和
+`c7f7af17fcef0838c1a6707da689d907f430160485fbc0c68f9f54d161f9f104`。
+`test_bcm2711_rpivid_hevc_pred_picture.c`验证P两片各11消息共168条、缩放
+1184条、B两片各9消息共164条、2×2 tile双slice P共152条，以及entry-point、
+NAL类型、dependent和整帧DPB一致性拒绝。
+`test_bcm2711_rpivid_hevc_pred_picture_runner.c`验证runner prepare生成168命令、
+phase1 168命令和phase2 80写，失败时不提交DPB。完整媒体ASan/UBSan回归通过，
+5项新增反向控制通过。ARM64 B诊断镜像875编译单元、321个RPiVid符号、零未解析
+符号。尚无真机多slice预测输出验收，`hardware_verified=false`。
+
 BCM2711 RPiVid单slice P/B tile/WPP回归（2026-12-23）：
 `test_bcm2711_rpivid_hevc_p_job.c`新增带缩放矩阵的P 2×2 partial-width tile，
 核对1102条命令、首尾缩放窗口、第二tile局部宽度和最终STATUS；新增4×2 CTB WPP

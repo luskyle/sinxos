@@ -130,6 +130,18 @@ int bcm2711_rpivid_hevc_dpb_prepare(
   const struct bcm2711_rpivid_hevc_slice_s *slice,
   struct bcm2711_rpivid_hevc_dpb_plan_s *plan);
 
+/* Resolve one additional independent slice of the same picture without
+ * changing DPB state. This permits a non-first slice so multi-slice jobs can
+ * derive that slice's own reference-list modification, collocated selection,
+ * and prediction messages. The caller must compare the picture-level fields
+ * with the first slice's plan before accepting the complete picture. */
+int bcm2711_rpivid_hevc_dpb_prepare_slice(
+  const struct bcm2711_rpivid_hevc_dpb_s *dpb,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  struct bcm2711_rpivid_hevc_dpb_plan_s *plan);
+
 /* Atomically install the prepared current picture, retain every picture in
  * its RPS and release unreferenced leftovers when their output is no longer
  * pending. A stale generation is rejected. */

@@ -62,6 +62,15 @@ struct bcm2711_rpivid_hevc_p_plan_s
   uint16_t messages[BCM2711_RPIVID_HEVC_SLICE_MAX_MESSAGES];
 };
 
+struct bcm2711_rpivid_hevc_pred_picture_plan_s
+{
+  uint32_t commands;
+  uint32_t slices;
+  uint32_t ctb_width;
+  uint32_t ctb_height;
+  uint32_t final_status;
+};
+
 /* Return the exact phase-1 command count for the valid bounded IDR subset:
  * 60 for one tile or one wavefront row, increasing by eight for each extra
  * tile or by twelve for each extra wide WPP row. Zero means unsupported
@@ -155,3 +164,29 @@ int bcm2711_rpivid_hevc_b_job_append(
   const uint8_t *nal, uint64_t dma_address,
   struct bcm2711_rpivid_hevc_dpb_plan_s *dpb_plan,
   struct bcm2711_rpivid_hevc_p_plan_s *plan);
+
+/* Return the exact phase-1 command count for one to 17 independent P or B
+ * slices forming a WPP or planar-tile picture. Tile and WPP modes are mutually
+ * exclusive, every entry-point count must exactly describe its slice rows or
+ * tiles, and dependent prediction slices remain unsupported. */
+uint32_t bcm2711_rpivid_hevc_pred_picture_command_count(
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_packet_s *packets,
+  uint32_t slice_count, uint8_t slice_type);
+
+/* Append a complete WPP or planar-tile P/B picture. Every slice receives its
+ * own Linux-compatible prediction messages; all slices must resolve to the
+ * same picture-level DPB generation, slot, POC, RPS and reference surfaces.
+ * The returned DPB plan remains uncommitted until the caller completes the
+ * hardware job. Command and bounce cursors are restored on late failure. */
+int bcm2711_rpivid_hevc_pred_picture_append(
+  struct bcm2711_rpivid_command_s *command,
+  struct bcm2711_rpivid_bitstream_bounce_s *bounce,
+  const struct bcm2711_rpivid_hevc_dpb_s *dpb,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_packet_s *packets,
+  uint32_t slice_count, uint8_t slice_type,
+  struct bcm2711_rpivid_hevc_dpb_plan_s *dpb_plan,
+  struct bcm2711_rpivid_hevc_pred_picture_plan_s *plan);

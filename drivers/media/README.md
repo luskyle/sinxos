@@ -464,7 +464,8 @@ tiles this produces 11 slice messages and 68 phase-1 commands; weighted
 prediction disabled produces five messages and 62 commands. A scaled four-tile
 2x2 P picture with a partial final column produces 1102 commands, a four-tile
 2x2 B picture produces 100, and a 4-by-2-CTB WPP P picture produces 78.
-Multi-slice or dependent P/B pictures remain outside this subset.
+Dependent P/B slices remain outside this subset; independent multi-slice
+pictures use the separate prediction-picture API below.
 
 The B path consumes both DPB lists. Its Linux command word selects type 3,
 encodes L0/L1 counts, merge candidates, bidirectional backward-prediction and
@@ -474,6 +475,24 @@ L1 selects slot 1 (POC 2), `no_backward_prediction` is false, and the result is
 19 slice messages and 76 phase-1 commands. The B slice register carries both
 active counts and `mvd_l1_zero`; phase-2 keeps both referenced surfaces plus
 the L1-selected collocated auxiliary address.
+
+`bcm2711_rpivid_hevc_pred_picture_command_count()` and
+`bcm2711_rpivid_hevc_pred_picture_append()` accept one to 17 independent P or
+B slices in either planar-tile or WPP mode. Each slice derives its own Linux
+prediction messages from the shared picture-level DPB state; the first scaling
+block is inserted once after its dynamic header. Subsequent slices repeat
+bitstream, probability, message, SPS/PPS and entry commands while row/tile
+completion follows the existing multi-slice geometry. The append preflight
+requires every slice to resolve to the same DPB generation, current slot, POC,
+RPS, long-term state, reset/output flags, reference surfaces and collocated
+selection. `bcm2711_rpivid_hevc_dpb_prepare_slice()` resolves non-first
+independent slices without weakening the original first-slice-only
+`bcm2711_rpivid_hevc_dpb_prepare()` API. The runner exposes the same path via
+`bcm2711_rpivid_hevc_job_prepare_prediction_frame()` and still commits the DPB
+only after hardware completion. Real x265 WPP `slices=2` P and B fixtures
+exercise 11- and 9-message slices, scaling at 1184 commands, and a two-slice
+2x2 tile P picture at 152 commands. Dependent prediction slices remain
+explicitly unsupported.
 
 `bcm2711_rpivid_hevc_dpb_take_output()` holds pending outputs until their count
 exceeds the active SPS `max_num_reorder_pics`; it then returns the oldest

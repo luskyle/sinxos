@@ -69,6 +69,12 @@ int bcm2711_rpivid_hevc_job_prepare_picture(
   const struct bcm2711_rpivid_hevc_pps_s *pps,
   const struct bcm2711_rpivid_hevc_slice_packet_s *packets,
   uint32_t slice_count, uint32_t column_bytes);
+int bcm2711_rpivid_hevc_job_prepare_prediction_frame(
+  struct bcm2711_rpivid_hevc_job_runner_s *runner,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_packet_s *packets,
+  uint32_t slice_count, uint8_t slice_type, uint32_t column_bytes);
 
 /* Prepare one IDR or TRAIL I/P picture against the runner's bound DPB. The
  * current surface is selected by DPB slot, phase-1 receives the reference

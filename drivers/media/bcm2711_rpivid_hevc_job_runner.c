@@ -364,6 +364,89 @@ int bcm2711_rpivid_hevc_job_prepare_picture(
   return 0;
 }
 
+int bcm2711_rpivid_hevc_job_prepare_prediction_frame(
+  struct bcm2711_rpivid_hevc_job_runner_s *runner,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_packet_s *packets,
+  uint32_t slice_count, uint8_t slice_type, uint32_t column_bytes)
+{
+  struct bcm2711_rpivid_hevc_dpb_plan_s selection;
+  struct bcm2711_rpivid_hevc_pred_picture_plan_s picture_plan;
+  struct bcm2711_rpivid_phase2_references_s references;
+  uint32_t needed;
+  int ret;
+
+  if (!rpivid_job_valid(runner) || runner->dpb == NULL || sps == NULL ||
+      pps == NULL || packets == NULL || slice_count == 0u ||
+      packets[0].slice == NULL)
+    {
+      return -EINVAL;
+    }
+  if (runner->state != BCM2711_RPIVID_JOB_READY)
+    {
+      return runner->state == BCM2711_RPIVID_JOB_FAULT ? -EUCLEAN : -EBUSY;
+    }
+  ret = bcm2711_rpivid_hevc_dpb_prepare(
+    runner->dpb, sps, pps, packets[0].slice, &selection);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  needed = bcm2711_rpivid_hevc_pred_picture_command_count(
+    sps, pps, packets, slice_count, slice_type);
+  if (needed == 0u)
+    {
+      return -ENOTSUP;
+    }
+  ret = rpivid_job_begin_build(runner, sps, pps, packets[0].slice,
+                               selection.current_slot, column_bytes, needed);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = bcm2711_rpivid_hevc_pred_picture_append(
+    &runner->command, &runner->bounce, runner->dpb,
+    &runner->sps, &runner->pps, packets, slice_count, slice_type,
+    &runner->dpb_plan, &picture_plan);
+  if (ret == 0 &&
+      (picture_plan.commands != needed ||
+       runner->dpb_plan.generation != selection.generation ||
+       runner->dpb_plan.current_slot != selection.current_slot ||
+       runner->dpb_plan.current_poc != selection.current_poc))
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret == 0)
+    {
+      ret = bcm2711_rpivid_command_seal(&runner->command);
+    }
+  if (ret == 0)
+    {
+      ret = bcm2711_rpivid_phase1_prepare(
+              &runner->command, &runner->scratch, &runner->phase1_plan);
+    }
+  if (ret == 0)
+    {
+      rpivid_job_dpb_references(runner, &references);
+      ret = bcm2711_rpivid_phase2_prepare_references(
+              &runner->sps, &runner->pps, &runner->slice,
+              &runner->phase1_plan, &runner->output, &runner->aux,
+              &references, &runner->phase2_plan);
+    }
+  if (ret < 0)
+    {
+      rpivid_job_cleanup_builders(runner);
+      runner->last_error = ret;
+      runner->dpb_pending = false;
+      runner->state = BCM2711_RPIVID_JOB_READY;
+      return ret;
+    }
+  runner->dpb_pending = true;
+  runner->state = BCM2711_RPIVID_JOB_PREPARED;
+  return 0;
+}
+
 int bcm2711_rpivid_hevc_job_prepare_frame(
   struct bcm2711_rpivid_hevc_job_runner_s *runner,
   const struct bcm2711_rpivid_hevc_sps_s *sps,

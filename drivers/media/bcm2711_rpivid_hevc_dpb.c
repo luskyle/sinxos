@@ -375,12 +375,12 @@ static int rpivid_dpb_select_reference_list(
   return 0;
 }
 
-int bcm2711_rpivid_hevc_dpb_prepare(
+static int rpivid_dpb_prepare_internal(
   const struct bcm2711_rpivid_hevc_dpb_s *dpb,
   const struct bcm2711_rpivid_hevc_sps_s *sps,
   const struct bcm2711_rpivid_hevc_pps_s *pps,
   const struct bcm2711_rpivid_hevc_slice_s *slice,
-  struct bcm2711_rpivid_hevc_dpb_plan_s *plan)
+  struct bcm2711_rpivid_hevc_dpb_plan_s *plan, bool require_first)
 {
   struct bcm2711_rpivid_hevc_dpb_plan_s local;
   uint16_t rps_mask = 0;
@@ -394,7 +394,8 @@ int bcm2711_rpivid_hevc_dpb_prepare(
     {
       return -EINVAL;
     }
-  if (!slice->first_slice_segment_in_pic || slice->dependent_slice_segment)
+  if ((require_first && !slice->first_slice_segment_in_pic) ||
+      slice->dependent_slice_segment)
     {
       return -EINVAL;
     }
@@ -618,6 +619,26 @@ int bcm2711_rpivid_hevc_dpb_prepare(
     }
   *plan = local;
   return 0;
+}
+
+int bcm2711_rpivid_hevc_dpb_prepare(
+  const struct bcm2711_rpivid_hevc_dpb_s *dpb,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  struct bcm2711_rpivid_hevc_dpb_plan_s *plan)
+{
+  return rpivid_dpb_prepare_internal(dpb, sps, pps, slice, plan, true);
+}
+
+int bcm2711_rpivid_hevc_dpb_prepare_slice(
+  const struct bcm2711_rpivid_hevc_dpb_s *dpb,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  struct bcm2711_rpivid_hevc_dpb_plan_s *plan)
+{
+  return rpivid_dpb_prepare_internal(dpb, sps, pps, slice, plan, false);
 }
 
 int bcm2711_rpivid_hevc_dpb_commit(

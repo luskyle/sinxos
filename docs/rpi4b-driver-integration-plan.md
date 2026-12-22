@@ -2993,6 +2993,24 @@ SHA-256为
 `6b09bc6f1c19f3db9c9f45dfbbad3de030b6d803845ecbca3e8d95589f39a437`。尚无
 真机OTP读取、mailbox超时恢复或熔丝布局验收，`hardware_verified=false`。
 
+2026-12-23 BCM2711 RPiVid多slice P/B WPP与tile：对照Linux
+`rpivid_h265.c`的`pre_slice_decode()`确认每片独立写入参考描述、权重与过滤消息。
+新增`dpb_prepare_slice()`保持原首片门禁不变，为后续独立切片解析其参考列表和
+权重；新增prediction-picture计数/追加API，接受1..17个同类型独立P或B切片，
+使用WPP或无WPP冲突的平面tile。每片写完整bitstream/概率/动态消息/SPS/PPS，
+缩放仅首片一次，后续复用既有行暂停或tile步进。追加前要求所有切片DPB
+generation、当前槽、POC、RPS、长期状态、输出标志、参考面与collocated选择
+一致；dependent预测切片仍拒绝。runner新增
+`bcm2711_rpivid_hevc_job_prepare_prediction_frame()`并继续只在硬件完成后提交
+DPB。真实x265 256×256 WPP+`slices=2` P夹具两片各11消息、168条命令（缩放
+1184条）；B夹具两片各9消息、164条命令；2×2 tile双slice P图152条。新增
+runner prepare、tile/WPP与失败模式测试及5项反向控制。完整媒体ASan/UBSan回归
+通过。ARM64 B诊断镜像875编译单元、321个RPiVid符号且`nm -u`为空，ELF/raw
+SHA-256为
+`7f603faaddd3be2e0ec32c6cf5707c6ec11764754301c72a891c812364835bd9` /
+`5f4ee8c1494df1ffb8d6b2864bf4963d282efb2b0c5206e925f96a1b7a6ec5ad`。尚无
+真机多slice预测流或像素验收，`hardware_verified=false`。
+
 2026-12-23 BCM2711 RPiVid单slice P/B tile与WPP：预测作业现接受首个独立P或B
 slice使用平面tile网格，或使用entropy-sync WPP，但两者仍互斥且不接受多slice/
 dependent预测切片。DPB生成的L0/L1、长期参考、权重与过滤消息作为动态header写入，
