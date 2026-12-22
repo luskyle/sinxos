@@ -10284,3 +10284,15 @@ ARM64镜像含`raspi4b_framebuffer_early_reserve`、`raspi4b_mailbox_resources`�
 QEMU拒绝该选项，普通/QEMU镜像不启用节点；镜像不绘制图样、不改HDMI模式、
 HPD、blank或时序。尚无真机堆截断、VFS、物理画面、模式切换、mmap/pan/blank/
 vsync、overlay、rotation、硬件光标或故障恢复验收，`hardware_verified=false`。
+
+2026-12-23 BCM2711 I2S有限TX诊断镜像：新增`--i2s-tone`，启用真实I2S设备组合、
+xosc、48 kHz/16-位立体声TX、150次共4800帧frame-packed方波及restore/close。
+镜像只在整个过程成功后输出
+`I2STEST DONE frames=4800 writes=150 restored=1 visual=unverified`；失败执行
+recover_close并报告`I2STEST FAIL ... recovery=reboot-required`。该镜像不注册
+`/dev/i2s0`，与`--i2s-boot`互斥，QEMU和普通镜像无入口。7组I2S主机模型测试
+通过；ARM64构建854个编译单元且`nm -u`为空，ELF/raw SHA-256为
+`2724a0f742691f785b3960a4b66f398ad78650cc1a1c81699d59e192fe2c9681` /
+`3c13d6891d81a232b9d27a81b67a19dab4d33aca69963cee16395b8053f30a26`。
+尚无真机PCM时钟、引脚、DMA、接线电气、示波器波形或接收器验收，
+`hardware_verified=false`。

@@ -2941,3 +2941,17 @@ early reserve、mailbox资源、framebuffer dev注册和`/dev/fb0`；ELF/raw SHA
 `132b0c5690fb749018f3bcf2f7852c5ee280e199a3694d6265287857d52df19e`。尚无
 真机堆截断、VFS、物理画面、模式切换、mmap/pan/blank/vsync或恢复验收，
 `hardware_verified=false`。
+
+2026-12-23 BCM2711 I2S有限TX诊断镜像：新增`--i2s-tone`真机flat专用构建，
+启用`RASPI4B_I2S_TONE`及真实I2S resources/bus、CPRMAN PCM clock31适配器、
+设备组合、可写pinctrl和firmware，不注册`/dev/i2s0`也不启动恢复探针，且与
+`--i2s-boot`显式互斥。启动从xosc取得48 kHz/16-bit stereo TX，分150次写入
+4800帧frame-packed方波；仅restore与close均成功后输出
+`I2STEST DONE frames=4800 writes=150 restored=1 visual=unverified`，失败走
+recover_close并保留需重启恢复的状态。QEMU拒绝该选项，普通/QEMU镜像不启用。
+全部7组I2S主机模型测试通过；ARM64构建854个编译单元，`nm -u`为空，ELF/raw
+SHA-256为
+`2724a0f742691f785b3960a4b66f398ad78650cc1a1c81699d59e192fe2c9681` /
+`3c13d6891d81a232b9d27a81b67a19dab4d33aca69963cee16395b8053f30a26`。
+尚无真机时钟/引脚/DMA、接线电气、示波器或音频接收器验收，
+`hardware_verified=false`。

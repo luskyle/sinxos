@@ -3926,3 +3926,10 @@ BCM2711 firmware framebuffer设备镜像回归（2026-12-23）：`--framebuffer-
 `raspi4b_mailbox.c`，消除`raspi4b_mailbox_resources`未解析链接错误。QEMU拒绝
 该选项，普通/QEMU镜像均无节点；尚无真机堆截断、VFS或物理显示验收，
 `hardware_verified=false`。
+
+BCM2711 I2S有限TX诊断镜像回归（2026-12-23）：`--i2s-tone`启用真实I2S
+resources/bus/clock/device和`RASPI4B_I2S_TONE`，不启用`/dev/i2s0`启动注册，
+并与`--i2s-boot`互斥。启动执行150次32字、共4800帧的48 kHz/16-bit TX，精确
+restore/close后输出DONE，失败走recover_close。7组I2S主机模型全部通过；ARM64
+构建854个编译单元、零未解析符号，QEMU拒绝该选项。尚无真机时钟/引脚/DMA、
+电气、示波器或接收器验收，`hardware_verified=false`。

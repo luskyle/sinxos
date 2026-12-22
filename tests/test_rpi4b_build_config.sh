@@ -1780,6 +1780,18 @@ if ! grep -Fxq 'CONFIG_RASPI4B_I2S_AUDIO_BOOT=y' "${i2s_boot_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --i2s-tone \
+  >"${TMP_DIR}/i2s-tone.log" 2>&1
+i2s_tone_config="${TEST_ROOT}/_build/raspi4b-cli-i2s-tone/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_I2S_TONE=y' "${i2s_tone_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_I2S_AUDIO_BOOT=y' "${i2s_tone_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_I2S_TONE=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --i2s-tone \
+     >"${TMP_DIR}/i2s-tone-qemu.log" 2>&1; then
+  printf 'I2S tone configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --rng-boot \
   >"${TMP_DIR}/rng-boot.log" 2>&1
 rng_boot_config="${TEST_ROOT}/_build/raspi4b-cli-rng-boot/seen.config"

@@ -77,6 +77,7 @@ usage() {
   printf 'Use --rng200-test to also test the device during startup.\n'
   printf 'Use --edid-cli for a hardware image registering read-only edid status|read commands.\n'
   printf 'Use --framebuffer-dev for a hardware image reserving a 640x480 firmware framebuffer and registering /dev/fb0.\n'
+  printf 'Use --i2s-tone for a one-shot 48 kHz/16-bit I2S TX diagnostic that restores the controller.\n'
   printf 'Use --thermal to enable the read-only /dev/thermal0 AVS sensor on real hardware.\n'
   printf 'Use --thermal-test to also test the sensor during startup.\n'
   printf 'Use --firmware to enable firmware GPIO/LED/regulator/clock discovery on real hardware.\n'
@@ -185,6 +186,7 @@ RPIVID_DEV=0
 I2C_BOOT=0
 SPI_BOOT=0
 I2S_BOOT=0
+I2S_TONE=0
 RNG_BOOT=0
 THERMAL_BOOT=0
 UART_MANAGER_BOOT=0
@@ -244,6 +246,7 @@ while [[ $# -gt 0 ]]; do
     --i2c-boot) I2C_BOOT=1; shift ;;
     --spi-boot) SPI_BOOT=1; shift ;;
     --i2s-boot) I2S_BOOT=1; shift ;;
+    --i2s-tone) I2S_TONE=1; shift ;;
     --rng-boot) RNG_BOOT=1; shift ;;
     --thermal-boot) THERMAL_BOOT=1; shift ;;
     --uart-manager-boot) UART_MANAGER_BOOT=1; shift ;;
@@ -497,6 +500,14 @@ if [[ "${SPI_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
 fi
 if [[ "${I2S_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
   printf 'I2S boot registration is not available in QEMU builds.\n' >&2
+  exit 1
+fi
+if [[ "${I2S_TONE}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf 'I2S tone diagnostic is not available in QEMU builds.\n' >&2
+  exit 1
+fi
+if [[ "${I2S_BOOT}" -eq 1 && "${I2S_TONE}" -eq 1 ]]; then
+  printf 'I2S boot registration and tone diagnostic cannot be combined.\n' >&2
   exit 1
 fi
 if [[ "${RNG_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
@@ -1100,6 +1111,25 @@ if [[ "${I2S_BOOT}" -eq 1 ]]; then
                  "CONFIG_RASPI4B_I2S_DEVICE=y"
                  "CONFIG_RASPI4B_I2S_AUDIO_DEV=y"
                  "CONFIG_RASPI4B_I2S_AUDIO_BOOT=y"
+                 "CONFIG_RASPI4B_FIRMWARE=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_GPIO_LED=y"
+                 "CONFIG_REGULATOR_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y")
+fi
+if [[ "${I2S_TONE}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-i2s-tone"
+  CONFIG_LINES+=("CONFIG_BCM2835_I2S=y"
+                 "CONFIG_BCM2711_PINCTRL=y"
+                 "CONFIG_RASPI4B_PINCTRL=y"
+                 "CONFIG_RASPI4B_I2S_RESOURCES=y"
+                 "CONFIG_RASPI4B_I2S_BUS=y"
+                 "CONFIG_RASPI4B_I2S_CLOCK_ADAPTER=y"
+                 "CONFIG_RASPI4B_I2S_DEVICE=y"
+                 "CONFIG_RASPI4B_I2S_TONE=y"
                  "CONFIG_RASPI4B_FIRMWARE=y"
                  "CONFIG_BCM2835_MAILBOX=y"
                  "CONFIG_BCM2835_FIRMWARE_GPIO=y"
