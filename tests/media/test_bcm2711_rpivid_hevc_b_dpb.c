@@ -20,7 +20,7 @@ struct nal_s
   size_t size;
 };
 
-static _Alignas(64) uint8_t g_commands[2048];
+static _Alignas(64) uint8_t g_commands[16384];
 static _Alignas(64) uint8_t g_bounce[2048];
 static unsigned int g_flushes;
 
@@ -494,6 +494,21 @@ int main(int argc, char **argv)
          bcm2711_rpivid_command_close(&command) == 0 &&
          bcm2711_rpivid_bitstream_bounce_reset(&bounce) == 0 &&
          bcm2711_rpivid_bitstream_bounce_close(&bounce) == 0);
+  sps.scaling_list_enabled = true;
+  memset(&sps.scaling_list, 20, sizeof(sps.scaling_list));
+  pps.scaling_list = sps.scaling_list;
+  assert(bcm2711_rpivid_hevc_p_command_count(&sps, &pps, &lt18) == 1092);
+  memset(&command, 0, sizeof(command));
+  assert(bcm2711_rpivid_command_initialize(
+           &command, &g_command_ops, NULL, g_commands,
+           UINT64_C(0x100000), sizeof(g_commands)) == 0);
+  memset(&bounce, 0, sizeof(bounce));
+  assert(bcm2711_rpivid_bitstream_bounce_initialize(
+           &bounce, g_bounce, UINT64_C(0x260000), sizeof(g_bounce)) == 0);
+  assert(bcm2711_rpivid_hevc_p_job_append(
+           &command, &bounce, &dpb, &sps, &pps, &lt18, p_nal->data, 0,
+           &job_dpb_plan, &job_plan) == 0 && job_plan.commands == 1092 &&
+         command.count == 1092);
   bcm2711_rpivid_hevc_dpb_close(&dpb);
   return 0;
 }

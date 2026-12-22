@@ -2789,3 +2789,8 @@ delta递推、系数折叠和DC范围，PPS支持缺省继承SPS或在启用SPS�
 RPiVid的对角扫描还原、16/32扩展和0x2000起始1016条寄存器写接入作业。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-scaling-parse-20261223-arm64`；
 `hardware_verified=false`。
+
+2026-12-23 BCM2711 RPiVid单-slice P/B缩放因子命令：复用IDR的栅格还原、
+16/32/DC展开与1016条寄存器写，P/B计数增加1016，命令位于PPS之后和SLICESTART
+之前；P双参考作业由76增至1092条。WPP/tile及多slice仍拒绝缩放，真机未验收，
+`hardware_verified=false`。

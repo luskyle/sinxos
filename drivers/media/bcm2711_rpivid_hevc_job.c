@@ -2156,7 +2156,8 @@ static uint32_t rpivid_pred_command_count(
     {
       return 0;
     }
-  return 57u + messages;
+  return 57u + messages +
+         (sps->scaling_list_enabled ? RPIVID_SCALING_RECORDS : 0u);
 }
 
 uint32_t bcm2711_rpivid_hevc_p_command_count(
@@ -2359,7 +2360,7 @@ static int rpivid_pred_job_append(
     {
       return -EINVAL;
     }
-  if (sps->scaling_list_enabled || sps->pcm_enabled ||
+  if (sps->pcm_enabled ||
       sps->separate_colour_plane || sps->chroma_format_idc != 1u ||
       sps->bit_depth_luma_minus8 != sps->bit_depth_chroma_minus8 ||
       (sps->bit_depth_luma_minus8 != 0u &&
@@ -2396,7 +2397,8 @@ static int rpivid_pred_job_append(
     {
       return ret;
     }
-  if (57u + local.message_count != needed)
+  if (57u + local.message_count +
+        (sps->scaling_list_enabled ? RPIVID_SCALING_RECORDS : 0u) != needed)
     {
       return -EUCLEAN;
     }
@@ -2517,7 +2519,20 @@ static int rpivid_pred_job_append(
     { BCM2711_RPIVID_CMD_REG_CONTROL, 0u };
   entries[index++] = (struct bcm2711_rpivid_command_entry_s)
     { BCM2711_RPIVID_CMD_REG_STATUS, local.final_status };
-  ret = bcm2711_rpivid_command_append_batch(command, entries, index);
+  {
+    uint32_t split = 1u + local.message_count + 3u;
+
+    ret = bcm2711_rpivid_command_append_batch(command, entries, split);
+    if (ret == 0 && sps->scaling_list_enabled)
+      {
+        ret = rpivid_scaling_append(command, &pps->scaling_list);
+      }
+    if (ret == 0)
+      {
+        ret = bcm2711_rpivid_command_append_batch(command, entries + split,
+                                                  index - split);
+      }
+  }
   if (ret < 0)
     {
       goto rollback;

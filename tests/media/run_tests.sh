@@ -431,8 +431,10 @@ source = Path(sys.argv[1]).read_text()
 out = Path(sys.argv[2])
 mutations = {
     "wrong-p-command-count": (
-        "  return 57u + messages;",
-        "  return 58u + messages;",
+        "  return 57u + messages +\n"
+        "         (sps->scaling_list_enabled ? RPIVID_SCALING_RECORDS : 0u);",
+        "  return 58u + messages +\n"
+        "         (sps->scaling_list_enabled ? RPIVID_SCALING_RECORDS : 0u);",
     ),
     "wrong-p-slice-type-message": (
         "  command_slice = (uint16_t)(bipred ? 3u : 2u) |",

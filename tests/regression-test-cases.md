@@ -820,3 +820,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | RPIVID-038 | A/H | 按Pi Linux RPiVid参考描述符协议，为最终参考列表中的当前LT used槽设置bit4，并与weighted位及槽号/POC组合。P双参考作业确认short-term槽3/POC17描述符0x0063、长期槽0/POC0为0x0070；遗漏bit4反向控制使RPiVid累计229份。完整媒体/GPU/配置/冒烟回归与六组ARM64 evidence通过，六ELF无未解析符号；真机仍未验收，`hardware_verified=false`。 |
 | RPIVID-039 | A/H | SPS解析默认/显式HEVC缩放矩阵、DC及delta折叠，PPS解析继承或独立覆盖，保存4种尺寸矩阵。1份新反向控制使RPiVid累计230份；完整媒体回归和六组ARM64构建通过，B诊断875文件/291 RPiVid符号、六ELF无未解析符号。硬件0x2000起1016条缩放寄存器写尚未接入，作业仍拒绝启用缩放，真机未验收，`hardware_verified=false`。 |
 | RPIVID-040 | A/H | 单-slice无WPP/tile IDR按Pi Linux RPiVid布局将对角线扫描还原为栅格并展开16×16/32×32/DC，生成0x2000起1016条缩放因子寄存器写，位于PPS后和SLICESTART前；验证uniform矩阵与DC边界。P/B、WPP/tile仍拒绝缩放，真机未验收，`hardware_verified=false`。 |
+| RPIVID-041 | A/H | 单-slice无WPP/tile P/B复用缩放栅格还原、16/32/DC展开和1016条寄存器写，PPS后SLICESTART前插入；P双参考作业76→1092条。WPP/tile及多slice仍拒绝缩放，真机未验收，`hardware_verified=false`。 |

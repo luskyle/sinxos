@@ -2554,6 +2554,10 @@ BCM2711 RPiVid IDR缩放因子命令回归（2026-12-23）：
 `test_bcm2711_rpivid_hevc_job.c`验证uniform矩阵、16×16/32×32 DC边界、0x2000起
 1016条寄存器写以及60→1076命令计数；P/B和WPP/tile仍拒绝缩放，真机未验收。
 
+BCM2711 RPiVid P/B缩放因子命令回归（2026-12-23）：
+`test_bcm2711_rpivid_hevc_b_dpb.c`验证P双参考作业76→1092条命令并注入相同缩放
+寄存器序列；WPP/tile和多slice仍拒绝缩放，真机未验收。
+
 BCM2711 RPiVid tile内独立起点回归（2026-12-22）：扩展tile测试覆盖同tile第二个
 独立slice，验证完整概率/寄存器重载、SLICESTART与CONTROL实际坐标、前一CTB边界
 STATUS和144条命令；完整媒体回归及四组ARM64构建通过。证据归档在
