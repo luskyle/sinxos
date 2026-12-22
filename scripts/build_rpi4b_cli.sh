@@ -841,7 +841,9 @@ if [[ "${RNG200}" -eq 1 ]]; then
 fi
 if [[ "${DSI}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-dsi"
-  CONFIG_LINES+=("CONFIG_BCM2711_DSI=y")
+  CONFIG_LINES+=("CONFIG_BCM2711_DSI=y"
+                 "CONFIG_RASPI4B_CSI_DSI_RESOURCES=y"
+                 "CONFIG_RASPI4B_DSI_NATIVE=y")
 fi
 if [[ "${RNG200_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"

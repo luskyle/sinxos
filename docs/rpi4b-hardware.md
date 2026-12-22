@@ -10706,3 +10706,5 @@ PLLD DSI阶段证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-plld-dsi-clock-20261223-arm64`，强制ELF/raw SHA-256为
 `8d40fd73d28aede9cee31e3a6289109363f3e6772dd3511bce0677cb97fed7a6` /
 `7eca4d846ecf784785d2640e3f15a28d6b82544c4702c5e2c2eec6f27a4fdb06`，`hardware_verified=false`。
+
+2026-12-23 Pi 4B DSI原生适配：`RASPI4B_DSI_NATIVE`验证活动DSI0/1精确IRQ、MMIO、三路时钟ID、PM域、lane/clock连续性并绑定通用DSI核心。初始化和资源拒绝路径无MMIO；白名单拒绝任意非拥有寄存器/ID写/全1总线，DSI1只读ID的0x8c一后字特例显式限定。主机模型和4反向控制、完整video回归、ARM64专用配置/强制API ELF通过；没有真实clock/power/GPIO/panel事务、面板命令或显示验收，`hardware_verified=false`。

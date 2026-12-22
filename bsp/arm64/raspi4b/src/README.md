@@ -13,6 +13,7 @@
 | `raspi4b_pmu_test` | 默认关闭的 PMU 自检：在任务上下文逐核探测 PMUv3，测量周期、单事件、双槽位分组、有限重装与两次溢出中断，清理后恢复原状态；QEMU 因 PMU 线接 PPI7 而在每次确认挂起位后注入 SPI 并报告 `gic_injected` |
 | `raspi4b_v3d_resources` | 默认关闭的只读 V3D DTB 校验：仅接受 `/v3dbus/v3d@7ec04000`、hub/core0 的精确转换窗口、GIC IRQ106、CPRMAN clock5 与 PM domain1/reset0；原厂 disabled 节点返回 `-ENODEV`，不改 DTB 或访问硬件 |
 | `raspi4b_csi_dsi_resources` | 默认关闭的只读 CSI/DSI 运行时 DTB 校验：识别 UNICAM CSI0/1 与 DSI0/1，禁用节点只报告 present/active；活动节点须通过精确窗口、GIC IRQ、CPRMAN/固件时钟、PM 电源域、互指的一跳 endpoint graph 及 data-lanes 校验。仅在全部通过后发布结果，不映射 MMIO、不申请时钟/电源/IRQ/引脚、不启用节点 |
+| `raspi4b_dsi_native` | 默认关闭的 DSI0/1 原生适配：验证活动资源的精确 MMIO/IRQ/PLLD-DSI及escape/pixel时钟ID/电源域，向通用DSI控制器提供严格白名单直接MMIO与注入延迟；DSI1只读ID位于reg窗口末后的`0x8c`单独放行且禁止写。初始化不触碰硬件，仍由后续provider持有power/clock/panel |
 | `raspi4b_camera_sensor_resources` | 默认关闭的只读摄像头 overlay 校验：接纳 I²C0mux 两个通道下唯一的活动 IMX219(0x10) 或 OV5647(0x36)，核对 24/25MHz fixed XCLK、三项 fixed supply、firmware expgpio 主电源线及活动 CSI0/1 反向 endpoint；禁用节点只报 present/inactive，不访问 I²C/GPIO/CSI |
 | `raspi4b_camera_probe` | 默认关闭的摄像头真实探测事务：快照并核对 expgpio 主供电为 active-high 输出、按需上电与回读，使用调用者连续 VPU 范围初始化 I²C0mux channel，再读取 IMX219/OV5647 ID；close/recover 按传感器 standby→I²C/pin/clock→原供电电平逆序恢复，部分失败保留对象 |
 | `raspi4b_camera_capture` | 默认关闭的联合采集事务：只绑定已识别/已配置摄像头与空闲 Unicam，按固定模式生成精确窗口/stride/lane/RAW10/非连续时钟配置；先 start receiver 再 sensor stream on，stop 先 stream off 再停 receiver，失败先关闭传感器流并保留 FAULT 供显式恢复 |

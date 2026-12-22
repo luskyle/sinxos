@@ -9,6 +9,7 @@ bus_binary="$(mktemp)"
 platform_binary="$(mktemp)"
 dev_binary="$(mktemp)"
 dsi_binary="$(mktemp)"
+dsi_native_binary="$(mktemp)"
 board_dev_binary="$(mktemp)"
 edid_binary="$(mktemp)"
 edid_shell_binary="$(mktemp)"
@@ -17,6 +18,7 @@ mutation_dir="$(mktemp -d)"
 trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${platform_binary}" "${dev_binary}" "${board_dev_binary}" \
   "${dsi_binary}" \
+  "${dsi_native_binary}" \
   "${edid_binary}" "${edid_shell_binary}" \
   "${fixture}"; rm -rf -- "${mutation_dir}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
@@ -121,6 +123,15 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/tests/video/test_dsi.c" \
   "${root}/drivers/gpu/bcm2711_dsi.c" -o "${dsi_binary}"
 "${dsi_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer \
+  -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${root}/drivers/gpu" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_dsi_native.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_dsi_native.c" \
+  "${root}/drivers/gpu/bcm2711_dsi.c" -o "${dsi_native_binary}"
+"${dsi_native_binary}"
 python3 - "${root}" "${mutation_dir}" <<'PY'
 from pathlib import Path
 import subprocess
@@ -308,6 +319,59 @@ for name, (old, new) in dsi_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'DSI mutation was not rejected: {name}')
 print(f'DSI controller reverse controls rejected: {len(dsi_mutations)}')
+
+native_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_dsi_native.c'
+).read_text()
+native_mutations = {
+    'allow-dsi-id-write': (
+        'return !((index == 0u && offset == 0x74u) ||\n'
+        '           (index == 1u && offset == 0x8cu)) &&\n'
+        '         native_read_offset(index, offset);',
+        'return native_read_offset(index, offset);',
+    ),
+    'reject-real-dsi1-id': (
+        '    offset == native->size;',
+        '    false;',
+    ),
+    'accept-wrong-dsi-phy-clock': (
+        'dsi->phy_clock != expected_phy ||',
+        '((void)expected_phy, false) ||',
+    ),
+    'accept-inactive-dsi-resource': (
+        'if (!dsi->present || !dsi->active || dsi->base != expected_base ||',
+        'if (!dsi->present || false || dsi->base != expected_base ||',
+    ),
+}
+for name, (old, new) in native_mutations.items():
+    if native_source.count(old) != 1:
+        raise SystemExit(f'missing DSI native mutation anchor: {name}')
+    mutated = out / f'dsi-native-{name}.c'
+    binary = out / f'dsi-native-{name}'
+    mutated.write_text(native_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_dsi_native.c'), str(mutated),
+            str(root / 'drivers/gpu/bcm2711_dsi.c'), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'DSI native mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'DSI native mutation was not rejected: {name}')
+print(f'DSI native reverse controls rejected: {len(native_mutations)}')
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \

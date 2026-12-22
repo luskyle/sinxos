@@ -233,6 +233,20 @@ config RASPI4B_CSI_DSI_RESOURCES
 	  parser accesses no MMIO, clock, power, GPIO or IRQ resource, publishes
 	  output atomically, and performs no boot registration or unlock.
 
+config RASPI4B_DSI_NATIVE
+	bool "Bind validated Pi 4B DSI resources to direct MMIO"
+	depends on RASPI4B_CSI_DSI_RESOURCES && BCM2711_DSI
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Accept one active validated DSI0/DSI1 resource with exact MMIO, IRQ,
+	  PLLD-DSI/escape/pixel clock IDs and power domain, then expose strict
+	  allowlisted direct register access to the generic DSI video controller.
+	  Initialization performs no MMIO, IRQ, power, clock or GPIO access; ID is
+	  read-only. A separate board provider must establish clock/power ownership
+	  and connect a panel or KMS consumer.
+
 config RASPI4B_UNICAM_NATIVE
 	bool "Bind validate Pi 4B Unicam resources to direct MMIO and cache ops"
 	depends on RASPI4B_CSI_DSI_RESOURCES && BCM2835_UNICAM

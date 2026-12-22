@@ -623,6 +623,15 @@ if(CONFIG_RASPI4B_UNICAM_NATIVE)
   target_sources(board PRIVATE src/raspi4b_unicam_native.c)
 endif()
 
+if(CONFIG_RASPI4B_DSI_NATIVE)
+  if(NOT CONFIG_RASPI4B_CSI_DSI_RESOURCES OR NOT CONFIG_BCM2711_DSI OR
+     NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BUILD_FLAT OR
+     CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B DSI native provider requires validated DSI resources, generic DSI core and single-core flat ARM64 hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_dsi_native.c)
+endif()
+
 if(CONFIG_RASPI4B_UNICAM)
   if(NOT CONFIG_RASPI4B_CSI_DSI_RESOURCES OR NOT CONFIG_RASPI4B_UNICAM_NATIVE OR
      NOT CONFIG_BCM2835_UNICAM OR NOT CONFIG_BCM2835_UNICAM_DEVICE OR

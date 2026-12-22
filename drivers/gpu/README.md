@@ -322,3 +322,5 @@ variant RX头；long响应或不匹配头返回ENXIO且不发布部分输出。�
 1us等待、FIFO reset、TXPKT清空、INT_EN/STAT恢复；清理失败保留FAULT，成功
 则保留原传输错误且不破坏当前视频输出。测试覆盖两种variant、短/长写、LP、
 1/2字节读、错误中断、错误响应、FIFO复用和清理；真实面板命令仍待板级provider。
+
+Pi 4B侧新增默认关闭的`RASPI4B_DSI_NATIVE`，只接纳已由运行时解析器确认的活动DSI0/1，精确核对基址、窗口、IRQ132/140、PLLD-DSI clock34/35、escape47/48、pixel49/50及power domain17/18，再用白名单get/put回调绑定通用DSI核心。初始化无MMIO；ID寄存器只读，DSI1的ID位于DT reg长度0x8c的紧邻后一字，仅对该只读访问放行，其余越界写入仍拒绝。尚无串接CPRMAN、PM、GPIO或panel的完整板级事务。
