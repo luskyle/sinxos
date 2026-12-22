@@ -41,8 +41,16 @@
 			#gpio-cells = <2>;
 		};
 
+		pwm: pwm@7e20c000 {
+			compatible = "brcm,bcm2835-pwm";
+			reg = <0x7e20c000 0x28>;
+			clocks = <&cprman 30>;
+			#pwm-cells = <3>;
+		};
+
 		backlight: backlight {
 			compatible = "pwm-backlight";
+			pwms = <&pwm 0 1000000 0>;
 		};
 
 		firmware {

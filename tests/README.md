@@ -4277,3 +4277,12 @@ GPIO restore失败及panel recovery、GPIO recovery的分段重试，已完成�
 重放。7份编译成功反向控制全部被拒绝；完整video回归、`--dsi` 874对象ARM64
 镜像及强制68 API ELF零未解析，默认镜像无入口。尚无实际DTB自动命令表、背光
 驱动、TE、显示合成或真机验收。
+
+DSI面板背光回归（2026-12-23）：资源模型增至28场景，验证pwm-backlight、
+PWM0/1精确phandle、16字节pwms、channel0/1、非零period和0/1极性，并拒绝错误
+长度/通道/周期/极性/控制器及禁用节点。`test_raspi4b_dsi_panel_backlight.c`
+以PWM session模型验证无硬件初始化、显式max clock、实测parent周期舍入与范围、
+全亮/零占空、反相、restore保留session、正常close、open/status/apply/restore
+失败及fault session的recover_close。7份编译成功反向控制全部被拒绝；完整
+video回归、`--dsi` 882对象ARM64镜像及强制75 API ELF零未解析，默认镜像无
+入口。背光适配器尚未接入显示组合，也无真实PWM/背光测量。

@@ -336,6 +336,19 @@ config RASPI4B_DSI_DISPLAY
 	  resumes remaining stages without replaying completed ones. No backlight
 	  driver, display pipeline or boot call is supplied.
 
+config RASPI4B_DSI_PANEL_BACKLIGHT
+	bool "Bind Pi 4B DSI pwm-backlight to an explicit PWM session"
+	depends on RASPI4B_DSI_PANEL_RESOURCES && RASPI4B_PWM_SESSION
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Convert a validated pwm-backlight pwms spec to one bounded PWM session
+	  channel. On uses full period duty and off zero duty with the DT polarity;
+	  no brightness percentage is invented. Acquire/open, restore and forward
+	  recovery preserve the existing PWM snapshot/lease semantics. No boot call
+	  or automatic display start is supplied.
+
 config RASPI4B_UNICAM_NATIVE
 	bool "Bind validate Pi 4B Unicam resources to direct MMIO and cache ops"
 	depends on RASPI4B_CSI_DSI_RESOURCES && BCM2835_UNICAM

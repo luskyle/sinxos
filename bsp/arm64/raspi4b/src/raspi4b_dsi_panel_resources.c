@@ -11,6 +11,8 @@
 #include "raspi4b_dsi_panel_resources.h"
 
 #define PANEL_GPIO_PATH "/soc/gpio@7e200000"
+#define PANEL_PWM0_PATH "/soc/pwm@7e20c000"
+#define PANEL_PWM1_PATH "/soc/pwm@7e20c800"
 
 static uint32_t panel_be32(const unsigned char *data)
 {
@@ -142,13 +144,35 @@ static int panel_gpio(const void *fdt, int panel, const char *property,
   return 0;
 }
 
-static int panel_backlight(const void *fdt, int panel, int *backlight)
+static int panel_compatible(const void *fdt, int node,
+                            const char *compatible)
+{
+  for (int match = dtb_next_compatible(fdt, -1, compatible);
+       match >= 0;
+       match = dtb_next_compatible(fdt, match, compatible))
+    {
+      if (match == node)
+        {
+          return 1;
+        }
+    }
+  return 0;
+}
+
+static int panel_backlight(const void *fdt, int panel,
+                           struct raspi4b_dsi_panel_resources_s *result)
 {
   const unsigned char *value;
+  const unsigned char *pwms;
+  uint32_t channel;
+  uint32_t flags;
+  uint32_t period;
+  unsigned int instance;
   int node;
   int length;
+  int pwm_length;
 
-  *backlight = DTB_ERR_NOTFOUND;
+  result->backlight_node = DTB_ERR_NOTFOUND;
   value = dtb_property(fdt, panel, "backlight", &length);
   if (value == NULL)
     {
@@ -159,11 +183,46 @@ static int panel_backlight(const void *fdt, int panel, int *backlight)
       return -EINVAL;
     }
   node = dtb_phandle_node(fdt, panel_be32(value));
-  if (node < 0 || dtb_node_available_recursive(fdt, node) != 1)
+  if (node < 0 || dtb_node_available_recursive(fdt, node) != 1 ||
+      panel_compatible(fdt, node, "pwm-backlight") != 1)
     {
       return -EINVAL;
     }
-  *backlight = node;
+  pwms = dtb_property(fdt, node, "pwms", &pwm_length);
+  if (pwms == NULL || pwm_length != 16)
+    {
+      return -EINVAL;
+    }
+  channel = panel_be32(pwms + 4);
+  period = panel_be32(pwms + 8);
+  flags = panel_be32(pwms + 12);
+  if (period == 0u || channel > 1u || flags > 1u)
+    {
+      return -EINVAL;
+    }
+  int pwm = dtb_phandle_node(fdt, panel_be32(pwms));
+  if (pwm == dtb_path_offset(fdt, PANEL_PWM0_PATH))
+    {
+      instance = 0u;
+    }
+  else if (pwm == dtb_path_offset(fdt, PANEL_PWM1_PATH))
+    {
+      instance = 1u;
+    }
+  else
+    {
+      return -EINVAL;
+    }
+  if (pwm < 0 || dtb_node_available_recursive(fdt, pwm) != 1 ||
+      panel_compatible(fdt, pwm, "brcm,bcm2835-pwm") != 1)
+    {
+      return -EINVAL;
+    }
+  result->backlight_node = node;
+  result->backlight_pwm_index = instance;
+  result->backlight_channel = channel;
+  result->backlight_period_ns = period;
+  result->backlight_inverted = flags != 0u;
   return 0;
 }
 
@@ -289,7 +348,7 @@ int raspi4b_dsi_panel_resources_parse(
     {
       return -EINVAL;
     }
-  ret = panel_backlight(fdt, local.panel_node, &local.backlight_node);
+  ret = panel_backlight(fdt, local.panel_node, &local);
   if (ret < 0)
     {
       return ret;

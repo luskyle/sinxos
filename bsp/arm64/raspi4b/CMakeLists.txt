@@ -691,6 +691,16 @@ if(CONFIG_RASPI4B_DSI_DISPLAY)
   target_sources(board PRIVATE src/raspi4b_dsi_display.c)
 endif()
 
+if(CONFIG_RASPI4B_DSI_PANEL_BACKLIGHT)
+  if(NOT CONFIG_RASPI4B_DSI_PANEL_RESOURCES OR
+     NOT CONFIG_RASPI4B_PWM_SESSION OR NOT CONFIG_ARCH_ARM64 OR
+     NOT CONFIG_BUILD_FLAT OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR
+     CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B DSI panel backlight requires validated panel resources, PWM session and single-core flat ARM64 hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_dsi_panel_backlight.c)
+endif()
+
 if(CONFIG_RASPI4B_UNICAM)
   if(NOT CONFIG_RASPI4B_CSI_DSI_RESOURCES OR NOT CONFIG_RASPI4B_UNICAM_NATIVE OR
      NOT CONFIG_BCM2835_UNICAM OR NOT CONFIG_BCM2835_UNICAM_DEVICE OR

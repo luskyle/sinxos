@@ -3530,3 +3530,15 @@ DSI显示组合阶段证据位于
 `9389211088070a9e46d797768d65141e9447378ece12950ee0313de39f5e9cfc`；
 证据含完整video回归、7份新反向控制、874构建步骤、68 API强制ELF及默认/普通镜像隔离，
 `hardware_verified=false`。
+
+2026-12-23 DSI面板PWM背光：扩展面板资源解析，将`backlight` phandle限定为
+活动`pwm-backlight`与精确PWM0/1节点，严格要求16字节`pwms`（控制phandle、
+channel0/1、非零纳秒周期、normal/inverted极性），禁用或错实例/通道/周期/极性
+原子拒绝。新增默认关闭`RASPI4B_DSI_PANEL_BACKLIGHT`，在显式max-clock契约下
+打开既有独占PWM session，经实测parent_hz按最近整数换算cycle range并验证
+2..UINT32_MAX。on只请求满占空、off请求0，保持同一极性且enabled=true，
+不发明亮度等级；restore保留session并还原PWM快照，close与recover使用PWM层
+既有清理路径，fault session必须走recover_close。资源模型28场景、背光新增
+7份反向控制全部拒绝，完整video回归、`--dsi` ARM64 882对象镜像及强制75 API
+ELF零未解析，默认镜像无入口。背光适配器尚未合入display组合，仍无真实PWM
+波形/背光验收，`hardware_verified=false`，20类目标未完成。

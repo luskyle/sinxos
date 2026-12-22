@@ -502,3 +502,12 @@ close仅在健康stop后依次关闭panel/GPIO/IRQ/DSI对象。模型覆盖初�
 启动/停止顺序、面板/引脚失败与分段恢复；7份反向控制、完整video回归、
 `--dsi` 874对象ARM64镜像及强制68 API ELF通过。仍无自动命令表、背光驱动、
 TE、显示管线或真机像素，不设boot调用。
+
+DSI面板背光阶段（2026-12-23）：资源解析现将`backlight` phandle限定为活动
+`pwm-backlight`及精确PWM0/1节点，解析16字节`pwms`中的通道、纳秒周期与
+normal/inverted极性；新增默认关闭的`RASPI4B_DSI_PANEL_BACKLIGHT`，用调用者
+显式max-clock契约打开既有独占PWM session，按实测parent_hz将周期换算为有界
+cycle range。on只请求满占空、off请求0占空并保持同一极性，不发明亮度百分比；
+restore保留session并还原原始PWM快照，close/recover仅使用PWM层既有清理路径。
+28个资源场景、7份背光反向控制、完整video回归、`--dsi` 882对象ARM64镜像及
+强制75 API ELF通过；背光尚未合成到`RASPI4B_DSI_DISPLAY`，无真机背光验收。
