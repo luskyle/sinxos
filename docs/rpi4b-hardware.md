@@ -10701,3 +10701,8 @@ DCS阶段证据位于
 `d012c720f5e402c9788ddfacfe51b2fc50b632ea920bf9e61afcfabc1d08f40a`，`hardware_verified=false`。
 
 2026-12-23 PLLD DSI通道时钟：新增PLLD_DSI0/1受控整数分频事务，不修改共享PLLD速率；要求通道原本关闭，保存CM/通道状态，选择1..256分频、脉冲LOAD并回读输出，release前检查PLLD父速率漂移，按disable→恢复divider/CM顺序归还，失败保留lease/FAULT。主机模型与4份反向控制、完整clock回归及强制五API ARM64 ELF通过；没有DSI escape/pixel CM组合、真实面板时钟或示波器验收，`hardware_verified=false`。
+
+PLLD DSI阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-plld-dsi-clock-20261223-arm64`，强制ELF/raw SHA-256为
+`8d40fd73d28aede9cee31e3a6289109363f3e6772dd3511bce0677cb97fed7a6` /
+`7eca4d846ecf784785d2640e3f15a28d6b82544c4702c5e2c2eec6f27a4fdb06`，`hardware_verified=false`。
