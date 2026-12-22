@@ -3918,3 +3918,11 @@ ARM64 flat镜像含`raspi4b_edid_read`、`g_raspi4b_edid_command`与
 `edid status|read`且`nm -u`为空；QEMU拒绝该选项，普通/QEMU镜像均无入口。
 仅完成ARM64构建与配置隔离，尚无真机命令执行、真实显示器EDID、HPD或HDMI/
 像素验收，`hardware_verified=false`。
+
+BCM2711 firmware framebuffer设备镜像回归（2026-12-23）：`--framebuffer-dev`
+启用mailbox framebuffer、surface、字符设备及`RASPI4B_FRAMEBUFFER_EARLY`/
+`PLATFORM`/`BUS`/`DEV`；arm64镜像含early reserve、mailbox资源解析、设备注册和
+`/dev/fb0`标记，`nm -u`为空。补充CMake在early/platform配置中编译
+`raspi4b_mailbox.c`，消除`raspi4b_mailbox_resources`未解析链接错误。QEMU拒绝
+该选项，普通/QEMU镜像均无节点；尚无真机堆截断、VFS或物理显示验收，
+`hardware_verified=false`。

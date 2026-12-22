@@ -10271,3 +10271,16 @@ ELF/raw SHA-256为
 `26d71301b64bf42b2c3d8181d75aae4f601e33431eae89d59b31a3a4c3f6c277`；
 QEMU拒绝该选项，普通/QEMU镜像不启用命令。尚无真机命令执行、真实显示器EDID、
 HPD、HDMI模式/像素或画面验收，`hardware_verified=false`。
+
+2026-12-23 BCM2711 firmware framebuffer设备镜像：新增`--framebuffer-dev`，
+组合mailbox framebuffer、surface、字符设备与`RASPI4B_FRAMEBUFFER_EARLY`/
+`PLATFORM`/`BUS`/`DEV`。arm64堆发布前申请640×480 RGB32缓冲并按返回物理起点
+截断堆；late init接管该缓冲，注册`/dev/fb0`并保留有界原始读写、seek、flush与
+只读元数据ioctl。修正early/platform配置未链接`raspi4b_mailbox.c`的问题，
+ARM64镜像含`raspi4b_framebuffer_early_reserve`、`raspi4b_mailbox_resources`、
+`raspi4b_framebuffer_dev_register`和`/dev/fb0`，`nm -u`为空；ELF/raw SHA-256为
+`31fc65599a1c7664d3e9a7be80a5f9ca353385b312f71b70f3b0e3f3e6dd6384` /
+`132b0c5690fb749018f3bcf2f7852c5ee280e199a3694d6265287857d52df19e`。
+QEMU拒绝该选项，普通/QEMU镜像不启用节点；镜像不绘制图样、不改HDMI模式、
+HPD、blank或时序。尚无真机堆截断、VFS、物理画面、模式切换、mmap/pan/blank/
+vsync、overlay、rotation、硬件光标或故障恢复验收，`hardware_verified=false`。

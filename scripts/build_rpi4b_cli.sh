@@ -76,6 +76,7 @@ usage() {
   printf 'Use --rng200 to enable the raw /dev/hwrng0 device on real hardware.\n'
   printf 'Use --rng200-test to also test the device during startup.\n'
   printf 'Use --edid-cli for a hardware image registering read-only edid status|read commands.\n'
+  printf 'Use --framebuffer-dev for a hardware image reserving a 640x480 firmware framebuffer and registering /dev/fb0.\n'
   printf 'Use --thermal to enable the read-only /dev/thermal0 AVS sensor on real hardware.\n'
   printf 'Use --thermal-test to also test the sensor during startup.\n'
   printf 'Use --firmware to enable firmware GPIO/LED/regulator/clock discovery on real hardware.\n'
@@ -189,6 +190,7 @@ THERMAL_BOOT=0
 UART_MANAGER_BOOT=0
 PWM_CLI=0
 EDID_CLI=0
+FRAMEBUFFER_DEV=0
 SDIO_TEST=0
 SDIO_CMD53_TEST=0
 SDIO_DATA_TEST=0
@@ -247,6 +249,7 @@ while [[ $# -gt 0 ]]; do
     --uart-manager-boot) UART_MANAGER_BOOT=1; shift ;;
     --pwm-cli) PWM_CLI=1; shift ;;
     --edid-cli) EDID_CLI=1; shift ;;
+    --framebuffer-dev) FRAMEBUFFER_DEV=1; shift ;;
     --release) RELEASE=1; shift ;;
     --legacy-ticks) LEGACY_TICKS=1; shift ;;
     --sinxos-irq) SINXOS_IRQ=1; shift ;;
@@ -514,6 +517,10 @@ if [[ "${PWM_CLI}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
 fi
 if [[ "${EDID_CLI}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
   printf 'EDID mailbox commands are not available in QEMU builds.\n' >&2
+  exit 1
+fi
+if [[ "${FRAMEBUFFER_DEV}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf 'Firmware framebuffer device is not available in QEMU builds.\n' >&2
   exit 1
 fi
 
@@ -1189,6 +1196,17 @@ if [[ "${EDID_CLI}" -eq 1 ]]; then
                  "CONFIG_BCM2711_CPRMAN=y"
                  "CONFIG_RASPI4B_EDID=y"
                  "CONFIG_RASPI4B_EDID_CLI=y")
+fi
+if [[ "${FRAMEBUFFER_DEV}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-framebuffer-dev"
+  CONFIG_LINES+=("CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FRAMEBUFFER=y"
+                 "CONFIG_BCM2835_FRAMEBUFFER_SURFACE=y"
+                 "CONFIG_BCM2835_FRAMEBUFFER_DEV=y"
+                 "CONFIG_RASPI4B_FRAMEBUFFER_BUS=y"
+                 "CONFIG_RASPI4B_FRAMEBUFFER_PLATFORM=y"
+                 "CONFIG_RASPI4B_FRAMEBUFFER_EARLY=y"
+                 "CONFIG_RASPI4B_FRAMEBUFFER_DEV=y")
 fi
 if [[ "${WATCHDOG_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-watchdog"

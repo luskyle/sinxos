@@ -1840,6 +1840,19 @@ if ! grep -Fxq 'CONFIG_RASPI4B_EDID_CLI=y' "${edid_cli_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --framebuffer-dev \
+  >"${TMP_DIR}/framebuffer-dev.log" 2>&1
+framebuffer_dev_config="${TEST_ROOT}/_build/raspi4b-cli-framebuffer-dev/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_FRAMEBUFFER_DEV=y' "${framebuffer_dev_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_FRAMEBUFFER_EARLY=y' "${framebuffer_dev_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2835_FRAMEBUFFER_DEV=y' "${framebuffer_dev_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_FRAMEBUFFER_DEV=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --framebuffer-dev \
+     >"${TMP_DIR}/framebuffer-dev-qemu.log" 2>&1; then
+  printf 'Firmware framebuffer device configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --mailbox-test \
   >"${TMP_DIR}/mailbox.log" 2>&1
 mailbox_config="${TEST_ROOT}/_build/raspi4b-cli-mailbox-test/seen.config"

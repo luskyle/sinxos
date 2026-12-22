@@ -2926,3 +2926,18 @@ BCM2711 CPRMAN与RASPI4B_EDID/RASPI4B_EDID_CLI。镜像启动时仅注册
 `26d71301b64bf42b2c3d8181d75aae4f601e33431eae89d59b31a3a4c3f6c277`。
 尚无真机命令执行、真实显示器EDID/HPD、HDMI模式及物理像素验收，
 `hardware_verified=false`。
+
+2026-12-23 BCM2711 firmware framebuffer设备镜像：新增`--framebuffer-dev`真机
+flat专用构建，组合`BCM2835_FRAMEBUFFER`/`SURFACE`/`DEV`与
+`RASPI4B_FRAMEBUFFER_EARLY`/`PLATFORM`/`BUS`/`DEV`。启动在OS堆发布前申请并
+保留640×480 RGB32 firmware缓冲，以返回物理起点截断候选堆；late init经平台
+adopt现有缓冲并注册`/dev/fb0`，提供有界原始字节读写、逐fd seek、精确脏区
+flush和VIDEO/PLANE/VSCREEN/FSCREEN只读ioctl。镜像不绘制测试图、不改变HDMI
+模式、HPD、blank或像素时序。构建同时修正framebuffer early/platform组合未编入
+`raspi4b_mailbox.c`导致`raspi4b_mailbox_resources`未解析的依赖缺口。QEMU拒绝
+该选项，普通/QEMU镜像不启用入口。ARM64构建846个编译单元，`nm -u`为空，含
+early reserve、mailbox资源、framebuffer dev注册和`/dev/fb0`；ELF/raw SHA-256为
+`31fc65599a1c7664d3e9a7be80a5f9ca353385b312f71b70f3b0e3f3e6dd6384` /
+`132b0c5690fb749018f3bcf2f7852c5ee280e199a3694d6265287857d52df19e`。尚无
+真机堆截断、VFS、物理画面、模式切换、mmap/pan/blank/vsync或恢复验收，
+`hardware_verified=false`。
