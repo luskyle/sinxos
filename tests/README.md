@@ -4353,3 +4353,11 @@ HVS→DSI/面板→背光灭→PV→背光亮和逆序停止，framebuffer/时�
 控制全部被拒绝。完整video回归、`--dsi-pipeline` Clean ARM64 889步及强制
 33 API ELF零未解析通过，默认/普通镜像无自动管线入口。尚无硬件真机像素、
 自动时钟推导、IRQ/vsync/page flip、KMS或HDMI/VEC，`hardware_verified=false`。
+
+Pi 4B DSI管线DMA表面回归（2026-12-23）：`test_raspi4b_dsi_pipeline.c`增加
+映射表面适配场景，核对BGR ignored→XRGB、enabled→ARGB、bus地址/pitch传递、
+RGB与reversed alpha拒绝、尺寸/非活动/flush失败处理及flush→HVS顺序；管线
+反向控制累计12份均拒绝。显式构建现编入framebuffer与surface，Clean
+`--dsi-pipeline` 891步、完整video回归及强制34 API ELF零未解析通过；默认/
+普通镜像无自动管线入口。尚无IRQ/vsync/page flip/TE、KMS或真机像素，
+`hardware_verified=false`。

@@ -10979,3 +10979,19 @@ ELF零未解析通过。综合证据位于
 仍无帧缓冲DMA/映射所有者、自动像素时钟推导、HVS/PV IRQ、vsync/page flip、
 TE、KMS、HDMI/VEC控制器或真机像素，`hardware_verified=false`，全部20类硬件
 目标仍未完成。
+
+2026-12-23 显示管线DMA表面适配：`RASPI4B_DSI_PIPELINE`新增
+`raspi4b_dsi_pipeline_start_surface`，从既有映射帧缓冲表面读取DMA bus地址、
+宽高、pitch、pixel order和alpha，不改变分配所有权。当前仅接纳BGR顺序：
+ignored alpha映射HVS XRGB8888，enabled alpha映射ARGB8888；RGB顺序与
+reversed alpha明确拒绝，尺寸必须等于PV时序。整表面在HVS启动前执行cache
+flush，flush失败不触显示硬件。强制链接暴露并修复framebuffer/surface依赖，
+Clean `--dsi-pipeline`现为891步；管线反向控制累计12份，完整video回归和强制
+34 API ELF零未解析通过。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-pipeline-surface-20261223-arm64`，
+强制ELF/raw SHA-256为
+`e86a44525b927cb6b1b4672cac03593e8294fafb3c09b2b69074daf641f49ff2` /
+`e92dcc3896c002550d84487d2f1568416deba87cc1678df7f75e29e6fb8421e5`。
+仍无自动像素时钟推导、HVS/PV IRQ、vsync/page flip/TE、RGB/reversed alpha、
+KMS、HDMI/VEC控制器或真机像素，`hardware_verified=false`，全部20类硬件目标
+仍未完成。

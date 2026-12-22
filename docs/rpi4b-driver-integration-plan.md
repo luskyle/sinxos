@@ -3624,3 +3624,13 @@ output3/4/5的DSP mux路由，累计14份HVS反向控制；新增PV直接MMIO和
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-pipeline-20261223-arm64`。
 仍缺帧缓冲DMA/映射所有者、自动像素时钟推导、HVS/PV IRQ、vsync/page flip、
 TE、KMS和真机像素；`hardware_verified=false`。
+
+2026-12-23 显示管线DMA表面接入：`RASPI4B_DSI_PIPELINE`新增映射表面入口，
+消费既有framebuffer表面的DMA地址/几何/pitch/顺序/alpha并在HVS前整表面flush。
+当前仅接受BGR顺序，ignored/enabled alpha分别映射XRGB/ARGB，拒绝RGB、
+reversed alpha和尺寸不符。强制链接发现并修正framebuffer/surface构建依赖；
+管线反向控制累计12份，完整video回归、Clean `--dsi-pipeline` 891步及强制
+34 API ELF通过；最终证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-pipeline-surface-20261223-arm64`。
+仍无时钟自动推导、IRQ/vsync/TE、RGB/reversed alpha、KMS或真机像素，
+`hardware_verified=false`。

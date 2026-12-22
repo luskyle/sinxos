@@ -583,3 +583,13 @@ limits。stop按背光灭→PV含20ms停止→HVS→DSI/面板清理，recover�
 强制33 API ELF零未解析，默认/普通镜像无管线自动入口。仍无帧缓冲分配/CPU
 映射、自动像素时钟推导、HVS/PV IRQ、vsync/page flip、TE、KMS、HDMI/VEC或
 真机像素；firmware core clock为独占租约，`hardware_verified=false`。
+
+DMA表面接入阶段（2026-12-23）：`RASPI4B_DSI_PIPELINE`新增`start_surface`，
+直接消费已映射framebuffer表面的bus_address、宽高、pitch、pixel order和alpha
+模式，不取得或释放分配所有权。当前HVS核心只接纳BGR字节序：ignored alpha
+映射XRGB8888，enabled alpha映射ARGB8888；RGB顺序和reversed alpha明确返回
+ENOTSUP。管线在HVS启动前调用整表面flush_all，flush失败不触碰硬件。构建入口
+显式编入`BCM2835_FRAMEBUFFER`和`BCM2835_FRAMEBUFFER_SURFACE`，修复普通镜像
+因无调用者而掩盖的强制链接依赖。管线反向控制增至12份并全部被拒绝；完整
+video回归、Clean `--dsi-pipeline` 891步及强制34 API ELF零未解析通过。尚无
+RGB顺序、自动DSI时钟推导、IRQ/vsync/TE或真机像素，`hardware_verified=false`。

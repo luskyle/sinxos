@@ -904,3 +904,5 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | HVS-004 | A/H | HVS输出路由：output0/1固定channel并直接连接；output3/4/5经DSP3/4/5 mux选0..2，启动写回未用输出并停止恢复。14份累计HVS反向控制、完整video回归和Clean ARM64通过；尚无真机输出。 |
 | PV-003 | A/H | 新增RASPI4B_PIXELVALVE直接MMIO：仅活动PV0/DSI0或PV1/DSI1正确profile、九寄存器白名单、ARM64 20ms延迟、中断上下文拒绝和故障恢复；7份反向控制、完整video回归和Clean ARM64通过；尚无IRQ或真机验收。 |
 | PIPE-001 | A/H | 新增RASPI4B_DSI_PIPELINE：HVS→DSI/面板→背光灭→PV→背光亮，反向停止与分段恢复；FB/时序一致，未拥有背光不被恢复触碰。8份反向控制、完整video回归、--dsi-pipeline Clean ARM64 889步及强制33API ELF通过；尚无分配器/KMS/IRQ或真机像素。 |
+
+| PIPE-002 | A/H | DSI管线接入已映射framebuffer表面：仅BGR、ignored/enabled alpha映射XRGB/ARGB，拒绝RGB/reversed alpha与尺寸不符，启动前全表面flush且失败不触硬件。管线反向控制累计12份、完整video回归、Clean ARM64 891步及强制34API ELF通过；尚无IRQ/vsync/KMS或真机像素。 |

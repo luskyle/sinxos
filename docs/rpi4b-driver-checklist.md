@@ -513,3 +513,9 @@ PixelValve资源补充（2026-12-23）：新增`RASPI4B_PIXELVALVE_RESOURCES`，
 综合证据包含完整video回归、Clean ARM64 889步及强制33 API ELF。仍未接入
 帧缓冲DMA/映射所有者、自动像素时钟推导、HVS/PV IRQ、vsync/page flip/TE、
 KMS或真机像素；全部20类硬件保持`hardware_verified=false`。
+
+显示管线DMA表面补充（2026-12-23）：管线现可直接读取映射framebuffer表面的DMA
+几何并整表面flush，仅支持BGR、ignored/enabled alpha映射XRGB/ARGB，明确
+拒绝RGB/reversed alpha；强制链接依赖已补入framebuffer/surface。管线反向
+控制累计12份，完整video回归、Clean ARM64 891步及强制34 API ELF通过。仍无
+时钟推导、IRQ/vsync/TE/KMS或真机像素，全部20类硬件仍未完成。
