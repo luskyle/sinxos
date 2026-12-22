@@ -1879,6 +1879,30 @@ pipeline_mutations = {
         'ret = raspi4b_dsi_display_close(&pipeline->display);',
         'ret = 0;',
     ),
+    'accept-rgb-surface-order': (
+        'if (surface->pixel_order != BCM2835_FRAMEBUFFER_BGR)',
+        'if (false)',
+    ),
+    'accept-reversed-surface-alpha': (
+        'if (surface->alpha_mode == BCM2835_FRAMEBUFFER_ALPHA_REVERSED)',
+        'if (false)',
+    ),
+    'skip-surface-cache-flush': (
+        'ret = bcm2835_framebuffer_surface_flush_all(surface);',
+        'ret = 0;',
+    ),
+    'ignore-surface-flush-failure': (
+        '  if (ret < 0)\n'
+        '    {\n'
+        '      return ret;\n'
+        '    }\n'
+        '  return raspi4b_dsi_pipeline_start(pipeline, &framebuffer, timing, limits,',
+        '  if (false)\n'
+        '    {\n'
+        '      return ret;\n'
+        '    }\n'
+        '  return raspi4b_dsi_pipeline_start(pipeline, &framebuffer, timing, limits,',
+    ),
 }
 for name, (old, new) in pipeline_mutations.items():
     if pipeline_source.count(old) != 1:

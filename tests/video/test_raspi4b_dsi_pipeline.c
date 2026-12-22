@@ -14,6 +14,7 @@ enum event_e
   EV_HVS_INIT,
   EV_PV_INIT,
   EV_DISPLAY_INIT,
+  EV_FLUSH,
   EV_HVS_START,
   EV_DISPLAY_START,
   EV_BL_OFF,
@@ -56,6 +57,7 @@ static enum event_e g_events[64];
 static unsigned int g_event_count;
 static enum failure_e g_fail;
 static bool g_interrupt;
+static bool g_fail_flush;
 static uint32_t g_initialized_channel;
 static enum bcm2711_hvs_output_e g_initialized_output;
 
@@ -120,6 +122,7 @@ int raspi4b_hvs_start(struct raspi4b_hvs_s *session,
       session->fault = true;
       return -EIO;
     }
+  session->controller.framebuffer = *framebuffer;
   session->controller.active = true;
   return 0;
 }
@@ -326,6 +329,14 @@ int raspi4b_dsi_panel_backlight_set(
   return 0;
 }
 
+int bcm2835_framebuffer_surface_flush_all(
+  struct bcm2835_framebuffer_surface_s *surface)
+{
+  assert(surface != NULL && surface->active);
+  event(EV_FLUSH);
+  return g_fail_flush ? -EIO : 0;
+}
+
 static struct raspi4b_dsi_pipeline_config_s make_config(unsigned int dsi,
                                                          uint32_t channel)
 {
@@ -523,6 +534,72 @@ static void test_start_failures_and_recovery(void)
          g_events[1] == EV_DISPLAY_RECOVER);
 }
 
+static void test_surface_adapter(void)
+{
+  struct bcm2835_framebuffer_surface_s surface;
+  struct bcm2711_pixelvalve_timing_s timing = make_timing();
+  struct raspi4b_dsi_clock_limits_s limits = make_limits();
+  struct raspi4b_dsi_pipeline_s pipeline;
+
+  memset(&surface, 0, sizeof(surface));
+  surface.active = true;
+  surface.bus_address = UINT32_C(0xc0100000);
+  surface.width = timing.hdisplay;
+  surface.height = timing.vdisplay;
+  surface.pitch_bytes = 2560u;
+  surface.pixel_order = BCM2835_FRAMEBUFFER_BGR;
+  surface.alpha_mode = BCM2835_FRAMEBUFFER_ALPHA_IGNORED;
+  initialize_ok(&pipeline, 0u, 0u, false);
+  clear_events();
+  g_fail_flush = false;
+
+  surface.active = false;
+  assert(raspi4b_dsi_pipeline_start_surface(
+           &pipeline, &surface, &timing, &limits, false) == -ENODEV);
+  surface.active = true;
+  surface.pixel_order = BCM2835_FRAMEBUFFER_RGB;
+  assert(raspi4b_dsi_pipeline_start_surface(
+           &pipeline, &surface, &timing, &limits, false) == -ENOTSUP);
+  surface.pixel_order = BCM2835_FRAMEBUFFER_BGR;
+  surface.alpha_mode = BCM2835_FRAMEBUFFER_ALPHA_REVERSED;
+  assert(raspi4b_dsi_pipeline_start_surface(
+           &pipeline, &surface, &timing, &limits, false) == -ENOTSUP);
+  surface.alpha_mode = BCM2835_FRAMEBUFFER_ALPHA_IGNORED;
+  surface.width++;
+  assert(raspi4b_dsi_pipeline_start_surface(
+           &pipeline, &surface, &timing, &limits, false) == -EINVAL);
+  surface.width = timing.hdisplay;
+  assert(g_event_count == 0u);
+
+  g_fail_flush = true;
+  assert(raspi4b_dsi_pipeline_start_surface(
+           &pipeline, &surface, &timing, &limits, false) == -EIO);
+  assert(g_event_count == 1u && g_events[0] == EV_FLUSH &&
+         !pipeline.fault && !pipeline.hvs_started);
+  g_fail_flush = false;
+  clear_events();
+  assert(raspi4b_dsi_pipeline_start_surface(
+           &pipeline, &surface, &timing, &limits, false) == 0);
+  assert(g_event_count == 6u && g_events[0] == EV_FLUSH &&
+         g_events[1] == EV_HVS_START && g_events[2] == EV_DISPLAY_START &&
+         g_events[3] == EV_BL_OFF && g_events[4] == EV_PV_START &&
+         g_events[5] == EV_BL_ON);
+  assert(pipeline.hvs.controller.framebuffer.format ==
+         BCM2711_HVS_FORMAT_XRGB8888 &&
+         pipeline.hvs.controller.framebuffer.dma_address ==
+           surface.bus_address &&
+         pipeline.hvs.controller.framebuffer.stride == surface.pitch_bytes);
+  assert(raspi4b_dsi_pipeline_stop(&pipeline) == 0);
+
+  clear_events();
+  surface.alpha_mode = BCM2835_FRAMEBUFFER_ALPHA_ENABLED;
+  assert(raspi4b_dsi_pipeline_start_surface(
+           &pipeline, &surface, &timing, &limits, false) == 0);
+  assert(pipeline.hvs.controller.framebuffer.format ==
+         BCM2711_HVS_FORMAT_ARGB8888);
+  assert(raspi4b_dsi_pipeline_stop(&pipeline) == 0);
+}
+
 static void test_stop_failures_and_interrupt(void)
 {
   struct bcm2711_hvs_framebuffer_s framebuffer = make_framebuffer();
@@ -569,6 +646,7 @@ int main(void)
   test_initialize();
   test_start_stop_order();
   test_start_failures_and_recovery();
+  test_surface_adapter();
   test_stop_failures_and_interrupt();
   puts("Pi 4B HVS/PixelValve/DSI pipeline composition tests passed.");
   return 0;

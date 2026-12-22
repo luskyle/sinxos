@@ -8,6 +8,7 @@
 #include "raspi4b_dsi_display.h"
 #include "raspi4b_hvs.h"
 #include "raspi4b_pixelvalve.h"
+#include "drivers/video/bcm2835_framebuffer_surface.h"
 
 struct raspi4b_dsi_pipeline_config_s
 {
@@ -51,6 +52,17 @@ int raspi4b_dsi_pipeline_initialize(
 int raspi4b_dsi_pipeline_start(
   struct raspi4b_dsi_pipeline_s *pipeline,
   const struct bcm2711_hvs_framebuffer_s *framebuffer,
+  const struct bcm2711_pixelvalve_timing_s *timing,
+  const struct raspi4b_dsi_clock_limits_s *limits, bool enable_irq);
+
+/* Adapt a mapped firmware framebuffer surface to pipeline_start. Only BGR
+ * byte order is currently representable by the HVS core: ignored alpha maps
+ * to XRGB8888 and enabled alpha to ARGB8888; RGB order and reversed alpha are
+ * rejected. The complete surface is flushed before any display access. The
+ * pipeline does not own or later release the surface allocation. */
+int raspi4b_dsi_pipeline_start_surface(
+  struct raspi4b_dsi_pipeline_s *pipeline,
+  struct bcm2835_framebuffer_surface_s *surface,
   const struct bcm2711_pixelvalve_timing_s *timing,
   const struct raspi4b_dsi_clock_limits_s *limits, bool enable_irq);
 

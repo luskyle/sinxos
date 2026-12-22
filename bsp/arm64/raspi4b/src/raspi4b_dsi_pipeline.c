@@ -170,6 +170,52 @@ int raspi4b_dsi_pipeline_start(
   return 0;
 }
 
+int raspi4b_dsi_pipeline_start_surface(
+  struct raspi4b_dsi_pipeline_s *pipeline,
+  struct bcm2835_framebuffer_surface_s *surface,
+  const struct bcm2711_pixelvalve_timing_s *timing,
+  const struct raspi4b_dsi_clock_limits_s *limits, bool enable_irq)
+{
+  struct bcm2711_hvs_framebuffer_s framebuffer;
+  int ret;
+
+  if (!pipeline_valid(pipeline) || surface == NULL || timing == NULL)
+    {
+      return -EINVAL;
+    }
+  if (!surface->active)
+    {
+      return -ENODEV;
+    }
+  if (surface->pixel_order != BCM2835_FRAMEBUFFER_BGR)
+    {
+      return -ENOTSUP;
+    }
+  if (surface->alpha_mode == BCM2835_FRAMEBUFFER_ALPHA_REVERSED)
+    {
+      return -ENOTSUP;
+    }
+  if (surface->width != timing->hdisplay ||
+      surface->height != timing->vdisplay)
+    {
+      return -EINVAL;
+    }
+  framebuffer.dma_address = surface->bus_address;
+  framebuffer.width = surface->width;
+  framebuffer.height = surface->height;
+  framebuffer.stride = surface->pitch_bytes;
+  framebuffer.format = surface->alpha_mode == BCM2835_FRAMEBUFFER_ALPHA_IGNORED ?
+                       BCM2711_HVS_FORMAT_XRGB8888 :
+                       BCM2711_HVS_FORMAT_ARGB8888;
+  ret = bcm2835_framebuffer_surface_flush_all(surface);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  return raspi4b_dsi_pipeline_start(pipeline, &framebuffer, timing, limits,
+                                    enable_irq);
+}
+
 int raspi4b_dsi_pipeline_stop(struct raspi4b_dsi_pipeline_s *pipeline)
 {
   int ret;
