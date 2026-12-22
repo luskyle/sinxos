@@ -258,6 +258,11 @@ static size_t build_sps(uint8_t *nal, const struct sps_config_s *config)
   writer_bit(&writer, config->temporal_mvp);
   writer_bit(&writer, config->strong_smoothing);
   writer_bit(&writer, config->vui);
+  if (config->vui)
+    {
+      /* Minimal all-absent VUI: ten presence/control flags. */
+      writer_bits(&writer, 10, 0);
+    }
   writer_bit(&writer, config->extension);
   writer_bit(&writer, config->trailing_stop);
   while (writer.bits % 8u != 0)
@@ -406,10 +411,16 @@ int main(void)
   REJECT_CONFIG(pcm, true, -ENOTSUP);
   REJECT_CONFIG(short_term_rps, 1, -ENOTSUP);
   REJECT_CONFIG(long_term, true, -ENOTSUP);
-  REJECT_CONFIG(vui, true, -ENOTSUP);
   REJECT_CONFIG(extension, true, -ENOTSUP);
   REJECT_CONFIG(trailing_stop, false, -EINVAL);
   REJECT_CONFIG(bad_reserved, true, -EINVAL);
+
+  default_sps(&config);
+  config.vui = true;
+  size = build_sps(nal, &config);
+  assert(bcm2711_rpivid_hevc_sps_parse(nal, size, &sps) == 0);
+  assert(sps.vui_parameters_present && !sps.timing_info_present &&
+         !sps.hrd_parameters_present && !sps.bitstream_restriction);
 
   default_sps(&config);
   config.conformance = true;

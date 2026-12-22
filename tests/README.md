@@ -2326,6 +2326,19 @@ ARM64库/普通ELF/镜像/强制四API ELF通过，普通镜像无上层或maste
 尚无BSP启动注册、实际platform/clock/pin provider或真机I²C外设验收，
 `hardware_verified=false`。
 
+真实 x265 HEVC IDR 夹具回归（2026-12-22）：
+`test_bcm2711_rpivid_hevc_stream.c` 读取
+`fixtures/rpivid_x265_idr_64x64.h265`（105字节，SHA-256
+`0ce12ee7c78c838b4d695c55ea5e01e6b98c2fee69d226a8a4b456df7e57b84a`），
+完整切分VPS/SPS/PPS/IDR_N_LP，核对VUI aspect/timing、PPS去块覆盖关闭、
+slice SAO/QP/byte alignment，并生成60条phase-1与80写phase-2计划。3份VUI
+反向控制被拒绝，RPiVid累计96份；完整回归/配置隔离/默认真机/QEMU与ARM64
+evidence通过。evidence 869个唯一源文件，ELF/raw SHA-256为
+`b6c82bc8c2e5a9c43b7ccc78d263f4c7e7b8110b16e07017b55b6493eb36f089` 与
+`4debc3ab5bd89a214bd3bdb6fa2a326c855d3da57caeca033f7fc2e5872a9c95`；三个ELF
+无未解析符号，默认/QEMU无RPiVid符号或`RPIVIDCMDTEST`。尚无真机输出，
+`hardware_verified=false`。
+
 BCM2711 RPiVid作业状态机回归（2026-12-22）：
 `test_bcm2711_rpivid_hevc_job_runner.c` 验证真实工作区prepare、封存60条命令、
 phase1六写→active1→phase2八十写→active2→输出invalidate、重复使用、不支持模式

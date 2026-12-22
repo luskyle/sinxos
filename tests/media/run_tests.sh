@@ -125,6 +125,20 @@ PY
   -o "${tmp}/rpivid-job-runner"
 "${tmp}/rpivid-job-runner"
 
+"${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_stream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  -o "${tmp}/rpivid-hevc-stream"
+"${tmp}/rpivid-hevc-stream" \
+  "${root}/tests/media/fixtures/rpivid_x265_idr_64x64.h265"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_raspi4b_rpivid.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_rpivid.c" \
   "${root}/drivers/media/bcm2711_rpivid.c" \
@@ -523,6 +537,57 @@ for mutation in ignore-emulation-prevention wrong-ue-suffix \
   if ! expect_assert_failure "${tmp}/rpivid-hevc-sps-${mutation}" \
        "${tmp}/rpivid-hevc-sps-${mutation}.log"; then
     printf 'RPiVid HEVC SPS reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "ignore-vui-aspect": (
+        "  if (ret == 0 && sps->aspect_ratio_info_present)",
+        "  if (false)",
+    ),
+    "ignore-vui-timing": (
+        "  if (ret == 0 && sps->timing_info_present)",
+        "  if (false)",
+    ),
+    "skip-vui-parameters": (
+        "      ret = rpivid_sps_vui_parameters(&reader,\n"
+        "                                      sps->max_sub_layers_minus1, sps);",
+        "      if (false)\n"
+        "        {\n"
+        "          (void)rpivid_sps_vui_parameters(&reader,\n"
+        "                                          sps->max_sub_layers_minus1, sps);\n"
+        "        }\n"
+        "      ret = 0;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-vui-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in ignore-vui-aspect ignore-vui-timing skip-vui-parameters; do
+  "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_stream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${tmp}/rpivid-vui-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    -o "${tmp}/rpivid-vui-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-vui-${mutation}" \
+       "${root}/tests/media/fixtures/rpivid_x265_idr_64x64.h265" \
+       "${tmp}/rpivid-vui-${mutation}.log"; then
+    printf 'RPiVid VUI reverse control was not rejected: %s\n' \
       "${mutation}" >&2
     exit 1
   fi
@@ -1071,4 +1136,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-PPS-slice/IDR-job/runner and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/IDR-job/runner/real-stream and resource host tests passed.\n'

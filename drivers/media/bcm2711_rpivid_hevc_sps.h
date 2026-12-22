@@ -71,6 +71,46 @@ struct bcm2711_rpivid_hevc_sps_s
   bool strong_intra_smoothing_enabled;
   bool vui_parameters_present;
   bool extension_present;
+
+  bool aspect_ratio_info_present;
+  uint8_t aspect_ratio_idc;
+  uint16_t sar_width;
+  uint16_t sar_height;
+  bool overscan_info_present;
+  bool overscan_appropriate;
+  bool video_signal_type_present;
+  uint8_t video_format;
+  bool video_full_range;
+  bool colour_description_present;
+  uint8_t colour_primaries;
+  uint8_t transfer_characteristics;
+  uint8_t matrix_coeffs;
+  bool chroma_loc_info_present;
+  uint32_t chroma_loc_top_field;
+  uint32_t chroma_loc_bottom_field;
+  bool neutral_chroma_indication;
+  bool field_seq_flag;
+  bool frame_field_info_present;
+  bool default_display_window;
+  uint32_t display_left;
+  uint32_t display_right;
+  uint32_t display_top;
+  uint32_t display_bottom;
+  bool timing_info_present;
+  uint32_t num_units_in_tick;
+  uint32_t time_scale;
+  bool poc_proportional_to_timing;
+  uint32_t num_ticks_poc_diff_one_minus1;
+  bool hrd_parameters_present;
+  bool bitstream_restriction;
+  bool tiles_fixed_structure;
+  bool motion_vectors_over_pic_boundaries;
+  bool restricted_ref_pic_lists;
+  uint32_t min_spatial_segmentation_idc;
+  uint32_t max_bytes_per_pic_denom;
+  uint32_t max_bits_per_min_cu_denom;
+  uint32_t log2_max_mv_length_horizontal;
+  uint32_t log2_max_mv_length_vertical;
 };
 
 /* Parse one complete Annex-B-free SPS NAL unit. emulation-prevention bytes are

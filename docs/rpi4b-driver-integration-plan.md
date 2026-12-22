@@ -2310,6 +2310,15 @@ ARM64构建通过；evidence 869个唯一源文件，ELF/raw SHA-256为
 `13b396fccd45e9b18e6b447b382306d9b8e93d9615e2e11105ffc99fef38b341`。下一步
 准备已知有效HEVC码流与受控overlay真机验收。
 
+2026-12-22 BCM2711 RPiVid真实x265 IDR夹具：固定105字节64x64码流，SHA-256
+`0ce12ee7c78c838b4d695c55ea5e01e6b98c2fee69d226a8a4b456df7e57b84a`；
+补全SPS VUI/HRD并修正PPS去块覆盖语义，真实NAL贯通解析/60条phase-1命令/
+80写phase-2计划。3份VUI反向控制使RPiVid累计96份，完整回归、配置隔离与
+ARM64构建通过；evidence 869个唯一源文件，ELF/raw SHA-256为
+`b6c82bc8c2e5a9c43b7ccc78d263f4c7e7b8110b16e07017b55b6493eb36f089` 与
+`4debc3ab5bd89a214bd3bdb6fa2a326c855d3da57caeca033f7fc2e5872a9c95`。下一步
+把该夹具接入受控真机runner提交，并保存输出帧与冷启动恢复证据。
+
 2026-12-22 BCM2711 RPiVid IDR slice header：新增 `BCM2711_RPIVID_HEVC_SLICE`，
 校验首片 IDR I-slice、SPS/PPS 关联、SAO/QP/去块/entry point/字节对齐并输出
 slice data 偏移；其他 slice 类型和扩展显式拒绝。7份反向控制使 RPiVid 累计65

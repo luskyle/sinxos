@@ -298,17 +298,15 @@ static int rpivid_slice_parse_header(
     {
       ret = rpivid_slice_bit(&reader,
                              &slice->deblocking_filter_disabled);
-      if (ret < 0)
+      if (ret == 0 && !slice->deblocking_filter_disabled)
         {
-          return ret;
-        }
-    }
-  if (!slice->deblocking_filter_disabled)
-    {
-      ret = rpivid_slice_offsets(&reader, 6, &slice->beta_offset_div2);
-      if (ret == 0)
-        {
-          ret = rpivid_slice_offsets(&reader, 6, &slice->tc_offset_div2);
+          ret = rpivid_slice_offsets(&reader, 6,
+                                     &slice->beta_offset_div2);
+          if (ret == 0)
+            {
+              ret = rpivid_slice_offsets(&reader, 6,
+                                         &slice->tc_offset_div2);
+            }
         }
       if (ret < 0)
         {
