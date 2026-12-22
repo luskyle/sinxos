@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Phase-1 command ordering follows Linux rpi-6.6.y rpivid_h265.c. The subset
- * is deliberately limited to one IDR I-slice and one tile or wavefront
- * picture, 8/10-bit 4:2:0, with scaling-list data absent; unsupported
+ * is deliberately limited to one IDR I-slice and one planar tile grid or
+ * wavefront picture, 8/10-bit 4:2:0, with scaling-list data absent; unsupported
  * combinations never touch command memory or hardware.
  ****************************************************************************/
 
@@ -51,6 +51,64 @@ static int rpivid_idr_command_check(
   return 0;
 }
 
+static int rpivid_idr_tile_geometry(
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  uint32_t ctb_width, uint32_t ctb_height, uint32_t *tiles)
+{
+  uint32_t columns;
+  uint32_t rows;
+  uint32_t covered = 0;
+  unsigned int index;
+
+  if (!pps->tiles_enabled)
+    {
+      *tiles = 1;
+      return 0;
+    }
+  if (pps->entropy_coding_sync_enabled)
+    {
+      return -ENOTSUP;
+    }
+  columns = (uint32_t)pps->num_tile_columns_minus1 + 1u;
+  rows = (uint32_t)pps->num_tile_rows_minus1 + 1u;
+  if (columns > BCM2711_RPIVID_HEVC_PPS_MAX_TILES ||
+      rows > BCM2711_RPIVID_HEVC_PPS_MAX_TILES)
+    {
+      return -ENOTSUP;
+    }
+  for (index = 0; index < columns; index++)
+    {
+      uint32_t width = pps->tile_column_width[index];
+
+      if (width == 0 || width > ctb_width - covered)
+        {
+          return -EINVAL;
+        }
+      covered += width;
+    }
+  if (covered != ctb_width)
+    {
+      return -EINVAL;
+    }
+  covered = 0;
+  for (index = 0; index < rows; index++)
+    {
+      uint32_t height = pps->tile_row_height[index];
+
+      if (height == 0 || height > ctb_height - covered)
+        {
+          return -EINVAL;
+        }
+      covered += height;
+    }
+  if (covered != ctb_height)
+    {
+      return -EINVAL;
+    }
+  *tiles = columns * rows;
+  return 0;
+}
+
 uint32_t bcm2711_rpivid_hevc_idr_command_count(
   const struct bcm2711_rpivid_hevc_sps_s *sps,
   const struct bcm2711_rpivid_hevc_pps_s *pps)
@@ -59,10 +117,11 @@ uint32_t bcm2711_rpivid_hevc_idr_command_count(
   uint32_t width;
   uint32_t height;
   uint32_t count;
+  uint32_t tiles;
+  int ret;
 
   if (sps == NULL || pps == NULL || sps->width == 0 || sps->height == 0 ||
-      sps->log2_ctb_size < 3 || sps->log2_ctb_size > 6 ||
-      pps->tiles_enabled)
+      sps->log2_ctb_size < 3 || sps->log2_ctb_size > 6)
     {
       return 0;
     }
@@ -72,6 +131,16 @@ uint32_t bcm2711_rpivid_hevc_idr_command_count(
   if (width == 0 || width > 64u || height == 0 || height > 64u)
     {
       return 0;
+    }
+  if (pps->tiles_enabled)
+    {
+      ret = rpivid_idr_tile_geometry(pps, width, height, &tiles);
+      if (ret < 0)
+        {
+          return 0;
+        }
+      return BCM2711_RPIVID_HEVC_IDR_COMMANDS +
+             8u * (tiles - 1u);
     }
   if (!pps->entropy_coding_sync_enabled)
     {
@@ -108,6 +177,120 @@ static uint32_t rpivid_idr_wpp_slice_const(
                         ctb_size : h_last;
 
   return slice_base | (width_value << 17) | (row_height << 24);
+}
+
+static uint32_t rpivid_idr_tile_slice_const(
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_idr_plan_s *plan,
+  uint32_t slice_base, uint32_t end_x, uint32_t end_y)
+{
+  uint32_t ctb_size = 1u << sps->log2_ctb_size;
+  uint32_t w_last = sps->width & (ctb_size - 1u);
+  uint32_t h_last = sps->height & (ctb_size - 1u);
+  uint32_t width_value = end_x + 1u < plan->ctb_width || w_last == 0 ?
+                         ctb_size : w_last;
+  uint32_t height_value = end_y + 1u < plan->ctb_height || h_last == 0 ?
+                          ctb_size : h_last;
+
+  return slice_base | (width_value << 17) | (height_value << 24);
+}
+
+static int rpivid_idr_append_tiles(
+  struct bcm2711_rpivid_command_s *command,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_idr_plan_s *plan,
+  uint32_t slice_base, uint32_t tiles)
+{
+  struct bcm2711_rpivid_command_entry_s entries[16];
+  uint32_t columns = (uint32_t)pps->num_tile_columns_minus1 + 1u;
+  uint32_t tile_index;
+  uint32_t tile_x = 0;
+  uint32_t tile_y = 0;
+  uint32_t start_x = 0;
+  uint32_t start_y = 0;
+  uint32_t end_x = pps->tile_column_width[0] - 1u;
+  uint32_t end_y = pps->tile_row_height[0] - 1u;
+  unsigned int index;
+  int ret;
+
+  index = 0;
+  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICECMDS, 3u);
+  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_SLICE_MSG_FIRST,
+                 plan->slice_messages[0]);
+  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_SLICE_MSG_FIRST + 4u,
+                 plan->slice_messages[1]);
+  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_SLICE_MSG_FIRST + 8u,
+                 plan->slice_messages[2]);
+  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SPS0, plan->sps0);
+  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SPS1, plan->sps1);
+  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_PPS, plan->pps);
+  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICESTART, 0u);
+  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_TILESTART, 0u);
+  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_TILEEND,
+                 plan->tile_end);
+  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,
+                 plan->tile_end);
+  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICE,
+                 plan->slice_const);
+  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_QP,
+                 plan->qp_register);
+  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_MODE, plan->mode);
+  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_CONTROL, 0u);
+  ret = bcm2711_rpivid_command_append_batch(command, entries, index);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  for (tile_index = 1; tile_index < tiles; tile_index++)
+    {
+      index = 0;
+      rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_STATUS,
+                     (end_x << 5) | (end_y << 18) | 2u);
+      rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_TRANSFER,
+                     BCM2711_RPIVID_HEVC_PROB_RELOAD);
+      tile_x++;
+      if (tile_x == columns)
+        {
+          tile_x = 0;
+          tile_y++;
+          start_x = 0;
+          start_y = end_y + 1u;
+        }
+      else
+        {
+          start_x = end_x + 1u;
+        }
+      end_x = start_x + pps->tile_column_width[tile_x] - 1u;
+      end_y = start_y + pps->tile_row_height[tile_y] - 1u;
+      rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_TILESTART,
+                     start_x | (start_y << 16));
+      rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_TILEEND,
+                     end_x | (end_y << 16));
+      rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICE,
+                     rpivid_idr_tile_slice_const(sps, plan, slice_base,
+                                                 end_x, end_y));
+      rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_QP,
+                     plan->qp_register);
+      rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_MODE,
+                     UINT32_C(0x0000ffff) |
+                     ((end_x == plan->ctb_width - 1u ?
+                       UINT32_C(1) : 0u) << 17) |
+                     ((end_y == plan->ctb_height - 1u ?
+                       UINT32_C(1) : 0u) << 18));
+      rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_CONTROL,
+                     start_x | (start_y << 16));
+      ret = bcm2711_rpivid_command_append_batch(command, entries, index);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+
+  entries[0].offset = BCM2711_RPIVID_CMD_REG_STATUS;
+  entries[0].value = plan->final_status;
+  return bcm2711_rpivid_command_append_batch(command, entries, 1u);
 }
 
 static int rpivid_idr_append_wpp(
@@ -235,6 +418,7 @@ int bcm2711_rpivid_hevc_idr_job_append(
   uint32_t end_y;
   uint32_t slice_qp;
   uint32_t needed;
+  uint32_t tiles;
   uint32_t width_value;
   uint32_t height_value;
   uint32_t slice_const;
@@ -259,7 +443,8 @@ int bcm2711_rpivid_hevc_idr_job_append(
       sps->chroma_format_idc != 1u || sps->bit_depth_luma_minus8 !=
         sps->bit_depth_chroma_minus8 ||
       (sps->bit_depth_luma_minus8 != 0u &&
-       sps->bit_depth_luma_minus8 != 2u) || pps->tiles_enabled)
+       sps->bit_depth_luma_minus8 != 2u) ||
+      (pps->tiles_enabled && pps->entropy_coding_sync_enabled))
     {
       return -ENOTSUP;
     }
@@ -284,7 +469,20 @@ int bcm2711_rpivid_hevc_idr_job_append(
     {
       return -ERANGE;
     }
-  if (pps->entropy_coding_sync_enabled)
+  ret = rpivid_idr_tile_geometry(pps, local.ctb_width, local.ctb_height,
+                                 &tiles);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (pps->tiles_enabled)
+    {
+      if (slice->num_entry_point_offsets != tiles - 1u)
+        {
+          return -EINVAL;
+        }
+    }
+  else if (pps->entropy_coding_sync_enabled)
     {
       if (local.ctb_height > 17u)
         {
@@ -300,6 +498,10 @@ int bcm2711_rpivid_hevc_idr_job_append(
       return -EINVAL;
     }
   needed = bcm2711_rpivid_hevc_idr_command_count(sps, pps);
+  if (needed == 0)
+    {
+      return -ENOTSUP;
+    }
   ret = rpivid_idr_command_check(command, needed);
   if (ret < 0)
     {
@@ -350,7 +552,21 @@ int bcm2711_rpivid_hevc_idr_job_append(
                  (sps->height & (ctb_size - 1u));
   local.slice_const = slice_const | (width_value << 17) |
                       (height_value << 24);
-  if (pps->entropy_coding_sync_enabled)
+  if (pps->tiles_enabled)
+    {
+      end_x = pps->tile_column_width[0] - 1u;
+      end_y = pps->tile_row_height[0] - 1u;
+      local.tile_end = end_x | (end_y << 16);
+      local.mode = UINT32_C(0x0000ffff) |
+                   ((end_x == local.ctb_width - 1u ?
+                     UINT32_C(1) : 0u) << 17) |
+                   ((end_y == local.ctb_height - 1u ?
+                     UINT32_C(1) : 0u) << 18);
+      local.slice_const = rpivid_idr_tile_slice_const(sps, &local,
+                                                     slice_const,
+                                                     end_x, end_y);
+    }
+  else if (pps->entropy_coding_sync_enabled)
     {
       local.tile_end = end_x;
       local.mode = 1u | (UINT32_C(1) << 17) |
@@ -376,7 +592,9 @@ int bcm2711_rpivid_hevc_idr_job_append(
   local.slice_messages[2] =
     (((uint32_t)slice->cr_qp_offset & 31u) << 5) |
     ((uint32_t)slice->cb_qp_offset & 31u);
-  local.final_status = UINT32_C(1) | (end_x << 5) | (end_y << 18);
+  local.final_status = UINT32_C(1) |
+                       ((local.ctb_width - 1u) << 5) |
+                       ((local.ctb_height - 1u) << 18);
 
   memset(&bitstream, 0, sizeof(bitstream));
   bitstream.data = nal;
@@ -399,6 +617,22 @@ int bcm2711_rpivid_hevc_idr_job_append(
   if (ret < 0)
     {
       return ret;
+    }
+
+  if (pps->tiles_enabled)
+    {
+      ret = rpivid_idr_append_tiles(command, sps, pps, &local, slice_const,
+                                    tiles);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      local.commands = needed;
+      if (plan != NULL)
+        {
+          *plan = local;
+        }
+      return 0;
     }
 
   if (pps->entropy_coding_sync_enabled)

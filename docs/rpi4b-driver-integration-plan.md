@@ -2357,3 +2357,27 @@ entry point offsets拒绝；phase-2复用`NUMROWS`，runner按动态命令数校
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-wpp-20261222-arm64`。
 下一步在受控overlay上先执行既有无WPP诊断，再扩展为多行WPP真机影像与输出
 哈希验收；WPP尚无真机运行结果，`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid HEVC平面tile网格作业：同一IDR构造器接受PPS展开的
+tile网格，校验各列/行非零且和等于图像CTB尺寸，按raster顺序生成整幅单slice
+命令。一个tile保持60条，每增加一个tile追加STATUS、PROB_RELOAD、TILESTART、
+TILEEND、SLICE、QP、MODE、CONTROL 8条，2×2网格输出84条；TILEEND/TILESTART/
+CONTROL携带完整CTB坐标，MODE在0xffff基础上逐tile标记图像右/下边界，SLICE仅
+在最右/最下tile使用非对齐余宽高。tile与WPP同时启用、网格和不为图像尺寸、
+缺失tile entry point offsets均在写命令前拒绝；phase-2不设独立tile寄存器，
+继续由NUMROWS描述CTB行数。Kvazaar 2.3.2（commit
+`e5f407fb94639e54ad9be62013d692dd0445fbbf`）生成的351字节512×256、CTB64、
+2×2均匀tile IDR夹具SHA-256为
+`c1dd21728792db406158bf860c3711b78b39c068f74655b8410e1d6712878386`；测试
+覆盖500×200非均匀网格的末tile宽度52/高度8。8份tile反向控制使RPiVid累计
+111份，完整媒体/GPU/配置/冒烟回归及四组ARM64构建通过；命令869源文件
+ELF/raw SHA-256为
+`bbc05f3cff328f2e28457ce4ed18321f9684f4c24af0e339fbbe77eea02f2567` 与
+`324794e0ff57847ab356c6d047bb7fc5a99bed6daa6e586a1ae88c05241d7121`；解码
+874源文件为
+`4d7435307a5905517af2af1a5a3798034572b31d77e631fcbed7ef3e8ba4a1c8` 与
+`ae667721d5b519844455bbd94d521c646875896f0d64800d588a6a2b7773b101`；
+默认真机/QEMU各834源文件且无RPiVid符号，四ELF无未解析符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-20261222-arm64`。
+下一步接入受控overlay真机验证并把同一网格能力扩展到多slice/非IDR；tile尚无
+真机运行结果，`hardware_verified=false`。

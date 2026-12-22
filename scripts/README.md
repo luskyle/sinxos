@@ -284,10 +284,10 @@ SPS 验证宽度/CTB/变换块字段，再解析 PPS 验证 QP/参考/tile/并�
 不执行开启/访问 MMIO、不调用 phase-1 start、不生成中断或提交解码。
 输出 `RPIVIDCMDTEST PASS/SKIP/FAIL`，用于证明缓冲与启动前规划已进入真实
 ARM64 镜像，不能作为真机解码验收。
-通用IDR作业构造器现支持无WPP的60条基线和最多17行的WPP序列；主机夹具
-覆盖256×256 WPP的100条规划，命令/解码ARM64镜像编入该构造器但不执行WPP
-夹具，`--rpivid-command-test`自身仍只生成固定60条无WPP样本，不扩大原镜像的
-硬件写序列。
+通用IDR作业构造器现支持无WPP的60条基线、最多17行的WPP序列和PPS平面tile
+网格；主机夹具分别覆盖256×256 WPP的100条和2×2 tile的84条规划，命令/解码
+ARM64镜像编入该构造器但不执行这些扩展夹具，`--rpivid-command-test`自身仍只
+生成固定60条无WPP样本，不扩大原镜像的硬件写序列。
 
 `--rpivid-decode-test` 输出到 `_build/raspi4b-cli-rpivid-decode-test/`。
 该镜像内嵌同一份105字节x265 64×64 IDR码流，启动clock11事务和IRQ130，分配

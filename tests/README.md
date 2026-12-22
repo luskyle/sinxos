@@ -2408,6 +2408,26 @@ QEMU四组ARM64 evidence通过。命令869源文件ELF/raw SHA-256为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-wpp-20261222-arm64`；
 WPP尚未在真机提交，`hardware_verified=false`。
 
+BCM2711 RPiVid HEVC平面tile网格回归（2026-12-22）：
+`test_bcm2711_rpivid_hevc_tile_stream.c`读取Kvazaar 2.3.2生成的351字节
+512x256、CTB64、2x2均匀tile IDR夹具（SHA-256
+`c1dd21728792db406158bf860c3711b78b39c068f74655b8410e1d6712878386`），核对
+4+4列宽、2+2行高、3个entry points和84条phase-1命令的raster tile顺序；
+逐项验证上一tile STATUS、PROB_RELOAD、TILESTART/TILEEND坐标、SLICE/QP、逐
+tile MODE边界位、CONTROL起点及最终图像状态。另构造500x200非均匀网格验证
+末tile宽度52/高度8，并拒绝网格和错误、entry points缺失与tiles/WPP同时启用；
+phase-2复用80写`NUMROWS`。8份tile源码突变全部被拒绝，使RPiVid累计111份
+反向控制；完整媒体/GPU/配置/冒烟回归及命令、解码、默认真机、QEMU四组ARM64
+evidence通过。命令869源文件ELF/raw SHA-256为
+`bbc05f3cff328f2e28457ce4ed18321f9684f4c24af0e339fbbe77eea02f2567` 与
+`324794e0ff57847ab356c6d047bb7fc5a99bed6daa6e586a1ae88c05241d7121`；解码874
+源文件为
+`4d7435307a5905517af2af1a5a3798034572b31d77e631fcbed7ef3e8ba4a1c8` 与
+`ae667721d5b519844455bbd94d521c646875896f0d64800d588a6a2b7773b101`；
+默认真机/QEMU各834源文件且无RPiVid符号，四个ELF均无未解析符号。证据归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-20261222-arm64`；
+tile尚未在真机提交，`hardware_verified=false`。
+
 I²C板级设备组合回归（2026-12-22）：新增`test_bsp_device.c`，组合真实
 `i2c_dev.c`与`raspi4b_i2c_device.c`并以可控BSP总线桩注入初始化/注册/
 关闭故障，验证bus完全ready才注册、注册失败回滚、忙打开不关闭、先注销

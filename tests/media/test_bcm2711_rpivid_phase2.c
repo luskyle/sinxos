@@ -247,5 +247,11 @@ int main(void)
           &sps, &pps, &slice, &phase1, &output, &aux, &plan);
   assert(ret == 0 && plan.count == BCM2711_RPIVID_PHASE2_WRITES &&
          plan.num_rows == 1);
+  pps.entropy_coding_sync_enabled = false;
+  pps.tiles_enabled = true;
+  ret = bcm2711_rpivid_phase2_prepare(
+          &sps, &pps, &slice, &phase1, &output, &aux, &plan);
+  assert(ret == 0 && plan.count == BCM2711_RPIVID_PHASE2_WRITES &&
+         plan.num_rows == 1);
   return 0;
 }

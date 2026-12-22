@@ -86,7 +86,7 @@ int bcm2711_rpivid_phase2_prepare(
       sps->separate_colour_plane || sps->chroma_format_idc != 1u ||
       sps->bit_depth_luma_minus8 != sps->bit_depth_chroma_minus8 ||
       (sps->bit_depth_luma_minus8 != 0u &&
-       sps->bit_depth_luma_minus8 != 2u) || pps->tiles_enabled)
+       sps->bit_depth_luma_minus8 != 2u))
     {
       return -ENOTSUP;
     }

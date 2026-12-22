@@ -328,9 +328,8 @@ the initial entry has no row offset, row modes mark the last picture row, and
 SLICE carries full CTB width plus the full or partial height for each row. The
 final pause uses mode `0x70000`; other inter-row pauses use `0x30000`. Phase-2
 needs no WPP-specific register because `NUMROWS` already describes the CTB
-rows, so the phase-2 planner now accepts WPP and remains limited to one tile.
-Runner preparation sizes the command buffer from the exact count instead of a
-fixed 60-command assumption.
+rows, so the phase-2 planner accepts WPP. Runner preparation sizes the command
+buffer from the exact count instead of a fixed 60-command assumption.
 
 `tests/media/fixtures/rpivid_x265_wpp_idr_256x256.h265` is a 139-byte x265
 8-bit 4:2:0 IDR stream with WPP enabled, three entry-point offsets and SHA-256
@@ -349,6 +348,48 @@ unresolved symbols. Evidence:
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-wpp-20261222-arm64`.
 The 60-command decode diagnostic remains unchanged and WPP has not run on a Pi
 4B (`hardware_verified=false`).
+
+## Planar tile-grid phase-1 jobs
+
+The same IDR job builder accepts the PPS tile grid expanded by the parser. It
+validates that every tile column and row is nonzero and sums exactly to the
+picture CTB dimensions, then plans a full-picture single slice in raster tile
+order. One tile keeps the 60-command baseline; every extra tile adds eight
+commands: STATUS for the previous tile end, PROB_RELOAD, TILESTART, TILEEND,
+SLICE, QP, MODE and CONTROL for the next tile. A four-tile 2x2 picture therefore
+emits 84 phase-1 commands.
+
+The initial entry includes BEGINTILEEND and uses the first tile's end while
+each later entry advances the column and row origin. TILEEND, TILESTART and
+CONTROL carry inclusive CTB coordinates; MODE uses the tile pause value
+`0xffff` and sets the picture-right/bottom bits from the individual tile end.
+SLICE uses the full CTB size for interior boundaries and the exact partial
+width or height only when a tile reaches the picture edge. Simultaneous tile
+and WPP flags, malformed grids and a missing tile entry-point offset are
+rejected before commands are written. Phase-2 accepts tiles because Linux does
+not emit a separate tile register there; `NUMROWS` still describes the CTB
+rows.
+
+`tests/media/fixtures/rpivid_kvazaar_tiles_idr_512x256.h265` is a 351-byte
+8-bit 4:2:0 IDR stream produced by Kvazaar 2.3.2 (upstream commit
+`e5f407fb94639e54ad9be62013d692dd0445fbbf`). It is 512x256, CTB64, with a
+uniform 2x2 grid (4+4 CTB columns, 2+2 CTB rows) and three entry-point offsets;
+SHA-256 is
+`c1dd21728792db406158bf860c3711b78b39c068f74655b8410e1d6712878386`.
+The ASan/UBSan stream test checks all 84 commands, non-uniform tile dimensions,
+a 500x200 picture with partial final tile width 52 and height 8, malformed
+sums, missing entry points and the tile/WPP conflict. Eight tile source
+mutations are rejected, bringing RPiVid to 111 reverse controls. The 869-file
+command evidence ELF/raw SHA-256 is
+`bbc05f3cff328f2e28457ce4ed18321f9684f4c24af0e339fbbe77eea02f2567` /
+`324794e0ff57847ab356c6d047bb7fc5a99bed6daa6e586a1ae88c05241d7121`; the
+874-file decode evidence is
+`4d7435307a5905517af2af1a5a3798034572b31d77e631fcbed7ef3e8ba4a1c8` /
+`ae667721d5b519844455bbd94d521c646875896f0d64800d588a6a2b7773b101`.
+Default hardware/QEMU images have no RPiVid symbols and all four ELFs have no
+unresolved symbols. Evidence:
+`/media/luskyle/DATA/sinxs-evidence-archive/sinxos-rpivid-tile-20261222-arm64`.
+The fixture and tile planner have not run on a Pi 4B (`hardware_verified=false`).
 
 ## Bounded phase-2 output controller
 

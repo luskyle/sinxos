@@ -205,9 +205,15 @@ int main(void)
   pps.tiles_enabled = true;
   assert(bcm2711_rpivid_hevc_idr_job_append(
            &command, NULL, &sps, &pps, &slice, g_slice,
+           UINT64_C(0x00100000), &plan) == 0 && command.count == 60 &&
+         plan.mode == UINT32_C(0x0006ffff));
+  assert(bcm2711_rpivid_command_reset(&command) == 0);
+  pps.entropy_coding_sync_enabled = true;
+  assert(bcm2711_rpivid_hevc_idr_command_count(&sps, &pps) == 0 &&
+         bcm2711_rpivid_hevc_idr_job_append(
+           &command, NULL, &sps, &pps, &slice, g_slice,
            UINT64_C(0x00100000), NULL) == -ENOTSUP && command.count == 0);
   pps.tiles_enabled = false;
-  pps.entropy_coding_sync_enabled = true;
   assert(bcm2711_rpivid_hevc_idr_job_append(
            &command, NULL, &sps, &pps, &slice, g_slice,
            UINT64_C(0x00100000), &plan) == 0 && command.count == 60 &&

@@ -32,17 +32,18 @@ struct bcm2711_rpivid_hevc_idr_plan_s
 };
 
 /* Return the exact phase-1 command count for the valid bounded IDR subset:
- * 60 for a single-row tile/WPP picture, increasing for wavefront rows and
- * inter-row pause/reload commands. Zero means unsupported geometry. */
+ * 60 for one tile or one wavefront row, increasing by eight for each extra
+ * tile or by twelve for each extra wide WPP row. Zero means unsupported
+ * geometry or a simultaneous tile/WPP configuration. */
 uint32_t bcm2711_rpivid_hevc_idr_command_count(
   const struct bcm2711_rpivid_hevc_sps_s *sps,
   const struct bcm2711_rpivid_hevc_pps_s *pps);
 
 /* Append a complete phase-1 job for one baseline 8/10-bit 4:2:0 IDR I picture
- * with one slice and one tile. WPP is either disabled or enabled; tile mode
- * with WPP remains unsupported. Bitstream commands are emitted first through
+ * with one slice and one tile, planar tile grid or WPP picture. Tile mode with
+ * WPP remains unsupported. Bitstream commands are emitted first through
  * direct DMA or bounce, followed by probability, slice messages, SPS/PPS/start
- * and single-tile or wavefront entry/final-status commands. */
+ * and tile, wavefront or single-tile entry/final-status commands. */
 int bcm2711_rpivid_hevc_idr_job_append(
   struct bcm2711_rpivid_command_s *command,
   struct bcm2711_rpivid_bitstream_bounce_s *bounce,
