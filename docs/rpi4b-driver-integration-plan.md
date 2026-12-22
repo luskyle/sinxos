@@ -2277,6 +2277,13 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711热保护启动镜像：新增`--thermal-boot`，组合AVS thermal、
+monitor、worker、guard、CPU frequency与thermal-frequency boot，ARM64镜像包含
+频率/guard启动路径且零未解析符号；证据ELF/raw为
+`f0d5a29cda55c9d2576f1ad548762ec9844b5d091db9de8f90ed03b0b56ef21a` /
+`ba345dbd4d0392d7ac01d5fda053a0e9f7c7fd962963b87bfa98a36f4bb3ec27`。
+启动采用明确1.5/1.0/0.6 GHz档位，QEMU拒绝，真机温升/降频未验收。
+
 2026-12-23 BCM2711 RNG启动镜像：新增`--rng-boot`，启用RNG200 session/random与
 ChaCha20，ARM64镜像包含`raspi4b_rng200_random_initialize/register`及
 `sinxos_chacha20_block`，包含`/dev/random`、`/dev/urandom`路径且零未解析符号。

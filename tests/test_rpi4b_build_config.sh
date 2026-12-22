@@ -1792,6 +1792,18 @@ if ! grep -Fxq 'CONFIG_RASPI4B_RNG200_RANDOM_BOOT=y' "${rng_boot_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --thermal-boot \
+  >"${TMP_DIR}/thermal-boot.log" 2>&1
+thermal_boot_config="${TEST_ROOT}/_build/raspi4b-cli-thermal-boot/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_THERMAL_FREQUENCY_BOOT=y' "${thermal_boot_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_CPU_FREQUENCY=y' "${thermal_boot_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_THERMAL_FREQUENCY_BOOT=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --thermal-boot \
+     >"${TMP_DIR}/thermal-boot-qemu.log" 2>&1; then
+  printf 'Thermal boot configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --mailbox-test \
   >"${TMP_DIR}/mailbox.log" 2>&1
 mailbox_config="${TEST_ROOT}/_build/raspi4b-cli-mailbox-test/seen.config"

@@ -184,6 +184,7 @@ I2C_BOOT=0
 SPI_BOOT=0
 I2S_BOOT=0
 RNG_BOOT=0
+THERMAL_BOOT=0
 SDIO_TEST=0
 SDIO_CMD53_TEST=0
 SDIO_DATA_TEST=0
@@ -238,6 +239,7 @@ while [[ $# -gt 0 ]]; do
     --spi-boot) SPI_BOOT=1; shift ;;
     --i2s-boot) I2S_BOOT=1; shift ;;
     --rng-boot) RNG_BOOT=1; shift ;;
+    --thermal-boot) THERMAL_BOOT=1; shift ;;
     --release) RELEASE=1; shift ;;
     --legacy-ticks) LEGACY_TICKS=1; shift ;;
     --sinxos-irq) SINXOS_IRQ=1; shift ;;
@@ -489,6 +491,10 @@ if [[ "${I2S_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
 fi
 if [[ "${RNG_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
   printf 'RNG boot registration is not available in QEMU builds.\n' >&2
+  exit 1
+fi
+if [[ "${THERMAL_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf 'Thermal boot policy is not available in QEMU builds.\n' >&2
   exit 1
 fi
 
@@ -1085,6 +1091,26 @@ if [[ "${RNG_BOOT}" -eq 1 ]]; then
                  "CONFIG_RASPI4B_RNG200_SESSION=y"
                  "CONFIG_RASPI4B_RNG200_RANDOM=y"
                  "CONFIG_RASPI4B_RNG200_RANDOM_BOOT=y")
+fi
+if [[ "${THERMAL_BOOT}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-thermal-boot"
+  CONFIG_LINES+=("CONFIG_BCM2711_THERMAL=y"
+                 "CONFIG_BCM2711_THERMAL_MONITOR=y"
+                 "CONFIG_RASPI4B_THERMAL=y"
+                 "CONFIG_RASPI4B_THERMAL_WORKER=y"
+                 "CONFIG_RASPI4B_THERMAL_GUARD=y"
+                 "CONFIG_RASPI4B_CPU_FREQUENCY=y"
+                 "CONFIG_RASPI4B_THERMAL_FREQUENCY=y"
+                 "CONFIG_RASPI4B_THERMAL_FREQUENCY_BOOT=y"
+                 "CONFIG_SCHED_WORKQUEUE=y"
+                 "CONFIG_RASPI4B_FIRMWARE=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_GPIO_LED=y"
+                 "CONFIG_REGULATOR_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y")
 fi
 if [[ "${WATCHDOG_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-watchdog"
