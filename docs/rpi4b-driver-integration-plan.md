@@ -3163,3 +3163,14 @@ Unicam符号且零未解析，ELF/raw SHA-256为
 `3df8cc3240067e85ad82139c3d411925401f3861c1524b5c3095d20213afa758` /
 `7a748cce0896b69bb31a227468b6be3a232b579d8a02fb572b5cfd69c6bc1190`。尚需
 绑定实际内存池/缓存映射、CSI字符节点或帧队列，并在真机执行stream/像素验收。
+
+2026-12-23 摄像头固定帧缓冲池：新增默认关闭`BCM2835_CAMERA_BUFFER_POOL`，在
+调用者工作区内固定分区1..8帧并强制32字节CPU/DMA对齐、官方模式、尺寸和映射
+溢出检查。状态机只允许单帧CAPTURE，完成进入FIFO READY，显式take/release管理
+USER，generation跳过0回绕，健康close要求全部FREE。联合capture的start_pool
+自动预留下一帧，wait成功入READY，stop或recover仅在Unicam硬件关闭后abort，
+失败期间不释放DMA帧。主机增至271场景/30反向控制；完整ARM64配置874对象，
+强制ELF带入53个probe/capture/缓冲/传感器/Unicam API且零未解析，ELF/raw
+SHA-256为`5466e633bafa8701abd13fb795caa1829b6135cd16dbb317d5d811568157b160` /
+`ef9380d052702fad8b90778bcdf26575bfd51131c880fc08322354e39344e179`。下一步需
+提供实际内存池/DMA映射与字符frame队列，并做真机连续帧验收。

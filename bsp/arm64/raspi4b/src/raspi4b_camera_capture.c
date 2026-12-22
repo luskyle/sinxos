@@ -62,7 +62,8 @@ int raspi4b_camera_capture_start(
     {
       return -EUCLEAN;
     }
-  if (capture->active || capture->camera->sensor.streaming ||
+  if (capture->active || capture->pool != NULL ||
+      capture->camera->sensor.streaming ||
       capture->unicam->device.active)
     {
       return -EBUSY;
@@ -108,10 +109,52 @@ int raspi4b_camera_capture_start(
   return 0;
 }
 
+int raspi4b_camera_capture_start_pool(
+  struct raspi4b_camera_capture_s *capture,
+  struct bcm2835_camera_buffer_pool_s *pool)
+{
+  const struct bcm2835_camera_sensor_mode_s *mode;
+  struct raspi4b_camera_capture_buffer_s buffer;
+  unsigned int index;
+  int ret;
+
+  if (!capture_valid(capture) || pool == NULL || pool->identity != pool ||
+      !pool->ready || capture->fault || capture->active ||
+      capture->pool != NULL)
+    {
+      return -EINVAL;
+    }
+  ret = bcm2835_camera_sensor_mode(capture->camera->sensor.type, &mode);
+  if (ret < 0 || mode == NULL ||
+      memcmp(mode, &pool->mode, sizeof(*mode)) != 0 ||
+      capture->camera->sensor.mode != mode->mode)
+    {
+      return ret < 0 ? ret : -EINVAL;
+    }
+  ret = bcm2835_camera_buffer_pool_acquire_capture(pool, &index);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  buffer.cpu_address = pool->buffers[index].cpu_address;
+  buffer.dma_address = pool->buffers[index].dma_address;
+  ret = raspi4b_camera_capture_start(capture, &buffer);
+  capture->pool = pool;
+  capture->buffer_index = (int)index;
+  if (ret < 0)
+    {
+      capture->fault = true;
+      return ret;
+    }
+  return 0;
+}
+
 int raspi4b_camera_capture_wait(
   struct raspi4b_camera_capture_s *capture, unsigned int poll_limit,
   struct bcm2835_unicam_frame_s *frame)
 {
+  struct bcm2835_unicam_frame_s local;
+  unsigned int owned;
   int ret;
 
   if (!capture_valid(capture) || frame == NULL)
@@ -126,13 +169,30 @@ int raspi4b_camera_capture_wait(
     {
       return -ENODATA;
     }
-  ret = raspi4b_unicam_wait(capture->unicam, poll_limit, frame);
+  ret = raspi4b_unicam_wait(capture->unicam, poll_limit, &local);
   if (capture->unicam->device.fault ||
       capture->unicam->device.core.fault)
     {
       capture->fault = true;
     }
-  return ret;
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (capture->pool != NULL)
+    {
+      ret = bcm2835_camera_buffer_pool_complete_capture(capture->pool,
+                                                         &owned);
+      if (ret < 0 || owned != (unsigned int)capture->buffer_index)
+        {
+          capture->fault = true;
+          return ret < 0 ? ret : -EUCLEAN;
+        }
+      capture->pool = NULL;
+      capture->buffer_index = -1;
+    }
+  *frame = local;
+  return 0;
 }
 
 int raspi4b_camera_capture_stop(
@@ -159,6 +219,22 @@ int raspi4b_camera_capture_stop(
     {
       capture->fault = true;
       return ret;
+    }
+  if (capture->pool != NULL)
+    {
+      if (capture->pool->capturing != capture->buffer_index)
+        {
+          capture->fault = true;
+          return -EUCLEAN;
+        }
+      ret = bcm2835_camera_buffer_pool_abort_capture(capture->pool);
+      if (ret < 0)
+        {
+          capture->fault = true;
+          return ret;
+        }
+      capture->pool = NULL;
+      capture->buffer_index = -1;
     }
   capture->active = false;
   return 0;
@@ -212,6 +288,20 @@ int raspi4b_camera_capture_recover_close(
     {
       capture->fault = true;
       return ret;
+    }
+  if (capture->pool != NULL)
+    {
+      if (capture->pool->capturing != capture->buffer_index)
+        {
+          capture->fault = true;
+          return -EUCLEAN;
+        }
+      ret = bcm2835_camera_buffer_pool_abort_capture(capture->pool);
+      if (ret < 0)
+        {
+          capture->fault = true;
+          return ret;
+        }
     }
   memset(capture, 0, sizeof(*capture));
   return 0;

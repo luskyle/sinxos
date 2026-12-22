@@ -164,6 +164,18 @@ and zero unresolved symbols; ELF/raw SHA-256 are
 `3df8cc3240067e85ad82139c3d411925401f3861c1524b5c3095d20213afa758` /
 `7a748cce0896b69bb31a227468b6be3a232b579d8a02fb572b5cfd69c6bc1190`.
 
+`bcm2835_camera_buffers.c/.h` is the default-off `BCM2835_CAMERA_BUFFER_POOL`.
+It partitions caller-owned aligned CPU/DMA workspace into 1–8 official-mode
+frames without allocation or mapping. One frame may be CAPTURE; completion
+pushes FIFO READY, USER ownership and release are explicit, generation skips
+wrap zero, and healthy close rejects any retained ownership. The BSP capture
+transaction reserves a pool frame, publishes it on completion, and aborts it
+only after hardware recovery. ARM64 buffer/capture integration compiles 874
+objects and retains 53 relevant APIs with zero unresolved symbols; ELF/raw
+SHA-256 are
+`5466e633bafa8701abd13fb795caa1829b6135cd16dbb317d5d811568157b160` /
+`ef9380d052702fad8b90778bcdf26575bfd51131c880fc08322354e39344e179`.
+
 `bcm2711_rpivid.c` is the default-off `BCM2711_RPIVID` read-only discovery
 layer for the Raspberry Pi 4 RPiVid HEVC decoder. Register offsets and status
 bits were independently implemented after checking Linux `rpi-6.6.y`

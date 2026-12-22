@@ -293,6 +293,7 @@ config RASPI4B_CAMERA_PROBE
 config RASPI4B_CAMERA_CAPTURE
 	bool "Join configured Pi 4B sensor streaming with Unicam receive"
 	depends on RASPI4B_CAMERA_PROBE && RASPI4B_UNICAM
+	depends on BCM2835_CAMERA_BUFFER_POOL
 	depends on ARCH_ARM64 && BUILD_FLAT
 	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
 	default n

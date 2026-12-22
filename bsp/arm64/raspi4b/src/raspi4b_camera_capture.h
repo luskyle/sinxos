@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "drivers/media/bcm2835_camera_buffers.h"
 #include "drivers/media/bcm2835_unicam_device.h"
 #include "raspi4b_camera_probe.h"
 #include "raspi4b_unicam.h"
@@ -20,6 +21,8 @@ struct raspi4b_camera_capture_s
   struct raspi4b_camera_capture_s *identity;
   struct raspi4b_camera_probe_s *camera;
   struct raspi4b_unicam_s *unicam;
+  struct bcm2835_camera_buffer_pool_s *pool;
+  int buffer_index;
   bool ready;
   bool active;
   bool fault;
@@ -38,6 +41,14 @@ int raspi4b_camera_capture_initialize(
 int raspi4b_camera_capture_start(
   struct raspi4b_camera_capture_s *capture,
   const struct raspi4b_camera_capture_buffer_s *buffer);
+
+/* Reserve the next FREE frame from an official-mode fixed pool, start it, and
+ * move a completed frame to the pool's FIFO ready queue. Acquisition/start
+ * failures retain capture ownership until recover_close closes the hardware
+ * and aborts the frame. */
+int raspi4b_camera_capture_start_pool(
+  struct raspi4b_camera_capture_s *capture,
+  struct bcm2835_camera_buffer_pool_s *pool);
 
 int raspi4b_camera_capture_wait(
   struct raspi4b_camera_capture_s *capture, unsigned int poll_limit,

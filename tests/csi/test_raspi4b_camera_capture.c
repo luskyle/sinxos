@@ -334,6 +334,87 @@ static void test_recovery_failures(void)
   g_scenarios++;
 }
 
+static void initialize_pool(struct bcm2835_camera_buffer_pool_s *pool,
+                            enum bcm2835_camera_sensor_type_e type,
+                            unsigned int count)
+{
+  const struct bcm2835_camera_sensor_mode_s *mode;
+  struct bcm2835_camera_buffer_config_s config;
+
+  assert(bcm2835_camera_sensor_mode(type, &mode) == 0);
+  memset(pool, 0, sizeof(*pool));
+  config.cpu_base = 0x90000000u;
+  config.dma_base = 0x10000000u;
+  config.workspace_size = (size_t)mode->stride * mode->height * count;
+  config.mode = mode;
+  config.count = count;
+  assert(bcm2835_camera_buffer_pool_initialize(pool, &config) == 0);
+}
+
+static void test_pool_capture(void)
+{
+  struct raspi4b_camera_probe_s camera;
+  struct raspi4b_unicam_s unicam;
+  struct raspi4b_camera_capture_s capture;
+  struct bcm2835_camera_buffer_pool_s pool;
+  struct bcm2835_unicam_frame_s frame;
+  unsigned int index;
+
+  model_reset();
+  setup(&camera, &unicam, &capture);
+  initialize_pool(&pool, BCM2835_CAMERA_SENSOR_IMX219, 2u);
+  assert(raspi4b_camera_capture_start_pool(&capture, &pool) == 0);
+  assert(capture.pool == &pool && capture.buffer_index == 0 &&
+         pool.capturing == 0 &&
+         pool.buffers[0].state == BCM2835_CAMERA_BUFFER_CAPTURE);
+  assert(raspi4b_camera_capture_wait(&capture, 4, &frame) == 0);
+  assert(capture.pool == NULL && capture.buffer_index == -1 &&
+         pool.capturing == -1 &&
+         pool.buffers[0].state == BCM2835_CAMERA_BUFFER_READY &&
+         pool.ready_count == 1u);
+  assert(raspi4b_camera_capture_stop(&capture) == 0);
+  assert(pool.buffers[0].state == BCM2835_CAMERA_BUFFER_READY);
+  assert(bcm2835_camera_buffer_pool_take_ready(&pool, &index) == 0 &&
+         index == 0u &&
+         pool.buffers[0].state == BCM2835_CAMERA_BUFFER_USER);
+  assert(bcm2835_camera_buffer_pool_release(&pool, index) == 0);
+  assert(raspi4b_camera_capture_close(&capture) == 0);
+  assert(bcm2835_camera_buffer_pool_close(&pool) == 0);
+  g_scenarios++;
+
+  model_reset();
+  setup(&camera, &unicam, &capture);
+  initialize_pool(&pool, BCM2835_CAMERA_SENSOR_IMX219, 1u);
+  g_fail_unicam_start = true;
+  assert(raspi4b_camera_capture_start_pool(&capture, &pool) == -EIO);
+  assert(capture.fault && capture.pool == &pool &&
+         pool.buffers[0].state == BCM2835_CAMERA_BUFFER_CAPTURE);
+  g_fail_unicam_start = false;
+  assert(raspi4b_camera_capture_recover_close(&capture) == 0);
+  assert(pool.buffers[0].state == BCM2835_CAMERA_BUFFER_FREE &&
+         pool.capturing == -1);
+  assert(bcm2835_camera_buffer_pool_close(&pool) == 0);
+  g_scenarios++;
+
+  model_reset();
+  setup(&camera, &unicam, &capture);
+  initialize_pool(&pool, BCM2835_CAMERA_SENSOR_IMX219, 1u);
+  assert(raspi4b_camera_capture_start_pool(&capture, &pool) == 0);
+  assert(raspi4b_camera_capture_stop(&capture) == 0);
+  assert(pool.buffers[0].state == BCM2835_CAMERA_BUFFER_FREE &&
+         capture.pool == NULL);
+  assert(bcm2835_camera_buffer_pool_close(&pool) == 0);
+  g_scenarios++;
+
+  model_reset();
+  setup(&camera, &unicam, &capture);
+  initialize_pool(&pool, BCM2835_CAMERA_SENSOR_OV5647, 1u);
+  assert(raspi4b_camera_capture_start_pool(&capture, &pool) == -EINVAL);
+  assert(pool.capturing == -1 && pool.ready_count == 0u);
+  assert(bcm2835_camera_buffer_pool_close(&pool) == 0);
+  g_scenarios++;
+}
+
 int main(void)
 {
   test_initialize();
@@ -341,6 +422,7 @@ int main(void)
   test_start_failures();
   test_wait_and_stop_failures();
   test_recovery_failures();
+  test_pool_capture();
 
   printf("Raspberry Pi 4B camera capture tests passed: %u scenarios.\n",
          g_scenarios);

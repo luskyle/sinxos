@@ -16,6 +16,7 @@
 | `raspi4b_camera_sensor_resources` | 默认关闭的只读摄像头 overlay 校验：接纳 I²C0mux 两个通道下唯一的活动 IMX219(0x10) 或 OV5647(0x36)，核对 24/25MHz fixed XCLK、三项 fixed supply、firmware expgpio 主电源线及活动 CSI0/1 反向 endpoint；禁用节点只报 present/inactive，不访问 I²C/GPIO/CSI |
 | `raspi4b_camera_probe` | 默认关闭的摄像头真实探测事务：快照并核对 expgpio 主供电为 active-high 输出、按需上电与回读，使用调用者连续 VPU 范围初始化 I²C0mux channel，再读取 IMX219/OV5647 ID；close/recover 按传感器 standby→I²C/pin/clock→原供电电平逆序恢复，部分失败保留对象 |
 | `raspi4b_camera_capture` | 默认关闭的联合采集事务：只绑定已识别/已配置摄像头与空闲 Unicam，按固定模式生成精确窗口/stride/lane/RAW10/非连续时钟配置；先 start receiver 再 sensor stream on，stop 先 stream off 再停 receiver，失败先关闭传感器流并保留 FAULT 供显式恢复 |
+| `raspi4b_camera_capture`缓冲池集成 | 联合事务可从未分配、32字节对齐的1..8帧 `BCM2835_CAMERA_BUFFER_POOL` 预留下一帧；wait成功自动进入READY FIFO，硬件停止/恢复后才abort CAPTURE，USER/READY所有权不丢失 |
 | `raspi4b_v3d` / `raspi4b_v3d_native` | 默认关闭的 late-init 只读识别：确认 firmware power domain1 与 clock5 已开，读取七个 V3D ID 字后重查状态并缓存结果；失败不发布，不写电源/时钟/复位；`RASPI4B_V3D_SELFTEST` 输出 `V3DTEST PASS/SKIP/FAIL` |
 | `raspi4b_v3d_reset` | 默认关闭的 V3D 复位/ASB 原生适配：限定 PM/GRAFX、ASB bridge ID 与 RPiVid ASB 三个精确 MMIO 地址，构造默认关闭的复位会话；`RASPI4B_V3D_RESET_SELFTEST` 以 `V3DRESETTEST` 验证复位前后身份并恢复快照 |
 | `raspi4b_v3d_device` | 默认关闭的 V3D 事务：初始化只快照 power/clock，start 按需开 firmware domain1 和 clock5、执行 reset、读身份并复核，stop 按 reset/ASB→clock→电源顺序恢复；`RASPI4B_V3D_DEVICE_SELFTEST` 输出 `V3DSESSIONTEST` |
@@ -330,7 +331,14 @@ receiver并保留FAULT。wait委托有界轮询并传播底层故障，stop严�
 带入45个probe/capture/sensor/Unicam符号且零未解析，ELF/raw SHA-256为
 `3df8cc3240067e85ad82139c3d411925401f3861c1524b5c3095d20213afa758` /
 `7a748cce0896b69bb31a227468b6be3a232b579d8a02fb572b5cfd69c6bc1190`。
-尚未连接字符节点、CSI DMA队列或真机stream/像素验收，`hardware_verified=false`。
+随后集成`BCM2835_CAMERA_BUFFER_POOL`：1..8个32字节对齐帧固定分段，单活动
+CAPTURE、FIFO READY、显式USER释放及generation跳过0回绕；capture start_pool
+预留帧，wait成功转入READY，stop/恢复在硬件关闭后才abort CAPTURE。主机增至
+271个CSI/DSI场景、30份反向控制；完整ARM64配置874对象，强制ELF带入53个
+probe/capture/缓冲/传感器/Unicam符号且零未解析，ELF/raw SHA-256为
+`5466e633bafa8701abd13fb795caa1829b6135cd16dbb317d5d811568157b160` /
+`ef9380d052702fad8b90778bcdf26575bfd51131c880fc08322354e39344e179`。尚未连接
+字符节点、DMA池/中断或真机stream/像素验收，`hardware_verified=false`。
 
 摄像头真实探测阶段（2026-12-23）：`RASPI4B_CAMERA_PROBE` 将已验证overlay资源接到
 真实firmware expgpio与I²C board。initialize只保存解析结果、mailbox/expgpio坐标

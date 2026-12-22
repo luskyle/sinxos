@@ -10261,6 +10261,19 @@ close Unicam。主机9场景与3份源码反向控制通过；完整ARM64联合�
 `7a748cce0896b69bb31a227468b6be3a232b579d8a02fb572b5cfd69c6bc1190`。
 尚无帧缓冲/节点/DMA队列或真机stream/像素验收，`hardware_verified=false`。
 
+2026-12-23 摄像头固定工作区缓冲池：新增默认关闭
+`BCM2835_CAMERA_BUFFER_POOL`，无动态分配地把调用者32字节对齐CPU/DMA区间分成
+1..8帧，核对官方模式、每帧大小、总范围和32位DMA上界。状态仅允许一个CAPTURE；
+complete进入FIFO READY，take进入USER，release归还FREE；generation递增并跳过0
+回绕，健康close拒绝任何仍占用帧。联合capture通过start_pool自动预留/提交帧，
+停止或恢复在硬件确定关闭后才abort，故障期间保持DMA归属。主机271场景/30份
+反向控制通过；完整ARM64配置874对象，强制ELF带入53个probe/capture/缓冲/
+传感器/Unicam API且零未解析，ELF/raw SHA-256为
+`5466e633bafa8701abd13fb795caa1829b6135cd16dbb317d5d811568157b160` /
+`ef9380d052702fad8b90778bcdf26575bfd51131c880fc08322354e39344e179`。尚无
+实际物理内存分配/映射、字符节点、DMA中断或真机连续帧验收，
+`hardware_verified=false`。
+
 2026-12-23 BCM2711 RPiVid HEVC PCM配置：SPS解析PCM位深/块尺寸/滤波标志，作业
 按实际字段编码SPS1并解除PCM拒绝；定向主机用例通过，真机未验收。
 

@@ -133,6 +133,16 @@ config BCM2835_CAMERA_SENSOR
 	  are provided. Sensor power, reset/clock pins, registers/modes and I2C bus
 	  ownership remain caller responsibilities; no default I2C target is used.
 
+config BCM2835_CAMERA_BUFFER_POOL
+	bool "BCM2835 fixed camera frame buffer pool and FIFO states"
+	depends on ARCH_ARM64 && BCM2835_CAMERA_SENSOR
+	default n
+	help
+	  Partition caller-owned 32-byte aligned CPU/DMA workspace into 1..8
+	  official-mode frames without allocation or mapping. Enforce one active
+	  capture, FIFO ready/User transitions, generation updates, overflow and
+	  healthy-close ownership checks. No cache action or hardware access.
+
 config BCM2711_RPIVID
 	bool "Broadcom BCM2711 RPiVid HEVC decoder read-only identity"
 	depends on ARCH_ARM64
