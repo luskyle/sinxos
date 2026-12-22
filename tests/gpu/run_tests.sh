@@ -35,6 +35,10 @@ PY
   "${root}/drivers/gpu/bcm2711_v3d_reset.c" -o "${tmp}/v3d-reset"
 "${tmp}/v3d-reset"
 
+"${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_device.c" \
+  "${root}/drivers/gpu/bcm2711_v3d_device.c" -o "${tmp}/v3d-device"
+"${tmp}/v3d-device"
+
 python3 - "${root}/drivers/gpu/bcm2711_v3d_reset.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys
@@ -103,6 +107,72 @@ for mutation in accept-wrong-bridge-id omit-asb-password ignore-asb-ack \
   if ! expect_assert_failure "${tmp}/reset-${mutation}" \
        "${tmp}/reset-${mutation}.log"; then
     printf 'V3D reset reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+python3 - "${root}/drivers/gpu/bcm2711_v3d_device.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "skip-power-on": (
+        "ret = device_normal(session->ops->power_set(session->context, true));",
+        "ret = 0;",
+    ),
+    "skip-power-restore": (
+        "ret = device_normal(session->ops->power_set(session->context,\n"
+        "                                              session->power_original_on));",
+        "ret = 0;",
+    ),
+    "skip-post-read-settle": (
+        "ret = session->ops->read_identity(session->context,\n"
+        "                                        &session->hardware);\n"
+        "    }\n"
+        "  if (ret == 0)\n"
+        "    {\n"
+        "      ret = device_settle(session, true);",
+        "ret = session->ops->read_identity(session->context,\n"
+        "                                        &session->hardware);\n"
+        "    }\n"
+        "  if (false)\n"
+        "    {\n"
+        "      ret = device_settle(session, true);",
+    ),
+    "skip-reset-recovery": (
+        "ret = recover ? session->ops->reset_recover_close(session->context) :",
+        "ret = recover ? 0 :",
+    ),
+    "ignore-restore-power-loss": (
+        "      if (!on)\n"
+        "        {\n"
+        "          if (!recover)",
+        "      if (false)\n"
+        "        {\n"
+        "          if (!recover)",
+    ),
+    "ignore-identity-error": (
+        "ret = session->ops->read_identity(session->context,\n"
+        "                                        &session->hardware);",
+        "ret = session->ops->read_identity(session->context,\n"
+        "                                        &session->hardware);\n"
+        "      ret = 0;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"device-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in skip-power-on skip-power-restore skip-post-read-settle \
+  skip-reset-recovery ignore-restore-power-loss ignore-identity-error; do
+  "${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_device.c" \
+    "${tmp}/device-${mutation}.c" -o "${tmp}/device-${mutation}"
+  if ! expect_assert_failure "${tmp}/device-${mutation}" \
+       "${tmp}/device-${mutation}.log"; then
+    printf 'V3D device reverse control was not rejected: %s\n' \
       "${mutation}" >&2
     exit 1
   fi

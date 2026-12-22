@@ -137,6 +137,9 @@ int raspi4b_task_input_selftest(void);
 #ifdef CONFIG_RASPI4B_V3D_RESET_SELFTEST
 #  include "raspi4b_v3d_reset.h"
 #endif
+#ifdef CONFIG_RASPI4B_V3D_DEVICE_SELFTEST
+#  include "raspi4b_v3d_device.h"
+#endif
 #ifdef CONFIG_RASPI4B_GPIO_SELFTEST
 int raspi4b_gpio_selftest(void);
 #endif
@@ -2914,6 +2917,35 @@ int sinxos_shell_main(int argc, char *argv[])
     else
       {
         raspi4b_console_error("format V3D reset self-test result", -EIO);
+      }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_V3D_DEVICE_SELFTEST
+  {
+    struct raspi4b_v3d_device_test_result_s result;
+    char line[256];
+    int test_ret = raspi4b_v3d_device_selftest(&result);
+    const char *status = test_ret == 0 ? "PASS" :
+                         test_ret == -ENODEV ? "SKIP" : "FAIL";
+    int length = snprintf(line, sizeof(line),
+                          "V3DSESSIONTEST %s error=%d powered=%u tech=%u "
+                          "cores=%u hosts=%u mmu=%u restored=%u "
+                          "recovery_error=%d\n",
+                          status, test_ret,
+                          (unsigned int)result.powered_on,
+                          (unsigned int)result.identity.technology_version,
+                          (unsigned int)result.identity.cores,
+                          (unsigned int)result.identity.hosts,
+                          (unsigned int)result.identity.has_mmu,
+                          (unsigned int)result.restored,
+                          result.recovery_error);
+    if (length > 0 && (size_t)length < sizeof(line))
+      {
+        raspi4b_shell_write(&console, line, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format V3D device self-test result", -EIO);
       }
   }
 #endif

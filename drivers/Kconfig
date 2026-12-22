@@ -39,6 +39,18 @@ config BCM2711_V3D_RESET
 	  power/clock/register drift, and restores the original state on close
 	  or explicit recovery. It does not change firmware power or clocks.
 
+config BCM2711_V3D_DEVICE
+	bool "Broadcom BCM2711 V3D explicit device transaction"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Compose an explicit V3D device session from injected firmware power,
+	  clock, reset/ASB and identity callbacks. Initialization is read-only;
+	  start may power the domain on when it was originally off, executes
+	  reset, reads identity, and checks stable power/clock state. Restore
+	  returns reset/ASB before restoring the original domain state; faults
+	  keep the session for recover_close and never write clock state.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

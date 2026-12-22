@@ -2053,3 +2053,22 @@ raw镜像为
 三个ELF的`nm -u`均为空，默认/QEMU镜像无V3D符号或`V3DRESETTEST`字符串；
 反汇编核对写路径仅允许`0xfe10010c`、`0xfec11008`和`0xfec1100c`。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-reset-20261222-arm64`。
+
+2026-12-22 BCM2711 V3D 显式设备事务：新增默认关闭的
+`BCM2711_V3D_DEVICE`，组合注入的 firmware power、clock、reset/ASB 与身份
+读取。初始化只记录原始 power domain1 状态并要求 clock5 已启用；start 只在
+原域关闭时请求开启，随后 reset/ASB、读取身份并在每个完成点复核状态；
+restore/close 先恢复 reset/ASB 快照再恢复原 domain，健康路径拒绝漂移，
+recover_close 会在 reset 仍占用时先恢复并使掉电域重新上电，失败保持 FAULT。
+Pi 4B 新增 `RASPI4B_V3D_DEVICE` 原生组合和
+`RASPI4B_V3D_DEVICE_SELFTEST`/`--v3d-session-test`，原厂 disabled 节点在
+firmware/MMIO 前返回 SKIP。主机模型与六份新增反向控制、完整配置隔离及
+ARM64专用镜像通过；尚无真机上电/复位、clock所有权、MMU、IRQ、调度、
+渲染或视频编解码，`hardware_verified=false`，全部20类硬件目标仍未完成。
+证据构建编入858个唯一源文件，evidence ELF SHA-256为
+`18db25a057eb81f9ced2c34083fb9320c531d5108aea3f5c383ec9c6d6fee4ca`，
+raw镜像为
+`811deef8a73a3eaa13a7afabba9c4acd11a5e8a94c402e14a5657fec2523b1e5`；
+三个ELF的`nm -u`均为空，默认/QEMU镜像无V3D符号或`V3DSESSIONTEST`字符串。
+证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-session-20261222-arm64`。

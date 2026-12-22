@@ -10,13 +10,14 @@ BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"
 CONFIG_LINES=()
 
 usage() {
-  printf 'Usage: %s [--qemu] [--smp] [--smp-test] [--pmu-test] [--v3d] [--v3d-test] [--v3d-reset-test] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--pinctrl] [--pinctrl-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--xhci-hub-test] [--usb-storage-test --usb-storage-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,LUN,MA] [--usb-storage-crc32 FIRST,LAST] [--usb-hid-test --usb-hid-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,PROTOCOL,MA --usb-hid-expect COUNT,CRC,TIMEOUT_MS] [--usb-hid-runtime] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--wifi-bus-test] [--wifi-firmware-test] [--wifi-control-test] [--wifi-clm-test] [--wifi-caps-test] [--wifi-scan-test] [--wifi-runtime-test] [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE] [--bt-firmware-test --bt-hcd FILE --bt-license FILE] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--smp] [--smp-test] [--pmu-test] [--v3d] [--v3d-test] [--v3d-reset-test] [--v3d-session-test] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--pinctrl] [--pinctrl-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--xhci-hub-test] [--usb-storage-test --usb-storage-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,LUN,MA] [--usb-storage-crc32 FIRST,LAST] [--usb-hid-test --usb-hid-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,PROTOCOL,MA --usb-hid-expect COUNT,CRC,TIMEOUT_MS] [--usb-hid-runtime] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--wifi-bus-test] [--wifi-firmware-test] [--wifi-control-test] [--wifi-clm-test] [--wifi-caps-test] [--wifi-scan-test] [--wifi-runtime-test] [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE] [--bt-firmware-test --bt-hcd FILE --bt-license FILE] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
   printf 'Use --smp for a four-core Pi 4B image, or --smp-test to run the SMP self-test first.\n'
   printf 'Use --pmu-test to validate arm-pmu and exercise per-CPU cycle/event, grouped counters and overflow IRQ.\n'
   printf 'Use --v3d for read-only BCM2711 V3D identification when an explicit overlay enables the node.\n'
   printf 'Use --v3d-test to also print the cached probe as V3DTEST after console registration.\n'
   printf 'Use --v3d-reset-test for an explicit V3D ASB/reset diagnostic when an overlay enables the node.\n'
+  printf 'Use --v3d-session-test to exercise V3D power/reset/identity and restore on explicit hardware.\n'
   printf 'Wi-Fi firmware: %s --wifi-firmware-test [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE]\n' "$0"
   printf 'Use --wifi-control-test to also query firmware version and MAC via SDPCM/CDC.\n'
   printf 'Use --wifi-clm-test to also download external CLM and query its status/version.\n'
@@ -152,6 +153,7 @@ PM=0
 V3D=0
 V3D_TEST=0
 V3D_RESET_TEST=0
+V3D_SESSION_TEST=0
 SDIO_TEST=0
 SDIO_CMD53_TEST=0
 SDIO_DATA_TEST=0
@@ -188,6 +190,7 @@ while [[ $# -gt 0 ]]; do
     --v3d) V3D=1; shift ;;
     --v3d-test) V3D=1; V3D_TEST=1; shift ;;
     --v3d-reset-test) V3D=1; V3D_RESET_TEST=1; shift ;;
+    --v3d-session-test) V3D=1; V3D_SESSION_TEST=1; shift ;;
     --release) RELEASE=1; shift ;;
     --legacy-ticks) LEGACY_TICKS=1; shift ;;
     --sinxos-irq) SINXOS_IRQ=1; shift ;;
@@ -794,6 +797,14 @@ if [[ "${V3D_RESET_TEST}" -eq 1 ]]; then
   CONFIG_LINES+=("CONFIG_BCM2711_V3D_RESET=y"
                  "CONFIG_RASPI4B_V3D_RESET=y"
                  "CONFIG_RASPI4B_V3D_RESET_SELFTEST=y")
+fi
+if [[ "${V3D_SESSION_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-session-test"
+  CONFIG_LINES+=("CONFIG_BCM2711_V3D_DEVICE=y"
+                 "CONFIG_BCM2711_V3D_RESET=y"
+                 "CONFIG_RASPI4B_V3D_RESET=y"
+                 "CONFIG_RASPI4B_V3D_DEVICE=y"
+                 "CONFIG_RASPI4B_V3D_DEVICE_SELFTEST=y")
 fi
 if [[ "${WATCHDOG_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-watchdog"
