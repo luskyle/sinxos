@@ -17,6 +17,7 @@ dsi_pipeline_binary="$(mktemp)"
 hvs_session_binary="$(mktemp)"
 pixelvalve_binary="$(mktemp)"
 pixelvalve_events_binary="$(mktemp)"
+pixelvalve_irq_binary="$(mktemp)"
 dsi_native_binary="$(mktemp)"
 dsi_session_binary="$(mktemp)"
 dsi_panel_binary="$(mktemp)"
@@ -46,6 +47,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${hvs_session_binary}" \
   "${pixelvalve_binary}" \
   "${pixelvalve_events_binary}" \
+  "${pixelvalve_irq_binary}" \
   "${dsi_native_binary}" \
   "${dsi_session_binary}" \
   "${dsi_panel_binary}" \
@@ -157,6 +159,14 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/gpu/bcm2711_pixelvalve_events.c" \
   -o "${pixelvalve_events_binary}"
 "${pixelvalve_events_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" \
+  "${root}/tests/video/test_pixelvalve_irq.c" \
+  "${root}/drivers/gpu/bcm2711_pixelvalve_irq.c" \
+  "${root}/drivers/gpu/bcm2711_pixelvalve_events.c" \
+  -o "${pixelvalve_irq_binary}"
+"${pixelvalve_irq_binary}"
 dtc -q -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
   -o "${pixelvalve_fixture}" "${root}/tests/video/pixelvalve_fixture.dts"
 gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
@@ -2001,6 +2011,73 @@ for name, (old, new) in pve_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'PV events mutation was not rejected: {name}')
 print(f'PixelValve events reverse controls rejected: {len(pve_mutations)}')
+
+pvirq_source = (root / 'drivers/gpu/bcm2711_pixelvalve_irq.c').read_text()
+pvirq_mutations = {
+    'enable-uncovered-shared-pixelvalve': (
+        'if (((router->active_ports | router->quiet_ports) & ports) != ports)',
+        'if (false)',
+    ),
+    'ignore-spurious-pixelvalve-irq': (
+        'if (!handled)\n'
+        '    {\n'
+        '      (void)router->gic->disable(router->gic_context, irq);',
+        'if (!handled && false)\n'
+        '    {\n'
+        '      (void)router->gic->disable(router->gic_context, irq);',
+    ),
+    'keep-pixelvalve-handler-after-last-detach': (
+        '  if (last)\n'
+        '    {\n'
+        '      ret = router->gic->detach(router->gic_context, line_irq(line),',
+        '  if (false)\n'
+        '    {\n'
+        '      ret = router->gic->detach(router->gic_context, line_irq(line),',
+    ),
+    'attach-shared-pixelvalve-twice': (
+        '  if ((router->attached_lines & (UINT32_C(1) << line)) == 0u)',
+        '  if (true)',
+    ),
+    'leave-gic-enabled-on-pixelvalve-fault': (
+        '          (void)router->gic->disable(router->gic_context, irq);\n'
+        '          router->enabled_lines &= ~(UINT32_C(1) << line);\n'
+        '          return router_fault(router, ret);',
+        '          router->enabled_lines &= ~(UINT32_C(1) << line);\n'
+        '          return router_fault(router, ret);',
+    ),
+    'skip-pixelvalve-event-recovery': (
+        'ret = bcm2711_pixelvalve_events_recover_close(router->events[port]);',
+        'ret = 0;',
+    ),
+}
+for name, (old, new) in pvirq_mutations.items():
+    if pvirq_source.count(old) != 1:
+        raise SystemExit(f'missing PV IRQ mutation anchor: {name}')
+    mutated = out / f'pvirq-{name}.c'
+    binary = out / f'pvirq-{name}'
+    mutated.write_text(pvirq_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_pixelvalve_irq.c'),
+            str(mutated),
+            str(root / 'drivers/gpu/bcm2711_pixelvalve_events.c'),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'PV IRQ mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'PV IRQ mutation was not rejected: {name}')
+print(f'PixelValve IRQ reverse controls rejected: {len(pvirq_mutations)}')
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \

@@ -242,6 +242,19 @@ config BCM2711_PIXELVALVE_EVENTS
 	  shared IRQ demultiplexer, callback scheduling, clock or boot operation is
 	  supplied.
 
+config BCM2711_PIXELVALVE_IRQ
+	bool "Broadcom BCM2711 shared PixelValve GIC router"
+	depends on BCM2711_PIXELVALVE_EVENTS && ARCH_ARM64
+	default n
+	help
+	  Route PV0/PV1/PV2/PV3/PV4 to GIC IRQ141/142/133/138/142. PV1 and PV4
+	  share one exclusive IRQ142 handler and may enable only after the complete
+	  two-port set is active or explicitly asserted quiet. Each ISR services
+	  only active event owners; spurious or MMIO-faulting service masks the line
+	  and latches FAULT. Detach occurs with the last active slot, while healthy
+	  recovery masks, quiesces events and detaches without re-enabling. No clock,
+	  PixelValve start, callback scheduling or boot call is supplied.
+
 config BCM2711_DSI_PANEL
 	bool "BCM2711 DSI panel reset, sequence and backlight session"
 	depends on BCM2711_DSI

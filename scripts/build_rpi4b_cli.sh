@@ -906,6 +906,7 @@ if [[ "${DSI_PIPELINE}" -eq 1 ]]; then
   CONFIG_LINES+=("CONFIG_BCM2835_FRAMEBUFFER=y"
                  "CONFIG_BCM2835_FRAMEBUFFER_SURFACE=y"
                  "CONFIG_BCM2711_PIXELVALVE_EVENTS=y"
+                 "CONFIG_BCM2711_PIXELVALVE_IRQ=y"
                  "CONFIG_RASPI4B_DSI_PIPELINE=y")
 fi
 if [[ "${RNG200_TEST}" -eq 1 ]]; then
