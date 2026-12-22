@@ -551,6 +551,13 @@ config RASPI4B_RPIVID_B_DECODE_SELFTEST
 	  restore healthy owners and print RPIVIDBDECODETEST. Unconfirmed busy
 	  state keeps the watchdog armed.
 
+config RASPI4B_RPIVID_DEV
+	bool "Register read-only /dev/rpivid0 on Pi 4B"
+	depends on BCM2711_RPIVID_DEV && RASPI4B_RPIVID
+	default n
+	help
+	  Bind the RPiVid character device to the read-only native probe.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

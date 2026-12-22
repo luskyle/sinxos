@@ -2487,4 +2487,13 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
+"${cc}" -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+  -fno-omit-frame-pointer \
+  -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${root}/drivers/media" \
+  "${root}/tests/media/test_bcm2711_rpivid_dev.c" \
+  "${root}/drivers/media/bcm2711_rpivid_dev.c" \
+  -o "${tmp}/rpivid-dev"
+"${tmp}/rpivid-dev"
+
 printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-I-P-B-slice/DPB/reorder/P-job/B-job/reference/P-runner/surfaces/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/DEPENDENT-TILE/TILE-INNER-START/runner/real-stream and resource host tests passed.\n'

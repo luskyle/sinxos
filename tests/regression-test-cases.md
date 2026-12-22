@@ -826,3 +826,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | RPIVID-044 | A/H | SPS解析PCM位深/块尺寸/滤波标志，IDR/P/B和多slice IDR构造器按实际PCM字段编码SPS1低16位并解除PCM拒绝；定向SPS与IDR作业用例通过。真机未验收，`hardware_verified=false`。 |
 | RPIVID-045 | A/H | slice与DPB接受SPS允许的16位POC LSB宽度，60000 LSB解析通过；真机未验收，`hardware_verified=false`。 |
 | RPIVID-046 | A/H | CRA/BLA I-slice可作为独立随机接入重置点，无历史TID0时建立POC，清除旧DPB并提交参考；IDR作业/phase-2接受SPS16..21 I-slice并解除PCM/缩放的二次拒绝。RASL隐藏输出未实现，真机未验收，`hardware_verified=false`。 |
+| RPIVID-047 | A/H | 新增默认关闭的RPiVid只读字符设备层，注册`/dev/rpivid0`并返回二进制身份/时钟探测记录；主机验证只读门禁、分次读取、失败不发布和打开期间拒绝注销。不claim clock/IRQ/DMA，应用侧ARM64与真机未验收。 |

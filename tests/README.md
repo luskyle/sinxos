@@ -2579,6 +2579,10 @@ BCM2711 RPiVid CRA/BLA随机接入回归（2026-12-23）：
 `test_bcm2711_rpivid_hevc_dpb.c`验证CRA作为重置入口清除旧DPB并提交参考图；
 phase-2接受IRAP I-slice且不再二次拒绝PCM/缩放，RASL和真机未验收。
 
+BCM2711 RPiVid只读设备层回归（2026-12-23）：`test_bcm2711_rpivid_dev.c`通过注入
+探测验证`/dev/rpivid0`只读门禁、二进制身份分次读取、失败不发布、打开期间注销
+拒绝及关闭恢复；默认关闭配置，应用侧ARM64与真机未验收。
+
 BCM2711 RPiVid tile内独立起点回归（2026-12-22）：扩展tile测试覆盖同tile第二个
 独立slice，验证完整概率/寄存器重载、SLICESTART与CONTROL实际坐标、前一CTB边界
 STATUS和144条命令；完整媒体回归及四组ARM64构建通过。证据归档在

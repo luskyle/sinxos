@@ -119,6 +119,15 @@ config BCM2711_RPIVID_DEVICE
 	  identifying hardware. Failure latches FAULT for recover_close, while a
 	  healthy restore verifies drift and returns the original clock state.
 
+config BCM2711_RPIVID_DEV
+	bool "BCM2711 RPiVid read-only identity character device"
+	depends on ARCH_ARM64 && BCM2711_RPIVID
+	default n
+	help
+	  Register a read-only character device backed by an injected RPiVid
+	  probe. Each read returns a binary identity/clock record and does not
+	  claim clocks, attach IRQ, allocate DMA or start decode.
+
 config BCM2711_RPIVID_IRQ
 	bool "Broadcom BCM2711 RPiVid exclusive IRQ130 controller"
 	depends on ARCH_ARM64 && BCM2711_RPIVID

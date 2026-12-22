@@ -14,6 +14,10 @@
 #  include "sinxos/arch/arch.h"
 #  include "raspi4b_framebuffer_dev.h"
 #endif
+
+#ifdef CONFIG_RASPI4B_RPIVID_DEV
+#  include "raspi4b_rpivid_dev.h"
+#endif
 #ifdef CONFIG_RASPI4B_RNG200
 #  include "raspi4b_rng200.h"
 #endif
@@ -201,6 +205,14 @@ void board_late_initialize(void)
           }
       }
   }
+#endif
+
+#ifdef CONFIG_RASPI4B_RPIVID_DEV
+  ret = raspi4b_rpivid_dev_initialize();
+  if (ret < 0)
+    {
+      raspi4b_console_error("register /dev/rpivid0", ret);
+    }
 #endif
 
 #ifdef CONFIG_RASPI4B_FIRMWARE

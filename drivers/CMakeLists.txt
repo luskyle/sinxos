@@ -88,6 +88,13 @@ if(CONFIG_BCM2711_RPIVID_DEVICE)
   target_sources(drivers PRIVATE media/bcm2711_rpivid_device.c)
 endif()
 
+if(CONFIG_BCM2711_RPIVID_DEV)
+  if(NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BCM2711_RPIVID)
+    message(FATAL_ERROR "BCM2711_RPIVID_DEV requires ARM64 and BCM2711_RPIVID")
+  endif()
+  target_sources(drivers PRIVATE media/bcm2711_rpivid_dev.c)
+endif()
+
 if(CONFIG_BCM2711_RPIVID_IRQ)
   if(NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BCM2711_RPIVID)
     message(FATAL_ERROR "BCM2711_RPIVID_IRQ requires ARM64 and BCM2711_RPIVID")
