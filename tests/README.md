@@ -2488,6 +2488,20 @@ ELF/raw SHA-256为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-wpp-20261222-arm64`；
 尚未在真机提交，`hardware_verified=false`。
 
+BCM2711 RPiVid dependent-WPP真机诊断构建隔离（2026-12-22）：
+新增`--rpivid-dependent-decode-test`，保留原60条诊断，以2048字节命令区提交
+332字节夹具的136条多slice作业；15秒PM看门狗、2秒轮询、恢复路径和首个
+64×256 COL128列的16384个Y16/8192个C128校验均编入专用镜像，输出
+`RPIVIDDEPDECODETEST`。QEMU拒绝；ARM64 dependent/command/默认真机/QEMU分别编入
+874/869/834/834个唯一源文件，ELF SHA-256为
+`763e922690e38a37b2b94c7f7e068b61f19b99707177d0af8305a9a2821a4f16`、
+`ad380b2f11292f668e114713aa4bfda0ae94f9a1fadcafc449b79c9c189e0719`、
+`6ac8d15de0aabc38ea081b6452ec48d5387733433dac1451707ebac0dd7a4b2a`、
+`6c7834978004461a3ebafbd7100fc12502bf1fb57ca9450c5134d8f754d66e07`；
+四ELF均无未解析符号，默认/QEMU无RPiVid符号或诊断字符串。证据归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-decode-20261222-arm64`；
+尚未在真机运行，`hardware_verified=false`。
+
 I²C板级设备组合回归（2026-12-22）：新增`test_bsp_device.c`，组合真实
 `i2c_dev.c`与`raspi4b_i2c_device.c`并以可控BSP总线桩注入初始化/注册/
 关闭故障，验证bus完全ready才注册、注册失败回滚、忙打开不关闭、先注销

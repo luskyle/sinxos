@@ -488,6 +488,20 @@ config RASPI4B_RPIVID_DECODE_SELFTEST
 	  frame, restore all healthy owners and print RPIVIDDECODETEST. An
 	  unconfirmed hardware stop deliberately leaves the watchdog armed.
 
+config RASPI4B_RPIVID_DEPENDENT_DECODE_SELFTEST
+	bool "Run the Pi 4B RPiVid dependent-WPP decode diagnostic"
+	depends on RASPI4B_RPIVID_DEVICE && RASPI4B_RPIVID_IRQ && \
+		   RASPI4B_RPIVID_PHASE1 && RASPI4B_RPIVID_PHASE2 && \
+		   RASPI4B_RPIVID_BUFFERS && BCM2711_RPIVID_HEVC_JOB_RUNNER && \
+		   BCM2835_PM_WDT_GUARD && !SUPPRESS_INTERRUPTS && \
+		   !RASPI4B_QEMU_UNVERIFIED_HEAP && !RASPI4B_RPIVID_DECODE_SELFTEST
+	default n
+	---help---
+	  Submit the fixed 332-byte dependent-WPP stream as a 136-command
+	  multi-slice job with a 2048-byte DMA command region. Verify the first
+	  64x256 COL128 column, restore all healthy owners, and print
+	  RPIVIDDEPDECODETEST. Unconfirmed busy state keeps the watchdog armed.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

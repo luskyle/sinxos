@@ -9974,3 +9974,12 @@ dependent地址4/8/12/0 entry offsets，SHA-256为
 默认真机/QEMU各834源文件且无RPiVid符号，四ELF `nm -u`为空。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-wpp-20261222-arm64`。
 尚无真机执行或硬件帧证据，`hardware_verified=false`；dependent tile与非IDR仍待完成。
+
+2026-12-22 BCM2711 RPiVid dependent-WPP受控真机诊断（ARM64构建通过，真机未执行）：
+新增`--rpivid-dependent-decode-test`而保留原60条诊断；专用镜像使用2048字节
+命令区、332字节夹具和136条多slice作业，沿用15秒PM看门狗、2秒轮询及完整恢复
+路径，并核对首个64×256 COL128列的16384个Y=16与8192个C=128。dependent/command/
+默认真机/QEMU镜像分别874/869/834/834个唯一源文件，四个ELF无未解析符号；默认/
+QEMU无RPiVid符号或`RPIVIDDEPDECODETEST`。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-decode-20261222-arm64`。
+尚未真机执行，`hardware_verified=false`。

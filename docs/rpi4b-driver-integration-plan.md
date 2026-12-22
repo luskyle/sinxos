@@ -2449,3 +2449,13 @@ entry offsets，后三片dependent地址4/8/12/0 entry offset，SHA-256为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-wpp-20261222-arm64`。
 下一步扩展dependent tile及非IDR/参考帧；dependent WPP尚无真机运行结果，
 `hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid dependent-WPP真机诊断：新增
+`--rpivid-dependent-decode-test`专用镜像，原60条诊断保持不变；新镜像使用2048字节
+命令区和332字节夹具提交136条多slice作业，保留15秒PM看门狗、2秒轮询及恢复
+路径，验证首个64×256 COL128列的16384个Y=16/8192个C=128，输出
+`RPIVIDDEPDECODETEST`。配置隔离与QEMU拒绝通过；dependent/command/默认真机/
+QEMU分别874/869/834/834源文件，四ELF无未解析符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-decode-20261222-arm64`。
+下一步在受控Pi 4B/overlay执行并保存串口、看门狗及输出帧证据；尚未上板，
+`hardware_verified=false`。
