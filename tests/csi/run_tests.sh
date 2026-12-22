@@ -5,7 +5,9 @@ ulimit -c 0
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 binary="$(mktemp /tmp/rpivid-csi-resources-test.XXXXXX)"
 fixture="$(mktemp /tmp/rpivid-csi-fixture.XXXXXX)"
-trap 'rm -f -- "${binary}" "${fixture}"' EXIT
+unicam_binary="$(mktemp /tmp/rpivid-unicam-core-test.XXXXXX)"
+mutation_dir="$(mktemp -d /tmp/rpivid-unicam-mutations.XXXXXX)"
+trap 'rm -f -- "${binary}" "${fixture}" "${unicam_binary}"; rm -rf -- "${mutation_dir}"' EXIT
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"
@@ -41,5 +43,70 @@ if [[ -f "${base_dtb}" ]]; then
 else
   "${binary}" "${fixture}"
 fi
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}" -I"${root}/tests/pmu/include" \
+  -I"${root}/drivers/media" "${root}/tests/csi/test_bcm2835_unicam.c" \
+  "${root}/drivers/media/bcm2835_unicam.c" -o "${unicam_binary}"
+"${unicam_binary}"
+
+python3 - "${root}" "${mutation_dir}" <<'PY'
+from pathlib import Path
+import subprocess
+import sys
+
+root = Path(sys.argv[1])
+out = Path(sys.argv[2])
+source = (root / "drivers/media/bcm2835_unicam.c").read_text()
+mutations = {
+    "ignore-gate-verify": (
+        "return (ctrl & UNICAM_GATE_MASK) == expected_gate ? 0 : -EUCLEAN;",
+        "return 0;",
+    ),
+    "allow-excess-lanes": (
+        "c->data_lanes > session->maximum_lanes",
+        "false",
+    ),
+    "ignore-overflow": (
+        "return (status & UNICAM_STA_OVERFLOW) != 0 ? -ENOSPC : -EIO;",
+        "return -EIO;",
+    ),
+    "drop-misc-preserve": (
+        "misc = (session->programmed[SNAP_MISC] & ~UNICAM_MISC_FLAGS) |\n"
+        "             UNICAM_MISC_FLAGS;",
+        "misc = UNICAM_MISC_FLAGS;",
+    ),
+    "skip-start-drift": (
+        "ret = unicam_matching(session, session->original);\n"
+        "  if (ret < 0)",
+        "ret = 0;\n  if (ret < 0)",
+    ),
+}
+for name, (old, new) in mutations.items():
+    if old not in source:
+        raise SystemExit(f"missing mutation anchor: {name}")
+    mutated = out / f"{name}.c"
+    binary = out / name
+    mutated.write_text(source.replace(old, new, 1))
+    compile_result = subprocess.run(
+        [
+            "gcc", "-std=c11", "-I", str(root),
+            "-I", str(root / "tests/pmu/include"),
+            "-I", str(root / "drivers/media"),
+            str(root / "tests/csi/test_bcm2835_unicam.c"),
+            str(mutated), "-o", str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if compile_result.returncode != 0:
+        sys.stdout.buffer.write(compile_result.stdout)
+        raise SystemExit(f"mutation compile failed: {name}")
+    run_result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if run_result.returncode == 0:
+        raise SystemExit(f"mutation was not rejected: {name}")
+print(f"Unicam reverse controls rejected: {len(mutations)}")
+PY
 
 echo "CSI/DSI resource validation tests passed."

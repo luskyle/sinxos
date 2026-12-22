@@ -10393,3 +10393,25 @@ CSI/DSI资源符号，单独强制保留解析API的`sinxos-init-csi-dsi-resourc
 `0b9168dd6cb8baca5eea8b29c6e40b93f2f57f6735233927db2984a88aab91d9`。
 没有MMIO映射、clock/power/GPIO/IRQ获取、控制器/DMA/CSI接收、DSI时序、
 KMS或真实overlay/摄像头/显示器验收，`hardware_verified=false`。
+
+2026-12-23 BCM2835/BCM2711 Unicam捕获核心：新增默认关闭的`BCM2835_UNICAM`
+公共驱动，接收已成功解析的CSI0/1主窗口和独立密码gate地址。initialize读取并
+保存21项受管配置及gate原值，不写寄存器，只接受未启动的控制器。start在调用
+方确认VPU/CSI持续时钟、PM、pin、cache和传感器已就绪后，验证32位32字节对齐
+DMA区间、stride、data-lanes、data type、unpack/pack、地址及总长度；只开启
+本事务lane gate，依次配置lane/模拟/接收/pack/image ID/DMA/stride并逐字段
+回读。DRM/媒体栈、传感器I2C、pinctrl、电源和时钟频率不由该核心改变。
+
+`wait_frame`以调用方轮询上界读取STA，overflow返回ENOSPC，其它packet/line
+错误返回EIO；PI0或BUF0_RDY完成后读取IBWP并验证落在目标缓冲内，再写回观察
+到的W1C状态，成功前不发布frame。正常stop先验证配置未漂移，再开启/核对
+transaction gate并关闭lane/output，随后恢复原配置及原gate并逐项核对；
+recover_close不信任漂移但先确认gate可用，失败保留FAULT与所有权。主机97个
+ASan/UBSan场景覆盖1..4 lane、连续/非连续clock、CSI1上限、模式/窗口边界、
+超时/状态/IBWP错误、启动漂移、MMIO读写错误以及start/stop每个写位置在写入
+生效前后故障，5份错误源码突变均编译成功后被拒绝。专用ARM64配置835对象，
+默认libdrivers/镜像无Unicam符号，强制七API ELF零未解析；ELF/raw SHA-256为
+`5192f9d0708d4de049d8075b581685f569d65411b18efbef4dc11cb8994e3b92` /
+`cab736e4ba8bb333359f91eda9f26977987b0a84f875afd16e4523c7f71c6365`。
+尚无实际Unicam MMIO读写、VPU/CSI频率、电源/引脚、缓存维护、传感器CSI-2流、
+中断或真实像素/帧验收，`hardware_verified=false`。

@@ -3058,3 +3058,23 @@ DSI及规范化lane，并检查错误board/provider/phandle/reg/IRQ/clock/power�
 资源层，尚无MMIO映射、时钟/电源/IRQ/引脚lease、控制器编程、DMA、媒体帧、
 DSI模式、KMS、overlay真机启动或物理摄像头/显示验收；CSI/DSI第18项继续，
 `hardware_verified=false`。
+
+2026-12-23 Unicam CSI-2单帧轮询核心：新增默认关闭的`BCM2835_UNICAM`公共驱动，
+用注入读写/屏障/relax回调操作CSI0/1的Unicam核心窗口与独立密码clock gate。
+initialize快照全部受管配置且要求CPE/CPR/SOE清空；start校验32位32字节对齐DMA
+窗口、stride、1..4 lane及实例上限、CSI-2 data type、unpack/pack和地址/长度
+溢出，只启用本事务lane gate，配置lane、模拟、接收、pack/unpack、image ID、
+DMA和状态寄存器后逐字段回读。`wait_frame`有界轮询并区分overflow与packet/line
+错误，校验IBWP范围后W1C仅观察状态，失败不发布结果。stop先检测配置漂移，
+保持gate可访问以停机并恢复原配置，最后恢复/验证原gate；MMIO或回读任何不
+确定都保留FAULT/所有权，recover_close是显式恢复出口。
+
+主机97个ASan/UBSan场景覆盖lane1..4、连续/非连续时钟、CSI1双lane、全部配置
+边界、超时/状态/IBWP错误、漂移及start/stop每个写入的应用与未应用两种故障；
+5份错误源码突变均编译成功后被拒绝。专用ARM64配置835对象，普通库/镜像无
+Unicam符号，强制保留7个公开API的ELF零未解析，ELF/raw SHA-256为
+`5192f9d0708d4de049d8075b581685f569d65411b18efbef4dc11cb8994e3b92` /
+`cab736e4ba8bb333359f91eda9f26977987b0a84f875afd16e4523c7f71c6365`。
+尚无实际VPU/CSI连续频率与PM、pin、cache/DMA provider连接、传感器配置、GIC/
+DMA队列、节点或真机帧验收，`hardware_verified=false`；下一步须先建立真实
+运行时资源与持续时钟/电源生命周期，再接指定IMX219/OV5647和输出验证。

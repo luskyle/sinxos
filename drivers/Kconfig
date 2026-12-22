@@ -98,6 +98,18 @@ config BCM2711_V3D_CACHE
 	  back the TMU write combiner and L2T with bounded completion polling for
 	  CSD result visibility.
 
+config BCM2835_UNICAM
+	bool "Broadcom BCM2835/BCM2711 Unicam CSI-2 capture controller"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Program one bounded polling CSI-2 capture into caller-owned 32-bit
+	  DMA memory through injected Unicam MMIO callbacks. Start snapshots and
+	  restores controller configuration, enables only the transaction clock
+	  gate, validates data lanes/type/packing/stride/DMA window and polls the
+	  documented completion/error status. The core does not change VPU or CSI
+	  clock rates, power domains, pinmux, interrupts or sensor state.
+
 config BCM2711_RPIVID
 	bool "Broadcom BCM2711 RPiVid HEVC decoder read-only identity"
 	depends on ARCH_ARM64

@@ -1,5 +1,46 @@
 # BCM2711 RPiVid media driver
 
+## BCM2835/BCM2711 Unicam capture core
+
+`bcm2835_unicam.c/.h` is the default-off `BCM2835_UNICAM` generic polling
+capture core. Register offsets and field positions were independently written
+after consulting the public Broadcom Unicam register definitions and the
+Linux `rpi-5.15.y` `vc4-regs-unicam.h` (GPL-2.0); this source is Apache-2.0
+and contains no copied GPL code.
+
+Initialize reads and retains 21 configuration registers plus the separate
+passworded lane clock gate, accepts only an idle receiver, and performs no
+MMIO write. Start validates one 32-bit aligned DMA window, 32-byte stride
+alignment, 1..maximum data lanes, a 1..63 CSI-2 data type, unpack/pack mode,
+address/size overflow and the caller's bounded capture parameters. It enables
+only the local Unicam lane clock gate, configures the documented CSI-2 lane,
+analogue, receive, packing, image-ID, DMA, stride and status registers, then
+verifies every programmed field before becoming active.
+
+`wait_frame` performs a caller-bounded poll, distinguishes overflow from
+packet/line errors, validates the image write pointer inside the supplied
+window, clears only the observed status bits and publishes output only after
+completion. Timeout or a reported packet error leaves ownership active for a
+healthy stop; MMIO failure latches FAULT. Stop verifies external drift,
+ensures lane-clock access, disables lanes and output, restores all original
+registers while the gate is available, then restores the original gate last
+and verifies it. `recover_close` repeats this cleanup without trusting a
+drifted snapshot. Failure at any write retains FAULT and ownership.
+
+The core does not configure CPRMAN VPU/CSI rates, PM domains, pinmux, GIC,
+cache maintenance, sensor I2C/registers, a V4L2 queue or userspace ABI. The
+caller supplies an already accessible controller, a continuous clock contract,
+stopped/configured sensor and stable DMA buffer. Host ASan/UBSan runs 97
+scenarios with every start/stop write fault tried both before and after a
+possible hardware update; five compile-success source mutations are rejected.
+The dedicated ARM64 build compiles 835 objects; default `libdrivers.a` and
+`sinxos-init` contain no Unicam symbols, while a forced-API ELF retains all
+seven public functions with zero unresolved symbols. Its ELF/raw SHA-256 are
+`5192f9d0708d4de049d8075b581685f569d65411b18efbef4dc11cb8994e3b92` /
+`cab736e4ba8bb333359f91eda9f26977987b0a84f875afd16e4523c7f71c6365`.
+No Pi 4B MMIO capture, sensor stream, interrupt or pixel test has run, so
+`hardware_verified=false`.
+
 `bcm2711_rpivid.c` is the default-off `BCM2711_RPIVID` read-only discovery
 layer for the Raspberry Pi 4 RPiVid HEVC decoder. Register offsets and status
 bits were independently implemented after checking Linux `rpi-6.6.y`
