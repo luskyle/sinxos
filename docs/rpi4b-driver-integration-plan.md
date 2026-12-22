@@ -2499,11 +2499,11 @@ P-slice活动L0参考数、列表修改位、CABAC init、collocated索引、完
 真实TRAIL_R P片确认POC=1、负向RPS -1、temporal MVP、collocated L0、权重分母
 7/−1及merge语法。10份新增反向控制使RPiVid累计161份；完整媒体/GPU/配置/
 冒烟回归通过。四组ARM64 evidence中命令869源文件ELF/raw为
-`c0d9a7ec2998240df1c9df1105f0b4a976f3f978843c8b84671e6ecdff8e610b` /
-`1932b7b46f3e3849809689581a27f974b1e6dd1db06f0e44ae02735c0a43984f`，
+`4534601f21bc562a7f2de0def423acad98459131e4b947f7dcfe81252ce06815` /
+`6e33de416577a89a922f1d40e0150d3c9b73341e718812825ff78ce0021b53ba`，
 解码874源文件为
-`15d7e2df14b0e7e160dbcccd1d14e4520dc43ef3e5e4aa2bc86f3df27b8831ed` /
-`76faabce3a77cf8b0b8ec7a40192a5bd5ccca9f59264d1af52e73e3d4c6be276`；
+`a0ebd1a57f3146675595f58f27fc4836ef910df40607329113ed11e572911ae5` /
+`d577512d40897a680ac851d003d3e283296300748b1572461972a7f174a66297`；
 命令/解码RPiVid符号189/236，默认硬件/QEMU各834源文件且零符号，四ELF无
 未解析符号。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-slice-20261222-arm64`。

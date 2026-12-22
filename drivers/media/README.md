@@ -306,11 +306,11 @@ exercises an IDR followed by a TRAIL_R P-slice with POC 1, a slice-local
 negative RPS entry, temporal MVP, collocated L0 and weighted-prediction syntax.
 Ten additional slice mutations are rejected, bringing RPiVid to 161 reverse
 controls. The 869-file command evidence ELF/raw SHA-256 values are
-`c0d9a7ec2998240df1c9df1105f0b4a976f3f978843c8b84671e6ecdff8e610b` and
-`1932b7b46f3e3849809689581a27f974b1e6dd1db06f0e44ae02735c0a43984f`;
+`4534601f21bc562a7f2de0def423acad98459131e4b947f7dcfe81252ce06815` and
+`6e33de416577a89a922f1d40e0150d3c9b73341e718812825ff78ce0021b53ba`;
 decode evidence contains 874 files with
-`15d7e2df14b0e7e160dbcccd1d14e4520dc43ef3e5e4aa2bc86f3df27b8831ed` and
-`76faabce3a77cf8b0b8ec7a40192a5bd5ccca9f59264d1af52e73e3d4c6be276`.
+`a0ebd1a57f3146675595f58f27fc4836ef910df40607329113ed11e572911ae5` and
+`d577512d40897a680ac851d003d3e283296300748b1572461972a7f174a66297`.
 Default hardware/QEMU each contain 834 files, zero RPiVid symbols and no
 unresolved symbols; all four ELFs have empty `nm -u`. Evidence is archived at
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-slice-20261222-arm64`.

@@ -9995,10 +9995,10 @@ I/P-slice；P-slice进一步解析活动L0参考数、列表修改位、CABAC in
 temporal MVP、collocated L0、权重分母7/−1和merge语法。新增10份反向控制使
 RPiVid累计161份，完整媒体/GPU/配置/冒烟回归及四组ARM64 evidence通过；
 命令/解码各869/874源文件，ELF/raw SHA-256为
-`c0d9a7ec2998240df1c9df1105f0b4a976f3f978843c8b84671e6ecdff8e610b` /
-`1932b7b46f3e3849809689581a27f974b1e6dd1db06f0e44ae02735c0a43984f` 与
-`15d7e2df14b0e7e160dbcccd1d14e4520dc43ef3e5e4aa2bc86f3df27b8831ed` /
-`76faabce3a77cf8b0b8ec7a40192a5bd5ccca9f59264d1af52e73e3d4c6be276`。
+`4534601f21bc562a7f2de0def423acad98459131e4b947f7dcfe81252ce06815` /
+`6e33de416577a89a922f1d40e0150d3c9b73341e718812825ff78ce0021b53ba` 与
+`a0ebd1a57f3146675595f58f27fc4836ef910df40607329113ed11e572911ae5` /
+`d577512d40897a680ac851d003d3e283296300748b1572461972a7f174a66297`。
 命令/解码RPiVid符号189/236；默认真机/QEMU各834源文件、零RPiVid符号，四ELF
 无未解析符号。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-slice-20261222-arm64`。
