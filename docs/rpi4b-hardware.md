@@ -10809,3 +10809,10 @@ header GPIO控制器、2-cells、pin2..27、active-high/low与完整12字节spec
 ARM64镜像及强制55 API ELF零未解析，默认镜像无入口。尚无pinctrl租约、GPIO
 输出、PWM/regulator背光操作、具体panel表或真机验收，`hardware_verified=false`，
 全部20类目标保持未完成。
+
+DSI面板资源阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-panel-resources-20261223-arm64`，强制ELF/raw SHA-256为
+`ce37cd972f9ed40db6ab03afbb5c7bb70288e3fe322e930c8ef3ed1f73e6a30f` /
+`442b09b7adf6c66d15c36375c270427d28c2f2891fdff7c3241a0cd7988bad3a`；
+证据含完整video回归、7份新反向控制、869构建步骤、55 API强制ELF及默认/普通镜像隔离，
+`hardware_verified=false`。
