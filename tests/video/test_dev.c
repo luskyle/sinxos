@@ -11,6 +11,8 @@
 #include "sinxos/fs/fs.h"
 #include "sinxos/libs/mutex.h"
 #include "sinxos/libs/video/fb.h"
+#include "sinxos/mm/map.h"
+#include "sinxos/sys/mman.h"
 #include "drivers/video/bcm2835_framebuffer_dev.h"
 
 static const struct file_operations *registered_ops;
@@ -21,6 +23,11 @@ static bool lock_held, fail_lock, fail_unlock, interrupt;
 static uintptr_t flush_start;
 static size_t flush_length;
 static unsigned int flush_calls;
+static unsigned int map_add_calls;
+static unsigned int map_remove_calls;
+static int map_add_result;
+static bool map_added;
+static struct mm_map_entry_s map_entry;
 
 bool up_interrupt_context(void)
 {
@@ -90,6 +97,32 @@ static void flush(void *context, uintptr_t start, size_t length)
   flush_length = length;
 }
 
+int mm_map_add(struct mm_map_s *mm, struct mm_map_entry_s *entry)
+{
+  assert(mm == (struct mm_map_s *)1 && entry != NULL && !map_added);
+  map_add_calls++;
+  if (map_add_result < 0)
+    {
+      return map_add_result;
+    }
+  map_entry = *entry;
+  map_entry.flink = NULL;
+  map_added = true;
+  return 0;
+}
+
+int mm_map_remove(struct mm_map_s *mm, struct mm_map_entry_s *entry)
+{
+  assert(mm == (struct mm_map_s *)1 && entry != NULL && map_added);
+  assert(entry->vaddr == map_entry.vaddr &&
+         entry->length == map_entry.length &&
+         entry->priv.p == map_entry.priv.p);
+  map_remove_calls++;
+  map_added = false;
+  memset(entry, 0, sizeof(*entry));
+  return 0;
+}
+
 int main(void)
 {
   uint8_t memory[160];
@@ -112,6 +145,7 @@ int main(void)
   struct bcm2835_framebuffer_dev_s dev;
   struct inode inode = {0};
   struct file file = {0}, second = {0};
+  struct mm_map_entry_s map;
   char data[64], out[64];
 
   memset(&dev, 0, sizeof(dev));
@@ -245,11 +279,67 @@ int main(void)
                                (unsigned long)&plane) == -ENOTTY);
   assert(registered_ops->ioctl(&file, 0, 0) == -ENOTTY);
 
+  memset(&map, 0, sizeof(map));
+  map.length = 96;
+  map.prot = PROT_READ;
+  map.flags = MAP_SHARED;
+  file.f_oflags = O_RDONLY;
+  assert(registered_ops->mmap(&file, NULL) == -EINVAL);
+  map.prot = PROT_WRITE;
+  assert(registered_ops->mmap(&file, &map) == -EACCES);
+  file.f_oflags = O_WRONLY;
+  map.prot = PROT_READ;
+  second.f_oflags = O_WRONLY;
+  assert(registered_ops->mmap(&second, &map) == -EACCES);
+  file.f_oflags = O_RDWR;
+  map.prot = PROT_READ | PROT_WRITE;
+  map.flags = MAP_PRIVATE;
+  assert(registered_ops->mmap(&file, &map) == -EINVAL);
+  map.flags = MAP_SHARED;
+  map.prot = PROT_EXEC;
+  assert(registered_ops->mmap(&file, &map) == -EINVAL);
+  map.prot = PROT_READ | PROT_WRITE;
+  map.offset = 1;
+  assert(registered_ops->mmap(&file, &map) == -EINVAL);
+  map.offset = 0;
+  map.length = 95;
+  assert(registered_ops->mmap(&file, &map) == -EINVAL);
+  assert(map_add_calls == 0u && dev.mappings == 0u);
+
+  map.length = 96;
+  map_add_result = -ENOMEM;
+  assert(registered_ops->mmap(&file, &map) == -ENOMEM);
+  assert(dev.mappings == 0u && !map_added && map_add_calls == 1u);
+  map_add_result = 0;
+  memset(&map, 0, sizeof(map));
+  map.length = 96;
+  map.prot = PROT_READ | PROT_WRITE;
+  map.flags = MAP_SHARED;
+  assert(registered_ops->mmap(&file, &map) == 0);
+  assert(dev.mappings == 1u && map_added && map_add_calls == 2u &&
+         map.vaddr == memory && map.priv.p == &dev &&
+         map.msync != NULL && map.munmap != NULL);
+
+  unsigned int flushes = flush_calls;
+  assert(map_entry.msync(&map_entry, memory + 3, 5, 0) == 0);
+  assert(flush_calls == flushes + 1u &&
+         flush_start == (uintptr_t)memory + 3u && flush_length == 5u);
+  assert(map_entry.msync(&map_entry, memory + 90, 7, 0) == -EINVAL);
+  assert(map_entry.msync(&map_entry, memory + 3, 0, 0) == -EINVAL);
+  assert(flush_calls == flushes + 1u);
+
   assert(bcm2835_framebuffer_dev_unregister(&dev) == -EBUSY);
   file.f_oflags = O_RDWR;
   assert(registered_ops->close(&file) == 0 && dev.opens == 1);
   assert(registered_ops->close(&second) == 0 && dev.opens == 0);
   assert(registered_ops->close(&file) == -EUCLEAN);
+  assert(bcm2835_framebuffer_dev_unregister(&dev) == -EBUSY);
+  assert(map_entry.munmap(NULL, &map_entry, memory, 95) == -EINVAL);
+  flushes = flush_calls;
+  assert(map_entry.munmap(NULL, &map_entry, memory, 96) == 0);
+  assert(!map_added && map_remove_calls == 1u && dev.mappings == 0u &&
+         flush_calls == flushes + 1u &&
+         flush_start == (uintptr_t)memory && flush_length == 96u);
   assert(bcm2835_framebuffer_dev_unregister(&dev) == 0);
   assert(dev.identity == NULL && registered_ops == NULL && !lock_held);
   assert(bcm2835_framebuffer_dev_unregister(&dev) == -ENODEV);

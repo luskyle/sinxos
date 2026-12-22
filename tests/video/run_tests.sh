@@ -12,10 +12,11 @@ board_dev_binary="$(mktemp)"
 edid_binary="$(mktemp)"
 edid_shell_binary="$(mktemp)"
 fixture="$(mktemp)"
+mutation_dir="$(mktemp -d)"
 trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${platform_binary}" "${dev_binary}" "${board_dev_binary}" \
   "${edid_binary}" "${edid_shell_binary}" \
-  "${fixture}"' EXIT
+  "${fixture}"; rm -rf -- "${mutation_dir}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -DCONFIG_ARCH_DCACHE \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -111,6 +112,67 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/video/bcm2835_framebuffer_dev.c" \
   "${root}/drivers/video/bcm2835_framebuffer_surface.c" -o "${dev_binary}"
 "${dev_binary}"
+python3 - "${root}" "${mutation_dir}" <<'PY'
+from pathlib import Path
+import subprocess
+import sys
+
+root = Path(sys.argv[1])
+out = Path(sys.argv[2])
+source = (root / 'drivers/video/bcm2835_framebuffer_dev.c').read_text()
+mutations = {
+    'allow-readonly-write-mmap': (
+        '(map->prot & PROT_WRITE) != 0 && access == O_RDONLY',
+        'false',
+    ),
+    'skip-msync-flush': (
+        'dev->surface->io.flush(dev->surface->io.context, address, length);',
+        '(void)address;',
+    ),
+    'keep-mapping-count-after-munmap': (
+        '          dev->mappings--;',
+        '          (void)dev;',
+    ),
+    'unregister-with-active-mapping': (
+        'if (dev->opens != 0 || dev->mappings != 0)',
+        'if (dev->opens != 0)',
+    ),
+    'ignore-mmap-registration-failure': (
+        'ret = mm_map_add(mm, map);\n  if (ret < 0)',
+        'ret = mm_map_add(mm, map);\n  if (false)',
+    ),
+}
+for name, (old, new) in mutations.items():
+    if source.count(old) < 1:
+        raise SystemExit(f'missing framebuffer mmap mutation anchor: {name}')
+    mutated = out / f'framebuffer-dev-{name}.c'
+    binary = out / f'framebuffer-dev-{name}'
+    mutated.write_text(source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'),
+            '-I', str(root), '-I', str(root / 'drivers/video'),
+            str(root / 'tests/video/test_dev.c'),
+            str(mutated),
+            str(root / 'drivers/video/bcm2835_framebuffer_surface.c'),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'framebuffer mmap mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'framebuffer mmap mutation was not rejected: {name}')
+print(f'Framebuffer mmap reverse controls rejected: {len(mutations)}')
+PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
   -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \

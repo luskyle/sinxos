@@ -10640,3 +10640,12 @@ fd关闭不释放映射，显式`munmap`才调用后端release；flat空间没�
 `b926e995085d684293c1e2e04aee8522b2b98471036ffdc3bc0dc92b12c6596d`；板卡当前串口
 无输出且网段无在线设备，尚缺真实heap/DMA、GIC、poll和mmap读回验收。`hardware_verified=false`，全部20类
 硬件目标和其余USB3、Wi-Fi、音频、DSI/KMS/HDMI缺项继续保持。
+
+2026-12-23 帧缓冲映射：`/dev/fb0`现支持与surface同尺寸的`MAP_SHARED`整缓冲
+映射，并按open权限校验PROT_READ/PROT_WRITE；关闭描述符不释放映射，独立映射
+计数阻止注销。`msync`只刷新已验证的映射子范围，`munmap`移除记录、全缓冲flush
+并释放计数；登记失败回滚。flat空间同样不提供强制逐页写保护。`tests/video`
+新增5份编译成功反向控制，完整视频回归通过；`--framebuffer-dev` ARM64 raw镜像
+和强制mmap/msync/munmap及framebuffer API ELF零未解析，默认镜像隔离。
+`hardware_verified=false`；物理显示器、模式/EDID/HPD、page flip、vsync、blank
+和完整HDMI/DSI/KMS尚未完成，全部20类板载硬件目标保持未完成。

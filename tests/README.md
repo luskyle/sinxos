@@ -4171,3 +4171,11 @@ GIC事件、DMA换页、持续帧或像素，`hardware_verified=false`。
 完整正确munmap才释放，映射记录失败回滚和release失败保留FAULT。新增5份
 反向控制，总回归311场景/92份；完整ARM64镜像、mm-map和强制API链接零未解析，
 默认镜像隔离。仍无真机映射读回或完整V4L2，`hardware_verified=false`。
+
+帧缓冲共享映射回归（2026-12-23）：`tests/video/run_tests.sh`扩展真实
+`bcm2835_framebuffer_dev.c`模型，检查open权限与PROT读写匹配、MAP_SHARED、
+offset0、空提示和整surface长度；映射计数独立于open，关闭fd不丢失映射且存在
+映射时unregister返回EBUSY；msync验证并刷新精确子范围，munmap拒绝部分范围后
+整buffer flush并移除记录；映射登记失败回滚计数。新增5份编译成功反向控制，
+完整video回归、`--framebuffer-dev` ARM64镜像及强制mmap/msync/munmap/设备
+API ELF零未解析。flat空间仍不提供逐页权限强制，物理显示未验收。

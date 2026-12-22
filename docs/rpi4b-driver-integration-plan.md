@@ -3300,3 +3300,14 @@ MMU保护，移除记录也不能撤销调用者已保存的指针，因此该�
 `b926e995085d684293c1e2e04aee8522b2b98471036ffdc3bc0dc92b12c6596d`。当前仍缺
 受控Pi 4B映射读回、V4L2 ioctl、完整色彩转换及DSI/KMS/HDMI与其余板载硬件，
 `hardware_verified=false`。
+
+2026-12-23 帧缓冲共享映射：`BCM2835_FRAMEBUFFER_DEV`新增整surface `mmap`，仅
+接受空start提示、offset0、与surface完全相等的长度及`MAP_SHARED`，并按描述符
+读写权限拒绝越权prot；映射指出已证明恒等的固定CPU地址。描述符关闭不撤销映射，
+`mappings`计数独立于open，存在映射时拒绝注销。`msync`验证精确子范围后调用
+平台flush；`munmap`先移除映射记录，再整缓冲flush并释放计数，映射登记失败回滚
+计数。flat构建增加该Kconfig依赖；逐页只读保护仍由调用者遵守，不是内核强制
+保护。视频回归新增5份反向控制并全部拒绝；`--framebuffer-dev`真实ARM64镜像
+和强制mmap/msync/munmap/设备API ELF零未解析，默认镜像不编入该设备。
+`hardware_verified=false`；仍缺真实显示器、EDID/HPD/模式切换、page flip、vsync、
+blank以及V4L2/DSI/KMS与其余板载硬件完成。

@@ -18,16 +18,20 @@ struct bcm2835_framebuffer_dev_s
   mutex_t lock;
   char path[BCM2835_FRAMEBUFFER_DEV_PATH_MAX];
   unsigned int opens;
+  unsigned int mappings;
   bool registered;
 };
 
 /* Register a fixed, resident surface as a character device. The owner keeps
  * the surface mapping alive until unregister succeeds; unregister requires no
- * open descriptors. Read/write operate on raw native-endian bytes at each
+ * open descriptors and no active mappings. Read/write operate on raw bytes at each
  * file's f_pos within [0,size]; writes flush exactly the written byte span.
  * Read-only ioctls expose FBIOGET_VIDEOINFO/PLANEINFO and Linux compatible
- * VSCREENINFO/FSCREENINFO. Mode changes, mmap, pan, vsync, cursor, overlay,
- * colour conversion and firmware release are not implemented.
+ * VSCREENINFO/FSCREENINFO. Exact whole-surface MAP_SHARED mappings expose the
+ * resident CPU range; msync flushes a validated mapped range and munmap flushes
+ * the whole surface before dropping its count. A mapping remains pinned when
+ * its descriptor closes and prevents unregister. Mode changes, pan, vsync,
+ * cursor, overlay, colour conversion and firmware release are not implemented.
  */
 int bcm2835_framebuffer_dev_register(
   struct bcm2835_framebuffer_dev_s *dev, const char *path,

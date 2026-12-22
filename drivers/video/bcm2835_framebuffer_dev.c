@@ -9,7 +9,10 @@
 #include "sinxos/fs/fs.h"
 #include "sinxos/libs/mutex.h"
 #include "sinxos/libs/video/fb.h"
+#include "sinxos/mm/map.h"
+#include "sinxos/sched-private.h"
 #include "sinxos/string.h"
+#include "sinxos/sys/mman.h"
 
 #include "bcm2835_framebuffer_dev.h"
 
@@ -405,6 +408,159 @@ static int framebuffer_ioctl(struct file *filep, int command, unsigned long arg)
   return device_unlock(dev) < 0 ? -EIO : ret;
 }
 
+static int framebuffer_msync(struct mm_map_entry_s *entry, void *start,
+                             size_t length, int flags)
+{
+  struct bcm2835_framebuffer_dev_s *dev;
+  uintptr_t address;
+  int ret;
+
+  (void)flags;
+  if (entry == NULL || entry->priv.p == NULL || start == NULL ||
+      length == 0)
+    {
+      return -EINVAL;
+    }
+  dev = entry->priv.p;
+  if (dev->identity != dev)
+    {
+      return -ENODEV;
+    }
+  address = (uintptr_t)start;
+  if (address < (uintptr_t)entry->vaddr ||
+      address - (uintptr_t)entry->vaddr > entry->length ||
+      length > entry->length -
+        (address - (uintptr_t)entry->vaddr))
+    {
+      return -EINVAL;
+    }
+  ret = device_lock(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!dev->registered || !dev->surface->active ||
+      dev->surface->memory != entry->vaddr)
+    {
+      ret = -ENODEV;
+    }
+  else
+    {
+      dev->surface->io.flush(dev->surface->io.context, address, length);
+      ret = 0;
+    }
+  return device_unlock(dev) < 0 ? -EIO : ret;
+}
+
+static int framebuffer_munmap(struct task_group_s *group,
+                              struct mm_map_entry_s *entry,
+                              void *start, size_t length)
+{
+  struct bcm2835_framebuffer_dev_s *dev;
+  int ret;
+
+  if (entry == NULL || entry->priv.p == NULL || start != entry->vaddr ||
+      length != entry->length)
+    {
+      return -EINVAL;
+    }
+  dev = entry->priv.p;
+  if (dev->identity != dev || !dev->registered)
+    {
+      return -ENODEV;
+    }
+  ret = device_lock(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!dev->surface->active || dev->mappings == 0u ||
+      dev->surface->memory != entry->vaddr ||
+      dev->surface->size_bytes != entry->length)
+    {
+      ret = -EINVAL;
+    }
+  else
+    {
+      ret = mm_map_remove(get_group_mm(group), entry);
+      if (ret == 0)
+        {
+          ret = bcm2835_framebuffer_surface_flush_all(dev->surface);
+          dev->mappings--;
+        }
+    }
+  return device_unlock(dev) < 0 ? -EIO : ret;
+}
+
+static int framebuffer_mmap(struct file *filep, struct mm_map_entry_s *map)
+{
+  struct bcm2835_framebuffer_dev_s *dev = device(filep);
+  struct mm_map_s *mm = get_current_mm();
+  int access;
+  int failure;
+  int ret;
+
+  if (dev == NULL || map == NULL || mm == NULL || map->vaddr != NULL ||
+      map->offset != 0 || map->flags != MAP_SHARED || map->prot == 0 ||
+      (map->prot & ~(PROT_READ | PROT_WRITE)) != 0)
+    {
+      return -EINVAL;
+    }
+  ret = open_flags_allowed(filep->f_oflags);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  access = filep->f_oflags & O_ACCMODE;
+  if (((map->prot & PROT_WRITE) != 0 && access == O_RDONLY) ||
+      ((map->prot & PROT_READ) != 0 && access == O_WRONLY))
+    {
+      return -EACCES;
+    }
+  ret = device_lock(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!dev->registered || !dev->surface->active ||
+      map->length != dev->surface->size_bytes || dev->mappings == ~0u)
+    {
+      ret = !dev->registered || !dev->surface->active ? -ENODEV :
+        map->length != dev->surface->size_bytes ? -EINVAL : -EOVERFLOW;
+      return device_unlock(dev) < 0 ? -EIO : ret;
+    }
+
+  map->vaddr = dev->surface->memory;
+  map->length = dev->surface->size_bytes;
+  map->offset = 0;
+  map->priv.p = dev;
+  map->msync = framebuffer_msync;
+  map->munmap = framebuffer_munmap;
+  dev->mappings++;
+  ret = device_unlock(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = mm_map_add(mm, map);
+  if (ret < 0)
+    {
+      failure = ret;
+      ret = device_lock(dev);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (dev->mappings != 0u)
+        {
+          dev->mappings--;
+        }
+      ret = device_unlock(dev);
+      return ret < 0 ? ret : failure;
+    }
+  return 0;
+}
+
 static const struct file_operations g_framebuffer_fops =
 {
   .open = framebuffer_open,
@@ -413,6 +569,7 @@ static const struct file_operations g_framebuffer_fops =
   .write = framebuffer_write,
   .seek = framebuffer_seek,
   .ioctl = framebuffer_ioctl,
+  .mmap = framebuffer_mmap,
 };
 
 int bcm2835_framebuffer_dev_register(
@@ -474,7 +631,7 @@ int bcm2835_framebuffer_dev_unregister(
     {
       return ret;
     }
-  if (dev->opens != 0)
+  if (dev->opens != 0 || dev->mappings != 0)
     {
       device_unlock(dev);
       return -EBUSY;

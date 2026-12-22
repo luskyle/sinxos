@@ -328,3 +328,27 @@ EDID字节，不提供模式、HPD、blank或像素命令。测试覆盖参数�
 成功/失败read、旧快照保留、正格式输出和负错误传播；7份shell反向控制编译
 后被拒绝。真实BSP ARM64启用EDID_CLI后普通镜像包含命令和完整mailbox读链，
 强制三符号ELF `nm -u`为空；仍无真机显示器读取或模式/像素验收。
+
+## Framebuffer surface mapping
+
+The framebuffer device now accepts a whole-surface `MAP_SHARED` mapping at offset
+zero with an empty address hint. `PROT_READ` and `PROT_WRITE` are checked against
+the descriptor's open mode, while executable and private mappings are rejected.
+The returned address is the already validated identity-mapped surface pointer.
+The device keeps an independent mapping count, so closing descriptors does not
+release a live mapping and unregister remains busy until every mapping is gone.
+
+`msync` validates that its range lies inside the registered mapping and calls
+the platform flush for exactly that range. `munmap` removes the mapping record,
+flushes the whole surface through the existing surface API and releases the
+count. A failed map-registration allocation rolls the count back. As with the
+camera mapping, the flat OS address space cannot enforce per-mapping permissions
+or revoke a pointer a caller retained after unmap; those are explicit caller
+contracts rather than MMU enforcement.
+
+The video suite covers permission, flag, offset, length and rollback failures,
+partial and overflowing `msync`, close while mapped, unregister while mapped,
+partial unmap and full flush order. Five compiled mutations are rejected. The
+dedicated framebuffer ARM64 image and a forced mapping/device ELF link with zero
+unresolved symbols. Mode changes, page flip, vsync, blank, EDID/HPD integration
+and physical display validation remain outstanding (`hardware_verified=false`).
