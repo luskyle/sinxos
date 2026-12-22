@@ -9045,6 +9045,23 @@ recover顺序及错误传播。23份反向控制全部编译成功并被断言�
 尚无真实排针接线、GIC145/146边沿中断、任务信号实机投递或长期并发验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
 
+2026-12-22 热保护到CPU频率适配：`raspi4b_thermal_guard`增加可选action
+回调。回调只在entered normal/warning/critical/fault转换时于临界区外执行，
+等待、采样与采样失败不触发；每次执行结果写入last_action_error，负值累计
+action_failures，guard继续采样而不会吞掉下级硬件故障。默认关闭的
+`RASPI4B_THERMAL_FREQUENCY`把normal、warning分别映射到CPU同档，把critical和
+传感器持续FAULT映射到CPU critical；其余动作不改频。CPU执行器返回错误时
+原样传播，guard保留失败计数，CPU控制器/会话保留FAULT，恢复仍需显式
+recover_close并核对原频率。
+
+`test_guard`覆盖动作触发边界、错误记录与继续采样，`test_thermal_frequency`
+覆盖四档映射、非转换动作忽略和EUCLEAN传播；9份反向控制全部编译成功并被
+断言拒绝，完整thermal回归、Pi 4B配置隔离及启用composite Kconfig的ARM64
+构建通过，编入909个唯一源文件，普通ELF无自动guard/CPU改频调用，普通与
+强制API ELF均无未解析符号。尚无真实升温降频、电压/功耗、
+冷却器或长期稳定性验收；该适配器不由boot自动安装，也没有自动启动CPU
+频率会话的策略，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
 2026-12-22 固件时钟会话与CPU频率执行器：`firmware_clock_session`为每个
 固件clock ID登记互斥所有权。initialize不访问硬件；acquire只读核对固件
 limits，要求调用者范围和当前频率都合法后保存原频率；set只提交范围内目标，

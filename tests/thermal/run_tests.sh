@@ -6,12 +6,13 @@ binary="$(mktemp)"
 monitor_binary="$(mktemp)"
 worker_binary="$(mktemp)"
 guard_binary="$(mktemp)"
+thermal_frequency_binary="$(mktemp)"
 service_binary="$(mktemp)"
 shell_binary="$(mktemp)"
 device_binary="$(mktemp)"
 board_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${monitor_binary}" "${worker_binary}" "${guard_binary}" "${service_binary}" "${shell_binary}" "${device_binary}" "${board_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${monitor_binary}" "${worker_binary}" "${guard_binary}" "${thermal_frequency_binary}" "${service_binary}" "${shell_binary}" "${device_binary}" "${board_binary}" "${fixture}"' EXIT
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
@@ -51,6 +52,17 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/thermal/test_guard.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_thermal_guard.c" -o "${guard_binary}"
 "${guard_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/thermal/worker_include" \
+  -I"${root}/tests/thermal/include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${root}/bsp/arm64/raspi4b/src" \
+  -I"${root}/drivers/thermal" \
+  "${root}/tests/thermal/test_thermal_frequency.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_thermal_frequency.c" \
+  -o "${thermal_frequency_binary}"
+"${thermal_frequency_binary}"
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \

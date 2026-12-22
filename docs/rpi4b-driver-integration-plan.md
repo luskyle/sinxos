@@ -1924,3 +1924,14 @@ Pi 4B配置隔离通过；启用新Kconfig的真实ARM64构建编入898个唯一
 ELF没有自动CPU改频调用，普通与强制15个新API ELF均无未解析符号。尚无真实
 CPU频率/电压/功耗/热保护联调或长期测试，`hardware_verified=false`，全部20类
 硬件目标仍未完成。
+
+2026-12-22 热保护到CPU频率适配：热guard新增可选action回调，仅对entered
+normal/warning/critical/fault在临界区外执行，保存last_action_error与累计
+action_failures，动作失败不停止温度采样。默认关闭的thermal frequency
+adapter把normal/warning映射到CPU同档，把critical/sensor fault映射到CPU
+critical，非转换动作不改频，并原样传播CPU执行错误。9份反向控制编译后被
+断言拒绝，完整thermal回归、组合配置隔离与ARM64构建通过，编入909个唯一
+源文件，普通ELF无自动guard/CPU改频调用，两ELF `nm -u`为空；尚无真实
+升温降频、电压/功耗、冷却器或长期
+验收，也未由boot自动安装策略，`hardware_verified=false`，全部20类硬件目标
+仍未完成。

@@ -63,6 +63,23 @@ stop等27份反向控制；完整thermal回归、Pi 4B配置隔离及真实BSP A
 
 raspi4b_thermal_guard 在已注册AVS传感器和协作worker之上记录warning/critical/
 fault转换计数、最后温度/级别/动作；初始化只绑定，不采样，start才启动周期
-work。它不写温控硬件、不降频、不驱动冷却器，也不宣称真机监控通过。
+work。它自身不写温控硬件、不降频、不驱动冷却器；可选action回调在进入
+normal/warning/critical/fault时于临界区外执行，采样失败/等待/稳态动作不触发。
+回调、累计action_failures和last_action_error用于明确报告执行失败，guard仍继续
+采样；guard不能把下级硬件写入失败伪装为成功，也不宣称真机监控通过。
 RASPI4B_THERMAL_GUARD_BOOT 默认关闭，只在显式镜像中由board late init
 initialize+start并记录错误。
+
+默认关闭的`RASPI4B_THERMAL_FREQUENCY`提供该guard回调到CPU频率执行器的适配：
+entered normal选normal档，warning选warning档，critical或传感器fault选
+critical档；其余动作不触碰频率。频率写入错误原样返回，由guard记录错误并由
+CPU控制器保留FAULT，后续必须显式recover_close恢复原频率。适配器不由boot
+自动安装，不包含电压/功耗或冷却器控制。`test_guard.c`覆盖回调调用次数、
+非转换动作忽略和错误计数；`test_thermal_frequency.c`覆盖四档映射、非转换
+忽略及EUCLEAN透传。9份反向控制全部编译成功并被断言拒绝；完整thermal回归、
+配置隔离和启用新Kconfig的ARM64构建通过，编入909个唯一源文件，普通镜像无
+自动guard/CPU改频调用，强制API ELF无未解析符号。尚无真实升温降频、电压/
+功耗或长期验收，`hardware_verified=false`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-frequency-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-frequency-20261222-reverse`。

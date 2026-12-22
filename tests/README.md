@@ -3074,3 +3074,13 @@ stop恢复失败与会话/控制器不同恢复路径。18份反向控制全部�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-cpu-frequency-20261222-arm64`，
 反向控制位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-cpu-frequency-20261222-reverse`。
+
+热保护到CPU频率适配回归（2026-12-22）：`test_guard.c`新增可选action回调，
+验证只在entered normal/warning/critical/fault触发、采样/等待不触发、动作错误
+累计与last_action_error可见；`test_thermal_frequency.c`验证normal→normal、
+warning→warning、critical/fault→critical、非转换动作不改频以及CPU执行错误
+原样传播。9份反向控制全部编译成功并由断言拒绝；完整thermal回归、配置
+隔离和启用组合的ARM64构建通过，编入909个唯一源文件，普通ELF无自动guard/
+CPU改频调用，普通与强制API ELF均无未解析符号；尚无
+真实升温降频、电压/功耗或长期稳定性验收，`hardware_verified=false`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-frequency-20261222-arm64`。

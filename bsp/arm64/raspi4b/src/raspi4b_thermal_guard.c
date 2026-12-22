@@ -15,6 +15,14 @@ static bool valid(const struct raspi4b_thermal_guard_s *guard)
   return guard != NULL && guard->identity == guard;
 }
 
+static bool transition(uint8_t action)
+{
+  return action == BCM2711_THERMAL_MONITOR_ENTERED_NORMAL ||
+         action == BCM2711_THERMAL_MONITOR_ENTERED_WARNING ||
+         action == BCM2711_THERMAL_MONITOR_ENTERED_CRITICAL ||
+         action == BCM2711_THERMAL_MONITOR_ENTERED_FAULT;
+}
+
 static void report(void *argument,
                    const struct bcm2711_thermal_monitor_status_s *status,
                    uint8_t action)
@@ -37,7 +45,20 @@ static void report(void *argument,
     {
       guard->events.faults++;
     }
+  raspi4b_thermal_guard_action_fn callback = guard->action;
+  void *callback_argument = guard->action_argument;
   leave_critical_section(flags);
+  if (callback != NULL && transition(action))
+    {
+      int ret = callback(callback_argument, status, action);
+      flags = enter_critical_section();
+      guard->events.last_action_error = ret;
+      if (ret < 0)
+        {
+          guard->events.action_failures++;
+        }
+      leave_critical_section(flags);
+    }
 }
 
 int raspi4b_thermal_guard_initialize(
@@ -80,6 +101,8 @@ int raspi4b_thermal_guard_initialize(
   guard->events.millidegrees = 0;
   guard->events.level = BCM2711_THERMAL_MONITOR_STARTING;
   guard->events.last_action = BCM2711_THERMAL_MONITOR_WAIT;
+  guard->action = config->action;
+  guard->action_argument = config->action_argument;
   guard->identity = guard;
   return 0;
 }

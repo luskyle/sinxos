@@ -24,7 +24,7 @@ int raspi4b_thermal_service_start(void)
     {
       80000, 75000, 85000, 80000,
       (unsigned long)(USEC_PER_TICK != 0 ? 1000000u / USEC_PER_TICK : 1u),
-      3
+      3, NULL, NULL
     };
   int ret = raspi4b_thermal_guard_initialize(&g_guard, &config);
   if (ret < 0)

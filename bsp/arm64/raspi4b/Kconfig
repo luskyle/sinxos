@@ -1442,6 +1442,18 @@ config RASPI4B_THERMAL_GUARD_BOOT
 	  counts transitions. Failure is reported to the console and does not claim
 	  cooling or physical acceptance.
 
+config RASPI4B_THERMAL_FREQUENCY
+	bool "Map Pi 4B thermal guard transitions to CPU frequency levels"
+	depends on RASPI4B_THERMAL_GUARD && RASPI4B_CPU_FREQUENCY
+	depends on BCM2711_THERMAL_MONITOR
+	default n
+	help
+	  Supply a guard action adapter: entered normal selects the normal CPU
+	  target, warning selects warning, and critical or sensor fault selects
+	  critical. Execution errors remain visible in guard action_failures and
+	  in the CPU controller FAULT state; no boot policy or automatic start is
+	  created by this adapter itself.
+
 config RASPI4B_THERMAL_CLI
 	bool "Register the read-only Pi 4B thermal status shell command"
 	depends on RASPI4B_THERMAL_GUARD

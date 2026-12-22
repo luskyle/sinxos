@@ -71,6 +71,8 @@
 | raspi4b_pm_power | 只在显式启用时把已初始化的固件 power provider 交给允许域掩码控制的单域会话；快照、漂移检查、写后重查与原状态恢复，不自动切换域 |
 | `raspi4b_thermal` | 验证 AVS monitor/thermal zone DTB 资源并按配置注册只读 `/dev/thermal0` |
 | `raspi4b_thermal_worker` | 默认关闭的独立 work queue：只使用已注册 AVS 传感器快照，周期节流采样、迟滞动作回调、同步停止、FAULT/显式恢复和队列故障保留；不自动 boot 启动、不接冷却执行器 |
+| `raspi4b_thermal_guard` | 在已注册AVS传感器与worker上保存正常/警告/严重/故障转换计数；可选action回调只在级别转换时在临界区外运行，记录action_failures/last_action_error。自身不直接改频或控制冷却器 |
+| `raspi4b_thermal_frequency` | 默认关闭的guard动作适配器：entered normal/warning映射同档，entered critical或sensor fault映射critical，其余动作不改频；CPU执行错误原样返回并保留两级FAULT，无自动boot/电压/功耗策略 |
 | `raspi4b_edid` | 默认关闭的只读显示EDID读取：通过当前Pi 4B FDT校验的mailbox映射和256字节持久缓冲调用Raspberry Pi firmware EDID tag，最多读取并保留8块1024字节，失败不发布；不改变HDMI模式、HPD、framebuffer或OS节点 |
 | `raspi4b_edid_shell` | 默认关闭的`edid status|read`命令：status仅报告上次成功读取的内存快照，read显式执行一次有界EDID mailbox读取并输出manufacturer/product/serial/version/input/尺寸/块数；失败保留旧快照与last_error，不改HDMI/framebuffer |
 | `raspi4b_uart_resources` | 默认关闭的PL011 UART2..5只读DTB校验：精确0x200映射、共享GIC153、CPRMAN clock19/clock20及名字、PrimeCell ID、ALT4 TX/RX或TX/RX/CTS/RTS引脚、pinctrl/GPIO/MMIO冲突；DMA拒绝、禁用节点拒绝，不访问MMIO/console或取得资源。公共`PL011_UART`轮询核心已有主机/ARM64链接证据，但尚未接入本BSP |
