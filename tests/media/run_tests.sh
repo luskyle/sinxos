@@ -64,6 +64,11 @@ PY
   -o "${tmp}/rpivid-hevc-bitstream"
 "${tmp}/rpivid-hevc-bitstream"
 
+"${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_sps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  -o "${tmp}/rpivid-hevc-sps"
+"${tmp}/rpivid-hevc-sps"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_raspi4b_rpivid.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_rpivid.c" \
   "${root}/drivers/media/bcm2711_rpivid.c" \
@@ -407,6 +412,66 @@ for mutation in wrong-bfbase-shift wrong-bfnum omit-stop-control \
   fi
 done
 
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "ignore-emulation-prevention": (
+        "      if (reader->zero_run >= 2 && value == 3u)",
+        "      if (false)",
+    ),
+    "wrong-ue-suffix": (
+        "  result = ((UINT64_C(1) << leading) - 1u) + suffix;",
+        "  result = ((UINT64_C(1) << leading) - 1u) - suffix;",
+    ),
+    "swap-profile-reserved-counts": (
+        "      reserved = rpivid_sps_profile_has_14bit(*profile_idc) ? 33u : 34u;",
+        "      reserved = rpivid_sps_profile_has_14bit(*profile_idc) ? 34u : 33u;",
+    ),
+    "skip-profile-reserved-check": (
+        "      ret = rpivid_sps_zero_bits(reader, reserved);",
+        "      (void)flags;\n      (void)reserved;\n      ret = 0;",
+    ),
+    "wrong-ctb-log-size": (
+        "      uint32_t total = sps->log2_min_luma_coding_block_size_minus3 + 3u + ue;",
+        "      uint32_t total = sps->log2_min_luma_coding_block_size_minus3 + 2u + ue;",
+    ),
+    "accept-pcm-sps": (
+        "  if (sps->pcm_enabled)\n"
+        "    {\n"
+        "      return -ENOTSUP;\n"
+        "    }",
+        "  if (false)\n"
+        "    {\n"
+        "      return -ENOTSUP;\n"
+        "    }",
+    ),
+    "ignore-trailing-bits": (
+        "  return rpivid_sps_trailing_bits(&reader);",
+        "  (void)rpivid_sps_trailing_bits(&reader);\n  return 0;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-hevc-sps-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in ignore-emulation-prevention wrong-ue-suffix \
+  swap-profile-reserved-counts skip-profile-reserved-check wrong-ctb-log-size \
+  accept-pcm-sps ignore-trailing-bits; do
+  "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_sps.c" \
+    "${tmp}/rpivid-hevc-sps-${mutation}.c" \
+    -o "${tmp}/rpivid-hevc-sps-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-hevc-sps-${mutation}" \
+       "${tmp}/rpivid-hevc-sps-${mutation}.log"; then
+    printf 'RPiVid HEVC SPS reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
 python3 - "${root}/drivers/media/bcm2711_rpivid_device.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys
@@ -577,4 +642,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/phase1/probability/bitstream and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/phase1/probability/bitstream/SPS and resource host tests passed.\n'

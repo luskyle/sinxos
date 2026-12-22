@@ -168,6 +168,15 @@ config BCM2711_RPIVID_HEVC_BITSTREAM
 	  start-emulation-prevention commands. Direct DMA and a cache-cleaned
 	  bounce buffer are supported; all four commands append atomically.
 
+config BCM2711_RPIVID_HEVC_SPS
+	bool "Broadcom BCM2711 RPiVid HEVC baseline SPS parser"
+	depends on ARCH_ARM64 && BCM2711_RPIVID
+	default n
+	help
+	  Parse Annex-B-free HEVC SPS NAL units with streaming emulation
+	  prevention, profile/tier/level, dimensions, bit depth, CTB/TB and
+	  decoder flags. Unsupported optional SPS structures are rejected.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

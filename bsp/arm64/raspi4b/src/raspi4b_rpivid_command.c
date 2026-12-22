@@ -15,6 +15,7 @@
 #include "drivers/media/bcm2711_rpivid_phase1.h"
 #include "drivers/media/bcm2711_rpivid_hevc_prob.h"
 #include "drivers/media/bcm2711_rpivid_hevc_bitstream.h"
+#include "drivers/media/bcm2711_rpivid_hevc_sps.h"
 
 #include "raspi4b_rpivid_command.h"
 #include "raspi4b_rpivid_phase1.h"
@@ -208,6 +209,7 @@ int raspi4b_rpivid_command_selftest(
           struct bcm2711_rpivid_command_s plan_command;
           struct bcm2711_rpivid_hevc_prob_request_s prob_request;
           struct bcm2711_rpivid_hevc_prob_snapshot_s prob_snapshot;
+          struct bcm2711_rpivid_hevc_sps_s sps;
           struct bcm2711_rpivid_phase1_scratch_s scratch;
           struct bcm2711_rpivid_phase1_plan_s plan;
           struct raspi4b_rpivid_phase1_s native_phase1;
@@ -270,6 +272,31 @@ int raspi4b_rpivid_command_selftest(
                     prob_snapshot.probabilities[154] == 0 &&
                     prob_snapshot.probabilities[155] == 0;
                   if (!local.prob_ok)
+                    {
+                      ret = -EUCLEAN;
+                    }
+                }
+            }
+          if (ret == 0)
+            {
+              static const uint8_t golden_sps[27] =
+              {
+                0x42, 0x01, 0x01, 0x01, 0x60, 0x00, 0x00, 0x03, 0x00,
+                0xb0, 0x00, 0x00, 0x03, 0x00, 0x00, 0x03, 0x00, 0x5d,
+                0xa0, 0x20, 0x81, 0x05, 0xe4, 0xe4, 0xb4, 0x9a, 0xc8
+              };
+
+              memset(&sps, 0, sizeof(sps));
+              ret = bcm2711_rpivid_hevc_sps_parse(golden_sps,
+                                                   sizeof(golden_sps), &sps);
+              if (ret == 0)
+                {
+                  local.sps_ok =
+                    sps.nal_unit_type == BCM2711_RPIVID_HEVC_NAL_SPS &&
+                    sps.width == 64 && sps.height == 64 &&
+                    sps.log2_ctb_size == 6 &&
+                    sps.log2_max_luma_transform_block_size == 4;
+                  if (!local.sps_ok)
                     {
                       ret = -EUCLEAN;
                     }

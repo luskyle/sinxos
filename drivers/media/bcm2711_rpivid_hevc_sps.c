@@ -1,0 +1,765 @@
+/****************************************************************************
+ * drivers/media/bcm2711_rpivid_hevc_sps.c
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Strict, bounded baseline SPS parser following ITU-T H.265 7.3.2.2.1,
+ * 7.3.3 and 7.4.3.1. Optional syntax outside the current decoder subset is
+ * rejected rather than skipped heuristically.
+ ****************************************************************************/
+
+#include "sinxos/errno.h"
+#include "sinxos/string.h"
+
+#include "bcm2711_rpivid_hevc_sps.h"
+
+struct rpivid_sps_reader_s
+{
+  const uint8_t *data;
+  size_t size;
+  size_t position;
+  uint8_t current;
+  uint8_t bits_left;
+  uint8_t zero_run;
+};
+
+static int rpivid_sps_byte(struct rpivid_sps_reader_s *reader, uint8_t *byte)
+{
+  while (reader->position < reader->size)
+    {
+      uint8_t value = reader->data[reader->position++];
+
+      if (reader->zero_run >= 2 && value == 3u)
+        {
+          reader->zero_run = 0;
+          continue;
+        }
+      reader->zero_run = value == 0 ? reader->zero_run + 1u : 0;
+      *byte = value;
+      return 0;
+    }
+  return -ENODATA;
+}
+
+static int rpivid_sps_bit(struct rpivid_sps_reader_s *reader, bool *value)
+{
+  if (reader->bits_left == 0)
+    {
+      int ret = rpivid_sps_byte(reader, &reader->current);
+
+      if (ret < 0)
+        {
+          return ret;
+        }
+      reader->bits_left = 8;
+    }
+  reader->bits_left--;
+  *value = ((reader->current >> reader->bits_left) & 1u) != 0;
+  return 0;
+}
+
+static int rpivid_sps_bits(struct rpivid_sps_reader_s *reader,
+                           unsigned int count, uint64_t *value)
+{
+  uint64_t result = 0;
+  unsigned int index;
+
+  if (count > 64)
+    {
+      return -EINVAL;
+    }
+  for (index = 0; index < count; index++)
+    {
+      bool bit;
+      int ret = rpivid_sps_bit(reader, &bit);
+
+      if (ret < 0)
+        {
+          return ret;
+        }
+      result = (result << 1) | (uint64_t)bit;
+    }
+  *value = result;
+  return 0;
+}
+
+static int rpivid_sps_zero_bits(struct rpivid_sps_reader_s *reader,
+                                unsigned int count)
+{
+  unsigned int index;
+
+  for (index = 0; index < count; index++)
+    {
+      bool bit;
+      int ret = rpivid_sps_bit(reader, &bit);
+
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (bit)
+        {
+          return -EINVAL;
+        }
+    }
+  return 0;
+}
+
+static int rpivid_sps_ue(struct rpivid_sps_reader_s *reader, uint32_t *value)
+{
+  unsigned int leading = 0;
+  uint64_t suffix = 0;
+  uint64_t result;
+  bool bit;
+  int ret;
+
+  for (;;)
+    {
+      ret = rpivid_sps_bit(reader, &bit);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (bit)
+        {
+          break;
+        }
+      leading++;
+      if (leading > 31)
+        {
+          return -EOVERFLOW;
+        }
+    }
+  if (leading != 0)
+    {
+      ret = rpivid_sps_bits(reader, leading, &suffix);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  result = ((UINT64_C(1) << leading) - 1u) + suffix;
+  if (result > UINT32_MAX)
+    {
+      return -EOVERFLOW;
+    }
+  *value = (uint32_t)result;
+  return 0;
+}
+
+static bool rpivid_sps_profile_has_constraints(uint8_t profile_idc)
+{
+  return profile_idc == 4u || profile_idc == 5u || profile_idc == 6u ||
+         profile_idc == 7u || profile_idc == 8u || profile_idc == 9u ||
+         profile_idc == 10u || profile_idc == 11u || profile_idc == 13u ||
+         profile_idc == 14u;
+}
+
+static bool rpivid_sps_profile_has_14bit(uint8_t profile_idc)
+{
+  return profile_idc == 5u || profile_idc == 9u || profile_idc == 10u ||
+         profile_idc == 11u || profile_idc == 13u;
+}
+
+static bool rpivid_sps_profile_has_inbld(uint8_t profile_idc)
+{
+  return profile_idc <= 5u || profile_idc == 9u || profile_idc == 11u ||
+         profile_idc == 12u || profile_idc == 13u;
+}
+
+static int rpivid_sps_profile_fields(struct rpivid_sps_reader_s *reader,
+                                     uint8_t *profile_space, bool *tier_flag,
+                                     uint8_t *profile_idc,
+                                     uint32_t *compatibility,
+                                     bool *progressive, bool *interlaced,
+                                     bool *non_packed, bool *frame_only)
+{
+  uint64_t value;
+  bool bit;
+  unsigned int flags;
+  unsigned int reserved;
+  int ret;
+
+  ret = rpivid_sps_bits(reader, 2, &value);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  *profile_space = (uint8_t)value;
+  ret = rpivid_sps_bit(reader, tier_flag);
+  if (ret == 0)
+    {
+      ret = rpivid_sps_bits(reader, 5, &value);
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  *profile_idc = (uint8_t)value;
+  ret = rpivid_sps_bits(reader, 32, &value);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  *compatibility = (uint32_t)value;
+  ret = rpivid_sps_bit(reader, progressive);
+  if (ret == 0)
+    {
+      ret = rpivid_sps_bit(reader, interlaced);
+    }
+  if (ret == 0)
+    {
+      ret = rpivid_sps_bit(reader, non_packed);
+    }
+  if (ret == 0)
+    {
+      ret = rpivid_sps_bit(reader, frame_only);
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  if (rpivid_sps_profile_has_constraints(*profile_idc))
+    {
+      flags = rpivid_sps_profile_has_14bit(*profile_idc) ? 10u : 9u;
+      reserved = rpivid_sps_profile_has_14bit(*profile_idc) ? 33u : 34u;
+      ret = rpivid_sps_bits(reader, flags, &value);
+    }
+  else
+    {
+      reserved = 43u;
+      ret = 0;
+    }
+  if (ret == 0)
+    {
+      ret = rpivid_sps_zero_bits(reader, reserved);
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = rpivid_sps_bit(reader, &bit);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!rpivid_sps_profile_has_inbld(*profile_idc) && bit)
+    {
+      return -EINVAL;
+    }
+  return 0;
+}
+
+static int rpivid_sps_profile_tier_level(
+  struct rpivid_sps_reader_s *reader, uint8_t max_sub_layers_minus1,
+  struct bcm2711_rpivid_hevc_sps_s *sps)
+{
+  bool sub_profile_present[6] = { false };
+  bool sub_level_present[6] = { false };
+  uint64_t value;
+  unsigned int index;
+  int ret;
+
+  ret = rpivid_sps_profile_fields(reader, &sps->profile_space,
+                                  &sps->tier_flag, &sps->profile_idc,
+                                  &sps->compatibility_flags,
+                                  &sps->progressive_source,
+                                  &sps->interlaced_source,
+                                  &sps->non_packed_constraint,
+                                  &sps->frame_only_constraint);
+  if (ret == 0)
+    {
+      ret = rpivid_sps_bits(reader, 8, &value);
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  sps->level_idc = (uint8_t)value;
+
+  if (max_sub_layers_minus1 != 0)
+    {
+      for (index = 0; index < max_sub_layers_minus1; index++)
+        {
+          ret = rpivid_sps_bit(reader, &sub_profile_present[index]);
+          if (ret == 0)
+            {
+              ret = rpivid_sps_bit(reader, &sub_level_present[index]);
+            }
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+      for (index = max_sub_layers_minus1; index < 8u; index++)
+        {
+          ret = rpivid_sps_zero_bits(reader, 2);
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+      for (index = 0; index < max_sub_layers_minus1; index++)
+        {
+          if (sub_profile_present[index])
+            {
+              uint8_t space;
+              bool tier;
+              uint8_t idc;
+              uint32_t compatibility;
+              bool progressive;
+              bool interlaced;
+              bool non_packed;
+              bool frame_only;
+
+              ret = rpivid_sps_profile_fields(
+                      reader, &space, &tier, &idc, &compatibility,
+                      &progressive, &interlaced, &non_packed, &frame_only);
+              if (ret < 0)
+                {
+                  return ret;
+                }
+            }
+          if (sub_level_present[index])
+            {
+              ret = rpivid_sps_bits(reader, 8, &value);
+              if (ret < 0)
+                {
+                  return ret;
+                }
+            }
+        }
+    }
+  return 0;
+}
+
+static int rpivid_sps_trailing_bits(struct rpivid_sps_reader_s *reader)
+{
+  bool bit;
+  int ret = rpivid_sps_bit(reader, &bit);
+
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!bit)
+    {
+      return -EINVAL;
+    }
+  while (reader->bits_left != 0)
+    {
+      ret = rpivid_sps_bit(reader, &bit);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (bit)
+        {
+          return -EINVAL;
+        }
+    }
+  return reader->position == reader->size ? 0 : -EINVAL;
+}
+
+static int rpivid_sps_parse_rbsp(const uint8_t *rbsp, size_t size,
+                                 struct bcm2711_rpivid_hevc_sps_s *sps)
+{
+  struct rpivid_sps_reader_s reader;
+  uint64_t value;
+  uint32_t ue;
+  unsigned int first_layer;
+  unsigned int index;
+  int ret;
+
+  memset(&reader, 0, sizeof(reader));
+  reader.data = rbsp;
+  reader.size = size;
+
+  ret = rpivid_sps_bits(&reader, 4, &value);
+  if (ret == 0)
+    {
+      sps->vps_id = (uint8_t)value;
+      ret = rpivid_sps_bits(&reader, 3, &value);
+    }
+  if (ret == 0)
+    {
+      if (value > 6)
+        {
+          return -EINVAL;
+        }
+      sps->max_sub_layers_minus1 = (uint8_t)value;
+      ret = rpivid_sps_bit(&reader, &sps->temporal_id_nesting);
+    }
+  if (ret == 0)
+    {
+      ret = rpivid_sps_profile_tier_level(&reader,
+                                          sps->max_sub_layers_minus1, sps);
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  ret = rpivid_sps_ue(&reader, &ue);
+  if (ret == 0 && ue > 15)
+    {
+      ret = -ERANGE;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  sps->sps_id = (uint8_t)ue;
+  ret = rpivid_sps_ue(&reader, &ue);
+  if (ret == 0 && ue > 3)
+    {
+      ret = -EINVAL;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  sps->chroma_format_idc = (uint8_t)ue;
+  if (sps->chroma_format_idc == 3)
+    {
+      ret = rpivid_sps_bit(&reader, &sps->separate_colour_plane);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  ret = rpivid_sps_ue(&reader, &ue);
+  if (ret == 0 && (ue == 0 || ue > BCM2711_RPIVID_HEVC_MAX_DIMENSION))
+    {
+      ret = -ERANGE;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  sps->width = ue;
+  ret = rpivid_sps_ue(&reader, &ue);
+  if (ret == 0 && (ue == 0 || ue > BCM2711_RPIVID_HEVC_MAX_DIMENSION))
+    {
+      ret = -ERANGE;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  sps->height = ue;
+  ret = rpivid_sps_bit(&reader, &sps->conformance_window);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (sps->conformance_window)
+    {
+      uint32_t *offsets[4] =
+      {
+        &sps->conf_win_left, &sps->conf_win_right,
+        &sps->conf_win_top, &sps->conf_win_bottom
+      };
+
+      for (index = 0; index < 4; index++)
+        {
+          ret = rpivid_sps_ue(&reader, offsets[index]);
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+      if ((uint64_t)sps->conf_win_left + sps->conf_win_right >=
+            sps->width ||
+          (uint64_t)sps->conf_win_top + sps->conf_win_bottom >=
+            sps->height)
+        {
+          return -EINVAL;
+        }
+    }
+
+  ret = rpivid_sps_ue(&reader, &ue);
+  if (ret == 0 && ue > 8)
+    {
+      ret = -ERANGE;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  sps->bit_depth_luma_minus8 = (uint8_t)ue;
+  ret = rpivid_sps_ue(&reader, &ue);
+  if (ret == 0 && ue > 8)
+    {
+      ret = -ERANGE;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  sps->bit_depth_chroma_minus8 = (uint8_t)ue;
+  ret = rpivid_sps_ue(&reader, &ue);
+  if (ret == 0 && ue > 12)
+    {
+      ret = -ERANGE;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  sps->log2_max_pic_order_cnt_lsb = (uint8_t)(ue + 4u);
+  ret = rpivid_sps_bit(&reader, &sps->sub_layer_ordering_info_present);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  first_layer = sps->sub_layer_ordering_info_present ? 0u :
+                sps->max_sub_layers_minus1;
+  for (index = first_layer; index <= sps->max_sub_layers_minus1; index++)
+    {
+      ret = rpivid_sps_ue(&reader, &ue);
+      if (ret == 0 && ue > 15)
+        {
+          ret = -ERANGE;
+        }
+      if (ret < 0)
+        {
+          return ret;
+        }
+      sps->max_dec_pic_buffering_minus1[index] = (uint8_t)ue;
+      ret = rpivid_sps_ue(&reader, &ue);
+      if (ret == 0 && ue > sps->max_dec_pic_buffering_minus1[index])
+        {
+          ret = -EINVAL;
+        }
+      if (ret < 0)
+        {
+          return ret;
+        }
+      sps->max_num_reorder_pics[index] = (uint8_t)ue;
+      ret = rpivid_sps_ue(&reader,
+                          &sps->max_latency_increase_plus1[index]);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  if (!sps->sub_layer_ordering_info_present)
+    {
+      for (index = 0; index < first_layer; index++)
+        {
+          sps->max_dec_pic_buffering_minus1[index] =
+            sps->max_dec_pic_buffering_minus1[first_layer];
+          sps->max_num_reorder_pics[index] =
+            sps->max_num_reorder_pics[first_layer];
+          sps->max_latency_increase_plus1[index] =
+            sps->max_latency_increase_plus1[first_layer];
+        }
+    }
+
+  ret = rpivid_sps_ue(&reader, &ue);
+  if (ret == 0 && ue > 3)
+    {
+      ret = -EINVAL;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  sps->log2_min_luma_coding_block_size_minus3 = (uint8_t)ue;
+  ret = rpivid_sps_ue(&reader, &ue);
+  if (ret == 0)
+    {
+      uint32_t total = sps->log2_min_luma_coding_block_size_minus3 + 3u + ue;
+
+      if (ue > 3 || total > 6)
+        {
+          ret = -EINVAL;
+        }
+      else
+        {
+          sps->log2_diff_max_min_luma_coding_block_size = (uint8_t)ue;
+          sps->log2_ctb_size = (uint8_t)total;
+        }
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = rpivid_sps_ue(&reader, &ue);
+  if (ret == 0 && ue > 3)
+    {
+      ret = -EINVAL;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  sps->log2_min_luma_transform_block_size_minus2 = (uint8_t)ue;
+  ret = rpivid_sps_ue(&reader, &ue);
+  if (ret == 0)
+    {
+      uint32_t minimum = sps->log2_min_luma_transform_block_size_minus2 + 2u;
+      uint32_t maximum = minimum + ue;
+
+      if (ue > 3 || maximum > 5 || maximum > sps->log2_ctb_size)
+        {
+          ret = -EINVAL;
+        }
+      else
+        {
+          sps->log2_diff_max_min_luma_transform_block_size = (uint8_t)ue;
+          sps->log2_max_luma_transform_block_size = (uint8_t)maximum;
+        }
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = rpivid_sps_ue(&reader,
+                      &sps->max_transform_hierarchy_depth_inter);
+  if (ret == 0 && sps->max_transform_hierarchy_depth_inter > 8)
+    {
+      ret = -ERANGE;
+    }
+  if (ret == 0)
+    {
+      ret = rpivid_sps_ue(&reader,
+                          &sps->max_transform_hierarchy_depth_intra);
+    }
+  if (ret == 0 && sps->max_transform_hierarchy_depth_intra > 8)
+    {
+      ret = -ERANGE;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  ret = rpivid_sps_bit(&reader, &sps->scaling_list_enabled);
+  if (ret == 0 && sps->scaling_list_enabled)
+    {
+      bool present;
+
+      ret = rpivid_sps_bit(&reader, &present);
+      if (ret == 0 && present)
+        {
+          return -ENOTSUP;
+        }
+    }
+  if (ret == 0)
+    {
+      ret = rpivid_sps_bit(&reader, &sps->amp_enabled);
+    }
+  if (ret == 0)
+    {
+      ret = rpivid_sps_bit(&reader,
+                           &sps->sample_adaptive_offset_enabled);
+    }
+  if (ret == 0)
+    {
+      ret = rpivid_sps_bit(&reader, &sps->pcm_enabled);
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (sps->pcm_enabled)
+    {
+      return -ENOTSUP;
+    }
+
+  ret = rpivid_sps_ue(&reader, &ue);
+  if (ret == 0 && ue > UINT8_MAX)
+    {
+      ret = -ERANGE;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  sps->num_short_term_ref_pic_sets = (uint8_t)ue;
+  if (sps->num_short_term_ref_pic_sets != 0)
+    {
+      return -ENOTSUP;
+    }
+  ret = rpivid_sps_bit(&reader, &sps->long_term_ref_pics_present);
+  if (ret == 0 && sps->long_term_ref_pics_present)
+    {
+      return -ENOTSUP;
+    }
+  if (ret == 0)
+    {
+      ret = rpivid_sps_bit(&reader, &sps->temporal_mvp_enabled);
+    }
+  if (ret == 0)
+    {
+      ret = rpivid_sps_bit(&reader, &sps->strong_intra_smoothing_enabled);
+    }
+  if (ret == 0)
+    {
+      ret = rpivid_sps_bit(&reader, &sps->vui_parameters_present);
+    }
+  if (ret == 0 && sps->vui_parameters_present)
+    {
+      return -ENOTSUP;
+    }
+  if (ret == 0)
+    {
+      ret = rpivid_sps_bit(&reader, &sps->extension_present);
+    }
+  if (ret == 0 && sps->extension_present)
+    {
+      return -ENOTSUP;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  return rpivid_sps_trailing_bits(&reader);
+}
+
+int bcm2711_rpivid_hevc_sps_parse(
+  const uint8_t *nal, size_t nal_size,
+  struct bcm2711_rpivid_hevc_sps_s *sps)
+{
+  struct bcm2711_rpivid_hevc_sps_s local;
+  uint8_t temporal_id_plus1;
+  int ret;
+
+  if (nal == NULL || sps == NULL || nal_size < 3 ||
+      nal_size > BCM2711_RPIVID_HEVC_SPS_MAX_INPUT)
+    {
+      return -EINVAL;
+    }
+  if ((nal[0] & 0x80u) != 0)
+    {
+      return -EINVAL;
+    }
+  temporal_id_plus1 = nal[1] & 7u;
+  if (temporal_id_plus1 == 0)
+    {
+      return -EINVAL;
+    }
+
+  memset(&local, 0, sizeof(local));
+  local.nal_unit_type = (nal[0] >> 1) & 0x3fu;
+  if (local.nal_unit_type != BCM2711_RPIVID_HEVC_NAL_SPS)
+    {
+      return -ENOENT;
+    }
+  local.layer_id = (uint8_t)(((nal[0] & 1u) << 5) | (nal[1] >> 3));
+  local.temporal_id_plus1 = temporal_id_plus1;
+
+  ret = rpivid_sps_parse_rbsp(nal + 2, nal_size - 2, &local);
+  if (ret == -ENODATA)
+    {
+      ret = -EINVAL;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  *sps = local;
+  return 0;
+}

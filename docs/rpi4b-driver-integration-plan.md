@@ -2256,3 +2256,14 @@ SHA-256 为
 `d3d313313d4630f83bb6dfabdee9e9d092b914b12e4004a71226d4ce56697dfb`。
 下一步需实现 HEVC SPS/PPS/slice 解析及对应的切片寄存器/消息命令、真实缓冲池、
 phase-2 帧输出与媒体栈，并在受控真机执行；`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid HEVC 基线 SPS 解析：新增 `BCM2711_RPIVID_HEVC_SPS`，
+流式去防竞争并严格解析 NAL、PTL/子层、尺寸/裁剪、位深、CTB/TB/层次和关键
+标志；缩放表、PCM、参考集、VUI、扩展明确返回 ENOTSUP，失败不发布。固定 27
+字节防竞争 NAL 与 profile5/子层/10位/1920x1080 向量、错误/截断/范围测试及
+七份反向控制通过，累计 51 份，完整媒体/GPU、配置隔离和默认/QEMU/专用 ARM64
+构建通过；evidence 861 个唯一源文件，ELF/raw SHA-256 为
+`45105ee2c79b36422eea1e4a09b281691a8924d266d5e5a3f8c224134c2671bd` 与
+`875954bf4f04bd226c2dc5a17358a8044ece696346273a6a4a339035cb899d15`。
+下一步扩展现有 SPS 可选结构，再实现 PPS、slice header、切片命令、缓冲池和
+phase-2，并在受控真机验收；`hardware_verified=false`。

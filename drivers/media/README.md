@@ -220,3 +220,34 @@ All three ELFs have zero unresolved symbols; default/QEMU contain no RPiVid
 symbols or `RPIVIDCMDTEST`. Evidence is archived at
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-bitstream-20261222-arm64`.
 No device fetched a bitstream or produced pixels (`hardware_verified=false`).
+
+## Strict baseline HEVC SPS parser
+
+`bcm2711_rpivid_hevc_sps.c` parses a complete Annex-B-free SPS NAL unit without
+allocating an RBSP copy. A streaming reader removes `00 00 03` emulation
+prevention bytes, reads bitfields and Exp-Golomb values with overflow bounds,
+and requires exact RBSP trailing bits with no residual bytes.
+
+The baseline validates the two-byte NAL header, VPS/sub-layer counts, full
+general and sub-layer profile/tier/level reserved bits and profile-specific
+constraint layouts, SPS id, chroma format, dimensions and conformance crop,
+bit depths, POC width, per-layer DPB/reorder/latency values, coding-block and
+transform-block sizes, transform hierarchy depths, and AMP/SAO/temporal
+MVP/strong-smoothing flags. Parsed output is published only after trailing-bit
+validation. Truncation, forbidden/reserved/trailing violations and inconsistent
+crop or block geometry leave output unchanged. Scaling-list data, PCM,
+short/long-term reference sets, VUI and extensions currently return `-ENOTSUP`
+instead of being skipped heuristically.
+
+Host ASan/UBSan parses a fixed 27-byte NAL containing real emulation-prevention
+bytes and a generated profile-5/sub-layer/10-bit/1920x1080/crop vector. It
+checks all published fields, invalid NAL/truncation/crop/range cases and atomic
+unsupported-structure rejection. Seven source mutations are rejected, bringing
+RPiVid to 51 reverse controls. The 861-file evidence image has ELF/raw SHA-256
+`45105ee2c79b36422eea1e4a09b281691a8924d266d5e5a3f8c224134c2671bd` and
+`875954bf4f04bd226c2dc5a17358a8044ece696346273a6a4a339035cb899d15`.
+All three ARM64 ELFs have zero unresolved symbols; default/QEMU contain no
+RPiVid symbols or `RPIVIDCMDTEST`. Evidence is archived at
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-sps-20261222-arm64`.
+The parser has not processed an on-device stream or produced HEVC output
+(`hardware_verified=false`).

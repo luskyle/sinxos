@@ -3429,3 +3429,20 @@ QEMU 与 `--rpivid-command-test` ARM64 evidence 构建通过；evidence 编入 8
 归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-bitstream-20261222-arm64`。
 尚无真机位流取指、phase-1 执行或 HEVC 输出验收，`hardware_verified=false`。
+
+BCM2711 RPiVid HEVC 基线 SPS 解析回归（2026-12-22）：
+`tests/media/test_bcm2711_rpivid_hevc_sps.c`以 ASan/UBSan 解析固定 27 字节、
+含 `00 00 03` 防竞争字节的 SPS，逐字段核对 NAL/PTL/尺寸/位深/POC/DPB/CTB/
+变换块/标志；另生成 profile5、1 个子层、10 位、1920x1080、裁剪、3 平面、
+Chroma 444 的完整 SPS 并核对子层继承值。非法 NAL、截断、保留位、trailing、
+裁剪、尺寸/位深/POC/DPB/块大小错误，以及 scaling data、PCM、参考集、
+long-term、VUI、扩展分别返回错误且不改输出。七份源码突变被拒绝，RPiVid
+累计 51 份反向控制。完整媒体/GPU 回归、配置隔离、默认真机/QEMU 与
+`--rpivid-command-test` ARM64 evidence 构建通过；evidence 编入 861 个唯一
+源文件，ELF/raw SHA-256 为
+`45105ee2c79b36422eea1e4a09b281691a8924d266d5e5a3f8c224134c2671bd` 与
+`875954bf4f04bd226c2dc5a17358a8044ece696346273a6a4a339035cb899d15`；
+三个 ELF 无未解析符号，默认/QEMU 无 RPiVid 符号或 `RPIVIDCMDTEST`。证据
+归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-sps-20261222-arm64`。
+尚无真机码流解析、phase-1 执行或 HEVC 输出验收，`hardware_verified=false`。
