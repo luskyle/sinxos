@@ -2488,3 +2488,24 @@ QEMU分别874/869/834/834源文件，四ELF无未解析符号。证据归档于
 RPiVid累计151份，完整媒体回归和四组ARM64构建通过。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-sps-rps-20261222-arm64`；
 下一步接slice-local RPS和P-slice，真机未验收，`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid HEVC I/P slice头：除IDR I-slice外，定义的VCL NAL
+现在可严格解析非IDR POC、SPS选择或切片内显式short-term RPS、temporal MVP及
+P-slice活动L0参考数、列表修改位、CABAC init、collocated索引、完整加权预测表
+和merge候选数。B-slice、预测RPS、long-term、真实列表修改、保留NAL类型及
+不支持的扩展继续原子拒绝；硬件作业保持IDR-only，参考面/DPB和P/B命令尚未
+实现。新增116字节64×64 x265双帧夹具SHA-256
+`1f0e90e3d7ca04b585b1e37834a7a700cb7a3180495995be39e55ba26be116d3`，
+真实TRAIL_R P片确认POC=1、负向RPS -1、temporal MVP、collocated L0、权重分母
+7/−1及merge语法。10份新增反向控制使RPiVid累计161份；完整媒体/GPU/配置/
+冒烟回归通过。四组ARM64 evidence中命令869源文件ELF/raw为
+`c0d9a7ec2998240df1c9df1105f0b4a976f3f978843c8b84671e6ecdff8e610b` /
+`1932b7b46f3e3849809689581a27f974b1e6dd1db06f0e44ae02735c0a43984f`，
+解码874源文件为
+`15d7e2df14b0e7e160dbcccd1d14e4520dc43ef3e5e4aa2bc86f3df27b8831ed` /
+`76faabce3a77cf8b0b8ec7a40192a5bd5ccca9f59264d1af52e73e3d4c6be276`；
+命令/解码RPiVid符号189/236，默认硬件/QEMU各834源文件且零符号，四ELF无
+未解析符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-slice-20261222-arm64`。
+尚未在真机提交非IDR或P帧，`hardware_verified=false`；下一步实现参考面存储、
+DPB选择与P/B硬件作业。

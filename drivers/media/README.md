@@ -274,26 +274,47 @@ All three ELFs have zero unresolved symbols; default/QEMU contain no RPiVid
 symbols or `RPIVIDCMDTEST`. Evidence: `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-pps-20261222-arm64`.
 No device has consumed the PPS (`hardware_verified=false`).
 
-## Baseline IDR I-slice header parser
+## I- and P-slice header parser
 
-`bcm2711_rpivid_hevc_slice.c` parses an independent IDR_W_RADL or IDR_N_LP
-I-slice against the parsed SPS/PPS. First slices record address zero; a later
-slice consumes the IRAP no-output bit, optional dependent flag and the
-fixed-width `slice_segment_address`. It validates NAL/PPS association,
+`bcm2711_rpivid_hevc_slice.c` parses the defined VCL NAL types in the current
+subset against the parsed SPS/PPS. IDR_W_RADL and IDR_N_LP I-slices have no
+POC or reference-picture-set syntax. Other I-slices and P-slices parse POC
+LSB, an SPS-selected or slice-local explicit short-term RPS, long-term refusal
+and temporal-MVP state. P-slices further parse the L0 active-reference count,
+list-modification presence, CABAC-init flag, collocated reference, complete L0
+weighted-prediction table and merge-candidate count. The parser validates
+active references against the used RPS entries and enforces the H.265 weight,
+offset, denominator, collocated-index and merge ranges.
+
+First slices record address zero; a later slice consumes the IRAP no-output
+bit when applicable, optional dependent flag and fixed-width
+`slice_segment_address`. Common validation covers NAL/PPS association,
 reserved header bits, output/colour-plane syntax, SAO, slice QP offsets,
 deblocking overrides, loop filter and WPP/tile entry points. Exactly aligned
 header bits must be followed by slice data; output records its byte offset,
-segment address and NAL bit size. Dependent, non-IDR, non-I and
-extension-bearing slices are rejected without publishing.
+segment address and NAL bit size. B-slices, reference-list modification,
+long-term refs, predicted RPS, reserved NAL types and unsupported extensions
+fail without publishing. The hardware job remains IDR-only until reference
+picture storage and DPB selection exist.
 
-ASan/UBSan checks IDR_W_RADL/IDR_N_LP, entry points, output/colour-plane fields,
-limits, alignment and truncation. Seven slice mutations are rejected, bringing
-RPiVid to 65 reverse controls. The 863-file evidence ELF/raw SHA-256 values are
-`5ed1c84362a7db0f35ab9bd82050400c768cef4498b5bd167c11b2dd55bddb24` and
-`563a85b1590edb6cab5b7e4fb27b511b7551e1ed349eaf5ed2637abcfc7701b3`; default/QEMU
-have no RPiVid symbols or `RPIVIDCMDTEST`, and all ELFs have zero unresolved
-symbols. Evidence: `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-slice-20261222-arm64`.
-No slice has run on hardware (`hardware_verified=false`).
+ASan/UBSan checks synthetic I/P headers, local and SPS-selected RPS, two L0
+references, every P field, weighted-prediction values, limits, alignment,
+truncation and atomic rejection. A real 116-byte, 64x64 x265 two-frame stream
+(`rpivid_x265_two_frame_black_64x64.h265`, SHA-256
+`1f0e90e3d7ca04b585b1e37834a7a700cb7a3180495995be39e55ba26be116d3`)
+exercises an IDR followed by a TRAIL_R P-slice with POC 1, a slice-local
+negative RPS entry, temporal MVP, collocated L0 and weighted-prediction syntax.
+Ten additional slice mutations are rejected, bringing RPiVid to 161 reverse
+controls. The 869-file command evidence ELF/raw SHA-256 values are
+`c0d9a7ec2998240df1c9df1105f0b4a976f3f978843c8b84671e6ecdff8e610b` and
+`1932b7b46f3e3849809689581a27f974b1e6dd1db06f0e44ae02735c0a43984f`;
+decode evidence contains 874 files with
+`15d7e2df14b0e7e160dbcccd1d14e4520dc43ef3e5e4aa2bc86f3df27b8831ed` and
+`76faabce3a77cf8b0b8ec7a40192a5bd5ccca9f59264d1af52e73e3d4c6be276`.
+Default hardware/QEMU each contain 834 files, zero RPiVid symbols and no
+unresolved symbols; all four ELFs have empty `nm -u`. Evidence is archived at
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-slice-20261222-arm64`.
+No non-IDR or P-picture has been submitted to RPiVid (`hardware_verified=false`).
 
 ## Executable baseline IDR phase-1 job
 

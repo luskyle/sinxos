@@ -2,9 +2,9 @@
  * drivers/media/bcm2711_rpivid_hevc_slice.c
  * SPDX-License-Identifier: Apache-2.0
  *
- * Baseline slice_segment_header parser following ITU-T H.265 7.3.6.1 for
- * independent IDR I-slices. Dependent slices and syntax outside this decoder
- * subset are rejected.
+ * Slice_segment_header parser following ITU-T H.265 7.3.6.1 for I- and
+ * P-slices. Optional inter syntax outside the current decoder subset is
+ * rejected rather than skipped.
  ****************************************************************************/
 
 #include "sinxos/errno.h"
@@ -130,20 +130,20 @@ static int rpivid_slice_se(struct rpivid_slice_reader_s *reader,
                            int32_t *value)
 {
   uint32_t code;
+  int64_t decoded;
   int ret = rpivid_slice_ue(reader, &code);
 
   if (ret < 0)
     {
       return ret;
     }
-  if ((code & 1u) != 0)
+  decoded = (code & 1u) != 0 ? (int64_t)(code / 2u) + 1 :
+                               -(int64_t)(code / 2u);
+  if (decoded > INT32_MAX || decoded < INT32_MIN)
     {
-      *value = (int32_t)((code + 1u) / 2u);
+      return -EOVERFLOW;
     }
-  else
-    {
-      *value = -(int32_t)(code / 2u);
-    }
+  *value = (int32_t)decoded;
   return 0;
 }
 
@@ -162,6 +162,285 @@ static int rpivid_slice_offsets(struct rpivid_slice_reader_s *reader,
       return -ERANGE;
     }
   *value = (int8_t)se;
+  return 0;
+}
+
+static bool rpivid_slice_defined_vcl(unsigned int type)
+{
+  return type <= 9u || (type >= BCM2711_RPIVID_HEVC_NAL_BLA_W_LP &&
+                        type <= BCM2711_RPIVID_HEVC_NAL_CRA);
+}
+
+static bool rpivid_slice_irap(unsigned int type)
+{
+  return type >= BCM2711_RPIVID_HEVC_NAL_BLA_W_LP &&
+         type <= BCM2711_RPIVID_HEVC_NAL_CRA;
+}
+
+static bool rpivid_slice_idr(unsigned int type)
+{
+  return type == BCM2711_RPIVID_HEVC_NAL_IDR_W_RADL ||
+         type == BCM2711_RPIVID_HEVC_NAL_IDR_N_LP;
+}
+
+static int rpivid_slice_explicit_rps(
+  struct rpivid_slice_reader_s *reader,
+  struct bcm2711_rpivid_hevc_st_rps_s *rps)
+{
+  int32_t poc = 0;
+  uint32_t ue;
+  bool used;
+  int ret;
+
+  memset(rps, 0, sizeof(*rps));
+  ret = rpivid_slice_ue(reader, &ue);
+  if (ret < 0 || ue > BCM2711_RPIVID_HEVC_MAX_RPS_PICS)
+    {
+      return ret < 0 ? ret : -ENOTSUP;
+    }
+  rps->num_negative_pics = (uint8_t)ue;
+  ret = rpivid_slice_ue(reader, &ue);
+  if (ret < 0 ||
+      ue > BCM2711_RPIVID_HEVC_MAX_RPS_PICS - rps->num_negative_pics)
+    {
+      return ret < 0 ? ret : -ENOTSUP;
+    }
+  rps->num_positive_pics = (uint8_t)ue;
+
+  for (unsigned int i = 0; i < rps->num_negative_pics; i++)
+    {
+      ret = rpivid_slice_ue(reader, &ue);
+      if (ret == 0 && ue > 32767u)
+        {
+          ret = -ERANGE;
+        }
+      if (ret == 0)
+        {
+          ret = rpivid_slice_bit(reader, &used);
+        }
+      if (ret < 0)
+        {
+          return ret;
+        }
+      poc -= (int32_t)ue + 1;
+      if (poc < -32768)
+        {
+          return -ERANGE;
+        }
+      rps->delta_poc_s0[i] = (int16_t)poc;
+      rps->used_by_curr_pic_s0[i] = used;
+    }
+
+  poc = 0;
+  for (unsigned int i = 0; i < rps->num_positive_pics; i++)
+    {
+      ret = rpivid_slice_ue(reader, &ue);
+      if (ret == 0 && ue > 32767u)
+        {
+          ret = -ERANGE;
+        }
+      if (ret == 0)
+        {
+          ret = rpivid_slice_bit(reader, &used);
+        }
+      if (ret < 0)
+        {
+          return ret;
+        }
+      poc += (int32_t)ue + 1;
+      if (poc > 32767)
+        {
+          return -ERANGE;
+        }
+      rps->delta_poc_s1[i] = (int16_t)poc;
+      rps->used_by_curr_pic_s1[i] = used;
+    }
+  return 0;
+}
+
+static int rpivid_slice_select_rps(
+  struct rpivid_slice_reader_s *reader,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  struct bcm2711_rpivid_hevc_slice_s *slice)
+{
+  uint64_t value = 0;
+  uint32_t index_bits = 0;
+  bool from_sps;
+  int ret;
+
+  ret = rpivid_slice_bit(reader, &from_sps);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  slice->short_term_ref_pic_set_sps_flag = from_sps;
+  if (!from_sps)
+    {
+      return rpivid_slice_explicit_rps(reader,
+                                      &slice->short_term_ref_pic_set);
+    }
+  if (sps->num_short_term_ref_pic_sets == 0 ||
+      sps->num_short_term_ref_pic_sets > BCM2711_RPIVID_HEVC_MAX_RPS)
+    {
+      return -EINVAL;
+    }
+  for (uint32_t probe = sps->num_short_term_ref_pic_sets - 1u;
+       probe != 0; probe >>= 1)
+    {
+      index_bits++;
+    }
+  if (index_bits != 0)
+    {
+      ret = rpivid_slice_bits(reader, index_bits, &value);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  if (value >= sps->num_short_term_ref_pic_sets)
+    {
+      return -ERANGE;
+    }
+  slice->short_term_ref_pic_set_idx = (uint8_t)value;
+  slice->short_term_ref_pic_set =
+    sps->short_term_ref_pic_set[slice->short_term_ref_pic_set_idx];
+  return 0;
+}
+
+static uint32_t rpivid_slice_used_refs(
+  const struct bcm2711_rpivid_hevc_st_rps_s *rps)
+{
+  uint32_t count = 0;
+
+  for (unsigned int i = 0; i < rps->num_negative_pics; i++)
+    {
+      count += rps->used_by_curr_pic_s0[i] ? 1u : 0u;
+    }
+  for (unsigned int i = 0; i < rps->num_positive_pics; i++)
+    {
+      count += rps->used_by_curr_pic_s1[i] ? 1u : 0u;
+    }
+  return count;
+}
+
+static int rpivid_slice_weight_value(struct rpivid_slice_reader_s *reader,
+                                     int8_t *value)
+{
+  int32_t se;
+  int ret = rpivid_slice_se(reader, &se);
+
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (se < INT8_MIN || se > INT8_MAX)
+    {
+      return -ERANGE;
+    }
+  *value = (int8_t)se;
+  return 0;
+}
+
+static int rpivid_slice_pred_weight_l0(
+  struct rpivid_slice_reader_s *reader,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  uint32_t refs,
+  struct bcm2711_rpivid_hevc_pred_weight_l0_s *weight)
+{
+  int64_t chroma_limit;
+  uint32_t ue;
+  int32_t se;
+  int ret;
+
+  ret = rpivid_slice_ue(reader, &ue);
+  if (ret == 0 && ue > 7u)
+    {
+      ret = -ERANGE;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  weight->luma_log2_weight_denom = (uint8_t)ue;
+  if (sps->chroma_format_idc != 0)
+    {
+      ret = rpivid_slice_se(reader, &se);
+      if (ret == 0 &&
+          ((int32_t)weight->luma_log2_weight_denom + se < 0 ||
+           (int32_t)weight->luma_log2_weight_denom + se > 7))
+        {
+          ret = -ERANGE;
+        }
+      if (ret < 0)
+        {
+          return ret;
+        }
+      weight->delta_chroma_log2_weight_denom = (int8_t)se;
+    }
+
+  for (uint32_t i = 0; i < refs; i++)
+    {
+      ret = rpivid_slice_bit(reader, &weight->luma_weight_l0_flag[i]);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  if (sps->chroma_format_idc != 0)
+    {
+      for (uint32_t i = 0; i < refs; i++)
+        {
+          ret = rpivid_slice_bit(reader,
+                                 &weight->chroma_weight_l0_flag[i]);
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+    }
+
+  chroma_limit = INT64_C(4) << (sps->bit_depth_chroma_minus8 + 8u);
+  for (uint32_t i = 0; i < refs; i++)
+    {
+      if (weight->luma_weight_l0_flag[i])
+        {
+          ret = rpivid_slice_weight_value(
+            reader, &weight->delta_luma_weight_l0[i]);
+          if (ret == 0)
+            {
+              ret = rpivid_slice_weight_value(reader,
+                                               &weight->luma_offset_l0[i]);
+            }
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+      if (weight->chroma_weight_l0_flag[i])
+        {
+          for (unsigned int component = 0; component < 2u; component++)
+            {
+              ret = rpivid_slice_weight_value(
+                reader,
+                &weight->delta_chroma_weight_l0[i][component]);
+              if (ret == 0)
+                {
+                  ret = rpivid_slice_se(reader, &se);
+                }
+              if (ret == 0 &&
+                  ((int64_t)se < -chroma_limit ||
+                   (int64_t)se >= chroma_limit))
+                {
+                  ret = -ERANGE;
+                }
+              if (ret < 0)
+                {
+                  return ret;
+                }
+              weight->delta_chroma_offset_l0[i][component] = se;
+            }
+        }
+    }
   return 0;
 }
 
@@ -191,10 +470,9 @@ static int rpivid_slice_parse_header(
   reader.size = nal_size - 2;
 
   ret = rpivid_slice_bit(&reader, &slice->first_slice_segment_in_pic);
-  if (ret == 0)
+  if (ret == 0 && rpivid_slice_irap(slice->nal_unit_type))
     {
-      /* Both accepted IDR NAL types are IRAP and carry this bit even for a
-       * subsequent slice segment in the picture. */
+      /* Every IRAP NAL carries this bit, including subsequent segments. */
       ret = rpivid_slice_bit(&reader, &slice->no_output_of_prior_pics);
     }
   if (ret == 0)
@@ -292,7 +570,15 @@ static int rpivid_slice_parse_header(
         {
           return ret;
         }
-      if (ue != 2u)
+      if (ue > 2u)
+        {
+          return -EINVAL;
+        }
+      if (rpivid_slice_irap(slice->nal_unit_type) && ue != 2u)
+        {
+          return -EINVAL;
+        }
+      if (ue == 0u)
         {
           return -ENOTSUP;
         }
@@ -315,7 +601,35 @@ static int rpivid_slice_parse_header(
           slice->colour_plane_id = (uint8_t)value;
         }
 
-      /* IDR_W_RADL/IDR_N_LP carry no POC or reference-picture-set syntax. */
+      if (!rpivid_slice_idr(slice->nal_unit_type))
+        {
+          uint32_t poc_bits = sps->log2_max_pic_order_cnt_lsb;
+
+          if (poc_bits < 4u || poc_bits > 12u)
+            {
+              return -EINVAL;
+            }
+          ret = rpivid_slice_bits(&reader, poc_bits, &value);
+          if (ret == 0)
+            {
+              ret = rpivid_slice_select_rps(&reader, sps, slice);
+            }
+          if (ret == 0 && sps->long_term_ref_pics_present)
+            {
+              ret = -ENOTSUP;
+            }
+          if (ret == 0 && sps->temporal_mvp_enabled)
+            {
+              ret = rpivid_slice_bit(
+                &reader, &slice->slice_temporal_mvp_enabled);
+            }
+          if (ret < 0)
+            {
+              return ret;
+            }
+          slice->pic_order_cnt_lsb = (uint16_t)value;
+        }
+
       if (sps->sample_adaptive_offset_enabled)
         {
           ret = rpivid_slice_bit(&reader, &slice->sao_luma);
@@ -327,6 +641,96 @@ static int rpivid_slice_parse_header(
             {
               return ret;
             }
+        }
+
+      if (slice->slice_type == 1u)
+        {
+          uint32_t active_minus1 =
+            pps->num_ref_idx_l0_default_active_minus1;
+          uint32_t used_refs =
+            rpivid_slice_used_refs(&slice->short_term_ref_pic_set);
+
+          ret = rpivid_slice_bit(&reader,
+                                 &slice->num_ref_idx_active_override);
+          if (ret == 0 && slice->num_ref_idx_active_override)
+            {
+              ret = rpivid_slice_ue(&reader, &ue);
+              if (ret == 0 && ue > 14u)
+                {
+                  ret = -ERANGE;
+                }
+              if (ret == 0)
+                {
+                  active_minus1 = ue;
+                }
+            }
+          if (ret < 0)
+            {
+              return ret;
+            }
+          slice->num_ref_idx_l0_active_minus1 = (uint8_t)active_minus1;
+          if (used_refs == 0 || active_minus1 + 1u > used_refs)
+            {
+              return -EINVAL;
+            }
+
+          if (pps->lists_modification_present && used_refs > 1u)
+            {
+              ret = rpivid_slice_bit(&reader, &bit);
+              if (ret < 0)
+                {
+                  return ret;
+                }
+              if (bit)
+                {
+                  return -ENOTSUP;
+                }
+            }
+          if (pps->cabac_init_present)
+            {
+              ret = rpivid_slice_bit(&reader, &slice->cabac_init_flag);
+              if (ret < 0)
+                {
+                  return ret;
+                }
+            }
+          if (slice->slice_temporal_mvp_enabled)
+            {
+              slice->collocated_from_l0_flag = true;
+              if (active_minus1 > 0u)
+                {
+                  ret = rpivid_slice_ue(&reader, &ue);
+                  if (ret == 0 && ue > active_minus1)
+                    {
+                      ret = -ERANGE;
+                    }
+                  if (ret < 0)
+                    {
+                      return ret;
+                    }
+                  slice->collocated_ref_idx = (uint8_t)ue;
+                }
+            }
+          if (pps->weighted_pred)
+            {
+              ret = rpivid_slice_pred_weight_l0(
+                &reader, sps, active_minus1 + 1u,
+                &slice->pred_weight_l0);
+              if (ret < 0)
+                {
+                  return ret;
+                }
+            }
+          ret = rpivid_slice_ue(&reader, &ue);
+          if (ret == 0 && ue > 4u)
+            {
+              ret = -ERANGE;
+            }
+          if (ret < 0)
+            {
+              return ret;
+            }
+          slice->five_minus_max_num_merge_cand = (uint8_t)ue;
         }
       {
         int32_t delta;
@@ -494,8 +898,7 @@ int bcm2711_rpivid_hevc_slice_parse(
 
   memset(&local, 0, sizeof(local));
   local.nal_unit_type = (nal[0] >> 1) & 0x3fu;
-  if (local.nal_unit_type != BCM2711_RPIVID_HEVC_NAL_IDR_W_RADL &&
-      local.nal_unit_type != BCM2711_RPIVID_HEVC_NAL_IDR_N_LP)
+  if (!rpivid_slice_defined_vcl(local.nal_unit_type))
     {
       return -ENOTSUP;
     }

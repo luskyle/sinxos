@@ -2326,6 +2326,21 @@ ARM64库/普通ELF/镜像/强制四API ELF通过，普通镜像无上层或maste
 尚无BSP启动注册、实际platform/clock/pin provider或真机I²C外设验收，
 `hardware_verified=false`。
 
+BCM2711 RPiVid HEVC I/P slice解析回归（2026-12-22）：
+`test_bcm2711_rpivid_hevc_slice.c`扩展I/P-slice合成覆盖，验证非IDR POC、切片内
+与SPS选择RPS、temporal MVP、L0活动数覆盖、CABAC init、collocated索引、完整
+加权预测值、merge候选、SAO/QP/去块和精确对齐；B-slice、保留NAL、IRAP P、
+零/透支参考、越界collocated/权重/merge及真实列表修改均原子拒绝。新增
+`test_bcm2711_rpivid_hevc_p_stream.c`读取116字节、SHA-256
+`1f0e90e3d7ca04b585b1e37834a7a700cb7a3180495995be39e55ba26be116d3`的
+真实x265双帧流，核对TRAIL_R P片的POC 1、切片内RPS -1、temporal MVP、
+collocated L0、权重分母7/−1、merge、QP及数据偏移8/bit_size 80。10份新增突变
+使RPiVid累计161份反向控制；媒体/GPU/配置/冒烟回归及四组ARM64构建通过，命令/
+解码869/874源文件且符号189/236，默认真机/QEMU各834文件且零符号，四ELF无
+未解析符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-slice-20261222-arm64`。
+硬件作业仍未接收P/B帧，`hardware_verified=false`。
+
 RPiVid 受控真机解码诊断构建隔离（2026-12-22）：
 `--rpivid-decode-test` 完整链接874个唯一源文件，内嵌x265夹具与`RPIVIDDECODETEST`，
 依赖WDT guard/clock/IRQ/DMA/完整runner；QEMU配置被拒绝，默认/QEMU无RPiVid符号

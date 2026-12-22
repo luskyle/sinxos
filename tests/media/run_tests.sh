@@ -82,6 +82,15 @@ PY
   -o "${tmp}/rpivid-hevc-slice"
 "${tmp}/rpivid-hevc-slice"
 
+"${cc}" "${common[@]}" \
+  "${root}/tests/media/test_bcm2711_rpivid_hevc_p_stream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  -o "${tmp}/rpivid-hevc-p-stream"
+"${tmp}/rpivid-hevc-p-stream" \
+  "${root}/tests/media/fixtures/rpivid_x265_two_frame_black_64x64.h265"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_job.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
@@ -764,11 +773,63 @@ mutations = {
         "  if (false)",
     ),
     "wrong-slice-se": (
-        "      *value = (int32_t)((code + 1u) / 2u);",
-        "      *value = (int32_t)(code / 2u);",
+        "  decoded = (code & 1u) != 0 ? (int64_t)(code / 2u) + 1 :",
+        "  decoded = (code & 1u) != 0 ? (int64_t)(code / 2u) :",
     ),
-    "accept-p-slice": (
-        "  if (ue != 2u)",
+    "accept-b-slice": (
+        "      if (ue == 0u)\n"
+        "        {\n"
+        "          return -ENOTSUP;\n"
+        "        }",
+        "      if (false)\n"
+        "        {\n"
+        "          return -ENOTSUP;\n"
+        "        }",
+    ),
+    "accept-idr-p-slice": (
+        "      if (rpivid_slice_irap(slice->nal_unit_type) && ue != 2u)",
+        "      if (false)",
+    ),
+    "publish-wrong-rps-source": (
+        "  slice->short_term_ref_pic_set_sps_flag = from_sps;",
+        "  slice->short_term_ref_pic_set_sps_flag = false;",
+    ),
+    "accept-p-ref-overdraft": (
+        "          if (used_refs == 0 || active_minus1 + 1u > used_refs)",
+        "          if (false)",
+    ),
+    "accept-bad-collocated-ref": (
+        "                  if (ret == 0 && ue > active_minus1)",
+        "                  if (false)",
+    ),
+    "ignore-weighted-table": (
+        "          if (pps->weighted_pred)",
+        "          if (false)",
+    ),
+    "accept-bad-merge-candidate": (
+        "          if (ret == 0 && ue > 4u)",
+        "          if (false)",
+    ),
+    "accept-p-list-modification": (
+        "              if (bit)\n"
+        "                {\n"
+        "                  return -ENOTSUP;\n"
+        "                }",
+        "              if (false)\n"
+        "                {\n"
+        "                  return -ENOTSUP;\n"
+        "                }",
+    ),
+    "accept-long-term-refs": (
+        "          if (ret == 0 && sps->long_term_ref_pics_present)",
+        "          if (false)",
+    ),
+    "accept-bad-rps-index": (
+        "  if (value >= sps->num_short_term_ref_pic_sets)",
+        "  if (false)",
+    ),
+    "accept-oversized-p-weight": (
+        "  if (se < INT8_MIN || se > INT8_MAX)",
         "  if (false)",
     ),
     "accept-too-many-entry-points": (
@@ -805,7 +866,11 @@ for name, (old, new) in mutations.items():
     (out / f"rpivid-hevc-slice-{name}.c").write_text(source.replace(old, new, 1))
 PY
 for mutation in ignore-sao-chroma accept-pps-mismatch wrong-slice-se \
-  accept-p-slice accept-too-many-entry-points ignore-alignment-stop \
+  accept-b-slice accept-idr-p-slice publish-wrong-rps-source \
+  accept-p-ref-overdraft accept-bad-collocated-ref ignore-weighted-table \
+  accept-bad-merge-candidate accept-p-list-modification accept-long-term-refs \
+  accept-bad-rps-index accept-oversized-p-weight \
+  accept-too-many-entry-points ignore-alignment-stop \
   accept-empty-slice-data ignore-dependent-flag \
   accept-zero-slice-address accept-overflow-slice-address \
   wrong-slice-address-width; do
