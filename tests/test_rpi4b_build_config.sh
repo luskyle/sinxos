@@ -1756,6 +1756,18 @@ if ! grep -Fxq 'CONFIG_RASPI4B_I2C_BOOT=y' "${i2c_boot_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --spi-boot \
+  >"${TMP_DIR}/spi-boot.log" 2>&1
+spi_boot_config="${TEST_ROOT}/_build/raspi4b-cli-spi-boot/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_SPI_BOOT=y' "${spi_boot_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_SPI_NODE=y' "${spi_boot_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_SPI_BOOT=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --spi-boot \
+     >"${TMP_DIR}/spi-boot-qemu.log" 2>&1; then
+  printf 'SPI boot configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --mailbox-test \
   >"${TMP_DIR}/mailbox.log" 2>&1
 mailbox_config="${TEST_ROOT}/_build/raspi4b-cli-mailbox-test/seen.config"

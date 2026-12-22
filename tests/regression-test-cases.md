@@ -839,3 +839,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | RPIVID-057 | A/H | 三表面runner验证copy_next_output在B完成后复制非参考槽2并释放，P仍按reorder保留且可flush；真机未验收，`hardware_verified=false`。 |
 | RPIVID-058 | A/H | 修正RASL抑制设置条件，IDR不再误置状态，仅BLA和带重置CRA设置；IDR定向DPB断言通过，真机未验收，`hardware_verified=false`。 |
 | I2C-001 | H | 新增`--i2c-boot`真机flat镜像，包含I2C boot/node/master、CPRMAN、firmware和pinctrl，ARM64链接零未解析符号；QEMU拒绝。真机未验收，`hardware_verified=false`。 |
+| SPI-001 | H | 新增`--spi-boot`真机flat镜像，包含SPI boot/node/master、exchange、CPRMAN、firmware和pinctrl，ARM64链接零未解析符号；QEMU拒绝。真机未验收，`hardware_verified=false`。 |
