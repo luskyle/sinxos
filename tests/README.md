@@ -3817,3 +3817,13 @@ used图及非法SPS索引；`test_bcm2711_rpivid_hevc_b_dpb.c`在真实x265解�
 `7754ab2c3c49f002814328a7de50b0692fb744497c020f1e1b12226ed8dec63d`，证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-long-term-refs-20261223-arm64`。
 真机长期参考流仍未验收，`hardware_verified=false`。
+
+BCM2711 RPiVid长期参考描述符兼容性回归（2026-12-23）：
+`test_bcm2711_rpivid_hevc_b_dpb.c`核对Pi Linux参考描述符bit4；双参考P作业对
+weighted长期槽0期望0x0070，short-term槽3期望0x0063。遗漏bit4的1份反向控制使
+RPiVid累计229份；完整媒体/GPU/配置/冒烟回归及六组ARM64 evidence通过。B诊断
+ELF/raw SHA-256为
+`8e69fabcd4cd2d8cfbcbb39e6c8294e205a4c357ce04ffa5f013b4f34f9aeb14` /
+`b472f04c3281a1f93c10db60a86b2d4f92c29988da7bb2ad2c181b133ff31267`，证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-lt-descriptor-20261223-arm64`。
+真机仍未验收，`hardware_verified=false`。

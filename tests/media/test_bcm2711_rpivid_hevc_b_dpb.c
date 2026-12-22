@@ -487,7 +487,7 @@ int main(int argc, char **argv)
          job_dpb_plan.lt_count == 1 && job_dpb_plan.lt[0].slot == 0 &&
          job_dpb_plan.l0_count == 2 && job_dpb_plan.l0[0] == 3 &&
          job_dpb_plan.l0[1] == 0 && job_plan.messages[1] == UINT16_C(0x63) &&
-         job_plan.messages[2] == 17 && job_plan.messages[9] == UINT16_C(0x60) &&
+         job_plan.messages[2] == 17 && job_plan.messages[9] == UINT16_C(0x70) &&
          job_plan.messages[10] == 0);
   assert(bcm2711_rpivid_command_seal(&command) == 0 && g_flushes == 6 &&
          bcm2711_rpivid_command_reset(&command) == 0 &&

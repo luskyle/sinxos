@@ -2750,3 +2750,24 @@ RPiVid累计228份；完整媒体/GPU/配置/冒烟回归通过。六组ARM64 ev
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-long-term-refs-20261223-arm64`。
 尚无真机长期参考流或HEVC像素验收，`hardware_verified=false`；下一步补齐整数/媒体
 接口和真实overlay验收，继续向全板载硬件目标推进。
+
+2026-12-23 BCM2711 RPiVid长期参考描述符修正：对照Pi Linux `rpivid_h265.c`的
+`pre_slice_decode`确认参考描述符bit4表示长期参考。作业规划现按当前DPB计划的LT
+used槽集合设置该位，并与weighted描述符bit5/6组合；P双参考作业的short-term槽3
+仍为0x0063，长期槽0为0x0070、POC0。新增1份反向控制拒绝遗漏长期标志，使RPiVid
+累计229份；完整媒体/GPU/配置/冒烟回归通过。六组ARM64 evidence无未解析符号：
+B/P/命令/IDR诊断分别287/286/238/285个RPiVid符号，默认真机/QEMU仍为零符号。
+B诊断ELF/raw为`8e69fabcd4cd2d8cfbcbb39e6c8294e205a4c357ce04ffa5f013b4f34f9aeb14` /
+`b472f04c3281a1f93c10db60a86b2d4f92c29988da7bb2ad2c181b133ff31267`；P诊断
+`d35689385c00526f812aef8149cf6a5c5edc51c0c8932ff64d9e0e85fb2a4bcf` /
+`245cf543032c43b90599c9ae6e15bd61e3f11eaa0553e03b3c6aac14b5a215cc`；命令
+`7372d0027515b1628cd01bbf2195a5c0b695728cc3a57ac3f7a4850a8f39429a` /
+`d9739d7440bb84e478f647475e1d114aa003f37256c7e5f4fba1f6e2e1403ead`；IDR
+诊断`629f22036bc4b0a860311df6f62e31cccd89970e6ebab6e57029b3dabf02977f` /
+`69909ca7ba24e691c024ae5b0a345c7e772e687ceb6a4bbb9c817576b3ba04e2`；默认
+真机/QEMU分别为`8addfba0773262588881ab0b1a8459a22b3c28ce97e933d40c65303d660091be` /
+`8c9800cb00647e0748edb63fbfa70cb10e4e28efe8c95b4d480b60d437da832e` 与
+`48e9d35971926ec951bc9b05c45b47e3e8a964d35a2518a4589a6e0d2fb268bf` /
+`2bf8e10717283304d30b882dd4f84afe3905fe49b75d2a44cca572c7bc2a9730`。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-lt-descriptor-20261223-arm64`。
+真机仍未执行，`hardware_verified=false`。

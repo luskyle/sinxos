@@ -352,6 +352,10 @@ mutations = {
         "      uint8_t slot = list[index];",
         "      uint8_t slot = list[0];",
     ),
+    "omit-lt-reference-message-flag": (
+        "              long_term = true;",
+        "              long_term = false;",
+    ),
     "omit-b-l1-slice-register": (
         "    (slice_type == 0u ?\n"
         "      (((uint32_t)slice->num_ref_idx_l1_active_minus1 + 1u) << 8) |\n"
@@ -365,7 +369,7 @@ for name, (old, new) in mutations.items():
 PY
 for mutation in wrong-b-slice-code wrong-b-l1-count-command \
   omit-b-l1-reference-messages ignore-reference-list-position \
-  omit-b-l1-slice-register; do
+  omit-lt-reference-message-flag omit-b-l1-slice-register; do
   "${cc}" "${common[@]}" \
     "${root}/tests/media/test_bcm2711_rpivid_hevc_b_dpb.c" \
     "${tmp}/rpivid-hevc-b-job-${mutation}.c" \

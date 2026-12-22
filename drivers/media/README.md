@@ -423,6 +423,19 @@ Evidence is archived at
 No real stream has exercised long-term references on hardware, so
 `hardware_verified=false`.
 
+Pi Linux `rpivid_h265.c` sets reference-descriptor bit 4 when the selected DPB
+entry is long-term. `rpivid_pred_reference_messages` now matches each final
+list slot against the current used long-term plan and includes that bit with
+the existing weighted bits. The P verification plan therefore emits 0x0063
+for weighted short-term slot 3/POC 17 and 0x0070 for weighted long-term slot
+0/POC 0. One mutation that omits the flag is rejected, bringing RPiVid to 229
+reverse controls. Current B diagnostic ELF/raw SHA-256 values are
+`8e69fabcd4cd2d8cfbcbb39e6c8294e205a4c357ce04ffa5f013b4f34f9aeb14` /
+`b472f04c3281a1f93c10db60a86b2d4f92c29988da7bb2ad2c181b133ff31267`.
+Evidence is archived at
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-lt-descriptor-20261223-arm64`.
+No real long-term reference stream has run on hardware (`hardware_verified=false`).
+
 ## DPB selection and P reference program
 
 `bcm2711_rpivid_hevc_dpb.c` owns a fixed pool of one to 16 non-overlapping,

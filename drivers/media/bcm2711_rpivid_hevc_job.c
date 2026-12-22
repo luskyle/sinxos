@@ -2090,14 +2090,27 @@ static int rpivid_pred_reference_messages(
     {
       uint8_t slot = list[index];
       int32_t poc;
+      bool long_term = false;
 
       if (slot >= BCM2711_RPIVID_HEVC_DPB_MAX_PICTURES ||
           !dpb->references[slot].present)
         {
           return -EINVAL;
         }
+      for (uint32_t long_index = 0; long_index < dpb->lt_count;
+           long_index++)
+        {
+          if (dpb->lt[long_index].used_by_current &&
+              dpb->lt[long_index].slot == slot)
+            {
+              long_term = true;
+              break;
+            }
+        }
       poc = dpb->references[slot].pic_order_cnt;
       messages[(*count)++] = (uint16_t)slot |
+                          (uint16_t)(long_term ? UINT16_C(1 << 4) :
+                                                UINT16_C(0)) |
                           (uint16_t)(weighted ? UINT16_C(3 << 5) :
                                      UINT16_C(0));
       messages[(*count)++] = (uint16_t)poc;
